@@ -19,6 +19,17 @@ du() {
 }
 declare -A SLOT_MB=()
 MAX_TRIAL_SLOTS=56
+
+# Fallback must return 1 without printing a slot count. A bare ! does not enforce this under set -e.
+expect_no_budget() {
+  local rc=0
+  { review_slot_budget "$B" "$2" "$3" || rc=$?; } > "$ROOT/budget.out"
+  if [[ $rc != 1 || -s $ROOT/budget.out ]]; then
+    echo "$1: expected no budget and exit 1, got '$(cat "$ROOT/budget.out")' and exit $rc" >&2
+    exit 1
+  fi
+}
+
 echo "use 54 $(( NOW + 3600 ))" > "$policy"
 # fresh runner, 51,450 MB free, full copy 1,420 MB: (800+20)*5/4 = 1,025 MB per sparse slot
 # avail = 51450 - 3072 - 3*1420 = 44118 -> 43 slots (the full-copy estimate gave 34)
@@ -35,14 +46,17 @@ rm -rf "$ROOT"/base_*; SLOT_MB=()
 [[ $(review_slot_budget "$B" 500000 1420) == 56 ]]
 MAX_TRIAL_SLOTS=48; [[ $(review_slot_budget "$B" 500000 1420) == 48 ]]; MAX_TRIAL_SLOTS=56
 # too little room: no answer (the full-copy estimate applies)
-! review_slot_budget "$B" 7000 1420
+expect_no_budget "insufficient space" 7000 1420
 # off, expired, malformed, unreadable sizes: no answer
-rm "$policy"; ! review_slot_budget "$B" 51450 1420
-echo "use 54 $(( NOW - 1 ))" > "$policy"; ! review_slot_budget "$B" 51450 1420
-echo "use 54 $(( NOW + 3600 )) x" > "$policy"; ! review_slot_budget "$B" 51450 1420
+rm "$policy"
+expect_no_budget "missing policy" 51450 1420
+echo "use 54 $(( NOW - 1 ))" > "$policy"
+expect_no_budget "expired policy" 51450 1420
+echo "use 54 $(( NOW + 3600 )) x" > "$policy"
+expect_no_budget "malformed policy" 51450 1420
 echo "use 54 $(( NOW + 3600 ))" > "$policy"
-! review_slot_budget "$B" unknown 1420
-! review_slot_budget "$B" 51450 800     # a "sparse" copy no smaller than a full one
+expect_no_budget "unknown free space" unknown 1420
+expect_no_budget "no sparse savings" 51450 800     # a "sparse" copy no smaller than a full one
 echo "slot budget: sparse sizes, mixed slots, existing slots, ceiling and fallbacks passed."
 
 # A cold checkout with a real, immutable 10 MiB pack. A full copy costs 100
@@ -63,7 +77,16 @@ echo "use 42 $(( NOW + 3600 )) budget" > "$shares"
 ln() { return 1; }
 [[ $(review_slot_budget "$B" 5452 100) == 37 ]]
 unset -f ln
-! review_slot_budget "$B" 3200 100
+expect_no_budget "pack reserve" 3200 100
+# Restarted in place with 20 slots: what they hold (24 MiB each, 10 of them the shared pack) is theirs, so the count is
+# the cold runner's. 22 Dec: 46 slots at a run's start, 39 after its restart, and 39 until the run ended.
+for s in {1..20}; do
+  mkdir -p "$ROOT/base_$s/.git/objects/pack"
+  ln "$B/.git/objects/pack/$pack" "$ROOT/base_$s/.git/objects/pack/$pack"
+done
+echo "use 48 $(( NOW + 3600 )) budget" > "$shares"
+[[ $(review_slot_budget "$B" "$(( 5452 - 20 * 14 ))" 100) == 46 ]]
+rm -rf "$ROOT"/base_*
 rm "$shares"
 # Even after the trial expires, six old links must never be counted as six
 # additional reclaimable packs on a warm restart.
@@ -93,4 +116,15 @@ review_linkable_pack_mib() { echo 2300; }
 [[ $(review_slot_budget "$B" 83194 5557) == 26 ]]
 review_linkable_pack_mib() { return 1; }
 [[ $(review_slot_budget "$B" 83194 5557) == 26 ]]
+# merger-sparse-reserve: the three refreshing copies are priced as sparse ones, and no slot beyond the sparse limit is
+# promised. 22 Dec's sizes: a 7,181 MB copy of main, 34 GB free.
+review_linkable_pack_mib() { echo 960; }
+[[ $(review_slot_budget "$B" 34000 7181) == 6 ]]
+echo on > "$B/.github/merger-sparse-reserve"
+boundary=$(( 3072 + 3 * 2400 + 960 + 20 * 1216 ))
+[[ $(review_slot_budget "$B" "$boundary" 7181) == 20 ]]
+[[ $(review_slot_budget "$B" "$(( boundary - 1 ))" 7181) == 19 ]]
+[[ $(review_slot_budget "$B" 500000 7181) == 54 ]]
+echo "use 40 $(( NOW + 3600 ))" > "$policy"; [[ $(review_slot_budget "$B" 500000 7181) == 40 ]]
+rm "$B/.github/merger-sparse-reserve"; [[ $(review_slot_budget "$B" 500000 7181) == 56 ]]
 echo "slot budget: shared pack growth, cold reserve boundary and link failure passed."

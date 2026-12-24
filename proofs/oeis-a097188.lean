@@ -1,35 +1,26 @@
 import OMAStatements.S_oeis_a097188
-import Mathlib
 
-/-! The recurrence is the coefficient of `X ^ n` in a linear differential equation for `G` with polynomial
-coefficients, written with the operator `F ↦ (X * F)'`, which multiplies the `i`-th coefficient by `i + 1`.
-Differentiating the algebraic equation `P(X, G) = 0` gives the derivatives of `G` times the unit `∂P/∂G` as
-polynomials in `X`, `G` and lower derivatives. The first lemma clears that unit from the differential equation;
-what is left is a polynomial in `X` and `G` that vanishes modulo `P`, the second lemma. -/
+-- Problem: A097188: G.f. A(x) satisfies A057083(x*A(x)) = A(x) and so equals the ratio of the g.f.s of any two adjacent diagonals of triangle A097186.
+-- Credit: @ivillar (argument of the merged proof: differentiate the algebraic equation for G,
+-- eliminate to the first-order ODE (x - 9x²)G' + (1 - 6x)G = 1, and read off coefficients)
 
-theorem elim_oeis_a097188 {R : Type} [CommRing R] (b c u P I D : R) (h1 : D * P = u) (hI : P * I = 1)
-    (h3 : b * u + c * P = 0) : b * D + c = 0 := by
-  grobner
-
-theorem ident_oeis_a097188 {R : Type} [CommRing R] (X G : R) (h : G * (1 - 3 * X * G + 3 * X ^ 2 * G ^ 2) = 1) :
-    (X - 9 * X ^ 2) * (3 * G ^ 2 - 6 * X * G ^ 3) + ((1 - 6 * X) * G - 1) * (1 - 6 * X * G + 9 * X ^ 2 * G ^ 2) = 0 := by
-  grobner
+/-! Differentiating `G (1 - 3xG + 3x²G²) = 1` and combining with the equation itself gives
+`(1 - 3xG)² ((x - 9x²) G' + (1 - 6x) G - 1) = 0`; the first factor has constant term 1, so the
+ODE holds, and its coefficient of `x^n` is the recurrence. -/
 
 open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a097188.main := by
   intro G hG n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have d : ∀ (k : ℕ) [k.AtLeastTwo], d⁄dX ℚ (OfNat.ofNat k : ℚ⟦X⟧) = 0 := fun k _ => by
-    rw [← Nat.cast_ofNat (R := ℚ⟦X⟧)]; exact Derivation.map_natCast _ k
-  have c0 : constantCoeff G = 1 := by simpa using congrArg constantCoeff hG
-  have h1 := congrArg (d⁄dX ℚ) hG
-  simp [Derivation.leibniz, Derivation.leibniz_pow, d] at h1
-  have h1' : d⁄dX ℚ G * (1 - 6 * X * G + 9 * X ^ 2 * G ^ 2) = (3 * G ^ 2 - 6 * X * G ^ 3) := by linear_combination h1
-  have key : (d⁄dX ℚ (X * G)) + 3 * (X * (G)) - 9 * (X * (d⁄dX ℚ (X * G))) = 1 := by
-    simp only [Derivation.leibniz, derivative_X, smul_eq_mul, mul_one, map_add]
-    linear_combination elim_oeis_a097188 (X - 9 * X ^ 2) ((1 - 6 * X) * G - 1) _ _ _ _ h1'
-      (PowerSeries.mul_inv_cancel _ (by simp [c0, ← map_ofNat (C (R := ℚ))] <;> norm_num)) (ident_oeis_a097188 X G hG)
-  have := congrArg (coeff (m + 1)) key
-  simp [← map_ofNat (C (R := ℚ)), coeff_derivative, coeff_X, -Derivation.leibniz] at this
-  push_cast at this ⊢
+  have hd := congrArg (d⁄dX ℚ) hG
+  have d3 : d⁄dX ℚ (3 : ℚ⟦X⟧) = 0 := (d⁄dX ℚ).map_natCast 3
+  simp [Derivation.leibniz, d3] at hd
+  have h1 : 1 - 3 * X * G ≠ 0 := fun h => by simpa using congrArg constantCoeff h
+  have := (mul_eq_zero.mp (by linear_combination hG + (X - 9 * X ^ 2) * hd :
+    (1 - 3 * X * G) ^ 2 * (X * d⁄dX ℚ G - 9 * (X * (X * d⁄dX ℚ G)) + G - 6 * (X * G) - 1) = 0)).resolve_left (pow_ne_zero 2 h1)
+  have hX k : coeff k (X * d⁄dX ℚ G) = k * coeff k G := by cases k <;> simp [coeff_derivative, mul_comm]
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  rw [← map_ofNat C 9, ← map_ofNat C 6] at this
+  have := congrArg (coeff (m + 1)) this
+  simp [coeff_C_mul, hX] at this
+  push_cast
   linear_combination this

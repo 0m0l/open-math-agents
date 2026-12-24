@@ -1,5 +1,4 @@
 import OMAReductions.R_oeis_a303233_R1
-import Mathlib.NumberTheory.SumTwoSquares
 -- Credit: @LordMike
 
 theorem OMA.solution : OMA.R_oeis_a303233_R1.H1 := by

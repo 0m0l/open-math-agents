@@ -7,7 +7,7 @@ open OMA.S_oeis_a340088 OMA.R_oeis_a340088_R1
 theorem OMA.solution : OMA.R_oeis_a340088_R1.H1 := by
   intro n hcard ha
   obtain ⟨p, hpf⟩ := Finset.card_eq_one.mp hcard
-  have hpmem : p ∈ n.primeFactors := by rw [hpf]; exact Finset.mem_singleton_self p
+  have hpmem : p ∈ n.primeFactors := by simp [hpf]
   have hp := Nat.prime_of_mem_primeFactors hpmem
   have hn0 : n ≠ 0 := (Nat.mem_primeFactors.mp hpmem).2.2
   have hn : n = p ^ n.factorization p := by
@@ -24,17 +24,14 @@ theorem OMA.solution : OMA.R_oeis_a340088_R1.H1 := by
   have hd1 : p ^ (2 ^ e.log2) - 1 ∣ iphi n := by
     unfold iphi
     rw [hpf, Finset.prod_singleton]
-    have hfac : (if (n.factorization p).testBit e.log2 then p ^ (2 ^ e.log2) - 1 else 1) =
-        p ^ (2 ^ e.log2) - 1 := if_pos hbit
     have hlog : e.log2 < 2 ^ e.log2 := Nat.lt_two_pow_self
-    rw [← hfac]
-    exact Finset.dvd_prod_of_mem
-      (fun i => if (n.factorization p).testBit i then p ^ (2 ^ i) - 1 else 1)
-      (Finset.mem_range.2 (show e.log2 < e + 1 by omega))
-  have hd2 : iphi n ∣ n - 1 := iphi_dvd_of_a n ha
+    simpa only [if_pos hbit] using
+      Finset.dvd_prod_of_mem
+        (fun i => if e.testBit i then p ^ (2 ^ i) - 1 else 1)
+        (Finset.mem_range.2 (show e.log2 < e + 1 by omega))
   have hd : p ^ (2 ^ e.log2) - 1 ∣ p ^ e - 1 := by
     rw [← hn]
-    exact hd1.trans hd2
+    exact hd1.trans (iphi_dvd_of_a n ha)
   have hg := Nat.pow_sub_one_gcd_pow_sub_one p (2 ^ e.log2) e
   rw [Nat.gcd_eq_left hd] at hg
   have h1 : 1 ≤ p ^ (2 ^ e.log2) := Nat.one_le_pow _ _ hp.pos
@@ -45,14 +42,9 @@ theorem OMA.solution : OMA.R_oeis_a340088_R1.H1 := by
     rw [hg'']
     exact Nat.gcd_dvd_right _ _
   obtain ⟨c, hc⟩ := hdvd
-  have hc2 : c < 2 := by
-    have : 2 ^ e.log2 * c < 2 ^ e.log2 * 2 := by rw [← hc, ← pow_succ]; exact hlt
-    exact Nat.lt_of_mul_lt_mul_left this
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    rw [mul_zero] at hc
-    exact he hc
-  have hc1 : c = 1 := by omega
-  rw [hc1, mul_one] at hc
+  have hc2 : c < 2 := Nat.lt_of_mul_lt_mul_left (by
+    rw [← hc, ← pow_succ]
+    exact hlt)
+  have hc0 : c ≠ 0 := fun h => he (by simpa [h] using hc)
+  rw [show c = 1 by omega, mul_one] at hc
   exact ⟨p, e.log2, hp, hn.trans (congrArg (fun t => p ^ t) hc)⟩
-

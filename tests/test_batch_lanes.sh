@@ -138,3 +138,47 @@ echo "All three simultaneous results were retried alone and recorded exactly onc
   sort "$BC/recorded" | cmp - <(printf '1 rejected\n2 accepted\n3 accepted\n4 accepted\n')
 )
 echo "Only the overlapping failures and explicit timeout were retried."
+
+# Retry-managed checks keep the same isolation retry, even if the ledger becomes
+# unreadable after the shared-lane execution. Only the 13G result may be recorded.
+for ledger in managed broken; do
+  (
+    BC="$scratch/retry-$ledger"
+    mkdir -p "$BC" "$WS/tools"
+    cp "$repo/tools/merger_retry.py" "$WS/tools/"
+    touch "$WS/.github/merger-retry"
+    export BATCH_ROUND="$BC/round.tsv"
+    head=$(printf '%040d' 12)
+    printf '0\t12\t%s\t%s\tproofs/example.lean\n' "$head" "$head" > "$BATCH_ROUND"
+    python3 -I - "$BC/merger-retry.jsonl" "$head" <<'PY'
+import json, sys
+h = sys.argv[2]
+with open(sys.argv[1], 'w') as f:
+    f.write(json.dumps(dict(key=f'12:{h}:proofs/example.lean', pr=12, head=h,
+        file='proofs/example.lean', run='91', observed=1, due=0, failures=0,
+        attempts=0, status='batch_wait', links=[], seen=[])) + '\n')
+PY
+    GITHUB_RUN_ID=124 SHARD=0  # the optional third lane is off
+    touch "$BC/done.tsv"
+    sandbox() {
+      if [[ $CHECK_MEM == 13G ]]; then
+        [[ $(busy) == 0 ]] || return 1
+        printf '{"verdict":"accepted"}\n' > "$1/verdict.json"
+        echo solo >> "$BC/isolation"
+      else
+        [[ $CHECK_MEM == 6G ]] || return 1
+        printf '{"verdict":"rejected","reason":"does not compile (exit 137: killed)"}\n' > "$1/verdict.json"
+        [[ $ledger != broken ]] || printf 'broken\n' > "$BC/merger-retry.jsonl"
+      fi
+    }
+    record() {
+      jq -e '.verdict == "accepted"' "$1/verdict.json" >/dev/null || return 1
+      echo "$2" >> "$BC/recorded"
+      touch "$BC/stop"
+    }
+    BATCH_DEADLINE=$(( $(date +%s) + 10 ))
+    worker
+    [[ $(cat "$BC/isolation") == solo && $(cat "$BC/recorded") == 12 ]]
+  )
+done
+echo 'Managed retry and ledger error both preserve the 13G solo OOM rerun.'

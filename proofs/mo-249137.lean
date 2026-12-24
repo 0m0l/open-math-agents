@@ -1,182 +1,119 @@
 import OMAStatements.S_mo_249137
-
-/-!
-Proof of the inclusion-exclusion count of three-colorings.
-
-Over ZMod 3 the conditions are linear except for one exclusion: three values are pairwise
-distinct exactly when their sum is 0 and they are not all equal, and three values are all equal or
-all distinct exactly when x1 + x2 - 2 x0 = 0 (both checked by decide on Fin 3 -> ZMod 3). So a
-coloring is a solution of the crossing and vertex rows with no monochromatic vertex. Summing
-(-1)^|S| over the sets S of vertices forced monochromatic (Finset.sum_powerset_neg_one_pow_card)
-gives the count, and each term is the size of the kernel of the row matrix, 3^(a - rank), by
-rank-nullity and Module.card_eq_pow_finrank.
--/
-
-namespace OMA.Helpers
+import Mathlib
 
 open OMA.S_mo_249137
 
-theorem m249_inj_iff (f : Fin 3 → ZMod 3) :
-    Function.Injective f ↔ (f 0 + f 1 + f 2 = 0 ∧ ¬ (f 0 - f 1 = 0 ∧ f 0 - f 2 = 0)) := by
-  revert f
-  decide
-
-theorem m249_cross_iff (f : Fin 3 → ZMod 3) :
-    ((f 0 = f 1 ∧ f 1 = f 2) ∨ Function.Injective f) ↔ f 1 + f 2 - 2 • f 0 = 0 := by
-  revert f
-  decide
-
-theorem m249_unit_dot {a : ℕ} (i : Fin a) (x : Coloring a) : unitRow i ⬝ᵥ x = x i := by
+theorem unit249137 {a : ℕ} (i : Fin a) (x : Coloring a) : unitRow i ⬝ᵥ x = x i := by
   simp [unitRow, dotProduct]
 
-theorem m249_cross_dot {a : ℕ} (p : ArcTriple a) (x : Coloring a) :
-    crossRow p ⬝ᵥ x = x (p 1) + x (p 2) - 2 • x (p 0) := by
-  simp only [crossRow, add_dotProduct, sub_dotProduct, smul_dotProduct, m249_unit_dot]
-
-theorem m249_vertex_dot {a : ℕ} (p : ArcTriple a) (x : Coloring a) :
-    vertexRow p ⬝ᵥ x = x (p 0) + x (p 1) + x (p 2) := by
-  simp only [vertexRow, add_dotProduct, m249_unit_dot]
-
-/-- The linear part of the coloring conditions. -/
-def m249Lin {a v c : ℕ} (vertices : Fin v → ArcTriple a) (crossings : Fin c → ArcTriple a)
-    (x : Coloring a) : Prop :=
-  (∀ i, x (crossings i 1) + x (crossings i 2) - 2 • x (crossings i 0) = 0) ∧
-    ∀ i, x (vertices i 0) + x (vertices i 1) + x (vertices i 2) = 0
-
-/-- Vertex `i` is monochromatic. -/
-def m249Mono {a v : ℕ} (vertices : Fin v → ArcTriple a) (x : Coloring a) (i : Fin v) : Prop :=
-  x (vertices i 0) - x (vertices i 1) = 0 ∧ x (vertices i 0) - x (vertices i 2) = 0
-
-theorem m249_coloring_iff {a v c : ℕ} (vertices : Fin v → ArcTriple a)
-    (crossings : Fin c → ArcTriple a) (x : Coloring a) :
-    IsColoring vertices crossings x ↔
-      m249Lin vertices crossings x ∧ ∀ i, ¬ m249Mono vertices x i := by
-  unfold IsColoring m249Lin m249Mono
-  constructor
-  · rintro ⟨hv, hc⟩
-    refine ⟨⟨fun i => (m249_cross_iff (fun j => x (crossings i j))).mp (hc i),
-      fun i => ((m249_inj_iff (fun j => x (vertices i j))).mp (hv i)).1⟩,
-      fun i => ((m249_inj_iff (fun j => x (vertices i j))).mp (hv i)).2⟩
-  · rintro ⟨⟨hc, hv⟩, hm⟩
-    exact ⟨fun i => (m249_inj_iff (fun j => x (vertices i j))).mpr ⟨hv i, hm i⟩,
-      fun i => (m249_cross_iff (fun j => x (crossings i j))).mpr (hc i)⟩
-
-theorem m249_rows_iff {a v c : ℕ} (vertices : Fin v → ArcTriple a)
-    (crossings : Fin c → ArcTriple a) (S : Finset (Fin v)) (x : Coloring a) :
-    (∀ r ∈ constraintRows vertices crossings S, r ⬝ᵥ x = 0) ↔
-      m249Lin vertices crossings x ∧ ∀ i ∈ S, m249Mono vertices x i := by
-  unfold constraintRows m249Lin m249Mono
-  simp only [List.forall_mem_append, List.forall_mem_ofFn_iff, List.mem_flatMap,
-    Finset.mem_toList, m249_cross_dot, m249_vertex_dot]
-  constructor
-  · rintro ⟨⟨h1, h2⟩, h3⟩
-    refine ⟨⟨h1, h2⟩, fun i hi => ?_⟩
-    have ha := h3 _ ⟨i, hi, List.mem_cons_self⟩
-    have hb := h3 _ ⟨i, hi, List.mem_cons_of_mem _ List.mem_cons_self⟩
-    simp only [sub_dotProduct, m249_unit_dot] at ha hb
-    exact ⟨ha, hb⟩
-  · rintro ⟨⟨h1, h2⟩, h3⟩
-    refine ⟨⟨h1, h2⟩, ?_⟩
-    rintro r ⟨i, hi, hr⟩
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl <;> simp only [sub_dotProduct, m249_unit_dot] <;>
-      [exact (h3 i hi).1; exact (h3 i hi).2]
-
-theorem m249_card_ker {L a : ℕ} (M : Matrix (Fin L) (Fin a) (ZMod 3)) [DecidablePred
-    (fun x : Fin a → ZMod 3 => M.mulVec x = 0)] :
-    Fintype.card {x : Fin a → ZMod 3 // M.mulVec x = 0} = 3 ^ (a - M.rank) := by
+theorem kerCard249137 {a : ℕ} (rows : List (Coloring a)) :
+    ((Finset.univ.filter (fun x : Coloring a => ∀ r ∈ rows, r ⬝ᵥ x = 0)).card : ℤ) =
+      3 ^ (a - Matrix.rank (fun i : Fin rows.length => rows.get i :
+        Matrix (Fin rows.length) (Fin a) (ZMod 3))) := by
   classical
-  have h1 : Fintype.card {x : Fin a → ZMod 3 // M.mulVec x = 0} =
-      Fintype.card (LinearMap.ker M.mulVecLin) :=
-    Fintype.card_congr (Equiv.subtypeEquivRight (fun x => by simp [LinearMap.mem_ker]))
-  rw [h1, Module.card_eq_pow_finrank (K := ZMod 3), ZMod.card]
-  have h2 := LinearMap.finrank_range_add_finrank_ker M.mulVecLin
-  rw [Module.finrank_fin_fun] at h2
-  unfold Matrix.rank
-  congr 1
-  omega
-
-theorem m249_count_S {a v c : ℕ} (vertices : Fin v → ArcTriple a)
-    (crossings : Fin c → ArcTriple a) (S : Finset (Fin v)) [DecidablePred
-      (fun x : Coloring a => m249Lin vertices crossings x ∧ ∀ i ∈ S, m249Mono vertices x i)] :
-    ((Finset.univ.filter (fun x : Coloring a =>
-        m249Lin vertices crossings x ∧ ∀ i ∈ S, m249Mono vertices x i)).card : ℤ) =
-      3 ^ (a - constraintRank vertices crossings S) := by
-  classical
-  set rows := constraintRows vertices crossings S with hrows
-  let M : Matrix (Fin rows.length) (Fin a) (ZMod 3) := fun i => rows.get i
-  have hiff : ∀ x : Coloring a, M.mulVec x = 0 ↔
-      (m249Lin vertices crossings x ∧ ∀ i ∈ S, m249Mono vertices x i) := by
-    intro x
-    rw [← m249_rows_iff, ← hrows, funext_iff]
-    constructor
-    · intro h r hr
-      obtain ⟨i, rfl⟩ := List.get_of_mem hr
-      exact h i
-    · intro h i
-      exact h _ (List.get_mem rows i)
-  have hc := m249_card_ker M
-  have h3 : (Finset.univ.filter (fun x : Coloring a =>
-        m249Lin vertices crossings x ∧ ∀ i ∈ S, m249Mono vertices x i)).card =
-      Fintype.card {x : Fin a → ZMod 3 // M.mulVec x = 0} := by
-    rw [Fintype.card_subtype]
-    congr 1
+  set M : Matrix (Fin rows.length) (Fin a) (ZMod 3) := fun i => rows.get i with hM
+  have hset : Finset.univ.filter (fun x : Coloring a => ∀ r ∈ rows, r ⬝ᵥ x = 0) =
+      (LinearMap.ker M.mulVecLin : Set (Coloring a)).toFinset := by
     ext x
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, hiff x]
-  rw [h3, hc]
-  unfold constraintRank
-  push_cast
-  rfl
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Set.mem_toFinset, SetLike.mem_coe,
+      LinearMap.mem_ker, Matrix.mulVecLin_apply]
+    constructor
+    · intro h
+      ext i
+      exact h _ (List.get_mem rows i)
+    · intro h r hr
+      obtain ⟨i, rfl⟩ := List.mem_iff_get.1 hr
+      exact congrFun h i
+  rw [hset, Set.toFinset_card]
+  have hc := Module.card_eq_pow_finrank (K := ZMod 3) (V := LinearMap.ker M.mulVecLin)
+  rw [ZMod.card] at hc
+  have hrn := LinearMap.finrank_range_add_finrank_ker M.mulVecLin
+  rw [Module.finrank_fin_fun] at hrn
+  have hr : M.rank = Module.finrank (ZMod 3) (LinearMap.range M.mulVecLin) := rfl
+  rw [← hr] at hrn
+  have : Module.finrank (ZMod 3) (LinearMap.ker M.mulVecLin) = a - M.rank := by omega
+  rw [← this]
+  exact_mod_cast hc
 
-theorem m249_main : ∀ (a v c : ℕ) (vertices : Fin v → ArcTriple a)
-    (crossings : Fin c → ArcTriple a),
-    (Nat.card {x : Coloring a // IsColoring vertices crossings x} : ℤ) =
-      ∑ S ∈ (Finset.univ : Finset (Fin v)).powerset,
-        (-1 : ℤ) ^ S.card * 3 ^ (a - constraintRank vertices crossings S) := by
-  intro a v c vertices crossings
+theorem vert249137 (a b c : ZMod 3) :
+    Function.Injective ![a, b, c] ↔ (a + b + c = 0 ∧ ¬ (a = b ∧ a = c)) := by
+  revert a b c
+  decide
+
+theorem cross249137 (a b c : ZMod 3) :
+    ((a = b ∧ b = c) ∨ Function.Injective ![a, b, c]) ↔ b + c - 2 • a = 0 := by
+  revert a b c
+  decide
+
+theorem vec249137 {a : ℕ} (x : Coloring a) (p : ArcTriple a) :
+    (fun j => x (p j)) = ![x (p 0), x (p 1), x (p 2)] := by
+  funext j
+  fin_cases j <;> rfl
+
+theorem crossdot249137 {a : ℕ} (x : Coloring a) (p : ArcTriple a) :
+    crossRow p ⬝ᵥ x = x (p 1) + x (p 2) - 2 • x (p 0) := by
+  rw [crossRow, sub_dotProduct, add_dotProduct, smul_dotProduct, unit249137, unit249137, unit249137]
+
+theorem vertdot249137 {a : ℕ} (x : Coloring a) (p : ArcTriple a) :
+    vertexRow p ⬝ᵥ x = x (p 0) + x (p 1) + x (p 2) := by
+  simp [vertexRow, add_dotProduct, unit249137]
+
+theorem OMA.solution : type_of% @OMA.S_mo_249137.main := by
   classical
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  have key : ∀ x : Coloring a,
-      (if IsColoring vertices crossings x then (1 : ℤ) else 0) =
-        ∑ S ∈ (Finset.univ : Finset (Fin v)).powerset,
-          if (m249Lin vertices crossings x ∧ ∀ i ∈ S, m249Mono vertices x i)
-          then (-1 : ℤ) ^ S.card else 0 := by
+  intro a v c vertices crossings
+  let Lin : Coloring a → Prop := fun x =>
+    (∀ i, crossRow (crossings i) ⬝ᵥ x = 0) ∧ (∀ i, vertexRow (vertices i) ⬝ᵥ x = 0)
+  let E : Fin v → Finset (Coloring a) := fun i => Finset.univ.filter (fun x =>
+    x (vertices i 0) = x (vertices i 1) ∧ x (vertices i 0) = x (vertices i 2))
+  have hcol : ∀ x, IsColoring vertices crossings x ↔ Lin x ∧ ∀ i,
+      ¬ (x (vertices i 0) = x (vertices i 1) ∧ x (vertices i 0) = x (vertices i 2)) := by
     intro x
-    set T := Finset.univ.filter (fun i => m249Mono vertices x i) with hT
-    have hsub : ∀ S : Finset (Fin v), (∀ i ∈ S, m249Mono vertices x i) ↔ S ⊆ T := by
-      intro S
-      simp [hT, Finset.subset_iff]
-    by_cases hl : m249Lin vertices crossings x
-    · have e1 : (∑ S ∈ (Finset.univ : Finset (Fin v)).powerset,
-          if (m249Lin vertices crossings x ∧ ∀ i ∈ S, m249Mono vertices x i)
-          then (-1 : ℤ) ^ S.card else 0) = ∑ S ∈ T.powerset, (-1 : ℤ) ^ S.card := by
-        rw [← Finset.sum_filter]
-        apply Finset.sum_congr _ (fun _ _ => rfl)
-        ext S
-        simp [hl, hsub, Finset.mem_powerset]
-      rw [e1, Finset.sum_powerset_neg_one_pow_card, m249_coloring_iff]
-      have : (∀ i, ¬ m249Mono vertices x i) ↔ T = ∅ := by
-        rw [Finset.eq_empty_iff_forall_notMem]
-        simp [hT]
-      by_cases h0 : T = ∅
-      · rw [if_pos h0, if_pos ⟨hl, this.mpr h0⟩]
-      · rw [if_neg h0, if_neg (fun h => h0 (this.mp h.2))]
-    · rw [if_neg (fun h => hl ((m249_coloring_iff _ _ x).mp h).1)]
-      symm
-      apply Finset.sum_eq_zero
-      intro S _
-      rw [if_neg (fun h => hl h.1)]
-  have hsum : ((Finset.univ.filter (fun x => IsColoring vertices crossings x)).card : ℤ) =
-      ∑ x : Coloring a, (if IsColoring vertices crossings x then (1 : ℤ) else 0) := by
-    rw [Finset.card_filter]
-    push_cast
-    rfl
-  rw [hsum, Finset.sum_congr rfl (fun x _ => key x), Finset.sum_comm]
+    simp only [IsColoring, Lin, crossdot249137, vertdot249137, vec249137, cross249137]
+    simp only [vert249137]
+    constructor
+    · rintro ⟨h1, h2⟩
+      exact ⟨⟨h2, fun i => (h1 i).1⟩, fun i => (h1 i).2⟩
+    · rintro ⟨⟨h2, h3⟩, h4⟩
+      exact ⟨fun i => ⟨h3 i, h4 i⟩, h2⟩
+  have hrows : ∀ (t : Finset (Fin v)) x, (∀ r ∈ constraintRows vertices crossings t, r ⬝ᵥ x = 0) ↔
+      Lin x ∧ ∀ i ∈ t, (x (vertices i 0) = x (vertices i 1) ∧ x (vertices i 0) = x (vertices i 2)) := by
+    intro t x
+    simp only [constraintRows, List.forall_mem_append, List.forall_mem_ofFn_iff, List.mem_flatMap,
+      Finset.mem_toList, Lin]
+    constructor
+    · rintro ⟨⟨h1, h2⟩, h3⟩
+      refine ⟨⟨h1, h2⟩, fun i hi => ?_⟩
+      have e1 := h3 (unitRow (vertices i 0) - unitRow (vertices i 1)) ⟨i, hi, by simp⟩
+      have e2 := h3 (unitRow (vertices i 0) - unitRow (vertices i 2)) ⟨i, hi, by simp⟩
+      simp only [sub_dotProduct, unit249137, sub_eq_zero] at e1 e2
+      exact ⟨e1, e2⟩
+    · rintro ⟨⟨h1, h2⟩, h3⟩
+      refine ⟨⟨h1, h2⟩, ?_⟩
+      rintro r ⟨i, hi, hr⟩
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hr
+      obtain ⟨e1, e2⟩ := h3 i hi
+      rcases hr with rfl | rfl
+      · rw [sub_dotProduct, unit249137, unit249137, e1, sub_self]
+      · rw [sub_dotProduct, unit249137, unit249137, e2, sub_self]
+  have key : ∀ t : Finset (Fin v), (∑ x ∈ t.inf E, (if Lin x then (1:ℤ) else 0)) =
+      3 ^ (a - constraintRank vertices crossings t) := by
+    intro t
+    have hk := kerCard249137 (constraintRows vertices crossings t)
+    simp only [constraintRank]
+    rw [← hk, Finset.sum_boole]
+    congr 2
+    ext x
+    simp only [Finset.mem_filter, Finset.mem_inf, Finset.mem_univ, true_and, E, hrows t x]
+    tauto
+  have lhs : (Nat.card {x // IsColoring vertices crossings x} : ℤ) =
+      ∑ x ∈ Finset.univ.inf (fun i => (E i)ᶜ), (if Lin x then (1:ℤ) else 0) := by
+    rw [Finset.sum_boole, Nat.card_eq_fintype_card, Fintype.card_subtype]
+    congr 2
+    ext x
+    simp only [Finset.mem_filter, Finset.mem_inf, Finset.mem_univ, true_and, Finset.mem_compl, E,
+      hcol x]
+    tauto
+  rw [lhs, Finset.inclusion_exclusion_sum_inf_compl]
   apply Finset.sum_congr rfl
-  intro S _
-  rw [← m249_count_S vertices crossings S, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul,
-    mul_comm]
-
-end OMA.Helpers
-
-theorem OMA.solution : type_of% @OMA.S_mo_249137.main := OMA.Helpers.m249_main
+  intro t _
+  rw [key t, smul_eq_mul]

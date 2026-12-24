@@ -1,99 +1,86 @@
 import OMAStatements.S_mo_331466
 import Mathlib
 
-namespace OMA.Aux331466
-
 open OMA.S_mo_331466
 
-theorem R1_eq : R 1 = fun t : ℝ => ((t - 1) / (t * (t + 1))) ^ 2 := by
+private theorem interval_one : Finset.Icc (1 : ℕ) 1 = {1} := by decide
+
+private theorem r_one (x : ℝ) : R 1 x = ((x - 1) / (x * (x + 1))) ^ 2 := by
+  norm_num [R, interval_one, Finset.prod_range_succ]
+
+private theorem d_one (x : ℝ) (hx : 0 < x) :
+    deriv (R 1) x = 2 * (x - 1) * (1 + 2*x - x^2) / (x * (x+1))^3 := by
+  have h : HasDerivAt (fun y : ℝ => y) 1 x := hasDerivAt_id x
+  have hq := (h.sub_const 1).div (h.mul (h.add_const 1))
+    (show x * (x+1) ≠ 0 by positivity)
+  have hp := hq.fun_pow 2
+  have he : R 1 = (fun y : ℝ => ((y - 1) / (y * (y+1)))^2) := funext r_one
+  change HasDerivAt (fun y : ℝ => ((y - 1) / (y * (y+1)))^2)
+    ((2 : ℝ) * ((x-1)/(x*(x+1)))^1 *
+      ((1*(x*(x+1)) - (x-1)*(1*(x+1)+x*1))/(x*(x+1))^2)) x at hp
+  rw [he, hp.deriv]
+  field_simp
+  <;> ring
+
+private noncomputable def b (t : ℕ) : ℝ :=
+  let x : ℝ := (t : ℝ) + 1
+  (2*x+1) * (x-1) * (x+2) / (x*(x+1))^4
+
+private theorem b_one : B 1 = ∑' t : ℕ, b t := by
+  unfold B b
+  congr 1
   funext t
-  simp [R, Finset.prod_range_succ]
+  norm_num [interval_one, Finset.prod_range_succ]
+  <;> ring
 
-theorem hasDeriv (x : ℝ) (hx : 0 < x) :
-    HasDerivAt (fun t : ℝ => ((t - 1) / (t * (t + 1))) ^ 2)
-      (2 * (x - 1) * (-(x ^ 2) + 2 * x + 1) / (x * (x + 1)) ^ 3) x := by
-  have h1 : HasDerivAt (fun t : ℝ => t - 1) 1 x := (hasDerivAt_id' x).sub_const 1
-  have h2 : HasDerivAt (fun t : ℝ => t * (t + 1)) (1 * (x + 1) + x * 1) x :=
-    (hasDerivAt_id' x).mul ((hasDerivAt_id' x).add_const 1)
-  have hne : x * (x + 1) ≠ 0 := by positivity
-  have hx0 : x ≠ 0 := hx.ne'
-  have hx1 : x + 1 ≠ 0 := by positivity
-  have h3 := (h1.fun_div h2 hne).fun_pow 2
-  have hval : (2 * (x - 1) * (-(x ^ 2) + 2 * x + 1) / (x * (x + 1)) ^ 3) =
-      ((2 : ℕ) : ℝ) * ((x - 1) / (x * (x + 1))) ^ (2 - 1) *
-        ((1 * (x * (x + 1)) - (x - 1) * (1 * (x + 1) + x * 1)) / (x * (x + 1)) ^ 2) := by
-    norm_num
-    field_simp
-    ring
-  rw [hval]
-  exact h3
+private theorem b_nonneg (t : ℕ) : 0 ≤ b t := by
+  unfold b
+  dsimp
+  simp only [add_sub_cancel_right]
+  positivity
 
-theorem derivR1 (m : ℕ) :
-    deriv (R 1) ((m + 1 : ℕ) : ℝ) =
-      2 * ((m : ℝ) + 1 - 1) * (-(((m : ℝ) + 1) ^ 2) + 2 * ((m : ℝ) + 1) + 1) /
-        (((m : ℝ) + 1) * ((m : ℝ) + 1 + 1)) ^ 3 := by
-  rw [R1_eq]
-  have h := (hasDeriv ((m : ℝ) + 1) (by positivity)).deriv
-  push_cast
-  exact h
+private theorem b_summable : Summable b := by
+  have hs : Summable (fun t : ℕ => 1 / ((t : ℝ)+1)^2) := by
+    simpa only [Nat.cast_add, Nat.cast_one] using
+      (summable_nat_add_iff (f := fun t : ℕ => 1 / (t : ℝ)^2) 1).2
+        (Real.summable_one_div_nat_pow.mpr (by norm_num : 1 < (2 : ℕ)))
+  refine Summable.of_nonneg_of_le b_nonneg (fun t => ?_) (hs.mul_left 9)
+  unfold b
+  dsimp
+  rw [mul_one_div]
+  apply (div_le_div_iff₀ (by positivity) (by positivity)).2
+  apply sub_nonneg.mp
+  ring_nf
+  positivity
 
-theorem tsum_le_zero_aux (g : ℕ → ℝ) (h0 : g 0 + g 1 + g 2 + g 3 ≤ 0)
-    (hrest : ∀ i, g (i + 4) ≤ 0) : ∑' t, g t ≤ 0 := by
-  by_cases hs : Summable g
-  · rw [← hs.sum_add_tsum_nat_add 4]
-    have h1 : ∑' i, g (i + 4) ≤ 0 := tsum_nonpos hrest
-    have h2 : ∑ i ∈ Finset.range 4, g i = g 0 + g 1 + g 2 + g 3 := by
-      simp [Finset.sum_range_succ]
+private theorem a_nonpos : A 1 ≤ 0 := by
+  let f : ℕ → ℝ := fun t => deriv (R 1) ((t + 1 : ℕ) : ℝ)
+  change (∑' t, f t) ≤ 0
+  by_cases hs : Summable f
+  · have ht : ∀ t : ℕ, f (t+4) ≤ 0 := by
+      intro t
+      have hx : (5 : ℝ) ≤ ((t + 4 + 1 : ℕ) : ℝ) := by
+        push_cast
+        linarith [Nat.cast_nonneg (α := ℝ) t]
+      unfold f
+      rw [d_one _ (by linarith)]
+      apply div_nonpos_of_nonpos_of_nonneg _ (by positivity)
+      apply mul_nonpos_of_nonneg_of_nonpos (by linarith)
+      nlinarith [sq_nonneg (((t+4+1 : ℕ) : ℝ)-5)]
+    have htail : (∑' t : ℕ, f (t+4)) ≤ 0 :=
+      tsum_nonpos ht
+    have hsum : (∑ t ∈ Finset.range 4, f t) ≤ 0 := by
+      norm_num [Finset.sum_range_succ, f, d_one]
+    rw [← hs.sum_add_tsum_nat_add 4]
     linarith
   · rw [tsum_eq_zero_of_not_summable hs]
 
-theorem A1_nonpos : A 1 ≤ 0 := by
-  unfold A
-  apply tsum_le_zero_aux
-  · simp only [derivR1]
-    norm_num
-  · intro i
-    simp only [derivR1]
-    push_cast
-    have hi : (0 : ℝ) ≤ (i : ℝ) := Nat.cast_nonneg i
-    apply div_nonpos_of_nonpos_of_nonneg
-    · nlinarith [hi, mul_nonneg hi hi, mul_nonneg (mul_nonneg hi hi) hi]
-    · positivity
-
-theorem B1_eq : B 1 = ∑' t : ℕ, ((2 * (t : ℝ) + 3) * (t : ℝ) * ((t : ℝ) + 3)) /
-    ((((t : ℝ) + 1) * ((t : ℝ) + 2)) ^ 4) := by
-  unfold B
-  congr 1
-  funext t
-  simp [Finset.prod_range_succ]
-  ring
-
-theorem bound (t : ℕ) : ((2 * (t : ℝ) + 3) * (t : ℝ) * ((t : ℝ) + 3)) /
-    ((((t : ℝ) + 1) * ((t : ℝ) + 2)) ^ 4) ≤ 9 / ((t : ℝ) + 1) ^ 2 := by
-  have hy : (0 : ℝ) ≤ (t : ℝ) := Nat.cast_nonneg t
-  rw [div_le_div_iff₀ (by positivity) (by positivity)]
-  nlinarith [hy, pow_nonneg hy 2, pow_nonneg hy 3, pow_nonneg hy 4, pow_nonneg hy 5,
-    pow_nonneg hy 6, pow_nonneg hy 7, pow_nonneg hy 8]
-
-theorem summable9 : Summable (fun t : ℕ => 9 / ((t : ℝ) + 1) ^ 2) := by
-  have h := ((summable_nat_add_iff 1).mpr
-    (Real.summable_one_div_nat_pow.mpr (by norm_num : 1 < 2))).mul_left 9
-  refine h.congr (fun t => ?_)
-  push_cast
-  ring
-
-theorem B1_pos : 0 < B 1 := by
-  rw [B1_eq]
-  have hs : Summable (fun t : ℕ => ((2 * (t : ℝ) + 3) * (t : ℝ) * ((t : ℝ) + 3)) /
-      ((((t : ℝ) + 1) * ((t : ℝ) + 2)) ^ 4)) :=
-    Summable.of_nonneg_of_le (fun t => by positivity) bound summable9
-  exact hs.tsum_pos (fun t => by positivity) 1 (by norm_num)
-
-end OMA.Aux331466
-
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_331466.main) := by
   intro h
-  have h1 := h 1 one_pos
-  have h2 := OMA.Aux331466.A1_nonpos
-  have h3 := OMA.Aux331466.B1_pos
+  have hb : 0 < B 1 := by
+    rw [b_one]
+    apply b_summable.tsum_pos b_nonneg 1
+    norm_num [b]
+  have ha := a_nonpos
+  rw [h 1 (by norm_num)] at ha
   linarith

@@ -1,0 +1,45 @@
+{
+ "cells": [
+  {
+   "beat": 164,
+   "d": 3,
+   "n": 6
+  },
+  {
+   "beat": 512,
+   "d": 3,
+   "n": 7
+  },
+  {
+   "beat": 128,
+   "d": 4,
+   "n": 7
+  },
+  {
+   "beat": 352,
+   "d": 4,
+   "n": 8
+  },
+  {
+   "beat": 76,
+   "d": 5,
+   "n": 8
+  }
+ ],
+ "direction": "above",
+ "id": "quaternary-code-a4-6-3",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_words": 2000,
+ "measure": "number of words",
+ "not_checked": "the other cells of Brouwer's table (n <= 12) that the page's 'counts' line also admits, and every upper bound; only the five cells named in the statement are checked",
+ "program": "words",
+ "q": 4,
+ "record": 164,
+ "statement_sha256": "8089435978a5ebe81c87b5ba49f3b5d2b0553e2d8392a697ce3afdc357493513",
+ "test": "hamming",
+ "title": "Quaternary codes: A₄(6,3) in [164,176] and the other open cells of Brouwer's A₄(n,d) table"
+}

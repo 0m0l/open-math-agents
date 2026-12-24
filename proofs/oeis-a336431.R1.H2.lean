@@ -5,8 +5,8 @@ import Mathlib
 # Practical numbers plus generalized pentagonal numbers (A336431, Conjecture 2)
 
 Zhi-Wei Sun, OEIS A336431 (2020), https://oeis.org/A336431.
-Proof and formalization: AndrewG179 (AI-assisted). Practicality argument adapted
-from `reductions/oeis-a373443.R1.H2.R1.lean` as credited below.
+Centered roots, scale selection, conversion and original proof by AndrewG179 (AI-assisted).
+The replacement uses binary expansions directly for the practicality step.
 
 Choose a centered odd square root of 24*n+1 modulo a dyadic scale. Moving its
 representative off multiples of three gives a positive residual 24*t with
@@ -165,126 +165,68 @@ theorem exists_scale (n : ℕ) (hn : 0 < n) :
 
 end A336431Scale
 
-/- Practical-factor interface for Sun A336431. Practical closure from
-  reductions/oeis-a373443.R1.H2.R1.lean, A373443Bridge (in turn adapted from
-  @timzbinden08-afk's proof of A373421; Margenstern's multiplier lemma).
-  Dyadic comparison and inclusive-endpoint adapter: AndrewG179 / comb-4. -/
+/-! Direct binary quotient and remainder proof of practicality by @brennanmceachran. -/
 namespace A336431Dyadic
-private def StrictPractical (x : ℕ) : Prop :=
-  0 < x ∧ ∀ m : ℕ, m < x → ∃ s ⊆ x.divisors, ∑ d ∈ s, d = m
--- Adapted to the strict (< m) practicality predicate from @timzbinden08-afk's
--- proofs/oeis-a373421.R1.H2.R1.H1.lean, complete_subsetSum and practical_mul.
--- The multiplier argument is Margenstern's lemma (Somu--Tran, Lemma 4).
-lemma coinSum (S : Finset ℕ) (hS : ∀ x ∈ S, x ≤ 1 + ∑ y ∈ S.filter (· < x), y) :
-    ∀ N ≤ ∑ y ∈ S, y, ∃ T ⊆ S, ∑ y ∈ T, y = N := by
-  induction S using Finset.induction_on_max with
-  | empty =>
-    intro N hN
-    exact ⟨∅, Finset.empty_subset _, by simp at hN ⊢; omega⟩
-  | insert M S hlt ih =>
-    have hMS : M ∉ S := fun h => lt_irrefl _ (hlt M h)
-    have hS' : ∀ x ∈ S, x ≤ 1 + ∑ y ∈ S.filter (· < x), y := by
-      intro x hx
-      have h1 := hS x (Finset.mem_insert_of_mem hx)
-      have hxM := hlt x hx
-      rwa [Finset.filter_insert, if_neg (by omega)] at h1
-    have hM := hS M (Finset.mem_insert_self M S)
-    rw [Finset.filter_insert, if_neg (lt_irrefl M), Finset.filter_true_of_mem hlt] at hM
-    intro N hN
-    rw [Finset.sum_insert hMS] at hN
-    by_cases h : N ≤ ∑ y ∈ S, y
-    · obtain ⟨T, hT, hsum⟩ := ih hS' N h
-      exact ⟨T, hT.trans (Finset.subset_insert M S), hsum⟩
-    · obtain ⟨T, hT, hsum⟩ := ih hS' (N - M) (by omega)
-      refine ⟨insert M T, Finset.insert_subset_insert M hT, ?_⟩
-      have hMT : M ∉ T := fun h => hMS (hT h)
-      rw [Finset.sum_insert hMT, hsum]
-      omega
 
-lemma divsCover {m : ℕ} (hm : StrictPractical m) {N : ℕ}
-    (hN : N ≤ ∑ d ∈ m.divisors, d) : ∃ T ⊆ m.divisors, ∑ d ∈ T, d = N := by
-  apply coinSum _ _ _ hN
-  intro x hx
-  have hxm : x ≤ m := Nat.divisor_le hx
-  have hx0 : 0 < x := Nat.pos_of_mem_divisors hx
-  obtain ⟨T, hT, hsum⟩ := hm.2 (x - 1) (by omega)
-  have hsub : T ⊆ m.divisors.filter (· < x) := by
-    intro d hd
-    refine Finset.mem_filter.mpr ⟨hT hd, ?_⟩
-    have hdle : d ≤ ∑ i ∈ T, i := Finset.single_le_sum (f := fun i : ℕ => i) (fun i _ => Nat.zero_le i) hd
-    omega
-  have h2 : ∑ i ∈ T, i ≤ ∑ y ∈ m.divisors.filter (· < x), y :=
-    Finset.sum_le_sum_of_subset (f := fun i : ℕ => i) hsub
-  omega
-
-lemma pracMul {m n : ℕ} (hm : StrictPractical m) (hn0 : 0 < n)
-    (hn : n ≤ (∑ d ∈ m.divisors, d) + 1) : StrictPractical (m * n) := by
-  have hmn : 0 < m * n := Nat.mul_pos hm.1 hn0
-  refine ⟨hmn, ?_⟩
-  intro N hN
-  have hr : N % n < n := Nat.mod_lt _ hn0
-  have hq : N / n < m := (Nat.div_lt_iff_lt_mul hn0).mpr (by simpa only [Nat.mul_comm] using hN)
-  obtain ⟨R, hR, hRs⟩ := divsCover hm (N := N % n) (by omega)
-  obtain ⟨Q, hQ, hQs⟩ := hm.2 (N / n) hq
-  refine ⟨R ∪ Q.image (n * ·), ?_, ?_⟩
-  · intro x hx
-    rcases Finset.mem_union.mp hx with hx | hx
-    · exact Nat.mem_divisors.mpr
-        ⟨Dvd.dvd.mul_right (Nat.dvd_of_mem_divisors (hR hx)) n, hmn.ne'⟩
-    · obtain ⟨d, hd, rfl⟩ := Finset.mem_image.mp hx
-      refine Nat.mem_divisors.mpr ⟨?_, hmn.ne'⟩
-      rw [Nat.mul_comm m n]
-      exact Nat.mul_dvd_mul_left n (Nat.dvd_of_mem_divisors (hQ hd))
-  · have hdisj : Disjoint R (Q.image (n * ·)) := by
-      rw [Finset.disjoint_left]
-      intro x hxR hxQ
-      obtain ⟨d, hd, rfl⟩ := Finset.mem_image.mp hxQ
-      have hd0 : 0 < d := Nat.pos_of_mem_divisors (hQ hd)
-      have h1 : n * d ≤ N % n := by
-        rw [← hRs]; exact Finset.single_le_sum (f := fun i : ℕ => i) (fun i _ => Nat.zero_le i) hxR
-      have h2 : n ≤ n * d := Nat.le_mul_of_pos_right n hd0
-      omega
-    rw [Finset.sum_union hdisj,
-      Finset.sum_image (fun a _ b _ h => Nat.eq_of_mul_eq_mul_left hn0 h),
-      ← Finset.mul_sum, hRs, hQs]
-    have := Nat.div_add_mod N n
-    omega
-
-lemma twoPrac (a : ℕ) : StrictPractical (2 ^ a) := by
-  induction a with
+private theorem binary (a r : ℕ) (hr : r < 2*2^a) :
+    ∃ s ⊆ (2^a : ℕ).divisors, ∑ i ∈ s, i = r := by
+  induction a generalizing r with
   | zero =>
-    rw [pow_zero]
-    refine ⟨by decide, ?_⟩
-    intro m hm
-    exact ⟨∅, Finset.empty_subset _, by simp; omega⟩
+    simp at hr
+    interval_cases r
+    · exact ⟨∅, by simp, by simp⟩
+    · exact ⟨{1}, by simp, by simp⟩
   | succ a ih =>
-    rw [pow_succ]
-    apply pracMul ih (by decide)
-    have h : 1 ≤ ∑ d ∈ (2 ^ a).divisors, d := Finset.single_le_sum
-      (f := fun d : ℕ => d) (fun d _ => Nat.zero_le d) (Nat.one_mem_divisors.mpr ih.1.ne')
-    omega
+    have hB : 0 < (2:ℕ)^(a+1) := by positivity
+    have sub : ((2:ℕ)^a).divisors ⊆ ((2:ℕ)^(a+1)).divisors :=
+      Nat.divisors_subset_of_dvd hB.ne' (pow_dvd_pow _ (by omega))
+    by_cases h : r < 2^(a+1)
+    · obtain ⟨s,hs,he⟩ := ih r (by simpa [pow_succ, Nat.mul_comm] using h)
+      exact ⟨s,hs.trans sub,he⟩
+    · obtain ⟨s,hs,he⟩ := ih (r-2^(a+1)) (by rw [pow_succ] at *; omega)
+      have hnot : (2:ℕ)^(a+1) ∉ s := by
+        intro hh
+        have hle := Nat.divisor_le (hs hh)
+        rw [pow_succ] at hle
+        have : 0 < (2:ℕ)^a := by positivity
+        omega
+      refine ⟨insert (2^(a+1)) s, Finset.insert_subset (Nat.mem_divisors_self _ hB.ne') (hs.trans sub), ?_⟩
+      rw [Finset.sum_insert hnot, he]
+      omega
 
-
--- The result is written with the verbatim unfolded A336431 `isPractical` body.
 theorem dyadic (a t : ℕ) (hdiv : 2^a ∣ t) (hpos : 0<t) (hupper : t ≤ 2*(2^a)^2) :
     0 < t ∧ ∀ m : ℕ, m ≤ t → ∃ s : Finset ℕ, s ⊆ t.divisors ∧ m = ∑ i ∈ s, i := by
   obtain ⟨u,rfl⟩ := hdiv
-  have hq : 0 < 2^a := by positivity
+  have hB : 0 < (2:ℕ)^a := by positivity
   have hu : 0 < u := Nat.pos_of_mul_pos_left hpos
-  have hprod : 2^a * u ≤ 2^a * (2 * 2^a) := by nlinarith [hupper]
-  have hule : u ≤ 2 * 2^a := le_of_mul_le_mul_left hprod hq
-  have hsig : (∑ d ∈ (2^a).divisors, d) = 2^(a+1)-1 := by
-    rw [Nat.sum_divisors_prime_pow (by norm_num : Nat.Prime 2)]
-    have hg := geom_sum_mul_of_one_le (R := ℕ) (by omega : 1 ≤ 2) (a+1)
-    simpa using hg
-  have hstrict : StrictPractical (2^a * u) := pracMul (twoPrac a) hu (by rw [hsig, pow_succ]; omega)
+  have hlim : u ≤ 2*2^a := le_of_mul_le_mul_left (by nlinarith [hupper] : 2^a*u ≤ 2^a*(2*2^a)) hB
   refine ⟨hpos, ?_⟩
   intro m hm
-  rcases lt_or_eq_of_le hm with hm' | rfl
-  · obtain ⟨s, hs, es⟩ := hstrict.2 _ hm'
-    exact ⟨s, hs, es.symm⟩
-  · exact ⟨{2^a*u}, Finset.singleton_subset_iff.mpr (Nat.mem_divisors.mpr ⟨dvd_rfl,hpos.ne'⟩), by simp⟩
+  obtain ⟨r,hr,er⟩ := binary a (m%u) ((Nat.mod_lt _ hu).trans_le hlim)
+  have hq : m/u < 2*2^a := by
+    have : m/u ≤ 2^a := Nat.div_le_of_le_mul (by simpa [Nat.mul_comm] using hm)
+    omega
+  obtain ⟨q,hq',eq⟩ := binary a (m/u) hq
+  refine ⟨r ∪ q.image (u*·), ?_, ?_⟩
+  · intro i hi
+    rcases Finset.mem_union.mp hi with hi | hi
+    · exact Nat.mem_divisors.mpr ⟨(Nat.dvd_of_mem_divisors (hr hi)).trans (dvd_mul_right _ _), hpos.ne'⟩
+    · obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hi
+      exact Nat.mem_divisors.mpr ⟨by rw [Nat.mul_comm _ u]; exact Nat.mul_dvd_mul_left u (Nat.dvd_of_mem_divisors (hq' hj)), hpos.ne'⟩
+  · have dis : Disjoint r (q.image (u*·)) := by
+      rw [Finset.disjoint_left]
+      intro i hi hi'
+      obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hi'
+      have hjp := Nat.pos_of_mem_divisors (hq' hj)
+      have hle : u*j ≤ ∑ i ∈ r, i := Finset.single_le_sum (f := id) (fun _ _ => Nat.zero_le _) hi
+      rw [er] at hle
+      have := Nat.le_mul_of_pos_right u hjp
+      have := Nat.mod_lt m hu
+      omega
+    rw [Finset.sum_union dis, Finset.sum_image (fun i _ j _ h => Nat.eq_of_mul_eq_mul_left hu h),
+      ← Finset.mul_sum, er, eq, Nat.mod_add_div]
 end A336431Dyadic
+
 
 namespace A336431Convert
 

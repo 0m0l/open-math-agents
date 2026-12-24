@@ -1,0 +1,19 @@
+{
+  "id": "reverse-brunn-minkowski-constant",
+  "title": "Exact value of Milman's reverse Brunn–Minkowski constant",
+  "statement": "For centrally symmetric convex bodies $B_1, B_2 \\subset \\mathbb{R}^n$, let $B_1 + B_2 = \\{x + y : x \\in B_1, y \\in B_2\\}$ be their Minkowski sum and $|\\cdot|$ denote $n$-dimensional Lebesgue volume. Let $C_{70}$ be the infimum of all constants $C \\gt 0$ such that for every integer $n \\ge 1$ and every pair of centrally symmetric convex bodies $B_1, B_2 \\subset \\mathbb{R}^n$, there exists a linear map $u \\in \\mathrm{GL}(n, \\mathbb{R})$ with $|\\det u| = 1$ satisfying\n$$|u(B_1) + B_2|^{1/n} \\le C\\bigl(|B_1|^{1/n} + |B_2|^{1/n}\\bigr).$$\n\nDetermine the exact value of $C_{70}$.",
+  "why_open": "Vitali D. Milman (C. R. Acad. Sci. Paris 302, 1986; Pisier 1989; Bastero, Bernués, and Peña, Geom. Funct. Anal. 5, 1995) proved that $C_{70}$ is finite (Milman's reverse Brunn–Minkowski theorem), without determining its exact value. In Terence Tao's optimization-constants repository (`constants/70a.md`, checked 1 December 2026), no sharp explicit upper bound is recorded, while explicit cube-and-ball constructions give the lower bounds $C_{70} \\ge 1.201927$ (Patankar, October 2026) and $C_{70} \\ge 1.20194336$ (Pinho, October 2026, independently replayed). The exact value of $C_{70}$ remains open.",
+  "references": [
+    "https://github.com/teorth/optimizationproblems/blob/main/constants/70a.md",
+    "https://doi.org/10.1007/BF01895832"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Functional Analysis"
+  ],
+  "authors": [
+    "Vitali D. Milman"
+  ],
+  "year": 1986,
+  "proposer": "rpinho"
+}

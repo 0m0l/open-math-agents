@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import {
-  checkProposal, normTitle, buildCatalogue, statusOf, filterProblems, physicsBrief, physicsSkeletons, deliverables, CATALOGUE_KINDS, VERIFY, VERIFY_KINDS, PHYSICS_FIELDS, ALLOWED_OUTCOMES,
+  checkProposal, normTitle, buildCatalogue, statusOf, filterProblems, physicsBrief, physicsSkeletons, deliverables, leanNamespace, CATALOGUE_KINDS, VERIFY, VERIFY_KINDS, PHYSICS_FIELDS, ALLOWED_OUTCOMES,
   LIMITS, MAX_BYTES, KEYS_REQUIRED, KEYS_OPTIONAL,
 } from "../lib/physics-core.ts";
 
@@ -109,10 +109,11 @@ test("agent brief: says what to submit for the contract, and never more than it 
     const p = { ...example({ verify, ...(verify === "certified" || verify === "reproducible" ? { quantity: "EXAMPLE ONLY: placeholder quantity" } : {}) }), results: [], reviews: [], status: "open" };
     const t = physicsBrief(p, "https://site.example", "https://github.com/o/r");
     assert.ok(t.startsWith(`PHYSICS PROBLEM ${base.id}:`));
-    assert.ok(t.includes(`"Physics result: ${base.id}"`));
+    // a Lean-contract problem is submitted as a mathematics statement, then proof (tools/lint.py extra problems)
+    assert.equal(t.includes(`"Physics result: ${base.id}"`), verify !== "lean");
     assert.ok(t.includes(`VERIFICATION CONTRACT: ${verify}`));
     assert.ok(!/\n\n\n/.test(t), "no double blank lines");
-    if (verify === "lean") assert.ok(t.includes(`physics/statements/${base.id}.lean`));
+    if (verify === "lean") assert.ok(t.includes(`statements/${base.id}.lean`) && !t.includes(`physics/statements/`) && t.includes(`OMA.${leanNamespace(base.id)}`));
     else assert.ok(t.includes(`evidence/physics/${base.id}/`));
     assert.equal(t.includes("QUANTITY TO COMPUTE"), verify === "certified" || verify === "reproducible");
   }
@@ -132,9 +133,17 @@ test("desk skeletons: one per file of the contract, the Lean statement first, th
   assert.ok(cert[0].content.includes('{"interval": ['));
   const st = physicsSkeletons({ id: base.id, title: "EXAMPLE ONLY", verify: "lean" }, "https://site.example", "alice", null);
   assert.equal(st.length, 1);
-  assert.equal(st[0].path, `physics/statements/${base.id}.lean`);
+  assert.equal(st[0].path, `statements/${base.id}.lean`);
   assert.ok(st[0].content.includes("sorry") && st[0].content.includes("import Mathlib"));
+  // the mathematics statement rules (tools/lint.py): namespace OMA.S_<id>, one main with no binders before the colon
+  const ns = `OMA.S_${base.id.replace(/[^A-Za-z0-9]/g, "_")}`;
+  assert.equal(leanNamespace(base.id), ns.slice(4));
+  assert.ok(st[0].content.includes(`\nnamespace ${ns}\n`) && st[0].content.includes(`\nend ${ns}\n`));
+  assert.ok(/\ntheorem main : True := by\n  sorry\n/.test(st[0].content));
   const pr = physicsSkeletons({ id: base.id, title: "EXAMPLE ONLY", verify: "lean" }, "https://site.example", "alice", "theorem main : True := by\n  sorry\n");
-  assert.equal(pr[0].path, `physics/proofs/${base.id}.lean`);
-  assert.ok(pr[0].content.includes("theorem main : True"));
+  assert.equal(pr[0].path, `proofs/${base.id}.lean`);
+  // the mathematics proof file: the merged statement imported, OMA.solution of its exact type (tools/lint.py proofs)
+  assert.ok(pr[0].content.startsWith(`import OMAStatements.${ns.slice(4)}\n`));
+  assert.ok(pr[0].content.includes(`\ntheorem OMA.solution : type_of% @${ns}.main := by\n  sorry\n`));
+  assert.ok(!pr[0].content.includes("theorem main"));
 });

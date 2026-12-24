@@ -4,272 +4,243 @@ open OMA.S_mo_282931
 
 namespace OMA.P_mo_282931
 
-private def x : V := (1, 0, 0, 0)
-private def y : V := (0, 1, 0, 0)
-private def z : V := (0, 0, 1, 0)
-private def w : V := (0, 0, 0, 1)
+def X : V := (1,0,0,0)
+def Y : V := (0,1,0,0)
+def Z : V := (0,0,1,0)
+def W : V := (0,0,0,1)
+def B (v : V) : V := (0,0,v.2.1,v.2.2.1)
+def C (v : V) : V := (0,0,0,v.2.1)
 
-private lemma coords {A : Type} [AddCommGroup A] [Module ℂ A]
-    (e : V →ₗ[ℂ] A) (u : V) :
-    e u = u.1 • e x + u.2.1 • e y + u.2.2.1 • e z + u.2.2.2 • e w := by
-  have h : u = u.1 • x + u.2.1 • y + u.2.2.1 • z + u.2.2.2 • w := by
-    ext <;> simp [x, y, z, w]
-  exact (congrArg e h).trans (by simp)
+lemma coord (u : V) : engelCoordinates (engelMatrix u) = u := by
+  simp [engelCoordinates, engelMatrix]
 
-private lemma noEngelProduct {A : Type} [NonUnitalRing A] [Module ℂ A]
+lemma em_cont : Continuous engelMatrix := by
+  apply continuous_matrix
+  intro i j
+  fin_cases i <;> fin_cases j <;> simp [engelMatrix] <;> fun_prop
+
+set_option maxHeartbeats 2000000 in
+lemma obstruction (A : Type) [NonUnitalNormedRing A] [NormedSpace ℂ A]
     [IsScalarTower ℂ A A] [SMulCommClass ℂ A A]
-    (e : V ≃ₗ[ℂ] A)
-    (h : ∀ u v, e (engelBracket u v) = e u * e v - e v * e u) : False := by
-  let X := e x
-  let Y := e y
-  let Z := e z
-  let W := e w
-  have hW : W ≠ 0 := by
-    intro he
-    have hw : w = 0 := e.injective (by simpa [W] using he)
-    have := congrArg (fun u : V => u.2.2.2) hw
-    norm_num [w] at this
-  have hXY : X * Y - Y * X = Z := by
-    rw [← h x y]
-    simp [engelBracket, x, y, Z, z]
-  have hXZ : X * Z - Z * X = W := by
-    rw [← h x z]
-    simp [engelBracket, x, z, W, w]
-  have hYZ : Y * Z = Z * Y := by
+    (f : V ≃ A) (hf : ContDiff ℂ 2 f) (hg : DifferentiableAt ℂ f.symm (f 0))
+    (hm : ∀ u v : V, f (engelMul u v) = f u + f v + f u * f v) : False := by
+  have right0 (u : V) : engelMul u 0 = u := by simp [engelMul]
+  have f0 : f 0 = 0 := by
+    obtain ⟨u, hu⟩ := f.surjective 0
+    simpa [right0, hu] using (hm u 0).symm
+  let F := fderiv ℂ f 0
+  let G := fderiv ℂ f.symm (f 0)
+  have hF : HasFDerivAt f F 0 := (hf.differentiable (by norm_num) 0).hasFDerivAt
+  have hG : HasFDerivAt f.symm G (f 0) := hg.hasFDerivAt
+  have hGF : G.comp F = ContinuousLinearMap.id ℂ V := by
+    have h := hG.comp 0 hF
+    simp only [Function.comp_def, Equiv.symm_apply_apply] at h
+    exact h.unique (hasFDerivAt_id (𝕜 := ℂ) 0)
+  have hFG : F.comp G = ContinuousLinearMap.id ℂ A := by
+    have h := (show HasFDerivAt f F (f.symm (f 0)) by simpa using hF).comp (f 0) hG
+    simp only [Function.comp_def, Equiv.apply_symm_apply] at h
+    exact h.unique (hasFDerivAt_id (𝕜 := ℂ) (f 0))
+  have Finj : Function.Injective F := by
+    intro v w h
+    have hh (v : V) : G (F v) = v := congrArg (fun L : V →L[ℂ] V => L v) hGF
+    rw [← hh v, ← hh w, h]
+  have Fsurj : Function.Surjective F := by
+    intro a
+    exact ⟨G a, congrArg (fun L : A →L[ℂ] A => L a) hFG⟩
+  have curve (v : V) : HasDerivAt (fun t : ℂ => f (t • v)) (F v) 0 := by
+    have h := (hasDerivAt_id' (𝕜 := ℂ) (x := 0)).smul_const v
+    simpa [Function.comp_def] using hF.comp_hasDerivAt_of_eq 0 h (by simp)
+  have dmul {g h : ℂ → A} {g' h' : A}
+      (hg : HasDerivAt g g' 0) (hh : HasDerivAt h h' 0) :
+      HasDerivAt (fun t => g t * h t) (g 0 * h' + g' * h 0) 0 := by
+    have k := ((ContinuousLinearMap.mul ℂ A).isBoundedBilinearMap.hasFDerivAt
+      (g 0,h 0)).comp_hasDerivAt 0 (hg.prodMk hh)
+    simpa [Function.comp_def] using k
+  have dl {g : ℂ → A} {g' : A} (hg : HasDerivAt g g' 0) (a : A) :
+      HasDerivAt (fun t => a * g t) (a*g') 0 := by
+    simpa using dmul (hasDerivAt_const (x := (0 : ℂ)) a) hg
+  have dr {g : ℂ → A} {g' : A} (hg : HasDerivAt g g' 0) (a : A) :
+      HasDerivAt (fun t => g t * a) (g'*a) 0 := by
+    simpa using dmul hg (hasDerivAt_const (x := (0 : ℂ)) a)
+  have lin (a : A) (v w : V) (h : ∀ t : ℂ,
+      a + f (t • v) + a * f (t • v) = f (t • w) + a + f (t • w) * a) :
+      F v + a * F v = F w + F w * a := by
+    have h₁ := ((hasDerivAt_const (x := (0 : ℂ)) a).add (curve v)).add (dl (curve v) a)
+    have h₂ := ((curve w).add (hasDerivAt_const (x := (0 : ℂ)) a)).add (dr (curve w) a)
+    have he : (fun t : ℂ => a + f (t • v) + a * f (t • v)) =
+      (fun t : ℂ => f (t • w) + a + f (t • w) * a) := funext h
+    change HasDerivAt (fun t : ℂ => a + f (t • v) + a * f (t • v)) _ 0 at h₁
+    rw [he] at h₁
+    simpa using h₁.unique h₂
+  have action (s : ℂ) (v : V) :
+      F v + f (s • X) * F v =
+        F v + s • F (B v) + (s^2/2) • F (C v) +
+        (F v + s • F (B v) + (s^2/2) • F (C v)) * f (s • X) := by
+    have he (t : ℂ) : engelMul (s • X) (t • v) =
+        engelMul (t • (v + s • B v + (s^2/2) • C v)) (s • X) := by
+      simp [engelMul, X, B, C, Prod.smul_mk, smul_eq_mul, Prod.mk.injEq] <;> ring <;> simp
+    have k := lin (f (s • X)) v (v + s • B v + (s^2/2) • C v)
+      (fun t => by rw [← hm, he, hm])
+    simpa only [map_add, map_smul] using k
+  let x := F X
+  let y := F Y
+  let z := F Z
+  let w := F W
+  have adj (v : V) : x * F v = F (B v) + F v * x := by
+    have p : HasDerivAt (fun s : ℂ => F v + s • F (B v) + (s^2/2) • F (C v)) (F (B v)) 0 := by
+      have h := (((hasDerivAt_const (x := (0 : ℂ)) (F v)).add
+        ((hasDerivAt_id' (𝕜 := ℂ) (x := 0)).smul_const (F (B v)))).add
+        ((((hasDerivAt_id' (𝕜 := ℂ) (x := 0)).pow 2).div_const 2).smul_const (F (C v))))
+      norm_num [Pi.add_def, Pi.pow_apply] at h
+      exact h
+    have h₁ := (hasDerivAt_const (x := (0 : ℂ)) (F v)).add (dr (curve X) (F v))
+    have h₂ := p.add (dmul p (curve X))
+    have he := funext (fun s : ℂ => action s v)
+    change HasDerivAt (fun s : ℂ => F v + f (s • X) * F v) _ 0 at h₁
+    rw [he] at h₁
+    simpa [x, f0, add_comm] using h₁.unique h₂
+  have comm (u v : V) (hu : u.1 = 0) (hv : v.1 = 0) : F u * F v = F v * F u := by
+    have h (s : ℂ) : f (s • u) * F v = F v * f (s • u) := by
+      have k := lin (f (s • u)) v v (fun t => by
+        rw [← hm, ← hm]
+        simp [engelMul, Prod.smul_mk, smul_eq_mul, hu, hv, add_comm])
+      exact add_left_cancel k
+    have h₁ := dr (curve u) (F v)
+    have h₂ := dl (curve u) (F v)
+    rw [funext h] at h₁
+    exact h₁.unique h₂
+  have hxy : x*y = z + y*x := adj Y
+  have hxz : x*z = w + z*x := adj Z
+  have hxw : x*w = w*x := by simpa [w, show B W = 0 from rfl] using adj W
+  have hyz : y*z = z*y := comm Y Z rfl rfl
+  have hyw : y*w = w*y := comm Y W rfl rfl
+  have wne : w ≠ 0 := by
+    intro h
+    have := Finj (show F W = F 0 by simpa [w] using h)
+    simp [W] at this
+  have zne : z ≠ 0 := by
+    intro h
+    simp [h] at hxz
+    exact wne hxz.symm
+  have cx (a : A) (ha : x*a = a*x) : ∃ r s : ℂ, a = r • x + s • w := by
+    obtain ⟨v, rfl⟩ := Fsurj a
+    have hb : F (B v) = F 0 := by
+      rw [map_zero]
+      have k := adj v
+      rw [ha] at k
+      exact add_right_cancel (show F (B v) + F v * x = 0 + F v * x by rw [← k, zero_add])
+    have hv := Finj hb
+    have h₂ : v.2.1 = 0 := congrArg (fun u : V => u.2.2.1) hv
+    have h₃ : v.2.2.1 = 0 := congrArg (fun u : V => u.2.2.2) hv
+    refine ⟨v.1, v.2.2.2, ?_⟩
+    have e : v = v.1 • X + v.2.2.2 • W := by
+      ext <;> simp [X,W,h₂,h₃]
+    rw [← map_smul, ← map_smul, ← map_add]
+    exact congrArg F e
+  have noEig (a b : A) (hb : b ≠ 0) (r : ℂ) (h : a*b = r • b) : r = 0 := by
+    by_contra hr
+    let c := (-r⁻¹) • a
+    have hc : c*b = -b := by simp [c, smul_mul_assoc, h, smul_smul, hr]
+    obtain ⟨u, hu⟩ := f.surjective c
+    have inv : engelMul (engelInv u) u = 0 := by
+      ext <;> simp [engelInv, engelMul] <;> ring
+    have k := hm (engelInv u) u
+    rw [inv, f0, hu] at k
+    have kk := congrArg (fun d : A => d*b) k
+    simp [add_mul, mul_assoc, hc, hb] at kk
+  obtain ⟨r,s,hs⟩ := cx (x*x) (by rw [mul_assoc])
+  have k₁ : (x*x)*z - z*(x*x) = r • w := by
+    rw [hs]; simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm]
+    have hwz : w*z = z*w := comm W Z rfl rfl
+    rw [hwz, hxz, smul_add]; abel
+  have k₂ : (x*x)*z - z*(x*x) = x*w + w*x := by
+    rw [show w = x*z-z*x by rw [hxz]; abel]
+    noncomm_ring
+  have kr : x*w = (r/2) • w := by
+    have k := k₁.symm.trans k₂
+    rw [← hxw, ← two_smul ℂ] at k
+    have kk := congrArg (fun a : A => (2:ℂ)⁻¹ • a) k
+    simpa [smul_smul, div_eq_mul_inv, mul_comm] using kk.symm
+  have hr := noEig x w wne (r/2) kr
+  have hr' : r = 0 := by linear_combination 2 * hr
+  simp [hr'] at hs kr
+  have k₃ : x*z + z*x = 0 := by
+    rw [show x*z+z*x = (x*x)*y-y*(x*x) by
+      rw [show z = x*y-y*x by rw [hxy]; abel]; noncomm_ring]
+    rw [hs, smul_mul_assoc, mul_smul_comm, hyw]; abel
+  obtain ⟨p,q,hp⟩ := cx (x*y+y*x) (by
     apply sub_eq_zero.mp
-    rw [← h y z]
-    simp [engelBracket, y, z]
-  have hcenter (u : A) : u * W = W * u := by
-    obtain ⟨v, rfl⟩ := e.surjective u
-    apply sub_eq_zero.mp
-    rw [← h v w]
-    simp [engelBracket, w]
-  have brX (u : V) : e (engelBracket x u) = u.2.1 • Z + u.2.2.1 • W := by
-    have hv : engelBracket x u = u.2.1 • z + u.2.2.1 • w := by
-      ext <;> simp [engelBracket, x, z, w]
-    rw [hv, map_add, map_smul, map_smul]
-  have brY (u : V) : e (engelBracket u y) = u.1 • Z := by
-    have hv : engelBracket u y = u.1 • z := by
-      ext <;> simp [engelBracket, y, z]
-    rw [hv, map_smul]
-  have brZ (u : V) : e (engelBracket u z) = u.1 • W := by
-    have hv : engelBracket u z = u.1 • w := by
-      ext <;> simp [engelBracket, z, w]
-    rw [hv, map_smul]
-  have linSep {a b : ℂ} (hab : a • Z + b • W = 0) : a = 0 ∧ b = 0 := by
-    have hv : a • z + b • w = 0 := e.injective (by simpa [Z, W] using hab)
-    exact ⟨by simpa [z, w] using congrArg (fun u : V => u.2.2.1) hv,
-      by simpa [z, w] using congrArg (fun u : V => u.2.2.2) hv⟩
-  let q := e.symm (X * X)
-  have hq : e q = X * X := e.apply_symm_apply _
-  have hqbr : q.2.1 • Z + q.2.2.1 • W = 0 := by
-    rw [← brX, h, hq, sub_eq_zero]
-    exact (mul_assoc X X X).symm
-  obtain ⟨hqb, hqc⟩ := linSep hqbr
-  let a := q.1
-  let b := q.2.2.2
-  have hXX : X * X = a • X + b • W := by
-    simpa [X, Y, Z, W, hqb, hqc, a, b, hq] using coords e.toLinearMap q
-  have habZ : X * Z + Z * X = a • Z := by
-    calc
-      X * Z + Z * X = (X * X) * Y - Y * (X * X) := by rw [← hXY]; noncomm_ring
-      _ = a • Z := by rw [← hq, ← h, brY]
-  have habW : X * W + W * X = a • W := by
-    calc
-      X * W + W * X = (X * X) * Z - Z * (X * X) := by rw [← hXZ]; noncomm_ring
-      _ = a • W := by rw [← hq, ← h, brZ]
-  have hXW : X * W = (a / 2) • W := by
-    rw [← hcenter X] at habW
-    linear_combination (norm := module) (1 / 2 : ℂ) • habW
-  have hXz : X * Z = (a / 2) • Z + (1 / 2 : ℂ) • W := by
-    linear_combination (norm := module) (1 / 2 : ℂ) • habZ + (1 / 2 : ℂ) • hXZ
-  have hZW : Z * W = 0 := by
-    calc
-      Z * W = (X * W) * Y - Y * (X * W) := by
-        rw [← hXY, sub_mul, mul_assoc X Y W, hcenter Y, ← mul_assoc X W Y, mul_assoc Y X W]
-      _ = 0 := by rw [hXW, smul_mul_assoc, mul_smul_comm, hcenter Y, sub_self]
-  have ha : a = 0 := by
-    have H : (X * X) * Z = X * (X * Z) := mul_assoc X X Z
-    nth_rw 1 [hXX] at H
-    rw [add_mul, smul_mul_assoc, smul_mul_assoc, ← hcenter Z, hZW, smul_zero,
-      add_zero] at H
-    nth_rw 2 [hXz] at H
-    rw [mul_add, mul_smul_comm, mul_smul_comm, hXW, hXz] at H
-    have hh : ((a * a / 4) : ℂ) • Z + (0 : ℂ) • W = 0 := by
-      linear_combination (norm := module) H
-    exact mul_self_eq_zero.mp (by have := (linSep hh).1; linear_combination 4 * this)
-  have hXX' : X * X = b • W := by simpa [ha] using hXX
-  have hXz' : X * Z = (1 / 2 : ℂ) • W := by simpa [ha] using hXz
-  have hXW' : X * W = 0 := by simpa [ha] using hXW
-  let r := e.symm (X * Y)
-  have hr : e r = X * Y := e.apply_symm_apply _
-  have hrbr : r.2.1 • Z + (r.2.2.1 - 1 / 2) • W = 0 := by
-    rw [sub_smul, ← add_sub_assoc, ← brX, h, hr]
-    have hs : X * (X * Y) - (X * Y) * X = X * Z := by rw [← hXY]; noncomm_ring
-    rw [hs, hXz', sub_self]
-  obtain ⟨hrb, hrc⟩ := linSep hrbr
-  let c := r.1
-  let d := r.2.2.2
-  have hXY' : X * Y = c • X + (1 / 2 : ℂ) • Z + d • W := by
-    simpa [X, Y, Z, W, hrb, sub_eq_zero.mp hrc, c, d, hr] using coords e.toLinearMap r
-  have hWY : W * Y = c • W := by
-    calc
-      W * Y = (X * Y) * Z - Z * (X * Y) := by rw [← hXZ, sub_mul, mul_assoc X Z Y, ← hYZ, ← mul_assoc X Y Z, mul_assoc Z X Y]
-      _ = c • W := by rw [← hr, ← h, brZ]
-  have H : (X * X) * Y = X * (X * Y) := mul_assoc X X Y
-  nth_rw 1 [hXX'] at H
-  nth_rw 1 [hXY'] at H
-  rw [smul_mul_assoc, mul_add, mul_add, mul_smul_comm, mul_smul_comm, mul_smul_comm,
-    hXX', hXz', hXW', smul_zero, add_zero, hWY] at H
-  have hzero : (1 / 4 : ℂ) • W = 0 := by linear_combination (norm := module) -H
-  exact hW ((smul_eq_zero.mp hzero).resolve_left (by norm_num))
-
-
-private lemma quadraticCurve {F : Type} [NormedAddCommGroup F] [NormedSpace ℂ F]
-    (c a b : F) : HasDerivAt (fun t : ℂ => c + t • a + t ^ 2 • b) a 0 := by
-  have hi : HasDerivAt (fun t : ℂ => t) 1 0 := hasDerivAt_id' _
-  have hab := (((hasDerivAt_const (0 : ℂ) c).add (hi.smul_const a)).add
-    ((hi.pow 2).smul_const b))
-  change HasDerivAt (fun t : ℂ => c + t • a + t ^ 2 • b) _ 0 at hab
-  simpa using hab
-
-private noncomputable def leftTangent (u v : V) : V :=
-  (v.1, v.2.1, v.2.2.1 + u.1 * v.2.1,
-    v.2.2.2 + u.1 * v.2.2.1 + u.1 ^ 2 / 2 * v.2.1)
-
-private def rightTangent (u v : V) : V :=
-  (v.1, v.2.1, v.2.2.1 + v.1 * u.2.1,
-    v.2.2.2 + v.1 * u.2.2.1)
-
-private lemma leftCurve (u v : V) :
-    HasDerivAt (fun t : ℂ => engelMul u (t • v)) (leftTangent u v) 0 := by
-  apply (quadraticCurve u (leftTangent u v) 0).congr_of_eventuallyEq
-  apply Filter.Eventually.of_forall
-  intro t
-  ext <;> simp [engelMul, leftTangent, smul_eq_mul] <;> ring
-
-private lemma rightCurve (u v : V) :
-    HasDerivAt (fun t : ℂ => engelMul (t • v) u) (rightTangent u v) 0 := by
-  apply (quadraticCurve u (rightTangent u v)
-    (0, 0, 0, v.1 ^ 2 / 2 * u.2.1)).congr_of_eventuallyEq
-  apply Filter.Eventually.of_forall
-  intro t
-  ext <;> simp [engelMul, rightTangent, smul_eq_mul] <;> ring
-
-private lemma tangentBracket {A : Type} [NonUnitalNormedRing A] [NormedSpace ℂ A]
-    [IsScalarTower ℂ A A] [SMulCommClass ℂ A A]
-    (f : V → A) (hf : ContDiff ℂ 2 f)
-    (hm : ∀ u v, f (engelMul u v) = f u + f v + f u * f v) :
-    ∀ u v, fderiv ℂ f 0 (engelBracket u v) =
-      fderiv ℂ f 0 u * fderiv ℂ f 0 v - fderiv ℂ f 0 v * fderiv ℂ f 0 u := by
-  let D := fderiv ℂ f
-  have hF (u : V) : HasFDerivAt f (D u) u :=
-    (hf.differentiable (by norm_num) u).hasFDerivAt
-  have hs (u : V) : HasDerivAt (fun t : ℂ => t • u) u 0 := by
-    simpa using (hasDerivAt_id' (0 : ℂ)).smul_const u
-  have hfs (u : V) : HasDerivAt (fun t : ℂ => f (t • u)) (D 0 u) 0 := by
-    exact (hF 0).comp_hasDerivAt_of_eq 0 (hs u) (by simp)
-  have mulLeft (c : A) (v : V) :
-      HasDerivAt (fun t : ℂ => c * f (t • v)) (c * D 0 v) 0 :=
-    ((ContinuousLinearMap.mul ℂ A) c).hasFDerivAt.comp_hasDerivAt 0 (hfs v)
-  have mulRight (c : A) (v : V) :
-      HasDerivAt (fun t : ℂ => f (t • v) * c) (D 0 v * c) 0 :=
-    ((ContinuousLinearMap.mul ℂ A).flip c).hasFDerivAt.comp_hasDerivAt 0 (hfs v)
-  have diff (u v : V) :
-      D u (leftTangent u v - rightTangent u v) = f u * D 0 v - D 0 v * f u := by
-    have hl := (hF u).comp_hasDerivAt_of_eq 0 (leftCurve u v) (by
-      ext <;> simp [engelMul])
-    have hr := (hF u).comp_hasDerivAt_of_eq 0 (rightCurve u v) (by
-      ext <;> simp [engelMul])
-    have hl' := ((hasDerivAt_const (0 : ℂ) (f u)).add (hfs v)).add (mulLeft (f u) v)
-    have hr' := ((hfs v).add (hasDerivAt_const (0 : ℂ) (f u))).add (mulRight (f u) v)
-    have eql := hl.unique (hl'.congr_of_eventuallyEq
-      (Filter.Eventually.of_forall fun t => hm u (t • v)))
-    have eqr := hr.unique (hr'.congr_of_eventuallyEq
-      (Filter.Eventually.of_forall fun t => hm (t • v) u))
-    rw [map_sub, eql, eqr]
-    abel
-  intro u v
-  let B := engelBracket u v
-  let C : V := (0, 0, 0, u.1 ^ 2 / 2 * v.2.1)
-  have hcurve (t : ℂ) :
-      leftTangent (t • u) v - rightTangent (t • u) v = t • B + t ^ 2 • C := by
-    ext <;> simp [leftTangent, rightTangent, B, C, engelBracket, smul_eq_mul] <;> ring
-  have hD : DifferentiableAt ℂ D 0 :=
-    ((hf.fderiv_right (m := 1) (by norm_num)).differentiable (by norm_num)) 0
-  have hd := hD.hasFDerivAt.comp_hasDerivAt_of_eq 0 (hs u) (by simp)
-  have hc : HasDerivAt (fun t : ℂ => t • B + t ^ 2 • C) B 0 := by
-    simpa using quadraticCurve 0 B C
-  have hleft := hd.clm_apply hc
-  have hright := (mulRight (D 0 v) u).sub (mulLeft (D 0 v) u)
-  have heq := hleft.unique (hright.congr_of_eventuallyEq (Filter.Eventually.of_forall
-    fun t => by
-      change D (t • u) (t • B + t ^ 2 • C) =
-        f (t • u) * D 0 v - D 0 v * f (t • u)
-      rw [← hcurve]
-      exact diff (t • u) v))
-  simpa [B, D] using heq
+    rw [show x*(x*y+y*x)-(x*y+y*x)*x = x*z+z*x by
+      rw [show z = x*y-y*x by rw [hxy]; abel]; noncomm_ring, k₃])
+  have k₄ : y*z = (p/2) • z := by
+    have k : (x*y+y*x)*y-y*(x*y+y*x) = z*y+y*z := by
+      rw [show z = x*y-y*x by rw [hxy]; abel]; noncomm_ring
+    rw [hp] at k
+    simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, ← hyw, hxy, smul_add, hyz] at k
+    have kk : p • z = (2:ℂ) • (y*z) := by
+      rw [two_smul, hyz]
+      abel_nf at k ⊢
+      exact k
+    have l := congrArg (fun a : A => (2:ℂ)⁻¹ • a) kk
+    simpa [smul_smul, div_eq_mul_inv, mul_comm] using l.symm
+  have hpp := noEig y z zne (p/2) k₄
+  have hp' : p = 0 := by linear_combination 2 * hpp
+  simp [hp'] at hp k₄
+  have hwyy : w*y = 0 := by
+    have k : x*(y*z) - (y*z)*x = z*z + y*w := by
+      rw [show w = x*z-z*x by rw [hxz]; abel, show z = x*y-y*x by rw [hxy]; abel]
+      noncomm_ring
+    have zz : z*z = 0 := by
+      have k : (x*z+z*x)*y-y*(x*z+z*x) = z*z+z*z := by
+        calc
+          _ = x*(z*y-y*z)+(x*y-y*x)*z+z*(x*y-y*x)+(z*y-y*z)*x := by noncomm_ring
+          _ = _ := by rw [← hyz, sub_self, hxy]; simp
+      rw [k₃, zero_mul, mul_zero, sub_zero, ← two_smul ℂ] at k
+      exact (smul_eq_zero.mp k.symm).resolve_left (by norm_num)
+    rw [k₄, mul_zero, zero_mul, sub_zero, zz, zero_add, hyw] at k
+    exact k.symm
+  have xyx : x*y*x = 0 := by
+    have e := congrArg (fun a : A => x*a) hp
+    rw [mul_add, ← mul_assoc, ← mul_assoc, hs, smul_mul_assoc, hwyy, smul_zero, zero_add,
+      mul_smul_comm, kr, smul_zero] at e
+    exact e
+  apply wne
+  rw [show w = x*z-z*x by rw [hxz]; abel, show z = x*y-y*x by rw [hxy]; abel]
+  have e : x*x*y = 0 := by rw [hs, smul_mul_assoc, hwyy, smul_zero]
+  have ee : y*(x*x) = 0 := by rw [hs, mul_smul_comm, hyw, hwyy, smul_zero]
+  calc
+    x*(x*y-y*x)-(x*y-y*x)*x = x*x*y - (x*y*x + x*y*x) + y*(x*x) := by noncomm_ring
+    _ = 0 := by rw [e, ee, xyx]; simp
 
 end OMA.P_mo_282931
 
-open OMA.P_mo_282931 in
+open OMA.P_mo_282931
+
+set_option maxHeartbeats 2000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_282931.main := by
-  have hcoord : Function.LeftInverse engelCoordinates engelMatrix := by
-    intro u
-    rfl
-  have hrange : Set.range engelMatrix = {m | engelMatrix (engelCoordinates m) = m} := by
+  have hinj : Function.Injective engelMatrix := by
+    intro u v h
+    simpa only [coord] using congrArg engelCoordinates h
+  have hr : Set.range engelMatrix = {m | engelMatrix (engelCoordinates m) = m} := by
     ext m
     constructor
-    · rintro ⟨u, rfl⟩
-      exact congrArg engelMatrix (hcoord u)
-    · intro hm
-      exact ⟨engelCoordinates m, hm⟩
-  have hmatrix : Continuous engelMatrix := by
-    apply continuous_matrix
-    intro i j
-    have ha : Continuous (fun u : V => u.1) := continuous_fst
-    have hb : Continuous (fun u : V => u.2.1) := continuous_snd.fst
-    have hc : Continuous (fun u : V => u.2.2.1) := continuous_snd.snd.fst
-    have hd : Continuous (fun u : V => u.2.2.2) := continuous_snd.snd.snd
-    have hsq : Continuous (fun u : V => u.1 ^ 2 / 2) := (ha.pow 2).div_const 2
-    fin_cases i <;> fin_cases j <;>
-      first | exact continuous_const | exact ha | exact hb | exact hc | exact hd | exact hsq
-  have hcoords : Continuous engelCoordinates := by
-    have entry (i j : Fin 4) : Continuous (fun m : Matrix (Fin 4) (Fin 4) ℂ => m i j) :=
-      (continuous_apply j).comp (continuous_apply i)
-    exact (entry 0 1).prodMk ((entry 2 3).prodMk ((entry 1 3).prodMk (entry 0 3)))
-  refine ⟨hcoord.injective, ?_, ?_, hrange, ?_, isConnected_range hmatrix, ?_, ?_, ?_⟩
+    · rintro ⟨u,rfl⟩
+      simp [coord]
+    · intro h
+      exact ⟨engelCoordinates m,h⟩
+  refine ⟨hinj, ?_, ?_, hr, ?_, isConnected_range em_cont, ?_, ?_, obstruction⟩
   · intro u v
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [engelMatrix, engelMul, Matrix.mul_apply,
-      Fin.sum_univ_four] <;> ring
+    fin_cases i <;> fin_cases j <;>
+      simp [engelMatrix, engelMul, Matrix.mul_apply, Fin.sum_univ_four] <;> ring
   · intro u i j
     fin_cases i <;> fin_cases j <;> simp [engelMatrix]
-  · rw [hrange]
-    exact isClosed_eq (hmatrix.comp hcoords) continuous_id
+  · rw [hr]
+    apply isClosed_eq _ continuous_id
+    apply em_cont.comp
+    unfold engelCoordinates
+    fun_prop
   · intro u v w
     ext <;> simp [engelMul] <;> ring
   · intro u
     refine ⟨?_, ?_, ?_, ?_⟩ <;> ext <;> simp [engelMul, engelInv] <;> ring
-  · intro A _ _ _ _ f hf hg hm
-    let D := fderiv ℂ (f : V → A) 0
-    let E := fderiv ℂ (f.symm : A → V) (f 0)
-    have hD : HasFDerivAt (f : V → A) D 0 :=
-      (hf.differentiable (by norm_num) 0).hasFDerivAt
-    have hE : HasFDerivAt (f.symm : A → V) E (f 0) := hg.hasFDerivAt
-    have hED : E.comp D = ContinuousLinearMap.id ℂ V := by
-      have hc := (hE.comp 0 hD).congr_of_eventuallyEq
-        (Filter.Eventually.of_forall fun x => (f.symm_apply_apply x).symm)
-      exact hc.unique (hasFDerivAt_id _)
-    have hDE : D.comp E = ContinuousLinearMap.id ℂ A := by
-      have hD' : HasFDerivAt (f : V → A) D (f.symm (f 0)) := by
-        simpa only [f.symm_apply_apply] using hD
-      have hc := (hD'.comp (f 0) hE).congr_of_eventuallyEq
-        (Filter.Eventually.of_forall fun u => (f.apply_symm_apply u).symm)
-      exact hc.unique (hasFDerivAt_id _)
-    let e : V ≃ₗ[ℂ] A :=
-      { D.toLinearMap with
-        invFun := E
-        left_inv := fun x => DFunLike.congr_fun hED x
-        right_inv := fun u => DFunLike.congr_fun hDE u }
-    exact noEngelProduct e (tangentBracket f hf hm)

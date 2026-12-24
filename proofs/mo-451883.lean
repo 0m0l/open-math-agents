@@ -2,176 +2,172 @@ import OMAStatements.S_mo_451883
 import Mathlib
 
 open OMA.S_mo_451883
-open scoped BigOperators
 
-namespace OMA.P_mo_451883
+namespace SplittingProof
 
-theorem obstruction {G A E R : Type} [Group G] [AddCommGroup A] [Group E] [Group R]
-    (α : G → A → A) (β : G → E → E) (γ : G → R → R)
-    (ι : A → E) (π : E → R) (s : R → E)
-    (ext : IsEquivExt α β γ ι π) (spl : IsSplitting π s) :
+variable {G A E R : Type} [Group G] [AddCommGroup A] [Group E] [Group R]
+
+lemma criterion (u : G → A → A) (v : G → E → E) (w : G → R → R)
+    (i : A → E) (p : E → R) (s : R → E)
+    (ext : IsEquivExt u v w i p) (spl : IsSplitting p s) :
     ∃ (ρ : R → A → A) (c : G → R → A),
-      (∀ r a, ι (ρ r a) = s r * ι a * (s r)⁻¹) ∧
-      (∀ h r, ι (c h r) = β h (s r) * (s (γ h r))⁻¹) ∧
+      (∀ r a, i (ρ r a) = s r * i a * (s r)⁻¹) ∧
+      (∀ h r, i (c h r) = v h (s r) * (s (w h r))⁻¹) ∧
       IsAddGroupAct ρ ∧
-      (∀ h r t, c h (r * t) = c h r + ρ (γ h r) (c h t)) ∧
-      (∀ h k r, c (h * k) r = α h (c k r) + c h (γ k r)) ∧
-      ((∃ s', IsEquivSplitting β γ π s') ↔
-        ∃ d, IsOneCocycle ρ d ∧ ∀ h r, c h r = d (γ h r) - α h (d r)) := by
-  classical
-  obtain ⟨_, ⟨_, βmul, βmap⟩, ⟨_, γmul, γmap⟩, iadd, iinj, pmul, ker, ieq, peq⟩ := ext
-  let p := MonoidHom.mk' π pmul
-  let u := MonoidHom.mk' s spl.1
-  have ik (a : A) : π (ι a) = 1 := (ker _).2 ⟨a, rfl⟩
-  have lift (x : E) (r : R) (hx : π x = r) : ∃ a, ι a = x * (s r)⁻¹ := by
+      (∀ h r t, c h (r * t) = c h r + ρ (w h r) (c h t)) ∧
+      (∀ g h r, c (g * h) r = u g (c h r) + c g (w h r)) ∧
+      ((∃ t, IsEquivSplitting v w p t) ↔
+        ∃ d, IsOneCocycle ρ d ∧ ∀ h r, c h r = d (w h r) - u h (d r)) := by
+  obtain ⟨_, hv, hw, hi, inj, hp, ker, ui, pv⟩ := ext
+  obtain ⟨hs, ps⟩ := spl
+  have pi0 (a : A) : p (i a) = 1 := (ker _).2 ⟨a, rfl⟩
+  have pinv (x : E) : p x⁻¹ = (p x)⁻¹ := map_inv (MonoidHom.mk' p hp) x
+  have vinv (g : G) (x : E) : v g x⁻¹ = (v g x)⁻¹ :=
+    map_inv (MonoidHom.mk' (v g) (hv.2.2 g)) x
+  have s1 : s 1 = 1 := map_one (MonoidHom.mk' s hs)
+  have conj (r : R) (a : A) : ∃ b, i b = s r * i a * (s r)⁻¹ := by
     apply (ker _).1
-    change p (x * (s r)⁻¹) = 1
-    rw [map_mul, map_inv]
-    change π x * (π (s r))⁻¹ = 1
-    rw [hx, spl.2, mul_inv_cancel]
-  choose ρ hρ using fun r a => lift (s r * ι a) r (by rw [pmul, spl.2, ik, mul_one])
-  choose c hc using fun h r => lift (β h (s r)) (γ h r) (by rw [peq, spl.2])
-  let form (a : A) (r : R) := ι a * s r
-  have inj (a b : A) (r : R) (h : form a r = form b r) : a = b :=
-    iinj _ _ (mul_right_cancel h)
-  have proj (a : A) (r : R) : π (form a r) = r := by
-    simp [form, pmul, ik, spl.2]
-  have fm (a b : A) (r t : R) :
-      form a r * form b t = form (a + ρ r b) (r * t) := by
-    dsimp [form]
-    rw [iadd, hρ, spl.1]
-    group
-  have cf (h : G) (r : R) : β h (s r) = form (c h r) (γ h r) := by
-    dsimp [form]
-    rw [hc]
-    group
-  have fe (h : G) (a : A) (r : R) :
-      β h (form a r) = form (α h a + c h r) (γ h r) := by
-    change β h (ι a * s r) = _
-    rw [βmap, ← ieq, cf]
-    simp [form, iadd, mul_assoc]
+    simp [hp, pinv, pi0]
+  choose ρ hρ using conj
+  have diff (x : E) (r : R) (h : p x = r) : ∃ a, i a = x * (s r)⁻¹ := by
+    apply (ker _).1
+    simp [hp, pinv, ps, h]
+  choose c hc using fun g r => diff (v g (s r)) (w g r) (by rw [pv, ps])
   refine ⟨ρ, c, hρ, hc, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩
   · intro a
-    apply iinj
-    have sone : s 1 = 1 := u.map_one
-    simp [hρ, sone]
+    apply inj
+    simp [hρ, s1]
   · intro r t a
-    apply iinj
-    rw [hρ, hρ, hρ, spl.1]
+    apply inj
+    rw [hρ, hρ, hρ, hs]
     group
   · intro r a b
-    apply iinj
-    rw [iadd, hρ, hρ, hρ, iadd]
+    apply inj
+    rw [hρ, hi, hi, hρ, hρ]
     group
-  · intro h r t
-    apply inj _ _ (γ h (r * t))
-    rw [← cf, spl.1, βmap, cf, cf, fm, γmap]
-  · intro h k r
-    apply inj _ _ (γ (h * k) r)
-    rw [← cf, βmul, cf k r, fe, ← γmul]
+  · intro g r t
+    apply inj
+    rw [hc, hi, hρ, hc, hc, hw.2.2, hs, hs, hv.2.2]
+    group
+  · intro g h r
+    apply inj
+    rw [hc, hi, ui, hc, hc, hv.2.1, hw.2.1, hv.2.2, vinv]
+    group
   · constructor
-    · rintro ⟨v, hv, he⟩
-      choose d hd using fun r => lift (v r) r (hv.2 r)
-      have df (r : R) : form (d r) r = v r := by
-        dsimp [form]
-        rw [hd]
-        group
+    · rintro ⟨t, ⟨ht, pt⟩, et⟩
+      choose d hd using fun r => diff (t r) r (pt r)
       refine ⟨d, ?_, ?_⟩
-      · intro r t
-        apply inj _ _ (r * t)
-        rw [df, hv.1, ← df r, ← df t, fm]
-      · intro h r
-        apply eq_sub_iff_add_eq.mpr
-        rw [add_comm]
-        apply inj _ _ (γ h r)
-        rw [← fe, df, df, he]
+      · intro r q
+        apply inj
+        rw [hd, hi, hρ, hd, hd, ht, hs]
+        group
+      · intro g r
+        rw [eq_sub_iff_add_eq, add_comm]
+        apply inj
+        rw [hi, ui, hd, hd, hc, et, hv.2.2, vinv]
+        group
     · rintro ⟨d, hd, he⟩
-      refine ⟨fun r => form (d r) r, ⟨?_, fun r => proj _ r⟩, ?_⟩
-      · intro r t
+      refine ⟨fun r => i (d r) * s r, ⟨?_, ?_⟩, ?_⟩
+      · intro r q
         dsimp
-        rw [fm, hd]
-      · intro h r
+        rw [hd, hi, hρ, hs]
+        group
+      · intro r
+        simp [hp, pi0, ps]
+      · intro g r
         dsimp
-        rw [fe, he]
-        congr 1
-        abel
+        have h := (eq_sub_iff_add_eq.mp (he g r)).symm
+        rw [add_comm] at h
+        rw [h, hi, ui, hc, hv.2.2]
+        group
 
-theorem average {G A R : Type} [Group G] [Fintype G] [AddCommGroup A] [Group R]
-    {α : G → A → A} {γ : G → R → R} {ρ : R → A → A} {c : G → R → A}
-    (ha : IsAddGroupAct α) (hr : IsGroupAct γ) (hρ : IsAddGroupAct ρ)
-    (cr : ∀ h r t, c h (r * t) = c h r + ρ (γ h r) (c h t))
-    (cg : ∀ h k r, c (h * k) r = α h (c k r) + c h (γ k r))
-    (divG : A → A) (hd : ∀ a : A, Fintype.card G • divG a = a)
-    (hi : ∀ a : A, divG (Fintype.card G • a) = a) :
-    ∃ d, IsOneCocycle ρ d ∧ ∀ h r, c h r = d (γ h r) - α h (d r) := by
-  classical
-  let b (g : G) (r : R) := c g (γ g⁻¹ r)
-  let S (r : R) := ∑ g, b g r
-  let aHom (h : G) := AddMonoidHom.mk' (α h) (ha.2.2 h)
-  let rHom (r : R) := AddMonoidHom.mk' (ρ r) (hρ.2.2 r)
-  have cancel (g : G) (r : R) : γ g (γ g⁻¹ r) = r := by
-    rw [← hr.2.1, mul_inv_cancel, hr.1]
-  have bm (g : G) (r t : R) : b g (r * t) = b g r + ρ r (b g t) := by
-    simp only [b, hr.2.2, cr, cancel]
-  have sm (r t : R) : S (r * t) = S r + rHom r (S t) := by
-    simp only [S, bm, Finset.sum_add_distrib, map_sum]
-    rfl
-  have be (h g : G) (r : R) :
-      b (h * g) (γ h r) = aHom h (b g r) + c h r := by
-    have he : γ (h * g)⁻¹ (γ h r) = γ g⁻¹ r := by
-      rw [← hr.2.1]
-      congr 1
-      group
-    simp only [b, he, cg, cancel]
-    rfl
-  have se (h : G) (r : R) : S (γ h r) = aHom h (S r) + Fintype.card G • c h r := by
-    calc
-      S (γ h r) = ∑ g, b (h * g) (γ h r) :=
-        (Equiv.sum_comp (Equiv.mulLeft h) (fun g => b g (γ h r))).symm
-      _ = _ := by simp [be, S, Finset.sum_add_distrib, map_sum]
-  have ni : Function.Injective (fun a : A => Fintype.card G • a) := fun a b hab => by
-    simpa only [hi] using congrArg divG hab
-  refine ⟨fun r => divG (S r), ?_, ?_⟩
-  · intro r t
-    apply ni
-    change Fintype.card G • divG (S (r * t)) =
-      Fintype.card G • (divG (S r) + rHom r (divG (S t)))
-    rw [nsmul_add, ← map_nsmul, hd, hd, hd, sm]
-  · intro h r
-    apply eq_sub_iff_add_eq.mpr
-    apply ni
-    change Fintype.card G • (c h r + aHom h (divG (S r))) =
-      Fintype.card G • divG (S (γ h r))
-    rw [nsmul_add, ← map_nsmul, hd, hd, se, add_comm]
-
-abbrev C := Multiplicative (ZMod 2)
-abbrev X := Multiplicative (ZMod 2 × ZMod 2)
-
-def shear (g : C) (x : X) : X :=
-  Multiplicative.ofAdd (x.toAdd.1 + g.toAdd * x.toAdd.2, x.toAdd.2)
-
-def includeA (a : ZMod 2) : X := Multiplicative.ofAdd (a, 0)
-def projectR (x : X) : C := Multiplicative.ofAdd x.toAdd.2
-def sectionR (r : C) : X := Multiplicative.ofAdd (0, r.toAdd)
-
-end OMA.P_mo_451883
-
-open OMA.P_mo_451883
+end SplittingProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_451883.main := by
-  refine ⟨@obstruction, ?_, ?_⟩
-  · intro G A E R _ _ _ _ _ α β γ ι π s ext spl hdiv
-    obtain ⟨divG, hd, hi⟩ := hdiv
-    obtain ⟨ρ, c, _, _, hρ, cr, cg, iff⟩ := obstruction α β γ ι π s ext spl
-    exact iff.mpr (average ext.1 ext.2.2.1 hρ cr cg divG hd hi)
-  · refine ⟨C, ZMod 2, X, C, inferInstance, inferInstance, inferInstance, inferInstance,
-        (fun _ a => a), shear, (fun _ r => r), includeA, projectR, ?_, ?_, ?_⟩
-    · refine ⟨⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      all_goals decide +kernel
-    · refine ⟨sectionR, ?_, ?_⟩
-      all_goals decide +kernel
-    · rintro ⟨v, hv, he⟩
-      let one := Multiplicative.ofAdd (1 : ZMod 2)
-      have impossible : ∀ x : X, projectR x = one → x = shear one x → False := by
-        decide +kernel
-      exact impossible (v one) (hv.2 one) (he one one)
+  refine ⟨SplittingProof.criterion, ?_, ?_⟩
+  · intro G A E R _ _ _ _ _ u v w i p s ext spl div
+    obtain ⟨ρ, c, _, _, hρ, cr, cg, criterion⟩ :=
+      SplittingProof.criterion u v w i p s ext spl
+    obtain ⟨hu, _, hw, _⟩ := ext
+    obtain ⟨D, right, left⟩ := div
+    have cancel : Function.Injective (fun a : A => Fintype.card G • a) :=
+      Function.LeftInverse.injective (g := D) left
+    let b (g : G) (r : R) := c g (w g⁻¹ r)
+    let S (r : R) := ∑ g : G, b g r
+    have winv (g : G) (r : R) : w g (w g⁻¹ r) = r := by
+      rw [← hw.2.1, mul_inv_cancel, hw.1]
+    apply criterion.mpr
+    refine ⟨fun r => D (S r), ?_, ?_⟩
+    · intro r t
+      let f := AddMonoidHom.mk' (ρ r) (hρ.2.2 r)
+      apply cancel
+      change _ • D (S (r * t)) = Fintype.card G • (D (S r) + f (D (S t)))
+      rw [smul_add, ← map_nsmul, right, right, right]
+      unfold S
+      rw [map_sum, ← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro g _
+      unfold b
+      rw [hw.2.2, cr, winv]
+      rfl
+    · intro h r
+      let f := AddMonoidHom.mk' (u h) (hu.2.2 h)
+      have shift : S (w h r) = f (S r) + Fintype.card G • c h r := by
+        calc
+          S (w h r) = ∑ g : G, (f (b g r) + c h r) := by
+            symm
+            apply Fintype.sum_equiv (Equiv.mulLeft h)
+            intro g
+            change u h (c g (w g⁻¹ r)) + c h r = c (h * g) (w (h * g)⁻¹ (w h r))
+            rw [mul_inv_rev, hw.2.1, ← hw.2.1 h⁻¹ h, inv_mul_cancel, hw.1, cg, winv]
+          _ = _ := by simp [Finset.sum_add_distrib, S, map_sum]
+      apply cancel
+      change Fintype.card G • c h r = Fintype.card G • (D (S (w h r)) - f (D (S r)))
+      rw [smul_sub, ← map_nsmul, right, right, shift, add_sub_cancel_left]
+  · let M := Multiplicative (ZMod 2)
+    let shear (g : M) (x : M × M) : M × M :=
+      (x.1 * Multiplicative.ofAdd (g.toAdd * x.2.toAdd), x.2)
+    refine ⟨M, ZMod 2, M × M, M, inferInstance, inferInstance, inferInstance,
+      inferInstance, fun _ a => a, shear, fun _ r => r,
+      fun a => (Multiplicative.ofAdd a, 1), Prod.snd, ?_, ?_, ?_⟩
+    · refine ⟨⟨by intros; rfl, by intros; rfl, by intros; rfl⟩,
+        ⟨?_, ?_, ?_⟩, ⟨by intros; rfl, by intros; rfl, by intros; rfl⟩,
+        ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · intro x
+        simp [shear]
+      · intro g h x
+        refine Prod.ext ?_ rfl
+        change x.1.toAdd + (g.toAdd + h.toAdd) * x.2.toAdd =
+          x.1.toAdd + h.toAdd * x.2.toAdd + g.toAdd * x.2.toAdd
+        ring
+      · intro g x y
+        refine Prod.ext ?_ rfl
+        change x.1.toAdd + y.1.toAdd + g.toAdd * (x.2.toAdd + y.2.toAdd) =
+          x.1.toAdd + g.toAdd * x.2.toAdd + (y.1.toAdd + g.toAdd * y.2.toAdd)
+        ring
+      · intros
+        rfl
+      · intro a b h
+        exact congrArg (fun x : M × M => x.1.toAdd) h
+      · intros
+        rfl
+      · rintro ⟨x, y⟩
+        constructor
+        · intro h
+          exact ⟨x.toAdd, Prod.ext rfl h.symm⟩
+        · rintro ⟨a, ha⟩
+          exact congrArg Prod.snd ha.symm
+      · intro g a
+        simp [shear]
+      · intros
+        rfl
+    · exact ⟨fun r => (1, r), fun r t => Prod.ext (one_mul _).symm rfl, fun _ => rfl⟩
+    · rintro ⟨s, ⟨_, ps⟩, eq⟩
+      let e : M := Multiplicative.ofAdd 1
+      have h := congrArg Prod.fst (eq e e)
+      change (s e).1 = (s e).1 * Multiplicative.ofAdd (e.toAdd * (s e).2.toAdd) at h
+      have he : (s e).2 = e := ps e
+      rw [he] at h
+      have h1 := mul_left_cancel ((mul_one (s e).1).trans h)
+      have bad : (0 : ZMod 2) = 1 * 1 := congrArg Multiplicative.toAdd h1
+      simp at bad

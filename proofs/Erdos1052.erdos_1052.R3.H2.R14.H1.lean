@@ -10,13 +10,18 @@ import Mathlib
 
 namespace OMAStepE1052LargestPrime
 
+open Finset
+
+private abbrev us (m : ℕ) := ∑ d ∈ m.divisors, if Nat.Coprime d (m / d) then d else 0
+
 theorem usig_mul_of_coprime {x y : ℕ} (hxy : Nat.Coprime x y) :
-    (∑ d ∈ (x * y).divisors, if Nat.Coprime d (x * y / d) then d else 0) =
-      (∑ d ∈ x.divisors, if Nat.Coprime d (x / d) then d else 0) *
-        (∑ d ∈ y.divisors, if Nat.Coprime d (y / d) then d else 0) := by
-  rw [Nat.divisors_mul, Finset.mul_def, Finset.sum_image (fun u hu v hv huv =>
-    hxy.mul_injOn_divisors hu hv huv), Finset.sum_product, Finset.sum_mul_sum]
-  refine Finset.sum_congr rfl fun a ha => Finset.sum_congr rfl fun b hb => ?_
+    us (x * y) =
+      us x *
+        us y := by
+  simp only [us]
+  rw [Nat.divisors_mul, mul_def, sum_image (fun u hu v hv huv =>
+    hxy.mul_injOn_divisors hu hv huv), sum_product, sum_mul_sum]
+  refine sum_congr rfl fun a ha => sum_congr rfl fun b hb => ?_
   have hax := (Nat.mem_divisors.mp ha).1
   have hby := (Nat.mem_divisors.mp hb).1
   have e1 : Nat.Coprime a (y / b) :=
@@ -34,50 +39,50 @@ theorem usig_mul_of_coprime {x y : ℕ} (hxy : Nat.Coprime x y) :
   · rw [if_neg (fun h => h1 (key.mp h).1), if_neg h1, zero_mul]
   · rw [if_neg (fun h => h1 (key.mp h).1), if_neg h1, zero_mul]
 
-theorem usig_one : (∑ d ∈ (1 : ℕ).divisors, if Nat.Coprime d (1 / d) then d else 0) = 1 := by
-  simp
+theorem usig_one : us 1 = 1 := by
+  simp [us]
 
 theorem usig_prime_pow {p k : ℕ} (hp : p.Prime) (hk : k ≠ 0) :
-    (∑ d ∈ (p ^ k).divisors, if Nat.Coprime d (p ^ k / d) then d else 0) = 1 + p ^ k := by
+    us (p ^ k) = 1 + p ^ k := by
   obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  rw [Nat.divisors_prime_pow hp, Finset.sum_map]
+  rw [us, Nat.divisors_prime_pow hp, sum_map]
   simp only [Function.Embedding.coeFn_mk]
-  rw [Finset.sum_range_succ, Finset.sum_range_succ']
-  have hmid : ∀ i ∈ Finset.range j,
+  rw [Finset.sum_range_succ, sum_range_succ']
+  have hmid : ∀ i ∈ range j,
       (if Nat.Coprime (p ^ (i + 1)) (p ^ (j + 1) / p ^ (i + 1)) then p ^ (i + 1) else 0) = 0 := by
     intro i hi
-    rw [Finset.mem_range] at hi
+    rw [mem_range] at hi
     rw [Nat.pow_div (by omega) hp.pos, if_neg]
     rw [Nat.coprime_pow_left_iff (by omega), Nat.coprime_pow_right_iff (by omega), Nat.coprime_self]
     exact hp.one_lt.ne'
-  rw [Finset.sum_congr rfl hmid, Nat.div_self (pow_pos hp.pos _)]
+  rw [sum_congr rfl hmid, Nat.div_self (pow_pos hp.pos _)]
   simp
 
 theorem usig_eq_prod {n : ℕ} (hn : n ≠ 0) :
-    (∑ d ∈ n.divisors, if Nat.Coprime d (n / d) then d else 0) =
+    us n =
       ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) := by
   refine (Nat.multiplicative_factorization
-    (fun m => ∑ d ∈ m.divisors, if Nat.Coprime d (m / d) then d else 0)
+    us
     (fun x y hxy => usig_mul_of_coprime hxy) usig_one hn).trans ?_
   rw [Nat.prod_factorization_eq_prod_primeFactors]
-  refine Finset.prod_congr rfl fun p hp => usig_prime_pow (Nat.prime_of_mem_primeFactors hp) ?_
+  refine prod_congr rfl fun p hp => usig_prime_pow (Nat.prime_of_mem_primeFactors hp) ?_
   exact Finsupp.mem_support_iff.mp (by rw [Nat.support_factorization]; exact hp)
 
 theorem usig_of_perfect {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n) :
-    (∑ d ∈ n.divisors, if Nat.Coprime d (n / d) then d else 0) = 2 * n := by
+    us n = 2 * n := by
   obtain ⟨hs, hpos⟩ := h
   have hset : n.properDivisors.filter (fun d => Nat.Coprime d (n / d)) =
       Erdos1052.properUnitaryDivisors n := by
     ext d
-    simp only [Finset.mem_filter, Nat.mem_properDivisors, Erdos1052.properUnitaryDivisors,
-      Finset.mem_Ico]
+    simp only [mem_filter, Nat.mem_properDivisors, Erdos1052.properUnitaryDivisors,
+      mem_Ico]
     constructor
     · rintro ⟨⟨hd, hlt⟩, hc⟩
       exact ⟨⟨Nat.pos_of_dvd_of_pos hd hpos, hlt⟩, hd, hc⟩
     · rintro ⟨⟨-, hlt⟩, hd, hc⟩
       exact ⟨⟨hd, hlt⟩, hc⟩
-  rw [← Nat.insert_self_properDivisors hpos.ne', Finset.sum_insert Nat.self_notMem_properDivisors,
-    ← Finset.sum_filter, hset, hs,
+  rw [us, ← Nat.insert_self_properDivisors hpos.ne', sum_insert Nat.self_notMem_properDivisors,
+    ← sum_filter, hset, hs,
     Nat.div_self hpos, if_pos (Nat.coprime_one_right n)]
   ring
 

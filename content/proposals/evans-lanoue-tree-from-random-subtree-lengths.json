@@ -1,0 +1,20 @@
+{
+  "id": "evans-lanoue-tree-from-random-subtree-lengths",
+  "title": "Does the law of random spanning-subtree lengths determine a tree with edge lengths?",
+  "statement": "Let $T$ be a finite tree with $n\\ge2$ leaves, positive real edge lengths, and no vertices of degree two. List the leaves in a uniformly random order $\\lambda_1,\\dots,\\lambda_n$, and for $2\\le k\\le n$ let $W_k$ be the total length of the smallest subtree of $T$ containing $\\lambda_1,\\dots,\\lambda_k$.\n\n**Question (Evans and Lanoue).** Does the joint distribution of $(W_2,\\dots,W_n)$ determine $T$ up to isomorphism preserving edge lengths?",
+  "why_open": "Question 1.1 of S. N. Evans and D. Lanoue (2018), who proved reconstruction for ultrametric trees, edge lengths in general position, caterpillars and certain regular combinatorial trees. A December 2026 paper (arXiv:2612.02091) shows the question is equivalent to recovering the numbers of leaves attached to the vertices of a known unit-edge core, proves reconstruction for further families, and shows that the marginal laws of the $W_k$, and initial segments $(W_2,\\dots,W_r)$ with $r$ of order $\\sqrt n$, do not suffice in general; it states that the general question remains open. Its computations found no counterexample: the law of $(W_2,W_3,W_4)$ separates all 11,910,745 reduced unit-edge trees with 4 to 20 leaves, and the law of $(W_2,\\dots,W_5)$ separates all unit-edge trees with 4 to 26 vertices. As an independent consistency check the proposer recomputed the law of $(W_2,W_3,W_4)$ for all 565 reduced unit-edge trees with at most 16 vertices and at least four leaves; no two coincide.",
+  "references": [
+    "https://arxiv.org/abs/2612.02091"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Probability",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Steven N. Evans",
+    "Daniel Lanoue"
+  ],
+  "year": 2018,
+  "proposer": "jswiergo"
+}

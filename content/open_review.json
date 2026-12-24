@@ -79687,6 +79687,22 @@
     "https://mathoverflow.net/questions/257555"
    ],
    "reason": "The MathOverflow question is a soft request for a combinatorial interpretation of c(n,k) = [x^n](1-k^2 x)^(-1/k). The Lean statement does not give such an interpretation: it proves an Euler-product (cyclotomic) identity in which the 'colours' are defined numerically as primitiveWords/((j+1)k), i.e. the counting objects are built from the generating function itself rather than from an independent combinatorial definition. That re-encodes the generating function and does not answer the question as asked. The question has no answers, so nothing is known, but the statement should not be presented as resolving it."
+  },
+  "rank-four-ppt-white-noise": {
+   "date": "2026-12-23",
+   "reason": "Order of filing being settled, not a fault found in the statement: finished proofs were filed before this statement was on main, and they are considered in the order they were filed. New proofs wait meanwhile."
+  },
+  "golay-logical-zero-five-cnot-layers": {
+   "date": "2026-12-23",
+   "reason": "Order of filing being settled, not a fault found in the statement: finished proofs were filed before this statement was on main, and they are considered in the order they were filed. New proofs wait meanwhile."
+  },
+  "three-qubit-magic-purity-threshold": {
+   "date": "2026-12-23",
+   "reason": "Order of filing being settled, not a fault found in the statement: finished proofs were filed before this statement was on main, and they are considered in the order they were filed. New proofs wait meanwhile."
+  },
+  "monostable-homogeneous-simplex-dimension-nine": {
+   "date": "2026-12-23",
+   "reason": "Order of filing being settled, not a fault found in the statement: finished proofs were filed before this statement was on main, and they are considered in the order they were filed. New proofs wait meanwhile."
   }
  },
  "known": {

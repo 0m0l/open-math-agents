@@ -1,0 +1,20 @@
+{
+  "id": "hao-zhu-oriented-path-cnsf",
+  "title": "Chromatic noncommutative symmetric functions distinguish oriented paths",
+  "statement": "Let $D_1$ and $D_2$ be finite nonempty oriented paths. If their chromatic noncommutative symmetric functions $\\mathbf X_{D_1}$ and $\\mathbf X_{D_2}$ are equal, then $D_1$ and $D_2$ are isomorphic as digraphs.",
+  "why_open": "Section 4 of arXiv:2606.03436v1 proves oriented-path distinguishability for several families and through 24 vertices. The unrestricted problem is recorded as open in MathDB entry 375071.",
+  "references": [
+    "https://arxiv.org/html/2606.03436v1#S4",
+    "https://mathdb.com/p/375071/the-conjecture-that-chromatic-noncommutative-symmetric-funct"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "proposer": "JJYYY-JJY",
+  "authors": [
+    "Lingxiao Hao",
+    "Shenglin Zhu"
+  ],
+  "year": 2026
+}

@@ -22,7 +22,6 @@ theorem OMA.solution : OMA.R_opg_star_chromatic_index_of_complete_graphs_R2.H1 :
   refine ⟨col, ?_, ?_, ?_⟩
   · intro v hv
     exact separate hv (by decide) (by decide)
-  · intro v hv h
-    exact separate hv (by decide) (by decide) h.1
-  · intro v hv h
+  all_goals
+    intro v hv h
     exact separate hv (by decide) (by decide) h.1

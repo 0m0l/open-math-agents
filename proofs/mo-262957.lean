@@ -1,180 +1,197 @@
 import OMAStatements.S_mo_262957
 
+open OMA.S_mo_262957
 open Set
 
-namespace OMA.Helper
-open OMA.S_mo_262957
+namespace OMA.P_mo_262957
 
 universe u v
 
-lemma target_sub {X : Type u} (c : Chart.{u,v} X) : c.coordinates.target ⊆ quadrant c := by
+lemma target_sub {X : Type u} (c : Chart.{u,v} X) :
+    c.coordinates.target ⊆ quadrant c := by
   obtain ⟨U, _, h⟩ := c.targetOpen
-  intro x hx
-  rw [h] at hx
-  exact hx.1
-
-lemma overlap_sub {X : Type u} (c d : Chart.{u,v} X) : overlap c d ⊆ quadrant c :=
-  fun _ hx => target_sub c hx.1
+  intro y hy
+  rw [h] at hy
+  exact hy.1
 
 lemma openIn_of_local {E : Type*} [TopologicalSpace E] {Q S : Set E} (hS : S ⊆ Q)
-    (h : ∀ y ∈ S, ∃ U, IsOpen U ∧ y ∈ U ∧ Q ∩ U ⊆ S) : OpenIn Q S := by
-  refine ⟨⋃₀ {U | IsOpen U ∧ Q ∩ U ⊆ S}, isOpen_sUnion (fun U hU => hU.1), ?_⟩
+    (h : ∀ x ∈ S, ∃ U : Set E, IsOpen U ∧ x ∈ U ∧ Q ∩ U ⊆ S) : OpenIn Q S := by
+  choose! U hU using h
+  refine ⟨⋃ x ∈ S, U x, isOpen_biUnion (fun x hx => (hU x hx).1), ?_⟩
   ext y
   constructor
   · intro hy
-    obtain ⟨U, hU, hyU, hQU⟩ := h y hy
-    exact ⟨hS hy, U, ⟨hU, hQU⟩, hyU⟩
-  · rintro ⟨hyQ, U, ⟨hU, hQU⟩, hyU⟩
-    exact hQU ⟨hyQ, hyU⟩
+    exact ⟨hS hy, mem_biUnion hy (hU y hy).2.1⟩
+  · rintro ⟨hyQ, hyU⟩
+    rw [mem_iUnion₂] at hyU
+    obtain ⟨x, hx, hyx⟩ := hyU
+    exact (hU x hx).2.2 ⟨hyQ, hyx⟩
 
-lemma key {X : Type u} (k : ℕ) (A : Set (Chart.{u,v} X))
-    (hA : ∀ x : X, ∃ a ∈ A, x ∈ a.coordinates.source) (c d : Chart.{u,v} X)
-    (hc : ∀ a ∈ A, directedCompatible k c a) (hd : ∀ a ∈ A, directedCompatible k a d) :
-    ∀ y ∈ overlap c d, ∃ u, IsOpen u ∧ y ∈ u ∧ quadrant c ∩ u ⊆ overlap c d ∧
-      ContDiffOn ℝ k (transition c d) (quadrant c ∩ u) := by
-  intro y hy
-  obtain ⟨a, haA, hya⟩ := hA (c.coordinates.symm y)
-  obtain ⟨⟨U1, hU1, hU1eq⟩, hT1⟩ := hc a haA
-  obtain ⟨⟨V, hV, hVeq⟩, hT2⟩ := hd a haA
-  have hcont : ContinuousOn (transition c a) (overlap c a) := hT1.continuousOn
-  obtain ⟨W, hW, hWeq⟩ := (continuousOn_iff'.mp hcont) V hV
-  have hya' : y ∈ overlap c a := ⟨hy.1, hya⟩
-  have hsub : quadrant c ∩ (W ∩ U1) ⊆ overlap c a ∩ transition c a ⁻¹' V := by
-    rintro z ⟨hzQ, hzW, hzU⟩
-    have hz : z ∈ overlap c a := by rw [hU1eq]; exact ⟨hzQ, hzU⟩
-    have : z ∈ W ∩ overlap c a := ⟨hzW, hz⟩
-    rw [← hWeq] at this
-    exact ⟨hz, this.1⟩
-  have hmaps : ∀ z ∈ overlap c a ∩ transition c a ⁻¹' V,
-      transition c a z ∈ overlap a d ∧ z ∈ overlap c d := by
-    rintro z ⟨hz, hzV⟩
-    have h1 : transition c a z ∈ a.coordinates.target := a.coordinates.map_source hz.2
-    have h2 : transition c a z ∈ overlap a d := by
-      rw [hVeq]; exact ⟨target_sub a h1, hzV⟩
-    refine ⟨h2, hz.1, ?_⟩
-    have h3 := h2.2
-    simp only [mem_preimage, transition] at h3
-    rwa [a.coordinates.left_inv hz.2] at h3
-  refine ⟨W ∩ U1, hW.inter hU1, ⟨?_, ?_⟩, fun z hz => (hmaps z (hsub hz)).2, ?_⟩
-  · have : y ∈ transition c a ⁻¹' V ∩ overlap c a := by
-      refine ⟨?_, hya'⟩
-      have h1 : transition c a y ∈ a.coordinates.target := a.coordinates.map_source hya
-      have h2 : transition c a y ∈ overlap a d := by
-        refine ⟨h1, ?_⟩
-        simp only [mem_preimage, transition]
-        rw [a.coordinates.left_inv hya]; exact hy.2
-      rw [hVeq] at h2; exact h2.2
-    rw [hWeq] at this; exact this.1
-  · rw [hU1eq] at hya'; exact hya'.2
-  · have hT : ContDiffOn ℝ k (transition a d ∘ transition c a) (quadrant c ∩ (W ∩ U1)) :=
-      hT2.comp (hT1.mono (fun z hz => (hsub hz).1)) (fun z hz => (hmaps z (hsub hz)).1)
-    refine hT.congr ?_
-    intro z hz
-    simp only [Function.comp, transition]
-    rw [a.coordinates.left_inv (hsub hz).1.2]
-
-lemma dir {X : Type u} (k : ℕ) (A : Set (Chart.{u,v} X))
-    (hA : ∀ x : X, ∃ a ∈ A, x ∈ a.coordinates.source) (c d : Chart.{u,v} X)
-    (hc : ∀ a ∈ A, directedCompatible k c a) (hd : ∀ a ∈ A, directedCompatible k a d) :
-    directedCompatible k c d := by
-  have h := key k A hA c d hc hd
-  refine ⟨openIn_of_local (overlap_sub c d) (fun y hy => ?_), ?_⟩
-  · obtain ⟨u, hu, hyu, hsub, -⟩ := h y hy
-    exact ⟨u, hu, hyu, hsub⟩
+lemma dir_trans {X : Type u} (k : ℕ) (A : Set (Chart.{u,v} X))
+    (hcov : ∀ x : X, ∃ d ∈ A, x ∈ d.coordinates.source) (c e : Chart.{u,v} X)
+    (hc : ∀ d ∈ A, Compatible k c d) (he : ∀ d ∈ A, Compatible k d e) :
+    directedCompatible k c e := by
+  have key : ∀ x ∈ overlap c e, ∃ d ∈ A, ∃ U1 : Set c.E, IsOpen U1 ∧
+      overlap c d = quadrant c ∩ U1 ∧ c.coordinates.symm x ∈ d.coordinates.source ∧
+      directedCompatible k c d ∧ directedCompatible k d e := by
+    intro x _
+    obtain ⟨d, hd, hxd⟩ := hcov (c.coordinates.symm x)
+    obtain ⟨U1, hU1, h1⟩ := (hc d hd).1.1
+    exact ⟨d, hd, U1, hU1, h1, hxd, (hc d hd).1, (he d hd).1⟩
+  have F2 : ∀ (d : Chart.{u,v} X) (y : c.E), c.coordinates.symm y ∈ d.coordinates.source →
+      d.coordinates.symm (transition c d y) = c.coordinates.symm y := by
+    intro d y hy
+    exact d.coordinates.left_inv hy
+  have F1 : ∀ (d : Chart.{u,v} X) (y : c.E), c.coordinates.symm y ∈ d.coordinates.source →
+      transition c d y ∈ d.coordinates.target := by
+    intro d y hy
+    exact d.coordinates.map_source hy
+  refine ⟨?_, ?_⟩
+  · refine openIn_of_local (fun y hy => target_sub c hy.1) ?_
+    intro x hx
+    obtain ⟨d, _, U1, hU1, h1, hxd, hcd, hde⟩ := key x hx
+    obtain ⟨V, hV, hV1⟩ := hde.1
+    obtain ⟨W, hW, hW1⟩ := continuousOn_iff'.1 hcd.2.continuousOn V hV
+    have hxcd : x ∈ overlap c d := ⟨hx.1, hxd⟩
+    refine ⟨W ∩ U1, hW.inter hU1, ⟨?_, ?_⟩, ?_⟩
+    · have : x ∈ transition c d ⁻¹' V ∩ overlap c d := by
+        refine ⟨?_, hxcd⟩
+        have : transition c d x ∈ overlap d e := ⟨F1 d x hxd, by
+          show d.coordinates.symm (transition c d x) ∈ e.coordinates.source
+          rw [F2 d x hxd]; exact hx.2⟩
+        rw [hV1] at this
+        exact this.2
+      rw [hW1] at this
+      exact this.1
+    · rw [h1] at hxcd
+      exact hxcd.2
+    · rintro y ⟨hyQ, hyW, hyU⟩
+      have hycd : y ∈ overlap c d := by rw [h1]; exact ⟨hyQ, hyU⟩
+      have : y ∈ transition c d ⁻¹' V ∩ overlap c d := by
+        rw [hW1]; exact ⟨hyW, hycd⟩
+      have hT : transition c d y ∈ overlap d e := by
+        rw [hV1]
+        exact ⟨target_sub d (F1 d y hycd.2), this.1⟩
+      refine ⟨hycd.1, ?_⟩
+      have h2 := hT.2
+      simp only [mem_preimage] at h2
+      rw [F2 d y hycd.2] at h2
+      exact h2
   · apply contDiffOn_of_locally_contDiffOn
-    intro y hy
-    obtain ⟨u, hu, hyu, -, hT⟩ := h y hy
-    exact ⟨u, hu, hyu, hT.mono (inter_subset_inter_left _ (overlap_sub c d))⟩
+    intro x hx
+    obtain ⟨d, _, U1, hU1, h1, hxd, hcd, hde⟩ := key x hx
+    have hxcd : x ∈ overlap c d := ⟨hx.1, hxd⟩
+    refine ⟨U1, hU1, ?_, ?_⟩
+    · rw [h1] at hxcd
+      exact hxcd.2
+    · have sub : overlap c e ∩ U1 ⊆ overlap c d := by
+        rintro y ⟨hy, hyU⟩
+        rw [h1]
+        exact ⟨target_sub c hy.1, hyU⟩
+      have maps : MapsTo (transition c d) (overlap c e ∩ U1) (overlap d e) := by
+        intro y hy
+        have hyd := (sub hy).2
+        refine ⟨F1 d y hyd, ?_⟩
+        show d.coordinates.symm (transition c d y) ∈ e.coordinates.source
+        rw [F2 d y hyd]
+        exact hy.1.2
+      refine (hde.2.comp (hcd.2.mono sub) maps).congr ?_
+      intro y hy
+      have hyd := (sub hy).2
+      show e.coordinates (c.coordinates.symm y) =
+        e.coordinates (d.coordinates.symm (transition c d y))
+      rw [F2 d y hyd]
 
-lemma surj_vec {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ}
-    (φ : Fin n → E →L[ℝ] ℝ) (hφ : LinearIndependent ℝ φ) : ∃ v : E, ∀ i, φ i v = 1 := by
-  let Φ : E →ₗ[ℝ] (Fin n → ℝ) := LinearMap.pi (fun i => (φ i : E →ₗ[ℝ] ℝ))
-  by_cases hr : LinearMap.range Φ = ⊤
-  · obtain ⟨v, hv⟩ : (fun _ => (1:ℝ)) ∈ LinearMap.range Φ := by rw [hr]; trivial
-    exact ⟨v, fun i => congrFun hv i⟩
-  · obtain ⟨f, hf0, hf⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.mpr hr)
-    exfalso
-    apply hf0
-    have hsum : ∑ i, f (fun j => if i = j then 1 else 0) • φ i = 0 := by
-      refine ContinuousLinearMap.ext fun e => ?_
-      have h1 : f (Φ e) = 0 := hf ⟨e, rfl⟩
-      rw [LinearMap.pi_apply_eq_sum_univ] at h1
-      rw [ContinuousLinearMap.sum_apply]
-      refine Eq.trans ?_ h1
-      refine Finset.sum_congr rfl (fun i _ => ?_)
-      rw [ContinuousLinearMap.smul_apply, smul_eq_mul, smul_eq_mul, mul_comm]
-      rfl
-    have h0 := Fintype.linearIndependent_iff.mp hφ _ hsum
-    refine LinearMap.ext fun x => ?_
-    rw [LinearMap.pi_apply_eq_sum_univ]
-    simp [h0]
+lemma exists_one {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ}
+    (φ : Fin n → E →L[ℝ] ℝ) (hφ : LinearIndependent ℝ φ) : ∃ w : E, ∀ i, φ i w = 1 := by
+  have hli : LinearIndependent ℝ (fun i => (⇑(φ i) : E → ℝ)) := by
+    rw [Fintype.linearIndependent_iff] at hφ ⊢
+    intro g hg
+    apply hφ g
+    ext x
+    have := congrFun hg x
+    simpa using this
+  have hspan := (span_flip_eq_top_iff_linearIndependent).2 hli
+  have hmem : (fun _ => (1 : ℝ)) ∈ Submodule.span ℝ (Set.range (flip (fun i => (⇑(φ i) : E → ℝ)))) := by
+    rw [hspan]; trivial
+  have gen : ∀ v ∈ Submodule.span ℝ (Set.range (flip (fun i => (⇑(φ i) : E → ℝ)))),
+      ∃ w : E, ∀ i, φ i w = v i := by
+    intro v hv
+    induction hv using Submodule.span_induction with
+    | mem y hy =>
+      obtain ⟨w, rfl⟩ := hy
+      exact ⟨w, fun i => rfl⟩
+    | zero => exact ⟨0, fun i => by simp⟩
+    | add y z _ _ hy hz =>
+      obtain ⟨a, ha⟩ := hy
+      obtain ⟨b, hb⟩ := hz
+      exact ⟨a + b, fun i => by simp [ha i, hb i]⟩
+    | smul r y _ hy =>
+      obtain ⟨a, ha⟩ := hy
+      exact ⟨r • a, fun i => by simp [ha i]⟩
+  simpa using gen _ hmem
 
-lemma small_part {X : Type u} (c : Chart.{u,v} X) (hne : c.coordinates.source.Nonempty) :
+lemma small_part {X : Type u} (c : Chart.{u,v} X) (hs : c.coordinates.source.Nonempty) :
     Small.{u} c.E := by
-  obtain ⟨p, hp⟩ := hne
-  have hx0 : c.coordinates p ∈ c.coordinates.target := c.coordinates.map_source hp
-  obtain ⟨U, hU, hUeq⟩ := c.targetOpen
-  obtain ⟨v, hv⟩ := surj_vec c.constraint c.independent
-  have hx0U : c.coordinates p ∈ U := by rw [hUeq] at hx0; exact hx0.2
-  have hx0Q : ∀ i, 0 ≤ c.constraint i (c.coordinates p) := by rw [hUeq] at hx0; exact hx0.1
-  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp hU _ hx0U
-  set t := δ / (‖v‖ + 1) with ht_def
-  have ht : 0 < t := by positivity
-  set z := c.coordinates p + t • v with hz_def
-  have hzU : z ∈ U := by
-    apply hball
-    rw [Metric.mem_ball, dist_eq_norm]
-    simp only [hz_def, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_of_pos ht]
-    rw [ht_def, div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-    nlinarith [norm_nonneg v]
-  have hWo : IsOpen (U ∩ {y : c.E | ∀ i, 0 < c.constraint i y}) := by
-    refine hU.inter ?_
-    have : {y : c.E | ∀ i, 0 < c.constraint i y} = ⋂ i, {y | 0 < c.constraint i y} := by
-      ext; simp
-    rw [this]
-    exact isOpen_iInter_of_finite (fun i => isOpen_lt continuous_const (c.constraint i).continuous)
-  have hzW : z ∈ U ∩ {y : c.E | ∀ i, 0 < c.constraint i y} := by
-    refine ⟨hzU, fun i => ?_⟩
-    simp only [hz_def, map_add, map_smul, hv, smul_eq_mul, mul_one]
-    linarith [hx0Q i]
-  have hWt : U ∩ {y : c.E | ∀ i, 0 < c.constraint i y} ⊆ c.coordinates.target := by
-    rintro y ⟨hyU, hy⟩
-    rw [hUeq]
-    exact ⟨fun i => (hy i).le, hyU⟩
-  obtain ⟨r, hr, hballW⟩ := Metric.isOpen_iff.mp hWo z hzW
-  have : Small.{u} c.coordinates.target :=
-    small_of_injective (f := fun y : c.coordinates.target => c.coordinates.symm y.1)
-      (fun a b h => Subtype.ext (c.coordinates.symm.injOn a.2 b.2 h))
-  refine small_of_surjective (f := fun q : ℕ × c.coordinates.target => (q.1:ℝ) • (q.2.1 - z)) ?_
-  intro e
-  obtain ⟨n, hn⟩ := exists_nat_gt (‖e‖ / r)
-  have hn0 : (0:ℝ) < n := lt_of_le_of_lt (by positivity) hn
-  have hmem : z + (n:ℝ)⁻¹ • e ∈ c.coordinates.target := by
-    apply hWt; apply hballW
-    rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
-      abs_of_pos (inv_pos.mpr hn0), inv_mul_eq_div, div_lt_iff₀ hn0]
-    rw [div_lt_iff₀ hr] at hn
+  obtain ⟨x0, hx0⟩ := hs
+  have hp := c.coordinates.map_source hx0
+  set p := c.coordinates x0
+  obtain ⟨U, hU, hT⟩ := c.targetOpen
+  have hpU : p ∈ U := by rw [hT] at hp; exact hp.2
+  obtain ⟨w, hw⟩ := exists_one c.constraint c.independent
+  let g : ℝ → c.E := fun t => p + t • w
+  have gc : Continuous g := continuous_const.add (continuous_id.smul continuous_const)
+  have h0 : g ⁻¹' U ∈ nhds (0 : ℝ) := by
+    apply gc.continuousAt.preimage_mem_nhds
+    simpa [g] using hU.mem_nhds hpU
+  have h1 : g ⁻¹' U ∈ nhdsWithin (0 : ℝ) (Ioi 0) := mem_nhdsWithin_of_mem_nhds h0
+  obtain ⟨t, htU, ht⟩ := Filter.nonempty_of_mem (Filter.inter_mem h1 self_mem_nhdsWithin)
+  let O : Set c.E := U ∩ ⋂ i, {x | 0 < c.constraint i x}
+  have hO : IsOpen O := hU.inter (isOpen_iInter_of_finite fun i =>
+    isOpen_lt continuous_const (c.constraint i).continuous)
+  have hOne : O.Nonempty := by
+    refine ⟨g t, htU, ?_⟩
+    rw [mem_iInter]
+    intro i
+    show 0 < c.constraint i (p + t • w)
+    have hpi : 0 ≤ c.constraint i p := by rw [hT] at hp; exact hp.1 i
+    have ht' : (0 : ℝ) < t := ht
+    rw [map_add, map_smul, hw i, smul_eq_mul, mul_one]
     linarith
-  refine ⟨(n, ⟨_, hmem⟩), ?_⟩
-  simp only [add_sub_cancel_left, smul_smul, mul_inv_cancel₀ hn0.ne', one_smul]
+  have hOT : O ⊆ c.coordinates.target := by
+    rintro y ⟨hyU, hy⟩
+    rw [mem_iInter] at hy
+    rw [hT]
+    exact ⟨fun i => le_of_lt (hy i), hyU⟩
+  have hcard := cardinal_eq_of_isOpen ℝ hO hOne
+  obtain ⟨eq⟩ := Cardinal.eq.1 hcard.symm
+  refine small_of_injective (f := fun y : c.E => c.coordinates.symm (eq y)) ?_
+  intro y1 y2 h
+  have := c.coordinates.symm.injOn (hOT (eq y1).2) (hOT (eq y2).2) h
+  exact eq.injective (Subtype.ext this)
 
-end OMA.Helper
+end OMA.P_mo_262957
 
-open OMA.S_mo_262957 OMA.Helper in
+open OMA.P_mo_262957 in
 theorem OMA.solution : type_of% @OMA.S_mo_262957.main := by
   intro X
   refine ⟨fun c hc => small_part c hc, ?_⟩
   intro k A hA
-  set B := {c : Chart X | ∀ a ∈ A, Compatible k c a} with hBdef
-  have hAB : A ⊆ B := fun c hc a ha => hA.2 c hc a ha
+  have sym : ∀ a b : Chart X, Compatible k a b → Compatible k b a := fun a b h => ⟨h.2, h.1⟩
+  let B : Set (Chart X) := {c | ∀ a ∈ A, Compatible k c a}
+  have hAB : A ⊆ B := fun a ha d hd => hA.2 a ha d hd
   have hBat : IsAtlas k B := by
-    refine ⟨fun x => ?_, fun c hc d hd => ?_⟩
-    · obtain ⟨a, ha, hx⟩ := hA.1 x
-      exact ⟨a, hAB ha, hx⟩
-    · exact ⟨dir k A hA.1 c d (fun a ha => (hc a ha).1) (fun a ha => (hd a ha).2),
-             dir k A hA.1 d c (fun a ha => (hd a ha).1) (fun a ha => (hc a ha).2)⟩
-  have hBmax : ∀ D, IsAtlas k D → A ⊆ D → D ⊆ B :=
-    fun D hD hAD c hc a ha => hD.2 c hc a (hAD ha)
-  refine ⟨B, ⟨hBat, hAB, fun D hD hBD => Subset.antisymm (hBmax D hD (hAB.trans hBD)) hBD⟩, ?_⟩
-  rintro B' ⟨hB'at, hAB', hB'max⟩
-  exact (hB'max B hBat (hBmax B' hB'at hAB')).symm
+    refine ⟨fun x => ?_, ?_⟩
+    · obtain ⟨c, hc, hx⟩ := hA.1 x
+      exact ⟨c, hAB hc, hx⟩
+    · intro c hc e he
+      exact ⟨dir_trans k A hA.1 c e hc (fun d hd => sym _ _ (he d hd)),
+        dir_trans k A hA.1 e c he (fun d hd => sym _ _ (hc d hd))⟩
+  refine ⟨B, ⟨hBat, hAB, ?_⟩, ?_⟩
+  · intro D hD hBD
+    apply Subset.antisymm _ hBD
+    intro c hc a ha
+    exact hD.2 c hc a (hBD (hAB ha))
+  · rintro B' ⟨hB', hAB', hmax'⟩
+    have : B' ⊆ B := fun c hc a ha => hB'.2 c hc a (hAB' ha)
+    exact (hmax' B hBat this).symm

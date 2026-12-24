@@ -1,11 +1,8 @@
 import OMAStatements.S_oeis_a259565
-import Mathlib
 
 namespace OMA.A259565Proof
 
-open OMA.S_oeis_a259565
-
-open Classical
+open OMA.S_oeis_a259565 Finset Nat
 
 /-! ## The greedy recursion -/
 
@@ -50,7 +47,7 @@ lemma mem_pre (n k : ℕ) : k ∈ pre n ↔ ∃ i, 1 ≤ i ∧ i ≤ n ∧ a i =
       · exact ⟨i, h1, by omega, h3⟩
       · exact ⟨n + 1, by omega, le_refl _, h.symm⟩
     · rintro ⟨i, h1, h2, h3⟩
-      rcases Nat.lt_or_ge i (n + 1) with h | h
+      rcases lt_or_ge i (n + 1) with h | h
       · exact Or.inl ⟨i, h1, by omega, h3⟩
       · have hi : i = n + 1 := by omega
         subst hi
@@ -72,7 +69,7 @@ lemma sqf_of_prime {p : ℕ} (hp : p.Prime) : Squarefree p :=
 
 lemma E_nonempty (l : List ℕ) : (E l).Nonempty := by
   obtain ⟨M, hM⟩ := list_bdd l
-  obtain ⟨p, hp1, hp⟩ := Nat.exists_infinite_primes (l.getLastD 0 + M + 1)
+  obtain ⟨p, hp1, hp⟩ := exists_infinite_primes (l.getLastD 0 + M + 1)
   refine ⟨2 * p - l.getLastD 0, (mem_E _ _).mpr ⟨by omega, fun h => ?_, by omega, ?_⟩⟩
   · have := hM _ h
     omega
@@ -86,7 +83,7 @@ lemma a_succ_eq (n : ℕ) (hn : 1 ≤ n) : a (n + 1) = sInf (E (pre n)) := by
 
 lemma a_succ_mem (n : ℕ) (hn : 1 ≤ n) : a (n + 1) ∈ E (pre n) := by
   rw [a_succ_eq n hn]
-  exact Nat.sInf_mem (E_nonempty _)
+  exact sInf_mem (E_nonempty _)
 
 lemma a_succ_min (n : ℕ) (hn : 1 ≤ n) (k : ℕ) (hk : k ∈ E (pre n)) : a (n + 1) ≤ k := by
   rw [a_succ_eq n hn]
@@ -126,15 +123,15 @@ lemma a_inj (i j : ℕ) (hi : 1 ≤ i) (hj : 1 ≤ j) (h : a i = a j) : i = j :=
 lemma a_unbounded (B : ℕ) : ∃ j, 1 ≤ j ∧ B ≤ a j := by
   by_contra hcon
   push Not at hcon
-  have hc : (Finset.range B).card < (Finset.Icc 1 (B + 1)).card := by
-    rw [Finset.card_range, Nat.card_Icc]
+  have hc : (range B).card < (Icc 1 (B + 1)).card := by
+    rw [card_range, card_Icc]
     omega
-  have hmaps : Set.MapsTo a (Finset.Icc 1 (B + 1) : Set ℕ) (Finset.range B : Set ℕ) := by
+  have hmaps : Set.MapsTo a (Icc 1 (B + 1) : Set ℕ) (range B : Set ℕ) := by
     intro x hx
-    rw [Finset.mem_coe, Finset.mem_Icc] at hx
-    rw [Finset.mem_coe, Finset.mem_range]
+    rw [mem_coe, mem_Icc] at hx
+    rw [mem_coe, mem_range]
     exact hcon x hx.1
-  obtain ⟨i, hi, j, hj, hne, heq⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to hc hmaps
+  obtain ⟨i, hi, j, hj, hne, heq⟩ := exists_ne_map_eq_of_card_lt_of_maps_to hc hmaps
   exact hne (a_inj i j (Finset.mem_Icc.mp hi).1 (Finset.mem_Icc.mp hj).1 heq)
 
 /-! ## Finite bookkeeping -/
@@ -142,14 +139,14 @@ lemma a_unbounded (B : ℕ) : ∃ j, 1 ≤ j ∧ B ≤ a j := by
 lemma exists_T (m : ℕ) (hm : ∀ m' < m, Odd m' → ∃ i, 1 ≤ i ∧ a i = m') :
     ∃ T, 1 ≤ T ∧ ∀ m' < m, Odd m' → ∃ i, 1 ≤ i ∧ i ≤ T ∧ a i = m' := by
   induction m with
-  | zero => exact ⟨1, le_refl _, fun m' h => absurd h (Nat.not_lt_zero _)⟩
+  | zero => exact ⟨1, le_refl _, fun m' h => absurd h (not_lt_zero _)⟩
   | succ m ih =>
     obtain ⟨T, hT1, hT⟩ := ih (fun m' h hodd => hm m' (by omega) hodd)
     by_cases hodd : Odd m
     · obtain ⟨i, hi1, hi⟩ := hm m (by omega) hodd
       refine ⟨max T i, le_trans hT1 (le_max_left _ _), ?_⟩
       intro m' hm' hm'odd
-      rcases Nat.lt_or_ge m' m with h | h
+      rcases lt_or_ge m' m with h | h
       · obtain ⟨j, hj1, hj2, hj⟩ := hT m' h hm'odd
         exact ⟨j, hj1, le_trans hj2 (le_max_left _ _), hj⟩
       · have he : m' = m := by omega
@@ -157,7 +154,7 @@ lemma exists_T (m : ℕ) (hm : ∀ m' < m, Odd m' → ∃ i, 1 ≤ i ∧ a i = m
         exact ⟨i, hi1, le_max_right _ _, hi⟩
     · refine ⟨T, hT1, ?_⟩
       intro m' hm' hm'odd
-      rcases Nat.lt_or_ge m' m with h | h
+      rcases lt_or_ge m' m with h | h
       · exact hT m' h hm'odd
       · have he : m' = m := by omega
         rw [he] at hm'odd
@@ -169,7 +166,7 @@ lemma exists_K (T : ℕ) : ∃ K, ∀ i, i ≤ T → a i ≤ K := by
   | succ T ih =>
     obtain ⟨K, hK⟩ := ih
     refine ⟨max K (a (T + 1)), fun i hi => ?_⟩
-    rcases Nat.lt_or_ge i (T + 1) with h | h
+    rcases lt_or_ge i (T + 1) with h | h
     · exact le_trans (hK i (by omega)) (le_max_left _ _)
     · have he : i = T + 1 := by omega
       rw [he]
@@ -178,19 +175,19 @@ lemma exists_K (T : ℕ) : ∃ K, ∀ i, i ≤ T → a i ≤ K := by
 /-! ## Counting non-squarefree numbers in an interval -/
 
 lemma card_dvd_le (q s L α : ℕ) (hq : 0 < q) :
-    ((Finset.Ico s (s + L)).filter (fun u => q ∣ u + α)).card ≤ L / q + 2 := by
+    ((Ico s (s + L)).filter (fun u => q ∣ u + α)).card ≤ L / q + 2 := by
   have hmaps : Set.MapsTo (fun u => (u + α) / q)
-      ((Finset.Ico s (s + L)).filter (fun u => q ∣ u + α) : Set ℕ)
-      (Finset.Icc ((s + α) / q) ((s + L + α) / q) : Set ℕ) := by
+      ((Ico s (s + L)).filter (fun u => q ∣ u + α) : Set ℕ)
+      (Icc ((s + α) / q) ((s + L + α) / q) : Set ℕ) := by
     intro u hu
-    rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_Ico] at hu
-    rw [Finset.mem_coe, Finset.mem_Icc]
+    rw [mem_coe, mem_filter, mem_Ico] at hu
+    rw [mem_coe, mem_Icc]
     show (s + α) / q ≤ (u + α) / q ∧ (u + α) / q ≤ (s + L + α) / q
     constructor
     · exact Nat.div_le_div_right (by omega)
     · exact Nat.div_le_div_right (by omega)
   have hinj : Set.InjOn (fun u => (u + α) / q)
-      ((Finset.Ico s (s + L)).filter (fun u => q ∣ u + α) : Set ℕ) := by
+      ((Ico s (s + L)).filter (fun u => q ∣ u + α) : Set ℕ) := by
     intro u hu v hv huv
     have hu' := (Finset.mem_filter.mp (Finset.mem_coe.mp hu)).2
     have hv' := (Finset.mem_filter.mp (Finset.mem_coe.mp hv)).2
@@ -200,40 +197,40 @@ lemma card_dvd_le (q s L α : ℕ) (hq : 0 < q) :
         _ = (v + α) / q * q := by rw [huv']
         _ = v + α := Nat.div_mul_cancel hv'
     omega
-  have hcard := Finset.card_le_card_of_injOn (fun u => (u + α) / q) hmaps hinj
-  rw [Nat.card_Icc] at hcard
+  have hcard := card_le_card_of_injOn (fun u => (u + α) / q) hmaps hinj
+  rw [card_Icc] at hcard
   have key : (s + L + α) / q ≤ (s + α) / q + L / q + 1 := by
-    have e1 := Nat.div_add_mod (s + α) q
-    have e2 := Nat.div_add_mod L q
-    have e3 := Nat.mul_div_le (s + L + α) q
-    have r1 := Nat.mod_lt (s + α) hq
-    have r2 := Nat.mod_lt L hq
+    have e1 := div_add_mod (s + α) q
+    have e2 := div_add_mod L q
+    have e3 := mul_div_le (s + L + α) q
+    have r1 := mod_lt (s + α) hq
+    have r2 := mod_lt L hq
     by_contra hcon
     have hcon' : (s + α) / q + L / q + 2 ≤ (s + L + α) / q := by omega
     have hm := Nat.mul_le_mul (le_refl q) hcon'
     rw [Nat.mul_add, Nat.mul_add] at hm
     omega
-  have hd : 0 ≤ L / q := Nat.zero_le _
+  have := Nat.zero_le (L / q)
   omega
 
 lemma card_nsf_le (s L α M : ℕ) (hX : s + L + α ≤ (2 * M + 3) * (2 * M + 3)) :
-    ((Finset.Ico s (s + L)).filter (fun u => ¬ Squarefree (u + α))).card ≤
-      ((Finset.Ico s (s + L)).filter (fun u => 4 ∣ u + α)).card +
-      ∑ k ∈ Finset.range M,
-        ((Finset.Ico s (s + L)).filter (fun u => (2 * k + 3) * (2 * k + 3) ∣ u + α)).card := by
-  have hsub : (Finset.Ico s (s + L)).filter (fun u => ¬ Squarefree (u + α)) ⊆
-      (Finset.Ico s (s + L)).filter (fun u => 4 ∣ u + α) ∪
-      (Finset.range M).biUnion
-        (fun k => (Finset.Ico s (s + L)).filter (fun u => (2 * k + 3) * (2 * k + 3) ∣ u + α)) := by
+    ((Ico s (s + L)).filter (fun u => ¬ Squarefree (u + α))).card ≤
+      ((Ico s (s + L)).filter (fun u => 4 ∣ u + α)).card +
+      ∑ k ∈ range M,
+        ((Ico s (s + L)).filter (fun u => (2 * k + 3) * (2 * k + 3) ∣ u + α)).card := by
+  have hsub : (Ico s (s + L)).filter (fun u => ¬ Squarefree (u + α)) ⊆
+      (Ico s (s + L)).filter (fun u => 4 ∣ u + α) ∪
+      (range M).biUnion
+        (fun k => (Ico s (s + L)).filter (fun u => (2 * k + 3) * (2 * k + 3) ∣ u + α)) := by
     intro u hu
-    rw [Finset.mem_filter] at hu
+    rw [mem_filter] at hu
     obtain ⟨hu1, hu2⟩ := hu
     have hrange := Finset.mem_Ico.mp hu1
-    rw [Finset.mem_union]
+    rw [mem_union]
     by_cases h4 : 4 ∣ u + α
     · exact Or.inl (Finset.mem_filter.mpr ⟨hu1, h4⟩)
     · right
-      rw [Finset.mem_biUnion]
+      rw [mem_biUnion]
       have hu3 : ∃ x : ℕ, x * x ∣ u + α ∧ ¬ IsUnit x := by
         by_contra hcon
         push Not at hcon
@@ -241,8 +238,8 @@ lemma card_nsf_le (s L α M : ℕ) (hX : s + L + α ≤ (2 * M + 3) * (2 * M + 3
       obtain ⟨x, hx, hxu⟩ := hu3
       have hx1 : x ≠ 1 := fun h => hxu (by rw [h]; exact isUnit_one)
       obtain ⟨p, hp, hpp⟩ : ∃ p : ℕ, p.Prime ∧ p * p ∣ u + α :=
-        ⟨Nat.minFac x, Nat.minFac_prime hx1,
-          dvd_trans (mul_dvd_mul (Nat.minFac_dvd x) (Nat.minFac_dvd x)) hx⟩
+        ⟨minFac x, minFac_prime hx1,
+          dvd_trans (mul_dvd_mul (minFac_dvd x) (minFac_dvd x)) hx⟩
       have hpos : 0 < u + α := by
         rcases Nat.eq_zero_or_pos (u + α) with h | h
         · exact absurd (h ▸ dvd_zero 4) h4
@@ -252,26 +249,26 @@ lemma card_nsf_le (s L α M : ℕ) (hX : s + L + α ≤ (2 * M + 3) * (2 * M + 3
         omega
       have hpodd : p % 2 = 1 := hp.eq_two_or_odd.resolve_left hp2
       have hp3 : 2 ≤ p := hp.two_le
-      have hle : p * p ≤ u + α := Nat.le_of_dvd hpos hpp
+      have hle : p * p ≤ u + α := le_of_dvd hpos hpp
       have hlt : p < 2 * M + 3 := by
         by_contra hc
         push Not at hc
-        have hsq := Nat.mul_le_mul hc hc
+        have hsq := mul_le_mul hc hc
         have hu2' := hrange.2
         omega
       refine ⟨(p - 3) / 2, Finset.mem_range.mpr (by omega), Finset.mem_filter.mpr ⟨hu1, ?_⟩⟩
       have e : 2 * ((p - 3) / 2) + 3 = p := by omega
       rw [e]
       exact hpp
-  calc _ ≤ _ := Finset.card_le_card hsub
-    _ ≤ _ := Finset.card_union_le _ _
+  calc _ ≤ _ := card_le_card hsub
+    _ ≤ _ := card_union_le _ _
     _ ≤ _ := Nat.add_le_add_left Finset.card_biUnion_le _
 
 lemma card_dvd_real (q s L α : ℕ) (hq : 0 < q) :
-    (((Finset.Ico s (s + L)).filter (fun u => q ∣ u + α)).card : ℝ) ≤ (L : ℝ) / (q : ℝ) + 2 := by
+    (((Ico s (s + L)).filter (fun u => q ∣ u + α)).card : ℝ) ≤ (L : ℝ) / (q : ℝ) + 2 := by
   have h1 := card_dvd_le q s L α hq
-  have h2 : ((L / q : ℕ) : ℝ) ≤ (L : ℝ) / (q : ℝ) := Nat.cast_div_le
-  have h3 : (((Finset.Ico s (s + L)).filter (fun u => q ∣ u + α)).card : ℝ) ≤
+  have h2 : ((L / q : ℕ) : ℝ) ≤ (L : ℝ) / (q : ℝ) := cast_div_le
+  have h3 : (((Ico s (s + L)).filter (fun u => q ∣ u + α)).card : ℝ) ≤
       ((L / q : ℕ) : ℝ) + 2 := by
     exact_mod_cast h1
   linarith
@@ -292,12 +289,12 @@ lemma step_ineq (n : ℕ) :
     nlinarith
 
 lemma sum_inv_sq_aux (M : ℕ) :
-    ∑ k ∈ Finset.range (M + 1), (1 : ℝ) / ((2 * (k : ℝ) + 3) * (2 * (k : ℝ) + 3)) ≤
+    ∑ k ∈ range (M + 1), (1 : ℝ) / ((2 * (k : ℝ) + 3) * (2 * (k : ℝ) + 3)) ≤
       17 / 72 - 1 / (4 * ((M : ℝ) + 2)) := by
   induction M with
-  | zero => norm_num [Finset.sum_range_one]
+  | zero => norm_num [sum_range_one]
   | succ M ih =>
-    rw [Finset.sum_range_succ]
+    rw [sum_range_succ]
     have hs := step_ineq M
     have e : ((M + 1 : ℕ) : ℝ) + 2 = (M : ℝ) + 3 := by
       push_cast
@@ -306,7 +303,7 @@ lemma sum_inv_sq_aux (M : ℕ) :
     linarith
 
 lemma sum_inv_sq_le (M : ℕ) :
-    ∑ k ∈ Finset.range M, (1 : ℝ) / ((2 * (k : ℝ) + 3) * (2 * (k : ℝ) + 3)) ≤ 17 / 72 := by
+    ∑ k ∈ range M, (1 : ℝ) / ((2 * (k : ℝ) + 3) * (2 * (k : ℝ) + 3)) ≤ 17 / 72 := by
   rcases M with _ | M
   · norm_num
   · have h := sum_inv_sq_aux M
@@ -314,19 +311,19 @@ lemma sum_inv_sq_le (M : ℕ) :
     linarith
 
 lemma card_nsf_real (s L α M : ℕ) (hX : s + L + α ≤ (2 * M + 3) * (2 * M + 3)) :
-    (((Finset.Ico s (s + L)).filter (fun u => ¬ Squarefree (u + α))).card : ℝ) ≤
+    (((Ico s (s + L)).filter (fun u => ¬ Squarefree (u + α))).card : ℝ) ≤
       35 / 72 * (L : ℝ) + 2 * (M : ℝ) + 2 := by
   have h1 := card_nsf_le s L α M hX
-  have h1r : (((Finset.Ico s (s + L)).filter (fun u => ¬ Squarefree (u + α))).card : ℝ) ≤
-      (((Finset.Ico s (s + L)).filter (fun u => 4 ∣ u + α)).card : ℝ) +
-      ∑ k ∈ Finset.range M,
-        (((Finset.Ico s (s + L)).filter (fun u => (2 * k + 3) * (2 * k + 3) ∣ u + α)).card : ℝ) := by
+  have h1r : (((Ico s (s + L)).filter (fun u => ¬ Squarefree (u + α))).card : ℝ) ≤
+      (((Ico s (s + L)).filter (fun u => 4 ∣ u + α)).card : ℝ) +
+      ∑ k ∈ range M,
+        (((Ico s (s + L)).filter (fun u => (2 * k + 3) * (2 * k + 3) ∣ u + α)).card : ℝ) := by
     exact_mod_cast h1
   have h4 := card_dvd_real 4 s L α (by norm_num)
   have e4 : ((4 : ℕ) : ℝ) = 4 := by norm_num
   rw [e4] at h4
-  have hk : ∀ k ∈ Finset.range M,
-      (((Finset.Ico s (s + L)).filter (fun u => (2 * k + 3) * (2 * k + 3) ∣ u + α)).card : ℝ) ≤
+  have hk : ∀ k ∈ range M,
+      (((Ico s (s + L)).filter (fun u => (2 * k + 3) * (2 * k + 3) ∣ u + α)).card : ℝ) ≤
         (L : ℝ) * (1 / ((2 * (k : ℝ) + 3) * (2 * (k : ℝ) + 3))) + 2 := by
     intro k _
     have hq : 0 < (2 * k + 3) * (2 * k + 3) := by positivity
@@ -337,13 +334,13 @@ lemma card_nsf_real (s L α M : ℕ) (hX : s + L + α ≤ (2 * M + 3) * (2 * M +
     rw [e] at hb
     rw [mul_one_div]
     exact hb
-  have hsum := Finset.sum_le_sum hk
-  rw [Finset.sum_add_distrib, ← Finset.mul_sum] at hsum
-  simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul] at hsum
+  have hsum := sum_le_sum hk
+  rw [sum_add_distrib, ← mul_sum] at hsum
+  simp only [sum_const, card_range, nsmul_eq_mul] at hsum
   have hS := sum_inv_sq_le M
-  have hLS : (L : ℝ) * ∑ k ∈ Finset.range M, (1 : ℝ) / ((2 * (k : ℝ) + 3) * (2 * (k : ℝ) + 3)) ≤
+  have hLS : (L : ℝ) * ∑ k ∈ range M, (1 : ℝ) / ((2 * (k : ℝ) + 3) * (2 * (k : ℝ) + 3)) ≤
       (L : ℝ) * (17 / 72) :=
-    mul_le_mul_of_nonneg_left hS (Nat.cast_nonneg L)
+    mul_le_mul_of_nonneg_left hS (cast_nonneg L)
   linarith
 
 /-! ## Surjectivity: a density contradiction at a record step -/
@@ -403,10 +400,10 @@ lemma no_missing (m : ℕ) (hodd : Odd m) (hnever : ∀ n, 1 ≤ n → a n ≠ m
   obtain ⟨α, hα⟩ : ∃ α, α = (m + 1) / 2 := ⟨_, rfl⟩
   obtain ⟨β, hβ⟩ : ∃ β, β = (a t + 1) / 2 := ⟨_, rfl⟩
   -- (B): every `u` in the window has a non-squarefree shift by `α` or by `β`.
-  have hcover : ∀ u ∈ Finset.Ico (K + 1) (K + 1 + L),
+  have hcover : ∀ u ∈ Ico (K + 1) (K + 1 + L),
       ¬ Squarefree (u + α) ∨ ¬ Squarefree (u + β) := by
     intro u hu
-    rw [Finset.mem_Ico] at hu
+    rw [mem_Ico] at hu
     by_contra hcon
     push Not at hcon
     obtain ⟨hsa, hsb⟩ := hcon
@@ -421,38 +418,38 @@ lemma no_missing (m : ℕ) (hodd : Odd m) (hnever : ∀ n, 1 ≤ n → a n ≠ m
       exact hg i hi1 hi
     have hle := a_succ_min t ht1 _ hgE
     omega
-  have hcardL : L ≤ ((Finset.Ico (K + 1) (K + 1 + L)).filter (fun u => ¬ Squarefree (u + α))).card +
-      ((Finset.Ico (K + 1) (K + 1 + L)).filter (fun u => ¬ Squarefree (u + β))).card := by
-    have hsub : Finset.Ico (K + 1) (K + 1 + L) ⊆
-        (Finset.Ico (K + 1) (K + 1 + L)).filter (fun u => ¬ Squarefree (u + α)) ∪
-        (Finset.Ico (K + 1) (K + 1 + L)).filter (fun u => ¬ Squarefree (u + β)) := by
+  have hcardL : L ≤ ((Ico (K + 1) (K + 1 + L)).filter (fun u => ¬ Squarefree (u + α))).card +
+      ((Ico (K + 1) (K + 1 + L)).filter (fun u => ¬ Squarefree (u + β))).card := by
+    have hsub : Ico (K + 1) (K + 1 + L) ⊆
+        (Ico (K + 1) (K + 1 + L)).filter (fun u => ¬ Squarefree (u + α)) ∪
+        (Ico (K + 1) (K + 1 + L)).filter (fun u => ¬ Squarefree (u + β)) := by
       intro u hu
-      rw [Finset.mem_union, Finset.mem_filter, Finset.mem_filter]
+      rw [mem_union, mem_filter, mem_filter]
       rcases hcover u hu with h | h
       · exact Or.inl ⟨hu, h⟩
       · exact Or.inr ⟨hu, h⟩
-    have h1 := Finset.card_le_card hsub
-    have h2 := Finset.card_union_le
-      ((Finset.Ico (K + 1) (K + 1 + L)).filter (fun u => ¬ Squarefree (u + α)))
-      ((Finset.Ico (K + 1) (K + 1 + L)).filter (fun u => ¬ Squarefree (u + β)))
-    rw [Nat.card_Ico] at h1
+    have h1 := card_le_card hsub
+    have h2 := card_union_le
+      ((Ico (K + 1) (K + 1 + L)).filter (fun u => ¬ Squarefree (u + α)))
+      ((Ico (K + 1) (K + 1 + L)).filter (fun u => ¬ Squarefree (u + β)))
+    rw [card_Ico] at h1
     omega
   -- the window and both shifts lie below `(2 * M + 3) ^ 2`, `M = sqrt (N + m)`
-  obtain ⟨M, hM⟩ : ∃ M, M = Nat.sqrt (a (t + 1) + m) := ⟨_, rfl⟩
+  obtain ⟨M, hM⟩ : ∃ M, M = sqrt (a (t + 1) + m) := ⟨_, rfl⟩
   have hM1 : M * M ≤ a (t + 1) + m := by
     rw [hM]
-    exact Nat.sqrt_le _
+    exact sqrt_le _
   have hM2 : a (t + 1) + m < (M + 1) * (M + 1) := by
     rw [hM]
-    exact Nat.lt_succ_sqrt _
+    exact lt_succ_sqrt _
   have hM3 : (M + 1) * (M + 1) ≤ (2 * M + 3) * (2 * M + 3) := Nat.mul_le_mul (by omega) (by omega)
   have hXα : K + 1 + L + α ≤ (2 * M + 3) * (2 * M + 3) := by omega
   have hXβ : K + 1 + L + β ≤ (2 * M + 3) * (2 * M + 3) := by omega
   have hcα := card_nsf_real (K + 1) L α M hXα
   have hcβ := card_nsf_real (K + 1) L β M hXβ
   have hcardLr : (L : ℝ) ≤
-      (((Finset.Ico (K + 1) (K + 1 + L)).filter (fun u => ¬ Squarefree (u + α))).card : ℝ) +
-      (((Finset.Ico (K + 1) (K + 1 + L)).filter (fun u => ¬ Squarefree (u + β))).card : ℝ) := by
+      (((Ico (K + 1) (K + 1 + L)).filter (fun u => ¬ Squarefree (u + α))).card : ℝ) +
+      (((Ico (K + 1) (K + 1 + L)).filter (fun u => ¬ Squarefree (u + β))).card : ℝ) := by
     exact_mod_cast hcardL
   have hLr : (L : ℝ) ≤ 144 * (M : ℝ) + 144 := by linarith
   have hL144 : L ≤ 144 * M + 144 := by exact_mod_cast hLr
@@ -470,6 +467,7 @@ lemma no_missing (m : ℕ) (hodd : Odd m) (hnever : ∀ n, 1 ≤ n → a n ≠ m
 /-! ## The three parts -/
 
 lemma a_surj (m : ℕ) (hm : Odd m) : ∃ n, 1 ≤ n ∧ a n = m := by
+  classical
   by_contra hcon
   have hex : ∃ m, Odd m ∧ ∀ n, 1 ≤ n → a n ≠ m :=
     ⟨m, hm, fun n hn h => hcon ⟨n, hn, h⟩⟩

@@ -1,39 +1,34 @@
 import OMAStatements.S_arxiv_2303_13398
 import Mathlib
 
-open OMA.S_arxiv_2303_13398
+open Complex
 
-theorem OMA.key (r : ℕ) (a b c d : ℤ) (φ : ℝ → ℝ → ℂ) (p q : ℝ) :
-    magneticTranslate r c d (magneticTranslate r a b φ) p q
-      = phase r ^ (a * d - b * c) * magneticTranslate r (a + c) (b + d) φ p q := by
-  have hN : (2 * (r : ℝ) + 1) ≠ 0 := by positivity
-  unfold magneticTranslate phase
-  have h1 : p + (c : ℝ) / (2 * (r : ℝ) + 1) + (a : ℝ) / (2 * (r : ℝ) + 1)
-      = p + ((a + c : ℤ) : ℝ) / (2 * (r : ℝ) + 1) := by push_cast; ring
-  have h2 : q + (d : ℝ) / (2 * (r : ℝ) + 1) + (b : ℝ) / (2 * (r : ℝ) + 1)
-      = q + ((b + d : ℤ) : ℝ) / (2 * (r : ℝ) + 1) := by push_cast; ring
-  rw [h1, h2, ← Complex.exp_int_mul, ← mul_assoc, ← mul_assoc, ← Complex.exp_add, ← Complex.exp_add]
-  congr 2
-  push_cast
-  field_simp
-  ring
-
-theorem OMA.lin (r : ℕ) (a b c d : ℤ) (φ : ℝ → ℝ → ℂ) (p q : ℝ) :
-    magneticTranslate r c d (curve r a b φ) p q
-      = -(magneticTranslate r c d (magneticTranslate r a b φ) p q
-          + magneticTranslate r c d (magneticTranslate r (-a) (-b) φ) p q) := by
-  unfold curve magneticTranslate
-  ring
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2303_13398.main := by
+ theorem OMA.solution : type_of% @OMA.S_arxiv_2303_13398.main := by
   intro r a b c d φ p q
-  have e1 : curve r c d (curve r a b φ) p q
-      = -(magneticTranslate r c d (curve r a b φ) p q
-          + magneticTranslate r (-c) (-d) (curve r a b φ) p q) := rfl
-  rw [e1, OMA.lin, OMA.lin, OMA.key, OMA.key, OMA.key, OMA.key]
-  unfold curve
-  rw [show -a + c = -(a - c) by ring, show -b + d = -(b - d) by ring, show a + -c = a - c by ring,
-    show b + -d = b - d by ring, show -a + -c = -(a + c) by ring, show -b + -d = -(b + d) by ring,
-    show -a * d - -b * c = b * c - a * d by ring, show a * -d - b * -c = b * c - a * d by ring,
-    show -a * -d - -b * -c = a * d - b * c by ring]
-  ring
+  let T := OMA.S_arxiv_2303_13398.magneticTranslate
+  have hlin : ∀ (u v : ℤ) (x y : ℝ → ℝ → ℂ) (s t : ℝ),
+      T r u v (-(x + y)) s t = -(T r u v x s t + T r u v y s t) := by
+    intro u v x y s t
+    simp [T, OMA.S_arxiv_2303_13398.magneticTranslate]
+    ring
+  have hcomp : ∀ (u v x y : ℤ) (ψ : ℝ → ℝ → ℂ) (s t : ℝ),
+      T r u v (T r x y ψ) s t =
+        Complex.exp ((Real.pi : ℂ) * Complex.I *
+          (((x * v - y * u : ℤ) : ℂ) / (2 * (r : ℂ) + 1))) *
+          T r (u + x) (v + y) ψ s t := by
+    intro u v x y ψ s t
+    simp [T, OMA.S_arxiv_2303_13398.magneticTranslate]
+    rw [← mul_assoc, ← mul_assoc, ← Complex.exp_add, ← Complex.exp_add]
+    congr 1
+    · ring_nf
+    · congr 1 <;> ring
+  simp only [OMA.S_arxiv_2303_13398.curve]
+  change -(T r c d (-(T r a b φ + T r (-a) (-b) φ)) p q +
+    T r (-c) (-d) (-(T r a b φ + T r (-a) (-b) φ)) p q) = _
+  rw [hlin, hlin]
+  rw [hcomp c d a b φ p q, hcomp c d (-a) (-b) φ p q,
+    hcomp (-c) (-d) a b φ p q, hcomp (-c) (-d) (-a) (-b) φ p q]
+  dsimp [T, OMA.S_arxiv_2303_13398.magneticTranslate,
+    OMA.S_arxiv_2303_13398.phase]
+  rw [← Complex.exp_int_mul, ← Complex.exp_int_mul]
+  ring_nf

@@ -21,13 +21,14 @@ canonical Lean statement: @tox5tox5.
 
 namespace Arboreal
 
-open scoped BigOperators
+open SimpleGraph
 
-def bunkbed {V : Type} (G : SimpleGraph V) : SimpleGraph (V × Fin 2) :=
-  SimpleGraph.fromRel fun x y =>
+
+def bunkbed (G : SimpleGraph V) : SimpleGraph (V × Fin 2) :=
+  fromRel fun x y =>
     (x.1 = y.1 ∧ x.2 ≠ y.2) ∨ (x.2 = y.2 ∧ G.Adj x.1 y.1)
 
-noncomputable def edgeWeight {V : Type} (lam : ℝ) (z : V → ℝ) :
+noncomputable def edgeWeight (lam : ℝ) (z : V → ℝ) :
     Sym2 (V × Fin 2) → ℝ := by
   classical
   exact Sym2.lift ⟨fun x y => if x.1 = y.1 then z x.1 else lam, by
@@ -36,43 +37,43 @@ noncomputable def edgeWeight {V : Type} (lam : ℝ) (z : V → ℝ) :
     · simp [h]
     · simp [h, Ne.symm h]⟩
 
-@[simp] theorem edgeWeight_mk {V : Type} [DecidableEq V] (lam : ℝ) (z : V → ℝ)
+@[simp] theorem edgeWeight_mk [DecidableEq V] (lam : ℝ) (z : V → ℝ)
     (x y : V × Fin 2) :
     edgeWeight lam z s(x, y) = if x.1 = y.1 then z x.1 else lam := by
   classical
   simp [edgeWeight]
 
-def Conn {X : Type} (F : Finset (Sym2 X)) (x y : X) : Prop :=
-  (SimpleGraph.fromEdgeSet (F : Set (Sym2 X))).Reachable x y
+def Conn (F : Finset (Sym2 X)) (x y : X) : Prop :=
+  (fromEdgeSet (F : Set (Sym2 X))).Reachable x y
 
-noncomputable def graphWeight {X : Type} [Fintype X] (H : SimpleGraph X)
+noncomputable def graphWeight [Fintype X] (H : SimpleGraph X)
     (w : Sym2 X → ℝ) (E : Finset (Sym2 X) → Prop) : ℝ := by
   classical
   exact ∑ F ∈ H.edgeFinset.powerset,
-    if (SimpleGraph.fromEdgeSet (F : Set (Sym2 X))).IsAcyclic ∧ E F then
+    if (fromEdgeSet (F : Set (Sym2 X))).IsAcyclic ∧ E F then
       ∏ e ∈ F, w e else 0
 
-noncomputable def forestWeight {V : Type} [Fintype V] (G : SimpleGraph V)
+noncomputable def forestWeight [Fintype V] (G : SimpleGraph V)
     (lam : ℝ) (z : V → ℝ) (E : Finset (Sym2 (V × Fin 2)) → Prop) : ℝ :=
   graphWeight (bunkbed G) (edgeWeight lam z) E
 
-noncomputable def gap {V : Type} [Fintype V] (G : SimpleGraph V)
+noncomputable def gap [Fintype V] (G : SimpleGraph V)
     (lam : ℝ) (z : V → ℝ) (u v : V) : ℝ :=
   forestWeight G lam z (fun F => Conn F (u, 0) (v, 0)) -
     forestWeight G lam z (fun F => Conn F (u, 0) (v, 1))
 
-def leafGraph {V : Type} (G : SimpleGraph V) (w : Option V) :
+def leafGraph (G : SimpleGraph V) (w : Option V) :
     SimpleGraph (Option V) :=
-  G.map Option.some ⊔ SimpleGraph.edge none w
+  G.map Option.some ⊔ edge none w
 
 def leafFactor (lam r : ℝ) : ℝ := (1 + lam) ^ 2 + r * (1 + 2 * lam)
 
-noncomputable def shiftedRungs {V : Type} [DecidableEq V] (lam : ℝ) (z : Option V → ℝ)
+noncomputable def shiftedRungs [DecidableEq V] (lam : ℝ) (z : Option V → ℝ)
     (w : V) : V → ℝ :=
   Function.update (fun v => z (some v)) w
     (z (some w) + lam ^ 2 * z none / leafFactor lam (z none))
 
-theorem edgeWeight_nonneg {V : Type} {lam : ℝ} (hlam : 0 ≤ lam)
+theorem edgeWeight_nonneg {lam : ℝ} (hlam : 0 ≤ lam)
     {z : V → ℝ} (hz : ∀ v, 0 ≤ z v) (e : Sym2 (V × Fin 2)) :
     0 ≤ edgeWeight lam z e := by
   classical
@@ -84,7 +85,7 @@ theorem leafFactor_pos {lam r : ℝ} (hlam : 0 < lam) (hr : 0 ≤ r) :
   dsimp [leafFactor]
   positivity
 
-theorem shiftedRungs_nonneg {V : Type} [DecidableEq V] {lam : ℝ} (hlam : 0 < lam)
+theorem shiftedRungs_nonneg [DecidableEq V] {lam : ℝ} (hlam : 0 < lam)
     {z : Option V → ℝ} (hz : ∀ v, 0 ≤ z v) (w v : V) :
     0 ≤ shiftedRungs lam z w v := by
   classical
@@ -96,13 +97,10 @@ theorem shiftedRungs_nonneg {V : Type} [DecidableEq V] {lam : ℝ} (hlam : 0 < l
   · simp only [shiftedRungs, Function.update_of_ne h]
     exact hz _
 
-end Arboreal
 
-namespace Arboreal
 
-open scoped BigOperators
 
-def sym2Equiv {X Y : Type} (e : X ≃ Y) : Sym2 X ≃ Sym2 Y where
+def sym2Equiv (e : X ≃ Y) : Sym2 X ≃ Sym2 Y where
   toFun := Sym2.map e
   invFun := Sym2.map e.symm
   left_inv s := by induction s using Sym2.inductionOn with
@@ -110,9 +108,9 @@ def sym2Equiv {X Y : Type} (e : X ≃ Y) : Sym2 X ≃ Sym2 Y where
   right_inv s := by induction s using Sym2.inductionOn with
     | hf x y => simp
 
-def forestMapIso {X Y : Type} (e : X ≃ Y) (F : Finset (Sym2 X)) :
-    SimpleGraph.fromEdgeSet (F : Set (Sym2 X)) ≃g
-      SimpleGraph.fromEdgeSet (F.map (sym2Equiv e).toEmbedding : Set (Sym2 Y)) where
+def forestMapIso (e : X ≃ Y) (F : Finset (Sym2 X)) :
+    fromEdgeSet (F : Set (Sym2 X)) ≃g
+      fromEdgeSet (F.map (sym2Equiv e).toEmbedding : Set (Sym2 Y)) where
   toEquiv := e
   map_rel_iff' := by
     intro a b
@@ -121,7 +119,7 @@ def forestMapIso {X Y : Type} (e : X ≃ Y) (F : Finset (Sym2 X)) :
     exact and_congr (Finset.mem_map' (sym2Equiv e).toEmbedding (a := s(a, b)) (s := F))
       (not_congr e.injective.eq_iff)
 
-theorem graphWeight_iso {X Y : Type} [Fintype X] [Fintype Y]
+theorem graphWeight_iso [Fintype X] [Fintype Y]
     {H : SimpleGraph X} {H' : SimpleGraph Y} (e : H ≃g H')
     (w : Sym2 X → ℝ) (w' : Sym2 Y → ℝ)
     (hw : ∀ s, w' (sym2Equiv e.toEquiv s) = w s)
@@ -135,7 +133,7 @@ theorem graphWeight_iso {X Y : Type} [Fintype X] [Fintype Y]
     simp only [Finset.mem_powerset, Equiv.finsetCongr_apply]
     change (∀ s ∈ F, s ∈ H.edgeFinset) ↔
       (∀ s ∈ F.map (sym2Equiv e.toEquiv).toEmbedding, s ∈ H'.edgeFinset)
-    simp only [Finset.forall_mem_map, SimpleGraph.mem_edgeFinset]
+    simp only [Finset.forall_mem_map, mem_edgeFinset]
     exact forall_congr' fun s => imp_congr_right fun _ => e.map_mem_edgeSet_iff.symm
   · intro F _
     simp only [Equiv.finsetCongr_apply,
@@ -144,7 +142,7 @@ theorem graphWeight_iso {X Y : Type} [Fintype X] [Fintype Y]
     · simp only [Finset.prod_map, Equiv.coe_toEmbedding, hw]
     · rfl
 
-theorem forestWeight_mono {V : Type} [Fintype V] (G : SimpleGraph V)
+theorem forestWeight_mono [Fintype V] (G : SimpleGraph V)
     {lam : ℝ} (hlam : 0 ≤ lam) {z : V → ℝ} (hz : ∀ v, 0 ≤ z v)
     {E E' : Finset (Sym2 (V × Fin 2)) → Prop} (h : ∀ F, E F → E' F) :
     forestWeight G lam z E ≤ forestWeight G lam z E' := by
@@ -153,54 +151,54 @@ theorem forestWeight_mono {V : Type} [Fintype V] (G : SimpleGraph V)
   refine Finset.sum_le_sum fun F _ => ?_
   have hw : 0 ≤ ∏ e ∈ F, edgeWeight lam z e :=
     Finset.prod_nonneg fun e _ => edgeWeight_nonneg hlam hz e
-  by_cases ha : (SimpleGraph.fromEdgeSet (F : Set (Sym2 (V × Fin 2)))).IsAcyclic
+  by_cases ha : (fromEdgeSet (F : Set (Sym2 (V × Fin 2)))).IsAcyclic
   · by_cases hE : E F
     · simp [ha, hE, h F hE]
     · simp only [ha, hE, and_false, if_false, true_and]
       split_ifs <;> positivity
   · simp [ha]
 
-theorem gap_self_nonneg {V : Type} [Fintype V] (G : SimpleGraph V)
+theorem gap_self_nonneg [Fintype V] (G : SimpleGraph V)
     {lam : ℝ} (hlam : 0 ≤ lam) {z : V → ℝ} (hz : ∀ v, 0 ≤ z v) (u : V) :
     0 ≤ gap G lam z u u := by
   unfold gap
   exact sub_nonneg.mpr (forestWeight_mono G hlam hz fun F _ => .refl _)
 
-def flipLevel {V : Type} : Equiv.Perm (V × Fin 2) :=
+def flipLevel : Equiv.Perm (V × Fin 2) :=
   (Equiv.refl V).prodCongr (Equiv.swap 0 1)
 
-def flipBunkbed {V : Type} (G : SimpleGraph V) : bunkbed G ≃g bunkbed G where
+def flipBunkbed (G : SimpleGraph V) : bunkbed G ≃g bunkbed G where
   toEquiv := flipLevel
   map_rel_iff' := by
     intro a b
-    simp only [bunkbed, SimpleGraph.fromRel_adj, ne_eq, Equiv.apply_eq_iff_eq]
+    simp only [bunkbed, fromRel_adj, ne_eq, Equiv.apply_eq_iff_eq]
     simp [flipLevel]
 
-theorem edgeWeight_flip {V : Type} (lam : ℝ) (z : V → ℝ)
+theorem edgeWeight_flip (lam : ℝ) (z : V → ℝ)
     (e : Sym2 (V × Fin 2)) :
     edgeWeight lam z (sym2Equiv (flipLevel (V := V)) e) = edgeWeight lam z e := by
   classical
   induction e using Sym2.inductionOn with
   | hf x y => simp [sym2Equiv, edgeWeight_mk, flipLevel]
 
-theorem forestWeight_flip {V : Type} [Fintype V] (G : SimpleGraph V)
+theorem forestWeight_flip [Fintype V] (G : SimpleGraph V)
     (lam : ℝ) (z : V → ℝ) (x y : V × Fin 2) :
     forestWeight G lam z (fun F => Conn F (flipLevel x) (flipLevel y)) =
       forestWeight G lam z (fun F => Conn F x y) := by
   symm
   apply graphWeight_iso (flipBunkbed G) _ _ (edgeWeight_flip lam z)
   intro F
-  exact (SimpleGraph.Iso.reachable_iff (φ := forestMapIso flipLevel F)).symm
+  exact (Iso.reachable_iff (φ := forestMapIso flipLevel F)).symm
 
-theorem forestWeight_conn_symm {V : Type} [Fintype V] (G : SimpleGraph V)
+theorem forestWeight_conn_symm [Fintype V] (G : SimpleGraph V)
     (lam : ℝ) (z : V → ℝ) (x y : V × Fin 2) :
     forestWeight G lam z (fun F => Conn F x y) =
       forestWeight G lam z (fun F => Conn F y x) := by
   congr 1
   funext F
-  exact propext SimpleGraph.reachable_comm
+  exact propext reachable_comm
 
-theorem gap_symm {V : Type} [Fintype V] (G : SimpleGraph V)
+theorem gap_symm [Fintype V] (G : SimpleGraph V)
     (lam : ℝ) (z : V → ℝ) (u v : V) : gap G lam z u v = gap G lam z v u := by
   unfold gap
   congr 1
@@ -208,76 +206,74 @@ theorem gap_symm {V : Type} [Fintype V] (G : SimpleGraph V)
   · rw [forestWeight_conn_symm G lam z (u, 0) (v, 1)]
     simpa [flipLevel] using forestWeight_flip G lam z (v, 0) (u, 1)
 
-def baseLift {V W : Type} (e : V ≃ W) : (V × Fin 2) ≃ (W × Fin 2) :=
+def baseLift (e : V ≃ W) : (V × Fin 2) ≃ (W × Fin 2) :=
   e.prodCongr (Equiv.refl _)
 
-def bunkbedComapIso {V W : Type} (e : V ≃ W) (G : SimpleGraph W) :
+def bunkbedComapIso (e : V ≃ W) (G : SimpleGraph W) :
     bunkbed (G.comap e) ≃g bunkbed G where
   toEquiv := baseLift e
   map_rel_iff' := by
     rintro ⟨a, i⟩ ⟨b, j⟩
-    simp [bunkbed, SimpleGraph.fromRel_adj, baseLift, e.injective.eq_iff]
+    simp [bunkbed, fromRel_adj, baseLift, e.injective.eq_iff]
 
-theorem edgeWeight_baseLift {V W : Type} (e : V ≃ W) (lam : ℝ) (z : W → ℝ)
+theorem edgeWeight_baseLift (e : V ≃ W) (lam : ℝ) (z : W → ℝ)
     (s : Sym2 (V × Fin 2)) :
     edgeWeight lam z (sym2Equiv (baseLift e) s) = edgeWeight lam (z ∘ e) s := by
   classical
   induction s using Sym2.inductionOn with
   | hf x y => simp [sym2Equiv, baseLift, e.injective.eq_iff]
 
-theorem gap_comap {V W : Type} [Fintype V] [Fintype W] (e : V ≃ W)
+theorem gap_comap [Fintype V] [Fintype W] (e : V ≃ W)
     (G : SimpleGraph W) (lam : ℝ) (z : W → ℝ) (u v : V) :
     gap (G.comap e) lam (z ∘ e) u v = gap G lam z (e u) (e v) := by
   unfold gap forestWeight
   congr 1 <;>
     apply graphWeight_iso (bunkbedComapIso e G) _ _ (edgeWeight_baseLift e lam z) <;>
     intro F <;>
-    exact (SimpleGraph.Iso.reachable_iff (φ := forestMapIso (baseLift e) F)).symm
+    exact (Iso.reachable_iff (φ := forestMapIso (baseLift e) F)).symm
 
-end Arboreal
 
-namespace Arboreal
 
-@[simp] theorem flipLevel_zero {V : Type} (w : V) : flipLevel (w, 0) = (w, 1) := by
+@[simp] theorem flipLevel_zero (w : V) : flipLevel (w, 0) = (w, 1) := by
   simp [flipLevel]
 
-@[simp] theorem flipLevel_one {V : Type} (w : V) : flipLevel (w, 1) = (w, 0) := by
+@[simp] theorem flipLevel_one (w : V) : flipLevel (w, 1) = (w, 0) := by
   simp [flipLevel]
 
-@[simp] theorem sym2Equiv_flip_rung {V : Type} (w : V) :
+@[simp] theorem sym2Equiv_flip_rung (w : V) :
     sym2Equiv (flipLevel (V := V)) s((w, 0), (w, 1)) = s((w, 0), (w, 1)) := by
   simp [sym2Equiv, Sym2.eq_swap]
 
-def rungForestFlipIso {V : Type} (F : Finset (Sym2 (V × Fin 2))) (w : V) :
-    (SimpleGraph.fromEdgeSet (F : Set (Sym2 (V × Fin 2))) ⊔
-      SimpleGraph.edge (w, 0) (w, 1)) ≃g
-    (SimpleGraph.fromEdgeSet
+def rungForestFlipIso (F : Finset (Sym2 (V × Fin 2))) (w : V) :
+    (fromEdgeSet (F : Set (Sym2 (V × Fin 2))) ⊔
+      edge (w, 0) (w, 1)) ≃g
+    (fromEdgeSet
       (F.map (sym2Equiv (flipLevel (V := V))).toEmbedding : Set (Sym2 (V × Fin 2))) ⊔
-      SimpleGraph.edge (w, 0) (w, 1)) where
+      edge (w, 0) (w, 1)) where
   toEquiv := flipLevel
   map_rel_iff' := by
     intro a b
-    simp only [SimpleGraph.sup_adj, SimpleGraph.adj_edge]
+    simp only [sup_adj, adj_edge]
     apply or_congr (forestMapIso flipLevel F).map_adj_iff
     apply and_congr _ (not_congr flipLevel.injective.eq_iff)
     change s((w, 0), (w, 1)) = sym2Equiv flipLevel s(a, b) ↔ _
     rw [← sym2Equiv_flip_rung w, Equiv.apply_eq_iff_eq]
     rw [sym2Equiv_flip_rung]
 
-theorem forestWeight_join_symm {V : Type} [Fintype V] (G : SimpleGraph V)
+theorem forestWeight_join_symm [Fintype V] (G : SimpleGraph V)
     (lam : ℝ) (z : V → ℝ) (w v : V) :
     forestWeight G lam z (fun F =>
       ¬ Conn F (w, 0) (w, 1) ∧
-      (SimpleGraph.fromEdgeSet (F : Set (Sym2 (V × Fin 2))) ⊔
-        SimpleGraph.edge (w, 0) (w, 1)).Reachable (w, 0) (v, 0)) =
+      (fromEdgeSet (F : Set (Sym2 (V × Fin 2))) ⊔
+        edge (w, 0) (w, 1)).Reachable (w, 0) (v, 0)) =
     forestWeight G lam z (fun F =>
       ¬ Conn F (w, 0) (w, 1) ∧
-      (SimpleGraph.fromEdgeSet (F : Set (Sym2 (V × Fin 2))) ⊔
-        SimpleGraph.edge (w, 0) (w, 1)).Reachable (w, 0) (v, 1)) := by
+      (fromEdgeSet (F : Set (Sym2 (V × Fin 2))) ⊔
+        edge (w, 0) (w, 1)).Reachable (w, 0) (v, 1)) := by
   classical
   apply graphWeight_iso (flipBunkbed G) _ _ (edgeWeight_flip lam z)
   intro F
-  have hr := SimpleGraph.Iso.reachable_iff (φ := forestMapIso flipLevel F)
+  have hr := Iso.reachable_iff (φ := forestMapIso flipLevel F)
     (u := (w, 1)) (v := (w, 0))
   change Conn (F.map (sym2Equiv flipLevel).toEmbedding)
     (flipLevel (w, 1)) (flipLevel (w, 0)) ↔ Conn F (w, 1) (w, 0) at hr
@@ -285,30 +281,27 @@ theorem forestWeight_join_symm {V : Type} [Fintype V] (G : SimpleGraph V)
   have hfirst : ¬ Conn F (w, 0) (w, 1) ↔
       ¬ Conn (F.map (sym2Equiv flipLevel).toEmbedding) (w, 0) (w, 1) := by
     unfold Conn at hr ⊢
-    rw [hr, SimpleGraph.reachable_comm]
+    rw [hr, reachable_comm]
   apply and_congr hfirst
-  have hreach := SimpleGraph.Iso.reachable_iff (φ := rungForestFlipIso F w)
+  have hreach := Iso.reachable_iff (φ := rungForestFlipIso F w)
     (u := (w, 0)) (v := (v, 0))
-  change (SimpleGraph.fromEdgeSet
+  change (fromEdgeSet
       (F.map (sym2Equiv flipLevel).toEmbedding : Set (Sym2 (V × Fin 2))) ⊔
-      SimpleGraph.edge (w, 0) (w, 1)).Reachable (flipLevel (w, 0)) (flipLevel (v, 0)) ↔
-      (SimpleGraph.fromEdgeSet (F : Set (Sym2 (V × Fin 2))) ⊔
-      SimpleGraph.edge (w, 0) (w, 1)).Reachable (w, 0) (v, 0) at hreach
+      edge (w, 0) (w, 1)).Reachable (flipLevel (w, 0)) (flipLevel (v, 0)) ↔
+      (fromEdgeSet (F : Set (Sym2 (V × Fin 2))) ⊔
+      edge (w, 0) (w, 1)).Reachable (w, 0) (v, 0) at hreach
   simp only [flipLevel_zero] at hreach
   rw [← hreach]
-  have hedge : (SimpleGraph.fromEdgeSet
+  have hedge : (fromEdgeSet
       (F.map (sym2Equiv flipLevel).toEmbedding : Set (Sym2 (V × Fin 2))) ⊔
-      SimpleGraph.edge (w, 0) (w, 1)).Adj (w, 0) (w, 1) := by
-    simp [SimpleGraph.sup_adj, SimpleGraph.edge_adj]
+      edge (w, 0) (w, 1)).Adj (w, 0) (w, 1) := by
+    simp [sup_adj, edge_adj]
   exact ⟨fun h => hedge.reachable.trans h, fun h => hedge.reachable.symm.trans h⟩
 
-end Arboreal
 
-namespace ArborealGadget
 
-open SimpleGraph
 
-theorem reachable_sup_edge_iff {V : Type*} (G : SimpleGraph V) (u v x y : V) :
+theorem reachable_sup_edge_iff (G : SimpleGraph V) (u v x y : V) :
     (G ⊔ edge u v).Reachable x y ↔
       G.Reachable x y ∨
       (G.Reachable x u ∧ G.Reachable v y) ∨
@@ -342,7 +335,7 @@ theorem reachable_sup_edge_iff {V : Type*} (G : SimpleGraph V) (u v x y : V) :
     · exact (h₁.mono le_sup_left).trans (uv.trans (h₂.mono le_sup_left))
     · exact (h₁.mono le_sup_left).trans (uv.symm.trans (h₂.mono le_sup_left))
 
-theorem reachable_of_isolated_iff {V : Type*} (G : SimpleGraph V) (x y : V)
+theorem reachable_of_isolated_iff (G : SimpleGraph V) (x y : V)
     (hx : ∀ z, ¬ G.Adj x z) : G.Reachable x y ↔ x = y := by
   constructor
   · rintro ⟨p⟩
@@ -351,14 +344,14 @@ theorem reachable_of_isolated_iff {V : Type*} (G : SimpleGraph V) (x y : V)
     | cons h p => exact (hx _ h).elim
   · rintro rfl; exact Reachable.refl _
 
-theorem reachable_to_isolated_iff {V : Type*} (G : SimpleGraph V) (x y : V)
+theorem reachable_to_isolated_iff (G : SimpleGraph V) (x y : V)
     (hy : ∀ z, ¬ G.Adj y z) : G.Reachable x y ↔ x = y := by
   rw [reachable_comm, reachable_of_isolated_iff G y x hy, eq_comm]
 
-def optionalEdge {V : Type*} (a : Bool) (x y : V) : SimpleGraph V :=
+def optionalEdge (a : Bool) (x y : V) : SimpleGraph V :=
   if a then edge x y else ⊥
 
-def gadget {V : Type*} (G : SimpleGraph V) (u v x y : V) (a b c : Bool) :
+def gadget (G : SimpleGraph V) (u v x y : V) (a b c : Bool) :
     SimpleGraph V :=
   ((G ⊔ optionalEdge a u x) ⊔ optionalEdge b x y) ⊔ optionalEdge c y v
 
@@ -382,9 +375,9 @@ theorem reachable_old_iff (a b c : Bool) (p q : V)
   have ry (z) := reachable_to_isolated_iff G z y hy
   cases a <;> cases b <;> cases c <;>
     simp [gadget, optionalEdge, reachable_sup_edge_iff, xr, yr, rx, ry,
-      hxy, hux, huy, hvx, hvy, hpx, hpy, hqx, hqy, Ne.symm hxy,
+      hxy, hux, huy, hvx, hvy, hpx, hpy, Ne.symm hxy,
       Ne.symm hux, Ne.symm huy, Ne.symm hvx, Ne.symm hvy,
-      Ne.symm hpx, Ne.symm hpy, Ne.symm hqx, Ne.symm hqy, and_assoc, or_assoc]
+      Ne.symm hqx, Ne.symm hqy]
 
 theorem reachable_left_iff (a b c : Bool) (p : V) (hpx : p ≠ x) (hpy : p ≠ y) :
     (gadget G u v x y a b c).Reachable x p ↔
@@ -396,9 +389,9 @@ theorem reachable_left_iff (a b c : Bool) (p : V) (hpx : p ≠ x) (hpy : p ≠ y
   have ry (z) := reachable_to_isolated_iff G z y hy
   cases a <;> cases b <;> cases c <;>
     simp [gadget, optionalEdge, reachable_sup_edge_iff, xr, yr, rx, ry,
-      hxy, hux, huy, hvx, hvy, hpx, hpy, Ne.symm hxy,
+      hxy, hux, huy, hvx, hvy, Ne.symm hxy,
       Ne.symm hux, Ne.symm huy, Ne.symm hvx, Ne.symm hvy,
-      Ne.symm hpx, Ne.symm hpy, and_assoc, or_assoc] <;> tauto
+      Ne.symm hpx, Ne.symm hpy] <;> tauto
 
 theorem reachable_right_iff (a b c : Bool) (p : V) (hpx : p ≠ x) (hpy : p ≠ y) :
     (gadget G u v x y a b c).Reachable y p ↔
@@ -410,9 +403,9 @@ theorem reachable_right_iff (a b c : Bool) (p : V) (hpx : p ≠ x) (hpy : p ≠ 
   have ry (z) := reachable_to_isolated_iff G z y hy
   cases a <;> cases b <;> cases c <;>
     simp [gadget, optionalEdge, reachable_sup_edge_iff, xr, yr, rx, ry,
-      hxy, hux, huy, hvx, hvy, hpx, hpy, Ne.symm hxy,
+      hxy, hux, huy, hvx, hvy, Ne.symm hxy,
       Ne.symm hux, Ne.symm huy, Ne.symm hvx, Ne.symm hvy,
-      Ne.symm hpx, Ne.symm hpy, and_assoc, or_assoc, or_comm] <;> tauto
+      Ne.symm hpx, Ne.symm hpy, or_comm] <;> tauto
 
 theorem isAcyclic_gadget_iff (huv : u ≠ v) (a b c : Bool) :
     (gadget G u v x y a b c).IsAcyclic ↔
@@ -425,20 +418,15 @@ theorem isAcyclic_gadget_iff (huv : u ≠ v) (a b c : Bool) :
   have ay (z) : ¬ G.Adj z y := fun h => hy z h.symm
   cases a <;> cases b <;> cases c <;>
     simp [gadget, optionalEdge, isAcyclic_sup_fromEdgeSet_iff,
-      reachable_sup_edge_iff, edge_adj, hx, hy, ax, ay,
-      xr, yr, rx, ry, hxy, hux, huy, hvx, hvy, huv,
-      Ne.symm hxy, Ne.symm hux, Ne.symm huy, Ne.symm hvx, Ne.symm hvy,
-      Ne.symm huv, and_assoc, or_assoc, reachable_comm]
+      reachable_sup_edge_iff, edge_adj, hx, hy, ax, xr, yr, rx, ry, hxy, hux, huy, hvx, hvy, Ne.symm hxy, Ne.symm hux, Ne.symm huy, Ne.symm hvy,
+      Ne.symm huv, reachable_comm]
 
 end Gadget
 
-end ArborealGadget
 
-namespace Arboreal
 
-open SimpleGraph
 
-private theorem reachable_map_witness {X Y : Type*} (G : SimpleGraph X) (f : X ↪ Y)
+private theorem reachable_map_witness (G : SimpleGraph X) (f : X ↪ Y)
     {u v : Y} (p : (G.map f).Walk u v) :
     ∀ a, f a = u → ∃ b, f b = v ∧ G.Reachable a b := by
   induction p with
@@ -451,16 +439,16 @@ private theorem reachable_map_witness {X Y : Type*} (G : SimpleGraph X) (f : X �
     subst a'
     exact ⟨c, hc, hab.reachable.trans hbc⟩
 
-theorem reachable_map_iff {X Y : Type*} (G : SimpleGraph X) (f : X ↪ Y) (a b : X) :
+theorem reachable_map_iff (G : SimpleGraph X) (f : X ↪ Y) (a b : X) :
     (G.map f).Reachable (f a) (f b) ↔ G.Reachable a b := by
   constructor
   · rintro ⟨p⟩
     obtain ⟨c, hc, hac⟩ := reachable_map_witness G f p a rfl
     exact f.injective hc ▸ hac
   · intro h
-    exact h.map (SimpleGraph.Embedding.map f G).toHom
+    exact h.map (Embedding.map f G).toHom
 
-private theorem map_walk_support_range {X Y : Type*} (G : SimpleGraph X) (f : X ↪ Y)
+private theorem map_walk_support_range (G : SimpleGraph X) (f : X ↪ Y)
     {u v : Y} (p : (G.map f).Walk u v) :
     u ∈ Set.range f → ∀ z ∈ p.support, z ∈ Set.range f := by
   induction p with
@@ -473,7 +461,7 @@ private theorem map_walk_support_range {X Y : Type*} (G : SimpleGraph X) (f : X 
     · exact hu
     · exact ih ⟨b, hb⟩ z hz
 
-theorem isAcyclic_map_iff {X Y : Type*} (G : SimpleGraph X) (f : X ↪ Y) :
+theorem isAcyclic_map_iff (G : SimpleGraph X) (f : X ↪ Y) :
     (G.map f).IsAcyclic ↔ G.IsAcyclic := by
   constructor
   · exact IsAcyclic.of_map f
@@ -486,27 +474,24 @@ theorem isAcyclic_map_iff {X Y : Type*} (G : SimpleGraph X) (f : X ↪ Y) :
         exact ⟨a, ha⟩
     have hs := map_walk_support_range G f p hv
     have hi : ((G.map f).induce (Set.range f)).IsAcyclic :=
-      (SimpleGraph.Embedding.map f G).isoInduceRange.isAcyclic_iff.mp h
+      (Embedding.map f G).isoInduceRange.isAcyclic_iff.mp h
     apply hi (p.induce (Set.range f) hs)
-    apply Walk.IsCycle.of_map (f := (SimpleGraph.Embedding.induce (Set.range f)).toHom)
+    apply Walk.IsCycle.of_map (f := (Embedding.induce (Set.range f)).toHom)
     simpa using hp
 
-end Arboreal
 
-namespace Arboreal
 
-open SimpleGraph
 
-def liftVertex {V : Type} : (V × Fin 2) ↪ (Option V × Fin 2) where
+def liftVertex : (V × Fin 2) ↪ (Option V × Fin 2) where
   toFun p := (some p.1, p.2)
   inj' := by
     rintro ⟨u, i⟩ ⟨v, j⟩ h
     simpa using h
 
-@[simp] theorem liftVertex_apply {V : Type} (p : V × Fin 2) :
+@[simp] theorem liftVertex_apply (p : V × Fin 2) :
     liftVertex p = (some p.1, p.2) := rfl
 
-theorem bunkbed_adj_iff {V : Type} (G : SimpleGraph V) (x y : V × Fin 2) :
+theorem bunkbed_adj_iff (G : SimpleGraph V) (x y : V × Fin 2) :
     (bunkbed G).Adj x y ↔
       (x.1 = y.1 ∧ x.2 ≠ y.2) ∨ (x.2 = y.2 ∧ G.Adj x.1 y.1) := by
   rw [bunkbed, fromRel_adj]
@@ -521,56 +506,56 @@ theorem bunkbed_adj_iff {V : Type} (G : SimpleGraph V) (x y : V × Fin 2) :
     rintro rfl
     simpa using h
 
-theorem liftGraph_isolated {V : Type} (G : SimpleGraph (V × Fin 2))
+theorem liftGraph_isolated (G : SimpleGraph (V × Fin 2))
     (i : Fin 2) (p : Option V × Fin 2) : ¬ (G.map liftVertex).Adj (none, i) p := by
   intro h
   obtain ⟨a, b, _, ha, _⟩ := (map_adj liftVertex G _ _).mp h
   have : some a.1 = none := congrArg Prod.fst ha
   contradiction
 
-@[simp] theorem liftGraph_adj_old {V : Type} (G : SimpleGraph (V × Fin 2))
+@[simp] theorem liftGraph_adj_old (G : SimpleGraph (V × Fin 2))
     (a b : V) (i j : Fin 2) :
     (G.map liftVertex).Adj (some a, i) (some b, j) ↔ G.Adj (a, i) (b, j) := by
   exact map_adj_apply (f := liftVertex) (G := G) (a := (a, i)) (b := (b, j))
 
-@[simp] theorem liftGraph_adj_none_left {V : Type} (G : SimpleGraph (V × Fin 2))
+@[simp] theorem liftGraph_adj_none_left (G : SimpleGraph (V × Fin 2))
     (i : Fin 2) (p : Option V × Fin 2) : ¬ (G.map liftVertex).Adj (none, i) p :=
   liftGraph_isolated G i p
 
-@[simp] theorem liftGraph_adj_none_right {V : Type} (G : SimpleGraph (V × Fin 2))
+@[simp] theorem liftGraph_adj_none_right (G : SimpleGraph (V × Fin 2))
     (i : Fin 2) (p : Option V × Fin 2) : ¬ (G.map liftVertex).Adj p (none, i) :=
   fun h => liftGraph_isolated G i p h.symm
 
-@[simp] theorem map_some_adj {V : Type} (G : SimpleGraph V) (a b : V) :
+@[simp] theorem map_some_adj (G : SimpleGraph V) (a b : V) :
     (G.map Option.some).Adj (some a) (some b) ↔ G.Adj a b := by
   exact map_adj_apply (f := ⟨Option.some, fun _ _ h => Option.some.inj h⟩)
     (G := G) (a := a) (b := b)
 
-@[simp] theorem map_some_none_left {V : Type} (G : SimpleGraph V) (a : Option V) :
+@[simp] theorem map_some_none_left (G : SimpleGraph V) (a : Option V) :
     ¬ (G.map Option.some).Adj none a := by
   simp [map_adj']
 
-@[simp] theorem map_some_none_right {V : Type} (G : SimpleGraph V) (a : Option V) :
+@[simp] theorem map_some_none_right (G : SimpleGraph V) (a : Option V) :
     ¬ (G.map Option.some).Adj a none := by
   simp [map_adj']
 
 set_option maxHeartbeats 1000000 in
-theorem bunkbed_leafGraph {V : Type} (G : SimpleGraph V) (w : V) :
+theorem bunkbed_leafGraph (G : SimpleGraph V) (w : V) :
     bunkbed (leafGraph G (some w)) =
-      ArborealGadget.gadget ((bunkbed G).map liftVertex)
+      gadget ((bunkbed G).map liftVertex)
         (some w, 0) (some w, 1) (none, 0) (none, 1) true true true := by
   ext ⟨ox, i⟩ ⟨oy, j⟩
   cases ox <;> cases oy <;> fin_cases i <;> fin_cases j <;>
-    simp [bunkbed_adj_iff, leafGraph, ArborealGadget.gadget,
-      ArborealGadget.optionalEdge, edge_adj, Prod.mk.injEq, Ne.symm,
-      or_comm, or_left_comm, or_assoc, eq_comm]
+    simp [bunkbed_adj_iff, leafGraph, gadget,
+      optionalEdge, edge_adj, Prod.mk.injEq, Ne.symm,
+      or_comm, eq_comm]
 
-theorem fromEdgeSet_map {X Y : Type*} (f : X ↪ Y) (F : Finset (Sym2 X)) :
-    SimpleGraph.fromEdgeSet ((F.map f.sym2Map : Finset (Sym2 Y)) : Set (Sym2 Y)) =
-      (SimpleGraph.fromEdgeSet (F : Set (Sym2 X))).map f := by
+theorem fromEdgeSet_map (f : X ↪ Y) (F : Finset (Sym2 X)) :
+    fromEdgeSet ((F.map f.sym2Map : Finset (Sym2 Y)) : Set (Sym2 Y)) =
+      (fromEdgeSet (F : Set (Sym2 X))).map f := by
   ext x y
   classical
-  rw [SimpleGraph.fromEdgeSet_adj, map_adj]
+  rw [fromEdgeSet_adj, map_adj]
   constructor
   · rintro ⟨h, hxy⟩
     obtain ⟨e, he, heq⟩ := Finset.mem_map.mp h
@@ -584,7 +569,7 @@ theorem fromEdgeSet_map {X Y : Type*} (f : X ↪ Y) (F : Finset (Sym2 X)) :
   · rintro ⟨u, v, ⟨he, huv⟩, rfl, rfl⟩
     exact ⟨Finset.mem_map.mpr ⟨s(u, v), he, rfl⟩, f.injective.ne huv⟩
 
-@[simp] theorem edgeWeight_lift {V : Type} (lam : ℝ) (z : Option V → ℝ)
+@[simp] theorem edgeWeight_lift (lam : ℝ) (z : Option V → ℝ)
     (e : Sym2 (V × Fin 2)) :
     edgeWeight lam z (liftVertex.sym2Map e) =
       edgeWeight lam (fun v => z (some v)) e := by
@@ -592,7 +577,7 @@ theorem fromEdgeSet_map {X Y : Type*} (f : X ↪ Y) (F : Finset (Sym2 X)) :
   induction e using Sym2.inductionOn with
   | hf p q => simp [Function.Embedding.sym2Map_apply]
 
-theorem edgeWeight_prod_lift {V : Type} (lam : ℝ) (z : Option V → ℝ)
+theorem edgeWeight_prod_lift (lam : ℝ) (z : Option V → ℝ)
     (F : Finset (Sym2 (V × Fin 2))) :
     (∏ e ∈ F.map liftVertex.sym2Map, edgeWeight lam z e) =
       ∏ e ∈ F, edgeWeight lam (fun v => z (some v)) e := by
@@ -600,19 +585,16 @@ theorem edgeWeight_prod_lift {V : Type} (lam : ℝ) (z : Option V → ℝ)
   rw [Finset.prod_map]
   exact Finset.prod_congr rfl fun e _ => edgeWeight_lift lam z e
 
-end Arboreal
 
-namespace Arboreal
 
-open SimpleGraph
 
-theorem edgeFinset_map_any {X Y : Type*} (G : SimpleGraph X) (f : X ↪ Y)
+theorem edgeFinset_map_any (G : SimpleGraph X) (f : X ↪ Y)
     [Fintype G.edgeSet] [Fintype (G.map f).edgeSet] :
     (G.map f).edgeFinset = G.edgeFinset.map f.sym2Map := by
   apply Finset.coe_injective
   simp only [Finset.coe_map, coe_edgeFinset, edgeSet_map]
 
-theorem powerset_map {X Y : Type*} (f : X ↪ Y) (F : Finset X) :
+theorem powerset_map (f : X ↪ Y) (F : Finset X) :
     (F.map f).powerset = F.powerset.map (Finset.mapEmbedding f).toEmbedding := by
   classical
   ext t
@@ -624,7 +606,7 @@ theorem powerset_map {X Y : Type*} (f : X ↪ Y) (F : Finset X) :
     obtain ⟨s, hs, rfl⟩ := Finset.mem_map.mp ht
     exact Finset.mem_powerset.mpr (Finset.map_subset_map.mpr (Finset.mem_powerset.mp hs))
 
-theorem graphWeight_map {X Y : Type} [Fintype X] [Fintype Y]
+theorem graphWeight_map [Fintype X] [Fintype Y]
     (G : SimpleGraph X) (f : X ↪ Y) (w : Sym2 Y → ℝ)
     (E : Finset (Sym2 Y) → Prop) :
     graphWeight (G.map f) w E =
@@ -637,12 +619,12 @@ theorem graphWeight_map {X Y : Type} [Fintype X] [Fintype Y]
       E (F.map f.sym2Map) then ∏ e ∈ F.map f.sym2Map, w e else 0) = _
   rw [fromEdgeSet_map, isAcyclic_map_iff, Finset.prod_map]
 
-theorem Conn_map {X Y : Type} (f : X ↪ Y) (F : Finset (Sym2 X)) (a b : X) :
+theorem Conn_map (f : X ↪ Y) (F : Finset (Sym2 X)) (a b : X) :
     Conn (F.map f.sym2Map) (f a) (f b) ↔ Conn F a b := by
   unfold Conn
   rw [fromEdgeSet_map, reachable_map_iff]
 
-theorem graphWeight_lift {V : Type} [Fintype V] (G : SimpleGraph V)
+theorem graphWeight_lift [Fintype V] (G : SimpleGraph V)
     (lam : ℝ) (z : Option V → ℝ)
     (E : Finset (Sym2 (Option V × Fin 2)) → Prop) :
     graphWeight ((bunkbed G).map liftVertex) (edgeWeight lam z) E =
@@ -651,16 +633,13 @@ theorem graphWeight_lift {V : Type} [Fintype V] (G : SimpleGraph V)
   rw [graphWeight_map]
   simp only [edgeWeight_lift, forestWeight]
 
-end Arboreal
 
-namespace Arboreal
 
-open scoped BigOperators
 
-def optionalInsert {X : Type*} [DecidableEq X] (b : Bool) (e : X) (F : Finset X) :
+def optionalInsert [DecidableEq X] (b : Bool) (e : X) (F : Finset X) :
     Finset X := if b then insert e F else F
 
-lemma sum_powerset_bool {X : Type*} [DecidableEq X] (A : Finset X) (e : X)
+lemma sum_powerset_bool [DecidableEq X] (A : Finset X) (e : X)
     (he : e ∉ A) (f : Finset X → ℝ) :
     (∑ F ∈ (insert e A).powerset, f F) =
       ∑ F ∈ A.powerset, ∑ b : Bool, f (optionalInsert b e F) := by
@@ -669,7 +648,7 @@ lemma sum_powerset_bool {X : Type*} [DecidableEq X] (A : Finset X) (e : X)
     Finset.sum_add_distrib]
   exact add_comm _ _
 
-lemma sum_powerset_three {X : Type*} [DecidableEq X] (A : Finset X) (e0 er e1 : X)
+lemma sum_powerset_three [DecidableEq X] (A : Finset X) (e0 er e1 : X)
     (h0 : e0 ∉ A) (hr : er ∉ A) (h1 : e1 ∉ A)
     (h0r : e0 ≠ er) (h01 : e0 ≠ e1) (hr1 : er ≠ e1)
     (f : Finset X → ℝ) :
@@ -680,17 +659,17 @@ lemma sum_powerset_three {X : Type*} [DecidableEq X] (A : Finset X) (e0 er e1 : 
   rw [sum_powerset_bool _ er (by simp [hr, Ne.symm h0r])]
   rw [sum_powerset_bool _ e0 h0]
 
-lemma prod_optionalInsert {X : Type*} [DecidableEq X] (b : Bool) (e : X)
+lemma prod_optionalInsert [DecidableEq X] (b : Bool) (e : X)
     (F : Finset X) (he : e ∉ F) (w : X → ℝ) :
     (∏ x ∈ optionalInsert b e F, w x) = (if b then w e else 1) * ∏ x ∈ F, w x := by
   cases b <;> simp [optionalInsert, he]
 
-noncomputable def subsetWeight {X : Type*} [DecidableEq X]
+noncomputable def subsetWeight [DecidableEq X]
     (A : Finset X) (w : X → ℝ) (P : Finset X → Prop) : ℝ := by
   classical
   exact ∑ F ∈ A.powerset, if P F then ∏ e ∈ F, w e else 0
 
-lemma subsetWeight_update {X : Type*} [DecidableEq X]
+lemma subsetWeight_update [DecidableEq X]
     (A : Finset X) (e : X) (he : e ∈ A) (w : X → ℝ)
     (P : Finset X → Prop) (t : ℝ) [DecidablePred P] :
     subsetWeight A (Function.update w e (w e + t)) P =
@@ -712,53 +691,51 @@ lemma subsetWeight_update {X : Type*} [DecidableEq X]
   rw [Finset.prod_insert hnot, Function.update_self, hw, Finset.prod_insert hnot]
   split_ifs <;> ring
 
-noncomputable def connIndicator {X : Type*} (G : SimpleGraph X) (p q : X) : ℝ := by
+noncomputable def connIndicator (G : SimpleGraph X) (p q : X) : ℝ := by
   classical
   exact if G.IsAcyclic ∧ G.Reachable p q then 1 else 0
 
-noncomputable def joinIndicator {X : Type*} (G : SimpleGraph X) (u v p q : X) : ℝ := by
+noncomputable def joinIndicator (G : SimpleGraph X) (u v p q : X) : ℝ := by
   classical
-  exact if G.IsAcyclic ∧ ¬ G.Reachable u v ∧ (G ⊔ SimpleGraph.edge u v).Reachable p q
+  exact if G.IsAcyclic ∧ ¬ G.Reachable u v ∧ (G ⊔ edge u v).Reachable p q
     then 1 else 0
 
-lemma gadget_old_indicator {X : Type*} (G : SimpleGraph X) (u v x y p q : X)
+lemma gadget_old_indicator (G : SimpleGraph X) (u v x y p q : X)
     (hx : ∀ z, ¬ G.Adj x z) (hy : ∀ z, ¬ G.Adj y z)
     (hxy : x ≠ y) (hux : u ≠ x) (huy : u ≠ y) (hvx : v ≠ x) (hvy : v ≠ y)
     (huv : u ≠ v) (hpx : p ≠ x) (hpy : p ≠ y) (hqx : q ≠ x) (hqy : q ≠ y)
     (a b c : Bool) :
-    connIndicator (ArborealGadget.gadget G u v x y a b c) p q =
+    connIndicator (gadget G u v x y a b c) p q =
       if a && b && c then joinIndicator G u v p q else connIndicator G p q := by
   classical
-  have ha := ArborealGadget.isAcyclic_gadget_iff G u v x y hx hy hxy hux huy hvx hvy huv a b c
-  have hr := ArborealGadget.reachable_old_iff G u v x y hx hy hxy hux huy hvx hvy
+  have ha := isAcyclic_gadget_iff G u v x y hx hy hxy hux huy hvx hvy huv a b c
+  have hr := reachable_old_iff G u v x y hx hy hxy hux huy hvx hvy
     a b c p q hpx hpy hqx hqy
   simp only [connIndicator, ha, hr, joinIndicator,
-    ArborealGadget.reachable_sup_edge_iff]
-  cases a <;> cases b <;> cases c <;> simp only [Bool.and_false, Bool.false_and,
-    Bool.and_true, Bool.true_and, Bool.false_eq_true, if_false, if_true,
+    reachable_sup_edge_iff]
+  cases a <;> cases b <;> cases c <;> simp only [Bool.and_false, Bool.and_true, Bool.false_eq_true, if_false, if_true,
     false_and, and_false, true_and, and_true, false_implies, true_implies, or_false]
   congr 1
   apply propext
   tauto
 
-lemma gadget_old_weighted {X : Type*} (G : SimpleGraph X) (u v x y p q : X)
+lemma gadget_old_weighted (G : SimpleGraph X) (u v x y p q : X)
     (hx : ∀ z, ¬ G.Adj x z) (hy : ∀ z, ¬ G.Adj y z)
     (hxy : x ≠ y) (hux : u ≠ x) (huy : u ≠ y) (hvx : v ≠ x) (hvy : v ≠ y)
     (huv : u ≠ v) (hpx : p ≠ x) (hpy : p ≠ y) (hqx : q ≠ x) (hqy : q ≠ y)
     (lam r : ℝ) :
     (∑ a : Bool, ∑ b : Bool, ∑ c : Bool,
       (if a then lam else 1) * (if b then r else 1) * (if c then lam else 1) *
-        connIndicator (ArborealGadget.gadget G u v x y a b c) p q) =
+        connIndicator (gadget G u v x y a b c) p q) =
       leafFactor lam r * connIndicator G p q + lam^2*r * joinIndicator G u v p q := by
   simp_rw [gadget_old_indicator G u v x y p q hx hy hxy hux huy hvx hvy huv
     hpx hpy hqx hqy]
-  simp only [Fintype.sum_bool, Bool.and_false, Bool.false_and, Bool.and_true, Bool.true_and,
-    Bool.false_eq_true, if_false, if_true, leafFactor]
+  simp only [Fintype.sum_bool, Bool.and_false, Bool.and_true, Bool.false_eq_true, if_false, if_true, leafFactor]
   ring
 
-lemma reachable_added_left {X : Type*} (G : SimpleGraph X) (u v p : X) :
-    (G ⊔ SimpleGraph.edge u v).Reachable u p ↔ G.Reachable u p ∨ G.Reachable v p := by
-  rw [ArborealGadget.reachable_sup_edge_iff]
+lemma reachable_added_left (G : SimpleGraph X) (u v p : X) :
+    (G ⊔ edge u v).Reachable u p ↔ G.Reachable u p ∨ G.Reachable v p := by
+  rw [reachable_sup_edge_iff]
   constructor
   · rintro (h | ⟨_, h⟩ | ⟨_, h⟩)
     · exact Or.inl h
@@ -766,19 +743,19 @@ lemma reachable_added_left {X : Type*} (G : SimpleGraph X) (u v p : X) :
     · exact Or.inl h
   · rintro (h | h)
     · exact Or.inl h
-    · exact Or.inr (Or.inl ⟨SimpleGraph.Reachable.refl _, h⟩)
+    · exact Or.inr (Or.inl ⟨Reachable.refl _, h⟩)
 
-lemma gadget_left_indicator {X : Type*} (G : SimpleGraph X) (u v x y p : X)
+lemma gadget_left_indicator (G : SimpleGraph X) (u v x y p : X)
     (hx : ∀ z, ¬ G.Adj x z) (hy : ∀ z, ¬ G.Adj y z)
     (hxy : x ≠ y) (hux : u ≠ x) (huy : u ≠ y) (hvx : v ≠ x) (hvy : v ≠ y)
     (huv : u ≠ v) (hpx : p ≠ x) (hpy : p ≠ y) (a b c : Bool) :
-    connIndicator (ArborealGadget.gadget G u v x y a b c) x p =
+    connIndicator (gadget G u v x y a b c) x p =
       if a && b && c then joinIndicator G u v u p
       else if a then connIndicator G u p
       else if b && c then connIndicator G v p else 0 := by
   classical
-  have ha := ArborealGadget.isAcyclic_gadget_iff G u v x y hx hy hxy hux huy hvx hvy huv a b c
-  have hr := ArborealGadget.reachable_left_iff G u v x y hx hy hxy hux huy hvx hvy a b c p hpx hpy
+  have ha := isAcyclic_gadget_iff G u v x y hx hy hxy hux huy hvx hvy huv a b c
+  have hr := reachable_left_iff G u v x y hx hy hxy hux huy hvx hvy a b c p hpx hpy
   simp only [connIndicator, ha, hr, joinIndicator, reachable_added_left]
   cases a <;> cases b <;> cases c <;> simp only [Bool.and_false, Bool.and_true,
     Bool.false_eq_true, if_false, if_true, false_and, and_false, true_and, and_true,
@@ -786,13 +763,13 @@ lemma gadget_left_indicator {X : Type*} (G : SimpleGraph X) (u v x y p : X)
   congr 1
   exact propext and_assoc
 
-lemma gadget_left_weighted {X : Type*} (G : SimpleGraph X) (u v x y p : X)
+lemma gadget_left_weighted (G : SimpleGraph X) (u v x y p : X)
     (hx : ∀ z, ¬ G.Adj x z) (hy : ∀ z, ¬ G.Adj y z)
     (hxy : x ≠ y) (hux : u ≠ x) (huy : u ≠ y) (hvx : v ≠ x) (hvy : v ≠ y)
     (huv : u ≠ v) (hpx : p ≠ x) (hpy : p ≠ y) (lam r : ℝ) :
     (∑ a : Bool, ∑ b : Bool, ∑ c : Bool,
       (if a then lam else 1) * (if b then r else 1) * (if c then lam else 1) *
-        connIndicator (ArborealGadget.gadget G u v x y a b c) x p) =
+        connIndicator (gadget G u v x y a b c) x p) =
       lam*(1+lam+r) * connIndicator G u p + lam*r * connIndicator G v p +
         lam^2*r * joinIndicator G u v u p := by
   simp_rw [gadget_left_indicator G u v x y p hx hy hxy hux huy hvx hvy huv hpx hpy]
@@ -800,44 +777,44 @@ lemma gadget_left_weighted {X : Type*} (G : SimpleGraph X) (u v x y p : X)
     Bool.false_eq_true, if_false, if_true]
   ring
 
-lemma fromEdges_insert {X : Type*} [DecidableEq X] (F : Finset (Sym2 X)) (u v : X) :
-    SimpleGraph.fromEdgeSet ((insert s(u,v) F : Finset (Sym2 X)) : Set (Sym2 X)) =
-      SimpleGraph.fromEdgeSet (F : Set (Sym2 X)) ⊔ SimpleGraph.edge u v := by
-  rw [Finset.coe_insert, ← Set.singleton_union, SimpleGraph.fromEdgeSet_union]
+lemma fromEdges_insert [DecidableEq X] (F : Finset (Sym2 X)) (u v : X) :
+    fromEdgeSet ((insert s(u,v) F : Finset (Sym2 X)) : Set (Sym2 X)) =
+      fromEdgeSet (F : Set (Sym2 X)) ⊔ edge u v := by
+  rw [Finset.coe_insert, ← Set.singleton_union, fromEdgeSet_union]
   exact sup_comm _ _
 
-lemma joinIndicator_eq_insert {X : Type*} [DecidableEq X]
+lemma joinIndicator_eq_insert [DecidableEq X]
     (F : Finset (Sym2 X)) (u v p q : X) (huv : u ≠ v) (he : s(u,v) ∉ F) :
-    joinIndicator (SimpleGraph.fromEdgeSet (F : Set (Sym2 X))) u v p q =
-      connIndicator (SimpleGraph.fromEdgeSet ((insert s(u,v) F : Finset (Sym2 X)) : Set (Sym2 X))) p q := by
+    joinIndicator (fromEdgeSet (F : Set (Sym2 X))) u v p q =
+      connIndicator (fromEdgeSet ((insert s(u,v) F : Finset (Sym2 X)) : Set (Sym2 X))) p q := by
   classical
-  have hn : ¬ (SimpleGraph.fromEdgeSet (F : Set (Sym2 X))).Adj u v := by
-    simp [SimpleGraph.fromEdgeSet_adj, he]
+  have hn : ¬ (fromEdgeSet (F : Set (Sym2 X))).Adj u v := by
+    simp [fromEdgeSet_adj, he]
   rw [fromEdges_insert]
-  simp only [connIndicator, joinIndicator, SimpleGraph.isAcyclic_sup_fromEdgeSet_iff,
+  simp only [connIndicator, joinIndicator, isAcyclic_sup_fromEdgeSet_iff,
     huv, hn, or_self, imp_false]
   congr 1
   exact propext and_assoc.symm
 
-lemma joinIndicator_eq_zero_of_mem {X : Type*} [DecidableEq X]
+lemma joinIndicator_eq_zero_of_mem [DecidableEq X]
     (F : Finset (Sym2 X)) (u v p q : X) (huv : u ≠ v) (he : s(u,v) ∈ F) :
-    joinIndicator (SimpleGraph.fromEdgeSet (F : Set (Sym2 X))) u v p q = 0 := by
+    joinIndicator (fromEdgeSet (F : Set (Sym2 X))) u v p q = 0 := by
   classical
-  have ha : (SimpleGraph.fromEdgeSet (F : Set (Sym2 X))).Adj u v :=
+  have ha : (fromEdgeSet (F : Set (Sym2 X))).Adj u v :=
     ⟨he, huv⟩
   simp [joinIndicator, ha.reachable]
 
-lemma join_sum_erase {X : Type*} [DecidableEq X] (A : Finset (Sym2 X))
+lemma join_sum_erase [DecidableEq X] (A : Finset (Sym2 X))
     (w : Sym2 X → ℝ) (u v p q : X) (huv : u ≠ v) (he : s(u,v) ∈ A) :
     (∑ F ∈ A.powerset, (∏ e ∈ F, w e) *
-      joinIndicator (SimpleGraph.fromEdgeSet (F : Set (Sym2 X))) u v p q) =
+      joinIndicator (fromEdgeSet (F : Set (Sym2 X))) u v p q) =
     ∑ F ∈ (A.erase s(u,v)).powerset, (∏ e ∈ F, w e) *
-      connIndicator (SimpleGraph.fromEdgeSet ((insert s(u,v) F : Finset (Sym2 X)) : Set (Sym2 X))) p q := by
+      connIndicator (fromEdgeSet ((insert s(u,v) F : Finset (Sym2 X)) : Set (Sym2 X))) p q := by
   classical
   conv_lhs => rw [← Finset.insert_erase he, Finset.sum_powerset_insert
     (Finset.notMem_erase s(u,v) A)]
   have hz : (∑ F ∈ (A.erase s(u,v)).powerset, (∏ e ∈ insert s(u,v) F, w e) *
-      joinIndicator (SimpleGraph.fromEdgeSet ((insert s(u,v) F : Finset (Sym2 X)) : Set (Sym2 X))) u v p q) = 0 := by
+      joinIndicator (fromEdgeSet ((insert s(u,v) F : Finset (Sym2 X)) : Set (Sym2 X))) u v p q) = 0 := by
     apply Finset.sum_eq_zero
     intro F _
     rw [joinIndicator_eq_zero_of_mem _ u v p q huv (Finset.mem_insert_self _ _), mul_zero]
@@ -847,68 +824,68 @@ lemma join_sum_erase {X : Type*} [DecidableEq X] (A : Finset (Sym2 X))
   rw [joinIndicator_eq_insert F u v p q huv]
   exact fun h => (Finset.mem_erase.mp ((Finset.mem_powerset.mp hF) h)).1 rfl
 
-lemma graphWeight_conn_eq {X : Type} [Fintype X] [DecidableEq X] (H : SimpleGraph X) [DecidableRel H.Adj] (w : Sym2 X → ℝ)
+lemma graphWeight_conn_eq [Fintype X] [DecidableEq X] (H : SimpleGraph X) [DecidableRel H.Adj] (w : Sym2 X → ℝ)
     (p q : X) :
     graphWeight H w (fun F => Conn F p q) =
       ∑ F ∈ H.edgeFinset.powerset, (∏ e ∈ F, w e) *
-        connIndicator (SimpleGraph.fromEdgeSet (F : Set (Sym2 X))) p q := by
+        connIndicator (fromEdgeSet (F : Set (Sym2 X))) p q := by
   classical
   unfold graphWeight connIndicator Conn
   refine Finset.sum_congr (congrArg Finset.powerset (by ext e; simp)) ?_
   intro F _
   split_ifs <;> simp
 
-lemma graphWeight_conn_update {X : Type} [Fintype X] [DecidableEq X]
+lemma graphWeight_conn_update [Fintype X] [DecidableEq X]
     (H : SimpleGraph X) [DecidableRel H.Adj] (w : Sym2 X → ℝ) (u v p q : X) (he : H.Adj u v) (t : ℝ) :
     graphWeight H (Function.update w s(u,v) (w s(u,v)+t)) (fun F => Conn F p q) =
       graphWeight H w (fun F => Conn F p q) + t *
         (∑ F ∈ H.edgeFinset.powerset, (∏ e ∈ F, w e) *
-          joinIndicator (SimpleGraph.fromEdgeSet (F : Set (Sym2 X))) u v p q) := by
+          joinIndicator (fromEdgeSet (F : Set (Sym2 X))) u v p q) := by
   classical
   have he' : s(u,v) ∈ H.edgeFinset := by simpa using he
   rw [graphWeight_conn_eq, graphWeight_conn_eq]
   rw [join_sum_erase _ w u v p q he.ne he']
   have h := subsetWeight_update H.edgeFinset s(u,v) he' w
-    (fun F => (SimpleGraph.fromEdgeSet (F : Set (Sym2 X))).IsAcyclic ∧ Conn F p q) t
+    (fun F => (fromEdgeSet (F : Set (Sym2 X))).IsAcyclic ∧ Conn F p q) t
   simp only [subsetWeight, connIndicator, Conn, mul_ite, mul_one, mul_zero] at h ⊢
   convert! h using 1 <;> congr 3 <;> funext F <;> congr 1
 
-noncomputable def observable {X : Type} [Fintype X] (H : SimpleGraph X)
+noncomputable def observable [Fintype X] (H : SimpleGraph X)
     (w : Sym2 X → ℝ) (O : SimpleGraph X → ℝ) : ℝ := by
   classical
   exact ∑ F ∈ H.edgeFinset.powerset, (∏ e ∈ F, w e) *
-    O (SimpleGraph.fromEdgeSet (F : Set (Sym2 X)))
+    O (fromEdgeSet (F : Set (Sym2 X)))
 
-lemma fromEdges_optionalInsert {X : Type*} [DecidableEq X]
+lemma fromEdges_optionalInsert [DecidableEq X]
     (a : Bool) (u v : X) (F : Finset (Sym2 X)) :
-    SimpleGraph.fromEdgeSet (optionalInsert a s(u,v) F : Set (Sym2 X)) =
-      SimpleGraph.fromEdgeSet (F : Set (Sym2 X)) ⊔ ArborealGadget.optionalEdge a u v := by
+    fromEdgeSet (optionalInsert a s(u,v) F : Set (Sym2 X)) =
+      fromEdgeSet (F : Set (Sym2 X)) ⊔ optionalEdge a u v := by
   cases a with
-  | false => simp only [optionalInsert, ArborealGadget.optionalEdge, Bool.false_eq_true,
+  | false => simp only [optionalInsert, optionalEdge, Bool.false_eq_true,
       if_false, sup_bot_eq]
   | true => exact fromEdges_insert F u v
 
-lemma observable_gadget {X : Type} [Fintype X] [DecidableEq X]
+lemma observable_gadget [Fintype X] [DecidableEq X]
     (H : SimpleGraph X) [DecidableRel H.Adj] (w : Sym2 X → ℝ) (O : SimpleGraph X → ℝ)
     (u v x y : X) (hux : u ≠ x) (hxy : x ≠ y) (hvy : v ≠ y)
     (h0 : s(u,x) ∉ H.edgeFinset) (hr : s(x,y) ∉ H.edgeFinset) (h1 : s(y,v) ∉ H.edgeFinset)
     (h0r : s(u,x) ≠ s(x,y)) (h01 : s(u,x) ≠ s(y,v)) (hr1 : s(x,y) ≠ s(y,v)) :
-    observable (ArborealGadget.gadget H u v x y true true true) w O =
+    observable (gadget H u v x y true true true) w O =
       ∑ F ∈ H.edgeFinset.powerset, (∏ e ∈ F, w e) *
         (∑ a : Bool, ∑ b : Bool, ∑ c : Bool,
           (if a then w s(u,x) else 1) * (if b then w s(x,y) else 1) *
             (if c then w s(y,v) else 1) *
-              O (ArborealGadget.gadget (SimpleGraph.fromEdgeSet (F : Set (Sym2 X)))
+              O (gadget (fromEdgeSet (F : Set (Sym2 X)))
                 u v x y a b c)) := by
   classical
-  have edges : (ArborealGadget.gadget H u v x y true true true).edgeFinset =
+  have edges : (gadget H u v x y true true true).edgeFinset =
       insert s(y,v) (insert s(x,y) (insert s(u,x) H.edgeFinset)) := by
     ext e
-    simp only [SimpleGraph.edgeFinset, Set.mem_toFinset, ArborealGadget.gadget,
-      ArborealGadget.optionalEdge, if_true, SimpleGraph.edgeSet_sup,
-      SimpleGraph.edgeSet_edge_of_ne hux, SimpleGraph.edgeSet_edge_of_ne hxy,
-      SimpleGraph.edgeSet_edge_of_ne (Ne.symm hvy), Set.mem_union, Set.mem_singleton_iff,
-      Finset.mem_insert, SimpleGraph.mem_edgeFinset]
+    simp only [edgeFinset, Set.mem_toFinset, gadget,
+      optionalEdge, if_true, edgeSet_sup,
+      edgeSet_edge_of_ne hux, edgeSet_edge_of_ne hxy,
+      edgeSet_edge_of_ne (Ne.symm hvy), Set.mem_union, Set.mem_singleton_iff,
+      Finset.mem_insert]
     tauto
   unfold observable
   rw [edges, sum_powerset_three _ _ _ _ h0 hr h1 h0r h01 hr1]
@@ -929,10 +906,10 @@ lemma observable_gadget {X : Type} [Fintype X] [DecidableEq X]
     cases a <;> cases b <;> simp [optionalInsert, hF1, Ne.symm hr1, Ne.symm h01]
   rw [prod_optionalInsert c _ _ h1', prod_optionalInsert b _ _ hr',
     prod_optionalInsert a _ _ hF0]
-  simp only [fromEdges_optionalInsert, ArborealGadget.gadget]
+  simp only [fromEdges_optionalInsert, gadget]
   ring
 
-lemma observable_conn {X : Type} [Fintype X] (H : SimpleGraph X) (w : Sym2 X → ℝ)
+lemma observable_conn [Fintype X] (H : SimpleGraph X) (w : Sym2 X → ℝ)
     (p q : X) : observable H w (fun G => connIndicator G p q) =
       graphWeight H w (fun F => Conn F p q) := by
   classical
@@ -941,15 +918,15 @@ lemma observable_conn {X : Type} [Fintype X] (H : SimpleGraph X) (w : Sym2 X →
   intro F _
   split_ifs <;> simp_all
 
-lemma subgraph_from_subset {X : Type} [Fintype X] [DecidableEq X]
+lemma subgraph_from_subset [Fintype X] [DecidableEq X]
     (H : SimpleGraph X) [DecidableRel H.Adj] (F : Finset (Sym2 X))
     (hF : F ∈ H.edgeFinset.powerset) :
-    SimpleGraph.fromEdgeSet (F : Set (Sym2 X)) ≤ H := by
+    fromEdgeSet (F : Set (Sym2 X)) ≤ H := by
   intro a b hab
   have he := (Finset.mem_powerset.mp hF) hab.1
   simpa using he
 
-lemma gadget_fresh_edges {X : Type} [Fintype X] [DecidableEq X]
+lemma gadget_fresh_edges [Fintype X] [DecidableEq X]
     (H : SimpleGraph X) [DecidableRel H.Adj] (u v x y : X)
     (hx : ∀ z, ¬ H.Adj x z) (hy : ∀ z, ¬ H.Adj y z)
     (hxy : x ≠ y) (hux : u ≠ x) (huy : u ≠ y) (hvx : v ≠ x) :
@@ -966,18 +943,18 @@ lemma gadget_fresh_edges {X : Type} [Fintype X] [DecidableEq X]
   · intro h
     exact hy v (by simpa using h)
   constructor
-  · simp [Sym2.eq_iff, hux, huy]
+  · simp [hux, huy]
   constructor
-  · simp [Sym2.eq_iff, huy, hxy]
-  · simp [Sym2.eq_iff, hxy, Ne.symm hvx]
+  · simp [huy, hxy]
+  · simp [hxy, Ne.symm hvx]
 
-lemma graphWeight_gadget_old {X : Type} [Fintype X] [DecidableEq X]
+lemma graphWeight_gadget_old [Fintype X] [DecidableEq X]
     (H : SimpleGraph X) [DecidableRel H.Adj] (w : Sym2 X → ℝ) (u v x y p q : X)
     (hx : ∀ z, ¬ H.Adj x z) (hy : ∀ z, ¬ H.Adj y z)
     (hxy : x ≠ y) (hux : u ≠ x) (huy : u ≠ y) (hvx : v ≠ x) (hvy : v ≠ y)
     (huv : u ≠ v) (hpx : p ≠ x) (hpy : p ≠ y) (hqx : q ≠ x) (hqy : q ≠ y)
     (lam r : ℝ) (hw0 : w s(u,x) = lam) (hwr : w s(x,y) = r) (hw1 : w s(y,v) = lam) :
-    graphWeight (ArborealGadget.gadget H u v x y true true true) w (fun F => Conn F p q) =
+    graphWeight (gadget H u v x y true true true) w (fun F => Conn F p q) =
       leafFactor lam r * graphWeight H w (fun F => Conn F p q) +
         lam^2*r * observable H w (fun G => joinIndicator G u v p q) := by
   classical
@@ -989,7 +966,7 @@ lemma graphWeight_gadget_old {X : Type} [Fintype X] [DecidableEq X]
   rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
   apply Finset.sum_congr (congrArg Finset.powerset (by ext e; simp))
   intro F hF
-  have hsub : SimpleGraph.fromEdgeSet (F : Set (Sym2 X)) ≤ H := by
+  have hsub : fromEdgeSet (F : Set (Sym2 X)) ≤ H := by
     intro a b hab
     have he := (Finset.mem_powerset.mp hF) hab.1
     simpa using he
@@ -997,13 +974,13 @@ lemma graphWeight_gadget_old {X : Type} [Fintype X] [DecidableEq X]
     (fun z hz => hy z (hsub hz)) hxy hux huy hvx hvy huv hpx hpy hqx hqy]
   ring
 
-lemma graphWeight_gadget_left {X : Type} [Fintype X] [DecidableEq X]
+lemma graphWeight_gadget_left [Fintype X] [DecidableEq X]
     (H : SimpleGraph X) [DecidableRel H.Adj] (w : Sym2 X → ℝ) (u v x y p : X)
     (hx : ∀ z, ¬ H.Adj x z) (hy : ∀ z, ¬ H.Adj y z)
     (hxy : x ≠ y) (hux : u ≠ x) (huy : u ≠ y) (hvx : v ≠ x) (hvy : v ≠ y)
     (huv : u ≠ v) (hpx : p ≠ x) (hpy : p ≠ y)
     (lam r : ℝ) (hw0 : w s(u,x) = lam) (hwr : w s(x,y) = r) (hw1 : w s(y,v) = lam) :
-    graphWeight (ArborealGadget.gadget H u v x y true true true) w (fun F => Conn F x p) =
+    graphWeight (gadget H u v x y true true true) w (fun F => Conn F x p) =
       lam*(1+lam+r) * graphWeight H w (fun F => Conn F u p) +
         lam*r * graphWeight H w (fun F => Conn F v p) +
         lam^2*r * observable H w (fun G => joinIndicator G u v u p) := by
@@ -1017,7 +994,7 @@ lemma graphWeight_gadget_left {X : Type} [Fintype X] [DecidableEq X]
     ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
   apply Finset.sum_congr (congrArg Finset.powerset (by ext e; simp))
   intro F hF
-  have hsub : SimpleGraph.fromEdgeSet (F : Set (Sym2 X)) ≤ H := by
+  have hsub : fromEdgeSet (F : Set (Sym2 X)) ≤ H := by
     intro a b hab
     have he := (Finset.mem_powerset.mp hF) hab.1
     simpa using he
@@ -1025,38 +1002,36 @@ lemma graphWeight_gadget_left {X : Type} [Fintype X] [DecidableEq X]
     (fun z hz => hy z (hsub hz)) hxy hux huy hvx hvy huv hpx hpy]
   ring
 
-end Arboreal
 
-namespace Arboreal
 
-theorem exists_vertex_at_most_one_neighbor {V : Type} [Fintype V] [Nonempty V]
+theorem exists_vertex_at_most_one_neighbor [Fintype V] [Nonempty V]
     (G : SimpleGraph V) (hG : G.IsAcyclic) :
     ∃ u : V, ∀ v w, G.Adj u v → G.Adj u w → v = w := by
   classical
-  obtain ⟨u, v, p, hp, hmax⟩ := SimpleGraph.Walk.exists_isPath_forall_isPath_length_le_length G
+  obtain ⟨u, v, p, hp, hmax⟩ := Walk.exists_isPath_forall_isPath_length_le_length G
   have hs : ∀ w, G.Adj u w → w = p.snd := by
     intro w hadj
     apply hG.eq_snd_of_adj_start hp hadj
     by_contra hn
     have h := hmax w v (p.cons hadj.symm) (hp.cons hn)
-    simp only [SimpleGraph.Walk.length_cons] at h
+    simp only [Walk.length_cons] at h
     omega
   exact ⟨u, fun v w hv hw => (hs v hv).trans (hs w hw).symm⟩
 
-@[simp] theorem leafGraph_adj_some_some {V : Type} (G : SimpleGraph V)
+@[simp] theorem leafGraph_adj_some_some (G : SimpleGraph V)
     (w : Option V) (u v : V) : (leafGraph G w).Adj (some u) (some v) ↔ G.Adj u v := by
-  simp [leafGraph, SimpleGraph.map_adj', SimpleGraph.edge_adj]
+  simp [leafGraph, map_adj', edge_adj]
   exact G.ne_of_adj
 
-@[simp] theorem leafGraph_adj_none_some {V : Type} (G : SimpleGraph V)
+@[simp] theorem leafGraph_adj_none_some (G : SimpleGraph V)
     (w : Option V) (v : V) : (leafGraph G w).Adj none (some v) ↔ w = some v := by
-  simp [leafGraph, SimpleGraph.map_adj', SimpleGraph.edge_adj, eq_comm]
+  simp [leafGraph, map_adj', edge_adj, eq_comm]
 
-@[simp] theorem leafGraph_adj_some_none {V : Type} (G : SimpleGraph V)
+@[simp] theorem leafGraph_adj_some_none (G : SimpleGraph V)
     (w : Option V) (v : V) : (leafGraph G w).Adj (some v) none ↔ w = some v := by
-  rw [SimpleGraph.adj_comm, leafGraph_adj_none_some]
+  rw [adj_comm, leafGraph_adj_none_some]
 
-theorem exists_leaf_decomposition {V : Type} [Fintype V] [DecidableEq V] [Nonempty V]
+theorem exists_leaf_decomposition [Fintype V] [DecidableEq V] [Nonempty V]
     (G : SimpleGraph V) (hG : G.IsAcyclic) :
     ∃ l : V, ∃ w : Option {v : V // v ≠ l},
       G.comap (Equiv.optionSubtypeNe l) = leafGraph (G.induce {v | v ≠ l}) w := by
@@ -1071,13 +1046,13 @@ theorem exists_leaf_decomposition {V : Type} [Fintype V] [DecidableEq V] [Nonemp
       cases b with
       | none => simp
       | some b =>
-        simp only [SimpleGraph.comap_adj, Equiv.optionSubtypeNe_none,
+        simp only [comap_adj, Equiv.optionSubtypeNe_none,
           Equiv.optionSubtypeNe_some, leafGraph_adj_none_some, Option.some.injEq]
         exact ⟨fun hb => Subtype.ext (hl w b hw hb), fun hb => by cases hb; exact hw⟩
     | some a =>
       cases b with
       | none =>
-        simp only [SimpleGraph.comap_adj, Equiv.optionSubtypeNe_none,
+        simp only [comap_adj, Equiv.optionSubtypeNe_none,
           Equiv.optionSubtypeNe_some, leafGraph_adj_some_none, Option.some.injEq]
         exact ⟨fun ha => Subtype.ext (hl w a hw ha.symm), fun ha => by cases ha; exact hw.symm⟩
       | some b => simp
@@ -1093,13 +1068,13 @@ theorem exists_leaf_decomposition {V : Type} [Fintype V] [DecidableEq V] [Nonemp
       | none => simp [show ¬ G.Adj a l from fun h => hn ⟨a, h.symm⟩]
       | some b => simp
 
-theorem exists_leaf_of_ne_bot {V : Type} [Fintype V] (G : SimpleGraph V)
+theorem exists_leaf_of_ne_bot [Fintype V] (G : SimpleGraph V)
     (hG : G.IsAcyclic) (hne : G ≠ ⊥) :
     ∃ l w : V, G.Adj l w ∧ ∀ v, G.Adj l v → v = w := by
   classical
-  obtain ⟨a, b, hab⟩ := SimpleGraph.ne_bot_iff_exists_adj.mp hne
+  obtain ⟨a, b, hab⟩ := ne_bot_iff_exists_adj.mp hne
   haveI : Nonempty V := ⟨a⟩
-  obtain ⟨u, v, p, hp, hmax⟩ := SimpleGraph.Walk.exists_isPath_forall_isPath_length_le_length G
+  obtain ⟨u, v, p, hp, hmax⟩ := Walk.exists_isPath_forall_isPath_length_le_length G
   have hnil : ¬ p.Nil := by
     intro hn
     have h := hmax a b (.cons hab .nil) (by simp [hab.ne])
@@ -1110,10 +1085,10 @@ theorem exists_leaf_of_ne_bot {V : Type} [Fintype V] (G : SimpleGraph V)
   apply hG.eq_snd_of_adj_start hp hadj
   by_contra hn
   have h := hmax w v (p.cons hadj.symm) (hp.cons hn)
-  simp only [SimpleGraph.Walk.length_cons] at h
+  simp only [Walk.length_cons] at h
   omega
 
-theorem comap_optionSubtypeNe_eq_leafGraph {V : Type} [DecidableEq V]
+theorem comap_optionSubtypeNe_eq_leafGraph [DecidableEq V]
     (G : SimpleGraph V) (l w : V) (hw : G.Adj l w)
     (hl : ∀ v, G.Adj l v → v = w) :
     G.comap (Equiv.optionSubtypeNe l) =
@@ -1124,30 +1099,30 @@ theorem comap_optionSubtypeNe_eq_leafGraph {V : Type} [DecidableEq V]
     cases b with
     | none => simp
     | some b =>
-      simp only [SimpleGraph.comap_adj, Equiv.optionSubtypeNe_none,
+      simp only [comap_adj, Equiv.optionSubtypeNe_none,
         Equiv.optionSubtypeNe_some, leafGraph_adj_none_some, Option.some.injEq]
       exact ⟨fun hb => Subtype.ext (hl b hb).symm, fun hb => by cases hb; exact hw⟩
   | some a =>
     cases b with
     | none =>
-      simp only [SimpleGraph.comap_adj, Equiv.optionSubtypeNe_none,
+      simp only [comap_adj, Equiv.optionSubtypeNe_none,
         Equiv.optionSubtypeNe_some, leafGraph_adj_some_none, Option.some.injEq]
       exact ⟨fun ha => Subtype.ext (hl a ha.symm).symm, fun ha => by cases ha; exact hw.symm⟩
     | some b => simp
 
-theorem conn_bot_base_eq {V : Type} [Fintype V]
+theorem conn_bot_base_eq [Fintype V]
     (F : Finset (Sym2 (V × Fin 2)))
     (hF : ∀ e ∈ F, e ∈ (bunkbed (⊥ : SimpleGraph V)).edgeSet)
     {a b : V × Fin 2} (h : Conn F a b) : a.1 = b.1 := by
   classical
-  have ha : ∀ x y, (SimpleGraph.fromEdgeSet (F : Set (Sym2 (V × Fin 2)))).Adj x y →
+  have ha : ∀ x y, (fromEdgeSet (F : Set (Sym2 (V × Fin 2)))).Adj x y →
       x.1 = y.1 := by
     intro x y hxy
-    rw [SimpleGraph.fromEdgeSet_adj] at hxy
+    rw [fromEdgeSet_adj] at hxy
     have hm : s(x, y) ∈ F := hxy.1
     have hb : (bunkbed (⊥ : SimpleGraph V)).Adj x y := by
       simpa using hF _ hm
-    simp only [bunkbed, SimpleGraph.fromRel_adj, SimpleGraph.bot_adj, and_false, or_false] at hb
+    simp only [bunkbed, fromRel_adj, bot_adj, and_false, or_false] at hb
     rcases hb.2 with h | h
     · exact h.1
     · exact h.1.symm
@@ -1156,7 +1131,7 @@ theorem conn_bot_base_eq {V : Type} [Fintype V]
   | nil => rfl
   | cons hxy _ ih => exact (ha _ _ hxy).trans ih
 
-theorem forestWeight_bot_conn_eq_zero {V : Type} [Fintype V]
+theorem forestWeight_bot_conn_eq_zero [Fintype V]
     (lam : ℝ) (z : V → ℝ) {u v : V} (huv : u ≠ v) (i j : Fin 2) :
     forestWeight (⊥ : SimpleGraph V) lam z (fun F => Conn F (u, i) (v, j)) = 0 := by
   classical
@@ -1168,20 +1143,17 @@ theorem forestWeight_bot_conn_eq_zero {V : Type} [Fintype V]
   exact huv (conn_bot_base_eq F (fun e he => by
     simpa using Finset.mem_powerset.mp hF he) h.2)
 
-theorem gap_bot_nonneg {V : Type} [Fintype V] {lam : ℝ} (hlam : 0 ≤ lam)
+theorem gap_bot_nonneg [Fintype V] {lam : ℝ} (hlam : 0 ≤ lam)
     {z : V → ℝ} (hz : ∀ v, 0 ≤ z v) (u v : V) :
     0 ≤ gap (⊥ : SimpleGraph V) lam z u v := by
   by_cases h : u = v
   · subst v; exact gap_self_nonneg _ hlam hz u
   · simp [gap, forestWeight_bot_conn_eq_zero lam z h]
 
-end Arboreal
 
-namespace Arboreal
 
-open scoped BigOperators
 
-lemma graphWeight_congr_weight {X : Type} [Fintype X] (H : SimpleGraph X)
+lemma graphWeight_congr_weight [Fintype X] (H : SimpleGraph X)
     (w w' : Sym2 X → ℝ) (E : Finset (Sym2 X) → Prop)
     (hw : ∀ a b, H.Adj a b → w s(a,b) = w' s(a,b)) :
     graphWeight H w E = graphWeight H w' E := by
@@ -1197,7 +1169,7 @@ lemma graphWeight_congr_weight {X : Type} [Fintype X] (H : SimpleGraph X)
     | hf a b => exact hw a b (by simpa using heH)
   · rfl
 
-lemma edgeWeight_update_rung {V : Type} [DecidableEq V] (lam : ℝ) (z : V → ℝ)
+lemma edgeWeight_update_rung [DecidableEq V] (lam : ℝ) (z : V → ℝ)
     (w : V) (t : ℝ) (a b : V × Fin 2) (hab : a ≠ b) :
     Function.update (edgeWeight lam z) s((w,0),(w,1)) (z w+t) s(a,b) =
       edgeWeight lam (Function.update z w (z w+t)) s(a,b) := by
@@ -1206,7 +1178,7 @@ lemma edgeWeight_update_rung {V : Type} [DecidableEq V] (lam : ℝ) (z : V → �
   by_cases habase : a = b
   · subst b
     fin_cases i <;> fin_cases j <;>
-      simp_all [edgeWeight_mk, Function.update_apply, Sym2.eq_iff]
+      simp_all [edgeWeight_mk, Function.update_apply]
   · have he : s((a,i),(b,j)) ≠ s((w,0),(w,1)) := by
       intro he
       rcases Sym2.eq_iff.mp he with ⟨h1,h2⟩ | ⟨h1,h2⟩
@@ -1214,7 +1186,7 @@ lemma edgeWeight_update_rung {V : Type} [DecidableEq V] (lam : ℝ) (z : V → �
       · exact habase ((congrArg Prod.fst h1).trans (congrArg Prod.fst h2).symm)
     simp [Function.update_of_ne he, edgeWeight_mk, habase]
 
-lemma graphWeight_update_rung {V : Type} [Fintype V] [DecidableEq V]
+lemma graphWeight_update_rung [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (lam : ℝ) (z : V → ℝ) (w : V) (t : ℝ)
     (E : Finset (Sym2 (V × Fin 2)) → Prop) :
     graphWeight (bunkbed G)
@@ -1224,7 +1196,7 @@ lemma graphWeight_update_rung {V : Type} [Fintype V] [DecidableEq V]
   intro a b hab
   exact edgeWeight_update_rung lam z w t a b hab.ne
 
-lemma update_pullback {X Y : Type} [DecidableEq X] [DecidableEq Y]
+lemma update_pullback [DecidableEq X] [DecidableEq Y]
     (f : X ↪ Y) (w : Y → ℝ) (e : X) (t : ℝ) :
     (fun a => Function.update w (f e) (w (f e)+t) (f a)) =
       Function.update (fun a => w (f a)) e (w (f e)+t) := by
@@ -1233,7 +1205,7 @@ lemma update_pullback {X Y : Type} [DecidableEq X] [DecidableEq Y]
   · subst a; simp
   · simp [Function.update_of_ne ha, Function.update_of_ne (f.injective.ne ha)]
 
-lemma graphWeight_lift_conn {V : Type} [Fintype V] (G : SimpleGraph V)
+lemma graphWeight_lift_conn [Fintype V] (G : SimpleGraph V)
     (lam : ℝ) (z : Option V → ℝ) (a b : V × Fin 2) :
     graphWeight ((bunkbed G).map liftVertex) (edgeWeight lam z)
       (fun F => Conn F (liftVertex a) (liftVertex b)) =
@@ -1243,7 +1215,7 @@ lemma graphWeight_lift_conn {V : Type} [Fintype V] (G : SimpleGraph V)
   funext F
   exact propext (Conn_map liftVertex F a b)
 
-lemma graphWeight_lift_update_conn {V : Type} [Fintype V] [DecidableEq V]
+lemma graphWeight_lift_update_conn [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (lam : ℝ) (z : Option V → ℝ) (w : V) (t : ℝ)
     (a b : V × Fin 2) :
     graphWeight ((bunkbed G).map liftVertex)
@@ -1264,11 +1236,11 @@ lemma graphWeight_lift_update_conn {V : Type} [Fintype V] [DecidableEq V]
   funext F
   exact propext (Conn_map liftVertex F a b)
 
-lemma observable_join {X : Type} [Fintype X] (H : SimpleGraph X) (w : Sym2 X → ℝ)
+lemma observable_join [Fintype X] (H : SimpleGraph X) (w : Sym2 X → ℝ)
     (u v p q : X) :
     observable H w (fun G => joinIndicator G u v p q) =
       graphWeight H w (fun F => ¬ Conn F u v ∧
-        (SimpleGraph.fromEdgeSet (F : Set (Sym2 X)) ⊔ SimpleGraph.edge u v).Reachable p q) := by
+        (fromEdgeSet (F : Set (Sym2 X)) ⊔ edge u v).Reachable p q) := by
   classical
   unfold observable graphWeight joinIndicator Conn
   apply Finset.sum_congr rfl
@@ -1276,21 +1248,21 @@ lemma observable_join {X : Type} [Fintype X] (H : SimpleGraph X) (w : Sym2 X →
   simp only [mul_ite, mul_one, mul_zero]
   congr 1
 
-lemma graphWeight_lift_join {V : Type} [Fintype V] (G : SimpleGraph V)
+lemma graphWeight_lift_join [Fintype V] (G : SimpleGraph V)
     (lam : ℝ) (z : Option V → ℝ) (u v p q : V × Fin 2) :
     observable ((bunkbed G).map liftVertex) (edgeWeight lam z)
       (fun H => joinIndicator H (liftVertex u) (liftVertex v) (liftVertex p) (liftVertex q)) =
       forestWeight G lam (fun v => z (some v)) (fun F => ¬ Conn F u v ∧
-        (SimpleGraph.fromEdgeSet (F : Set (Sym2 (V × Fin 2))) ⊔
-          SimpleGraph.edge u v).Reachable p q) := by
+        (fromEdgeSet (F : Set (Sym2 (V × Fin 2))) ⊔
+          edge u v).Reachable p q) := by
   rw [observable_join, graphWeight_lift]
   congr 1
   funext F
   apply propext
-  simp only [Conn, fromEdgeSet_map, ArborealGadget.reachable_sup_edge_iff,
+  simp only [Conn, fromEdgeSet_map, reachable_sup_edge_iff,
     reachable_map_iff]
 
-lemma graphWeight_conn_update_observable {X : Type} [Fintype X] [DecidableEq X]
+lemma graphWeight_conn_update_observable [Fintype X] [DecidableEq X]
     (H : SimpleGraph X) [DecidableRel H.Adj] (w : Sym2 X → ℝ)
     (u v p q : X) (he : H.Adj u v) (t : ℝ) :
     graphWeight H (Function.update w s(u,v) (w s(u,v)+t)) (fun F => Conn F p q) =
@@ -1309,7 +1281,7 @@ private lemma factor_update (A B W J : ℝ) (hA : A ≠ 0) :
   field_simp
 
 set_option maxHeartbeats 500000 in
-lemma leaf_old_conn {V : Type} [Fintype V] [DecidableEq V]
+lemma leaf_old_conn [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (lam : ℝ) (z : Option V → ℝ) (w : V)
     (hA : leafFactor lam (z none) ≠ 0) (a b : V × Fin 2) :
     forestWeight (leafGraph G (some w)) lam z
@@ -1319,7 +1291,7 @@ lemma leaf_old_conn {V : Type} [Fintype V] [DecidableEq V]
   classical
   let H := (bunkbed G).map liftVertex
   have he : H.Adj (some w,0) (some w,1) := by
-    simp [H, liftGraph_adj_old, bunkbed_adj_iff]
+    simp [H, bunkbed_adj_iff]
   have hu := graphWeight_conn_update_observable H (edgeWeight lam z)
     (some w,0) (some w,1) (liftVertex a) (liftVertex b) he
     (lam^2*z none/leafFactor lam (z none))
@@ -1339,15 +1311,15 @@ lemma leaf_old_conn {V : Type} [Fintype V] [DecidableEq V]
     (z (some w)+lam^2*z none/leafFactor lam (z none)) from rfl, hu]
   exact factor_update _ _ _ _ hA
 
-lemma leaf_left_conn {V : Type} [Fintype V] (G : SimpleGraph V)
+lemma leaf_left_conn [Fintype V] (G : SimpleGraph V)
     (lam : ℝ) (z : Option V → ℝ) (w v : V) (i : Fin 2) :
     forestWeight (leafGraph G (some w)) lam z (fun F => Conn F (none,0) (some v,i)) =
       lam*(1+lam+z none)*forestWeight G lam (fun a => z (some a)) (fun F => Conn F (w,0) (v,i)) +
       lam*z none*forestWeight G lam (fun a => z (some a)) (fun F => Conn F (w,1) (v,i)) +
       lam^2*z none*forestWeight G lam (fun a => z (some a)) (fun F =>
         ¬ Conn F (w,0) (w,1) ∧
-          (SimpleGraph.fromEdgeSet (F : Set (Sym2 (V × Fin 2))) ⊔
-            SimpleGraph.edge (w,0) (w,1)).Reachable (w,0) (v,i)) := by
+          (fromEdgeSet (F : Set (Sym2 (V × Fin 2))) ⊔
+            edge (w,0) (w,1)).Reachable (w,0) (v,i)) := by
   classical
   unfold forestWeight
   rw [bunkbed_leafGraph]
@@ -1362,7 +1334,7 @@ lemma leaf_left_conn {V : Type} [Fintype V] (G : SimpleGraph V)
   rw [h0, h1, hj]
   rfl
 
-lemma gap_leaf_old {V : Type} [Fintype V] [DecidableEq V]
+lemma gap_leaf_old [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (lam : ℝ) (z : Option V → ℝ) (w u v : V)
     (hA : leafFactor lam (z none) ≠ 0) :
     gap (leafGraph G (some w)) lam z (some u) (some v) =
@@ -1374,7 +1346,7 @@ lemma gap_leaf_old {V : Type} [Fintype V] [DecidableEq V]
   rw [h0, h1]
   ring
 
-lemma gap_leaf_left {V : Type} [Fintype V] (G : SimpleGraph V)
+lemma gap_leaf_left [Fintype V] (G : SimpleGraph V)
     (lam : ℝ) (z : Option V → ℝ) (w v : V) :
     gap (leafGraph G (some w)) lam z none (some v) =
       lam*(1+lam)*gap G lam (fun a => z (some a)) w v := by
@@ -1386,9 +1358,7 @@ lemma gap_leaf_left {V : Type} [Fintype V] (G : SimpleGraph V)
   rw [hf0, hf1, forestWeight_join_symm G lam (fun a => z (some a)) w v]
   ring
 
-end Arboreal
 
-namespace Arboreal
 
 theorem gap_acyclic : ∀ (V : Type) [Fintype V] [DecidableEq V] (G : SimpleGraph V),
     G.IsAcyclic → ∀ (lam : ℝ), 0 < lam → ∀ (z : V → ℝ), (∀ v, 0 ≤ z v) →
@@ -1442,11 +1412,9 @@ theorem gap_acyclic : ∀ (V : Type) [Fintype V] [DecidableEq V] (G : SimpleGrap
           exact mul_nonneg hA.le (hi _ (shiftedRungs_nonneg hlam hz' w') a b)
     simpa only [gap_comap, Equiv.apply_symm_apply] using hg (e.symm u) (e.symm v)
 
-end Arboreal
 
-namespace Arboreal
 
-theorem uniform_forestWeight {V : Type} [Fintype V] [DecidableEq V]
+theorem uniform_forestWeight [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (lam : ℝ) (E : Finset (Sym2 (V × Fin 2)) → Prop) :
     forestWeight G lam (fun _ => lam) E = OMA.S_arxiv_2509_18788.forestWeight G lam E := by
   classical
@@ -1459,6 +1427,7 @@ theorem uniform_forestWeight {V : Type} [Fintype V] [DecidableEq V]
   apply Finset.sum_congr rfl
   intro F _
   simp
+
 
 end Arboreal
 

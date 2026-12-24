@@ -22,130 +22,11 @@ open _root_ renaming Ring.inverse → ringInv
 open _root_ renaming Filter.Eventually.of_forall → always
 open _root_ renaming Function.comp_apply → compApply
 section
+open OMA.S_mo_473763.Type0Ricci
+section
 section
 section
 noncomputable section
-namespace OMA.S_mo_473763
-open Bundle FiberBundle Set VectorField
-open scoped BigOperators Bundle ContDiff Manifold
-variable {E H M : Type*} [NormedAdd E] [NSpace ℝ E] [TopSpace H]
-  (I : CornerModel ℝ E H) [TopSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [FinDim ℝ E]
-  [MetricBundle (fun x : M ↦ Tan I x)]
-variable [SmoothMetric I ∞ E (fun x : M ↦ Tan I x)]
-theorem mdifferentiableAt_inner_vector {X Y : Vector I M} {q : M}
-    (hX : MDiffAt (T% X) q) (hY : MDiffAt (T% Y) q) :
-    MDiffAt (fun p => inner ℝ (X p) (Y p)) q := by
-  exact @MDifferentiableAt.inner_bundle
-    E _ _ H _ I M _ _ E _ _ (fun x : M => Tan I x) _
-    (fun x => inferInstance) (fun x => inferInstance) _ _
-    E _ _ H _ I M _ _ _ (fun x : M => x) X Y q hX hY
-theorem koszul_tensorial_right {X Y : Vector I M} {q : M}
-    (hX : MDiffAt (T% X) q)
-    (hY : MDiffAt (T% Y) q) :
-    TensorialAt I E (fun Z => koszul I X Y Z q) q where
-  smul {f Z} hf hZ := by
-    letI : CompleteSpace E := finComplete ℝ E
-    have hYZ : MDiffAt (fun p => inner ℝ (Y p) (Z p)) q := mdifferentiableAt_inner_vector I hY hZ
-    have hZX : MDiffAt (fun p => inner ℝ (Z p) (X p)) q := mdifferentiableAt_inner_vector I hZ hX
-    simp only [koszul, Pi.smul_apply', real_inner_smul_right, real_inner_smul_left, smul_eq_mul]
-    rw [mvfderiv_fun_mul hf hYZ, mvfderiv_fun_mul hf hZX,
-      mlieBracket_smul_right hf hZ, mlieBracket_smul_left hf hZ]
-    simp only [map_smul, add_apply, smul_apply, inner_add_right,
-      real_inner_smul_right, smul_eq_mul]
-    rw [real_inner_comm (Z q) (X q)]
-    ring
-  add {Z W} hZ hW := by
-    letI : CompleteSpace E := finComplete ℝ E
-    have hYZ : MDiffAt (fun p => inner ℝ (Y p) (Z p)) q := mdifferentiableAt_inner_vector I hY hZ
-    have hYW : MDiffAt (fun p => inner ℝ (Y p) (W p)) q := mdifferentiableAt_inner_vector I hY hW
-    have hZX : MDiffAt (fun p => inner ℝ (Z p) (X p)) q := mdifferentiableAt_inner_vector I hZ hX
-    have hWX : MDiffAt (fun p => inner ℝ (W p) (X p)) q := mdifferentiableAt_inner_vector I hW hX
-    simp only [koszul, Pi.add_apply, inner_add_right, inner_add_left]
-    rw [mvfderiv_fun_add hYZ hYW, mvfderiv_fun_add hZX hWX,
-      mlieBracket_add_right hZ hW, mlieBracket_add_left hZ hW]
-    simp only [map_add, add_apply, inner_add_right]
-    ring
-theorem inner_connection_eq_koszul {X Y Z : Vector I M} {q : M}
-    (hX : MDiffAt (T% X) q)
-    (hY : MDiffAt (T% Y) q)
-    (hZ : MDiffAt (T% Z) q) :
-    inner ℝ (connection I X Y q) (Z q) = koszul I X Y Z q := by
-  letI : FinDim ℝ (Tan I q) := inferInstanceAs (FinDim ℝ E)
-  let b := stdOrthonormalBasis ℝ (Tan I q)
-  let K := TensorialAt.mkHom (fun Z => koszul I X Y Z q) q (koszul_tensorial_right I hX hY)
-  calc
-    inner ℝ (connection I X Y q) (Z q) =
-        ∑ i, K (b i) * inner ℝ (b i) (Z q) := by
-          change inner ℝ (∑ i, K (b i) • b i) (Z q) = _
-          simp only [sum_inner, real_inner_smul_left]
-    _ = K (∑ i, inner ℝ (b i) (Z q) • b i) := by
-      rw [map_sum]
-      apply Finset.sum_congr rfl
-      intro i hi
-      rw [map_smul, smul_eq_mul, mul_comm]
-    _ = K (Z q) := by rw [b.sum_repr']
-    _ = koszul I X Y Z q := TensorialAt.mkHom_apply _ hZ
-theorem koszul_add_swap_right (X Y Z : Vector I M) (q : M) :
-    koszul I X Y Z q + koszul I X Z Y q =
-      mvfderiv I (fun p => inner ℝ (Y p) (Z p)) q (X q) := by
-  have hZY : (fun p => inner ℝ (Z p) (Y p)) = (fun p => inner ℝ (Y p) (Z p)) :=
-    funext fun p => real_inner_comm _ _
-  have hZX : (fun p => inner ℝ (Z p) (X p)) = (fun p => inner ℝ (X p) (Z p)) :=
-    funext fun p => real_inner_comm _ _
-  have hYX : (fun p => inner ℝ (Y p) (X p)) = (fun p => inner ℝ (X p) (Y p)) :=
-    funext fun p => real_inner_comm _ _
-  simp only [koszul, hZY, hZX, hYX]
-  rw [mlieBracket_swap_apply (V := Y) (W := X),
-    mlieBracket_swap_apply (V := Z) (W := X),
-    mlieBracket_swap_apply (V := Z) (W := Y)]
-  simp only [inner_neg_right]
-  ring
-theorem koszul_sub_swap_left (X Y Z : Vector I M) (q : M) :
-    koszul I X Y Z q - koszul I Y X Z q =
-      inner ℝ (mlieBracket I X Y q) (Z q) := by
-  have hZY : (fun p => inner ℝ (Z p) (Y p)) = (fun p => inner ℝ (Y p) (Z p)) :=
-    funext fun p => real_inner_comm _ _
-  have hZX : (fun p => inner ℝ (Z p) (X p)) = (fun p => inner ℝ (X p) (Z p)) :=
-    funext fun p => real_inner_comm _ _
-  have hYX : (fun p => inner ℝ (Y p) (X p)) = (fun p => inner ℝ (X p) (Y p)) :=
-    funext fun p => real_inner_comm _ _
-  simp only [koszul, hZY, hZX, hYX]
-  rw [mlieBracket_swap_apply (V := Y) (W := X),
-    mlieBracket_swap_apply (V := Z) (W := X),
-    mlieBracket_swap_apply (V := Z) (W := Y)]
-  simp only [inner_neg_right]
-  rw [real_inner_comm (mlieBracket I X Y q) (Z q)]
-  ring
-theorem connection_metric_compatible {X Y Z : Vector I M} {q : M}
-    (hX : MDiffAt (T% X) q) (hY : MDiffAt (T% Y) q) (hZ : MDiffAt (T% Z) q) :
-    mvfderiv I (fun p => inner ℝ (Y p) (Z p)) q (X q) =
-      inner ℝ (connection I X Y q) (Z q) +
-      inner ℝ (Y q) (connection I X Z q) := by
-  rw [real_inner_comm (connection I X Z q) (Y q),
-    inner_connection_eq_koszul I hX hY hZ,
-    inner_connection_eq_koszul I hX hZ hY]
-  exact (koszul_add_swap_right I X Y Z q).symm
-theorem connection_torsion_free {X Y : Vector I M} {q : M}
-    (hX : MDiffAt (T% X) q) (hY : MDiffAt (T% Y) q) :
-    connection I X Y q - connection I Y X q = mlieBracket I X Y q := by
-  apply ext_inner_right ℝ
-  intro z
-  let Z := extend E z
-  have hZ : MDiffAt (T% Z) q := mdifferentiableAt_extend I E z
-  have hz : Z q = z := extend_apply_self E z
-  rw [← hz, inner_sub_left, inner_connection_eq_koszul I hX hY hZ,
-    inner_connection_eq_koszul I hY hX hZ]
-  exact koszul_sub_swap_left I X Y Z q
-end OMA.S_mo_473763
-end
-noncomputable section
-section
-end
-section
-end
-section
-end
 noncomputable section
 noncomputable section
 open Set Bundle
@@ -210,662 +91,8 @@ def HasConstantCurvatureTensor (kappa : ℝ) : Prop :=
       kappa • (inner ℝ v w • u - inner ℝ u w • v)
 end OMA.S_mo_473763
 noncomputable section
-namespace OMA.S_mo_473763
-open Bundle FiberBundle Set VectorField
-open scoped BigOperators Bundle ContDiff Manifold
-variable {E H M : Type*} [NormedAdd E] [NSpace ℝ E]
-  [TopSpace H] (I : CornerModel ℝ E H)
-  [TopSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [FinDim ℝ E]
-  [MetricBundle (fun x : M ↦ Tan I x)]
-  [SmoothMetric I ∞ E (fun x : M ↦ Tan I x)]
-theorem koszul_tensorial_left {Y Z : Vector I M} {q : M}
-    (hY : MDiffAt (T% Y) q) (hZ : MDiffAt (T% Z) q) :
-    TensorialAt I E (fun X => koszul I X Y Z q) q where
-  smul {f X} hf hX := by
-    letI : CompleteSpace E := finComplete ℝ E
-    have hZX := mdifferentiableAt_inner_vector I hZ hX
-    have hXY := mdifferentiableAt_inner_vector I hX hY
-    simp only [koszul, Pi.smul_apply', real_inner_smul_right,
-      real_inner_smul_left, smul_eq_mul]
-    rw [mvfderiv_fun_mul hf hZX, mvfderiv_fun_mul hf hXY,
-      mlieBracket_smul_left hf hX, mlieBracket_smul_right hf hX]
-    simp only [map_smul, add_apply, smul_apply, inner_add_right,
-      real_inner_smul_right, smul_eq_mul]
-    rw [real_inner_comm (Y q) (X q)]
-    ring
-  add {X W} hX hW := by
-    letI : CompleteSpace E := finComplete ℝ E
-    have hZX := mdifferentiableAt_inner_vector I hZ hX
-    have hZW := mdifferentiableAt_inner_vector I hZ hW
-    have hXY := mdifferentiableAt_inner_vector I hX hY
-    have hWY := mdifferentiableAt_inner_vector I hW hY
-    simp only [koszul, Pi.add_apply, inner_add_right, inner_add_left]
-    rw [mvfderiv_fun_add hZX hZW, mvfderiv_fun_add hXY hWY,
-      mlieBracket_add_left hX hW, mlieBracket_add_right hX hW]
-    simp only [map_add, add_apply, inner_add_right]
-    ring
-theorem connection_tensorial_left {Y : Vector I M} {q : M}
-    (hY : MDiffAt (T% Y) q) :
-    TensorialAt I E (fun X => connection I X Y q) q where
-  smul {f X} hf hX := by
-    apply ext_inner_right ℝ
-    intro z
-    let Z : Vector I M := extend E z
-    have hZ : MDiffAt (T% Z) q := mdifferentiableAt_extend I E z
-    have hz : Z q = z := extend_apply_self E z
-    rw [← hz, real_inner_smul_left,
-      inner_connection_eq_koszul I (hf.smul_section hX) hY hZ,
-      inner_connection_eq_koszul I hX hY hZ]
-    exact (koszul_tensorial_left I hY hZ).smul hf hX
-  add {X W} hX hW := by
-    apply ext_inner_right ℝ
-    intro z
-    let Z : Vector I M := extend E z
-    have hZ : MDiffAt (T% Z) q := mdifferentiableAt_extend I E z
-    have hz : Z q = z := extend_apply_self E z
-    rw [← hz, inner_add_left,
-      inner_connection_eq_koszul I (mdifferentiableAt_add_section hX hW) hY hZ,
-      inner_connection_eq_koszul I hX hY hZ,
-      inner_connection_eq_koszul I hW hY hZ]
-    exact (koszul_tensorial_left I hY hZ).add hX hW
-theorem connection_congr_left {X X' Y : Vector I M} {q : M}
-    (hX : MDiffAt (T% X) q) (hX' : MDiffAt (T% X') q)
-    (hY : MDiffAt (T% Y) q) (h : X q = X' q) :
-    connection I X Y q = connection I X' Y q :=
-  (connection_tensorial_left I hY).pointwise hX hX' h
-theorem connection_add_right {X Y Z : Vector I M} {q : M}
-    (hX : MDiffAt (T% X) q) (hY : MDiffAt (T% Y) q)
-    (hZ : MDiffAt (T% Z) q) :
-    connection I X (Y + Z) q = connection I X Y q + connection I X Z q := by
-  have hYZ := mdifferentiableAt_add_section hY hZ
-  have h1 := connection_torsion_free I hX hYZ
-  have h2 := connection_torsion_free I hX hY
-  have h3 := connection_torsion_free I hX hZ
-  have h4 := (connection_tensorial_left I hX).add hY hZ
-  have h5 := mlieBracket_add_right (V := X) hY hZ
-  rw [h4, h5] at h1
-  rw [← h2, ← h3] at h1
-  have h : connection I X (Y + Z) q - (connection I Y X q + connection I Z X q) =
-      (connection I X Y q + connection I X Z q) -
-        (connection I Y X q + connection I Z X q) := by
-    rw [h1]
-    abel
-  exact sub_left_inj.mp h
-theorem connection_smul_right {X Y : Vector I M} {q : M} {f : M → ℝ}
-    (hX : MDiffAt (T% X) q) (hY : MDiffAt (T% Y) q)
-    (hf : MDiffAt f q) :
-    connection I X (f • Y) q =
-      f q • connection I X Y q + (mvfderiv I f q (X q)) • Y q := by
-  letI : CompleteSpace E := finComplete ℝ E
-  have h1 := connection_torsion_free I hX (hf.smul_section hY)
-  have h2 := connection_torsion_free I hX hY
-  have h3 := (connection_tensorial_left I hX).smul hf hY
-  have h4 := mlieBracket_smul_right (V := X) hf hY
-  rw [h3, h4] at h1
-  rw [← h2, smul_sub] at h1
-  have h : connection I X (f • Y) q - f q • connection I Y X q =
-      (f q • connection I X Y q + (mvfderiv I f q (X q)) • Y q) -
-        f q • connection I Y X q := by
-    rw [h1]
-    abel
-  exact sub_left_inj.mp h
-theorem connection_zero_left {Y : Vector I M} {q : M}
-    (hY : MDiffAt (T% Y) q) : connection I 0 Y q = 0 :=
-  (connection_tensorial_left I hY).zero
-theorem connection_neg_left {X Y : Vector I M} {q : M}
-    (hX : MDiffAt (T% X) q) (hY : MDiffAt (T% Y) q) :
-    connection I (-X) Y q = -connection I X Y q := by
-  have he : (fun _ : M => (-1 : ℝ)) • X = -X := by ext x; simp
-  have h := (connection_tensorial_left I hY).smul
-    (f := fun _ : M => (-1 : ℝ)) mdifferentiableAt_const hX
-  simpa only [he, neg_one_smul] using h
-theorem connection_zero_right {X : Vector I M} {q : M}
-    (hX : MDiffAt (T% X) q) : connection I X 0 q = 0 := by
-  have h := connection_torsion_free I hX (mdifferentiableAt_zeroSection ..)
-  change connection I X 0 q - connection I 0 X q = mlieBracket I X 0 q at h
-  simpa only [connection_zero_left I hX, mlieBracket_zero_right, Pi.zero_apply,
-    sub_zero] using h
-end OMA.S_mo_473763
-end
 noncomputable section
-namespace OMA.S_mo_473763
-open Bundle FiberBundle Set VectorField Filter Topology
-open scoped BigOperators Bundle ContDiff Manifold
-variable {E H M : Type*} [NormedAdd E] [NSpace ℝ E] [TopSpace H]
-  (I : CornerModel ℝ E H) [TopSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [FinDim ℝ E]
-  [MetricBundle (fun x : M ↦ Tan I x)]
-  [SmoothMetric I ∞ E (fun x : M ↦ Tan I x)]
-theorem contMDiffAt_inner_vector {X Y : Vector I M} {q : M}
-    (hX : CMDiffAt ∞ (T% X) q) (hY : CMDiffAt ∞ (T% Y) q) :
-    CMDiffAt ∞ (fun p => inner ℝ (X p) (Y p)) q := by
-  exact @ContMDiffAt.inner_bundle
-    E _ _ H _ I ∞ M _ _ E _ _ (fun x : M => Tan I x) _
-    (fun x => inferInstance) (fun x => inferInstance) _ _
-    E _ _ H _ I M _ _ _ (fun x : M => x) X Y q hX hY
-theorem contMDiffAt_mvfderiv_apply_vector {f : M → ℝ} {X : Vector I M} {q : M}
-    (hf : CMDiffAt ∞ f q) (hX : CMDiffAt ∞ (T% X) q) :
-    CMDiffAt ∞ (fun p => mvfderiv I f p (X p)) q := by
-  have hd := ContMDiffAt.clm_apply_of_inCoordinates
-    (hf.mfderiv_const (m := ∞) (by simp)) hX hf
-  have hs := (contMDiffAt_totalSpace.mp hd).2
-  convert! hs using 1
-  ext p
-  simp [mvfderiv, NormedSpace.fromTangentSpace]
-  rfl
-theorem contMDiffAt_koszul {X Y Z : Vector I M} {q : M}
-    (hX : CMDiffAt ∞ (T% X) q) (hY : CMDiffAt ∞ (T% Y) q)
-    (hZ : CMDiffAt ∞ (T% Z) q) :
-    CMDiffAt ∞ (fun p => koszul I X Y Z p) q := by
-  haveI : IsManifold I (minSmoothness ℝ 2) M := by
-    simpa only [minSmoothness_of_isRCLikeNormedField] using (inferInstance : IsManifold I 2 M)
-  haveI : IsManifold I (∞ + 1) M := by
-    simpa using (inferInstance : IsManifold I ∞ M)
-  have hYZ := contMDiffAt_inner_vector I hY hZ
-  have hZX := contMDiffAt_inner_vector I hZ hX
-  have hXY := contMDiffAt_inner_vector I hX hY
-  have hXZ := hX.mlieBracket_vectorField (m := ⊤) (n := ⊤) hZ (by simp)
-  have hYX := hY.mlieBracket_vectorField (m := ⊤) (n := ⊤) hX (by simp)
-  have hZY := hZ.mlieBracket_vectorField (m := ⊤) (n := ⊤) hY (by simp)
-  have hnum := (((((contMDiffAt_mvfderiv_apply_vector I hYZ hX).add
-    (contMDiffAt_mvfderiv_apply_vector I hZX hY)).sub
-    (contMDiffAt_mvfderiv_apply_vector I hXY hZ)).sub
-    (contMDiffAt_inner_vector I hY hXZ)).sub
-    (contMDiffAt_inner_vector I hZ hYX)).add
-    (contMDiffAt_inner_vector I hX hZY)
-  convert! hnum.div₀ (contMDiffAt_const (c := (2 : ℝ))) (by norm_num) using 1
-end OMA.S_mo_473763
-namespace OMA.GramRegularity
-open scoped BigOperators Manifold ContDiff Matrix
-variable {E H M : Type*} [NormedAdd E] [NSpace ℝ E] [TopSpace H]
-  {I : CornerModel ℝ E H} [TopSpace M] [ChartedSpace H M]
-  {ι : Type*} [Fintype ι] [DecidableEq ι] {q : M} {n : ℕ∞ω}
-theorem contMDiffAt_det {A : M → Matrix ι ι ℝ}
-    (hA : ∀ i j, CMDiffAt n (fun p => A p i j) q) :
-    CMDiffAt n (fun p => (A p).det) q := by
-  simp only [Matrix.det_apply']
-  exact ContMDiffAt.sum fun σ _ =>
-    contMDiffAt_const.mul (ContMDiffAt.prod fun i _ => hA (σ i) i)
-theorem contMDiffAt_adjugate {A : M → Matrix ι ι ℝ}
-    (hA : ∀ i j, CMDiffAt n (fun p => A p i j) q) (i j : ι) :
-    CMDiffAt n (fun p => (A p).adjugate i j) q := by
-  simp only [Matrix.adjugate_apply]
-  apply contMDiffAt_det
-  intro k l
-  by_cases hk : k = j
-  · subst k
-    simpa using (contMDiffAt_const (c := (Pi.single i (1 : ℝ) : ι → ℝ) l)
-      (I := I) (n := n))
-  · simpa [Matrix.updateRow_apply, hk] using hA k l
-theorem contMDiffAt_inverse {A : M → Matrix ι ι ℝ}
-    (hA : ∀ i j, CMDiffAt n (fun p => A p i j) q)
-    (hdet : (A q).det ≠ 0) (i j : ι) :
-    CMDiffAt n (fun p => (A p)⁻¹ i j) q := by
-  convert! ((contMDiffAt_det hA).inv₀ hdet).mul (contMDiffAt_adjugate hA i j) using 1
-  ext p
-  simp [Matrix.inv_def, Ring.inverse_eq_inv]
-theorem gram_inv_mul_pairings {V : Type*} [NormedAdd V] [InnerProductSpace ℝ V]
-    (b : Module.Basis ι ℝ V) (v : V) :
-    (Matrix.gram ℝ b)⁻¹ *ᵥ (fun i => inner ℝ v (b i)) = b.repr v := by
-  have hdet : (Matrix.gram ℝ b).det ≠ 0 :=
-    Matrix.det_gram_ne_zero_iff_linearIndependent.mpr b.linearIndependent
-  have hp : (fun i => inner ℝ v (b i)) = Matrix.gram ℝ b *ᵥ (b.repr v) := by
-    funext i
-    conv_lhs => rw [← b.sum_repr v]
-    simp only [sum_inner, real_inner_smul_left, Matrix.mulVec, dotProduct, Matrix.gram_apply]
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [real_inner_comm (b i) (b j), mul_comm]
-  rw [hp, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hdet),
-    Matrix.one_mulVec]
-end OMA.GramRegularity
-namespace OMA.S_mo_473763
-open Bundle FiberBundle Set VectorField Filter Topology
-open scoped BigOperators Bundle ContDiff Manifold Matrix
-variable {E H M : Type*} [NormedAdd E] [NSpace ℝ E] [TopSpace H]
-  (I : CornerModel ℝ E H) [TopSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [FinDim ℝ E]
-  [MetricBundle (fun x : M ↦ Tan I x)]
-  [SmoothMetric I ∞ E (fun x : M ↦ Tan I x)]
-theorem connection_contMDiffAt {X Y : Vector I M} {q : M}
-    (hX : CMDiffAt ∞ (T% X) q) (hY : CMDiffAt ∞ (T% Y) q) :
-    CMDiffAt ∞ (T% (connection I X Y)) q := by
-  classical
-  let e := trivializationAt E (Tan I : M → Type _) q
-  let b := Module.Basis.ofVectorSpace ℝ E
-  let S := e.localFrame b
-  let G := fun p : M => Matrix.gram ℝ (fun i => S i p)
-  let K := fun p : M => fun i => koszul I X Y (S i) p
-  have hq : q ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' q
-  have hS : ∀ j, CMDiffAt ∞ (T% (S j)) q := fun j =>
-    contMDiffAt_localFrame_of_mem (I := I) ∞ e b j hq
-  have hG : ∀ i j, CMDiffAt ∞ (fun p => G p i j) q := fun i j =>
-    contMDiffAt_inner_vector I (hS i) (hS j)
-  have hK : ∀ j, CMDiffAt ∞ (fun p => K p j) q := fun j =>
-    contMDiffAt_koszul I hX hY (hS j)
-  have hframe (p : M) (hp : p ∈ e.baseSet) :
-      (fun i => S i p) = (e.basisAt b hp) := by
-    funext i
-    exact e.localFrame_apply_of_mem_baseSet b hp
-  have hdet : (G q).det ≠ 0 := by
-    change (Matrix.gram ℝ (fun i => S i q)).det ≠ 0
-    rw [hframe q hq]
-    exact Matrix.det_gram_ne_zero_iff_linearIndependent.mpr (e.basisAt b hq).linearIndependent
-  have hsol : ∀ i, CMDiffAt ∞ (fun p => ((G p)⁻¹ *ᵥ K p) i) q := by
-    intro i
-    change CMDiffAt ∞ (fun p => ∑ j, (G p)⁻¹ i j * K p j) q
-    exact ContMDiffAt.sum fun j _ =>
-      (GramRegularity.contMDiffAt_inverse hG hdet i j).mul (hK j)
-  have hXnear : ∀ᶠ p in 𝓝 q, MDiffAt (T% X) p := by
-    have h := (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by norm_num)).mp
-      (hX.of_le (by simp))
-    exact h.mono fun p hp => hp.mdifferentiableAt (by norm_num)
-  have hYnear : ∀ᶠ p in 𝓝 q, MDiffAt (T% Y) p := by
-    have h := (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by norm_num)).mp
-      (hY.of_le (by simp))
-    exact h.mono fun p hp => hp.mdifferentiableAt (by norm_num)
-  apply (contMDiffAt_iff_localFrameCoeff (I := I) (e := e) b hq).mpr
-  intro i
-  apply (hsol i).congr_of_eventuallyEq
-  filter_upwards [e.open_baseSet.mem_nhds hq, hXnear, hYnear] with p hp hXp hYp
-  change e.localFrameCoeff I b i p (connection I X Y p) = ((G p)⁻¹ *ᵥ K p) i
-  rw [e.localFrameCoeff_apply_of_mem_baseSet b hp]
-  have hpair : K p = fun j => inner ℝ (connection I X Y p) ((e.basisAt b hp) j) := by
-    funext j
-    rw [← e.localFrame_apply_of_mem_baseSet b hp]
-    exact (inner_connection_eq_koszul I hXp hYp
-      ((contMDiffAt_localFrame_of_mem (I := I) ∞ e b j hp).mdifferentiableAt (by simp))).symm
-  change _ = ((Matrix.gram ℝ (fun j => S j p))⁻¹ *ᵥ K p) i
-  rw [hframe p hp, hpair, GramRegularity.gram_inv_mul_pairings]
-theorem curvature_contMDiffAt {X Y Z : Vector I M} {q : M}
-    (hX : CMDiffAt ∞ (T% X) q) (hY : CMDiffAt ∞ (T% Y) q)
-    (hZ : CMDiffAt ∞ (T% Z) q) :
-    CMDiffAt ∞ (T% (curvature I X Y Z)) q := by
-  haveI : IsManifold I (minSmoothness ℝ 2) M := by
-    simpa only [minSmoothness_of_isRCLikeNormedField] using (inferInstance : IsManifold I 2 M)
-  haveI : IsManifold I (∞ + 1) M := by
-    simpa using (inferInstance : IsManifold I ∞ M)
-  have hXY := hX.mlieBracket_vectorField (m := ⊤) (n := ⊤) hY (by simp)
-  exact ((connection_contMDiffAt I hX (connection_contMDiffAt I hY hZ)).sub_section
-    (connection_contMDiffAt I hY (connection_contMDiffAt I hX hZ))).sub_section
-    (connection_contMDiffAt I hXY hZ)
-end OMA.S_mo_473763
 noncomputable section
-namespace OMA.S_mo_473763
-open Bundle FiberBundle Set VectorField Filter Topology
-open scoped BigOperators Bundle ContDiff Manifold
-variable {E H M : Type*} [NormedAdd E] [NSpace ℝ E] [TopSpace H]
-  (I : CornerModel ℝ E H) [TopSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [FinDim ℝ E]
-  [MetricBundle (fun x : M ↦ Tan I x)]
-  [SmoothMetric I ∞ E (fun x : M ↦ Tan I x)]
-theorem contMDiffAt_mlieBracket_vector {X Y : Vector I M} {q : M}
-    (hX : CMDiffAt ∞ (T% X) q) (hY : CMDiffAt ∞ (T% Y) q) :
-    CMDiffAt ∞ (T% (mlieBracket I X Y)) q := by
-  haveI : IsManifold I (minSmoothness ℝ 2) M := by
-    simpa only [minSmoothness_of_isRCLikeNormedField] using (inferInstance : IsManifold I 2 M)
-  haveI : IsManifold I (∞ + 1) M := by
-    simpa using (inferInstance : IsManifold I ∞ M)
-  exact hX.mlieBracket_vectorField (m := ⊤) (n := ⊤) hY (by simp)
-theorem eventually_mdiffAt_vector {X : Vector I M} {q : M}
-    (hX : CMDiffAt ∞ (T% X) q) :
-    ∀ᶠ p in 𝓝 q, MDiffAt (T% X) p := by
-  have h := (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by norm_num)).mp
-    (hX.of_le (by simp))
-  exact h.mono fun p hp => hp.mdifferentiableAt (by norm_num)
-theorem eventually_mdiffAt_scalar {f : M → ℝ} {q : M}
-    (hf : CMDiffAt ∞ f q) : ∀ᶠ p in 𝓝 q, MDiffAt f p := by
-  have h := (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by norm_num)).mp
-    (hf.of_le (by simp))
-  exact h.mono fun p hp => hp.mdifferentiableAt (by norm_num)
-theorem eventually_mlieBracket_smul_right {X Z : Vector I M} {f : M → ℝ} {q : M}
-    (hf : CMDiffAt ∞ f q) (hZ : CMDiffAt ∞ (T% Z) q) :
-    mlieBracket I X (f • Z) =ᶠ[𝓝 q]
-      ((fun p => mvfderiv I f p (X p)) • Z + f • mlieBracket I X Z) := by
-  letI : CompleteSpace E := finComplete ℝ E
-  filter_upwards [eventually_mdiffAt_scalar I hf, eventually_mdiffAt_vector I hZ]
-    with p hfp hZp
-  exact mlieBracket_smul_right hfp hZp
-theorem mlieBracket_nested_smul {X Y Z : Vector I M} {f : M → ℝ} {q : M}
-    (hf : CMDiffAt ∞ f q) (hY : CMDiffAt ∞ (T% Y) q)
-    (hZ : CMDiffAt ∞ (T% Z) q) :
-    mlieBracket I X (mlieBracket I Y (f • Z)) q =
-      mvfderiv I (fun p => mvfderiv I f p (Y p)) q (X q) • Z q
-      + mvfderiv I f q (Y q) • mlieBracket I X Z q
-      + mvfderiv I f q (X q) • mlieBracket I Y Z q
-      + f q • mlieBracket I X (mlieBracket I Y Z) q := by
-  letI : CompleteSpace E := finComplete ℝ E
-  have hDY := contMDiffAt_mvfderiv_apply_vector I hf hY
-  have hYZ := contMDiffAt_mlieBracket_vector I hY hZ
-  have he := eventually_mlieBracket_smul_right (X := Y) I hf hZ
-  rw [EventuallyEq.rfl.mlieBracket_vectorField_eq he,
-    mlieBracket_add_right
-      ((hDY.smul_section hZ).mdifferentiableAt (by simp))
-      ((hf.smul_section hYZ).mdifferentiableAt (by simp)),
-    mlieBracket_smul_right (hDY.mdifferentiableAt (by simp)) (hZ.mdifferentiableAt (by simp)),
-    mlieBracket_smul_right (hf.mdifferentiableAt (by simp)) (hYZ.mdifferentiableAt (by simp))]
-  abel
-theorem mvfderiv_mlieBracket_smul {X Y Z : Vector I M} {f : M → ℝ} {q : M}
-    (hf : CMDiffAt ∞ f q) (hX : CMDiffAt ∞ (T% X) q)
-    (hY : CMDiffAt ∞ (T% Y) q) (hZ : CMDiffAt ∞ (T% Z) q) :
-    (mvfderiv I f q (mlieBracket I X Y q)) • Z q =
-      (mvfderiv I (fun p => mvfderiv I f p (Y p)) q (X q)
-       - mvfderiv I (fun p => mvfderiv I f p (X p)) q (Y q)) • Z q := by
-  letI : CompleteSpace E := finComplete ℝ E
-  haveI : IsManifold I (minSmoothness ℝ 3) M := by
-    simpa only [minSmoothness_of_isRCLikeNormedField] using (inferInstance : IsManifold I 3 M)
-  have h2 : minSmoothness ℝ 2 ≤ (∞ : ℕ∞ω) := by
-    simp only [minSmoothness_of_isRCLikeNormedField]
-    exact ENat.natCast_le_of_coe_top_le_withTop le_rfl 2
-  have hJac := leibniz_identity_mlieBracket_apply
-    (hX.of_le h2) (hY.of_le h2) ((hf.smul_section hZ).of_le h2)
-  have hJacZ := leibniz_identity_mlieBracket_apply
-    (hX.of_le h2) (hY.of_le h2) (hZ.of_le h2)
-  rw [mlieBracket_nested_smul I hf hY hZ,
-    mlieBracket_nested_smul I hf hX hZ,
-    mlieBracket_smul_right (hf.mdifferentiableAt (by simp)) (hZ.mdifferentiableAt (by simp))]
-      at hJac
-  rw [hJacZ, smul_add] at hJac
-  rw [sub_smul]
-  linear_combination (norm := abel) -hJac
-theorem mvfderiv_mlieBracket {X Y : Vector I M} {f : M → ℝ} {q : M}
-    (hf : CMDiffAt ∞ f q) (hX : CMDiffAt ∞ (T% X) q)
-    (hY : CMDiffAt ∞ (T% Y) q) :
-    mvfderiv I f q (mlieBracket I X Y q) =
-      mvfderiv I (fun p => mvfderiv I f p (Y p)) q (X q)
-      - mvfderiv I (fun p => mvfderiv I f p (X p)) q (Y q) := by
-  by_cases h : Subsingleton (Tan I q)
-  · letI := h
-    simp only [Subsingleton.elim (mlieBracket I X Y q) 0,
-      Subsingleton.elim (X q) 0, Subsingleton.elim (Y q) 0, map_zero, sub_self]
-  · haveI : Nontrivial (Tan I q) := not_subsingleton_iff_nontrivial.mp h
-    obtain ⟨v, hv⟩ := exists_ne (0 : Tan I q)
-    have he := mvfderiv_mlieBracket_smul I hf hX hY
-      (FiberBundle.contMDiffAt_extend I E (k := ∞) v)
-    rw [FiberBundle.extend_apply_self] at he
-    exact (smul_left_injective ℝ hv) he
-theorem mvfderiv_eq_of_eventuallyEq {f g : M → ℝ} {q : M}
-    (h : f =ᶠ[𝓝 q] g) : mvfderiv I f q = mvfderiv I g q := by
-  unfold mvfderiv
-  rw [h.eq_of_nhds, h.mfderiv_eq]
-theorem mvfderiv_mvfderiv_inner {X Y Z W : Vector I M} {q : M}
-    (hX : CMDiffAt ∞ (T% X) q) (hY : CMDiffAt ∞ (T% Y) q)
-    (hZ : CMDiffAt ∞ (T% Z) q) (hW : CMDiffAt ∞ (T% W) q) :
-    mvfderiv I (fun p => mvfderiv I (fun r => inner ℝ (Z r) (W r)) p (Y p)) q (X q) =
-      inner ℝ (connection I X (connection I Y Z) q) (W q)
-      + inner ℝ (connection I Y Z q) (connection I X W q)
-      + inner ℝ (connection I X Z q) (connection I Y W q)
-      + inner ℝ (Z q) (connection I X (connection I Y W) q) := by
-  have hYZ := connection_contMDiffAt I hY hZ
-  have hYW := connection_contMDiffAt I hY hW
-  have hpair₁ := (contMDiffAt_inner_vector I hYZ hW).mdifferentiableAt (by simp)
-  have hpair₂ := (contMDiffAt_inner_vector I hZ hYW).mdifferentiableAt (by simp)
-  have he : (fun p => mvfderiv I (fun r => inner ℝ (Z r) (W r)) p (Y p)) =ᶠ[𝓝 q]
-      (fun p => inner ℝ (connection I Y Z p) (W p) + inner ℝ (Z p) (connection I Y W p)) := by
-    filter_upwards [eventually_mdiffAt_vector I hY, eventually_mdiffAt_vector I hZ,
-      eventually_mdiffAt_vector I hW] with p hYp hZp hWp
-    exact connection_metric_compatible I hYp hZp hWp
-  have heq : mvfderiv I (fun p => mvfderiv I (fun r => inner ℝ (Z r) (W r)) p (Y p)) q =
-      mvfderiv I (fun p => inner ℝ (connection I Y Z p) (W p) +
-        inner ℝ (Z p) (connection I Y W p)) q := by
-    exact mvfderiv_eq_of_eventuallyEq I he
-  rw [heq, mvfderiv_fun_add hpair₁ hpair₂, add_apply,
-    connection_metric_compatible I (hX.mdifferentiableAt (by simp))
-      (hYZ.mdifferentiableAt (by simp)) (hW.mdifferentiableAt (by simp)),
-    connection_metric_compatible I (hX.mdifferentiableAt (by simp))
-      (hZ.mdifferentiableAt (by simp)) (hYW.mdifferentiableAt (by simp))]
-  ring
-theorem curvature_inner_skew_last {X Y Z W : Vector I M} {q : M}
-    (hX : CMDiffAt ∞ (T% X) q) (hY : CMDiffAt ∞ (T% Y) q)
-    (hZ : CMDiffAt ∞ (T% Z) q) (hW : CMDiffAt ∞ (T% W) q) :
-    inner ℝ (curvature I X Y Z q) (W q) =
-      -inner ℝ (Z q) (curvature I X Y W q) := by
-  have hXY := contMDiffAt_mlieBracket_vector I hX hY
-  have hcomm := mvfderiv_mlieBracket I (contMDiffAt_inner_vector I hZ hW) hX hY
-  rw [connection_metric_compatible I (hXY.mdifferentiableAt (by simp))
-    (hZ.mdifferentiableAt (by simp)) (hW.mdifferentiableAt (by simp)),
-    mvfderiv_mvfderiv_inner I hX hY hZ hW,
-    mvfderiv_mvfderiv_inner I hY hX hZ hW] at hcomm
-  simp only [curvature, inner_sub_left, inner_sub_right]
-  linear_combination -hcomm
-end OMA.S_mo_473763
-noncomputable section
-namespace OMA.S_mo_473763
-open Bundle FiberBundle Set VectorField Filter Topology
-open scoped BigOperators Bundle ContDiff Manifold
-variable {E H M : Type*} [NormedAdd E] [NSpace ℝ E]
-  [TopSpace H] (I : CornerModel ℝ E H)
-  [TopSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [FinDim ℝ E]
-  [MetricBundle (fun x : M ↦ Tan I x)]
-  [SmoothMetric I ∞ E (fun x : M ↦ Tan I x)]
-theorem koszul_congr_of_eventuallyEq
-    {X X' Y Y' Z Z' : Vector I M} {q : M}
-    (hX : X =ᶠ[𝓝 q] X') (hY : Y =ᶠ[𝓝 q] Y') (hZ : Z =ᶠ[𝓝 q] Z') :
-    koszul I X Y Z q = koszul I X' Y' Z' q := by
-  have hYZ : (fun p => inner ℝ (Y p) (Z p)) =ᶠ[𝓝 q]
-      (fun p => inner ℝ (Y' p) (Z' p)) := by
-    filter_upwards [hY, hZ] with p hp hq
-    rw [hp, hq]
-  have hZX : (fun p => inner ℝ (Z p) (X p)) =ᶠ[𝓝 q]
-      (fun p => inner ℝ (Z' p) (X' p)) := by
-    filter_upwards [hZ, hX] with p hp hq
-    rw [hp, hq]
-  have hXY : (fun p => inner ℝ (X p) (Y p)) =ᶠ[𝓝 q]
-      (fun p => inner ℝ (X' p) (Y' p)) := by
-    filter_upwards [hX, hY] with p hp hq
-    rw [hp, hq]
-  simp only [koszul, mvfderiv, hYZ.mfderiv_eq, hZX.mfderiv_eq, hXY.mfderiv_eq,
-    hX.self_of_nhds, hY.self_of_nhds, hZ.self_of_nhds,
-    hX.mlieBracket_vectorField_eq hZ, hY.mlieBracket_vectorField_eq hX,
-    hZ.mlieBracket_vectorField_eq hY]
-  rfl
-theorem connection_congr_of_eventuallyEq {X X' Y Y' : Vector I M} {q : M}
-    (hX : X =ᶠ[𝓝 q] X') (hY : Y =ᶠ[𝓝 q] Y') :
-    connection I X Y q = connection I X' Y' q := by
-  unfold connection
-  apply Finset.sum_congr rfl
-  intro i hi
-  congr 1
-  exact koszul_congr_of_eventuallyEq I hX hY (Filter.EventuallyEq.refl _ _)
-theorem connection_eventuallyEq {X X' Y Y' : Vector I M} {q : M}
-    (hX : X =ᶠ[𝓝 q] X') (hY : Y =ᶠ[𝓝 q] Y') :
-    connection I X Y =ᶠ[𝓝 q] connection I X' Y' := by
-  filter_upwards [hX.eventuallyEq_nhds, hY.eventuallyEq_nhds] with p hp hq
-  exact connection_congr_of_eventuallyEq I hp hq
-theorem curvature_congr_of_eventuallyEq
-    {X X' Y Y' Z Z' : Vector I M} {q : M}
-    (hX : X =ᶠ[𝓝 q] X') (hY : Y =ᶠ[𝓝 q] Y') (hZ : Z =ᶠ[𝓝 q] Z') :
-    curvature I X Y Z q = curvature I X' Y' Z' q := by
-  simp only [curvature,
-    connection_congr_of_eventuallyEq I hX (connection_eventuallyEq I hY hZ),
-    connection_congr_of_eventuallyEq I hY (connection_eventuallyEq I hX hZ),
-    connection_congr_of_eventuallyEq I (hX.mlieBracket_vectorField hY) hZ]
-theorem curvature_skew_left {X Y Z : Vector I M} {q : M}
-    (hX : CMDiffAt ∞ (T% X) q) (hY : CMDiffAt ∞ (T% Y) q)
-    (hZ : MDiffAt (T% Z) q) :
-    curvature I X Y Z q = -curvature I Y X Z q := by
-  haveI : IsManifold I (minSmoothness ℝ 2) M := by
-    simpa only [minSmoothness_of_isRCLikeNormedField] using (inferInstance : IsManifold I 2 M)
-  haveI : IsManifold I (∞ + 1) M := by
-    simpa using (inferInstance : IsManifold I ∞ M)
-  have hb := hX.mlieBracket_vectorField (m := ⊤) (n := ⊤) hY (by simp)
-  have hswap : mlieBracket I Y X = -mlieBracket I X Y := mlieBracket_swap
-  unfold curvature
-  rw [hswap, connection_neg_left I (hb.mdifferentiableAt (by simp)) hZ]
-  abel
-end OMA.S_mo_473763
-end
-noncomputable section
-namespace OMA.S_mo_473763
-open Bundle FiberBundle Set VectorField Filter Topology
-open scoped BigOperators Bundle ContDiff Manifold
-variable {E H M : Type*} [NormedAdd E] [NSpace ℝ E]
-  [TopSpace H] (I : CornerModel ℝ E H)
-  [TopSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [FinDim ℝ E]
-  [MetricBundle (fun x : M ↦ Tan I x)]
-  [SmoothMetric I ∞ E (fun x : M ↦ Tan I x)]
-theorem connection_const_smul_left {X Y : Vector I M} {q : M} (a : ℝ)
-    (hX : MDiffAt (T% X) q) (hY : MDiffAt (T% Y) q) :
-    connection I (a • X) Y q = a • connection I X Y q :=
-  (connection_tensorial_left I hY).smul (f := fun _ => a) mdifferentiableAt_const hX
-theorem connection_const_smul_right {X Y : Vector I M} {q : M} (a : ℝ)
-    (hX : MDiffAt (T% X) q) (hY : MDiffAt (T% Y) q) :
-    connection I X (a • Y) q = a • connection I X Y q := by
-  have he : ((fun _ : M => a) • Y : Vector I M) = a • Y := by ext x; rfl
-  simpa only [he, mvfderiv_const, zero_apply, zero_smul, add_zero] using
-    (connection_smul_right I hX hY (f := fun _ => a) mdifferentiableAt_const)
-theorem curvature_add_first {X Y Z W : Vector I M} {q : M}
-    (hX : CMDiffAt ∞ (T% X) q) (hY : CMDiffAt ∞ (T% Y) q)
-    (hZ : CMDiffAt ∞ (T% Z) q) (hW : CMDiffAt ∞ (T% W) q) :
-    curvature I (X + W) Y Z q = curvature I X Y Z q + curvature I W Y Z q := by
-  have hC : connection I (X + W) Z =ᶠ[𝓝 q] connection I X Z + connection I W Z := by
-    filter_upwards [eventually_mdiffAt_vector I hX, eventually_mdiffAt_vector I hW,
-      eventually_mdiffAt_vector I hZ] with p hpX hpW hpZ
-    exact (connection_tensorial_left I hpZ).add hpX hpW
-  have hB : mlieBracket I (X + W) Y =ᶠ[𝓝 q] mlieBracket I X Y + mlieBracket I W Y := by
-    filter_upwards [eventually_mdiffAt_vector I hX, eventually_mdiffAt_vector I hW] with p hpX hpW
-    exact mlieBracket_add_left hpX hpW
-  have hbX := (contMDiffAt_mlieBracket_vector I hX hY).mdifferentiableAt (by simp)
-  have hbW := (contMDiffAt_mlieBracket_vector I hW hY).mdifferentiableAt (by simp)
-  have hcX := (connection_contMDiffAt I hX hZ).mdifferentiableAt (by simp)
-  have hcW := (connection_contMDiffAt I hW hZ).mdifferentiableAt (by simp)
-  have hcYZ := (connection_contMDiffAt I hY hZ).mdifferentiableAt (by simp)
-  have hx := hX.mdifferentiableAt (by simp)
-  have hy := hY.mdifferentiableAt (by simp)
-  have hz := hZ.mdifferentiableAt (by simp)
-  have hw := hW.mdifferentiableAt (by simp)
-  unfold curvature
-  rw [(connection_tensorial_left I hcYZ).add hx hw,
-    connection_congr_of_eventuallyEq I (X := Y) (X' := Y) (Filter.EventuallyEq.refl _ _) hC,
-    connection_add_right I hy hcX hcW,
-    connection_congr_of_eventuallyEq I (Y := Z) (Y' := Z) hB (Filter.EventuallyEq.refl _ _),
-    (connection_tensorial_left I hz).add hbX hbW]
-  abel
-theorem curvature_smul_first {X Y Z : Vector I M} {f : M → ℝ} {q : M}
-    (hf : CMDiffAt ∞ f q) (hX : CMDiffAt ∞ (T% X) q)
-    (hY : CMDiffAt ∞ (T% Y) q) (hZ : CMDiffAt ∞ (T% Z) q) :
-    curvature I (f • X) Y Z q = f q • curvature I X Y Z q := by
-  letI : CompleteSpace E := finComplete ℝ E
-  let D : M → ℝ := fun p => mvfderiv I f p (Y p)
-  have hD : CMDiffAt ∞ D q := contMDiffAt_mvfderiv_apply_vector I hf hY
-  have hC : connection I (f • X) Z =ᶠ[𝓝 q] f • connection I X Z := by
-    filter_upwards [eventually_mdiffAt_scalar I hf, eventually_mdiffAt_vector I hX,
-      eventually_mdiffAt_vector I hZ] with p hfp hpX hpZ
-    exact (connection_tensorial_left I hpZ).smul hfp hpX
-  have hB : mlieBracket I (f • X) Y =ᶠ[𝓝 q]
-      (-D) • X + f • mlieBracket I X Y := by
-    filter_upwards [eventually_mdiffAt_scalar I hf, eventually_mdiffAt_vector I hX]
-      with p hfp hpX
-    exact mlieBracket_smul_left hfp hpX
-  have hb := contMDiffAt_mlieBracket_vector I hX hY
-  have hcXZ := connection_contMDiffAt I hX hZ
-  have hcYZ := connection_contMDiffAt I hY hZ
-  have hx := hX.mdifferentiableAt (by simp)
-  have hy := hY.mdifferentiableAt (by simp)
-  have hz := hZ.mdifferentiableAt (by simp)
-  have hff := hf.mdifferentiableAt (by simp)
-  have hd : MDiffAt (-D) q := by
-    convert! hD.neg.mdifferentiableAt (by simp) using 1
-  unfold curvature
-  rw [(connection_tensorial_left I (hcYZ.mdifferentiableAt (by simp))).smul hff hx,
-    connection_congr_of_eventuallyEq I (X := Y) (X' := Y) (EventuallyEq.refl _ _) hC,
-    connection_smul_right I hy (hcXZ.mdifferentiableAt (by simp)) hff,
-    connection_congr_of_eventuallyEq I (Y := Z) (Y' := Z) hB (EventuallyEq.refl _ _),
-    (connection_tensorial_left I hz).add (hd.smul_section hx)
-      (hff.smul_section (hb.mdifferentiableAt (by simp))),
-    (connection_tensorial_left I hz).smul hd hx,
-    (connection_tensorial_left I hz).smul hff (hb.mdifferentiableAt (by simp))]
-  simp only [Pi.neg_apply, D, neg_smul, smul_sub]
-  abel
-theorem curvature_smul_second {X Y Z : Vector I M} {f : M → ℝ} {q : M}
-    (hf : CMDiffAt ∞ f q) (hX : CMDiffAt ∞ (T% X) q)
-    (hY : CMDiffAt ∞ (T% Y) q) (hZ : CMDiffAt ∞ (T% Z) q) :
-    curvature I X (f • Y) Z q = f q • curvature I X Y Z q := by
-  rw [curvature_skew_left I hX (hf.smul_section hY) (hZ.mdifferentiableAt (by simp)),
-    curvature_smul_first I hf hY hX hZ,
-    curvature_skew_left I hY hX (hZ.mdifferentiableAt (by simp))]
-  simp
-theorem curvature_smul_third {X Y Z : Vector I M} {f : M → ℝ} {q : M}
-    (hf : CMDiffAt ∞ f q) (hX : CMDiffAt ∞ (T% X) q)
-    (hY : CMDiffAt ∞ (T% Y) q) (hZ : CMDiffAt ∞ (T% Z) q) :
-    curvature I X Y (f • Z) q = f q • curvature I X Y Z q := by
-  apply ext_inner_right ℝ
-  intro w
-  let W : Vector I M := extend E w
-  have hw : W q = w := extend_apply_self E w
-  have hW : CMDiffAt ∞ (T% W) q := contMDiffAt_extend I E w
-  rw [← hw, curvature_inner_skew_last I hX hY (hf.smul_section hZ) hW,
-    real_inner_smul_left, curvature_inner_skew_last I hX hY hZ hW]
-  simp only [Pi.smul_apply', real_inner_smul_left]
-  ring
-theorem curvature_add_second {X Y Z W : Vector I M} {q : M}
-    (hX : CMDiffAt ∞ (T% X) q) (hY : CMDiffAt ∞ (T% Y) q)
-    (hZ : CMDiffAt ∞ (T% Z) q) (hW : CMDiffAt ∞ (T% W) q) :
-    curvature I X (Y + W) Z q = curvature I X Y Z q + curvature I X W Z q := by
-  rw [curvature_skew_left I hX (hY.add_section hW) (hZ.mdifferentiableAt (by simp)),
-    curvature_add_first I hY hX hZ hW,
-    curvature_skew_left I hY hX (hZ.mdifferentiableAt (by simp)),
-    curvature_skew_left I hW hX (hZ.mdifferentiableAt (by simp))]
-  abel
-theorem curvature_add_third {X Y Z W : Vector I M} {q : M}
-    (hX : CMDiffAt ∞ (T% X) q) (hY : CMDiffAt ∞ (T% Y) q)
-    (hZ : CMDiffAt ∞ (T% Z) q) (hW : CMDiffAt ∞ (T% W) q) :
-    curvature I X Y (Z + W) q = curvature I X Y Z q + curvature I X Y W q := by
-  have hCX : connection I X (Z + W) =ᶠ[𝓝 q] connection I X Z + connection I X W := by
-    filter_upwards [eventually_mdiffAt_vector I hX, eventually_mdiffAt_vector I hZ,
-      eventually_mdiffAt_vector I hW] with p hpX hpZ hpW
-    exact connection_add_right I hpX hpZ hpW
-  have hCY : connection I Y (Z + W) =ᶠ[𝓝 q] connection I Y Z + connection I Y W := by
-    filter_upwards [eventually_mdiffAt_vector I hY, eventually_mdiffAt_vector I hZ,
-      eventually_mdiffAt_vector I hW] with p hpY hpZ hpW
-    exact connection_add_right I hpY hpZ hpW
-  have hb := (contMDiffAt_mlieBracket_vector I hX hY).mdifferentiableAt (by simp)
-  have hcXZ := (connection_contMDiffAt I hX hZ).mdifferentiableAt (by simp)
-  have hcXW := (connection_contMDiffAt I hX hW).mdifferentiableAt (by simp)
-  have hcYZ := (connection_contMDiffAt I hY hZ).mdifferentiableAt (by simp)
-  have hcYW := (connection_contMDiffAt I hY hW).mdifferentiableAt (by simp)
-  have hx := hX.mdifferentiableAt (by simp)
-  have hy := hY.mdifferentiableAt (by simp)
-  have hz := hZ.mdifferentiableAt (by simp)
-  have hw := hW.mdifferentiableAt (by simp)
-  unfold curvature
-  rw [connection_congr_of_eventuallyEq I (X := X) (X' := X) (Filter.EventuallyEq.refl _ _) hCY,
-    connection_congr_of_eventuallyEq I (X := Y) (X' := Y) (Filter.EventuallyEq.refl _ _) hCX,
-    connection_add_right I hx hcYZ hcYW,
-    connection_add_right I hy hcXZ hcXW,
-    connection_add_right I hb hz hw]
-  abel
-end OMA.S_mo_473763
-end
-noncomputable section
-namespace OMA.S_mo_473763
-open Bundle FiberBundle Set VectorField Filter Topology
-open scoped BigOperators Bundle ContDiff Manifold
-variable {E H M : Type*} [NormedAdd E] [NSpace ℝ E] [TopSpace H]
-  (I : CornerModel ℝ E H) [TopSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M]
-theorem tangent_extend_add_eventually {q : M} (u v : Tan I q) :
-    (extend E (u + v) : Vector I M) =ᶠ[𝓝 q]
-      (extend E u : Vector I M) + (extend E v : Vector I M) := by
-  let e := trivializationAt E (Tan I : M → Type _) q
-  have hq : q ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' q
-  filter_upwards [e.open_baseSet.mem_nhds hq] with p hp
-  change (e.linearEquivAt ℝ p hp).symm ((e.linearEquivAt ℝ q hq) (u + v)) =
-    (e.linearEquivAt ℝ p hp).symm ((e.linearEquivAt ℝ q hq) u) +
-    (e.linearEquivAt ℝ p hp).symm ((e.linearEquivAt ℝ q hq) v)
-  simp only [map_add]
-theorem tangent_extend_smul_eventually {q : M} (c : ℝ) (v : Tan I q) :
-    (extend E (c • v) : Vector I M) =ᶠ[𝓝 q] c • (extend E v : Vector I M) := by
-  let e := trivializationAt E (Tan I : M → Type _) q
-  have hq : q ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' q
-  filter_upwards [e.open_baseSet.mem_nhds hq] with p hp
-  change (e.linearEquivAt ℝ p hp).symm ((e.linearEquivAt ℝ q hq) (c • v)) =
-    c • (e.linearEquivAt ℝ p hp).symm ((e.linearEquivAt ℝ q hq) v)
-  simp only [map_smul]
-end OMA.S_mo_473763
 noncomputable section
 namespace OMA.S_mo_473763
 open Bundle FiberBundle Set VectorField Filter Topology
@@ -1103,114 +330,6 @@ variable {E H M : Type*} [NormedAdd E] [NSpace ℝ E]
   [IsManifold I ∞ M] [FinDim ℝ E]
   [MetricBundle (fun x : M ↦ Tan I x)]
   [SmoothMetric I ∞ E (fun x : M ↦ Tan I x)]
-variable {A : Type*} [AddCommGroup A] [Module ℝ A]
-structure SmoothTensorialAt (Φ : Vector I M → A) (q : M) : Prop where
-  smul : ∀ {f : M → ℝ} {X : Vector I M},
-    CMDiffAt ∞ f q → CMDiffAt ∞ (T% X) q → Φ (f • X) = f q • Φ X
-  add : ∀ {X Y : Vector I M},
-    CMDiffAt ∞ (T% X) q → CMDiffAt ∞ (T% Y) q → Φ (X + Y) = Φ X + Φ Y
-namespace SmoothTensorialAt
-variable {I} {Φ : Vector I M → A} {q : M}
-theorem «local» (hΦ : SmoothTensorialAt I Φ q) {X Y : Vector I M}
-    (hX : CMDiffAt ∞ (T% X) q) (hY : CMDiffAt ∞ (T% Y) q)
-    (hXY : X =ᶠ[𝓝 q] Y) : Φ X = Φ Y := by
-  classical
-  let ψ : M → ℝ := fun p => if X p = Y p then 1 else 0
-  have hψq : ψ q = 1 := by simp [ψ, hXY.self_of_nhds]
-  have hψ : CMDiffAt ∞ ψ q := by
-    apply (contMDiffAt_const (c := (1 : ℝ))).congr_of_eventuallyEq
-    filter_upwards [hXY] with p hp
-    simp [ψ, hp]
-  have he : ψ • X = ψ • Y := by
-    funext p
-    simp only [Pi.smul_apply', ψ]
-    split_ifs with hp <;> simp [hp]
-  calc
-    Φ X = Φ (ψ • X) := by rw [hΦ.smul hψ hX, hψq, one_smul]
-    _ = Φ (ψ • Y) := by rw [he]
-    _ = Φ Y := by rw [hΦ.smul hψ hY, hψq, one_smul]
-theorem zero (hΦ : SmoothTensorialAt I Φ q) : Φ 0 = 0 := by
-  have h0 : CMDiffAt ∞ (T% (0 : Vector I M)) q := contMDiffAt_zeroSection ..
-  calc
-    Φ 0 = Φ ((0 : M → ℝ) • (0 : Vector I M)) := by simp
-    _ = (0 : M → ℝ) q • Φ 0 := hΦ.smul contMDiffAt_const h0
-    _ = 0 := by simp
-theorem sum (hΦ : SmoothTensorialAt I Φ q) {ι : Type*} {s : Finset ι}
-    (X : ι → Vector I M) (hX : ∀ i ∈ s, CMDiffAt ∞ (T% (X i)) q) :
-    Φ (fun p => ∑ i ∈ s, X i p) = ∑ i ∈ s, Φ (X i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    simp only [Finset.sum_empty]
-    exact hΦ.zero
-  | insert a s ha ih =>
-    simp only [Finset.mem_insert, forall_eq_or_imp] at hX
-    simp only [Finset.sum_insert ha, ← ih hX.2]
-    exact hΦ.add hX.1 (ContMDiffAt.sum_section hX.2)
-theorem pointwise (hΦ : SmoothTensorialAt I Φ q) {X Y : Vector I M}
-    (hX : CMDiffAt ∞ (T% X) q) (hY : CMDiffAt ∞ (T% Y) q)
-    (hXY : X q = Y q) : Φ X = Φ Y := by
-  let t := trivializationAt E (Tan I : M → Type _) q
-  have hq : q ∈ t.baseSet := FiberBundle.mem_baseSet_trivializationAt' q
-  let b := Module.Basis.ofVectorSpace ℝ E
-  let S := t.localFrame b
-  let c := t.localFrameCoeff I b
-  have hS (i) : CMDiffAt ∞ (T% (S i)) q :=
-    contMDiffAt_localFrame_of_mem ∞ t b i hq
-  have hc {Z : Vector I M} (hZ : CMDiffAt ∞ (T% Z) q) (i) :
-      CMDiffAt ∞ (LinearMap.piApply (c i) Z) q :=
-    contMDiffAt_localFrameCoeff b hq hZ i
-  have hΦeq {Z : Vector I M} (hZ : CMDiffAt ∞ (T% Z) q) :
-      Φ Z = Φ (fun p => ∑ i, c i p (Z p) • S i p) :=
-    hΦ.local hZ
-      (ContMDiffAt.sum_section fun i _ => (hc hZ i).smul_section (hS i))
-      (t.eventually_eq_localFrame_sum_coeff_smul b hq)
-  rw [hΦeq hX, hΦeq hY, hΦ.sum, hΦ.sum]
-  · apply Finset.sum_congr rfl
-    intro i hi
-    calc
-      Φ ((LinearMap.piApply (c i) X) • S i) = c i q (X q) • Φ (S i) :=
-        hΦ.smul (hc hX i) (hS i)
-      _ = c i q (Y q) • Φ (S i) := by rw [hXY]
-      _ = Φ ((LinearMap.piApply (c i) Y) • S i) :=
-        (hΦ.smul (hc hY i) (hS i)).symm
-  · exact fun i _ => (hc hY i).smul_section (hS i)
-  · exact fun i _ => (hc hX i).smul_section (hS i)
-end SmoothTensorialAt
-theorem curvature_smoothTensorial_first {Y Z : Vector I M} {q : M}
-    (hY : CMDiffAt ∞ (T% Y) q) (hZ : CMDiffAt ∞ (T% Z) q) :
-    SmoothTensorialAt I (fun X => curvature I X Y Z q) q where
-  smul hf hX := curvature_smul_first I hf hX hY hZ
-  add hX hW := curvature_add_first I hX hY hZ hW
-theorem curvature_smoothTensorial_second {X Z : Vector I M} {q : M}
-    (hX : CMDiffAt ∞ (T% X) q) (hZ : CMDiffAt ∞ (T% Z) q) :
-    SmoothTensorialAt I (fun Y => curvature I X Y Z q) q where
-  smul hf hY := curvature_smul_second I hf hX hY hZ
-  add hY hW := curvature_add_second I hX hY hZ hW
-theorem curvature_smoothTensorial_third {X Y : Vector I M} {q : M}
-    (hX : CMDiffAt ∞ (T% X) q) (hY : CMDiffAt ∞ (T% Y) q) :
-    SmoothTensorialAt I (fun Z => curvature I X Y Z q) q where
-  smul hf hZ := curvature_smul_third I hf hX hY hZ
-  add hZ hW := curvature_add_third I hX hY hZ hW
-theorem curvature_congr_pointwise {X X' Y Y' Z Z' : Vector I M} {q : M}
-    (hX : CMDiffAt ∞ (T% X) q) (hX' : CMDiffAt ∞ (T% X') q)
-    (hY : CMDiffAt ∞ (T% Y) q) (hY' : CMDiffAt ∞ (T% Y') q)
-    (hZ : CMDiffAt ∞ (T% Z) q) (hZ' : CMDiffAt ∞ (T% Z') q)
-    (heX : X q = X' q) (heY : Y q = Y' q) (heZ : Z q = Z' q) :
-    curvature I X Y Z q = curvature I X' Y' Z' q := by
-  trans curvature I X' Y Z q
-  · exact (curvature_smoothTensorial_first I hY hZ).pointwise hX hX' heX
-  trans curvature I X' Y' Z q
-  · exact (curvature_smoothTensorial_second I hX' hZ).pointwise hY hY' heY
-  · exact (curvature_smoothTensorial_third I hX' hY').pointwise hZ hZ' heZ
-theorem curvature_eq_extend {X Y Z : Vector I M} {q : M}
-    (hX : CMDiffAt ∞ (T% X) q) (hY : CMDiffAt ∞ (T% Y) q)
-    (hZ : CMDiffAt ∞ (T% Z) q) :
-    curvature I X Y Z q =
-      curvature I (extend E (X q)) (extend E (Y q)) (extend E (Z q)) q := by
-  apply curvature_congr_pointwise I hX (contMDiffAt_extend I E (X q))
-    hY (contMDiffAt_extend I E (Y q)) hZ (contMDiffAt_extend I E (Z q)) <;>
-    simp only [extend_apply_self]
 theorem HasConstantCurvatureTensor.apply_fields {κ : ℝ}
     (hκ : HasConstantCurvatureTensor (M := M) I κ)
     {X Y Z : Vector I M} {q : M}
@@ -1221,18 +340,6 @@ theorem HasConstantCurvatureTensor.apply_fields {κ : ℝ}
   rw [curvature_eq_extend I hX hY hZ]
   exact hκ q (X q) (Y q) (Z q)
 end OMA.S_mo_473763
-noncomputable section
-noncomputable section
-noncomputable section
-end
-noncomputable section
-end
-noncomputable section
-noncomputable section
-end
-noncomputable section
-end
-noncomputable section
 end
 end
 end
@@ -1242,92 +349,6 @@ end
 end
 end
 end
-end
-end
-end
-end
-end
-end
-section
-noncomputable section
-open scoped ContDiff
-local instance (priority := 1001) {G : Type*} [NormedAdd G] :
-    AddCommGroup G := NormedAddCommGroup.toAddCommGroup
-
-local instance (priority := 1001) {G : Type*} [AddCommGroup G] :
-    AddCommMonoid G := AddCommGroup.toAddCommMonoid
-end
-end
-section
-noncomputable section
-open Set
-open scoped NNReal
-end
-end
-section
-noncomputable section
-open Set Filter MeasureTheory
-open scoped Topology NNReal
-end
-end
-section
-noncomputable section
-open Set Filter MeasureTheory
-open scoped Topology Interval
-end
-end
-section
-noncomputable section
-open Set Filter Metric MeasureTheory ContinuousLinearMap
-open scoped Topology Interval ContDiff
-end
-end
-section
-noncomputable section
-open Set Filter Metric MeasureTheory ContinuousLinearMap
-open scoped Topology Interval ContDiff
-end
-end
-section
-noncomputable section
-open Set Filter Metric MeasureTheory ContinuousLinearMap
-open scoped Topology Interval ContDiff
-end
-end
-section
-noncomputable section
-open ContinuousLinearMap
-open scoped ContDiff
-end
-end
-section
-noncomputable section
-open Set Filter
-open scoped Topology
-end
-end
-section
-noncomputable section
-open ContinuousLinearMap
-open scoped ContDiff
-end
-end
-section
-noncomputable section
-open ContinuousLinearMap
-open scoped ContDiff
-end
-end
-section
-noncomputable section
-open ContinuousLinearMap
-open scoped ContDiff
-end
-end
-section
-noncomputable section
-open ContinuousLinearMap
-open scoped ContDiff
 end
 end
 section
@@ -1361,11 +382,11 @@ theorem contMDiffAt_coeff
   have hsol : CMDiffAt ∞ (fun p => ((G p)⁻¹ *ᵥ K p) i) q := by
     change CMDiffAt ∞ (fun p => ∑ j, (G p)⁻¹ i j * K p j) q
     exact ContMDiffAt.sum fun j _ =>
-      (GramRegularity.contMDiffAt_inverse hG hdet i j).mul (hK j)
+      (Type0GramRegularity.contMDiffAt_inverse hG hdet i j).mul (hK j)
   apply hsol.congr_of_eventuallyEq
   filter_upwards [hU.mem_nhds hq] with p hp
   rw [hS.coeff_apply_of_mem hp Y i]
-  have hpair := GramRegularity.gram_inv_mul_pairings (hS.toBasisAt hp) (Y p)
+  have hpair := Type0GramRegularity.gram_inv_mul_pairings (hS.toBasisAt hp) (Y p)
   simpa only [G, K, Matrix.gram, IsLocalFrameOn.toBasisAt_coe] using (congrFun hpair i).symm
 theorem contMDiffAt_connection_coeff
     (hS : IsLocalFrameOn I E ∞ S U) (hU : IsOpen U) (hq : q ∈ U)
@@ -1712,122 +733,6 @@ theorem connection_coeff_curvature_comp_of_constant
 end OMA.S_mo_473763
 end
 end
-section
-noncomputable section
-open Set Metric Function Manifold
-open scoped ContDiff Manifold Topology
-end
-end
-section
-noncomputable section
-open Set Metric Bundle FiberBundle VectorField
-open scoped ContDiff Manifold Bundle
-end
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
-open Bundle Metric Set Manifold
-open scoped ContDiff Manifold Bundle
-end
-end
-section
-noncomputable section
-open Bundle Metric Set Manifold Function VectorField
-open scoped ContDiff Manifold Bundle Topology
-end
-end
-section
-noncomputable section
-open ContinuousLinearMap
-open scoped ContDiff
-end
-noncomputable section
-open ContinuousLinearMap
-open scoped ContDiff
-end
-noncomputable section
-open ContinuousLinearMap
-open scoped ContDiff
-end
-noncomputable section
-open ContinuousLinearMap
-open scoped ContDiff
-end
-noncomputable section
-open ContinuousLinearMap
-open scoped ContDiff
-end
-noncomputable section
-open ContinuousLinearMap
-open scoped ContDiff RealInnerProductSpace
-end
-noncomputable section
-open ContinuousLinearMap
-open scoped ContDiff RealInnerProductSpace
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
-open Set Metric
-open scoped ContDiff Manifold
-end
-end
-section
-noncomputable section
-open Set Filter
-open scoped Topology ContDiff Manifold
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
-open Bundle Metric Set Manifold Function VectorField
-open scoped ContDiff Manifold Bundle Topology BigOperators
-end
 end
 section
 noncomputable section
@@ -1867,96 +772,6 @@ theorem connection_coeff_direction_expansion
   rw [connection_direction_expansion I hS hU hp hX hY, map_sum]
   simp only [map_smul, smul_eq_mul]
 end OMA.S_mo_473763
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
-open Set Filter
-open scoped Topology
-end
-end
-section
-noncomputable section
-open Bundle Set Manifold Function
-open scoped ContDiff Manifold Bundle Topology
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
-open ContinuousLinearMap
-open scoped ContDiff RealInnerProductSpace
-end
-noncomputable section
-open ContinuousLinearMap
-open scoped RealInnerProductSpace
-end
-noncomputable section
-open ContinuousLinearMap Set
-open scoped ContDiff RealInnerProductSpace
-end
-noncomputable section
-open ContinuousLinearMap
-open scoped ContDiff
-end
-noncomputable section
-open ContinuousLinearMap
-open scoped ContDiff RealInnerProductSpace
-end
-noncomputable section
-open ContinuousLinearMap Set
-open scoped ContDiff Manifold
-end
-noncomputable section
-open ContinuousLinearMap Metric Set
-open scoped ContDiff Manifold RealInnerProductSpace
-end
-end
-section
-noncomputable section
-open Set ContinuousLinearMap Bundle
-open scoped ContDiff Manifold
-end
-end
-section
-noncomputable section
-open Set ContinuousLinearMap Bundle Metric
-open scoped ContDiff Manifold RealInnerProductSpace
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
-open Set ContinuousLinearMap Bundle
-open scoped ContDiff Manifold RealInnerProductSpace
-end
-end
-section
-noncomputable section
-open Bundle
-open scoped ContDiff Manifold Bundle
 end
 end
 end
@@ -2508,12 +1323,12 @@ theorem contMDiffAt_metricDualCoeff {S : ι → Vector I M} {U : Set M}
     Matrix.det_gram_ne_zero_iff_linearIndependent.mpr (hS.linearIndependent hz)
   apply ContMDiffAt.sum
   intro j _
-  exact ((OMA.GramRegularity.contMDiffAt_inverse hG hdet i j).comp z hproj).mul
+  exact ((OMA.Type0GramRegularity.contMDiffAt_inverse hG hdet i j).comp z hproj).mul
     (contMDiffAt_covector_eval I (hS.contMDiffAt hU hz j))
 theorem metricDualCoeff_eq_repr {S : ι → Vector I M} {U : Set M}
     (hS : IsLocalFrameOn I E ∞ S U) {z : Cotangent I M} (hz : z.1 ∈ U) (i : ι) :
     metricDualCoeff I S z i = (hS.toBasisAt hz).repr (metricDual I z) i := by
-  have h := OMA.GramRegularity.gram_inv_mul_pairings (hS.toBasisAt hz) (metricDual I z)
+  have h := OMA.Type0GramRegularity.gram_inv_mul_pairings (hS.toBasisAt hz) (metricDual I z)
   have hb : (hS.toBasisAt hz : ι → Tan I z.1) = fun k => S k z.1 :=
     funext fun k => hS.toBasisAt_coe hz k
   rw [hb] at h
@@ -2831,60 +1646,6 @@ end
 end
 section
 noncomputable section
-open Set Filter Function
-open scoped Topology
-end
-end
-section
-noncomputable section
-open Set Filter Function ContinuousLinearMap
-open scoped Topology
-end
-end
-section
-noncomputable section
-open Set Metric Filter Asymptotics
-open scoped Topology
-end
-noncomputable section
-open Set Metric Filter MeasureTheory
-open scoped Topology Interval
-end
-noncomputable section
-open Set Filter MeasureTheory
-open scoped Topology Interval
-end
-noncomputable section
-open Set Filter MeasureTheory
-open scoped Topology Interval
-end
-noncomputable section
-open Set Metric Filter
-open scoped Topology
-end
-noncomputable section
-open Set Metric Filter
-open scoped Topology
-end
-noncomputable section
-open Set Metric Filter
-open scoped Topology
-end
-noncomputable section
-open Set Metric Filter
-open scoped Topology
-end
-noncomputable section
-open Set
-open scoped ContDiff
-end
-noncomputable section
-open Set Metric Filter
-open scoped Topology
-end
-end
-section
-noncomputable section
 open ContinuousLinearMap
 open scoped RealInnerProductSpace
 namespace OMA.ProductHamiltonianODE
@@ -3076,22 +1837,6 @@ end
 end
 section
 noncomputable section
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
-end
-end
-section
-noncomputable section
 open Set Filter
 open scoped Manifold Topology
 namespace OMA.FlowContinuation
@@ -3146,36 +1891,6 @@ end
 end
 section
 noncomputable section
-open Set Filter Function
-open scoped Manifold Topology ContDiff Bundle
-end
-end
-section
-noncomputable section
-open Set Filter Function Metric
-open scoped Manifold Topology ContDiff Bundle
-end
-end
-section
-noncomputable section
-open Set Filter
-open scoped Topology
-end
-end
-section
-noncomputable section
-open Set Filter Function Bundle
-open scoped Manifold Topology ContDiff Bundle
-namespace OMA.CotangentChartAudit
-open OMA.S_mo_473763
-variable {E H M : Type*} [NormedAdd E] [NSpace ℝ E]
-  [TopSpace H] (I : CornerModel ℝ E H)
-  [TopSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-end OMA.CotangentChartAudit
-end
-end
-section
-noncomputable section
 open Set Filter Function Bundle
 open scoped Manifold Topology ContDiff Bundle
 namespace OMA.CotangentChartAudit
@@ -3197,23 +1912,6 @@ theorem chartHamiltonian_differential_eq_omega
   rw [(extChartAt (cotangentModel I) a).right_inv hw.1] at hd
   exact hd.fderiv
 end OMA.CotangentChartAudit
-end
-end
-section
-noncomputable section
-open Set
-end
-end
-section
-noncomputable section
-open Set Filter Function
-open scoped Manifold Topology
-end
-end
-section
-noncomputable section
-open Set Metric Filter Function
-open scoped Manifold Topology ContDiff
 end
 end
 section
@@ -3248,39 +1946,6 @@ theorem totalSpace_t2Space
     (e.toOpenPartialHomeomorph.continuousAt hys).mono_left inf_le_right
   exact e.injOn hxs hys (tendsto_nhds_unique hx' hy')
 end OMA.BundleTopology
-end
-end
-section
-noncomputable section
-open Set Filter Function Bundle
-open scoped Manifold Topology ContDiff Bundle
-namespace OMA.CotangentChartAudit
-open OMA.S_mo_473763 OMA.FlowContinuation
-variable {E H M : Type*} [NormedAdd E] [NSpace ℝ E]
-  [TopSpace H] (I : CornerModel ℝ E H)
-  [TopSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [I.Boundaryless] [FinDim ℝ E] [Hausdorff M]
-  [MetricBundle (fun q : M => Tan I q)]
-  [SmoothMetric I ∞ E (fun q : M => Tan I q)]
-end OMA.CotangentChartAudit
-end
-end
-section
-noncomputable section
-open Set Filter Function
-open scoped Topology
-end
-end
-section
-noncomputable section
-open Set Filter Function Bundle
-open scoped Manifold Topology ContDiff Bundle
-end
-end
-section
-noncomputable section
-open Set Filter Function Bundle
-open scoped Manifold Topology ContDiff Bundle
 end
 end
 section
@@ -3731,7 +2396,7 @@ theorem mvfderiv_mlieBracket_ambient (m n : ℕ)
   apply ext_inner_left ℝ
   intro w
   let L : F →L[ℝ] ℝ := innerSL ℝ w
-  have hscalar := S_mo_473763.mvfderiv_mlieBracket (model m n)
+  have hscalar := mvfderiv_mlieBracket (model m n)
     (L.contMDiffAt.comp q hf) hX hY
   simp only [Function.comp_def] at hscalar
   have heX : (fun p => mvfderiv (model m n) (fun r => L (f r)) p (X p)) =ᶠ[𝓝 q]
@@ -3742,8 +2407,8 @@ theorem mvfderiv_mlieBracket_ambient (m n : ℕ)
       (fun p => L (mvfderiv (model m n) f p (Y p))) := by
     filter_upwards [hfnear] with p hp
     exact mvfderiv_clm_apply m n L hp (Y p)
-  rw [S_mo_473763.mvfderiv_eq_of_eventuallyEq (model m n) heX,
-    S_mo_473763.mvfderiv_eq_of_eventuallyEq (model m n) heY,
+  rw [mvfderiv_eq_of_eventuallyEq (model m n) heX,
+    mvfderiv_eq_of_eventuallyEq (model m n) heY,
     mvfderiv_clm_apply m n L (hf.mdifferentiableAt (by simp)),
     mvfderiv_clm_apply m n L (hDY.mdifferentiableAt (by simp)),
     mvfderiv_clm_apply m n L (hDX.mdifferentiableAt (by simp))] at hscalar
@@ -4244,7 +2909,7 @@ theorem inclusionDerivative_connection (m n : ℕ)
   apply ext_inner_right ℝ
   intro v
   have hZ := FiberBundle.contMDiffAt_extend (model m n) (ModelVector m n) (k := ∞) v
-  have hk := S_mo_473763.inner_connection_eq_koszul (model m n)
+  have hk := inner_connection_eq_koszul (model m n)
     (hX.mdifferentiableAt (by simp)) (hY.mdifferentiableAt (by simp))
     (hZ.mdifferentiableAt (by simp))
   rw [FiberBundle.extend_apply_self, koszul_eq_ambient_pairing m n hX hY hZ,
@@ -4332,7 +2997,7 @@ theorem normal_curvature_coefficient₁_zero (m n : ℕ)
   have h1 := factorInner₁_connection_metric_compatible m n hX hY hZ
   have h2 := factorInner₁_connection_metric_compatible m n hY hX hZ
   have ht := congrArg (fun v : Tan (model m n) q => factorInner₁ m n q v (Z q))
-    (S_mo_473763.connection_torsion_free (model m n)
+    (connection_torsion_free (model m n)
       (hX.mdifferentiableAt (by simp)) (hY.mdifferentiableAt (by simp)))
   simp only [factorInner₁, map_sub, inner_sub_left] at h1 h2 ht ⊢
   linarith
@@ -4388,9 +3053,9 @@ theorem gauss₁_on (m n : ℕ)
   have hXq := (hX q hq).contMDiffAt (hU.mem_nhds hq)
   have hYq := (hY q hq).contMDiffAt (hU.mem_nhds hq)
   have hZq := (hZ q hq).contMDiffAt (hU.mem_nhds hq)
-  have hYZ := S_mo_473763.connection_contMDiffAt (model m n) hYq hZq
-  have hXZ := S_mo_473763.connection_contMDiffAt (model m n) hXq hZq
-  have hbr := S_mo_473763.contMDiffAt_mlieBracket_vector (model m n) hXq hYq
+  have hYZ := connection_contMDiffAt (model m n) hYq hZq
+  have hXZ := connection_contMDiffAt (model m n) hXq hZq
+  have hbr := contMDiffAt_mlieBracket_vector (model m n) hXq hYq
   have hc := mvfderiv_mlieBracket_ambient m n (ambientLift₁_contMDiffAt m n hZq) hXq hYq
   have hn := normal_curvature_coefficient₁_zero m n hXq hYq hZq
   unfold S_mo_473763.curvature
@@ -4457,7 +3122,7 @@ theorem normal_curvature_coefficient₂_zero (m n : ℕ)
   have h1 := factorInner₂_connection_metric_compatible m n hX hY hZ
   have h2 := factorInner₂_connection_metric_compatible m n hY hX hZ
   have ht := congrArg (fun v : Tan (model m n) q => factorInner₂ m n q v (Z q))
-    (S_mo_473763.connection_torsion_free (model m n)
+    (connection_torsion_free (model m n)
       (hX.mdifferentiableAt (by simp)) (hY.mdifferentiableAt (by simp)))
   simp only [factorInner₂, map_sub, inner_sub_left] at h1 h2 ht ⊢
   linarith
@@ -4513,9 +3178,9 @@ theorem gauss₂_on (m n : ℕ)
   have hXq := (hX q hq).contMDiffAt (hU.mem_nhds hq)
   have hYq := (hY q hq).contMDiffAt (hU.mem_nhds hq)
   have hZq := (hZ q hq).contMDiffAt (hU.mem_nhds hq)
-  have hYZ := S_mo_473763.connection_contMDiffAt (model m n) hYq hZq
-  have hXZ := S_mo_473763.connection_contMDiffAt (model m n) hXq hZq
-  have hbr := S_mo_473763.contMDiffAt_mlieBracket_vector (model m n) hXq hYq
+  have hYZ := connection_contMDiffAt (model m n) hYq hZq
+  have hXZ := connection_contMDiffAt (model m n) hXq hZq
+  have hbr := contMDiffAt_mlieBracket_vector (model m n) hXq hYq
   have hc := mvfderiv_mlieBracket_ambient m n (ambientLift₂_contMDiffAt m n hZq) hXq hYq
   have hn := normal_curvature_coefficient₂_zero m n hXq hYq hZq
   unfold S_mo_473763.curvature
@@ -5403,6 +4068,7 @@ end OMA.ProductInducedMetric
 end
 end
 
+end
 theorem OMA.solution : OMA.R_mo_473763_R1.H3 :=
   ⟨OMA.ProductInducedMetric.productRiemannianBundle 2 1,
     OMA.ProductInducedMetric.productRiemannianBundle_smooth 2 1,

@@ -1,0 +1,19 @@
+{
+  "id": "collatz-four-block-escape",
+  "title": "Four-block escape for the shortcut Collatz map",
+  "statement": "For a positive integer $n$, define the shortcut Collatz map by $T(n)=n/2$ when $n$ is even and $T(n)=(3n+1)/2$ when $n$ is odd. Set $T^0(n)=n$ and $T^{k+1}(n)=T(T^k(n))$. Is it true that for every positive integer $n$ there is a nonnegative integer $j$ such that $T^{5j}(n)\\bmod 32\\notin\\{7,9,15,27\\}$? Equivalently, using 1 for odd and 0 for even, must some aligned block of five parities, beginning at time $5j$, lie outside $\\{11110,11101,11011,10111\\}$?",
+  "why_open": "Manoharan posed the all-depth question in From Collatz Parity Fractals to a Lean-Verified 15-Block Minimum (2026), sections 4 and 7. Lean 4.33.1 verified that 53,348,784,896,091 is the least positive start whose first 15 aligned blocks all lie in this family. A separate Lean development proves that three distinct equally spaced starts cannot all stay in the family forever. Each allowed block has the form $32T^5(x)=81x+C$ with $C>0$, so a single permanent survivor would have an unbounded orbit. Whether any positive start survives at every depth remains open.",
+  "references": [
+    "https://sci-layer.vercel.app/articles/collatz-parity-fractals-lean-15-block-minimum",
+    "https://sci-layer.vercel.app/articles/collatz-four-block-progression-rigidity"
+  ],
+  "fields": [
+    "Number Theory",
+    "Dynamical Systems"
+  ],
+  "authors": [
+    "Ilakkuvaselvi Manoharan"
+  ],
+  "year": 2026,
+  "proposer": "ilakkmanoharan"
+}

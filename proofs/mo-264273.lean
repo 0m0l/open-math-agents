@@ -1,436 +1,327 @@
 import OMAStatements.S_mo_264273
-import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
-import Mathlib.Analysis.Real.Sqrt
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
+import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.Tactic
 
-/-! Proof for MathOverflow 264273, with the proposed statement from this batch. -/
-noncomputable section
 open OMA.S_mo_264273
-namespace SharyginWork
+open Set WeierstrassCurve
+open WeierstrassCurve.Affine hiding polynomial
 
-theorem chart_identity (a b c : ℝ) :
-    (12*(a-b))^2*z a b c - ((-12*(a+b))^3 +
-      29*(-12*(a+b))^2*z a b c + 240*(-12*(a+b))*(z a b c)^2 +
-      576*(z a b c)^3) = 576*cubic a b c := by unfold z cubic; ring
+noncomputable section
 
-theorem finite_chart (a b c : ℝ) (hz : z a b c ≠ 0) :
-    model.Equation (wx a b c) (wy a b c) ↔ cubic a b c = 0 := by
-  rw [WeierstrassCurve.Affine.equation_iff]
-  simp only [model, zero_mul, add_zero, wx, wy]
+
+private theorem constants : 0 < lo ∧ lo < hi ∧ hi < outer ∧
+    lo * outer = 2 ∧ lo + outer = 7/2 ∧ leftRoot * lo = -12 ∧
+    leftRoot < -8 ∧ -7 < -21-leftRoot := by
+  have h := Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 17)
+  have hp := Real.sqrt_nonneg (17:ℝ)
+  have h₁ : 4 < Real.sqrt 17 := by nlinarith
+  have h₂ : Real.sqrt 17 < 5 := by nlinarith
+  unfold lo hi outer leftRoot
+  refine ⟨?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> nlinarith
+
+private theorem bars : barA^2 = outer/4 ∧
+    2*(barC^2+barD^2) = hi+lo ∧
+    (barC^2-barD^2)^2 = hi*lo := by
+  obtain ⟨hl, hli, hio, _⟩ := constants
+  have ho : 0 < outer := by linarith
+  have hh : 0 < hi := by linarith
+  have ha := Real.sq_sqrt ho.le
+  have hc := Real.sq_sqrt hh.le
+  have hd := Real.sq_sqrt hl.le
+  unfold barA barC barD
   constructor
-  · intro h
-    field_simp [hz] at h
-    linear_combination (h - chart_identity a b c) / 576
-  · intro h
-    field_simp [hz]
-    linear_combination chart_identity a b c + 576*h
-
-theorem exceptional_chart (a b c : ℝ) (h : cubic a b c = 0) (hz : z a b c = 0) :
-    b = -a ∧ c = 0 := by
-  have hc : c = -2*(a+b) := by unfold z at hz; linarith
-  rw [hc] at h
-  have ht : (a+b)^3 = 0 := by unfold cubic at h; linarith only [show 3*(a+b)^3 = 0 by linear_combination h]
-  have : a+b = 0 := (pow_eq_zero_iff (by decide)).mp ht
-  constructor <;> linarith
-
-theorem chart_inverse (x y : ℝ) :
-    z (y-x) (-x-y) (24+4*x) = 24 ∧
-    wx (y-x) (-x-y) (24+4*x) = x ∧ wy (y-x) (-x-y) (24+4*x) = y := by
-  have h : z (y-x) (-x-y) (24+4*x) = 24 := by unfold z; ring
-  refine ⟨h, ?_, ?_⟩ <;> simp only [wx, wy, h] <;> ring
-
-theorem chart_inverse_projective (a b c : ℝ) (hz : z a b c ≠ 0) :
-    decode (wx a b c) (wy a b c) =
-      (24*a/z a b c, 24*b/z a b c, 24*c/z a b c) := by
-  simp only [decode, wx, wy, Prod.mk.injEq]
-  refine ⟨?_, ?_, ?_⟩ <;> field_simp [hz] <;> try unfold z
-  all_goals ring
-
-theorem construction_is_addition (P Q : model.Point) :
-    constructSum (coordinates P) (coordinates Q) = coordinates (P + Q) := by
-  classical
-  cases P with
-  | zero => cases Q <;> rfl
-  | some x y hp =>
-    cases Q with
-    | zero => rfl
-    | some X Y hq =>
-      have hn (v w : ℝ) : model.negY v w = -w := by
-        simp [WeierstrassCurve.Affine.negY, model]
-      by_cases h : x = X ∧ y = -Y
-      · rw [WeierstrassCurve.Affine.Point.add_of_Y_eq h.1 (by simpa only [hn] using h.2)]
-        simp [constructSum,coordinates,chord,h]
-      · have h' : ¬(x = X ∧ y = model.negY X Y) := by simpa only [hn] using h
-        rw [WeierstrassCurve.Affine.Point.add_some h']
-        simp only [constructSum,coordinates,chord,if_neg h, Option.some.injEq, Prod.mk.injEq]
-        have hm : model.slope x X y Y =
-            (if x = X then (3*x^2+58*x+240)/(2*y) else (y-Y)/(x-X)) := by
-          by_cases hx : x = X
-          · have hy : y ≠ model.negY X Y := fun he => h' ⟨hx,he⟩
-            rw [if_pos hx,WeierstrassCurve.Affine.slope_of_Y_ne hx hy,hn]
-            simp [model]; ring
-          · rw [if_neg hx,WeierstrassCurve.Affine.slope_of_X_ne hx]
-        simp only [WeierstrassCurve.Affine.addY, hn, WeierstrassCurve.Affine.negAddY,
-          WeierstrassCurve.Affine.addX, hm]
-        simp only [model, zero_mul, add_zero]
-        constructor <;> first | trivial | ring
-
-def quartic (t : ℝ) : ℝ := t*(outer-t)*(t-lo)*(hi-t)
-
-theorem limits : 0 < lo ∧ lo < hi ∧ hi < outer := by
-  have h := Real.sq_sqrt (show (0:ℝ) ≤ 17 by norm_num)
-  have h0 := Real.sqrt_nonneg (17:ℝ)
-  have h1 : 4 < Real.sqrt 17 := by nlinarith
-  have h2 : Real.sqrt 17 < 5 := by nlinarith
-  unfold lo hi outer
-  exact ⟨by linarith, by linarith, by linarith⟩
-
-theorem quartic_expand (t : ℝ) :
-    4*quartic t = t*(2*(t-2)+1)*(2*(t-2)^2+(t-2)-2) := by
-  unfold quartic lo hi outer
-  have h := Real.sq_sqrt (show (0:ℝ) ≤ 17 by norm_num)
-  linear_combination (-(t*(t-3/2))/4)*h
-
-theorem normalized_cubic (t k : ℝ) :
-    cubic (1+k) (1-k) (2*(t-2)) =
-      2*(t*k^2-(2*(t-2)+1)*(2*(t-2)^2+(t-2)-2)) := by unfold cubic; ring
-
-theorem cubic_quartic (t k : ℝ) (ht : t ≠ 0) :
-    cubic (1+k) (1-k) (2*(t-2)) = 0 ↔ (t*k/2)^2 = quartic t := by
-  rw [normalized_cubic]
+  · nlinarith
   constructor
-  · intro h
-    linear_combination t/8*h - (quartic_expand t)/4
-  · intro h
-    apply (mul_left_cancel₀ (a := t) ht)
-    linear_combination 8*h + 2*(quartic_expand t)
+  · nlinarith
+  · calc
+      _ = (Real.sqrt hi)^2 * (Real.sqrt lo)^2 := by ring
+      _ = _ := by rw [hc, hd]
 
-structure Configuration where
-  t : ℝ
-  p : ℝ
-  v : ℝ
-  hlow : lo ≤ t
-  hhigh : t ≤ hi
-  above : 0 < p
-  firstBar : p^2 = t*(outer-t)
-  secondBar : v^2 = (t-lo)*(hi-t)
+private theorem factor (x : ℝ) :
+    polynomial x = (x-leftRoot)*(x+8)*(x+21+leftRoot) := by
+  have h := Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 17)
+  unfold polynomial leftRoot
+  linear_combination (9/4:ℝ)*(x+8)*h
 
-structure Oval where
-  t : ℝ
-  q : ℝ
-  hlow : lo ≤ t
-  hhigh : t ≤ hi
-  curve : q^2 = quartic t
+private theorem component :
+    connectedComponentIn realCurve (leftRoot,0) =
+      {w : ℝ × ℝ | w ∈ realCurve ∧ w.1 ∈ Icc leftRoot (-8)} := by
+  obtain ⟨_, _, _, _, _, _, hL, hM⟩ := constants
+  have hz : polynomial leftRoot = 0 := by rw [factor]; ring
+  have hb : (leftRoot, (0:ℝ)) ∈ realCurve := by simp [realCurve, hz]
+  let f : ℝ → ℝ × ℝ := fun x => (x, Real.sqrt (polynomial x))
+  let g : ℝ → ℝ × ℝ := fun x => (x, -Real.sqrt (polynomial x))
+  have hf : Continuous f := by unfold f polynomial; fun_prop
+  have hg : Continuous g := by unfold g polynomial; fun_prop
+  have hpos (x : ℝ) (hx : x ∈ Icc leftRoot (-8)) : 0 ≤ polynomial x := by
+    rw [factor]
+    exact mul_nonneg_of_nonpos_of_nonpos
+      (mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr hx.1) (by linarith [hx.2])) (by linarith [hx.2])
+  have hset : {w : ℝ × ℝ | w ∈ realCurve ∧ w.1 ∈ Icc leftRoot (-8)} =
+      f '' Icc leftRoot (-8) ∪ g '' Icc leftRoot (-8) := by
+    ext ⟨x,y⟩
+    change (y^2 = polynomial x ∧ x ∈ Icc leftRoot (-8)) ↔ _
+    constructor
+    · rintro ⟨hy,hx⟩
+      have hs := Real.sq_sqrt (hpos x hx)
+      rcases (sq_eq_sq_iff_eq_or_eq_neg).mp (hy.trans hs.symm) with h|h
+      · exact Or.inl ⟨x,hx,by simp [f,h]⟩
+      · exact Or.inr ⟨x,hx,by simp [g,h]⟩
+    · rintro (⟨u,hu,h⟩|⟨u,hu,h⟩)
+      · have he := congrArg Prod.fst h
+        have hv := congrArg Prod.snd h
+        change u = x at he
+        change Real.sqrt (polynomial u) = y at hv
+        rw [← he,← hv]
+        exact ⟨Real.sq_sqrt (hpos _ hu),hu⟩
+      · have he := congrArg Prod.fst h
+        have hv := congrArg Prod.snd h
+        change u = x at he
+        change -Real.sqrt (polynomial u) = y at hv
+        rw [← he,← hv]
+        exact ⟨by rw [neg_sq,Real.sq_sqrt (hpos _ hu)],hu⟩
+  have hbasef : (leftRoot, (0:ℝ)) ∈ f '' Icc leftRoot (-8) := ⟨leftRoot,⟨le_rfl,hL.le⟩,by simp [f,hz]⟩
+  have hbaseg : (leftRoot, (0:ℝ)) ∈ g '' Icc leftRoot (-8) := ⟨leftRoot,⟨le_rfl,hL.le⟩,by simp [g,hz]⟩
+  apply Subset.antisymm
+  · intro w hw
+    have hc := connectedComponentIn_subset realCurve (leftRoot,0) hw
+    have hb' := mem_connectedComponentIn hb
+    have hp : OrdConnected (Prod.fst '' connectedComponentIn realCurve (leftRoot,0)) :=
+      (isPreconnected_connectedComponentIn.image Prod.fst continuous_fst.continuousOn).ordConnected
+    have hlt : w.1 < -7 := by
+      by_contra! h
+      obtain ⟨v,hv,hvx⟩ := hp.out ⟨_,hb',rfl⟩ ⟨_,hw,rfl⟩ (show (-7:ℝ) ∈ Icc leftRoot w.1 from ⟨by linarith,h⟩)
+      have hv' := connectedComponentIn_subset realCurve _ hv
+      change v.2^2 = polynomial v.1 at hv'
+      rw [hvx] at hv'
+      norm_num [polynomial] at hv'
+      nlinarith
+    change w.2^2 = polynomial w.1 at hc
+    rw [factor] at hc
+    have hneg : w.1+21+leftRoot < 0 := by linarith
+    have hmul : (w.1-leftRoot)*(w.1+8) ≤ 0 := by
+      by_contra! h
+      have := mul_neg_of_pos_of_neg h hneg
+      nlinarith [sq_nonneg w.2]
+    exact ⟨connectedComponentIn_subset _ _ hw,⟨by
+      by_contra! h
+      have := mul_pos_of_neg_of_neg (show w.1-leftRoot < 0 by linarith) (show w.1+8 < 0 by linarith)
+      linarith,by
+      by_contra! h
+      have := mul_pos (show 0 < w.1-leftRoot by linarith) (show 0 < w.1+8 by linarith)
+      linarith⟩⟩
+  · have hc := IsPreconnected.union _ hbasef hbaseg
+      (isPreconnected_Icc.image f hf.continuousOn) (isPreconnected_Icc.image g hg.continuousOn)
+    rw [← hset] at hc
+    exact hc.subset_connectedComponentIn ⟨hb,le_rfl,hL.le⟩ (fun _ h => h.1)
 
-def toOval (s : Configuration) : Oval :=
-  ⟨s.t,s.p*s.v,s.hlow,s.hhigh,by
-    rw [mul_pow,s.firstBar,s.secondBar]; unfold quartic; ring⟩
+private theorem productFormula (t : ℝ) (ht : t ≠ 0) :
+    polynomial (-12/t) = 576*(outer-t)*(hi-t)*(t-lo)/t^3 := by
+  obtain ⟨_,_,_,hp,hs,_⟩ := constants
+  unfold polynomial hi
+  field_simp
+  linear_combination (1152*t^2-1728*t)*hs + (1728-1152*t)*hp
 
-theorem positiveArea (t : ℝ) (hl : lo ≤ t) (hh : t ≤ hi) : 0 < t*(outer-t) :=
-  mul_pos (lt_of_lt_of_le limits.1 hl) (sub_pos.mpr (lt_of_le_of_lt hh limits.2.2))
+private theorem placementFormula (s : Placement) :
+    s.ex = s.d/2 ∧ 4*s.ey^2 = outer-s.d^2 ∧
+    2*s.d*s.fx = s.d^2+barC^2-barD^2 ∧
+    4*s.d^2*s.fy^2 = (hi-s.d^2)*(s.d^2-lo) := by
+  obtain ⟨ha,hc,hd⟩ := bars
+  have a := s.ae; have b := s.be; have c := s.af; have e := s.bf
+  unfold distSq at a b c e
+  have hx : s.ex = s.d/2 := by
+    have hh : s.d*(2*s.ex-s.d)=0 := by linear_combination a-b
+    rcases mul_eq_zero.mp hh with h|h
+    · exact (s.diagPos.ne' h).elim
+    · linarith
+  have hfx : 2*s.d*s.fx = s.d^2+barC^2-barD^2 := by linear_combination c-e
+  refine ⟨hx,by rw [hx] at a; nlinarith, hfx,?_⟩
+  have hh := congrArg (fun x : ℝ => x^2) hfx
+  linear_combination 4*s.d^2*c - hh + s.d^2*hc - hd
 
-def toLinkage (o : Oval) : Configuration :=
-  let p := Real.sqrt (o.t*(outer-o.t))
-  have hp : 0 < p := Real.sqrt_pos.mpr (positiveArea _ o.hlow o.hhigh)
-  have hp2 : p^2 = o.t*(outer-o.t) := Real.sq_sqrt (positiveArea _ o.hlow o.hhigh).le
-  ⟨o.t,p,o.q/p,o.hlow,o.hhigh,hp,hp2,by
-    rw [div_pow, div_eq_iff (pow_ne_zero 2 hp.ne'), hp2, o.curve]
-    unfold quartic; ring⟩
+private def chart (s : Placement) : ℝ × ℝ :=
+  (-12/s.d^2,24*(2*s.d*s.ey)*(2*s.d*s.fy)/(s.d^2)^2)
 
-theorem linkage_roundtrip (s : Configuration) : toLinkage (toOval s) = s := by
-  cases s with
-  | mk t p v hl hh ha ha2 hb2 =>
-    simp [toLinkage,toOval,← ha2,Real.sqrt_sq ha.le,ha.ne']
-
-theorem oval_roundtrip (o : Oval) : toOval (toLinkage o) = o := by
-  cases o with
-  | mk t q hl hh hc =>
-    have hn := (Real.sqrt_pos.mpr (positiveArea t hl hh)).ne'
-    simp only [toLinkage,toOval, Oval.mk.injEq, true_and]
-    field_simp [hn]
-
-def linkageEquiv : Configuration ≃ Oval where
-  toFun := toOval
-  invFun := toLinkage
-  left_inv := linkage_roundtrip
-  right_inv := oval_roundtrip
-
-def offset : ℝ := Real.sqrt hi * Real.sqrt lo
-
-theorem rigidBars (s : Configuration) :
-    let d := Real.sqrt s.t
-    let ex := d/2
-    let ey := s.p/(2*d)
-    let fx := (s.t+offset)/(2*d)
-    let fy := s.v/(2*d)
-    distSq ex ey = barA^2 ∧ distSq (ex-d) ey = barA^2 ∧
-    distSq fx fy = barC^2 ∧ distSq (fx-d) fy = barD^2 := by
-  dsimp only
-  let d := Real.sqrt s.t
-  have ht := lt_of_lt_of_le limits.1 s.hlow
-  have hd : d^2 = s.t := Real.sq_sqrt ht.le
-  have hd0 : d ≠ 0 := (Real.sqrt_pos.mpr ht).ne'
-  have ha := Real.sq_sqrt (lt_trans limits.1 (lt_trans limits.2.1 limits.2.2)).le
-  have hl := Real.sq_sqrt limits.1.le
-  have hh := Real.sq_sqrt (lt_trans limits.1 limits.2.1).le
-  change distSq (d/2) (s.p/(2*d)) = _ ∧ distSq (d/2-d) (s.p/(2*d)) = _ ∧
-    distSq ((s.t+offset)/(2*d)) (s.v/(2*d)) = _ ∧
-    distSq ((s.t+offset)/(2*d)-d) (s.v/(2*d)) = _
-  unfold distSq barA barC barD offset
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> field_simp [hd0] <;>
-    ring_nf <;> simp only [show d^4 = s.t^2 by rw [show d^4=(d^2)^2 by ring,hd],
-      hd,ha,hl,hh,s.firstBar,s.secondBar] <;> ring
-
-def rightRoot : ℝ := (-21+3*Real.sqrt 17)/2
-
-theorem factorization (x : ℝ) :
-    polynomial x = (x-leftRoot)*(x+8)*(x-rightRoot) := by
-  unfold polynomial leftRoot rightRoot
-  have h := Real.sq_sqrt (show (0:ℝ) ≤ 17 by norm_num)
-  linear_combination (9/4*(x+8))*h
-
-theorem root_order : leftRoot < -8 ∧ -8 < rightRoot := by
-  have h := Real.sq_sqrt (show (0:ℝ) ≤ 17 by norm_num)
-  have h0 := Real.sqrt_nonneg (17:ℝ)
-  have h1 : 4 < Real.sqrt 17 := by nlinarith
-  unfold leftRoot rightRoot; constructor <;> linarith
-
-theorem root_diag : leftRoot * lo = -12 ∧ rightRoot * outer = -12 := by
-  unfold leftRoot rightRoot lo outer
-  have h := Real.sq_sqrt (show (0:ℝ) ≤ 17 by norm_num)
-  constructor <;> linear_combination (3/8)*h
-
-def middle : Set (ℝ × ℝ) := {w | w ∈ realCurve ∧ leftRoot ≤ w.1 ∧ w.1 ≤ -8}
-
-theorem domains (x : ℝ) : 0 ≤ polynomial x ↔
-    (leftRoot ≤ x ∧ x ≤ -8) ∨ rightRoot ≤ x := by
-  rw [factorization]
-  obtain ⟨hab,hbc⟩ := root_order
-  constructor
-  · intro h
-    by_cases h1 : x < leftRoot
-    · have hx := mul_neg_of_pos_of_neg
-          (mul_pos_of_neg_of_neg (sub_neg.mpr h1) (by linarith : x+8 < 0))
-          (sub_neg.mpr (by linarith : x < rightRoot))
-      linarith
-    by_cases h2 : x ≤ -8
-    · exact Or.inl ⟨le_of_not_gt h1,h2⟩
-    right
-    by_contra! h3
-    have hx := mul_neg_of_pos_of_neg
-      (mul_pos (sub_pos.mpr (by linarith : leftRoot < x)) (by linarith : 0 < x+8))
-      (sub_neg.mpr h3)
+private theorem chart_mem (s : Placement) : chart s ∈ connectedComponentIn realCurve (leftRoot,0) := by
+  obtain ⟨hl,hlh,hho,_,_,hL,_,_⟩ := constants
+  obtain ⟨_,he,_,hf⟩ := placementFormula s
+  have ht : 0 < s.d^2 := pow_pos s.diagPos _
+  have h₁ : lo ≤ s.d^2 := by
+    by_contra! h
+    have := mul_neg_of_pos_of_neg (show 0 < hi-s.d^2 by linarith) (show s.d^2-lo < 0 by linarith)
+    have := mul_nonneg ht.le (sq_nonneg s.fy)
+    nlinarith
+  have h₂ : s.d^2 ≤ hi := by
+    by_contra! h
+    have := mul_neg_of_neg_of_pos (show hi-s.d^2 < 0 by linarith) (show 0 < s.d^2-lo by linarith)
+    have := mul_nonneg ht.le (sq_nonneg s.fy)
+    nlinarith
+  rw [component]
+  refine ⟨?_, (le_div_iff₀ ht).2 ?_, (div_le_iff₀ ht).2 ?_⟩
+  · change (24*(2*s.d*s.ey)*(2*s.d*s.fy)/(s.d^2)^2)^2 = polynomial (-12/s.d^2)
+    rw [productFormula _ ht.ne']
+    calc
+      _ = 576*(4*s.ey^2)*(4*s.d^2*s.fy^2)/(s.d^2)^3 := by field_simp [s.diagPos.ne']; ring
+      _ = _ := by rw [he,hf]; ring
+  · have := mul_le_mul_of_nonpos_left h₁ (show leftRoot ≤ 0 by nlinarith)
     linarith
-  · rintro (⟨hl,hh⟩ | hr)
-    · exact mul_nonneg_of_nonpos_of_nonpos
-        (mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr hl) (by linarith)) (by linarith)
-    · exact mul_nonneg (mul_nonneg (by linarith) (by linarith)) (by linarith)
+  · unfold hi at h₂
+    linarith
 
-def topArc (x : ℝ) : ℝ × ℝ := (x,Real.sqrt (polynomial x))
-
-def bottomArc (x : ℝ) : ℝ × ℝ := (x,-Real.sqrt (polynomial x))
-
-theorem middle_arcs :
-    middle = topArc '' Set.Icc leftRoot (-8) ∪ bottomArc '' Set.Icc leftRoot (-8) := by
-  ext ⟨x,y⟩
+set_option maxHeartbeats 1000000 in
+private theorem chart_bij : Function.Bijective (fun s : Placement => (⟨chart s,chart_mem s⟩ : connectedComponentIn realCurve (leftRoot,0))) := by
   constructor
-  · rintro ⟨hy,hl,hh⟩
+  · intro s t h
+    have hh := congrArg Subtype.val h
+    have hx := congrArg Prod.fst hh
+    have hy := congrArg Prod.snd hh
+    change -12/s.d^2 = -12/t.d^2 at hx
+    change (chart s).2 = (chart t).2 at hy
+    have hsq := (div_eq_div_iff (pow_ne_zero 2 s.diagPos.ne') (pow_ne_zero 2 t.diagPos.ne')).mp hx
+    have hsq' : s.d^2 = t.d^2 := by linarith
+    have hd : s.d = t.d := by
+      rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq' with h|h
+      · exact h
+      · linarith [s.diagPos,t.diagPos]
+    obtain ⟨hse,hsy,hsf,_⟩ := placementFormula s
+    obtain ⟨hte,hty,htf,_⟩ := placementFormula t
+    have he : s.ey = t.ey := by
+      rw [hd] at hsy
+      have hsq : s.ey^2 = t.ey^2 := by linarith
+      rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq with h|h
+      · exact h
+      · linarith [s.elbowPos,t.elbowPos]
+    have hex : s.ex = t.ex := by linarith
+    have hfx : s.fx = t.fx := by
+      rw [hd] at hsf
+      have h₁ : t.d*(s.fx-t.fx)=0 := by linear_combination (hsf-htf)/2
+      rcases mul_eq_zero.mp h₁ with h₁|h₁
+      · exact (t.diagPos.ne' h₁).elim
+      · linarith
+    have hfy : s.fy = t.fy := by
+      simp only [chart,hd,he] at hy
+      have hy' := (div_left_inj' (pow_ne_zero 2 (pow_ne_zero 2 t.diagPos.ne'))).mp hy
+      have h₁ : (t.d^2*t.ey)*(s.fy-t.fy)=0 := by linear_combination hy'/96
+      rcases mul_eq_zero.mp h₁ with h₁|h₁
+      · exact ((mul_pos (pow_pos t.diagPos 2) t.elbowPos).ne' h₁).elim
+      · linarith
+    cases s; cases t; simp_all
+  · rintro ⟨⟨x,y⟩,hw⟩
+    rw [component] at hw
+    obtain ⟨hy,hxl,hxh⟩ := hw
     change y^2 = polynomial x at hy
-    have h := Real.sq_sqrt ((domains x).2 (Or.inl ⟨hl,hh⟩))
-    rcases sq_eq_sq_iff_eq_or_eq_neg.mp (hy.trans h.symm) with h|h
-    · exact Or.inl ⟨x,⟨hl,hh⟩, by simp [topArc,h]⟩
-    · exact Or.inr ⟨x,⟨hl,hh⟩, by simp [bottomArc,h]⟩
-  · rintro (⟨x,hx,he⟩ | ⟨x,hx,he⟩) <;> rw [← he]
-    · exact ⟨Real.sq_sqrt ((domains x).2 (Or.inl hx)),hx⟩
-    · exact ⟨by change (-Real.sqrt (polynomial x))^2 = polynomial x
-                rw [neg_sq, Real.sq_sqrt ((domains x).2 (Or.inl hx))],hx⟩
-
-theorem middle_connected : IsPreconnected middle := by
-  rw [middle_arcs]
-  have c : Continuous polynomial := by unfold polynomial; fun_prop
-  have top : Continuous topArc := continuous_id.prodMk (Real.continuous_sqrt.comp c)
-  have bot : Continuous bottomArc := continuous_id.prodMk (Real.continuous_sqrt.comp c).neg
-  have hv : polynomial leftRoot = 0 := by rw [factorization]; ring
-  apply IsPreconnected.union (leftRoot,0) _ _ (isPreconnected_Icc.image _ top.continuousOn)
-      (isPreconnected_Icc.image _ bot.continuousOn)
-  · exact ⟨_, ⟨le_rfl,root_order.1.le⟩, by simp [topArc,hv]⟩
-  · exact ⟨_, ⟨le_rfl,root_order.1.le⟩, by simp [bottomArc,hv]⟩
-
-theorem middle_component :
-    connectedComponentIn realCurve (leftRoot,0) = middle := by
-  have h0 : (leftRoot,0) ∈ middle := by
-    refine ⟨?_,le_rfl,root_order.1.le⟩
-    change (0:ℝ)^2 = polynomial leftRoot
-    rw [factorization]; ring
-  apply Set.Subset.antisymm _ (middle_connected.subset_connectedComponentIn h0 (fun _ h => h.1))
-  intro w hw
-  have hwc := connectedComponentIn_subset realCurve _ hw
-  have hy : w.2^2 = polynomial w.1 := hwc
-  rcases (domains _).1 (hy ▸ sq_nonneg w.2) with hr|hr
-  · exact ⟨hwc,hr⟩
-  let m : ℝ := (-8+rightRoot)/2
-  have hma : -8 < m := by dsimp [m]; linarith [root_order.2]
-  have hmb : m < rightRoot := by dsimp [m]; linarith [root_order.2]
-  have hIV := (isPreconnected_connectedComponentIn (F := realCurve) (x := (leftRoot,0))).intermediate_value
-    (mem_connectedComponentIn h0.1) hw continuous_fst.continuousOn
-  obtain ⟨p,hp,he⟩ := hIV (show m ∈ Set.Icc leftRoot w.1 from
-    ⟨by linarith [root_order.1], by linarith⟩)
-  have hy' : p.2^2 = polynomial p.1 := connectedComponentIn_subset realCurve _ hp
-  rcases (domains _).1 (hy' ▸ sq_nonneg p.2) with ha|ha
-  · exfalso; linarith [ha.2]
-  · exfalso; linarith
-
-theorem transform_quartic (t q : ℝ) (ht : t ≠ 0) :
-    (24*q/t^2)^2 = polynomial (-12/t) ↔ q^2 = quartic t := by
-  unfold polynomial
-  have hex := quartic_expand t
-  constructor
-  · intro h
-    field_simp [ht] at h
-    linear_combination h/576 - hex/4
-  · intro h
-    field_simp [ht]
-    linear_combination 576*h + 144*hex
-
-def ovalAsMiddle (o : Oval) : middle :=
-  have ht : 0 < o.t := lt_of_lt_of_le limits.1 o.hlow
-  ⟨(-12/o.t,24*o.q/o.t^2), (transform_quartic _ _ ht.ne').2 o.curve, by
-    apply (le_div_iff₀ ht).2
-    calc leftRoot * o.t ≤ leftRoot * lo :=
-           mul_le_mul_of_nonpos_left o.hlow (by linarith [root_order.1])
-         _ = -12 := root_diag.1,
-    by apply (div_le_iff₀ ht).2
-       have h := o.hhigh; unfold hi at h; linarith⟩
-
-def middleAsOval (w : middle) : Oval :=
-  let x := w.val.1
-  let y := w.val.2
-  let t := -12/x
-  have hx : x < 0 := lt_of_le_of_lt w.property.2.2 (by norm_num)
-  have ht : 0 < t := div_pos_of_neg_of_neg (by norm_num) hx
-  have h1 : -12/t = x := by dsimp [t]; field_simp [hx.ne']
-  have h2 : 24*(y*t^2/24)/t^2=y := by field_simp [ht.ne']
-  ⟨t,y*t^2/24,by
-    apply (le_div_iff_of_neg hx).2
-    calc -12 = lo * leftRoot := by rw [mul_comm,root_diag.1]
-         _ ≤ lo*x := mul_le_mul_of_nonneg_left w.property.2.1 limits.1.le,
-    by apply (div_le_iff_of_neg hx).2
-       have hx' : x ≤ -8 := w.property.2.2
-       unfold hi; linarith,
-    by apply (transform_quartic t _ ht.ne').1; rw [h1,h2]; exact w.property.1⟩
-
-def ovalMiddleEquiv : Oval ≃ middle where
-  toFun := ovalAsMiddle
-  invFun := middleAsOval
-  left_inv := by
-    rintro ⟨t,q,hl,hh,hc⟩
-    have ht := (lt_of_lt_of_le limits.1 hl).ne'
-    simp only [middleAsOval,ovalAsMiddle,Oval.mk.injEq]
-    constructor <;> field_simp [ht]
-  right_inv := by
-    rintro ⟨⟨x,y⟩,hw⟩
-    have hxx : x ≤ -8 := hw.2.2
-    have hx : x ≠ 0 := by linarith
-    apply Subtype.ext
-    simp only [middleAsOval,ovalAsMiddle,Prod.mk.injEq]
-    constructor <;> field_simp [hx]
-
-def physical (s : Configuration) : Placement :=
-  let d := Real.sqrt s.t
-  have hd : 0 < d := Real.sqrt_pos.mpr (lt_of_lt_of_le limits.1 s.hlow)
-  ⟨d,d/2,s.p/(2*d),(s.t+offset)/(2*d),s.v/(2*d),hd,
-    div_pos s.above (by positivity), (rigidBars s).1,(rigidBars s).2.1,
-    (rigidBars s).2.2.1,(rigidBars s).2.2.2⟩
-
-theorem elbowEquations (s : Placement) :
-    2*s.d*s.ex = s.d^2 ∧ 2*s.d*s.fx = s.d^2+offset ∧
-    (2*s.d*s.ey)^2 = s.d^2*(outer-s.d^2) ∧
-    (2*s.d*s.fy)^2 = (s.d^2-lo)*(hi-s.d^2) := by
-  obtain ⟨h1,h2,h3,h4⟩ := And.intro s.ae (And.intro s.be (And.intro s.af s.bf))
-  unfold distSq at h1 h2 h3 h4
-  have he : 2*s.d*s.ex=s.d^2 := by linear_combination h1-h2
-  have hf : 2*s.d*s.fx=s.d^2+offset := by
-    unfold offset; unfold barC at h3; unfold barD at h4; linear_combination h3-h4
-  refine ⟨he,hf,?_,?_⟩
-  · have hA := Real.sq_sqrt (lt_trans limits.1 (lt_trans limits.2.1 limits.2.2)).le
-    unfold barA at h1
-    linear_combination 4*s.d^2*h1 - (2*s.d*s.ex+s.d^2)*he + s.d^2*hA
-  · have hl := Real.sq_sqrt limits.1.le
-    have hh := Real.sq_sqrt (lt_trans limits.1 limits.2.1).le
-    unfold barC at h3; unfold offset at hf
-    linear_combination 4*s.d^2*h3 -
-      (2*s.d*s.fx+s.d^2+Real.sqrt hi*Real.sqrt lo)*hf +
-      (s.d^2-(Real.sqrt hi)^2)*hl + (s.d^2-lo)*hh
-
-def measured (s : Placement) : Configuration :=
-  have h := elbowEquations s
-  have hv : 0 ≤ (s.d^2-lo)*(hi-s.d^2) := h.2.2.2 ▸ sq_nonneg _
-  ⟨s.d^2,2*s.d*s.ey,2*s.d*s.fy,by
-    by_contra! hbad
-    exact (not_lt_of_ge hv) (mul_neg_of_neg_of_pos (by linarith) (by linarith [limits.2.1])),
-    by by_contra! hbad
-       exact (not_lt_of_ge hv) (mul_neg_of_pos_of_neg (by linarith [limits.2.1]) (by linarith)),
-    mul_pos (mul_pos (by norm_num) s.diagPos) s.elbowPos,h.2.2.1,h.2.2.2⟩
-
-def physicalEquiv : Configuration ≃ Placement where
-  toFun := physical
-  invFun := measured
-  left_inv := by
-    rintro ⟨t,p,v,hl,hh,ha,hp,hv⟩
-    have ht := lt_of_lt_of_le limits.1 hl
-    have hd := (Real.sqrt_pos.mpr ht).ne'
-    simp only [physical, measured, Configuration.mk.injEq, Real.sq_sqrt ht.le, true_and]
-    constructor <;> field_simp [hd]
-  right_inv := by
-    intro s
-    obtain ⟨he,hf,_⟩ := elbowEquations s
-    cases s with
-    | mk d ex ey fx fy hd hp hae hbe haf hbf =>
-      dsimp only at he hf
-      simp only [physical,measured,Real.sqrt_sq hd.le,Placement.mk.injEq,true_and]
-      refine ⟨?_,?_,?_,?_⟩ <;> field_simp [hd.ne'] <;> nlinarith
-
-def placementsOnOtherComponent : Placement ≃ connectedComponentIn realCurve (leftRoot,0) :=
-  physicalEquiv.symm.trans (linkageEquiv.trans (ovalMiddleEquiv.trans
-    (Equiv.setCongr middle_component.symm)))
-
-theorem nonsingular_model (x y : ℝ) : model.Equation x y ↔ model.Nonsingular x y := by
-  apply model.equation_iff_nonsingular_of_Δ_ne_zero
-  norm_num [model, WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄,
-    WeierstrassCurve.b₆, WeierstrassCurve.b₈]
-
-theorem linkage_coordinates (s : Placement) :
-    (placementsOnOtherComponent s).val =
-      (-12/s.d^2,24*(2*s.d*s.ey)*(2*s.d*s.fy)/(s.d^2)^2) := by
-  change (-12/s.d^2, 24*((2*s.d*s.ey)*(2*s.d*s.fy))/(s.d^2)^2) = _
-  congr 1; ring
-
-theorem recover_apex (a b : ℝ) (h : 0 ≤ b^2-(apexX a b)^2) :
-    distSq (apexX a b) (apexY a b) = b^2 ∧
-    distSq (apexX a b-1) (apexY a b) = a^2 := by
-  unfold distSq apexY; rw [Real.sq_sqrt h]; unfold apexX; constructor <;> ring
-
-theorem drawing_exists (a b : ℝ) :
-    (∃ x y : ℝ, distSq x y=b^2 ∧ distSq (x-1) y=a^2) ↔ 0 ≤ b^2-(apexX a b)^2 := by
-  constructor
-  · rintro ⟨x,y,h1,h2⟩
-    unfold distSq at *
-    have hx : x = apexX a b := by unfold apexX; linarith only [show 2*x=b^2-a^2+1 by linear_combination h1-h2]
-    rw [← hx]; nlinarith [sq_nonneg y]
-  · intro h
-    exact ⟨_,_,recover_apex _ _ h⟩
-
-
-end SharyginWork
-
-open SharyginWork
+    have hx : x < 0 := by linarith
+    obtain ⟨hl,hlh,hho,_,_,hL,_,_⟩ := constants
+    obtain ⟨ha,hc,hcd⟩ := bars
+    let t : ℝ := -12/x
+    have ht : 0 < t := div_pos_of_neg_of_neg (by norm_num) hx
+    have htl : lo ≤ t := by
+      dsimp [t]
+      apply (le_div_iff_of_neg hx).2
+      have hh := mul_le_mul_of_nonneg_left hxl hl.le
+      nlinarith
+    have hth : t ≤ hi := by
+      dsimp [t]; apply (div_le_iff_of_neg hx).2; unfold hi; linarith
+    have hto : 0 < outer-t := by linarith
+    let d := Real.sqrt t
+    let e := Real.sqrt (outer-t)/2
+    have hd : 0 < d := Real.sqrt_pos.2 ht
+    have he : 0 < e := by dsimp [e]; positivity
+    have hd2 : d^2 = t := Real.sq_sqrt ht.le
+    have he2 : 4*e^2 = outer-t := by dsimp [e]; nlinarith [Real.sq_sqrt hto.le]
+    have hxt : -12/t = x := by dsimp [t]; field_simp [hx.ne]
+    rw [← hxt,productFormula _ ht.ne'] at hy
+    let u := (t+barC^2-barD^2)/(2*d)
+    let v := y*t/(96*e)
+    have hu : 2*d*u = t+barC^2-barD^2 := by dsimp [u]; field_simp [hd.ne']
+    have hv : 96*e*v = y*t := by dsimp [v]; field_simp [he.ne']
+    have hv2 : 4*t*v^2 = (hi-t)*(t-lo) := by
+      have hsq := congrArg (fun z : ℝ => z^2) hv
+      have hy' := (eq_div_iff (pow_ne_zero 3 ht.ne')).mp hy
+      have hh : (outer-t)*(4*t*v^2-(hi-t)*(t-lo)) = 0 := by
+        linear_combination hsq/576*t + hy'/576 - 4*t*v^2*he2
+      rcases mul_eq_zero.mp hh with h|h
+      · exact (hto.ne' h).elim
+      · linarith
+    have hf : u^2+v^2 = barC^2 := by
+      have hh := congrArg (fun z : ℝ => z^2) hu
+      have h : 4*t*(u^2+v^2-barC^2)=0 := by
+        linear_combination hh + hv2 - t*hc + hcd - 4*u^2*hd2
+      rcases mul_eq_zero.mp h with h|h
+      · linarith
+      · linarith
+    have hae : distSq (d/2) e = barA^2 := by unfold distSq; linear_combination hd2/4 + he2/4 - ha
+    have hbe : distSq (d/2-d) e = barA^2 := by unfold distSq; linear_combination hd2/4 + he2/4 - ha
+    have haf : distSq u v = barC^2 := hf
+    have hbf : distSq (u-d) v = barD^2 := by unfold distSq; linear_combination hf - hu + hd2
+    let s : Placement := ⟨d,d/2,e,u,v,hd,he,hae,hbe,haf,hbf⟩
+    refine ⟨s,Subtype.ext ?_⟩
+    change chart s = (x,y)
+    apply Prod.ext
+    · change -12/d^2 = x
+      rw [hd2,hxt]
+    · change 24*(2*d*e)*(2*d*v)/(d^2)^2 = y
+      apply (div_eq_iff (pow_ne_zero 2 (pow_ne_zero 2 hd.ne'))).2
+      linear_combination t*hv + (96*e*v-y*(d^2+t))*hd2
 
 theorem OMA.solution : type_of% @OMA.S_mo_264273.main := by
-  refine ⟨?_,exceptional_chart,chart_inverse,chart_inverse_projective,construction_is_addition,
-    ?_,placementsOnOtherComponent,linkage_coordinates⟩
+  refine ⟨?_,?_,?_,?_,?_,?_,?_⟩
   · intro a b c hz
-    exact (nonsingular_model _ _).symm.trans (finite_chart _ _ _ hz)
-  · intro a b h
-    exact recover_apex _ _ ((drawing_exists _ _).1 h)
+    have hΔ : model.Δ ≠ 0 := by norm_num [model,WeierstrassCurve.Δ,b₂,b₄,b₆,b₈]
+    rw [← equation_iff_nonsingular_of_Δ_ne_zero hΔ, equation_iff]
+    change (wy a b c)^2+0*wx a b c*wy a b c+0*wy a b c = _ ↔ _
+    have h : (wy a b c)^2 - polynomial (wx a b c) = 576*cubic a b c/(z a b c)^3 := by
+      unfold wy wx polynomial cubic z at *
+      field_simp [hz]
+      ring
+    change (wy a b c)^2 + 0 * wx a b c * wy a b c + 0 * wy a b c =
+      polynomial (wx a b c) ↔ _
+    simp only [zero_mul,add_zero]
+    rw [← sub_eq_zero,h]
+    simp [hz]
+  · intro a b c hc hz
+    have h : c = -2*(a+b) := by unfold z at hz; linarith
+    rw [h] at hc
+    have hh : (a+b)^3 = 0 := by unfold cubic at hc; linear_combination hc/3
+    have := eq_zero_of_pow_eq_zero hh
+    constructor <;> linarith
+  · intro x y
+    have hz : z (y-x) (-x-y) (24+4*x) = 24 := by unfold z; ring
+    refine ⟨hz,?_,?_⟩ <;> (first | unfold wx | unfold wy) <;> rw [hz] <;> ring
+  · intro a b c hz
+    unfold decode wx wy
+    apply Prod.ext
+    · dsimp
+      field_simp [hz]
+      ring
+    · apply Prod.ext
+      · dsimp
+        field_simp [hz]
+        ring
+      · dsimp
+        field_simp [hz]
+        unfold z
+        ring
+  · intro P Q
+    cases P <;> cases Q <;> try rfl
+    rename_i x y hx X Y hX
+    have hn (x y : ℝ) : model.negY x y = -y := by simp [negY,model]
+    by_cases h : x = X ∧ y = -Y
+    · rw [Point.add_of_Y_eq h.1 (by rw [hn]; exact h.2)]
+      simp [coordinates,constructSum,chord,h]
+    · rw [Point.add_some (show ¬(x = X ∧ y = model.negY X Y) by rwa [hn])]
+      simp only [coordinates,constructSum,chord,if_neg h]
+      by_cases hxx : x = X
+      · have hyy : y ≠ -Y := fun e => h ⟨hxx,e⟩
+        simp [slope,hn,hxx,hyy,addX,addY,negAddY,model,negY]
+        ring <;> simp
+      · simp [slope,hn,hxx,addX,addY,negAddY,model,negY]
+        ring <;> simp
+  · intro a b ⟨x,y,hx,hy⟩
+    unfold distSq at hx hy ⊢
+    have h : apexX a b = x := by unfold apexX; nlinarith
+    have hs : b^2-(apexX a b)^2 = y^2 := by rw [h]; linarith
+    unfold apexY
+    rw [Real.sq_sqrt (by rw [hs]; positivity),h]
+    constructor <;> nlinarith
+  · exact ⟨Equiv.ofBijective _ chart_bij,fun _ => rfl⟩

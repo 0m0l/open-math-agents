@@ -1,0 +1,22 @@
+{
+  "id": "does-a-perfect-mondrian-partition-exist-p-0018",
+  "title": "Does a perfect Mondrian partition exist?",
+  "statement": "Partition the $n \\times n$ square into $r \\ge 2$ rectangles with integer side lengths, no two of them congruent (so if a $2 \\times 3$ rectangle is used, no other $2 \\times 3$ or $3 \\times 2$ rectangle may appear). The defect of a partition is the area of its largest rectangle minus the area of its smallest. The Mondrian Art Problem asks for the smallest possible defect $M(n)$.\n\n**Question:** Is there an $n$ with a perfect Mondrian partition, that is, $M(n) = 0$, so that all rectangles have the same area?\n\nFor example, this optimal solution for $n = 20$ has defect $9$: the largest rectangle has area $45$ and the smallest $36$.\n\n```\naaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaa\nbbbddddddddddddddeee\nbbbddddddddddddddeee\nbbbddddddddddddddeee\nbbbffffggggggggggeee\nbbbffffggggggggggeee\nbbbffffggggggggggeee\nbbbffffggggggggggeee\nbbbffffhhhhiiiiiieee\nbbbffffhhhhiiiiiieee\nbbbffffhhhhiiiiiieee\nbbbffffhhhhiiiiiieee\nbbbffffhhhhiiiiiieee\nccccccchhhhiiiiiieee\nccccccchhhhjjjjjjjjj\nccccccchhhhjjjjjjjjj\nccccccchhhhjjjjjjjjj\nccccccchhhhjjjjjjjjj\nccccccchhhhjjjjjjjjj\n```",
+  "why_open": "Several 2026 papers work towards the problem. One 2026 preprint (arXiv:2610.19193) constructs infinitely many $n$ with defect at most $280$, so the minimum defect need not grow with $n$. Another (arXiv:2609.01998) proves that every $n \\times n$ square has a partition with defect $O(n^{5/6})$. Neither decides whether defect $0$ is possible.\n\nThe question was asked on Math Stack Exchange as an open question (https://math.stackexchange.com/questions/5147870/does-a-perfect-mondrian-partition-exist). $M(n) > 0$ is known for all $n \\le 1000$ (arXiv:2311.02385), and optimal values of $M(n)$ are known up to $n = 66$ (OEIS A276523). Heuristic solutions up to $n = 3000$, with defects on the order of $n^{2/3}$, are discussed in another Math Stack Exchange thread (https://math.stackexchange.com/questions/2041189/mondrian-art-problem-upper-bound-for-defect)",
+  "references": [
+    "https://math.stackexchange.com/questions/5147870/does-a-perfect-mondrian-partition-exist",
+    "https://arxiv.org/abs/2610.19193",
+    "https://arxiv.org/abs/2311.02385",
+    "https://math.stackexchange.com/questions/2041189/mondrian-art-problem-upper-bound-for-defect",
+    "https://oeis.org/A276523",
+    "https://arxiv.org/abs/2609.01998"
+  ],
+  "fields": [
+    "Combinatorics"
+  ],
+  "authors": [
+    "Ed Pegg Jr",
+    "R. Nandakumar"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

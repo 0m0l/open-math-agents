@@ -19,6 +19,11 @@ import { SITE_HOLD_MS, siteHolds } from "@/lib/taken-core";
  * answers from memory without a read, so the desk skips known holds before drawing (lib/deskonmain.ts pickOffMain).
  */
 export const QUEUE_BUDGET_MS = 1500;
+/** The same budget when the desk fails closed: a budget that runs out is then a 503 (nobody gets a problem), not an early
+ * handout, so waiting costs less than giving up. An isolate's first request makes about 7 reads one after the
+ * other, each a round trip to the database's region, while it may be busy with other requests (22 Dec: 13,000 answers
+ * 503 in a day). The client waits 30 s (tools/oma.sh next). */
+export const STRICT_BUDGET_MS = 5000;
 export const QUEUE_BUDGET_READS = 16;   // (10 in r3: 5 batches of 24 held paths spent it and gave a 503 on a healthy queue)
 export const _QUEUE_BUDGET_NOTE = 0;   // (6 until 21 Dec: fail closed, a spent budget is a 503, and 3 rounds + 3 extra batches read up to 8)
 export const FINAL_TTL_S = 60;
@@ -26,16 +31,21 @@ export const PATH_TTL_MS = 30_000;
 const PATH_MAX = 50_000;
 const WINDOW_SEQ_STEP_MS = 10 * 60_000;
 
-export type Budget = { deadline: number; reads: number; spent: boolean; acc?: boolean; live?: boolean; ms?: number };
+/** maxDeadline: the end of the whole request's time (app/api/desk/next REQUEST_MS): the budget never runs past it, however
+ * late it starts. why: the first thing that kept the queue from answering, for the logs: "budget" (the clock ran out),
+ * "request" (the request's own time did), "reads" (QUEUE_BUDGET_READS), "failed" (a read threw), "truncated". */
+export type Budget = { deadline: number; reads: number; spent: boolean; acc?: boolean; live?: boolean; ms?: number; maxDeadline?: number;
+  why?: "budget" | "request" | "reads" | "failed" | "truncated" };
 /**
  * A request's budget for the queue's reads. Its clock starts at the first queue check (startBudget), not when the
  * request starts (desk-fail-closed review r1 P1-C: rate limiting, stats and routing before the first check spent it, and
  * a healthy request then answered 503). `now` given: started then (tests).
  */
-export const queueBudget = (ms = QUEUE_BUDGET_MS, now?: number): Budget => ({ deadline: now === undefined ? 0 : now + ms, reads: 0, spent: false, ms });
-/** Starts the budget's clock if it has not started; its deadline. */
+export const queueBudget = (ms = QUEUE_BUDGET_MS, now?: number, maxDeadline?: number): Budget =>
+  ({ deadline: now === undefined ? 0 : Math.min(now + ms, maxDeadline ?? Infinity), reads: 0, spent: false, ms, maxDeadline });
+/** Starts the budget's clock if it has not started; its deadline (never past maxDeadline). */
 export function startBudget(b: Budget, now = Date.now()): number {
-  if (!b.deadline) b.deadline = now + (b.ms ?? QUEUE_BUDGET_MS);
+  if (!b.deadline) b.deadline = Math.min(now + (b.ms ?? QUEUE_BUDGET_MS), b.maxDeadline ?? Infinity);
   return b.deadline;
 }
 
@@ -43,13 +53,15 @@ export function startBudget(b: Budget, now = Date.now()): number {
 async function within<T>(b: Budget, f: () => Promise<T>, counted = true): Promise<T | null> {
   if (b.spent) return null;
   const left = startBudget(b) - Date.now();
-  if (left <= 0 || (counted && b.reads >= QUEUE_BUDGET_READS)) { b.spent = true; return null; }
+  const outOfTime = () => { b.spent = true; b.why ??= b.maxDeadline !== undefined && b.deadline >= b.maxDeadline ? "request" : "budget"; };
+  if (left <= 0) { outOfTime(); return null; }
+  if (counted && b.reads >= QUEUE_BUDGET_READS) { b.spent = true; b.why ??= "reads"; return null; }
   if (counted) b.reads++;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const out = new Promise<null>((res) => { timer = setTimeout(() => { b.spent = true; res(null); }, left); });
+  const out = new Promise<null>((res) => { timer = setTimeout(() => { outOfTime(); res(null); }, left); });
   const work = f();
   work.catch(() => {});   // (a read that fails after the budget ran out is not an unhandled rejection)
-  try { return await Promise.race([work, out]); } finally { clearTimeout(timer); }
+  try { return await Promise.race([work, out]); } catch (e) { b.why ??= "failed"; throw e; } finally { clearTimeout(timer); }
 }
 
 type Win = { seq: number; handle: string; receivedAt: string };
@@ -121,7 +133,10 @@ export async function readDeskHolds(paths: string[], by: string, capped: Readonl
   // path asked about; a part that could not be read is "cannot tell", never "not held"
   // strict (r4, Jannes's 20,001st pending mirror): the final holds are read up to a limit (submitstore deskFinalHolds,
   // 20,000 rows of each kind); a truncated set may miss the hold of a path asked about, so it is "cannot tell" too
-  if (strict && (!windowRead || !FINAL || FINAL.truncated || FINAL.acc !== acc || now - FINAL.at > 5 * FINAL_TTL_S * 1000)) return null;
+  // (b.acc undefined: whether the acceptance holds are on could not be read, which is not "off": a final set kept from
+  // when they were off would then pass for the answer)
+  if (strict && FINAL?.truncated) b.why ??= "truncated";
+  if (strict && (!windowRead || b.acc === undefined || !FINAL || FINAL.truncated || FINAL.acc !== acc || now - FINAL.at > 5 * FINAL_TTL_S * 1000)) return null;
   const out = new Map<string, DeskHold>();
   for (const p of ps) {
     const e = knownHold(p, by, capped, now);

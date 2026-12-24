@@ -11,44 +11,31 @@ arithmetic conditions. Since m+y is coprime to y and exceeds one, it also
 has the prime factor required for the next iteration. The least candidate
 inherits this last condition.
 -/
-namespace GreedyPrime
+section
 open OMA.S_oeis_a360209
 
-private def candidate (L : List ℕ) (m : ℕ) : Prop :=
-  0 < m ∧ m ∉ L ∧ 1 < Nat.gcd m (L.getD 1 0 + L.getD 0 0) ∧
-  Nat.gcd m (L.getD 1 0) = 1 ∧ ∃ q : ℕ, q.Prime ∧ q ∣ m + L.getD 0 0 ∧ ¬q ∣ L.getD 0 0
+def A360209cand (L : List ℕ) (m : ℕ) :=
+  0 < m ∧ m ∉ L ∧ 1 < m.gcd (L.getD 1 0 + L.getD 0 0) ∧
+  m.gcd (L.getD 1 0) = 1 ∧ ∃ q : ℕ, q.Prime ∧ q ∣ m + L.getD 0 0 ∧ ¬q ∣ L.getD 0 0
 
-private lemma choose (L : List ℕ) {p : ℕ} (hp : p.Prime)
-    (hs : p ∣ L.getD 1 0 + L.getD 0 0) (hx : ¬p ∣ L.getD 1 0) :
-    candidate L (next L) := by
-  let x := L.getD 1 0
-  let y := L.getD 0 0
-  have hy : ¬p ∣ y := fun h => hx ((Nat.dvd_add_iff_left h).mpr hs)
-  let m := p^(L.sum+1)
-  have huge : L.sum+1 < m := Nat.lt_pow_self hp.one_lt
-  have div : p ∣ m := dvd_pow_self p (by omega : L.sum+1 ≠ 0)
-  have cx : m.Coprime x := (hp.coprime_iff_not_dvd.mpr hx).pow_left _
-  have cy : m.Coprime y := (hp.coprime_iff_not_dvd.mpr hy).pow_left _
-  have sumCoprime : (m+y).Coprime y := Nat.coprime_add_self_left.mpr cy
-  obtain ⟨q,hq,hqs⟩ := Nat.exists_prime_and_dvd (show m+y ≠ 1 by omega)
-  have fresh : m ∉ L := fun h => (by have := List.le_sum_of_mem h; omega)
-  have gd : p ≤ m.gcd (x+y) := Nat.le_of_dvd
-    (Nat.gcd_pos_of_pos_left _ (by omega)) (Nat.dvd_gcd div hs)
-  have witness : candidate L m := ⟨by omega,fresh,hp.one_lt.trans_le gd,cx,
-    q,hq,hqs,fun d => hq.not_dvd_one (sumCoprime ▸ Nat.dvd_gcd hqs d)⟩
-  exact Nat.sInf_mem (s := {k | candidate L k}) ⟨m,witness⟩
+lemma A360209choose (L : List ℕ) {p : ℕ} (hp : p.Prime)
+    (hs : p ∣ L.getD 0 0 + L.getD 1 0) (hx : ¬p ∣ L.getD 1 0) :
+    A360209cand L (next L) := by
+  have := Nat.lt_pow_self (n := L.sum + 1) hp.one_lt
+  have hy := (hp.coprime_iff_not_dvd.2 fun h => hx ((Nat.dvd_add_right h).1 hs)).pow_left (L.sum + 1)
+  obtain ⟨q, hq, hqs⟩ := Nat.exists_prime_and_dvd (show p ^ (L.sum + 1) + L.getD 0 0 ≠ 1 by omega)
+  exact Nat.sInf_mem (s := {k | A360209cand L k}) ⟨_, by omega, fun h => by have := L.le_sum_of_mem h; omega,
+    hp.one_lt.trans_le (Nat.le_of_dvd (Nat.gcd_pos_of_pos_left _ (by omega))
+      (Nat.dvd_gcd (dvd_pow_self p (by omega)) (by rwa [add_comm]))),
+    (hp.coprime_iff_not_dvd.2 hx).pow_left _, q, hq, hqs,
+    fun d => hq.not_dvd_one (Nat.coprime_add_self_left.2 hy ▸ Nat.dvd_gcd hqs d)⟩
 
-private lemma all_steps (k : ℕ) : candidate (terms k) (next (terms k)) := by
-  induction k with
-  | zero => exact choose _ (p := 3) (by decide) (by decide) (by decide)
-  | succ k ih =>
-    obtain ⟨q,hq,hs,hn⟩ := ih.2.2.2.2
-    apply choose _ hq
-    · simpa [terms,List.getD,add_comm] using hs
-    · simpa [terms,List.getD] using hn
+lemma A360209steps : ∀ k, A360209cand (terms k) (next (terms k))
+  | 0 => A360209choose _ Nat.prime_three (by decide) (by decide)
+  | k + 1 => let ⟨_, hq, hs, hn⟩ := (A360209steps k).2.2.2.2
+    A360209choose _ hq hs hn
 
-end GreedyPrime
+end
 
 theorem OMA.solution : OMA.R_oeis_a360209_R1.H2 := by
-  intro k
-  exact ⟨(GreedyPrime.all_steps k).1,(GreedyPrime.all_steps k).2.1⟩
+  exact fun k => ⟨(A360209steps k).1, (A360209steps k).2.1⟩

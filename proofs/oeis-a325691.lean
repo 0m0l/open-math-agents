@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a325691
 import Mathlib
 
+open Finset
+
 /-!
 # A325691: Barker's recurrence
 
@@ -15,33 +17,33 @@ and r mod 2 has period 2, so Barker's operator (E^3 - 1)(E^2 - 1)(E^4 - 1) annih
 namespace PA325691
 
 theorem icc_range' (k X : ℕ) (f : ℕ → ℕ) :
-    ∑ i ∈ Finset.Icc k X, f i = ∑ j ∈ Finset.range (X + 1 - k), f (k + j) := by
-  rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range]
+    ∑ i ∈ Icc k X, f i = ∑ j ∈ range (X + 1 - k), f (k + j) := by
+  rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range]
 
 /-- Weighted sum over the partitions `j + i + (r - i - j)` of `r` with fixed smallest part `j`. -/
 def I3 (w : ℕ → ℕ → ℕ → ℕ) (r j : ℕ) : ℕ :=
-  ∑ u ∈ Finset.range ((r - j) / 2 + 1 - j), w j (j + u) (r - (j + u) - j)
+  ∑ u ∈ range ((r - j) / 2 + 1 - j), w j (j + u) (r - (j + u) - j)
 
 /-- Weighted sum over the partitions of `r` into 3 parts, all at least `k`. -/
 def H3 (w : ℕ → ℕ → ℕ → ℕ) (r k : ℕ) : ℕ :=
-  ∑ s ∈ Finset.range (r / 3 + 1 - k), I3 w r (k + s)
+  ∑ s ∈ range (r / 3 + 1 - k), I3 w r (k + s)
 
 theorem I3_shift (w : ℕ → ℕ → ℕ → ℕ) (r j : ℕ) :
     I3 w (r + 3) (j + 1) = I3 (fun x y z => w (x + 1) (y + 1) (z + 1)) r j := by
   unfold I3
   rw [show (r + 3 - (j + 1)) / 2 + 1 - (j + 1) = (r - j) / 2 + 1 - j by omega]
-  refine Finset.sum_congr rfl fun u hu => ?_
-  rw [Finset.mem_range] at hu
+  refine sum_congr rfl fun u hu => ?_
+  rw [mem_range] at hu
   rw [show r + 3 - (j + 1 + u) - (j + 1) = r - (j + u) - j + 1 by omega,
     show j + 1 + u = j + u + 1 by omega]
 
 theorem H3_peel (w : ℕ → ℕ → ℕ → ℕ) (r : ℕ) :
     H3 w (r + 3) 1 = H3 (fun x y z => w (x + 1) (y + 1) (z + 1)) r 1 + I3 w (r + 3) 1 := by
   unfold H3
-  rw [show (r + 3) / 3 + 1 - 1 = r / 3 + 1 - 1 + 1 by omega, Finset.sum_range_succ',
+  rw [show (r + 3) / 3 + 1 - 1 = r / 3 + 1 - 1 + 1 by omega, sum_range_succ',
     Nat.add_zero]
   congr 1
-  refine Finset.sum_congr rfl fun s _ => ?_
+  refine sum_congr rfl fun s _ => ?_
   rw [show 1 + (s + 1) = 1 + s + 1 by omega]
   exact I3_shift w r (1 + s)
 
@@ -52,9 +54,9 @@ theorem H3_congr (w w' : ℕ → ℕ → ℕ → ℕ) (r k : ℕ) (h : ∀ x y z
 theorem H3_add (f g : ℕ → ℕ → ℕ → ℕ) (r k : ℕ) :
     H3 (fun x y z => f x y z + g x y z) r k = H3 f r k + H3 g r k := by
   unfold H3 I3
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [← Finset.sum_add_distrib]
+  rw [← sum_add_distrib]
+  refine sum_congr rfl fun s _ => ?_
+  rw [← sum_add_distrib]
 
 /-- The indicator that the largest part `z` is at most `y + x`. -/
 def w (x y z : ℕ) : ℕ := if z ≤ y + x then 1 else 0
@@ -72,49 +74,49 @@ theorem I3_deg (r j : ℕ) (hj : 1 ≤ j) :
     I3 w' r j = if r % 2 = 1 ∧ 4 * j + 1 ≤ r then 1 else 0 := by
   unfold I3 w'
   split_ifs with h
-  · rw [Finset.sum_eq_single ((r - 4 * j - 1) / 2)]
+  · rw [sum_eq_single ((r - 4 * j - 1) / 2)]
     · rw [if_pos (by omega)]
     · intro b hb hne
-      rw [Finset.mem_range] at hb
+      rw [mem_range] at hb
       rw [if_neg (by omega)]
     · intro hn
       exfalso
       apply hn
-      rw [Finset.mem_range]
+      rw [mem_range]
       omega
-  · refine Finset.sum_eq_zero fun u hu => ?_
-    rw [Finset.mem_range] at hu
+  · refine sum_eq_zero fun u hu => ?_
+    rw [mem_range] at hu
     rw [if_neg (by omega)]
 
 theorem cnt (r K : ℕ) :
-    ∑ s ∈ Finset.range K, (if 4 * (1 + s) + 1 ≤ r then 1 else 0) = min K ((r - 1) / 4) := by
+    ∑ s ∈ range K, (if 4 * (1 + s) + 1 ≤ r then 1 else 0) = min K ((r - 1) / 4) := by
   induction K with
   | zero => simp
   | succ K ih =>
-    rw [Finset.sum_range_succ, ih]
+    rw [sum_range_succ, ih]
     split_ifs <;> omega
 
 theorem deg_eq (r : ℕ) : H3 w' r 1 = DD r := by
   unfold H3 DD
-  rw [Finset.sum_congr rfl fun s _ => I3_deg r (1 + s) (by omega)]
+  rw [sum_congr rfl fun s _ => I3_deg r (1 + s) (by omega)]
   by_cases hr : r % 2 = 1
   · simp only [hr, true_and]
     rw [cnt, if_pos trivial]
     omega
   · rw [if_neg hr]
-    exact Finset.sum_eq_zero fun s _ => if_neg fun h => hr h.1
+    exact sum_eq_zero fun s _ => if_neg fun h => hr h.1
 
 theorem slice (r : ℕ) : I3 w (r + 3) 1 = 1 := by
   unfold I3 w
-  rw [Finset.sum_eq_single (r / 2)]
+  rw [sum_eq_single (r / 2)]
   · rw [if_pos (by omega)]
   · intro b hb hne
-    rw [Finset.mem_range] at hb
+    rw [mem_range] at hb
     rw [if_neg (by omega)]
   · intro hn
     exfalso
     apply hn
-    rw [Finset.mem_range]
+    rw [mem_range]
     omega
 
 theorem relC (r : ℕ) : C (r + 3) = C r + DD r + 1 := by
@@ -133,7 +135,7 @@ theorem relP (r : ℕ) : Par (r + 2) = Par r := by
 theorem a_eq (n : ℕ) : OMA.S_oeis_a325691.a n = C n := by
   unfold OMA.S_oeis_a325691.a C H3
   rw [icc_range']
-  refine Finset.sum_congr rfl fun s _ => ?_
+  refine sum_congr rfl fun s _ => ?_
   unfold I3
   rw [icc_range']
   rfl

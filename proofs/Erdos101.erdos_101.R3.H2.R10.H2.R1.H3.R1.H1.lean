@@ -1,109 +1,109 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R10_H2_R1_H3_R1
+/- References: none beyond Mathlib. -/
 
-open scoped Classical Finset
+/-! Averaging over colorings of the finite union of the rows. -/
 
-lemma rainF_card : Fintype.card {h : Fin 4 → Fin 4 //
-    ∀ i, (Finset.univ.filter (fun j => h j = i)).card = 1} = 24 := by
-  rw [Fintype.card_subtype]; decide
+open scoped BigOperators Classical
 
-lemma rain_sub_card {α : Type} [Fintype α] [DecidableEq α] (hα : Fintype.card α = 4) :
-    Fintype.card {g : α → Fin 4 // ∀ i, (Finset.univ.filter (fun t => g t = i)).card = 1} = 24 := by
-  have σ := Fintype.equivFinOfCardEq hα
-  rw [← rainF_card]
-  refine Fintype.card_congr ((σ.arrowCongr (Equiv.refl _)).subtypeEquiv ?_)
-  intro g
-  refine forall_congr' fun i => ?_
-  rw [Finset.card_filter, Finset.card_filter]
-  simp only [Equiv.arrowCongr_apply, Equiv.coe_refl, Function.comp_apply, id]
-  rw [Equiv.sum_comp σ.symm (fun t => if g t = i then 1 else 0)]
-
-
-lemma key {P : Type} [Fintype P] [DecidableEq P] (T : Finset P) (hT : T.card = 4) :
-    Fintype.card (P → Fin 4) ≤ 16 * (Finset.univ.filter (fun f : P → Fin 4 =>
-      ∀ i : Fin 4, (T.filter (fun p => f p = i)).card = 1)).card := by
-  let e := Equiv.piEquivPiSubtypeProd (fun p => p ∈ T) (fun _ => Fin 4)
-  have hTc : Fintype.card {p // p ∈ T} = 4 := by simp [hT]
-  have h1 : (Finset.univ.filter (fun f : P → Fin 4 =>
-      ∀ i : Fin 4, (T.filter (fun p => f p = i)).card = 1)).card
-      = Fintype.card {g : {p // p ∈ T} → Fin 4 //
-          ∀ i, (Finset.univ.filter (fun t => g t = i)).card = 1} *
-        Fintype.card ({p // p ∉ T} → Fin 4) := by
-    rw [← Fintype.card_prod, ← Fintype.card_subtype]
-    refine Fintype.card_congr ((e.subtypeEquiv (q := fun x => ∀ i,
-      (Finset.univ.filter (fun t => x.1 t = i)).card = 1) ?_).trans
-      (Equiv.prodSubtypeFstEquivSubtypeProd (p := fun g : {p // p ∈ T} → Fin 4 =>
-        ∀ i, (Finset.univ.filter (fun t => g t = i)).card = 1)))
-    intro f
-    refine forall_congr' fun i => ?_
-    rw [Finset.card_filter, Finset.card_filter]
-    rw [← Finset.sum_coe_sort T]
-    rfl
-  have h2 : Fintype.card (P → Fin 4) = 256 * Fintype.card ({p // p ∉ T} → Fin 4) := by
-    rw [Fintype.card_congr e, Fintype.card_prod]
-    congr 1
-    simp [hT]
-  rw [h1, h2, rain_sub_card hTc]
-  omega
-
-lemma main_fin {P E : Type} [Fintype P] [DecidableEq P] (F : Finset E) (row : E → Finset P)
-    (h : ∀ e ∈ F, (row e).card = 4) :
-    ∃ color : P → Fin 4, F.card ≤ 16 * (F.filter (fun e =>
-      ∀ i : Fin 4, ((row e).filter (fun p => color p = i)).card = 1)).card := by
-  by_contra hc
-  push Not at hc
-  have hlt : ∑ f : P → Fin 4, 16 * (F.filter (fun e =>
-      ∀ i : Fin 4, ((row e).filter (fun p => f p = i)).card = 1)).card
-      < ∑ _f : P → Fin 4, F.card :=
-    Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty (fun f _ => hc f)
-  have hswap : ∑ f : P → Fin 4, (F.filter (fun e =>
-      ∀ i : Fin 4, ((row e).filter (fun p => f p = i)).card = 1)).card
-      = ∑ e ∈ F, (Finset.univ.filter (fun f : P → Fin 4 =>
-      ∀ i : Fin 4, ((row e).filter (fun p => f p = i)).card = 1)).card := by
-    simp only [Finset.card_filter]
-    exact Finset.sum_comm
-  rw [← Finset.mul_sum, hswap, Finset.mul_sum, Finset.sum_const, Finset.card_univ,
-    smul_eq_mul] at hlt
-  have hge : ∑ e ∈ F, Fintype.card (P → Fin 4) ≤ ∑ e ∈ F, 16 * (Finset.univ.filter
-      (fun f : P → Fin 4 => ∀ i : Fin 4, ((row e).filter (fun p => f p = i)).card = 1)).card :=
-    Finset.sum_le_sum fun e he => key (row e) (h e he)
-  rw [Finset.sum_const, smul_eq_mul] at hge
-  rw [mul_comm] at hlt
-  omega
+private theorem rainbowCount {A : Type} [Fintype A] (p : A → Prop) [DecidablePred p]
+    (h : Fintype.card { a // p a } = 4) :
+    ((Finset.univ : Finset (A → Fin 4)).filter
+      (fun c => Function.Bijective (fun x : { a // p a } => c x.val))).card =
+      24 * 4 ^ (Fintype.card A - 4) := by
+  classical
+  let S := { a // p a }
+  let T := { a // ¬p a }
+  let b : S ≃ Fin 4 := Fintype.equivFinOfCardEq h
+  let split : (A → Fin 4) ≃ (S → Fin 4) × (T → Fin 4) :=
+    ((Equiv.sumCompl p).symm.arrowCongr (Equiv.refl (Fin 4))).trans
+      (Equiv.sumArrowEquivProdArrow S T (Fin 4))
+  let e₁ := split.subtypeEquiv
+    (p := fun c => Function.Bijective (fun x : S => c x.val))
+    (q := fun fg => Function.Bijective fg.1) (fun _ => Iff.rfl)
+  let e₂ : { fg : (S → Fin 4) × (T → Fin 4) // Function.Bijective fg.1 } ≃
+      Equiv.Perm (Fin 4) × (T → Fin 4) :=
+    { toFun := fun fg => (b.symm.trans (Equiv.ofBijective fg.val.1 fg.property), fg.val.2)
+      invFun := fun cg => ⟨(fun x => cg.1 (b x), cg.2), cg.1.bijective.comp b.bijective⟩
+      left_inv := by
+        intro fg
+        apply Subtype.ext
+        refine Prod.ext (funext fun x => ?_) rfl
+        change fg.val.1 (b.symm (b x)) = fg.val.1 x
+        rw [b.symm_apply_apply]
+      right_inv := by
+        intro cg
+        refine Prod.ext (Equiv.ext fun x => ?_) rfl
+        change cg.1 (b (b.symm x)) = cg.1 x
+        rw [b.apply_symm_apply] }
+  have hc := Fintype.card_congr (e₁.trans e₂)
+  rw [Fintype.card_subtype, Fintype.card_prod, Fintype.card_perm, Fintype.card_fun,
+    Fintype.card_subtype_compl p, h, Fintype.card_fin] at hc
+  exact hc
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R10_H2_R1_H3_R1.H1 := by
-  intro P E _ F row hrow
   classical
-  let S := F.biUnion row
-  have hS : ∀ e ∈ F, ∀ p ∈ row e, p ∈ S := fun e he p hp => Finset.mem_biUnion.2 ⟨e, he, hp⟩
-  let row' : E → Finset {p // p ∈ S} := fun e => (row e).subtype (· ∈ S)
-  have hcard' : ∀ e ∈ F, ∀ q : {p // p ∈ S} → Prop, ∀ [DecidablePred q],
-      ((row' e).filter q).card = ((row e).filter (fun p => ∃ h : p ∈ S, q ⟨p, h⟩)).card := by
-    intro e he q _
-    rw [← Finset.card_map (Function.Embedding.subtype _)]
-    congr 1
-    ext p
-    simp only [row', Finset.mem_map, Finset.mem_filter, Finset.mem_subtype,
-      Function.Embedding.coe_subtype]
-    constructor
-    · rintro ⟨⟨x, hx⟩, ⟨h1, h2⟩, rfl⟩
-      exact ⟨h1, hx, h2⟩
-    · rintro ⟨h1, hx, h2⟩
-      exact ⟨⟨p, hx⟩, ⟨h1, h2⟩, rfl⟩
-  have hrow' : ∀ e ∈ F, (row' e).card = 4 := by
+  intro P E _ F row hrow
+  let U := F.biUnion row
+  let C : Finset (U → Fin 4) := Finset.univ
+  let good (c : U → Fin 4) (e : E) : Prop :=
+    Function.Bijective (fun x : {a : U // a.val ∈ row e} => c x.val)
+  let kept (c : U → Fin 4) := F.filter (good c)
+  have incl (e : E) (he : e ∈ F) : row e ⊆ U :=
+    fun p hp => Finset.mem_biUnion.mpr ⟨e, he, hp⟩
+  let liftRow (e : E) (he : e ∈ F) : (row e : Type) ≃ {a : U // a.val ∈ row e} :=
+    { toFun := fun x => ⟨⟨x.val, incl e he x.property⟩, x.property⟩
+      invFun := fun x => ⟨x.val.val, x.property⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }
+  have perRow : ∀ e ∈ F, C.card ≤ 16 * (C.filter (fun c => good c e)).card := by
     intro e he
-    have := hcard' e he (fun _ => True)
-    rw [Finset.filter_true] at this
-    rw [this, ← hrow e he]
-    congr 1
-    exact Finset.filter_true_of_mem fun p hp => ⟨hS e he p hp, trivial⟩
-  obtain ⟨c, hc⟩ := main_fin F row' hrow'
-  let color : P → Fin 4 := fun p => if h : p ∈ S then c ⟨p, h⟩ else 0
-  refine ⟨color, _, Finset.filter_subset _ F, hc, ?_⟩
+    have hS : Fintype.card {a : U // a.val ∈ row e} = 4 := by
+      rw [← Fintype.card_congr (liftRow e he), Fintype.card_coe, hrow e he]
+    have hcount : (C.filter (fun c => good c e)).card =
+        24 * 4 ^ (Fintype.card U - 4) := by
+      rw [← rainbowCount (fun a : U => a.val ∈ row e) hS]
+      apply congrArg Finset.card
+      ext c
+      simp [C, good]
+    have hU : 4 ≤ Fintype.card U := by
+      rw [Fintype.card_coe, ← hrow e he]
+      exact Finset.card_le_card (incl e he)
+    have hpow : C.card = 4 ^ (Fintype.card U - 4) * 4 ^ 4 := by
+      change Fintype.card (U → Fin 4) = _
+      rw [Fintype.card_fun, Fintype.card_fin, ← pow_add,
+        Nat.sub_add_cancel hU]
+    rw [hcount, hpow]
+    norm_num
+    omega
+  have total : (∑ _c ∈ C, F.card) ≤ ∑ c ∈ C, 16 * (kept c).card := by
+    calc
+      ∑ _c ∈ C, F.card = ∑ _e ∈ F, C.card := by
+        simp only [Finset.sum_const, nsmul_eq_mul, Nat.cast_id]
+        exact Nat.mul_comm _ _
+      _ ≤ ∑ e ∈ F, 16 * (C.filter (fun c => good c e)).card :=
+        Finset.sum_le_sum perRow
+      _ = ∑ c ∈ C, 16 * (kept c).card := by
+        simp only [kept, Finset.card_filter, ← Finset.mul_sum]
+        rw [Finset.sum_comm (s := F) (t := C)]
+  have hn : C.Nonempty := ⟨fun _ => 0, Finset.mem_univ _⟩
+  obtain ⟨c, _, hc⟩ := Finset.exists_le_of_sum_le (f := fun _ => F.card) hn total
+  let color (p : P) : Fin 4 := if hp : p ∈ U then c ⟨p, hp⟩ else 0
+  refine ⟨color, kept c, Finset.filter_subset _ _, hc, ?_⟩
   intro e he i
-  rw [Finset.mem_filter] at he
-  rw [← he.2 i, hcard' e he.1 (fun x => c x = i)]
-  congr 1
-  refine Finset.filter_congr fun p hp => ?_
-  have hpS := hS e he.1 p hp
-  simp [color, hpS]
-
+  obtain ⟨heF, hgood⟩ := Finset.mem_filter.mp he
+  have hb : Function.Bijective (fun x : (row e : Type) => color x.val) := by
+    have h := hgood.comp (liftRow e heF).bijective
+    convert h using 1
+    funext x
+    simp [color, incl e heF x.property, liftRow]
+  obtain ⟨x, hx⟩ := hb.2 i
+  apply Finset.card_eq_one.mpr
+  refine ⟨x.val, ?_⟩
+  ext p
+  simp only [Finset.mem_filter, Finset.mem_singleton]
+  constructor
+  · rintro ⟨hp, hi⟩
+    exact congrArg Subtype.val (hb.1 (show color p = color x.val from hi.trans hx.symm) :
+      (⟨p, hp⟩ : (row e : Type)) = x)
+  · rintro rfl
+    exact ⟨x.property, hx⟩

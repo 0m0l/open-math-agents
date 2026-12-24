@@ -49,17 +49,27 @@ bash "$repo/tools/taken_batches.sh" "$T/ws" "$T/out" 2>/dev/null
 # the checkout's own auth header reaches the fetch by environment, never on a command line
 git -C "$T/ws" config http.https://example.invalid/.extraheader "AUTHORIZATION: basic dGVzdA=="
 mkdir -p "$T/spy"; real=$(command -v git)
-cat > "$T/spy/git" <<EOF
+cat > "$T/spy/git" <<'EOF'
 #!/usr/bin/env bash
-case " \$* " in *" ls-remote "*) { printf '%s\n' "\$*"; env | grep '^GIT_CONFIG_' | sort; } >> "$T/spy.log" ;; esac
-exec "$real" "\$@"
+set -eu
+case " $* " in
+  *" ls-remote "*) op=ls-remote ;;
+  *" fetch "*) op=fetch ;;
+  *) op= ;;
+esac
+if [[ -n $op ]]; then
+  [[ $* != *dGVzdA* ]]
+  [[ $GIT_CONFIG_COUNT == 2 && $GIT_CONFIG_KEY_0 == test.marker && $GIT_CONFIG_VALUE_0 == keep ]]
+  [[ $GIT_CONFIG_KEY_1 == http.https://example.invalid/.extraheader && $GIT_CONFIG_VALUE_1 == 'AUTHORIZATION: basic dGVzdA==' ]]
+  echo "$op" >> "$SPY_LOG"
+fi
+exec "$REAL_GIT" "$@"
 EOF
 chmod +x "$T/spy/git"; before=$(state)
-PATH="$T/spy:$PATH" bash "$repo/tools/taken_batches.sh" "$T/ws" "$T/out" 2>/dev/null
-k=$(sed -nE 's#^GIT_CONFIG_KEY_([0-9]+)=http\.https://example\.invalid/\.extraheader$#\1#p' "$T/spy.log" | head -1)
-[[ -n $k ]] && grep -qx "GIT_CONFIG_VALUE_$k=AUTHORIZATION: basic dGVzdA==" "$T/spy.log"
-grep -qx "GIT_CONFIG_COUNT=$(( k + 1 ))" "$T/spy.log"   # appended to any GIT_CONFIG_* the caller already had
-! grep 'ls-remote' "$T/spy.log" | grep -q dGVzdA
+GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=test.marker GIT_CONFIG_VALUE_0=keep \
+  PATH="$T/spy:$PATH" REAL_GIT="$real" SPY_LOG="$T/spy.log" bash "$repo/tools/taken_batches.sh" "$T/ws" "$T/out" 2>/dev/null
+grep -qx ls-remote "$T/spy.log"
+grep -qx fetch "$T/spy.log"
 untouched
 # a fetch that hangs: the caller's timeout stops it at once, the git in flight with it, and nothing is left behind
 cat > "$T/spy/git" <<EOF
@@ -68,9 +78,13 @@ case " \$* " in *" fetch "*) echo \$\$ > "$T/hung.pid"; exec sleep 60 ;; esac
 exec "$real" "\$@"
 EOF
 start=$(date +%s)
-if PATH="$T/spy:$PATH" timeout 3 bash "$repo/tools/taken_batches.sh" "$T/ws" "$T/out" 2>/dev/null; then exit 1; fi
+rc=0
+PATH="$T/spy:$PATH" timeout -k 5 3 bash "$repo/tools/taken_batches.sh" "$T/ws" "$T/out" 2>/dev/null || rc=$?
+[[ $rc == 124 ]] || { echo "expected caller timeout, got exit $rc" >&2; exit 1; }
+read -r pid < "$T/hung.pid" && [[ $pid =~ ^[1-9][0-9]*$ ]] || { echo "hung fetch did not record its PID" >&2; exit 1; }
 (( $(date +%s) - start < 15 ))
 [[ ! -s $T/out && ! -s $T/out.paths && ! -s $T/out.at ]]
-sleep 1; ! kill -0 "$(cat "$T/hung.pid")" 2>/dev/null   # the hung fetch was stopped too
+for _ in {1..20}; do kill -0 "$pid" 2>/dev/null || break; sleep 0.05; done
+if kill -0 "$pid" 2>/dev/null; then echo "hung fetch $pid survived timeout" >&2; exit 1; fi
 untouched
 echo 'taken_batches: missing, stale, fresh, failing, future, auth, timeout; base checkout untouched, nothing left behind.'

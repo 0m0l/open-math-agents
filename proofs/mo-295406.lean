@@ -1,248 +1,103 @@
 import OMAStatements.S_mo_295406
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.FinCases
+import Mathlib
 
-namespace OMA.P_mo_295406
+-- Problem: mo-295406
+-- Upstream: https://mathoverflow.net/questions/295406
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-open OMA.S_mo_295406
 
-private theorem frobenius_disc_neg :
-    ∀ (p : ℕ) (a : ℤ), Nat.Prime p → a ^ 2 ≤ 4 * (p : ℤ) → a ^ 2 < 4 * (p : ℤ) := by
-  intro p a hp hle
-  rcases lt_or_eq_of_le hle with hlt | heq
-  · exact hlt
-  · exfalso
-    have hnat : a.natAbs * a.natAbs = 4 * p := by
-      have h1 : ((a.natAbs : ℤ) ^ 2) = 4 * (p : ℤ) := by
-        rw [Int.natAbs_sq]
-        exact heq
-      have h2 : a.natAbs ^ 2 = 4 * p := by exact_mod_cast h1
-      simpa [sq] using h2
-    have heven : 2 ∣ a.natAbs := by
-      by_contra hodd
-      have hmod : a.natAbs % 2 = 1 := by omega
-      have hsq : (a.natAbs * a.natAbs) % 2 = 1 := by
-        rw [Nat.mul_mod, hmod]
-      omega
-    rcases heven with ⟨k, hk⟩
-    have hkp : k * k = p := by
-      rw [hk] at hnat
-      nlinarith
-    have hdvd : k ∣ p := ⟨k, hkp.symm⟩
-    rcases hp.eq_one_or_self_of_dvd k hdvd with hk1 | hkp'
-    · subst hk1
-      have hp1 : p = 1 := by omega
-      exact hp.ne_one hp1
-    · subst hkp'
-      have h2 : 2 ≤ k := hp.two_le
-      nlinarith
 
-private theorem frobenius_indep :
-    ∀ {R : Type} [Ring R] [CharZero R] (p : ℕ) (a : ℤ) (π : R),
-      Nat.Prime p → a ^ 2 ≤ 4 * (p : ℤ) →
-      π * π - (a : R) * π + (p : R) = 0 →
-      (∀ m n : ℤ, (m : R) + (n : R) * π = 0 → m = 0 ∧ n = 0) ∧
-      ZLinearIndep4 (nsFrobClasses π) := by
-  intro R _ _ p a π hp hle hchar
-  have hlt : a ^ 2 < 4 * (p : ℤ) := frobenius_disc_neg p a hp hle
-  have hpair : ∀ m n : ℤ, (m : R) + (n : R) * π = 0 → m = 0 ∧ n = 0 := by
-    intro m n hlin
-    have hnp : (n : R) * π = -(m : R) := eq_neg_of_add_eq_zero_right hlin
-    have hcomm : π * (n : R) = (n : R) * π := (Int.cast_commute n π).symm.eq
-    have hquad_R : ((m ^ 2 + a * m * n + (p : ℤ) * n ^ 2 : ℤ) : R) = 0 := by
-      have h0 : (n : R) * (n : R) * (π * π - (a : R) * π + (p : R)) = 0 := by
-        rw [hchar, mul_zero]
-      have h1 : (n : R) * (n : R) * (π * π - (a : R) * π + (p : R)) =
-          ((n : R) * π) * ((n : R) * π) - (a : R) * (n : R) * ((n : R) * π) +
-            (p : R) * ((n : R) * (n : R)) := by
-        have hpa : (n : R) * (n : R) * (π * π) = ((n : R) * π) * ((n : R) * π) := by
-          calc (n : R) * (n : R) * (π * π)
-              = (n : R) * ((n : R) * π) * π := by simp only [mul_assoc]
-            _ = (n : R) * (π * (n : R)) * π := by rw [← hcomm]
-            _ = ((n : R) * π) * ((n : R) * π) := by simp only [mul_assoc]
-        have hpb : (n : R) * (n : R) * ((a : R) * π) = (a : R) * (n : R) * ((n : R) * π) := by
-          have ha : (n : R) * (a : R) = (a : R) * (n : R) := by
-            rw [← Int.cast_mul, ← Int.cast_mul, mul_comm]
-          calc (n : R) * (n : R) * ((a : R) * π)
-              = (n : R) * ((n : R) * (a : R)) * π := by simp only [mul_assoc]
-            _ = (n : R) * ((a : R) * (n : R)) * π := by rw [ha]
-            _ = ((n : R) * (a : R)) * ((n : R) * π) := by simp only [mul_assoc]
-            _ = (a : R) * (n : R) * ((n : R) * π) := by rw [ha]
-        have hpc : (n : R) * (n : R) * (p : R) = (p : R) * ((n : R) * (n : R)) := by
-          rw [← Int.cast_mul, ← Int.cast_natCast, ← Int.cast_mul, ← Int.cast_mul, mul_comm]
-        rw [mul_add, mul_sub, hpa, hpb, hpc]
-      rw [h1, hnp] at h0
-      have h2 : (-(m : R)) * (-(m : R)) - (a : R) * (n : R) * (-(m : R)) +
-          (p : R) * ((n : R) * (n : R)) = ((m ^ 2 + a * m * n + (p : ℤ) * n ^ 2 : ℤ) : R) := by
-        simp only [neg_mul, mul_neg, neg_neg, sub_neg_eq_add]
-        push_cast
-        have hmn : (a : R) * (n : R) * (m : R) = (a : R) * (m : R) * (n : R) := by
-          rw [mul_assoc, ← Int.cast_mul, mul_comm n m, Int.cast_mul, ← mul_assoc]
-        rw [hmn, sq, sq]
-      rw [← h2]
-      exact h0
-    have hquad_Z : m ^ 2 + a * m * n + (p : ℤ) * n ^ 2 = 0 := Int.cast_eq_zero.mp hquad_R
-    have hcomp : (2 * m + a * n) ^ 2 + (4 * (p : ℤ) - a ^ 2) * n ^ 2 = 0 := by
-      nlinarith
-    have hn0 : n = 0 := by
-      by_contra hn
-      have hn2 : 0 < n ^ 2 := by positivity
-      have hterm1 : 0 ≤ (2 * m + a * n) ^ 2 := sq_nonneg _
-      have hterm2 : 0 < (4 * (p : ℤ) - a ^ 2) * n ^ 2 := by nlinarith
-      linarith
-    subst hn0
-    have hmR : (m : R) = 0 := by
-      simpa using hlin
-    exact ⟨Int.cast_eq_zero.mp hmR, rfl⟩
-  refine ⟨hpair, ?_⟩
-  intro c hsum
-  rw [Fin.sum_univ_four] at hsum
-  simp only [nsFrobClasses, Prod.smul_mk, Prod.mk_add_mk, zsmul_eq_mul,
-    mul_zero, mul_one, add_zero, zero_add, Int.cast_id, Prod.mk_eq_zero] at hsum
-  rcases hsum with ⟨hc0, hc1, hc23⟩
-  have h23 : c 2 = 0 ∧ c 3 = 0 := hpair (c 2) (c 3) hc23
+theorem OMA.aux1 (p : ℕ) (a : ℤ) (hp : Nat.Prime p) (h : a ^ 2 ≤ 4 * (p : ℤ)) :
+    a ^ 2 < 4 * (p : ℤ) := by
+  refine lt_of_le_of_ne h fun he => ?_
+  have h2 : (2 : ℤ) ∣ a := by
+    apply Int.prime_two.dvd_of_dvd_pow (n := 2)
+    exact ⟨2 * p, by rw [he]; ring⟩
+  obtain ⟨b, rfl⟩ := h2
+  have hb : (p : ℤ) = b * b := by nlinarith
+  exact (Nat.prime_iff_prime_int.mp hp).irreducible.not_isSquare ⟨b, hb⟩
+
+theorem OMA.aux2 {R : Type} [Ring R] [CharZero R] (p : ℕ) (a : ℤ) (π : R)
+    (hp : Nat.Prime p) (h : a ^ 2 ≤ 4 * (p : ℤ))
+    (hπ : π * π - (a : R) * π + (p : R) = 0) (m n : ℤ)
+    (hmn : (m : R) + (n : R) * π = 0) : m = 0 ∧ n = 0 := by
+  have hlt := OMA.aux1 p a hp h
+  have e : (n : R) * π = -(m : R) := by
+    rw [eq_neg_iff_add_eq_zero, add_comm]; exact hmn
+  have c : π * (n : R) = (n : R) * π := (Int.cast_commute n π).eq.symm
+  have c2 : (n : R) * (a : R) = (a : R) * (n : R) := (Int.cast_commute n (a : R)).eq
+  have e1 : (n : R) * (n : R) * (π * π) = (m : R) * (m : R) := by
+    calc (n : R) * (n : R) * (π * π) = (n : R) * ((n : R) * π) * π := by simp only [mul_assoc]
+      _ = (n : R) * (π * (n : R)) * π := by rw [c]
+      _ = ((n : R) * π) * ((n : R) * π) := by simp only [mul_assoc]
+      _ = (m : R) * (m : R) := by rw [e, neg_mul_neg]
+  have e2 : (n : R) * (n : R) * ((a : R) * π) = -((n : R) * (a : R) * (m : R)) := by
+    calc (n : R) * (n : R) * ((a : R) * π) = (n : R) * ((n : R) * (a : R)) * π := by
+          simp only [mul_assoc]
+      _ = (n : R) * ((a : R) * (n : R)) * π := by rw [c2]
+      _ = (n : R) * (a : R) * ((n : R) * π) := by simp only [mul_assoc]
+      _ = _ := by rw [e, mul_neg]
+  have key : ((m * m + n * a * m + n * n * p : ℤ) : R) = 0 := by
+    push_cast
+    have := congrArg (fun t => (n : R) * (n : R) * t) hπ
+    simp only [mul_add, mul_sub, mul_zero] at this
+    rw [e1, e2, sub_neg_eq_add] at this
+    exact this
+  have k : m * m + n * a * m + n * n * p = 0 := by exact_mod_cast key
+  have hn : n = 0 := by
+    by_contra hn
+    have : 0 < n ^ 2 := by positivity
+    nlinarith [sq_nonneg (2 * m + a * n), mul_pos this (sub_pos.mpr hlt)]
+  subst hn
+  refine ⟨?_, rfl⟩
+  simpa using k
+
+theorem OMA.aux3 {R : Type} [Ring R] [CharZero R] (p : ℕ) (a : ℤ) (π : R)
+    (hp : Nat.Prime p) (h : a ^ 2 ≤ 4 * (p : ℤ))
+    (hπ : π * π - (a : R) * π + (p : R) = 0) :
+    OMA.S_mo_295406.ZLinearIndep4 (OMA.S_mo_295406.nsFrobClasses π) := by
+  intro c hc
+  rw [Fin.sum_univ_four] at hc
+  change c 0 • ((1, 0, 0) : ℤ × ℤ × R) + c 1 • ((0, 1, 0) : ℤ × ℤ × R)
+    + c 2 • ((0, 0, 1) : ℤ × ℤ × R) + c 3 • ((0, 0, π) : ℤ × ℤ × R) = 0 at hc
+  simp only [Prod.smul_mk, Prod.mk_add_mk, Prod.mk_eq_zero, smul_zero, add_zero, zero_add,
+    zsmul_eq_mul, mul_one, mul_zero, Int.cast_id] at hc
+  obtain ⟨h0, h1, h2⟩ := hc
+  obtain ⟨h2, h3⟩ := OMA.aux2 p a π hp h hπ _ _ h2
   intro i
   fin_cases i
-  · exact hc0
-  · exact hc1
-  · exact h23.1
-  · exact h23.2
+  · exact h0
+  · exact h1
+  · exact h2
+  · exact h3
 
-private def det3 (u v w : Fin 3 → ℤ) : ℤ :=
-  u 0 * (v 1 * w 2 - v 2 * w 1) -
-  u 1 * (v 0 * w 2 - v 2 * w 0) +
-  u 2 * (v 0 * w 1 - v 1 * w 0)
+theorem OMA.aux4 {M : Type} [AddCommGroup M] (w : Fin 4 → M)
+    (hw : OMA.S_mo_295406.ZLinearIndep4 w) :
+    ¬ ∃ φ : (Fin 3 → ℤ) →+ M, Function.Surjective φ := by
+  rintro ⟨φ, hφ⟩
+  choose v hv using fun i => hφ (w i)
+  have hl : LinearIndependent ℤ v := by
+    rw [Fintype.linearIndependent_iff]
+    intro g hg
+    apply hw g
+    have := congrArg φ hg
+    simpa only [map_sum, map_zsmul, hv, map_zero] using this
+  have := hl.fintype_card_le_finrank
+  simp at this
 
-private theorem exists_nontrivial_relation_z3 (v : Fin 4 → (Fin 3 → ℤ)) :
-    ∃ c : Fin 4 → ℤ, (∃ i : Fin 4, c i ≠ 0) ∧ (∑ i : Fin 4, c i • v i) = 0 := by
-  let M0 := det3 (v 1) (v 2) (v 3)
-  let M1 := -det3 (v 0) (v 2) (v 3)
-  let M2 := det3 (v 0) (v 1) (v 3)
-  let M3 := -det3 (v 0) (v 1) (v 2)
-  by_cases hM : M0 ≠ 0 ∨ M1 ≠ 0 ∨ M2 ≠ 0 ∨ M3 ≠ 0
-  · refine ⟨![M0, M1, M2, M3], ?_, ?_⟩
-    · rcases hM with h | h | h | h
-      · exact ⟨0, h⟩
-      · exact ⟨1, h⟩
-      · exact ⟨2, h⟩
-      · exact ⟨3, h⟩
-    · ext j
-      rw [Fin.sum_univ_four]
-      fin_cases j <;> simp [M0, M1, M2, M3, det3] <;> ring
-  · push Not at hM
-    have hdet012 : det3 (v 0) (v 1) (v 2) = 0 := by linarith [hM.2.2.2]
-    let d01 := v 0 0 * v 1 1 - v 0 1 * v 1 0
-    let d02 := v 0 0 * v 1 2 - v 0 2 * v 1 0
-    let d12 := v 0 1 * v 1 2 - v 0 2 * v 1 1
-    by_cases hd01 : d01 ≠ 0
-    · refine ⟨![v 1 0 * v 2 1 - v 1 1 * v 2 0, -(v 0 0 * v 2 1 - v 0 1 * v 2 0), d01, 0],
-        ⟨2, hd01⟩, ?_⟩
-      ext j
-      rw [Fin.sum_univ_four]
-      fin_cases j <;> simp [d01]
-      · ring
-      · ring
-      · dsimp only [det3] at hdet012; linarith
-    · by_cases hd02 : d02 ≠ 0
-      · refine ⟨![v 1 0 * v 2 2 - v 1 2 * v 2 0, -(v 0 0 * v 2 2 - v 0 2 * v 2 0), d02, 0],
-          ⟨2, hd02⟩, ?_⟩
-        ext j
-        rw [Fin.sum_univ_four]
-        fin_cases j <;> simp [d02]
-        · ring
-        · dsimp only [det3] at hdet012; linarith
-        · ring
-      · by_cases hd12 : d12 ≠ 0
-        · refine ⟨![v 1 1 * v 2 2 - v 1 2 * v 2 1, -(v 0 1 * v 2 2 - v 0 2 * v 2 1), d12, 0],
-            ⟨2, hd12⟩, ?_⟩
-          ext j
-          rw [Fin.sum_univ_four]
-          fin_cases j <;> simp [d12]
-          · dsimp only [det3] at hdet012; linarith
-          · ring
-          · ring
-        · push Not at hd01 hd02 hd12
-          by_cases hv0 : v 0 0 ≠ 0
-          · refine ⟨![v 1 0, -v 0 0, 0, 0], ⟨1, neg_ne_zero.mpr hv0⟩, ?_⟩
-            ext j
-            rw [Fin.sum_univ_four]
-            fin_cases j <;> simp <;> dsimp only [d01, d02] at hd01 hd02 <;> linarith
-          · by_cases hv1 : v 0 1 ≠ 0
-            · refine ⟨![v 1 1, -v 0 1, 0, 0], ⟨1, neg_ne_zero.mpr hv1⟩, ?_⟩
-              ext j
-              rw [Fin.sum_univ_four]
-              fin_cases j <;> simp <;> dsimp only [d01, d12] at hd01 hd12 <;> linarith
-            · by_cases hv2 : v 0 2 ≠ 0
-              · refine ⟨![v 1 2, -v 0 2, 0, 0], ⟨1, neg_ne_zero.mpr hv2⟩, ?_⟩
-                ext j
-                rw [Fin.sum_univ_four]
-                fin_cases j <;> simp <;> dsimp only [d02, d12] at hd02 hd12 <;> linarith
-              · push Not at hv0 hv1 hv2
-                refine ⟨![1, 0, 0, 0], ⟨0, one_ne_zero⟩, ?_⟩
-                ext j
-                rw [Fin.sum_univ_four]
-                fin_cases j <;> simp [hv0, hv1, hv2]
-
-private theorem no_surjection_z3_to_indep4 :
-    ∀ {M : Type} [AddCommGroup M] (w : Fin 4 → M),
-      ZLinearIndep4 w →
-      ¬ ∃ φ : (Fin 3 → ℤ) →+ M, Function.Surjective φ := by
-  intro M _ w hindep ⟨φ, hsurj⟩
-  let v : Fin 4 → (Fin 3 → ℤ) := fun i => Classical.choose (hsurj (w i))
-  have hv : ∀ i : Fin 4, φ (v i) = w i := fun i => Classical.choose_spec (hsurj (w i))
-  obtain ⟨c, ⟨i₀, hi₀⟩, hrel⟩ := exists_nontrivial_relation_z3 v
-  have hmap : (∑ i : Fin 4, c i • w i) = 0 := by
-    calc (∑ i : Fin 4, c i • w i)
-        = ∑ i : Fin 4, φ (c i • v i) := by
-            refine Finset.sum_congr rfl ?_
-            intro i _
-            rw [map_zsmul, hv i]
-      _ = φ (∑ i : Fin 4, c i • v i) := (map_sum φ _ _).symm
-      _ = φ 0 := by rw [hrel]
-      _ = 0 := map_zero φ
-  exact hi₀ (hindep c hmap i₀)
-
-private theorem ns_specialization_never_surjective :
-    ∀ {R : Type} [Ring R] [CharZero R] (p : ℕ) (a : ℤ) (π : R),
-      Nat.Prime p → a ^ 2 ≤ 4 * (p : ℤ) →
-      π * π - (a : R) * π + (p : R) = 0 →
-      ¬ ∃ φ : (Fin 3 → ℤ) →+ (ℤ × ℤ × R), Function.Surjective φ := by
-  intro R _ _ p a π hp hle hchar
-  exact no_surjection_z3_to_indep4 (nsFrobClasses π) (frobenius_indep p a π hp hle hchar).2
-
-private theorem e11_verification :
-    (¬ ∃ z : ℤ, (-4096 : ℚ) / 11 = (z : ℚ)) ∧
-    traceE11 2 = -2 ∧ traceE11 3 = -1 ∧ traceE11 5 = 1 ∧ traceE11 7 = -2 ∧
-    traceE11 2 ^ 2 < 4 * 2 ∧ traceE11 3 ^ 2 < 4 * 3 ∧
-    traceE11 5 ^ 2 < 4 * 5 ∧ traceE11 7 ^ 2 < 4 * 7 := by
-  refine ⟨?_, by decide, by decide, by decide, by decide,
-    by decide, by decide, by decide, by decide⟩
-  rintro ⟨z, hz⟩
-  have h1 : ((-4096 : ℤ) : ℚ) = ((11 * z : ℤ) : ℚ) := by
-    push_cast
-    linarith
-  have h2 : (-4096 : ℤ) = 11 * z := Int.cast_inj.mp h1
-  omega
-
-private theorem k3_parity_obstruction :
-    ∀ (d m_plus m_minus r_cyc r_noncyc : ℕ),
-      m_plus + m_minus + 2 * r_cyc + 2 * r_noncyc = 2 * d →
-      Even (m_plus + m_minus + 2 * r_cyc) ∧
-      ∀ (ρ_odd : ℕ), Odd ρ_odd → m_plus + m_minus + 2 * r_cyc ≠ ρ_odd := by
-  intro d m_plus m_minus r_cyc r_noncyc hsum
-  have heven : Even (m_plus + m_minus + 2 * r_cyc) := ⟨d - r_noncyc, by omega⟩
-  refine ⟨heven, ?_⟩
-  rintro ρ_odd ⟨k, hk⟩ heq
-  omega
-
-end OMA.P_mo_295406
-
-theorem OMA.solution : type_of% @OMA.S_mo_295406.main :=
-  ⟨OMA.P_mo_295406.frobenius_disc_neg,
-   OMA.P_mo_295406.frobenius_indep,
-   OMA.P_mo_295406.no_surjection_z3_to_indep4,
-   OMA.P_mo_295406.ns_specialization_never_surjective,
-   OMA.P_mo_295406.e11_verification,
-   OMA.P_mo_295406.k3_parity_obstruction⟩
+theorem OMA.solution : type_of% @OMA.S_mo_295406.main := by
+  refine ⟨OMA.aux1, ?_, OMA.aux4, ?_, ⟨?_, ?_⟩, ?_⟩
+  · intro R _ _ p a π hp h hπ
+    exact ⟨OMA.aux2 p a π hp h hπ, OMA.aux3 p a π hp h hπ⟩
+  · intro R _ _ p a π hp h hπ
+    exact OMA.aux4 _ (OMA.aux3 p a π hp h hπ)
+  · rintro ⟨z, hz⟩
+    have h : (-4096 : ℚ) = 11 * z := by linarith
+    have h' : (-4096 : ℤ) = 11 * z := by exact_mod_cast h
+    omega
+  · decide +kernel
+  · intro d m1 m2 r s h
+    have he : Even (m1 + m2 + 2 * r) := ⟨d - s, by omega⟩
+    refine ⟨he, fun q hq e => ?_⟩
+    rw [e] at he
+    exact (Nat.not_even_iff_odd.mpr hq) he

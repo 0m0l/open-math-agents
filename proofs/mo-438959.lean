@@ -1,88 +1,45 @@
 import OMAStatements.S_mo_438959
 
-open OMA.S_mo_438959
+open Finset OMA.S_mo_438959
 
 theorem OMA.solution : type_of% @OMA.S_mo_438959.main := by
   intro n i j
-  refine ⟨?_, ?_, ?_⟩
-  · rintro rfl
-    have h : mappingSet n i i = {{i}} := by
-      ext S
-      simp only [mappingSet, Finset.mem_filter, Finset.mem_powerset, Finset.subset_univ, true_and,
-        Finset.mem_singleton]
-      constructor
-      · intro ⟨hi, _, hle⟩
-        ext x
-        simp only [Finset.mem_singleton]
-        exact ⟨fun hx => le_antisymm (hle x hx).2 (hle x hx).1, fun hx => hx ▸ hi⟩
-      · rintro rfl
-        exact ⟨Finset.mem_singleton_self i, Finset.mem_singleton_self i, fun x hx => by
-          rw [Finset.mem_singleton.mp hx]; exact ⟨le_rfl, le_rfl⟩⟩
-    rw [h, Finset.card_singleton]
-  · intro hij
-    let f : Finset (Fin n) → Finset (Fin n) := fun T => insert i (insert j T)
-    have himg : mappingSet n i j = (Finset.Ioo i j).powerset.image f := by
-      ext S
-      simp only [mappingSet, Finset.mem_filter, Finset.mem_powerset, Finset.subset_univ, true_and,
-        Finset.mem_image]
-      constructor
-      · intro ⟨hi, hj, hle⟩
-        refine ⟨(S.erase i).erase j, ?_, ?_⟩
-        · intro x hx
-          simp only [Finset.mem_erase] at hx
-          simp only [Finset.mem_Ioo]
-          exact ⟨lt_of_le_of_ne (hle x hx.2.2).1 (Ne.symm hx.2.1),
-            lt_of_le_of_ne (hle x hx.2.2).2 hx.1⟩
-        · ext x
-          simp only [f, Finset.mem_insert, Finset.mem_erase]
-          constructor
-          · rintro (rfl | rfl | ⟨_, _, hx⟩)
-            · exact hi
-            · exact hj
-            · exact hx
-          · intro hx
-            by_cases hxi : x = i
-            · exact Or.inl hxi
-            · by_cases hxj : x = j
-              · exact Or.inr (Or.inl hxj)
-              · exact Or.inr (Or.inr ⟨hxj, hxi, hx⟩)
-      · rintro ⟨T, hT, rfl⟩
-        refine ⟨Finset.mem_insert_self i _,
-          Finset.mem_insert_of_mem (Finset.mem_insert_self j _), ?_⟩
-        intro x hx
-        simp only [f, Finset.mem_insert] at hx
-        rcases hx with rfl | rfl | hx
-        · exact ⟨le_rfl, hij.le⟩
-        · exact ⟨hij.le, le_rfl⟩
-        · have hmem := Finset.mem_Ioo.mp (hT hx)
-          exact ⟨hmem.1.le, hmem.2.le⟩
-    have hinj : Set.InjOn f ((Finset.Ioo i j).powerset : Set (Finset (Fin n))) := by
-      intro T₁ hT₁ T₂ hT₂ heq
-      simp only [Finset.mem_coe, Finset.mem_powerset] at hT₁ hT₂
+  have count (h : i ≤ j) :
+      (mappingSet n i j).card = 2 ^ (j.val - i.val - 1) := by
+    rw [← Fin.card_Ioo i j, ← card_powerset]
+    refine card_bij' (fun s _ => (s.erase i).erase j) (fun s _ => insert i (insert j s)) ?_ ?_ ?_ ?_
+    · intro s hs
+      obtain ⟨_, _, _, hb⟩ := mem_filter.mp hs
+      apply mem_powerset.mpr
+      intro x hx
+      simp only [mem_erase] at hx
+      obtain ⟨hl, hu⟩ := hb x hx.2.2
+      exact mem_Ioo.mpr ⟨lt_of_le_of_ne hl hx.2.1.symm, lt_of_le_of_ne hu hx.1⟩
+    · intro s hs
+      unfold mappingSet
+      refine mem_filter.mpr ⟨mem_powerset.mpr (subset_univ _), by simp, by simp, ?_⟩
+      intro x hx
+      simp only [mem_insert] at hx
+      rcases hx with rfl | rfl | hx
+      · exact ⟨le_rfl, h⟩
+      · exact ⟨h, le_rfl⟩
+      · exact (mem_Ioo.mp (mem_powerset.mp hs hx)).imp LT.lt.le LT.lt.le
+    · intro s hs
+      obtain ⟨_, hi, hj, _⟩ := mem_filter.mp hs
       ext x
-      constructor
-      · intro hx
-        have hmem := Finset.mem_Ioo.mp (hT₁ hx)
-        have hx' : x ∈ f T₂ := heq ▸ Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hx)
-        simp only [f, Finset.mem_insert] at hx'
-        rcases hx' with rfl | rfl | hx'
-        · exact absurd hmem.1 (lt_irrefl _)
-        · exact absurd hmem.2 (lt_irrefl _)
-        · exact hx'
-      · intro hx
-        have hmem := Finset.mem_Ioo.mp (hT₂ hx)
-        have hx' : x ∈ f T₁ := heq.symm ▸ Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hx)
-        simp only [f, Finset.mem_insert] at hx'
-        rcases hx' with rfl | rfl | hx'
-        · exact absurd hmem.1 (lt_irrefl _)
-        · exact absurd hmem.2 (lt_irrefl _)
-        · exact hx'
-    rw [himg, Finset.card_image_of_injOn hinj, Finset.card_powerset, Fin.card_Ioo]
-  · intro hji
-    have h : mappingSet n i j = ∅ := by
-      ext S
-      simp only [mappingSet, Finset.mem_filter, Finset.mem_powerset, Finset.subset_univ, true_and,
-        Finset.notMem_empty, iff_false]
-      intro ⟨hi, _, hle⟩
-      exact not_le.mpr hji (hle i hi).2
-    rw [h, Finset.card_empty]
+      simp only [mem_insert, mem_erase]
+      grind
+    · intro s hs
+      ext x
+      have hb (hx : x ∈ s) := mem_Ioo.mp (mem_powerset.mp hs hx)
+      simp only [mem_insert, mem_erase]
+      grind
+  refine ⟨?_, fun h => count h.le, ?_⟩
+  · rintro rfl
+    simp [count le_rfl]
+  · intro h
+    apply card_eq_zero.mpr
+    apply eq_empty_of_forall_notMem
+    intro s hs
+    obtain ⟨_, hi, _, hb⟩ := mem_filter.mp hs
+    exact h.not_ge (hb i hi).2

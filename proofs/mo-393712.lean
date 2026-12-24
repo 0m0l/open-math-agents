@@ -4,17 +4,12 @@ open OMA.S_mo_393712
 
 theorem OMA.solution : type_of% @OMA.S_mo_393712.main := by
   intro G _ _ v hv k ξ η
-  have hterm : ∀ l : G,
-      star (twistedLeftReg v k ξ l) * twistedLeftReg v k η l =
-        star (ξ (k⁻¹ * l)) * η (k⁻¹ * l) := by
-    intro l
-    simp only [twistedLeftReg, star_mul']
-    have h1 : star (v (l⁻¹, k)) * v (l⁻¹, k) = 1 := by
-      rw [Complex.star_def, Complex.conj_mul', hv, Complex.ofReal_one, one_pow]
-    calc
-      star (v (l⁻¹, k)) * star (ξ (k⁻¹ * l)) * (v (l⁻¹, k) * η (k⁻¹ * l))
-          = (star (v (l⁻¹, k)) * v (l⁻¹, k)) * (star (ξ (k⁻¹ * l)) * η (k⁻¹ * l)) := by
-            simp only [mul_left_comm, mul_assoc]
-      _ = star (ξ (k⁻¹ * l)) * η (k⁻¹ * l) := by rw [h1, one_mul]
-  simp_rw [hterm]
-  exact Fintype.sum_equiv (Equiv.mulLeft k⁻¹) _ _ (fun _ => rfl)
+  refine Eq.trans ?_ (Equiv.sum_comp (Equiv.mulLeft k⁻¹) (fun l => star (ξ l) * η l))
+  apply Finset.sum_congr rfl
+  intro l _
+  have h : star (v (l⁻¹, k)) * v (l⁻¹, k) = 1 := by
+    rw [mul_comm, Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq,
+      hv, one_pow, Complex.ofReal_one]
+  rw [twistedLeftReg, twistedLeftReg, star_mul, mul_assoc, ← mul_assoc (star (v (l⁻¹, k))),
+    h, one_mul]
+  rfl

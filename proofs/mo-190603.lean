@@ -1,90 +1,92 @@
 import OMAStatements.S_mo_190603
 
-open OMA.S_mo_190603 CategoryTheory
+open CategoryTheory
+
+open OMA.S_mo_190603
 
 theorem OMA.solution : type_of% @OMA.S_mo_190603.main := by
-  intro C _ J G P act hcomm hone hmul hnat htors hloc hGsh hPsep
-  have hGcomp : ∀ {X Y Z : C} (r : Y ⟶ X) (f : Z ⟶ Y) (g : G.obj (Opposite.op X)),
-      G.map (f ≫ r).op g = G.map f.op (G.map r.op g) := by
-    intro X Y Z r f g
-    rw [op_comp, Functor.map_comp]
-    rfl
-  have hinv : ∀ Y (p : P.obj (Opposite.op Y)) (g : G.obj (Opposite.op Y)),
-      act Y (act Y p g) g⁻¹ = p := by
-    intro Y p g
-    rw [hmul, mul_inv_cancel, hone]
-  have hinv' : ∀ Y (p : P.obj (Opposite.op Y)) (g : G.obj (Opposite.op Y)),
-      act Y (act Y p g⁻¹) g = p := by
-    intro Y p g
-    rw [hmul, inv_mul_cancel, hone]
-  let perm : ∀ Y, G.obj (Opposite.op Y) → Equiv.Perm (P.obj (Opposite.op Y)) := fun Y k =>
-    { toFun := fun p => act Y p k
-      invFun := fun p => act Y p k⁻¹
-      left_inv := fun p => hinv Y p k
-      right_inv := fun p => hinv' Y p k }
-  let toE : ∀ X, G.obj (Opposite.op X) → EquivariantPerm P G X act := fun X g =>
-    ⟨fun Y f => perm Y (G.map f.op g), by
-      constructor
-      · intro Y Z f r p
-        show P.map r.op (act Y p (G.map f.op g)) = act Z (P.map r.op p) (G.map (r ≫ f).op g)
-        rw [hnat, hGcomp]
-      · intro Y f p k
-        show act Y (act Y p k) (G.map f.op g) = act Y (act Y p (G.map f.op g)) k
-        rw [hmul, hmul, hcomm]⟩
-  have key : ∀ (Y : C) (F : Equiv.Perm (P.obj (Opposite.op Y)))
-      (_ : ∀ p g, F (act Y p g) = act Y (F p) g) (a : G.obj (Opposite.op Y))
-      (p : P.obj (Opposite.op Y)), act Y p a = F p → ∀ p', act Y p' a = F p' := by
-    intro Y F hF a p hp p'
-    obtain ⟨k, hk, -⟩ := htors Y p p'
-    subst hk
-    rw [hF, ← hp, hmul, hmul, hcomm]
-  have inj : ∀ X, Function.Injective (toE X) := by
-    intro X g g' h
-    obtain ⟨S, hS, hSne⟩ := hloc X
-    have hval : ∀ Z (r : Z ⟶ X), S r → G.map r.op g = G.map r.op g' := by
-      intro Z r hr
-      obtain ⟨p⟩ := hSne Z r hr
-      have h1 : act Z p (G.map r.op g) = act Z p (G.map r.op g') :=
-        congrArg (fun F : EquivariantPerm P G X act => F.val Z r p) h
-      obtain ⟨k, -, hk⟩ := htors Z p (act Z p (G.map r.op g))
-      exact (hk _ rfl).trans (hk _ h1.symm).symm
-    obtain ⟨g0, -, huniq⟩ := hGsh X S hS (fun Z r _ => G.map r.op g)
-      (fun Z W r t _ _ => (hGcomp r t g).symm)
-    exact (huniq g (fun _ _ _ => rfl)).trans
-      (huniq g' (fun Z r hr => (hval Z r hr).symm)).symm
-  have surj : ∀ X, Function.Surjective (toE X) := by
+  intro C _ J G P act hcomm hone hmul hnat htrans hloc hglue hsep
+  have key : ∀ (X : C) (F : EquivariantPerm P G X act),
+      ∃! g : G.obj (Opposite.op X), ∀ (Y : C) (f : Y ⟶ X) (p : P.obj (Opposite.op Y)),
+        F.val Y f p = act Y p (G.map f.op g) := by
     intro X F
-    obtain ⟨Fv, hF1, hF2⟩ := F
-    obtain ⟨S, hS, hSne⟩ := hloc X
-    have hex : ∀ Z (r : Z ⟶ X), S r → ∃ a, ∀ p, act Z p a = Fv Z r p := by
+    obtain ⟨S, hS, hSp⟩ := hloc X
+    have hloc_a : ∀ (Z : C) (r : Z ⟶ X), S r →
+        ∃ a : G.obj (Opposite.op Z), ∀ p, F.val Z r p = act Z p a := by
       intro Z r hr
-      obtain ⟨p⟩ := hSne Z r hr
-      obtain ⟨a, ha, -⟩ := htors Z p (Fv Z r p)
-      exact ⟨a, key Z (Fv Z r) (hF2 Z r) a p ha⟩
-    choose a ha using hex
+      obtain ⟨p0⟩ := hSp Z r hr
+      obtain ⟨a, ha, _⟩ := htrans Z p0 (F.val Z r p0)
+      refine ⟨a, fun p => ?_⟩
+      obtain ⟨h, hh, _⟩ := htrans Z p0 p
+      rw [← hh, F.prop.2 Z r p0 h, ← ha, hmul, hmul, hcomm Z a h]
+    let a : ∀ (Z : C) (r : Z ⟶ X), S r → G.obj (Opposite.op Z) :=
+      fun Z r hr => Classical.choose (hloc_a Z r hr)
+    have ha : ∀ (Z : C) (r : Z ⟶ X) (hr : S r) p, F.val Z r p = act Z p (a Z r hr) :=
+      fun Z r hr => Classical.choose_spec (hloc_a Z r hr)
     have hcompat : ∀ (Z W : C) (r : Z ⟶ X) (t : W ⟶ Z) (hr : S r) (ht : S (t ≫ r)),
         G.map t.op (a Z r hr) = a W (t ≫ r) ht := by
       intro Z W r t hr ht
-      obtain ⟨p⟩ := hSne Z r hr
-      obtain ⟨k, -, hk⟩ := htors W (P.map t.op p) (Fv W (t ≫ r) (P.map t.op p))
-      refine (hk _ ?_).trans (hk _ (ha W (t ≫ r) ht _)).symm
-      show act W (P.map t.op p) (G.map t.op (a Z r hr)) = Fv W (t ≫ r) (P.map t.op p)
-      rw [← hnat, ha Z r hr p, hF1]
-    obtain ⟨g, hg, -⟩ := hGsh X S hS a hcompat
-    refine ⟨g, Subtype.ext ?_⟩
-    funext Y f
-    apply Equiv.ext
-    intro p
-    show act Y p (G.map f.op g) = Fv Y f p
-    apply hPsep Y (S.pullback f) (J.pullback_stable f hS)
-    intro Z r hr
-    have hr' : S (r ≫ f) := hr
-    rw [hnat, ← hGcomp, hg Z (r ≫ f) hr', ha, hF1]
-  refine ⟨fun X => Equiv.ofBijective (toE X) ⟨inj X, surj X⟩, ?_⟩
+      obtain ⟨q⟩ := hSp Z r hr
+      have h1 := F.prop.1 Z W r t q
+      rw [ha Z r hr q, ha W (t ≫ r) ht, hnat] at h1
+      obtain ⟨_, _, hu⟩ := htrans W (P.map t.op q) (act W (P.map t.op q) (a W (t ≫ r) ht))
+      have e1 := hu _ rfl
+      have e2 := hu (G.map t.op (a Z r hr)) h1
+      rw [e2, e1]
+    obtain ⟨g, hg, huniq⟩ := hglue X S hS a hcompat
+    refine ⟨g, ?_, ?_⟩
+    · intro Y f p
+      apply hsep Y (S.pullback f) (J.pullback_stable f hS)
+      intro Z r hr
+      have hr' : S (r ≫ f) := hr
+      have h1 := F.prop.1 Y Z f r p
+      rw [h1, ha Z (r ≫ f) hr', hnat]
+      congr 1
+      have := hg (Z) (r ≫ f) hr'
+      rw [← this]
+      simp
+    · intro g' hg'
+      apply huniq
+      intro Z r hr
+      obtain ⟨p0⟩ := hSp Z r hr
+      have h1 := hg' Z r p0
+      rw [ha Z r hr p0] at h1
+      obtain ⟨_, _, hu⟩ := htrans Z p0 (act Z p0 (a Z r hr))
+      rw [hu _ rfl, hu _ h1.symm]
+  let pm : ∀ (Y : C), G.obj (Opposite.op Y) → Equiv.Perm (P.obj (Opposite.op Y)) := fun Y g =>
+    ⟨fun p => act Y p g, fun p => act Y p g⁻¹, fun p => by show act Y (act Y p g) g⁻¹ = p; rw [hmul, mul_inv_cancel, hone],
+      fun p => by show act Y (act Y p g⁻¹) g = p; rw [hmul, inv_mul_cancel, hone]⟩
+  let T : ∀ X : C, G.obj (Opposite.op X) → EquivariantPerm P G X act := fun X g =>
+    ⟨fun Y f => pm Y (G.map f.op g), by
+      refine ⟨?_, ?_⟩
+      · intro Y Z f r p
+        show P.map r.op (act Y p (G.map f.op g)) = act Z (P.map r.op p) (G.map (r ≫ f).op g)
+        rw [hnat]
+        congr 1
+        simp
+      · intro Y f p g'
+        show act Y (act Y p g') (G.map f.op g) = act Y (act Y p (G.map f.op g)) g'
+        rw [hmul, hmul, hcomm]⟩
+  have hbij : ∀ X, Function.Bijective (T X) := by
+    intro X
+    constructor
+    · intro g1 g2 h
+      obtain ⟨g, _, hu⟩ := key X (T X g1)
+      have e1 := hu g1 (fun Y f p => rfl)
+      have e2 := hu g2 (fun Y f p => by rw [h]; rfl)
+      rw [e1, e2]
+    · intro F
+      obtain ⟨g, hg, _⟩ := key X F
+      refine ⟨g, ?_⟩
+      apply Subtype.ext
+      funext Y f
+      ext p
+      exact (hg Y f p).symm
+  refine ⟨fun X => Equiv.ofBijective (T X) (hbij X), ?_⟩
   intro X Y r Z f g h p
   refine ⟨rfl, ?_, ?_⟩
   · show act Z p (G.map (f ≫ r).op g) = act Z p (G.map f.op (G.map r.op g))
-    rw [hGcomp]
+    simp
   · show act Z p (G.map (f ≫ r).op (g * h)) =
       act Z (act Z p (G.map (f ≫ r).op h)) (G.map (f ≫ r).op g)
     rw [hmul, map_mul, hcomm]

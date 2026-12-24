@@ -1,0 +1,49 @@
+# Saves main's tools/ and data/ on main as the artifact check-source, so that a pull request's check needs no Git read
+# of this repository: GitHub limits those per repository. Every run saves one copy of both folders (~28 MB). check-proof
+# takes the last run's and compares every file with the ids of main's Git trees; if this job is late, it reads the files
+# that changed from main itself. The copy also holds the list of all of main's files with their ids (index.json): with
+# what changed since, it gives the id of main's tree or it is not used. Trusted: runs code from main only.
+name: check-source
+on:
+  push:
+    branches: [main]
+    paths: ["tools/**", "data/**", ".github/check_source.py", ".github/workflows/check-source.yml"]
+  schedule:
+    # a push made with GITHUB_TOKEN starts no workflow
+    - cron: "8,23,38,53 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: check-source
+  cancel-in-progress: false
+jobs:
+  save:
+    if: github.repository == 'lefttosolve2/open-math-agents' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Main's tools/ and data/ trees
+        run: |
+          mkdir -p "$RUNNER_TEMP/check-source"
+          curl -sSf --retry 8 --retry-all-errors --retry-max-time 900 -K - -H "Accept: application/vnd.github.raw+json" \
+            -o "$RUNNER_TEMP/check-source/check_source.py" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/check_source.py?ref=$GITHUB_SHA" \
+            <<< "header = \"Authorization: Bearer $GH_TOKEN\""
+          python3 -I "$RUNNER_TEMP/check-source/check_source.py" main
+      - name: The last copy, and the files it lacks
+        run: python3 -I "$RUNNER_TEMP/check-source/check_source.py" trusted
+      - name: The list of main's files
+        run: python3 -I "$RUNNER_TEMP/check-source/check_source.py" index index.json
+      - name: One archive (an artifact alone keeps no file modes)
+        run: tar -czf check-source.tar.gz tools data index.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: check-source
+          path: check-source.tar.gz
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error

@@ -5,6 +5,7 @@ Usage (from the repository root): python3 -I tools/lint.py <file> data/catalog.j
 Prints JSON {ok, type, problem, ..., errors}. Exit code 0 only if ok.
        python3 -I tools/lint.py --merged <Lean project> <module>   (the merged reductions and statements <module> needs)
        python3 -I tools/lint.py --code <file>                      (any other text about to be compiled)
+       python3 -I tools/lint.py --already-proved <repo> <main> <rows.json>  (mirror gate on the exact parent)
 These two apply only the rules shared by every file (what could run code while it compiles) and need no catalogue:
 tools/check.sh runs --merged before compiling merged files on a contributor's machine (tools/oma.sh), and
 tools/oma.sh bundle runs --code on the lemmas it downloads.
@@ -46,12 +47,14 @@ if hasattr(signal, "SIGALRM"):
 # Twins and lineages, for the already-proved rules below (on_base); here so that --base-paths needs no catalogue.
 _STEP = re.compile(r"^(.+)\.R(\d{1,2})\.H([1-4])$")
 _TWINS_FILE = Path(__file__).resolve().parent.parent / "data" / "twins.json"
+_TWINS_ERROR = None
 try:
     TWIN = {}
     for _a, _b in json.load(open(_TWINS_FILE, encoding="utf-8"))["pairs"]:
         TWIN[_a], TWIN[_b] = _b, _a
-except (OSError, ValueError, KeyError, TypeError):
+except (OSError, ValueError, KeyError, TypeError) as exc:
     TWIN = {}
+    _TWINS_ERROR = exc
 
 
 def lineage(tid):
@@ -78,10 +81,50 @@ def base_paths(rel):
     return [rel] + [f"proofs/{t}.lean" for t in ids]
 
 
+def already_proved_issues(rel, ftype, pid, *, present=None):
+    """Errors for a NEW proof of a twin whose twin is proved on the base, and for a NEW reduction or step proof whose
+    target, an ancestor of it, or their twin, is proved on the base."""
+    if ftype == "proof":
+        twin = TWIN.get(pid)
+        if not twin:
+            return []
+        ask = {f"proofs/{twin}.lean": twin}
+        why = lambda t: (f"already proved: twin {t} of {pid} is on main (proofs/{t}.lean: the same problem, listed "
+                         f"twice, data/twins.json); take another problem")
+    elif ftype in ("step", "reduction"):
+        target = _STEP.fullmatch(pid).group(1) if ftype == "step" else pid.rsplit(".R", 1)[0]
+        ask = {f"proofs/{t}.lean": t for t in lineage(target)}
+        what = "a step proof under" if ftype == "step" else "a reduction of"
+        why = lambda t: (f"already proved: proofs/{t}.lean is on main, so {what} {target} adds nothing "
+                         f"({t} is {'its target' if t == target else 'an ancestor or a twin of it'}); take another problem")
+    else:
+        return []
+    if present is None:
+        present = on_base([rel, *ask])
+    if present is None or rel in present:
+        return []   # no base named, or the file is on it already (a re-check, a shorter replacement): as before
+    ask.pop(rel, None)
+    hit = [t for q, t in ask.items() if q in present]
+    if not hit:
+        return []
+    order = list(ask.values())
+    return [why(min(hit, key=order.index))]
+
+
 # --base-paths <file>: those paths, one per line (a caller that runs lint where git cannot read the base, the batch
 # check's sandbox, lists which of them the base has into OMA_LINT_BASE_FILES).
 if len(sys.argv) == 3 and sys.argv[1] == "--base-paths":
     print("\n".join(base_paths(sys.argv[2])))
+    sys.exit(0)
+
+# The mirror stages this lint and its data from the exact proposed landing parent.
+# Presence is supplied explicitly, so a Git/data error cannot silently skip the rule.
+if len(sys.argv) > 1 and sys.argv[1] == "--already-proved":
+    if _TWINS_ERROR is not None:
+        raise ValueError(f"unreadable twins table: {_TWINS_ERROR}")
+    import runpy
+    gate = runpy.run_path(str(Path(__file__).with_name("landing_recheck.py")))
+    gate["check_main"](*sys.argv[2:], base_paths=base_paths, issues=already_proved_issues, step_re=_STEP)
     sys.exit(0)
 
 MODE = sys.argv[1] if len(sys.argv) > 2 and sys.argv[1] in ("--merged", "--code") else ""
@@ -309,6 +352,39 @@ if _proposals.is_dir():
     for _f in _proposals.glob("*.json"):
         if re.fullmatch(r"[a-z0-9][a-z0-9-]{4,70}", _f.stem):
             EXTRA.add(_f.stem)
+
+# Physics problems with the Lean contract (content/physics/problems/<id>.json, "verify": "lean") take the same path
+# as any problem waiting for a statement: statements/<id>.lean, reviewed by people, then proofs/<id>.lean, checked
+# like every proof (guard, axiom audit) and merged by the usual lanes. Physics ids are kebab-case; a catalogue
+# problem with the same id would win in describe_target (tests/test_lint.py checks that none collides on main).
+_physics = _data_dir.parent / "content" / "physics" / "problems"
+if _physics.is_dir():
+    for _f in _physics.glob("*.json"):
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{4,70}", _f.stem):
+            continue
+        try:
+            _ph = json.load(open(_f, encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(_ph, dict) and _ph.get("verify") == "lean" and _ph.get("id", _f.stem) == _f.stem:
+            EXTRA.add(_f.stem)
+
+# Computer-science problems answered by a Lean proof take the same path. data/cs_lean.json is their permanent record
+# (scripts/cs_lean.mjs): an id stays in it when the problem leaves the list, so work begun before is still judged. The ids
+# count once "open" is true; a "twins" id is a problem the catalogue already has under another id.
+def cs_lean_ids(path):
+    try:
+        with open(path, encoding="utf-8") as stream:
+            record = json.load(stream)
+    except (OSError, ValueError):
+        return set()
+    if not isinstance(record, dict) or record.get("open") is not True or not isinstance(record.get("problems"), dict):
+        return set()
+    twins = record.get("twins")
+    return {i for i in record["problems"] if re.fullmatch(r"[a-z0-9][a-z0-9-]{4,70}", i)} - set(twins if isinstance(twins, dict) else ())
+
+
+EXTRA.update(cs_lean_ids(_data_dir / "cs_lean.json"))
 
 STEP_RE = re.compile(r"^(.+)\.R(\d{1,2})\.H([1-4])$")
 
@@ -702,7 +778,24 @@ def strip_comments(s):
         if what and what not in said:
             said.add(what)
             errors.append(f"{what} (line {s.count(chr(10), 0, pos) + 1})")
-    return "".join(s[a:b] for a, b in spans)
+    # A comment separates the words around it, as for Lean.
+    return "".join((" " if i and spans[i - 1][1] < a < b and not s[spans[i - 1][1] - 1].isspace() and not s[a].isspace() else "") + s[a:b]
+                   for i, (a, b) in enumerate(spans))
+
+
+_SUB = "\u2080-\u2089\u2090-\u209c\u1d62-\u1d6a\u2c7c"
+_WORDS = re.compile(r"('(?:\\[^\n][0-9a-fA-F]{0,4}|[^\\'\n])')|([^\W\d" + _SUB + r"][\w'!?]*)|([" + _SUB + r"]+)"
+                    r"|(0[xX][0-9a-fA-F_]*|0[bB][01_]*|0[oO][0-7_]*|[0-9][0-9_]*(?:[eE][+-]?[0-9][0-9_]*)?)")
+# Mathlib tokens made of a symbol and letters (\u2192o, \u2243g, \u2218L, [MOD): what follows them is a new word for Lean.
+_GLUED = re.compile(r"([→≃↪≺≼∘][+*⋆₀]{0,3}[A-Za-z]{1,3}?|\[[SZP]?MOD)(?=sorry|admit|unsafe|by_elab|native_decide|run_|dbg|reduceBool|reduceNat|ofReduce|trustCompiler|Lean\.|Elab\.)")
+
+
+def split_tokens(code):
+    """code with a space where Lean ends a token inside what \\w reads as one word: after a number (2x), a character
+    literal, a subscript that ends a symbol (\u2192\u2080x), a symbol with letters (\u2192ox), and around a letter or digit that Lean
+    takes in no identifier (a superscript)."""
+    out = "".join(" " if c > "\x7f" and c.isalnum() and not _lean_id_rest(c) else c for c in code)
+    return _WORDS.sub(lambda m: m[0] if m[2] else m[0] + " ", _GLUED.sub(r"\1 ", out))
 
 
 def hypotheses(code):
@@ -747,7 +840,11 @@ def describe_target(tid):
         if k not in hs:
             return None
         root = describe_target(m.group(1))
-        return {"kind": root["kind"] if root else "step", "import": module_of(rid), "statement": f"{ns_of(rid)}.H{k}", "decl": None,
+        if root is None:
+            # (its root is no longer a problem a step may serve: a catalogue entry removed, or a physics problem whose
+            # contract is no longer Lean: fail closed)
+            return None
+        return {"kind": root["kind"], "import": module_of(rid), "statement": f"{ns_of(rid)}.H{k}", "decl": None,
                 "reduction": rid, "prerequisite": rfile}
     return None
 
@@ -790,35 +887,6 @@ def on_base(paths):
     return {n for n in r.stdout.decode("utf-8", "replace").split("\0") if n} & set(paths)
 
 
-def already_proved_issues(rel, ftype, pid):
-    """Errors for a NEW proof of a twin whose twin is proved on the base, and for a NEW reduction or step proof whose
-    target, an ancestor of it, or their twin, is proved on the base."""
-    if ftype == "proof":
-        twin = TWIN.get(pid)
-        if not twin:
-            return []
-        ask = {f"proofs/{twin}.lean": twin}
-        why = lambda t: (f"already proved: twin {t} of {pid} is on main (proofs/{t}.lean: the same problem, listed "
-                         f"twice, data/twins.json); take another problem")
-    elif ftype in ("step", "reduction"):
-        target = STEP_RE.fullmatch(pid).group(1) if ftype == "step" else pid.rsplit(".R", 1)[0]
-        ask = {f"proofs/{t}.lean": t for t in lineage(target)}
-        what = "a step proof under" if ftype == "step" else "a reduction of"
-        why = lambda t: (f"already proved: proofs/{t}.lean is on main, so {what} {target} adds nothing "
-                         f"({t} is {'its target' if t == target else 'an ancestor or a twin of it'}); take another problem")
-    else:
-        return []
-    present = on_base([rel, *ask])
-    if present is None or rel in present:
-        return []   # no base named, or the file is on it already (a re-check, a shorter replacement): as before
-    ask.pop(rel, None)
-    hit = [t for q, t in ask.items() if q in present]
-    if not hit:
-        return []
-    order = list(ask.values())
-    return [why(min(hit, key=order.index))]
-
-
 # ---- rules shared by every file ----------------------------------------------------------------
 def shared_rules(code, ftype):
     """What could run code while the file compiles, and what Lean may read differently from this linter (with
@@ -846,8 +914,9 @@ def shared_rules(code, ftype):
     ]
     if ftype == "statement":
         BANNED = [b for b in BANNED if b != r"\bsorry\b"]
+    split = split_tokens(code)
     for pat in BANNED:
-        m = re.search(pat, code)
+        m = re.search(pat, code) or re.search(pat, split)
         if m:
             errors.append(f"forbidden: {m.group(0)!r}")
 
@@ -855,7 +924,7 @@ def shared_rules(code, ftype):
         if m.group(1).strip() not in ("simp", "local simp"):
             errors.append(f"attribute @[{m.group(1)}] not allowed (only @[simp], @[local simp])")
 
-    for m in re.finditer(r"\bset_option\b(\s+([\w.]+)\s+(\S+)(\s+in\b)?)?", code):
+    for m in re.finditer(r"\bset_option\b(\s+([\w.]+)\s+(\S+)(\s+in\b)?)?", split):
         name, val, has_in = m.group(2) or "", m.group(3) or "", m.group(4)
         if name not in ("maxHeartbeats", "maxRecDepth", "synthInstance.maxHeartbeats", "synthInstance.maxSize") or not val.isdigit() or not has_in:
             errors.append(f"set_option {name} {val} not allowed (only numeric maxHeartbeats/maxRecDepth/synthInstance.* with `in`)")
@@ -1024,7 +1093,7 @@ for l in lines:
 
 if target.get("decl"):
     d = re.escape(target["decl"])
-    if re.search(r"(?<![\w.])" + d + r"(?![\w.])", re.sub(r"type_of%\s*@" + d, "", code)):
+    if any(re.search(r"(?<![\w.])" + d + r"(?![\w.])", re.sub(r"type_of%\s*@" + d, "", c)) for c in (code, split_tokens(code))):
         errors.append(f"the file must not use the upstream declaration {target['decl']} itself")
 
 # ---- per kind ----------------------------------------------------------------------------------
@@ -1102,9 +1171,9 @@ elif ftype == "statement":
         # 12 Dec: oeis-a201268 (main: ∀ n, 1 ≤ n → True) was merged and proved by `trivial`
         errors.append("the statement of main concludes True: state the actual problem")
     errors.extend(vacuity_issues(code))
-    if len(re.findall(r"\bsorry\b", code)) != 1:
+    if len(re.findall(r"\bsorry\b", split_tokens(code))) != 1:
         errors.append("exactly one sorry is allowed: the body of main (definitions must be complete)")
-    if re.search(r"\b(theorem|lemma)\s+(?!main\b)\S+", code):
+    if re.search(r"\b(theorem|lemma)\s+(?!main\b)\S+", split_tokens(code)):
         errors.append("only `theorem main` may be declared as a theorem (put no proofs in a statement file)")
     theorem = f"{ns}.main"
     out["module"] = f"OMAStatements.{ssan(pid)}"

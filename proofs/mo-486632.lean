@@ -1,281 +1,224 @@
 import OMAStatements.S_mo_486632
-import Mathlib.Tactic
+
+open OMA.S_mo_486632 Real
 
 namespace OMA.P_mo_486632
 
-open OMA.S_mo_486632
-open Real
+noncomputable def R (u : ℝ) := arcosh (sqrt 10 * cosh (u - 10))
 
-/-- Horizontal distance from the base point at horizontal parameter `s`. -/
-private noncomputable def radius (s : ℝ) : ℝ :=
-  arcosh (√10 * cosh s)
+lemma sq10 : sqrt (10 : ℝ) ^ 2 = 10 := sq_sqrt (by norm_num)
 
-/-- Horizontal unit directions in terms of their slopes along the geodesic. -/
-private noncomputable def horizontalCos (s : ℝ) : ℝ :=
-  (9 + tanh (-10) * tanh s) / (√(9 + tanh (-10) ^ 2) * √(9 + tanh s ^ 2))
+lemma root_bounds : 1 < sqrt (10 : ℝ) ∧ sqrt (10 : ℝ) ≤ 4 := by
+  have h := sq10
+  have hn := sqrt_nonneg (10 : ℝ)
+  constructor <;> nlinarith
 
-private noncomputable def angleCos (t : ℝ) : ℝ :=
-  (radius (-10) * radius (t - 10) * horizontalCos (t - 10) + (path t).z) /
-    (√(radius (-10) ^ 2 + 1) * √(radius (t - 10) ^ 2 + (path t).z ^ 2))
+lemma wbound (u : ℝ) : 1 ≤ sqrt 10 * cosh (u - 10) := by
+  have h := one_le_cosh (u - 10)
+  nlinarith [root_bounds.1, mul_nonneg (show 0 ≤ sqrt (10 : ℝ) - 1 by linarith [root_bounds.1]) (show 0 ≤ cosh (u - 10) - 1 by linarith)]
 
-private theorem plane_norm (s : ℝ) :
-    √(sinh s ^ 2 + (3 * cosh s) ^ 2) = cosh s * √(9 + tanh s ^ 2) := by
-  apply (sq_eq_sq₀ (sqrt_nonneg _) (mul_nonneg (cosh_pos s).le (sqrt_nonneg _))).mp
-  rw [sq_sqrt (by positivity), mul_pow (cosh s) (√(9 + tanh s ^ 2)) 2,
-    sq_sqrt (by positivity), tanh_eq_sinh_div_cosh]
-  field_simp [(cosh_pos s).ne']
-  ring
+lemma rnonneg (u : ℝ) : 0 ≤ R u := arcosh_nonneg (wbound u)
 
-private theorem horizontalCos_path (t : ℝ) :
-    horizontalCosAtOrigin (path 0) (path t) = horizontalCos (t - 10) := by
-  simp only [horizontalCosAtOrigin, horizontalCos, path, zero_sub, plane_norm]
-  rw [tanh_eq_sinh_div_cosh, tanh_eq_sinh_div_cosh (x := t - 10)]
-  have h₀ : cosh (-10 : ℝ) ≠ 0 := (cosh_pos _).ne'
-  have ht : cosh (t - 10) ≠ 0 := (cosh_pos _).ne'
-  field_simp [h₀, ht]
-  ring
+lemma abssinh (x : ℝ) : |sinh x| ≤ cosh x := by
+  have h := cosh_sq_sub_sinh_sq x
+  rw [← sq_abs (sinh x)] at h
+  nlinarith [abs_nonneg (sinh x), cosh_pos x]
 
-private theorem cosine_path (t : ℝ) : cosineAtOrigin (path 0) (path t) = angleCos t := by
-  unfold cosineAtOrigin angleCos
-  rw [horizontalCos_path]
-  simp [path, radius]
-
-private theorem c_sq : (√(10 : ℝ)) ^ 2 = 10 := sq_sqrt (by norm_num)
-
-private theorem c_one : 1 ≤ √(10 : ℝ) := by
-  rw [← sq_le_sq₀ (by norm_num) (sqrt_nonneg _), c_sq]
-  norm_num
-
-private theorem speed_pos : 0 < speed := by unfold speed; positivity
-
-private theorem radius_cosh (s : ℝ) : cosh (radius s) = √10 * cosh s := by
-  apply cosh_arcosh
-  exact one_le_mul_of_one_le_of_one_le c_one (one_le_cosh s)
-
-private theorem radius_nonneg (s : ℝ) : 0 ≤ radius s :=
-  arcosh_nonneg (one_le_mul_of_one_le_of_one_le c_one (one_le_cosh s))
-
-private theorem radius_lower (s : ℝ) : |s| ≤ radius s := by
-  rw [← abs_of_nonneg (radius_nonneg s), ← cosh_le_cosh, radius_cosh]
-  exact le_mul_of_one_le_left (cosh_pos s).le c_one
-
-private theorem radius_upper (s : ℝ) : radius s ≤ |s| + 3 := by
-  rw [← abs_of_nonneg (radius_nonneg s), ← abs_of_nonneg (show 0 ≤ |s| + 3 by positivity),
-    ← cosh_le_cosh, radius_cosh]
-  have hc : √(10 : ℝ) ≤ cosh 3 := by
-    rw [← sq_le_sq₀ (sqrt_nonneg _) (cosh_pos _).le, c_sq, cosh_sq]
-    have hs : (3 : ℝ) ≤ sinh 3 := self_le_sinh_iff.mpr (by norm_num)
-    nlinarith
-  rw [cosh_add, cosh_abs]
-  calc
-    √10 * cosh s ≤ cosh s * cosh 3 := by
-      rw [mul_comm (√(10 : ℝ))]
-      exact mul_le_mul_of_nonneg_left hc (cosh_pos _).le
-    _ ≤ _ := le_add_of_nonneg_right (mul_nonneg
-      (sinh_nonneg_iff.mpr (abs_nonneg _)) (sinh_nonneg_iff.mpr (by norm_num)))
-
-private theorem radius_approach (t : ℝ) (ht : 0 ≤ t) : radius (-10) ≤ radius (t - 10) + t := by
-  have hs (s : ℝ) : √10 * |sinh s| ≤ sinh (radius s) := by
-    rw [← sq_le_sq₀ (by positivity) (sinh_nonneg_iff.mpr (radius_nonneg s)),
-      mul_pow, c_sq, sq_abs, sinh_sq, sinh_sq, radius_cosh, mul_pow, c_sq, cosh_sq]
-    linarith
-  rw [← abs_of_nonneg (radius_nonneg (-10)),
-    ← abs_of_nonneg (add_nonneg (radius_nonneg _) ht), ← cosh_le_cosh, radius_cosh, cosh_add,
-    radius_cosh]
-  calc
-    √10 * cosh (-10) = √10 * cosh ((t - 10) - t) := by
-      rw [show t - 10 - t = -10 by ring]
-    _ = √10 * cosh (t - 10) * cosh t + (-(√10 * sinh (t - 10))) * sinh t := by
-      rw [cosh_sub (x := t - 10) (y := t)]
-      ring
-    _ ≤ _ := add_le_add le_rfl (mul_le_mul_of_nonneg_right
-      (le_trans (by rw [← mul_neg]; exact mul_le_mul_of_nonneg_left (neg_le_abs _) (sqrt_nonneg _))
-        (hs (t - 10))) (sinh_nonneg_iff.mpr ht))
-
-private theorem path_hyperboloid (t : ℝ) : onHyperboloid (path t) := by
-  unfold onHyperboloid path
-  refine ⟨mul_pos (by positivity) (cosh_pos _), ?_⟩
-  dsimp
-  rw [mul_pow, c_sq, mul_pow]
-  nlinarith [cosh_sq_sub_sinh_sq (t - 10)]
-
-private theorem path_distance (s t : ℝ) :
-    productDistance (path s) (path t) = speed * |s - t| := by
-  have hc :
-      (√10 * cosh (s - 10)) * (√10 * cosh (t - 10)) -
-        sinh (s - 10) * sinh (t - 10) - (3 * cosh (s - 10)) * (3 * cosh (t - 10)) =
-        cosh (s - t) := by
-    have hdiff : cosh (s - t) = cosh (s - 10) * cosh (t - 10) -
-        sinh (s - 10) * sinh (t - 10) :=
-      (congrArg cosh (show s - t = (s - 10) - (t - 10) by ring)).trans (cosh_sub (s - 10) (t - 10))
-    rw [hdiff]
-    linear_combination (cosh (s - 10) * cosh (t - 10)) * c_sq
-  unfold productDistance path
-  dsimp
-  rw [hc, ← cosh_abs, arcosh_cosh (abs_nonneg _), sq_abs]
-  rw [show (s - t) ^ 2 + (1 + 100 * s - (1 + 100 * t)) ^ 2 =
-    10001 * (s - t) ^ 2 by ring, sqrt_mul (by norm_num), sqrt_sq_eq_abs]
-  rfl
-
-private theorem ray_distance (s t : ℝ) :
-    productDistance (ray s) (ray t) = |s - t| := by
-  unfold ray
-  rw [path_distance, ← sub_div, abs_div, abs_of_pos speed_pos, mul_div_cancel₀]
-  exact speed_pos.ne'
-
-private theorem origin_distance (t : ℝ) :
-    productDistance origin (path t) = √(radius (t - 10) ^ 2 + (1 + 100 * t) ^ 2) := by
-  simp only [productDistance, origin, path, radius, one_mul, zero_mul, sub_zero, zero_sub, neg_sq]
-
-private theorem nearest_on_path (t : ℝ) (ht : 0 ≤ t) :
-    productDistance origin (path 0) ≤ productDistance origin (path t) := by
-  rw [origin_distance, origin_distance]
-  apply sqrt_le_sqrt
-  have hpre := radius_approach t ht
-  have h0 := radius_nonneg (-10)
-  have h0upper := radius_upper (-10)
-  norm_num at h0upper
-  have hsq : radius (-10) ^ 2 ≤ radius (t - 10) ^ 2 + 2 * radius (-10) * t := by
-    nlinarith [mul_nonneg h0 (sub_nonneg.mpr hpre), sq_nonneg (radius (t - 10) - radius (-10))]
-  norm_num
-  nlinarith [mul_nonneg (sub_nonneg.mpr h0upper) ht, sq_nonneg t]
-
-private theorem horizontal_bounds (s : ℝ) : (4 / 5 : ℝ) ≤ horizontalCos s ∧ horizontalCos s ≤ 1 := by
-  let a := tanh (-10 : ℝ)
-  let b := tanh s
-  let A := √(9 + a ^ 2)
-  let B := √(9 + b ^ 2)
-  have hA : 0 < A := by dsimp [A]; positivity
-  have hB : 0 < B := by dsimp [B]; positivity
-  have ha : |a| ≤ 1 := (abs_tanh_lt_one _).le
-  have hb : |b| ≤ 1 := (abs_tanh_lt_one _).le
-  have hab : |a * b| ≤ 1 := by
-    rw [abs_mul]
-    simpa using mul_le_mul ha hb (abs_nonneg b) (show (0 : ℝ) ≤ 1 by norm_num)
-  have hn : 8 ≤ 9 + a * b := by linarith [neg_le_of_abs_le hab]
-  have ha2 : a ^ 2 ≤ 1 := by simpa only [sq_abs, one_pow] using pow_le_pow_left₀ (abs_nonneg a) ha 2
-  have hb2 : b ^ 2 ≤ 1 := by simpa only [sq_abs, one_pow] using pow_le_pow_left₀ (abs_nonneg b) hb 2
-  have hd : A * B ≤ 10 := calc
-    A * B ≤ √10 * √10 :=
-      mul_le_mul (sqrt_le_sqrt (by linarith)) (sqrt_le_sqrt (by linarith)) hB.le (sqrt_nonneg _)
-    _ = 10 := by nlinarith [c_sq]
-  have hd2 : (9 + a * b) ^ 2 ≤ (A * B) ^ 2 := by
-    dsimp [A, B]
-    rw [mul_pow, sq_sqrt (by positivity), sq_sqrt (by positivity)]
-    nlinarith [sq_nonneg (a - b)]
-  change 4 / 5 ≤ (9 + a * b) / (A * B) ∧ (9 + a * b) / (A * B) ≤ 1
+lemma r_bounds (u : ℝ) : |u - 10| ≤ R u ∧ R u ≤ |u - 10| + 3 := by
+  have e := add_one_le_exp (1 : ℝ)
+  have e3 : exp (3 : ℝ) = exp 1 ^ 3 := by
+    simpa using exp_nat_mul (1 : ℝ) 3
+  have he : 8 ≤ exp (3 : ℝ) := by
+    rw [e3]
+    have h : 2 ≤ exp (1 : ℝ) := by linarith
+    exact_mod_cast (pow_le_pow_left₀ (by norm_num : 0 ≤ (2 : ℝ)) h 3)
+  have hc : 4 ≤ cosh (3 : ℝ) := by rw [cosh_eq]; linarith [exp_pos (-3 : ℝ)]
+  have ha := abs_nonneg (u - 10)
+  have h1 := one_le_cosh |u - 10|
+  have h2 := cosh_pos |u - 10|
+  have hs := sinh_nonneg_iff.mpr ha
   constructor
-  · rw [le_div_iff₀ (mul_pos hA hB)]
+  · unfold R
+    rw [← arcosh_cosh ha, arcosh_le_arcosh (cosh_pos _) (by positivity), cosh_abs]
+    nlinarith [mul_nonneg (show 0 ≤ sqrt (10 : ℝ) - 1 by linarith [root_bounds.1]) (cosh_pos (u - 10)).le]
+  · unfold R
+    rw [← arcosh_cosh (show 0 ≤ |u - 10| + 3 by positivity), arcosh_le_arcosh (by positivity) (cosh_pos _), cosh_add, cosh_abs]
+    have hm := mul_nonneg (show 0 ≤ cosh (3 : ℝ) - sqrt 10 by linarith [root_bounds.2]) (cosh_pos (u - 10)).le
+    nlinarith [mul_nonneg hs (sinh_nonneg_iff.mpr (by norm_num : (0 : ℝ) ≤ 3))]
+
+lemma r_lip (u : ℝ) (hu : 0 ≤ u) : R 0 ≤ R u + u := by
+  have hc := cosh_arcosh (wbound u)
+  change cosh (R u) = _ at hc
+  have hs := cosh_sq_sub_sinh_sq (R u)
+  rw [hc] at hs
+  have hq := cosh_sq_sub_sinh_sq (u - 10)
+  have hh : sinh (R u) ^ 2 = (sqrt 10 * sinh (u - 10)) ^ 2 + 9 := by
+    rw [mul_pow, sq10] at hs
+    rw [mul_pow, sq10]
     linarith
-  · rw [div_le_iff₀ (mul_pos hA hB), one_mul]
-    exact (sq_le_sq₀ (by linarith) (mul_pos hA hB).le).mp hd2
+  have hb : sqrt 10 * -sinh (u - 10) ≤ sinh (R u) := by
+    have hn := sinh_nonneg_iff.mpr (rnonneg u)
+    by_contra! h
+    nlinarith [mul_pos (sub_pos.mpr h) (show 0 < sqrt 10 * -sinh (u - 10) + sinh (R u) by linarith)]
+  change arcosh (sqrt 10 * cosh (0-10)) ≤ R u + u
+  rw [← arcosh_cosh (show 0 ≤ R u + u by linarith [rnonneg u]), arcosh_le_arcosh (by positivity) (cosh_pos _)]
+  change sqrt 10 * cosh (0 - 10) ≤ cosh (R u + u)
+  rw [show (0 : ℝ) - 10 = (u - 10) - u by ring, cosh_sub, cosh_add, hc]
+  nlinarith [mul_nonneg (sub_nonneg.mpr hb) (sinh_nonneg_iff.mpr hu)]
 
-private noncomputable def scaledCos (t : ℝ) : ℝ :=
-  (radius (-10) * radius (t - 10) * horizontalCos (t - 10) + (path t).z) /
-    √(radius (t - 10) ^ 2 + (path t).z ^ 2)
+lemma hnorm (x : ℝ) :
+    3 * cosh x ≤ sqrt (sinh x ^ 2 + (3 * cosh x) ^ 2) ∧
+    sqrt (sinh x ^ 2 + (3 * cosh x) ^ 2) ≤ sqrt 10 * cosh x := by
+  have h := cosh_sq_sub_sinh_sq x
+  constructor
+  · apply le_sqrt_of_sq_le
+    nlinarith
+  · apply (sqrt_le_iff).2
+    refine ⟨by positivity, ?_⟩
+    rw [mul_pow, mul_pow, sq10]
+    nlinarith
 
-private theorem angleCos_scaled (t : ℝ) :
-    angleCos t = scaledCos t / √(radius (-10) ^ 2 + 1) := by
-  unfold angleCos scaledCos
-  rw [div_div, mul_comm (√(radius (-10) ^ 2 + 1))]
+lemma horizontal_bounds (u v : ℝ) :
+    (4/5 : ℝ) ≤ horizontalCosAtOrigin (path u) (path v) ∧
+    horizontalCosAtOrigin (path u) (path v) ≤ 10/9 := by
+  unfold horizontalCosAtOrigin path
+  dsimp
+  have h1 := hnorm (u - 10)
+  have h2 := hnorm (v - 10)
+  have hp : 0 < sqrt (sinh (u - 10)^2 + (3*cosh (u - 10))^2) *
+      sqrt (sinh (v - 10)^2 + (3*cosh (v - 10))^2) := by positivity
+  have ha := mul_le_mul (abssinh (u - 10)) (abssinh (v - 10)) (abs_nonneg _) (cosh_pos _).le
+  rw [← abs_mul, abs_le] at ha
+  have hl := mul_le_mul h1.1 h2.1 (by positivity) (sqrt_nonneg _)
+  have hh := mul_le_mul h1.2 h2.2 (sqrt_nonneg _) (by positivity)
+  have hh' : sqrt 10 * cosh (u - 10) * (sqrt 10 * cosh (v - 10)) = 10 * cosh (u - 10) * cosh (v - 10) := by
+    rw [show sqrt 10 * cosh (u - 10) * (sqrt 10 * cosh (v - 10)) = sqrt 10 ^ 2 * cosh (u - 10) * cosh (v - 10) by ring, sq10]
+  rw [hh'] at hh
+  constructor
+  · apply (le_div_iff₀ hp).2
+    linarith [ha.1]
+  · apply (div_le_iff₀ hp).2
+    linarith [ha.2]
 
-private theorem angleCos_range (t : ℝ) (ht : 0 ≤ t) :
-    0 ≤ angleCos t ∧ angleCos t ≤ 1 := by
-  let r₀ := radius (-10)
-  let r := radius (t - 10)
-  let z := (path t).z
-  let c := horizontalCos (t - 10)
-  let L := √(r₀ ^ 2 + 1)
-  let D := √(r ^ 2 + z ^ 2)
-  have hz : 0 < z := by dsimp [z, path]; linarith
-  have hL : 0 < L := by dsimp [L]; positivity
-  have hD : 0 < D := by dsimp [D]; positivity
-  have hc := horizontal_bounds (t - 10)
-  have hr : 0 ≤ r := radius_nonneg _
-  have hr₀ : 0 ≤ r₀ := radius_nonneg _
-  have hn : 0 ≤ r₀ * r * c + z :=
-    add_nonneg (mul_nonneg (mul_nonneg hr₀ hr) (by dsimp [c]; linarith [hc.1])) hz.le
-  change 0 ≤ (r₀ * r * c + z) / (L * D) ∧ (r₀ * r * c + z) / (L * D) ≤ 1
-  refine ⟨div_nonneg hn (mul_pos hL hD).le, ?_⟩
-  rw [div_le_iff₀ (mul_pos hL hD), one_mul]
-  calc
-    _ ≤ r₀ * r + z := add_le_add (mul_le_of_le_one_right (mul_nonneg hr₀ hr) hc.2) le_rfl
-    _ ≤ L * D := by
-      apply (sq_le_sq₀ (by positivity) (mul_pos hL hD).le).mp
-      dsimp [L, D]
-      rw [mul_pow, sq_sqrt (by positivity), sq_sqrt (by positivity)]
-      nlinarith [sq_nonneg (r₀ * z - r)]
+lemma dist_origin (u : ℝ) :
+    productDistance origin (path u) = sqrt (R u ^ 2 + (1 + 100*u)^2) := by
+  simp [productDistance, origin, path, R]
+  congr 1
+  ring
 
-private theorem cosine_increase : angleCos 20 < angleCos 100 := by
-  let r₀ := radius (-10)
-  let cut := 1 + 13 * r₀ / 2000
-  have hr₀ : 0 ≤ r₀ := radius_nonneg _
-  have hr₀low : 10 ≤ r₀ := by simpa using radius_lower (-10)
-  have hcut : 0 ≤ cut := by dsimp [cut]; positivity
-  have h20 : scaledCos 20 ≤ cut := by
-    have hr := radius_upper 10
-    norm_num at hr
-    have hD : (2000 : ℝ) ≤ √(radius 10 ^ 2 + 2001 ^ 2) := by
-      apply (sq_le_sq₀ (by norm_num) (sqrt_nonneg _)).mp
-      rw [sq_sqrt (by positivity)]
-      nlinarith [sq_nonneg (radius 10)]
-    have hD' : (2001 : ℝ) ≤ √(radius 10 ^ 2 + 2001 ^ 2) := by
-      apply (sq_le_sq₀ (by norm_num) (sqrt_nonneg _)).mp
-      rw [sq_sqrt (by positivity)]
-      linarith [sq_nonneg (radius 10)]
-    have hn : r₀ * radius 10 * horizontalCos 10 ≤ 13 * r₀ := calc
-      _ ≤ r₀ * radius 10 :=
-        mul_le_of_le_one_right (mul_nonneg hr₀ (radius_nonneg _)) (horizontal_bounds _).2
-      _ ≤ _ := by rw [mul_comm (13 : ℝ)]; exact mul_le_mul_of_nonneg_left hr hr₀
-    unfold scaledCos
-    rw [show (20 : ℝ) - 10 = 10 by norm_num, show (path 20).z = 2001 by norm_num [path]]
-    change (r₀ * radius 10 * horizontalCos 10 + 2001) / √(radius 10 ^ 2 + 2001 ^ 2) ≤ cut
-    rw [div_le_iff₀ (by positivity)]
-    have hscaled := mul_le_mul_of_nonneg_left hD (show 0 ≤ 13 * r₀ / 2000 by positivity)
-    dsimp [cut]
-    calc
-      _ ≤ 13 * r₀ + 2001 := add_le_add hn le_rfl
-      _ = (13 * r₀ / 2000) * 2000 + 2001 := by ring
-      _ ≤ (13 * r₀ / 2000) * √(radius 10 ^ 2 + 2001 ^ 2) +
-          √(radius 10 ^ 2 + 2001 ^ 2) := add_le_add hscaled hD'
-      _ = _ := by ring
-  have h100 : cut < scaledCos 100 := by
-    have hlow : 90 ≤ radius 90 := by simpa using radius_lower 90
-    have hhigh := radius_upper 90
-    norm_num at hhigh
-    have hs : radius 90 ^ 2 ≤ (93 : ℝ) ^ 2 :=
-      (sq_le_sq₀ (radius_nonneg _) (by norm_num)).mpr hhigh
-    have hD : √(radius 90 ^ 2 + 10001 ^ 2) ≤ (10002 : ℝ) := by
-      apply (sq_le_sq₀ (sqrt_nonneg _) (by norm_num)).mp
-      rw [sq_sqrt (by positivity)]
-      linarith
-    have hn : 72 * r₀ ≤ r₀ * radius 90 * horizontalCos 90 := calc
-      _ = (r₀ * 90) * (4 / 5) := by ring
-      _ ≤ _ := mul_le_mul (mul_le_mul_of_nonneg_left hlow hr₀) (horizontal_bounds _).1
-        (by norm_num) (mul_nonneg hr₀ (radius_nonneg _))
-    unfold scaledCos
-    rw [show (100 : ℝ) - 10 = 90 by norm_num, show (path 100).z = 10001 by norm_num [path]]
-    change cut < (r₀ * radius 90 * horizontalCos 90 + 10001) / √(radius 90 ^ 2 + 10001 ^ 2)
-    rw [lt_div_iff₀ (by positivity)]
-    have hscaled := mul_le_mul_of_nonneg_left hD hcut
-    dsimp [cut] at hscaled ⊢
-    nlinarith only [hscaled, hn, hr₀low]
-  rw [angleCos_scaled, angleCos_scaled]
-  exact div_lt_div_of_pos_right (h20.trans_lt h100) (by positivity)
+lemma speed_pos : 0 < speed := by unfold speed; positivity
+
+lemma ray_scale (u : ℝ) : ray (u * speed) = path u := by
+  unfold ray
+  rw [mul_div_cancel_right₀ _ speed_pos.ne']
+
+lemma cos_path (u : ℝ) :
+    cosineAtOrigin (path 0) (path u) =
+      (R 0 * R u * horizontalCosAtOrigin (path 0) (path u) + (1 + 100*u)) /
+      (sqrt (R 0^2 + 1) * sqrt (R u^2 + (1+100*u)^2)) := by
+  simp [cosineAtOrigin, R, path, horizontalCosAtOrigin]
+
+lemma angle_cmp :
+    arccos (cosineAtOrigin (path 0) (path 100)) <
+      arccos (cosineAtOrigin (path 0) (path 10)) := by
+  let a := R 0
+  let b := R 10
+  let c := R 100
+  let h := horizontalCosAtOrigin (path 0) (path 10)
+  let k := horizontalCosAtOrigin (path 0) (path 100)
+  let A := sqrt (a^2+1)
+  let B := sqrt (b^2+1001^2)
+  let C := sqrt (c^2+10001^2)
+  have ha : 10 ≤ a ∧ a ≤ 13 := by norm_num [a] at ⊢; have q := r_bounds 0; norm_num at q; exact q
+  have hb : 0 ≤ b ∧ b ≤ 3 := by simpa [b] using r_bounds 10
+  have hc : 90 ≤ c ∧ c ≤ 93 := by norm_num [c] at ⊢; have q := r_bounds 100; norm_num at q; exact q
+  have hh : 4/5 ≤ h ∧ h ≤ 10/9 := horizontal_bounds 0 10
+  have hk : 4/5 ≤ k ∧ k ≤ 10/9 := horizontal_bounds 0 100
+  have hA : 10 ≤ A := by apply le_sqrt_of_sq_le; nlinarith [ha.1]
+  have hB : 1001 ≤ B := by apply le_sqrt_of_sq_le; nlinarith
+  have hC : 10001 ≤ C := by apply le_sqrt_of_sq_le; nlinarith
+  have hC' : C ≤ 10094 := by
+    apply sqrt_le_iff.mpr
+    refine ⟨by norm_num, ?_⟩
+    nlinarith [mul_nonneg (sub_nonneg.mpr hc.2) (show 0 ≤ 93 + c by linarith [hc.1])]
+  have n1 : a*b*h + 1001 < 1051 := by
+    have m := mul_le_mul ha.2 hb.2 hb.1 (by norm_num : (0:ℝ) ≤ 13)
+    have m' := mul_le_mul m hh.2 (show 0 ≤ h by linarith [hh.1]) (by norm_num : (0:ℝ) ≤ 13*3)
+    linarith
+  have n2 : 10721 ≤ a*c*k + 10001 := by
+    have m := mul_le_mul ha.1 hc.1 (by norm_num : (0:ℝ) ≤ 90) (show 0 ≤ a by linarith [ha.1])
+    have m' := mul_le_mul m hk.1 (by norm_num : (0:ℝ) ≤ 4/5) (show 0 ≤ a*c by positivity)
+    linarith
+  have n3 : a*c*k + 10001 ≤ 12000 := by
+    have m := mul_le_mul ha.2 hc.2 (show 0 ≤ c by linarith [hc.1]) (by norm_num : (0:ℝ) ≤ 13)
+    have m' := mul_le_mul m hk.2 (show 0 ≤ k by linarith [hk.1]) (by norm_num : (0:ℝ) ≤ 13*93)
+    linarith
+  have hAB : 0 < A*B := mul_pos (by linarith) (by linarith)
+  have hAC : 0 < A*C := mul_pos (by linarith) (by linarith)
+  rw [cos_path, cos_path]
+  rw [show (1:ℝ)+100*100 = 10001 by norm_num, show (1:ℝ)+100*10 = 1001 by norm_num]
+  change arccos ((a*c*k+10001)/(A*C)) < arccos ((a*b*h+1001)/(A*B))
+  apply arccos_lt_arccos
+  · apply (le_div_iff₀ hAB).2
+    have : 0 ≤ a*b*h := mul_nonneg (mul_nonneg (by linarith [ha.1]) hb.1) (by linarith [hh.1])
+    linarith
+  · rw [div_lt_div_iff₀ hAB hAC]
+    have aux : (a*b*h+1001)*C < (a*c*k+10001)*B := by
+      calc
+        _ < 1051*C := mul_lt_mul_of_pos_right n1 (by linarith)
+        _ ≤ 1051*10094 := by gcongr
+        _ < 10721*1001 := by norm_num
+        _ ≤ _ := mul_le_mul n2 hB (by norm_num) (by linarith)
+    nlinarith only [mul_lt_mul_of_pos_left aux (show 0 < A by linarith)]
+  · apply (div_le_iff₀ hAC).2
+    have m := mul_le_mul hA hC (by norm_num : (0:ℝ) ≤ 10001) (show 0 ≤ A by linarith)
+    linarith
 
 end OMA.P_mo_486632
 
-open OMA.S_mo_486632 OMA.P_mo_486632 in
+open OMA.P_mo_486632
+
 theorem OMA.solution : type_of% @OMA.S_mo_486632.main := by
-  refine ⟨by norm_num [onHyperboloid, origin], fun t ↦ path_hyperboloid (t / speed),
-    ray_distance, ?_, ?_, 20 * speed, 100 * speed, mul_pos (by norm_num) speed_pos, ?_, ?_⟩
-  · simp only [ray, zero_div, origin_distance]
-    norm_num
+  refine ⟨by norm_num [onHyperboloid, origin], ?_, ?_, ?_, ?_, ?_⟩
+  · intro t
+    unfold onHyperboloid ray path
+    dsimp
+    refine ⟨by positivity, ?_⟩
+    rw [mul_pow, mul_pow, sq10]
+    nlinarith [cosh_sq_sub_sinh_sq (t / speed - 10)]
+  · intro s t
+    unfold productDistance ray path
+    dsimp
+    have h : sqrt 10 * cosh (s/speed-10) * (sqrt 10 * cosh (t/speed-10)) -
+      sinh (s/speed-10)*sinh (t/speed-10) -
+      3*cosh (s/speed-10)*(3*cosh (t/speed-10)) = cosh (s/speed-t/speed) := by
+      rw [show cosh (s/speed-t/speed) = cosh (s/speed-10)*cosh (t/speed-10) - sinh (s/speed-10)*sinh (t/speed-10) by rw [← cosh_sub]; congr 1; ring]
+      linear_combination (cosh (s/speed-10)*cosh (t/speed-10)) * sq10
+    rw [h, ← cosh_abs, arcosh_cosh (abs_nonneg _), sq_abs]
+    have hs : speed ^ 2 = 10001 := by unfold speed; exact sq_sqrt (by norm_num)
+    rw [← sqrt_sq_eq_abs]
+    congr 1
+    field_simp [speed_pos.ne']
+    linear_combination -(s-t)^2 * hs
+  · rw [show ray 0 = path 0 by simp [ray], dist_origin]
     positivity
   · intro t ht
-    simpa only [ray, zero_div] using nearest_on_path (t / speed) (div_nonneg ht speed_pos.le)
-  · exact mul_lt_mul_of_pos_right (by norm_num) speed_pos
-  · unfold viewingAngle
-    simp only [ray, zero_div, mul_div_cancel_right₀ _ speed_pos.ne', cosine_path]
-    exact Real.arccos_lt_arccos (by linarith [(angleCos_range 20 (by norm_num)).1])
-      cosine_increase (angleCos_range 100 (by norm_num)).2
+    rw [show ray 0 = path 0 by simp [ray], ray, dist_origin, dist_origin]
+    let u := t / speed
+    have hu : 0 ≤ u := div_nonneg ht speed_pos.le
+    apply sqrt_le_sqrt
+    change R 0 ^ 2 + (1+100*0)^2 ≤ R u ^ 2+(1+100*u)^2
+    have hr := r_lip u hu
+    have h0 : R 0 ≤ 13 := by have q := (r_bounds 0).2; norm_num at q; exact q
+    have hn := rnonneg u
+    have hn0 := rnonneg 0
+    by_cases h : R 0 ≤ R u
+    · nlinarith [mul_nonneg (sub_nonneg.mpr h) (show 0 ≤ R 0 + R u by positivity), sq_nonneg u]
+    · have hh : R u ≤ 13 := by linarith
+      have m := mul_le_mul (show R 0 - R u ≤ u by linarith) (show R 0 + R u ≤ 26 by linarith) (by linarith : 0 ≤ R 0 + R u) hu
+      nlinarith [sq_nonneg u]
+  · refine ⟨10*speed, 100*speed, mul_pos (by norm_num) speed_pos, ?_, ?_⟩
+    · nlinarith [speed_pos]
+    · unfold viewingAngle
+      rw [ray_scale, ray_scale, show ray 0 = path 0 by simp [ray]]
+      exact angle_cmp

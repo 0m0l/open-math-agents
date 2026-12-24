@@ -6,52 +6,20 @@ namespace DesPair
 open Finset Filter OMA.S_mo_486548
 open scoped Topology
 
-/-- key values realising a prescribed up/down pattern -/
-def key (α : ℕ → Bool) (a : ℕ) : ℤ := ∑ c ∈ range a, (if α c then -1 else 1) * 3 ^ c
-
-lemma key_bd (α : ℕ → Bool) (a d : ℕ) :
-    |key α (a + d) - key α a| * 2 ≤ 3 ^ (a + d) - 3 ^ a := by
-  induction d with
-  | zero => simp
-  | succ d ih =>
-    have e : key α (a + (d+1)) = key α (a+d) + (if α (a+d) then -1 else 1) * 3 ^ (a+d) := by
-      unfold key; rw [← add_assoc, sum_range_succ]
-    have h1 : |(if α (a+d) then (-1:ℤ) else 1) * 3 ^ (a+d)| = 3 ^ (a+d) := by
-      split_ifs <;> simp
-    have h2 : |key α (a + (d+1)) - key α a| ≤ |key α (a+d) - key α a| + 3 ^ (a+d) := by
-      rw [e]
-      calc _ = |(key α (a+d) - key α a) + (if α (a+d) then (-1:ℤ) else 1) * 3 ^ (a+d)| := by congr 1; ring
-        _ ≤ |key α (a+d) - key α a| + |(if α (a+d) then (-1:ℤ) else 1) * 3 ^ (a+d)| := abs_add_le _ _
-        _ = _ := by rw [h1]
-    rw [← add_assoc] at h2 ⊢
-    rw [pow_succ]
-    linarith
-
-lemma key_ne (α : ℕ → Bool) (a b : ℕ) (h : a < b) : key α a ≠ key α b := by
-  obtain ⟨d, rfl⟩ : ∃ d, b = a + d + 1 := ⟨b - a - 1, by omega⟩
-  have e : key α (a + d + 1) = key α (a+d) + (if α (a+d) then -1 else 1) * 3 ^ (a+d) := by
-    unfold key; rw [sum_range_succ]
-  have hb := key_bd α a d
-  have h1 : |(if α (a+d) then (-1:ℤ) else 1) * 3 ^ (a+d)| = 3 ^ (a+d) := by
-    split_ifs <;> simp
-  intro hc
-  rw [e] at hc
-  have : (if α (a+d) then (-1:ℤ) else 1) * 3 ^ (a+d) = -(key α (a+d) - key α a) := by linarith
-  rw [this, abs_neg] at h1
-  have hp : (0:ℤ) < 3 ^ a := by positivity
-  have hp2 : (0:ℤ) < 3 ^ (a+d) := by positivity
-  linarith
-
-/-- a permutation with prescribed descents -/
+/-- Realize a prescribed descent pattern by sorting signed indices.
+Each new index is larger in absolute value than all previous ones, so its
+sign alone determines the preceding comparison. The grid argument below
+is retained from #64458. -/
 lemma exists_perm (m : ℕ) (α : ℕ → Bool) :
     ∃ σ : Equiv.Perm (Fin m), ∀ a b : Fin m, b.1 = a.1 + 1 → (σ b < σ a ↔ α a.1 = true) := by
-  set k : Fin m → ℤ := fun a => key α a.1 with hk
+  let k (a : Fin m) : ℤ := if α (a.val - 1) then -(a.val : ℤ) else a.val
+  have habs (a : Fin m) : (k a).natAbs = a.val := by
+    unfold k
+    split <;> simp
   have hinj : Function.Injective k := by
     intro a b h
-    by_contra hne
-    rcases Nat.lt_or_gt_of_ne (fun h' => hne (Fin.ext h')) with hl | hl
-    · exact key_ne α _ _ hl h
-    · exact key_ne α _ _ hl h.symm
+    apply Fin.ext
+    rw [← habs a, ← habs b, h]
   have hm := Tuple.monotone_sort k
   refine ⟨(Tuple.sort k)⁻¹, fun a b hab => ?_⟩
   have hsm : StrictMono (k ∘ Tuple.sort k) := hm.strictMono_of_injective (hinj.comp (Equiv.injective _))
@@ -59,12 +27,8 @@ lemma exists_perm (m : ℕ) (α : ℕ → Bool) :
     rw [← hsm.lt_iff_lt]
     simp [Function.comp]
   rw [hiff]
-  simp only [hk]
-  have e : key α b.1 = key α a.1 + (if α a.1 then -1 else 1) * 3 ^ a.1 := by
-    unfold key; rw [hab, sum_range_succ]
-  have hp : (0:ℤ) < 3 ^ a.1 := by positivity
-  rw [e]
-  cases h : α a.1 <;> simp [hp.le]
+  simp only [k, hab, Nat.add_sub_cancel]
+  cases α a.val <;> cases α (a.val - 1) <;> simp <;> omega
 
 section
 variable {m n : ℕ} (σ τ : Fin m → Equiv.Perm (Fin m))

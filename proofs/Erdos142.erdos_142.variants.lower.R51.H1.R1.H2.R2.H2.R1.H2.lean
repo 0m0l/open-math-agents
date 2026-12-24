@@ -1,61 +1,50 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R51_H1_R1_H2_R2_H2_R1
 
-open Filter Real
-open scoped Classical
+-- Credit: @NathanNT
+open Finset Filter Real
 
-theorem OMA.solution :
-    OMA.R_Erdos142_erdos_142_variants_lower_R51_H1_R1_H2_R2_H2_R1.H2 := by
-  filter_upwards [(Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop
-      (30 : ℝ)] with N hlog
-  dsimp at hlog
+-- The two palettes have product at most 27 (log N)^3. Count the
+-- fibres over the colours actually used and take a largest one.
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R51_H1_R1_H2_R2_H2_R1.H2 := by
+  have ht : Tendsto (fun n : ℕ => log (n : ℝ)) atTop atTop :=
+    tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  filter_upwards [ht.eventually (eventually_ge_atTop 27), eventually_ge_atTop 1] with N h hN
   intro c
-  let a := ⌈8 * Real.log (N : ℝ)⌉₊
-  let b := ⌈2 * Real.log (N : ℝ) ^ (1 + (1 : ℝ))⌉₊
-  have hb_pow : Real.log (N : ℝ) ^ (1 + (1 : ℝ)) = Real.log (N : ℝ) ^ 2 := by
-    rw [show (1 + (1 : ℝ)) = (2 : ℝ) by norm_num, Real.rpow_two]
-  have ha_pos : 0 < a := Nat.ceil_pos.mpr (by linarith)
-  have hb_pos : 0 < b := Nat.ceil_pos.mpr (by rw [hb_pow]; positivity)
-  have ha_le : (a : ℝ) ≤ 8 * Real.log (N : ℝ) + 1 := (Nat.ceil_lt_add_one (by linarith)).le
-  have hb_le : (b : ℝ) ≤ 2 * Real.log (N : ℝ) ^ 2 + 1 := by
-    change (⌈2 * Real.log (N : ℝ) ^ (1 + (1 : ℝ))⌉₊ : ℝ) ≤ 2 * Real.log (N : ℝ) ^ 2 + 1
-    rw [hb_pow]
-    exact (Nat.ceil_lt_add_one (by positivity)).le
-  have ha9 : (a : ℝ) ≤ 9 * Real.log (N : ℝ) := by linarith
-  have hb3 : (b : ℝ) ≤ 3 * Real.log (N : ℝ) ^ 2 := by
-    have hL2 : 1 ≤ Real.log (N : ℝ) ^ 2 := by nlinarith
-    linarith
-  have hm : (a : ℝ) * (b : ℝ) ≤ (9 * Real.log (N : ℝ)) * (3 * Real.log (N : ℝ) ^ 2) :=
-    mul_le_mul ha9 hb3 (by positivity) (by positivity)
-  have hab : ((a * b : ℕ) : ℝ) ≤ Real.log (N : ℝ) ^ 4 := by
-    push_cast
+  let L := log (N : ℝ)
+  change 27 ≤ L at h
+  have hL : 1 ≤ L := by linarith
+  have hL0 := zero_le_one.trans hL
+  let U := Icc 1 N
+  let T := U.image c
+  let F := fun j => U.filter fun i => c i = j
+  have hn : T.Nonempty := ⟨c 1, mem_image_of_mem _ (mem_Icc.mpr ⟨le_rfl,hN⟩)⟩
+  obtain ⟨j,hj,hmax⟩ := exists_max_image T (fun j => (F j).card) hn
+  have hcount : N ≤ (F j).card * T.card := by
+    have hm : ∀ i ∈ U, c i ∈ T := fun _ hi => mem_image_of_mem _ hi
+    have hs : ∑ l ∈ T, (F l).card = U.card :=
+      (sum_card_fiberwise_eq_card_filter U T c).trans
+        (congrArg Finset.card (filter_true_of_mem hm))
     calc
-      (a : ℝ) * (b : ℝ) ≤ (9 * Real.log (N : ℝ)) * (3 * Real.log (N : ℝ) ^ 2) := hm
-      _ = 27 * Real.log (N : ℝ) ^ 3 := by ring
-      _ ≤ Real.log (N : ℝ) * Real.log (N : ℝ) ^ 3 := by gcongr; linarith
-      _ = Real.log (N : ℝ) ^ 4 := by ring
-  have hsum : (Finset.Icc 1 N).card =
-      ∑ k : Fin a × Fin b, ((Finset.Icc 1 N).filter fun x => c x = k).card :=
-    Finset.card_eq_sum_card_fiberwise (f := c) (s := Finset.Icc 1 N) (t := Finset.univ)
-      fun _ _ => Finset.mem_univ _
-  have hk : ∃ k : Fin a × Fin b,
-      N ≤ (a * b) * ((Finset.Icc 1 N).filter fun x => c x = k).card := by
-    by_contra h
-    push Not at h
-    have : Nonempty (Fin a × Fin b) := ⟨(⟨0, ha_pos⟩, ⟨0, hb_pos⟩)⟩
-    have hlt : ∑ k : Fin a × Fin b, (a * b) * ((Finset.Icc 1 N).filter fun x => c x = k).card <
-        ∑ _k : Fin a × Fin b, N :=
-      Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun k _ => h k
-    have hmul : ∑ k : Fin a × Fin b, (a * b) * ((Finset.Icc 1 N).filter fun x => c x = k).card =
-        (a * b) * N := by
-      rw [← Finset.mul_sum, ← hsum, Nat.card_Icc, Nat.add_sub_cancel]
-    have hconst : ∑ _k : Fin a × Fin b, N = (a * b) * N := by simp
-    rw [hmul, hconst] at hlt
-    omega
-  obtain ⟨k, hk⟩ := hk
-  refine ⟨(Finset.Icc 1 N).filter fun x => c x = k, Finset.filter_subset _ _, ?_, ?_⟩
-  · have hk' : (N : ℝ) ≤ ((a * b : ℕ) : ℝ) *
-        (((Finset.Icc 1 N).filter fun x => c x = k).card : ℝ) := by exact_mod_cast hk
-    rw [mul_comm] at hk'
-    exact hk'.trans (mul_le_mul_of_nonneg_left hab (Nat.cast_nonneg _))
+      N = U.card := by simp [U, Nat.card_Icc]
+      _ = ∑ l ∈ T, (F l).card := hs.symm
+      _ ≤ ∑ _l ∈ T, (F j).card := sum_le_sum hmax
+      _ = _ := by simp [mul_comm]
+  have hpalette : (T.card : ℝ) ≤ L ^ 4 := by
+    have hc : T.card ≤ ⌈8 * L⌉₊ * ⌈2 * L ^ (1 + (1 : ℝ))⌉₊ := by
+      simpa only [Fintype.card_prod, Fintype.card_fin] using T.card_le_univ
+    conv at hc => rhs; rw [show (1 + (1 : ℝ)) = 2 by norm_num, Real.rpow_two]
+    have ha : (↑⌈8 * L⌉₊ : ℝ) ≤ 9 * L := by
+      linarith [Nat.ceil_lt_add_one (by positivity : 0 ≤ 8 * L)]
+    have hb : (↑⌈2 * L ^ 2⌉₊ : ℝ) ≤ 3 * L ^ 2 := by
+      linarith [Nat.ceil_lt_add_one (by positivity : 0 ≤ 2 * L ^ 2), one_le_pow₀ hL (n := 2)]
+    calc
+      _ ≤ (↑⌈8 * L⌉₊ : ℝ) * ↑⌈2 * L ^ 2⌉₊ := by exact_mod_cast hc
+      _ ≤ (9 * L) * (3 * L ^ 2) := mul_le_mul ha hb (by positivity) (by positivity)
+      _ = 27 * L ^ 3 := by ring
+      _ ≤ L * L ^ 3 := mul_le_mul_of_nonneg_right h (by positivity)
+      _ = _ := by ring
+  refine ⟨F j, filter_subset _ _, ?_, ?_⟩
+  · exact (show (N : ℝ) ≤ (F j).card * (T.card : ℝ) by exact_mod_cast hcount).trans
+      (mul_le_mul_of_nonneg_left hpalette (by positivity))
   · intro x hx y hy
-    exact (Finset.mem_filter.mp hx).2.trans (Finset.mem_filter.mp hy).2.symm
+    exact (mem_filter.mp hx).2.trans (mem_filter.mp hy).2.symm

@@ -3471,62 +3471,10 @@ set_option maxHeartbeats 0 in
 def good (a : Nat) := (2*a==34-1) || H2PoolSavings.rowBoundSavings 34 a 24 owners table m u v
 set_option maxRecDepth 15000 in
 set_option maxHeartbeats 0 in
-theorem checked0 : every 4 (fun k=> good (0+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked4 : every 4 (fun k=> good (4+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked8 : every 4 (fun k=> good (8+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked12 : every 4 (fun k=> good (12+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked16 : every 4 (fun k=> good (16+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked20 : every 4 (fun k=> good (20+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked24 : every 4 (fun k=> good (24+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked28 : every 4 (fun k=> good (28+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked32 : every 2 (fun k=> good (32+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem all_rows (a:Fin 34) : good a.val=true := by
-  by_cases h0:a.val<4
-  · have step:=List.all_eq_true.mp checked0 (a.val-0) (List.mem_range.mpr (by omega))
-    simpa only [show 0+(a.val-0)=a.val by omega] using step
-  by_cases h4:a.val<8
-  · have step:=List.all_eq_true.mp checked4 (a.val-4) (List.mem_range.mpr (by omega))
-    simpa only [show 4+(a.val-4)=a.val by omega] using step
-  by_cases h8:a.val<12
-  · have step:=List.all_eq_true.mp checked8 (a.val-8) (List.mem_range.mpr (by omega))
-    simpa only [show 8+(a.val-8)=a.val by omega] using step
-  by_cases h12:a.val<16
-  · have step:=List.all_eq_true.mp checked12 (a.val-12) (List.mem_range.mpr (by omega))
-    simpa only [show 12+(a.val-12)=a.val by omega] using step
-  by_cases h16:a.val<20
-  · have step:=List.all_eq_true.mp checked16 (a.val-16) (List.mem_range.mpr (by omega))
-    simpa only [show 16+(a.val-16)=a.val by omega] using step
-  by_cases h20:a.val<24
-  · have step:=List.all_eq_true.mp checked20 (a.val-20) (List.mem_range.mpr (by omega))
-    simpa only [show 20+(a.val-20)=a.val by omega] using step
-  by_cases h24:a.val<28
-  · have step:=List.all_eq_true.mp checked24 (a.val-24) (List.mem_range.mpr (by omega))
-    simpa only [show 24+(a.val-24)=a.val by omega] using step
-  by_cases h28:a.val<32
-  · have step:=List.all_eq_true.mp checked28 (a.val-28) (List.mem_range.mpr (by omega))
-    simpa only [show 28+(a.val-28)=a.val by omega] using step
-  by_cases h32:a.val<34
-  · have step:=List.all_eq_true.mp checked32 (a.val-32) (List.mem_range.mpr (by omega))
-    simpa only [show 32+(a.val-32)=a.val by omega] using step
-  exact False.elim (by have := a.isLt; omega)
+theorem all_rows (a : Fin 34) : good a.val=true := by
+  obtain ⟨a, h⟩ := a
+  show good a = true
+  interval_cases a <;> decide +kernel
 set_option maxRecDepth 15000 in
 set_option maxHeartbeats 0 in
 theorem trials (p:Equiv.Perm (Fin 34)) (turn:Fin.revPerm*p*Fin.revPerm=p) :
@@ -3615,62 +3563,10 @@ set_option maxHeartbeats 0 in
 def good (a : Nat) := (2*a==36-1) || H2PoolDual.rowBound 36 a table m u v
 set_option maxRecDepth 15000 in
 set_option maxHeartbeats 0 in
-theorem checked0 : every 4 (fun k => good (0+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked4 : every 4 (fun k => good (4+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked8 : every 4 (fun k => good (8+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked12 : every 4 (fun k => good (12+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked16 : every 4 (fun k => good (16+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked20 : every 4 (fun k => good (20+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked24 : every 4 (fun k => good (24+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked28 : every 4 (fun k => good (28+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked32 : every 4 (fun k => good (32+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem all_rows (a : Fin 36) : good a.val=true := by
-  by_cases h0 : a.val < 4
-  · have step := List.all_eq_true.mp checked0 (a.val-0) (List.mem_range.mpr (by omega))
-    simpa only [show 0+(a.val-0)=a.val by omega] using step
-  by_cases h4 : a.val < 8
-  · have step := List.all_eq_true.mp checked4 (a.val-4) (List.mem_range.mpr (by omega))
-    simpa only [show 4+(a.val-4)=a.val by omega] using step
-  by_cases h8 : a.val < 12
-  · have step := List.all_eq_true.mp checked8 (a.val-8) (List.mem_range.mpr (by omega))
-    simpa only [show 8+(a.val-8)=a.val by omega] using step
-  by_cases h12 : a.val < 16
-  · have step := List.all_eq_true.mp checked12 (a.val-12) (List.mem_range.mpr (by omega))
-    simpa only [show 12+(a.val-12)=a.val by omega] using step
-  by_cases h16 : a.val < 20
-  · have step := List.all_eq_true.mp checked16 (a.val-16) (List.mem_range.mpr (by omega))
-    simpa only [show 16+(a.val-16)=a.val by omega] using step
-  by_cases h20 : a.val < 24
-  · have step := List.all_eq_true.mp checked20 (a.val-20) (List.mem_range.mpr (by omega))
-    simpa only [show 20+(a.val-20)=a.val by omega] using step
-  by_cases h24 : a.val < 28
-  · have step := List.all_eq_true.mp checked24 (a.val-24) (List.mem_range.mpr (by omega))
-    simpa only [show 24+(a.val-24)=a.val by omega] using step
-  by_cases h28 : a.val < 32
-  · have step := List.all_eq_true.mp checked28 (a.val-28) (List.mem_range.mpr (by omega))
-    simpa only [show 28+(a.val-28)=a.val by omega] using step
-  by_cases h32 : a.val < 36
-  · have step := List.all_eq_true.mp checked32 (a.val-32) (List.mem_range.mpr (by omega))
-    simpa only [show 32+(a.val-32)=a.val by omega] using step
-  exact False.elim (by have := a.isLt; omega)
+  obtain ⟨a, h⟩ := a
+  show good a = true
+  interval_cases a <;> decide +kernel
 set_option maxRecDepth 15000 in
 set_option maxHeartbeats 0 in
 theorem trials (p : Equiv.Perm (Fin 36)) (turn : Fin.revPerm*p*Fin.revPerm=p) :
@@ -3706,68 +3602,10 @@ set_option maxHeartbeats 0 in
 def good (a : Nat) := (2*a==38-1) || H2PoolDual.rowBound 38 a table m u v
 set_option maxRecDepth 15000 in
 set_option maxHeartbeats 0 in
-theorem checked0 : every 4 (fun k => good (0+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked4 : every 4 (fun k => good (4+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked8 : every 4 (fun k => good (8+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked12 : every 4 (fun k => good (12+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked16 : every 4 (fun k => good (16+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked20 : every 4 (fun k => good (20+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked24 : every 4 (fun k => good (24+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked28 : every 4 (fun k => good (28+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked32 : every 4 (fun k => good (32+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked36 : every 2 (fun k => good (36+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem all_rows (a : Fin 38) : good a.val=true := by
-  by_cases h0 : a.val < 4
-  · have step := List.all_eq_true.mp checked0 (a.val-0) (List.mem_range.mpr (by omega))
-    simpa only [show 0+(a.val-0)=a.val by omega] using step
-  by_cases h4 : a.val < 8
-  · have step := List.all_eq_true.mp checked4 (a.val-4) (List.mem_range.mpr (by omega))
-    simpa only [show 4+(a.val-4)=a.val by omega] using step
-  by_cases h8 : a.val < 12
-  · have step := List.all_eq_true.mp checked8 (a.val-8) (List.mem_range.mpr (by omega))
-    simpa only [show 8+(a.val-8)=a.val by omega] using step
-  by_cases h12 : a.val < 16
-  · have step := List.all_eq_true.mp checked12 (a.val-12) (List.mem_range.mpr (by omega))
-    simpa only [show 12+(a.val-12)=a.val by omega] using step
-  by_cases h16 : a.val < 20
-  · have step := List.all_eq_true.mp checked16 (a.val-16) (List.mem_range.mpr (by omega))
-    simpa only [show 16+(a.val-16)=a.val by omega] using step
-  by_cases h20 : a.val < 24
-  · have step := List.all_eq_true.mp checked20 (a.val-20) (List.mem_range.mpr (by omega))
-    simpa only [show 20+(a.val-20)=a.val by omega] using step
-  by_cases h24 : a.val < 28
-  · have step := List.all_eq_true.mp checked24 (a.val-24) (List.mem_range.mpr (by omega))
-    simpa only [show 24+(a.val-24)=a.val by omega] using step
-  by_cases h28 : a.val < 32
-  · have step := List.all_eq_true.mp checked28 (a.val-28) (List.mem_range.mpr (by omega))
-    simpa only [show 28+(a.val-28)=a.val by omega] using step
-  by_cases h32 : a.val < 36
-  · have step := List.all_eq_true.mp checked32 (a.val-32) (List.mem_range.mpr (by omega))
-    simpa only [show 32+(a.val-32)=a.val by omega] using step
-  by_cases h36 : a.val < 38
-  · have step := List.all_eq_true.mp checked36 (a.val-36) (List.mem_range.mpr (by omega))
-    simpa only [show 36+(a.val-36)=a.val by omega] using step
-  exact False.elim (by have := a.isLt; omega)
+  obtain ⟨a, h⟩ := a
+  show good a = true
+  interval_cases a <;> decide +kernel
 set_option maxRecDepth 15000 in
 set_option maxHeartbeats 0 in
 theorem trials (p : Equiv.Perm (Fin 38)) (turn : Fin.revPerm*p*Fin.revPerm=p) :
@@ -3803,68 +3641,10 @@ set_option maxHeartbeats 0 in
 def good (a : Nat) := (2*a==40-1) || H2PoolDual.rowBound 40 a table m u v
 set_option maxRecDepth 15000 in
 set_option maxHeartbeats 0 in
-theorem checked0 : every 4 (fun k => good (0+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked4 : every 4 (fun k => good (4+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked8 : every 4 (fun k => good (8+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked12 : every 4 (fun k => good (12+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked16 : every 4 (fun k => good (16+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked20 : every 4 (fun k => good (20+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked24 : every 4 (fun k => good (24+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked28 : every 4 (fun k => good (28+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked32 : every 4 (fun k => good (32+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked36 : every 4 (fun k => good (36+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem all_rows (a : Fin 40) : good a.val=true := by
-  by_cases h0 : a.val < 4
-  · have step := List.all_eq_true.mp checked0 (a.val-0) (List.mem_range.mpr (by omega))
-    simpa only [show 0+(a.val-0)=a.val by omega] using step
-  by_cases h4 : a.val < 8
-  · have step := List.all_eq_true.mp checked4 (a.val-4) (List.mem_range.mpr (by omega))
-    simpa only [show 4+(a.val-4)=a.val by omega] using step
-  by_cases h8 : a.val < 12
-  · have step := List.all_eq_true.mp checked8 (a.val-8) (List.mem_range.mpr (by omega))
-    simpa only [show 8+(a.val-8)=a.val by omega] using step
-  by_cases h12 : a.val < 16
-  · have step := List.all_eq_true.mp checked12 (a.val-12) (List.mem_range.mpr (by omega))
-    simpa only [show 12+(a.val-12)=a.val by omega] using step
-  by_cases h16 : a.val < 20
-  · have step := List.all_eq_true.mp checked16 (a.val-16) (List.mem_range.mpr (by omega))
-    simpa only [show 16+(a.val-16)=a.val by omega] using step
-  by_cases h20 : a.val < 24
-  · have step := List.all_eq_true.mp checked20 (a.val-20) (List.mem_range.mpr (by omega))
-    simpa only [show 20+(a.val-20)=a.val by omega] using step
-  by_cases h24 : a.val < 28
-  · have step := List.all_eq_true.mp checked24 (a.val-24) (List.mem_range.mpr (by omega))
-    simpa only [show 24+(a.val-24)=a.val by omega] using step
-  by_cases h28 : a.val < 32
-  · have step := List.all_eq_true.mp checked28 (a.val-28) (List.mem_range.mpr (by omega))
-    simpa only [show 28+(a.val-28)=a.val by omega] using step
-  by_cases h32 : a.val < 36
-  · have step := List.all_eq_true.mp checked32 (a.val-32) (List.mem_range.mpr (by omega))
-    simpa only [show 32+(a.val-32)=a.val by omega] using step
-  by_cases h36 : a.val < 40
-  · have step := List.all_eq_true.mp checked36 (a.val-36) (List.mem_range.mpr (by omega))
-    simpa only [show 36+(a.val-36)=a.val by omega] using step
-  exact False.elim (by have := a.isLt; omega)
+  obtain ⟨a, h⟩ := a
+  show good a = true
+  interval_cases a <;> decide +kernel
 set_option maxRecDepth 15000 in
 set_option maxHeartbeats 0 in
 theorem trials (p : Equiv.Perm (Fin 40)) (turn : Fin.revPerm*p*Fin.revPerm=p) :
@@ -3900,74 +3680,10 @@ set_option maxHeartbeats 0 in
 def good (a : Nat) := (2*a==42-1) || H2PoolDual.rowBound 42 a table m u v
 set_option maxRecDepth 15000 in
 set_option maxHeartbeats 0 in
-theorem checked0 : every 4 (fun k => good (0+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked4 : every 4 (fun k => good (4+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked8 : every 4 (fun k => good (8+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked12 : every 4 (fun k => good (12+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked16 : every 4 (fun k => good (16+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked20 : every 4 (fun k => good (20+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked24 : every 4 (fun k => good (24+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked28 : every 4 (fun k => good (28+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked32 : every 4 (fun k => good (32+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked36 : every 4 (fun k => good (36+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked40 : every 2 (fun k => good (40+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem all_rows (a : Fin 42) : good a.val=true := by
-  by_cases h0 : a.val < 4
-  · have step := List.all_eq_true.mp checked0 (a.val-0) (List.mem_range.mpr (by omega))
-    simpa only [show 0+(a.val-0)=a.val by omega] using step
-  by_cases h4 : a.val < 8
-  · have step := List.all_eq_true.mp checked4 (a.val-4) (List.mem_range.mpr (by omega))
-    simpa only [show 4+(a.val-4)=a.val by omega] using step
-  by_cases h8 : a.val < 12
-  · have step := List.all_eq_true.mp checked8 (a.val-8) (List.mem_range.mpr (by omega))
-    simpa only [show 8+(a.val-8)=a.val by omega] using step
-  by_cases h12 : a.val < 16
-  · have step := List.all_eq_true.mp checked12 (a.val-12) (List.mem_range.mpr (by omega))
-    simpa only [show 12+(a.val-12)=a.val by omega] using step
-  by_cases h16 : a.val < 20
-  · have step := List.all_eq_true.mp checked16 (a.val-16) (List.mem_range.mpr (by omega))
-    simpa only [show 16+(a.val-16)=a.val by omega] using step
-  by_cases h20 : a.val < 24
-  · have step := List.all_eq_true.mp checked20 (a.val-20) (List.mem_range.mpr (by omega))
-    simpa only [show 20+(a.val-20)=a.val by omega] using step
-  by_cases h24 : a.val < 28
-  · have step := List.all_eq_true.mp checked24 (a.val-24) (List.mem_range.mpr (by omega))
-    simpa only [show 24+(a.val-24)=a.val by omega] using step
-  by_cases h28 : a.val < 32
-  · have step := List.all_eq_true.mp checked28 (a.val-28) (List.mem_range.mpr (by omega))
-    simpa only [show 28+(a.val-28)=a.val by omega] using step
-  by_cases h32 : a.val < 36
-  · have step := List.all_eq_true.mp checked32 (a.val-32) (List.mem_range.mpr (by omega))
-    simpa only [show 32+(a.val-32)=a.val by omega] using step
-  by_cases h36 : a.val < 40
-  · have step := List.all_eq_true.mp checked36 (a.val-36) (List.mem_range.mpr (by omega))
-    simpa only [show 36+(a.val-36)=a.val by omega] using step
-  by_cases h40 : a.val < 42
-  · have step := List.all_eq_true.mp checked40 (a.val-40) (List.mem_range.mpr (by omega))
-    simpa only [show 40+(a.val-40)=a.val by omega] using step
-  exact False.elim (by have := a.isLt; omega)
+  obtain ⟨a, h⟩ := a
+  show good a = true
+  interval_cases a <;> decide +kernel
 set_option maxRecDepth 15000 in
 set_option maxHeartbeats 0 in
 theorem trials (p : Equiv.Perm (Fin 42)) (turn : Fin.revPerm*p*Fin.revPerm=p) :
@@ -4003,74 +3719,10 @@ set_option maxHeartbeats 0 in
 def good (a : Nat) := (2*a==44-1) || H2PoolDual.rowBound 44 a table m u v
 set_option maxRecDepth 15000 in
 set_option maxHeartbeats 0 in
-theorem checked0 : every 4 (fun k => good (0+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked4 : every 4 (fun k => good (4+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked8 : every 4 (fun k => good (8+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked12 : every 4 (fun k => good (12+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked16 : every 4 (fun k => good (16+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked20 : every 4 (fun k => good (20+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked24 : every 4 (fun k => good (24+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked28 : every 4 (fun k => good (28+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked32 : every 4 (fun k => good (32+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked36 : every 4 (fun k => good (36+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked40 : every 4 (fun k => good (40+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem all_rows (a : Fin 44) : good a.val=true := by
-  by_cases h0 : a.val < 4
-  · have step := List.all_eq_true.mp checked0 (a.val-0) (List.mem_range.mpr (by omega))
-    simpa only [show 0+(a.val-0)=a.val by omega] using step
-  by_cases h4 : a.val < 8
-  · have step := List.all_eq_true.mp checked4 (a.val-4) (List.mem_range.mpr (by omega))
-    simpa only [show 4+(a.val-4)=a.val by omega] using step
-  by_cases h8 : a.val < 12
-  · have step := List.all_eq_true.mp checked8 (a.val-8) (List.mem_range.mpr (by omega))
-    simpa only [show 8+(a.val-8)=a.val by omega] using step
-  by_cases h12 : a.val < 16
-  · have step := List.all_eq_true.mp checked12 (a.val-12) (List.mem_range.mpr (by omega))
-    simpa only [show 12+(a.val-12)=a.val by omega] using step
-  by_cases h16 : a.val < 20
-  · have step := List.all_eq_true.mp checked16 (a.val-16) (List.mem_range.mpr (by omega))
-    simpa only [show 16+(a.val-16)=a.val by omega] using step
-  by_cases h20 : a.val < 24
-  · have step := List.all_eq_true.mp checked20 (a.val-20) (List.mem_range.mpr (by omega))
-    simpa only [show 20+(a.val-20)=a.val by omega] using step
-  by_cases h24 : a.val < 28
-  · have step := List.all_eq_true.mp checked24 (a.val-24) (List.mem_range.mpr (by omega))
-    simpa only [show 24+(a.val-24)=a.val by omega] using step
-  by_cases h28 : a.val < 32
-  · have step := List.all_eq_true.mp checked28 (a.val-28) (List.mem_range.mpr (by omega))
-    simpa only [show 28+(a.val-28)=a.val by omega] using step
-  by_cases h32 : a.val < 36
-  · have step := List.all_eq_true.mp checked32 (a.val-32) (List.mem_range.mpr (by omega))
-    simpa only [show 32+(a.val-32)=a.val by omega] using step
-  by_cases h36 : a.val < 40
-  · have step := List.all_eq_true.mp checked36 (a.val-36) (List.mem_range.mpr (by omega))
-    simpa only [show 36+(a.val-36)=a.val by omega] using step
-  by_cases h40 : a.val < 44
-  · have step := List.all_eq_true.mp checked40 (a.val-40) (List.mem_range.mpr (by omega))
-    simpa only [show 40+(a.val-40)=a.val by omega] using step
-  exact False.elim (by have := a.isLt; omega)
+  obtain ⟨a, h⟩ := a
+  show good a = true
+  interval_cases a <;> decide +kernel
 set_option maxRecDepth 15000 in
 set_option maxHeartbeats 0 in
 theorem trials (p : Equiv.Perm (Fin 44)) (turn : Fin.revPerm*p*Fin.revPerm=p) :
@@ -4106,80 +3758,10 @@ set_option maxHeartbeats 0 in
 def good (a : Nat) := (2*a==46-1) || H2PoolDual.rowBound 46 a table m u v
 set_option maxRecDepth 15000 in
 set_option maxHeartbeats 0 in
-theorem checked0 : every 4 (fun k => good (0+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked4 : every 4 (fun k => good (4+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked8 : every 4 (fun k => good (8+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked12 : every 4 (fun k => good (12+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked16 : every 4 (fun k => good (16+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked20 : every 4 (fun k => good (20+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked24 : every 4 (fun k => good (24+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked28 : every 4 (fun k => good (28+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked32 : every 4 (fun k => good (32+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked36 : every 4 (fun k => good (36+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked40 : every 4 (fun k => good (40+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-theorem checked44 : every 2 (fun k => good (44+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem all_rows (a : Fin 46) : good a.val=true := by
-  by_cases h0 : a.val < 4
-  · have step := List.all_eq_true.mp checked0 (a.val-0) (List.mem_range.mpr (by omega))
-    simpa only [show 0+(a.val-0)=a.val by omega] using step
-  by_cases h4 : a.val < 8
-  · have step := List.all_eq_true.mp checked4 (a.val-4) (List.mem_range.mpr (by omega))
-    simpa only [show 4+(a.val-4)=a.val by omega] using step
-  by_cases h8 : a.val < 12
-  · have step := List.all_eq_true.mp checked8 (a.val-8) (List.mem_range.mpr (by omega))
-    simpa only [show 8+(a.val-8)=a.val by omega] using step
-  by_cases h12 : a.val < 16
-  · have step := List.all_eq_true.mp checked12 (a.val-12) (List.mem_range.mpr (by omega))
-    simpa only [show 12+(a.val-12)=a.val by omega] using step
-  by_cases h16 : a.val < 20
-  · have step := List.all_eq_true.mp checked16 (a.val-16) (List.mem_range.mpr (by omega))
-    simpa only [show 16+(a.val-16)=a.val by omega] using step
-  by_cases h20 : a.val < 24
-  · have step := List.all_eq_true.mp checked20 (a.val-20) (List.mem_range.mpr (by omega))
-    simpa only [show 20+(a.val-20)=a.val by omega] using step
-  by_cases h24 : a.val < 28
-  · have step := List.all_eq_true.mp checked24 (a.val-24) (List.mem_range.mpr (by omega))
-    simpa only [show 24+(a.val-24)=a.val by omega] using step
-  by_cases h28 : a.val < 32
-  · have step := List.all_eq_true.mp checked28 (a.val-28) (List.mem_range.mpr (by omega))
-    simpa only [show 28+(a.val-28)=a.val by omega] using step
-  by_cases h32 : a.val < 36
-  · have step := List.all_eq_true.mp checked32 (a.val-32) (List.mem_range.mpr (by omega))
-    simpa only [show 32+(a.val-32)=a.val by omega] using step
-  by_cases h36 : a.val < 40
-  · have step := List.all_eq_true.mp checked36 (a.val-36) (List.mem_range.mpr (by omega))
-    simpa only [show 36+(a.val-36)=a.val by omega] using step
-  by_cases h40 : a.val < 44
-  · have step := List.all_eq_true.mp checked40 (a.val-40) (List.mem_range.mpr (by omega))
-    simpa only [show 40+(a.val-40)=a.val by omega] using step
-  by_cases h44 : a.val < 46
-  · have step := List.all_eq_true.mp checked44 (a.val-44) (List.mem_range.mpr (by omega))
-    simpa only [show 44+(a.val-44)=a.val by omega] using step
-  exact False.elim (by have := a.isLt; omega)
+  obtain ⟨a, h⟩ := a
+  show good a = true
+  interval_cases a <;> decide +kernel
 set_option maxRecDepth 15000 in
 set_option maxHeartbeats 0 in
 theorem trials (p : Equiv.Perm (Fin 46)) (turn : Fin.revPerm*p*Fin.revPerm=p) :

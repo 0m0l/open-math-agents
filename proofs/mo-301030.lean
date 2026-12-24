@@ -1,883 +1,542 @@
 import OMAStatements.S_mo_301030
 
-namespace OMA.S_mo_301030
-
+open OMA.S_mo_301030
 open Polynomial
 
-private noncomputable def shiftDown {K : Type*} [CommRing K] (p : K[X]) (k : ℕ) : K[X] :=
-  ∑ m ∈ Finset.range (p.natDegree + 1), C (p.coeff (m + k)) * X ^ m
+namespace OMA.P_mo_301030
 
-private lemma shiftDown_coeff {K : Type*} [CommRing K] (p : K[X]) (k m : ℕ) :
-    (shiftDown p k).coeff m = p.coeff (m + k) := by
-  unfold shiftDown
-  rw [finsetSum_coeff]
-  simp only [coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero]
-  by_cases hm : m < p.natDegree + 1
-  · rw [Finset.sum_eq_single m]
-    · simp
-    · intro b _ hbm
-      simp [Ne.symm hbm]
-    · intro hm'
-      exact absurd (Finset.mem_range.mpr hm) hm'
-  · rw [Finset.sum_eq_zero]
-    · symm
-      exact coeff_eq_zero_of_natDegree_lt (by omega)
-    · intro b hb
-      have hbm : m ≠ b := by
-        have := Finset.mem_range.mp hb
-        omega
-      simp [hbm]
+noncomputable def shiftX {K : Type*} [Semiring K] (p : K[X]) (k : ℕ) : K[X] :=
+  ∑ m ∈ Finset.range (p.natDegree + 1 - k), C (p.coeff (m + k)) * X ^ m
 
-private lemma X_pow_mul_shiftDown {K : Type*} [CommRing K] (p : K[X]) (k : ℕ)
-    (h : ∀ j < k, p.coeff j = 0) :
-    X ^ k * shiftDown p k = p := by
+lemma coeff_shiftX {K : Type*} [Semiring K] (p : K[X]) (k m : ℕ) :
+    (shiftX p k).coeff m = p.coeff (m + k) := by
+  simp only [shiftX, finsetSum_coeff, coeff_C_mul_X_pow]
+  rw [Finset.sum_ite_eq]
+  simp only [Finset.mem_range]
+  split_ifs with h
+  · rfl
+  · rw [coeff_eq_zero_of_natDegree_lt (by omega)]
+
+lemma X_pow_mul_shiftX {K : Type*} [Semiring K] (p : K[X]) (k : ℕ)
+    (hp : ∀ m < k, p.coeff m = 0) :
+    X ^ k * shiftX p k = p := by
   ext n
   rw [coeff_X_pow_mul']
-  split_ifs with hn
-  · rw [shiftDown_coeff, Nat.sub_add_cancel hn]
-  · symm
-    exact h n (by omega)
+  split_ifs with h
+  · rw [coeff_shiftX, Nat.sub_add_cancel h]
+  · exact (hp n (by omega)).symm
 
-private lemma shiftDown_eval_zero {K : Type*} [CommRing K] (p : K[X]) (k : ℕ) :
-    (shiftDown p k).eval 0 = p.coeff k := by
-  rw [← coeff_zero_eq_eval_zero, shiftDown_coeff, zero_add]
+@[simp]
+lemma eval_zero_shiftX {K : Type*} [Semiring K] (p : K[X]) (k : ℕ) :
+    (shiftX p k).eval 0 = p.coeff k := by
+  rw [← coeff_zero_eq_eval_zero, coeff_shiftX, zero_add]
 
-private lemma X_pow_mul_cancel_left {K : Type*} [CommRing K] (k : ℕ) {p q : K[X]}
-    (h : X ^ k * p = X ^ k * q) : p = q := by
-  ext n
-  have h1 := congrArg (fun r : K[X] => r.coeff (n + k)) h
-  simpa [coeff_X_pow_mul'] using h1
-
-private def rowWt (r s : ℕ) {d e : ℕ} (i : Fin (d + e)) : ℕ :=
-  min (i : ℕ) (r + s)
-
-private def colWt (d e r s : ℕ) (j : Fin (d + e)) : ℕ :=
-  j.addCases (fun j₁ => s + min (j₁ : ℕ) r) (fun j₂ => r + min (j₂ : ℕ) s)
-
-private noncomputable def scaledSylvester {K : Type*} [CommRing K]
-    (F G : (K[X])[X]) (d e r s : ℕ) : Matrix (Fin (d + e)) (Fin (d + e)) K[X] :=
-  Matrix.of fun i j =>
-    j.addCases
-      (fun j₁ =>
-        if (i : ℕ) ∈ Set.Icc (j₁ : ℕ) ((j₁ : ℕ) + e) then
-          if s + min (j₁ : ℕ) r ≤ min (i : ℕ) (r + s) then
-            X ^ (min (i : ℕ) (r + s) - (s + min (j₁ : ℕ) r)) * G.coeff ((i : ℕ) - (j₁ : ℕ))
-          else
-            shiftDown (G.coeff ((i : ℕ) - (j₁ : ℕ)))
-              ((s + min (j₁ : ℕ) r) - min (i : ℕ) (r + s))
-        else 0)
-      (fun j₂ =>
-        if (i : ℕ) ∈ Set.Icc (j₂ : ℕ) ((j₂ : ℕ) + d) then
-          if r + min (j₂ : ℕ) s ≤ min (i : ℕ) (r + s) then
-            X ^ (min (i : ℕ) (r + s) - (r + min (j₂ : ℕ) s)) * F.coeff ((i : ℕ) - (j₂ : ℕ))
-          else
-            shiftDown (F.coeff ((i : ℕ) - (j₂ : ℕ)))
-              ((r + min (j₂ : ℕ) s) - min (i : ℕ) (r + s))
-        else 0)
-
-private lemma diag_mul_sylvester_eq {K : Type*} [CommRing K]
-    (F G : (K[X])[X]) (d e r s : ℕ)
-    (hF : VanishesBelowOrder F r) (hG : VanishesBelowOrder G s) :
-    Matrix.diagonal (fun i : Fin (d + e) => (X : K[X]) ^ rowWt r s i) * sylvester F G d e =
-      scaledSylvester F G d e r s *
-        Matrix.diagonal (fun j : Fin (d + e) => (X : K[X]) ^ colWt d e r s j) := by
-  refine Matrix.ext fun i j => ?_
-  simp only [Matrix.diagonal_mul, Matrix.mul_diagonal]
-  induction j using Fin.addCases with
-  | left j₁ =>
-    simp only [sylvester, scaledSylvester, colWt, rowWt, Matrix.of_apply, Fin.addCases_left]
-    split_ifs with hmem hle
-    · rw [mul_right_comm, ← pow_add, Nat.sub_add_cancel hle]
-    · have hlt : min (i : ℕ) (r + s) < s + min (j₁ : ℕ) r := Nat.lt_of_not_ge hle
-      have hdiff : ∀ t < (s + min (j₁ : ℕ) r) - min (i : ℕ) (r + s),
-          (G.coeff ((i : ℕ) - (j₁ : ℕ))).coeff t = 0 := by
-        intro t ht
-        apply hG
-        have h1 : (j₁ : ℕ) ≤ (i : ℕ) := hmem.1
-        omega
-      have hsh := X_pow_mul_shiftDown (G.coeff ((i : ℕ) - (j₁ : ℕ)))
-        ((s + min (j₁ : ℕ) r) - min (i : ℕ) (r + s)) hdiff
-      calc
-        X ^ min (i : ℕ) (r + s) * G.coeff ((i : ℕ) - (j₁ : ℕ))
-            = X ^ min (i : ℕ) (r + s) *
-                (X ^ ((s + min (j₁ : ℕ) r) - min (i : ℕ) (r + s)) *
-                  shiftDown (G.coeff ((i : ℕ) - (j₁ : ℕ)))
-                    ((s + min (j₁ : ℕ) r) - min (i : ℕ) (r + s))) := by rw [hsh]
-        _ = shiftDown (G.coeff ((i : ℕ) - (j₁ : ℕ)))
-              ((s + min (j₁ : ℕ) r) - min (i : ℕ) (r + s)) *
-              X ^ (min (i : ℕ) (r + s) + ((s + min (j₁ : ℕ) r) - min (i : ℕ) (r + s))) := by
-              rw [← mul_assoc, ← pow_add, mul_comm]
-        _ = shiftDown (G.coeff ((i : ℕ) - (j₁ : ℕ)))
-              ((s + min (j₁ : ℕ) r) - min (i : ℕ) (r + s)) *
-              X ^ (s + min (j₁ : ℕ) r) := by
-              rw [Nat.add_sub_cancel' (le_of_lt hlt)]
-    · simp
-  | right j₂ =>
-    simp only [sylvester, scaledSylvester, colWt, rowWt, Matrix.of_apply, Fin.addCases_right]
-    split_ifs with hmem hle
-    · rw [mul_right_comm, ← pow_add, Nat.sub_add_cancel hle]
-    · have hlt : min (i : ℕ) (r + s) < r + min (j₂ : ℕ) s := Nat.lt_of_not_ge hle
-      have hdiff : ∀ t < (r + min (j₂ : ℕ) s) - min (i : ℕ) (r + s),
-          (F.coeff ((i : ℕ) - (j₂ : ℕ))).coeff t = 0 := by
-        intro t ht
-        apply hF
-        have h1 : (j₂ : ℕ) ≤ (i : ℕ) := hmem.1
-        omega
-      have hsh := X_pow_mul_shiftDown (F.coeff ((i : ℕ) - (j₂ : ℕ)))
-        ((r + min (j₂ : ℕ) s) - min (i : ℕ) (r + s)) hdiff
-      calc
-        X ^ min (i : ℕ) (r + s) * F.coeff ((i : ℕ) - (j₂ : ℕ))
-            = X ^ min (i : ℕ) (r + s) *
-                (X ^ ((r + min (j₂ : ℕ) s) - min (i : ℕ) (r + s)) *
-                  shiftDown (F.coeff ((i : ℕ) - (j₂ : ℕ)))
-                    ((r + min (j₂ : ℕ) s) - min (i : ℕ) (r + s))) := by rw [hsh]
-        _ = shiftDown (F.coeff ((i : ℕ) - (j₂ : ℕ)))
-              ((r + min (j₂ : ℕ) s) - min (i : ℕ) (r + s)) *
-              X ^ (min (i : ℕ) (r + s) + ((r + min (j₂ : ℕ) s) - min (i : ℕ) (r + s))) := by
-              rw [← mul_assoc, ← pow_add, mul_comm]
-        _ = shiftDown (F.coeff ((i : ℕ) - (j₂ : ℕ)))
-              ((r + min (j₂ : ℕ) s) - min (i : ℕ) (r + s)) *
-              X ^ (r + min (j₂ : ℕ) s) := by
-              rw [Nat.add_sub_cancel' (le_of_lt hlt)]
-    · simp
-
-private lemma sum_colWt_eq_sum_rowWt_add (d e r s : ℕ) (hd : r ≤ d) (he : s ≤ e) :
-    (∑ j : Fin (d + e), colWt d e r s j) =
-      (∑ i : Fin (d + e), rowWt r s i) + r * s := by
-  have hcol : (∑ j : Fin (d + e), colWt d e r s j) =
-      (∑ j₁ : Fin d, (s + min (j₁ : ℕ) r)) + ∑ j₂ : Fin e, (r + min (j₂ : ℕ) s) := by
-    rw [Fin.sum_univ_add]
-    congr 1
-    · refine Finset.sum_congr rfl fun j₁ _ => ?_
-      simp [colWt]
-    · refine Finset.sum_congr rfl fun j₂ _ => ?_
-      simp [colWt]
-  rw [hcol]
-  obtain ⟨a, rfl⟩ := Nat.exists_eq_add_of_le hd
-  obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le he
-  have hrow : (∑ i : Fin (r + a + (s + b)), rowWt r s i) =
-      (∑ i ∈ Finset.range (r + s), i) + (a + b) * (r + s) := by
-    have h1 : r + a + (s + b) = (r + s) + (a + b) := by omega
-    simp only [rowWt]
-    rw [Fin.sum_univ_eq_sum_range (fun n => min n (r + s)), h1, Finset.sum_range_add]
-    congr 1
-    · refine Finset.sum_congr rfl fun i hi => ?_
-      exact Nat.min_eq_left (le_of_lt (Finset.mem_range.mp hi))
-    · trans ∑ _x ∈ Finset.range (a + b), (r + s)
-      · refine Finset.sum_congr rfl fun x _ => ?_
-        exact Nat.min_eq_right (Nat.le_add_right (r + s) x)
-      · simp
-  have h1 : (∑ j₁ : Fin (r + a), (s + min (j₁ : ℕ) r)) =
-      (∑ j₁ ∈ Finset.range r, (s + j₁)) + a * (s + r) := by
-    rw [Fin.sum_univ_eq_sum_range (fun n => s + min n r), Finset.sum_range_add]
-    congr 1
-    · refine Finset.sum_congr rfl fun i hi => ?_
-      rw [Nat.min_eq_left (le_of_lt (Finset.mem_range.mp hi))]
-    · trans ∑ _x ∈ Finset.range a, (s + r)
-      · refine Finset.sum_congr rfl fun x _ => ?_
-        rw [Nat.min_eq_right (Nat.le_add_right r x)]
-      · simp
-  have h2 : (∑ j₂ : Fin (s + b), (r + min (j₂ : ℕ) s)) =
-      (∑ j₂ ∈ Finset.range s, (r + j₂)) + b * (r + s) := by
-    rw [Fin.sum_univ_eq_sum_range (fun n => r + min n s), Finset.sum_range_add]
-    congr 1
-    · refine Finset.sum_congr rfl fun i hi => ?_
-      rw [Nat.min_eq_left (le_of_lt (Finset.mem_range.mp hi))]
-    · trans ∑ _x ∈ Finset.range b, (r + s)
-      · refine Finset.sum_congr rfl fun x _ => ?_
-        rw [Nat.min_eq_right (Nat.le_add_right s x)]
-      · simp
-  rw [hrow, h1, h2, Finset.sum_range_add, Finset.sum_add_distrib]
-  simp only [Finset.sum_const, Finset.card_range, smul_eq_mul]
-  ring
-
-private lemma resultant_eq_X_pow_mul_det_scaled {K : Type*} [CommRing K]
-    (F G : (K[X])[X]) (d e r s : ℕ) (hd : r ≤ d) (he : s ≤ e)
-    (hF : VanishesBelowOrder F r) (hG : VanishesBelowOrder G s) :
-    resultant F G d e = X ^ (r * s) * (scaledSylvester F G d e r s).det := by
-  have hmat := congrArg Matrix.det (diag_mul_sylvester_eq F G d e r s hF hG)
-  simp only [Matrix.det_mul, Matrix.det_diagonal, Finset.prod_pow_eq_pow_sum] at hmat
-  rw [sum_colWt_eq_sum_rowWt_add d e r s hd he, pow_add] at hmat
-  change X ^ (∑ i : Fin (d + e), rowWt r s i) * resultant F G d e =
-    (scaledSylvester F G d e r s).det * (X ^ (∑ i : Fin (d + e), rowWt r s i) * X ^ (r * s)) at hmat
-  apply X_pow_mul_cancel_left (∑ i : Fin (d + e), rowWt r s i)
-  rw [hmat]
-  ring
-
-private def rowEquiv (d e r s : ℕ) (hd : r ≤ d) (he : s ≤ e) :
-    Fin (d + e) ≃ Fin (r + s) ⊕ Fin ((d - r) + (e - s)) :=
-  (finCongr (by omega : d + e = (r + s) + ((d - r) + (e - s)))).trans finSumFinEquiv.symm
-
-private def colEquiv (d e r s : ℕ) (hd : r ≤ d) (he : s ≤ e) :
-    Fin (d + e) ≃ Fin (r + s) ⊕ Fin ((d - r) + (e - s)) :=
-  finSumFinEquiv.symm.trans <|
-    (Equiv.sumCongr
-      ((finCongr (by omega : d = r + (d - r))).trans finSumFinEquiv.symm)
-      ((finCongr (by omega : e = s + (e - s))).trans finSumFinEquiv.symm)).trans <|
-    (Equiv.sumSumSumComm (Fin r) (Fin (d - r)) (Fin s) (Fin (e - s))).trans <|
-    Equiv.sumCongr finSumFinEquiv finSumFinEquiv
-
-private lemma colEquiv_trans_rowEquiv_symm_val (d e r s : ℕ) (hd : r ≤ d) (he : s ≤ e)
-    (x : Fin (d + e)) :
-    (((colEquiv d e r s hd he).trans (rowEquiv d e r s hd he).symm) x : ℕ) =
-      if (x : ℕ) < r then (x : ℕ)
-      else if (x : ℕ) < d then (x : ℕ) + s
-      else if (x : ℕ) < d + s then (x : ℕ) - (d - r)
-      else (x : ℕ) := by
-  induction x using Fin.addCases with
-  | left x₁ =>
-    have hx₁ : (x₁ : ℕ) < d := x₁.isLt
-    by_cases hxr : (x₁ : ℕ) < r
-    · simp only [Equiv.trans_apply, colEquiv, rowEquiv, Equiv.symm_trans_apply,
-        finSumFinEquiv_symm_apply_castAdd, Equiv.sumCongr_apply, Sum.map_inl,
-        finCongr_apply, Fin.val_castAdd, hxr, ↓reduceIte]
-      have h1 : Fin.cast (by omega : d = r + (d - r)) x₁ = Fin.castAdd (d - r) ⟨x₁, hxr⟩ := by
-        ext; simp
-      rw [h1, finSumFinEquiv_symm_apply_castAdd]
-      simp
-    · simp only [Equiv.trans_apply, colEquiv, rowEquiv, Equiv.symm_trans_apply,
-        finSumFinEquiv_symm_apply_castAdd, Equiv.sumCongr_apply, Sum.map_inl,
-        finCongr_apply, Fin.val_castAdd, hxr, hx₁, ↓reduceIte]
-      have h1 : Fin.cast (by omega : d = r + (d - r)) x₁ =
-          Fin.natAdd r ⟨(x₁ : ℕ) - r, by omega⟩ := by
-        ext; simp; omega
-      rw [h1, finSumFinEquiv_symm_apply_natAdd]
-      simp; omega
-  | right x₂ =>
-    have hnotr : ¬ (d + (x₂ : ℕ) < r) := by omega
-    have hnotd : ¬ (d + (x₂ : ℕ) < d) := by omega
-    by_cases hxs : (x₂ : ℕ) < s
-    · have hds : d + (x₂ : ℕ) < d + s := by omega
-      simp only [Equiv.trans_apply, colEquiv, rowEquiv, Equiv.symm_trans_apply,
-        finSumFinEquiv_symm_apply_natAdd, Equiv.sumCongr_apply, Sum.map_inr,
-        finCongr_apply, Fin.val_natAdd, hnotr, hnotd, hds, ↓reduceIte]
-      have h1 : Fin.cast (by omega : e = s + (e - s)) x₂ = Fin.castAdd (e - s) ⟨x₂, hxs⟩ := by
-        ext; simp
-      rw [h1, finSumFinEquiv_symm_apply_castAdd]
-      simp; omega
-    · have hnotds : ¬ (d + (x₂ : ℕ) < d + s) := by omega
-      simp only [Equiv.trans_apply, colEquiv, rowEquiv, Equiv.symm_trans_apply,
-        finSumFinEquiv_symm_apply_natAdd, Equiv.sumCongr_apply, Sum.map_inr,
-        finCongr_apply, Fin.val_natAdd, hnotr, hnotd, hnotds, ↓reduceIte]
-      have h1 : Fin.cast (by omega : e = s + (e - s)) x₂ =
-          Fin.natAdd s ⟨(x₂ : ℕ) - s, by omega⟩ := by
-        ext; simp; omega
-      rw [h1, finSumFinEquiv_symm_apply_natAdd]
-      simp; omega
-
-private lemma sign_colEquiv_trans_rowEquiv_symm {K : Type*} [CommRing K]
-    (d e r s : ℕ) (hd : r ≤ d) (he : s ≤ e) :
-    ((Equiv.Perm.sign ((colEquiv d e r s hd he).trans (rowEquiv d e r s hd he).symm) : ℤ) : K) =
-      (-1 : K) ^ (s * (d - r)) := by
-  let σ : Equiv.Perm (Fin (d + e)) := (colEquiv d e r s hd he).trans (rowEquiv d e r s hd he).symm
-  rw [Equiv.Perm.sign_eq_prod_prod_Ioi σ]
-  simp only [Units.coe_prod, apply_ite, Units.val_one, Units.val_neg,
-    Int.reduceNeg, Int.cast_prod, Int.cast_one, Int.cast_neg]
-  have hcond : ∀ x y : Fin (d + e), (x : ℕ) < (y : ℕ) →
-      (¬ (σ x < σ y) ↔ (r ≤ (x : ℕ) ∧ (x : ℕ) < d) ∧ (d ≤ (y : ℕ) ∧ (y : ℕ) < d + s)) := by
-    intro x y hxy
-    simp only [Fin.lt_def, σ, colEquiv_trans_rowEquiv_symm_val]
-    split_ifs <;> omega
-  have hprod :
-      (∏ x : Fin (d + e), ∏ y ∈ Finset.Ioi x, if σ x < σ y then (1 : K) else -1) =
-        ∏ x : Fin (d + e), ∏ y : Fin (d + e),
-          if (r ≤ (x : ℕ) ∧ (x : ℕ) < d) ∧ (d ≤ (y : ℕ) ∧ (y : ℕ) < d + s) then (-1 : K) else 1 := by
-    refine Finset.prod_congr rfl fun x _ => ?_
-    have hIoi : Finset.Ioi x = Finset.univ.filter (fun y => x < y) := by
-      ext y; simp [Finset.mem_Ioi]
-    rw [hIoi, Finset.prod_filter]
-    refine Finset.prod_congr rfl fun y _ => ?_
-    by_cases hxy : x < y
-    · simp only [hxy, ↓reduceIte]
-      by_cases hlt : σ x < σ y
-      · have hnot : ¬ ((r ≤ (x : ℕ) ∧ (x : ℕ) < d) ∧ (d ≤ (y : ℕ) ∧ (y : ℕ) < d + s)) := by
-          rw [← hcond x y hxy]
-          exact not_not.mpr hlt
-        simp [hlt, hnot]
-      · have hyes : (r ≤ (x : ℕ) ∧ (x : ℕ) < d) ∧ (d ≤ (y : ℕ) ∧ (y : ℕ) < d + s) :=
-          (hcond x y hxy).mp hlt
-        simp [hlt, hyes]
-    · simp only [hxy, ↓reduceIte]
-      have hfalse : ¬ ((r ≤ (x : ℕ) ∧ (x : ℕ) < d) ∧ (d ≤ (y : ℕ) ∧ (y : ℕ) < d + s)) := by
-        intro h
-        apply hxy
-        exact Fin.lt_def.mpr (by omega)
-      simp [hfalse]
-  rw [hprod]
-  have hinner : ∀ x : Fin (d + e),
-      (∏ y : Fin (d + e),
-        if (r ≤ (x : ℕ) ∧ (x : ℕ) < d) ∧ (d ≤ (y : ℕ) ∧ (y : ℕ) < d + s) then (-1 : K) else 1) =
-      if r ≤ (x : ℕ) ∧ (x : ℕ) < d then (-1 : K) ^ s else 1 := by
-    intro x
-    by_cases hx : r ≤ (x : ℕ) ∧ (x : ℕ) < d
-    · simp only [hx, true_and, ↓reduceIte, Finset.prod_ite, Finset.prod_const,
-        one_pow, mul_one]
-      congr 1
-      have hcard : (Finset.univ.filter fun y : Fin (d + e) => d ≤ (y : ℕ) ∧ (y : ℕ) < d + s).card = s := by
-        let f : Fin s → Fin (d + e) := fun k => ⟨d + k, by omega⟩
-        have hbij : (Finset.univ.filter fun y : Fin (d + e) => d ≤ (y : ℕ) ∧ (y : ℕ) < d + s) =
-            Finset.univ.image f := by
-          ext y
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, f]
-          constructor
-          · intro hy
-            exact ⟨⟨(y : ℕ) - d, by omega⟩, by ext; simp; omega⟩
-          · rintro ⟨k, rfl⟩
-            exact ⟨by dsimp; omega, by dsimp; omega⟩
-        rw [hbij, Finset.card_image_of_injective]
-        · simp
-        · intro a b hab
-          ext
-          have := congrArg Fin.val hab
-          dsimp [f] at this
-          omega
-      exact hcard
-    · simp [hx]
-  simp_rw [hinner]
-  rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const_one, mul_one, ← pow_mul]
-  congr 1
-  have hcard : (Finset.univ.filter fun x : Fin (d + e) => r ≤ (x : ℕ) ∧ (x : ℕ) < d).card = d - r := by
-    let f : Fin (d - r) → Fin (d + e) := fun k => ⟨r + k, by omega⟩
-    have hbij : (Finset.univ.filter fun x : Fin (d + e) => r ≤ (x : ℕ) ∧ (x : ℕ) < d) =
-        Finset.univ.image f := by
-      ext x
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, f]
-      constructor
-      · intro hx
-        exact ⟨⟨(x : ℕ) - r, by omega⟩, by ext; simp; omega⟩
-      · rintro ⟨k, rfl⟩
-        exact ⟨by dsimp; omega, by dsimp; omega⟩
-    rw [hbij, Finset.card_image_of_injective]
-    · simp
-    · intro a b hab
-      ext
-      have := congrArg Fin.val hab
-      dsimp [f] at this
-      omega
-  rw [hcard]
-
-private lemma tangentCone_coeff {K : Type*} [Semiring K] (F : (K[X])[X]) (r i : ℕ) :
+lemma coeff_tangentCone {K : Type*} [Semiring K] (F : (K[X])[X]) (r i : ℕ) :
     (tangentCone F r).coeff i = if i ≤ r then (F.coeff i).coeff (r - i) else 0 := by
-  unfold tangentCone
-  rw [finsetSum_coeff]
-  simp only [coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero]
-  split_ifs with hir
-  · rw [Finset.sum_eq_single i]
-    · simp
-    · intro b _ hbi
-      simp [Ne.symm hbi]
-    · intro hi'
-      exact absurd (Finset.mem_range.mpr (by omega)) hi'
-  · rw [Finset.sum_eq_zero]
-    intro b hb
-    have hbi : i ≠ b := by
-      have := Finset.mem_range.mp hb
-      omega
-    simp [hbi]
+  simp only [tangentCone, finsetSum_coeff, coeff_C_mul_X_pow]
+  rw [Finset.sum_ite_eq]
+  simp only [Finset.mem_range]
+  split_ifs with h₁ h₂ h₂
+  · rfl
+  · omega
+  · omega
+  · rfl
 
-private lemma sliceTail_coeff {K : Type*} [Semiring K] (F : (K[X])[X]) (d r k : ℕ) :
+lemma natDegree_tangentCone {K : Type*} [Semiring K] (F : (K[X])[X]) (r : ℕ)
+    (hr : (F.coeff r).coeff 0 ≠ 0) :
+    (tangentCone F r).natDegree = r := by
+  apply le_antisymm
+  · refine natDegree_le_iff_coeff_eq_zero.mpr fun n hn ↦ ?_
+    rw [coeff_tangentCone, if_neg (by omega)]
+  · refine le_natDegree_of_ne_zero ?_
+    rw [coeff_tangentCone, if_pos le_rfl, Nat.sub_self]
+    exact hr
+
+lemma coeff_sliceTail {K : Type*} [Semiring K] (F : (K[X])[X]) (d r k : ℕ) :
     (sliceTail F d r).coeff k = if k ≤ d - r then (F.coeff (r + k)).coeff 0 else 0 := by
-  unfold sliceTail
-  rw [finsetSum_coeff]
-  simp only [coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero]
-  split_ifs with hk
-  · rw [Finset.sum_eq_single k]
+  simp only [sliceTail, finsetSum_coeff, coeff_C_mul_X_pow]
+  rw [Finset.sum_ite_eq]
+  simp only [Finset.mem_range]
+  split_ifs with h₁ h₂ h₂
+  · rfl
+  · omega
+  · omega
+  · rfl
+
+lemma natDegree_sliceTail {K : Type*} [Semiring K] (F : (K[X])[X]) (d r : ℕ)
+    (hrd : r ≤ d) (hd : (F.coeff d).coeff 0 ≠ 0) :
+    (sliceTail F d r).natDegree = d - r := by
+  apply le_antisymm
+  · refine natDegree_le_iff_coeff_eq_zero.mpr fun n hn ↦ ?_
+    rw [coeff_sliceTail, if_neg (by omega)]
+  · refine le_natDegree_of_ne_zero ?_
+    rw [coeff_sliceTail, if_pos le_rfl, Nat.add_sub_cancel' hrd]
+    exact hd
+
+noncomputable def scaledEntry {K : Type*} [Semiring K] (P : (K[X])[X])
+    (degP ordP ordOther i j : ℕ) : K[X] :=
+  if j ≤ i ∧ i ≤ j + degP then
+    let a := (ordP + ordOther) - i
+    let b := ordOther - j
+    if a ≤ b then P.coeff (i - j) * X ^ (b - a)
+    else shiftX (P.coeff (i - j)) (a - b)
+  else 0
+
+lemma X_pow_mul_scaledEntry {K : Type*} [CommRing K] (P : (K[X])[X])
+    (degP ordP ordOther i j : ℕ) (hP : VanishesBelowOrder P ordP) :
+    X ^ ((ordP + ordOther) - i) * scaledEntry P degP ordP ordOther i j =
+      (if i ∈ Set.Icc j (j + degP) then P.coeff (i - j) else 0) * X ^ (ordOther - j) := by
+  simp only [scaledEntry, Set.mem_Icc]
+  split_ifs with h1 h2
+  · rw [mul_comm (X ^ _), mul_assoc, ← pow_add, Nat.sub_add_cancel h2]
+  · have ha : ordOther - j ≤ (ordP + ordOther) - i := by omega
+    have hshift : X ^ ((ordP + ordOther) - i - (ordOther - j)) *
+        shiftX (P.coeff (i - j)) ((ordP + ordOther) - i - (ordOther - j)) = P.coeff (i - j) := by
+      refine X_pow_mul_shiftX _ _ fun m hm ↦ hP (i - j) m (by omega)
+    calc
+      X ^ ((ordP + ordOther) - i) * shiftX (P.coeff (i - j)) ((ordP + ordOther) - i - (ordOther - j))
+        = (X ^ (ordOther - j) * X ^ ((ordP + ordOther) - i - (ordOther - j))) *
+            shiftX (P.coeff (i - j)) ((ordP + ordOther) - i - (ordOther - j)) := by
+          rw [← pow_add, Nat.add_sub_cancel' ha]
+      _ = X ^ (ordOther - j) * P.coeff (i - j) := by rw [mul_assoc, hshift]
+      _ = P.coeff (i - j) * X ^ (ordOther - j) := mul_comm _ _
+  · rw [mul_zero, zero_mul]
+
+lemma eval_zero_scaledEntry_botLeft {K : Type*} [CommRing K] (P : (K[X])[X])
+    (degP ordP ordOther i j : ℕ) (hi : ordP + ordOther ≤ i) (hj : j < ordOther) :
+    (scaledEntry P degP ordP ordOther i j).eval 0 = 0 := by
+  simp only [scaledEntry]
+  split_ifs with h1 h2
+  · have hpos : 0 < (ordOther - j) - ((ordP + ordOther) - i) := by omega
+    simp [eval_mul, eval_pow, eval_X, zero_pow hpos.ne']
+  · omega
+  · simp
+
+lemma eval_zero_scaledEntry_topLeft {K : Type*} [CommRing K] (P : (K[X])[X])
+    (degP ordP ordOther i j : ℕ) (hord : ordP ≤ degP)
+    (hi : i < ordP + ordOther) (hj : j < ordOther) :
+    (scaledEntry P degP ordP ordOther i j).eval 0 =
+      if i ∈ Set.Icc j (j + ordP) then (tangentCone P ordP).coeff (i - j) else 0 := by
+  simp only [Set.mem_Icc]
+  by_cases h : j ≤ i ∧ i ≤ j + ordP
+  · rw [if_pos h, coeff_tangentCone, if_pos (by omega)]
+    have h1 : j ≤ i ∧ i ≤ j + degP := by omega
+    simp only [scaledEntry, if_pos h1]
+    by_cases heq : i - j = ordP
+    · have hle : (ordP + ordOther) - i ≤ ordOther - j := by omega
+      have hsub : (ordOther - j) - ((ordP + ordOther) - i) = 0 := by omega
+      rw [if_pos hle, hsub, pow_zero, mul_one, ← coeff_zero_eq_eval_zero, heq, Nat.sub_self]
+    · have hlt : ¬ (ordP + ordOther) - i ≤ ordOther - j := by omega
+      have hsub : (ordP + ordOther) - i - (ordOther - j) = ordP - (i - j) := by omega
+      rw [if_neg hlt, eval_zero_shiftX, hsub]
+  · rw [if_neg h]
+    simp only [scaledEntry]
+    split_ifs with h1 h2
+    · have hpos : 0 < (ordOther - j) - ((ordP + ordOther) - i) := by omega
+      simp [eval_mul, eval_pow, eval_X, zero_pow hpos.ne']
+    · omega
     · simp
-    · intro b _ hbk
-      simp [Ne.symm hbk]
-    · intro hk'
-      exact absurd (Finset.mem_range.mpr (by omega)) hk'
-  · rw [Finset.sum_eq_zero]
-    intro b hb
-    have hbk : k ≠ b := by
-      have := Finset.mem_range.mp hb
-      omega
-    simp [hbk]
 
-private lemma eval_zero_scaledSylvester_block {K : Type*} [CommRing K]
-    (F G : (K[X])[X]) (d e r s : ℕ) (hd : r ≤ d) (he : s ≤ e)
-    (hF : VanishesBelowOrder F r) (hG : VanishesBelowOrder G s) :
-    ∃ B : Matrix (Fin (r + s)) (Fin ((d - r) + (e - s))) K,
-      Matrix.reindex (rowEquiv d e r s hd he) (colEquiv d e r s hd he)
-        ((evalRingHom 0).mapMatrix (scaledSylvester F G d e r s)) =
-      Matrix.fromBlocks
-        (sylvester (tangentCone F r) (tangentCone G s) r s) B 0
-        (sylvester (sliceTail F d r) (sliceTail G e s) (d - r) (e - s)) := by
-  let M := Matrix.reindex (rowEquiv d e r s hd he) (colEquiv d e r s hd he)
-    ((evalRingHom 0).mapMatrix (scaledSylvester F G d e r s))
-  refine ⟨Matrix.of fun i j => M (Sum.inl i) (Sum.inr j), ?_⟩
-  refine Matrix.ext fun i j => ?_
-  cases i with
-  | inl i₁ =>
-    cases j with
-    | inl j₁ =>
-      simp only [Matrix.fromBlocks_apply₁₁, Matrix.reindex_apply, Matrix.submatrix_apply,
-        RingHom.mapMatrix_apply, Matrix.map_apply, coe_evalRingHom]
-      have hrow : ((rowEquiv d e r s hd he).symm (Sum.inl i₁) : ℕ) = (i₁ : ℕ) := by
-        simp [rowEquiv]
-      induction j₁ using Fin.addCases with
-      | left k =>
-        have hcol : (colEquiv d e r s hd he).symm (Sum.inl (Fin.castAdd s k)) =
-            Fin.castAdd e (Fin.cast (by omega : r + (d - r) = d) (Fin.castAdd (d - r) k)) := by
-          simp [colEquiv]
-        rw [hcol]
-        simp only [scaledSylvester, sylvester, Matrix.of_apply, Fin.addCases_left, hrow,
-          Fin.val_cast, Fin.val_castAdd]
-        have hi : (i₁ : ℕ) < r + s := i₁.isLt
-        have hk : (k : ℕ) < r := k.isLt
-        have hmin_i : min (i₁ : ℕ) (r + s) = (i₁ : ℕ) := Nat.min_eq_left (le_of_lt hi)
-        have hmin_k : min (k : ℕ) r = (k : ℕ) := Nat.min_eq_left (le_of_lt hk)
-        rw [hmin_i, hmin_k]
-        by_cases hmem1 : (i₁ : ℕ) ∈ Set.Icc (k : ℕ) ((k : ℕ) + s)
-        · have hmem2 : (i₁ : ℕ) ∈ Set.Icc (k : ℕ) ((k : ℕ) + e) :=
-            ⟨hmem1.1, le_trans hmem1.2 (Nat.add_le_add_left he _)⟩
-          have hmem1_l : (k : ℕ) ≤ (i₁ : ℕ) := hmem1.1
-          have hmem1_r : (i₁ : ℕ) ≤ (k : ℕ) + s := hmem1.2
-          simp only [hmem1, hmem2, ↓reduceIte]
-          by_cases heq : s + (k : ℕ) ≤ (i₁ : ℕ)
-          · have hsub : (i₁ : ℕ) - (s + (k : ℕ)) = 0 := by omega
-            have hsub2 : (i₁ : ℕ) - (k : ℕ) = s := by omega
-            simp only [heq, ↓reduceIte, hsub, pow_zero, one_mul, ← coeff_zero_eq_eval_zero,
-              hsub2, tangentCone_coeff, le_refl, Nat.sub_self]
-          · simp only [heq, ↓reduceIte, shiftDown_eval_zero, tangentCone_coeff]
-            have hle : (i₁ : ℕ) - (k : ℕ) ≤ s := by omega
-            simp only [hle, ↓reduceIte]
-            congr 1
-            omega
-        · simp only [hmem1, ↓reduceIte]
-          split_ifs with hmem2 hle
-          · have hpos : 0 < (i₁ : ℕ) - (s + (k : ℕ)) := by
-              have := hmem2.1
-              simp only [Set.mem_Icc, not_and_or, not_le] at hmem1
-              omega
-            rw [eval_mul, eval_pow, eval_X, zero_pow (Nat.ne_of_gt hpos), zero_mul]
-          · exfalso
-            have := hmem2.1
-            simp only [Set.mem_Icc, not_and_or, not_le] at hmem1
-            omega
-          · simp
-      | right k =>
-        have hcol : (colEquiv d e r s hd he).symm (Sum.inl (Fin.natAdd r k)) =
-            Fin.natAdd d (Fin.cast (by omega : s + (e - s) = e) (Fin.castAdd (e - s) k)) := by
-          simp [colEquiv]
-        rw [hcol]
-        simp only [scaledSylvester, sylvester, Matrix.of_apply, Fin.addCases_right, hrow,
-          Fin.val_cast, Fin.val_castAdd]
-        have hi : (i₁ : ℕ) < r + s := i₁.isLt
-        have hk : (k : ℕ) < s := k.isLt
-        have hmin_i : min (i₁ : ℕ) (r + s) = (i₁ : ℕ) := Nat.min_eq_left (le_of_lt hi)
-        have hmin_k : min (k : ℕ) s = (k : ℕ) := Nat.min_eq_left (le_of_lt hk)
-        rw [hmin_i, hmin_k]
-        by_cases hmem1 : (i₁ : ℕ) ∈ Set.Icc (k : ℕ) ((k : ℕ) + r)
-        · have hmem2 : (i₁ : ℕ) ∈ Set.Icc (k : ℕ) ((k : ℕ) + d) :=
-            ⟨hmem1.1, le_trans hmem1.2 (Nat.add_le_add_left hd _)⟩
-          have hmem1_l : (k : ℕ) ≤ (i₁ : ℕ) := hmem1.1
-          have hmem1_r : (i₁ : ℕ) ≤ (k : ℕ) + r := hmem1.2
-          simp only [hmem1, hmem2, ↓reduceIte]
-          by_cases heq : r + (k : ℕ) ≤ (i₁ : ℕ)
-          · have hsub : (i₁ : ℕ) - (r + (k : ℕ)) = 0 := by omega
-            have hsub2 : (i₁ : ℕ) - (k : ℕ) = r := by omega
-            simp only [heq, ↓reduceIte, hsub, pow_zero, one_mul, ← coeff_zero_eq_eval_zero,
-              hsub2, tangentCone_coeff, le_refl, Nat.sub_self]
-          · simp only [heq, ↓reduceIte, shiftDown_eval_zero, tangentCone_coeff]
-            have hle : (i₁ : ℕ) - (k : ℕ) ≤ r := by omega
-            simp only [hle, ↓reduceIte]
-            congr 1
-            omega
-        · simp only [hmem1, ↓reduceIte]
-          split_ifs with hmem2 hle
-          · have hpos : 0 < (i₁ : ℕ) - (r + (k : ℕ)) := by
-              have := hmem2.1
-              simp only [Set.mem_Icc, not_and_or, not_le] at hmem1
-              omega
-            rw [eval_mul, eval_pow, eval_X, zero_pow (Nat.ne_of_gt hpos), zero_mul]
-          · exfalso
-            have := hmem2.1
-            simp only [Set.mem_Icc, not_and_or, not_le] at hmem1
-            omega
-          · simp
-    | inr j₂ =>
-      simp [M]
-  | inr i₂ =>
-    cases j with
-    | inl j₁ =>
-      simp only [Matrix.fromBlocks_apply₂₁, Matrix.zero_apply, Matrix.reindex_apply,
-        Matrix.submatrix_apply, RingHom.mapMatrix_apply, Matrix.map_apply, coe_evalRingHom]
-      have hrow : ((rowEquiv d e r s hd he).symm (Sum.inr i₂) : ℕ) = r + s + (i₂ : ℕ) := by
-        simp [rowEquiv]
-      induction j₁ using Fin.addCases with
-      | left k =>
-        have hcol : (colEquiv d e r s hd he).symm (Sum.inl (Fin.castAdd s k)) =
-            Fin.castAdd e (Fin.cast (by omega : r + (d - r) = d) (Fin.castAdd (d - r) k)) := by
-          simp [colEquiv]
-        rw [hcol]
-        simp only [scaledSylvester, Matrix.of_apply, Fin.addCases_left, hrow,
-          Fin.val_cast, Fin.val_castAdd]
-        have hk : (k : ℕ) < r := k.isLt
-        have hmin_i : min (r + s + (i₂ : ℕ)) (r + s) = r + s := Nat.min_eq_right (by omega)
-        have hmin_k : min (k : ℕ) r = (k : ℕ) := Nat.min_eq_left (le_of_lt hk)
-        rw [hmin_i, hmin_k]
-        split_ifs with hmem hle
-        · have hpos : 0 < r + s - (s + (k : ℕ)) := by omega
-          rw [eval_mul, eval_pow, eval_X, zero_pow (Nat.ne_of_gt hpos), zero_mul]
-        · omega
-        · simp
-      | right k =>
-        have hcol : (colEquiv d e r s hd he).symm (Sum.inl (Fin.natAdd r k)) =
-            Fin.natAdd d (Fin.cast (by omega : s + (e - s) = e) (Fin.castAdd (e - s) k)) := by
-          simp [colEquiv]
-        rw [hcol]
-        simp only [scaledSylvester, Matrix.of_apply, Fin.addCases_right, hrow,
-          Fin.val_cast, Fin.val_castAdd]
-        have hk : (k : ℕ) < s := k.isLt
-        have hmin_i : min (r + s + (i₂ : ℕ)) (r + s) = r + s := Nat.min_eq_right (by omega)
-        have hmin_k : min (k : ℕ) s = (k : ℕ) := Nat.min_eq_left (le_of_lt hk)
-        rw [hmin_i, hmin_k]
-        split_ifs with hmem hle
-        · have hpos : 0 < r + s - (r + (k : ℕ)) := by omega
-          rw [eval_mul, eval_pow, eval_X, zero_pow (Nat.ne_of_gt hpos), zero_mul]
-        · omega
-        · simp
-    | inr j₂ =>
-      simp only [Matrix.fromBlocks_apply₂₂, Matrix.reindex_apply, Matrix.submatrix_apply,
-        RingHom.mapMatrix_apply, Matrix.map_apply, coe_evalRingHom]
-      have hrow : ((rowEquiv d e r s hd he).symm (Sum.inr i₂) : ℕ) = r + s + (i₂ : ℕ) := by
-        simp [rowEquiv]
-      induction j₂ using Fin.addCases with
-      | left k =>
-        have hcol : (colEquiv d e r s hd he).symm (Sum.inr (Fin.castAdd (e - s) k)) =
-            Fin.castAdd e (Fin.cast (by omega : r + (d - r) = d) (Fin.natAdd r k)) := by
-          simp [colEquiv]
-        rw [hcol]
-        simp only [scaledSylvester, sylvester, Matrix.of_apply, Fin.addCases_left, hrow,
-          Fin.val_cast, Fin.val_natAdd]
-        have hmin_i : min (r + s + (i₂ : ℕ)) (r + s) = r + s := Nat.min_eq_right (by omega)
-        have hmin_k : min (r + (k : ℕ)) r = r := Nat.min_eq_right (by omega)
-        rw [hmin_i, hmin_k]
-        have hle : s + r ≤ r + s := by omega
-        have hsub : r + s - (s + r) = 0 := by omega
-        by_cases hmem1 : (i₂ : ℕ) ∈ Set.Icc (k : ℕ) ((k : ℕ) + (e - s))
-        · have hmem1_l : (k : ℕ) ≤ (i₂ : ℕ) := hmem1.1
-          have hmem1_r : (i₂ : ℕ) ≤ (k : ℕ) + (e - s) := hmem1.2
-          have hmem2 : r + s + (i₂ : ℕ) ∈ Set.Icc (r + (k : ℕ)) (r + (k : ℕ) + e) :=
-            ⟨by omega, by omega⟩
-          simp only [hmem1, hmem2, hle, ↓reduceIte, hsub, pow_zero, one_mul,
-            ← coeff_zero_eq_eval_zero, sliceTail_coeff]
-          have hsub_le : (i₂ : ℕ) - (k : ℕ) ≤ e - s := by omega
-          simp only [hsub_le, ↓reduceIte]
-          congr 2
-          omega
-        · simp only [hmem1, ↓reduceIte]
-          split_ifs with hmem2
-          · rw [hsub, pow_zero, one_mul, ← coeff_zero_eq_eval_zero]
-            apply hG
-            simp only [Set.mem_Icc, not_and_or, not_le] at hmem1
-            have := hmem2.1
-            have := hmem2.2
-            omega
-          · simp
-      | right k =>
-        have hcol : (colEquiv d e r s hd he).symm (Sum.inr (Fin.natAdd (d - r) k)) =
-            Fin.natAdd d (Fin.cast (by omega : s + (e - s) = e) (Fin.natAdd s k)) := by
-          simp [colEquiv]
-        rw [hcol]
-        simp only [scaledSylvester, sylvester, Matrix.of_apply, Fin.addCases_right, hrow,
-          Fin.val_cast, Fin.val_natAdd]
-        have hmin_i : min (r + s + (i₂ : ℕ)) (r + s) = r + s := Nat.min_eq_right (by omega)
-        have hmin_k : min (s + (k : ℕ)) s = s := Nat.min_eq_right (by omega)
-        rw [hmin_i, hmin_k]
-        have hle : r + s ≤ r + s := le_rfl
-        have hsub : r + s - (r + s) = 0 := Nat.sub_self _
-        by_cases hmem1 : (i₂ : ℕ) ∈ Set.Icc (k : ℕ) ((k : ℕ) + (d - r))
-        · have hmem1_l : (k : ℕ) ≤ (i₂ : ℕ) := hmem1.1
-          have hmem1_r : (i₂ : ℕ) ≤ (k : ℕ) + (d - r) := hmem1.2
-          have hmem2 : r + s + (i₂ : ℕ) ∈ Set.Icc (s + (k : ℕ)) (s + (k : ℕ) + d) :=
-            ⟨by omega, by omega⟩
-          simp only [hmem1, hmem2, hle, ↓reduceIte, hsub, pow_zero, one_mul,
-            ← coeff_zero_eq_eval_zero, sliceTail_coeff]
-          have hsub_le : (i₂ : ℕ) - (k : ℕ) ≤ d - r := by omega
-          simp only [hsub_le, ↓reduceIte]
-          congr 2
-          omega
-        · simp only [hmem1, ↓reduceIte]
-          split_ifs with hmem2
-          · rw [hsub, pow_zero, one_mul, ← coeff_zero_eq_eval_zero]
-            apply hF
-            simp only [Set.mem_Icc, not_and_or, not_le] at hmem1
-            have := hmem2.1
-            have := hmem2.2
-            omega
-          · simp
+lemma eval_zero_scaledEntry_botRight {K : Type*} [CommRing K] (P : (K[X])[X])
+    (degP ordP ordOther i' j' : ℕ) (hord : ordP ≤ degP) (hP : VanishesBelowOrder P ordP)
+    (_hPdeg : P.natDegree ≤ degP) :
+    (scaledEntry P degP ordP ordOther (ordP + ordOther + i') (ordOther + j')).eval 0 =
+      if i' ∈ Set.Icc j' (j' + (degP - ordP)) then
+        (sliceTail P degP ordP).coeff (i' - j')
+      else 0 := by
+  simp only [Set.mem_Icc]
+  have ha : (ordP + ordOther) - (ordP + ordOther + i') = 0 := by omega
+  have hb : ordOther - (ordOther + j') = 0 := by omega
+  by_cases h : j' ≤ i' ∧ i' ≤ j' + (degP - ordP)
+  · rw [if_pos h, coeff_sliceTail, if_pos (by omega)]
+    have h1 : ordOther + j' ≤ ordP + ordOther + i' ∧
+        ordP + ordOther + i' ≤ ordOther + j' + degP := by omega
+    simp only [scaledEntry, if_pos h1, ha, hb, le_rfl, ↓reduceIte, Nat.sub_zero, pow_zero, mul_one,
+      ← coeff_zero_eq_eval_zero]
+    rw [show ordP + ordOther + i' - (ordOther + j') = ordP + (i' - j') by omega]
+  · rw [if_neg h]
+    simp only [scaledEntry]
+    split_ifs with h1 h2
+    · rw [ha, hb, Nat.sub_zero, pow_zero, mul_one, ← coeff_zero_eq_eval_zero]
+      by_cases hlt : i' < j'
+      · exact hP _ 0 (by omega)
+      · have hgt : P.natDegree < ordP + ordOther + i' - (ordOther + j') := by omega
+        rw [coeff_eq_zero_of_natDegree_lt hgt, coeff_zero]
+    · omega
+    · simp
 
-private lemma det_scaledSylvester_eval_zero {K : Type*} [CommRing K]
-    (F G : (K[X])[X]) (d e r s : ℕ) (hd : r ≤ d) (he : s ≤ e)
-    (hF : VanishesBelowOrder F r) (hG : VanishesBelowOrder G s) :
-    (scaledSylvester F G d e r s).det.eval 0 =
-      (-1 : K) ^ (s * (d - r)) *
-        resultant (tangentCone F r) (tangentCone G s) r s *
-        resultant (sliceTail F d r) (sliceTail G e s) (d - r) (e - s) := by
-  have hmap : (scaledSylvester F G d e r s).det.eval 0 =
-      ((evalRingHom 0).mapMatrix (scaledSylvester F G d e r s)).det := by
-    rw [← coe_evalRingHom, RingHom.map_det]
-  rw [hmap]
-  obtain ⟨B, hB⟩ := eval_zero_scaledSylvester_block F G d e r s hd he hF hG
-  have hdet := congrArg Matrix.det hB
-  rw [Matrix.det_reindex, Matrix.det_fromBlocks_zero₂₁, sign_colEquiv_trans_rowEquiv_symm] at hdet
-  have hunit : (-1 : K) ^ (s * (d - r)) * (-1 : K) ^ (s * (d - r)) = 1 := by
-    rw [← mul_pow]
-    simp
-  calc
-    ((evalRingHom 0).mapMatrix (scaledSylvester F G d e r s)).det
-        = 1 * ((evalRingHom 0).mapMatrix (scaledSylvester F G d e r s)).det := (one_mul _).symm
-    _ = ((-1 : K) ^ (s * (d - r)) * (-1 : K) ^ (s * (d - r))) *
-          ((evalRingHom 0).mapMatrix (scaledSylvester F G d e r s)).det := by rw [hunit]
-    _ = (-1 : K) ^ (s * (d - r)) *
-          ((-1 : K) ^ (s * (d - r)) *
-            ((evalRingHom 0).mapMatrix (scaledSylvester F G d e r s)).det) := by ring
-    _ = (-1 : K) ^ (s * (d - r)) *
-          (resultant (tangentCone F r) (tangentCone G s) r s *
-            resultant (sliceTail F d r) (sliceTail G e s) (d - r) (e - s)) := by
-          rw [hdet]; rfl
-    _ = (-1 : K) ^ (s * (d - r)) *
-          resultant (tangentCone F r) (tangentCone G s) r s *
-          resultant (sliceTail F d r) (sliceTail G e s) (d - r) (e - s) := by ring
+lemma sum_sub_eq_sum_range {n a : ℕ} (ha : a ≤ n) :
+    ∑ i : Fin n, (a - (i : ℕ)) = ∑ i ∈ Finset.range (a + 1), i := by
+  rw [Fin.sum_univ_eq_sum_range (fun i ↦ a - i) n]
+  have hn : n = a + (n - a) := (Nat.add_sub_cancel' ha).symm
+  rw [hn, Finset.sum_range_add]
+  have hzero : ∑ x ∈ Finset.range (n - a), (a - (a + x)) = 0 :=
+    Finset.sum_eq_zero fun x _ ↦ Nat.sub_eq_zero_of_le (Nat.le_add_right a x)
+  rw [hzero, add_zero]
+  have h1 : ∑ x ∈ Finset.range a, (a - x) = ∑ x ∈ Finset.range a, (x + 1) := by
+    rw [← Finset.sum_range_reflect (fun x ↦ x + 1) a]
+    refine Finset.sum_congr rfl fun x hx ↦ ?_
+    rw [Finset.mem_range] at hx
+    omega
+  rw [h1, Finset.sum_range_succ']
+  simp
 
-private lemma part1 {K : Type*} [CommRing K] (F G : (K[X])[X]) (d e r s : ℕ)
-    (hd : r ≤ d) (he : s ≤ e) (_hFd : F.natDegree ≤ d) (_hGe : G.natDegree ≤ e)
+lemma sum_range_add_id (r s : ℕ) :
+    ∑ i ∈ Finset.range (r + s + 1), i =
+      r * s + ∑ i ∈ Finset.range (r + 1), i + ∑ i ∈ Finset.range (s + 1), i := by
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    rw [show r + 1 + s + 1 = (r + s + 1) + 1 by omega, Finset.sum_range_succ, ih,
+      Finset.sum_range_succ (n := r + 1)]
+    ring
+
+def blockPerm (d e r s : ℕ) (hrd : r ≤ d) (hse : s ≤ e) : Equiv.Perm (Fin (d + e)) where
+  toFun j :=
+    ⟨if j.1 < r then j.1
+      else if j.1 < d then j.1 + s
+      else if j.1 < d + s then j.1 - (d - r)
+      else j.1, by have hj := j.isLt; split_ifs <;> omega⟩
+  invFun j :=
+    ⟨if j.1 < r then j.1
+      else if j.1 < r + s then j.1 + (d - r)
+      else if j.1 < d + s then j.1 - s
+      else j.1, by have hj := j.isLt; split_ifs <;> omega⟩
+  left_inv j := by ext; simp only; split_ifs <;> omega
+  right_inv j := by ext; simp only; split_ifs <;> omega
+
+lemma sign_blockPerm (d e r s : ℕ) (hrd : r ≤ d) (hse : s ≤ e) :
+    ((Equiv.Perm.sign (blockPerm d e r s hrd hse) : ℤ)) = (-1 : ℤ) ^ (s * (d - r)) := by
+  rw [Equiv.Perm.sign_eq_prod_prod_Ioi]
+  simp only [Units.coe_prod, apply_ite, Units.val_one, Units.val_neg, Int.reduceNeg]
+  have hcond : ∀ i j : Fin (d + e), i < j →
+      ((blockPerm d e r s hrd hse i < blockPerm d e r s hrd hse j) ↔
+        ¬ (r ≤ i.1 ∧ i.1 < d ∧ d ≤ j.1 ∧ j.1 < d + s)) := by
+    intro i j hij
+    simp only [Fin.lt_def, blockPerm, Equiv.coe_fn_mk]
+    split_ifs <;> omega
+  have hinner : ∀ i : Fin (d + e),
+      (∏ j ∈ Finset.Ioi i, if blockPerm d e r s hrd hse i < blockPerm d e r s hrd hse j
+        then (1 : ℤ) else -1) =
+      if r ≤ i.1 ∧ i.1 < d then (-1 : ℤ) ^ s else 1 := by
+    intro i
+    by_cases hi : r ≤ i.1 ∧ i.1 < d
+    · rw [if_pos hi]
+      have hsub : ∀ j ∈ Finset.Ioi i,
+          (if blockPerm d e r s hrd hse i < blockPerm d e r s hrd hse j then (1 : ℤ) else -1) =
+          if d ≤ j.1 ∧ j.1 < d + s then -1 else 1 := by
+        intro j hj
+        rw [Finset.mem_Ioi] at hj
+        simp only [hcond i j hj, hi, true_and]
+        split_ifs <;> rfl
+      rw [Finset.prod_congr rfl hsub]
+      have hfilter : (Finset.Ioi i).filter (fun j : Fin (d + e) ↦ d ≤ j.1 ∧ j.1 < d + s) =
+          (Finset.Ico d (d + s)).attach.image (fun x ↦ ⟨x.1, by
+            have hx := Finset.mem_Ico.mp x.2; omega⟩) := by
+        ext j
+        simp only [Finset.mem_filter, Finset.mem_Ioi, Finset.mem_image, Finset.mem_attach,
+          true_and, Subtype.exists, Finset.mem_Ico, Fin.lt_def]
+        constructor
+        · rintro ⟨hij, hj1, hj2⟩
+          exact ⟨j.1, ⟨hj1, hj2⟩, Fin.ext rfl⟩
+        · rintro ⟨k, ⟨hk1, hk2⟩, rfl⟩
+          exact ⟨Fin.lt_def.mpr (by simp only; omega), hk1, hk2⟩
+      rw [Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const, hfilter,
+        Finset.card_image_of_injective _ (fun a b h ↦ Subtype.ext (congrArg Fin.val h)),
+        Finset.card_attach, Nat.card_Ico, Nat.add_sub_cancel_left]
+    · rw [if_neg hi]
+      refine Finset.prod_eq_one fun j hj ↦ ?_
+      rw [Finset.mem_Ioi] at hj
+      rw [if_pos]
+      rw [hcond i j hj]
+      exact fun h ↦ hi ⟨h.1, h.2.1⟩
+  rw [Finset.prod_congr rfl (fun i _ ↦ hinner i)]
+  have hfilter2 : (Finset.univ : Finset (Fin (d + e))).filter (fun i ↦ r ≤ i.1 ∧ i.1 < d) =
+      (Finset.Ico r d).attach.image (fun x ↦ ⟨x.1, by
+        have hx := Finset.mem_Ico.mp x.2; omega⟩) := by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, Finset.mem_attach,
+      Subtype.exists, Finset.mem_Ico]
+    constructor
+    · rintro ⟨hi1, hi2⟩
+      exact ⟨i.1, ⟨hi1, hi2⟩, Fin.ext rfl⟩
+    · rintro ⟨k, ⟨hk1, hk2⟩, rfl⟩
+      exact ⟨hk1, hk2⟩
+  rw [Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const, hfilter2,
+    Finset.card_image_of_injective _ (fun a b h ↦ Subtype.ext (congrArg Fin.val h)),
+    Finset.card_attach, Nat.card_Ico, ← pow_mul, mul_comm]
+
+lemma part1 {K : Type*} [CommRing K] (F G : (K[X])[X]) (d e r s : ℕ)
+    (hrd : r ≤ d) (hse : s ≤ e) (hFd : F.natDegree ≤ d) (hGe : G.natDegree ≤ e)
     (hF : VanishesBelowOrder F r) (hG : VanishesBelowOrder G s) :
     ∃ Q : K[X],
       resultant F G d e = X ^ (r * s) * Q ∧
       Q.eval 0 = (-1 : K) ^ (s * (d - r)) *
         resultant (tangentCone F r) (tangentCone G s) r s *
-        resultant (sliceTail F d r) (sliceTail G e s) (d - r) (e - s) :=
-  ⟨(scaledSylvester F G d e r s).det,
-    resultant_eq_X_pow_mul_det_scaled F G d e r s hd he hF hG,
-    det_scaledSylvester_eval_zero F G d e r s hd he hF hG⟩
+        resultant (sliceTail F d r) (sliceTail G e s) (d - r) (e - s) := by
+  let N : Matrix (Fin (d + e)) (Fin (d + e)) K[X] :=
+    Matrix.of fun i j ↦ j.addCases
+      (fun j₁ ↦ scaledEntry G e s r i.1 j₁.1)
+      (fun j₂ ↦ scaledEntry F d r s i.1 j₂.1)
+  refine ⟨N.det, ?_, ?_⟩
+  · let rowPow : Fin (d + e) → ℕ := fun i ↦ (r + s) - i.1
+    let colPow : Fin (d + e) → ℕ := fun j ↦ j.addCases (fun j₁ ↦ r - j₁.1) (fun j₂ ↦ s - j₂.1)
+    let Drow : Matrix (Fin (d + e)) (Fin (d + e)) K[X] := Matrix.diagonal fun i ↦ X ^ rowPow i
+    let Dcol : Matrix (Fin (d + e)) (Fin (d + e)) K[X] := Matrix.diagonal fun j ↦ X ^ colPow j
+    have hmat : Drow * N = sylvester F G d e * Dcol := by
+      refine Matrix.ext fun i j ↦ ?_
+      rw [Matrix.diagonal_mul, Matrix.mul_diagonal]
+      induction j using Fin.addCases with
+      | left j₁ =>
+        simp only [N, Matrix.of_apply, Fin.addCases_left, sylvester, rowPow, colPow]
+        rw [show r + s - i.1 = s + r - i.1 by omega]
+        exact X_pow_mul_scaledEntry G e s r i.1 j₁.1 hG
+      | right j₂ =>
+        simp only [N, Matrix.of_apply, Fin.addCases_right, sylvester, rowPow, colPow]
+        exact X_pow_mul_scaledEntry F d r s i.1 j₂.1 hF
+    have hdet := congrArg Matrix.det hmat
+    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal, Matrix.det_diagonal,
+      ← resultant] at hdet
+    have hrow : (∏ i : Fin (d + e), (X : K[X]) ^ rowPow i) =
+        X ^ (∑ i : Fin (d + e), rowPow i) := by
+      rw [Finset.prod_pow_eq_pow_sum]
+    have hcol : (∏ j : Fin (d + e), (X : K[X]) ^ colPow j) =
+        X ^ (∑ j : Fin (d + e), colPow j) := by
+      rw [Finset.prod_pow_eq_pow_sum]
+    rw [hrow, hcol] at hdet
+    have hsumRow : ∑ i : Fin (d + e), rowPow i = ∑ k ∈ Finset.range (r + s + 1), k :=
+      sum_sub_eq_sum_range (by omega)
+    have hsumCol : ∑ j : Fin (d + e), colPow j =
+        (∑ k ∈ Finset.range (r + 1), k) + (∑ k ∈ Finset.range (s + 1), k) := by
+      rw [← finSumFinEquiv.sum_comp, Fintype.sum_sum_type]
+      simp only [colPow, finSumFinEquiv_apply_left, finSumFinEquiv_apply_right,
+        Fin.addCases_left, Fin.addCases_right]
+      rw [sum_sub_eq_sum_range hrd, sum_sub_eq_sum_range hse]
+    have hexp : ∑ i : Fin (d + e), rowPow i = r * s + ∑ j : Fin (d + e), colPow j := by
+      rw [hsumRow, hsumCol, sum_range_add_id r s]
+      ring
+    rw [hexp, pow_add, mul_assoc] at hdet
+    have hreg : IsRegular ((X : K[X]) ^ ∑ j : Fin (d + e), colPow j) :=
+      (monic_X_pow _).isRegular
+    exact (hreg.right (by dsimp only; rw [← hdet]; ring)).symm
+  · let φ : K[X] →+* K := evalRingHom 0
+    have hdet0 : N.det.eval 0 = (N.map φ).det := by
+      change φ N.det = (φ.mapMatrix N).det
+      exact RingHom.map_det φ N
+    rw [hdet0]
+    let eRow : Fin (d + e) ≃ Fin (r + s) ⊕ Fin ((d - r) + (e - s)) :=
+      (finCongr (show d + e = (r + s) + ((d - r) + (e - s)) by omega)).trans
+        finSumFinEquiv.symm
+    let σ := blockPerm d e r s hrd hse
+    let eCol : Fin (d + e) ≃ Fin (r + s) ⊕ Fin ((d - r) + (e - s)) := σ.trans eRow
+    have hreidx : ((N.map φ).reindex eRow eCol).det =
+        (-1 : K) ^ (s * (d - r)) * (N.map φ).det := by
+      rw [Matrix.det_reindex]
+      have heq : eCol.trans eRow.symm = σ := by
+        ext x
+        simp [eCol]
+      rw [heq]
+      have hsgn : (Equiv.Perm.sign σ : K) = (-1 : K) ^ (s * (d - r)) := by
+        have hZ := sign_blockPerm d e r s hrd hse
+        have hcast := congrArg (Int.cast (R := K)) hZ
+        simpa using hcast
+      rw [hsgn]
+    have hblocks : (N.map φ).reindex eRow eCol =
+        Matrix.fromBlocks
+          (sylvester (tangentCone F r) (tangentCone G s) r s)
+          (Matrix.of fun i j ↦ ((N.map φ).reindex eRow eCol) (Sum.inl i) (Sum.inr j))
+          0
+          (sylvester (sliceTail F d r) (sliceTail G e s) (d - r) (e - s)) := by
+      ext (i | i) (j | j)
+      · simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.map_apply,
+          Matrix.fromBlocks_apply₁₁]
+        induction j using Fin.addCases with
+        | left j₁ =>
+          have hi_val : (eRow.symm (Sum.inl i)).1 = i.1 := by simp [eRow]
+          have hj_val : eCol.symm (Sum.inl (j₁.castAdd s)) =
+              Fin.castAdd e ⟨j₁.1, by omega⟩ := by
+            ext
+            have h1 : (eRow.symm (Sum.inl (j₁.castAdd s))).1 = j₁.1 := by simp [eRow]
+            simp only [eCol, Equiv.symm_trans_apply, σ, blockPerm, Equiv.coe_fn_symm_mk, h1,
+              Fin.val_castAdd]
+            rw [if_pos j₁.isLt]
+          rw [hj_val]
+          simp only [N, Matrix.of_apply, Fin.addCases_left, φ, coe_evalRingHom, sylvester,
+            Fin.addCases_left, hi_val]
+          exact eval_zero_scaledEntry_topLeft G e s r i.1 j₁.1 hse (by omega) j₁.isLt
+        | right j₂ =>
+          have hi_val : (eRow.symm (Sum.inl i)).1 = i.1 := by simp [eRow]
+          have hj_val : eCol.symm (Sum.inl (j₂.natAdd r)) =
+              Fin.natAdd d ⟨j₂.1, by omega⟩ := by
+            ext
+            have h1 : (eRow.symm (Sum.inl (j₂.natAdd r))).1 = r + j₂.1 := by simp [eRow]
+            simp only [eCol, Equiv.symm_trans_apply, σ, blockPerm, Equiv.coe_fn_symm_mk, h1,
+              Fin.val_natAdd]
+            rw [if_neg (by omega), if_pos (by omega)]
+            omega
+          rw [hj_val]
+          simp only [N, Matrix.of_apply, Fin.addCases_right, φ, coe_evalRingHom, sylvester,
+            Fin.addCases_right, hi_val]
+          exact eval_zero_scaledEntry_topLeft F d r s i.1 j₂.1 hrd i.2 j₂.isLt
+      · rfl
+      · simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.map_apply,
+          Matrix.fromBlocks_apply₂₁, Matrix.zero_apply]
+        have hi_val : (eRow.symm (Sum.inr i)).1 = r + s + i.1 := by
+          simp [eRow]
+        induction j using Fin.addCases with
+        | left j₁ =>
+          have hj_val : eCol.symm (Sum.inl (j₁.castAdd s)) =
+              Fin.castAdd e ⟨j₁.1, by omega⟩ := by
+            ext
+            have h1 : (eRow.symm (Sum.inl (j₁.castAdd s))).1 = j₁.1 := by simp [eRow]
+            simp only [eCol, Equiv.symm_trans_apply, σ, blockPerm, Equiv.coe_fn_symm_mk, h1,
+              Fin.val_castAdd]
+            rw [if_pos j₁.isLt]
+          rw [hj_val]
+          simp only [N, Matrix.of_apply, Fin.addCases_left, φ, coe_evalRingHom]
+          exact eval_zero_scaledEntry_botLeft G e s r _ j₁.1 (by omega) j₁.isLt
+        | right j₂ =>
+          have hj_val : eCol.symm (Sum.inl (j₂.natAdd r)) =
+              Fin.natAdd d ⟨j₂.1, by omega⟩ := by
+            ext
+            have h1 : (eRow.symm (Sum.inl (j₂.natAdd r))).1 = r + j₂.1 := by simp [eRow]
+            simp only [eCol, Equiv.symm_trans_apply, σ, blockPerm, Equiv.coe_fn_symm_mk, h1,
+              Fin.val_natAdd]
+            rw [if_neg (by omega), if_pos (by omega)]
+            omega
+          rw [hj_val]
+          simp only [N, Matrix.of_apply, Fin.addCases_right, φ, coe_evalRingHom]
+          exact eval_zero_scaledEntry_botLeft F d r s _ j₂.1 (by omega) j₂.isLt
+      · simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.map_apply,
+          Matrix.fromBlocks_apply₂₂]
+        have hi_val : (eRow.symm (Sum.inr i)).1 = r + s + i.1 := by
+          simp [eRow]
+        induction j using Fin.addCases with
+        | left j₁ =>
+          have hj_val : eCol.symm (Sum.inr (j₁.castAdd (e - s))) =
+              Fin.castAdd e ⟨r + j₁.1, by omega⟩ := by
+            ext
+            have h1 : (eRow.symm (Sum.inr (j₁.castAdd (e - s)))).1 = r + s + j₁.1 := by
+              simp [eRow]
+            simp only [eCol, Equiv.symm_trans_apply, σ, blockPerm, Equiv.coe_fn_symm_mk, h1,
+              Fin.val_castAdd]
+            rw [if_neg (by omega), if_neg (by omega), if_pos (by omega)]
+            omega
+          rw [hj_val]
+          simp only [N, Matrix.of_apply, Fin.addCases_left, φ, coe_evalRingHom, sylvester, hi_val]
+          rw [show r + s + i.1 = s + r + i.1 by omega]
+          exact eval_zero_scaledEntry_botRight G e s r i.1 j₁.1 hse hG hGe
+        | right j₂ =>
+          have hj_val : eCol.symm (Sum.inr (j₂.natAdd (d - r))) =
+              Fin.natAdd d ⟨s + j₂.1, by omega⟩ := by
+            ext
+            have h1 : (eRow.symm (Sum.inr (j₂.natAdd (d - r)))).1 = r + s + (d - r) + j₂.1 := by
+              simp [eRow]; omega
+            simp only [eCol, Equiv.symm_trans_apply, σ, blockPerm, Equiv.coe_fn_symm_mk, h1,
+              Fin.val_natAdd]
+            rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+            omega
+          rw [hj_val]
+          simp only [N, Matrix.of_apply, Fin.addCases_right, φ, coe_evalRingHom, sylvester, hi_val]
+          exact eval_zero_scaledEntry_botRight F d r s i.1 j₂.1 hrd hF hFd
+    have hdetBlocks := congrArg Matrix.det hblocks
+    rw [Matrix.det_fromBlocks_zero₂₁, ← resultant, ← resultant, hreidx] at hdetBlocks
+    have hmul := congrArg (fun x : K ↦ (-1 : K) ^ (s * (d - r)) * x) hdetBlocks
+    rw [← mul_assoc, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul] at hmul
+    simpa [mul_assoc] using hmul
 
-private lemma natDegree_eq_of_coeff_eval_zero_ne {K : Type*} [Semiring K]
-    {F : (K[X])[X]} {d : ℕ} (hFd : F.natDegree ≤ d) (hc : (F.coeff d).coeff 0 ≠ 0) :
-    F.natDegree = d := by
-  have hne : F.coeff d ≠ 0 := fun h => hc (by simp [h])
-  exact le_antisymm hFd (le_natDegree_of_ne_zero hne)
-
-private lemma tangentCone_natDegree {K : Type*} [Semiring K]
-    (F : (K[X])[X]) (r : ℕ) (hc : (F.coeff r).coeff 0 ≠ 0) :
-    (tangentCone F r).natDegree = r := by
-  apply le_antisymm
-  · rw [natDegree_le_iff_coeff_eq_zero]
-    intro i hi
-    rw [tangentCone_coeff, if_neg (by omega)]
-  · apply le_natDegree_of_ne_zero
-    simpa [tangentCone_coeff] using hc
-
-private lemma sliceTail_natDegree {K : Type*} [Semiring K]
-    (F : (K[X])[X]) (d r : ℕ) (hd : r ≤ d) (hc : (F.coeff d).coeff 0 ≠ 0) :
-    (sliceTail F d r).natDegree = d - r := by
-  apply le_antisymm
-  · rw [natDegree_le_iff_coeff_eq_zero]
-    intro k hk
-    rw [sliceTail_coeff, if_neg (by omega)]
-  · apply le_natDegree_of_ne_zero
-    rw [sliceTail_coeff, if_pos le_rfl, Nat.add_sub_cancel' hd]
-    exact hc
-
-private lemma tangentCone_ne_zero {K : Type*} [Semiring K]
-    (F : (K[X])[X]) (r : ℕ) (hc : (F.coeff r).coeff 0 ≠ 0) :
-    tangentCone F r ≠ 0 := by
-  intro h
-  have := congrArg (fun p : K[X] => p.coeff r) h
-  simp [tangentCone_coeff] at this
-  exact hc this
-
-private lemma not_X_pow_succ_dvd_iff_eval_zero_ne {K : Type*} [CommRing K]
-    (k : ℕ) (Q : K[X]) :
-    ¬ (X ^ (k + 1) ∣ X ^ k * Q) ↔ Q.eval 0 ≠ 0 := by
-  constructor
-  · intro hndvd heval
-    apply hndvd
-    have hX : X ∣ Q := X_dvd_iff.mpr (by rwa [coeff_zero_eq_eval_zero])
-    rcases hX with ⟨R, rfl⟩
-    refine ⟨R, ?_⟩
-    rw [pow_succ]
-    ring
-  · intro hne hdvd
-    rcases hdvd with ⟨R, hR⟩
-    rw [pow_succ, mul_assoc] at hR
-    have hQ : Q = X * R := X_pow_mul_cancel_left k hR
-    apply hne
-    rw [hQ, eval_mul, eval_X, zero_mul]
-
-private lemma part3 {K : Type*} [Field K] (F G : (K[X])[X]) (d e r s : ℕ)
-    (hd : r ≤ d) (he : s ≤ e) (hFd : F.natDegree ≤ d) (hGe : G.natDegree ≤ e)
+lemma part3 {K : Type*} [Field K] (F G : (K[X])[X]) (d e r s : ℕ)
+    (hrd : r ≤ d) (hse : s ≤ e) (hFd : F.natDegree ≤ d) (hGe : G.natDegree ≤ e)
     (hF : VanishesBelowOrder F r) (hG : VanishesBelowOrder G s)
-    (hFd0 : (F.coeff d).coeff 0 ≠ 0) (hGe0 : (G.coeff e).coeff 0 ≠ 0)
-    (hFr0 : (F.coeff r).coeff 0 ≠ 0) (hGs0 : (G.coeff s).coeff 0 ≠ 0)
+    (hd : (F.coeff d).coeff 0 ≠ 0) (he : (G.coeff e).coeff 0 ≠ 0)
+    (hr : (F.coeff r).coeff 0 ≠ 0) (hs : (G.coeff s).coeff 0 ≠ 0)
     (hcop : IsCoprime (sliceTail F d r) (sliceTail G e s)) :
     ¬ (X ^ (r * s + 1) ∣ resultant F G) ↔
       IsCoprime (tangentCone F r) (tangentCone G s) := by
-  have hdegF : F.natDegree = d := natDegree_eq_of_coeff_eval_zero_ne hFd hFd0
-  have hdegG : G.natDegree = e := natDegree_eq_of_coeff_eval_zero_ne hGe hGe0
-  have hdegTF : (tangentCone F r).natDegree = r := tangentCone_natDegree F r hFr0
-  have hdegTG : (tangentCone G s).natDegree = s := tangentCone_natDegree G s hGs0
-  have hdegSF : (sliceTail F d r).natDegree = d - r := sliceTail_natDegree F d r hd hFd0
-  have hdegSG : (sliceTail G e s).natDegree = e - s := sliceTail_natDegree G e s he hGe0
-  obtain ⟨Q, hQ1, hQ0⟩ := part1 F G d e r s hd he hFd hGe hF hG
-  have hres_eq : resultant F G = resultant F G d e := by
-    rw [hdegF, hdegG]
-  rw [hres_eq, hQ1, not_X_pow_succ_dvd_iff_eval_zero_ne, hQ0]
-  have hresT_eq : resultant (tangentCone F r) (tangentCone G s) r s =
+  have hdegF : F.natDegree = d := by
+    refine le_antisymm hFd (le_natDegree_of_ne_zero fun h ↦ hd ?_)
+    simp [h]
+  have hdegG : G.natDegree = e := by
+    refine le_antisymm hGe (le_natDegree_of_ne_zero fun h ↦ he ?_)
+    simp [h]
+  have hresFG : resultant F G = resultant F G d e := by
+    rw [resultant, hdegF, hdegG]; rfl
+  obtain ⟨Q, hQ, hQ0⟩ := part1 F G d e r s hrd hse hFd hGe hF hG
+  have hdvd : X ^ (r * s + 1) ∣ resultant F G ↔ Q.eval 0 = 0 := by
+    rw [hresFG, hQ, pow_succ, mul_dvd_mul_iff_left (pow_ne_zero _ X_ne_zero),
+      X_dvd_iff, coeff_zero_eq_eval_zero]
+  rw [hdvd, hQ0]
+  have hdegFt : (tangentCone F r).natDegree = r := natDegree_tangentCone F r hr
+  have hdegGt : (tangentCone G s).natDegree = s := natDegree_tangentCone G s hs
+  have hdegFs : (sliceTail F d r).natDegree = d - r := natDegree_sliceTail F d r hrd hd
+  have hdegGs : (sliceTail G e s).natDegree = e - s := natDegree_sliceTail G e s hse he
+  have hFt0 : tangentCone F r ≠ 0 := by
+    intro h
+    have := congrArg (fun p : K[X] ↦ p.coeff r) h
+    rw [coeff_tangentCone, if_pos le_rfl, Nat.sub_self, coeff_zero] at this
+    exact hr this
+  have hFs0 : sliceTail F d r ≠ 0 := by
+    intro h
+    have := congrArg (fun p : K[X] ↦ p.coeff (d - r)) h
+    rw [coeff_sliceTail, if_pos le_rfl, Nat.add_sub_cancel' hrd, coeff_zero] at this
+    exact hd this
+  have hres_t : resultant (tangentCone F r) (tangentCone G s) r s =
       resultant (tangentCone F r) (tangentCone G s) := by
-    rw [hdegTF, hdegTG]
-  have hresS_eq : resultant (sliceTail F d r) (sliceTail G e s) (d - r) (e - s) =
+    rw [resultant, hdegFt, hdegGt]; rfl
+  have hres_s : resultant (sliceTail F d r) (sliceTail G e s) (d - r) (e - s) =
       resultant (sliceTail F d r) (sliceTail G e s) := by
-    rw [hdegSF, hdegSG]
-  rw [hresT_eq, hresS_eq]
-  have hsign : (-1 : K) ^ (s * (d - r)) ≠ 0 := pow_ne_zero _ (by norm_num)
-  have hS_ne : resultant (sliceTail F d r) (sliceTail G e s) ≠ 0 := by
-    intro h0
-    have := (resultant_eq_zero_iff.mp h0).2
-    exact this hcop
-  have hT_ne_zero : tangentCone F r ≠ 0 := tangentCone_ne_zero F r hFr0
-  constructor
-  · intro hne
-    have hT_res : resultant (tangentCone F r) (tangentCone G s) ≠ 0 := by
-      intro h0
-      apply hne
-      simp [h0]
-    by_contra hncop
-    exact hT_res (resultant_eq_zero_iff.mpr ⟨Or.inl hT_ne_zero, hncop⟩)
-  · intro hcopT
-    have hT_res : resultant (tangentCone F r) (tangentCone G s) ≠ 0 := by
-      intro h0
-      exact (resultant_eq_zero_iff.mp h0).2 hcopT
-    exact mul_ne_zero (mul_ne_zero hsign hT_res) hS_ne
+    rw [resultant, hdegFs, hdegGs]; rfl
+  have hs_ne : resultant (sliceTail F d r) (sliceTail G e s) (d - r) (e - s) ≠ 0 := by
+    rw [hres_s, ne_eq, resultant_eq_zero_iff]
+    push Not
+    exact fun _ ↦ hcop
+  have hsgn_ne : (-1 : K) ^ (s * (d - r)) ≠ 0 := pow_ne_zero _ (by simp)
+  rw [mul_eq_zero, mul_eq_zero, or_iff_left hs_ne, or_iff_right hsgn_ne, hres_t,
+    resultant_eq_zero_iff]
+  simp [hFt0]
 
-private lemma isCoprime_iff_no_common_root_of_isAlgClosed {K : Type*} [Field K] [IsAlgClosed K]
-    {f g : K[X]} :
-    IsCoprime f g ↔ ∀ t : K, f.eval t ≠ 0 ∨ g.eval t ≠ 0 := by
-  classical
-  constructor
-  · intro ⟨a, b, hab⟩ t
-    by_contra h
-    push Not at h
-    have h1 := congrArg (fun p : K[X] => p.eval t) hab
-    simp [h.1, h.2] at h1
-  · intro hno
-    by_contra hncop
-    let p := EuclideanDomain.gcd f g
-    have hp_dvd_f : p ∣ f := EuclideanDomain.gcd_dvd_left f g
-    have hp_dvd_g : p ∣ g := EuclideanDomain.gcd_dvd_right f g
-    have hp_not_unit : ¬ IsUnit p := by
-      intro hu
-      apply hncop
-      let uinv : K[X] := ((hu.unit⁻¹ : (K[X])ˣ) : K[X])
-      refine ⟨EuclideanDomain.gcdA f g * uinv, EuclideanDomain.gcdB f g * uinv, ?_⟩
-      calc
-        EuclideanDomain.gcdA f g * uinv * f + EuclideanDomain.gcdB f g * uinv * g
-            = (f * EuclideanDomain.gcdA f g + g * EuclideanDomain.gcdB f g) * uinv := by ring
-        _ = p * uinv := by rw [← EuclideanDomain.gcd_eq_gcd_ab f g]
-        _ = 1 := hu.mul_val_inv
-    have hp_deg : p.degree ≠ 0 := by
-      intro hdeg
-      apply hp_not_unit
-      rw [isUnit_iff_degree_eq_zero]
-      exact hdeg
-    obtain ⟨t, ht⟩ := IsAlgClosed.exists_root p hp_deg
-    have hft : f.eval t = 0 := by
-      rcases hp_dvd_f with ⟨q, hq⟩
-      rw [hq, eval_mul, ht.eq_zero, zero_mul]
-    have hgt : g.eval t = 0 := by
-      rcases hp_dvd_g with ⟨q, hq⟩
-      rw [hq, eval_mul, ht.eq_zero, zero_mul]
-    rcases hno t with h1 | h2
-    · exact h1 hft
-    · exact h2 hgt
+end OMA.P_mo_301030
 
-private lemma part5 {K : Type*} [Field K] (F G : (K[X])[X]) (d e r s : ℕ)
-    (hr1 : 1 ≤ r) (hd : r ≤ d) (hs1 : 1 ≤ s) (he : s ≤ e)
-    (hFd : F.natDegree ≤ d) (hGe : G.natDegree ≤ e)
-    (hF : VanishesBelowOrder F r) (hG : VanishesBelowOrder G s)
-    (hFd0 : (F.coeff d).coeff 0 ≠ 0) (hGe0 : (G.coeff e).coeff 0 ≠ 0)
-    (hFr0 : (F.coeff r).coeff 0 ≠ 0) (hGs0 : (G.coeff s).coeff 0 ≠ 0)
-    (hcop : IsCoprime (sliceTail F d r) (sliceTail G e s)) :
-    (X ∣ resultant F G ∧ ¬ (X ^ 2 ∣ resultant F G)) ↔
-      (r = 1 ∧ s = 1 ∧ IsCoprime (tangentCone F 1) (tangentCone G 1)) := by
-  have hdegF : F.natDegree = d := natDegree_eq_of_coeff_eval_zero_ne hFd hFd0
-  have hdegG : G.natDegree = e := natDegree_eq_of_coeff_eval_zero_ne hGe hGe0
-  have hres_eq : resultant F G = resultant F G d e := by rw [hdegF, hdegG]
-  obtain ⟨Q, hQ1, _⟩ := part1 F G d e r s hd he hFd hGe hF hG
-  have hdvd_rs : X ^ (r * s) ∣ resultant F G := ⟨Q, hres_eq.trans hQ1⟩
-  constructor
-  · rintro ⟨_, hndvd2⟩
-    have hrs_lt : r * s < 2 := by
-      by_contra hge
-      push Not at hge
-      exact hndvd2 (dvd_trans (pow_dvd_pow X hge) hdvd_rs)
-    have hr_eq : r = 1 := by nlinarith
-    have hs_eq : s = 1 := by nlinarith
-    refine ⟨hr_eq, hs_eq, ?_⟩
-    subst hr_eq
-    subst hs_eq
-    exact (part3 F G d e 1 1 hd he hFd hGe hF hG hFd0 hGe0 hFr0 hGs0 hcop).mp
-      (by simpa using hndvd2)
-  · rintro ⟨hr_eq, hs_eq, hcop1⟩
-    subst hr_eq
-    subst hs_eq
-    refine ⟨by simpa using hdvd_rs, ?_⟩
-    exact (part3 F G d e 1 1 hd he hFd hGe hF hG hFd0 hGe0 hFr0 hGs0 hcop).mpr hcop1
-
-private theorem main_proof :
-    (∀ {K : Type*} [CommRing K] (F G : (K[X])[X]) (d e r s : ℕ),
-      r ≤ d → s ≤ e → F.natDegree ≤ d → G.natDegree ≤ e →
-      VanishesBelowOrder F r → VanishesBelowOrder G s →
-      ∃ Q : K[X],
-        resultant F G d e = X ^ (r * s) * Q ∧
-        Q.eval 0 = (-1 : K) ^ (s * (d - r)) *
-          resultant (tangentCone F r) (tangentCone G s) r s *
-          resultant (sliceTail F d r) (sliceTail G e s) (d - r) (e - s)) ∧
-    (∀ {K : Type*} [CommRing K] (F G : (K[X])[X]) (d e r s : ℕ),
-      r ≤ d → s ≤ e → F.natDegree ≤ d → G.natDegree ≤ e →
-      VanishesBelowOrder F r → VanishesBelowOrder G s →
-      X ^ (r * s) ∣ resultant F G d e) ∧
-    (∀ {K : Type*} [Field K] (F G : (K[X])[X]) (d e r s : ℕ),
-      r ≤ d → s ≤ e → F.natDegree ≤ d → G.natDegree ≤ e →
-      VanishesBelowOrder F r → VanishesBelowOrder G s →
-      (F.coeff d).coeff 0 ≠ 0 → (G.coeff e).coeff 0 ≠ 0 →
-      (F.coeff r).coeff 0 ≠ 0 → (G.coeff s).coeff 0 ≠ 0 →
-      IsCoprime (sliceTail F d r) (sliceTail G e s) →
-      (¬ (X ^ (r * s + 1) ∣ resultant F G) ↔
-        IsCoprime (tangentCone F r) (tangentCone G s))) ∧
-    (∀ {K : Type*} [Field K] [IsAlgClosed K] (F G : (K[X])[X]) (d e r s : ℕ),
-      r ≤ d → s ≤ e → F.natDegree ≤ d → G.natDegree ≤ e →
-      VanishesBelowOrder F r → VanishesBelowOrder G s →
-      (F.coeff d).coeff 0 ≠ 0 → (G.coeff e).coeff 0 ≠ 0 →
-      (F.coeff r).coeff 0 ≠ 0 → (G.coeff s).coeff 0 ≠ 0 →
-      IsCoprime (sliceTail F d r) (sliceTail G e s) →
-      (¬ (X ^ (r * s + 1) ∣ resultant F G) ↔
-        ∀ t : K, (tangentCone F r).eval t ≠ 0 ∨ (tangentCone G s).eval t ≠ 0)) ∧
-    (∀ {K : Type*} [Field K] (F G : (K[X])[X]) (d e r s : ℕ),
-      1 ≤ r → r ≤ d → 1 ≤ s → s ≤ e → F.natDegree ≤ d → G.natDegree ≤ e →
-      VanishesBelowOrder F r → VanishesBelowOrder G s →
-      (F.coeff d).coeff 0 ≠ 0 → (G.coeff e).coeff 0 ≠ 0 →
-      (F.coeff r).coeff 0 ≠ 0 → (G.coeff s).coeff 0 ≠ 0 →
-      IsCoprime (sliceTail F d r) (sliceTail G e s) →
-      ((X ∣ resultant F G ∧ ¬ (X ^ 2 ∣ resultant F G)) ↔
-        (r = 1 ∧ s = 1 ∧ IsCoprime (tangentCone F 1) (tangentCone G 1)))) := by
+theorem OMA.solution : type_of% @OMA.S_mo_301030.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro K _ F G d e r s hd he hFd hGe hF hG
-    exact part1 F G d e r s hd he hFd hGe hF hG
-  · intro K _ F G d e r s hd he hFd hGe hF hG
-    obtain ⟨Q, hQ, _⟩ := part1 F G d e r s hd he hFd hGe hF hG
+  · intro K _ F G d e r s hrd hse hFd hGe hF hG
+    exact OMA.P_mo_301030.part1 F G d e r s hrd hse hFd hGe hF hG
+  · intro K _ F G d e r s hrd hse hFd hGe hF hG
+    obtain ⟨Q, hQ, _⟩ := OMA.P_mo_301030.part1 F G d e r s hrd hse hFd hGe hF hG
     exact ⟨Q, hQ⟩
-  · intro K _ F G d e r s hd he hFd hGe hF hG hFd0 hGe0 hFr0 hGs0 hcop
-    exact part3 F G d e r s hd he hFd hGe hF hG hFd0 hGe0 hFr0 hGs0 hcop
-  · intro K _ _ F G d e r s hd he hFd hGe hF hG hFd0 hGe0 hFr0 hGs0 hcop
-    rw [part3 F G d e r s hd he hFd hGe hF hG hFd0 hGe0 hFr0 hGs0 hcop]
-    exact isCoprime_iff_no_common_root_of_isAlgClosed
-  · intro K _ F G d e r s hr1 hd hs1 he hFd hGe hF hG hFd0 hGe0 hFr0 hGs0 hcop
-    exact part5 F G d e r s hr1 hd hs1 he hFd hGe hF hG hFd0 hGe0 hFr0 hGs0 hcop
-
-end OMA.S_mo_301030
-
-theorem OMA.solution : type_of% @OMA.S_mo_301030.main :=
-  @OMA.S_mo_301030.main_proof
+  · intro K _ F G d e r s hrd hse hFd hGe hF hG hd he hr hs hcop
+    exact OMA.P_mo_301030.part3 F G d e r s hrd hse hFd hGe hF hG hd he hr hs hcop
+  · intro K _ _ F G d e r s hrd hse hFd hGe hF hG hd he hr hs hcop
+    rw [OMA.P_mo_301030.part3 F G d e r s hrd hse hFd hGe hF hG hd he hr hs hcop,
+      Polynomial.isCoprime_iff_aeval_ne_zero_of_isAlgClosed K K (tangentCone F r) (tangentCone G s)]
+    simp only [aeval_def, Algebra.algebraMap_self, eval₂_id]
+  · intro K _ F G d e r s hr1 hrd hs1 hse hFd hGe hF hG hd he hr hs hcop
+    have hdegF : F.natDegree = d := by
+      refine le_antisymm hFd (le_natDegree_of_ne_zero fun h ↦ hd ?_)
+      simp [h]
+    have hdegG : G.natDegree = e := by
+      refine le_antisymm hGe (le_natDegree_of_ne_zero fun h ↦ he ?_)
+      simp [h]
+    have hresFG : resultant F G = resultant F G d e := by
+      rw [resultant, hdegF, hdegG]; rfl
+    constructor
+    · rintro ⟨hdvd1, hndvd2⟩
+      obtain ⟨Q, hQ, _⟩ := OMA.P_mo_301030.part1 F G d e r s hrd hse hFd hGe hF hG
+      have hrs_le : r * s ≤ 1 := by
+        by_contra! hgt
+        have hdvd2 : X ^ 2 ∣ resultant F G := by
+          rw [hresFG, hQ]
+          exact dvd_mul_of_dvd_left (pow_dvd_pow X (by omega)) Q
+        exact hndvd2 hdvd2
+      have hrs1 : r = 1 ∧ s = 1 := ⟨by nlinarith, by nlinarith⟩
+      rcases hrs1 with ⟨rfl, rfl⟩
+      refine ⟨rfl, rfl, ?_⟩
+      rw [← OMA.P_mo_301030.part3 F G d e 1 1 hrd hse hFd hGe hF hG hd he hr hs hcop]
+      simpa using hndvd2
+    · rintro ⟨rfl, rfl, htc⟩
+      constructor
+      · obtain ⟨Q, hQ, _⟩ := OMA.P_mo_301030.part1 F G d e 1 1 hrd hse hFd hGe hF hG
+        rw [hresFG, hQ, one_mul, pow_one]
+        exact dvd_mul_right X Q
+      · rw [OMA.P_mo_301030.part3 F G d e 1 1 hrd hse hFd hGe hF hG hd he hr hs hcop]
+        exact htc

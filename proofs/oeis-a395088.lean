@@ -43,9 +43,10 @@ lemma p {u : List Bool} (hu : LimitPrefix u) :
   · exact ⟨[false, false] ++ expand (expand v), by simp [expand]⟩
   · exact ⟨expand (expand v), by simp [expand]⟩
 
-theorem s :
-    (∀ n : ℕ, ∃ u : List Bool, u.length = n ∧ LimitPrefix u) ∧
-    (∀ u : List Bool, LimitPrefix u → LimitPrefix (predicted u)) := by
+end O
+
+open O in
+theorem OMA.solution : type_of% @OMA.S_oeis_a395088.main := by
   refine ⟨?_, fun _ => p⟩
   intro n
   induction n with
@@ -55,7 +56,3 @@ theorem s :
     obtain ⟨b, hb⟩ := y hu
     exact ⟨u++[b], by simp [hl], hb⟩
 
-end O
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a395088.main :=
-  O.s

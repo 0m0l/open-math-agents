@@ -1,31 +1,12 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H1_R1_H2_R1_H1_R1_H2_R2
-
-/-!
-# Scratch proofs for Erdos101.R1.H1.R1.H2.R1.H1.{R2, R3} H1 and H2
--/
-
-namespace ScratchR1H1R1H2R1H1
-
 open EuclideanGeometry MvPolynomial
 open scoped Classical
-
 private lemma line_eq_of_four_line {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p q : ℝ²}
     (hp : p ∈ L) (hq : q ∈ L) (hne : p ≠ q) : line[ℝ, p, q] = L := by
   obtain ⟨⟨a, _, b, _, _, rfl⟩, _⟩ := hL
   exact affineSpan_pair_eq_of_mem_of_mem_of_ne hp hq hne
-
-theorem r2_h1 :
-    ∀ τ : ℝ, 0 < τ → ∃ N : ℕ,
-      ∀ S T : Finset ℝ², N ≤ S.card → T ⊆ S →
-      ∀ F : MvPolynomial (Fin 2) ℝ,
-        (∀ p ∈ T, ∃ A : Finset (AffineSubspace ℝ ℝ²), τ * S.card ≤ A.card ∧
-          ∀ L ∈ A, p ∈ L ∧ L ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
-            2 ≤ (S.filter (fun x => x ∈ L ∧ eval (fun i => x i) F = 0)).card) →
-        ∀ p ∈ T, ∃ A' : Finset (AffineSubspace ℝ ℝ²), (τ / 2) * S.card ≤ A'.card ∧
-          ∀ L ∈ A', p ∈ L ∧ L ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
-            2 ≤ (S.filter (fun x => x ∈ L ∧ eval (fun i => x i) F = 0)).card ∧
-            (∀ x ∈ L, x ≠ p → x 0 ≠ p 0) := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H2_R1_H1_R1_H2_R2.H1 := by
   intro τ hτ
   refine ⟨Nat.ceil (2 / τ) + 1, ?_⟩
   intro S T hN _ F hrich p hp
@@ -76,7 +57,3 @@ theorem r2_h1 :
   obtain ⟨hLA, hnv⟩ := Finset.mem_filter.mp hL
   obtain ⟨hpL, h4, h2⟩ := hA L hLA
   exact ⟨hpL, h4, h2, fun x hxL hne h0 => hnv ⟨x, hxL, hne, h0⟩⟩
-
-end ScratchR1H1R1H2R1H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H2_R1_H1_R1_H2_R2.H1 := ScratchR1H1R1H2R1H1.r2_h1

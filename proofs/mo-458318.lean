@@ -1,414 +1,224 @@
 import OMAStatements.S_mo_458318
 import Mathlib
 
-namespace OMA.MO458318
-
 open OMA.S_mo_458318
 
-open OMA.S_mo_458318
+namespace OMA.P_mo_458318
 
-theorem c2_eq : ∀ a b : Bool, c2Mul a b = true → a = b
-  | true, true, _ => rfl
-  | false, false, _ => rfl
-  | true, false, h => absurd h (by decide)
-  | false, true, h => absurd h (by decide)
-
-theorem c2_self : ∀ a : Bool, c2Mul a a = true
-  | true => rfl
-  | false => rfl
-
-theorem c2_true : ∀ a : Bool, c2Mul a true = a
-  | true => rfl
-  | false => rfl
-
-theorem bcase : ∀ b : Bool, b = true ∨ b = false
-  | true => Or.inl rfl
-  | false => Or.inr rfl
-
-theorem tau_inv {Ks Es : Type} [CommGroup Ks] [CommGroup Es] (D : QuadExtCharData Ks Es)
-    (χ : Es → Bool) (hχ : IsQuadChar χ) (hn : ∀ y, χ (D.iota (D.norm y)) = true) :
-    ∀ y, χ (D.tau y) = χ y := by
-  intro y
-  have h := hn y
-  rw [D.iota_norm, hχ.2] at h
-  exact (c2_eq _ _ h).symm
-
-theorem norm_triv {Ks Es : Type} [CommGroup Ks] [CommGroup Es] (D : QuadExtCharData Ks Es)
-    (χ : Es → Bool) (hχ : IsQuadChar χ) (ht : ∀ y, χ (D.tau y) = χ y) :
-    ∀ y, χ (D.iota (D.norm y)) = true := by
-  intro y
-  rw [D.iota_norm, hχ.2, ht]
-  exact c2_self _
-
-theorem coset {Ks Es : Type} [CommGroup Ks] [CommGroup Es] (D : QuadExtCharData Ks Es)
-    (χ : Es → Bool) (hχ : IsQuadChar χ) (hn : ∀ y, χ (D.iota (D.norm y)) = true)
-    (x x0 : Ks) (hx : D.chiEK x = false) (hx0 : D.chiEK x0 = false) :
-    χ (D.iota x) = χ (D.iota x0) := by
-  have h1 : D.chiEK (x * x0) = true := by
-    rw [D.chiEK_char.2, hx, hx0, c2_self]
-  obtain ⟨y, hy⟩ := (D.chiEK_ker _).mp h1
-  have h2 := hn y
-  rw [hy, D.iota_mul, hχ.2] at h2
-  exact c2_eq _ _ h2
-
-theorem part1b {Ks Es : Type} [CommGroup Ks] [CommGroup Es] (D : QuadExtCharData Ks Es)
-    (χ : Es → Bool) (hχ : IsQuadChar χ) :
-    (∀ y, χ (D.tau y) = χ y) ↔
-      (∀ x, χ (D.iota x) = true) ∨ (∀ x, χ (D.iota x) = D.chiEK x) := by
+lemma charCriterion (K E : Type) [CommGroup K] [CommGroup E]
+    (D : QuadExtCharData K E) (χ : E → Bool) (h : IsQuadChar χ) :
+    ((∀ x, χ (D.iota x) = D.chiEK x) →
+      (∃ y, χ y = false) ∧ (∀ y, χ (D.tau y) = χ y)) ∧
+    ((∀ y, χ (D.tau y) = χ y) ↔
+      (∀ x, χ (D.iota x) = true) ∨ (∀ x, χ (D.iota x) = D.chiEK x)) := by
+  have aux (y : E) : χ (D.tau y) = χ y ↔ χ (D.iota (D.norm y)) = true := by
+    rw [D.iota_norm, h.2]
+    cases χ y <;> cases χ (D.tau y) <;> decide
+  have kn (y : E) : D.chiEK (D.norm y) = true := (D.chiEK_ker _).2 ⟨y, rfl⟩
   constructor
-  · intro ht
-    have hn := norm_triv D χ hχ ht
-    obtain ⟨x0, hx0⟩ := D.chiEK_nontriv
-    have key : ∀ x, D.chiEK x = true → χ (D.iota x) = true := by
-      intro x hx
-      obtain ⟨y, hy⟩ := (D.chiEK_ker x).mp hx
-      rw [← hy]
-      exact hn y
-    rcases bcase (χ (D.iota x0)) with h0 | h0
-    · left
-      intro x
-      rcases bcase (D.chiEK x) with hx | hx
-      · exact key x hx
-      · rw [coset D χ hχ hn x x0 hx hx0]
-        exact h0
+  · intro hr
+    obtain ⟨x, hx⟩ := D.chiEK_nontriv
+    exact ⟨⟨D.iota x, (hr x).trans hx⟩, fun y => (aux y).2 ((hr _).trans (kn y))⟩
+  constructor
+  · intro hi
+    have hk (x : K) (hx : D.chiEK x = true) : χ (D.iota x) = true := by
+      obtain ⟨y, rfl⟩ := (D.chiEK_ker x).1 hx
+      exact (aux y).1 (hi y)
+    obtain ⟨z, hz⟩ := D.chiEK_nontriv
+    have hs (x : K) (hx : D.chiEK x = false) : χ (D.iota x) = χ (D.iota z) := by
+      have h1 : D.chiEK (x * z) = true := by rw [D.chiEK_char.2, hx, hz]; rfl
+      have h2 := hk _ h1
+      rw [D.iota_mul, h.2] at h2
+      simpa [c2Mul] using h2
+    cases hz' : χ (D.iota z)
     · right
       intro x
-      rcases bcase (D.chiEK x) with hx | hx
-      · rw [hx]
-        exact key x hx
-      · rw [hx, coset D χ hχ hn x x0 hx hx0]
-        exact h0
-  · intro h
-    rcases h with h | h
-    · exact tau_inv D χ hχ (fun _ => h _)
-    · exact tau_inv D χ hχ (fun y => by rw [h]; exact (D.chiEK_ker _).mpr ⟨y, rfl⟩)
-
-theorem symK_mul {Ks Es : Type} [CommGroup Ks] [CommGroup Es] {D : QuadExtCharData Ks Es} {d : Ks}
-    (H : HilbertSymbolData D d) (a y y' : Ks) :
-    H.symK a (y * y') = c2Mul (H.symK a y) (H.symK a y') :=
-  (H.symK_right a).2 y y'
-
-theorem symK_one {Ks Es : Type} [CommGroup Ks] [CommGroup Es] {D : QuadExtCharData Ks Es} {d : Ks}
-    (H : HilbertSymbolData D d) (a : Ks) : H.symK a 1 = true :=
-  (H.symK_right a).1
-
-theorem symK_inv {Ks Es : Type} [CommGroup Ks] [CommGroup Es] {D : QuadExtCharData Ks Es} {d : Ks}
-    (H : HilbertSymbolData D d) (a t : Ks) : H.symK a t⁻¹ = H.symK a t := by
-  have h := symK_mul H a t t⁻¹
-  rw [mul_inv_cancel, symK_one H a] at h
-  exact (c2_eq _ _ h.symm).symm
-
-theorem p1b_sym {Ks Es : Type} [CommGroup Ks] [CommGroup Es] (D : QuadExtCharData Ks Es) (d : Ks)
-    (H : HilbertSymbolData D d) (α : Es) :
-    (∀ y, H.symE (D.tau y) α = H.symE y α) ↔
-      (∀ x, H.symE (D.iota x) α = true) ∨ (∀ x, H.symE (D.iota x) α = D.chiEK x) :=
-  part1b D (fun y => H.symE y α) (H.symE_left α)
-
-theorem p2b {Ks Es : Type} [CommGroup Ks] [CommGroup Es] (D : QuadExtCharData Ks Es) (d : Ks)
-    (H : HilbertSymbolData D d) (α : Es) :
-    (∀ x, H.symE (D.iota x) α = true) ↔ ∃ c : Ks, D.norm α = c * c := by
-  constructor
-  · intro h
-    apply (H.symK_nondeg _).mp
-    intro x
-    rw [← H.proj_formula]
-    exact h x
-  · intro h x
-    rw [H.proj_formula]
-    exact (H.symK_nondeg _).mpr h x
-
-theorem p2a {Ks Es : Type} [CommGroup Ks] [CommGroup Es] (D : QuadExtCharData Ks Es) (d : Ks)
-    (H : HilbertSymbolData D d) (α : Es) :
-    (∀ x, H.symE (D.iota x) α = D.chiEK x) ↔ ∃ c : Ks, D.norm α = d * (c * c) := by
-  constructor
-  · intro h
-    have hsq : ∃ c : Ks, D.norm α * d⁻¹ = c * c := by
-      apply (H.symK_nondeg _).mp
+      cases hx : D.chiEK x
+      · exact (hs x hx).trans hz'
+      · exact hk x hx
+    · left
       intro x
-      rw [symK_mul H, symK_inv H, ← H.proj_formula, h, H.chiEK_eq_symK]
-      exact c2_self _
-    obtain ⟨c, hc⟩ := hsq
-    refine ⟨c, ?_⟩
-    rw [← hc, mul_comm d, inv_mul_cancel_right]
-  · rintro ⟨c, hc⟩ x
-    have hs : H.symK x (c * c) = true := (H.symK_nondeg (c * c)).mpr ⟨c, rfl⟩ x
-    rw [H.proj_formula, hc, symK_mul H, H.chiEK_eq_symK, hs, c2_true]
+      cases hx : D.chiEK x
+      · exact (hs x hx).trans hz'
+      · exact hk x hx
+  · rintro (hr | hr) y
+    · exact (aux y).2 (hr _)
+    · exact (aux y).2 ((hr _).trans (kn y))
 
-theorem qext {K : Type} {d : K} (x y : QuadExt K d) (h1 : x.re = y.re) (h2 : x.im = y.im) :
-    x = y := by
-  cases x
-  cases y
-  cases h1
-  cases h2
-  rfl
+variable {K : Type} [Field K] {d : K}
 
-theorem norm_ne {K : Type} [Field K] (d : K) (hd : ∀ c : K, c * c ≠ d) (a b : K)
-    (hab : a ≠ 0 ∨ b ≠ 0) : a * a - d * (b * b) ≠ 0 := by
+lemma coords {x y : QuadExt K d} (h : x.re = y.re) (h' : x.im = y.im) : x = y := by
+  cases x; cases y; simp_all
+
+lemma massoc (x y z : QuadExt K d) :
+    QuadExt.mul (QuadExt.mul x y) z = QuadExt.mul x (QuadExt.mul y z) := by
+  apply coords <;> simp [QuadExt.mul] <;> ring
+
+lemma mcomm (x y : QuadExt K d) : QuadExt.mul x y = QuadExt.mul y x := by
+  apply coords <;> simp [QuadExt.mul] <;> ring
+
+lemma moner (x : QuadExt K d) : QuadExt.mul x QuadExt.one = x := by
+  apply coords <;> simp [QuadExt.mul, QuadExt.one]
+
+lemma conjm (x y : QuadExt K d) :
+    (QuadExt.mul x y).conj = QuadExt.mul x.conj y.conj := by
+  apply coords <;> simp [QuadExt.mul, QuadExt.conj] <;> ring
+
+lemma mulnorm (x : QuadExt K d) : QuadExt.mul x x.conj = ⟨x.norm, 0⟩ := by
+  apply coords <;> simp [QuadExt.mul, QuadExt.conj, QuadExt.norm] <;> ring
+
+lemma nnorm (hd : ∀ c : K, c*c ≠ d) (x : QuadExt K d) (hx : x ≠ QuadExt.zero) :
+    x.norm ≠ 0 := by
   intro h
-  by_cases hb : b = 0
-  · rw [hb] at h
-    rcases hab with ha | hb'
-    · apply ha
-      have h' : a * a = 0 := by linear_combination h
-      exact mul_self_eq_zero.mp h'
-    · exact hb' hb
-  · apply hd (a / b)
-    rw [div_mul_div_comm, div_eq_iff (mul_ne_zero hb hb)]
+  change x.re * x.re - d * (x.im * x.im) = 0 at h
+  by_cases hb : x.im = 0
+  · apply hx
+    apply coords
+    · simp [hb] at h
+      simpa [QuadExt.zero] using h
+    · exact hb
+  · apply hd (x.re / x.im)
+    field_simp
     linear_combination h
 
-theorem ne_zero_comp {K : Type} [Field K] {d : K} (a b : K)
-    (h : (⟨a, b⟩ : QuadExt K d) ≠ QuadExt.zero) : a ≠ 0 ∨ b ≠ 0 := by
-  by_contra hc
-  apply h
-  have ha : a = 0 := by
-    by_contra ha
-    exact hc (Or.inl ha)
-  have hb : b = 0 := by
-    by_contra hb
-    exact hc (Or.inr hb)
-  subst ha
-  subst hb
-  rfl
+def invq (x : QuadExt K d) : QuadExt K d := ⟨x.re / x.norm, -x.im / x.norm⟩
 
-theorem nz_of_norm {K : Type} [Field K] {d : K} (p q : K) (h : p * p + d * (q * -q) ≠ 0) :
-    (⟨p, q⟩ : QuadExt K d) ≠ QuadExt.zero := by
-  intro h0
-  apply h
-  have r : p = 0 := by
-    have t := congrArg QuadExt.re h0
-    exact t
-  have i : q = 0 := by
-    have t := congrArg QuadExt.im h0
-    exact t
-  rw [r, i]
-  ring
+lemma invmul (x : QuadExt K d) (hn : x.norm ≠ 0) :
+    QuadExt.mul x (invq x) = QuadExt.one := by
+  apply coords <;> simp [QuadExt.mul, QuadExt.one, invq] <;> field_simp <;>
+    simp [QuadExt.norm] <;> ring
 
-theorem fwd_one {K : Type} [Field K] (d : K) (h2 : (2 : K) ≠ 0) (a b p q : K)
-    (r1 : a = a * (p * p + d * (q * q)) + d * (b * (p * q + q * p)))
-    (r2 : -b = a * (p * q + q * p) + b * (p * p + d * (q * q)))
-    (r3 : p * p + d * (q * -q) = 1) :
-    a * a - d * (b * b) = (a * p + d * (b * q)) * (a * p + d * (b * q)) := by
-  have T1 : 2 * ((d * q) * (a * q + b * p)) = 0 := by
-    linear_combination (-1 : K) * r1 - a * r3
-  have T2 : 2 * (p * (a * q + b * p)) = 0 := by
-    linear_combination (-1 : K) * r2 + b * r3
-  have hs : a * q + b * p = 0 := by
-    by_contra hs
-    have hdq : d * q = 0 :=
-      (mul_eq_zero.mp ((mul_eq_zero.mp T1).resolve_left h2)).resolve_right hs
-    have hp : p = 0 :=
-      (mul_eq_zero.mp ((mul_eq_zero.mp T2).resolve_left h2)).resolve_right hs
-    have h10 : (1 : K) = 0 := by
-      linear_combination (-1 : K) * r3 + p * hp - q * hdq
-    exact one_ne_zero h10
-  linear_combination (-(a * a - d * (b * b))) * r3 - d * (a * q + b * p) * hs
+lemma mcancel (x y z : QuadExt K d) (hn : x.norm ≠ 0)
+    (h : QuadExt.mul x y = QuadExt.mul x z) : y = z := by
+  have hh := congrArg (QuadExt.mul (invq x)) h
+  rw [← massoc, ← massoc, mcomm (invq x) x, invmul x hn] at hh
+  rw [mcomm QuadExt.one y, mcomm QuadExt.one z, moner, moner] at hh
+  exact hh
 
-theorem fwd_neg {K : Type} [Field K] (d : K) (h2 : (2 : K) ≠ 0) (a b p q : K)
-    (r1 : a = a * (p * p + d * (q * q)) + d * (b * (p * q + q * p)))
-    (r2 : -b = a * (p * q + q * p) + b * (p * p + d * (q * q)))
-    (r3 : p * p + d * (q * -q) = -1) :
-    a * a - d * (b * b) = d * ((a * q + b * p) * (a * q + b * p)) := by
-  have U1 : 2 * (p * (a * p + d * (b * q))) = 0 := by
-    linear_combination (-1 : K) * r1 + a * r3
-  have U2 : 2 * (q * (a * p + d * (b * q))) = 0 := by
-    linear_combination (-1 : K) * r2 - b * r3
-  have hs : a * p + d * (b * q) = 0 := by
-    by_contra hs
-    have hp : p = 0 :=
-      (mul_eq_zero.mp ((mul_eq_zero.mp U1).resolve_left h2)).resolve_right hs
-    have hq : q = 0 :=
-      (mul_eq_zero.mp ((mul_eq_zero.mp U2).resolve_left h2)).resolve_right hs
-    have h10 : (1 : K) = 0 := by
-      linear_combination r3 - p * hp + d * q * hq
-    exact one_ne_zero h10
-  linear_combination (a * a - d * (b * b)) * r3 - (a * p + d * (b * q)) * hs
+lemma gammaSquare (α β : QuadExt K d) (h : α.conj = QuadExt.mul α (QuadExt.mul β β)) :
+    QuadExt.mul (QuadExt.mul α β) (QuadExt.mul α β) = ⟨α.norm, 0⟩ := by
+  rw [← mulnorm, h, ← massoc, mcomm (QuadExt.mul α β) α]
+  apply coords <;> simp [QuadExt.mul] <;> ring
 
-theorem back_one {K : Type} [Field K] (a b d c e P Q : K) (hce : c * e = 1)
-    (hN : a * a - d * (b * b) = c * c) (hP : P = a * e) (hQ : Q = -(b * e)) :
-    a = a * (P * P + d * (Q * Q)) + d * (b * (P * Q + Q * P)) ∧
-    -b = a * (P * Q + Q * P) + b * (P * P + d * (Q * Q)) ∧
-    P * P + d * (Q * -Q) = 1 ∧
-    P * -Q + Q * P = 0 := by
-  subst hP
-  subst hQ
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · linear_combination (-(a * (c * e + 1))) * hce - (a * e ^ 2) * hN
-  · linear_combination (b * (c * e + 1)) * hce + (b * e ^ 2) * hN
-  · linear_combination (c * e + 1) * hce + (e ^ 2) * hN
-  · ring
+lemma gammaConj (α β s : QuadExt K d)
+    (h : α.conj = QuadExt.mul α (QuadExt.mul β β))
+    (hs : QuadExt.mul β β.conj = s) :
+    (QuadExt.mul α β).conj = QuadExt.mul (QuadExt.mul α β) s := by
+  rw [conjm, h, ← hs]
+  apply coords <;> simp [QuadExt.mul] <;> ring
 
-theorem back_neg {K : Type} [Field K] (a b d c e f P Q : K) (hce : c * e = 1) (hdf : d * f = 1)
-    (hN : a * a - d * (b * b) = d * (c * c)) (hP : P = -(b * e)) (hQ : Q = a * f * e) :
-    a = a * (P * P + d * (Q * Q)) + d * (b * (P * Q + Q * P)) ∧
-    -b = a * (P * Q + Q * P) + b * (P * P + d * (Q * Q)) ∧
-    P * P + d * (Q * -Q) = -1 ∧
-    P * -Q + Q * P = 0 := by
-  subst hP
-  subst hQ
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · linear_combination (-(a * (c * e + 1))) * hce +
-      (a * b ^ 2 * e ^ 2 - a ^ 3 * f * e ^ 2 - a * e ^ 2 * c ^ 2) * hdf - (a * f * e ^ 2) * hN
-  · linear_combination (b * (c * e + 1)) * hce +
-      (b * e ^ 2 * c ^ 2 + b ^ 3 * e ^ 2 - a ^ 2 * b * f * e ^ 2) * hdf + (b * f * e ^ 2) * hN
-  · linear_combination (-(c * e + 1)) * hce -
-      (e ^ 2 * c ^ 2 + a ^ 2 * f * e ^ 2 + b ^ 2 * e ^ 2) * hdf - (f * e ^ 2) * hN
-  · ring
+lemma backwardQ (α γ s : QuadExt K d) (hn : α.norm ≠ 0)
+    (hγ : QuadExt.mul γ γ = ⟨α.norm, 0⟩)
+    (hs : γ.conj = QuadExt.mul γ s)
+    (hsn : s.re ≠ 0) :
+    ∃ β : QuadExt K d, β ≠ QuadExt.zero ∧
+      α.conj = QuadExt.mul α (QuadExt.mul β β) ∧ QuadExt.mul β β.conj = s := by
+  let β := QuadExt.mul (invq α) γ
+  have he : QuadExt.mul α β = γ := by
+    change QuadExt.mul α (QuadExt.mul (invq α) γ) = γ
+    rw [← massoc, invmul _ hn, mcomm QuadExt.one γ, moner]
+  have hsq : QuadExt.mul (QuadExt.mul α β) (QuadExt.mul α β) = QuadExt.mul α α.conj := by
+    rw [he, hγ, mulnorm]
+  have h : α.conj = QuadExt.mul α (QuadExt.mul β β) := by
+    apply mcancel α _ _ hn
+    rw [← hsq]
+    apply coords <;> simp [QuadExt.mul] <;> ring
+  have hγn : γ.norm ≠ 0 := by
+    have hh := congrArg QuadExt.re hγ
+    have hi := congrArg QuadExt.im hγ
+    change γ.re * γ.re + d * (γ.im * γ.im) = α.norm at hh
+    change γ.re * γ.im + γ.im * γ.re = 0 at hi
+    have he2 : γ.norm = α.norm * s.re := by
+      have hn1 := congrArg QuadExt.re hs
+      have hn2 := congrArg QuadExt.im hs
+      simp [QuadExt.conj, QuadExt.mul] at hn1 hn2
+      change γ.re * γ.re - d * (γ.im * γ.im) = α.norm * s.re
+      linear_combination s.re * hh + γ.re * hn1 + d * γ.im * hn2 + d * s.im * hi
+    rw [he2]
+    exact mul_ne_zero hn hsn
+  have hb := gammaConj α β (QuadExt.mul β β.conj) h rfl
+  rw [he, hs] at hb
+  have hbs := mcancel γ _ _ hγn hb
+  refine ⟨β, ?_, h, hbs.symm⟩
+  intro hz
+  rw [hz] at hbs
+  have hh := congrArg QuadExt.re hbs
+  simp [QuadExt.mul, QuadExt.zero] at hh
+  exact hsn hh
 
-theorem p3neg {K : Type} [Field K] (d : K) (h2 : (2 : K) ≠ 0) (hd : ∀ c : K, c * c ≠ d) (a b : K)
-    (hab : a ≠ 0 ∨ b ≠ 0) :
-    (∃ β : QuadExt K d, β ≠ QuadExt.zero ∧
-        QuadExt.conj (⟨a, b⟩ : QuadExt K d) = QuadExt.mul ⟨a, b⟩ (QuadExt.mul β β) ∧
-        QuadExt.mul β β.conj = QuadExt.negOne) ↔
-      (∃ c : K, c ≠ 0 ∧ QuadExt.norm (⟨a, b⟩ : QuadExt K d) = d * (c * c)) := by
-  constructor
-  · rintro ⟨⟨p, q⟩, -, e1, e2⟩
-    have r1 : a = a * (p * p + d * (q * q)) + d * (b * (p * q + q * p)) := by
-      have t := congrArg QuadExt.re e1
-      exact t
-    have r2 : -b = a * (p * q + q * p) + b * (p * p + d * (q * q)) := by
-      have t := congrArg QuadExt.im e1
-      exact t
-    have r3 : p * p + d * (q * -q) = -1 := by
-      have t := congrArg QuadExt.re e2
-      exact t
-    have hN := fwd_neg d h2 a b p q r1 r2 r3
-    refine ⟨a * q + b * p, ?_, hN⟩
-    intro hc0
-    apply norm_ne d hd a b hab
-    linear_combination hN + d * (a * q + b * p) * hc0
-  · rintro ⟨c, hc, hN⟩
-    have hN' : a * a - d * (b * b) = d * (c * c) := hN
-    have hd0 : d ≠ 0 := by
-      intro h0
-      apply hd 0
-      rw [h0]
-      exact mul_zero 0
-    obtain ⟨g1, g2, g3, g4⟩ :=
-      back_neg a b d c c⁻¹ d⁻¹ _ _ (mul_inv_cancel₀ hc) (mul_inv_cancel₀ hd0) hN' rfl rfl
-    refine ⟨⟨-(b * c⁻¹), a * d⁻¹ * c⁻¹⟩,
-      nz_of_norm _ _ (ne_of_eq_of_ne g3 (neg_ne_zero.mpr one_ne_zero)), ?_, ?_⟩
-    · exact qext _ _ g1 g2
-    · exact qext _ _ g3 g4
+end OMA.P_mo_458318
 
-theorem p3one {K : Type} [Field K] (d : K) (h2 : (2 : K) ≠ 0) (hd : ∀ c : K, c * c ≠ d) (a b : K)
-    (hab : a ≠ 0 ∨ b ≠ 0) :
-    (∃ β : QuadExt K d, β ≠ QuadExt.zero ∧
-        QuadExt.conj (⟨a, b⟩ : QuadExt K d) = QuadExt.mul ⟨a, b⟩ (QuadExt.mul β β) ∧
-        QuadExt.mul β β.conj = QuadExt.one) ↔
-      (∃ c : K, c ≠ 0 ∧ QuadExt.norm (⟨a, b⟩ : QuadExt K d) = c * c) := by
-  constructor
-  · rintro ⟨⟨p, q⟩, -, e1, e2⟩
-    have r1 : a = a * (p * p + d * (q * q)) + d * (b * (p * q + q * p)) := by
-      have t := congrArg QuadExt.re e1
-      exact t
-    have r2 : -b = a * (p * q + q * p) + b * (p * p + d * (q * q)) := by
-      have t := congrArg QuadExt.im e1
-      exact t
-    have r3 : p * p + d * (q * -q) = 1 := by
-      have t := congrArg QuadExt.re e2
-      exact t
-    have hN := fwd_one d h2 a b p q r1 r2 r3
-    refine ⟨a * p + d * (b * q), ?_, hN⟩
-    intro hc0
-    apply norm_ne d hd a b hab
-    linear_combination hN + (a * p + d * (b * q)) * hc0
-  · rintro ⟨c, hc, hN⟩
-    have hN' : a * a - d * (b * b) = c * c := hN
-    obtain ⟨g1, g2, g3, g4⟩ := back_one a b d c c⁻¹ _ _ (mul_inv_cancel₀ hc) hN' rfl rfl
-    refine ⟨⟨a * c⁻¹, -(b * c⁻¹)⟩, nz_of_norm _ _ (ne_of_eq_of_ne g3 one_ne_zero), ?_, ?_⟩
-    · exact qext _ _ g1 g2
-    · exact qext _ _ g3 g4
-
-theorem p4 {K : Type} [Field K] :
-    QuadExt.norm (⟨2, 1⟩ : QuadExt K 2) = 2 * (1 * 1) ∧
-    QuadExt.conj (⟨2, 1⟩ : QuadExt K 2) = QuadExt.mul ⟨2, 1⟩ (QuadExt.mul ⟨-1, 1⟩ ⟨-1, 1⟩) ∧
-    QuadExt.mul (⟨-1, 1⟩ : QuadExt K 2) (QuadExt.conj ⟨-1, 1⟩) = QuadExt.negOne ∧
-    QuadExt.norm (⟨3, 2⟩ : QuadExt K 2) = 1 * 1 ∧
-    QuadExt.conj (⟨3, 2⟩ : QuadExt K 2) = QuadExt.mul ⟨3, 2⟩ (QuadExt.mul ⟨3, -2⟩ ⟨3, -2⟩) ∧
-    QuadExt.mul (⟨3, -2⟩ : QuadExt K 2) (QuadExt.conj ⟨3, -2⟩) = QuadExt.one := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [QuadExt.norm]
-    ring
-  · apply qext
-    · simp only [QuadExt.conj, QuadExt.mul]
-      ring
-    · simp only [QuadExt.conj, QuadExt.mul]
-      ring
-  · apply qext
-    · simp only [QuadExt.mul, QuadExt.conj, QuadExt.negOne]
-      ring
-    · simp only [QuadExt.mul, QuadExt.conj, QuadExt.negOne]
-      ring
-  · simp only [QuadExt.norm]
-    ring
-  · apply qext
-    · simp only [QuadExt.conj, QuadExt.mul]
-      ring
-    · simp only [QuadExt.conj, QuadExt.mul]
-      ring
-  · apply qext
-    · simp only [QuadExt.mul, QuadExt.conj, QuadExt.one]
-      ring
-    · simp only [QuadExt.mul, QuadExt.conj, QuadExt.one]
-      ring
-
-theorem main' : 
-    (∀ (Kstar Estar : Type) [CommGroup Kstar] [CommGroup Estar]
-      (D : QuadExtCharData Kstar Estar) (χ : Estar → Bool),
-      IsQuadChar χ →
-      ((∀ x, χ (D.iota x) = D.chiEK x) →
-        (∃ y, χ y = false) ∧ (∀ y, χ (D.tau y) = χ y)) ∧
-      ((∀ y, χ (D.tau y) = χ y) ↔
-        (∀ x, χ (D.iota x) = true) ∨ (∀ x, χ (D.iota x) = D.chiEK x))) ∧
-    (∀ (Kstar Estar : Type) [CommGroup Kstar] [CommGroup Estar]
-      (D : QuadExtCharData Kstar Estar) (d : Kstar)
-      (H : HilbertSymbolData D d) (α : Estar),
-      ((∀ x, H.symE (D.iota x) α = D.chiEK x) ↔ ∃ c : Kstar, D.norm α = d * (c * c)) ∧
-      ((∀ x, H.symE (D.iota x) α = true) ↔ ∃ c : Kstar, D.norm α = c * c) ∧
-      ((∀ y, H.symE (D.tau y) α = H.symE y α) ↔
-        (∃ c : Kstar, D.norm α = c * c) ∨ (∃ c : Kstar, D.norm α = d * (c * c)))) ∧
-    (∀ (K : Type) [Field K] (d : K),
-      (2 : K) ≠ 0 → (∀ c : K, c * c ≠ d) →
-      ∀ (α : QuadExt K d), α ≠ QuadExt.zero →
-        ((∃ β : QuadExt K d, β ≠ QuadExt.zero ∧
-            α.conj = QuadExt.mul α (QuadExt.mul β β) ∧
-            QuadExt.mul β β.conj = QuadExt.negOne) ↔
-          (∃ c : K, c ≠ 0 ∧ α.norm = d * (c * c))) ∧
-        ((∃ β : QuadExt K d, β ≠ QuadExt.zero ∧
-            α.conj = QuadExt.mul α (QuadExt.mul β β) ∧
-            QuadExt.mul β β.conj = QuadExt.one) ↔
-          (∃ c : K, c ≠ 0 ∧ α.norm = c * c))) ∧
-    (∀ (K : Type) [Field K], (2 : K) ≠ 0 → (∀ c : K, c * c ≠ 2) →
-      let α : QuadExt K 2 := ⟨2, 1⟩
-      let β : QuadExt K 2 := ⟨-1, 1⟩
-      let α' : QuadExt K 2 := ⟨3, 2⟩
-      let β' : QuadExt K 2 := ⟨3, -2⟩
-      α.norm = 2 * (1 * 1) ∧
-      α.conj = QuadExt.mul α (QuadExt.mul β β) ∧
-      QuadExt.mul β β.conj = QuadExt.negOne ∧
-      α'.norm = 1 * 1 ∧
-      α'.conj = QuadExt.mul α' (QuadExt.mul β' β') ∧
-      QuadExt.mul β' β'.conj = QuadExt.one)
-    := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro Ks Es _ _ D χ hχ
-    refine ⟨?_, part1b D χ hχ⟩
-    intro hι
-    refine ⟨?_, ?_⟩
-    · obtain ⟨x, hx⟩ := D.chiEK_nontriv
-      exact ⟨D.iota x, by rw [hι, hx]⟩
-    · exact tau_inv D χ hχ (fun y => by rw [hι]; exact (D.chiEK_ker _).mpr ⟨y, rfl⟩)
-  · intro Ks Es _ _ D d H α
-    exact ⟨p2a D d H α, p2b D d H α,
-      (p1b_sym D d H α).trans (or_congr (p2b D d H α) (p2a D d H α))⟩
-  · intro K _ d h2 hd α hα
-    obtain ⟨a, b⟩ := α
-    have hab : a ≠ 0 ∨ b ≠ 0 := ne_zero_comp a b hα
-    exact ⟨p3neg d h2 hd a b hab, p3one d h2 hd a b hab⟩
-  · intro K _ _ _
-    exact p4
-
-end OMA.MO458318
+open OMA.P_mo_458318
 
 theorem OMA.solution : type_of% @OMA.S_mo_458318.main := by
-  exact OMA.MO458318.main'
+  refine ⟨charCriterion, ?_, ?_, ?_⟩
+  · intro K E _ _ D d H α
+    have hr : (∀ x, H.symE (D.iota x) α = D.chiEK x) ↔
+        ∃ c : K, D.norm α = d * (c*c) := by
+      have h (x : K) : H.symE (D.iota x) α = D.chiEK x ↔
+          H.symK x (D.norm α * d) = true := by
+        have hm := (H.symK_right x).2 (D.norm α) d
+        change H.symK x (D.norm α * d) = c2Mul (H.symK x (D.norm α)) (H.symK x d) at hm
+        rw [H.proj_formula, H.chiEK_eq_symK, hm]
+        cases H.symK x (D.norm α) <;> cases H.symK x d <;> decide
+      simp only [h, H.symK_nondeg]
+      constructor
+      · rintro ⟨c, hc⟩
+        refine ⟨c * d⁻¹, ?_⟩
+        have hh := congrArg (fun z => z * d⁻¹) hc
+        calc
+          D.norm α = c * c * d⁻¹ := by simpa [mul_assoc] using hh
+          _ = c * c * (d * (d⁻¹ * d⁻¹)) := by simp [← mul_assoc]
+          _ = d * ((c * d⁻¹) * (c * d⁻¹)) := by ac_rfl
+      · rintro ⟨c, hc⟩
+        refine ⟨d*c, ?_⟩
+        rw [hc]
+        ac_rfl
+    have ht : (∀ x, H.symE (D.iota x) α = true) ↔ ∃ c : K, D.norm α = c*c := by
+      simp only [H.proj_formula, H.symK_nondeg]
+    exact ⟨hr, ht, by rw [(charCriterion K E D (fun y => H.symE y α) (H.symE_left α)).2, hr, ht]⟩
+  · intro K _ d h2 hd α hα
+    have hn := nnorm hd α hα
+    constructor
+    · constructor
+      · rintro ⟨β, _, h, hs⟩
+        let γ := QuadExt.mul α β
+        have hγ := gammaSquare α β h
+        have hconj := gammaConj α β _ h hs
+        have hp := congrArg QuadExt.re hconj
+        change γ.re = γ.re * (-1) + d * (γ.im * 0) at hp
+        have hzero : γ.re = 0 := by
+          have hz : 2 * γ.re = 0 := by linear_combination hp
+          exact (mul_eq_zero.mp hz).resolve_left h2
+        have he := congrArg QuadExt.re hγ
+        change γ.re * γ.re + d * (γ.im * γ.im) = α.norm at he
+        rw [hzero, zero_mul, zero_add] at he
+        exact ⟨γ.im, by intro hz; simp [hz] at he; exact hn he.symm, he.symm⟩
+      · rintro ⟨c, hc, he⟩
+        apply backwardQ α (⟨0,c⟩ : QuadExt K d) QuadExt.negOne hn
+        · apply coords <;> simp [QuadExt.mul, he]
+        · apply coords <;> simp [QuadExt.mul, QuadExt.conj, QuadExt.negOne]
+        · simp [QuadExt.negOne]
+    · constructor
+      · rintro ⟨β, _, h, hs⟩
+        let γ := QuadExt.mul α β
+        have hγ := gammaSquare α β h
+        have hconj := gammaConj α β _ h hs
+        have hp := congrArg QuadExt.im hconj
+        change -γ.im = γ.re * 0 + γ.im * 1 at hp
+        have hzero : γ.im = 0 := by
+          have hz : 2 * γ.im = 0 := by linear_combination -hp
+          exact (mul_eq_zero.mp hz).resolve_left h2
+        have he := congrArg QuadExt.re hγ
+        change γ.re * γ.re + d * (γ.im * γ.im) = α.norm at he
+        rw [hzero, zero_mul, mul_zero, add_zero] at he
+        exact ⟨γ.re, by intro hz; simp [hz] at he; exact hn he.symm, he.symm⟩
+      · rintro ⟨c, hc, he⟩
+        apply backwardQ α (⟨c,0⟩ : QuadExt K d) QuadExt.one hn
+        · apply coords <;> simp [QuadExt.mul, he]
+        · apply coords <;> simp [QuadExt.mul, QuadExt.conj, QuadExt.one]
+        · simp [QuadExt.one]
+  · intro K _ h2 hd
+    dsimp
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+    all_goals first | (apply coords <;> simp [QuadExt.mul, QuadExt.conj, QuadExt.one, QuadExt.negOne] <;> ring) | (simp [QuadExt.norm] <;> ring)

@@ -8,22 +8,14 @@ import OMAReductions.R_oeis_a400888_R1
 
 open OMA.S_oeis_a400888
 
-lemma cells_unfold (n : ℕ) : cells n =
-    if n = 0 then [1]
-    else if n % 2 = 1 then lift (decide (n / 2 % 3 ≠ 2)) 1 (cells (n / 2))
-    else lift (decide (n / 2 % 3 ≠ 0)) 0 (cells (n / 2)) ++
-      lift (decide (n / 2 % 3 ≠ 2)) 0 (cells (n / 2 - 1)) := by
-  rw [cells]
-
 lemma cellsB (k : ℕ) : cells (3 * 2 ^ k - 1) = [2 * (3 * 2 ^ k - 1) + 1, 2 * (2 ^ k - 1)] := by
   induction k with
   | zero =>
-    rw [cells_unfold]; simp only [show 3 * 2 ^ 0 - 1 = 2 by norm_num]
-    rw [cells_unfold 1, cells_unfold 0]; simp [lift]
+    show cells 2 = [5, 0]; rw [cells, cells, cells]; simp [lift]
   | succ k ih =>
     have hP : 1 ≤ 2 ^ k := Nat.one_le_two_pow
     have h2 : 2 ^ (k + 1) = 2 * 2 ^ k := by ring
-    rw [cells_unfold, h2]
+    rw [cells, h2]
     have e1 : (3 * (2 * 2 ^ k) - 1) / 2 = 3 * 2 ^ k - 1 := by omega
     rw [if_neg (by omega), if_pos (by omega), e1, ih]
     have e3 : decide ((3 * 2 ^ k - 1) % 3 ≠ 2) = false := by
@@ -38,11 +30,11 @@ lemma cellsA (k : ℕ) : (cells (3 * 2 ^ k - 2)).Perm
       (List.range k).map (fun j => 2 * (2 ^ k - 2 ^ (j + 1)) + 1)) := by
   induction k with
   | zero =>
-    rw [show 3 * 2 ^ 0 - 2 = 1 by norm_num, cells_unfold 1, cells_unfold 0]; simp [lift]
+    rw [cells, cells]; simp [lift]
   | succ k ih =>
     have hP : 1 ≤ 2 ^ k := Nat.one_le_two_pow
     have h2 : 2 ^ (k + 1) = 2 * 2 ^ k := by ring
-    rw [cells_unfold, h2]
+    rw [cells, h2]
     have e1 : (3 * (2 * 2 ^ k) - 2) / 2 = 3 * 2 ^ k - 1 := by omega
     rw [if_neg (by omega), if_neg (by omega), e1, cellsB,
       show 3 * 2 ^ k - 1 - 1 = 3 * 2 ^ k - 2 by omega]
@@ -168,53 +160,23 @@ lemma a_fam (t : ℕ) : a (3 * 2 ^ (2 * t + 1) - 2) = 2 * t + 2 := by
   rw [this, one_mul]
 
 lemma cells_4n3 (n : ℕ) : cells (4 * n + 3) = (cells n).map (fun x => 8 * (x / 2) + 6 + x % 2) := by
-  rw [cells_unfold, if_neg (by omega), if_pos (by omega),
-    show (4 * n + 3) / 2 = 2 * n + 1 by omega, cells_unfold (2 * n + 1), if_neg (by omega),
-    if_pos (by omega), show (2 * n + 1) / 2 = n by omega]
+  rw [cells, if_neg (by omega), if_pos (by omega), show (4 * n + 3) / 2 = 2 * n + 1 by omega, cells,
+    if_neg (by omega), if_pos (by omega), show (2 * n + 1) / 2 = n by omega]
   simp only [lift, List.map_map]
-  apply List.map_congr_left
-  intro x _
-  have h3 : n % 3 = 0 ∨ n % 3 = 1 ∨ n % 3 = 2 := by omega
-  rcases h3 with h | h | h
-  · have h' : (2 * n + 1) % 3 = 1 := by omega
-    simp only [Function.comp, h, h']; simp; omega
-  · have h' : (2 * n + 1) % 3 = 0 := by omega
-    simp only [Function.comp, h, h']; simp; omega
-  · have h' : (2 * n + 1) % 3 = 2 := by omega
-    simp only [Function.comp, h, h']; simp; omega
-
-lemma V_4n3 (n : ℕ) : V (4 * n + 3) = V n := by
-  unfold V
-  rw [cells_4n3]
-  have hs := sort_eq ((cells n).map (fun x => 8 * (x / 2) + 6 + x % 2))
-    (((cells n).mergeSort (fun x y => decide (y ≤ x))).map (fun x => 8 * (x / 2) + 6 + x % 2))
-    ((List.mergeSort_perm _ _).symm.map _)
-    (by
-      rw [List.pairwise_map]
-      exact (List.pairwise_mergeSort (fun a b c h1 h2 => by simp only [decide_eq_true_eq] at *; omega)
-        (fun a b => by simp only [Bool.or_eq_true, decide_eq_true_eq]; omega) _).imp
-        (fun h => by simp only [decide_eq_true_eq] at h; omega))
-  rw [hs, List.map_map]
-  apply List.map_congr_left
-  intro x _
-  simp only [Function.comp]
-  omega
+  exact List.map_congr_left fun x _ => by simp; split_ifs <;> omega
 
 lemma a_4n3 (n : ℕ) : a (4 * n + 3) = a n := by
-  unfold a; rw [V_4n3]
-
-lemma a_iter (n j : ℕ) : a ((fun m => 4 * m + 3)^[j] n) = a n ∧ j ≤ (fun m => 4 * m + 3)^[j] n := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    rw [Function.iterate_succ_apply', a_4n3]
-    exact ⟨ih.1, by omega⟩
+  have : V (4 * n + 3) = V n := by
+    rw [V, V, cells_4n3, ← List.map_mergeSort, List.map_map]
+    · exact List.map_congr_left fun x _ => by simp only [Function.comp]; omega
+    · intro a _ b _; simp; omega
+  simp only [a, this]
 
 theorem OMA.solution : OMA.R_oeis_a400888_R1.H1 := by
-  unfold OMA.R_oeis_a400888_R1.H1
-  intro m hm he N
-  obtain ⟨r, rfl⟩ := he
+  rintro _ hm ⟨r, rfl⟩ N
   obtain ⟨t, rfl⟩ : ∃ t, r = t + 1 := ⟨r - 1, by omega⟩
-  refine ⟨(fun m => 4 * m + 3)^[N] (3 * 2 ^ (2 * t + 1) - 2), (a_iter _ N).2, ?_⟩
-  rw [(a_iter _ N).1, a_fam]
-  ring
+  induction N with
+  | zero => exact ⟨_, Nat.zero_le _, (a_fam t).trans (by ring)⟩
+  | succ N ih =>
+    obtain ⟨n, h1, h2⟩ := ih
+    exact ⟨4 * n + 3, by omega, by rw [a_4n3, h2]⟩

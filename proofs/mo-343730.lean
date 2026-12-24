@@ -1,126 +1,140 @@
 import OMAStatements.S_mo_343730
 import Mathlib
-namespace OMA.S_mo_343730
+
 open Polynomial
 
-noncomputable def QQ (m : ℕ) : ℕ[X] := ∑ j ∈ Finset.range m, X ^ j
+namespace OMA.Helper
+open OMA.S_mo_343730
 
-theorem sumNat_eq (f : ℕ → ℕ) : ∀ n, sumNat f n = ∑ j ∈ Finset.range n, f j
-  | 0 => rfl
-  | n + 1 => by rw [sumNat, sumNat_eq f n, Finset.sum_range_succ]
+lemma sumNat_eq (f : Nat → Nat) (n : Nat) : sumNat f n = ∑ i ∈ Finset.range n, f i := by
+  induction n with
+  | zero => simp [sumNat]
+  | succ n ih => simp [sumNat, ih, Finset.sum_range_succ]
 
-theorem ppc_eq (m r : ℕ) : ∀ k, polyPowCoeff m r k = ((QQ m) ^ r).coeff k := by
-  induction r with
-  | zero => intro k; simp [polyPowCoeff, coeff_one]
+noncomputable def P (m : Nat) : ℕ[X] := ∑ j ∈ Finset.range m, (X : ℕ[X]) ^ j
+
+lemma ppc_eq (m r k : Nat) : polyPowCoeff m r k = ((P m) ^ r).coeff k := by
+  induction r generalizing k with
+  | zero => simp [polyPowCoeff, Polynomial.coeff_one]
   | succ r ih =>
-    intro k
-    rw [polyPowCoeff, sumNat_eq, pow_succ', QQ, Finset.sum_mul, finset_sum_coeff]
-    refine Finset.sum_congr rfl (fun j _ => ?_)
-    rw [coeff_X_pow_mul', ← QQ, ih]
+    rw [polyPowCoeff, sumNat_eq, pow_succ', P, Finset.sum_mul, Polynomial.finsetSum_coeff]
+    apply Finset.sum_congr rfl
+    intro j _
+    rw [Polynomial.coeff_X_pow_mul']
+    split_ifs <;> simp [ih, P]
 
-theorem coeffQ (m i : ℕ) : (QQ m).coeff i = if i < m then 1 else 0 := by
-  simp [QQ, finset_sum_coeff, coeff_X_pow]
+lemma P_deg (m : Nat) : (P m).natDegree ≤ m - 1 := by
+  unfold P
+  apply Polynomial.natDegree_sum_le_of_forall_le
+  intro i hi
+  simp at hi
+  simp; omega
 
-theorem natDegQ (m : ℕ) : (QQ m).natDegree ≤ m - 1 := by
-  rw [natDegree_le_iff_coeff_eq_zero]
-  intro N hN; rw [coeffQ]; split_ifs <;> omega
+lemma P_coeff (m i : Nat) : (P m).coeff i = if i < m then 1 else 0 := by
+  simp [P, Polynomial.coeff_X_pow]
 
-theorem natDegQr (m r : ℕ) : ((QQ m) ^ r).natDegree ≤ r * (m - 1) :=
-  le_trans natDegree_pow_le (Nat.mul_le_mul_left r (natDegQ m))
-
-theorem reflQ (m : ℕ) : reflect (m - 1) (QQ m) = QQ m := by
+lemma P_reflect (m : Nat) : reflect (m - 1) (P m) = P m := by
   ext i
-  rw [coeff_reflect, coeffQ, coeffQ]
+  rw [coeff_reflect, P_coeff, P_coeff]
   by_cases h : i ≤ m - 1
   · rw [revAt_le h]; split_ifs <;> omega
   · rw [revAt_eq_self_of_lt (by omega)]
 
-theorem reflQr (m : ℕ) : ∀ r, reflect (r * (m - 1)) ((QQ m) ^ r) = (QQ m) ^ r
-  | 0 => by simpa using reflect_C (1 : ℕ) 0
-  | r + 1 => by
-    rw [pow_succ, show (r + 1) * (m - 1) = r * (m - 1) + (m - 1) by ring,
-      reflect_mul _ _ (natDegQr m r) (natDegQ m), reflQr m r, reflQ]
+lemma Ppow_deg (m r : Nat) : ((P m) ^ r).natDegree ≤ r * (m - 1) :=
+  natDegree_pow_le.trans (Nat.mul_le_mul_left _ (P_deg m))
 
-theorem comp3_comp3 (a : Fin 3) : comp3 (comp3 a) = a := by
-  apply Fin.ext; simp [comp3]; omega
+lemma Ppow_reflect (m r : Nat) : reflect (r * (m - 1)) ((P m) ^ r) = (P m) ^ r := by
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    rw [pow_succ, Nat.succ_mul, reflect_mul _ _ (Ppow_deg m r) (P_deg m), ih, P_reflect]
 
-theorem compMono_inj (x y : Mono4) : compMono x = compMono y ↔ x = y := by
-  constructor
-  · intro h
-    have := congrArg compMono h
-    simpa [compMono, comp3_comp3] using this
-  · rintro rfl; rfl
+lemma gen (m r : Nat) :
+    (∀ k : Nat, k > r * (m - 1) → polyPowCoeff m r k = 0) ∧
+    sumNat (fun k => polyPowCoeff m r k) (r * (m - 1) + 1) = m ^ r ∧
+    (∀ k : Nat, k ≤ r * (m - 1) → polyPowCoeff m r k = polyPowCoeff m r (r * (m - 1) - k)) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro k hk
+    rw [ppc_eq]
+    exact coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt (Ppow_deg m r) hk)
+  · rw [sumNat_eq]
+    simp only [ppc_eq]
+    have := Polynomial.eval_eq_sum_range' (p := (P m) ^ r) (n := r * (m - 1) + 1)
+      (Nat.lt_succ_of_le (Ppow_deg m r)) 1
+    simp only [one_pow, mul_one] at this
+    rw [← this]
+    simp [P, eval_finsetSum]
+  · intro k hk
+    rw [ppc_eq, ppc_eq]
+    conv_lhs => rw [← Ppow_reflect m r]
+    rw [coeff_reflect, revAt_le hk]
 
-theorem deg_comp (m : Mono4) : monoDeg (compMono m) = 8 - monoDeg m := by
-  obtain ⟨a, b, c, d⟩ := m
-  simp only [monoDeg, compMono, comp3]
-  have := a.isLt; have := b.isLt; have := c.isLt; have := d.isLt
-  omega
+lemma comp_comp (m : Mono4) : compMono (compMono m) = m := by
+  revert m; decide
 
-end OMA.S_mo_343730
+lemma comp_deg (m : Mono4) : monoDeg (compMono m) + monoDeg m = 8 := by
+  revert m; decide
 
-open Polynomial OMA.S_mo_343730 in
-/-- Explicit lattice/Picard computations; jacDim is the coefficient sequence of (1+x+...+x^(d-2))^4, so degree bound, value at 1 and palindromicity (via Polynomial.reflect) give the general claims; the socle pairing is perfect by testing against the indicator of the complementary monomial. -/
+lemma socle_eq {K : Type} [CommRing K] (f g : Mono4 → K) :
+    soclePairing f g = ∑ m : Mono4, f m * g (compMono m) := by
+  simp only [soclePairing, sumFin3, Fintype.sum_prod_type, Fin.sum_univ_three]
+  rfl
+
+end OMA.Helper
+
+open OMA.S_mo_343730 OMA.Helper in
 theorem OMA.solution : type_of% @OMA.S_mo_343730.main := by
-  refine ⟨⟨?_, ?_⟩, ⟨⟨by decide, by decide⟩, ⟨by decide, by decide, by decide⟩,
-    ⟨by decide, by decide, by decide⟩, ?_⟩, ⟨fun T V11 V02 ivhs z02 h v γ => h _, ?_⟩, ?_⟩
+  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
   · intro d hd
-    dsimp only
-    refine ⟨by simp [lineLatticePair], by simp [lineLatticePair], by simp [lineLatticePair],
-      by simp [lineLatticePair] <;> ring, by simp [lineLatticePair] <;> ring,
-      by simp [lineLatticePair] <;> ring, ?_⟩
+    simp only [lineLatticePair]
+    refine ⟨by ring, by ring, by ring, by ring, by ring, by ring, ?_⟩
     intro a b h
     have h1 := h (1, 0)
     have h2 := h (0, 1)
-    simp only [lineLatticePair, mul_one, mul_zero, add_zero, zero_add] at h1 h2
-    have e : a * (d - 1) ^ 2 = 0 := by linear_combination h2 - (2 - d) * h1
-    have hd1 : (d - 1) ^ 2 ≠ 0 := pow_ne_zero 2 (by omega)
-    have ha : a = 0 := by
-      rcases mul_eq_zero.mp e with h | h
+    simp at h1 h2
+    have hb : b * ((d - 1) * (d - 1)) = 0 := by nlinarith
+    have hd1 : d - 1 ≠ 0 := by omega
+    have hd' : (d - 1) * (d - 1) ≠ 0 := mul_ne_zero hd1 hd1
+    have : b = 0 := by
+      rcases mul_eq_zero.mp hb with h | h
       · exact h
-      · exact absurd h hd1
-    refine ⟨ha, ?_⟩
-    rw [ha] at h1; linarith
-  · decide
+      · exact absurd h hd'
+    subst this
+    constructor <;> nlinarith
+  · refine ⟨by decide, ?_, ?_⟩
+    · intro i; revert i; decide
+    · decide
+  · constructor <;> decide
+  · refine ⟨by decide, by decide, by decide⟩
+  · refine ⟨by decide, by decide, by decide⟩
   · intro d hd
-    have hm : d - 1 - 1 = d - 2 := by omega
-    refine ⟨?_, ?_, ?_⟩
-    · intro k hk
-      rw [jacDim, ppc_eq]
-      apply coeff_eq_zero_of_natDegree_lt
-      have := natDegQr (d - 1) 4
-      rw [hm] at this
-      omega
-    · rw [sumNat_eq]
-      simp only [jacDim, ppc_eq]
-      have hdeg : ((QQ (d - 1)) ^ 4).natDegree < 4 * (d - 2) + 1 := by
-        have := natDegQr (d - 1) 4; rw [hm] at this; omega
-      have := eval_eq_sum_range' hdeg (1 : ℕ)
-      simp only [one_pow, mul_one] at this
-      rw [← this, eval_pow]
-      simp [QQ, eval_finsetSum]
-    · intro k hk
-      simp only [jacDim, ppc_eq]
-      have := congrArg (fun p => p.coeff k) (reflQr (d - 1) 4)
-      simp only [coeff_reflect] at this
-      rw [hm, revAt_le hk] at this
-      exact this.symm
+    have e : 4 * (d - 2) = 4 * (d - 1 - 1) := by congr 1
+    obtain ⟨a, b, c⟩ := gen (d - 1) 4
+    unfold jacDim
+    rw [e]
+    exact ⟨a, b, c⟩
+  · intro T V11 V02 ivhs z02 h v γ
+    exact h _
   · intro K _ f hf ⟨m₀, hm₀⟩
     have hdeg : monoDeg m₀ = 4 := by
-      by_contra h; exact hm₀ (hf m₀ h)
+      by_contra hc; exact hm₀ (hf _ hc)
     refine ⟨fun m => if m = compMono m₀ then 1 else 0, ?_, ?_⟩
     · intro m hm
       have : m ≠ compMono m₀ := by
-        rintro rfl; apply hm; rw [deg_comp, hdeg]
+        rintro rfl
+        have := comp_deg m₀
+        omega
       simp [this]
-    · have hs : ∀ (h : Fin 3 → K), sumFin3 h = ∑ i, h i := by
-        intro h; rw [Fin.sum_univ_three]; rfl
-      have hg : ∀ x : Mono4, (if compMono x = compMono m₀ then (1 : K) else 0) =
-          if x = m₀ then 1 else 0 := by
-        intro x; simp only [compMono_inj]
-      simp only [soclePairing, hs, hg]
-      obtain ⟨a₀, b₀, c₀, d₀⟩ := m₀
-      simp only [Prod.mk.injEq, mul_ite, mul_one, mul_zero, ite_and]
-      simpa [Finset.sum_ite_irrel, Finset.sum_ite_eq'] using hm₀
+    · rw [socle_eq, Finset.sum_eq_single m₀]
+      · simpa using hm₀
+      · intro b _ hb
+        have : compMono b ≠ compMono m₀ := by
+          intro h
+          apply hb
+          rw [← comp_comp b, h, comp_comp]
+        simp [this]
+      · simp
   · intro K _ f₂ g₂ F₃
-    exact ⟨fun z w => by simp, fun t z w => by simp⟩
+    constructor
+    · intro z w; ring
+    · intro t z w; ring

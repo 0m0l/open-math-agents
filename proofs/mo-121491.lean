@@ -5,31 +5,23 @@ open OMA.S_mo_121491
 
 namespace OMA.P_mo_121491
 
-def bag {A : Type} {n : Nat} (u : Fin n → A) : Multiset A := List.ofFn u
+def bag {A : Type} {n : Nat} (u : Fin n → A) : Multiset A := Finset.univ.val.map u
+
+variable {Q : Type} (o : OrdDivGrp Q)
 
 lemma bagSnoc {A : Type} {n : Nat} (u : Fin (n+1) → A) :
     bag u = bag (fun i => u i.castSucc) + {u (Fin.last n)} := by
   unfold bag
-  rw [List.ofFn_succ' u, List.concat_eq_append]
+  rw [Fin.univ_val_map, Fin.univ_val_map, List.ofFn_succ' u, List.concat_eq_append]
   rfl
 
-lemma bagMap {A B : Type} {n : Nat} (f : A → B) (u : Fin n → A) :
-    bag (fun i => f (u i)) = (bag u).map f := by
-  simp [bag, List.ofFn_comp']
-
-lemma bagPerm {A : Type} {n : Nat} (u : Fin n → A) (e : Equiv.Perm (Fin n)) :
-    bag (u ∘ e) = bag u :=
-  Multiset.coe_eq_coe.mpr (e.ofFn_comp_perm u)
-
-variable {Q : Type} (o : OrdDivGrp Q)
-
-lemma countBag {n : Nat} (u : Fin n → Q) (q : Q) :
+lemma countBag{n : Nat} (u : Fin n → Q) (q : Q) :
     @Multiset.count Q o.decEq q (bag u) = finCount o u q := by
   let := o.decEq
   induction n with
   | zero => simp [bag, finCount]
   | succ n ih =>
-    rw [bagSnoc, Multiset.count_add, ih, finCount]
+    rw [bagSnoc u, Multiset.count_add, ih, finCount]
     by_cases h : u (Fin.last n) = q
     · simp [h]
     · simp [Multiset.count_singleton, h, Ne.symm h]
@@ -87,25 +79,7 @@ lemma pairBag {n : Nat} (u : Fin n → Q) (c : Q) :
     · simp [pairedSlopes, i.isLt]
     · rw [Fin.append_right]
       simp [pairedSlopes]
-  rw [h]
-  unfold bag
-  rw [List.ofFn_fin_append, List.ofFn_comp' u (sub o c)]
-  rfl
-
-lemma pairSum {n : Nat} (u : Fin n → Q) (c : Q) :
-    letI := valueGroup o
-    (bag u + (bag u).map (sub o c)).sum = n • c := by
-  let := valueGroup o
-  change (bag u + (bag u).map (sub o c)).sum = n • c
-  induction n with
-  | zero => simp [bag]
-  | succ n ih =>
-    rw [bagSnoc, Multiset.map_add, Multiset.map_singleton]
-    rw [add_add_add_comm, Multiset.sum_add, ih, Multiset.sum_add]
-    simp only [Multiset.sum_singleton]
-    change n • c + (u (Fin.last n) + (c - u (Fin.last n))) = (n+1) • c
-    rw [succ_nsmul]
-    abel
+  simp [h, bag, Fin.univ_val_map, List.ofFn_fin_append, Function.comp_def]
 
 lemma sameC {n : Nat} (hn : 1 ≤ n) {u v : Fin n → Q} {c d : Q}
     (h : SameMultiset o (pairedSlopes o u c) (pairedSlopes o v d)) : c = d := by
@@ -115,95 +89,81 @@ lemma sameC {n : Nat} (hn : 1 ≤ n) {u v : Fin n → Q} {c d : Q}
   have h := (sameBag o).mp h
   rw [pairBag, pairBag] at h
   have hs := congrArg Multiset.sum h
-  rw [pairSum o, pairSum o] at hs
+  have key (w : Fin n → Q) (e : Q) : (bag w + (bag w).map (sub o e)).sum = n • e := by
+    rw [Multiset.sum_add]
+    unfold bag
+    rw [Multiset.map_map]
+    change ∑ i, w i + ∑ i, (e - w i) = n • e
+    rw [Finset.sum_sub_distrib, add_sub_cancel, Finset.sum_const, Finset.card_fin]
+  rw [key, key] at hs
   exact (nsmul_right_strictMono (by omega : n ≠ 0)).injective hs
 
 lemma flipBag {n : Nat} (u : Fin n → Q) (c : Q) (s : Fin n → Bool) :
     bag (pairedSlopes o (signFlip o s c u) c) = bag (pairedSlopes o u c) := by
-  rw [pairBag, pairBag]
-  induction n with
-  | zero => simp [bag]
-  | succ n ih =>
-    simp only [bagSnoc, Multiset.map_add, Multiset.map_singleton]
-    conv_lhs => rw [add_add_add_comm]
-    conv_rhs => rw [add_add_add_comm]
-    have hprev :
-        bag (fun i => signFlip o s c u i.castSucc) +
-          (bag (fun i => signFlip o s c u i.castSucc)).map (sub o c) =
-        bag (fun i => u i.castSucc) + (bag (fun i => u i.castSucc)).map (sub o c) :=
-      ih (fun i => u i.castSucc) (fun i => s i.castSucc)
-    rw [hprev]
-    cases h : s (Fin.last n) <;> simp [signFlip, h, reflTwice, add_comm]
+  have key (w : Fin n → Q) :
+      bag (pairedSlopes o w c) = ∑ i, ({w i} + {sub o c (w i)} : Multiset Q) := by
+    have e (m : Fin n → Q) : ∑ i, ({m i} : Multiset Q) = bag m := by
+      rw [bag, ← Multiset.sum_map_singleton (Multiset.map _ _), Multiset.map_map]
+      rfl
+    rw [pairBag, Finset.sum_add_distrib, e, e]
+    exact congrArg _ (Multiset.map_map ..)
+  rw [key, key]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  cases h : s i <;> simp [signFlip, h, reflTwice, add_comm]
 
 lemma flipMatch {n : Nat} {u v : Fin n → Q} {c : Q}
     (h : bag (pairedSlopes o u c) = bag (pairedSlopes o v c)) :
     ∃ s, bag (signFlip o s c u) = bag v := by
-  let := valueOrder o
+  classical
   let r := sub o c
-  let f : Q → Q := fun a => min a (r a)
-  have hf : ∀ a, f (r a) = f a := fun a => by
-    simp only [f, r, reflTwice, min_comm]
-  have hmap := congrArg (Multiset.map f) h
-  rw [pairBag, pairBag, Multiset.map_add, Multiset.map_add] at hmap
-  have hf' : (fun x => f (sub o c x)) = f := funext hf
-  simp only [Multiset.map_map, Function.comp_def, hf'] at hmap
-  have hm : bag (f ∘ u) = bag (f ∘ v) := by
-    simp only [Function.comp_def, bagMap]
-    apply Multiset.ext'
-    intro a
-    have ha := congrArg (Multiset.count a) hmap
-    simp only [Multiset.count_add] at ha
-    omega
-  let p := Tuple.sort (f ∘ u)
-  let q := Tuple.sort (f ∘ v)
-  have hsort : (f ∘ u) ∘ p = (f ∘ v) ∘ q := by
-    apply List.ofFn_injective
-    apply List.Perm.eq_of_pairwise' (r := (· ≤ ·))
-    · exact (Tuple.monotone_sort (f ∘ u)).sortedLE_ofFn.pairwise
-    · exact (Tuple.monotone_sort (f ∘ v)).sortedLE_ofFn.pairwise
-    · exact Multiset.coe_eq_coe.mp ((bagPerm _ p).trans (hm.trans (bagPerm _ q).symm))
-  let e := p.symm.trans q
-  have he (i : Fin n) : f (u i) = f (v (e i)) := by
-    simpa [Function.comp_def, e] using congrFun hsort (p.symm i)
+  let f : Q → Sym2 Q := fun a => s(a, r a)
+  have hf : f ∘ r = f := funext fun a => by
+    simp only [f, r, Function.comp, reflTwice, Sym2.eq_swap]
+  have hm := congrArg (Multiset.map f) h
+  rw [pairBag, pairBag, Multiset.map_add, Multiset.map_add, Multiset.map_map,
+    Multiset.map_map, hf] at hm
+  let e : Fin n ≃ Fin n := Equiv.ofFiberEquiv (f := f ∘ u) (g := f ∘ v) fun a =>
+    Fintype.equivOfCardEq (by
+      have k (w : Fin n → Q) :
+          Fintype.card {i // (f ∘ w) i = a} = (Multiset.map f (bag w)).count a := by
+        rw [Fintype.card_subtype, bag, Multiset.map_map, Multiset.count_map]
+        simp only [eq_comm]
+        rfl
+      have := congrArg (Multiset.count a) hm
+      simp only [Multiset.count_add] at this
+      rw [k, k]
+      omega)
+  have he (i) : f (v (e i)) = f (u i) := Equiv.ofFiberEquiv_map (f := f ∘ u) (g := f ∘ v) _ i
   refine ⟨fun i => decide (u i ≠ v (e i)), ?_⟩
   have heq : signFlip o (fun i => decide (u i ≠ v (e i))) c u = v ∘ e := by
     funext i
-    have hi := he i
-    change min (u i) (r (u i)) = min (v (e i)) (r (v (e i))) at hi
-    have hr : ∀ x, r (r x) = x := reflTwice o c
-    have hmatch : u i = v (e i) ∨ r (u i) = v (e i) := by
-      simp only [min_def] at hi
-      split_ifs at hi
-      · exact Or.inl hi
-      · exact Or.inr (by simpa only [hr] using congrArg r hi)
-      · exact Or.inr hi
-      · exact Or.inl (by simpa only [hr] using congrArg r hi)
     by_cases hh : u i = v (e i)
     · simp [signFlip, hh]
-    · simpa [signFlip, Function.comp_def, hh, r] using hmatch.resolve_left hh
-  rw [heq, bagPerm]
+    · rcases Sym2.eq_iff.mp (he i) with ⟨h, -⟩ | ⟨h, -⟩
+      · exact absurd h.symm hh
+      · simpa [signFlip, hh, r] using h.symm
+  rw [heq]
+  unfold bag
+  rw [← Multiset.map_map, Multiset.map_univ_val_equiv]
 
 lemma symplectic {n : Nat} (hn : 1 ≤ n) (u v : Fin n → Q) (c d : Q) :
     SameMultiset o (pairedSlopes o u c) (pairedSlopes o v d) ↔ GSpOrbitEquiv o u c v d := by
   constructor
   · intro h
-    have hd := sameC o hn h
-    subst d
+    obtain rfl := sameC o hn h
     obtain ⟨s, hs⟩ := flipMatch o ((sameBag o).mp h)
     exact ⟨rfl, s, (sameBag o).mpr hs⟩
   · rintro ⟨rfl, s, hs⟩
     apply (sameBag o).mpr
-    have hh := flipBag o u c s
-    rw [pairBag, (sameBag o).mp hs, ← pairBag] at hh
-    exact hh.symm
+    rw [← flipBag o u c s, pairBag, pairBag, (sameBag o).mp hs]
 
 lemma inert {n : Nat} (hn : 1 ≤ n) (u v : Fin n → Q) (c d : Q)
     (hu : IsInertGaloisInvariant o u c) (hv : IsInertGaloisInvariant o v d) :
     SameMultiset o (pairedSlopes o u c) (pairedSlopes o v d) ↔ GUOrbitEquiv o u c v d := by
-  have hu' := (sameBag o).mp hu
-  have hv' := (sameBag o).mp hv
-  rw [bagMap (sub o c) u] at hu'
-  rw [bagMap (sub o d) v] at hv'
+  have hu' : bag u = (bag u).map (sub o c) := by
+    simpa [bag, Function.comp_def] using (sameBag o).mp hu
+  have hv' : bag v = (bag v).map (sub o d) := by
+    simpa [bag, Function.comp_def] using (sameBag o).mp hv
   classical
   constructor
   · intro h
@@ -231,29 +191,17 @@ lemma parityCount {n : Nat} (s : Fin n → Bool) :
   induction n with
   | zero => rfl
   | succ n ih =>
-    rw [parityBool, ih, bagSnoc, Multiset.count_add]
+    rw [parityBool, ih, bagSnoc s, Multiset.count_add]
     cases h : s (Fin.last n) with
     | false => simp
     | true =>
       simp only [Multiset.count_singleton_self, Bool.xor_true, ← decide_not]
-      have hmod : (¬ (bag (fun i => s i.castSucc)).count true % 2 = 1) ↔
-          ((bag (fun i => s i.castSucc)).count true + 1) % 2 = 1 := by omega
-      simp only [hmod]
+      exact decide_eq_decide.mpr (by omega)
 
 lemma paritySingle {n : Nat} (j : Fin n) : parityBool (fun i => decide (i = j)) = true := by
-  induction n with
-  | zero => exact j.elim0
-  | succ n ih =>
-    induction j using Fin.lastCases with
-    | last =>
-      simp only [parityBool, Fin.castSucc_ne_last, decide_false, decide_true]
-      have hz : ∀ k, parityBool (fun _ : Fin k => false) = false := by
-        intro k
-        induction k <;> simp [parityBool, *]
-      simp [hz]
-    | cast j =>
-      simp only [parityBool, Fin.castSucc_inj, Ne.symm (Fin.castSucc_ne_last j),
-        decide_false, Bool.xor_false, ih]
+  have h : Finset.univ.filter (fun i => true = decide (i = j)) = {j} := by ext; simp
+  rw [parityCount, bag, Multiset.count_map, ← Finset.filter_val, h]
+  rfl
 
 lemma midpoint {n : Nat} (hn : 1 ≤ n) (u v : Fin n → Q) (c d : Q)
     (hj : ∃ j, o.add (u j) (u j) = c)
@@ -282,22 +230,20 @@ lemma noMidpoint {n : Nat} (hn : 1 ≤ n) (u : Fin n → Q) (c : Q)
   rintro ⟨_, s, hp, hs⟩
   let := valueOrder o
   let side : Q → Bool := fun x => decide (x < sub o c x)
-  have sideFlip (x : Q) (hx : sub o c x ≠ x) : side (sub o c x) = !side x := by
-    simp only [side, reflTwice]
-    rcases lt_or_gt_of_ne hx with h | h <;> simp [h, h.not_gt]
   have turn (a : Fin n → Bool) :
       (fun i => side (signFlip o a c u i)) = fun i => xor (side (u i)) (a i) := by
     funext i
-    cases hi : a i <;> simp [signFlip, hi, sideFlip _ (mt (fixed o c (u i)).mp (hj i))]
+    cases hi : a i <;> simp [signFlip, hi]
+    simp only [side, reflTwice]
+    rcases lt_or_gt_of_ne (mt (fixed o c (u i)).mp (hj i)) with h | h <;> simp [h, h.not_gt]
   have hb := congrArg (Multiset.map side) ((sameBag o).mp hs)
-  rw [← bagMap, ← bagMap, turn s, turn t] at hb
+  simp only [bag, Multiset.map_map, Function.comp_def, turn s, turn t] at hb
   have he : parityBool (fun i => xor (side (u i)) (s i)) =
       parityBool (fun i => xor (side (u i)) (t i)) := by
-    rw [parityCount, parityCount, hb]
-  have ht : parityBool t = true := paritySingle j
-  rw [parityXor, parityXor, hp, ht] at he
-  have hxor : ∀ b : Bool, xor b false ≠ xor b true := by decide
-  exact hxor _ he
+    rw [parityCount, parityCount]; unfold bag; rw [hb]
+  rw [parityXor, parityXor, hp, paritySingle j] at he
+  revert he
+  cases parityBool fun i => side (u i) <;> decide
 
 end OMA.P_mo_121491
 
@@ -306,20 +252,10 @@ open OMA.P_mo_121491
 theorem OMA.solution : type_of% @OMA.S_mo_121491.main := by
   refine ⟨fun _ o _ => symplectic o, ⟨fun _ o _ => inert o, ?_, ?_⟩,
     fun _ o _ => midpoint o, fun _ o _ => noMidpoint o, ?_⟩
-  · refine ⟨(sameBag intOrdGrp).mpr ?_, ?_⟩
-    · change ((([1, 1, 0, 0] : List Int) : Multiset Int) = (([1, 0, 0, 1] : List Int) : Multiset Int))
-      decide
-    · rintro ⟨_, h⟩
-      have hb := (sameBag intOrdGrp).mp h
-      change ((([1, 1] : List Int) : Multiset Int) = (([1, 0] : List Int) : Multiset Int)) at hb
-      exact (by decide : ¬ (((([1, 1] : List Int) : Multiset Int) = (([1, 0] : List Int) : Multiset Int)))) hb
-  · refine ⟨rfl, (sameBag intOrdGrp).mpr ?_, ?_⟩
-    · change ((([5, 2, 2, 1, 4, 4] : List Int) : Multiset Int) = (([4, 4, 1, 2, 2, 5] : List Int) : Multiset Int))
-      decide
-    · rintro ⟨_, h⟩
-      have hb := (sameBag intOrdGrp).mp h
-      change ((([5, 2, 2] : List Int) : Multiset Int) = (([4, 4, 1] : List Int) : Multiset Int)) at hb
-      exact (by decide : ¬ (((([5, 2, 2] : List Int) : Multiset Int) = (([4, 4, 1] : List Int) : Multiset Int)))) hb
+  · exact ⟨(sameBag intOrdGrp).mpr (by unfold bag; decide),
+      fun ⟨_, h⟩ => absurd ((sameBag intOrdGrp).mp h) (by unfold bag; decide)⟩
+  · exact ⟨rfl, (sameBag intOrdGrp).mpr (by unfold bag; decide),
+      fun ⟨_, h⟩ => absurd ((sameBag intOrdGrp).mp h) (by unfold bag; decide)⟩
   · intro n hn
     obtain ⟨v, hv⟩ := noMidpoint intOrdGrp hn (fun _ => 0) 1 (fun _ => by decide)
     exact ⟨_, v, hv⟩

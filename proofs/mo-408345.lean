@@ -1,31 +1,22 @@
 import OMAStatements.S_mo_408345
-import Mathlib
 
+open OMA.S_mo_408345
 open CategoryTheory
 
 theorem OMA.solution : type_of% @OMA.S_mo_408345.main := by
   intro C D _ _ F U adj
-  refine ⟨?_, ?_⟩
+  constructor
   · intro A A' B B' i r j s
-    rw [← adj.homEquiv_naturality_right_symm, ← adj.homEquiv_naturality_left_symm]
-    exact (adj.homEquiv _ _).symm.apply_eq_iff_eq.symm
+    rw [← adj.homEquiv_naturality_right_symm,
+      ← adj.homEquiv_naturality_left_symm]
+    exact (adj.homEquiv A B').symm.injective.eq_iff.symm
   · constructor
-    · intro h X
-      constructor
-      intro Z f g hfg
-      apply h
-      have key : ∀ k : Z ⟶ X,
-          (adj.homEquiv Z (F.obj X)).symm (k ≫ adj.unit.app X) = F.map k := by
-        intro k
-        rw [adj.homEquiv_counit, F.map_comp, Category.assoc,
-          adj.left_triangle_components, Category.comp_id]
-      rw [← key f, ← key g]
-      exact congrArg _ hfg
-    · intro h X Y f g hfg
-      have := h Y
-      rw [← cancel_mono (adj.unit.app Y)]
-      have hf : f ≫ adj.unit.app Y = adj.unit.app X ≫ U.map (F.map f) :=
-        adj.unit.naturality f
-      have hg : g ≫ adj.unit.app Y = adj.unit.app X ≫ U.map (F.map g) :=
-        adj.unit.naturality g
-      rw [hf, hg, hfg]
+    · intro h
+      letI : F.Faithful := ⟨fun hfg => h _ _ hfg⟩
+      intro X
+      exact adj.unit_mono_of_L_faithful X
+    · intro h
+      letI : ∀ X, Mono (adj.unit.app X) := h
+      letI : F.Faithful := adj.faithful_L_of_mono_unit_app
+      intro X Y f g hfg
+      exact F.map_injective hfg

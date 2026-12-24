@@ -1,56 +1,57 @@
 import OMAStatements.S_arxiv_2309_01388
-import Mathlib.Data.Finset.Lattice.Fold
+/- References:
+Jarod Alper, Jack Hall, David Benjamin Lim, Coherently complete algebraic stacks in positive characteristic, Lemma 7.13 (2023), https://arxiv.org/abs/2309.01388
+-/
+import Mathlib
 
 open LaurentPolynomial
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2309_01388.main := by
   intro k A _ _ _ m g l r generates x x₀ orbit weights hasLimit limitValue fixed
-  let bound (i : Fin m) : ℕ := (1 - r i).toNat
-  refine ⟨Finset.univ.sup bound, ?_⟩
+  classical
+  let N := (Finset.univ : Finset (Fin m)).sup (fun i => (-(r i)).toNat) + 1
+  refine ⟨N, ?_⟩
   intro n hn
-  have generatorLift (i : Fin m) : ∃ p : Polynomial k,
-      Polynomial.toLaurentAlg p = orbit n (g i) ∧
-      Polynomial.aeval (0 : k) p = x₀ (g i) := by
+  let L : Polynomial k →ₐ[k] LaurentPolynomial k := Polynomial.toLaurentAlg
+  have hL : Function.Injective L := Polynomial.toLaurent_injective
+  have lifts (i : Fin m) : ∃ p : Polynomial k,
+      L p = orbit n (g i) ∧ Polynomial.aeval (0 : k) p = x₀ (g i) := by
+    rw [weights, limitValue]
     by_cases hx : x (g i) = 0
-    · exact ⟨0, by simp [weights, hx], by simp [limitValue, hx]⟩
+    · exact ⟨0, by simp [hx], by simp [hx]⟩
     by_cases hl : l i = 0
-    · have hvalue : x₀ (g i) = x (g i) := by simpa [hl] using limitValue i
-      have hr : r i = 0 := fixed i (hvalue ▸ hx)
-      exact ⟨Polynomial.C (x (g i)), by simp [weights, hl, hr], by simp [hvalue]⟩
-    have hbound : bound i ≤ n := (Finset.le_sup (f := bound) (Finset.mem_univ i)).trans hn
-    have hl₀ := hasLimit i hx
-    have hmul : (n : ℤ) ≤ (n : ℤ) * l i := by
-      simpa only [mul_one] using
-        mul_le_mul_of_nonneg_left (show 1 ≤ l i by omega) (Int.natCast_nonneg n)
-    let e : ℤ := (n : ℤ) * l i + r i
-    have he : 0 < e := by
-      dsimp [bound] at hbound
-      dsimp [e]
-      omega
-    refine ⟨Polynomial.monomial e.toNat (x (g i)), ?_, ?_⟩
-    · rw [Polynomial.toLaurentAlg_apply, Polynomial.toLaurent_C_mul_T,
-        Int.toNat_of_nonneg he.le, weights]
-    · have hpos : 0 < e.toNat := by omega
-      simp [Polynomial.aeval_monomial, zero_pow hpos.ne', limitValue, hl]
-  let f : Polynomial k →ₐ[k] LaurentPolynomial k := Polynomial.toLaurentAlg
-  have hle : Algebra.adjoin k (Set.range g) ≤ f.range.comap (orbit n) := by
+    · have hr := fixed i (by simpa [limitValue, hl] using hx)
+      exact ⟨Polynomial.C (x (g i)), by simp [L, hl, hr], by simp [hl]⟩
+    have hpos : 1 ≤ l i := by have := hasLimit i hx; omega
+    have hb : (-(r i)).toNat ≤ (Finset.univ : Finset (Fin m)).sup
+        (fun j => (-(r j)).toNat) := Finset.le_sup (f := fun j => (-(r j)).toNat) (Finset.mem_univ i)
+    have hnr : -(r i) < (n : ℤ) := by dsimp [N] at hn; omega
+    have hm := mul_le_mul_of_nonneg_left hpos (Int.natCast_nonneg n)
+    let e := (n : ℤ) * l i + r i
+    have he : 0 < e := by dsimp [e]; simp only [mul_one] at hm; omega
+    have he' : (e.toNat : ℤ) = e := Int.toNat_of_nonneg he.le
+    have hne : e.toNat ≠ 0 := by omega
+    refine ⟨Polynomial.C (x (g i)) * Polynomial.X ^ e.toNat, ?_, by simp [hl, hne]⟩
+    change Polynomial.toLaurent _ = _
+    rw [map_mul, map_pow, Polynomial.toLaurent_C, Polynomial.toLaurent_X]
+    congr 1
+    change T 1 ^ e.toNat = T e
+    rw [← he']
+    simp
+  let S := L.range.comap (orbit n)
+  have hS : Algebra.adjoin k (Set.range g) ≤ S := by
     apply Algebra.adjoin_le
     rintro _ ⟨i, rfl⟩
-    obtain ⟨p, hp, _⟩ := generatorLift i
+    obtain ⟨p, hp, _⟩ := lifts i
     exact ⟨p, hp⟩
-  have hmem (a : A) : orbit n a ∈ f.range :=
-    hle (by rw [generates]; trivial)
-  let e : Polynomial k ≃ₐ[k] f.range :=
-    AlgEquiv.ofLeftInverse LaurentPolynomial.leftInverse_trunc_toLaurent
-  let extension : A →ₐ[k] Polynomial k := e.symm.toAlgHom.comp ((orbit n).codRestrict f.range hmem)
-  have hcomp : f.comp extension = orbit n := by
-    apply AlgHom.ext
-    intro a
-    exact congrArg Subtype.val (e.apply_symm_apply ((orbit n).codRestrict f.range hmem a))
-  refine ⟨extension, hcomp, AlgHom.ext_of_adjoin_eq_top generates ?_⟩
+  rw [generates] at hS
+  let E := AlgEquiv.ofInjective L hL
+  let f := E.symm.toAlgHom.comp ((orbit n).codRestrict L.range
+    (fun a => hS (show a ∈ (⊤ : Subalgebra k A) from trivial)))
+  have hf (a : A) : L (f a) = orbit n a :=
+    congrArg Subtype.val (E.apply_symm_apply _)
+  refine ⟨f, AlgHom.ext hf, AlgHom.ext_of_adjoin_eq_top generates ?_⟩
   rintro _ ⟨i, rfl⟩
-  obtain ⟨p, hp, hp₀⟩ := generatorLift i
-  have hext : extension (g i) = p :=
-    Polynomial.toLaurent_injective ((DFunLike.congr_fun hcomp (g i)).trans hp.symm)
-  change Polynomial.aeval (0 : k) (extension (g i)) = x₀ (g i)
-  rw [hext, hp₀]
+  obtain ⟨p, hp, hp₀⟩ := lifts i
+  change Polynomial.aeval (0 : k) (f (g i)) = _
+  rw [hL ((hf _).trans hp.symm), hp₀]

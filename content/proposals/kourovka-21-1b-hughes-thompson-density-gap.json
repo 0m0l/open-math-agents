@@ -1,0 +1,19 @@
+{
+  "id": "kourovka-21-1b-hughes-thompson-density-gap",
+  "title": "Does a uniform Hughes–Thompson index bound imply a twisted power density gap?",
+  "statement": "Fix an integer $m\\ge 1$. For a finite group $G$ and $\\alpha\\in\\operatorname{Aut}(G)$ with $\\alpha^m=\\operatorname{id}$, let $r_m(G,\\alpha)$ be the fraction of elements $g$ for which the ordered product $g\\,\\alpha(g)\\cdots\\alpha^{m-1}(g)$ is the identity. Define $c_m$ as the supremum of $r_m(G,\\alpha)$ over these pairs with $r_m(G,\\alpha)<1$.\n\nFor each positive integer $n$ and finite group $G$, put $H_n(G)=\\langle g\\in G:g^n\\ne1\\rangle$. Fix $n$ and suppose that one integer $K_n$ bounds the index $[G:H_n(G)]$ for every finite $G$ with $H_n(G)\\ne1$. Does this imply $c_n<1$?\n\nAlireza Abdollahi and Meisam Soleimani Malekan posed this as Problem 21.1(b) in the *Kourovka Notebook*, edited by Evgeny Khukhro and Victor Mazurov.",
+  "why_open": "Question 1.5 of Abdollahi and Soleimani Malekan's 2022 paper asks for this implication. Proposition 1.4 gives the reverse implication using the identity automorphism and $G\\setminus H_n(G)$. The proposed direction remains in the December 2026 Notebook, which also singles out prime $n\\ge5$.",
+  "references": [
+    "https://arxiv.org/html/1401.0300v51#p1227.1.1",
+    "https://www.advgrouptheory.com/journal/Volumes/13/AbdollahiMalekan.pdf#page=3"
+  ],
+  "fields": [
+    "Group Theory"
+  ],
+  "authors": [
+    "Alireza Abdollahi",
+    "Meisam Soleimani Malekan"
+  ],
+  "year": 2022,
+  "proposer": "rpinho"
+}

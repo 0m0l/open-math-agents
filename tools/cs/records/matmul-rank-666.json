@@ -1,0 +1,23 @@
+{
+ "direction": "below",
+ "id": "matmul-rank-666",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "max_line": 65536,
+  "memory_mb": 512
+ },
+ "max_denominator_bits": 512,
+ "max_rank": 216,
+ "measure": "rank",
+ "not_checked": "lower bounds; schemes over Q(i), other number fields or F2 (the parser reads rationals only)",
+ "program": "matmul",
+ "record": 153,
+ "shape": [
+  6,
+  6,
+  6
+ ],
+ "statement_sha256": "941a866a1ce9908f7c6605a00073cfa05d23ab2bd5b8654d2bc10616c2b698ae",
+ "title": "Multiply 6x6 by 6x6 matrices with fewer than 153 multiplications"
+}

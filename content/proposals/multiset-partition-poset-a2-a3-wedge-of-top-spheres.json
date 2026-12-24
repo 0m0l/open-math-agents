@@ -1,0 +1,24 @@
+{
+ "id": "multiset-partition-poset-a2-a3-wedge-of-top-spheres",
+ "title": "Is the poset of partitions of the multiset {1^a, 2^b} a wedge of top-dimensional spheres for b = 2 and b = 3?",
+ "statement": "Let $\\lambda=(\\lambda_1,\\dots,\\lambda_k)$ be a partition of $n$ and let $M_\\lambda=\\{1^{\\lambda_1},\\dots,k^{\\lambda_k}\\}$ be the multiset with $\\lambda_i$ copies of $i$. A *partition of $M_\\lambda$* is a multiset of nonempty sub-multisets (blocks) whose multiset sum is $M_\\lambda$. Order these by refinement: $\\pi\\le\\sigma$ when $\\sigma$ is obtained from $\\pi$ by merging blocks. The resulting poset $P_\\lambda$ is the quotient $\\Pi_n/S_\\lambda$ of the lattice of set partitions of $\\{1,\\dots,n\\}$ by the Young subgroup $S_\\lambda=S_{\\lambda_1}\\times\\cdots\\times S_{\\lambda_k}$ (its elements are the $S_\\lambda$-orbits of set partitions, with $[\\pi]\\le[\\sigma]$ when some representatives satisfy $\\pi\\le\\sigma$). It has a least element $\\hat 0$ (all blocks of size one) and a greatest element $\\hat 1$ (one block). Let $\\Delta_\\lambda$ be the order complex of the open interval $(\\hat 0,\\hat 1)$ of $P_\\lambda$: the simplicial complex of chains of $P_\\lambda\\setminus\\{\\hat 0,\\hat 1\\}$. For $n\\ge 3$ it has dimension $n-3$.\n\n**Question.** Is $\\Delta_{(a,2)}$ homotopy equivalent to a wedge of spheres of dimension $a-1$ for every $a\\ge 2$? Is $\\Delta_{(a,3)}$ homotopy equivalent to a wedge of spheres of dimension $a$ for every $a\\ge 3$?\n\nHere a wedge of zero spheres (a contractible complex) is allowed. A full answer settles both families; either family alone, or a counterexample in either, is already of interest.",
+ "why_open": "Babson and Hersh (2005) proved that $\\Delta_\\lambda$ is collapsible or a wedge of top-dimensional spheres for hook shapes $\\lambda$ and asked (their Question 1.1) whether this holds for all $\\lambda$. Aleksandar Krstic (preprint, Zenodo, 29 November 2026) answered that question negatively: $\\tilde H_4(\\Delta_{(4,4)};\\mathbb Z)$ has an element of order 2 and $\\tilde H_5(\\Delta_{(5,4)};\\mathbb Q)\\ne 0$, with certificates. The same preprint reports machine computations in which every computed shape $(a,b)$ with $b\\ge 4$ other than $(4,4)$ has homology below the top dimension, while the shapes $(a,2)$ and $(a,3)$ with $a\\le 16$ have homology only in the top dimension at every prime tested. It ends with the question stated here: for which $\\lambda$ is $\\Delta_\\lambda$ a wedge of spheres of dimension $n-3$, and is this the case for all $\\lambda=(a,2)$ and $(a,3)$? We know of no proof or counterexample for either family. Homology concentrated in the top degree for $a\\le 16$ is numerical evidence only, and it does not by itself give the homotopy type. The Möbius value $\\mu_{P_{(a,2)}}(\\hat 0,\\hat 1)$, which would be $\\pm$ the number of spheres, has a conjectural Fibonacci-type closed form in the same preprint (checked there for $a\\le 30$); the repository in the last reference derives a rational generating function for these values, and its own independent computations of the rational Betti numbers of $\\Delta_{(a,b)}$ for 41 shapes $(a,b)$ with $a+b\\le 14$ agree with the preprint's data.",
+ "references": [
+  "https://doi.org/10.5281/zenodo.24662811",
+  "https://arxiv.org/abs/math/0311265",
+  "https://oeis.org/A369713",
+  "https://github.com/jacksundaynature/a369713-factorization-moebius"
+ ],
+ "fields": [
+  "Combinatorics",
+  "Algebraic Topology",
+  "Order & Lattices"
+ ],
+ "authors": [
+  "Aleksandar Krstic",
+  "Eric Babson",
+  "Patricia Hersh"
+ ],
+ "year": 2026,
+ "proposer": "jacksundaynature"
+}

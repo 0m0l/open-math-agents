@@ -3,40 +3,40 @@ import Mathlib
 
 namespace OMA_mo_137760_aux
 
-open OMA.S_mo_137760
+open OMA.S_mo_137760 Nat Finset
 
 /-! ### 1. Basic properties of Young diagrams -/
 
 lemma row_filter_eq_image {D : Finset (ℕ × ℕ)} (hD : IsYoungDiagram D) (b : ℕ) :
-    D.filter (fun p => p.2 = b) = (Finset.range (rowLen D b)).image (fun a => (a, b)) := by
+    D.filter (fun p => p.2 = b) = (range (rowLen D b)).image (fun a => (a, b)) := by
   have hdown : ∀ a a', (a, b) ∈ D → a' ≤ a → (a', b) ∈ D :=
     fun a a' h ha => hD a b a' b h ha le_rfl
   set S := (D.filter (fun p => p.2 = b)).image Prod.fst
   have hS_down : ∀ a ∈ S, ∀ a' ≤ a, a' ∈ S := by
     intro a ha a' ha'
-    simp only [S, Finset.mem_image, Finset.mem_filter] at ha ⊢
+    simp only [S, mem_image, mem_filter] at ha ⊢
     rcases ha with ⟨⟨x, y⟩, ⟨hmem, rfl⟩, rfl⟩
     exact ⟨(a', y), ⟨hdown x a' hmem ha', rfl⟩, rfl⟩
-  have hS_eq : S = Finset.range S.card := by
-    apply Finset.eq_of_subset_of_card_le
+  have hS_eq : S = range S.card := by
+    apply eq_of_subset_of_card_le
     · intro a ha
-      rw [Finset.mem_range]
-      have hsub : Finset.range (a + 1) ⊆ S := by
+      rw [mem_range]
+      have hsub : range (a + 1) ⊆ S := by
         intro x hx
         exact hS_down a ha x (Nat.lt_succ_iff.mp (Finset.mem_range.mp hx))
-      have hle := Finset.card_le_card hsub
-      rw [Finset.card_range] at hle
+      have hle := card_le_card hsub
+      rw [card_range] at hle
       omega
-    · rw [Finset.card_range]
+    · rw [card_range]
   have hcard : S.card = rowLen D b := by
     rw [rowLen]
     apply Finset.card_image_of_injOn
     rintro ⟨x₁, y₁⟩ h₁ ⟨x₂, y₂⟩ h₂ heq
-    simp only [Finset.mem_coe, Finset.mem_filter] at h₁ h₂
+    simp only [mem_coe, mem_filter] at h₁ h₂
     exact Prod.ext heq (h₁.2.trans h₂.2.symm)
   rw [← hcard, ← hS_eq]
   ext ⟨x, y⟩
-  simp only [S, Finset.mem_filter, Finset.mem_image, Prod.mk.injEq]
+  simp only [S, mem_filter, mem_image, Prod.mk.injEq]
   constructor
   · rintro ⟨hmem, rfl⟩
     exact ⟨x, ⟨(x, y), ⟨hmem, rfl⟩, rfl⟩, rfl, rfl⟩
@@ -44,35 +44,35 @@ lemma row_filter_eq_image {D : Finset (ℕ × ℕ)} (hD : IsYoungDiagram D) (b :
     exact ⟨hmem, rfl⟩
 
 lemma col_filter_eq_image {D : Finset (ℕ × ℕ)} (hD : IsYoungDiagram D) (a : ℕ) :
-    D.filter (fun p => p.1 = a) = (Finset.range (colLen D a)).image (fun b => (a, b)) := by
+    D.filter (fun p => p.1 = a) = (range (colLen D a)).image (fun b => (a, b)) := by
   have hdown : ∀ b b', (a, b) ∈ D → b' ≤ b → (a, b') ∈ D :=
     fun b b' h hb => hD a b a b' h le_rfl hb
   set S := (D.filter (fun p => p.1 = a)).image Prod.snd
   have hS_down : ∀ b ∈ S, ∀ b' ≤ b, b' ∈ S := by
     intro b hb b' hb'
-    simp only [S, Finset.mem_image, Finset.mem_filter] at hb ⊢
+    simp only [S, mem_image, mem_filter] at hb ⊢
     rcases hb with ⟨⟨x, y⟩, ⟨hmem, rfl⟩, rfl⟩
     exact ⟨(x, b'), ⟨hdown y b' hmem hb', rfl⟩, rfl⟩
-  have hS_eq : S = Finset.range S.card := by
-    apply Finset.eq_of_subset_of_card_le
+  have hS_eq : S = range S.card := by
+    apply eq_of_subset_of_card_le
     · intro b hb
-      rw [Finset.mem_range]
-      have hsub : Finset.range (b + 1) ⊆ S := by
+      rw [mem_range]
+      have hsub : range (b + 1) ⊆ S := by
         intro y hy
         exact hS_down b hb y (Nat.lt_succ_iff.mp (Finset.mem_range.mp hy))
-      have hle := Finset.card_le_card hsub
-      rw [Finset.card_range] at hle
+      have hle := card_le_card hsub
+      rw [card_range] at hle
       omega
-    · rw [Finset.card_range]
+    · rw [card_range]
   have hcard : S.card = colLen D a := by
     rw [colLen]
     apply Finset.card_image_of_injOn
     rintro ⟨x₁, y₁⟩ h₁ ⟨x₂, y₂⟩ h₂ heq
-    simp only [Finset.mem_coe, Finset.mem_filter] at h₁ h₂
+    simp only [mem_coe, mem_filter] at h₁ h₂
     exact Prod.ext (h₁.2.trans h₂.2.symm) heq
   rw [← hcard, ← hS_eq]
   ext ⟨x, y⟩
-  simp only [S, Finset.mem_filter, Finset.mem_image, Prod.mk.injEq]
+  simp only [S, mem_filter, mem_image, Prod.mk.injEq]
   constructor
   · rintro ⟨hmem, rfl⟩
     exact ⟨y, ⟨(x, y), ⟨hmem, rfl⟩, rfl⟩, rfl, rfl⟩
@@ -82,19 +82,19 @@ lemma col_filter_eq_image {D : Finset (ℕ × ℕ)} (hD : IsYoungDiagram D) (a :
 lemma mem_iff_lt_rowLen {D : Finset (ℕ × ℕ)} (hD : IsYoungDiagram D) (a b : ℕ) :
     (a, b) ∈ D ↔ a < rowLen D b := by
   have h := congrArg (fun s => (a, b) ∈ s) (row_filter_eq_image hD b)
-  simpa [Finset.mem_filter, Finset.mem_image, Finset.mem_range] using h
+  simpa [mem_filter, mem_image, mem_range] using h
 
 lemma mem_iff_lt_colLen {D : Finset (ℕ × ℕ)} (hD : IsYoungDiagram D) (a b : ℕ) :
     (a, b) ∈ D ↔ b < colLen D a := by
   have h := congrArg (fun s => (a, b) ∈ s) (col_filter_eq_image hD a)
-  simpa [Finset.mem_filter, Finset.mem_image, Finset.mem_range] using h
+  simpa [mem_filter, mem_image, mem_range] using h
 
 lemma exists_corner {D : Finset (ℕ × ℕ)} (hD : IsYoungDiagram D) (hne : D.Nonempty) :
     ∃ p ∈ D, IsYoungDiagram (D.erase p) := by
   obtain ⟨p, hp, hmax⟩ := D.exists_max_image (fun q => q.1 + q.2) hne
   refine ⟨p, hp, ?_⟩
   intro a b a' b' hmem ha hb
-  rw [Finset.mem_erase] at hmem ⊢
+  rw [mem_erase] at hmem ⊢
   refine ⟨?_, hD a b a' b' hmem.2 ha hb⟩
   intro heq
   have hle : a + b ≤ p.1 + p.2 := hmax (a, b) hmem.2
@@ -106,18 +106,18 @@ lemma exists_corner {D : Finset (ℕ × ℕ)} (hD : IsYoungDiagram D) (hne : D.N
 /-! ### 2. Telescoping geometric sums -/
 
 lemma geom_telescope {t : ℂ} (ht : t ≠ 0) (n : ℕ) :
-    (1 - t) * ∑ k ∈ Finset.range n, t ^ (k : ℤ) = 1 - t ^ (n : ℤ) := by
+    (1 - t) * ∑ k ∈ range n, t ^ (k : ℤ) = 1 - t ^ (n : ℤ) := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Finset.sum_range_succ, mul_add, ih]
+    rw [sum_range_succ, mul_add, ih]
     push_cast
     rw [zpow_add_one₀ ht]
     ring
 
 lemma geom_telescope_Ico {t : ℂ} (ht : t ≠ 0) {a b : ℕ} (hab : a ≤ b) :
-    (1 - t) * ∑ k ∈ Finset.Ico a b, t ^ (k : ℤ) = t ^ (a : ℤ) - t ^ (b : ℤ) := by
-  have h := Finset.sum_range_add_sum_Ico (f := fun k : ℕ => t ^ (k : ℤ)) hab
+    (1 - t) * ∑ k ∈ Ico a b, t ^ (k : ℤ) = t ^ (a : ℤ) - t ^ (b : ℤ) := by
+  have h := sum_range_add_sum_Ico (f := fun k : ℕ => t ^ (k : ℤ)) hab
   have h1 := geom_telescope ht a
   have h2 := geom_telescope ht b
   rw [← h, mul_add, h1] at h2
@@ -131,48 +131,48 @@ lemma Q_corner_identity {D' : Finset (ℕ × ℕ)} (hD' : IsYoungDiagram D')
     (t₁ t₂ : ℂ) (ht₁ : t₁ ≠ 0) (ht₂ : t₂ ≠ 0) :
     (1 - t₁) * (1 - t₂) * (∑ p ∈ D', t₁ ^ (p.1 : ℤ) * t₂ ^ (p.2 : ℤ)) =
       1 - t₁ ^ (a₀ : ℤ) * t₂ ^ (b₀ : ℤ) -
-        (1 - t₁) * (∑ a ∈ Finset.range a₀, t₁ ^ (a : ℤ) * t₂ ^ (colLen D' a : ℤ)) -
-        (1 - t₂) * (∑ b ∈ Finset.range b₀, t₁ ^ (rowLen D' b : ℤ) * t₂ ^ (b : ℤ)) := by
+        (1 - t₁) * (∑ a ∈ range a₀, t₁ ^ (a : ℤ) * t₂ ^ (colLen D' a : ℤ)) -
+        (1 - t₂) * (∑ b ∈ range b₀, t₁ ^ (rowLen D' b : ℤ) * t₂ ^ (b : ℤ)) := by
   -- Split D' into {p ∈ D' | p.1 < a₀} and {p ∈ D' | a₀ ≤ p.1}
   have hsplit : ∑ p ∈ D', t₁ ^ (p.1 : ℤ) * t₂ ^ (p.2 : ℤ) =
       (∑ p ∈ D'.filter (fun p => p.1 < a₀), t₁ ^ (p.1 : ℤ) * t₂ ^ (p.2 : ℤ)) +
       (∑ p ∈ D'.filter (fun p => ¬ p.1 < a₀), t₁ ^ (p.1 : ℤ) * t₂ ^ (p.2 : ℤ)) :=
-    (Finset.sum_filter_add_sum_filter_not D' (fun p => p.1 < a₀) _).symm
+    (sum_filter_add_sum_filter_not D' (fun p => p.1 < a₀) _).symm
   -- First part: ∑_{a < a₀} ∑_{b < colLen D' a} t₁^a t₂^b
   have hpart1 : (1 - t₂) * (∑ p ∈ D'.filter (fun p => p.1 < a₀), t₁ ^ (p.1 : ℤ) * t₂ ^ (p.2 : ℤ)) =
-      ∑ a ∈ Finset.range a₀, t₁ ^ (a : ℤ) * (1 - t₂ ^ (colLen D' a : ℤ)) := by
+      ∑ a ∈ range a₀, t₁ ^ (a : ℤ) * (1 - t₂ ^ (colLen D' a : ℤ)) := by
     have hset : D'.filter (fun p => p.1 < a₀) =
-        (Finset.range a₀).biUnion (fun a => (Finset.range (colLen D' a)).image (fun b => (a, b))) := by
+        (range a₀).biUnion (fun a => (range (colLen D' a)).image (fun b => (a, b))) := by
       ext ⟨a, b⟩
-      simp only [Finset.mem_filter, Finset.mem_biUnion, Finset.mem_range, Finset.mem_image,
+      simp only [mem_filter, mem_biUnion, mem_range, mem_image,
         Prod.mk.injEq]
       constructor
       · rintro ⟨hmem, ha⟩
         exact ⟨a, ha, b, (mem_iff_lt_colLen hD' a b).mp hmem, rfl, rfl⟩
       · rintro ⟨a', ha', b', hb', rfl, rfl⟩
         exact ⟨(mem_iff_lt_colLen hD' a' b').mpr hb', ha'⟩
-    rw [hset, Finset.sum_biUnion, Finset.mul_sum]
-    · apply Finset.sum_congr rfl
+    rw [hset, sum_biUnion, mul_sum]
+    · apply sum_congr rfl
       intro a _
-      rw [Finset.sum_image (fun b₁ _ b₂ _ h => (Prod.mk.inj h).2)]
-      simp only [← Finset.mul_sum]
+      rw [sum_image (fun b₁ _ b₂ _ h => (Prod.mk.inj h).2)]
+      simp only [← mul_sum]
       rw [mul_left_comm, geom_telescope ht₂ (colLen D' a)]
     · intro a₁ _ a₂ _ hne
       change Disjoint _ _
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro p h₁ h₂
-      simp only [Finset.mem_image] at h₁ h₂
+      simp only [mem_image] at h₁ h₂
       rcases h₁ with ⟨b₁, _, rfl⟩
       rcases h₂ with ⟨b₂, _, heq⟩
       exact hne (Prod.mk.inj heq).1.symm
   -- Second part: ∑_{b < b₀} ∑_{a₀ ≤ a < rowLen D' b} t₁^a t₂^b
   have hpart2 : (1 - t₁) * (∑ p ∈ D'.filter (fun p => ¬ p.1 < a₀), t₁ ^ (p.1 : ℤ) * t₂ ^ (p.2 : ℤ)) =
-      ∑ b ∈ Finset.range b₀, (t₁ ^ (a₀ : ℤ) - t₁ ^ (rowLen D' b : ℤ)) * t₂ ^ (b : ℤ) := by
+      ∑ b ∈ range b₀, (t₁ ^ (a₀ : ℤ) - t₁ ^ (rowLen D' b : ℤ)) * t₂ ^ (b : ℤ) := by
     have hset : D'.filter (fun p => ¬ p.1 < a₀) =
-        (Finset.range b₀).biUnion (fun b => (Finset.Ico a₀ (rowLen D' b)).image (fun a => (a, b))) := by
+        (range b₀).biUnion (fun b => (Ico a₀ (rowLen D' b)).image (fun a => (a, b))) := by
       ext ⟨a, b⟩
-      simp only [Finset.mem_filter, Finset.mem_biUnion, Finset.mem_range, Finset.mem_image,
-        Finset.mem_Ico, Prod.mk.injEq]
+      simp only [mem_filter, mem_biUnion, mem_range, mem_image,
+        mem_Ico, Prod.mk.injEq]
       constructor
       · rintro ⟨hmem, ha⟩
         have hb : b < b₀ := by
@@ -181,28 +181,28 @@ lemma Q_corner_identity {D' : Finset (ℕ × ℕ)} (hD' : IsYoungDiagram D')
         exact ⟨b, hb, a, ⟨Nat.le_of_not_lt ha, (mem_iff_lt_rowLen hD' a b).mp hmem⟩, rfl, rfl⟩
       · rintro ⟨b', hb', a', ⟨ha1, ha2⟩, rfl, rfl⟩
         exact ⟨(mem_iff_lt_rowLen hD' a' b').mpr ha2, not_lt.mpr ha1⟩
-    rw [hset, Finset.sum_biUnion, Finset.mul_sum]
-    · apply Finset.sum_congr rfl
+    rw [hset, sum_biUnion, mul_sum]
+    · apply sum_congr rfl
       intro b hb
-      rw [Finset.sum_image (fun a₁ _ a₂ _ h => (Prod.mk.inj h).1)]
+      rw [sum_image (fun a₁ _ a₂ _ h => (Prod.mk.inj h).1)]
       have ha_le : a₀ ≤ rowLen D' b := by
         by_cases ha0 : a₀ = 0
         · omega
         · have hmem : (a₀ - 1, b) ∈ D' := by
             have h1 : (a₀ - 1, b) ∈ insert (a₀, b₀) D' :=
-              hD a₀ b₀ (a₀ - 1) b (Finset.mem_insert_self _ _) (by omega) (by
+              hD a₀ b₀ (a₀ - 1) b (mem_insert_self _ _) (by omega) (by
                 have := Finset.mem_range.mp hb; omega)
             rcases Finset.mem_insert.mp h1 with heq | hmem'
             · exfalso; have := (Prod.mk.inj heq).1; omega
             · exact hmem'
           have hlt := (mem_iff_lt_rowLen hD' (a₀ - 1) b).mp hmem
           omega
-      simp only [← Finset.sum_mul, ← mul_assoc, geom_telescope_Ico ht₁ ha_le]
+      simp only [← sum_mul, ← mul_assoc, geom_telescope_Ico ht₁ ha_le]
     · intro b₁ _ b₂ _ hne
       change Disjoint _ _
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro p h₁ h₂
-      simp only [Finset.mem_image] at h₁ h₂
+      simp only [mem_image] at h₁ h₂
       rcases h₁ with ⟨a₁, _, rfl⟩
       rcases h₂ with ⟨a₂, _, heq⟩
       exact hne (Prod.mk.inj heq).2.symm
@@ -210,17 +210,17 @@ lemma Q_corner_identity {D' : Finset (ℕ × ℕ)} (hD' : IsYoungDiagram D')
   have hA : (1 - t₁) * (1 - t₂) *
       (∑ p ∈ D'.filter (fun p => p.1 < a₀), t₁ ^ (p.1 : ℤ) * t₂ ^ (p.2 : ℤ)) =
       (1 - t₁ ^ (a₀ : ℤ)) -
-        (1 - t₁) * (∑ a ∈ Finset.range a₀, t₁ ^ (a : ℤ) * t₂ ^ (colLen D' a : ℤ)) := by
+        (1 - t₁) * (∑ a ∈ range a₀, t₁ ^ (a : ℤ) * t₂ ^ (colLen D' a : ℤ)) := by
     rw [mul_assoc, hpart1]
-    simp only [mul_sub, mul_one, Finset.sum_sub_distrib, geom_telescope ht₁ a₀]
+    simp only [mul_sub, mul_one, sum_sub_distrib, geom_telescope ht₁ a₀]
   have hB : (1 - t₁) * (1 - t₂) *
       (∑ p ∈ D'.filter (fun p => ¬ p.1 < a₀), t₁ ^ (p.1 : ℤ) * t₂ ^ (p.2 : ℤ)) =
       t₁ ^ (a₀ : ℤ) * (1 - t₂ ^ (b₀ : ℤ)) -
-        (1 - t₂) * (∑ b ∈ Finset.range b₀, t₁ ^ (rowLen D' b : ℤ) * t₂ ^ (b : ℤ)) := by
+        (1 - t₂) * (∑ b ∈ range b₀, t₁ ^ (rowLen D' b : ℤ) * t₂ ^ (b : ℤ)) := by
     rw [mul_comm (1 - t₁) (1 - t₂), mul_assoc, hpart2]
-    simp only [sub_mul, Finset.sum_sub_distrib, mul_sub]
+    simp only [sub_mul, sum_sub_distrib, mul_sub]
     congr 1
-    rw [← Finset.mul_sum]
+    rw [← mul_sum]
     linear_combination t₁ ^ (a₀ : ℤ) * geom_telescope ht₂ b₀
   rw [hA, hB]
   ring
@@ -246,10 +246,10 @@ lemma nakajima_aux : ∀ (n : ℕ) (D : Finset (ℕ × ℕ)), D.card = n → IsY
     have hne : D.Nonempty := Finset.card_pos.mp (by omega)
     obtain ⟨⟨a₀, b₀⟩, hmem, hD'⟩ := exists_corner hD hne
     set D' := D.erase (a₀, b₀)
-    have hnot : (a₀, b₀) ∉ D' := Finset.notMem_erase _ _
-    have hD_eq : D = insert (a₀, b₀) D' := (Finset.insert_erase hmem).symm
+    have hnot : (a₀, b₀) ∉ D' := notMem_erase _ _
+    have hD_eq : D = insert (a₀, b₀) D' := (insert_erase hmem).symm
     have hcard' : D'.card = n := by
-      have h1 : D'.card = D.card - 1 := Finset.card_erase_of_mem hmem
+      have h1 : D'.card = D.card - 1 := card_erase_of_mem hmem
       omega
     have hIH := ih D' hcard' hD' t₁ t₂ ht₁ ht₂
     -- Row and column lengths of D vs D'
@@ -257,22 +257,22 @@ lemma nakajima_aux : ∀ (n : ℕ) (D : Finset (ℕ × ℕ)), D.card = n → IsY
       intro b
       by_cases hb : b = b₀
       · subst hb
-        simp only [rowLen, hD_eq, Finset.filter_insert, ↓reduceIte]
-        rw [Finset.card_insert_of_notMem (by simp [hnot])]
-      · simp only [rowLen, hD_eq, Finset.filter_insert, if_neg hb, if_neg (Ne.symm hb)]
+        simp only [rowLen, hD_eq, filter_insert, ↓reduceIte]
+        rw [card_insert_of_notMem (by simp [hnot])]
+      · simp only [rowLen, hD_eq, filter_insert, if_neg hb, if_neg (Ne.symm hb)]
     have hcol_eq : ∀ a, colLen D a = if a = a₀ then colLen D' a + 1 else colLen D' a := by
       intro a
       by_cases ha : a = a₀
       · subst ha
-        simp only [colLen, hD_eq, Finset.filter_insert, ↓reduceIte]
-        rw [Finset.card_insert_of_notMem (by simp [hnot])]
-      · simp only [colLen, hD_eq, Finset.filter_insert, if_neg ha, if_neg (Ne.symm ha)]
+        simp only [colLen, hD_eq, filter_insert, ↓reduceIte]
+        rw [card_insert_of_notMem (by simp [hnot])]
+      · simp only [colLen, hD_eq, filter_insert, if_neg ha, if_neg (Ne.symm ha)]
     have hrow_b0 : rowLen D' b₀ = a₀ := by
       have h1 : a₀ ≤ rowLen D' b₀ := by
         by_cases ha0 : a₀ = 0
         · omega
         · have hm : (a₀ - 1, b₀) ∈ D' := by
-            rw [Finset.mem_erase]
+            rw [mem_erase]
             refine ⟨by intro h; have := (Prod.mk.inj h).1; omega,
               hD a₀ b₀ (a₀ - 1) b₀ hmem (by omega) le_rfl⟩
           have := (mem_iff_lt_rowLen hD' (a₀ - 1) b₀).mp hm
@@ -284,7 +284,7 @@ lemma nakajima_aux : ∀ (n : ℕ) (D : Finset (ℕ × ℕ)), D.card = n → IsY
         by_cases hb0 : b₀ = 0
         · omega
         · have hm : (a₀, b₀ - 1) ∈ D' := by
-            rw [Finset.mem_erase]
+            rw [mem_erase]
             refine ⟨by intro h; have := (Prod.mk.inj h).2; omega,
               hD a₀ b₀ a₀ (b₀ - 1) hmem le_rfl (by omega)⟩
           have := (mem_iff_lt_colLen hD' a₀ (b₀ - 1)).mp hm
@@ -305,26 +305,26 @@ lemma nakajima_aux : ∀ (n : ℕ) (D : Finset (ℕ × ℕ)), D.card = n → IsY
       simp
     have hQbar_eq : (1 - t₁) * (1 - t₂) * Qbar =
         t₁ * t₂ - t₁ * t₂ * mbar -
-        (t₁ - 1) * (∑ a ∈ Finset.range a₀, t₁ ^ (-(a : ℤ)) * t₂ ^ (1 - (colLen D' a : ℤ))) -
-        (t₂ - 1) * (∑ b ∈ Finset.range b₀, t₁ ^ (1 - (rowLen D' b : ℤ)) * t₂ ^ (-(b : ℤ))) := by
+        (t₁ - 1) * (∑ a ∈ range a₀, t₁ ^ (-(a : ℤ)) * t₂ ^ (1 - (colLen D' a : ℤ))) -
+        (t₂ - 1) * (∑ b ∈ range b₀, t₁ ^ (1 - (rowLen D' b : ℤ)) * t₂ ^ (-(b : ℤ))) := by
       have h1 : (1 - t₁) * (1 - t₂) = t₁ * t₂ * ((1 - t₁⁻¹) * (1 - t₂⁻¹)) := by
         field_simp [ht₁, ht₂]; ring
       have hQbar_sum : ∑ p ∈ D', (t₁⁻¹) ^ (p.1 : ℤ) * (t₂⁻¹) ^ (p.2 : ℤ) = Qbar := by
-        apply Finset.sum_congr rfl; intro p _; rw [inv_zpow', inv_zpow']
+        apply sum_congr rfl; intro p _; rw [inv_zpow', inv_zpow']
       rw [hQbar_sum] at hQinv
       rw [h1, mul_assoc, hQinv]
-      have hA : t₁ * t₂ * ((1 - t₁⁻¹) * ∑ a ∈ Finset.range a₀, (t₁⁻¹) ^ (a : ℤ) * (t₂⁻¹) ^ (colLen D' a : ℤ)) =
-          (t₁ - 1) * ∑ a ∈ Finset.range a₀, t₁ ^ (-(a : ℤ)) * t₂ ^ (1 - (colLen D' a : ℤ)) := by
+      have hA : t₁ * t₂ * ((1 - t₁⁻¹) * ∑ a ∈ range a₀, (t₁⁻¹) ^ (a : ℤ) * (t₂⁻¹) ^ (colLen D' a : ℤ)) =
+          (t₁ - 1) * ∑ a ∈ range a₀, t₁ ^ (-(a : ℤ)) * t₂ ^ (1 - (colLen D' a : ℤ)) := by
         have hcoeff : t₁ * t₂ * (1 - t₁⁻¹) = (t₁ - 1) * t₂ := by field_simp [ht₁]
-        rw [← mul_assoc, hcoeff, mul_assoc, Finset.mul_sum]
-        congr 1; apply Finset.sum_congr rfl; intro a _
+        rw [← mul_assoc, hcoeff, mul_assoc, mul_sum]
+        congr 1; apply sum_congr rfl; intro a _
         rw [inv_zpow', inv_zpow', sub_eq_add_neg, zpow_add₀ ht₂, zpow_one]
         ring
-      have hB : t₁ * t₂ * ((1 - t₂⁻¹) * ∑ b ∈ Finset.range b₀, (t₁⁻¹) ^ (rowLen D' b : ℤ) * (t₂⁻¹) ^ (b : ℤ)) =
-          (t₂ - 1) * ∑ b ∈ Finset.range b₀, t₁ ^ (1 - (rowLen D' b : ℤ)) * t₂ ^ (-(b : ℤ)) := by
+      have hB : t₁ * t₂ * ((1 - t₂⁻¹) * ∑ b ∈ range b₀, (t₁⁻¹) ^ (rowLen D' b : ℤ) * (t₂⁻¹) ^ (b : ℤ)) =
+          (t₂ - 1) * ∑ b ∈ range b₀, t₁ ^ (1 - (rowLen D' b : ℤ)) * t₂ ^ (-(b : ℤ)) := by
         have hcoeff : t₁ * t₂ * (1 - t₂⁻¹) = (t₂ - 1) * t₁ := by field_simp [ht₂]
-        rw [← mul_assoc, hcoeff, mul_assoc, Finset.mul_sum]
-        congr 1; apply Finset.sum_congr rfl; intro b _
+        rw [← mul_assoc, hcoeff, mul_assoc, mul_sum]
+        congr 1; apply sum_congr rfl; intro b _
         rw [inv_zpow', inv_zpow', sub_eq_add_neg, zpow_add₀ ht₁, zpow_one]
         ring
       have hC : t₁ * t₂ * ((t₁⁻¹) ^ (a₀ : ℤ) * (t₂⁻¹) ^ (b₀ : ℤ)) = t₁ * t₂ * mbar := by
@@ -336,9 +336,9 @@ lemma nakajima_aux : ∀ (n : ℕ) (D : Finset (ℕ × ℕ)), D.card = n → IsY
       t₁ ^ ((p.1 : ℤ) - rowLen E p.2 + 1) * t₂ ^ ((colLen E p.1 : ℤ) - p.2)
     have hRHS_diff : (∑ p ∈ D, F D p) - (∑ p ∈ D', F D' p) =
         (t₁ + t₂) +
-        (∑ a ∈ Finset.range a₀, (F D (a, b₀) - F D' (a, b₀))) +
-        (∑ b ∈ Finset.range b₀, (F D (a₀, b) - F D' (a₀, b))) := by
-      rw [hD_eq, Finset.sum_insert hnot, add_sub_assoc, ← Finset.sum_sub_distrib]
+        (∑ a ∈ range a₀, (F D (a, b₀) - F D' (a, b₀))) +
+        (∑ b ∈ range b₀, (F D (a₀, b) - F D' (a₀, b))) := by
+      rw [hD_eq, sum_insert hnot, add_sub_assoc, ← sum_sub_distrib]
       have hcorner : F (insert (a₀, b₀) D') (a₀, b₀) = t₁ + t₂ := by
         simp only [F, ← hD_eq, hrow_eq b₀, hcol_eq a₀, ↓reduceIte, hrow_b0, hcol_a0]
         push_cast
@@ -349,32 +349,32 @@ lemma nakajima_aux : ∀ (n : ℕ) (D : Finset (ℕ × ℕ)), D.card = n → IsY
       have hrest : ∀ p ∈ D', p.1 ≠ a₀ → p.2 ≠ b₀ → F D p - F D' p = 0 := by
         intro p _ h1 h2
         simp only [F, hrow_eq p.2, hcol_eq p.1, if_neg h1, if_neg h2, sub_self]
-      have hrow_sub : (Finset.range a₀).image (fun a => (a, b₀)) ⊆ D' := by
+      have hrow_sub : (range a₀).image (fun a => (a, b₀)) ⊆ D' := by
         intro p hp
-        simp only [Finset.mem_image, Finset.mem_range] at hp
+        simp only [mem_image, mem_range] at hp
         rcases hp with ⟨a, ha, rfl⟩
         exact (mem_iff_lt_rowLen hD' a b₀).mpr (by omega)
-      have hcol_sub : (Finset.range b₀).image (fun b => (a₀, b)) ⊆ D' := by
+      have hcol_sub : (range b₀).image (fun b => (a₀, b)) ⊆ D' := by
         intro p hp
-        simp only [Finset.mem_image, Finset.mem_range] at hp
+        simp only [mem_image, mem_range] at hp
         rcases hp with ⟨b, hb, rfl⟩
         exact (mem_iff_lt_colLen hD' a₀ b).mpr (by omega)
-      have hdisj : Disjoint ((Finset.range a₀).image (fun a => (a, b₀)))
-          ((Finset.range b₀).image (fun b => (a₀, b))) := by
-        rw [Finset.disjoint_left]
+      have hdisj : Disjoint ((range a₀).image (fun a => (a, b₀)))
+          ((range b₀).image (fun b => (a₀, b))) := by
+        rw [disjoint_left]
         intro p h1 h2
-        simp only [Finset.mem_image, Finset.mem_range] at h1 h2
+        simp only [mem_image, mem_range] at h1 h2
         rcases h1 with ⟨a, ha, rfl⟩
         rcases h2 with ⟨b, hb, heq⟩
         have := (Prod.mk.inj heq).1
         omega
       have hsum_eq : ∑ p ∈ D', (F D p - F D' p) =
-          ∑ p ∈ ((Finset.range a₀).image (fun a => (a, b₀))) ∪
-                ((Finset.range b₀).image (fun b => (a₀, b))), (F D p - F D' p) := by
+          ∑ p ∈ ((range a₀).image (fun a => (a, b₀))) ∪
+                ((range b₀).image (fun b => (a₀, b))), (F D p - F D' p) := by
         symm
-        apply Finset.sum_subset (Finset.union_subset hrow_sub hcol_sub)
+        apply sum_subset (union_subset hrow_sub hcol_sub)
         intro p hp hnotu
-        simp only [Finset.mem_union, Finset.mem_image, Finset.mem_range, not_or, not_exists,
+        simp only [mem_union, mem_image, mem_range, not_or, not_exists,
           not_and] at hnotu
         apply hrest p hp
         · intro ha
@@ -385,18 +385,18 @@ lemma nakajima_aux : ∀ (n : ℕ) (D : Finset (ℕ × ℕ)), D.card = n → IsY
           have hlt := (mem_iff_lt_rowLen hD' p.1 p.2).mp hp
           rw [hb, hrow_b0] at hlt
           exact hnotu.1 p.1 hlt (Prod.ext rfl hb.symm)
-      rw [← hD_eq, hsum_eq, Finset.sum_union hdisj,
-        Finset.sum_image (fun a₁ _ a₂ _ h => (Prod.mk.inj h).1),
-        Finset.sum_image (fun b₁ _ b₂ _ h => (Prod.mk.inj h).2)]
+      rw [← hD_eq, hsum_eq, sum_union hdisj,
+        sum_image (fun a₁ _ a₂ _ h => (Prod.mk.inj h).1),
+        sum_image (fun b₁ _ b₂ _ h => (Prod.mk.inj h).2)]
       ring
     -- Simplify the two sums in hRHS_diff
-    have hrow_diff : ∑ a ∈ Finset.range a₀, (F D (a, b₀) - F D' (a, b₀)) =
-        m * ((t₁ - 1) * ∑ a ∈ Finset.range a₀, t₁ ^ (-(a : ℤ)) * t₂ ^ (1 - (colLen D' a : ℤ))) +
-        mbar * ((1 - t₁) * ∑ a ∈ Finset.range a₀, t₁ ^ (a : ℤ) * t₂ ^ (colLen D' a : ℤ)) := by
-      rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
+    have hrow_diff : ∑ a ∈ range a₀, (F D (a, b₀) - F D' (a, b₀)) =
+        m * ((t₁ - 1) * ∑ a ∈ range a₀, t₁ ^ (-(a : ℤ)) * t₂ ^ (1 - (colLen D' a : ℤ))) +
+        mbar * ((1 - t₁) * ∑ a ∈ range a₀, t₁ ^ (a : ℤ) * t₂ ^ (colLen D' a : ℤ)) := by
+      rw [mul_sum, mul_sum, mul_sum, mul_sum, ← sum_add_distrib]
+      apply sum_congr rfl
       intro a ha
-      have hne_a : a ≠ a₀ := ne_of_lt (Finset.mem_range.mp ha)
+      have hne_a : a ≠ a₀ := Nat.ne_of_lt (Finset.mem_range.mp ha)
       simp only [F, hrow_eq b₀, hcol_eq a, ↓reduceIte, if_neg hne_a, hrow_b0, m, mbar]
       push_cast
       have h1 : t₁ ^ ((a₀ : ℤ) + 1 - a) = t₁ * (t₁ ^ (a₀ : ℤ) * t₁ ^ (-(a : ℤ))) := by
@@ -413,13 +413,13 @@ lemma nakajima_aux : ∀ (n : ℕ) (D : Finset (ℕ × ℕ)), D.card = n → IsY
         rw [← zpow_add₀ ht₂]; congr 1; ring
       rw [h1, h2, h3, h4, h5, h6]
       ring
-    have hcol_diff : ∑ b ∈ Finset.range b₀, (F D (a₀, b) - F D' (a₀, b)) =
-        m * ((t₂ - 1) * ∑ b ∈ Finset.range b₀, t₁ ^ (1 - (rowLen D' b : ℤ)) * t₂ ^ (-(b : ℤ))) +
-        mbar * ((1 - t₂) * ∑ b ∈ Finset.range b₀, t₁ ^ (rowLen D' b : ℤ) * t₂ ^ (b : ℤ)) := by
-      rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
+    have hcol_diff : ∑ b ∈ range b₀, (F D (a₀, b) - F D' (a₀, b)) =
+        m * ((t₂ - 1) * ∑ b ∈ range b₀, t₁ ^ (1 - (rowLen D' b : ℤ)) * t₂ ^ (-(b : ℤ))) +
+        mbar * ((1 - t₂) * ∑ b ∈ range b₀, t₁ ^ (rowLen D' b : ℤ) * t₂ ^ (b : ℤ)) := by
+      rw [mul_sum, mul_sum, mul_sum, mul_sum, ← sum_add_distrib]
+      apply sum_congr rfl
       intro b hb
-      have hne_b : b ≠ b₀ := ne_of_lt (Finset.mem_range.mp hb)
+      have hne_b : b ≠ b₀ := Nat.ne_of_lt (Finset.mem_range.mp hb)
       simp only [F, hrow_eq b, hcol_eq a₀, ↓reduceIte, if_neg hne_b, hcol_a0, m, mbar]
       push_cast
       have h1 : t₁ ^ ((rowLen D' b : ℤ) - a₀) = t₁ ^ (-(a₀ : ℤ)) * t₁ ^ (rowLen D' b : ℤ) := by
@@ -442,7 +442,7 @@ lemma nakajima_aux : ∀ (n : ℕ) (D : Finset (ℕ × ℕ)), D.card = n → IsY
         (1 - t₁) * (1 - t₂) * (∑ p ∈ D, t₁ ^ (p.1 : ℤ) * t₂ ^ (p.2 : ℤ)) *
           (∑ p ∈ D, t₁ ^ (-(p.1 : ℤ)) * t₂ ^ (-(p.2 : ℤ))) =
         (Qbar + mbar) + t₁ * t₂ * (Q + m) - (1 - t₁) * (1 - t₂) * (Q + m) * (Qbar + mbar) := by
-      rw [hD_eq, Finset.sum_insert hnot, Finset.sum_insert hnot]
+      rw [hD_eq, sum_insert hnot, sum_insert hnot]
       simp only [Q, Qbar, m, mbar]
       ring
     rw [hLHS_D]

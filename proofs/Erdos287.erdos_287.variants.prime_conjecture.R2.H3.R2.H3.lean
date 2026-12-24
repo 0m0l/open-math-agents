@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos287_erdos_287_variants_prime_conjecture_R2_H3_R2
+
+theorem OMA.solution : OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R2_H3_R2.H3 := by
+  exact OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R2_H3_R2.log_bound

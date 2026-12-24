@@ -1,118 +1,89 @@
 import OMAStatements.S_mo_461691
-import Mathlib
 
-namespace OMA.MO461691
-
+open OMA.S_mo_461691
 open UniformSpace
 
-universe u
-
-theorem main' : ∀ (V : Type u) [NormedAddCommGroup V] [NormedSpace ℝ V],
-      (∀ K : Set V, K.Nonempty → IsClosed K → Convex ℝ K →
-        ∃! x : V, x ∈ K ∧ ∀ v ∈ K, ‖x‖ ≤ ‖v‖) →
-      CompleteSpace V := by
-  intro V _ _ H
-  have hsurj : Function.Surjective ((↑) : V → Completion V) := by
-    intro xh
-    by_contra hx
-    have hx' : ∀ a : V, (a : Completion V) ≠ xh := fun a ha => hx ⟨a, ha⟩
-    have hx0 : xh ≠ 0 := fun h0 => hx' 0 (by rw [h0, Completion.coe_zero])
-    have hxpos : 0 < ‖xh‖ := norm_pos_iff.mpr hx0
-    obtain ⟨g, hg1, hgx⟩ := exists_dual_vector ℝ xh (ne_of_gt hxpos)
-    have hgx' : g xh = ‖xh‖ := by simpa using hgx
-    have hgle : ∀ c : Completion V, g c ≤ ‖c‖ := by
-      intro c
-      have h := g.le_opNorm c
-      rw [hg1, one_mul, Real.norm_eq_abs] at h
-      exact le_trans (le_abs_self _) h
-    let C : Set (Completion V) := {c | ‖c - xh‖ ^ 2 + ‖xh‖ ≤ g c}
-    have hCclosed : IsClosed C :=
-      isClosed_le (((continuous_id.sub continuous_const).norm.pow 2).add continuous_const)
-        g.continuous
-    have hCconv : Convex ℝ C := by
-      intro c1 h1 c2 h2 a b ha hb hab
-      have h1' : ‖c1 - xh‖ ^ 2 + ‖xh‖ ≤ g c1 := h1
-      have h2' : ‖c2 - xh‖ ^ 2 + ‖xh‖ ≤ g c2 := h2
-      show ‖a • c1 + b • c2 - xh‖ ^ 2 + ‖xh‖ ≤ g (a • c1 + b • c2)
-      obtain rfl : b = 1 - a := by linarith
-      have e1 : a • c1 + (1 - a) • c2 - xh = a • (c1 - xh) + (1 - a) • (c2 - xh) := by
-        simp only [smul_sub, sub_smul, one_smul]
-        abel
-      have e2 : ‖a • (c1 - xh) + (1 - a) • (c2 - xh)‖ ≤
-          a * ‖c1 - xh‖ + (1 - a) * ‖c2 - xh‖ := by
-        calc ‖a • (c1 - xh) + (1 - a) • (c2 - xh)‖
-            ≤ ‖a • (c1 - xh)‖ + ‖(1 - a) • (c2 - xh)‖ := norm_add_le _ _
-          _ = a * ‖c1 - xh‖ + (1 - a) * ‖c2 - xh‖ := by
-            rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg ha,
-              abs_of_nonneg hb]
-      rw [e1, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
-      have hp := norm_nonneg (c1 - xh)
-      have hq := norm_nonneg (c2 - xh)
-      have hn := norm_nonneg (a • (c1 - xh) + (1 - a) • (c2 - xh))
-      have hsq := mul_le_mul e2 e2 hn (le_trans hn e2)
-      have hab2 := mul_nonneg (mul_nonneg ha hb) (sq_nonneg (‖c1 - xh‖ - ‖c2 - xh‖))
-      have hg1' := mul_le_mul_of_nonneg_left h1' ha
-      have hg2' := mul_le_mul_of_nonneg_left h2' hb
-      nlinarith
-    let K : Set V := {v | (v : Completion V) ∈ C}
-    have hKclosed : IsClosed K := hCclosed.preimage (Completion.continuous_coe V)
-    have hKconv : Convex ℝ K := by
-      intro v1 h1 v2 h2 a b ha hb hab
-      show ((a • v1 + b • v2 : V) : Completion V) ∈ C
-      rw [Completion.coe_add, Completion.coe_smul, Completion.coe_smul]
-      exact hCconv h1 h2 ha hb hab
-    have hnear : ∀ ε > 0, ∃ v ∈ K, ‖v‖ < ‖xh‖ + ε := by
-      intro ε hε
-      obtain ⟨t, ht0, ht1, ht2⟩ : ∃ t : ℝ, 0 < t ∧ t * ‖xh‖ < 1 ∧ t * (‖xh‖ + 1) < ε := by
-        refine ⟨min (1 / (2 * ‖xh‖)) (ε / (2 * (‖xh‖ + 1))),
-          lt_min (by positivity) (by positivity), ?_, ?_⟩
-        · calc min (1 / (2 * ‖xh‖)) (ε / (2 * (‖xh‖ + 1))) * ‖xh‖
-              ≤ 1 / (2 * ‖xh‖) * ‖xh‖ := mul_le_mul_of_nonneg_right (min_le_left _ _) hxpos.le
-            _ = 1 / 2 := by field_simp
-            _ < 1 := by norm_num
-        · calc min (1 / (2 * ‖xh‖)) (ε / (2 * (‖xh‖ + 1))) * (‖xh‖ + 1)
-              ≤ ε / (2 * (‖xh‖ + 1)) * (‖xh‖ + 1) :=
-                mul_le_mul_of_nonneg_right (min_le_right _ _) (by positivity)
-            _ = ε / 2 := by field_simp
-            _ < ε := by linarith
-      have hOopen : IsOpen ({c : Completion V | ‖c - xh‖ ^ 2 + ‖xh‖ < g c} ∩
-          Metric.ball ((1 + t) • xh) t) :=
-        (isOpen_lt (((continuous_id.sub continuous_const).norm.pow 2).add continuous_const)
-          g.continuous).inter Metric.isOpen_ball
-      have hOne : ({c : Completion V | ‖c - xh‖ ^ 2 + ‖xh‖ < g c} ∩
-          Metric.ball ((1 + t) • xh) t).Nonempty := by
-        refine ⟨(1 + t) • xh, ?_, Metric.mem_ball_self ht0⟩
-        show ‖(1 + t) • xh - xh‖ ^ 2 + ‖xh‖ < g ((1 + t) • xh)
-        have e : (1 + t) • xh - xh = t • xh := by
-          rw [add_smul, one_smul, add_sub_cancel_left]
-        rw [e, norm_smul, Real.norm_eq_abs, abs_of_pos ht0, map_smul, smul_eq_mul, hgx']
-        nlinarith [mul_pos ht0 hxpos, mul_pos (mul_pos ht0 hxpos) (sub_pos.mpr ht1)]
-      obtain ⟨v, hv⟩ := Completion.denseRange_coe.exists_mem_open hOopen hOne
-      refine ⟨v, show ‖(v : Completion V) - xh‖ ^ 2 + ‖xh‖ ≤ g (v : Completion V) from le_of_lt hv.1, ?_⟩
-      have hd : ‖(v : Completion V) - (1 + t) • xh‖ < t := by
-        have h := hv.2
-        rwa [Metric.mem_ball, dist_eq_norm] at h
-      have hnorm : ‖(v : Completion V)‖ ≤
-          ‖(v : Completion V) - (1 + t) • xh‖ + ‖(1 + t) • xh‖ := by
-        have h := norm_add_le ((v : Completion V) - (1 + t) • xh) ((1 + t) • xh)
-        rwa [sub_add_cancel] at h
-      rw [Completion.norm_coe, norm_smul, Real.norm_eq_abs,
-        abs_of_pos (by linarith : (0 : ℝ) < 1 + t)] at hnorm
-      nlinarith
-    obtain ⟨v1, hv1, -⟩ := hnear 1 one_pos
-    obtain ⟨v0, ⟨hv0K, hv0min⟩, -⟩ := H K ⟨v1, hv1⟩ hKclosed hKconv
-    have hv0C : ‖(v0 : Completion V) - xh‖ ^ 2 + ‖xh‖ ≤ g (v0 : Completion V) := hv0K
-    have hne : (v0 : Completion V) - xh ≠ 0 := sub_ne_zero.mpr (hx' v0)
-    have hpos : 0 < ‖(v0 : Completion V) - xh‖ ^ 2 := pow_pos (norm_pos_iff.mpr hne) 2
-    have hgv := hgle (v0 : Completion V)
-    rw [Completion.norm_coe] at hgv
-    have hbig : ‖xh‖ < ‖v0‖ := by linarith
-    obtain ⟨v2, hv2K, hv2⟩ := hnear (‖v0‖ - ‖xh‖) (sub_pos.mpr hbig)
-    have hmin := hv0min v2 hv2K
-    linarith
-  exact ((Completion.isUniformInducing_coe V).completeSpace_congr hsurj).mpr inferInstance
-
-end OMA.MO461691
-
 theorem OMA.solution : type_of% @OMA.S_mo_461691.main := by
-  exact OMA.MO461691.main'
+  intro V _ _ h
+  let e : V →ₗᵢ[ℝ] Completion V := Completion.toComplₗᵢ
+  apply ((Completion.isUniformInducing_coe V).completeSpace_congr ?_).mpr inferInstance
+  intro z
+  by_contra hz
+  have hz0 : z ≠ 0 := by
+    intro h0
+    apply hz
+    exact ⟨0, by simp [h0]⟩
+  have hn : 0 < ‖z‖ := norm_pos_iff.mpr hz0
+  obtain ⟨g, hg, hgz⟩ := exists_dual_vector'' ℝ z
+  change g z = ‖z‖ at hgz
+  have hg_le (w : Completion V) : g w ≤ ‖w‖ := by
+    calc
+      g w ≤ ‖g w‖ := by rw [Real.norm_eq_abs]; exact le_abs_self _
+      _ ≤ ‖g‖ * ‖w‖ := g.le_opNorm w
+      _ ≤ ‖w‖ := by nlinarith [mul_le_mul_of_nonneg_right hg (norm_nonneg w)]
+  let K : Set V := {v | ‖e v - z‖ ≤ 2 * (g (e v) - ‖z‖)}
+  have hd : DenseRange e := Completion.denseRange_coe
+  have hnear (ε : ℝ) (hε : 0 < ε) : ∃ v ∈ K, ‖v‖ < ‖z‖ + ε := by
+    let U : Set (Completion V) :=
+      {w | ‖w - z‖ < 2 * (g w - ‖z‖)} ∩ {w | ‖w‖ < ‖z‖ + ε}
+    have hU : IsOpen U := (isOpen_lt (by fun_prop) (by fun_prop)).inter
+      (isOpen_lt (by fun_prop) continuous_const)
+    let t : ℝ := ε / (2 * ‖z‖)
+    have ht : 0 < t := by dsimp [t]; positivity
+    have ht' : t * ‖z‖ = ε / 2 := by
+      dsimp [t]
+      field_simp [ne_of_gt hn] <;> ring
+    let w : Completion V := z + t • z
+    have hw : w ∈ U := by
+      change ‖w - z‖ < 2 * (g w - ‖z‖) ∧ ‖w‖ < ‖z‖ + ε
+      have hsub : w - z = t • z := by dsimp [w]; abel
+      constructor
+      · rw [hsub, norm_smul, Real.norm_eq_abs, abs_of_pos ht]
+        change t * ‖z‖ < 2 * (g (z + t • z) - ‖z‖)
+        rw [map_add, map_smul, smul_eq_mul, hgz]
+        rw [ht']
+        linarith
+      · calc
+          ‖w‖ ≤ ‖z‖ + ‖t • z‖ := norm_add_le _ _
+          _ < ‖z‖ + ε := by
+            rw [norm_smul, Real.norm_eq_abs, abs_of_pos ht, ht']
+            linarith
+    obtain ⟨v, hv⟩ := hd.exists_mem_open hU ⟨w, hw⟩
+    change ‖e v - z‖ < 2 * (g (e v) - ‖z‖) ∧ ‖e v‖ < ‖z‖ + ε at hv
+    exact ⟨v, hv.1.le, by simpa only [e.norm_map] using hv.2⟩
+  have hclosed : IsClosed K := isClosed_le
+    (continuous_norm.comp (e.continuous.sub continuous_const))
+    (continuous_const.mul ((g.continuous.comp e.continuous).sub continuous_const))
+  have hconv : Convex ℝ K := by
+    intro x hx y hy a b ha hb hab
+    change ‖e x - z‖ ≤ 2 * (g (e x) - ‖z‖) at hx
+    change ‖e y - z‖ ≤ 2 * (g (e y) - ‖z‖) at hy
+    change ‖e (a • x + b • y) - z‖ ≤ 2 * (g (e (a • x + b • y)) - ‖z‖)
+    simp only [map_add, map_smul, smul_eq_mul]
+    have heq : a • e x + b • e y - z = a • (e x - z) + b • (e y - z) := by
+      rw [smul_sub, smul_sub]
+      have hf : a • z + b • z = z := by rw [← add_smul, hab, one_smul]
+      calc
+        a • e x + b • e y - z = a • e x + b • e y - (a • z + b • z) := by rw [hf]
+        _ = _ := by abel
+    rw [heq]
+    calc
+      _ ≤ ‖a • (e x - z)‖ + ‖b • (e y - z)‖ := norm_add_le _ _
+      _ = a * ‖e x - z‖ + b * ‖e y - z‖ := by
+        simp [norm_smul, Real.norm_eq_abs, abs_of_nonneg ha, abs_of_nonneg hb]
+      _ ≤ _ := by
+        nlinarith [mul_le_mul_of_nonneg_left hx ha, mul_le_mul_of_nonneg_left hy hb,
+          congrArg (fun r : ℝ => r * ‖z‖) hab]
+  obtain ⟨v, hv, _⟩ := hnear 1 zero_lt_one
+  obtain ⟨x, hx, _⟩ := h K ⟨v, hv⟩ hclosed hconv
+  have hxnorm : ‖x‖ ≤ ‖z‖ := by
+    by_contra hn'
+    obtain ⟨y, hy, hyl⟩ := hnear (‖x‖ - ‖z‖) (by linarith)
+    linarith [hx.2 y hy]
+  have hbound := hg_le (e x)
+  rw [e.norm_map] at hbound
+  have hxK : ‖e x - z‖ ≤ 2 * (g (e x) - ‖z‖) := hx.1
+  have he : ‖e x - z‖ = 0 := by
+    linarith [norm_nonneg (e x - z)]
+  apply hz
+  exact ⟨x, sub_eq_zero.mp (norm_eq_zero.mp he)⟩

@@ -1,26 +1,21 @@
 import OMAStatements.S_mo_307504
-import Mathlib.Analysis.Convex.Basic
-import Mathlib.Data.Real.Basic
-import Mathlib.Tactic.NormNum
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_307504.main) := by
   intro h
-  have hconv := h 2 1 (by norm_num) (by norm_num)
-  let x : Fin 2 → Fin 1 → ℝ := fun i _ => if i = 0 then 0 else 1
-  let y : Fin 2 → Fin 1 → ℝ := fun i _ => if i = 0 then 1 else 0
+  let x : Fin 2 → Fin 1 → ℝ := fun i _ => i.val
   have hx : Function.Injective x := by
     intro i j hij
-    have h0 := congrFun hij 0
-    fin_cases i <;> fin_cases j <;> simp [x] at h0 ⊢
-  have hy : Function.Injective y := by
+    apply Fin.ext
+    have hval : (i.val : ℝ) = (j.val : ℝ) := congrFun hij 0
+    exact_mod_cast hval
+  have hy : Function.Injective (-x) := by
     intro i j hij
-    have h0 := congrFun hij 0
-    fin_cases i <;> fin_cases j <;> simp [y] at h0 ⊢
-  have hz : Function.Injective (((1 / 2 : ℝ) • x) + ((1 / 2 : ℝ) • y)) :=
-    hconv hx hy (by norm_num) (by norm_num) (by norm_num)
-  have heq : (((1 / 2 : ℝ) • x) + ((1 / 2 : ℝ) • y)) 0 =
-      (((1 / 2 : ℝ) • x) + ((1 / 2 : ℝ) • y)) 1 := by
-    ext k
-    simp [x, y]
-  have h01 : (0 : Fin 2) = 1 := hz heq
-  exact absurd h01 (by decide)
+    apply hx
+    exact neg_injective (show -(x i) = -(x j) from hij)
+  have hc := h 2 1 (by decide) (by decide)
+  letI : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
+  have hm := hc.midpoint_mem (x := x) (y := -x) hx hy
+  rw [midpoint_eq_smul_add, add_neg_cancel, smul_zero] at hm
+  have hz : Function.Injective (0 : Fin 2 → Fin 1 → ℝ) := hm
+  have heq : (0 : Fin 2) = 1 := hz rfl
+  exact (by decide : (0 : Fin 2) ≠ 1) heq

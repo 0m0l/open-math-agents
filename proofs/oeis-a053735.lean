@@ -4,7 +4,7 @@ import OMAStatements.S_oeis_a053735
 -- Upstream: formal-conjectures statements/oeis-a053735.lean:0 (declaration OMA.S_oeis_a053735.main)
 -- Credit: @agchua (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
--- Idea: a(n) = n % 3 + a(n / 3), hence by induction on m: a(3^m + j) = 1 + a(j) for j < 3^m
+-- Idea: pad the base-three digits with zeroes, then append one: a(3^m + j) = 1 + a(j) for j < 3^m
 -- (adding 3^m to a number below 3^m puts one new digit 1 in front). The row starts are
 -- 1 + 2 + 6 + ... + 2*3^(k-1) = 3^k. For the convergence take K = n + 1.
 
@@ -12,33 +12,17 @@ namespace FS5A053735
 
 open OMA.S_oeis_a053735
 
-theorem s (n : ℕ) : a n = n % 3 + a (n / 3) := by
-  rcases Nat.eq_zero_or_pos n with h | h
-  · subst h
-    simp
-  · unfold a
-    rw [Nat.digits_def' (by norm_num : 1 < 3) h, List.sum_cons]
-
-theorem t (m : ℕ) : ∀ j : ℕ, j < 3 ^ m → a (3 ^ m + j) = 1 + a j := by
-  induction m with
-  | zero =>
-    simp only [pow_zero]
-    intro j hj
-    obtain rfl : j = 0 := by omega
-    simp [a]
-  | succ m ih =>
-    intro j hj
-    rw [pow_succ] at hj ⊢
-    have h := s (3 ^ m * 3 + j)
-    rw [show (3 ^ m * 3 + j) % 3 = j % 3 by omega,
-      show (3 ^ m * 3 + j) / 3 = 3 ^ m + j / 3 by omega,
-      ih (j / 3) (by omega)] at h
-    have := s j
-    omega
+theorem t (m j : ℕ) (hj : j < 3 ^ m) : a (3 ^ m + j) = 1 + a j := by
+  have e := Nat.digits_append_zeroes_append_digits (b := 3) (n := j) (m := 1)
+    (k := m - (Nat.digits 3 j).length) (by decide) (by decide)
+  rw [Nat.add_sub_of_le ((Nat.digits_length_le_iff (b := 3) (k := m) (by decide) j).2 hj), mul_one, add_comm j] at e
+  unfold a
+  rw [← e]
+  simp [add_comm]
 
 theorem r (k : ℕ) : rowStart (k + 1) = 3 ^ k := by
   induction k with
-  | zero => simp [rowStart, Finset.sum_range_succ]; rfl
+  | zero => simp [rowStart]; rfl
   | succ k ih =>
     unfold rowStart at ih ⊢
     rw [Finset.sum_range_succ, ih]

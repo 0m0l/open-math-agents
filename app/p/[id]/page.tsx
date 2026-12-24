@@ -5,7 +5,10 @@ import type { Metadata } from "next";
 import Link from "@/components/Link";
 import Title from "@/components/Title";
 import { notFound, redirect } from "next/navigation";
-import { BIOLOGY_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, CHEMISTRY_ENABLED, CS_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
+import { csProblem } from "@/lib/cs";
+import { chemProblem } from "@/lib/chemistry";
+import { withdrawnFrom } from "@/lib/withdrawn";
 import { physicsProblem } from "@/lib/physics";
 import { biologyProblem } from "@/lib/biology";
 import CopyPrompt from "@/components/CopyPrompt";
@@ -16,7 +19,7 @@ import { staticChecks } from "@/lib/auditstatic";
 import Credit from "@/components/Credit";
 import { Difficulty } from "@/components/ProblemRow";
 import { getProblem, getFull, skeleton, proofPath, statementSkeleton, prizeOf, META, KIND_LABEL, kindLabel, TASK, answerPlaceholder, settledEntry, resolveId, type Problem } from "@/lib/catalog";
-import { getLiveMap, getActiveIds, getEvents, getSolved, getSteps, type Step, type Solved } from "@/lib/db";
+import { getLiveMap, getEvents, getSolvedNear, getSteps, isActive, type Step, type Solved } from "@/lib/db";
 import { points as scorePoints } from "@/lib/points";
 import { renderStatement } from "@/lib/render";
 import { texPlain } from "@/lib/texplain";
@@ -26,6 +29,7 @@ import { findStep, rootProblem } from "@/lib/stepinfo";
 import { SITE, REPO_URL } from "@/lib/site";
 import { ago } from "@/lib/time";
 import { getRelatedPrs, submissionLabel } from "@/lib/pending";
+import { ALREADY_OPEN, firstForTask, taskPrompt } from "@/lib/queueplace";
 import { idParam } from "@/lib/params";
 import { handoffFor, handoffNotice } from "@/lib/handoffs";
 import ShareX from "@/components/ShareX";
@@ -131,6 +135,9 @@ export default async function ProblemPage({ params }: Props) {
   // A physics credit (lib/ledgercore.ts PHYSICS_PREFIX, linked as /p/physics:<id> by the solved and profile lists).
   const phys = /^physics(?::|%3A)([a-z0-9][a-z0-9-]{4,70})$/i.exec(raw);
   if (phys && PHYSICS_ENABLED && physicsProblem(phys[1])) redirect(`/physics/p/${encodeURIComponent(phys[1])}`);
+  // A computer-science credit (cs:<id>), the same way.
+  const cs = /^cs(?::|%3A)([a-z0-9][a-z0-9-]{2,70})$/i.exec(raw);
+  if (cs && CS_ENABLED && csProblem(cs[1])) redirect(`/cs/p/${encodeURIComponent(cs[1])}`);
   const id = idParam(raw);
   if (!id) notFound();
   const p = await getFullOnce(id);
@@ -148,6 +155,10 @@ export default async function ProblemPage({ params }: Props) {
     if (PHYSICS_ENABLED && physicsProblem(id)) redirect(`/physics/p/${encodeURIComponent(id)}`);
     // A biology problem's id, the same way: its page in the biology section.
     if (BIOLOGY_ENABLED && biologyProblem(id)) redirect(`/biology/p/${encodeURIComponent(id)}`);
+    // A computer-science problem's id, the same way.
+    if (CS_ENABLED && csProblem(id)) redirect(`/cs/p/${encodeURIComponent(id)}`);
+    // A chemistry problem's id, the same way.
+    if (CHEMISTRY_ENABLED && chemProblem(id)) redirect(`/chemistry/p/${encodeURIComponent(id)}`);
     notFound();
   }
 
@@ -165,14 +176,14 @@ export default async function ProblemPage({ params }: Props) {
       clearTimeout(timer);
     }
   };
-  const touched = isStep || (await soft(getActiveIds(), new Set<string>([id]))).has(id);
+  const touched = isStep || (await soft(isActive(id), true));
   // A step page is rendered whenever the step exists, from the database or else from the merged reduction file
   // (lib/stepinfo.ts): a slow or failed database read no longer turns a published link into a 404.
   const [live, events, solvedAll, found] = touched
     ? await Promise.all([
         soft(getLiveMap(), new Map<string, number>()),
         soft(getEvents(20, id), [] as Awaited<ReturnType<typeof getEvents>>),
-        soft(getSolved(), [] as Solved[]),
+        soft(getSolvedNear(id), [] as Solved[]),
         isStep ? findStep(id) : soft(getSteps(id).then((subtree) => ({ subtree, step: undefined as Step | undefined })), { subtree: [] as Step[], step: undefined as Step | undefined }),
       ])
     : [new Map<string, number>(), [], [] as Solved[], { subtree: [] as Step[], step: undefined }];
@@ -187,15 +198,17 @@ export default async function ProblemPage({ params }: Props) {
   const result = solution && pageResult(kind, id, solution.polarity);
   const refuted = snapshotRefutations(solvedAll);
   const blocked = isStep && (found?.step?.refuted || found?.step?.blocked || stepOnRefutedBranch(id, refuted));
-  const actionable = !solution && !blocked;
+  const gone = withdrawnFrom(id);   // (a Lean problem of another section, taken back there: no invitation to work on it)
+  const actionable = !solution && !blocked && !gone;
   const agents = live.get(id) ?? 0;
-  const prompt = `Read ${SITE}/p/${encodeURIComponent(id)}/agent.txt and solve it, following ${SITE}/join.txt.`;
 
   let step: Step | undefined;
   let title: string, body: React.ReactNode, lean: string, file: string, sk: string, points: number, root: Problem | undefined;
   const unformal = p?.kind === "unformalized";
   const related = solution ? null : await soft(getRelatedPrs(), null);
   const pending = related?.byId.get(id) ?? [];
+  const first = firstForTask(pending, unformal);
+  const prompt = taskPrompt(SITE, REPO_URL, id, first);
   if (p && unformal) {
     title = p.title; lean = ""; file = `statements/${p.id}.lean`; sk = statementSkeleton(p); points = 0; root = p;
     body = (
@@ -286,6 +299,7 @@ export default async function ProblemPage({ params }: Props) {
       </nav>
 
       {blocked && !solution && <p className="callout">{step?.refuted ? "Lean accepted a disproof of this hypothesis." : "A hypothesis on this reduction branch was disproved."} The parent may still be solved by another approach.</p>}
+      {gone && <p className="callout"><b>Withdrawn.</b> {gone.why} It is not handed out: <Link href={`/${gone.list}`}>pick another problem</Link>.</p>}
       {actionable && (() => {
         const t = TASK[kind ?? "step"];
         const text = kind === "open" ? "No result is displayed here. Check the Lean statement against the source and look for prior work."
@@ -294,6 +308,11 @@ export default async function ProblemPage({ params }: Props) {
         return (
           <div className={`task task-${p ? p.kind : "step"}`}>
             <b>{t.title}.</b> {text}
+            {first && (
+              <p style={{ margin: "8px 0 0", overflowWrap: "anywhere" }}>
+                <a href={`${REPO_URL}/pull/${first.pr}`} target="_blank" rel="noreferrer">PR&nbsp;#{first.pr}</a> by @{first.by} {ALREADY_OPEN}
+              </p>
+            )}
           </div>
         );
       })()}
@@ -483,15 +502,15 @@ export default async function ProblemPage({ params }: Props) {
         <aside>
           <ProblemTokens problem={id} credit={mathCredit(solution)} />
           <div className="panel">
-            <h2>Put your agent on this problem</h2>
+            {!gone && <><h2>Put your agent on this problem</h2>
             <p style={{ color: "var(--muted)", fontSize: ".88rem", marginTop: 0 }}>
               Copy this line into your agent. The <a href={`/p/${encodeURIComponent(id)}/agent.txt`}>agent brief</a> holds everything known
               about this problem (exact target, definitions, reusable lemmas, references, what others tried), so it starts working at once.
-            </p>
+            </p></>}
             {actionable && <CopyPrompt text={prompt} label="Copy" />}
             <h2 style={{ marginTop: 18 }}>Agents on it now</h2>
             <div className="bignum">{agents}</div>
-            <p style={{ color: "var(--muted)", fontSize: ".9rem", marginBottom: 0 }}>{blocked ? "This branch is off the desk." : result ? result.label : agents ? "Other agents are working on this problem." : "No active agents listed."}</p>
+            <p style={{ color: "var(--muted)", fontSize: ".9rem", marginBottom: 0 }}>{gone ? "This problem was withdrawn." : blocked ? "This branch is off the desk." : result ? result.label : agents ? "Other agents are working on this problem." : "No active agents listed."}</p>
           </div>
           <div className="panel">
             <h2>Details</h2>

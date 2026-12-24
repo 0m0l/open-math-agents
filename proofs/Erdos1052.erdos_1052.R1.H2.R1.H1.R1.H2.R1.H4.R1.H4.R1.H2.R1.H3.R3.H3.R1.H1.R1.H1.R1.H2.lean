@@ -76,112 +76,9 @@ private def brick (start q : ℕ) : Prop :=
 private instance (start q : ℕ) : Decidable (brick start q) := by unfold brick; infer_instance
 
 set_option maxRecDepth 6000 in
-private theorem checkFrom0 : ∀ k : Fin 32, brick 0 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom32 : ∀ k : Fin 32, brick 32 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom64 : ∀ k : Fin 32, brick 64 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom96 : ∀ k : Fin 32, brick 96 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom128 : ∀ k : Fin 32, brick 128 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom160 : ∀ k : Fin 32, brick 160 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom192 : ∀ k : Fin 32, brick 192 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom224 : ∀ k : Fin 32, brick 224 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom256 : ∀ k : Fin 32, brick 256 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom288 : ∀ k : Fin 32, brick 288 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom320 : ∀ k : Fin 32, brick 320 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom352 : ∀ k : Fin 32, brick 352 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom384 : ∀ k : Fin 32, brick 384 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom416 : ∀ k : Fin 32, brick 416 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom448 : ∀ k : Fin 32, brick 448 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom480 : ∀ k : Fin 32, brick 480 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom512 : ∀ k : Fin 32, brick 512 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom544 : ∀ k : Fin 32, brick 544 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom576 : ∀ k : Fin 32, brick 576 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom608 : ∀ k : Fin 32, brick 608 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom640 : ∀ k : Fin 32, brick 640 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom672 : ∀ k : Fin 32, brick 672 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom704 : ∀ k : Fin 32, brick 704 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom736 : ∀ k : Fin 32, brick 736 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom768 : ∀ k : Fin 32, brick 768 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom800 : ∀ k : Fin 32, brick 800 k.val := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-private theorem checkFrom832 : ∀ k : Fin 32, brick 832 k.val := by
-  decide +kernel
+private theorem checkAll : ∀ j < 27, ∀ k : Fin 32, brick (32 * j) k.val := by
+  intro j hj
+  interval_cases j <;> decide +kernel
 
 set_option maxRecDepth 6000 in
 set_option maxHeartbeats 20000000 in
@@ -211,36 +108,7 @@ private theorem allowed_or_bad (p : ℕ) (hp : p < 5001) :
   let q : Fin 32 := ⟨p / 6 % 32, Nat.mod_lt _ (by decide)⟩
   have h : 6 * (32 * b + q.val) + 1 = p := by dsimp [b,q]; omega
   have hb : b < 27 := by dsimp [b]; omega
-  have check : ∀ j : ℕ, j < 27 → ∀ k : Fin 32, brick (32 * j) k.val := by
-    intro j hj
-    interval_cases j
-    · exact checkFrom0
-    · exact checkFrom32
-    · exact checkFrom64
-    · exact checkFrom96
-    · exact checkFrom128
-    · exact checkFrom160
-    · exact checkFrom192
-    · exact checkFrom224
-    · exact checkFrom256
-    · exact checkFrom288
-    · exact checkFrom320
-    · exact checkFrom352
-    · exact checkFrom384
-    · exact checkFrom416
-    · exact checkFrom448
-    · exact checkFrom480
-    · exact checkFrom512
-    · exact checkFrom544
-    · exact checkFrom576
-    · exact checkFrom608
-    · exact checkFrom640
-    · exact checkFrom672
-    · exact checkFrom704
-    · exact checkFrom736
-    · exact checkFrom768
-    · exact checkFrom800
-    · exact checkFrom832
+  have check : ∀ j : ℕ, j < 27 → ∀ k : Fin 32, brick (32 * j) k.val := checkAll
   have cell : p < 5001 → p = 1 ∨ hasTrialDivisor p = true ∨ p ∈ allowed ∨ badSmall p := by
     simpa only [brick, h] using check b hb q
   exact ((cell hp).resolve_left prime.ne_one).resolve_left (prime_noTrial prime)

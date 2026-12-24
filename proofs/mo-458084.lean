@@ -2,279 +2,229 @@ import OMAStatements.S_mo_458084
 
 open OMA.S_mo_458084
 
-namespace OMA.S_mo_458084
+namespace OMA.P_mo_458084
 
-/-- A tree node carries an ordinal label and a small indexed family of children.
-Membership is immediate occurrence as a child, with equality of trees. -/
-private inductive Tree : Type 1
-  | node : Ordinal.{0} → (I : Type) → (I → Tree) → Tree
+inductive Obj : Type 1
+  | atom : Ordinal.{0} → Obj
+  | node (α : Type) (f : α → Obj) : Obj
 
-private def Tree.label : Tree → Ordinal.{0}
-  | .node a _ _ => a
+def idx : Obj → Type
+  | .atom _ => Empty
+  | .node α _ => α
 
-private def Tree.Index : Tree → Type
-  | .node _ I _ => I
+def child : (o : Obj) → idx o → Obj
+  | .atom _, i => Empty.elim i
+  | .node _ f, i => f i
 
-private def Tree.child : (x : Tree) → x.Index → Tree
-  | .node _ _ f => f
+def E (z a : Obj) : Prop := ∃ i : idx a, child a i = z
 
-private def memTree (x y : Tree) : Prop := ∃ i, y.child i = x
+noncomputable def C : Obj → Obj
+  | .atom a => .atom a
+  | .node α f => by
+    classical
+    exact if h : Nonempty α then f (Classical.choice h) else .node α f
 
-private def emptyTree (a : Ordinal.{0}) : Tree := .node a Empty Empty.elim
+def step (o : Obj) : Obj := .node (Option (idx o)) (fun i => i.elim o (child o))
 
-private noncomputable def chooseTree (x : Tree) : Tree := by
-  classical
-  exact if h : Nonempty x.Index then x.child (Classical.choice h) else x
+def num : ℕ → Obj
+  | 0 => .node Empty Empty.elim
+  | n+1 => step (num n)
 
-private def restrictTree (a : Tree) (P : a.Index → Prop) : Tree :=
-  .node 0 {i // P i} (fun i => a.child i.val)
+@[simp] theorem enode (z : Obj) (α : Type) (f : α → Obj) :
+    E z (.node α f) ↔ ∃ i, f i = z := Iff.rfl
 
-private theorem mem_restrictTree (a : Tree) (P : a.Index → Prop) (z : Tree) :
-    memTree z (restrictTree a P) ↔ ∃ i, P i ∧ a.child i = z := by
-  constructor
-  · rintro ⟨⟨i, hi⟩, hz⟩
-    exact ⟨i, hi, hz⟩
-  · rintro ⟨i, hi, hz⟩
-    exact ⟨⟨i, hi⟩, hz⟩
+@[simp] theorem eatom (z : Obj) (t : Ordinal.{0}) : ¬ E z (.atom t) :=
+  fun ⟨i, _⟩ => Empty.elim i
 
-private def successorTree (a : Tree) : Tree :=
-  .node 0 (Option a.Index) (fun i => i.elim a a.child)
-
-private theorem mem_successorTree (a z : Tree) :
-    memTree z (successorTree a) ↔ memTree z a ∨ z = a := by
-  constructor
-  · rintro ⟨i, hi⟩
-    cases i with
-    | none => exact Or.inr hi.symm
-    | some i => exact Or.inl ⟨i, hi⟩
-  · rintro (⟨i, hi⟩ | h)
-    · exact ⟨some i, hi⟩
-    · exact ⟨none, h.symm⟩
-
-private def numerals : ℕ → Tree
-  | 0 => emptyTree 0
-  | n + 1 => successorTree (numerals n)
-
-private theorem memTree_wf : WellFounded memTree := by
-  constructor
-  intro x
-  induction x with
-  | node a I f ih =>
-    apply Acc.intro
+theorem acc (a : Obj) : Acc E a := by
+  induction a with
+  | atom a => exact Acc.intro _ (fun y h => (eatom y a h).elim)
+  | node α f ih =>
+    refine Acc.intro _ ?_
     rintro y ⟨i, rfl⟩
     exact ih i
 
-private theorem treeModel : Models memTree chooseTree := by
+theorem model : Models E C := by
   classical
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact ⟨emptyTree 0, fun z ⟨i, _⟩ => i.elim⟩
+  constructor
+  · exact ⟨.atom 0, fun z => eatom z 0⟩
   · intro x y
-    refine ⟨.node 0 Bool (fun b => if b then y else x), ?_⟩
+    refine ⟨.node Bool (fun b => if b then x else y), ?_⟩
     intro z
+    simp only [enode]
     constructor
-    · rintro ⟨b, hb⟩
-      cases b with
-      | false => exact Or.inl hb.symm
-      | true => exact Or.inr hb.symm
+    · rintro ⟨b, rfl⟩
+      cases b <;> simp
     · rintro (rfl | rfl)
-      · exact ⟨false, rfl⟩
       · exact ⟨true, rfl⟩
+      · exact ⟨false, rfl⟩
   · intro a
-    refine ⟨.node 0 (Σ i : a.Index, (a.child i).Index)
-      (fun ij => (a.child ij.1).child ij.2), ?_⟩
+    refine ⟨.node (Σ i : idx a, idx (child a i)) (fun i => child (child a i.1) i.2), ?_⟩
+    intro z
+    simp only [enode]
+    constructor
+    · rintro ⟨⟨i,j⟩, h⟩
+      exact ⟨child a i, ⟨i,rfl⟩, ⟨j,h⟩⟩
+    · rintro ⟨_, ⟨i,rfl⟩, ⟨j,h⟩⟩
+      exact ⟨⟨i,j⟩,h⟩
+  · refine ⟨.node ℕ num, ⟨num 0, ⟨(0 : ℕ),rfl⟩, ?_⟩, ?_⟩
+    · rintro z ⟨i,h⟩
+      exact Empty.elim i
+    · rintro x ⟨n,rfl⟩
+      change ℕ at n
+      refine ⟨num (n+1), ⟨n+1,rfl⟩, fun z => ?_⟩
+      change E z (step (num n)) ↔ _
+      simp only [step,enode]
+      constructor
+      · rintro ⟨i,rfl⟩
+        cases i with
+        | none => exact Or.inr rfl
+        | some j => exact Or.inl ⟨j,rfl⟩
+      · rintro (⟨i,h⟩ | rfl)
+        · exact ⟨some i,h⟩
+        · exact ⟨none,rfl⟩
+  · intro a h
+    obtain ⟨x,hx,hmin⟩ := (show WellFounded E from ⟨acc⟩).has_min {x | E x a} h
+    exact ⟨x,hx,fun z hz hza => hmin z hza hz⟩
+  · intro n p v a
+    refine ⟨.node {i : idx a // p.eval E C (Fin.cons (child a i) v)} (fun i => child a i.1), ?_⟩
     intro z
     constructor
-    · rintro ⟨⟨i, j⟩, hz⟩
-      exact ⟨a.child i, ⟨i, rfl⟩, ⟨j, hz⟩⟩
-    · rintro ⟨y, ⟨i, rfl⟩, ⟨j, hz⟩⟩
-      exact ⟨⟨i, j⟩, hz⟩
-  · refine ⟨.node 0 ℕ numerals, ⟨numerals 0, ⟨(0 : ℕ), rfl⟩, ?_⟩, ?_⟩
-    · rintro z ⟨i, _⟩
-      exact i.elim
-    · intro x hx
-      change ∃ i : ℕ, numerals i = x at hx
-      obtain ⟨i, rfl⟩ := hx
-      exact ⟨numerals (i + 1), ⟨(i + 1 : ℕ), rfl⟩, mem_successorTree (numerals i)⟩
-  · intro a ha
-    obtain ⟨x, hx, hmin⟩ := memTree_wf.has_min {x | memTree x a} ha
-    exact ⟨x, hx, fun z hzx hza => hmin z hza hzx⟩
+    · rintro ⟨⟨i,hi⟩,rfl⟩
+      exact ⟨⟨i,rfl⟩,hi⟩
+    · rintro ⟨⟨i,rfl⟩,hi⟩
+      exact ⟨⟨i,hi⟩,rfl⟩
   · intro n p v a
-    let P := fun z => p.eval memTree chooseTree (Fin.cons z v)
-    refine ⟨restrictTree a (fun i => P (a.child i)), fun z => ?_⟩
-    rw [mem_restrictTree]
-    constructor
-    · rintro ⟨i, hi, rfl⟩
-      exact ⟨⟨i, rfl⟩, hi⟩
-    · rintro ⟨⟨i, rfl⟩, hi⟩
-      exact ⟨i, hi, rfl⟩
-  · intro n p v a
-    let P := fun x y => p.eval memTree chooseTree (Fin.cons x (Fin.cons y v))
-    change (∀ x, memTree x a → ∃ y, P x y) →
-      ∃ b, ∀ x, memTree x a → ∃ y, memTree y b ∧ P x y
+    dsimp only
     intro h
-    have witnesses (i : a.Index) : ∃ y, P (a.child i) y := h _ ⟨i, rfl⟩
-    choose f hf using witnesses
-    refine ⟨.node 0 a.Index f, ?_⟩
-    rintro x ⟨i, rfl⟩
-    exact ⟨f i, ⟨i, rfl⟩, hf i⟩
+    choose f hf using fun i : idx a => h (child a i) ⟨i,rfl⟩
+    refine ⟨.node (idx a) f, ?_⟩
+    rintro x ⟨i,rfl⟩
+    exact ⟨f i,⟨i,rfl⟩,hf i⟩
   · intro a
-    refine ⟨.node 0 (a.Index → Prop) (restrictTree a), ?_⟩
+    refine ⟨.node (idx a → Prop) (fun P => .node {i : idx a // P i} (fun i => child a i.1)), ?_⟩
     intro s hs
-    let P : a.Index → Prop := fun i => memTree (a.child i) s
-    refine ⟨restrictTree a P, ⟨P, rfl⟩, fun z => ?_⟩
-    rw [mem_restrictTree]
+    refine ⟨_, ⟨fun i => E (child a i) s,rfl⟩, ?_⟩
+    intro z
     constructor
-    · rintro ⟨i, hi, rfl⟩
+    · rintro ⟨⟨i,hi⟩,rfl⟩
       exact hi
     · intro hz
-      obtain ⟨i, hi⟩ := hs z hz
-      refine ⟨i, ?_, hi⟩
-      change memTree (a.child i) s
-      rw [hi]
-      exact hz
-  · rintro a ⟨x, i, _⟩
-    have h : Nonempty a.Index := ⟨i⟩
-    refine ⟨Classical.choice h, ?_⟩
-    change a.child (Classical.choice h) = chooseTree a
-    rw [chooseTree, dif_pos h]
+      obtain ⟨i,rfl⟩ := hs z hz
+      exact ⟨⟨i,hz⟩,rfl⟩
   · intro a h
-    have h' : ¬ Nonempty a.Index := fun ⟨i⟩ => h _ ⟨i, rfl⟩
-    exact dif_neg h'
+    cases a with
+    | atom t => obtain ⟨x,hx⟩ := h; exact (eatom x t hx).elim
+    | node α f =>
+      obtain ⟨x,i,rfl⟩ := h
+      have hα : Nonempty α := ⟨i⟩
+      simp only [C,dif_pos hα]
+      exact ⟨Classical.choice hα,rfl⟩
+  · intro a h
+    cases a with
+    | atom => rfl
+    | node α f =>
+      have hn : ¬ Nonempty α := fun ⟨i⟩ => h (f i) ⟨i,rfl⟩
+      simp [C,hn]
 
-private def relabel (e : Ordinal.{0} ≃ Ordinal.{0}) : Tree → Tree
-  | .node a I f => .node (e a) I (fun i => relabel e (f i))
+def map (g : Ordinal.{0} → Ordinal.{0}) : Obj → Obj
+  | .atom a => .atom (g a)
+  | .node α f => .node α (fun i => map g (f i))
 
-private theorem relabel_inverse (e : Ordinal.{0} ≃ Ordinal.{0}) (x : Tree) :
-    relabel e.symm (relabel e x) = x := by
-  induction x with
-  | node a I f ih =>
-    simp only [relabel, Equiv.symm_apply_apply, ih]
+theorem map_inv (g : Ordinal.{0} ≃ Ordinal.{0}) (o : Obj) :
+    map g.symm (map g o) = o := by
+  induction o with
+  | atom a => simp [map]
+  | node α f ih => simp only [map]; congr; funext i; exact ih i
 
-private def treeEquiv (e : Ordinal.{0} ≃ Ordinal.{0}) : Tree ≃ Tree where
-  toFun := relabel e
-  invFun := relabel e.symm
-  left_inv := relabel_inverse e
-  right_inv := relabel_inverse e.symm
+theorem map_inj (g : Ordinal.{0} ≃ Ordinal.{0}) :
+    Function.Injective (map g) :=
+  fun x y h => by simpa only [map_inv] using congrArg (map g.symm) h
 
-private theorem equiv_mem (e : Ordinal.{0} ≃ Ordinal.{0}) (x y : Tree) :
-    memTree (treeEquiv e x) (treeEquiv e y) ↔ memTree x y := by
-  cases y with
-  | node a I f =>
-    change (∃ i : I, treeEquiv e (f i) = treeEquiv e x) ↔ ∃ i : I, f i = x
-    simp only [(treeEquiv e).injective.eq_iff]
+theorem map_surj (g : Ordinal.{0} ≃ Ordinal.{0}) :
+    Function.Surjective (map g) := fun o => ⟨map g.symm o, map_inv g.symm o⟩
 
-private theorem equiv_choose (e : Ordinal.{0} ≃ Ordinal.{0}) (x : Tree) :
-    chooseTree (treeEquiv e x) = treeEquiv e (chooseTree x) := by
-  classical
-  cases x with
-  | node a I f =>
-    by_cases h : Nonempty I
-    · change (if h' : Nonempty I then relabel e (f (Classical.choice h'))
-              else relabel e (.node a I f)) =
-          relabel e (if h' : Nonempty I then f (Classical.choice h')
-              else .node a I f)
-      simp only [dif_pos h]
-    · change (if h' : Nonempty I then relabel e (f (Classical.choice h'))
-              else relabel e (.node a I f)) =
-          relabel e (if h' : Nonempty I then f (Classical.choice h')
-              else .node a I f)
-      simp only [dif_neg h]
+theorem map_mem (g : Ordinal.{0} ≃ Ordinal.{0}) (x y : Obj) :
+    E (map g x) (map g y) ↔ E x y := by
+  cases y <;> simp [map, map_inj g |>.eq_iff]
 
-private theorem term_equiv (e : Ordinal.{0} ≃ Ordinal.{0}) {n : ℕ}
-    (t : Term n) (v : Fin n → Tree) :
-    t.eval chooseTree (treeEquiv e ∘ v) = treeEquiv e (t.eval chooseTree v) := by
+theorem map_C (g : Ordinal.{0} ≃ Ordinal.{0}) (o : Obj) :
+    C (map g o) = map g (C o) := by
+  cases o with
+  | atom => rfl
+  | node α f => by_cases h : Nonempty α <;> simp [C,map,h]
+
+theorem term_map (g : Ordinal.{0} ≃ Ordinal.{0}) {n} (t : Term n) (v : Fin n → Obj) :
+    t.eval C (map g ∘ v) = map g (t.eval C v) := by
   induction t with
   | var => rfl
-  | choose t ih => simp only [Term.eval, ih, equiv_choose]
+  | choose t ih => simp only [Term.eval,ih,map_C]
 
-private theorem cons_equiv (e : Ordinal.{0} ≃ Ordinal.{0}) {n : ℕ}
-    (x : Tree) (v : Fin n → Tree) :
-    Fin.cons (treeEquiv e x) (treeEquiv e ∘ v) = treeEquiv e ∘ Fin.cons x v := by
-  funext i
-  refine Fin.cases ?_ (fun j => ?_) i <;> simp [Function.comp_def]
-
-private theorem formula_equiv (e : Ordinal.{0} ≃ Ordinal.{0}) {n : ℕ}
-    (p : Formula n) (v : Fin n → Tree) :
-    p.eval memTree chooseTree (treeEquiv e ∘ v) ↔ p.eval memTree chooseTree v := by
+theorem form_map (g : Ordinal.{0} ≃ Ordinal.{0}) {n} (p : Formula n) (v : Fin n → Obj) :
+    p.eval E C (map g ∘ v) ↔ p.eval E C v := by
   induction p with
   | falsum => rfl
-  | eq s t => simp only [Formula.eval, term_equiv, (treeEquiv e).injective.eq_iff]
-  | mem s t => simp only [Formula.eval, term_equiv, equiv_mem]
-  | imp p q hp hq => simp only [Formula.eval, hp, hq]
+  | eq s t => simp only [Formula.eval,term_map,(map_inj g).eq_iff]
+  | mem s t => simp only [Formula.eval,term_map,map_mem]
+  | imp p q hp hq => simp only [Formula.eval,hp,hq]
   | all p ih =>
-    change (∀ x, p.eval memTree chooseTree (Fin.cons x (treeEquiv e ∘ v))) ↔
-      ∀ x, p.eval memTree chooseTree (Fin.cons x v)
+    simp only [Formula.eval]
+    have h (x : Obj) : Fin.cons (map g x) (map g ∘ v) = map g ∘ Fin.cons x v := by
+      funext i
+      refine Fin.cases ?_ (fun j => ?_) i <;> simp [Function.comp_def]
     constructor
-    · intro h x
-      have hx := h (treeEquiv e x)
-      rw [cons_equiv] at hx
-      exact (ih (Fin.cons x v)).mp hx
-    · intro h x
-      obtain ⟨y, rfl⟩ := (treeEquiv e).surjective x
-      rw [cons_equiv]
-      exact (ih (Fin.cons y v)).mpr (h y)
+    · intro H x
+      rw [← ih (Fin.cons x v), ← h]
+      exact H _
+    · intro H x
+      obtain ⟨y,rfl⟩ := map_surj g x
+      rw [h,ih]
+      exact H y
 
-/-- The tags occurring in one tree are bounded by a small ordinal supremum. -/
-private noncomputable def bound : Tree → Ordinal.{0}
-  | .node a I f => max a (⨆ i : I, bound (f i))
-
-private theorem relabel_fixed (e : Ordinal.{0} ≃ Ordinal.{0}) (x : Tree)
-    (h : ∀ a ≤ bound x, e a = a) : relabel e x = x := by
-  induction x with
-  | node a I f ih =>
-    have ha : e a = a := h _ (le_max_left _ _)
-    have hf (i : I) : relabel e (f i) = f i :=
-      ih i fun t ht => h t (ht.trans ((Ordinal.le_iSup (fun j => bound (f j)) i).trans
-        (le_max_right _ _)))
-    simp only [relabel, ha, hf]
-
-/-- Two distinct nonempty objects with one common child can be interchanged,
-while all of the finitely many parameters remain fixed. -/
-private theorem swap_outside_parameters {n : ℕ} (v : Fin n → Tree) :
-    ∃ (e : Ordinal.{0} ≃ Ordinal.{0}) (x y : Tree),
-      (∀ i, treeEquiv e (v i) = v i) ∧ x ≠ y ∧ treeEquiv e x = y ∧ treeEquiv e y = x := by
+noncomputable def sw (a b : Ordinal.{0}) : Ordinal.{0} ≃ Ordinal.{0} := by
   classical
-  let b := ⨆ i : Fin n, bound (v i)
-  let a := Order.succ b
-  let c := Order.succ a
-  have ba : b < a := Order.lt_succ _
-  have ac : a < c := Order.lt_succ _
-  let e := Equiv.swap a c
-  have fixed (t : Ordinal.{0}) (ht : t ≤ b) : e t = t :=
-    Equiv.swap_apply_of_ne_of_ne (ht.trans_lt ba).ne (ht.trans_lt (ba.trans ac)).ne
-  have hzero : e 0 = 0 := fixed 0 zero_le
-  have hbase : relabel e (emptyTree 0) = emptyTree 0 := by
-    change Tree.node (e 0) Empty (fun i => relabel e (Empty.elim i)) =
-      Tree.node 0 Empty Empty.elim
-    rw [hzero]
-    exact congrArg (Tree.node 0 Empty) (funext (fun i => i.elim))
-  let singleton := fun t => Tree.node t Unit (fun _ => emptyTree 0)
-  refine ⟨e, singleton a, singleton c, ?_, ?_, ?_, ?_⟩
-  · intro i
-    exact relabel_fixed e _ fun t ht => fixed t (ht.trans (Ordinal.le_iSup _ i))
-  · intro h
-    exact ac.ne (congrArg Tree.label h)
-  · change Tree.node (e a) Unit (fun _ => relabel e (emptyTree 0)) = singleton c
-    have he : e a = c := Equiv.swap_apply_left _ _
-    simp only [singleton, he, hbase]
-  · change Tree.node (e c) Unit (fun _ => relabel e (emptyTree 0)) = singleton a
-    have he : e c = a := Equiv.swap_apply_right _ _
-    simp only [singleton, he, hbase]
+  exact Equiv.swap a b
 
-private theorem no_definable_global_order : ¬ HasDefinableGlobalWellOrder memTree chooseTree := by
-  rintro ⟨n, p, v, hirr, htrans, htotal, _⟩
-  obtain ⟨e, x, y, hv, hne, hxy, hyx⟩ := swap_outside_parameters v
-  have huv : treeEquiv e ∘ v = v := funext hv
-  have h := formula_equiv e p (Fin.cons x (Fin.cons y v))
-  rw [← cons_equiv, ← cons_equiv, hxy, hyx, huv] at h
-  rcases htotal x y hne with hlt | hgt
-  · exact hirr x (htrans x y x hlt (h.mpr hlt))
-  · exact hirr x (htrans x y x (h.mp hgt) hgt)
+theorem bounded (o : Obj) : ∃ t : Ordinal.{0}, ∀ a b, t < a → t < b → map (sw a b) o = o := by
+  classical
+  induction o with
+  | atom t =>
+    exact ⟨t,fun a b ha hb => congrArg Obj.atom (Equiv.swap_apply_of_ne_of_ne ha.ne hb.ne)⟩
+  | node α f ih =>
+    choose t ht using ih
+    refine ⟨⨆ i, t i, fun a b ha hb => ?_⟩
+    simp only [map]
+    congr
+    funext i
+    exact ht i a b ((Ordinal.le_iSup t i).trans_lt ha) ((Ordinal.le_iSup t i).trans_lt hb)
 
-end OMA.S_mo_458084
+end OMA.P_mo_458084
 
-/-- The model with ordinal-labelled trees satisfies the source axioms and rules
-out every parameter-definable global strict total order by an automorphism. -/
+open OMA.P_mo_458084
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_458084.main) := by
-  intro h
-  exact no_definable_global_order (h _ memTree chooseTree treeModel)
+  classical
+  intro H
+  obtain ⟨n,p,v,hirr,htrans,htotal,_⟩ := H Obj E C model
+  choose t ht using fun i => bounded (v i)
+  let a : Ordinal.{0} := (⨆ i, t i) + 1
+  let b : Ordinal.{0} := a + 1
+  have hab : a < b := by simp [b]
+  have hfix (i : Fin n) : map (sw a b) (v i) = v i :=
+    ht i a b ((Ordinal.le_iSup t i).trans_lt (by simp [a])) ((Ordinal.le_iSup t i).trans_lt ((by simp [a] : (⨆ i, t i) < a).trans hab))
+  let x := Obj.atom a
+  let y := Obj.atom b
+  have hxy : x ≠ y := fun h => hab.ne (Obj.atom.inj h)
+  have hx : map (sw a b) x = y := congrArg Obj.atom (Equiv.swap_apply_left a b)
+  have hy : map (sw a b) y = x := congrArg Obj.atom (Equiv.swap_apply_right a b)
+  have hv : map (sw a b) ∘ Fin.cons x (Fin.cons y v) = Fin.cons y (Fin.cons x v) := by
+    funext i
+    refine Fin.cases ?_ (fun j => Fin.cases ?_ (fun k => ?_) j) i
+    · simpa [Function.comp_def] using hx
+    · simpa [Function.comp_def] using hy
+    · simpa [Function.comp_def] using hfix k
+  have hs := form_map (sw a b) p (Fin.cons x (Fin.cons y v))
+  rw [hv] at hs
+  rcases htotal x y hxy with h | h
+  · exact hirr x (htrans x y x h (hs.mpr h))
+  · exact hirr x (htrans x y x (hs.mp h) h)

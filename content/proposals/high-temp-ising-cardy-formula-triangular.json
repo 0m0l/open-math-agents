@@ -1,0 +1,17 @@
+{
+  "id": "high-temp-ising-cardy-formula-triangular",
+  "title": "Cardy's formula for high-temperature Ising spin clusters on triangular lattice",
+  "statement": "Consider the ferromagnetic Ising model on the triangular lattice $\\delta\\mathcal{T}$ (mesh size $\\delta > 0$) at inverse temperature $\\beta \\in (0, \\beta_c)$, where $\\beta_c = \\frac{1}{4}\\log 3$ is the critical inverse temperature. Let $\\Omega \\subset \\mathbb{C}$ be a simply connected domain bounded by a Jordan curve with four marked boundary points $x_1, b, x_2, x_3$ in counterclockwise order, and let $\\Omega_\\delta$ be discrete domains approximating $\\Omega$ with marked boundary sites $x_1^\\delta, b^\\delta, x_2^\\delta, x_3^\\delta$ in counterclockwise order such that $\\partial \\Omega_\\delta \\to \\partial \\Omega$ uniformly as parametrized curves and the marked sites converge to $x_1, b, x_2, x_3$.\n\nUnder the Ising measure $\\mathbf{P}_{\\Omega_\\delta, \\beta}$ on $\\{-1,+1\\}^{\\Omega_\\delta \\cap \\delta\\mathcal{T}}$ with **free boundary conditions**, namely\n$$\\mathbf{P}_{\\Omega_\\delta, \\beta}(\\sigma) = \\frac{1}{Z} \\exp\\Bigl(\\beta \\sum_{zz'} \\sigma_z \\sigma_{z'}\\Bigr),$$\nlet $[x_1^\\delta, b^\\delta] \\leftrightarrow^+ [x_2^\\delta, x_3^\\delta]$ denote the event that a path of $+1$ spins in $\\Omega_\\delta$ connects the counterclockwise boundary arc $[x_1^\\delta, b^\\delta]$ to $[x_2^\\delta, x_3^\\delta]$.\n\nConjecture (Conjecture 1.1 of arXiv:2611.35535): For every $\\beta \\in (0, \\beta_c)$,\n$$\\lim_{\\delta \\to 0} \\mathbf{P}_{\\Omega_\\delta, \\beta}\\bigl([x_1^\\delta, b^\\delta] \\leftrightarrow^+ [x_2^\\delta, x_3^\\delta]\\bigr) = \\frac{|\\Phi_\\Omega(b) - w_1|}{|w_2 - w_1|} = \\frac{\\Gamma(2/3)}{\\Gamma(1/3)^2} \\int_0^{\\varphi(b)} t^{-2/3}(1-t)^{-2/3}\\,dt,$$\nwhere $\\Phi_\\Omega$ is the conformal map from $\\Omega$ onto the equilateral triangle with vertices $w_k = e^{2\\pi i k/3}$ sending $x_k \\mapsto w_k$ ($k=1,2,3$), and $\\varphi(b) \\in [0,1]$ is the conformal cross-ratio parameter of the quadrilateral $(\\Omega; x_1, b, x_2, x_3)$ (with $\\varphi(x_1)=0$, $\\varphi(x_2)=1$).",
+  "why_open": "Stated explicitly as Conjecture 1.1 in Yu Feng (2026), arXiv:2611.35535, where a heuristic strategy is presented and a full rigorous proof is deferred to a forthcoming paper. It is the crossing-probability counterpart of Smirnov's conjecture that high-temperature Ising interfaces converge to $\\mathrm{SLE}_6$. For $\\beta = 0$ (critical site percolation), this is Smirnov's theorem (2001); for $0 \\lt \\beta \\lt \\beta_c = \\frac{1}{4}\\log 3$, no rigorous proof is published.",
+  "references": [
+    "https://arxiv.org/abs/2611.35535"
+  ],
+  "fields": [
+    "Probability"
+  ],
+  "authors": [
+    "Yu Feng"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

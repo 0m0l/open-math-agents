@@ -1,278 +1,171 @@
 import OMAStatements.S_mo_389701
 
 open OMA.S_mo_389701
-open Finset
-open scoped Classical
+open SimpleGraph Filter
+open scoped BigOperators
 
-noncomputable def eF389701 {n : ℕ} (G : SimpleGraph (Fin n)) : Finset (Sym2 (Fin n)) :=
-  univ.filter (fun e => e ∈ G.edgeSet)
+private theorem graphs_card (V : Type*) [Finite V] :
+    Nat.card (SimpleGraph V) = 2 ^ (Nat.card V).choose 2 := by
+  classical
+  letI := Fintype.ofFinite V
+  let E := {e : Sym2 V // ¬ e.IsDiag}
+  let f : SimpleGraph V ≃ Set E :=
+    { toFun := fun G => {e | e.val ∈ G.edgeSet}
+      invFun := fun s => SimpleGraph.fromEdgeSet (Subtype.val '' s)
+      left_inv := by
+        intro G
+        ext a b
+        by_cases h : a = b
+        · subst b; simp
+        · simp [SimpleGraph.fromEdgeSet_adj, h, Sym2.mk_isDiag_iff, Set.mem_setOf_eq] <;> rfl
+      right_inv := by
+        intro s
+        ext e
+        change e.val ∈ (SimpleGraph.fromEdgeSet (Subtype.val '' s)).edgeSet ↔ e ∈ s
+        rw [SimpleGraph.edgeSet_fromEdgeSet]
+        simp [Set.mem_diff, e.property, Sym2.diagSet] }
+  rw [Nat.card_congr f]
+  simp only [Nat.card_eq_fintype_card, Fintype.card_set, E, Sym2.card_subtype_not_diag]
 
-lemma mem_eF389701 {n : ℕ} (G : SimpleGraph (Fin n)) (e : Sym2 (Fin n)) :
-    e ∈ eF389701 G ↔ e ∈ G.edgeSet := by
-  simp [eF389701]
+private theorem pair_bound (n : ℕ) (a b : Fin n) :
+    Nat.card {G : SimpleGraph (Fin n) // ¬ G.Reachable a b} ≤
+      2 ^ ((n-2).choose 2) * 3 ^ (n-2) := by
+  classical
+  by_cases hab : a = b
+  · subst b
+    haveI : IsEmpty {G : SimpleGraph (Fin n) // ¬ G.Reachable a a} :=
+      ⟨fun G => G.property SimpleGraph.Reachable.rfl⟩
+    simp
+  let S : Set (Fin n) := ({a,b} : Set (Fin n))ᶜ
+  have hs : Nat.card S = n-2 := by
+    rw [Nat.card_coe_set_eq, Set.ncard_compl, Set.ncard_pair hab]
+    simp
+  let B := {G : SimpleGraph (Fin n) // ¬ G.Reachable a b}
+  let code (G : B) (x : S) : Fin 3 :=
+    if G.val.Adj a x.val then 0 else if G.val.Adj b x.val then 1 else 2
+  have ha (G : B) (x : S) : code G x = 0 ↔ G.val.Adj a x.val := by
+    by_cases h : G.val.Adj a x.val <;> by_cases k : G.val.Adj b x.val <;> simp [code,h,k]
+  have hb (G : B) (x : S) : code G x = 1 ↔ G.val.Adj b x.val := by
+    by_cases h : G.val.Adj a x.val <;> by_cases k : G.val.Adj b x.val
+    · exact (G.property (h.reachable.trans k.symm.reachable)).elim
+    all_goals simp [code,h,k]
+  let f : B → SimpleGraph S × (S → Fin 3) := fun G => (G.val.induce S, code G)
+  have hinj : Function.Injective f := by
+    intro G H h
+    have hi : G.val.induce S = H.val.induce S := congrArg Prod.fst h
+    have hc : code G = code H := congrArg Prod.snd h
+    have hA (x : S) : G.val.Adj a x.val ↔ H.val.Adj a x.val := by
+      rw [← ha, ← ha, hc]
+    have hB (x : S) : G.val.Adj b x.val ↔ H.val.Adj b x.val := by
+      rw [← hb, ← hb, hc]
+    have hg : ¬ G.val.Adj a b := fun h => G.property h.reachable
+    have hh : ¬ H.val.Adj a b := fun h => H.property h.reachable
+    apply Subtype.ext
+    ext u v
+    have hu : u = a ∨ u = b ∨ u ∈ S := by simp [S]; tauto
+    have hv : v = a ∨ v = b ∨ v ∈ S := by simp [S]; tauto
+    rcases hu with hu | hu | hu <;> rcases hv with hv | hv | hv
+    · rw [hu,hv]; simp
+    · rw [hu,hv]; simp [hg,hh]
+    · rw [hu]; exact hA ⟨_,hv⟩
+    · rw [hu,hv, G.val.adj_comm, H.val.adj_comm]; simp [hg,hh]
+    · rw [hu,hv]; simp
+    · rw [hu]; exact hB ⟨_,hv⟩
+    · rw [hv, G.val.adj_comm, H.val.adj_comm]; exact hA ⟨_,hu⟩
+    · rw [hv, G.val.adj_comm, H.val.adj_comm]; exact hB ⟨_,hu⟩
+    · exact Iff.of_eq (congrArg (fun K : SimpleGraph S => K.Adj ⟨u,hu⟩ ⟨v,hv⟩) hi)
+  calc
+    Nat.card B ≤ Nat.card (SimpleGraph S × (S → Fin 3)) :=
+      Nat.card_le_card_of_injective f hinj
+    _ = _ := by rw [Nat.card_prod, graphs_card, Nat.card_fun, Nat.card_fin, hs]
 
-lemma eF_inj389701 {n : ℕ} {G H : SimpleGraph (Fin n)} (h : eF389701 G = eF389701 H) : G = H := by
-  apply SimpleGraph.edgeSet_injective
-  ext e
-  rw [← mem_eF389701, ← mem_eF389701, h]
-
-lemma nondiag_card389701 (n : ℕ) :
-    (univ.filter (fun a : Sym2 (Fin n) => ¬ a.IsDiag)).card = n.choose 2 := by
-  have h := Sym2.card_subtype_not_diag (α := Fin n)
-  rw [Fintype.card_subtype] at h
-  simpa using h
-
-lemma card_graphs389701 (n : ℕ) :
-    (univ : Finset (SimpleGraph (Fin n))).card = 2 ^ n.choose 2 := by
-  have h1 : (univ : Finset (SimpleGraph (Fin n))).card =
-      ((univ.filter (fun a : Sym2 (Fin n) => ¬ a.IsDiag)).powerset).card := by
-    apply Finset.card_bij (fun G _ => eF389701 G)
-    · intro G _
-      rw [mem_powerset]
-      intro e he
-      rw [mem_filter]
-      refine ⟨mem_univ _, ?_⟩
-      rw [mem_eF389701] at he
-      exact G.not_isDiag_of_mem_edgeSet he
-    · intro G₁ _ G₂ _ h
-      exact eF_inj389701 h
-    · intro t ht
-      rw [mem_powerset] at ht
-      refine ⟨SimpleGraph.fromEdgeSet (t : Set (Sym2 (Fin n))), mem_univ _, ?_⟩
-      ext e
-      rw [mem_eF389701, SimpleGraph.edgeSet_fromEdgeSet]
-      constructor
-      · intro he
-        exact he.1
-      · intro he
-        refine ⟨he, ?_⟩
-        have := ht he
-        rw [mem_filter] at this
-        exact this.2
-  rw [h1, card_powerset, nondiag_card389701]
-
-lemma avoid_card389701 (n : ℕ) (S : Finset (Fin n)) :
-    (univ.filter (fun G : SimpleGraph (Fin n) => ∀ a ∈ S, ∀ b ∉ S, ¬ G.Adj a b)).card
-      * 2 ^ (S.card * (n - S.card)) ≤ 2 ^ n.choose 2 := by
-  set U := univ.filter (fun a : Sym2 (Fin n) => ¬ a.IsDiag) with hU
-  set C : Finset (Sym2 (Fin n)) := (S ×ˢ Sᶜ).image (fun p => s(p.1, p.2)) with hC
-  have hCcard : C.card = S.card * (n - S.card) := by
-    rw [hC, card_image_of_injOn, card_product, card_compl, Fintype.card_fin]
-    rintro ⟨a, b⟩ hp ⟨c, d⟩ hq h
-    simp only [coe_product, Set.mem_prod, mem_coe, mem_compl] at hp hq
-    simp only [Sym2.eq_iff] at h
-    rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact Prod.ext h1 h2
-    · exact absurd (h1 ▸ hp.1) hq.2
-  have hCU : C ⊆ U := by
-    intro e he
-    rw [hC, mem_image] at he
-    obtain ⟨⟨a, b⟩, hp, rfl⟩ := he
-    rw [mem_product, mem_compl] at hp
-    rw [hU, mem_filter, Sym2.mk_isDiag_iff]
-    refine ⟨mem_univ _, ?_⟩
-    intro hab
-    exact hp.2 (by rw [← hab]; exact hp.1)
-  have hinj : (univ.filter (fun G : SimpleGraph (Fin n) => ∀ a ∈ S, ∀ b ∉ S, ¬ G.Adj a b)).card
-      ≤ (powerset (U \ C)).card := by
-    apply Finset.card_le_card_of_injOn (fun G => eF389701 G)
-    · intro G hG
-      rw [coe_filter] at hG
-      simp only [mem_univ, true_and] at hG
-      simp only [coe_powerset, Set.mem_preimage, Set.mem_powerset_iff, coe_subset]
-      intro e he
-      rw [mem_sdiff]
-      constructor
-      · rw [hU, mem_filter]
-        rw [mem_eF389701] at he
-        exact ⟨mem_univ _, G.not_isDiag_of_mem_edgeSet he⟩
-      · intro hec
-        rw [hC, mem_image] at hec
-        obtain ⟨⟨a, b⟩, hp, rfl⟩ := hec
-        rw [mem_product, mem_compl] at hp
-        rw [mem_eF389701, SimpleGraph.mem_edgeSet] at he
-        exact hG a hp.1 b hp.2 he
-    · intro G₁ _ G₂ _ h
-      exact eF_inj389701 h
-  rw [card_powerset] at hinj
-  calc _ ≤ 2 ^ (U \ C).card * 2 ^ (S.card * (n - S.card)) :=
-        Nat.mul_le_mul_right _ hinj
-    _ = 2 ^ n.choose 2 := by
-        rw [← pow_add, ← hCcard, card_sdiff_add_card_eq_card hCU, hU, nondiag_card389701]
-
-lemma small_cut389701 (n : ℕ) (hn : 1 ≤ n) (G : SimpleGraph (Fin n)) (h : ¬ G.Connected) :
-    ∃ S : Finset (Fin n), 1 ≤ S.card ∧ 2 * S.card ≤ n ∧ ∀ a ∈ S, ∀ b ∉ S, ¬ G.Adj a b := by
-  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
-  rw [SimpleGraph.connected_iff] at h
-  have hp : ¬ G.Preconnected := fun hp => h ⟨hp, inferInstance⟩
-  simp only [SimpleGraph.Preconnected, not_forall] at hp
-  obtain ⟨u, v, huv⟩ := hp
-  set S0 : Finset (Fin n) := univ.filter (fun w => G.Reachable u w) with hS0
-  have hu : u ∈ S0 := by simp [hS0]
-  have hv : v ∉ S0 := by simp [hS0, huv]
-  have hcross : ∀ a ∈ S0, ∀ b ∉ S0, ¬ G.Adj a b := by
-    intro a ha b hb hab
-    apply hb
-    simp only [hS0, mem_filter, mem_univ, true_and] at ha ⊢
-    exact ha.trans hab.reachable
-  have h1 : 1 ≤ S0.card := Finset.card_pos.mpr ⟨u, hu⟩
-  have h2 : 1 ≤ S0ᶜ.card := Finset.card_pos.mpr ⟨v, mem_compl.mpr hv⟩
-  rw [card_compl, Fintype.card_fin] at h2
-  by_cases hc : 2 * S0.card ≤ n
-  · exact ⟨S0, h1, hc, hcross⟩
-  · refine ⟨S0ᶜ, ?_, ?_, ?_⟩
-    · rw [card_compl, Fintype.card_fin]; exact h2
-    · rw [card_compl, Fintype.card_fin]; omega
-    · intro a ha b hb hab
-      rw [mem_compl] at ha hb
-      exact hcross b (not_not.mp hb) a ha hab.symm
-
-lemma disc_bound389701 (n : ℕ) (hn : 1 ≤ n) :
-    ((univ.filter (fun G : SimpleGraph (Fin n) => ¬ G.Connected)).card : ℝ) ≤
-      (2:ℝ) ^ n.choose 2 * ∑ k ∈ Icc 1 (n / 2), (n:ℝ) ^ k / (2:ℝ) ^ (k * (n - k)) := by
-  have hsub : (univ.filter (fun G : SimpleGraph (Fin n) => ¬ G.Connected)) ⊆
-      (Icc 1 (n / 2)).biUnion (fun k => (powersetCard k (univ : Finset (Fin n))).biUnion
-        (fun S => univ.filter
-          (fun G : SimpleGraph (Fin n) => ∀ a ∈ S, ∀ b ∉ S, ¬ G.Adj a b))) := by
-    intro G hG
-    rw [mem_filter] at hG
-    obtain ⟨S, h1, h2, h3⟩ := small_cut389701 n hn G hG.2
-    rw [mem_biUnion]
-    refine ⟨S.card, mem_Icc.mpr ⟨h1, by omega⟩, ?_⟩
-    rw [mem_biUnion]
-    refine ⟨S, mem_powersetCard.mpr ⟨subset_univ _, rfl⟩, ?_⟩
-    rw [mem_filter]
-    exact ⟨mem_univ _, h3⟩
-  have h1 := (card_le_card hsub).trans
-    (card_biUnion_le.trans (sum_le_sum fun k _ => card_biUnion_le))
-  have h2 : ((univ.filter (fun G : SimpleGraph (Fin n) => ¬ G.Connected)).card : ℝ) ≤
-      ∑ k ∈ Icc 1 (n / 2), ∑ S ∈ powersetCard k (univ : Finset (Fin n)),
-        ((univ.filter (fun G : SimpleGraph (Fin n) => ∀ a ∈ S, ∀ b ∉ S, ¬ G.Adj a b)).card : ℝ) := by
-    exact_mod_cast h1
-  refine h2.trans ?_
-  rw [Finset.mul_sum]
-  refine sum_le_sum fun k hk => ?_
-  have hk' : ∀ S ∈ powersetCard k (univ : Finset (Fin n)),
-      ((univ.filter (fun G : SimpleGraph (Fin n) => ∀ a ∈ S, ∀ b ∉ S, ¬ G.Adj a b)).card : ℝ)
-        ≤ (2:ℝ) ^ n.choose 2 / (2:ℝ) ^ (k * (n - k)) := by
-    intro S hS
-    rw [mem_powersetCard] at hS
-    have := avoid_card389701 n S
-    rw [hS.2] at this
-    rw [le_div_iff₀ (by positivity)]
-    exact_mod_cast this
-  calc _ ≤ ∑ S ∈ powersetCard k (univ : Finset (Fin n)),
-        (2:ℝ) ^ n.choose 2 / (2:ℝ) ^ (k * (n - k)) := sum_le_sum hk'
-    _ = (n.choose k : ℝ) * ((2:ℝ) ^ n.choose 2 / (2:ℝ) ^ (k * (n - k))) := by
-        rw [sum_const, card_powersetCard, card_univ, Fintype.card_fin, nsmul_eq_mul]
-    _ ≤ (n : ℝ) ^ k * ((2:ℝ) ^ n.choose 2 / (2:ℝ) ^ (k * (n - k))) := by
-        apply mul_le_mul_of_nonneg_right _ (by positivity)
-        exact_mod_cast Nat.choose_le_pow n k
-    _ = _ := by ring
-
-lemma term_bound389701 (n k : ℕ) (hk : k ∈ Icc 1 (n / 2)) :
-    (n:ℝ) ^ k / (2:ℝ) ^ (k * (n - k)) ≤ ((n:ℝ) / (Real.sqrt 2) ^ n) ^ k := by
-  rw [mem_Icc] at hk
-  have hs : (1:ℝ) ≤ Real.sqrt 2 := by
-    rw [Real.one_le_sqrt]; norm_num
-  have h1 : n * k ≤ 2 * (k * (n - k)) := by
-    have : n ≤ 2 * (n - k) := by omega
-    calc n * k ≤ 2 * (n - k) * k := Nat.mul_le_mul_right _ this
-      _ = 2 * (k * (n - k)) := by ring
-  have h2 : ((Real.sqrt 2) ^ n) ^ k ≤ (2:ℝ) ^ (k * (n - k)) := by
-    calc ((Real.sqrt 2) ^ n) ^ k = (Real.sqrt 2) ^ (n * k) := by rw [← pow_mul]
-      _ ≤ (Real.sqrt 2) ^ (2 * (k * (n - k))) := pow_le_pow_right₀ hs h1
-      _ = (2:ℝ) ^ (k * (n - k)) := by
-        rw [pow_mul, Real.sq_sqrt (by norm_num)]
-  rw [div_pow]
-  apply div_le_div_of_nonneg_left (by positivity) (by positivity) h2
-
-lemma disc_prob389701 (n : ℕ) (hn : 1 ≤ n) (hr : (n:ℝ) / (Real.sqrt 2) ^ n ≤ 1) :
-    ((univ.filter (fun G : SimpleGraph (Fin n) => ¬ G.Connected)).card : ℝ) /
-      (2:ℝ) ^ n.choose 2 ≤ (n:ℝ) ^ 2 / (Real.sqrt 2) ^ n := by
-  have hT : (0:ℝ) < (2:ℝ) ^ n.choose 2 := by positivity
-  rw [div_le_iff₀ hT, mul_comm]
-  refine (disc_bound389701 n hn).trans ?_
-  apply mul_le_mul_of_nonneg_left _ hT.le
-  have hr0 : (0:ℝ) ≤ (n:ℝ) / (Real.sqrt 2) ^ n := by positivity
-  calc ∑ k ∈ Icc 1 (n / 2), (n:ℝ) ^ k / (2:ℝ) ^ (k * (n - k))
-      ≤ ∑ k ∈ Icc 1 (n / 2), (n:ℝ) / (Real.sqrt 2) ^ n := by
-        refine sum_le_sum fun k hk => (term_bound389701 n k hk).trans ?_
-        have : k ≠ 0 := by
-          rw [mem_Icc] at hk; omega
-        exact pow_le_of_le_one hr0 hr this
-    _ = ((n / 2 : ℕ) : ℝ) * ((n:ℝ) / (Real.sqrt 2) ^ n) := by
-        rw [sum_const, Nat.card_Icc, nsmul_eq_mul]
-        simp
-    _ ≤ (n:ℝ) * ((n:ℝ) / (Real.sqrt 2) ^ n) := by
-        apply mul_le_mul_of_nonneg_right _ hr0
-        exact_mod_cast Nat.div_le_self n 2
-    _ = (n:ℝ) ^ 2 / (Real.sqrt 2) ^ n := by ring
-
-lemma good_bounds389701 (n : ℕ) :
-    (2:ℝ) ^ n.choose 2 - 2 * ((univ.filter (fun G : SimpleGraph (Fin n) => ¬ G.Connected)).card : ℝ)
-      ≤ (Nat.card {G : SimpleGraph (Fin n) // G.Connected ∧ Gᶜ.Connected} : ℝ) ∧
-    (Nat.card {G : SimpleGraph (Fin n) // G.Connected ∧ Gᶜ.Connected} : ℝ)
-      ≤ (2:ℝ) ^ n.choose 2 := by
-  have hcard : Nat.card {G : SimpleGraph (Fin n) // G.Connected ∧ Gᶜ.Connected} =
-      (univ.filter (fun G : SimpleGraph (Fin n) => G.Connected ∧ Gᶜ.Connected)).card := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  have hT := card_graphs389701 n
-  have hBA : (univ.filter (fun G : SimpleGraph (Fin n) => ¬ Gᶜ.Connected)).card ≤
-      (univ.filter (fun G : SimpleGraph (Fin n) => ¬ G.Connected)).card := by
-    apply card_le_card_of_injOn (fun G => Gᶜ)
-    · intro G hG
-      simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hG ⊢
-      exact hG
-    · intro G₁ _ G₂ _ h
-      exact compl_inj_iff.mp h
-  have hcov : (univ : Finset (SimpleGraph (Fin n))) ⊆
-      (univ.filter (fun G : SimpleGraph (Fin n) => G.Connected ∧ Gᶜ.Connected)) ∪
-        (univ.filter (fun G : SimpleGraph (Fin n) => ¬ G.Connected)) ∪
-        (univ.filter (fun G : SimpleGraph (Fin n) => ¬ Gᶜ.Connected)) := by
-    intro G _
-    simp only [mem_union, mem_filter, mem_univ, true_and]
-    tauto
-  have h1 := (card_le_card hcov).trans
-    ((card_union_le _ _).trans (Nat.add_le_add_right (card_union_le _ _) _))
-  rw [hT] at h1
-  have h2 : (univ.filter (fun G : SimpleGraph (Fin n) => G.Connected ∧ Gᶜ.Connected)).card ≤
-      (univ : Finset (SimpleGraph (Fin n))).card := card_filter_le _ _
-  rw [hT] at h2
-  rw [hcard]
-  constructor
-  · have : (2:ℝ) ^ n.choose 2 ≤
-        ((univ.filter (fun G : SimpleGraph (Fin n) => G.Connected ∧ Gᶜ.Connected)).card : ℝ) +
-        ((univ.filter (fun G : SimpleGraph (Fin n) => ¬ G.Connected)).card : ℝ) +
-        ((univ.filter (fun G : SimpleGraph (Fin n) => ¬ Gᶜ.Connected)).card : ℝ) := by
-      exact_mod_cast h1
-    have h3 : ((univ.filter (fun G : SimpleGraph (Fin n) => ¬ Gᶜ.Connected)).card : ℝ) ≤
-        ((univ.filter (fun G : SimpleGraph (Fin n) => ¬ G.Connected)).card : ℝ) := by
-      exact_mod_cast hBA
-    linarith
-  · exact_mod_cast h2
+private theorem disconnected_bound (n : ℕ) (hn : 0 < n) :
+    ({G : SimpleGraph (Fin n) | ¬ G.Connected} : Set _).ncard ≤
+      n^2 * (2 ^ ((n-2).choose 2) * 3 ^ (n-2)) := by
+  classical
+  letI : Nonempty (Fin n) := ⟨⟨0,hn⟩⟩
+  let s : Fin n × Fin n → Set (SimpleGraph (Fin n)) :=
+    fun p => {G | ¬ G.Reachable p.1 p.2}
+  have hsub : {G : SimpleGraph (Fin n) | ¬ G.Connected} ⊆ ⋃ p, s p := by
+    intro G h
+    simp only [Set.mem_setOf_eq] at h
+    rw [Set.mem_iUnion]
+    by_contra h'
+    apply h
+    constructor
+    intro a b
+    by_contra hab
+    exact h' ⟨(a,b), hab⟩
+  calc
+    _ ≤ (⋃ p, s p).ncard := Set.ncard_le_ncard hsub
+    _ ≤ ∑ p, (s p).ncard := Set.ncard_iUnion_le_of_fintype _
+    _ ≤ ∑ _p : Fin n × Fin n, 2 ^ ((n-2).choose 2) * 3 ^ (n-2) :=
+      Finset.sum_le_sum fun p _ => pair_bound n p.1 p.2
+    _ = _ := by simp [pow_two]
 
 theorem OMA.solution : type_of% @OMA.S_mo_389701.main := by
-  have hs : (1:ℝ) < Real.sqrt 2 := by
-    rw [Real.lt_sqrt (by norm_num)]; norm_num
-  have e2 := tendsto_pow_const_div_const_pow_of_one_lt 2 hs
-  have e1 := tendsto_pow_const_div_const_pow_of_one_lt 1 hs
-  have hlow : Filter.Tendsto
-      (fun n : ℕ => 1 - 2 * ((n:ℝ) ^ 2 / (Real.sqrt 2) ^ n)) Filter.atTop (nhds 1) := by
-    have := (tendsto_const_nhds (x := (1:ℝ))).sub (e2.const_mul 2)
-    simpa using this
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow tendsto_const_nhds ?_ ?_
-  · filter_upwards [Filter.eventually_ge_atTop 1, e1.eventually (gt_mem_nhds (by norm_num : (0:ℝ) < 1))]
-      with n hn hr
-    have hr' : (n:ℝ) / (Real.sqrt 2) ^ n ≤ 1 := by
-      simpa using hr.le
-    have hT : (0:ℝ) < (2:ℝ) ^ n.choose 2 := by positivity
-    have hd := disc_prob389701 n hn hr'
-    rw [div_le_iff₀ hT] at hd
-    have hb := (good_bounds389701 n).1
-    rw [le_div_iff₀ hT]
-    nlinarith
-  · filter_upwards with n
-    have hT : (0:ℝ) < (2:ℝ) ^ n.choose 2 := by positivity
-    rw [div_le_one hT]
-    exact (good_bounds389701 n).2
+  classical
+  let good (n : ℕ) : Set (SimpleGraph (Fin n)) := {G | G.Connected ∧ Gᶜ.Connected}
+  let bad (n : ℕ) : Set (SimpleGraph (Fin n)) := {G | ¬ G.Connected}
+  have hcomp (n : ℕ) : (good n)ᶜ = bad n ∪ (fun G : SimpleGraph (Fin n) => Gᶜ) '' bad n := by
+    ext G
+    change ¬ (G.Connected ∧ Gᶜ.Connected) ↔ ¬ G.Connected ∨ G ∈ (fun H : SimpleGraph (Fin n) => Hᶜ) '' bad n
+    rw [not_and_or]
+    constructor
+    · rintro (h | h)
+      · exact Or.inl h
+      · exact Or.inr ⟨Gᶜ,h,compl_compl G⟩
+    · rintro (h | ⟨H,h,rfl⟩)
+      · exact Or.inl h
+      · exact Or.inr (by simpa [bad] using h)
+  have hbad (n : ℕ) (hn : 0 < n) :
+      (good n)ᶜ.ncard ≤ 2 * (n^2 * (2 ^ ((n-2).choose 2) * 3 ^ (n-2))) := by
+    rw [hcomp]
+    have h := Set.ncard_union_le (bad n) ((fun G : SimpleGraph (Fin n) => Gᶜ) '' bad n)
+    rw [Set.ncard_image_of_injective _ (compl_injective)] at h
+    have h' := disconnected_bound n hn
+    change (bad n).ncard ≤ _ at h'
+    omega
+  have hsum (n : ℕ) : (good n).ncard + (good n)ᶜ.ncard = 2 ^ n.choose 2 := by
+    rw [Set.ncard_add_ncard_compl, graphs_card, Nat.card_fin]
+  have hlim : Tendsto (fun n : ℕ => 2 * (n : ℝ)^2 * (3/4 : ℝ)^(n-2)) atTop (nhds 0) := by
+    have h := tendsto_pow_const_mul_const_pow_of_lt_one 2 (r := (3/4 : ℝ)) (by norm_num) (by norm_num)
+    have h' := h.const_mul (2 * (4/3 : ℝ)^2)
+    rw [mul_zero] at h'
+    apply h'.congr'
+    filter_upwards [eventually_ge_atTop 2] with n hn
+    have he : (3/4 : ℝ)^n = (3/4 : ℝ)^(n-2) * (3/4 : ℝ)^2 := by
+      rw [← pow_add, Nat.sub_add_cancel hn]
+    rw [he]
+    ring
+  change Tendsto (fun n => ((good n).ncard : ℝ) / (2 : ℝ)^n.choose 2) atTop (nhds 1)
+  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' (g := fun n : ℕ => 1 - 2 * (n : ℝ)^2 * (3/4 : ℝ)^(n-2)) (h := fun _ => 1)
+  · simpa using tendsto_const_nhds.sub hlim
+  · exact tendsto_const_nhds
+  · filter_upwards [eventually_ge_atTop 2] with n hn
+    have hs := hsum n
+    have hb := hbad n (by omega)
+    have he : n.choose 2 = (n-2).choose 2 + 2*(n-2) + 1 := by
+      conv_lhs => rw [← Nat.sub_add_cancel hn]
+      rw [show (n-2+2) = ((n-2)+1)+1 by omega, Nat.choose_succ_succ', Nat.choose_one_right,
+        Nat.choose_succ_succ', Nat.choose_one_right]
+      norm_num
+      omega
+    have hr : ((good n).ncard : ℝ) + ((good n)ᶜ.ncard : ℝ) = (2 : ℝ)^n.choose 2 := by exact_mod_cast hs
+    have hb' : ((good n)ᶜ.ncard : ℝ) ≤ 2 * ((n : ℝ)^2 * (2 ^ ((n-2).choose 2) * 3 ^ (n-2))) := by exact_mod_cast hb
+    apply (le_div_iff₀ (by positivity)).mpr
+    have hp : (2 : ℝ)^n.choose 2 * (3/4 : ℝ)^(n-2) = 2 * (2 : ℝ)^((n-2).choose 2) * 3^(n-2) := by
+      calc
+        _ = (2 : ℝ)^((n-2).choose 2) * 2 * ((4 : ℝ)^(n-2) * (3/4 : ℝ)^(n-2)) := by
+          rw [he, pow_add, pow_add, pow_mul]
+          norm_num
+          ring
+        _ = _ := by rw [← mul_pow]; norm_num; ring
+    have hp' := congrArg (fun x : ℝ => 2 * (n : ℝ)^2 * x) hp
+    change 2 * (n : ℝ)^2 * ((2 : ℝ)^n.choose 2 * (3/4 : ℝ)^(n-2)) = _ at hp'
+    nlinarith [show 0 ≤ (n : ℝ)^2 * (2 : ℝ)^((n-2).choose 2) * 3^(n-2) by positivity]
+  · filter_upwards [] with n
+    apply (div_le_iff₀ (by positivity)).mpr
+    have hs := hsum n
+    rw [one_mul]
+    exact_mod_cast (show (good n).ncard ≤ 2 ^ n.choose 2 by omega)

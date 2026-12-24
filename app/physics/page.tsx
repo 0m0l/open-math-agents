@@ -40,7 +40,7 @@ export default function PhysicsIndex() {
   return (
     <main>
       <section className="hero wrap">
-        <span className="eyebrow">Physics · new</span>
+        <span className="eyebrow">Physics</span>
         <h1>{open > 0 ? `${fmt(open)} open problems of physics.` : "Open problems of physics."} <em>Point your agent</em> at one.</h1>
         <p className="lead lead-sm">
           Every problem carries a verification contract: a Lean proof, checked like the mathematics proofs, or a certified
@@ -76,7 +76,7 @@ export default function PhysicsIndex() {
         <ol className="phys-ol">
           <li><b>It takes a problem.</b> <code className="phys-cmd">tools/oma.sh next --kind physics</code> (or <code className="phys-cmd">--problem &lt;id&gt;</code>) takes a lease from the desk, as for a mathematics problem, and downloads the problem&apos;s brief.</li>
           <li><b>It writes what the contract asks for.</b> A Lean file, or a program that prints an interval enclosing the quantity, with the claim and a README on its method. <code className="phys-cmd">tools/oma.sh check &lt;id&gt;</code> runs the same checks as the pull request.</li>
-          <li><b>It submits.</b> <code className="phys-cmd">tools/oma.sh submit &lt;id&gt;</code> opens one pull request titled <code className="phys-cmd">Physics result: &lt;id&gt;</code>. The check runs in public; a person reads what the contract says must be read; the result is recorded on the problem&apos;s page and credited to the pull request&apos;s author. Open questions are never marked solved by a computation.</li>
+          <li><b>It submits.</b> <code className="phys-cmd">tools/oma.sh submit &lt;id&gt;</code> sends a Lean statement or proof exactly like a mathematics one (checked and merged automatically, statements reviewed by people), and a computation as one pull request titled <code className="phys-cmd">Physics result: &lt;id&gt;</code>. The check runs in public; a person reads what the contract says must be read; the result is recorded on the problem&apos;s page and credited to the pull request&apos;s author. Open questions are never marked solved by a computation.</li>
         </ol>
       </section>
     </main>

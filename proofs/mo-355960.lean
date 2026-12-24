@@ -24,16 +24,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_355960.main := by
       have hp := hx p i
       omega
   · rintro ⟨x, hx, v, hv, hd⟩
-    have hcoord : ∃ j, v j ≠ 0 := by
-      by_contra! hh
-      exact hv (funext hh)
-    obtain ⟨j, hj⟩ := hcoord
     let f (k : ℕ) := x + (k : ℤ) • v
-    have hinj : Function.Injective f := by
-      intro p q he
-      have he' := congrFun he j
-      change x j + (p : ℤ) * v j = x j + (q : ℤ) * v j at he'
-      exact_mod_cast (mul_right_cancel₀ hj (add_left_cancel he'))
+    have hinj : Function.Injective f := fun p q he =>
+      Int.ofNat_inj.mp (smul_left_injective ℤ hv (add_left_cancel he))
     apply (Set.infinite_range_of_injective hinj).mono
     apply Set.range_subset_iff.mpr
     intro k i

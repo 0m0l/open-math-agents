@@ -1,165 +1,231 @@
 import OMAStatements.S_mo_401996
 import Mathlib
 
-namespace OMA.MO401996
+namespace OMA.P_mo_401996
 
 open Matrix
 
-variable {p : ℕ} [Fact p.Prime] {n : ℕ}
+variable {n p : ℕ}
 
-abbrev G (n p : ℕ) : Submonoid (Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) (ZMod p)) :=
+def G (n p : ℕ) : Submonoid (Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) (ZMod p)) :=
   Submonoid.closure (OMA.S_mo_401996.rootElements n p)
+
+def up (X : Matrix (Fin n) (Fin n) (ZMod p)) :
+    Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) (ZMod p) := fromBlocks 1 X 0 1
+
+def lo (X : Matrix (Fin n) (Fin n) (ZMod p)) :
+    Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) (ZMod p) := fromBlocks 1 0 X 1
+
+lemma up_mul (X Y : Matrix (Fin n) (Fin n) (ZMod p)) : up X * up Y = up (X + Y) := by
+  simp [up, fromBlocks_multiply, add_comm]
+
+lemma lo_mul (X Y : Matrix (Fin n) (Fin n) (ZMod p)) : lo X * lo Y = lo (X + Y) := by
+  simp [lo, fromBlocks_multiply]
+
+lemma up_zero : up (0 : Matrix (Fin n) (Fin n) (ZMod p)) = 1 := by
+  simp [up, fromBlocks_one]
+
+lemma lo_zero : lo (0 : Matrix (Fin n) (Fin n) (ZMod p)) = 1 := by
+  simp [lo, fromBlocks_one]
 
 def Bm (i j : Fin n) (t : ZMod p) : Matrix (Fin n) (Fin n) (ZMod p) :=
   if i = j then single i i t else single i j t + single j i t
 
-def gq (X : Matrix (Fin n) (Fin n) (ZMod p)) (q : Fin n × Fin n) : Matrix (Fin n) (Fin n) (ZMod p) :=
-  if q.1 < q.2 then Bm q.1 q.2 (X q.1 q.2) else if q.1 = q.2 then Bm q.1 q.1 (X q.1 q.1) else 0
+lemma up_Bm (i j : Fin n) (t : ZMod p) : up (Bm i j t) ∈ G n p :=
+  Submonoid.subset_closure ⟨i, j, t, Or.inr (Or.inl rfl)⟩
 
-lemma sym_decomp (X : Matrix (Fin n) (Fin n) (ZMod p)) (hX : X.IsSymm) :
-    X = ∑ q : Fin n × Fin n, gq X q := by
+lemma lo_Bm (i j : Fin n) (t : ZMod p) : lo (Bm i j t) ∈ G n p :=
+  Submonoid.subset_closure ⟨i, j, t, Or.inr (Or.inr rfl)⟩
+
+lemma sym_decomp (S : Matrix (Fin n) (Fin n) (ZMod p)) (hS : S.IsSymm) :
+    S = ∑ i, ∑ j, (if i ≤ j then Bm i j (S i j) else 0) := by
   ext a b
-  rw [Matrix.sum_apply, Fintype.sum_prod_type]
-  simp only [gq, Bm]
-  rcases lt_trichotomy a b with h | h | h
-  · rw [Finset.sum_eq_single a, Finset.sum_eq_single b]
-    · simp [h, h.ne, single_apply]
-    · intro j _ hj
-      split_ifs <;> (try simp only [Matrix.single_apply, Matrix.add_apply, Matrix.zero_apply]) <;> (try split_ifs) <;> simp_all <;> omega
-    · simp
-    · intro i _ hi
-      apply Finset.sum_eq_zero
-      intro j _
-      split_ifs <;> (try simp only [Matrix.single_apply, Matrix.add_apply, Matrix.zero_apply]) <;> (try split_ifs) <;> simp_all <;> omega
-    · simp
-  · subst h
-    rw [Finset.sum_eq_single a, Finset.sum_eq_single a]
-    · simp [single_apply]
-    · intro j _ hj
-      split_ifs <;> (try simp only [Matrix.single_apply, Matrix.add_apply, Matrix.zero_apply]) <;> (try split_ifs) <;> simp_all <;> omega
-    · simp
-    · intro i _ hi
-      apply Finset.sum_eq_zero
-      intro j _
-      split_ifs <;> (try simp only [Matrix.single_apply, Matrix.add_apply, Matrix.zero_apply]) <;> (try split_ifs) <;> simp_all <;> omega
-    · simp
-  · rw [Finset.sum_eq_single b, Finset.sum_eq_single a]
-    · simp only [h, if_true, if_neg h.ne', Matrix.add_apply, Matrix.single_apply]
-      simp [h.ne, h.ne']
-      exact (hX.apply a b).symm
-    · intro j _ hj
-      split_ifs <;> (try simp only [Matrix.single_apply, Matrix.add_apply, Matrix.zero_apply]) <;> (try split_ifs) <;> simp_all <;> omega
-    · simp
-    · intro i _ hi
-      apply Finset.sum_eq_zero
-      intro j _
-      split_ifs <;> (try simp only [Matrix.single_apply, Matrix.add_apply, Matrix.zero_apply]) <;> (try split_ifs) <;> simp_all <;> omega
-    · simp
-
-lemma F_mem (F : Matrix (Fin n) (Fin n) (ZMod p) → Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) (ZMod p))
-    (hF : ∀ X Y, F (X + Y) = F X * F Y) (h0 : F 0 = 1) (hB : ∀ i j t, F (Bm i j t) ∈ G n p)
-    (X : Matrix (Fin n) (Fin n) (ZMod p)) (hX : X.IsSymm) : F X ∈ G n p := by
-  rw [sym_decomp X hX]
-  have key : ∀ s : Finset (Fin n × Fin n), F (∑ q ∈ s, gq X q) ∈ G n p := by
-    intro s
-    induction s using Finset.induction_on with
-    | empty => rw [Finset.sum_empty, h0]; exact Submonoid.one_mem _
-    | insert a s ha ih =>
-      rw [Finset.sum_insert ha, hF]
-      refine Submonoid.mul_mem _ ?_ ih
-      unfold gq
-      split_ifs
-      · exact hB _ _ _
-      · exact hB _ _ _
-      · rw [h0]; exact Submonoid.one_mem _
-  exact key _
-
-lemma U_mem (X : Matrix (Fin n) (Fin n) (ZMod p)) (hX : X.IsSymm) :
-    fromBlocks 1 X 0 1 ∈ G n p := by
-  apply F_mem (fun X => fromBlocks 1 X 0 1) _ _ _ X hX
-  · intro X Y; simp [fromBlocks_multiply, add_comm]
+  simp only [Matrix.sum_apply]
+  rw [← Finset.sum_product' (f := fun i j => (if i ≤ j then Bm i j (S i j) else 0) a b)]
+  rw [Finset.sum_eq_single (min a b, max a b)]
+  · rcases lt_trichotomy a b with h | rfl | h
+    · simp [Bm, h.le, h.ne, single_apply, min_eq_left h.le, max_eq_right h.le]
+    · simp [Bm, single_apply]
+    · simp [Bm, h.le, h.ne, h.ne', single_apply, min_eq_right h.le, max_eq_left h.le]
+      exact hS.apply b a
+  · rintro ⟨i, j⟩ _ hne
+    by_cases hij : i ≤ j
+    · simp only [hij, if_true, Bm]
+      split_ifs with h1
+      · subst h1
+        simp only [single_apply]
+        split_ifs with h2
+        · exfalso; apply hne; obtain ⟨rfl, rfl⟩ := h2; simp
+        · rfl
+      · simp only [Matrix.add_apply, single_apply]
+        split_ifs with h2 h3 h3
+        · exfalso; obtain ⟨rfl, rfl⟩ := h2; obtain ⟨h4, h5⟩ := h3; exact h1 h4.symm
+        · exfalso; apply hne; obtain ⟨rfl, rfl⟩ := h2; simp [min_eq_left hij, max_eq_right hij]
+        · exfalso; apply hne; obtain ⟨rfl, rfl⟩ := h3; simp [min_eq_right hij, max_eq_left hij]
+        · simp
+    · simp [hij]
   · simp
-  · intro i j t
-    exact Submonoid.subset_closure ⟨i, j, t, Or.inr (Or.inl rfl)⟩
 
-lemma L_mem (X : Matrix (Fin n) (Fin n) (ZMod p)) (hX : X.IsSymm) :
-    fromBlocks 1 0 X 1 ∈ G n p := by
-  apply F_mem (fun X => fromBlocks 1 0 X 1) _ _ _ X hX
-  · intro X Y; simp [fromBlocks_multiply]
-  · simp
-  · intro i j t
-    exact Submonoid.subset_closure ⟨i, j, t, Or.inr (Or.inr rfl)⟩
+lemma up_sum {ι : Type*} [DecidableEq ι] (s : Finset ι) (f : ι → Matrix (Fin n) (Fin n) (ZMod p))
+    (h : ∀ i ∈ s, up (f i) ∈ G n p) : up (∑ i ∈ s, f i) ∈ G n p := by
+  induction s using Finset.induction_on with
+  | empty => rw [Finset.sum_empty, up_zero]; exact one_mem _
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, ← up_mul]
+    exact mul_mem (h a (Finset.mem_insert_self _ _))
+      (ih fun i hi => h i (Finset.mem_insert_of_mem hi))
 
-lemma W_mem (D D' : Matrix (Fin n) (Fin n) (ZMod p)) (hD : D.IsSymm) (hD' : D'.IsSymm)
-    (h1 : D * D' = 1) (h2 : D' * D = 1) : fromBlocks D 0 0 D' ∈ G n p := by
-  have e : fromBlocks D 0 0 D' = fromBlocks 1 D 0 1 * fromBlocks 1 0 (-D') 1 * fromBlocks 1 D 0 1 *
-      (fromBlocks 1 (-1) 0 1 * fromBlocks 1 0 1 1 * fromBlocks 1 (-1) 0 1) := by
-    simp only [fromBlocks_multiply]
-    simp [h1, h2]
-  rw [e]
-  have s1 : (1 : Matrix (Fin n) (Fin n) (ZMod p)).IsSymm := isSymm_one
-  refine Submonoid.mul_mem _ (Submonoid.mul_mem _ (Submonoid.mul_mem _ (U_mem _ hD) (L_mem _ hD'.neg))
-    (U_mem _ hD)) (Submonoid.mul_mem _ (Submonoid.mul_mem _ (U_mem _ s1.neg) (L_mem _ s1)) (U_mem _ s1.neg))
+lemma lo_sum {ι : Type*} [DecidableEq ι] (s : Finset ι) (f : ι → Matrix (Fin n) (Fin n) (ZMod p))
+    (h : ∀ i ∈ s, lo (f i) ∈ G n p) : lo (∑ i ∈ s, f i) ∈ G n p := by
+  induction s using Finset.induction_on with
+  | empty => rw [Finset.sum_empty, lo_zero]; exact one_mem _
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, ← lo_mul]
+    exact mul_mem (h a (Finset.mem_insert_self _ _))
+      (ih fun i hi => h i (Finset.mem_insert_of_mem hi))
 
-lemma diag_mem (P : Matrix (Fin n) (Fin n) (ZMod p)) (hP : P.det ≠ 0) :
-    ∀ Q, Pᵀ * Q = 1 → fromBlocks P 0 0 Q ∈ G n p := by
-  apply diagonal_transvection_induction_of_det_ne_zero (fun P => ∀ Q, Pᵀ * Q = 1 → fromBlocks P 0 0 Q ∈ G n p) P hP
-  · intro d hd Q hQ
-    rw [det_diagonal, Finset.prod_ne_zero_iff] at hd
-    have hinv : diagonal (fun i => (d i)⁻¹) * diagonal d = 1 := by
-      rw [diagonal_mul_diagonal, ← diagonal_one]
-      congr 1; funext i; exact inv_mul_cancel₀ (hd i (Finset.mem_univ i))
-    have hinv' : diagonal d * diagonal (fun i => (d i)⁻¹) = 1 := by
-      rw [diagonal_mul_diagonal, ← diagonal_one]
-      congr 1; funext i; exact mul_inv_cancel₀ (hd i (Finset.mem_univ i))
-    have hQ' : Q = diagonal (fun i => (d i)⁻¹) := by
-      rw [diagonal_transpose] at hQ
-      calc Q = diagonal (fun i => (d i)⁻¹) * (diagonal d * Q) := by rw [← Matrix.mul_assoc, hinv, Matrix.one_mul]
-        _ = _ := by rw [hQ, Matrix.mul_one]
-    rw [hQ']
-    exact W_mem _ _ (isSymm_diagonal _) (isSymm_diagonal _) hinv' hinv
-  · intro t Q hQ
-    have hs : single t.j t.i t.c * single t.j t.i t.c = 0 := by
-      simp [t.hij]
-    have hT : (t.toMatrix)ᵀ = 1 + single t.j t.i t.c := by
-      simp [TransvectionStruct.toMatrix, transvection, transpose_single]
-    rw [hT] at hQ
-    have hQ' : Q = 1 - single t.j t.i t.c := by
-      calc Q = (1 - single t.j t.i t.c) * ((1 + single t.j t.i t.c) * Q) := by
-            rw [← Matrix.mul_assoc]; simp [sub_mul, mul_add, hs]
-        _ = _ := by rw [hQ, Matrix.mul_one]
-    rw [hQ']
-    exact Submonoid.subset_closure ⟨t.i, t.j, t.c, Or.inl ⟨t.hij, rfl⟩⟩
-  · intro A B hA hB IA IB Q hQ
-    have hAt : IsUnit (Aᵀ).det := by rw [det_transpose]; exact Ne.isUnit hA
-    have e1 : Aᵀ * (Aᵀ)⁻¹ = 1 := mul_nonsing_inv _ hAt
-    have e2 : (Aᵀ)⁻¹ * Aᵀ = 1 := nonsing_inv_mul _ hAt
-    have m1 := IA (Aᵀ)⁻¹ e1
-    have m2 := IB (Aᵀ * Q) (by rw [← Matrix.mul_assoc, ← transpose_mul]; exact hQ)
-    have e : fromBlocks (A * B) 0 0 Q = fromBlocks A 0 0 (Aᵀ)⁻¹ * fromBlocks B 0 0 (Aᵀ * Q) := by
-      simp [fromBlocks_multiply, ← Matrix.mul_assoc, e2]
-    rw [e]; exact Submonoid.mul_mem _ m1 m2
+lemma up_sym (S : Matrix (Fin n) (Fin n) (ZMod p)) (hS : S.IsSymm) : up S ∈ G n p := by
+  rw [sym_decomp S hS]
+  refine up_sum _ _ fun i _ => up_sum _ _ fun j _ => ?_
+  split_ifs
+  · exact up_Bm i j _
+  · rw [up_zero]; exact one_mem _
 
-lemma root_symp : G n p ≤ Matrix.symplecticGroup (Fin n) (ZMod p) := by
-  rw [Submonoid.closure_le]
-  rintro M ⟨i, j, t, h | h | h⟩
-  · obtain ⟨hij, rfl⟩ := h
-    rw [SetLike.mem_coe, SymplecticGroup.fromBlocks_mem_iff]
+lemma lo_sym (S : Matrix (Fin n) (Fin n) (ZMod p)) (hS : S.IsSymm) : lo S ∈ G n p := by
+  rw [sym_decomp S hS]
+  refine lo_sum _ _ fun i _ => lo_sum _ _ fun j _ => ?_
+  split_ifs
+  · exact lo_Bm i j _
+  · rw [lo_zero]; exact one_mem _
+
+lemma Bm_symm (i j : Fin n) (t : ZMod p) : (Bm i j t).IsSymm := by
+  unfold Bm IsSymm
+  split_ifs
+  · simp [transpose_single]
+  · simp [transpose_single, add_comm]
+
+lemma root_sub :
+    OMA.S_mo_401996.rootElements n p ⊆ symplecticGroup (Fin n) (ZMod p) := by
+  rintro M ⟨i, j, t, h⟩
+  change (i ≠ j ∧ M = fromBlocks (1 + single i j t) 0 0 (1 - single j i t)) ∨
+    M = fromBlocks 1 (Bm i j t) 0 1 ∨ M = fromBlocks 1 0 (Bm i j t) 1 at h
+  rcases h with ⟨hij, rfl⟩ | rfl | rfl
+  · rw [SetLike.mem_coe, SymplecticGroup.fromBlocks_mem_iff]
     refine ⟨by simp, by simp, ?_⟩
-    have hs : single j i t * single j i t = 0 := by simp [hij]
-    simp [transpose_single, add_mul, mul_sub, hs]
-  · rw [h, SetLike.mem_coe, SymplecticGroup.fromBlocks_mem_iff]
-    refine ⟨by simp, ?_, by simp⟩
-    split_ifs <;> simp [transpose_single, add_comm]
-  · rw [h, SetLike.mem_coe, SymplecticGroup.fromBlocks_mem_iff]
-    refine ⟨?_, by simp, by simp⟩
-    split_ifs <;> simp [transpose_single, add_comm]
+    simp only [transpose_single, add_mul, mul_sub, Matrix.one_mul, Matrix.mul_one,
+      single_mul_single_of_ne (h := hij), Matrix.transpose_add, transpose_one, Matrix.transpose_zero,
+      Matrix.zero_mul, sub_zero]
+    rw [single_mul_single_of_ne (h := hij)]
+    abel
+  · rw [SetLike.mem_coe, SymplecticGroup.fromBlocks_mem_iff]
+    exact ⟨by simp, by simp [(Bm_symm i j t).eq], by simp⟩
+  · rw [SetLike.mem_coe, SymplecticGroup.fromBlocks_mem_iff]
+    exact ⟨by simp [(Bm_symm i j t).eq], by simp, by simp⟩
 
-lemma exX {l : Type*} [Fintype l] [DecidableEq l] {R : Type*} [Field R]
+lemma up_mem_sp (X : Matrix (Fin n) (Fin n) (ZMod p)) (hX : X.IsSymm) :
+    up X ∈ symplecticGroup (Fin n) (ZMod p) := by
+  rw [up, SymplecticGroup.fromBlocks_mem_iff]
+  exact ⟨by simp, by simp [hX.eq], by simp⟩
+
+/-- the torus: diagonal elements, via the rank one identity of the answer -/
+lemma torus [Fact p.Prime] (d : Fin n → ZMod p) (hd : ∀ i, d i ≠ 0) :
+    fromBlocks (diagonal fun i => (d i)⁻¹) 0 0 (diagonal d) =
+      lo (diagonal fun i => d i - d i ^ 2) * up (diagonal fun i => -(d i)⁻¹) *
+        lo (diagonal fun i => d i - 1) * up (diagonal fun _ => 1) := by
+  simp only [up, lo, ← diagonal_one, fromBlocks_multiply, diagonal_mul_diagonal,
+    Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add, diagonal_add]
+  rw [fromBlocks_inj]
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> (try rw [← diagonal_zero]) <;> congr 1 <;> funext i <;>
+    have := hd i <;> field_simp <;> ring
+
+lemma diag_mem [Fact p.Prime] (d : Fin n → ZMod p) (hd : ∀ i, d i ≠ 0) :
+    fromBlocks (diagonal fun i => (d i)⁻¹) 0 0 (diagonal d) ∈ G n p := by
+  rw [torus d hd]
+  refine mul_mem (mul_mem (mul_mem (lo_sym _ ?_) (up_sym _ ?_)) (lo_sym _ ?_)) (up_sym _ ?_)
+  all_goals simp [IsSymm]
+
+lemma gl_mem [Fact p.Prime] (A : Matrix (Fin n) (Fin n) (ZMod p)) (hA : A.det ≠ 0) :
+    fromBlocks A 0 0 A⁻¹ᵀ ∈ G n p := by
+  refine diagonal_transvection_induction_of_det_ne_zero
+    (fun A => fromBlocks A 0 0 A⁻¹ᵀ ∈ G n p) A hA ?_ ?_ ?_
+  · intro D hD
+    have hD' : ∀ i, D i ≠ 0 := by
+      intro i
+      rw [det_diagonal] at hD
+      exact Finset.prod_ne_zero_iff.1 hD i (Finset.mem_univ _)
+    have h1 : (diagonal D)⁻¹ᵀ = diagonal fun i => (D i)⁻¹ := by
+      rw [inv_eq_left_inv (B := diagonal fun i => (D i)⁻¹)]
+      · simp
+      · rw [diagonal_mul_diagonal, ← diagonal_one]
+        congr 1
+        funext i
+        exact inv_mul_cancel₀ (hD' i)
+    have := diag_mem (fun i => (D i)⁻¹) (fun i => inv_ne_zero (hD' i))
+    simp only [inv_inv] at this
+    show fromBlocks (diagonal D) 0 0 (diagonal D)⁻¹ᵀ ∈ G n p
+    rw [h1]
+    exact this
+  · intro t
+    have h1 : (t.toMatrix)⁻¹ᵀ = 1 - single t.j t.i t.c := by
+      rw [inv_eq_left_inv (B := transvection t.i t.j (-t.c))]
+      · simp [transvection, transpose_single, sub_eq_add_neg, single_neg]
+      · rw [TransvectionStruct.toMatrix, transvection_mul_transvection_same (h := t.hij)]
+        simp
+    show fromBlocks t.toMatrix 0 0 (t.toMatrix)⁻¹ᵀ ∈ G n p
+    rw [h1]
+    exact Submonoid.subset_closure ⟨t.i, t.j, t.c, Or.inl ⟨t.hij, rfl⟩⟩
+  · intro A B _ _ hPA hPB
+    have : fromBlocks (A * B) 0 0 (A * B)⁻¹ᵀ =
+        fromBlocks A 0 0 A⁻¹ᵀ * fromBlocks B 0 0 B⁻¹ᵀ := by
+      rw [fromBlocks_multiply, Matrix.mul_inv_rev, transpose_mul]
+      simp
+    show fromBlocks (A * B) 0 0 (A * B)⁻¹ᵀ ∈ G n p
+    rw [this]
+    exact mul_mem hPA hPB
+
+lemma caseC [Fact p.Prime] (A B C D : Matrix (Fin n) (Fin n) (ZMod p))
+    (hM : fromBlocks A B C D ∈ symplecticGroup (Fin n) (ZMod p)) (hA : IsUnit A) :
+    fromBlocks A B C D ∈ G n p := by
+  have hd : IsUnit A.det := (isUnit_iff_isUnit_det A).1 hA
+  obtain ⟨h1, _, h3⟩ := SymplecticGroup.fromBlocks_mem_iff.1 hM
+  have hT := SymplecticGroup.transpose_mem hM
+  rw [fromBlocks_transpose, SymplecticGroup.fromBlocks_mem_iff] at hT
+  obtain ⟨k1, _, _⟩ := hT
+  simp only [transpose_transpose] at k1
+  have hdT : IsUnit Aᵀ.det := by rwa [det_transpose]
+  have eS : (C * A⁻¹)ᵀ = C * A⁻¹ := by
+    rw [transpose_mul, transpose_nonsing_inv]
+    calc Aᵀ⁻¹ * Cᵀ = Aᵀ⁻¹ * (Cᵀ * A) * A⁻¹ := by
+          rw [Matrix.mul_assoc, Matrix.mul_assoc, mul_nonsing_inv _ hd, Matrix.mul_one]
+      _ = Aᵀ⁻¹ * (Aᵀ * C) * A⁻¹ := by rw [h1]
+      _ = C * A⁻¹ := by rw [← Matrix.mul_assoc, nonsing_inv_mul _ hdT, Matrix.one_mul]
+  have eT : (A⁻¹ * B)ᵀ = A⁻¹ * B := by
+    rw [transpose_mul, transpose_nonsing_inv]
+    calc Bᵀ * Aᵀ⁻¹ = A⁻¹ * (A * Bᵀ) * Aᵀ⁻¹ := by
+          rw [← Matrix.mul_assoc, nonsing_inv_mul _ hd, Matrix.one_mul]
+      _ = A⁻¹ * (B * Aᵀ) * Aᵀ⁻¹ := by rw [k1]
+      _ = A⁻¹ * B := by
+          rw [Matrix.mul_assoc, Matrix.mul_assoc, mul_nonsing_inv _ hdT, Matrix.mul_one]
+  have eD : D = C * A⁻¹ * B + A⁻¹ᵀ := by
+    have : Aᵀ * D = 1 + Cᵀ * B := by rw [← h3]; abel
+    calc D = Aᵀ⁻¹ * (Aᵀ * D) := by rw [← Matrix.mul_assoc, nonsing_inv_mul _ hdT, Matrix.one_mul]
+      _ = Aᵀ⁻¹ * Cᵀ * B + Aᵀ⁻¹ := by
+          rw [this, Matrix.mul_add, Matrix.mul_one, Matrix.mul_assoc, add_comm]
+      _ = C * A⁻¹ * B + A⁻¹ᵀ := by rw [← transpose_nonsing_inv, ← transpose_mul, eS]
+  have key : fromBlocks A B C D = lo (C * A⁻¹) * fromBlocks A 0 0 A⁻¹ᵀ * up (A⁻¹ * B) := by
+    rw [eD]
+    simp only [lo, up, fromBlocks_multiply]
+    simp [Matrix.mul_assoc, mul_nonsing_inv _ hd, nonsing_inv_mul _ hd,
+      mul_nonsing_inv_cancel_left _ _ hd]
+  rw [key]
+  exact mul_mem (mul_mem (lo_sym _ eS) (gl_mem A hd.ne_zero)) (up_sym _ eT)
+
+/-- copied from the private Mathlib lemma
+SymplecticGroup.exists_symmetric_X_invertible_add_mul_of_ker_inter_eq_bot -/
+lemma exists_X {l R : Type*} [Fintype l] [DecidableEq l] [Field R]
     {A C : Matrix l l R} (hker : ∀ (x : l → R), (A • x = 0) → (C • x = 0) → x = 0)
     (hsymm : Aᵀ * C = Cᵀ * A) :
     ∃ (X : Matrix l l R), X.IsSymm ∧ IsUnit (A + X * C) := by
-  -- `C` is transformed into `P = fromBlocks 1 0 0 0` by invertible matrices `V` and `U`.
   rcases exists_rank_normal_form C with ⟨V, U, s, hV, hU, heq⟩
   set P := V * C * U with P_def; set Q := Vᵀ⁻¹ * A * U with Q_def
   set f := fun (x : Matrix l l R) ↦ x.submatrix s.symm s.symm
@@ -169,7 +235,6 @@ lemma exX {l : Type*} [Fintype l] [DecidableEq l] {R : Type*} [Field R]
   have _ : Invertible V := hV.invertible
   have _ : Invertible U := hU.invertible
   have _ : Invertible (f Vᵀ) := (f_unit (V.isUnit_transpose.2 hV)).invertible
-  -- The hypothesis that the only vector annihilated by both matrices is 0, holds for `P` and `Q`.
   have con1 (x : Fin C.rank ⊕ Fin (Fintype.card l - C.rank) → R)
       (heq1 : (f Q) • x = 0) (heq2 : (f P) • x = 0) : x = 0 := by
     refine (f_unit hU).smul_left_cancel.1 ?_
@@ -179,7 +244,6 @@ lemma exX {l : Type*} [Fintype l] [DecidableEq l] {R : Type*} [Field R]
       exact s.surjective.injective_comp_right <| by simpa using hker _ heq1 heq2
     · exact f_unit hV
     · exact f_unit <| isUnit_nonsing_inv_iff.2 <| V.isUnit_transpose.2 hV
-  -- The symmetry relation also holds for `P` and `Q`.
   have con2 : Qᵀ * P = Pᵀ * Q := by
     simp only [P_def, mul_assoc, transpose_mul, transpose_nonsing_inv, transpose_transpose, Q_def,
       inv_mul_cancel_left_of_invertible, mul_inv_cancel_left_of_invertible]
@@ -190,7 +254,6 @@ lemma exX {l : Type*} [Fintype l] [DecidableEq l] {R : Type*} [Field R]
       ← transpose_submatrix, ← hf Q, ← (f Q).fromBlocks_toBlocks, hf (_)ᵀ, hf
       ((fromBlocks 1 0 0 0).submatrix _ _)] at con2
     simp [fromBlocks_transpose, fromBlocks_multiply] at con2; tauto
-  -- The lower-right block of `Q` is invertible.
   have con3 : IsUnit (f Q).toBlocks₂₂ := by
     refine mulVec_injective_iff_isUnit.1 ?_
     rw [← coe_mulVecLin, ← LinearMap.ker_eq_bot]
@@ -203,7 +266,6 @@ lemma exX {l : Type*} [Fintype l] [DecidableEq l] {R : Type*} [Field R]
   have hY_symm : Y.IsSymm := by
     rw [Y_def, isSymm_fromBlocks_iff]
     exact ⟨IsSymm.sub isSymm_one con2.1, by simp⟩
-  -- We now take `X = Vᵀ * Y * V` and this gives the desired matrix `X.submatrix s s`.
   set X := (f Vᵀ) * Y * (f V) with X_def
   refine ⟨X.submatrix s s, IsSymm.submatrix ?_ s, (isUnit_submatrix_equiv s.symm s.symm).1 ?_⟩
   · simp_rw [X_def, Matrix.IsSymm, transpose_mul, hY_symm.eq, hf, transpose_submatrix,
@@ -218,87 +280,37 @@ lemma exX {l : Type*} [Fintype l] [DecidableEq l] {R : Type*} [Field R]
       simpa [hf, fromBlocks_multiply, fromBlocks_add]
     · exact f_unit <| isUnit_nonsing_inv_iff.2 hU
 
-set_option maxHeartbeats 1000000 in
-lemma main_sub (M : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) (ZMod p))
-    (hM : M ∈ Matrix.symplecticGroup (Fin n) (ZMod p)) : M ∈ G n p := by
-  set A := M.toBlocks₁₁; set B := M.toBlocks₁₂
-  set C := M.toBlocks₂₁; set D := M.toBlocks₂₂
-  have hM' : fromBlocks A B C D ∈ Matrix.symplecticGroup (Fin n) (ZMod p) := M.fromBlocks_toBlocks ▸ hM
-  have hMu : IsUnit (fromBlocks A B C D) :=
-    (fromBlocks A B C D).isUnit_iff_isUnit_det.2 (SymplecticGroup.symplectic_det hM')
-  have hker (x : Fin n → ZMod p) (hx1 : A *ᵥ x = 0) (hx2 : C *ᵥ x = 0) : x = 0 := by
-    have hv0 : (fromBlocks A B C D) *ᵥ (Sum.elim x 0) = (fromBlocks A B C D) *ᵥ (Sum.elim 0 0) := by
+lemma main_le [Fact p.Prime] : symplecticGroup (Fin n) (ZMod p) ≤ G n p := by
+  intro M hM
+  rw [← M.fromBlocks_toBlocks] at hM ⊢
+  set A := M.toBlocks₁₁
+  set B := M.toBlocks₁₂
+  set C := M.toBlocks₂₁
+  set D := M.toBlocks₂₂
+  have hF : IsUnit (fromBlocks A B C D) :=
+    (isUnit_iff_isUnit_det _).2 (SymplecticGroup.symplectic_det hM)
+  have hker (x : Fin n → ZMod p) (hx1 : A • x = 0) (hx2 : C • x = 0) : x = 0 := by
+    rw [smul_eq_mulVec] at hx1 hx2
+    have hv0 : (fromBlocks A B C D) *ᵥ (Sum.elim x 0) =
+        (fromBlocks A B C D) *ᵥ (Sum.elim 0 0) := by
       simp [fromBlocks_mulVec, hx1, hx2]
-    exact (Sum.elim_eq_iff.1 (mulVec_injective_iff_isUnit.2 hMu hv0)).1
-  obtain ⟨X, hXs, hXu⟩ := exX hker (SymplecticGroup.fromBlocks_mem_iff.1 hM').1
-  set A' := A + X * C with hA'
-  set B' := B + X * D with hB'
-  have hNe : fromBlocks 1 X 0 1 * fromBlocks A B C D = fromBlocks A' B' C D := by
-    simp [fromBlocks_multiply]
-    exact ⟨rfl, rfl⟩
-  have hN : fromBlocks A' B' C D ∈ Matrix.symplecticGroup (Fin n) (ZMod p) := by
-    rw [← hNe]; exact Submonoid.mul_mem _ (root_symp (U_mem X hXs)) hM'
-  have hb := SymplecticGroup.fromBlocks_mem_iff.1 hN
-  have hT := SymplecticGroup.transpose_mem hN
-  rw [fromBlocks_transpose] at hT
-  have hb2 := SymplecticGroup.fromBlocks_mem_iff.1 hT
-  simp only [transpose_transpose] at hb2
-  have hdu : IsUnit A'.det := (isUnit_iff_isUnit_det _).1 hXu
-  have hdtu : IsUnit A'ᵀ.det := by rw [det_transpose]; exact hdu
-  set Y := C * A'⁻¹ with hY
-  set Z := A'⁻¹ * B' with hZ
-  have i1 : A' * A'⁻¹ = 1 := mul_nonsing_inv _ hdu
-  have i2 : A'⁻¹ * A' = 1 := nonsing_inv_mul _ hdu
-  have i3 : (A'ᵀ)⁻¹ * A'ᵀ = 1 := nonsing_inv_mul _ hdtu
-  have i4 : A'ᵀ * (A'ᵀ)⁻¹ = 1 := mul_nonsing_inv _ hdtu
-  have hYs : Y.IsSymm := by
-    show (C * A'⁻¹)ᵀ = C * A'⁻¹
-    rw [transpose_mul, transpose_nonsing_inv]
-    calc (A'ᵀ)⁻¹ * Cᵀ = (A'ᵀ)⁻¹ * (Cᵀ * A') * A'⁻¹ := by rw [Matrix.mul_assoc, Matrix.mul_assoc, i1, Matrix.mul_one]
-      _ = (A'ᵀ)⁻¹ * (A'ᵀ * C) * A'⁻¹ := by rw [hb.1]
-      _ = C * A'⁻¹ := by rw [← Matrix.mul_assoc, i3, Matrix.one_mul]
-  have hZs : Z.IsSymm := by
-    show (A'⁻¹ * B')ᵀ = A'⁻¹ * B'
-    rw [transpose_mul, transpose_nonsing_inv]
-    calc B'ᵀ * (A'ᵀ)⁻¹ = A'⁻¹ * (A' * B'ᵀ) * (A'ᵀ)⁻¹ := by rw [← Matrix.mul_assoc, i2, Matrix.one_mul]
-      _ = A'⁻¹ * (B' * A'ᵀ) * (A'ᵀ)⁻¹ := by rw [hb2.1]
-      _ = A'⁻¹ * B' := by rw [Matrix.mul_assoc, Matrix.mul_assoc, i4, Matrix.mul_one]
-  have hYA : Y * A' = C := by rw [hY, Matrix.mul_assoc, i2, Matrix.mul_one]
-  have hAZ : A' * Z = B' := by rw [hZ, ← Matrix.mul_assoc, i1, Matrix.one_mul]
-  have key : fromBlocks 1 0 (-Y) 1 * fromBlocks A' B' C D * fromBlocks 1 (-Z) 0 1 =
-      fromBlocks A' 0 0 (D - Y * B') := by
-    simp only [fromBlocks_multiply]
-    simp [Matrix.neg_mul, Matrix.mul_neg, hYA, hAZ, Matrix.add_mul, Matrix.mul_assoc, sub_eq_add_neg]
-    exact add_comm _ _
-  have hdiag : fromBlocks A' 0 0 (D - Y * B') ∈ Matrix.symplecticGroup (Fin n) (ZMod p) := by
-    rw [← key]
-    exact Submonoid.mul_mem _ (Submonoid.mul_mem _ (root_symp (L_mem _ hYs.neg)) hN)
-      (root_symp (U_mem _ hZs.neg))
-  have hE := (SymplecticGroup.fromBlocks_mem_iff.1 hdiag).2.2
-  simp only [transpose_zero, Matrix.zero_mul, sub_zero] at hE
-  have hdm := diag_mem A' hdu.ne_zero _ hE
-  have UU : ∀ W : Matrix (Fin n) (Fin n) (ZMod p),
-      fromBlocks 1 (-W) 0 1 * fromBlocks 1 W 0 1 = (1 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) (ZMod p)) := by
-    intro W; simp [fromBlocks_multiply]
-  have LL : fromBlocks 1 0 Y 1 * fromBlocks 1 0 (-Y) 1 = (1 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) (ZMod p)) := by
-    simp [fromBlocks_multiply]
-  have UZ : fromBlocks 1 (-Z) 0 1 * fromBlocks 1 Z 0 1 = (1 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) (ZMod p)) := by
-    simp [fromBlocks_multiply]
-  have hMeq : M = fromBlocks 1 (-X) 0 1 * (fromBlocks 1 0 Y 1 *
-      (fromBlocks 1 0 (-Y) 1 * fromBlocks A' B' C D * fromBlocks 1 (-Z) 0 1) * fromBlocks 1 Z 0 1) := by
-    calc M = fromBlocks A B C D := M.fromBlocks_toBlocks.symm
-      _ = (fromBlocks 1 (-X) 0 1 * fromBlocks 1 X 0 1) * fromBlocks A B C D := by rw [UU, Matrix.one_mul]
-      _ = fromBlocks 1 (-X) 0 1 * fromBlocks A' B' C D := by rw [Matrix.mul_assoc, hNe]
-      _ = fromBlocks 1 (-X) 0 1 * ((fromBlocks 1 0 Y 1 * fromBlocks 1 0 (-Y) 1) * fromBlocks A' B' C D *
-          (fromBlocks 1 (-Z) 0 1 * fromBlocks 1 Z 0 1)) := by rw [LL, UZ, Matrix.one_mul, Matrix.mul_one]
-      _ = _ := by simp only [Matrix.mul_assoc]
-  rw [hMeq, key]
-  exact Submonoid.mul_mem _ (U_mem _ hXs.neg) (Submonoid.mul_mem _
-    (Submonoid.mul_mem _ (L_mem _ hYs) hdm) (U_mem _ hZs))
+    exact (Sum.elim_eq_iff.1 (mulVec_injective_iff_isUnit.2 hF hv0)).1
+  obtain ⟨X, hXs, hXu⟩ := exists_X hker (SymplecticGroup.fromBlocks_mem_iff.1 hM).1
+  have h1 : up X * fromBlocks A B C D = fromBlocks (A + X * C) (B + X * D) C D := by
+    simp [up, fromBlocks_multiply]
+  have h2 : fromBlocks (A + X * C) (B + X * D) C D ∈ symplecticGroup (Fin n) (ZMod p) := by
+    rw [← h1]
+    exact mul_mem (up_mem_sp X hXs) hM
+  have h3 := caseC _ _ _ _ h2 hXu
+  have h4 : fromBlocks A B C D = up (-X) * fromBlocks (A + X * C) (B + X * D) C D := by
+    rw [← h1, ← Matrix.mul_assoc, up_mul, neg_add_cancel, up_zero, Matrix.one_mul]
+  rw [h4]
+  exact mul_mem (up_sym _ hXs.neg) h3
 
-end OMA.MO401996
+end OMA.P_mo_401996
 
 theorem OMA.solution : type_of% @OMA.S_mo_401996.main := by
   intro n p hp
   have := Fact.mk hp
-  exact le_antisymm (fun M hM => OMA.MO401996.main_sub M hM) OMA.MO401996.root_symp
+  exact le_antisymm OMA.P_mo_401996.main_le
+    (Submonoid.closure_le.2 OMA.P_mo_401996.root_sub)

@@ -70,47 +70,22 @@ lemma rot_sum (l : List ℕ) :
   generalize l.sum * 2 ^ l.length = X at *
   omega
 
-/-- The binary digit sum of i is i % 2 plus the digit sum of i / 2. -/
-lemma digits_sum_step (i : ℕ) : (digits 2 i).sum = i % 2 + (digits 2 (i / 2)).sum := by
-  rcases Nat.eq_zero_or_pos i with h | h
-  · subst h
-    simp
-  · rw [Nat.digits_def' (by norm_num) h, List.sum_cons]
+lemma bits (n i : ℕ) (hi : i < 2^n) :
+    (digits 2 (2^n+i)).length = n+1 ∧ (digits 2 (2^n+i)).sum = 1 + (digits 2 i).sum := by
+  have h : (digits 2 i).length ≤ n := (digits_length_le_iff (by decide) _).2 hi
+  have e := digits_append_zeroes_append_digits (b:=2) (m:=1) (n:=i)
+    (k:=n-(digits 2 i).length) (by decide) (by decide)
+  rw [Nat.add_sub_of_le h, mul_one, Nat.add_comm i] at e
+  rw [← e]
+  simp [List.sum_replicate, Nat.add_comm]
+  omega
 
-/-- Adding 2^n to i < 2^n adds one 1 bit. -/
-lemma digits_sum_pow_add (n i : ℕ) (hi : i < 2 ^ n) :
-    (digits 2 (2 ^ n + i)).sum = 1 + (digits 2 i).sum := by
-  induction n generalizing i with
-  | zero =>
-    have : i = 0 := by simpa using hi
-    subst this
-    simp
-  | succ n ih =>
-    rw [digits_sum_step (2 ^ (n + 1) + i), digits_sum_step i]
-    have h1 : (2 ^ (n + 1) + i) % 2 = i % 2 := by rw [pow_succ]; omega
-    have h2 : (2 ^ (n + 1) + i) / 2 = 2 ^ n + i / 2 := by rw [pow_succ]; omega
-    rw [h1, h2, ih (i / 2) (by rw [pow_succ] at hi; omega)]
-    ring
-
-/-- 2^n + i, with i < 2^n, has n + 1 binary digits. -/
-lemma digits_len_pow_add (n i : ℕ) (hi : i < 2 ^ n) :
-    (digits 2 (2 ^ n + i)).length = n + 1 := by
-  have hpos : 1 ≤ 2 ^ n := Nat.one_le_two_pow
-  have hlog : log 2 (2 ^ n + i) = n :=
-    log_eq_of_pow_le_of_lt_pow (by omega) (by rw [pow_succ]; omega)
-  rw [length_digits 2 _ (by norm_num) (by omega), hlog]
-
-/-- 2^k - 1 has k one bits. -/
 lemma digits_sum_pow_sub_one (k : ℕ) : (digits 2 (2 ^ k - 1)).sum = k := by
   induction k with
   | zero => simp
   | succ k ih =>
-    have hpos : 1 ≤ 2 ^ k := Nat.one_le_two_pow
-    rw [digits_sum_step]
-    have h1 : (2 ^ (k + 1) - 1) % 2 = 1 := by rw [pow_succ]; omega
-    have h2 : (2 ^ (k + 1) - 1) / 2 = 2 ^ k - 1 := by rw [pow_succ]; omega
-    rw [h1, h2, ih]
-    ring
+    have : 1 ≤ 2^k := Nat.one_le_two_pow
+    rw [pow_succ, show 2^k*2-1 = 2^k+(2^k-1) by omega, (bits k _ (by omega)).2, ih, Nat.add_comm]
 
 /-- A063787(i + 1) = 1 + (number of 1 bits of i). -/
 lemma b_eq (i : ℕ) : b (i + 1) = 1 + (digits 2 i).sum := by
@@ -131,14 +106,14 @@ lemma b_eq (i : ℕ) : b (i + 1) = 1 + (digits 2 i).sum := by
       rw [pow_succ] at hhi
       rw [hj, ih j (by omega)]
       have hi : i = 2 ^ k + j := by omega
-      rw [hi, digits_sum_pow_add k j (by omega)]
+      rw [hi, (bits k j (by omega)).2]
 
 theorem sol : type_of% @OMA.S_oeis_a255683.main := by
   intro n i hi
   have hpos : 1 ≤ 2 ^ n := Nat.one_le_two_pow
   have hi' : i < 2 ^ n := by omega
   unfold a
-  rw [rot_sum, digits_len_pow_add n i hi', digits_sum_pow_add n i hi', b_eq, mul_comm]
+  rw [rot_sum, (bits n i hi').1, (bits n i hi').2, b_eq, mul_comm]
 
 end OMA.P255683
 

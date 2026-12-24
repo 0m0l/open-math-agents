@@ -1,0 +1,18 @@
+{
+  "id": "hertling-variance-lower-bound-conjecture",
+  "title": "Lower bounds for the variance of the spectrum of reflexive polytopes",
+  "statement": "Let $P \\subset \\mathbb{R}^d$ be a reflexive lattice polytope, and let $h^*(P, t) = \\sum_{i=0}^d h^*_i t^i$ be its $h^*$-polynomial. The variance of the spectrum of $P$ is defined by $V(P) = \\frac{\\sum_{i=0}^d (i - d/2)^2 h^*_i}{\\sum_{i=0}^d h^*_i}$. \n\nConjecture (Douai, 2026): For every reflexive polytope $P$ of dimension $d \\ge 5$, $V(P) \\ge d/12$. This inequality is known to hold for $d \\le 4$ (Proposition 3.6, proved using the Kreuzer–Skarke classification of $h^*$-vectors in dimension 4).",
+  "why_open": "This conjecture is proposed in Douai (2026) as a global analogue of Hertling's conjecture for isolated hypersurface singularities. The inequality $V(P) \\ge d/12$ is proved for $d \\le 4$ (Proposition 3.6) using the Kreuzer–Skarke classification of $h^*$-vectors in dimension 4. For $d \\ge 5$, the conjecture remains open.",
+  "references": [
+    "https://arxiv.org/abs/2611.41076"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Algebraic Geometry"
+  ],
+  "authors": [
+    "Antoine Douai"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

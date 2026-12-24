@@ -1,115 +1,115 @@
 import OMAStatements.S_arxiv_2602_14019
 import Mathlib
 
-open Set MeasureTheory in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2602_14019.main := by
-  intro μ A B C D f hμ0 hμ1 hA hB hC hD hfc hf0 hineq T hT
-  set p : ℝ := 1 / 2 - μ with hpdef
-  set q : ℝ := μ + 1 / 2 with hqdef
-  have hp : 0 < p := by rw [hpdef]; linarith
-  have hq : 0 < q := by rw [hqdef]; linarith
-  have hqp : q - 1 = -p := by rw [hpdef, hqdef]; ring
-  have hpow_pos : ∀ s : ℝ, 0 ≤ s → 0 < (1 + s) ^ p := fun s hs =>
-    Real.rpow_pos_of_pos (by linarith) p
-  set g : ℝ → ℝ := fun s => f s / (1 + s) ^ p with hgdef
-  have hgc : ContinuousOn g (Ici 0) := by
-    refine hfc.div ?_ (fun s hs => (hpow_pos s hs).ne')
-    exact ((continuous_const.add continuous_id).rpow_const
-      (fun x => Or.inr hp.le)).continuousOn
-  set G : ℝ → ℝ := fun t => ∫ s in (0 : ℝ)..t, g s with hGdef
-  have hsub : ∀ t : ℝ, 0 ≤ t → uIcc 0 t ⊆ Ici (0 : ℝ) := by
-    intro t ht x hx
-    rw [uIcc_of_le ht] at hx
-    exact hx.1
-  have hGd : ∀ t ∈ Ioo 0 T, HasDerivAt G (g t) t := by
-    intro t ht
-    apply intervalIntegral.integral_hasDerivAt_right
-    · exact (hgc.mono (hsub t ht.1.le)).intervalIntegrable
-    · exact (hgc.mono Ioi_subset_Ici_self).stronglyMeasurableAtFilter isOpen_Ioi t ht.1
-    · exact hgc.continuousAt (Ici_mem_nhds ht.1)
-  have hGc : ContinuousOn G (Icc 0 T) := by
-    have := intervalIntegral.continuousOn_primitive_interval (μ := volume) (a := 0) (b := T)
-      (f := g) ((hgc.mono (hsub T hT)).integrableOn_compact isCompact_uIcc)
-    rwa [uIcc_of_le hT] at this
-  set a : ℝ := A + C * (1 + T) ^ D with hadef
-  have ha : 0 ≤ a := by
-    have : 0 ≤ (1 + T) ^ D := Real.rpow_nonneg (by linarith) D
-    rw [hadef]; positivity
-  set W : ℝ → ℝ := fun t => B / q * (1 + t) ^ q with hWdef
-  set H : ℝ → ℝ := fun t => (a + B * G t) * Real.exp (-W t) with hHdef
-  have hWd : ∀ t, 0 ≤ t → HasDerivAt W (B / q * (1 * q * (1 + t) ^ (q - 1))) t := by
-    intro t ht
-    have h1 : HasDerivAt (fun t : ℝ => 1 + t) 1 t := (hasDerivAt_id t).const_add 1
-    exact (h1.rpow_const (Or.inl (by linarith))).const_mul (B / q)
-  have hHd : ∀ t ∈ Ioo 0 T, HasDerivAt H
-      ((B * g t) * Real.exp (-W t) +
-        (a + B * G t) * (Real.exp (-W t) * -(B / q * (1 * q * (1 + t) ^ (q - 1))))) t := by
-    intro t ht
-    have h1 : HasDerivAt (fun t => a + B * G t) (B * g t) t :=
-      ((hGd t ht).const_mul B).const_add a
-    have h2 : HasDerivAt (fun t => Real.exp (-W t))
-        (Real.exp (-W t) * -(B / q * (1 * q * (1 + t) ^ (q - 1)))) t :=
-      (hWd t ht.1.le).neg.exp
-    exact h1.mul h2
-  have hanti : AntitoneOn H (Icc 0 T) := by
-    apply antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 T)
-    · refine ContinuousOn.mul (continuousOn_const.add (continuousOn_const.mul hGc)) ?_
-      refine Real.continuous_exp.comp_continuousOn ?_
-      refine ContinuousOn.neg ?_
-      intro t ht
-      exact (hWd t ht.1).continuousAt.continuousWithinAt
-    · intro t ht
-      rw [interior_Icc] at ht
-      exact (hHd t ht).hasDerivWithinAt
-    · intro t ht
-      rw [interior_Icc] at ht
-      have ht0 : 0 ≤ t := ht.1.le
-      have hft : f t ≤ a + B * G t := by
-        have h := hineq t ht0
-        have hmono : C * (1 + t) ^ D ≤ C * (1 + T) ^ D :=
-          mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by linarith) (by linarith [ht.2]) hD) hC
-        show f t ≤ A + C * (1 + T) ^ D + B * (∫ s in (0 : ℝ)..t, f s / (1 + s) ^ p)
-        linarith
-      have hP := hpow_pos t ht0
-      have e1 : (1 + t) ^ (q - 1) = ((1 + t) ^ p)⁻¹ := by
-        rw [hqp, Real.rpow_neg (by linarith)]
-      have hE := Real.exp_pos (-W t)
-      have e2 : (B * g t) * Real.exp (-W t) +
-          (a + B * G t) * (Real.exp (-W t) * -(B / q * (1 * q * (1 + t) ^ (q - 1)))) =
-          Real.exp (-W t) * B * ((1 + t) ^ p)⁻¹ * (f t - (a + B * G t)) := by
-        rw [e1]
-        simp only [hgdef]
+  intro μ A B C D f hμ hμ2 hA hB hC hD hf hf0 hineq t ht
+  obtain ⟨α, hα⟩ : ∃ α : ℝ, α = μ + 1 / 2 := ⟨_, rfl⟩
+  rw [← hα]
+  have hαpos : 0 < α := by rw [hα]; linarith
+  obtain ⟨K, hK⟩ : ∃ K : ℝ, K = A + C * (1 + t) ^ D := ⟨_, rfl⟩
+  rw [← hK]
+  have hK0 : 0 ≤ K := by
+    have : 0 ≤ (1 + t) ^ D := Real.rpow_nonneg (by linarith) _
+    rw [hK]
+    have := mul_nonneg hC this
+    linarith
+  obtain ⟨h, hh⟩ : ∃ h : ℝ → ℝ, h = fun s => f (max s 0) / (1 + max s 0) ^ (1 / 2 - μ) :=
+    ⟨_, rfl⟩
+  have hmax : Continuous (fun s : ℝ => max s 0) := continuous_id.max continuous_const
+  have hpos : ∀ s : ℝ, 0 < 1 + max s 0 := by
+    intro s
+    have := le_max_right s 0
+    linarith
+  have hcont : Continuous h := by
+    rw [hh]
+    have h1 : Continuous (fun s : ℝ => f (max s 0)) :=
+      hf.comp_continuous hmax (fun s => le_max_right s 0)
+    have h2 : Continuous (fun s : ℝ => (1 + max s 0) ^ (1 / 2 - μ)) :=
+      (continuous_const.add hmax).rpow_const (fun s => Or.inl (ne_of_gt (hpos s)))
+    exact h1.div h2 (fun s => ne_of_gt (Real.rpow_pos_of_pos (hpos s) _))
+  obtain ⟨F, hF⟩ : ∃ F : ℝ → ℝ, F = fun x => ∫ s in (0 : ℝ)..x, h s := ⟨_, rfl⟩
+  have hFd : ∀ x, HasDerivAt F (h x) x := by
+    intro x
+    rw [hF]
+    exact (hcont.integral_hasStrictDerivAt 0 x).hasDerivAt
+  have hFeq : ∀ x, 0 ≤ x → F x = ∫ s in (0 : ℝ)..x, f s / (1 + s) ^ (1 / 2 - μ) := by
+    intro x hx
+    rw [hF]
+    apply intervalIntegral.integral_congr
+    intro s hs
+    rw [Set.uIcc_of_le hx] at hs
+    simp only [hh, max_eq_left hs.1]
+  have hbound : ∀ s, 0 ≤ s → s ≤ t → f s ≤ K + B * F s := by
+    intro s hs hst
+    have h1 := hineq s hs
+    rw [← hFeq s hs] at h1
+    have h2 : (1 + s) ^ D ≤ (1 + t) ^ D :=
+      Real.rpow_le_rpow (by linarith) (by linarith) hD
+    have h3 := mul_le_mul_of_nonneg_left h2 hC
+    rw [hK]
+    linarith
+  obtain ⟨H, hH⟩ : ∃ H : ℝ → ℝ,
+      H = fun s => (K + B * F s) * Real.exp (-(B / α * (1 + s) ^ α)) := ⟨_, rfl⟩
+  have hHd : ∀ s, 0 ≤ s → HasDerivAt H
+      ((B * h s) * Real.exp (-(B / α * (1 + s) ^ α)) +
+        (K + B * F s) * (Real.exp (-(B / α * (1 + s) ^ α)) *
+          (-(B / α * (1 * α * (1 + s) ^ (α - 1)))))) s := by
+    intro s hs
+    have h1 : HasDerivAt (fun x => K + B * F x) (B * h s) s :=
+      ((hFd s).const_mul B).const_add K
+    have h2 : HasDerivAt (fun x : ℝ => (1 + x) ^ α) (1 * α * (1 + s) ^ (α - 1)) s :=
+      ((hasDerivAt_id s).const_add 1).rpow_const (Or.inl (ne_of_gt (by simp; linarith)))
+    have h3 := ((h2.const_mul (B / α)).neg).exp
+    rw [hH]
+    exact h1.mul h3
+  have hanti : AntitoneOn H (Set.Icc 0 t) := by
+    apply antitoneOn_of_deriv_nonpos (convex_Icc 0 t)
+    · intro s hs
+      exact (hHd s hs.1).continuousAt.continuousWithinAt
+    · intro s hs
+      rw [interior_Icc] at hs
+      exact (hHd s hs.1.le).differentiableAt.differentiableWithinAt
+    · intro s hs
+      rw [interior_Icc] at hs
+      have hs0 : 0 ≤ s := hs.1.le
+      rw [(hHd s hs0).deriv]
+      have hg : (1 + s) ^ (α - 1) = ((1 + s) ^ (1 / 2 - μ))⁻¹ := by
+        rw [← Real.rpow_neg (by linarith)]
+        congr 1
+        rw [hα]; ring
+      have hhs : h s = f s * (1 + s) ^ (α - 1) := by
+        rw [hg]
+        simp only [hh, max_eq_left hs0, div_eq_mul_inv]
+      have hg0 : 0 ≤ (1 + s) ^ (α - 1) := Real.rpow_nonneg (by linarith) _
+      have hc : B / α * (1 * α * (1 + s) ^ (α - 1)) = B * (1 + s) ^ (α - 1) := by
         field_simp
-        ring
-      rw [e2]
-      apply mul_nonpos_of_nonneg_of_nonpos
-      · have : 0 ≤ ((1 + t) ^ p)⁻¹ := (inv_pos.2 hP).le
-        positivity
-      · linarith
-  have hHT := hanti (left_mem_Icc.2 hT) (right_mem_Icc.2 hT) hT
-  have hG0 : G 0 = 0 := by simp [hGdef]
-  simp only [hHdef, hG0, mul_zero, add_zero] at hHT
-  have hW0 : 0 ≤ W 0 := by
-    simp only [hWdef]
-    have : 0 ≤ (1 + (0 : ℝ)) ^ q := Real.rpow_nonneg (by norm_num) q
-    positivity
-  have hfT : f T ≤ a + B * G T := by
-    have h := hineq T hT
-    show f T ≤ A + C * (1 + T) ^ D + B * (∫ s in (0 : ℝ)..T, f s / (1 + s) ^ p)
-    linarith
-  have hET := Real.exp_pos (-W T)
-  have key : a + B * G T ≤ a * Real.exp (W T) := by
-    have h1 : (a + B * G T) * Real.exp (-W T) * Real.exp (W T) ≤
-        a * Real.exp (-W 0) * Real.exp (W T) :=
-      mul_le_mul_of_nonneg_right hHT (Real.exp_pos _).le
-    rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one] at h1
-    have h2 : Real.exp (-W 0) ≤ 1 := by
-      rw [Real.exp_le_one_iff]; linarith
-    have h3 : a * Real.exp (-W 0) * Real.exp (W T) ≤ a * Real.exp (W T) := by
-      have := Real.exp_pos (W T)
-      have : a * Real.exp (-W 0) ≤ a := by nlinarith
-      nlinarith
-    linarith
-  show f T ≤ Real.exp (B / q * (1 + T) ^ q) * a
-  have : Real.exp (W T) = Real.exp (B / q * (1 + T) ^ q) := rfl
+      rw [hc, hhs]
+      have key : f s - (K + B * F s) ≤ 0 := by
+        have := hbound s hs0 hs.2.le
+        linarith
+      have hE := (Real.exp_pos (-(B / α * (1 + s) ^ α))).le
+      have hprod : 0 ≤ B * (1 + s) ^ (α - 1) * Real.exp (-(B / α * (1 + s) ^ α)) :=
+        mul_nonneg (mul_nonneg hB.le hg0) hE
+      have := mul_nonpos_of_nonneg_of_nonpos hprod key
+      nlinarith [this]
+  have hle : H t ≤ H 0 :=
+    hanti (Set.left_mem_Icc.mpr ht) (Set.right_mem_Icc.mpr ht) ht
+  have hF0 : F 0 = 0 := by
+    rw [hF]
+    simp
+  have hH0 : H 0 ≤ K := by
+    have h1 : Real.exp (-(B / α * (1 + 0) ^ α)) ≤ 1 := by
+      rw [Real.exp_le_one_iff]
+      have : 0 ≤ B / α := (div_pos hB hαpos).le
+      simp
+      linarith
+    have h2 := mul_le_mul_of_nonneg_left h1 hK0
+    simp only [hH, hF0, mul_zero, add_zero]
+    simpa using h2
+  have hfin : (K + B * F t) * Real.exp (-(B / α * (1 + t) ^ α)) ≤ K := by
+    have := le_trans hle hH0
+    simpa only [hH] using this
+  rw [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)] at hfin
+  have := hbound t ht le_rfl
+  rw [mul_comm]
   linarith

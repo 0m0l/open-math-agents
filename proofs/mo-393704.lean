@@ -1,105 +1,61 @@
 import OMAStatements.S_mo_393704
-import Mathlib.Data.Rat.Defs
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.LinearAlgebra.TensorProduct.Basic
-import Mathlib.RingTheory.PowerSeries.Basic
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.Data.Finite.Prod
 
+open OMA.S_mo_393704
 open TensorProduct
 
+namespace OMA.P_mo_393704
+
+noncomputable abbrev row (f : MvPowerSeries (Fin 2) (ZMod 2)) (m n : ℕ) : ZMod 2 :=
+  MvPowerSeries.coeff (Finsupp.single 0 m + Finsupp.single 1 n) f
+
+theorem finiteRows (t : PowerSeries (ZMod 2) ⊗[ZMod 2] PowerSeries (ZMod 2)) :
+    (Set.range (row (prodSeriesMap (ZMod 2) t))).Finite := by
+  induction t using TensorProduct.induction_on with
+  | zero =>
+    rw [map_zero]
+    have hz : row (0 : MvPowerSeries (Fin 2) (ZMod 2)) = fun _ _ => 0 := by
+      funext m n
+      exact map_zero _
+    rw [hz]
+    exact Set.finite_range_const
+  | tmul f g =>
+    apply (Set.finite_range (fun a : ZMod 2 => fun n => a * PowerSeries.coeff n g)).subset
+    rintro _ ⟨m, rfl⟩
+    refine ⟨PowerSeries.coeff m f, ?_⟩
+    funext n
+    unfold row prodSeriesMap
+    rw [TensorProduct.lift.tmul]
+    change PowerSeries.coeff m f * PowerSeries.coeff n g =
+      PowerSeries.coeff ((Finsupp.single 0 m + Finsupp.single 1 n : Fin 2 →₀ ℕ) 0) f *
+        PowerSeries.coeff ((Finsupp.single 0 m + Finsupp.single 1 n : Fin 2 →₀ ℕ) 1) g
+    simp [Finsupp.add_apply, Finsupp.single_apply]
+  | add x y hx hy =>
+    apply (Set.Finite.image2 (fun (a b : ℕ → ZMod 2) => fun n => a n + b n) hx hy).subset
+    rintro _ ⟨m, rfl⟩
+    refine ⟨_, ⟨m, rfl⟩, _, ⟨m, rfl⟩, ?_⟩
+    funext n
+    simp [row]
+
+def diagonal : MvPowerSeries (Fin 2) (ZMod 2) :=
+  fun s => if s 0 = s 1 then 1 else 0
+
+theorem row_diagonal (m n : ℕ) : row diagonal m n = if m = n then 1 else 0 := by
+  simp [row, MvPowerSeries.coeff_apply, diagonal, Finsupp.add_apply, Finsupp.single_apply]
+
+theorem diagonal_injective : Function.Injective (row diagonal) := by
+  intro a b hab
+  by_contra hne
+  have h := congrFun hab a
+  rw [row_diagonal, row_diagonal, if_pos rfl, if_neg (Ne.symm hne)] at h
+  exact one_ne_zero h
+
+end OMA.P_mo_393704
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_393704.main) := by
-  intro hmain
-  let diagSeries : MvPowerSeries (Fin 2) ℚ :=
-    fun s : Fin 2 →₀ ℕ => if s 0 = s 1 then 1 else 0
-  rcases hmain ℚ diagSeries with ⟨t, ht⟩
-  have hrep : ∀ u : TensorProduct ℚ (PowerSeries ℚ) (PowerSeries ℚ),
-      ∃ (r : ℕ) (f g : Fin r → PowerSeries ℚ),
-        u = ∑ i : Fin r, f i ⊗ₜ[ℚ] g i := by
-    intro u
-    induction u using TensorProduct.induction_on with
-    | zero =>
-      exact ⟨0, Fin.elim0, Fin.elim0, by simp⟩
-    | tmul a b =>
-      exact ⟨1, fun _ => a, fun _ => b, by simp⟩
-    | add u₁ u₂ ih₁ ih₂ =>
-      rcases ih₁ with ⟨r₁, f₁, g₁, rfl⟩
-      rcases ih₂ with ⟨r₂, f₂, g₂, rfl⟩
-      refine ⟨r₁ + r₂, Fin.append f₁ f₂, Fin.append g₁ g₂, ?_⟩
-      rw [Fin.sum_univ_add]
-      congr 1
-      · apply Finset.sum_congr rfl
-        intro i _
-        simp [Fin.append_left]
-      · apply Finset.sum_congr rfl
-        intro i _
-        simp [Fin.append_right]
-  rcases hrep t with ⟨r, f, g, rfl⟩
-  have hcoeff : ∀ m n : ℕ,
-      (∑ i : Fin r, PowerSeries.coeff m (f i) * PowerSeries.coeff n (g i)) =
-        if m = n then (1 : ℚ) else 0 := by
-    intro m n
-    let s : Fin 2 →₀ ℕ := Finsupp.single 0 m + Finsupp.single 1 n
-    have hs0 : s 0 = m := by simp [s]
-    have hs1 : s 1 = n := by simp [s]
-    have hval := congrArg (MvPowerSeries.coeff s) ht
-    rw [map_sum, map_sum] at hval
-    have hterm : ∀ i : Fin r,
-        MvPowerSeries.coeff s (OMA.S_mo_393704.prodSeriesMap ℚ (f i ⊗ₜ[ℚ] g i)) =
-          PowerSeries.coeff (s 0) (f i) * PowerSeries.coeff (s 1) (g i) := fun _ => rfl
-    simp only [hterm, hs0, hs1] at hval
-    change (∑ i : Fin r, PowerSeries.coeff m (f i) * PowerSeries.coeff n (g i)) =
-        (if s 0 = s 1 then (1 : ℚ) else 0) at hval
-    simpa [hs0, hs1] using hval
-  let L : (Fin (r + 1) → ℚ) →ₗ[ℚ] (Fin r → ℚ) :=
-    { toFun := fun v i => ∑ m : Fin (r + 1), v m * PowerSeries.coeff m.1 (f i)
-      map_add' := fun v₁ v₂ => by
-        funext i
-        simp [add_mul, Finset.sum_add_distrib]
-      map_smul' := fun c v => by
-        funext i
-        simp [mul_assoc, Finset.mul_sum] }
-  have hlt : Module.finrank ℚ (Fin r → ℚ) < Module.finrank ℚ (Fin (r + 1) → ℚ) := by
-    simp
-  have hker : LinearMap.ker L ≠ ⊥ := L.ker_ne_bot_of_finrank_lt hlt
-  have hex : ∃ v ∈ LinearMap.ker L, v ≠ 0 := Submodule.exists_mem_ne_zero_of_ne_bot hker
-  rcases hex with ⟨v, hvker, hvne⟩
-  have hex_n : ∃ n : Fin (r + 1), v n ≠ 0 := by
-    by_contra hall
-    push Not at hall
-    exact hvne (funext hall)
-  rcases hex_n with ⟨n, hvn⟩
-  have hzero : v n = 0 := by
-    calc v n
-        = ∑ m : Fin (r + 1), v m * (if m.1 = n.1 then (1 : ℚ) else 0) := by
-          have : ∀ m : Fin (r + 1),
-              v m * (if m.1 = n.1 then (1 : ℚ) else 0) = if m = n then v m else 0 := by
-            intro m
-            by_cases hmn : m = n
-            · subst hmn; simp
-            · have hne : m.1 ≠ n.1 := fun h => hmn (Fin.ext h)
-              simp [hmn, hne]
-          simp [this]
-      _ = ∑ m : Fin (r + 1), v m * (∑ i : Fin r, PowerSeries.coeff m.1 (f i) * PowerSeries.coeff n.1 (g i)) := by
-          apply Finset.sum_congr rfl
-          intro m _
-          rw [hcoeff m.1 n.1]
-      _ = ∑ m : Fin (r + 1), ∑ i : Fin r, (v m * PowerSeries.coeff m.1 (f i)) * PowerSeries.coeff n.1 (g i) := by
-          apply Finset.sum_congr rfl
-          intro m _
-          rw [Finset.mul_sum]
-          apply Finset.sum_congr rfl
-          intro i _
-          ring
-      _ = ∑ i : Fin r, ∑ m : Fin (r + 1), (v m * PowerSeries.coeff m.1 (f i)) * PowerSeries.coeff n.1 (g i) := by
-          rw [Finset.sum_comm]
-      _ = ∑ i : Fin r, (∑ m : Fin (r + 1), v m * PowerSeries.coeff m.1 (f i)) * PowerSeries.coeff n.1 (g i) := by
-          apply Finset.sum_congr rfl
-          intro i _
-          rw [Finset.sum_mul]
-      _ = ∑ i : Fin r, (L v i) * PowerSeries.coeff n.1 (g i) := rfl
-      _ = ∑ i : Fin r, 0 * PowerSeries.coeff n.1 (g i) := by
-          apply Finset.sum_congr rfl
-          intro i _
-          have hi : L v i = 0 := congrFun hvker i
-          rw [hi]
-      _ = 0 := by simp
-  exact hvn hzero
+  intro h
+  obtain ⟨t, ht⟩ := h (ZMod 2) OMA.P_mo_393704.diagonal
+  have hf := OMA.P_mo_393704.finiteRows t
+  rw [ht] at hf
+  exact Set.infinite_range_of_injective OMA.P_mo_393704.diagonal_injective hf

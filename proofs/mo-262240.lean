@@ -1,372 +1,279 @@
 import OMAStatements.S_mo_262240
 
-namespace OMA.P_mo_262240
+open OMA.S_mo_262240 MvPolynomial
 
-open MvPolynomial
-open OMA.S_mo_262240
-open scoped Matrix
+namespace Pencil
 
 noncomputable section
 
-private def fermat : Equation := ∑ i : Fin 5, X i ^ 5
+def cut (n : ℕ) : Equation →ₐ[ℂ] Equation :=
+  aeval (fun i : Fin 5 => if i.val < n then 0 else X i)
 
-private lemma fermat_homogeneous : fermat.IsHomogeneous 5 :=
-  IsHomogeneous.sum _ _ _ fun i _ => isHomogeneous_X_pow i 5
-
-private lemma deriv_fermat (i : Fin 5) : pderiv i fermat = C 5 * X i ^ 4 := by
-  classical
-  unfold fermat
-  rw [map_sum]
-  rw [Finset.sum_eq_single i]
-  · rw [pderiv_pow, pderiv_X_self, mul_one]
-    rw [map_ofNat C 5]
-    norm_num
-  · intro j _ hj
-    rw [pderiv_pow, pderiv_X_of_ne hj, mul_zero]
-  · simp
-
-private lemma fermat_gradient {x : Point} (hx : x ≠ 0) :
-    ∃ i : Fin 5, eval x (pderiv i fermat) ≠ 0 := by
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp hx
-  refine ⟨i, ?_⟩
-  rw [deriv_fermat, map_mul, eval_C, map_pow, eval_X]
-  exact mul_ne_zero (by norm_num) (pow_ne_zero _ hi)
-
-private lemma fermat_smooth : SmoothEquation fermat := by
-  have hn : fermat ≠ 0 := by
-    intro he
-    have h := congrArg (eval (fun _ => (1 : ℂ))) he
-    norm_num [fermat, Fin.sum_univ_succ] at h
-  exact ⟨hn, fun _ hx _ => fermat_gradient hx⟩
-
-private lemma at_origin {p : Equation} {n : ℕ} (hp : p.IsHomogeneous n) (hn : 0 < n) :
-    aeval (0 : Point) p = 0 := by
-  rw [aeval_zero]
-  change algebraMap ℂ ℂ (coeff 0 p) = 0
-  rw [hp.coeff_eq_zero (d := 0) (by simpa using hn.ne), map_zero]
-
-private def coordinateProjection (n : ℕ) : Equation →ₐ[ℂ] Equation :=
-  aeval fun i : Fin 5 => if i.val < n then 0 else X i
-
-private def coordinatePrime (n : ℕ) : Ideal Equation :=
-  RingHom.ker (coordinateProjection n).toRingHom
-
-private instance (n : ℕ) : (coordinatePrime n).IsPrime :=
-  RingHom.ker_isPrime _
-
-private lemma coordinatePrime_lt {n : ℕ} (hn : n < 5) :
-    coordinatePrime n < coordinatePrime (n + 1) := by
-  have hc : (coordinateProjection (n + 1)).comp (coordinateProjection n) =
-      coordinateProjection (n + 1) := by
+lemma chain (n : ℕ) (hn : n < 5) :
+    RingHom.ker (cut n) < RingHom.ker (cut (n+1)) := by
+  have he : (cut (n+1)).comp (cut n) = cut (n+1) := by
     ext i
     by_cases h : i.val < n
-    · simp [coordinateProjection, h, show i.val ≤ n by omega]
-    · simp [coordinateProjection, h]
-  refine lt_of_le_of_ne (fun p hp => ?_) (fun he => ?_)
-  · change coordinateProjection n p = 0 at hp
-    change coordinateProjection (n + 1) p = 0
-    simpa only [AlgHom.comp_apply, hp, map_zero] using (AlgHom.congr_fun hc p).symm
-  · let i : Fin 5 := ⟨n, hn⟩
-    have hi : X (R := ℂ) i ∈ coordinatePrime (n + 1) := by
-      change coordinateProjection (n + 1) (X i) = 0
-      simp [coordinateProjection, i]
-    rw [← he] at hi
-    change coordinateProjection n (X i) = 0 at hi
-    simp [coordinateProjection, i] at hi
+    · simp [cut, h, Nat.le_of_lt h]
+    · simp [cut, h]
+  refine lt_of_le_not_ge (fun p hp => ?_) ?_
+  · change cut n p = 0 at hp
+    change cut (n+1) p = 0
+    exact (DFunLike.congr_fun he p).symm.trans (by simp [hp])
+  · intro h
+    let i : Fin 5 := ⟨n, hn⟩
+    have hm : X i ∈ RingHom.ker (cut (n+1)) := by
+      simp [RingHom.mem_ker, cut, i]
+    have := h hm
+    simp [RingHom.mem_ker, cut, i] at this
 
-private lemma coordinatePrime_height (n : ℕ) (hn : n ≤ 5) :
-    (n : ℕ∞) ≤ (coordinatePrime n).height := by
+lemma lower (n : ℕ) (hn : n ≤ 5) :
+    (n : ℕ∞) ≤ (RingHom.ker (cut n)).height := by
   induction n with
   | zero => simp
   | succ n ih =>
+    have := RingHom.ker_isPrime (cut n)
+    have := RingHom.ker_isPrime (cut (n+1))
     rw [Nat.cast_succ]
-    exact (add_le_add (ih (by omega)) (le_refl (1 : ℕ∞))).trans
-      (Ideal.height_add_one_le_of_lt_of_isPrime (coordinatePrime_lt (n := n) (by omega)))
+    exact (add_le_add_left (ih (by omega)) _).trans
+      (Ideal.height_add_one_le_of_lt_of_isPrime (chain n hn))
 
-private lemma coordinatePrime_at_origin :
-    coordinatePrime 5 = MvPolynomial.vanishingIdeal ℂ ({0} : Set Point) := by
-  have he : coordinateProjection 5 =
-      (IsScalarTower.toAlgHom ℂ ℂ Equation).comp (aeval (0 : Point)) := by
-    ext i
-    simp [coordinateProjection]
-  ext p
-  rw [MvPolynomial.mem_vanishingIdeal_singleton_iff]
-  change coordinateProjection 5 p = 0 ↔ _
-  rw [he]
-  simp only [AlgHom.comp_apply]
-  change C (aeval (0 : Point) p) = 0 ↔ _
-  simp
+lemma atOrigin {f : Equation} {d : ℕ} (h : f.IsHomogeneous d) (hd : d ≠ 0) :
+    eval (0 : Point) f = 0 := by
+  rw [eval_zero, constantCoeff_eq]
+  exact h.coeff_eq_zero (by simp [Ne.symm hd])
 
-/-- Three homogeneous equations of positive degree have a common projective zero. -/
-private lemma common_zero (v : Fin 3 → Equation)
-    (hv : ∀ i, ∃ n : ℕ, 0 < n ∧ (v i).IsHomogeneous n) :
-    ∃ x : Point, x ≠ 0 ∧ ∀ i, aeval x (v i) = 0 := by
+lemma common {f g w : Equation} (hf : f.IsHomogeneous 3)
+    (hg : g.IsHomogeneous 2) (hw : w.IsHomogeneous 5) :
+    ∃ x : Point, x ≠ 0 ∧ eval x f = 0 ∧ eval x g = 0 ∧ eval x w = 0 := by
   classical
-  by_contra h
-  let I : Ideal Equation := Ideal.span (Set.range v)
-  let P := MvPolynomial.vanishingIdeal ℂ ({0} : Set Point)
-  have hs : MvPolynomial.zeroLocus ℂ I = ({0} : Set Point) := by
-    rw [show I = Ideal.span (Set.range v) from rfl, MvPolynomial.zeroLocus_span]
-    ext x
-    simp only [Set.mem_ofPred_eq, Set.forall_mem_range, Set.mem_singleton_iff]
-    constructor
-    · intro hx
-      by_contra hnx
-      exact h ⟨x, hnx, hx⟩
-    · rintro rfl i
-      obtain ⟨n, hn, hi⟩ := hv i
-      exact at_origin hi hn
-  have hr : I.radical = P := by
-    exact (MvPolynomial.vanishingIdeal_zeroLocus_eq_radical (K := ℂ) I).symm.trans
-      (congrArg (MvPolynomial.vanishingIdeal ℂ) hs)
-  have hm : P ∈ I.minimalPrimes := by
-    rw [← Ideal.radical_minimalPrimes, hr]
-    exact ⟨⟨inferInstance, le_rfl⟩, fun _ hh _ => hh.2⟩
-  have hupper := Ideal.height_le_card_of_mem_minimalPrimes_span (Set.finite_range v) hm
-  have hcard : (Set.range v).ncard ≤ 3 := by
-    simpa [Set.image_univ] using
-      (Set.ncard_image_le (f := v) (s := (Set.univ : Set (Fin 3))) (Set.toFinite _))
-  have hlo := coordinatePrime_height 5 le_rfl
-  rw [coordinatePrime_at_origin] at hlo
-  have hupper' : P.height ≤ 3 := hupper.trans (by exact_mod_cast hcard)
-  exact (by decide : ¬ (5 : ℕ∞) ≤ 3) (hlo.trans hupper')
-
-private lemma common_zero_three (f g : Equation)
-    (hf : f.IsHomogeneous 3) (hg : g.IsHomogeneous 2) :
-    ∃ x : Point, x ≠ 0 ∧ eval x f = 0 ∧ eval x g = 0 ∧ eval x fermat = 0 := by
-  let v : Fin 3 → Equation := ![f, g, fermat]
-  obtain ⟨x, hx, he⟩ := common_zero v (by
-    intro i
-    fin_cases i
-    · exact ⟨3, by decide, hf⟩
-    · exact ⟨2, by decide, hg⟩
-    · exact ⟨5, by decide, fermat_homogeneous⟩)
-  exact ⟨x, hx, he 0, he 1, he 2⟩
-
-private lemma central_equation (f g w : Equation) : fiber f g w 0 = f * g := by
-  simp [fiber]
-
-private lemma central_singular_iff {f g w : Equation}
-    (hsf : SmoothEquation f) (hsg : SmoothEquation g) (x : Point) (hx : x ≠ 0) :
-    CentralSingular f g w x ↔ eval x f = 0 ∧ eval x g = 0 ∧ eval x w = 0 := by
-  simp only [CentralSingular, central_equation, pderiv_mul, map_mul, map_add, mul_eq_zero]
-  constructor
-  · rintro ⟨hf | hg, hd, hw⟩
-    · refine ⟨hf, ?_, hw⟩
-      obtain ⟨i, hi⟩ := hsf.2 x hx hf
-      simpa [hf, hi] using hd i
-    · refine ⟨?_, hg, hw⟩
-      obtain ⟨i, hi⟩ := hsg.2 x hx hg
-      simpa [hg, hi] using hd i
-  · rintro ⟨hf, hg, hw⟩
-    exact ⟨Or.inl hf, fun i => by simp [hf, hg], hw⟩
-
-private lemma fiber_nonzero {f g : Equation} (hf : f ≠ 0) (hg : g ≠ 0)
-    {x : Point} (hx : x ≠ 0) (hxf : eval x f = 0) (hxg : eval x g = 0) (t : ℂ) :
-    fiber f g fermat t ≠ 0 := by
-  by_cases ht : t = 0
-  · simpa [ht, central_equation] using mul_ne_zero hf hg
-  · obtain ⟨i, hi⟩ := fermat_gradient hx
-    intro he
-    have hd := congrArg (fun p : Equation => eval x (pderiv i p)) he
-    simp [fiber, hxf, hxg, hi, ht] at hd
-
-private abbrev Exponent := Fin 5 →₀ ℕ
-private abbrev Degree16 := {d : Exponent // d.degree = 16}
-
-private lemma large_exponent (d : Degree16) : ∃ i : Fin 5, 4 ≤ d.val i := by
-  by_contra! nh
-  have h := Finset.sum_le_sum (s := Finset.univ) (g := fun _ : Fin 5 => 3)
-    (fun i _ => show d.val i ≤ 3 by have := nh i; omega)
-  rw [← Finsupp.degree_eq_sum, d.property] at h
-  norm_num at h
-
-private lemma pderiv_homogeneous {h : Equation} (hh : h.IsHomogeneous 5) (i : Fin 5) :
-    (pderiv i h).IsHomogeneous 4 := by
-  intro d hd
-  have hcoef := hh (left_ne_zero_of_mul (coeff_pderiv h d ▸ hd))
-  have hw : Finsupp.degree = Finsupp.weight (1 : Fin 5 → ℕ) := by
-    simpa only [Pi.one_def] using (Finsupp.degree_eq_weight_one (σ := Fin 5) (R := ℕ))
-  rw [← hw, map_add, Finsupp.degree_single] at hcoef
-  rw [← hw]
+  by_contra! h
+  let s : Finset Equation := {f,g,w}
+  let I := Ideal.span (s : Set Equation)
+  have hi : I ≤ RingHom.ker (eval (0 : Point)) := by
+    apply Ideal.span_le.mpr
+    simp [s, Set.insert_subset_iff, RingHom.mem_ker, -eval_zero, atOrigin hf (by decide),
+      atOrigin hg (by decide), atOrigin hw (by decide)]
+  have := RingHom.ker_isPrime (eval (0 : Point))
+  obtain ⟨p,hp,-⟩ := Ideal.exists_minimalPrimes_le hi
+  have hz : RingHom.ker (cut 5) ≤ I.radical := by
+    rw [← vanishingIdeal_zeroLocus_eq_radical (K := ℂ)]
+    intro q hq
+    apply mem_vanishingIdeal_iff.mpr
+    intro x hx
+    have hh := mem_zeroLocus_iff.mp hx
+    rw [aeval_eq_eval] at hh
+    have hx0 : x = 0 := by
+      by_contra hx0
+      exact h x hx0 (hh f (Ideal.subset_span (by simp [s])))
+        (hh g (Ideal.subset_span (by simp [s]))) (hh w (Ideal.subset_span (by simp [s])))
+    subst x
+    have he : (aeval (0 : Point)).comp (cut 5) = aeval (0 : Point) := by
+      ext i
+      simp [cut]
+    change cut 5 q = 0 at hq
+    exact (DFunLike.congr_fun he q).symm.trans (by simp [hq])
+  have hle : I.radical ≤ p := (Ideal.radical_mono hp.1.2).trans_eq hp.1.1.isRadical.radical
+  have hh := (lower 5 le_rfl).trans ((Ideal.height_mono (hz.trans hle)).trans
+    (Ideal.height_le_card_of_mem_minimalPrimes_span_finset (s := s) hp))
+  have hs : s.card ≤ 3 := by
+    unfold s
+    exact (Finset.card_insert_le ..).trans (Nat.succ_le_succ (by
+      simpa using Finset.card_insert_le g ({w} : Finset Equation)))
+  have : 5 ≤ s.card := by exact_mod_cast hh
   omega
 
-private lemma eval_homogeneous [Fintype Degree16] (x : Point) {p : Equation}
-    (hp : p.IsHomogeneous 16) :
-    eval x p = ∑ d : Degree16, coeff d.val p * eval x (monomial d.val 1) := by
-  classical
-  calc
-    eval x p = ∑ d ∈ p.support, eval x (monomial d (coeff d p)) := by
-      conv_lhs => rw [p.as_sum, map_sum]
-    _ = ∑ d ∈ (Finset.univ : Finset Degree16).filter (fun d => d.val ∈ p.support),
-        coeff d.val p * eval x (monomial d.val 1) := by
-      apply Finset.sum_bij (fun d hd => ⟨d, by simpa [Finsupp.degree_apply] using (hp.degree_eq_sum_deg_support hd).symm⟩)
-      · intro d hd
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hd⟩
-      · intro a ha b hb hab
-        exact congrArg Subtype.val hab
-      · intro d hd
-        have hs := (Finset.mem_filter.mp hd).2
-        exact ⟨d.val, hs, Subtype.ext rfl⟩
-      · intro d hd
-        simp [eval_monomial]
-    _ = _ := by
-      rw [Finset.sum_filter]
-      apply Finset.sum_congr rfl
-      intro d _
-      by_cases hd : d.val ∈ p.support
-      · simp [hd]
-      · simp [hd, notMem_support_iff.mp hd]
+def W : Equation := ∑ i : Fin 5, X i ^ 5
 
-private lemma mul_monomial_factor (d : Degree16) (i : Fin 5) (hi : 4 ≤ d.val i) :
-    (C ((5 : ℂ)⁻¹) * monomial (d.val - Finsupp.single i 4) 1) *
-      (C 5 * X i ^ 4) = monomial d.val 1 := by
-  have hle : Finsupp.single i 4 ≤ d.val := Finsupp.single_le_iff.mpr hi
-  rw [mul_mul_mul_comm, ← map_mul, inv_mul_cancel₀ (by norm_num : (5 : ℂ) ≠ 0),
-    map_one, one_mul, X_pow_eq_monomial, monomial_mul, tsub_add_cancel_of_le hle, one_mul]
+lemma homW : W.IsHomogeneous 5 := by
+  exact IsHomogeneous.sum _ _ _ (fun i _ => (isHomogeneous_X ℂ i).pow 5)
 
-/-- A characteristic polynomial bounds the exceptional parameters of the pencil. -/
-private lemma finite_singular_fibers (h : Equation) (hh : h.IsHomogeneous 5)
-    (hn : ∀ t : ℂ, h + C t * fermat ≠ 0) :
-    {t : ℂ | ¬ SmoothEquation (h + C t * fermat)}.Finite := by
-  classical
-  let : Fintype Degree16 := (Finsupp.finite_of_degree_eq 16).fintype
-  choose i hi using large_exponent
-  let b (d : Degree16) : Equation :=
-    C ((5 : ℂ)⁻¹) * monomial (d.val - Finsupp.single (i d) 4) 1
-  let row (d : Degree16) : Equation := -(b d * pderiv (i d) h)
-  have hrow (d : Degree16) : (row d).IsHomogeneous 16 := by
-    have hd₁ : Finsupp.single (i d) 4 ≤ d.val := Finsupp.single_le_iff.mpr (hi d)
-    have hd₂ : (d.val - Finsupp.single (i d) 4).degree = 12 := by
-      have he := congrArg Finsupp.degree (tsub_add_cancel_of_le hd₁)
-      rw [map_add, Finsupp.degree_single, d.property] at he
-      omega
-    exact (((isHomogeneous_monomial 1 hd₂).C_mul _).mul (pderiv_homogeneous hh _)).neg
-  let M : Matrix Degree16 Degree16 ℂ := fun d e => coeff e.val (row d)
-  apply (Polynomial.finite_setOfPred_isRoot M.charpoly_monic.ne_zero).subset
+lemma derivW (x : Point) (i : Fin 5) : eval x (pderiv i W) = 5 * x i ^ 4 := by
+  simp [W, map_sum, pderiv_X, Pi.single_apply]
+
+lemma coord {x : Point} (hx : x ≠ 0) : ∃ i, x i ≠ 0 := by
+  by_contra! h
+  exact hx (funext h)
+
+lemma smoothW : SmoothEquation W := by
+  constructor
+  · intro h
+    have := derivW (fun _ => 1) 0
+    norm_num [h] at this
+  · intro x hx _
+    obtain ⟨i,hi⟩ := coord hx
+    exact ⟨i, by rw [derivW]; exact mul_ne_zero (by norm_num) (pow_ne_zero _ hi)⟩
+
+lemma grad (f g : Equation) (t : ℂ) (x : Point) (i : Fin 5) :
+    eval x (pderiv i (fiber f g W t)) =
+      eval x (pderiv i (f * g)) + t * (5 * x i ^ 4) := by
+  unfold fiber
+  rw [map_add, pderiv_mul (f := C t), pderiv_C, zero_mul, zero_add,
+    map_add, map_mul (eval x), eval_C, derivW]
+
+lemma nonzero {f g : Equation} (hf : f ≠ 0) (hg : g ≠ 0)
+    {x : Point} (hx : x ≠ 0) (hxf : eval x f = 0) (hxg : eval x g = 0)
+    (t : ℂ) : fiber f g W t ≠ 0 := by
+  by_cases ht : t = 0
+  · simpa [ht, fiber] using mul_ne_zero hf hg
+  obtain ⟨i,hi⟩ := coord hx
+  intro h
+  have he := grad f g t x i
+  simp [h, hxf, hxg, ht, hi] at he
+
+abbrev D := {d : Fin 5 →₀ ℕ // d.degree = 16}
+
+instance : Finite D :=
+  ((Finsupp.finite_of_degree_le (σ := Fin 5) 16).subset
+    (show {d | d.degree = 16} ⊆ _ from fun _ h => le_of_eq h)).to_subtype
+
+def vec (x : Point) (d : D) : ℂ := eval x (monomial d.val 1)
+
+def row (q : Equation) : (D → ℂ) →ₗ[ℂ] ℂ :=
+  ∑ e ∈ q.support, if h : e.degree = 16 then
+    coeff e q • LinearMap.proj (⟨e,h⟩ : D) else 0
+
+lemma row_eval {q : Equation} (h : q.IsHomogeneous 16) (x : Point) :
+    row q (vec x) = eval x q := by
+  unfold row
+  conv_rhs => rw [q.as_sum, map_sum]
+  rw [LinearMap.sum_apply]
+  refine Finset.sum_congr rfl fun e he => ?_
+  have hd : e.degree = 16 := by
+    rw [Finsupp.degree_eq_weight_one]
+    exact h (mem_support_iff.mp he)
+  simp [hd, vec, eval_monomial]
+
+lemma splitD (d : D) : ∃ (i : Fin 5) (e : Fin 5 →₀ ℕ),
+    e.degree = 12 ∧ d.val = e + Finsupp.single i 4 := by
+  have h : ∃ i, 4 ≤ d.val i := by
+    by_contra! hn
+    have hh := d.property
+    have hb : ∑ i, d.val i ≤ ∑ _i : Fin 5, 3 :=
+      Finset.sum_le_sum fun i _ => Nat.le_of_lt_succ (hn i)
+    rw [← Finsupp.degree_eq_sum, hh] at hb
+    norm_num at hb
+  obtain ⟨i,hi⟩ := h
+  have hl : Finsupp.single i 4 ≤ d.val := Finsupp.single_le_iff.mpr hi
+  obtain ⟨e,he⟩ := exists_add_of_le hl
+  rw [add_comm] at he
+  refine ⟨i,e,?_,he⟩
+  have hh := d.property
+  rw [he, map_add, Finsupp.degree_single] at hh
+  omega
+
+lemma vec_ne {x : Point} (hx : x ≠ 0) : vec x ≠ 0 := by
+  obtain ⟨i,hi⟩ := coord hx
+  intro h
+  have he := congrFun h (⟨Finsupp.single i 16, Finsupp.degree_single i 16⟩ : D)
+  simp [vec, ← X_pow_eq_monomial, hi] at he
+
+lemma badFinite {f g : Equation} (hfg : (f*g).IsHomogeneous 5)
+    (hne : ∀ t, fiber f g W t ≠ 0) :
+    {t : ℂ | ¬ SmoothEquation (fiber f g W t)}.Finite := by
+  choose i e he hd using splitD
+  let q : D → Equation := fun d => monomial (e d) 1 * pderiv (i d) (f*g)
+  have hq (d : D) : (q d).IsHomogeneous 16 :=
+    (isHomogeneous_monomial (1 : ℂ) (he d)).mul hfg.pderiv
+  let T : Module.End ℂ (D → ℂ) := LinearMap.pi (fun d => row (q d))
+  have hinj : Function.Injective (fun t : ℂ => -(t * 5)) :=
+    fun a b h => mul_right_cancel₀ (by norm_num : (5 : ℂ) ≠ 0) (neg_injective h)
+  refine (T.finite_hasEigenvalue.preimage hinj.injOn).subset ?_
   intro t ht
-  have hex : ∃ x : Point, x ≠ 0 ∧ ∀ j : Fin 5, eval x (pderiv j (h + C t * fermat)) = 0 := by
-    by_contra! he
-    exact ht ⟨hn t, fun x hx _ => he x hx⟩
-  obtain ⟨x, hx, he⟩ := hex
-  let u (d : Degree16) : ℂ := eval x (monomial d.val 1)
-  have hu : u ≠ 0 := by
-    obtain ⟨j, hj⟩ := Function.ne_iff.mp hx
-    let d : Degree16 := ⟨Finsupp.single j 16, Finsupp.degree_single j 16⟩
-    intro hu
-    have hz : u d = 0 := congrFun hu d
-    rw [show u d = x j ^ 16 by simp [u, d, ← X_pow_eq_monomial]] at hz
-    exact pow_ne_zero _ hj hz
-  have heig : (Matrix.scalar Degree16 t - M) *ᵥ u = 0 := by
-    rw [Matrix.sub_mulVec]
-    apply sub_eq_zero.mpr
-    funext d
-    have hM : (M *ᵥ u) d = eval x (row d) := by
-      rw [eval_homogeneous x (hrow d)]
-      rfl
-    have hs : (Matrix.scalar Degree16 t *ᵥ u) d = t * u d := by
-      simp [Matrix.scalar_apply, Matrix.mulVec, dotProduct, Matrix.diagonal_apply]
-    rw [hM, hs]
-    have hg := he (i d)
-    rw [map_add, pderiv_C_mul, deriv_fermat, map_add, map_mul, eval_C] at hg
-    simp only [row, map_neg, map_mul]
-    rw [eq_neg_of_add_eq_zero_left hg, mul_neg, neg_neg, mul_left_comm, ← map_mul,
-      mul_monomial_factor d (i d) (hi d)]
-  change M.charpoly.eval t = 0
-  rw [Matrix.eval_charpoly]
-  by_contra hdet
-  exact hu (Matrix.eq_zero_of_mulVec_eq_zero hdet heig)
+  change ¬ SmoothEquation _ at ht
+  unfold SmoothEquation at ht
+  rw [and_iff_right (hne t)] at ht
+  push Not at ht
+  obtain ⟨x,hx,_,hs⟩ := ht
+  change T.HasEigenvalue (-(t * 5))
+  apply Module.End.hasEigenvalue_of_hasEigenvector (x := vec x)
+  refine Module.End.hasEigenvector_iff.mpr ⟨?_,vec_ne hx⟩
+  rw [Module.End.mem_eigenspace_iff]
+  funext d
+  change row (q d) (vec x) = -(t * 5) * vec x d
+  rw [row_eval (hq d)]
+  have hs' := hs (i d)
+  rw [grad] at hs'
+  unfold q vec
+  rw [map_mul, eq_neg_of_add_eq_zero_left hs', hd d, monomial_add_single,
+    map_mul, map_pow, eval_X]
+  ring
 
-private abbrev FamilyEquation := MvPolynomial (Fin 5) (Polynomial ℂ)
+abbrev A := MvPolynomial (Fin 5) (Polynomial ℂ)
 
-private lemma specialize_total (f g w : Equation) (t : ℂ) :
+lemma specialize (f g w : Equation) (t : ℂ) :
     map (Polynomial.evalRingHom t) (totalEquation f g w) = fiber f g w t := by
-  have he : (Polynomial.evalRingHom t).comp (Polynomial.C : ℂ →+* Polynomial ℂ) =
-      RingHom.id ℂ := by ext z; simp
-  simp [totalEquation, fiber, MvPolynomial.map_map, he, MvPolynomial.map_id]
+  have he : (Polynomial.evalRingHom t).comp Polynomial.C = RingHom.id ℂ := by
+    ext z
+    simp
+  simp [totalEquation, fiber, map_map, he, MvPolynomial.map_id]
 
-private lemma scalar_dvd_of_specializes_zero (t : ℂ) (p : FamilyEquation)
-    (hp : map (Polynomial.evalRingHom t) p = 0) :
-    C (Polynomial.X - Polynomial.C t) ∣ p := by
-  conv_rhs => rw [p.as_sum]
-  apply Finset.dvd_sum
-  intro d _
-  have h : (p.coeff d).eval t = 0 := by
-    simpa [coeff_map] using congrArg (coeff d) hp
-  obtain ⟨q, hq⟩ := Polynomial.dvd_iff_isRoot.mpr h
-  exact ⟨monomial d q, by rw [C_mul_monomial, ← hq]⟩
+lemma cancelPrime {f g w : Equation} (hne : ∀ t, fiber f g w t ≠ 0)
+    {r : Polynomial ℂ} (hr : Irreducible r) (y : A)
+    (hy : totalEquation f g w ∣ C r * y) : totalEquation f g w ∣ y := by
+  have hp : Prime (C r : A) := (MvPolynomial.prime_C_iff _).mpr hr.prime
+  have hn : ¬ (C r ∣ totalEquation f g w) := by
+    obtain ⟨t,ht⟩ := Complex.exists_root (Polynomial.degree_pos_of_irreducible hr)
+    intro h
+    have hh := map_dvd (map (Polynomial.evalRingHom t)) h
+    rw [specialize, map_C, Polynomial.coe_evalRingHom, show Polynomial.eval t r = 0 from ht,
+      map_zero, zero_dvd_iff] at hh
+    exact hne _ hh
+  obtain ⟨z,hz⟩ := hy
+  obtain ⟨b,hb⟩ := (hp.dvd_or_dvd (show C r ∣ totalEquation f g w * z from ⟨y,hz.symm⟩)).resolve_left hn
+  refine ⟨b, mul_left_cancel₀ hp.ne_zero ?_⟩
+  rw [hz, hb, mul_left_comm]
 
-private lemma pencil_flat (f g w : Equation) (hn : ∀ t : ℂ, fiber f g w t ≠ 0) :
-    Module.Flat (Polynomial ℂ) (FamilyEquation ⧸ Ideal.span {totalEquation f g w}) := by
-  let P := totalEquation f g w
-  let I : Ideal FamilyEquation := Ideal.span {P}
-  let Q := FamilyEquation ⧸ I
-  have hlinear (t : ℂ) (z : Q) (hz : (Polynomial.X - Polynomial.C t) • z = 0) : z = 0 := by
-    obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective z
-    have hz' : C (Polynomial.X - Polynomial.C t) * p ∈ I := by
-      apply (Ideal.Quotient.eq_zero_iff_mem).mp
-      change Ideal.Quotient.mkₐ (Polynomial ℂ) I
-        (C (Polynomial.X - Polynomial.C t) * p) = 0
-      rw [← smul_eq_C_mul, map_smul]
-      exact hz
-    obtain ⟨q, hq⟩ := Ideal.mem_span_singleton.mp hz'
-    have hs : map (Polynomial.evalRingHom t) q = 0 := by
-      have he := congrArg (map (σ := Fin 5) (Polynomial.evalRingHom t)) hq
-      have hP : map (Polynomial.evalRingHom t) P = fiber f g w t :=
-        specialize_total f g w t
-      simpa [hP, hn, map_mul] using he
-    obtain ⟨r, hr⟩ := scalar_dvd_of_specializes_zero t q hs
-    have hc : C (R := Polynomial ℂ) (σ := Fin 5)
-        (Polynomial.X - Polynomial.C t) ≠ 0 :=
-      C_eq_zero.not.mpr (Polynomial.X_sub_C_ne_zero t)
-    have hp : p = P * r := by
-      rw [hr, mul_left_comm] at hq
-      exact mul_left_cancel₀ hc hq
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr ⟨r, hp⟩)
-  have hregular (a : Polynomial ℂ) : a ≠ 0 → ∀ z : Q, a • z = 0 → z = 0 := by
-    induction a using UniqueFactorizationMonoid.induction_on_prime with
-    | h₁ => simp
-    | h₂ a ha =>
-      intro _ z hz
-      obtain ⟨u, rfl⟩ := ha
-      have he := congrArg (fun y : Q => ((↑u⁻¹ : Polynomial ℂ)) • y) hz
-      simpa only [← mul_smul, Units.inv_mul, one_smul, smul_zero] using he
-    | h₃ a p ha hp ih =>
-      intro _ z hz
-      apply ih ha
-      obtain ⟨t, ht⟩ := IsAlgClosed.exists_root p
-        (Polynomial.degree_pos_of_ne_zero_of_nonunit hp.ne_zero hp.not_isUnit).ne'
-      have has := (Polynomial.irreducible_X_sub_C t).associated_of_dvd hp.irreducible
-        (Polynomial.dvd_iff_isRoot.mpr ht)
-      obtain ⟨u, hu⟩ := has
-      apply hlinear t (a • z)
-      have he := congrArg (fun y : Q => (↑u⁻¹ : Polynomial ℂ) • y) hz
-      have hunit : (↑u⁻¹ : Polynomial ℂ) * p = Polynomial.X - Polynomial.C t := by
-        calc
-          _ = (Polynomial.X - Polynomial.C t) * ((↑u⁻¹ : Polynomial ℂ) * ↑u) := by
-            rw [← hu, mul_left_comm]
-          _ = _ := by simp
-      rw [mul_smul p a z, ← mul_smul, hunit, smul_zero] at he
-      exact he
-  apply (Module.Flat.flat_iff_torsion_eq_bot_of_isBezout).mpr
-  rw [eq_bot_iff]
-  intro z hz
-  obtain ⟨a, ha⟩ := (Submodule.mem_torsion_iff z).mp hz
-  exact hregular a (mem_nonZeroDivisors_iff_ne_zero.mp a.property) z ha
+lemma flat {f g w : Equation} (hne : ∀ t, fiber f g w t ≠ 0) :
+    Module.Flat (Polynomial ℂ) (A ⧸ Ideal.span {totalEquation f g w}) := by
+  rw [Module.Flat.flat_iff_torsion_eq_bot_of_isBezout,
+    ← Submodule.isTorsionFree_iff_torsion_eq_bot, Module.isTorsionFree_iff_smul_eq_zero]
+  intro r
+  induction r using WfDvdMonoid.induction_on_irreducible with
+  | zero => exact fun _ _ => Or.inl rfl
+  | unit u hu => exact fun _ h => Or.inr (hu.smul_eq_zero.mp h)
+  | mul a i ha hi ih =>
+    intro y hy
+    right
+    rw [mul_smul] at hy
+    apply (ih y · |>.resolve_left ha)
+    generalize a • y = z at *
+    obtain ⟨b,rfl⟩ := Ideal.Quotient.mk_surjective z
+    let I : Ideal A := Ideal.span {totalEquation f g w}
+    have hm : i • Ideal.Quotient.mk I b = Ideal.Quotient.mk I (C i * b) := by
+      rw [← MvPolynomial.smul_eq_C_mul]
+      exact (map_smul (Ideal.Quotient.mkₐ (Polynomial ℂ) I) i b).symm
+    rw [hm] at hy
+    rw [Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] at hy ⊢
+    exact cancelPrime hne hi b hy
+
+lemma central {f g w : Equation} (hf : SmoothEquation f) (hg : SmoothEquation g)
+    (x : Point) (hx : x ≠ 0) :
+    CentralSingular f g w x ↔ eval x f = 0 ∧ eval x g = 0 ∧ eval x w = 0 := by
+  simp only [CentralSingular, fiber, map_zero, zero_mul, add_zero, pderiv_mul, map_add,
+    map_mul, mul_eq_zero]
+  constructor
+  · rintro ⟨h,hs,hw⟩
+    rcases h with h | h
+    · obtain ⟨i,hi⟩ := hf.2 x hx h
+      exact ⟨h, by simpa [h,hi] using hs i, hw⟩
+    · obtain ⟨i,hi⟩ := hg.2 x hx h
+      exact ⟨by simpa [h,hi] using hs i, h, hw⟩
+  · rintro ⟨h,k,l⟩
+    simp [h,k,l]
 
 end
 
-end OMA.P_mo_262240
+end Pencil
 
-open OMA.S_mo_262240 OMA.P_mo_262240 MvPolynomial in
+open Pencil
+
 theorem OMA.solution : type_of% @OMA.S_mo_262240.main := by
-  intro f g hf hg hsf hsg _
-  obtain ⟨x, hx, hxf, hxg, hxw⟩ := common_zero_three f g hf hg
-  have hn := fiber_nonzero hsf.1 hsg.1 hx hxf hxg
-  refine ⟨fermat, fermat_homogeneous, fermat_smooth, pencil_flat f g fermat hn, ?_,
-    ?_, ?_, central_singular_iff hsf hsg, ⟨x, hx, ?_⟩⟩
-  · exact fun t => ⟨(hf.mul hg).add (fermat_homogeneous.C_mul t), hn t⟩
-  · intro x _
-    simp [central_equation, mul_eq_zero]
-  · exact finite_singular_fibers (f * g) (hf.mul hg) hn
-  · exact (central_singular_iff hsf hsg x hx).mpr ⟨hxf, hxg, hxw⟩
+  intro f g hf hg sf sg _
+  obtain ⟨x,hx,hxf,hxg,hxw⟩ := common hf hg homW
+  have hn := nonzero sf.1 sg.1 hx hxf hxg
+  have hp : (f*g).IsHomogeneous 5 := hf.mul hg
+  refine ⟨W, homW, smoothW, flat hn, fun t => ⟨hp.add (homW.C_mul t), hn t⟩,
+    ?_, badFinite hp hn, central sf sg, x, hx, (central sf sg x hx).mpr ⟨hxf,hxg,hxw⟩⟩
+  intro y _
+  simp [fiber]

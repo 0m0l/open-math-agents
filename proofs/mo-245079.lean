@@ -1,635 +1,233 @@
 import OMAStatements.S_mo_245079
 
-open AlgebraicGeometry
-open scoped Matrix
+open OMA.S_mo_245079 AlgebraicGeometry
+namespace OMA.P_mo_245079
 
-namespace OMA.S_mo_245079
+variable {R : Type} [CommRing R] [Algebra ℂ R]
 
-namespace Heis
+noncomputable def half (R : Type) [CommRing R] [Algebra ℂ R] : R := algebraMap ℂ R (1 / 2)
 
-variable {R : Type*} [CommRing R]
+lemma two_half : half R + half R = 1 := by
+  unfold half
+  rw [← map_add, ← map_one (algebraMap ℂ R)]
+  congr 1
+  norm_num
 
-lemma ext_coordinates {a b : Heis R} (hx : a.x = b.x) (hy : a.y = b.y)
-    (hz : a.z = b.z) : a = b := by
-  cases a
-  cases b
-  simp_all
+noncomputable def weight (u : rootsTwo R) : R := half R * (1 + (u.val : R))
 
-@[simp] lemma one_x : (1 : Heis R).x = 0 := rfl
-@[simp] lemma one_y : (1 : Heis R).y = 0 := rfl
-@[simp] lemma one_z : (1 : Heis R).z = 0 := rfl
+lemma root_sq (u : rootsTwo R) : (u.val : R)^2 = 1 :=
+  congrArg (fun v : Rˣ => (v : R)) (show u.val ^ 2 = 1 from u.property)
 
-@[simp] lemma mul_x (a b : Heis R) : (a * b).x = a.x + b.x := rfl
-@[simp] lemma mul_y (a b : Heis R) : (a * b).y = a.y + b.y := rfl
-@[simp] lemma mul_z (a b : Heis R) : (a * b).z = a.z + b.z + a.x * b.y := rfl
+lemma weight_one : weight (1 : rootsTwo R) = 1 := by
+  change half R * (1 + 1) = 1
+  linear_combination two_half (R := R)
 
-@[simp] lemma map_x {S : Type*} [CommRing S] (f : R →+* S) (a : Heis R) :
-    (map f a).x = f a.x := rfl
+lemma weight_mul (u v : rootsTwo R) :
+    weight (u*v) = weight u * weight v + (1-weight u)*(1-weight v) := by
+  change half R * (1 + (u.val : R)*(v.val : R)) = _
+  unfold weight
+  linear_combination -(half R * (1 + (u.val : R)) * (1 + (v.val : R)) - 1) * two_half (R := R)
 
-@[simp] lemma map_y {S : Type*} [CommRing S] (f : R →+* S) (a : Heis R) :
-    (map f a).y = f a.y := rfl
+lemma weight_idem (u : rootsTwo R) : weight u * weight u = weight u := by
+  unfold weight
+  linear_combination (half R)^2 * root_sq u + half R * (1 + (u.val : R)) * two_half (R := R)
 
-@[simp] lemma map_z {S : Type*} [CommRing S] (f : R →+* S) (a : Heis R) :
-    (map f a).z = f a.z := rfl
+def blend (c a b : R) : R := c*a+(1-c)*b
 
-def horizontal : Heis R := ⟨1, 0, 0⟩
-def vertical : Heis R := ⟨0, 1, 0⟩
+lemma blend_mul (c a b x y : R) (h : c*c=c) :
+    blend c (a*x) (b*y) = blend c a b * blend c x y := by
+  unfold blend
+  linear_combination -(a-b)*(x-y)*h
 
-@[simp] lemma map_horizontal {S : Type*} [CommRing S] (f : R →+* S) :
-    map f horizontal = horizontal := by apply ext_coordinates <;> simp [horizontal]
+def mix (c : R) (a b : Heis R) : Heis R :=
+  ⟨blend c a.x b.x, blend c a.y b.y, blend c a.z b.z⟩
 
-@[simp] lemma map_vertical {S : Type*} [CommRing S] (f : R →+* S) :
-    map f vertical = vertical := by apply ext_coordinates <;> simp [vertical]
+def act (c : R) (q : U R) : U R := (mix c q.1 q.2, mix c q.2 q.1)
 
-lemma commute_iff (a b : Heis R) : Commute a b ↔ a.x * b.y = b.x * a.y := by
+lemma act_one (q : U R) : act (1:R) q = q := by
+  rcases q with ⟨⟨a,b,c⟩,⟨d,e,f⟩⟩
+  simp [act,mix,blend]
+
+lemma act_comp (c d : R) (q : U R) :
+    act c (act d q) = act (c*d+(1-c)*(1-d)) q := by
+  rcases q with ⟨⟨a,b,e⟩,⟨f,g,h⟩⟩
+  simp only [act,mix,blend,Prod.mk.injEq,Heis.mk.injEq]
+  repeat' constructor <;> ring <;> simp
+
+lemma mix_mul (c : R) (hc : c*c=c) (a b x y : Heis R) :
+    mix c (a*x) (b*y) = mix c a b * mix c x y := by
+  change Heis.mk (blend c (a.x+x.x) (b.x+y.x)) (blend c (a.y+x.y) (b.y+y.y))
+    (blend c (a.z+x.z+a.x*x.y) (b.z+y.z+b.x*y.y)) =
+    Heis.mk (blend c a.x b.x + blend c x.x y.x) (blend c a.y b.y + blend c x.y y.y)
+    (blend c a.z b.z + blend c x.z y.z + blend c a.x b.x * blend c x.y y.y)
+  rw [← blend_mul _ _ _ _ _ hc]
+  congr 1 <;> unfold blend <;> ring
+
+noncomputable def equiv (u : rootsTwo R) : U R ≃* U R where
+  toFun := act (weight u)
+  invFun := act (weight u)
+  left_inv q := by
+    rw [act_comp, ← weight_mul, show u*u=1 from Subtype.ext (by change u.val*u.val=1; rw [← pow_two]; exact u.property),
+      weight_one,act_one]
+  right_inv q := by
+    rw [act_comp, ← weight_mul, show u*u=1 from Subtype.ext (by change u.val*u.val=1; rw [← pow_two]; exact u.property),
+      weight_one,act_one]
+  map_mul' q p := Prod.ext (mix_mul _ (weight_idem u) _ _ _ _) (mix_mul _ (weight_idem u) _ _ _ _)
+
+noncomputable def diagonal : DiagonalAction where
+  points R := {
+    toFun := equiv
+    map_one' := by
+      apply MulEquiv.ext
+      intro q
+      change act (weight (1:rootsTwo R)) q = q
+      rw [weight_one,act_one]
+    map_mul' u v := by
+      apply MulEquiv.ext
+      intro q
+      change act (weight (u*v)) q = act (weight u) (act (weight v) q)
+      rw [weight_mul,act_comp] }
+  naturality f u q := by
+    rcases q with ⟨⟨a,b,c⟩,⟨d,e,g⟩⟩
+    have hh : f (half _) = half _ := f.commutes _
+    change (Heis.mk (f (blend (weight u) a d)) (f (blend (weight u) b e)) (f (blend (weight u) c g)),
+      Heis.mk (f (blend (weight u) d a)) (f (blend (weight u) e b)) (f (blend (weight u) g c))) = _
+    simp [equiv,act,mix,blend,weight,rootsMap,mapU,Heis.map,hh]
+
+def negRoot : rootsTwo ℂ := ⟨-1, by change (-1 : ℂˣ)^2 = 1; simp⟩
+
+lemma swap_eq (q : U ℂ) : diagonal.points ℂ negRoot q = q.swap := by
+  have h : weight negRoot = 0 := by change half ℂ * (1 + (-1)) = 0; ring
+  rcases q with ⟨⟨a,b,c⟩,⟨d,e,f⟩⟩
+  change act (weight negRoot) _ = _
+  simp [h,act,mix,blend,Prod.swap]
+
+def central (a : Heis ℂ) : Prop := a.x=0 ∧ a.y=0
+
+lemma commute_iff (a b : Heis ℂ) : a*b=b*a ↔ a.x*b.y=b.x*a.y := by
+  change Heis.mk _ _ (a.z+b.z+a.x*b.y) = Heis.mk _ _ (b.z+a.z+b.x*a.y) ↔ _
   constructor
   · intro h
-    have hz := congrArg Heis.z h.eq
-    simp only [mul_z] at hz
-    linear_combination hz
+    have := congrArg Heis.z h
+    dsimp at this
+    linear_combination this
   · intro h
-    show a * b = b * a
-    apply ext_coordinates
-    · simp [add_comm]
-    · simp [add_comm]
-    · simp only [mul_z]
-      linear_combination h
-
-lemma horizontal_not_commute_vertical [Nontrivial R] :
-    ¬ Commute (horizontal : Heis R) vertical := by
-  rw [commute_iff]
-  simp [horizontal, vertical]
-
-lemma centralizer_commutes [IsDomain R] {a b c : Heis R}
-    (ha : a.x ≠ 0 ∨ a.y ≠ 0) (hb : Commute a b) (hc : Commute a c) :
-    Commute b c := by
-  rw [commute_iff] at hb hc ⊢
-  rcases ha with h | h
-  · apply mul_left_cancel₀ h
-    linear_combination b.x * hc - c.x * hb
-  · apply mul_left_cancel₀ h
-    linear_combination b.y * hc - c.y * hb
-
-end Heis
-
-def point {R : Type*} [CommRing R] : U R := (Heis.horizontal, 1)
-def pointSwap {R : Type*} [CommRing R] : U R := (1, Heis.horizontal)
-
-lemma image_centralizer_not_commute {R : Type*} [CommRing R] [IsDomain R]
-    (F : U R ≃* U R) :
-    ((F point).1.x = 0 ∧ (F point).1.y = 0) ∨
-      ((F point).2.x = 0 ∧ (F point).2.y = 0) := by
-  let b : U R := (1, Heis.horizontal)
-  let c : U R := (1, Heis.vertical)
-  have hb : Commute (point : U R) b := by
-    show (point : U R) * b = b * point
-    apply Prod.ext <;> apply Heis.ext_coordinates <;> simp [point, b, Heis.horizontal]
-  have hc : Commute (point : U R) c := by
-    show (point : U R) * c = c * point
-    apply Prod.ext <;> apply Heis.ext_coordinates <;> simp [point, c, Heis.vertical]
-  have hbc : ¬ Commute b c := by
-    intro h
-    apply Heis.horizontal_not_commute_vertical (R := R)
-    exact congrArg Prod.snd h.eq
-  have hb' : Commute (F point) (F b) := hb.map F.toMonoidHom
-  have hc' : Commute (F point) (F c) := hc.map F.toMonoidHom
-  by_contra h
-  have h' : ((F point).1.x ≠ 0 ∨ (F point).1.y ≠ 0) ∧
-      ((F point).2.x ≠ 0 ∨ (F point).2.y ≠ 0) := by
-    simpa only [not_or, not_and_or] using h
-  apply hbc
-  apply F.injective
-  simp only [map_mul]
-  apply Prod.ext
-  · apply Heis.centralizer_commutes h'.1
-    · exact congrArg Prod.fst hb'.eq
-    · exact congrArg Prod.fst hc'.eq
-  · apply Heis.centralizer_commutes h'.2
-    · exact congrArg Prod.snd hb'.eq
-    · exact congrArg Prod.snd hc'.eq
-
-theorem cannot_specialize_both {R K : Type*} [CommRing R] [IsDomain R]
-    [CommRing K] [Nontrivial K] (f g : R →+* K) (F : U R ≃* U R)
-    (hf : mapU f (F point) = point) (hg : mapU g (F point) = pointSwap) : False := by
-  rcases image_centralizer_not_commute F with h | h
-  · have hh := congrArg (fun z : U K => z.1.x) hf
-    change f (F point).1.x = 1 at hh
-    simp [h.1] at hh
-  · have hh := congrArg (fun z : U K => z.2.x) hg
-    change g (F point).2.x = 1 at hh
-    simp [h.1] at hh
-
-abbrev Laurent := LaurentPolynomial ℂ
-
-noncomputable def universalUnit : Laurentˣ := (LaurentPolynomial.isUnit_T (R := ℂ) 1).unit
-
-noncomputable def evaluation (u : ℂˣ) : Laurent →ₐ[ℂ] ℂ where
-  toRingHom := LaurentPolynomial.eval₂ (RingHom.id ℂ) u
-  commutes' a := by
-    change LaurentPolynomial.eval₂ (RingHom.id ℂ) u (LaurentPolynomial.C a) = a
-    simp
-
-lemma evaluation_unit (u : ℂˣ) :
-    Units.map ((evaluation u).toRingHom : Laurent →* ℂ) universalUnit = u := by
-  apply Units.ext
-  change LaurentPolynomial.eval₂ (RingHom.id ℂ) u (universalUnit : Laurent) = ↑u
-  unfold universalUnit
-  rw [IsUnit.unit_spec]
-  simp
-
-def minusOne : ℂˣ := -1
-
-lemma square_one_dichotomy (z : ℂˣ) (hz : z * z = 1) : z = 1 ∨ z = minusOne := by
-  have hval := congrArg (fun u : ℂˣ => (u : ℂ)) hz
-  change (z : ℂ) * z = 1 at hval
-  have hf : ((z : ℂ) - 1) * ((z : ℂ) + 1) = 0 := by
-    linear_combination hval
-  rcases mul_eq_zero.mp hf with h | h
-  · left
-    apply Units.ext
-    exact sub_eq_zero.mp h
-  · right
-    apply Units.ext
-    change (z : ℂ) = -1
+    congr 1 <;> try ring
     linear_combination h
 
-@[simp] lemma mapU_point {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) :
-    mapU f (point : U R) = point := by
-  change (Heis.map f Heis.horizontal, Heis.map f 1) = (Heis.horizontal, 1)
-  simp
-
-theorem torus_cannot_swap (n : ℕ) (A : SplitTorusAction n) (z : Fin n → ℂˣ)
-    (hz : z * z = 1) (hswap : A.action ℂ z point = pointSwap) : False := by
-  classical
-  let t : Fin n → Laurentˣ := fun i => if z i = 1 then 1 else universalUnit
-  have e₁ : (fun i => Units.map ((evaluation 1).toRingHom : Laurent →* ℂ) (t i)) = 1 := by
-    funext i
-    by_cases hi : z i = 1
-    · simp [t, hi]
-    · rw [show t i = universalUnit from if_neg hi]
-      exact evaluation_unit 1
-  have e₂ : (fun i => Units.map ((evaluation minusOne).toRingHom : Laurent →* ℂ) (t i)) = z := by
-    funext i
-    by_cases hi : z i = 1
-    · simp [t, hi]
-    · have hz' : z i * z i = 1 := congrFun hz i
-      have hm := (square_one_dichotomy (z i) hz').resolve_left hi
-      rw [show t i = universalUnit from if_neg hi, hm]
-      exact evaluation_unit minusOne
-  let F := A.action Laurent t
-  apply cannot_specialize_both (evaluation 1).toRingHom (evaluation minusOne).toRingHom F
-  · have h := A.naturality (evaluation 1) t point
-    rw [e₁, mapU_point, map_one] at h
-    exact h
-  · have h := A.naturality (evaluation minusOne) t point
-    rw [e₂, mapU_point, hswap] at h
-    exact h
-
-variable {R : Type*} [CommRing R]
-
-def Idem (R : Type*) [CommRing R] := {e : R // e * e = e}
-
-namespace Idem
-
-variable {R : Type*} [CommRing R]
-
-instance : Group (Idem R) where
-  one := ⟨1, by simp⟩
-  mul e f := ⟨e.1 * f.1 + (1 - e.1) * (1 - f.1), by
-    let a := e.1 * f.1
-    let b := (1 - e.1) * (1 - f.1)
-    have hce : (1 - e.1) * (1 - e.1) = 1 - e.1 := by linear_combination e.2
-    have hcf : (1 - f.1) * (1 - f.1) = 1 - f.1 := by linear_combination f.2
-    have ha : a * a = a := by
-      dsimp [a]
-      calc
-        _ = (e.1 * e.1) * (f.1 * f.1) := by ring
-        _ = _ := by rw [e.2, f.2]
-    have hb : b * b = b := by
-      dsimp [b]
-      calc
-        _ = ((1 - e.1) * (1 - e.1)) * ((1 - f.1) * (1 - f.1)) := by ring
-        _ = _ := by rw [hce, hcf]
-    have hab : a * b = 0 := by
-      dsimp [a, b]
-      linear_combination - (f.1 * (1 - f.1)) * e.2
-    change (a + b) * (a + b) = a + b
-    linear_combination ha + hb + 2 * hab⟩
-  inv e := e
-  mul_assoc e f g := by
-    apply Subtype.ext
-    change (e.1 * f.1 + (1 - e.1) * (1 - f.1)) * g.1 +
-        (1 - (e.1 * f.1 + (1 - e.1) * (1 - f.1))) * (1 - g.1) =
-      e.1 * (f.1 * g.1 + (1 - f.1) * (1 - g.1)) +
-        (1 - e.1) * (1 - (f.1 * g.1 + (1 - f.1) * (1 - g.1)))
-    ring
-  one_mul e := by
-    apply Subtype.ext
-    change 1 * e.1 + (1 - 1) * (1 - e.1) = e.1
-    ring
-  mul_one e := by
-    apply Subtype.ext
-    change e.1 * 1 + (1 - e.1) * (1 - 1) = e.1
-    ring
-  inv_mul_cancel e := by
-    apply Subtype.ext
-    change e.1 * e.1 + (1 - e.1) * (1 - e.1) = 1
-    linear_combination 2 * e.2
-
-@[simp] lemma one_val : (1 : Idem R).1 = 1 := rfl
-@[simp] lemma mul_val (e f : Idem R) : (e * f).1 = e.1 * f.1 + (1 - e.1) * (1 - f.1) := rfl
-
-def swapElement : Idem R := ⟨0, by simp⟩
-
-lemma swapElement_square : (swapElement : Idem R) * swapElement = 1 := by
-  apply Subtype.ext
-  change 0 * 0 + (1 - 0) * (1 - 0) = 1
-  ring
-
-def map {S : Type*} [CommRing S] (f : R →+* S) : Idem R →* Idem S where
-  toFun e := ⟨f e.1, by rw [← map_mul, e.2]⟩
-  map_one' := Subtype.ext (map_one _)
-  map_mul' e g := by
-    apply Subtype.ext
-    change f (e.1 * g.1 + (1 - e.1) * (1 - g.1)) =
-      f e.1 * f g.1 + (1 - f e.1) * (1 - f g.1)
-    simp
-
-end Idem
-
-variable {R : Type*} [CommRing R]
-
-def blend (e : R) (a b : Heis R) : Heis R :=
-  ⟨e * a.x + (1 - e) * b.x, e * a.y + (1 - e) * b.y, e * a.z + (1 - e) * b.z⟩
-
-lemma blend_mul (e : Idem R) (a b c d : Heis R) :
-    blend e.1 (a * c) (b * d) = blend e.1 a b * blend e.1 c d := by
-  apply Heis.ext_coordinates
-  · simp [blend]
-    ring
-  · simp [blend]
-    ring
-  · simp [blend]
-    linear_combination - (a.x - b.x) * (c.y - d.y) * e.2
-
-lemma blend_comp (e f : Idem R) (a b : Heis R) :
-    blend e.1 (blend f.1 a b) (blend f.1 b a) = blend (e * f).1 a b := by
-  apply Heis.ext_coordinates <;> simp [blend] <;> ring
-
-def switch (e : Idem R) : U R ≃* U R where
-  toFun q := (blend e.1 q.1 q.2, blend e.1 q.2 q.1)
-  invFun q := (blend e.1 q.1 q.2, blend e.1 q.2 q.1)
-  left_inv q := by
-    have he : e * e = 1 := by
-      apply Subtype.ext
-      simp only [Idem.mul_val, Idem.one_val]
-      linear_combination 2 * e.2
-    change (blend e.1 (blend e.1 q.1 q.2) (blend e.1 q.2 q.1),
-      blend e.1 (blend e.1 q.2 q.1) (blend e.1 q.1 q.2)) = q
-    rw [blend_comp, blend_comp, he]
-    apply Prod.ext <;> apply Heis.ext_coordinates <;> simp [blend]
-  right_inv q := by
-    have he : e * e = 1 := by
-      apply Subtype.ext
-      simp only [Idem.mul_val, Idem.one_val]
-      linear_combination 2 * e.2
-    change (blend e.1 (blend e.1 q.1 q.2) (blend e.1 q.2 q.1),
-      blend e.1 (blend e.1 q.2 q.1) (blend e.1 q.1 q.2)) = q
-    rw [blend_comp, blend_comp, he]
-    apply Prod.ext <;> apply Heis.ext_coordinates <;> simp [blend]
-  map_mul' a b := by
-    apply Prod.ext
-    · exact blend_mul e a.1 a.2 b.1 b.2
-    · exact blend_mul e a.2 a.1 b.2 b.1
-
-def switchAction : Idem R →* (U R ≃* U R) where
-  toFun := switch
-  map_one' := by
-    apply MulEquiv.ext
-    intro q
-    apply Prod.ext <;> apply Heis.ext_coordinates <;> simp [switch, blend]
-  map_mul' e f := by
-    apply MulEquiv.ext
-    intro q
-    change (blend (e * f).1 q.1 q.2, blend (e * f).1 q.2 q.1) =
-      (blend e.1 (blend f.1 q.1 q.2) (blend f.1 q.2 q.1),
-        blend e.1 (blend f.1 q.2 q.1) (blend f.1 q.1 q.2))
-    rw [blend_comp, blend_comp]
-
-lemma switch_natural {S : Type*} [CommRing S] (f : R →+* S) (e : Idem R) (q : U R) :
-    mapU f (switchAction e q) = switchAction (Idem.map f e) (mapU f q) := by
-  apply Prod.ext <;> apply Heis.ext_coordinates <;>
-    simp [mapU, switchAction, switch, Idem.map, blend] <;> rfl
-
-@[simp] lemma switch_swap_point :
-    switchAction (Idem.swapElement : Idem R) point = pointSwap := by
-  apply Prod.ext <;> apply Heis.ext_coordinates <;>
-    simp [switchAction, switch, Idem.swapElement, blend, point, pointSwap, Heis.horizontal]
-
-theorem noFactorization (n : ℕ) (T : SplitTorusAction n) (f : Idem ℂ →* (Fin n → ℂˣ))
-    (h : ∀ e : Idem ℂ, T.action ℂ (f e) = switchAction e) : False := by
-  have hsq : f Idem.swapElement * f Idem.swapElement = 1 := by
-    rw [← map_mul, Idem.swapElement_square, map_one]
-  apply torus_cannot_swap n T (f Idem.swapElement) hsq
-  rw [h]
-  exact switch_swap_point
-
-def Idem.root (e : Idem R) : rootsTwo R :=
-  let u : R := 2 * e.1 - 1
-  let hu : u * u = 1 := by
-    dsimp [u]
-    linear_combination 4 * e.2
-  ⟨⟨u, u, hu, hu⟩, by
-    change (⟨u, u, hu, hu⟩ : Rˣ) ^ 2 = 1
-    apply Units.ext
-    simpa [pow_two] using hu⟩
-
-@[simp] lemma Idem.root_val (e : Idem R) : ((e.root : Rˣ) : R) = 2 * e.1 - 1 := rfl
-
-section
-variable [Algebra ℂ R]
-
-noncomputable def halfScalar : R := algebraMap ℂ R (1 / 2)
-
-lemma two_mul_halfScalar : 2 * (halfScalar : R) = 1 := by
-  unfold halfScalar
-  rw [← map_ofNat (algebraMap ℂ R) 2, ← map_mul, show (2 : ℂ) * (1 / 2) = 1 by norm_num,
-    map_one]
-
-noncomputable def idemOfRoot (q : rootsTwo R) : Idem R :=
-  ⟨(((q : Rˣ) : R) + 1) * halfScalar, by
-    have hq := congrArg (fun u : Rˣ => (u : R)) q.2
-    change ((q : Rˣ) : R) ^ 2 = 1 at hq
-    linear_combination (halfScalar : R)^2 * hq +
-      (((q : Rˣ) : R) + 1) * (halfScalar : R) * (two_mul_halfScalar (R := R))⟩
-
-noncomputable def idemRootsIso : Idem R ≃* rootsTwo R where
-  toFun := Idem.root
-  invFun := idemOfRoot
-  left_inv e := by
-    apply Subtype.ext
-    change (((e.root : Rˣ) : R) + 1) * halfScalar = e.1
-    rw [Idem.root_val]
-    linear_combination e.1 * (two_mul_halfScalar (R := R))
-  right_inv q := by
-    apply Subtype.ext
-    apply Units.ext
-    rw [Idem.root_val]
-    change 2 * ((((q : Rˣ) : R) + 1) * halfScalar) - 1 = ((q : Rˣ) : R)
-    linear_combination (((q : Rˣ) : R) + 1) * (two_mul_halfScalar (R := R))
-  map_mul' e f := by
-    apply Subtype.ext
-    apply Units.ext
-    change (((e * f).root : Rˣ) : R) = ((e.root : Rˣ) : R) * ((f.root : Rˣ) : R)
-    simp only [Idem.root_val, Idem.mul_val]
-    ring
-
-theorem idemRoots_natural {S : Type*} [CommRing S] [Algebra ℂ S]
-    (f : R →ₐ[ℂ] S) (e : Idem R) :
-    Units.map (f.toRingHom : R →* S) ((idemRootsIso e : rootsTwo R) : Rˣ) =
-      (idemRootsIso (Idem.map f.toRingHom e) : rootsTwo S).1 := by
-  apply Units.ext
-  change f (2 * e.1 - 1) = 2 * f e.1 - 1
-  rw [map_sub, map_mul, map_ofNat, map_one]
-
-end
-
-namespace AffineModel
-
-universe u v
-
-noncomputable def coordYoneda (K : Type u) [CommRing K]
-    (A : Type v) [CommRing A] [Algebra K A] :
-    (Coord K →ₐ[K] A) ≃ (Fin 6 → A) where
-  toFun f i := f (MvPolynomial.X i)
-  invFun a := MvPolynomial.aeval a
-  left_inv f := (MvPolynomial.aeval_unique f).symm
-  right_inv a := funext fun i => MvPolynomial.aeval_X a i
-
-theorem coordYoneda_natural (K : Type u) [CommRing K]
-    {A B : Type v} [CommRing A] [CommRing B] [Algebra K A] [Algebra K B]
-    (f : A →ₐ[K] B) (a : Coord K →ₐ[K] A) :
-    coordYoneda K B (f.comp a) = f ∘ coordYoneda K A a := rfl
-
-theorem affine_connected (K : Type u) [Field K] :
-    ConnectedSpace (Spec (CommRingCat.of (Coord K))) := by
-  infer_instance
-
-theorem affine_smooth (K : Type u) [Field K] :
-    Smooth (Spec.map (CommRingCat.ofHom (algebraMap K (Coord K)))) := by
-  rw [HasRingHomProperty.Spec_iff (P := @Smooth)]
-  change (algebraMap K (Coord K)).Smooth
-  rw [RingHom.smooth_algebraMap]
-  exact ⟨inferInstance, inferInstance⟩
-
-/-- Polynomial coordinate product for the two Heisenberg factors. -/
-def coordMul {A : Type v} [CommRing A] (a b : Fin 6 → A) : Fin 6 → A :=
-  ![a 0 + b 0, a 1 + b 1, a 2 + b 2 + a 0 * b 1,
-    a 3 + b 3, a 4 + b 4, a 5 + b 5 + a 3 * b 4]
-
-def matrixCoords {A : Type v} (M : Matrix (Fin 6) (Fin 6) A) : Fin 6 → A :=
-  ![M 0 1, M 1 2, M 0 2, M 3 4, M 4 5, M 3 5]
-
-theorem matrixCoords_blockMatrix {A : Type v} [CommRing A] (a : Fin 6 → A) :
-    matrixCoords (blockMatrix a) = a := by
-  funext i
-  fin_cases i <;> rfl
-
-theorem blockMatrix_injective {A : Type v} [CommRing A] :
-    Function.Injective (blockMatrix (A := A)) :=
-  Function.LeftInverse.injective matrixCoords_blockMatrix
-
-theorem range_blockMatrix_iff {A : Type v} [CommRing A]
-    (M : Matrix (Fin 6) (Fin 6) A) :
-    M ∈ Set.range blockMatrix ↔ blockMatrix (matrixCoords M) = M := by
+lemma central_iff (a : Heis ℂ) : central a ↔ ∀ b : Heis ℂ, a*b=b*a := by
+  simp only [commute_iff]
   constructor
-  · rintro ⟨a, rfl⟩
-    rw [matrixCoords_blockMatrix]
-  · exact fun h => ⟨matrixCoords M, h⟩
+  · rintro ⟨hx,hy⟩ b
+    simp [hx,hy]
+  · intro h
+    exact ⟨by simpa using h ⟨0,1,0⟩, by simpa using (h ⟨1,0,0⟩).symm⟩
 
-theorem blockMatrix_mul {A : Type v} [CommRing A] (a b : Fin 6 → A) :
-    blockMatrix (coordMul a b) = blockMatrix a * blockMatrix b := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [blockMatrix, coordMul, Matrix.mul_apply, Fin.sum_univ_succ] <;> ring
+lemma central_mul {a b : Heis ℂ} (ha : central a) (hb : central b) : central (a*b) := by
+  change a.x+b.x=0 ∧ a.y+b.y=0
+  simp [ha.1,ha.2,hb.1,hb.2]
 
-theorem blockMatrix_one {A : Type v} [CommRing A] :
-    blockMatrix (0 : Fin 6 → A) = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [blockMatrix]
+lemma central_of_two {a b c : Heis ℂ} (hab : a*b≠b*a)
+    (ha : a*c=c*a) (hb : b*c=c*b) : central c := by
+  rw [commute_iff] at ha hb
+  have hn : a.x*b.y-b.x*a.y ≠ 0 := sub_ne_zero.mpr (fun h => hab ((commute_iff a b).mpr h))
+  constructor
+  · apply (mul_eq_zero.mp (show (a.x*b.y-b.x*a.y)*c.x=0 by
+      linear_combination b.x*ha-a.x*hb)).resolve_left hn
+  · apply (mul_eq_zero.mp (show (a.x*b.y-b.x*a.y)*c.y=0 by
+      linear_combination b.y*ha-a.y*hb)).resolve_left hn
 
-theorem blockMatrix_below {A : Type v} [CommRing A] (a : Fin 6 → A)
-    (i j : Fin 6) (h : j < i) : blockMatrix a i j = 0 := by
-  fin_cases i <;> fin_cases j <;> first | rfl | norm_num at h
+lemma maps_center (g : U ℂ ≃* U ℂ) (a b : Heis ℂ) (ha : central a) (hb : central b) :
+    central (g (a,b)).1 ∧ central (g (a,b)).2 := by
+  have h (q : U ℂ) : g (a,b)*q=q*g (a,b) := by
+    obtain ⟨p,rfl⟩ := g.surjective q
+    rw [← map_mul, ← map_mul]
+    exact congrArg g (Prod.ext ((central_iff a).mp ha p.1) ((central_iff b).mp hb p.2))
+  exact ⟨(central_iff _).mpr (fun x => congrArg Prod.fst (h (x,1))),
+    (central_iff _).mpr (fun x => congrArg Prod.snd (h (1,x)))⟩
 
-theorem blockMatrix_diag {A : Type v} [CommRing A] (a : Fin 6 → A) (i : Fin 6) :
-    blockMatrix a i i = 1 := by
-  fin_cases i <;> rfl
+lemma no_square (g : U ℂ ≃* U ℂ) (hg : ∀ q, g (g q) = q.swap) : False := by
+  have comm (q : U ℂ) : g q.swap = (g q).swap := by rw [← hg q, hg]
+  let x : Heis ℂ := ⟨1,0,0⟩
+  let y : Heis ℂ := ⟨0,1,0⟩
+  have hxy : x*y ≠ y*x := by rw [ne_eq,commute_iff]; norm_num [x,y]
+  have hx : ¬central x := by simp [central,x]
+  have h1 : central (1 : Heis ℂ) := ⟨rfl,rfl⟩
+  let F (a : Heis ℂ) := g (a,1)
+  have hF (a b : Heis ℂ) : F a * F b ≠ F b * F a ∨ a*b=b*a := by
+    by_cases h : a*b=b*a
+    · exact Or.inr h
+    left
+    intro hh
+    apply h
+    have eq : ((a,1) : U ℂ)*(b,1)=(b,1)*(a,1) := g.injective (by rw [map_mul,map_mul]; exact hh)
+    exact congrArg Prod.fst eq
+  have cross (a b : Heis ℂ) : F a * (F b).swap = (F b).swap * F a := by
+    change g (a,1) * (g (b,1)).swap = _
+    rw [← comm, ← map_mul, ← map_mul]
+    congr 1
+    simp [Prod.swap]
+  have casesF : (∀ a, central (F a).2) ∨ (∀ a, central (F a).1) := by
+    have h := (hF x y).resolve_right hxy
+    by_cases hfirst : (F x).1*(F y).1=(F y).1*(F x).1
+    · right
+      have hsecond : (F x).2*(F y).2≠(F y).2*(F x).2 := fun hs => h (Prod.ext hfirst hs)
+      intro a
+      exact central_of_two hsecond (congrArg Prod.snd (cross x a)) (congrArg Prod.snd (cross y a))
+    · left
+      intro a
+      exact central_of_two hfirst (congrArg Prod.fst (cross x a)) (congrArg Prod.fst (cross y a))
+  have split (a b : Heis ℂ) : g (a,b) = F a * (F b).swap := by
+    change g (a,b) = g (a,1)* (g (b,1)).swap
+    rw [← comm,← map_mul]
+    simp [Prod.swap]
+  have bad : central (g (g (x,1))).2 := by
+    rcases casesF with h|h
+    · rw [show g (x,1) = F x from rfl, split]
+      exact central_mul (h _) (maps_center g _ _ (h _) h1).1
+    · rw [show g (x,1) = F x from rfl, split]
+      exact central_mul (maps_center g _ _ (h _) h1).2 (h _)
+  rw [hg] at bad
+  exact hx bad
 
-theorem blockMatrix_natural {A B : Type v} [CommRing A] [CommRing B]
-    (f : A →+* B) (a : Fin 6 → A) :
-    (blockMatrix a).map f = blockMatrix (f ∘ a) := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [blockMatrix]
-
-end AffineModel
-
+end OMA.P_mo_245079
+open OMA.P_mo_245079
 open AffineModel
 
-def coords : U R ≃ (Fin 6 → R) where
-  toFun q := ![q.1.x, q.1.y, q.1.z, q.2.x, q.2.y, q.2.z]
-  invFun a := (⟨a 0, a 1, a 2⟩, ⟨a 3, a 4, a 5⟩)
-  left_inv _ := rfl
-  right_inv a := by
-    funext i
-    fin_cases i <;> rfl
-
-lemma coords_mul (q r : U R) : coords (q * r) = coordMul (coords q) (coords r) := by
-  funext i
-  fin_cases i <;> rfl
-
-@[simp] lemma coords_one : coords (1 : U R) = 0 := by
-  funext i
-  fin_cases i <;> rfl
-
-noncomputable def affinePoints (R : Type*) [CommRing R] [Algebra ℂ R] :
-    (Coord ℂ →ₐ[ℂ] R) ≃ U R :=
-  (coordYoneda ℂ R).trans coords.symm
-
-theorem affinePoints_natural {S : Type*} [CommRing S] [Algebra ℂ R] [Algebra ℂ S]
-    (f : R →ₐ[ℂ] S) (q : Coord ℂ →ₐ[ℂ] R) :
-    affinePoints S (f.comp q) = mapU f.toRingHom (affinePoints R q) := rfl
-
-def embedding (R : Type*) [CommRing R] : U R →* Matrix (Fin 6) (Fin 6) R where
-  toFun q := blockMatrix (coords q)
-  map_one' := by rw [coords_one, blockMatrix_one]
-  map_mul' q r := by
-    change blockMatrix (coords (q * r)) = blockMatrix (coords q) * blockMatrix (coords r)
-    rw [coords_mul, blockMatrix_mul]
-
-theorem embedding_injective : Function.Injective (embedding R) :=
-  blockMatrix_injective.comp coords.injective
-
-theorem embedding_upper (q : U R) (i j : Fin 6) (h : j < i) :
-    embedding R q i j = 0 := blockMatrix_below _ _ _ h
-
-theorem embedding_diag (q : U R) (i : Fin 6) : embedding R q i i = 1 :=
-  blockMatrix_diag _ _
-
-noncomputable def idempotentAlg [Algebra ℂ R] (e : Idem R) : ℂ × ℂ →ₐ[ℂ] R where
-  toFun a := e.1 * algebraMap ℂ R a.1 + (1 - e.1) * algebraMap ℂ R a.2
-  map_one' := by simp
-  map_mul' a b := by
-    simp only [Prod.fst_mul, Prod.snd_mul, map_mul]
-    linear_combination -
-      (algebraMap ℂ R a.1 - algebraMap ℂ R a.2) *
-      (algebraMap ℂ R b.1 - algebraMap ℂ R b.2) * e.2
-  map_zero' := by simp
-  map_add' a b := by simp only [Prod.fst_add, Prod.snd_add, map_add]; ring
-  commutes' a := by
-    change e.1 * algebraMap ℂ R a + (1 - e.1) * algebraMap ℂ R a = algebraMap ℂ R a
-    ring
-
-noncomputable def algIdempotent [Algebra ℂ R] (f : ℂ × ℂ →ₐ[ℂ] R) : Idem R :=
-  ⟨f (1, 0), by rw [← map_mul]; simp⟩
-
-noncomputable def idempotentPoints (R : Type*) [CommRing R] [Algebra ℂ R] :
-    Idem R ≃ (ℂ × ℂ →ₐ[ℂ] R) where
-  toFun := idempotentAlg
-  invFun := algIdempotent
-  left_inv e := by
-    apply Subtype.ext
-    change e.1 * algebraMap ℂ R 1 + (1 - e.1) * algebraMap ℂ R 0 = e.1
-    simp
-  right_inv f := by
-    ext a
-    change f (1, 0) * algebraMap ℂ R a.1 + (1 - f (1, 0)) * algebraMap ℂ R a.2 = f a
-    have hsum : f (1, 0) + f (0, 1) = 1 := by
-      rw [← map_add, show ((1, 0) : ℂ × ℂ) + (0, 1) = 1 by ext <;> simp, map_one]
-    have ha : ((1, 0) : ℂ × ℂ) * algebraMap ℂ (ℂ × ℂ) a.1 +
-        (0, 1) * algebraMap ℂ (ℂ × ℂ) a.2 = a := by
-      apply Prod.ext <;> simp
-    rw [show 1 - f (1, 0) = f (0, 1) by linear_combination -hsum]
-    calc
-      _ = f ((1, 0) * algebraMap ℂ (ℂ × ℂ) a.1 + (0, 1) * algebraMap ℂ (ℂ × ℂ) a.2) := by
-        rw [map_add, map_mul, map_mul, f.commutes, f.commutes]
-      _ = f a := congrArg f ha
-
-theorem idempotentPoints_natural {S : Type*} [CommRing S] [Algebra ℂ R] [Algebra ℂ S]
-    (f : R →ₐ[ℂ] S) (e : Idem R) :
-    idempotentPoints S (Idem.map f.toRingHom e) = f.comp (idempotentPoints R e) := by
-  ext a
-  change f e.1 * algebraMap ℂ S a.1 + (1 - f e.1) * algebraMap ℂ S a.2 =
-    f (e.1 * algebraMap ℂ R a.1 + (1 - e.1) * algebraMap ℂ R a.2)
-  simp
-
-noncomputable def diagonalAction (R : Type*) [CommRing R] [Algebra ℂ R] :
-    rootsTwo R →* (U R ≃* U R) :=
-  switchAction.comp (idemRootsIso (R := R)).symm.toMonoidHom
-
-theorem noRootFactorization (n : ℕ) (T : SplitTorusAction n)
-    (f : rootsTwo ℂ →* (Fin n → ℂˣ))
-    (h : ∀ e : rootsTwo ℂ, T.action ℂ (f e) = diagonalAction ℂ e) : False := by
-  apply noFactorization n T (f.comp idemRootsIso.toMonoidHom)
-  intro e
-  have he := h (idemRootsIso e)
-  simpa [diagonalAction] using he
-
-theorem diagonalAction_natural {S : Type*} [CommRing S] [Algebra ℂ R] [Algebra ℂ S]
-    (f : R →ₐ[ℂ] S) (e : rootsTwo R) (q : U R) :
-    mapU f.toRingHom (diagonalAction R e q) =
-      diagonalAction S (rootsMap f.toRingHom e) (mapU f.toRingHom q) := by
-  obtain ⟨i, rfl⟩ := (idemRootsIso (R := R)).surjective e
-  have h : rootsMap f.toRingHom (idemRootsIso i) = idemRootsIso (Idem.map f.toRingHom i) := by
-    apply Subtype.ext
-    exact idemRoots_natural f i
-  rw [h]
-  simpa [diagonalAction] using switch_natural f.toRingHom i q
-
-theorem matrixPullback_surjective : Function.Surjective matrixPullback := by
-  let sectionMap : Coord ℂ →ₐ[ℂ] MvPolynomial (Fin 6 × Fin 6) ℂ :=
-    MvPolynomial.aeval (fun i => MvPolynomial.X (coordPositions i))
-  have h : matrixPullback.comp sectionMap = AlgHom.id ℂ (Coord ℂ) := by
-    apply MvPolynomial.algHom_ext
-    intro i
-    change matrixPullback (sectionMap (MvPolynomial.X i)) = MvPolynomial.X i
-    rw [show sectionMap (MvPolynomial.X i) = MvPolynomial.X (coordPositions i) from
-      MvPolynomial.aeval_X _ _, matrixPullback, MvPolynomial.aeval_X]
-    fin_cases i <;> rfl
-  exact fun p => ⟨sectionMap p, DFunLike.congr_fun h p⟩
-
-/-- The polynomial matrix map evaluated on an affine point is the block representation. -/
-theorem embedding_matches_ring_map [Algebra ℂ R] (p : Coord ℂ →ₐ[ℂ] R) (i j : Fin 6) :
-    embedding R (affinePoints R p) i j = p (matrixPullback (MvPolynomial.X (i, j))) := by
-  change blockMatrix (coords (coords.symm (coordYoneda ℂ R p))) i j = _
-  rw [Equiv.apply_symm_apply]
-  change blockMatrix (fun k => p (MvPolynomial.X k)) i j = _
-  rw [matrixPullback, MvPolynomial.aeval_X]
-  fin_cases i <;> fin_cases j <;> simp [blockMatrix]
-
-theorem matrixClosedImmersion :
-    IsClosedImmersion (Spec.map (CommRingCat.ofHom matrixPullback.toRingHom)) :=
-  IsClosedImmersion.spec_of_surjective _ matrixPullback_surjective
-
-noncomputable def factorSwitch : DiagonalAction where
-  points := diagonalAction
-  naturality := diagonalAction_natural
-
-theorem noTorusExtension : ¬ExtendsToTorus factorSwitch := by
-  rintro ⟨n, A, f, h⟩
-  exact noRootFactorization n A (f.points ℂ) (fun u => h ℂ u)
-
-end OMA.S_mo_245079
-
-open OMA.S_mo_245079 OMA.S_mo_245079.AffineModel
-
 theorem OMA.solution : type_of% @OMA.S_mo_245079.main := by
-  refine ⟨affine_connected ℂ, affine_smooth ℂ, matrixClosedImmersion, ?_, ⟨factorSwitch, noTorusExtension⟩⟩
-  intro R _ _ p
-  constructor
-  · intro i j h
-    rw [← embedding_matches_ring_map]
-    exact embedding_upper (affinePoints R p) i j h
-  · intro i
-    rw [← embedding_matches_ring_map]
-    exact embedding_diag (affinePoints R p) i
+  refine ⟨?_,?_,?_,?_,diagonal,?_⟩
+  · change ConnectedSpace (PrimeSpectrum (Coord ℂ))
+    infer_instance
+  · rw [HasRingHomProperty.Spec_iff (P := @Smooth)]
+    change (algebraMap ℂ (Coord ℂ)).Smooth
+    rw [RingHom.smooth_algebraMap]
+    constructor <;> infer_instance
+  · apply IsClosedImmersion.spec_of_surjective
+    let f : Coord ℂ →ₐ[ℂ] MvPolynomial (Fin 6 × Fin 6) ℂ := MvPolynomial.aeval (fun i => MvPolynomial.X (coordPositions i))
+    have h : matrixPullback.comp f = AlgHom.id ℂ (Coord ℂ) := by
+      apply MvPolynomial.algHom_ext
+      intro i
+      fin_cases i <;> simp only [AlgHom.comp_apply, f, MvPolynomial.aeval_X, AlgHom.id_apply, matrixPullback] <;> rfl
+    intro p
+    exact ⟨f p, congrArg (fun g : Coord ℂ →ₐ[ℂ] Coord ℂ => g p) h⟩
+  · intro R _ _ p
+    constructor
+    · intro i j hij
+      fin_cases i <;> fin_cases j <;> norm_num [Fin.lt_def] at hij <;> rw [matrixPullback, MvPolynomial.aeval_X] <;> change p 0 = 0 <;> exact map_zero p
+    · intro i
+      fin_cases i <;> rw [matrixPullback, MvPolynomial.aeval_X] <;> change p 1 = 1 <;> exact map_one p
+  · rintro ⟨n,A,f,h⟩
+    let t := f.points ℂ negRoot
+    have hr (i : Fin n) : ∃ v : ℂˣ, v*v=t i := by
+      obtain ⟨v,hv⟩ := IsAlgClosed.exists_pow_nat_eq (t i : ℂ) zero_lt_two
+      have hn : v ≠ 0 := by intro e; simp [e] at hv; exact (Units.ne_zero (t i)) hv.symm
+      exact ⟨Units.mk0 v hn, Units.ext (by simpa [pow_two] using hv)⟩
+    choose s hs using hr
+    have he : s*s=t := funext hs
+    apply no_square (A.action ℂ s)
+    intro q
+    have hh := congrArg (fun g : U ℂ ≃* U ℂ => g q) (h ℂ negRoot)
+    rw [← swap_eq q, ← hh]
+    change _ = A.action ℂ t q
+    rw [← he,map_mul]
+    rfl

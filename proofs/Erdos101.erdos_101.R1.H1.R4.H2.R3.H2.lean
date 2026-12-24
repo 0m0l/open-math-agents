@@ -2,19 +2,19 @@ import OMAReductions.R_Erdos101_erdos_101_R1_H1_R4_H2_R3
 
 /-! Count singular samples by replacing the rows of the identity one at a time. -/
 
-open scoped Classical
+open Nat Function Finset Matrix
 
 private lemma row_functional {I : Type} [Fintype I] [DecidableEq I]
     (M : Matrix I I ℝ) (i : I) (h : M.det ≠ 0) :
     ∃ a : I → ℝ, a ≠ 0 ∧ ∀ u, (M.updateRow i u).det = ∑ j, a j * u j := by
   let a := M.transpose.adjugate i
   have f (u : I → ℝ) : (M.updateRow i u).det = ∑ j, a j * u j := by
-    rw [← Matrix.cramer_transpose_apply, Matrix.cramer_eq_adjugate_mulVec]
+    rw [← cramer_transpose_apply, cramer_eq_adjugate_mulVec]
     rfl
   refine ⟨a, ?_, f⟩
   intro hz
   have := f (M i)
-  simp [hz, Matrix.updateRow_eq_self, h] at this
+  simp [hz, updateRow_eq_self, h] at this
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R4_H2_R3.H2 := by
   classical
@@ -46,50 +46,49 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R4_H2_R3.H2 := by
         ext j k
         by_cases hj : j = i
         · subst j
-          simp [Matrix.updateRow, Function.update, mat, e, Equiv.funSplitAt, Equiv.piSplitAt]
-        · simp [mat, Matrix.updateRow, Function.update, hj]
+          simp [updateRow, update, mat, e, Equiv.funSplitAt, Equiv.piSplitAt]
+        · simp [mat, updateRow, update, hj]
       simp only [D, old, new]
       by_cases hm : M.det = 0
       · have hz : ∑ x : W, (bad (M.updateRow i (v x)) - bad M) ≤ 0 := by
-          apply Finset.sum_nonpos
+          apply sum_nonpos
           intro x _
-          simp [bad, hm]
-          split <;> norm_num
+          simp [bad, hm] <;> split <;> norm_num
         exact hz.trans_lt (mul_pos hq (by exact_mod_cast hw.card_pos))
       · obtain ⟨a, ha, hf⟩ := row_functional M i hm
         simp only [bad, hm, if_false, sub_zero, hf]
-        rw [← Finset.attach_eq_univ]
-        rw [Finset.sum_attach W (fun x => if ∑ j, a j * v x j = 0 then (1 : ℝ) else 0)]
+        rw [← attach_eq_univ]
+        rw [sum_attach W (fun x => if ∑ j, a j * v x j = 0 then (1 : ℝ) else 0)]
         simpa [q] using hn a ha
     have hc := Fintype.card_congr e
     have ht : T = (Fintype.card ({j : I // j ≠ i} → W) : ℝ) * W.card := by
       dsimp only [T]
-      rw [hc, Fintype.card_prod, Fintype.card_coe, Nat.cast_mul, mul_comm]
+      rw [hc, Fintype.card_prod, Fintype.card_coe, cast_mul, mul_comm]
     change (∑ t, bad (mat (insert i s) t)) - (∑ t, bad (mat s t)) < _
-    rw [← Finset.sum_sub_distrib]
+    rw [← sum_sub_distrib]
     change (∑ t, D t) < _
     rw [← e.symm.sum_comp, Fintype.sum_prod_type_right, ht]
-    have h := Finset.sum_lt_sum_of_nonempty (s := Finset.univ)
-      Finset.univ_nonempty (fun r _ => fiber r)
-    simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h
+    have h := sum_lt_sum_of_nonempty (s := univ)
+      univ_nonempty (fun r _ => fiber r)
+    simp only [sum_const, Finset.card_univ, nsmul_eq_mul] at h
     exact h.trans_eq (by ring)
   have bound (s : Finset I) : total s ≤ s.card * (q*T) := by
     induction s using Finset.induction_on with
     | empty => simp [total, mat, bad, show (fun j => (1 : Matrix I I ℝ) j) = (1 : Matrix I I ℝ) from rfl]
     | insert i s hi ih =>
-      rw [Finset.card_insert_of_notMem hi, Nat.cast_add, Nat.cast_one, add_mul, one_mul]
+      rw [card_insert_of_notMem hi, cast_add, cast_one, add_mul, one_mul]
       linarith [step s i hi]
   obtain ⟨i⟩ := ‹Nonempty I›
-  let s := Finset.univ.erase i
-  have hs : i ∉ s := Finset.notMem_erase _ _
-  have hu : insert i s = Finset.univ := Finset.insert_erase (Finset.mem_univ i)
+  let s := univ.erase i
+  have hs : i ∉ s := notMem_erase _ _
+  have hu : insert i s = univ := insert_erase (mem_univ i)
   have hlt := step s i hs
   have hb := bound s
   have hc : (Fintype.card I : ℝ) = s.card + 1 := by
     exact_mod_cast (show Fintype.card I = s.card + 1 by
-      rw [← Finset.card_insert_of_notMem hs, hu, Finset.card_univ])
+      rw [← card_insert_of_notMem hs, hu, Finset.card_univ])
   rw [hu] at hlt
-  have hfinal : total Finset.univ < δ * T := by
+  have hfinal : total univ < δ * T := by
     have hq' : (Fintype.card I : ℝ) * q = δ := by
       dsimp [q]
       field_simp

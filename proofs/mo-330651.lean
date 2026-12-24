@@ -1,292 +1,226 @@
 import OMAStatements.S_mo_330651
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Algebra.BigOperators.Fin
-
-namespace SphericalHelper
+import Mathlib
 
 open OMA.S_mo_330651
 open scoped BigOperators
 
-private abbrev ringOf {K : Type} (R : CommRingData K) : CommRing K := by
-  letI : Zero K := ⟨R.zero⟩
+namespace OMA.P_mo_330651
+
+abbrev ringOf {K : Type} (R : CommRingData K) : CommRing K :=
   letI : Add K := ⟨R.add⟩
+  letI : Mul K := ⟨R.mul⟩
   letI : Neg K := ⟨R.neg⟩
-  letI : SMul Nat K := ⟨nsmulRec⟩
-  exact
-    {
-      zero := R.zero
-      one := R.one
-      add := R.add
-      mul := R.mul
-      neg := R.neg
-      add_assoc := R.add_assoc
-      zero_add := R.zero_add
-      add_zero a := by
-        change R.add a R.zero = a
-        rw [R.add_comm, R.zero_add]
-      add_comm := R.add_comm
-      neg_add_cancel a := by
-        change R.add (R.neg a) a = R.zero
-        rw [R.add_comm, R.add_neg]
-      nsmul := nsmulRec
-      nsmul_zero _ := rfl
-      nsmul_succ _ _ := rfl
-      zsmul := zsmulRec
-      zsmul_zero' _ := rfl
-      zsmul_succ' _ _ := rfl
-      zsmul_neg' _ _ := rfl
-      mul_assoc := R.mul_assoc
-      one_mul := R.one_mul
-      mul_one a := by
-        change R.mul a R.one = a
-        rw [R.mul_comm, R.one_mul]
-      mul_comm := R.mul_comm
-      left_distrib := R.left_distrib
-      right_distrib a b c := by
-        change R.mul (R.add a b) c = R.add (R.mul a c) (R.mul b c)
-        rw [R.mul_comm, R.left_distrib, R.mul_comm c a, R.mul_comm c b]
-      zero_mul a := by
-        have h : R.add (R.mul R.zero a) (R.mul R.zero a) = R.mul R.zero a := by
-          rw [R.mul_comm, ← R.left_distrib, R.zero_add, R.mul_comm]
-        have h' := congrArg (fun t => R.add t (R.neg (R.mul R.zero a))) h
-        rw [R.add_assoc, R.add_neg, R.add_comm _ R.zero, R.zero_add] at h'
-        exact h'
-      mul_zero a := by
-        have h : R.add (R.mul a R.zero) (R.mul a R.zero) = R.mul a R.zero := by
-          rw [← R.left_distrib, R.zero_add]
-        have h' := congrArg (fun t => R.add t (R.neg (R.mul a R.zero))) h
-        rw [R.add_assoc, R.add_neg, R.add_comm _ R.zero, R.zero_add] at h'
-        exact h'
-    }
+  letI : Zero K := ⟨R.zero⟩
+  letI : One K := ⟨R.one⟩
+  CommRing.ofMinimalAxioms R.add_assoc R.zero_add
+    (fun a => (R.add_comm _ _).trans (R.add_neg a))
+    R.mul_assoc R.mul_comm R.one_mul R.left_distrib
 
-private lemma asZero {K : Type} (R : CommRingData K) :
-    letI := ringOf R
-    R.zero = (0 : K) := rfl
-
-private lemma asOne {K : Type} (R : CommRingData K) :
-    letI := ringOf R
-    R.one = (1 : K) := rfl
-
-private lemma asAdd {K : Type} (R : CommRingData K) (a b : K) :
-    letI := ringOf R
-    R.add a b = a + b := rfl
-
-private lemma asMul {K : Type} (R : CommRingData K) (a b : K) :
-    letI := ringOf R
-    R.mul a b = a * b := rfl
-
-private lemma asNeg {K : Type} (R : CommRingData K) (a : K) :
-    letI := ringOf R
-    R.neg a = -a := rfl
-
-private lemma asSub {K : Type} (R : CommRingData K) (a b : K) :
-    letI := ringOf R
-    rsub R a b = a - b := by
-  letI := ringOf R
-  exact (sub_eq_add_neg a b).symm
-
-private lemma asNat {K : Type} (R : CommRingData K) (n : Nat) :
+lemma natK_eq {K : Type} (R : CommRingData K) (n : Nat) :
     letI := ringOf R
     natK R n = (n : K) := by
   letI := ringOf R
   induction n with
   | zero => rfl
   | succ n ih =>
-    change natK R n + (1 : K) = ((n + 1 : Nat) : K)
-    rw [ih, Nat.cast_add, Nat.cast_one]
+    change natK R n + 1 = (n.succ : K)
+    rw [ih, Nat.cast_succ]
 
-private lemma asSum {K : Type} (R : CommRingData K) {d : Nat} (f : Fin d → K) :
+lemma sum_eq {K : Type} (R : CommRingData K) {d : Nat} (f : Fin d → K) :
     letI := ringOf R
     rsum R f = ∑ i, f i := by
   letI := ringOf R
   induction d with
-  | zero =>
-    change (0 : K) = ∑ i : Fin 0, f i
-    simp
+  | zero => simp [rsum]; rfl
   | succ d ih =>
-    change rsum R (fun i => f i.castSucc) + f (Fin.last d) = ∑ i, f i
-    rw [ih, Fin.sum_univ_castSucc f]
+    change rsum R (fun i => f i.castSucc) + f (Fin.last d) = _
+    rw [ih, Fin.sum_univ_castSucc]
+
+def delta {K : Type} [CommRing K] {d : Nat} (i j : Fin d) : K := if i = j then 1 else 0
+def sig {K : Type} [CommRing K] {d : Nat} (x : Fin d → K) (i j : Fin d) : K := delta i j - x i * x j
+def rad {K : Type} [CommRing K] {d : Nat} (x : Fin d → K) : K := ∑ i, x i * x i
+
+lemma sig_eq {K : Type} (R : CommRingData K) {d : Nat} (x : Fin d → K) (i j : Fin d) :
+    letI := ringOf R
+    sigma R x i j = sig x i j := rfl
+
+lemma dsig_eq {K : Type} (R : CommRingData K) {d : Nat} (x : Fin d → K) (k i j : Fin d) :
+    letI := ringOf R
+    dsigma R x k i j = -(delta i k * x j + delta j k * x i) := rfl
 
 variable {K : Type} [CommRing K] {d : Nat}
 
-private abbrev radius (x : Fin d → K) : K := ∑ i, x i * x i
+lemma pick (i : Fin d) (f : Fin d → K) : ∑ j, delta i j * f j = f i := by
+  simp [delta, ite_mul]
 
-private abbrev entry (x : Fin d → K) (i j : Fin d) : K :=
-  (if i = j then 1 else 0) - x i * x j
+lemma symm (x : Fin d → K) (i j : Fin d) : sig x i j = sig x j i := by
+  simp [sig, delta, eq_comm, mul_comm]
 
-private abbrev quadratic (x : Fin d → K) : K :=
-  ∑ i, ∑ j, entry x i j * entry x i j
+lemma act (x v : Fin d → K) (i : Fin d) :
+    ∑ j, sig x i j * v j = v i - x i * ∑ j, x j * v j := by
+  simp only [sig, sub_mul, Finset.sum_sub_distrib, pick, mul_assoc, ← Finset.mul_sum]
 
-private abbrev ito (h : K) (x : Fin d → K) (i : Fin d) : K :=
-  -(h * ((d : K) - 1) * x i)
-
-private abbrev generator (h : K) (x : Fin d → K) : K :=
-  (∑ i, (2 * x i) * ito h x i) + quadratic x
-
-private abbrev contraction (x : Fin d → K) (i : Fin d) : K :=
-  ∑ j, ∑ k, entry x k j *
-    (-((if i = k then 1 else 0) * x j + (if j = k then 1 else 0) * x i))
-
-private abbrev drift (h : K) (x : Fin d → K) (i : Fin d) : K :=
-  ito h x i - h * contraction x i
-
-private lemma symmetric (x : Fin d → K) (i j : Fin d) :
-    entry x i j = entry x j i := by
-  simp only [entry, eq_comm, mul_comm]
-
-private lemma row (x v : Fin d → K) (i : Fin d) :
-    ∑ j, entry x i j * v j = v i - x i * ∑ j, x j * v j := by
-  simp only [entry, sub_mul, mul_assoc, ite_mul, one_mul, zero_mul,
-    Finset.sum_sub_distrib, ← Finset.mul_sum]
-  simp
-
-private lemma column (x : Fin d → K) (j : Fin d) :
-    ∑ i, x i * entry x i j = (1 - radius x) * x j := by
+lemma col (x : Fin d → K) (j : Fin d) :
+    ∑ i, x i * sig x i j = (1 - rad x) * x j := by
   calc
-    (∑ i, x i * entry x i j) = ∑ i, entry x j i * x i :=
-      Finset.sum_congr rfl fun i _ => (mul_comm _ _).trans (congrArg (· * x i) (symmetric x i j))
-    _ = _ := by rw [row]; ring
+    _ = ∑ i, sig x j i * x i := Finset.sum_congr rfl fun i _ => by rw [symm x j i, mul_comm]
+    _ = _ := by rw [act, rad]; ring
 
-private lemma projection (x : Fin d → K) (i j : Fin d) :
-    ∑ k, entry x i k * entry x k j =
-      entry x i j + (radius x - 1) * (x i * x j) := by
-  rw [row x (fun k => entry x k j), column]
+lemma prod (x : Fin d → K) (i j : Fin d) :
+    ∑ k, sig x i k * sig x k j = sig x i j + (rad x - 1) * (x i * x j) := by
+  rw [act, col]
   ring
 
-private lemma trace (x : Fin d → K) :
-    ∑ i, entry x i i = (d : K) - radius x := by
-  simp [entry, Finset.sum_sub_distrib]
+lemma tr (x : Fin d → K) : ∑ i, sig x i i = (d : K) - rad x := by
+  simp [sig, delta, rad, Finset.sum_sub_distrib]
 
-private lemma quadratic_eq (x : Fin d → K) :
-    quadratic x = (d : K) - 2 * radius x + radius x * radius x := by
+lemma quad (x : Fin d → K) :
+    ∑ i, ∑ j, sig x i j * sig x i j = (d : K) - 2 * rad x + rad x * rad x := by
   calc
-    quadratic x = ∑ i, ∑ j, entry x i j * entry x j i :=
-      Finset.sum_congr rfl fun i _ =>
-        Finset.sum_congr rfl fun j _ => congrArg (entry x i j * ·) (symmetric x i j)
-    _ = (d : K) - radius x + (radius x - 1) * radius x := by
-      simp only [projection, Finset.sum_add_distrib, ← Finset.mul_sum, trace]
-    _ = _ := by ring
+    _ = ∑ i, (sig x i i + (rad x - 1) * (x i * x i)) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [← prod]
+      exact Finset.sum_congr rfl fun j _ => by rw [symm x j i]
+    _ = _ := by rw [Finset.sum_add_distrib, tr, ← Finset.mul_sum, ← rad]; ring
 
-private lemma diffusion_eq (x : Fin d → K) (j : Fin d) :
-    ∑ i, (2 * x i) * entry x i j = (2 * (1 - radius x)) * x j := by
-  simp only [mul_assoc, ← Finset.mul_sum, column]
+lemma gen (x : Fin d → K) (h : K) (hh : h * 2 = 1) :
+    (∑ i, (2 * x i) * -(h * ((d : K) - 1) * x i)) +
+      (∑ i, ∑ j, sig x i j * sig x i j) = (1 - rad x) * ((d : K) - rad x) := by
+  rw [quad]
+  calc
+    _ = (∑ i, -(h * 2) * ((d : K) - 1) * (x i * x i)) + _ := by
+      congr 1
+      exact Finset.sum_congr rfl fun i _ => by ring
+    _ = _ := by rw [← Finset.mul_sum, ← rad, hh]; ring
 
-private lemma generator_eq (h : K) (hh : h * 2 = 1) (x : Fin d → K) :
-    generator h x = (1 - radius x) * ((d : K) - radius x) := by
-  have term (i : Fin d) :
-      (2 * x i) * ito h x i = -(h * 2 * ((d : K) - 1)) * (x i * x i) := by
-    dsimp only [ito]
-    ring
-  simp only [generator, term, ← Finset.mul_sum, quadratic_eq, hh]
-  ring
+lemma sqcol (x : Fin d → K) :
+    ∑ j, (∑ i, sig x i j * x i) * (∑ i, sig x i j * x i) =
+      (1 - rad x) ^ 2 * rad x := by
+  calc
+    _ = ∑ j, (1 - rad x) ^ 2 * (x j * x j) := by
+      apply Finset.sum_congr rfl
+      intro j _
+      simp only [mul_comm (sig x _ _) (x _), col]
+      ring
+    _ = _ := by rw [← Finset.mul_sum, ← rad]
 
-private lemma distance_eq (h : K) (hh : h * 2 = 1) (x : Fin d → K) :
-    2 * (radius x - 1) * generator h x +
-      4 * (∑ j, (∑ i, entry x i j * x i) * (∑ i, entry x i j * x i)) =
-      (2 * ((radius x - 1) * (radius x - 1))) * (3 * radius x - (d : K)) := by
-  have term (j : Fin d) :
-      (∑ i, entry x i j * x i) * (∑ i, entry x i j * x i) =
-        (1 - radius x)^2 * (x j * x j) := by
-    simp only [mul_comm (entry x _ _) (x _), column]
-    ring
-  simp only [generator_eq h hh, term, ← Finset.mul_sum]
-  ring
-
-private lemma contraction_eq (x : Fin d → K) (i : Fin d) :
-    contraction x i = (2 * radius x - (d : K) - 1) * x i := by
-  have term (j k : Fin d) :
-      entry x k j * (-((if i = k then 1 else 0) * x j + (if j = k then 1 else 0) * x i)) =
-      -((if i = k then entry x k j * x j else 0) +
-        (if j = k then entry x k j * x i else 0)) := by
-    by_cases hik : i = k <;> by_cases hjk : j = k <;> simp [hik, hjk, mul_add]
+lemma contr (x : Fin d → K) (i : Fin d) :
+    (∑ j, ∑ k, sig x k j * -(delta i k * x j + delta j k * x i)) =
+      (2 * rad x - (d : K) - 1) * x i := by
   have inner (j : Fin d) :
-      (∑ k, entry x k j * (-((if i = k then 1 else 0) * x j + (if j = k then 1 else 0) * x i))) =
-        -(entry x i j * x j + entry x j j * x i) := by
-    simp only [term, Finset.sum_neg_distrib, Finset.sum_add_distrib]
-    simp
-  simp only [contraction, inner, Finset.sum_neg_distrib, Finset.sum_add_distrib,
-    ← Finset.sum_mul, trace, row]
+      (∑ k, sig x k j * -(delta i k * x j + delta j k * x i)) =
+        -(sig x i j * x j + sig x j j * x i) := by
+    calc
+      _ = ∑ k, -(delta i k * sig x k j * x j + delta j k * sig x k j * x i) :=
+        Finset.sum_congr rfl fun k _ => by ring
+      _ = _ := by simp only [Finset.sum_neg_distrib, Finset.sum_add_distrib,
+        ← Finset.sum_mul, pick]
+  simp only [inner, Finset.sum_neg_distrib, Finset.sum_add_distrib, act,
+    ← Finset.sum_mul (f := fun j => sig x j j), tr]
+  rw [← rad]
   ring
 
-private lemma drift_eq (h : K) (hh : h * 2 = 1) (x : Fin d → K) (i : Fin d) :
-    drift h x i = (1 - radius x) * x i := by
-  simp only [drift, ito, contraction_eq]
-  linear_combination ((1 - radius x) * x i) * hh
+lemma strat (x : Fin d → K) (h : K) (hh : h * 2 = 1) (i : Fin d) :
+    -(h * ((d : K) - 1) * x i) -
+      h * (∑ j, ∑ k, sig x k j * -(delta i k * x j + delta j k * x i)) =
+      (1 - rad x) * x i := by
+  rw [contr]
+  calc
+    _ = (h * 2) * ((1 - rad x) * x i) := by ring
+    _ = _ := by rw [hh, one_mul]
 
-end SphericalHelper
+end OMA.P_mo_330651
 
-open scoped BigOperators
+open OMA.P_mo_330651
 
-open SphericalHelper OMA.S_mo_330651 in
 theorem OMA.solution : type_of% @OMA.S_mo_330651.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro K R half d x hh
+  · intro K R h d x hh
     letI := ringOf R
-    have h : half * (2 : K) = 1 := by
-      simpa only [asMul, asNat, asOne, Nat.cast_ofNat] using hh
-    simp only [dot, itoGenNormSq, itoDrift, sigma, kdelta, asSum, asSub, asNat,
-      asAdd, asMul, asNeg, asOne, asZero, Nat.cast_ofNat]
-    refine ⟨diffusion_eq x, quadratic_eq x, generator_eq half h x, distance_eq half h x, ?_⟩
-    intro hr
-    refine ⟨?_, fun j => ?_⟩
-    · simpa only [hr, sub_self, zero_mul] using generator_eq half h x
-    · simpa only [hr, sub_self, mul_zero, zero_mul] using diffusion_eq x j
-  · intro K R half d x hh
+    simp only [natK_eq] at hh
+    simp only [itoGenNormSq, itoDrift, dot, sum_eq, natK_eq, sig_eq, rsub]
+    change _ ∧ _ ∧ _ ∧ _ ∧ (rad x = 1 → _)
+    have hc (j : Fin d) : (∑ i, (2 * x i) * sig x i j) = 2 * (1 - rad x) * x j := by
+      simp only [mul_assoc, ← Finset.mul_sum, col]
+    refine ⟨hc, quad x, gen x h hh, ?_, ?_⟩
+    · change 2 * (rad x - 1) *
+          ((∑ i, (2 * x i) * -(h * ((d : K) - 1) * x i)) +
+            ∑ i, ∑ j, sig x i j * sig x i j) +
+          4 * (∑ j, (∑ i, sig x i j * x i) * (∑ i, sig x i j * x i)) =
+          2 * ((rad x - 1) * (rad x - 1)) * (3 * rad x - d)
+      rw [gen x h hh, sqcol]
+      ring
+    · intro hr
+      change _ = (0 : K) ∧ ∀ j, _ = (0 : K)
+      constructor
+      · change (∑ i, (2 * x i) * -(h * ((d : K) - 1) * x i)) +
+          (∑ i, ∑ j, sig x i j * sig x i j) = 0
+        rw [gen x h hh, hr, sub_self, zero_mul]
+      · intro j
+        change (∑ i, (2 * x i) * sig x i j) = 0
+        rw [hc j, hr, sub_self, mul_zero, zero_mul]
+  · intro K R h d x hh
     letI := ringOf R
-    have h : half * (2 : K) = 1 := by
-      simpa only [asMul, asNat, asOne, Nat.cast_ofNat] using hh
-    have tangent : ∑ i, x i * drift half x i = (1 - radius x) * radius x := by
-      calc
-        (∑ i, x i * drift half x i) = ∑ i, (1 - radius x) * (x i * x i) := by
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [drift_eq half h]
-          ring
-        _ = _ := (Finset.mul_sum _ _ _).symm
-    simp only [dot, stratDrift, stratContr, itoDrift, sigma, dsigma, kdelta, asSum,
-      asSub, asNat, asAdd, asMul, asNeg, asOne, asZero, Nat.cast_ofNat]
-    refine ⟨contraction_eq x, drift_eq half h x, tangent, column x, ?_⟩
-    intro hr
-    refine ⟨?_, fun j => ?_⟩
-    · simpa only [hr, sub_self, zero_mul] using tangent
-    · simpa only [hr, sub_self, zero_mul] using column x j
+    simp only [natK_eq] at hh
+    simp only [stratDrift, stratContr, dsig_eq, itoDrift, dot, sum_eq, natK_eq, sig_eq, rsub]
+    have hs := strat x h hh
+    have ht : (∑ i, x i * ((1 - rad x) * x i)) = (1 - rad x) * rad x := by
+      rw [rad]
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    refine ⟨contr x, hs, ?_, col x, ?_⟩
+    · change (∑ i, x i * (-(h * ((d : K) - 1) * x i) -
+          h * (∑ j, ∑ k, sig x k j * -(delta i k * x j + delta j k * x i)))) =
+          (1 - rad x) * rad x
+      simpa only [hs] using ht
+    · intro hr
+      change rad x = 1 at hr
+      constructor
+      · change (∑ i, x i * (-(h * ((d : K) - 1) * x i) -
+          h * (∑ j, ∑ k, sig x k j * -(delta i k * x j + delta j k * x i)))) = 0
+        simp only [hs, hr, sub_self, zero_mul, mul_zero, Finset.sum_const_zero]
+      · intro j
+        change (∑ i, x i * sig x i j) = 0
+        rw [col, hr, sub_self, zero_mul]
   · intro K R d x
     letI := ringOf R
-    simp only [sigma, kdelta, dot, asSum, asSub, asNat, asAdd, asMul, asOne, asZero]
-    refine ⟨symmetric x, projection x, ?_, ?_, ?_⟩
+    simp only [dot, sum_eq, natK_eq, sig_eq, rsub]
+    refine ⟨symm x, prod x, ?_, ?_, tr x⟩
     · intro i
-      rw [row]
+      change (∑ j, sig x i j * x j) = (1 - rad x) * x i
+      rw [act, ← rad]
       ring
     · intro v hv i
-      rw [row, hv, mul_zero, sub_zero]
-    · simpa only [entry, eq_self] using trace x
-  · intro K R half hh h10 e z
+      change (∑ j, x j * v j) = 0 at hv
+      change (∑ j, sig x i j * v j) = v i
+      rw [act, hv, mul_zero, sub_zero]
+  · intro K R h hh hn
     letI := ringOf R
-    have h : half * (2 : K) = 1 := by
-      simpa only [asMul, asNat, asOne, Nat.cast_ofNat] using hh
-    have he : radius e = (1 : K) := by
-      simp only [radius, Fin.sum_univ_two]
-      change (1 : K) * 1 + 0 * 0 = 1
-      simp
-    have hz : radius z = (0 : K) := by
-      simp only [radius, Fin.sum_univ_two]
-      change (0 : K) * 0 + 0 * 0 = 0
-      simp
-    have hg : generator half z = (2 : K) := by
-      simpa only [hz, sub_zero, one_mul, Nat.cast_ofNat] using generator_eq half h z
-    simp only [dot, itoGenNormSq, stratDrift, stratContr, itoDrift, sigma, dsigma,
-      kdelta, asSum, asSub, asNat, asAdd, asMul, asNeg, asOne, asZero, Nat.cast_ofNat]
-    change radius e = 1 ∧ generator half e = 0 ∧ (∀ i, drift half e i = 0) ∧
-      (∑ i, entry e i i) = 1 ∧ generator half z = 2 ∧ generator half z ≠ 0
-    refine ⟨he, ?_, ?_, ?_, hg, ?_⟩
-    · simpa only [he, sub_self, zero_mul] using generator_eq half h e
-    · intro i
-      simpa only [he, sub_self, zero_mul] using drift_eq half h e i
-    · rw [trace, he, Nat.cast_ofNat]
-      ring
-    · rw [hg]
-      intro hzero
-      apply h10
-      change (1 : K) = 0
-      rw [hzero, mul_zero] at h
-      exact h.symm
+    simp only [natK_eq] at hh
+    simp only [itoGenNormSq, stratDrift, stratContr, dsig_eq, itoDrift, dot, sum_eq,
+      natK_eq, sig_eq, rsub]
+    let e : Fin 2 → K := fun i => if i.val = 0 then 1 else 0
+    let z : Fin 2 → K := fun _ => 0
+    have he : rad e = 1 := by norm_num [rad, e, Fin.sum_univ_succ]
+    have hz : rad z = 0 := by simp [rad, z]
+    have ge := gen e h hh
+    have gz := gen z h hh
+    have se := strat e h hh
+    have te := tr e
+    rw [he] at ge se te
+    rw [hz] at gz
+    simp only [sub_self, zero_mul] at ge se
+    simp only [sub_zero, one_mul] at gz
+    change h * (2 : K) = 1 at hh
+    have hn₂ : (2 : K) ≠ 0 := by
+      intro hz₂
+      rw [hz₂, mul_zero] at hh
+      exact hn hh.symm
+    refine ⟨he, ?_, ?_, ?_, ?_, ?_⟩
+    · exact ge
+    · exact se
+    · norm_num at te ⊢
+      exact te
+    · exact gz
+    · exact gz.trans_ne hn₂

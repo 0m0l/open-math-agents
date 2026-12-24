@@ -1,0 +1,21 @@
+{
+  "id": "semi-minimal-synchronizing-dfa-alphabet-size",
+  "title": "Maximum alphabet size of semi-minimal synchronizing DFAs",
+  "statement": "Let $n \\ge 3$ be an integer and let $Q$ be a finite set of $n$ states. A *deterministic finite automaton (DFA)* $\\mathcal{A} = (Q, \\Sigma)$ consists of the state set $Q$ together with a finite alphabet $\\Sigma$ of transition symbols, each acting as a map $Q \\to Q$ (written on the right as $q \\mapsto qx$, extended to subsets $S \\subseteq Q$ by $Sx = \\{qx : q \\in S\\}$ and inductively to finite words $w \\in \\Sigma^*$ by $S\\lambda = S$ and $S(xw) = (Sx)w$). The DFA $\\mathcal{A}$ is *basic* if no two distinct symbols in $\\Sigma$ induce the same map $Q \\to Q$ and no symbol acts as the identity map on $Q$.\n\nA DFA $\\mathcal{A} = (Q, \\Sigma)$ is *synchronizing* if there exists a word $w \\in \\Sigma^*$ with $|Qw| = 1$; its *synchronization length* (or *reset threshold*) $\\operatorname{rt}(\\mathcal{A})$ is the minimum length of such a word. A synchronizing basic DFA $\\mathcal{A} = (Q, \\Sigma)$ is *semi-minimal* if removing any single symbol $x \\in \\Sigma$ either renders the resulting DFA $\\mathcal{A}_x = (Q, \\Sigma \\setminus \\{x\\})$ nonsynchronizing, or strictly increases its synchronization length ($\\operatorname{rt}(\\mathcal{A}_x) \\gt \\operatorname{rt}(\\mathcal{A})$).\n\nFor every integer $n \\ge 3$, is the maximum alphabet size $|\\Sigma|$ of a semi-minimal synchronizing basic DFA with $n$ states equal to $2n - 3$?\n\nIn the same Conjecture (ii), Michiel de Bondt (2019, Section 3, p. 13) further conjectured that for $n \\ge 4$, alphabet size $2n - 3$ is achieved by a semi-minimal synchronizing basic DFA with $n$ states (including strongly connected, i.e., transitive, examples) if and only if its synchronization length $\\ell$ satisfies $2n - 3 \\le \\ell \\le \\frac{1}{2}n^2 - \\frac{1}{2}n - 1$.",
+  "why_open": "Posed as Conjecture (ii) by Michiel de Bondt in *Slowly synchronizing DFAs of 7 states and maximal slowly synchronizing DFAs* (arXiv:1902.05331v1, February 2019, Section 3, p. 13), building on earlier computational and structural studies of basic synchronizing DFAs (de Bondt, Don, and Zantema, arXiv:1609.06853). De Bondt determined the complete alphabet-size ranges of semi-minimal synchronizing basic DFAs for $n \\le 4$ (all synchronization lengths) and $n = 5$ (combining exhaustive search with theoretical arguments for short lengths), finding maximum alphabet sizes $1, 3, 5, 7$ for $n = 2, 3, 4, 5$ respectively, matching $2n - 3$ for $n \\ge 3$. For $n = 6$, his search down to synchronization length $14$ already attained alphabet size $9 = 2 \\cdot 6 - 3$ at length $14 = \\frac{1}{2} \\cdot 6^2 - \\frac{1}{2} \\cdot 6 - 1$, while shorter synchronization lengths remained unexhausted. Whether the maximum alphabet size is $2n - 3$ for all $n \\ge 3$ remains open in the published literature; neither Mikhail V. Volkov's survey (arXiv:2508.15655v4, January 2026) nor Marek Szykuła's open-problems survey (arXiv:2608.24245v2, November 2026) records a resolution.",
+  "references": [
+    "https://arxiv.org/abs/1902.05331",
+    "https://arxiv.org/abs/1609.06853",
+    "https://arxiv.org/abs/2508.15655",
+    "https://arxiv.org/abs/2608.24245"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Computer Science"
+  ],
+  "authors": [
+    "Michiel de Bondt"
+  ],
+  "year": 2019,
+  "proposer": "neutroxium"
+}

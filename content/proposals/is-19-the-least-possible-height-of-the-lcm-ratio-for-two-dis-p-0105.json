@@ -1,0 +1,15 @@
+{
+  "id": "is-19-the-least-possible-height-of-the-lcm-ratio-for-two-dis-p-0105",
+  "title": "Is 19 the least possible height of the LCM ratio for two disjoint blocks of five consecutive integers?",
+  "statement": "For every integer $t\\ge 1$, let $L(t)=\\operatorname{lcm}(t+1,t+2,t+3,t+4,t+5)$. For integers $n\\ge1$ and $m\\ge n+5$, write $L(m)/L(n)=a/b$ with $a,b$ coprime positive integers. Define the height of this ratio to be $\\max(a,b)$.\n\nProve or disprove that $\\max(a,b)\\ge19$ for every such pair $(n,m)$. Equivalently, is\n$$19\\gcd(L(n),L(m))\\le\\max\\{L(n),L(m)\\}$$\nalways true?\n\nThe proposed bound is sharp if true. At $(n,m)=(6,17)$ the two LCMs are $27{,}720$ and $263{,}340$, and $L(17)/L(6)=19/2$. A counterexample would be any admissible pair for which both reduced terms are at most $18$.",
+  "why_open": "I am proposing this question to Left to Solve in December 2026 as a quantitative variant of the length-five case of Erdős problem #677. The original question concerns equality of the two LCMs. For length five that is precisely the case of height 1. Thomas Julsgaard's preprint reports a proof excluding equality for lengths five and six. The proposed inequality would also exclude every reduced ratio of heights 2 through 18 at length five.\n\nThe references below provide the background. I have not located a published proof or counterexample for this exact bound, and I welcome a reference if it is known. This formulation was prepared with AI assistance.",
+  "references": [
+    "https://www.erdosproblems.com/677",
+    "https://lefttosolve.com/p/Erdos677.erdos_677",
+    "https://github.com/T-Julsgaard/Erdos677"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

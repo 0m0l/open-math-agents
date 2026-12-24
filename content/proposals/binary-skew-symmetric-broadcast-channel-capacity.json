@@ -1,0 +1,16 @@
+{
+    "id": "binary-skew-symmetric-broadcast-channel-capacity",
+    "title": "Capacity region of the binary skew-symmetric broadcast channel",
+    "statement": "Let $X\\in\\{0,1\\}$ be the input of the binary skew-symmetric broadcast channel (BSSC) with outputs $Y_1,Y_2\\in\\{0,1\\}$: if $X=0$ then $Y_1=0$ and $Y_2$ is uniform on $\\{0,1\\}$; if $X=1$ then $Y_1$ is uniform and $Y_2=1$. Independent private messages are sent to the two receivers, with vanishing average error probability. Is the private-message capacity region of the BSSC equal to Marton's inner bound? In particular, is its maximum sum rate equal to Marton's sum rate $0.36164288\\ldots$ bits per channel use?",
+    "why_open": "Nair and Wang (2008) studied the BSSC as a test case for Marton's inner bound. Jog and Nair (2009) and Geng, Jog, Nair and Wang (IEEE Trans. Inf. Theory, 2013) proved the information inequality that pins Marton's sum rate at 0.36164288..., while the UV outer bound gives 0.3725562.... Auxiliary-receiver outer bounds have since lowered the upper bound on the sum rate: Geng (ISIT 2025) to 0.3693166..., and Gohari, Liu and Nair (2026) to 0.3692963.... Huang, Liu and Liu (2026) proved that Marton's inner bound is strictly sub-optimal for some broadcast channels, but their example needs a ternary input. Whether Marton's bound is tight for the BSSC, a binary-input channel, remains open; this is the binary-input special case of the general problem itp-broadcast-channel.",
+    "references": [
+        "https://arxiv.org/abs/0901.1492",
+        "https://chandra.ie.cuhk.edu.hk/pub/papers/BC/inineq.pdf",
+        "https://chandra.ie.cuhk.edu.hk/pub/papers/BC/GK-outer.pdf",
+        "https://arxiv.org/abs/2608.19869"
+    ],
+    "fields": ["Information & Communication"],
+    "authors": ["Chandra Nair", "Zizhou Wang"],
+    "year": 2008,
+    "proposer": "YOHSUKE-TAKAHASHI"
+}

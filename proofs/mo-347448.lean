@@ -1,3308 +1,1616 @@
 import OMAStatements.S_mo_347448
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.LinearCombination
+import Mathlib
+-- Credit: @pankajarm
+namespace OMA.S_mo_347448
 
-namespace OMA.P_mo_347448
+open Finset
 
-open OMA.S_mo_347448
+section Basics
+variable {K : Type*} [CommRing K]
 
-/-!
-# Proof of Nilpotent vs Unstable Elements in U(sl_2) (mo-347448)
--/
+theorem finSum_eq : ∀ {d : Nat} (f : Fin d → K), finSum f = ∑ i, f i
+  | 0, _ => by simp [finSum]
+  | d + 1, f => by
+    rw [finSum, finSum_eq, Fin.sum_univ_castSucc]
 
-/-! ## Section 1: Finite Sums and Matrix Algebra -/
+abbrev toM {d : Nat} (A : Mat d K) : Matrix (Fin d) (Fin d) K := Matrix.of A
 
-private lemma finSum_zero {K : Type*} [CommRing K] :
-    ∀ {d : Nat}, finSum (fun _ : Fin d => (0 : K)) = 0
-  | 0 => rfl
-  | _ + 1 => by simp [finSum, finSum_zero]
+theorem toM_matMul {d : Nat} (A B : Mat d K) : toM (matMul A B) = toM A * toM B := by
+  ext i j; simp [matMul, finSum_eq, Matrix.mul_apply]
 
-private lemma finSum_add {K : Type*} [CommRing K] :
-    ∀ {d : Nat} (f g : Fin d → K),
-      finSum (fun i => f i + g i) = finSum f + finSum g
-  | 0, _, _ => by simp [finSum]
-  | _ + 1, f, g => by
-      simp only [finSum, finSum_add]
-      ring
-
-private lemma finSum_mul_left {K : Type*} [CommRing K] :
-    ∀ {d : Nat} (c : K) (f : Fin d → K),
-      finSum (fun i => c * f i) = c * finSum f
-  | 0, _, _ => by simp [finSum]
-  | _ + 1, c, f => by
-      simp only [finSum, finSum_mul_left]
-      ring
-
-private lemma finSum_mul_right {K : Type*} [CommRing K] :
-    ∀ {d : Nat} (f : Fin d → K) (c : K),
-      finSum (fun i => f i * c) = finSum f * c
-  | 0, _, _ => by simp [finSum]
-  | _ + 1, f, c => by
-      simp only [finSum, finSum_mul_right]
-      ring
-
-private lemma finSum_congr {K : Type*} [CommRing K] :
-    ∀ {d : Nat} {f g : Fin d → K}, (∀ i, f i = g i) → finSum f = finSum g
-  | 0, _, _, _ => rfl
-  | _ + 1, _, _, h => by
-      simp only [finSum]
-      rw [finSum_congr (fun i => h i.castSucc), h (Fin.last _)]
-
-private lemma finSum_eq_zero {K : Type*} [CommRing K] {d : Nat} {f : Fin d → K}
-    (h : ∀ i, f i = 0) : finSum f = 0 := by
-  rw [finSum_congr h, finSum_zero]
-
-private lemma finSum_comm {K : Type*} [CommRing K] :
-    ∀ {d₁ d₂ : Nat} (f : Fin d₁ → Fin d₂ → K),
-      finSum (fun i => finSum (fun j => f i j)) =
-      finSum (fun j => finSum (fun i => f i j))
-  | 0, _, _ => by simp [finSum, finSum_zero]
-  | _ + 1, _, f => by
-      simp only [finSum, finSum_add]
-      rw [finSum_comm]
-
-private lemma finSum_ite_eq {K : Type*} [CommRing K] :
-    ∀ {d : Nat} (a : Fin d) (f : Fin d → K),
-      finSum (fun i => if i = a then f i else 0) = f a
-  | 0, a, _ => Fin.elim0 a
-  | d + 1, a, f => by
-      simp only [finSum]
-      refine Fin.lastCases ?_ ?_ a
-      · have h0 : ∀ i : Fin d, (if i.castSucc = Fin.last d then f i.castSucc else 0) = 0 := by
-          intro i
-          have hne : i.castSucc ≠ Fin.last d := by
-            intro h; have hv := congrArg Fin.val h; simp at hv; omega
-          simp [hne]
-        rw [finSum_eq_zero h0]
-        simp
-      · intro b
-        have h1 : (if Fin.last d = b.castSucc then f (Fin.last d) else 0) = 0 := by
-          have hne : Fin.last d ≠ b.castSucc := by
-            intro h; have hv := congrArg Fin.val h; simp at hv; omega
-          simp [hne]
-        have h2 : ∀ i : Fin d,
-            (if i.castSucc = b.castSucc then f i.castSucc else 0) =
-            (if i = b then f i.castSucc else 0) := by
-          intro i
-          by_cases hib : i = b
-          · subst hib; simp
-          · have hne : i.castSucc ≠ b.castSucc := by
-              intro h; apply hib; apply Fin.ext; have hv := congrArg Fin.val h; simpa using hv
-            simp [hib, hne]
-        rw [h1, finSum_congr h2, finSum_ite_eq b (fun i => f i.castSucc)]
-        ring
-
-private lemma finSum_ite_eq' {K : Type*} [CommRing K] {d : Nat} (a : Fin d) (f : Fin d → K) :
-    finSum (fun i => if a = i then f i else 0) = f a := by
-  have h : ∀ i, (if a = i then f i else 0) = (if i = a then f i else 0) := by
-    intro i
-    by_cases hia : i = a
-    · subst hia; simp
-    · have hne : a ≠ i := Ne.symm hia
-      simp [hia, hne]
-  rw [finSum_congr h, finSum_ite_eq]
-
-private lemma finSum_ite_val {K : Type*} [CommRing K] {d : Nat} (m : Nat) (hm : m < d)
-    (f : Fin d → K) :
-    finSum (fun i : Fin d => if i.val = m then f i else 0) = f ⟨m, hm⟩ := by
-  have h : ∀ i : Fin d, (if i.val = m then f i else 0) = (if i = ⟨m, hm⟩ then f i else 0) := by
-    intro i
-    by_cases hi : i.val = m
-    · have hEq : i = ⟨m, hm⟩ := Fin.ext hi
-      rw [if_pos hi, if_pos hEq, hEq]
-    · have : i ≠ ⟨m, hm⟩ := fun h => hi (congrArg Fin.val h)
-      simp [this, hi]
-  rw [finSum_congr h, finSum_ite_eq]
-
-private lemma finSum_ite_val_out {K : Type*} [CommRing K] {d : Nat} (m : Nat) (hm : d ≤ m)
-    (f : Fin d → K) :
-    finSum (fun i : Fin d => if i.val = m then f i else 0) = 0 := by
-  apply finSum_eq_zero
-  intro i
-  have : i.val ≠ m := by omega
-  simp [this]
-
-private lemma matMul_assoc {d : Nat} {K : Type*} [CommRing K] (A B C : Mat d K) :
-    matMul (matMul A B) C = matMul A (matMul B C) := by
-  funext i j
-  simp only [matMul]
-  calc finSum (fun k => finSum (fun l => A i l * B l k) * C k j)
-      = finSum (fun k => finSum (fun l => (A i l * B l k) * C k j)) := by
-          apply finSum_congr; intro k; rw [← finSum_mul_right]
-    _ = finSum (fun l => finSum (fun k => A i l * (B l k * C k j))) := by
-          rw [finSum_comm]
-          apply finSum_congr; intro l; apply finSum_congr; intro k; ring
-    _ = finSum (fun l => A i l * finSum (fun k => B l k * C k j)) := by
-          apply finSum_congr; intro l; rw [← finSum_mul_left]
-
-private lemma matMul_one {d : Nat} {K : Type*} [CommRing K] (A : Mat d K) :
-    matMul A matOne = A := by
-  funext i j
-  simp only [matMul, matOne]
-  have h : ∀ k, A i k * (if k = j then (1 : K) else 0) = if k = j then A i k else 0 := by
-    intro k; split_ifs <;> ring
-  rw [finSum_congr h, finSum_ite_eq]
-
-private lemma matOne_mul {d : Nat} {K : Type*} [CommRing K] (A : Mat d K) :
-    matMul matOne A = A := by
-  funext i j
-  simp only [matMul, matOne]
-  have h : ∀ k, (if i = k then (1 : K) else 0) * A k j = if i = k then A k j else 0 := by
-    intro k; split_ifs <;> ring
-  rw [finSum_congr h, finSum_ite_eq']
-
-private lemma matMul_zero {d : Nat} {K : Type*} [CommRing K] (A : Mat d K) :
-    matMul A matZero = matZero := by
-  funext i j; simp only [matMul, matZero, mul_zero]; exact finSum_zero
-
-private lemma matZero_mul {d : Nat} {K : Type*} [CommRing K] (A : Mat d K) :
-    matMul matZero A = matZero := by
-  funext i j; simp only [matMul, matZero, zero_mul]; exact finSum_zero
-
-private lemma matAdd_comm {d : Nat} {K : Type*} [CommRing K] (A B : Mat d K) :
-    matAdd A B = matAdd B A := by
-  funext i j; simp only [matAdd]; ring
-
-private lemma matAdd_assoc {d : Nat} {K : Type*} [CommRing K] (A B C : Mat d K) :
-    matAdd (matAdd A B) C = matAdd A (matAdd B C) := by
-  funext i j; simp only [matAdd]; ring
-
-private lemma matAdd_zero {d : Nat} {K : Type*} [CommRing K] (A : Mat d K) :
-    matAdd A matZero = A := by
-  funext i j; simp only [matAdd, matZero]; ring
-
-private lemma matZero_add {d : Nat} {K : Type*} [CommRing K] (A : Mat d K) :
-    matAdd matZero A = A := by
-  funext i j; simp only [matAdd, matZero]; ring
-
-private lemma matAdd_mul {d : Nat} {K : Type*} [CommRing K] (A B C : Mat d K) :
-    matMul (matAdd A B) C = matAdd (matMul A C) (matMul B C) := by
-  funext i j
-  simp only [matMul, matAdd]
-  rw [← finSum_add]
-  apply finSum_congr; intro k; ring
-
-private lemma matMul_add {d : Nat} {K : Type*} [CommRing K] (A B C : Mat d K) :
-    matMul A (matAdd B C) = matAdd (matMul A B) (matMul A C) := by
-  funext i j
-  simp only [matMul, matAdd]
-  rw [← finSum_add]
-  apply finSum_congr; intro k; ring
-
-private lemma matSmul_mul {d : Nat} {K : Type*} [CommRing K] (c : K) (A B : Mat d K) :
-    matMul (matSmul c A) B = matSmul c (matMul A B) := by
-  funext i j
-  simp only [matMul, matSmul]
-  rw [← finSum_mul_left]
-  apply finSum_congr; intro k; ring
-
-private lemma matMul_smul {d : Nat} {K : Type*} [CommRing K] (c : K) (A B : Mat d K) :
-    matMul A (matSmul c B) = matSmul c (matMul A B) := by
-  funext i j
-  simp only [matMul, matSmul]
-  rw [← finSum_mul_left]
-  apply finSum_congr; intro k; ring
-
-private lemma matNeg_eq_smul {d : Nat} {K : Type*} [CommRing K] (A : Mat d K) :
-    matNeg A = matSmul (-1) A := by
-  funext i j; simp only [matNeg, matSmul]; ring
-
-private lemma matSmul_add {d : Nat} {K : Type*} [CommRing K] (c : K) (A B : Mat d K) :
-    matSmul c (matAdd A B) = matAdd (matSmul c A) (matSmul c B) := by
-  funext i j; simp only [matSmul, matAdd]; ring
-
-private lemma matSmul_smul {d : Nat} {K : Type*} [CommRing K] (a b : K) (A : Mat d K) :
-    matSmul a (matSmul b A) = matSmul (a * b) A := by
-  funext i j; simp only [matSmul]; ring
-
-private lemma matSmul_zero {d : Nat} {K : Type*} [CommRing K] (c : K) :
-    matSmul c (matZero : Mat d K) = matZero := by
-  funext i j; simp only [matSmul, matZero]; ring
-
-private lemma matZero_smul {d : Nat} {K : Type*} [CommRing K] (A : Mat d K) :
-    matSmul (0 : K) A = matZero := by
-  funext i j; simp only [matSmul, matZero]; ring
-
-private lemma matOne_smul {d : Nat} {K : Type*} [CommRing K] (A : Mat d K) :
-    matSmul (1 : K) A = A := by
-  funext i j; simp only [matSmul]; ring
-
-private lemma matAdd_smul {d : Nat} {K : Type*} [CommRing K] (a b : K) (A : Mat d K) :
-    matSmul (a + b) A = matAdd (matSmul a A) (matSmul b A) := by
-  funext i j; simp only [matSmul, matAdd]; ring
-
-private lemma matPow_succ_left {d : Nat} {K : Type*} [CommRing K] (A : Mat d K) (k : Nat) :
-    matPow A (k + 1) = matMul A (matPow A k) := by
+theorem toM_matPow {d : Nat} (A : Mat d K) (k : Nat) : toM (matPow A k) = (toM A) ^ k := by
   induction k with
-  | zero => simp [matPow, matMul_one, matOne_mul]
-  | succ m ih =>
-      calc matPow A (m + 2)
-          = matMul (matPow A (m + 1)) A := rfl
-        _ = matMul (matMul A (matPow A m)) A := by rw [ih]
-        _ = matMul A (matMul (matPow A m) A) := matMul_assoc _ _ _
-        _ = matMul A (matPow A (m + 1)) := rfl
+  | zero => ext i j; simp [matPow, matOne, Matrix.one_apply]
+  | succ k ih => rw [matPow, toM_matMul, ih, pow_succ]
 
-private lemma matPow_add {d : Nat} {K : Type*} [CommRing K] (A : Mat d K) (a b : Nat) :
-    matPow A (a + b) = matMul (matPow A a) (matPow A b) := by
-  induction b with
-  | zero => simp [matPow, matMul_one]
-  | succ k ih =>
-      rw [Nat.add_succ, matPow, ih, matMul_assoc, ← matPow]
+theorem toM_matZero {d : Nat} : toM (matZero : Mat d K) = 0 := by
+  ext i j; simp [matZero]
 
-private lemma matPow_smul {d : Nat} {K : Type*} [CommRing K] (c : K) (A : Mat d K) (k : Nat) :
-    matPow (matSmul c A) k = matSmul (c ^ k) (matPow A k) := by
-  induction k with
-  | zero => simp [matPow, matOne_smul]
-  | succ m ih =>
-      rw [matPow, ih, matSmul_mul, matMul_smul, matSmul_smul, pow_succ, matPow]
+theorem toM_inj {d : Nat} {A B : Mat d K} (h : toM A = toM B) : A = B := by
+  funext i j; exact congrFun (congrFun h i) j
 
-private lemma matPow_zero_of_ge {d : Nat} {K : Type*} [CommRing K] {A : Mat d K} {m k : Nat}
-    (h : matPow A m = matZero) (hk : m ≤ k) : matPow A k = matZero := by
-  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hk
-  rw [matPow_add, h, matZero_mul]
+/-- matrices of generators -/
+abbrev Em (n : Nat) : Matrix (Fin (n+1)) (Fin (n+1)) K := toM (repE n K)
+abbrev Hm (n : Nat) : Matrix (Fin (n+1)) (Fin (n+1)) K := toM (repH n K)
+abbrev Fm (n : Nat) : Matrix (Fin (n+1)) (Fin (n+1)) K := toM (repF n K)
 
-private lemma matPow_conj {d : Nat} {K : Type*} [CommRing K] (P Q A : Mat d K)
-    (hPQ : matMul P Q = matOne) (hQP : matMul Q P = matOne) (k : Nat) :
-    matPow (matMul (matMul P A) Q) k = matMul (matMul P (matPow A k)) Q := by
-  induction k with
-  | zero => simp only [matPow, matMul_one, hPQ]
-  | succ m ih =>
-      calc matPow (matMul (matMul P A) Q) (m + 1)
-          = matMul (matMul (matMul P (matPow A m)) Q) (matMul (matMul P A) Q) := by rw [matPow, ih]
-        _ = matMul (matMul P (matPow A m)) (matMul Q (matMul (matMul P A) Q)) := matMul_assoc _ _ _
-        _ = matMul (matMul P (matPow A m)) (matMul (matMul (matMul Q P) A) Q) := by
-              rw [← matMul_assoc Q (matMul P A) Q, ← matMul_assoc Q P A]
-        _ = matMul (matMul P (matPow A m)) (matMul A Q) := by rw [hQP, matOne_mul]
-        _ = matMul (matMul P (matMul (matPow A m) A)) Q := by
-              rw [← matMul_assoc (matMul P (matPow A m)) A Q, matMul_assoc P (matPow A m) A]
+def evM (n : Nat) (x : UExpr K) : Matrix (Fin (n+1)) (Fin (n+1)) K := toM (evalRep n x)
 
-private def matTrace {d : Nat} {K : Type*} [CommRing K] (A : Mat d K) : K :=
-  finSum (fun i : Fin d => A i i)
+theorem evM_const (n : Nat) (c : K) : evM n (.const c) = c • (1 : Matrix _ _ K) := by
+  ext i j; simp [evM, evalRep, matSmul, matOne, Matrix.one_apply]
+theorem evM_genE (n : Nat) : evM n (.genE : UExpr K) = Em n := rfl
+theorem evM_genH (n : Nat) : evM n (.genH : UExpr K) = Hm n := rfl
+theorem evM_genF (n : Nat) : evM n (.genF : UExpr K) = Fm n := rfl
+theorem evM_add (n : Nat) (x y : UExpr K) : evM n (.add x y) = evM n x + evM n y := by
+  ext i j; simp [evM, evalRep, matAdd]
+theorem evM_neg (n : Nat) (x : UExpr K) : evM n (.neg x) = - evM n x := by
+  ext i j; simp [evM, evalRep, matNeg]
+theorem evM_mul (n : Nat) (x y : UExpr K) : evM n (.mul x y) = evM n x * evM n y := by
+  simp only [evM, evalRep, toM_matMul]
 
-private lemma matTrace_zero {d : Nat} {K : Type*} [CommRing K] :
-    matTrace (matZero : Mat d K) = 0 := finSum_zero
+theorem isNil_iff (x : UExpr K) : IsNilpotent x ↔ ∀ n, _root_.IsNilpotent (evM n x) := by
+  unfold IsNilpotent
+  constructor
+  · intro h n
+    obtain ⟨k, hk⟩ := h n
+    exact ⟨k, by rw [evM, ← toM_matPow, hk, toM_matZero]⟩
+  · intro h n
+    obtain ⟨k, hk⟩ := h n
+    exact ⟨k, toM_inj (by rw [toM_matPow, toM_matZero]; exact hk)⟩
 
-private def ShiftLower {d : Nat} {K : Type*} [CommRing K] (s : Nat) (A : Mat d K) : Prop :=
-  ∀ i j : Fin d, i.val < j.val + s → A i j = 0
+/-- basis vectors -/
+def bv (n k : Nat) : Fin (n+1) → K := fun r => if r.val = k then 1 else 0
 
-private lemma shiftLower_add {d : Nat} {K : Type*} [CommRing K] {s : Nat} {A B : Mat d K}
-    (hA : ShiftLower s A) (hB : ShiftLower s B) : ShiftLower s (matAdd A B) := by
-  intro i j hij
-  simp only [matAdd, hA i j hij, hB i j hij, add_zero]
+theorem sum_fin_val {n : Nat} (g : Nat → K) : ∑ r : Fin (n+1), g r.val = ∑ r ∈ range (n+1), g r :=
+  Fin.sum_univ_eq_sum_range g (n+1)
 
-private lemma shiftLower_smul {d : Nat} {K : Type*} [CommRing K] {s : Nat} {c : K} {A : Mat d K}
-    (hA : ShiftLower s A) : ShiftLower s (matSmul c A) := by
-  intro i j hij
-  simp only [matSmul, hA i j hij, mul_zero]
+theorem Em_bv (n k : Nat) : (Em n).mulVec (bv n k) = ((k * (n + 1 - k) : Nat) : K) • bv (K := K) n (k - 1) := by
+  funext r
+  simp only [Matrix.mulVec, dotProduct, Matrix.of_apply, repE, bv, Pi.smul_apply, smul_eq_mul]
+  rw [sum_fin_val (fun s => (if r.val + 1 = s then (((s * (n + 1 - s) : Nat)) : K) else 0) * (if s = k then 1 else 0))]
+  simp only [mul_ite, mul_one, mul_zero]
+  rw [Finset.sum_ite_eq' (range (n+1)) k]
+  by_cases hk : k ∈ range (n+1)
+  · rw [if_pos hk]
+    by_cases h1 : r.val + 1 = k
+    · subst h1; simp
+    · rw [if_neg h1]
+      rcases Nat.eq_zero_or_pos k with h0 | h0
+      · subst h0; simp
+      · have : ¬ r.val = k - 1 := by omega
+        simp [this]
+  · rw [if_neg hk]
+    have : n + 1 - k = 0 := by simp at hk; omega
+    simp [this]
 
-private lemma shiftLower_mul {d : Nat} {K : Type*} [CommRing K] {s₁ s₂ : Nat} {A B : Mat d K}
-    (hA : ShiftLower s₁ A) (hB : ShiftLower s₂ B) : ShiftLower (s₁ + s₂) (matMul A B) := by
-  intro i j hij
-  simp only [matMul]
-  apply finSum_eq_zero
-  intro k
-  by_cases hik : i.val < k.val + s₁
-  · rw [hA i k hik, zero_mul]
-  · have hkj : k.val < j.val + s₂ := by omega
-    rw [hB k j hkj, mul_zero]
+theorem Hm_bv (n k : Nat) : (Hm n).mulVec (bv n k) = ((n : K) - 2 * (k : K)) • bv (K := K) n k := by
+  funext r
+  simp only [Matrix.mulVec, dotProduct, Matrix.of_apply, repH, bv, Pi.smul_apply, smul_eq_mul]
+  rw [Finset.sum_eq_single r]
+  · by_cases h : r.val = k
+    · simp [h]
+    · simp [h]
+  · intro b _ hb; simp [Ne.symm hb]
+  · simp
 
-private lemma shiftLower_pow {d : Nat} {K : Type*} [CommRing K] {A : Mat d K}
-    (hA : ShiftLower 1 A) (k : Nat) : ShiftLower k (matPow A k) := by
-  induction k with
-  | zero =>
-      intro i j hij
-      simp only [matPow, matOne]
-      have hne : i ≠ j := by intro h; subst h; omega
-      simp [hne]
-  | succ m ih =>
-      rw [matPow]
-      exact shiftLower_mul ih hA
+theorem Fm_bv (n k : Nat) : (Fm n).mulVec (bv n k) = bv (K := K) n (k + 1) := by
+  funext r
+  simp only [Matrix.mulVec, dotProduct, Matrix.of_apply, repF, bv]
+  rw [sum_fin_val (fun s => (if r.val = s + 1 then (1:K) else 0) * (if s = k then 1 else 0))]
+  simp only [mul_ite, mul_one, mul_zero]
+  rw [Finset.sum_ite_eq' (range (n+1)) k]
+  by_cases hk : k ∈ range (n+1)
+  · rw [if_pos hk]
+  · rw [if_neg hk]; simp at hk
+    have : ¬ r.val = k + 1 := by omega
+    simp [this]
 
-private lemma shiftLower_nilpotent {d : Nat} {K : Type*} [CommRing K] {A : Mat d K}
-    (hA : ShiftLower 1 A) : matPow A d = matZero := by
-  have h := shiftLower_pow hA d
-  funext i j
-  exact h i j (by have := i.isLt; omega)
+theorem bv_val (n : Nat) (r : Fin (n+1)) : bv (K := K) n r.val = Pi.single r 1 := by
+  funext s; simp [bv, Pi.single_apply, Fin.ext_iff]
 
-private def ShiftUpper {d : Nat} {K : Type*} [CommRing K] (s : Nat) (A : Mat d K) : Prop :=
-  ∀ i j : Fin d, j.val < i.val + s → A i j = 0
+theorem ext_bv {n : Nat} {A B : Matrix (Fin (n+1)) (Fin (n+1)) K}
+    (h : ∀ k, k ≤ n → A.mulVec (bv n k) = B.mulVec (bv n k)) : A = B := by
+  ext i j
+  have := congrFun (h j.val (by omega)) i
+  rw [bv_val] at this
+  simpa [Matrix.mulVec_single_one] using this
 
-private lemma shiftUpper_mul {d : Nat} {K : Type*} [CommRing K] {s₁ s₂ : Nat} {A B : Mat d K}
-    (hA : ShiftUpper s₁ A) (hB : ShiftUpper s₂ B) : ShiftUpper (s₁ + s₂) (matMul A B) := by
-  intro i j hij
-  simp only [matMul]
-  apply finSum_eq_zero
-  intro k
-  by_cases hkj : j.val < k.val + s₂
-  · rw [hB k j hkj, mul_zero]
-  · have hik : k.val < i.val + s₁ := by omega
-    rw [hA i k hik, zero_mul]
+end Basics
+end OMA.S_mo_347448
+namespace OMA.S_mo_347448
+open Finset
 
-private lemma shiftUpper_pow {d : Nat} {K : Type*} [CommRing K] {A : Mat d K}
-    (hA : ShiftUpper 1 A) (k : Nat) : ShiftUpper k (matPow A k) := by
-  induction k with
-  | zero =>
-      intro i j hij
-      simp only [matPow, matOne]
-      have hne : i ≠ j := by intro h; subst h; omega
-      simp [hne]
-  | succ m ih =>
-      rw [matPow]
-      exact shiftUpper_mul ih hA
+section Rel
+variable {K : Type*} [CommRing K]
 
-private lemma shiftUpper_nilpotent {d : Nat} {K : Type*} [CommRing K] {A : Mat d K}
-    (hA : ShiftUpper 1 A) : matPow A d = matZero := by
-  have h := shiftUpper_pow hA d
-  funext i j
-  exact h i j (by have := j.isLt; omega)
+theorem cast_ck (n k : Nat) (hk : k ≤ n + 1) : (((k * (n + 1 - k)) : Nat) : K) = (k : K) * ((n : K) + 1 - k) := by
+  push_cast [Nat.cast_sub hk]; ring
 
-/-! ## Section 2: sl_2 Representation Relations and Nilpotent Exponentials -/
+theorem std_he (n : Nat) : Hm n * Em n = Em n * Hm n + (2 : Matrix (Fin (n+1)) (Fin (n+1)) K) * Em n := by
+  apply ext_bv; intro k hk
+  rw [two_mul]
+  simp only [Matrix.add_mulVec, ← Matrix.mulVec_mulVec, Em_bv, Hm_bv, Matrix.mulVec_smul, smul_smul, ← add_smul]
+  congr 1
+  rcases Nat.eq_zero_or_pos k with h0 | h0
+  · subst h0; simp
+  · push_cast [Nat.cast_sub (show 1 ≤ k by omega)]; ring
 
-private lemma repE_shiftUpper (n : Nat) (K : Type*) [CommRing K] :
-    ShiftUpper 1 (repE n K) := by
-  intro i j hij
-  simp only [repE]
-  have : ¬ (i.val + 1 = j.val) := by omega
-  simp [this]
+theorem std_fh (n : Nat) : Fm n * Hm n = Hm n * Fm n + (2 : Matrix (Fin (n+1)) (Fin (n+1)) K) * Fm n := by
+  apply ext_bv; intro k hk
+  rw [two_mul]
+  simp only [Matrix.add_mulVec, ← Matrix.mulVec_mulVec, Fm_bv, Hm_bv, Matrix.mulVec_smul]
+  rw [← two_smul K (bv n (k+1)), ← add_smul]; congr 1; push_cast; ring
 
-private lemma repF_shiftLower (n : Nat) (K : Type*) [CommRing K] :
-    ShiftLower 1 (repF n K) := by
-  intro i j hij
-  simp only [repF]
-  have : ¬ (i.val = j.val + 1) := by omega
-  simp [this]
-
-private lemma repE_nilpotent (n : Nat) (K : Type*) [CommRing K] :
-    matPow (repE n K) (n + 1) = matZero :=
-  shiftUpper_nilpotent (repE_shiftUpper n K)
-
-private lemma repF_nilpotent (n : Nat) (K : Type*) [CommRing K] :
-    matPow (repF n K) (n + 1) = matZero :=
-  shiftLower_nilpotent (repF_shiftLower n K)
-
-private lemma repE_mul_repF (n : Nat) (K : Type*) [CommRing K] :
-    matMul (repE n K) (repF n K) =
-    fun i j => if i = j then (((i.val + 1) * (n - i.val) : Nat) : K) else 0 := by
-  funext i j
-  simp only [matMul, repE, repF]
-  have h : ∀ k : Fin (n + 1),
-      (if i.val + 1 = k.val then ((k.val * (n + 1 - k.val) : Nat) : K) else 0) *
-      (if k.val = j.val + 1 then (1 : K) else 0) =
-      (if k.val = i.val + 1 then
-        if i = j then (((i.val + 1) * (n - i.val) : Nat) : K) else 0
-      else 0) := by
-    intro k
-    by_cases h1 : i.val + 1 = k.val
-    · have h1' : k.val = i.val + 1 := h1.symm
-      by_cases hij : i = j
-      · subst hij
-        have hsub : n + 1 - (i.val + 1) = n - i.val := by omega
-        rw [if_pos h1, if_pos h1', if_pos h1', if_pos rfl, h1', hsub, mul_one]
-      · have hne : ¬ (k.val = j.val + 1) := by
-          intro h2; exact hij (Fin.ext (by omega))
-        rw [if_pos h1, if_neg hne, if_pos h1', if_neg hij, mul_zero]
-    · have h1' : ¬ (k.val = i.val + 1) := fun h => h1 h.symm
-      rw [if_neg h1, if_neg h1', zero_mul]
-  rw [finSum_congr h]
-  by_cases hi : i.val + 1 < n + 1
-  · rw [finSum_ite_val (i.val + 1) hi]
-  · rw [finSum_ite_val_out (i.val + 1) (by omega)]
-    split_ifs with hij
-    · have : n - i.val = 0 := by omega
-      simp [this]
-    · rfl
-
-private lemma repF_mul_repE (n : Nat) (K : Type*) [CommRing K] :
-    matMul (repF n K) (repE n K) =
-    fun i j => if i = j then ((i.val * (n + 1 - i.val) : Nat) : K) else 0 := by
-  funext i j
-  simp only [matMul, repE, repF]
-  have h : ∀ k : Fin (n + 1),
-      (if i.val = k.val + 1 then (1 : K) else 0) *
-      (if k.val + 1 = j.val then ((j.val * (n + 1 - j.val) : Nat) : K) else 0) =
-      (if k.val + 1 = i.val then
-        if i = j then ((i.val * (n + 1 - i.val) : Nat) : K) else 0
-      else 0) := by
-    intro k
-    by_cases h1 : i.val = k.val + 1
-    · have h1' : k.val + 1 = i.val := h1.symm
-      by_cases hij : i = j
-      · subst hij
-        rw [if_pos h1, if_pos h1', if_pos h1', if_pos rfl, one_mul]
-      · have hne : ¬ (k.val + 1 = j.val) := by
-          intro h2; exact hij (Fin.ext (by omega))
-        rw [if_pos h1, if_neg hne, if_pos h1', if_neg hij, mul_zero]
-    · have h1' : ¬ (k.val + 1 = i.val) := fun h => h1 h.symm
-      rw [if_neg h1, if_neg h1', zero_mul]
-  rw [finSum_congr h]
-  by_cases hi0 : i.val = 0
-  · rw [finSum_eq_zero (fun k => if_neg (by omega))]
-    split_ifs
-    · simp [hi0]
-    · rfl
-  · have hpred : i.val - 1 < n + 1 := by omega
-    have h2 : ∀ k : Fin (n + 1),
-        (if k.val + 1 = i.val then
-          if i = j then ((i.val * (n + 1 - i.val) : Nat) : K) else 0
-        else 0) =
-        (if k.val = i.val - 1 then
-          if i = j then ((i.val * (n + 1 - i.val) : Nat) : K) else 0
-        else 0) := by
-      intro k
-      have heq : (k.val + 1 = i.val) ↔ (k.val = i.val - 1) := by omega
-      simp [heq]
-    rw [finSum_congr h2, finSum_ite_val (i.val - 1) hpred]
-
-private lemma rep_comm_EF (n : Nat) (K : Type*) [CommRing K] :
-    matMul (repE n K) (repF n K) = matAdd (matMul (repF n K) (repE n K)) (repH n K) := by
-  rw [repE_mul_repF, repF_mul_repE]
-  funext i j
-  simp only [matAdd, repH]
-  split_ifs with hij
-  · have hi : i.val ≤ n := by omega
-    have hnat_gen : ∀ a b : Nat, a ≤ b → (a + 1) * (b - a) + 2 * a = a * (b + 1 - a) + b := by
-      intro a b hab
-      have h1 : b + 1 - a = (b - a) + 1 := by omega
-      have h2 : b = (b - a) + a := by omega
-      rw [h1]
-      conv_rhs => arg 2; rw [h2]
-      ring
-    have hnat := hnat_gen i.val n hi
-    have hcast : (((i.val + 1) * (n - i.val) : Nat) : K) + 2 * (i.val : K) =
-        ((i.val * (n + 1 - i.val) : Nat) : K) + (n : K) := by
-      have hc := congrArg (Nat.cast (R := K)) hnat
-      simp only [Nat.cast_add] at hc
-      have h2m : ((2 * i.val : Nat) : K) = 2 * (i.val : K) := by push_cast; ring
-      rw [h2m] at hc
-      exact hc
-    linear_combination hcast
-  · ring
-
-private lemma rep_comm_HE (n : Nat) (K : Type*) [CommRing K] :
-    matMul (repH n K) (repE n K) =
-    matAdd (matMul (repE n K) (repH n K)) (matSmul 2 (repE n K)) := by
-  funext i j
-  simp only [matMul, matAdd, matSmul, repH, repE]
-  have hL : ∀ k : Fin (n + 1),
-      (if i = k then (n : K) - 2 * (i.val : K) else 0) *
-      (if k.val + 1 = j.val then ((j.val * (n + 1 - j.val) : Nat) : K) else 0) =
-      (if i = k then ((n : K) - 2 * (i.val : K)) *
-        (if k.val + 1 = j.val then ((j.val * (n + 1 - j.val) : Nat) : K) else 0) else 0) := by
-    intro k; split_ifs <;> ring
-  have hR : ∀ k : Fin (n + 1),
-      (if i.val + 1 = k.val then ((k.val * (n + 1 - k.val) : Nat) : K) else 0) *
-      (if k = j then (n : K) - 2 * (k.val : K) else 0) =
-      (if k = j then (if i.val + 1 = k.val then ((k.val * (n + 1 - k.val) : Nat) : K) else 0) *
-        ((n : K) - 2 * (k.val : K)) else 0) := by
-    intro k; split_ifs <;> ring
-  rw [finSum_congr hL, finSum_ite_eq', finSum_congr hR, finSum_ite_eq]
-  split_ifs with h
-  · have hcast : (j.val : K) = (i.val : K) + 1 := by
-      have hc := congrArg (Nat.cast (R := K)) h.symm
-      push_cast at hc; exact hc
-    rw [hcast]; ring
-  · ring
-
-private lemma rep_comm_HF (n : Nat) (K : Type*) [CommRing K] :
-    matMul (repH n K) (repF n K) =
-    matAdd (matMul (repF n K) (repH n K)) (matSmul (-2) (repF n K)) := by
-  funext i j
-  simp only [matMul, matAdd, matSmul, repH, repF]
-  have hL : ∀ k : Fin (n + 1),
-      (if i = k then (n : K) - 2 * (i.val : K) else 0) *
-      (if k.val = j.val + 1 then (1 : K) else 0) =
-      (if i = k then ((n : K) - 2 * (i.val : K)) *
-        (if k.val = j.val + 1 then (1 : K) else 0) else 0) := by
-    intro k; split_ifs <;> ring
-  have hR : ∀ k : Fin (n + 1),
-      (if i.val = k.val + 1 then (1 : K) else 0) *
-      (if k = j then (n : K) - 2 * (k.val : K) else 0) =
-      (if k = j then (if i.val = k.val + 1 then (1 : K) else 0) *
-        ((n : K) - 2 * (k.val : K)) else 0) := by
-    intro k; split_ifs <;> ring
-  rw [finSum_congr hL, finSum_ite_eq', finSum_congr hR, finSum_ite_eq]
-  split_ifs with h
-  · have hcast : (i.val : K) = (j.val : K) + 1 := by
-      have hc := congrArg (Nat.cast (R := K)) h
-      push_cast at hc; exact hc
-    rw [hcast]; ring
-  · ring
-
-private def fact : Nat → Nat
-  | 0 => 1
-  | k + 1 => (k + 1) * fact k
-
-private lemma fact_pos : ∀ k : Nat, 0 < fact k
-  | 0 => Nat.zero_lt_one
-  | k + 1 => Nat.mul_pos (Nat.succ_pos k) (fact_pos k)
-
-private lemma fact_ne_zero {K : Type*} [Field K] [CharZero K] (k : Nat) :
-    (fact k : K) ≠ 0 := by
-  exact_mod_cast Nat.ne_of_gt (fact_pos k)
-
-private def matSum {d : Nat} {K : Type*} [CommRing K] :
-    ∀ {m : Nat}, (Fin m → Mat d K) → Mat d K
-  | 0, _ => matZero
-  | _ + 1, f => matAdd (matSum (fun i => f i.castSucc)) (f (Fin.last _))
-
-private lemma matSum_apply {d : Nat} {K : Type*} [CommRing K] :
-    ∀ {m : Nat} (f : Fin m → Mat d K) (i j : Fin d),
-      matSum f i j = finSum (fun k => f k i j)
-  | 0, _, _, _ => rfl
-  | _ + 1, f, i, j => by
-      simp only [matSum, matAdd, finSum, matSum_apply]
-
-private lemma matSum_add {d : Nat} {K : Type*} [CommRing K] {m : Nat}
-    (f g : Fin m → Mat d K) :
-    matSum (fun k => matAdd (f k) (g k)) = matAdd (matSum f) (matSum g) := by
-  funext i j; simp only [matSum_apply, matAdd, finSum_add]
-
-private lemma matSum_congr {d : Nat} {K : Type*} [CommRing K] {m : Nat}
-    {f g : Fin m → Mat d K} (h : ∀ k, f k = g k) : matSum f = matSum g := by
-  funext i j; simp only [matSum_apply]; apply finSum_congr; intro k; rw [h k]
-
-private lemma matSum_mul_right {d : Nat} {K : Type*} [CommRing K] {m : Nat}
-    (f : Fin m → Mat d K) (B : Mat d K) :
-    matMul (matSum f) B = matSum (fun k => matMul (f k) B) := by
-  induction m with
-  | zero => simp [matSum, matZero_mul]
-  | succ m ih =>
-      simp only [matSum, matAdd_mul, ih]
-
-private lemma matMul_matSum {d : Nat} {K : Type*} [CommRing K] {m : Nat}
-    (A : Mat d K) (f : Fin m → Mat d K) :
-    matMul A (matSum f) = matSum (fun k => matMul A (f k)) := by
-  induction m with
-  | zero => simp [matSum, matMul_zero]
-  | succ m ih =>
-      simp only [matSum, matMul_add, ih]
-
-private def matExp {d : Nat} {K : Type*} [Field K] (m : Nat) (N : Mat d K) : Mat d K :=
-  matSum (fun k : Fin m => matSmul ((fact k.val : K)⁻¹) (matPow N k.val))
-
-private lemma matExp_succ {d : Nat} {K : Type*} [Field K] (m : Nat) (N : Mat d K) :
-    matExp (m + 1) N = matAdd (matExp m N) (matSmul ((fact m : K)⁻¹) (matPow N m)) := rfl
-
-private lemma matExp_eq_of_nilp {d : Nat} {K : Type*} [Field K] {N : Mat d K} {m : Nat}
-    (hN : matPow N m = matZero) :
-    ∀ k : Nat, matExp (m + k) N = matExp m N
-  | 0 => rfl
-  | k + 1 => by
-      rw [← Nat.add_assoc, matExp_succ, matPow_zero_of_ge hN (Nat.le_add_right m k),
-        matSmul_zero, matAdd_zero, matExp_eq_of_nilp hN k]
-
-private def binomSum {K : Type*} [Field K] (s : Nat) : K :=
-  finSum (fun k : Fin (s + 1) =>
-    (fact k.val : K)⁻¹ * ((-1 : K) ^ (s - k.val) * (fact (s - k.val) : K)⁻¹))
-
-private lemma binomSum_zero {K : Type*} [Field K] :
-    binomSum (K := K) 0 = 1 := by
-  simp [binomSum, finSum, fact]
-
-private lemma binomSum_succ {K : Type*} [Field K] [CharZero K] (s : Nat) :
-    binomSum (K := K) (s + 1) = 0 := by
-  -- Use Pascal identity: s+1 = k + (s+1-k), so (s+1)*term_k = k*term_k + (s+1-k)*term_k
-  -- telescopes to 0!
-  have hs : ((s + 1 : Nat) : K) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero s
-  suffices h : ((s + 1 : Nat) : K) * binomSum (K := K) (s + 1) = 0 by
-    rcases mul_eq_zero.mp h with h0 | h1
-    · exact absurd h0 hs
-    · exact h1
-  simp only [binomSum, ← finSum_mul_left]
-  -- Write (s+1) * term(k) = g(k) - g(k+1) where g(0) = 0 and g(s+2) = 0
-  let g : Nat → K := fun r =>
-    if r = 0 then 0
-    else if r ≤ s + 1 then
-      (fact (r - 1) : K)⁻¹ * ((-1 : K) ^ (s + 1 - r) * (fact (s + 1 - r) : K)⁻¹)
-    else 0
-  have htel : ∀ k : Fin (s + 2),
-      ((s + 1 : Nat) : K) *
-        ((fact k.val : K)⁻¹ * ((-1 : K) ^ (s + 1 - k.val) * (fact (s + 1 - k.val) : K)⁻¹)) =
-      g k.val - g (k.val + 1) := by
-    intro k
-    have hk_le : k.val ≤ s + 1 := by omega
-    by_cases hk0 : k.val = 0
-    · simp only [g, hk0, ↓reduceIte, Nat.sub_zero, Nat.zero_add, Nat.one_ne_zero,
-        Nat.succ_le_succ_iff, Nat.zero_le, Nat.sub_self, Nat.add_sub_cancel]
-      have hfs : (fact (s + 1) : K) = ((s + 1 : Nat) : K) * (fact s : K) := by
-        simp [fact]
-      have hf0 : (fact 0 : K) = 1 := by simp [fact]
-      have hne1 : (fact s : K) ≠ 0 := fact_ne_zero s
-      have hpow : (-1 : K) ^ (s + 1) = - ((-1 : K) ^ s) := by rw [pow_succ]; ring
-      rw [hfs, hf0, hpow]
-      field_simp [hs, hne1]; ring
-    · by_cases hks : k.val = s + 1
-      · have hnot : ¬ (s + 1 + 1 ≤ s + 1) := by omega
-        simp only [g, hks, Nat.succ_ne_zero, ↓reduceIte, le_refl, hnot, Nat.sub_self,
-          pow_zero, sub_zero, Nat.add_sub_cancel]
-        have hfs : (fact (s + 1) : K) = ((s + 1 : Nat) : K) * (fact s : K) := by
-          simp [fact]
-        have hf0 : (fact 0 : K) = 1 := by simp [fact]
-        have hne1 : (fact s : K) ≠ 0 := fact_ne_zero s
-        rw [hfs, hf0]
-        field_simp [hs, hne1]
-      · have hk1 : k.val + 1 ≤ s + 1 := by omega
-        have hk_sub : s + 1 - k.val = (s + 1 - (k.val + 1)) + 1 := by omega
-        have hk_pred : k.val = (k.val - 1) + 1 := by omega
-        simp only [g, hk0, hk_le, hk1, Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
-        have hf1 : (fact k.val : K) = (k.val : K) * (fact (k.val - 1) : K) := by
-          conv_lhs => rw [hk_pred]
-          simp [fact, hk_pred.symm]
-        have hf2 : (fact (s + 1 - k.val) : K) =
-            ((s + 1 - k.val : Nat) : K) * (fact (s + 1 - (k.val + 1)) : K) := by
-          have hfnat : fact (s + 1 - k.val) = (s + 1 - k.val) * fact (s + 1 - (k.val + 1)) := by
-            conv_lhs => rw [hk_sub]
-            rw [fact, ← hk_sub]
-          exact_mod_cast hfnat
-        have hpow : (-1 : K) ^ (s + 1 - k.val) = - ((-1 : K) ^ (s + 1 - (k.val + 1))) := by
-          rw [hk_sub, pow_succ]; ring
-        have hsum : (k.val : K) + ((s + 1 - k.val : Nat) : K) = ((s + 1 : Nat) : K) := by
-          exact_mod_cast Nat.add_sub_of_le hk_le
-        have hne_k : (k.val : K) ≠ 0 := by exact_mod_cast hk0
-        have hne_s : ((s + 1 - k.val : Nat) : K) ≠ 0 := by exact_mod_cast (show s + 1 - k.val ≠ 0 by omega)
-        have hne_f1 : (fact (k.val - 1) : K) ≠ 0 := fact_ne_zero (k.val - 1)
-        have hne_f2 : (fact (s + 1 - (k.val + 1)) : K) ≠ 0 := fact_ne_zero (s + 1 - (k.val + 1))
-        rw [hf1, hf2, hpow]
-        field_simp [hne_k, hne_s, hne_f1, hne_f2]
-        linear_combination hsum
-  rw [finSum_congr htel]
-  -- Telescoping sum of g k - g (k+1) over Fin (s+2) equals g 0 - g (s+2) = 0
-  have htele_gen : ∀ m : Nat, finSum (fun k : Fin m => g k.val - g (k.val + 1)) = g 0 - g m := by
-    intro m
-    induction m with
-    | zero => simp [finSum]
-    | succ m ih =>
-        simp only [finSum, Fin.val_castSucc, Fin.val_last, ih]
-        ring
-  rw [htele_gen (s + 2)]
-  have hnot : ¬ (s + 2 ≤ s + 1) := by omega
-  simp [g, hnot]
-
-private lemma matExp_mul_neg {d : Nat} {K : Type*} [Field K] [CharZero K]
-    {N : Mat d K} {m : Nat} (hm : 0 < m) (hN : matPow N m = matZero) :
-    matMul (matExp m N) (matExp m (matNeg N)) = matOne := by
-  -- Expand the double sum and group by total degree s = a + b < m
-  simp only [matExp, matSum_mul_right, matMul_matSum]
-  funext i j
-  simp only [matSum_apply]
-  have hterm : ∀ a b : Fin m,
-      matMul (matSmul ((fact a.val : K)⁻¹) (matPow N a.val))
-        (matSmul ((fact b.val : K)⁻¹) (matPow (matNeg N) b.val)) i j =
-      ((fact a.val : K)⁻¹ * ((-1 : K) ^ b.val * (fact b.val : K)⁻¹)) *
-        matPow N (a.val + b.val) i j := by
-    intro a b
-    rw [matNeg_eq_smul, matPow_smul, matSmul_smul, matSmul_mul, matMul_smul, matSmul_smul,
-      ← matPow_add]
-    simp only [matSmul]
-    ring
-  have h1 : finSum (fun a : Fin m => finSum (fun b : Fin m =>
-      matMul (matSmul ((fact a.val : K)⁻¹) (matPow N a.val))
-        (matSmul ((fact b.val : K)⁻¹) (matPow (matNeg N) b.val)) i j)) =
-      finSum (fun a : Fin m => finSum (fun b : Fin m =>
-        ((fact a.val : K)⁻¹ * ((-1 : K) ^ b.val * (fact b.val : K)⁻¹)) *
-          matPow N (a.val + b.val) i j)) := by
-    apply finSum_congr; intro a; apply finSum_congr; intro b; exact hterm a b
-  rw [finSum_comm, h1]
-  -- Rewrite each term as a sum over s : Fin m of (if a + b = s then ... else 0)
-  have h2 : ∀ a b : Fin m,
-      ((fact a.val : K)⁻¹ * ((-1 : K) ^ b.val * (fact b.val : K)⁻¹)) *
-        matPow N (a.val + b.val) i j =
-      finSum (fun s : Fin m =>
-        if s.val = a.val + b.val then
-          ((fact a.val : K)⁻¹ * ((-1 : K) ^ b.val * (fact b.val : K)⁻¹)) *
-            matPow N s.val i j
-        else 0) := by
-    intro a b
-    by_cases hab : a.val + b.val < m
-    · rw [finSum_ite_val (a.val + b.val) hab]
-    · rw [finSum_ite_val_out (a.val + b.val) (by omega)]
-      rw [matPow_zero_of_ge hN (by omega)]
-      simp [matZero]
-  have h3 : finSum (fun a : Fin m => finSum (fun b : Fin m =>
-      ((fact a.val : K)⁻¹ * ((-1 : K) ^ b.val * (fact b.val : K)⁻¹)) *
-        matPow N (a.val + b.val) i j)) =
-      finSum (fun s : Fin m =>
-        binomSum (K := K) s.val * matPow N s.val i j) := by
-    calc finSum (fun a : Fin m => finSum (fun b : Fin m =>
-            ((fact a.val : K)⁻¹ * ((-1 : K) ^ b.val * (fact b.val : K)⁻¹)) *
-              matPow N (a.val + b.val) i j))
-        = finSum (fun a : Fin m => finSum (fun b : Fin m => finSum (fun s : Fin m =>
-            if s.val = a.val + b.val then
-              ((fact a.val : K)⁻¹ * ((-1 : K) ^ b.val * (fact b.val : K)⁻¹)) *
-                matPow N s.val i j
-            else 0))) := by
-              apply finSum_congr; intro a; apply finSum_congr; intro b; exact h2 a b
-      _ = finSum (fun a : Fin m => finSum (fun s : Fin m => finSum (fun b : Fin m =>
-            if s.val = a.val + b.val then
-              ((fact a.val : K)⁻¹ * ((-1 : K) ^ b.val * (fact b.val : K)⁻¹)) *
-                matPow N s.val i j
-            else 0))) := by
-              apply finSum_congr; intro a; exact finSum_comm _
-      _ = finSum (fun s : Fin m => finSum (fun a : Fin m => finSum (fun b : Fin m =>
-            if s.val = a.val + b.val then
-              ((fact a.val : K)⁻¹ * ((-1 : K) ^ b.val * (fact b.val : K)⁻¹)) *
-                matPow N s.val i j
-            else 0))) := finSum_comm _
-      _ = finSum (fun s : Fin m => binomSum (K := K) s.val * matPow N s.val i j) := by
-          apply finSum_congr; intro s
-          have hinner : ∀ a : Fin m,
-              finSum (fun b : Fin m =>
-                if s.val = a.val + b.val then
-                  ((fact a.val : K)⁻¹ * ((-1 : K) ^ b.val * (fact b.val : K)⁻¹)) *
-                    matPow N s.val i j
-                else 0) =
-              (if a.val ≤ s.val then
-                ((fact a.val : K)⁻¹ * ((-1 : K) ^ (s.val - a.val) * (fact (s.val - a.val) : K)⁻¹)) *
-                  matPow N s.val i j
-              else 0) := by
-            intro a
-            by_cases has : a.val ≤ s.val
-            · have hlt : s.val - a.val < m := by omega
-              have hcond : ∀ b : Fin m,
-                  (if s.val = a.val + b.val then
-                    ((fact a.val : K)⁻¹ * ((-1 : K) ^ b.val * (fact b.val : K)⁻¹)) *
-                      matPow N s.val i j
-                  else 0) =
-                  (if b.val = s.val - a.val then
-                    ((fact a.val : K)⁻¹ * ((-1 : K) ^ b.val * (fact b.val : K)⁻¹)) *
-                      matPow N s.val i j
-                  else 0) := by
-                intro b; have : (s.val = a.val + b.val) ↔ (b.val = s.val - a.val) := by omega
-                simp [this]
-              rw [finSum_congr hcond, finSum_ite_val (s.val - a.val) hlt]
-              simp [has]
-            · simp only [has, ↓reduceIte]
-              apply finSum_eq_zero; intro b
-              have : s.val ≠ a.val + b.val := by omega
-              simp [this]
-          rw [finSum_congr hinner]
-          -- Compare sum over a : Fin m (if a ≤ s) with sum over a : Fin (s + 1)
-          have htrunc : ∀ (r : Nat) (hr : r ≤ m) (f : Nat → K),
-              finSum (fun a : Fin m => if a.val < r then f a.val else 0) =
-              finSum (fun a : Fin r => f a.val) := by
-            intro r hr f
-            induction r with
-            | zero =>
-                simp only [finSum]
-                apply finSum_eq_zero; intro a; simp
-            | succ r ih =>
-                simp only [finSum, Fin.val_castSucc, Fin.val_last]
-                rw [← ih (by omega)]
-                have hsplit : ∀ a : Fin m,
-                    (if a.val < r + 1 then f a.val else 0) =
-                    (if a.val < r then f a.val else 0) + (if a.val = r then f a.val else 0) := by
-                  intro a
-                  by_cases h1 : a.val < r
-                  · have h2 : a.val < r + 1 := by omega
-                    have h3 : a.val ≠ r := by omega
-                    simp [h1, h2, h3]
-                  · by_cases h3 : a.val = r
-                    · have h2 : a.val < r + 1 := by omega
-                      rw [if_pos h2, if_neg h1, if_pos h3, zero_add]
-                    · have h2 : ¬ (a.val < r + 1) := by omega
-                      simp [h1, h2, h3]
-                rw [finSum_congr hsplit, finSum_add, finSum_ite_val r (by omega)]
-          have hle_lt : ∀ a : Fin m,
-              (if a.val ≤ s.val then
-                ((fact a.val : K)⁻¹ * ((-1 : K) ^ (s.val - a.val) * (fact (s.val - a.val) : K)⁻¹)) *
-                  matPow N s.val i j
-              else 0) =
-              (if a.val < s.val + 1 then
-                ((fact a.val : K)⁻¹ * ((-1 : K) ^ (s.val - a.val) * (fact (s.val - a.val) : K)⁻¹)) *
-                  matPow N s.val i j
-              else 0) := by
-            intro a; have : (a.val ≤ s.val) ↔ (a.val < s.val + 1) := by omega
-            simp [this]
-          rw [finSum_congr hle_lt,
-            htrunc (s.val + 1) (by omega)
-              (fun r => (fact r : K)⁻¹ * ((-1 : K) ^ (s.val - r) * (fact (s.val - r) : K)⁻¹) *
-                matPow N s.val i j)]
-          simp only [binomSum, finSum_mul_right]
-  rw [h3]
-  have h4 : ∀ s : Fin m,
-      binomSum (K := K) s.val * matPow N s.val i j =
-      if s.val = 0 then matOne i j else 0 := by
-    intro s
-    cases hsv : s.val with
-    | zero => simp [binomSum_zero, matPow]
-    | succ r => simp [binomSum_succ]
-  rw [finSum_congr h4, finSum_ite_val 0 hm]
-
-private lemma pow_mul_of_ad3 {d : Nat} {K : Type*} [Field K] [CharZero K]
-    (N X X₁ X₂ : Mat d K)
-    (h1 : matMul N X = matAdd (matMul X N) X₁)
-    (h2 : matMul N X₁ = matAdd (matMul X₁ N) X₂)
-    (h3 : matMul N X₂ = matMul X₂ N) :
-    ∀ k : Nat,
-      matMul (matPow N k) X =
-      matAdd (matAdd (matMul X (matPow N k))
-        (matSmul (k : K) (matMul X₁ (matPow N (k - 1)))))
-        (matSmul (((k * (k - 1) : Nat) : K) * (2 : K)⁻¹) (matMul X₂ (matPow N (k - 2)))) := by
-  intro k
-  induction k with
-  | zero =>
-      simp [matPow, matOne_mul, matMul_one, matZero_smul, matAdd_zero]
-  | succ k ih =>
-      rw [matPow_succ_left, matMul_assoc, ih]
-      rw [matMul_add, matMul_add, matMul_smul, matMul_smul]
-      rw [← matMul_assoc N X, h1, matAdd_mul]
-      rw [← matMul_assoc N X₁, h2, matAdd_mul, matSmul_add]
-      rw [← matMul_assoc N X₂, h3]
-      rw [matMul_assoc X N, matMul_assoc X₁ N, matMul_assoc X₂ N]
-      rw [← matPow_succ_left N k]
-      cases k with
-      | zero =>
-          simp [matPow, matMul_one, matOne_mul, matZero_smul, matOne_smul, matAdd_zero]
-      | succ k' =>
-          have hpow1 : matMul N (matPow N k') = matPow N (k' + 1) := (matPow_succ_left N k').symm
-          rw [show k' + 1 - 1 = k' by omega, hpow1]
-          cases k' with
-          | zero =>
-              have h2ne : (2 : K) ≠ 0 := by norm_num
-              have h0 : matMul X₂ (matPow N 0) = X₂ := matMul_one X₂
-              rw [show (0 + 1 + 1 - 2 : Nat) = 0 by omega, h0]
-              funext i j
-              simp only [matAdd, matSmul, matPow, matOne_mul, matMul_one]
-              field_simp [h2ne]; ring
-          | succ k'' =>
-              have hpow2 : matMul N (matPow N k'') = matPow N (k'' + 1) := (matPow_succ_left N k'').symm
-              rw [show k'' + 1 + 1 - 2 = k'' by omega, hpow2]
-              rw [show k'' + 1 + 1 + 1 - 1 = k'' + 2 by omega,
-                show k'' + 1 + 1 + 1 - 2 = k'' + 1 by omega]
-              have h2ne : (2 : K) ≠ 0 := by norm_num
-              funext i j
-              simp only [matAdd, matSmul]
-              push_cast
-              field_simp [h2ne]; ring
-
-private lemma matExp_conj_ad3 {d : Nat} {K : Type*} [Field K] [CharZero K]
-    (N X X₁ X₂ : Mat d K) {m : Nat} (hm : 0 < m) (hN : matPow N m = matZero)
-    (h1 : matMul N X = matAdd (matMul X N) X₁)
-    (h2 : matMul N X₁ = matAdd (matMul X₁ N) X₂)
-    (h3 : matMul N X₂ = matMul X₂ N) :
-    matMul (matMul (matExp m N) X) (matExp m (matNeg N)) =
-    matAdd (matAdd X X₁) (matSmul ((2 : K)⁻¹) X₂) := by
-  suffices hcomm : matMul (matExp m N) X =
-      matMul (matAdd (matAdd X X₁) (matSmul ((2 : K)⁻¹) X₂)) (matExp m N) by
-    rw [hcomm, matMul_assoc, matExp_mul_neg hm hN, matMul_one]
-  rw [← matExp_eq_of_nilp hN 2]
-  simp only [matExp, matSum_mul_right]
-  have hstep : ∀ k : Fin (m + 2),
-      matMul (matSmul ((fact k.val : K)⁻¹) (matPow N k.val)) X =
-      matAdd (matAdd
-        (matMul X (matSmul ((fact k.val : K)⁻¹) (matPow N k.val)))
-        (if k.val = 0 then matZero else matMul X₁ (matSmul ((fact (k.val - 1) : K)⁻¹) (matPow N (k.val - 1)))))
-        (if k.val < 2 then matZero else
-          matMul (matSmul ((2 : K)⁻¹) X₂) (matSmul ((fact (k.val - 2) : K)⁻¹) (matPow N (k.val - 2)))) := by
-    intro k
-    rw [matSmul_mul, pow_mul_of_ad3 N X X₁ X₂ h1 h2 h3 k.val,
-      matSmul_add, matSmul_add, matSmul_smul, matSmul_smul, matMul_smul]
+theorem std_fe (n : Nat) : Fm n * Em n = Em n * Fm n - (Hm n : Matrix (Fin (n+1)) (Fin (n+1)) K) := by
+  apply ext_bv; intro k hk
+  rw [Matrix.sub_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+    Em_bv, Matrix.mulVec_smul, Fm_bv, Fm_bv, Em_bv, Hm_bv]
+  rcases Nat.eq_zero_or_pos k with h0 | h0
+  · subst h0
+    simp only [zero_mul, Nat.cast_zero, zero_smul, zero_add, Nat.sub_self, Nat.add_sub_cancel]
+    rw [← sub_smul]; simp
+  · rw [show k - 1 + 1 = k by omega, show k + 1 - 1 = k by omega, ← sub_smul]
     congr 1
-    · congr 1
-      cases hk : k.val with
-      | zero => simp [matZero_smul]
-      | succ r =>
-          simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel, matMul_smul]
-          have hfr : (fact (r + 1) : K) = ((r + 1 : Nat) : K) * (fact r : K) := by simp [fact]
-          have hne1 : ((r + 1 : Nat) : K) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero r
-          have hne2 : (fact r : K) ≠ 0 := fact_ne_zero r
-          congr 1
-          rw [hfr]
-          field_simp [hne1, hne2]
-    · cases hk : k.val with
-      | zero => simp [matZero_smul]
-      | succ r =>
-          cases r with
-          | zero => simp [matZero_smul]
-          | succ r' =>
-              have hnot : ¬ (r' + 2 < 2) := by omega
-              simp only [hnot, ↓reduceIte, Nat.add_sub_cancel, matSmul_mul, matMul_smul, matSmul_smul]
-              have hfr : (fact (r' + 2) : K) =
-                  ((r' + 2 : Nat) : K) * (((r' + 1 : Nat) : K) * (fact r' : K)) := by
-                have hfn : fact (r' + 2) = (r' + 2) * ((r' + 1) * fact r') := rfl
-                exact_mod_cast hfn
-              have hne1 : ((r' + 2 : Nat) : K) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (r' + 1)
-              have hne2 : ((r' + 1 : Nat) : K) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero r'
-              have hne3 : (fact r' : K) ≠ 0 := fact_ne_zero r'
-              have h2ne : (2 : K) ≠ 0 := by norm_num
-              congr 1
-              rw [hfr]
-              push_cast at hne1 hne2 ⊢
-              field_simp [hne1, hne2, hne3, h2ne]; ring
-  rw [matSum_congr hstep, matSum_add, matSum_add]
-  have hS0 : matSum (fun k : Fin (m + 2) => matMul X (matSmul ((fact k.val : K)⁻¹) (matPow N k.val))) =
-      matMul X (matExp m N) := by
-    rw [← matMul_matSum]
-    change matMul X (matExp (m + 2) N) = matMul X (matExp m N)
-    rw [matExp_eq_of_nilp hN 2]
-  have hS1 : matSum (fun k : Fin (m + 2) =>
-      if k.val = 0 then matZero
-      else matMul X₁ (matSmul ((fact (k.val - 1) : K)⁻¹) (matPow N (k.val - 1)))) =
-      matMul X₁ (matExp m N) := by
-    have hshift : ∀ (r : Nat) (f : Nat → Mat d K),
-        matSum (fun k : Fin (r + 1) => if k.val = 0 then matZero else f (k.val - 1)) =
-        matSum (fun k : Fin r => f k.val) := by
-      intro r f
-      induction r with
-      | zero => simp [matSum, matZero_add]
-      | succ r ih =>
-          change matAdd (matSum (fun k : Fin (r + 1) => if k.val = 0 then matZero else f (k.val - 1)))
-            (if r + 1 = 0 then matZero else f (r + 1 - 1)) =
-            matAdd (matSum (fun k : Fin r => f k.val)) (f r)
-          rw [ih]
-          simp
-    rw [hshift (m + 1) (fun r => matMul X₁ (matSmul ((fact r : K)⁻¹) (matPow N r))), ← matMul_matSum]
-    change matMul X₁ (matExp (m + 1) N) = matMul X₁ (matExp m N)
-    rw [matExp_eq_of_nilp hN 1]
-  have hS2 : matSum (fun k : Fin (m + 2) =>
-      if k.val < 2 then matZero
-      else matMul (matSmul ((2 : K)⁻¹) X₂) (matSmul ((fact (k.val - 2) : K)⁻¹) (matPow N (k.val - 2)))) =
-      matMul (matSmul ((2 : K)⁻¹) X₂) (matExp m N) := by
-    have hshift2 : ∀ (r : Nat) (f : Nat → Mat d K),
-        matSum (fun k : Fin (r + 2) => if k.val < 2 then matZero else f (k.val - 2)) =
-        matSum (fun k : Fin r => f k.val) := by
-      intro r f
-      induction r with
-      | zero => simp [matSum, matZero_add]
-      | succ r ih =>
-          have hnot : ¬ (r + 2 < 2) := by omega
-          change matAdd (matSum (fun k : Fin (r + 2) => if k.val < 2 then matZero else f (k.val - 2)))
-            (if r + 2 < 2 then matZero else f (r + 2 - 2)) =
-            matAdd (matSum (fun k : Fin r => f k.val)) (f r)
-          rw [ih]
-          simp [hnot]
-    rw [hshift2 m (fun r => matMul (matSmul ((2 : K)⁻¹) X₂) (matSmul ((fact r : K)⁻¹) (matPow N r))),
-      ← matMul_matSum]
-    rfl
-  rw [hS0, hS1, hS2]
-  change matAdd (matAdd (matMul X (matExp m N)) (matMul X₁ (matExp m N)))
-      (matMul (matSmul 2⁻¹ X₂) (matExp m N)) =
-    matMul (matAdd (matAdd X X₁) (matSmul 2⁻¹ X₂)) (matExp (m + 2) N)
-  rw [matExp_eq_of_nilp hN 2, matAdd_mul, matAdd_mul]
+    rw [cast_ck n k (by omega), cast_ck n (k+1) (by omega)]; push_cast; ring
 
-private lemma sl2_conj_of_gens {K : Type*} [Field K] [CharZero K] (n : Nat) (g : SL2 K)
-    (P Q : Mat (n + 1) K) (hPQ : matMul P Q = matOne) (hQP : matMul Q P = matOne)
-    (hE : matMul (matMul P (repE n K)) Q = evalRep n (sl2Act g .genE))
-    (hH : matMul (matMul P (repH n K)) Q = evalRep n (sl2Act g .genH))
-    (hF : matMul (matMul P (repF n K)) Q = evalRep n (sl2Act g .genF)) :
-    ∀ x : UExpr K, evalRep n (sl2Act g x) = matMul (matMul P (evalRep n x)) Q := by
-  intro x
+end Rel
+
+section Trip
+variable {K : Type*} [CommRing K]
+
+structure Trip (R : Type*) [Ring R] where
+  e : R
+  h : R
+  f : R
+  he : h * e = e * h + 2 * e
+  fe : f * e = e * f - h
+  fh : f * h = h * f + 2 * f
+
+def stdTrip (K : Type*) [CommRing K] (n : Nat) : Trip (Matrix (Fin (n+1)) (Fin (n+1)) K) :=
+  ⟨Em n, Hm n, Fm n, std_he n, std_fe n, std_fh n⟩
+
+variable {R : Type*} [Ring R] [Algebra K R]
+
+def evalAt (T : Trip R) : UExpr K → R
+  | .const c => algebraMap K R c
+  | .genE => T.e
+  | .genH => T.h
+  | .genF => T.f
+  | .add x y => evalAt T x + evalAt T y
+  | .neg x => - evalAt T x
+  | .mul x y => evalAt T x * evalAt T y
+
+theorem evM_eq_evalAt (n : Nat) (x : UExpr K) : evM n x = evalAt (stdTrip K n) x := by
   induction x with
-  | const c =>
-      simp only [sl2Act, evalRep, matMul_smul, matSmul_mul, matMul_one, hPQ]
-  | genE => exact hE.symm
-  | genH => exact hH.symm
-  | genF => exact hF.symm
-  | add x y ihx ihy =>
-      simp only [sl2Act, evalRep, ihx, ihy, matMul_add, matAdd_mul]
-  | neg x ih =>
-      simp only [sl2Act, evalRep, ih, matNeg_eq_smul, matMul_smul, matSmul_mul]
-  | mul x y ihx ihy =>
-      simp only [sl2Act, evalRep, ihx, ihy]
-      calc matMul (matMul (matMul P (evalRep n x)) Q) (matMul (matMul P (evalRep n y)) Q)
-          = matMul (matMul P (evalRep n x)) (matMul Q (matMul (matMul P (evalRep n y)) Q)) :=
-              matMul_assoc _ _ _
-        _ = matMul (matMul P (evalRep n x)) (matMul (matMul (matMul Q P) (evalRep n y)) Q) := by
-              rw [← matMul_assoc Q (matMul P (evalRep n y)) Q, ← matMul_assoc Q P (evalRep n y)]
-        _ = matMul (matMul P (evalRep n x)) (matMul (evalRep n y) Q) := by rw [hQP, matOne_mul]
-        _ = matMul (matMul P (matMul (evalRep n x) (evalRep n y))) Q := by
-              rw [← matMul_assoc (matMul P (evalRep n x)) (evalRep n y) Q, matMul_assoc P]
+  | const c => rw [evM_const]; simp [evalAt, Algebra.algebraMap_eq_smul_one]
+  | genE => rfl
+  | genH => rfl
+  | genF => rfl
+  | add x y ihx ihy => rw [evM_add, ihx, ihy]; rfl
+  | neg x ihx => rw [evM_neg, ihx]; rfl
+  | mul x y ihx ihy => rw [evM_mul, ihx, ihy]; rfl
 
-private def sl2Mul {K : Type*} [CommRing K] (g₁ g₂ : SL2 K) : SL2 K where
-  a := g₁.a * g₂.a + g₁.b * g₂.c
-  b := g₁.a * g₂.b + g₁.b * g₂.d
-  c := g₁.c * g₂.a + g₁.d * g₂.c
-  d := g₁.c * g₂.b + g₁.d * g₂.d
-  det_eq := by
-    have h1 := g₁.det_eq
-    have h2 := g₂.det_eq
-    linear_combination (g₂.a * g₂.d - g₂.b * g₂.c) * h1 + h2
+def mon (T : Trip R) (i m j : Nat) : R := T.e ^ i * T.h ^ m * T.f ^ j
 
-private lemma evalRep_sl2Act_mul {K : Type*} [CommRing K] (n : Nat) (g₁ g₂ : SL2 K) :
-    ∀ x : UExpr K, evalRep n (sl2Act (sl2Mul g₁ g₂) x) = evalRep n (sl2Act g₁ (sl2Act g₂ x)) := by
-  intro x
-  induction x with
-  | const c => rfl
-  | genE =>
-      simp only [sl2Act, sl2Mul, evalRep, matSmul_mul, matOne_mul]
-      funext i j; simp only [matAdd, matSmul]; ring
-  | genH =>
-      simp only [sl2Act, sl2Mul, evalRep, matSmul_mul, matOne_mul]
-      funext i j; simp only [matAdd, matSmul]; ring
-  | genF =>
-      simp only [sl2Act, sl2Mul, evalRep, matSmul_mul, matOne_mul]
-      funext i j; simp only [matAdd, matSmul]; ring
-  | add x y ihx ihy => simp only [sl2Act, evalRep, ihx, ihy]
-  | neg x ih => simp only [sl2Act, evalRep, ih]
-  | mul x y ihx ihy => simp only [sl2Act, evalRep, ihx, ihy]
+def evalList (T : Trip R) (l : List (K × Nat × Nat × Nat)) : R :=
+  (l.map (fun t => t.1 • mon T t.2.1 t.2.2.1 t.2.2.2)).sum
 
-private lemma sl2_conj_uPlus {K : Type*} [Field K] [CharZero K] (n : Nat) (t : K) :
-    let g : SL2 K := ⟨1, t, 0, 1, by ring⟩
-    ∃ P Q : Mat (n + 1) K, matMul P Q = matOne ∧ matMul Q P = matOne ∧
-      ∀ x : UExpr K, evalRep n (sl2Act g x) = matMul (matMul P (evalRep n x)) Q := by
-  intro g
-  let N := matSmul t (repE n K)
-  have hN : matPow N (n + 1) = matZero := by
-    rw [matPow_smul, repE_nilpotent, matSmul_zero]
-  have hNneg : matPow (matNeg N) (n + 1) = matZero := by
-    rw [matNeg_eq_smul, matPow_smul, hN, matSmul_zero]
-  refine ⟨matExp (n + 1) N, matExp (n + 1) (matNeg N),
-    matExp_mul_neg (Nat.succ_pos n) hN, ?_, ?_⟩
-  · have hnn : matNeg (matNeg N) = N := by funext i j; simp [matNeg]
-    simpa [hnn] using matExp_mul_neg (Nat.succ_pos n) hNneg
-  · apply sl2_conj_of_gens n g _ _ (matExp_mul_neg (Nat.succ_pos n) hN)
-      (by have hnn : matNeg (matNeg N) = N := by funext i j; simp [matNeg]
-          simpa [hnn] using matExp_mul_neg (Nat.succ_pos n) hNneg)
-    · -- E
-      have h := matExp_conj_ad3 N (repE n K) matZero matZero (Nat.succ_pos n) hN
-        (by rw [matAdd_zero, matSmul_mul, matMul_smul])
-        (by rw [matMul_zero, matZero_mul, matAdd_zero])
-        (by rw [matMul_zero, matZero_mul])
-      rw [h]
-      funext i j
-      simp only [sl2Act, g, evalRep, matAdd, matSmul, matZero, matSmul_mul, matOne_mul]
-      ring
-    · -- H: [tE, H] = -2t E
-      have h1 : matMul N (repH n K) = matAdd (matMul (repH n K) N) (matSmul (-2 * t) (repE n K)) := by
-        have hHE := rep_comm_HE n K
-        funext i j
-        have hij := congrFun (congrFun hHE i) j
-        simp only [N, matSmul_mul, matMul_smul, matAdd, matSmul] at hij ⊢
-        linear_combination -t * hij
-      have h := matExp_conj_ad3 N (repH n K) (matSmul (-2 * t) (repE n K)) matZero (Nat.succ_pos n) hN
-        h1
-        (by rw [matAdd_zero, matSmul_mul, matMul_smul, matSmul_mul, matMul_smul, matSmul_smul, matSmul_smul]; congr 1; ring)
-        (by rw [matMul_zero, matZero_mul])
-      rw [h]
-      funext i j
-      simp only [sl2Act, g, evalRep, matAdd, matSmul, matZero, matSmul_mul, matOne_mul]
-      ring
-    · -- F: [tE, F] = tH, [tE, tH] = -2t^2 E
-      have h1 : matMul N (repF n K) = matAdd (matMul (repF n K) N) (matSmul t (repH n K)) := by
-        have hEF := rep_comm_EF n K
-        funext i j
-        have hij := congrFun (congrFun hEF i) j
-        simp only [N, matSmul_mul, matMul_smul, matAdd, matSmul] at hij ⊢
-        linear_combination t * hij
-      have h2 : matMul N (matSmul t (repH n K)) =
-          matAdd (matMul (matSmul t (repH n K)) N) (matSmul (-2 * t * t) (repE n K)) := by
-        have hHE := rep_comm_HE n K
-        funext i j
-        have hij := congrFun (congrFun hHE i) j
-        simp only [N, matSmul_mul, matMul_smul, matAdd, matSmul] at hij ⊢
-        linear_combination -(t * t) * hij
-      have h3 : matMul N (matSmul (-2 * t * t) (repE n K)) =
-          matMul (matSmul (-2 * t * t) (repE n K)) N := by
-        rw [matSmul_mul, matMul_smul, matSmul_mul, matMul_smul, matSmul_smul, matSmul_smul]
-        congr 1; ring
-      have h := matExp_conj_ad3 N (repF n K) (matSmul t (repH n K)) (matSmul (-2 * t * t) (repE n K))
-        (Nat.succ_pos n) hN h1 h2 h3
-      rw [h]
-      have h2ne : (2 : K) ≠ 0 := by norm_num
-      funext i j
-      simp only [sl2Act, g, evalRep, matAdd, matSmul, matSmul_mul, matOne_mul]
-      field_simp [h2ne]; try ring
+theorem evalList_nil (T : Trip R) : evalList T ([] : List (K × Nat × Nat × Nat)) = 0 := by
+  simp [evalList]
+theorem evalList_cons (T : Trip R) (a : K × Nat × Nat × Nat) (l : List (K × Nat × Nat × Nat)) :
+    evalList T (a :: l) = a.1 • mon T a.2.1 a.2.2.1 a.2.2.2 + evalList T l := by
+  simp [evalList]
+theorem evalList_append (T : Trip R) (l1 l2 : List (K × Nat × Nat × Nat)) :
+    evalList T (l1 ++ l2) = evalList T l1 + evalList T l2 := by
+  simp [evalList]
 
-private lemma sl2_conj_uMinus {K : Type*} [Field K] [CharZero K] (n : Nat) (t : K) :
-    let g : SL2 K := ⟨1, 0, t, 1, by ring⟩
-    ∃ P Q : Mat (n + 1) K, matMul P Q = matOne ∧ matMul Q P = matOne ∧
-      ∀ x : UExpr K, evalRep n (sl2Act g x) = matMul (matMul P (evalRep n x)) Q := by
-  intro g
-  let N := matSmul t (repF n K)
-  have hN : matPow N (n + 1) = matZero := by
-    rw [matPow_smul, repF_nilpotent, matSmul_zero]
-  have hNneg : matPow (matNeg N) (n + 1) = matZero := by
-    rw [matNeg_eq_smul, matPow_smul, hN, matSmul_zero]
-  refine ⟨matExp (n + 1) N, matExp (n + 1) (matNeg N),
-    matExp_mul_neg (Nat.succ_pos n) hN, ?_, ?_⟩
-  · have hnn : matNeg (matNeg N) = N := by funext i j; simp [matNeg]
-    simpa [hnn] using matExp_mul_neg (Nat.succ_pos n) hNneg
-  · apply sl2_conj_of_gens n g _ _ (matExp_mul_neg (Nat.succ_pos n) hN)
-      (by have hnn : matNeg (matNeg N) = N := by funext i j; simp [matNeg]
-          simpa [hnn] using matExp_mul_neg (Nat.succ_pos n) hNneg)
-    · -- E: [tF, E] = -tH, [tF, -tH] = -2t^2 F
-      have h1 : matMul N (repE n K) = matAdd (matMul (repE n K) N) (matSmul (-t) (repH n K)) := by
-        have hEF := rep_comm_EF n K
-        funext i j
-        have hij := congrFun (congrFun hEF i) j
-        simp only [N, matSmul_mul, matMul_smul, matAdd, matSmul] at hij ⊢
-        linear_combination -t * hij
-      have h2 : matMul N (matSmul (-t) (repH n K)) =
-          matAdd (matMul (matSmul (-t) (repH n K)) N) (matSmul (-2 * t * t) (repF n K)) := by
-        have hHF := rep_comm_HF n K
-        funext i j
-        have hij := congrFun (congrFun hHF i) j
-        simp only [N, matSmul_mul, matMul_smul, matAdd, matSmul] at hij ⊢
-        linear_combination (t * t) * hij
-      have h3 : matMul N (matSmul (-2 * t * t) (repF n K)) =
-          matMul (matSmul (-2 * t * t) (repF n K)) N := by
-        rw [matSmul_mul, matMul_smul, matSmul_mul, matMul_smul, matSmul_smul, matSmul_smul]
-        congr 1; ring
-      have h := matExp_conj_ad3 N (repE n K) (matSmul (-t) (repH n K)) (matSmul (-2 * t * t) (repF n K))
-        (Nat.succ_pos n) hN h1 h2 h3
-      rw [h]
-      have h2ne : (2 : K) ≠ 0 := by norm_num
-      funext i j
-      simp only [sl2Act, g, evalRep, matAdd, matSmul, matSmul_mul, matOne_mul]
-      field_simp [h2ne]; try ring
-    · -- H: [tF, H] = 2t F
-      have h1 : matMul N (repH n K) = matAdd (matMul (repH n K) N) (matSmul (2 * t) (repF n K)) := by
-        have hHF := rep_comm_HF n K
-        funext i j
-        have hij := congrFun (congrFun hHF i) j
-        simp only [N, matSmul_mul, matMul_smul, matAdd, matSmul] at hij ⊢
-        linear_combination -t * hij
-      have h := matExp_conj_ad3 N (repH n K) (matSmul (2 * t) (repF n K)) matZero (Nat.succ_pos n) hN
-        h1
-        (by rw [matAdd_zero, matSmul_mul, matMul_smul, matSmul_mul, matMul_smul, matSmul_smul, matSmul_smul]; congr 1; ring)
-        (by rw [matMul_zero, matZero_mul])
-      rw [h]
-      funext i j
-      simp only [sl2Act, g, evalRep, matAdd, matSmul, matZero, matSmul_mul, matOne_mul]
-      ring
-    · -- F
-      have h := matExp_conj_ad3 N (repF n K) matZero matZero (Nat.succ_pos n) hN
-        (by rw [matAdd_zero, matSmul_mul, matMul_smul])
-        (by rw [matMul_zero, matZero_mul, matAdd_zero])
-        (by rw [matMul_zero, matZero_mul])
-      rw [h]
-      funext i j
-      simp only [sl2Act, g, evalRep, matAdd, matSmul, matZero, matSmul_mul, matOne_mul]
-      ring
-
-private lemma sl2_conj_diag {K : Type*} [Field K] [CharZero K] (n : Nat) (lam : K) (hlam : lam ≠ 0) :
-    let g : SL2 K := ⟨lam, 0, 0, lam⁻¹, by field_simp [hlam]; ring⟩
-    ∃ P Q : Mat (n + 1) K, matMul P Q = matOne ∧ matMul Q P = matOne ∧
-      ∀ x : UExpr K, evalRep n (sl2Act g x) = matMul (matMul P (evalRep n x)) Q := by
-  intro g
-  -- Diagonal matrix with P_{i,i} = (lam⁻¹)^(2*i) = lam^(-2i), Q_{i,i} = lam^(2*i)
-  let P : Mat (n + 1) K := fun i j => if i = j then (lam⁻¹) ^ (2 * i.val) else 0
-  let Q : Mat (n + 1) K := fun i j => if i = j then lam ^ (2 * i.val) else 0
-  have hPQ : matMul P Q = matOne := by
-    funext i j
-    simp only [matMul, P, Q, matOne]
-    have h : ∀ k, (if i = k then (lam⁻¹) ^ (2 * i.val) else 0) *
-        (if k = j then lam ^ (2 * k.val) else 0) =
-        if i = k then (lam⁻¹) ^ (2 * i.val) * (if k = j then lam ^ (2 * k.val) else 0) else 0 := by
-      intro k; split_ifs <;> ring
-    rw [finSum_congr h, finSum_ite_eq']
-    split_ifs with hij
-    · rw [← mul_pow, inv_mul_cancel₀ hlam, one_pow]
-    · ring
-  have hQP : matMul Q P = matOne := by
-    funext i j
-    simp only [matMul, P, Q, matOne]
-    have h : ∀ k, (if i = k then lam ^ (2 * i.val) else 0) *
-        (if k = j then (lam⁻¹) ^ (2 * k.val) else 0) =
-        if i = k then lam ^ (2 * i.val) * (if k = j then (lam⁻¹) ^ (2 * k.val) else 0) else 0 := by
-      intro k; split_ifs <;> ring
-    rw [finSum_congr h, finSum_ite_eq']
-    split_ifs with hij
-    · rw [← mul_pow, mul_inv_cancel₀ hlam, one_pow]
-    · ring
-  refine ⟨P, Q, hPQ, hQP, sl2_conj_of_gens n g P Q hPQ hQP ?_ ?_ ?_⟩
-  · -- E: P_{i,i} * E_{i,j} * Q_{j,j} = lam^(-2i) * lam^(2j) * E_{i,j} = lam^2 * E_{i,j}
-    simp only [sl2Act, g, evalRep, matSmul_mul, matOne_mul]
-    funext i j
-    simp only [matAdd, matSmul, matMul, P, Q, repE]
-    have h1 : ∀ k, (finSum (fun l => (if i = l then (lam⁻¹) ^ (2 * i.val) else 0) *
-        (if l.val + 1 = k.val then ((k.val * (n + 1 - k.val) : Nat) : K) else 0))) *
-        (if k = j then lam ^ (2 * k.val) else 0) =
-        if k = j then (finSum (fun l => (if i = l then (lam⁻¹) ^ (2 * i.val) else 0) *
-          (if l.val + 1 = k.val then ((k.val * (n + 1 - k.val) : Nat) : K) else 0))) *
-          lam ^ (2 * k.val) else 0 := by
-      intro k; split_ifs <;> ring
-    rw [finSum_congr h1, finSum_ite_eq]
-    have h2 : ∀ l, (if i = l then (lam⁻¹) ^ (2 * i.val) else 0) *
-        (if l.val + 1 = j.val then ((j.val * (n + 1 - j.val) : Nat) : K) else 0) =
-        if i = l then (lam⁻¹) ^ (2 * i.val) *
-          (if l.val + 1 = j.val then ((j.val * (n + 1 - j.val) : Nat) : K) else 0) else 0 := by
-      intro l; split_ifs <;> ring
-    rw [finSum_congr h2, finSum_ite_eq']
-    split_ifs with h
-    · have hj : 2 * j.val = 2 * i.val + 2 := by omega
-      rw [hj, pow_add]
-      have hcancel : (lam⁻¹) ^ (2 * i.val) * lam ^ (2 * i.val) = 1 := by
-        rw [← mul_pow, inv_mul_cancel₀ hlam, one_pow]
-      linear_combination (lam ^ 2 * ((j.val * (n + 1 - j.val) : Nat) : K)) * hcancel
-    · ring
-  · -- H
-    simp only [sl2Act, g, evalRep, matSmul_mul, matOne_mul]
-    funext i j
-    simp only [matAdd, matSmul, matMul, P, Q, repH]
-    have h1 : ∀ k, (finSum (fun l => (if i = l then (lam⁻¹) ^ (2 * i.val) else 0) *
-        (if l = k then (n : K) - 2 * (l.val : K) else 0))) *
-        (if k = j then lam ^ (2 * k.val) else 0) =
-        if k = j then (finSum (fun l => (if i = l then (lam⁻¹) ^ (2 * i.val) else 0) *
-          (if l = k then (n : K) - 2 * (l.val : K) else 0))) *
-          lam ^ (2 * k.val) else 0 := by
-      intro k; split_ifs <;> ring
-    rw [finSum_congr h1, finSum_ite_eq]
-    have h2 : ∀ l, (if i = l then (lam⁻¹) ^ (2 * i.val) else 0) *
-        (if l = j then (n : K) - 2 * (l.val : K) else 0) =
-        if i = l then (lam⁻¹) ^ (2 * i.val) *
-          (if l = j then (n : K) - 2 * (l.val : K) else 0) else 0 := by
-      intro l; split_ifs <;> ring
-    rw [finSum_congr h2, finSum_ite_eq']
-    split_ifs with hij
-    · subst hij
-      have hcancel : (lam⁻¹) ^ (2 * i.val) * lam ^ (2 * i.val) = 1 := by
-        rw [← mul_pow, inv_mul_cancel₀ hlam, one_pow]
-      have hcancel2 : lam * lam⁻¹ = 1 := mul_inv_cancel₀ hlam
-      linear_combination ((n : K) - 2 * (i.val : K)) * hcancel - ((n : K) - 2 * (i.val : K)) * hcancel2
-    · ring
-  · -- F: P_{i,i} * F_{i,j} * Q_{j,j} = lam^(-2i) * lam^(2j) * F_{i,j} = lam^(-2) * F_{i,j}
-    simp only [sl2Act, g, evalRep, matSmul_mul, matOne_mul]
-    funext i j
-    simp only [matAdd, matSmul, matMul, P, Q, repF]
-    have h1 : ∀ k, (finSum (fun l => (if i = l then (lam⁻¹) ^ (2 * i.val) else 0) *
-        (if l.val = k.val + 1 then (1 : K) else 0))) *
-        (if k = j then lam ^ (2 * k.val) else 0) =
-        if k = j then (finSum (fun l => (if i = l then (lam⁻¹) ^ (2 * i.val) else 0) *
-          (if l.val = k.val + 1 then (1 : K) else 0))) *
-          lam ^ (2 * k.val) else 0 := by
-      intro k; split_ifs <;> ring
-    rw [finSum_congr h1, finSum_ite_eq]
-    have h2 : ∀ l, (if i = l then (lam⁻¹) ^ (2 * i.val) else 0) *
-        (if l.val = j.val + 1 then (1 : K) else 0) =
-        if i = l then (lam⁻¹) ^ (2 * i.val) *
-          (if l.val = j.val + 1 then (1 : K) else 0) else 0 := by
-      intro l; split_ifs <;> ring
-    rw [finSum_congr h2, finSum_ite_eq']
-    split_ifs with h
-    · have hi : 2 * i.val = 2 * j.val + 2 := by omega
-      rw [hi, pow_add]
-      have hcancel : (lam⁻¹) ^ (2 * j.val) * lam ^ (2 * j.val) = 1 := by
-        rw [← mul_pow, inv_mul_cancel₀ hlam, one_pow]
-      linear_combination ((lam⁻¹) ^ 2) * hcancel
-    · ring
-
-private lemma sl2_conj_mul {K : Type*} [Field K] [CharZero K] (n : Nat) (g₁ g₂ : SL2 K)
-    (h1 : ∃ P Q : Mat (n + 1) K, matMul P Q = matOne ∧ matMul Q P = matOne ∧
-      ∀ x : UExpr K, evalRep n (sl2Act g₁ x) = matMul (matMul P (evalRep n x)) Q)
-    (h2 : ∃ P Q : Mat (n + 1) K, matMul P Q = matOne ∧ matMul Q P = matOne ∧
-      ∀ x : UExpr K, evalRep n (sl2Act g₂ x) = matMul (matMul P (evalRep n x)) Q) :
-    ∃ P Q : Mat (n + 1) K, matMul P Q = matOne ∧ matMul Q P = matOne ∧
-      ∀ x : UExpr K, evalRep n (sl2Act (sl2Mul g₁ g₂) x) = matMul (matMul P (evalRep n x)) Q := by
-  obtain ⟨P₁, Q₁, hPQ₁, hQP₁, hact₁⟩ := h1
-  obtain ⟨P₂, Q₂, hPQ₂, hQP₂, hact₂⟩ := h2
-  refine ⟨matMul P₁ P₂, matMul Q₂ Q₁, ?_, ?_, ?_⟩
-  · rw [matMul_assoc, ← matMul_assoc P₂ Q₂ Q₁, hPQ₂, matOne_mul, hPQ₁]
-  · rw [matMul_assoc, ← matMul_assoc Q₁ P₁ P₂, hQP₁, matOne_mul, hQP₂]
-  · intro x
-    rw [evalRep_sl2Act_mul, hact₁, hact₂]
-    simp only [matMul_assoc]
-
-private lemma sl2_conj_rep {K : Type*} [Field K] [CharZero K] (n : Nat) (g : SL2 K) :
-    ∃ P Q : Mat (n + 1) K, matMul P Q = matOne ∧ matMul Q P = matOne ∧
-      ∀ x : UExpr K, evalRep n (sl2Act g x) = matMul (matMul P (evalRep n x)) Q := by
-  by_cases ha : g.a = 0
-  · have hb : g.b ≠ 0 := by
-      intro hb0
-      have hdet := g.det_eq
-      rw [ha, hb0] at hdet
-      norm_num at hdet
-    -- w = u_+(1)*u_-(-1)*u_+(1) = [[0,1],[-1,0]]
-    -- w * diag(b⁻¹, b) * u_+(b⁻¹ * d) = [[0, b],[-b⁻¹, -d]] -> use u_+(-b⁻¹ * d)??
-    -- Check: [[0, b],[-b⁻¹, 0]] * [[1, t],[0, 1]] = [[0, b],[-b⁻¹, -b⁻¹ * t]]. To get d, need t = -b * d!
-    let w1 : SL2 K := ⟨1, 1, 0, 1, by ring⟩
-    let w2 : SL2 K := ⟨1, 0, -1, 1, by ring⟩
-    let g2 : SL2 K := ⟨g.b⁻¹, 0, 0, (g.b⁻¹)⁻¹, by field_simp [hb]; ring⟩
-    let g3 : SL2 K := ⟨1, -(g.b * g.d), 0, 1, by ring⟩
-    have hEq : g = sl2Mul (sl2Mul (sl2Mul (sl2Mul w1 w2) w1) g2) g3 := by
-      cases g with | mk a b c d hdet =>
-        simp only [sl2Mul, w1, w2, g2, g3] at ha hb hdet ⊢
-        congr 1
-        · rw [ha]; ring
-        · rw [inv_inv]; ring
-        · field_simp [hb]; rw [ha] at hdet; linear_combination -hdet
-        · rw [inv_inv]; field_simp [hb]; ring
-    rw [hEq]
-    exact sl2_conj_mul n _ g3
-      (sl2_conj_mul n _ g2
-        (sl2_conj_mul n _ w1
-          (sl2_conj_mul n w1 w2 (sl2_conj_uPlus n 1) (sl2_conj_uMinus n (-1)))
-          (sl2_conj_uPlus n 1))
-        (sl2_conj_diag n g.b⁻¹ (inv_ne_zero hb)))
-      (sl2_conj_uPlus n (-(g.b * g.d)))
-  · let g1 : SL2 K := ⟨1, 0, g.c * g.a⁻¹, 1, by ring⟩
-    let g2 : SL2 K := ⟨g.a, 0, 0, g.a⁻¹, by field_simp [ha]; ring⟩
-    let g3 : SL2 K := ⟨1, g.b * g.a⁻¹, 0, 1, by ring⟩
-    have hEq : g = sl2Mul (sl2Mul g1 g2) g3 := by
-      cases g with | mk a b c d hdet =>
-        simp only [sl2Mul, g1, g2, g3] at ha hdet ⊢
-        congr 1
-        · ring
-        · field_simp [ha]; ring
-        · field_simp [ha]; ring
-        · field_simp [ha]; linear_combination hdet
-    rw [hEq]
-    exact sl2_conj_mul n (sl2Mul g1 g2) g3
-      (sl2_conj_mul n g1 g2 (sl2_conj_uMinus n (g.c * g.a⁻¹)) (sl2_conj_diag n g.a ha))
-      (sl2_conj_uPlus n (g.b * g.a⁻¹))
-private lemma u3Counterexample_isNilpotent {K : Type*} [Field K] [CharZero K] :
-    IsNilpotent (u3Counterexample (K := K)) := by
-  intro n
-  let E := repE n K
-  let H := repH n K
-  let F := repF n K
-  let N := matMul F F
-  have hN : matPow N (n + 1) = matZero := by
-    have hF1 := repF_shiftLower n K
-    have hN2 : ShiftLower 2 N := shiftLower_mul hF1 hF1
-    have hN1 : ShiftLower 1 N := fun i j hij => hN2 i j (by omega)
-    exact shiftLower_nilpotent hN1
-  have hNneg : matPow (matNeg N) (n + 1) = matZero := by
-    rw [matNeg_eq_smul, matPow_smul, hN, matSmul_zero]
-  let X₁ := matAdd (matSmul (-2) (matMul F H)) (matSmul 2 F)
-  let X₂ := matSmul (-8) (matMul F (matMul F F))
-  have h1 : matMul N E = matAdd (matMul E N) X₁ := by
-    have hEF := rep_comm_EF n K
-    have hHF := rep_comm_HF n K
-    -- F^2 E = F (E F - H) = (E F - H) F - F H = E F^2 - H F - F H = E F^2 - (F H - 2F) - F H = E F^2 - 2 F H + 2 F
-    have hFE : matMul F E = matAdd (matMul E F) (matNeg H) := by
-      funext i j; have hij := congrFun (congrFun hEF i) j
-      simp only [matAdd, matNeg] at hij ⊢; linear_combination -hij
-    calc matMul N E
-        = matMul F (matMul F E) := matMul_assoc F F E
-      _ = matMul F (matAdd (matMul E F) (matNeg H)) := by rw [hFE]
-      _ = matAdd (matMul (matMul F E) F) (matMul F (matNeg H)) := by
-            rw [matMul_add, ← matMul_assoc F E F]
-      _ = matAdd (matMul (matAdd (matMul E F) (matNeg H)) F) (matMul F (matNeg H)) := by rw [hFE]
-      _ = matAdd (matAdd (matMul E N) (matMul (matNeg H) F)) (matMul F (matNeg H)) := by
-            rw [matAdd_mul, matMul_assoc E F F]
-      _ = matAdd (matMul E N) X₁ := by
-            funext i j
-            have hij := congrFun (congrFun hHF i) j
-            simp only [X₁, matAdd, matNeg_eq_smul, matSmul_mul, matMul_smul, matSmul] at hij ⊢
-            linear_combination -hij
-  have h2 : matMul N X₁ = matAdd (matMul X₁ N) X₂ := by
-    have hHF := rep_comm_HF n K
-    -- [F^2, -2FH + 2F] = -2 F^2 F H + 2 F H F^2
-    -- H F^2 = (F H - 2F) F = F (H F) - 2 F^2 = F (F H - 2F) - 2 F^2 = F^2 H - 4 F^2
-    have hHF2 : matMul H N = matAdd (matMul N H) (matSmul (-4) N) := by
-      calc matMul H N
-          = matMul (matMul H F) F := (matMul_assoc H F F).symm
-        _ = matMul (matAdd (matMul F H) (matSmul (-2) F)) F := by rw [hHF]
-        _ = matAdd (matMul F (matMul H F)) (matSmul (-2) N) := by
-              rw [matAdd_mul, matMul_assoc F H F, matSmul_mul]
-        _ = matAdd (matMul F (matAdd (matMul F H) (matSmul (-2) F))) (matSmul (-2) N) := by rw [hHF]
-        _ = matAdd (matAdd (matMul N H) (matSmul (-2) N)) (matSmul (-2) N) := by
-              rw [matMul_add, ← matMul_assoc F F H, matMul_smul]
-        _ = matAdd (matMul N H) (matSmul (-4) N) := by
-              funext i j; simp only [matAdd, matSmul]; ring
-    have hFHF2 : matMul (matMul F H) N = matAdd (matMul F (matMul N H)) (matSmul (-4) (matMul F N)) := by
-      rw [matMul_assoc F H N, hHF2, matMul_add, matMul_smul]
-    have hNFH : matMul N (matMul F H) = matMul F (matMul N H) := by
-      simp only [N, matMul_assoc]
-    have hNF : matMul N F = matMul F N := by
-      simp only [N, matMul_assoc]
-    calc matMul N X₁
-        = matAdd (matSmul (-2) (matMul N (matMul F H))) (matSmul 2 (matMul N F)) := by
-            simp only [X₁, matMul_add, matMul_smul]
-      _ = matAdd (matSmul (-2) (matMul F (matMul N H))) (matSmul 2 (matMul F N)) := by
-            rw [hNFH, hNF]
-      _ = matAdd (matMul X₁ N) X₂ := by
-            simp only [X₁, X₂, matAdd_mul, matSmul_mul, hFHF2]
-            funext i j
-            simp only [N, matAdd, matSmul]
-            ring
-  have h3 : matMul N X₂ = matMul X₂ N := by
-    simp only [X₂, matMul_smul, matSmul_mul, N, matMul_assoc]
-  have hconj := matExp_conj_ad3 N E X₁ X₂ (Nat.succ_pos n) hN h1 h2 h3
-  have heval : evalRep n (u3Counterexample (K := K)) =
-      matMul (matMul (matExp (n + 1) N) E) (matExp (n + 1) (matNeg N)) := by
-    rw [hconj]
-    have h2ne : (2 : K) ≠ 0 := by norm_num
-    funext i j
-    simp only [u3Counterexample, evalRep, X₁, X₂, E, H, F, matAdd, matSmul, matSmul_mul, matOne_mul]
-    field_simp [h2ne]; ring
-  refine ⟨n + 1, ?_⟩
-  rw [heval, matPow_conj _ _ _ (matExp_mul_neg (Nat.succ_pos n) hN)
-    (by have hnn : matNeg (matNeg N) = N := by funext i j; simp [matNeg]
-        simpa [hnn] using matExp_mul_neg (Nat.succ_pos n) hNneg)]
-  rw [repE_nilpotent, matMul_zero, matZero_mul]
-
-/-! ## Section 3: PBW Normal Form, Unstable -> Nilpotent, and SL2 Compatibility -/
-
-private lemma pow_zero_imp {K : Type*} [Field K] {x : K} : ∀ {n : Nat}, x ^ n = 0 → x = 0
-  | 0, h => by simp at h
-  | k + 1, h => by
-      rw [pow_succ] at h
-      rcases mul_eq_zero.mp h with hk | hx
-      · exact pow_zero_imp hk
-      · exact hx
-
-private def pbwEquiv {K : Type*} [CommRing K] (l₁ l₂ : List (K × Nat × Nat × Nat)) : Prop :=
-  ∀ i m j : Nat, coeffOfPBW l₁ i m j = coeffOfPBW l₂ i m j
-
-private lemma pbwEquiv_refl {K : Type*} [CommRing K] (l : List (K × Nat × Nat × Nat)) :
-    pbwEquiv l l := fun _ _ _ => rfl
-
-private lemma pbwEquiv_symm {K : Type*} [CommRing K] {l₁ l₂ : List (K × Nat × Nat × Nat)}
-    (h : pbwEquiv l₁ l₂) : pbwEquiv l₂ l₁ := fun i m j => (h i m j).symm
-
-private lemma pbwEquiv_trans {K : Type*} [CommRing K] {l₁ l₂ l₃ : List (K × Nat × Nat × Nat)}
-    (h₁ : pbwEquiv l₁ l₂) (h₂ : pbwEquiv l₂ l₃) : pbwEquiv l₁ l₃ :=
-  fun i m j => (h₁ i m j).trans (h₂ i m j)
-
-private lemma coeffOfPBW_nil {K : Type*} [CommRing K] (i m j : Nat) :
-    coeffOfPBW ([] : List (K × Nat × Nat × Nat)) i m j = 0 := rfl
-
-private lemma coeffOfPBW_cons {K : Type*} [CommRing K] (c : K) (i' m' j' i m j : Nat)
-    (l : List (K × Nat × Nat × Nat)) :
-    coeffOfPBW ((c, i', m', j') :: l) i m j =
-    (if i' = i ∧ m' = m ∧ j' = j then c else 0) + coeffOfPBW l i m j := by
-  simp only [coeffOfPBW, List.foldr]
-  split_ifs <;> ring
-
-private lemma coeffOfPBW_append {K : Type*} [CommRing K] (l₁ l₂ : List (K × Nat × Nat × Nat))
-    (i m j : Nat) :
-    coeffOfPBW (l₁ ++ l₂) i m j = coeffOfPBW l₁ i m j + coeffOfPBW l₂ i m j := by
-  induction l₁ with
-  | nil => simp [coeffOfPBW_nil]
-  | cons hd tl ih =>
-      rcases hd with ⟨c, i', m', j'⟩
-      simp only [List.cons_append, coeffOfPBW_cons, ih]
-      ring
-
-private lemma coeffOfPBW_scale {K : Type*} [CommRing K] (s : K) (l : List (K × Nat × Nat × Nat))
-    (i m j : Nat) :
-    coeffOfPBW (scalePBW s l) i m j = s * coeffOfPBW l i m j := by
+theorem evalList_flatMap (T : Trip R) (l : List (K × Nat × Nat × Nat))
+    (g : K × Nat × Nat × Nat → List (K × Nat × Nat × Nat)) :
+    evalList T (l.flatMap g) = (l.map (fun a => evalList T (g a))).sum := by
   induction l with
-  | nil => simp [scalePBW, coeffOfPBW_nil]
-  | cons hd tl ih =>
-      rcases hd with ⟨c, i', m', j'⟩
-      have hcons : scalePBW s ((c, i', m', j') :: tl) = (s * c, i', m', j') :: scalePBW s tl := rfl
-      rw [hcons, coeffOfPBW_cons, coeffOfPBW_cons, ih]
-      split_ifs <;> ring
+  | nil => simp [evalList]
+  | cons a l ih => rw [List.flatMap_cons, evalList_append, ih]; simp
 
-private lemma coeffOfPBW_filter_ne {K : Type*} [CommRing K] (i₀ m₀ j₀ : Nat)
-    (l : List (K × Nat × Nat × Nat)) (i m j : Nat) :
-    coeffOfPBW (l.filter (fun t => decide (¬ (t.2.1 = i₀ ∧ t.2.2.1 = m₀ ∧ t.2.2.2 = j₀)))) i m j =
-    if i = i₀ ∧ m = m₀ ∧ j = j₀ then 0 else coeffOfPBW l i m j := by
+theorem evalList_scale (T : Trip R) (s : K) (l : List (K × Nat × Nat × Nat)) :
+    evalList T (scalePBW s l) = s • evalList T l := by
   induction l with
-  | nil => simp [coeffOfPBW_nil]
-  | cons hd tl ih =>
-      rcases hd with ⟨cx, ix, mx, jx⟩
-      by_cases h0 : ix = i₀ ∧ mx = m₀ ∧ jx = j₀
-      · rw [List.filter_cons, if_neg (by simp [h0]), ih, coeffOfPBW_cons]
-        by_cases h1 : i = i₀ ∧ m = m₀ ∧ j = j₀
-        · simp only [if_pos h1]
-        · have h2 : ¬ (ix = i ∧ mx = m ∧ jx = j) := by
-            rintro ⟨rfl, rfl, rfl⟩; exact h1 h0
-          simp only [if_neg h1, if_neg h2, zero_add]
-      · have ht : decide (¬ (ix = i₀ ∧ mx = m₀ ∧ jx = j₀)) = true := by simp [h0]
-        rw [List.filter_cons, if_pos ht, coeffOfPBW_cons, coeffOfPBW_cons, ih]
-        by_cases h1 : i = i₀ ∧ m = m₀ ∧ j = j₀
-        · have h2 : ¬ (ix = i ∧ mx = m ∧ jx = j) := by
-            rintro ⟨rfl, rfl, rfl⟩; exact h0 h1
-          simp only [if_pos h1, if_neg h2, zero_add]
-        · simp only [if_neg h1]
+  | nil => simp [scalePBW, evalList]
+  | cons a l ih =>
+    have : scalePBW s (a :: l) = (s * a.1, a.2.1, a.2.2.1, a.2.2.2) :: scalePBW s l := rfl
+    rw [this, evalList_cons, evalList_cons, ih, smul_add, smul_smul]
 
-private lemma pbwLinear_congr {K : Type*} [CommRing K] {M : Type*}
-    (zeroM : M) (addM : M → M → M) (smulM : K → M → M)
-    (hadd_comm : ∀ a b, addM a b = addM b a)
-    (hadd_assoc : ∀ a b c, addM (addM a b) c = addM a (addM b c))
-    (hzero_add : ∀ a, addM zeroM a = a)
-    (hsmul_add : ∀ a b x, smulM (a + b) x = addM (smulM a x) (smulM b x))
-    (hzero_smul : ∀ x, smulM 0 x = zeroM)
-    (F : Nat → Nat → Nat → M) :
-    ∀ {l₁ l₂ : List (K × Nat × Nat × Nat)},
-      pbwEquiv l₁ l₂ →
-      l₁.foldr (fun (c, i, m, j) acc => addM (smulM c (F i m j)) acc) zeroM =
-      l₂.foldr (fun (c, i, m, j) acc => addM (smulM c (F i m j)) acc) zeroM := by
-  have hsplit : ∀ (i₀ m₀ j₀ : Nat) (l : List (K × Nat × Nat × Nat)),
-      l.foldr (fun (c, i, m, j) acc => addM (smulM c (F i m j)) acc) zeroM =
-      addM (smulM (coeffOfPBW l i₀ m₀ j₀) (F i₀ m₀ j₀))
-        ((l.filter (fun t => decide (¬ (t.2.1 = i₀ ∧ t.2.2.1 = m₀ ∧ t.2.2.2 = j₀)))).foldr
-          (fun (c, i, m, j) acc => addM (smulM c (F i m j)) acc) zeroM) := by
-    intro i₀ m₀ j₀ l
-    induction l with
-    | nil => simp [coeffOfPBW_nil, hzero_smul, hzero_add]
-    | cons hd tl ih =>
-        rcases hd with ⟨c, i, m, j⟩
-        by_cases heq : i = i₀ ∧ m = m₀ ∧ j = j₀
-        · rcases heq with ⟨rfl, rfl, rfl⟩
-          rw [List.filter_cons, if_neg (by simp)]
-          simp only [List.foldr, coeffOfPBW_cons, and_self, ↓reduceIte]
-          rw [ih, hsmul_add, hadd_assoc]
-        · have ht : decide (¬ (i = i₀ ∧ m = m₀ ∧ j = j₀)) = true := by simp [heq]
-          rw [List.filter_cons, if_pos ht]
-          simp only [List.foldr, coeffOfPBW_cons, heq, ↓reduceIte, zero_add]
-          rw [ih, ← hadd_assoc, hadd_comm (smulM c (F i m j)), hadd_assoc]
-  suffices hgen : ∀ (N : Nat) (l₁ l₂ : List (K × Nat × Nat × Nat)),
-      l₁.length + l₂.length ≤ N → pbwEquiv l₁ l₂ →
-      l₁.foldr (fun (c, i, m, j) acc => addM (smulM c (F i m j)) acc) zeroM =
-      l₂.foldr (fun (c, i, m, j) acc => addM (smulM c (F i m j)) acc) zeroM by
-    intro l₁ l₂ h; exact hgen (l₁.length + l₂.length) l₁ l₂ (le_refl _) h
-  intro N
-  induction N with
-  | zero =>
-      intro l₁ l₂ hlen _
-      cases l₁ with
-      | nil =>
-          cases l₂ with
-          | nil => rfl
-          | cons _ _ => simp at hlen
-      | cons _ _ => simp at hlen
-  | succ N ih =>
-      intro l₁ l₂ hlen heq
-      cases l₁ with
-      | nil =>
-          cases l₂ with
-          | nil => rfl
-          | cons hd tl =>
-              rcases hd with ⟨c, i₀, m₀, j₀⟩
-              let p : K × Nat × Nat × Nat → Bool :=
-                fun t => decide (¬ (t.2.1 = i₀ ∧ t.2.2.1 = m₀ ∧ t.2.2.2 = j₀))
-              let l₂' := ((c, i₀, m₀, j₀) :: tl).filter p
-              have hp0 : p (c, i₀, m₀, j₀) = false := by simp [p]
-              have hlt : l₂'.length < ((c, i₀, m₀, j₀) :: tl).length := by
-                have hfl : l₂' = tl.filter p := by simp [l₂', hp0]
-                have hle := List.length_filter_le p tl
-                rw [hfl, List.length_cons]; omega
-              have heq' : pbwEquiv [] l₂' := by
-                intro i m j
-                rw [coeffOfPBW_filter_ne]
-                split_ifs
-                · rfl
-                · exact heq i m j
-              rw [hsplit i₀ m₀ j₀ ((c, i₀, m₀, j₀) :: tl), ← heq i₀ m₀ j₀,
-                coeffOfPBW_nil, hzero_smul, hzero_add]
-              exact ih [] l₂' (by simp only [List.length_nil] at hlen ⊢; omega) heq'
-      | cons hd tl =>
-          rcases hd with ⟨c, i₀, m₀, j₀⟩
-          let p : K × Nat × Nat × Nat → Bool :=
-            fun t => decide (¬ (t.2.1 = i₀ ∧ t.2.2.1 = m₀ ∧ t.2.2.2 = j₀))
-          let l₁' := ((c, i₀, m₀, j₀) :: tl).filter p
-          let l₂' := l₂.filter p
-          have hp0 : p (c, i₀, m₀, j₀) = false := by simp [p]
-          have hlt₁ : l₁'.length < ((c, i₀, m₀, j₀) :: tl).length := by
-            have hfl : l₁' = tl.filter p := by simp [l₁', hp0]
-            have hle := List.length_filter_le p tl
-            rw [hfl, List.length_cons]; omega
-          have hle₂ : l₂'.length ≤ l₂.length := List.length_filter_le p l₂
-          have heq' : pbwEquiv l₁' l₂' := by
-            intro i m j
-            rw [coeffOfPBW_filter_ne, coeffOfPBW_filter_ne]
-            split_ifs
-            · rfl
-            · exact heq i m j
-          rw [hsplit i₀ m₀ j₀ ((c, i₀, m₀, j₀) :: tl), hsplit i₀ m₀ j₀ l₂, heq i₀ m₀ j₀]
-          congr 1
-          exact ih l₁' l₂' (by omega) heq'
-
-private def evalPBW {K : Type*} [CommRing K] (n : Nat) (l : List (K × Nat × Nat × Nat)) :
-    Mat (n + 1) K :=
-  l.foldr (fun (c, i, m, j) acc =>
-    matAdd (matSmul c (matMul (matPow (repE n K) i)
-      (matMul (matPow (repH n K) m) (matPow (repF n K) j)))) acc) matZero
-
-private lemma evalPBW_nil {K : Type*} [CommRing K] (n : Nat) :
-    evalPBW (K := K) n [] = matZero := rfl
-
-private lemma evalPBW_cons {K : Type*} [CommRing K] (n : Nat) (c : K) (i m j : Nat)
-    (tl : List (K × Nat × Nat × Nat)) :
-    evalPBW n ((c, i, m, j) :: tl) =
-    matAdd (matSmul c (matMul (matPow (repE n K) i)
-      (matMul (matPow (repH n K) m) (matPow (repF n K) j)))) (evalPBW n tl) := rfl
-
-private lemma evalPBW_congr {K : Type*} [CommRing K] (n : Nat)
-    {l₁ l₂ : List (K × Nat × Nat × Nat)} (h : pbwEquiv l₁ l₂) :
-    evalPBW n l₁ = evalPBW n l₂ :=
-  pbwLinear_congr matZero matAdd matSmul matAdd_comm matAdd_assoc matZero_add
-    matAdd_smul matZero_smul
-    (fun i m j => matMul (matPow (repE n K) i) (matMul (matPow (repH n K) m) (matPow (repF n K) j)))
-    h
-
-private lemma evalPBW_append {K : Type*} [CommRing K] (n : Nat)
-    (l₁ l₂ : List (K × Nat × Nat × Nat)) :
-    evalPBW n (l₁ ++ l₂) = matAdd (evalPBW n l₁) (evalPBW n l₂) := by
-  induction l₁ with
-  | nil => simp [evalPBW_nil, matZero_add]
-  | cons hd tl ih =>
-      rcases hd with ⟨c, i, m, j⟩
-      rw [List.cons_append, evalPBW_cons, evalPBW_cons, ih, matAdd_assoc]
-
-private lemma evalPBW_scale {K : Type*} [CommRing K] (n : Nat) (s : K)
-    (l : List (K × Nat × Nat × Nat)) :
-    evalPBW n (scalePBW s l) = matSmul s (evalPBW n l) := by
+theorem evalList_E (T : Trip R) (l : List (K × Nat × Nat × Nat)) :
+    evalList T (mulPBWByE l) = T.e * evalList T l := by
   induction l with
-  | nil => simp [scalePBW, evalPBW_nil, matSmul_zero]
-  | cons hd tl ih =>
-      rcases hd with ⟨c, i, m, j⟩
-      have hcons : scalePBW s ((c, i, m, j) :: tl) = (s * c, i, m, j) :: scalePBW s tl := rfl
-      rw [hcons, evalPBW_cons, evalPBW_cons, ih, matSmul_add, matSmul_smul]
+  | nil => simp [mulPBWByE, evalList]
+  | cons a l ih =>
+    have : mulPBWByE (a :: l) = (a.1, a.2.1 + 1, a.2.2.1, a.2.2.2) :: mulPBWByE l := rfl
+    rw [this, evalList_cons, evalList_cons, ih, mul_add, mul_smul_comm]
+    simp only [mon, pow_succ', mul_assoc]
 
-private lemma evalPBW_mulByE {K : Type*} [CommRing K] (n : Nat)
-    (l : List (K × Nat × Nat × Nat)) :
-    evalPBW n (mulPBWByE l) = matMul (repE n K) (evalPBW n l) := by
+theorem h_epow (T : Trip R) (i : Nat) : T.h * T.e ^ i = T.e ^ i * T.h + 2 * (i : R) * T.e ^ i := by
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    rw [pow_succ, ← mul_assoc, ih, add_mul, mul_assoc, T.he]
+    push_cast
+    have hc : ∀ x : R, (i : R) * x = x * (i : R) := fun x => (Nat.cast_commute i x).eq
+    noncomm_ring
+
+theorem evalList_H (T : Trip R) (l : List (K × Nat × Nat × Nat)) :
+    evalList T (mulPBWByH l) = T.h * evalList T l := by
   induction l with
-  | nil => simp [mulPBWByE, evalPBW_nil, matMul_zero]
-  | cons hd tl ih =>
-      rcases hd with ⟨c, i, m, j⟩
-      have hcons : mulPBWByE ((c, i, m, j) :: tl) = (c, i + 1, m, j) :: mulPBWByE tl := rfl
-      rw [hcons, evalPBW_cons, evalPBW_cons, ih, matMul_add, matMul_smul,
-        matPow_succ_left (repE n K) i, matMul_assoc]
+  | nil => simp [mulPBWByH, evalList]
+  | cons a l ih =>
+    have : mulPBWByH (a :: l) = (a.1, a.2.1, a.2.2.1 + 1, a.2.2.2) ::
+        (2 * (a.2.1 : K) * a.1, a.2.1, a.2.2.1, a.2.2.2) :: mulPBWByH l := rfl
+    rw [this, evalList_cons, evalList_cons, evalList_cons, ih, mul_add, mul_smul_comm, ← add_assoc]
+    congr 1
+    simp only [mon]
+    rw [← mul_assoc, ← mul_assoc, h_epow, add_mul, add_mul, smul_add]
+    congr 1
+    · rw [pow_succ']; simp only [mul_assoc]
+    · rw [show (2 * (a.2.1 : R) * T.e ^ a.2.1) = ((2 * (a.2.1:K)) • T.e ^ a.2.1) by
+        rw [Algebra.smul_def]; simp [map_ofNat]]
+      rw [smul_mul_assoc, smul_mul_assoc, smul_smul, mul_comm]
 
-private lemma repH_mul_repE_pow (n : Nat) (K : Type*) [CommRing K] :
-    ∀ i : Nat, matMul (repH n K) (matPow (repE n K) i) =
-      matAdd (matMul (matPow (repE n K) i) (repH n K))
-        (matSmul (2 * (i : K)) (matPow (repE n K) i))
-  | 0 => by simp [matPow, matMul_one, matOne_mul, matZero_smul, matAdd_zero]
-  | i + 1 => by
-      rw [matPow_succ_left, ← matMul_assoc, rep_comm_HE, matAdd_mul, matSmul_mul,
-        matMul_assoc (repE n K) (repH n K), repH_mul_repE_pow n K i,
-        matMul_add, matMul_smul, ← matMul_assoc (repE n K) (matPow (repE n K) i),
-        ← matPow_succ_left]
-      funext r c
-      simp only [matAdd, matSmul]
-      push_cast; ring
+end Trip
+end OMA.S_mo_347448
+namespace OMA.S_mo_347448
+open Finset
 
-private lemma evalPBW_mulByH {K : Type*} [CommRing K] (n : Nat)
-    (l : List (K × Nat × Nat × Nat)) :
-    evalPBW n (mulPBWByH l) = matMul (repH n K) (evalPBW n l) := by
-  induction l with
-  | nil => simp [mulPBWByH, evalPBW_nil, matMul_zero]
-  | cons hd tl ih =>
-      rcases hd with ⟨c, i, m, j⟩
-      have hcons : mulPBWByH ((c, i, m, j) :: tl) =
-          [(c, i, m + 1, j), (2 * (i : K) * c, i, m, j)] ++ mulPBWByH tl := rfl
-      rw [hcons, evalPBW_append, ih, evalPBW_cons, evalPBW_cons, evalPBW_cons, evalPBW_nil,
-        matAdd_zero, matMul_add, matMul_smul,
-        ← matMul_assoc (repH n K) (matPow (repE n K) i), repH_mul_repE_pow,
-        matAdd_mul, matSmul_mul, matMul_assoc (matPow (repE n K) i) (repH n K),
-        ← matMul_assoc (repH n K) (matPow (repH n K) m), ← matPow_succ_left,
-        matSmul_add, matSmul_smul]
-      congr 1; congr 1; congr 1; ring
+section PBW
+variable {K : Type*} [CommRing K] {R : Type*} [Ring R] [Algebra K R]
 
-private lemma repF_mul_repH_pow (n : Nat) (K : Type*) [CommRing K] (c : K) (i j : Nat) :
-    ∀ m : Nat,
-      evalPBW n (mulPBWFh c i m j) =
-      matSmul c (matMul (matPow (repE n K) i)
-        (matMul (repF n K) (matMul (matPow (repH n K) m) (matPow (repF n K) j))))
-  | 0 => by
-      simp only [mulPBWFh, evalPBW_cons, evalPBW_nil, matAdd_zero]
-      rw [matPow_succ_left]; simp only [matPow, matOne_mul]
+theorem f_epow (T : Trip R) (k : Nat) : T.f * T.e ^ (k+1) =
+    T.e ^ (k+1) * T.f - (k+1) • (T.e ^ k * T.h) - ((k+1)*k) • T.e ^ k := by
+  induction k with
+  | zero => simp [T.fe]
+  | succ k ih =>
+    calc T.f * T.e ^ (k+1+1) = (T.f * T.e ^ (k+1)) * T.e := by rw [pow_succ _ (k+1), mul_assoc]
+      _ = T.e ^ (k+1) * (T.f * T.e) - (k+1) • (T.e ^ k * (T.h * T.e)) - ((k+1)*k) • (T.e ^ k * T.e) := by
+        rw [ih]; noncomm_ring
+      _ = _ := by
+        rw [T.fe, T.he, pow_succ _ (k+1), pow_succ _ k]
+        simp only [mul_sub, mul_add, smul_add, two_mul, mul_assoc]
+        module
+
+theorem f_hpow (T : Trip R) (m : Nat) : T.f * T.h ^ m = (T.h + 2) ^ m * T.f := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [pow_succ, ← mul_assoc, ih, mul_assoc, T.fh, pow_succ, mul_assoc]; noncomm_ring
+
+def hp (T : Trip R) (l : List (K × Nat × Nat × Nat)) : R :=
+  (l.map (fun a => a.1 • T.h ^ a.2.2.1)).sum
+
+theorem Fh_shape (c : K) (i : Nat) : ∀ (m j : Nat), ∀ a ∈ mulPBWFh c i m j, a.2.1 = i ∧ a.2.2.2 = j + 1
+  | 0, j => by intro a ha; simp [mulPBWFh] at ha; subst ha; simp
+  | m + 1, j => by
+    intro a ha
+    simp only [mulPBWFh, List.mem_flatMap] at ha
+    obtain ⟨b, hb, hab⟩ := ha
+    have := Fh_shape c i m j b hb
+    obtain ⟨c', i', m', j'⟩ := b
+    simp at hab this
+    rcases hab with h | h <;> subst h <;> simp [this]
+
+theorem evalList_shape (T : Trip R) (i j : Nat) : ∀ (l : List (K × Nat × Nat × Nat)),
+    (∀ a ∈ l, a.2.1 = i ∧ a.2.2.2 = j) → evalList T l = T.e ^ i * hp T l * T.f ^ j
+  | [], _ => by simp [evalList, hp]
+  | a :: l, h => by
+    rw [evalList_cons, evalList_shape T i j l (fun b hb => h b (List.mem_cons_of_mem a hb))]
+    obtain ⟨h1, h2⟩ := h a List.mem_cons_self
+    simp only [hp, List.map_cons, List.sum_cons, mon, h1, h2]
+    rw [mul_add, add_mul, mul_smul_comm, smul_mul_assoc]
+
+theorem hp_flat (T : Trip R) : ∀ (l : List (K × Nat × Nat × Nat)),
+    hp T (l.flatMap (fun (x : K × Nat × Nat × Nat) => match x with
+      | (c', i', m', j') => [(c', i', m' + 1, j'), (2 * c', i', m', j')])) = hp T l * (T.h + 2)
+  | [] => by simp [hp]
+  | a :: l => by
+    rw [List.flatMap_cons]
+    have ih := hp_flat T l
+    simp only [hp] at ih ⊢
+    rw [List.map_append, List.sum_append, ih]
+    obtain ⟨c', i', m', j'⟩ := a
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+    rw [add_mul, mul_add, smul_mul_assoc, pow_succ, ← smul_smul]
+    congr 1; rw [mul_add, mul_two, smul_add, smul_add, two_smul]
+
+theorem hp_Fh (T : Trip R) (c : K) (i j : Nat) : ∀ m, hp T (mulPBWFh c i m j) = c • (T.h + 2) ^ m
+  | 0 => by simp [mulPBWFh, hp]
   | m + 1 => by
-      have hFH : matMul (repF n K) (repH n K) =
-          matAdd (matMul (repH n K) (repF n K)) (matSmul 2 (repF n K)) := by
-        have h := rep_comm_HF n K
-        funext r s; have hrs := congrFun (congrFun h r) s
-        simp only [matAdd, matSmul] at hrs ⊢; linear_combination -hrs
-      have hstep : ∀ (u : List (K × Nat × Nat × Nat)),
-          (∀ t ∈ u, t.2.1 = i) →
-          evalPBW n (u.flatMap (fun (c', i', m', j') => [(c', i', m' + 1, j'), (2 * c', i', m', j')])) =
-          matAdd (matMul (repH n K) (evalPBW n u))
-            (matSmul (2 - 2 * (i : K)) (evalPBW n u)) := by
-        intro u hu
-        induction u with
-        | nil => simp [evalPBW_nil, matMul_zero, matSmul_zero, matAdd_zero]
-        | cons hd tl ihu =>
-            rcases hd with ⟨c', i', m', j'⟩
-            have hi' : i' = i := hu _ (List.mem_cons_self ..)
-            subst hi'
-            have htl := ihu (fun t ht => hu t (List.mem_cons_of_mem _ ht))
-            rw [List.flatMap_cons, evalPBW_append, htl, evalPBW_cons, evalPBW_cons, evalPBW_cons,
-              evalPBW_nil, matAdd_zero, matMul_add, matSmul_add, matMul_smul,
-              ← matMul_assoc (repH n K) (matPow (repE n K) i'), repH_mul_repE_pow,
-              matAdd_mul, matSmul_mul, matMul_assoc (matPow (repE n K) i') (repH n K),
-              ← matMul_assoc (repH n K) (matPow (repH n K) m'), ← matPow_succ_left,
-              matSmul_add, matSmul_smul]
-            funext r s; simp only [matAdd, matSmul]; ring
-      have hmem : ∀ (k : Nat) (t : K × Nat × Nat × Nat), t ∈ mulPBWFh c i k j → t.2.1 = i := by
-        intro k
-        induction k with
-        | zero => intro t ht; simp [mulPBWFh] at ht; rw [ht]
-        | succ k ihk =>
-            intro t ht
-            simp only [mulPBWFh, List.mem_flatMap] at ht
-            rcases ht with ⟨⟨c', i', m', j'⟩, h1, h2⟩
-            have hi' := ihk _ h1
-            simp only [List.mem_cons, List.not_mem_nil, or_false] at h2
-            rcases h2 with rfl | rfl <;> exact hi'
-      simp only [mulPBWFh]
-      rw [hstep (mulPBWFh c i m j) (hmem m), repF_mul_repH_pow n K c i j m]
-      rw [matPow_succ_left (repH n K) m,
-        ← matMul_assoc (repF n K) (matMul (repH n K) (matPow (repH n K) m)) (matPow (repF n K) j),
-        ← matMul_assoc (repF n K) (repH n K) (matPow (repH n K) m), hFH,
-        matAdd_mul, matSmul_mul, matAdd_mul, matSmul_mul, matMul_add, matMul_smul,
-        matMul_smul, ← matMul_assoc (repH n K) (matPow (repE n K) i), repH_mul_repE_pow,
-        matAdd_mul, matSmul_mul, matMul_assoc (matPow (repE n K) i) (repH n K),
-        matSmul_add, matSmul_smul, matSmul_add, matSmul_smul]
-      funext r s
-      simp only [matAdd, matSmul, matMul_assoc]
-      ring
+    rw [mulPBWFh, hp_flat, hp_Fh T c i j m, pow_succ, smul_mul_assoc]
 
-private lemma repF_mul_repE_pow (n : Nat) (K : Type*) [CommRing K] :
-    ∀ i : Nat,
-      matMul (repF n K) (matPow (repE n K) (i + 1)) =
-      matAdd (matMul (matPow (repE n K) (i + 1)) (repF n K))
-        (matAdd (matSmul (-((i + 1 : Nat) : K)) (matMul (matPow (repE n K) i) (repH n K)))
-          (matSmul (-(((i + 1) * i : Nat) : K)) (matPow (repE n K) i)))
-  | 0 => by
-      have hEF := rep_comm_EF n K
-      funext r s; have hrs := congrFun (congrFun hEF r) s
-      simp only [matPow, matOne_mul, matAdd, matSmul] at hrs ⊢
-      push_cast; linear_combination -hrs
-  | i + 1 => by
-      have hFE : matMul (repF n K) (repE n K) =
-          matAdd (matMul (repE n K) (repF n K)) (matSmul (-1) (repH n K)) := by
-        have hEF := rep_comm_EF n K
-        funext r s; have hrs := congrFun (congrFun hEF r) s
-        simp only [matAdd, matSmul] at hrs ⊢; linear_combination -hrs
-      have hpow : matPow (repE n K) (i + 2) = matMul (matPow (repE n K) (i + 1)) (repE n K) := rfl
-      rw [hpow, ← matMul_assoc (repF n K) (matPow (repE n K) (i + 1)) (repE n K),
-        repF_mul_repE_pow n K i, matAdd_mul, matAdd_mul, matSmul_mul, matSmul_mul,
-        matMul_assoc (matPow (repE n K) (i + 1)) (repF n K) (repE n K), hFE,
-        matMul_add, matMul_smul, ← matMul_assoc (matPow (repE n K) (i + 1)) (repE n K) (repF n K),
-        matMul_assoc (matPow (repE n K) i) (repH n K) (repE n K), rep_comm_HE,
-        matMul_add, matMul_smul, ← matMul_assoc (matPow (repE n K) i) (repE n K) (repH n K),
-        matSmul_add, matSmul_smul]
-      change matAdd (matAdd (matMul (matPow (repE n K) (i + 2)) (repF n K))
-          (matSmul (-1) (matMul (matPow (repE n K) (i + 1)) (repH n K))))
-        (matAdd (matAdd (matSmul (-((i + 1 : Nat) : K)) (matMul (matPow (repE n K) (i + 1)) (repH n K)))
-            (matSmul (-((i + 1 : Nat) : K) * 2) (matPow (repE n K) (i + 1))))
-          (matSmul (-(((i + 1) * i : Nat) : K)) (matPow (repE n K) (i + 1)))) =
-        matAdd (matMul (matPow (repE n K) (i + 2)) (repF n K))
-          (matAdd (matSmul (-((i + 2 : Nat) : K)) (matMul (matPow (repE n K) (i + 1)) (repH n K)))
-            (matSmul (-(((i + 2) * (i + 1) : Nat) : K)) (matPow (repE n K) (i + 1))))
-      funext r s
-      simp only [matAdd, matSmul]
-      push_cast; ring
+theorem evalList_Fh (T : Trip R) (c : K) (i m j : Nat) :
+    evalList T (mulPBWFh c i m j) = c • (T.e ^ i * (T.f * T.h ^ m) * T.f ^ j) := by
+  rw [evalList_shape T i (j+1) _ (Fh_shape c i m j), hp_Fh, f_hpow, pow_succ']
+  rw [mul_smul_comm, smul_mul_assoc]; congr 1; simp only [mul_assoc]
 
-private lemma evalPBW_mulByF {K : Type*} [CommRing K] (n : Nat)
-    (l : List (K × Nat × Nat × Nat)) :
-    evalPBW n (mulPBWByF l) = matMul (repF n K) (evalPBW n l) := by
+theorem nsmul_eq_ksmul (k : Nat) (x : R) : k • x = ((k : Nat) : K) • x := by
+  rw [Nat.cast_smul_eq_nsmul]
+
+theorem evalList_F (T : Trip R) (l : List (K × Nat × Nat × Nat)) :
+    evalList T (mulPBWByF l) = T.f * evalList T l := by
   induction l with
-  | nil => simp [mulPBWByF, evalPBW_nil, matMul_zero]
-  | cons hd tl ih =>
-      rcases hd with ⟨c, i, m, j⟩
-      cases i with
-      | zero =>
-          have hcons : mulPBWByF ((c, 0, m, j) :: tl) = mulPBWFh c 0 m j ++ mulPBWByF tl := rfl
-          rw [hcons, evalPBW_append, ih, repF_mul_repH_pow, evalPBW_cons, matMul_add, matMul_smul,
-            matPow, matOne_mul, matOne_mul]
-      | succ i' =>
-          have hcons : mulPBWByF ((c, i' + 1, m, j) :: tl) =
-              (mulPBWFh c (i' + 1) m j ++
-                [(-((i' + 1 : Nat) : K) * c, i', m + 1, j),
-                 (-(((i' + 1) * i' : Nat) : K) * c, i', m, j)]) ++ mulPBWByF tl := rfl
-          rw [hcons, evalPBW_append, evalPBW_append, ih, repF_mul_repH_pow,
-            evalPBW_cons, evalPBW_cons, evalPBW_cons, evalPBW_nil, matAdd_zero,
-            matMul_add, matMul_smul,
-            ← matMul_assoc (repF n K) (matPow (repE n K) (i' + 1)), repF_mul_repE_pow,
-            matAdd_mul, matAdd_mul, matSmul_mul, matSmul_mul,
-            matMul_assoc (matPow (repE n K) (i' + 1)) (repF n K),
-            matMul_assoc (matPow (repE n K) i') (repH n K),
-            ← matMul_assoc (repH n K) (matPow (repH n K) m), ← matPow_succ_left,
-            matSmul_add, matSmul_add, matSmul_smul, matSmul_smul]
-          funext r s; simp only [matAdd, matSmul]; ring
+  | nil => simp [mulPBWByF, evalList]
+  | cons a l ih =>
+    rw [mulPBWByF, List.flatMap_cons, evalList_append, ← mulPBWByF, ih, evalList_cons, mul_add]
+    congr 1
+    obtain ⟨c, i, m, j⟩ := a
+    rcases i with _ | i
+    · simp only [evalList_Fh, mon, pow_zero, one_mul, mul_smul_comm]
+      simp only [mul_assoc]
+    · simp only [evalList_append, evalList_Fh, evalList_cons, evalList_nil, add_zero, mon]
+      rw [mul_smul_comm, show T.f * (T.e^(i+1) * T.h^m * T.f^j) = (T.f * T.e^(i+1)) * T.h^m * T.f^j by
+        simp only [mul_assoc], f_epow]
+      rw [← Nat.cast_smul_eq_nsmul K, ← Nat.cast_smul_eq_nsmul K]
+      simp only [sub_mul, smul_mul_assoc, mul_assoc, pow_succ']
+      module
 
-private lemma evalPBW_iter {K : Type*} [CommRing K] (n : Nat)
-    (step : List (K × Nat × Nat × Nat) → List (K × Nat × Nat × Nat)) (A : Mat (n + 1) K)
-    (hstep : ∀ l, evalPBW n (step l) = matMul A (evalPBW n l)) :
-    ∀ (k : Nat) (l : List (K × Nat × Nat × Nat)),
-      evalPBW n (iterPBW step k l) = matMul (matPow A k) (evalPBW n l)
-  | 0, l => by simp [iterPBW, matPow, matOne_mul]
-  | k + 1, l => by
-      simp only [iterPBW, hstep, evalPBW_iter n step A hstep k l, ← matMul_assoc, ← matPow_succ_left]
+theorem evalList_iter (T : Trip R) (step : List (K × Nat × Nat × Nat) → List (K × Nat × Nat × Nat))
+    (x : R) (hs : ∀ l, evalList T (step l) = x * evalList T l) :
+    ∀ k l, evalList T (iterPBW step k l) = x ^ k * evalList T l
+  | 0, l => by simp [iterPBW]
+  | k + 1, l => by rw [iterPBW, hs, evalList_iter T step x hs k l, pow_succ', mul_assoc]
 
-private lemma evalPBW_mulPBW {K : Type*} [CommRing K] (n : Nat)
-    (u v : List (K × Nat × Nat × Nat)) :
-    evalPBW n (mulPBW u v) = matMul (evalPBW n u) (evalPBW n v) := by
+theorem evalList_mulPBW (T : Trip R) (u v : List (K × Nat × Nat × Nat)) :
+    evalList T (mulPBW u v) = evalList T u * evalList T v := by
   induction u with
-  | nil => simp [mulPBW, evalPBW_nil, matZero_mul]
-  | cons hd tl ih =>
-      rcases hd with ⟨c, i, m, j⟩
-      have hcons : mulPBW ((c, i, m, j) :: tl) v =
-          scalePBW c (iterPBW mulPBWByE i (iterPBW mulPBWByH m (iterPBW mulPBWByF j v))) ++
-          mulPBW tl v := rfl
-      rw [hcons, evalPBW_append, ih, evalPBW_scale,
-        evalPBW_iter n mulPBWByE (repE n K) (evalPBW_mulByE n),
-        evalPBW_iter n mulPBWByH (repH n K) (evalPBW_mulByH n),
-        evalPBW_iter n mulPBWByF (repF n K) (evalPBW_mulByF n),
-        evalPBW_cons, matAdd_mul, matSmul_mul]
-      simp only [matMul_assoc]
+  | nil => simp [mulPBW, evalList]
+  | cons a u ih =>
+    rw [mulPBW, List.flatMap_cons, evalList_append, ← mulPBW, ih, evalList_cons, add_mul]
+    congr 1
+    obtain ⟨c, i, m, j⟩ := a
+    simp only
+    rw [evalList_scale, evalList_iter T _ _ (evalList_E T), evalList_iter T _ _ (evalList_H T),
+      evalList_iter T _ _ (evalList_F T), mon, smul_mul_assoc]
+    simp only [mul_assoc]
 
-private lemma evalPBW_toPBW {K : Type*} [CommRing K] (n : Nat) (x : UExpr K) :
-    evalPBW n (toPBW x) = evalRep n x := by
+theorem evalList_toPBW (T : Trip R) (x : UExpr K) : evalList T (toPBW x) = evalAt T x := by
   induction x with
-  | const c => simp [toPBW, evalPBW_cons, evalPBW_nil, evalRep, matPow, matOne_mul, matAdd_zero]
-  | genE => simp [toPBW, evalPBW_cons, evalPBW_nil, evalRep, matPow, matOne_mul, matMul_one, matOne_smul, matAdd_zero]
-  | genH => simp [toPBW, evalPBW_cons, evalPBW_nil, evalRep, matPow, matOne_mul, matMul_one, matOne_smul, matAdd_zero]
-  | genF => simp [toPBW, evalPBW_cons, evalPBW_nil, evalRep, matPow, matOne_mul, matOne_smul, matAdd_zero]
-  | add x y ihx ihy => simp [toPBW, evalRep, evalPBW_append, ihx, ihy]
-  | neg x ih => simp [toPBW, evalRep, evalPBW_scale, ih, matNeg_eq_smul]
-  | mul x y ihx ihy => simp [toPBW, evalRep, evalPBW_mulPBW, ihx, ihy]
+  | const c => simp [toPBW, evalList, mon, evalAt, Algebra.algebraMap_eq_smul_one]
+  | genE => simp [toPBW, evalList, mon, evalAt]
+  | genH => simp [toPBW, evalList, mon, evalAt]
+  | genF => simp [toPBW, evalList, mon, evalAt]
+  | add x y ihx ihy => rw [toPBW, evalList_append, ihx, ihy]; rfl
+  | neg x ihx => rw [toPBW, evalList_scale, ihx]; simp [evalAt]
+  | mul x y ihx ihy => rw [toPBW, evalList_mulPBW, ihx, ihy]; rfl
 
-private lemma pbwMono_shiftLower {K : Type*} [CommRing K] (n i m j : Nat) (hji : j > i) :
-    ShiftLower 1 (matMul (matPow (repE n K) i)
-      (matMul (matPow (repH n K) m) (matPow (repF n K) j))) := by
-  have hE : ∀ k (r c : Fin (n + 1)), r.val + k ≠ c.val → matPow (repE n K) k r c = 0 := by
-    intro k
-    induction k with
-    | zero =>
-        intro r c hrc; simp only [matPow, matOne]
-        have hne : r ≠ c := by intro h; subst h; omega
-        simp [hne]
-    | succ k ih =>
-        intro r c hrc
-        rw [matPow, matMul]
-        apply finSum_eq_zero; intro t
-        by_cases h1 : t.val + 1 = c.val
-        · rw [ih r t (by omega), zero_mul]
-        · simp [repE, h1]
-  have hH : ∀ k (r c : Fin (n + 1)), r ≠ c → matPow (repH n K) k r c = 0 := by
-    intro k
-    induction k with
-    | zero => intro r c hrc; simp [matPow, matOne, hrc]
-    | succ k ih =>
-        intro r c hrc
-        rw [matPow, matMul]
-        apply finSum_eq_zero; intro t
-        by_cases htc : t = c
-        · subst htc; rw [ih r t hrc, zero_mul]
-        · simp [repH, htc]
-  have hF : ∀ k (r c : Fin (n + 1)), r.val ≠ c.val + k → matPow (repF n K) k r c = 0 := by
-    intro k
-    induction k with
-    | zero =>
-        intro r c hrc; simp only [matPow, matOne]
-        have hne : r ≠ c := by intro h; subst h; omega
-        simp [hne]
-    | succ k ih =>
-        intro r c hrc
-        rw [matPow, matMul]
-        apply finSum_eq_zero; intro t
-        by_cases h1 : t.val = c.val + 1
-        · rw [ih r t (by omega), zero_mul]
-        · simp [repF, h1]
-  intro r c hrc
-  simp only [matMul]
-  apply finSum_eq_zero; intro t₁
-  by_cases h1 : r.val + i = t₁.val
-  · rw [finSum_eq_zero]
-    · ring
-    · intro t₂
-      by_cases h2 : t₁ = t₂
-      · subst h2
-        rw [hF j t₁ c (by omega), mul_zero]
-      · rw [hH m t₁ t₂ h2, zero_mul]
-  · rw [hE i r t₁ h1, zero_mul]
+end PBW
+end OMA.S_mo_347448
+namespace OMA.S_mo_347448
+open Finset
 
-private lemma unstable_imp_nilpotent {K : Type*} [Field K] [CharZero K] (x : UExpr K) :
-    IsUnstable x → IsNilpotent x := by
-  rintro ⟨g, hneg⟩ n
-  let l := toPBW (sl2Act g x)
-  let l' := l.filter (fun (_, i, _, j) => decide (j > i))
-  have heq : pbwEquiv l l' := by
-    intro i m j
-    have hf : ∀ (u : List (K × Nat × Nat × Nat)),
-        coeffOfPBW (u.filter (fun (_, i', _, j') => decide (j' > i'))) i m j =
-        if j > i then coeffOfPBW u i m j else 0 := by
-      intro u
-      induction u with
-      | nil => simp [coeffOfPBW_nil]
-      | cons hd tl ih =>
-          rcases hd with ⟨c, i', m', j'⟩
-          by_cases hji' : j' > i'
-          · have ht : decide (j' > i') = true := by simp [hji']
-            rw [List.filter_cons, if_pos ht, coeffOfPBW_cons, coeffOfPBW_cons, ih]
-            by_cases hji : j > i
-            · simp only [if_pos hji]
-            · have hne : ¬ (i' = i ∧ m' = m ∧ j' = j) := by
-                rintro ⟨rfl, rfl, rfl⟩; exact hji hji'
-              simp only [if_neg hji, if_neg hne, zero_add]
-          · have hf' : decide (j' > i') = false := by simp [hji']
-            rw [List.filter_cons, if_neg (by simp [hf']), ih, coeffOfPBW_cons]
-            by_cases hji : j > i
-            · have hne : ¬ (i' = i ∧ m' = m ∧ j' = j) := by
-                rintro ⟨rfl, rfl, rfl⟩; exact hji' hji
-              simp only [if_pos hji, if_neg hne, zero_add]
-            · simp only [if_neg hji]
-    rw [hf]
-    by_cases hji : j > i
-    · rw [if_pos hji]
-    · rw [if_neg hji]
-      exact hneg i m j hji
-  have hlow : ShiftLower 1 (evalRep n (sl2Act g x)) := by
-    rw [← evalPBW_toPBW n (sl2Act g x), evalPBW_congr n heq]
-    have hfold : ∀ (u : List (K × Nat × Nat × Nat)),
-        (∀ t ∈ u, t.2.2.2 > t.2.1) → ShiftLower 1 (evalPBW n u) := by
-      intro u hu
-      induction u with
-      | nil => intro i j _; rfl
-      | cons hd tl ih =>
-          rcases hd with ⟨c, i, m, j⟩
-          have h1 := hu _ (List.mem_cons_self ..)
-          have h2 := ih (fun t ht => hu t (List.mem_cons_of_mem _ ht))
-          exact shiftLower_add (shiftLower_smul (pbwMono_shiftLower n i m j h1)) h2
-    exact hfold l' (fun t ht => by
-      simp only [l', List.mem_filter, decide_eq_true_eq] at ht
-      exact ht.2)
-  have hnilp_g : matPow (evalRep n (sl2Act g x)) (n + 1) = matZero :=
-    shiftLower_nilpotent hlow
-  obtain ⟨P, Q, hPQ, hQP, hconj⟩ := sl2_conj_rep (K := K) n g
-  refine ⟨n + 1, ?_⟩
-  have hx : evalRep n x = matMul (matMul Q (evalRep n (sl2Act g x))) P := by
-    rw [hconj x, ← matMul_assoc Q (matMul P (evalRep n x)) Q, ← matMul_assoc Q P (evalRep n x),
-      hQP, matOne_mul, matMul_assoc, hQP, matMul_one]
-  rw [hx, matPow_conj Q P _ hQP hPQ, hnilp_g, matMul_zero, matZero_mul]
+section Box
+variable {K : Type*} [CommRing K] {R : Type*} [Ring R] [Algebra K R]
 
+def box (b : Nat) : Finset (Nat × Nat × Nat) := range b ×ˢ (range b ×ˢ range b)
 
-/-! ## Section 3B: Nilpotent Trace Vanishing and PBW-SL2 Compatibility -/
+def boxSum (T : Trip R) (c : Nat → Nat → Nat → K) (b : Nat) : R :=
+  ∑ t ∈ box b, c t.1 t.2.1 t.2.2 • mon T t.1 t.2.1 t.2.2
 
-private def skipIdx {d : Nat} (i₀ : Fin (d + 1)) (j : Fin d) : Fin (d + 1) :=
-  if h : j.val < i₀.val then ⟨j.val, by omega⟩ else ⟨j.val + 1, by omega⟩
+theorem coeffOfPBW_cons (a : K × Nat × Nat × Nat) (l : List (K × Nat × Nat × Nat)) (i m j : Nat) :
+    coeffOfPBW (a :: l) i m j =
+      (if (a.2.1, a.2.2.1, a.2.2.2) = (i, m, j) then a.1 else 0) + coeffOfPBW l i m j := by
+  obtain ⟨c, i', m', j'⟩ := a
+  simp only [coeffOfPBW, List.foldr_cons, Prod.mk.injEq]
+  split_ifs <;> simp
 
-private lemma skipIdx_ne {d : Nat} (i₀ : Fin (d + 1)) (j : Fin d) : skipIdx i₀ j ≠ i₀ := by
-  intro h
-  have hv := congrArg Fin.val h
-  simp only [skipIdx] at hv
-  split_ifs at hv <;> dsimp at hv <;> omega
+theorem coeffOfPBW_nil (i m j : Nat) : coeffOfPBW ([] : List (K × Nat × Nat × Nat)) i m j = 0 := rfl
 
-private lemma skipIdx_injective {d : Nat} (i₀ : Fin (d + 1)) {j₁ j₂ : Fin d}
-    (h : skipIdx i₀ j₁ = skipIdx i₀ j₂) : j₁ = j₂ := by
-  have hv := congrArg Fin.val h
-  simp only [skipIdx] at hv
-  apply Fin.ext
-  split_ifs at hv <;> dsimp at hv <;> omega
+def InB (b : Nat) (l : List (K × Nat × Nat × Nat)) : Prop :=
+  ∀ a ∈ l, a.2.1 < b ∧ a.2.2.1 < b ∧ a.2.2.2 < b
 
-private lemma exists_skipIdx_eq {d : Nat} {i₀ r : Fin (d + 1)} (hr : r ≠ i₀) :
-    ∃ j : Fin d, skipIdx i₀ j = r := by
-  have hne : r.val ≠ i₀.val := fun h => hr (Fin.ext h)
-  by_cases hlt : r.val < i₀.val
-  · refine ⟨⟨r.val, by omega⟩, ?_⟩
-    apply Fin.ext; simp [skipIdx, hlt]
-  · refine ⟨⟨r.val - 1, by omega⟩, ?_⟩
-    apply Fin.ext
-    have hnot : ¬ (r.val - 1 < i₀.val) := by omega
-    simp only [skipIdx, hnot, ↓reduceDIte]
-    omega
+theorem exists_InB : ∀ (l : List (K × Nat × Nat × Nat)), ∃ b, InB b l
+  | [] => ⟨0, by simp [InB]⟩
+  | a :: l => by
+    obtain ⟨b, hb⟩ := exists_InB l
+    refine ⟨max b (a.2.1 + a.2.2.1 + a.2.2.2 + 1), ?_⟩
+    intro x hx
+    rcases List.mem_cons.mp hx with h | h
+    · subst h; omega
+    · have := hb x h; omega
 
-private lemma finSum_split {K : Type*} [CommRing K] :
-    ∀ {d : Nat} (i₀ : Fin (d + 1)) (f : Fin (d + 1) → K),
-      finSum f = f i₀ + finSum (fun j : Fin d => f (skipIdx i₀ j))
-  | 0, i₀, f => by
-      have hi : i₀ = 0 := Fin.ext (by omega)
-      subst hi
-      simp [finSum]
-  | d + 1, i₀, f => by
-      refine Fin.lastCases ?_ ?_ i₀
-      · have h1 : ∀ j : Fin (d + 1), skipIdx (Fin.last (d + 1)) j = j.castSucc := by
-          intro j; apply Fin.ext
-          simp only [skipIdx, Fin.val_last, j.isLt, ↓reduceDIte, Fin.val_castSucc]
-        rw [finSum, finSum_congr (fun j => congrArg f (h1 j))]
-        ring
-      · intro b
-        have hlast : skipIdx b.castSucc (Fin.last d) = Fin.last (d + 1) := by
-          apply Fin.ext
-          have hnot : ¬ (d < b.val) := by omega
-          simp only [skipIdx, Fin.val_last, Fin.val_castSucc, hnot, ↓reduceDIte]
-        have hcast : ∀ j : Fin d, skipIdx b.castSucc j.castSucc = (skipIdx b j).castSucc := by
-          intro j; apply Fin.ext
-          simp only [skipIdx, Fin.val_castSucc]
-          split_ifs <;> rfl
-        conv_lhs => rw [finSum]
-        conv_rhs => rw [finSum]
-        rw [hlast, finSum_congr (fun j => congrArg f (hcast j)),
-          finSum_split b (fun i => f i.castSucc)]
-        ring
+theorem InB_mono {b b' : Nat} (hb : b ≤ b') {l : List (K × Nat × Nat × Nat)} (h : InB b l) : InB b' l :=
+  fun a ha => by have := h a ha; omega
 
-private lemma matTrace_mul_comm {K : Type*} [CommRing K] {d : Nat} (A B : Mat d K) :
-    matTrace (matMul A B) = matTrace (matMul B A) := by
-  simp only [matTrace, matMul]
-  rw [finSum_comm]
-  apply finSum_congr; intro i
-  apply finSum_congr; intro j
-  ring
+theorem coeff_out (b : Nat) : ∀ (l : List (K × Nat × Nat × Nat)), InB b l →
+    ∀ i m j, ¬ (i < b ∧ m < b ∧ j < b) → coeffOfPBW l i m j = 0
+  | [], _, _, _, _, _ => rfl
+  | a :: l, h, i, m, j, hn => by
+    rw [coeffOfPBW_cons, coeff_out b l (fun x hx => h x (List.mem_cons_of_mem a hx)) i m j hn]
+    have := h a List.mem_cons_self
+    rw [if_neg]; · simp
+    intro he; simp only [Prod.mk.injEq] at he; omega
 
-private lemma matPow_mul {K : Type*} [CommRing K] {d : Nat} (A : Mat d K) (a : Nat) :
-    ∀ b : Nat, matPow A (a * b) = matPow (matPow A a) b
-  | 0 => by simp [matPow]
-  | b + 1 => by
-      rw [Nat.mul_succ, matPow_add, matPow, matPow_mul A a b]
+theorem evalList_box (T : Trip R) (b : Nat) : ∀ (l : List (K × Nat × Nat × Nat)), InB b l →
+    evalList T l = boxSum T (coeffOfPBW l) b
+  | [], _ => by simp [evalList, boxSum, coeffOfPBW_nil]
+  | a :: l, h => by
+    rw [evalList_cons, evalList_box T b l (fun x hx => h x (List.mem_cons_of_mem a hx))]
+    simp only [boxSum, coeffOfPBW_cons, add_smul, sum_add_distrib]
+    congr 1
+    have ha := h a List.mem_cons_self
+    simp only [ite_smul, zero_smul]
+    rw [Finset.sum_ite_eq (box b) (a.2.1, a.2.2.1, a.2.2.2)]
+    rw [if_pos (by simp [box]; omega)]
 
-private lemma matPow_zero_of_pos {K : Type*} [CommRing K] {d : Nat} {r : Nat} (hr : 1 ≤ r) :
-    matPow (matZero (d := d) (K := K)) r = matZero := by
-  cases r with
-  | zero => omega
-  | succ r' => rw [matPow, matMul_zero]
+/-- PBW representation of evaluations -/
+theorem evalAt_box (T : Trip R) (x : UExpr K) (b : Nat) (hb : InB b (toPBW x)) :
+    evalAt T x = boxSum T (pbwCoeff x) b := by
+  rw [← evalList_toPBW, evalList_box T b _ hb]; rfl
 
-private lemma exists_kernel_vec_of_nilpotent {K : Type*} [Field K] {d : Nat}
-    (A : Mat (d + 1) K) :
-    ∀ k : Nat, matPow A k = matZero →
-      ∃ v : Fin (d + 1) → K, (∃ i, v i ≠ 0) ∧
-        ∀ r, finSum (fun c => A r c * v c) = 0
-  | 0, h => by
-      have h0 := congrFun (congrFun h 0) 0
-      simp [matPow, matOne, matZero] at h0
-  | k + 1, h => by
-      by_cases hk : matPow A k = matZero
-      · exact exists_kernel_vec_of_nilpotent A k hk
-      · have hne : ∃ i j : Fin (d + 1), matPow A k i j ≠ 0 := by
-          by_contra hall
-          push Not at hall
-          apply hk; funext i j; exact hall i j
-        rcases hne with ⟨i, j, hij⟩
-        refine ⟨fun r => matPow A k r j, ⟨i, hij⟩, ?_⟩
-        intro r
-        have hmul : matMul A (matPow A k) = matZero := by
-          rw [← matPow_succ_left]; exact h
-        exact congrFun (congrFun hmul r) j
+theorem boxSum_mono (T : Trip R) (c : Nat → Nat → Nat → K) {b b' : Nat} (hb : b ≤ b')
+    (hc : ∀ i m j, ¬ (i < b ∧ m < b ∧ j < b) → c i m j = 0) :
+    boxSum T c b = boxSum T c b' := by
+  unfold boxSum
+  apply Finset.sum_subset
+  · intro t ht; simp [box] at ht ⊢; omega
+  · intro t _ ht
+    rw [hc, zero_smul]
+    simpa [box] using ht
 
-private lemma matTrace_eq_zero_of_nilpotent {K : Type*} [Field K] :
-    ∀ {d : Nat} (A : Mat d K) (k : Nat), matPow A k = matZero → matTrace A = 0
-  | 0, _, _, _ => rfl
-  | d + 1, A, k, hnil => by
-      obtain ⟨v, ⟨i₀, hi₀⟩, hAv⟩ := exists_kernel_vec_of_nilpotent A k hnil
-      let u : Fin (d + 1) → K := fun r => v r / v i₀
-      have hui₀ : u i₀ = 1 := div_self hi₀
-      have hAu : ∀ r, finSum (fun c => A r c * u c) = 0 := by
-        intro r
-        have h1 : finSum (fun c => A r c * u c) =
-            finSum (fun c => A r c * v c) * (v i₀)⁻¹ := by
-          rw [← finSum_mul_right]
-          apply finSum_congr; intro c; simp only [u, div_eq_mul_inv]; ring
-        rw [h1, hAv r, zero_mul]
-      let P : Mat (d + 1) K := fun r c => if c = i₀ then u r else if r = c then 1 else 0
-      let Q : Mat (d + 1) K := fun r c =>
-        if c = i₀ then (if r = i₀ then 1 else -u r) else if r = c then 1 else 0
-      have hPQ : matMul P Q = matOne := by
-        funext r c
-        simp only [matMul, matOne]
-        by_cases hc : c = i₀
-        · subst c
-          rw [finSum_split i₀]
-          have hrest : finSum (fun j : Fin d => P r (skipIdx i₀ j) * Q (skipIdx i₀ j) i₀) =
-              if r = i₀ then 0 else -u r := by
-            by_cases hr : r = i₀
-            · subst r
-              rw [if_pos rfl]
-              apply finSum_eq_zero; intro j
-              have hne : skipIdx i₀ j ≠ i₀ := skipIdx_ne i₀ j
-              simp [P, hne, hne.symm]
-            · rw [if_neg hr]
-              obtain ⟨j₀, hj₀⟩ := exists_skipIdx_eq hr
-              have hcongr : ∀ j : Fin d,
-                  P r (skipIdx i₀ j) * Q (skipIdx i₀ j) i₀ =
-                  if j = j₀ then -u r else 0 := by
-                intro j
-                have hne : skipIdx i₀ j ≠ i₀ := skipIdx_ne i₀ j
-                by_cases hj : j = j₀
-                · subst hj; rw [hj₀]; simp [P, Q, hr]
-                · have hne2 : r ≠ skipIdx i₀ j := by
-                    intro heq; apply hj; exact skipIdx_injective i₀ (hj₀.trans heq).symm
-                  simp [P, Q, hne, hne2, hj]
-              rw [finSum_congr hcongr, finSum_ite_eq j₀]
-          rw [hrest]
-          by_cases hr : r = i₀
-          · subst r; simp [P, Q, hui₀]
-          · simp [P, Q, hr]
-        · have hcongr : ∀ t : Fin (d + 1), P r t * Q t c = if t = c then P r c else 0 := by
-            intro t
-            by_cases ht : t = c
-            · subst ht; simp [Q, hc]
-            · simp [Q, hc, ht]
-          rw [finSum_congr hcongr, finSum_ite_eq c]
-          simp [P, hc]
-      have hQP : matMul Q P = matOne := by
-        funext r c
-        simp only [matMul, matOne]
-        by_cases hc : c = i₀
-        · subst c
-          rw [finSum_split i₀]
-          have hrest : finSum (fun j : Fin d => Q r (skipIdx i₀ j) * P (skipIdx i₀ j) i₀) =
-              if r = i₀ then 0 else u r := by
-            by_cases hr : r = i₀
-            · subst r
-              rw [if_pos rfl]
-              apply finSum_eq_zero; intro j
-              have hne : skipIdx i₀ j ≠ i₀ := skipIdx_ne i₀ j
-              simp [Q, hne, hne.symm]
-            · rw [if_neg hr]
-              obtain ⟨j₀, hj₀⟩ := exists_skipIdx_eq hr
-              have hcongr : ∀ j : Fin d,
-                  Q r (skipIdx i₀ j) * P (skipIdx i₀ j) i₀ =
-                  if j = j₀ then u r else 0 := by
-                intro j
-                have hne : skipIdx i₀ j ≠ i₀ := skipIdx_ne i₀ j
-                by_cases hj : j = j₀
-                · subst hj; rw [hj₀]; simp [P, Q, hr]
-                · have hne2 : r ≠ skipIdx i₀ j := by
-                    intro heq; apply hj; exact skipIdx_injective i₀ (hj₀.trans heq).symm
-                  simp [P, Q, hne, hne2, hj]
-              rw [finSum_congr hcongr, finSum_ite_eq j₀]
-          rw [hrest]
-          by_cases hr : r = i₀
-          · subst r; simp [P, Q, hui₀]
-          · simp [P, Q, hr, hui₀]
-        · have hcongr : ∀ t : Fin (d + 1), Q r t * P t c = if t = c then Q r c else 0 := by
-            intro t
-            by_cases ht : t = c
-            · subst ht; simp [P, hc]
-            · simp [P, hc, ht]
-          rw [finSum_congr hcongr, finSum_ite_eq c]
-          simp [Q, hc]
-      let B : Mat (d + 1) K := matMul (matMul Q A) P
-      have hBcol : ∀ r, B r i₀ = 0 := by
-        intro r
-        have hAP : ∀ t, matMul A P t i₀ = 0 := by
-          intro t; simp only [matMul, P, ↓reduceIte]; exact hAu t
-        have hBass : B = matMul Q (matMul A P) := matMul_assoc Q A P
-        rw [hBass, matMul]
-        apply finSum_eq_zero; intro t
-        rw [hAP t, mul_zero]
-      have hBnil : matPow B k = matZero := by
-        rw [matPow_conj Q P A hQP hPQ, hnil, matMul_zero, matZero_mul]
-      let B' : Mat d K := fun r c => B (skipIdx i₀ r) (skipIdx i₀ c)
-      have hBpow : ∀ m (r c : Fin d),
-          matPow B m (skipIdx i₀ r) (skipIdx i₀ c) = matPow B' m r c := by
-        intro m
-        induction m with
-        | zero =>
-            intro r c
-            simp only [matPow, matOne]
-            by_cases hrc : r = c
-            · subst hrc; simp
-            · have hne : skipIdx i₀ r ≠ skipIdx i₀ c := fun h => hrc (skipIdx_injective i₀ h)
-              simp [hrc, hne]
-        | succ m ih =>
-            intro r c
-            rw [matPow_succ_left, matPow_succ_left, matMul, matMul, finSum_split i₀]
-            rw [hBcol (skipIdx i₀ r), zero_mul, zero_add]
-            apply finSum_congr; intro t
-            rw [ih t c]
-      have hB'nil : matPow B' k = matZero := by
-        funext r c
-        rw [← hBpow k r c, hBnil]
-        rfl
-      have htrB' : matTrace B' = 0 := matTrace_eq_zero_of_nilpotent B' k hB'nil
-      have htrB : matTrace B = matTrace B' := by
-        simp only [matTrace]
-        rw [finSum_split i₀, hBcol i₀, zero_add]
-      have htrAB : matTrace A = matTrace B := by
-        calc matTrace A = matTrace (matMul A matOne) := by rw [matMul_one]
-          _ = matTrace (matMul A (matMul P Q)) := by rw [hPQ]
-          _ = matTrace (matMul (matMul A P) Q) := by rw [matMul_assoc]
-          _ = matTrace (matMul Q (matMul A P)) := matTrace_mul_comm _ _
-          _ = matTrace B := by simp only [B, matMul_assoc]
-      rw [htrAB, htrB, htrB']
+theorem boxSum_sub (T : Trip R) (c d : Nat → Nat → Nat → K) (b : Nat) :
+    boxSum T c b - boxSum T d b = boxSum T (fun i m j => c i m j - d i m j) b := by
+  simp only [boxSum, ← sum_sub_distrib, sub_smul]
 
-private lemma matTrace_pow_eq_zero_of_nilpotent {K : Type*} [Field K]
-    {d : Nat} (A : Mat d K) (k r : Nat) (hr : 1 ≤ r) (h : matPow A k = matZero) :
-    matTrace (matPow A r) = 0 := by
-  apply matTrace_eq_zero_of_nilpotent (matPow A r) k
-  rw [← matPow_mul, Nat.mul_comm, matPow_mul, h, matPow_zero_of_pos hr]
+end Box
 
-private def evalPoly {K : Type*} [CommRing K] (f : Nat → K) : Nat → K → K
-  | 0, _ => f 0
-  | D + 1, x => evalPoly f D x + f (D + 1) * x ^ (D + 1)
+section Faithful
+variable {K : Type*} [Field K] [CharZero K]
 
-private def geomSum {K : Type*} [CommRing K] (x x₀ : K) : Nat → K
-  | 0 => 1
-  | k + 1 => geomSum x x₀ k * x₀ + x ^ (k + 1)
+def Pc (n k i : Nat) : Nat := ∏ l ∈ range i, ((k - l) * (n + 1 - (k - l)))
 
-private lemma mul_geomSum {K : Type*} [CommRing K] (x x₀ : K) :
-    ∀ k : Nat, (x - x₀) * geomSum x x₀ k = x ^ (k + 1) - x₀ ^ (k + 1)
-  | 0 => by simp [geomSum]
-  | k + 1 => by
-      simp only [geomSum]
-      have ih := mul_geomSum x x₀ k
-      linear_combination x₀ * ih
+theorem Fpow_bv (n : Nat) : ∀ (j k : Nat), ((Fm n) ^ j).mulVec (bv (K := K) n k) = bv n (k + j)
+  | 0, k => by simp
+  | j + 1, k => by
+    rw [pow_succ, ← Matrix.mulVec_mulVec, Fm_bv, Fpow_bv n j (k+1)]; congr 1; omega
 
-private def polyDivSub {K : Type*} [CommRing K] (f : Nat → K) (x₀ : K) : Nat → Nat → K
-  | 0, _ => f 1
-  | D + 1, t => (if t ≤ D then polyDivSub f x₀ D t else 0) + f (D + 2) * x₀ ^ (D + 1 - t)
+theorem Hpow_bv (n : Nat) : ∀ (m k : Nat), ((Hm n) ^ m).mulVec (bv (K := K) n k) =
+    ((n : K) - 2 * (k : K)) ^ m • bv n k
+  | 0, k => by simp
+  | m + 1, k => by
+    rw [pow_succ, ← Matrix.mulVec_mulVec, Hm_bv, Matrix.mulVec_smul, Hpow_bv n m k, smul_smul, pow_succ,
+      mul_comm]
 
-private lemma evalPoly_congr {K : Type*} [CommRing K] {f g : Nat → K} :
-    ∀ (D : Nat) (x : K), (∀ k ≤ D, f k = g k) → evalPoly f D x = evalPoly g D x
-  | 0, _, h => h 0 (Nat.le_refl 0)
-  | D + 1, x, h => by
-      simp only [evalPoly]
-      rw [evalPoly_congr D x (fun k hk => h k (Nat.le_succ_of_le hk)), h (D + 1) (Nat.le_refl _)]
+theorem Epow_bv (n : Nat) : ∀ (i k : Nat), ((Em n) ^ i).mulVec (bv (K := K) n k) =
+    ((Pc n k i : Nat) : K) • bv n (k - i)
+  | 0, k => by simp [Pc]
+  | i + 1, k => by
+    rw [pow_succ, ← Matrix.mulVec_mulVec, Em_bv, Matrix.mulVec_smul, Epow_bv n i (k-1), smul_smul]
+    congr 1
+    · rw [← Nat.cast_mul]; congr 1
+      simp only [Pc]; rw [prod_range_succ', mul_comm]
+      congr 1
+      · apply prod_congr rfl; intro l _; rw [show k - (l + 1) = k - 1 - l by omega]
+    · congr 1; omega
 
-private lemma evalPoly_add {K : Type*} [CommRing K] (f g : Nat → K) :
-    ∀ (D : Nat) (x : K), evalPoly (fun k => f k + g k) D x = evalPoly f D x + evalPoly g D x
-  | 0, _ => rfl
-  | D + 1, x => by simp only [evalPoly, evalPoly_add f g D x]; ring
+theorem Pc_zero_of_lt (n k i : Nat) (h : k < i) : Pc n k i = 0 := by
+  unfold Pc
+  apply prod_eq_zero (mem_range.mpr h)
+  simp
 
-private lemma evalPoly_geom {K : Type*} [CommRing K] (c x₀ : K) :
-    ∀ (D : Nat) (x : K),
-      evalPoly (fun t => c * x₀ ^ (D - t)) D x = c * geomSum x x₀ D
-  | 0, x => by simp [evalPoly, geomSum]
-  | D + 1, x => by
-      simp only [evalPoly, geomSum, Nat.sub_self, pow_zero, mul_one]
-      have hcongr : evalPoly (fun t => c * x₀ ^ (D + 1 - t)) D x =
-          evalPoly (fun t => (c * x₀) * x₀ ^ (D - t)) D x := by
-        apply evalPoly_congr; intro k hk
-        have hsub : D + 1 - k = (D - k) + 1 := by omega
-        rw [hsub, pow_succ]; ring
-      rw [hcongr, evalPoly_geom (c * x₀) x₀ D x]
-      ring
+theorem Pc_zero_of_big (n k i : Nat) (hi : 0 < i) (h : n < k) : Pc n k i = 0 := by
+  unfold Pc
+  apply prod_eq_zero (mem_range.mpr hi)
+  simp; omega
 
-private lemma mul_evalPoly_divSub {K : Type*} [CommRing K] (f : Nat → K) (x₀ : K) :
-    ∀ (D : Nat) (x : K),
-      (x - x₀) * evalPoly (polyDivSub f x₀ D) D x = evalPoly f (D + 1) x - evalPoly f (D + 1) x₀
-  | 0, x => by simp [evalPoly, polyDivSub]; ring
-  | D + 1, x => by
-      have hsplit : evalPoly (polyDivSub f x₀ (D + 1)) (D + 1) x =
-          evalPoly (fun t => if t ≤ D then polyDivSub f x₀ D t else 0) (D + 1) x +
-          evalPoly (fun t => f (D + 2) * x₀ ^ (D + 1 - t)) (D + 1) x :=
-        evalPoly_add _ _ (D + 1) x
-      have hleft : evalPoly (fun t => if t ≤ D then polyDivSub f x₀ D t else 0) (D + 1) x =
-          evalPoly (polyDivSub f x₀ D) D x := by
-        simp only [evalPoly, show ¬ (D + 1 ≤ D) by omega, ↓reduceIte, zero_mul, add_zero]
-        apply evalPoly_congr; intro k hk; simp [hk]
-      rw [hsplit, hleft, evalPoly_geom, mul_add, mul_evalPoly_divSub f x₀ D x,
-        ← mul_assoc, mul_comm (x - x₀) (f (D + 2)), mul_assoc, mul_geomSum]
-      simp only [evalPoly]; ring
+theorem Pc_ne_zero (n i : Nat) (h : i ≤ n) : Pc n n i ≠ 0 := by
+  unfold Pc
+  rw [prod_ne_zero_iff]
+  intro l hl
+  simp at hl
+  apply Nat.mul_ne_zero <;> omega
 
-private lemma evalPoly_eq_zero_of_infinite {K : Type*} [Field K] [CharZero K] :
-    ∀ (D : Nat) (f : Nat → K) (N : Nat),
-      (∀ n : Nat, N ≤ n → evalPoly f D (-(n : K)) = 0) →
-      ∀ k ≤ D, f k = 0
-  | 0, f, N, h, k, hk => by
-      have hk0 : k = 0 := by omega
-      subst hk0
-      exact h N (Nat.le_refl N)
-  | D + 1, f, N, h, k, hk => by
-      let x₀ : K := -(N : K)
-      have hx₀ : evalPoly f (D + 1) x₀ = 0 := h N (Nat.le_refl N)
-      have hdiv : ∀ n : Nat, N + 1 ≤ n → evalPoly (polyDivSub f x₀ D) D (-(n : K)) = 0 := by
-        intro n hn
-        have hmul := mul_evalPoly_divSub f x₀ D (-(n : K))
-        rw [h n (by omega), hx₀, sub_self] at hmul
-        have hne : (-(n : K) - x₀) ≠ 0 := by
-          intro heq
-          have hcast : (n : K) = (N : K) := by
-            simp only [x₀] at heq; linear_combination -heq
-          have hnat : n = N := Nat.cast_injective hcast
-          omega
-        exact (mul_eq_zero.mp hmul).resolve_left hne
-      have hlead : f (D + 1) = 0 := by
-        have hD := evalPoly_eq_zero_of_infinite D (polyDivSub f x₀ D) (N + 1) hdiv D (Nat.le_refl D)
-        cases D with
-        | zero => exact hD
-        | succ D' =>
-            simp only [polyDivSub, show ¬ (D' + 1 ≤ D') by omega, ↓reduceIte, zero_add,
-              Nat.sub_self, pow_zero, mul_one] at hD
-            exact hD
-      by_cases hkD : k = D + 1
-      · rw [hkD]; exact hlead
-      · apply evalPoly_eq_zero_of_infinite D f N
-        · intro n hn
-          have h1 := h n hn
-          simp only [evalPoly, hlead, zero_mul, add_zero] at h1
-          exact h1
+theorem mon_bv (n i m j s : Nat) : (mon (stdTrip K n) i m j).mulVec (bv n s) =
+    (((Pc n (s + j) i : Nat) : K) * ((n : K) - 2 * ((s + j : Nat) : K)) ^ m) • bv n (s + j - i) := by
+  simp only [mon, stdTrip]
+  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, Fpow_bv, Hpow_bv, Matrix.mulVec_smul, Epow_bv,
+    smul_smul, mul_comm]
+
+theorem poly_vanish (a : Nat → K) (b s0 j0 : Nat)
+    (h : ∀ s, s0 ≤ s → ∑ m ∈ range b, a m * (-(((s + j0 : Nat)) : K)) ^ m = 0) :
+    ∀ m, m < b → a m = 0 := by
+  let p : Polynomial K := ∑ m ∈ range b, Polynomial.C (a m) * Polynomial.X ^ m
+  have hroot : ∀ s, s0 ≤ s → p.IsRoot (-(((s + j0 : Nat)) : K)) := by
+    intro s hs
+    simp only [p, Polynomial.IsRoot, Polynomial.eval_finsetSum, Polynomial.eval_mul,
+      Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X]
+    exact h s hs
+  have hp : p = 0 := by
+    apply Polynomial.eq_zero_of_infinite_isRoot
+    apply Set.infinite_of_injective_forall_mem (f := fun s : {s : Nat // s0 ≤ s} => -(((s.1 + j0 : Nat)) : K))
+    · intro x y hxy
+      simp only [neg_inj, Nat.cast_inj] at hxy
+      exact Subtype.ext (by omega)
+    · intro x; exact hroot x.1 x.2
+  intro m hm
+  have := congrArg (fun q => Polynomial.coeff q m) hp
+  simp only [p, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow, Polynomial.coeff_zero] at this
+  rw [Finset.sum_eq_single m] at this
+  · simpa using this
+  · intro k _ hk; simp [Ne.symm hk]
+  · intro hm'; exact absurd (mem_range.mpr hm) hm'
+
+theorem bv_apply (n k : Nat) (r : Fin (n+1)) : bv (K := K) n k r = if r.val = k then 1 else 0 := rfl
+
+theorem comp_formula (n s r : Nat) (hr : r < n + 1) (i m j : Nat) :
+    ((mon (stdTrip K n) i m j).mulVec (bv n s)) ⟨r, hr⟩ =
+      ((Pc n (s + j) i : Nat) : K) * ((n : K) - 2 * ((s + j : Nat) : K)) ^ m *
+        (if r = s + j - i then 1 else 0) := by
+  rw [mon_bv, Pi.smul_apply, bv_apply, smul_eq_mul]
+
+theorem boxSum_comp (c : Nat → Nat → Nat → K) (b n s r : Nat) (hr : r < n + 1) :
+    ((boxSum (stdTrip K n) c b).mulVec (bv n s)) ⟨r, hr⟩ =
+      ∑ i ∈ range b, ∑ m ∈ range b, ∑ j ∈ range b, c i m j *
+        (((Pc n (s + j) i : Nat) : K) * ((n : K) - 2 * ((s + j : Nat) : K)) ^ m *
+          (if r = s + j - i then 1 else 0)) := by
+  simp only [boxSum, Matrix.sum_mulVec, Matrix.smul_mulVec, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+    comp_formula]
+  simp only [box, Finset.sum_product]
+
+theorem faithful (c : Nat → Nat → Nat → K) (b : Nat)
+    (h : ∀ n, boxSum (stdTrip K n) c b = 0) :
+    ∀ i m j, i < b → m < b → j < b → c i m j = 0 := by
+  intro i0 m0 j0
+  induction j0 using Nat.strong_induction_on generalizing i0 m0 with
+  | _ j0 ih =>
+  intro hi0 hm0 hj0
+  revert m0
+  apply poly_vanish (fun m => c i0 m j0) b i0 j0 _
+  intro s hs
+  have hv := congrArg (fun M => (M.mulVec (bv (s + j0) s)) ⟨s + j0 - i0, by omega⟩) (h (s + j0))
+  simp only [Matrix.zero_mulVec, Pi.zero_apply] at hv
+  rw [boxSum_comp] at hv
+  rw [Finset.sum_eq_single i0] at hv
+  · have key : ∀ m ∈ range b, ∑ j ∈ range b, c i0 m j * (((Pc (s + j0) (s + j) i0 : Nat) : K) *
+        (((s + j0 : Nat) : K) - 2 * (((s + j : Nat)) : K)) ^ m *
+        (if s + j0 - i0 = s + j - i0 then (1 : K) else 0)) =
+        c i0 m j0 * (((Pc (s + j0) (s + j0) i0 : Nat) : K)) * (-(((s + j0 : Nat)) : K)) ^ m := by
+      intro m hm
+      rw [Finset.sum_eq_single j0]
+      · rw [if_pos rfl]; push_cast; ring
+      · intro j hj hne
+        rcases lt_or_gt_of_ne hne with hlt | hgt
+        · rw [ih j hlt i0 m hi0 (by simpa using hm) (by simpa using hj)]; ring
+        · rcases Nat.eq_zero_or_pos i0 with hz | hz
+          · subst hz; rw [if_neg (by omega)]; ring
+          · rw [Pc_zero_of_big _ _ _ hz (by omega)]; push_cast; ring
+      · intro hj; exact absurd (mem_range.mpr hj0) hj
+    rw [Finset.sum_congr rfl key] at hv
+    have hP : ((Pc (s + j0) (s + j0) i0 : Nat) : K) ≠ 0 := by
+      exact_mod_cast Pc_ne_zero _ _ (by omega)
+    have : (∑ m ∈ range b, c i0 m j0 * (-(((s + j0 : Nat)) : K)) ^ m) *
+        ((Pc (s + j0) (s + j0) i0 : Nat) : K) = 0 := by
+      rw [sum_mul, ← hv]; apply sum_congr rfl; intro m _; ring
+    rcases mul_eq_zero.mp this with h1 | h1
+    · exact h1
+    · exact absurd h1 hP
+  · intro i hi hne
+    apply Finset.sum_eq_zero; intro m hm
+    apply Finset.sum_eq_zero; intro j hj
+    by_cases hr : s + j0 - i0 = s + j - i
+    · rcases lt_trichotomy j j0 with hlt | heq | hgt
+      · rw [ih j hlt i m (by simpa using hi) (by simpa using hm) (by simpa using hj)]; ring
+      · by_cases hle : i ≤ s + j
+        · exact absurd (by omega) hne
+        · rw [Pc_zero_of_lt _ _ _ (by omega)]; push_cast; ring
+      · rcases Nat.eq_zero_or_pos i with hz | hz
         · omega
+        · rw [Pc_zero_of_big _ _ _ hz (by omega)]; push_cast; ring
+    · rw [if_neg hr]; ring
+  · intro hi; exact absurd (mem_range.mpr hi0) hi
 
-private lemma repF_pow_entry {K : Type*} [CommRing K] (n : Nat) :
-    ∀ (j : Nat) (r c : Fin (n + 1)),
-      matPow (repF n K) j r c = if r.val = c.val + j then 1 else 0
-  | 0, r, c => by
-      simp only [matPow, matOne, Nat.add_zero]
-      by_cases h : r = c
-      · subst h; simp
-      · have hv : r.val ≠ c.val := fun hv => h (Fin.ext hv)
-        simp [h, hv]
-  | j + 1, r, c => by
-      rw [matPow, matMul]
-      by_cases hlt : c.val + 1 < n + 1
-      · have hcongr : ∀ t : Fin (n + 1),
-            matPow (repF n K) j r t * repF n K t c =
-            if t.val = c.val + 1 then matPow (repF n K) j r t else 0 := by
-          intro t; simp only [repF]; split_ifs <;> ring
-        rw [finSum_congr hcongr, finSum_ite_val (c.val + 1) hlt, repF_pow_entry n j]
-        simp only [Nat.add_assoc]
-        by_cases h : r.val = c.val + (1 + j)
-        · rw [if_pos h, if_pos (by omega)]
-        · rw [if_neg h, if_neg (by omega)]
-      · have hzero : ∀ t : Fin (n + 1), matPow (repF n K) j r t * repF n K t c = 0 := by
-          intro t; simp only [repF, show t.val ≠ c.val + 1 by omega, ↓reduceIte, mul_zero]
-        rw [finSum_eq_zero hzero, if_neg (by omega)]
+end Faithful
+end OMA.S_mo_347448
 
-private lemma repH_pow_entry {K : Type*} [CommRing K] (n : Nat) :
-    ∀ (m : Nat) (r c : Fin (n + 1)),
-      matPow (repH n K) m r c = if r = c then ((n : K) - 2 * (r.val : K)) ^ m else 0
-  | 0, r, c => by simp [matPow, matOne]
-  | m + 1, r, c => by
-      rw [matPow, matMul]
-      have hcongr : ∀ t : Fin (n + 1),
-          matPow (repH n K) m r t * repH n K t c =
-          if t = c then matPow (repH n K) m r c * ((n : K) - 2 * (c.val : K)) else 0 := by
-        intro t; simp only [repH]; split_ifs with h
-        · subst h; rfl
-        · ring
-      rw [finSum_congr hcongr, finSum_ite_eq c, repH_pow_entry n m r c]
-      split_ifs with h
-      · subst h; rw [pow_succ]
-      · ring
+namespace OMA.S_mo_347448
+open Finset
 
-private def repEProd (n : Nat) : Nat → Nat → Nat
-  | 0, _ => 1
-  | i + 1, c => repEProd n i (c - 1) * (c * (n - c + 1))
+section ExpS
+variable (K : Type*) [Field K] [CharZero K] {R : Type*} [Ring R] [Algebra K R]
 
-private lemma repEProd_pos (n : Nat) :
-    ∀ (i c : Nat), i ≤ c → c ≤ n → 0 < repEProd n i c
-  | 0, _, _, _ => by simp [repEProd]
-  | i + 1, c, hic, hcn => by
-      simp only [repEProd]
-      have h1 : 0 < repEProd n i (c - 1) := repEProd_pos n i (c - 1) (by omega) (by omega)
-      have h2 : 0 < c * (n - c + 1) := Nat.mul_pos (by omega) (by omega)
-      exact Nat.mul_pos h1 h2
+theorem powX_formula (Q X Y Z : R) (hY : Q * X = X * Q + Y) (hZ : Q * Y = Y * Q + Z)
+    (hQZ : Q * Z = Z * Q) : ∀ k : Nat, Q ^ (k+2) * X = X * Q ^ (k+2) + ((k:K) + 2) • (Y * Q ^ (k+1)) +
+      (((k:K)+2)*((k:K)+1)/2) • (Z * Q ^ k)
+  | 0 => by
+    have : Q ^ (0+2) * X = X * Q ^ 2 + (2:K) • (Y * Q ^ 1) + (1:K) • (Z * Q ^ 0) := by
+      rw [show Q ^ (0+2) * X = Q * (Q * X) by rw [zero_add, sq, mul_assoc], hY, mul_add, ← mul_assoc, hY,
+        hZ, two_smul, one_smul, sq, pow_one, pow_zero, mul_one, add_mul, mul_assoc]
+      abel
+    rw [this]; norm_num
+  | k + 1 => by
+    have ih := powX_formula Q X Y Z hY hZ hQZ k
+    rw [show Q ^ (k+1+2) * X = Q * (Q ^ (k+2) * X) by rw [← mul_assoc, ← pow_succ']]
+    rw [ih, mul_add, mul_add, ← mul_assoc, hY, mul_smul_comm, mul_smul_comm, ← mul_assoc, hZ,
+      ← mul_assoc, hQZ]
+    simp only [add_mul, mul_assoc, ← pow_succ']
+    push_cast
+    rw [show k + 2 + 1 = k + 1 + 2 by ring, show k + 1 + 1 = k + 2 by ring]
+    module
 
-private lemma repE_pow_entry {K : Type*} [CommRing K] (n : Nat) :
-    ∀ (i : Nat) (r c : Fin (n + 1)),
-      matPow (repE n K) i r c = if r.val + i = c.val then (repEProd n i c.val : K) else 0
-  | 0, r, c => by
-      simp only [matPow, matOne, Nat.add_zero, repEProd, Nat.cast_one]
-      by_cases h : r = c
-      · subst h; simp
-      · have hv : r.val ≠ c.val := fun hv => h (Fin.ext hv)
-        simp [h, hv]
-  | i + 1, r, c => by
-      rw [matPow, matMul]
-      by_cases hc : 1 ≤ c.val
-      · have hlt : c.val - 1 < n + 1 := by omega
-        have hcongr : ∀ t : Fin (n + 1),
-            matPow (repE n K) i r t * repE n K t c =
-            if t.val = c.val - 1 then
-              matPow (repE n K) i r t * ((c.val * (n - c.val + 1) : Nat) : K)
-            else 0 := by
-          intro t
-          simp only [repE]
-          by_cases h1 : t.val + 1 = c.val
-          · have h2 : t.val = c.val - 1 := by omega
-            have h3 : n + 1 - c.val = n - c.val + 1 := by omega
-            rw [if_pos h1, if_pos h2, h3]
-          · have h2 : t.val ≠ c.val - 1 := by omega
-            rw [if_neg h1, if_neg h2, mul_zero]
-        rw [finSum_congr hcongr, finSum_ite_val (c.val - 1) hlt, repE_pow_entry n i]
-        simp only [repEProd, Nat.cast_mul]
-        by_cases h : r.val + i = c.val - 1
-        · rw [if_pos h, if_pos (by omega)]
-        · rw [if_neg h, if_neg (by omega), zero_mul]
-      · have hzero : ∀ t : Fin (n + 1), matPow (repE n K) i r t * repE n K t c = 0 := by
-          intro t; simp only [repE, show t.val + 1 ≠ c.val by omega, ↓reduceIte, mul_zero]
-        rw [finSum_eq_zero hzero, if_neg (by omega)]
+def expS (Q : R) (M : Nat) : R := ∑ k ∈ range M, ((k.factorial : K)⁻¹) • Q ^ k
 
-private lemma pbwMono_entry_bottom {K : Type*} [CommRing K] (n i m j i₀ j₀ : Nat)
-    (hi₀ : i₀ ≤ n) (hj₀ : j₀ ≤ n) :
-    matMul (matPow (repE n K) i) (matMul (matPow (repH n K) m) (matPow (repF n K) j))
-      ⟨n - i₀, by omega⟩ ⟨n - j₀, by omega⟩ =
-    if j ≤ j₀ ∧ i + j₀ = j + i₀ then
-      (repEProd n i (n - j₀ + j) : K) * ((n : K) - 2 * ((n - j₀ + j : Nat) : K)) ^ m
-    else 0 := by
-  simp only [matMul]
-  by_cases h1 : j ≤ j₀
-  · have hlt : n - j₀ + j < n + 1 := by omega
-    have hinner : ∀ t₁ : Fin (n + 1),
-        finSum (fun t₂ : Fin (n + 1) =>
-          matPow (repH n K) m t₁ t₂ * matPow (repF n K) j t₂ ⟨n - j₀, by omega⟩) =
-        if t₁.val = n - j₀ + j then ((n : K) - 2 * (t₁.val : K)) ^ m else 0 := by
-      intro t₁
-      have hc : ∀ t₂ : Fin (n + 1),
-          matPow (repH n K) m t₁ t₂ * matPow (repF n K) j t₂ ⟨n - j₀, by omega⟩ =
-          if t₂ = t₁ then
-            ((n : K) - 2 * (t₁.val : K)) ^ m * (if t₁.val = n - j₀ + j then 1 else 0)
-          else 0 := by
-        intro t₂
-        rw [repH_pow_entry, repF_pow_entry]
-        by_cases ht : t₂ = t₁
-        · subst ht; simp
-        · have ht' : t₁ ≠ t₂ := Ne.symm ht
-          simp [ht, ht']
-      rw [finSum_congr hc, finSum_ite_eq t₁]
-      split_ifs <;> ring
-    have houter : ∀ t₁ : Fin (n + 1),
-        matPow (repE n K) i ⟨n - i₀, by omega⟩ t₁ *
-          finSum (fun t₂ : Fin (n + 1) =>
-            matPow (repH n K) m t₁ t₂ * matPow (repF n K) j t₂ ⟨n - j₀, by omega⟩) =
-        if t₁.val = n - j₀ + j then
-          matPow (repE n K) i ⟨n - i₀, by omega⟩ t₁ * ((n : K) - 2 * (t₁.val : K)) ^ m
-        else 0 := by
-      intro t₁; rw [hinner t₁]; split_ifs <;> ring
-    rw [finSum_congr houter, finSum_ite_val (n - j₀ + j) hlt, repE_pow_entry]
-    by_cases h2 : n - i₀ + i = n - j₀ + j
-    · have h2' : i + j₀ = j + i₀ := by omega
-      rw [if_pos h2, if_pos ⟨h1, h2'⟩]
-    · have h2' : ¬ (j ≤ j₀ ∧ i + j₀ = j + i₀) := by omega
-      rw [if_neg h2, if_neg h2', zero_mul]
-  · have hzero : ∀ t₁ : Fin (n + 1),
-        matPow (repE n K) i ⟨n - i₀, by omega⟩ t₁ *
-          finSum (fun t₂ : Fin (n + 1) =>
-            matPow (repH n K) m t₁ t₂ * matPow (repF n K) j t₂ ⟨n - j₀, by omega⟩) = 0 := by
-      intro t₁
-      have h0 : finSum (fun t₂ : Fin (n + 1) =>
-          matPow (repH n K) m t₁ t₂ * matPow (repF n K) j t₂ ⟨n - j₀, by omega⟩) = 0 := by
-        apply finSum_eq_zero; intro t₂
-        rw [repF_pow_entry, if_neg (by dsimp; omega), mul_zero]
-      rw [h0, mul_zero]
-    rw [finSum_eq_zero hzero, if_neg (by omega)]
+theorem fact_id1 (k : Nat) : ((((k+2).factorial : Nat) : K)⁻¹) * ((k:K) + 2) = (((k+1).factorial : Nat) : K)⁻¹ := by
+  have h2 : ((k:K) + 2) ≠ 0 := by norm_cast
+  have : (((k+2).factorial : Nat) : K) = ((k:K)+2) * (((k+1).factorial : Nat) : K) := by
+    rw [Nat.factorial_succ (k+1)]; push_cast; ring
+  rw [this, mul_inv, mul_comm, ← mul_assoc, mul_inv_cancel₀ h2, one_mul]
 
-private def maxMOfPBW {K : Type*} : List (K × Nat × Nat × Nat) → Nat
-  | [] => 0
-  | (_, _, m, _) :: tl => max m (maxMOfPBW tl)
+theorem fact_id2 (k : Nat) : ((((k+2).factorial : Nat) : K)⁻¹) * (((k:K)+2)*((k:K)+1)/2) =
+    (1/2 : K) * ((k.factorial : Nat) : K)⁻¹ := by
+  have h1 : ((k.factorial : Nat) : K) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
+  have h2 : ((k:K) + 2) ≠ 0 := by norm_cast
+  have h3 : ((k:K) + 1) ≠ 0 := by norm_cast
+  have : (((k+2).factorial : Nat) : K) = ((k:K)+2) * ((k:K)+1) * ((k.factorial : Nat) : K) := by
+    rw [Nat.factorial_succ (k+1), Nat.factorial_succ k]; push_cast; ring
+  rw [this]; field_simp
 
-private lemma coeffOfPBW_eq_zero_of_gt_maxM {K : Type*} [CommRing K] :
-    ∀ (l : List (K × Nat × Nat × Nat)) (i m j : Nat),
-      maxMOfPBW l < m → coeffOfPBW l i m j = 0
-  | [], _, _, _, _ => rfl
-  | (_, _, m', _) :: tl, i, m, j, h => by
-      simp only [maxMOfPBW] at h
-      rw [coeffOfPBW_cons, if_neg (by omega), zero_add]
-      exact coeffOfPBW_eq_zero_of_gt_maxM tl i m j (by omega)
+theorem expS_conj (Q X Y Z : R) (m : Nat) (hQ : Q ^ m = 0) (hY : Q * X = X * Q + Y)
+    (hZ : Q * Y = Y * Q + Z) (hQZ : Q * Z = Z * Q) :
+    expS K Q (m+2) * X = (X + Y + (1/2 : K) • Z) * expS K Q (m+2) := by
+  have hQ1 : Q ^ (m+1) = 0 := by rw [pow_succ, hQ, zero_mul]
+  unfold expS
+  rw [sum_mul, add_mul, add_mul, mul_sum, mul_sum, smul_mul_assoc, mul_sum]
+  -- LHS
+  rw [sum_range_succ', sum_range_succ']
+  simp only [smul_mul_assoc, powX_formula K Q X Y Z hY hZ hQZ]
+  -- RHS pieces
+  rw [sum_range_succ' _ (m+1), sum_range_succ' _ m]
+  rw [sum_range_succ _ (m+1), sum_range_succ' _ m]
+  rw [sum_range_succ _ (m+1), sum_range_succ _ m]
+  simp only [hQ, hQ1, mul_zero, smul_zero, add_zero, mul_smul_comm, pow_zero, pow_one, mul_one,
+    Nat.factorial_zero, Nat.factorial_one, Nat.cast_one, inv_one, one_smul, one_mul, zero_add]
+  rw [hY]
+  have key : ∀ k ∈ range m, ((((k+1+1).factorial : Nat) : K)⁻¹) • (X * Q ^ (k+2) + ((k:K) + 2) • (Y * Q ^ (k+1)) +
+      (((k:K)+2)*((k:K)+1)/2) • (Z * Q ^ k)) =
+      ((((k+1+1).factorial : Nat) : K)⁻¹) • (X * Q ^ (k+1+1)) +
+      ((((k+1).factorial : Nat) : K)⁻¹) • (Y * Q ^ (k+1)) +
+      (1/2 : K) • ((((k.factorial : Nat) : K)⁻¹) • (Z * Q ^ k)) := by
+    intro k _
+    rw [smul_add, smul_add, smul_smul, smul_smul, smul_smul, fact_id1, fact_id2]
+  rw [sum_congr rfl key, sum_add_distrib, sum_add_distrib, smul_sum]
+  abel
 
-private lemma evalPBW_eq_zero_imp_coeff_zero {K : Type*} [Field K] [CharZero K]
-    (l : List (K × Nat × Nat × Nat)) (heval : ∀ n : Nat, evalPBW n l = matZero) :
-    ∀ i₀ m₀ j₀ : Nat, coeffOfPBW l i₀ m₀ j₀ = 0 := by
-  have hstrong : ∀ (i₀ : Nat), ∀ i < i₀, ∀ m j, coeffOfPBW l i m j = 0 := by
-    intro i₀
-    induction i₀ with
-    | zero => intro i hi; omega
-    | succ i₀ ih =>
-        intro i hi m j
-        by_cases hlt : i < i₀
-        · exact ih i hlt m j
-        · have hi_eq : i = i₀ := by omega
-          subst i
-          -- Show coeffOfPBW l i₀ m j = 0 for all m
-          let D := maxMOfPBW l
-          let N := max i₀ j
-          have hpoly : ∀ n : Nat, N ≤ n →
-              evalPoly (fun m' => coeffOfPBW l i₀ m' j) D (-(n : K)) = 0 := by
-            intro n hn
-            have hi₀n : i₀ ≤ n := le_trans (Nat.le_max_left i₀ j) hn
-            have hjn : j ≤ n := le_trans (Nat.le_max_right i₀ j) hn
-            -- Filter l to only terms with (i' = i₀ ∧ j' = j)
-            let p : K × Nat × Nat × Nat → Bool :=
-              fun t => decide (t.2.1 = i₀ ∧ t.2.2.2 = j)
-            have hEntry : ∀ (u : List (K × Nat × Nat × Nat)),
-                (∀ i' < i₀, ∀ m' j', coeffOfPBW u i' m' j' = 0) →
-                (evalPBW n u) ⟨n - i₀, by omega⟩ ⟨n - j, by omega⟩ =
-                (repEProd n i₀ n : K) *
-                  evalPoly (fun m' => coeffOfPBW u i₀ m' j) (maxMOfPBW u) (-(n : K)) := by
-              intro u hu
-              -- Replace u by u' = list of (coeffOfPBW u i₀ m' j, i₀, m', j) for m' ≤ maxMOfPBW u?
-              -- Even simpler: prove for u directly? Wait: terms with i' < i₀ cancel across u!
-              -- So filter out all terms with i' < i₀ using pbwEquiv!
-              let u1 := u.filter (fun t => decide (i₀ ≤ t.2.1))
-              have heq1 : pbwEquiv u u1 := by
-                intro i' m' j'
-                have hf : ∀ (w : List (K × Nat × Nat × Nat)),
-                    coeffOfPBW (w.filter (fun t => decide (i₀ ≤ t.2.1))) i' m' j' =
-                    if i₀ ≤ i' then coeffOfPBW w i' m' j' else 0 := by
-                  intro w
-                  induction w with
-                  | nil => simp [coeffOfPBW_nil]
-                  | cons hd tl ihw =>
-                      rcases hd with ⟨c', ix, mx, jx⟩
-                      by_cases hx : i₀ ≤ ix
-                      · rw [List.filter_cons, if_pos (by simp [hx]), coeffOfPBW_cons,
-                          coeffOfPBW_cons, ihw]
-                        by_cases hi' : i₀ ≤ i'
-                        · simp only [if_pos hi']
-                        · have hne : ¬ (ix = i' ∧ mx = m' ∧ jx = j') := by
-                            rintro ⟨rfl, rfl, rfl⟩; exact hi' hx
-                          simp only [if_neg hi', if_neg hne, zero_add]
-                      · rw [List.filter_cons, if_neg (by simp [hx]), ihw, coeffOfPBW_cons]
-                        by_cases hi' : i₀ ≤ i'
-                        · have hne : ¬ (ix = i' ∧ mx = m' ∧ jx = j') := by
-                            rintro ⟨rfl, rfl, rfl⟩; exact hx hi'
-                          simp only [if_pos hi', if_neg hne, zero_add]
-                        · simp only [if_neg hi']
-                rw [hf]
-                by_cases hi' : i₀ ≤ i'
-                · rw [if_pos hi']
-                · rw [if_neg hi']
-                  exact hu i' (by omega) m' j'
-              rw [evalPBW_congr n heq1]
-              have hfold : ∀ (w : List (K × Nat × Nat × Nat)) (M : Nat),
-                  (∀ t ∈ w, i₀ ≤ t.2.1 ∧ t.2.2.1 ≤ M) →
-                  (evalPBW n w) ⟨n - i₀, by omega⟩ ⟨n - j, by omega⟩ =
-                  (repEProd n i₀ n : K) *
-                    evalPoly (fun m' => coeffOfPBW w i₀ m' j) M (-(n : K)) := by
-                intro w M hw
-                induction w with
-                | nil =>
-                    have hz : ∀ k, evalPoly (fun _ => (0 : K)) k (-(n : K)) = 0 := by
-                      intro k; induction k with
-                      | zero => rfl
-                      | succ k ihk => simp [evalPoly, ihk]
-                    simp [evalPBW_nil, matZero, coeffOfPBW_nil, hz]
-                | cons hd tl ihw =>
-                    rcases hd with ⟨c', ix, mx, jx⟩
-                    obtain ⟨hix_ge, hmx_le⟩ := hw _ (List.mem_cons_self ..)
-                    dsimp at hix_ge hmx_le
-                    have htl := ihw (fun t ht => hw t (List.mem_cons_of_mem _ ht))
-                    rw [evalPBW_cons]
-                    change c' * matMul (matPow (repE n K) ix)
-                      (matMul (matPow (repH n K) mx) (matPow (repF n K) jx))
-                      ⟨n - i₀, by omega⟩ ⟨n - j, by omega⟩ +
-                      (evalPBW n tl) ⟨n - i₀, by omega⟩ ⟨n - j, by omega⟩ = _
-                    rw [htl, pbwMono_entry_bottom n ix mx jx i₀ j hi₀n hjn]
-                    have hpoly_cons :
-                        evalPoly (fun m' => coeffOfPBW ((c', ix, mx, jx) :: tl) i₀ m' j) M (-(n : K)) =
-                        evalPoly (fun m' => if ix = i₀ ∧ mx = m' ∧ jx = j then c' else 0) M (-(n : K)) +
-                        evalPoly (fun m' => coeffOfPBW tl i₀ m' j) M (-(n : K)) := by
-                      rw [← evalPoly_add]
-                      apply evalPoly_congr; intro k _
-                      exact coeffOfPBW_cons c' ix mx jx i₀ k j tl
-                    rw [hpoly_cons, mul_add]
-                    congr 1
-                    have hsingle : ∀ (k : Nat),
-                        evalPoly (fun m' => if ix = i₀ ∧ mx = m' ∧ jx = j then c' else 0) k (-(n : K)) =
-                        if ix = i₀ ∧ jx = j ∧ mx ≤ k then c' * (-(n : K)) ^ mx else 0 := by
-                      intro k
-                      induction k with
-                      | zero =>
-                          simp only [evalPoly, Nat.le_zero]
-                          by_cases h1 : ix = i₀ ∧ mx = 0 ∧ jx = j
-                          · rcases h1 with ⟨rfl, rfl, rfl⟩; simp
-                          · have h2 : ¬ (ix = i₀ ∧ jx = j ∧ mx = 0) := by tauto
-                            simp [h1, h2]
-                      | succ k ihk =>
-                          simp only [evalPoly, ihk]
-                          by_cases h1 : ix = i₀ ∧ jx = j
-                          · rcases h1 with ⟨rfl, rfl⟩
-                            by_cases hle : mx ≤ k
-                            · have hne : mx ≠ k + 1 := by omega
-                              have hle' : mx ≤ k + 1 := by omega
-                              simp [hle, hne, hle']
-                            · by_cases heq : mx = k + 1
-                              · subst heq; simp [hle]
-                              · have hle' : ¬ (mx ≤ k + 1) := by omega
-                                simp [hle, heq, hle']
-                          · have h2 : ¬ (ix = i₀ ∧ jx = j ∧ mx ≤ k) := by tauto
-                            have h3 : ¬ (ix = i₀ ∧ mx = k + 1 ∧ jx = j) := by tauto
-                            have h4 : ¬ (ix = i₀ ∧ jx = j ∧ mx ≤ k + 1) := by tauto
-                            simp [h2, h3, h4]
-                    rw [hsingle M]
-                    by_cases hcond : jx ≤ j ∧ ix + j = jx + i₀
-                    · have hix : ix = i₀ := by omega
-                      have hjx : jx = j := by omega
-                      subst ix; subst jx
-                      have hsub : n - j + j = n := by omega
-                      rw [if_pos hcond, if_pos ⟨rfl, rfl, hmx_le⟩, hsub]
-                      have hneg : (n : K) - 2 * (n : K) = -(n : K) := by ring
-                      rw [hneg]; ring
-                    · have hnot : ¬ (ix = i₀ ∧ jx = j ∧ mx ≤ M) := by
-                        rintro ⟨rfl, rfl, _⟩; exact hcond ⟨le_refl _, Nat.add_comm _ _⟩
-                      rw [if_neg hcond, if_neg hnot]; ring
-              have hmem1 : ∀ t ∈ u1, i₀ ≤ t.2.1 ∧ t.2.2.1 ≤ maxMOfPBW u := by
-                intro t ht
-                simp only [u1, List.mem_filter, decide_eq_true_eq] at ht
-                refine ⟨ht.2, ?_⟩
-                have hmax : ∀ (w : List (K × Nat × Nat × Nat)), t ∈ w → t.2.2.1 ≤ maxMOfPBW w := by
-                  intro w
-                  induction w with
-                  | nil => intro hm; cases hm
-                  | cons hd' tl' ihw =>
-                      intro hm
-                      simp only [List.mem_cons] at hm
-                      rcases hm with rfl | hm
-                      · exact Nat.le_max_left _ _
-                      · exact le_trans (ihw hm) (Nat.le_max_right _ _)
-                exact hmax u ht.1
-              rw [hfold u1 (maxMOfPBW u) hmem1]
-              congr 1
-              apply evalPoly_congr; intro k _
-              exact (heq1 i₀ k j).symm
-            have h0 : (evalPBW n l) ⟨n - i₀, by omega⟩ ⟨n - j, by omega⟩ = 0 := by
-              rw [heval n]; rfl
-            rw [hEntry l ih] at h0
-            have hpos : (repEProd n i₀ n : K) ≠ 0 := by
-              exact Nat.cast_ne_zero.mpr (Nat.ne_of_gt (repEProd_pos n i₀ n hi₀n (le_refl n)))
-            exact (mul_eq_zero.mp h0).resolve_left hpos
-          by_cases hmD : m ≤ D
-          · exact evalPoly_eq_zero_of_infinite D (fun m' => coeffOfPBW l i₀ m' j) N hpoly m hmD
-          · exact coeffOfPBW_eq_zero_of_gt_maxM l i₀ m j (by omega)
-  intro i₀ m₀ j₀
-  exact hstrong (i₀ + 1) i₀ (Nat.lt_succ_self i₀) m₀ j₀
+theorem expS_unit (Q : R) (m : Nat) (hQ : Q ^ m = 0) : IsUnit (expS K Q (m+2)) := by
+  unfold expS
+  rw [sum_range_succ']
+  simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, inv_one, one_smul]
+  have : (∑ k ∈ range (m+1), ((((k+1).factorial : Nat) : K)⁻¹) • Q ^ (k+1)) =
+      Q * ∑ k ∈ range (m+1), ((((k+1).factorial : Nat) : K)⁻¹) • Q ^ k := by
+    rw [mul_sum]; apply sum_congr rfl; intro k _; rw [mul_smul_comm, pow_succ']
+  rw [this]
+  apply IsNilpotent.isUnit_add_one
+  apply Commute.isNilpotent_mul_right
+  · apply Commute.sum_right; intro k _; exact (Commute.pow_right (Commute.refl Q) k).smul_right _
+  · exact ⟨m, hQ⟩
 
-private lemma pbwEquiv_of_evalRep_eq {K : Type*} [Field K] [CharZero K]
-    (x y : UExpr K) (h : ∀ n : Nat, evalRep n x = evalRep n y) :
-    pbwEquiv (toPBW x) (toPBW y) := by
-  have heval : ∀ n : Nat, evalPBW n (toPBW x ++ scalePBW (-1) (toPBW y)) = matZero := by
-    intro n
-    rw [evalPBW_append, evalPBW_scale, evalPBW_toPBW, evalPBW_toPBW, h n]
-    funext r c; simp only [matAdd, matSmul, matZero]; ring
-  intro i m j
-  have h0 := evalPBW_eq_zero_imp_coeff_zero _ heval i m j
-  rw [coeffOfPBW_append, coeffOfPBW_scale] at h0
-  linear_combination h0
+end ExpS
+end OMA.S_mo_347448
 
-private lemma pbwEquiv_sl2Act {K : Type*} [Field K] [CharZero K]
-    (g : SL2 K) {x y : UExpr K} (h : pbwEquiv (toPBW x) (toPBW y)) :
-    pbwEquiv (toPBW (sl2Act g x)) (toPBW (sl2Act g y)) := by
-  apply pbwEquiv_of_evalRep_eq
-  intro n
-  obtain ⟨P, Q, _, _, hconj⟩ := sl2_conj_rep (K := K) n g
-  rw [hconj x, hconj y, ← evalPBW_toPBW n x, ← evalPBW_toPBW n y, evalPBW_congr n h]
+namespace OMA.S_mo_347448
+open Finset
 
+section Conj2
+variable {K : Type*} [Field K] [CharZero K] {R : Type*} [Ring R] [Algebra K R]
 
-/-! ## Section 4: U_2 Equivalence (Nilpotent implies Unstable) -/
+def evalR (e h f : R) : UExpr K → R
+  | .const c => algebraMap K R c
+  | .genE => e
+  | .genH => h
+  | .genF => f
+  | .add x y => evalR e h f x + evalR e h f y
+  | .neg x => - evalR e h f x
+  | .mul x y => evalR e h f x * evalR e h f y
 
-private lemma pbwEquiv_sl2Act_mul {K : Type*} [Field K] [CharZero K]
-    (g₂ g₁ : SL2 K) (x : UExpr K) :
-    pbwEquiv (toPBW (sl2Act (sl2Mul g₂ g₁) x)) (toPBW (sl2Act g₂ (sl2Act g₁ x))) :=
-  pbwEquiv_of_evalRep_eq _ _ (fun n => evalRep_sl2Act_mul n g₂ g₁ x)
+theorem evalAt_eq_evalR (T : Trip R) (x : UExpr K) : evalAt T x = evalR T.e T.h T.f x := by
+  induction x <;> simp_all [evalAt, evalR]
 
-private lemma isUnstable_of_pbwEquiv {K : Type*} [Field K] [CharZero K]
-    {x y : UExpr K} (h : pbwEquiv (toPBW x) (toPBW y)) (hy : IsUnstable y) :
-    IsUnstable x := by
-  rcases hy with ⟨g, hg⟩
-  refine ⟨g, fun i m j hji => ?_⟩
-  have heq := pbwEquiv_sl2Act g h i m j
-  change pbwCoeff (sl2Act g x) i m j = pbwCoeff (sl2Act g y) i m j at heq
-  rw [heq]
-  exact hg i m j hji
+variable (K) in
+def Le (a b c d : K) (e h f : R) : R :=
+  algebraMap K R (a*a) * e + algebraMap K R (-(a*c)) * h + algebraMap K R (-(c*c)) * f
+variable (K) in
+def Lh (a b c d : K) (e h f : R) : R :=
+  algebraMap K R (-(2*a*b)) * e + algebraMap K R (a*d+b*c) * h + algebraMap K R (2*c*d) * f
+variable (K) in
+def Lf (a b c d : K) (e h f : R) : R :=
+  algebraMap K R (-(b*b)) * e + algebraMap K R (b*d) * h + algebraMap K R (d*d) * f
 
-private lemma isUnstable_of_sl2Act {K : Type*} [Field K] [CharZero K]
-    (g : SL2 K) {x : UExpr K} (h : IsUnstable (sl2Act g x)) :
-    IsUnstable x := by
-  rcases h with ⟨g₂, hg₂⟩
-  refine ⟨sl2Mul g₂ g, fun i m j hji => ?_⟩
-  have heq := pbwEquiv_sl2Act_mul g₂ g x i m j
-  change pbwCoeff (sl2Act (sl2Mul g₂ g) x) i m j = pbwCoeff (sl2Act g₂ (sl2Act g x)) i m j at heq
-  rw [heq]
-  exact hg₂ i m j hji
+theorem evalR_act (g : SL2 K) (e h f : R) (x : UExpr K) :
+    evalR e h f (sl2Act g x) = evalR (Le K g.a g.b g.c g.d e h f) (Lh K g.a g.b g.c g.d e h f)
+      (Lf K g.a g.b g.c g.d e h f) x := by
+  induction x <;> simp_all [sl2Act, evalR, Le, Lh, Lf]
 
-private lemma isNilpotent_of_pbwEquiv {K : Type*} [CommRing K]
-    {x y : UExpr K} (h : pbwEquiv (toPBW x) (toPBW y)) (hx : IsNilpotent x) :
-    IsNilpotent y := by
-  intro n
-  rcases hx n with ⟨k, hk⟩
-  refine ⟨k, ?_⟩
-  rw [← evalPBW_toPBW n y, ← evalPBW_congr n h, evalPBW_toPBW n x]
-  exact hk
+def ConjP (P e h f e' h' f' : R) : Prop := P * e = e' * P ∧ P * h = h' * P ∧ P * f = f' * P
 
-private lemma isNilpotent_sl2Act {K : Type*} [Field K] [CharZero K]
-    (g : SL2 K) {x : UExpr K} (hx : IsNilpotent x) :
-    IsNilpotent (sl2Act g x) := by
-  intro n
-  rcases hx n with ⟨k, hk⟩
-  obtain ⟨P, Q, hPQ, hQP, hconj⟩ := sl2_conj_rep (K := K) n g
-  refine ⟨k, ?_⟩
-  rw [hconj x, matPow_conj P Q _ hPQ hQP, hk, matMul_zero, matZero_mul]
+theorem conj_evalR {P e h f e' h' f' : R} (hc : ConjP P e h f e' h' f') (x : UExpr K) :
+    P * evalR e h f x = evalR e' h' f' x * P := by
+  induction x with
+  | const c => exact (Algebra.commutes c P).symm
+  | genE => exact hc.1
+  | genH => exact hc.2.1
+  | genF => exact hc.2.2
+  | add x y ihx ihy => simp only [evalR, mul_add, add_mul, ihx, ihy]
+  | neg x ihx => simp only [evalR, mul_neg, neg_mul, ihx]
+  | mul x y ihx ihy => simp only [evalR]; rw [← mul_assoc, ihx, mul_assoc, ihy, mul_assoc]
 
-private def u2Form {K : Type*} [CommRing K]
-    (a0 beta b c d p4 p2 p0 pm2 pm4 : K) : UExpr K :=
-  .add (.add (.add (.add (.const a0)
-    (.mul (.const (b + 2 * p2)) .genE))
-    (.add (.mul (.const (c - 2 * beta + p0)) .genH)
-      (.mul (.const (d + 2 * pm2)) .genF)))
-    (.add (.add (.mul (.const p4) (.mul .genE .genE))
-      (.mul (.const (2 * p2)) (.mul .genE .genH)))
-      (.mul (.const (4 * beta - 2 * p0)) (.mul .genE .genF))))
-    (.add (.add (.mul (.const (beta + p0)) (.mul .genH .genH))
-      (.mul (.const (2 * pm2)) (.mul .genH .genF)))
-      (.mul (.const pm4) (.mul .genF .genF)))
+theorem conj_sm {P u u' : R} (hP : P * u = u' * P) (α : K) :
+    P * (algebraMap K R α * u) = (algebraMap K R α * u') * P := by
+  rw [← mul_assoc, ← Algebra.commutes, mul_assoc, hP, ← mul_assoc]
 
-private lemma pbwCoeff_u2Form {K : Type*} [CommRing K]
-    (a0 beta b c d p4 p2 p0 pm2 pm4 : K) (i m j : Nat) :
-    pbwCoeff (u2Form a0 beta b c d p4 p2 p0 pm2 pm4) i m j =
-    (if 0 = i ∧ 0 = m ∧ 0 = j then a0 else 0) +
-    (if 1 = i ∧ 0 = m ∧ 0 = j then b + 2 * p2 else 0) +
-    (if 0 = i ∧ 1 = m ∧ 0 = j then c - 2 * beta + p0 else 0) +
-    (if 0 = i ∧ 0 = m ∧ 1 = j then d + 2 * pm2 else 0) +
-    (if 2 = i ∧ 0 = m ∧ 0 = j then p4 else 0) +
-    (if 1 = i ∧ 1 = m ∧ 0 = j then 2 * p2 else 0) +
-    (if 1 = i ∧ 0 = m ∧ 1 = j then 4 * beta - 2 * p0 else 0) +
-    (if 0 = i ∧ 2 = m ∧ 0 = j then beta + p0 else 0) +
-    (if 0 = i ∧ 1 = m ∧ 1 = j then 2 * pm2 else 0) +
-    (if 0 = i ∧ 0 = m ∧ 2 = j then pm4 else 0) := by
-  rw [pbwCoeff, u2Form]
-  simp only [toPBW, mulPBW, scalePBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh,
-    List.append_eq, List.cons_append, List.nil_append, List.append_nil, List.map, List.flatMap,
-    List.flatten, coeffOfPBW_cons, coeffOfPBW_nil, mul_one]
-  ring_nf
-  simp only [ite_self]
-  ring
+theorem conj_lin {P u v w u' v' w' : R} (h1 : P*u = u'*P) (h2 : P*v = v'*P) (h3 : P*w = w'*P) (α β γ : K) :
+    P * (algebraMap K R α * u + algebraMap K R β * v + algebraMap K R γ * w) =
+      (algebraMap K R α * u' + algebraMap K R β * v' + algebraMap K R γ * w') * P := by
+  rw [mul_add, mul_add, conj_sm h1, conj_sm h2, conj_sm h3, add_mul, add_mul]
 
-private lemma u2Form_pbwEquiv {K : Type*} [Field K] [CharZero K]
-    (x : UExpr K) (h2 : InFiltration 2 x) :
-    ∃ a0 beta b c d p4 p2 p0 pm2 pm4 : K,
-      pbwEquiv (toPBW x) (toPBW (u2Form a0 beta b c d p4 p2 p0 pm2 pm4)) := by
-  let c000 := pbwCoeff x 0 0 0
-  let c100 := pbwCoeff x 1 0 0
-  let c010 := pbwCoeff x 0 1 0
-  let c001 := pbwCoeff x 0 0 1
-  let c200 := pbwCoeff x 2 0 0
-  let c110 := pbwCoeff x 1 1 0
-  let c101 := pbwCoeff x 1 0 1
-  let c020 := pbwCoeff x 0 2 0
-  let c011 := pbwCoeff x 0 1 1
-  let c002 := pbwCoeff x 0 0 2
-  let a0 := c000
-  let beta := (2 * c020 + c101) / 6
-  let p0 := (4 * c020 - c101) / 6
-  let p4 := c200
-  let p2 := c110 / 2
-  let pm2 := c011 / 2
-  let pm4 := c002
-  let b := c100 - c110
-  let c := c010 + 2 * beta - p0
-  let d := c001 - c011
-  refine ⟨a0, beta, b, c, d, p4, p2, p0, pm2, pm4, fun i m j => ?_⟩
-  change pbwCoeff x i m j = pbwCoeff (u2Form a0 beta b c d p4 p2 p0 pm2 pm4) i m j
-  rw [pbwCoeff_u2Form]
-  by_cases hdeg : i + m + j > 2
-  · rw [h2 i m j hdeg]
-    have h000 : ¬ (0 = i ∧ 0 = m ∧ 0 = j) := by omega
-    have h100 : ¬ (1 = i ∧ 0 = m ∧ 0 = j) := by omega
-    have h010 : ¬ (0 = i ∧ 1 = m ∧ 0 = j) := by omega
-    have h001 : ¬ (0 = i ∧ 0 = m ∧ 1 = j) := by omega
-    have h200 : ¬ (2 = i ∧ 0 = m ∧ 0 = j) := by omega
-    have h110 : ¬ (1 = i ∧ 1 = m ∧ 0 = j) := by omega
-    have h101 : ¬ (1 = i ∧ 0 = m ∧ 1 = j) := by omega
-    have h020 : ¬ (0 = i ∧ 2 = m ∧ 0 = j) := by omega
-    have h011 : ¬ (0 = i ∧ 1 = m ∧ 1 = j) := by omega
-    have h002 : ¬ (0 = i ∧ 0 = m ∧ 2 = j) := by omega
-    simp [h000, h100, h010, h001, h200, h110, h101, h020, h011, h002]
-  · have hi : i = 0 ∨ i = 1 ∨ i = 2 := by omega
-    have hm : m = 0 ∨ m = 1 ∨ m = 2 := by omega
-    have hj : j = 0 ∨ j = 1 ∨ j = 2 := by omega
-    rcases hi with rfl | rfl | rfl <;> rcases hm with rfl | rfl | rfl <;>
-      rcases hj with rfl | rfl | rfl <;>
-      first
-      | omega
-      | (simp only [a0, beta, b, c, d, p4, p2, p0, pm2, pm4,
-          c000, c100, c010, c001, c200, c110, c101, c020, c011, c002];
-         norm_num; try ring)
+theorem conj_L {P e h f e' h' f' : R} (hc : ConjP P e h f e' h' f') (a b c d : K) :
+    ConjP P (Le K a b c d e h f) (Lh K a b c d e h f) (Lf K a b c d e h f)
+      (Le K a b c d e' h' f') (Lh K a b c d e' h' f') (Lf K a b c d e' h' f') :=
+  ⟨conj_lin hc.1 hc.2.1 hc.2.2 _ _ _, conj_lin hc.1 hc.2.1 hc.2.2 _ _ _, conj_lin hc.1 hc.2.1 hc.2.2 _ _ _⟩
 
-private def actB {K : Type*} [CommRing K] (g : SL2 K) (b c d : K) : K :=
-  g.a ^ 2 * b - 2 * g.a * g.b * c - g.b ^ 2 * d
+theorem conj_trans {P Q e h f e1 h1 f1 e2 h2 f2 : R} (hP : ConjP P e h f e1 h1 f1)
+    (hQ : ConjP Q e1 h1 f1 e2 h2 f2) : ConjP (Q * P) e h f e2 h2 f2 := by
+  refine ⟨?_, ?_, ?_⟩
+  · rw [mul_assoc, hP.1, ← mul_assoc, hQ.1, mul_assoc]
+  · rw [mul_assoc, hP.2.1, ← mul_assoc, hQ.2.1, mul_assoc]
+  · rw [mul_assoc, hP.2.2, ← mul_assoc, hQ.2.2, mul_assoc]
 
-private def actC {K : Type*} [CommRing K] (g : SL2 K) (b c d : K) : K :=
-  -g.a * g.c * b + (g.a * g.d + g.b * g.c) * c + g.b * g.d * d
+theorem L_comp (a1 b1 c1 d1 a2 b2 c2 d2 : K) (e h f : R) :
+    Le K a1 b1 c1 d1 (Le K a2 b2 c2 d2 e h f) (Lh K a2 b2 c2 d2 e h f) (Lf K a2 b2 c2 d2 e h f) =
+      Le K (a2*a1+b2*c1) (a2*b1+b2*d1) (c2*a1+d2*c1) (c2*b1+d2*d1) e h f ∧
+    Lh K a1 b1 c1 d1 (Le K a2 b2 c2 d2 e h f) (Lh K a2 b2 c2 d2 e h f) (Lf K a2 b2 c2 d2 e h f) =
+      Lh K (a2*a1+b2*c1) (a2*b1+b2*d1) (c2*a1+d2*c1) (c2*b1+d2*d1) e h f ∧
+    Lf K a1 b1 c1 d1 (Le K a2 b2 c2 d2 e h f) (Lh K a2 b2 c2 d2 e h f) (Lf K a2 b2 c2 d2 e h f) =
+      Lf K (a2*a1+b2*c1) (a2*b1+b2*d1) (c2*a1+d2*c1) (c2*b1+d2*d1) e h f := by
+  simp only [Le, Lh, Lf, ← Algebra.smul_def]
+  refine ⟨?_, ?_, ?_⟩ <;> module
 
-private def actD {K : Type*} [CommRing K] (g : SL2 K) (b c d : K) : K :=
-  -g.c ^ 2 * b + 2 * g.c * g.d * c + g.d ^ 2 * d
+end Conj2
+end OMA.S_mo_347448
 
-private def actP4 {K : Type*} [CommRing K] (g : SL2 K) (p4 p2 p0 pm2 pm4 : K) : K :=
-  g.a ^ 4 * p4 - 4 * g.a ^ 3 * g.b * p2 + 6 * g.a ^ 2 * g.b ^ 2 * p0 +
-  4 * g.a * g.b ^ 3 * pm2 + g.b ^ 4 * pm4
+namespace OMA.S_mo_347448
+open Finset
 
-private def actP2 {K : Type*} [CommRing K] (g : SL2 K) (p4 p2 p0 pm2 pm4 : K) : K :=
-  -g.a ^ 3 * g.c * p4 + (g.a ^ 3 * g.d + 3 * g.a ^ 2 * g.b * g.c) * p2 -
-  3 * (g.a ^ 2 * g.b * g.d + g.a * g.b ^ 2 * g.c) * p0 -
-  (3 * g.a * g.b ^ 2 * g.d + g.b ^ 3 * g.c) * pm2 - g.b ^ 3 * g.d * pm4
+section Conj3
+variable {K : Type*} [Field K] [CharZero K]
 
-private def actP0 {K : Type*} [CommRing K] (g : SL2 K) (p4 p2 p0 pm2 pm4 : K) : K :=
-  g.a ^ 2 * g.c ^ 2 * p4 - 2 * (g.a ^ 2 * g.c * g.d + g.a * g.b * g.c ^ 2) * p2 +
-  (g.a ^ 2 * g.d ^ 2 + 4 * g.a * g.b * g.c * g.d + g.b ^ 2 * g.c ^ 2) * p0 +
-  2 * (g.a * g.b * g.d ^ 2 + g.b ^ 2 * g.c * g.d) * pm2 + g.b ^ 2 * g.d ^ 2 * pm4
+abbrev MK (K : Type*) [Field K] (n : Nat) := Matrix (Fin (n+1)) (Fin (n+1)) K
 
-private def actPm2 {K : Type*} [CommRing K] (g : SL2 K) (p4 p2 p0 pm2 pm4 : K) : K :=
-  g.a * g.c ^ 3 * p4 - (3 * g.a * g.c ^ 2 * g.d + g.b * g.c ^ 3) * p2 +
-  3 * (g.a * g.c * g.d ^ 2 + g.b * g.c ^ 2 * g.d) * p0 +
-  (g.a * g.d ^ 3 + 3 * g.b * g.c * g.d ^ 2) * pm2 + g.b * g.d ^ 3 * pm4
+theorem Em_pow_zero (n : Nat) : (Em n : MK K n) ^ (n+1) = 0 := by
+  apply ext_bv; intro k hk
+  rw [Epow_bv, Pc_zero_of_lt _ _ _ (by omega)]; simp
 
-private def actPm4 {K : Type*} [CommRing K] (g : SL2 K) (p4 p2 p0 pm2 pm4 : K) : K :=
-  g.c ^ 4 * p4 - 4 * g.c ^ 3 * g.d * p2 + 6 * g.c ^ 2 * g.d ^ 2 * p0 +
-  4 * g.c * g.d ^ 3 * pm2 + g.d ^ 4 * pm4
+theorem Fm_pow_zero (n : Nat) : (Fm n : MK K n) ^ (n+1) = 0 := by
+  apply ext_bv; intro k hk
+  rw [Fpow_bv]; simp only [Matrix.zero_mulVec]
+  funext r; simp only [bv, Pi.zero_apply]; rw [if_neg (by omega)]
 
-private lemma sl2Act_u2Form {K : Type*} [Field K] [CharZero K]
-    (g : SL2 K) (b c d p4 p2 p0 pm2 pm4 : K) :
-    pbwEquiv (toPBW (sl2Act g (u2Form 0 0 b c d p4 p2 p0 pm2 pm4)))
-      (toPBW (u2Form 0 0 (actB g b c d) (actC g b c d) (actD g b c d)
-        (actP4 g p4 p2 p0 pm2 pm4) (actP2 g p4 p2 p0 pm2 pm4)
-        (actP0 g p4 p2 p0 pm2 pm4) (actPm2 g p4 p2 p0 pm2 pm4)
-        (actPm4 g p4 p2 p0 pm2 pm4))) := by
-  apply pbwEquiv_of_evalRep_eq
-  intro n
-  have hEF := rep_comm_EF n K
-  have hHE := rep_comm_HE n K
-  have hHF := rep_comm_HF n K
-  have hFE : matMul (repF n K) (repE n K) =
-      matAdd (matMul (repE n K) (repF n K)) (matSmul (-1) (repH n K)) := by
-    funext r s; have hrs := congrFun (congrFun hEF r) s
-    simp only [matAdd, matSmul] at hrs ⊢; linear_combination -hrs
-  have hFH : matMul (repF n K) (repH n K) =
-      matAdd (matMul (repH n K) (repF n K)) (matSmul 2 (repF n K)) := by
-    funext r s; have hrs := congrFun (congrFun hHF r) s
-    simp only [matAdd, matSmul] at hrs ⊢; linear_combination -hrs
-  have hdet := g.det_eq
-  simp only [sl2Act, u2Form, evalRep, actB, actC, actD, actP4, actP2, actP0, actPm2, actPm4]
-  simp only [matAdd_mul, matMul_add, matSmul_mul, matMul_smul, matOne_mul,
-    matSmul_add, matSmul_smul, hHE, hFE, hFH]
-  funext r s
-  simp only [matAdd, matSmul]
-  linear_combination
-    ((-2 * g.a ^ 2 * p2 + 2 * g.a * g.b * p0 + 2 * g.b ^ 2 * pm2) * repE n K r s
-     + (2 * g.a * g.c * p2 - g.a * g.d * p0 - g.b * g.c * p0 - 2 * g.b * g.d * pm2) * repH n K r s
-     + (2 * g.c ^ 2 * p2 - 2 * g.c * g.d * p0 - 2 * g.d ^ 2 * pm2) * repF n K r s) * hdet
+theorem he' (n : Nat) : (Hm n : MK K n) * Em n = Em n * Hm n + (2:K) • Em n := by
+  rw [std_he, two_smul, two_mul]
+theorem fh' (n : Nat) : (Fm n : MK K n) * Hm n = Hm n * Fm n + (2:K) • Fm n := by
+  rw [std_fh, two_smul, two_mul]
+theorem fe' (n : Nat) : (Fm n : MK K n) * Em n = Em n * Fm n - Hm n := std_fe n
 
-private lemma u2Form_unstable_of_lower {K : Type*} [Field K] [CharZero K] (d pm2 pm4 : K) :
-    IsUnstable (u2Form 0 0 0 0 d 0 0 0 pm2 pm4) := by
-  let gId : SL2 K := ⟨1, 0, 0, 1, by ring⟩
-  refine ⟨gId, fun i m j hji => ?_⟩
-  have heq := sl2Act_u2Form gId 0 0 d 0 0 0 pm2 pm4 i m j
-  change pbwCoeff (sl2Act gId (u2Form 0 0 0 0 d 0 0 0 pm2 pm4)) i m j =
-    pbwCoeff (u2Form 0 0 (actB gId 0 0 d) (actC gId 0 0 d) (actD gId 0 0 d)
-      (actP4 gId 0 0 0 pm2 pm4) (actP2 gId 0 0 0 pm2 pm4) (actP0 gId 0 0 0 pm2 pm4)
-      (actPm2 gId 0 0 0 pm2 pm4) (actPm4 gId 0 0 0 pm2 pm4)) i m j at heq
-  rw [heq, pbwCoeff_u2Form]
-  have h1 : ¬ (0 = i ∧ 0 = m ∧ 1 = j) := by omega
-  have h2 : ¬ (0 = i ∧ 1 = m ∧ 1 = j) := by omega
-  have h3 : ¬ (0 = i ∧ 0 = m ∧ 2 = j) := by omega
-  simp [gId, actB, actC, actP4, actP2, actP0, h1, h2, h3]
+def ConjStd (n : Nat) (a b c d : K) : Prop :=
+  ∃ P : MK K n, IsUnit P ∧ ConjP P (Em n) (Hm n) (Fm n)
+    (Le K a b c d (Em n) (Hm n) (Fm n)) (Lh K a b c d (Em n) (Hm n) (Fm n)) (Lf K a b c d (Em n) (Hm n) (Fm n))
 
-private lemma trace_v0_u2Form {K : Type*} [CommRing K]
-    (a0 beta b c d p4 p2 p0 pm2 pm4 : K) :
-    matTrace (evalRep 0 (u2Form a0 beta b c d p4 p2 p0 pm2 pm4)) = a0 := by
-  simp only [matTrace, finSum, evalRep, u2Form, matAdd, matMul, matSmul, matOne,
-    repE, repH, repF]
-  norm_num
+theorem ConjStd_comp (n : Nat) {a1 b1 c1 d1 a2 b2 c2 d2 : K} (h1 : ConjStd n a1 b1 c1 d1)
+    (h2 : ConjStd n a2 b2 c2 d2) :
+    ConjStd n (a2*a1+b2*c1) (a2*b1+b2*d1) (c2*a1+d2*c1) (c2*b1+d2*d1) := by
+  obtain ⟨P, hPu, hP⟩ := h1
+  obtain ⟨Q, hQu, hQ⟩ := h2
+  refine ⟨Q * P, hQu.mul hPu, ?_⟩
+  have := conj_trans hP (conj_L hQ a1 b1 c1 d1)
+  obtain ⟨e1, e2, e3⟩ := L_comp a1 b1 c1 d1 a2 b2 c2 d2 (Em n : MK K n) (Hm n) (Fm n)
+  rw [e1, e2, e3] at this
+  exact this
 
-private lemma trace_v1_u2Form {K : Type*} [CommRing K]
-    (a0 beta b c d p4 p2 p0 pm2 pm4 : K) :
-    matTrace (evalRep 1 (u2Form a0 beta b c d p4 p2 p0 pm2 pm4)) = 2 * (a0 + 3 * beta) := by
-  simp only [matTrace, finSum, evalRep, u2Form, matAdd, matMul, matSmul, matOne,
-    repE, repH, repF]
-  norm_num
-  ring
+theorem ConjStd_u (n : Nat) (t : K) : ConjStd n 1 t 0 1 := by
+  set Q : MK K n := t • Em n
+  have hQ : Q ^ (n+1) = 0 := by simp only [Q, smul_pow, Em_pow_zero, smul_zero]
+  refine ⟨expS K Q (n+1+2), expS_unit K Q (n+1) hQ, ?_, ?_, ?_⟩
+  · rw [expS_conj K Q (Em n) 0 0 (n+1) hQ (by simp only [Q, smul_mul_assoc, mul_smul_comm, add_zero]) (by simp) (by simp)]
+    congr 1; simp only [Le, ← Algebra.smul_def]; module
+  · rw [expS_conj K Q (Hm n) ((-2*t) • Em n) 0 (n+1) hQ ?_ ?_ (by simp)]
+    · congr 1; simp only [Lh, ← Algebra.smul_def]; module
+    · simp only [Q, smul_mul_assoc, mul_smul_comm, he', mul_add, smul_add]; module
+    · simp only [Q, smul_mul_smul_comm, add_zero]; congr 1; ring
+  · rw [expS_conj K Q (Fm n) (t • Hm n) ((-2*t*t) • Em n) (n+1) hQ ?_ ?_ ?_]
+    · congr 1; simp only [Lf, ← Algebra.smul_def]; module
+    · simp only [Q, smul_mul_assoc, mul_smul_comm]
+      rw [show Em n * Fm n = Fm n * Em n + (Hm n : MK K n) by rw [fe']; abel]; module
+    · simp only [Q, smul_mul_assoc, mul_smul_comm, he']; module
+    · simp only [Q, smul_mul_smul_comm, mul_comm t]
 
-private lemma trace_v1_sq_u2Form {K : Type*} [CommRing K]
-    (b c d p4 p2 p0 pm2 pm4 : K) :
-    matTrace (matPow (evalRep 1 (u2Form 0 0 b c d p4 p2 p0 pm2 pm4)) 2) =
-    2 * (b * d + c ^ 2) := by
-  simp only [matTrace, finSum, matPow, matMul, matAdd, matSmul, matOne, evalRep, u2Form,
-    repE, repH, repF]
-  norm_num
-  ring
+theorem ConjStd_l (n : Nat) (t : K) : ConjStd n 1 0 t 1 := by
+  set Q : MK K n := t • Fm n
+  have hQ : Q ^ (n+1) = 0 := by simp only [Q, smul_pow, Fm_pow_zero, smul_zero]
+  refine ⟨expS K Q (n+1+2), expS_unit K Q (n+1) hQ, ?_, ?_, ?_⟩
+  · rw [expS_conj K Q (Em n) ((-t) • Hm n) ((-2*t*t) • Fm n) (n+1) hQ ?_ ?_ ?_]
+    · congr 1; simp only [Le, ← Algebra.smul_def]; module
+    · simp only [Q, smul_mul_assoc, mul_smul_comm, fe']; module
+    · simp only [Q, smul_mul_assoc, mul_smul_comm, fh']; module
+    · simp only [Q, smul_mul_smul_comm, mul_comm t]
+  · rw [expS_conj K Q (Hm n) ((2*t) • Fm n) 0 (n+1) hQ ?_ ?_ (by simp)]
+    · congr 1; simp only [Lh, ← Algebra.smul_def]; module
+    · simp only [Q, smul_mul_assoc, mul_smul_comm, fh']; module
+    · simp only [Q, smul_mul_smul_comm, add_zero]; congr 1; ring
+  · rw [expS_conj K Q (Fm n) 0 0 (n+1) hQ (by simp only [Q, smul_mul_assoc, mul_smul_comm, add_zero]) (by simp) (by simp)]
+    congr 1; simp only [Lf, ← Algebra.smul_def]; module
 
-private def evalU2Mat2 {K : Type*} [CommRing K] (b c d p4 p2 p0 pm2 pm4 : K) : Mat 3 K :=
-  fun r s => match r.val, s.val with
-    | 0, 0 => 2 * c + 2 * p0
-    | 0, 1 => 2 * b + 4 * p2
-    | 0, 2 => 4 * p4
-    | 1, 0 => d + 2 * pm2
-    | 1, 1 => -4 * p0
-    | 1, 2 => 2 * b - 4 * p2
-    | 2, 0 => pm4
-    | 2, 1 => d - 2 * pm2
-    | 2, 2 => -2 * c + 2 * p0
-    | _, _ => 0
+theorem ConjStd_cne (n : Nat) (a b c d : K) (hdet : a * d - b * c = 1) (hc : c ≠ 0) :
+    ConjStd n a b c d := by
+  have h1 := ConjStd_comp n (ConjStd_u n ((d-1)/c)) (ConjStd_l n c)
+  have h2 := ConjStd_comp n h1 (ConjStd_u n ((a-1)/c))
+  convert h2 using 1 <;> field_simp <;>
+    first | ring1 | linear_combination hdet | linear_combination (-1)*hdet | linear_combination (-2)*hdet | linear_combination 2*hdet
 
-private lemma evalRep2_u2Form {K : Type*} [CommRing K] (b c d p4 p2 p0 pm2 pm4 : K) :
-    evalRep 2 (u2Form 0 0 b c d p4 p2 p0 pm2 pm4) = evalU2Mat2 b c d p4 p2 p0 pm2 pm4 := by
-  funext ⟨r, hr⟩ ⟨s, hs⟩
-  rcases r with _ | _ | _ | r <;> rcases s with _ | _ | _ | s <;>
-    first
-    | omega
-    | (simp [evalU2Mat2, evalRep, u2Form, matAdd, matMul, matSmul, matOne,
-        repE, repH, repF, finSum]; try ring)
+theorem ConjStd_all (n : Nat) (a b c d : K) (hdet : a * d - b * c = 1) : ConjStd n a b c d := by
+  by_cases hc : c = 0
+  · have hd : d ≠ 0 := by rintro rfl; simp [hc] at hdet
+    have h1 := ConjStd_cne n (a+b) b (c+d) d (by linear_combination hdet) (by rw [hc]; simpa using hd)
+    have h2 := ConjStd_comp n (ConjStd_l n (-1)) h1
+    convert h2 using 1 <;> ring
+  · exact ConjStd_cne n a b c d hdet hc
 
-private def evalU2Mat3 {K : Type*} [CommRing K] (b c d p4 p2 p0 pm2 pm4 : K) : Mat 4 K :=
-  fun r s => match r.val, s.val with
-    | 0, 0 => 3 * c + 6 * p0
-    | 0, 1 => 3 * b + 12 * p2
-    | 0, 2 => 12 * p4
-    | 0, 3 => 0
-    | 1, 0 => d + 4 * pm2
-    | 1, 1 => c - 6 * p0
-    | 1, 2 => 4 * b
-    | 1, 3 => 12 * p4
-    | 2, 0 => pm4
-    | 2, 1 => d
-    | 2, 2 => -c - 6 * p0
-    | 2, 3 => 3 * b - 12 * p2
-    | 3, 0 => 0
-    | 3, 1 => pm4
-    | 3, 2 => d - 4 * pm2
-    | 3, 3 => -3 * c + 6 * p0
-    | _, _ => 0
+theorem evM_eq_evalR (n : Nat) (x : UExpr K) : evM n x = evalR (Em n) (Hm n) (Fm n) x := by
+  rw [evM_eq_evalAt, evalAt_eq_evalR]; rfl
 
-private lemma finSum_three {K : Type*} [CommRing K] (f : Fin 3 → K) :
-    finSum f = f 0 + f 1 + f 2 := by
-  simp only [finSum]
-  have h0 : (Fin.last 0).castSucc.castSucc = (0 : Fin 3) := rfl
-  have h1 : (Fin.last 1).castSucc = (1 : Fin 3) := rfl
-  have h2 : Fin.last 2 = (2 : Fin 3) := rfl
-  rw [h0, h1, h2]
-  ring
+theorem evM_conj (g : SL2 K) (n : Nat) :
+    ∃ P : MK K n, IsUnit P ∧ ∀ x : UExpr K, P * evM n x = evM n (sl2Act g x) * P := by
+  obtain ⟨P, hPu, hP⟩ := ConjStd_all n g.a g.b g.c g.d g.det_eq
+  refine ⟨P, hPu, fun x => ?_⟩
+  rw [evM_eq_evalR, evM_eq_evalR, evalR_act]
+  exact conj_evalR hP x
 
-private lemma finSum_four {K : Type*} [CommRing K] (f : Fin 4 → K) :
-    finSum f = f 0 + f 1 + f 2 + f 3 := by
-  simp only [finSum]
-  have h0 : (Fin.last 0).castSucc.castSucc.castSucc = (0 : Fin 4) := rfl
-  have h1 : (Fin.last 1).castSucc.castSucc = (1 : Fin 4) := rfl
-  have h2 : (Fin.last 2).castSucc = (2 : Fin 4) := rfl
-  have h3 : Fin.last 3 = (3 : Fin 4) := rfl
-  rw [h0, h1, h2, h3]
-  ring
+theorem nil_conj_iff {n : Nat} {P A B : MK K n} (hP : IsUnit P) (h : P * A = B * P) :
+    _root_.IsNilpotent A ↔ _root_.IsNilpotent B := by
+  have hk : ∀ k : Nat, P * A ^ k = B ^ k * P := by
+    intro k; induction k with
+    | zero => simp
+    | succ k ih => rw [pow_succ, ← mul_assoc, ih, mul_assoc, h, ← mul_assoc, ← pow_succ]
+  constructor
+  · rintro ⟨k, hk0⟩; refine ⟨k, ?_⟩
+    have := hk k; rw [hk0, mul_zero] at this
+    exact (hP.mul_left_eq_zero).mp this.symm
+  · rintro ⟨k, hk0⟩; refine ⟨k, ?_⟩
+    have := hk k; rw [hk0, zero_mul] at this
+    exact (hP.mul_right_eq_zero).mp this
 
-private lemma fin3_val_0 : (0 : Fin 3).val = 0 := rfl
-private lemma fin3_val_1 : (1 : Fin 3).val = 1 := rfl
-private lemma fin3_val_2 : (2 : Fin 3).val = 2 := rfl
+theorem nil_act_iff (g : SL2 K) (x : UExpr K) : IsNilpotent x ↔ IsNilpotent (sl2Act g x) := by
+  rw [isNil_iff, isNil_iff]
+  apply forall_congr'; intro n
+  obtain ⟨P, hPu, hP⟩ := evM_conj g n
+  exact nil_conj_iff hPu (hP x)
 
-private lemma fin4_val_0 : (0 : Fin 4).val = 0 := rfl
-private lemma fin4_val_1 : (1 : Fin 4).val = 1 := rfl
-private lemma fin4_val_2 : (2 : Fin 4).val = 2 := rfl
-private lemma fin4_val_3 : (3 : Fin 4).val = 3 := rfl
+end Conj3
+end OMA.S_mo_347448
 
-private lemma evalRep3_u2Form {K : Type*} [CommRing K] (b c d p4 p2 p0 pm2 pm4 : K) :
-    evalRep 3 (u2Form 0 0 b c d p4 p2 p0 pm2 pm4) = evalU2Mat3 b c d p4 p2 p0 pm2 pm4 := by
-  funext ⟨r, hr⟩ ⟨s, hs⟩
-  rcases r with _ | _ | _ | _ | r <;> rcases s with _ | _ | _ | _ | s <;>
-    first
-    | omega
-    | (simp [evalU2Mat3, evalRep, u2Form, matAdd, matMul, matSmul, matOne,
-        repE, repH, repF, finSum_four, fin4_val_3]; try ring)
+namespace OMA.S_mo_347448
+open Finset
 
-private lemma matPow_two {d : Nat} {K : Type*} [CommRing K] (M : Mat d K) :
-    matPow M 2 = matMul M M := by
-  rw [matPow, matPow, matPow, matOne_mul]
+section Part1
+variable {K : Type*} [Field K] [CharZero K]
 
-private lemma matPow_three {d : Nat} {K : Type*} [CommRing K] (M : Mat d K) :
-    matPow M 3 = matMul (matMul M M) M := by
-  rw [matPow, matPow_two]
+theorem entry_eq {n : Nat} (M : MK K n) (r s : Fin (n+1)) : M r s = (M.mulVec (bv n s.val)) r := by
+  rw [bv_val]; simp [Matrix.mulVec_single_one]
 
-private lemma matPow_four {d : Nat} {K : Type*} [CommRing K] (M : Mat d K) :
-    matPow M 4 = matMul (matMul M M) (matMul M M) := by
-  rw [matPow, matPow_three, matMul_assoc]
+theorem lowtri_pow {n : Nat} (M : MK K n) (hM : ∀ r s : Fin (n+1), r.val ≤ s.val → M r s = 0) :
+    ∀ k : Nat, ∀ r s : Fin (n+1), r.val < s.val + k → (M ^ k) r s = 0 := by
+  intro k; induction k with
+  | zero => intro r s hrs; simp [Matrix.one_apply]; intro h; subst h; omega
+  | succ k ih =>
+    intro r s hrs
+    rw [pow_succ, Matrix.mul_apply]
+    apply Finset.sum_eq_zero; intro t _
+    by_cases hts : t.val ≤ s.val
+    · rw [hM t s hts, mul_zero]
+    · rw [ih r t (by omega), zero_mul]
 
-private lemma trace_v2_sq_u2Form {K : Type*} [CommRing K]
-    (b c d p4 p2 p0 pm2 pm4 : K) :
-    matTrace (matPow (evalRep 2 (u2Form 0 0 b c d p4 p2 p0 pm2 pm4)) 2) =
-    8 * (b * d + c ^ 2 + 3 * p0 ^ 2 + 4 * p2 * pm2 + p4 * pm4) := by
-  rw [evalRep2_u2Form, matPow_two]
-  simp only [matTrace, matMul, finSum_three, evalU2Mat2, fin3_val_0, fin3_val_1, fin3_val_2]
-  ring
+theorem lowtri_nil {n : Nat} (M : MK K n) (hM : ∀ r s : Fin (n+1), r.val ≤ s.val → M r s = 0) :
+    _root_.IsNilpotent M :=
+  ⟨n+1, by ext r s; rw [lowtri_pow M hM (n+1) r s (by omega)]; rfl⟩
 
-private lemma trace_v2_cube_u2Form {K : Type*} [CommRing K]
-    (b c d p4 p2 p0 pm2 pm4 : K) :
-    matTrace (matPow (evalRep 2 (u2Form 0 0 b c d p4 p2 p0 pm2 pm4)) 3) =
-    -48 * (p0 ^ 3 + 2 * p0 * p2 * pm2 - p0 * p4 * pm4 + p2 ^ 2 * pm4 + p4 * pm2 ^ 2) +
-    12 * (b ^ 2 * pm4 + 4 * b * c * pm2 - 2 * b * d * p0 + 4 * c ^ 2 * p0 +
-      4 * c * d * p2 + d ^ 2 * p4) := by
-  rw [evalRep2_u2Form, matPow_three]
-  simp only [matTrace, matMul, finSum_three, evalU2Mat2, fin3_val_0, fin3_val_1, fin3_val_2]
-  ring
+theorem negweight_nil (y : UExpr K) (hy : InNegWeightSubspace y) (n : Nat) :
+    _root_.IsNilpotent (evM n y) := by
+  obtain ⟨b, hb⟩ := exists_InB (toPBW y)
+  apply lowtri_nil
+  intro r s hrs
+  rw [entry_eq (evM n y) r s, evM_eq_evalAt, evalAt_box _ y b hb]
+  rw [show r = ⟨r.val, r.isLt⟩ from rfl, boxSum_comp]
+  apply Finset.sum_eq_zero; intro i _
+  apply Finset.sum_eq_zero; intro m _
+  apply Finset.sum_eq_zero; intro j _
+  by_cases hji : j > i
+  · rw [if_neg (by omega)]; ring
+  · rw [hy i m j hji]; ring
 
-private lemma trace_v3_cube_u2Form {K : Type*} [CommRing K]
-    (b c d p4 p2 p0 pm2 pm4 : K) :
-    matTrace (matPow (evalRep 3 (u2Form 0 0 b c d p4 p2 p0 pm2 pm4)) 3) =
-    72 * (b ^ 2 * pm4 + 4 * b * c * pm2 - 2 * b * d * p0 + 4 * c ^ 2 * p0 +
-      4 * c * d * p2 + d ^ 2 * p4) := by
-  rw [evalRep3_u2Form, matPow_three]
-  simp only [matTrace, matMul, finSum_four, evalU2Mat3, fin4_val_0, fin4_val_1, fin4_val_2, fin4_val_3]
-  ring
+theorem part1 (x : UExpr K) (hx : IsUnstable x) : IsNilpotent x := by
+  obtain ⟨g, hg⟩ := hx
+  rw [nil_act_iff g, isNil_iff]
+  exact negweight_nil _ hg
 
-private lemma trace_v3_pow4_subcaseC {K : Type*} [CommRing K] (b pm2 : K) :
-    matTrace (matPow (evalRep 3 (u2Form 0 0 b 0 0 0 0 0 pm2 0)) 4) =
-    576 * b ^ 2 * pm2 ^ 2 := by
-  rw [evalRep3_u2Form, matPow_four]
-  simp only [matTrace, matMul, finSum_four, evalU2Mat3, fin4_val_0, fin4_val_1, fin4_val_2, fin4_val_3]
-  ring
+end Part1
 
-private lemma u2Form_nilpotent_invariants {K : Type*} [Field K] [CharZero K]
-    (b c d p4 p2 p0 pm2 pm4 : K)
-    (hnil : IsNilpotent (u2Form 0 0 b c d p4 p2 p0 pm2 pm4)) :
-    (b * d + c ^ 2 = 0) ∧
-    (3 * p0 ^ 2 + 4 * p2 * pm2 + p4 * pm4 = 0) ∧
-    (b ^ 2 * pm4 + 4 * b * c * pm2 - 2 * b * d * p0 + 4 * c ^ 2 * p0 +
-      4 * c * d * p2 + d ^ 2 * p4 = 0) ∧
-    (p0 ^ 3 + 2 * p0 * p2 * pm2 - p0 * p4 * pm4 + p2 ^ 2 * pm4 + p4 * pm2 ^ 2 = 0) := by
-  rcases hnil 1 with ⟨k1, hk1⟩
-  rcases hnil 2 with ⟨k2, hk2⟩
-  rcases hnil 3 with ⟨k3, hk3⟩
-  have h12 := matTrace_pow_eq_zero_of_nilpotent _ k1 2 (by omega) hk1
-  have h22 := matTrace_pow_eq_zero_of_nilpotent _ k2 2 (by omega) hk2
-  have h23 := matTrace_pow_eq_zero_of_nilpotent _ k2 3 (by omega) hk2
-  have h33 := matTrace_pow_eq_zero_of_nilpotent _ k3 3 (by omega) hk3
-  rw [trace_v1_sq_u2Form] at h12
-  rw [trace_v2_sq_u2Form] at h22
-  rw [trace_v2_cube_u2Form] at h23
-  rw [trace_v3_cube_u2Form] at h33
-  have h2ne : (2 : K) ≠ 0 := by norm_num
-  have h8ne : (8 : K) ≠ 0 := by norm_num
-  have h72ne : (72 : K) ≠ 0 := by norm_num
-  have h48ne : (-48 : K) ≠ 0 := by norm_num
-  have hQ : b * d + c ^ 2 = 0 := (mul_eq_zero.mp h12).resolve_left h2ne
-  have hI2 : 3 * p0 ^ 2 + 4 * p2 * pm2 + p4 * pm4 = 0 := by
-    have h1 := (mul_eq_zero.mp h22).resolve_left h8ne
-    linear_combination h1 - hQ
-  have hJ : b ^ 2 * pm4 + 4 * b * c * pm2 - 2 * b * d * p0 + 4 * c ^ 2 * p0 +
-      4 * c * d * p2 + d ^ 2 * p4 = 0 := (mul_eq_zero.mp h33).resolve_left h72ne
-  have hI3 : p0 ^ 3 + 2 * p0 * p2 * pm2 - p0 * p4 * pm4 + p2 ^ 2 * pm4 + p4 * pm2 ^ 2 = 0 := by
-    rw [hJ, mul_zero, add_zero] at h23
-    exact (mul_eq_zero.mp h23).resolve_left h48ne
-  exact ⟨hQ, hI2, hJ, hI3⟩
+section Part3
+variable {K : Type*} [Field K] [CharZero K]
 
-private lemma v4_nullcone_reduce {K : Type*} [Field K] [CharZero K]
-    (p4 p2 p0 pm2 pm4 : K)
-    (hI2 : 3 * p0 ^ 2 + 4 * p2 * pm2 + p4 * pm4 = 0)
-    (hI3 : p0 ^ 3 + 2 * p0 * p2 * pm2 - p0 * p4 * pm4 + p2 ^ 2 * pm4 + p4 * pm2 ^ 2 = 0) :
-    ∃ g : SL2 K,
-      actP4 g p4 p2 p0 pm2 pm4 = 0 ∧
-      actP2 g p4 p2 p0 pm2 pm4 = 0 ∧
-      actP0 g p4 p2 p0 pm2 pm4 = 0 := by
-  by_cases hp4 : p4 = 0
-  · subst hp4
-    by_cases hp2 : p2 = 0
-    · subst hp2
-      have hp0 : p0 = 0 := by
-        have h3p0 : 3 * p0 ^ 2 = 0 := by linear_combination hI2
-        have h3ne : (3 : K) ≠ 0 := by norm_num
-        exact pow_zero_imp ((mul_eq_zero.mp h3p0).resolve_left h3ne)
-      subst hp0
-      refine ⟨⟨1, 0, 0, 1, by ring⟩, ?_, ?_, ?_⟩ <;>
-        simp [actP4, actP2, actP0]
-    · have h2p2 : 2 * p2 ≠ 0 := mul_ne_zero (by norm_num) hp2
-      let r : K := -p0 / (2 * p2)
-      let g : SL2 K := ⟨r, -1, 1, 0, by ring⟩
-      refine ⟨g, ?_, ?_, ?_⟩
-      · have hmul : (2 * p2) ^ 4 * actP4 g 0 p2 p0 pm2 pm4 =
-            16 * p2 ^ 2 * (p0 ^ 3 + 2 * p0 * p2 * pm2 - p0 * 0 * pm4 + p2 ^ 2 * pm4 + 0 * pm2 ^ 2) := by
-          simp only [actP4, g, r]
-          field_simp [h2p2]
-          ring
-        rw [hI3, mul_zero] at hmul
-        exact (mul_eq_zero.mp hmul).resolve_left (pow_ne_zero 4 h2p2)
-      · have hmul : (2 * p2) ^ 3 * actP2 g 0 p2 p0 pm2 pm4 =
-            2 * p2 ^ 2 * (3 * p0 ^ 2 + 4 * p2 * pm2 + 0 * pm4) := by
-          simp only [actP2, g, r]
-          field_simp [h2p2]
-          ring
-        rw [hI2, mul_zero] at hmul
-        exact (mul_eq_zero.mp hmul).resolve_left (pow_ne_zero 3 h2p2)
-      · simp only [actP0, g, r]
-        field_simp [h2p2]
-        ring
-  · let H : K := p2 ^ 2 - p4 * p0
-    by_cases hH : H = 0
-    · have hsq : (p2 ^ 3 + p4 ^ 2 * pm2) ^ 2 = 0 := by
-        linear_combination (p4 ^ 3) * hI3 +
-          (p0 ^ 2 * p4 ^ 2 + p0 * p2 ^ 2 * p4 + p2 ^ 4 + 2 * p2 * p4 ^ 2 * pm2 - p4 ^ 3 * pm4) * hH
-      have hcub : p2 ^ 3 + p4 ^ 2 * pm2 = 0 := pow_zero_imp hsq
-      let r : K := -p2 / p4
-      let g : SL2 K := ⟨r, -1, 1, 0, by ring⟩
-      refine ⟨g, ?_, ?_, ?_⟩
-      · have hmul : p4 ^ 3 * actP4 g p4 p2 p0 pm2 pm4 = 0 := by
-          have h1 : p4 ^ 3 * actP4 g p4 p2 p0 pm2 pm4 =
-              p4 ^ 2 * (3 * p0 ^ 2 + 4 * p2 * pm2 + p4 * pm4) - 3 * H ^ 2 := by
-            simp only [actP4, g, r, H]
-            field_simp [hp4]
-            ring
-          rw [h1, hI2, hH]; ring
-        exact (mul_eq_zero.mp hmul).resolve_left (pow_ne_zero 3 hp4)
-      · have hmul : p4 ^ 2 * actP2 g p4 p2 p0 pm2 pm4 = 0 := by
-          have h1 : p4 ^ 2 * actP2 g p4 p2 p0 pm2 pm4 =
-              (p2 ^ 3 + p4 ^ 2 * pm2) - 3 * p2 * H := by
-            simp only [actP2, g, r, H]
-            field_simp [hp4]
-            ring
-          rw [h1, hcub, hH]; ring
-        exact (mul_eq_zero.mp hmul).resolve_left (pow_ne_zero 2 hp4)
-      · have hmul : p4 * actP0 g p4 p2 p0 pm2 pm4 = 0 := by
-          have h1 : p4 * actP0 g p4 p2 p0 pm2 pm4 = -H := by
-            simp only [actP0, g, r, H]
-            field_simp [hp4]
-            ring
-          rw [h1, hH]; ring
-        exact (mul_eq_zero.mp hmul).resolve_left hp4
-    · have h2H : 2 * H ≠ 0 := mul_ne_zero (by norm_num) hH
-      let r : K := (-p4 * pm2 - p2 * p0) / (2 * H)
-      let g : SL2 K := ⟨r, -1, 1, 0, by ring⟩
-      have hE : p4 * (p0 ^ 3 + 2 * p0 * p2 * pm2 - p0 * p4 * pm4 + p2 ^ 2 * pm4 + p4 * pm2 ^ 2) -
-          H * (3 * p0 ^ 2 + 4 * p2 * pm2 + p4 * pm4) = 0 := by
-        rw [hI3, hI2]; ring
-      refine ⟨g, ?_, ?_, ?_⟩
-      · have hmul : p4 * (2 * H) ^ 4 * actP4 g p4 p2 p0 pm2 pm4 = 0 := by
-          have h1 : p4 * (2 * H) ^ 4 * actP4 g p4 p2 p0 pm2 pm4 =
-              16 * H ^ 4 * (3 * p0 ^ 2 + 4 * p2 * pm2 + p4 * pm4) +
-              (-12 * p0 ^ 3 * p4 ^ 3 + 45 * p0 ^ 2 * p2 ^ 2 * p4 ^ 2 - 48 * p0 * p2 ^ 4 * p4 +
-                6 * p0 * p2 * p4 ^ 3 * pm2 + 16 * p2 ^ 6 - 4 * p2 ^ 3 * p4 ^ 2 * pm2 +
-                p4 ^ 4 * pm2 ^ 2) *
-              (p4 * (p0 ^ 3 + 2 * p0 * p2 * pm2 - p0 * p4 * pm4 + p2 ^ 2 * pm4 + p4 * pm2 ^ 2) -
-                H * (3 * p0 ^ 2 + 4 * p2 * pm2 + p4 * pm4)) := by
-            simp only [actP4, g, r]
-            field_simp [h2H]
-            simp only [H]
-            ring
-          rw [h1, hE, hI2]; ring
-        exact (mul_eq_zero.mp hmul).resolve_left (mul_ne_zero hp4 (pow_ne_zero 4 h2H))
-      · have hmul : (2 * H) ^ 3 * actP2 g p4 p2 p0 pm2 pm4 = 0 := by
-          have h1 : (2 * H) ^ 3 * actP2 g p4 p2 p0 pm2 pm4 =
-              (3 * p0 * p2 * p4 - 2 * p2 ^ 3 + p4 ^ 2 * pm2) *
-              (p4 * (p0 ^ 3 + 2 * p0 * p2 * pm2 - p0 * p4 * pm4 + p2 ^ 2 * pm4 + p4 * pm2 ^ 2) -
-                H * (3 * p0 ^ 2 + 4 * p2 * pm2 + p4 * pm4)) := by
-            simp only [actP2, g, r]
-            field_simp [h2H]
-            simp only [H]
-            ring
-          rw [h1, hE]; ring
-        exact (mul_eq_zero.mp hmul).resolve_left (pow_ne_zero 3 h2H)
-      · have hmul : (2 * H) ^ 2 * actP0 g p4 p2 p0 pm2 pm4 = 0 := by
-          have h1 : (2 * H) ^ 2 * actP0 g p4 p2 p0 pm2 pm4 =
-              p4 * (p4 * (p0 ^ 3 + 2 * p0 * p2 * pm2 - p0 * p4 * pm4 + p2 ^ 2 * pm4 + p4 * pm2 ^ 2) -
-                H * (3 * p0 ^ 2 + 4 * p2 * pm2 + p4 * pm4)) := by
-            simp only [actP0, g, r]
-            field_simp [h2H]
-            simp only [H]
-            ring
-          rw [h1, hE]; ring
-        exact (mul_eq_zero.mp hmul).resolve_left (pow_ne_zero 2 h2H)
-
-private lemma u2Form_reduced_unstable {K : Type*} [Field K] [CharZero K]
-    (b c d pm2 pm4 : K)
-    (hnil : IsNilpotent (u2Form 0 0 b c d 0 0 0 pm2 pm4)) :
-    IsUnstable (u2Form 0 0 b c d 0 0 0 pm2 pm4) := by
-  obtain ⟨hQ, _, hJ, _⟩ := u2Form_nilpotent_invariants b c d 0 0 0 pm2 pm4 hnil
-  by_cases hpm2 : pm2 = 0
-  · subst hpm2
-    by_cases hpm4 : pm4 = 0
-    · subst hpm4
-      by_cases hb : b = 0
-      · subst hb
-        have hc : c = 0 := by
-          have hc2 : c ^ 2 = 0 := by linear_combination hQ
-          exact pow_zero_imp hc2
-        subst hc
-        exact u2Form_unstable_of_lower d 0 0
-      · let g2 : SL2 K := ⟨c, b, -1 / b, 0, by field_simp [hb]; ring⟩
-        apply isUnstable_of_sl2Act g2
-        apply isUnstable_of_pbwEquiv (sl2Act_u2Form g2 b c d 0 0 0 0 0)
-        have hB : actB g2 b c d = 0 := by
-          simp only [actB, g2]; linear_combination -b * hQ
-        have hC : actC g2 b c d = 0 := by
-          simp only [actC, g2]; field_simp [hb]; ring
-        have hP4 : actP4 g2 0 0 0 0 0 = 0 := by simp [actP4]
-        have hP2 : actP2 g2 0 0 0 0 0 = 0 := by simp [actP2]
-        have hP0 : actP0 g2 0 0 0 0 0 = 0 := by simp [actP0]
-        rw [hB, hC, hP4, hP2, hP0]
-        exact u2Form_unstable_of_lower _ _ _
-    · have hb2 : b ^ 2 * pm4 = 0 := by linear_combination hJ
-      have hb : b = 0 := pow_zero_imp ((mul_eq_zero.mp hb2).resolve_right hpm4)
-      subst hb
-      have hc : c = 0 := by
-        have hc2 : c ^ 2 = 0 := by linear_combination hQ
-        exact pow_zero_imp hc2
-      subst hc
-      exact u2Form_unstable_of_lower d 0 pm4
-  · let g3 : SL2 K := ⟨1, 0, -pm4 / (4 * pm2), 1, by ring⟩
-    apply isUnstable_of_sl2Act g3
-    have heq3 := sl2Act_u2Form g3 b c d 0 0 0 pm2 pm4
-    apply isUnstable_of_pbwEquiv heq3
-    have hnil3 : IsNilpotent (u2Form 0 0 (actB g3 b c d) (actC g3 b c d) (actD g3 b c d)
-        (actP4 g3 0 0 0 pm2 pm4) (actP2 g3 0 0 0 pm2 pm4) (actP0 g3 0 0 0 pm2 pm4)
-        (actPm2 g3 0 0 0 pm2 pm4) (actPm4 g3 0 0 0 pm2 pm4)) :=
-      isNilpotent_of_pbwEquiv heq3 (isNilpotent_sl2Act g3 hnil)
-    have hP4 : actP4 g3 0 0 0 pm2 pm4 = 0 := by simp [actP4, g3]
-    have hP2 : actP2 g3 0 0 0 pm2 pm4 = 0 := by simp [actP2, g3]
-    have hP0 : actP0 g3 0 0 0 pm2 pm4 = 0 := by simp [actP0, g3]
-    have hPm2 : actPm2 g3 0 0 0 pm2 pm4 = pm2 := by simp [actPm2, g3]
-    have hPm4 : actPm4 g3 0 0 0 pm2 pm4 = 0 := by
-      simp only [actPm4, g3]
-      have h4 : (4 : K) * pm2 ≠ 0 := mul_ne_zero (by norm_num) hpm2
-      field_simp [h4]
-      ring
-    rw [hP4, hP2, hP0, hPm2, hPm4] at hnil3 ⊢
-    obtain ⟨hQ', _, hJ', _⟩ := u2Form_nilpotent_invariants _ _ _ 0 0 0 pm2 0 hnil3
-    have hbc : actB g3 b c d * actC g3 b c d = 0 := by
-      have h1 : (4 * pm2) * (actB g3 b c d * actC g3 b c d) = 0 := by linear_combination hJ'
-      exact (mul_eq_zero.mp h1).resolve_left (mul_ne_zero (by norm_num) hpm2)
-    by_cases hb' : actB g3 b c d = 0
-    · have hc' : actC g3 b c d = 0 := by
-        rw [hb', zero_mul, zero_add] at hQ'
-        exact pow_zero_imp hQ'
-      rw [hb', hc']
-      exact u2Form_unstable_of_lower _ _ _
-    · have hc' : actC g3 b c d = 0 := (mul_eq_zero.mp hbc).resolve_left hb'
-      have hd' : actD g3 b c d = 0 := by
-        rw [hc'] at hQ'
-        have hbd : actB g3 b c d * actD g3 b c d = 0 := by linear_combination hQ'
-        exact (mul_eq_zero.mp hbd).resolve_left hb'
-      rw [hc', hd'] at hnil3
-      rcases hnil3 3 with ⟨k3, hk3⟩
-      have htr4 := matTrace_pow_eq_zero_of_nilpotent _ k3 4 (by omega) hk3
-      rw [trace_v3_pow4_subcaseC] at htr4
-      have h576 : (576 : K) ≠ 0 := by norm_num
-      have h1 := (mul_eq_zero.mp htr4).resolve_right (pow_ne_zero 2 hpm2)
-      have h2 := (mul_eq_zero.mp h1).resolve_left h576
-      exact False.elim (hb' (pow_zero_imp h2))
-
-private lemma u2_nilpotent_imp_unstable {K : Type*} [Field K] [CharZero K]
-    (x : UExpr K) (h2 : InFiltration 2 x) (hnil : IsNilpotent x) :
-    IsUnstable x := by
-  obtain ⟨a0, beta, b, c, d, p4, p2, p0, pm2, pm4, heq⟩ := u2Form_pbwEquiv x h2
-  apply isUnstable_of_pbwEquiv heq
-  have hnil0 : IsNilpotent (u2Form a0 beta b c d p4 p2 p0 pm2 pm4) :=
-    isNilpotent_of_pbwEquiv heq hnil
-  have ha0 : a0 = 0 := by
-    rcases hnil0 0 with ⟨k0, hk0⟩
-    have htr := matTrace_eq_zero_of_nilpotent _ k0 hk0
-    rw [trace_v0_u2Form] at htr
-    exact htr
-  subst ha0
-  have hbeta : beta = 0 := by
-    rcases hnil0 1 with ⟨k1, hk1⟩
-    have htr := matTrace_eq_zero_of_nilpotent _ k1 hk1
-    rw [trace_v1_u2Form] at htr
-    have h6 : (6 : K) ≠ 0 := by norm_num
-    have h1 : 6 * beta = 0 := by linear_combination htr
-    exact (mul_eq_zero.mp h1).resolve_left h6
-  subst hbeta
-  obtain ⟨_, hI2, _, hI3⟩ := u2Form_nilpotent_invariants b c d p4 p2 p0 pm2 pm4 hnil0
-  obtain ⟨g, hp4, hp2, hp0⟩ := v4_nullcone_reduce p4 p2 p0 pm2 pm4 hI2 hI3
-  apply isUnstable_of_sl2Act g
-  have heqg := sl2Act_u2Form g b c d p4 p2 p0 pm2 pm4
-  apply isUnstable_of_pbwEquiv heqg
-  have hnilg := isNilpotent_of_pbwEquiv heqg (isNilpotent_sl2Act g hnil0)
-  rw [hp4, hp2, hp0] at hnilg ⊢
-  exact u2Form_reduced_unstable _ _ _ _ _ hnilg
-
-/-! ## Section 5: U_3 Counterexample (InFiltration 3 and Not Unstable) -/
-
-private lemma u3Counterexample_inFiltration3 {K : Type*} [CommRing K] :
-    InFiltration 3 (u3Counterexample (K := K)) := by
-  intro i m j hdeg
+theorem u3_filt : InFiltration 3 (u3Counterexample (K := K)) := by
+  intro i m j hijm
   have h1 : ¬ (1 = i ∧ 0 = m ∧ 0 = j) := by omega
   have h2 : ¬ (0 = i ∧ 1 = m ∧ 1 = j) := by omega
   have h3 : ¬ (0 = i ∧ 0 = m ∧ 1 = j) := by omega
   have h4 : ¬ (0 = i ∧ 0 = m ∧ 3 = j) := by omega
-  simp [pbwCoeff, u3Counterexample, toPBW, mulPBW, scalePBW, iterPBW,
-    mulPBWByF, mulPBWFh, coeffOfPBW, h1, h2, h3, h4]
+  simp [pbwCoeff, u3Counterexample, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF,
+    mulPBWFh, scalePBW, coeffOfPBW, h1, h2, h3, h4]
 
-private lemma u3Counterexample_not_unstable {K : Type*} [Field K] [CharZero K] :
-    ¬ IsUnstable (u3Counterexample (K := K)) := by
-  rintro ⟨g, hneg⟩
-  have h300 : pbwCoeff (sl2Act g u3Counterexample) 3 0 0 = 0 := hneg 3 0 0 (by omega)
-  have h300_val : pbwCoeff (sl2Act g u3Counterexample) 3 0 0 = 4 * g.b ^ 6 := by
-    simp [pbwCoeff, u3Counterexample, sl2Act, toPBW, mulPBW, scalePBW, iterPBW,
-      mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, coeffOfPBW]
-    ring
-  rw [h300_val] at h300
+theorem u3_coeff3 (g : SL2 K) : pbwCoeff (sl2Act g (u3Counterexample (K := K))) 3 0 0 = 4 * g.b ^ 6 := by
+  simp [pbwCoeff, sl2Act, u3Counterexample, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF,
+    mulPBWFh, scalePBW, coeffOfPBW]
+  ring_nf
+
+theorem u3_coeff1 (g : SL2 K) (hb : g.b = 0) :
+    pbwCoeff (sl2Act g (u3Counterexample (K := K))) 1 0 0 = g.a ^ 2 := by
+  simp [pbwCoeff, sl2Act, u3Counterexample, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF,
+    mulPBWFh, scalePBW, coeffOfPBW, hb]
+  ring
+
+theorem u3_not_unstable : ¬ IsUnstable (u3Counterexample (K := K)) := by
+  rintro ⟨g, hg⟩
+  have h3 := hg 3 0 0 (by omega)
+  rw [u3_coeff3] at h3
   have hb : g.b = 0 := by
-    have h4ne : (4 : K) ≠ 0 := by norm_num
-    exact pow_zero_imp ((mul_eq_zero.mp h300).resolve_left h4ne)
-  have h100 : pbwCoeff (sl2Act g u3Counterexample) 1 0 0 = 0 := hneg 1 0 0 (by omega)
-  have h100_val : pbwCoeff (sl2Act g u3Counterexample) 1 0 0 = g.a ^ 2 := by
-    simp [pbwCoeff, u3Counterexample, sl2Act, hb, toPBW, mulPBW, scalePBW, iterPBW,
-      mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, coeffOfPBW]
-    ring
-  rw [h100_val] at h100
-  have ha : g.a = 0 := pow_zero_imp h100
-  have hdet := g.det_eq
-  rw [ha, hb] at hdet
-  norm_num at hdet
+    have : g.b ^ 6 = 0 := by
+      rcases mul_eq_zero.mp h3 with h | h
+      · norm_num at h
+      · exact h
+    exact pow_eq_zero_iff (by norm_num) |>.mp this
+  have h1 := hg 1 0 0 (by omega)
+  rw [u3_coeff1 g hb] at h1
+  have ha : g.a = 0 := pow_eq_zero_iff (by norm_num) |>.mp h1
+  have := g.det_eq
+  rw [ha, hb] at this; simp at this
 
-end OMA.P_mo_347448
+theorem u3_nil : IsNilpotent (u3Counterexample (K := K)) := by
+  rw [isNil_iff]; intro n
+  set F : MK K n := Fm n
+  set E : MK K n := Em n
+  set H : MK K n := Hm n
+  have hfe : F * E = E * F - H := fe' n
+  have hhf : H * F = F * H - (2:K) • F := by rw [fh' n]; abel
+  set Q : MK K n := F * F
+  have hQ : Q ^ (n+1) = 0 := by
+    simp only [Q, ← sq, ← pow_mul]
+    rw [show 2 * (n+1) = (n+1) + (n+1) by ring, pow_add, Fm_pow_zero, zero_mul]
+  set Y : MK K n := (-2:K) • (F * H) + (2:K) • F
+  set Z : MK K n := (-8:K) • (F * (F * F))
+  have hY : Q * E = E * Q + Y := by
+    have : Q * E = E * F * F - H * F - F * H := by
+      simp only [Q]; rw [mul_assoc, hfe, mul_sub, ← mul_assoc, hfe, sub_mul]
+    rw [this, hhf]; simp only [Y, Q, mul_assoc]; module
+  have hZ : Q * Y = Y * Q + Z := by
+    have k1 : F * (H * F) = F * (F * H) - (2:K) • (F * F) := by rw [hhf, mul_sub, mul_smul_comm]
+    have k2 : F * (H * (F * F)) = F * (F * (F * H)) - (4:K) • (F * (F * F)) := by
+      rw [← mul_assoc H, hhf, sub_mul, smul_mul_assoc, mul_assoc, k1]
+      simp only [mul_sub, mul_smul_comm, mul_assoc]; module
+    simp only [Y, Z, Q, mul_add, add_mul, mul_smul_comm, smul_mul_assoc, mul_assoc, k2]
+    module
+  have hQZ : Q * Z = Z * Q := by simp only [Q, Z, mul_smul_comm, smul_mul_assoc, mul_assoc]
+  have hc := expS_conj K Q E Y Z (n+1) hQ hY hZ hQZ
+  have hu : evM n (u3Counterexample (K := K)) = E + Y + (1/2 : K) • Z := by
+    rw [evM_eq_evalR]
+    simp only [u3Counterexample, evalR, ← Algebra.smul_def, Y, Z, E, F, H]
+    module
+  rw [← hu] at hc
+  rw [← nil_conj_iff (expS_unit K Q (n+1) hQ) hc]
+  exact ⟨n+1, Em_pow_zero n⟩
+
+end Part3
+end OMA.S_mo_347448
+
+namespace OMA.S_mo_347448
+open Finset
+
+section Deg
+variable {K : Type*} [CommRing K]
+
+def DegL (d : Nat) (l : List (K × Nat × Nat × Nat)) : Prop := ∀ a ∈ l, a.2.1 + a.2.2.1 + a.2.2.2 ≤ d
+
+theorem DegL_mono {d d' : Nat} (h : d ≤ d') {l : List (K × Nat × Nat × Nat)} (hl : DegL d l) : DegL d' l :=
+  fun a ha => (hl a ha).trans h
+
+theorem DegL_append {d : Nat} {l1 l2 : List (K × Nat × Nat × Nat)} (h1 : DegL d l1) (h2 : DegL d l2) :
+    DegL d (l1 ++ l2) := by
+  intro a ha; rcases List.mem_append.mp ha with h | h
+  · exact h1 a h
+  · exact h2 a h
+
+theorem DegL_E {d : Nat} {l : List (K × Nat × Nat × Nat)} (h : DegL d l) : DegL (d+1) (mulPBWByE l) := by
+  intro a ha; simp only [mulPBWByE, List.mem_map] at ha
+  obtain ⟨⟨c, i, m, j⟩, hb, rfl⟩ := ha
+  have := h _ hb; simp at this ⊢; omega
+
+theorem DegL_H {d : Nat} {l : List (K × Nat × Nat × Nat)} (h : DegL d l) : DegL (d+1) (mulPBWByH l) := by
+  intro a ha; simp only [mulPBWByH, List.mem_flatMap] at ha
+  obtain ⟨⟨c, i, m, j⟩, hb, hab⟩ := ha
+  have := h _ hb; simp at this hab
+  rcases hab with rfl | rfl <;> simp <;> omega
+
+theorem Fh_deg (c : K) (i : Nat) : ∀ (m j : Nat), ∀ a ∈ mulPBWFh c i m j,
+    a.2.1 = i ∧ a.2.2.1 ≤ m ∧ a.2.2.2 = j + 1
+  | 0, j => by intro a ha; simp [mulPBWFh] at ha; subst ha; simp
+  | m + 1, j => by
+    intro a ha
+    simp only [mulPBWFh, List.mem_flatMap] at ha
+    obtain ⟨b, hb, hab⟩ := ha
+    have := Fh_deg c i m j b hb
+    obtain ⟨c', i', m', j'⟩ := b
+    simp at hab this
+    rcases hab with h | h <;> subst h <;> simp <;> omega
+
+theorem DegL_F {d : Nat} {l : List (K × Nat × Nat × Nat)} (h : DegL d l) : DegL (d+1) (mulPBWByF l) := by
+  intro a ha; simp only [mulPBWByF, List.mem_flatMap] at ha
+  obtain ⟨⟨c, i, m, j⟩, hb, hab⟩ := ha
+  have := h _ hb; simp at this
+  rcases i with _ | i
+  · have := Fh_deg c 0 m j a hab; omega
+  · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hab
+    rcases hab with hab | rfl | rfl
+    · have := Fh_deg c (i+1) m j a hab; omega
+    · simp; omega
+    · simp; omega
+
+theorem DegL_iter (step : List (K × Nat × Nat × Nat) → List (K × Nat × Nat × Nat))
+    (hs : ∀ d l, DegL d l → DegL (d+1) (step l)) : ∀ k d l, DegL d l → DegL (d+k) (iterPBW step k l)
+  | 0, d, l, h => h
+  | k + 1, d, l, h => by
+    rw [iterPBW, ← add_assoc]; exact hs _ _ (DegL_iter step hs k d l h)
+
+theorem DegL_scale {d : Nat} (s : K) {l : List (K × Nat × Nat × Nat)} (h : DegL d l) : DegL d (scalePBW s l) := by
+  intro a ha; simp only [scalePBW, List.mem_map] at ha
+  obtain ⟨⟨c, i, m, j⟩, hb, rfl⟩ := ha
+  have := h _ hb; simpa using this
+
+theorem DegL_mul {d1 d2 : Nat} {u v : List (K × Nat × Nat × Nat)} (hu : DegL d1 u) (hv : DegL d2 v) :
+    DegL (d1 + d2) (mulPBW u v) := by
+  intro a ha; simp only [mulPBW, List.mem_flatMap] at ha
+  obtain ⟨⟨c, i, m, j⟩, hb, hab⟩ := ha
+  have h1 := hu _ hb; simp at h1
+  have := DegL_scale c (DegL_iter _ (fun d l h => DegL_E h) i _ _ (DegL_iter _ (fun d l h => DegL_H h) m _ _
+    (DegL_iter _ (fun d l h => DegL_F h) j _ _ hv))) a hab
+  omega
+
+def sdeg : UExpr K → Nat
+  | .const _ => 0
+  | .genE => 1
+  | .genH => 1
+  | .genF => 1
+  | .add x y => max (sdeg x) (sdeg y)
+  | .neg x => sdeg x
+  | .mul x y => sdeg x + sdeg y
+
+theorem DegL_toPBW (x : UExpr K) : DegL (sdeg x) (toPBW x) := by
+  induction x with
+  | const c => intro a ha; simp [toPBW] at ha; subst ha; simp [sdeg]
+  | genE => intro a ha; simp [toPBW] at ha; subst ha; simp [sdeg]
+  | genH => intro a ha; simp [toPBW] at ha; subst ha; simp [sdeg]
+  | genF => intro a ha; simp [toPBW] at ha; subst ha; simp [sdeg]
+  | add x y ihx ihy =>
+    exact DegL_append (DegL_mono (le_max_left _ _) ihx) (DegL_mono (le_max_right _ _) ihy)
+  | neg x ihx => exact DegL_scale _ ihx
+  | mul x y ihx ihy => exact DegL_mul ihx ihy
+
+theorem sdeg_act (g : SL2 K) (x : UExpr K) : sdeg (sl2Act g x) = sdeg x := by
+  induction x <;> simp_all [sl2Act, sdeg]
+
+theorem coeff_deg {d : Nat} : ∀ (l : List (K × Nat × Nat × Nat)), DegL d l →
+    ∀ i m j, i + m + j > d → coeffOfPBW l i m j = 0
+  | [], _, _, _, _, _ => rfl
+  | a :: l, h, i, m, j, hn => by
+    rw [coeffOfPBW_cons, coeff_deg l (fun x hx => h x (List.mem_cons_of_mem a hx)) i m j hn]
+    have := h a List.mem_cons_self
+    rw [if_neg]; · simp
+    intro he; simp only [Prod.mk.injEq] at he; omega
+
+theorem pbwCoeff_deg (x : UExpr K) (i m j : Nat) (h : i + m + j > sdeg x) : pbwCoeff x i m j = 0 :=
+  coeff_deg _ (DegL_toPBW x) i m j h
+
+def q2 (A B C D E F G H I J : K) : UExpr K :=
+  .add (.add (.add (.add (.add (.add (.add (.add (.add (.const A) (.mul (.const B) .genE))
+    (.mul (.const C) .genH)) (.mul (.const D) .genF)) (.mul (.const E) (.mul .genE .genE)))
+    (.mul (.const F) (.mul .genE .genH))) (.mul (.const G) (.mul .genE .genF)))
+    (.mul (.const H) (.mul .genH .genH))) (.mul (.const I) (.mul .genH .genF))) (.mul (.const J) (.mul .genF .genF))
+
+theorem sdeg_q2 (A B C D E F G H I J : K) : sdeg (q2 A B C D E F G H I J) = 2 := by
+  simp [q2, sdeg]
+
+theorem q2_c000 (A B C D E F G H I J : K) : pbwCoeff (q2 A B C D E F G H I J) 0 0 0 = A := by
+  simp [pbwCoeff, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW]
+
+theorem q2_c100 (A B C D E F G H I J : K) : pbwCoeff (q2 A B C D E F G H I J) 1 0 0 = B := by
+  simp [pbwCoeff, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW]
+
+theorem q2_c010 (A B C D E F G H I J : K) : pbwCoeff (q2 A B C D E F G H I J) 0 1 0 = C := by
+  simp [pbwCoeff, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW]
+
+theorem q2_c001 (A B C D E F G H I J : K) : pbwCoeff (q2 A B C D E F G H I J) 0 0 1 = D := by
+  simp [pbwCoeff, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW]
+
+theorem q2_c200 (A B C D E F G H I J : K) : pbwCoeff (q2 A B C D E F G H I J) 2 0 0 = E := by
+  simp [pbwCoeff, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW]
+
+theorem q2_c110 (A B C D E F G H I J : K) : pbwCoeff (q2 A B C D E F G H I J) 1 1 0 = F := by
+  simp [pbwCoeff, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW]
+
+theorem q2_c101 (A B C D E F G H I J : K) : pbwCoeff (q2 A B C D E F G H I J) 1 0 1 = G := by
+  simp [pbwCoeff, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW]
+
+theorem q2_c020 (A B C D E F G H I J : K) : pbwCoeff (q2 A B C D E F G H I J) 0 2 0 = H := by
+  simp [pbwCoeff, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW]
+
+theorem q2_c011 (A B C D E F G H I J : K) : pbwCoeff (q2 A B C D E F G H I J) 0 1 1 = I := by
+  simp [pbwCoeff, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW]
+
+theorem q2_c002 (A B C D E F G H I J : K) : pbwCoeff (q2 A B C D E F G H I J) 0 0 2 = J := by
+  simp [pbwCoeff, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW]
+
+
+def x0 (x : UExpr K) : UExpr K := q2 (pbwCoeff x 0 0 0) (pbwCoeff x 1 0 0) (pbwCoeff x 0 1 0) (pbwCoeff x 0 0 1) (pbwCoeff x 2 0 0) (pbwCoeff x 1 1 0) (pbwCoeff x 1 0 1) (pbwCoeff x 0 2 0) (pbwCoeff x 0 1 1) (pbwCoeff x 0 0 2)
+
+theorem x0_coeff (x : UExpr K) (hx : InFiltration 2 x) : ∀ i m j, pbwCoeff x i m j = pbwCoeff (x0 x) i m j := by
+  intro i m j
+  by_cases hd : i + m + j > 2
+  · rw [hx i m j hd, pbwCoeff_deg (x0 x) i m j (by rw [x0, sdeg_q2]; exact hd)]
+  · have hi : i ≤ 2 := by omega
+    have hm : m ≤ 2 := by omega
+    have hj : j ≤ 2 := by omega
+    interval_cases i <;> interval_cases m <;> interval_cases j <;> simp only [x0, q2_c000, q2_c100, q2_c010, q2_c001, q2_c200, q2_c110, q2_c101, q2_c020, q2_c011, q2_c002] <;> omega
+
+end Deg
+end OMA.S_mo_347448
+
+namespace OMA.S_mo_347448
+open Finset
+
+section Transfer
+variable {K : Type*} [Field K] [CharZero K]
+
+theorem evM_eq_of_coeff (y z : UExpr K) (h : ∀ i m j, pbwCoeff y i m j = pbwCoeff z i m j) (n : Nat) :
+    evM n y = evM n z := by
+  obtain ⟨b1, hb1⟩ := exists_InB (toPBW y)
+  obtain ⟨b2, hb2⟩ := exists_InB (toPBW z)
+  rw [evM_eq_evalAt, evM_eq_evalAt, evalAt_box _ y (max b1 b2) (InB_mono (le_max_left _ _) hb1),
+    evalAt_box _ z (max b1 b2) (InB_mono (le_max_right _ _) hb2)]
+  congr 1; funext i m j; exact h i m j
+
+theorem coeff_eq_of_evM (y z : UExpr K) (h : ∀ n, evM n y = evM n z) :
+    ∀ i m j, pbwCoeff y i m j = pbwCoeff z i m j := by
+  obtain ⟨b1, hb1⟩ := exists_InB (toPBW y)
+  obtain ⟨b2, hb2⟩ := exists_InB (toPBW z)
+  set B := max b1 b2
+  have hy := InB_mono (le_max_left b1 b2) hb1
+  have hz := InB_mono (le_max_right b1 b2) hb2
+  have hs : ∀ n, boxSum (stdTrip K n) (fun i m j => pbwCoeff y i m j - pbwCoeff z i m j) B = 0 := by
+    intro n
+    rw [← boxSum_sub, ← evalAt_box _ y B hy, ← evalAt_box _ z B hz, ← evM_eq_evalAt, ← evM_eq_evalAt, h n,
+      sub_self]
+  intro i m j
+  by_cases hin : i < B ∧ m < B ∧ j < B
+  · exact sub_eq_zero.mp (faithful _ B hs i m j hin.1 hin.2.1 hin.2.2)
+  · rw [pbwCoeff, coeff_out B _ hy i m j hin, pbwCoeff, coeff_out B _ hz i m j hin]
+
+theorem act_coeff_eq (g : SL2 K) (x z : UExpr K) (h : ∀ n, evM n x = evM n z) :
+    ∀ i m j, pbwCoeff (sl2Act g x) i m j = pbwCoeff (sl2Act g z) i m j := by
+  apply coeff_eq_of_evM; intro n
+  obtain ⟨P, hP, hc⟩ := evM_conj g n
+  have h1 := hc x
+  have h2 := hc z
+  rw [h n, h2] at h1
+  exact (hP.mul_left_inj).mp h1.symm
+
+theorem evM_x0 (x : UExpr K) (hx : InFiltration 2 x) (n : Nat) : evM n x = evM n (x0 x) :=
+  evM_eq_of_coeff x (x0 x) (x0_coeff x hx) n
+
+theorem act_x0 (g : SL2 K) (x : UExpr K) (hx : InFiltration 2 x) :
+    ∀ i m j, pbwCoeff (sl2Act g x) i m j = pbwCoeff (sl2Act g (x0 x)) i m j :=
+  act_coeff_eq g x (x0 x) (evM_x0 x hx)
+
+theorem act_filt (g : SL2 K) (x : UExpr K) (hx : InFiltration 2 x) : InFiltration 2 (sl2Act g x) := by
+  intro i m j h
+  rw [act_x0 g x hx, pbwCoeff_deg _ i m j (by rw [sdeg_act, x0, sdeg_q2]; exact h)]
+
+theorem nil_x0 (x : UExpr K) (hx : InFiltration 2 x) : IsNilpotent x ↔ IsNilpotent (x0 x) := by
+  rw [isNil_iff, isNil_iff]
+  apply forall_congr'; intro n; rw [evM_x0 x hx]
+
+end Transfer
+
+section Inv
+variable {K : Type*} [Field K] [CharZero K]
+
+theorem evM_q2 (n : Nat) (A B C D E F G H I J : K) : evM n (q2 A B C D E F G H I J) = A • (1 : MK K n) + B • Em n + C • Hm n + D • Fm n +
+    E • (Em n * Em n) + F • (Em n * Hm n) + G • (Em n * Fm n) + H • (Hm n * Hm n) + I • (Hm n * Fm n) +
+    J • (Fm n * Fm n) := by
+  rw [evM_eq_evalR]
+  simp only [q2, evalR, Algebra.smul_def, mul_one]
+
+theorem mat_tr_nil {n : Nat} {M : MK K n} (hM : _root_.IsNilpotent M) (k : Nat) :
+    Matrix.trace (M ^ (k+1)) = 0 :=
+  (Matrix.isNilpotent_trace_of_isNilpotent (hM.pow_succ k)).eq_zero
+
+theorem mat_det_nil {n : Nat} {M : MK K n} (hM : _root_.IsNilpotent M) : Matrix.det M = 0 := by
+  obtain ⟨k, hk⟩ := hM
+  exact (show _root_.IsNilpotent (Matrix.det M) from ⟨k, by rw [← Matrix.det_pow, hk]; simp⟩).eq_zero
+
+theorem gens0 : (Em 0 : MK K 0) = !![0] ∧ (Hm 0 : MK K 0) = !![0] ∧ (Fm 0 : MK K 0) = !![0] := by
+  refine ⟨?_, ?_, ?_⟩ <;> ext i j <;> fin_cases i <;> fin_cases j <;> simp [repE, repH, repF] <;> norm_num
+
+theorem M0_eq (A B C D E F G H I J : K) : evM 0 (q2 A B C D E F G H I J) = !![A] := by
+  obtain ⟨h1, h2, h3⟩ := (gens0 : _ ∧ _ ∧ (Fm 0 : MK K 0) = _)
+  rw [evM_q2, h1, h2, h3]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_succ] <;> ring
+
+theorem gens1 : (Em 1 : MK K 1) = !![0, 1; 0, 0] ∧ (Hm 1 : MK K 1) = !![1, 0; 0, -1] ∧ (Fm 1 : MK K 1) = !![0, 0; 1, 0] := by
+  refine ⟨?_, ?_, ?_⟩ <;> ext i j <;> fin_cases i <;> fin_cases j <;> simp [repE, repH, repF] <;> norm_num
+
+theorem M1_eq (A B C D E F G H I J : K) : evM 1 (q2 A B C D E F G H I J) = !![A + C + G + H, B - F; D - I, A - C + H] := by
+  obtain ⟨h1, h2, h3⟩ := (gens1 : _ ∧ _ ∧ (Fm 1 : MK K 1) = _)
+  rw [evM_q2, h1, h2, h3]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_succ] <;> ring
+
+theorem gens2 : (Em 2 : MK K 2) = !![0, 2, 0; 0, 0, 2; 0, 0, 0] ∧ (Hm 2 : MK K 2) = !![2, 0, 0; 0, 0, 0; 0, 0, -2] ∧ (Fm 2 : MK K 2) = !![0, 0, 0; 1, 0, 0; 0, 1, 0] := by
+  refine ⟨?_, ?_, ?_⟩ <;> ext i j <;> fin_cases i <;> fin_cases j <;> simp [repE, repH, repF] <;> norm_num
+
+theorem M2_eq (A B C D E F G H I J : K) : evM 2 (q2 A B C D E F G H I J) = !![A + 2*C + 2*G + 4*H, 2*B, 4*E; D, A + 2*G, 2*B - 4*F; J, D - 2*I, A - 2*C + 4*H] := by
+  obtain ⟨h1, h2, h3⟩ := (gens2 : _ ∧ _ ∧ (Fm 2 : MK K 2) = _)
+  rw [evM_q2, h1, h2, h3]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_succ] <;> ring
+
+theorem gens3 : (Em 3 : MK K 3) = !![0, 3, 0, 0; 0, 0, 4, 0; 0, 0, 0, 3; 0, 0, 0, 0] ∧ (Hm 3 : MK K 3) = !![3, 0, 0, 0; 0, 1, 0, 0; 0, 0, -1, 0; 0, 0, 0, -3] ∧ (Fm 3 : MK K 3) = !![0, 0, 0, 0; 1, 0, 0, 0; 0, 1, 0, 0; 0, 0, 1, 0] := by
+  refine ⟨?_, ?_, ?_⟩ <;> ext i j <;> fin_cases i <;> fin_cases j <;> simp [repE, repH, repF] <;> norm_num
+
+theorem M3_eq (A B C D E F G H I J : K) : evM 3 (q2 A B C D E F G H I J) = !![A + 3*C + 3*G + 9*H, 3*B + 3*F, 12*E, 0; D + I, A + C + 4*G + H, 4*B - 4*F, 12*E; J, D - I, A - C + 3*G + H, 3*B - 9*F; 0, J, D - 3*I, A - 3*C + 9*H] := by
+  obtain ⟨h1, h2, h3⟩ := (gens3 : _ ∧ _ ∧ (Fm 3 : MK K 3) = _)
+  rw [evM_q2, h1, h2, h3]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_succ] <;> ring
+
+set_option maxHeartbeats 2000000 in
+theorem i0d (A B C D E F G H I J : K) (h : ∀ n, _root_.IsNilpotent (evM n (q2 A B C D E F G H I J))) : A = 0 := by
+  have := mat_det_nil (h 0)
+  rw [M0_eq] at this
+  rw [← this]; simp
+
+set_option maxHeartbeats 2000000 in
+theorem i1t (A B C D E F G H I J : K) (h : ∀ n, _root_.IsNilpotent (evM n (q2 A B C D E F G H I J))) : 2*A + G + 2*H = 0 := by
+  have := mat_tr_nil (h 1) 0
+  rw [M1_eq] at this
+  rw [← this]; simp [Matrix.trace, Fin.sum_univ_succ]; ring
+
+set_option maxHeartbeats 2000000 in
+theorem i1d (A B C D E F G H I J : K) (h : ∀ n, _root_.IsNilpotent (evM n (q2 A B C D E F G H I J))) : A^2 + A*G + 2*A*H - B*D + B*I - C^2 - C*G + D*F - F*I + G*H + H^2 = 0 := by
+  have := mat_det_nil (h 1)
+  rw [M1_eq] at this
+  rw [← this]; simp [Matrix.det_fin_two]; ring
+
+set_option maxHeartbeats 2000000 in
+theorem i2t (A B C D E F G H I J : K) (h : ∀ n, _root_.IsNilpotent (evM n (q2 A B C D E F G H I J))) : 3*A^2 + 8*A*G + 16*A*H + 8*B*D - 8*B*I + 8*C^2 + 8*C*G - 8*D*F + 8*E*J + 16*F*I + 8*G^2 + 16*G*H + 32*H^2 = 0 := by
+  have := mat_tr_nil (h 2) 1
+  rw [M2_eq] at this
+  rw [← this]; simp [Matrix.trace, Fin.sum_univ_succ, pow_succ, Matrix.mul_apply]; ring
+
+set_option maxHeartbeats 2000000 in
+theorem i2d (A B C D E F G H I J : K) (h : ∀ n, _root_.IsNilpotent (evM n (q2 A B C D E F G H I J))) : A^3 + 4*A^2*G + 8*A^2*H - 4*A*B*D + 4*A*B*I - 4*A*C^2 - 4*A*C*G + 4*A*D*F - 4*A*E*J - 8*A*F*I + 4*A*G^2 + 24*A*G*H + 16*A*H^2 + 4*B^2*J + 8*B*C*I - 4*B*D*G - 16*B*D*H - 8*B*F*J + 8*B*G*I + 16*B*H*I - 8*C^2*G + 8*C*D*F - 16*C*F*I - 8*C*G^2 + 4*D^2*E - 8*D*E*I + 8*D*F*G + 16*D*F*H - 8*E*G*J - 16*F*G*I - 32*F*H*I + 16*G^2*H + 32*G*H^2 = 0 := by
+  have := mat_det_nil (h 2)
+  rw [M2_eq] at this
+  rw [← this]; simp [Matrix.det_fin_three]; ring
+
+set_option maxHeartbeats 2000000 in
+theorem i3t (A B C D E F G H I J : K) (h : ∀ n, _root_.IsNilpotent (evM n (q2 A B C D E F G H I J))) : 4*A^3 + 30*A^2*G + 60*A^2*H + 60*A*B*D - 60*A*B*I + 60*A*C^2 + 60*A*C*G - 60*A*D*F + 144*A*E*J + 204*A*F*I + 102*A*G^2 + 204*A*G*H + 492*A*H^2 + 72*B^2*J + 144*B*C*I + 174*B*D*G + 204*B*D*H - 144*B*F*J - 102*B*G*I - 204*B*H*I + 102*C^2*G + 492*C^2*H + 144*C*D*F - 288*C*F*I + 102*C*G^2 + 492*C*G*H + 72*D^2*E - 144*D*E*I - 102*D*F*G - 204*D*F*H + 360*E*G*J + 720*E*H*J + 72*E*I^2 + 72*F^2*J + 390*F*G*I + 924*F*H*I + 118*G^3 + 318*G^2*H + 750*G*H^2 + 1460*H^3 = 0 := by
+  have := mat_tr_nil (h 3) 2
+  rw [M3_eq] at this
+  rw [← this]; simp [Matrix.trace, Fin.sum_univ_succ, pow_succ, Matrix.mul_apply]; ring
+
+set_option maxHeartbeats 2000000 in
+theorem i3d (A B C D E F G H I J : K) (h : ∀ n, _root_.IsNilpotent (evM n (q2 A B C D E F G H I J))) : A^4 + 10*A^3*G + 20*A^3*H - 10*A^2*B*D + 10*A^2*B*I - 10*A^2*C^2 - 10*A^2*C*G + 10*A^2*D*F - 24*A^2*E*J - 34*A^2*F*I + 33*A^2*G^2 + 166*A^2*G*H + 118*A^2*H^2 + 24*A*B^2*J + 48*A*B*C*I - 42*A*B*D*G - 132*A*B*D*H - 48*A*B*F*J + 66*A*B*G*I + 132*A*B*H*I - 66*A*C^2*G - 36*A*C^2*H + 48*A*C*D*F - 96*A*C*F*I - 66*A*C*G^2 - 36*A*C*G*H + 24*A*D^2*E - 48*A*D*E*I + 66*A*D*F*G + 132*A*D*F*H - 120*A*E*G*J - 240*A*E*H*J + 24*A*E*I^2 + 24*A*F^2*J - 210*A*F*G*I - 372*A*F*H*I + 36*A*G^3 + 426*A*G^2*H + 750*A*G*H^2 + 180*A*H^3 + 9*B^2*D^2 - 18*B^2*D*I + 36*B^2*G*J + 216*B^2*H*J - 27*B^2*I^2 + 18*B*C^2*D - 18*B*C^2*I + 18*B*C*D*G - 144*B*C*F*J + 126*B*C*G*I + 144*B*C*H*I - 18*B*D^2*F - 72*B*D*E*J + 36*B*D*F*I - 36*B*D*G^2 - 306*B*D*G*H - 378*B*D*H^2 + 72*B*E*I*J - 144*B*F*G*J - 432*B*F*H*J + 54*B*F*I^2 + 108*B*G^2*I + 378*B*G*H*I + 378*B*H^2*I + 9*C^4 + 18*C^3*G - 18*C^2*D*F + 72*C^2*E*J - 54*C^2*F*I - 99*C^2*G^2 - 90*C^2*G*H - 90*C^2*H^2 - 144*C*D*E*I + 126*C*D*F*G + 144*C*D*F*H + 72*C*E*G*J + 144*C*E*I^2 + 144*C*F^2*J - 342*C*F*G*I - 288*C*F*H*I - 108*C*G^3 - 90*C*G^2*H - 90*C*G*H^2 + 36*D^2*E*G + 216*D^2*E*H - 27*D^2*F^2 + 72*D*E*F*J - 144*D*E*G*I - 432*D*E*H*I + 54*D*F^2*I + 108*D*F*G^2 + 378*D*F*G*H + 378*D*F*H^2 + 144*E^2*J^2 + 216*E*F*I*J - 108*E*G^2*J - 792*E*G*H*J + 108*E*G*I^2 - 216*E*H^2*J + 216*E*H*I^2 + 108*F^2*G*J + 216*F^2*H*J + 81*F^2*I^2 - 324*F*G^2*I - 1242*F*G*H*I - 594*F*H^2*I + 324*G^3*H + 1161*G^2*H^2 + 594*G*H^3 + 81*H^4 = 0 := by
+  have := mat_det_nil (h 3)
+  rw [M3_eq] at this
+  rw [← this, Matrix.det_succ_row_zero]; simp only [Fin.sum_univ_succ, Matrix.det_fin_three]; simp [Fin.succAbove]; ring
+
+end Inv
+end OMA.S_mo_347448
+
+namespace OMA.S_mo_347448
+open Finset
+
+section Formulas
+variable {K : Type*} [Field K] [CharZero K]
+
+def ub (b : K) : SL2 K := ⟨1, b, 0, 1, by ring⟩
+def wg : SL2 K := ⟨0, -1, 1, 0, by ring⟩
+
+theorem ub_000 (A B C D E F G H I J : K) (b : K) : pbwCoeff (sl2Act (ub b) (q2 A B C D E F G H I J)) 0 0 0 = A := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, ub] <;> ring
+
+theorem ub_100 (A B C D E F G H I J : K) (b : K) : pbwCoeff (sl2Act (ub b) (q2 A B C D E F G H I J)) 1 0 0 = B - 2*J*b^3 - (D + 2*I)*b^2 - (2*C + 4*H)*b := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, ub] <;> ring
+
+theorem ub_010 (A B C D E F G H I J : K) (b : K) : pbwCoeff (sl2Act (ub b) (q2 A B C D E F G H I J)) 0 1 0 = C + D*b + J*b^2 := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, ub] <;> ring
+
+theorem ub_001 (A B C D E F G H I J : K) (b : K) : pbwCoeff (sl2Act (ub b) (q2 A B C D E F G H I J)) 0 0 1 = D + 2*J*b := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, ub] <;> ring
+
+theorem ub_200 (A B C D E F G H I J : K) (b : K) : pbwCoeff (sl2Act (ub b) (q2 A B C D E F G H I J)) 2 0 0 = E - 2*F*b + 2*I*b^3 + J*b^4 + (4*H - G)*b^2 := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, ub] <;> ring
+
+theorem ub_110 (A B C D E F G H I J : K) (b : K) : pbwCoeff (sl2Act (ub b) (q2 A B C D E F G H I J)) 1 1 0 = F - 3*I*b^2 - 2*J*b^3 + (G - 4*H)*b := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, ub] <;> ring
+
+theorem ub_101 (A B C D E F G H I J : K) (b : K) : pbwCoeff (sl2Act (ub b) (q2 A B C D E F G H I J)) 1 0 1 = G - 2*I*b - 2*J*b^2 := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, ub] <;> ring
+
+theorem ub_020 (A B C D E F G H I J : K) (b : K) : pbwCoeff (sl2Act (ub b) (q2 A B C D E F G H I J)) 0 2 0 = H + I*b + J*b^2 := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, ub] <;> ring
+
+theorem ub_011 (A B C D E F G H I J : K) (b : K) : pbwCoeff (sl2Act (ub b) (q2 A B C D E F G H I J)) 0 1 1 = I + 2*J*b := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, ub] <;> ring
+
+theorem ub_002 (A B C D E F G H I J : K) (b : K) : pbwCoeff (sl2Act (ub b) (q2 A B C D E F G H I J)) 0 0 2 = J := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, ub] <;> ring
+
+theorem wg_000 (A B C D E F G H I J : K) : pbwCoeff (sl2Act wg (q2 A B C D E F G H I J)) 0 0 0 = A := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, wg] <;> ring
+
+theorem wg_100 (A B C D E F G H I J : K) : pbwCoeff (sl2Act wg (q2 A B C D E F G H I J)) 1 0 0 = -D + 2*I := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, wg] <;> ring
+
+theorem wg_010 (A B C D E F G H I J : K) : pbwCoeff (sl2Act wg (q2 A B C D E F G H I J)) 0 1 0 = -C - G := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, wg] <;> ring
+
+theorem wg_001 (A B C D E F G H I J : K) : pbwCoeff (sl2Act wg (q2 A B C D E F G H I J)) 0 0 1 = -B + 2*F := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, wg] <;> ring
+
+theorem wg_200 (A B C D E F G H I J : K) : pbwCoeff (sl2Act wg (q2 A B C D E F G H I J)) 2 0 0 = J := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, wg] <;> ring
+
+theorem wg_110 (A B C D E F G H I J : K) : pbwCoeff (sl2Act wg (q2 A B C D E F G H I J)) 1 1 0 = I := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, wg] <;> ring
+
+theorem wg_101 (A B C D E F G H I J : K) : pbwCoeff (sl2Act wg (q2 A B C D E F G H I J)) 1 0 1 = G := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, wg] <;> ring
+
+theorem wg_020 (A B C D E F G H I J : K) : pbwCoeff (sl2Act wg (q2 A B C D E F G H I J)) 0 2 0 = H := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, wg] <;> ring
+
+theorem wg_011 (A B C D E F G H I J : K) : pbwCoeff (sl2Act wg (q2 A B C D E F G H I J)) 0 1 1 = F := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, wg] <;> ring
+
+theorem wg_002 (A B C D E F G H I J : K) : pbwCoeff (sl2Act wg (q2 A B C D E F G H I J)) 0 0 2 = E := by
+  simp [pbwCoeff, sl2Act, q2, toPBW, mulPBW, iterPBW, mulPBWByE, mulPBWByH, mulPBWByF, mulPBWFh, scalePBW, coeffOfPBW, wg] <;> ring
+
+end Formulas
+end OMA.S_mo_347448
+
+namespace OMA.S_mo_347448
+open Finset
+
+section Pure
+variable {K : Type*} [Field K] [CharZero K]
+
+set_option maxHeartbeats 1000000 in
+theorem normA (A B C D E F G H I J : K) (h0 : A = 0) (h1t : 2*A + G + 2*H = 0) (h1d : A^2 + A*G + 2*A*H - B*D + B*I - C^2 - C*G + D*F - F*I + G*H + H^2 = 0) (h2t : 3*A^2 + 8*A*G + 16*A*H + 8*B*D - 8*B*I + 8*C^2 + 8*C*G - 8*D*F + 8*E*J + 16*F*I + 8*G^2 + 16*G*H + 32*H^2 = 0) (h2d : A^3 + 4*A^2*G + 8*A^2*H - 4*A*B*D + 4*A*B*I - 4*A*C^2 - 4*A*C*G + 4*A*D*F - 4*A*E*J - 8*A*F*I + 4*A*G^2 + 24*A*G*H + 16*A*H^2 + 4*B^2*J + 8*B*C*I - 4*B*D*G - 16*B*D*H - 8*B*F*J + 8*B*G*I + 16*B*H*I - 8*C^2*G + 8*C*D*F - 16*C*F*I - 8*C*G^2 + 4*D^2*E - 8*D*E*I + 8*D*F*G + 16*D*F*H - 8*E*G*J - 16*F*G*I - 32*F*H*I + 16*G^2*H + 32*G*H^2 = 0) (h3t : 4*A^3 + 30*A^2*G + 60*A^2*H + 60*A*B*D - 60*A*B*I + 60*A*C^2 + 60*A*C*G - 60*A*D*F + 144*A*E*J + 204*A*F*I + 102*A*G^2 + 204*A*G*H + 492*A*H^2 + 72*B^2*J + 144*B*C*I + 174*B*D*G + 204*B*D*H - 144*B*F*J - 102*B*G*I - 204*B*H*I + 102*C^2*G + 492*C^2*H + 144*C*D*F - 288*C*F*I + 102*C*G^2 + 492*C*G*H + 72*D^2*E - 144*D*E*I - 102*D*F*G - 204*D*F*H + 360*E*G*J + 720*E*H*J + 72*E*I^2 + 72*F^2*J + 390*F*G*I + 924*F*H*I + 118*G^3 + 318*G^2*H + 750*G*H^2 + 1460*H^3 = 0) (h3d : A^4 + 10*A^3*G + 20*A^3*H - 10*A^2*B*D + 10*A^2*B*I - 10*A^2*C^2 - 10*A^2*C*G + 10*A^2*D*F - 24*A^2*E*J - 34*A^2*F*I + 33*A^2*G^2 + 166*A^2*G*H + 118*A^2*H^2 + 24*A*B^2*J + 48*A*B*C*I - 42*A*B*D*G - 132*A*B*D*H - 48*A*B*F*J + 66*A*B*G*I + 132*A*B*H*I - 66*A*C^2*G - 36*A*C^2*H + 48*A*C*D*F - 96*A*C*F*I - 66*A*C*G^2 - 36*A*C*G*H + 24*A*D^2*E - 48*A*D*E*I + 66*A*D*F*G + 132*A*D*F*H - 120*A*E*G*J - 240*A*E*H*J + 24*A*E*I^2 + 24*A*F^2*J - 210*A*F*G*I - 372*A*F*H*I + 36*A*G^3 + 426*A*G^2*H + 750*A*G*H^2 + 180*A*H^3 + 9*B^2*D^2 - 18*B^2*D*I + 36*B^2*G*J + 216*B^2*H*J - 27*B^2*I^2 + 18*B*C^2*D - 18*B*C^2*I + 18*B*C*D*G - 144*B*C*F*J + 126*B*C*G*I + 144*B*C*H*I - 18*B*D^2*F - 72*B*D*E*J + 36*B*D*F*I - 36*B*D*G^2 - 306*B*D*G*H - 378*B*D*H^2 + 72*B*E*I*J - 144*B*F*G*J - 432*B*F*H*J + 54*B*F*I^2 + 108*B*G^2*I + 378*B*G*H*I + 378*B*H^2*I + 9*C^4 + 18*C^3*G - 18*C^2*D*F + 72*C^2*E*J - 54*C^2*F*I - 99*C^2*G^2 - 90*C^2*G*H - 90*C^2*H^2 - 144*C*D*E*I + 126*C*D*F*G + 144*C*D*F*H + 72*C*E*G*J + 144*C*E*I^2 + 144*C*F^2*J - 342*C*F*G*I - 288*C*F*H*I - 108*C*G^3 - 90*C*G^2*H - 90*C*G*H^2 + 36*D^2*E*G + 216*D^2*E*H - 27*D^2*F^2 + 72*D*E*F*J - 144*D*E*G*I - 432*D*E*H*I + 54*D*F^2*I + 108*D*F*G^2 + 378*D*F*G*H + 378*D*F*H^2 + 144*E^2*J^2 + 216*E*F*I*J - 108*E*G^2*J - 792*E*G*H*J + 108*E*G*I^2 - 216*E*H^2*J + 216*E*H*I^2 + 108*F^2*G*J + 216*F^2*H*J + 81*F^2*I^2 - 324*F*G^2*I - 1242*F*G*H*I - 594*F*H^2*I + 324*G^3*H + 1161*G^2*H^2 + 594*G*H^3 + 81*H^4 = 0) (hC : C = H) (hDI : D ≠ I) :
+    A = 0 ∧ B = 0 ∧ C = 0 ∧ E = 0 ∧ F = 0 ∧ G = 0 ∧ H = 0 := by
+  have hG : G = -2*H := by rw [h0] at h1t; linear_combination h1t
+  rw [h0, hG, hC] at h1d h2t h3t h3d
+  have hDI' : D - I ≠ 0 := sub_ne_zero.mpr hDI
+  have hB : B = F := by
+    have : (B - F) * (D - I) = 0 := by linear_combination -h1d
+    exact sub_eq_zero.mp ((mul_eq_zero.mp this).resolve_right hDI')
+  rw [hB] at h2t h3t h3d
+  have hE : E = 0 := by
+    have : E * (D - I)^2 = 0 := by linear_combination (1/72) * h3t
+    exact (mul_eq_zero.mp this).resolve_right (pow_ne_zero 2 hDI')
+  rw [hE] at h2t h3d
+  have hF : F = 0 := by
+    have : F^2 * (D - I)^2 = 0 := by linear_combination (-1/36) * h3d + ((F*I + 3*H^2)/2) * h2t
+    exact pow_eq_zero_iff (n := 2) (by norm_num) |>.mp ((mul_eq_zero.mp this).resolve_right (pow_ne_zero 2 hDI'))
+  rw [hF] at h2t
+  have hH : H = 0 := by
+    have : H^2 = 0 := by linear_combination (1/24) * h2t
+    exact pow_eq_zero_iff (n := 2) (by norm_num) |>.mp this
+  refine ⟨h0, by rw [hB, hF], by rw [hC, hH], hE, hF, by rw [hG, hH]; ring, hH⟩
+
+set_option maxHeartbeats 4000000 in
+theorem normB (A B C D E F G H I J : K) (h0 : A = 0) (h1t : 2*A + G + 2*H = 0) (h1d : A^2 + A*G + 2*A*H - B*D + B*I - C^2 - C*G + D*F - F*I + G*H + H^2 = 0) (h2t : 3*A^2 + 8*A*G + 16*A*H + 8*B*D - 8*B*I + 8*C^2 + 8*C*G - 8*D*F + 8*E*J + 16*F*I + 8*G^2 + 16*G*H + 32*H^2 = 0) (h2d : A^3 + 4*A^2*G + 8*A^2*H - 4*A*B*D + 4*A*B*I - 4*A*C^2 - 4*A*C*G + 4*A*D*F - 4*A*E*J - 8*A*F*I + 4*A*G^2 + 24*A*G*H + 16*A*H^2 + 4*B^2*J + 8*B*C*I - 4*B*D*G - 16*B*D*H - 8*B*F*J + 8*B*G*I + 16*B*H*I - 8*C^2*G + 8*C*D*F - 16*C*F*I - 8*C*G^2 + 4*D^2*E - 8*D*E*I + 8*D*F*G + 16*D*F*H - 8*E*G*J - 16*F*G*I - 32*F*H*I + 16*G^2*H + 32*G*H^2 = 0) (h3t : 4*A^3 + 30*A^2*G + 60*A^2*H + 60*A*B*D - 60*A*B*I + 60*A*C^2 + 60*A*C*G - 60*A*D*F + 144*A*E*J + 204*A*F*I + 102*A*G^2 + 204*A*G*H + 492*A*H^2 + 72*B^2*J + 144*B*C*I + 174*B*D*G + 204*B*D*H - 144*B*F*J - 102*B*G*I - 204*B*H*I + 102*C^2*G + 492*C^2*H + 144*C*D*F - 288*C*F*I + 102*C*G^2 + 492*C*G*H + 72*D^2*E - 144*D*E*I - 102*D*F*G - 204*D*F*H + 360*E*G*J + 720*E*H*J + 72*E*I^2 + 72*F^2*J + 390*F*G*I + 924*F*H*I + 118*G^3 + 318*G^2*H + 750*G*H^2 + 1460*H^3 = 0) (h3d : A^4 + 10*A^3*G + 20*A^3*H - 10*A^2*B*D + 10*A^2*B*I - 10*A^2*C^2 - 10*A^2*C*G + 10*A^2*D*F - 24*A^2*E*J - 34*A^2*F*I + 33*A^2*G^2 + 166*A^2*G*H + 118*A^2*H^2 + 24*A*B^2*J + 48*A*B*C*I - 42*A*B*D*G - 132*A*B*D*H - 48*A*B*F*J + 66*A*B*G*I + 132*A*B*H*I - 66*A*C^2*G - 36*A*C^2*H + 48*A*C*D*F - 96*A*C*F*I - 66*A*C*G^2 - 36*A*C*G*H + 24*A*D^2*E - 48*A*D*E*I + 66*A*D*F*G + 132*A*D*F*H - 120*A*E*G*J - 240*A*E*H*J + 24*A*E*I^2 + 24*A*F^2*J - 210*A*F*G*I - 372*A*F*H*I + 36*A*G^3 + 426*A*G^2*H + 750*A*G*H^2 + 180*A*H^3 + 9*B^2*D^2 - 18*B^2*D*I + 36*B^2*G*J + 216*B^2*H*J - 27*B^2*I^2 + 18*B*C^2*D - 18*B*C^2*I + 18*B*C*D*G - 144*B*C*F*J + 126*B*C*G*I + 144*B*C*H*I - 18*B*D^2*F - 72*B*D*E*J + 36*B*D*F*I - 36*B*D*G^2 - 306*B*D*G*H - 378*B*D*H^2 + 72*B*E*I*J - 144*B*F*G*J - 432*B*F*H*J + 54*B*F*I^2 + 108*B*G^2*I + 378*B*G*H*I + 378*B*H^2*I + 9*C^4 + 18*C^3*G - 18*C^2*D*F + 72*C^2*E*J - 54*C^2*F*I - 99*C^2*G^2 - 90*C^2*G*H - 90*C^2*H^2 - 144*C*D*E*I + 126*C*D*F*G + 144*C*D*F*H + 72*C*E*G*J + 144*C*E*I^2 + 144*C*F^2*J - 342*C*F*G*I - 288*C*F*H*I - 108*C*G^3 - 90*C*G^2*H - 90*C*G*H^2 + 36*D^2*E*G + 216*D^2*E*H - 27*D^2*F^2 + 72*D*E*F*J - 144*D*E*G*I - 432*D*E*H*I + 54*D*F^2*I + 108*D*F*G^2 + 378*D*F*G*H + 378*D*F*H^2 + 144*E^2*J^2 + 216*E*F*I*J - 108*E*G^2*J - 792*E*G*H*J + 108*E*G*I^2 - 216*E*H^2*J + 216*E*H*I^2 + 108*F^2*G*J + 216*F^2*H*J + 81*F^2*I^2 - 324*F*G^2*I - 1242*F*G*H*I - 594*F*H^2*I + 324*G^3*H + 1161*G^2*H^2 + 594*G*H^3 + 81*H^4 = 0) (hDI : D = I) (hBF : B = F) :
+    (∃ b : K, A = 0 ∧ B - 2*J*b^3 - (D + 2*I)*b^2 - (2*C + 4*H)*b = 0 ∧ C + D*b + J*b^2 = 0 ∧
+      E - 2*F*b + 2*I*b^3 + J*b^4 + (4*H - G)*b^2 = 0 ∧ F - 3*I*b^2 - 2*J*b^3 + (G - 4*H)*b = 0 ∧
+      G - 2*I*b - 2*J*b^2 = 0 ∧ H + I*b + J*b^2 = 0) ∨
+    (A = 0 ∧ -D + 2*I = 0 ∧ -C - G = 0 ∧ J = 0 ∧ I = 0 ∧ G = 0 ∧ H = 0) := by
+  have hG : G = -2*H := by rw [h0] at h1t; linear_combination h1t
+  rw [h0, hG, hDI, hBF] at h1d h2t h2d
+  have hCH : C = H := by
+    have : (C - H)^2 = 0 := by linear_combination -h1d
+    exact sub_eq_zero.mp (pow_eq_zero_iff (n := 2) (by norm_num) |>.mp this)
+  rw [hCH] at h2t h2d
+  have hI2 : E*J + F*I + 3*H^2 = 0 := by linear_combination h2t/8
+  have hI3 : 4*H^3 - 4*H*E*J + 2*H*F*I + E*I^2 + F^2*J = 0 := by linear_combination (-1/4) * h2d
+  rw [h0, hG, hDI, hBF, hCH]
+  -- reduce to R2 R3 R4
+  have key : ∀ b : K, J*b^2 + I*b + H = 0 → 2*J*b^3 + 3*I*b^2 + 6*H*b - F = 0 →
+      J*b^4 + 2*I*b^3 + 6*H*b^2 - 2*F*b + E = 0 →
+      (∃ b : K, (0:K) = 0 ∧ F - 2*J*b^3 - (I + 2*I)*b^2 - (2*H + 4*H)*b = 0 ∧ H + I*b + J*b^2 = 0 ∧
+      E - 2*F*b + 2*I*b^3 + J*b^4 + (4*H - -2*H)*b^2 = 0 ∧ F - 3*I*b^2 - 2*J*b^3 + (-2*H - 4*H)*b = 0 ∧
+      -2*H - 2*I*b - 2*J*b^2 = 0 ∧ H + I*b + J*b^2 = 0) := by
+    intro b r2 r3 r4
+    exact ⟨b, rfl, by linear_combination -r3, by linear_combination r2, by linear_combination r4,
+      by linear_combination -r3, by linear_combination -2*r2, by linear_combination r2⟩
+  by_cases hJ : J = 0
+  · by_cases hI : I = 0
+    · right
+      have hH : H = 0 := by
+        have : H^2 = 0 := by rw [hJ, hI] at hI2; linear_combination hI2/3
+        exact pow_eq_zero_iff (n := 2) (by norm_num) |>.mp this
+      refine ⟨rfl, by rw [hI]; ring, by rw [hH]; ring, hJ, hI, by rw [hH]; ring, hH⟩
+    · left
+      apply key (-H/I)
+      · rw [hJ]; field_simp; ring
+      · have : (2*J*(-H/I)^3 + 3*I*(-H/I)^2 + 6*H*(-H/I) - F) * I = -(E*J + F*I + 3*H^2) := by
+          rw [hJ]; field_simp; ring
+        rw [hI2, neg_zero] at this
+        exact (mul_eq_zero.mp this).resolve_right hI
+      · have : (J*(-H/I)^4 + 2*I*(-H/I)^3 + 6*H*(-H/I)^2 - 2*F*(-H/I) + E) * I^2 =
+            4*H^3 - 4*H*E*J + 2*H*F*I + E*I^2 + F^2*J := by
+          rw [hJ]; field_simp; ring
+        rw [hI3] at this
+        exact (mul_eq_zero.mp this).resolve_right (pow_ne_zero 2 hI)
+  · left
+    by_cases hD : 4*H*J - I^2 = 0
+    · have hq : 4*F*J^2 + I^3 = 0 := by
+        have : (4*F*J^2 + I^3)^2 = 0 := by
+          linear_combination (-16*J^2*(4*H*J - I^2)/3) * hI2 + (16*J^3) * hI3 +
+            ((64*E*J^3 - 8*F*I*J^2 - 12*H*I^2*J - 3*I^4)/3) * hD
+        exact pow_eq_zero_iff (n := 2) (by norm_num) |>.mp this
+      apply key (-I/(2*J))
+      · have : (J*(-I/(2*J))^2 + I*(-I/(2*J)) + H) * (4*J) = 4*H*J - I^2 := by field_simp; ring
+        rw [hD] at this
+        exact (mul_eq_zero.mp this).resolve_right (by simpa using hJ)
+      · have : (2*J*(-I/(2*J))^3 + 3*I*(-I/(2*J))^2 + 6*H*(-I/(2*J)) - F) * (2*J^2) =
+            -((4*F*J^2 + I^3)/2 + (3/2)*I*(4*H*J - I^2)) := by field_simp; ring
+        rw [hq, hD] at this
+        have h2 : (2*J^2) ≠ 0 := by simpa using hJ
+        exact (mul_eq_zero.mp (by rw [this]; ring)).resolve_right h2
+      · have : (J*(-I/(2*J))^4 + 2*I*(-I/(2*J))^3 + 6*H*(-I/(2*J))^2 - 2*F*(-I/(2*J)) + E) * (16*J^3) =
+            16*J^2*(E*J + F*I + 3*H^2) - 3*(4*H*J - I^2)^2 := by field_simp; ring
+        rw [hI2, hD] at this
+        have h2 : (16*J^3) ≠ 0 := by simpa using hJ
+        exact (mul_eq_zero.mp (by rw [this]; ring)).resolve_right h2
+    · obtain ⟨b, hb⟩ : ∃ b : K, b = (I*H + F*J)/(4*H*J - I^2) := ⟨_, rfl⟩
+      have hbD : b * (4*H*J - I^2) = I*H + F*J := by rw [hb, div_mul_cancel₀ _ hD]
+      apply key b
+      · have : (J*b^2 + I*b + H) * (4*H*J - I^2)^2 = J*(4*H*J - I^2)*(E*J + F*I + 3*H^2) + J^2*(4*H^3 - 4*H*E*J + 2*H*F*I + E*I^2 + F^2*J) := by
+          have e : (J*b^2 + I*b + H) * (4*H*J - I^2)^2 = J*(b*(4*H*J - I^2))^2 + I*(b*(4*H*J - I^2))*(4*H*J - I^2) + H*(4*H*J - I^2)^2 := by ring
+          rw [e, hbD]; ring
+        rw [hI2, hI3] at this
+        exact (mul_eq_zero.mp (by rw [this]; ring)).resolve_right (pow_ne_zero 2 hD)
+      · have : (2*J*b^3 + 3*I*b^2 + 6*H*b - F) * (4*H*J - I^2)^3 = (4*H*J - I^2)*(2*F*J^2 + 6*H*I*J - I^3)*(E*J + F*I + 3*H^2) + J*(2*F*J^2 + 6*H*I*J - I^3)*(4*H^3 - 4*H*E*J + 2*H*F*I + E*I^2 + F^2*J) := by
+          have e : (2*J*b^3 + 3*I*b^2 + 6*H*b - F) * (4*H*J - I^2)^3 = 2*J*(b*(4*H*J - I^2))^3 + 3*I*(b*(4*H*J - I^2))^2*(4*H*J - I^2) + 6*H*(b*(4*H*J - I^2))*(4*H*J - I^2)^2 - F*(4*H*J - I^2)^3 := by ring
+          rw [e, hbD]; ring
+        rw [hI2, hI3] at this
+        exact (mul_eq_zero.mp (by rw [this]; ring)).resolve_right (pow_ne_zero 3 hD)
+      · have : (J*b^4 + 2*I*b^3 + 6*H*b^2 - 2*F*b + E) * (4*H*J - I^2)^4 = J*(64*E*H^2*J^3 - 76*E*H*I^2*J^2 + 15*E*I^4*J - 12*F^2*H*J^3 + 14*F^2*I^2*J^2 - 8*F*H^2*I*J^2 + 20*F*H*I^3*J + F*I^5 + 32*H^3*I^2*J + 3*H^2*I^4)*(E*J + F*I + 3*H^2) + (16*E*H*J^4 - 15*E*I^2*J^3 + F^2*J^4 + 22*F*H*I*J^3 - 16*F*I^3*J^2 - 12*H*I^4*J + I^6)*(4*H^3 - 4*H*E*J + 2*H*F*I + E*I^2 + F^2*J) := by
+          have e : (J*b^4 + 2*I*b^3 + 6*H*b^2 - 2*F*b + E) * (4*H*J - I^2)^4 = J*(b*(4*H*J - I^2))^4 + 2*I*(b*(4*H*J - I^2))^3*(4*H*J - I^2) + 6*H*(b*(4*H*J - I^2))^2*(4*H*J - I^2)^2 - 2*F*(b*(4*H*J - I^2))*(4*H*J - I^2)^3 + E*(4*H*J - I^2)^4 := by ring
+          rw [e, hbD]; ring
+        rw [hI2, hI3] at this
+        exact (mul_eq_zero.mp (by rw [this]; ring)).resolve_right (pow_ne_zero 4 hD)
+
+end Pure
+end OMA.S_mo_347448
+
+namespace OMA.S_mo_347448
+open Finset
+
+section Part2
+variable {K : Type*} [Field K] [CharZero K]
+
+theorem negw_of (y : UExpr K) (hy : InFiltration 2 y) (h000 : pbwCoeff y 0 0 0 = 0)
+    (h100 : pbwCoeff y 1 0 0 = 0) (h010 : pbwCoeff y 0 1 0 = 0) (h200 : pbwCoeff y 2 0 0 = 0)
+    (h110 : pbwCoeff y 1 1 0 = 0) (h101 : pbwCoeff y 1 0 1 = 0) (h020 : pbwCoeff y 0 2 0 = 0) :
+    InNegWeightSubspace y := by
+  intro i m j hji
+  by_cases hd : i + m + j > 2
+  · exact hy i m j hd
+  · have hi : i ≤ 2 := by omega
+    have hm : m ≤ 2 := by omega
+    have hj : j ≤ 2 := by omega
+    interval_cases i <;> interval_cases m <;> interval_cases j <;> first | omega | assumption
+
+theorem act_comp (g1 g2 : SL2 K) (x : UExpr K) : ∃ g3 : SL2 K,
+    ∀ i m j, pbwCoeff (sl2Act g1 (sl2Act g2 x)) i m j = pbwCoeff (sl2Act g3 x) i m j := by
+  refine ⟨⟨g1.a*g2.a+g1.b*g2.c, g1.a*g2.b+g1.b*g2.d, g1.c*g2.a+g1.d*g2.c, g1.c*g2.b+g1.d*g2.d,
+    by linear_combination (g1.a*g1.d - g1.b*g1.c) * g2.det_eq + g1.det_eq⟩, ?_⟩
+  apply coeff_eq_of_evM; intro n
+  rw [evM_eq_evalR, evM_eq_evalR]
+  simp only [evalR_act]
+  obtain ⟨h1, h2, h3⟩ := L_comp (K := K) (R := MK K n) g2.a g2.b g2.c g2.d g1.a g1.b g1.c g1.d (Em n) (Hm n) (Fm n)
+  rw [h1, h2, h3]
+
+theorem unst_of_coeff (y z : UExpr K) (h : ∀ i m j, pbwCoeff y i m j = pbwCoeff z i m j)
+    (hz : InNegWeightSubspace z) : InNegWeightSubspace y := by
+  intro i m j hji; rw [h]; exact hz i m j hji
+
+set_option maxHeartbeats 1000000 in
+theorem caseA_core (y : UExpr K) (hy : InFiltration 2 y) (hn : IsNilpotent y)
+    (hC : pbwCoeff y 0 1 0 = pbwCoeff y 0 2 0) (hDI : pbwCoeff y 0 0 1 ≠ pbwCoeff y 0 1 1) :
+    InNegWeightSubspace y := by
+  have h := (nil_x0 y hy).mp hn
+  rw [isNil_iff] at h
+  unfold x0 at h
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6⟩ := normA _ _ _ _ _ _ _ _ _ _ (i0d _ _ _ _ _ _ _ _ _ _ h)
+    (i1t _ _ _ _ _ _ _ _ _ _ h) (i1d _ _ _ _ _ _ _ _ _ _ h) (i2t _ _ _ _ _ _ _ _ _ _ h)
+    (i2d _ _ _ _ _ _ _ _ _ _ h) (i3t _ _ _ _ _ _ _ _ _ _ h) (i3d _ _ _ _ _ _ _ _ _ _ h) hC hDI
+  exact negw_of y hy h0 h1 h2 h3 h4 h5 h6
+
+theorem caseA (y : UExpr K) (hy : InFiltration 2 y) (hn : IsNilpotent y)
+    (hDI : pbwCoeff y 0 0 1 ≠ pbwCoeff y 0 1 1) : IsUnstable y := by
+  have hDI' : pbwCoeff y 0 0 1 - pbwCoeff y 0 1 1 ≠ 0 := sub_ne_zero.mpr hDI
+  refine ⟨ub ((pbwCoeff y 0 2 0 - pbwCoeff y 0 1 0) / (pbwCoeff y 0 0 1 - pbwCoeff y 0 1 1)),
+    caseA_core _ (act_filt _ y hy) ((nil_act_iff _ y).mp hn) ?_ ?_⟩
+  · rw [act_x0 _ y hy, act_x0 _ y hy]; unfold x0; rw [ub_010, ub_020]
+    field_simp; ring
+  · rw [act_x0 _ y hy, act_x0 _ y hy]; unfold x0; rw [ub_001, ub_011]
+    intro h; apply hDI; linear_combination h
+
+theorem caseB (y : UExpr K) (hy : InFiltration 2 y) (hn : IsNilpotent y)
+    (hBF : pbwCoeff y 1 0 0 ≠ pbwCoeff y 1 1 0) : IsUnstable y := by
+  obtain ⟨g', hg'⟩ := caseA (sl2Act wg y) (act_filt _ y hy) ((nil_act_iff _ y).mp hn) (by
+    rw [act_x0 _ y hy, act_x0 _ y hy]; unfold x0; rw [wg_001, wg_011]
+    intro h; apply hBF; linear_combination -h)
+  obtain ⟨g3, hg3⟩ := act_comp g' wg y
+  exact ⟨g3, unst_of_coeff _ _ (fun i m j => (hg3 i m j).symm) hg'⟩
+
+set_option maxHeartbeats 1000000 in
+theorem caseC (y : UExpr K) (hy : InFiltration 2 y) (hn : IsNilpotent y)
+    (hDI : pbwCoeff y 0 0 1 = pbwCoeff y 0 1 1) (hBF : pbwCoeff y 1 0 0 = pbwCoeff y 1 1 0) :
+    IsUnstable y := by
+  have h := (nil_x0 y hy).mp hn
+  rw [isNil_iff] at h
+  unfold x0 at h
+  rcases normB _ _ _ _ _ _ _ _ _ _ (i0d _ _ _ _ _ _ _ _ _ _ h)
+    (i1t _ _ _ _ _ _ _ _ _ _ h) (i1d _ _ _ _ _ _ _ _ _ _ h) (i2t _ _ _ _ _ _ _ _ _ _ h)
+    (i2d _ _ _ _ _ _ _ _ _ _ h) (i3t _ _ _ _ _ _ _ _ _ _ h) (i3d _ _ _ _ _ _ _ _ _ _ h) hDI hBF with
+    ⟨b, h0, h1, h2, h3, h4, h5, h6⟩ | ⟨h0, h1, h2, h3, h4, h5, h6⟩
+  · refine ⟨ub b, negw_of _ (act_filt _ y hy) ?_ ?_ ?_ ?_ ?_ ?_ ?_⟩ <;> rw [act_x0 _ y hy] <;> unfold x0
+    · rw [ub_000]; exact h0
+    · rw [ub_100]; exact h1
+    · rw [ub_010]; exact h2
+    · rw [ub_200]; exact h3
+    · rw [ub_110]; exact h4
+    · rw [ub_101]; exact h5
+    · rw [ub_020]; exact h6
+  · refine ⟨wg, negw_of _ (act_filt _ y hy) ?_ ?_ ?_ ?_ ?_ ?_ ?_⟩ <;> rw [act_x0 _ y hy] <;> unfold x0
+    · rw [wg_000]; exact h0
+    · rw [wg_100]; exact h1
+    · rw [wg_010]; exact h2
+    · rw [wg_200]; exact h3
+    · rw [wg_110]; exact h4
+    · rw [wg_101]; exact h5
+    · rw [wg_020]; exact h6
+
+theorem part2_fwd (y : UExpr K) (hy : InFiltration 2 y) (hn : IsNilpotent y) : IsUnstable y := by
+  by_cases hDI : pbwCoeff y 0 0 1 = pbwCoeff y 0 1 1
+  · by_cases hBF : pbwCoeff y 1 0 0 = pbwCoeff y 1 1 0
+    · exact caseC y hy hn hDI hBF
+    · exact caseB y hy hn hBF
+  · exact caseA y hy hn hDI
+
+end Part2
+end OMA.S_mo_347448
 
 theorem OMA.solution : type_of% @OMA.S_mo_347448.main := by
   intro K _ _
-  refine ⟨?_, ?_, ?_⟩
-  · intro x hx
-    exact OMA.P_mo_347448.unstable_imp_nilpotent x hx
-  · intro x hx
-    exact ⟨OMA.P_mo_347448.u2_nilpotent_imp_unstable x hx,
-      OMA.P_mo_347448.unstable_imp_nilpotent x⟩
-  · exact ⟨OMA.P_mo_347448.u3Counterexample_inFiltration3,
-      OMA.P_mo_347448.u3Counterexample_isNilpotent,
-      OMA.P_mo_347448.u3Counterexample_not_unstable⟩
+  exact ⟨fun x hx => OMA.S_mo_347448.part1 x hx,
+    fun x hx => ⟨OMA.S_mo_347448.part2_fwd x hx, OMA.S_mo_347448.part1 x⟩,
+    OMA.S_mo_347448.u3_filt, OMA.S_mo_347448.u3_nil, OMA.S_mo_347448.u3_not_unstable⟩

@@ -91,14 +91,21 @@ def write_receipt(repo, main, tip, members, previous):
 LANES = ('batch', 'site')
 
 
-def write_lane_receipt(repo, base, tip, lanes, previous):
+def write_lane_receipt(repo, base, tip, lanes, previous, *, push_confirmed_main=None):
     """Journal the sole publisher's [batch]/[site] commits (PB4), after any PR receipts of the same push. Version 2:
     [[lane, ref_key, head, commit], ...]. read_receipt gives no PR credit request for it: lanes credit themselves."""
     if (not OID.fullmatch(base) or not OID.fullmatch(tip) or base == tip or not 1 <= len(lanes) <= 10000
             or any(lane not in LANES or not OID.fullmatch(head) or not OID.fullmatch(sha)
                    for lane, _, head, sha in lanes) or lanes[-1][3] != tip):
         raise ValueError('invalid lane receipt')
-    body = json.dumps(dict(version=2, base=base, tip=tip, lanes=lanes), separators=(',', ':'))
+    document = dict(version=2, base=base, tip=tip, lanes=lanes)
+    if push_confirmed_main is not None:
+        if push_confirmed_main != tip:
+            raise ValueError('confirmation must name the atomic push tip')
+        # Evidence only after this journal reaches the remote receipt ref in
+        # the SAME atomic transaction as main. Local plans are not evidence.
+        document['push_confirmed_main'] = tip
+    body = json.dumps(document, separators=(',', ':'))
     blob = git(repo, 'hash-object', '-w', '--stdin', data=body.encode('utf-8')).strip()
     tree = git(repo, 'mktree', data=b'100644 blob ' + blob + b'\tgroup.json\n').decode('ascii').strip()
     parents = ['-p', previous] if previous is not None else []
@@ -228,8 +235,16 @@ def recover(repo, credit_inbox, cursor_file, deep=False):
     receipts = read_receipts(repo, list(reversed(chain)), time_left(deadline, DEEP_BUDGET))
     pending = dict.fromkeys(record for records in receipts for record in records)
     if pending:
-        with credit_inbox.open('ab', buffering=0) as stream:
-            stream.write(('\n'.join(pending) + '\n').encode('ascii'))
+        payload = ('\n'.join(pending) + '\n').encode('ascii')
+        # Only recovery writes this inbox, under writer-receipt.lock. Invalidate an
+        # interrupted last line before replay: a newline alone would turn stray digits into a bare PR number.
+        with credit_inbox.open('a+b', buffering=0) as stream:
+            if stream.tell():
+                stream.seek(-1, os.SEEK_END)
+                if stream.read(1) != b'\n':
+                    payload = b'!\n' + payload
+            if stream.write(payload) != len(payload):
+                raise OSError('incomplete writer receipt append')
             os.fsync(stream.fileno())
     staged = cursor_file.with_suffix('.new')
     with staged.open('w') as stream:
@@ -252,6 +267,10 @@ if __name__ == '__main__':
         if len(args) not in (2, 3) or args[2:] not in ([], ['deep']):
             raise SystemExit('recover: <repo> <inbox> <cursor> [deep]')
         inbox, cursor = map(Path, args[:2])
+        # Across an in-place reload the old dispatcher may still pass the shared inbox.
+        # Both dispatchers retry and snapshot credit_todo.txt, away from credit.sh appenders.
+        if inbox.name == 'credit_retry.txt' and str(inbox) == os.environ.get('CREDIT_RETRY_FILE'):
+            inbox = inbox.with_name('credit_todo.txt')
         count = recover(repo, inbox, cursor, deep=args[2:] == ['deep'])
         if count:
             print(f'writer receipts: recovered {count} credit requests')

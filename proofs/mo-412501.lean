@@ -1,27 +1,27 @@
 import OMAStatements.S_mo_412501
+import Mathlib
 
-open OMA.S_mo_412501 Polynomial
+-- Credit: @pankajarm
+
+open Polynomial
 
 theorem OMA.solution : type_of% @OMA.S_mo_412501.main := by
   refine ⟨?_, ?_, ?_⟩
-  · rintro ⟨x, y⟩
-    exact ⟨(C x, C y), by simp [evaluate]⟩
-  · rintro a b ⟨p, q⟩
-    simp [evaluate, sectionAction, fiberAction]
+  · intro v
+    refine ⟨(Polynomial.C v.1, Polynomial.C v.2), ?_⟩
+    simp [OMA.S_mo_412501.evaluate]
+  · intro a b s
+    simp [OMA.S_mo_412501.evaluate, OMA.S_mo_412501.sectionAction,
+      OMA.S_mo_412501.fiberAction]
   · rintro ⟨f, hf, heq⟩
     have h1 := heq 1 0 (0, 1)
-    have h2 := hf (0, 1)
-    have hfa : fiberAction 1 0 (0, 1) = (0, 1) := by simp [fiberAction]
-    rw [hfa] at h1
-    have h3 : (f (0, 1)).1 = (f (0, 1)).1 + (C 0 + C 1 * X) * (f (0, 1)).2 :=
-      congrArg Prod.fst h1
-    have hq0 : X * (f (0, 1)).2 = 0 := by
-      have h4 : (C 0 + C 1 * X) * (f (0, 1)).2 = 0 := by linear_combination -h3
-      simpa using h4
-    have hqz : (f (0, 1)).2 = 0 := by
-      rcases mul_eq_zero.mp hq0 with h | h
-      · exact absurd h X_ne_zero
-      · exact h
-    have h5 : ((f (0, 1)).2).eval 0 = 1 := congrArg Prod.snd h2
-    rw [hqz] at h5
-    simp at h5
+    have hv : OMA.S_mo_412501.fiberAction 1 0 (0, 1) = (0, 1) := by
+      simp [OMA.S_mo_412501.fiberAction]
+    rw [hv] at h1
+    have h2 : (f (0, 1)).2 = 0 := by
+      have := congrArg Prod.fst h1
+      simp [OMA.S_mo_412501.sectionAction] at this
+      exact this
+    have h3 := hf (0, 1)
+    have := congrArg Prod.snd h3
+    simp [OMA.S_mo_412501.evaluate, h2] at this

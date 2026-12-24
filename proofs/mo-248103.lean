@@ -2,184 +2,156 @@ import OMAStatements.S_mo_248103
 
 open OMA.S_mo_248103
 open scoped BigOperators
-
 namespace OMA.P_mo_248103
+variable {E : Type} [Fintype E] {d : E → ℕ}
 
-variable {E : Type*} {d : E → ℕ} [Fintype E]
+noncomputable def configPerm (p : Equiv.Perm (Slot d)) : Equiv.Perm (Configuration d) :=
+  { toFun := fun x => x ∘ p
+    invFun := fun x => x ∘ p.symm
+    left_inv := by intro x; funext k; simp [Function.comp_def]
+    right_inv := by intro x; funext k; simp [Function.comp_def] }
 
-private def configurationPerm (p : Equiv.Perm (Slot d)) : Equiv.Perm (Configuration d) where
-  toFun x := x ∘ p
-  invFun x := x ∘ p.symm
-  left_inv x := by funext i; simp
-  right_inv x := by funext i; simp
-
-private theorem diagonal_perm (g : Matrix (Fin 2) (Fin 2) ℂ) (p : Equiv.Perm (Slot d))
-    (ψ : State d) (c : Configuration d) :
-    diagonal g (fun x => ψ (x ∘ p)) c = diagonal g ψ (c ∘ p) := by
+lemma diag_perm (g : Matrix (Fin 2) (Fin 2) ℂ) (ψ : State d)
+    (p : Equiv.Perm (Slot d)) (c : Configuration d) :
+    diagonal g ψ (c ∘ p) = diagonal g (fun x => ψ (x ∘ p)) c := by
   classical
-  change (∑ x : Configuration d, (∏ i : Slot d, g (c i) (x i)) * ψ (x ∘ p)) =
-    ∑ x : Configuration d, (∏ i : Slot d, g ((c ∘ p) i) (x i)) * ψ x
-  refine Fintype.sum_equiv (configurationPerm p) _ _ ?_
+  change (∑ x : Configuration d, (∏ k : Slot d, g (c (p k)) (x k)) * ψ x) =
+    ∑ x : Configuration d, (∏ k : Slot d, g (c k) (x k)) * ψ (x ∘ p)
+  apply Fintype.sum_equiv (configPerm p).symm
   intro x
-  change (∏ i : Slot d, g (c i) (x i)) * ψ (x ∘ p) =
-    (∏ i : Slot d, g (c (p i)) (x (p i))) * ψ (x ∘ p)
+  change (∏ k : Slot d, g (c (p k)) (x k)) * ψ x =
+    (∏ k : Slot d, g (c k) (x (p.symm k))) * ψ ((x ∘ p.symm) ∘ p)
+  have hx : (x ∘ p.symm) ∘ p = x := by funext k; simp [Function.comp_def]
+  rw [hx]
   congr 1
-  exact Fintype.prod_equiv p.symm _ _ (fun i => by simp)
+  apply Fintype.prod_equiv p
+  intro k
+  simp
 
-private theorem diagonal_symmetric (g : Matrix (Fin 2) (Fin 2) ℂ) (ψ : State d)
-    (hψ : EdgeSymmetric ψ) : EdgeSymmetric (diagonal g ψ) := by
-  intro p hp c
-  rw [← diagonal_perm g p ψ c, show (fun x => ψ (x ∘ p)) = ψ from funext (hψ p hp)]
+lemma exchange_apply (s : Finset E) (ψ : State d) (c : Configuration d) :
+    by
+      classical
+      exact exchange s ψ c = ψ c + ∑ i : Slot d, ∑ j : Slot d,
+        if i.1 ∈ s ∧ j.1 ∈ s then ψ (c ∘ Equiv.swap i j) - ψ c else 0 := by
+  classical
+  simp only [exchange, Pi.add_apply, Finset.sum_apply, ite_apply, Pi.sub_apply, Pi.zero_apply]
 
-omit [Fintype E] in
-private theorem swap_naturality [DecidableEq (Slot d)] (p : Equiv.Perm (Slot d)) (i j : Slot d)
-    (c : Configuration d) :
-    (c ∘ p) ∘ Equiv.swap i j = (c ∘ Equiv.swap (p i) (p j)) ∘ p := by
+lemma swap_comm [DecidableEq (Slot d)] (p : Equiv.Perm (Slot d)) (i j : Slot d) :
+    (p : Slot d → Slot d) ∘ Equiv.swap i j = Equiv.swap (p i) (p j) ∘ p := by
   funext k
-  by_cases hi : k = i
-  · subst k
-    simp
-  by_cases hj : k = j
-  · subst k
-    simp
-  simp [Equiv.swap_apply_of_ne_of_ne hi hj,
-    Equiv.swap_apply_of_ne_of_ne (p.injective.ne hi) (p.injective.ne hj)]
+  have h := congrArg (fun e : Equiv.Perm (Slot d) => e (p k))
+    (Equiv.symm_trans_swap_trans i j p)
+  simpa only [Equiv.trans_apply, Equiv.symm_apply_apply, Function.comp_apply] using h
 
-private theorem exchange_symmetric (s : Finset E) (ψ : State d) (hψ : EdgeSymmetric ψ) :
+lemma exch_sym (ψ : State d) (s : Finset E) (h : EdgeSymmetric ψ) :
     EdgeSymmetric (exchange s ψ) := by
   classical
   intro p hp c
-  unfold exchange
-  simp only [Pi.add_apply, Finset.sum_apply]
-  rw [hψ p hp c]
+  rw [exchange_apply, exchange_apply, h p hp c]
   congr 1
-  refine Fintype.sum_equiv p _ _ ?_
+  apply Fintype.sum_equiv p
   intro i
-  refine Fintype.sum_equiv p _ _ ?_
+  apply Fintype.sum_equiv p
   intro j
-  by_cases h : i.1 ∈ s ∧ j.1 ∈ s
-  · have h' : (p i).1 ∈ s ∧ (p j).1 ∈ s := by simpa only [hp] using h
-    simp only [if_pos h, if_pos h', Pi.sub_apply, swap_naturality p i j c, hψ p hp]
-  · have h' : ¬ ((p i).1 ∈ s ∧ (p j).1 ∈ s) := by simpa only [hp] using h
-    simp only [if_neg h, if_neg h', Pi.zero_apply]
+  simp only [hp i, hp j]
+  have he : (c ∘ p) ∘ Equiv.swap i j = (c ∘ Equiv.swap (p i) (p j)) ∘ p := by
+    simp only [Function.comp_assoc]
+    rw [swap_comm p i j]
+  rw [he, h p hp]
 
-private theorem diagonal_exchange (s : Finset E) (g : Matrix (Fin 2) (Fin 2) ℂ)
-    (ψ : State d) : diagonal g (exchange s ψ) = exchange s (diagonal g ψ) := by
+lemma diag_exchange (ψ : State d) (g : Matrix (Fin 2) (Fin 2) ℂ) (s : Finset E) :
+    diagonal g (exchange s ψ) = exchange s (diagonal g ψ) := by
   classical
   unfold exchange
   simp only [map_add, map_sum]
   congr 1
   apply Finset.sum_congr rfl
-  intro i _
+  intro i hi
   apply Finset.sum_congr rfl
-  intro j _
-  by_cases h : i.1 ∈ s ∧ j.1 ∈ s
-  · simp only [if_pos h, map_sub]
-    rw [show diagonal g (fun c => ψ (c ∘ Equiv.swap i j)) =
-      (fun c => diagonal g ψ (c ∘ Equiv.swap i j)) from funext (diagonal_perm g _ ψ)]
-  · simp [h]
+  intro j hj
+  split_ifs
+  · rw [map_sub]
+    congr 1
+    funext c
+    exact (diag_perm g ψ (Equiv.swap i j) c).symm
+  · exact map_zero _
 
-private theorem exchange_fixed (s : Finset E) (ψ : State d) (hψ : FullySymmetric ψ) :
-    exchange s ψ = ψ := by
+lemma cross (s : Finset E) (i j : Slot d) (h : i.1 ≠ j.1)
+    (hi : i.1 ∈ s) (hj : j.1 ∈ s) :
+    ∃ (ψ : State d) (c : Configuration d),
+      EdgeSymmetric ψ ∧ ψ c = 0 ∧ exchange s ψ c ≠ 0 := by
+  classical
+  let a : Configuration d → ℕ := fun x => if ∃ k : Slot d, k.1 = i.1 ∧ x k = 1 then 1 else 0
+  let ψ : State d := fun x => (a x : ℂ)
+  let c : Configuration d := fun k => if k.1 = i.1 then 0 else 1
+  have ha : a c = 0 := by
+    simp [a, c]
+  refine ⟨ψ, c, ?_, by simp [ψ, ha], ?_⟩
+  · intro p hp x
+    have he : (∃ k : Slot d, k.1 = i.1 ∧ (x ∘ p) k = 1) ↔
+        ∃ k : Slot d, k.1 = i.1 ∧ x k = 1 := by
+      constructor
+      · rintro ⟨k, hk, hx⟩
+        exact ⟨p k, (hp k).trans hk, hx⟩
+      · rintro ⟨k, hk, hx⟩
+        refine ⟨p.symm k, ?_, by simpa [Function.comp_def] using hx⟩
+        have hh := hp (p.symm k)
+        rw [Equiv.apply_symm_apply] at hh
+        exact hh.symm.trans hk
+    simp only [ψ, a, he]
+  · have hb : a (c ∘ Equiv.swap i j) = 1 := by
+      simp only [a]
+      rw [if_pos]
+      exact ⟨i, rfl, by simp [c, Function.comp_def, Ne.symm h]⟩
+    rw [exchange_apply]
+    simp only [ψ, ha, Nat.cast_zero, sub_zero, zero_add]
+    let b : Slot d → Slot d → ℕ := fun k l =>
+      if k.1 ∈ s ∧ l.1 ∈ s then a (c ∘ Equiv.swap k l) else 0
+    have hcast : (∑ k : Slot d, ∑ l : Slot d, (if k.1 ∈ s ∧ l.1 ∈ s then
+        (a (c ∘ Equiv.swap k l) : ℂ) else 0)) = ((∑ k, ∑ l, b k l : ℕ) : ℂ) := by
+      push_cast
+      apply Finset.sum_congr rfl
+      intro k hk
+      apply Finset.sum_congr rfl
+      intro l hl
+      by_cases hh : k.1 ∈ s ∧ l.1 ∈ s <;> simp [b, hh]
+    rw [hcast]
+    have hle : 1 ≤ ∑ k : Slot d, ∑ l : Slot d, b k l := by
+      calc
+        1 = b i j := by simp [b, hi, hj, hb]
+        _ ≤ ∑ l : Slot d, b i l := Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ j)
+        _ ≤ _ := Finset.single_le_sum (f := fun k : Slot d => ∑ l : Slot d, b k l) (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
+    exact_mod_cast (show (∑ k : Slot d, ∑ l : Slot d, b k l) ≠ 0 by omega)
+
+lemma full_ex (ψ : State d) (h : FullySymmetric ψ) (s : Finset E) : exchange s ψ = ψ := by
   classical
   funext c
-  unfold exchange
-  simp only [Pi.add_apply, Finset.sum_apply]
-  suffices h : (∑ i : Slot d, ∑ j : Slot d,
-      (if i.1 ∈ s ∧ j.1 ∈ s then (fun x => ψ (x ∘ Equiv.swap i j)) - ψ else 0) c) = 0 by
-    rw [h, add_zero]
-  apply Finset.sum_eq_zero
-  intro i _
-  apply Finset.sum_eq_zero
-  intro j _
-  by_cases h : i.1 ∈ s ∧ j.1 ∈ s
-  · simp only [if_pos h, Pi.sub_apply, hψ (Equiv.swap i j) c, sub_self]
-  · simp only [if_neg h, Pi.zero_apply]
-
-private theorem exchange_non_scalar (s : Finset E) (i j : Slot d) (hij : i.1 ≠ j.1)
-    (hi : i.1 ∈ s) (hj : j.1 ∈ s) :
-    ∃ (ψ : State d) (c : Configuration d), EdgeSymmetric ψ ∧ ψ c = 0 ∧ exchange s ψ c ≠ 0 := by
-  classical
-  let base : Configuration d := fun k => if k.1 = j.1 then 1 else 0
-  let ψ : State d := fun x => if x = base then 1 else 0
-  let q := base ∘ Equiv.swap i j
-  have hq : q ≠ base := by
-    intro h
-    have he := congrFun h i
-    simp [q, base, hij] at he
-  have hψq : ψ q = 0 := if_neg hq
-  refine ⟨ψ, q, ?_, hψq, ?_⟩
-  · intro p hp x
-    have hbase (k : Slot d) : base (p k) = base k := by simp [base, hp]
-    have hx : x ∘ p = base ↔ x = base := by
-      constructor
-      · intro hx
-        funext k
-        calc
-          x k = (x ∘ p) (p.symm k) := by simp
-          _ = base (p.symm k) := congrFun hx _
-          _ = base k := by simpa using (hbase (p.symm k)).symm
-      · intro hx
-        rw [hx]
-        exact funext hbase
-    simp only [ψ, hx]
-  · let w (a b : Slot d) : ℕ :=
-      if (a.1 ∈ s ∧ b.1 ∈ s) ∧ q ∘ Equiv.swap a b = base then 1 else 0
-    have hcount : exchange s ψ q = ((∑ a : Slot d, ∑ b : Slot d, w a b : ℕ) : ℂ) := by
-      unfold exchange
-      simp only [Pi.add_apply, Finset.sum_apply, hψq, zero_add, Nat.cast_sum]
-      apply Finset.sum_congr rfl
-      intro a _
-      apply Finset.sum_congr rfl
-      intro b _
-      by_cases hab : a.1 ∈ s ∧ b.1 ∈ s <;>
-        by_cases hswap : q ∘ Equiv.swap a b = base <;> simp [hab, hswap, ψ, w, hq]
-    have hswap : q ∘ Equiv.swap i j = base := by
-      funext k
-      simp [q]
-    have hw : w i j = 1 := by simp [w, hi, hj, hswap]
-    have hone : 1 ≤ (∑ a : Slot d, ∑ b : Slot d, w a b) := calc
-      1 = w i j := hw.symm
-      _ ≤ ∑ b : Slot d, w i b := Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ j)
-      _ ≤ ∑ a : Slot d, ∑ b : Slot d, w a b :=
-        Finset.single_le_sum (f := fun a => ∑ b : Slot d, w a b)
-          (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
-    rw [hcount]
-    exact_mod_cast (by omega : (∑ a : Slot d, ∑ b : Slot d, w a b) ≠ 0)
-
-private theorem symmetric_exists : ∃ ψ : State d, ψ ≠ 0 ∧ FullySymmetric ψ := by
-  classical
-  let ψ : State d := fun c => if ∀ i, c i = 0 then 1 else 0
-  refine ⟨ψ, ?_, ?_⟩
-  · intro h
-    have h0 := congrFun h (fun _ => 0)
-    simp [ψ] at h0
-  · intro p c
-    have h : (∀ i, (c ∘ p) i = 0) ↔ ∀ i, c i = 0 := by
-      constructor
-      · intro hp i
-        simpa using hp (p.symm i)
-      · intro hc i
-        exact hc (p i)
-    simp only [ψ, h]
+  rw [exchange_apply]
+  unfold FullySymmetric at h
+  simp [h]
 
 end OMA.P_mo_248103
+open OMA.P_mo_248103
 
-open OMA.P_mo_248103 in
 theorem OMA.solution : type_of% @OMA.S_mo_248103.main := by
   classical
-  intro E V F _ _ _ d star face hquad
-  refine ⟨fun ψ g => diagonal_symmetric g ψ, fun ψ s => exchange_symmetric s ψ,
-    fun ψ g s => diagonal_exchange s g ψ, ?_, exchange_non_scalar, symmetric_exists, ?_⟩
+  intro E V F _ _ _ d star face hcard
+  refine ⟨?_, exch_sym, diag_exchange, ?_, cross, ?_, ?_⟩
+  · intro ψ g h p hp c
+    rw [diag_perm]
+    have he : (fun x => ψ (x ∘ p)) = ψ := funext (h p hp)
+    rw [he]
   · intro ψ g
-    simp only [hamiltonian, map_sub, map_sum, diagonal_exchange]
-  intro ψ hψ
-  have hstar (v : V) := exchange_fixed (star v) ψ hψ
-  have hface (p : F) := exchange_fixed (face p) ψ hψ
-  refine ⟨hstar, fun p => congrArg Neg.neg (hface p), ?_⟩
-  have hcard : (Fintype.card E : ℂ) = 2 * Fintype.card F := by exact_mod_cast hquad
-  funext c
-  simp only [hamiltonian, Pi.sub_apply, Finset.sum_apply, Pi.smul_apply]
-  simp only [hstar, hface, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, smul_eq_mul]
-  rw [hcard]
-  ring
+    simp only [hamiltonian, map_sub, map_sum, diag_exchange]
+  · refine ⟨fun _ => 1, ?_, fun _ _ => rfl⟩
+    intro h
+    have hh := congrFun h (fun _ => 0)
+    norm_num at hh
+  · intro ψ h
+    refine ⟨fun v => full_ex ψ h _, fun p => congrArg Neg.neg (full_ex ψ h _), ?_⟩
+    simp only [hamiltonian, full_ex ψ h, Finset.sum_const, Finset.card_univ]
+    rw [hcard]
+    push_cast
+    rw [← Nat.cast_smul_eq_nsmul ℂ, ← Nat.cast_smul_eq_nsmul ℂ, ← sub_smul]
+    congr 1
+    ring

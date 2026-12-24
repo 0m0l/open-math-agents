@@ -11,21 +11,10 @@ open OMA.S_mo_117478 MeasureTheory
 /-- `ContDiff ℝ ⊤` is analyticity (`⊤ = ω`): a compactly supported such function vanishes. -/
 theorem eq_zero_of_analytic (u : Space → ℝ) (hu : ContDiff ℝ ⊤ u) (hc : HasCompactSupport u) :
     u = 0 := by
-  have han : AnalyticOnNhd ℝ u Set.univ := hu.analyticOnNhd
-  obtain ⟨R, hR⟩ := hc.isBounded.subset_closedBall 0
-  let x₀ : Space := EuclideanSpace.single 0 (|R| + 1)
-  have hx₀ : x₀ ∉ tsupport u := by
-    intro hx
-    have h1 := hR hx
-    rw [Metric.mem_closedBall, dist_zero_right] at h1
-    have h2 : ‖x₀‖ = |R| + 1 := by
-      simp [x₀, abs_of_pos (by positivity : (0:ℝ) < |R| + 1)]
-    have := le_abs_self R
-    linarith
-  have hev : u =ᶠ[nhds x₀] 0 := notMem_tsupport_iff_eventuallyEq.mp hx₀
+  obtain ⟨z, hz⟩ := (Set.ne_univ_iff_exists_notMem _).1 hc.isCompact.ne_univ
   funext x
-  exact han.eqOn_zero_of_preconnected_of_eventuallyEq_zero isPreconnected_univ
-    (Set.mem_univ x₀) hev (Set.mem_univ x)
+  exact hu.analyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero isPreconnected_univ
+    (Set.mem_univ z) (notMem_tsupport_iff_eventuallyEq.mp hz) (Set.mem_univ x)
 
 /-- Every nonnegative constant is admissible, on every set. -/
 theorem admissible_eq (s : Set Space) : admissible s = Set.Ici 0 := by

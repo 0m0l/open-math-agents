@@ -17,6 +17,20 @@ Prior formal reductions for this project include preternatural-tocsin (PR 2541),
 skhakim (PR 3566), and Salofe (PR 5377). The direct proof below combines the
 blow-up estimate with Ramsey supersaturation and the fair random coloring bound. -/
 
+private theorem choose_lower (m t : ℕ) (h : 2*t ≤ m) :
+    (m:ℝ)^t ≤ ((2:ℝ)^t*t.factorial)*(m.choose t:ℝ) := by
+  have half : (m:ℝ)/2 ≤ ((m+1-t:ℕ):ℝ) := by
+    apply (div_le_iff₀ (by norm_num : (0:ℝ)<2)).mpr
+    exact_mod_cast (by omega : m ≤ (m+1-t)*2)
+  have pw := pow_le_pow_left₀ (show 0 ≤ (m:ℝ)/2 by positivity) half t
+  have ft : (0:ℝ) < t.factorial := by exact_mod_cast t.factorial_pos
+  have hcoef := (div_le_iff₀ ft).mp (Nat.pow_le_choose (α:=ℝ) t m)
+  rw [div_pow] at pw
+  have hnum := (div_le_iff₀ (by positivity : (0:ℝ)<2^t)).mp pw
+  calc (m:ℝ)^t ≤ _ := hnum
+       _ ≤ _ := mul_le_mul_of_nonneg_right hcoef (by positivity)
+       _ = _ := by ring
+
 /- MubayiBlowup -/
 section
 
@@ -82,15 +96,8 @@ theorem clique_to_trans {n : ℕ} (d t : ℕ) (G : Finset (Fin n) → Bool) :
 theorem clique_to_trans_density {n d t : ℕ} (G : Finset (Fin n) → Bool) (hn : 2*d≤n)
     {δ : ℝ} (hδ : 0≤δ) (hG : δ*(n.choose d : ℝ)≤(cliques d t G).card) :
     (δ/((2:ℝ)^d*d.factorial))*(n:ℝ)^d ≤ (transTuples (d:=d) t G).card := by
-  have hb : (n:ℝ)/2≤((n+1-d : ℕ):ℝ) := by
-    have h : n≤2*(n+1-d) := by omega
-    exact (div_le_iff₀ (by norm_num)).2 (by exact_mod_cast (by simpa [Nat.mul_comm] using h))
-  have hh := Nat.pow_le_choose (α:=ℝ) d n
-  have pow := pow_le_pow_left₀ (show 0≤(n:ℝ)/2 by positivity) hb d
-  have df : 0 < (d.factorial:ℝ) := by exact_mod_cast d.factorial_pos
-  have hq : (n:ℝ)^d/(2^d*d.factorial)≤(n.choose d : ℝ) := by
-    rw [←div_div,←div_pow]
-    exact (div_le_div_of_nonneg_right pow df.le).trans hh
+  have hq : (n:ℝ)^d/(2^d*d.factorial)≤(n.choose d : ℝ) :=
+    (div_le_iff₀ (by positivity)).2 ((choose_lower n d hn).trans_eq (mul_comm _ _))
   calc
     _ = δ*((n:ℝ)^d/(2^d*d.factorial)) := by ring
     _ ≤ δ*(n.choose d:ℝ) := mul_le_mul_of_nonneg_left hq hδ
@@ -164,112 +171,6 @@ end Erdos161Partite
 
 end
 
-/- Growth -/
-section
-
-/-! The final comparison in Section 3 of Dhruv Mubayi,
-*Large blow-ups of uniform hypergraphs*, arXiv:2611.33108v1 (2026).
-We use 2s entries in each class and the elementary bound d(s²/N)^s
-for the density of choices with a class containing fewer than s distinct entries. -/
-
-namespace Mubayi.Growth
-open Filter
-
-private theorem class_size (d n : ℕ) (hd : 0 < d) (hn : d ≤ n) :
-    (n : ℝ) ≤ 2 * (d : ℝ) * ((n/d : ℕ) : ℝ) := by
-  have pos : 0 < n / d := Nat.div_pos hn hd
-  have e : n ≤ 2 * d * (n/d) := calc
-    n ≤ d * (n/d + 1) := (Nat.lt_mul_div_succ n hd).le
-    _ ≤ d * (2 * (n/d)) := Nat.mul_le_mul_left d (by omega)
-    _ = _ := by ring
-  exact_mod_cast e
-
-private theorem choose_succ (q d : ℕ) (hq : 0 < q) (hd : 0 < d) (C : ℝ) (hC : 0 < C) :
-    ∃ c : ℝ, 0 < c ∧ ∀ᶠ n : ℕ in atTop, ∃ s : ℕ, 1 ≤ s ∧
-      c * (Real.log n) ^ (q : ℝ)⁻¹ ≤ (s : ℝ) ∧
-      (d : ℝ) * ((s : ℝ)^2 / ((n/d : ℕ) : ℝ)) ^ s <
-        (2 : ℝ) ^ (-(C * (2*(s : ℝ))^(q+1))) := by
-  let L (n : ℕ) := Real.log (n : ℝ)
-  let r : ℝ := (q : ℝ)⁻¹
-  let D : ℝ := C * 2^(q+1) * Real.log 2
-  let K : ℝ := 8*(D+1)
-  have rpos : 0 < r := inv_pos.mpr (by exact_mod_cast hq)
-  have Dpos : 0 < D := mul_pos (mul_pos hC (by positivity)) (Real.log_pos (by norm_num))
-  have Kone : 1 ≤ K := by dsimp [K]; linarith
-  have Kpos : 0 < K := lt_of_lt_of_le zero_lt_one Kone
-  have Ltop : Tendsto L atTop atTop := Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  have sizetop : Tendsto (fun n => (L n / K)^r) atTop atTop :=
-    (tendsto_rpow_atTop rpos).comp (Ltop.atTop_div_const Kpos)
-  have little : ∀ᶠ n : ℕ in atTop, ‖Real.log (L n)‖ ≤ (1/8 : ℝ)*‖L n‖ :=
-    Ltop.eventually (Real.isLittleO_log_id_atTop.bound (by norm_num))
-  refine ⟨(1/2 : ℝ) / K^r, div_pos (by norm_num) (Real.rpow_pos_of_pos Kpos r),?_⟩
-  filter_upwards [eventually_ge_atTop d, Ltop.eventually_ge_atTop 1,
-      Ltop.eventually_ge_atTop (8*Real.log (d:ℝ)), Ltop.eventually_ge_atTop (8*Real.log (2*(d:ℝ))),
-      sizetop.eventually_ge_atTop 2, little] with n hn hL hld hl2 big small
-  let s := ⌊(L n / K)^r⌋₊
-  have Xnon : 0 ≤ L n := by linarith
-  have s_upper : (s : ℝ) ≤ (L n/K)^r := Nat.floor_le (by positivity)
-  have s_close : (L n/K)^r < (s : ℝ)+1 := Nat.lt_floor_add_one _
-  have s_one : 1 ≤ s := by
-    by_contra! h
-    have : s = 0 := by omega
-    rw [this] at s_close
-    norm_num at s_close
-    linarith
-  have spos : (0 : ℝ) < s := by exact_mod_cast s_one
-  have sone : (1 : ℝ) ≤ s := by exact_mod_cast s_one
-  have scaling : (L n/K)^r = (L n)^r / K^r := Real.div_rpow Xnon Kpos.le r
-  refine ⟨s,s_one,?_,?_⟩
-  · change (1/2 : ℝ)/K^r * (L n)^r ≤ (s : ℝ)
-    rw [show (1/2 : ℝ)/K^r * (L n)^r = ((L n)^r / K^r)/2 by ring, ← scaling]
-    linarith
-  · have pw : (s:ℝ)^q ≤ L n / K :=
-      (pow_le_pow_left₀ spos.le s_upper q).trans_eq (Real.rpow_inv_natCast_pow (div_nonneg Xnon Kpos.le) hq.ne')
-    have powbound := (le_div_iff₀ Kpos).mp pw
-    have energy : D*(s:ℝ)^q ≤ L n/8 := by
-      dsimp only [K] at powbound
-      nlinarith [pow_nonneg spos.le q]
-    have s_le_L : (s:ℝ) ≤ L n := calc
-      (s:ℝ) = (s:ℝ)^1 := (pow_one _).symm
-      _ ≤ (s:ℝ)^q := pow_le_pow_right₀ sone hq
-      _ ≤ _ := pw.trans (div_le_self Xnon Kone)
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg Xnon] at small
-    have log_s : Real.log (s:ℝ) ≤ L n/8 := by
-      have := Real.log_le_log spos s_le_L
-      have := le_abs_self (Real.log (L n))
-      linarith
-    have dpos : (0 : ℝ) < d := by exact_mod_cast hd
-    have npos : (0 : ℝ) < n := by exact_mod_cast lt_of_lt_of_le hd hn
-    have Npos : (0 : ℝ) < ((n / d : ℕ) : ℝ) := by exact_mod_cast Nat.div_pos hn hd
-    have LN := Real.log_le_log npos (class_size d n hd hn)
-    rw [Real.log_mul (mul_pos (by norm_num) dpos).ne' Npos.ne'] at LN
-    change L n ≤ _ at LN
-    have bracket : 2*Real.log (s:ℝ) - Real.log ((n/d : ℕ) : ℝ) ≤ -(L n/2) := by linarith
-    have sLX : L n ≤ (s:ℝ)*L n := by nlinarith [mul_nonneg (sub_nonneg.mpr sone) Xnon]
-    have left : Real.log (d:ℝ)+(s:ℝ)*(2*Real.log (s:ℝ)-Real.log ((n/d : ℕ) : ℝ)) <
-        -(s:ℝ)*(D*(s:ℝ)^q) := by
-      nlinarith only [hld,mul_le_mul_of_nonneg_left bracket spos.le,
-        mul_le_mul_of_nonneg_left energy spos.le,sLX,hL]
-    apply (Real.log_lt_log_iff (mul_pos dpos (pow_pos (div_pos (pow_pos spos _) Npos) _))
-      (Real.rpow_pos_of_pos (by norm_num) _)).mp
-    rw [Real.log_mul dpos.ne' (pow_pos (div_pos (pow_pos spos _) Npos) _).ne',Real.log_pow,
-      Real.log_div (pow_pos spos _).ne' Npos.ne',Real.log_pow,Real.log_rpow (by norm_num : (0:ℝ) < 2)]
-    push_cast
-    convert left using 1 <;> dsimp only [D] <;> rw [mul_pow] <;> ring
-
-/-- At the logarithmic blow-up scale the density of full lists exceeds the total
-density of lists with a class of insufficient support. -/
-theorem choose_size (t d : ℕ) (ht : 2 ≤ t) (hd : 0 < d) (C : ℝ) (hC : 0 < C) :
-    ∃ c : ℝ, 0 < c ∧ ∀ᶠ n : ℕ in atTop, ∃ s : ℕ, 1 ≤ s ∧
-      c * (Real.log n) ^ (((t:ℝ)-1)⁻¹) ≤ (s : ℝ) ∧
-      (d : ℝ) * ((s : ℝ)^2 / ((n/d : ℕ) : ℝ)) ^ s <
-        (2 : ℝ) ^ (-(C * (2*(s : ℝ))^t)) := by
-  obtain ⟨q,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : t ≠ 0)
-  simpa using choose_succ q d (by omega) hd C hC
-
-end Mubayi.Growth
-
-end
 
 /- BadList -/
 section
@@ -446,30 +347,73 @@ private theorem choose_alphabet (t d : ℕ) (ht : 2 ≤ t) (hd : 0 < d) (C : ℝ
     ∃ c : ℝ, 0 < c ∧ ∀ᶠ n : ℕ in atTop, ∃ s : ℕ, 1 ≤ s ∧ s ≤ n ∧
       c * (Real.log n) ^ (((t:ℝ)-1)⁻¹) ≤ (s : ℝ) ∧
       (d : ℝ) * ((s : ℝ)^2 / (n:ℝ))^s < (2:ℝ)^(-(C*(2*(s:ℝ))^t)) := by
-  obtain ⟨c,hc,event⟩ := Mubayi.Growth.choose_size t d ht hd C hC
-  refine ⟨c,hc,?_⟩
-  filter_upwards [event,eventually_ge_atTop d] with n h hn
-  obtain ⟨s,hs,scale,gap⟩ := h
-  have Npos : (0 : ℝ) < ((n/d : ℕ) : ℝ) := by exact_mod_cast Nat.div_pos hn hd
-  have Nle : ((n/d : ℕ) : ℝ) ≤ n := by exact_mod_cast Nat.div_le_self n d
+  obtain ⟨q,rfl⟩ : ∃ q, t = q+1 := ⟨t-1, by omega⟩
+  have hq : 0 < q := by omega
+  push_cast [add_sub_cancel_right]
+  let L (n : ℕ) := Real.log (n : ℝ)
+  let r : ℝ := (q : ℝ)⁻¹
+  let D : ℝ := C * 2^(q+1) * Real.log 2
+  let K : ℝ := 8*(D+1)
+  have rpos : 0 < r := inv_pos.mpr (by exact_mod_cast hq)
+  have Dpos : 0 < D := mul_pos (mul_pos hC (by positivity)) (Real.log_pos (by norm_num))
+  have Kone : 1 ≤ K := by dsimp [K]; linarith
+  have Kpos : 0 < K := lt_of_lt_of_le zero_lt_one Kone
+  have Ltop : Tendsto L atTop atTop := Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  have sizetop : Tendsto (fun n => (L n / K)^r) atTop atTop :=
+    (tendsto_rpow_atTop rpos).comp (Ltop.atTop_div_const Kpos)
+  have little : ∀ᶠ n : ℕ in atTop, ‖Real.log (L n)‖ ≤ (1/8 : ℝ)*‖L n‖ :=
+    Ltop.eventually (Real.isLittleO_log_id_atTop.bound (by norm_num))
+  refine ⟨(1/2 : ℝ) / K^r, div_pos (by norm_num) (Real.rpow_pos_of_pos Kpos r),?_⟩
+  filter_upwards [eventually_ge_atTop d, Ltop.eventually_ge_atTop 1,
+      Ltop.eventually_ge_atTop (8*Real.log (d:ℝ)),
+      sizetop.eventually_ge_atTop 2, little] with n hn hL hld big small
+  let s := ⌊(L n / K)^r⌋₊
+  have Xnon : 0 ≤ L n := by linarith
+  have s_upper : (s : ℝ) ≤ (L n/K)^r := Nat.floor_le (by positivity)
+  have s_close : (L n/K)^r < (s : ℝ)+1 := Nat.lt_floor_add_one _
+  have s_one : 1 ≤ s := by
+    by_contra! h
+    have : s = 0 := by omega
+    rw [this] at s_close
+    norm_num at s_close
+    linarith
+  have spos : (0 : ℝ) < s := by exact_mod_cast s_one
+  have sone : (1 : ℝ) ≤ s := by exact_mod_cast s_one
+  have scaling : (L n/K)^r = (L n)^r / K^r := Real.div_rpow Xnon Kpos.le r
+  have pw : (s:ℝ)^q ≤ L n / K :=
+    (pow_le_pow_left₀ spos.le s_upper q).trans_eq (Real.rpow_inv_natCast_pow (div_nonneg Xnon Kpos.le) hq.ne')
+  have s_le_L : (s:ℝ) ≤ L n := calc
+    (s:ℝ) = (s:ℝ)^1 := (pow_one _).symm
+    _ ≤ (s:ℝ)^q := pow_le_pow_right₀ sone hq
+    _ ≤ _ := pw.trans (div_le_self Xnon Kone)
   have dpos : (0 : ℝ) < d := by exact_mod_cast hd
-  have d_one : (1 : ℝ) ≤ d := by exact_mod_cast hd
-  have p0 : (0 : ℝ) ≤ s := Nat.cast_nonneg _
-  have p1 : (1 : ℝ) ≤ s := by exact_mod_cast hs
-  have numerator : 0 ≤ (s:ℝ)^2 := sq_nonneg _
-  have gap' : (d:ℝ)*((s:ℝ)^2 / n)^s < _ := lt_of_le_of_lt
-    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity)
-      (div_le_div_of_nonneg_left numerator Npos Nle) s) dpos.le) gap
-  refine ⟨s,hs,?_,scale,gap'⟩
-  by_contra! h
-  have ns : (n:ℝ) < s := by exact_mod_cast h
-  have num : (n:ℝ) ≤ (s:ℝ)^2 := by nlinarith [mul_nonneg p0 (sub_nonneg.mpr p1)]
-  have base : (1:ℝ) ≤ (s:ℝ)^2 / n := (one_le_div (Npos.trans_le Nle)).mpr num
-  have lo : (1:ℝ) ≤ d*((s:ℝ)^2 / n)^s := one_le_mul_of_one_le_of_one_le d_one (one_le_pow₀ base)
-  have epos : 0 ≤ C*(2*(s:ℝ))^t := by positivity
-  have hi : (2:ℝ)^(-(C*(2*(s:ℝ))^t)) ≤ 1 :=
-    Real.rpow_le_one_of_one_le_of_nonpos (by norm_num) (neg_nonpos.mpr epos)
-  exact (not_lt_of_ge (lo.trans' hi)) gap'
+  have npos : (0 : ℝ) < n := by exact_mod_cast lt_of_lt_of_le hd hn
+  have sn : (s:ℝ) ≤ n := by linarith [Real.log_le_sub_one_of_pos npos]
+  refine ⟨s,s_one,by exact_mod_cast sn,?_,?_⟩
+  · change (1/2 : ℝ)/K^r * (L n)^r ≤ (s : ℝ)
+    rw [show (1/2 : ℝ)/K^r * (L n)^r = ((L n)^r / K^r)/2 by ring, ← scaling]
+    linarith
+  · have powbound := (le_div_iff₀ Kpos).mp pw
+    have energy : D*(s:ℝ)^q ≤ L n/8 := by
+      dsimp only [K] at powbound
+      nlinarith [pow_nonneg spos.le q]
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg Xnon] at small
+    have log_s : Real.log (s:ℝ) ≤ L n/8 := by
+      have := Real.log_le_log spos s_le_L
+      have := le_abs_self (Real.log (L n))
+      linarith
+    have bracket : 2*Real.log (s:ℝ) - L n ≤ -(L n/2) := by linarith
+    have sLX : L n ≤ (s:ℝ)*L n := by nlinarith [mul_nonneg (sub_nonneg.mpr sone) Xnon]
+    have left : Real.log (d:ℝ)+(s:ℝ)*(2*Real.log (s:ℝ)-L n) <
+        -(s:ℝ)*(D*(s:ℝ)^q) := by
+      nlinarith only [hld,mul_le_mul_of_nonneg_left bracket spos.le,
+        mul_le_mul_of_nonneg_left energy spos.le,sLX,hL]
+    apply (Real.log_lt_log_iff (mul_pos dpos (pow_pos (div_pos (pow_pos spos _) npos) _))
+      (Real.rpow_pos_of_pos (by norm_num) _)).mp
+    rw [Real.log_mul dpos.ne' (pow_pos (div_pos (pow_pos spos _) npos) _).ne',Real.log_pow,
+      Real.log_div (pow_pos spos _).ne' npos.ne',Real.log_pow,Real.log_rpow (by norm_num : (0:ℝ) < 2)]
+    push_cast
+    convert left using 1 <;> dsimp only [D] <;> rw [mul_pow] <;> ring
 
 theorem assemble (lower : LowerBound) (t d : ℕ) (ht : 2 ≤ t) (hd : t ≤ d)
     (δ : ℝ) (hδ : 0 < δ) :
@@ -515,7 +459,7 @@ end
 section
 
 /-! Local edge records in Theorem 1 of Dhruv Mubayi's
-"Large blow-ups of uniform hypergraphs", arXiv:2611.33108v1, Section 3.
+“Large blow-ups of uniform hypergraphs”, arXiv:2611.33108v1, Section 3.
 One bit for every choice of t rows and one list position in each gives a
 complete description of a clique pattern. -/
 
@@ -1363,19 +1307,6 @@ namespace Mubayi.Solution
 open Filter Finset
 open scoped Classical
 
-/-- Mubayi’s Theorem 1 for every uniformity at least two, formalized through
-coordinate copying, pattern counting and exclusion of repeated lists. -/
-theorem dense_blowup (t d : ℕ) (ht : 2 ≤ t) (hd : t ≤ d)
-    (δ : ℝ) (hδ : 0 < δ) :
-    ∃ c : ℝ, 0 < c ∧ ∀ᶠ n : ℕ in atTop, ∀ G : Finset (Fin n) → Bool,
-      δ*(n.choose d : ℝ) ≤ ((Erdos161Partite.cliques d t G).card:ℝ) →
-      ∃ (s : ℕ) (V : Fin d → Finset (Fin n)),
-        1 ≤ s ∧ c*(Real.log n)^(((t:ℝ)-1)⁻¹) ≤ (s:ℝ) ∧
-        (∀ i, (V i).card=s) ∧ (∀ i j, i≠j → Disjoint (V i) (V j)) ∧
-        ∀ e : Finset (Fin n), e.card=t → (∀ x ∈ e, ∃ i, x ∈ V i) →
-          (∀ i, (e ∩ V i).card ≤ 1) → G e=true :=
-  assemble (@Erdos161Lower.lower_full_dense) t d ht hd δ hδ
-
 end Mubayi.Solution
 
 end
@@ -1410,16 +1341,18 @@ theorem attaining (n t : ℕ) (α : ℝ) : ∃ col : Finset (Fin n) → Bool,
 
 /-- A bad set at every coloring certifies a lower bound for the actual infimum. -/
 theorem lower_of_obstruction {n t : ℕ} {α L : ℝ}
-    (bad : ∀ col : Finset (Fin n) → Bool, ∃ X : Finset (Fin n), L≤X.card ∧ ¬Balanced t α col X) :
+    (bad : ∀ col : Finset (Fin n) → Bool, ∃ X : Finset (Fin n), L≤X.card ∧ ∃ b : Bool,
+      (((X.powersetCard t).filter (fun e => col e=b)).card:ℝ) < α*(X.card.choose t:ℝ)) :
     L ≤ (Hypergraph.balancedColoringThreshold n t α : ℝ) := by
   obtain ⟨col,spec⟩ := attaining n t α
-  obtain ⟨X,size,fail⟩ := bad col
+  obtain ⟨X,size,b,small⟩ := bad col
   have strict : X.card < Hypergraph.balancedColoringThreshold n t α :=
-    lt_of_not_ge (fun h => fail (spec X h))
+    lt_of_not_ge (fun h => not_lt_of_ge (spec X h b).2 small)
   exact size.trans (by exact_mod_cast strict.le)
 
 def Obstruction (t : ℕ) (α : ℝ) := ∃ c : ℝ, 0<c ∧ ∀ᶠ n : ℕ in atTop,
-  ∀ col : Finset (Fin n) → Bool, ∃ X : Finset (Fin n), c*scale t n≤X.card ∧ ¬Balanced t α col X
+  ∀ col : Finset (Fin n) → Bool, ∃ X : Finset (Fin n), c*scale t n≤X.card ∧ ∃ b : Bool,
+    (((X.powersetCard t).filter (fun e => col e=b)).card:ℝ) < α*(X.card.choose t:ℝ)
 
 def Upper (t : ℕ) (α : ℝ) := ∃ C : ℝ, 0<C ∧ ∀ᶠ n : ℕ in atTop,
   (Hypergraph.balancedColoringThreshold n t α : ℝ) ≤ C*scale t n
@@ -1440,12 +1373,6 @@ private theorem dominates {t : ℕ} {α β : ℝ} (up : Upper t α) (lo : Obstru
     _ ≤ (C/c)*(Hypergraph.balancedColoringThreshold n t β:ℝ) :=
       mul_le_mul_of_nonneg_left hb (div_nonneg Cpos.le cpos.le)
 
-theorem same_order {t : ℕ} {α β : ℝ} (uα : Upper t α) (uβ : Upper t β)
-    (lα : Obstruction t α) (lβ : Obstruction t β) :
-    (fun n => (Hypergraph.balancedColoringThreshold n t α : ℝ)) =Θ[atTop]
-      (fun n => (Hypergraph.balancedColoringThreshold n t β : ℝ)) :=
-  ⟨dominates uα lβ,dominates uβ lα⟩
-
 end Erdos161Threshold
 
 end
@@ -1459,24 +1386,13 @@ Corollary 3 of Dhruv Mubayi, arXiv:2611.33108v1 (2026). -/
 namespace Mubayi.UpperCutoff
 open Filter
 
-private theorem choose_lower (m t : ℕ) (h : 2*t ≤ m) :
-    (m:ℝ)^t ≤ ((2:ℝ)^t*t.factorial)*(m.choose t:ℝ) := by
-  have half : (m:ℝ)/2 ≤ ((m+1-t:ℕ):ℝ) := by
-    apply (div_le_iff₀ (by norm_num : (0:ℝ)<2)).mpr
-    exact_mod_cast (by omega : m ≤ (m+1-t)*2)
-  have pw := pow_le_pow_left₀ (show 0 ≤ (m:ℝ)/2 by positivity) half t
-  have ft : (0:ℝ) < t.factorial := by exact_mod_cast t.factorial_pos
-  have hcoef := (div_le_iff₀ ft).mp (Nat.pow_le_choose (α:=ℝ) t m)
-  rw [div_pow] at pw
-  have hnum := (div_le_iff₀ (by positivity : (0:ℝ)<2^t)).mp pw
-  calc (m:ℝ)^t ≤ _ := hnum
-       _ ≤ _ := mul_le_mul_of_nonneg_right hcoef (by positivity)
-       _ = _ := by ring
-
-private theorem succ_cutoff (q : ℕ) (hq : 0<q) (κ : ℝ) (hκ : 0<κ) :
-    ∃ C : ℝ, 0<C ∧ ∀ᶠ n : ℕ in atTop, ∃ m : ℕ, q+1 ≤ m ∧ m≤n ∧
-      (m:ℝ)≤C*(Real.log n)^(q:ℝ)⁻¹ ∧
-      2*(n.choose m:ℝ)*Real.exp (-κ*(m.choose (q+1):ℝ)) < 1 := by
+theorem exists_cutoff (t : ℕ) (ht : 2≤t) (κ : ℝ) (hκ : 0<κ) :
+    ∃ C : ℝ, 0<C ∧ ∀ᶠ n : ℕ in atTop, ∃ m : ℕ, t ≤ m ∧ m≤n ∧
+      (m:ℝ)≤C*(Real.log n)^(((t:ℝ)-1)⁻¹) ∧
+      2*(n.choose m:ℝ)*Real.exp (-κ*(m.choose t:ℝ)) < 1 := by
+  obtain ⟨q,rfl⟩ : ∃ q, t = q+1 := ⟨t-1, by omega⟩
+  have hq : 0 < q := by omega
+  push_cast [add_sub_cancel_right]
   let A := (2:ℝ)^(q+1)*(q+1).factorial
   let K : ℝ := 1+4*A/κ
   let r : ℝ := (q:ℝ)⁻¹
@@ -1548,37 +1464,7 @@ private theorem succ_cutoff (q : ℕ) (hq : 0<q) (κ : ℝ) (hκ : 0<κ) :
     exact lt_of_le_of_lt (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left nC (by norm_num))
       (Real.exp_pos _).le) H
 
-theorem exists_cutoff (t : ℕ) (ht : 2≤t) (κ : ℝ) (hκ : 0<κ) :
-    ∃ C : ℝ, 0<C ∧ ∀ᶠ n : ℕ in atTop, ∃ m : ℕ, t ≤ m ∧ m≤n ∧
-      (m:ℝ)≤C*(Real.log n)^(((t:ℝ)-1)⁻¹) ∧
-      2*(n.choose m:ℝ)*Real.exp (-κ*(m.choose t:ℝ)) < 1 := by
-  obtain ⟨q,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : t≠0)
-  simpa using succ_cutoff q (by omega) κ hκ
-
 end Mubayi.UpperCutoff
-
-end
-
-/- UpperComparison -/
-section
-
-namespace Erdos161Threshold
-open Filter
-
-/-- Convert the fair-coin finite coloring criterion into the eventual threshold upper bound. -/
-theorem upper_from_cutoff {t : ℕ} (ht : 3≤t) {α : ℝ} (hα : 0<α) (hα' : α<1/2)
-    (cert : ∀ {n m : ℕ}, t ≤ m →
-      2*(n.choose m:ℝ)*Real.exp (-((1-2*α)^2/2)*(m.choose t:ℝ))<1 →
-      Hypergraph.balancedColoringThreshold n t α ≤ m) : Upper t α := by
-  have gap : 0<1-2*α := by linarith
-  have exponent : 0<(1-2*α)^2/2 := by positivity
-  obtain ⟨C,hC,event⟩ := Mubayi.UpperCutoff.exists_cutoff t (by omega) _ exponent
-  refine ⟨C,hC,?_⟩
-  filter_upwards [event] with n hn
-  obtain ⟨m,tm,_,size,small⟩ := hn
-  exact le_trans (by exact_mod_cast cert tm small) size
-
-end Erdos161Threshold
 
 end
 
@@ -1866,29 +1752,14 @@ section
 namespace Erdos161Threshold
 open Filter Asymptotics
 
-def Minority : Prop := ∀ (t : ℕ), 3≤t → ∀ (α : ℝ), 0<α →
-    ∃ c : ℝ, 0<c ∧ ∀ᶠ n : ℕ in atTop, ∀ col : Finset (Fin n) → Bool,
-      ∃ X : Finset (Fin n), c*scale t n ≤ (X.card:ℝ) ∧
-        ∃ b : Bool, (((X.powersetCard t).filter (fun e => col e=b)).card:ℝ) < α*(X.card.choose t:ℝ)
-
-private theorem lower_bound (witness : Minority) {t : ℕ} (ht : 3≤t) {α : ℝ} (ha : 0<α) : Obstruction t α := by
-  obtain ⟨c,hc,e⟩ := witness t ht α ha
-  refine ⟨c,hc,?_⟩
-  filter_upwards [e] with n h
-  intro col
-  obtain ⟨X,size,b,small⟩ := h col
-  exact ⟨X,size,fun bal => (not_lt_of_ge (bal b).2) small⟩
-
-private theorem upper_bound {t : ℕ} (ht : 3≤t) {α : ℝ} (ha : 0<α) (ha' : α<1/2) : Upper t α :=
-  upper_from_cutoff ht ha ha' (fun tm cut => Erdos161Union.threshold_le_of_cutoff α ha ha' tm cut)
-
-/-- Positive balance parameters all have threshold of order `(log n)^(1/(t−1))`. -/
-theorem all_positive_of_lower (witness : Minority) : ∀ (t : ℕ), 3≤t → ∀ α β : ℝ,
-    0<α → α<1/2 → 0<β → β<1/2 →
-    (fun n => (Hypergraph.balancedColoringThreshold n t α : ℝ)) =Θ[atTop]
-      (fun n => (Hypergraph.balancedColoringThreshold n t β : ℝ)) := by
-  intro t ht α β ha ha' hb hb'
-  exact same_order (upper_bound ht ha ha') (upper_bound ht hb hb') (lower_bound witness ht ha) (lower_bound witness ht hb)
+theorem upper_from_cutoff {t : ℕ} (ht : 3≤t) {α : ℝ} (hα : 0<α) (hα' : α<1/2) : Upper t α := by
+  have gap : 0<1-2*α := by linarith
+  have exponent : 0<(1-2*α)^2/2 := by positivity
+  obtain ⟨C,hC,event⟩ := Mubayi.UpperCutoff.exists_cutoff t (by omega) _ exponent
+  refine ⟨C,hC,?_⟩
+  filter_upwards [event] with n hn
+  obtain ⟨m,tm,_,size,small⟩ := hn
+  exact le_trans (by exact_mod_cast Erdos161Union.threshold_le_of_cutoff α hα hα' tm small) size
 
 end Erdos161Threshold
 
@@ -2243,7 +2114,7 @@ theorem lower (t : ℕ) (ht : 3≤t) (α : ℝ) (hα : 0<α) :
       _ = α*q := mul_comm _ _
       _ ≤ _ := mul_le_mul_of_nonneg_left qd hα.le
   obtain ⟨δ,hδ,many⟩ := Erdos161Sup.dense_mono t d htd (Mubayi.Ramsey.finite_hypergraph_ramsey t d)
-  obtain ⟨c,hc,blow⟩ := Mubayi.Solution.dense_blowup t d (by omega) htd δ hδ
+  obtain ⟨c,hc,blow⟩ := Mubayi.Solution.assemble (@Erdos161Lower.lower_full_dense) t d (by omega) htd δ hδ
   refine ⟨c,hc,?_⟩
   filter_upwards [many,blow] with n hn hg
   intro col
@@ -2261,9 +2132,5 @@ end
 
 theorem OMA.solution : OMA.R_Erdos161_erdos_161_parts_ii_R2.H2 := by
   intro t ht γ hγ0 hγ14
-  have hq0 : (0 : ℝ) < 1 / 4 := by norm_num
-  have hq2 : (1 / 4 : ℝ) < 1 / 2 := by norm_num
-  have hγ2 : γ < 1 / 2 := lt_of_le_of_lt hγ14 (by norm_num)
-  have hθ := Erdos161Threshold.all_positive_of_lower Erdos161Dominant.lower
-    t ht (1 / 4) γ hq0 hq2 hγ0 hγ2
-  exact hθ.1
+  exact Erdos161Threshold.dominates (Erdos161Threshold.upper_from_cutoff (α := 1/4) ht (by norm_num) (by norm_num))
+    (Erdos161Dominant.lower t ht γ hγ0)

@@ -1,173 +1,166 @@
 import OMAStatements.S_mo_226810
-import Mathlib
+import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
+import Mathlib.Tactic.NormNum
 
-namespace Sol226810
+open OMA.S_mo_226810
 
-open LaurentPolynomial
+namespace CharProof
+open AddMonoidAlgebra
 
-noncomputable def tu (k : Type) [CommRing k] : (LaurentPolynomial k)ˣ :=
-  ⟨T 1, T (-1), by rw [← T_add]; simp, by rw [← T_add]; simp⟩
+variable {k : Type} [CommRing k]
 
-theorem tu_val (k : Type) [CommRing k] :
-    ((tu k : (LaurentPolynomial k)ˣ) : LaurentPolynomial k) = T 1 := rfl
+lemma monoUnit [IsDomain k] (u : (AddMonoidAlgebra k ℤ)ˣ) :
+    ∃ n : ℤ, ∃ c : k, u.val = single n c := by
+  let f := u.val
+  let g := u.inv
+  have fg : f * g = 1 := u.val_inv
+  have hf : f.coeff.support.Nonempty := by
+    rw [Finsupp.support_nonempty_iff]
+    intro h
+    exact u.ne_zero (coeff_injective h)
+  have hg : g.coeff.support.Nonempty := by
+    rw [Finsupp.support_nonempty_iff]
+    intro h
+    exact (u⁻¹).ne_zero (coeff_injective h)
+  have key (a b : ℤ) (ha : a ∈ f.coeff.support) (hb : b ∈ g.coeff.support)
+      (hu : UniqueAdd f.coeff.support g.coeff.support a b) : a + b = 0 := by
+    have h : (f * g).coeff (a+b) ≠ 0 := by
+      rw [coeff_mul_add_of_uniqueAdd hu]
+      exact mul_ne_zero (Finsupp.mem_support_iff.mp ha) (Finsupp.mem_support_iff.mp hb)
+    by_contra hn
+    apply h
+    rw [fg, one_def, coeff_single, Finsupp.single_eq_of_ne hn]
+  have lo := key _ _ (Finset.min'_mem _ hf) (Finset.min'_mem _ hg) (by
+    intro x y hx hy e
+    have := Finset.min'_le _ x hx
+    have := Finset.min'_le _ y hy
+    omega)
+  have hi := key _ _ (Finset.max'_mem _ hf) (Finset.max'_mem _ hg) (by
+    intro x y hx hy e
+    have := Finset.le_max' _ x hx
+    have := Finset.le_max' _ y hy
+    omega)
+  let n := f.coeff.support.min' hf
+  refine ⟨n, f.coeff n, ?_⟩
+  change f = _
+  ext i
+  rw [coeff_single]
+  by_cases h : n = i
+  · subst i
+    simp
+  · have hi' : i ∉ f.coeff.support := by
+      intro hi'
+      have := Finset.min'_le _ i hi'
+      have := Finset.le_max' _ i hi'
+      have := Finset.min'_le _ _ (Finset.max'_mem _ hg)
+      unfold n at h
+      omega
+    simp [h, Finsupp.notMem_support_iff.mp hi']
 
-theorem tu_inv_val (k : Type) [CommRing k] :
-    (((tu k)⁻¹ : (LaurentPolynomial k)ˣ) : LaurentPolynomial k) = T (-1) := rfl
+noncomputable def mon (k : Type) [CommRing k] :
+    Multiplicative ℤ →* (AddMonoidAlgebra k ℤ)ˣ where
+  toFun i := ⟨single i.toAdd 1, single (-i.toAdd) 1,
+    by rw [single_mul_single, add_neg_cancel, one_mul]; rfl,
+    by rw [single_mul_single, neg_add_cancel, one_mul]; rfl⟩
+  map_one' := Units.ext rfl
+  map_mul' i j := by
+    apply Units.ext
+    change single (i.toAdd + j.toAdd) (1 : k) = single i.toAdd 1 * single j.toAdd 1
+    rw [single_mul_single, one_mul]
 
-theorem tu_zpow (k : Type) [CommRing k] (n : ℤ) :
-    ((tu k ^ n : (LaurentPolynomial k)ˣ) : LaurentPolynomial k) = T n := by
-  induction n using Int.induction_on with
-  | zero => simp
-  | succ i ih =>
-    rw [zpow_add_one, Units.val_mul, ih, tu_val, T_add]
-  | pred i ih =>
-    rw [zpow_sub_one, Units.val_mul, ih, tu_inv_val, sub_eq_add_neg, T_add]
-
-theorem uniq (k : Type) [CommRing k] [Nontrivial k] (n m : ℤ)
-    (h : (tu k) ^ n = (tu k) ^ m) : n = m := by
-  have h1 : (T n : LaurentPolynomial k) = T m := by
-    rw [← tu_zpow, ← tu_zpow, h]
-  by_contra hne
-  have h2 : (T n : LaurentPolynomial k).coeff m = (T m : LaurentPolynomial k).coeff m := by
-    rw [h1]
-  simp [T_apply, hne] at h2
-
-noncomputable def ev (k : Type) [CommRing k] (R : Type) [CommRing R] [Algebra k R] (x : Rˣ) :
-    LaurentPolynomial k →ₐ[k] R :=
-  ⟨LaurentPolynomial.eval₂ (algebraMap k R) x, fun r => by
-    show LaurentPolynomial.eval₂ (algebraMap k R) x (algebraMap k (LaurentPolynomial k) r)
-      = algebraMap k R r
-    rw [← LaurentPolynomial.C_eq_algebraMap, LaurentPolynomial.eval₂_C]⟩
-
-theorem unit_form (k : Type) [CommRing k] [IsDomain k] (u : (LaurentPolynomial k)ˣ) :
-    ∃ (s : k) (n : ℤ), (u : LaurentPolynomial k) = C s * T n := by
-  obtain ⟨N, p, hp⟩ := exists_T_pow (u : LaurentPolynomial k)
-  obtain ⟨M, q, hq⟩ := exists_T_pow ((u⁻¹ : (LaurentPolynomial k)ˣ) : LaurentPolynomial k)
-  have huv : (u : LaurentPolynomial k) *
-      ((u⁻¹ : (LaurentPolynomial k)ˣ) : LaurentPolynomial k) = 1 := Units.mul_inv u
-  generalize ((u⁻¹ : (LaurentPolynomial k)ˣ) : LaurentPolynomial k) = v at huv hq
-  have hpq : p * q = Polynomial.X ^ (N + M) := by
-    apply Polynomial.toLaurent_injective
-    rw [map_mul, hp, hq, Polynomial.toLaurent_X_pow, Nat.cast_add, T_add]
-    calc (u : LaurentPolynomial k) * T ↑N * (v * T ↑M)
-        = ((u : LaurentPolynomial k) * v) * (T ↑N * T ↑M) := by ring
-      _ = T ↑N * T ↑M := by rw [huv, one_mul]
-  have hdvd : p ∣ Polynomial.X ^ (N + M) := Dvd.intro q hpq
-  obtain ⟨i, -, hi⟩ := (dvd_prime_pow Polynomial.prime_X (N + M)).mp hdvd
-  obtain ⟨w, hw⟩ := hi
-  obtain ⟨r, hr, hrw⟩ := Polynomial.isUnit_iff.mp w.isUnit
-  obtain ⟨s, hs⟩ := hr.exists_right_inv
-  refine ⟨s, i - N, ?_⟩
-  have h1 : (u : LaurentPolynomial k) * T ↑N * C r = T ↑i := by
-    rw [← hp, ← Polynomial.toLaurent_C, ← map_mul, hrw, hw, Polynomial.toLaurent_X_pow]
-  calc (u : LaurentPolynomial k)
-      = (u : LaurentPolynomial k) * T ↑N * C r * (C s * T (-↑N)) := by
-        have e : (u : LaurentPolynomial k) * T ↑N * C r * (C s * T (-↑N))
-            = (u : LaurentPolynomial k) * (T ↑N * T (-↑N)) * (C r * C s) := by ring
-        rw [e, ← T_add, ← map_mul, hs, add_neg_cancel, T_zero, map_one, mul_one, mul_one]
-    _ = T ↑i * (C s * T (-↑N)) := by rw [h1]
-    _ = C s * T (↑i - ↑N) := by rw [T_sub]; ring
-
-theorem key (k : Type) [CommRing k] [IsDomain k]
+lemma classify [IsDomain k]
     (ξ : ∀ (R : Type) [CommRing R] [Algebra k R], Rˣ →* Rˣ)
-    (h : OMA.S_mo_226810.IsAlgChar k ξ) :
-    ∃ n : ℤ, ∀ (R : Type) [CommRing R] [Algebra k R] (x : Rˣ), ξ R x = x ^ n := by
-  have hnat : ∀ (R : Type) [CommRing R] [Algebra k R] (x : Rˣ),
-      ((ξ R x : Rˣ) : R) = LaurentPolynomial.eval₂ (algebraMap k R) x
-        ((ξ (LaurentPolynomial k) (tu k) : (LaurentPolynomial k)ˣ) : LaurentPolynomial k) := by
-    intro R _ _ x
-    have h2 : Units.map (ev k R x).toMonoidHom (tu k) = x := by
+    (h : IsAlgChar k ξ) :
+    ∃! n : ℤ, ∀ (R : Type) [CommRing R] [Algebra k R] (x : Rˣ), ξ R x = x ^ n := by
+  let A := AddMonoidAlgebra k ℤ
+  let t : Aˣ := mon k (Multiplicative.ofAdd 1)
+  obtain ⟨n, c, hc⟩ := monoUnit (ξ A t)
+  have he (R : Type) [CommRing R] [Algebra k R] (x : Rˣ) :
+      (ξ R x).val = c • (x ^ n).val := by
+    let p : Multiplicative ℤ →* R :=
+      { toFun := fun i => (x ^ i.toAdd).val
+        map_one' := by change (x ^ (0 : ℤ)).val = 1; rw [zpow_zero]; rfl
+        map_mul' := fun i j => by
+          change (x ^ (i.toAdd + j.toAdd)).val = _
+          rw [zpow_add]; rfl }
+    let f := AddMonoidAlgebra.lift k R ℤ p
+    have ht : Units.map f.toMonoidHom t = x := by
       apply Units.ext
-      show LaurentPolynomial.eval₂ (algebraMap k R) x (T 1) = (x : R)
-      rw [LaurentPolynomial.eval₂_T, zpow_one]
-    have h0 := h (LaurentPolynomial k) R (ev k R x) (tu k)
-    rw [h2] at h0
-    rw [h0]
-    rfl
-  obtain ⟨s, n, hsn⟩ := unit_form k (ξ (LaurentPolynomial k) (tu k))
-  have hval : ∀ (R : Type) [CommRing R] [Algebra k R] (x : Rˣ),
-      ((ξ R x : Rˣ) : R) = algebraMap k R s * ((x ^ n : Rˣ) : R) := by
-    intro R _ _ x
-    rw [hnat R x, hsn, LaurentPolynomial.eval₂_C_mul_T]
-  have hs1 : s = 1 := by
-    have e := hval k 1
-    rw [map_one, one_zpow, Units.val_one, mul_one] at e
-    exact e.symm
-  refine ⟨n, fun R _ _ x => Units.ext ?_⟩
-  rw [hval R x, hs1, map_one, one_mul]
+      change f (single 1 1) = x.val
+      unfold f
+      rw [lift_single, one_smul]
+      change (x ^ (1 : ℤ)).val = _
+      rw [zpow_one]
+    have e := h A R f t
+    rw [ht] at e
+    rw [e]
+    change f (ξ A t).val = _
+    rw [hc]
+    exact lift_single p n c
+  have hc1 : c = 1 := by
+    simpa using (he k 1).symm
+  subst c
+  have hall (R : Type) [CommRing R] [Algebra k R] (x : Rˣ) : ξ R x = x ^ n :=
+    Units.ext (by rw [he, one_smul])
+  refine ⟨n, hall, ?_⟩
+  intro m hm
+  have ht (i : ℤ) : (t ^ i).val = single i 1 := by
+    unfold t
+    rw [← map_zpow]
+    change single (i • (1 : ℤ)) (1 : k) = _
+    simp only [smul_eq_mul, mul_one]
+  have e := congrArg Units.val ((hm A t).symm.trans (hall A t))
+  rw [ht, ht] at e
+  have q := congrArg (fun z : A => z.coeff m) e
+  by_contra hn
+  simp only [coeff_single, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hn,
+    one_ne_zero] at q
 
-end Sol226810
+end CharProof
+
+open CharProof
+
+private lemma exponent {n : ℤ} (h : (2 : ℂ) ^ n = 2) : n = 1 := by
+  apply (zpow_right_strictMono₀ (show (1 : ℝ) < 2 by norm_num)).injective
+  apply Complex.ofReal_injective
+  simp only [Complex.ofReal_zpow, Complex.ofReal_ofNat, zpow_one, h]
 
 theorem OMA.solution : type_of% @OMA.S_mo_226810.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro k A _ _ _ ξ
     constructor
-    · intro hnat
-      refine ExistsUnique.intro (ξ A (AlgHom.id k A)) ?_ ?_
+    · intro h
+      refine ⟨ξ A (AlgHom.id k A), ?_, ?_⟩
       · intro R _ _ φ
-        have e := hnat A R φ (AlgHom.id k A)
-        rw [AlgHom.comp_id] at e
-        exact e
-      · intro u' hu'
-        have e := hu' A (AlgHom.id k A)
-        rw [e]
-        apply Units.ext
-        rfl
-    · rintro ⟨u, hu, -⟩
-      intro R S _ _ _ _ f φ
-      rw [hu S (f.comp φ), hu R φ]
-      apply Units.ext
+        exact h A R φ (AlgHom.id k A)
+      · intro u hu
+        exact (hu A (AlgHom.id k A)).symm
+    · rintro ⟨u, hu, _⟩ R S _ _ _ _ f φ
+      rw [hu, hu]
       rfl
   · intro k _ n R S _ _ _ _ f x
     exact (map_zpow (Units.map f.toMonoidHom) x n).symm
-  · intro k _ _ ξ hξ
-    obtain ⟨n, hn⟩ := Sol226810.key k ξ hξ
-    refine ExistsUnique.intro n hn ?_
-    intro m hm
-    refine Sol226810.uniq k m n ?_
-    rw [← hm (LaurentPolynomial k) (Sol226810.tu k), ← hn (LaurentPolynomial k) (Sol226810.tu k)]
-  · rintro ⟨ξ, hξ, hconj⟩
-    obtain ⟨n, hn⟩ := Sol226810.key ℂ ξ hξ
-    have key2 : ∀ z : ℂ, z ≠ 0 → (starRingEnd ℂ) z = z ^ n := by
-      intro z hz
-      have h3 := hn ℂ (Units.mk0 z hz)
-      rw [hconj] at h3
-      have h4 := congrArg Units.val h3
-      rw [Units.val_zpow_eq_zpow_val] at h4
-      exact h4
-    have e2 : (2:ℂ) ^ n = 2 := by
-      rw [← key2 2 two_ne_zero]
-      exact map_ofNat _ 2
-    have e3 : (2:ℝ) ^ n = 2 := by
-      apply Complex.ofReal_injective
-      push_cast
-      exact e2
-    have hn1 : n = 1 :=
-      zpow_right_injective₀ (by norm_num : (0:ℝ) < 2) (by norm_num : (2:ℝ) ≠ 1)
-        (show (2:ℝ) ^ n = (2:ℝ) ^ (1:ℤ) by rw [e3, zpow_one])
-    have e4 := key2 Complex.I Complex.I_ne_zero
-    rw [hn1, zpow_one, Complex.conj_I] at e4
-    have e5 := congrArg Complex.im e4
-    norm_num at e5
-  · rintro ⟨ξ, hξ, habs⟩
-    obtain ⟨n, hn⟩ := Sol226810.key ℂ ξ hξ
-    have key3 : ∀ r : ℝ, ∀ hr : r ≠ 0, ((r : ℂ)) ^ n = ((|r| : ℝ) : ℂ) := by
-      intro r hr
-      have h3 := habs (Units.mk0 r hr)
-      rw [hn ℂ] at h3
-      have h4 := congrArg Units.val h3
-      rw [Units.val_zpow_eq_zpow_val] at h4
-      exact h4
-    have key4 : ∀ r : ℝ, r ≠ 0 → r ^ n = |r| := by
-      intro r hr
-      apply Complex.ofReal_injective
-      rw [Complex.ofReal_zpow]
-      exact key3 r hr
-    have e3 : (2:ℝ) ^ n = 2 := by
-      rw [key4 2 two_ne_zero, abs_two]
-    have hn1 : n = 1 :=
-      zpow_right_injective₀ (by norm_num : (0:ℝ) < 2) (by norm_num : (2:ℝ) ≠ 1)
-        (show (2:ℝ) ^ n = (2:ℝ) ^ (1:ℤ) by rw [e3, zpow_one])
-    have e4 := key4 (-1) (by norm_num)
-    rw [hn1, zpow_one, abs_neg, abs_one] at e4
-    norm_num at e4
+  · intro k _ _ ξ h
+    exact classify ξ h
+  · rintro ⟨ξ, h, eq⟩
+    obtain ⟨n, hn, _⟩ := classify ξ h
+    have e (z : ℂ) (hz : z ≠ 0) : z ^ n = star z := by
+      have q := hn ℂ (Units.mk0 z hz)
+      rw [eq] at q
+      simpa using congrArg Units.val q.symm
+    have en := exponent (by simpa using e 2 (by norm_num) : (2 : ℂ) ^ n = 2)
+    subst n
+    have q := congrArg Complex.im (e Complex.I Complex.I_ne_zero)
+    norm_num [Complex.star_def] at q
+  · rintro ⟨ξ, h, eq⟩
+    obtain ⟨n, hn, _⟩ := classify ξ h
+    have e (x : ℝ) (hx : x ≠ 0) : (x : ℂ) ^ n = (|x| : ℝ) := by
+      have q := eq (Units.mk0 x hx)
+      rw [hn] at q
+      simpa [absCharC] using congrArg Units.val q
+    have en : n = 1 := by
+      apply exponent
+      simpa using e 2 (by norm_num)
+    subst n
+    have q := e (-1) (by norm_num)
+    norm_num at q

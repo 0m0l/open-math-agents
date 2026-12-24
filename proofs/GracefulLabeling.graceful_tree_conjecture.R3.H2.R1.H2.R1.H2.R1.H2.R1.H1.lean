@@ -44,39 +44,48 @@ lemma lab_s1 (a r c d p : ℕ) (h0 : p = 0) :
 
 lemma lab_s2 (a r c d p : ℕ) (h0 : 0 < p) (h1 : p ≤ a) :
     lab a r c d p = 4 * r + 2 + 3 * c + 4 * d + p := by
-  rw [lab, if_neg (by omega), if_pos (by omega)]
+  unfold lab
+  split_ifs <;> omega
 
 lemma lab_s3 (a r c d p : ℕ) (h0 : a < p) (h1 : p ≤ a + r + 1) :
     lab a r c d p = a + 4 * r + 3 * c + 3 * d + 3 - p := by
-  rw [lab, if_neg (by omega), if_neg (by omega), if_pos (by omega)]
+  unfold lab
+  split_ifs <;> omega
 
 lemma lab_s4 (a r c d p : ℕ) (h0 : a + r + 1 < p) (h1 : p ≤ a + 2 * r + 1) :
     lab a r c d p = p - a - r - 1 := by
-  rw [lab, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
+  unfold lab
+  split_ifs <;> omega
 
 lemma lab_s5 (a r c d p : ℕ) (h0 : a + 2 * r + 1 < p) (h1 : p ≤ a + 2 * r + 1 + c) :
     lab a r c d p = p + r + 2 * c + 3 * d - a := by
-  rw [lab, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
+  unfold lab
+  split_ifs <;> omega
 
 lemma lab_s6 (a r c d p : ℕ) (h0 : a + 2 * r + 1 + c < p) (h1 : p ≤ a + 2 * r + 1 + c + d) :
     lab a r c d p = a + 6 * r + 4 * c + 4 * d + 4 - p := by
-  rw [lab, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
+  unfold lab
+  split_ifs <;> omega
 
 lemma lab_s7 (a r c d p : ℕ) (h0 : a + 2 * r + 1 + c + d < p) (h1 : p ≤ a + 3 * r + 2 + c + d) :
     lab a r c d p = p + d - a - r - 1 := by
-  rw [lab, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
+  unfold lab
+  split_ifs <;> omega
 
 lemma lab_s8 (a r c d p : ℕ) (h0 : a + 3 * r + 2 + c + d < p) (h1 : p ≤ a + 4 * r + 2 + 2 * c + d) :
     lab a r c d p = a + 6 * r + 3 * c + 4 * d + 4 - p := by
-  rw [lab, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
+  unfold lab
+  split_ifs <;> omega
 
 lemma lab_s9 (a r c d p : ℕ) (h0 : a + 4 * r + 2 + 2 * c + d < p) (h1 : p ≤ a + 4 * r + 2 + 2 * c + 2 * d) :
     lab a r c d p = p - a - 3 * r - c - 2 := by
-  rw [lab, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
+  unfold lab
+  split_ifs <;> omega
 
 lemma lab_s10 (a r c d p : ℕ) (h0 : a + 4 * r + 2 + 2 * c + 2 * d < p) (h1 : p ≤ a + 4 * r + 2 + 3 * c + 2 * d) :
     lab a r c d p = p - a - 3 * r - 2 * c - 2 * d - 2 := by
-  rw [lab, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
+  unfold lab
+  split_ifs <;> omega
 
 lemma lab_s11 (a r c d p : ℕ) (h0 : a + 4 * r + 2 + 3 * c + 2 * d < p) (h1 : p ≤ a + 4 * r + 2 + 3 * c + 3 * d) :
     lab a r c d p = a + 6 * r + 4 * c + 5 * d + 4 - p := by

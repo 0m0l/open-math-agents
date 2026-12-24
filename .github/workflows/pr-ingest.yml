@@ -46,14 +46,52 @@ jobs:
     env:
       HAS_APP: ${{ secrets.OMA_APP_ID != '' }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          persist-credentials: false
-          sparse-checkout: |
-            /tools/
-            /.github/pr-ingest
-          sparse-checkout-cone-mode: false
+      # No git here: GitHub answered this job's checkout with HTTP 429 (22 Dec), and the ledger stayed unseeded for hours.
+      # One GraphQL read of tools/ and the switch at this run's commit; every file is checked against its git blob id.
+      - name: Tools at this commit (no git)
+        timeout-minutes: 6
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import base64, hashlib, json, os, subprocess, time
+          from pathlib import Path
+          repo, commit = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_SHA']
+          owner, name = repo.split('/')
+          query = """query($o:String!,$n:String!,$t:String!,$s:String!) { repository(owner:$o,name:$n) {
+            tools: object(expression:$t) { ... on Tree { entries { name type object { oid ... on Blob { text } } } } }
+            switch: object(expression:$s) { oid ... on Blob { text } } } }"""
+          def gh(args, body=None):
+              for wait in (5, 15, 30, 60, None):
+                  try:
+                      run = subprocess.run(['gh', 'api', *args], input=body, capture_output=True, text=True, timeout=45)
+                      if run.returncode == 0:
+                          return json.loads(run.stdout)
+                  except (ValueError, subprocess.TimeoutExpired):
+                      pass
+                  if wait is None:
+                      raise SystemExit('PR ledger: the tools could not be read from the GitHub API')
+                  time.sleep(wait)
+          def oid(data):
+              return hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest()
+          def write(path, blob):
+              data = (blob.get('text') or '').encode()
+              if oid(data) != blob['oid']:   # GraphQL changes some bytes in text: read the raw blob instead
+                  data = base64.b64decode(gh([f"repos/{repo}/git/blobs/{blob['oid']}"])['content'])
+              if oid(data) != blob['oid']:
+                  raise SystemExit(f'PR ledger: {path} does not match its git blob id')
+              path.parent.mkdir(parents=True, exist_ok=True)
+              path.write_bytes(data)
+          got = gh(['graphql', '--input', '-'], json.dumps(dict(query=query, variables=dict(
+              o=owner, n=name, t=f'{commit}:tools', s=f'{commit}:.github/pr-ingest'))))['data']['repository']
+          files = [e for e in got['tools']['entries'] if e['type'] == 'blob']
+          for entry in files:
+              write(Path('tools') / entry['name'], entry['object'])
+          if got['switch']:   # absent means off, as before
+              write(Path('.github/pr-ingest'), got['switch'])
+          print(f'PR ledger: {len(files)} tools at {commit}, no git')
+          PY
       - name: Switch
         id: switch
         run: |
@@ -95,7 +133,7 @@ jobs:
             export OMA_WRITER_PG_CA_FILE
           fi
           unset OMA_WRITER_PG_CA_PEM
-          rc=0; python3 -I tools/pr_ledger.py "$ROOT" "$GITHUB_REPOSITORY" || rc=$?
+          rc=0; python3 -I tools/pr_ledger.py "$ROOT" "$GITHUB_REPOSITORY" --main "$GITHUB_SHA" || rc=$?
           case $rc in
             0|2) ;;
             *) echo "::error title=PR ledger::the site did not acknowledge the invalidate (exit $rc): it may read the last seed until it ages out (60 min); a 404 is never an acknowledgement (r18): run the shutdown while the site's shadow is on"; exit 1 ;;
@@ -135,7 +173,8 @@ jobs:
           esac
   next:
     needs: ledger
-    if: ${{ !cancelled() && needs.ledger.outputs.mode == 'shadow' }}
+    # An empty mode: the job failed before it read the switch. Run again; the next run reads the switch itself.
+    if: ${{ !cancelled() && (needs.ledger.outputs.mode == 'shadow' || needs.ledger.outputs.mode == '') && needs.ledger.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -163,5 +202,10 @@ jobs:
           esac
           echo "PR ledger: next run in ${wait}s (exit '${RC}')"
           sleep "$wait"
-          gh workflow run pr-ingest.yml --ref main -R "$GITHUB_REPOSITORY" ||
-            echo "::warning title=PR ledger::the next run was not dispatched (the schedule starts one within 30 min)"
+          # One HTTP 500 here (21 Dec 18:12Z) ended the chain, and the schedule started only two runs in the next 18 h.
+          for pause in 15 60 180 300 0; do
+            if gh workflow run pr-ingest.yml --ref main -R "$GITHUB_REPOSITORY"; then exit 0; fi
+            sleep "$pause"
+          done
+          echo "::error title=PR ledger::the next run was not dispatched in 5 tries (only the schedule can start one)"
+          exit 1

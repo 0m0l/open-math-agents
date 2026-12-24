@@ -1,860 +1,514 @@
 import OMAStatements.S_mo_255428
+import Mathlib
 
-namespace OMA.P_mo_255428
+open scoped BigOperators
 
-open OMA.S_mo_255428
+namespace OMA.S_mo_255428.Proof
 
-/-! ### Basic action and 2-cocycle lemmas -/
+section General
 
-private lemma act_zero {G A : Type*} [Group G] [Ring A] [StarRing A]
-    {θ : G → A → A} (hθ : IsStarAction θ) (g : G) : θ g 0 = 0 := by
-  have h : θ g 0 + θ g 0 = θ g 0 + 0 := by rw [← hθ.1, add_zero, add_zero]
-  exact add_left_cancel h
+variable {G A : Type*} [Group G] [Ring A] [StarRing A]
+variable {θ : G → A → A} {ω : G → G → A}
 
-private lemma act_inv_left {G A : Type*} [Group G] [Ring A] [StarRing A]
-    {θ : G → A → A} (hθ : IsStarAction θ) (g : G) (a : A) : θ g⁻¹ (θ g a) = a := by
-  rw [← hθ.2.2.2.2.2 g⁻¹ g a, inv_mul_cancel, hθ.2.2.2.2.1]
+private lemma az (hθ : IsStarAction θ) (g : G) : θ g 0 = 0 := by
+  have e := hθ.1 g 0 0
+  rw [add_zero] at e
+  exact add_eq_left.mp e.symm
 
-private lemma act_inv_right {G A : Type*} [Group G] [Ring A] [StarRing A]
-    {θ : G → A → A} (hθ : IsStarAction θ) (g : G) (a : A) : θ g (θ g⁻¹ a) = a := by
-  rw [← hθ.2.2.2.2.2 g g⁻¹ a, mul_inv_cancel, hθ.2.2.2.2.1]
+private lemma ai (hθ : IsStarAction θ) (g : G) (a : A) :
+    θ g⁻¹ (θ g a) = a := by
+  rw [← hθ.2.2.2.2.2, inv_mul_cancel, hθ.2.2.2.2.1]
 
-private lemma central_star {A : Type*} [Ring A] [StarRing A] {c : A}
-    (hc : ∀ x, c * x = x * c) (x : A) : star c * x = x * star c := by
-  have h := congr_arg star (hc (star x))
-  simpa [star_mul, star_star] using h.symm
+private lemma asc (hθ : IsStarAction θ) (g : G) (a : A) :
+    θ g⁻¹ (star (θ g a)) = star a := by
+  rw [← hθ.2.2.2.1, ai hθ]
 
-private lemma central_act {G A : Type*} [Group G] [Ring A] [StarRing A]
-    {θ : G → A → A} (hθ : IsStarAction θ) {c : A}
-    (hc : ∀ x, c * x = x * c) (g : G) (x : A) : θ g c * x = x * θ g c := by
-  calc θ g c * x = θ g c * θ g (θ g⁻¹ x) := by rw [act_inv_right hθ]
-    _ = θ g (c * θ g⁻¹ x) := (hθ.2.1 g c _).symm
-    _ = θ g (θ g⁻¹ x * c) := by rw [hc]
-    _ = θ g (θ g⁻¹ x) * θ g c := hθ.2.1 g _ c
-    _ = x * θ g c := by rw [act_inv_right hθ]
+private lemma acentral (hθ : IsStarAction θ) (g : G) {z : A}
+    (hz : ∀ b, z * b = b * z) (b : A) : θ g z * b = b * θ g z := by
+  have e : θ g (θ g⁻¹ b) = b := by simpa only [inv_inv] using ai hθ g⁻¹ b
+  conv_lhs => rw [← e]
+  conv_rhs => rw [← e]
+  rw [← hθ.2.1, hz, hθ.2.1]
 
-private lemma omega_star_comm {G A : Type*} [Group G] [Ring A] [StarRing A]
-    {θ : G → A → A} {ω : G → G → A} (hω : IsTwistedCocycle θ ω) (g h : G) (x : A) :
-    star (ω g h) * x = x * star (ω g h) :=
-  central_star (hω.1 g h) x
+private lemma scentral {z : A} (hz : ∀ b, z * b = b * z) (b : A) :
+    star z * b = b * star z := by
+  simpa only [star_mul, star_star] using (congrArg star (hz (star b))).symm
 
-private lemma omega_act_comm {G A : Type*} [Group G] [Ring A] [StarRing A]
-    {θ : G → A → A} {ω : G → G → A} (hθ : IsStarAction θ) (hω : IsTwistedCocycle θ ω)
-    (k g h : G) (x : A) : θ k (ω g h) * x = x * θ k (ω g h) :=
-  central_act hθ (hω.1 g h) k x
+omit [StarRing A] in
+private lemma slide {z : A} (hz : ∀ b, z * b = b * z) (a b : A) :
+    a * (z * b) = z * (a * b) := by
+  rw [← mul_assoc, ← hz a, mul_assoc]
 
-private lemma omega_inv_symm {G A : Type*} [Group G] [Ring A] [StarRing A]
-    {θ : G → A → A} {ω : G → G → A} (hω : IsTwistedCocycle θ ω) (g : G) :
-    θ g (ω g⁻¹ g) = ω g g⁻¹ := by
-  have h := hω.2.2.2 g g⁻¹ g
-  rw [mul_inv_cancel, inv_mul_cancel, (hω.2.2.1 g).1, (hω.2.2.1 g).2, mul_one, mul_one] at h
-  exact h.symm
+omit [StarRing A] in
+private lemma cancel_tail (a b c : A) (h : a * b = 1) : a * (b * c) = c := by
+  rw [← mul_assoc, h, one_mul]
 
-private lemma omega_star_mul_id {G A : Type*} [Group G] [Ring A] [StarRing A]
-    {θ : G → A → A} {ω : G → G → A} (hθ : IsStarAction θ) (hω : IsTwistedCocycle θ ω) (g h : G) :
-    θ (h⁻¹ * g⁻¹) (star (ω g h)) * star (ω (h⁻¹ * g⁻¹) (g * h)) =
-      star (ω h⁻¹ h) * θ h⁻¹ (star (ω g⁻¹ g)) * ω h⁻¹ g⁻¹ := by
-  have hmain : ω (h⁻¹ * g⁻¹) (g * h) * θ (h⁻¹ * g⁻¹) (ω g h) =
-      star (ω h⁻¹ g⁻¹) * θ h⁻¹ (ω g⁻¹ g) * ω h⁻¹ h := by
-    have hmul : ω h⁻¹ g⁻¹ * (ω (h⁻¹ * g⁻¹) (g * h) * θ (h⁻¹ * g⁻¹) (ω g h)) =
-        ω h⁻¹ g⁻¹ * (star (ω h⁻¹ g⁻¹) * θ h⁻¹ (ω g⁻¹ g) * ω h⁻¹ h) := by
-      have hc1 := hω.2.2.2 h⁻¹ g⁻¹ (g * h)
-      have hc2 := hω.2.2.2 g⁻¹ g h
-      rw [inv_mul_cancel, (hω.2.2.1 h).1, mul_one] at hc2
-      have hsimp : g⁻¹ * (g * h) = h := by simp [← mul_assoc]
-      rw [hsimp] at hc1
-      calc ω h⁻¹ g⁻¹ * (ω (h⁻¹ * g⁻¹) (g * h) * θ (h⁻¹ * g⁻¹) (ω g h))
-          = (ω h⁻¹ g⁻¹ * ω (h⁻¹ * g⁻¹) (g * h)) * θ (h⁻¹ * g⁻¹) (ω g h) := (mul_assoc _ _ _).symm
-        _ = (θ h⁻¹ (ω g⁻¹ (g * h)) * ω h⁻¹ h) * θ h⁻¹ (θ g⁻¹ (ω g h)) := by
-              rw [hc1, hθ.2.2.2.2.2]
-        _ = θ h⁻¹ (ω g⁻¹ (g * h)) * (ω h⁻¹ h * θ h⁻¹ (θ g⁻¹ (ω g h))) := mul_assoc _ _ _
-        _ = θ h⁻¹ (ω g⁻¹ (g * h)) * (θ h⁻¹ (θ g⁻¹ (ω g h)) * ω h⁻¹ h) := by
-              rw [hω.1 h⁻¹ h]
-        _ = (θ h⁻¹ (ω g⁻¹ (g * h)) * θ h⁻¹ (θ g⁻¹ (ω g h))) * ω h⁻¹ h := (mul_assoc _ _ _).symm
-        _ = θ h⁻¹ (ω g⁻¹ (g * h) * θ g⁻¹ (ω g h)) * ω h⁻¹ h := by rw [← hθ.2.1]
-        _ = θ h⁻¹ (θ g⁻¹ (ω g h) * ω g⁻¹ (g * h)) * ω h⁻¹ h := by rw [hω.1 g⁻¹ (g * h)]
-        _ = θ h⁻¹ (ω g⁻¹ g) * ω h⁻¹ h := by rw [← hc2]
-        _ = 1 * (θ h⁻¹ (ω g⁻¹ g) * ω h⁻¹ h) := (one_mul _).symm
-        _ = (ω h⁻¹ g⁻¹ * star (ω h⁻¹ g⁻¹)) * (θ h⁻¹ (ω g⁻¹ g) * ω h⁻¹ h) := by
-              rw [(hω.2.1 h⁻¹ g⁻¹).2]
-        _ = ω h⁻¹ g⁻¹ * (star (ω h⁻¹ g⁻¹) * θ h⁻¹ (ω g⁻¹ g) * ω h⁻¹ h) := by
-              simp only [mul_assoc]
-    calc ω (h⁻¹ * g⁻¹) (g * h) * θ (h⁻¹ * g⁻¹) (ω g h)
-        = (star (ω h⁻¹ g⁻¹) * ω h⁻¹ g⁻¹) *
-            (ω (h⁻¹ * g⁻¹) (g * h) * θ (h⁻¹ * g⁻¹) (ω g h)) := by
-            rw [(hω.2.1 h⁻¹ g⁻¹).1, one_mul]
-      _ = star (ω h⁻¹ g⁻¹) *
-            (ω h⁻¹ g⁻¹ * (ω (h⁻¹ * g⁻¹) (g * h) * θ (h⁻¹ * g⁻¹) (ω g h))) := mul_assoc _ _ _
-      _ = star (ω h⁻¹ g⁻¹) *
-            (ω h⁻¹ g⁻¹ * (star (ω h⁻¹ g⁻¹) * θ h⁻¹ (ω g⁻¹ g) * ω h⁻¹ h)) := by rw [hmul]
-      _ = (star (ω h⁻¹ g⁻¹) * ω h⁻¹ g⁻¹) *
-            (star (ω h⁻¹ g⁻¹) * θ h⁻¹ (ω g⁻¹ g) * ω h⁻¹ h) := (mul_assoc _ _ _).symm
-      _ = star (ω h⁻¹ g⁻¹) * θ h⁻¹ (ω g⁻¹ g) * ω h⁻¹ h := by
-            rw [(hω.2.1 h⁻¹ g⁻¹).1, one_mul]
-  have hst := congr_arg star hmain
-  simp only [star_mul, star_star, ← hθ.2.2.2.1] at hst
-  simpa only [mul_assoc] using hst
-
-/-! ### Linearity helpers for `twistedMul`, `twistedStar`, `multOp`, `factorSlice`, `gaugeMap` -/
-
-private lemma twistedMul_single_single {G A : Type*} [Group G] [Ring A] [StarRing A]
-    {θ : G → A → A} {ω : G → G → A} (hθ : IsStarAction θ)
-    (g h : G) (x y : A) :
-    twistedMul θ ω (Finsupp.single g x) (Finsupp.single h y) =
-      Finsupp.single (g * h) (x * θ g y * ω g h) := by
+omit [StarRing A] in
+private lemma tm_add_left (θ : G → A → A) (ω : G → G → A) (f f' v : G →₀ A) :
+    twistedMul θ ω (f + f') v = twistedMul θ ω f v + twistedMul θ ω f' v := by
   unfold twistedMul
-  rw [Finsupp.sum_single_index, Finsupp.sum_single_index]
-  · simp [act_zero hθ]
+  refine Finsupp.sum_add_index' (fun g => ?_) (fun g a b => ?_)
   · simp
+  · simp only [Finsupp.sum, add_mul, Finsupp.single_add, Finset.sum_add_distrib]
 
-private lemma twistedMul_zero_left {G A : Type*} [Group G] [Ring A]
-    (θ : G → A → A) (ω : G → G → A) (f : G →₀ A) :
-    twistedMul θ ω 0 f = 0 := by
-  simp [twistedMul]
-
-private lemma twistedMul_zero_right {G A : Type*} [Group G] [Ring A] [StarRing A]
-    {θ : G → A → A} (_hθ : IsStarAction θ) (ω : G → G → A) (f : G →₀ A) :
-    twistedMul θ ω f 0 = 0 := by
-  simp [twistedMul]
-
-private lemma twistedMul_add_left {G A : Type*} [Group G] [Ring A]
-    (θ : G → A → A) (ω : G → G → A) (f₁ f₂ f₃ : G →₀ A) :
-    twistedMul θ ω (f₁ + f₂) f₃ = twistedMul θ ω f₁ f₃ + twistedMul θ ω f₂ f₃ := by
+private lemma tm_add_right (hθ : IsStarAction θ) (ω : G → G → A)
+    (u f f' : G →₀ A) :
+    twistedMul θ ω u (f + f') = twistedMul θ ω u f + twistedMul θ ω u f' := by
   unfold twistedMul
-  rw [Finsupp.sum_add_index']
-  · intro g; simp
-  · intro g a₁ a₂
-    simp only [Finsupp.sum, add_mul, Finsupp.single_add]
-    rw [Finset.sum_add_distrib]
+  rw [← Finsupp.sum_add]
+  apply Finsupp.sum_congr
+  intro g hg
+  exact Finsupp.sum_add_index' (fun _ => by simp [az hθ])
+    (fun _ _ _ => by rw [hθ.1, mul_add, add_mul, Finsupp.single_add])
 
-private lemma twistedMul_add_right {G A : Type*} [Group G] [Ring A] [StarRing A]
-    {θ : G → A → A} (hθ : IsStarAction θ) (ω : G → G → A) (f₁ f₂ f₃ : G →₀ A) :
-    twistedMul θ ω f₁ (f₂ + f₃) = twistedMul θ ω f₁ f₂ + twistedMul θ ω f₁ f₃ := by
+private lemma tm_single (hθ : IsStarAction θ) (ω : G → G → A) (g k : G) (a b : A) :
+    twistedMul θ ω (Finsupp.single g a) (Finsupp.single k b) =
+      Finsupp.single (g * k) (a * θ g b * ω g k) := by
   unfold twistedMul
-  have hinner : ∀ g a,
-      (f₂ + f₃).sum (fun h b => Finsupp.single (g * h) (a * θ g b * ω g h)) =
-        f₂.sum (fun h b => Finsupp.single (g * h) (a * θ g b * ω g h)) +
-        f₃.sum (fun h b => Finsupp.single (g * h) (a * θ g b * ω g h)) := by
-    intro g a
-    rw [Finsupp.sum_add_index']
-    · intro h; simp [act_zero hθ]
-    · intro h b₁ b₂; simp [hθ.1, mul_add, add_mul, Finsupp.single_add]
-  change f₁.support.sum (fun g => (f₂ + f₃).sum (fun h b =>
-      Finsupp.single (g * h) (f₁ g * θ g b * ω g h))) =
-    f₁.support.sum (fun g => f₂.sum (fun h b =>
-      Finsupp.single (g * h) (f₁ g * θ g b * ω g h))) +
-    f₁.support.sum (fun g => f₃.sum (fun h b =>
-      Finsupp.single (g * h) (f₁ g * θ g b * ω g h)))
-  simp_rw [hinner]
-  rw [Finset.sum_add_distrib]
+  rw [Finsupp.sum_single_index (by simp), Finsupp.sum_single_index (by simp [az hθ])]
 
-private lemma twistedMul_finset_sum_left {G A ι : Type*} [Group G] [Ring A]
-    (θ : G → A → A) (ω : G → G → A) (s : Finset ι) (F : ι → G →₀ A) (f : G →₀ A) :
-    twistedMul θ ω (s.sum F) f = s.sum (fun i => twistedMul θ ω (F i) f) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [twistedMul_zero_left]
-  | insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finset.sum_insert ha, twistedMul_add_left, ih]
-
-private lemma twistedMul_finset_sum_right {G A ι : Type*} [Group G] [Ring A] [StarRing A]
-    {θ : G → A → A} (hθ : IsStarAction θ) (ω : G → G → A)
-    (f : G →₀ A) (s : Finset ι) (F : ι → G →₀ A) :
-    twistedMul θ ω f (s.sum F) = s.sum (fun i => twistedMul θ ω f (F i)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [twistedMul_zero_right hθ]
-  | insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finset.sum_insert ha, twistedMul_add_right hθ, ih]
-
-private lemma twistedStar_single {G A : Type*} [Group G] [Ring A] [StarRing A]
-    {θ : G → A → A} (hθ : IsStarAction θ) (ω : G → G → A) (g : G) (x : A) :
-    twistedStar θ ω (Finsupp.single g x) =
-      Finsupp.single g⁻¹ (θ g⁻¹ (star x) * star (ω g⁻¹ g)) := by
+private lemma ts_add (hθ : IsStarAction θ) (ω : G → G → A) (u v : G →₀ A) :
+    twistedStar θ ω (u + v) = twistedStar θ ω u + twistedStar θ ω v := by
   unfold twistedStar
-  rw [Finsupp.sum_single_index]
-  simp [act_zero hθ]
+  exact Finsupp.sum_add_index' (fun _ => by simp [az hθ])
+    (fun _ _ _ => by rw [star_add, hθ.1, add_mul, Finsupp.single_add])
 
-private lemma twistedStar_add {G A : Type*} [Group G] [Ring A] [StarRing A]
-    {θ : G → A → A} (hθ : IsStarAction θ) (ω : G → G → A) (f₁ f₂ : G →₀ A) :
-    twistedStar θ ω (f₁ + f₂) = twistedStar θ ω f₁ + twistedStar θ ω f₂ := by
+private lemma ts_single (hθ : IsStarAction θ) (ω : G → G → A) (g : G) (a : A) :
+    twistedStar θ ω (Finsupp.single g a) =
+      Finsupp.single g⁻¹ (θ g⁻¹ (star a) * star (ω g⁻¹ g)) := by
   unfold twistedStar
-  rw [Finsupp.sum_add_index']
-  · intro g; simp [act_zero hθ]
-  · intro g a₁ a₂; simp [star_add, hθ.1, add_mul, Finsupp.single_add]
+  exact Finsupp.sum_single_index (by simp [az hθ])
 
-private lemma twistedStar_finset_sum {G A ι : Type*} [Group G] [Ring A] [StarRing A]
-    {θ : G → A → A} (hθ : IsStarAction θ) (ω : G → G → A) (s : Finset ι) (F : ι → G →₀ A) :
-    twistedStar θ ω (s.sum F) = s.sum (fun i => twistedStar θ ω (F i)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [twistedStar]
-  | insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finset.sum_insert ha, twistedStar_add hθ, ih]
-
-private lemma multOp_single {G A : Type*} [Group G] [Ring A] [StarRing A]
-    (θ : G → A → A) (ξ : G →₀ A) (g : G) (x : A) :
-    multOp θ ξ (Finsupp.single g x) = Finsupp.single g (hsMultiplier θ ξ g * x) := by
-  unfold multOp
-  rw [Finsupp.sum_single_index]
-  simp
-
-private lemma multOp_add {G A : Type*} [Group G] [Ring A] [StarRing A]
-    (θ : G → A → A) (ξ f₁ f₂ : G →₀ A) :
-    multOp θ ξ (f₁ + f₂) = multOp θ ξ f₁ + multOp θ ξ f₂ := by
-  unfold multOp
-  rw [Finsupp.sum_add_index']
-  · intro g; simp
-  · intro g a₁ a₂; simp [mul_add, Finsupp.single_add]
-
-private lemma multOp_finset_sum {G A ι : Type*} [Group G] [Ring A] [StarRing A]
-    (θ : G → A → A) (ξ : G →₀ A) (s : Finset ι) (F : ι → G →₀ A) :
-    multOp θ ξ (s.sum F) = s.sum (fun i => multOp θ ξ (F i)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [multOp]
-  | insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finset.sum_insert ha, multOp_add, ih]
-
-private lemma gaugeMap_single {G A : Type*} [Group G] [Ring A]
-    (c : G → A) (g : G) (x : A) :
-    gaugeMap c (Finsupp.single g x) = Finsupp.single g (x * c g) := by
-  unfold gaugeMap
-  rw [Finsupp.sum_single_index]
-  simp
-
-private lemma gaugeMap_add {G A : Type*} [Group G] [Ring A]
-    (c : G → A) (f₁ f₂ : G →₀ A) :
-    gaugeMap c (f₁ + f₂) = gaugeMap c f₁ + gaugeMap c f₂ := by
-  unfold gaugeMap
-  rw [Finsupp.sum_add_index']
-  · intro g; simp
-  · intro g a₁ a₂; simp [add_mul, Finsupp.single_add]
-
-/-! ### Part 1: Twisted crossed product `*`-algebra & conditional expectation -/
-
-private lemma part1 {G A : Type*} [Group G] [Ring A] [StarRing A]
-    (θ : G → A → A) (ω : G → G → A)
-    (hθ : IsStarAction θ) (hω : IsTwistedCocycle θ ω) :
-    (∀ f₁ f₂ f₃ : G →₀ A,
-      twistedMul θ ω (twistedMul θ ω f₁ f₂) f₃ =
-        twistedMul θ ω f₁ (twistedMul θ ω f₂ f₃)) ∧
-    (∀ f : G →₀ A,
-      twistedMul θ ω twistedOne f = f ∧ twistedMul θ ω f twistedOne = f) ∧
-    (∀ f : G →₀ A, twistedStar θ ω (twistedStar θ ω f) = f) ∧
-    (∀ f₁ f₂ : G →₀ A,
-      twistedStar θ ω (twistedMul θ ω f₁ f₂) =
-        twistedMul θ ω (twistedStar θ ω f₂) (twistedStar θ ω f₁)) ∧
-    (∀ g h : G, ∀ x y : A,
-      twistedMul θ ω (Finsupp.single g x) (Finsupp.single h y) =
-        Finsupp.single (g * h) (x * θ g y * ω g h)) ∧
-    (∀ f : G →₀ A,
-      condExp (twistedMul θ ω (twistedStar θ ω f) f) =
-        f.sum fun g a => θ g⁻¹ (star a * a)) := by
-  refine ⟨?_, ?_, ?_, ?_, fun g h x y => twistedMul_single_single hθ g h x y, ?_⟩
-  · intro f₁ f₂ f₃
-    induction f₁ using Finsupp.induction with
-    | zero => simp [twistedMul_zero_left]
-    | single_add g x f₁ _ _ ih1 =>
-        rw [twistedMul_add_left, twistedMul_add_left, twistedMul_add_left, ih1]
+private lemma tm_assoc (hθ : IsStarAction θ) (hω : IsTwistedCocycle θ ω)
+    (u v w : G →₀ A) :
+    twistedMul θ ω (twistedMul θ ω u v) w = twistedMul θ ω u (twistedMul θ ω v w) := by
+  induction u using Finsupp.induction_linear with
+  | zero => simp [twistedMul]
+  | add u u' ih ih' => simp only [tm_add_left, ih, ih']
+  | single g a =>
+    induction v using Finsupp.induction_linear with
+    | zero => simp [twistedMul]
+    | add v v' ih ih' => simp only [tm_add_right hθ, tm_add_left, ih, ih']
+    | single k b =>
+      induction w using Finsupp.induction_linear with
+      | zero => simp [twistedMul]
+      | add w w' ih ih' => simp only [tm_add_right hθ, ih, ih']
+      | single l c =>
+        simp only [tm_single hθ, mul_assoc g k l, hθ.2.1, hθ.2.2.2.2.2]
         congr 1
-        clear ih1
-        induction f₂ using Finsupp.induction with
-        | zero => simp [twistedMul_zero_left, twistedMul_zero_right hθ]
-        | single_add h y f₂ _ _ ih2 =>
-            rw [twistedMul_add_right hθ, twistedMul_add_left, twistedMul_add_left,
-              twistedMul_add_right hθ, ih2]
-            congr 1
-            clear ih2
-            induction f₃ using Finsupp.induction with
-            | zero => simp [twistedMul_zero_right hθ]
-            | single_add k z f₃ _ _ ih3 =>
-                rw [twistedMul_add_right hθ, twistedMul_add_right hθ,
-                  twistedMul_add_right hθ, ih3]
-                congr 1
-                rw [twistedMul_single_single hθ, twistedMul_single_single hθ,
-                  twistedMul_single_single hθ, twistedMul_single_single hθ, mul_assoc]
-                congr 1
-                calc (x * θ g y * ω g h) * θ (g * h) z * ω (g * h) k
-                    = x * θ g y * (ω g h * θ (g * h) z) * ω (g * h) k := by simp only [mul_assoc]
-                  _ = x * θ g y * (θ (g * h) z * ω g h) * ω (g * h) k := by rw [hω.1 g h]
-                  _ = x * θ g y * θ g (θ h z) * (ω g h * ω (g * h) k) := by
-                        rw [hθ.2.2.2.2.2]; simp only [mul_assoc]
-                  _ = x * θ g y * θ g (θ h z) * (θ g (ω h k) * ω g (h * k)) := by
-                        rw [hω.2.2.2 g h k]
-                  _ = x * θ g (y * θ h z * ω h k) * ω g (h * k) := by
-                        rw [hθ.2.1, hθ.2.1]; simp only [mul_assoc]
-  · intro f
-    constructor
-    · induction f using Finsupp.induction with
-      | zero => simp [twistedMul_zero_right hθ]
-      | single_add g x f _ _ ih =>
-          rw [twistedMul_add_right hθ, ih]
-          congr 1
-          rw [twistedOne, twistedMul_single_single hθ, one_mul, hθ.2.2.2.2.1,
-            (hω.2.2.1 g).1, one_mul, mul_one]
-    · induction f using Finsupp.induction with
-      | zero => simp [twistedMul_zero_left]
-      | single_add g x f _ _ ih =>
-          rw [twistedMul_add_left, ih]
-          congr 1
-          rw [twistedOne, twistedMul_single_single hθ, mul_one, hθ.2.2.1,
-            (hω.2.2.1 g).2, mul_one, mul_one]
-  · intro f
-    induction f using Finsupp.induction with
-    | zero => simp [twistedStar]
-    | single_add g x f _ _ ih =>
-        rw [twistedStar_add hθ, twistedStar_add hθ, ih]
-        congr 1
-        rw [twistedStar_single hθ, twistedStar_single hθ, inv_inv]
-        congr 1
-        calc θ g (star (θ g⁻¹ (star x) * star (ω g⁻¹ g))) * star (ω g g⁻¹)
-            = θ g (ω g⁻¹ g * θ g⁻¹ x) * star (ω g g⁻¹) := by
-                rw [star_mul, star_star, ← hθ.2.2.2.1, star_star]
-          _ = θ g (ω g⁻¹ g) * θ g (θ g⁻¹ x) * star (ω g g⁻¹) := by rw [hθ.2.1]
-          _ = ω g g⁻¹ * x * star (ω g g⁻¹) := by rw [omega_inv_symm hω, act_inv_right hθ]
-          _ = x * ω g g⁻¹ * star (ω g g⁻¹) := by rw [hω.1 g g⁻¹]
-          _ = x * (ω g g⁻¹ * star (ω g g⁻¹)) := mul_assoc _ _ _
-          _ = x := by rw [(hω.2.1 g g⁻¹).2, mul_one]
-  · intro f₁ f₂
-    induction f₁ using Finsupp.induction with
-    | zero => simp [twistedMul_zero_left, twistedMul_zero_right hθ, twistedStar]
-    | single_add g x f₁ _ _ ih1 =>
-        rw [twistedMul_add_left, twistedStar_add hθ, twistedStar_add hθ,
-          twistedMul_add_right hθ, ih1]
-        congr 1
-        clear ih1
-        induction f₂ using Finsupp.induction with
-        | zero => simp [twistedMul_zero_left, twistedMul_zero_right hθ, twistedStar]
-        | single_add h y f₂ _ _ ih2 =>
-            rw [twistedMul_add_right hθ, twistedStar_add hθ, twistedStar_add hθ,
-              twistedMul_add_left, ih2]
-            congr 1
-            rw [twistedMul_single_single hθ, twistedStar_single hθ,
-              twistedStar_single hθ, twistedStar_single hθ, twistedMul_single_single hθ,
-              mul_inv_rev]
-            congr 1
-            have hmid : θ (h⁻¹ * g⁻¹) (star (x * θ g y * ω g h)) * star (ω (h⁻¹ * g⁻¹) (g * h)) =
-                θ h⁻¹ (star y) * θ (h⁻¹ * g⁻¹) (star x) *
-                  (θ (h⁻¹ * g⁻¹) (star (ω g h)) * star (ω (h⁻¹ * g⁻¹) (g * h))) := by
-              rw [star_mul, star_mul, hθ.2.1, hθ.2.1]
-              have h1 : θ (h⁻¹ * g⁻¹) (star (θ g y)) = θ h⁻¹ (star y) := by
-                rw [← hθ.2.2.2.1, hθ.2.2.2.2.2, act_inv_left hθ]
-              rw [h1]
-              have hcomm := central_act hθ (omega_star_comm hω g h) (h⁻¹ * g⁻¹)
-              calc θ (h⁻¹ * g⁻¹) (star (ω g h)) *
-                      (θ h⁻¹ (star y) * θ (h⁻¹ * g⁻¹) (star x)) *
-                      star (ω (h⁻¹ * g⁻¹) (g * h))
-                  = (θ h⁻¹ (star y) * θ (h⁻¹ * g⁻¹) (star x)) *
-                      θ (h⁻¹ * g⁻¹) (star (ω g h)) * star (ω (h⁻¹ * g⁻¹) (g * h)) := by
-                      rw [hcomm]
-                _ = θ h⁻¹ (star y) * θ (h⁻¹ * g⁻¹) (star x) *
-                      (θ (h⁻¹ * g⁻¹) (star (ω g h)) * star (ω (h⁻¹ * g⁻¹) (g * h))) := by
-                      simp only [mul_assoc]
-            rw [hmid, omega_star_mul_id hθ hω g h]
-            have hrhs : θ h⁻¹ (star y) * star (ω h⁻¹ h) *
-                  θ h⁻¹ (θ g⁻¹ (star x) * star (ω g⁻¹ g)) * ω h⁻¹ g⁻¹ =
-                θ h⁻¹ (star y) * θ (h⁻¹ * g⁻¹) (star x) *
-                  (star (ω h⁻¹ h) * θ h⁻¹ (star (ω g⁻¹ g)) * ω h⁻¹ g⁻¹) := by
-              rw [hθ.2.1, ← hθ.2.2.2.2.2 h⁻¹ g⁻¹]
-              have hc1 := omega_star_comm hω h⁻¹ h (θ (h⁻¹ * g⁻¹) (star x))
-              calc θ h⁻¹ (star y) * star (ω h⁻¹ h) *
-                      (θ (h⁻¹ * g⁻¹) (star x) * θ h⁻¹ (star (ω g⁻¹ g))) * ω h⁻¹ g⁻¹
-                  = θ h⁻¹ (star y) * (star (ω h⁻¹ h) * θ (h⁻¹ * g⁻¹) (star x)) *
-                      θ h⁻¹ (star (ω g⁻¹ g)) * ω h⁻¹ g⁻¹ := by simp only [mul_assoc]
-                _ = θ h⁻¹ (star y) * (θ (h⁻¹ * g⁻¹) (star x) * star (ω h⁻¹ h)) *
-                      θ h⁻¹ (star (ω g⁻¹ g)) * ω h⁻¹ g⁻¹ := by rw [hc1]
-                _ = θ h⁻¹ (star y) * θ (h⁻¹ * g⁻¹) (star x) *
-                      (star (ω h⁻¹ h) * θ h⁻¹ (star (ω g⁻¹ g)) * ω h⁻¹ g⁻¹) := by
-                      simp only [mul_assoc]
-            exact hrhs.symm
-  · intro f
-    classical
-    have hts : twistedStar θ ω f =
-        f.support.sum fun g => Finsupp.single g⁻¹ (θ g⁻¹ (star (f g)) * star (ω g⁻¹ g)) := rfl
-    have hf : f = f.support.sum fun h => Finsupp.single h (f h) := (Finsupp.sum_single f).symm
-    have hprod : twistedMul θ ω (twistedStar θ ω f) f =
-        f.support.sum fun g => f.support.sum fun h =>
-          Finsupp.single (g⁻¹ * h)
-            ((θ g⁻¹ (star (f g)) * star (ω g⁻¹ g)) * θ g⁻¹ (f h) * ω g⁻¹ h) := by
-      have h0 : twistedMul θ ω (twistedStar θ ω f) f =
-          twistedMul θ ω
-            (f.support.sum fun g => Finsupp.single g⁻¹ (θ g⁻¹ (star (f g)) * star (ω g⁻¹ g)))
-            (f.support.sum fun h => Finsupp.single h (f h)) := by
-        rw [← hts, ← hf]
-      rw [h0, twistedMul_finset_sum_left]
-      refine Finset.sum_congr rfl fun g _ => ?_
-      rw [twistedMul_finset_sum_right hθ]
-      refine Finset.sum_congr rfl fun h _ => ?_
-      exact twistedMul_single_single hθ _ _ _ _
-    unfold condExp
-    rw [hprod]
-    simp only [Finsupp.finsetSum_apply, Finsupp.single_apply, Finsupp.sum]
-    refine Finset.sum_congr rfl fun g hg_mem => ?_
-    rw [Finset.sum_eq_single g]
-    · rw [inv_mul_cancel, if_pos rfl]
-      calc θ g⁻¹ (star (f g)) * star (ω g⁻¹ g) * θ g⁻¹ (f g) * ω g⁻¹ g
-          = θ g⁻¹ (star (f g)) * (star (ω g⁻¹ g) * θ g⁻¹ (f g)) * ω g⁻¹ g := by
-              simp only [mul_assoc]
-        _ = θ g⁻¹ (star (f g)) * (θ g⁻¹ (f g) * star (ω g⁻¹ g)) * ω g⁻¹ g := by
-              rw [omega_star_comm hω g⁻¹ g]
-        _ = (θ g⁻¹ (star (f g)) * θ g⁻¹ (f g)) * (star (ω g⁻¹ g) * ω g⁻¹ g) := by
-              simp only [mul_assoc]
-        _ = θ g⁻¹ (star (f g) * f g) := by
-              rw [(hω.2.1 g⁻¹ g).1, mul_one, ← hθ.2.1]
-    · intro h _ hhg
-      have hne : g⁻¹ * h ≠ 1 := fun heq => hhg (inv_mul_eq_one.mp heq).symm
-      rw [if_neg hne]
-    · intro hg; exact absurd hg_mem hg
+        simp only [mul_assoc]
+        have e := hω.2.2.2 g k l
+        rw [← e, ← slide (hω.1 g k)]
 
-/-! ### Part 2: Faithful twisted left-regular representation -/
+private lemma tm_unit (hθ : IsStarAction θ) (hω : IsTwistedCocycle θ ω) (u : G →₀ A) :
+    twistedMul θ ω twistedOne u = u ∧ twistedMul θ ω u twistedOne = u := by
+  induction u using Finsupp.induction_linear with
+  | zero => simp [twistedMul]
+  | add u v ih ih' => simp only [tm_add_left, tm_add_right hθ, ih.1, ih.2, ih'.1, ih'.2, and_self]
+  | single g a =>
+    simp [twistedOne, tm_single hθ, hθ.2.2.2.2.1, hθ.2.2.1,
+      (hω.2.2.1 g).1, (hω.2.2.1 g).2]
 
-private lemma regRep_single {G A : Type*} [Group G] [Ring A] [StarRing A]
-    {θ : G → A → A} (hθ : IsStarAction θ) (ω : G → G → A) (g : G) (a : A) (ξ : G → A) (h : G) :
-    regRep θ ω (Finsupp.single g a) ξ h = θ h⁻¹ a * ω h⁻¹ g * ξ (g⁻¹ * h) := by
+private lemma coc_inv (hω : IsTwistedCocycle θ ω) (g : G) :
+    θ g (ω g⁻¹ g) = ω g g⁻¹ := by
+  simpa only [mul_inv_cancel, inv_mul_cancel, (hω.2.2.1 g).1,
+    (hω.2.2.1 g).2, mul_one] using (hω.2.2.2 g g⁻¹ g).symm
+
+private lemma ts_inv (hθ : IsStarAction θ) (hω : IsTwistedCocycle θ ω) (u : G →₀ A) :
+    twistedStar θ ω (twistedStar θ ω u) = u := by
+  induction u using Finsupp.induction_linear with
+  | zero => simp [twistedStar]
+  | add u u' ih ih' => simp only [ts_add hθ, ih, ih']
+  | single g a =>
+    simp only [ts_single hθ, inv_inv, star_mul, star_star, hθ.2.1, coc_inv hω]
+    have e : θ g (star (θ g⁻¹ (star a))) = a := by
+      rw [← hθ.2.2.2.1, ← hθ.2.2.2.2.2, mul_inv_cancel, hθ.2.2.2.2.1, star_star]
+    rw [e, hω.1 g g⁻¹ a, mul_assoc, (hω.2.1 g g⁻¹).2, mul_one]
+
+private lemma coc_star (hθ : IsStarAction θ) (hω : IsTwistedCocycle θ ω) (g k : G) :
+    θ (k⁻¹ * g⁻¹) (star (ω g k)) * star (ω (k⁻¹ * g⁻¹) (g * k)) =
+      star (ω k⁻¹ k) * θ k⁻¹ (star (ω g⁻¹ g)) * ω k⁻¹ g⁻¹ := by
+  have e₁ := hω.2.2.2 (k⁻¹ * g⁻¹) g k
+  rw [mul_assoc, inv_mul_cancel, mul_one] at e₁
+  have e₂ := hω.2.2.2 k⁻¹ g⁻¹ g
+  rw [inv_mul_cancel, (hω.2.2.1 k⁻¹).2, mul_one] at e₂
+  have e : ω k⁻¹ g⁻¹ * (θ (k⁻¹ * g⁻¹) (ω g k) * ω (k⁻¹ * g⁻¹) (g * k)) =
+      θ k⁻¹ (ω g⁻¹ g) * ω k⁻¹ k := by
+    rw [← e₁, ← mul_assoc, e₂]
+  have es := congrArg (fun x => star x * ω k⁻¹ g⁻¹) e
+  simp only [star_mul, ← hθ.2.2.2.1, mul_assoc, (hω.2.1 k⁻¹ g⁻¹).1, mul_one] at es
+  rw [acentral hθ _ (scentral (hω.1 g k))]
+  simpa only [mul_assoc] using es
+
+private lemma ts_mul (hθ : IsStarAction θ) (hω : IsTwistedCocycle θ ω) (u v : G →₀ A) :
+    twistedStar θ ω (twistedMul θ ω u v) =
+      twistedMul θ ω (twistedStar θ ω v) (twistedStar θ ω u) := by
+  induction u using Finsupp.induction_linear with
+  | zero => simp [twistedMul, twistedStar]
+  | add u u' ih ih' => simp only [tm_add_left, ts_add hθ, tm_add_right hθ, ih, ih']
+  | single g a =>
+    induction v using Finsupp.induction_linear with
+    | zero => simp [twistedMul, twistedStar]
+    | add v v' ih ih' => simp only [tm_add_right hθ, ts_add hθ, tm_add_left, ih, ih']
+    | single k b =>
+      simp only [tm_single hθ, ts_single hθ, mul_inv_rev, star_mul, hθ.2.1]
+      rw [← hθ.2.2.2.1 g, ← hθ.2.2.2.2.2 (k⁻¹ * g⁻¹) g,
+        mul_assoc _ g⁻¹ g, inv_mul_cancel, mul_one, ← hθ.2.2.2.2.2 k⁻¹ g⁻¹]
+      congr 1
+      simp only [mul_assoc, ← slide (acentral hθ _ (scentral (hω.1 g k))),
+        ← slide (scentral (hω.1 k⁻¹ k)), ← coc_star hθ hω]
+
+private lemma ru_mul (hω : IsTwistedCocycle θ ω) (g k : G) (ξ : G → A) :
+    regU ω g (regU ω k ξ) = regA θ (ω g k) (regU ω (g * k) ξ) := by
+  funext h
+  simp only [regU, regA, mul_inv_rev, inv_inv, mul_assoc]
+  rw [← mul_assoc k⁻¹ g⁻¹ h]
+  rw [← mul_assoc, hω.2.2.2, mul_assoc]
+
+private lemma ru_ra (hθ : IsStarAction θ) (hω : IsTwistedCocycle θ ω)
+    (g : G) (a : A) (ξ : G → A) :
+    regU ω g (regA θ a ξ) = regA θ (θ g a) (regU ω g ξ) := by
+  funext h
+  simp only [regU, regA, mul_inv_rev, inv_inv, ← hθ.2.2.2.2.2]
+  rw [← mul_assoc, hω.1 h⁻¹ g, mul_assoc]
+
+private lemma rr_add (hθ : IsStarAction θ) (ω : G → G → A) (u v : G →₀ A) (ξ : G → A) :
+    regRep θ ω (u + v) ξ = regRep θ ω u ξ + regRep θ ω v ξ := by
+  funext h
   unfold regRep
-  rw [Finsupp.sum_single_index]
-  simp [act_zero hθ]
+  exact Finsupp.sum_add_index' (fun _ => by simp [az hθ])
+    (fun _ _ _ => by rw [hθ.1, add_mul, add_mul])
 
-private lemma regRep_add {G A : Type*} [Group G] [Ring A] [StarRing A]
-    {θ : G → A → A} (hθ : IsStarAction θ) (ω : G → G → A) (f₁ f₂ : G →₀ A) (ξ : G → A) (h : G) :
-    regRep θ ω (f₁ + f₂) ξ h = regRep θ ω f₁ ξ h + regRep θ ω f₂ ξ h := by
-  unfold regRep
-  rw [Finsupp.sum_add_index']
-  · intro g; simp [act_zero hθ]
-  · intro g a₁ a₂; simp [hθ.1, add_mul]
+omit [StarRing A] in
+private lemma rr_add_vec (θ : G → A → A) (ω : G → G → A) (u : G →₀ A) (ξ η : G → A) :
+    regRep θ ω u (ξ + η) = regRep θ ω u ξ + regRep θ ω u η := by
+  funext h
+  simp [regRep, Pi.add_apply, mul_add, Finsupp.sum, Finset.sum_add_distrib]
 
-private lemma part2 {G A : Type*} [Group G] [Ring A] [StarRing A]
-    (θ : G → A → A) (ω : G → G → A)
-    (hθ : IsStarAction θ) (hω : IsTwistedCocycle θ ω) :
-    (∀ g₁ g₂ : G, ∀ ξ : G → A,
-      regU ω g₁ (regU ω g₂ ξ) = regA θ (ω g₁ g₂) (regU ω (g₁ * g₂) ξ)) ∧
-    (∀ g : G, ∀ a : A, ∀ ξ : G → A,
-      regU ω g (regA θ a ξ) = regA θ (θ g a) (regU ω g ξ)) ∧
-    (∀ f₁ f₂ : G →₀ A, ∀ ξ : G → A,
-      regRep θ ω (twistedMul θ ω f₁ f₂) ξ = regRep θ ω f₁ (regRep θ ω f₂ ξ)) ∧
-    (∀ f : G →₀ A, (∀ ξ : G → A, regRep θ ω f ξ = 0) → f = 0) := by
+private lemma rr_single (hθ : IsStarAction θ) (ω : G → G → A) (g : G) (a : A) (ξ : G → A)
+    (h : G) : regRep θ ω (Finsupp.single g a) ξ h = θ h⁻¹ a * ω h⁻¹ g * ξ (g⁻¹ * h) := by
+  exact Finsupp.sum_single_index (by simp [az hθ])
+
+private lemma rr_mul (hθ : IsStarAction θ) (hω : IsTwistedCocycle θ ω)
+    (u v : G →₀ A) (ξ : G → A) :
+    regRep θ ω (twistedMul θ ω u v) ξ = regRep θ ω u (regRep θ ω v ξ) := by
+  induction u using Finsupp.induction_linear with
+  | zero =>
+    funext h
+    simp [twistedMul, regRep, Finsupp.sum]
+  | add u u' ih ih' => simp only [tm_add_left, rr_add hθ, ih, ih']
+  | single g a =>
+    induction v using Finsupp.induction_linear with
+    | zero =>
+      funext h
+      simp [twistedMul, regRep, Finsupp.sum]
+    | add v v' ih ih' => simp only [tm_add_right hθ, rr_add hθ, rr_add_vec, ih, ih']
+    | single k b =>
+      funext h
+      simp only [tm_single hθ, rr_single hθ, mul_inv_rev, inv_inv, hθ.2.1,
+        hθ.2.2.2.2.2, mul_assoc]
+      have e := congrArg (fun x => x * ξ (k⁻¹ * g⁻¹ * h)) (hω.2.2.2 h⁻¹ g k)
+      simp only [mul_assoc] at e ⊢
+      rw [← e, slide (hω.1 h⁻¹ g) (θ h⁻¹ (θ g b))]
+
+private lemma rr_faithful (hθ : IsStarAction θ) (hω : IsTwistedCocycle θ ω)
+    (u : G →₀ A) (hu : ∀ ξ : G → A, regRep θ ω u ξ = 0) : u = 0 := by
+  classical
+  ext h
+  have e := congrFun (hu fun k => if k = 1 then 1 else 0) h
+  change (∑ g ∈ u.support, θ h⁻¹ (u g) * ω h⁻¹ g * (if g⁻¹ * h = 1 then 1 else 0)) = 0 at e
+  rw [Finset.sum_eq_single h] at e
+  · have ez : ω h⁻¹ h * star (ω h⁻¹ h) = 1 := (hω.2.1 _ _).2
+    have e' := congrArg (fun x => x * star (ω h⁻¹ h)) e
+    simp only [inv_mul_cancel, if_true, mul_one, mul_assoc, ez, zero_mul] at e'
+    have ei : θ h (θ h⁻¹ (u h)) = u h := by simpa only [inv_inv] using ai hθ h⁻¹ (u h)
+    simpa only [ei, az hθ, Finsupp.zero_apply] using congrArg (θ h) e'
+  · intro g _ hg
+    simp [inv_mul_eq_one, hg]
+  · intro hh
+    simp [Finsupp.notMem_support_iff.mp hh, az hθ]
+
+private def pairing (θ : G → A → A) (ω : G → G → A) (g k : G) (a b : A) : A :=
+  θ g⁻¹ (star a) * star (ω g⁻¹ g) * θ g⁻¹ b * ω g⁻¹ k
+
+private lemma pair_coeff (hθ : IsStarAction θ) (ω : G → G → A)
+    [DecidableEq G] (u v : G →₀ A) (x : G) {T U : Finset G}
+    (hu : u.support ⊆ T) (hv : v.support ⊆ U) :
+    twistedMul θ ω (twistedStar θ ω u) v x =
+      ∑ g ∈ T, ∑ k ∈ U, if g⁻¹ * k = x then pairing θ ω g k (u g) (v k) else 0 := by
+  let L : (G →₀ A) →+ (G →₀ A) :=
+    ⟨⟨fun w => twistedMul θ ω w v, by simp [twistedMul]⟩, fun w w' => tm_add_left θ ω w w' v⟩
+  change (L (∑ g ∈ u.support, Finsupp.single g⁻¹ (θ g⁻¹ (star (u g)) * star (ω g⁻¹ g)))) x = _
+  rw [map_sum, Finsupp.finsetSum_apply]
+  refine Eq.trans (Finset.sum_congr rfl fun g _ => ?_) (Finset.sum_subset hu ?_)
+  · change twistedMul θ ω (Finsupp.single g⁻¹ (θ g⁻¹ (star (u g)) * star (ω g⁻¹ g))) v x = _
+    unfold twistedMul
+    rw [Finsupp.sum_single_index (by simp)]
+    simp only [Finsupp.sum, Finsupp.finsetSum_apply]
+    change (∑ k ∈ v.support, Finsupp.single (g⁻¹ * k) (pairing θ ω g k (u g) (v k)) x) = _
+    simp only [Finsupp.single_apply]
+    exact Finset.sum_subset hv fun k _ hk => by simp [pairing, Finsupp.notMem_support_iff.mp hk, az hθ]
+  · intro g _ hg
+    simp [pairing, Finsupp.notMem_support_iff.mp hg, az hθ]
+
+private lemma expect (hθ : IsStarAction θ) (hω : IsTwistedCocycle θ ω) (u : G →₀ A) :
+    condExp (twistedMul θ ω (twistedStar θ ω u) u) =
+      u.sum fun g a => θ g⁻¹ (star a * a) := by
+  classical
+  unfold condExp
+  rw [pair_coeff hθ ω u u 1 (subset_refl _) (subset_refl _)]
+  refine Finset.sum_congr rfl fun g hg => ?_
+  rw [Finset.sum_eq_single_of_mem g hg]
+  · simp only [inv_mul_cancel, if_true, pairing, hθ.2.1, mul_assoc]
+    rw [← slide (scentral (hω.1 g⁻¹ g)) (θ g⁻¹ (u g)), (hω.2.1 g⁻¹ g).1, mul_one]
+  · intro k _ hk
+    simp [inv_mul_eq_one, Ne.symm hk]
+
+omit [Group G] [StarRing A] in
+private lemma diag_apply (m : G → A → A) (hz : ∀ g, m g 0 = 0) (u : G →₀ A) (g : G) :
+    (u.sum fun k a => Finsupp.single k (m k a)) g = m g (u g) := by
+  classical
+  simp only [Finsupp.sum, Finsupp.finsetSum_apply]
+  rw [Finset.sum_eq_single g]
+  · simp
+  · intro k _ hk
+    simp [hk]
+  · intro hg
+    simp [Finsupp.notMem_support_iff.mp hg, hz]
+
+private lemma mo_apply (θ : G → A → A) (ξ u : G →₀ A) (g : G) :
+    multOp θ ξ u g = hsMultiplier θ ξ g * u g :=
+  diag_apply _ (fun _ => mul_zero _) u g
+
+omit [StarRing A] in
+private lemma fs_apply (θ : G → A → A) (ξ u : G →₀ A) (h g : G) :
+    factorSlice θ ξ u h g = u g * θ g (ξ (g⁻¹ * h)) :=
+  diag_apply (fun k a => a * θ k (ξ (k⁻¹ * h))) (fun _ => zero_mul _) u g
+
+omit [StarRing A] in
+private lemma gm_apply (c : G → A) (u : G →₀ A) (g : G) :
+    gaugeMap c u g = u g * c g :=
+  diag_apply (fun k a => a * c k) (fun _ => zero_mul _) u g
+
+private lemma slice_pair (hθ : IsStarAction θ) (ω : G → G → A)
+    (ξ u : G →₀ A) (hc : ∀ h a, ξ h * a = a * ξ h) (g k h : G) :
+    pairing θ ω g k (factorSlice θ ξ u h g) (factorSlice θ ξ u h k) =
+      (star (ξ (g⁻¹ * h)) * θ (g⁻¹ * k) (ξ (k⁻¹ * h))) * pairing θ ω g k (u g) (u k) := by
+  simp only [fs_apply, pairing, star_mul, hθ.2.1, asc hθ, ← hθ.2.2.2.2.2, mul_assoc]
+  simp only [slide (acentral hθ (g⁻¹ * k) (hc (k⁻¹ * h)))]
+
+private lemma hs_reindex [DecidableEq G] (θ : G → A → A) (ξ : G →₀ A) (g k : G)
+    (S : Finset G) (hS : ξ.support.image (fun j => g * j) ⊆ S) :
+    (∑ h ∈ S, star (ξ (g⁻¹ * h)) * θ (g⁻¹ * k) (ξ (k⁻¹ * h))) =
+      hsMultiplier θ ξ (g⁻¹ * k) := by
+  rw [← Finset.sum_subset hS]
+  · rw [Finset.sum_image (fun _ _ _ _ eq => mul_left_cancel eq)]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    simp only [mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_left]
+  · intro h _ hh
+    have hz : ξ (g⁻¹ * h) = 0 := Finsupp.notMem_support_iff.mp fun hm =>
+      hh (Finset.mem_image.mpr ⟨_, hm, mul_inv_cancel_left g h⟩)
+    simp [hz]
+
+private lemma factor (hθ : IsStarAction θ) (ω : G → G → A)
+    (ξ u : G →₀ A) (hc : ∀ h a, ξ h * a = a * ξ h) :
+    ∃ S : Finset G,
+      (∑ h ∈ S, twistedMul θ ω (twistedStar θ ω (factorSlice θ ξ u h)) (factorSlice θ ξ u h)) =
+        multOp θ ξ (twistedMul θ ω (twistedStar θ ω u) u) := by
+  classical
+  let S := u.support.biUnion fun g => ξ.support.image fun j => g * j
+  have hs (h : G) : (factorSlice θ ξ u h).support ⊆ u.support := by
+    intro g hg
+    contrapose! hg
+    simp [fs_apply, Finsupp.notMem_support_iff.mp hg]
+  refine ⟨S, ?_⟩
+  ext x
+  rw [Finsupp.finsetSum_apply, mo_apply, pair_coeff hθ ω u u x (subset_refl _) (subset_refl _)]
+  simp_rw [pair_coeff hθ ω _ _ x (hs _) (hs _), slice_pair hθ ω ξ u hc]
+  rw [Finset.sum_comm, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun g hg => ?_
+  rw [Finset.sum_comm, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  by_cases e : g⁻¹ * k = x
+  · simp only [e, if_true, ← Finset.sum_mul]
+    have hS : ξ.support.image (fun j => g * j) ⊆ S :=
+      fun _ hh => Finset.mem_biUnion.mpr ⟨g, hg, hh⟩
+    rw [← e, hs_reindex θ ξ g k S hS]
+  · simp [e]
+
+private def central (z : A) (hz : ∀ a, z * a = a * z) : Subring.center A :=
+  ⟨z, Subring.mem_center_iff.mpr fun a => (hz a).symm⟩
+
+private lemma unit_mul {a b : A} (ha : star a * a = 1 ∧ a * star a = 1)
+    (hb : star b * b = 1 ∧ b * star b = 1) :
+    star (a * b) * (a * b) = 1 ∧ (a * b) * star (a * b) = 1 := by
+  constructor <;> simp only [star_mul, mul_assoc]
+  · rw [cancel_tail _ _ _ ha.1, hb.1]
+  · rw [cancel_tail _ _ _ hb.2, ha.2]
+
+private lemma gauge_coc (hθ : IsStarAction θ) (hω : IsTwistedCocycle θ ω) (c : G → A)
+    (hc1 : c 1 = 1) (hc : ∀ g a, c g * a = a * c g)
+    (hu : ∀ g, star (c g) * c g = 1 ∧ c g * star (c g) = 1) :
+    IsTwistedCocycle θ (coboundaryTwist θ ω c) := by
+  let p (g : G) := central (c g) (hc g)
+  let r (g : G) := central (star (c g)) (scentral (hc g))
+  let q (g k : G) := central (ω g k) (hω.1 g k)
+  let t (g : G) (a : Subring.center A) :=
+    central (θ g a.val) (acentral hθ g (fun b => (Subring.mem_center_iff.mp a.property b).symm))
+  let w (g k : G) := p g * t g (p k) * r (g * k) * q g k
+  have t_mul (g : G) (x y : Subring.center A) : t g (x * y) = t g x * t g y :=
+    Subtype.ext (hθ.2.1 g x.val y.val)
+  have t_one (g : G) : t g 1 = 1 := Subtype.ext (hθ.2.2.1 g)
+  have t_comp (g k : G) (x : Subring.center A) : t (g * k) x = t g (t k x) :=
+    Subtype.ext (hθ.2.2.2.2.2 g k x.val)
+  have rp (g : G) : r g * p g = 1 := Subtype.ext (hu g).1
+  have trp (g k : G) : t g (r k) * t g (p k) = 1 := by rw [← t_mul, rp, t_one]
+  have cq (g k l : G) : q g k * q (g * k) l = t g (q k l) * q g (k * l) :=
+    Subtype.ext (hω.2.2.2 g k l)
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro g₁ g₂ ξ
-    funext h
-    simp only [regU, regA]
-    have hinv : (g₁⁻¹ * h)⁻¹ = h⁻¹ * g₁ := by simp [mul_inv_rev]
-    have harg : g₂⁻¹ * (g₁⁻¹ * h) = (g₁ * g₂)⁻¹ * h := by simp [mul_inv_rev, mul_assoc]
-    rw [hinv, harg, ← mul_assoc, ← mul_assoc, hω.2.2.2 h⁻¹ g₁ g₂]
-  · intro g a ξ
-    funext h
-    simp only [regU, regA]
-    have hinv : (g⁻¹ * h)⁻¹ = h⁻¹ * g := by simp [mul_inv_rev]
-    rw [hinv, hθ.2.2.2.2.2 h⁻¹ g a, ← mul_assoc, ← mul_assoc, hω.1 h⁻¹ g]
-  · intro f₁ f₂ ξ
-    funext h
-    induction f₁ using Finsupp.induction generalizing h with
-    | zero => simp [twistedMul_zero_left, regRep]
-    | single_add g₁ x f₁ _ _ ih1 =>
-        rw [twistedMul_add_left, regRep_add hθ, regRep_add hθ, ih1]
-        congr 1
-        clear ih1
-        induction f₂ using Finsupp.induction with
-        | zero => simp [twistedMul_zero_right hθ, regRep]
-        | single_add g₂ y f₂ _ _ ih2 =>
-            have hsplit : regRep θ ω (Finsupp.single g₁ x)
-                  (regRep θ ω (Finsupp.single g₂ y + f₂) ξ) h =
-                regRep θ ω (Finsupp.single g₁ x) (regRep θ ω (Finsupp.single g₂ y) ξ) h +
-                regRep θ ω (Finsupp.single g₁ x) (regRep θ ω f₂ ξ) h := by
-              simp only [regRep_single hθ, regRep_add hθ, mul_add]
-            rw [twistedMul_add_right hθ, regRep_add hθ, hsplit, ih2]
-            congr 1
-            rw [twistedMul_single_single hθ, regRep_single hθ, regRep_single hθ, regRep_single hθ]
-            have hinv : (g₁⁻¹ * h)⁻¹ = h⁻¹ * g₁ := by simp [mul_inv_rev]
-            have harg : g₂⁻¹ * (g₁⁻¹ * h) = (g₁ * g₂)⁻¹ * h := by simp [mul_inv_rev, mul_assoc]
-            rw [hinv, harg]
-            calc θ h⁻¹ (x * θ g₁ y * ω g₁ g₂) * ω h⁻¹ (g₁ * g₂) * ξ ((g₁ * g₂)⁻¹ * h)
-                = θ h⁻¹ x * θ h⁻¹ (θ g₁ y) * (θ h⁻¹ (ω g₁ g₂) * ω h⁻¹ (g₁ * g₂)) *
-                    ξ ((g₁ * g₂)⁻¹ * h) := by rw [hθ.2.1, hθ.2.1]; simp only [mul_assoc]
-              _ = θ h⁻¹ x * θ h⁻¹ (θ g₁ y) * (ω h⁻¹ g₁ * ω (h⁻¹ * g₁) g₂) *
-                    ξ ((g₁ * g₂)⁻¹ * h) := by rw [← hω.2.2.2 h⁻¹ g₁ g₂]
-              _ = θ h⁻¹ x * (θ h⁻¹ (θ g₁ y) * ω h⁻¹ g₁) * ω (h⁻¹ * g₁) g₂ *
-                    ξ ((g₁ * g₂)⁻¹ * h) := by simp only [mul_assoc]
-              _ = θ h⁻¹ x * (ω h⁻¹ g₁ * θ h⁻¹ (θ g₁ y)) * ω (h⁻¹ * g₁) g₂ *
-                    ξ ((g₁ * g₂)⁻¹ * h) := by rw [hω.1 h⁻¹ g₁]
-              _ = θ h⁻¹ x * ω h⁻¹ g₁ * (θ (h⁻¹ * g₁) y * ω (h⁻¹ * g₁) g₂ *
-                    ξ ((g₁ * g₂)⁻¹ * h)) := by rw [hθ.2.2.2.2.2]; simp only [mul_assoc]
-  · intro f hrep
-    classical
-    let δ₁ : G → A := fun h => if h = 1 then 1 else 0
-    ext g
-    have h0 : regRep θ ω f δ₁ g = 0 := congr_fun (hrep δ₁) g
-    unfold regRep at h0
-    simp only [Finsupp.sum] at h0
-    by_cases hg : g ∈ f.support
-    · rw [Finset.sum_eq_single g] at h0
-      · simp only [δ₁, inv_mul_cancel, ite_true, mul_one] at h0
-        have h1 : θ g⁻¹ (f g) = 0 := by
-          calc θ g⁻¹ (f g) = θ g⁻¹ (f g) * (ω g⁻¹ g * star (ω g⁻¹ g)) := by
-                  rw [(hω.2.1 g⁻¹ g).2, mul_one]
-            _ = (θ g⁻¹ (f g) * ω g⁻¹ g) * star (ω g⁻¹ g) := (mul_assoc _ _ _).symm
-            _ = 0 := by rw [h0, zero_mul]
-        calc f g = θ g (θ g⁻¹ (f g)) := (act_inv_right hθ g (f g)).symm
-          _ = θ g 0 := by rw [h1]
-          _ = 0 := act_zero hθ g
-      · intro k _ hkg
-        have hne : k⁻¹ * g ≠ 1 := fun heq => hkg (inv_mul_eq_one.mp heq)
-        simp [δ₁, hne]
-      · intro hnot; exact absurd hg hnot
-    · exact Finsupp.notMem_support_iff.mp hg
+  · intro g k a
+    exact (Subring.mem_center_iff.mp (w g k).property a).symm
+  · intro g k
+    have e : star (θ g (c k)) * θ g (c k) = 1 ∧
+        θ g (c k) * star (θ g (c k)) = 1 := by
+      rw [← hθ.2.2.2.1, ← hθ.2.1, ← hθ.2.1, (hu k).1, (hu k).2, hθ.2.2.1]
+      exact ⟨rfl, rfl⟩
+    exact unit_mul (unit_mul (unit_mul (hu g) e)
+      (by simpa only [star_star, and_comm] using hu (g * k))) (hω.2.1 g k)
+  · intro g
+    simp [coboundaryTwist, hc1, hθ.2.2.2.2.1, hθ.2.2.1, hu,
+      (hω.2.2.1 g).1, (hω.2.2.1 g).2]
+  · intro g k l
+    have e : w g k * w (g * k) l = t g (w k l) * w g (k * l) := by
+      dsimp only [w]
+      simp only [t_mul, ← t_comp, ← mul_assoc g k l]
+      calc
+        _ = (r (g * k) * p (g * k)) *
+            (p g * t g (p k) * t (g * k) (p l) * r (g * k * l) * (q g k * q (g * k) l)) := by
+              ac_rfl
+        _ = p g * t g (p k) * t (g * k) (p l) * r (g * k * l) * (t g (q k l) * q g (k * l)) := by
+              rw [rp, one_mul, cq]
+        _ = (t g (r (k * l)) * t g (p (k * l))) *
+            (p g * t g (p k) * t (g * k) (p l) * r (g * k * l) * (t g (q k l) * q g (k * l))) := by
+              rw [trp, one_mul]
+        _ = _ := by ac_rfl
+    exact congrArg Subtype.val e
 
-/-! ### Part 3: Cocycle-independent amenability multiplier CP factorization & cohomological invariance -/
+omit [StarRing A] in
+private lemma gm_add (c : G → A) (u v : G →₀ A) :
+    gaugeMap c (u + v) = gaugeMap c u + gaugeMap c v := by
+  ext g
+  simp only [gm_apply, Finsupp.add_apply, add_mul]
 
-private lemma part3 {G A : Type*} [Group G] [Ring A] [StarRing A]
-    (θ : G → A → A) (ω : G → G → A)
-    (hθ : IsStarAction θ) (hω : IsTwistedCocycle θ ω) :
-    (∀ (ξ f : G →₀ A), (∀ h a, ξ h * a = a * ξ h) →
-      multOp θ ξ twistedOne = Finsupp.single (1 : G) (hsMultiplier θ ξ 1) ∧
-      ∃ S : Finset G,
-        S.sum (fun h =>
-          twistedMul θ ω (twistedStar θ ω (factorSlice θ ξ f h)) (factorSlice θ ξ f h)) =
-        multOp θ ξ (twistedMul θ ω (twistedStar θ ω f) f)) ∧
-    (∀ c : G → A,
-      c 1 = 1 → (∀ g a, c g * a = a * c g) →
-      (∀ g, star (c g) * c g = 1 ∧ c g * star (c g) = 1) →
-      let ω' := coboundaryTwist θ ω c
-      IsTwistedCocycle θ ω' ∧
-      (∀ f₁ f₂ : G →₀ A,
-        gaugeMap c (twistedMul θ ω' f₁ f₂) =
-          twistedMul θ ω (gaugeMap c f₁) (gaugeMap c f₂)) ∧
-      (∀ f : G →₀ A,
-        gaugeMap c (twistedStar θ ω' f) = twistedStar θ ω (gaugeMap c f)) ∧
-      (∀ f : G →₀ A, condExp (gaugeMap c f) = condExp f) ∧
-      (∀ f : G →₀ A, gaugeMap (fun g => star (c g)) (gaugeMap c f) = f)) := by
-  constructor
-  · intro ξ f hξ_cent
+omit [StarRing A] in
+private lemma gm_single (c : G → A) (g : G) (a : A) :
+    gaugeMap c (Finsupp.single g a) = Finsupp.single g (a * c g) :=
+  Finsupp.sum_single_index (by simp)
+
+private lemma gm_mul (hθ : IsStarAction θ) (ω : G → G → A) (c : G → A)
+    (hc : ∀ g a, c g * a = a * c g)
+    (hu : ∀ g, star (c g) * c g = 1 ∧ c g * star (c g) = 1) (u v : G →₀ A) :
+    gaugeMap c (twistedMul θ (coboundaryTwist θ ω c) u v) =
+      twistedMul θ ω (gaugeMap c u) (gaugeMap c v) := by
+  induction u using Finsupp.induction_linear with
+  | zero => simp [gaugeMap, twistedMul]
+  | add u u' ih ih' => simp only [tm_add_left, gm_add, ih, ih']
+  | single g a =>
+    induction v using Finsupp.induction_linear with
+    | zero => simp [gaugeMap, twistedMul]
+    | add v v' ih ih' => simp only [tm_add_right hθ, gm_add, ih, ih']
+    | single k b =>
+      simp only [tm_single hθ, gm_single, coboundaryTwist, hθ.2.1, mul_assoc]
+      rw [← hc (g * k) (ω g k), cancel_tail _ _ _ (hu (g * k)).1, ← slide (hc g) (θ g b)]
+
+private lemma gm_star (hθ : IsStarAction θ) (hω : IsTwistedCocycle θ ω) (c : G → A)
+    (hc1 : c 1 = 1) (hc : ∀ g a, c g * a = a * c g)
+    (hu : ∀ g, star (c g) * c g = 1 ∧ c g * star (c g) = 1) (u : G →₀ A) :
+    gaugeMap c (twistedStar θ (coboundaryTwist θ ω c) u) =
+      twistedStar θ ω (gaugeMap c u) := by
+  induction u using Finsupp.induction_linear with
+  | zero => simp [gaugeMap, twistedStar]
+  | add u u' ih ih' => simp only [ts_add hθ, gm_add, ih, ih']
+  | single g a =>
+    simp only [ts_single hθ, gm_single, coboundaryTwist, inv_mul_cancel, hc1,
+      star_one, mul_one, star_mul, ← hθ.2.2.2.1, hθ.2.1, mul_assoc, (hu g⁻¹).1]
+    rw [scentral (hω.1 g⁻¹ g) (θ g⁻¹ (star (c g))),
+      slide (acentral hθ g⁻¹ (scentral (hc g)))]
+
+end General
+
+private def trivialAction : V4 → ℂ → ℂ := fun _ z => z
+
+private noncomputable def uniform : V4 →₀ ℂ :=
+  Finsupp.single V4.e (1 / 2) + Finsupp.single V4.a (1 / 2) +
+    Finsupp.single V4.b (1 / 2) + Finsupp.single V4.c (1 / 2)
+
+private lemma trivial_star : IsStarAction trivialAction := by
+  simp [IsStarAction, trivialAction]
+
+private lemma concrete_coc : IsTwistedCocycle trivialAction omegaV4 := by
+  refine ⟨fun _ _ _ => mul_comm _ _, ?_, ?_, ?_⟩
+  · intro g k
+    cases g <;> cases k <;> norm_num [omegaV4, Complex.star_def]
+  · intro g
+    change omegaV4 V4.e g = 1 ∧ omegaV4 g V4.e = 1
+    cases g <;> constructor <;> rfl
+  · intro g k l
+    change omegaV4 g k * omegaV4 (V4.mul g k) l = omegaV4 k l * omegaV4 g (V4.mul k l)
+    cases g <;> cases k <;> cases l <;> norm_num [V4.mul, omegaV4]
+
+private lemma concrete_noncomm :
+    twistedMul trivialAction omegaV4 (Finsupp.single V4.b (1 : ℂ)) (Finsupp.single V4.a 1) ≠
+      twistedMul trivialAction omegaV4 (Finsupp.single V4.a 1) (Finsupp.single V4.b 1) := by
+  rw [tm_single trivial_star, tm_single trivial_star]
+  intro eq
+  have e := congrArg (fun f : V4 →₀ ℂ => f V4.c) eq
+  have ba : V4.b * V4.a = V4.c := rfl
+  have ab : V4.a * V4.b = V4.c := rfl
+  simp only [ba, ab, trivialAction, one_mul, omegaV4, Finsupp.single_eq_same] at e
+  exact (neg_ne_self.mpr one_ne_zero) e
+
+private lemma uniform_apply (g : V4) : uniform g = 1 / 2 := by
+  cases g <;> simp [uniform]
+
+private lemma uniform_hs (g : V4) : hsMultiplier trivialAction uniform g = 1 := by
+  let T : Finset V4 := {V4.e, V4.a, V4.b, V4.c}
+  have eq : uniform.support = T := by
+    ext k
+    rw [Finsupp.mem_support_iff, uniform_apply]
+    cases k <;> simp [T]
+  simp only [hsMultiplier, Finsupp.sum, eq, uniform_apply, trivialAction, Finset.sum_const]
+  have cardT : T.card = 4 := by decide
+  norm_num [cardT, Complex.star_def, map_div₀]
+
+
+end OMA.S_mo_255428.Proof
+
+open OMA.S_mo_255428 OMA.S_mo_255428.Proof in
+theorem OMA.solution : type_of% @OMA.S_mo_255428.main := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro G A _ _ _ θ ω hθ hω
+    exact ⟨tm_assoc hθ hω, tm_unit hθ hω, ts_inv hθ hω, ts_mul hθ hω,
+      tm_single hθ ω, expect hθ hω⟩
+  · intro G A _ _ _ θ ω hθ hω
+    exact ⟨ru_mul hω, ru_ra hθ hω, rr_mul hθ hω, rr_faithful hθ hω⟩
+  · intro G A _ _ _ θ ω hθ hω
     constructor
-    · rw [twistedOne, multOp_single, mul_one]
-    · classical
-      let S : Finset G := f.support.biUnion fun g => ξ.support.image fun k => g * k
-      refine ⟨S, ?_⟩
-      have hts : twistedStar θ ω f =
-          f.support.sum fun g₁ => Finsupp.single g₁⁻¹ (θ g₁⁻¹ (star (f g₁)) * star (ω g₁⁻¹ g₁)) := rfl
-      have hf : f = f.support.sum fun g₂ => Finsupp.single g₂ (f g₂) := (Finsupp.sum_single f).symm
-      have hrhs : multOp θ ξ (twistedMul θ ω (twistedStar θ ω f) f) =
-          f.support.sum fun g₁ => f.support.sum fun g₂ =>
-            Finsupp.single (g₁⁻¹ * g₂)
-              (hsMultiplier θ ξ (g₁⁻¹ * g₂) *
-                ((θ g₁⁻¹ (star (f g₁)) * star (ω g₁⁻¹ g₁)) * θ g₁⁻¹ (f g₂) * ω g₁⁻¹ g₂)) := by
-        have h0 : twistedMul θ ω (twistedStar θ ω f) f =
-            twistedMul θ ω
-              (f.support.sum fun g₁ => Finsupp.single g₁⁻¹ (θ g₁⁻¹ (star (f g₁)) * star (ω g₁⁻¹ g₁)))
-              (f.support.sum fun g₂ => Finsupp.single g₂ (f g₂)) := by
-          rw [← hts, ← hf]
-        rw [h0, twistedMul_finset_sum_left, multOp_finset_sum]
-        refine Finset.sum_congr rfl fun g₁ _ => ?_
-        rw [twistedMul_finset_sum_right hθ, multOp_finset_sum]
-        refine Finset.sum_congr rfl fun g₂ _ => ?_
-        rw [twistedMul_single_single hθ, multOp_single]
-      have hlhs : ∀ h : G,
-          twistedMul θ ω (twistedStar θ ω (factorSlice θ ξ f h)) (factorSlice θ ξ f h) =
-          f.support.sum fun g₁ => f.support.sum fun g₂ =>
-            Finsupp.single (g₁⁻¹ * g₂)
-              ((star (ξ (g₁⁻¹ * h)) * θ (g₁⁻¹ * g₂) (ξ (g₂⁻¹ * h))) *
-                ((θ g₁⁻¹ (star (f g₁)) * star (ω g₁⁻¹ g₁)) * θ g₁⁻¹ (f g₂) * ω g₁⁻¹ g₂)) := by
-        intro h
-        have hslice : factorSlice θ ξ f h =
-            f.support.sum fun g => Finsupp.single g (f g * θ g (ξ (g⁻¹ * h))) := rfl
-        rw [hslice, twistedStar_finset_sum hθ, twistedMul_finset_sum_left]
-        refine Finset.sum_congr rfl fun g₁ _ => ?_
-        rw [twistedStar_single hθ, twistedMul_finset_sum_right hθ]
-        refine Finset.sum_congr rfl fun g₂ _ => ?_
-        rw [twistedMul_single_single hθ]
-        congr 1
-        set c₁ := ξ (g₁⁻¹ * h)
-        set c₂ := ξ (g₂⁻¹ * h)
-        have hst1 : θ g₁⁻¹ (star (f g₁ * θ g₁ c₁)) = star c₁ * θ g₁⁻¹ (star (f g₁)) := by
-          rw [star_mul, hθ.2.1, ← hθ.2.2.2.1, act_inv_left hθ]
-        have hact2 : θ g₁⁻¹ (f g₂ * θ g₂ c₂) = θ g₁⁻¹ (f g₂) * θ (g₁⁻¹ * g₂) c₂ := by
-          rw [hθ.2.1, hθ.2.2.2.2.2]
-        rw [hst1, hact2]
-        have hcomm2 := central_act hθ (hξ_cent (g₂⁻¹ * h)) (g₁⁻¹ * g₂)
-        set A₁ := θ g₁⁻¹ (star (f g₁)) * star (ω g₁⁻¹ g₁)
-        calc star c₁ * θ g₁⁻¹ (star (f g₁)) * star (ω g₁⁻¹ g₁) *
-                (θ g₁⁻¹ (f g₂) * θ (g₁⁻¹ * g₂) c₂) * ω g₁⁻¹ g₂
-            = star c₁ * (A₁ * θ g₁⁻¹ (f g₂)) * θ (g₁⁻¹ * g₂) c₂ * ω g₁⁻¹ g₂ := by
-                simp only [A₁, mul_assoc]
-          _ = star c₁ * (A₁ * θ g₁⁻¹ (f g₂) * θ (g₁⁻¹ * g₂) c₂) * ω g₁⁻¹ g₂ := by
-                simp only [mul_assoc]
-          _ = star c₁ * (θ (g₁⁻¹ * g₂) c₂ * (A₁ * θ g₁⁻¹ (f g₂))) * ω g₁⁻¹ g₂ := by
-                rw [← hcomm2]
-          _ = (star c₁ * θ (g₁⁻¹ * g₂) c₂) * (A₁ * θ g₁⁻¹ (f g₂) * ω g₁⁻¹ g₂) := by
-                simp only [mul_assoc]
-      simp_rw [hlhs]
-      rw [hrhs]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun g₁ hg₁ => ?_
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun g₂ _ => ?_
-      have hsingle_sum : ∀ (t : Finset G) (φ : G → A) (x : G),
-          t.sum (fun h => Finsupp.single x (φ h)) = Finsupp.single x (t.sum φ) := by
-        intro t φ x
-        induction t using Finset.induction_on with
-        | empty => simp
-        | insert a t ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, ih, Finsupp.single_add]
-      rw [hsingle_sum, ← Finset.sum_mul]
-      congr 1
-      congr 1
-      -- Show `S.sum (fun h => star (ξ (g₁⁻¹ * h)) * θ (g₁⁻¹ * g₂) (ξ (g₂⁻¹ * h))) = hsMultiplier θ ξ (g₁⁻¹ * g₂)`
-      have hsub : ξ.support.image (fun k => g₁ * k) ⊆ S := by
-        intro h hh
-        exact Finset.mem_biUnion.mpr ⟨g₁, hg₁, hh⟩
-      have hzero : ∀ h ∈ S, h ∉ ξ.support.image (fun k => g₁ * k) →
-          star (ξ (g₁⁻¹ * h)) * θ (g₁⁻¹ * g₂) (ξ (g₂⁻¹ * h)) = 0 := by
-        intro h _ hnot
-        have hnotk : g₁⁻¹ * h ∉ ξ.support := by
-          intro hk
-          apply hnot
-          exact Finset.mem_image.mpr ⟨g₁⁻¹ * h, hk, by simp⟩
-        have hξ0 : ξ (g₁⁻¹ * h) = 0 := Finsupp.notMem_support_iff.mp hnotk
-        simp [hξ0]
-      rw [← Finset.sum_subset hsub hzero]
-      rw [Finset.sum_image (fun k₁ _ k₂ _ heq => mul_left_cancel heq)]
-      unfold hsMultiplier
-      simp only [Finsupp.sum]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      have h1 : g₁⁻¹ * (g₁ * k) = k := by simp
-      have h2 : g₂⁻¹ * (g₁ * k) = (g₁⁻¹ * g₂)⁻¹ * k := by simp [mul_inv_rev, mul_assoc]
-      rw [h1, h2]
-  · intro c hc1 hccent hcunit
-    set ω' := coboundaryTwist θ ω c
-    have hcstar_cent : ∀ g a, star (c g) * a = a * star (c g) :=
-      fun g => central_star (hccent g)
-    have hcact_cent : ∀ k g a, θ k (c g) * a = a * θ k (c g) :=
-      fun k g => central_act hθ (hccent g) k
-    have hω'_cent : ∀ g h a, ω' g h * a = a * ω' g h := by
-      intro g h a
-      simp only [ω', coboundaryTwist]
-      calc c g * θ g (c h) * star (c (g * h)) * ω g h * a
-          = c g * θ g (c h) * star (c (g * h)) * (a * ω g h) := by
-              rw [mul_assoc, hω.1 g h a]
-        _ = c g * θ g (c h) * (a * star (c (g * h))) * ω g h := by
-              simp only [mul_assoc]; rw [← mul_assoc (star (c (g * h))) a, hcstar_cent]
-              simp only [mul_assoc]
-        _ = c g * (a * θ g (c h)) * star (c (g * h)) * ω g h := by
-              simp only [mul_assoc]; rw [← mul_assoc (θ g (c h)) a, hcact_cent]
-              simp only [mul_assoc]
-        _ = a * (c g * θ g (c h) * star (c (g * h)) * ω g h) := by
-              simp only [mul_assoc]; rw [← mul_assoc (c g) a, hccent]
-              simp only [mul_assoc]
-    have hω'_unit : ∀ g h, star (ω' g h) * ω' g h = 1 ∧ ω' g h * star (ω' g h) = 1 := by
-      intro g h
-      have hact_unit1 : star (θ g (c h)) * θ g (c h) = 1 := by
-        rw [← hθ.2.2.2.1, ← hθ.2.1, (hcunit h).1, hθ.2.2.1]
-      have hact_unit2 : θ g (c h) * star (θ g (c h)) = 1 := by
-        rw [← hθ.2.2.2.1, ← hθ.2.1, (hcunit h).2, hθ.2.2.1]
-      constructor
-      · simp only [ω', coboundaryTwist, star_mul, star_star]
-        calc star (ω g h) * (c (g * h) * (star (θ g (c h)) * star (c g))) *
-              (c g * θ g (c h) * star (c (g * h)) * ω g h)
-            = star (ω g h) * (c (g * h) * (star (θ g (c h)) *
-                ((star (c g) * c g) * θ g (c h))) * star (c (g * h))) * ω g h := by
-                simp only [mul_assoc]
-          _ = star (ω g h) * (c (g * h) * (star (θ g (c h)) * θ g (c h)) * star (c (g * h))) *
-                ω g h := by rw [(hcunit g).1, one_mul]
-          _ = star (ω g h) * (c (g * h) * star (c (g * h))) * ω g h := by
-                rw [hact_unit1, mul_one]
-          _ = star (ω g h) * ω g h := by rw [(hcunit (g * h)).2, mul_one]
-          _ = 1 := (hω.2.1 g h).1
-      · simp only [ω', coboundaryTwist, star_mul, star_star]
-        calc c g * θ g (c h) * star (c (g * h)) * ω g h *
-              (star (ω g h) * (c (g * h) * (star (θ g (c h)) * star (c g))))
-            = c g * θ g (c h) * star (c (g * h)) * ((ω g h * star (ω g h)) *
-                (c (g * h) * (star (θ g (c h)) * star (c g)))) := by simp only [mul_assoc]
-          _ = c g * θ g (c h) * ((star (c (g * h)) * c (g * h)) *
-                (star (θ g (c h)) * star (c g))) := by
-                rw [(hω.2.1 g h).2, one_mul]; simp only [mul_assoc]
-          _ = c g * ((θ g (c h) * star (θ g (c h))) * star (c g)) := by
-                rw [(hcunit (g * h)).1, one_mul]; simp only [mul_assoc]
-          _ = c g * star (c g) := by rw [hact_unit2, one_mul]
-          _ = 1 := (hcunit g).2
-    have hω'_norm : ∀ g, ω' 1 g = 1 ∧ ω' g 1 = 1 := by
-      intro g
-      constructor
-      · simp only [ω', coboundaryTwist, hc1, one_mul, hθ.2.2.2.2.1, (hω.2.2.1 g).1, mul_one]
-        exact (hcunit g).2
-      · simp only [ω', coboundaryTwist, hc1, hθ.2.2.1, mul_one, (hω.2.2.1 g).2]
-        exact (hcunit g).2
-    have hω'_coc : ∀ g h k, ω' g h * ω' (g * h) k = θ g (ω' h k) * ω' g (h * k) := by
-      intro g h k
-      simp only [ω', coboundaryTwist]
-      have hmove : ∀ (u v x y : A), (∀ z, x * z = z * x) →
-          (u * x) * (v * y) = u * v * (x * y) := by
-        intro u v x y hx
-        calc (u * x) * (v * y) = u * (x * v) * y := by simp only [mul_assoc]
-          _ = u * (v * x) * y := by rw [hx v]
-          _ = u * v * (x * y) := by simp only [mul_assoc]
-      have hlhs : c g * θ g (c h) * star (c (g * h)) * ω g h *
-            (c (g * h) * θ (g * h) (c k) * star (c (g * h * k)) * ω (g * h) k) =
-          c g * θ g (c h) * θ (g * h) (c k) * star (c (g * h * k)) * (ω g h * ω (g * h) k) := by
-        rw [hmove _ _ _ _ (hω.1 g h)]
-        calc c g * θ g (c h) * star (c (g * h)) *
-              (c (g * h) * θ (g * h) (c k) * star (c (g * h * k))) * (ω g h * ω (g * h) k)
-            = c g * θ g (c h) * ((star (c (g * h)) * c (g * h)) *
-                (θ (g * h) (c k) * star (c (g * h * k)))) * (ω g h * ω (g * h) k) := by
-                simp only [mul_assoc]
-          _ = c g * θ g (c h) * θ (g * h) (c k) * star (c (g * h * k)) *
-                (ω g h * ω (g * h) k) := by
-                rw [(hcunit (g * h)).1, one_mul]; simp only [mul_assoc]
-      have hrhs : θ g (c h * θ h (c k) * star (c (h * k)) * ω h k) *
-            (c g * θ g (c (h * k)) * star (c (g * (h * k))) * ω g (h * k)) =
-          c g * θ g (c h) * θ (g * h) (c k) * star (c (g * h * k)) *
-            (θ g (ω h k) * ω g (h * k)) := by
-        rw [hθ.2.1, hθ.2.1, hθ.2.1, ← hθ.2.2.2.2.2 g h, ← mul_assoc g h k]
-        rw [hmove _ _ _ _ (omega_act_comm hθ hω g h k)]
-        have hact_star : θ g (star (c (h * k))) * θ g (c (h * k)) = 1 := by
-          rw [← hθ.2.1, (hcunit (h * k)).1, hθ.2.2.1]
-        calc θ g (c h) * θ (g * h) (c k) * θ g (star (c (h * k))) *
-              (c g * θ g (c (h * k)) * star (c (g * h * k))) * (θ g (ω h k) * ω g (h * k))
-            = ((θ g (c h) * θ (g * h) (c k) * θ g (star (c (h * k)))) * c g) *
-                θ g (c (h * k)) * star (c (g * h * k)) * (θ g (ω h k) * ω g (h * k)) := by
-                simp only [mul_assoc]
-          _ = (c g * (θ g (c h) * θ (g * h) (c k) * θ g (star (c (h * k))))) *
-                θ g (c (h * k)) * star (c (g * h * k)) * (θ g (ω h k) * ω g (h * k)) := by
-                rw [← hccent g]
-          _ = c g * θ g (c h) * θ (g * h) (c k) *
-                (θ g (star (c (h * k))) * θ g (c (h * k))) *
-                star (c (g * h * k)) * (θ g (ω h k) * ω g (h * k)) := by
-                simp only [mul_assoc]
-          _ = c g * θ g (c h) * θ (g * h) (c k) * star (c (g * h * k)) *
-                (θ g (ω h k) * ω g (h * k)) := by
-                rw [hact_star, mul_one]
-      rw [hlhs, hrhs, hω.2.2.2 g h k]
-    have hω'_is : IsTwistedCocycle θ ω' := ⟨hω'_cent, hω'_unit, hω'_norm, hω'_coc⟩
-    refine ⟨hω'_is, ?_, ?_, ?_, ?_⟩
-    · intro f₁ f₂
-      induction f₁ using Finsupp.induction with
-      | zero => simp [twistedMul_zero_left, gaugeMap]
-      | single_add g x f₁ _ _ ih1 =>
-          rw [twistedMul_add_left, gaugeMap_add, gaugeMap_add, twistedMul_add_left, ih1]
-          congr 1
-          clear ih1
-          induction f₂ using Finsupp.induction with
-          | zero => simp [twistedMul_zero_right hθ, gaugeMap]
-          | single_add h y f₂ _ _ ih2 =>
-              rw [twistedMul_add_right hθ, gaugeMap_add, gaugeMap_add,
-                twistedMul_add_right hθ, ih2]
-              congr 1
-              rw [twistedMul_single_single hθ, gaugeMap_single, gaugeMap_single,
-                gaugeMap_single, twistedMul_single_single hθ]
-              congr 1
-              simp only [ω', coboundaryTwist]
-              calc x * θ g y * (c g * θ g (c h) * star (c (g * h)) * ω g h) * c (g * h)
-                  = x * θ g y * (c g * θ g (c h) * star (c (g * h)) * c (g * h)) * ω g h := by
-                      simp only [mul_assoc]; rw [hω.1 g h]
-                _ = x * θ g y * (c g * θ g (c h)) * ω g h := by
-                      rw [mul_assoc (c g * θ g (c h)), (hcunit (g * h)).1, mul_one]
-                _ = x * (θ g y * c g) * θ g (c h) * ω g h := by simp only [mul_assoc]
-                _ = x * (c g * θ g y) * θ g (c h) * ω g h := by rw [hccent g]
-                _ = x * c g * θ g (y * c h) * ω g h := by rw [hθ.2.1]; simp only [mul_assoc]
-    · intro f
-      induction f using Finsupp.induction with
-      | zero => simp [twistedStar, gaugeMap]
-      | single_add g x f _ _ ih =>
-          rw [twistedStar_add hθ, gaugeMap_add, gaugeMap_add, twistedStar_add hθ, ih]
-          congr 1
-          rw [twistedStar_single hθ, gaugeMap_single, gaugeMap_single, twistedStar_single hθ]
-          congr 1
-          simp only [ω', coboundaryTwist, inv_mul_cancel, hc1, star_one, mul_one, star_mul]
-          calc θ g⁻¹ (star x) * (star (ω g⁻¹ g) * (star (θ g⁻¹ (c g)) * star (c g⁻¹))) * c g⁻¹
-              = θ g⁻¹ (star x) * star (ω g⁻¹ g) * star (θ g⁻¹ (c g)) * (star (c g⁻¹) * c g⁻¹) := by
-                  simp only [mul_assoc]
-            _ = θ g⁻¹ (star x) * (star (ω g⁻¹ g) * θ g⁻¹ (star (c g))) := by
-                  rw [(hcunit g⁻¹).1, mul_one, ← hθ.2.2.2.1, mul_assoc]
-            _ = θ g⁻¹ (star x) * (θ g⁻¹ (star (c g)) * star (ω g⁻¹ g)) := by
-                  rw [omega_star_comm hω g⁻¹ g]
-            _ = θ g⁻¹ (star (c g) * star x) * star (ω g⁻¹ g) := by
-                  have hc' := central_act hθ (hcstar_cent g) g⁻¹ (θ g⁻¹ (star x))
-                  rw [← mul_assoc, ← hc', ← hθ.2.1]
-    · intro f
-      induction f using Finsupp.induction with
-      | zero => simp [condExp, gaugeMap]
-      | single_add g x f _ _ ih =>
-          rw [gaugeMap_add]
-          simp only [condExp, Finsupp.add_apply] at ih ⊢
-          rw [ih, gaugeMap_single]
-          congr 1
-          by_cases hg : g = 1
-          · simp [hg, hc1]
-          · simp [hg]
-    · intro f
-      induction f using Finsupp.induction with
-      | zero => simp [gaugeMap]
-      | single_add g x f _ _ ih =>
-          rw [gaugeMap_add, gaugeMap_add, ih, gaugeMap_single, gaugeMap_single,
-            mul_assoc, (hcunit g).2, mul_one]
-
-/-! ### Part 4: Concrete non-commutative amenable benchmark on `V₄` over `ℂ` -/
-
-private lemma part4 :
-    let θ_triv : V4 → ℂ → ℂ := fun _ z => z
-    let ξ_unif : V4 →₀ ℂ :=
-      Finsupp.single V4.e (1 / 2 : ℂ) + Finsupp.single V4.a (1 / 2 : ℂ) +
-      Finsupp.single V4.b (1 / 2 : ℂ) + Finsupp.single V4.c (1 / 2 : ℂ)
-    IsStarAction θ_triv ∧
-    IsTwistedCocycle θ_triv omegaV4 ∧
-    twistedMul θ_triv omegaV4 (Finsupp.single V4.b (1 : ℂ)) (Finsupp.single V4.a (1 : ℂ)) ≠
-      twistedMul θ_triv omegaV4 (Finsupp.single V4.a (1 : ℂ)) (Finsupp.single V4.b (1 : ℂ)) ∧
-    (∀ g : V4, hsMultiplier θ_triv ξ_unif g = 1) ∧
-    (∀ f : V4 →₀ ℂ, multOp θ_triv ξ_unif f = f) := by
-  intro θ_triv ξ_unif
-  have hθ : IsStarAction θ_triv :=
-    ⟨fun _ _ _ => rfl, fun _ _ _ => rfl, fun _ => rfl, fun _ _ => rfl, fun _ => rfl, fun _ _ _ => rfl⟩
-  have hω : IsTwistedCocycle θ_triv omegaV4 := by
-    refine ⟨fun g h a => mul_comm _ _, ?_, ?_, ?_⟩
-    · intro g h
-      cases g <;> cases h <;> simp [omegaV4]
-    · intro g
-      cases g <;> simp [omegaV4]
-    · intro g h k
-      change omegaV4 g h * omegaV4 (V4.mul g h) k = omegaV4 h k * omegaV4 g (V4.mul h k)
-      cases g <;> cases h <;> cases k <;> norm_num [omegaV4, V4.mul]
-  have hnoncomm :
-      twistedMul θ_triv omegaV4 (Finsupp.single V4.b (1 : ℂ)) (Finsupp.single V4.a (1 : ℂ)) ≠
-        twistedMul θ_triv omegaV4 (Finsupp.single V4.a (1 : ℂ)) (Finsupp.single V4.b (1 : ℂ)) := by
-    rw [twistedMul_single_single hθ, twistedMul_single_single hθ]
-    intro heq
-    have hc := congr_arg (fun f : V4 →₀ ℂ => f V4.c) heq
-    have hba : V4.b * V4.a = V4.c := rfl
-    have hab : V4.a * V4.b = V4.c := rfl
-    rw [hba, hab] at hc
-    simp only [Finsupp.single_eq_same, θ_triv, omegaV4, one_mul] at hc
-    have h2 : (2 : ℂ) = 0 := by
-      calc (2 : ℂ) = 1 - (-1) := by norm_num
-        _ = 1 - 1 := by rw [hc]
-        _ = 0 := sub_self 1
-    exact two_ne_zero h2
-  have hξ_val : ∀ x : V4, ξ_unif x = (1 / 2 : ℂ) := by
-    intro x
-    cases x <;> simp [ξ_unif]
-  have hmult : ∀ g : V4, hsMultiplier θ_triv ξ_unif g = 1 := by
-    intro g
-    have hsupp : ξ_unif.support = {V4.e, V4.a, V4.b, V4.c} := by
-      ext x
-      simp only [Finsupp.mem_support_iff, hξ_val, Finset.mem_insert, Finset.mem_singleton]
-      cases x <;> simp
-    unfold hsMultiplier
-    rw [Finsupp.sum, hsupp]
-    simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, Finset.sum_singleton,
-      hξ_val, θ_triv, reduceCtorEq, or_self, not_false_eq_true]
-    norm_num
-  have hmultOp : ∀ f : V4 →₀ ℂ, multOp θ_triv ξ_unif f = f := by
+    · intro ξ f hc
+      refine ⟨?_, factor hθ ω ξ f hc⟩
+      unfold multOp twistedOne
+      rw [Finsupp.sum_single_index (by simp), mul_one]
+    · intro c hc1 hc hu
+      refine ⟨gauge_coc hθ hω c hc1 hc hu, gm_mul hθ ω c hc hu,
+        gm_star hθ hω c hc1 hc hu, ?_, ?_⟩
+      · intro f
+        rw [condExp, gm_apply, hc1, mul_one]
+        rfl
+      · intro f
+        ext g
+        simp only [gm_apply, mul_assoc, (hu g).2, mul_one]
+  · refine ⟨trivial_star, concrete_coc, concrete_noncomm, uniform_hs, ?_⟩
+    change ∀ f : V4 →₀ ℂ, multOp trivialAction uniform f = f
     intro f
-    induction f using Finsupp.induction with
-    | zero => simp [multOp]
-    | single_add g x f _ _ ih =>
-        rw [multOp_add, multOp_single, hmult g, one_mul, ih]
-  exact ⟨hθ, hω, hnoncomm, hmult, hmultOp⟩
-
-end OMA.P_mo_255428
-
-theorem OMA.solution : type_of% @OMA.S_mo_255428.main :=
-  ⟨fun θ ω hθ hω => OMA.P_mo_255428.part1 θ ω hθ hω,
-   fun θ ω hθ hω => OMA.P_mo_255428.part2 θ ω hθ hω,
-   fun θ ω hθ hω => OMA.P_mo_255428.part3 θ ω hθ hω,
-   OMA.P_mo_255428.part4⟩
+    ext g
+    rw [mo_apply, uniform_hs, one_mul]

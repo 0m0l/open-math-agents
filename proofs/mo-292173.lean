@@ -1,46 +1,39 @@
 import OMAStatements.S_mo_292173
 import Mathlib
-
-namespace OMA.P292173
-
-lemma trace_pi_eq {ι F : Type*} [Field F] [Fintype ι] [DecidableEq ι] {V : ι → Type*}
-    [∀ i, AddCommGroup (V i)] [∀ i, Module F (V i)] [∀ i, FiniteDimensional F (V i)]
-    (T : Module.End F (∀ i, V i)) :
-    LinearMap.trace F (∀ i, V i) T =
-      ∑ i, LinearMap.trace F (V i) ((LinearMap.proj i) ∘ₗ T ∘ₗ (LinearMap.single F V i)) := by
-  have hT' : T = ∑ i, (T ∘ₗ LinearMap.single F V i) ∘ₗ LinearMap.proj i := by
-    apply LinearMap.ext
-    intro x
-    rw [LinearMap.sum_apply]
-    simp only [LinearMap.comp_apply, LinearMap.coe_proj, Function.eval, LinearMap.coe_single]
-    rw [← map_sum, Finset.univ_sum_single]
-  conv_lhs => rw [hT']
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [LinearMap.trace_comp_comm']
-
-lemma aux {X F : Type*} [Field F] [DecidableEq X] {V : X → Type*}
-    [∀ x, AddCommGroup (V x)] [∀ x, Module F (V x)]
-    (x y : X) (hy : y = x) (φ : V y →ₗ[F] V x) (v : V x) :
-    φ (Pi.single x v y) =
-      (φ.comp (cast (congrArg (fun y' => V x →ₗ[F] V y') hy.symm) LinearMap.id)) v := by
-  subst hy
-  simp
-
-end OMA.P292173
-
-open OMA.P292173 in
+open scoped BigOperators
+namespace Local
+variable {F : Type*} [Field F] {A B : Type*} [AddCommGroup A] [Module F A]
+ [AddCommGroup B] [Module F B] [FiniteDimensional F A] [FiniteDimensional F B]
+theorem cyclic (f : A →ₗ[F] B) (g : B →ₗ[F] A) :
+ LinearMap.trace F A (g.comp f) = LinearMap.trace F B (f.comp g) := by
+ exact?
+theorem diagonal {X : Type*} [Fintype X] [DecidableEq X]
+    {V : X → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module F (V x)]
+    (x y : X) (f : V y →ₗ[F] V x) :
+    f.comp ((LinearMap.proj y).comp (LinearMap.single F V x)) =
+      if h : y = x then
+        f.comp (cast (congrArg (fun z => V x →ₗ[F] V z) h.symm)
+          (LinearMap.id : V x →ₗ[F] V x)) else 0 := by
+  split_ifs with h
+  · subst y
+    ext v
+    simp
+  · ext v
+    simp [h, Ne.symm h]
+end Local
 theorem OMA.solution : type_of% @OMA.S_mo_292173.main := by
   intro F G X _ _ _ _ _ V _ _ _ g stalk T hT
-  rw [trace_pi_eq]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  split_ifs with hx
-  · congr 1
+  classical
+  have decomp : T = ∑ x : X, (LinearMap.single F V x).comp ((LinearMap.proj x).comp T) := by
+    ext s x
+    simp
+  rw [decomp, map_sum]
+  apply Finset.sum_congr rfl
+  intro x _
+  rw [Local.cyclic]
+  have hb : ((LinearMap.proj x).comp T).comp (LinearMap.single F V x) =
+      (stalk x).comp ((LinearMap.proj (g⁻¹ • x)).comp (LinearMap.single F V x)) := by
     ext v
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.coe_single, LinearMap.coe_proj,
-      Function.eval, hT]
-    exact aux x (g⁻¹ • x) hx (stalk x) v
-  · have h0 : (LinearMap.proj x) ∘ₗ T ∘ₗ (LinearMap.single F V x) = 0 := by
-      ext v
-      simp [hT, Pi.single_eq_of_ne hx]
-    rw [h0, map_zero]
+    exact hT _ x
+  rw [hb, Local.diagonal]
+  split_ifs <;> simp

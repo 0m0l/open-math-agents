@@ -1,13 +1,14 @@
 import OMAStatements.S_mo_397906
-import Mathlib
 
+
+-- Weighted shift after #82981. Only the first output row is attenuated.
 namespace MO397906
 
 open BoundedContinuousFunction
 
 abbrev X := ℕ × ℕ →ᵇ ℝ
 
-noncomputable def c (p : ℕ × ℕ) : ℝ := if p.1 = 0 then 1 / ((p.2 : ℝ) + 1) ^ 2 else 1
+noncomputable def c (p : ℕ × ℕ) : ℝ := if p.1 = 0 then 1 / ((p.2 : ℝ) + 1) else 1
 
 lemma c_nonneg (p : ℕ × ℕ) : 0 ≤ c p := by unfold c; split_ifs <;> positivity
 
@@ -24,9 +25,7 @@ noncomputable def mk (f : ℕ × ℕ → ℝ) (C : ℝ) (h : ∀ p, ‖f p‖ �
 
 lemma bnd (x : X) (p : ℕ × ℕ) : ‖c p * x (p.1 + 1, p.2)‖ ≤ ‖x‖ := by
   rw [norm_mul, Real.norm_of_nonneg (c_nonneg p)]
-  calc c p * ‖x (p.1 + 1, p.2)‖ ≤ 1 * ‖x‖ :=
-        mul_le_mul (c_le_one p) (norm_coe_le_norm x _) (norm_nonneg _) zero_le_one
-    _ = ‖x‖ := one_mul _
+  exact (mul_le_of_le_one_left (norm_nonneg _) (c_le_one p)).trans (norm_coe_le_norm x _)
 
 noncomputable def Tl : X →ₗ[ℝ] X where
   toFun x := mk (fun p => c p * x (p.1 + 1, p.2)) ‖x‖ (bnd x)
@@ -40,78 +39,46 @@ noncomputable def T : X →L[ℝ] X :=
 
 @[simp] lemma T_apply (x : X) (p : ℕ × ℕ) : T x p = c p * x (p.1 + 1, p.2) := rfl
 
-lemma c_succ (i j : ℕ) : c (i + 1, j) = 1 := by simp [c]
-
-lemma c_zero (j : ℕ) : c (0, j) = 1 / ((j : ℝ) + 1) ^ 2 := by simp [c]
-
 lemma range_eq : Set.range ⇑(T ^ 1) = Set.range ⇑(T ^ (1 + 1)) := by
+  rw [pow_one, pow_succ, pow_one]
   apply Set.Subset.antisymm
-  · rintro y ⟨x, rfl⟩
-    let x' : X := mk (fun p => if 2 ≤ p.1 then x (p.1 - 1, p.2) else 0) ‖x‖ (fun p => by
-      split_ifs
-      · exact norm_coe_le_norm x _
-      · simp)
-    refine ⟨x', ?_⟩
+  · rintro _ ⟨x, rfl⟩
+    refine ⟨mk (fun p => x (p.1 - 1, p.2)) ‖x‖ (fun p => norm_coe_le_norm x _), ?_⟩
     ext ⟨i, j⟩
-    simp only [pow_one, show (1 + 1 : ℕ) = 2 from rfl, pow_two, ContinuousLinearMap.mul_apply,
-      T_apply, x', mk_apply, c_succ, one_mul]
-    simp
-  · rintro y ⟨x, rfl⟩
-    exact ⟨T x, by simp [pow_two]⟩
-
-lemma not_closed : ¬ IsClosed (Set.range ⇑(T ^ 1)) := by
-  intro hc
-  rw [pow_one] at hc
-  let z : X := mk (fun p => if p.1 = 0 then 1 / ((p.2 : ℝ) + 1) else 0) 1 (fun p => by
-    split_ifs
-    · rw [Real.norm_of_nonneg (by positivity), div_le_one (by positivity)]
-      linarith [(p.2.cast_nonneg : (0 : ℝ) ≤ p.2)]
-    · simp)
-  have hz : z ∈ closure (Set.range ⇑T) := by
-    rw [Metric.mem_closure_iff]
-    intro ε hε
-    obtain ⟨N, hN⟩ := exists_nat_one_div_lt hε
-    let xN : X := mk (fun p => if p.1 = 1 ∧ p.2 < N then ((p.2 : ℝ) + 1) else 0) (N + 1)
-      (fun p => by
-        split_ifs with h
-        · rw [Real.norm_of_nonneg (by positivity)]
-          have : (p.2 : ℝ) < N := by exact_mod_cast h.2
-          linarith
-        · simp; positivity)
-    refine ⟨T xN, ⟨xN, rfl⟩, lt_of_le_of_lt ?_ hN⟩
-    refine (dist_le (by positivity)).2 (fun p => ?_)
-    rcases p with ⟨i, j⟩
-    rcases i with _ | i
-    · simp only [T_apply, c_zero, z, xN, mk_apply]
-      by_cases hj : j < N
-      · have h1 : ((j : ℝ) + 1) ≠ 0 := by positivity
-        simp [hj]
-        rw [show (((j : ℝ) + 1) ^ 2)⁻¹ * ((j : ℝ) + 1) = ((j : ℝ) + 1)⁻¹ by field_simp]
-        simp; positivity
-      · simp [hj]
-        rw [abs_of_nonneg (by positivity)]
-        have : (N : ℝ) ≤ j := by exact_mod_cast not_lt.1 hj
-        rw [inv_le_comm₀ (by positivity) (by positivity)]
-        simp; linarith
-    · simp [z, xN, c_succ]
-      positivity
-  rw [hc.closure_eq] at hz
-  obtain ⟨x, hx⟩ := hz
-  obtain ⟨j, hj⟩ := exists_nat_gt ‖x‖
-  have h1 := congrArg (fun f : X => f (0, j)) hx
-  simp only [T_apply, c_zero, z, mk_apply, if_true] at h1
-  have hj1 : ((j : ℝ) + 1) ≠ 0 := by positivity
-  have hxj : x (1, j) = (j : ℝ) + 1 := by
-    field_simp at h1
-    nlinarith [h1]
-  have := norm_coe_le_norm x (1, j)
-  rw [hxj, Real.norm_of_nonneg (by positivity)] at this
-  linarith
-
-theorem disproof : ¬ (type_of% @OMA.S_mo_397906.main) := by
-  intro h
-  exact not_closed (h X T 1 le_rfl range_eq)
+    simp [c]
+  · rintro _ ⟨x, rfl⟩
+    exact ⟨T x, rfl⟩
 
 end MO397906
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_397906.main) := MO397906.disproof
+open MO397906 BoundedContinuousFunction in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_397906.main) := by
+  intro h
+  have hc := h X T 1 le_rfl range_eq
+  rw [pow_one] at hc
+  -- Closed range would give uniformly controlled lifts.
+  have : CompleteSpace T.range := hc.completeSpace_coe
+  obtain ⟨C, hC, lift⟩ := ContinuousLinearMap.exists_preimage_norm_le
+    (E := X) (F := T.range) (σ := RingHom.id ℝ) T.rangeRestrict (by exact Set.rangeFactorization_surjective)
+  obtain ⟨j, hj⟩ := exists_nat_gt C
+  let x := mk (fun p => if p = (1, j) then 1 else 0) 1 (by intro p; split <;> simp)
+  have small : ‖T x‖ ≤ 1 / ((j : ℝ) + 1) := by
+    refine (norm_le (by positivity)).2 fun p => ?_
+    simp only [T_apply, x, mk_apply]
+    split
+    next he =>
+      obtain ⟨i, k⟩ := p
+      simp at he
+      obtain ⟨hi, hk⟩ := he
+      subst i k
+      simp [c, abs_of_pos (by positivity : (0 : ℝ) < (j : ℝ) + 1)]
+    · simp; positivity
+  obtain ⟨y, hy, bound⟩ := lift (T.rangeRestrict x)
+  have eq : T y = T x := congrArg Subtype.val hy
+  have one := congr($eq (0, j))
+  simp [c, x] at one
+  field_simp at one
+  have large := norm_coe_le_norm y (1, j)
+  rw [one, norm_one] at large
+  have lt : C * (1 / ((j : ℝ) + 1)) < 1 := by field_simp; linarith
+  exact (lt_of_le_of_lt (large.trans bound) ((mul_le_mul_of_nonneg_left small hC.le).trans_lt lt)).false

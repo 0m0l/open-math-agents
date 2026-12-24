@@ -13,19 +13,15 @@ lemma covering_of_proper {E B : Type*} [TopologicalSpace E] [TopologicalSpace B]
   classical
   intro b
   let I := f ⁻¹' {b}
-  have finiteI : Finite I := fin b
-  have nonemptyI : Nonempty I := by
-    obtain ⟨x, hx⟩ := surj b
-    exact ⟨⟨x, hx⟩⟩
-  have nonemptyE : Nonempty E := ⟨(Classical.arbitrary I : E)⟩
-  have nonemptyFun : Nonempty (B → E) := ⟨fun _ ↦ Classical.arbitrary E⟩
-  have discreteI : DiscreteTopology I :=
+  have : Finite I := fin b
+  obtain ⟨x, hx⟩ := surj b
+  have : Nonempty I := ⟨⟨x, hx⟩⟩
+  have : Nonempty E := ⟨x⟩
+  have : DiscreteTopology I :=
     (IsDiscrete.of_openPartialHomeomorph f subset_rfl fun x _ ↦
       (localHomeomorph x).imp fun _ h ↦ ⟨h.1, h.2.symm⟩).1
-  have disjointNhds : I.PairwiseDisjoint (𝓝 : E → Filter E) := by
-    intro x hx y hy hxy
-    exact isSeparatedMap_iff_disjoint_nhds.mp sep x y
-      ((show f x = b from hx).trans (show f y = b from hy).symm) hxy
+  have disjointNhds : I.PairwiseDisjoint (𝓝 : E → Filter E) := fun x hx y hy ↦
+    isSeparatedMap_iff_disjoint_nhds.mp sep x y (hx.trans hy.symm)
   obtain ⟨D, hD, disj⟩ := disjointNhds.exists_mem_filter_basis (fin b) nhds_basis_opens
   choose φ hφ using fun x : I ↦ localHomeomorph x.val
   let S (i : I) : Set E := D i ∩ (φ i).source
@@ -38,24 +34,13 @@ lemma covering_of_proper {E B : Type*} [TopologicalSpace E] [TopologicalSpace B]
   let U := V ∩ ⋂ i, f '' S i
   have hU : IsOpen U := hV.inter <|
     isOpen_iInter_of_finite fun i ↦ localHomeomorph.isOpenMap _ (hS i)
-  have hUi (i : I) : U ⊆ f '' S i := inter_subset_right.trans (iInter_subset _ i)
-  have hsurj (i : I) : (S i).SurjOn f U :=
-    (surjOn_image f _).mono subset_rfl (hUi i)
-  have hinj (i : I) : (S i).InjOn f := by
-    rw [(hφ i).2]
-    exact (φ i).injOn.mono inter_subset_right
+  have hsurj (i : I) : (S i).SurjOn f U := inter_subset_right.trans (iInter_subset _ i)
+  have hinj (i : I) : (S i).InjOn f := (hφ i).2 ▸ (φ i).injOn.mono inter_subset_right
   have hopen (i : I) {W' : Set B} (hWU : W' ⊆ U) :
       IsOpen W' ↔ IsOpen (f ⁻¹' W' ∩ S i) := by
     refine ⟨fun h ↦ (h.preimage proper.continuous).inter (hS i), fun h ↦ ?_⟩
-    have eq : f '' (f ⁻¹' W' ∩ S i) = W' := by
-      apply Subset.antisymm
-      · rintro _ ⟨x, hx, rfl⟩
-        exact hx.1
-      · intro y hy
-        obtain ⟨x, hx, rfl⟩ := hsurj i (hWU hy)
-        exact ⟨x, ⟨hy, hx⟩, rfl⟩
-    rw [← eq]
-    exact localHomeomorph.isOpenMap _ h
+    have := localHomeomorph.isOpenMap _ h
+    rwa [image_preimage_inter, inter_eq_left.2 (hWU.trans (hsurj i))] at this
   refine IsEvenlyCovered.of_trivialization
     (t := hU.trivializationDiscrete S U (fun i _ h ↦ hopen i h) hinj hsurj
       (pairwise_disjoint_mono disj.subtype fun _ ↦ inter_subset_left)
@@ -67,32 +52,13 @@ lemma proper_of_covering {E B : Type*} [TopologicalSpace E] [TopologicalSpace B]
     IsProperMap f := by
   refine isProperMap_iff_isClosedMap_and_compact_fibers.mpr
     ⟨cov.continuous, ?_, fun b ↦ (fin b).isCompact⟩
-  intro C hC
-  rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]
-  intro b hb
-  let I := f ⁻¹' {b}
-  have : Finite I := fin b
-  obtain ⟨inst, U, hbU, hU, _, H, hH⟩ := cov b
-  let branch (i : I) (u : U) : E := (H.symm (u, i) : E)
-  have cont (i : I) : Continuous (branch i) :=
-    continuous_subtype_val.comp (H.symm.continuous.comp (continuous_id.prodMk continuous_const))
-  let V : Set U := ⋂ i, branch i ⁻¹' Cᶜ
-  have hV : IsOpen V :=
-    isOpen_iInter_of_finite fun i ↦ hC.isOpen_compl.preimage (cont i)
-  have hproj (u : U) (i : I) : f (branch i u) = u := by
-    simpa [branch] using (hH (H.symm (u, i))).symm
-  apply mem_nhds_iff.mpr
-  refine ⟨Subtype.val '' V, ?_, hU.isOpenMap_subtype_val _ hV, ?_⟩
-  · rintro _ ⟨u, hu, rfl⟩ ⟨x, hxC, hxu⟩
-    let z : f ⁻¹' U := ⟨x, by change f x ∈ U; rw [hxu]; exact u.2⟩
-    have hz : (H z).1 = u := Subtype.ext ((hH z).trans hxu)
-    have eq : (u, (H z).2) = H z := Prod.ext hz.symm rfl
-    have hc := mem_iInter.mp hu (H z).2
-    change branch (H z).2 u ∉ C at hc
-    apply hc
-    simpa [branch, eq, z] using hxC
-  · refine ⟨⟨b, hbU⟩, mem_iInter.mpr fun i ↦ ?_, rfl⟩
-    exact fun hi ↦ hb ⟨_, hi, hproj _ _⟩
+  choose _ U hbU hU _ H hH using cov
+  have cover : IsOpenCover fun b ↦ (⟨U b, hU b⟩ : Opens B) :=
+    top_unique fun b _ ↦ Opens.mem_iSup.2 ⟨b, hbU b⟩
+  refine cover.isClosedMap_iff_restrictPreimage.2 fun b ↦ ?_
+  have := (fin b).to_subtype
+  convert (isProperMap_fst_of_compactSpace.comp (H b).isProperMap).isClosedMap
+  exact funext fun z ↦ Subtype.ext (hH b z).symm
 
 
 abbrev CR := CommRingCat.{0}
@@ -125,17 +91,10 @@ lemma stalkMap_factor {P : PresheafedSpace CR} {X : LocallyRingedSpace.{0}}
     {m : inverseImage p.base X.presheaf ⟶ P.presheaf}
     (hm : (adj p.base).homEquiv _ _ m = p.c) (x : P) :
     p.stalkMap x = stalkPullbackHom CR p.base X.presheaf x ≫ (stalkFunctor CR x).map m := by
-  refine Limits.colimit.hom_ext fun i ↦ ?_
-  rcases i with ⟨⟨U, hx⟩⟩
-  change X.presheaf.germ U (p.base x) hx ≫ p.stalkMap x =
-    X.presheaf.germ U (p.base x) hx ≫
-      (stalkPullbackHom CR p.base X.presheaf x ≫ (stalkFunctor CR x).map m)
-  have hApp := congrArg (fun t ↦ t.app (op U)) hm
-  rw [Adjunction.homEquiv_unit, NatTrans.comp_app, pushforward_map_app'] at hApp
-  erw [PresheafedSpace.stalkMap_germ, ← Category.assoc,
-    germ_stalkPullbackHom CR p.base X.presheaf x U hx, Category.assoc,
-    stalkFunctor_map_germ, ← Category.assoc]
-  exact congrArg (fun t ↦ t ≫ P.presheaf.germ ((Opens.map p.base).obj U) x hx) hApp.symm
+  refine TopCat.Presheaf.stalk_hom_ext _ fun U hx ↦ ?_
+  erw [germ_stalkPullbackHom_assoc, PresheafedSpace.stalkMap_germ, stalkFunctor_map_germ]
+  rw [← hm, Adjunction.homEquiv_unit]
+  rfl
 
 lemma projection_stalk_iso {X : LocallyRingedSpace.{0}} {T : TopCat.{0}}
     (f : T ⟶ X.toTopCat) (x : T) : IsIso ((projection f).stalkMap x) := by
@@ -177,41 +136,33 @@ lemma comparison_iso {Z X : LocallyRingedSpace.{0}} (q : Z ⟶ X)
   have hl : IsIso l := IsIso.comp_isIso'
     (TopCat.Presheaf.stalkPullbackIso CR q.base X.presheaf z).isIso_hom
     (TopCat.Presheaf.stalkFunctor_map_unit_toSheafify_isIso z CR _)
-  let L := @asIso _ _ _ _ l hl
-  have eq : L.hom ≫ K.map (comparison q).hom = q.stalkMap z := by
-    change l ≫ K.map (comparison q).hom = _
+  have eq : l ≫ K.map (comparison q).hom = q.stalkMap z := by
     dsimp only [l]
     erw [Category.assoc, ← K.map_comp, comparison_comp]
     exact (stalkMap_factor q.toHom
       (((adj q.base).homEquiv _ _).apply_symm_apply q.c) z).symm
   change IsIso (K.map (comparison q).hom)
-  rw [L.eq_inv_comp.mpr eq]
-  exact IsIso.comp_isIso' L.isIso_inv (hq z)
+  have : IsIso (l ≫ K.map (comparison q).hom) := eq ▸ hq z
+  exact IsIso.of_isIso_comp_left l _
 
 lemma section_lift {Y Z X : LocallyRingedSpace.{0}} (q : Z ⟶ X)
     (hq : ∀ z : Z, IsIso (q.stalkMap z)) (h : Y.toTopCat ⟶ Z.toTopCat)
     (d : X.presheaf ⟶ (push q.base).obj ((push h).obj Y.presheaf)) :
     ∃! c : Z.presheaf ⟶ (push h).obj Y.presheaf, q.c ≫ (push q.base).map c = d := by
   let J := Opens.grothendieckTopology Z.toTopCat
-  have hG : ((push h).obj Y.presheaf).IsSheaf :=
-    TopCat.Sheaf.pushforward_sheaf_of_sheaf h Y.IsSheaf
-  let ψ := sheafifyLift J (((adj q.base).homEquiv _ _).symm d) hG
-  let k := (sheafToPresheaf J CR).mapIso (@asIso _ _ _ _ (comparison q) (comparison_iso q hq))
-  have hk (c : Z.presheaf ⟶ (push h).obj Y.presheaf) :
-      q.c ≫ (push q.base).map c = d ↔ k.hom ≫ c = ψ := by
-    rw [← ((adj q.base).homEquiv _ _).symm.injective.eq_iff,
-      Adjunction.homEquiv_naturality_right_symm]
-    change ((adj q.base).homEquiv _ _).symm q.c ≫ c = _ ↔ _
-    erw [← comparison_comp q, Category.assoc]
-    constructor
-    · intro eq
-      exact sheafifyLift_unique J _ hG _ eq
-    · intro eq
-      change (comparison q).hom ≫ c = ψ at eq
-      exact (congrArg (fun t ↦ sheafUnit q.base X.presheaf ≫ t) eq).trans
-        (toSheafify_sheafifyLift J _ hG)
-  refine ⟨k.inv ≫ ψ, (hk _).2 (k.hom_inv_id_assoc ψ), fun c hc ↦ ?_⟩
-  exact k.eq_inv_comp.mpr ((hk c).1 hc)
+  have := comparison_iso q hq
+  let G : TopCat.Sheaf CR Z.toTopCat :=
+    ⟨(push h).obj Y.presheaf, TopCat.Sheaf.pushforward_sheaf_of_sheaf h Y.IsSheaf⟩
+  let e := ((fullyFaithfulSheafToPresheaf J CR).homEquiv (X := Z.sheaf) (Y := G)).symm.trans <|
+    ((asIso (comparison q)).symm.homCongr (Iso.refl _)).trans <|
+    ((sheafificationAdjunction J CR).homEquiv _ _).trans ((adj q.base).homEquiv _ _)
+  have he (c : Z.presheaf ⟶ G.obj) : e c = q.c ≫ (push q.base).map c := by
+    change (adj q.base).homEquiv _ _ (sheafUnit q.base X.presheaf ≫ ((comparison q).hom ≫ c) ≫ 𝟙 _) = _
+    erw [Category.comp_id, ← Category.assoc, comparison_comp,
+      Adjunction.homEquiv_naturality_right, Equiv.apply_symm_apply]
+    rfl
+  simp only [← he]
+  exact e.bijective.existsUnique d
 
 lemma lift_hom {Y Z X : LocallyRingedSpace.{0}} (p : Y ⟶ X) (q : Z ⟶ X)
     (hq : ∀ z : Z, IsIso (q.stalkMap z)) (h : Y.toTopCat ⟶ Z.toTopCat)
@@ -223,29 +174,17 @@ lemma lift_hom {Y Z X : LocallyRingedSpace.{0}} (p : Y ⟶ X) (q : Z ⟶ X)
   obtain ⟨c, hc, unique⟩ := section_lift q hq h pc
   let g₀ : Y.toPresheafedSpace ⟶ Z.toPresheafedSpace := ⟨h, c⟩
   have hc₀ : g₀ ≫ q.toHom = ⟨h ≫ q.base, pc⟩ := by
-    change (⟨h ≫ q.base, q.c ≫ (push q.base).map c⟩ : PresheafedSpace.Hom _ _) = _
-    exact congrArg (fun t ↦ (⟨h ≫ q.base, t⟩ : PresheafedSpace.Hom
-      Y.toPresheafedSpace X.toPresheafedSpace)) hc
+    rw [← hc]
+    rfl
   have localG (y : Y) : IsLocalHom (g₀.stalkMap y).hom := by
-    let e := @asIso _ _ _ _ (q.stalkMap (h y)) (hq (h y))
-    refine ⟨fun a ha ↦ ?_⟩
-    let b := e.inv a
-    have hba : q.stalkMap (h y) b = a := by
-      change (e.inv ≫ e.hom) a = a
-      rw [e.inv_hom_id]
-      rfl
-    have eq₀ := congrArg
-      (fun t : X.presheaf ⟶ (push (h ≫ q.base)).obj Y.presheaf ↦
-        show X.presheaf.stalk (q.base (h y)) ⟶ Y.presheaf.stalk y from
-          (⟨h ≫ q.base, t⟩ : PresheafedSpace.Hom
-            Y.toPresheafedSpace X.toPresheafedSpace).stalkMap y) hc
-    have eq := congrArg (fun t : X.presheaf.stalk (q.base (h y)) ⟶ Y.presheaf.stalk y ↦ t b)
-      (eq₀.symm.trans (PresheafedSpace.stalkMap.comp g₀ q.toHom y))
-    change _ = g₀.stalkMap y (q.stalkMap (h y) b) at eq
-    rw [hba] at eq
-    have hu := (hp y).map_nonunit b (eq ▸ ha)
-    have hu' : IsUnit (q.stalkMap (h y) b) := hu.map (q.stalkMap (h y)).hom
-    rwa [hba] at hu'
+    have : IsIso (q.toHom.stalkMap (g₀.base y)) := hq _
+    have : IsLocalHom ((⟨h ≫ q.base, pc⟩ : PresheafedSpace.Hom
+        Y.toPresheafedSpace X.toPresheafedSpace).stalkMap y).hom := hp y
+    rw [(IsIso.eq_inv_comp _).2 ((PresheafedSpace.stalkMap.comp g₀ q.toHom y).symm.trans
+      (PresheafedSpace.stalkMap.congr_hom _ _ hc₀ y))]
+    simp only [CommRingCat.hom_comp]
+    repeat' apply +allowSynthFailures RingHom.isLocalHom_comp
+    all_goals first | exact this | apply isLocalHom_of_isIso
   let g : Y ⟶ Z := ⟨g₀, localG⟩
   refine ⟨g, ⟨rfl, LocallyRingedSpace.Hom.ext' hc₀⟩, ?_⟩
   rintro ⟨⟨gbase, gc⟩, glocal⟩ ⟨hgbase, hgcomp⟩

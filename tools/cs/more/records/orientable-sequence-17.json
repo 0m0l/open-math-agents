@@ -1,0 +1,21 @@
+{
+ "beat_text": "period more than 63578",
+ "direction": "above",
+ "format": "one line of 0s and 1s, read circularly",
+ "id": "orientable-sequence-17",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "max_line": 1048576,
+  "memory_mb": 512
+ },
+ "measure": "period",
+ "not_checked": "the upper-bound side (a proof that nothing better exists, with an exact certificate) is not checked here",
+ "order": 17,
+ "program": "sequences",
+ "record": 63578,
+ "statement_from": "site",
+ "statement_sha256": "7512dd8c2ea3b4c29626d80d61ff52019988b3c9f28e468b6beba55d90a485b8",
+ "test": "orientable",
+ "title": "A longer orientable sequence of order 17"
+}

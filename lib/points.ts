@@ -125,3 +125,12 @@ export const PHYSICS_POINTS_FROM = "2026-12-12";
 export function physicsPoints(p?: { difficulty?: number; utility?: number }): number {
   return pointsV2({ id: "physics:", difficulty: p?.difficulty ?? PHYSICS_DIFFICULTY, kind: "open", fame: p?.utility ?? PHYSICS_UTILITY });
 }
+
+/**
+ * Computer-science answers sent as a file (content/cs/results.json, lib/ledgercore.ts csCredits): the same value and the
+ * same rule as a physics result (owner's decision, 23 Dec 2026, the day the section opened). The day from which records
+ * count, as for physics; null would credit nothing, whatever is recorded. (Its Lean problems are mathematics catalogue
+ * problems, credited as such.)
+ */
+export const CS_POINTS_FROM: string | null = "2026-12-23";
+export const csPoints = () => physicsPoints();

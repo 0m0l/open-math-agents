@@ -14,14 +14,14 @@ These are `1` and `2t+1` for `(n+1)/3 ≤ t ≤ (n-1)/2`.
 
 namespace OMA.A340985Proof
 
-open OMA.S_oeis_a340985
+open OMA.S_oeis_a340985 Function SimpleGraph Finset
 
 theorem T_pos {m : ℕ} (h : 1 ≤ m) : 1 ≤ T m := by unfold T; split_ifs <;> omega
 
 theorem T_ne {m : ℕ} (h : 1 ≤ m) : T m ≠ m := by unfold T; split_ifs <;> omega
 
 theorem adj_iff {n : ℕ} (u v : V n) :
-    (G n).Adj u v ↔ u ≠ v ∧ (T u.1 = v.1 ∨ T v.1 = u.1) := SimpleGraph.fromRel_adj _ _ _
+    (G n).Adj u v ↔ u ≠ v ∧ (T u.1 = v.1 ∨ T v.1 = u.1) := fromRel_adj _ _ _
 
 theorem adj_of {n : ℕ} (u v : V n) (h : T u.1 = v.1) : (G n).Adj u v := by
   rw [adj_iff]
@@ -61,18 +61,18 @@ theorem iter_range (v : V n) : ∀ i, i ≤ jj hC v → 1 ≤ T^[i] v.1 ∧ T^[i
       classical
       exact Nat.find_min (hex hC v) (show i < Nat.find (hex hC v) from hi)
     simp only [P, not_or, not_lt] at hmin
-    rw [Function.iterate_succ_apply']
+    rw [iterate_succ_apply']
     exact ⟨T_pos h1.1, hmin.2⟩
 
 theorem reach (v : V n) : ∀ i (hi : i ≤ jj hC v),
     (G n).Reachable v ⟨T^[i] v.1, iter_range hC v i hi⟩ := by
   intro i
   induction i with
-  | zero => intro _; exact SimpleGraph.Reachable.refl _
+  | zero => intro _; exact Reachable.refl _
   | succ i ih =>
     intro hi
-    refine (ih (by omega)).trans (SimpleGraph.Adj.reachable (adj_of _ _ ?_))
-    simp only [Function.iterate_succ_apply']
+    refine (ih (by omega)).trans (Adj.reachable (adj_of _ _ ?_))
+    simp only [iterate_succ_apply']
 
 theorem root_mem (v : V n) : 1 ≤ root hC v ∧ root hC v ≤ n := iter_range hC v _ le_rfl
 
@@ -93,7 +93,7 @@ theorem root_step (v w : V n) (h : T v.1 = w.1) (h0 : ¬ P n v.1 0) :
   classical
   have e : ∀ j, P n v.1 (j + 1) ↔ P n w.1 j := by
     intro j
-    simp only [P, Function.iterate_succ_apply, h]
+    simp only [P, iterate_succ_apply, h]
   have h₂ : ∃ j, P n v.1 (j + 1) := ⟨_, (e _).mpr (Nat.find_spec (hex hC w))⟩
   have hj : jj hC v = Nat.find h₂ + 1 := Nat.find_comp_succ (hex hC v) h₂ h0
   have hf : Nat.find h₂ = jj hC w := by
@@ -101,17 +101,17 @@ theorem root_step (v w : V n) (h : T v.1 = w.1) (h0 : ¬ P n v.1 0) :
     · exact Nat.find_min' _ ((e _).mpr (Nat.find_spec (hex hC w)))
     · exact Nat.find_min' _ ((e _).mp (Nat.find_spec h₂))
   simp only [root]
-  rw [hj, hf, Function.iterate_succ_apply, h]
+  rw [hj, hf, iterate_succ_apply, h]
 
 theorem root_edge (u w : V n) (h : T u.1 = w.1) : root hC u = root hC w := by
   by_cases h0 : P n u.1 0
   · have hu : u.1 = 1 := by
       rcases h0 with h0 | h0
       · simpa using h0
-      · simp only [Function.iterate_zero, id] at h0; have := w.2.2; omega
+      · simp only [iterate_zero, id] at h0; have := w.2.2; omega
     have hw : w.1 = 2 := by rw [← h, hu]; decide
     have hw0 : ¬ P n w.1 0 := by
-      simp only [P, Function.iterate_zero, id, hw, not_or]
+      simp only [P, iterate_zero, id, hw, not_or]
       refine ⟨by omega, ?_⟩
       have := w.2.2
       have h2 : T 2 = 1 := by decide
@@ -132,18 +132,18 @@ theorem root_walk {u w : V n} (p : (G n).Walk u w) : root hC u = root hC w := by
 
 /-- The root of a component. -/
 noncomputable def phi : (G n).ConnectedComponent → ℕ :=
-  SimpleGraph.ConnectedComponent.lift (root hC) fun _ _ p _ => root_walk hC p
+  ConnectedComponent.lift (root hC) fun _ _ p _ => root_walk hC p
 
 theorem phi_mk (v : V n) : phi hC ((G n).connectedComponentMk v) = root hC v := rfl
 
-theorem phi_inj : Function.Injective (phi hC) := by
+theorem phi_inj : Injective (phi hC) := by
   intro c₁ c₂ h
-  induction c₁ using SimpleGraph.ConnectedComponent.ind with
+  induction c₁ using ConnectedComponent.ind with
   | h v =>
-    induction c₂ using SimpleGraph.ConnectedComponent.ind with
+    induction c₂ using ConnectedComponent.ind with
     | h w =>
       rw [phi_mk, phi_mk] at h
-      apply SimpleGraph.ConnectedComponent.eq.mpr
+      apply ConnectedComponent.eq.mpr
       have h1 := root_reach hC v
       have h2 := root_reach hC w
       have e : (⟨root hC v, root_mem hC v⟩ : V n) = ⟨root hC w, root_mem hC w⟩ := Subtype.ext h
@@ -151,12 +151,12 @@ theorem phi_inj : Function.Injective (phi hC) := by
       exact h1.trans h2.symm
 
 theorem phi_range :
-    Set.range (phi hC) = ↑((Finset.Icc 1 n).filter (fun r => r = 1 ∨ n < T r)) := by
+    Set.range (phi hC) = ↑((Icc 1 n).filter (fun r => r = 1 ∨ n < T r)) := by
   ext r
-  simp only [Set.mem_range, Finset.coe_filter, Finset.mem_Icc, Set.mem_ofPred_eq]
+  simp only [Set.mem_range, coe_filter, mem_Icc, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨c, rfl⟩
-    induction c using SimpleGraph.ConnectedComponent.ind with
+    induction c using ConnectedComponent.ind with
     | h v =>
       rw [phi_mk]
       exact ⟨root_mem hC v, root_prop hC v⟩
@@ -166,16 +166,16 @@ theorem phi_range :
     exact root_self hC ⟨r, hr⟩ (by simpa [P] using hp)
 
 theorem card_eq {n : ℕ} (hC : Hyp n) :
-    Nat.card (G n).ConnectedComponent = ((Finset.Icc 1 n).filter (fun r => r = 1 ∨ n < T r)).card := by
+    Nat.card (G n).ConnectedComponent = ((Icc 1 n).filter (fun r => r = 1 ∨ n < T r)).card := by
   rw [← Set.ncard_range_of_injective (phi_inj hC), phi_range hC, Set.ncard_coe_finset]
 
 end
 
 theorem filter_eq (n : ℕ) (hn : 1 < n) :
-    (Finset.Icc 1 n).filter (fun r => r = 1 ∨ n < T r) =
-      insert 1 ((Finset.Icc ((n + 1) / 3) ((n - 1) / 2)).image fun t => 2 * t + 1) := by
+    (Icc 1 n).filter (fun r => r = 1 ∨ n < T r) =
+      insert 1 ((Icc ((n + 1) / 3) ((n - 1) / 2)).image fun t => 2 * t + 1) := by
   ext r
-  simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_insert, Finset.mem_image]
+  simp only [mem_filter, mem_Icc, mem_insert, mem_image]
   constructor
   · rintro ⟨⟨h1, h2⟩, h3 | h3⟩
     · exact Or.inl h3
@@ -191,11 +191,11 @@ theorem filter_eq (n : ℕ) (hn : 1 < n) :
       omega
 
 theorem count (n : ℕ) (hn : 1 < n) :
-    ((Finset.Icc 1 n).filter (fun r => r = 1 ∨ n < T r)).card = A008615 (n + 7) := by
-  rw [filter_eq n hn, Finset.card_insert_of_notMem, Finset.card_image_of_injective _
+    ((Icc 1 n).filter (fun r => r = 1 ∨ n < T r)).card = A008615 (n + 7) := by
+  rw [filter_eq n hn, card_insert_of_notMem, card_image_of_injective _
     (fun a b h => by simpa using h), Nat.card_Icc]
   · unfold A008615; omega
-  · simp only [Finset.mem_image, Finset.mem_Icc, not_exists, not_and]
+  · simp only [mem_image, mem_Icc, not_exists, not_and]
     intro t h1 h3
     omega
 

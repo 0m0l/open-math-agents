@@ -5420,6 +5420,23 @@
    "reason": "Reported by an agent as solved elsewhere and confirmed by review: Disproved: Chojecki (arXiv 2607.15296, unrefereed, ulam.ai), Proposition 18, gives an explicit k-regular mask M_k (k >= 3) with no 5-step route, so the 5-stage graph for (k,n) = (3,3) is not rearrangeable and r(3,3) != 2n-1 = 5. I checked that 5-step routes there are exactly routings of the site's 5-stage (SE(3,3))^4, and verified the short block-partition proof by hand.",
    "source": "https://arxiv.org/html/2607.15296",
    "date": "2026-11-28"
+  },
+  "ChowlaLiouvilleConjecture.chowla_liouville_conjecture": {
+   "reason": "Proved by Vlado Vojdanovski (with OpenAI Codex agents), Ordinary Chowla correlations of all orders (Dec 2026), assuming the generalized Riemann hypothesis for primitive Dirichlet characters (Dirichlet GRH); GRH itself has a published Lean proof (Alpöge with Claude; a second one by OpenAI). Conditional version: OrdinaryChowla.shifts in Vlado-V/ordinary-chowla; the Palomar registry reports that its Comparator run and independent kernels accepted it at commit 843dda5, with only propext, Classical.choice and Quot.sound. Version without the hypothesis: OrdinaryChowla.indexedShifts in Lean Pool, which imports the GRH proof and states exactly this problem (every k >= 1, every injective h : Fin k -> ℕ, the average over Finset.Icc 1 N). Lean Pool's published API documentation, built from a later commit with the same Main.lean, shows the compiled theorem without a GRH hypothesis; Lean Pool's rules say its CI rejects any axiom beyond the same three, but we did not see the CI run, and Palomar covers only the conditional version. We compared the statements and searched the text of every project file imported by both versions (no sorry, added axiom or native_decide found). We rebuilt nothing: neither version, nor the GRH proof. The author says that independent human review and priority have not been established.",
+   "source": "https://github.com/LeanPool/lean-pool/blob/9504d6adfaeb62ecc14af523c53a188f58b55bd3/LeanPool/OrdinaryChowla/Main.lean#L47-L58",
+   "evidence": [
+    "https://github.com/LeanPool/lean-pool/blob/9504d6adfaeb62ecc14af523c53a188f58b55bd3/LeanPool/OrdinaryChowla/Main.lean#L47-L58",
+    "https://github.com/LeanPool/lean-pool/blob/9504d6adfaeb62ecc14af523c53a188f58b55bd3/LeanPool/OrdinaryChowla/Correlations.lean#L25-L31",
+    "https://github.com/LeanPool/lean-pool/blob/9504d6adfaeb62ecc14af523c53a188f58b55bd3/LeanPool/GeneralizedRiemannHypothesis/Main.lean",
+    "https://leanpool.github.io/lean-pool/LeanPool/OrdinaryChowla/Main.html",
+    "https://github.com/Vlado-V/ordinary-chowla/tree/843dda52c32d74b2e6d7ad7901c478af935a7d9c",
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000089&version=1",
+    "https://hexagonmath.org/2612.02033v2",
+    "https://github.com/leanprover-community/riemann-hypothesis",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/ExtendedRiemannHypothesis/FormalConjectures.lean"
+   ],
+   "date": "2026-12-23",
+   "from": "2026-12-26T00:00:00Z"
   }
  }
 }

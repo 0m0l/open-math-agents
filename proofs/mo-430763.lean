@@ -1,190 +1,140 @@
 import OMAStatements.S_mo_430763
+import Mathlib
 
-/-!
-A counterexample using the positively graded submonoid of ℕ × S₃.
-Write X, U, V for the basis elements of degree one corresponding to the
-identity, a three-cycle, and a transposition. The relation X V U = U² V
-makes X times the commutator of V with U - X equal to U (U - X) V.
-As U and V both have augmentation one, membership of U - X in one
-power of the augmentation ideal implies membership in the next.
--/
-
-namespace GradedAugmentationCounterexample
+namespace OMA.P_mo_430763
 
 open OMA.S_mo_430763
 
-section Augmentation
+private lemma mem_next {M : Type*} [Monoid M] {n : ℕ} {x y : MonoidAlgebra ℤ M}
+    (hx : x ∈ augIdeal M) (hy : y ∈ idealPow (augIdeal M) n) :
+    x * y ∈ idealPow (augIdeal M) (n + 1) :=
+  AddSubgroup.subset_closure ⟨x, hx, y, hy, rfl⟩
 
-variable {M : Type*} [Monoid M]
-
-private noncomputable abbrev augmentation : MonoidAlgebra ℤ M →ₐ[ℤ] ℤ :=
-  MonoidAlgebra.lift ℤ ℤ M (1 : M →* ℤ)
-
-private noncomputable abbrev powers (M : Type*) [Monoid M] (n : ℕ) :
-    AddSubgroup (MonoidAlgebra ℤ M) :=
-  idealPow (augIdeal M) n
-
-private theorem mul_mem_next {n : ℕ} {a b : MonoidAlgebra ℤ M}
-    (ha : a ∈ augIdeal M) (hb : b ∈ powers M n) :
-    a * b ∈ powers M (n + 1) := by
-  change a * b ∈ AddSubgroup.closure
-    {z | ∃ x ∈ augIdeal M, ∃ y ∈ powers M n, z = x * y}
-  exact AddSubgroup.subset_closure ⟨a, ha, b, hb, rfl⟩
-
-private theorem mul_mem_power (a : MonoidAlgebra ℤ M) {n : ℕ}
-    {b : MonoidAlgebra ℤ M} (hb : b ∈ powers M n) :
-    a * b ∈ powers M n := by
-  cases n with
-  | zero => simp [powers, idealPow]
-  | succ n =>
-    change b ∈ AddSubgroup.closure
-      {z | ∃ x ∈ augIdeal M, ∃ y ∈ powers M n, z = x * y} at hb
-    refine AddSubgroup.closure_induction
-      (p := fun z _ => a * z ∈ powers M (n + 1)) ?_ ?_ ?_ ?_ hb
-    · rintro _ ⟨x, hx, y, hy, rfl⟩
-      change augmentation x = 0 at hx
-      rw [← mul_assoc]
-      exact mul_mem_next (show a * x ∈ augIdeal M by
-        change augmentation (a * x) = 0
-        rw [map_mul, hx, mul_zero]) hy
-    · rw [mul_zero]
-      exact (powers M (n + 1)).zero_mem
-    · intro x y _ _ hx hy
-      rw [mul_add]
-      exact (powers M (n + 1)).add_mem hx hy
-    · intro x _ hx
-      rw [mul_neg]
-      exact (powers M (n + 1)).neg_mem hx
-
-private theorem mem_next_mul {a : MonoidAlgebra ℤ M} (ha : a ∈ augIdeal M)
-    {n : ℕ} {b : MonoidAlgebra ℤ M} (hb : b ∈ powers M n) :
-    b * a ∈ powers M (n + 1) := by
-  induction n generalizing b with
-  | zero =>
-    have hba : b * a ∈ augIdeal M := by
-      change augmentation a = 0 at ha
-      change augmentation (b * a) = 0
-      rw [map_mul, ha, mul_zero]
-    simpa only [mul_one] using
-      mul_mem_next hba (show (1 : MonoidAlgebra ℤ M) ∈ powers M 0 by
-        simp [powers, idealPow])
+private lemma mul_right {M : Type*} [Monoid M] (r : MonoidAlgebra ℤ M) (n : ℕ)
+    {x : MonoidAlgebra ℤ M} (hx : x ∈ idealPow (augIdeal M) n) :
+    x * r ∈ idealPow (augIdeal M) n := by
+  induction n generalizing x with
+  | zero => simp [idealPow]
   | succ n ih =>
-    change b ∈ AddSubgroup.closure
-      {z | ∃ x ∈ augIdeal M, ∃ y ∈ powers M n, z = x * y} at hb
+    rw [idealPow] at hx
     refine AddSubgroup.closure_induction
-      (p := fun z _ => z * a ∈ powers M (n + 1 + 1)) ?_ ?_ ?_ ?_ hb
-    · rintro _ ⟨x, hx, y, hy, rfl⟩
+      (p := fun z _ => z * r ∈ idealPow (augIdeal M) (n + 1)) ?_ ?_ ?_ ?_ hx
+    · rintro _ ⟨a, ha, b, hb, rfl⟩
       rw [mul_assoc]
-      exact mul_mem_next hx (ih hy)
-    · rw [zero_mul]
-      exact (powers M (n + 1 + 1)).zero_mem
-    · intro x y _ _ hx hy
+      exact mem_next ha (ih hb)
+    · simp
+    · intro a b _ _ ha hb
       rw [add_mul]
-      exact (powers M (n + 1 + 1)).add_mem hx hy
-    · intro x _ hx
+      exact (idealPow (augIdeal M) (n + 1)).add_mem ha hb
+    · intro a _ ha
       rw [neg_mul]
-      exact (powers M (n + 1 + 1)).neg_mem hx
+      exact (idealPow (augIdeal M) (n + 1)).neg_mem ha
 
-end Augmentation
+private lemma mul_aug {M : Type*} [Monoid M] {r : MonoidAlgebra ℤ M} (hr : r ∈ augIdeal M)
+    (n : ℕ) {x : MonoidAlgebra ℤ M} (hx : x ∈ idealPow (augIdeal M) n) :
+    x * r ∈ idealPow (augIdeal M) (n + 1) := by
+  induction n generalizing x with
+  | zero =>
+    change MonoidAlgebra.lift ℤ ℤ M (1 : M →* ℤ) r = 0 at hr
+    have hxr : x * r ∈ augIdeal M := by
+      change MonoidAlgebra.lift ℤ ℤ M (1 : M →* ℤ) (x * r) = 0
+      simp [hr]
+    simpa only [mul_one] using mem_next hxr
+      (show (1 : MonoidAlgebra ℤ M) ∈ idealPow (augIdeal M) 0 from AddSubgroup.mem_top _)
+  | succ n ih =>
+    rw [idealPow] at hx
+    refine AddSubgroup.closure_induction
+      (p := fun z _ => z * r ∈ idealPow (augIdeal M) (n + 1 + 1)) ?_ ?_ ?_ ?_ hx
+    · rintro _ ⟨a, ha, b, hb, rfl⟩
+      rw [mul_assoc]
+      exact mem_next ha (ih hb)
+    · simp
+    · intro a b _ _ ha hb
+      rw [add_mul]
+      exact (idealPow (augIdeal M) (n + 1 + 1)).add_mem ha hb
+    · intro a _ ha
+      rw [neg_mul]
+      exact (idealPow (augIdeal M) (n + 1 + 1)).neg_mem ha
 
-private def gradedMonoid : Submonoid (Multiplicative ℕ × Equiv.Perm (Fin 3)) where
-  carrier := {a | a.1.toAdd = 0 → a.2 = 1}
+private abbrev GradedPerm := Multiplicative ℕ × Equiv.Perm (Fin 3)
+
+/-- The identity is the only element of degree zero. -/
+private def positiveMonoid : Submonoid GradedPerm where
+  carrier := {x | x.1.toAdd = 0 → x.2 = 1}
   one_mem' := fun _ => rfl
   mul_mem' := by
-    intro a b ha hb h
-    change a.1.toAdd + b.1.toAdd = 0 at h
+    intro a b ha hb hz
+    change a.1.toAdd = 0 → a.2 = 1 at ha
+    change b.1.toAdd = 0 → b.2 = 1 at hb
+    change a.1.toAdd + b.1.toAdd = 0 at hz
     change a.2 * b.2 = 1
-    rw [ha (by omega), hb (by omega), mul_one]
+    obtain ⟨hza, hzb⟩ := Nat.add_eq_zero_iff.mp hz
+    simp [ha hza, hb hzb]
 
-private abbrev G := ↥gradedMonoid
-
-private def degree (a : G) : ℕ := a.val.1.toAdd
-
-private def degreeOne (g : Equiv.Perm (Fin 3)) : G :=
-  ⟨(Multiplicative.ofAdd 1, g), by
-    change (1 : ℕ) = 0 → g = 1
+private def a : positiveMonoid :=
+  ⟨(Multiplicative.ofAdd 1, Equiv.swap 0 1), by
+    intro h
+    change (1 : ℕ) = 0 at h
     omega⟩
 
-private def rotation : Equiv.Perm (Fin 3) := Equiv.swap 0 1 * Equiv.swap 1 2
+private def b : positiveMonoid :=
+  ⟨(Multiplicative.ofAdd 1, Equiv.swap 1 2), by
+    intro h
+    change (1 : ℕ) = 0 at h
+    omega⟩
 
-private def flip : Equiv.Perm (Fin 3) := Equiv.swap 0 1
-
-private theorem gradeOne_comm (g : Equiv.Perm (Fin 3)) :
-    degreeOne 1 * degreeOne g = degreeOne g * degreeOne 1 := by
-  apply Subtype.ext
-  exact Prod.ext rfl (by change 1 * g = g * 1; simp)
-
-private theorem monoid_relation :
-    degreeOne 1 * degreeOne flip * degreeOne rotation =
-      degreeOne rotation * degreeOne rotation * degreeOne flip := by
-  apply Subtype.ext
-  refine Prod.ext rfl ?_
-  change (1 * flip) * rotation = (rotation * rotation) * flip
-  rw [one_mul]
-  ext i
-  fin_cases i <;> decide
-
-private theorem distinct_gradeOne : degreeOne rotation ≠ degreeOne 1 := by
+private lemma a_ne_b : a ≠ b := by
   intro h
-  have he := congrArg (fun a : G => a.val.2 (0 : Fin 3)) h
-  exact (by decide : rotation (0 : Fin 3) ≠ (1 : Equiv.Perm (Fin 3)) 0) he
+  have he := congrArg (fun x : positiveMonoid => x.val.2 (0 : Fin 3)) h
+  exact (by decide : a.val.2 0 ≠ b.val.2 0) he
 
-private theorem counterexample :
-    ∃ p : MonoidAlgebra ℤ G, p ≠ 0 ∧ ∀ n : ℕ, p ∈ powers G n := by
-  let X := MonoidAlgebra.of ℤ G (degreeOne 1)
-  let U := MonoidAlgebra.of ℤ G (degreeOne rotation)
-  let V := MonoidAlgebra.of ℤ G (degreeOne flip)
-  have hXU : X * U = U * X := by
-    simpa only [map_mul] using
-      congrArg (MonoidAlgebra.of ℤ G) (gradeOne_comm rotation)
-  have hXV : X * V = V * X := by
-    simpa only [map_mul] using
-      congrArg (MonoidAlgebra.of ℤ G) (gradeOne_comm flip)
-  have hrel : X * V * U = U * U * V := by
-    simpa only [map_mul] using congrArg (MonoidAlgebra.of ℤ G) monoid_relation
-  have hU : U - 1 ∈ augIdeal G := by
-    change augmentation (U - 1) = 0
-    simp [U, augmentation]
-  have hV : V - 1 ∈ augIdeal G := by
-    change augmentation (V - 1) = 0
-    simp [V, augmentation]
-  refine ⟨U - X, sub_ne_zero.mpr ?_, ?_⟩
-  · intro h
-    exact distinct_gradeOne (MonoidAlgebra.of_injective h)
-  · intro n
-    induction n with
-    | zero => simp [powers, idealPow]
-    | succ n ih =>
-      have hcomm : (V - 1) * (U - X) - (U - X) * (V - 1) ∈ powers G (n + 1) :=
-        (powers G (n + 1)).sub_mem (mul_mem_next hV ih) (mem_next_mul hV ih)
-      have hmul :
-          X * ((V - 1) * (U - X) - (U - X) * (V - 1)) =
-            U * (U - X) * V := by
-        calc
-          _ = X * V * U - X * U * V := by
-            simp only [mul_sub, sub_mul, mul_one, one_mul, ← mul_assoc, ← hXV]
-            abel
-          _ = U * (U - X) * V := by
-            rw [hrel, mul_sub, sub_mul, ← hXU]
-      have hlarge : U * (U - X) * V ∈ powers G (n + 1) :=
-        hmul ▸ mul_mem_power X hcomm
-      have hcorrection :
-          (U - 1) * (U - X) + (U * (U - X)) * (V - 1) ∈ powers G (n + 1) :=
-        (powers G (n + 1)).add_mem (mul_mem_next hU ih)
-          (mem_next_mul hV (mul_mem_power U ih))
-      have hdiff :
-          U * (U - X) * V - ((U - 1) * (U - X) + (U * (U - X)) * (V - 1)) =
-            U - X := by noncomm_ring
-      exact hdiff ▸ (powers G (n + 1)).sub_mem hlarge hcorrection
+private lemma braid : a * b * a = b * a * b := by
+  apply Subtype.ext
+  apply Prod.ext
+  · rfl
+  · ext i
+    fin_cases i <;> decide
 
-end GradedAugmentationCounterexample
+private lemma all_powers_of_braid {M : Type*} [Monoid M] (A B : MonoidAlgebra ℤ M)
+    (hA : MonoidAlgebra.lift ℤ ℤ M (1 : M →* ℤ) A = 1)
+    (hB : MonoidAlgebra.lift ℤ ℤ M (1 : M →* ℤ) B = 1)
+    (hbraid : A * B * A = B * A * B) (n : ℕ) :
+    A - B ∈ idealPow (augIdeal M) n := by
+  let D := A - B
+  have hBA : 1 - B * A ∈ augIdeal M := by
+    change MonoidAlgebra.lift ℤ ℤ M (1 : M →* ℤ) (1 - B * A) = 0
+    simp [hA, hB]
+  have hB₁ : B - 1 ∈ augIdeal M := by
+    change MonoidAlgebra.lift ℤ ℤ M (1 : M →* ℤ) (B - 1) = 0
+    simp [hB]
+  have hD : D =
+      (1 - B * A) * D + ((B - 1) * D - D * (B - 1)) * A := by
+    calc
+      D = D - (A * B * A - B * A * B) := by rw [hbraid, sub_self, sub_zero]
+      _ = _ := by dsimp [D]; noncomm_ring
+  change D ∈ idealPow (augIdeal M) n
+  induction n with
+  | zero => simp [idealPow]
+  | succ n ih =>
+    rw [hD]
+    exact (idealPow (augIdeal M) (n + 1)).add_mem (mem_next hBA ih)
+      (mul_right A (n + 1) ((idealPow (augIdeal M) (n + 1)).sub_mem
+        (mem_next hB₁ ih) (mul_aug hB₁ n ih)))
 
-open GradedAugmentationCounterexample in
+end OMA.P_mo_430763
+
+open OMA.P_mo_430763 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_430763.main) := by
   intro h
-  obtain ⟨p, hp, hall⟩ := counterexample
-  have hzero : ∀ a : G, degree a = 0 → a = 1 := by
-    intro a ha
-    apply Subtype.ext
-    exact Prod.ext (congrArg Multiplicative.ofAdd ha) (a.property ha)
-  exact hp (h G degree rfl (fun _ _ => rfl) hzero p fun n _ => hall n)
+  let A := MonoidAlgebra.of ℤ positiveMonoid a
+  let B := MonoidAlgebra.of ℤ positiveMonoid b
+  have hbraid : A * B * A = B * A * B := by
+    simpa only [map_mul] using congrArg (MonoidAlgebra.of ℤ positiveMonoid) braid
+  have hA : MonoidAlgebra.lift ℤ ℤ positiveMonoid (1 : positiveMonoid →* ℤ) A = 1 := by
+    simp [A]
+  have hB : MonoidAlgebra.lift ℤ ℤ positiveMonoid (1 : positiveMonoid →* ℤ) B = 1 := by
+    simp [B]
+  have hzero := h positiveMonoid (fun x => x.val.1.toAdd) rfl (fun _ _ => rfl)
+    (fun x hx => Subtype.ext (Prod.ext hx (x.property hx)))
+    (A - B) (fun n _ => all_powers_of_braid A B hA hB hbraid n)
+  exact a_ne_b (MonoidAlgebra.of_injective (sub_eq_zero.mp hzero))

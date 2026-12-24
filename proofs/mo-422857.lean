@@ -1,21 +1,23 @@
 import OMAStatements.S_mo_422857
 import Mathlib
+
+open Nat Finset Polynomial
 open scoped BigOperators
 namespace Aux
 noncomputable def P (n : ℕ) (a : ℕ → ℝ) : Polynomial ℝ :=
-  ∑ i ∈ Finset.range (n+1), Polynomial.monomial i (a i)
-lemma ev (n) (a : ℕ → ℝ) (z : ℝ) : (P n a).eval z = ∑ i ∈ Finset.range (n+1), a i * z^i := by
-  simp [P, Polynomial.eval_finset_sum]
+  ∑ i ∈ range (n+1), monomial i (a i)
+lemma ev (n) (a : ℕ → ℝ) (z : ℝ) : (P n a).eval z = ∑ i ∈ range (n+1), a i * z^i := by
+  simp [P, eval_finset_sum]
 lemma co (n) (a : ℕ → ℝ) (i : ℕ) (hi : i ≤ n) : (P n a).coeff i = a i := by
   simp [P, Polynomial.finset_sum_coeff, Polynomial.coeff_monomial, Finset.mem_range, Nat.lt_succ_iff, hi]
 lemma ext (p q : Polynomial ℝ) (h : ∀ z : ℝ, p.eval z = q.eval z) : p = q := by
-  exact Polynomial.funext h
+  exact funext h
 lemma ds (n) (a : ℕ → ℝ → ℝ) (ha : ∀ i, Differentiable ℝ (a i)) (z x : ℝ) :
-  deriv (fun y => ∑ i ∈ Finset.range (n+1), a i y * z^i) x =
-    ∑ i ∈ Finset.range (n+1), deriv (a i) x * z^i := by
-  have H := HasDerivAt.sum (u := Finset.range (n+1)) (fun i _ => (ha i x).hasDerivAt.mul_const (z^i))
-  have eq : (fun y => ∑ i ∈ Finset.range (n+1), a i y * z^i) =
-      ∑ i ∈ Finset.range (n+1), (fun y => a i y * z^i) := by
+  deriv (fun y => ∑ i ∈ range (n+1), a i y * z^i) x =
+    ∑ i ∈ range (n+1), deriv (a i) x * z^i := by
+  have H := HasDerivAt.sum (u := range (n+1)) (fun i _ => (ha i x).hasDerivAt.mul_const (z^i))
+  have eq : (fun y => ∑ i ∈ range (n+1), a i y * z^i) =
+      ∑ i ∈ range (n+1), (fun y => a i y * z^i) := by
     funext y
     simp
   rw [eq]
@@ -28,31 +30,31 @@ theorem OMA.solution : type_of% @OMA.S_mo_422857.main := by
   have dg (i) := (hg i).differentiable (by simp)
   have dh (i) := (hh i).differentiable (by simp)
   have A (i) (hi : i ≤ n) (x : ℝ) : deriv (f i) x = 2 * (g i x - f i x) := by
-    have H : Aux.P n (fun j => deriv (f (n-j)) x) = Polynomial.C 2 *
+    have H : Aux.P n (fun j => deriv (f (n-j)) x) = C 2 *
         (Aux.P n (fun j => g (n-j) x) - Aux.P n (fun j => f (n-j) x)) := by
       apply Aux.ext
       intro z
-      simpa [Aux.ev, Aux.ds n _ (fun j => df (n-j)), Polynomial.eval_mul, Polynomial.eval_sub] using E1 z x
+      simpa [Aux.ev, Aux.ds n _ (fun j => df (n-j)), eval_mul, eval_sub] using E1 z x
     have C := congrArg (fun p : Polynomial ℝ => p.coeff (n-i)) H
     simpa [Polynomial.coeff_C_mul, Polynomial.coeff_sub, Aux.co, Nat.sub_le, Nat.sub_sub_self hi] using C
   have B (i) (hi : i < n) (x : ℝ) : deriv (g (i+1)) x = (4*u x - deriv (deriv u) x) * f i x - h i x := by
-    have H : Polynomial.X * Aux.P n (fun j => deriv (g (n-j)) x) =
-      Polynomial.C (4*u x - deriv (deriv u) x) * Aux.P n (fun j => f (n-j) x) - Aux.P n (fun j => h (n-j) x) := by
+    have H : X * Aux.P n (fun j => deriv (g (n-j)) x) =
+      C (4*u x - deriv (deriv u) x) * Aux.P n (fun j => f (n-j) x) - Aux.P n (fun j => h (n-j) x) := by
       apply Aux.ext
       intro z
-      simpa [Aux.ev, Aux.ds n _ (fun j => dg (n-j)), Polynomial.eval_mul, Polynomial.eval_sub] using E2 z x
+      simpa [Aux.ev, Aux.ds n _ (fun j => dg (n-j)), eval_mul, eval_sub] using E2 z x
     have C := congrArg (fun p : Polynomial ℝ => p.coeff (n-i)) H
     have hn : n-i = (n-i-1)+1 := by omega
-    rw [hn, Polynomial.coeff_X_mul] at C
+    rw [hn, coeff_X_mul] at C
     rw [Aux.co n _ (n-i-1) (by omega)] at C
     have hidx : n - (n-i-1) = i+1 := by omega
     simpa only [← hn, Polynomial.coeff_sub, Polynomial.coeff_C_mul, Aux.co n _ _ (Nat.sub_le _ _), hidx, Nat.sub_sub_self (Nat.le_of_lt hi)] using C
   have C (i) (hi : i ≤ n) (x : ℝ) : deriv (h i) x = 2*h i x - 2*(4*u x - deriv (deriv u) x)*g i x := by
-    have H : Aux.P n (fun j => deriv (h (n-j)) x) = Polynomial.C 2 * Aux.P n (fun j => h (n-j) x) -
-      Polynomial.C (2*(4*u x - deriv (deriv u) x)) * Aux.P n (fun j => g (n-j) x) := by
+    have H : Aux.P n (fun j => deriv (h (n-j)) x) = C 2 * Aux.P n (fun j => h (n-j) x) -
+      C (2*(4*u x - deriv (deriv u) x)) * Aux.P n (fun j => g (n-j) x) := by
       apply Aux.ext
       intro z
-      simpa [Aux.ev, Aux.ds n _ (fun j => dh (n-j)), Polynomial.eval_mul, Polynomial.eval_sub] using E3 z x
+      simpa [Aux.ev, Aux.ds n _ (fun j => dh (n-j)), eval_mul, eval_sub] using E3 z x
     have D := congrArg (fun p : Polynomial ℝ => p.coeff (n-i)) H
     simpa only [Polynomial.coeff_C_mul, Polynomial.coeff_sub, Aux.co n _ _ (Nat.sub_le _ _), Nat.sub_sub_self hi] using D
   intro l hl hln x

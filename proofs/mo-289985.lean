@@ -1,11 +1,5 @@
 import OMAStatements.S_mo_289985
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.LinearCombination
+import Mathlib
 
 open OMA.S_mo_289985 Mathlib.Tactic Polynomial Complex
 

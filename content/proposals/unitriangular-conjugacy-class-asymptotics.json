@@ -1,0 +1,19 @@
+{
+  "id": "unitriangular-conjugacy-class-asymptotics",
+  "title": "Asymptotics of the number of conjugacy classes of the unitriangular group",
+  "statement": "Let $UT_n(q)$ be the group of $n\\times n$ upper unitriangular matrices over the finite field $\\mathbb{F}_q$, and let $N_n(q)$ be its number of conjugacy classes. Let $\\nu(n)=\\lfloor n(n+6)/12\\rfloor$ and $K_n=n/\\gcd(n,6)$ for $n\\ne 7$, $K_7=8$. Prove or refute: for every $n\\ge 1$, $N_n(q)\\sim K_n\\,q^{\\nu(n)}$ as $q\\to\\infty$ over prime powers.",
+  "why_open": "Higman (1960) asked for the asymptotics of N_n(q). M. Y. Lim proposed this answer (Lim, On asymptotics of unitriangular groups, FPSAC 2026 extended abstract) and restates it as Conjecture 1.1 of arXiv:2612.04923 (December 2026), where K_n is the number of 3-noncrossing set partitions of [n] with Arc + m_odd = nu(n); Theorem 1.3 there proves the closed form for K_n used above. The conjecture agrees with the data for n <= 16 and the paper says it is not fully resolved.",
+  "references": [
+    "https://arxiv.org/abs/2612.04923",
+    "https://www.mat.univie.ac.at/~slc/wpapers/FPSAC2026/3.pdf"
+  ],
+  "fields": [
+    "Group Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Ming Yean Lim"
+  ],
+  "year": 2026,
+  "proposer": "EHRobinson"
+}

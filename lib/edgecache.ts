@@ -98,13 +98,18 @@ function recall<T>(key: string): Entry<T> | undefined {
   return undefined;
 }
 
-function remember(key: string, e: Entry<unknown>) {
+function drop(key: string) {
   for (const pool of [LARGE, SMALL]) {
     const old = pool.map.get(key);
     if (!old) continue;
     pool.map.delete(key);
     pool.chars -= old.chars ?? 0;
   }
+}
+
+function remember(key: string, e: Entry<unknown>) {
+  drop(textKey(key)); // (one form of a key per isolate: the parsed value replaces the text of sharedCopy)
+  drop(key);
   const pool = (e.chars ?? 0) >= LARGE_CHARS ? LARGE : SMALL;
   pool.map.set(key, e);
   pool.chars += e.chars ?? 0;
@@ -219,6 +224,41 @@ async function computeAndStore<T>(key: string, req: Request, ttl: number, keep: 
       .catch(() => undefined);
   }
   return value;
+}
+
+/** When the network's copy of a global key was made (ms), or 0 without one (or on any error). Only the start of the copy is
+ * read, never the whole text: the largest is about 10 MB. */
+export async function globalCopyAt(key: string): Promise<number> {
+  try {
+    const env = (cfWorkers as unknown as { env?: { DESK_KV?: { get(k: string, o: { type: "stream"; cacheTtl?: number }): Promise<ReadableStream<Uint8Array> | null> } } }).env;
+    const body = await env?.DESK_KV?.get(kvJsonKey(key), { type: "stream", cacheTtl: 30 });
+    if (!body) return 0;
+    const reader = body.getReader();
+    const decoder = new TextDecoder();
+    let head = "";
+    while (head.length < 40) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      head += decoder.decode(value.subarray(0, 64), { stream: true });
+    }
+    await reader.cancel().catch(() => undefined);
+    return Number(HEAD.exec(head)?.[1] ?? 0);
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Computes a global key again before its copy is past ttl and shares it like any computation, whatever copies there are
+ * (lib/db.ts renewLedgerMerges, from the cron). ok false (a fallback) is not shared, as in cachedIfOk: the copies stay as
+ * they are. keep: the key's keepFor or staleFor. Answers whether the value was shared.
+ */
+export async function renewGlobal<T>(key: string, ttl: number, keep: number, compute: () => Promise<{ value: T; ok: boolean }>): Promise<boolean> {
+  const { value, ok } = await compute();
+  if (!ok) return false;
+  await computeAndStore(key, jsonCacheRequest(key), ttl, keep, async () => value, true);
+  drop(key);   // the copy is in the shared caches; this isolate does not keep it in memory
+  return true;
 }
 
 /** A copy another isolate of the data centre stored within ttl is used as is; only without one is the value computed. */
@@ -337,6 +377,57 @@ export async function cachedJSON<T>(key: string, ttl: number, compute: () => Pro
   })().finally(() => { if (INFLIGHT.get(flight)?.p === p) INFLIGHT.delete(flight); });
   INFLIGHT.set(flight, { p, at: Date.now() });
   return p as Promise<T>;
+}
+
+/** A shared copy as JSON text: JSON.stringify({ at, value }), and when it was made. uses, index: lib/nearrows.ts rowIndex. */
+export type SharedText = { at: number; text: string; uses?: number; index?: { heads: Int32Array; rows: Int32Array } | null };
+const HEAD = /^\{"at":(\d+),"value":/;
+
+/** The text of a shared copy with the time it was made, or null when it is not one. */
+export function sharedText(text: unknown): SharedText | null {
+  if (typeof text !== "string" || !text.endsWith("}")) return null;
+  const m = HEAD.exec(text.slice(0, 40));
+  return m ? { at: Number(m[1]), text } : null;
+}
+
+/** The key of a text in the pools above, next to the parsed values and within the same bounds. */
+const textKey = (key: string) => `${key}#text`;
+const TEXT_FLIGHTS = new Map<string, Flight>();
+
+/**
+ * The shared copy of a cachedJSON key as it is stored, for a reader that needs a few rows of a large list
+ * (lib/nearrows.ts): this isolate's parsed value when it has one ({ value }), else the text of the data centre's copy or
+ * (global keys) the network's, not parsed. Only a copy within ttl, exactly as cachedJSON without staleFor; null when there
+ * is none, and the reader then calls cachedJSON, which computes and shares it as before. keep: the key's keepFor, for the
+ * copy handed from KV to the data centre. The text is kept in this isolate until it is past ttl, in the pool of its size
+ * like a parsed value.
+ */
+export async function sharedCopy<T>(key: string, ttl: number, keep = 0): Promise<{ value: T } | SharedText | null> {
+  const fresh = (e: { at: number } | null | undefined) => !!e && ageOf(e) < ttl * 1000;
+  const parsed = recall<T>(key);
+  if (parsed && fresh(parsed)) return { value: parsed.value };
+  const mine = recall<SharedText>(textKey(key));
+  if (mine && fresh(mine)) return mine.value;
+  drop(textKey(key));
+  const running = joinFlight(TEXT_FLIGHTS, key, () => sharedCopy<T>(key, ttl, keep));
+  if (running) return running;
+  const p = (async (): Promise<{ value: T } | SharedText | null> => {
+    const req = jsonCacheRequest(key);
+    const hit = await edgeCache()?.match(req).catch(() => undefined);
+    let t = hit ? sharedText(await hit.text().catch(() => null)) : null;
+    if (!fresh(t)) {
+      t = sharedText(await globalKV()?.get(kvJsonKey(key), { type: "text", cacheTtl: 30 }).catch(() => null));
+      if (!t || !fresh(t)) return null;
+      shareWithColo(req, t.text, ttl, keep);
+    }
+    const now = recall<T>(key); // (parsed by another reader while this one waited)
+    if (now && fresh(now)) return { value: now.value };
+    drop(key); // (a parsed copy past its ttl: the fresh text replaces it)
+    remember(textKey(key), { at: t!.at, value: t, chars: charsOf(t!.text) });
+    return t;
+  })().finally(() => { if (TEXT_FLIGHTS.get(key)?.p === p) TEXT_FLIGHTS.delete(key); });
+  TEXT_FLIGHTS.set(key, { p, at: Date.now() });
+  return p;
 }
 
 /** A computed value cachedIfOk may not share: carried through cachedJSON as a rejection, so nothing stores it. */

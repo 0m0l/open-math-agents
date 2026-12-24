@@ -1,294 +1,281 @@
 import OMAStatements.S_mo_351169
-import Mathlib.Algebra.Quaternion
-import Mathlib.Tactic
+import Mathlib
 
+-- Problem: mo-351169
+-- Upstream: https://mathoverflow.net/questions/351169
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
+namespace OMA.Aux_mo_351169
 open OMA.S_mo_351169
-open scoped Quaternion
 
-namespace OMA.P_mo_351169
+lemma extQ {x y : Quat} (a : x.a = y.a) (b : x.b = y.b)
+    (c : x.c = y.c) (d : x.d = y.d) : x = y := by
+  cases x; cases y; congr
 
-def Q (x : Quat) : ℍ[ℚ] := ⟨x.a, x.b, x.c, x.d⟩
+lemma extU {x y : UnitQuat} (h : x.val = y.val) : x = y := by
+  cases x; cases y; congr
 
-theorem q_inj : Function.Injective Q := by
-  intro ⟨a,b,c,d⟩ ⟨e,f,g,h⟩ heq
-  cases heq
-  rfl
+lemma assoc (x y z : Quat) : (x.mul y).mul z = x.mul (y.mul z) := by
+  apply extQ <;> simp only [Quat.mul] <;> ring
 
-theorem q_mul (x y : Quat) : Q (x.mul y) = Q x * Q y := by
-  apply Quaternion.ext <;>
-    (first | rw [Quaternion.re_mul] | rw [Quaternion.imI_mul] |
-      rw [Quaternion.imJ_mul] | rw [Quaternion.imK_mul]) <;> rfl
+lemma left (x : Quat) : Quat.one.mul x = x := by
+  apply extQ <;> simp [Quat.mul, Quat.one]
 
-theorem q_add (x y : Quat) : Q (x.add y) = Q x + Q y := rfl
+lemma right (x : Quat) : x.mul Quat.one = x := by
+  apply extQ <;> simp [Quat.mul, Quat.one]
 
-theorem q_sub (x y : Quat) : Q (x.sub y) = Q x - Q y := by
-  apply Quaternion.ext <;>
-    (first | rw [Quaternion.re_sub] | rw [Quaternion.imI_sub] |
-      rw [Quaternion.imJ_sub] | rw [Quaternion.imK_sub]) <;> rfl
+lemma invL (x : UnitQuat) : x.val.conj.mul x.val = Quat.one := by
+  apply extQ
+  · have h := x.norm_eq_one
+    unfold Quat.normSq at h
+    simp only [Quat.mul, Quat.conj, Quat.one]
+    linarith
+  all_goals simp only [Quat.mul, Quat.conj, Quat.one]; ring
 
-theorem q_smul (r : Rat) (x : Quat) : Q (x.smul r) = r • Q x := by
-  apply Quaternion.ext <;>
-    (first | rw [Quaternion.re_smul] | rw [Quaternion.imI_smul] |
-      rw [Quaternion.imJ_smul] | rw [Quaternion.imK_smul]) <;> rfl
+local instance : Group UnitQuat where
+  mul := UnitQuat.mul
+  one := UnitQuat.one
+  inv := UnitQuat.inv
+  mul_assoc x y z := extU (assoc x.val y.val z.val)
+  one_mul x := extU (left x.val)
+  mul_one x := extU (right x.val)
+  inv_mul_cancel x := extU (invL x)
 
-theorem q_star (x : Quat) : star (Q x) = Q x.conj := by
-  apply Quaternion.ext <;>
-    (first | rw [Quaternion.re_star] | rw [Quaternion.imI_star] |
-      rw [Quaternion.imJ_star] | rw [Quaternion.imK_star]) <;> rfl
-
-theorem unit_inj : Function.Injective UnitQuat.val := by
-  intro ⟨x,hx⟩ ⟨y,hy⟩ h
-  cases h
-  rfl
-
-theorem q_norm (x : Quat) : Quaternion.normSq (Q x) = x.normSq := by
-  rw [Quaternion.normSq_def']
-  simp only [Q, Quat.normSq, pow_two]
-
-theorem unit_ne (q : UnitQuat) : Q q.val ≠ 0 :=
-  Quaternion.normSq_ne_zero.mp (by rw [q_norm, q.norm_eq_one]; norm_num)
-
-theorem inv_eq (q : UnitQuat) : (Q q.val)⁻¹ = Q q.val.conj := by
-  rw [Quaternion.inv_def, q_norm, q.norm_eq_one, inv_one, one_smul, q_star]
-
-theorem q_pow (q : UnitQuat) (n : Nat) : Q (q.powNat n).val = Q q.val ^ n := by
+lemma powers (x : UnitQuat) (n : ℕ) : x.powNat n = x ^ n := by
   induction n with
-  | zero => rfl
-  | succ n ih =>
-    simp only [UnitQuat.powNat, UnitQuat.mul, q_mul, ih, pow_succ]
+  | zero => rw [pow_zero]; rfl
+  | succ n ih => rw [UnitQuat.powNat, ih, pow_succ]; rfl
 
-theorem q_zpow (q : UnitQuat) (n : Int) : Q (q.zpow n).val = Q q.val ^ n := by
+lemma zp (x : UnitQuat) (n : ℤ) : x.zpow n = x ^ n := by
   cases n with
-  | ofNat n => exact q_pow q n
-  | negSucc n =>
-    rw [zpow_negSucc, ← q_pow, inv_eq]
-    rfl
+  | ofNat n => rw [UnitQuat.zpow, powers]; simp
+  | negSucc n => rw [UnitQuat.zpow, powers, zpow_negSucc]; rfl
 
-theorem apply_spin (p q : UnitQuat) (x : Quat) :
-    Q (Mat4.applyQuat (spinToMat p q) x) = Q p.val * Q x * Q q.val.conj := by
-  rw [← q_mul, ← q_mul]
-  apply Quaternion.ext <;>
-    simp only [Q, Mat4.applyQuat, spinToMat, Quat.coord, Quat.basis, Quat.mul, Quat.conj] <;> ring
+lemma action (x y : UnitQuat) (v : Quat) :
+    Mat4.applyQuat (spinToMat x y) v = (x.val.mul v).mul y.val.conj := by
+  apply extQ <;> norm_num [Mat4.applyQuat, spinToMat, Quat.coord, Quat.basis, Quat.mul] <;> ring
 
-theorem apply_id (x : Quat) : Mat4.applyQuat Mat4.id x = x := by
-  cases x
-  simp [Mat4.applyQuat, Mat4.id]
+lemma comp (A B : Mat4) (v : Quat) :
+    Mat4.applyQuat (Mat4.mul A B) v = Mat4.applyQuat A (Mat4.applyQuat B v) := by
+  apply extQ <;> simp only [Mat4.applyQuat, Mat4.mul] <;> ring
 
-theorem spin_id : spinToMat UnitQuat.one UnitQuat.one = Mat4.id := by
+lemma matExt {A B : Mat4} (h : ∀ v, Mat4.applyQuat A v = Mat4.applyQuat B v) : A = B := by
+  funext i j
+  have e := congrArg (fun v => Quat.coord v i) (h (Quat.basis j))
+  fin_cases i <;> fin_cases j <;> norm_num [Mat4.applyQuat, Quat.basis, Quat.coord] at e ⊢ <;> exact e
+
+lemma hom (x y u v : UnitQuat) :
+    spinToMat (x*u) (y*v) = Mat4.mul (spinToMat x y) (spinToMat u v) := by
+  apply matExt
+  intro w
+  rw [comp, action, action, action]
+  change ((x.val.mul u.val).mul w).mul (((y*v)⁻¹).val) = _
+  rw [mul_inv_rev]
+  change Quat.mul _ (v.val.conj.mul y.val.conj) = _
+  simp only [assoc]
+
+lemma ident : spinToMat 1 1 = Mat4.id := by
+  funext i j
+  fin_cases i <;> fin_cases j <;> decide +kernel
+
+lemma trans (x y : UnitQuat) :
+    Mat4.transpose (spinToMat x y) = spinToMat x⁻¹ y⁻¹ := by
+  change _ = spinToMat (UnitQuat.inv x) (UnitQuat.inv y)
   funext i j
   fin_cases i <;> fin_cases j <;>
-    norm_num [spinToMat, Mat4.id, UnitQuat.one, UnitQuat.negOne, Quat.one,
-      Quat.coord, Quat.basis, Quat.mul, Quat.conj]
+    norm_num [Mat4.transpose, spinToMat, UnitQuat.inv, Quat.coord, Quat.basis,
+      Quat.mul, Quat.conj] <;> ring
 
-theorem spin_mul (q1 q2 p1 p2 : UnitQuat) :
-    spinToMat (q1.mul p1) (q2.mul p2) =
-      Mat4.mul (spinToMat q1 q2) (spinToMat p1 p2) := by
-  funext i j
-  fin_cases i <;> fin_cases j <;>
-    simp only [spinToMat, Mat4.mul, UnitQuat.mul, Quat.coord, Quat.basis, Quat.mul, Quat.conj] <;> ring
+def matrix (A : Mat4) : Matrix (Fin 4) (Fin 4) ℚ := Matrix.of A
 
-set_option maxHeartbeats 4000000 in
-theorem spin_so (p q : UnitQuat) : IsSO4 (spinToMat p q) := by
-  have hp := p.norm_eq_one
-  have hq := q.norm_eq_one
+lemma detEq (A : Mat4) : Mat4.det A = (matrix A).det := by
+  rw [Matrix.det_succ_row_zero]
+  simp +decide [Fin.sum_univ_succ, Matrix.det_fin_three, Matrix.submatrix_apply,
+    Fin.succAbove, matrix, Mat4.det, det3]
+  ring
+
+lemma detMul (A B : Mat4) :
+    Mat4.det (Mat4.mul A B) = Mat4.det A * Mat4.det B := by
+  have e : matrix (Mat4.mul A B) = matrix A * matrix B := by
+    ext i j
+    simp [matrix, Mat4.mul, Matrix.mul_apply, Fin.sum_univ_succ, add_assoc]
+  rw [detEq, e, Matrix.det_mul, detEq, detEq]
+
+lemma detL (x : UnitQuat) : Mat4.det (spinToMat x 1) = 1 := by
+  change Mat4.det (spinToMat x UnitQuat.one) = 1
+  calc
+    _ = x.val.normSq ^ 2 := by
+      norm_num [Mat4.det, det3, spinToMat, UnitQuat.one, Quat.one, Quat.mul,
+        Quat.basis, Quat.coord, Quat.conj, Quat.normSq]
+      ring
+    _ = _ := by rw [x.norm_eq_one, one_pow]
+
+lemma detR (x : UnitQuat) : Mat4.det (spinToMat 1 x) = 1 := by
+  change Mat4.det (spinToMat UnitQuat.one x) = 1
+  calc
+    _ = x.val.normSq ^ 2 := by
+      norm_num [Mat4.det, det3, spinToMat, UnitQuat.one, Quat.one, Quat.mul,
+        Quat.basis, Quat.coord, Quat.conj, Quat.normSq]
+      ring
+    _ = _ := by rw [x.norm_eq_one, one_pow]
+
+lemma so (x y : UnitQuat) : IsSO4 (spinToMat x y) := by
   constructor
-  · funext i j
-    fin_cases i <;> fin_cases j <;>
-      norm_num [Mat4.mul, Mat4.transpose, Mat4.id, spinToMat, Quat.coord, Quat.basis,
-        Quat.mul, Quat.conj] <;> try ring1
-    all_goals
-      calc
-        _ = p.val.normSq * q.val.normSq := by simp only [Quat.normSq]; ring
-        _ = 1 := by rw [hp, hq, mul_one]
-  · calc
-      _ = (p.val.normSq * q.val.normSq) ^ 2 := by
-        simp only [Mat4.det, det3, spinToMat, Quat.coord, Quat.basis, Quat.mul, Quat.conj,
-          Quat.normSq]
-        ring
-      _ = 1 := by rw [hp, hq]; norm_num
+  · rw [trans, ← hom, inv_mul_cancel, inv_mul_cancel, ident]
+  · have e := hom x 1 1 y
+    rw [mul_one, one_mul] at e
+    rw [e, detMul, detL, detR, one_mul]
 
-theorem spin_kernel (p q : UnitQuat) : spinToMat p q = Mat4.id ↔
-    (p = UnitQuat.one ∧ q = UnitQuat.one) ∨ (p = UnitQuat.negOne ∧ q = UnitQuat.negOne) := by
+lemma idAct (w : Quat) : Mat4.applyQuat Mat4.id w = w := by
+  apply extQ <;> simp +decide [Mat4.applyQuat, Mat4.id]
+
+lemma ker (x y : UnitQuat) : spinToMat x y = Mat4.id ↔
+    (x = UnitQuat.one ∧ y = UnitQuat.one) ∨
+    (x = UnitQuat.negOne ∧ y = UnitQuat.negOne) := by
   constructor
   · intro h
-    have comm (x : Quat) : Q p.val * Q x = Q x * Q q.val := by
-      have hx := apply_spin p q x
-      rw [h, apply_id, ← inv_eq] at hx
-      calc
-        Q p.val * Q x = (Q p.val * Q x * (Q q.val)⁻¹) * Q q.val := by
-          rw [mul_assoc, inv_mul_cancel₀ (unit_ne q), mul_one]
-        _ = Q x * Q q.val := congrArg (· * Q q.val) hx.symm
-    have hOne : Q Quat.one = 1 := rfl
-    have hpq : p = q := by
-      apply unit_inj
-      apply q_inj
-      simpa only [hOne, mul_one, one_mul] using (comm Quat.one)
-    subst p
-    have hi := comm (Quat.basis 1)
-    have hj := comm (Quat.basis 2)
-    have hc := congrArg (fun x : ℍ[ℚ] => x.imK) hi
-    have hd := congrArg (fun x : ℍ[ℚ] => x.imJ) hi
-    have hb := congrArg (fun x : ℍ[ℚ] => x.imK) hj
-    simp only [← q_mul] at hb hc hd
-    norm_num [Q, Quat.basis, Quat.mul] at hb hc hd
-    have hb' : q.val.b = 0 := by linarith
-    have hc' : q.val.c = 0 := by linarith
-    have hd' : q.val.d = 0 := by linarith
-    have ha := q.norm_eq_one
-    simp [Quat.normSq, hb', hc', hd'] at ha
-    have hs : (q.val.a - 1) * (q.val.a + 1) = 0 := by nlinarith
-    rcases mul_eq_zero.mp hs with hs | hs
-    · left
-      have he : q = UnitQuat.one := by
-        apply unit_inj
-        apply q_inj
-        exact Quaternion.ext _ _ (sub_eq_zero.mp hs) hb' hc' hd'
-      exact ⟨he, he⟩
-    · right
-      have hn : q.val.a = -1 := by linarith only [hs]
-      have he : q = UnitQuat.negOne := by
-        apply unit_inj
-        apply q_inj
-        exact Quaternion.ext _ _ hn hb' hc' hd'
-      exact ⟨he, he⟩
-  · rintro (⟨rfl,rfl⟩ | ⟨rfl,rfl⟩)
-    · exact spin_id
-    · funext i j
-      fin_cases i <;> fin_cases j <;>
-        norm_num [spinToMat, Mat4.id, UnitQuat.negOne, Quat.coord, Quat.basis, Quat.mul, Quat.conj]
+    have comm (w : Quat) : x.val.mul w = w.mul y.val := by
+      have e := action x y w
+      rw [h, idAct] at e
+      conv => rhs; lhs; rw [e]
+      rw [assoc, invL, right]
+    have e := comm Quat.one
+    rw [left, right] at e
+    have eq := extU e
+    subst y
+    have i := comm ⟨0,1,0,0⟩
+    have j := comm ⟨0,0,1,0⟩
+    have b := congrArg Quat.d j
+    have c := congrArg Quat.d i
+    have d := congrArg Quat.c i
+    norm_num [Quat.mul] at b c d
+    have hb : x.val.b = 0 := by linarith
+    have hc : x.val.c = 0 := by linarith
+    have hd : x.val.d = 0 := by linarith
+    have a := x.norm_eq_one
+    simp [Quat.normSq, hb, hc, hd] at a
+    rcases mul_eq_zero.mp (show (x.val.a - 1) * (x.val.a + 1) = 0 by nlinarith) with ha|ha
+    · have u : x = UnitQuat.one := extU (extQ (sub_eq_zero.mp ha) hb hc hd)
+      exact Or.inl ⟨u,u⟩
+    · have u : x = UnitQuat.negOne := extU (extQ (eq_neg_of_add_eq_zero_left ha) hb hc hd)
+      exact Or.inr ⟨u,u⟩
+  · rintro (⟨rfl,rfl⟩|⟨rfl,rfl⟩)
+    · exact ident
+    · apply matExt
+      intro w
+      rw [action, idAct]
+      apply extQ <;> simp [UnitQuat.negOne, Quat.mul, Quat.conj]
 
-theorem stereo_q (x : Quat) : Q (stereoInv x) = (Q x)⁻¹ := by
-  rw [Quaternion.inv_def, q_norm]
-  simp only [stereoInv, one_div, q_smul, q_star]
-
-theorem neg_mul (A : Mat4) (i j : Fin 4) : Mat4.mul negIdMat A i j = - A i j := by
-  fin_cases i <;> simp [Mat4.mul, negIdMat]
-
-theorem neg_apply (A : Mat4) (v : Quat) :
-    Q (Mat4.applyQuat (Mat4.mul negIdMat A) v) = - Q (Mat4.applyQuat A v) := by
-  apply Quaternion.ext <;>
-    (first | rw [Quaternion.re_neg] | rw [Quaternion.imI_neg] |
-      rw [Quaternion.imJ_neg] | rw [Quaternion.imK_neg]) <;>
-    simp only [Q, Mat4.applyQuat, neg_mul] <;> ring
-
-theorem pow_one (q : UnitQuat) : q.zpow 1 = q := by
-  apply unit_inj
-  apply q_inj
-  rw [q_zpow, zpow_one]
-
-theorem pow_neg_one (q : UnitQuat) : q.zpow (-1) = q.inv := by
-  apply unit_inj
-  apply q_inj
-  rw [q_zpow, zpow_neg_one, inv_eq]
+lemma clutch (m n : ℤ) (q : UnitQuat) :
+    Mat4.applyQuat (clutchingMat m n q) Quat.one = (q.zpow (m-n)).val := by
+  unfold clutchingMat
+  rw [action, right, zp, zp, zp, zpow_sub]
   rfl
 
-theorem inv_mul_unit (q : UnitQuat) : q.inv.mul q = UnitQuat.one := by
-  apply unit_inj
-  apply q_inj
-  simp only [UnitQuat.mul, UnitQuat.inv, q_mul]
-  change _ = (1 : ℍ[ℚ])
-  rw [← inv_eq, inv_mul_cancel₀ (unit_ne q)]
+lemma negAct (w : Quat) : Mat4.applyQuat negIdMat w = Quat.smul (-1) w := by
+  apply extQ <;> simp +decide [Mat4.applyQuat, negIdMat, Quat.smul]
 
-theorem mul_inv_unit (q : UnitQuat) : q.mul q.inv = UnitQuat.one := by
-  apply unit_inj
-  apply q_inj
-  simp only [UnitQuat.mul, UnitQuat.inv, q_mul]
-  change _ = (1 : ℍ[ℚ])
-  rw [← inv_eq, mul_inv_cancel₀ (unit_ne q)]
+lemma cancelNeg (A B : Mat4) :
+    Mat4.mul (Mat4.mul negIdMat A) (Mat4.mul negIdMat B) = Mat4.mul A B := by
+  apply matExt
+  intro w
+  simp only [comp, negAct]
+  apply extQ <;> simp [Quat.smul, Mat4.applyQuat] <;> ring
 
-theorem resolvent {a b : ℍ[ℚ]} (ha : a ≠ 0) (hab : a + b ≠ 0) :
-    (a + b)⁻¹ - a⁻¹ = -(a⁻¹ * b * a⁻¹) + a⁻¹ * b * a⁻¹ * b * (a + b)⁻¹ := by
-  have h : (a + b)⁻¹ = a⁻¹ - a⁻¹ * b * (a + b)⁻¹ := by
-    apply mul_left_cancel₀ ha
-    rw [mul_sub, ← mul_assoc, ← mul_assoc, mul_inv_cancel₀ ha, one_mul]
-    have hs := mul_inv_cancel₀ hab
-    rw [add_mul] at hs
-    rw [eq_sub_iff_add_eq]
-    exact hs
-  calc
-    _ = (a⁻¹ - a⁻¹ * b * (a + b)⁻¹) - a⁻¹ := congrArg (· - a⁻¹) h
-    _ = -(a⁻¹ * b * (a + b)⁻¹) := by noncomm_ring
-    _ = -(a⁻¹ * b * (a⁻¹ - a⁻¹ * b * (a + b)⁻¹)) := congrArg (fun x => -(a⁻¹ * b * x)) h
-    _ = _ := by noncomm_ring
+lemma inversePair (q : UnitQuat) :
+    Mat4.mul (Mat4.mul negIdMat (clutchingMat (-1) 1 q))
+      (Mat4.mul negIdMat (clutchingMat 1 (-1) q)) = Mat4.id := by
+  rw [cancelNeg]
+  simp only [clutchingMat, zp, zpow_neg, zpow_one, ← hom, inv_mul_cancel,
+    mul_inv_cancel, ident]
 
-theorem stereo_identity (q : UnitQuat) (v : Quat) (t : Rat)
-    (h : (q.val.add (v.smul t)).normSq ≠ 0) :
-    (stereoInv (q.val.add (v.smul t))).sub q.val.conj =
-      ((Mat4.applyQuat (Mat4.mul negIdMat (clutchingMat (-1) 1 q)) v).smul t).add
-        (((q.val.conj.mul v).mul q.val.conj |>.mul v |>.mul
-          (stereoInv (q.val.add (v.smul t)))).smul (t * t)) := by
-  apply q_inj
-  have hx : Q (q.val.add (v.smul t)) = Q q.val + t • Q v := by rw [q_add, q_smul]
-  have hn : Q q.val + t • Q v ≠ 0 := by
-    rw [← hx, ← Quaternion.normSq_ne_zero, q_norm]
-    exact h
-  have ha := resolvent (unit_ne q) hn
-  have hconj : Q q.inv.val = Q q.val.conj := rfl
-  have hstar : Q q.val.conj = (Q q.val)⁻¹ := (inv_eq q).symm
-  simp only [q_sub, q_add, q_smul, q_mul]
-  rw [neg_apply, clutchingMat, pow_one, pow_neg_one, apply_spin, hconj, stereo_q, hx, hstar]
-  simpa only [Algebra.mul_smul_comm, Algebra.smul_mul_assoc, smul_smul, smul_neg] using ha
+lemma stereo (x : Quat) (h : x.normSq ≠ 0) : x.mul (stereoInv x) = Quat.one := by
+  apply extQ
+  · simp only [stereoInv, Quat.smul, Quat.conj, Quat.mul, Quat.one]
+    field_simp
+    unfold Quat.normSq
+    ring
+  all_goals simp only [stereoInv, Quat.smul, Quat.conj, Quat.mul, Quat.one]; ring
 
-theorem tangent (M : SmoothHomotopyFourSphere) : M.tangentClutching = ts4Clutching := by
-  have hb := M.homology_eq_S4
-  have hsig := M.signature_eq_zero_of_b2_zero (by rw [hb]; rfl)
-  have he := M.euler_eq_chi
-  rw [hb] at he
-  change eulerClass M.tangentClutching = 2 at he
-  have hp := M.pontryagin_eq_three_sigma
-  rw [hsig, mul_zero] at hp
-  apply Prod.ext <;> simp only [ts4Clutching]
-  all_goals dsimp [eulerClass, pontryagin1] at he hp; omega
+lemma distribute (a b c d : Quat) (t : ℚ) :
+    a.mul ((b.add (Quat.smul t c)).mul d) =
+      ((a.mul b).mul d).add (Quat.smul t ((a.mul c).mul d)) := by
+  rw [← assoc]
+  have e : a.mul (b.add (Quat.smul t c)) =
+      (a.mul b).add (Quat.smul t (a.mul c)) := by
+    apply extQ <;> simp only [Quat.mul, Quat.add, Quat.smul] <;> ring
+  rw [e]
+  generalize a.mul b = u
+  generalize a.mul c = v
+  apply extQ <;> simp only [Quat.mul, Quat.add, Quat.smul] <;> ring
 
-end OMA.P_mo_351169
+lemma expand (d a u : Quat) (t : ℚ)
+    (e : a = d.add (Quat.smul t (u.mul d))) :
+    d.sub a = (Quat.smul t (Quat.smul (-1) (u.mul a))).add
+      (Quat.smul (t*t) ((u.mul u).mul d)) := by
+  subst a
+  rw [assoc]
+  let w := u.mul d
+  have f : u.mul (d.add (Quat.smul t w)) =
+      (u.mul d).add (Quat.smul t (u.mul w)) := by
+    apply extQ <;> simp only [Quat.mul, Quat.add, Quat.smul] <;> ring
+  rw [f]
+  unfold w
+  apply extQ <;> simp only [Quat.add, Quat.sub, Quat.smul, Quat.mul] <;> ring
 
-open OMA.P_mo_351169
+lemma diff (q : UnitQuat) (v : Quat) (t : ℚ)
+    (h : (Quat.add q.val (Quat.smul t v)).normSq ≠ 0) :
+    Quat.sub (stereoInv (Quat.add q.val (Quat.smul t v))) q.val.conj =
+      Quat.add
+        (Quat.smul t (Mat4.applyQuat (Mat4.mul negIdMat (clutchingMat (-1) 1 q)) v))
+        (Quat.smul (t * t)
+          (Quat.mul (Quat.mul (Quat.mul (Quat.mul q.val.conj v) q.val.conj) v)
+            (stereoInv (Quat.add q.val (Quat.smul t v))))) := by
+  have e := distribute q.val.conj q.val v (stereoInv (q.val.add (Quat.smul t v))) t
+  rw [stereo _ h, right, invL, left] at e
+  rw [comp, negAct]
+  simp only [clutchingMat, zp, zpow_neg, zpow_one, action]
+  rw [assoc (q.val.conj.mul v) q.val.conj v]
+  exact expand _ _ (q.val.conj.mul v) t e
 
-set_option maxHeartbeats 1000000 in
+lemma tangent (M : SmoothHomotopyFourSphere) : M.tangentClutching = ts4Clutching := by
+  have e := M.euler_eq_chi
+  rw [M.homology_eq_S4] at e
+  change M.tangentClutching.1 - M.tangentClutching.2 = 2 at e
+  have p := M.pontryagin_eq_three_sigma
+  rw [M.signature_eq_zero_of_b2_zero (by rw [M.homology_eq_S4]; rfl)] at p
+  unfold pontryagin1 at p
+  apply Prod.ext <;> simp only [ts4Clutching] <;> omega
+
+end OMA.Aux_mo_351169
+
+open OMA.S_mo_351169 OMA.Aux_mo_351169
+
 theorem OMA.solution : type_of% @OMA.S_mo_351169.main := by
-  refine ⟨⟨spin_so, spin_id, spin_mul, spin_kernel⟩, ⟨?_, stereo_identity, ?_⟩,
-    ⟨?_, ?_, ?_⟩, ?_, ⟨?_, ?_⟩, ?_⟩
-  · intro m n q
-    apply q_inj
-    rw [clutchingMat, apply_spin, ← inv_eq, q_zpow, q_zpow, q_zpow, zpow_sub₀ (unit_ne q)]
-    simp [show Q Quat.one = 1 from rfl, div_eq_mul_inv]
-  · intro q
-    calc
-      _ = Mat4.mul (spinToMat (q.inv) q) (spinToMat q q.inv) := by
-        simp only [clutchingMat, pow_one, pow_neg_one]
-        funext i j
-        change
-          Mat4.mul negIdMat (spinToMat q.inv q) i 0 * Mat4.mul negIdMat (spinToMat q q.inv) 0 j +
-          Mat4.mul negIdMat (spinToMat q.inv q) i 1 * Mat4.mul negIdMat (spinToMat q q.inv) 1 j +
-          Mat4.mul negIdMat (spinToMat q.inv q) i 2 * Mat4.mul negIdMat (spinToMat q q.inv) 2 j +
-          Mat4.mul negIdMat (spinToMat q.inv q) i 3 * Mat4.mul negIdMat (spinToMat q q.inv) 3 j = _
-        simp only [neg_mul, neg_mul_neg]
-        rfl
-      _ = _ := by rw [← spin_mul, inv_mul_unit, mul_inv_unit, spin_id]
-  · intro c d
-    constructor <;> simp only [eulerClass, pontryagin1, pi3Add] <;> omega
-  · intro c d
-    constructor
-    · intro h
-      have h₁ := congrArg Prod.fst h
-      have h₂ := congrArg Prod.snd h
-      apply Prod.ext <;> dsimp [eulerClass, pontryagin1] at h₁ h₂ <;> omega
-    · rintro rfl
-      rfl
+  refine ⟨⟨so, ident, hom, ker⟩, ⟨clutch, diff, inversePair⟩, ⟨?_, ?_, ?_⟩,
+    ⟨rfl, rfl, rfl, by decide, rfl, ?_⟩, ⟨?_, ?_⟩, ?_⟩
+  · intro x y
+    simp only [eulerClass, pontryagin1, pi3Add]
+    constructor <;> omega
+  · rintro ⟨a,b⟩ ⟨c,d⟩
+    simp only [Prod.mk.injEq, eulerClass, pontryagin1]
+    omega
   · intro e p
     constructor
-    · rintro ⟨⟨m,n⟩,hm,hn⟩
-      exact ⟨m+n, hn.symm, m, by dsimp [eulerClass] at hm; omega⟩
-    · rintro ⟨k,rfl,r,hr⟩
-      exact ⟨(r,k-r), by dsimp [eulerClass]; omega, by dsimp [pontryagin1]; omega⟩
-  · refine ⟨rfl, rfl, rfl, by decide, rfl, ?_⟩
+    · rintro ⟨⟨a,b⟩,rfl,rfl⟩
+      exact ⟨a+b,rfl,a,by unfold eulerClass; omega⟩
+    · rintro ⟨k,rfl,r,h⟩
+      exact ⟨(r,k-r), by unfold eulerClass; omega, by unfold pontryagin1; omega⟩
+  · rw [clutch]
     intro h
-    have ha := congrArg Quat.a h
-    exact (by decide +kernel : ((clutchingMat ts4Clutching.1 ts4Clutching.2 qStd).applyQuat
-      Quat.one).a ≠ Quat.one.a) ha
+    have e := congrArg Quat.a h
+    revert e
+    decide +kernel
   · intro M
-    rw [tangent M]
-    exact ⟨rfl, rfl, rfl⟩
+    rw [tangent]
+    exact ⟨rfl,rfl,rfl⟩
   · intro M N
-    rw [tangent M, tangent N]
+    rw [tangent, tangent]
   · decide

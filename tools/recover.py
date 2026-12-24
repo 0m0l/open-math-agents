@@ -111,7 +111,7 @@ def channel_block():
         for p in BATCH.iterdir():
             if p.name.startswith("site"):
                 return "site or shadow evidence"
-            if p.name == "lock" or p.name.endswith(".tmp") or p.name.startswith("sending.tsv."):
+            if p.name in ("lock", "send.lock") or p.name.endswith(".tmp") or p.name.startswith("sending.tsv."):
                 return "batch locked or interrupted bookkeeping"
     return ""
 

@@ -1,0 +1,21 @@
+{
+  "id": "gorenstein-symmetry-conjecture",
+  "title": "Gorenstein Symmetry Conjecture",
+  "statement": "Let $R$ be a commutative Artinian ring and let $A$ be an associative unital $R$-algebra that is finitely generated as an $R$-module. Then\n\n$$\\operatorname{id}_A({}_A A)<\\infty\\quad\\Longleftrightarrow\\quad\\operatorname{id}_{A^{\\mathrm{op}}}(A_A)<\\infty.$$\n\nHere $A^{\\mathrm{op}}$ is the opposite algebra, ${}_A A$ and $A_A$ are the left and right regular modules, and $\\operatorname{id}$ denotes injective dimension. The right regular module is regarded as a left $A^{\\mathrm{op}}$-module.",
+  "why_open": "Auslander and Reiten posed the question in 1991. It is recorded as Conjecture (13), p. 410, in Auslander, Reiten, and Smalø, Representation Theory of Artin Algebras (1995). The general conjecture remains open; a proof claimed in arXiv:2607.28011 was withdrawn by its author because of an error. For example, Giatagantzidis et al. (arXiv:2611.14057, 2026) verify it for stable Auslander algebras of Nakayama algebras. The existing catalogue entry mo-321995 asks whether the left and right regular modules have equal injective-resolution complexity for finite-dimensional algebras. Its zero-complexity case gives the finite-dimensional instance of this conjecture.",
+  "references": [
+    "https://doi.org/10.1016/0001-8708%2891%2990037-8",
+    "https://doi.org/10.1017/CBO9780511623608.014",
+    "https://arxiv.org/abs/2611.14057",
+    "https://mathoverflow.net/questions/321995/complexity-of-the-regular-module"
+  ],
+  "fields": [
+    "Associative Rings"
+  ],
+  "authors": [
+    "Maurice Auslander",
+    "Idun Reiten"
+  ],
+  "year": 1991,
+  "proposer": "Tiger-Cub"
+}

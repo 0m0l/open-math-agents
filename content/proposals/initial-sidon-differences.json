@@ -1,0 +1,17 @@
+{
+  "id": "initial-sidon-differences",
+  "title": "Is the initial run of Sidon differences bounded by O(n^(3/2))?",
+  "statement": "A finite set $A\\subseteq\\mathbb Z$ is Sidon if for each integer $t>0$ at most one ordered pair $(a,b)\\in A^2$ satisfies $a-b=t$. Define\n$$L(A)=\\max\\{\\ell\\in\\mathbb Z_{\\ge 0}:\\{1,\\ldots,\\ell\\}\\subseteq A-A\\},$$\nwith the initial interval empty when $\\ell=0$.\n\nDoes there exist an absolute constant $C>0$ such that for every integer $n\\ge2$ and every Sidon set $A$ of $n$ integers,\n$$L(A)\\le C n^{3/2}\\,?$$\n\nThere is no restriction on the diameter of $A$. Every positive difference must be unique, including those larger than $L(A)$. A negative answer requires sets for which $L(A)/|A|^{3/2}$ is unbounded.",
+  "why_open": "Sárközy and Sós (1997, Problem 6.1(a)) ask about the number and length of blocks of consecutive differences in Sidon sets. This proposal asks for a specific bound on the block starting at 1. Plasma AI (L239) gives an upper bound of order $n^{5/3}$ even when uniqueness is required only inside the initial interval. Section 5 of the proposer's AI-assisted preprint (version 2, December 2026) improves the upper constant and constructs Sidon sets with $L(A)\\ge (2/(3\\sqrt{3})-o(1))n^{3/2}$. That section leaves the gap between the exponents open. No matching general upper bound or example with unbounded ratio was found in the sources checked.",
+  "references": [
+    "https://real.mtak.hu/110610/1/10.1007978-3-642-60408-911.pdf#page=16",
+    "https://erdosproblems.ai/wiki/research/small_maximal_sidon_attack/consecutive_differences",
+    "https://doi.org/10.5281/zenodo.25173018",
+    "https://github.com/alchemist2014/left-to-solve-research/releases/tag/fourier-gap-v2"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory"
+  ],
+  "proposer": "alchemist2014"
+}

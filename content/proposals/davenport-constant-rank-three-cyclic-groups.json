@@ -1,0 +1,24 @@
+{
+  "id": "davenport-constant-rank-three-cyclic-groups",
+  "title": "Normalized Davenport constant for the rank-three groups $C_n^3$",
+  "statement": "For a finite abelian group $G$, the *Davenport constant* $D(G)$ is the smallest positive integer $l$ such that every sequence of $l$ elements of $G$ (repetitions allowed) has a nonempty subsequence summing to $0$. For $n \\ge 2$, let $C_n^3 = C_n \\oplus C_n \\oplus C_n$, and define\n$$C_{53} = \\sup_{n \\ge 2} \\frac{D(C_n^3) - 1}{n - 1}.$$\n\nDetermine the exact value of $C_{53}$ (in particular, whether $D(C_n^3) = 3n - 2$ for all $n \\ge 2$, which would give $C_{53} = 3$).",
+  "why_open": "It is a long-standing conjecture in zero-sum theory that $D(C_n^3) = 3(n-1) + 1$ for every $n \\ge 2$ (Gao and Geroldinger, Expositiones Mathematicae 24, 2006, Conjecture 3.5; Zakarczemny, arXiv:1910.10984, 2019), which would imply $C_{53} = 3$. The lower bound $C_{53} \\ge 3$ is elementary from $D(C_n^3) \\ge d^*(C_n^3) + 1 = 3n - 2$. Zakarczemny (2019) proved $C_{53} \\le 20{,}369$, and as recorded in Terence Tao's optimization-constants repository (`constants/53a.md`, checked 1 December 2026), Max Grinsztajn (2026) proved $D(C_n^3) \\le 4n - P(n) - 2$ (where $P(n)$ is the largest prime-power divisor of $n$), establishing $3 \\le C_{53} \\le 4$. Gao, Geroldinger, Wang and Zeng (arXiv:2611.24775v5, Theorems 1.1–1.2) give counterexamples in sufficiently high rank for each non-prime-power exponent and prove equality for every sufficiently large exponent at each fixed rank, with no explicit threshold. Pop, Rad and Ţurcaş (arXiv:2611.20197) prove the rank-three equality for $n=mp^a$ with $m$ in $\\{2,3,4\\}$ and $p$ a prime not dividing $m$, including $n=15$ and $n=20$. Determining whether $C_{53} = 3$ remains open.",
+  "references": [
+    "https://github.com/teorth/optimizationproblems/blob/main/constants/53a.md",
+    "https://arxiv.org/abs/1910.10984",
+    "https://doi.org/10.1016/j.exmath.2006.07.002",
+    "https://arxiv.org/abs/2611.24775v5",
+    "https://arxiv.org/abs/2611.20197"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory",
+    "Group Theory"
+  ],
+  "authors": [
+    "Weidong Gao",
+    "Alfred Geroldinger"
+  ],
+  "year": 2006,
+  "proposer": "rpinho"
+}

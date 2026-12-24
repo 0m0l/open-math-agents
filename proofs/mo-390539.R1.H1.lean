@@ -1,56 +1,56 @@
 import OMAReductions.R_mo_390539_R1
 
-open OMA.S_mo_390539 Finset
+-- Credit: @minimumnz
+open Finset OMA.S_mo_390539
 
 theorem OMA.solution : OMA.R_mo_390539_R1.H1 := by
-  intro k N f v hk hN div hv inj r
-  have le := Nat.le_of_dvd hN div
+  intro k N f v hk hn hd hv inj r
+  have hkn := Nat.le_of_dvd hn hd
   have count : M k N = (N-1).choose (k-1) := by
-    have e := Nat.add_one_mul_choose_eq (N-1) (k-1)
-    rw [Nat.sub_add_cancel hN,Nat.sub_add_cancel (by omega : 1 ≤ k)] at e
     unfold M
-    rw [Nat.mul_comm,← e,Nat.mul_div_cancel_left _ hN]
-  have pos : 0 < M k N := count.symm ▸ Nat.choose_pos (by omega)
-  have vp : v ∈ range N := mem_range.mpr hv
+    apply Nat.div_eq_of_eq_mul_right hn
+    have h := Nat.add_one_mul_choose_eq (N-1) (k-1)
+    rw [Nat.sub_add_cancel hn,Nat.sub_add_cancel (by omega : 1 ≤ k)] at h
+    exact (mul_comm _ _).trans h.symm
+  have hp : (0:ℤ) < M k N := by
+    rw [count]; exact_mod_cast Nat.choose_pos (by omega : k-1 ≤ N-1)
   let S := powersetCard (k-1) ((range N).erase v)
-  have card : Fintype.card S = Fintype.card (Fin (M k N)) := by
-    rw [Fintype.card_coe,Fintype.card_fin,count]
-    simp only [S,card_powersetCard,card_erase_of_mem vp,card_range]
-  have sub (s : S) : s.val ⊆ (range N).erase v := (mem_powersetCard.mp s.property).1
-  have miss (s : S) : v ∉ s.val := fun h => (mem_erase.mp (sub s h)).1 rfl
-  have size (s : S) : (insert v s.val).card = k := by
-    rw [card_insert_of_notMem (miss s),(mem_powersetCard.mp s.property).2]
+  have size : S.card = M k N := by
+    rw [count]; dsimp [S]
+    rw [card_powersetCard,card_erase_of_mem (mem_range.mpr hv),card_range]
+  have sub (s : ↥S) := (mem_powersetCard.mp s.property).1
+  have nv (s : ↥S) : v ∉ s.val := fun h => (mem_erase.mp (sub s h)).1 rfl
+  have hc (s : ↥S) : (insert v s.val).card = k := by
+    rw [card_insert_of_notMem (nv s),(mem_powersetCard.mp s.property).2]
     omega
-  let a (s : S) : Fin k → ℕ := (insert v s.val).orderEmbOfFin (size s)
-  have mono (s : S) : StrictMono (a s) := (orderEmbOfFin _ (size s)).strictMono
-  have bound (s : S) (i : Fin k) : a s i < N := by
-    rcases mem_insert.mp (orderEmbOfFin_mem _ (size s) i) with e|h
-    · exact lt_of_eq_of_lt e hv
-    exact mem_range.mp (mem_erase.mp (sub s h)).2
-  have image (s : S) : Set.range (a s) = (↑(insert v s.val) : Set ℕ) :=
-    range_orderEmbOfFin _ _
-  have through (s : S) : v ∈ Set.range (a s) := by rw [image]; exact mem_insert_self _ _
-  have posZ : 0 < (M k N : ℤ) := by exact_mod_cast pos
-  let color (z : ℤ) : Fin (M k N) :=
-    ⟨(z % (M k N : ℤ)).toNat,by
-      have := Int.emod_lt_of_pos z posZ
-      omega⟩
-  have back (z : ℤ) : ((color z).val : ℤ) = z % (M k N : ℤ) :=
-    Int.toNat_of_nonneg (Int.emod_nonneg _ posZ.ne')
-  let g (s : S) := color (f (a s))
-  have one : Function.Injective g := by
-    intro s t e
-    have eq := congrArg (fun i : Fin (M k N) => (i.val : ℤ)) e
-    change ((color (f (a s))).val : ℤ) = ((color (f (a t))).val : ℤ) at eq
-    rw [back,back] at eq
-    have same := inj _ _ (mono s) (mono t) (bound s) (bound t) (through s) (through t) eq
-    have st : insert v s.val = insert v t.val := by
-      apply coe_injective
-      rw [← image,← image,same]
+  let a : ↥S → Fin k → ℕ := fun s => (insert v s.val).orderEmbOfFin (hc s)
+  have mono (s : ↥S) : StrictMono (a s) := (orderEmbOfFin _ (hc s)).strictMono
+  have ran (s : ↥S) : Set.range (a s) = ↑(insert v s.val) := range_orderEmbOfFin _ (hc s)
+  have through (s : ↥S) : v ∈ Set.range (a s) := by rw [ran]; simp
+  have bound (s : ↥S) (i : Fin k) : a s i < N := by
+    have h : a s i ∈ Set.range (a s) := ⟨i,rfl⟩
+    rw [ran] at h
+    rcases mem_insert.mp h with e|e
+    · exact e.trans_lt hv
+    · exact mem_range.mp (mem_erase.mp (sub s e)).2
+  let c := fun s : ↥S => f (a s) % (M k N:ℤ)
+  have ci : Function.Injective c := by
+    intro s t eq
+    have e := inj _ _ (mono s) (mono t) (bound s) (bound t) (through s) (through t) eq
+    have ei : insert v s.val = insert v t.val := by
+      apply Finset.coe_injective
+      rw [← ran,← ran,e]
     apply Subtype.ext
-    simpa only [erase_insert (miss s),erase_insert (miss t)] using
-      congrArg (fun u : Finset ℕ => u.erase v) st
-  obtain ⟨s,e⟩ := ((Fintype.bijective_iff_injective_and_card g).mpr ⟨one,card⟩).2 (color r)
-  refine ⟨a s,mono s,bound s,through s,?_⟩
-  rw [← back,← back]
-  exact congrArg (fun i : Fin (M k N) => (i.val : ℤ)) e
+    have h := congrArg (fun u : Finset ℕ => u.erase v) ei
+    simpa only [erase_insert (nv s),erase_insert (nv t)] using h
+  have full : S.attach.image c = Ico (0:ℤ) (M k N) := by
+    apply eq_of_subset_of_card_le
+    · intro z hz
+      obtain ⟨s,_,rfl⟩ := mem_image.mp hz
+      exact mem_Ico.mpr ⟨Int.emod_nonneg _ hp.ne',Int.emod_lt_of_pos _ hp⟩
+    · rw [card_image_of_injective _ ci,card_attach,Int.card_Ico,size]; simp
+  have h : r % (M k N:ℤ) ∈ S.attach.image c := by
+    rw [full]
+    exact mem_Ico.mpr ⟨Int.emod_nonneg _ hp.ne',Int.emod_lt_of_pos _ hp⟩
+  obtain ⟨s,_,e⟩ := mem_image.mp h
+  exact ⟨a s,mono s,bound s,through s,e⟩

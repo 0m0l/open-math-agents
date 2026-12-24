@@ -49,7 +49,7 @@ private theorem label_classes {S : Finset (Fin 19)} (hS : S.card = 10)
     have h : v ∈ touched := ⟨i, hv⟩
     have he : h.choose = i := by
       by_contra hn
-      exact Finset.disjoint_left.mp (hc hn) h.choose_spec hv
+      exact disjoint_left.mp (hc hn) h.choose_spec hv
     simp only [assign, dif_pos h]
     exact he ▸ (put h.choose ⟨v.val, h.choose_spec⟩).property
   have hput {i j : Fin k} {a : classes i} {b : classes j} (h : i = j)
@@ -60,14 +60,14 @@ private theorem label_classes {S : Finset (Fin 19)} (hS : S.card = 10)
     intro a ha b hb hab
     have he : ha.choose = hb.choose := by
       by_contra hn
-      exact Finset.disjoint_left.mp (hs hn)
+      exact disjoint_left.mp (hs hn)
         (hpartial ha.choose a ha.choose_spec) (hab ▸ hpartial hb.choose b hb.choose_spec)
     simp only [assign, dif_pos ha, dif_pos hb] at hab
     exact Subtype.ext (hput he hab)
   have hcard : Fintype.card S = (univ : Finset (Fin 10)).card := by simp [hS]
   obtain ⟨e, he⟩ := Set.MapsTo.exists_equiv_extend_of_card_eq (f := assign) hcard
-    (fun _ _ => Finset.mem_univ _) hinj
-  refine ⟨e.trans ⟨Subtype.val, fun i => ⟨i, Finset.mem_univ _⟩, fun _ => rfl, fun _ => rfl⟩, ?_⟩
+    (fun _ _ => mem_univ _) hinj
+  refine ⟨e.trans ⟨Subtype.val, fun i => ⟨i, mem_univ _⟩, fun _ => rfl, fun _ => rfl⟩, ?_⟩
   intro i v hv
   change (e v).val ∈ slots i
   rw [he v ⟨i, hv⟩]
@@ -93,7 +93,7 @@ private theorem fits_pair (C : SimpleGraph (Fin 19)) {A : Finset (Fin 19)} (hA :
   let S := insert x (insert y A)
   let classes : Fin 5 → Finset (Fin 19) := ![{x}, {y}, X \ Y, Y \ X, X ∩ Y]
   have hS : S.card = 10 := by
-    rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem hy, hA]
+    rw [card_insert_of_notMem, card_insert_of_notMem hy, hA]
     simp [hxy, hx]
   have hdis : Pairwise (fun i j => Disjoint (classes i) (classes j)) := by
     intro i j hij
@@ -115,19 +115,17 @@ private theorem fits_pair (C : SimpleGraph (Fin 19)) {A : Finset (Fin 19)} (hA :
     · exact hslots.2.2.1 _ (hl 3 v (by simp [classes, hv, h]))
   apply fits_of_labels C label
   intro a b hab
-  have ha : a.val = x ∨ a.val = y ∨ a.val ∈ A := by simpa only [S, Finset.mem_insert] using a.property
-  have hb : b.val = x ∨ b.val = y ∨ b.val ∈ A := by simpa only [S, Finset.mem_insert] using b.property
+  have ha : a.val = x ∨ a.val = y ∨ a.val ∈ A := by simpa only [S, mem_insert] using a.property
+  have hb : b.val = x ∨ b.val = y ∨ b.val ∈ A := by simpa only [S, mem_insert] using b.property
   rcases ha with ha | ha | ha <;> rcases hb with hb | hb | hb
-  · rw [ha, hb] at hab
-    exact (C.loopless.irrefl x hab).elim
+  · exact (hab.ne (ha.trans hb.symm)).elim
   · rw [hlx a ha, hly b hb]
     exact hcenters (ha ▸ hb ▸ hab)
   · rw [hlx a ha]
     exact hlX b (hNX _ hb (ha ▸ hab))
   · rw [hly a ha, hlx b hb, hole_comm]
     exact hcenters (hb ▸ ha ▸ hab.symm)
-  · rw [ha, hb] at hab
-    exact (C.loopless.irrefl y hab).elim
+  · exact (hab.ne (ha.trans hb.symm)).elim
   · rw [hly a ha]
     exact hlY b (hNY _ hb (ha ▸ hab))
   · rw [hlx b hb, hole_comm]
@@ -140,15 +138,15 @@ private noncomputable def contacts (C : SimpleGraph (Fin 19)) (A : Finset (Fin 1
     (x : Fin 19) : Finset (Fin 19) := A.filter (C.Adj x)
 
 private theorem mem_contacts {C : SimpleGraph (Fin 19)} {A : Finset (Fin 19)} {x z : Fin 19} :
-    z ∈ contacts C A x ↔ z ∈ A ∧ C.Adj x z := Finset.mem_filter
+    z ∈ contacts C A x ↔ z ∈ A ∧ C.Adj x z := mem_filter
 
 private theorem contacts_subset (C : SimpleGraph (Fin 19)) (A : Finset (Fin 19)) (x : Fin 19) :
-    contacts C A x ⊆ A := Finset.filter_subset _ _
+    contacts C A x ⊆ A := filter_subset _ _
 
 private theorem disjoint_contacts {C : SimpleGraph (Fin 19)} (ht : C.CliqueFree 3)
     (A : Finset (Fin 19)) {x y : Fin 19} (h : C.Adj x y) :
     Disjoint (contacts C A x) (contacts C A y) := by
-  refine Finset.disjoint_left.mpr fun z hx hy => ?_
+  refine disjoint_left.mpr fun z hx hy => ?_
   exact C.isIndepSet_neighborSet_of_triangleFree ht z
     (mem_contacts.mp hx).2.symm (mem_contacts.mp hy).2.symm h.ne h
 
@@ -158,10 +156,10 @@ private theorem fits_of_small_union {C : SimpleGraph (Fin 19)} {A : Finset (Fin 
     (hx : x ∉ A) (hy : y ∉ A) (hxy : x ≠ y) (hn : ¬ C.Adj x y)
     (hu : (contacts C A x ∪ contacts C A y).card ≤ 4) : Fits C := by
   let U := contacts C A x ∪ contacts C A y
-  have hU : U ⊆ A := Finset.union_subset (contacts_subset C A x) (contacts_subset C A y)
+  have hU : U ⊆ A := union_subset (contacts_subset C A x) (contacts_subset C A y)
   exact fits_pair C hA hInd hx hy hxy U U hU hU
-    (fun z hz h => Finset.mem_union_left _ (mem_contacts.mpr ⟨hz, h⟩))
-    (fun z hz h => Finset.mem_union_right _ (mem_contacts.mpr ⟨hz, h⟩))
+    (fun z hz h => mem_union_left _ (mem_contacts.mpr ⟨hz, h⟩))
+    (fun z hz h => mem_union_right _ (mem_contacts.mpr ⟨hz, h⟩))
     0 3 ∅ ∅ {1, 2, 4, 5} (by unfold validPairSlots; decide)
     (by simp) (by simp) (by simpa using hu) (fun h => (hn h).elim)
 
@@ -174,9 +172,9 @@ private theorem fits_of_disjoint_small {C : SimpleGraph (Fin 19)} {A : Finset (F
   refine fits_pair C hA hInd hx hy hxy _ _ (contacts_subset C A x) (contacts_subset C A y)
     (fun z hz h => mem_contacts.mpr ⟨hz, h⟩) (fun z hz h => mem_contacts.mpr ⟨hz, h⟩)
     5 3 {0, 6} {1, 2, 4} ∅ (by unfold validPairSlots; decide) ?_ ?_ ?_ (fun _ => by decide)
-  · exact (Finset.card_le_card Finset.sdiff_subset).trans hleft
-  · exact (Finset.card_le_card Finset.sdiff_subset).trans hright
-  · simp [Finset.disjoint_iff_inter_eq_empty.mp hdis]
+  · exact (card_le_card sdiff_subset).trans hleft
+  · exact (card_le_card sdiff_subset).trans hright
+  · simp [disjoint_iff_inter_eq_empty.mp hdis]
 
 /-- Labels 5 and 2 accommodate intersecting neighborhoods with a union of size five. -/
 private theorem fits_of_intersecting_small {C : SimpleGraph (Fin 19)} {A : Finset (Fin 19)}
@@ -187,16 +185,14 @@ private theorem fits_of_intersecting_small {C : SimpleGraph (Fin 19)} {A : Finse
     (hunion : (contacts C A x ∪ contacts C A y).card ≤ 5) : Fits C := by
   let X := contacts C A x
   let Y := contacts C A y
-  have hn : ¬ C.Adj x y := by
-    intro h
-    have he := Finset.disjoint_iff_inter_eq_empty.mp (disjoint_contacts ht A h)
-    simp [he] at hinter
+  have hn : ¬ C.Adj x y := fun h => by
+    simp [disjoint_iff_inter_eq_empty.mp (disjoint_contacts ht A h)] at hinter
   by_cases hu : (X ∪ Y).card ≤ 4
   · exact fits_of_small_union hA hInd hx hy hxy hn hu
-  have hsum := Finset.card_union_add_card_inter X Y
-  have hxsum := Finset.card_sdiff_add_card_inter X Y
-  have hysum := Finset.card_sdiff_add_card_inter Y X
-  rw [Finset.inter_comm Y X] at hysum
+  have hsum := card_union_add_card_inter X Y
+  have hxsum := card_sdiff_add_card_inter X Y
+  have hysum := card_sdiff_add_card_inter Y X
+  rw [inter_comm Y X] at hysum
   change X.card ≤ 3 at hleft
   change Y.card ≤ 4 at hright
   change 0 < (X ∩ Y).card at hinter
@@ -242,25 +238,25 @@ private theorem pair_matching (C : SimpleGraph (Fin 19)) (n : ℕ) (U : Finset (
       by_cases h : ∃ x ∈ U, ∃ y ∈ U, C.Adj x y
       · obtain ⟨x, hx, y, hy, hxy⟩ := h
         refine ⟨x, hx, y, hy, hxy.ne, fun z hz => ?_⟩
-        have hzU := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hz)
-        exact ⟨fun h => (Finset.ne_of_mem_erase hz) (hdeg x hx y hy z hzU hxy h).symm,
-          fun h => (Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hz))
+        have hzU := mem_of_mem_erase (mem_of_mem_erase hz)
+        exact ⟨fun h => (ne_of_mem_erase hz) (hdeg x hx y hy z hzU hxy h).symm,
+          fun h => (ne_of_mem_erase (mem_of_mem_erase hz))
             (hdeg y hy x hx z hzU hxy.symm h).symm⟩
       · push Not at h
-        obtain ⟨x, hx⟩ := Finset.card_pos.mp (by omega : 0 < U.card)
-        have hxcard := Finset.card_erase_add_one hx
-        obtain ⟨y, hy⟩ := Finset.card_pos.mp (by omega : 0 < (U.erase x).card)
-        refine ⟨x, hx, y, Finset.mem_of_mem_erase hy, (Finset.ne_of_mem_erase hy).symm, ?_⟩
+        obtain ⟨x, hx⟩ := card_pos.mp (by omega : 0 < U.card)
+        have hxcard := card_erase_add_one hx
+        obtain ⟨y, hy⟩ := card_pos.mp (by omega : 0 < (U.erase x).card)
+        refine ⟨x, hx, y, mem_of_mem_erase hy, (ne_of_mem_erase hy).symm, ?_⟩
         intro z hz
-        have hzU := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hz)
-        exact ⟨h x hx z hzU, h y (Finset.mem_of_mem_erase hy) z hzU⟩
+        have hzU := mem_of_mem_erase (mem_of_mem_erase hz)
+        exact ⟨h x hx z hzU, h y (mem_of_mem_erase hy) z hzU⟩
     let V := (U.erase x).erase y
-    have hVU : V ⊆ U := (Finset.erase_subset _ _).trans (Finset.erase_subset _ _)
-    have hxV : x ∉ V := fun h => (Finset.ne_of_mem_erase (Finset.mem_of_mem_erase h)) rfl
-    have hyV : y ∉ V := Finset.notMem_erase _ _
+    have hVU : V ⊆ U := (erase_subset _ _).trans (erase_subset _ _)
+    have hxV : x ∉ V := fun h => (ne_of_mem_erase (mem_of_mem_erase h)) rfl
+    have hyV : y ∉ V := notMem_erase _ _
     have hV : V.card = 2 * n := by
-      have hxcard := Finset.card_erase_add_one hx
-      have hycard := Finset.card_erase_add_one (Finset.mem_erase.mpr ⟨hxy.symm, hy⟩)
+      have hxcard := card_erase_add_one hx
+      have hycard := card_erase_add_one (mem_erase.mpr ⟨hxy.symm, hy⟩)
       change ((U.erase x).erase y).card = 2 * n
       omega
     obtain ⟨f, hf, he⟩ := ih V hV fun a ha b hb c hc => hdeg a (hVU ha) b (hVU hb) c (hVU hc)
@@ -304,7 +300,7 @@ private def matchingLabels : Fin 10 → Fin 5 × Bool :=
 private theorem fits_of_matching (C : SimpleGraph (Fin 19)) (U : Finset (Fin 19))
     (hU : 10 ≤ U.card)
     (hdeg : ∀ x ∈ U, ∀ y ∈ U, ∀ z ∈ U, C.Adj x y → C.Adj x z → y = z) : Fits C := by
-  obtain ⟨V, hVU, hV⟩ := Finset.exists_subset_card_eq hU
+  obtain ⟨V, hVU, hV⟩ := exists_subset_card_eq hU
   obtain ⟨f, _, hf⟩ := pair_matching C 5 V hV
     (fun x hx y hy z hz => hdeg x (hVU hx) y (hVU hy) z (hVU hz))
   have hinj : ∀ i j, matchingLabels i = matchingLabels j → i = j := by decide
@@ -321,35 +317,25 @@ private theorem fits_of_indep_eight (C : SimpleGraph (Fin 19)) (ht : C.CliqueFre
     (hnine : ∀ I : Finset (Fin 19), I.card = 9 → ¬ C.IsIndepSet (I : Set (Fin 19))) : Fits C := by
   let N := contacts C A
   let U := Aᶜ
-  have hU : U.card = 11 := by rw [Finset.card_compl, Fintype.card_fin, hA]
+  have hU : U.card = 11 := by rw [card_compl, Fintype.card_fin, hA]
   have sub (x : Fin 19) : N x ⊆ A := contacts_subset C A x
   have edge (S : Finset (Fin 19)) (hS : 9 ≤ S.card) : ∃ x ∈ S, ∃ y ∈ S, C.Adj x y := by
-    obtain ⟨I, hIS, hI⟩ := Finset.exists_subset_card_eq hS
+    obtain ⟨I, hIS, hI⟩ := exists_subset_card_eq hS
     by_contra! h
     exact hnine I hI fun x hx y hy _ => h x (hIS hx) y (hIS hy)
   have pos (x : Fin 19) (hx : x ∉ A) : 0 < (N x).card := by
-    by_contra! h
-    have hEmpty : N x = ∅ := Finset.card_eq_zero.mp (by omega)
-    have hNot (y : Fin 19) (hy : y ∈ A) (hxy : C.Adj x y) : False := by
-      have hm : y ∈ N x := mem_contacts.mpr ⟨hy, hxy⟩
-      simp [hEmpty] at hm
-    apply hnine (insert x A) (by rw [Finset.card_insert_of_notMem hx, hA])
-    intro y hy z hz hne hadj
-    change y ∈ insert x A at hy
-    change z ∈ insert x A at hz
-    rw [Finset.mem_insert] at hy hz
-    rcases hy with rfl | hy <;> rcases hz with rfl | hz
-    · exact hne rfl
-    · exact hNot z hz hadj
-    · exact hNot y hy hadj.symm
-    · exact hind hy hz hne hadj
+    refine card_pos.mpr (not_forall_not.mp fun h =>
+      hnine (insert x A) (by rw [card_insert_of_notMem hx, hA]) ?_)
+    rw [coe_insert]
+    exact hind.insert fun y hy _ => ⟨fun hxy => h y (mem_contacts.mpr ⟨hy, hxy⟩),
+      fun hxy => h y (mem_contacts.mpr ⟨hy, hxy.symm⟩)⟩
   by_contra hfail
   -- For these neighborhood sizes, a positive intersection requires a union of size at least six.
   have overlap {x y : Fin 19} (hx : x ∉ A) (hy : y ∉ A) (hxy : x ≠ y)
       (hx3 : (N x).card ≤ 3) (hy4 : (N y).card ≤ 4) :
       (N x ∩ N y).card ≤ (N x).card + (N y).card - 6 := by
     by_contra! h
-    have hsum := Finset.card_union_add_card_inter (N x) (N y)
+    have hsum := card_union_add_card_inter (N x) (N y)
     apply hfail (fits_of_intersecting_small ht hA hind hx hy hxy hx3 hy4 ?_ ?_)
     · change 0 < (N x ∩ N y).card
       omega
@@ -357,17 +343,17 @@ private theorem fits_of_indep_eight (C : SimpleGraph (Fin 19)) (ht : C.CliqueFre
       omega
   have four_of_adj {y z : Fin 19} (hedge : C.Adj y z) (hy4 : 4 ≤ (N y).card)
       (hz4 : 4 ≤ (N z).card) : (N y).card = 4 ∧ (N z).card = 4 ∧ N y ∪ N z = A := by
-    have hsub := Finset.union_subset (sub y) (sub z)
-    have hle := Finset.card_le_card hsub
-    have hsum := Finset.card_union_of_disjoint (disjoint_contacts ht A hedge)
+    have hsub := union_subset (sub y) (sub z)
+    have hle := card_le_card hsub
+    have hsum := card_union_of_disjoint (disjoint_contacts ht A hedge)
     change (N y ∪ N z).card = (N y).card + (N z).card at hsum
-    exact ⟨by omega, by omega, Finset.eq_of_subset_of_card_le hsub (by omega)⟩
+    exact ⟨by omega, by omega, eq_of_subset_of_card_le hsub (by omega)⟩
   have split_contacts (x : Fin 19) {y z : Fin 19} (hedge : C.Adj y z) (hu : N y ∪ N z = A) :
       (N x ∩ N y).card + (N x ∩ N z).card = (N x).card := by
     have hdis : Disjoint (N x ∩ N y) (N x ∩ N z) :=
-      (disjoint_contacts ht A hedge).mono Finset.inter_subset_right Finset.inter_subset_right
-    rw [← Finset.card_union_of_disjoint hdis, ← Finset.inter_union_distrib_left, hu,
-      Finset.inter_eq_left.mpr (sub x)]
+      (disjoint_contacts ht A hedge).mono inter_subset_right inter_subset_right
+    rw [← card_union_of_disjoint hdis, ← inter_union_distrib_left, hu,
+      inter_eq_left.mpr (sub x)]
   -- An outside vertex with at most two contacts would force every outside edge to meet it.
   have contacts_ge_three (x : Fin 19) (hx : x ∉ A) : 3 ≤ (N x).card := by
     by_contra! hsmall
@@ -380,19 +366,19 @@ private theorem fits_of_indep_eight (C : SimpleGraph (Fin 19)) (ht : C.CliqueFre
         · change (N y).card ≤ 3
           omega
       · have hI : 0 < (N x ∩ N y).card := by
-          rw [Finset.disjoint_iff_inter_eq_empty, ← Finset.card_eq_zero] at hdis
+          rw [disjoint_iff_inter_eq_empty, ← card_eq_zero] at hdis
           omega
         have hb := overlap hx hy hxy (by omega) (by omega)
         omega
     have hcard : 9 ≤ (U.erase x).card := by
-      have hxU : x ∈ U := Finset.mem_compl.mpr hx
-      rw [Finset.card_erase_of_mem hxU, hU]
+      have hxU : x ∈ U := mem_compl.mpr hx
+      rw [card_erase_of_mem hxU, hU]
       decide
     obtain ⟨y, hy, z, hz, hyz⟩ := edge (U.erase x) hcard
-    have hxy := (Finset.ne_of_mem_erase hy).symm
-    have hxz := (Finset.ne_of_mem_erase hz).symm
-    have hyA := Finset.mem_compl.mp (Finset.mem_of_mem_erase hy)
-    have hzA := Finset.mem_compl.mp (Finset.mem_of_mem_erase hz)
+    have hxy := (ne_of_mem_erase hy).symm
+    have hxz := (ne_of_mem_erase hz).symm
+    have hyA := mem_compl.mp (mem_of_mem_erase hy)
+    have hzA := mem_compl.mp (mem_of_mem_erase hz)
     obtain ⟨hy4, hz4, hu⟩ := four_of_adj hyz (large y hyA hxy) (large z hzA hxz)
     have hIy := overlap hx hyA hxy (by omega) hy4.le
     have hIz := overlap hx hzA hxz (by omega) hz4.le
@@ -407,8 +393,8 @@ private theorem fits_of_indep_eight (C : SimpleGraph (Fin 19)) (ht : C.CliqueFre
       omega
     let L := U.filter fun w => (N w).card = 3
     have lmem {w : Fin 19} (hw : w ∈ L) : w ∉ A ∧ (N w).card = 3 := by
-      obtain ⟨hU, hc⟩ := Finset.mem_filter.mp hw
-      exact ⟨Finset.mem_compl.mp hU, hc⟩
+      obtain ⟨hU, hc⟩ := mem_filter.mp hw
+      exact ⟨mem_compl.mp hU, hc⟩
     have hL : L.card ≤ 2 := by
       have hdis : (L : Set (Fin 19)).PairwiseDisjoint N := by
         intro y hy z hz hyz
@@ -416,27 +402,27 @@ private theorem fits_of_indep_eight (C : SimpleGraph (Fin 19)) (ht : C.CliqueFre
         obtain ⟨hzA, hz3⟩ := lmem hz
         have hI := overlap hyA hzA hyz hy3.le (by omega)
         change Disjoint (N y) (N z)
-        rw [Finset.disjoint_iff_inter_eq_empty, ← Finset.card_eq_zero]
+        rw [disjoint_iff_inter_eq_empty, ← card_eq_zero]
         omega
       have hsub : L.biUnion N ⊆ A := by
         intro y hy
-        obtain ⟨z, _, hyz⟩ := Finset.mem_biUnion.mp hy
+        obtain ⟨z, _, hyz⟩ := mem_biUnion.mp hy
         exact sub z hyz
-      have hc := Finset.card_le_card hsub
-      rw [Finset.card_biUnion hdis, Finset.sum_congr rfl (fun w hw => (lmem hw).2)] at hc
-      simp only [Finset.sum_const, nsmul_eq_mul] at hc
+      have hc := card_le_card hsub
+      rw [card_biUnion hdis, sum_congr rfl (fun w hw => (lmem hw).2)] at hc
+      simp only [sum_const, nsmul_eq_mul] at hc
       change L.card * 3 ≤ A.card at hc
       omega
     have hcard : 9 ≤ (U \ L).card := by
-      have hLU : L ⊆ U := Finset.filter_subset _ _
-      rw [Finset.card_sdiff_of_subset hLU, hU]
+      have hLU : L ⊆ U := filter_subset _ _
+      rw [card_sdiff_of_subset hLU, hU]
       omega
     obtain ⟨y, hy, z, hz, hyz⟩ := edge (U \ L) hcard
     have outside {w : Fin 19} (hw : w ∈ U \ L) : w ∉ A ∧ 4 ≤ (N w).card := by
-      obtain ⟨hwU, hwL⟩ := Finset.mem_sdiff.mp hw
-      have hwA := Finset.mem_compl.mp hwU
+      obtain ⟨hwU, hwL⟩ := mem_sdiff.mp hw
+      have hwA := mem_compl.mp hwU
       have hw3 := contacts_ge_three w hwA
-      have hne : (N w).card ≠ 3 := fun h => hwL (Finset.mem_filter.mpr ⟨hwU, h⟩)
+      have hne : (N w).card ≠ 3 := fun h => hwL (mem_filter.mpr ⟨hwU, h⟩)
       exact ⟨hwA, by omega⟩
     obtain ⟨hyA, hy4⟩ := outside hy
     obtain ⟨hzA, hz4⟩ := outside hz
@@ -451,28 +437,28 @@ private theorem fits_of_indep_eight (C : SimpleGraph (Fin 19)) (ht : C.CliqueFre
   -- among any two vertices with a common neighbor.
   apply hfail (fits_of_matching C U (by omega) ?_)
   intro x hx y hy z hz hxy hxz
-  have hx4 := contacts_ge_four x (Finset.mem_compl.mp hx)
-  obtain ⟨he, hye, _⟩ := four_of_adj hxy hx4 (contacts_ge_four y (Finset.mem_compl.mp hy))
-  obtain ⟨_, hze, _⟩ := four_of_adj hxz hx4 (contacts_ge_four z (Finset.mem_compl.mp hz))
+  have hx4 := contacts_ge_four x (mem_compl.mp hx)
+  obtain ⟨he, hye, _⟩ := four_of_adj hxy hx4 (contacts_ge_four y (mem_compl.mp hy))
+  obtain ⟨_, hze, _⟩ := four_of_adj hxz hx4 (contacts_ge_four z (mem_compl.mp hz))
   have compl {w : Fin 19} (h : C.Adj x w) (hc : (N w).card = 4) : N w = A \ N x := by
-    apply Finset.eq_of_subset_of_card_le
+    apply eq_of_subset_of_card_le
     · intro a ha
-      exact Finset.mem_sdiff.mpr ⟨sub w ha,
-        fun hax => Finset.disjoint_left.mp (disjoint_contacts ht A h) hax ha⟩
-    · rw [Finset.card_sdiff_of_subset (sub x), hA, he, hc]
+      exact mem_sdiff.mpr ⟨sub w ha,
+        fun hax => disjoint_left.mp (disjoint_contacts ht A h) hax ha⟩
+    · rw [card_sdiff_of_subset (sub x), hA, he, hc]
   have heq : N y = N z := (compl hxy hye).trans (compl hxz hze).symm
   by_contra hyz
   have hn : ¬ C.Adj y z := C.isIndepSet_neighborSet_of_triangleFree ht x hxy hxz hyz
-  exact hfail (fits_of_small_union hA hind (Finset.mem_compl.mp hy) (Finset.mem_compl.mp hz)
-    hyz hn (by change (N y ∪ N z).card ≤ 4; rw [← heq, Finset.union_self, hye]))
+  exact hfail (fits_of_small_union hA hind (mem_compl.mp hy) (mem_compl.mp hz)
+    hyz hn (by change (N y ∪ N z).card ≤ 4; rw [← heq, union_self, hye]))
 
 end Erdos1182OrderTenH1
 
-open Erdos1182OrderTenH1 in
+open Erdos1182OrderTenH1 Finset in
 theorem OMA.solution : OMA.R_Erdos1182_erdos_1182_variants_small_values_R1_H2_R1_H1_R1_H3_R1_H2_R1.H1 := by
   intro C ht _ _ hnine hprefix _
-  let A : Finset (Fin 19) := Finset.univ.filter fun i => i.val < 8
+  let A : Finset (Fin 19) := univ.filter fun i => i.val < 8
   have hA : A.card = 8 := by decide
   apply fits_of_indep_eight C ht A hA _ hnine
   intro x hx y hy _
-  exact hprefix x y (Finset.mem_filter.mp hx).2 (Finset.mem_filter.mp hy).2
+  exact hprefix x y (mem_filter.mp hx).2 (mem_filter.mp hy).2

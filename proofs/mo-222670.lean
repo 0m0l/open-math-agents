@@ -1,833 +1,582 @@
 import OMAStatements.S_mo_222670
+import Mathlib
 
+namespace OMA.W2299
 open OMA.S_mo_222670
 
-namespace OMA_mo_222670_Proof
+def dt {g : ℕ} (a b : Fin g → ZMod 2) : ZMod 2 := ∑ i, a i * b i
 
-/-! ### Section 1: `ZMod 2` arithmetic, sign characters, and Walsh-Hadamard orthogonality -/
+theorem dt_add_add {g : ℕ} (x y : SymplecticSpace g) :
+    dt (x.1 + y.1) (x.2 + y.2) = dt x.1 x.2 + dt y.1 y.2 + weilPairing g x y := by
+  simp only [dt, weilPairing, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [Pi.add_apply]; ring
 
-private lemma zmod2_eq_zero_or_one (z : ZMod 2) : z = 0 ∨ z = 1 := by
-  fin_cases z
-  · exact Or.inl rfl
-  · exact Or.inr rfl
+def Qf {g : ℕ} (v : SymplecticSpace g) (x : SymplecticSpace g) : ZMod 2 :=
+  dt x.1 x.2 + dt v.2 x.1 + dt v.1 x.2
 
-private lemma zmod2_add_self (z : ZMod 2) : z + z = 0 := by
-  rcases zmod2_eq_zero_or_one z with rfl | rfl <;> decide
+theorem dt_add_right {g : ℕ} (a b c : Fin g → ZMod 2) : dt a (b + c) = dt a b + dt a c := by
+  simp only [dt, ← Finset.sum_add_distrib, Pi.add_apply, mul_add]
 
-private lemma zmod2_add_eq_zero_iff (a b : ZMod 2) : a + b = 0 ↔ a = b := by
-  rcases zmod2_eq_zero_or_one a with rfl | rfl <;>
-  rcases zmod2_eq_zero_or_one b with rfl | rfl <;> simp [zmod2_add_self]
+theorem dt_add_left {g : ℕ} (a b c : Fin g → ZMod 2) : dt (a + b) c = dt a c + dt b c := by
+  simp only [dt, ← Finset.sum_add_distrib, Pi.add_apply, add_mul]
 
-private lemma rat_eq_zero_of_eq_neg {x : ℚ} (h : x = -x) : x = 0 := by
-  have h2 : (2 : ℚ) * x = 0 := by
-    rw [two_mul]
-    exact add_eq_zero_iff_eq_neg.mpr h
-  exact (mul_eq_zero.mp h2).resolve_left (by norm_num)
+theorem dt_comm {g : ℕ} (a b : Fin g → ZMod 2) : dt a b = dt b a := by
+  simp only [dt, mul_comm]
 
-private lemma zmod2_vec_add_self {g : ℕ} (u : Fin g → ZMod 2) : u + u = 0 := by
-  ext i; exact zmod2_add_self (u i)
+theorem dt_zero_right {g : ℕ} (a : Fin g → ZMod 2) : dt a 0 = 0 := by simp [dt]
+theorem dt_zero_left {g : ℕ} (a : Fin g → ZMod 2) : dt 0 a = 0 := by simp [dt]
 
-private lemma zmod2_vec_add_eq_zero_iff {g : ℕ} (u v : Fin g → ZMod 2) : u + v = 0 ↔ u = v := by
-  constructor
-  · intro h; ext i; exact (zmod2_add_eq_zero_iff (u i) (v i)).mp (congrFun h i)
-  · rintro rfl; exact zmod2_vec_add_self u
+theorem dt_single {g : ℕ} (a : Fin g → ZMod 2) (i : Fin g) (c : ZMod 2) :
+    dt a (Pi.single i c) = a i * c := by
+  simp [dt, Pi.single_apply]
 
-private lemma zmod2_eq_add_iff {g : ℕ} (x y a : Fin g → ZMod 2) :
-    y = x + a ↔ x = y + a := by
-  constructor <;> intro h <;> rw [h, add_assoc, zmod2_vec_add_self, add_zero]
+theorem Qf_refine {g : ℕ} (v x y : SymplecticSpace g) :
+    Qf v (x + y) = Qf v x + Qf v y + weilPairing g x y := by
+  simp only [Qf, Prod.fst_add, Prod.snd_add]
+  rw [dt_add_add]
+  simp only [dt_add_right]
+  ring
 
-private def shiftVecEquiv {g : ℕ} (a : Fin g → ZMod 2) : (Fin g → ZMod 2) ≃ (Fin g → ZMod 2) where
-  toFun v := v + a
-  invFun v := v + a
-  left_inv v := by dsimp only; rw [add_assoc, zmod2_vec_add_self, add_zero]
-  right_inv v := by dsimp only; rw [add_assoc, zmod2_vec_add_self, add_zero]
+def Q {g : ℕ} (v : SymplecticSpace g) : ThetaChar g := ⟨Qf v, Qf_refine v⟩
 
-private lemma signZ_zero : signZ 0 = 1 := rfl
+theorem thetaVec_Q {g : ℕ} (v : SymplecticSpace g) : thetaVec g (Q v) = v := by
+  ext i
+  · simp [thetaVec, Q, Qf, dt_single, dt_zero_right, dt_zero_left]
+  · simp [thetaVec, Q, Qf, dt_single, dt_zero_right, dt_zero_left, dt_comm _ (Pi.single i 1)]
 
-private lemma signZ_one : signZ 1 = -1 := rfl
-
-private lemma signZ_add (a b : ZMod 2) : signZ (a + b) = signZ a * signZ b := by
-  fin_cases a <;> fin_cases b <;> decide
-
-private lemma signQ_zero : signQ 0 = 1 := rfl
-
-private lemma signQ_one : signQ 1 = -1 := rfl
-
-private lemma signQ_add (a b : ZMod 2) : signQ (a + b) = signQ a * signQ b := by
-  rcases zmod2_eq_zero_or_one a with rfl | rfl <;>
-  rcases zmod2_eq_zero_or_one b with rfl | rfl <;> simp [signQ, zmod2_add_self]
-
-private lemma signQ_mul_self (a : ZMod 2) : signQ a * signQ a = 1 := by
-  rcases zmod2_eq_zero_or_one a with rfl | rfl <;> norm_num [signQ]
-
-private def dot2 {g : ℕ} (u v : Fin g → ZMod 2) : ZMod 2 :=
-  ∑ i : Fin g, u i * v i
-
-private lemma dot2_comm {g : ℕ} (u v : Fin g → ZMod 2) : dot2 u v = dot2 v u := by
-  unfold dot2; apply Finset.sum_congr rfl; intro i _; exact mul_comm _ _
-
-private lemma dot2_add_left {g : ℕ} (u₁ u₂ v : Fin g → ZMod 2) :
-    dot2 (u₁ + u₂) v = dot2 u₁ v + dot2 u₂ v := by
-  simp only [dot2, Pi.add_apply, add_mul, Finset.sum_add_distrib]
-
-private lemma dot2_add_right {g : ℕ} (u v₁ v₂ : Fin g → ZMod 2) :
-    dot2 u (v₁ + v₂) = dot2 u v₁ + dot2 u v₂ := by
-  simp only [dot2, Pi.add_apply, mul_add, Finset.sum_add_distrib]
-
-private lemma dot2_zero_left {g : ℕ} (v : Fin g → ZMod 2) : dot2 0 v = 0 := by
-  simp [dot2]
-
-private lemma dot2_zero_right {g : ℕ} (u : Fin g → ZMod 2) : dot2 u 0 = 0 := by
-  simp [dot2]
-
-private lemma dot2_single_right {g : ℕ} (u : Fin g → ZMod 2) (i : Fin g) :
-    dot2 u (Pi.single i 1) = u i := by
-  unfold dot2
-  rw [Finset.sum_eq_single i]
-  · simp
-  · intro j _ hne; simp [Pi.single_eq_of_ne hne]
-  · intro hmem; exact absurd (Finset.mem_univ i) hmem
-
-private lemma sum_signZ_dot {g : ℕ} (u : Fin g → ZMod 2) :
-    ∑ v : Fin g → ZMod 2, signZ (dot2 u v) = if u = 0 then (2 : ℤ) ^ g else 0 := by
-  by_cases hu : u = 0
-  · subst hu
-    simp only [↓reduceIte, dot2_zero_left, signZ_zero, Finset.sum_const, Finset.card_univ,
-      Fintype.card_fun, ZMod.card, Fintype.card_fin, nsmul_eq_mul, mul_one, Nat.cast_pow,
-      Nat.cast_ofNat]
-  · simp only [hu, ↓reduceIte]
-    have hex : ∃ i : Fin g, u i ≠ 0 := by
-      by_contra hall
-      apply hu; ext i
-      by_contra hne; exact hall ⟨i, hne⟩
-    rcases hex with ⟨i₀, hi₀⟩
-    have hui : u i₀ = 1 := (zmod2_eq_zero_or_one (u i₀)).resolve_left hi₀
-    have hshift : ∑ v : Fin g → ZMod 2, signZ (dot2 u (v + Pi.single i₀ 1)) =
-        ∑ v : Fin g → ZMod 2, signZ (dot2 u v) :=
-      Fintype.sum_equiv (shiftVecEquiv (Pi.single i₀ (1 : ZMod 2))) _ _ (fun _ => rfl)
-    have hneg : ∑ v : Fin g → ZMod 2, signZ (dot2 u (v + Pi.single i₀ 1)) =
-        -(∑ v : Fin g → ZMod 2, signZ (dot2 u v)) := by
-      rw [← Finset.sum_neg_distrib]
-      apply Finset.sum_congr rfl
-      intro v _
-      rw [dot2_add_right, dot2_single_right, hui, signZ_add, signZ_one, mul_neg_one]
-    have h2 : ∑ v : Fin g → ZMod 2, signZ (dot2 u v) =
-        -(∑ v : Fin g → ZMod 2, signZ (dot2 u v)) := hshift.symm.trans hneg
-    omega
-
-private lemma sum_signQ_dot {g : ℕ} (u : Fin g → ZMod 2) :
-    ∑ v : Fin g → ZMod 2, signQ (dot2 u v) = if u = 0 then (2 : ℚ) ^ g else 0 := by
-  by_cases hu : u = 0
-  · subst hu
-    simp only [↓reduceIte, dot2_zero_left, signQ_zero, Finset.sum_const, Finset.card_univ,
-      Fintype.card_fun, ZMod.card, Fintype.card_fin, nsmul_eq_mul, mul_one, Nat.cast_pow,
-      Nat.cast_ofNat]
-  · simp only [hu, ↓reduceIte]
-    have hex : ∃ i : Fin g, u i ≠ 0 := by
-      by_contra hall
-      apply hu; ext i
-      by_contra hne; exact hall ⟨i, hne⟩
-    rcases hex with ⟨i₀, hi₀⟩
-    have hui : u i₀ = 1 := (zmod2_eq_zero_or_one (u i₀)).resolve_left hi₀
-    have hshift : ∑ v : Fin g → ZMod 2, signQ (dot2 u (v + Pi.single i₀ 1)) =
-        ∑ v : Fin g → ZMod 2, signQ (dot2 u v) :=
-      Fintype.sum_equiv (shiftVecEquiv (Pi.single i₀ (1 : ZMod 2))) _ _ (fun _ => rfl)
-    have hneg : ∑ v : Fin g → ZMod 2, signQ (dot2 u (v + Pi.single i₀ 1)) =
-        -(∑ v : Fin g → ZMod 2, signQ (dot2 u v)) := by
-      rw [← Finset.sum_neg_distrib]
-      apply Finset.sum_congr rfl
-      intro v _
-      rw [dot2_add_right, dot2_single_right, hui, signQ_add, signQ_one, mul_neg_one]
-    exact rat_eq_zero_of_eq_neg (hshift.symm.trans hneg)
-
-/-! ### Section 2: `ThetaChar g` classification, `A`-torsor structure, and Arf/Gauss sum -/
-
-private def stdTheta (g : ℕ) : ThetaChar g :=
-  ⟨fun x => dot2 x.1 x.2, by
-    intro x y
-    dsimp only
-    rw [Prod.fst_add, Prod.snd_add, dot2_add_left, dot2_add_right, dot2_add_right]
-    have hw : weilPairing g x y = dot2 x.1 y.2 + dot2 x.2 y.1 := by
-      simp only [weilPairing, dot2, Finset.sum_add_distrib]
-    rw [hw, dot2_comm y.1 x.2]
-    ring⟩
-
-private lemma thetaChar_zero {g : ℕ} (q : ThetaChar g) : q.1 0 = 0 := by
+theorem q_zero {g : ℕ} (q : ThetaChar g) : q.1 0 = 0 := by
   have h := q.2 0 0
+  simp only [add_zero] at h
   have hw : weilPairing g 0 0 = 0 := by simp [weilPairing]
-  rw [add_zero, hw, add_zero, zmod2_add_self] at h
-  exact h
+  rw [hw, add_zero] at h
+  have : ∀ z : ZMod 2, z = z + z → z = 0 := by decide
+  exact this _ h
 
-private lemma zmod2_additive_decomp {g : ℕ} (φ : (Fin g → ZMod 2) → ZMod 2)
-    (h0 : φ 0 = 0) (hadd : ∀ u v, φ (u + v) = φ u + φ v) (u : Fin g → ZMod 2) :
-    φ u = ∑ i : Fin g, u i * φ (Pi.single i 1) := by
-  have hu : u = ∑ i : Fin g, Pi.single i (u i) := by
-    ext j
-    rw [Finset.sum_apply, Finset.sum_eq_single j]
-    · simp
-    · intro i _ hne; simp [Pi.single_eq_of_ne hne.symm]
-    · intro hmem; exact absurd (Finset.mem_univ j) hmem
-  have hsum : ∀ s : Finset (Fin g),
-      φ (∑ i ∈ s, Pi.single i (u i)) = ∑ i ∈ s, φ (Pi.single i (u i)) := by
-    intro s
-    classical
-    induction s using Finset.induction_on with
-    | empty => simp [h0]
-    | insert a s ha ih =>
-      rw [Finset.sum_insert ha, hadd, ih, Finset.sum_insert ha]
-  conv_lhs => rw [hu]
-  rw [hsum]
-  apply Finset.sum_congr rfl
-  intro i _
-  rcases zmod2_eq_zero_or_one (u i) with h | h
-  · rw [h, zero_mul, Pi.single_zero, h0]
-  · rw [h, one_mul]
-
-private lemma thetaChar_formula {g : ℕ} (q : ThetaChar g) (x : SymplecticSpace g) :
-    q.1 x = dot2 x.1 x.2 + weilPairing g (thetaVec g q) x := by
-  let φ : SymplecticSpace g → ZMod 2 := fun y => q.1 y + dot2 y.1 y.2
-  have hφ_add : ∀ y z : SymplecticSpace g, φ (y + z) = φ y + φ z := by
-    intro y z
-    dsimp only [φ]
-    rw [q.2 y z, Prod.fst_add, Prod.snd_add, dot2_add_left, dot2_add_right, dot2_add_right]
-    have hw : weilPairing g y z = dot2 y.1 z.2 + dot2 y.2 z.1 := by
-      simp only [weilPairing, dot2, Finset.sum_add_distrib]
-    rw [hw, dot2_comm z.1 y.2]
-    have h2 : ∀ a : ZMod 2, a + a = 0 := zmod2_add_self
-    calc
-      q.1 y + q.1 z + (dot2 y.1 z.2 + dot2 y.2 z.1) +
-          (dot2 y.1 y.2 + dot2 y.1 z.2 + (dot2 y.2 z.1 + dot2 z.1 z.2))
-        = (q.1 y + dot2 y.1 y.2) + (q.1 z + dot2 z.1 z.2) +
-          (dot2 y.1 z.2 + dot2 y.1 z.2) + (dot2 y.2 z.1 + dot2 y.2 z.1) := by ring
-      _ = (q.1 y + dot2 y.1 y.2) + (q.1 z + dot2 z.1 z.2) := by rw [h2, h2, add_zero, add_zero]
-  have hφ0 : φ 0 = 0 := by
-    dsimp only [φ]; rw [thetaChar_zero q, Prod.fst_zero, Prod.snd_zero, dot2_zero_left, add_zero]
-  have hx_split : x = (x.1, 0) + (0, x.2) := by
-    ext <;> simp
-  have h1 : φ (x.1, 0) = ∑ i : Fin g, x.1 i * (thetaVec g q).2 i := by
-    have hdec := zmod2_additive_decomp (fun u => φ (u, 0)) hφ0
-      (fun u v => by simpa using hφ_add (u, 0) (v, 0)) x.1
-    rw [hdec]
-    apply Finset.sum_congr rfl
-    intro i _
-    simp [φ, thetaVec, dot2_zero_right]
-  have h2 : φ (0, x.2) = ∑ i : Fin g, x.2 i * (thetaVec g q).1 i := by
-    have hdec := zmod2_additive_decomp (fun v => φ (0, v)) hφ0
-      (fun u v => by simpa using hφ_add (0, u) (0, v)) x.2
-    rw [hdec]
-    apply Finset.sum_congr rfl
-    intro i _
-    simp [φ, thetaVec, dot2_zero_left]
-  have hφx : φ x = weilPairing g (thetaVec g q) x := by
-    conv_lhs => rw [hx_split, hφ_add, h1, h2]
-    simp only [weilPairing, Finset.sum_add_distrib]
-    rw [add_comm]
-    congr 1 <;> (apply Finset.sum_congr rfl; intro i _; exact mul_comm _ _)
-  have hadd : q.1 x = dot2 x.1 x.2 + φ x := by
-    dsimp only [φ]
-    calc
-      q.1 x = q.1 x + (dot2 x.1 x.2 + dot2 x.1 x.2) := by rw [zmod2_add_self, add_zero]
-      _ = dot2 x.1 x.2 + (q.1 x + dot2 x.1 x.2) := by ring
-  rw [hadd, hφx]
-
-private lemma thetaVec_translate (g : ℕ) (v : SymplecticSpace g) (q : ThetaChar g) :
-    thetaVec g (thetaTranslate g v q) = v + thetaVec g q := by
-  apply Prod.ext <;> ext i
-  · change q.1 (0, Pi.single i 1) + weilPairing g v (0, Pi.single i 1) =
-      v.1 i + q.1 (0, Pi.single i 1)
-    have hw : weilPairing g v (0, Pi.single i 1) = v.1 i := by
-      simp only [weilPairing, Pi.zero_apply, mul_zero, add_zero]
-      exact dot2_single_right v.1 i
-    rw [hw, add_comm]
-  · change q.1 (Pi.single i 1, 0) + weilPairing g v (Pi.single i 1, 0) =
-      v.2 i + q.1 (Pi.single i 1, 0)
-    have hw : weilPairing g v (Pi.single i 1, 0) = v.2 i := by
-      simp only [weilPairing, Pi.zero_apply, mul_zero, zero_add]
-      exact dot2_single_right v.2 i
-    rw [hw, add_comm]
-
-private lemma thetaVec_stdTheta (g : ℕ) : thetaVec g (stdTheta g) = 0 := by
-  apply Prod.ext <;> ext i <;> simp [thetaVec, stdTheta, dot2_zero_left, dot2_zero_right]
-
-private lemma thetaChar_eq_translate_std {g : ℕ} (q : ThetaChar g) :
-    q = thetaTranslate g (thetaVec g q) (stdTheta g) := by
-  apply Subtype.ext; ext x
-  exact thetaChar_formula q x
-
-private def thetaEquivSymp (g : ℕ) : ThetaChar g ≃ SymplecticSpace g where
-  toFun := thetaVec g
-  invFun v := thetaTranslate g v (stdTheta g)
-  left_inv q := (thetaChar_eq_translate_std q).symm
-  right_inv v := by rw [thetaVec_translate, thetaVec_stdTheta, add_zero]
-
-private lemma theta_torsor (g : ℕ) (q₁ q₂ : ThetaChar g) :
-    ∃! v : SymplecticSpace g, thetaTranslate g v q₁ = q₂ := by
-  refine ⟨thetaVec g q₂ + thetaVec g q₁, ?_, ?_⟩
-  · apply (thetaEquivSymp g).injective
-    change thetaVec g (thetaTranslate g (thetaVec g q₂ + thetaVec g q₁) q₁) = thetaVec g q₂
-    rw [thetaVec_translate, add_assoc]
-    have h0 : thetaVec g q₁ + thetaVec g q₁ = 0 :=
-      Prod.ext (zmod2_vec_add_self _) (zmod2_vec_add_self _)
-    rw [h0, add_zero]
-  · intro v hv
-    have h1 : thetaVec g (thetaTranslate g v q₁) = thetaVec g q₂ := congrArg (thetaVec g) hv
-    rw [thetaVec_translate] at h1
-    have h0 : thetaVec g q₁ + thetaVec g q₁ = 0 :=
-      Prod.ext (zmod2_vec_add_self _) (zmod2_vec_add_self _)
-    calc
-      v = v + (thetaVec g q₁ + thetaVec g q₁) := by rw [h0, add_zero]
-      _ = (v + thetaVec g q₁) + thetaVec g q₁ := by rw [add_assoc]
-      _ = thetaVec g q₂ + thetaVec g q₁ := by rw [h1]
-
-private lemma thetaSum_eq (g : ℕ) (q : ThetaChar g) :
-    thetaSum g q = signZ (dot2 (thetaVec g q).1 (thetaVec g q).2) * (2 : ℤ) ^ g := by
-  unfold thetaSum
-  rw [Fintype.sum_prod_type]
-  have hrew : ∀ a b : Fin g → ZMod 2,
-      signZ (q.1 (a, b)) =
-        signZ (dot2 (thetaVec g q).2 a) * signZ (dot2 (a + (thetaVec g q).1) b) := by
-    intro a b
-    rw [thetaChar_formula q (a, b)]
-    have hw : weilPairing g (thetaVec g q) (a, b) =
-        dot2 (thetaVec g q).1 b + dot2 (thetaVec g q).2 a := by
-      simp only [weilPairing, dot2, Finset.sum_add_distrib]
-    rw [hw, dot2_add_left, signZ_add, signZ_add, signZ_add]
+def Dq {g : ℕ} (q : ThetaChar g) : SymplecticSpace g →+ ZMod 2 where
+  toFun x := q.1 x - dt x.1 x.2
+  map_zero' := by simp [q_zero, dt_zero_right]
+  map_add' x y := by
+    simp only [Prod.fst_add, Prod.snd_add, dt_add_add, q.2 x y]
     ring
-  simp_rw [hrew, ← Finset.mul_sum, sum_signZ_dot]
-  rw [Finset.sum_eq_single (thetaVec g q).1]
-  · simp [zmod2_vec_add_self, dot2_comm]
-  · intro a _ hne
-    have hne0 : a + (thetaVec g q).1 ≠ 0 := fun h =>
-      hne ((zmod2_vec_add_eq_zero_iff a (thetaVec g q).1).mp h)
-    simp [hne0]
-  · intro hmem; exact absurd (Finset.mem_univ _) hmem
 
-private lemma isEvenTheta_iff (g : ℕ) (q : ThetaChar g) :
-    IsEvenTheta g q ↔ dot2 (thetaVec g q).1 (thetaVec g q).2 = 0 := by
+theorem Dq_single {g : ℕ} (q : ThetaChar g) (f : ZMod 2 → SymplecticSpace g)
+    (hf0 : f 0 = 0) (c : ZMod 2) : Dq q (f c) = c * Dq q (f 1) := by
+  rcases (show c = 0 ∨ c = 1 by revert c; decide) with h | h
+  · subst h; simp [hf0]
+  · subst h; simp
+
+theorem q_eq_Q {g : ℕ} (q : ThetaChar g) : q = Q (thetaVec g q) := by
+  apply Subtype.ext
+  funext x
+  have hx : x = AddMonoidHom.inl _ _ (∑ i, Pi.single i (x.1 i)) +
+      AddMonoidHom.inr _ _ (∑ i, Pi.single i (x.2 i)) := by
+    simp [Finset.univ_sum_single]
+  have hD : q.1 x = Dq q x + dt x.1 x.2 := by simp [Dq]
+  rw [hD]
+  have hx' : Dq q x = Dq q (AddMonoidHom.inl _ _ (∑ i, Pi.single i (x.1 i)) +
+      AddMonoidHom.inr _ _ (∑ i, Pi.single i (x.2 i))) := congrArg _ hx
+  rw [hx', map_add, map_sum, map_sum, map_sum, map_sum]
+  have h1 : ∀ i, Dq q (AddMonoidHom.inl _ _ (Pi.single i (x.1 i))) =
+      x.1 i * (thetaVec g q).2 i := by
+    intro i
+    have := Dq_single q (fun c => AddMonoidHom.inl _ _ (Pi.single i c)) (by simp) (x.1 i)
+    rw [this]
+    simp [Dq, thetaVec, dt_zero_right]
+  have h2 : ∀ i, Dq q (AddMonoidHom.inr _ _ (Pi.single i (x.2 i))) =
+      x.2 i * (thetaVec g q).1 i := by
+    intro i
+    have := Dq_single q (fun c => AddMonoidHom.inr _ _ (Pi.single i c)) (by simp) (x.2 i)
+    rw [this]
+    simp [Dq, thetaVec, dt_zero_left]
+  simp only [h1, h2]
+  show _ = Qf _ x
+  simp only [Qf, dt]
+  simp only [mul_comm]
+  ring
+
+theorem thetaVec_inj {g : ℕ} (q₁ q₂ : ThetaChar g) (h : thetaVec g q₁ = thetaVec g q₂) :
+    q₁ = q₂ := by
+  rw [q_eq_Q q₁, q_eq_Q q₂, h]
+
+
+theorem signZ_add (a b : ZMod 2) : signZ (a + b) = signZ a * signZ b := by
+  revert a b; decide
+
+theorem signZ_sum {ι : Type*} (s : Finset ι) (f : ι → ZMod 2) :
+    signZ (∑ i ∈ s, f i) = ∏ i ∈ s, signZ (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [signZ]
+  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, signZ_add, ih]
+
+theorem local_sum (a b : ZMod 2) :
+    ∑ p : ZMod 2 × ZMod 2, signZ (p.1 * p.2 + b * p.1 + a * p.2) = 2 * signZ (a * b) := by
+  revert a b; decide
+
+theorem thetaSum_Q {g : ℕ} (v : SymplecticSpace g) :
+    thetaSum g (Q v) = 2 ^ g * signZ (dt v.1 v.2) := by
+  classical
+  have h1 : thetaSum g (Q v) = ∑ x : SymplecticSpace g,
+      ∏ i, signZ (x.1 i * x.2 i + v.2 i * x.1 i + v.1 i * x.2 i) := by
+    unfold thetaSum
+    refine Finset.sum_congr rfl fun x _ => ?_
+    rw [← signZ_sum]
+    congr 1
+    simp only [Q, Qf, dt, Finset.sum_add_distrib]
+  rw [h1]
+  rw [← (Equiv.arrowProdEquivProdArrow (Fin g) (fun _ => ZMod 2) (fun _ => ZMod 2)).sum_comp]
+  simp only [Equiv.arrowProdEquivProdArrow_apply]
+  rw [← Fintype.prod_sum (fun i (p : ZMod 2 × ZMod 2) =>
+    signZ (p.1 * p.2 + v.2 i * p.1 + v.1 i * p.2))]
+  simp only [local_sum]
+  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin, dt,
+    signZ_sum]
+
+theorem thetaSum_eq {g : ℕ} (q : ThetaChar g) :
+    thetaSum g q = 2 ^ g * signZ (dt (thetaVec g q).1 (thetaVec g q).2) := by
+  conv_lhs => rw [q_eq_Q q]
+  exact thetaSum_Q _
+
+theorem even_iff {g : ℕ} (q : ThetaChar g) :
+    IsEvenTheta g q ↔ dt (thetaVec g q).1 (thetaVec g q).2 = 0 := by
   unfold IsEvenTheta
   rw [thetaSum_eq]
-  have hpos : (0 : ℤ) < (2 : ℤ) ^ g := pow_pos (by norm_num) g
-  rcases zmod2_eq_zero_or_one (dot2 (thetaVec g q).1 (thetaVec g q).2) with h | h
-  · rw [h, signZ_zero, one_mul]; exact ⟨fun _ => rfl, fun _ => rfl⟩
-  · rw [h, signZ_one, neg_one_mul]
-    constructor
-    · intro heq; omega
-    · intro h10; exact absurd h10 (by decide)
+  have hp : (0:ℤ) < 2 ^ g := by positivity
+  generalize dt (thetaVec g q).1 (thetaVec g q).2 = z
+  rcases (show z = 0 ∨ z = 1 by revert z; decide) with h | h <;> subst h <;>
+    simp [signZ] <;> omega
 
-private lemma isOddTheta_iff (g : ℕ) (q : ThetaChar g) :
-    IsOddTheta g q ↔ dot2 (thetaVec g q).1 (thetaVec g q).2 = 1 := by
+theorem odd_iff {g : ℕ} (q : ThetaChar g) :
+    IsOddTheta g q ↔ dt (thetaVec g q).1 (thetaVec g q).2 = 1 := by
   unfold IsOddTheta
   rw [thetaSum_eq]
-  have hpos : (0 : ℤ) < (2 : ℤ) ^ g := pow_pos (by norm_num) g
-  rcases zmod2_eq_zero_or_one (dot2 (thetaVec g q).1 (thetaVec g q).2) with h | h
-  · rw [h, signZ_zero, one_mul]
-    constructor
-    · intro heq; omega
-    · intro h01; exact absurd h01 (by decide)
-  · rw [h, signZ_one, neg_one_mul]; exact ⟨fun _ => rfl, fun _ => rfl⟩
+  have hp : (0:ℤ) < 2 ^ g := by positivity
+  generalize dt (thetaVec g q).1 (thetaVec g q).2 = z
+  rcases (show z = 0 ∨ z = 1 by revert z; decide) with h | h <;> subst h <;>
+    simp [signZ] <;> omega
 
-private lemma theta_dichotomy (g : ℕ) (q : ThetaChar g) :
-    (IsEvenTheta g q ∨ IsOddTheta g q) ∧ ¬ (IsEvenTheta g q ∧ IsOddTheta g q) := by
-  rw [isEvenTheta_iff, isOddTheta_iff]
-  rcases zmod2_eq_zero_or_one (dot2 (thetaVec g q).1 (thetaVec g q).2) with h | h
-  · rw [h]; exact ⟨Or.inl rfl, fun ⟨_, h01⟩ => absurd h01 (by decide)⟩
-  · rw [h]; exact ⟨Or.inr rfl, fun ⟨h10, _⟩ => absurd h10 (by decide)⟩
 
-private lemma theta_counts (g : ℕ) :
-    ∃ (eEven : Fintype { q : ThetaChar g // IsEvenTheta g q })
-      (eOdd : Fintype { q : ThetaChar g // IsOddTheta g q }),
-      2 * @Fintype.card _ eEven = 2 ^ g * (2 ^ g + 1) ∧
-      2 * @Fintype.card _ eOdd = 2 ^ g * (2 ^ g - 1) := by
+theorem zz (z : ZMod 2) : z + z = 0 := by revert z; decide
+
+theorem ff {g : ℕ} (a : Fin g → ZMod 2) : a + a = 0 := by funext i; exact zz _
+
+theorem thetaVec_translate {g : ℕ} (v : SymplecticSpace g) (q : ThetaChar g) :
+    thetaVec g (thetaTranslate g v q) = thetaVec g q + v := by
+  ext i
+  · simp [thetaVec, thetaTranslate, weilPairing, Pi.single_apply]
+  · simp [thetaVec, thetaTranslate, weilPairing, Pi.single_apply]
+
+theorem part1a {g : ℕ} (q₁ q₂ : ThetaChar g) :
+    ∃! v : SymplecticSpace g, thetaTranslate g v q₁ = q₂ := by
+  refine ⟨thetaVec g q₂ - thetaVec g q₁, ?_, ?_⟩
+  · apply thetaVec_inj
+    rw [thetaVec_translate]; abel
+  · intro w hw
+    have := congrArg (thetaVec g) hw
+    rw [thetaVec_translate] at this
+    rw [← this]; abel
+
+def thetaEquiv (g : ℕ) : ThetaChar g ≃ SymplecticSpace g where
+  toFun := thetaVec g
+  invFun := Q
+  left_inv q := (q_eq_Q q).symm
+  right_inv v := thetaVec_Q v
+
+theorem card_S (g : ℕ) : Fintype.card (SymplecticSpace g) = 2 ^ g * 2 ^ g := by
+  simp [Fintype.card_prod, Fintype.card_fun, ZMod.card]
+
+theorem counts (g : ℕ) :
+    2 * Nat.card {v : SymplecticSpace g // dt v.1 v.2 = 0} = 2 ^ g * (2 ^ g + 1) ∧
+    2 * Nat.card {v : SymplecticSpace g // dt v.1 v.2 = 1} = 2 ^ g * (2 ^ g - 1) := by
   classical
-  let eqEven : { v : SymplecticSpace g // dot2 v.1 v.2 = 0 } ≃
-      { q : ThetaChar g // IsEvenTheta g q } :=
-    { toFun := fun ⟨v, hv⟩ => ⟨(thetaEquivSymp g).symm v, by
-        rw [isEvenTheta_iff]
-        have h1 : thetaVec g ((thetaEquivSymp g).symm v) = v := (thetaEquivSymp g).apply_symm_apply v
-        rw [h1]; exact hv⟩
-      invFun := fun ⟨q, hq⟩ => ⟨thetaVec g q, (isEvenTheta_iff g q).mp hq⟩
-      left_inv := fun ⟨v, _⟩ => Subtype.ext ((thetaEquivSymp g).apply_symm_apply v)
-      right_inv := fun ⟨q, _⟩ => Subtype.ext ((thetaEquivSymp g).symm_apply_apply q) }
-  let eqOdd : { v : SymplecticSpace g // dot2 v.1 v.2 = 1 } ≃
-      { q : ThetaChar g // IsOddTheta g q } :=
-    { toFun := fun ⟨v, hv⟩ => ⟨(thetaEquivSymp g).symm v, by
-        rw [isOddTheta_iff]
-        have h1 : thetaVec g ((thetaEquivSymp g).symm v) = v := (thetaEquivSymp g).apply_symm_apply v
-        rw [h1]; exact hv⟩
-      invFun := fun ⟨q, hq⟩ => ⟨thetaVec g q, (isOddTheta_iff g q).mp hq⟩
-      left_inv := fun ⟨v, _⟩ => Subtype.ext ((thetaEquivSymp g).apply_symm_apply v)
-      right_inv := fun ⟨q, _⟩ => Subtype.ext ((thetaEquivSymp g).symm_apply_apply q) }
-  let eEven : Fintype { q : ThetaChar g // IsEvenTheta g q } :=
-    Fintype.ofEquiv { v : SymplecticSpace g // dot2 v.1 v.2 = 0 } eqEven
-  let eOdd : Fintype { q : ThetaChar g // IsOddTheta g q } :=
-    Fintype.ofEquiv { v : SymplecticSpace g // dot2 v.1 v.2 = 1 } eqOdd
-  refine ⟨eEven, eOdd, ?_⟩
-  let E := Fintype.card { v : SymplecticSpace g // dot2 v.1 v.2 = 0 }
-  let O := Fintype.card { v : SymplecticSpace g // dot2 v.1 v.2 = 1 }
-  have hcardE : @Fintype.card _ eEven = E := @Fintype.card_congr _ _ eEven _ eqEven.symm
-  have hcardO : @Fintype.card _ eOdd = O := @Fintype.card_congr _ _ eOdd _ eqOdd.symm
-  have hsum_card : E + O = 2 ^ g * 2 ^ g := by
-    have hdisj : Fintype.card (SymplecticSpace g) = E + O := by
-      have hbi : SymplecticSpace g ≃
-          { v : SymplecticSpace g // dot2 v.1 v.2 = 0 } ⊕
-          { v : SymplecticSpace g // dot2 v.1 v.2 = 1 } :=
-        { toFun := fun v =>
-            if h : dot2 v.1 v.2 = 0 then Sum.inl ⟨v, h⟩
-            else Sum.inr ⟨v, (zmod2_eq_zero_or_one (dot2 v.1 v.2)).resolve_left h⟩
-          invFun := fun s => match s with | Sum.inl x => x.1 | Sum.inr x => x.1
-          left_inv := fun v => by by_cases h : dot2 v.1 v.2 = 0 <;> simp [h]
-          right_inv := fun s => by
-            cases s with
-            | inl x => simp [x.2]
-            | inr x =>
-              have hne : dot2 x.1.1 x.1.2 ≠ 0 := by rw [x.2]; decide
-              simp [hne] }
-      rw [Fintype.card_congr hbi, Fintype.card_sum]
-    have htot : Fintype.card (SymplecticSpace g) = 2 ^ g * 2 ^ g := by
-      simp [Fintype.card_prod, ZMod.card]
-    omega
-  have hdiff : (E : ℤ) - (O : ℤ) = (2 : ℤ) ^ g := by
-    have hstd := thetaSum_eq g (stdTheta g)
-    rw [thetaVec_stdTheta, Prod.fst_zero, Prod.snd_zero, dot2_zero_left, signZ_zero, one_mul] at hstd
-    have hcalc : thetaSum g (stdTheta g) = (E : ℤ) - (O : ℤ) := by
-      unfold thetaSum
-      have hsplit : ∑ x : SymplecticSpace g, signZ (dot2 x.1 x.2) =
-          (∑ x ∈ Finset.univ.filter (fun v : SymplecticSpace g => dot2 v.1 v.2 = 0), (1 : ℤ)) +
-          (∑ x ∈ Finset.univ.filter (fun v : SymplecticSpace g => dot2 v.1 v.2 ≠ 0), (-1 : ℤ)) := by
-        rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun v : SymplecticSpace g => dot2 v.1 v.2 = 0)]
-        congr 1
-        · apply Finset.sum_congr rfl; intro x hx
-          simp [(Finset.mem_filter.mp hx).2, signZ]
-        · apply Finset.sum_congr rfl; intro x hx
-          simp [(Finset.mem_filter.mp hx).2, signZ]
-      change ∑ x : SymplecticSpace g, signZ (dot2 x.1 x.2) = (E : ℤ) - (O : ℤ)
-      rw [hsplit]
-      have h1 : (Finset.univ.filter (fun v : SymplecticSpace g => dot2 v.1 v.2 = 0)).card = E :=
-        (Fintype.card_subtype _).symm
-      have h2 : (Finset.univ.filter (fun v : SymplecticSpace g => dot2 v.1 v.2 ≠ 0)).card = O := by
-        have hfilt : Finset.univ.filter (fun v : SymplecticSpace g => dot2 v.1 v.2 ≠ 0) =
-            Finset.univ.filter (fun v : SymplecticSpace g => dot2 v.1 v.2 = 1) := by
-          ext v; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-          rcases zmod2_eq_zero_or_one (dot2 v.1 v.2) with h | h
-          · rw [h]; exact ⟨fun h0 => absurd rfl h0, fun h01 => absurd h01 (by decide)⟩
-          · rw [h]; exact ⟨fun _ => rfl, fun _ => by decide⟩
-        rw [hfilt]
-        exact (Fintype.card_subtype _).symm
-      simp only [Finset.sum_const, h1, h2]
-      ring
-    exact hcalc.symm.trans hstd
-  rw [hcardE, hcardO]
-  have h1_le : 1 ≤ 2 ^ g := Nat.one_le_pow g 2 (by norm_num)
-  have hsumZ : (E : ℤ) + (O : ℤ) = (2 ^ g : ℤ) * (2 ^ g : ℤ) := by exact_mod_cast hsum_card
+  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_subtype,
+    Fintype.card_subtype]
+  set N0 := (Finset.univ.filter fun v : SymplecticSpace g => dt v.1 v.2 = 0).card
+  set N1 := (Finset.univ.filter fun v : SymplecticSpace g => dt v.1 v.2 = 1).card
+  have hN1 : N1 = (Finset.univ.filter fun v : SymplecticSpace g => ¬ dt v.1 v.2 = 0).card := by
+    simp only [N1]; congr 1; ext v; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    generalize dt v.1 v.2 = z; revert z; decide
+  have h1 : N0 + N1 = 2 ^ g * 2 ^ g := by
+    rw [hN1, Finset.card_filter_add_card_filter_not, Finset.card_univ, card_S]
+  have h2 : (N0 : ℤ) - N1 = 2 ^ g := by
+    have hs := thetaSum_Q (g := g) 0
+    simp only [Prod.fst_zero, Prod.snd_zero, dt_zero_left] at hs
+    have e : thetaSum g (Q 0) = ∑ v : SymplecticSpace g, signZ (dt v.1 v.2) := by
+      unfold thetaSum; simp [Q, Qf, dt_zero_left]
+    rw [e, ← Finset.sum_filter_add_sum_filter_not Finset.univ
+      (fun v : SymplecticSpace g => dt v.1 v.2 = 0)] at hs
+    have e1 : ∑ v ∈ Finset.univ.filter (fun v : SymplecticSpace g => dt v.1 v.2 = 0),
+        signZ (dt v.1 v.2) = N0 := by
+      rw [Finset.sum_congr rfl (g := fun _ => (1:ℤ))]
+      · simp [N0]
+      · intro v hv; simp only [Finset.mem_filter] at hv; simp [hv.2, signZ]
+    have e2 : ∑ v ∈ Finset.univ.filter (fun v : SymplecticSpace g => ¬ dt v.1 v.2 = 0),
+        signZ (dt v.1 v.2) = -N1 := by
+      rw [Finset.sum_congr rfl (g := fun _ => (-1:ℤ))]
+      · simp only [Finset.sum_const, smul_eq_mul, mul_neg, mul_one, N1, neg_inj, nsmul_eq_mul]
+        congr 2
+        ext v; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        generalize dt v.1 v.2 = z; revert z; decide
+      · intro v hv; simp only [Finset.mem_filter] at hv; simp [hv.2, signZ]
+    rw [e1, e2] at hs
+    simp [signZ] at hs
+    linarith
+  have hp : 1 ≤ 2 ^ g := Nat.one_le_two_pow
   constructor
-  · have hE2 : (2 * E : ℤ) = (2 ^ g : ℤ) * ((2 ^ g : ℤ) + 1) := by
-      have hmul : (2 ^ g : ℤ) * ((2 ^ g : ℤ) + 1) = (2 ^ g : ℤ) * (2 ^ g : ℤ) + (2 ^ g : ℤ) := by ring
-      rw [hmul]; omega
-    exact_mod_cast hE2
-  · have hO2 : (2 * O : ℤ) = (2 ^ g : ℤ) * ((2 ^ g : ℤ) - 1) := by
-      have hmul : (2 ^ g : ℤ) * ((2 ^ g : ℤ) - 1) = (2 ^ g : ℤ) * (2 ^ g : ℤ) - (2 ^ g : ℤ) := by ring
-      rw [hmul]; omega
-    have hcast : ((2 ^ g * (2 ^ g - 1) : ℕ) : ℤ) = (2 ^ g : ℤ) * ((2 ^ g : ℤ) - 1) := by
-      rw [Nat.cast_mul, Nat.cast_sub h1_le, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one]
-    have hEq : ((2 * O : ℕ) : ℤ) = ((2 ^ g * (2 ^ g - 1) : ℕ) : ℤ) := by
-      rw [hcast]; exact_mod_cast hO2
-    exact Nat.cast_injective hEq
+  · zify at h1 ⊢; nlinarith
+  · zify [Nat.one_le_two_pow] at h1 ⊢
+    nlinarith
 
-/-! ### Section 3: Heisenberg Schrödinger representation, commutation, torsor action, and orthogonality -/
+theorem part1c (g : ℕ) :
+    ∃ (eEven : Fintype { q : ThetaChar g // IsEvenTheta g q })
+         (eOdd : Fintype { q : ThetaChar g // IsOddTheta g q }),
+        2 * @Fintype.card _ eEven = 2 ^ g * (2 ^ g + 1) ∧
+        2 * @Fintype.card _ eOdd = 2 ^ g * (2 ^ g - 1) := by
+  refine ⟨Fintype.ofFinite _, Fintype.ofFinite _, ?_⟩
+  rw [Fintype.card_eq_nat_card, Fintype.card_eq_nat_card]
+  have c0 : Nat.card { q : ThetaChar g // IsEvenTheta g q } =
+      Nat.card {v : SymplecticSpace g // dt v.1 v.2 = 0} :=
+    Nat.card_congr ((thetaEquiv g).subtypeEquiv fun q => even_iff q)
+  have c1 : Nat.card { q : ThetaChar g // IsOddTheta g q } =
+      Nat.card {v : SymplecticSpace g // dt v.1 v.2 = 1} :=
+    Nat.card_congr ((thetaEquiv g).subtypeEquiv fun q => odd_iff q)
+  rw [c0, c1]
+  exact counts g
 
-private lemma schrodingerOp_smul_central (g : ℕ) (δ ε : ZMod 2) (a b : Fin g → ZMod 2) :
-    schrodingerOp g (ε + δ, a, b) = signQ δ • schrodingerOp g (ε, a, b) := by
+
+theorem sQ_add (a b : ZMod 2) : signQ (a + b) = signQ a * signQ b := by
+  rcases (show a = 0 ∨ a = 1 by revert a; decide) with h | h <;>
+  rcases (show b = 0 ∨ b = 1 by revert b; decide) with h' | h' <;> subst h h' <;>
+  simp [signQ, show (1 + 1 : ZMod 2) = 0 from rfl]
+
+theorem sQ_sq (a : ZMod 2) : signQ a * signQ a = 1 := by
+  rw [← sQ_add, zz]; simp [signQ]
+
+theorem S_eq {g : ℕ} (c : ZMod 2) (α β : Fin g → ZMod 2) :
+    schrodingerOp g (c, α, β) = signQ c • schrodingerOp g (0, α, β) := by
   ext x y
-  simp only [schrodingerOp, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul]
-  by_cases h : y = x + a
-  · simp only [h, ↓reduceIte]
-    have heq : ε + δ + ∑ i : Fin g, b i * (x + a) i = (ε + ∑ i : Fin g, b i * (x + a) i) + δ := by
-      ring
-    rw [heq, signQ_add, mul_comm]
-  · simp [h]
+  simp only [schrodingerOp, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul, zero_add]
+  split_ifs <;> simp [sQ_add]
 
-private lemma schrodingerOp_zero (g : ℕ) : schrodingerOp g (0, 0, 0) = 1 := by
-  ext x y
-  simp only [schrodingerOp, Matrix.of_apply, add_zero, Pi.zero_apply, zero_mul, Finset.sum_const_zero,
-    signQ_zero, Matrix.one_apply]
-  by_cases h : x = y
-  · subst h; simp
-  · have h' : y ≠ x := Ne.symm h
-    simp [h, h']
-
-private lemma schrodingerOp_mul (g : ℕ) (h₁ h₂ : HeisElem g) :
+theorem rep {g : ℕ} (h₁ h₂ : HeisElem g) :
     schrodingerOp g h₁ * schrodingerOp g h₂ = schrodingerOp g (heisMul g h₁ h₂) := by
-  rcases h₁ with ⟨ε₁, a₁, b₁⟩
-  rcases h₂ with ⟨ε₂, a₂, b₂⟩
+  rw [show heisMul g h₁ h₂ = (h₁.1 + h₂.1 + ∑ i, h₁.2.2 i * h₂.2.1 i, h₁.2.1 + h₂.2.1,
+    h₁.2.2 + h₂.2.2) from rfl]
   ext x z
-  rw [Matrix.mul_apply]
-  simp only [schrodingerOp, heisMul, Matrix.of_apply]
-  rw [Finset.sum_eq_single (x + a₁)]
-  · simp only [↓reduceIte]
-    by_cases hz : z = x + a₁ + a₂
-    · have hz' : z = x + (a₁ + a₂) := by rw [hz, add_assoc]
-      rw [if_pos hz, if_pos hz', ← signQ_add]
-      congr 1
-      have hy : x + a₁ = z + a₂ := by
-        rw [hz, add_assoc, zmod2_vec_add_self, add_zero]
-      rw [hy]
-      have hsum : ∑ i : Fin g, b₁ i * (z + a₂) i + ∑ i : Fin g, b₂ i * z i =
-          ∑ i : Fin g, b₁ i * a₂ i + ∑ i : Fin g, (b₁ + b₂) i * z i := by
-        simp only [Pi.add_apply, mul_add, add_mul, Finset.sum_add_distrib]
-        ring
-      calc
-        ε₁ + ∑ i : Fin g, b₁ i * (z + a₂) i + (ε₂ + ∑ i : Fin g, b₂ i * z i)
-          = ε₁ + ε₂ + (∑ i : Fin g, b₁ i * (z + a₂) i + ∑ i : Fin g, b₂ i * z i) := by ring
-        _ = ε₁ + ε₂ + (∑ i : Fin g, b₁ i * a₂ i + ∑ i : Fin g, (b₁ + b₂) i * z i) := by rw [hsum]
-        _ = ε₁ + ε₂ + ∑ i : Fin g, b₁ i * a₂ i + ∑ i : Fin g, (b₁ + b₂) i * z i := by ring
-    · have hz' : z ≠ x + (a₁ + a₂) := by rwa [← add_assoc]
-      simp [hz, hz']
-  · intro y _ hne
-    simp [hne]
-  · intro hmem; exact absurd (Finset.mem_univ _) hmem
+  simp only [schrodingerOp, Matrix.mul_apply, Matrix.of_apply, ite_mul, zero_mul,
+    Finset.sum_ite_eq', Finset.mem_univ, if_true]
+  by_cases hz : z = x + h₁.2.1 + h₂.2.1
+  · have h2 : z = x + (h₁.2.1 + h₂.2.1) := by rw [hz, add_assoc]
+    simp only [if_pos hz, if_pos h2]
+    rw [← sQ_add]
+    congr 1
+    subst hz
+    simp only [Pi.add_apply, mul_add, add_mul, Finset.sum_add_distrib]
+    have h22 : (2 : ZMod 2) = 0 := rfl
+    linear_combination (-(∑ i, h₁.2.2 i * h₂.2.1 i : ZMod 2)) * h22
+  · have h2 : ¬ z = x + (h₁.2.1 + h₂.2.1) := by rwa [← add_assoc]
+    simp only [if_neg hz, if_neg h2, mul_zero]
 
-private lemma schrodingerOp_comm_thetaOp (g : ℕ) (q : ThetaChar g) (h : HeisElem g) :
+
+theorem part3a {g : ℕ} (q : ThetaChar g) (h : HeisElem g) :
     schrodingerOp g h * thetaOp g q =
-      signQ (weilPairing g (h.2.1, h.2.2) (thetaVec g q)) •
-        (thetaOp g q * schrodingerOp g h) := by
-  rcases h with ⟨ε, c, d⟩
+      signQ (weilPairing g (h.2.1, h.2.2) (thetaVec g q)) • (thetaOp g q * schrodingerOp g h) := by
+  obtain ⟨c, α, β⟩ := h
   unfold thetaOp
-  rw [schrodingerOp_mul, schrodingerOp_mul]
-  dsimp only [heisMul]
-  have heq : (ε + 0 + ∑ i : Fin g, d i * (thetaVec g q).1 i, c + (thetaVec g q).1, d + (thetaVec g q).2) =
-      ((0 + ε + ∑ i : Fin g, (thetaVec g q).2 i * c i) +
-        weilPairing g (c, d) (thetaVec g q), (thetaVec g q).1 + c, (thetaVec g q).2 + d) := by
-    refine Prod.ext ?_ (Prod.ext (add_comm _ _) (add_comm _ _))
-    have hw : weilPairing g (c, d) (thetaVec g q) =
-        ∑ i : Fin g, c i * (thetaVec g q).2 i + ∑ i : Fin g, d i * (thetaVec g q).1 i := by
-      simp only [weilPairing, Finset.sum_add_distrib]
-    rw [hw]
-    have hcomm : ∑ i : Fin g, (thetaVec g q).2 i * c i = ∑ i : Fin g, c i * (thetaVec g q).2 i := by
-      apply Finset.sum_congr rfl; intro i _; exact mul_comm _ _
-    rw [hcomm]
-    have h2 : ∑ i : Fin g, c i * (thetaVec g q).2 i + ∑ i : Fin g, c i * (thetaVec g q).2 i = 0 :=
-      zmod2_add_self _
-    calc
-      ε + 0 + ∑ i : Fin g, d i * (thetaVec g q).1 i
-        = ε + ∑ i : Fin g, d i * (thetaVec g q).1 i + 0 := by ring
-      _ = ε + ∑ i : Fin g, d i * (thetaVec g q).1 i +
-          (∑ i : Fin g, c i * (thetaVec g q).2 i + ∑ i : Fin g, c i * (thetaVec g q).2 i) := by
-            rw [h2]
-      _ = 0 + ε + ∑ i : Fin g, c i * (thetaVec g q).2 i +
-          (∑ i : Fin g, c i * (thetaVec g q).2 i + ∑ i : Fin g, d i * (thetaVec g q).1 i) := by
-            ring
-  rw [heq, schrodingerOp_smul_central]
+  generalize thetaVec g q = v
+  obtain ⟨a, b⟩ := v
+  have e1 : heisMul g (c, α, β) (0, a, b) = (c + 0 + ∑ i, β i * a i, α + a, β + b) := rfl
+  have e2 : heisMul g (0, a, b) (c, α, β) = (0 + c + ∑ i, b i * α i, a + α, b + β) := rfl
+  rw [rep, rep, e1, e2, S_eq (c + 0 + _), S_eq (0 + c + _), smul_smul, ← sQ_add,
+    add_comm a α, add_comm b β]
+  have : c + 0 + ∑ i, β i * a i = weilPairing g (α, β) (a, b) + (0 + c + ∑ i, b i * α i) := by
+    simp only [weilPairing, Finset.sum_add_distrib]
+    have h22 : (2 : ZMod 2) = 0 := rfl
+    simp only [mul_comm (b _) (α _)]
+    linear_combination (-(∑ i, α i * b i : ZMod 2)) * h22
+  rw [this]
 
-private lemma thetaOp_translate (g : ℕ) (v : SymplecticSpace g) (q : ThetaChar g) :
+theorem part3b {g : ℕ} (v : SymplecticSpace g) (q : ThetaChar g) :
     thetaOp g (thetaTranslate g v q) =
       signQ (∑ i : Fin g, v.2 i * (thetaVec g q).1 i) •
         (schrodingerOp g (0, v.1, v.2) * thetaOp g q) := by
   unfold thetaOp
-  rw [thetaVec_translate, schrodingerOp_mul]
-  dsimp only [heisMul, Prod.fst_add, Prod.snd_add]
-  have h1 : (0 + 0 + ∑ i : Fin g, v.2 i * (thetaVec g q).1 i, v.1 + (thetaVec g q).1,
-      v.2 + (thetaVec g q).2) =
-      (0 + ∑ i : Fin g, v.2 i * (thetaVec g q).1 i, v.1 + (thetaVec g q).1,
-      v.2 + (thetaVec g q).2) := by
-    simp
-  rw [h1, schrodingerOp_smul_central, smul_smul, signQ_mul_self, one_smul]
+  rw [thetaVec_translate]
+  generalize thetaVec g q = w
+  obtain ⟨a, b⟩ := w
+  obtain ⟨v1, v2⟩ := v
+  have e : heisMul g (0, v1, v2) (0, a, b) = (0 + 0 + ∑ i, v2 i * a i, v1 + a, v2 + b) := rfl
+  rw [rep, e, S_eq (0 + 0 + ∑ i, v2 i * a i), smul_smul]
+  simp only [zero_add]
+  rw [sQ_sq, one_smul]
+  simp only [Prod.fst_add, Prod.snd_add, add_comm]
 
-private lemma matInner_thetaOp (g : ℕ) (q₁ q₂ : ThetaChar g) :
+theorem csum {g : ℕ} (c : Fin g → ZMod 2) :
+    ∑ y : Fin g → ZMod 2, signQ (∑ i, c i * y i) = if c = 0 then (2 : ℚ) ^ g else 0 := by
+  split_ifs with hc
+  · subst hc
+    simp [signQ, Fintype.card_fun, ZMod.card]
+  · obtain ⟨i, hi⟩ : ∃ i, c i ≠ 0 := by
+      by_contra h; push Not at h; exact hc (funext h)
+    have hi1 : c i = 1 := by
+      revert hi; generalize c i = z; revert z; decide
+    set Sm := ∑ y : Fin g → ZMod 2, signQ (∑ i, c i * y i)
+    have : Sm = -Sm := by
+      calc Sm = ∑ y : Fin g → ZMod 2, signQ (∑ j, c j * (y + (Pi.single i (1 : ZMod 2) : Fin g → ZMod 2)) j) := by
+            have := Equiv.sum_comp (Equiv.addRight (Pi.single i (1 : ZMod 2) : Fin g → ZMod 2))
+              (fun y : Fin g → ZMod 2 => signQ (∑ j, c j * y j))
+            simp only [Equiv.coe_addRight] at this
+            rw [this]
+        _ = ∑ y : Fin g → ZMod 2, -signQ (∑ j, c j * y j) := by
+            refine Finset.sum_congr rfl fun y _ => ?_
+            simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib, sQ_add]
+            have : ∑ j, c j * (Pi.single i (1 : ZMod 2) : Fin g → ZMod 2) j = 1 := by
+              simp [Pi.single_apply, hi1]
+            rw [this]; simp [signQ]
+        _ = -Sm := by rw [Finset.sum_neg_distrib]
+    linarith
+
+theorem orth {g : ℕ} (a₁ b₁ a₂ b₂ : Fin g → ZMod 2) :
+    matInner g (schrodingerOp g (0, a₁, b₁)) (schrodingerOp g (0, a₂, b₂)) =
+      if a₁ = a₂ ∧ b₁ = b₂ then (2 : ℚ) ^ g else 0 := by
+  unfold matInner
+  simp only [schrodingerOp, Matrix.of_apply, ite_mul, zero_mul, mul_ite, mul_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, if_true]
+  by_cases ha : a₁ = a₂
+  · subst ha
+    simp only [if_true]
+    have : ∀ x : Fin g → ZMod 2, signQ (0 + ∑ i, b₁ i * (x + a₁) i) *
+        signQ (0 + ∑ i, b₂ i * (x + a₁) i) = signQ (∑ i, (b₁ + b₂) i * (x + a₁) i) := by
+      intro x; rw [← sQ_add]; congr 1
+      simp only [zero_add, Pi.add_apply, add_mul, Finset.sum_add_distrib]
+    simp only [this]
+    have := Equiv.sum_comp (Equiv.addRight a₁)
+      (fun y : Fin g → ZMod 2 => signQ (∑ i, (b₁ + b₂) i * y i))
+    simp only [Equiv.coe_addRight] at this
+    rw [this, csum]
+    have : b₁ + b₂ = 0 ↔ b₁ = b₂ := by
+      constructor
+      · intro h; have := congrArg (· + b₂) h; simp only [add_assoc, ff, add_zero, zero_add] at this
+        exact this
+      · intro h; subst h; exact ff _
+    simp only [this, true_and]
+  · simp only [ha, false_and, if_false]
+    apply Finset.sum_eq_zero
+    intro x _
+    rw [if_neg]
+    intro h; exact ha (add_left_cancel h).symm
+
+
+theorem part3c {g : ℕ} (q₁ q₂ : ThetaChar g) :
     (q₁ = q₂ → matInner g (thetaOp g q₁) (thetaOp g q₂) = (2 : ℚ) ^ g) ∧
     (q₁ ≠ q₂ → matInner g (thetaOp g q₁) (thetaOp g q₂) = 0) := by
-  have hmain : matInner g (thetaOp g q₁) (thetaOp g q₂) =
-      if (thetaVec g q₁).1 = (thetaVec g q₂).1 ∧ (thetaVec g q₁).2 = (thetaVec g q₂).2 then
-        (2 : ℚ) ^ g
-      else 0 := by
-    unfold matInner thetaOp schrodingerOp
-    simp only [Matrix.of_apply, zero_add]
-    by_cases ha : (thetaVec g q₁).1 = (thetaVec g q₂).1
-    · simp only [ha, true_and]
-      have hinner : ∀ x : Fin g → ZMod 2,
-          ∑ y : Fin g → ZMod 2,
-            (if y = x + (thetaVec g q₂).1 then signQ (∑ i : Fin g, (thetaVec g q₁).2 i * y i) else 0) *
-            (if y = x + (thetaVec g q₂).1 then signQ (∑ i : Fin g, (thetaVec g q₂).2 i * y i) else 0) =
-          signQ (dot2 ((thetaVec g q₁).2 + (thetaVec g q₂).2) (x + (thetaVec g q₂).1)) := by
-        intro x
-        rw [Finset.sum_eq_single (x + (thetaVec g q₂).1)]
-        · simp only [↓reduceIte, ← signQ_add]
-          congr 1
-          simp only [dot2, Pi.add_apply, add_mul, Finset.sum_add_distrib]
-        · intro y _ hne; simp [hne]
-        · intro hmem; exact absurd (Finset.mem_univ _) hmem
-      simp_rw [hinner]
-      have hsh : ∑ x : Fin g → ZMod 2,
-            signQ (dot2 ((thetaVec g q₁).2 + (thetaVec g q₂).2) (x + (thetaVec g q₂).1)) =
-          ∑ y : Fin g → ZMod 2,
-            signQ (dot2 ((thetaVec g q₁).2 + (thetaVec g q₂).2) y) :=
-        Fintype.sum_equiv (shiftVecEquiv (thetaVec g q₂).1) _ _ (fun _ => rfl)
-      rw [hsh]
-      rw [sum_signQ_dot]
-      by_cases hb : (thetaVec g q₁).2 = (thetaVec g q₂).2
-      · simp [hb, zmod2_vec_add_self]
-      · have hne : (thetaVec g q₁).2 + (thetaVec g q₂).2 ≠ 0 :=
-          fun h => hb ((zmod2_vec_add_eq_zero_iff _ _).mp h)
-        simp [hb, hne]
-    · simp only [ha, false_and, ↓reduceIte]
-      apply Finset.sum_eq_zero; intro x _
-      apply Finset.sum_eq_zero; intro y _
-      by_cases h1 : y = x + (thetaVec g q₁).1
-      · have h2 : y ≠ x + (thetaVec g q₂).1 := by
-          intro h2; apply ha
-          have h3 : x + (thetaVec g q₁).1 = x + (thetaVec g q₂).1 := h1.symm.trans h2
-          exact add_left_cancel h3
-        rw [if_pos h1, if_neg h2, mul_zero]
-      · rw [if_neg h1, zero_mul]
-  rw [hmain]
+  unfold thetaOp
+  rw [orth]
   constructor
-  · rintro rfl; simp
-  · intro hne
-    have hnot : ¬ ((thetaVec g q₁).1 = (thetaVec g q₂).1 ∧ (thetaVec g q₁).2 = (thetaVec g q₂).2) := by
-      rintro ⟨h1, h2⟩
-      apply hne
-      exact (thetaEquivSymp g).injective (Prod.ext h1 h2)
-    simp [hnot]
+  · intro h; subst h; simp
+  · intro h
+    rw [if_neg]
+    rintro ⟨h1, h2⟩
+    exact h (thetaVec_inj _ _ (Prod.ext h1 h2))
 
-/-! ### Section 4: Even/Odd ↔ Symmetric/Skew-symmetric and Square = ±1 -/
-
-private lemma thetaOp_transpose (g : ℕ) (q : ThetaChar g) :
-    (thetaOp g q).transpose =
-      signQ (dot2 (thetaVec g q).1 (thetaVec g q).2) • thetaOp g q := by
+theorem S_one {g : ℕ} : schrodingerOp g (0, 0, 0) = 1 := by
   ext x y
-  simp only [Matrix.transpose_apply, Matrix.smul_apply, smul_eq_mul, thetaOp, schrodingerOp,
-    Matrix.of_apply, zero_add]
-  by_cases h : y = x + (thetaVec g q).1
-  · have h' : x = y + (thetaVec g q).1 := (zmod2_eq_add_iff x y (thetaVec g q).1).mp h
-    rw [if_pos h', if_pos h, ← signQ_add]
+  simp only [schrodingerOp, Matrix.of_apply, add_zero, Matrix.one_apply, Pi.zero_apply,
+    zero_mul, Finset.sum_const_zero]
+  by_cases h : y = x
+  · subst h; simp [signQ]
+  · simp [h, Ne.symm h]
+
+theorem T_tr {g : ℕ} (a b : Fin g → ZMod 2) :
+    (schrodingerOp g (0, a, b)).transpose = signQ (dt a b) • schrodingerOp g (0, a, b) := by
+  ext x y
+  simp only [schrodingerOp, Matrix.transpose_apply, Matrix.of_apply, Matrix.smul_apply,
+    smul_eq_mul, zero_add]
+  by_cases h : y = x + a
+  · have h' : x = y + a := by rw [h, add_assoc, ff, add_zero]
+    rw [if_pos h', if_pos h, ← sQ_add]
     congr 1
     rw [h']
-    simp only [dot2, Pi.add_apply, mul_add, Finset.sum_add_distrib]
-    have hcomm : ∑ i : Fin g, (thetaVec g q).1 i * (thetaVec g q).2 i =
-        ∑ i : Fin g, (thetaVec g q).2 i * (thetaVec g q).1 i := by
-      apply Finset.sum_congr rfl; intro i _; exact mul_comm _ _
-    rw [hcomm, add_comm]
-  · have h' : x ≠ y + (thetaVec g q).1 := fun hc =>
-      h ((zmod2_eq_add_iff x y (thetaVec g q).1).mpr hc)
+    simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib, dt, mul_comm (a _), add_comm]
+  · have h' : ¬ x = y + a := by
+      intro h'; apply h; rw [h', add_assoc, ff, add_zero]
     rw [if_neg h', if_neg h, mul_zero]
 
-private lemma thetaOp_sq (g : ℕ) (q : ThetaChar g) :
-    thetaOp g q * thetaOp g q =
-      signQ (dot2 (thetaVec g q).1 (thetaVec g q).2) • (1 : Matrix (Fin g → ZMod 2) (Fin g → ZMod 2) ℚ) := by
-  unfold thetaOp
-  rw [schrodingerOp_mul]
-  dsimp only [heisMul]
-  have h1 : (0 + 0 + ∑ i : Fin g, (thetaVec g q).2 i * (thetaVec g q).1 i,
-      (thetaVec g q).1 + (thetaVec g q).1, (thetaVec g q).2 + (thetaVec g q).2) =
-      (0 + dot2 (thetaVec g q).1 (thetaVec g q).2, 0, 0) := by
-    refine Prod.ext ?_ (Prod.ext (zmod2_vec_add_self _) (zmod2_vec_add_self _))
-    rw [zero_add, zero_add, zero_add]
-    exact dot2_comm (thetaVec g q).2 (thetaVec g q).1
-  rw [h1, schrodingerOp_smul_central, schrodingerOp_zero]
+theorem T_sq {g : ℕ} (a b : Fin g → ZMod 2) :
+    schrodingerOp g (0, a, b) * schrodingerOp g (0, a, b) = signQ (dt a b) • 1 := by
+  have e : heisMul g (0, a, b) (0, a, b) = (0 + 0 + ∑ i, b i * a i, a + a, b + b) := rfl
+  rw [rep, e, ff, ff, S_eq, S_one]
+  simp only [zero_add, dt, mul_comm (b _)]
 
-private lemma thetaOp_ne_zero (g : ℕ) (q : ThetaChar g) : thetaOp g q ≠ 0 := by
+theorem T_ne {g : ℕ} (a b : Fin g → ZMod 2) : schrodingerOp g (0, a, b) ≠ 0 := by
   intro h
-  have h0 := congrFun (congrFun h 0) (thetaVec g q).1
-  simp only [thetaOp, schrodingerOp, Matrix.of_apply, zero_add, ↓reduceIte,
-    Matrix.zero_apply] at h0
-  rcases zmod2_eq_zero_or_one (∑ i : Fin g, (thetaVec g q).2 i * (thetaVec g q).1 i) with h1 | h1 <;>
-    rw [h1] at h0 <;> norm_num [signQ] at h0
+  have := congrFun (congrFun h 0) a
+  simp only [schrodingerOp, Matrix.of_apply, zero_add, if_true, Matrix.zero_apply] at this
+  revert this; generalize (∑ i, b i * a i) = z; revert z; decide
 
-private lemma parity_symmetry_equiv (g : ℕ) (q : ThetaChar g) :
+theorem one_ne {g : ℕ} : (1 : Matrix (Fin g → ZMod 2) (Fin g → ZMod 2) ℚ) ≠ -1 := by
+  intro h
+  have := congrFun (congrFun h 0) 0
+  simp at this
+  norm_num at this
+
+theorem part4 {g : ℕ} (q : ThetaChar g) :
     (IsEvenTheta g q ↔ (thetaOp g q).transpose = thetaOp g q) ∧
     (IsEvenTheta g q ↔ thetaOp g q * thetaOp g q = 1) ∧
     (IsOddTheta g q ↔ (thetaOp g q).transpose = -(thetaOp g q)) ∧
     (IsOddTheta g q ↔ thetaOp g q * thetaOp g q = -1) := by
-  rw [isEvenTheta_iff, isOddTheta_iff, thetaOp_transpose, thetaOp_sq]
-  have hne : thetaOp g q ≠ 0 := thetaOp_ne_zero g q
-  have h1ne : (1 : Matrix (Fin g → ZMod 2) (Fin g → ZMod 2) ℚ) ≠ 0 := by
-    intro h
-    have h0 := congrFun (congrFun h 0) 0
-    simp at h0
-  rcases zmod2_eq_zero_or_one (dot2 (thetaVec g q).1 (thetaVec g q).2) with h | h
-  · rw [h, signQ_zero, one_smul, one_smul]
-    have h01 : ((0 : ZMod 2) = 1) ↔ False := ⟨fun hc => absurd hc (by decide), False.elim⟩
-    refine ⟨⟨fun _ => rfl, fun _ => rfl⟩, ⟨fun _ => rfl, fun _ => rfl⟩,
-      ⟨fun hc => False.elim (h01.mp hc), ?_⟩, ⟨fun hc => False.elim (h01.mp hc), ?_⟩⟩
-    · intro h
-      exfalso; apply hne
-      have h2 : (2 : ℚ) • thetaOp g q = 0 := by
-        rw [two_smul]
-        exact add_eq_zero_iff_eq_neg.mpr h
-      exact (smul_eq_zero.mp h2).resolve_left (by norm_num)
-    · intro h
-      exfalso; apply h1ne
-      have h2 : (2 : ℚ) • (1 : Matrix (Fin g → ZMod 2) (Fin g → ZMod 2) ℚ) = 0 := by
-        rw [two_smul]
-        exact add_eq_zero_iff_eq_neg.mpr h
-      exact (smul_eq_zero.mp h2).resolve_left (by norm_num)
-  · rw [h, signQ_one, neg_one_smul, neg_one_smul]
-    have h10 : ((1 : ZMod 2) = 0) ↔ False := ⟨fun hc => absurd hc (by decide), False.elim⟩
-    refine ⟨⟨fun hc => False.elim (h10.mp hc), ?_⟩, ⟨fun hc => False.elim (h10.mp hc), ?_⟩,
-      ⟨fun _ => rfl, fun _ => rfl⟩, ⟨fun _ => rfl, fun _ => rfl⟩⟩
-    · intro h
-      exfalso; apply hne
-      have h2 : (2 : ℚ) • thetaOp g q = 0 := by
-        rw [two_smul]
-        exact add_eq_zero_iff_eq_neg.mpr h.symm
-      exact (smul_eq_zero.mp h2).resolve_left (by norm_num)
-    · intro h
-      exfalso; apply h1ne
-      have h2 : (2 : ℚ) • (1 : Matrix (Fin g → ZMod 2) (Fin g → ZMod 2) ℚ) = 0 := by
-        rw [two_smul]
-        exact add_eq_zero_iff_eq_neg.mpr h.symm
-      exact (smul_eq_zero.mp h2).resolve_left (by norm_num)
+  rw [even_iff, odd_iff]
+  unfold thetaOp
+  generalize thetaVec g q = v
+  obtain ⟨a, b⟩ := v
+  dsimp only
+  rw [T_tr, T_sq]
+  have hT := T_ne a b
+  have h1 := (one_ne (g := g))
+  have hTT : schrodingerOp g (0, a, b) ≠ -schrodingerOp g (0, a, b) := by
+    intro h; apply hT
+    have : (2 : ℚ) • schrodingerOp g (0, a, b) = 0 := by
+      rw [two_smul]; nth_rewrite 1 [h]; simp
+    exact (smul_eq_zero.mp this).resolve_left (by norm_num)
+  generalize dt a b = z
+  rcases (show z = 0 ∨ z = 1 by revert z; decide) with h | h <;> subst h
+  · simp only [signQ, if_true, one_smul]
+    refine ⟨by simp, by simp, ?_, ?_⟩
+    · constructor
+      · intro h; exact absurd h (by decide)
+      · intro h; exact absurd h hTT
+    · constructor
+      · intro h; exact absurd h (by decide)
+      · intro h; exact absurd h h1
+  · have : signQ 1 = -1 := by simp [signQ]
+    rw [this, neg_one_smul, neg_one_smul]
+    refine ⟨?_, ?_, by simp, by simp⟩
+    · constructor
+      · intro h; exact absurd h (by decide)
+      · intro h; exact absurd h.symm hTT
+    · constructor
+      · intro h; exact absurd h (by decide)
+      · intro h; exact absurd h.symm h1
 
-/-! ### Section 5: Explicit Fourier expansion on `Sym(W)` and `Alt(W)` -/
 
-private lemma matInner_transpose (g : ℕ)
-    (M N : Matrix (Fin g → ZMod 2) (Fin g → ZMod 2) ℚ) :
-    matInner g M.transpose N.transpose = matInner g M N := by
-  unfold matInner
-  rw [Finset.sum_comm]
-  rfl
-
-private lemma matInner_neg_left (g : ℕ)
-    (M N : Matrix (Fin g → ZMod 2) (Fin g → ZMod 2) ℚ) :
-    matInner g (-M) N = -matInner g M N := by
-  unfold matInner
-  simp [Finset.sum_neg_distrib]
-
-private lemma matInner_neg_right (g : ℕ)
-    (M N : Matrix (Fin g → ZMod 2) (Fin g → ZMod 2) ℚ) :
-    matInner g M (-N) = -matInner g M N := by
-  unfold matInner
-  simp [Finset.sum_neg_distrib]
-
-private lemma full_fourier_expansion (g : ℕ)
-    (M : Matrix (Fin g → ZMod 2) (Fin g → ZMod 2) ℚ) :
-    let _ : Fintype (ThetaChar g) := Fintype.ofEquiv (SymplecticSpace g) (thetaEquivSymp g).symm
-    ((2 : ℚ) ^ g) • M = ∑ q : ThetaChar g, matInner g M (thetaOp g q) • thetaOp g q := by
-  let _ : Fintype (ThetaChar g) := Fintype.ofEquiv (SymplecticSpace g) (thetaEquivSymp g).symm
-  ext x y
-  simp only [Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul]
-  rw [← Equiv.sum_comp (thetaEquivSymp g).symm]
-  have hterm : ∀ v : SymplecticSpace g,
-      matInner g M (thetaOp g ((thetaEquivSymp g).symm v)) *
-        thetaOp g ((thetaEquivSymp g).symm v) x y =
-      matInner g M (schrodingerOp g (0, v.1, v.2)) * schrodingerOp g (0, v.1, v.2) x y := by
-    intro v
-    have hv : thetaVec g ((thetaEquivSymp g).symm v) = v := (thetaEquivSymp g).apply_symm_apply v
-    simp [thetaOp, hv]
-  simp_rw [hterm]
-  rw [Fintype.sum_prod_type]
-  -- Only a = x + y contributes
-  rw [Finset.sum_eq_single (x + y)]
-  · have hinner : ∀ b : Fin g → ZMod 2,
-        matInner g M (schrodingerOp g (0, x + y, b)) * schrodingerOp g (0, x + y, b) x y =
-        ∑ x' : Fin g → ZMod 2, M x' (x' + (x + y)) * signQ (dot2 (x' + x) b) := by
-      intro b
-      have hy_eq : y = x + (x + y) := by rw [← add_assoc, zmod2_vec_add_self, zero_add]
-      have hsch : schrodingerOp g (0, x + y, b) x y = signQ (dot2 b y) := by
-        simp only [schrodingerOp, Matrix.of_apply, zero_add]
-        rw [if_pos hy_eq]
-        rfl
-      rw [hsch]
-      unfold matInner
-      rw [Finset.sum_mul]
-      apply Finset.sum_congr rfl
-      intro x' _
-      rw [Finset.sum_eq_single (x' + (x + y))]
-      · simp only [schrodingerOp, Matrix.of_apply, zero_add, ↓reduceIte]
-        rw [mul_assoc, ← signQ_add]
-        congr 2
-        have heq : (∑ i : Fin g, b i * (x' + (x + y)) i) + dot2 b y = dot2 (x' + x) b := by
-          change dot2 b (x' + (x + y)) + dot2 b y = dot2 (x' + x) b
-          rw [← dot2_add_right, dot2_comm b]
-          congr 1
-          calc
-            x' + (x + y) + y = x' + (x + (y + y)) := by rw [add_assoc, add_assoc]
-            _ = x' + x := by rw [zmod2_vec_add_self, add_zero]
-        exact heq
-      · intro y' _ hne; simp [schrodingerOp, hne]
-      · intro hmem; exact absurd (Finset.mem_univ _) hmem
-    simp_rw [hinner]
-    rw [Finset.sum_comm]
-    rw [Finset.sum_eq_single x]
-    · rw [← Finset.mul_sum, zmod2_vec_add_self, sum_signQ_dot, if_pos rfl]
-      have hxy : x + (x + y) = y := by rw [← add_assoc, zmod2_vec_add_self, zero_add]
-      rw [hxy, mul_comm]
-    · intro x' _ hne
-      rw [← Finset.mul_sum, sum_signQ_dot]
-      have hne0 : x' + x ≠ 0 := fun h => hne ((zmod2_vec_add_eq_zero_iff x' x).mp h)
-      simp [hne0]
-    · intro hmem; exact absurd (Finset.mem_univ x) hmem
-  · intro a _ hne
-    apply Finset.sum_eq_zero; intro b _
-    have hny : y ≠ x + a := by
-      intro h; apply hne
-      calc
-        a = (x + x) + a := by rw [zmod2_vec_add_self, zero_add]
-        _ = x + (x + a) := by rw [add_assoc]
-        _ = x + y := by rw [← h]
-    simp [schrodingerOp, hny]
-  · intro hmem; exact absurd (Finset.mem_univ _) hmem
-
-private lemma fourier_sym_alt (g : ℕ) (M : Matrix (Fin g → ZMod 2) (Fin g → ZMod 2) ℚ) :
-    (M.transpose = M →
-      ∃ s : Finset (ThetaChar g), (∀ q ∈ s, IsEvenTheta g q) ∧
-        ((2 : ℚ) ^ g) • M = ∑ q ∈ s, matInner g M (thetaOp g q) • thetaOp g q) ∧
-    (M.transpose = -M →
-      ∃ s : Finset (ThetaChar g), (∀ q ∈ s, IsOddTheta g q) ∧
-        ((2 : ℚ) ^ g) • M = ∑ q ∈ s, matInner g M (thetaOp g q) • thetaOp g q) := by
+theorem mI_sum {g : ℕ} {ι : Type*} (s : Finset ι) (c : ι → ℚ)
+    (M : ι → Matrix (Fin g → ZMod 2) (Fin g → ZMod 2) ℚ)
+    (N : Matrix (Fin g → ZMod 2) (Fin g → ZMod 2) ℚ) :
+    matInner g (∑ i ∈ s, c i • M i) N = ∑ i ∈ s, c i * matInner g (M i) N := by
   classical
-  let _ : Fintype (ThetaChar g) := Fintype.ofEquiv (SymplecticSpace g) (thetaEquivSymp g).symm
+  induction s using Finset.induction_on with
+  | empty => simp [matInner]
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha, ← ih]
+    simp only [matInner, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, add_mul,
+      Finset.sum_add_distrib, Finset.mul_sum, mul_assoc]
+
+theorem mI_tr {g : ℕ} (M N : Matrix (Fin g → ZMod 2) (Fin g → ZMod 2) ℚ) :
+    matInner g M N = matInner g M.transpose N.transpose := by
+  unfold matInner; rw [Finset.sum_comm]; rfl
+
+theorem mI_neg_right {g : ℕ} (M N : Matrix (Fin g → ZMod 2) (Fin g → ZMod 2) ℚ) :
+    matInner g M (-N) = -matInner g M N := by
+  simp [matInner, Finset.sum_neg_distrib]
+
+theorem mI_neg_left {g : ℕ} (M N : Matrix (Fin g → ZMod 2) (Fin g → ZMod 2) ℚ) :
+    matInner g (-M) N = -matInner g M N := by
+  simp [matInner, Finset.sum_neg_distrib]
+
+theorem fourier {g : ℕ} [Fintype (ThetaChar g)]
+    (M : Matrix (Fin g → ZMod 2) (Fin g → ZMod 2) ℚ) :
+    ((2 : ℚ) ^ g) • M = ∑ q : ThetaChar g, matInner g M (thetaOp g q) • thetaOp g q := by
+  classical
+  have orth' : ∀ q₁ q₂ : ThetaChar g, matInner g (thetaOp g q₁) (thetaOp g q₂) =
+      if q₁ = q₂ then (2 : ℚ) ^ g else 0 := by
+    intro q₁ q₂
+    split_ifs with h
+    · exact (part3c q₁ q₂).1 h
+    · exact (part3c q₁ q₂).2 h
+  have li : LinearIndependent ℚ (fun q : ThetaChar g => thetaOp g q) := by
+    rw [linearIndependent_iff']
+    intro s c hs i hi
+    have := congrArg (fun N => matInner g N (thetaOp g i)) hs
+    simp only [mI_sum, orth'] at this
+    rw [Finset.sum_eq_single i] at this
+    · simp only [if_true] at this
+      have h0 : matInner g 0 (thetaOp g i) = 0 := by simp [matInner]
+      rw [h0] at this
+      exact (mul_eq_zero.mp this).resolve_right (by positivity)
+    · intro j _ hj; simp [hj]
+    · intro h; exact absurd hi h
+  have hcard : Fintype.card (ThetaChar g) =
+      Module.finrank ℚ (Matrix (Fin g → ZMod 2) (Fin g → ZMod 2) ℚ) := by
+    rw [Module.finrank_matrix, Fintype.card_congr (thetaEquiv g), card_S]
+    simp [Fintype.card_fun, ZMod.card]
+  have hspan := li.span_eq_top_of_card_eq_finrank' hcard
+  have hM : M ∈ Submodule.span ℚ (Set.range fun q : ThetaChar g => thetaOp g q) := by
+    rw [hspan]; trivial
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℚ).mp hM
+  have hcoef : ∀ p, matInner g M (thetaOp g p) = c p * (2 : ℚ) ^ g := by
+    intro p
+    rw [← hc, mI_sum]
+    simp only [orth']
+    rw [Finset.sum_eq_single p]
+    · simp
+    · intro j _ hj; simp [hj]
+    · intro h; exact absurd (Finset.mem_univ p) h
+  simp only [hcoef]
+  rw [← hc, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  rw [smul_smul, mul_comm]
+
+theorem part5 {g : ℕ} (M : Matrix (Fin g → ZMod 2) (Fin g → ZMod 2) ℚ) :
+    (M.transpose = M →
+          ∃ s : Finset (ThetaChar g), (∀ q ∈ s, IsEvenTheta g q) ∧
+            ((2 : ℚ) ^ g) • M = ∑ q ∈ s, matInner g M (thetaOp g q) • thetaOp g q) ∧
+    (M.transpose = -M →
+          ∃ s : Finset (ThetaChar g), (∀ q ∈ s, IsOddTheta g q) ∧
+            ((2 : ℚ) ^ g) • M = ∑ q ∈ s, matInner g M (thetaOp g q) • thetaOp g q) := by
+  classical
+  letI : Fintype (ThetaChar g) := Fintype.ofFinite _
+  have hcl : ∀ q : ThetaChar g, IsEvenTheta g q ∨ IsOddTheta g q := by
+    intro q
+    rw [even_iff, odd_iff]
+    generalize dt (thetaVec g q).1 (thetaVec g q).2 = z; revert z; decide
+  have hTq : ∀ q : ThetaChar g, IsOddTheta g q → (thetaOp g q).transpose = -thetaOp g q :=
+    fun q h => ((part4 q).2.2.1).mp h
+  have hTq' : ∀ q : ThetaChar g, IsEvenTheta g q → (thetaOp g q).transpose = thetaOp g q :=
+    fun q h => ((part4 q).1).mp h
   constructor
-  · intro hsym
+  · intro hM
     refine ⟨Finset.univ.filter (IsEvenTheta g), fun q hq => (Finset.mem_filter.mp hq).2, ?_⟩
-    rw [full_fourier_expansion g M]
+    rw [fourier M]
     symm
-    apply Finset.sum_subset (Finset.filter_subset _ _)
-    intro q _ hnot
-    have hnot_even : ¬ IsEvenTheta g q := fun he => hnot (Finset.mem_filter.mpr ⟨Finset.mem_univ _, he⟩)
-    have hodd : IsOddTheta g q := ((theta_dichotomy g q).1).resolve_left hnot_even
-    have hskew : (thetaOp g q).transpose = -(thetaOp g q) :=
-      ((parity_symmetry_equiv g q).2.2.1).mp hodd
-    have hzero : matInner g M (thetaOp g q) = 0 := by
-      have h1 : matInner g M (thetaOp g q) = -matInner g M (thetaOp g q) := by
-        calc
-          matInner g M (thetaOp g q) = matInner g M.transpose (thetaOp g q).transpose :=
-            (matInner_transpose g M (thetaOp g q)).symm
-          _ = matInner g M (-(thetaOp g q)) := by rw [hsym, hskew]
-          _ = -matInner g M (thetaOp g q) := matInner_neg_right g M (thetaOp g q)
-      exact rat_eq_zero_of_eq_neg h1
-    rw [hzero, zero_smul]
-  · intro hskewM
+    apply Finset.sum_subset (Finset.subset_univ _)
+    intro q _ hq
+    have hodd : IsOddTheta g q := (hcl q).resolve_left (fun h => hq (by simp [h]))
+    have : matInner g M (thetaOp g q) = 0 := by
+      have h1 := mI_tr M (thetaOp g q)
+      rw [hM, hTq q hodd, mI_neg_right] at h1
+      linarith
+    rw [this, zero_smul]
+  · intro hM
     refine ⟨Finset.univ.filter (IsOddTheta g), fun q hq => (Finset.mem_filter.mp hq).2, ?_⟩
-    rw [full_fourier_expansion g M]
+    rw [fourier M]
     symm
-    apply Finset.sum_subset (Finset.filter_subset _ _)
-    intro q _ hnot
-    have hnot_odd : ¬ IsOddTheta g q := fun ho => hnot (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ho⟩)
-    have heven : IsEvenTheta g q := ((theta_dichotomy g q).1).resolve_right hnot_odd
-    have hsym : (thetaOp g q).transpose = thetaOp g q :=
-      ((parity_symmetry_equiv g q).1).mp heven
-    have hzero : matInner g M (thetaOp g q) = 0 := by
-      have h1 : matInner g M (thetaOp g q) = -matInner g M (thetaOp g q) := by
-        calc
-          matInner g M (thetaOp g q) = matInner g M.transpose (thetaOp g q).transpose :=
-            (matInner_transpose g M (thetaOp g q)).symm
-          _ = matInner g (-M) (thetaOp g q) := by rw [hskewM, hsym]
-          _ = -matInner g M (thetaOp g q) := matInner_neg_left g M (thetaOp g q)
-      exact rat_eq_zero_of_eq_neg h1
-    rw [hzero, zero_smul]
+    apply Finset.sum_subset (Finset.subset_univ _)
+    intro q _ hq
+    have hev : IsEvenTheta g q := (hcl q).resolve_right (fun h => hq (by simp [h]))
+    have : matInner g M (thetaOp g q) = 0 := by
+      have h1 := mI_tr M (thetaOp g q)
+      rw [hM, hTq' q hev, mI_neg_left] at h1
+      linarith
+    rw [this, zero_smul]
 
-end OMA_mo_222670_Proof
-
-/-! ### Final theorem `OMA.solution` -/
+end OMA.W2299
 
 theorem OMA.solution : type_of% @OMA.S_mo_222670.main := by
   intro g
-  exact ⟨OMA_mo_222670_Proof.theta_torsor g,
-    OMA_mo_222670_Proof.theta_dichotomy g,
-    OMA_mo_222670_Proof.theta_counts g,
-    OMA_mo_222670_Proof.schrodingerOp_mul g,
-    OMA_mo_222670_Proof.schrodingerOp_comm_thetaOp g,
-    OMA_mo_222670_Proof.thetaOp_translate g,
-    OMA_mo_222670_Proof.matInner_thetaOp g,
-    OMA_mo_222670_Proof.parity_symmetry_equiv g,
-    OMA_mo_222670_Proof.fourier_sym_alt g⟩
+  refine ⟨OMA.W2299.part1a, ?_, OMA.W2299.part1c g, OMA.W2299.rep, OMA.W2299.part3a,
+    OMA.W2299.part3b, OMA.W2299.part3c, OMA.W2299.part4, OMA.W2299.part5⟩
+  intro q
+  rw [OMA.W2299.even_iff, OMA.W2299.odd_iff]
+  generalize OMA.W2299.dt (OMA.S_mo_222670.thetaVec g q).1 (OMA.S_mo_222670.thetaVec g q).2 = z
+  revert z; decide

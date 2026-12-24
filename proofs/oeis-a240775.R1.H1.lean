@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a240775_R1
 
+-- Previous proof credited @7fff-zip (#188025); shortened by @cgaray using Claude Code.
+
 /-!
 Erdős–Straus for `n ≡ 2, 3 (mod 5)` (Mordell-type identities).
 
@@ -23,8 +25,6 @@ lemma s_mod40a (j : ℕ) :
       (4 : ℚ) / ((40 * j + 17 : ℕ) : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ) := by
   refine ⟨5 * (2 * j + 1), 2 * (40 * j + 17) * (2 * j + 1), 10 * (40 * j + 17) * (2 * j + 1),
     by positivity, by positivity, by positivity, ?_⟩
-  have h1 : (2 * (j : ℚ) + 1) ≠ 0 := by positivity
-  have h2 : (40 * (j : ℚ) + 17) ≠ 0 := by positivity
   push_cast
   field_simp
   ring
@@ -34,8 +34,6 @@ lemma s_mod40b (j : ℕ) :
       (4 : ℚ) / ((40 * j + 33 : ℕ) : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ) := by
   refine ⟨10 * (j + 1), 2 * (40 * j + 33) * (j + 1), 5 * (40 * j + 33) * (j + 1),
     by positivity, by positivity, by positivity, ?_⟩
-  have h1 : ((j : ℚ) + 1) ≠ 0 := by positivity
-  have h2 : (40 * (j : ℚ) + 33) ≠ 0 := by positivity
   push_cast
   field_simp
   ring
@@ -46,21 +44,11 @@ open OMA.P_oeis_a240775_R1_H1 OMA.R_oeis_a240775_R1 in
 theorem OMA.solution : OMA.R_oeis_a240775_R1.H1 := by
   intro n hn h5
   by_cases c2 : n % 2 = 0
-  · have e : n = 2 * (n / 2) := by omega
-    rw [e]
-    exact sol_even (n / 2) (by omega)
+  · rw [show n = 2 * (n / 2) by omega]; exact sol_even (n / 2) (by omega)
   by_cases c4 : n % 4 = 3
-  · have e : n = 4 * (n / 4) + 3 := by omega
-    rw [e]
-    exact sol_mod4 (n / 4)
+  · rw [show n = 4 * (n / 4) + 3 by omega]; exact sol_mod4 (n / 4)
   by_cases c8 : n % 8 = 5
-  · have e : n = 8 * (n / 8) + 5 := by omega
-    rw [e]
-    exact sol_mod8 (n / 8)
+  · rw [show n = 8 * (n / 8) + 5 by omega]; exact sol_mod8 (n / 8)
   rcases h5 with h5 | h5
-  · have e : n = 40 * (n / 40) + 17 := by omega
-    rw [e]
-    exact s_mod40a (n / 40)
-  · have e : n = 40 * (n / 40) + 33 := by omega
-    rw [e]
-    exact s_mod40b (n / 40)
+  · rw [show n = 40 * (n / 40) + 17 by omega]; exact s_mod40a (n / 40)
+  · rw [show n = 40 * (n / 40) + 33 by omega]; exact s_mod40b (n / 40)

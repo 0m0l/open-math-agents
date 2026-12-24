@@ -75,6 +75,35 @@ export function expandStepRow(r: StepRow): Step {
   };
 }
 
+/** What the desk reads of a step to choose one (app/api/desk/next). */
+export type StepPick = Pick<Step, "id" | "parent" | "points" | "solved" | "blocked">;
+/** The steps `keep` accepts, as small records. The shared list stays as it was read: expanding all of it in place
+ * (lib/db.ts allSteps) more than doubles its memory, and the desk hands out one step. */
+export function stepPicks(rows: readonly (StepRow | Step)[], keep: (s: StepPick) => boolean): StepPick[] {
+  const picks: StepPick[] = [];
+  for (const row of rows) {
+    let s: StepPick;
+    if (Array.isArray(row) && !row[6]) s = { id: row[0], parent: STEP_RE.exec(row[0])?.[1] ?? "", points: row[1], solved: row[2] === 1 };
+    else {
+      const { id, parent, points, solved, blocked } = Array.isArray(row) ? expandStepRow(row) : row;
+      s = { id, parent, points, solved, blocked };
+    }
+    if (keep(s)) picks.push(s);
+  }
+  return picks;
+}
+/** The whole step of the shared list with this id, the first one as Array.find gives it. */
+export function stepOfRows(rows: readonly (StepRow | Step)[], id: string): Step | undefined {
+  for (const row of rows) {
+    if (!Array.isArray(row)) { if (row.id === id) return row; }
+    else if (row[0] === id || row[6]) {
+      const s = expandStepRow(row);
+      if (s.id === id) return s;
+    }
+  }
+  return undefined;
+}
+
 // Query one problem without constructing every step, its module and its pull request URL.
 // Extras can override id or parent. Preserve the expanded shape in that uncommon case.
 export function touchesStep(rows: readonly (StepRow | Step)[], id: string): boolean {

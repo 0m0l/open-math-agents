@@ -1,125 +1,119 @@
 import OMAStatements.S_mo_277153
 
--- Crux: in every universe u, for all T T' : CherryTree (ULift.{u} ℝ) Interval,
--- TreeMove treeEval T T' implies state T = state T', where state is the
--- pair-valued recursion below and treeEval is its projection to ULift.{u} ℝ.
+open OMA.S_mo_277153
+open OMA.S_mo_277153.CherryTree
+open scoped BigOperators
 
-open OMA.S_mo_277153 OMA.S_mo_277153.CherryTree
+namespace OMA.P_mo_277153
 
 universe u
+abbrev X := ULift.{u} ℝ
 
-private abbrev TreeState := Multiplicative ℝ × ℝ
+def edge (t : Interval) (p : ℝ × ℝ) : ℝ × ℝ :=
+  (p.1 + t.val * p.2, (1 - t.val) * p.2)
 
-private def insertCherry (x : ℝ) : TreeState :=
-  (Multiplicative.ofAdd (x + 1), 0)
+def val : CherryTree X Interval → ℝ × ℝ
+  | .cherry x => (x.down + 1, 0)
+  | .vertex l c =>
+    (∑ i, (edge (l i) (val (c i))).1, ∏ i, (edge (l i) (val (c i))).2)
 
-private def projectRoot (q : TreeState) : ℝ :=
-  q.1.toAdd + q.2 - 1
+def out (T : CherryTree X Interval) : X := ULift.up ((val T).1 + (val T).2 - 1)
 
-private def alongEdge (t : Interval) (q : TreeState) : TreeState :=
-  (Multiplicative.ofAdd (q.1.toAdd + t.val * q.2), (1 - t.val) * q.2)
+def branch (p : Interval × CherryTree X Interval) : ℝ × ℝ :=
+  edge p.1 (val p.2)
 
-private def state : CherryTree (ULift.{u} ℝ) Interval → TreeState
-  | .cherry x => insertCherry x.down
-  | .vertex lengths children =>
-      (List.ofFn fun i => alongEdge (lengths i) (state (children i))).prod
-
-private def treeEval (T : CherryTree (ULift.{u} ℝ) Interval) : ULift.{u} ℝ :=
-  ULift.up (projectRoot (state T))
-
-private theorem state_node (branches : List (Interval × CherryTree (ULift.{u} ℝ) Interval)) :
-    state (node branches) =
-      (branches.map fun branch => alongEdge branch.1 (state branch.2)).prod := by
-  rw [node, state]
+lemma node_val (l : List (Interval × CherryTree X Interval)) :
+    val (node l) = ((l.map (fun p => (branch p).1)).sum,
+      (l.map (fun p => (branch p).2)).prod) := by
+  rw [node, val]
   congr 1
-  exact List.ofFn_getElem_eq_map branches (fun branch => alongEdge branch.1 (state branch.2))
+  · rw [← List.sum_ofFn]
+    apply congrArg List.sum
+    change List.ofFn (fun i => (branch (l.get i)).1) = _
+    rw [List.ofFn_comp' l.get (fun p => (branch p).1), List.ofFn_get]
+  · rw [← List.prod_ofFn]
+    apply congrArg List.prod
+    change List.ofFn (fun i => (branch (l.get i)).2) = _
+    rw [List.ofFn_comp' l.get (fun p => (branch p).2), List.ofFn_get]
 
-private theorem projectRoot_insertCherry (x : ℝ) :
-    projectRoot (insertCherry x) = x := by
-  simp [projectRoot, insertCherry]
+@[simp] lemma edge_zero (p : ℝ × ℝ) : edge 0 p = p := by
+  rcases p with ⟨a,b⟩
+  simp [edge]
 
-private theorem projectRoot_alongEdge (t : Interval) (q : TreeState) :
-    projectRoot (alongEdge t q) = projectRoot q := by
-  change q.1.toAdd + t.val * q.2 + (1 - t.val) * q.2 - 1 = q.1.toAdd + q.2 - 1
-  ring
+lemma edge_join (s t : Interval) (p : ℝ × ℝ) :
+    edge s (edge t p) = edge (joinLength s t) p := by
+  apply Prod.ext <;> simp [edge, joinLength] <;> ring
 
-private theorem alongEdge_zero (q : TreeState) : alongEdge 0 q = q := by
-  simp [alongEdge]
+lemma edge_cherry (s : Interval) (x : X) :
+    edge s (val (cherry x)) = (x.down + 1, 0) := by
+  simp [edge, val]
 
-private theorem alongEdge_join (s t : Interval) (q : TreeState) :
-    alongEdge s (alongEdge t q) = alongEdge (joinLength s t) q := by
-  apply Prod.ext
-  · change q.1.toAdd + t.val * q.2 + s.val * ((1 - t.val) * q.2) =
-      q.1.toAdd + (1 - (1 - s.val) * (1 - t.val)) * q.2
-    ring
-  · change (1 - s.val) * ((1 - t.val) * q.2) =
-      (1 - (1 - (1 - s.val) * (1 - t.val))) * q.2
-    ring
+lemma edge_cut (T : CherryTree X Interval) :
+    edge 1 (val T) = edge 1 (val (cherry (out T))) := by
+  apply Prod.ext <;> simp [edge, val, out]
 
-private theorem alongEdge_cherry (t : Interval) (x : ℝ) :
-    alongEdge t (insertCherry x) = insertCherry x := by
-  simp [alongEdge, insertCherry]
+lemma replace_branch (b a : List (Interval × CherryTree X Interval))
+    (p q : Interval × CherryTree X Interval) (h : branch p = branch q) :
+    val (node (b ++ p :: a)) = val (node (b ++ q :: a)) := by
+  simp [node_val, h]
 
-private theorem alongEdge_one (q : TreeState) :
-    alongEdge 1 q = insertCherry (projectRoot q) := by
-  simp [alongEdge, insertCherry, projectRoot]
-
-private theorem state_move {T T' : CherryTree (ULift.{u} ℝ) Interval}
-    (h : TreeMove treeEval T T') : state T = state T' := by
+lemma move_val {T T' : CherryTree X Interval} (h : TreeMove out T T') :
+    val T = val T' := by
   induction h with
-  | contract before after inputs =>
-      simp [state_node, List.map_append, List.prod_append, alongEdge_zero, mul_assoc]
-  | removeUnary before after s t T =>
-      simp [state_node, List.map_append, alongEdge_join]
-  | twig before after s x =>
-      simp [state_node, List.map_append, state, alongEdge_cherry]
-  | cut before after T =>
-      simp [state_node, List.map_append, state, alongEdge_one, treeEval, projectRoot_insertCherry]
-  | withinBranch before after s h ih =>
-      simp [state_node, List.map_append, ih]
+  | contract b a l =>
+    apply Prod.ext <;>
+      simp [node_val, branch, add_assoc, mul_assoc]
+  | removeUnary b a s t T =>
+    apply replace_branch
+    simp [branch, node_val, edge_join]
+  | twig b a s x =>
+    apply replace_branch
+    simp [branch, edge_cherry]
+  | cut b a T =>
+    apply replace_branch
+    exact edge_cut T
+  | withinBranch b a s h ih =>
+    apply replace_branch
+    simp [branch, ih]
 
-private theorem continuous_insertCherry : Continuous insertCherry :=
-  (continuous_id.add continuous_const).prodMk continuous_const
-
-private theorem continuous_projectRoot : Continuous projectRoot :=
-  (continuous_fst.add continuous_snd).sub continuous_const
-
-private theorem continuous_alongEdge {P : Type*} [TopologicalSpace P]
-    {t : P → Interval} {q : P → TreeState}
-    (ht : Continuous t) (hq : Continuous q) :
-    Continuous (fun p => alongEdge (t p) (q p)) := by
-  have ha : Continuous (fun p => (q p).1.toAdd) := hq.fst
-  have hb := continuous_subtype_val.comp ht
-  exact (ha.add (hb.mul hq.snd)).prodMk ((continuous_const.sub hb).mul hq.snd)
-
-private theorem continuous_state {P : Type*} [TopologicalSpace P]
-    (T : CherryTree C(P, ULift.{u} ℝ) C(P, Interval)) :
-    Continuous (fun p : P => state (T.mapLabels (fun x => x p) (fun t => t p))) := by
+lemma cont_val {P : Type u} [TopologicalSpace P]
+    (T : CherryTree C(P, X.{u}) C(P, Interval)) :
+    Continuous (fun p : P => val (T.mapLabels (fun x => x p) (fun t => t p))) := by
   induction T with
   | cherry x =>
-      exact continuous_insertCherry.comp (continuous_uliftDown.comp x.continuous)
-  | @vertex n lengths children ih =>
-      let f (i : Fin n) (p : P) :=
-        alongEdge (lengths i p)
-          (state ((children i).mapLabels (fun x => x p) (fun t => t p)))
-      have hf (i : Fin n) : Continuous (f i) :=
-        continuous_alongEdge (lengths i).continuous (ih i)
-      simpa [f, mapLabels, state, List.map_ofFn, Function.comp_def] using
-        (continuous_list_prod (f := f) (List.ofFn id) (fun i _ => hf i))
+    exact ((continuous_uliftDown.comp x.continuous).add continuous_const).prodMk continuous_const
+  | @vertex n l c ih =>
+    have hl (i : Fin n) : Continuous (fun p : P => (l i p).val) :=
+      continuous_subtype_val.comp (l i).continuous
+    have h₁ (i : Fin n) : Continuous (fun p : P =>
+        (edge (l i p) (val ((c i).mapLabels (fun x => x p) (fun t => t p)))).1) := by
+      exact (continuous_fst.comp (ih i)).add ((hl i).mul (continuous_snd.comp (ih i)))
+    have h₂ (i : Fin n) : Continuous (fun p : P =>
+        (edge (l i p) (val ((c i).mapLabels (fun x => x p) (fun t => t p)))).2) := by
+      exact (continuous_const.sub (hl i)).mul (continuous_snd.comp (ih i))
+    exact (continuous_finsetSum _ (fun i _ => h₁ i)).prodMk
+      (continuous_finsetProd _ (fun i _ => h₂ i))
 
-private def counterexample : WUSpace (ULift.{u} ℝ) where
-  eval := treeEval
-  eval_cherry x := by
-    simpa [treeEval, state, projectRoot_insertCherry]
+def counter : WUSpace X.{u} where
+  eval := out
+  eval_cherry x := by simp [out, val]
   eval_unary_root s T := by
-    simpa [treeEval, state_node] using
-      congrArg (ULift.up : ℝ → ULift.{u} ℝ) (projectRoot_alongEdge s (state T))
-  eval_move h := congrArg (fun q => ULift.up (projectRoot q)) (state_move h)
-  continuous_eval P _ _ _ T :=
-    continuous_uliftUp.comp (continuous_projectRoot.comp (continuous_state T))
+    apply ULift.down_injective
+    simp [out, node_val, branch, edge]
+    ring
+  eval_move h := by
+    simp only [out, move_val h]
+  continuous_eval P _ _ _ T := by
+    exact continuous_uliftUp.comp (((continuous_fst.comp (cont_val T)).add
+      (continuous_snd.comp (cont_val T))).sub continuous_const)
+
+end OMA.P_mo_277153
+
+open OMA.P_mo_277153
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_277153.main) := by
   intro h
-  have hleft := congrArg ULift.down (h (ULift ℝ) counterexample 1).1
-  norm_num [leftUnitTree, unitPoint, counterexample, treeEval, state_node, stump,
-    alongEdge, insertCherry, projectRoot, state] at hleft
+  have hh := (h X counter 1).1
+  change out (leftUnitTree 1 (out stump)) = out stump at hh
+  have hh' := congrArg ULift.down hh
+  norm_num [leftUnitTree, stump, out, node_val, branch, edge, val] at hh'

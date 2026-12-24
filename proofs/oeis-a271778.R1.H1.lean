@@ -1,308 +1,54 @@
 import OMAReductions.R_oeis_a271778_R1
 
--- Step oeis-a271778.R1.H1: 各 n ≤ 300 について、探索で見つけた明示的な witness を与える。
-
+private def C : List (ℕ × ℕ × ℕ × ℕ × ℤ) :=
+  [(0,0,0,0,0), (1,0,0,0,1), (1,1,0,0,2), (0,1,1,1,0), (1,1,1,1,1), (0,2,0,1,2), (2,0,1,1,1),
+  (2,1,1,1,2), (2,2,0,0,4), (3,0,0,0,3), (3,0,0,1,1), (3,1,0,1,2), (0,2,2,2,0), (1,2,2,2,1),
+  (0,3,1,2,0), (1,3,1,2,1), (2,2,2,2,2), (0,2,3,2,5), (3,1,2,2,0), (4,1,1,1,4), (0,4,0,2,4),
+  (3,2,2,2,3), (3,3,0,2,2), (3,3,1,2,3), (4,0,2,2,2), (4,2,1,2,1), (1,0,4,3,3), (0,3,3,3,0),
+  (1,3,3,3,1), (3,4,0,2,5), (4,3,1,2,4), (5,1,1,2,1), (4,4,0,0,8), (2,4,2,3,0), (5,1,2,2,4),
+  (1,5,0,3,2), (1,5,1,3,3), (5,2,2,2,5), (4,2,3,3,1), (5,3,1,2,5), (6,0,0,2,2), (6,0,1,2,3),
+  (0,1,5,4,0), (1,1,5,4,1), (5,1,3,3,1), (2,0,5,4,1), (2,1,5,4,2), (5,3,2,3,0), (0,4,4,4,0),
+  (1,4,4,4,1), (5,4,0,3,1), (3,1,5,4,3), (2,4,4,4,2), (3,2,6,2,13), (6,0,3,3,3), (7,1,1,2,5),
+  (0,6,2,4,0), (1,6,2,4,1), (4,1,5,4,4), (3,5,3,4,1), (2,6,2,4,2), (0,6,3,4,5), (3,1,6,4,8),
+  (7,1,2,3,0), (4,4,4,4,4), (3,6,2,4,3), (5,3,4,4,2), (7,3,0,3,2), (7,3,1,3,3), (4,6,1,4,1),
+  (7,1,4,2,10), (3,7,3,2,13), (6,2,4,4,0), (5,4,4,4,5), (3,2,6,5,1), (0,5,5,5,0), (1,5,5,5,1),
+  (6,4,3,4,1), (8,2,1,3,3), (2,5,5,5,2), (0,8,0,4,8), (7,0,4,4,1), (7,1,4,4,2), (5,7,0,3,10),
+  (3,5,5,5,3), (9,0,0,2,7), (8,2,3,3,7), (7,3,5,2,13), (6,6,0,4,4), (6,4,6,1,16), (9,0,0,3,3),
+  (7,5,1,4,1), (3,7,3,5,1), (4,6,4,5,2), (2,8,1,5,1), (3,5,6,5,8), (8,0,4,4,4), (2,8,2,5,4),
+  (3,8,0,5,1), (3,7,4,5,6), (8,4,2,4,2), (0,6,7,4,15), (6,4,5,5,3), (10,1,1,1,10), (2,0,8,6,6),
+  (2,4,7,6,3), (8,5,1,4,4), (9,1,3,4,1), (0,6,6,6,0), (1,6,6,6,1), (4,3,7,6,0), (6,5,5,5,6),
+  (2,6,6,6,2), (9,4,0,4,1), (2,5,7,6,6), (7,5,4,5,2), (6,8,0,4,10), (3,6,6,6,3), (8,2,5,5,1),
+  (5,3,7,6,3), (8,6,2,4,8), (2,0,9,6,11), (7,8,0,3,13), (8,3,5,5,4), (7,7,1,5,1), (0,10,0,5,10),
+  (0,9,3,6,0), (1,9,3,6,1), (8,8,0,0,16), (9,4,4,4,9), (2,9,3,6,2), (0,1,9,7,4), (4,8,4,6,0),
+  (5,6,6,6,5), (0,2,9,7,5), (3,9,3,6,3), (10,2,4,4,8), (4,6,7,6,9), (9,4,4,5,3), (11,1,1,4,1),
+  (9,5,3,5,1), (5,8,4,6,3), (4,9,3,6,4), (9,1,6,5,8), (2,10,2,6,6), (11,2,2,4,5), (5,9,2,6,0),
+  (0,7,7,7,0), (1,7,7,7,1), (0,6,8,7,6), (10,0,5,5,5), (2,7,7,7,2), (8,4,6,6,2), (0,6,9,6,15),
+  (5,4,8,7,1), (9,3,7,4,15), (3,7,7,7,3), (7,6,6,6,7), (12,3,1,2,12), (1,11,1,6,9), (12,0,0,4,4),
+  (8,6,5,6,3), (9,3,6,6,0), (11,1,4,5,2), (12,0,2,4,6), (1,8,8,6,15), (7,9,0,6,2), (7,9,1,6,3),
+  (0,2,10,8,0), (1,2,10,8,1), (12,1,3,4,8), (7,3,8,7,2), (11,5,1,5,1), (4,2,12,3,26),
+  (3,1,10,8,0), (11,5,2,5,4), (10,2,6,6,2), (3,2,10,8,3), (7,4,8,7,5), (0,11,3,7,4), (5,9,5,7,1),
+  (0,6,9,8,1), (12,2,3,5,1), (3,11,2,7,0), (4,2,10,8,4), (6,8,6,7,4), (11,6,2,5,7), (12,3,3,5,4),
+  (10,6,4,6,0), (12,2,4,5,6), (5,1,10,8,4), (9,9,2,5,12), (0,8,8,8,0), (1,8,8,8,1), (10,7,3,6,2),
+  (1,3,11,8,11), (5,11,1,7,1), (11,2,6,6,5), (8,6,7,7,5), (5,11,2,7,4), (10,8,0,6,2),
+  (3,8,8,8,3), (13,2,2,5,1), (9,3,8,7,6), (13,3,1,5,1), (4,2,11,8,11), (6,5,9,8,2), (13,3,2,5,4),
+  (4,8,8,8,4), (10,8,3,6,7), (11,7,2,6,0), (8,7,7,7,8), (3,13,3,5,19), (8,6,8,7,10),
+  (10,4,7,7,1), (9,7,6,7,4), (12,0,6,6,6), (5,8,8,8,5), (13,6,2,3,15), (5,9,7,8,1), (7,11,1,7,5),
+  (11,8,0,6,5), (14,0,1,5,1), (14,1,1,5,2), (0,12,4,8,0), (1,12,4,8,1), (7,7,8,8,2),
+  (4,3,11,9,0), (11,3,7,7,1), (4,10,7,8,7), (6,12,1,7,9), (1,7,10,9,0), (8,2,10,8,8),
+  (3,12,4,8,3), (0,13,1,8,0), (1,13,1,8,1), (6,10,6,8,2), (13,4,4,6,3), (2,13,1,8,2),
+  (13,5,3,6,1), (4,12,4,8,4), (7,8,8,8,7), (3,13,0,8,2), (0,9,9,9,0), (1,9,9,9,1), (13,6,2,6,3),
+  (12,2,7,7,3), (2,9,9,9,2), (6,2,12,8,16), (5,12,4,8,5), (11,8,4,7,1), (3,13,3,8,7),
+  (14,2,4,6,0), (6,12,3,8,1), (4,6,11,9,9), (13,5,5,6,9), (8,8,8,8,8), (14,4,3,6,1), (9,7,8,8,6),
+  (4,9,9,9,4), (6,12,4,8,6), (0,14,1,8,9), (14,4,5,5,13), (6,13,3,7,14), (10,6,8,8,4),
+  (6,12,6,7,16), (7,6,10,9,3), (1,11,8,9,6), (14,6,0,6,4), (6,12,5,8,9), (6,13,1,8,6),
+  (1,1,13,10,7), (14,6,2,6,6), (2,0,13,10,7), (11,5,8,8,2), (12,9,1,7,0), (8,12,2,8,2),
+  (10,8,7,8,5), (3,5,12,10,2), (15,3,3,6,3), (14,2,8,4,20), (9,10,6,8,7), (11,6,10,5,23),
+  (11,7,7,8,1), (1,11,9,9,11), (12,10,4,5,18), (4,1,13,10,8), (3,3,13,10,9), (12,4,8,8,0),
+  (2,8,11,10,1), (14,7,3,6,10), (4,13,5,9,0), (7,9,9,9,7), (12,2,9,8,7), (14,0,7,7,7),
+  (14,5,5,7,2), (6,4,12,10,2), (6,12,6,9,0), (13,8,4,7,7), (7,5,12,9,14), (0,10,10,10,0)]
+set_option maxRecDepth 9999 in
+set_option maxHeartbeats 0 in
 theorem OMA.solution : OMA.R_oeis_a271778_R1.H1 := by
   intro n hn
-  interval_cases n
-  · exact ⟨0, 0, 0, 0, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨1, 0, 0, 0, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨1, 1, 0, 0, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨0, 1, 1, 1, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨1, 1, 1, 1, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨0, 2, 0, 1, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨2, 0, 1, 1, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨2, 1, 1, 1, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨2, 2, 0, 0, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨3, 0, 0, 0, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨3, 0, 0, 1, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨3, 1, 0, 1, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨0, 2, 2, 2, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨1, 2, 2, 2, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨0, 3, 1, 2, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨1, 3, 1, 2, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨2, 2, 2, 2, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨0, 2, 3, 2, by norm_num, ⟨5, by norm_num⟩⟩
-  · exact ⟨3, 1, 2, 2, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨4, 1, 1, 1, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨0, 4, 0, 2, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨3, 2, 2, 2, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨3, 3, 0, 2, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨3, 3, 1, 2, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨4, 0, 2, 2, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨4, 2, 1, 2, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨1, 0, 4, 3, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨0, 3, 3, 3, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨1, 3, 3, 3, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨3, 4, 0, 2, by norm_num, ⟨5, by norm_num⟩⟩
-  · exact ⟨4, 3, 1, 2, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨5, 1, 1, 2, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨4, 4, 0, 0, by norm_num, ⟨8, by norm_num⟩⟩
-  · exact ⟨2, 4, 2, 3, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨5, 1, 2, 2, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨1, 5, 0, 3, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨1, 5, 1, 3, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨5, 2, 2, 2, by norm_num, ⟨5, by norm_num⟩⟩
-  · exact ⟨4, 2, 3, 3, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨5, 3, 1, 2, by norm_num, ⟨5, by norm_num⟩⟩
-  · exact ⟨6, 0, 0, 2, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨6, 0, 1, 2, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨0, 1, 5, 4, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨1, 1, 5, 4, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨5, 1, 3, 3, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨2, 0, 5, 4, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨2, 1, 5, 4, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨5, 3, 2, 3, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨0, 4, 4, 4, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨1, 4, 4, 4, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨5, 4, 0, 3, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨3, 1, 5, 4, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨2, 4, 4, 4, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨3, 2, 6, 2, by norm_num, ⟨13, by norm_num⟩⟩
-  · exact ⟨6, 0, 3, 3, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨7, 1, 1, 2, by norm_num, ⟨5, by norm_num⟩⟩
-  · exact ⟨0, 6, 2, 4, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨1, 6, 2, 4, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨4, 1, 5, 4, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨3, 5, 3, 4, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨2, 6, 2, 4, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨0, 6, 3, 4, by norm_num, ⟨5, by norm_num⟩⟩
-  · exact ⟨3, 1, 6, 4, by norm_num, ⟨8, by norm_num⟩⟩
-  · exact ⟨7, 1, 2, 3, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨4, 4, 4, 4, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨3, 6, 2, 4, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨5, 3, 4, 4, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨7, 3, 0, 3, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨7, 3, 1, 3, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨4, 6, 1, 4, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨7, 1, 4, 2, by norm_num, ⟨10, by norm_num⟩⟩
-  · exact ⟨3, 7, 3, 2, by norm_num, ⟨13, by norm_num⟩⟩
-  · exact ⟨6, 2, 4, 4, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨5, 4, 4, 4, by norm_num, ⟨5, by norm_num⟩⟩
-  · exact ⟨3, 2, 6, 5, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨0, 5, 5, 5, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨1, 5, 5, 5, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨6, 4, 3, 4, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨8, 2, 1, 3, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨2, 5, 5, 5, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨0, 8, 0, 4, by norm_num, ⟨8, by norm_num⟩⟩
-  · exact ⟨7, 0, 4, 4, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨7, 1, 4, 4, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨5, 7, 0, 3, by norm_num, ⟨10, by norm_num⟩⟩
-  · exact ⟨3, 5, 5, 5, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨9, 0, 0, 2, by norm_num, ⟨7, by norm_num⟩⟩
-  · exact ⟨8, 2, 3, 3, by norm_num, ⟨7, by norm_num⟩⟩
-  · exact ⟨7, 3, 5, 2, by norm_num, ⟨13, by norm_num⟩⟩
-  · exact ⟨6, 6, 0, 4, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨6, 4, 6, 1, by norm_num, ⟨16, by norm_num⟩⟩
-  · exact ⟨9, 0, 0, 3, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨7, 5, 1, 4, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨3, 7, 3, 5, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨4, 6, 4, 5, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨2, 8, 1, 5, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨3, 5, 6, 5, by norm_num, ⟨8, by norm_num⟩⟩
-  · exact ⟨8, 0, 4, 4, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨2, 8, 2, 5, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨3, 8, 0, 5, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨3, 7, 4, 5, by norm_num, ⟨6, by norm_num⟩⟩
-  · exact ⟨8, 4, 2, 4, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨0, 6, 7, 4, by norm_num, ⟨15, by norm_num⟩⟩
-  · exact ⟨6, 4, 5, 5, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨10, 1, 1, 1, by norm_num, ⟨10, by norm_num⟩⟩
-  · exact ⟨2, 0, 8, 6, by norm_num, ⟨6, by norm_num⟩⟩
-  · exact ⟨2, 4, 7, 6, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨8, 5, 1, 4, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨9, 1, 3, 4, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨0, 6, 6, 6, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨1, 6, 6, 6, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨4, 3, 7, 6, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨6, 5, 5, 5, by norm_num, ⟨6, by norm_num⟩⟩
-  · exact ⟨2, 6, 6, 6, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨9, 4, 0, 4, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨2, 5, 7, 6, by norm_num, ⟨6, by norm_num⟩⟩
-  · exact ⟨7, 5, 4, 5, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨6, 8, 0, 4, by norm_num, ⟨10, by norm_num⟩⟩
-  · exact ⟨3, 6, 6, 6, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨8, 2, 5, 5, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨5, 3, 7, 6, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨8, 6, 2, 4, by norm_num, ⟨8, by norm_num⟩⟩
-  · exact ⟨2, 0, 9, 6, by norm_num, ⟨11, by norm_num⟩⟩
-  · exact ⟨7, 8, 0, 3, by norm_num, ⟨13, by norm_num⟩⟩
-  · exact ⟨8, 3, 5, 5, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨7, 7, 1, 5, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨0, 10, 0, 5, by norm_num, ⟨10, by norm_num⟩⟩
-  · exact ⟨0, 9, 3, 6, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨1, 9, 3, 6, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨8, 8, 0, 0, by norm_num, ⟨16, by norm_num⟩⟩
-  · exact ⟨9, 4, 4, 4, by norm_num, ⟨9, by norm_num⟩⟩
-  · exact ⟨2, 9, 3, 6, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨0, 1, 9, 7, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨4, 8, 4, 6, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨5, 6, 6, 6, by norm_num, ⟨5, by norm_num⟩⟩
-  · exact ⟨0, 2, 9, 7, by norm_num, ⟨5, by norm_num⟩⟩
-  · exact ⟨3, 9, 3, 6, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨10, 2, 4, 4, by norm_num, ⟨8, by norm_num⟩⟩
-  · exact ⟨4, 6, 7, 6, by norm_num, ⟨9, by norm_num⟩⟩
-  · exact ⟨9, 4, 4, 5, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨11, 1, 1, 4, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨9, 5, 3, 5, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨5, 8, 4, 6, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨4, 9, 3, 6, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨9, 1, 6, 5, by norm_num, ⟨8, by norm_num⟩⟩
-  · exact ⟨2, 10, 2, 6, by norm_num, ⟨6, by norm_num⟩⟩
-  · exact ⟨11, 2, 2, 4, by norm_num, ⟨5, by norm_num⟩⟩
-  · exact ⟨5, 9, 2, 6, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨0, 7, 7, 7, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨1, 7, 7, 7, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨0, 6, 8, 7, by norm_num, ⟨6, by norm_num⟩⟩
-  · exact ⟨10, 0, 5, 5, by norm_num, ⟨5, by norm_num⟩⟩
-  · exact ⟨2, 7, 7, 7, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨8, 4, 6, 6, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨0, 6, 9, 6, by norm_num, ⟨15, by norm_num⟩⟩
-  · exact ⟨5, 4, 8, 7, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨9, 3, 7, 4, by norm_num, ⟨15, by norm_num⟩⟩
-  · exact ⟨3, 7, 7, 7, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨7, 6, 6, 6, by norm_num, ⟨7, by norm_num⟩⟩
-  · exact ⟨12, 3, 1, 2, by norm_num, ⟨12, by norm_num⟩⟩
-  · exact ⟨1, 11, 1, 6, by norm_num, ⟨9, by norm_num⟩⟩
-  · exact ⟨12, 0, 0, 4, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨8, 6, 5, 6, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨9, 3, 6, 6, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨11, 1, 4, 5, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨12, 0, 2, 4, by norm_num, ⟨6, by norm_num⟩⟩
-  · exact ⟨1, 8, 8, 6, by norm_num, ⟨15, by norm_num⟩⟩
-  · exact ⟨7, 9, 0, 6, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨7, 9, 1, 6, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨0, 2, 10, 8, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨1, 2, 10, 8, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨12, 1, 3, 4, by norm_num, ⟨8, by norm_num⟩⟩
-  · exact ⟨7, 3, 8, 7, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨11, 5, 1, 5, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨4, 2, 12, 3, by norm_num, ⟨26, by norm_num⟩⟩
-  · exact ⟨3, 1, 10, 8, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨11, 5, 2, 5, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨10, 2, 6, 6, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨3, 2, 10, 8, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨7, 4, 8, 7, by norm_num, ⟨5, by norm_num⟩⟩
-  · exact ⟨0, 11, 3, 7, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨5, 9, 5, 7, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨0, 6, 9, 8, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨12, 2, 3, 5, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨3, 11, 2, 7, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨4, 2, 10, 8, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨6, 8, 6, 7, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨11, 6, 2, 5, by norm_num, ⟨7, by norm_num⟩⟩
-  · exact ⟨12, 3, 3, 5, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨10, 6, 4, 6, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨12, 2, 4, 5, by norm_num, ⟨6, by norm_num⟩⟩
-  · exact ⟨5, 1, 10, 8, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨9, 9, 2, 5, by norm_num, ⟨12, by norm_num⟩⟩
-  · exact ⟨0, 8, 8, 8, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨1, 8, 8, 8, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨10, 7, 3, 6, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨1, 3, 11, 8, by norm_num, ⟨11, by norm_num⟩⟩
-  · exact ⟨5, 11, 1, 7, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨11, 2, 6, 6, by norm_num, ⟨5, by norm_num⟩⟩
-  · exact ⟨8, 6, 7, 7, by norm_num, ⟨5, by norm_num⟩⟩
-  · exact ⟨5, 11, 2, 7, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨10, 8, 0, 6, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨3, 8, 8, 8, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨13, 2, 2, 5, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨9, 3, 8, 7, by norm_num, ⟨6, by norm_num⟩⟩
-  · exact ⟨13, 3, 1, 5, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨4, 2, 11, 8, by norm_num, ⟨11, by norm_num⟩⟩
-  · exact ⟨6, 5, 9, 8, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨13, 3, 2, 5, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨4, 8, 8, 8, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨10, 8, 3, 6, by norm_num, ⟨7, by norm_num⟩⟩
-  · exact ⟨11, 7, 2, 6, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨8, 7, 7, 7, by norm_num, ⟨8, by norm_num⟩⟩
-  · exact ⟨3, 13, 3, 5, by norm_num, ⟨19, by norm_num⟩⟩
-  · exact ⟨8, 6, 8, 7, by norm_num, ⟨10, by norm_num⟩⟩
-  · exact ⟨10, 4, 7, 7, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨9, 7, 6, 7, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨12, 0, 6, 6, by norm_num, ⟨6, by norm_num⟩⟩
-  · exact ⟨5, 8, 8, 8, by norm_num, ⟨5, by norm_num⟩⟩
-  · exact ⟨13, 6, 2, 3, by norm_num, ⟨15, by norm_num⟩⟩
-  · exact ⟨5, 9, 7, 8, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨7, 11, 1, 7, by norm_num, ⟨5, by norm_num⟩⟩
-  · exact ⟨11, 8, 0, 6, by norm_num, ⟨5, by norm_num⟩⟩
-  · exact ⟨14, 0, 1, 5, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨14, 1, 1, 5, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨0, 12, 4, 8, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨1, 12, 4, 8, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨7, 7, 8, 8, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨4, 3, 11, 9, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨11, 3, 7, 7, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨4, 10, 7, 8, by norm_num, ⟨7, by norm_num⟩⟩
-  · exact ⟨6, 12, 1, 7, by norm_num, ⟨9, by norm_num⟩⟩
-  · exact ⟨1, 7, 10, 9, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨8, 2, 10, 8, by norm_num, ⟨8, by norm_num⟩⟩
-  · exact ⟨3, 12, 4, 8, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨0, 13, 1, 8, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨1, 13, 1, 8, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨6, 10, 6, 8, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨13, 4, 4, 6, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨2, 13, 1, 8, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨13, 5, 3, 6, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨4, 12, 4, 8, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨7, 8, 8, 8, by norm_num, ⟨7, by norm_num⟩⟩
-  · exact ⟨3, 13, 0, 8, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨0, 9, 9, 9, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨1, 9, 9, 9, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨13, 6, 2, 6, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨12, 2, 7, 7, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨2, 9, 9, 9, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨6, 2, 12, 8, by norm_num, ⟨16, by norm_num⟩⟩
-  · exact ⟨5, 12, 4, 8, by norm_num, ⟨5, by norm_num⟩⟩
-  · exact ⟨11, 8, 4, 7, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨3, 13, 3, 8, by norm_num, ⟨7, by norm_num⟩⟩
-  · exact ⟨14, 2, 4, 6, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨6, 12, 3, 8, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨4, 6, 11, 9, by norm_num, ⟨9, by norm_num⟩⟩
-  · exact ⟨13, 5, 5, 6, by norm_num, ⟨9, by norm_num⟩⟩
-  · exact ⟨8, 8, 8, 8, by norm_num, ⟨8, by norm_num⟩⟩
-  · exact ⟨14, 4, 3, 6, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨9, 7, 8, 8, by norm_num, ⟨6, by norm_num⟩⟩
-  · exact ⟨4, 9, 9, 9, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨6, 12, 4, 8, by norm_num, ⟨6, by norm_num⟩⟩
-  · exact ⟨0, 14, 1, 8, by norm_num, ⟨9, by norm_num⟩⟩
-  · exact ⟨14, 4, 5, 5, by norm_num, ⟨13, by norm_num⟩⟩
-  · exact ⟨6, 13, 3, 7, by norm_num, ⟨14, by norm_num⟩⟩
-  · exact ⟨10, 6, 8, 8, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨6, 12, 6, 7, by norm_num, ⟨16, by norm_num⟩⟩
-  · exact ⟨7, 6, 10, 9, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨1, 11, 8, 9, by norm_num, ⟨6, by norm_num⟩⟩
-  · exact ⟨14, 6, 0, 6, by norm_num, ⟨4, by norm_num⟩⟩
-  · exact ⟨6, 12, 5, 8, by norm_num, ⟨9, by norm_num⟩⟩
-  · exact ⟨6, 13, 1, 8, by norm_num, ⟨6, by norm_num⟩⟩
-  · exact ⟨1, 1, 13, 10, by norm_num, ⟨7, by norm_num⟩⟩
-  · exact ⟨14, 6, 2, 6, by norm_num, ⟨6, by norm_num⟩⟩
-  · exact ⟨2, 0, 13, 10, by norm_num, ⟨7, by norm_num⟩⟩
-  · exact ⟨11, 5, 8, 8, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨12, 9, 1, 7, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨8, 12, 2, 8, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨10, 8, 7, 8, by norm_num, ⟨5, by norm_num⟩⟩
-  · exact ⟨3, 5, 12, 10, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨15, 3, 3, 6, by norm_num, ⟨3, by norm_num⟩⟩
-  · exact ⟨14, 2, 8, 4, by norm_num, ⟨20, by norm_num⟩⟩
-  · exact ⟨9, 10, 6, 8, by norm_num, ⟨7, by norm_num⟩⟩
-  · exact ⟨11, 6, 10, 5, by norm_num, ⟨23, by norm_num⟩⟩
-  · exact ⟨11, 7, 7, 8, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨1, 11, 9, 9, by norm_num, ⟨11, by norm_num⟩⟩
-  · exact ⟨12, 10, 4, 5, by norm_num, ⟨18, by norm_num⟩⟩
-  · exact ⟨4, 1, 13, 10, by norm_num, ⟨8, by norm_num⟩⟩
-  · exact ⟨3, 3, 13, 10, by norm_num, ⟨9, by norm_num⟩⟩
-  · exact ⟨12, 4, 8, 8, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨2, 8, 11, 10, by norm_num, ⟨1, by norm_num⟩⟩
-  · exact ⟨14, 7, 3, 6, by norm_num, ⟨10, by norm_num⟩⟩
-  · exact ⟨4, 13, 5, 9, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨7, 9, 9, 9, by norm_num, ⟨7, by norm_num⟩⟩
-  · exact ⟨12, 2, 9, 8, by norm_num, ⟨7, by norm_num⟩⟩
-  · exact ⟨14, 0, 7, 7, by norm_num, ⟨7, by norm_num⟩⟩
-  · exact ⟨14, 5, 5, 7, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨6, 4, 12, 10, by norm_num, ⟨2, by norm_num⟩⟩
-  · exact ⟨6, 12, 6, 9, by norm_num, ⟨0, by norm_num⟩⟩
-  · exact ⟨13, 8, 4, 7, by norm_num, ⟨7, by norm_num⟩⟩
-  · exact ⟨7, 5, 12, 9, by norm_num, ⟨14, by norm_num⟩⟩
-  · exact ⟨0, 10, 10, 10, by norm_num, ⟨0, by norm_num⟩⟩
+  refine ⟨(C[n]!).1, (C[n]!).2.1, (C[n]!).2.2.1, (C[n]!).2.2.2.1, ?_, (C[n]!).2.2.2.2, ?_⟩ <;>
+    interval_cases n <;> norm_num [C]

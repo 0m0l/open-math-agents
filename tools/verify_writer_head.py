@@ -102,9 +102,14 @@ def alternate_refs(origin, repository, numbers):
         raise ValueError("invalid pull numbers")
     refs = [f"refs/pull/{n}/{kind}" for n in numbers for kind in ("head", "merge")]
     live = advertised_refs(origin, repository, refs)
-    heads = {}
     missing = {n: live[f"refs/pull/{n}/merge"] for n in numbers
                if f"refs/pull/{n}/head" not in live and f"refs/pull/{n}/merge" in live}
+    return confirmed_heads(repository, missing)
+
+
+def confirmed_heads(repository, missing):
+    """The live pull and fork must agree with the advertised merge's second parent."""
+    heads = {}
     if not missing:
         return heads
     # Look up the Git-advertised merge object by immutable ID. A PR cached
@@ -141,6 +146,61 @@ def alternate_refs(origin, repository, numbers):
     return heads
 
 
+def open_head(pr, n):
+    """The head GitHub's API gives for an open, non-draft pull request into main, when its branch is at that commit."""
+    if not pr:
+        return None
+    head, source = pr["headRefOid"], pr["headRef"]
+    if (type(pr["number"]) is int and pr["number"] == n and pr["state"] == "OPEN" and pr["isDraft"] is False
+            and pr["baseRefName"] == "main" and isinstance(head, str) and re.fullmatch(r"[0-9a-f]{40}", head)
+            and source and pr["headRefName"] and source["name"] == pr["headRefName"]
+            and source["target"]["__typename"] == "Commit" and source["target"]["oid"] == head):
+        return head
+    return None
+
+
+def ask_api(body, run=None):
+    if run is None:
+        run = lambda data: subprocess.run(["bash", "-c", "gh api graphql --hostname github.com --input -"],
+                                          input=data, capture_output=True, text=True, timeout=8, check=True).stdout
+    return json.loads(run(body))
+
+
+def late_refs(origin, repository, asked, run=None):
+    """22 Dec: GitHub never updated refs/pull/<n>/head of some pull requests (65 of 630 queued rows, some for a day):
+    the ref is missing, or still at an earlier commit of the same pull request. Every finished review of one was lost.
+    Asked "<n>:<head>:<ref>" (<ref>: the commit Git gives for the ref now, "-" when it has none), this lists <head> only
+    when the API says that it is the open pull request's head and its branch's commit now, and <ref> is "-" or one of
+    the pull request's own commits before <head>. A ref at any other commit may be a newer push: not listed."""
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+        raise ValueError("invalid repository")
+    url = f"https://github.com/{repository}"
+    if origin not in (url, url + ".git"):
+        raise ValueError("origin does not match the public repository")
+    rows = [re.fullmatch(r"([1-9][0-9]{0,8}):([0-9a-f]{40}):(-|[0-9a-f]{40})", row) for row in asked]
+    if not 1 <= len(rows) <= 64 or not all(rows):
+        raise ValueError("invalid request")
+    fields = [f"p{n}:pullRequest(number:{n})" + "{number state isDraft baseRefName headRefOid "
+              "headRefName headRef{name target{__typename oid}} commits(last:100){nodes{commit{oid}}}}"
+              for n in dict.fromkeys(row[1] for row in rows)]
+    owner, name = repository.split("/")
+    query = ("query($owner:String!,$name:String!){repository(owner:$owner,name:$name){nameWithOwner "
+             + " ".join(fields) + "}}")
+    answer = ask_api(json.dumps(dict(query=query, variables=dict(owner=owner, name=name))), run)
+    if answer.get("errors") or answer["data"]["repository"]["nameWithOwner"] != repository:
+        raise ValueError("incomplete repository response")
+    live = {}
+    for row in rows:
+        n, head, seen = row.groups()
+        pr = answer["data"]["repository"][f"p{n}"]
+        if open_head(pr, int(n)) != head:
+            continue
+        own = [node["commit"]["oid"] for node in pr["commits"]["nodes"]]
+        if seen == "-" or (own and own[-1] == head and seen in own[:-1]):
+            live[f"refs/pull/{n}/head"] = head
+    return live
+
+
 def api_refs(origin, repository, refs, run=None):
     """16 Dec: the same "<sha>\t<ref>" lines as a Git ref read, from one GraphQL query (the API budget was 97% unused
     while GitHub refused or timed out the merger's Git reads). Only an open, non-draft pull request into main whose
@@ -160,10 +220,7 @@ def api_refs(origin, repository, refs, run=None):
     query = ("query($owner:String!,$name:String!){repository(owner:$owner,name:$name){nameWithOwner "
              'main:ref(qualifiedName:"refs/heads/main"){name target{__typename oid}} ' + " ".join(fields) + "}}")
     body = json.dumps(dict(query=query, variables=dict(owner=owner, name=name)))
-    if run is None:
-        run = lambda data: subprocess.run(["bash", "-c", "gh api graphql --hostname github.com --input -"],
-                                          input=data, capture_output=True, text=True, timeout=8, check=True).stdout
-    answer = json.loads(run(body))
+    answer = ask_api(body, run)
     if answer.get("errors") or answer["data"]["repository"]["nameWithOwner"] != repository:
         raise ValueError("incomplete repository response")
     data = answer["data"]["repository"]
@@ -175,14 +232,8 @@ def api_refs(origin, repository, refs, run=None):
     if "refs/heads/main" in refs:
         live["refs/heads/main"] = main["target"]["oid"]
     for n in numbers:
-        pr = data[f"p{n}"]
-        if not pr:
-            continue
-        head, source = pr["headRefOid"], pr["headRef"]
-        if (type(pr["number"]) is int and pr["number"] == n and pr["state"] == "OPEN" and pr["isDraft"] is False
-                and pr["baseRefName"] == "main" and isinstance(head, str) and re.fullmatch(r"[0-9a-f]{40}", head)
-                and source and pr["headRefName"] and source["name"] == pr["headRefName"]
-                and source["target"]["__typename"] == "Commit" and source["target"]["oid"] == head):
+        head = open_head(data[f"p{n}"], n)
+        if head:
             live[f"refs/pull/{n}/head"] = head
     return live
 
@@ -195,6 +246,9 @@ if __name__ == "__main__":
                 print(f"{head}\t{ref}")
         elif sys.argv[1:2] == ["--api-refs"]:
             for ref, head in api_refs(origin, os.environ["REPO"], sys.argv[2:]).items():
+                print(f"{head}\t{ref}")
+        elif sys.argv[1:2] == ["--late-refs"]:
+            for ref, head in late_refs(origin, os.environ["REPO"], sys.argv[2:]).items():
                 print(f"{head}\t{ref}")
         elif sys.argv[1:2] in (["--group"], ["--paced-group"]):
             refs = sys.argv[2:]

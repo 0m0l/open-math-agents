@@ -1,0 +1,20 @@
+{
+  "id": "gillibert-ggraph-lovasz",
+  "title": "Lovász conjecture for G-graphs (Hamiltonian paths)",
+  "statement": "Let $G$ be a finite group and $S$ a nonempty subset of $G$. For $s\\in S$, the left translation $x\\mapsto sx$ splits $G$ into cycles $(x,sx,\\dots,s^{o(s)-1}x)$ whose supports are the right cosets $\\langle s\\rangle x$. The *$G$-graph* $\\Phi(G,S)$ of Bretto, Faisant and Gillibert has vertex set $\\bigsqcup_{s\\in S}V_s$, where $V_s$ is the set of these cycles of $s$, and $|\\langle s\\rangle x\\cap\\langle t\\rangle y|$ edges between the cycles of $s$ and of $t$ for $s\\ne t$. Let $\\widetilde\\Phi(G,S)$ be the underlying simple graph (loops and multiple edges removed). It is connected if and only if $S$ generates $G$.\n\n**Conjecture.** If $\\widetilde\\Phi(G,S)$ is connected and vertex-transitive, then it has a Hamiltonian path.\n\nThis is the case of $G$-graphs of Lovász's 1969 question whether every connected vertex-transitive graph has a Hamiltonian path, so it is weaker, and may be easier. A stronger question is whether every connected vertex-transitive $G$-graph on at least three vertices has a Hamiltonian cycle.",
+  "why_open": "Lovász's question is open, even for Cayley graphs, and only four connected vertex-transitive graphs on at least three vertices are known without a Hamiltonian cycle (the Petersen graph, the Coxeter graph, and the graphs obtained by replacing each vertex with a triangle). None of these four is a $G$-graph. The Hamiltonicity of $G$-graphs has been determined for several groups and generating sets, but not for vertex-transitive $G$-graphs as a class. Vertex-transitivity cannot be dropped: $\\widetilde\\Phi(\\mathbb Z/m\\times\\mathbb Z/n,\\{(1,0),(0,1)\\})$ is $K_{m,n}$, which has a Hamiltonian path only when $|m-n|\\le 1$. Proposed by Luc Gillibert in 2026. Computational evidence: $28{,}305$ connected $G$-graphs, $1{,}001$ of them vertex-transitive with up to $5{,}000$ vertices, every one with a Hamiltonian cycle except $K_2$.",
+  "references": [
+    "https://github.com/Gillibert/ConjecturesGillibert/blob/main/ggraph_lovasz_conjecture.tex",
+    "https://arxiv.org/abs/1405.3102"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Group Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Luc Gillibert"
+  ],
+  "year": 2026,
+  "proposer": "Gillibert"
+}

@@ -5,6 +5,8 @@ import OMAStatements.S_mo_132087
    (receipt 24708). Shortening by @science-prince. Apache-2.0.
    Put the profile strictly inside (0,1) before dilating about 0. A single
    scale then controls both Sobolev errors and the curvature lower bound. -/
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/27e49af5d5533844ff8ac2ad2115b78a694ce4c8/proofs/mo-132087.lean
+-- Use one shared second-derivative reduction and direct support integrability.
 open OMA.S_mo_132087 Set MeasureTheory
 open scoped Topology ContDiff
 
@@ -19,20 +21,22 @@ lemma smooth : ContDiff ℝ ∞ f := b.contDiff.mul (contDiff_id.pow 2)
 
 lemma two : (2 : WithTop ℕ∞) ≤ ∞ := WithTop.coe_le_coe.mpr (le_top : (2 : ℕ∞) ≤ ⊤)
 
+private lemma dd (g : ℝ → ℝ) : iteratedDeriv 2 g = deriv (deriv g) :=
+  iteratedDeriv_eq_iterate (n := 2)
+
 lemma curvature : 0 < E (deriv (deriv f)) := by
   have h : f =ᶠ[𝓝 (1/2 : ℝ)] (fun x => x^2) :=
     b.eventuallyEq_one.mono fun x hx => by simp [f, show b x = 1 from hx]
   have hc : HasCompactSupport f := b.hasCompactSupport.mul_right (f' := fun x => x^2)
   have ht := smooth.continuous_iteratedDeriv 2 two
-  rw [show (2 : ℕ) = 1+1 from rfl, iteratedDeriv_succ, iteratedDeriv_one] at ht
-  have hsq : HasCompactSupport (fun x => deriv (deriv f) x ^ 2) :=
-    hc.deriv.deriv.comp_left (g := fun y : ℝ => y^2) (by norm_num)
+  rw [dd] at ht
   have hval : deriv (deriv f) (1/2) = 2 := by
     rw [h.deriv.deriv_eq, show deriv (fun x : ℝ => x^2) = fun x => 2*x by funext x; simp,
       deriv_const_mul_id]
   unfold E
   exact (ht.pow 2).integral_pos_of_hasCompactSupport_nonneg_nonzero (x := (1/2 : ℝ))
-    hsq (fun x => sq_nonneg _) (by norm_num [hval])
+    (hc.deriv.deriv.comp_left (g := fun y : ℝ => y^2) (by norm_num))
+    (fun x => sq_nonneg _) (by norm_num [hval])
 
 lemma diff (a r : ℝ) (g : ℝ → ℝ) : deriv (D a r g) = D (a*r) r (deriv g) := by
   funext x
@@ -71,20 +75,20 @@ lemma perturb (W : ℝ → ℝ) (hw : IsSmoothCompactSupport W) {ε : ℝ} (he :
   obtain ⟨r, hr⟩ := exists_gt (max 1 (max ((E f + E (deriv f)) / ε^2)
     (2 * (B + l2Sq (iteratedDeriv 2 W)) / E (deriv (deriv f)))))
   rw [max_lt_iff, max_lt_iff, div_lt_iff₀ (sq_pos_of_pos he), div_lt_iff₀ curvature] at hr
-  have hr0 : 0 < r := zero_lt_one.trans hr.1
+  have hr0 := zero_lt_one.trans hr.1
   let v := D r⁻¹ r f
   have hv : ContDiff ℝ ∞ v := by
     unfold v D
-    exact contDiff_const.mul (smooth.comp (show ContDiff ℝ ∞ (fun x : ℝ => r*x) by fun_prop))
+    exact contDiff_const.mul (smooth.comp (by fun_prop))
   have hs : tsupport v ⊆ Ioo 0 1 := by
-    have hsub : tsupport f ⊆ tsupport b := tsupport_mul_subset_left
     intro x hx
-    have h : r*x ∈ tsupport b := hsub ((tsupport_comp_subset_preimage
-      (f := fun x : ℝ => r*x) f (by fun_prop)) (tsupport_mul_subset_right hx))
+    have h : r*x ∈ tsupport b := tsupport_mul_subset_left
+      (tsupport_comp_subset_preimage (f := fun x : ℝ => r*x) f (by fun_prop)
+        (tsupport_mul_subset_right hx))
     rw [b.tsupport_eq, Real.closedBall_eq_Icc] at h
-    change 1/2 - 1/4 ≤ r*x ∧ r*x ≤ 1/2 + 1/4 at h
-    exact ⟨pos_of_mul_pos_right (show 0 < r*x by linarith) hr0.le,
-      lt_of_mul_lt_mul_left (show r*x < r*1 by linarith [hr.1]) hr0.le⟩
+    dsimp [b] at h
+    exact ⟨pos_of_mul_pos_right (by linarith [h.1]) hr0.le,
+      lt_of_mul_lt_mul_left (by linarith [h.2,hr.1]) hr0.le⟩
   have hd : deriv v = D 1 r (deriv f) := by
     unfold v
     rw [diff, inv_mul_cancel₀ hr0.ne']
@@ -98,9 +102,9 @@ lemma perturb (W : ℝ → ℝ) (hw : IsSmoothCompactSupport W) {ε : ℝ} (he :
     linarith [mul_le_of_le_one_left h0 h1, hr.2.1]
   · have h := compare hv hw.1
     have h2 : iteratedDeriv 2 v = D r r (deriv (deriv f)) := by
-      rw [show (2 : ℕ) = 1+1 from rfl, iteratedDeriv_succ, iteratedDeriv_one, hd, diff, one_mul]
+      rw [dd, hd, diff, one_mul]
     have hs' : tsupport (iteratedDeriv 2 v) ⊆ Ioo 0 1 := by
-      rw [show (2 : ℕ) = 1+1 from rfl, iteratedDeriv_succ, iteratedDeriv_one]
+      rw [dd]
       exact tsupport_deriv_subset.trans (tsupport_deriv_subset.trans hs)
     rw [h2] at hs' h
     rw [mass hr0 hs', sq, mul_assoc, mul_comm r (E _), ← mul_assoc, mul_div_cancel_right₀ _ hr0.ne'] at h
@@ -112,9 +116,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_132087.main := by
   constructor
   · exact fun W hw _ he B => Classical.axiomOfChoice fun n => Lap46.perturb W hw (he n) (B n)
   rintro ⟨Φ, hΦ⟩
-  let W : ℝ → ℝ := fun _ => 0
-  have hw : IsSmoothCompactSupport W := ⟨contDiff_const, by simp [W]⟩
+  have hw : IsSmoothCompactSupport (0 : ℝ → ℝ) := ⟨contDiff_const, by simp⟩
   let ε := fun n : ℕ => 1 / ((n : ℝ) + 1)
   have he (n) : 0 < ε n := by unfold ε; positivity
-  choose U hU hE hB using fun n => Lap46.perturb W hw (he n) (Φ (h1Sq W) (l2Sq (deriv W)) ε n)
-  exact (hB 0).not_ge (hΦ W hw ε he tendsto_one_div_add_atTop_nhds_zero_nat U hU hE 0)
+  choose U hU hE hB using fun n => Lap46.perturb 0 hw (he n) (Φ (h1Sq 0) (l2Sq (deriv 0)) ε n)
+  exact (hB 0).not_ge (hΦ 0 hw ε he tendsto_one_div_add_atTop_nhds_zero_nat U hU hE 0)

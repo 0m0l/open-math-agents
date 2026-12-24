@@ -1,125 +1,111 @@
 import OMAStatements.S_mo_41414
 import Mathlib
 
-namespace OMA.P_mo_41414
+-- Problem: mo-41414
+-- Upstream: https://mathoverflow.net/questions/41414
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
 open OMA.S_mo_41414
 
-theorem binom_one (n : Nat) : binomNat n 1 = n := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp [binomNat, ih]; omega
+namespace OMA.Aux_mo_41414
 
-theorem fwd_binom (c d : Nat) : ∀ j b t, d ≤ t →
-    S_mo_41414.fwdDiff j (fun s => (binomNat (s - d + c) (b + j) : Int)) t = binomNat (t - d + c) b := by
-  intro j
-  induction j with
-  | zero => intro b t _; rfl
-  | succ j ih =>
-    intro b t ht
-    show S_mo_41414.fwdDiff j _ (t + 1) - S_mo_41414.fwdDiff j _ t = _
-    have e : b + (j + 1) = (b + 1) + j := by omega
-    rw [e, ih (b + 1) (t + 1) (by omega), ih (b + 1) t ht]
-    have : t + 1 - d + c = (t - d + c) + 1 := by omega
-    rw [this]
-    simp [binomNat]
-
-theorem fwd_sub (k : Nat) : ∀ (f g : Nat → Int) t,
-    S_mo_41414.fwdDiff k (fun s => f s - g s) t = S_mo_41414.fwdDiff k f t - S_mo_41414.fwdDiff k g t := by
-  induction k with
-  | zero => intro f g t; rfl
-  | succ k ih =>
-    intro f g t
-    show S_mo_41414.fwdDiff k _ (t + 1) - S_mo_41414.fwdDiff k _ t = (S_mo_41414.fwdDiff k f (t + 1) - S_mo_41414.fwdDiff k f t) -
-      (S_mo_41414.fwdDiff k g (t + 1) - S_mo_41414.fwdDiff k g t)
-    rw [ih, ih]; ring
-
-theorem part1a (k d t : Nat) (h : d ≤ t) : S_mo_41414.fwdDiff k (hilbHyp (k + 1) d) t = (d : Int) := by
-  have hf : hilbHyp (k + 1) d = fun s => (binomNat (s - 0 + (k + 1)) (1 + k) : Int) -
-      (binomNat (s - d + (k + 1)) (1 + k) : Int) := by
-    funext s
-    simp only [hilbHyp, hilbPn, Nat.sub_zero]
-    rw [Nat.add_comm 1 k]
-  rw [hf, fwd_sub, fwd_binom (k + 1) 0 k 1 t (by omega), fwd_binom (k + 1) d k 1 t h,
-    binom_one, binom_one]
-  push_cast
+lemma step (n t : Nat) :
+    hilbPn (n+1) (t+1) - hilbPn (n+1) t = hilbPn n (t+1) := by
+  unfold hilbPn
+  rw [show t+1+(n+1) = (t+(n+1))+1 by omega, binomNat,
+    show t+1+n = t+(n+1) by omega]
   omega
 
-end OMA.P_mo_41414
+lemma diffs (k n d t : Nat) (h : d ≤ t) :
+    OMA.S_mo_41414.fwdDiff k (hilbHyp (n+k) d) t = hilbHyp n d (t+k) := by
+  induction k generalizing n t with
+  | zero => rfl
+  | succ k ih =>
+    rw [OMA.S_mo_41414.fwdDiff, show n+(k+1) = n+1+k by omega, ih _ _ (by omega), ih _ _ h]
+    unfold hilbHyp
+    rw [← Nat.add_assoc t k 1]
+    rw [show t+1+k = t+k+1 by omega, show t+k+1-d = t+k-d+1 by omega]
+    have a := step n (t+k)
+    have b := step n (t+k-d)
+    omega
 
-open OMA.S_mo_41414 OMA.P_mo_41414 in
-/-- Forward differences of binomials, pigeonhole, and Hodge/adjunction inequalities via nlinarith. -/
+lemma linearPn (t : Nat) : hilbPn 1 t = (t : Int) + 1 := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    have h := step 0 t
+    change hilbPn 1 (t+1) - hilbPn 1 t = hilbPn 0 (t+1) at h
+    have e : hilbPn 0 (t+1) = 1 := by simp [hilbPn, binomNat]
+    omega
+
+lemma degree (k d t : Nat) (h : d ≤ t) :
+    OMA.S_mo_41414.fwdDiff k (hilbHyp (k+1) d) t = (d : Int) := by
+  rw [Nat.add_comm k 1, diffs _ _ _ _ h, hilbHyp, linearPn, linearPn]
+  omega
+
+end OMA.Aux_mo_41414
+
+open OMA.Aux_mo_41414
+
 theorem OMA.solution : type_of% @OMA.S_mo_41414.main := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro k
-    have hinj : ∀ d1 d2 : Nat, hilbHyp (k + 1) d1 = hilbHyp (k + 1) d2 → d1 = d2 := by
-      intro d1 d2 h
-      have h1 := part1a k d1 (d1 + d2) (by omega)
-      have h2 := part1a k d2 (d1 + d2) (by omega)
-      rw [h] at h1
-      exact_mod_cast h1.symm.trans h2
-    refine ⟨fun d t h => part1a k d t h, fun d1 d2 => ⟨hinj d1 d2, fun h => h ▸ rfl⟩, ?_⟩
-    rintro N ⟨f, hf, hfi⟩
-    have : Function.Injective (fun i : Nat => (⟨f i, Nat.lt_succ_of_le (hf i)⟩ : Fin (N + 1))) := by
-      intro i j h
-      simp only [Fin.mk.injEq] at h
-      exact hfi i j (by rw [h])
-    exact not_injective_infinite_finite _ this
-  · intro NS inter H K IsCurve m N hH hodge hK
-    have key : ∀ (Y : NS) (pa : Int),
-          IsCurve Y → 1 ≤ inter H Y → inter H Y ≤ (N : Int) → 0 ≤ pa →
-          2 * pa - 2 = inter Y Y + inter K Y →
-          2 * inter H H * pa ≤
-            2 * inter H H + (N : Int) * (N : Int) + (m : Int) * (N : Int) * inter H H := by
-      intro Y pa hY h1 h2 _ hadj
-      have hd := hodge Y
-      have hk := hK Y hY
-      have a1 : inter H H * inter K Y ≤ inter H H * ((m : Int) * inter H Y) :=
-        mul_le_mul_of_nonneg_left hk hH.le
-      have a2 : inter H H * ((m : Int) * inter H Y) ≤ inter H H * ((m : Int) * N) := by
-        apply mul_le_mul_of_nonneg_left _ hH.le
-        exact mul_le_mul_of_nonneg_left h2 (by positivity)
-      have a3 : inter H Y * inter H Y ≤ (N : Int) * N := by nlinarith
-      have : 2 * inter H H * pa = 2 * inter H H + inter H H * inter Y Y + inter H H * inter K Y := by
-        have : 2 * pa = inter Y Y + inter K Y + 2 := by linarith
-        calc 2 * inter H H * pa = inter H H * (2 * pa) := by ring
-          _ = _ := by rw [this]; ring
-      nlinarith
-    refine ⟨key, ?_⟩
-    rintro ⟨Y, pa, hc, hd, hp, hadj, hinj⟩
-    set M := 2 * inter H H + (N : Int) * (N : Int) + (m : Int) * (N : Int) * inter H H
-    have hbd : ∀ i, pa i ≤ M := by
-      intro i
-      have := key (Y i) (pa i) (hc i) (hd i).1 (hd i).2 (hp i) (hadj i)
-      nlinarith [hp i]
-    have hfin : (Set.range (fun i => (inter H (Y i), pa i))).Finite := by
-      apply (Set.finite_Icc (1 : Int) N |>.prod (Set.finite_Icc (0 : Int) M)).subset
-      rintro _ ⟨i, rfl⟩
-      exact ⟨⟨(hd i).1, (hd i).2⟩, ⟨hp i, hbd i⟩⟩
-    apply Set.infinite_range_of_injective _ hfin
-    intro i j h
-    simp only [Prod.mk.injEq] at h
-    apply hinj
-    rw [h.1, h.2]
-  · refine ⟨?_, ?_⟩
-    · intro p q hp hq
-      refine ⟨?_, ?_, ?_⟩
-      · simp only [quadInter]; positivity
-      · intro D
-        simp only [quadInter]
-        nlinarith [sq_nonneg (p * D.2 - q * D.1)]
-      · intro D h1 h2
-        simp only [quadInter, quadCanonical]
-        linarith
-    · refine ⟨fun k => ((k : Int) + 1, -(k : Int)), fun k => -((k : Int) * ((k : Int) + 1)), ?_, ?_, ?_⟩
-      · intro k; simp only [quadInter]; ring
-      · intro k; simp only [quadInter, quadCanonical]; ring
-      · intro i j h
-        have h0 := congrFun h 0
-        simp only [surfHilb, quadInter] at h0
-        have : (i : Int) * (i + 1) = j * (j + 1) := by linarith
-        by_contra hne
-        rcases Nat.lt_or_gt_of_ne hne with hl | hl
-        · have : (i : Int) < j := by exact_mod_cast hl
-          nlinarith
-        · have : (j : Int) < i := by exact_mod_cast hl
-          nlinarith
+    refine ⟨degree k, ?_, ?_⟩
+    · intro a b
+      constructor
+      · intro e
+        have h := degree k a (a+b) (by omega)
+        rw [e, degree k b _ (by omega)] at h
+        omega
+      · exact congrArg _
+    · rintro N ⟨f, hf, inj⟩
+      apply not_injective_infinite_finite (fun i => (⟨f i, Nat.lt_succ_of_le (hf i)⟩ : Fin (N+1)))
+      intro i j e
+      exact inj i j (congrArg (hilbHyp (k+1)) (congrArg Fin.val e))
+  · intro NS I H K C m N hp hodge dom
+    let B : Int := 2 * I H H + (N : Int) * N + (m : Int) * N * I H H
+    have bound (Y : NS) (g : Int) (hc : C Y) (hl : 1 ≤ I H Y) (hu : I H Y ≤ N)
+        (adj : 2*g-2 = I Y Y + I K Y) : 2 * I H H * g ≤ B := by
+      have a := (hodge Y).trans (mul_self_le_mul_self (by omega) hu)
+      have b := mul_le_mul_of_nonneg_right
+        ((dom Y hc).trans (mul_le_mul_of_nonneg_left hu (Int.natCast_nonneg m))) hp.le
+      unfold B
+      linarith only [a, b, congrArg (fun x => x * I H H) adj]
+    refine ⟨fun Y g hc hl hu _ adj => bound Y g hc hl hu adj, ?_⟩
+    rintro ⟨Y, g, hc, hd, hg, ha, inj⟩
+    have bg (i : Nat) : g i ≤ B := by
+      have h := bound (Y i) (g i) (hc i) (hd i).1 (hd i).2 (ha i)
+      exact le_trans (le_mul_of_one_le_left (hg i) (by omega)) h
+    let f (i : Nat) : Fin (N+1) × Fin (B.toNat+1) :=
+      (⟨(I H (Y i)).toNat, by have := hd i; omega⟩, ⟨(g i).toNat, by have := bg i; omega⟩)
+    apply not_injective_infinite_finite f
+    intro i j e
+    have a : (I H (Y i)).toNat = (I H (Y j)).toNat := congrArg (fun x => x.1.val) e
+    have b : (g i).toNat = (g j).toNat := congrArg (fun x => x.2.val) e
+    have := hd i
+    have := hd j
+    have := hg i
+    have := hg j
+    apply inj i j
+    rw [show I H (Y i) = I H (Y j) by omega, show g i = g j by omega]
+  · intro p q hp hq
+    simp only [quadInter, quadCanonical, zero_mul]
+    refine ⟨by positivity, ?_, ?_⟩
+    · rintro ⟨a,b⟩
+      dsimp
+      linarith only [sq_nonneg (p*b-q*a)]
+    · intro D ha hb
+      omega
+  · refine ⟨fun k => ((k : Int)+1, -(k : Int)), fun k => -(k : Int)*(k+1), ?_, ?_, ?_⟩
+    · intro k
+      simp [quadInter]
+    · intro k
+      simp only [quadInter, quadCanonical]
+      ring
+    · intro i j e
+      have h := congrFun e 0
+      simp only [surfHilb, mul_zero, zero_add] at h
+      have eq : ((i : Int) - j) * ((i : Int) + j + 1) = 0 := by linarith
+      rcases mul_eq_zero.mp eq with h1 | h2 <;> omega

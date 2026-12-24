@@ -1,154 +1,112 @@
 import OMAStatements.S_mo_360559
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.Ring
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.GroupTheory.SpecificGroups.Cyclic
 
 open OMA.S_mo_360559
 
 namespace OMA.P_mo_360559
 
-private def unitI : ℂˣ :=
-  ⟨Complex.I, -Complex.I, by simp, by simp⟩
+instance : Fact (Nat.Prime 5) := ⟨by decide⟩
 
-private def unitNegOne : ℂˣ :=
-  ⟨-1, -1, by norm_num, by norm_num⟩
+def u : F5ˣ := Units.mk0 2 (by decide)
 
-private def unitNegI : ℂˣ :=
-  ⟨-Complex.I, Complex.I, by simp, by simp⟩
+noncomputable def v : ℂˣ := Units.mk0 Complex.I Complex.I_ne_zero
 
-private def chiVal (n : ℕ) : ℂˣ :=
-  match n % 5 with
-  | 1 => 1
-  | 2 => unitI
-  | 3 => unitNegI
-  | 4 => unitNegOne
-  | _ => 1
+lemma u_generates (a : F5ˣ) : a ∈ Subgroup.zpowers u := by
+  have cases : ∀ c : F5, c ≠ 0 →
+      c = ((u ^ 0 : F5ˣ) : F5) ∨ c = ((u ^ 1 : F5ˣ) : F5) ∨
+      c = ((u ^ 2 : F5ˣ) : F5) ∨ c = ((u ^ 3 : F5ˣ) : F5) := by
+    decide +kernel
+  rcases cases a a.ne_zero with h | h | h | h
+  · rw [Units.ext h]
+    exact Subgroup.npow_mem_zpowers u 0
+  · rw [Units.ext h]
+    exact Subgroup.npow_mem_zpowers u 1
+  · rw [Units.ext h]
+    exact Subgroup.npow_mem_zpowers u 2
+  · rw [Units.ext h]
+    exact Subgroup.npow_mem_zpowers u 3
 
-private def order4Char : F5ˣ →* ℂˣ where
-  toFun t := chiVal t.val.val
-  map_one' := rfl
-  map_mul' a b := by
-    rcases a with ⟨⟨av, hav⟩, ainv, ha1, ha2⟩
-    rcases b with ⟨⟨bv, hbv⟩, binv, hb1, hb2⟩
-    have ha0 : av ≠ 0 := by
-      intro h0
-      subst h0
-      have h01 : (0 : ZMod 5) * ainv = 1 := ha1
-      rw [zero_mul] at h01
-      exact absurd h01 (by decide)
-    have hb0 : bv ≠ 0 := by
-      intro h0
-      subst h0
-      have h01 : (0 : ZMod 5) * binv = 1 := hb1
-      rw [zero_mul] at h01
-      exact absurd h01 (by decide)
-    have ha_ge : 1 ≤ av := Nat.pos_of_ne_zero ha0
-    have hb_ge : 1 ≤ bv := Nat.pos_of_ne_zero hb0
-    have ha_lt : av < 5 := hav
-    have hb_lt : bv < 5 := hbv
-    change chiVal ((av * bv) % 5) = chiVal av * chiVal bv
-    interval_cases av <;> interval_cases bv <;>
-      apply Units.ext <;>
-      simp [chiVal, unitI, unitNegOne, unitNegI]
+lemma v_sq_ne_one : v ^ 2 ≠ 1 := by
+  intro h
+  have e := congrArg (fun z : ℂˣ => (z : ℂ)) h
+  have hn : (-1 : ℂ) = 1 := by simpa [v, Complex.I_sq] using e
+  have hr := congrArg Complex.re hn
+  norm_num at hr
 
-private def weylElem : SL2F5 :=
-  ⟨!![(0 : F5), -1; 1, 0], by simp [Matrix.det_fin_two]⟩
+lemma orders : orderOf v ∣ orderOf u := by
+  have hu : orderOf u = 4 := by
+    letI : Fact (Nat.Prime 2) := ⟨by decide⟩
+    exact orderOf_eq_prime_pow (p := 2) (n := 1) (by decide +kernel) (by decide +kernel)
+  rw [hu, orderOf_dvd_iff_pow_eq_one]
+  apply Units.ext
+  simp [v, Complex.I_pow_four]
 
-private noncomputable def weylVec (g : SL2F5) : ℂ :=
-  by
-    classical
-    exact if h : IsUnit (g.1 1 0) then (order4Char (h.unit⁻¹) : ℂ) else 0
+noncomputable def lam : F5ˣ →* ℂˣ := monoidHomOfForallMemZpowers u_generates orders
 
-private lemma borel_mul_entry (t : F5ˣ) (x : F5) (g : SL2F5) :
-    (borelElem t x * g).1 1 0 = ((t⁻¹ : F5ˣ) : F5) * g.1 1 0 := by
-  have hmul : (borelElem t x * g).1 = (borelElem t x).1 * g.1 := rfl
-  rw [hmul, Matrix.mul_apply, Fin.sum_univ_two]
-  simp [borelElem]
+lemma lam_u : lam u = v := monoidHomOfForallMemZpowers_apply_gen u_generates orders
 
-private lemma mul_unip_entry (g : SL2F5) (x : F5) :
-    (g * unipElem x).1 1 0 = g.1 1 0 := by
-  have hmul : (g * unipElem x).1 = g.1 * (unipElem x).1 := rfl
-  rw [hmul, Matrix.mul_apply, Fin.sum_univ_two]
-  simp [unipElem, borelElem]
+def entry (g : SL2F5) : F5 := (g : Matrix (Fin 2) (Fin 2) F5) 1 0
 
-private lemma mul_torus_entry (g : SL2F5) (t : F5ˣ) :
-    (g * torusElem t).1 1 0 = g.1 1 0 * (t : F5) := by
-  have hmul : (g * torusElem t).1 = g.1 * (torusElem t).1 := rfl
-  rw [hmul, Matrix.mul_apply, Fin.sum_univ_two]
-  simp [torusElem, borelElem]
+noncomputable def value (c : F5) : ℂ :=
+  if h : c = 0 then 0 else (lam (Units.mk0 c h)⁻¹ : ℂ)
 
-private lemma weylVec_in_res : InParabolicRes order4Char weylVec := by
-  constructor
-  · intro t x g
-    classical
-    simp only [weylVec, borel_mul_entry]
-    by_cases h : IsUnit (g.1 1 0)
-    · have h' : IsUnit (((t⁻¹ : F5ˣ) : F5) * g.1 1 0) := (t⁻¹).isUnit.mul h
-      rw [dif_pos h', dif_pos h]
-      have hu : h'.unit = t⁻¹ * h.unit := by
-        apply Units.ext
-        simp [IsUnit.unit_spec]
-      rw [hu, mul_inv_rev, inv_inv, map_mul, Units.val_mul, mul_comm]
-    · have h' : ¬ IsUnit (((t⁻¹ : F5ˣ) : F5) * g.1 1 0) := by
-        intro hu
-        apply h
-        have := t.isUnit.mul hu
-        simpa [mul_assoc] using this
-      rw [dif_neg h', dif_neg h, mul_zero]
-  · intro x g
-    classical
-    simp only [weylVec, mul_unip_entry]
+lemma value_mul (t : F5ˣ) (c : F5) :
+    value ((t : F5) * c) = (lam t⁻¹ : ℂ) * value c := by
+  by_cases h : c = 0
+  · simp [h, value]
+  · have htc : (t : F5) * c ≠ 0 := mul_ne_zero t.ne_zero h
+    have e : Units.mk0 ((t : F5) * c) htc = t * Units.mk0 c h := Units.ext rfl
+    simp only [value, dif_neg htc, dif_neg h, e, mul_inv_rev, map_mul, Units.val_mul]
+    exact mul_comm _ _
 
-private lemma weylVec_nonzero : ∃ g : SL2F5, weylVec g ≠ 0 := by
-  refine ⟨weylElem, ?_⟩
-  classical
-  have h : IsUnit (weylElem.1 1 0) := by
-    change IsUnit (1 : F5)
-    exact isUnit_one
-  simp only [weylVec, dif_pos h]
-  exact Units.ne_zero _
+lemma entry_left (g : SL2F5) (t : F5ˣ) (x : F5) :
+    entry (borelElem t x * g) = ((t⁻¹ : F5ˣ) : F5) * entry g := by
+  change (!![(t : F5), x; 0, ((t⁻¹ : F5ˣ) : F5)] *
+    (g : Matrix (Fin 2) (Fin 2) F5)) 1 0 = _
+  rw [Matrix.mul_apply, Fin.sum_univ_two]
+  change 0 * (g : Matrix (Fin 2) (Fin 2) F5) 0 0 +
+    ((t⁻¹ : F5ˣ) : F5) * entry g = _
+  rw [zero_mul, zero_add]
 
-private lemma weylVec_eigen (t : F5ˣ) (g : SL2F5) :
-    weylVec (g * torusElem t) = ((order4Char⁻¹ t : ℂˣ) : ℂ) * weylVec g := by
-  classical
-  simp only [weylVec, mul_torus_entry]
-  by_cases h : IsUnit (g.1 1 0)
-  · have h' : IsUnit (g.1 1 0 * (t : F5)) := h.mul t.isUnit
-    rw [dif_pos h', dif_pos h]
-    have hu : h'.unit = h.unit * t := by
-      apply Units.ext
-      simp [IsUnit.unit_spec]
-    rw [hu, mul_inv_rev, map_mul, Units.val_mul]
-    simp [map_inv]
-  · have h' : ¬ IsUnit (g.1 1 0 * (t : F5)) := by
-      intro hu
-      apply h
-      have := hu.mul (t⁻¹).isUnit
-      simpa [mul_assoc] using this
-    rw [dif_neg h', dif_neg h, mul_zero]
+lemma entry_unip (g : SL2F5) (x : F5) : entry (g * unipElem x) = entry g := by
+  change ((g : Matrix (Fin 2) (Fin 2) F5) * !![1, x; 0, 1]) 1 0 = _
+  simp [Matrix.mul_apply, Fin.sum_univ_two, entry]
 
-private def twoUnit : F5ˣ :=
-  ⟨2, 3, by decide, by decide⟩
+lemma entry_torus (g : SL2F5) (t : F5ˣ) :
+    entry (g * torusElem t) = (t : F5) * entry g := by
+  change ((g : Matrix (Fin 2) (Fin 2) F5) *
+    !![(t : F5), 0; 0, ((t⁻¹ : F5ˣ) : F5)]) 1 0 = _
+  rw [Matrix.mul_apply, Fin.sum_univ_two]
+  change entry g * (t : F5) + (g : Matrix (Fin 2) (Fin 2) F5) 1 1 * 0 = _
+  rw [mul_zero, add_zero, mul_comm]
+
+def w : SL2F5 := ⟨!![0, -1; 1, 0], by simp [Matrix.det_fin_two]⟩
 
 end OMA.P_mo_360559
 
+open OMA.P_mo_360559
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_360559.main) := by
-  intro hmain
-  have heq : OMA.P_mo_360559.order4Char⁻¹ = OMA.P_mo_360559.order4Char :=
-    hmain OMA.P_mo_360559.order4Char OMA.P_mo_360559.order4Char⁻¹
-      OMA.P_mo_360559.weylVec OMA.P_mo_360559.weylVec_in_res
-      OMA.P_mo_360559.weylVec_nonzero OMA.P_mo_360559.weylVec_eigen
-  have hval := congrArg (fun χ : F5ˣ →* ℂˣ => (χ OMA.P_mo_360559.twoUnit : ℂ)) heq
-  have h1 : ((OMA.P_mo_360559.order4Char OMA.P_mo_360559.twoUnit : ℂˣ) : ℂ) = Complex.I := rfl
-  have h2 : ((OMA.P_mo_360559.order4Char⁻¹ OMA.P_mo_360559.twoUnit : ℂˣ) : ℂ) = -Complex.I := by
-    change (((OMA.P_mo_360559.order4Char OMA.P_mo_360559.twoUnit)⁻¹ : ℂˣ) : ℂ) = -Complex.I
-    rfl
-  rw [h2, h1] at hval
-  have hI : (2 : ℂ) * Complex.I = 0 := by
-    calc (2 : ℂ) * Complex.I = Complex.I - (-Complex.I) := by ring
-      _ = Complex.I - Complex.I := by rw [hval]
-      _ = 0 := sub_self _
-  have hI0 : Complex.I = 0 := by
-    rcases mul_eq_zero.mp hI with h20 | hI0
-    · exact absurd h20 (by norm_num)
-    · exact hI0
-  exact Complex.I_ne_zero hI0
+  intro preserve
+  have eq := preserve lam (lam.comp invMonoidHom) (value ∘ entry)
+    ⟨by
+      intro t x g
+      simp only [Function.comp_apply, entry_left, value_mul, inv_inv], by
+      intro x g
+      simp only [Function.comp_apply, entry_unip]⟩
+    ⟨w, by
+      change value 1 ≠ 0
+      simp [value]⟩
+    (by
+      intro t g
+      change value (entry (g * torusElem t)) = (lam t⁻¹ : ℂ) * value (entry g)
+      rw [entry_torus, value_mul])
+  have he := DFunLike.congr_fun eq u
+  change lam u⁻¹ = lam u at he
+  rw [map_inv, lam_u] at he
+  apply v_sq_ne_one
+  calc
+    v ^ 2 = v * v := pow_two _
+    _ = v⁻¹ * v := congrArg (· * v) he.symm
+    _ = 1 := inv_mul_cancel v

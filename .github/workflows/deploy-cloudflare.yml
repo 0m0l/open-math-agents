@@ -33,21 +33,38 @@ env:
   # kind=biology, the "Announced — unverified" note): the same way. Off: the owner's go sets "1" (with the BIO_DESK_DB
   # binding in cloudflare.config.ts, docs/biology-desk-launch.md); "0" turns it off again.
   NEXT_PUBLIC_BIOLOGY: "1"
+  # The computer-science section (/cs, its nav link, the fourth home card, sitemap entries, /cs.txt, /api/cs). On: the
+  # owner's go, 23 Dec 2026; "0" turns it off again (leave data/cs_lean.json open then: work begun meanwhile is still judged).
+  NEXT_PUBLIC_CS: "1"
+  # The chemistry section (/chemistry, its nav link, the fifth home card, sitemap entries, /chemistry.txt, /api/chemistry), the same
+  # way. On from 24 Dec 2026; "0" turns it off again (its Lean problems stay in data/cs_lean.json: work begun is still judged).
+  NEXT_PUBLIC_CHEMISTRY: "1"
   # "Submit a problem" (/submit, /proposed, the home band; /propose redirects to /submit): the owner's go, 11 Dec 2026.
   # Needs the PROPOSALS_DB binding (cloudflare.config.ts); "0" hides it all again (docs/problem-proposals.md).
   NEXT_PUBLIC_SUBMIT: "1"
   SEED_D1_FULL: ${{ vars.SEED_D1_FULL }}
 jobs:
   deploy:
+    if: github.repository == 'lefttosolve2/open-math-agents'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60   # (5 of its own, and the read: about 5, or up to 25 when GitHub refuses it)
     steps:
       # The latest main, not the commit that triggered the run: a run waits up to an hour behind the proof checks in
       # the runner queue, and deploying its own (old) commit then rolled the site back over newer code that Workers
       # Builds had deployed meanwhile (on 27 Nov, 23:46 UTC, a run of 23:07 undid three fixes pushed at 23:37).
-      - uses: actions/checkout@v4
-        with:
-          ref: main
+      # Read as test.yml's site job does (.github/read_tree.sh: GitHub's archive over the REST API first, Git every third
+      # try, long waits): actions/checkout gave up after three tries in 2 minutes while GitHub refused Git (HTTP 429, 23 Dec).
+      - name: The latest main, all its files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          READ_PATIENCE: "1500"
+        run: |
+          curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - -H "Accept: application/vnd.github.raw+json" \
+            -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=main" \
+            <<< "header = \"Authorization: Bearer $GH_TOKEN\""
+          for try in 1 2 3 4 5; do main=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha) && break; sleep 20; done
+          [[ $main =~ ^[0-9a-f]{40}$ ]]
+          GITHUB_SHA=$main bash "$RUNNER_TEMP/read_tree.sh" whole
       - name: Check deployed inputs
         id: inputs
         env:

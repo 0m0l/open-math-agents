@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Test the real read decision with a shared failure history, without a remote.
 set -euo pipefail
+# Bound the contention case even if a future probe uses a blocking lock.
+[[ ${1:-} == --timed ]] || exec timeout -k 2 15 bash "$0" --timed
 cd "$(dirname "$0")/.."
 eval "$(sed -n '/^git_read_note() {/,/^}/p; /^git_reads_paused() {/,/^}/p; /^merge_ref_allowed() {/,/^}/p' tools/verdict_one.sh)"
 grep -q '^elif (( ! GIT_READS_PAUSED )) && merge_ref_allowed &&' tools/verdict_one.sh
@@ -12,32 +14,59 @@ echo auto > base/.github/merger-git-reads
 OMA_GITREAD_FILE=$PWD/reads
 PR=17 GIT_READS_PAUSED=0 HEAD_FETCH_FAILED=0 GIT_READ_ROLE=
 tick() { echo "$1" >> ticks; }
+clock=$(date -u +%s)
+date() { echo "$clock"; }
+# A pause returns 0. Only an admitted probe or control should record a tick.
+check_reads() {
+  local rc=0
+  GIT_READ_ROLE=
+  : > ticks
+  git_reads_paused || rc=$?
+  [[ $rc == "$1" && $GIT_READ_ROLE == "${2:-}" && $(<ticks) == "${3:-}" ]] || {
+    echo "expected $*, got $rc $GIT_READ_ROLE $(<ticks)" >&2; exit 1; }
+}
 echo 'transport timeout' > head_fetch.err
 git_read_note F
 git_read_note F
-if git_reads_paused; then exit 1; fi
+check_reads 1
 HEAD_FETCH_FAILED=1
 merge_ref_allowed
 git_read_note F head_fetch.err
-if merge_ref_allowed; then exit 1; fi
+rc=0; merge_ref_allowed || rc=$?
+[[ $rc == 1 ]]
 [[ $GIT_READS_PAUSED == 1 && ! -e reads.probe ]]
 grep -qx gitreadreskip ticks
 
-# The next new review still gets its probe. No in-flight probe is suppressed.
+# A second review cannot claim the probe while the first holds its lock.
 GIT_READS_PAUSED=0
-if git_reads_paused; then exit 1; fi
-[[ $GIT_READ_ROLE == probe && -e reads.probe ]]
+exec 9>> reads.probe.lock
+flock -n 9
+check_reads 0
+[[ ! -e reads.probe ]]
+exec 9>&-
+check_reads 1 probe gitreadprobe
+[[ -e reads.probe ]]
 merge_ref_allowed
-GIT_READ_ROLE=
-git_reads_paused
+touch -d "@$((clock - 89))" reads.probe
+check_reads 0
+touch -d "@$((clock - 90))" reads.probe
+check_reads 1 probe gitreadprobe
+check_reads 0
+
 PR=20
-if git_reads_paused; then exit 1; fi
-[[ $GIT_READ_ROLE == control ]]
+check_reads 1 control gitreadcontrol
 merge_ref_allowed
+history=$(<reads)
+git_read_note F head_fetch.err
+[[ $(<reads) == "$history" ]]
 
 PR=17 GIT_READ_ROLE=
-echo "fatal: couldn't find remote ref refs/pull/17/head" > head_fetch.err
-merge_ref_allowed
+for error in "couldn't find remote ref refs/pull/17/head" "not our ref"; do
+  echo "fatal: $error" > head_fetch.err
+  merge_ref_allowed
+  git_read_note F head_fetch.err
+  [[ $(<reads) == "$history" ]]
+done
 : > head_fetch.err
 HEAD_FETCH_FAILED=0
 merge_ref_allowed

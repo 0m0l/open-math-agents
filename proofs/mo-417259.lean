@@ -1,85 +1,75 @@
 import OMAStatements.S_mo_417259
+import Mathlib
+
+-- Credit: @pankajarm
 
 theorem OMA.solution : type_of% @OMA.S_mo_417259.main := by
-  intro X _ _ P Q p q c s hcs hs hP hQ hpP hqQ hp_tot hq_tot
-  have hs0 : s ≠ 0 := hs.ne'
+  intro X _ _ P Q p q c s hcs hs hPc hQc hpP hqQ hPp hQq
   constructor
-  · rintro ⟨h, F, hEmb, hFP, hFQ, hpF, hqF⟩
+  · rintro ⟨h, F, -, hP, hQ, hp, hq⟩
     refine ⟨h, ?_, ?_, ?_⟩
     · intro a
-      have h1 := congr_arg Prod.fst (hFP a)
-      have h2 := congr_arg Prod.fst (hFQ a)
-      exact h1.symm.trans h2
+      rw [← hP a, ← hQ a]
     · intro a b hab
-      have hPab : (P a).2 = (P b).2 := congr_arg Prod.snd (hpP a b hab)
-      have hFa : (F a).2.1 = (P a).2 := congr_arg Prod.snd (hFP a)
-      have hFb : (F b).2.1 = (P b).2 := congr_arg Prod.snd (hFP b)
-      have hQa : (Q (h a)).2 = c * (F a).2.1 + s * (F a).2.2 := (congr_arg Prod.snd (hFQ a)).symm
-      have hQb : (Q (h b)).2 = c * (F b).2.1 + s * (F b).2.2 := (congr_arg Prod.snd (hFQ b)).symm
-      have hlt : s * (F b).2.2 < s * (F a).2.2 := mul_lt_mul_of_pos_left (hpF a b hab) hs
-      have hFeq : (F a).2.1 = (F b).2.1 := by linarith
-      rw [hFeq] at hQa
+      rw [← hQ a, ← hQ b]
+      have e := congrArg Prod.snd (((hP a).trans (hpP a b hab)).trans (hP b).symm)
+      have := hp a b hab
+      simp only at e ⊢
+      rw [e]
+      have := mul_lt_mul_of_pos_left this hs
       linarith
     · intro a b hab
-      have hQab : (Q (h a)).2 = (Q (h b)).2 := congr_arg Prod.snd (hqQ (h a) (h b) hab)
-      have hFa : (F a).2.1 = (P a).2 := congr_arg Prod.snd (hFP a)
-      have hFb : (F b).2.1 = (P b).2 := congr_arg Prod.snd (hFP b)
-      have hQa : (Q (h a)).2 = c * (F a).2.1 + s * (F a).2.2 := (congr_arg Prod.snd (hFQ a)).symm
-      have hQb : (Q (h b)).2 = c * (F b).2.1 + s * (F b).2.2 := (congr_arg Prod.snd (hFQ b)).symm
-      have h1 : s * (s * (F b).2.1 - c * (F b).2.2) < s * (s * (F a).2.1 - c * (F a).2.2) :=
-        mul_lt_mul_of_pos_left (hqF a b hab) hs
-      have h2 : c * (c * (F a).2.1 + s * (F a).2.2) = c * (c * (F b).2.1 + s * (F b).2.2) := by
-        rw [← hQa, ← hQb, hQab]
-      have h3 : (c * c + s * s) * (F b).2.1 < (c * c + s * s) * (F a).2.1 := by linarith
-      have hcs' : c * c + s * s = 1 := by linear_combination hcs
-      rw [hcs', one_mul, one_mul] at h3
+      rw [← hP a, ← hP b]
+      have e := congrArg Prod.snd (((hQ a).trans (hqQ _ _ hab)).trans (hQ b).symm)
+      have hi := hq a b hab
+      simp only at e ⊢
+      have key : (F a).2.1 - (F b).2.1 =
+          s * ((s * (F a).2.1 - c * (F a).2.2) - (s * (F b).2.1 - c * (F b).2.2)) +
+          c * ((c * (F a).2.1 + s * (F a).2.2) - (c * (F b).2.1 + s * (F b).2.2)) := by
+        linear_combination (-((F a).2.1 - (F b).2.1)) * hcs
+      have : 0 < s * ((s * (F a).2.1 - c * (F a).2.2) - (s * (F b).2.1 - c * (F b).2.2)) :=
+        mul_pos hs (by linarith)
+      rw [e, sub_self, mul_zero, add_zero] at key
       linarith
-  · rintro ⟨h, h1, hpQ, hqP⟩
+  · rintro ⟨h, h1, h2, h3⟩
     let F : X → ℝ × (ℝ × ℝ) := fun a => ((P a).1, ((P a).2, ((Q (h a)).2 - c * (P a).2) / s))
-    have hF_cont : Continuous F := by
-      refine Continuous.prodMk (continuous_fst.comp hP) ?_
-      refine Continuous.prodMk (continuous_snd.comp hP) ?_
-      exact (((continuous_snd.comp (hQ.comp h.continuous)).sub
-        (continuous_const.mul (continuous_snd.comp hP))).div_const s)
-    have hF_inj : Function.Injective F := by
+    have hsne : s ≠ 0 := hs.ne'
+    have hFc : Continuous F := by
+      refine (continuous_fst.comp hPc).prodMk ((continuous_snd.comp hPc).prodMk ?_)
+      exact ((continuous_snd.comp (hQc.comp h.continuous)).sub
+        (continuous_const.mul (continuous_snd.comp hPc))).div_const _
+    have hinj : Function.Injective F := by
       intro a b hab
       by_contra hne
-      have hfst : (P a).1 = (P b).1 := congr_arg (fun x : ℝ × ℝ × ℝ => x.1) hab
-      have hsnd1 : (P a).2 = (P b).2 := congr_arg (fun x : ℝ × ℝ × ℝ => x.2.1) hab
-      have hPeq : P a = P b := Prod.ext hfst hsnd1
-      have hsnd2 : ((Q (h a)).2 - c * (P a).2) / s = ((Q (h b)).2 - c * (P b).2) / s :=
-        congr_arg (fun x : ℝ × ℝ × ℝ => x.2.2) hab
-      have hQeq2 : (Q (h a)).2 = (Q (h b)).2 := by
-        have hmul := congr_arg (· * s) hsnd2
-        field_simp [hs0] at hmul
-        rw [hsnd1] at hmul
-        linarith
-      rcases hp_tot a b hne hPeq with hpab | hpba
-      · exact absurd (hpQ a b hpab) (by linarith)
-      · exact absurd (hpQ b a hpba) (by linarith)
-    refine ⟨h, F, (hF_cont.isClosedEmbedding hF_inj).isEmbedding, ?_, ?_, ?_, ?_⟩
+      have e1 := congrArg Prod.fst hab
+      have e2 := congrArg (fun z => z.2.1) hab
+      have e3 := congrArg (fun z => z.2.2) hab
+      simp only [F] at e1 e2 e3
+      have hPab : P a = P b := Prod.ext e1 e2
+      rw [e2, div_left_inj' hsne] at e3
+      have hQ2 : (Q (h a)).2 = (Q (h b)).2 := by linarith
+      rcases hPp a b hne hPab with hab' | hab'
+      · have := h2 a b hab'; linarith
+      · have := h2 b a hab'; linarith
+    have key : ∀ y z : ℝ, s * y - c * ((z - c * y) / s) = (y - c * z) / s := by
+      intro y z
+      field_simp
+      linear_combination y * hcs
+    refine ⟨h, F, (hFc.isClosedEmbedding hinj).isEmbedding, fun a => rfl, ?_, ?_, ?_⟩
     · intro a
-      exact Prod.eta (P a)
-    · intro a
-      apply Prod.ext
-      · exact h1 a
-      · dsimp [F]
-        field_simp [hs0]
-        ring
+      refine Prod.ext (h1 a) ?_
+      simp only [F]
+      field_simp
+      ring
     · intro a b hab
-      have hPeq : (P a).2 = (P b).2 := congr_arg Prod.snd (hpP a b hab)
-      have hlt : (Q (h b)).2 < (Q (h a)).2 := hpQ a b hab
-      dsimp [F]
-      rw [div_lt_div_iff_of_pos_right hs, hPeq]
-      linarith
+      have hPab := hpP a b hab
+      have := h2 a b hab
+      simp only [F]
+      rw [hPab]
+      exact div_lt_div_of_pos_right (by linarith) hs
     · intro a b hab
-      have hQeq : (Q (h a)).2 = (Q (h b)).2 := congr_arg Prod.snd (hqQ (h a) (h b) hab)
-      have hlt : (P b).2 < (P a).2 := hqP a b hab
-      dsimp [F]
-      have hdiff : (s * (P a).2 - c * (((Q (h a)).2 - c * (P a).2) / s)) -
-          (s * (P b).2 - c * (((Q (h b)).2 - c * (P b).2) / s)) =
-          ((P a).2 - (P b).2) / s := by
-        field_simp [hs0]
-        linear_combination ((P a).2 - (P b).2) * hcs - c * hQeq
-      have hpos : 0 < ((P a).2 - (P b).2) / s := div_pos (sub_pos.mpr hlt) hs
-      linarith
+      have hQab := hqQ _ _ hab
+      have := h3 a b hab
+      simp only [F]
+      rw [key, key, hQab]
+      exact div_lt_div_of_pos_right (by linarith) hs

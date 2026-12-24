@@ -1,32 +1,21 @@
 import OMAStatements.S_mo_251288
 
-open OMA.S_mo_251288
-
 theorem OMA.solution : type_of% @OMA.S_mo_251288.main := by
-  constructor
-  · intro K V _ _ _ Q
-    constructor
-    · intro v
-      constructor
-      · simp [cliffordNorm, CliffordAlgebra.involute_ι, CliffordAlgebra.reverse_ι,
-          CliffordAlgebra.ι_sq_scalar]
-      · simp [cliffordNorm', CliffordAlgebra.reverse_ι, CliffordAlgebra.ι_sq_scalar]
-    · intro x hx
-      simp [cliffordNorm, cliffordNorm', hx]
-  · intro heq
-    let Q : QuadraticForm ℝ ℝ := QuadraticMap.sq (R := ℝ)
-    let x : CliffordAlgebra Q := CliffordAlgebra.ι Q 1
-    have hx' : cliffordNorm' Q x = 1 := by
-      simp [cliffordNorm', x, Q, CliffordAlgebra.reverse_ι, CliffordAlgebra.ι_sq_scalar]
-    have hx_mem : x ∈ {y : CliffordAlgebra Q | cliffordNorm' Q y = 1} := hx'
-    rw [← heq] at hx_mem
-    have hx : cliffordNorm Q x = 1 := hx_mem
-    have hx_neg : cliffordNorm Q x = -1 := by
-      simp [cliffordNorm, x, Q, CliffordAlgebra.involute_ι, CliffordAlgebra.reverse_ι,
-        CliffordAlgebra.ι_sq_scalar]
-    have h1 : (-1 : CliffordAlgebra Q) = 1 := hx_neg.symm.trans hx
-    let φ : CliffordAlgebra Q →ₐ[ℝ] ℝ :=
-      CliffordAlgebra.lift Q ⟨LinearMap.id, fun v => by simp [Q, QuadraticMap.sq]⟩
-    have hφ := congrArg φ h1
-    simp only [map_neg, map_one] at hφ
-    norm_num at hφ
+  refine ⟨fun Q => ⟨fun v => ⟨?_, ?_⟩, fun x hx => ?_⟩, ?_⟩
+  · simp [OMA.S_mo_251288.cliffordNorm, CliffordAlgebra.involute_ι, CliffordAlgebra.reverse_ι,
+      CliffordAlgebra.ι_sq_scalar]
+  · simp [OMA.S_mo_251288.cliffordNorm', CliffordAlgebra.reverse_ι, CliffordAlgebra.ι_sq_scalar]
+  · simp [OMA.S_mo_251288.cliffordNorm, OMA.S_mo_251288.cliffordNorm', hx]
+  · intro h
+    have hmem : CliffordAlgebra.ι (QuadraticMap.sq (R := ℝ)) 1 ∈
+        {x | OMA.S_mo_251288.cliffordNorm' (QuadraticMap.sq (R := ℝ)) x = 1} := by
+      simp [OMA.S_mo_251288.cliffordNorm', CliffordAlgebra.reverse_ι, CliffordAlgebra.ι_sq_scalar]
+    rw [← h] at hmem
+    simp only [Set.mem_setOf_eq, OMA.S_mo_251288.cliffordNorm, CliffordAlgebra.involute_ι,
+      map_neg, CliffordAlgebra.reverse_ι, neg_mul, CliffordAlgebra.ι_sq_scalar,
+      QuadraticMap.sq_apply, one_pow, map_one] at hmem
+    let f : CliffordAlgebra (QuadraticMap.sq (R := ℝ)) →ₐ[ℝ] ℝ :=
+      CliffordAlgebra.lift _ ⟨LinearMap.id, fun r => by simp [sq]⟩
+    have hf := congrArg f hmem
+    simp at hf
+    norm_num at hf

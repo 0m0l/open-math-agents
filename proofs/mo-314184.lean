@@ -1,238 +1,197 @@
 import OMAStatements.S_mo_314184
 
-open Filter MeasureTheory ProbabilityTheory OMA.S_mo_314184
+open OMA.S_mo_314184
+open MeasureTheory ProbabilityTheory Filter
 open scoped Topology MeasureTheory ProbabilityTheory NNReal
 
-noncomputable section
+namespace OMA.P_mo_314184
 
-private theorem compInProbability {Ω : Type*} [MeasurableSpace Ω]
-    (μ : Measure Ω) {Q : ℕ → Ω → ℝ} {c : ℝ} {g : ℝ → ℝ}
-    (hQ : TendstoInMeasure μ Q atTop (fun _ => c)) (hg : ContinuousAt g c) :
-    TendstoInMeasure μ (fun n ω => g (Q n ω)) atTop (fun _ => g c) := by
-  refine tendstoInMeasure_iff_dist.2 fun ε hε => ?_
-  obtain ⟨δ, hδ, h⟩ := Metric.continuousAt_iff.1 hg ε hε
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (tendstoInMeasure_iff_dist.1 hQ δ hδ) (Eventually.of_forall fun _ => bot_le)
-    (Eventually.of_forall fun n => measure_mono ?_)
-  exact fun ω hω => le_of_not_gt fun hw => (not_lt_of_ge hω) (h hw)
-
-private theorem transfer {Ω : Type*} [m : MeasurableSpace Ω] (μ : Measure Ω)
+lemma general {Ω : Type*} [m : MeasurableSpace Ω] (μ : Measure Ω)
     [IsProbabilityMeasure μ] (k : ℕ → ℕ) (E : ℕ → ℕ → Ω → ℝ)
-    (F : ℕ → ℕ → MeasurableSpace Ω) (hF : ∀ n i, F n i ≤ m)
+    (F : ℕ → ℕ → MeasurableSpace Ω) (hm : ∀ n i, F n i ≤ m)
     (hv : ∀ n, 0 < Var[total k E n; μ])
-    (hn : NormalLimit μ (fun n ω => total k E n ω / Real.sqrt (Var[total k E n; μ])))
-    (hQ : TendstoInMeasure μ
-      (fun n ω => quadraticVariation μ F k E n ω / Var[total k E n; μ])
-      atTop (fun _ => (1 : ℝ))) :
+    (h : NormalLimit μ (fun n ω => total k E n ω / Real.sqrt (Var[total k E n; μ])))
+    (hc : TendstoInMeasure μ (fun n ω => quadraticVariation μ F k E n ω / Var[total k E n; μ])
+        atTop (fun _ => (1 : ℝ))) :
     NormalLimit μ (fun n ω => total k E n ω / Real.sqrt (quadraticVariation μ F k E n ω)) := by
-  have hmeas (n : ℕ) : Measurable (quadraticVariation μ F k E n) := by
-    refine Finset.measurable_fun_sum _ fun i _ => ?_
-    exact (stronglyMeasurable_condExp.mono (hF n i)).measurable
-  have hc : ContinuousAt (fun x : ℝ => (Real.sqrt x)⁻¹) 1 :=
-    Real.continuous_sqrt.continuousAt.inv₀ (by norm_num)
-  have hr := compInProbability μ hQ hc
-  simp only [Real.sqrt_one, inv_one] at hr
-  have hm (n : ℕ) : AEMeasurable
-      (fun ω => (Real.sqrt (quadraticVariation μ F k E n ω / Var[total k E n; μ]))⁻¹) μ :=
-    (measurable_inv.comp (Real.continuous_sqrt.measurable.comp ((hmeas n).div_const _))).aemeasurable
-  have hs := hn.continuous_comp_prodMk_of_tendstoInMeasure_const
-    (g := fun p : ℝ × ℝ => p.1 * p.2) (by fun_prop) hr hm
-  refine hs.congr (fun n => ae_of_all μ fun ω => ?_) (ae_of_all _ fun _ => by simp)
-  change total k E n ω / Real.sqrt (Var[total k E n; μ]) *
-    (Real.sqrt (quadraticVariation μ F k E n ω / Var[total k E n; μ]))⁻¹ =
-    total k E n ω / Real.sqrt (quadraticVariation μ F k E n ω)
-  rw [Real.sqrt_div' _ (le_of_lt (hv n)), inv_div, ← mul_div_assoc,
-    div_mul_cancel₀ _ (Real.sqrt_ne_zero'.2 (hv n))]
+  let q := fun n ω => quadraticVariation μ F k E n ω / Var[total k E n; μ]
+  have mq (n : ℕ) : Measurable (q n) := by
+    apply Measurable.div_const
+    exact Finset.measurable_fun_sum _ fun i _ =>
+      (stronglyMeasurable_condExp.measurable).mono (hm n i) le_rfl
+  have mf (n : ℕ) : AEMeasurable (fun ω => (Real.sqrt (q n ω))⁻¹) μ :=
+    ((Real.continuous_sqrt.measurable.comp (mq n)).inv).aemeasurable
+  have ht : TendstoInMeasure μ (fun n ω => (Real.sqrt (q n ω))⁻¹) atTop (fun _ => 1) := by
+    apply (exists_seq_tendstoInMeasure_atTop_iff (fun n => (mf n).aestronglyMeasurable)).mpr
+    intro ns hns
+    obtain ⟨ms, hms, ha⟩ := (hc.comp hns.tendsto_atTop).exists_seq_tendsto_ae
+    refine ⟨ms, hms, ?_⟩
+    filter_upwards [ha] with ω hw
+    change Tendsto (fun j => q (ns (ms j)) ω) atTop (𝓝 (1 : ℝ)) at hw
+    simpa only [Function.comp_def, Real.sqrt_one, inv_one] using
+      (Real.continuous_sqrt.continuousAt.tendsto.comp hw).inv₀ (by simp)
+  have hs := h.continuous_comp_prodMk_of_tendstoInMeasure_const
+    (g := fun p : ℝ × ℝ => p.1 * p.2) (by fun_prop) ht mf
+  refine hs.congr (fun n => Eventually.of_forall fun ω => ?_) (Eventually.of_forall fun x => by simp)
+  dsimp [q]
+  rw [Real.sqrt_div' _ (le_of_lt (hv n))]
+  field_simp [Real.sqrt_ne_zero'.2 (hv n)]
+  
+noncomputable def diff (i : ℕ) (ω : PairedSample) : ℝ := (ω i).1 - (ω i).2
 
-private def difference (i : ℕ) (ω : PairedSample) : ℝ := (ω i).1 - (ω i).2
+lemma diff_meas (i : ℕ) : Measurable (diff i) := by unfold diff; fun_prop
 
-private theorem difference_meas (i : ℕ) : Measurable (difference i) := by
-  unfold difference
-  fun_prop
+lemma pair_diff_law : HasLaw (fun p : ℝ × ℝ => p.1 - p.2) (gaussianReal 0 1)
+    (streamLaw.prod streamLaw) := by
+  have h1 : HasLaw (Prod.fst : ℝ × ℝ → ℝ) (gaussianReal 0 (1 / 2)) (streamLaw.prod streamLaw) :=
+    (measurePreserving_fst (μ := streamLaw) (ν := streamLaw)).hasLaw
+  have h2 : HasLaw (Prod.snd : ℝ × ℝ → ℝ) (gaussianReal 0 (1 / 2)) (streamLaw.prod streamLaw) :=
+    (measurePreserving_snd (μ := streamLaw) (ν := streamLaw)).hasLaw
+  have hi : IndepFun (Prod.fst : ℝ × ℝ → ℝ) (fun p => -p.2) (streamLaw.prod streamLaw) :=
+    indepFun_prod (μ := streamLaw) (ν := streamLaw) measurable_id (by fun_prop)
+  refine ⟨by fun_prop, ?_⟩
+  convert gaussianReal_add_gaussianReal_of_indepFun hi h1.map_eq (gaussianReal_neg h2).map_eq using 2 <;>
+    norm_num [sub_eq_add_neg, Pi.add_def]
 
-private theorem difference_indep : iIndepFun difference pairedLaw := by
-  exact iIndepFun_infinitePi (P := fun _ : ℕ => streamLaw.prod streamLaw)
-    (X := fun _ (p : ℝ × ℝ) => p.1 - p.2) (by fun_prop)
+lemma diff_law (i : ℕ) : HasLaw (diff i) (gaussianReal 0 1) pairedLaw :=
+  pair_diff_law.comp (measurePreserving_eval_infinitePi (fun _ : ℕ => streamLaw.prod streamLaw) i).hasLaw
 
-private theorem difference_law (i : ℕ) : HasLaw (difference i) (gaussianReal 0 1) pairedLaw := by
-  refine ⟨(difference_meas i).aemeasurable, ?_⟩
-  have hf : HasLaw (Prod.fst : ℝ × ℝ → ℝ) streamLaw (streamLaw.prod streamLaw) :=
-    ⟨measurable_fst.aemeasurable, by simp [streamLaw]⟩
-  have hg : HasLaw (Prod.snd : ℝ × ℝ → ℝ) (gaussianReal 0 (1 / 2))
-      (streamLaw.prod streamLaw) := ⟨measurable_snd.aemeasurable, by simp [streamLaw]⟩
-  have hj : IndepFun (Prod.fst : ℝ × ℝ → ℝ) (fun p : ℝ × ℝ => -p.2)
-      (streamLaw.prod streamLaw) := indepFun_prod measurable_id (by fun_prop)
-  have hm := gaussianReal_add_gaussianReal_of_indepFun hj hf.map_eq (gaussianReal_neg hg).map_eq
-  change pairedLaw.map ((fun p : ℝ × ℝ => p.1 - p.2) ∘ (Function.eval i : PairedSample → ℝ × ℝ)) = _
-  rw [← Measure.map_map (by fun_prop) (measurable_pi_apply i :
-    Measurable (Function.eval i : PairedSample → ℝ × ℝ))]
-  unfold pairedLaw
-  rw [Measure.infinitePi_map_eval]
-  change Measure.map (Prod.fst + fun p : ℝ × ℝ => -p.2)
-    (streamLaw.prod streamLaw) = _
-  convert hm using 2 <;> norm_num [streamLaw]
+lemma coord_indep : iIndepFun (fun i (ω : PairedSample) => ω i) pairedLaw :=
+  iIndepFun_infinitePi (X := fun _ p => p) (by fun_prop)
 
-private theorem difference_mean (i : ℕ) : pairedLaw[difference i] = 0 := by
-  rw [(difference_law i).integral_eq, integral_id_gaussianReal]
+lemma diff_indep : iIndepFun diff pairedLaw :=
+  coord_indep.comp (fun _ p => p.1 - p.2) (by fun_prop)
 
-private theorem difference_second (i : ℕ) : pairedLaw[difference i ^ 2] = 1 := by
-  rw [show difference i ^ 2 = (fun t : ℝ => t ^ 2) ∘ difference i by rfl,
-    (difference_law i).integral_comp (by fun_prop)]
-  have h : Var[(fun t : ℝ => t); gaussianReal 0 1] = 1 := by simp
-  rw [variance_eq_integral (X := fun t : ℝ => t) measurable_id.aemeasurable,
-    integral_id_gaussianReal] at h
-  simpa only [sub_zero] using h
+lemma error_law (n i : ℕ) : HasLaw (pairedError n i)
+    (gaussianReal 0 ((1 : ℝ≥0) / (((n+1 : ℕ) : ℝ≥0)^2))) pairedLaw := by
+  convert gaussianReal_div_const (diff_law i) ((n+1 : ℕ) : ℝ) using 2 <;> simp [pairedError, diff] <;>
+    ext <;> simp
 
-private theorem difference_var (i : ℕ) : Var[difference i; pairedLaw] = 1 := by
-  rw [variance_eq_integral (difference_meas i).aemeasurable, difference_mean i]
-  simpa only [sub_zero, Pi.pow_apply] using difference_second i
+lemma cond_pair (n i : ℕ) (g : ℝ × ℝ → ℝ) (hg : Measurable g) :
+    pairedLaw[(fun ω : PairedSample => g (ω i)) | pairedPast n i] =ᵐ[pairedLaw]
+      fun _ => ∫ ω : PairedSample, g (ω i) ∂pairedLaw := by
+  have hi := coord_indep.indepFun_finset {i} (Finset.range i) (by simp) (by fun_prop)
+  have he : Measurable (fun f : ({i} : Finset ℕ) → ℝ × ℝ => f ⟨i, by simp⟩) :=
+    measurable_pi_apply (⟨i, by simp⟩ : ({i} : Finset ℕ))
+  have hi' := hi.comp (ψ := id) he measurable_id
+  apply condExp_indep_eq (m₁ := MeasurableSpace.comap (fun ω : PairedSample => ω i) inferInstance)
+  · exact (measurable_pi_apply i).comap_le
+  · have hmeas : Measurable (fun (ω : PairedSample) (j : Finset.range i) => ω j) := by
+      exact measurable_pi_iff.mpr fun j => measurable_pi_apply (j : ℕ)
+    exact hmeas.comap_le
+  · exact (hg.comp (comap_measurable _)).stronglyMeasurable
+  · exact hi'
 
-private theorem paired_condExp (n i : ℕ) {g : ℝ × ℝ → ℝ} (hg : Measurable g) :
-    pairedLaw[(fun ω => g (ω i)) | pairedPast n i] =ᵐ[pairedLaw]
-      fun _ => ∫ ω, g (ω i) ∂pairedLaw := by
-  let previous := fun (ω : PairedSample) (j : Finset.range i) => ω j
-  let current := fun (ω : PairedSample) => ω i
-  have hprevious : Measurable previous := by
-    exact measurable_pi_iff.2 fun _ => measurable_pi_apply _
-  have hcurrent : Measurable current := measurable_pi_apply i
-  have hindep : iIndepFun (fun (j : ℕ) (ω : PairedSample) => ω j) pairedLaw :=
-    iIndepFun_infinitePi (X := fun _ p => p) (by fun_prop)
-  have hdisjoint : Disjoint ({i} : Finset ℕ) (Finset.range i) := by simp
-  have hind : IndepFun current previous pairedLaw := by
-    have h := hindep.indepFun_finset {i} (Finset.range i) hdisjoint (fun j => measurable_pi_apply j)
-    let j : ({i} : Finset ℕ) := ⟨i, by simp⟩
-    exact h.comp (measurable_pi_apply j) measurable_id
-  have hσ₁ := hcurrent.comap_le
-  have hσ₂ := hprevious.comap_le
-  have hsm : StronglyMeasurable[MeasurableSpace.comap current inferInstance]
-      (fun ω => g (ω i)) :=
-    (hg.comp (Measurable.of_comap_le le_rfl :
-        Measurable[MeasurableSpace.comap current inferInstance] current)).stronglyMeasurable
-  exact condExp_indep_eq hσ₁ hσ₂ hsm hind
+lemma centered (n i : ℕ) : pairedLaw[pairedError n i | pairedPast n i] =ᵐ[pairedLaw] 0 := by
+  refine (cond_pair n i (fun p => (p.1 - p.2) / (n+1 : ℕ)) (by fun_prop)).trans ?_
+  have h := (error_law n i).integral_eq
+  rw [integral_id_gaussianReal] at h
+  exact Eventually.of_forall fun ω => h
 
-private theorem paired_condMean (n i : ℕ) :
-    pairedLaw[pairedError n i | pairedPast n i] =ᵐ[pairedLaw] 0 := by
-  have hce := paired_condExp n i
-    (g := fun p => (p.1 - p.2) / (n + 1 : ℕ)) (by fun_prop)
-  have hmean : (∫ ω, pairedError n i ω ∂pairedLaw) = 0 := by
-    change (∫ ω, difference i ω / (n + 1 : ℕ) ∂pairedLaw) = 0
-    rw [integral_div, difference_mean, zero_div]
-  change pairedLaw[pairedError n i | pairedPast n i] =ᵐ[pairedLaw] fun _ => 0
-  rw [← hmean]
-  exact hce
+lemma cvar (n i : ℕ) : conditionalVariance pairedLaw pairedPast pairedError n i =ᵐ[pairedLaw]
+    fun _ => 1 / ((n+1 : ℕ) : ℝ)^2 := by
+  refine (cond_pair n i (fun p => ((p.1 - p.2) / (n+1 : ℕ))^2) (by fun_prop)).trans ?_
+  have h := (error_law n i).integral_eq
+  rw [integral_id_gaussianReal] at h
+  have hv := (error_law n i).variance_eq
+  rw [variance_id_gaussianReal, variance_of_integral_eq_zero (error_law n i).aemeasurable h] at hv
+  exact Eventually.of_forall fun ω => by simpa [pairedError] using hv
 
-private theorem paired_condVar (n i : ℕ) :
-    conditionalVariance pairedLaw pairedPast pairedError n i =ᵐ[pairedLaw]
-      fun _ => 1 / (numberOfPairs n : ℝ) ^ 2 := by
-  have hce := paired_condExp n i
-    (g := fun p => ((p.1 - p.2) / (n + 1 : ℕ)) ^ 2) (by fun_prop)
-  have hmean : (∫ ω, pairedError n i ω ^ 2 ∂pairedLaw) =
-      1 / (numberOfPairs n : ℝ) ^ 2 := by
-    simp only [pairedError, numberOfPairs, div_pow, integral_div]
-    exact congrArg (fun x : ℝ => x / ((n + 1 : ℕ) : ℝ) ^ 2) (difference_second i)
-  unfold conditionalVariance
-  rw [← hmean]
-  exact hce
+lemma sum_law (k : ℕ) : HasLaw (fun ω => ∑ i ∈ Finset.range k, diff i ω)
+    (gaussianReal 0 (k : ℝ≥0)) pairedLaw := by
+  induction k with
+  | zero =>
+    simp only [Finset.range_zero, Finset.sum_empty, Nat.cast_zero, gaussianReal_zero_var]
+    exact hasLaw_dirac_of_ae_eq EventuallyEq.rfl
+  | succ k ih =>
+    have hi := diff_indep.indepFun_finsetSum_of_notMem diff_meas (s := Finset.range k) (i := k) (by simp)
+    refine ⟨(Finset.measurable_fun_sum _ fun i _ => diff_meas i).aemeasurable, ?_⟩
+    have hm : pairedLaw.map (∑ j ∈ Finset.range k, diff j) = gaussianReal 0 (k : ℝ≥0) := by
+      have he : (∑ j ∈ Finset.range k, diff j) = (fun ω => ∑ i ∈ Finset.range k, diff i ω) := by
+        funext ω
+        exact Finset.sum_apply ω _ _
+      rw [he]
+      exact ih.map_eq
+    have hs := gaussianReal_add_gaussianReal_of_indepFun hi hm (diff_law k).map_eq
+    simpa only [Finset.sum_range_succ, Pi.add_def, Finset.sum_apply, Nat.cast_succ, zero_add] using hs
 
-private theorem total_eq (n : ℕ) (ω : PairedSample) :
-    total numberOfPairs pairedError n ω =
-      (∑ i ∈ Finset.range (numberOfPairs n), difference i ω) / (numberOfPairs n : ℝ) := by
-  rw [Finset.sum_div]
-  rfl
+lemma total_law (n : ℕ) : HasLaw (total numberOfPairs pairedError n)
+    (gaussianReal 0 (1 / ((n+1 : ℕ) : ℝ≥0))) pairedLaw := by
+  have h := gaussianReal_div_const (sum_law (n+1)) ((n+1 : ℕ) : ℝ)
+  have hv : ((n+1 : ℕ) : ℝ≥0) / NNReal.mk (((n+1 : ℕ) : ℝ)^2) (sq_nonneg _) =
+      1 / ((n+1 : ℕ) : ℝ≥0) := by
+    apply NNReal.eq
+    simp only [NNReal.coe_div, NNReal.coe_mk, NNReal.coe_natCast, NNReal.coe_one]
+    field_simp
+  rw [hv, zero_div] at h
+  have he : total numberOfPairs pairedError n =
+      (fun ω => (∑ i ∈ Finset.range (n+1), diff i ω) / ((n+1 : ℕ) : ℝ)) := by
+    funext ω
+    simp only [total, numberOfPairs, pairedError, diff, Finset.sum_div]
+  rwa [← he] at h
 
-private theorem paired_sum_var (n : ℕ) :
-    Var[total numberOfPairs pairedError n; pairedLaw] = 1 / (numberOfPairs n : ℝ) := by
-  let N := numberOfPairs n
-  have hmem (i : ℕ) : MemLp (difference i) 2 pairedLaw :=
-    memLp_two_of_variance_ne_zero (difference_meas i).aestronglyMeasurable
-      (by rw [difference_var]; norm_num)
-  have hv : Var[(∑ i ∈ Finset.range N, difference i); pairedLaw] = (N : ℝ) := by
-    rw [IndepFun.variance_sum (fun i _ => hmem i)]
-    · simp [difference_var]
-    · intro i _ j _ hij
-      exact difference_indep.indepFun hij
-  have heq : total numberOfPairs pairedError n =
-      (fun ω => (∑ i ∈ Finset.range N, difference i) ω * ((N : ℝ)⁻¹)) := by
-    ext ω
-    rw [total_eq, div_eq_mul_inv]
-    simp [Finset.sum_apply, N]
-  rw [heq, variance_mul_const, hv]
-  change _ = 1 / (N : ℝ)
-  have hN : (N : ℝ) ≠ 0 := by unfold N numberOfPairs; positivity
+lemma tvar (n : ℕ) : Var[total numberOfPairs pairedError n; pairedLaw] = 1 / ((n+1 : ℕ) : ℝ) := by
+  simpa [variance_id_gaussianReal] using (total_law n).variance_eq
+
+lemma qvar (n : ℕ) : quadraticVariation pairedLaw pairedPast numberOfPairs pairedError n =ᵐ[pairedLaw]
+    fun _ => 1 / ((n+1 : ℕ) : ℝ) := by
+  filter_upwards [ae_all_iff.mpr (cvar n)] with ω h
+  simp [quadraticVariation, numberOfPairs, h]
   field_simp
 
-private theorem paired_denominators (n : ℕ) :
-    ∀ᵐ ω ∂pairedLaw,
-      quadraticVariation pairedLaw pairedPast numberOfPairs pairedError n ω =
-        1 / (numberOfPairs n : ℝ) ∧
-      sumOfStandardDeviations pairedLaw pairedPast numberOfPairs pairedError n ω = 1 := by
-  have hall := ae_all_iff.2 (paired_condVar n)
-  filter_upwards [hall] with ω hω
-  change (∑ i ∈ Finset.range (numberOfPairs n),
-      conditionalVariance pairedLaw pairedPast pairedError n i ω) = _ ∧ _
-  unfold sumOfStandardDeviations
-  simp only [hω, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-  have hpos : 0 < (numberOfPairs n : ℝ) := by unfold numberOfPairs; positivity
-  constructor
-  · field_simp
-  · rw [Real.sqrt_div (by norm_num : (0 : ℝ) ≤ 1), Real.sqrt_one,
-      Real.sqrt_sq hpos.le]
-    field_simp
+lemma sdev (n : ℕ) : sumOfStandardDeviations pairedLaw pairedPast numberOfPairs pairedError n =ᵐ[pairedLaw]
+    fun _ => 1 := by
+  filter_upwards [ae_all_iff.mpr (cvar n)] with ω h
+  simp [sumOfStandardDeviations, numberOfPairs, h, Real.sqrt_div, Real.sqrt_sq (by positivity : 0 ≤ ((n : ℝ)+1))]
+  field_simp
 
-private theorem paired_clt :
-    NormalLimit pairedLaw (fun n ω => total numberOfPairs pairedError n ω /
-      Real.sqrt (Var[total numberOfPairs pairedError n; pairedLaw])) := by
-  have hid (i : ℕ) : IdentDistrib (difference i) (difference 0) pairedLaw pairedLaw :=
-    ⟨(difference_meas i).aemeasurable, (difference_meas 0).aemeasurable,
-      (difference_law i).map_eq.trans (difference_law 0).map_eq.symm⟩
-  have hnormal : HasLaw (fun t : ℝ => t) (gaussianReal 0 1) (gaussianReal 0 1) :=
-    ⟨measurable_id.aemeasurable, Measure.map_id⟩
-  have hclt := tendstoInDistribution_inv_sqrt_mul_sum hnormal (difference_mean 0)
-    (difference_second 0) difference_indep hid
-  have h : NormalLimit pairedLaw (fun n ω => (Real.sqrt (numberOfPairs n : ℝ))⁻¹ *
-      (∑ i ∈ Finset.range (numberOfPairs n), difference i ω)) :=
-    ⟨fun n => hclt.forall_aemeasurable (numberOfPairs n), hclt.aemeasurable_limit,
-      hclt.tendsto.comp (show Tendsto numberOfPairs atTop atTop from tendsto_add_atTop_nat 1)⟩
-  refine h.congr (fun n => ae_of_all pairedLaw fun ω => ?_) (ae_of_all _ fun _ => rfl)
-  have hk : 0 < (numberOfPairs n : ℝ) := by unfold numberOfPairs; positivity
-  have hroot := Real.sq_sqrt hk.le
-  change (Real.sqrt (numberOfPairs n : ℝ))⁻¹ *
-      (∑ k ∈ Finset.range (numberOfPairs n), difference k ω) =
-    total numberOfPairs pairedError n ω / Real.sqrt (Var[total numberOfPairs pairedError n; pairedLaw])
-  rw [total_eq, paired_sum_var, Real.sqrt_div (by norm_num : (0 : ℝ) ≤ 1),
-    Real.sqrt_one]
-  field_simp [ne_of_gt hk, Real.sqrt_ne_zero'.2 hk]
-  rw [hroot, mul_comm]
+lemma standard (n : ℕ) : HasLaw (fun ω => total numberOfPairs pairedError n ω /
+    Real.sqrt (Var[total numberOfPairs pairedError n; pairedLaw])) (gaussianReal 0 1) pairedLaw := by
+  rw [tvar]
+  have h := gaussianReal_div_const (total_law n) (Real.sqrt (1 / ((n+1 : ℕ) : ℝ)))
+  have hv : (1 / ((n+1 : ℕ) : ℝ≥0)) /
+      NNReal.mk ((Real.sqrt (1 / ((n+1 : ℕ) : ℝ)))^2) (sq_nonneg _) = 1 := by
+    apply NNReal.eq
+    simp only [NNReal.coe_div, NNReal.coe_mk, NNReal.coe_natCast, NNReal.coe_one]
+    rw [Real.sq_sqrt (by positivity)]
+    field_simp
+  rwa [hv, zero_div] at h
+
+end OMA.P_mo_314184
+
+open OMA.P_mo_314184
 
 theorem OMA.solution : type_of% @OMA.S_mo_314184.main := by
-  refine ⟨fun Ω _ μ _ k E F => transfer μ k E F, paired_condMean, paired_clt, ?_, ?_⟩
-  · refine paired_clt.congr (fun n => ?_) (ae_of_all _ fun _ => rfl)
-    filter_upwards [paired_denominators n] with ω hω
-    rw [hω.1, paired_sum_var]
-  · have hc : Tendsto (fun n : ℕ => (Real.sqrt (numberOfPairs n : ℝ))⁻¹) atTop (𝓝 0) := by
-      exact tendsto_inv_atTop_zero.comp
-        (Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)))
-    have hμ := tendstoInMeasure_of_tendsto_ae (μ := pairedLaw)
-      (f := fun n (_ : PairedSample) => (Real.sqrt (numberOfPairs n : ℝ))⁻¹)
-      (fun _ => aestronglyMeasurable_const) (ae_of_all _ fun _ => hc)
-    have h := paired_clt.continuous_comp_prodMk_of_tendstoInMeasure_const
-      (g := fun p : ℝ × ℝ => p.1 * p.2) (by fun_prop) hμ (fun _ => aemeasurable_const)
-    have hz : TendstoInDistribution
-        (fun n ω => total numberOfPairs pairedError n ω /
-          sumOfStandardDeviations pairedLaw pairedPast numberOfPairs pairedError n ω)
-        atTop (fun _ : ℝ => (0 : ℝ)) (fun _ => pairedLaw) (gaussianReal 0 1) := by
-      refine h.congr (fun n => ?_) (ae_of_all _ fun _ => by simp)
-      filter_upwards [paired_denominators n] with ω hω
-      have hk : 0 < (numberOfPairs n : ℝ) := by unfold numberOfPairs; positivity
-      change total numberOfPairs pairedError n ω /
-        Real.sqrt (Var[total numberOfPairs pairedError n; pairedLaw]) *
-        (Real.sqrt (numberOfPairs n : ℝ))⁻¹ = _
-      rw [hω.2, div_one, paired_sum_var, Real.sqrt_div (by norm_num : (0 : ℝ) ≤ 1),
-        Real.sqrt_one]
-      field_simp [Real.sqrt_ne_zero'.2 hk]
-    refine ⟨hz, fun hn => ?_⟩
-    have hl := tendstoInDistribution_unique _ hn hz
-    have hset := congrArg (fun μ : Measure ℝ => μ {0}) hl
-    have hnull := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
-    have hzero : (gaussianReal 0 1) ({0} : Set ℝ) = 0 := hnull.measure_singleton 0
-    simp [hzero] at hset
+  refine ⟨fun Ω m μ inst k E F hm hv h hc => general μ k E F hm hv h hc, centered, ?_⟩
+  have hn : NormalLimit pairedLaw (fun n ω => total numberOfPairs pairedError n ω /
+    Real.sqrt (Var[total numberOfPairs pairedError n; pairedLaw])) := by
+    refine tendstoInDistribution_of_identDistrib 0 (fun n => ⟨(standard 0).aemeasurable,
+      (standard n).aemeasurable, (standard 0).map_eq.trans (standard n).map_eq.symm⟩)
+      ⟨(standard 0).aemeasurable, measurable_id.aemeasurable, by simpa using (standard 0).map_eq⟩
+  refine ⟨hn, hn.congr (fun n => ?_) EventuallyEq.rfl, ?_⟩
+  · filter_upwards [qvar n] with ω h
+    simp [tvar, h]
+  have ht : TendstoInMeasure pairedLaw (fun n (_ : PairedSample) => Real.sqrt (1 / ((n+1 : ℕ) : ℝ)))
+      atTop (fun _ => (0 : ℝ)) := by
+    apply tendstoInMeasure_of_tendsto_ae (fun n => aestronglyMeasurable_const)
+    apply Eventually.of_forall
+    intro ω
+    rw [← Real.sqrt_zero]
+    apply Real.continuous_sqrt.continuousAt.tendsto.comp
+    simpa [Function.comp_def, one_div, Nat.cast_add] using
+      (tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds) : Tendsto (fun n : ℕ => ((n : ℝ) + 1)⁻¹) atTop (𝓝 0))
+  have hz := hn.continuous_comp_prodMk_of_tendstoInMeasure_const
+    (g := fun p : ℝ × ℝ => p.1 * p.2) (by fun_prop) ht (fun n => aemeasurable_const)
+  have hw : TendstoInDistribution (fun n ω => total numberOfPairs pairedError n ω /
+      sumOfStandardDeviations pairedLaw pairedPast numberOfPairs pairedError n ω)
+      atTop (fun _ : ℝ => (0 : ℝ)) (fun _ => pairedLaw) (gaussianReal 0 1) := by
+    refine hz.congr (fun n => ?_) (Eventually.of_forall fun x => by simp)
+    filter_upwards [sdev n] with ω h
+    change total numberOfPairs pairedError n ω / Real.sqrt (Var[total numberOfPairs pairedError n; pairedLaw]) *
+      Real.sqrt (1 / ((n+1 : ℕ) : ℝ)) = _
+    rw [tvar, div_mul_cancel₀ _ (by positivity), h, div_one]
+  refine ⟨hw, fun h => ?_⟩
+  have he := tendstoInDistribution_unique _ h hw
+  have hs := congrArg (fun μ : Measure ℝ => μ ({0} : Set ℝ)) he
+  letI := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
+  simpa using hs

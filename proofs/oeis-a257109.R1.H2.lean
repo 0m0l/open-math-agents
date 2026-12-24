@@ -118,32 +118,33 @@ lemma Sym3.eval_pos {G : Sym3} (hG : G.posDef) {x y z : ℤ}
   subst hx
   rcases hne with h | h | h <;> exact h rfl
 
+lemma Mat3.ne_zero {M : Mat3} (hM : M.det ^ 2 = 1) {x y z : ℤ} (hne : x ≠ 0 ∨ y ≠ 0 ∨ z ≠ 0) :
+    M.m11 * x + M.m12 * y + M.m13 * z ≠ 0 ∨ M.m21 * x + M.m22 * y + M.m23 * z ≠ 0 ∨
+      M.m31 * x + M.m32 * y + M.m33 * z ≠ 0 := by
+  by_contra! h
+  obtain ⟨h1, h2, h3⟩ := h
+  unfold Mat3.det at hM
+  have hx : x = 0 := by
+    linear_combination -x * hM + (M.m11 * (M.m22 * M.m33 - M.m23 * M.m32) -
+      M.m12 * (M.m21 * M.m33 - M.m23 * M.m31) + M.m13 * (M.m21 * M.m32 - M.m22 * M.m31)) *
+      ((M.m22 * M.m33 - M.m23 * M.m32) * h1 -
+        (M.m12 * M.m33 - M.m13 * M.m32) * h2 + (M.m12 * M.m23 - M.m13 * M.m22) * h3)
+  have hy : y = 0 := by
+    linear_combination -y * hM + (M.m11 * (M.m22 * M.m33 - M.m23 * M.m32) -
+      M.m12 * (M.m21 * M.m33 - M.m23 * M.m31) + M.m13 * (M.m21 * M.m32 - M.m22 * M.m31)) *
+      (-(M.m21 * M.m33 - M.m23 * M.m31) * h1 +
+        (M.m11 * M.m33 - M.m13 * M.m31) * h2 - (M.m11 * M.m23 - M.m13 * M.m21) * h3)
+  have hz : z = 0 := by
+    linear_combination -z * hM + (M.m11 * (M.m22 * M.m33 - M.m23 * M.m32) -
+      M.m12 * (M.m21 * M.m33 - M.m23 * M.m31) + M.m13 * (M.m21 * M.m32 - M.m22 * M.m31)) *
+      ((M.m21 * M.m32 - M.m22 * M.m31) * h1 -
+        (M.m11 * M.m32 - M.m12 * M.m31) * h2 + (M.m11 * M.m22 - M.m12 * M.m21) * h3)
+  rcases hne with h | h | h <;> contradiction
+
 lemma Sym3.posDef_conj {G : Sym3} (hG : G.posDef) {M : Mat3} (hM : M.det ^ 2 = 1) :
     (G.conj M).posDef := by
-  have hMne : M.det ≠ 0 := by intro h; rw [h] at hM; norm_num at hM
-  have hpos_eval : ∀ x y z : ℤ, (x ≠ 0 ∨ y ≠ 0 ∨ z ≠ 0) → 0 < (G.conj M).eval x y z := by
-    intro x y z hne
-    rw [Sym3.eval_conj]
-    apply Sym3.eval_pos hG
-    by_contra h0
-    push Not at h0
-    obtain ⟨h1, h2, h3⟩ := h0
-    have hx : M.det * x = 0 := by
-      unfold Mat3.det
-      linear_combination (M.m22 * M.m33 - M.m23 * M.m32) * h1 -
-        (M.m12 * M.m33 - M.m13 * M.m32) * h2 + (M.m12 * M.m23 - M.m13 * M.m22) * h3
-    have hy : M.det * y = 0 := by
-      unfold Mat3.det
-      linear_combination -(M.m21 * M.m33 - M.m23 * M.m31) * h1 +
-        (M.m11 * M.m33 - M.m13 * M.m31) * h2 - (M.m11 * M.m23 - M.m13 * M.m21) * h3
-    have hz : M.det * z = 0 := by
-      unfold Mat3.det
-      linear_combination (M.m21 * M.m32 - M.m22 * M.m31) * h1 -
-        (M.m11 * M.m32 - M.m12 * M.m31) * h2 + (M.m11 * M.m22 - M.m12 * M.m21) * h3
-    rcases hne with h | h | h
-    · exact h ((mul_eq_zero.mp hx).resolve_left hMne)
-    · exact h ((mul_eq_zero.mp hy).resolve_left hMne)
-    · exact h ((mul_eq_zero.mp hz).resolve_left hMne)
+  have hpos_eval : ∀ x y z : ℤ, (x ≠ 0 ∨ y ≠ 0 ∨ z ≠ 0) → 0 < (G.conj M).eval x y z :=
+    fun x y z hne => by rw [Sym3.eval_conj]; exact Sym3.eval_pos hG (Mat3.ne_zero hM hne)
   have ha : 0 < (G.conj M).a := by
     have := hpos_eval 1 0 0 (Or.inl one_ne_zero)
     unfold Sym3.eval at this
@@ -357,7 +358,7 @@ lemma det3_min_eq_one {G' : Sym3} {a : ℕ} (ha_pos : 0 < a) (hG'pos : G'.posDef
   omega
 
 lemma det3_represents_one {G : Sym3} (hG : G.posDef) (hdet : G.det = 3) :
-    ∃ x y z : ℤ, G.eval x y z = 1 := by
+    ∃ P : Mat3, P.det = 1 ∧ (G.conj P).a = 1 := by
   have hex : ∃ n : ℕ, 0 < n ∧ ∃ x y z : ℤ, (x ≠ 0 ∨ y ≠ 0 ∨ z ≠ 0) ∧ G.eval x y z = (n : ℤ) := by
     refine ⟨G.a.toNat, ?_, 1, 0, 0, Or.inl one_ne_zero, ?_⟩
     · have := hG.1; omega
@@ -421,36 +422,10 @@ lemma det3_represents_one {G : Sym3} (hG : G.posDef) (hdet : G.det = 3) :
     dsimp [Sym3.conj]
     rw [hP1, hP2, hP3]
     exact heval0
-  have hG'min : ∀ x y z : ℤ, (x ≠ 0 ∨ y ≠ 0 ∨ z ≠ 0) → (a : ℤ) ≤ (G.conj P).eval x y z := by
-    intro x y z hne
-    rw [Sym3.eval_conj]
-    apply ha_min
-    by_contra h0
-    push Not at h0
-    obtain ⟨h1, h2, h3⟩ := h0
-    have hPne : P.det ≠ 0 := by rw [hPdet]; norm_num
-    have hx : P.det * x = 0 := by
-      unfold Mat3.det
-      linear_combination (P.m22 * P.m33 - P.m23 * P.m32) * h1 -
-        (P.m12 * P.m33 - P.m13 * P.m32) * h2 + (P.m12 * P.m23 - P.m13 * P.m22) * h3
-    have hy : P.det * y = 0 := by
-      unfold Mat3.det
-      linear_combination -(P.m21 * P.m33 - P.m23 * P.m31) * h1 +
-        (P.m11 * P.m33 - P.m13 * P.m31) * h2 - (P.m11 * P.m23 - P.m13 * P.m21) * h3
-    have hz : P.det * z = 0 := by
-      unfold Mat3.det
-      linear_combination (P.m21 * P.m32 - P.m22 * P.m31) * h1 -
-        (P.m11 * P.m32 - P.m12 * P.m31) * h2 + (P.m11 * P.m22 - P.m12 * P.m21) * h3
-    rcases hne with h | h | h
-    · exact h ((mul_eq_zero.mp hx).resolve_left hPne)
-    · exact h ((mul_eq_zero.mp hy).resolve_left hPne)
-    · exact h ((mul_eq_zero.mp hz).resolve_left hPne)
-  have ha1 : a = 1 := det3_min_eq_one ha_pos hG'pos hG'det hG'a hG'min
-  have heval1 : G.eval x0 y0 z0 = 1 := by
-    change G.eval x0 y0 z0 = (a : ℤ) at heval0
-    rw [heval0, ha1]
-    norm_num
-  exact ⟨x0, y0, z0, heval1⟩
+  have hG'min : ∀ x y z : ℤ, (x ≠ 0 ∨ y ≠ 0 ∨ z ≠ 0) → (a : ℤ) ≤ (G.conj P).eval x y z :=
+    fun x y z hne => by
+      rw [Sym3.eval_conj]; exact ha_min _ _ _ (Mat3.ne_zero (by rw [hPdet]; norm_num) hne)
+  exact ⟨P, hPdet, by rw [hG'a, det3_min_eq_one ha_pos hG'pos hG'det hG'a hG'min]; rfl⟩
 
 lemma form122_ne_five_mod_eight (x y z : ℤ) :
     (x ^ 2 + 2 * y ^ 2 + 2 * y * z + 2 * z ^ 2) % 8 ≠ 5 := by
@@ -480,33 +455,8 @@ lemma form122_ne_five_mod_eight (x y z : ℤ) :
 
 lemma det3_adj_rep {G : Sym3} (hG : G.posDef) (hdet : G.det = 3) (ha5 : G.a % 8 = 5) :
     ∃ X Y Z : ℤ, 3 * X ^ 2 + 3 * Y ^ 2 + Z ^ 2 = G.a * G.b - G.d ^ 2 := by
-  obtain ⟨x0, y0, z0, heval0⟩ := det3_represents_one hG hdet
-  have hprim : Int.gcd x0 (Int.gcd y0 z0) = 1 := by
-    let g := Int.gcd x0 (Int.gcd y0 z0)
-    have hgx : (g : ℤ) ∣ x0 := Int.gcd_dvd_left x0 (Int.gcd y0 z0 : ℤ)
-    have hgyz : (g : ℤ) ∣ (Int.gcd y0 z0 : ℤ) := Int.gcd_dvd_right x0 (Int.gcd y0 z0 : ℤ)
-    have hgy : (g : ℤ) ∣ y0 := dvd_trans hgyz (Int.gcd_dvd_left y0 z0)
-    have hgz : (g : ℤ) ∣ z0 := dvd_trans hgyz (Int.gcd_dvd_right y0 z0)
-    obtain ⟨x1, hx1⟩ := hgx
-    obtain ⟨y1, hy1⟩ := hgy
-    obtain ⟨z1, hz1⟩ := hgz
-    have h1 : (g : ℤ) ^ 2 * G.eval x1 y1 z1 = 1 := by
-      have : G.eval x0 y0 z0 = (g : ℤ) ^ 2 * G.eval x1 y1 z1 := by
-        rw [hx1, hy1, hz1]; unfold Sym3.eval; ring
-      linarith
-    have hg2 : (g : ℤ) ^ 2 = 1 := by
-      have hdvd : (g : ℤ) ^ 2 ∣ 1 := ⟨G.eval x1 y1 z1, h1.symm⟩
-      have hne0 : (g : ℤ) ^ 2 ≠ 0 := by intro h0; rw [h0, zero_mul] at h1; norm_num at h1
-      have hpos : 0 < (g : ℤ) ^ 2 := lt_of_le_of_ne (sq_nonneg _) (Ne.symm hne0)
-      have hle : (g : ℤ) ^ 2 ≤ 1 := Int.le_of_dvd one_pos hdvd
-      omega
-    nlinarith
-  obtain ⟨P1, hP1a, hP1b, hP1c, hP1det⟩ := extend_primitive_vec hprim
-  let G1 := G.conj P1
-  have hG1a : G1.a = 1 := by
-    dsimp [G1, Sym3.conj]
-    rw [hP1a, hP1b, hP1c]
-    exact heval0
+  obtain ⟨P1, hP1det, hG1a⟩ := det3_represents_one hG hdet
+  set G1 := G.conj P1
   have hG1det : G1.det = 3 := by
     dsimp [G1]
     rw [Sym3.det_conj, hP1det, hdet]
@@ -1024,19 +974,11 @@ lemma lift_rep {p : ℕ} (hp3 : 3 < p) (hp : p % 3 ≠ 0) {e : ℕ} {a b c : ℤ
 lemma base_rep {e : ℕ} (he : e ∈ ({1, 2, 10, 26, 31, 34, 47, 59, 166, 278, 451} : Finset ℕ)) :
     ∃ a b c : ℤ, (3 : ℤ) ∣ a ∧ ¬ ((3 : ℤ) ∣ b ∧ (3 : ℤ) ∣ c) ∧
       3 * a ^ 2 + b ^ 2 + c ^ 2 = (e : ℤ) := by
-  simp only [Finset.mem_insert, Finset.mem_singleton] at he
-  rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨0, 1, 0, ⟨0, by norm_num⟩, by norm_num, by norm_num⟩
-  · exact ⟨0, 1, 1, ⟨0, by norm_num⟩, by norm_num, by norm_num⟩
-  · exact ⟨0, 3, 1, ⟨0, by norm_num⟩, by norm_num, by norm_num⟩
-  · exact ⟨0, 5, 1, ⟨0, by norm_num⟩, by norm_num, by norm_num⟩
-  · exact ⟨3, 2, 0, ⟨1, by norm_num⟩, by norm_num, by norm_num⟩
-  · exact ⟨0, 5, 3, ⟨0, by norm_num⟩, by norm_num, by norm_num⟩
-  · exact ⟨3, 4, 2, ⟨1, by norm_num⟩, by norm_num, by norm_num⟩
-  · exact ⟨3, 4, 4, ⟨1, by norm_num⟩, by norm_num, by norm_num⟩
-  · exact ⟨6, 7, 3, ⟨2, by norm_num⟩, by norm_num, by norm_num⟩
-  · exact ⟨6, 13, 1, ⟨2, by norm_num⟩, by norm_num, by norm_num⟩
-  · exact ⟨3, 18, 10, ⟨1, by norm_num⟩, by norm_num, by norm_num⟩
+  obtain ⟨a, b, c, h, rfl⟩ : ∃ a : Fin 3, ∃ b c : Fin 19, ¬ (3 ∣ b.val ∧ 3 ∣ c.val) ∧
+      27 * a.val ^ 2 + b.val ^ 2 + c.val ^ 2 = e := by
+    revert e
+    decide +kernel
+  exact ⟨3 * a.val, b.val, c.val, dvd_mul_right _ _, by exact_mod_cast h, by push_cast; ring⟩
 
 end OMA.R_oeis_a257109_R1_H2
 

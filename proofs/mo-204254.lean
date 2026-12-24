@@ -1,124 +1,99 @@
 import OMAStatements.S_mo_204254
+import Mathlib.Data.Fin.VecNotation
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Tactic.FinCases
 
-/-!
-# Proof of graph Ramsey arrowing monotonicity and K_6 → (K_3, K_3)
+open OMA.S_mo_204254
 
-Monotonicity restricts any 2-coloring `red ≤ F₂` to `red ⊓ F₁ ≤ F₁`.
-For `K_6 → (K_3, K_3)`, among the 5 vertices other than `0 : Fin 6`, by pigeonhole at least 3
-have the same edge color to `0`; either two of them share that color (forming a monochromatic
-triangle with `0`) or all three pairwise have the opposite color (forming a monochromatic
-triangle among themselves).
--/
+namespace OMA.P_mo_204254
 
-namespace OMA.S_mo_204254_Proof
+def HasTriangle {V : Type} (G : SimpleGraph V) : Prop :=
+  ∃ f : Fin 3 ↪ V, ∀ i j, (⊤ : SimpleGraph (Fin 3)).Adj i j → G.Adj (f i) (f j)
 
-private def tripleEmb {V : Type} (a b c : V) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
-    Fin 3 ↪ V where
-  toFun := fun i => match i.1 with
-    | 0 => a
-    | 1 => b
-    | _ => c
-  inj' := by
-    rintro ⟨i, hi⟩ ⟨j, hj⟩ hij
-    apply Fin.ext
-    dsimp only at hij
-    match i, j with
-    | 0, 0 => rfl
-    | 0, 1 => exact absurd hij hab
-    | 0, 2 => exact absurd hij hac
-    | 1, 0 => exact absurd hij.symm hab
-    | 1, 1 => rfl
-    | 1, 2 => exact absurd hij hbc
-    | 2, 0 => exact absurd hij.symm hac
-    | 2, 1 => exact absurd hij.symm hbc
-    | 2, 2 => rfl
+theorem triangle {V : Type} {G : SimpleGraph V} {a b c : V}
+    (hab : G.Adj a b) (hac : G.Adj a c) (hbc : G.Adj b c) :
+    HasTriangle G := by
+  let f : Fin 3 → V := ![a, b, c]
+  have hf : Function.Injective f := by
+    intro i j h
+    fin_cases i <;> fin_cases j <;>
+      first
+      | rfl
+      | exact (hab.ne h).elim
+      | exact (hac.ne h).elim
+      | exact (hbc.ne h).elim
+      | exact (hab.ne' h).elim
+      | exact (hac.ne' h).elim
+      | exact (hbc.ne' h).elim
+  refine ⟨⟨f, hf⟩, ?_⟩
+  intro i j h
+  have hij := h.ne
+  fin_cases i <;> fin_cases j <;>
+    first
+    | exact (hij rfl).elim
+    | exact hab
+    | exact hac
+    | exact hbc
+    | exact hab.symm
+    | exact hac.symm
+    | exact hbc.symm
 
-private lemma triple_adj {V : Type} (P : V → V → Prop) (hPsym : ∀ x y, P x y → P y x)
-    (a b c : V) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
-    (h1 : P a b) (h2 : P a c) (h3 : P b c) :
-    ∀ u v : Fin 3, (⊤ : SimpleGraph (Fin 3)).Adj u v →
-      P (tripleEmb a b c hab hac hbc u) (tripleEmb a b c hab hac hbc v) := by
-  rintro ⟨i, hi⟩ ⟨j, hj⟩ huv
-  dsimp only [tripleEmb, Function.Embedding.coeFn_mk]
-  match i, j with
-  | 0, 0 => exact absurd rfl huv
-  | 0, 1 => exact h1
-  | 0, 2 => exact h2
-  | 1, 0 => exact hPsym _ _ h1
-  | 1, 1 => exact absurd rfl huv
-  | 1, 2 => exact h3
-  | 2, 0 => exact hPsym _ _ h2
-  | 2, 1 => exact hPsym _ _ h3
-  | 2, 2 => exact absurd rfl huv
+theorem triangles_of_neighbors {V : Type} {G : SimpleGraph V} {o a b c : V}
+    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (ha : G.Adj o a) (hb : G.Adj o b) (hc : G.Adj o c) :
+    HasTriangle G ∨ HasTriangle Gᶜ := by
+  by_cases eab : G.Adj a b
+  · exact Or.inl (triangle ha hb eab)
+  by_cases eac : G.Adj a c
+  · exact Or.inl (triangle ha hc eac)
+  by_cases ebc : G.Adj b c
+  · exact Or.inl (triangle hb hc ebc)
+  exact Or.inr (triangle
+    ((SimpleGraph.compl_adj G a b).2 ⟨hab, eab⟩)
+    ((SimpleGraph.compl_adj G a c).2 ⟨hac, eac⟩)
+    ((SimpleGraph.compl_adj G b c).2 ⟨hbc, ebc⟩))
 
-end OMA.S_mo_204254_Proof
+set_option maxHeartbeats 1000000 in
+theorem same_color :
+    ∀ p : Fin 5 → Bool, ∃ (color : Bool) (a b c : Fin 5),
+      a ≠ b ∧ a ≠ c ∧ b ≠ c ∧ p a = color ∧ p b = color ∧ p c = color := by
+  decide +kernel
+
+theorem ramsey (G : SimpleGraph (Fin 6)) : HasTriangle G ∨ HasTriangle Gᶜ := by
+  classical
+  let p (i : Fin 5) := decide (G.Adj 0 i.succ)
+  obtain ⟨color, a, b, c, hab, hac, hbc, ha, hb, hc⟩ := same_color p
+  have hab' : a.succ ≠ b.succ := fun h => hab (Fin.succ_inj.mp h)
+  have hac' : a.succ ≠ c.succ := fun h => hac (Fin.succ_inj.mp h)
+  have hbc' : b.succ ≠ c.succ := fun h => hbc (Fin.succ_inj.mp h)
+  cases color with
+  | false =>
+    have blue (i : Fin 5) (hi : p i = false) : Gᶜ.Adj 0 i.succ :=
+      (SimpleGraph.compl_adj G _ _).2
+        ⟨(Fin.succ_ne_zero i).symm, by simpa [p] using hi⟩
+    have h := triangles_of_neighbors hab' hac' hbc' (blue a ha) (blue b hb) (blue c hc)
+    simpa only [compl_compl] using h.symm
+  | true =>
+    have red (i : Fin 5) (hi : p i = true) : G.Adj 0 i.succ := by simpa [p] using hi
+    exact triangles_of_neighbors hab' hac' hbc' (red a ha) (red b hb) (red c hc)
+
+end OMA.P_mo_204254
+
+open OMA.P_mo_204254
 
 theorem OMA.solution : type_of% @OMA.S_mo_204254.main := by
   constructor
-  · intro V W₁ W₂ F₁ F₂ G H hle harr red _
-    rcases harr (red ⊓ F₁) inf_le_right with ⟨f, hf⟩ | ⟨f, hf⟩
-    · left
-      exact ⟨f, fun u v huv => (hf u v huv).1⟩
-    · right
-      refine ⟨f, fun u v huv => ?_⟩
-      obtain ⟨hF1, hninf⟩ := hf u v huv
-      exact ⟨hle hF1, fun hred => hninf ⟨hred, hF1⟩⟩
-  · classical
-    intro red _
-    let S : Finset (Fin 6) := Finset.univ.erase (0 : Fin 6)
-    let R : Finset (Fin 6) := S.filter (fun v => red.Adj 0 v)
-    let B : Finset (Fin 6) := S.filter (fun v => ¬ red.Adj 0 v)
-    have hcardS : S.card = 5 := by decide
-    have hsum : R.card + B.card = 5 := by
-      rw [← hcardS]
-      exact Finset.card_filter_add_card_filter_not (s := S) (p := fun v => red.Adj 0 v)
-    have h3 : 2 < R.card ∨ 2 < B.card := by omega
-    rcases h3 with hR | hB
-    · obtain ⟨a, ha, b, hb, c, hc, hab, hac, hbc⟩ := Finset.two_lt_card.mp hR
-      have ha0 : a ≠ 0 := (Finset.mem_erase.mp (Finset.mem_filter.mp ha).1).1
-      have hb0 : b ≠ 0 := (Finset.mem_erase.mp (Finset.mem_filter.mp hb).1).1
-      have hc0 : c ≠ 0 := (Finset.mem_erase.mp (Finset.mem_filter.mp hc).1).1
-      have hra : red.Adj 0 a := (Finset.mem_filter.mp ha).2
-      have hrb : red.Adj 0 b := (Finset.mem_filter.mp hb).2
-      have hrc : red.Adj 0 c := (Finset.mem_filter.mp hc).2
-      by_cases hrab : red.Adj a b
-      · exact Or.inl ⟨OMA.S_mo_204254_Proof.tripleEmb 0 a b ha0.symm hb0.symm hab,
-          OMA.S_mo_204254_Proof.triple_adj red.Adj (fun _ _ h => red.symm.1 _ _ h)
-            0 a b ha0.symm hb0.symm hab hra hrb hrab⟩
-      · by_cases hrac : red.Adj a c
-        · exact Or.inl ⟨OMA.S_mo_204254_Proof.tripleEmb 0 a c ha0.symm hc0.symm hac,
-            OMA.S_mo_204254_Proof.triple_adj red.Adj (fun _ _ h => red.symm.1 _ _ h)
-              0 a c ha0.symm hc0.symm hac hra hrc hrac⟩
-        · by_cases hrbc : red.Adj b c
-          · exact Or.inl ⟨OMA.S_mo_204254_Proof.tripleEmb 0 b c hb0.symm hc0.symm hbc,
-              OMA.S_mo_204254_Proof.triple_adj red.Adj (fun _ _ h => red.symm.1 _ _ h)
-                0 b c hb0.symm hc0.symm hbc hrb hrc hrbc⟩
-          · exact Or.inr ⟨OMA.S_mo_204254_Proof.tripleEmb a b c hab hac hbc,
-              OMA.S_mo_204254_Proof.triple_adj (fun x y => x ≠ y ∧ ¬ red.Adj x y)
-                (fun _ _ h => ⟨h.1.symm, fun hr => h.2 (red.symm.1 _ _ hr)⟩)
-                a b c hab hac hbc ⟨hab, hrab⟩ ⟨hac, hrac⟩ ⟨hbc, hrbc⟩⟩
-    · obtain ⟨a, ha, b, hb, c, hc, hab, hac, hbc⟩ := Finset.two_lt_card.mp hB
-      have ha0 : a ≠ 0 := (Finset.mem_erase.mp (Finset.mem_filter.mp ha).1).1
-      have hb0 : b ≠ 0 := (Finset.mem_erase.mp (Finset.mem_filter.mp hb).1).1
-      have hc0 : c ≠ 0 := (Finset.mem_erase.mp (Finset.mem_filter.mp hc).1).1
-      have hba : ¬ red.Adj 0 a := (Finset.mem_filter.mp ha).2
-      have hbb : ¬ red.Adj 0 b := (Finset.mem_filter.mp hb).2
-      have hbc0 : ¬ red.Adj 0 c := (Finset.mem_filter.mp hc).2
-      by_cases hrab : red.Adj a b
-      · by_cases hrac : red.Adj a c
-        · by_cases hrbc : red.Adj b c
-          · exact Or.inl ⟨OMA.S_mo_204254_Proof.tripleEmb a b c hab hac hbc,
-              OMA.S_mo_204254_Proof.triple_adj red.Adj (fun _ _ h => red.symm.1 _ _ h)
-                a b c hab hac hbc hrab hrac hrbc⟩
-          · exact Or.inr ⟨OMA.S_mo_204254_Proof.tripleEmb 0 b c hb0.symm hc0.symm hbc,
-              OMA.S_mo_204254_Proof.triple_adj (fun x y => x ≠ y ∧ ¬ red.Adj x y)
-                (fun _ _ h => ⟨h.1.symm, fun hr => h.2 (red.symm.1 _ _ hr)⟩)
-                0 b c hb0.symm hc0.symm hbc ⟨hb0.symm, hbb⟩ ⟨hc0.symm, hbc0⟩ ⟨hbc, hrbc⟩⟩
-        · exact Or.inr ⟨OMA.S_mo_204254_Proof.tripleEmb 0 a c ha0.symm hc0.symm hac,
-            OMA.S_mo_204254_Proof.triple_adj (fun x y => x ≠ y ∧ ¬ red.Adj x y)
-              (fun _ _ h => ⟨h.1.symm, fun hr => h.2 (red.symm.1 _ _ hr)⟩)
-              0 a c ha0.symm hc0.symm hac ⟨ha0.symm, hba⟩ ⟨hc0.symm, hbc0⟩ ⟨hac, hrac⟩⟩
-      · exact Or.inr ⟨OMA.S_mo_204254_Proof.tripleEmb 0 a b ha0.symm hb0.symm hab,
-          OMA.S_mo_204254_Proof.triple_adj (fun x y => x ≠ y ∧ ¬ red.Adj x y)
-            (fun _ _ h => ⟨h.1.symm, fun hr => h.2 (red.symm.1 _ _ hr)⟩)
-            0 a b ha0.symm hb0.symm hab ⟨ha0.symm, hba⟩ ⟨hb0.symm, hbb⟩ ⟨hab, hrab⟩⟩
+  · intro V W₁ W₂ F₁ F₂ G H hF hA red _
+    rcases hA (F₁ ⊓ red) inf_le_left with ⟨f, hf⟩ | ⟨f, hf⟩
+    · exact Or.inl ⟨f, fun u v huv => ((SimpleGraph.inf_adj _ _ _ _).1 (hf u v huv)).2⟩
+    · refine Or.inr ⟨f, ?_⟩
+      intro u v huv
+      obtain ⟨hedge, hnred⟩ := hf u v huv
+      exact ⟨hF hedge, fun hred => hnred ((SimpleGraph.inf_adj _ _ _ _).2 ⟨hedge, hred⟩)⟩
+  · intro red _
+    rcases ramsey red with h | ⟨f, hf⟩
+    · exact Or.inl h
+    · refine Or.inr ⟨f, ?_⟩
+      intro u v huv
+      obtain ⟨hne, hnred⟩ := (SimpleGraph.compl_adj red _ _).1 (hf u v huv)
+      exact ⟨(SimpleGraph.top_adj _ _).2 hne, hnred⟩

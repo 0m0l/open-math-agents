@@ -1,113 +1,62 @@
 import OMAStatements.S_mo_408003
+import Mathlib
 
-private lemma one_ne_neg_one_of_two_ne_zero {K : Type} [Field K] (h2 : (2 : K) ≠ 0) :
-    (1 : K) ≠ -1 := by
-  intro h
-  apply h2
-  have : (1 : K) + 1 = 0 := by
-    calc (1 : K) + 1 = -1 + 1 := by nth_rw 1 [h]
-      _ = 0 := neg_add_cancel 1
-  simpa [one_add_one_eq_two] using this
+-- Problem: mo-408003
+-- Upstream: https://mathoverflow.net/questions/408003
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-private def signVec {K : Type} [Field K] (k : Fin 8) : Fin 4 → K :=
-  fun i =>
-    if i = 0 then 1
-    else if (k.val / 2 ^ (i.val - 1)) % 2 = 0 then 1
-    else -1
 
-private lemma signVec_sq {K : Type} [Field K] (k : Fin 8) (i : Fin 4) :
-    signVec (K := K) k i * signVec (K := K) k i = 1 := by
-  unfold signVec
-  split_ifs <;> simp
-
-private lemma signVec_sq' {K : Type} [Field K] (k : Fin 8) (i : Fin 4) :
-    (signVec (K := K) k i) ^ 2 = 1 := by
-  rw [sq, signVec_sq]
 
 theorem OMA.solution : type_of% @OMA.S_mo_408003.main := by
-  intro K _ h2
-  have h1ne : (1 : K) ≠ -1 := one_ne_neg_one_of_two_ne_zero h2
+  intro K _ htwo
+  have hn : (-1 : K) ≠ 1 := by
+    intro h
+    apply htwo
+    calc
+      (2 : K) = 1 + 1 := by ring
+      _ = 0 := by nth_rw 1 [← h]; simp
+  let D (b : Fin 4 → Bool) := Matrix.diagonal (fun i => if b i then (1 : K) else -1)
+  have unitD (b : Fin 4 → Bool) : IsUnit (D b) := by
+    have hh : D b * D b = 1 := by
+      unfold D
+      rw [Matrix.diagonal_mul_diagonal]
+      refine Eq.trans ?_ Matrix.diagonal_one
+      congr 1
+      funext i
+      split <;> simp
+    exact ⟨⟨D b, D b, hh, hh⟩, rfl⟩
   constructor
-  · -- Part 1: hyperplane reflection diag(1, 1, 1, -1)
-    let d : Fin 4 → K := fun i => if i = 3 then -1 else 1
-    let M : Matrix (Fin 4) (Fin 4) K := Matrix.diagonal d
-    refine ⟨M, ?_, ?_, ?_⟩
-    · refine ⟨⟨M, M, ?_, ?_⟩, rfl⟩
-      · ext i j
-        simp only [M, Matrix.diagonal_mul_diagonal, Matrix.one_apply, Matrix.diagonal_apply]
-        by_cases hij : i = j
-        · subst hij
-          simp only [↓reduceIte, d]
-          split_ifs <;> simp
-        · simp [hij]
-      · ext i j
-        simp only [M, Matrix.diagonal_mul_diagonal, Matrix.one_apply, Matrix.diagonal_apply]
-        by_cases hij : i = j
-        · subst hij
-          simp only [↓reduceIte, d]
-          split_ifs <;> simp
-        · simp [hij]
+  · let b : Fin 4 → Bool := fun i => decide (i ≠ 3)
+    refine ⟨D b, unitD b, ?_, ?_⟩
     · intro c hc
-      have h0 : M 0 0 = (c • (1 : Matrix (Fin 4) (Fin 4) K)) 0 0 := by rw [hc]
-      have h3 : M 3 3 = (c • (1 : Matrix (Fin 4) (Fin 4) K)) 3 3 := by rw [hc]
-      simp [M, d] at h0 h3
-      exact h1ne (h0.trans h3.symm)
+      have h0 := congrArg (fun A : Matrix (Fin 4) (Fin 4) K => A 0 0) hc
+      have h3 := congrArg (fun A : Matrix (Fin 4) (Fin 4) K => A 3 3) hc
+      simp [D, b] at h0 h3
+      exact hn (h3.trans h0.symm)
     · intro x hx
-      ext i
-      simp only [M, Matrix.mulVec_diagonal, d]
+      funext i
       by_cases hi : i = 3
-      · subst hi
-        simp [hx]
-      · simp [hi]
-  · -- Part 2: 8 sign-change matrices preserving both quadrics
-    intro a
-    let M : Fin 8 → Matrix (Fin 4) (Fin 4) K := fun k => Matrix.diagonal (signVec k)
-    refine ⟨M, ?_, ?_, ?_⟩
-    · intro k
-      refine ⟨⟨M k, M k, ?_, ?_⟩, rfl⟩
-      · ext i j
-        simp only [M, Matrix.diagonal_mul_diagonal, Matrix.one_apply, Matrix.diagonal_apply]
-        by_cases hij : i = j
-        · subst hij
-          simp [signVec_sq]
-        · simp [hij]
-      · ext i j
-        simp only [M, Matrix.diagonal_mul_diagonal, Matrix.one_apply, Matrix.diagonal_apply]
-        by_cases hij : i = j
-        · subst hij
-          simp [signVec_sq]
-        · simp [hij]
-    · intro i j ⟨c, _, hcij⟩
-      have h0 : M i 0 0 = (c • M j) 0 0 := by rw [hcij]
-      simp [M, signVec] at h0
-      subst h0
-      have hdiag : ∀ m : Fin 4, signVec (K := K) i m = signVec (K := K) j m := by
-        intro m
-        have hm := congrFun (congrFun hcij m) m
-        simpa [M] using hm
-      have hbit : ∀ r : Fin 3, (i.val / 2 ^ r.val) % 2 = (j.val / 2 ^ r.val) % 2 := by
-        intro r
-        have hm := hdiag ⟨r.val + 1, by omega⟩
-        simp only [signVec] at hm
-        have hne0 : (⟨r.val + 1, by omega⟩ : Fin 4) ≠ 0 := by
-          intro h
-          have := congrArg Fin.val h
-          simp at this
-        simp only [hne0, ↓reduceIte, Nat.add_sub_cancel] at hm
-        split_ifs at hm with hi' hj'
-        · exact hi'.trans hj'.symm
-        · exact absurd hm h1ne
-        · exact absurd hm.symm h1ne
-        · omega
-      have hb0 := hbit 0
-      have hb1 := hbit 1
-      have hb2 := hbit 2
-      simp at hb0 hb1 hb2
-      ext
-      omega
+      · subst i
+        simp [D, Matrix.mulVec_diagonal, hx]
+      · simp [D, Matrix.mulVec_diagonal, b, hi]
+  · intro a
+    let e : Fin 8 ≃ (Fin 3 → Bool) := Fintype.equivOfCardEq (by simp)
+    let b (k : Fin 8) : Fin 4 → Bool := Fin.cons true (e k)
+    refine ⟨fun k => D (b k), fun k => unitD _, ?_, ?_⟩
+    · rintro i j ⟨c, _, hc⟩
+      have h (r : Fin 4) := congrArg (fun A : Matrix (Fin 4) (Fin 4) K => A r r) hc
+      have h0 := h 0
+      simp [D, b] at h0
+      subst c
+      apply e.injective
+      funext r
+      have hr := h r.succ
+      simp [D, b] at hr
+      cases hi : e i r <;> cases hj : e j r <;> simp_all only [Bool.false_eq_true,
+        ↓reduceIte, Ne.symm hn]
     · intro k x
-      constructor
-      · refine Finset.sum_congr rfl fun i _ => ?_
-        simp only [M, Matrix.mulVec_diagonal, mul_pow, signVec_sq', one_mul]
-      · refine Finset.sum_congr rfl fun i _ => ?_
-        simp only [M, Matrix.mulVec_diagonal, mul_pow, signVec_sq', one_mul]
+      have hs (r : Fin 4) : ((D (b k)).mulVec x r) ^ 2 = x r ^ 2 := by
+        unfold D
+        rw [Matrix.mulVec_diagonal]
+        split <;> simp
+      simp only [hs, and_self]

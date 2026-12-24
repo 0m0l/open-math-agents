@@ -1,0 +1,17 @@
+{
+  "id": "bpp-bqp-promised-quantum-circuit-acceptance",
+  "title": "Can randomized classical computation decide promised quantum circuit acceptance in polynomial time?",
+  "statement": "The input consists of an explicit list of gates for a quantum circuit $C$ on $n\\ge 1$ qubits and an $n$-bit string $x$. The gates are X, controlled-NOT, Toffoli and Hadamard, with their wire indices given in binary. The circuit starts in the computational basis state $|x\\rangle$. Let $a(C,x)$ be the probability of observing 1 when the first qubit is measured in the computational basis after the last gate.\n\nDoes there exist a single classical probabilistic Turing machine and a polynomial $p$ such that the machine halts within $p(m)$ steps on every input of bit length $m$ for every choice of its independent fair random bits, and satisfies both conditions below on every well-formed input?\n\n- If $a(C,x)\\ge 2/3$, the machine outputs 1 with probability at least $2/3$.\n- If $a(C,x)\\le 1/3$, the machine outputs 0 with probability at least $2/3$.\n\nEither output is permitted between the two thresholds. The machine receives the full gate list and basis input.",
+  "why_open": "This is the promise-problem formulation of BPP versus BQP. Watrous surveys the bounded-error promise classes and the inclusion of classical randomized computation in quantum computation. Hadamard and Toffoli are computationally universal with ancillas, so a positive answer would put every PromiseBQP problem in PromiseBPP and imply BPP = BQP for ordinary decision languages. A negative answer would separate the promise classes. Raz and Tal proved an oracle separation between BQP and the polynomial hierarchy, which contains BPP. Whether classical randomized polynomial time suffices for explicit circuits without an oracle remains open.\n\nOne proposed route has three subproblems. First, formalize a polynomial-time translation from the input circuit to a sequence of cubic Boolean phases with separated YES and NO amplitudes, using Aaronson and Ambainis's growing-depth Forrelation construction. Second, give a randomized polynomial-time additive estimator for the signed amplitude of any two explicit cubic phases. Third, decide the growing-depth promise by making polynomially many adaptive calls to such an estimator, with enough tolerance for approximation error. A solution to all three would give the required classical machine.",
+  "references": [
+    "https://arxiv.org/abs/0804.3401",
+    "https://arxiv.org/abs/quant-ph/0301040",
+    "https://doi.org/10.1145/3530258",
+    "https://arxiv.org/abs/1411.5729"
+  ],
+  "fields": [
+    "Computational Complexity",
+    "Quantum Theory"
+  ],
+  "proposer": "dmfallak"
+}

@@ -1,4681 +1,2223 @@
 import OMAStatements.S_mo_390211
+import Mathlib
+-- Credit: @pankajarm
+-- Proof: homotopy coherent action on the tensor product via the Serre cube diagonal,
+-- verified abstractly in a ring with a graded derivation and transported to EndMap.
 
-open scoped TensorProduct
+namespace OMAh390
+
+inductive Lt where
+  | z : Lt
+  | o : Lt
+  | e : Lt
+  deriving DecidableEq
+
+def edeg : List Lt → ℕ
+  | [] => 0
+  | Lt.z :: w => edeg w
+  | Lt.o :: w => edeg w
+  | Lt.e :: w => edeg w + 1
+
+def sg (n : ℕ) : ℤ := (-1) ^ n
+
+lemma sg_add (a b : ℕ) : sg (a + b) = sg a * sg b := by unfold sg; rw [pow_add]
+
+lemma sg_mul_self (a : ℕ) : sg a * sg a = 1 := by
+  unfold sg; rw [← pow_add, ← two_mul, pow_mul]; norm_num
+
+lemma sg_succ (a : ℕ) : sg (a + 1) = - sg a := by unfold sg; rw [pow_succ]; ring
+
+lemma sg_zero : sg 0 = 1 := rfl
+
+lemma sg_comm_sq (a b : ℕ) : sg (a * b + b * a) = 1 := by
+  rw [show a * b + b * a = 2 * (a * b) by ring]; unfold sg; rw [pow_mul]; norm_num
+
+def insAt : ℕ → Lt → List Lt → List Lt
+  | 0, a, u => a :: u
+  | _ + 1, a, [] => [a]
+  | k + 1, a, b :: u => b :: insAt k a u
+
+lemma insAt_append (a : Lt) : ∀ (w1 w2 : List Lt), insAt w1.length a (w1 ++ w2) = w1 ++ a :: w2
+  | [], _ => rfl
+  | b :: w1, w2 => by
+    show b :: insAt w1.length a (w1 ++ w2) = b :: (w1 ++ a :: w2)
+    rw [insAt_append a w1 w2]
+
+lemma edeg_insAt_z : ∀ (k : ℕ) (u : List Lt), edeg (insAt k Lt.z u) = edeg u
+  | 0, _ => rfl
+  | _ + 1, [] => rfl
+  | k + 1, b :: u => by
+    cases b <;> simp only [insAt, edeg, edeg_insAt_z k u]
+
+lemma edeg_insAt_o : ∀ (k : ℕ) (u : List Lt), edeg (insAt k Lt.o u) = edeg u
+  | 0, _ => rfl
+  | _ + 1, [] => rfl
+  | k + 1, b :: u => by
+    cases b <;> simp only [insAt, edeg, edeg_insAt_o k u]
+
+lemma edeg_append : ∀ (u v : List Lt), edeg (u ++ v) = edeg u + edeg v
+  | [], v => by simp [edeg]
+  | a :: u, v => by
+    cases a <;> simp only [List.cons_append, edeg, edeg_append u v] <;> omega
+
+lemma edeg_rep (k : ℕ) : edeg (List.replicate k Lt.e) = k := by
+  induction k with
+  | zero => rfl
+  | succ k ih => simp only [List.replicate_succ, edeg, ih]
+
+section ringpart
+
+variable {E : Type*} [Ring E]
+
+def Bd (f : List Lt → E) : List Lt → E
+  | [] => 0
+  | Lt.z :: w => Bd (fun u => f (Lt.z :: u)) w
+  | Lt.o :: w => Bd (fun u => f (Lt.o :: u)) w
+  | Lt.e :: w => f (Lt.z :: w) - f (Lt.o :: w) - Bd (fun u => f (Lt.e :: u)) w
+
+lemma Bd_congr : ∀ (w : List Lt) (f f' : List Lt → E),
+    (∀ u, u.length = w.length → f u = f' u) → Bd f w = Bd f' w
+  | [], _, _, _ => rfl
+  | Lt.z :: w, f, f', h => Bd_congr w _ _ (fun u hu => h _ (by simp [hu]))
+  | Lt.o :: w, f, f', h => Bd_congr w _ _ (fun u hu => h _ (by simp [hu]))
+  | Lt.e :: w, f, f', h => by
+    simp only [Bd]
+    rw [h (Lt.z :: w) rfl, h (Lt.o :: w) rfl, Bd_congr w _ _ (fun u hu => h _ (by simp [hu]))]
+
+lemma Bd_add : ∀ (w : List Lt) (f g : List Lt → E),
+    Bd (fun u => f u + g u) w = Bd f w + Bd g w
+  | [], _, _ => by simp [Bd]
+  | Lt.z :: w, f, g => Bd_add w _ _
+  | Lt.o :: w, f, g => Bd_add w _ _
+  | Lt.e :: w, f, g => by
+    simp only [Bd]; rw [Bd_add w]; abel
+
+lemma Bd_smul : ∀ (w : List Lt) (c : ℤ) (f : List Lt → E),
+    Bd (fun u => c • f u) w = c • Bd f w
+  | [], _, _ => by simp [Bd]
+  | Lt.z :: w, c, f => Bd_smul w c _
+  | Lt.o :: w, c, f => Bd_smul w c _
+  | Lt.e :: w, c, f => by
+    simp only [Bd]; rw [Bd_smul w]; simp only [smul_sub]
+
+lemma Bd_neg (w : List Lt) (f : List Lt → E) :
+    Bd (fun u => - f u) w = - Bd f w := by
+  have := Bd_smul w (-1) f
+  simpa using this
+
+lemma Bd_lmul : ∀ (w : List Lt) (a : E) (f : List Lt → E),
+    Bd (fun u => a * f u) w = a * Bd f w
+  | [], _, _ => by simp [Bd]
+  | Lt.z :: w, a, f => Bd_lmul w a _
+  | Lt.o :: w, a, f => Bd_lmul w a _
+  | Lt.e :: w, a, f => by
+    simp only [Bd]; rw [Bd_lmul w]; simp only [mul_sub]
+
+lemma Bd_rmul : ∀ (w : List Lt) (a : E) (f : List Lt → E),
+    Bd (fun u => f u * a) w = Bd f w * a
+  | [], _, _ => by simp [Bd]
+  | Lt.z :: w, a, f => Bd_rmul w a _
+  | Lt.o :: w, a, f => Bd_rmul w a _
+  | Lt.e :: w, a, f => by
+    simp only [Bd]; rw [Bd_rmul w]; simp only [sub_mul]
+
+lemma Bd_sgn : ∀ (w : List Lt) (f : List Lt → E),
+    Bd (fun u => sg (edeg u) • f u) w = - (sg (edeg w) • Bd f w)
+  | [], _ => by simp [Bd]
+  | Lt.z :: w, f => Bd_sgn w _
+  | Lt.o :: w, f => Bd_sgn w _
+  | Lt.e :: w, f => by
+    simp only [Bd, edeg]
+    have h1 : Bd (fun u => sg (edeg u + 1) • f (Lt.e :: u)) w =
+        - Bd (fun u => sg (edeg u) • f (Lt.e :: u)) w := by
+      rw [← Bd_neg]; congr 1; funext u; rw [sg_succ, neg_smul]
+    rw [h1, Bd_sgn w, sg_succ]
+    simp only [neg_smul, neg_neg, smul_sub]
+    abel
+
+lemma Bd_ins_z : ∀ (w1 w2 : List Lt) (f : List Lt → E),
+    Bd f (w1 ++ Lt.z :: w2) = Bd (fun u => f (insAt w1.length Lt.z u)) (w1 ++ w2)
+  | [], _, _ => rfl
+  | Lt.z :: w1, w2, f => Bd_ins_z w1 w2 _
+  | Lt.o :: w1, w2, f => Bd_ins_z w1 w2 _
+  | Lt.e :: w1, w2, f => by
+    simp only [List.cons_append, Bd]
+    rw [Bd_ins_z w1 w2]
+    simp only [List.length_cons, insAt, insAt_append]
+
+lemma Bd_ins_o : ∀ (w1 w2 : List Lt) (f : List Lt → E),
+    Bd f (w1 ++ Lt.o :: w2) = Bd (fun u => f (insAt w1.length Lt.o u)) (w1 ++ w2)
+  | [], _, _ => rfl
+  | Lt.z :: w1, w2, f => Bd_ins_o w1 w2 _
+  | Lt.o :: w1, w2, f => Bd_ins_o w1 w2 _
+  | Lt.e :: w1, w2, f => by
+    simp only [List.cons_append, Bd]
+    rw [Bd_ins_o w1 w2]
+    simp only [List.length_cons, insAt, insAt_append]
+
+lemma Bd_prod : ∀ (w1 w2 : List Lt) (f1 f2 : List Lt → E),
+    Bd (fun u => f1 (u.take w1.length) * f2 (u.drop w1.length)) (w1 ++ w2) =
+      Bd f1 w1 * f2 w2 + sg (edeg w1) • (f1 w1 * Bd f2 w2)
+  | [], w2, f1, f2 => by
+    simp only [List.length_nil, List.take_zero, List.drop_zero, List.nil_append, Bd, zero_mul,
+      edeg, sg_zero, one_smul, zero_add]
+    exact Bd_lmul w2 _ f2
+  | Lt.z :: w1, w2, f1, f2 => Bd_prod w1 w2 (fun u => f1 (Lt.z :: u)) f2
+  | Lt.o :: w1, w2, f1, f2 => Bd_prod w1 w2 (fun u => f1 (Lt.o :: u)) f2
+  | Lt.e :: w1, w2, f1, f2 => by
+    simp only [List.cons_append, Bd, List.length_cons, List.take_succ_cons, List.drop_succ_cons,
+      List.take_left', List.drop_left', edeg]
+    rw [Bd_prod w1 w2 (fun u => f1 (Lt.e :: u)) f2, sg_succ]
+    simp only [sub_mul, neg_smul]
+    abel
+
+/-! The cube diagonal -/
+
+def Dl (F : List Lt → List Lt → E) : List Lt → E
+  | [] => F [] []
+  | Lt.z :: w => Dl (fun u v => F (Lt.z :: u) (Lt.z :: v)) w
+  | Lt.o :: w => Dl (fun u v => F (Lt.o :: u) (Lt.o :: v)) w
+  | Lt.e :: w => Dl (fun u v => F (Lt.e :: u) (Lt.o :: v)) w +
+      Dl (fun u v => sg (edeg u) • F (Lt.z :: u) (Lt.e :: v)) w
+
+lemma Dl_add : ∀ (w : List Lt) (F F' : List Lt → List Lt → E),
+    Dl (fun u v => F u v + F' u v) w = Dl F w + Dl F' w
+  | [], _, _ => rfl
+  | Lt.z :: w, F, F' => Dl_add w _ _
+  | Lt.o :: w, F, F' => Dl_add w _ _
+  | Lt.e :: w, F, F' => by
+    have h1 := Dl_add w (fun u v => F (Lt.e :: u) (Lt.o :: v)) (fun u v => F' (Lt.e :: u) (Lt.o :: v))
+    have h2 := Dl_add w (fun u v => sg (edeg u) • F (Lt.z :: u) (Lt.e :: v))
+      (fun u v => sg (edeg u) • F' (Lt.z :: u) (Lt.e :: v))
+    simp only [Dl, smul_add]
+    rw [h1, h2]; abel
+
+lemma Dl_map (φ : E →+ E) : ∀ (w : List Lt) (F : List Lt → List Lt → E),
+    φ (Dl F w) = Dl (fun u v => φ (F u v)) w
+  | [], _ => rfl
+  | Lt.z :: w, F => Dl_map φ w _
+  | Lt.o :: w, F => Dl_map φ w _
+  | Lt.e :: w, F => by
+    simp only [Dl, map_add]
+    rw [Dl_map φ w, Dl_map φ w]
+    simp only [map_zsmul]
+
+lemma Dl_lmul (a : E) (w : List Lt) (F : List Lt → List Lt → E) :
+    Dl (fun u v => a * F u v) w = a * Dl F w :=
+  (Dl_map (AddMonoidHom.mulLeft a) w F).symm
+
+lemma Dl_rmul (a : E) (w : List Lt) (F : List Lt → List Lt → E) :
+    Dl (fun u v => F u v * a) w = Dl F w * a :=
+  (Dl_map (AddMonoidHom.mulRight a) w F).symm
+
+lemma Dl_smul (c : ℤ) (w : List Lt) (F : List Lt → List Lt → E) :
+    Dl (fun u v => c • F u v) w = c • Dl F w :=
+  (Dl_map (zsmulAddGroupHom c) w F).symm
+
+lemma Dl_neg (w : List Lt) (F : List Lt → List Lt → E) :
+    Dl (fun u v => - F u v) w = - Dl F w := by
+  have := Dl_smul (-1) w F; simpa using this
+
+lemma Dl_sub (w : List Lt) (F F' : List Lt → List Lt → E) :
+    Dl (fun u v => F u v - F' u v) w = Dl F w - Dl F' w := by
+  simp only [sub_eq_add_neg]; rw [Dl_add, Dl_neg]
+
+/-- the cube diagonal is a chain map -/
+lemma Bd_Dl : ∀ (w : List Lt) (F : List Lt → List Lt → E),
+    Bd (Dl F) w = Dl (fun u v => Bd (fun u' => F u' v) u + sg (edeg u) • Bd (fun v' => F u v') v) w
+  | [], _ => by simp [Bd, Dl, edeg, sg_zero]
+  | Lt.z :: w, F => Bd_Dl w _
+  | Lt.o :: w, F => Bd_Dl w _
+  | Lt.e :: w, F => by
+    simp only [Bd, Dl]
+    rw [Bd_add, Bd_Dl w, Bd_Dl w]
+    simp only [← Dl_sub, ← Dl_add]
+    congr 1; funext u v
+    simp only [Bd, edeg]
+    rw [Bd_sgn, Bd_smul, sg_succ]
+    simp only [neg_smul, smul_sub, smul_add, smul_smul, sg_mul_self, one_smul]
+    abel
+
+lemma Dl_ins_z : ∀ (w1 w2 : List Lt) (F : List Lt → List Lt → E),
+    Dl F (w1 ++ Lt.z :: w2) =
+      Dl (fun u v => F (insAt w1.length Lt.z u) (insAt w1.length Lt.z v)) (w1 ++ w2)
+  | [], _, _ => rfl
+  | Lt.z :: w1, w2, F => Dl_ins_z w1 w2 _
+  | Lt.o :: w1, w2, F => Dl_ins_z w1 w2 _
+  | Lt.e :: w1, w2, F => by
+    simp only [List.cons_append, Dl]
+    rw [Dl_ins_z w1 w2, Dl_ins_z w1 w2]
+    simp only [List.length_cons, insAt, edeg_insAt_z]
+
+lemma Dl_ins_o : ∀ (w1 w2 : List Lt) (F : List Lt → List Lt → E),
+    Dl F (w1 ++ Lt.o :: w2) =
+      Dl (fun u1 v1 => Dl (fun u2 v2 => sg (edeg v1 * edeg u2) •
+        F (u1 ++ Lt.o :: u2) (v1 ++ Lt.o :: v2)) w2) w1
+  | [], w2, F => by
+    simp only [List.nil_append, Dl, edeg, zero_mul, sg_zero, one_smul]
+  | Lt.z :: w1, w2, F => Dl_ins_o w1 w2 _
+  | Lt.o :: w1, w2, F => Dl_ins_o w1 w2 _
+  | Lt.e :: w1, w2, F => by
+    simp only [List.cons_append, Dl]
+    rw [Dl_ins_o w1 w2, Dl_ins_o w1 w2]
+    congr 1
+    congr 1; funext u1 v1
+    rw [← Dl_smul]
+    congr 1; funext u2 v2
+    simp only [edeg, edeg_append, smul_smul, List.cons_append]
+    congr 1
+    rw [← sg_add, ← sg_add]
+    unfold sg
+    rw [show edeg u1 + (edeg v1 + 1) * edeg u2 = edeg v1 * edeg u2 + (edeg u1 + edeg u2) by ring]
+
+end ringpart
+
+lemma take_app_cons {α : Type*} (c : α) (t : List α) : ∀ acc : List α,
+    (acc ++ c :: t).take (acc.length + 1) = acc ++ [c]
+  | [] => rfl
+  | a :: acc => by
+    show a :: (acc ++ c :: t).take (acc.length + 1) = _
+    rw [take_app_cons c t acc]; rfl
+
+lemma drop_app_cons {α : Type*} (c : α) (t : List α) : ∀ acc : List α,
+    (acc ++ c :: t).drop (acc.length + 1) = t
+  | [] => rfl
+  | a :: acc => drop_app_cons c t acc
+
+section phpart
+
+variable {E : Type*} [Ring E] {G : Type*} [Monoid G]
+
+def Ph (X : List G → E) : List G → List G → List Lt → E
+  | acc, g, [] => X (acc ++ g)
+  | acc, g, a :: w => match a, g with
+    | Lt.z, c :: h :: t => Ph X acc (c * h :: t) w
+    | Lt.e, c :: t => Ph X (acc ++ [c]) t w
+    | Lt.o, c :: t => X (acc ++ [c]) * Ph X [] t w
+    | _, _ => X (acc ++ g)
+
+def mergeL : ℕ → List G → List G
+  | 0, a :: b :: t => a * b :: t
+  | i + 1, a :: t => a :: mergeL i t
+  | _, l => l
+
+variable (X : List G → E)
+
+lemma Ph_nil (acc g : List G) : Ph X acc g [] = X (acc ++ g) := rfl
+lemma Ph_z (acc : List G) (c h : G) (t : List G) (w : List Lt) :
+    Ph X acc (c :: h :: t) (Lt.z :: w) = Ph X acc (c * h :: t) w := rfl
+lemma Ph_e (acc : List G) (c : G) (t : List G) (w : List Lt) :
+    Ph X acc (c :: t) (Lt.e :: w) = Ph X (acc ++ [c]) t w := rfl
+lemma Ph_o (acc : List G) (c : G) (t : List G) (w : List Lt) :
+    Ph X acc (c :: t) (Lt.o :: w) = X (acc ++ [c]) * Ph X [] t w := rfl
+
+lemma Ph_E : ∀ (k : ℕ) (acc g : List G) (w : List Lt), k ≤ g.length →
+    Ph X acc g (List.replicate k Lt.e ++ w) = Ph X (acc ++ g.take k) (g.drop k) w
+  | 0, acc, g, w, _ => by simp
+  | k + 1, acc, [], w, h => by simp at h
+  | k + 1, acc, c :: t, w, h => by
+    rw [List.replicate_succ, List.cons_append, Ph_e, Ph_E k _ _ _ (by simp at h; omega)]
+    simp
+
+lemma mergeL_app (c h : G) (t : List G) : ∀ acc : List G,
+    mergeL acc.length (acc ++ c :: h :: t) = acc ++ c * h :: t
+  | [] => rfl
+  | a :: acc => by
+    show a :: mergeL acc.length (acc ++ c :: h :: t) = _
+    rw [mergeL_app c h t acc]; rfl
+
+lemma Ph_Z : ∀ (i : ℕ) (acc g : List G) (u : List Lt), u.length + 2 = g.length → i ≤ u.length →
+    Ph X acc g (insAt i Lt.z u) = Ph X acc (mergeL i g) u
+  | 0, acc, c :: h :: t, u, _, _ => rfl
+  | 0, acc, [], u, h1, _ => by simp at h1
+  | 0, acc, [_], u, h1, _ => by simp at h1
+  | i + 1, acc, g, [], _, h2 => by simp at h2
+  | i + 1, acc, [], b :: u, h1, _ => by simp at h1
+  | i + 1, acc, a :: g, b :: u, h1, h2 => by
+    simp only [List.length_cons] at h1 h2
+    cases b with
+    | e =>
+      show Ph X acc (a :: g) (Lt.e :: insAt i Lt.z u) = Ph X acc (a :: mergeL i g) (Lt.e :: u)
+      rw [Ph_e, Ph_e, Ph_Z i _ _ _ (by omega) (by omega)]
+    | o =>
+      show Ph X acc (a :: g) (Lt.o :: insAt i Lt.z u) = Ph X acc (a :: mergeL i g) (Lt.o :: u)
+      rw [Ph_o, Ph_o, Ph_Z i _ _ _ (by omega) (by omega)]
+    | z =>
+      show Ph X acc (a :: g) (Lt.z :: insAt i Lt.z u) = Ph X acc (a :: mergeL i g) (Lt.z :: u)
+      match g, i with
+      | [], _ => simp at h1
+      | [_], _ => simp at h1 <;> omega
+      | a2 :: h :: t, 0 =>
+        show Ph X acc (a :: a2 :: h :: t) (Lt.z :: insAt 0 Lt.z u) =
+          Ph X acc (a :: a2 * h :: t) (Lt.z :: u)
+        rw [Ph_z, Ph_z, Ph_Z 0 _ _ _ (by simp at h1 ⊢; omega) (by omega)]
+        show Ph X acc (a * a2 * h :: t) u = Ph X acc (a * (a2 * h) :: t) u
+        rw [mul_assoc]
+      | a2 :: h :: t, j + 1 =>
+        show Ph X acc (a :: a2 :: h :: t) (Lt.z :: insAt (j + 1) Lt.z u) =
+          Ph X acc (a :: a2 :: mergeL j (h :: t)) (Lt.z :: u)
+        rw [Ph_z, Ph_z, Ph_Z (j + 1) _ _ _ (by simp at h1 ⊢; omega) (by omega)]
+        rfl
+
+lemma Ph_O : ∀ (i : ℕ) (acc g : List G) (u : List Lt), u.length + 2 = g.length → i ≤ u.length →
+    Ph X acc g (insAt i Lt.o u) =
+      Ph X acc (g.take (i + 1)) (u.take i) * Ph X [] (g.drop (i + 1)) (u.drop i)
+  | 0, acc, c :: t, u, _, _ => rfl
+  | 0, acc, [], u, h1, _ => by simp at h1
+  | i + 1, acc, g, [], _, h2 => by simp at h2
+  | i + 1, acc, [], b :: u, h1, _ => by simp at h1
+  | i + 1, acc, a :: g, b :: u, h1, h2 => by
+    simp only [List.length_cons] at h1 h2
+    cases b with
+    | e =>
+      show Ph X acc (a :: g) (Lt.e :: insAt i Lt.o u) =
+        Ph X acc (a :: g.take (i + 1)) (Lt.e :: u.take i) * Ph X [] (g.drop (i + 1)) (u.drop i)
+      rw [Ph_e, Ph_e, Ph_O i _ _ _ (by omega) (by omega)]
+    | o =>
+      show Ph X acc (a :: g) (Lt.o :: insAt i Lt.o u) =
+        Ph X acc (a :: g.take (i + 1)) (Lt.o :: u.take i) * Ph X [] (g.drop (i + 1)) (u.drop i)
+      rw [Ph_o, Ph_o, Ph_O i _ _ _ (by omega) (by omega), mul_assoc]
+    | z =>
+      match g with
+      | [] => simp at h1
+      | a2 :: g =>
+        show Ph X acc (a :: a2 :: g) (Lt.z :: insAt i Lt.o u) =
+          Ph X acc (a :: a2 :: g.take i) (Lt.z :: u.take i) * Ph X [] (g.drop i) (u.drop i)
+        rw [Ph_z, Ph_z, Ph_O i _ _ _ (by simp at h1 ⊢; omega) (by omega)]
+        rfl
+
+lemma Ph_sigma (σ : E →+* E) (hσ : ∀ l : List G, l ≠ [] → σ (X l) = sg (l.length - 1) • X l) :
+    ∀ (w : List Lt) (acc g : List G), g.length = w.length + 1 →
+    σ (Ph X acc g w) = sg (acc.length + edeg w) • Ph X acc g w
+  | [], acc, g, _ => by
+    rw [Ph_nil, hσ _ (List.ne_nil_of_length_pos (by simp at *; omega))]
+    simp only [List.length_append, edeg, add_zero]; congr 2; simp at *; omega
+  | Lt.z :: w, acc, [], h => by simp at h
+  | Lt.z :: w, acc, [_], h => by simp at h
+  | Lt.z :: w, acc, c :: h :: t, hl => by
+    rw [Ph_z, Ph_sigma σ hσ w _ _ (by simp at hl ⊢; omega)]; rfl
+  | Lt.e :: w, acc, [], h => by simp at h
+  | Lt.e :: w, acc, c :: t, hl => by
+    rw [Ph_e, Ph_sigma σ hσ w _ _ (by simp at hl ⊢; omega)]
+    simp only [List.length_append, List.length_cons, List.length_nil, edeg]; congr 2; omega
+  | Lt.o :: w, acc, [], h => by simp at h
+  | Lt.o :: w, acc, c :: t, hl => by
+    rw [Ph_o, map_mul, Ph_sigma σ hσ w _ _ (by simp at hl ⊢; omega), hσ _ (by simp)]
+    simp only [List.length_append, List.length_cons, List.length_nil, edeg, smul_mul_smul,
+      ← sg_add]
+    congr 2; omega
+
+lemma Ph_comm (y : E) (dy : ℕ) (hy : ∀ l : List G, l ≠ [] → y * X l = sg (dy * (l.length - 1)) • (X l * y)) :
+    ∀ (w : List Lt) (acc g : List G), g.length = w.length + 1 →
+    y * Ph X acc g w = sg (dy * (acc.length + edeg w)) • (Ph X acc g w * y)
+  | [], acc, g, _ => by
+    rw [Ph_nil, hy _ (List.ne_nil_of_length_pos (by simp at *; omega))]
+    simp only [List.length_append, edeg, add_zero]; congr 3; simp at *; omega
+  | Lt.z :: w, acc, [], h => by simp at h
+  | Lt.z :: w, acc, [_], h => by simp at h
+  | Lt.z :: w, acc, c :: h :: t, hl => by
+    rw [Ph_z, Ph_comm y dy hy w _ _ (by simp at hl ⊢; omega)]; rfl
+  | Lt.e :: w, acc, [], h => by simp at h
+  | Lt.e :: w, acc, c :: t, hl => by
+    rw [Ph_e, Ph_comm y dy hy w _ _ (by simp at hl ⊢; omega)]
+    simp only [List.length_append, List.length_cons, List.length_nil, edeg]; congr 3; omega
+  | Lt.o :: w, acc, [], h => by simp at h
+  | Lt.o :: w, acc, c :: t, hl => by
+    rw [Ph_o, ← mul_assoc, hy _ (by simp), smul_mul_assoc, mul_assoc,
+      Ph_comm y dy hy w _ _ (by simp at hl ⊢; omega), mul_smul_comm, smul_smul, ← sg_add, ← mul_assoc]
+    simp only [List.length_append, List.length_cons, List.length_nil, edeg]
+    congr 2; rw [← mul_add]; congr 1; omega
+
+lemma Ph_D (σ : E →+* E) (D : E →+ E) (hD : ∀ x y : E, D (x * y) = D x * y + σ x * D y)
+    (hσ : ∀ l : List G, l ≠ [] → σ (X l) = sg (l.length - 1) • X l)
+    (hXD : ∀ l : List G, l ≠ [] → D (X l) = Bd (Ph X [] l) (List.replicate (l.length - 1) Lt.e)) :
+    ∀ (w : List Lt) (acc g : List G), g.length = w.length + 1 →
+    D (Ph X acc g w) = Bd (Ph X [] (acc ++ g)) (List.replicate acc.length Lt.e ++ w)
+  | [], acc, g, hl => by
+    rw [Ph_nil, hXD _ (List.ne_nil_of_length_pos (by simp at *; omega)), List.append_nil]
+    congr 2; simp at hl ⊢; omega
+  | Lt.z :: w, acc, [], h => by simp at h
+  | Lt.z :: w, acc, [_], h => by simp at h
+  | Lt.z :: w, acc, c :: h :: t, hl => by
+    simp only [List.length_cons] at hl
+    rw [Ph_z, Ph_D σ D hD hσ hXD w _ _ (by simp; omega), Bd_ins_z, List.length_replicate]
+    apply Bd_congr
+    intro u hu
+    simp only [List.length_append, List.length_replicate] at hu
+    rw [Ph_Z X acc.length [] (acc ++ c :: h :: t) u (by simp; omega) (by omega), mergeL_app]
+  | Lt.e :: w, acc, [], h => by simp at h
+  | Lt.e :: w, acc, c :: t, hl => by
+    rw [Ph_e, Ph_D σ D hD hσ hXD w _ _ (by simp at hl ⊢; omega)]
+    simp only [List.append_assoc, List.length_append, List.length_cons, List.length_nil,
+      List.replicate_succ', List.singleton_append, List.cons_append, List.nil_append]
+  | Lt.o :: w, acc, [], h => by simp at h
+  | Lt.o :: w, acc, c :: t, hl => by
+    simp only [List.length_cons] at hl
+    rw [Ph_o, hD, Ph_D σ D hD hσ hXD w _ _ (by omega), hXD _ (by simp), hσ _ (by simp),
+      Bd_ins_o, List.length_replicate]
+    have hcg : ∀ u : List Lt, u.length = (List.replicate acc.length Lt.e ++ w).length →
+        Ph X [] (acc ++ c :: t) (insAt acc.length Lt.o u) =
+          Ph X [] (acc ++ [c]) (u.take (List.replicate acc.length Lt.e).length) *
+            Ph X [] t (u.drop (List.replicate acc.length Lt.e).length) := by
+      intro u hu
+      simp only [List.length_append, List.length_replicate] at hu ⊢
+      rw [Ph_O X acc.length [] (acc ++ c :: t) u (by simp; omega) (by omega)]
+      congr 2
+      · exact take_app_cons c t acc
+      · exact drop_app_cons c t acc
+    rw [Bd_congr _ _ _ hcg, Bd_prod, edeg_rep]
+    have hE : Ph X [] (acc ++ [c]) (List.replicate acc.length Lt.e) = X (acc ++ [c]) := by
+      have := Ph_E X acc.length [] (acc ++ [c]) [] (by simp)
+      rw [List.append_nil] at this; rw [this]
+      simp [Ph_nil]
+    rw [hE]
+    simp only [List.length_append, List.length_cons, List.length_nil, List.nil_append,
+      List.replicate_zero, List.append_nil, add_tsub_cancel_right, smul_mul_assoc]
+
+end phpart
+
+lemma Dl_congr {E : Type*} [Ring E] : ∀ (w : List Lt) (F F' : List Lt → List Lt → E),
+    (∀ u v, u.length = w.length → v.length = w.length → F u v = F' u v) → Dl F w = Dl F' w
+  | [], _, _, h => h [] [] rfl rfl
+  | Lt.z :: w, F, F', h => Dl_congr w _ _ (fun u v hu hv => h _ _ (by simp [hu]) (by simp [hv]))
+  | Lt.o :: w, F, F', h => Dl_congr w _ _ (fun u v hu hv => h _ _ (by simp [hu]) (by simp [hv]))
+  | Lt.e :: w, F, F', h => by
+    simp only [Dl]
+    rw [Dl_congr w _ _ (fun u v hu hv => h _ _ (by simp [hu]) (by simp [hv])),
+      Dl_congr w (fun u v => sg (edeg u) • F (Lt.z :: u) (Lt.e :: v)) _
+        (fun u v hu hv => by rw [h _ _ (by simp [hu]) (by simp [hv])])]
+
+lemma Bd_rep_congr {E : Type*} [Ring E] : ∀ (n : ℕ) (f f' : List Lt → E),
+    (∀ i m, i + m + 1 = n →
+      f (List.replicate i Lt.e ++ Lt.z :: List.replicate m Lt.e) =
+        f' (List.replicate i Lt.e ++ Lt.z :: List.replicate m Lt.e) ∧
+      f (List.replicate i Lt.e ++ Lt.o :: List.replicate m Lt.e) =
+        f' (List.replicate i Lt.e ++ Lt.o :: List.replicate m Lt.e)) →
+    Bd f (List.replicate n Lt.e) = Bd f' (List.replicate n Lt.e)
+  | 0, _, _, _ => rfl
+  | n + 1, f, f', h => by
+    rw [List.replicate_succ]
+    simp only [Bd]
+    have h0 := h 0 n (by omega)
+    simp only [List.replicate_zero, List.nil_append] at h0
+    rw [h0.1, h0.2,
+      Bd_rep_congr n (fun u => f (Lt.e :: u)) (fun u => f' (Lt.e :: u))
+        (fun i m him => h (i + 1) m (by omega))]
+
+lemma length_mergeL {G : Type*} [Monoid G] : ∀ (i : ℕ) (g : List G), i + 2 ≤ g.length →
+    (mergeL i g).length + 1 = g.length
+  | 0, a :: b :: t, _ => rfl
+  | 0, [], h => by simp at h
+  | 0, [_], h => by simp at h
+  | i + 1, [], h => by simp at h
+  | i + 1, a :: t, h => by
+    show (mergeL i t).length + 1 + 1 = t.length + 1
+    rw [length_mergeL i t (by simp at h; omega)]
+
+section hrpart
+
+variable {E : Type*} [Ring E] {G : Type*} [Monoid G]
+
+def Hr (X Y : List G → E) (g : List G) : E :=
+  Dl (fun u v => Ph X [] g u * Ph Y [] g v) (List.replicate (g.length - 1) Lt.e)
+
+variable (X Y : List G → E) (σ : E →+* E) (D : E →+ E)
+  (hD : ∀ x y : E, D (x * y) = D x * y + σ x * D y)
+  (hσX : ∀ l : List G, l ≠ [] → σ (X l) = sg (l.length - 1) • X l)
+  (hσY : ∀ l : List G, l ≠ [] → σ (Y l) = sg (l.length - 1) • Y l)
+  (hXD : ∀ l : List G, l ≠ [] → D (X l) = Bd (Ph X [] l) (List.replicate (l.length - 1) Lt.e))
+  (hYD : ∀ l : List G, l ≠ [] → D (Y l) = Bd (Ph Y [] l) (List.replicate (l.length - 1) Lt.e))
+  (hcomm : ∀ l l' : List G, l ≠ [] → l' ≠ [] →
+    Y l' * X l = sg ((l'.length - 1) * (l.length - 1)) • (X l * Y l'))
+
+lemma Hr_eq (g : List G) (n : ℕ) (h : g.length = n + 1) :
+    Hr X Y g = Dl (fun u v => Ph X [] g u * Ph Y [] g v) (List.replicate n Lt.e) := by
+  unfold Hr; rw [h]; rfl
+
+lemma Ph_rep (Z : List G → E) (g : List G) (n : ℕ) (h : g.length = n + 1) :
+    Ph Z [] g (List.replicate n Lt.e) = Z g := by
+  have := Ph_E Z n [] g [] (by omega)
+  rw [List.append_nil] at this
+  rw [this, Ph_nil, List.nil_append, List.take_append_drop]
+
+include hcomm in
+lemma comm_PhY_X (l : List G) (hl : l ≠ []) (v : List Lt) (g : List G) (hg : g.length = v.length + 1) :
+    Ph Y [] g v * X l = sg (edeg v * (l.length - 1)) • (X l * Ph Y [] g v) := by
+  have key := Ph_comm Y (X l) (l.length - 1) (fun l' hl' => by
+    rw [hcomm l l' hl hl', smul_smul, ← sg_add, sg_comm_sq, one_smul]) v [] g hg
+  simp only [List.length_nil, zero_add] at key
+  rw [key, smul_smul, ← sg_add, sg_comm_sq, one_smul]
+
+include hcomm in
+lemma comm_PhY_PhX (u v : List Lt) (g g' : List G) (hg : g.length = v.length + 1)
+    (hg' : g'.length = u.length + 1) :
+    Ph Y [] g v * Ph X [] g' u = sg (edeg v * edeg u) • (Ph X [] g' u * Ph Y [] g v) := by
+  have := Ph_comm X (Ph Y [] g v) (edeg v) (fun l hl => comm_PhY_X X Y hcomm l hl v g hg) u [] g' hg'
+  simpa using this
+
+include hD hσX hσY hXD hYD hcomm in
+theorem Hr_D (g : List G) (n : ℕ) (hg : g.length = n + 1) :
+    D (Hr X Y g) = Bd (Ph (Hr X Y) [] g) (List.replicate n Lt.e) := by
+  rw [Hr_eq X Y g n hg, Dl_map]
+  have step1 : Dl (fun u v => D (Ph X [] g u * Ph Y [] g v)) (List.replicate n Lt.e) =
+      Dl (fun u v => Bd (fun u' => Ph X [] g u' * Ph Y [] g v) u +
+        sg (edeg u) • Bd (fun v' => Ph X [] g u * Ph Y [] g v') v) (List.replicate n Lt.e) := by
+    apply Dl_congr
+    intro u v hu hv
+    simp only [List.length_replicate] at hu hv
+    rw [hD, Ph_D X σ D hD hσX hXD u [] g (by omega), Ph_D Y σ D hD hσY hYD v [] g (by omega),
+      Ph_sigma X σ hσX u [] g (by omega), Bd_rmul, Bd_lmul]
+    simp only [List.nil_append, List.replicate_zero, List.length_nil, zero_add, smul_mul_assoc]
+  rw [step1, ← Bd_Dl]
+  apply Bd_rep_congr
+  intro i m him
+  have hins : ∀ a : Lt, List.replicate i Lt.e ++ a :: List.replicate m Lt.e =
+      insAt i a (List.replicate (i + m) Lt.e) := by
+    intro a
+    have := insAt_append a (List.replicate i Lt.e) (List.replicate m Lt.e)
+    rw [List.length_replicate] at this
+    rw [List.replicate_add, this]
+  have hinsu : ∀ (a : Lt) (u1 u2 : List Lt), u1 ++ a :: u2 = insAt u1.length a (u1 ++ u2) :=
+    fun a u1 u2 => (insAt_append a u1 u2).symm
+  constructor
+  · have hmL := length_mergeL i g (by omega)
+    rw [Dl_ins_z, List.length_replicate, ← List.replicate_add, hins,
+      Ph_Z (Hr X Y) i [] g (List.replicate (i + m) Lt.e) (by simp; omega) (by simp),
+      Ph_rep _ _ (i + m) (by omega), Hr_eq X Y _ (i + m) (by omega)]
+    apply Dl_congr
+    intro u v hu hv
+    simp only [List.length_replicate] at hu hv
+    rw [Ph_Z X i [] g u (by omega) (by omega), Ph_Z Y i [] g v (by omega) (by omega)]
+  · rw [Dl_ins_o, hins, Ph_O (Hr X Y) i [] g (List.replicate (i + m) Lt.e) (by simp; omega) (by simp),
+      List.take_replicate, List.drop_replicate, min_eq_left (by omega), Nat.add_sub_cancel_left]
+    have hl1 : (g.take (i + 1)).length = i + 1 := by simp; omega
+    have hl2 : (g.drop (i + 1)).length = m + 1 := by simp; omega
+    rw [Ph_rep _ _ i hl1, Ph_rep _ _ m hl2, Hr_eq X Y _ i hl1, Hr_eq X Y _ m hl2, ← Dl_rmul]
+    apply Dl_congr
+    intro u1 v1 hu1 hv1
+    simp only [List.length_replicate] at hu1 hv1
+    rw [← Dl_lmul]
+    apply Dl_congr
+    intro u2 v2 hu2 hv2
+    simp only [List.length_replicate] at hu2 hv2
+    rw [hinsu Lt.o u1 u2, hinsu Lt.o v1 v2,
+      Ph_O X u1.length [] g (u1 ++ u2) (by simp; omega) (by simp),
+      Ph_O Y v1.length [] g (v1 ++ v2) (by simp; omega) (by simp),
+      List.take_left' rfl, List.drop_left' rfl, List.take_left' rfl, List.drop_left' rfl, hu1, hv1]
+    have hc := comm_PhY_PhX X Y hcomm u2 v1 (g.take (i + 1)) (g.drop (i + 1)) (by omega) (by omega)
+    rw [mul_assoc, ← mul_assoc (Ph X [] (g.drop (i + 1)) u2)]
+    have hc' : Ph X [] (g.drop (i + 1)) u2 * Ph Y [] (g.take (i + 1)) v1 =
+        sg (edeg v1 * edeg u2) • (Ph Y [] (g.take (i + 1)) v1 * Ph X [] (g.drop (i + 1)) u2) := by
+      rw [hc, smul_smul, sg_mul_self, one_smul]
+    rw [hc', smul_mul_assoc, mul_smul_comm, smul_smul, sg_mul_self, one_smul]
+    simp only [mul_assoc]
+
+end hrpart
+
+end OMAh390
+
+namespace OMAh390
 open OMA.S_mo_390211
 
-namespace OMA.P_mo_390211
+lemma signPow_eq (n : ℕ) : signPow n = sg n := by
+  unfold signPow sg
+  rcases Nat.even_or_odd n with h | h
+  · rw [if_pos (Nat.even_iff.mp h), h.neg_one_pow]
+  · rw [if_neg (by have := Nat.odd_iff.mp h; omega), h.neg_one_pow]
 
-/-!
-# Proof of mo-390211: Homotopy Coherent G-Action on Tensor Product of Complexes
+section gen
+variable {k : Type} [CommRing k] (C : NonNegChainComplex k)
 
-We construct the induced homotopy coherent G-action on C₁ ⊗_k C₂ via the Serre cubical diagonal:
-for each n >= 0 and g : Fin (n + 1) -> G,
-  H_n(g) = sum_{b : Fin n -> Bool} (-1)^{inv(b)} L(b, g) ⊗ R(b, g)
-where L(b, g) merges consecutive group elements at positions with b_i = false, and R(b, g)
-splits into a composition of blocks at positions with b_i = true.
--/
+abbrev Vt := ∀ m : ℕ, C.obj m
+abbrev EC := Module.End k (Vt C)
 
--- ============================================================================
--- Section 1: Basic EndMap, signPow, castObj, and diffEnd algebra
--- ============================================================================
+lemma castObj_self {a : ℕ} (h : a = a) (v : C.obj a) : castObj C h v = v := rfl
 
-private theorem signPow_zero : signPow 0 = 1 := rfl
-
-private theorem signPow_succ (n : Nat) : signPow (n + 1) = -signPow n := by
-  unfold signPow; omega
-
-private theorem signPow_add (a b : Nat) : signPow (a + b) = signPow a * signPow b := by
-  unfold signPow; split_ifs <;> omega
-
-private theorem signPow_mul_self (a : Nat) : signPow a * signPow a = 1 := by
-  unfold signPow; split_ifs <;> decide
-
-private theorem signPow_mod_two {a b : Nat} (h : a % 2 = b % 2) : signPow a = signPow b := by
-  unfold signPow; rw [h]
-
-private theorem castObj_refl {k : Type} [CommRing k] (C : NonNegChainComplex k) (m : Nat)
-    (x : C.obj m) : castObj C rfl x = x := rfl
-
-private theorem castObj_trans {k : Type} [CommRing k] (C : NonNegChainComplex k) {a b c : Nat}
-    (h1 : a = b) (h2 : b = c) (x : C.obj a) :
-    castObj C h2 (castObj C h1 x) = castObj C (h1.trans h2) x := by
+lemma castObj_trans {a b c : ℕ} (h1 : a = b) (h2 : b = c) (v : C.obj a) :
+    castObj C h2 (castObj C h1 v) = castObj C (h1.trans h2) v := by
   subst h1; subst h2; rfl
 
-private theorem castObj_d {k : Type} [CommRing k] (C : NonNegChainComplex k) {a b : Nat}
-    (h1 : a = b) (h2 : a + 1 = b + 1) (x : C.obj (a + 1)) :
-    castObj C h1 (C.d a x) = C.d b (castObj C h2 x) := by
-  subst h1; rfl
+lemma castObj_dep {r : ℕ} (f : EndMap C r) (x : Vt C) {a b j : ℕ} (hab : a = b)
+    (h1 : a + r = j) (h2 : b + r = j) :
+    castObj C h1 (f a (x a)) = castObj C h2 (f b (x b)) := by
+  subst hab; rfl
 
-private theorem endMap_ext {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    {f g : EndMap C r} (h : ∀ m x, f m x = g m x) : f = g := by
-  funext m; ext x; exact h m x
+def iotaF {r : ℕ} (f : EndMap C r) (x : Vt C) (j : ℕ) : C.obj j :=
+  if h : r ≤ j then castObj C (Nat.sub_add_cancel h) (f (j - r) (x (j - r))) else 0
 
-private theorem zeroEnd_apply {k : Type} [CommRing k] (C : NonNegChainComplex k) (r m : Nat)
-    (x : C.obj m) : zeroEnd C r m x = 0 := rfl
+def iota {r : ℕ} (f : EndMap C r) : EC C where
+  toFun x j := iotaF C f x j
+  map_add' x y := by
+    funext j; simp only [iotaF, Pi.add_apply]; split_ifs <;> simp [map_add]
+  map_smul' c x := by
+    funext j; simp only [iotaF, Pi.smul_apply, RingHom.id_apply]; split_ifs <;> simp [map_smul]
 
-private theorem addEnd_apply {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (f g : EndMap C r) (m : Nat) (x : C.obj m) : addEnd f g m x = f m x + g m x := rfl
+lemma iota_apply_eq {r : ℕ} (f : EndMap C r) (x : Vt C) (m j : ℕ) (h : m + r = j) :
+    iota C f x j = castObj C h (f m (x m)) := by
+  show iotaF C f x j = _
+  unfold iotaF
+  rw [dif_pos (by omega)]
+  exact castObj_dep C f x (by omega) _ _
 
-private theorem negEnd_apply {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (f : EndMap C r) (m : Nat) (x : C.obj m) : negEnd f m x = -(f m x) := rfl
+lemma iota_apply_lt {r : ℕ} (f : EndMap C r) (x : Vt C) (j : ℕ) (h : j < r) :
+    iota C f x j = 0 := by
+  show iotaF C f x j = _
+  unfold iotaF
+  rw [dif_neg (by omega)]
 
-private theorem subEnd_apply {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (f g : EndMap C r) (m : Nat) (x : C.obj m) : subEnd f g m x = f m x - g m x := by
-  change f m x + -(g m x) = f m x - g m x
-  rw [sub_eq_add_neg]
+lemma iota_apply_add {r : ℕ} (f : EndMap C r) (x : Vt C) (m : ℕ) :
+    iota C f x (m + r) = f m (x m) := iota_apply_eq C f x m _ rfl
 
-private theorem zsmulEnd_apply {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (c : Int) (f : EndMap C r) (m : Nat) (x : C.obj m) : zsmulEnd c f m x = c • f m x := rfl
+lemma ext_deg (r : ℕ) (F G : EC C) (hlt : ∀ x j, j < r → F x j = G x j)
+    (hge : ∀ x m, F x (m + r) = G x (m + r)) : F = G := by
+  apply LinearMap.ext; intro x; funext j
+  by_cases h : j < r
+  · exact hlt x j h
+  · obtain ⟨m, rfl⟩ : ∃ m, j = m + r := ⟨j - r, by omega⟩
+    exact hge x m
 
-private theorem idEnd_apply {k : Type} [CommRing k] (C : NonNegChainComplex k) (m : Nat)
-    (x : C.obj m) : idEnd C m x = x := rfl
+lemma iota_comp {r s : ℕ} (f : EndMap C r) (g : EndMap C s) :
+    iota C (compEnd f g) = iota C f * iota C g := by
+  apply ext_deg C (r + s)
+  · intro x j hj
+    rw [iota_apply_lt C _ x j hj, Module.End.mul_apply]
+    by_cases h : j < r
+    · rw [iota_apply_lt C _ _ j h]
+    · rw [iota_apply_eq C f _ (j - r) j (by omega), iota_apply_lt C g x (j - r) (by omega), map_zero,
+        map_zero]
+  · intro x m
+    rw [iota_apply_add, Module.End.mul_apply, iota_apply_eq C f _ (m + s) _ (by omega),
+      iota_apply_add]
+    simp only [compEnd, LinearMap.comp_apply, LinearEquiv.coe_coe]
 
-private theorem compEnd_apply {k : Type} [CommRing k] {C : NonNegChainComplex k} {r s : Nat}
-    (f : EndMap C r) (g : EndMap C s) (m : Nat) (x : C.obj m) :
-    compEnd f g m x = castObj C (by omega : (m + s) + r = m + (r + s)) (f (m + s) (g m x)) := rfl
+/-- the additive version -/
+def iotaH (r : ℕ) : (∀ m : ℕ, C.obj m →ₗ[k] C.obj (m + r)) →+ EC C where
+  toFun f := iota C (r := r) f
+  map_zero' := by
+    apply LinearMap.ext; intro x; funext j
+    show iotaF C _ x j = 0
+    unfold iotaF; split_ifs
+    · simp only [Pi.zero_apply, LinearMap.zero_apply, map_zero]
+    · rfl
+  map_add' f g := by
+    apply LinearMap.ext; intro x; funext j
+    show iotaF C _ x j = iotaF C _ x j + iotaF C _ x j
+    unfold iotaF; split_ifs
+    · simp only [Pi.add_apply, LinearMap.add_apply, map_add]
+    · simp
 
-private theorem castEnd_rfl {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (f : EndMap C r) : castEnd rfl f = f := rfl
+lemma iota_zero (r : ℕ) : iota C (zeroEnd C r) = 0 := (iotaH C r).map_zero
 
-private theorem castEnd_trans {k : Type} [CommRing k] {C : NonNegChainComplex k} {r₁ r₂ r₃ : Nat}
-    (h1 : r₁ = r₂) (h2 : r₂ = r₃) (f : EndMap C r₁) :
-    castEnd h2 (castEnd h1 f) = castEnd (h1.trans h2) f := by
-  subst h1; subst h2; rfl
+lemma iota_add {r : ℕ} (f g : EndMap C r) : iota C (addEnd f g) = iota C f + iota C g :=
+  (iotaH C r).map_add f g
 
-private theorem castEnd_apply {k : Type} [CommRing k] {C : NonNegChainComplex k} {r₁ r₂ : Nat}
-    (h : r₁ = r₂) (f : EndMap C r₁) (m : Nat) (x : C.obj m) :
-    castEnd h f m x = castObj C (by omega : m + r₁ = m + r₂) (f m x) := by
+lemma iota_neg {r : ℕ} (f : EndMap C r) : iota C (negEnd f) = - iota C f :=
+  (iotaH C r).map_neg f
+
+lemma iota_sub {r : ℕ} (f g : EndMap C r) : iota C (subEnd f g) = iota C f - iota C g := by
+  unfold subEnd; rw [iota_add, iota_neg, sub_eq_add_neg]
+
+lemma iota_zsmul {r : ℕ} (c : ℤ) (f : EndMap C r) : iota C (zsmulEnd c f) = c • iota C f :=
+  map_zsmul (iotaH C r) c (show ∀ m : ℕ, C.obj m →ₗ[k] C.obj (m + r) from f)
+
+lemma iota_cast {r₁ r₂ : ℕ} (h : r₁ = r₂) (f : EndMap C r₁) : iota C (castEnd h f) = iota C f := by
   subst h; rfl
 
-private theorem addEnd_zero_left {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (f : EndMap C r) : addEnd (zeroEnd C r) f = f :=
-  endMap_ext fun m x => zero_add (f m x)
+lemma iota_sumFin {r : ℕ} : ∀ (n : ℕ) (F : Fin n → EndMap C r),
+    iota C (sumFinEnd n F) = ∑ i, iota C (F i)
+  | 0, F => by
+    show iota C (zeroEnd C r) = _
+    rw [iota_zero, Fin.sum_univ_zero]
+  | n + 1, F => by
+    rw [sumFinEnd, iota_add, iota_sumFin n, Fin.sum_univ_succ]
 
-private theorem addEnd_zero_right {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (f : EndMap C r) : addEnd f (zeroEnd C r) = f :=
-  endMap_ext fun m x => add_zero (f m x)
+lemma iota_id : iota C (idEnd C) = 1 := by
+  apply LinearMap.ext; intro x; funext j
+  rw [iota_apply_eq C _ x j j rfl]; rfl
 
-private theorem addEnd_comm {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (f g : EndMap C r) : addEnd f g = addEnd g f :=
-  endMap_ext fun m x => add_comm (f m x) (g m x)
+lemma iota_inj {r : ℕ} (f g : EndMap C r) (h : iota C f = iota C g) : f = g := by
+  funext m; apply LinearMap.ext; intro x
+  have := congrFun (LinearMap.congr_fun h (Pi.single m x)) (m + r)
+  rw [iota_apply_add, iota_apply_add, Pi.single_eq_same] at this
+  exact this
 
-private theorem addEnd_assoc {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (f g h : EndMap C r) : addEnd (addEnd f g) h = addEnd f (addEnd g h) :=
-  endMap_ext fun m x => add_assoc (f m x) (g m x) (h m x)
+def piE (n : ℕ) (F : EC C) : EndMap C n :=
+  fun m => (LinearMap.proj (m + n)) ∘ₗ F ∘ₗ (LinearMap.single k (fun j => C.obj j) m)
 
-private theorem addEnd_neg_cancel {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (f : EndMap C r) : addEnd f (negEnd f) = zeroEnd C r :=
-  endMap_ext fun m x => add_neg_cancel (f m x)
+lemma piE_iota {n : ℕ} (f : EndMap C n) : piE C n (iota C f) = f := by
+  funext m; apply LinearMap.ext; intro x
+  simp only [piE, LinearMap.comp_apply, LinearMap.proj_apply, LinearMap.coe_single]
+  rw [iota_apply_add, Pi.single_eq_same]
 
-private theorem zsmulEnd_one {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (f : EndMap C r) : zsmulEnd 1 f = f :=
-  endMap_ext fun m x => one_zsmul (f m x)
+/-! grading operator, differential -/
 
-private theorem zsmulEnd_neg_one {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (f : EndMap C r) : zsmulEnd (-1) f = negEnd f :=
-  endMap_ext fun m x => neg_one_zsmul (f m x)
+def Pm : EC C where
+  toFun x j := (sg j : ℤ) • x j
+  map_add' x y := by funext j; simp [smul_add]
+  map_smul' c x := by
+    funext j
+    show (sg j : ℤ) • (c • x j) = c • ((sg j : ℤ) • x j)
+    rw [smul_comm]
 
-private theorem zsmulEnd_zero {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (c : Int) : zsmulEnd c (zeroEnd C r) = zeroEnd C r :=
-  endMap_ext fun _ _ => smul_zero c
+lemma Pm_sq : Pm C * Pm C = 1 := by
+  apply LinearMap.ext; intro x; funext j
+  show (sg j : ℤ) • ((sg j : ℤ) • x j) = x j
+  rw [smul_smul, sg_mul_self, one_smul]
 
-private theorem zsmulEnd_zsmulEnd {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (a b : Int) (f : EndMap C r) : zsmulEnd a (zsmulEnd b f) = zsmulEnd (a * b) f :=
-  endMap_ext fun m x => (mul_zsmul (f m x) a b).symm
+def sig : EC C →+* EC C where
+  toFun F := Pm C * F * Pm C
+  map_one' := by rw [mul_one, Pm_sq]
+  map_mul' F G := by
+    show Pm C * (F * G) * Pm C = Pm C * F * Pm C * (Pm C * G * Pm C)
+    have := Pm_sq C
+    calc Pm C * (F * G) * Pm C = Pm C * F * (Pm C * Pm C) * G * Pm C := by
+          rw [this]; simp only [mul_one, mul_assoc]
+      _ = _ := by simp only [mul_assoc]
+  map_zero' := by simp
+  map_add' F G := by simp [mul_add, add_mul]
 
-private theorem zsmulEnd_addEnd {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (c : Int) (f g : EndMap C r) : zsmulEnd c (addEnd f g) = addEnd (zsmulEnd c f) (zsmulEnd c g) :=
-  endMap_ext fun m x => smul_add c (f m x) (g m x)
+def dC : EC C where
+  toFun x j := C.d j (x (j + 1))
+  map_add' x y := by funext j; simp
+  map_smul' c x := by funext j; simp
 
-private theorem zsmulEnd_subEnd {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (c : Int) (f g : EndMap C r) : zsmulEnd c (subEnd f g) = subEnd (zsmulEnd c f) (zsmulEnd c g) :=
-  endMap_ext fun m x => by simp only [zsmulEnd_apply, subEnd_apply, smul_sub]
+def Dm : EC C →+ EC C where
+  toFun F := dC C * F - sig C F * dC C
+  map_zero' := by simp
+  map_add' F G := by simp only [map_add, mul_add, add_mul]; abel
 
-private theorem castEnd_zero {k : Type} [CommRing k] {C : NonNegChainComplex k} {r₁ r₂ : Nat}
-    (h : r₁ = r₂) : castEnd h (zeroEnd C r₁) = zeroEnd C r₂ := by
-  subst h; rfl
+lemma Dm_apply (F : EC C) : Dm C F = dC C * F - sig C F * dC C := rfl
 
-private theorem castEnd_addEnd {k : Type} [CommRing k] {C : NonNegChainComplex k} {r₁ r₂ : Nat}
-    (h : r₁ = r₂) (f g : EndMap C r₁) :
-    castEnd h (addEnd f g) = addEnd (castEnd h f) (castEnd h g) := by
-  subst h; rfl
+lemma Dm_mul (x y : EC C) : Dm C (x * y) = Dm C x * y + sig C x * Dm C y := by
+  simp only [Dm_apply, map_mul, mul_sub, sub_mul, mul_assoc]; abel
 
-private theorem castEnd_subEnd {k : Type} [CommRing k] {C : NonNegChainComplex k} {r₁ r₂ : Nat}
-    (h : r₁ = r₂) (f g : EndMap C r₁) :
-    castEnd h (subEnd f g) = subEnd (castEnd h f) (castEnd h g) := by
-  subst h; rfl
+lemma sig_iota {r : ℕ} (f : EndMap C r) : sig C (iota C f) = (sg r : ℤ) • iota C f := by
+  apply ext_deg C r
+  · intro x j hj
+    show (sg j : ℤ) • iota C f (Pm C x) j = (sg r : ℤ) • iota C f x j
+    rw [iota_apply_lt C _ _ j hj, iota_apply_lt C _ _ j hj, smul_zero, smul_zero]
+  · intro x m
+    show (sg (m + r) : ℤ) • iota C f (Pm C x) (m + r) = (sg r : ℤ) • iota C f x (m + r)
+    rw [iota_apply_add, iota_apply_add]
+    show (sg (m + r) : ℤ) • f m ((sg m : ℤ) • x m) = _
+    rw [map_zsmul, smul_smul, sg_add, mul_comm (sg m), mul_assoc, sg_mul_self, mul_one]
 
-private theorem castEnd_zsmulEnd {k : Type} [CommRing k] {C : NonNegChainComplex k} {r₁ r₂ : Nat}
-    (h : r₁ = r₂) (c : Int) (f : EndMap C r₁) :
-    castEnd h (zsmulEnd c f) = zsmulEnd c (castEnd h f) := by
-  subst h; rfl
+lemma castObj_d {a b c : ℕ} (h : a = b) (h' : c = a + 1) (h'' : c = b + 1) (v : C.obj c) :
+    castObj C h (C.d a (castObj C h' v)) = C.d b (castObj C h'' v) := by
+  subst h; subst h'; rfl
 
-private theorem castEnd_sumFinEnd {k : Type} [CommRing k] {C : NonNegChainComplex k} {r₁ r₂ : Nat}
-    (h : r₁ = r₂) (n : Nat) (f : Fin n → EndMap C r₁) :
-    castEnd h (sumFinEnd n f) = sumFinEnd n (fun i => castEnd h (f i)) := by
-  subst h; rfl
+lemma Dm_iota {r : ℕ} (f : EndMap C (r + 1)) : Dm C (iota C f) = iota C (diffEnd f) := by
+  rw [Dm_apply, sig_iota]
+  apply ext_deg C r
+  · intro x j hj
+    rw [iota_apply_lt C _ x j hj]
+    show C.d j (iota C f x (j + 1)) - ((sg (r + 1) : ℤ) • iota C f) (dC C x) j = 0
+    rw [iota_apply_lt C _ _ _ (by omega), LinearMap.smul_apply, Pi.smul_apply,
+      iota_apply_lt C _ _ _ (by omega)]
+    simp
+  · intro x m
+    rw [iota_apply_add]
+    show C.d (m + r) (iota C f x (m + r + 1)) - ((sg (r + 1) : ℤ) • iota C f) (dC C x) (m + r) = _
+    rw [iota_apply_eq C f x m (m + r + 1) (by omega), LinearMap.smul_apply, Pi.smul_apply]
+    rcases m with _ | m
+    · rw [iota_apply_lt C _ _ _ (by omega), smul_zero, sub_zero]
+      show _ = castObj C (Nat.zero_add r).symm (C.d r (castObj C (Nat.zero_add (r + 1)) (f 0 (x 0))))
+      rw [castObj_d C (Nat.zero_add r).symm (Nat.zero_add (r + 1)) rfl]
+    · rw [iota_apply_eq C f _ m (m + 1 + r) (by omega)]
+      show _ = C.d (m + 1 + r) (f (m + 1) (x (m + 1))) - signPow (r + 1) •
+        castObj C (by omega : m + (r + 1) = m + 1 + r) (f m (C.d m (x (m + 1))))
+      rw [signPow_eq]
+      rfl
 
-private theorem zsmulEnd_sumFinEnd {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (c : Int) : ∀ (n : Nat) (f : Fin n → EndMap C r),
-    zsmulEnd c (sumFinEnd n f) = sumFinEnd n (fun i => zsmulEnd c (f i))
-  | 0, _ => zsmulEnd_zero c
-  | n + 1, f => by
-    simp only [sumFinEnd, zsmulEnd_addEnd, zsmulEnd_sumFinEnd c n]
+lemma Dm_iota_chain (f : EndMap C 0) (hf : IsChainMap f) : Dm C (iota C f) = 0 := by
+  rw [Dm_apply, sig_iota]
+  apply LinearMap.ext; intro x; funext j
+  show C.d j (iota C f x (j + 1)) - ((sg 0 : ℤ) • iota C f) (dC C x) j = 0
+  rw [LinearMap.smul_apply, Pi.smul_apply, iota_apply_eq C f x (j + 1) (j + 1) rfl, iota_apply_eq C f _ j j rfl]
+  show C.d j (f (j + 1) (x (j + 1))) - (sg 0 : ℤ) • f j (C.d j (x (j + 1))) = 0
+  rw [hf, sg_zero, one_smul, sub_self]
 
-private theorem sumFinEnd_addEnd {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat} :
-    ∀ (n : Nat) (f g : Fin n → EndMap C r),
-    sumFinEnd n (fun i => addEnd (f i) (g i)) = addEnd (sumFinEnd n f) (sumFinEnd n g)
-  | 0, _, _ => (addEnd_zero_left _).symm
-  | n + 1, f, g => by
-    simp only [sumFinEnd]
-    rw [sumFinEnd_addEnd n (fun i => f i.succ) (fun i => g i.succ)]
-    exact endMap_ext fun m x => by simp only [addEnd_apply]; abel
+lemma chain_of_Dm (f : EndMap C 0) (h : Dm C (iota C f) = 0) : IsChainMap f := by
+  intro m x
+  have := congrFun (LinearMap.congr_fun h (Pi.single (m + 1) x)) m
+  rw [Dm_apply, sig_iota] at this
+  change C.d m (iota C f _ (m + 1)) - ((sg 0 : ℤ) • iota C f) (dC C _) m = 0 at this
+  rw [LinearMap.smul_apply, Pi.smul_apply, iota_apply_eq C f _ (m + 1) (m + 1) rfl, iota_apply_eq C f _ m m rfl,
+    sg_zero, one_smul, sub_eq_zero] at this
+  change C.d m (f (m + 1) (Pi.single (m + 1) x (m + 1))) =
+    f m (C.d m (Pi.single (m + 1) x (m + 1))) at this
+  rw [Pi.single_eq_same] at this
+  exact this
 
-private theorem sumFinEnd_subEnd {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat} :
-    ∀ (n : Nat) (f g : Fin n → EndMap C r),
-    sumFinEnd n (fun i => subEnd (f i) (g i)) = subEnd (sumFinEnd n f) (sumFinEnd n g)
-  | 0, _, _ => endMap_ext fun m x => by simp only [sumFinEnd, subEnd_apply, zeroEnd_apply, sub_zero]
-  | n + 1, f, g => by
-    simp only [sumFinEnd]
-    rw [sumFinEnd_subEnd n (fun i => f i.succ) (fun i => g i.succ)]
-    exact endMap_ext fun m x => by simp only [addEnd_apply, subEnd_apply]; abel
+end gen
 
-private theorem sumFinEnd_zero {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat} :
-    ∀ (n : Nat), sumFinEnd n (fun _ : Fin n => zeroEnd C r) = zeroEnd C r
-  | 0 => rfl
-  | n + 1 => by simp only [sumFinEnd, sumFinEnd_zero n, addEnd_zero_left]
+end OMAh390
 
-private theorem sumFinEnd_congr {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    {n : Nat} {f g : Fin n → EndMap C r} (h : ∀ i, f i = g i) :
-    sumFinEnd n f = sumFinEnd n g := by
-  have : f = g := funext h
+namespace OMAh390
+open OMA.S_mo_390211
+open scoped TensorProduct
+
+section tens
+variable {k : Type} [CommRing k] (C₁ C₂ : NonNegChainComplex k)
+
+abbrev Wt := ∀ p q : ℕ, C₁.obj p ⊗[k] C₂.obj q
+abbrev EW := Module.End k (Wt C₁ C₂)
+
+abbrev TC := tensorComplex C₁ C₂
+
+lemma map_w1 {N₁ N₂ : Type} [AddCommGroup N₁] [Module k N₁] [AddCommGroup N₂] [Module k N₂]
+    (w : Wt C₁ C₂) (q : ℕ) {a c : ℕ} (ha : a = c) (L : C₁.obj a →ₗ[k] N₁) (L' : C₁.obj c →ₗ[k] N₁)
+    (hL : ∀ v, L v = L' (castObj C₁ ha v)) (M : C₂.obj q →ₗ[k] N₂) :
+    TensorProduct.map L M (w a q) = TensorProduct.map L' M (w c q) := by
+  subst ha
+  have : L = L' := LinearMap.ext hL
   rw [this]
 
-private theorem sumFinEnd_eq_of_eq {k : Type} [CommRing k] {C : NonNegChainComplex k} {r m n : Nat}
-    (h : m = n) (f : Fin m → EndMap C r) (g : Fin n → EndMap C r)
-    (hfg : ∀ i : Fin m, f i = g ⟨i.1, by omega⟩) :
-    sumFinEnd m f = sumFinEnd n g := by
-  subst h; exact sumFinEnd_congr fun i => hfg i
+lemma map_w2 {N₁ N₂ : Type} [AddCommGroup N₁] [Module k N₁] [AddCommGroup N₂] [Module k N₂]
+    (w : Wt C₁ C₂) (p : ℕ) {b c : ℕ} (hb : b = c) (M : C₁.obj p →ₗ[k] N₁)
+    (L : C₂.obj b →ₗ[k] N₂) (L' : C₂.obj c →ₗ[k] N₂)
+    (hL : ∀ v, L v = L' (castObj C₂ hb v)) :
+    TensorProduct.map M L (w p b) = TensorProduct.map M L' (w p c) := by
+  subst hb
+  have : L = L' := LinearMap.ext hL
+  rw [this]
 
-private theorem sumFinEnd_append {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat} :
-    ∀ (a b : Nat) (f : Fin (a + b) → EndMap C r),
-    sumFinEnd (a + b) f =
-      addEnd
-        (sumFinEnd a (fun i => f ⟨i.1, by omega⟩))
-        (sumFinEnd b (fun j => f ⟨a + j.1, by omega⟩))
-  | 0, b, f => by
-    simp only [sumFinEnd, addEnd_zero_left]
-    exact sumFinEnd_eq_of_eq (Nat.zero_add b) f (fun j => f ⟨0 + j.1, by omega⟩)
-      fun i => congrArg f (Fin.ext (by simp))
-  | a + 1, b, f => by
-    have hstep : sumFinEnd (a + 1 + b) f =
-        addEnd (f ⟨0, by omega⟩) (sumFinEnd (a + b) (fun i => f ⟨i.1 + 1, by omega⟩)) := by
-      have h1 : sumFinEnd (a + 1 + b) f = sumFinEnd ((a + b) + 1) (fun i => f ⟨i.1, by omega⟩) :=
-        sumFinEnd_eq_of_eq (by omega) f _ fun _ => rfl
-      rw [h1]
-      rfl
-    rw [hstep, sumFinEnd_append a b (fun i => f ⟨i.1 + 1, by omega⟩)]
-    simp only [sumFinEnd, addEnd_assoc]
-    congr 1; congr 1
-    exact sumFinEnd_congr fun j => congrArg f (Fin.ext (by dsimp only; omega))
+lemma castObj_dep' {r : ℕ} (C : NonNegChainComplex k) (g : EndMap C r) {a b j : ℕ} (hab : a = b)
+    (v : C.obj a) (h1 : a + r = j) (h2 : b + r = j) :
+    castObj C h1 (g a v) = castObj C h2 (g b (castObj C hab v)) := by
+  subst hab; rfl
 
-private theorem compEnd_zero_left {k : Type} [CommRing k] {C : NonNegChainComplex k} {r s : Nat}
-    (g : EndMap C s) : compEnd (zeroEnd C r) g = zeroEnd C (r + s) :=
-  endMap_ext fun m x => by simp only [compEnd_apply, zeroEnd_apply, map_zero]
+def Psi : Wt C₁ C₂ →ₗ[k] Vt (TC C₁ C₂) where
+  toFun w m i := w i.1 (m - i.1)
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
 
-private theorem compEnd_zero_right {k : Type} [CommRing k] {C : NonNegChainComplex k} {r s : Nat}
-    (f : EndMap C r) : compEnd f (zeroEnd C s) = zeroEnd C (r + s) :=
-  endMap_ext fun m x => by simp only [compEnd_apply, zeroEnd_apply, map_zero]
+def Phi : Vt (TC C₁ C₂) →ₗ[k] Wt C₁ C₂ where
+  toFun x p q := TensorProduct.map LinearMap.id
+    (castObj C₂ (Nat.add_sub_cancel_left (n := p) (m := q))).toLinearMap
+    ((x (p + q) : TensorObj C₁ C₂ (p + q)) ⟨p, by omega⟩)
+  map_add' x y := by funext p q; exact map_add _ _ _
+  map_smul' c x := by funext p q; exact LinearMap.map_smul _ _ _
 
-private theorem compEnd_id_left {k : Type} [CommRing k] {C : NonNegChainComplex k} {s : Nat}
-    (g : EndMap C s) : castEnd (Nat.zero_add s) (compEnd (idEnd C) g) = g :=
-  endMap_ext fun m x => by
-    rw [castEnd_apply, compEnd_apply, idEnd_apply, castObj_trans]
-    rfl
+lemma Psi_apply (w : Wt C₁ C₂) (m : ℕ) (i : Fin (m + 1)) :
+    (Psi C₁ C₂ w m : TensorObj C₁ C₂ m) i = w i.1 (m - i.1) := rfl
 
-private theorem compEnd_id_right {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (f : EndMap C r) : compEnd f (idEnd C) = f :=
-  endMap_ext fun m x => by
-    rw [compEnd_apply, idEnd_apply]
-    rfl
+lemma Phi_apply (x : Vt (TC C₁ C₂)) (p q : ℕ) :
+    Phi C₁ C₂ x p q = TensorProduct.map LinearMap.id
+    (castObj C₂ (Nat.add_sub_cancel_left (n := p) (m := q))).toLinearMap
+    ((x (p + q) : TensorObj C₁ C₂ (p + q)) ⟨p, by omega⟩) := rfl
 
-private theorem compEnd_add_left {k : Type} [CommRing k] {C : NonNegChainComplex k} {r s : Nat}
-    (f₁ f₂ : EndMap C r) (g : EndMap C s) :
-    compEnd (addEnd f₁ f₂) g = addEnd (compEnd f₁ g) (compEnd f₂ g) :=
-  endMap_ext fun m x => by simp only [compEnd_apply, addEnd_apply, map_add]
+lemma mapc_self {p a : ℕ} (h : a = a) (z : C₁.obj p ⊗[k] C₂.obj a) :
+    TensorProduct.map LinearMap.id (castObj C₂ h).toLinearMap z = z := by
+  have : (castObj C₂ h).toLinearMap = LinearMap.id := LinearMap.ext fun _ => rfl
+  rw [this, TensorProduct.map_id]; rfl
 
-private theorem compEnd_add_right {k : Type} [CommRing k] {C : NonNegChainComplex k} {r s : Nat}
-    (f : EndMap C r) (g₁ g₂ : EndMap C s) :
-    compEnd f (addEnd g₁ g₂) = addEnd (compEnd f g₁) (compEnd f g₂) :=
-  endMap_ext fun m x => by simp only [compEnd_apply, addEnd_apply, map_add]
+lemma Phi_Psi (w : Wt C₁ C₂) : Phi C₁ C₂ (Psi C₁ C₂ w) = w := by
+  funext p q
+  rw [Phi_apply]
+  show TensorProduct.map LinearMap.id _ (w p (p + q - p)) = w p q
+  rw [map_w2 C₁ C₂ w p (Nat.add_sub_cancel_left (n := p) (m := q)) LinearMap.id _ LinearMap.id
+    (fun v => rfl), TensorProduct.map_id]; rfl
 
-private theorem compEnd_sub_left {k : Type} [CommRing k] {C : NonNegChainComplex k} {r s : Nat}
-    (f₁ f₂ : EndMap C r) (g : EndMap C s) :
-    compEnd (subEnd f₁ f₂) g = subEnd (compEnd f₁ g) (compEnd f₂ g) :=
-  endMap_ext fun m x => by simp only [compEnd_apply, subEnd_apply, map_sub]
+lemma Psi_Phi (x : Vt (TC C₁ C₂)) : Psi C₁ C₂ (Phi C₁ C₂ x) = x := by
+  funext m i
+  rw [Psi_apply, Phi_apply]
+  have key : ∀ (m' : ℕ) (hm : m' = m) (hi : i.1 < m' + 1) (hc : m' - i.1 = m - i.1),
+      TensorProduct.map LinearMap.id (castObj C₂ hc).toLinearMap
+        ((x m' : TensorObj C₁ C₂ m') ⟨i.1, hi⟩) = (x m : TensorObj C₁ C₂ m) i := by
+    intro m' hm hi hc; subst hm; rw [mapc_self]
+  exact key _ (by omega) _ _
 
-private theorem compEnd_sub_right {k : Type} [CommRing k] {C : NonNegChainComplex k} {r s : Nat}
-    (f : EndMap C r) (g₁ g₂ : EndMap C s) :
-    compEnd f (subEnd g₁ g₂) = subEnd (compEnd f g₁) (compEnd f g₂) :=
-  endMap_ext fun m x => by simp only [compEnd_apply, subEnd_apply, map_sub]
+def cj : EC (TC C₁ C₂) →+* EW C₁ C₂ where
+  toFun F := Phi C₁ C₂ ∘ₗ F ∘ₗ Psi C₁ C₂
+  map_one' := by
+    apply LinearMap.ext; intro w
+    exact Phi_Psi C₁ C₂ w
+  map_mul' F G := by
+    apply LinearMap.ext; intro w
+    show Phi C₁ C₂ (F (G (Psi C₁ C₂ w))) = Phi C₁ C₂ (F (Psi C₁ C₂ (Phi C₁ C₂ (G (Psi C₁ C₂ w)))))
+    rw [Psi_Phi]
+  map_zero' := by apply LinearMap.ext; intro w; simp
+  map_add' F G := by apply LinearMap.ext; intro w; simp
 
-private theorem compEnd_zsmul_left {k : Type} [CommRing k] {C : NonNegChainComplex k} {r s : Nat}
-    (c : Int) (f : EndMap C r) (g : EndMap C s) :
-    compEnd (zsmulEnd c f) g = zsmulEnd c (compEnd f g) :=
-  endMap_ext fun m x => by simp only [compEnd_apply, zsmulEnd_apply, map_zsmul]
+lemma cj_apply (F : EC (TC C₁ C₂)) (w : Wt C₁ C₂) : cj C₁ C₂ F w = Phi C₁ C₂ (F (Psi C₁ C₂ w)) := rfl
 
-private theorem compEnd_zsmul_right {k : Type} [CommRing k] {C : NonNegChainComplex k} {r s : Nat}
-    (c : Int) (f : EndMap C r) (g : EndMap C s) :
-    compEnd f (zsmulEnd c g) = zsmulEnd c (compEnd f g) :=
-  endMap_ext fun m x => by simp only [compEnd_apply, zsmulEnd_apply, map_zsmul]
+lemma cj_inj (F G : EC (TC C₁ C₂)) (h : cj C₁ C₂ F = cj C₁ C₂ G) : F = G := by
+  apply LinearMap.ext; intro x
+  have := LinearMap.congr_fun h (Phi C₁ C₂ x)
+  rw [cj_apply, cj_apply, Psi_Phi] at this
+  have h2 := congrArg (Psi C₁ C₂) this
+  rwa [Psi_Phi, Psi_Phi] at h2
 
-private theorem compEnd_sumFin_left {k : Type} [CommRing k] {C : NonNegChainComplex k} {r s : Nat}
-    (g : EndMap C s) : ∀ (n : Nat) (f : Fin n → EndMap C r),
-    compEnd (sumFinEnd n f) g = sumFinEnd n (fun i => compEnd (f i) g)
-  | 0, _ => compEnd_zero_left g
-  | n + 1, f => by simp only [sumFinEnd, compEnd_add_left, compEnd_sumFin_left g n]
+/-! operators on W -/
 
-private theorem compEnd_sumFin_right {k : Type} [CommRing k] {C : NonNegChainComplex k} {r s : Nat}
-    (f : EndMap C r) : ∀ (n : Nat) (g : Fin n → EndMap C s),
-    compEnd f (sumFinEnd n g) = sumFinEnd n (fun i => compEnd f (g i))
-  | 0, _ => compEnd_zero_right f
-  | n + 1, g => by simp only [sumFinEnd, compEnd_add_right, compEnd_sumFin_right f n]
+def Lift1F {r : ℕ} (f : EndMap C₁ r) (w : Wt C₁ C₂) (p q : ℕ) : C₁.obj p ⊗[k] C₂.obj q :=
+  if h : r ≤ p then TensorProduct.map ((castObj C₁ (Nat.sub_add_cancel h)).toLinearMap ∘ₗ f (p - r))
+    LinearMap.id (w (p - r) q) else 0
 
-private theorem compEnd_cast_left {k : Type} [CommRing k] {C : NonNegChainComplex k}
-    {r₁ r₂ s : Nat} (h : r₁ = r₂) (f : EndMap C r₁) (g : EndMap C s) :
-    compEnd (castEnd h f) g = castEnd (by omega : r₁ + s = r₂ + s) (compEnd f g) := by
-  subst h; rfl
+def Lift1 {r : ℕ} (f : EndMap C₁ r) : EW C₁ C₂ where
+  toFun w p q := Lift1F C₁ C₂ f w p q
+  map_add' x y := by
+    funext p q; simp only [Lift1F, Pi.add_apply]; split_ifs <;> simp [map_add]
+  map_smul' c x := by
+    funext p q; simp only [Lift1F, Pi.smul_apply, RingHom.id_apply]; split_ifs <;> simp [map_smul]
 
-private theorem compEnd_cast_right {k : Type} [CommRing k] {C : NonNegChainComplex k}
-    {r s₁ s₂ : Nat} (h : s₁ = s₂) (f : EndMap C r) (g : EndMap C s₁) :
-    compEnd f (castEnd h g) = castEnd (by omega : r + s₁ = r + s₂) (compEnd f g) := by
-  subst h; rfl
+lemma Lift1_eq {r : ℕ} (f : EndMap C₁ r) (w : Wt C₁ C₂) (a p q : ℕ) (h : a + r = p) :
+    Lift1 C₁ C₂ f w p q = TensorProduct.map ((castObj C₁ h).toLinearMap ∘ₗ f a) LinearMap.id (w a q) := by
+  show Lift1F C₁ C₂ f w p q = _
+  unfold Lift1F
+  rw [dif_pos (by omega)]
+  exact map_w1 C₁ C₂ w q (by omega) _ _ (fun v => castObj_dep' C₁ f (by omega) v _ _) _
 
-private theorem compEnd_assoc {k : Type} [CommRing k] {C : NonNegChainComplex k} {r s t : Nat}
-    (f : EndMap C r) (g : EndMap C s) (h : EndMap C t) :
-    castEnd (Nat.add_assoc r s t) (compEnd (compEnd f g) h) = compEnd f (compEnd g h) := by
-  apply endMap_ext; intro m x
-  rw [castEnd_apply, compEnd_apply, compEnd_apply, compEnd_apply, compEnd_apply]
-  have hcast : ∀ (a b : Nat) (hab : a = b) (y : C.obj a),
-      f b (castObj C hab y) = castObj C (by omega : a + r = b + r) (f a y) := by
-    intro a b hab y; subst hab; rfl
-  rw [hcast ((m + t) + s) (m + (s + t)) (by omega) (g (m + t) (h m x))]
-  rw [castObj_trans, castObj_trans, castObj_trans]
+lemma Lift1_lt {r : ℕ} (f : EndMap C₁ r) (w : Wt C₁ C₂) (p q : ℕ) (h : p < r) :
+    Lift1 C₁ C₂ f w p q = 0 := by
+  show Lift1F C₁ C₂ f w p q = _
+  unfold Lift1F
+  rw [dif_neg (by omega)]
 
-private theorem diffEnd_addEnd {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (f g : EndMap C (r + 1)) : diffEnd (addEnd f g) = addEnd (diffEnd f) (diffEnd g) := by
-  apply endMap_ext; intro m x
-  cases m with
-  | zero =>
-    change castObj C (Nat.zero_add r).symm (C.d r (castObj C (Nat.zero_add (r + 1)) (f 0 x + g 0 x))) =
-      castObj C (Nat.zero_add r).symm (C.d r (castObj C (Nat.zero_add (r + 1)) (f 0 x))) +
-      castObj C (Nat.zero_add r).symm (C.d r (castObj C (Nat.zero_add (r + 1)) (g 0 x)))
-    simp only [map_add]
-  | succ m =>
-    change C.d ((m + 1) + r) (f (m + 1) x + g (m + 1) x) -
-        signPow (r + 1) • castObj C (by omega : m + (r + 1) = (m + 1) + r) (f m (C.d m x) + g m (C.d m x)) =
-      (C.d ((m + 1) + r) (f (m + 1) x) -
-        signPow (r + 1) • castObj C (by omega : m + (r + 1) = (m + 1) + r) (f m (C.d m x))) +
-      (C.d ((m + 1) + r) (g (m + 1) x) -
-        signPow (r + 1) • castObj C (by omega : m + (r + 1) = (m + 1) + r) (g m (C.d m x)))
-    simp only [map_add, smul_add]
-    abel
+def Lift2F {s : ℕ} (g : EndMap C₂ s) (w : Wt C₁ C₂) (p q : ℕ) : C₁.obj p ⊗[k] C₂.obj q :=
+  if h : s ≤ q then (sg (s * p) : ℤ) • TensorProduct.map LinearMap.id
+    ((castObj C₂ (Nat.sub_add_cancel h)).toLinearMap ∘ₗ g (q - s)) (w p (q - s)) else 0
 
-private theorem diffEnd_zero {k : Type} [CommRing k] (C : NonNegChainComplex k) (r : Nat) :
-    diffEnd (zeroEnd C (r + 1)) = zeroEnd C r := by
-  apply endMap_ext; intro m x
-  cases m with
-  | zero =>
-    change castObj C (Nat.zero_add r).symm (C.d r (castObj C (Nat.zero_add (r + 1)) 0)) = 0
-    simp only [map_zero]
-  | succ m =>
-    change C.d ((m + 1) + r) 0 -
-      signPow (r + 1) • castObj C (by omega : m + (r + 1) = (m + 1) + r) 0 = 0
-    simp only [map_zero, smul_zero, sub_zero]
+def Lift2 {s : ℕ} (g : EndMap C₂ s) : EW C₁ C₂ where
+  toFun w p q := Lift2F C₁ C₂ g w p q
+  map_add' x y := by
+    funext p q; simp only [Lift2F, Pi.add_apply]; split_ifs <;> simp [map_add, smul_add]
+  map_smul' c x := by
+    funext p q; simp only [Lift2F, Pi.smul_apply, RingHom.id_apply]; split_ifs
+    · rw [map_smul, smul_comm]
+    · simp
 
-private theorem diffEnd_zsmulEnd {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    (c : Int) (f : EndMap C (r + 1)) : diffEnd (zsmulEnd c f) = zsmulEnd c (diffEnd f) := by
-  apply endMap_ext; intro m x
-  cases m with
-  | zero =>
-    change castObj C (Nat.zero_add r).symm (C.d r (castObj C (Nat.zero_add (r + 1)) (c • f 0 x))) =
-      c • castObj C (Nat.zero_add r).symm (C.d r (castObj C (Nat.zero_add (r + 1)) (f 0 x)))
-    simp only [map_zsmul]
-  | succ m =>
-    change C.d ((m + 1) + r) (c • f (m + 1) x) -
-        signPow (r + 1) • castObj C (by omega : m + (r + 1) = (m + 1) + r) (c • f m (C.d m x)) =
-      c • (C.d ((m + 1) + r) (f (m + 1) x) -
-        signPow (r + 1) • castObj C (by omega : m + (r + 1) = (m + 1) + r) (f m (C.d m x)))
-    simp only [map_zsmul, smul_sub, smul_comm c (signPow (r + 1))]
+lemma Lift2_eq {s : ℕ} (g : EndMap C₂ s) (w : Wt C₁ C₂) (b p q : ℕ) (h : b + s = q) :
+    Lift2 C₁ C₂ g w p q = (sg (s * p) : ℤ) •
+      TensorProduct.map LinearMap.id ((castObj C₂ h).toLinearMap ∘ₗ g b) (w p b) := by
+  show Lift2F C₁ C₂ g w p q = _
+  unfold Lift2F
+  rw [dif_pos (by omega)]
+  congr 1
+  exact map_w2 C₁ C₂ w p (by omega) _ _ _ (fun v => castObj_dep' C₂ g (by omega) v _ _)
 
-private theorem diffEnd_castEnd {k : Type} [CommRing k] {C : NonNegChainComplex k} {r₁ r₂ : Nat}
-    (h : r₁ + 1 = r₂ + 1) (f : EndMap C (r₁ + 1)) :
-    diffEnd (castEnd h f) = castEnd (by omega : r₁ = r₂) (diffEnd f) := by
-  have h' : r₁ = r₂ := by omega
-  subst h'; rfl
+lemma Lift2_lt {s : ℕ} (g : EndMap C₂ s) (w : Wt C₁ C₂) (p q : ℕ) (h : q < s) :
+    Lift2 C₁ C₂ g w p q = 0 := by
+  show Lift2F C₁ C₂ g w p q = _
+  unfold Lift2F
+  rw [dif_neg (by omega)]
 
-private theorem diffEnd_sumFinEnd {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat} :
-    ∀ (n : Nat) (f : Fin n → EndMap C (r + 1)),
-    diffEnd (sumFinEnd n f) = sumFinEnd n (fun i => diffEnd (f i))
-  | 0, _ => diffEnd_zero C r
-  | n + 1, f => by simp only [sumFinEnd, diffEnd_addEnd, diffEnd_sumFinEnd n]
+def dW : EW C₁ C₂ where
+  toFun w p q := TensorProduct.map (C₁.d p) LinearMap.id (w (p + 1) q) +
+    (sg p : ℤ) • TensorProduct.map LinearMap.id (C₂.d q) (w p (q + 1))
+  map_add' x y := by funext p q; simp only [Pi.add_apply, map_add, smul_add]; abel
+  map_smul' c x := by
+    funext p q; simp only [Pi.smul_apply, map_smul, RingHom.id_apply, smul_add]
+    rw [smul_comm]
 
-private theorem isChainMap_compEnd {k : Type} [CommRing k] {C : NonNegChainComplex k}
-    {f g : EndMap C 0} (hf : IsChainMap f) (hg : IsChainMap g) :
-    IsChainMap (compEnd f g) := by
-  intro m x
-  rw [compEnd_apply, compEnd_apply]
-  change C.d m (f (m + 1) (g (m + 1) x)) = f m (g m (C.d m x))
-  rw [hf m (g (m + 1) x), hg m x]
+lemma dW_apply (w : Wt C₁ C₂) (p q : ℕ) : dW C₁ C₂ w p q =
+    TensorProduct.map (C₁.d p) LinearMap.id (w (p + 1) q) +
+    (sg p : ℤ) • TensorProduct.map LinearMap.id (C₂.d q) (w p (q + 1)) := rfl
 
-private theorem diffEnd_compEnd_zero_left {k : Type} [CommRing k] {C : NonNegChainComplex k}
-    {s : Nat} (f : EndMap C 0) (hf : IsChainMap f) (g : EndMap C (s + 1)) :
-    diffEnd (castEnd (Nat.zero_add (s + 1)) (compEnd f g)) =
-      castEnd (Nat.zero_add s) (compEnd f (diffEnd g)) := by
-  apply endMap_ext; intro m x
-  cases m with
-  | zero =>
-    change castObj C (Nat.zero_add s).symm
-        (C.d s (castObj C (Nat.zero_add (s + 1)) (castEnd (Nat.zero_add (s + 1)) (compEnd f g) 0 x))) =
-      castEnd (Nat.zero_add s) (compEnd f (diffEnd g)) 0 x
-    rw [castEnd_apply, compEnd_apply, castEnd_apply, compEnd_apply]
-    change castObj C (Nat.zero_add s).symm
-        (C.d s (castObj C (Nat.zero_add (s + 1))
-          (castObj C (by omega : 0 + (0 + (s + 1)) = 0 + (s + 1))
-            (castObj C (by omega : (0 + (s + 1)) + 0 = 0 + (0 + (s + 1))) (f (0 + (s + 1)) (g 0 x)))))) =
-      castObj C (by omega : 0 + (0 + s) = 0 + s)
-        (castObj C (by omega : (0 + s) + 0 = 0 + (0 + s))
-          (f (0 + s) (castObj C (Nat.zero_add s).symm (C.d s (castObj C (Nat.zero_add (s + 1)) (g 0 x))))))
-    rw [castObj_trans, castObj_trans, castObj_trans]
-    have hstep : ∀ (a : Nat) (ha : a = s + 1) (y : C.obj a),
-        castObj C (Nat.zero_add s).symm (C.d s (castObj C ha (f a y))) =
-        castObj C (by omega : 0 + s = 0 + s)
-          (f (0 + s) (castObj C (Nat.zero_add s).symm (C.d s (castObj C ha y)))) := by
-      intro a ha y; subst ha
-      have h1 : C.d s (f (s + 1) y) = f s (C.d s y) := hf s y
-      have h2 : ∀ (b : Nat) (hb : s = b) (z : C.obj s),
-          castObj C hb (f s z) = f b (castObj C hb z) := by
-        intro b hb z; subst hb; rfl
-      rw [castObj_refl, castObj_refl, h1, h2 (0 + s) (Nat.zero_add s).symm (C.d s y)]
-      rfl
-    exact hstep (0 + (s + 1)) (Nat.zero_add (s + 1)) (g 0 x)
-  | succ m =>
-    change C.d ((m + 1) + s) (castEnd (Nat.zero_add (s + 1)) (compEnd f g) (m + 1) x) -
-        signPow (s + 1) • castObj C (by omega : m + (s + 1) = (m + 1) + s)
-          (castEnd (Nat.zero_add (s + 1)) (compEnd f g) m (C.d m x)) =
-      castEnd (Nat.zero_add s) (compEnd f (diffEnd g)) (m + 1) x
-    rw [castEnd_apply, compEnd_apply, castEnd_apply, compEnd_apply, castEnd_apply, compEnd_apply]
-    change C.d ((m + 1) + s)
-        (castObj C (by omega : (m + 1 + (0 + (s + 1))) = (m + 1) + (s + 1))
-          (castObj C (by omega : ((m + 1) + (s + 1)) + 0 = (m + 1) + (0 + (s + 1))) (f ((m + 1) + (s + 1)) (g (m + 1) x)))) -
-      signPow (s + 1) • castObj C (by omega : m + (s + 1) = (m + 1) + s)
-        (castObj C (by omega : m + (0 + (s + 1)) = m + (s + 1))
-          (castObj C (by omega : (m + (s + 1)) + 0 = m + (0 + (s + 1))) (f (m + (s + 1)) (g m (C.d m x))))) =
-      castObj C (by omega : (m + 1) + (0 + s) = (m + 1) + s)
-        (castObj C (by omega : ((m + 1) + s) + 0 = (m + 1) + (0 + s))
-          (f ((m + 1) + s)
-            (C.d ((m + 1) + s) (g (m + 1) x) -
-              signPow (s + 1) • castObj C (by omega : m + (s + 1) = (m + 1) + s) (g m (C.d m x)))))
-    rw [castObj_trans, castObj_trans, castObj_trans, castObj_trans, map_sub, map_zsmul]
-    have h1 : C.d ((m + 1) + s)
-        (castObj C (by omega : ((m + 1) + (s + 1)) + 0 = (m + 1) + (s + 1)) (f ((m + 1) + (s + 1)) (g (m + 1) x))) =
-        f ((m + 1) + s) (C.d ((m + 1) + s) (g (m + 1) x)) := by
-      have ha : (m + 1) + (s + 1) = ((m + 1) + s) + 1 := by omega
-      change C.d ((m + 1) + s) (f (((m + 1) + s) + 1) (g (m + 1) x)) = _
-      exact hf ((m + 1) + s) (g (m + 1) x)
-    have h2 : castObj C (by omega : (m + (s + 1)) + 0 = (m + 1) + s) (f (m + (s + 1)) (g m (C.d m x))) =
-        f ((m + 1) + s) (castObj C (by omega : m + (s + 1) = (m + 1) + s) (g m (C.d m x))) := by
-      have hcomm : ∀ (a b : Nat) (hab : a = b) (y : C.obj a),
-          castObj C (by omega : a + 0 = b) (f a y) = f b (castObj C hab y) := by
-        intro a b hab y; subst hab; rfl
-      exact hcomm (m + (s + 1)) ((m + 1) + s) (by omega) (g m (C.d m x))
-    rw [h1, h2]
-    rfl
-
-private theorem diffEnd_compEnd_zero_right {k : Type} [CommRing k] {C : NonNegChainComplex k}
-    {r : Nat} (f : EndMap C (r + 1)) (g : EndMap C 0) (hg : IsChainMap g) :
-    diffEnd (castEnd (Nat.add_zero (r + 1)) (compEnd f g)) =
-      castEnd (Nat.add_zero r) (compEnd (diffEnd f) g) := by
-  apply endMap_ext; intro m x
-  cases m with
-  | zero =>
-    change castObj C (Nat.zero_add r).symm
-        (C.d r (castObj C (Nat.zero_add (r + 1)) (castEnd (Nat.add_zero (r + 1)) (compEnd f g) 0 x))) =
-      castEnd (Nat.add_zero r) (compEnd (diffEnd f) g) 0 x
-    rw [castEnd_apply, compEnd_apply, castEnd_apply, compEnd_apply]
-    rw [castObj_trans, castObj_trans, castObj_trans]
-    rfl
-  | succ m =>
-    change C.d ((m + 1) + r) (castEnd (Nat.add_zero (r + 1)) (compEnd f g) (m + 1) x) -
-        signPow (r + 1) • castObj C (by omega : m + (r + 1) = (m + 1) + r)
-          (castEnd (Nat.add_zero (r + 1)) (compEnd f g) m (C.d m x)) =
-      castEnd (Nat.add_zero r) (compEnd (diffEnd f) g) (m + 1) x
-    rw [castEnd_apply, compEnd_apply, castEnd_apply, compEnd_apply, castEnd_apply, compEnd_apply]
-    rw [castObj_trans, castObj_trans, castObj_trans]
-    change C.d ((m + 1) + r) (f (m + 1) (g (m + 1) x)) -
-        signPow (r + 1) • castObj C (by omega : m + (r + 1) = (m + 1) + r) (f m (g m (C.d m x))) =
-      C.d ((m + 1) + r) (f (m + 1) (g (m + 1) x)) -
-        signPow (r + 1) • castObj C (by omega : m + (r + 1) = (m + 1) + r) (f m (C.d m (g (m + 1) x)))
-    rw [hg m x]
-
-private theorem diffEnd_compEnd_succ {k : Type} [CommRing k] {C : NonNegChainComplex k}
-    {r s : Nat} (f : EndMap C (r + 1)) (g : EndMap C (s + 1)) :
-    diffEnd (castEnd (by omega : (r + 1) + (s + 1) = (r + s + 1) + 1) (compEnd f g)) =
-      addEnd
-        (castEnd (by omega : r + (s + 1) = r + s + 1) (compEnd (diffEnd f) g))
-        (zsmulEnd (signPow (r + 1))
-          (castEnd (by omega : (r + 1) + s = r + s + 1) (compEnd f (diffEnd g)))) := by
-  apply endMap_ext; intro m x
-  cases m with
-  | zero =>
-    change castObj C (Nat.zero_add (r + s + 1)).symm
-        (C.d (r + s + 1) (castObj C (Nat.zero_add ((r + s + 1) + 1))
-          (castEnd (by omega : (r + 1) + (s + 1) = (r + s + 1) + 1) (compEnd f g) 0 x))) =
-      castEnd (by omega : r + (s + 1) = r + s + 1) (compEnd (diffEnd f) g) 0 x +
-      signPow (r + 1) • castEnd (by omega : (r + 1) + s = r + s + 1) (compEnd f (diffEnd g)) 0 x
-    rw [castEnd_apply, compEnd_apply, castEnd_apply, compEnd_apply, castEnd_apply, compEnd_apply]
-    rw [castObj_trans, castObj_trans, castObj_trans, castObj_trans]
-    have hstep0 : ∀ (a : Nat) (ha : a = s + 1) (y : C.obj a),
-        castObj C (Nat.zero_add (r + s + 1)).symm
-          (C.d (r + s + 1) (castObj C (by omega : a + (r + 1) = (r + s + 1) + 1) (f a y))) =
-        castObj C (by omega : a + r = 0 + (r + s + 1)) (diffEnd f a y) +
-        signPow (r + 1) •
-          castObj C (by omega : (0 + s) + (r + 1) = 0 + (r + s + 1))
-            (f (0 + s) (castObj C (Nat.zero_add s).symm (C.d s (castObj C ha y)))) := by
-      intro a ha y; subst ha
-      change castObj C (Nat.zero_add (r + s + 1)).symm
-          (C.d (r + s + 1) (castObj C (by omega : (s + 1) + (r + 1) = (r + s + 1) + 1) (f (s + 1) y))) =
-        castObj C (by omega : (s + 1) + r = 0 + (r + s + 1))
-          (C.d ((s + 1) + r) (f (s + 1) y) -
-            signPow (r + 1) • castObj C (by omega : s + (r + 1) = (s + 1) + r) (f s (C.d s y))) +
-        signPow (r + 1) •
-          castObj C (by omega : (0 + s) + (r + 1) = 0 + (r + s + 1))
-            (f (0 + s) (castObj C (Nat.zero_add s).symm (C.d s y)))
-      rw [map_sub, map_zsmul, castObj_trans]
-      have h1 : castObj C (Nat.zero_add (r + s + 1)).symm
-          (C.d (r + s + 1) (castObj C (by omega : (s + 1) + (r + 1) = (r + s + 1) + 1) (f (s + 1) y))) =
-          castObj C (by omega : (s + 1) + r = 0 + (r + s + 1)) (C.d ((s + 1) + r) (f (s + 1) y)) := by
-        have h' : (s + 1) + r = r + s + 1 := by omega
-        have aux : ∀ (b : Nat) (hb : b = r + s + 1) (w : C.obj (b + 1)),
-            castObj C (Nat.zero_add (r + s + 1)).symm (C.d (r + s + 1) (castObj C (by omega : b + 1 = (r + s + 1) + 1) w)) =
-            castObj C (by omega : b = 0 + (r + s + 1)) (C.d b w) := by
-          intro b hb w; subst hb; rfl
-        exact aux ((s + 1) + r) h' (f (s + 1) y)
-      have h2 : castObj C (by omega : s + (r + 1) = 0 + (r + s + 1)) (f s (C.d s y)) =
-          castObj C (by omega : (0 + s) + (r + 1) = 0 + (r + s + 1))
-            (f (0 + s) (castObj C (Nat.zero_add s).symm (C.d s y))) := by
-        have aux : ∀ (b : Nat) (hb : s = b) (z : C.obj s),
-            castObj C (by omega : s + (r + 1) = 0 + (r + s + 1)) (f s z) =
-            castObj C (by omega : b + (r + 1) = 0 + (r + s + 1)) (f b (castObj C hb z)) := by
-          intro b hb z; subst hb; rfl
-        exact aux (0 + s) (Nat.zero_add s).symm (C.d s y)
-      rw [h1, h2, sub_add_cancel]
-    exact hstep0 (0 + (s + 1)) (Nat.zero_add (s + 1)) (g 0 x)
-  | succ m =>
-    change C.d ((m + 1) + (r + s + 1))
-        (castEnd (by omega : (r + 1) + (s + 1) = (r + s + 1) + 1) (compEnd f g) (m + 1) x) -
-      signPow ((r + s + 1) + 1) •
-        castObj C (by omega : m + ((r + s + 1) + 1) = (m + 1) + (r + s + 1))
-          (castEnd (by omega : (r + 1) + (s + 1) = (r + s + 1) + 1) (compEnd f g) m (C.d m x)) =
-      castEnd (by omega : r + (s + 1) = r + s + 1) (compEnd (diffEnd f) g) (m + 1) x +
-      signPow (r + 1) •
-        castEnd (by omega : (r + 1) + s = r + s + 1) (compEnd f (diffEnd g)) (m + 1) x
-    rw [castEnd_apply, compEnd_apply, castEnd_apply, compEnd_apply, castEnd_apply, compEnd_apply,
-      castEnd_apply, compEnd_apply]
-    rw [castObj_trans, castObj_trans, castObj_trans, castObj_trans, castObj_trans]
-    change C.d ((m + 1) + (r + s + 1))
-        (castObj C (by omega : ((m + 1) + (s + 1)) + (r + 1) = (m + 1) + ((r + s + 1) + 1))
-          (f ((m + 1) + (s + 1)) (g (m + 1) x))) -
-      signPow ((r + s + 1) + 1) •
-        castObj C (by omega : (m + (s + 1)) + (r + 1) = (m + 1) + (r + s + 1))
-          (f (m + (s + 1)) (g m (C.d m x))) =
-      castObj C (by omega : ((m + 1) + (s + 1)) + r = (m + 1) + (r + s + 1))
-        (C.d (((m + 1) + (s + 1)) + r) (f ((m + 1) + (s + 1)) (g (m + 1) x)) -
-          signPow (r + 1) • castObj C (by omega : ((m + 1) + s) + (r + 1) = ((m + 1) + (s + 1)) + r)
-            (f ((m + 1) + s) (C.d ((m + 1) + s) (g (m + 1) x)))) +
-      signPow (r + 1) •
-        castObj C (by omega : ((m + 1) + s) + (r + 1) = (m + 1) + (r + s + 1))
-          (f ((m + 1) + s)
-            (C.d ((m + 1) + s) (g (m + 1) x) -
-              signPow (s + 1) • castObj C (by omega : m + (s + 1) = (m + 1) + s) (g m (C.d m x))))
-    rw [map_sub, map_zsmul, map_sub, map_zsmul, map_sub, map_zsmul, castObj_trans]
-    have h1 : C.d ((m + 1) + (r + s + 1))
-        (castObj C (by omega : ((m + 1) + (s + 1)) + (r + 1) = (m + 1) + ((r + s + 1) + 1))
-          (f ((m + 1) + (s + 1)) (g (m + 1) x))) =
-        castObj C (by omega : ((m + 1) + (s + 1)) + r = (m + 1) + (r + s + 1))
-          (C.d (((m + 1) + (s + 1)) + r) (f ((m + 1) + (s + 1)) (g (m + 1) x))) :=
-      (castObj_d C (by omega : ((m + 1) + (s + 1)) + r = (m + 1) + (r + s + 1))
-        (by omega : (((m + 1) + (s + 1)) + r) + 1 = ((m + 1) + (r + s + 1)) + 1) _).symm
-    have h2 : castObj C (by omega : (m + (s + 1)) + (r + 1) = (m + 1) + (r + s + 1))
-        (f (m + (s + 1)) (g m (C.d m x))) =
-        castObj C (by omega : ((m + 1) + s) + (r + 1) = (m + 1) + (r + s + 1))
-          (f ((m + 1) + s) (castObj C (by omega : m + (s + 1) = (m + 1) + s) (g m (C.d m x)))) := by
-      have hcomm : ∀ (a b : Nat) (hab : a = b) (hb : b + (r + 1) = (m + 1) + (r + s + 1)) (z : C.obj a),
-          castObj C (by omega : a + (r + 1) = (m + 1) + (r + s + 1)) (f a z) =
-          castObj C hb (f b (castObj C hab z)) := by
-        intro a b hab hb z; subst hab; rfl
-      exact hcomm (m + (s + 1)) ((m + 1) + s) (by omega) (by omega) (g m (C.d m x))
-    have hs : signPow ((r + s + 1) + 1) = signPow (r + 1) * signPow (s + 1) := by
-      rw [← signPow_add]; exact signPow_mod_two (by omega)
-    rw [h1, h2, hs, smul_sub, ← mul_zsmul]
-    abel
-
--- ============================================================================
--- Section 2: tensorEndMap bilinearity, Koszul composition, and Leibniz rule
--- ============================================================================
-
-private theorem tmul_zsmul_left {k M N : Type} [CommRing k] [AddCommGroup M] [Module k M]
-    [AddCommGroup N] [Module k N] (c : Int) (u : M) (v : N) :
-    (c • u) ⊗ₜ[k] v = c • (u ⊗ₜ[k] v) :=
-  congrArg (fun f => f v) (map_zsmul (TensorProduct.mk k M N) c u)
-
-private theorem tmul_zsmul_right {k M N : Type} [CommRing k] [AddCommGroup M] [Module k M]
-    [AddCommGroup N] [Module k N] (c : Int) (u : M) (v : N) :
-    u ⊗ₜ[k] (c • v) = c • (u ⊗ₜ[k] v) :=
-  map_zsmul (TensorProduct.mk k M N u) c v
-
-private theorem tensorEndMap_apply {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r s : Nat} (f : EndMap C₁ r) (g : EndMap C₂ s) (m : Nat)
-    (x : (tensorComplex C₁ C₂).obj m) (j : Fin (m + (r + s) + 1)) :
-    tensorEndMap f g m x j =
-      if h : r ≤ j.1 ∧ j.1 ≤ m + r then
-        signPow (s * (j.1 - r)) •
-          TensorProduct.map
-            ((castObj C₁ (by omega : (j.1 - r) + r = j.1)).toLinearMap.comp (f (j.1 - r)))
-            ((castObj C₂ (by omega : m - (j.1 - r) + s = m + (r + s) - j.1)).toLinearMap.comp (g (m - (j.1 - r))))
-            (x ⟨j.1 - r, by omega⟩)
-      else 0 :=
+lemma tensorDiff_apply' (m : ℕ) (y : TensorObj C₁ C₂ (m + 1)) (j : Fin (m + 1)) :
+    tensorDiff C₁ C₂ m y j =
+      TensorProduct.map (C₁.d j.1) (castObj C₂ (by omega : m + 1 - (j.1 + 1) = m - j.1)).toLinearMap (y j.succ) +
+      signPow j.1 • TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
+        ((C₂.d (m - j.1)).comp (castObj C₂ (by omega : m + 1 - j.1 = m - j.1 + 1)).toLinearMap) (y j.castSucc) :=
   rfl
 
-private theorem tensorEndMap_zero_left {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r s : Nat} (g : EndMap C₂ s) :
-    tensorEndMap (zeroEnd C₁ r) g = zeroEnd (tensorComplex C₁ C₂) (r + s) := by
-  apply endMap_ext; intro m x; funext j
-  rw [tensorEndMap_apply]
-  split_ifs with h
-  · have hzero : ((castObj C₁ (by omega : (j.1 - r) + r = j.1)).toLinearMap.comp (zeroEnd C₁ r (j.1 - r))) = 0 := by
-      ext u; simp [zeroEnd_apply]
-    change signPow _ • TensorProduct.map _ _ _ = 0
-    rw [hzero, TensorProduct.map_zero_left, LinearMap.zero_apply, smul_zero]
-  · rfl
-
-private theorem tensorEndMap_zero_right {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r s : Nat} (f : EndMap C₁ r) :
-    tensorEndMap f (zeroEnd C₂ s) = zeroEnd (tensorComplex C₁ C₂) (r + s) := by
-  apply endMap_ext; intro m x; funext j
-  rw [tensorEndMap_apply]
-  split_ifs with h
-  · have hzero : ((castObj C₂ (by omega : m - (j.1 - r) + s = m + (r + s) - j.1)).toLinearMap.comp
-        (zeroEnd C₂ s (m - (j.1 - r)))) = 0 := by
-      ext v; simp [zeroEnd_apply]
-    change signPow _ • TensorProduct.map _ _ _ = 0
-    rw [hzero, TensorProduct.map_zero_right, LinearMap.zero_apply, smul_zero]
-  · rfl
-
-private theorem tensorEndMap_add_left {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r s : Nat} (f₁ f₂ : EndMap C₁ r) (g : EndMap C₂ s) :
-    tensorEndMap (addEnd f₁ f₂) g = addEnd (tensorEndMap f₁ g) (tensorEndMap f₂ g) := by
-  apply endMap_ext; intro m x; funext j
-  change tensorEndMap (addEnd f₁ f₂) g m x j = tensorEndMap f₁ g m x j + tensorEndMap f₂ g m x j
-  rw [tensorEndMap_apply, tensorEndMap_apply, tensorEndMap_apply]
-  split_ifs with h
-  · rw [← smul_add]
-    congr 1
-    generalize x ⟨j.1 - r, by omega⟩ = z
-    induction z using TensorProduct.induction_on with
-    | zero => simp
-    | tmul u v =>
-      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, addEnd_apply, map_add, TensorProduct.add_tmul]
-    | add a b ha hb => simp only [map_add, ha, hb]; abel
-  · simp
-
-private theorem tensorEndMap_add_right {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r s : Nat} (f : EndMap C₁ r) (g₁ g₂ : EndMap C₂ s) :
-    tensorEndMap f (addEnd g₁ g₂) = addEnd (tensorEndMap f g₁) (tensorEndMap f g₂) := by
-  apply endMap_ext; intro m x; funext j
-  change tensorEndMap f (addEnd g₁ g₂) m x j = tensorEndMap f g₁ m x j + tensorEndMap f g₂ m x j
-  rw [tensorEndMap_apply, tensorEndMap_apply, tensorEndMap_apply]
-  split_ifs with h
-  · rw [← smul_add]
-    congr 1
-    generalize x ⟨j.1 - r, by omega⟩ = z
-    induction z using TensorProduct.induction_on with
-    | zero => simp
-    | tmul u v =>
-      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, addEnd_apply, map_add, TensorProduct.tmul_add]
-    | add a b ha hb => simp only [map_add, ha, hb]; abel
-  · simp
-
-private theorem tensorEndMap_sub_left {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r s : Nat} (f₁ f₂ : EndMap C₁ r) (g : EndMap C₂ s) :
-    tensorEndMap (subEnd f₁ f₂) g = subEnd (tensorEndMap f₁ g) (tensorEndMap f₂ g) := by
-  apply endMap_ext; intro m x; funext j
-  change tensorEndMap (subEnd f₁ f₂) g m x j = tensorEndMap f₁ g m x j - tensorEndMap f₂ g m x j
-  rw [tensorEndMap_apply, tensorEndMap_apply, tensorEndMap_apply]
-  split_ifs with h
-  · rw [← smul_sub]
-    congr 1
-    generalize x ⟨j.1 - r, by omega⟩ = z
-    induction z using TensorProduct.induction_on with
-    | zero => simp
-    | tmul u v =>
-      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, subEnd_apply, map_sub, TensorProduct.sub_tmul]
-    | add a b ha hb => simp only [map_add, ha, hb]; abel
-  · simp
-
-private theorem tensorEndMap_sub_right {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r s : Nat} (f : EndMap C₁ r) (g₁ g₂ : EndMap C₂ s) :
-    tensorEndMap f (subEnd g₁ g₂) = subEnd (tensorEndMap f g₁) (tensorEndMap f g₂) := by
-  apply endMap_ext; intro m x; funext j
-  change tensorEndMap f (subEnd g₁ g₂) m x j = tensorEndMap f g₁ m x j - tensorEndMap f g₂ m x j
-  rw [tensorEndMap_apply, tensorEndMap_apply, tensorEndMap_apply]
-  split_ifs with h
-  · rw [← smul_sub]
-    congr 1
-    generalize x ⟨j.1 - r, by omega⟩ = z
-    induction z using TensorProduct.induction_on with
-    | zero => simp
-    | tmul u v =>
-      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, subEnd_apply, map_sub, TensorProduct.tmul_sub]
-    | add a b ha hb => simp only [map_add, ha, hb]; abel
-  · simp
-
-private theorem tensorEndMap_zsmul_left {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r s : Nat} (c : Int) (f : EndMap C₁ r) (g : EndMap C₂ s) :
-    tensorEndMap (zsmulEnd c f) g = zsmulEnd c (tensorEndMap f g) := by
-  apply endMap_ext; intro m x; funext j
-  change tensorEndMap (zsmulEnd c f) g m x j = c • tensorEndMap f g m x j
-  rw [tensorEndMap_apply, tensorEndMap_apply]
-  split_ifs with h
-  · rw [smul_comm c (signPow _)]
-    congr 1
-    generalize x ⟨j.1 - r, by omega⟩ = z
-    induction z using TensorProduct.induction_on with
-    | zero => simp
-    | tmul u v =>
-      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, zsmulEnd_apply, map_zsmul, tmul_zsmul_left]
-    | add a b ha hb => simp only [map_add, ha, hb, smul_add]
-  · simp
-
-private theorem tensorEndMap_zsmul_right {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r s : Nat} (c : Int) (f : EndMap C₁ r) (g : EndMap C₂ s) :
-    tensorEndMap f (zsmulEnd c g) = zsmulEnd c (tensorEndMap f g) := by
-  apply endMap_ext; intro m x; funext j
-  change tensorEndMap f (zsmulEnd c g) m x j = c • tensorEndMap f g m x j
-  rw [tensorEndMap_apply, tensorEndMap_apply]
-  split_ifs with h
-  · rw [smul_comm c (signPow _)]
-    congr 1
-    generalize x ⟨j.1 - r, by omega⟩ = z
-    induction z using TensorProduct.induction_on with
-    | zero => simp
-    | tmul u v =>
-      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, zsmulEnd_apply, map_zsmul, tmul_zsmul_right]
-    | add a b ha hb => simp only [map_add, ha, hb, smul_add]
-  · simp
-
-private theorem tensorEndMap_sumFin_left {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r s : Nat} (g : EndMap C₂ s) : ∀ (n : Nat) (f : Fin n → EndMap C₁ r),
-    tensorEndMap (sumFinEnd n f) g = sumFinEnd n (fun i => tensorEndMap (f i) g)
-  | 0, _ => tensorEndMap_zero_left g
-  | n + 1, f => by simp only [sumFinEnd, tensorEndMap_add_left, tensorEndMap_sumFin_left g n]
-
-private theorem tensorEndMap_sumFin_right {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r s : Nat} (f : EndMap C₁ r) : ∀ (n : Nat) (g : Fin n → EndMap C₂ s),
-    tensorEndMap f (sumFinEnd n g) = sumFinEnd n (fun i => tensorEndMap f (g i))
-  | 0, _ => tensorEndMap_zero_right f
-  | n + 1, g => by simp only [sumFinEnd, tensorEndMap_add_right, tensorEndMap_sumFin_right f n]
-
-private theorem tensorEndMap_cast_left {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r₁ r₂ s : Nat} (h : r₁ = r₂) (f : EndMap C₁ r₁) (g : EndMap C₂ s) :
-    tensorEndMap (castEnd h f) g = castEnd (by omega : r₁ + s = r₂ + s) (tensorEndMap f g) := by
-  subst h; rfl
-
-private theorem tensorEndMap_cast_right {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r s₁ s₂ : Nat} (h : s₁ = s₂) (f : EndMap C₁ r) (g : EndMap C₂ s₁) :
-    tensorEndMap f (castEnd h g) = castEnd (by omega : r + s₁ = r + s₂) (tensorEndMap f g) := by
-  subst h; rfl
-
-private theorem tensorEndMap_id {k : Type} [CommRing k] (C₁ C₂ : NonNegChainComplex k) :
-    tensorEndMap (idEnd C₁) (idEnd C₂) = idEnd (tensorComplex C₁ C₂) := by
-  apply endMap_ext; intro m x; funext j
-  rw [tensorEndMap_apply]
-  have hj : 0 ≤ j.1 ∧ j.1 ≤ m + 0 := ⟨Nat.zero_le _, by omega⟩
-  rw [dif_pos hj]
-  simp only [Nat.zero_mul, signPow_zero, one_zsmul]
-  have h1 : (castObj C₁ (by omega : (j.1 - 0) + 0 = j.1)).toLinearMap.comp (idEnd C₁ (j.1 - 0)) =
-      LinearMap.id := by
-    ext u; rfl
-  have h2 : (castObj C₂ (by omega : m - (j.1 - 0) + 0 = m + (0 + 0) - j.1)).toLinearMap.comp
-      (idEnd C₂ (m - (j.1 - 0))) = LinearMap.id := by
-    ext v; rfl
-  change TensorProduct.map _ _ (x j) = x j
-  rw [h1, h2, TensorProduct.map_id, LinearMap.id_apply]
-
-private theorem castTensor_apply {k : Type} [CommRing k] (C₁ C₂ : NonNegChainComplex k)
-    {a b : Nat} (h : a = b) (x : (tensorComplex C₁ C₂).obj a) (j : Fin (b + 1)) :
-    castObj (tensorComplex C₁ C₂) h x j =
-      TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-        (castObj C₂ (by omega : a - j.1 = b - j.1)).toLinearMap (x ⟨j.1, by omega⟩) := by
-  subst h
-  change x j = TensorProduct.map LinearMap.id LinearMap.id (x j)
-  rw [TensorProduct.map_id, LinearMap.id_apply]
-
-private theorem compEnd_tensorEndMap {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r₁ s₁ r₂ s₂ : Nat}
-    (f₁ : EndMap C₁ r₁) (g₁ : EndMap C₂ s₁) (f₂ : EndMap C₁ r₂) (g₂ : EndMap C₂ s₂) :
-    castEnd (by omega : (r₁ + s₁) + (r₂ + s₂) = (r₁ + r₂) + (s₁ + s₂))
-      (compEnd (tensorEndMap f₁ g₁) (tensorEndMap f₂ g₂)) =
-    zsmulEnd (signPow (s₁ * r₂))
-      (tensorEndMap (compEnd f₁ f₂) (compEnd g₁ g₂)) := by
-  apply endMap_ext; intro m x; funext j
-  rw [castEnd_apply, compEnd_apply, castObj_trans, castTensor_apply]
-  change TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-      (castObj C₂ (by omega : (m + (r₂ + s₂)) + (r₁ + s₁) - j.1 = m + ((r₁ + r₂) + (s₁ + s₂)) - j.1)).toLinearMap
-      (tensorEndMap f₁ g₁ (m + (r₂ + s₂)) (tensorEndMap f₂ g₂ m x) ⟨j.1, by omega⟩) =
-    signPow (s₁ * r₂) • tensorEndMap (compEnd f₁ f₂) (compEnd g₁ g₂) m x j
-  rw [tensorEndMap_apply, tensorEndMap_apply]
-  by_cases htot : r₁ + r₂ ≤ j.1 ∧ j.1 ≤ m + (r₁ + r₂)
-  · have h1 : r₁ ≤ j.1 ∧ j.1 ≤ m + (r₂ + s₂) + r₁ := ⟨by omega, by omega⟩
-    rw [dif_pos h1, dif_pos htot]
-    simp only [map_zsmul]
-    rw [tensorEndMap_apply]
-    have h2 : r₂ ≤ j.1 - r₁ ∧ j.1 - r₁ ≤ m + r₂ := ⟨by omega, by omega⟩
-    rw [dif_pos h2]
-    simp only [map_zsmul]
-    rw [← mul_zsmul, ← mul_zsmul]
-    have hsign : signPow (s₁ * (j.1 - r₁)) * signPow (s₂ * (j.1 - r₁ - r₂)) =
-        signPow (s₁ * r₂) * signPow ((s₁ + s₂) * (j.1 - (r₁ + r₂))) := by
-      rw [← signPow_add, ← signPow_add]
-      have heq : s₁ * (j.1 - r₁) + s₂ * (j.1 - r₁ - r₂) =
-          s₁ * r₂ + (s₁ + s₂) * (j.1 - (r₁ + r₂)) := by
-        have hsub1 : j.1 - r₁ - r₂ = j.1 - (r₁ + r₂) := by omega
-        have hsub2 : j.1 - r₁ = r₂ + (j.1 - (r₁ + r₂)) := by omega
-        rw [hsub1, hsub2]; ring
-      rw [heq]
-    rw [hsign]
-    congr 1
-    have hmap : ∀ (i : Fin (m + 1)) (hi : i.1 = j.1 - (r₁ + r₂))
-        (z : C₁.obj i.1 ⊗[k] C₂.obj (m - i.1)),
-        TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-          (castObj C₂ (by omega : (m + (r₂ + s₂)) + (r₁ + s₁) - j.1 = m + ((r₁ + r₂) + (s₁ + s₂)) - j.1)).toLinearMap
-          (TensorProduct.map
-            ((castObj C₁ (by omega : (j.1 - r₁) + r₁ = j.1)).toLinearMap.comp (f₁ (j.1 - r₁)))
-            ((castObj C₂ (by omega : (m + (r₂ + s₂)) - (j.1 - r₁) + s₁ = (m + (r₂ + s₂)) + (r₁ + s₁) - j.1)).toLinearMap.comp
-              (g₁ ((m + (r₂ + s₂)) - (j.1 - r₁))))
-            (TensorProduct.map
-              ((castObj C₁ (by omega : i.1 + r₂ = j.1 - r₁)).toLinearMap.comp (f₂ i.1))
-              ((castObj C₂ (by omega : m - i.1 + s₂ = m + (r₂ + s₂) - (j.1 - r₁))).toLinearMap.comp (g₂ (m - i.1))) z)) =
-        TensorProduct.map
-          ((castObj C₁ (by omega : i.1 + (r₁ + r₂) = j.1)).toLinearMap.comp (compEnd f₁ f₂ i.1))
-          ((castObj C₂ (by omega : m - i.1 + (s₁ + s₂) = m + ((r₁ + r₂) + (s₁ + s₂)) - j.1)).toLinearMap.comp
-            (compEnd g₁ g₂ (m - i.1))) z := by
-      intro i hi z
-      induction z using TensorProduct.induction_on with
-      | zero => simp
-      | tmul u v =>
-        simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply,
-          LinearEquiv.coe_coe, compEnd_apply]
-        have hf : castObj C₁ (by omega : (j.1 - r₁) + r₁ = j.1)
-            (f₁ (j.1 - r₁) (castObj C₁ (by omega : i.1 + r₂ = j.1 - r₁) (f₂ i.1 u))) =
-            castObj C₁ (by omega : i.1 + (r₁ + r₂) = j.1)
-              (castObj C₁ (by omega : (i.1 + r₂) + r₁ = i.1 + (r₁ + r₂)) (f₁ (i.1 + r₂) (f₂ i.1 u))) := by
-          rw [castObj_trans]
-          have hcomm : ∀ (a b : Nat) (hab : a = b) (hb : b + r₁ = j.1) (w : C₁.obj a),
-              castObj C₁ hb (f₁ b (castObj C₁ hab w)) =
-              castObj C₁ (by omega : a + r₁ = j.1) (f₁ a w) := by
-            intro a b hab hb w; subst hab; rfl
-          exact hcomm (i.1 + r₂) (j.1 - r₁) (by omega) (by omega) (f₂ i.1 u)
-        have hg : castObj C₂ (by omega : (m + (r₂ + s₂)) + (r₁ + s₁) - j.1 = m + ((r₁ + r₂) + (s₁ + s₂)) - j.1)
-            (castObj C₂ (by omega : (m + (r₂ + s₂)) - (j.1 - r₁) + s₁ = (m + (r₂ + s₂)) + (r₁ + s₁) - j.1)
-              (g₁ ((m + (r₂ + s₂)) - (j.1 - r₁))
-                (castObj C₂ (by omega : m - i.1 + s₂ = m + (r₂ + s₂) - (j.1 - r₁)) (g₂ (m - i.1) v)))) =
-            castObj C₂ (by omega : m - i.1 + (s₁ + s₂) = m + ((r₁ + r₂) + (s₁ + s₂)) - j.1)
-              (castObj C₂ (by omega : (m - i.1 + s₂) + s₁ = m - i.1 + (s₁ + s₂))
-                (g₁ (m - i.1 + s₂) (g₂ (m - i.1) v))) := by
-          rw [castObj_trans, castObj_trans]
-          have hcomm : ∀ (a b : Nat) (hab : a = b) (hb : b + s₁ = m + ((r₁ + r₂) + (s₁ + s₂)) - j.1) (w : C₂.obj a),
-              castObj C₂ hb (g₁ b (castObj C₂ hab w)) =
-              castObj C₂ (by omega : a + s₁ = m + ((r₁ + r₂) + (s₁ + s₂)) - j.1) (g₁ a w) := by
-            intro a b hab hb w; subst hab; rfl
-          exact hcomm (m - i.1 + s₂) ((m + (r₂ + s₂)) - (j.1 - r₁)) (by omega) (by omega) (g₂ (m - i.1) v)
-        rw [hf, hg]
-      | add a b ha hb => simp only [map_add, ha, hb]
-    have hfin : (⟨j.1 - r₁ - r₂, by omega⟩ : Fin (m + 1)) = ⟨j.1 - (r₁ + r₂), by omega⟩ :=
-      Fin.ext (by dsimp only; omega)
-    have hfin_map : ∀ (a b : Fin (m + 1)) (hab : a = b) (hb : b.1 = j.1 - (r₁ + r₂)),
-        TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-          (castObj C₂ (by omega : (m + (r₂ + s₂)) + (r₁ + s₁) - j.1 = m + ((r₁ + r₂) + (s₁ + s₂)) - j.1)).toLinearMap
-          (TensorProduct.map
-            ((castObj C₁ (by omega : (j.1 - r₁) + r₁ = j.1)).toLinearMap.comp (f₁ (j.1 - r₁)))
-            ((castObj C₂ (by omega : (m + (r₂ + s₂)) - (j.1 - r₁) + s₁ = (m + (r₂ + s₂)) + (r₁ + s₁) - j.1)).toLinearMap.comp
-              (g₁ ((m + (r₂ + s₂)) - (j.1 - r₁))))
-            (TensorProduct.map
-              ((castObj C₁ (by omega : a.1 + r₂ = j.1 - r₁)).toLinearMap.comp (f₂ a.1))
-              ((castObj C₂ (by omega : m - a.1 + s₂ = m + (r₂ + s₂) - (j.1 - r₁))).toLinearMap.comp (g₂ (m - a.1))) (x a))) =
-        TensorProduct.map
-          ((castObj C₁ (by omega : b.1 + (r₁ + r₂) = j.1)).toLinearMap.comp (compEnd f₁ f₂ b.1))
-          ((castObj C₂ (by omega : m - b.1 + (s₁ + s₂) = m + ((r₁ + r₂) + (s₁ + s₂)) - j.1)).toLinearMap.comp
-            (compEnd g₁ g₂ (m - b.1))) (x b) := by
-      intro a b hab hb; subst hab; exact hmap a hb (x a)
-    exact hfin_map ⟨j.1 - r₁ - r₂, by omega⟩ ⟨j.1 - (r₁ + r₂), by omega⟩ hfin rfl
-  · rw [dif_neg htot, smul_zero]
-    split_ifs with h1
-    · simp only [map_zsmul]
-      rw [tensorEndMap_apply]
-      dsimp only at h1
-      have h2 : ¬(r₂ ≤ j.1 - r₁ ∧ j.1 - r₁ ≤ m + r₂) := by omega
-      rw [dif_neg h2, map_zero, map_zero, smul_zero]
-    · simp only [map_zero]
-
-
-private theorem tensorDiff_apply_p {k : Type} [CommRing k] (C₁ C₂ : NonNegChainComplex k) (m : Nat)
-    (x : (tensorComplex C₁ C₂).obj (m + 1)) (i : Fin (m + 1)) :
-    (tensorComplex C₁ C₂).d m x i =
-      TensorProduct.map (C₁.d i.1) (castObj C₂ (by omega : m + 1 - (i.1 + 1) = m - i.1)).toLinearMap (x i.succ) +
-      signPow i.1 • TensorProduct.map (LinearMap.id : C₁.obj i.1 →ₗ[k] C₁.obj i.1)
-        ((C₂.d (m - i.1)).comp (castObj C₂ (by omega : m + 1 - i.1 = m - i.1 + 1)).toLinearMap) (x i.castSucc) :=
-  rfl
-
--- Helper for mapping d on the first factor and tensorEndMap
-private theorem tensorDiff_comp_tensorEndMap {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r s : Nat} (f : EndMap C₁ r) (g : EndMap C₂ s) (m m' : Nat)
-    (hm : m + (r + s) = m' + 1)
-    (x : (tensorComplex C₁ C₂).obj m) (j : Fin (m' + 1)) :
-    (tensorComplex C₁ C₂).d m' (castObj (tensorComplex C₁ C₂) hm (tensorEndMap f g m x)) j =
-      (if h1 : r ≤ j.1 + 1 ∧ j.1 + 1 ≤ m + r then
-        signPow (s * (j.1 + 1 - r)) •
-          TensorProduct.map
-            ((C₁.d j.1).comp ((castObj C₁ (by omega : (j.1 + 1 - r) + r = j.1 + 1)).toLinearMap.comp (f (j.1 + 1 - r))))
-            ((castObj C₂ (by have := j.2; omega : m - (j.1 + 1 - r) + s = m' - j.1)).toLinearMap.comp (g (m - (j.1 + 1 - r))))
-            (x ⟨j.1 + 1 - r, by omega⟩)
-      else 0) +
-      (if h2 : r ≤ j.1 ∧ j.1 ≤ m + r then
-        signPow (j.1 + s * (j.1 - r)) •
-          TensorProduct.map
-            ((castObj C₁ (by omega : (j.1 - r) + r = j.1)).toLinearMap.comp (f (j.1 - r)))
-            ((C₂.d (m' - j.1)).comp ((castObj C₂ (by omega : m - (j.1 - r) + s = m' - j.1 + 1)).toLinearMap.comp (g (m - (j.1 - r)))))
-            (x ⟨j.1 - r, by omega⟩)
-      else 0) := by
-  rw [tensorDiff_apply_p, castTensor_apply, castTensor_apply]
-  rw [tensorEndMap_apply, tensorEndMap_apply]
-  simp only [Fin.val_succ, Fin.val_castSucc]
+lemma cj_dC : cj C₁ C₂ (dC (TC C₁ C₂)) = dW C₁ C₂ := by
+  apply LinearMap.ext; intro w; funext p q
+  rw [cj_apply, Phi_apply, dW_apply]
+  change TensorProduct.map LinearMap.id _
+    (TensorProduct.map (C₁.d p) (castObj C₂ (by omega : p + q + 1 - (p + 1) = p + q - p)).toLinearMap
+      (w (p + 1) (p + q + 1 - (p + 1))) +
+    signPow p • TensorProduct.map (LinearMap.id : C₁.obj p →ₗ[k] C₁.obj p)
+      ((C₂.d (p + q - p)).comp (castObj C₂ (by omega : p + q + 1 - p = p + q - p + 1)).toLinearMap)
+      (w p (p + q + 1 - p))) = _
+  rw [map_add, map_zsmul, signPow_eq]
   congr 1
-  · split_ifs with h1
-    · simp only [map_zsmul]
-      congr 1
-      generalize x ⟨j.1 + 1 - r, by omega⟩ = z
-      induction z using TensorProduct.induction_on with
-      | zero => simp
-      | tmul u v =>
-        simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-          castObj_trans]
-      | add a b ha hb => simp only [map_add, ha, hb]
-    · simp only [map_zero]
-  · split_ifs with h2
-    · simp only [map_zsmul, ← mul_zsmul, ← signPow_add]
-      congr 1
-      generalize x ⟨j.1 - r, by omega⟩ = z
-      induction z using TensorProduct.induction_on with
-      | zero => simp
-      | tmul u v =>
-        simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-          castObj_trans]
-      | add a b ha hb => simp only [map_add, ha, hb]
-    · simp only [map_zero, smul_zero]
+  · change TensorProduct.map LinearMap.id _ (TensorProduct.map (C₁.d p) _ (w (p + 1) (p + q + 1 - (p + 1)))) = _
+    rw [← LinearMap.comp_apply, ← TensorProduct.map_comp, LinearMap.id_comp]
+    exact map_w2 C₁ C₂ w (p + 1) (by omega) _ _ _ (fun v => by
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.id_apply, castObj_trans])
+  · congr 1
+    change TensorProduct.map LinearMap.id _ (TensorProduct.map LinearMap.id _ (w p (p + q + 1 - p))) = _
+    rw [← LinearMap.comp_apply, ← TensorProduct.map_comp, LinearMap.id_comp]
+    exact map_w2 C₁ C₂ w p (by omega) _ _ _ (fun v => by
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+      exact castObj_d C₂ _ _ _ v)
 
-private theorem tensorEndMap_comp_tensorDiff {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r s : Nat} (f : EndMap C₁ r) (g : EndMap C₂ s) (m : Nat)
-    (x : (tensorComplex C₁ C₂).obj (m + 1)) (j : Fin (m + (r + s) + 1)) :
-    tensorEndMap f g m ((tensorComplex C₁ C₂).d m x) j =
-      (if h1 : r ≤ j.1 ∧ j.1 ≤ m + r then
-        signPow (s * (j.1 - r)) •
-          TensorProduct.map
-            ((castObj C₁ (by omega : (j.1 - r) + r = j.1)).toLinearMap.comp ((f (j.1 - r)).comp (C₁.d (j.1 - r))))
-            ((castObj C₂ (by omega : (m + 1) - (j.1 - r + 1) + s = m + (r + s) - j.1)).toLinearMap.comp
-              (g ((m + 1) - (j.1 - r + 1))))
-            (x ⟨j.1 - r + 1, by omega⟩)
-      else 0) +
-      (if h2 : r ≤ j.1 ∧ j.1 ≤ m + r then
-        signPow (s * (j.1 - r) + (j.1 - r)) •
-          TensorProduct.map
-            ((castObj C₁ (by omega : (j.1 - r) + r = j.1)).toLinearMap.comp (f (j.1 - r)))
-            ((castObj C₂ (by omega : m - (j.1 - r) + s = m + (r + s) - j.1)).toLinearMap.comp
-              ((g (m - (j.1 - r))).comp ((C₂.d (m - (j.1 - r))).comp (castObj C₂ (by omega : (m + 1) - (j.1 - r) = m - (j.1 - r) + 1)).toLinearMap)))
-            (x ⟨j.1 - r, by omega⟩)
-      else 0) := by
-  rw [tensorEndMap_apply]
-  split_ifs with h
-  · rw [tensorDiff_apply_p, map_add, map_zsmul, smul_add, ← mul_zsmul, ← signPow_add]
-    congr 1
-    · congr 1
-      have hgoal : ∀ z : C₁.obj (j.1 - r + 1) ⊗[k] C₂.obj (m + 1 - (j.1 - r + 1)),
-          TensorProduct.map
-            ((castObj C₁ (by omega : (j.1 - r) + r = j.1)).toLinearMap.comp (f (j.1 - r)))
-            ((castObj C₂ (by omega : m - (j.1 - r) + s = m + (r + s) - j.1)).toLinearMap.comp (g (m - (j.1 - r))))
-            (TensorProduct.map (C₁.d (j.1 - r))
-              (castObj C₂ (by omega : m + 1 - (j.1 - r + 1) = m - (j.1 - r))).toLinearMap z) =
-          TensorProduct.map
-            ((castObj C₁ (by omega : (j.1 - r) + r = j.1)).toLinearMap.comp ((f (j.1 - r)).comp (C₁.d (j.1 - r))))
-            ((castObj C₂ (by omega : m + 1 - (j.1 - r + 1) + s = m + (r + s) - j.1)).toLinearMap.comp
-              (g (m + 1 - (j.1 - r + 1)))) z := by
-        intro z
-        induction z using TensorProduct.induction_on with
-        | zero => simp
-        | tmul u v =>
-          simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe]
-          congr 1
-          have hcomm : ∀ (a b : Nat) (hab : a = b) (hb : b + s = m + (r + s) - j.1) (w : C₂.obj a),
-              castObj C₂ hb (g b (castObj C₂ hab w)) =
-              castObj C₂ (by omega : a + s = m + (r + s) - j.1) (g a w) := by
-            intro a b hab hb w; subst hab; rfl
-          exact hcomm (m + 1 - (j.1 - r + 1)) (m - (j.1 - r)) (by omega) (by omega) v
-        | add a b ha hb => simp only [map_add, ha, hb]
-      exact hgoal (x ⟨j.1 - r + 1, by omega⟩)
-    · congr 1
-      have hgoal : ∀ z : C₁.obj (j.1 - r) ⊗[k] C₂.obj (m + 1 - (j.1 - r)),
-          TensorProduct.map
-            ((castObj C₁ (by omega : (j.1 - r) + r = j.1)).toLinearMap.comp (f (j.1 - r)))
-            ((castObj C₂ (by omega : m - (j.1 - r) + s = m + (r + s) - j.1)).toLinearMap.comp (g (m - (j.1 - r))))
-            (TensorProduct.map (LinearMap.id : C₁.obj (j.1 - r) →ₗ[k] C₁.obj (j.1 - r))
-              ((C₂.d (m - (j.1 - r))).comp
-                (castObj C₂ (by omega : m + 1 - (j.1 - r) = m - (j.1 - r) + 1)).toLinearMap) z) =
-          TensorProduct.map
-            ((castObj C₁ (by omega : (j.1 - r) + r = j.1)).toLinearMap.comp (f (j.1 - r)))
-            ((castObj C₂ (by omega : m - (j.1 - r) + s = m + (r + s) - j.1)).toLinearMap.comp
-              ((g (m - (j.1 - r))).comp ((C₂.d (m - (j.1 - r))).comp
-                (castObj C₂ (by omega : m + 1 - (j.1 - r) = m - (j.1 - r) + 1)).toLinearMap))) z := by
-        intro z
-        induction z using TensorProduct.induction_on with
-        | zero => simp
-        | tmul u v =>
-          simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_coe]
-        | add a b ha hb => simp only [map_add, ha, hb]
-      exact hgoal (x ⟨j.1 - r, by omega⟩)
-  · simp only [add_zero]
+def PW : EW C₁ C₂ where
+  toFun w p q := (sg (p + q) : ℤ) • w p q
+  map_add' x y := by funext p q; simp [smul_add]
+  map_smul' c x := by
+    funext p q
+    show (sg (p + q) : ℤ) • (c • x p q) = c • ((sg (p + q) : ℤ) • x p q)
+    rw [smul_comm]
 
-private theorem isChainMap_tensorEndMap {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {f : EndMap C₁ 0} {g : EndMap C₂ 0} (hf : IsChainMap f) (hg : IsChainMap g) :
-    IsChainMap (tensorEndMap f g) := by
-  intro m x; funext j
-  have hL := tensorDiff_comp_tensorEndMap f g (m + 1) m rfl x j
-  have hR := tensorEndMap_comp_tensorDiff f g m x j
-  change (tensorComplex C₁ C₂).d m (castObj (tensorComplex C₁ C₂) rfl (tensorEndMap f g (m + 1) x)) j =
-    tensorEndMap f g m ((tensorComplex C₁ C₂).d m x) j
-  rw [hL, hR]
-  have h1 : 0 ≤ j.1 + 1 ∧ j.1 + 1 ≤ m + 1 + 0 := ⟨Nat.zero_le _, by omega⟩
-  have h2 : 0 ≤ j.1 ∧ j.1 ≤ m + 1 + 0 := ⟨Nat.zero_le _, by omega⟩
-  have h3 : 0 ≤ j.1 ∧ j.1 ≤ m + 0 := ⟨Nat.zero_le _, by omega⟩
-  rw [dif_pos h1, dif_pos h2, dif_pos h3, dif_pos h3]
+lemma cj_Pm : cj C₁ C₂ (Pm (TC C₁ C₂)) = PW C₁ C₂ := by
+  apply LinearMap.ext; intro w; funext p q
+  rw [cj_apply, Phi_apply]
+  change TensorProduct.map LinearMap.id _ ((sg (p + q) : ℤ) • w p (p + q - p)) = (sg (p + q) : ℤ) • w p q
+  rw [map_zsmul]
   congr 1
-  · simp only [Nat.zero_mul, signPow_zero, one_zsmul, Nat.sub_zero]
-    generalize x ⟨j.1 + 1, by omega⟩ = z
-    induction z using TensorProduct.induction_on with
-    | zero => simp
-    | tmul u v =>
-      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe]
-      have hfu : C₁.d j.1 (castObj C₁ (by omega : (j.1 + 1) + 0 = j.1 + 1) (f (j.1 + 1) u)) =
-          castObj C₁ (by omega : j.1 + 0 = j.1) (f j.1 (C₁.d j.1 u)) := hf j.1 u
-      rw [hfu]
-    | add a b ha hb => simp only [map_add, ha, hb]
-  · simp only [Nat.zero_mul, Nat.add_zero, Nat.zero_add, Nat.sub_zero]
+  rw [map_w2 C₁ C₂ w p (by omega) _ _ LinearMap.id (fun v => rfl), TensorProduct.map_id]; rfl
+
+end tens
+
+end OMAh390
+
+namespace OMAh390
+open OMA.S_mo_390211
+open scoped TensorProduct
+
+lemma sg_congr {a b : ℕ} (h : a % 2 = b % 2) : sg a = sg b := by
+  have ha : sg a = sg (a % 2) := by
+    unfold sg; conv_lhs => rw [← Nat.mod_add_div a 2]
+    rw [pow_add, pow_mul]; norm_num
+  have hb : sg b = sg (b % 2) := by
+    unfold sg; conv_lhs => rw [← Nat.mod_add_div b 2]
+    rw [pow_add, pow_mul]; norm_num
+  rw [ha, hb, h]
+
+section tens2
+variable {k : Type} [CommRing k] (C₁ C₂ : NonNegChainComplex k)
+
+
+def compT (m i : ℕ) (hi : i < m + 1) : (TC C₁ C₂).obj m →ₗ[k] C₁.obj i ⊗[k] C₂.obj (m - i) :=
+  LinearMap.proj (R := k) (φ := fun j : Fin (m + 1) => C₁.obj j.1 ⊗[k] C₂.obj (m - j.1)) ⟨i, hi⟩
+
+lemma TEM_def {r s : ℕ} (f : EndMap C₁ r) (g : EndMap C₂ s) (m : ℕ) (x : (TC C₁ C₂).obj m)
+    (j : ℕ) (hj0 : j < m + (r + s) + 1) :
+    compT C₁ C₂ _ j hj0 (tensorEndMap f g m x) = if h : r ≤ j ∧ j ≤ m + r then
+      signPow (s * (j - r)) • TensorProduct.map
+        ((castObj C₁ (by omega : j - r + r = j)).toLinearMap ∘ₗ f (j - r))
+        ((castObj C₂ (by omega : m - (j - r) + s = m + (r + s) - j)).toLinearMap ∘ₗ g (m - (j - r)))
+        (compT C₁ C₂ m (j - r) (by omega) x) else 0 := rfl
+
+lemma TEM_apply_eq {r s : ℕ} (f : EndMap C₁ r) (g : EndMap C₂ s) (m : ℕ) (x : (TC C₁ C₂).obj m)
+    (j : ℕ) (hj0 : j < m + (r + s) + 1) (a : ℕ) (hj : j = a + r) (ha : a ≤ m) :
+    compT C₁ C₂ _ j hj0 (tensorEndMap f g m x) = signPow (s * a) • TensorProduct.map
+      ((castObj C₁ hj.symm).toLinearMap ∘ₗ f a)
+      ((castObj C₂ (by omega : m - a + s = m + (r + s) - j)).toLinearMap ∘ₗ g (m - a))
+        (compT C₁ C₂ m a (by omega) x) := by
+  subst hj
+  rw [TEM_def, dif_pos ⟨by omega, by omega⟩]
+  have key : ∀ (i : ℕ) (hi : i = a) (h0 : i < m + 1) (h1 : i + r = a + r)
+      (h2 : m - i + s = m + (r + s) - (a + r)),
+      signPow (s * i) • TensorProduct.map ((castObj C₁ h1).toLinearMap ∘ₗ f i)
+        ((castObj C₂ h2).toLinearMap ∘ₗ g (m - i)) (compT C₁ C₂ m i h0 x) =
+      signPow (s * a) • TensorProduct.map ((castObj C₁ rfl).toLinearMap ∘ₗ f a)
+        ((castObj C₂ (by omega : m - a + s = m + (r + s) - (a + r))).toLinearMap ∘ₗ g (m - a))
+          (compT C₁ C₂ m a (by omega) x) := by
+    intro i hi; subst hi; intros; rfl
+  exact key _ (by omega) _ _ _
+
+lemma TEM_apply_ne {r s : ℕ} (f : EndMap C₁ r) (g : EndMap C₂ s) (m : ℕ) (x : (TC C₁ C₂).obj m)
+    (j : ℕ) (hj0 : j < m + (r + s) + 1) (h : ¬ (r ≤ j ∧ j ≤ m + r)) :
+    compT C₁ C₂ _ j hj0 (tensorEndMap f g m x) = 0 := by
+  rw [TEM_def, dif_neg h]
+
+lemma compT_cast {m m' : ℕ} (h : m = m') (y : (TC C₁ C₂).obj m) (i : ℕ) (hi : i < m' + 1)
+    (hi' : i < m + 1) (hc : m - i = m' - i) :
+    compT C₁ C₂ m' i hi (castObj (TC C₁ C₂) h y) =
+      TensorProduct.map LinearMap.id (castObj C₂ hc).toLinearMap (compT C₁ C₂ m i hi' y) := by
+  subst h; rw [mapc_self]; rfl
+
+lemma compT_Psi (w : Wt C₁ C₂) (m i : ℕ) (hi : i < m + 1) :
+    compT C₁ C₂ m i hi (Psi C₁ C₂ w m) = w i (m - i) := rfl
+
+lemma Phi_apply' (x : Vt (TC C₁ C₂)) (p q : ℕ) :
+    Phi C₁ C₂ x p q = TensorProduct.map LinearMap.id
+    (castObj C₂ (Nat.add_sub_cancel_left (n := p) (m := q))).toLinearMap
+    (compT C₁ C₂ (p + q) p (by omega) (x (p + q))) := rfl
+
+
+lemma cj_TEM {r s : ℕ} (f : EndMap C₁ r) (g : EndMap C₂ s) :
+    cj C₁ C₂ (iota (TC C₁ C₂) (tensorEndMap f g)) = Lift1 C₁ C₂ f * Lift2 C₁ C₂ g := by
+  apply LinearMap.ext; intro w; funext p q
+  rw [cj_apply, Phi_apply', Module.End.mul_apply]
+  by_cases hpq : r ≤ p ∧ s ≤ q
+  · obtain ⟨a, rfl⟩ : ∃ a, p = a + r := ⟨p - r, by omega⟩
+    obtain ⟨b, rfl⟩ : ∃ b, q = b + s := ⟨q - s, by omega⟩
+    rw [iota_apply_eq (TC C₁ C₂) _ _ (a + b) (a + r + (b + s)) (by omega)]
+    rw [compT_cast C₁ C₂ _ _ (a + r) _ (by omega) (by omega)]
+    rw [TEM_apply_eq C₁ C₂ f g (a + b) _ (a + r) (by omega) a rfl (by omega), compT_Psi]
+    rw [Lift1_eq C₁ C₂ f _ a (a + r) (b + s) rfl, Lift2_eq C₁ C₂ g w b a (b + s) rfl]
+    rw [map_zsmul, map_zsmul, map_zsmul, signPow_eq]
     congr 1
-    have hgoal : ∀ z : C₁.obj j.1 ⊗[k] C₂.obj (m + 1 - j.1),
-        TensorProduct.map
-          ((castObj C₁ (by omega : j.1 + 0 = j.1)).toLinearMap.comp (f j.1))
-          ((C₂.d (m - j.1)).comp ((castObj C₂ (by have := j.2; omega : m + 1 - j.1 + 0 = m - j.1 + 1)).toLinearMap.comp (g (m + 1 - j.1)))) z =
-        TensorProduct.map
-          ((castObj C₁ (by omega : j.1 + 0 = j.1)).toLinearMap.comp (f j.1))
-          ((castObj C₂ (by omega : m - j.1 + 0 = m + (0 + 0) - j.1)).toLinearMap.comp
-            ((g (m - j.1)).comp ((C₂.d (m - j.1)).comp (castObj C₂ (by have := j.2; omega : m + 1 - j.1 = m - j.1 + 1)).toLinearMap))) z := by
-      intro z
-      induction z using TensorProduct.induction_on with
-      | zero => simp
-      | tmul u v =>
-        simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe]
-        congr 1
-        have hcomm : ∀ (a : Nat) (ha : a = m - j.1 + 1) (w : C₂.obj a),
-            C₂.d (m - j.1) (castObj C₂ (by omega : a + 0 = m - j.1 + 1) (g a w)) =
-            castObj C₂ (by omega : (m - j.1) + 0 = m + (0 + 0) - j.1)
-              (g (m - j.1) (C₂.d (m - j.1) (castObj C₂ ha w))) := by
-          intro a ha w; subst ha; exact hg (m - j.1) w
-        exact hcomm (m + 1 - j.1) (by have := j.2; omega) v
-      | add a b ha hb => simp only [map_add, ha, hb]
-    exact hgoal (x ⟨j.1, by omega⟩)
+    rw [← LinearMap.comp_apply (TensorProduct.map LinearMap.id _), ← TensorProduct.map_comp,
+      ← LinearMap.comp_apply (TensorProduct.map _ _), ← TensorProduct.map_comp,
+      ← LinearMap.comp_apply (TensorProduct.map _ _), ← TensorProduct.map_comp]
+    simp only [LinearMap.id_comp, LinearMap.comp_id]
+    exact map_w2 C₁ C₂ w a (by omega) _ _ _ (fun v => by
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, castObj_trans]
+      exact castObj_dep' C₂ g (by omega) v _ _)
+  · have hR : (Lift1 C₁ C₂ f) ((Lift2 C₁ C₂ g) w) p q = 0 := by
+      by_cases hp : r ≤ p
+      · rw [Lift1_eq C₁ C₂ f _ (p - r) p q (by omega), Lift2_lt C₁ C₂ g w _ _ (by omega), map_zero]
+      · rw [Lift1_lt C₁ C₂ f _ p q (by omega)]
+    rw [hR]
+    by_cases hlt : p + q < r + s
+    · rw [iota_apply_lt (TC C₁ C₂) _ _ _ hlt, map_zero, map_zero]
+    · rw [iota_apply_eq (TC C₁ C₂) _ _ (p + q - (r + s)) (p + q) (by omega)]
+      rw [compT_cast C₁ C₂ _ _ p _ (by omega) (by omega)]
+      rw [TEM_apply_ne C₁ C₂ f g _ _ p (by omega) (by omega), map_zero, map_zero]
 
+/-! Lift algebra -/
 
-private theorem diffEnd_tensorEndMap_zero_left {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {s : Nat} (f : EndMap C₁ 0) (hf : IsChainMap f) (g : EndMap C₂ (s + 1)) :
-    diffEnd (castEnd (Nat.zero_add (s + 1)) (tensorEndMap f g)) =
-      castEnd (Nat.zero_add s) (tensorEndMap f (diffEnd g)) := by
-  apply endMap_ext; intro m x; funext j
-  cases m with
-  | zero =>
-    change castObj (tensorComplex C₁ C₂) (Nat.zero_add s).symm
-        ((tensorComplex C₁ C₂).d s
-          (castObj (tensorComplex C₁ C₂) (Nat.zero_add (s + 1))
-            (castEnd (Nat.zero_add (s + 1)) (tensorEndMap f g) 0 x))) j =
-      castEnd (Nat.zero_add s) (tensorEndMap f (diffEnd g)) 0 x j
-    rw [castEnd_apply, castEnd_apply, castObj_trans, castTensor_apply, castTensor_apply]
-    rw [tensorDiff_comp_tensorEndMap f g 0 s (by omega) x ⟨j.1, by omega⟩, tensorEndMap_apply]
-    dsimp only
-    have h1 : ¬(0 ≤ j.1 + 1 ∧ j.1 + 1 ≤ 0 + 0) := by omega
-    rw [dif_neg h1]; simp only [zero_add]
-    by_cases hj : j.1 = 0
-    · have h2 : 0 ≤ (⟨j.1, by omega⟩ : Fin (s + 1)).1 ∧ (⟨j.1, by omega⟩ : Fin (s + 1)).1 ≤ 0 + 0 := by
-        dsimp only; omega
-      have h3 : 0 ≤ (⟨j.1, by omega⟩ : Fin (0 + (0 + s) + 1)).1 ∧
-          (⟨j.1, by omega⟩ : Fin (0 + (0 + s) + 1)).1 ≤ 0 + 0 := by dsimp only; omega
-      rw [dif_pos h2, dif_pos h3]
-      simp only [map_zsmul]
-      have hsg : signPow (j.1 + (s + 1) * (j.1 - 0)) = signPow (s * (j.1 - 0)) := by
-        rw [hj]; simp
-      rw [hsg]
-      congr 1
-      generalize x ⟨j.1 - 0, by omega⟩ = z
-      induction z using TensorProduct.induction_on with
-      | zero => simp
-      | tmul u v =>
-        simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_coe]
-        congr 1
-        have hstep : ∀ (a : Nat) (ha : a = 0) (w : C₂.obj (0 - a)),
-            castObj C₂ (by omega : s - j.1 = 0 + s - j.1)
-              (C₂.d (s - j.1) (castObj C₂ (by omega : 0 - a + (s + 1) = s - j.1 + 1) (g (0 - a) w))) =
-            castObj C₂ (by omega : 0 + (0 + s) - j.1 = 0 + s - j.1)
-              (castObj C₂ (by omega : 0 - a + s = 0 + (0 + s) - j.1) (diffEnd g (0 - a) w)) := by
-          intro a ha w; subst ha
-          change castObj C₂ (by omega : s - j.1 = 0 + s - j.1)
-              (C₂.d (s - j.1) (castObj C₂ (by omega : 0 - 0 + (s + 1) = s - j.1 + 1) (g 0 w))) =
-            castObj C₂ (by omega : 0 + (0 + s) - j.1 = 0 + s - j.1)
-              (castObj C₂ (by omega : 0 - 0 + s = 0 + (0 + s) - j.1)
-                (castObj C₂ (Nat.zero_add s).symm (C₂.d s (castObj C₂ (Nat.zero_add (s + 1)) (g 0 w)))))
-          rw [castObj_trans, castObj_trans,
-            castObj_d C₂ (by omega : s - j.1 = 0 + s - j.1) (by omega : s - j.1 + 1 = 0 + s - j.1 + 1),
-            castObj_d C₂ (by omega : s = 0 + s - j.1) (by omega : s + 1 = 0 + s - j.1 + 1),
-            castObj_trans, castObj_trans]
-        exact hstep (j.1 - 0) (by omega) v
-      | add a b ha hb => simp only [map_add, ha, hb]
-    · have h2 : ¬(0 ≤ (⟨j.1, by omega⟩ : Fin (s + 1)).1 ∧ (⟨j.1, by omega⟩ : Fin (s + 1)).1 ≤ 0 + 0) := by
-        dsimp only; omega
-      have h3 : ¬(0 ≤ (⟨j.1, by omega⟩ : Fin (0 + (0 + s) + 1)).1 ∧
-          (⟨j.1, by omega⟩ : Fin (0 + (0 + s) + 1)).1 ≤ 0 + 0) := by dsimp only; omega
-      rw [dif_neg h2, dif_neg h3, map_zero, map_zero]
-  | succ m =>
-    change (tensorComplex C₁ C₂).d ((m + 1) + s)
-        (castEnd (Nat.zero_add (s + 1)) (tensorEndMap f g) (m + 1) x) j -
-      signPow (s + 1) •
-        castObj (tensorComplex C₁ C₂) (by omega : m + (s + 1) = (m + 1) + s)
-          (castEnd (Nat.zero_add (s + 1)) (tensorEndMap f g) m ((tensorComplex C₁ C₂).d m x)) j =
-      castEnd (Nat.zero_add s) (tensorEndMap f (diffEnd g)) (m + 1) x j
-    rw [castEnd_apply, castEnd_apply, castEnd_apply, castObj_trans, castTensor_apply, castTensor_apply]
-    rw [tensorDiff_comp_tensorEndMap f g (m + 1) ((m + 1) + s) (by omega) x j,
-      tensorEndMap_comp_tensorDiff f g m x ⟨j.1, by omega⟩, tensorEndMap_apply]
-    rw [map_add, smul_add]
-    have ht1 : (if h1 : 0 ≤ j.1 + 1 ∧ j.1 + 1 ≤ m + 1 + 0 then
-        signPow ((s + 1) * (j.1 + 1 - 0)) •
-          TensorProduct.map
-            ((C₁.d j.1).comp ((castObj C₁ (by omega : (j.1 + 1 - 0) + 0 = j.1 + 1)).toLinearMap.comp (f (j.1 + 1 - 0))))
-            ((castObj C₂ (by omega : m + 1 - (j.1 + 1 - 0) + (s + 1) = m + 1 + s - j.1)).toLinearMap.comp (g (m + 1 - (j.1 + 1 - 0))))
-            (x ⟨j.1 + 1 - 0, by omega⟩)
-      else 0) =
-      signPow (s + 1) •
-        TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-          (castObj C₂ (by omega : m + (0 + (s + 1)) - j.1 = m + 1 + s - j.1)).toLinearMap
-          (if h1 : 0 ≤ j.1 ∧ j.1 ≤ m + 0 then
-            signPow ((s + 1) * (j.1 - 0)) •
-              TensorProduct.map
-                ((castObj C₁ (by omega : (j.1 - 0) + 0 = j.1)).toLinearMap.comp
-                  ((f (j.1 - 0)).comp (C₁.d (j.1 - 0))))
-                ((castObj C₂ (by omega : m + 1 - (j.1 - 0 + 1) + (s + 1) = m + (0 + (s + 1)) - j.1)).toLinearMap.comp
-                  (g (m + 1 - (j.1 - 0 + 1))))
-                (x ⟨j.1 - 0 + 1, by omega⟩)
-          else 0) := by
-      by_cases hj : j.1 ≤ m
-      · have ha : 0 ≤ j.1 + 1 ∧ j.1 + 1 ≤ m + 1 + 0 := ⟨Nat.zero_le _, by omega⟩
-        have hb : 0 ≤ j.1 ∧ j.1 ≤ m + 0 := ⟨Nat.zero_le _, by omega⟩
-        rw [dif_pos ha, dif_pos hb, map_zsmul, ← mul_zsmul, ← signPow_add]
-        have hsg : signPow ((s + 1) * (j.1 + 1 - 0)) = signPow (s + 1 + (s + 1) * (j.1 - 0)) := by
-          apply signPow_mod_two; have : (s + 1) * (j.1 + 1 - 0) = s + 1 + (s + 1) * (j.1 - 0) := by
-            simp only [Nat.sub_zero]; ring
-          rw [this]
-        rw [hsg]; congr 1
-        simp only [Nat.sub_zero]
-        generalize x ⟨j.1 + 1, by omega⟩ = z
-        induction z using TensorProduct.induction_on with
-        | zero => simp
-        | tmul u v =>
-          simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-            castObj_trans]
-          have hfu : C₁.d j.1 (castObj C₁ (by omega : (j.1 + 1) + 0 = j.1 + 1) (f (j.1 + 1) u)) =
-              castObj C₁ (by omega : j.1 + 0 = j.1) (f j.1 (C₁.d j.1 u)) := hf j.1 u
-          rw [hfu]
-        | add a b ha hb => simp only [map_add, ha, hb]
-      · have ha : ¬(0 ≤ j.1 + 1 ∧ j.1 + 1 ≤ m + 1 + 0) := by omega
-        have hb : ¬(0 ≤ j.1 ∧ j.1 ≤ m + 0) := by omega
-        rw [dif_neg ha, dif_neg hb, map_zero, smul_zero]
-    rw [ht1]
-    have hcancel : ∀ {M : Type} [AddCommGroup M] (a b c d : M), (a + b) - (a + c) = d ↔ b - c = d := by
-      intro M _ a b c d; constructor <;> intro h <;> [ (have := h; abel_nf at this ⊢; exact this) ; (rw [← h]; abel) ]
-    rw [hcancel]
-    dsimp only
-    by_cases hj : j.1 ≤ m + 1
-    · have h2 : 0 ≤ j.1 ∧ j.1 ≤ m + 1 + 0 := ⟨Nat.zero_le _, by omega⟩
-      rw [dif_pos h2, dif_pos h2]
-      by_cases hjm : j.1 ≤ m
-      · have h4 : 0 ≤ j.1 ∧ j.1 ≤ m + 0 := ⟨Nat.zero_le _, by omega⟩
-        rw [dif_pos h4, map_zsmul, map_zsmul, ← mul_zsmul, ← signPow_add]
-        have hsg1 : signPow (j.1 + (s + 1) * (j.1 - 0)) = signPow (s * (j.1 - 0)) := by
-          apply signPow_mod_two
-          have : j.1 + (s + 1) * (j.1 - 0) = s * (j.1 - 0) + 2 * j.1 := by simp only [Nat.sub_zero]; ring
-          omega
-        have hsg2 : signPow (s + 1 + ((s + 1) * (j.1 - 0) + (j.1 - 0))) =
-            signPow (s * (j.1 - 0)) * signPow (s + 1) := by
-          rw [← signPow_add]; apply signPow_mod_two
-          have : s + 1 + ((s + 1) * (j.1 - 0) + (j.1 - 0)) = s * (j.1 - 0) + (s + 1) + 2 * j.1 := by
-            simp only [Nat.sub_zero]; ring
-          omega
-        rw [hsg1, hsg2, mul_zsmul, ← smul_sub]
-        congr 1
-        generalize x ⟨j.1, by omega⟩ = z
-        induction z using TensorProduct.induction_on with
-        | zero => simp
-        | tmul u v =>
-          simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-            castObj_trans, ← tmul_zsmul_right, ← TensorProduct.tmul_sub]
-          congr 1
-          have hstep : ∀ (a : Nat) (ha : a = m - j.1 + 1) (w : C₂.obj a),
-              C₂.d (m + 1 + s - j.1) (castObj C₂ (by omega : a + (s + 1) = m + 1 + s - j.1 + 1) (g a w)) -
-                signPow (s + 1) • castObj C₂ (by omega : m - j.1 + (s + 1) = m + 1 + s - j.1)
-                  (g (m - j.1) (C₂.d (m - j.1) (castObj C₂ ha w))) =
-              castObj C₂ (by omega : a + s = m + 1 + s - j.1) (diffEnd g a w) := by
-            intro a ha w; subst ha
-            change C₂.d (m + 1 + s - j.1)
-                (castObj C₂ (by omega : (m - j.1 + 1) + (s + 1) = m + 1 + s - j.1 + 1) (g (m - j.1 + 1) w)) -
-              signPow (s + 1) • castObj C₂ (by omega : m - j.1 + (s + 1) = m + 1 + s - j.1)
-                (g (m - j.1) (C₂.d (m - j.1) w)) =
-              castObj C₂ (by omega : (m - j.1 + 1) + s = m + 1 + s - j.1)
-                (C₂.d ((m - j.1 + 1) + s) (g (m - j.1 + 1) w) -
-                  signPow (s + 1) • castObj C₂ (by omega : (m - j.1) + (s + 1) = (m - j.1 + 1) + s)
-                    (g (m - j.1) (C₂.d (m - j.1) w)))
-            rw [map_sub, map_zsmul, castObj_trans]
-            rw [castObj_d C₂ (by omega : (m - j.1 + 1) + s = m + 1 + s - j.1)
-              (by omega : (m - j.1 + 1) + (s + 1) = m + 1 + s - j.1 + 1)]
-          exact hstep (m + 1 - j.1) (by omega) v
-        | add a b ha hb => simp only [map_add, smul_add]; rw [← ha, ← hb]; abel
-      · have hjeq : j.1 = m + 1 := by omega
-        have h4 : ¬(0 ≤ j.1 ∧ j.1 ≤ m + 0) := by omega
-        rw [dif_neg h4, map_zero, smul_zero, sub_zero, map_zsmul]
-        have hsg1 : signPow (j.1 + (s + 1) * (j.1 - 0)) = signPow (s * (j.1 - 0)) := by
-          apply signPow_mod_two
-          have : j.1 + (s + 1) * (j.1 - 0) = s * (j.1 - 0) + 2 * j.1 := by simp only [Nat.sub_zero]; ring
-          omega
-        rw [hsg1]; congr 1
-        generalize x ⟨j.1, by omega⟩ = z
-        induction z using TensorProduct.induction_on with
-        | zero => simp
-        | tmul u v =>
-          simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-            castObj_trans]
-          congr 1
-          have hstep : ∀ (a : Nat) (ha : a = 0) (w : C₂.obj a),
-              C₂.d (m + 1 + s - j.1) (castObj C₂ (by omega : a + (s + 1) = m + 1 + s - j.1 + 1) (g a w)) =
-              castObj C₂ (by omega : a + s = m + 1 + s - j.1) (diffEnd g a w) := by
-            intro a ha w; subst ha
-            change C₂.d (m + 1 + s - j.1) (castObj C₂ (by omega : 0 + (s + 1) = m + 1 + s - j.1 + 1) (g 0 w)) =
-              castObj C₂ (by omega : 0 + s = m + 1 + s - j.1)
-                (castObj C₂ (Nat.zero_add s).symm (C₂.d s (castObj C₂ (Nat.zero_add (s + 1)) (g 0 w))))
-            rw [castObj_trans, castObj_d C₂ (by omega : s = m + 1 + s - j.1) (by omega : s + 1 = m + 1 + s - j.1 + 1),
-              castObj_trans]
-          exact hstep (m + 1 - j.1) (by omega) v
-        | add a b ha hb => simp only [map_add, ha, hb]
-    · have h2 : ¬(0 ≤ j.1 ∧ j.1 ≤ m + 1 + 0) := by omega
-      have h4 : ¬(0 ≤ j.1 ∧ j.1 ≤ m + 0) := by omega
-      rw [dif_neg h2, dif_neg h4, dif_neg h2, map_zero, smul_zero, sub_zero, map_zero]
+lemma Lift1_comp {r r' : ℕ} (f : EndMap C₁ r) (f' : EndMap C₁ r') :
+    Lift1 C₁ C₂ f * Lift1 C₁ C₂ f' = Lift1 C₁ C₂ (compEnd f f') := by
+  apply LinearMap.ext; intro w; funext p q
+  rw [Module.End.mul_apply]
+  by_cases hp : r + r' ≤ p
+  · obtain ⟨a, rfl⟩ : ∃ a, p = a + (r + r') := ⟨p - (r + r'), by omega⟩
+    rw [Lift1_eq C₁ C₂ f _ (a + r') _ q (by omega), Lift1_eq C₁ C₂ f' w a (a + r') q rfl,
+      Lift1_eq C₁ C₂ _ w a _ q rfl, ← LinearMap.comp_apply (TensorProduct.map _ _),
+      ← TensorProduct.map_comp, LinearMap.id_comp]
+    congr 2
+    all_goals (apply LinearMap.ext; intro v
+               simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, compEnd, castObj_trans])
+  · rw [Lift1_lt C₁ C₂ (compEnd f f') w p q (by omega)]
+    by_cases hp' : r ≤ p
+    · rw [Lift1_eq C₁ C₂ f _ (p - r) p q (by omega), Lift1_lt C₁ C₂ f' _ _ _ (by omega), map_zero]
+    · rw [Lift1_lt C₁ C₂ f _ p q (by omega)]
 
+lemma Lift2_comp {s s' : ℕ} (g : EndMap C₂ s) (g' : EndMap C₂ s') :
+    Lift2 C₁ C₂ g * Lift2 C₁ C₂ g' = Lift2 C₁ C₂ (compEnd g g') := by
+  apply LinearMap.ext; intro w; funext p q
+  rw [Module.End.mul_apply]
+  by_cases hq : s + s' ≤ q
+  · obtain ⟨b, rfl⟩ : ∃ b, q = b + (s + s') := ⟨q - (s + s'), by omega⟩
+    rw [Lift2_eq C₁ C₂ g _ (b + s') p _ (by omega), Lift2_eq C₁ C₂ g' w b p (b + s') rfl,
+      Lift2_eq C₁ C₂ _ w b p _ rfl, map_zsmul, smul_smul, ← sg_add, ← add_mul,
+      ← LinearMap.comp_apply (TensorProduct.map _ _),
+      ← TensorProduct.map_comp, LinearMap.id_comp]
+    congr 3
+    all_goals (apply LinearMap.ext; intro v
+               simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, compEnd, castObj_trans])
+  · rw [Lift2_lt C₁ C₂ (compEnd g g') w p q (by omega)]
+    by_cases hq' : s ≤ q
+    · rw [Lift2_eq C₁ C₂ g _ (q - s) p q (by omega), Lift2_lt C₁ C₂ g' _ _ _ (by omega), map_zero,
+        smul_zero]
+    · rw [Lift2_lt C₁ C₂ g _ p q (by omega)]
 
-private theorem diffEnd_tensorEndMap_zero_right {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r : Nat} (f : EndMap C₁ (r + 1)) (g : EndMap C₂ 0) (hg : IsChainMap g) :
-    diffEnd (castEnd (Nat.add_zero (r + 1)) (tensorEndMap f g)) =
-      castEnd (Nat.add_zero r) (tensorEndMap (diffEnd f) g) := by
-  apply endMap_ext; intro m x; funext j
-  cases m with
-  | zero =>
-    change castObj (tensorComplex C₁ C₂) (Nat.zero_add r).symm
-        ((tensorComplex C₁ C₂).d r
-          (castObj (tensorComplex C₁ C₂) (Nat.zero_add (r + 1))
-            (castEnd (Nat.add_zero (r + 1)) (tensorEndMap f g) 0 x))) j =
-      castEnd (Nat.add_zero r) (tensorEndMap (diffEnd f) g) 0 x j
-    rw [castEnd_apply, castEnd_apply, castObj_trans, castTensor_apply, castTensor_apply]
-    rw [tensorDiff_comp_tensorEndMap f g 0 r (by omega) x ⟨j.1, by omega⟩, tensorEndMap_apply]
-    dsimp only
-    have h2 : ¬(r + 1 ≤ j.1 ∧ j.1 ≤ 0 + (r + 1)) := by have := j.2; omega
-    rw [dif_neg h2, add_zero]
-    by_cases hj : j.1 = r
-    · have h1 : r + 1 ≤ j.1 + 1 ∧ j.1 + 1 ≤ 0 + (r + 1) := by omega
-      have h3 : r ≤ j.1 ∧ j.1 ≤ 0 + r := by omega
-      rw [dif_pos h1, dif_pos h3]
-      simp only [Nat.zero_mul, signPow_zero, one_zsmul]
-      have hgoal : ∀ z : C₁.obj 0 ⊗[k] C₂.obj (0 - 0),
-          TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-            (castObj C₂ (by omega : r - j.1 = 0 + r - j.1)).toLinearMap
-            (TensorProduct.map
-              ((C₁.d j.1).comp ((castObj C₁ (by omega : 0 + (r + 1) = j.1 + 1)).toLinearMap.comp (f 0)))
-              ((castObj C₂ (by omega : 0 - 0 + 0 = r - j.1)).toLinearMap.comp (g (0 - 0))) z) =
-          TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-            (castObj C₂ (by omega : 0 + (r + 0) - j.1 = 0 + r - j.1)).toLinearMap
-            (TensorProduct.map
-              ((castObj C₁ (by omega : 0 + r = j.1)).toLinearMap.comp (diffEnd f 0))
-              ((castObj C₂ (by omega : 0 - 0 + 0 = 0 + (r + 0) - j.1)).toLinearMap.comp (g (0 - 0))) z) := by
-        intro z
-        induction z using TensorProduct.induction_on with
-        | zero => simp
-        | tmul u v =>
-          simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-            castObj_trans]
-          have hstep : C₁.d j.1 (castObj C₁ (by omega : 0 + (r + 1) = j.1 + 1) (f 0 u)) =
-              castObj C₁ (by omega : 0 + r = j.1) (diffEnd f 0 u) := by
-            change C₁.d j.1 (castObj C₁ (by omega : 0 + (r + 1) = j.1 + 1) (f 0 u)) =
-              castObj C₁ (by omega : 0 + r = j.1)
-                (castObj C₁ (Nat.zero_add r).symm (C₁.d r (castObj C₁ (Nat.zero_add (r + 1)) (f 0 u))))
-            rw [castObj_trans, castObj_d C₁ (by omega : r = j.1) (by omega : r + 1 = j.1 + 1), castObj_trans]
-          rw [hstep]
-        | add a b ha hb => simp only [map_add, ha, hb]
-      have hstep_idx : ∀ (i₁ i₂ : Fin 1) (h1' : i₁.1 = 0) (h2' : i₂.1 = 0),
-          TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-            (castObj C₂ (by omega : r - j.1 = 0 + r - j.1)).toLinearMap
-            (TensorProduct.map
-              ((C₁.d j.1).comp ((castObj C₁ (by omega : i₁.1 + (r + 1) = j.1 + 1)).toLinearMap.comp (f i₁.1)))
-              ((castObj C₂ (by omega : 0 - i₁.1 + 0 = r - j.1)).toLinearMap.comp (g (0 - i₁.1))) (x i₁)) =
-          TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-            (castObj C₂ (by omega : 0 + (r + 0) - j.1 = 0 + r - j.1)).toLinearMap
-            (TensorProduct.map
-              ((castObj C₁ (by omega : i₂.1 + r = j.1)).toLinearMap.comp (diffEnd f i₂.1))
-              ((castObj C₂ (by omega : 0 - i₂.1 + 0 = 0 + (r + 0) - j.1)).toLinearMap.comp (g (0 - i₂.1))) (x i₂)) := by
-        intro i₁ i₂ h1' h2'
-        have h12 : i₁ = i₂ := Fin.ext (by omega)
-        subst h12
-        have aux : ∀ (n : Nat) (hn : n = 0) (z : C₁.obj n ⊗[k] C₂.obj (0 - n)),
-            TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-              (castObj C₂ (by omega : r - j.1 = 0 + r - j.1)).toLinearMap
-              (TensorProduct.map
-                ((C₁.d j.1).comp ((castObj C₁ (by omega : n + (r + 1) = j.1 + 1)).toLinearMap.comp (f n)))
-                ((castObj C₂ (by omega : 0 - n + 0 = r - j.1)).toLinearMap.comp (g (0 - n))) z) =
-            TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-              (castObj C₂ (by omega : 0 + (r + 0) - j.1 = 0 + r - j.1)).toLinearMap
-              (TensorProduct.map
-                ((castObj C₁ (by omega : n + r = j.1)).toLinearMap.comp (diffEnd f n))
-                ((castObj C₂ (by omega : 0 - n + 0 = 0 + (r + 0) - j.1)).toLinearMap.comp (g (0 - n))) z) := by
-          intro n hn z; subst hn; exact hgoal z
-        exact aux i₁.1 h1' (x i₁)
-      exact hstep_idx ⟨j.1 + 1 - (r + 1), by omega⟩ ⟨j.1 - r, by omega⟩ (by dsimp only; omega) (by dsimp only; omega)
-    · have h1 : ¬(r + 1 ≤ j.1 + 1 ∧ j.1 + 1 ≤ 0 + (r + 1)) := by omega
-      have h3 : ¬(r ≤ j.1 ∧ j.1 ≤ 0 + r) := by omega
-      rw [dif_neg h1, dif_neg h3, map_zero, map_zero]
-  | succ m =>
-    change (tensorComplex C₁ C₂).d ((m + 1) + r)
-        (castEnd (Nat.add_zero (r + 1)) (tensorEndMap f g) (m + 1) x) j -
-      signPow (r + 1) •
-        castObj (tensorComplex C₁ C₂) (by omega : m + (r + 1) = (m + 1) + r)
-          (castEnd (Nat.add_zero (r + 1)) (tensorEndMap f g) m ((tensorComplex C₁ C₂).d m x)) j =
-      castEnd (Nat.add_zero r) (tensorEndMap (diffEnd f) g) (m + 1) x j
-    rw [castEnd_apply, castEnd_apply, castEnd_apply, castObj_trans, castTensor_apply, castTensor_apply]
-    rw [tensorDiff_comp_tensorEndMap f g (m + 1) ((m + 1) + r) (by omega) x j,
-      tensorEndMap_comp_tensorDiff f g m x ⟨j.1, by omega⟩, tensorEndMap_apply]
-    rw [map_add, smul_add]
-    dsimp only
-    have ht2 : (if h2 : r + 1 ≤ j.1 ∧ j.1 ≤ m + 1 + (r + 1) then
-        signPow (j.1 + 0 * (j.1 - (r + 1))) •
-          TensorProduct.map
-            ((castObj C₁ (by omega : (j.1 - (r + 1)) + (r + 1) = j.1)).toLinearMap.comp (f (j.1 - (r + 1))))
-            ((C₂.d (m + 1 + r - j.1)).comp
-              ((castObj C₂ (by have := j.2; omega : m + 1 - (j.1 - (r + 1)) + 0 = m + 1 + r - j.1 + 1)).toLinearMap.comp
-                (g (m + 1 - (j.1 - (r + 1))))))
-            (x ⟨j.1 - (r + 1), by omega⟩)
-      else 0) =
-      signPow (r + 1) •
-        TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-          (castObj C₂ (by omega : m + ((r + 1) + 0) - j.1 = m + 1 + r - j.1)).toLinearMap
-          (if h2 : r + 1 ≤ j.1 ∧ j.1 ≤ m + (r + 1) then
-            signPow (0 * (j.1 - (r + 1)) + (j.1 - (r + 1))) •
-              TensorProduct.map
-                ((castObj C₁ (by omega : (j.1 - (r + 1)) + (r + 1) = j.1)).toLinearMap.comp (f (j.1 - (r + 1))))
-                ((castObj C₂ (by omega : m - (j.1 - (r + 1)) + 0 = m + ((r + 1) + 0) - j.1)).toLinearMap.comp
-                  ((g (m - (j.1 - (r + 1)))).comp ((C₂.d (m - (j.1 - (r + 1)))).comp
-                    (castObj C₂ (by omega : m + 1 - (j.1 - (r + 1)) = m - (j.1 - (r + 1)) + 1)).toLinearMap)))
-                (x ⟨j.1 - (r + 1), by omega⟩)
-          else 0) := by
-      by_cases hj : r + 1 ≤ j.1
-      · have h2a : r + 1 ≤ j.1 ∧ j.1 ≤ m + 1 + (r + 1) := ⟨hj, by have := j.2; omega⟩
-        have h2b : r + 1 ≤ j.1 ∧ j.1 ≤ m + (r + 1) := ⟨hj, by have := j.2; omega⟩
-        rw [dif_pos h2a, dif_pos h2b, map_zsmul, ← mul_zsmul, ← signPow_add]
-        have hsg : signPow (j.1 + 0 * (j.1 - (r + 1))) = signPow (r + 1 + (0 * (j.1 - (r + 1)) + (j.1 - (r + 1)))) := by
-          apply signPow_mod_two; omega
-        rw [hsg]; congr 1
-        generalize x ⟨j.1 - (r + 1), by omega⟩ = z
-        induction z using TensorProduct.induction_on with
-        | zero => simp
-        | tmul u v =>
-          simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-            castObj_trans]
-          congr 1
-          have hcomm : ∀ (a : Nat) (ha : a = m - (j.1 - (r + 1)) + 1) (w : C₂.obj a),
-              C₂.d (m + 1 + r - j.1) (castObj C₂ (by have := j.2; omega : a + 0 = m + 1 + r - j.1 + 1) (g a w)) =
-              castObj C₂ (by have := j.2; omega : m - (j.1 - (r + 1)) + 0 = m + 1 + r - j.1)
-                (g (m - (j.1 - (r + 1))) (C₂.d (m - (j.1 - (r + 1))) (castObj C₂ ha w))) := by
-            intro a ha w; subst ha
-            have heq : m + 1 + r - j.1 = m - (j.1 - (r + 1)) := by have := j.2; omega
-            have hstep : ∀ (b : Nat) (hb : m - (j.1 - (r + 1)) = b) (w' : C₂.obj (b + 1)),
-                C₂.d b (castObj C₂ (by omega : (b + 1) + 0 = b + 1) (g (b + 1) w')) =
-                castObj C₂ (by omega : b + 0 = b) (g b (C₂.d b w')) := by
-              intro b _ w'; exact hg b w'
-            have := hstep (m - (j.1 - (r + 1))) rfl w
-            have hstep2 : ∀ (b c : Nat) (hbc : b = c) (w' : C₂.obj (b + 1)),
-                C₂.d c (castObj C₂ (by omega : (b + 1) + 0 = c + 1) (g (b + 1) w')) =
-                castObj C₂ (by omega : b + 0 = c) (g b (C₂.d b w')) := by
-              intro b c hbc w'; subst hbc; exact hg b w'
-            exact hstep2 (m - (j.1 - (r + 1))) (m + 1 + r - j.1) heq.symm w
-          exact hcomm (m + 1 - (j.1 - (r + 1))) (by have := j.2; omega) v
-        | add a b ha hb => simp only [map_add, ha, hb]
-      · have h2a : ¬(r + 1 ≤ j.1 ∧ j.1 ≤ m + 1 + (r + 1)) := by omega
-        have h2b : ¬(r + 1 ≤ j.1 ∧ j.1 ≤ m + (r + 1)) := by omega
-        rw [dif_neg h2a, dif_neg h2b, map_zero, smul_zero]
-    rw [ht2]
-    have hcancel : ∀ {M : Type} [AddCommGroup M] (a b c d : M), (a + b) - (c + b) = d ↔ a - c = d := by
-      intro M _ a b c d; constructor <;> intro h <;> [ (have := h; abel_nf at this ⊢; exact this) ; (rw [← h]; abel) ]
-    rw [hcancel]
-    by_cases hj : r ≤ j.1
-    · have h1 : r + 1 ≤ j.1 + 1 ∧ j.1 + 1 ≤ m + 1 + (r + 1) := ⟨by omega, by have := j.2; omega⟩
-      have h3 : r ≤ j.1 ∧ j.1 ≤ m + 1 + r := ⟨hj, by have := j.2; omega⟩
-      rw [dif_pos h1, dif_pos h3]
-      simp only [Nat.zero_mul, signPow_zero, one_zsmul]
-      by_cases hjr : r + 1 ≤ j.1
-      · have h4 : r + 1 ≤ j.1 ∧ j.1 ≤ m + (r + 1) := ⟨hjr, by have := j.2; omega⟩
-        rw [dif_pos h4]
-        have hsub : j.1 + 1 - (r + 1) = j.1 - r := by omega
-        have hsub' : j.1 - (r + 1) + 1 = j.1 - r := by omega
-        have hgoal : ∀ (a b c : Nat) (ha : a = j.1 - r) (hb : b = j.1 - r) (hc : c + 1 = j.1 - r)
-            (z : C₁.obj (j.1 - r) ⊗[k] C₂.obj (m + 1 - (j.1 - r))),
-            TensorProduct.map
-              ((C₁.d j.1).comp ((castObj C₁ (by omega : (j.1 - r) + (r + 1) = j.1 + 1)).toLinearMap.comp (f (j.1 - r))))
-              ((castObj C₂ (by omega : m + 1 - (j.1 - r) + 0 = m + 1 + r - j.1)).toLinearMap.comp (g (m + 1 - (j.1 - r)))) z -
-            signPow (r + 1) •
-              TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-                (castObj C₂ (by omega : m + ((r + 1) + 0) - j.1 = m + 1 + r - j.1)).toLinearMap
-                (TensorProduct.map
-                  ((castObj C₁ (by omega : c + (r + 1) = j.1)).toLinearMap.comp ((f c).comp ((C₁.d c).comp (castObj C₁ (by omega : j.1 - r = c + 1)).toLinearMap)))
-                  ((castObj C₂ (by omega : m + 1 - (j.1 - r) + 0 = m + ((r + 1) + 0) - j.1)).toLinearMap.comp (g (m + 1 - (j.1 - r)))) z) =
-            TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-              (castObj C₂ (by omega : m + 1 + (r + 0) - j.1 = m + 1 + r - j.1)).toLinearMap
-              (TensorProduct.map
-                ((castObj C₁ (by omega : (j.1 - r) + r = j.1)).toLinearMap.comp (diffEnd f (j.1 - r)))
-                ((castObj C₂ (by omega : m + 1 - (j.1 - r) + 0 = m + 1 + (r + 0) - j.1)).toLinearMap.comp (g (m + 1 - (j.1 - r)))) z) := by
-          intro a b c _ _ hc z
-          induction z using TensorProduct.induction_on with
-          | zero => simp
-          | tmul u v =>
-            simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-              castObj_trans, ← tmul_zsmul_left, ← TensorProduct.sub_tmul]
-            congr 1
-            have hstep : ∀ (d : Nat) (hd : d = c + 1) (u' : C₁.obj d),
-                C₁.d j.1 (castObj C₁ (by omega : d + (r + 1) = j.1 + 1) (f d u')) -
-                  signPow (r + 1) • castObj C₁ (by omega : c + (r + 1) = j.1)
-                    (f c (C₁.d c (castObj C₁ hd u'))) =
-                castObj C₁ (by omega : d + r = j.1) (diffEnd f d u') := by
-              intro d hd u'; subst hd
-              change C₁.d j.1 (castObj C₁ (by omega : (c + 1) + (r + 1) = j.1 + 1) (f (c + 1) u')) -
-                signPow (r + 1) • castObj C₁ (by omega : c + (r + 1) = j.1) (f c (C₁.d c u')) =
-                castObj C₁ (by omega : (c + 1) + r = j.1)
-                  (C₁.d ((c + 1) + r) (f (c + 1) u') -
-                    signPow (r + 1) • castObj C₁ (by omega : c + (r + 1) = (c + 1) + r) (f c (C₁.d c u')))
-              rw [map_sub, map_zsmul, castObj_trans]
-              rw [castObj_d C₁ (by omega : (c + 1) + r = j.1) (by omega : (c + 1) + (r + 1) = j.1 + 1)]
-            exact hstep (j.1 - r) hc.symm u
-          | add a' b' ha' hb' => simp only [map_add, smul_add]; rw [← ha', ← hb']; abel
-        have hfin1 : (⟨j.1 + 1 - (r + 1), by omega⟩ : Fin (m + 2)) = ⟨j.1 - r, by omega⟩ := Fin.ext (by dsimp only; omega)
-        have hfin2 : (⟨j.1 - (r + 1) + 1, by omega⟩ : Fin (m + 2)) = ⟨j.1 - r, by omega⟩ := Fin.ext (by dsimp only; omega)
-        have hstep_idx : ∀ (i₁ i₂ i₃ : Fin (m + 2)) (h13 : i₁ = i₃) (h23 : i₂ = i₃)
-            (hi3 : i₃.1 = j.1 - r) (hc : (j.1 - (r + 1)) + 1 = i₃.1),
-            TensorProduct.map
-              ((C₁.d j.1).comp ((castObj C₁ (by omega : i₁.1 + (r + 1) = j.1 + 1)).toLinearMap.comp (f i₁.1)))
-              ((castObj C₂ (by omega : m + 1 - i₁.1 + 0 = m + 1 + r - j.1)).toLinearMap.comp (g (m + 1 - i₁.1))) (x i₁) -
-            signPow (r + 1) •
-              TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-                (castObj C₂ (by omega : m + ((r + 1) + 0) - j.1 = m + 1 + r - j.1)).toLinearMap
-                (TensorProduct.map
-                  ((castObj C₁ (by omega : (j.1 - (r + 1)) + (r + 1) = j.1)).toLinearMap.comp
-                    ((f (j.1 - (r + 1))).comp ((C₁.d (j.1 - (r + 1))).comp (castObj C₁ (by omega : i₂.1 = j.1 - (r + 1) + 1)).toLinearMap)))
-                  ((castObj C₂ (by omega : m + 1 - i₂.1 + 0 = m + ((r + 1) + 0) - j.1)).toLinearMap.comp (g (m + 1 - i₂.1))) (x i₂)) =
-            TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-              (castObj C₂ (by omega : m + 1 + (r + 0) - j.1 = m + 1 + r - j.1)).toLinearMap
-              (TensorProduct.map
-                ((castObj C₁ (by omega : i₃.1 + r = j.1)).toLinearMap.comp (diffEnd f i₃.1))
-                ((castObj C₂ (by omega : m + 1 - i₃.1 + 0 = m + 1 + (r + 0) - j.1)).toLinearMap.comp (g (m + 1 - i₃.1))) (x i₃)) := by
-          intro i₁ i₂ i₃ h13 h23 hi3 hc; subst h13; subst h23
-          have hfin_val : ∀ (n : Nat) (hn : n = j.1 - r) (z : C₁.obj n ⊗[k] C₂.obj (m + 1 - n)),
-              TensorProduct.map
-                ((C₁.d j.1).comp ((castObj C₁ (by omega : n + (r + 1) = j.1 + 1)).toLinearMap.comp (f n)))
-                ((castObj C₂ (by omega : m + 1 - n + 0 = m + 1 + r - j.1)).toLinearMap.comp (g (m + 1 - n))) z -
-              signPow (r + 1) •
-                TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-                  (castObj C₂ (by omega : m + ((r + 1) + 0) - j.1 = m + 1 + r - j.1)).toLinearMap
-                  (TensorProduct.map
-                    ((castObj C₁ (by omega : (j.1 - (r + 1)) + (r + 1) = j.1)).toLinearMap.comp
-                      ((f (j.1 - (r + 1))).comp ((C₁.d (j.1 - (r + 1))).comp (castObj C₁ (by omega : n = j.1 - (r + 1) + 1)).toLinearMap)))
-                    ((castObj C₂ (by omega : m + 1 - n + 0 = m + ((r + 1) + 0) - j.1)).toLinearMap.comp (g (m + 1 - n))) z) =
-              TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-                (castObj C₂ (by omega : m + 1 + (r + 0) - j.1 = m + 1 + r - j.1)).toLinearMap
-                (TensorProduct.map
-                  ((castObj C₁ (by omega : n + r = j.1)).toLinearMap.comp (diffEnd f n))
-                  ((castObj C₂ (by omega : m + 1 - n + 0 = m + 1 + (r + 0) - j.1)).toLinearMap.comp (g (m + 1 - n))) z) := by
-            intro n hn z; subst hn; exact hgoal (j.1 - r) (j.1 - r) (j.1 - (r + 1)) rfl rfl (by omega) z
-          exact hfin_val _ hi3 (x _)
-        exact hstep_idx ⟨j.1 + 1 - (r + 1), by omega⟩ ⟨j.1 - (r + 1) + 1, by omega⟩ ⟨j.1 - r, by omega⟩ hfin1 hfin2 rfl (by omega)
-      · have hjeq : j.1 = r := by omega
-        have h4 : ¬(r + 1 ≤ j.1 ∧ j.1 ≤ m + (r + 1)) := by omega
-        rw [dif_neg h4, map_zero, smul_zero, sub_zero]
-        have hgoal : ∀ z : C₁.obj 0 ⊗[k] C₂.obj (m + 1 - 0),
-            TensorProduct.map
-              ((C₁.d j.1).comp ((castObj C₁ (by omega : 0 + (r + 1) = j.1 + 1)).toLinearMap.comp (f 0)))
-              ((castObj C₂ (by omega : m + 1 - 0 + 0 = m + 1 + r - j.1)).toLinearMap.comp (g (m + 1 - 0))) z =
-            TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-              (castObj C₂ (by omega : m + 1 + (r + 0) - j.1 = m + 1 + r - j.1)).toLinearMap
-              (TensorProduct.map
-                ((castObj C₁ (by omega : 0 + r = j.1)).toLinearMap.comp (diffEnd f 0))
-                ((castObj C₂ (by omega : m + 1 - 0 + 0 = m + 1 + (r + 0) - j.1)).toLinearMap.comp (g (m + 1 - 0))) z) := by
-          intro z
-          induction z using TensorProduct.induction_on with
-          | zero => simp
-          | tmul u v =>
-            simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-              castObj_trans]
-            have hstep : C₁.d j.1 (castObj C₁ (by omega : 0 + (r + 1) = j.1 + 1) (f 0 u)) =
-                castObj C₁ (by omega : 0 + r = j.1) (diffEnd f 0 u) := by
-              change C₁.d j.1 (castObj C₁ (by omega : 0 + (r + 1) = j.1 + 1) (f 0 u)) =
-                castObj C₁ (by omega : 0 + r = j.1)
-                  (castObj C₁ (Nat.zero_add r).symm (C₁.d r (castObj C₁ (Nat.zero_add (r + 1)) (f 0 u))))
-              rw [castObj_trans, castObj_d C₁ (by omega : r = j.1) (by omega : r + 1 = j.1 + 1), castObj_trans]
-            rw [hstep]
-          | add a b ha hb => simp only [map_add, ha, hb]
-        have hstep_idx : ∀ (i₁ i₂ : Fin (m + 2)) (h1 : i₁.1 = 0) (h2 : i₂.1 = 0),
-            TensorProduct.map
-              ((C₁.d j.1).comp ((castObj C₁ (by omega : i₁.1 + (r + 1) = j.1 + 1)).toLinearMap.comp (f i₁.1)))
-              ((castObj C₂ (by omega : m + 1 - i₁.1 + 0 = m + 1 + r - j.1)).toLinearMap.comp (g (m + 1 - i₁.1))) (x i₁) =
-            TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-              (castObj C₂ (by omega : m + 1 + (r + 0) - j.1 = m + 1 + r - j.1)).toLinearMap
-              (TensorProduct.map
-                ((castObj C₁ (by omega : i₂.1 + r = j.1)).toLinearMap.comp (diffEnd f i₂.1))
-                ((castObj C₂ (by omega : m + 1 - i₂.1 + 0 = m + 1 + (r + 0) - j.1)).toLinearMap.comp (g (m + 1 - i₂.1))) (x i₂)) := by
-          intro i₁ i₂ h1 h2
-          have h12 : i₁ = i₂ := Fin.ext (by omega)
-          subst h12
-          have aux : ∀ (n : Nat) (hn : n = 0) (z : C₁.obj n ⊗[k] C₂.obj (m + 1 - n)),
-              TensorProduct.map
-                ((C₁.d j.1).comp ((castObj C₁ (by omega : n + (r + 1) = j.1 + 1)).toLinearMap.comp (f n)))
-                ((castObj C₂ (by omega : m + 1 - n + 0 = m + 1 + r - j.1)).toLinearMap.comp (g (m + 1 - n))) z =
-              TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-                (castObj C₂ (by omega : m + 1 + (r + 0) - j.1 = m + 1 + r - j.1)).toLinearMap
-                (TensorProduct.map
-                  ((castObj C₁ (by omega : n + r = j.1)).toLinearMap.comp (diffEnd f n))
-                  ((castObj C₂ (by omega : m + 1 - n + 0 = m + 1 + (r + 0) - j.1)).toLinearMap.comp (g (m + 1 - n))) z) := by
-            intro n hn z; subst hn; exact hgoal z
-          exact aux i₁.1 h1 (x i₁)
-        exact hstep_idx ⟨j.1 + 1 - (r + 1), by omega⟩ ⟨j.1 - r, by omega⟩ (by dsimp only; omega) (by dsimp only; omega)
-    · have h1 : ¬(r + 1 ≤ j.1 + 1 ∧ j.1 + 1 ≤ m + 1 + (r + 1)) := by omega
-      have h3 : ¬(r ≤ j.1 ∧ j.1 ≤ m + 1 + r) := by omega
-      have h4 : ¬(r + 1 ≤ j.1 ∧ j.1 ≤ m + (r + 1)) := by omega
-      rw [dif_neg h1, dif_neg h3, dif_neg h4, map_zero, smul_zero, sub_zero, map_zero]
-
-private theorem diffEnd_tensorEndMap_succ_zero {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r s : Nat} (f : EndMap C₁ (r + 1)) (g : EndMap C₂ (s + 1))
-    (x : (tensorComplex C₁ C₂).obj 0) (j : Fin (0 + (r + s + 1) + 1)) :
-    diffEnd (castEnd (by omega : (r + 1) + (s + 1) = (r + s + 1) + 1) (tensorEndMap f g)) 0 x j =
-      addEnd
-        (castEnd (by omega : r + (s + 1) = r + s + 1) (tensorEndMap (diffEnd f) g))
-        (zsmulEnd (signPow (r + 1))
-          (castEnd (by omega : (r + 1) + s = r + s + 1) (tensorEndMap f (diffEnd g)))) 0 x j := by
-  change castObj (tensorComplex C₁ C₂) (Nat.zero_add (r + s + 1)).symm
-      ((tensorComplex C₁ C₂).d (r + s + 1)
-        (castObj (tensorComplex C₁ C₂) (Nat.zero_add ((r + s + 1) + 1))
-          (castEnd (by omega : (r + 1) + (s + 1) = (r + s + 1) + 1) (tensorEndMap f g) 0 x))) j =
-    castEnd (by omega : r + (s + 1) = r + s + 1) (tensorEndMap (diffEnd f) g) 0 x j +
-    signPow (r + 1) • castEnd (by omega : (r + 1) + s = r + s + 1) (tensorEndMap f (diffEnd g)) 0 x j
-  rw [castEnd_apply, castEnd_apply, castEnd_apply, castObj_trans, castTensor_apply, castTensor_apply, castTensor_apply]
-  rw [tensorDiff_comp_tensorEndMap f g 0 (r + s + 1) (by omega) x ⟨j.1, by omega⟩,
-    tensorEndMap_apply, tensorEndMap_apply]
-  rw [map_add]
-  dsimp only
-  congr 1
-  · by_cases hj : j.1 = r
-    · have h1 : r + 1 ≤ j.1 + 1 ∧ j.1 + 1 ≤ 0 + (r + 1) := by omega
-      have h3 : r ≤ j.1 ∧ j.1 ≤ 0 + r := by omega
-      rw [dif_pos h1, dif_pos h3]
-      have hstep_idx : ∀ (i₁ i₂ : Fin 1) (h1' : i₁.1 = 0) (h2' : i₂.1 = 0),
-          TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-            (castObj C₂ (by omega : r + s + 1 - j.1 = 0 + (r + s + 1) - j.1)).toLinearMap
-            (signPow ((s + 1) * i₁.1) •
-              TensorProduct.map
-                ((C₁.d j.1).comp ((castObj C₁ (by omega : i₁.1 + (r + 1) = j.1 + 1)).toLinearMap.comp (f i₁.1)))
-                ((castObj C₂ (by omega : 0 - i₁.1 + (s + 1) = r + s + 1 - j.1)).toLinearMap.comp (g (0 - i₁.1))) (x i₁)) =
-          TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-            (castObj C₂ (by omega : 0 + (r + (s + 1)) - j.1 = 0 + (r + s + 1) - j.1)).toLinearMap
-            (signPow ((s + 1) * i₂.1) •
-              TensorProduct.map
-                ((castObj C₁ (by omega : i₂.1 + r = j.1)).toLinearMap.comp (diffEnd f i₂.1))
-                ((castObj C₂ (by omega : 0 - i₂.1 + (s + 1) = 0 + (r + (s + 1)) - j.1)).toLinearMap.comp (g (0 - i₂.1))) (x i₂)) := by
-        intro i₁ i₂ h1' h2'
-        have h12 : i₁ = i₂ := Fin.ext (by omega)
-        subst h12
-        have aux : ∀ (n : Nat) (hn : n = 0) (z : C₁.obj n ⊗[k] C₂.obj (0 - n)),
-            TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-              (castObj C₂ (by omega : r + s + 1 - j.1 = 0 + (r + s + 1) - j.1)).toLinearMap
-              (signPow ((s + 1) * n) •
-                TensorProduct.map
-                  ((C₁.d j.1).comp ((castObj C₁ (by omega : n + (r + 1) = j.1 + 1)).toLinearMap.comp (f n)))
-                  ((castObj C₂ (by omega : 0 - n + (s + 1) = r + s + 1 - j.1)).toLinearMap.comp (g (0 - n))) z) =
-            TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-              (castObj C₂ (by omega : 0 + (r + (s + 1)) - j.1 = 0 + (r + s + 1) - j.1)).toLinearMap
-              (signPow ((s + 1) * n) •
-                TensorProduct.map
-                  ((castObj C₁ (by omega : n + r = j.1)).toLinearMap.comp (diffEnd f n))
-                  ((castObj C₂ (by omega : 0 - n + (s + 1) = 0 + (r + (s + 1)) - j.1)).toLinearMap.comp (g (0 - n))) z) := by
-          intro n hn z; subst hn
-          simp only [Nat.mul_zero, signPow_zero, one_zsmul]
-          induction z using TensorProduct.induction_on with
-          | zero => simp
-          | tmul u v =>
-            simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-              castObj_trans]
-            have hstep : C₁.d j.1 (castObj C₁ (by omega : 0 + (r + 1) = j.1 + 1) (f 0 u)) =
-                castObj C₁ (by omega : 0 + r = j.1) (diffEnd f 0 u) := by
-              change C₁.d j.1 (castObj C₁ (by omega : 0 + (r + 1) = j.1 + 1) (f 0 u)) =
-                castObj C₁ (by omega : 0 + r = j.1)
-                  (castObj C₁ (Nat.zero_add r).symm (C₁.d r (castObj C₁ (Nat.zero_add (r + 1)) (f 0 u))))
-              rw [castObj_trans, castObj_d C₁ (by omega : r = j.1) (by omega : r + 1 = j.1 + 1), castObj_trans]
-            rw [hstep]
-          | add a b ha hb => simp only [map_add, ha, hb]
-        exact aux i₁.1 h1' (x i₁)
-      exact hstep_idx ⟨j.1 + 1 - (r + 1), by omega⟩ ⟨j.1 - r, by omega⟩ (by dsimp only; omega) (by dsimp only; omega)
-    · have h1 : ¬(r + 1 ≤ j.1 + 1 ∧ j.1 + 1 ≤ 0 + (r + 1)) := by omega
-      have h3 : ¬(r ≤ j.1 ∧ j.1 ≤ 0 + r) := by omega
-      rw [dif_neg h1, dif_neg h3, map_zero, map_zero]
-  · by_cases hj : j.1 = r + 1
-    · have h2 : r + 1 ≤ j.1 ∧ j.1 ≤ 0 + (r + 1) := by omega
-      rw [dif_pos h2, dif_pos h2]
-      simp only [map_zsmul]
-      have hsg : signPow (j.1 + (s + 1) * (j.1 - (r + 1))) = signPow (r + 1) * signPow (s * (j.1 - (r + 1))) := by
-        rw [hj]; simp only [Nat.sub_self, Nat.mul_zero, Nat.add_zero, signPow_zero, mul_one]
-      rw [hsg, mul_zsmul]
-      congr 2
-      have aux : ∀ (n : Nat) (hn : n = 0) (z : C₁.obj n ⊗[k] C₂.obj (0 - n)),
-          TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-            (castObj C₂ (by omega : r + s + 1 - j.1 = 0 + (r + s + 1) - j.1)).toLinearMap
-            (TensorProduct.map
-              ((castObj C₁ (by omega : n + (r + 1) = j.1)).toLinearMap.comp (f n))
-              ((C₂.d (r + s + 1 - j.1)).comp
-                ((castObj C₂ (by omega : 0 - n + (s + 1) = r + s + 1 - j.1 + 1)).toLinearMap.comp (g (0 - n)))) z) =
-          TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-            (castObj C₂ (by omega : 0 + ((r + 1) + s) - j.1 = 0 + (r + s + 1) - j.1)).toLinearMap
-            (TensorProduct.map
-              ((castObj C₁ (by omega : n + (r + 1) = j.1)).toLinearMap.comp (f n))
-              ((castObj C₂ (by omega : 0 - n + s = 0 + ((r + 1) + s) - j.1)).toLinearMap.comp (diffEnd g (0 - n))) z) := by
-        intro n hn z; subst hn
-        induction z using TensorProduct.induction_on with
-        | zero => simp
-        | tmul u v =>
-          simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-            castObj_trans]
-          congr 1
-          change castObj C₂ (by omega : r + s + 1 - j.1 = 0 + (r + s + 1) - j.1)
-              (C₂.d (r + s + 1 - j.1) (castObj C₂ (by omega : 0 + (s + 1) = r + s + 1 - j.1 + 1) (g 0 v))) =
-            castObj C₂ (by omega : 0 + s = 0 + (r + s + 1) - j.1)
-              (castObj C₂ (Nat.zero_add s).symm (C₂.d s (castObj C₂ (Nat.zero_add (s + 1)) (g 0 v))))
-          rw [castObj_trans,
-            castObj_d C₂ (by omega : r + s + 1 - j.1 = 0 + (r + s + 1) - j.1)
-              (by omega : r + s + 1 - j.1 + 1 = 0 + (r + s + 1) - j.1 + 1),
-            castObj_d C₂ (by omega : s = 0 + (r + s + 1) - j.1)
-              (by omega : s + 1 = 0 + (r + s + 1) - j.1 + 1),
-            castObj_trans, castObj_trans]
-        | add a b ha hb => simp only [map_add, ha, hb]
-      exact aux (j.1 - (r + 1)) (by omega) (x ⟨j.1 - (r + 1), by omega⟩)
-    · have h2 : ¬(r + 1 ≤ j.1 ∧ j.1 ≤ 0 + (r + 1)) := by omega
-      rw [dif_neg h2, dif_neg h2, map_zero, map_zero, smul_zero]
-
-private theorem diffEnd_tensorEndMap_succ_succ {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r s : Nat} (f : EndMap C₁ (r + 1)) (g : EndMap C₂ (s + 1))
-    (m : Nat) (x : (tensorComplex C₁ C₂).obj (m + 1)) (j : Fin (m + 1 + (r + s + 1) + 1)) :
-    diffEnd (castEnd (by omega : (r + 1) + (s + 1) = (r + s + 1) + 1) (tensorEndMap f g)) (m + 1) x j =
-      addEnd
-        (castEnd (by omega : r + (s + 1) = r + s + 1) (tensorEndMap (diffEnd f) g))
-        (zsmulEnd (signPow (r + 1))
-          (castEnd (by omega : (r + 1) + s = r + s + 1) (tensorEndMap f (diffEnd g)))) (m + 1) x j := by
-  change (tensorComplex C₁ C₂).d ((m + 1) + (r + s + 1))
-      (castEnd (by omega : (r + 1) + (s + 1) = (r + s + 1) + 1) (tensorEndMap f g) (m + 1) x) j -
-    signPow ((r + s + 1) + 1) •
-      castObj (tensorComplex C₁ C₂) (by omega : m + ((r + s + 1) + 1) = (m + 1) + (r + s + 1))
-        (castEnd (by omega : (r + 1) + (s + 1) = (r + s + 1) + 1) (tensorEndMap f g) m ((tensorComplex C₁ C₂).d m x)) j =
-    castEnd (by omega : r + (s + 1) = r + s + 1) (tensorEndMap (diffEnd f) g) (m + 1) x j +
-    signPow (r + 1) • castEnd (by omega : (r + 1) + s = r + s + 1) (tensorEndMap f (diffEnd g)) (m + 1) x j
-  rw [castEnd_apply, castEnd_apply, castEnd_apply, castEnd_apply, castObj_trans,
-    castTensor_apply, castTensor_apply, castTensor_apply]
-  rw [tensorDiff_comp_tensorEndMap f g (m + 1) ((m + 1) + (r + s + 1)) (by omega) x j,
-    tensorEndMap_comp_tensorDiff f g m x ⟨j.1, by omega⟩, tensorEndMap_apply, tensorEndMap_apply]
-  rw [map_add, smul_add]
-  dsimp only
-  have hsplit : ∀ {M : Type} [AddCommGroup M] (a b c d e f' : M),
-      a - c = e → b - d = f' → (a + b) - (c + d) = e + f' := by
-    intro M _ a b c d e f' h1 h2; rw [← h1, ← h2]; abel
-  apply hsplit
-  · -- First pair: diffEnd f ⊗ g
-    by_cases hj : r ≤ j.1 ∧ j.1 ≤ m + 1 + r
-    · have h1 : r + 1 ≤ j.1 + 1 ∧ j.1 + 1 ≤ m + 1 + (r + 1) := ⟨by omega, by omega⟩
-      rw [dif_pos h1, dif_pos hj]
-      by_cases hjr : r + 1 ≤ j.1
-      · have h4 : r + 1 ≤ j.1 ∧ j.1 ≤ m + (r + 1) := ⟨hjr, by omega⟩
-        rw [dif_pos h4, map_zsmul, map_zsmul, ← mul_zsmul, ← signPow_add]
-        have hsg1 : signPow ((s + 1) * (j.1 + 1 - (r + 1))) = signPow ((s + 1) * (j.1 - r)) := by
-          congr 2; omega
-        have hsg2 : signPow (r + s + 1 + 1 + (s + 1) * (j.1 - (r + 1))) =
-            signPow ((s + 1) * (j.1 - r)) * signPow (r + 1) := by
-          rw [← signPow_add]; apply signPow_mod_two
-          have hsub : j.1 - r = (j.1 - (r + 1)) + 1 := by omega
-          rw [hsub]
-          have : r + s + 1 + 1 + (s + 1) * (j.1 - (r + 1)) =
-              (s + 1) * (j.1 - (r + 1) + 1) + (r + 1) := by ring
-          omega
-        rw [hsg1, hsg2, mul_zsmul, ← smul_sub]
-        congr 1
-        have hgoal : ∀ (n : Nat) (hn : n = j.1 - r) (z : C₁.obj n ⊗[k] C₂.obj (m + 1 - n)),
-            TensorProduct.map
-              ((C₁.d j.1).comp ((castObj C₁ (by omega : n + (r + 1) = j.1 + 1)).toLinearMap.comp (f n)))
-              ((castObj C₂ (by omega : m + 1 - n + (s + 1) = m + 1 + (r + s + 1) - j.1)).toLinearMap.comp (g (m + 1 - n))) z -
-            signPow (r + 1) •
-              TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-                (castObj C₂ (by omega : m + ((r + 1) + (s + 1)) - j.1 = m + 1 + (r + s + 1) - j.1)).toLinearMap
-                (TensorProduct.map
-                  ((castObj C₁ (by omega : (j.1 - (r + 1)) + (r + 1) = j.1)).toLinearMap.comp
-                    ((f (j.1 - (r + 1))).comp ((C₁.d (j.1 - (r + 1))).comp (castObj C₁ (by omega : n = j.1 - (r + 1) + 1)).toLinearMap)))
-                  ((castObj C₂ (by omega : m + 1 - n + (s + 1) = m + ((r + 1) + (s + 1)) - j.1)).toLinearMap.comp (g (m + 1 - n))) z) =
-            TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-              (castObj C₂ (by omega : m + 1 + (r + (s + 1)) - j.1 = m + 1 + (r + s + 1) - j.1)).toLinearMap
-              (TensorProduct.map
-                ((castObj C₁ (by omega : n + r = j.1)).toLinearMap.comp (diffEnd f n))
-                ((castObj C₂ (by omega : m + 1 - n + (s + 1) = m + 1 + (r + (s + 1)) - j.1)).toLinearMap.comp (g (m + 1 - n))) z) := by
-          intro n hn z
-          induction z using TensorProduct.induction_on with
-          | zero => simp
-          | tmul u v =>
-            simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-              castObj_trans, ← tmul_zsmul_left, ← TensorProduct.sub_tmul]
-            congr 1
-            have hstep : ∀ (c : Nat) (hc : n = c + 1) (u' : C₁.obj n),
-                C₁.d j.1 (castObj C₁ (by omega : n + (r + 1) = j.1 + 1) (f n u')) -
-                  signPow (r + 1) • castObj C₁ (by omega : c + (r + 1) = j.1) (f c (C₁.d c (castObj C₁ hc u'))) =
-                castObj C₁ (by omega : n + r = j.1) (diffEnd f n u') := by
-              intro c hc u'; subst hc
-              change C₁.d j.1 (castObj C₁ (by omega : (c + 1) + (r + 1) = j.1 + 1) (f (c + 1) u')) -
-                signPow (r + 1) • castObj C₁ (by omega : c + (r + 1) = j.1) (f c (C₁.d c u')) =
-                castObj C₁ (by omega : (c + 1) + r = j.1)
-                  (C₁.d ((c + 1) + r) (f (c + 1) u') -
-                    signPow (r + 1) • castObj C₁ (by omega : c + (r + 1) = (c + 1) + r) (f c (C₁.d c u')))
-              rw [map_sub, map_zsmul, castObj_trans]
-              rw [castObj_d C₁ (by omega : (c + 1) + r = j.1) (by omega : (c + 1) + (r + 1) = j.1 + 1)]
-            exact hstep (j.1 - (r + 1)) (by omega) u
-          | add a' b' ha' hb' => simp only [map_add, smul_add]; rw [← ha', ← hb']; abel
-        have hfin1 : (⟨j.1 + 1 - (r + 1), by omega⟩ : Fin (m + 2)) = ⟨j.1 - r, by omega⟩ := Fin.ext (by dsimp only; omega)
-        have hfin2 : (⟨j.1 - (r + 1) + 1, by omega⟩ : Fin (m + 2)) = ⟨j.1 - r, by omega⟩ := Fin.ext (by dsimp only; omega)
-        have hstep_idx : ∀ (i₁ i₂ i₃ : Fin (m + 2)) (h13 : i₁ = i₃) (h23 : i₂ = i₃) (hi3 : i₃.1 = j.1 - r),
-            TensorProduct.map
-              ((C₁.d j.1).comp ((castObj C₁ (by omega : i₁.1 + (r + 1) = j.1 + 1)).toLinearMap.comp (f i₁.1)))
-              ((castObj C₂ (by omega : m + 1 - i₁.1 + (s + 1) = m + 1 + (r + s + 1) - j.1)).toLinearMap.comp (g (m + 1 - i₁.1))) (x i₁) -
-            signPow (r + 1) •
-              TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-                (castObj C₂ (by omega : m + ((r + 1) + (s + 1)) - j.1 = m + 1 + (r + s + 1) - j.1)).toLinearMap
-                (TensorProduct.map
-                  ((castObj C₁ (by omega : (j.1 - (r + 1)) + (r + 1) = j.1)).toLinearMap.comp
-                    ((f (j.1 - (r + 1))).comp ((C₁.d (j.1 - (r + 1))).comp (castObj C₁ (by omega : i₂.1 = j.1 - (r + 1) + 1)).toLinearMap)))
-                  ((castObj C₂ (by omega : m + 1 - i₂.1 + (s + 1) = m + ((r + 1) + (s + 1)) - j.1)).toLinearMap.comp (g (m + 1 - i₂.1))) (x i₂)) =
-            TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-              (castObj C₂ (by omega : m + 1 + (r + (s + 1)) - j.1 = m + 1 + (r + s + 1) - j.1)).toLinearMap
-              (TensorProduct.map
-                ((castObj C₁ (by omega : i₃.1 + r = j.1)).toLinearMap.comp (diffEnd f i₃.1))
-                ((castObj C₂ (by omega : m + 1 - i₃.1 + (s + 1) = m + 1 + (r + (s + 1)) - j.1)).toLinearMap.comp (g (m + 1 - i₃.1))) (x i₃)) := by
-          intro i₁ i₂ i₃ h13 h23 hi3; subst h13; subst h23; exact hgoal _ hi3 (x _)
-        exact hstep_idx ⟨j.1 + 1 - (r + 1), by omega⟩ ⟨j.1 - (r + 1) + 1, by omega⟩ ⟨j.1 - r, by omega⟩ hfin1 hfin2 rfl
-      · have hjeq : j.1 = r := by omega
-        have h4 : ¬(r + 1 ≤ j.1 ∧ j.1 ≤ m + (r + 1)) := by omega
-        rw [dif_neg h4, map_zero, smul_zero, sub_zero, map_zsmul]
-        have hsg1 : signPow ((s + 1) * (j.1 + 1 - (r + 1))) = signPow ((s + 1) * (j.1 - r)) := by
-          congr 2; omega
-        rw [hsg1]; congr 1
-        have hgoal : ∀ (n : Nat) (hn : n = 0) (z : C₁.obj n ⊗[k] C₂.obj (m + 1 - n)),
-            TensorProduct.map
-              ((C₁.d j.1).comp ((castObj C₁ (by omega : n + (r + 1) = j.1 + 1)).toLinearMap.comp (f n)))
-              ((castObj C₂ (by omega : m + 1 - n + (s + 1) = m + 1 + (r + s + 1) - j.1)).toLinearMap.comp (g (m + 1 - n))) z =
-            TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-              (castObj C₂ (by omega : m + 1 + (r + (s + 1)) - j.1 = m + 1 + (r + s + 1) - j.1)).toLinearMap
-              (TensorProduct.map
-                ((castObj C₁ (by omega : n + r = j.1)).toLinearMap.comp (diffEnd f n))
-                ((castObj C₂ (by omega : m + 1 - n + (s + 1) = m + 1 + (r + (s + 1)) - j.1)).toLinearMap.comp (g (m + 1 - n))) z) := by
-          intro n hn z; subst hn
-          induction z using TensorProduct.induction_on with
-          | zero => simp
-          | tmul u v =>
-            simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-              castObj_trans]
-            have hstep : C₁.d j.1 (castObj C₁ (by omega : 0 + (r + 1) = j.1 + 1) (f 0 u)) =
-                castObj C₁ (by omega : 0 + r = j.1) (diffEnd f 0 u) := by
-              change C₁.d j.1 (castObj C₁ (by omega : 0 + (r + 1) = j.1 + 1) (f 0 u)) =
-                castObj C₁ (by omega : 0 + r = j.1)
-                  (castObj C₁ (Nat.zero_add r).symm (C₁.d r (castObj C₁ (Nat.zero_add (r + 1)) (f 0 u))))
-              rw [castObj_trans, castObj_d C₁ (by omega : r = j.1) (by omega : r + 1 = j.1 + 1), castObj_trans]
-            rw [hstep]
-          | add a b ha hb => simp only [map_add, ha, hb]
-        have hfin1 : (⟨j.1 + 1 - (r + 1), by omega⟩ : Fin (m + 2)) = ⟨j.1 - r, by omega⟩ := Fin.ext (by dsimp only; omega)
-        have hstep_idx : ∀ (i₁ i₂ : Fin (m + 2)) (h12 : i₁ = i₂) (hi : i₂.1 = 0),
-            TensorProduct.map
-              ((C₁.d j.1).comp ((castObj C₁ (by omega : i₁.1 + (r + 1) = j.1 + 1)).toLinearMap.comp (f i₁.1)))
-              ((castObj C₂ (by omega : m + 1 - i₁.1 + (s + 1) = m + 1 + (r + s + 1) - j.1)).toLinearMap.comp (g (m + 1 - i₁.1))) (x i₁) =
-            TensorProduct.map (LinearMap.id : C₁.obj j.1 →ₗ[k] C₁.obj j.1)
-              (castObj C₂ (by omega : m + 1 + (r + (s + 1)) - j.1 = m + 1 + (r + s + 1) - j.1)).toLinearMap
-              (TensorProduct.map
-                ((castObj C₁ (by omega : i₂.1 + r = j.1)).toLinearMap.comp (diffEnd f i₂.1))
-                ((castObj C₂ (by omega : m + 1 - i₂.1 + (s + 1) = m + 1 + (r + (s + 1)) - j.1)).toLinearMap.comp (g (m + 1 - i₂.1))) (x i₂)) := by
-          intro i₁ i₂ h12 hi; subst h12; exact hgoal i₁.1 hi (x i₁)
-        exact hstep_idx ⟨j.1 + 1 - (r + 1), by omega⟩ ⟨j.1 - r, by omega⟩ hfin1 (by dsimp only; omega)
-    · have h1 : ¬(r + 1 ≤ j.1 + 1 ∧ j.1 + 1 ≤ m + 1 + (r + 1)) := by omega
-      have h4 : ¬(r + 1 ≤ j.1 ∧ j.1 ≤ m + (r + 1)) := by omega
-      rw [dif_neg h1, dif_neg hj, dif_neg h4, map_zero, smul_zero, sub_zero, map_zero]
-  · -- Second pair: (-1)^{r+1} f ⊗ diffEnd g
-    by_cases hj : r + 1 ≤ j.1 ∧ j.1 ≤ m + 1 + (r + 1)
-    · rw [dif_pos hj, dif_pos hj]
-      by_cases hjm : j.1 ≤ m + (r + 1)
-      · have h4 : r + 1 ≤ j.1 ∧ j.1 ≤ m + (r + 1) := ⟨hj.1, hjm⟩
-        rw [dif_pos h4, map_zsmul, map_zsmul, ← mul_zsmul, ← signPow_add, ← mul_zsmul, ← signPow_add]
-        have hsg1 : signPow (j.1 + (s + 1) * (j.1 - (r + 1))) = signPow (r + 1 + s * (j.1 - (r + 1))) := by
-          apply signPow_mod_two
-          have hsub : j.1 = (r + 1) + (j.1 - (r + 1)) := by omega
-          generalize j.1 - (r + 1) = d at hsub ⊢
-          have : j.1 + (s + 1) * d = (r + 1 + s * d) + 2 * d := by rw [hsub]; ring
-          omega
-        have hsg2 : signPow (r + s + 1 + 1 + ((s + 1) * (j.1 - (r + 1)) + (j.1 - (r + 1)))) =
-            signPow (r + 1 + s * (j.1 - (r + 1))) * signPow (s + 1) := by
-          rw [← signPow_add]; apply signPow_mod_two
-          have : r + s + 1 + 1 + ((s + 1) * (j.1 - (r + 1)) + (j.1 - (r + 1))) =
-              (r + 1 + s * (j.1 - (r + 1)) + (s + 1)) + 2 * (j.1 - (r + 1)) := by ring
-          omega
-        rw [hsg1, hsg2, mul_zsmul, ← smul_sub]
-        congr 1
-        generalize x ⟨j.1 - (r + 1), by omega⟩ = z
-        induction z using TensorProduct.induction_on with
-        | zero => simp
-        | tmul u v =>
-          simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-            castObj_trans, ← tmul_zsmul_right, ← TensorProduct.tmul_sub]
-          congr 1
-          have hstep : ∀ (a : Nat) (ha : a = m - (j.1 - (r + 1)) + 1) (w : C₂.obj a),
-              C₂.d (m + 1 + (r + s + 1) - j.1)
-                (castObj C₂ (by omega : a + (s + 1) = m + 1 + (r + s + 1) - j.1 + 1) (g a w)) -
-              signPow (s + 1) • castObj C₂ (by omega : m - (j.1 - (r + 1)) + (s + 1) = m + 1 + (r + s + 1) - j.1)
-                (g (m - (j.1 - (r + 1))) (C₂.d (m - (j.1 - (r + 1))) (castObj C₂ ha w))) =
-              castObj C₂ (by omega : a + s = m + 1 + (r + s + 1) - j.1) (diffEnd g a w) := by
-            intro a ha w; subst ha
-            change C₂.d (m + 1 + (r + s + 1) - j.1)
-                (castObj C₂ (by omega : (m - (j.1 - (r + 1)) + 1) + (s + 1) = m + 1 + (r + s + 1) - j.1 + 1)
-                  (g (m - (j.1 - (r + 1)) + 1) w)) -
-              signPow (s + 1) • castObj C₂ (by omega : m - (j.1 - (r + 1)) + (s + 1) = m + 1 + (r + s + 1) - j.1)
-                (g (m - (j.1 - (r + 1))) (C₂.d (m - (j.1 - (r + 1))) w)) =
-              castObj C₂ (by omega : (m - (j.1 - (r + 1)) + 1) + s = m + 1 + (r + s + 1) - j.1)
-                (C₂.d ((m - (j.1 - (r + 1)) + 1) + s) (g (m - (j.1 - (r + 1)) + 1) w) -
-                  signPow (s + 1) • castObj C₂ (by omega : (m - (j.1 - (r + 1))) + (s + 1) = (m - (j.1 - (r + 1)) + 1) + s)
-                    (g (m - (j.1 - (r + 1))) (C₂.d (m - (j.1 - (r + 1))) w)))
-            rw [map_sub, map_zsmul, castObj_trans]
-            rw [castObj_d C₂ (by omega : (m - (j.1 - (r + 1)) + 1) + s = m + 1 + (r + s + 1) - j.1)
-              (by omega : (m - (j.1 - (r + 1)) + 1) + (s + 1) = m + 1 + (r + s + 1) - j.1 + 1)]
-          exact hstep (m + 1 - (j.1 - (r + 1))) (by omega) v
-        | add a b ha hb => simp only [map_add, smul_add]; rw [← ha, ← hb]; abel
-      · have hjeq : j.1 = m + 1 + (r + 1) := by omega
-        have h4 : ¬(r + 1 ≤ j.1 ∧ j.1 ≤ m + (r + 1)) := by omega
-        rw [dif_neg h4, map_zero, smul_zero, sub_zero, map_zsmul, ← mul_zsmul, ← signPow_add]
-        have hsg1 : signPow (j.1 + (s + 1) * (j.1 - (r + 1))) = signPow (r + 1 + s * (j.1 - (r + 1))) := by
-          apply signPow_mod_two
-          have hsub : j.1 = (r + 1) + (j.1 - (r + 1)) := by omega
-          generalize j.1 - (r + 1) = d at hsub ⊢
-          have : j.1 + (s + 1) * d = (r + 1 + s * d) + 2 * d := by rw [hsub]; ring
-          omega
-        rw [hsg1]; congr 1
-        generalize x ⟨j.1 - (r + 1), by omega⟩ = z
-        induction z using TensorProduct.induction_on with
-        | zero => simp
-        | tmul u v =>
-          simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-            castObj_trans]
-          congr 1
-          have hstep : ∀ (a : Nat) (ha : a = 0) (w : C₂.obj a),
-              C₂.d (m + 1 + (r + s + 1) - j.1)
-                (castObj C₂ (by omega : a + (s + 1) = m + 1 + (r + s + 1) - j.1 + 1) (g a w)) =
-              castObj C₂ (by omega : a + s = m + 1 + (r + s + 1) - j.1) (diffEnd g a w) := by
-            intro a ha w; subst ha
-            change C₂.d (m + 1 + (r + s + 1) - j.1)
-                (castObj C₂ (by omega : 0 + (s + 1) = m + 1 + (r + s + 1) - j.1 + 1) (g 0 w)) =
-              castObj C₂ (by omega : 0 + s = m + 1 + (r + s + 1) - j.1)
-                (castObj C₂ (Nat.zero_add s).symm (C₂.d s (castObj C₂ (Nat.zero_add (s + 1)) (g 0 w))))
-            rw [castObj_trans, castObj_d C₂ (by omega : s = m + 1 + (r + s + 1) - j.1)
-              (by omega : s + 1 = m + 1 + (r + s + 1) - j.1 + 1), castObj_trans]
-          exact hstep (m + 1 - (j.1 - (r + 1))) (by omega) v
-        | add a b ha hb => simp only [map_add, ha, hb]
-    · have h4 : ¬(r + 1 ≤ j.1 ∧ j.1 ≤ m + (r + 1)) := by omega
-      rw [dif_neg hj, dif_neg hj, dif_neg h4, map_zero, smul_zero, sub_zero, map_zero, smul_zero]
-
-private theorem diffEnd_tensorEndMap_succ {k : Type} [CommRing k] {C₁ C₂ : NonNegChainComplex k}
-    {r s : Nat} (f : EndMap C₁ (r + 1)) (g : EndMap C₂ (s + 1)) :
-    diffEnd (castEnd (by omega : (r + 1) + (s + 1) = (r + s + 1) + 1) (tensorEndMap f g)) =
-      addEnd
-        (castEnd (by omega : r + (s + 1) = r + s + 1) (tensorEndMap (diffEnd f) g))
-        (zsmulEnd (signPow (r + 1))
-          (castEnd (by omega : (r + 1) + s = r + s + 1) (tensorEndMap f (diffEnd g)))) := by
-  apply endMap_ext; intro m x; funext j
-  cases m with
-  | zero => exact diffEnd_tensorEndMap_succ_zero f g x j
-  | succ m => exact diffEnd_tensorEndMap_succ_succ f g m x j
-
--- ============================================================
--- Part 3: Bit-vector combinatorics and Serre cubical diagonal
--- ============================================================
-
-private def trueCount : ∀ {n : Nat}, (Fin n → Bool) → Nat
-  | 0, _ => 0
-  | _ + 1, b => (if b 0 then 1 else 0) + trueCount (fun i => b i.succ)
-
-private def falseCount : ∀ {n : Nat}, (Fin n → Bool) → Nat
-  | 0, _ => 0
-  | _ + 1, b => (if b 0 then 0 else 1) + falseCount (fun i => b i.succ)
-
-private theorem trueCount_add_falseCount : ∀ {n : Nat} (b : Fin n → Bool),
-    trueCount b + falseCount b = n
-  | 0, _ => rfl
-  | n + 1, b => by
-    simp only [trueCount, falseCount]
-    have ih := trueCount_add_falseCount (n := n) (fun i => b i.succ)
-    cases b 0
-    · simp; omega
-    · simp; omega
-
-private def invCount : ∀ {n : Nat}, (Fin n → Bool) → Nat
-  | 0, _ => 0
-  | _ + 1, b => (if b 0 then 0 else trueCount (fun i => b i.succ)) + invCount (fun i => b i.succ)
-
-private def insertBool : ∀ {n : Nat}, Fin (n + 1) → Bool → (Fin n → Bool) → (Fin (n + 1) → Bool)
-  | 0, _, v, _ => fun _ => v
-  | _ + 1, ⟨0, _⟩, v, b => Fin.cons v b
-  | _ + 1, ⟨k + 1, hk⟩, v, b => Fin.cons (b 0) (insertBool ⟨k, by omega⟩ v (fun i => b i.succ))
-
-private theorem insertBool_zero {n : Nat} (v : Bool) (b : Fin n → Bool) :
-    insertBool (0 : Fin (n + 1)) v b = Fin.cons v b := by
-  cases n with
-  | zero =>
-    funext i; have hi : i = 0 := Fin.ext (by omega); subst hi; rfl
-  | succ n => rfl
-
-private theorem insertBool_succ {n : Nat} (k : Fin (n + 1)) (v : Bool) (b : Fin (n + 1) → Bool) :
-    insertBool k.succ v b = Fin.cons (b 0) (insertBool k v (fun i => b i.succ)) := rfl
-
-private def removeBool : ∀ {n : Nat}, Fin (n + 1) → (Fin (n + 1) → Bool) → (Fin n → Bool)
-  | 0, _, _ => fun i => Fin.elim0 i
-  | _ + 1, ⟨0, _⟩, b => fun i => b i.succ
-  | _ + 1, ⟨k + 1, hk⟩, b => Fin.cons (b 0) (removeBool ⟨k, by omega⟩ (fun i => b i.succ))
-
-private theorem removeBool_zero {n : Nat} (b : Fin (n + 1) → Bool) :
-    removeBool (0 : Fin (n + 1)) b = fun i => b i.succ := by
-  cases n with
-  | zero => funext i; exact Fin.elim0 i
-  | succ n => rfl
-
-private theorem removeBool_succ {n : Nat} (k : Fin (n + 1)) (b : Fin (n + 2) → Bool) :
-    removeBool k.succ b = Fin.cons (b 0) (removeBool k (fun i => b i.succ)) := rfl
-
-private def setBool {n : Nat} (k : Fin n) (v : Bool) (b : Fin n → Bool) : Fin n → Bool :=
-  fun i => if i = k then v else b i
-
-private def prefixTrue : ∀ {n : Nat}, Fin (n + 1) → (Fin n → Bool) → Nat
-  | 0, _, _ => 0
-  | _ + 1, ⟨0, _⟩, _ => 0
-  | _ + 1, ⟨k + 1, hk⟩, b => (if b 0 then 1 else 0) + prefixTrue ⟨k, by omega⟩ (fun i => b i.succ)
-
-private theorem prefixTrue_zero {n : Nat} (b : Fin n → Bool) :
-    prefixTrue (0 : Fin (n + 1)) b = 0 := by cases n <;> rfl
-
-private theorem prefixTrue_succ {n : Nat} (k : Fin (n + 1)) (b : Fin (n + 1) → Bool) :
-    prefixTrue k.succ b = (if b 0 then 1 else 0) + prefixTrue k (fun i => b i.succ) := rfl
-
-private def prefixFalse : ∀ {n : Nat}, Fin (n + 1) → (Fin n → Bool) → Nat
-  | 0, _, _ => 0
-  | _ + 1, ⟨0, _⟩, _ => 0
-  | _ + 1, ⟨k + 1, hk⟩, b => (if b 0 then 0 else 1) + prefixFalse ⟨k, by omega⟩ (fun i => b i.succ)
-
-private theorem prefixFalse_zero {n : Nat} (b : Fin n → Bool) :
-    prefixFalse (0 : Fin (n + 1)) b = 0 := by cases n <;> rfl
-
-private theorem prefixFalse_succ {n : Nat} (k : Fin (n + 1)) (b : Fin (n + 1) → Bool) :
-    prefixFalse k.succ b = (if b 0 then 0 else 1) + prefixFalse k (fun i => b i.succ) := rfl
-
-private def suffixTrue : ∀ {n : Nat}, Fin (n + 1) → (Fin n → Bool) → Nat
-  | 0, _, _ => 0
-  | _ + 1, ⟨0, _⟩, b => trueCount b
-  | _ + 1, ⟨k + 1, hk⟩, b => suffixTrue ⟨k, by omega⟩ (fun i => b i.succ)
-
-private theorem suffixTrue_zero {n : Nat} (b : Fin n → Bool) :
-    suffixTrue (0 : Fin (n + 1)) b = trueCount b := by cases n <;> rfl
-
-private theorem suffixTrue_succ {n : Nat} (k : Fin (n + 1)) (b : Fin (n + 1) → Bool) :
-    suffixTrue k.succ b = suffixTrue k (fun i => b i.succ) := rfl
-
-private def prefixFalseAt : ∀ {n : Nat}, Fin n → (Fin n → Bool) → Nat
-  | 1, _, _ => 0
-  | _ + 2, ⟨0, _⟩, _ => 0
-  | _ + 2, ⟨k + 1, hk⟩, b => (if b 0 then 0 else 1) + prefixFalseAt ⟨k, by omega⟩ (fun i => b i.succ)
-
-private theorem prefixFalseAt_zero {n : Nat} (b : Fin (n + 1) → Bool) :
-    prefixFalseAt (0 : Fin (n + 1)) b = 0 := by cases n <;> rfl
-
-private theorem prefixFalseAt_succ {n : Nat} (k : Fin (n + 1)) (b : Fin (n + 2) → Bool) :
-    prefixFalseAt k.succ b = (if b 0 then 0 else 1) + prefixFalseAt k (fun i => b i.succ) := rfl
-
-private def takeBool {n : Nat} (k : Fin (n + 1)) (b : Fin n → Bool) : Fin k.1 → Bool :=
-  fun i => b ⟨i.1, by omega⟩
-
-private def dropBool {n : Nat} (k : Fin (n + 1)) (b : Fin n → Bool) : Fin (n - k.1) → Bool :=
-  fun i => b ⟨k.1 + i.1, by omega⟩
-
-private def appendBool : ∀ {a b : Nat}, (Fin a → Bool) → (Fin b → Bool) → (Fin (a + b) → Bool)
-  | 0, _, _, v => fun i => v ⟨i.1, by omega⟩
-  | a + 1, b, u, v =>
-    fun i =>
-      let i' : Fin ((a + b) + 1) := ⟨i.1, by omega⟩
-      Fin.cases (u 0) (fun j => appendBool (fun l => u l.succ) v j) i'
-
-private theorem prefixTrue_add_prefixFalse : ∀ {n : Nat} (k : Fin (n + 1)) (b : Fin n → Bool),
-    prefixTrue k b + prefixFalse k b = k.1
-  | 0, k, _ => by have hk : k = 0 := Fin.ext (by omega); subst hk; rfl
-  | n + 1, k, b => by
-    refine Fin.cases ?_ (fun k' => ?_) k
-    · rw [prefixTrue_zero, prefixFalse_zero]; rfl
-    · rw [prefixTrue_succ, prefixFalse_succ]
-      have ih := prefixTrue_add_prefixFalse (n := n) k' (fun i => b i.succ)
-      simp only [Fin.val_succ]
-      cases b 0 with
-      | false => simp; omega
-      | true => simp; omega
-
-private theorem prefixTrue_add_suffixTrue : ∀ {n : Nat} (k : Fin (n + 1)) (b : Fin n → Bool),
-    prefixTrue k b + suffixTrue k b = trueCount b
-  | 0, _, _ => rfl
-  | n + 1, k, b => by
-    refine Fin.cases ?_ (fun k' => ?_) k
-    · rw [prefixTrue_zero, suffixTrue_zero, Nat.zero_add]
-    · rw [prefixTrue_succ, suffixTrue_succ]
-      have ih := prefixTrue_add_suffixTrue (n := n) k' (fun i => b i.succ)
-      simp only [trueCount]; omega
-
-private theorem insertBool_self : ∀ {n : Nat} (k : Fin (n + 1)) (v : Bool) (b : Fin n → Bool),
-    insertBool k v b k = v
-  | 0, _, _, _ => rfl
-  | n + 1, k, v, b => by
-    refine Fin.cases ?_ (fun k' => ?_) k
-    · rw [insertBool_zero, Fin.cons_zero]
-    · rw [insertBool_succ, Fin.cons_succ]
-      exact insertBool_self (n := n) k' v (fun i => b i.succ)
-
-private theorem removeBool_insertBool : ∀ {n : Nat} (k : Fin (n + 1)) (v : Bool) (b : Fin n → Bool),
-    removeBool k (insertBool k v b) = b
-  | 0, _, _, b => by funext i; exact Fin.elim0 i
-  | n + 1, k, v, b => by
-    refine Fin.cases ?_ (fun k' => ?_) k
-    · rw [insertBool_zero, removeBool_zero]; funext i; rfl
-    · rw [insertBool_succ, removeBool_succ]
-      funext i; refine Fin.cases rfl (fun j => ?_) i
-      exact congrFun (removeBool_insertBool (n := n) k' v (fun l => b l.succ)) j
-
-private theorem setBool_insertBool : ∀ {n : Nat} (k : Fin (n + 1)) (v w : Bool) (b : Fin n → Bool),
-    setBool k w (insertBool k v b) = insertBool k w b
-  | 0, k, _, _, _ => by
-    funext i
-    have hi : i = k := Fin.ext (by omega)
-    simp [setBool, hi, insertBool]
-  | n + 1, k, v, w, b => by
-    refine Fin.cases ?_ (fun k' => ?_) k
-    · rw [insertBool_zero, insertBool_zero]
-      funext i; refine Fin.cases (by simp [setBool]) (fun j => by simp [setBool, Fin.succ_ne_zero]) i
-    · rw [insertBool_succ, insertBool_succ]
-      funext i
-      refine Fin.cases (by simp [setBool, (Fin.succ_ne_zero k').symm]) (fun j => ?_) i
-      have ih := congrFun (setBool_insertBool (n := n) k' v w (fun l => b l.succ)) j
-      simp only [setBool, Fin.cons_succ] at ih ⊢
-      by_cases hj : j = k'
-      · have hjs : j.succ = k'.succ := congrArg Fin.succ hj
-        rw [if_pos hjs]; rw [if_pos hj] at ih; exact ih
-      · have hjs : j.succ ≠ k'.succ := fun h => hj (Fin.succ_injective _ h)
-        rw [if_neg hjs]; rw [if_neg hj] at ih; exact ih
-
-private theorem prefixFalseAt_insertBool : ∀ {n : Nat} (k : Fin (n + 1)) (v : Bool) (b : Fin n → Bool),
-    prefixFalseAt k (insertBool k v b) = prefixFalse k b
-  | 0, _, _, _ => rfl
-  | n + 1, k, v, b => by
-    refine Fin.cases ?_ (fun k' => ?_) k
-    · rw [insertBool_zero, prefixFalseAt_zero, prefixFalse_zero]
-    · rw [insertBool_succ, prefixFalseAt_succ, prefixFalse_succ, Fin.cons_zero]
-      exact congrArg _ (prefixFalseAt_insertBool (n := n) k' v (fun i => b i.succ))
-
-private theorem trueCount_insertBool_true : ∀ {n : Nat} (k : Fin (n + 1)) (b : Fin n → Bool),
-    trueCount (insertBool k true b) = trueCount b + 1
-  | 0, _, _ => rfl
-  | n + 1, k, b => by
-    refine Fin.cases ?_ (fun k' => ?_) k
-    · rw [insertBool_zero]; simp only [trueCount, Fin.cons_zero, Fin.cons_succ, ↓reduceIte]; omega
-    · rw [insertBool_succ]
-      change (if b 0 = true then 1 else 0) + trueCount (insertBool k' true (fun i => b i.succ)) =
-        (if b 0 = true then 1 else 0) + trueCount (fun i => b i.succ) + 1
-      rw [trueCount_insertBool_true (n := n) k' (fun i => b i.succ)]; omega
-
-private theorem trueCount_insertBool_false : ∀ {n : Nat} (k : Fin (n + 1)) (b : Fin n → Bool),
-    trueCount (insertBool k false b) = trueCount b
-  | 0, _, _ => rfl
-  | n + 1, k, b => by
-    refine Fin.cases ?_ (fun k' => ?_) k
-    · rw [insertBool_zero]; simp only [trueCount, Fin.cons_zero, Fin.cons_succ, Bool.false_eq_true, ↓reduceIte, Nat.zero_add]
-    · rw [insertBool_succ]
-      change (if b 0 = true then 1 else 0) + trueCount (insertBool k' false (fun i => b i.succ)) =
-        (if b 0 = true then 1 else 0) + trueCount (fun i => b i.succ)
-      rw [trueCount_insertBool_false (n := n) k' (fun i => b i.succ)]
-
-private theorem falseCount_insertBool_true {n : Nat} (k : Fin (n + 1)) (b : Fin n → Bool) :
-    falseCount (insertBool k true b) = falseCount b := by
-  have h1 := trueCount_add_falseCount (insertBool k true b)
-  have h2 := trueCount_add_falseCount b
-  have h3 := trueCount_insertBool_true k b
-  omega
-
-private theorem falseCount_insertBool_false {n : Nat} (k : Fin (n + 1)) (b : Fin n → Bool) :
-    falseCount (insertBool k false b) = falseCount b + 1 := by
-  have h1 := trueCount_add_falseCount (insertBool k false b)
-  have h2 := trueCount_add_falseCount b
-  have h3 := trueCount_insertBool_false k b
-  omega
-
-private theorem invCount_insertBool_true : ∀ {n : Nat} (k : Fin (n + 1)) (b : Fin n → Bool),
-    invCount (insertBool k true b) = invCount b + prefixFalse k b
-  | 0, _, _ => rfl
-  | n + 1, k, b => by
-    refine Fin.cases ?_ (fun k' => ?_) k
-    · rw [insertBool_zero, prefixFalse_zero]; simp [invCount]
-    · rw [insertBool_succ, prefixFalse_succ]
-      change (if b 0 = true then 0 else trueCount (insertBool k' true (fun i => b i.succ))) +
-          invCount (insertBool k' true (fun i => b i.succ)) =
-        ((if b 0 = true then 0 else trueCount (fun i => b i.succ)) + invCount (fun i => b i.succ)) +
-          ((if b 0 = true then 0 else 1) + prefixFalse k' (fun i => b i.succ))
-      rw [trueCount_insertBool_true, invCount_insertBool_true (n := n) k' (fun i => b i.succ)]
-      cases b 0 with
-      | false => simp; omega
-      | true => simp
-
-private theorem invCount_insertBool_false : ∀ {n : Nat} (k : Fin (n + 1)) (b : Fin n → Bool),
-    invCount (insertBool k false b) = invCount b + suffixTrue k b
-  | 0, _, _ => rfl
-  | n + 1, k, b => by
-    refine Fin.cases ?_ (fun k' => ?_) k
-    · rw [insertBool_zero, suffixTrue_zero]
-      change (if false = true then 0 else trueCount b) + invCount b = invCount b + trueCount b
-      simp only [Bool.false_eq_true, ↓reduceIte]; omega
-    · rw [insertBool_succ, suffixTrue_succ]
-      change (if b 0 = true then 0 else trueCount (insertBool k' false (fun i => b i.succ))) +
-          invCount (insertBool k' false (fun i => b i.succ)) =
-        ((if b 0 = true then 0 else trueCount (fun i => b i.succ)) + invCount (fun i => b i.succ)) +
-          suffixTrue k' (fun i => b i.succ)
-      rw [trueCount_insertBool_false, invCount_insertBool_false (n := n) k' (fun i => b i.succ)]
-      cases b 0 with
-      | false => simp; omega
-      | true => simp
-
-private theorem trueCount_takeBool : ∀ {n : Nat} (k : Fin (n + 1)) (b : Fin n → Bool),
-    trueCount (takeBool k b) = prefixTrue k b
-  | 0, k, _ => by
-    have hk : k.1 = 0 := by omega
-    have hcongr : ∀ {m₁ m₂ : Nat} (h : m₁ = m₂) (u : Fin m₁ → Bool),
-        trueCount u = trueCount (fun i : Fin m₂ => u ⟨i.1, by omega⟩) := by
-      intro m₁ m₂ h u; subst h; rfl
-    rw [hcongr hk]; rfl
-  | n + 1, k, b => by
-    refine Fin.cases ?_ (fun k' => ?_) k
-    · rw [prefixTrue_zero]; rfl
-    · rw [prefixTrue_succ]
-      exact congrArg _ (trueCount_takeBool (n := n) k' (fun i => b i.succ))
-
-private theorem trueCount_dropBool : ∀ {n : Nat} (k : Fin (n + 1)) (b : Fin n → Bool),
-    trueCount (dropBool k b) = suffixTrue k b
-  | 0, k, _ => by
-    have h0 : 0 - k.1 = 0 := Nat.zero_sub _
-    have hcongr : ∀ {m₁ m₂ : Nat} (h : m₁ = m₂) (u : Fin m₁ → Bool),
-        trueCount u = trueCount (fun i : Fin m₂ => u ⟨i.1, by omega⟩) := by
-      intro m₁ m₂ h u; subst h; rfl
-    rw [hcongr h0]; rfl
-  | n + 1, k, b => by
-    refine Fin.cases ?_ (fun k' => ?_) k
-    · rw [suffixTrue_zero]
-      have hcongr : ∀ {m₁ m₂ : Nat} (h : m₁ = m₂) (u : Fin m₁ → Bool) (v : Fin m₂ → Bool),
-          (∀ i : Fin m₁, u i = v ⟨i.1, by omega⟩) → trueCount u = trueCount v := by
-        intro m₁ m₂ h u v huv; subst h; congr 1; funext i; exact huv i
-      exact hcongr (Nat.sub_zero _) (dropBool 0 b) b (fun i => by simp [dropBool])
-    · rw [suffixTrue_succ, ← trueCount_dropBool (n := n) k' (fun i => b i.succ)]
-      have hcongr : ∀ {m₁ m₂ : Nat} (h : m₁ = m₂) (u : Fin m₁ → Bool) (v : Fin m₂ → Bool),
-          (∀ i : Fin m₁, u i = v ⟨i.1, by omega⟩) → trueCount u = trueCount v := by
-        intro m₁ m₂ h u v huv; subst h; congr 1; funext i; exact huv i
-      exact hcongr (by simp [Fin.val_succ]) (dropBool k'.succ b) (dropBool k' (fun i => b i.succ))
-        (fun i => by simp [dropBool]; congr 1; apply Fin.ext; simp; omega)
-
-private theorem falseCount_takeBool {n : Nat} (k : Fin (n + 1)) (b : Fin n → Bool) :
-    falseCount (takeBool k b) = prefixFalse k b := by
-  have h1 := trueCount_add_falseCount (takeBool k b)
-  have h2 := trueCount_takeBool k b
-  have h3 := prefixTrue_add_prefixFalse k b
-  omega
-
-private theorem invCount_split : ∀ {n : Nat} (k : Fin (n + 1)) (b : Fin n → Bool),
-    invCount b = invCount (takeBool k b) + invCount (dropBool k b) +
-      falseCount (takeBool k b) * trueCount (dropBool k b)
-  | 0, k, _ => by
-    have hk : k = 0 := Fin.ext (by omega); subst hk; rfl
-  | n + 1, k, b => by
-    refine Fin.cases ?_ (fun k' => ?_) k
-    · have htake_inv : invCount (takeBool (0 : Fin (n + 2)) b) = 0 := rfl
-      have htake_fc : falseCount (takeBool (0 : Fin (n + 2)) b) = 0 := rfl
-      have hcongr : ∀ {m₁ m₂ : Nat} (h : m₁ = m₂) (u : Fin m₁ → Bool) (v : Fin m₂ → Bool),
-          (∀ i : Fin m₁, u i = v ⟨i.1, by omega⟩) → invCount u = invCount v := by
-        intro m₁ m₂ h u v huv; subst h; congr 1; funext i; exact huv i
-      have hdrop : invCount (dropBool (0 : Fin (n + 2)) b) = invCount b :=
-        hcongr (Nat.sub_zero _) (dropBool 0 b) b (fun i => by simp [dropBool])
-      rw [htake_inv, htake_fc, hdrop]
+lemma Lift_comm {r s : ℕ} (f : EndMap C₁ r) (g : EndMap C₂ s) :
+    Lift2 C₁ C₂ g * Lift1 C₁ C₂ f = (sg (r * s) : ℤ) • (Lift1 C₁ C₂ f * Lift2 C₁ C₂ g) := by
+  apply LinearMap.ext; intro w; funext p q
+  rw [LinearMap.smul_apply, Module.End.mul_apply, Module.End.mul_apply, Pi.smul_apply, Pi.smul_apply]
+  by_cases hpq : r ≤ p ∧ s ≤ q
+  · obtain ⟨a, rfl⟩ : ∃ a, p = a + r := ⟨p - r, by omega⟩
+    obtain ⟨b, rfl⟩ : ∃ b, q = b + s := ⟨q - s, by omega⟩
+    rw [Lift2_eq C₁ C₂ g _ b _ _ rfl, Lift1_eq C₁ C₂ f w a _ b rfl,
+      Lift1_eq C₁ C₂ f _ a _ _ rfl, Lift2_eq C₁ C₂ g w b a _ rfl, map_zsmul, smul_smul, ← sg_add,
+      ← LinearMap.comp_apply (TensorProduct.map _ _), ← TensorProduct.map_comp,
+      ← LinearMap.comp_apply (TensorProduct.map _ _), ← TensorProduct.map_comp]
+    simp only [LinearMap.id_comp, LinearMap.comp_id]
+    congr 2
+    ring
+  · by_cases hq : s ≤ q
+    · have hp : p < r := by omega
+      rw [Lift2_eq C₁ C₂ g _ (q - s) p q (by omega), Lift1_lt C₁ C₂ f _ p _ hp,
+        Lift1_lt C₁ C₂ f _ p _ hp]
       simp
-    · have ih := invCount_split (n := n) k' (fun i => b i.succ)
-      have hdrop_inv : invCount (dropBool k'.succ b) = invCount (dropBool k' (fun i => b i.succ)) := by
-        have hcongr : ∀ {m₁ m₂ : Nat} (h : m₁ = m₂) (u : Fin m₁ → Bool) (v : Fin m₂ → Bool),
-            (∀ i : Fin m₁, u i = v ⟨i.1, by omega⟩) → invCount u = invCount v := by
-          intro m₁ m₂ h u v huv; subst h; congr 1; funext i; exact huv i
-        exact hcongr (by simp [Fin.val_succ]) _ _ (fun i => by simp [dropBool]; congr 1; apply Fin.ext; simp; omega)
-      have hdrop_tc : trueCount (dropBool k'.succ b) = trueCount (dropBool k' (fun i => b i.succ)) := by
-        rw [trueCount_dropBool, trueCount_dropBool, suffixTrue_succ]
-      have htc_tail : trueCount (fun i => b i.succ) =
-          trueCount (takeBool k' (fun i => b i.succ)) + trueCount (dropBool k' (fun i => b i.succ)) := by
-        rw [trueCount_takeBool, trueCount_dropBool, prefixTrue_add_suffixTrue]
-      change (if b 0 then 0 else trueCount (fun i => b i.succ)) + invCount (fun i => b i.succ) =
-        ((if b 0 then 0 else trueCount (takeBool k' (fun i => b i.succ))) +
-          invCount (takeBool k' (fun i => b i.succ))) +
-        invCount (dropBool k'.succ b) +
-        ((if b 0 then 0 else 1) + falseCount (takeBool k' (fun i => b i.succ))) *
-          trueCount (dropBool k'.succ b)
-      rw [ih, hdrop_inv, hdrop_tc, htc_tail]
-      cases b 0 with
-      | false => simp; ring
-      | true => simp
+    · rw [Lift2_lt C₁ C₂ g _ p q (by omega)]
+      by_cases hp : r ≤ p
+      · rw [Lift1_eq C₁ C₂ f _ (p - r) p q (by omega), Lift2_lt C₁ C₂ g _ _ _ (by omega)]
+        simp
+      · rw [Lift1_lt C₁ C₂ f _ p q (by omega)]; simp
 
-private def sumBoolVec {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat} :
-    ∀ (n : Nat), ((Fin n → Bool) → EndMap C r) → EndMap C r
-  | 0, F => F (fun i => Fin.elim0 i)
-  | n + 1, F =>
-    addEnd
-      (sumBoolVec n (fun b => F (Fin.cons true b)))
-      (sumBoolVec n (fun b => F (Fin.cons false b)))
+lemma Lift1_id : Lift1 C₁ C₂ (idEnd C₁) = 1 := by
+  apply LinearMap.ext; intro w; funext p q
+  rw [Lift1_eq C₁ C₂ _ w p p q rfl]
+  show TensorProduct.map LinearMap.id LinearMap.id (w p q) = w p q
+  rw [TensorProduct.map_id]; rfl
 
-private theorem sumBoolVec_congr {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat} :
-    ∀ (n : Nat) {F G : (Fin n → Bool) → EndMap C r}, (∀ b, F b = G b) →
-      sumBoolVec n F = sumBoolVec n G
-  | 0, _, _, h => h _
-  | n + 1, _, _, h => by
-    simp only [sumBoolVec]
-    rw [sumBoolVec_congr n (fun b => h _), sumBoolVec_congr n (fun b => h _)]
+lemma Lift2_id : Lift2 C₁ C₂ (idEnd C₂) = 1 := by
+  apply LinearMap.ext; intro w; funext p q
+  rw [Lift2_eq C₁ C₂ _ w q p q rfl, zero_mul, sg_zero, one_smul]
+  show TensorProduct.map LinearMap.id LinearMap.id (w p q) = w p q
+  rw [TensorProduct.map_id]; rfl
 
-private theorem sumBoolVec_zero {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat} :
-    ∀ (n : Nat), sumBoolVec n (fun _ => zeroEnd C r) = zeroEnd C r
-  | 0 => rfl
-  | n + 1 => by simp only [sumBoolVec, sumBoolVec_zero n, addEnd_zero_left]
+def Lift1H (r : ℕ) : (∀ m : ℕ, C₁.obj m →ₗ[k] C₁.obj (m + r)) →+ EW C₁ C₂ where
+  toFun f := Lift1 C₁ C₂ (r := r) f
+  map_zero' := by
+    apply LinearMap.ext; intro w; funext p q
+    show Lift1F C₁ C₂ _ w p q = 0
+    unfold Lift1F; split_ifs
+    · simp only [Pi.zero_apply, LinearMap.comp_zero, TensorProduct.map_zero_left, LinearMap.zero_apply]
+    · rfl
+  map_add' f g := by
+    apply LinearMap.ext; intro w; funext p q
+    show Lift1F C₁ C₂ _ w p q = Lift1F C₁ C₂ _ w p q + Lift1F C₁ C₂ _ w p q
+    unfold Lift1F; split_ifs
+    · simp only [Pi.add_apply, LinearMap.comp_add, TensorProduct.map_add_left, LinearMap.add_apply]
+    · simp
 
-private theorem sumBoolVec_add {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat} :
-    ∀ (n : Nat) (F G : (Fin n → Bool) → EndMap C r),
-      sumBoolVec n (fun b => addEnd (F b) (G b)) = addEnd (sumBoolVec n F) (sumBoolVec n G)
-  | 0, _, _ => rfl
-  | n + 1, F, G => by
-    simp only [sumBoolVec, sumBoolVec_add n]
-    apply endMap_ext; intro m x
-    simp only [addEnd_apply]; abel
+lemma Lift1_add {r : ℕ} (f g : EndMap C₁ r) :
+    Lift1 C₁ C₂ (addEnd f g) = Lift1 C₁ C₂ f + Lift1 C₁ C₂ g := (Lift1H C₁ C₂ r).map_add f g
 
-private theorem sumBoolVec_zsmul {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat} :
-    ∀ (n : Nat) (c : Int) (F : (Fin n → Bool) → EndMap C r),
-      sumBoolVec n (fun b => zsmulEnd c (F b)) = zsmulEnd c (sumBoolVec n F)
-  | 0, _, _ => rfl
-  | n + 1, c, F => by
-    simp only [sumBoolVec, sumBoolVec_zsmul n, zsmulEnd_addEnd]
+lemma Lift1_zero (r : ℕ) : Lift1 C₁ C₂ (zeroEnd C₁ r) = 0 := (Lift1H C₁ C₂ r).map_zero
 
-private theorem sumBoolVec_castEnd {k : Type} [CommRing k] {C : NonNegChainComplex k} {r₁ r₂ : Nat}
-    (h : r₁ = r₂) : ∀ (n : Nat) (F : (Fin n → Bool) → EndMap C r₁),
-      castEnd h (sumBoolVec n F) = sumBoolVec n (fun b => castEnd h (F b))
-  | 0, _ => rfl
+lemma Lift1_neg {r : ℕ} (f : EndMap C₁ r) : Lift1 C₁ C₂ (negEnd f) = - Lift1 C₁ C₂ f :=
+  map_neg (Lift1H C₁ C₂ r) (show ∀ m : ℕ, C₁.obj m →ₗ[k] C₁.obj (m + r) from f)
+
+lemma Lift1_sub {r : ℕ} (f g : EndMap C₁ r) :
+    Lift1 C₁ C₂ (subEnd f g) = Lift1 C₁ C₂ f - Lift1 C₁ C₂ g := by
+  unfold subEnd; rw [Lift1_add, Lift1_neg, sub_eq_add_neg]
+
+lemma Lift1_zsmul {r : ℕ} (c : ℤ) (f : EndMap C₁ r) :
+    Lift1 C₁ C₂ (zsmulEnd c f) = c • Lift1 C₁ C₂ f :=
+  map_zsmul (Lift1H C₁ C₂ r) c (show ∀ m : ℕ, C₁.obj m →ₗ[k] C₁.obj (m + r) from f)
+
+lemma Lift1_cast {r₁ r₂ : ℕ} (h : r₁ = r₂) (f : EndMap C₁ r₁) :
+    Lift1 C₁ C₂ (castEnd h f) = Lift1 C₁ C₂ f := by
+  subst h; rfl
+
+lemma Lift1_sumFin {r : ℕ} : ∀ (n : ℕ) (F : Fin n → EndMap C₁ r),
+    Lift1 C₁ C₂ (sumFinEnd n F) = ∑ i, Lift1 C₁ C₂ (F i)
+  | 0, F => by
+    show Lift1 C₁ C₂ (zeroEnd C₁ r) = _
+    rw [Lift1_zero, Fin.sum_univ_zero]
   | n + 1, F => by
-    simp only [sumBoolVec, castEnd_addEnd, sumBoolVec_castEnd h n]
+    rw [sumFinEnd, Lift1_add, Lift1_sumFin n, Fin.sum_univ_succ]
 
-private theorem sumBoolVec_compEnd_left {k : Type} [CommRing k] {C : NonNegChainComplex k} {r s : Nat}
-    (f : EndMap C r) : ∀ (n : Nat) (F : (Fin n → Bool) → EndMap C s),
-      compEnd f (sumBoolVec n F) = sumBoolVec n (fun b => compEnd f (F b))
-  | 0, _ => rfl
+def Lift2H (s : ℕ) : (∀ m : ℕ, C₂.obj m →ₗ[k] C₂.obj (m + s)) →+ EW C₁ C₂ where
+  toFun g := Lift2 C₁ C₂ (s := s) g
+  map_zero' := by
+    apply LinearMap.ext; intro w; funext p q
+    show Lift2F C₁ C₂ _ w p q = 0
+    unfold Lift2F; split_ifs
+    · simp only [Pi.zero_apply, LinearMap.comp_zero, TensorProduct.map_zero_right,
+        LinearMap.zero_apply, smul_zero]
+    · rfl
+  map_add' f g := by
+    apply LinearMap.ext; intro w; funext p q
+    show Lift2F C₁ C₂ _ w p q = Lift2F C₁ C₂ _ w p q + Lift2F C₁ C₂ _ w p q
+    unfold Lift2F; split_ifs
+    · simp only [Pi.add_apply, LinearMap.comp_add, TensorProduct.map_add_right, LinearMap.add_apply,
+        smul_add]
+    · simp
+
+lemma Lift2_add {s : ℕ} (f g : EndMap C₂ s) :
+    Lift2 C₁ C₂ (addEnd f g) = Lift2 C₁ C₂ f + Lift2 C₁ C₂ g := (Lift2H C₁ C₂ s).map_add f g
+
+lemma Lift2_zero (s : ℕ) : Lift2 C₁ C₂ (zeroEnd C₂ s) = 0 := (Lift2H C₁ C₂ s).map_zero
+
+lemma Lift2_neg {s : ℕ} (f : EndMap C₂ s) : Lift2 C₁ C₂ (negEnd f) = - Lift2 C₁ C₂ f :=
+  map_neg (Lift2H C₁ C₂ s) (show ∀ m : ℕ, C₂.obj m →ₗ[k] C₂.obj (m + s) from f)
+
+lemma Lift2_sub {s : ℕ} (f g : EndMap C₂ s) :
+    Lift2 C₁ C₂ (subEnd f g) = Lift2 C₁ C₂ f - Lift2 C₁ C₂ g := by
+  unfold subEnd; rw [Lift2_add, Lift2_neg, sub_eq_add_neg]
+
+lemma Lift2_zsmul {s : ℕ} (c : ℤ) (f : EndMap C₂ s) :
+    Lift2 C₁ C₂ (zsmulEnd c f) = c • Lift2 C₁ C₂ f :=
+  map_zsmul (Lift2H C₁ C₂ s) c (show ∀ m : ℕ, C₂.obj m →ₗ[k] C₂.obj (m + s) from f)
+
+lemma Lift2_cast {s₁ s₂ : ℕ} (h : s₁ = s₂) (f : EndMap C₂ s₁) :
+    Lift2 C₁ C₂ (castEnd h f) = Lift2 C₁ C₂ f := by
+  subst h; rfl
+
+lemma Lift2_sumFin {s : ℕ} : ∀ (n : ℕ) (F : Fin n → EndMap C₂ s),
+    Lift2 C₁ C₂ (sumFinEnd n F) = ∑ i, Lift2 C₁ C₂ (F i)
+  | 0, F => by
+    show Lift2 C₁ C₂ (zeroEnd C₂ s) = _
+    rw [Lift2_zero, Fin.sum_univ_zero]
   | n + 1, F => by
-    simp only [sumBoolVec, compEnd_add_right, sumBoolVec_compEnd_left f n]
-
-private theorem sumBoolVec_compEnd_right {k : Type} [CommRing k] {C : NonNegChainComplex k} {r s : Nat}
-    (g : EndMap C s) : ∀ (n : Nat) (F : (Fin n → Bool) → EndMap C r),
-      compEnd (sumBoolVec n F) g = sumBoolVec n (fun b => compEnd (F b) g)
-  | 0, _ => rfl
-  | n + 1, F => by
-    simp only [sumBoolVec, compEnd_add_left, sumBoolVec_compEnd_right g n]
-
-private theorem diffEnd_sumBoolVec {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat} :
-    ∀ (n : Nat) (F : (Fin n → Bool) → EndMap C (r + 1)),
-      diffEnd (sumBoolVec n F) = sumBoolVec n (fun b => diffEnd (F b))
-  | 0, _ => rfl
-  | n + 1, F => by
-    simp only [sumBoolVec, diffEnd_addEnd, diffEnd_sumBoolVec n]
-
-private theorem sumBoolVec_sumFinEnd {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat} :
-    ∀ (m n : Nat) (F : (Fin n → Bool) → Fin m → EndMap C r),
-      sumBoolVec n (fun b => sumFinEnd m (fun i => F b i)) =
-        sumFinEnd m (fun i => sumBoolVec n (fun b => F b i))
-  | 0, n, _ => by simp [sumFinEnd, sumBoolVec_zero]
-  | m + 1, n, F => by
-    simp only [sumFinEnd, sumBoolVec_add, sumBoolVec_sumFinEnd m n]
-
-private theorem sumBoolVec_insertBool {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat} :
-    ∀ {n : Nat} (j : Fin (n + 1)) (F : (Fin (n + 1) → Bool) → EndMap C r),
-      sumBoolVec (n + 1) F =
-        addEnd
-          (sumBoolVec n (fun b => F (insertBool j true b)))
-          (sumBoolVec n (fun b => F (insertBool j false b)))
-  | 0, j, F => by
-    have hj : j = 0 := Fin.ext (by omega); subst hj
-    simp only [sumBoolVec, insertBool_zero]
-  | n + 1, j, F => by
-    refine Fin.cases ?_ (fun j' => ?_) j
-    · simp only [sumBoolVec, insertBool_zero]
-    · change addEnd (sumBoolVec (n + 1) (fun b => F (Fin.cons true b)))
-          (sumBoolVec (n + 1) (fun b => F (Fin.cons false b))) =
-        addEnd (sumBoolVec (n + 1) (fun b => F (insertBool j'.succ true b)))
-          (sumBoolVec (n + 1) (fun b => F (insertBool j'.succ false b)))
-      rw [sumBoolVec_insertBool (n := n) j' (fun b => F (Fin.cons true b)),
-        sumBoolVec_insertBool (n := n) j' (fun b => F (Fin.cons false b))]
-      have h1 : ∀ v : Bool,
-          sumBoolVec (n + 1) (fun b => F (insertBool j'.succ v b)) =
-            addEnd
-              (sumBoolVec n (fun b => F (Fin.cons true (insertBool j' v b))))
-              (sumBoolVec n (fun b => F (Fin.cons false (insertBool j' v b)))) := by
-        intro v; rfl
-      rw [h1 true, h1 false]
-      apply endMap_ext; intro m x
-      simp only [addEnd_apply]; abel
-
-private theorem sumBoolVec_append {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat} :
-    ∀ (a b : Nat) (F : (Fin (a + b) → Bool) → EndMap C r),
-      sumBoolVec (a + b) F =
-        sumBoolVec a (fun u => sumBoolVec b (fun v => F (appendBool u v)))
-  | 0, b, F => by
-    simp only [sumBoolVec]
-    have hcongr : ∀ {m₁ m₂ : Nat} (h : m₁ = m₂) (G : (Fin m₁ → Bool) → EndMap C r),
-        sumBoolVec m₁ G = sumBoolVec m₂ (fun v => G (fun i => v ⟨i.1, by omega⟩)) := by
-      intro m₁ m₂ h G; subst h; rfl
-    rw [hcongr (Nat.zero_add b) F]
-    apply sumBoolVec_congr; intro v; congr 1
-  | a + 1, b, F => by
-    have hcongr : ∀ {m₁ m₂ : Nat} (h : m₁ = m₂) (G : (Fin m₁ → Bool) → EndMap C r),
-        sumBoolVec m₁ G = sumBoolVec m₂ (fun v => G (fun i => v ⟨i.1, by omega⟩)) := by
-      intro m₁ m₂ h G; subst h; rfl
-    rw [hcongr (by omega : a + 1 + b = (a + b) + 1) F]
-    simp only [sumBoolVec]
-    rw [sumBoolVec_append a b, sumBoolVec_append a b]
-    refine congrArg₂ addEnd ?_ ?_
-    · apply sumBoolVec_congr; intro u; apply sumBoolVec_congr; intro v
-      rfl
-    · apply sumBoolVec_congr; intro u; apply sumBoolVec_congr; intro v
-      rfl
-
-private theorem sumBoolVec_split_at {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat}
-    {n : Nat} (j : Fin (n + 1)) (F : (Fin n → Bool) → EndMap C r) :
-    sumBoolVec n F =
-      sumBoolVec j.1 (fun u => sumBoolVec (n - j.1) (fun v =>
-        F (fun i => appendBool u v ⟨i.1, by omega⟩))) := by
-  have hcongr : ∀ {m₁ m₂ : Nat} (h : m₁ = m₂) (G : (Fin m₁ → Bool) → EndMap C r),
-      sumBoolVec m₁ G = sumBoolVec m₂ (fun w => G (fun i => w ⟨i.1, by omega⟩)) := by
-    intro m₁ m₂ h G; subst h; rfl
-  rw [hcongr (by omega : n = j.1 + (n - j.1)) F, sumBoolVec_append]
-
-private theorem takeBool_appendBool {n : Nat} (j : Fin (n + 1))
-    (u : Fin j.1 → Bool) (v : Fin (n - j.1) → Bool) :
-    takeBool j (fun i => appendBool u v ⟨i.1, by omega⟩) = u := by
-  have aux : ∀ (a b : Nat) (u : Fin a → Bool) (v : Fin b → Bool) (i : Fin a),
-      appendBool u v ⟨i.1, by omega⟩ = u i := by
-    intro a
-    induction a with
-    | zero => intro _ _ _ i; exact Fin.elim0 i
-    | succ a ih =>
-      intro b u v i
-      refine Fin.cases rfl (fun l => ?_) i
-      exact ih b (fun t => u t.succ) v l
-  funext i; exact aux j.1 (n - j.1) u v i
-
-private theorem dropBool_appendBool {n : Nat} (j : Fin (n + 1))
-    (u : Fin j.1 → Bool) (v : Fin (n - j.1) → Bool) :
-    dropBool j (fun i => appendBool u v ⟨i.1, by omega⟩) = v := by
-  have aux : ∀ (a b : Nat) (u : Fin a → Bool) (v : Fin b → Bool) (i : Fin b),
-      appendBool u v ⟨a + i.1, by omega⟩ = v i := by
-    intro a
-    induction a with
-    | zero => intro _ _ v i; simp [appendBool]
-    | succ a ih =>
-      intro b u v i
-      simp only [appendBool]
-      have hidx : (⟨a + 1 + i.1, by omega⟩ : Fin ((a + b) + 1)) =
-          Fin.succ ⟨a + i.1, by omega⟩ := Fin.ext (by simp; omega)
-      rw [hidx, Fin.cases_succ]
-      exact ih b (fun t => u t.succ) v i
-  funext i; exact aux j.1 (n - j.1) u v i
-
--- ============================================================
--- mergeByMask (left factor L(b, g))
--- ============================================================
-
-private def castTuple {G : Type} {a b : Nat} (h : a = b) (g : Fin a → G) : Fin b → G :=
-  fun i => g ⟨i.1, by omega⟩
-
-private def mulHead {G : Type} [Group G] {n : Nat} (x : G) (g : Fin (n + 1) → G) : Fin (n + 1) → G :=
-  fun i => if i.1 = 0 then x * g 0 else g i
-
-private def mergeByMask {G : Type} [Group G] :
-    ∀ {n : Nat} (b : Fin n → Bool), (Fin (n + 1) → G) → (Fin (trueCount b + 1) → G)
-  | 0, _, g => g
-  | _ + 1, b, g =>
-    if hb : b 0 = true then
-      fun j =>
-        let j' : Fin (trueCount (fun i => b i.succ) + 1 + 1) :=
-          ⟨j.1, by have := j.2; simp only [trueCount, hb, ↓reduceIte] at this; omega⟩
-        Fin.cases (g 0) (fun l => mergeByMask (fun i => b i.succ) (fun i => g i.succ) l) j'
-    else
-      fun j =>
-        mergeByMask (fun i => b i.succ) (mergeTuple 0 g)
-          ⟨j.1, by have := j.2; simp only [trueCount, hb, Bool.false_eq_true, ↓reduceIte, Nat.zero_add] at this; omega⟩
-
-private theorem mergeByMask_succ_true {G : Type} [Group G] {n : Nat} (b : Fin (n + 1) → Bool)
-    (g : Fin (n + 2) → G) (hb : b 0 = true) (j : Fin (trueCount b + 1)) :
-    mergeByMask b g j =
-      Fin.cases (g 0) (fun l => mergeByMask (fun i => b i.succ) (fun i => g i.succ) l)
-        ⟨j.1, by have := j.2; simp only [trueCount, hb, ↓reduceIte] at this; omega⟩ := by
-  simp only [mergeByMask, hb, ↓reduceDIte]
-
-private theorem mergeByMask_succ_false {G : Type} [Group G] {n : Nat} (b : Fin (n + 1) → Bool)
-    (g : Fin (n + 2) → G) (hb : b 0 = false) (j : Fin (trueCount b + 1)) :
-    mergeByMask b g j =
-      mergeByMask (fun i => b i.succ) (mergeTuple 0 g)
-        ⟨j.1, by have := j.2; simp only [trueCount, hb, Bool.false_eq_true, ↓reduceIte, Nat.zero_add] at this; omega⟩ := by
-  simp only [mergeByMask, hb, Bool.false_eq_true, ↓reduceDIte]
-
-private theorem mergeByMask_congr {G : Type} [Group G] {m₁ m₂ : Nat} (h : m₁ = m₂)
-    (u : Fin m₁ → Bool) (v : Fin m₂ → Bool)
-    (g₁ : Fin (m₁ + 1) → G) (g₂ : Fin (m₂ + 1) → G)
-    (huv : ∀ i : Fin m₁, u i = v ⟨i.1, by omega⟩)
-    (hg : ∀ i : Fin (m₁ + 1), g₁ i = g₂ ⟨i.1, by omega⟩)
-    (l : Fin (trueCount u + 1)) :
-    mergeByMask u g₁ l = mergeByMask v g₂ ⟨l.1, by subst h; have : u = v := funext huv; subst this; exact l.2⟩ := by
-  subst h
-  have : u = v := funext huv; subst this
-  have : g₁ = g₂ := funext hg; subst this
-  rfl
-
-private theorem mergeByMask_mulHead {G : Type} [Group G] :
-    ∀ {n : Nat} (b : Fin n → Bool) (x : G) (g : Fin (n + 1) → G),
-      mergeByMask b (mulHead x g) = mulHead x (mergeByMask b g)
-  | 0, _, _, _ => rfl
-  | n + 1, b, x, g => by
-    funext j
-    cases hb : b 0 with
-    | true =>
-      rw [mergeByMask_succ_true b (mulHead x g) hb j]
-      by_cases hj0 : j.1 = 0
-      · have hidx : (⟨j.1, by have := j.2; simp only [trueCount, hb, ↓reduceIte] at this; omega⟩ :
-            Fin (trueCount (fun i => b i.succ) + 1 + 1)) = 0 := Fin.ext hj0
-        have hjz : j = 0 := Fin.ext hj0
-        rw [hidx, Fin.cases_zero]
-        simp only [mulHead, hj0, ↓reduceIte]
-        rw [mergeByMask_succ_true b g hb 0]
-        rfl
-      · have hidx : (⟨j.1, by have := j.2; simp only [trueCount, hb, ↓reduceIte] at this; omega⟩ :
-            Fin (trueCount (fun i => b i.succ) + 1 + 1)) =
-            Fin.succ ⟨j.1 - 1, by have := j.2; simp only [trueCount, hb, ↓reduceIte] at this; omega⟩ :=
-          Fin.ext (by simp; omega)
-        rw [hidx, Fin.cases_succ]
-        simp only [mulHead, hj0, ↓reduceIte]
-        rw [mergeByMask_succ_true b g hb j, hidx, Fin.cases_succ]
-        exact mergeByMask_congr rfl _ _ _ _ (fun _ => rfl) (fun _ => rfl) _
-    | false =>
-      rw [mergeByMask_succ_false b (mulHead x g) hb j]
-      have hmt : mergeTuple 0 (mulHead x g) = mulHead x (mergeTuple 0 g) := by
-        funext i
-        by_cases hi0 : i.1 = 0
-        · have h0 : i = 0 := Fin.ext hi0; subst h0
-          simp [mergeTuple, mulHead, mul_assoc]
-        · simp [mergeTuple, mulHead, hi0]
-      rw [hmt, mergeByMask_mulHead (n := n) (fun i => b i.succ) x (mergeTuple 0 g)]
-      simp only [mulHead]
-      by_cases hj0 : j.1 = 0
-      · simp only [hj0, ↓reduceIte]
-        rw [mergeByMask_succ_false b g hb 0]
-        rfl
-      · simp only [hj0, ↓reduceIte]
-        rw [mergeByMask_succ_false b g hb j]
-
-private theorem mergeTuple_zero_comm {G : Type} [Group G] {n : Nat} (k : Fin (n + 1))
-    (g : Fin (n + 3) → G) :
-    mergeTuple k (mergeTuple 0 g) = mergeTuple 0 (mergeTuple k.succ g) := by
-  funext j
-  simp only [mergeTuple, Fin.val_zero, Fin.val_succ, Fin.val_mk, Nat.not_lt_zero, ↓reduceDIte]
-  by_cases h0 : j.1 = 0
-  · by_cases hk : k.1 = 0
-    · simp only [h0, hk, Nat.zero_add, Nat.lt_add_one, Nat.one_ne_zero,
-        Nat.lt_irrefl, ↓reduceDIte, mul_assoc]
-    · have hlt0 : 0 < k.1 := by omega
-      have h1 : 0 < k.1 + 1 := by omega
-      have h2 : 0 + 1 < k.1 + 1 := by omega
-      simp only [h0, hlt0, h1, h2, ↓reduceDIte]
-  · by_cases hlt : j.1 < k.1
-    · have hlt' : j.1 + 1 < k.1 + 1 := by omega
-      simp only [h0, hlt, hlt', ↓reduceDIte]
-    · by_cases heq : j.1 = k.1
-      · have hk0 : k.1 ≠ 0 := by omega
-        have hk1 : k.1 + 1 ≠ 0 := by omega
-        simp only [heq, Nat.lt_irrefl, hk0, hk1, ↓reduceDIte]
-      · have hlt' : ¬(j.1 + 1 < k.1 + 1) := by omega
-        have heq' : j.1 + 1 ≠ k.1 + 1 := by omega
-        have hj1 : j.1 + 1 ≠ 0 := by omega
-        simp only [h0, hlt, heq, hlt', heq', hj1, ↓reduceDIte]
-
-private theorem mergeByMask_insertBool_false {G : Type} [Group G] :
-    ∀ {n : Nat} (k : Fin (n + 1)) (b : Fin n → Bool) (g : Fin (n + 2) → G),
-      mergeByMask (insertBool k false b) g =
-        castTuple (by rw [trueCount_insertBool_false]) (mergeByMask b (mergeTuple k g))
-  | 0, k, b, g => by
-    have hk : k = 0 := Fin.ext (by omega); subst hk
-    funext j
-    have hj : j = 0 := Fin.ext (by simp only [Fin.val_zero]; have h := j.2; simp only [trueCount, insertBool, Bool.false_eq_true, ↓reduceIte] at h; omega)
-    subst hj; rfl
-  | n + 1, k, b, g => by
-    refine Fin.cases ?_ (fun k' => ?_) k
-    · funext j
-      simp only [castTuple]
-      have hb0 : insertBool (0 : Fin (n + 2)) false b 0 = false := by rw [insertBool_zero, Fin.cons_zero]
-      rw [mergeByMask_succ_false _ g hb0 j]
-      exact mergeByMask_congr rfl _ b _ _
-        (fun i => by rw [insertBool_zero, Fin.cons_succ]) (fun _ => rfl) _
-    · funext j
-      simp only [castTuple]
-      have hins : insertBool k'.succ false b = Fin.cons (b 0) (insertBool k' false (fun i => b i.succ)) := rfl
-      cases hb : b 0 with
-      | true =>
-        have hb' : insertBool k'.succ false b 0 = true := by rw [hins, Fin.cons_zero]; exact hb
-        rw [mergeByMask_succ_true _ g hb' j, mergeByMask_succ_true b (mergeTuple k'.succ g) hb]
-        by_cases hj0 : j.1 = 0
-        · have htc1 : trueCount (insertBool k'.succ false b) = 1 + trueCount (fun i => insertBool k'.succ false b i.succ) := by
-            simp only [trueCount, hb', ↓reduceIte]
-          have htc2 : trueCount b = 1 + trueCount (fun i => b i.succ) := by
-            simp only [trueCount, hb, ↓reduceIte]
-          have htc3 := trueCount_insertBool_false k'.succ b
-          have h1 : (⟨j.1, by have := j.2; omega⟩ :
-              Fin (trueCount (fun i => insertBool k'.succ false b i.succ) + 1 + 1)) = 0 := Fin.ext hj0
-          have h2 : (⟨j.1, by have := j.2; omega⟩ :
-              Fin (trueCount (fun i => b i.succ) + 1 + 1)) = 0 := Fin.ext hj0
-          rw [h1, h2, Fin.cases_zero, Fin.cases_zero]
-          simp [mergeTuple]
-        · have htc1 : trueCount (insertBool k'.succ false b) = 1 + trueCount (fun i => insertBool k'.succ false b i.succ) := by
-            simp only [trueCount, hb', ↓reduceIte]
-          have htc2 : trueCount b = 1 + trueCount (fun i => b i.succ) := by
-            simp only [trueCount, hb, ↓reduceIte]
-          have htc3 := trueCount_insertBool_false k'.succ b
-          have htc4 := trueCount_insertBool_false k' (fun i => b i.succ)
-          have h1 : (⟨j.1, by have := j.2; omega⟩ :
-              Fin (trueCount (fun i => insertBool k'.succ false b i.succ) + 1 + 1)) =
-              Fin.succ ⟨j.1 - 1, by have := j.2; omega⟩ :=
-            Fin.ext (by simp; omega)
-          have h2 : (⟨j.1, by have := j.2; omega⟩ :
-              Fin (trueCount (fun i => b i.succ) + 1 + 1)) =
-              Fin.succ ⟨j.1 - 1, by have := j.2; omega⟩ :=
-            Fin.ext (by simp; omega)
-          rw [h1, h2, Fin.cases_succ, Fin.cases_succ]
-          rw [mergeByMask_congr rfl _ (insertBool k' false (fun i => b i.succ)) _ _
-            (fun i => by rw [hins, Fin.cons_succ]) (fun _ => rfl)]
-          have ih := congrFun (mergeByMask_insertBool_false (n := n) k' (fun i => b i.succ) (fun i => g i.succ))
-            ⟨j.1 - 1, by have := j.2; omega⟩
-          simp only [castTuple] at ih
-          rw [ih]
-          have hmt : (fun i : Fin (n + 1) => mergeTuple k'.succ g i.succ) =
-              mergeTuple k' (fun i => g i.succ) := by
-            funext i
-            simp only [mergeTuple, Fin.val_succ]
-            split_ifs <;> first | omega | rfl
-          rw [hmt]
-      | false =>
-        have hb' : insertBool k'.succ false b 0 = false := by rw [hins, Fin.cons_zero]; exact hb
-        have htc2 : trueCount b = trueCount (fun i => b i.succ) := by
-          simp only [trueCount, hb, Bool.false_eq_true, ↓reduceIte, Nat.zero_add]
-        have htc3 := trueCount_insertBool_false k'.succ b
-        have htc4 := trueCount_insertBool_false k' (fun i => b i.succ)
-        rw [mergeByMask_succ_false _ g hb' j, mergeByMask_succ_false b (mergeTuple k'.succ g) hb]
-        rw [mergeByMask_congr rfl _ (insertBool k' false (fun i => b i.succ)) _ _
-          (fun i => by rw [hins, Fin.cons_succ]) (fun _ => rfl)]
-        have ih := congrFun (mergeByMask_insertBool_false (n := n) k' (fun i => b i.succ) (mergeTuple 0 g))
-          ⟨j.1, by have := j.2; omega⟩
-        simp only [castTuple] at ih
-        rw [ih, mergeTuple_zero_comm k' g]
-
-private theorem mergeTuple_mergeByMask_insertBool_true {G : Type} [Group G] :
-    ∀ {n : Nat} (k : Fin (n + 1)) (b : Fin n → Bool) (g : Fin (n + 2) → G),
-      mergeTuple (n := trueCount b)
-          ⟨prefixTrue k b, by have := prefixTrue_add_suffixTrue k b; omega⟩
-          (castTuple (by rw [trueCount_insertBool_true]) (mergeByMask (insertBool k true b) g)) =
-        castTuple (by rw [trueCount_insertBool_false]) (mergeByMask (insertBool k false b) g)
-  | 0, k, b, g => by
-    have hk : k = 0 := Fin.ext (by omega); subst hk
-    funext j
-    have hj : j = 0 := Fin.ext (by simp only [Fin.val_zero]; have h := j.2; simp only [trueCount] at h; omega)
-    subst hj; rfl
-  | n + 1, k, b, g => by
-    refine Fin.cases ?_ (fun k' => ?_) k
-    · funext j
-      have hpt : prefixTrue (0 : Fin (n + 2)) b = 0 := prefixTrue_zero b
-      have hmt0 : mergeTuple 0 g = mulHead (g 0) (fun i => g i.succ) := by
-        funext i
-        by_cases hi0 : i.1 = 0
-        · simp [mergeTuple, mulHead, hi0]
-        · simp only [mergeTuple, mulHead, hi0, Fin.val_zero, Nat.not_lt_zero, ↓reduceDIte, ↓reduceIte]; rfl
-      have hmb_t : ∀ l : Fin (trueCount b + 2),
-          mergeByMask (insertBool (0 : Fin (n + 2)) true b) g ⟨l.1, by rw [trueCount_insertBool_true]; exact l.2⟩ =
-          Fin.cases (g 0) (fun t => mergeByMask b (fun i => g i.succ) t) l := by
-        intro l
-        have hb0 : insertBool (0 : Fin (n + 2)) true b 0 = true := by rw [insertBool_zero, Fin.cons_zero]
-        rw [mergeByMask_succ_true _ g hb0]
-        refine Fin.cases ?_ (fun t => ?_) l
-        · rfl
-        · have htc_t : trueCount (fun i => insertBool (0 : Fin (n + 2)) true b i.succ) = trueCount b := by
-            simp only [insertBool_zero, Fin.cons_succ]
-          have hidx : (⟨t.succ.1, by have := t.succ.2; omega⟩ :
-              Fin (trueCount (fun i => insertBool (0 : Fin (n + 2)) true b i.succ) + 1 + 1)) =
-              Fin.succ ⟨t.1, by have := t.2; omega⟩ := Fin.ext (by simp)
-          rw [hidx, Fin.cases_succ, Fin.cases_succ]
-          exact mergeByMask_congr rfl _ b _ _ (fun i => by rw [insertBool_zero, Fin.cons_succ]) (fun _ => rfl) _
-      have hmb_f : mergeByMask (insertBool (0 : Fin (n + 2)) false b) g ⟨j.1, by rw [trueCount_insertBool_false]; exact j.2⟩ =
-          mergeByMask b (mergeTuple 0 g) j := by
-        have hb0 : insertBool (0 : Fin (n + 2)) false b 0 = false := by rw [insertBool_zero, Fin.cons_zero]
-        rw [mergeByMask_succ_false _ g hb0]
-        exact mergeByMask_congr rfl _ b _ _ (fun i => by rw [insertBool_zero, Fin.cons_succ]) (fun _ => rfl) _
-      simp only [mergeTuple, castTuple, hpt, Nat.not_lt_zero, ↓reduceDIte]
-      rw [hmb_f, hmt0, mergeByMask_mulHead]
-      by_cases hj0 : j.1 = 0
-      · rw [dif_pos hj0, hmb_t ⟨0, by omega⟩, hmb_t ⟨1, by omega⟩]
-        simp only [mulHead, hj0, ↓reduceIte]
-        have h0 : (⟨0, by omega⟩ : Fin (trueCount b + 2)) = 0 := rfl
-        have h1 : (⟨1, by omega⟩ : Fin (trueCount b + 2)) = Fin.succ 0 := rfl
-        rw [h0, h1, Fin.cases_zero, Fin.cases_succ]
-      · rw [dif_neg hj0, hmb_t ⟨j.1 + 1, by omega⟩]
-        simp only [mulHead, hj0, ↓reduceIte]
-        have hidx : (⟨j.1 + 1, by omega⟩ : Fin (trueCount b + 2)) = Fin.succ j := Fin.ext (by simp)
-        rw [hidx, Fin.cases_succ]
-    · funext j
-      cases hb : b 0 with
-      | true =>
-        have hpt : prefixTrue k'.succ b = 1 + prefixTrue k' (fun i => b i.succ) := by
-          rw [prefixTrue_succ]; simp [hb]
-        have hbt : insertBool k'.succ true b 0 = true := by rw [insertBool_succ, Fin.cons_zero]; exact hb
-        have hbf : insertBool k'.succ false b 0 = true := by rw [insertBool_succ, Fin.cons_zero]; exact hb
-        have hmb_t : ∀ l : Fin (trueCount b + 2),
-            mergeByMask (insertBool k'.succ true b) g ⟨l.1, by rw [trueCount_insertBool_true]; exact l.2⟩ =
-            Fin.cases (g 0) (fun t => mergeByMask (insertBool k' true (fun i => b i.succ)) (fun i => g i.succ) t)
-              ⟨l.1, by have := l.2; simp only [trueCount, hb, ↓reduceIte] at this; rw [trueCount_insertBool_true]; omega⟩ := by
-          intro l; rw [mergeByMask_succ_true _ g hbt]; rfl
-        have hmb_f : mergeByMask (insertBool k'.succ false b) g ⟨j.1, by rw [trueCount_insertBool_false]; exact j.2⟩ =
-            Fin.cases (g 0) (fun t => mergeByMask (insertBool k' false (fun i => b i.succ)) (fun i => g i.succ) t)
-              ⟨j.1, by have := j.2; simp only [trueCount, hb, ↓reduceIte] at this; rw [trueCount_insertBool_false]; omega⟩ := by
-          rw [mergeByMask_succ_true _ g hbf]; rfl
-        simp only [mergeTuple, castTuple, hpt]
-        rw [hmb_f]
-        by_cases hj0 : j.1 = 0
-        · have hlt : j.1 < 1 + prefixTrue k' (fun i => b i.succ) := by omega
-          rw [dif_pos hlt, hmb_t ⟨j.1, by omega⟩]
-          have h1 : (⟨j.1, by have := j.2; simp only [trueCount, hb, ↓reduceIte] at this; rw [trueCount_insertBool_true]; omega⟩ :
-              Fin (trueCount (insertBool k' true (fun i => b i.succ)) + 1 + 1)) = 0 := Fin.ext hj0
-          have h2 : (⟨j.1, by have := j.2; simp only [trueCount, hb, ↓reduceIte] at this; rw [trueCount_insertBool_false]; omega⟩ :
-              Fin (trueCount (insertBool k' false (fun i => b i.succ)) + 1 + 1)) = 0 := Fin.ext hj0
-          rw [h1, h2, Fin.cases_zero, Fin.cases_zero]
-        · have hjpos : 0 < j.1 := by omega
-          have ih := congrFun (mergeTuple_mergeByMask_insertBool_true (n := n) k' (fun i => b i.succ) (fun i => g i.succ))
-            ⟨j.1 - 1, by have := j.2; simp only [trueCount, hb, ↓reduceIte] at this; omega⟩
-          simp only [mergeTuple, castTuple] at ih
-          have h2 : (⟨j.1, by have := j.2; simp only [trueCount, hb, ↓reduceIte] at this; rw [trueCount_insertBool_false]; omega⟩ :
-              Fin (trueCount (insertBool k' false (fun i => b i.succ)) + 1 + 1)) =
-              Fin.succ ⟨j.1 - 1, by have := j.2; simp only [trueCount, hb, ↓reduceIte] at this; rw [trueCount_insertBool_false]; omega⟩ :=
-            Fin.ext (by simp; omega)
-          rw [h2, Fin.cases_succ]
-          by_cases hlt : j.1 - 1 < prefixTrue k' (fun i => b i.succ)
-          · have hlt' : j.1 < 1 + prefixTrue k' (fun i => b i.succ) := by omega
-            rw [dif_pos hlt', hmb_t ⟨j.1, by omega⟩]
-            rw [dif_pos hlt] at ih
-            have h1 : (⟨j.1, by have := j.2; simp only [trueCount, hb, ↓reduceIte] at this; rw [trueCount_insertBool_true]; omega⟩ :
-                Fin (trueCount (insertBool k' true (fun i => b i.succ)) + 1 + 1)) =
-                Fin.succ ⟨j.1 - 1, by have := j.2; simp only [trueCount, hb, ↓reduceIte] at this; rw [trueCount_insertBool_true]; omega⟩ :=
-              Fin.ext (by simp; omega)
-            rw [h1, Fin.cases_succ]; exact ih
-          · have hlt' : ¬(j.1 < 1 + prefixTrue k' (fun i => b i.succ)) := by omega
-            rw [dif_neg hlt']
-            rw [dif_neg hlt] at ih
-            by_cases heq : j.1 - 1 = prefixTrue k' (fun i => b i.succ)
-            · have heq' : j.1 = 1 + prefixTrue k' (fun i => b i.succ) := by omega
-              rw [dif_pos heq', hmb_t ⟨1 + prefixTrue k' (fun i => b i.succ), by omega⟩,
-                hmb_t ⟨1 + prefixTrue k' (fun i => b i.succ) + 1, by omega⟩]
-              rw [dif_pos heq] at ih
-              have hs1 : (⟨1 + prefixTrue k' (fun i => b i.succ), by
-                  have := prefixTrue_add_suffixTrue k' (fun i => b i.succ); rw [trueCount_insertBool_true]; omega⟩ :
-                  Fin (trueCount (insertBool k' true (fun i => b i.succ)) + 1 + 1)) =
-                  Fin.succ ⟨prefixTrue k' (fun i => b i.succ), by
-                    have := prefixTrue_add_suffixTrue k' (fun i => b i.succ); rw [trueCount_insertBool_true]; omega⟩ :=
-                Fin.ext (by simp; omega)
-              have hs2 : (⟨1 + prefixTrue k' (fun i => b i.succ) + 1, by
-                  have := prefixTrue_add_suffixTrue k' (fun i => b i.succ); rw [trueCount_insertBool_true]; omega⟩ :
-                  Fin (trueCount (insertBool k' true (fun i => b i.succ)) + 1 + 1)) =
-                  Fin.succ ⟨prefixTrue k' (fun i => b i.succ) + 1, by
-                    have := prefixTrue_add_suffixTrue k' (fun i => b i.succ); rw [trueCount_insertBool_true]; omega⟩ :=
-                Fin.ext (by simp; omega)
-              rw [hs1, hs2, Fin.cases_succ, Fin.cases_succ]
-              exact ih
-            · have heq' : ¬(j.1 = 1 + prefixTrue k' (fun i => b i.succ)) := by omega
-              rw [dif_neg heq', hmb_t ⟨j.1 + 1, by omega⟩]
-              rw [dif_neg heq] at ih
-              have h1 : (⟨j.1 + 1, by have := j.2; simp only [trueCount, hb, ↓reduceIte] at this; rw [trueCount_insertBool_true]; omega⟩ :
-                  Fin (trueCount (insertBool k' true (fun i => b i.succ)) + 1 + 1)) =
-                  Fin.succ ⟨j.1 - 1 + 1, by have := j.2; simp only [trueCount, hb, ↓reduceIte] at this; rw [trueCount_insertBool_true]; omega⟩ :=
-                Fin.ext (by simp; omega)
-              rw [h1, Fin.cases_succ]; exact ih
-      | false =>
-        have hpt : prefixTrue k'.succ b = prefixTrue k' (fun i => b i.succ) := by
-          rw [prefixTrue_succ]; simp [hb]
-        have hbt : insertBool k'.succ true b 0 = false := by rw [insertBool_succ, Fin.cons_zero]; exact hb
-        have hbf : insertBool k'.succ false b 0 = false := by rw [insertBool_succ, Fin.cons_zero]; exact hb
-        have hjlt : j.1 < trueCount (fun i => b i.succ) + 1 := by
-          have := j.2; simp only [trueCount, hb, Bool.false_eq_true, ↓reduceIte, Nat.zero_add] at this; exact this
-        have ih := congrFun (mergeTuple_mergeByMask_insertBool_true (n := n) k' (fun i => b i.succ) (mergeTuple 0 g))
-          ⟨j.1, hjlt⟩
-        simp only [mergeTuple, castTuple, hpt] at ih ⊢
-        rw [mergeByMask_succ_false _ g hbf]
-        by_cases hlt : j.1 < prefixTrue k' (fun i => b i.succ)
-        · rw [dif_pos hlt, mergeByMask_succ_false _ g hbt]
-          rw [dif_pos hlt] at ih; exact ih
-        · rw [dif_neg hlt]
-          rw [dif_neg hlt] at ih
-          by_cases heq : j.1 = prefixTrue k' (fun i => b i.succ)
-          · rw [dif_pos heq, mergeByMask_succ_false _ g hbt, mergeByMask_succ_false _ g hbt]
-            rw [dif_pos heq] at ih; exact ih
-          · rw [dif_neg heq, mergeByMask_succ_false _ g hbt]
-            rw [dif_neg heq] at ih; exact ih
-
-private theorem leftTuple_mergeByMask_insertBool_true {G : Type} [Group G] :
-    ∀ {n : Nat} (k : Fin (n + 1)) (b : Fin n → Bool) (g : Fin (n + 2) → G),
-      leftTuple (n := trueCount b)
-          ⟨prefixTrue k b, by have := prefixTrue_add_suffixTrue k b; omega⟩
-          (castTuple (by rw [trueCount_insertBool_true]) (mergeByMask (insertBool k true b) g)) =
-        castTuple (by rw [trueCount_takeBool]) (mergeByMask (takeBool k b) (leftTuple k g))
-  | 0, k, b, g => by
-    have hk : k = 0 := Fin.ext (by omega); subst hk
-    funext j
-    have hj : j = 0 := Fin.ext (by simp only [Fin.val_zero]; have h := j.2; simp only [prefixTrue] at h; omega)
-    subst hj; rfl
-  | n + 1, k, b, g => by
-    refine Fin.cases ?_ (fun k' => ?_) k
-    · funext j
-      have hpt0 := prefixTrue_zero b
-      have hj0 : j.1 = 0 := by have h := j.2; simp only [Fin.val_mk] at h; omega
-      have h0 : insertBool (0 : Fin (n + 2)) true b 0 = true := by rw [insertBool_zero, Fin.cons_zero]
-      simp only [leftTuple, castTuple]
-      rw [mergeByMask_succ_true _ g h0]
-      have hidx : (⟨j.1, by omega⟩ :
-          Fin (trueCount (fun i => insertBool (0 : Fin (n + 2)) true b i.succ) + 1 + 1)) = 0 := Fin.ext hj0
-      rw [hidx, Fin.cases_zero]
-      have hjz : (⟨j.1, by rw [trueCount_takeBool]; exact j.2⟩ : Fin (trueCount (takeBool (0 : Fin (n + 2)) b) + 1)) = 0 :=
-        Fin.ext hj0
-      rw [hjz]; rfl
-    · funext j
-      cases hb : b 0 with
-      | true =>
-        have hpt : prefixTrue k'.succ b = 1 + prefixTrue k' (fun i => b i.succ) := by
-          rw [prefixTrue_succ]; simp [hb]
-        have hjlt' : j.1 < 1 + prefixTrue k' (fun i => b i.succ) + 1 := by have h := j.2; simp only [Fin.val_mk] at h; omega
-        have hbt : insertBool k'.succ true b 0 = true := by rw [insertBool_succ, Fin.cons_zero]; exact hb
-        have htb0 : takeBool k'.succ b ⟨0, by simp⟩ = true := hb
-        have htc_ins : trueCount (fun i => insertBool k'.succ true b i.succ) = trueCount (fun i => b i.succ) + 1 := by
-          change trueCount (insertBool k' true (fun i => b i.succ)) = _; exact trueCount_insertBool_true k' _
-        have hps := prefixTrue_add_suffixTrue k' (fun i => b i.succ)
-        have htc_tk : trueCount (fun i => takeBool k'.succ b i.succ) = prefixTrue k' (fun i => b i.succ) := by
-          change trueCount (takeBool k' (fun i => b i.succ)) = _; exact trueCount_takeBool k' _
-        simp only [leftTuple, castTuple]
-        rw [mergeByMask_succ_true _ g hbt, mergeByMask_succ_true (takeBool k'.succ b) (leftTuple k'.succ g) htb0]
-        by_cases hj0 : j.1 = 0
-        · have h1 : (⟨j.1, by omega⟩ :
-              Fin (trueCount (fun i => insertBool k'.succ true b i.succ) + 1 + 1)) = 0 := Fin.ext hj0
-          have h2 : (⟨j.1, by omega⟩ :
-              Fin (trueCount (fun i => takeBool k'.succ b i.succ) + 1 + 1)) = 0 := Fin.ext hj0
-          rw [h1, h2, Fin.cases_zero, Fin.cases_zero]; rfl
-        · have ih := congrFun (leftTuple_mergeByMask_insertBool_true (n := n) k' (fun i => b i.succ) (fun i => g i.succ))
-            ⟨j.1 - 1, by simp only [Fin.val_mk]; omega⟩
-          simp only [leftTuple, castTuple] at ih
-          have h1 : (⟨j.1, by omega⟩ :
-              Fin (trueCount (fun i => insertBool k'.succ true b i.succ) + 1 + 1)) =
-              Fin.succ ⟨j.1 - 1, by omega⟩ :=
-            Fin.ext (by simp; omega)
-          have h2 : (⟨j.1, by omega⟩ :
-              Fin (trueCount (fun i => takeBool k'.succ b i.succ) + 1 + 1)) =
-              Fin.succ ⟨j.1 - 1, by omega⟩ :=
-            Fin.ext (by simp; omega)
-          rw [h1, h2, Fin.cases_succ, Fin.cases_succ]
-          exact ih
-      | false =>
-        have hpt : prefixTrue k'.succ b = prefixTrue k' (fun i => b i.succ) := by
-          rw [prefixTrue_succ]; simp [hb]
-        have hjlt' : j.1 < prefixTrue k' (fun i => b i.succ) + 1 := by have h := j.2; simp only [Fin.val_mk] at h; omega
-        have hbt : insertBool k'.succ true b 0 = false := by rw [insertBool_succ, Fin.cons_zero]; exact hb
-        have htb0 : takeBool k'.succ b ⟨0, by simp⟩ = false := hb
-        have ih := congrFun (leftTuple_mergeByMask_insertBool_true (n := n) k' (fun i => b i.succ) (mergeTuple 0 g))
-          ⟨j.1, hjlt'⟩
-        simp only [leftTuple, castTuple] at ih ⊢
-        rw [mergeByMask_succ_false _ g hbt, mergeByMask_succ_false (takeBool k'.succ b) (leftTuple k'.succ g) htb0]
-        have hmt : leftTuple k' (mergeTuple 0 g) = mergeTuple 0 (leftTuple k'.succ g) := by
-          funext i
-          by_cases hi0 : i.1 = 0
-          · simp [leftTuple, mergeTuple, hi0]
-          · simp [leftTuple, mergeTuple, hi0]
-        rw [← hmt]; exact ih
-
-private theorem rightTuple_mergeByMask_insertBool_true {G : Type} [Group G] :
-    ∀ {n : Nat} (k : Fin (n + 1)) (b : Fin n → Bool) (g : Fin (n + 2) → G),
-      rightTuple (n := trueCount b)
-          ⟨prefixTrue k b, by have := prefixTrue_add_suffixTrue k b; omega⟩
-          (castTuple (by rw [trueCount_insertBool_true]) (mergeByMask (insertBool k true b) g)) =
-        castTuple (by change trueCount (dropBool k b) + 1 = trueCount b - prefixTrue k b + 1; rw [trueCount_dropBool]; have := prefixTrue_add_suffixTrue k b; omega)
-          (mergeByMask (dropBool k b) (rightTuple k g))
-  | 0, k, b, g => by
-    have hk : k = 0 := Fin.ext (by omega); subst hk
-    funext j
-    have hj : j = 0 := Fin.ext (by simp only [Fin.val_zero]; have h := j.2; simp only [trueCount, prefixTrue] at h; omega)
-    subst hj; rfl
-  | n + 1, k, b, g => by
-    refine Fin.cases ?_ (fun k' => ?_) k
-    · funext j
-      have h0 : insertBool (0 : Fin (n + 2)) true b 0 = true := by rw [insertBool_zero, Fin.cons_zero]
-      have hpt : prefixTrue (0 : Fin (n + 2)) b = 0 := prefixTrue_zero b
-      have htc_tail : trueCount (fun i => insertBool (0 : Fin (n + 2)) true b i.succ) = trueCount b := by
-        simp only [insertBool_zero, Fin.cons_succ]
-      have hjlt : j.1 < trueCount b + 1 := by have h := j.2; simp only [Fin.val_mk] at h; omega
-      simp only [rightTuple, castTuple]
-      rw [mergeByMask_succ_true _ g h0]
-      have hidx : (⟨prefixTrue (0 : Fin (n + 2)) b + 1 + j.1, by omega⟩ :
-          Fin (trueCount (fun i => insertBool (0 : Fin (n + 2)) true b i.succ) + 1 + 1)) =
-          Fin.succ ⟨j.1, by omega⟩ :=
-        Fin.ext (by simp [hpt]; omega)
-      rw [hidx, Fin.cases_succ]
-      exact mergeByMask_congr (Nat.sub_zero _).symm
-        (fun i => insertBool (0 : Fin (n + 2)) true b i.succ) (dropBool 0 b)
-        (fun i => g i.succ) (rightTuple 0 g)
-        (fun i => by rw [insertBool_zero, Fin.cons_succ]; simp [dropBool])
-        (fun i => by simp [rightTuple]; congr 1; apply Fin.ext; simp; omega)
-        ⟨j.1, by omega⟩
-    · funext j
-      have hdrop_eq : ∀ (l : Fin (trueCount (dropBool k' (fun i => b i.succ)) + 1)),
-          mergeByMask (dropBool k' (fun i => b i.succ)) (rightTuple k' (fun i => g i.succ)) l =
-          mergeByMask (dropBool k'.succ b) (rightTuple k'.succ g)
-            ⟨l.1, by have hlt := l.2; have h1 := trueCount_dropBool k' (fun i => b i.succ); have h2 := trueCount_dropBool k'.succ b; have h3 := suffixTrue_succ k' b; omega⟩ := by
-        intro l
-        exact mergeByMask_congr (by simp [Fin.val_succ]) _ _ _ _
-          (fun i => by simp [dropBool]; congr 1; apply Fin.ext; simp; omega)
-          (fun i => by simp [rightTuple]; congr 1; apply Fin.ext; simp; omega) l
-      have htc_ins : trueCount (fun i => insertBool k'.succ true b i.succ) = trueCount (fun i => b i.succ) + 1 := by
-        change trueCount (insertBool k' true (fun i => b i.succ)) = _; exact trueCount_insertBool_true k' _
-      have hps := prefixTrue_add_suffixTrue k' (fun i => b i.succ)
-      cases hb : b 0 with
-      | true =>
-        have hbt : insertBool k'.succ true b 0 = true := by rw [insertBool_succ, Fin.cons_zero]; exact hb
-        have hpt : prefixTrue k'.succ b = 1 + prefixTrue k' (fun i => b i.succ) := by
-          rw [prefixTrue_succ]; simp [hb]
-        have htc_b : trueCount b = 1 + trueCount (fun i => b i.succ) := by
-          simp only [trueCount, hb, ↓reduceIte]
-        have hjlt : j.1 < trueCount (fun i => b i.succ) - prefixTrue k' (fun i => b i.succ) + 1 := by
-          have h := j.2; simp only [Fin.val_mk] at h; omega
-        have ih := congrFun (rightTuple_mergeByMask_insertBool_true (n := n) k' (fun i => b i.succ) (fun i => g i.succ))
-          ⟨j.1, hjlt⟩
-        simp only [rightTuple, castTuple] at ih ⊢
-        rw [mergeByMask_succ_true _ g hbt]
-        have hidx : (⟨prefixTrue k'.succ b + 1 + j.1, by omega⟩ :
-            Fin (trueCount (fun i => insertBool k'.succ true b i.succ) + 1 + 1)) =
-            Fin.succ ⟨prefixTrue k' (fun i => b i.succ) + 1 + j.1, by omega⟩ :=
-          Fin.ext (by simp [hpt]; omega)
-        rw [hidx, Fin.cases_succ]
-        exact ih.trans (hdrop_eq _)
-      | false =>
-        have hbt : insertBool k'.succ true b 0 = false := by rw [insertBool_succ, Fin.cons_zero]; exact hb
-        have hpt : prefixTrue k'.succ b = prefixTrue k' (fun i => b i.succ) := by
-          rw [prefixTrue_succ]; simp [hb]
-        have htc_b : trueCount b = trueCount (fun i => b i.succ) := by
-          simp only [trueCount, hb, Bool.false_eq_true, ↓reduceIte, Nat.zero_add]
-        have hjlt : j.1 < trueCount (fun i => b i.succ) - prefixTrue k' (fun i => b i.succ) + 1 := by
-          have h := j.2; simp only [Fin.val_mk] at h; omega
-        have ih := congrFun (rightTuple_mergeByMask_insertBool_true (n := n) k' (fun i => b i.succ) (mergeTuple 0 g))
-          ⟨j.1, hjlt⟩
-        simp only [rightTuple, castTuple] at ih ⊢
-        rw [mergeByMask_succ_false _ g hbt]
-        have hrt : rightTuple k' (mergeTuple 0 g) = rightTuple k' (fun i => g i.succ) := by
-          funext i; simp [rightTuple, mergeTuple]
-        have hcongr_idx : (⟨prefixTrue k'.succ b + 1 + j.1, by omega⟩ :
-            Fin (trueCount (fun i => insertBool k'.succ true b i.succ) + 1)) =
-            ⟨prefixTrue k' (fun i => b i.succ) + 1 + j.1, by omega⟩ :=
-          Fin.ext (by simp [hpt])
-        rw [hcongr_idx]
-        exact ih.trans (by rw [hrt, hdrop_eq])
-
-private theorem mergeByMask_has_one {G : Type} [Group G] :
-    ∀ {n : Nat} (b : Fin n → Bool) (g : Fin (n + 1) → G) (j : Fin (n + 1)),
-      g j = 1 →
-      (∀ h : 0 < j.1, b ⟨j.1 - 1, by omega⟩ = true) →
-      (∀ h : j.1 < n, b ⟨j.1, h⟩ = true) →
-      ∃ l, mergeByMask b g l = 1
-  | 0, _, g, j, hj, _, _ => ⟨j, hj⟩
-  | n + 1, b, g, j, hj, hprev, hnext => by
-    by_cases hj0 : j.1 = 0
-    · have hb0 : b 0 = true := by
-        have h := hnext (by omega)
-        convert h using 2; exact Fin.ext hj0.symm
-      refine ⟨0, ?_⟩
-      rw [mergeByMask_succ_true b g hb0 0]
-      have h0 : j = 0 := Fin.ext hj0
-      rw [← h0]; exact hj
-    · cases hb0 : b 0 with
-      | true =>
-        have ih := mergeByMask_has_one (n := n) (fun i => b i.succ) (fun i => g i.succ)
-          ⟨j.1 - 1, by omega⟩
-          (by convert hj using 2; apply Fin.ext; simp; omega)
-          (fun h => by
-            have h' : 0 < j.1 - 1 := h
-            have := hprev (by omega)
-            convert this using 2; apply Fin.ext; simp; omega)
-          (fun h => by
-            have h' : j.1 - 1 < n := h
-            have := hnext (by omega)
-            convert this using 2; apply Fin.ext; simp; omega)
-        rcases ih with ⟨l, hl⟩
-        refine ⟨⟨l.1 + 1, by simp only [trueCount, hb0, ↓reduceIte]; omega⟩, ?_⟩
-        rw [mergeByMask_succ_true b g hb0]
-        exact hl
-      | false =>
-        have hjge : j.1 ≥ 2 := by
-          by_contra hlt
-          have hj1 : j.1 = 1 := by omega
-          have := hprev (by omega)
-          have h0 : (⟨j.1 - 1, by omega⟩ : Fin (n + 1)) = 0 := Fin.ext (by simp [hj1])
-          rw [h0] at this; rw [hb0] at this; cases this
-        have ih := mergeByMask_has_one (n := n) (fun i => b i.succ) (mergeTuple 0 g)
-          ⟨j.1 - 1, by omega⟩
-          (by
-            have hne : j.1 - 1 ≠ 0 := by omega
-            simp only [mergeTuple, Fin.val_zero, Nat.not_lt_zero, hne, ↓reduceDIte]
-            convert hj using 2; apply Fin.ext; simp; omega)
-          (fun h => by
-            have h' : 0 < j.1 - 1 := h
-            have := hprev (by omega)
-            convert this using 2; apply Fin.ext; simp; omega)
-          (fun h => by
-            have h' : j.1 - 1 < n := h
-            have := hnext (by omega)
-            convert this using 2; apply Fin.ext; simp; omega)
-        rcases ih with ⟨l, hl⟩
-        refine ⟨⟨l.1, by simp only [trueCount, hb0, Bool.false_eq_true, ↓reduceIte, Nat.zero_add]; exact l.2⟩, ?_⟩
-        rw [mergeByMask_succ_false b g hb0]
-        exact hl
-
-private theorem insertBool_removeBool : ∀ {t : Nat} (l : Fin (t + 1)) (v : Bool) (u : Fin (t + 1) → Bool),
-    u l = v → insertBool l v (removeBool l u) = u
-  | 0, l, v, u, hl => by
-    funext x
-    have hx : x = 0 := Fin.ext (by omega); subst hx
-    have hl0 : l = 0 := Fin.ext (by omega); subst hl0
-    simp [insertBool, hl]
-  | t + 1, l, v, u, hl => by
-    revert hl
-    refine Fin.cases (fun hl => ?_) (fun l' hl => ?_) l
-    · rw [removeBool_zero, insertBool_zero]
-      funext x; refine Fin.cases ?_ (fun y => rfl) x; simp [hl]
-    · rw [removeBool_succ, insertBool_succ]
-      funext x; refine Fin.cases rfl (fun y => ?_) x
-      exact congrFun (insertBool_removeBool (t := t) l' v (fun z => u z.succ) hl) y
-
--- ============================================================
--- splitActAux and splitAct (right factor R(b, g))
--- ============================================================
-
-private def snocTuple {G : Type} {a : Nat} (p : Fin (a + 1) → G) (x : G) : Fin (a + 2) → G :=
-  fun i => if h : i.1 < a + 1 then p ⟨i.1, h⟩ else x
-
-private def splitActAux {k G : Type} [CommRing k] [Group G] {C₂ : NonNegChainComplex k}
-    (h₂ : HomotopyCoherentAction k G C₂) :
-    ∀ {n : Nat} (a : Nat), (Fin (a + 1) → G) → (b : Fin n → Bool) → (Fin n → G) →
-      EndMap C₂ (a + falseCount b)
-  | 0, a, p, _, _ => h₂.act a p
-  | _ + 1, a, p, b, rest =>
-    if hb : b 0 = true then
-      castEnd (by simp [falseCount, hb])
-        (compEnd (h₂.act a p)
-          (splitActAux h₂ 0 (fun _ => rest 0) (fun i => b i.succ) (fun i => rest i.succ)))
-    else
-      castEnd (by simp [falseCount, hb]; omega)
-        (splitActAux h₂ (a + 1) (snocTuple p (rest 0)) (fun i => b i.succ) (fun i => rest i.succ))
-
-
-private theorem splitActAux_zero {k G : Type} [CommRing k] [Group G] {C₂ : NonNegChainComplex k}
-    (h₂ : HomotopyCoherentAction k G C₂) (a : Nat) (p : Fin (a + 1) → G)
-    (b : Fin 0 → Bool) (rest : Fin 0 → G) :
-    splitActAux h₂ a p b rest = h₂.act a p := rfl
-
-private theorem splitActAux_succ_true {k G : Type} [CommRing k] [Group G] {C₂ : NonNegChainComplex k}
-    (h₂ : HomotopyCoherentAction k G C₂) {n : Nat} (a : Nat) (p : Fin (a + 1) → G)
-    (b : Fin (n + 1) → Bool) (rest : Fin (n + 1) → G) (hb : b 0 = true) :
-    splitActAux h₂ a p b rest =
-      castEnd (by simp [falseCount, hb])
-        (compEnd (h₂.act a p)
-          (splitActAux h₂ 0 (fun _ => rest 0) (fun i => b i.succ) (fun i => rest i.succ))) := by
-  simp only [splitActAux, hb, ↓reduceDIte]
-
-private theorem splitActAux_succ_false {k G : Type} [CommRing k] [Group G] {C₂ : NonNegChainComplex k}
-    (h₂ : HomotopyCoherentAction k G C₂) {n : Nat} (a : Nat) (p : Fin (a + 1) → G)
-    (b : Fin (n + 1) → Bool) (rest : Fin (n + 1) → G) (hb : b 0 = false) :
-    splitActAux h₂ a p b rest =
-      castEnd (by simp [falseCount, hb]; omega)
-        (splitActAux h₂ (a + 1) (snocTuple p (rest 0)) (fun i => b i.succ) (fun i => rest i.succ)) := by
-  simp only [splitActAux, hb, Bool.false_eq_true, ↓reduceDIte]
-
-private def splitAct {k G : Type} [CommRing k] [Group G] {C₂ : NonNegChainComplex k}
-    (h₂ : HomotopyCoherentAction k G C₂) {n : Nat} (b : Fin n → Bool) (g : Fin (n + 1) → G) :
-    EndMap C₂ (falseCount b) :=
-  castEnd (Nat.zero_add (falseCount b))
-    (splitActAux h₂ 0 (fun _ => g 0) b (fun i => g i.succ))
-
-private theorem splitActAux_isChainMap {k G : Type} [CommRing k] [Group G] {C₂ : NonNegChainComplex k}
-    (h₂ : HomotopyCoherentAction k G C₂) :
-    ∀ {n : Nat} (p : Fin 1 → G) (b : Fin n → Bool) (rest : Fin n → G)
-      (h0 : 0 + falseCount b = 0),
-      IsChainMap (castEnd h0 (splitActAux h₂ 0 p b rest))
-  | 0, p, _, _, _ => by
-    rw [splitActAux_zero]
-    exact h₂.act_zero_chainMap p
-  | n + 1, p, b, rest, h0 => by
-    have hb : b 0 = true := by
-      cases h : b 0 with
-      | true => rfl
-      | false => simp [falseCount, h] at h0
-    have h0' : 0 + falseCount (fun i => b i.succ) = 0 := by
-      simp [falseCount, hb] at h0; omega
-    simp only [splitActAux, hb, ↓reduceDIte, castEnd_trans]
-    have hstep : castEnd (by omega : 0 + (0 + falseCount (fun i => b i.succ)) = 0)
-        (compEnd (h₂.act 0 p) (splitActAux h₂ 0 (fun _ => rest 0) (fun i => b i.succ) (fun i => rest i.succ))) =
-        compEnd (h₂.act 0 p) (castEnd h0' (splitActAux h₂ 0 (fun _ => rest 0) (fun i => b i.succ) (fun i => rest i.succ))) := by
-      rw [compEnd_cast_right]
-    rw [hstep]
-    exact isChainMap_compEnd (h₂.act_zero_chainMap p)
-      (splitActAux_isChainMap h₂ (fun _ => rest 0) (fun i => b i.succ) (fun i => rest i.succ) h0')
-
-private theorem splitAct_isChainMap {k G : Type} [CommRing k] [Group G] {C₂ : NonNegChainComplex k}
-    (h₂ : HomotopyCoherentAction k G C₂) {n : Nat} (b : Fin n → Bool) (g : Fin (n + 1) → G)
-    (h0 : falseCount b = 0) :
-    IsChainMap (castEnd h0 (splitAct h₂ b g)) := by
-  simp only [splitAct, castEnd_trans]
-  exact splitActAux_isChainMap h₂ (fun _ => g 0) b (fun i => g i.succ) (by omega)
-
-private theorem splitActAux_congr {k G : Type} [CommRing k] [Group G] {C₂ : NonNegChainComplex k}
-    (h₂ : HomotopyCoherentAction k G C₂) {n₁ n₂ : Nat} (hn : n₁ = n₂)
-    (a : Nat) (p : Fin (a + 1) → G)
-    (b₁ : Fin n₁ → Bool) (b₂ : Fin n₂ → Bool)
-    (r₁ : Fin n₁ → G) (r₂ : Fin n₂ → G)
-    (hb : ∀ i : Fin n₁, b₁ i = b₂ ⟨i.1, by omega⟩)
-    (hr : ∀ i : Fin n₁, r₁ i = r₂ ⟨i.1, by omega⟩) :
-    castEnd (by subst hn; have : b₁ = b₂ := funext hb; subst this; rfl)
-      (splitActAux h₂ a p b₁ r₁) = splitActAux h₂ a p b₂ r₂ := by
-  subst hn
-  have : b₁ = b₂ := funext hb; subst this
-  have : r₁ = r₂ := funext hr; subst this
-  rfl
-
-private theorem splitAct_congr {k G : Type} [CommRing k] [Group G] {C₂ : NonNegChainComplex k}
-    (h₂ : HomotopyCoherentAction k G C₂) {n₁ n₂ : Nat} (hn : n₁ = n₂)
-    (b₁ : Fin n₁ → Bool) (b₂ : Fin n₂ → Bool)
-    (g₁ : Fin (n₁ + 1) → G) (g₂ : Fin (n₂ + 1) → G)
-    (hb : ∀ i : Fin n₁, b₁ i = b₂ ⟨i.1, by omega⟩)
-    (hg : ∀ i : Fin (n₁ + 1), g₁ i = g₂ ⟨i.1, by omega⟩) :
-    castEnd (by subst hn; have : b₁ = b₂ := funext hb; subst this; rfl)
-      (splitAct h₂ b₁ g₁) = splitAct h₂ b₂ g₂ := by
-  subst hn
-  have : b₁ = b₂ := funext hb; subst this
-  have : g₁ = g₂ := funext hg; subst this
-  rfl
-
-private theorem splitActAux_insertBool_true {k G : Type} [CommRing k] [Group G]
-    {C₂ : NonNegChainComplex k} (h₂ : HomotopyCoherentAction k G C₂) :
-    ∀ {n : Nat} (j : Fin (n + 1)) (a : Nat) (p : Fin (a + 1) → G)
-      (b : Fin n → Bool) (rest : Fin (n + 1) → G),
-      splitActAux h₂ a p (insertBool j true b) rest =
-        castEnd (by
-          rw [falseCount_insertBool_true]
-          have h1 := trueCount_add_falseCount (takeBool j b)
-          have h2 := trueCount_add_falseCount (dropBool j b)
-          have h3 := trueCount_takeBool j b
-          have h4 := trueCount_dropBool j b
-          have h5 := prefixTrue_add_suffixTrue j b
-          have h6 := trueCount_add_falseCount b
-          omega)
-          (compEnd
-            (splitActAux h₂ a p (takeBool j b) (fun i => rest ⟨i.1, by omega⟩))
-            (splitAct h₂ (dropBool j b) (fun i => rest ⟨j.1 + i.1, by omega⟩)))
-  | 0, j, a, p, b, rest => by
-    have hj : j = 0 := Fin.ext (by omega); subst hj
-    have h0 : insertBool (0 : Fin 1) true b 0 = true := by rw [insertBool_zero, Fin.cons_zero]
-    rw [splitActAux_succ_true h₂ a p _ rest h0]
-    simp only [splitAct, splitActAux_zero]
-    rfl
-  | n + 1, j, a, p, b, rest => by
-    refine Fin.cases ?_ (fun j' => ?_) j
-    · have h0 : insertBool (0 : Fin (n + 2)) true b 0 = true := by rw [insertBool_zero, Fin.cons_zero]
-      rw [splitActAux_succ_true h₂ a p _ rest h0]
-      simp only [splitAct, compEnd_cast_right, castEnd_trans]
-      have htake0 : splitActAux h₂ a p (takeBool (0 : Fin (n + 2)) b) (fun i => rest ⟨i.1, by omega⟩) = h₂.act a p := rfl
-      rw [htake0]
-      have hcon := splitActAux_congr h₂ (Nat.sub_zero (n + 1)) 0 (fun _ => rest 0)
-        (dropBool 0 b) (fun i => insertBool (0 : Fin (n + 2)) true b i.succ)
-        (fun i => rest ⟨0 + i.succ.1, by omega⟩) (fun i => rest i.succ)
-        (fun i => by rw [insertBool_zero, Fin.cons_succ]; simp [dropBool])
-        (fun i => by congr 1; apply Fin.ext; simp)
-      rw [← hcon, compEnd_cast_right, castEnd_trans]; rfl
-    · have hins : insertBool j'.succ true b = Fin.cons (b 0) (insertBool j' true (fun i => b i.succ)) := rfl
-      cases hb : b 0 with
-      | true =>
-        have h0 : insertBool j'.succ true b 0 = true := by rw [hins, Fin.cons_zero]; exact hb
-        have htb0 : takeBool j'.succ b ⟨0, by simp⟩ = true := hb
-        rw [splitActAux_succ_true h₂ a p _ rest h0]
-        have htail : splitActAux h₂ 0 (fun _ => rest 0) (fun i => insertBool j'.succ true b i.succ) (fun i => rest i.succ) =
-            castEnd (by simp [hins]) (splitActAux h₂ 0 (fun _ => rest 0) (insertBool j' true (fun i => b i.succ)) (fun i => rest i.succ)) :=
-          (splitActAux_congr h₂ rfl 0 (fun _ => rest 0) _ _ _ _
-            (fun i => by rw [hins, Fin.cons_succ]) (fun _ => rfl)).symm
-        rw [htail, splitActAux_insertBool_true h₂ (n := n) j' 0 (fun _ => rest 0)
-          (fun i => b i.succ) (fun i => rest i.succ)]
-        rw [compEnd_cast_right, compEnd_cast_right, castEnd_trans, castEnd_trans, ← compEnd_assoc, castEnd_trans]
-        have hfc_L : a + (0 + falseCount (takeBool j' (fun i => b i.succ))) = a + falseCount (takeBool j'.succ b) := by
-          have h1 := trueCount_add_falseCount (takeBool j' (fun i => b i.succ))
-          have h2 := trueCount_add_falseCount (takeBool j'.succ b)
-          have h3 := trueCount_takeBool j' (fun i => b i.succ)
-          have h4 := trueCount_takeBool j'.succ b
-          have h5 : prefixTrue j'.succ b = 1 + prefixTrue j' (fun i => b i.succ) := by
-            rw [prefixTrue_succ]; simp [hb]
-          simp only [Fin.val_succ] at h2
-          omega
-        have hL : splitActAux h₂ a p (takeBool j'.succ b) (fun i => rest ⟨i.1, by omega⟩) =
-            castEnd hfc_L
-              (compEnd (h₂.act a p)
-                (splitActAux h₂ 0 (fun _ => rest 0) (takeBool j' (fun i => b i.succ))
-                  (fun i => rest ⟨i.1 + 1, by omega⟩))) := by
-          rw [splitActAux_succ_true h₂ a p (takeBool j'.succ b) _ htb0]
-          rfl
-        rw [hL, compEnd_cast_left, castEnd_trans]
-        have hR := splitAct_congr h₂ (by simp [Fin.val_succ] : n - j'.1 = n + 1 - j'.succ.1)
-          (dropBool j' (fun i => b i.succ)) (dropBool j'.succ b)
-          (fun i => rest (⟨j'.1 + i.1, by omega⟩ : Fin (n + 1)).succ)
-          (fun i => rest ⟨j'.succ.1 + i.1, by omega⟩)
-          (fun i => by simp [dropBool]; congr 1; apply Fin.ext; simp; omega)
-          (fun i => by congr 1; apply Fin.ext; simp; omega)
-        rw [← hR, compEnd_cast_right, castEnd_trans]; rfl
-      | false =>
-        have h0 : insertBool j'.succ true b 0 = false := by rw [hins, Fin.cons_zero]; exact hb
-        have htb0 : takeBool j'.succ b ⟨0, by simp⟩ = false := hb
-        rw [splitActAux_succ_false h₂ a p _ rest h0]
-        have htail : splitActAux h₂ (a + 1) (snocTuple p (rest 0)) (fun i => insertBool j'.succ true b i.succ) (fun i => rest i.succ) =
-            castEnd (by simp [hins]) (splitActAux h₂ (a + 1) (snocTuple p (rest 0)) (insertBool j' true (fun i => b i.succ)) (fun i => rest i.succ)) :=
-          (splitActAux_congr h₂ rfl (a + 1) (snocTuple p (rest 0)) _ _ _ _
-            (fun i => by rw [hins, Fin.cons_succ]) (fun _ => rfl)).symm
-        rw [htail, splitActAux_insertBool_true h₂ (n := n) j' (a + 1) (snocTuple p (rest 0))
-          (fun i => b i.succ) (fun i => rest i.succ)]
-        rw [castEnd_trans, castEnd_trans]
-        have hfc_L : (a + 1) + falseCount (takeBool j' (fun i => b i.succ)) = a + falseCount (takeBool j'.succ b) := by
-          have h1 := trueCount_add_falseCount (takeBool j' (fun i => b i.succ))
-          have h2 := trueCount_add_falseCount (takeBool j'.succ b)
-          have h3 := trueCount_takeBool j' (fun i => b i.succ)
-          have h4 := trueCount_takeBool j'.succ b
-          have h5 : prefixTrue j'.succ b = prefixTrue j' (fun i => b i.succ) := by
-            rw [prefixTrue_succ]; simp [hb]
-          simp only [Fin.val_succ] at h2
-          omega
-        have hL : splitActAux h₂ a p (takeBool j'.succ b) (fun i => rest ⟨i.1, by omega⟩) =
-            castEnd hfc_L
-              (splitActAux h₂ (a + 1) (snocTuple p (rest 0)) (takeBool j' (fun i => b i.succ))
-                (fun i => rest ⟨i.1 + 1, by omega⟩)) := by
-          rw [splitActAux_succ_false h₂ a p (takeBool j'.succ b) _ htb0]
-          rfl
-        rw [hL, compEnd_cast_left, castEnd_trans]
-        have hR := splitAct_congr h₂ (by simp [Fin.val_succ] : n - j'.1 = n + 1 - j'.succ.1)
-          (dropBool j' (fun i => b i.succ)) (dropBool j'.succ b)
-          (fun i => rest (⟨j'.1 + i.1, by omega⟩ : Fin (n + 1)).succ)
-          (fun i => rest ⟨j'.succ.1 + i.1, by omega⟩)
-          (fun i => by simp [dropBool]; congr 1; apply Fin.ext; simp; omega)
-          (fun i => by congr 1; apply Fin.ext; simp; omega)
-        rw [← hR, compEnd_cast_right, castEnd_trans]; rfl
-
-private theorem splitAct_insertBool_true {k G : Type} [CommRing k] [Group G]
-    {C₂ : NonNegChainComplex k} (h₂ : HomotopyCoherentAction k G C₂)
-    {n : Nat} (j : Fin (n + 1)) (b : Fin n → Bool) (g : Fin (n + 2) → G) :
-    splitAct h₂ (insertBool j true b) g =
-      castEnd (by
-        rw [falseCount_insertBool_true]
-        have h1 := trueCount_add_falseCount (takeBool j b)
-        have h2 := trueCount_add_falseCount (dropBool j b)
-        have h3 := trueCount_takeBool j b
-        have h4 := trueCount_dropBool j b
-        have h5 := prefixTrue_add_suffixTrue j b
-        have h6 := trueCount_add_falseCount b
-        omega)
-        (compEnd (splitAct h₂ (takeBool j b) (leftTuple j g))
-          (splitAct h₂ (dropBool j b) (rightTuple j g))) := by
-  simp only [splitAct]
-  rw [splitActAux_insertBool_true h₂ j 0 (fun _ => g 0) b (fun i => g i.succ),
-    compEnd_cast_left, castEnd_trans, castEnd_trans]
-  congr 1; congr 1
-  simp only [splitAct]
-  have hp0 : (fun _ : Fin 1 => g (⟨j.1 + (0 : Fin (n - j.1 + 1)).1, by omega⟩ : Fin (n + 1)).succ) =
-      fun _ => rightTuple j g 0 := by
-    funext _; simp [rightTuple]; rfl
-  have hcon := splitActAux_congr h₂ rfl 0 (fun _ => rightTuple j g 0) (dropBool j b) (dropBool j b)
-    (fun i => g (⟨j.1 + i.succ.1, by omega⟩ : Fin (n + 1)).succ) (fun i => rightTuple j g i.succ)
-    (fun _ => rfl) (fun i => by simp [rightTuple]; congr 1; apply Fin.ext; simp; omega)
-  rw [hp0, ← hcon, castEnd_trans]
-
--- Helper: mergeTuple on snocTuple
-private theorem mergeTuple_snocTuple_lt {G : Type} [Group G] {a : Nat}
-    (i : Fin (a + 1)) (p : Fin (a + 2) → G) (x : G) :
-    mergeTuple i.castSucc (snocTuple p x) = snocTuple (mergeTuple i p) x := by
-  funext j
-  simp only [mergeTuple, snocTuple, Fin.val_castSucc]
-  by_cases hlt : j.1 < i.1
-  · have h1 : j.1 < a + 1 := by omega
-    have h2 : j.1 < a + 2 := by omega
-    simp [hlt, h1, h2]
-  · by_cases heq : j.1 = i.1
-    · have h1 : j.1 < a + 1 := by omega
-      have h2 : i.1 < a + 2 := by omega
-      have h3 : i.1 + 1 < a + 2 := by omega
-      simp [heq, h2, h3]
-    · by_cases hja : j.1 < a + 1
-      · have h1 : j.1 + 1 < a + 2 := by omega
-        simp [hlt, heq, hja, h1]
-      · have h1 : ¬(j.1 + 1 < a + 2) := by omega
-        simp [hlt, heq, hja, h1]
-
-private theorem mergeTuple_snocTuple_last {G : Type} [Group G] {a : Nat}
-    (p : Fin (a + 1) → G) (x : G) :
-    mergeTuple ⟨a, by omega⟩ (snocTuple p x) =
-      fun j => if j.1 = a then p ⟨a, by omega⟩ * x else p j := by
-  funext j
-  simp only [mergeTuple, snocTuple]
-  by_cases hj : j.1 = a
-  · have h1 : a < a + 1 := by omega
-    simp [hj, h1]
-  · have hlt : j.1 < a := by omega
-    have h1 : j.1 < a + 1 := by omega
-    simp [hj, hlt, h1]
-
-private theorem leftTuple_snocTuple_lt {G : Type} {a : Nat}
-    (i : Fin (a + 1)) (p : Fin (a + 2) → G) (x : G) :
-    leftTuple i.castSucc (snocTuple p x) = leftTuple i p := by
-  funext j; simp [leftTuple, snocTuple]; split_ifs with h
-  · rfl
-  · omega
-
-private theorem rightTuple_snocTuple_lt {G : Type} {a : Nat}
-    (i : Fin (a + 1)) (p : Fin (a + 2) → G) (x : G) :
-    rightTuple i.castSucc (snocTuple p x) =
-      castTuple (by simp; omega) (snocTuple (rightTuple i p) x) := by
-  funext j
-  simp only [rightTuple, snocTuple, castTuple, Fin.val_castSucc]
-  split_ifs with h1 h2
-  · rfl
-  · omega
-  · omega
-  · rfl
-
-private theorem leftTuple_snocTuple_last {G : Type} {a : Nat}
-    (p : Fin (a + 1) → G) (x : G) :
-    leftTuple ⟨a, by omega⟩ (snocTuple p x) = p := by
-  funext j; simp [leftTuple, snocTuple, j.2]
-
-private theorem rightTuple_snocTuple_last {G : Type} {a : Nat}
-    (p : Fin (a + 1) → G) (x : G) :
-    rightTuple ⟨a, by omega⟩ (snocTuple p x) = fun _ => x := by
-  funext j; simp [rightTuple, snocTuple]
-
--- Differential of splitActAux!
--- Auxiliary term for merging/splitting at position j in (a, p, b, rest)
-private def mergeRestAt {G : Type} [Group G] :
-    ∀ {n : Nat}, Fin n → (a : Nat) → (Fin (a + 1) → G) → (Fin n → G) →
-      (Fin (a + 1) → G) × (Fin (n - 1) → G)
-  | _ + 1, ⟨0, _⟩, a, p, rest =>
-    (fun l => if l.1 = a then p ⟨a, by omega⟩ * rest 0 else p l,
-     fun i => rest ⟨i.1 + 1, by omega⟩)
-  | _ + 1, ⟨j + 1, _⟩, a, p, rest =>
-    (p, fun i =>
-      if hlt : i.1 < j then rest ⟨i.1, by omega⟩
-      else if heq : i.1 = j then rest ⟨j, by omega⟩ * rest ⟨j + 1, by omega⟩
-      else rest ⟨i.1 + 1, by omega⟩)
-
-private theorem mergeRestAt_zero {G : Type} [Group G] {n a : Nat}
-    (p : Fin (a + 1) → G) (rest : Fin (n + 1) → G) :
-    mergeRestAt (0 : Fin (n + 1)) a p rest =
-      (fun l => if l.1 = a then p ⟨a, by omega⟩ * rest 0 else p l,
-       fun i => rest ⟨i.1 + 1, by omega⟩) := rfl
-
-private theorem mergeRestAt_succ {G : Type} [Group G] {n a : Nat}
-    (j : Fin n) (p : Fin (a + 1) → G) (rest : Fin (n + 1) → G) :
-    mergeRestAt j.succ a p rest =
-      (p, fun i =>
-        if hlt : i.1 < j.1 then rest ⟨i.1, by omega⟩
-        else if heq : i.1 = j.1 then rest ⟨j.1, by omega⟩ * rest ⟨j.1 + 1, by omega⟩
-        else rest ⟨i.1 + 1, by omega⟩) := rfl
-
-private theorem mergeRestAt_snd_eq {G : Type} [Group G] {n a₁ a₂ : Nat}
-    (j : Fin (n + 1)) (p₁ : Fin (a₁ + 1) → G) (p₂ : Fin (a₂ + 1) → G) (rest : Fin (n + 1) → G) :
-    (mergeRestAt j a₁ p₁ rest).2 = (mergeRestAt j a₂ p₂ rest).2 := by
-  refine Fin.cases ?_ (fun j' => ?_) j
-  · rfl
-  · rfl
-
-private theorem mergeRestAt_succ_snoc {G : Type} [Group G] {n a : Nat}
-    (j : Fin (n + 1)) (p : Fin (a + 1) → G) (rest : Fin (n + 2) → G) :
-    let r1 := mergeRestAt j (a + 1) (snocTuple p (rest 0)) (fun i => rest i.succ)
-    let r2 := mergeRestAt j.succ a p rest
-    r1.1 = snocTuple r2.1 (r2.2 ⟨0, by omega⟩) ∧
-    ∀ i : Fin n, r1.2 i = r2.2 ⟨i.1 + 1, by omega⟩ := by
-  refine Fin.cases ?_ (fun j' => ?_) j
-  · constructor
-    · funext l
-      rw [mergeRestAt_zero, mergeRestAt_succ]
-      simp only [snocTuple, Fin.val_zero, Nat.not_lt_zero, ↓reduceDIte]
-      by_cases h1 : l.1 < a + 1
-      · have h2 : l.1 ≠ a + 1 := by omega
-        simp only [h1, h2, ↓reduceIte, ↓reduceDIte]
-      · have h2 : l.1 = a + 1 := by omega
-        simp only [h2, ↓reduceIte, ↓reduceDIte, Nat.lt_irrefl]
-        rfl
-    · intro i
-      rw [mergeRestAt_zero, mergeRestAt_succ]
-      simp only [Fin.val_zero, Nat.not_lt_zero, ↓reduceDIte, show i.1 + 1 ≠ 0 by omega]
-      rfl
-  · constructor
-    · funext l
-      rw [mergeRestAt_succ, mergeRestAt_succ]
-      simp only [snocTuple, Fin.val_succ, show 0 < j'.1 + 1 by omega, ↓reduceDIte]
-      rfl
-    · intro i
-      rw [mergeRestAt_succ, mergeRestAt_succ]
-      simp only [Fin.val_succ]
-      by_cases hlt : i.1 < j'.1
-      · have h1 : i.1 + 1 < j'.1 + 1 := by omega
-        simp only [hlt, h1, ↓reduceDIte]; rfl
-      · by_cases heq : i.1 = j'.1
-        · simp only [heq, Nat.lt_irrefl, ↓reduceDIte]; rfl
-        · have h1 : ¬(i.1 + 1 < j'.1 + 1) := by omega
-          have h2 : i.1 + 1 ≠ j'.1 + 1 := by omega
-          simp only [hlt, heq, h1, h2, ↓reduceDIte]; rfl
-
-private def diffSplitAuxPrefix {k G : Type} [CommRing k] [Group G] {C₂ : NonNegChainComplex k}
-    (h₂ : HomotopyCoherentAction k G C₂) {n m : Nat} (a : Nat)
-    (p : Fin (a + 1) → G) (b : Fin n → Bool) (rest : Fin n → G)
-    (hm : a + falseCount b = m + 1) : EndMap C₂ m :=
-  match a with
-  | 0 => zeroEnd C₂ m
-  | a' + 1 =>
-    sumFinEnd (a' + 1) (fun i =>
-      zsmulEnd (signPow i.1)
-        (subEnd
-          (castEnd (by omega : a' + falseCount b = m)
-            (splitActAux h₂ a' (mergeTuple i p) b rest))
-          (castEnd (by omega : i.1 + ((a' - i.1) + falseCount b) = m)
-            (compEnd (h₂.act i.1 (leftTuple i p))
-              (splitActAux h₂ (a' - i.1) (rightTuple i p) b rest)))))
-
-private def diffSplitAuxBody {k G : Type} [CommRing k] [Group G] {C₂ : NonNegChainComplex k}
-    (h₂ : HomotopyCoherentAction k G C₂) :
-    ∀ {n m : Nat} (a : Nat), (Fin (a + 1) → G) → (b : Fin n → Bool) → (Fin n → G) →
-      (a + falseCount b = m + 1) → EndMap C₂ m
-  | 0, _, _, _, _, _, _ => zeroEnd C₂ _
-  | n + 1, m, a, p, b, rest, hm =>
-    sumFinEnd (n + 1) (fun j =>
-      if hj : b j = false then
-        have hfc_rem : falseCount (removeBool j b) + 1 = falseCount b := by
-          have := falseCount_insertBool_false j (removeBool j b)
-          rw [insertBool_removeBool j false b hj] at this; omega
-        have hfc_set : falseCount (setBool j true b) + 1 = falseCount b := by
-          have h1 := falseCount_insertBool_false j (removeBool j b)
-          have h2 := falseCount_insertBool_true j (removeBool j b)
-          have heq := insertBool_removeBool j false b hj
-          rw [← heq, setBool_insertBool]; omega
-        zsmulEnd (signPow (a + prefixFalseAt j b))
-          (subEnd
-            (castEnd (by omega : a + falseCount (removeBool j b) = m)
-              (splitActAux h₂ a (mergeRestAt j a p rest).1 (removeBool j b) (mergeRestAt j a p rest).2))
-            (castEnd (by omega : a + falseCount (setBool j true b) = m)
-              (splitActAux h₂ a p (setBool j true b) rest)))
-      else zeroEnd C₂ m)
-
-
-private theorem diffSplitAuxBody_zero {k G : Type} [CommRing k] [Group G] {C₂ : NonNegChainComplex k}
-    (h₂ : HomotopyCoherentAction k G C₂) {m : Nat} (a : Nat)
-    (p : Fin (a + 1) → G) (b : Fin 0 → Bool) (rest : Fin 0 → G) (hm : a + falseCount b = m + 1) :
-    diffSplitAuxBody h₂ a p b rest hm = zeroEnd C₂ m := rfl
-
-private theorem diffSplitAuxBody_succ {k G : Type} [CommRing k] [Group G] {C₂ : NonNegChainComplex k}
-    (h₂ : HomotopyCoherentAction k G C₂) {n m : Nat} (a : Nat)
-    (p : Fin (a + 1) → G) (b : Fin (n + 1) → Bool) (rest : Fin (n + 1) → G) (hm : a + falseCount b = m + 1) :
-    diffSplitAuxBody h₂ a p b rest hm =
-      sumFinEnd (n + 1) (fun j =>
-        if hj : b j = false then
-          have hfc_rem : falseCount (removeBool j b) + 1 = falseCount b := by
-            have := falseCount_insertBool_false j (removeBool j b)
-            rw [insertBool_removeBool j false b hj] at this; omega
-          have hfc_set : falseCount (setBool j true b) + 1 = falseCount b := by
-            have h1 := falseCount_insertBool_false j (removeBool j b)
-            have h2 := falseCount_insertBool_true j (removeBool j b)
-            have heq := insertBool_removeBool j false b hj
-            rw [← heq, setBool_insertBool]; omega
-          zsmulEnd (signPow (a + prefixFalseAt j b))
-            (subEnd
-              (castEnd (by omega : a + falseCount (removeBool j b) = m)
-                (splitActAux h₂ a (mergeRestAt j a p rest).1 (removeBool j b) (mergeRestAt j a p rest).2))
-              (castEnd (by omega : a + falseCount (setBool j true b) = m)
-                (splitActAux h₂ a p (setBool j true b) rest)))
-        else zeroEnd C₂ m) := rfl
-
-private theorem diffEnd_splitActAux {k G : Type} [CommRing k] [Group G] {C₂ : NonNegChainComplex k}
-    (h₂ : HomotopyCoherentAction k G C₂) :
-    ∀ {n m : Nat} (a : Nat) (p : Fin (a + 1) → G) (b : Fin n → Bool) (rest : Fin n → G)
-      (hm : a + falseCount b = m + 1),
-      diffEnd (castEnd hm (splitActAux h₂ a p b rest)) =
-        addEnd (diffSplitAuxPrefix h₂ a p b rest hm) (diffSplitAuxBody h₂ a p b rest hm)
-  | 0, m, a, p, b, rest, hm => by
-    have ha : a = m + 1 := by simp [falseCount] at hm; exact hm
-    subst ha
-    have hce : castEnd hm (h₂.act (m + 1) p) = h₂.act (m + 1) p := rfl
-    rw [splitActAux_zero, hce, diffSplitAuxBody_zero, addEnd_zero_right]
-    simp only [diffSplitAuxPrefix]
-    rw [h₂.act_diff m p]
-    apply sumFinEnd_congr; intro i
-    rfl
-  | n + 1, m, a, p, b, rest, hm => by
-    by_cases hb : b 0 = true
-    · have hfc : falseCount b = falseCount (fun i => b i.succ) := by simp [falseCount, hb]
-      simp only [splitActAux, hb, ↓reduceDIte, castEnd_trans]
-      -- Split on a = 0 vs a = a' + 1, and falseCount b' = 0 vs falseCount b' = m' + 1
-      cases a with
-      | zero =>
-        have hfc_pos : 0 + falseCount (fun i => b i.succ) = m + 1 := by omega
-        have hrew : castEnd (by omega : 0 + (0 + falseCount (fun i => b i.succ)) = m + 1)
-            (compEnd (h₂.act 0 p) (splitActAux h₂ 0 (fun _ => rest 0) (fun i => b i.succ) (fun i => rest i.succ))) =
-            castEnd (Nat.zero_add (m + 1))
-              (compEnd (h₂.act 0 p) (castEnd hfc_pos (splitActAux h₂ 0 (fun _ => rest 0) (fun i => b i.succ) (fun i => rest i.succ)))) := by
-          rw [compEnd_cast_right, castEnd_trans]
-        rw [hrew, diffEnd_compEnd_zero_left (h₂.act 0 p) (h₂.act_zero_chainMap p)]
-        rw [diffEnd_splitActAux h₂ (n := n) 0 (fun _ => rest 0) (fun i => b i.succ) (fun i => rest i.succ) hfc_pos]
-        simp only [diffSplitAuxPrefix, addEnd_zero_left]
-        -- Now match with diffSplitAuxBody
-        rw [diffSplitAuxBody_succ h₂ 0 p b rest hm]
-        simp only [sumFinEnd, hb, Bool.true_eq_false, ↓reduceDIte, addEnd_zero_left]
-        cases n with
-        | zero => simp [diffSplitAuxBody_zero, sumFinEnd, compEnd_zero_right, castEnd_zero]
-        | succ n' =>
-          rw [diffSplitAuxBody_succ]
-          simp only [compEnd_sumFin_right, castEnd_sumFinEnd]
-          apply sumFinEnd_congr; intro j
-          by_cases hj : b j.succ = false
-          · simp only [hj, ↓reduceDIte, compEnd_zsmul_right, castEnd_zsmulEnd, compEnd_sub_right, castEnd_subEnd,
-              prefixFalseAt_succ, hb, ↓reduceIte, Nat.zero_add]
-            congr 1; congr 1
-            · have hrem0 : removeBool j.succ b 0 = true := by rw [removeBool_succ, Fin.cons_zero]; exact hb
-              rw [splitActAux_succ_true h₂ 0 _ _ _ hrem0, compEnd_cast_right, castEnd_trans]
-              have hcon := splitActAux_congr h₂ rfl 0 (mergeRestAt j 0 (fun _ => rest 0) (fun i => rest i.succ)).1
-                (removeBool j (fun i => b i.succ)) (fun i => removeBool j.succ b i.succ)
-                (mergeRestAt j 0 (fun _ => rest 0) (fun i => rest i.succ)).2 (fun i => (mergeRestAt j.succ 0 p rest).2 i.succ)
-                (fun l => by rw [removeBool_succ, Fin.cons_succ])
-                (fun l => by
-                  have hmr := (mergeRestAt_succ_snoc j p rest).2 l
-                  rw [mergeRestAt_snd_eq j (fun _ => rest 0) (snocTuple p (rest 0)) (fun i => rest i.succ)]
-                  exact hmr)
-              have hp0 : (mergeRestAt j.succ 0 p rest).1 = p := by rw [mergeRestAt_succ]
-              have hr0 : (fun _ : Fin 1 => (mergeRestAt j.succ 0 p rest).2 (0 : Fin (n' + 1))) = (mergeRestAt j 0 (fun _ => rest 0) (fun i => rest i.succ)).1 := by
-                funext l; cases j using Fin.cases with
-                | zero => rw [mergeRestAt_zero, mergeRestAt_succ]; simp
-                | succ j' => rw [mergeRestAt_succ, mergeRestAt_succ]; simp
-              rw [hp0, hr0, ← hcon, compEnd_cast_right, castEnd_trans]; rfl
-            · have hset0 : setBool j.succ true b 0 = true := by simp [setBool, (Fin.succ_ne_zero j).symm, hb]
-              rw [splitActAux_succ_true h₂ 0 _ _ _ hset0, compEnd_cast_right, castEnd_trans]
-              have hcon := splitActAux_congr h₂ rfl 0 (fun _ => rest 0)
-                (setBool j true (fun i => b i.succ)) (fun i => setBool j.succ true b i.succ)
-                (fun i => rest i.succ) (fun i => rest i.succ)
-                (fun l => by simp [setBool]) (fun _ => rfl)
-              rw [← hcon, compEnd_cast_right, castEnd_trans, castEnd_trans]
-          · simp [hj, compEnd_zero_right, castEnd_zero]
-      | succ a' =>
-        by_cases hfc0 : falseCount (fun i => b i.succ) = 0
-        · have ha' : a' = m := by omega
-          subst a'
-          have hrew : castEnd (by omega : (m + 1) + (0 + falseCount (fun i => b i.succ)) = m + 1)
-              (compEnd (h₂.act (m + 1) p) (splitActAux h₂ 0 (fun _ => rest 0) (fun i => b i.succ) (fun i => rest i.succ))) =
-              castEnd (Nat.add_zero (m + 1))
-                (compEnd (h₂.act (m + 1) p)
-                  (castEnd (by omega : 0 + falseCount (fun i => b i.succ) = 0)
-                    (splitActAux h₂ 0 (fun _ => rest 0) (fun i => b i.succ) (fun i => rest i.succ)))) := by
-            rw [compEnd_cast_right, castEnd_trans]
-          rw [hrew, diffEnd_compEnd_zero_right (h₂.act (m + 1) p) _ (splitActAux_isChainMap h₂ _ _ _ _)]
-          rw [h₂.act_diff m p, compEnd_sumFin_left, castEnd_sumFinEnd]
-          have hbody0 : diffSplitAuxBody h₂ (m + 1) p b rest hm = zeroEnd C₂ m := by
-            simp only [diffSplitAuxBody]
-            have hall : ∀ j : Fin (n + 1), b j = true := by
-              have aux : ∀ {t : Nat} (u : Fin t → Bool), falseCount u = 0 → ∀ i, u i = true := by
-                intro t u hu
-                induction t with
-                | zero => intro i; exact Fin.elim0 i
-                | succ t ih =>
-                  intro i
-                  have hu0 : u 0 = true := by cases h : u 0 <;> simp [falseCount, h] at hu ⊢
-                  refine Fin.cases hu0 (fun l => ih (fun z => u z.succ) (by simp [falseCount, hu0] at hu; exact hu) l) i
-              intro j; refine Fin.cases hb (fun l => aux (fun z => b z.succ) hfc0 l) j
-            have h0 : ∀ (F : (j : Fin (n + 1)) → b j = false → EndMap C₂ m) (j : Fin (n + 1)),
-                (if hj : b j = false then F j hj else zeroEnd C₂ m) = zeroEnd C₂ m := by
-              intro F j; rw [dif_neg (by rw [hall j]; decide)]
-            rw [sumFinEnd_congr (h0 _), sumFinEnd_zero]
-          rw [hbody0, addEnd_zero_right]
-          simp only [diffSplitAuxPrefix]
-          apply sumFinEnd_congr; intro i
-          simp only [compEnd_zsmul_left, castEnd_zsmulEnd, compEnd_sub_left, castEnd_subEnd]
-          congr 1; congr 1
-          · rw [compEnd_cast_right, splitActAux_succ_true h₂ _ _ b rest hb, castEnd_trans, castEnd_trans]
-          · rw [compEnd_cast_right, compEnd_cast_left, castEnd_trans, castEnd_trans, splitActAux_succ_true h₂ _ _ b rest hb, compEnd_cast_right, castEnd_trans]
-            rw [← compEnd_assoc (h₂.act i.1 (leftTuple i p)) (h₂.act (m - i.1) (rightTuple i p)) (splitActAux h₂ 0 (fun _ => rest 0) (fun i => b i.succ) (fun i => rest i.succ)), castEnd_trans]
-        · obtain ⟨m₂, hm₂⟩ : ∃ m₂, 0 + falseCount (fun i => b i.succ) = m₂ + 1 := ⟨falseCount (fun i => b i.succ) - 1, by omega⟩
-          have hrew : castEnd (by omega : (a' + 1) + (0 + falseCount (fun i => b i.succ)) = m + 1)
-              (compEnd (h₂.act (a' + 1) p) (splitActAux h₂ 0 (fun _ => rest 0) (fun i => b i.succ) (fun i => rest i.succ))) =
-              castEnd (by omega : (a' + m₂ + 1) + 1 = m + 1)
-                (castEnd (by omega : (a' + 1) + (m₂ + 1) = (a' + m₂ + 1) + 1)
-                  (compEnd (h₂.act (a' + 1) p)
-                    (castEnd hm₂ (splitActAux h₂ 0 (fun _ => rest 0) (fun i => b i.succ) (fun i => rest i.succ))))) := by
-            rw [compEnd_cast_right, castEnd_trans, castEnd_trans]
-          rw [hrew, diffEnd_castEnd, diffEnd_compEnd_succ, castEnd_addEnd, castEnd_zsmulEnd]
-          congr 1
-          · rw [h₂.act_diff a' p, compEnd_sumFin_left, castEnd_sumFinEnd, castEnd_sumFinEnd]
-            simp only [diffSplitAuxPrefix]
-            apply sumFinEnd_congr; intro i
-            simp only [compEnd_zsmul_left, castEnd_zsmulEnd, compEnd_sub_left, castEnd_subEnd]
-            congr 1; congr 1
-            · rw [compEnd_cast_right, splitActAux_succ_true h₂ _ _ b rest hb, castEnd_trans, castEnd_trans, castEnd_trans]
-            · rw [compEnd_cast_right, compEnd_cast_left, castEnd_trans, castEnd_trans, castEnd_trans, splitActAux_succ_true h₂ _ _ b rest hb, compEnd_cast_right, castEnd_trans]
-              rw [← compEnd_assoc (h₂.act i.1 (leftTuple i p)) (h₂.act (a' - i.1) (rightTuple i p)) (splitActAux h₂ 0 (fun _ => rest 0) (fun i => b i.succ) (fun i => rest i.succ)), castEnd_trans]
-          · rw [diffEnd_splitActAux h₂ (n := n) 0 (fun _ => rest 0) (fun i => b i.succ) (fun i => rest i.succ) hm₂]
-            simp only [diffSplitAuxPrefix, addEnd_zero_left]
-            rw [diffSplitAuxBody_succ h₂ (a' + 1) p b rest hm]
-            simp only [sumFinEnd, hb, Bool.true_eq_false, ↓reduceDIte, addEnd_zero_left]
-            cases n with
-            | zero => simp [falseCount] at hm₂
-            | succ n' =>
-              rw [diffSplitAuxBody_succ]
-              simp only [compEnd_sumFin_right, castEnd_sumFinEnd, zsmulEnd_sumFinEnd]
-              apply sumFinEnd_congr; intro j
-              by_cases hj : b j.succ = false
-              · simp only [hj, ↓reduceDIte, compEnd_zsmul_right, castEnd_zsmulEnd, zsmulEnd_zsmulEnd,
-                  compEnd_sub_right, castEnd_subEnd, prefixFalseAt_succ, hb, ↓reduceIte, Nat.zero_add]
-                rw [← signPow_add]
-                congr 1; congr 1
-                · have hrem0 : removeBool j.succ b 0 = true := by rw [removeBool_succ, Fin.cons_zero]; exact hb
-                  rw [splitActAux_succ_true h₂ (a' + 1) _ _ _ hrem0, compEnd_cast_right, castEnd_trans]
-                  have hcon := splitActAux_congr h₂ rfl 0 (mergeRestAt j 0 (fun _ => rest 0) (fun i => rest i.succ)).1
-                    (removeBool j (fun i => b i.succ)) (fun i => removeBool j.succ b i.succ)
-                    (mergeRestAt j 0 (fun _ => rest 0) (fun i => rest i.succ)).2 (fun i => (mergeRestAt j.succ (a' + 1) p rest).2 i.succ)
-                    (fun l => by rw [removeBool_succ, Fin.cons_succ])
-                    (fun l => by
-                      have hmr := (mergeRestAt_succ_snoc j p rest).2 l
-                      rw [mergeRestAt_snd_eq j (fun _ => rest 0) (snocTuple p (rest 0)) (fun i => rest i.succ)]
-                      exact hmr)
-                  have hp0 : (mergeRestAt j.succ (a' + 1) p rest).1 = p := by rw [mergeRestAt_succ]
-                  have hr0 : (fun _ : Fin 1 => (mergeRestAt j.succ (a' + 1) p rest).2 (0 : Fin (n' + 1))) = (mergeRestAt j 0 (fun _ => rest 0) (fun i => rest i.succ)).1 := by
-                    funext l; cases j using Fin.cases with
-                    | zero => rw [mergeRestAt_zero, mergeRestAt_succ]; simp
-                    | succ j' => rw [mergeRestAt_succ, mergeRestAt_succ]; simp
-                  rw [hp0, hr0, ← hcon, compEnd_cast_right, castEnd_trans, castEnd_trans]; rfl
-                · have hset0 : setBool j.succ true b 0 = true := by simp [setBool, (Fin.succ_ne_zero j).symm, hb]
-                  rw [splitActAux_succ_true h₂ (a' + 1) _ _ _ hset0, compEnd_cast_right, castEnd_trans]
-                  have hcon := splitActAux_congr h₂ rfl 0 (fun _ => rest 0)
-                    (setBool j true (fun i => b i.succ)) (fun i => setBool j.succ true b i.succ)
-                    (fun i => rest i.succ) (fun i => rest i.succ)
-                    (fun l => by simp [setBool]) (fun _ => rfl)
-                  rw [← hcon, compEnd_cast_right, castEnd_trans, castEnd_trans, castEnd_trans]
-              · simp [hj, compEnd_zero_right, castEnd_zero, zsmulEnd_zero]
-    · -- Case b 0 = false
-      have hb' : b 0 = false := Bool.eq_false_iff.mpr hb
-      have hfc : falseCount b = 1 + falseCount (fun i => b i.succ) := by simp [falseCount, hb']
-      simp only [splitActAux]; rw [dif_neg hb, castEnd_trans]
-      rw [diffEnd_splitActAux h₂ (n := n) (a + 1) (snocTuple p (rest 0)) (fun i => b i.succ) (fun i => rest i.succ) (by omega)]
-      -- Split diffSplitAuxPrefix (a + 1) into diffSplitAuxPrefix a + last term (j = 0 of body)
-      have hsplit_pref : diffSplitAuxPrefix h₂ (a + 1) (snocTuple p (rest 0)) (fun i => b i.succ) (fun i => rest i.succ) (by omega) =
-          addEnd (diffSplitAuxPrefix h₂ a p b rest hm)
-            (zsmulEnd (signPow a)
-              (subEnd
-                (castEnd (by omega : a + falseCount (fun i => b i.succ) = m)
-                  (splitActAux h₂ a (mergeTuple ⟨a, by omega⟩ (snocTuple p (rest 0))) (fun i => b i.succ) (fun i => rest i.succ)))
-                (castEnd (by omega : a + (0 + falseCount (fun i => b i.succ)) = m)
-                  (compEnd (h₂.act a p)
-                    (splitActAux h₂ 0 (fun _ => rest 0) (fun i => b i.succ) (fun i => rest i.succ)))))) := by
-        cases a with
-        | zero =>
-          simp only [diffSplitAuxPrefix, sumFinEnd, addEnd_zero_right, addEnd_zero_left]
-          congr 1; congr 1
-          have h0 : (0 : Fin 1) = ⟨0, by omega⟩ := rfl
-          rw [h0, leftTuple_snocTuple_last, rightTuple_snocTuple_last]; rfl
-        | succ a' =>
-          simp only [diffSplitAuxPrefix]
-          rw [sumFinEnd_append (a' + 1) 1]
-          congr 1
-          · apply sumFinEnd_congr; intro i
-            congr 1; congr 1
-            · rw [splitActAux_succ_false h₂ a' (mergeTuple i p) b rest hb', castEnd_trans]
-              have hcs : (⟨i.1, by omega⟩ : Fin (a' + 2)) = i.castSucc := rfl
-              rw [hcs, mergeTuple_snocTuple_lt]
-            · rw [splitActAux_succ_false h₂ (a' - i.1) (rightTuple i p) b rest hb', compEnd_cast_right, castEnd_trans]
-              have hcs : (⟨i.1, by omega⟩ : Fin (a' + 2)) = i.castSucc := rfl
-              rw [hcs, leftTuple_snocTuple_lt, rightTuple_snocTuple_lt]
-              have hrc : ∀ (c₁ c₂ : Nat) (hc : c₁ = c₂) (q : Fin (c₁ + 1) → G),
-                  castEnd (by omega : c₂ + falseCount (fun i => b i.succ) = c₁ + falseCount (fun i => b i.succ))
-                    (splitActAux h₂ c₂ (castTuple (by omega) q) (fun i => b i.succ) (fun i => rest i.succ)) =
-                  splitActAux h₂ c₁ q (fun i => b i.succ) (fun i => rest i.succ) := by
-                intro c₁ c₂ hc q; subst hc; rfl
-              rw [← hrc (a' - i.1 + 1) (a' + 1 - i.1) (by omega) (snocTuple (rightTuple i p) (rest 0)),
-                compEnd_cast_right, castEnd_trans]; rfl
-          · simp only [sumFinEnd, addEnd_zero_right, Fin.val_zero, Nat.add_zero]
-            congr 1; congr 1
-            rw [leftTuple_snocTuple_last, rightTuple_snocTuple_last]
-            have h0 : a' + 1 - (a' + 1) = 0 := Nat.sub_self _
-            have hrc : ∀ (c : Nat) (hc : c = 0) (q : Fin (c + 1) → G),
-                splitActAux h₂ c q (fun i => b i.succ) (fun i => rest i.succ) =
-                castEnd (by omega : 0 + falseCount (fun i => b i.succ) = c + falseCount (fun i => b i.succ))
-                  (splitActAux h₂ 0 (castTuple (by omega) q) (fun i => b i.succ) (fun i => rest i.succ)) := by
-              intro c hc q; subst hc; rfl
-            rw [hrc (a' + 1 - (a' + 1)) h0 (fun _ => rest 0), compEnd_cast_right, castEnd_trans]
-            rfl
-      rw [hsplit_pref, addEnd_assoc]
-      congr 1
-      -- Now match (last term + body of tail) with (diffSplitAuxBody of full)
-      rw [diffSplitAuxBody_succ h₂ a p b rest hm]
-      simp only [sumFinEnd, hb', ↓reduceDIte]
-      congr 1
-      · simp only [prefixFalseAt_zero, Nat.add_zero]
-        congr 1; congr 1
-        have hcon := splitActAux_congr h₂ rfl a (mergeTuple ⟨a, by omega⟩ (snocTuple p (rest 0)))
-          (fun i => b i.succ) (removeBool (0 : Fin (n + 1)) b)
-          (fun i => rest i.succ) (mergeRestAt (0 : Fin (n + 1)) a p rest).2
-          (fun l => by rw [removeBool_zero])
-          (fun l => by rw [mergeRestAt_zero]; rfl)
-        have hp_eq : mergeTuple ⟨a, by omega⟩ (snocTuple p (rest 0)) = (mergeRestAt (0 : Fin (n + 1)) a p rest).1 := by
-          rw [mergeTuple_snocTuple_last, mergeRestAt_zero]
-        rw [← hp_eq, ← hcon, castEnd_trans]
-      · cases n with
-        | zero => simp [diffSplitAuxBody_zero, sumFinEnd]
-        | succ n' =>
-          rw [diffSplitAuxBody_succ]
-          apply sumFinEnd_congr; intro j
-          by_cases hj : b j.succ = false
-          · simp only [hj, ↓reduceDIte, prefixFalseAt_succ, hb', Bool.false_eq_true, ↓reduceIte]
-            have hsg : a + 1 + prefixFalseAt j (fun i => b i.succ) = a + (1 + prefixFalseAt j (fun i => b i.succ)) := by omega
-            rw [hsg]; congr 1; congr 1
-            · have hrem0 : removeBool j.succ b 0 = false := by rw [removeBool_succ, Fin.cons_zero]; exact hb'
-              rw [splitActAux_succ_false h₂ a _ _ _ hrem0, castEnd_trans]
-              have hmr := mergeRestAt_succ_snoc j p rest
-              rcases hmr with ⟨h1, h2⟩
-              rw [h1]
-              have hcon := splitActAux_congr h₂ rfl (a + 1)
-                (snocTuple (mergeRestAt j.succ a p rest).1 ((mergeRestAt j.succ a p rest).2 (0 : Fin (n' + 1))))
-                (removeBool j (fun i => b i.succ)) (fun i => removeBool j.succ b i.succ)
-                (mergeRestAt j (a + 1) (snocTuple p (rest 0)) (fun i => rest i.succ)).2
-                (fun i => (mergeRestAt j.succ a p rest).2 i.succ)
-                (fun l => by rw [removeBool_succ, Fin.cons_succ])
-                (fun l => h2 l)
-              rw [← hcon, castEnd_trans]; rfl
-            · have hset0 : setBool j.succ true b 0 = false := by
-                simp [setBool, (Fin.succ_ne_zero j).symm, hb']
-              rw [splitActAux_succ_false h₂ a p _ rest hset0, castEnd_trans]
-              have hcon := splitActAux_congr h₂ rfl (a + 1) (snocTuple p (rest 0))
-                (setBool j true (fun i => b i.succ)) (fun i => setBool j.succ true b i.succ)
-                (fun i => rest i.succ) (fun i => rest i.succ)
-                (fun l => by simp [setBool]) (fun _ => rfl)
-              rw [← hcon, castEnd_trans]
-          · simp [hj]
-
-private theorem diffEnd_splitAct {k G : Type} [CommRing k] [Group G] {C₂ : NonNegChainComplex k}
-    (h₂ : HomotopyCoherentAction k G C₂) {n m : Nat} (b : Fin (n + 1) → Bool) (g : Fin (n + 2) → G)
-    (hm : falseCount b = m + 1) :
-    diffEnd (castEnd hm (splitAct h₂ b g)) =
-      sumFinEnd (n + 1) (fun j =>
-        if hj : b j = false then
-          have hfc_rem : falseCount (removeBool j b) = m := by
-            have h1 := falseCount_insertBool_false j (removeBool j b)
-            rw [insertBool_removeBool j false b hj] at h1; omega
-          have hfc_set : falseCount (setBool j true b) = m := by
-            have h1 := falseCount_insertBool_false j (removeBool j b)
-            have h2 := falseCount_insertBool_true j (removeBool j b)
-            have heq := insertBool_removeBool j false b hj
-            rw [← heq, setBool_insertBool]; omega
-          zsmulEnd (signPow (prefixFalseAt j b))
-            (subEnd
-              (castEnd hfc_rem (splitAct h₂ (removeBool j b) (mergeTuple j g)))
-              (castEnd hfc_set (splitAct h₂ (setBool j true b) g)))
-        else zeroEnd C₂ m) := by
-  simp only [splitAct, castEnd_trans]
-  rw [diffEnd_splitActAux h₂ 0 (fun _ => g 0) b (fun i => g i.succ) (by omega)]
-  rw [diffSplitAuxBody_succ]
-  simp only [diffSplitAuxPrefix, addEnd_zero_left]
-  apply sumFinEnd_congr; intro j
-  by_cases hj : b j = false
-  · simp only [hj, ↓reduceDIte, Nat.zero_add]
-    congr 1; congr 1
-    have hpair :
-        (mergeRestAt j 0 (fun _ => g 0) (fun i => g i.succ)).1 = (fun _ => mergeTuple j g 0) ∧
-        (mergeRestAt j 0 (fun _ => g 0) (fun i => g i.succ)).2 = (fun i => mergeTuple j g i.succ) := by
-      refine Fin.cases ?_ (fun j' => ?_) j
-      · constructor
-        · funext l; rw [mergeRestAt_zero]; simp [mergeTuple]
-        · funext i; rw [mergeRestAt_zero]; simp [mergeTuple]
-      · constructor
-        · funext l; rw [mergeRestAt_succ]; simp [mergeTuple]
-        · funext i
-          rw [mergeRestAt_succ]
-          simp only [mergeTuple, Fin.val_succ]
-          by_cases hlt : i.1 < j'.1
-          · have h1 : i.1 + 1 < j'.1 + 1 := by omega
-            simp [hlt, h1]
-          · by_cases heq : i.1 = j'.1
-            · simp [heq]
-            · have h1 : ¬(i.1 + 1 < j'.1 + 1) := by omega
-              simp [hlt, heq, h1]
-    rw [hpair.1, hpair.2]; rfl
-  · simp [hj]
-
--- Normalization of splitActAux / splitAct
-private theorem splitActAux_eq_zero_of_prefix_one {k G : Type} [CommRing k] [Group G]
-    {C₂ : NonNegChainComplex k} (h₂ : HomotopyCoherentAction k G C₂) (hn₂ : IsNormalizedHCA h₂) :
-    ∀ {n : Nat} (a : Nat) (p : Fin (a + 2) → G) (b : Fin n → Bool) (rest : Fin n → G),
-      (∃ i, p i = 1) →
-      splitActAux h₂ (a + 1) p b rest = zeroEnd C₂ ((a + 1) + falseCount b)
-  | 0, a, p, _, _, hex => by
-    rw [splitActAux_zero, hn₂.2 a p hex]; rfl
-  | n + 1, a, p, b, rest, hex => by
-    simp only [splitActAux]
-    split_ifs with hb
-    · rw [hn₂.2 a p hex, compEnd_zero_left, castEnd_zero]
-    · rw [splitActAux_eq_zero_of_prefix_one h₂ hn₂ (a + 1) (snocTuple p (rest 0))
-        (fun i => b i.succ) (fun i => rest i.succ)
-        (let ⟨i, hi⟩ := hex; ⟨⟨i.1, by omega⟩, by simp [snocTuple, i.2, hi]⟩), castEnd_zero]
-
-private theorem splitActAux_eq_zero_of_adj_false {k G : Type} [CommRing k] [Group G]
-    {C₂ : NonNegChainComplex k} (h₂ : HomotopyCoherentAction k G C₂) (hn₂ : IsNormalizedHCA h₂) :
-    ∀ {n : Nat} (a : Nat) (p : Fin (a + 1) → G) (b : Fin n → Bool) (rest : Fin n → G),
-      ((∃ i : Fin n, rest i = 1 ∧ (b i = false ∨ (∃ h : i.1 + 1 < n, b ⟨i.1 + 1, h⟩ = false))) ∨
-       (∃ h : 0 < n, p ⟨a, by omega⟩ = 1 ∧ b ⟨0, h⟩ = false)) →
-      splitActAux h₂ a p b rest = zeroEnd C₂ (a + falseCount b)
-  | 0, _, _, _, _, hcond => by
-    rcases hcond with ⟨i, _⟩ | ⟨h, _⟩
-    · exact Fin.elim0 i
-    · omega
-  | n + 1, a, p, b, rest, hcond => by
-    simp only [splitActAux]
-    split_ifs with hb
-    · -- b 0 = true, so second disjunct is impossible and i = 0 with b 0 = false is impossible
-      have hcond' : (∃ i : Fin n, rest i.succ = 1 ∧
-            (b i.succ = false ∨ (∃ h : i.1 + 1 < n, b (⟨i.1 + 1, h⟩ : Fin n).succ = false))) ∨
-          (∃ h : 0 < n, rest 0 = 1 ∧ b (⟨0, h⟩ : Fin n).succ = false) := by
-        rcases hcond with ⟨i, hi1, hbi⟩ | ⟨_, _, hb0⟩
-        · refine Fin.cases ?_ (fun i' => ?_) i hi1 hbi
-          · intro hr0 hbi0
-            rcases hbi0 with hb0 | ⟨h, hb1⟩
-            · rw [hb] at hb0; exact Bool.noConfusion hb0
-            · right; refine ⟨by omega, hr0, ?_⟩; convert hb1 using 2; exact Fin.ext (by simp)
-          · intro hri' hbi'
-            left; refine ⟨i', hri', ?_⟩
-            rcases hbi' with h1 | ⟨h, h2⟩
-            · exact Or.inl h1
-            · right; refine ⟨by simp only [Fin.val_succ] at h; omega, ?_⟩; convert h2 using 2; exact Fin.ext (by simp)
-        · have hb0' : b 0 = false := by simpa using hb0
-          rw [hb] at hb0'; exact Bool.noConfusion hb0'
-      rw [splitActAux_eq_zero_of_adj_false h₂ hn₂ 0 (fun _ => rest 0) (fun i => b i.succ) (fun i => rest i.succ) hcond',
-        compEnd_zero_right, castEnd_zero]
-    · -- b 0 = false: rest 0 enters snocTuple p (rest 0) with a + 1 ≥ 1!
-      rcases hcond with ⟨i, hi1, hbi⟩ | ⟨_, hp1, _⟩
-      · refine Fin.cases ?_ (fun i' => ?_) i hi1 hbi
-        · intro hr0 _
-          have hex : ∃ l : Fin (a + 2), snocTuple p (rest 0) l = 1 :=
-            ⟨⟨a + 1, by omega⟩, by simp [snocTuple, hr0]⟩
-          rw [splitActAux_eq_zero_of_prefix_one h₂ hn₂ a _ _ _ hex, castEnd_zero]
-        · intro hri' hbi'
-          have hcond' : (∃ l : Fin n, rest l.succ = 1 ∧
-                (b l.succ = false ∨ (∃ h : l.1 + 1 < n, b (⟨l.1 + 1, h⟩ : Fin n).succ = false))) ∨
-              (∃ h : 0 < n, snocTuple p (rest 0) ⟨a + 1, by omega⟩ = 1 ∧ b (⟨0, h⟩ : Fin n).succ = false) := by
-            left; refine ⟨i', hri', ?_⟩
-            rcases hbi' with h1 | ⟨h, h2⟩
-            · exact Or.inl h1
-            · right; refine ⟨by simp only [Fin.val_succ] at h; omega, ?_⟩; convert h2 using 2; exact Fin.ext (by simp)
-          rw [splitActAux_eq_zero_of_adj_false h₂ hn₂ (a + 1) (snocTuple p (rest 0))
-            (fun i => b i.succ) (fun i => rest i.succ) hcond', castEnd_zero]
-      · have hex : ∃ l : Fin (a + 2), snocTuple p (rest 0) l = 1 :=
-          ⟨⟨a, by omega⟩, by simp [snocTuple, hp1]⟩
-        rw [splitActAux_eq_zero_of_prefix_one h₂ hn₂ a _ _ _ hex, castEnd_zero]
-
-private theorem splitAct_eq_zero_of_adj_false {k G : Type} [CommRing k] [Group G]
-    {C₂ : NonNegChainComplex k} (h₂ : HomotopyCoherentAction k G C₂) (hn₂ : IsNormalizedHCA h₂)
-    {n : Nat} (b : Fin n → Bool) (g : Fin (n + 1) → G) (j : Fin (n + 1))
-    (hj : g j = 1)
-    (hadj : (∃ h : 0 < j.1, b ⟨j.1 - 1, by omega⟩ = false) ∨ (∃ h : j.1 < n, b ⟨j.1, h⟩ = false)) :
-    splitAct h₂ b g = zeroEnd C₂ (falseCount b) := by
-  simp only [splitAct]
-  have hcond : (∃ i : Fin n, g i.succ = 1 ∧ (b i = false ∨ (∃ h : i.1 + 1 < n, b ⟨i.1 + 1, h⟩ = false))) ∨
-      (∃ h : 0 < n, g 0 = 1 ∧ b ⟨0, h⟩ = false) := by
-    cases hjv : j.1 with
-    | zero =>
-      have hj0 : j = 0 := Fin.ext hjv; subst hj0
-      rcases hadj with ⟨h, _⟩ | ⟨h, hb0⟩
-      · omega
-      · right; exact ⟨h, hj, hb0⟩
-    | succ j' =>
-      left; refine ⟨⟨j', by omega⟩, by convert hj using 2; exact Fin.ext (by simp [hjv]), ?_⟩
-      rcases hadj with ⟨_, hbf⟩ | ⟨h, hbf⟩
-      · left; convert hbf using 2; apply Fin.ext; simp [hjv]
-      · right; refine ⟨by show j' + 1 < n; omega, ?_⟩; convert hbf using 2; apply Fin.ext; simp [hjv]
-  rw [splitActAux_eq_zero_of_adj_false h₂ hn₂ 0 (fun _ => g 0) b (fun i => g i.succ) hcond, castEnd_zero]
-
--- ============================================================
--- Part 4: Tensor Product Homotopy Coherent Action (Serre Diagonal)
--- ============================================================
-
-private def tensorTerm {k G : Type} [CommRing k] [Group G] {C₁ C₂ : NonNegChainComplex k}
-    (h₁ : HomotopyCoherentAction k G C₁) (h₂ : HomotopyCoherentAction k G C₂)
-    {n : Nat} (b : Fin n → Bool) (g : Fin (n + 1) → G) :
-    EndMap (tensorComplex C₁ C₂) n :=
-  zsmulEnd (signPow (invCount b))
-    (castEnd (trueCount_add_falseCount b)
-      (tensorEndMap (h₁.act (trueCount b) (mergeByMask b g)) (splitAct h₂ b g)))
-
-private def tensorAct {k G : Type} [CommRing k] [Group G] {C₁ C₂ : NonNegChainComplex k}
-    (h₁ : HomotopyCoherentAction k G C₁) (h₂ : HomotopyCoherentAction k G C₂)
-    (n : Nat) (g : Fin (n + 1) → G) : EndMap (tensorComplex C₁ C₂) n :=
-  sumBoolVec n (fun b => tensorTerm h₁ h₂ b g)
-
-private theorem hca_act_congr {k G : Type} [CommRing k] [Group G] {C : NonNegChainComplex k}
-    (h : HomotopyCoherentAction k G C) {r₁ r₂ : Nat} (hr : r₁ = r₂)
-    (g₁ : Fin (r₁ + 1) → G) (g₂ : Fin (r₂ + 1) → G)
-    (hg : ∀ i : Fin (r₁ + 1), g₁ i = g₂ ⟨i.1, by omega⟩) :
-    castEnd hr (h.act r₁ g₁) = h.act r₂ g₂ := by
-  subst hr
-  have : g₁ = g₂ := funext hg
-  subst this
-  rfl
-
-private theorem tensorAct_zero {k G : Type} [CommRing k] [Group G] {C₁ C₂ : NonNegChainComplex k}
-    (h₁ : HomotopyCoherentAction k G C₁) (h₂ : HomotopyCoherentAction k G C₂)
-    (g : Fin 1 → G) :
-    tensorAct h₁ h₂ 0 g = tensorEndMap (h₁.act 0 g) (h₂.act 0 g) := by
-  simp only [tensorAct, sumBoolVec, tensorTerm, invCount, signPow_zero, zsmulEnd_one,
-    trueCount, mergeByMask, splitAct, splitActAux_zero]
-  have h1 : (fun _ : Fin 1 => g 0) = g := by funext i; congr 1; exact Fin.ext (by omega)
-  rw [h1]; rfl
-
-private theorem tensorAct_one {k G : Type} [CommRing k] [Group G] {C₁ C₂ : NonNegChainComplex k}
-    (h₁ : HomotopyCoherentAction k G C₁) (h₂ : HomotopyCoherentAction k G C₂)
-    (g : Fin 2 → G) :
-    tensorAct h₁ h₂ 1 g =
-      addEnd
-        (castEnd (by omega : 1 + (0 + 0) = 1)
-          (tensorEndMap (h₁.act 1 g)
-            (compEnd (h₂.act 0 (leftTuple 0 g)) (h₂.act 0 (rightTuple 0 g)))))
-        (castEnd (by omega : 0 + 1 = 1)
-          (tensorEndMap (h₁.act 0 (mergeTuple 0 g)) (h₂.act 1 g))) := by
-  simp only [tensorAct, sumBoolVec, tensorTerm]
-  congr 1
-  · have htc : trueCount (Fin.cons true (fun i => Fin.elim0 i)) = 1 := rfl
-    have hinv : invCount (Fin.cons true (fun i => Fin.elim0 i)) = 0 := rfl
-    have hfc : falseCount (Fin.cons true (fun i => Fin.elim0 i)) = 0 := rfl
-    rw [hinv, signPow_zero, zsmulEnd_one]
-    have hL : castEnd htc (h₁.act (trueCount (Fin.cons true (fun i => Fin.elim0 i)))
-        (mergeByMask (Fin.cons true (fun i => Fin.elim0 i)) g)) = h₁.act 1 g := by
-      apply hca_act_congr h₁ htc
-      intro j
-      simp only [mergeByMask, Fin.cons_zero, ↓reduceDIte]
-      refine Fin.cases rfl (fun l => ?_) (⟨j.1, by exact j.2⟩ : Fin 2)
-      have hl : l = 0 := Fin.ext (by omega); subst hl; rfl
-    have hR : splitAct h₂ (Fin.cons true (fun i => Fin.elim0 i)) g =
-        castEnd hfc.symm (compEnd (h₂.act 0 (leftTuple 0 g)) (h₂.act 0 (rightTuple 0 g))) := by
-      simp only [splitAct]
-      rw [splitActAux_succ_true h₂ 0 _ _ _ (Fin.cons_zero _ _), splitActAux_zero, castEnd_trans]
-      have h1 : (fun _ : Fin 1 => g 0) = leftTuple 0 g := by funext i; simp [leftTuple]
-      have h2 : (fun _ : Fin 1 => g (Fin.succ 0)) = rightTuple 0 g := by funext i; simp [rightTuple]
-      rw [h1, h2]; rfl
-    have hL' : h₁.act (trueCount (Fin.cons true (fun i => Fin.elim0 i)))
-        (mergeByMask (Fin.cons true (fun i => Fin.elim0 i)) g) = castEnd htc.symm (h₁.act 1 g) := by
-      rw [← hL, castEnd_trans, castEnd_rfl]
-    rw [hL', hR, tensorEndMap_cast_left, tensorEndMap_cast_right, castEnd_trans, castEnd_trans]
-  · have htc : trueCount (Fin.cons false (fun i => Fin.elim0 i)) = 0 := rfl
-    have hinv : invCount (Fin.cons false (fun i => Fin.elim0 i)) = 0 := rfl
-    have hfc : falseCount (Fin.cons false (fun i => Fin.elim0 i)) = 1 := rfl
-    rw [hinv, signPow_zero, zsmulEnd_one]
-    have hL : castEnd htc (h₁.act (trueCount (Fin.cons false (fun i => Fin.elim0 i)))
-        (mergeByMask (Fin.cons false (fun i => Fin.elim0 i)) g)) = h₁.act 0 (mergeTuple 0 g) := by
-      apply hca_act_congr h₁ htc
-      intro j; rw [mergeByMask_succ_false _ g (Fin.cons_zero _ _)]; rfl
-    have hR : splitAct h₂ (Fin.cons false (fun i => Fin.elim0 i)) g =
-        castEnd hfc.symm (h₂.act 1 g) := by
-      simp only [splitAct]
-      rw [splitActAux_succ_false h₂ 0 _ _ _ (Fin.cons_zero _ _), splitActAux_zero]
-      have hsnoc : snocTuple (fun _ : Fin 1 => g 0) (g (Fin.succ 0)) = g := by
-        funext i; refine Fin.cases (by simp [snocTuple]) (fun l => ?_) i
-        have hl : l = 0 := Fin.ext (by omega); subst hl; simp [snocTuple]
-      rw [hsnoc]
-      exact castEnd_trans _ _ (h₂.act (0 + 1) g)
-    have hL' : h₁.act (trueCount (Fin.cons false (fun i => Fin.elim0 i)))
-        (mergeByMask (Fin.cons false (fun i => Fin.elim0 i)) g) = castEnd htc.symm (h₁.act 0 (mergeTuple 0 g)) := by
-      rw [← hL, castEnd_trans, castEnd_rfl]
-    rw [hL', hR, tensorEndMap_cast_left, tensorEndMap_cast_right, castEnd_trans, castEnd_trans]
-
-private def prefixTrueAt : ∀ {t : Nat}, Fin t → (Fin t → Bool) → Nat
-  | 1, _, _ => 0
-  | _ + 2, ⟨0, _⟩, _ => 0
-  | _ + 2, ⟨k + 1, hk⟩, u => (if u 0 then 1 else 0) + prefixTrueAt ⟨k, by omega⟩ (fun i => u i.succ)
-
-private theorem prefixTrueAt_zero {n : Nat} (u : Fin (n + 1) → Bool) :
-    prefixTrueAt (0 : Fin (n + 1)) u = 0 := by cases n <;> rfl
-
-private theorem prefixTrueAt_succ {n : Nat} (k : Fin (n + 1)) (u : Fin (n + 2) → Bool) :
-    prefixTrueAt k.succ u = (if u 0 then 1 else 0) + prefixTrueAt k (fun i => u i.succ) := rfl
-
-private theorem prefixTrueAt_lt : ∀ {t : Nat} (j : Fin t) (u : Fin t → Bool),
-    u j = true → prefixTrueAt j u < trueCount u
-  | 0, j, _, _ => Fin.elim0 j
-  | t + 1, j, u, hj => by
-    refine Fin.cases ?_ (fun j' => ?_) j hj
-    · intro hj0; rw [prefixTrueAt_zero]; simp [trueCount, hj0]
-    · intro hj'
-      cases t with
-      | zero => exact Fin.elim0 j'
-      | succ t' =>
-        rw [prefixTrueAt_succ]
-        have htc : trueCount u = (if u 0 = true then 1 else 0) + trueCount (fun i => u i.succ) := rfl
-        rw [htc]
-        have ih := prefixTrueAt_lt (t := t' + 1) j' (fun i => u i.succ) hj'
-        cases hu0 : u 0 with
-        | true => simp; omega
-        | false => simp; omega
-
-private theorem prefixTrueAt_insertBool : ∀ {n : Nat} (j : Fin (n + 1)) (v : Bool) (b : Fin n → Bool),
-    prefixTrueAt j (insertBool j v b) = prefixTrue j b
-  | 0, _, _, _ => rfl
-  | n + 1, j, v, b => by
-    refine Fin.cases ?_ (fun j' => ?_) j
-    · rw [insertBool_zero, prefixTrueAt_zero, prefixTrue_zero]
-    · rw [insertBool_succ, prefixTrueAt_succ, prefixTrue_succ, Fin.cons_zero]
-      exact congrArg _ (prefixTrueAt_insertBool (n := n) j' v (fun i => b i.succ))
-
-private theorem sumFinEnd_trueCount {k : Type} [CommRing k] {C : NonNegChainComplex k} {r : Nat} :
-    ∀ {t : Nat} (u : Fin t → Bool) (F : Fin (trueCount u) → EndMap C r),
-      sumFinEnd (trueCount u) F =
-        sumFinEnd t (fun j =>
-          if hj : u j = true then
-            F ⟨prefixTrueAt j u, prefixTrueAt_lt j u hj⟩
-          else zeroEnd C r)
-  | 0, _, _ => rfl
-  | t + 1, u, F => by
-    cases hu0 : u 0 with
-    | true =>
-      have htc : trueCount u = trueCount (fun i => u i.succ) + 1 := by simp [trueCount, hu0]; omega
-      rw [sumFinEnd_eq_of_eq htc F (fun i => F ⟨i.1, by omega⟩) (fun _ => rfl)]
-      simp only [sumFinEnd, hu0, ↓reduceDIte]
-      congr 1
-      · congr 1; apply Fin.ext; simp [prefixTrueAt_zero]
-      · rw [sumFinEnd_trueCount (t := t) (fun i => u i.succ)]
-        apply sumFinEnd_congr; intro j
-        by_cases hj : u j.succ = true
-        · simp only [hj, ↓reduceDIte]
-          cases t with
-          | zero => exact Fin.elim0 j
-          | succ t' => congr 1; apply Fin.ext; simp [prefixTrueAt_succ, hu0, Nat.add_comm]
-        · simp [hj]
-    | false =>
-      have htc : trueCount u = trueCount (fun i => u i.succ) := by simp [trueCount, hu0]
-      rw [sumFinEnd_eq_of_eq htc F (fun i => F ⟨i.1, by omega⟩) (fun _ => rfl)]
-      simp only [sumFinEnd, hu0, Bool.false_eq_true, ↓reduceDIte, addEnd_zero_left]
-      rw [sumFinEnd_trueCount (t := t) (fun i => u i.succ)]
-      apply sumFinEnd_congr; intro j
-      by_cases hj : u j.succ = true
-      · simp only [hj, ↓reduceDIte]
-        cases t with
-        | zero => exact Fin.elim0 j
-        | succ t' => congr 1; apply Fin.ext; simp [prefixTrueAt_succ, hu0]
-      · simp [hj]
-
-private theorem diffEnd_tensorTerm_leftPart {k G : Type} [CommRing k] [Group G]
-    {C₁ C₂ : NonNegChainComplex k}
-    (h₁ : HomotopyCoherentAction k G C₁) (h₂ : HomotopyCoherentAction k G C₂)
-    {n r : Nat} (b : Fin (n + 1) → Bool) (g : Fin (n + 2) → G)
-    (hr : trueCount b = r + 1) :
-    zsmulEnd (signPow (invCount b))
-      (castEnd (by have := trueCount_add_falseCount b; omega : r + falseCount b = n)
-        (tensorEndMap
-          (diffEnd (castEnd hr (h₁.act (trueCount b) (mergeByMask b g))))
-          (splitAct h₂ b g))) =
-    sumFinEnd (n + 1) (fun j =>
-      if hj : b j = true then
-        let b' := removeBool j b
-        zsmulEnd (signPow (invCount b' + j.1))
-          (subEnd
-            (castEnd (by
-              have h1 := trueCount_insertBool_false j b'
-              have h2 := falseCount_insertBool_true j b'
-              have h3 := insertBool_removeBool j true b hj
-              have h4 := trueCount_add_falseCount b'
-              rw [h3] at h2; omega)
-              (tensorEndMap
-                (h₁.act (trueCount (insertBool j false b')) (mergeByMask (insertBool j false b') g))
-                (splitAct h₂ b g)))
-            (castEnd (by
-              have h1 := trueCount_add_falseCount (takeBool j b')
-              have h2 := trueCount_add_falseCount (dropBool j b')
-              have h3 := trueCount_takeBool j b'
-              have h4 := trueCount_dropBool j b'
-              have h5 := prefixTrue_add_suffixTrue j b'
-              have h6 := trueCount_add_falseCount b'
-              have h7 := falseCount_insertBool_true j b'
-              have h8 := insertBool_removeBool j true b hj
-              rw [h8] at h7; omega)
-              (tensorEndMap
-                (compEnd
-                  (h₁.act (trueCount (takeBool j b')) (mergeByMask (takeBool j b') (leftTuple j g)))
-                  (h₁.act (trueCount (dropBool j b')) (mergeByMask (dropBool j b') (rightTuple j g))))
-                (splitAct h₂ b g))))
-      else zeroEnd (tensorComplex C₁ C₂) n) := by
-  have hact : castEnd hr (h₁.act (trueCount b) (mergeByMask b g)) =
-      h₁.act (r + 1) (castTuple (by omega) (mergeByMask b g)) :=
-    hca_act_congr h₁ hr _ _ (fun _ => rfl)
-  rw [hact, h₁.act_diff r, tensorEndMap_sumFin_left, castEnd_sumFinEnd, zsmulEnd_sumFinEnd]
-  rw [sumFinEnd_eq_of_eq hr.symm _
-    (fun i => zsmulEnd (signPow (invCount b))
-      (castEnd (by have := trueCount_add_falseCount b; omega : r + falseCount b = n)
-        (tensorEndMap
-          (zsmulEnd (signPow i.1)
-            (subEnd (h₁.act r (mergeTuple ⟨i.1, by omega⟩ (castTuple (by omega) (mergeByMask b g))))
-              (castEnd (by omega)
-                (compEnd (h₁.act i.1 (leftTuple ⟨i.1, by omega⟩ (castTuple (by omega) (mergeByMask b g))))
-                  (h₁.act (r - i.1) (rightTuple ⟨i.1, by omega⟩ (castTuple (by omega) (mergeByMask b g))))))))
-          (splitAct h₂ b g))))
-    (fun _ => rfl), sumFinEnd_trueCount]
-  apply sumFinEnd_congr; intro j
-  by_cases hj : b j = true
-  · simp only [hj, ↓reduceDIte]
-    set b' := removeBool j b
-    have hb_eq : insertBool j true b' = b := insertBool_removeBool j true b hj
-    have hpt : prefixTrueAt j b = prefixTrue j b' := by
-      rw [← hb_eq, prefixTrueAt_insertBool]
-    have hinv : invCount b = invCount b' + prefixFalse j b' := by
-      rw [← hb_eq, invCount_insertBool_true]
-    have hsg : signPow (invCount b) * signPow (prefixTrueAt j b) = signPow (invCount b' + j.1) := by
-      rw [← signPow_add, hinv, hpt]
-      have hpf := prefixTrue_add_prefixFalse j b'
-      congr 1; omega
-    simp only [tensorEndMap_zsmul_left, castEnd_zsmulEnd, zsmulEnd_zsmulEnd,
-      tensorEndMap_sub_left, castEnd_subEnd]
-    have hpt_lt : prefixTrueAt j b < r + 1 := by
-      have := prefixTrueAt_lt j b hj; omega
-    have htc_eq : trueCount (insertBool j true b') = trueCount b := congrArg trueCount hb_eq
-    have htc_b' : trueCount b' = r := by
-      have := trueCount_insertBool_true j b'; omega
-    have hmb : ∀ (t : Fin (trueCount (insertBool j true b') + 1)),
-        mergeByMask (insertBool j true b') g t =
-        mergeByMask b g ⟨t.1, by have := t.2; omega⟩ := by
-      intro t
-      exact mergeByMask_congr rfl (insertBool j true b') b g g (fun l => congrFun hb_eq l) (fun _ => rfl) t
-    rw [hsg]; congr 1; congr 1
-    · have hmt : mergeTuple ⟨prefixTrueAt j b, hpt_lt⟩ (castTuple (by omega) (mergeByMask b g)) =
-          castTuple (by rw [trueCount_insertBool_false]; omega)
-            (mergeByMask (insertBool j false b') g) := by
-        have h1 := mergeTuple_mergeByMask_insertBool_true j b' g
-        funext l
-        have h1l := congrFun h1 ⟨l.1, by omega⟩
-        simp only [castTuple, mergeTuple] at h1l ⊢
-        simp only [hpt]
-        split_ifs at h1l ⊢ <;> simp only [hmb] at h1l <;> exact h1l
-      rw [hmt]
-      have ha1 := hca_act_congr h₁ (by rw [trueCount_insertBool_false]; exact htc_b' :
-          trueCount (insertBool j false b') = r)
-        (mergeByMask (insertBool j false b') g)
-        (castTuple (by rw [trueCount_insertBool_false]; omega)
-          (mergeByMask (insertBool j false b') g))
-        (fun _ => rfl)
-      rw [← ha1, tensorEndMap_cast_left, castEnd_trans]
-    · have hlt : leftTuple ⟨prefixTrueAt j b, hpt_lt⟩ (castTuple (by omega) (mergeByMask b g)) =
-          castTuple (by rw [trueCount_takeBool]; simp only [hpt]) (mergeByMask (takeBool j b') (leftTuple j g)) := by
-        have h1 := leftTuple_mergeByMask_insertBool_true j b' g
-        funext l
-        have hl2 : l.1 < prefixTrueAt j b + 1 := l.2
-        have h1l := congrFun h1 ⟨l.1, by show l.1 < prefixTrue j b' + 1; omega⟩
-        simp only [castTuple, leftTuple] at h1l ⊢
-        rw [← hmb ⟨l.1, by rw [htc_eq]; omega⟩]; exact h1l
-      have hrt : rightTuple ⟨prefixTrueAt j b, hpt_lt⟩ (castTuple (by omega) (mergeByMask b g)) =
-          castTuple (by rw [trueCount_dropBool]; simp only [hpt]; have := prefixTrue_add_suffixTrue j b'; omega)
-            (mergeByMask (dropBool j b') (rightTuple j g)) := by
-        have h1 := rightTuple_mergeByMask_insertBool_true j b' g
-        funext l
-        have hl2 : l.1 < r - prefixTrueAt j b + 1 := l.2
-        have h1l := congrFun h1 ⟨l.1, by show l.1 < trueCount b' - prefixTrue j b' + 1; omega⟩
-        simp only [castTuple, rightTuple] at h1l ⊢
-        rw [← hmb ⟨prefixTrueAt j b + 1 + l.1, by rw [htc_eq]; omega⟩]
-        convert h1l using 2; apply Fin.ext; simp [hpt]
-      rw [hlt, hrt]
-      have haL := hca_act_congr h₁ (by rw [trueCount_takeBool, hpt] : trueCount (takeBool j b') = prefixTrueAt j b)
-        (mergeByMask (takeBool j b') (leftTuple j g))
-        (castTuple (by rw [trueCount_takeBool, hpt]) (mergeByMask (takeBool j b') (leftTuple j g)))
-        (fun _ => rfl)
-      have haR := hca_act_congr h₁ (by rw [trueCount_dropBool, hpt]; rw [← hb_eq, trueCount_insertBool_true] at hr; have := prefixTrue_add_suffixTrue j b'; omega :
-          trueCount (dropBool j b') = r - prefixTrueAt j b)
-        (mergeByMask (dropBool j b') (rightTuple j g))
-        (castTuple (by rw [trueCount_dropBool, hpt]; rw [← hb_eq, trueCount_insertBool_true] at hr; have := prefixTrue_add_suffixTrue j b'; omega)
-          (mergeByMask (dropBool j b') (rightTuple j g)))
-        (fun _ => rfl)
-      rw [← haL, ← haR, compEnd_cast_left, compEnd_cast_right, castEnd_trans, tensorEndMap_cast_left, castEnd_trans, tensorEndMap_cast_left, castEnd_trans]
-  · simp [hj]
-
-private theorem diffEnd_tensorTerm_rightPart {k G : Type} [CommRing k] [Group G]
-    {C₁ C₂ : NonNegChainComplex k}
-    (h₁ : HomotopyCoherentAction k G C₁) (h₂ : HomotopyCoherentAction k G C₂)
-    {n s : Nat} (b : Fin (n + 1) → Bool) (g : Fin (n + 2) → G)
-    (hs : falseCount b = s + 1) :
-    zsmulEnd (signPow (invCount b) * signPow (trueCount b))
-      (castEnd (by have := trueCount_add_falseCount b; omega : trueCount b + s = n)
-        (tensorEndMap
-          (h₁.act (trueCount b) (mergeByMask b g))
-          (diffEnd (castEnd hs (splitAct h₂ b g))))) =
-    sumFinEnd (n + 1) (fun j =>
-      if _hj : b j = false then
-        let b' := removeBool j b
-        zsmulEnd (signPow (invCount b' + j.1))
-          (subEnd
-            (castEnd (trueCount_add_falseCount b')
-              (tensorEndMap
-                (h₁.act (trueCount b') (mergeByMask b' (mergeTuple j g)))
-                (splitAct h₂ b' (mergeTuple j g))))
-            (castEnd (by
-              have h1 := trueCount_insertBool_false j b'
-              have h2 := falseCount_insertBool_true j b'
-              have h3 := trueCount_add_falseCount b'
-              omega)
-              (tensorEndMap
-                (h₁.act (trueCount (insertBool j false b')) (mergeByMask (insertBool j false b') g))
-                (splitAct h₂ (insertBool j true b') g))))
-      else zeroEnd (tensorComplex C₁ C₂) n) := by
-  rw [diffEnd_splitAct h₂ b g hs, tensorEndMap_sumFin_right, castEnd_sumFinEnd, zsmulEnd_sumFinEnd]
-  apply sumFinEnd_congr; intro j
-  by_cases hj : b j = false
-  · simp only [hj, ↓reduceDIte]
-    set b' := removeBool j b
-    have hb_eq : insertBool j false b' = b := insertBool_removeBool j false b hj
-    have hpf : prefixFalseAt j b = prefixFalse j b' := by
-      rw [← hb_eq, prefixFalseAt_insertBool]
-    have hinv : invCount b = invCount b' + suffixTrue j b' := by
-      rw [← hb_eq, invCount_insertBool_false]
-    have htc : trueCount b = trueCount b' := by
-      rw [← hb_eq, trueCount_insertBool_false]
-    have hsg : (signPow (invCount b) * signPow (trueCount b)) * signPow (prefixFalseAt j b) =
-        signPow (invCount b' + j.1) := by
-      rw [← signPow_add, ← signPow_add, hinv, htc, hpf]
-      apply signPow_mod_two
-      have h1 := prefixTrue_add_suffixTrue j b'
-      have h2 := prefixTrue_add_prefixFalse j b'
-      omega
-    simp only [tensorEndMap_zsmul_right, castEnd_zsmulEnd, zsmulEnd_zsmulEnd,
-      tensorEndMap_sub_right, castEnd_subEnd]
-    rw [hsg]; congr 1; congr 1
-    · have hmb_ins := mergeByMask_insertBool_false j b' g
-      have ha1 := hca_act_congr h₁ htc.symm (mergeByMask b' (mergeTuple j g)) (mergeByMask b g)
-        (fun i => by
-          have h1 := congrFun hmb_ins ⟨i.1, by rw [trueCount_insertBool_false]; exact i.2⟩
-          simp only [castTuple] at h1
-          rw [← h1]
-          exact mergeByMask_congr rfl (insertBool j false b') b g g (fun l => congrFun hb_eq l) (fun _ => rfl) _)
-      rw [← ha1, tensorEndMap_cast_left, tensorEndMap_cast_right, castEnd_trans, castEnd_trans]
-    · have hset : setBool j true b = insertBool j true b' := by
-        rw [← hb_eq, setBool_insertBool]
-      have ha1 := hca_act_congr h₁ (by rw [hb_eq] : trueCount (insertBool j false b') = trueCount b)
-        (mergeByMask (insertBool j false b') g) (mergeByMask b g)
-        (fun i => mergeByMask_congr rfl (insertBool j false b') b g g (fun l => congrFun hb_eq l) (fun _ => rfl) i)
-      have hr1 := splitAct_congr h₂ rfl (insertBool j true b') (setBool j true b) g g
-        (fun l => (congrFun hset l).symm) (fun _ => rfl)
-      rw [← ha1, ← hr1, castEnd_trans, tensorEndMap_cast_left, tensorEndMap_cast_right, castEnd_trans, castEnd_trans]
-  · simp [hj, tensorEndMap_zero_right, castEnd_zero, zsmulEnd_zero]
-
-private theorem diffEnd_tensorTerm {k G : Type} [CommRing k] [Group G] {C₁ C₂ : NonNegChainComplex k}
-    (h₁ : HomotopyCoherentAction k G C₁) (h₂ : HomotopyCoherentAction k G C₂)
-    {n : Nat} (b : Fin (n + 1) → Bool) (g : Fin (n + 2) → G) :
-    diffEnd (tensorTerm h₁ h₂ b g) =
-      addEnd
-        (sumFinEnd (n + 1) (fun j =>
-          if hj : b j = true then
-            let b' := removeBool j b
-            zsmulEnd (signPow (invCount b' + j.1))
-              (subEnd
-                (castEnd (by
-                  have h1 := trueCount_insertBool_false j b'
-                  have h2 := falseCount_insertBool_true j b'
-                  have h3 := insertBool_removeBool j true b hj
-                  have h4 := trueCount_add_falseCount b'
-                  rw [h3] at h2; omega)
-                  (tensorEndMap
-                    (h₁.act (trueCount (insertBool j false b')) (mergeByMask (insertBool j false b') g))
-                    (splitAct h₂ b g)))
-                (castEnd (by
-                  have h1 := trueCount_add_falseCount (takeBool j b')
-                  have h2 := trueCount_add_falseCount (dropBool j b')
-                  have h3 := trueCount_takeBool j b'
-                  have h4 := trueCount_dropBool j b'
-                  have h5 := prefixTrue_add_suffixTrue j b'
-                  have h6 := trueCount_add_falseCount b'
-                  have h7 := falseCount_insertBool_true j b'
-                  have h8 := insertBool_removeBool j true b hj
-                  rw [h8] at h7; omega)
-                  (tensorEndMap
-                    (compEnd
-                      (h₁.act (trueCount (takeBool j b')) (mergeByMask (takeBool j b') (leftTuple j g)))
-                      (h₁.act (trueCount (dropBool j b')) (mergeByMask (dropBool j b') (rightTuple j g))))
-                    (splitAct h₂ b g))))
-          else zeroEnd (tensorComplex C₁ C₂) n))
-        (sumFinEnd (n + 1) (fun j =>
-          if _hj : b j = false then
-            let b' := removeBool j b
-            zsmulEnd (signPow (invCount b' + j.1))
-              (subEnd
-                (castEnd (trueCount_add_falseCount b')
-                  (tensorEndMap
-                    (h₁.act (trueCount b') (mergeByMask b' (mergeTuple j g)))
-                    (splitAct h₂ b' (mergeTuple j g))))
-                (castEnd (by
-                  have h1 := trueCount_insertBool_false j b'
-                  have h2 := falseCount_insertBool_true j b'
-                  have h3 := trueCount_add_falseCount b'
-                  omega)
-                  (tensorEndMap
-                    (h₁.act (trueCount (insertBool j false b')) (mergeByMask (insertBool j false b') g))
-                    (splitAct h₂ (insertBool j true b') g))))
-          else zeroEnd (tensorComplex C₁ C₂) n)) := by
-  simp only [tensorTerm, diffEnd_zsmulEnd]
-  have hsum := trueCount_add_falseCount b
-  rcases Nat.eq_zero_or_eq_succ_pred (trueCount b) with htc | htc
-  ·
-    have hfc : falseCount b = n + 1 := by omega
-    have hrew : castEnd hsum (tensorEndMap (h₁.act (trueCount b) (mergeByMask b g)) (splitAct h₂ b g)) =
-        castEnd (Nat.zero_add (n + 1))
-          (tensorEndMap
-            (castEnd htc (h₁.act (trueCount b) (mergeByMask b g)))
-            (castEnd hfc (splitAct h₂ b g))) := by
-      rw [tensorEndMap_cast_left, tensorEndMap_cast_right, castEnd_trans, castEnd_trans]
-    have hcm1 : IsChainMap (castEnd htc (h₁.act (trueCount b) (mergeByMask b g))) := by
-      have heq := hca_act_congr h₁ htc (mergeByMask b g) (castTuple (congrArg (· + 1) htc) (mergeByMask b g)) (fun _ => rfl)
-      rw [heq]; exact h₁.act_zero_chainMap _
-    rw [hrew, diffEnd_tensorEndMap_zero_left _ hcm1]
-    have hall : ∀ j : Fin (n + 1), b j ≠ true := by
-      intro j hj; have := prefixTrueAt_lt j b hj; omega
-    have hL0 : ∀ (F : (j : Fin (n + 1)) → b j = true → EndMap (tensorComplex C₁ C₂) n),
-        sumFinEnd (n + 1) (fun j => if hj : b j = true then F j hj else zeroEnd (tensorComplex C₁ C₂) n) =
-        zeroEnd (tensorComplex C₁ C₂) n := fun F => by
-      rw [sumFinEnd_congr (fun j => dif_neg (hall j)), sumFinEnd_zero]
-    rw [hL0, addEnd_zero_left]
-    rw [← diffEnd_tensorTerm_rightPart h₁ h₂ b g hfc]
-    simp only [htc, signPow_zero, mul_one]
-    rw [tensorEndMap_cast_left, castEnd_trans]
-  · obtain ⟨r, htc⟩ : ∃ r, trueCount b = r + 1 := ⟨trueCount b - 1, htc⟩
-    rcases Nat.eq_zero_or_eq_succ_pred (falseCount b) with hfc | hfc
-    ·
-      have hr : r = n := by omega
-      subst r
-      have hrew : castEnd hsum (tensorEndMap (h₁.act (trueCount b) (mergeByMask b g)) (splitAct h₂ b g)) =
-          castEnd (Nat.add_zero (n + 1))
-            (tensorEndMap
-              (castEnd htc (h₁.act (trueCount b) (mergeByMask b g)))
-              (castEnd hfc (splitAct h₂ b g))) := by
-        rw [tensorEndMap_cast_left, tensorEndMap_cast_right, castEnd_trans, castEnd_trans]
-      rw [hrew, diffEnd_tensorEndMap_zero_right _ _ (splitAct_isChainMap h₂ b g hfc)]
-      have hall : ∀ j : Fin (n + 1), b j ≠ false := by
-        intro j hj
-        have h1 := falseCount_insertBool_false j (removeBool j b)
-        rw [insertBool_removeBool j false b hj] at h1; omega
-      have hR0 : ∀ (F : (j : Fin (n + 1)) → b j = false → EndMap (tensorComplex C₁ C₂) n),
-          sumFinEnd (n + 1) (fun j => if hj : b j = false then F j hj else zeroEnd (tensorComplex C₁ C₂) n) =
-          zeroEnd (tensorComplex C₁ C₂) n := fun F => by
-        rw [sumFinEnd_congr (fun j => dif_neg (hall j)), sumFinEnd_zero]
-      rw [hR0, addEnd_zero_right]
-      rw [← diffEnd_tensorTerm_leftPart h₁ h₂ b g htc]
-      rw [tensorEndMap_cast_right, castEnd_trans]
-    · obtain ⟨s, hfc⟩ : ∃ s, falseCount b = s + 1 := ⟨falseCount b - 1, hfc⟩
-      have hrew : castEnd hsum (tensorEndMap (h₁.act (trueCount b) (mergeByMask b g)) (splitAct h₂ b g)) =
-          castEnd (by omega : (r + s + 1) + 1 = n + 1)
-            (castEnd (by omega : (r + 1) + (s + 1) = (r + s + 1) + 1)
-              (tensorEndMap
-                (castEnd htc (h₁.act (trueCount b) (mergeByMask b g)))
-                (castEnd hfc (splitAct h₂ b g)))) := by
-        rw [tensorEndMap_cast_left, tensorEndMap_cast_right, castEnd_trans, castEnd_trans, castEnd_trans]
-      rw [hrew, diffEnd_castEnd, diffEnd_tensorEndMap_succ, castEnd_addEnd, castEnd_zsmulEnd,
-        zsmulEnd_addEnd, zsmulEnd_zsmulEnd]
-      congr 1
-      · rw [← diffEnd_tensorTerm_leftPart h₁ h₂ b g htc, tensorEndMap_cast_right, castEnd_trans, castEnd_trans]
-      · have hsg : signPow (r + 1) = signPow (trueCount b) := congrArg signPow htc.symm
-        rw [hsg, ← diffEnd_tensorTerm_rightPart h₁ h₂ b g hfc, tensorEndMap_cast_left, castEnd_trans, castEnd_trans]
-
-private theorem tensorAct_diff {k G : Type} [CommRing k] [Group G] {C₁ C₂ : NonNegChainComplex k}
-    (h₁ : HomotopyCoherentAction k G C₁) (h₂ : HomotopyCoherentAction k G C₂)
-    (n : Nat) (g : Fin (n + 2) → G) :
-    diffEnd (tensorAct h₁ h₂ (n + 1) g) =
-      sumFinEnd (n + 1) (fun j =>
-        zsmulEnd (signPow j.1)
-          (subEnd
-            (tensorAct h₁ h₂ n (mergeTuple j g))
-            (castEnd (by omega : j.1 + (n - j.1) = n)
-              (compEnd (tensorAct h₁ h₂ j.1 (leftTuple j g))
-                (tensorAct h₁ h₂ (n - j.1) (rightTuple j g)))))) := by
-  simp only [tensorAct, diffEnd_sumBoolVec]
-  rw [sumBoolVec_congr (n + 1) (fun b => diffEnd_tensorTerm h₁ h₂ b g)]
-  rw [sumBoolVec_add, sumBoolVec_sumFinEnd, sumBoolVec_sumFinEnd, ← sumFinEnd_addEnd]
-  apply sumFinEnd_congr; intro j
-  rw [sumBoolVec_insertBool j, sumBoolVec_insertBool j]
-  -- Kill the false branch of the 1st sum and the true branch of the 2nd sum!
-  have hkill1 : ∀ b : Fin n → Bool, insertBool j false b j ≠ true := by
-    intro b; rw [insertBool_self]; decide
-  have hkill2 : ∀ b : Fin n → Bool, insertBool j true b j ≠ false := by
-    intro b; rw [insertBool_self]; decide
-  rw [sumBoolVec_congr n (fun b => dif_neg (hkill1 b)), sumBoolVec_zero, addEnd_zero_right]
-  rw [sumBoolVec_congr n (fun b => dif_neg (hkill2 b)), sumBoolVec_zero, addEnd_zero_left]
-  -- Now combine the two surviving sums over `b : Fin n → Bool`!
-  rw [← sumBoolVec_add]
-  have hcancel : ∀ b : Fin n → Bool,
-      addEnd
-        (if hj : insertBool j true b j = true then
-          let b' := removeBool j (insertBool j true b)
-          zsmulEnd (signPow (invCount b' + j.1))
-            (subEnd
-              (castEnd (by
-                have h1 := trueCount_insertBool_false j b'
-                have h2 := falseCount_insertBool_true j b'
-                have h3 := insertBool_removeBool j true (insertBool j true b) hj
-                have h4 := trueCount_add_falseCount b'
-                rw [h3] at h2; omega)
-                (tensorEndMap
-                  (h₁.act (trueCount (insertBool j false b')) (mergeByMask (insertBool j false b') g))
-                  (splitAct h₂ (insertBool j true b) g)))
-              (castEnd (by
-                have h1 := trueCount_add_falseCount (takeBool j b')
-                have h2 := trueCount_add_falseCount (dropBool j b')
-                have h3 := trueCount_takeBool j b'
-                have h4 := trueCount_dropBool j b'
-                have h5 := prefixTrue_add_suffixTrue j b'
-                have h6 := trueCount_add_falseCount b'
-                have h7 := falseCount_insertBool_true j b'
-                have h8 := insertBool_removeBool j true (insertBool j true b) hj
-                rw [h8] at h7; omega)
-                (tensorEndMap
-                  (compEnd
-                    (h₁.act (trueCount (takeBool j b')) (mergeByMask (takeBool j b') (leftTuple j g)))
-                    (h₁.act (trueCount (dropBool j b')) (mergeByMask (dropBool j b') (rightTuple j g))))
-                  (splitAct h₂ (insertBool j true b) g))))
-        else zeroEnd (tensorComplex C₁ C₂) n)
-        (if hj : insertBool j false b j = false then
-          let b' := removeBool j (insertBool j false b)
-          zsmulEnd (signPow (invCount b' + j.1))
-            (subEnd
-              (castEnd (trueCount_add_falseCount b')
-                (tensorEndMap
-                  (h₁.act (trueCount b') (mergeByMask b' (mergeTuple j g)))
-                  (splitAct h₂ b' (mergeTuple j g))))
-              (castEnd (by
-                have h1 := trueCount_insertBool_false j b'
-                have h2 := falseCount_insertBool_true j b'
-                have h3 := trueCount_add_falseCount b'
-                omega)
-                (tensorEndMap
-                  (h₁.act (trueCount (insertBool j false b')) (mergeByMask (insertBool j false b') g))
-                  (splitAct h₂ (insertBool j true b') g))))
-        else zeroEnd (tensorComplex C₁ C₂) n) =
-      zsmulEnd (signPow j.1)
-        (subEnd
-          (tensorTerm h₁ h₂ b (mergeTuple j g))
-          (zsmulEnd (signPow (invCount b))
-            (castEnd (by
-              have h1 := trueCount_add_falseCount (takeBool j b)
-              have h2 := trueCount_add_falseCount (dropBool j b)
-              have h3 := trueCount_takeBool j b
-              have h4 := trueCount_dropBool j b
-              have h5 := prefixTrue_add_suffixTrue j b
-              have h6 := trueCount_add_falseCount b
-              have h7 := falseCount_insertBool_true j b
-              omega)
-              (tensorEndMap
-                (compEnd
-                  (h₁.act (trueCount (takeBool j b)) (mergeByMask (takeBool j b) (leftTuple j g)))
-                  (h₁.act (trueCount (dropBool j b)) (mergeByMask (dropBool j b) (rightTuple j g))))
-                (splitAct h₂ (insertBool j true b) g))))) := by
-    intro b
-    rw [dif_pos (insertBool_self j true b), dif_pos (insertBool_self j false b)]
-    have hrm1 : removeBool j (insertBool j true b) = b := removeBool_insertBool j true b
-    have hrm2 : removeBool j (insertBool j false b) = b := removeBool_insertBool j false b
-    have hA1 : ∀ (u : Fin n → Bool) (hu : u = b) (h : trueCount (insertBool j false u) + falseCount (insertBool j true b) = n),
-        castEnd h (tensorEndMap (h₁.act (trueCount (insertBool j false u)) (mergeByMask (insertBool j false u) g))
-          (splitAct h₂ (insertBool j true b) g)) =
-        castEnd (by subst hu; exact h)
-          (tensorEndMap (h₁.act (trueCount (insertBool j false b)) (mergeByMask (insertBool j false b) g))
-            (splitAct h₂ (insertBool j true b) g)) := by
-      intro u hu h; subst hu; rfl
-    have hB1 : ∀ (u : Fin n → Bool) (hu : u = b)
-        (h : (trueCount (takeBool j u) + trueCount (dropBool j u)) + falseCount (insertBool j true b) = n),
-        castEnd h (tensorEndMap
-          (compEnd
-            (h₁.act (trueCount (takeBool j u)) (mergeByMask (takeBool j u) (leftTuple j g)))
-            (h₁.act (trueCount (dropBool j u)) (mergeByMask (dropBool j u) (rightTuple j g))))
-          (splitAct h₂ (insertBool j true b) g)) =
-        castEnd (by subst hu; exact h) (tensorEndMap
-          (compEnd
-            (h₁.act (trueCount (takeBool j b)) (mergeByMask (takeBool j b) (leftTuple j g)))
-            (h₁.act (trueCount (dropBool j b)) (mergeByMask (dropBool j b) (rightTuple j g))))
-          (splitAct h₂ (insertBool j true b) g)) := by
-      intro u hu h; subst hu; rfl
-    have hC2 : ∀ (u : Fin n → Bool) (hu : u = b) (h : trueCount u + falseCount u = n),
-        castEnd h (tensorEndMap (h₁.act (trueCount u) (mergeByMask u (mergeTuple j g))) (splitAct h₂ u (mergeTuple j g))) =
-        castEnd (trueCount_add_falseCount b)
-          (tensorEndMap (h₁.act (trueCount b) (mergeByMask b (mergeTuple j g))) (splitAct h₂ b (mergeTuple j g))) := by
-      intro u hu h; subst hu; rfl
-    have hA2 : ∀ (u : Fin n → Bool) (hu : u = b) (h : trueCount (insertBool j false u) + falseCount (insertBool j true u) = n),
-        castEnd h (tensorEndMap (h₁.act (trueCount (insertBool j false u)) (mergeByMask (insertBool j false u) g))
-          (splitAct h₂ (insertBool j true u) g)) =
-        castEnd (by subst hu; exact h)
-          (tensorEndMap (h₁.act (trueCount (insertBool j false b)) (mergeByMask (insertBool j false b) g))
-            (splitAct h₂ (insertBool j true b) g)) := by
-      intro u hu h; subst hu; rfl
-    dsimp only
-    rw [hA1 _ hrm1, hB1 _ hrm1, hC2 _ hrm2, hA2 _ hrm2]
-    have hinv1 : invCount (removeBool j (insertBool j true b)) = invCount b := congrArg invCount hrm1
-    have hinv2 : invCount (removeBool j (insertBool j false b)) = invCount b := congrArg invCount hrm2
-    rw [hinv1, hinv2]
-    rw [signPow_add, ← zsmulEnd_zsmulEnd, ← zsmulEnd_zsmulEnd, ← zsmulEnd_addEnd]
-    rw [zsmulEnd_subEnd, zsmulEnd_subEnd]
-    -- A - B + (C - A) = C - B!
-    apply endMap_ext; intro m x
-    simp only [addEnd_apply, subEnd_apply, zsmulEnd_apply, tensorTerm, zsmul_add, zsmul_sub, smul_smul,
-      mul_comm (signPow (invCount b)) (signPow j.1)]
+    rw [sumFinEnd, Lift2_add, Lift2_sumFin n, Fin.sum_univ_succ]
+
+end tens2
+
+end OMAh390
+
+namespace OMAh390
+open OMA.S_mo_390211
+open scoped TensorProduct
+
+section tens3
+variable {k : Type} [CommRing k] (C₁ C₂ : NonNegChainComplex k)
+
+lemma tmap_sub_left {M N M' N' : Type} [AddCommGroup M] [Module k M] [AddCommGroup N] [Module k N]
+    [AddCommGroup M'] [Module k M'] [AddCommGroup N'] [Module k N']
+    (L1 L2 : M →ₗ[k] N) (t : ℤ) (P : M' →ₗ[k] N') (z : M ⊗[k] M') :
+    TensorProduct.map (L1 - t • L2) P z = TensorProduct.map L1 P z - t • TensorProduct.map L2 P z := by
+  induction z using TensorProduct.induction_on with
+  | zero => simp
+  | tmul x y =>
+    simp only [TensorProduct.map_tmul, LinearMap.sub_apply, LinearMap.smul_apply,
+      TensorProduct.sub_tmul, TensorProduct.smul_tmul']
+  | add a b ha hb => simp only [map_add, ha, hb, smul_add]; abel
+
+lemma tmap_sub_right {M N M' N' : Type} [AddCommGroup M] [Module k M] [AddCommGroup N] [Module k N]
+    [AddCommGroup M'] [Module k M'] [AddCommGroup N'] [Module k N']
+    (P : M →ₗ[k] N) (L1 L2 : M' →ₗ[k] N') (t : ℤ) (z : M ⊗[k] M') :
+    TensorProduct.map P (L1 - t • L2) z = TensorProduct.map P L1 z - t • TensorProduct.map P L2 z := by
+  induction z using TensorProduct.induction_on with
+  | zero => simp
+  | tmul x y =>
+    simp only [TensorProduct.map_tmul, LinearMap.sub_apply, LinearMap.smul_apply,
+      TensorProduct.tmul_sub, TensorProduct.tmul_smul]
+  | add a b ha hb => simp only [map_add, ha, hb, smul_add]; abel
+
+lemma tmap_comp_apply {M N O M' N' O' : Type} [AddCommGroup M] [Module k M] [AddCommGroup N]
+    [Module k N] [AddCommGroup O] [Module k O]
+    [AddCommGroup M'] [Module k M'] [AddCommGroup N'] [Module k N'] [AddCommGroup O'] [Module k O']
+    (f : N →ₗ[k] O) (g : M →ₗ[k] N) (f' : N' →ₗ[k] O') (g' : M' →ₗ[k] N') (z : M ⊗[k] M') :
+    TensorProduct.map f f' (TensorProduct.map g g' z) = TensorProduct.map (f ∘ₗ g) (f' ∘ₗ g') z := by
+  rw [TensorProduct.map_comp]; rfl
+
+lemma Lift1_D {r : ℕ} (f : EndMap C₁ (r + 1)) :
+    dW C₁ C₂ * Lift1 C₁ C₂ f - (sg (r + 1) : ℤ) • (Lift1 C₁ C₂ f * dW C₁ C₂) =
+      Lift1 C₁ C₂ (diffEnd f) := by
+  apply LinearMap.ext; intro w; funext p q
+  simp only [LinearMap.sub_apply, LinearMap.smul_apply, Module.End.mul_apply, Pi.sub_apply,
+    Pi.smul_apply]
+  rw [dW_apply]
+  by_cases hp : r ≤ p
+  · obtain ⟨a, rfl⟩ : ∃ a, p = a + r := ⟨p - r, by omega⟩
+    rcases a with _ | a
+    · rw [Lift1_eq C₁ C₂ f w 0 (0 + r + 1) q (by omega), Lift1_lt C₁ C₂ f w (0 + r) (q + 1) (by omega),
+        Lift1_lt C₁ C₂ f (dW C₁ C₂ w) (0 + r) q (by omega), Lift1_eq C₁ C₂ (diffEnd f) w 0 (0 + r) q rfl]
+      simp only [map_zero, smul_zero, add_zero, sub_zero, tmap_comp_apply, LinearMap.id_comp]
+      congr 2
+      apply LinearMap.ext; intro v
+      simp only [diffEnd, LinearMap.comp_apply, LinearEquiv.coe_coe, castObj_trans]
+      exact (castObj_d C₁ _ _ _ _).symm
+    · rw [Lift1_eq C₁ C₂ f w (a + 1) (a + 1 + r + 1) q (by omega),
+        Lift1_eq C₁ C₂ f w a (a + 1 + r) (q + 1) (by omega),
+        Lift1_eq C₁ C₂ f (dW C₁ C₂ w) a (a + 1 + r) q (by omega),
+        Lift1_eq C₁ C₂ (diffEnd f) w (a + 1) (a + 1 + r) q rfl, dW_apply]
+      have hd : (diffEnd f (a + 1) : C₁.obj (a + 1) →ₗ[k] C₁.obj (a + 1 + r)) =
+          (C₁.d (a + 1 + r)).comp (f (a + 1)) - signPow (r + 1) •
+            ((castObj C₁ (by omega : a + (r + 1) = a + 1 + r)).toLinearMap.comp ((f a).comp (C₁.d a))) := rfl
+      rw [hd, LinearMap.comp_sub, LinearMap.comp_smul, tmap_sub_left, map_add, map_zsmul,
+        smul_add, smul_smul]
+      simp only [tmap_comp_apply, LinearMap.id_comp, LinearMap.comp_id]
+      have hs : sg (a + 1 + r) = sg (r + 1) * sg a := by rw [← sg_add]; congr 1; omega
+      rw [hs, signPow_eq]
+      have e1 : TensorProduct.map (C₁.d (a + 1 + r) ∘ₗ (castObj C₁ (by omega : a + 1 + (r + 1) = a + 1 + r + 1)).toLinearMap ∘ₗ f (a + 1))
+          (LinearMap.id : C₂.obj q →ₗ[k] C₂.obj q) (w (a + 1) q) =
+          TensorProduct.map ((castObj C₁ (rfl : a + 1 + r = a + 1 + r)).toLinearMap ∘ₗ C₁.d (a + 1 + r) ∘ₗ f (a + 1))
+          LinearMap.id (w (a + 1) q) := rfl
+      have e2 : TensorProduct.map ((castObj C₁ (by omega : a + (r + 1) = a + 1 + r)).toLinearMap ∘ₗ f a)
+          (C₂.d q) (w a (q + 1)) =
+          TensorProduct.map ((castObj C₁ (by omega : a + (r + 1) = a + 1 + r)).toLinearMap ∘ₗ f a)
+          (C₂.d q ∘ₗ LinearMap.id) (w a (q + 1)) := rfl
+      have e3 : TensorProduct.map (((castObj C₁ (by omega : a + (r + 1) = a + 1 + r)).toLinearMap ∘ₗ f a) ∘ₗ C₁.d a)
+          (LinearMap.id : C₂.obj q →ₗ[k] C₂.obj q) (w (a + 1) q) =
+          TensorProduct.map ((castObj C₁ (rfl : a + 1 + r = a + 1 + r)).toLinearMap ∘ₗ
+            (castObj C₁ (by omega : a + (r + 1) = a + 1 + r)).toLinearMap ∘ₗ f a ∘ₗ C₁.d a)
+          LinearMap.id (w (a + 1) q) := rfl
+      rw [e1, e3]
+      abel_nf
+  · rw [Lift1_lt C₁ C₂ f w (p + 1) q (by omega), Lift1_lt C₁ C₂ f w p (q + 1) (by omega),
+      Lift1_lt C₁ C₂ f (dW C₁ C₂ w) p q (by omega), Lift1_lt C₁ C₂ (diffEnd f) w p q (by omega)]
+    simp
+
+lemma Lift2_D {s : ℕ} (g : EndMap C₂ (s + 1)) :
+    dW C₁ C₂ * Lift2 C₁ C₂ g - (sg (s + 1) : ℤ) • (Lift2 C₁ C₂ g * dW C₁ C₂) =
+      Lift2 C₁ C₂ (diffEnd g) := by
+  apply LinearMap.ext; intro w; funext p q
+  simp only [LinearMap.sub_apply, LinearMap.smul_apply, Module.End.mul_apply, Pi.sub_apply,
+    Pi.smul_apply]
+  rw [dW_apply]
+  have hs1 : sg (s * p) = sg p * sg ((s + 1) * p) := by
+    rw [← sg_add]; apply sg_congr; ring_nf; omega
+  by_cases hq : s ≤ q
+  · obtain ⟨b, rfl⟩ : ∃ b, q = b + s := ⟨q - s, by omega⟩
+    rcases b with _ | b
+    · rw [Lift2_lt C₁ C₂ g w (p + 1) (0 + s) (by omega),
+        Lift2_eq C₁ C₂ g w 0 p (0 + s + 1) (by omega),
+        Lift2_lt C₁ C₂ g (dW C₁ C₂ w) p (0 + s) (by omega),
+        Lift2_eq C₁ C₂ (diffEnd g) w 0 p (0 + s) rfl]
+      simp only [map_zero, smul_zero, zero_add, sub_zero, map_zsmul, smul_smul, tmap_comp_apply,
+        LinearMap.id_comp]
+      rw [hs1]
+      congr 3
+      apply LinearMap.ext; intro v
+      simp only [diffEnd, LinearMap.comp_apply, LinearEquiv.coe_coe, castObj_trans]
+      exact (castObj_d C₂ _ _ _ _).symm
+    · rw [Lift2_eq C₁ C₂ g w b (p + 1) (b + 1 + s) (by omega),
+        Lift2_eq C₁ C₂ g w (b + 1) p (b + 1 + s + 1) (by omega),
+        Lift2_eq C₁ C₂ g (dW C₁ C₂ w) b p (b + 1 + s) (by omega),
+        Lift2_eq C₁ C₂ (diffEnd g) w (b + 1) p (b + 1 + s) rfl, dW_apply]
+      have hd : (diffEnd g (b + 1) : C₂.obj (b + 1) →ₗ[k] C₂.obj (b + 1 + s)) =
+          (C₂.d (b + 1 + s)).comp (g (b + 1)) - signPow (s + 1) •
+            ((castObj C₂ (by omega : b + (s + 1) = b + 1 + s)).toLinearMap.comp ((g b).comp (C₂.d b))) := rfl
+      rw [hd, LinearMap.comp_sub, LinearMap.comp_smul, tmap_sub_right]
+      simp only [map_add, map_zsmul, smul_add, smul_sub, smul_smul, tmap_comp_apply,
+        LinearMap.id_comp, LinearMap.comp_id]
+      have hs2 : sg ((s + 1) * (p + 1)) = sg (s + 1) * sg ((s + 1) * p) := by
+        rw [← sg_add]; congr 1; ring
+      rw [hs2, hs1, signPow_eq]
+      have e1 : TensorProduct.map (LinearMap.id : C₁.obj p →ₗ[k] C₁.obj p)
+          (C₂.d (b + 1 + s) ∘ₗ (castObj C₂ (by omega : b + 1 + (s + 1) = b + 1 + s + 1)).toLinearMap ∘ₗ g (b + 1))
+          (w p (b + 1)) =
+          TensorProduct.map LinearMap.id
+          ((castObj C₂ (rfl : b + 1 + s = b + 1 + s)).toLinearMap ∘ₗ C₂.d (b + 1 + s) ∘ₗ g (b + 1))
+          (w p (b + 1)) := rfl
+      have e3 : TensorProduct.map (LinearMap.id : C₁.obj p →ₗ[k] C₁.obj p)
+          (((castObj C₂ (by omega : b + (s + 1) = b + 1 + s)).toLinearMap ∘ₗ g b) ∘ₗ C₂.d b)
+          (w p (b + 1)) =
+          TensorProduct.map LinearMap.id ((castObj C₂ (rfl : b + 1 + s = b + 1 + s)).toLinearMap ∘ₗ
+            (castObj C₂ (by omega : b + (s + 1) = b + 1 + s)).toLinearMap ∘ₗ g b ∘ₗ C₂.d b)
+          (w p (b + 1)) := rfl
+      rw [e1, e3]
+      module
+  · rw [Lift2_lt C₁ C₂ g w (p + 1) q (by omega), Lift2_lt C₁ C₂ g w p (q + 1) (by omega),
+      Lift2_lt C₁ C₂ g (dW C₁ C₂ w) p q (by omega), Lift2_lt C₁ C₂ (diffEnd g) w p q (by omega)]
+    simp
+
+lemma Lift1_chain (f : EndMap C₁ 0) (hf : IsChainMap f) :
+    dW C₁ C₂ * Lift1 C₁ C₂ f - (sg 0 : ℤ) • (Lift1 C₁ C₂ f * dW C₁ C₂) = 0 := by
+  apply LinearMap.ext; intro w; funext p q
+  simp only [LinearMap.sub_apply, LinearMap.smul_apply, Module.End.mul_apply, Pi.sub_apply,
+    Pi.smul_apply, LinearMap.zero_apply, Pi.zero_apply]
+  rw [dW_apply, Lift1_eq C₁ C₂ f w (p + 1) (p + 1) q rfl, Lift1_eq C₁ C₂ f w p p (q + 1) rfl,
+    Lift1_eq C₁ C₂ f (dW C₁ C₂ w) p p q rfl, dW_apply, sg_zero, one_smul, map_add, map_zsmul]
+  simp only [tmap_comp_apply, LinearMap.id_comp, LinearMap.comp_id]
+  have hc : C₁.d p ∘ₗ (castObj C₁ (rfl : p + 1 + 0 = p + 1)).toLinearMap ∘ₗ f (p + 1) =
+      ((castObj C₁ (rfl : p + 0 = p)).toLinearMap ∘ₗ f p) ∘ₗ C₁.d p :=
+    LinearMap.ext fun v => hf p v
+  rw [hc]
+  abel
+
+lemma Lift2_chain (g : EndMap C₂ 0) (hg : IsChainMap g) :
+    dW C₁ C₂ * Lift2 C₁ C₂ g - (sg 0 : ℤ) • (Lift2 C₁ C₂ g * dW C₁ C₂) = 0 := by
+  apply LinearMap.ext; intro w; funext p q
+  simp only [LinearMap.sub_apply, LinearMap.smul_apply, Module.End.mul_apply, Pi.sub_apply,
+    Pi.smul_apply, LinearMap.zero_apply, Pi.zero_apply]
+  rw [dW_apply, Lift2_eq C₁ C₂ g w q (p + 1) q rfl, Lift2_eq C₁ C₂ g w (q + 1) p (q + 1) rfl,
+    Lift2_eq C₁ C₂ g (dW C₁ C₂ w) q p q rfl, dW_apply, sg_zero, one_smul, map_add, map_zsmul]
+  simp only [zero_mul, sg_zero, one_smul, map_zsmul, tmap_comp_apply, LinearMap.id_comp,
+    LinearMap.comp_id]
+  have hc : C₂.d q ∘ₗ (castObj C₂ (rfl : q + 1 + 0 = q + 1)).toLinearMap ∘ₗ g (q + 1) =
+      ((castObj C₂ (rfl : q + 0 = q)).toLinearMap ∘ₗ g q) ∘ₗ C₂.d q :=
+    LinearMap.ext fun v => hg q v
+  rw [hc]
+  abel
+
+/-! the two embeddings -/
+
+def Aop {r : ℕ} (f : EndMap C₁ r) : EC (TC C₁ C₂) := iota (TC C₁ C₂) (tensorEndMap f (idEnd C₂))
+def Bop {s : ℕ} (g : EndMap C₂ s) : EC (TC C₁ C₂) := iota (TC C₁ C₂) (tensorEndMap (idEnd C₁) g)
+
+lemma cj_A {r : ℕ} (f : EndMap C₁ r) : cj C₁ C₂ (Aop C₁ C₂ f) = Lift1 C₁ C₂ f := by
+  rw [Aop, cj_TEM, Lift2_id, mul_one]
+
+lemma cj_B {s : ℕ} (g : EndMap C₂ s) : cj C₁ C₂ (Bop C₁ C₂ g) = Lift2 C₁ C₂ g := by
+  rw [Bop, cj_TEM, Lift1_id, one_mul]
+
+lemma AB_TEM {r s : ℕ} (f : EndMap C₁ r) (g : EndMap C₂ s) :
+    Aop C₁ C₂ f * Bop C₁ C₂ g = iota (TC C₁ C₂) (tensorEndMap f g) := by
+  apply cj_inj; rw [map_mul, cj_A, cj_B, cj_TEM]
+
+lemma BA_comm {r s : ℕ} (f : EndMap C₁ r) (g : EndMap C₂ s) :
+    Bop C₁ C₂ g * Aop C₁ C₂ f = (sg (r * s) : ℤ) • (Aop C₁ C₂ f * Bop C₁ C₂ g) := by
+  apply cj_inj; rw [map_mul, map_zsmul, map_mul, cj_A, cj_B, Lift_comm]
+
+lemma A_mul {r r' : ℕ} (f : EndMap C₁ r) (f' : EndMap C₁ r') :
+    Aop C₁ C₂ f * Aop C₁ C₂ f' = Aop C₁ C₂ (compEnd f f') := by
+  apply cj_inj; rw [map_mul, cj_A, cj_A, cj_A, Lift1_comp]
+
+lemma B_mul {s s' : ℕ} (g : EndMap C₂ s) (g' : EndMap C₂ s') :
+    Bop C₁ C₂ g * Bop C₁ C₂ g' = Bop C₁ C₂ (compEnd g g') := by
+  apply cj_inj; rw [map_mul, cj_B, cj_B, cj_B, Lift2_comp]
+
+lemma A_D {r : ℕ} (f : EndMap C₁ (r + 1)) :
+    Dm (TC C₁ C₂) (Aop C₁ C₂ f) = Aop C₁ C₂ (diffEnd f) := by
+  apply cj_inj
+  rw [Dm_apply, Aop, sig_iota, ← Aop, map_sub, map_mul, map_mul, map_zsmul, cj_dC, cj_A, cj_A,
+    smul_mul_assoc]
+  exact Lift1_D C₁ C₂ f
+
+lemma B_D {s : ℕ} (g : EndMap C₂ (s + 1)) :
+    Dm (TC C₁ C₂) (Bop C₁ C₂ g) = Bop C₁ C₂ (diffEnd g) := by
+  apply cj_inj
+  rw [Dm_apply, Bop, sig_iota, ← Bop, map_sub, map_mul, map_mul, map_zsmul, cj_dC, cj_B, cj_B,
+    smul_mul_assoc, zero_add]
+  exact Lift2_D C₁ C₂ g
+
+lemma A_chain (f : EndMap C₁ 0) (hf : IsChainMap f) : Dm (TC C₁ C₂) (Aop C₁ C₂ f) = 0 := by
+  apply cj_inj
+  rw [Dm_apply, Aop, sig_iota, ← Aop, map_sub, map_mul, map_mul, map_zsmul, cj_dC, cj_A,
+    smul_mul_assoc, map_zero]
+  exact Lift1_chain C₁ C₂ f hf
+
+lemma B_chain (g : EndMap C₂ 0) (hg : IsChainMap g) : Dm (TC C₁ C₂) (Bop C₁ C₂ g) = 0 := by
+  apply cj_inj
+  rw [Dm_apply, Bop, sig_iota, ← Bop, map_sub, map_mul, map_mul, map_zsmul, cj_dC, cj_B,
+    smul_mul_assoc, map_zero]
+  exact Lift2_chain C₁ C₂ g hg
+
+lemma A_zero (r : ℕ) : Aop C₁ C₂ (zeroEnd C₁ r) = 0 := by
+  apply cj_inj; rw [cj_A, Lift1_zero, map_zero]
+
+lemma B_zero (s : ℕ) : Bop C₁ C₂ (zeroEnd C₂ s) = 0 := by
+  apply cj_inj; rw [cj_B, Lift2_zero, map_zero]
+
+lemma A_id : Aop C₁ C₂ (idEnd C₁) = 1 := by
+  apply cj_inj; rw [cj_A, Lift1_id, map_one]
+
+lemma B_id : Bop C₁ C₂ (idEnd C₂) = 1 := by
+  apply cj_inj; rw [cj_B, Lift2_id, map_one]
+
+end tens3
+end OMAh390
+
+namespace OMAh390
+open OMA.S_mo_390211
+
+section listpart
+variable {E : Type*} [Ring E] {G : Type*} [Monoid G]
+
+lemma Bd_rep_expand : ∀ (n : ℕ) (f : List Lt → E), Bd f (List.replicate n Lt.e) =
+    ∑ i : Fin n, (sg i.1 : ℤ) • (f (List.replicate i.1 Lt.e ++ Lt.z :: List.replicate (n - (i.1 + 1)) Lt.e) -
+      f (List.replicate i.1 Lt.e ++ Lt.o :: List.replicate (n - (i.1 + 1)) Lt.e))
+  | 0, f => by rw [Fin.sum_univ_zero]; rfl
+  | n + 1, f => by
+    rw [List.replicate_succ]
+    simp only [Bd]
+    rw [Bd_rep_expand n, Fin.sum_univ_succ]
+    simp only [Fin.val_zero, Fin.val_succ, List.replicate_zero, List.nil_append, sg_zero, one_smul,
+      List.replicate_succ, List.cons_append, sg_succ, neg_smul, Finset.sum_neg_distrib,
+      Nat.add_sub_add_right, zero_add, Nat.add_sub_cancel]
     abel
-  rw [sumBoolVec_congr n hcancel, sumBoolVec_zsmul]
-  congr 1
-  -- Separate subEnd inside sumBoolVec
-  have hsub_sum : ∀ {r : Nat} (F G : (Fin n → Bool) → EndMap (tensorComplex C₁ C₂) r),
-      sumBoolVec n (fun b => subEnd (F b) (G b)) = subEnd (sumBoolVec n F) (sumBoolVec n G) := by
-    intro r F G
-    apply endMap_ext; intro m x
-    have aux : ∀ (t : Nat) (F' G' : (Fin t → Bool) → EndMap (tensorComplex C₁ C₂) r),
-        sumBoolVec t (fun b => subEnd (F' b) (G' b)) m x =
-          subEnd (sumBoolVec t F') (sumBoolVec t G') m x := by
-      intro t
-      induction t with
-      | zero => intro _ _; rfl
-      | succ t ih =>
-        intro F' G'
-        simp only [sumBoolVec, addEnd_apply, subEnd_apply, ih]
-        abel
-    exact aux n F G
-  rw [hsub_sum]
-  congr 1
-  -- Finally, factor the 2nd sum using sumBoolVec_split_at j and compEnd_tensorEndMap!
-  rw [sumBoolVec_split_at j]
-  rw [sumBoolVec_compEnd_right, sumBoolVec_castEnd]
-  apply sumBoolVec_congr; intro u
-  rw [sumBoolVec_compEnd_left, sumBoolVec_castEnd]
-  apply sumBoolVec_congr; intro v
-  set b : Fin n → Bool := fun i => appendBool u v ⟨i.1, by omega⟩
-  have htb : takeBool j b = u := takeBool_appendBool j u v
-  have hdb : dropBool j b = v := dropBool_appendBool j u v
-  have hinv_b : invCount b = invCount u + invCount v + falseCount u * trueCount v := by
-    have := invCount_split j b
-    rw [htb, hdb] at this; exact this
-  rw [splitAct_insertBool_true h₂ j b g, tensorEndMap_cast_right, castEnd_trans]
-  simp only [tensorTerm, compEnd_zsmul_left, compEnd_zsmul_right, compEnd_cast_left, compEnd_cast_right,
-    castEnd_zsmulEnd, castEnd_trans, zsmulEnd_zsmulEnd]
-  clear_value b
-  subst htb; subst hdb
-  have hct := compEnd_tensorEndMap
-    (h₁.act (trueCount (takeBool j b)) (mergeByMask (takeBool j b) (leftTuple j g)))
-    (splitAct h₂ (takeBool j b) (leftTuple j g))
-    (h₁.act (trueCount (dropBool j b)) (mergeByMask (dropBool j b) (rightTuple j g)))
-    (splitAct h₂ (dropBool j b) (rightTuple j g))
-  have hrew : castEnd (by
-      have h1 := trueCount_add_falseCount (takeBool j b)
-      have h2 := trueCount_add_falseCount (dropBool j b)
-      omega : (trueCount (takeBool j b) + falseCount (takeBool j b)) +
-        (trueCount (dropBool j b) + falseCount (dropBool j b)) = n)
-      (compEnd
-        (tensorEndMap (h₁.act (trueCount (takeBool j b)) (mergeByMask (takeBool j b) (leftTuple j g)))
-          (splitAct h₂ (takeBool j b) (leftTuple j g)))
-        (tensorEndMap (h₁.act (trueCount (dropBool j b)) (mergeByMask (dropBool j b) (rightTuple j g)))
-          (splitAct h₂ (dropBool j b) (rightTuple j g)))) =
-      castEnd (by
-        have h1 := trueCount_add_falseCount (takeBool j b)
-        have h2 := trueCount_add_falseCount (dropBool j b)
-        omega : (trueCount (takeBool j b) + trueCount (dropBool j b)) +
-          (falseCount (takeBool j b) + falseCount (dropBool j b)) = n)
-        (castEnd (by omega : (trueCount (takeBool j b) + falseCount (takeBool j b)) +
-            (trueCount (dropBool j b) + falseCount (dropBool j b)) =
-          (trueCount (takeBool j b) + trueCount (dropBool j b)) +
-            (falseCount (takeBool j b) + falseCount (dropBool j b)))
-          (compEnd
-            (tensorEndMap (h₁.act (trueCount (takeBool j b)) (mergeByMask (takeBool j b) (leftTuple j g)))
-              (splitAct h₂ (takeBool j b) (leftTuple j g)))
-            (tensorEndMap (h₁.act (trueCount (dropBool j b)) (mergeByMask (dropBool j b) (rightTuple j g)))
-              (splitAct h₂ (dropBool j b) (rightTuple j g))))) :=
-    (castEnd_trans _ _ _).symm
-  rw [hrew, hct, castEnd_zsmulEnd, zsmulEnd_zsmulEnd]
-  have hsg : signPow (invCount b) =
-      signPow (invCount (dropBool j b)) * signPow (invCount (takeBool j b)) *
-        signPow (falseCount (takeBool j b) * trueCount (dropBool j b)) := by
-    rw [← signPow_add, ← signPow_add, hinv_b]
-    apply signPow_mod_two
-    omega
-  rw [hsg]
 
-private def tensorHCA {k G : Type} [CommRing k] [Group G] {C₁ C₂ : NonNegChainComplex k}
-    (h₁ : HomotopyCoherentAction k G C₁) (h₂ : HomotopyCoherentAction k G C₂) :
-    HomotopyCoherentAction k G (tensorComplex C₁ C₂) where
-  act := tensorAct h₁ h₂
-  act_zero_chainMap := fun g => by
-    rw [tensorAct_zero]
-    exact isChainMap_tensorEndMap (h₁.act_zero_chainMap g) (h₂.act_zero_chainMap g)
-  act_diff := tensorAct_diff h₁ h₂
+lemma Bd_Ph_expand (Z : List G → E) (g : List G) (n : ℕ) (hg : g.length = n + 2) :
+    Bd (Ph Z [] g) (List.replicate (n + 1) Lt.e) =
+      ∑ i : Fin (n + 1), (sg i.1 : ℤ) • (Z (mergeL i.1 g) - Z (g.take (i.1 + 1)) * Z (g.drop (i.1 + 1))) := by
+  rw [Bd_rep_expand]
+  apply Finset.sum_congr rfl
+  intro i _
+  have hi := i.2
+  have hins : ∀ a : Lt, List.replicate i.1 Lt.e ++ a :: List.replicate (n + 1 - (i.1 + 1)) Lt.e =
+      insAt i.1 a (List.replicate (i.1 + (n - i.1)) Lt.e) := by
+    intro a
+    have := insAt_append a (List.replicate i.1 Lt.e) (List.replicate (n - i.1) Lt.e)
+    rw [List.length_replicate] at this
+    rw [List.replicate_add, this]
+    congr 3
+    all_goals omega
+  have hmL := length_mergeL i.1 g (by omega)
+  rw [hins, hins, Ph_Z Z i.1 [] g _ (by simp; omega) (by simp),
+    Ph_rep Z _ (i.1 + (n - i.1)) (by omega),
+    Ph_O Z i.1 [] g _ (by simp; omega) (by simp),
+    List.take_replicate, List.drop_replicate, min_eq_left (by omega), Nat.add_sub_cancel_left]
+  have hl1 : (g.take (i.1 + 1)).length = i.1 + 1 := by simp; omega
+  have hl2 : (g.drop (i.1 + 1)).length = (n - i.1) + 1 := by simp; omega
+  rw [Ph_rep Z _ i.1 hl1, Ph_rep Z _ (n - i.1) hl2]
 
-private theorem tensorHCA_normalized {k G : Type} [CommRing k] [Group G]
-    {C₁ C₂ : NonNegChainComplex k}
-    (h₁ : HomotopyCoherentAction k G C₁) (h₂ : HomotopyCoherentAction k G C₂)
-    (hn₁ : IsNormalizedHCA h₁) (hn₂ : IsNormalizedHCA h₂) :
-    IsNormalizedHCA (tensorHCA h₁ h₂) := by
+end listpart
+
+section listpart2
+variable {G : Type} [Group G]
+
+lemma take_ofFn' {n : ℕ} (g : Fin (n + 2) → G) (i : Fin (n + 1)) :
+    (List.ofFn g).take (i.1 + 1) = List.ofFn (leftTuple i g) := by
+  apply List.ext_getElem
+  · simp only [List.length_take, List.length_ofFn]; omega
+  · intro j h1 h2
+    simp only [List.getElem_take, List.getElem_ofFn, leftTuple]
+
+lemma drop_ofFn' {n : ℕ} (g : Fin (n + 2) → G) (i : Fin (n + 1)) :
+    (List.ofFn g).drop (i.1 + 1) = List.ofFn (rightTuple i g) := by
+  apply List.ext_getElem
+  · simp only [List.length_drop, List.length_ofFn]; omega
+  · intro j h1 h2
+    simp only [List.getElem_drop, List.getElem_ofFn, rightTuple]
+
+lemma mergeL_ofFn : ∀ (i n : ℕ) (hi : i < n + 1) (g : Fin (n + 2) → G),
+    mergeL i (List.ofFn g) = List.ofFn (mergeTuple ⟨i, hi⟩ g)
+  | 0, n, hi, g => by
+    rw [List.ofFn_succ (f := g), List.ofFn_succ (f := fun j => g j.succ),
+      List.ofFn_succ (f := mergeTuple _ g)]
+    show g 0 * g (Fin.succ 0) :: _ = _
+    rw [List.cons.injEq]
+    constructor
+    · unfold mergeTuple
+      rw [dif_neg (by simp), dif_pos (by simp)]; rfl
+    · apply congrArg List.ofFn; funext j
+      unfold mergeTuple
+      simp only [Fin.val_succ]
+      split_ifs <;> first | omega | rfl | contradiction
+  | i + 1, n, hi, g => by
+    obtain ⟨n, rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
+    rw [List.ofFn_succ (f := g), List.ofFn_succ (f := mergeTuple _ g)]
+    show g 0 :: mergeL i (List.ofFn fun j => g j.succ) = _
+    rw [mergeL_ofFn i n (by omega), List.cons.injEq]
+    constructor
+    · unfold mergeTuple
+      rw [dif_pos (by simp)]; rfl
+    · apply congrArg List.ofFn; funext j
+      unfold mergeTuple
+      simp only [Fin.val_succ]
+      split_ifs <;> first | omega | rfl | contradiction
+
+end listpart2
+
+section homog
+variable {k : Type} [CommRing k] (C : NonNegChainComplex k)
+
+def SH (n : ℕ) : AddSubgroup (EC C) where
+  carrier := {F | ∃ f : EndMap C n, iota C f = F}
+  add_mem' := by
+    rintro _ _ ⟨f, rfl⟩ ⟨g, rfl⟩; exact ⟨addEnd f g, iota_add C f g⟩
+  zero_mem' := ⟨zeroEnd C n, iota_zero C n⟩
+  neg_mem' := by
+    rintro _ ⟨f, rfl⟩; exact ⟨negEnd f, iota_neg C f⟩
+
+lemma SH_mul {a b : ℕ} {F F' : EC C} (h : F ∈ SH C a) (h' : F' ∈ SH C b) : F * F' ∈ SH C (a + b) := by
+  obtain ⟨f, rfl⟩ := h; obtain ⟨g, rfl⟩ := h'
+  exact ⟨compEnd f g, iota_comp C f g⟩
+
+lemma SH_cast {a b : ℕ} (hab : a = b) {F : EC C} (h : F ∈ SH C a) : F ∈ SH C b := by
+  subst hab; exact h
+
+lemma iota_mem {n : ℕ} (f : EndMap C n) : iota C f ∈ SH C n := ⟨f, rfl⟩
+
+lemma iota_piE {n : ℕ} {F : EC C} (h : F ∈ SH C n) : iota C (piE C n F) = F := by
+  obtain ⟨f, rfl⟩ := h; rw [piE_iota]
+
+variable {G : Type*} [Monoid G] (X : List G → EC C)
+
+lemma Ph_mem (hX : ∀ l : List G, l ≠ [] → X l ∈ SH C (l.length - 1)) :
+    ∀ (w : List Lt) (acc g : List G), g.length = w.length + 1 →
+    Ph X acc g w ∈ SH C (acc.length + edeg w)
+  | [], acc, g, hl => by
+    rw [Ph_nil]
+    exact SH_cast C (by simp at hl ⊢; simp [edeg]; omega)
+      (hX _ (List.ne_nil_of_length_pos (by simp at *; omega)))
+  | Lt.z :: w, acc, [], h => by simp at h
+  | Lt.z :: w, acc, [_], h => by simp at h
+  | Lt.z :: w, acc, c :: h :: t, hl => by
+    rw [Ph_z]; exact Ph_mem hX w _ _ (by simp at hl ⊢; omega)
+  | Lt.e :: w, acc, [], h => by simp at h
+  | Lt.e :: w, acc, c :: t, hl => by
+    rw [Ph_e]
+    exact SH_cast C (by simp [edeg]; omega) (Ph_mem hX w _ _ (by simp at hl ⊢; omega))
+  | Lt.o :: w, acc, [], h => by simp at h
+  | Lt.o :: w, acc, c :: t, hl => by
+    rw [Ph_o]
+    exact SH_cast C (by simp [edeg]) (SH_mul C (hX _ (by simp))
+      (Ph_mem hX w _ _ (by simp at hl ⊢; omega)))
+
+lemma Dl_mem (S : AddSubgroup (EC C)) : ∀ (w : List Lt) (F : List Lt → List Lt → EC C),
+    (∀ u v, u.length = w.length → v.length = w.length → edeg u + edeg v = edeg w → F u v ∈ S) →
+    Dl F w ∈ S
+  | [], F, h => h [] [] rfl rfl rfl
+  | Lt.z :: w, F, h => Dl_mem S w _ (fun u v hu hv he => h _ _ (by simp [hu]) (by simp [hv])
+      (by simp [edeg, he]))
+  | Lt.o :: w, F, h => Dl_mem S w _ (fun u v hu hv he => h _ _ (by simp [hu]) (by simp [hv])
+      (by simp [edeg, he]))
+  | Lt.e :: w, F, h => by
+    simp only [Dl]
+    refine S.add_mem (Dl_mem S w _ (fun u v hu hv he => h _ _ (by simp [hu]) (by simp [hv])
+      (by simp [edeg]; omega))) (Dl_mem S w _ (fun u v hu hv he => S.zsmul_mem (h _ _ (by simp [hu])
+      (by simp [hv]) (by simp [edeg]; omega)) _))
+
+lemma Hr_mem (Y : List G → EC C)
+    (hX : ∀ l : List G, l ≠ [] → X l ∈ SH C (l.length - 1))
+    (hY : ∀ l : List G, l ≠ [] → Y l ∈ SH C (l.length - 1))
+    (g : List G) (n : ℕ) (hg : g.length = n + 1) : Hr X Y g ∈ SH C n := by
+  rw [Hr_eq X Y g n hg]
+  apply Dl_mem C (SH C n)
+  intro u v hu hv he
+  simp only [List.length_replicate, edeg_rep] at hu hv he
+  have h1 := Ph_mem C X hX u [] g (by omega)
+  have h2 := Ph_mem C Y hY v [] g (by omega)
+  simp only [List.length_nil, zero_add] at h1 h2
+  exact SH_cast C he (SH_mul C h1 h2)
+
+end homog
+
+section normpart
+variable {E : Type*} [Ring E] {G : Type*} [Monoid G]
+
+def AdmE : List Lt → List Lt → Prop
+  | [], [] => True
+  | Lt.e :: u, Lt.o :: v => AdmE u v
+  | Lt.z :: u, Lt.e :: v => AdmE u v
+  | _, _ => False
+
+lemma Dl_zero_rep : ∀ (n : ℕ) (F : List Lt → List Lt → E),
+    (∀ u v, AdmE u v → u.length = n → F u v = 0) → Dl F (List.replicate n Lt.e) = 0
+  | 0, F, h => h [] [] trivial rfl
+  | n + 1, F, h => by
+    rw [List.replicate_succ]
+    simp only [Dl]
+    rw [Dl_zero_rep n _ (fun u v huv hu => h (Lt.e :: u) (Lt.o :: v) huv (by simp [hu])),
+      Dl_zero_rep n _ (fun u v huv hu => by rw [h (Lt.z :: u) (Lt.e :: v) huv (by simp [hu]),
+        smul_zero]), add_zero]
+
+variable (X Y : List G → E)
+
+lemma norm_vanish (hX : ∀ l : List G, 2 ≤ l.length → (1 : G) ∈ l → X l = 0)
+    (hY : ∀ l : List G, 2 ≤ l.length → (1 : G) ∈ l → Y l = 0) :
+    ∀ (u v : List Lt), AdmE u v → ∀ (ax ay : List G) (c : G) (t : List G) (M : E),
+    t.length = u.length → ((1 : G) ∈ ax ∨ (1 : G) ∈ ay ∨ c = 1 ∨ (1 : G) ∈ t) →
+    1 ≤ ax.length + ay.length + t.length →
+    Ph X ax ((ay ++ [c]).prod :: t) u * M * Ph Y ay (c :: t) v = 0
+  | [], [], _, ax, ay, c, t, M, ht, h1, hl => by
+    simp only [List.length_nil, List.length_eq_zero_iff] at ht
+    subst ht
+    rw [Ph_nil, Ph_nil]
+    rcases h1 with h1 | h1 | h1 | h1
+    · rw [hX _ (by simp; rcases ax with _ | _ <;> simp at h1 ⊢) (by simp [h1])]; simp
+    · rw [hY _ (by simp; rcases ay with _ | _ <;> simp at h1 ⊢) (by simp [h1])]; simp
+    · subst h1
+      rcases ay with _ | ⟨a, ay⟩
+      · rw [hX _ (by simp at hl ⊢; omega) (by simp)]; simp
+      · rw [hY _ (by simp) (by simp)]; simp
+    · simp at h1
+  | Lt.z :: u, Lt.e :: v, huv, ax, ay, c, t, M, ht, h1, hl => by
+    rcases t with _ | ⟨h, t⟩
+    · simp at ht
+    rw [Ph_z, Ph_e]
+    have := norm_vanish hX hY u v huv ax (ay ++ [c]) h t M (by simp at ht ⊢; omega)
+      (by simp at h1 ⊢; tauto) (by simp at hl ⊢; omega)
+    rwa [List.prod_append, List.prod_singleton] at this
+  | Lt.e :: u, Lt.o :: v, huv, ax, ay, c, t, M, ht, h1, hl => by
+    rcases t with _ | ⟨h, t⟩
+    · simp at ht
+    rw [Ph_e, Ph_o]
+    by_cases hb : (1 : G) ∈ ay ∨ (c = 1 ∧ ay ≠ [])
+    · rw [hY _ (by rcases hb with hb | ⟨_, hb⟩ <;> (rcases ay with _ | _ <;> simp at hb ⊢))
+        (by rcases hb with hb | ⟨hb, _⟩ <;> simp [hb])]
+      simp
+    · have := norm_vanish hX hY u v huv (ax ++ [(ay ++ [c]).prod]) [] h t (M * Y (ay ++ [c]))
+        (by simp at ht ⊢; omega) ?_ (by simp; omega)
+      · simp only [List.nil_append, List.prod_singleton] at this
+        simpa only [mul_assoc] using this
+      · push Not at hb
+        rcases h1 with h1 | h1 | h1 | h1
+        · left; simp [h1]
+        · exact absurd h1 hb.1
+        · left
+          have : ay = [] := hb.2 h1
+          subst this; subst h1; simp
+        · right; right; simp at h1; tauto
+  | [], _ :: _, h, _, _, _, _, _, _, _, _ => by simp [AdmE] at h
+  | _ :: _, [], h, _, _, _, _, _, _, _, _ => by simp [AdmE] at h
+  | Lt.z :: _, Lt.z :: _, h, _, _, _, _, _, _, _, _ => by simp [AdmE] at h
+  | Lt.z :: _, Lt.o :: _, h, _, _, _, _, _, _, _, _ => by simp [AdmE] at h
+  | Lt.e :: _, Lt.e :: _, h, _, _, _, _, _, _, _, _ => by simp [AdmE] at h
+  | Lt.e :: _, Lt.z :: _, h, _, _, _, _, _, _, _, _ => by simp [AdmE] at h
+  | Lt.o :: _, _ :: _, h, _, _, _, _, _, _, _, _ => by simp [AdmE] at h
+
+lemma Hr_norm (hX : ∀ l : List G, 2 ≤ l.length → (1 : G) ∈ l → X l = 0)
+    (hY : ∀ l : List G, 2 ≤ l.length → (1 : G) ∈ l → Y l = 0)
+    (g : List G) (h2 : 2 ≤ g.length) (h1 : (1 : G) ∈ g) : Hr X Y g = 0 := by
+  obtain ⟨c, t, rfl⟩ : ∃ c t, g = c :: t := by
+    rcases g with _ | ⟨c, t⟩
+    · simp at h2
+    · exact ⟨c, t, rfl⟩
+  rw [Hr_eq X Y _ t.length (by simp)]
+  apply Dl_zero_rep
+  intro u v huv hu
+  have := norm_vanish X Y hX hY u v huv [] [] c t 1 hu.symm (by simp at h1; tauto)
+    (by simp at h2 ⊢; omega)
+  simpa using this
+
+end normpart
+
+end OMAh390
+
+namespace OMAh390
+open OMA.S_mo_390211
+open scoped TensorProduct
+
+lemma getD_ofFn {G : Type} {n : ℕ} (g : Fin (n + 1) → G) (d : G) (j : Fin (n + 1)) :
+    (List.ofFn g).getD j.1 d = g j := by
+  rw [List.getD_eq_getElem _ _ (by rw [List.length_ofFn]; exact j.2), List.getElem_ofFn]
+
+lemma exists_ofFn {G : Type} (l : List G) (hl : l ≠ []) :
+    ∃ (n : ℕ) (g : Fin (n + 1) → G), l = List.ofFn g := by
+  obtain ⟨n, hn⟩ : ∃ n, l.length = n + 1 := ⟨l.length - 1, by
+    have := List.length_pos_of_ne_nil hl; omega⟩
+  refine ⟨n, fun j => l[j.1]'(by omega), ?_⟩
+  apply List.ext_getElem
+  · simp [hn]
+  · intro j h1 h2; simp only [List.getElem_ofFn]
+
+section rhs
+variable {k : Type} [CommRing k] (C : NonNegChainComplex k) {E : Type*} [Ring E]
+
+lemma rhs_expand (Φ : ∀ r : ℕ, EndMap C r → E)
+    (hsum : ∀ r m (F : Fin m → EndMap C r), Φ r (sumFinEnd m F) = ∑ i, Φ r (F i))
+    (hzs : ∀ r (c : ℤ) (f : EndMap C r), Φ r (zsmulEnd c f) = c • Φ r f)
+    (hsub : ∀ r (f g : EndMap C r), Φ r (subEnd f g) = Φ r f - Φ r g)
+    (hcast : ∀ r₁ r₂ (h : r₁ = r₂) (f : EndMap C r₁), Φ r₂ (castEnd h f) = Φ r₁ f)
+    (hcomp : ∀ r s (f : EndMap C r) (g : EndMap C s), Φ (r + s) (compEnd f g) = Φ r f * Φ s g)
+    (n : ℕ) (a : Fin (n + 1) → EndMap C n) (b : ∀ i : Fin (n + 1), EndMap C i.1)
+    (c : ∀ i : Fin (n + 1), EndMap C (n - i.1)) :
+    Φ n (sumFinEnd (n + 1) (fun i => zsmulEnd (signPow i.1) (subEnd (a i)
+      (castEnd (by omega : i.1 + (n - i.1) = n) (compEnd (b i) (c i)))))) =
+      ∑ i : Fin (n + 1), (sg i.1 : ℤ) • (Φ n (a i) - Φ i.1 (b i) * Φ (n - i.1) (c i)) := by
+  rw [hsum]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [hzs, hsub, hcast, hcomp, signPow_eq]
+
+end rhs
+
+lemma list_rhs {E : Type*} [Ring E] {G : Type} [Group G] (Z : List G → E) (n : ℕ)
+    (g : Fin (n + 2) → G) :
+    Bd (Ph Z [] (List.ofFn g)) (List.replicate (n + 1) Lt.e) =
+      ∑ i : Fin (n + 1), (sg i.1 : ℤ) • (Z (List.ofFn (mergeTuple i g)) -
+        Z (List.ofFn (leftTuple i g)) * Z (List.ofFn (rightTuple i g))) := by
+  rw [Bd_Ph_expand Z _ n (by simp)]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [mergeL_ofFn i.1 n i.2, take_ofFn', drop_ofFn']
+
+section assemble
+variable {k G : Type} [CommRing k] [Group G] (C₁ C₂ : NonNegChainComplex k)
+
+lemma A_sumFin {r : ℕ} (m : ℕ) (F : Fin m → EndMap C₁ r) :
+    Aop C₁ C₂ (sumFinEnd m F) = ∑ i, Aop C₁ C₂ (F i) := by
+  apply cj_inj; rw [cj_A, Lift1_sumFin, map_sum]; simp only [cj_A]
+
+lemma B_sumFin {s : ℕ} (m : ℕ) (F : Fin m → EndMap C₂ s) :
+    Bop C₁ C₂ (sumFinEnd m F) = ∑ i, Bop C₁ C₂ (F i) := by
+  apply cj_inj; rw [cj_B, Lift2_sumFin, map_sum]; simp only [cj_B]
+
+lemma A_zsmul {r : ℕ} (c : ℤ) (f : EndMap C₁ r) : Aop C₁ C₂ (zsmulEnd c f) = c • Aop C₁ C₂ f := by
+  apply cj_inj; rw [cj_A, Lift1_zsmul, map_zsmul, cj_A]
+
+lemma B_zsmul {s : ℕ} (c : ℤ) (f : EndMap C₂ s) : Bop C₁ C₂ (zsmulEnd c f) = c • Bop C₁ C₂ f := by
+  apply cj_inj; rw [cj_B, Lift2_zsmul, map_zsmul, cj_B]
+
+lemma A_sub {r : ℕ} (f g : EndMap C₁ r) : Aop C₁ C₂ (subEnd f g) = Aop C₁ C₂ f - Aop C₁ C₂ g := by
+  apply cj_inj; rw [cj_A, Lift1_sub, map_sub, cj_A, cj_A]
+
+lemma B_sub {s : ℕ} (f g : EndMap C₂ s) : Bop C₁ C₂ (subEnd f g) = Bop C₁ C₂ f - Bop C₁ C₂ g := by
+  apply cj_inj; rw [cj_B, Lift2_sub, map_sub, cj_B, cj_B]
+
+lemma A_cast {r₁ r₂ : ℕ} (h : r₁ = r₂) (f : EndMap C₁ r₁) : Aop C₁ C₂ (castEnd h f) = Aop C₁ C₂ f := by
+  subst h; rfl
+
+lemma B_cast {r₁ r₂ : ℕ} (h : r₁ = r₂) (f : EndMap C₂ r₁) : Bop C₁ C₂ (castEnd h f) = Bop C₁ C₂ f := by
+  subst h; rfl
+
+variable (h₁ : HomotopyCoherentAction k G C₁) (h₂ : HomotopyCoherentAction k G C₂)
+
+def Xl (l : List G) : EC (TC C₁ C₂) := Aop C₁ C₂ (h₁.act (l.length - 1) (fun j => l.getD j.1 1))
+def Yl (l : List G) : EC (TC C₁ C₂) := Bop C₁ C₂ (h₂.act (l.length - 1) (fun j => l.getD j.1 1))
+
+lemma Xl_ofFn {n : ℕ} (g : Fin (n + 1) → G) : Xl C₁ C₂ h₁ (List.ofFn g) = Aop C₁ C₂ (h₁.act n g) := by
+  unfold Xl
+  have key : ∀ a (ha : a = n), Aop C₁ C₂ (h₁.act a (fun j : Fin (a + 1) => (List.ofFn g).getD j.1 1)) =
+      Aop C₁ C₂ (h₁.act n g) := by
+    intro a ha; subst ha
+    congr 2; funext j; exact getD_ofFn g 1 j
+  exact key _ (by simp)
+
+lemma Yl_ofFn {n : ℕ} (g : Fin (n + 1) → G) : Yl C₁ C₂ h₂ (List.ofFn g) = Bop C₁ C₂ (h₂.act n g) := by
+  unfold Yl
+  have key : ∀ a (ha : a = n), Bop C₁ C₂ (h₂.act a (fun j : Fin (a + 1) => (List.ofFn g).getD j.1 1)) =
+      Bop C₁ C₂ (h₂.act n g) := by
+    intro a ha; subst ha
+    congr 2; funext j; exact getD_ofFn g 1 j
+  exact key _ (by simp)
+
+lemma Xl_sig (l : List G) (_ : l ≠ []) :
+    sig (TC C₁ C₂) (Xl C₁ C₂ h₁ l) = (sg (l.length - 1) : ℤ) • Xl C₁ C₂ h₁ l := by
+  unfold Xl Aop; rw [sig_iota]; rfl
+
+lemma Yl_sig (l : List G) (_ : l ≠ []) :
+    sig (TC C₁ C₂) (Yl C₁ C₂ h₂ l) = (sg (l.length - 1) : ℤ) • Yl C₁ C₂ h₂ l := by
+  unfold Yl Bop; rw [sig_iota]; congr 2; simp
+
+lemma Xl_D (l : List G) (hl : l ≠ []) :
+    Dm (TC C₁ C₂) (Xl C₁ C₂ h₁ l) =
+      Bd (Ph (Xl C₁ C₂ h₁) [] l) (List.replicate (l.length - 1) Lt.e) := by
+  obtain ⟨n, g, rfl⟩ := exists_ofFn l hl
+  rw [Xl_ofFn, List.length_ofFn, Nat.add_sub_cancel]
+  rcases n with _ | n
+  · rw [A_chain C₁ C₂ _ (h₁.act_zero_chainMap g)]; rfl
+  · rw [A_D, h₁.act_diff n g,
+      rhs_expand C₁ (fun r f => Aop C₁ C₂ f) (fun r m F => A_sumFin C₁ C₂ m F)
+        (fun r c f => A_zsmul C₁ C₂ c f) (fun r f g => A_sub C₁ C₂ f g)
+        (fun r₁ r₂ h f => A_cast C₁ C₂ h f) (fun r s f g => (A_mul C₁ C₂ f g).symm),
+      list_rhs]
+    apply Finset.sum_congr rfl; intro i _
+    rw [Xl_ofFn, Xl_ofFn, Xl_ofFn]
+
+lemma Yl_D (l : List G) (hl : l ≠ []) :
+    Dm (TC C₁ C₂) (Yl C₁ C₂ h₂ l) =
+      Bd (Ph (Yl C₁ C₂ h₂) [] l) (List.replicate (l.length - 1) Lt.e) := by
+  obtain ⟨n, g, rfl⟩ := exists_ofFn l hl
+  rw [Yl_ofFn, List.length_ofFn, Nat.add_sub_cancel]
+  rcases n with _ | n
+  · rw [B_chain C₁ C₂ _ (h₂.act_zero_chainMap g)]; rfl
+  · rw [B_D, h₂.act_diff n g,
+      rhs_expand C₂ (fun r f => Bop C₁ C₂ f) (fun r m F => B_sumFin C₁ C₂ m F)
+        (fun r c f => B_zsmul C₁ C₂ c f) (fun r f g => B_sub C₁ C₂ f g)
+        (fun r₁ r₂ h f => B_cast C₁ C₂ h f) (fun r s f g => (B_mul C₁ C₂ f g).symm),
+      list_rhs]
+    apply Finset.sum_congr rfl; intro i _
+    rw [Yl_ofFn, Yl_ofFn, Yl_ofFn]
+
+lemma XY_comm (l l' : List G) (_ : l ≠ []) (_ : l' ≠ []) :
+    Yl C₁ C₂ h₂ l' * Xl C₁ C₂ h₁ l =
+      (sg ((l'.length - 1) * (l.length - 1)) : ℤ) • (Xl C₁ C₂ h₁ l * Yl C₁ C₂ h₂ l') := by
+  unfold Xl Yl; rw [BA_comm, mul_comm (l'.length - 1)]
+
+lemma Xl_mem (l : List G) (_ : l ≠ []) : Xl C₁ C₂ h₁ l ∈ SH (TC C₁ C₂) (l.length - 1) :=
+  iota_mem (TC C₁ C₂) _
+
+lemma Yl_mem (l : List G) (_ : l ≠ []) : Yl C₁ C₂ h₂ l ∈ SH (TC C₁ C₂) (l.length - 1) :=
+  SH_cast (TC C₁ C₂) (zero_add _) (iota_mem (TC C₁ C₂) _)
+
+theorem Hr_D' (g : List G) (n : ℕ) (hg : g.length = n + 1) :
+    Dm (TC C₁ C₂) (Hr (Xl C₁ C₂ h₁) (Yl C₁ C₂ h₂) g) =
+      Bd (Ph (Hr (Xl C₁ C₂ h₁) (Yl C₁ C₂ h₂)) [] g) (List.replicate n Lt.e) :=
+  Hr_D (Xl C₁ C₂ h₁) (Yl C₁ C₂ h₂) (sig (TC C₁ C₂)) (Dm (TC C₁ C₂)) (Dm_mul (TC C₁ C₂))
+    (Xl_sig C₁ C₂ h₁) (Yl_sig C₁ C₂ h₂) (Xl_D C₁ C₂ h₁) (Yl_D C₁ C₂ h₂) (XY_comm C₁ C₂ h₁ h₂) g n hg
+
+lemma Hr_mem' {n : ℕ} (g : Fin (n + 1) → G) :
+    Hr (Xl C₁ C₂ h₁) (Yl C₁ C₂ h₂) (List.ofFn g) ∈ SH (TC C₁ C₂) n :=
+  Hr_mem (TC C₁ C₂) (Xl C₁ C₂ h₁) (Yl C₁ C₂ h₂) (Xl_mem C₁ C₂ h₁) (Yl_mem C₁ C₂ h₂) _ n (by simp)
+
+def Hact : HomotopyCoherentAction k G (TC C₁ C₂) where
+  act n g := piE (TC C₁ C₂) n (Hr (Xl C₁ C₂ h₁) (Yl C₁ C₂ h₂) (List.ofFn g))
+  act_zero_chainMap g := chain_of_Dm _ _ (by
+    rw [iota_piE _ (Hr_mem' C₁ C₂ h₁ h₂ g), Hr_D' C₁ C₂ h₁ h₂ _ 0 (by simp)]; rfl)
+  act_diff n g := iota_inj _ _ _ (by
+    rw [← Dm_iota, iota_piE _ (Hr_mem' C₁ C₂ h₁ h₂ g), Hr_D' C₁ C₂ h₁ h₂ _ (n + 1) (by simp),
+      list_rhs,
+      rhs_expand (TC C₁ C₂) (fun r f => iota (TC C₁ C₂) f) (fun r m F => iota_sumFin _ m F)
+        (fun r c f => iota_zsmul _ c f) (fun r f g => iota_sub _ f g)
+        (fun r₁ r₂ h f => iota_cast _ h f) (fun r s f g => iota_comp _ f g)]
+    apply Finset.sum_congr rfl; intro i _
+    rw [iota_piE _ (Hr_mem' C₁ C₂ h₁ h₂ _), iota_piE _ (Hr_mem' C₁ C₂ h₁ h₂ _),
+      iota_piE _ (Hr_mem' C₁ C₂ h₁ h₂ _)])
+
+lemma iota_Hact {n : ℕ} (g : Fin (n + 1) → G) :
+    iota (TC C₁ C₂) ((Hact C₁ C₂ h₁ h₂).act n g) = Hr (Xl C₁ C₂ h₁) (Yl C₁ C₂ h₂) (List.ofFn g) :=
+  iota_piE _ (Hr_mem' C₁ C₂ h₁ h₂ g)
+
+lemma Hact_zero (g : Fin 1 → G) :
+    (Hact C₁ C₂ h₁ h₂).act 0 g = tensorEndMap (h₁.act 0 g) (h₂.act 0 g) := by
+  apply iota_inj
+  rw [iota_Hact, Hr_eq _ _ _ 0 (by simp), ← AB_TEM]
+  show Ph _ [] _ [] * Ph _ [] _ [] = _
+  rw [Ph_nil, Ph_nil, List.nil_append, Xl_ofFn, Yl_ofFn]
+
+lemma Hact_one (g : Fin 2 → G) :
+    (Hact C₁ C₂ h₁ h₂).act 1 g =
+          addEnd
+            (castEnd (by omega : 1 + (0 + 0) = 1)
+              (tensorEndMap (h₁.act 1 g)
+                (compEnd (h₂.act 0 (leftTuple 0 g)) (h₂.act 0 (rightTuple 0 g)))))
+            (castEnd (by omega : 0 + 1 = 1)
+              (tensorEndMap (h₁.act 0 (mergeTuple 0 g)) (h₂.act 1 g))) := by
+  apply iota_inj
+  rw [iota_Hact, Hr_eq _ _ _ 1 (by simp), iota_add, iota_cast, iota_cast, ← AB_TEM, ← AB_TEM,
+    ← B_mul]
+  show Dl _ [Lt.e] = _
+  simp only [Dl, edeg, sg_zero, one_smul]
+  have e1 : Ph (Xl C₁ C₂ h₁) [] (List.ofFn g) [Lt.e] = Xl C₁ C₂ h₁ (List.ofFn g) :=
+    Ph_rep _ _ 1 (by simp)
+  have e2 : Ph (Yl C₁ C₂ h₂) [] (List.ofFn g) [Lt.e] = Yl C₁ C₂ h₂ (List.ofFn g) :=
+    Ph_rep _ _ 1 (by simp)
+  have e3 : Ph (Xl C₁ C₂ h₁) [] (List.ofFn g) [Lt.z] =
+      Xl C₁ C₂ h₁ (List.ofFn (mergeTuple 0 g)) := by
+    have := Ph_Z (Xl C₁ C₂ h₁) 0 [] (List.ofFn g) [] (by simp) (by simp)
+    show Ph _ [] _ (insAt 0 Lt.z []) = _
+    rw [this, mergeL_ofFn 0 0 (by omega), Ph_nil, List.nil_append]; rfl
+  have e4 : Ph (Yl C₁ C₂ h₂) [] (List.ofFn g) [Lt.o] =
+      Yl C₁ C₂ h₂ (List.ofFn (leftTuple 0 g)) * Yl C₁ C₂ h₂ (List.ofFn (rightTuple 0 g)) := by
+    have := Ph_O (Yl C₁ C₂ h₂) 0 [] (List.ofFn g) [] (by simp) (by simp)
+    show Ph _ [] _ (insAt 0 Lt.o []) = _
+    rw [this]
+    show Ph _ [] (List.take ((0 : Fin 1).1 + 1) (List.ofFn g)) [] *
+      Ph _ [] (List.drop ((0 : Fin 1).1 + 1) (List.ofFn g)) [] = _
+    rw [take_ofFn' g 0, drop_ofFn' g 0, Ph_nil, Ph_nil, List.nil_append, List.nil_append]
+  rw [e1, e2, e3, e4, Xl_ofFn, Xl_ofFn, Yl_ofFn, Yl_ofFn, Yl_ofFn]; rfl
+
+end assemble
+
+end OMAh390
+
+namespace OMAh390
+open OMA.S_mo_390211
+open scoped TensorProduct
+
+section final
+variable {k G : Type} [CommRing k] [Group G] (C₁ C₂ : NonNegChainComplex k)
+  (h₁ : HomotopyCoherentAction k G C₁) (h₂ : HomotopyCoherentAction k G C₂)
+
+lemma Hact_norm (N1 : IsNormalizedHCA h₁) (N2 : IsNormalizedHCA h₂) :
+    IsNormalizedHCA (Hact C₁ C₂ h₁ h₂) := by
   constructor
-  · change tensorAct h₁ h₂ 0 (fun _ => 1) = idEnd (tensorComplex C₁ C₂)
-    rw [tensorAct_zero, hn₁.1, hn₂.1, tensorEndMap_id]
-  · intro n g ⟨j, hj⟩
-    change sumBoolVec (n + 1) (fun b => tensorTerm h₁ h₂ b g) = zeroEnd (tensorComplex C₁ C₂) (n + 1)
-    rw [← sumBoolVec_zero (n + 1)]
-    apply sumBoolVec_congr; intro b
-    simp only [tensorTerm]
-    by_cases hadj : (∃ h : 0 < j.1, b ⟨j.1 - 1, by omega⟩ = false) ∨
-        (∃ h : j.1 < n + 1, b ⟨j.1, h⟩ = false)
-    · rw [splitAct_eq_zero_of_adj_false h₂ hn₂ b g j hj hadj,
-        tensorEndMap_zero_right, castEnd_zero, zsmulEnd_zero]
-    · have hprev : ∀ h : 0 < j.1, b ⟨j.1 - 1, by omega⟩ = true := by
-        intro h; cases hb : b ⟨j.1 - 1, by omega⟩
-        · exact absurd (Or.inl ⟨h, hb⟩) hadj
-        · rfl
-      have hnext : ∀ h : j.1 < n + 1, b ⟨j.1, h⟩ = true := by
-        intro h; cases hb : b ⟨j.1, h⟩
-        · exact absurd (Or.inr ⟨h, hb⟩) hadj
-        · rfl
-      have htc_pos : 0 < trueCount b := by
-        by_cases hj0 : j.1 = 0
-        · exact prefixTrueAt_lt ⟨0, by omega⟩ b (by convert hnext (by omega) using 2; exact Fin.ext hj0.symm) |> fun h => by omega
-        · exact prefixTrueAt_lt ⟨j.1 - 1, by omega⟩ b (hprev (by omega)) |> fun h => by omega
-      obtain ⟨r, hr⟩ : ∃ r, trueCount b = r + 1 := ⟨trueCount b - 1, by omega⟩
-      have hex := mergeByMask_has_one b g j hj hprev hnext
-      have hL0 : h₁.act (trueCount b) (mergeByMask b g) = zeroEnd C₁ (trueCount b) := by
-        have h1 : castEnd hr (h₁.act (trueCount b) (mergeByMask b g)) =
-            h₁.act (r + 1) (castTuple (by omega) (mergeByMask b g)) :=
-          hca_act_congr h₁ hr _ _ (fun _ => rfl)
-        have hex' : ∃ l, castTuple (by omega : trueCount b + 1 = r + 1 + 1) (mergeByMask b g) l = 1 :=
-          let ⟨l, hl⟩ := hex; ⟨⟨l.1, by omega⟩, hl⟩
-        rw [hn₁.2 r _ hex'] at h1
-        have h2 := congrArg (castEnd hr.symm) h1
-        rw [castEnd_trans, castEnd_rfl, castEnd_zero] at h2
-        exact h2
-      rw [hL0, tensorEndMap_zero_left, castEnd_zero, zsmulEnd_zero]
+  · rw [Hact_zero, N1.1, N2.1]
+    apply iota_inj
+    rw [← AB_TEM, A_id, B_id, mul_one, iota_id]
+  · rintro n g ⟨j, hj⟩
+    apply iota_inj
+    rw [iota_Hact, iota_zero]
+    apply Hr_norm
+    · intro l hl2 h1
+      obtain ⟨m, g', rfl⟩ := exists_ofFn l (by rintro rfl; simp at hl2)
+      rw [Xl_ofFn]
+      rcases m with _ | m
+      · simp at hl2
+      · obtain ⟨i, hi⟩ := List.mem_ofFn.mp h1
+        rw [N1.2 m g' ⟨i, hi⟩, A_zero]
+    · intro l hl2 h1
+      obtain ⟨m, g', rfl⟩ := exists_ofFn l (by rintro rfl; simp at hl2)
+      rw [Yl_ofFn]
+      rcases m with _ | m
+      · simp at hl2
+      · obtain ⟨i, hi⟩ := List.mem_ofFn.mp h1
+        rw [N2.2 m g' ⟨i, hi⟩, B_zero]
+    · simp
+    · exact List.mem_ofFn.mpr ⟨j, hj⟩
 
--- ============================================================
--- Part 5: Homology Functoriality, Kuenneth Equivariance & Main Theorem
--- ============================================================
+end final
 
-private theorem inducedHomology_comp {k : Type} [CommRing k] {C : NonNegChainComplex k}
-    (f g : EndMap C 0) (hf : IsChainMap f) (hg : IsChainMap g) (m : Nat) :
-    inducedHomology (compEnd f g) (isChainMap_compEnd hf hg) m =
-      (inducedHomology f hf m).comp (inducedHomology g hg m) := by
+section homol
+variable {k G : Type} [CommRing k] [Group G] (C : NonNegChainComplex k)
+
+lemma dC_apply (x : Vt C) (j : ℕ) : dC C x j = C.d j (x (j + 1)) := rfl
+
+lemma hca_E (h : HomotopyCoherentAction k G C) (g₁ g₂ : G) :
+    iota C (h.act 0 (fun _ => g₁ * g₂)) - iota C (h.act 0 (fun _ => g₁)) * iota C (h.act 0 (fun _ => g₂)) =
+      Dm C (iota C (h.act 1 (fun i : Fin 2 => if i.1 = 0 then g₁ else g₂))) := by
+  rw [Dm_iota, h.act_diff 0,
+    rhs_expand C (fun r f => iota C f) (fun r m F => iota_sumFin C m F)
+      (fun r c f => iota_zsmul C c f) (fun r f g => iota_sub C f g)
+      (fun r₁ r₂ hh f => iota_cast C hh f) (fun r s f g => iota_comp C f g), Fin.sum_univ_one]
+  have hm : mergeTuple (0 : Fin 1) (fun i : Fin 2 => if i.1 = 0 then g₁ else g₂) = fun _ => g₁ * g₂ := by
+    funext j; simp [mergeTuple]
+  have hl : leftTuple (0 : Fin 1) (fun i : Fin 2 => if i.1 = 0 then g₁ else g₂) = fun _ => g₁ := by
+    funext j; simp [leftTuple]
+  have hr : rightTuple (0 : Fin 1) (fun i : Fin 2 => if i.1 = 0 then g₁ else g₂) = fun _ => g₂ := by
+    funext j; simp [rightTuple]
+  rw [hm, hl, hr]
+  simp only [Fin.val_zero, sg_zero, one_smul]
+
+lemma hca_pt (h : HomotopyCoherentAction k G C) (g₁ g₂ : G) (m : ℕ) (x : CycleSub C m) :
+    (h.act 0 (fun _ => g₁ * g₂) m x.1 : C.obj m) - h.act 0 (fun _ => g₁) m (h.act 0 (fun _ => g₂) m x.1) =
+      C.d m (h.act 1 (fun i : Fin 2 => if i.1 = 0 then g₁ else g₂) m x.1) := by
+  have E := congrFun (LinearMap.congr_fun (hca_E C h g₁ g₂) (Pi.single m x.1)) m
+  rw [Dm_apply, sig_iota] at E
+  simp only [LinearMap.sub_apply, Pi.sub_apply, Module.End.mul_apply, LinearMap.smul_apply,
+    Pi.smul_apply] at E
+  rw [dC_apply] at E
+  rw [iota_apply_eq C _ _ m m rfl, iota_apply_eq C _ _ m m rfl, iota_apply_eq C _ _ m m rfl,
+    iota_apply_eq C _ _ m (m + 1) rfl] at E
+  have hz : iota C (h.act 1 (fun i : Fin 2 => if i.1 = 0 then g₁ else g₂)) (dC C (Pi.single m x.1)) m = 0 := by
+    rcases m with _ | m
+    · exact iota_apply_lt C _ _ 0 (by omega)
+    · rw [iota_apply_eq C _ _ m (m + 1) (by omega)]
+      have hx : C.d m x.1 = 0 := x.2
+      change castObj C _ (h.act 1 _ m (C.d m (Pi.single (m + 1) x.1 (m + 1)))) = 0
+      rw [Pi.single_eq_same, hx, map_zero, map_zero]
+  rw [hz, smul_zero, sub_zero, Pi.single_eq_same] at E
+  exact E
+
+lemma ind_mk (f : EndMap C 0) (hf : IsChainMap f) (m : ℕ) (x : CycleSub C m) :
+    inducedHomology f hf m (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk ⟨f m x.1, by
+        cases m with
+        | zero => trivial
+        | succ n =>
+          show C.d n (f (n + 1) x.1) = 0
+          rw [hf n x.1]
+          have hx : C.d n x.1 = 0 := x.2
+          rw [hx, map_zero]⟩ := rfl
+
+lemma hca_mul (h : HomotopyCoherentAction k G C) (g₁ g₂ : G) (m : ℕ) :
+    inducedHomology (h.act 0 (fun _ => g₁ * g₂)) (h.act_zero_chainMap _) m =
+      (inducedHomology (h.act 0 (fun _ => g₁)) (h.act_zero_chainMap _) m).comp
+        (inducedHomology (h.act 0 (fun _ => g₂)) (h.act_zero_chainMap _) m) := by
   apply Submodule.linearMap_qext
-  ext x
-  rfl
+  apply LinearMap.ext; intro x
+  change inducedHomology _ (h.act_zero_chainMap _) m (Submodule.Quotient.mk x) =
+    inducedHomology _ (h.act_zero_chainMap _) m
+      (inducedHomology _ (h.act_zero_chainMap _) m (Submodule.Quotient.mk x))
+  rw [ind_mk, ind_mk, ind_mk]
+  apply (Submodule.Quotient.eq _).mpr
+  exact ⟨h.act 1 (fun i : Fin 2 => if i.1 = 0 then g₁ else g₂) m x.1,
+    Subtype.ext (hca_pt C h g₁ g₂ m x).symm⟩
 
-private theorem inducedHomology_eq_of_diffEnd {k : Type} [CommRing k] {C : NonNegChainComplex k}
-    (f g : EndMap C 0) (hf : IsChainMap f) (hg : IsChainMap g)
-    (h : EndMap C 1) (hdiff : diffEnd h = subEnd f g) (m : Nat) :
-    inducedHomology f hf m = inducedHomology g hg m := by
-  apply Submodule.linearMap_qext
-  ext x
-  change Submodule.Quotient.mk _ = Submodule.Quotient.mk _
-  rw [Submodule.Quotient.eq]
-  have hxm : diffEnd h m x.1 = f m x.1 - g m x.1 := by
-    have := congrArg (fun u => u m x.1) hdiff
-    simpa only [subEnd_apply] using this
-  cases m with
-  | zero =>
-    refine ⟨castObj C (Nat.zero_add 1) (h 0 x.1), Subtype.ext ?_⟩
-    change C.d 0 (castObj C (Nat.zero_add 1) (h 0 x.1)) = f 0 x.1 - g 0 x.1
-    exact hxm
-  | succ m =>
-    refine ⟨h (m + 1) x.1, Subtype.ext ?_⟩
-    change C.d (m + 1) (h (m + 1) x.1) = f (m + 1) x.1 - g (m + 1) x.1
-    have hdx : C.d m x.1 = 0 := x.2
-    have h1 : diffEnd h (m + 1) x.1 =
-        C.d (m + 1) (h (m + 1) x.1) - signPow 1 • castObj C (by omega : m + 1 = m + 1) (h m (C.d m x.1)) := rfl
-    rw [hdx, map_zero, map_zero, smul_zero, sub_zero] at h1
-    rw [← h1, hxm]
+end homol
 
-private theorem tensorEndMap_zero_tensorEmbed {k : Type} [CommRing k]
-    (C₁ C₂ : NonNegChainComplex k)
-    (f₁ : EndMap C₁ 0) (f₂ : EndMap C₂ 0) (p q : Nat)
-    (u : C₁.obj p) (v : C₂.obj q) :
-    tensorEndMap f₁ f₂ (p + q) (tensorEmbed C₁ C₂ p q (u ⊗ₜ[k] v)) =
-      tensorEmbed C₁ C₂ p q (f₁ p u ⊗ₜ[k] f₂ q v) := by
-  funext j
-  change (if h : 0 ≤ j.1 ∧ j.1 ≤ p + q + 0 then _ else 0) = _
-  have h1 : 0 ≤ j.1 ∧ j.1 ≤ p + q + 0 := ⟨Nat.zero_le _, by have := j.2; omega⟩
-  rw [dif_pos h1]
-  simp only [Nat.zero_mul, signPow_zero, one_zsmul, Nat.sub_zero]
-  change TensorProduct.map
-      ((castObj C₁ (Nat.add_zero j.1)).toLinearMap.comp (f₁ j.1))
-      ((castObj C₂ (by omega : p + q - j.1 + 0 = p + q + (0 + 0) - j.1)).toLinearMap.comp (f₂ (p + q - j.1)))
-      (if h : j.1 = p then
-        TensorProduct.map (castObj C₁ h.symm).toLinearMap
-          (castObj C₂ (by omega : q = p + q - j.1)).toLinearMap (u ⊗ₜ[k] v)
-      else 0) =
-    if h : j.1 = p then
+end OMAh390
+
+namespace OMAh390
+open OMA.S_mo_390211
+open scoped TensorProduct
+
+section kun
+variable {k G : Type} [CommRing k] [Group G] (C₁ C₂ : NonNegChainComplex k)
+
+lemma ind_congr {C : NonNegChainComplex k} (f f' : EndMap C 0) (hf : IsChainMap f) (hf' : IsChainMap f')
+    (e : f = f') (m : ℕ) : inducedHomology f hf m = inducedHomology f' hf' m := by
+  subst e; rfl
+
+def compTo (m i : ℕ) (hi : i < m + 1) : TensorObj C₁ C₂ m →ₗ[k] C₁.obj i ⊗[k] C₂.obj (m - i) :=
+  LinearMap.proj (R := k) (φ := fun j : Fin (m + 1) => C₁.obj j.1 ⊗[k] C₂.obj (m - j.1)) ⟨i, hi⟩
+
+lemma tensorEmbed_def (p q j : ℕ) (hj : j < p + q + 1) (z : C₁.obj p ⊗[k] C₂.obj q) :
+    compTo C₁ C₂ (p + q) j hj (tensorEmbed C₁ C₂ p q z) = if h : j = p then
       TensorProduct.map (castObj C₁ h.symm).toLinearMap
-        (castObj C₂ (by omega : q = p + q - j.1)).toLinearMap (f₁ p u ⊗ₜ[k] f₂ q v)
-    else 0
-  split_ifs with hj
-  · simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe]
-    have hL : ∀ (a : Nat) (ha : p = a),
-        castObj C₁ (Nat.add_zero a) (f₁ a (castObj C₁ ha u)) = castObj C₁ ha (f₁ p u) := by
-      intro a ha; subst ha; rfl
-    have hR : ∀ (b : Nat) (hb : q = b),
-        castObj C₂ (by omega : b + 0 = p + q + (0 + 0) - j.1) (f₂ b (castObj C₂ hb v)) =
-        castObj C₂ (by omega : q = p + q - j.1) (f₂ q v) := by
-      intro b hb; subst hb; rfl
-    rw [hL j.1 hj.symm, hR (p + q - j.1) (by omega)]
+        (castObj C₂ (by omega : q = p + q - j)).toLinearMap z else 0 := rfl
+
+lemma TEM_embed (a : EndMap C₁ 0) (b : EndMap C₂ 0) (p q : ℕ) (x : C₁.obj p) (y : C₂.obj q) :
+    tensorEndMap a b (p + q) (tensorEmbed C₁ C₂ p q (x ⊗ₜ y)) =
+      tensorEmbed C₁ C₂ p q (a p x ⊗ₜ b q y) := by
+  funext j
+  obtain ⟨j, hj⟩ := j
+  change compT C₁ C₂ (p + q + (0 + 0)) j hj
+      (tensorEndMap a b (p + q) (tensorEmbed C₁ C₂ p q (x ⊗ₜ y))) =
+    compT C₁ C₂ (p + q) j hj (tensorEmbed C₁ C₂ p q (a p x ⊗ₜ b q y))
+  refine (TEM_apply_eq C₁ C₂ a b (p + q) _ j hj j rfl (by omega)).trans ?_
+  change signPow (0 * j) • TensorProduct.map _ _
+      (compTo C₁ C₂ (p + q) j _ (tensorEmbed C₁ C₂ p q (x ⊗ₜ y))) =
+    compTo C₁ C₂ (p + q) j hj (tensorEmbed C₁ C₂ p q (a p x ⊗ₜ b q y))
+  rw [tensorEmbed_def, tensorEmbed_def]
+  split_ifs with hjp
+  · subst hjp
+    simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe, zero_mul,
+      signPow_eq, sg_zero, one_smul]
+    congr 1
+    exact (castObj_dep' C₂ b _ y _ _).symm
   · simp
 
-private theorem kunneth_equivariant {k G : Type} [CommRing k] [Group G]
-    (C₁ C₂ : NonNegChainComplex k)
-    (h₁ : HomotopyCoherentAction k G C₁) (h₂ : HomotopyCoherentAction k G C₂)
-    (g : G) (p q : Nat) :
-    (inducedHomology ((tensorHCA h₁ h₂).act 0 (fun _ => g)) ((tensorHCA h₁ h₂).act_zero_chainMap _) (p + q)).comp
-      (kunnethMap C₁ C₂ p q) =
-    (kunnethMap C₁ C₂ p q).comp
-      (TensorProduct.map
-        (inducedHomology (h₁.act 0 (fun _ => g)) (h₁.act_zero_chainMap _) p)
-        (inducedHomology (h₂.act 0 (fun _ => g)) (h₂.act_zero_chainMap _) q)) := by
+lemma kun_nat (a : EndMap C₁ 0) (b : EndMap C₂ 0) (ha : IsChainMap a) (hb : IsChainMap b)
+    (hab : IsChainMap (tensorEndMap a b)) (p q : ℕ) :
+    (inducedHomology (tensorEndMap a b) hab (p + q)).comp (kunnethMap C₁ C₂ p q) =
+      (kunnethMap C₁ C₂ p q).comp (TensorProduct.map (inducedHomology a ha p) (inducedHomology b hb q)) := by
   apply TensorProduct.ext'
-  intro x y
-  refine Quotient.inductionOn' x (fun xc => ?_)
-  refine Quotient.inductionOn' y (fun yc => ?_)
-  change Submodule.Quotient.mk _ = Submodule.Quotient.mk _
+  intro X Y
+  refine Submodule.Quotient.induction_on _ X (fun x => ?_)
+  refine Submodule.Quotient.induction_on _ Y (fun y => ?_)
+  change inducedHomology _ hab (p + q) (kunnethCycleBil C₁ C₂ p q x y) =
+    kunnethMap C₁ C₂ p q (inducedHomology a ha p (Submodule.Quotient.mk x) ⊗ₜ
+      inducedHomology b hb q (Submodule.Quotient.mk y))
+  rw [ind_mk, ind_mk]
+  change inducedHomology _ hab (p + q)
+      (Submodule.Quotient.mk ⟨tensorEmbed C₁ C₂ p q (x.1 ⊗ₜ y.1), _⟩) =
+    Submodule.Quotient.mk ⟨tensorEmbed C₁ C₂ p q (a p x.1 ⊗ₜ b q y.1), _⟩
+  rw [ind_mk]
   congr 1
   apply Subtype.ext
-  change tensorAct h₁ h₂ 0 (fun _ => g) (p + q) (tensorEmbed C₁ C₂ p q (xc.1 ⊗ₜ[k] yc.1)) =
-    tensorEmbed C₁ C₂ p q (h₁.act 0 (fun _ => g) p xc.1 ⊗ₜ[k] h₂.act 0 (fun _ => g) q yc.1)
-  rw [tensorAct_zero]
-  exact tensorEndMap_zero_tensorEmbed C₁ C₂ (h₁.act 0 (fun _ => g)) (h₂.act 0 (fun _ => g)) p q xc.1 yc.1
+  exact TEM_embed C₁ C₂ a b p q x.1 y.1
 
-private theorem homology_strict_action {k G : Type} [CommRing k] [Group G]
-    {C : NonNegChainComplex k} (H : HomotopyCoherentAction k G C)
-    (g₁ g₂ : G) (m : Nat) :
-    inducedHomology (H.act 0 (fun _ => g₁ * g₂)) (H.act_zero_chainMap _) m =
-      (inducedHomology (H.act 0 (fun _ => g₁)) (H.act_zero_chainMap _) m).comp
-        (inducedHomology (H.act 0 (fun _ => g₂)) (H.act_zero_chainMap _) m) := by
-  rw [← inducedHomology_comp]
-  let g : Fin 2 → G := fun i => if i.1 = 0 then g₁ else g₂
-  have hdiff := H.act_diff 0 g
-  simp only [sumFinEnd, Fin.val_zero, signPow_zero, zsmulEnd_one, addEnd_zero_right, castEnd_rfl, Nat.sub_zero] at hdiff
-  have hm : mergeTuple 0 g = fun _ => g₁ * g₂ := by
-    funext i; simp [mergeTuple, g]
-  have hl : leftTuple 0 g = fun _ => g₁ := by
-    funext i; simp [leftTuple, g]
-  have hr : rightTuple 0 g = fun _ => g₂ := by
-    funext i; simp [rightTuple, g]
-  rw [hm, hl, hr] at hdiff
-  exact inducedHomology_eq_of_diffEnd _ _ _ _ (H.act 1 g) hdiff m
-
-end OMA.P_mo_390211
-
-theorem OMA.solution : type_of% @OMA.S_mo_390211.main := by
+theorem sol_aux : type_of% @OMA.S_mo_390211.main := by
   intro k G _ _ C₁ C₂ h₁ h₂
-  refine ⟨OMA.P_mo_390211.tensorHCA h₁ h₂,
-    OMA.P_mo_390211.tensorAct_zero h₁ h₂,
-    OMA.P_mo_390211.tensorAct_one h₁ h₂,
-    OMA.P_mo_390211.tensorHCA_normalized h₁ h₂,
-    OMA.P_mo_390211.kunneth_equivariant C₁ C₂ h₁ h₂,
-    OMA.P_mo_390211.homology_strict_action (OMA.P_mo_390211.tensorHCA h₁ h₂)⟩
+  refine ⟨Hact C₁ C₂ h₁ h₂, Hact_zero C₁ C₂ h₁ h₂, Hact_one C₁ C₂ h₁ h₂, Hact_norm C₁ C₂ h₁ h₂, ?_,
+    fun g₁ g₂ m => hca_mul _ _ g₁ g₂ m⟩
+  intro g p q
+  have hab : IsChainMap (tensorEndMap (h₁.act 0 (fun _ => g)) (h₂.act 0 (fun _ => g))) :=
+    Hact_zero C₁ C₂ h₁ h₂ (fun _ => g) ▸ (Hact C₁ C₂ h₁ h₂).act_zero_chainMap _
+  rw [ind_congr _ _ _ hab (Hact_zero C₁ C₂ h₁ h₂ _)]
+  exact kun_nat C₁ C₂ _ _ _ _ hab p q
+
+end kun
+
+end OMAh390
+
+theorem OMA.solution : type_of% @OMA.S_mo_390211.main := OMAh390.sol_aux

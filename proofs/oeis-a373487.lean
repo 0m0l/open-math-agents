@@ -1,29 +1,20 @@
 import OMAStatements.S_oeis_a373487
 
-open OMA.S_oeis_a373487
+-- Credit: @lee-pedri
+-- Source: https://oeis.org/A380527 and https://oeis.org/A373487
+-- The transformed number 1274191 also appears in https://oeis.org/A401230.
+-- Adapted from the finite cutoff argument on main (#326366, following #187584).
+-- Use different primes: the only nonzero digits are 1 at 79 and 2 at 127.
+-- Thus the exponential is 79 * 127² and its derivative is 127 * 285.
+open OMA.S_oeis_a373487 Finset
 
-private def witness : ℕ := 559469993635709872356669612125495026320977730
-
-private theorem exp_witness : primorialExp witness = 855523 := by
-  unfold primorialExp
-  rw [← Finset.prod_subset (s₁ := (Finset.range 114).filter Nat.Prime)]
-  · decide +kernel
-  · intro p hp
-    simp only [Finset.mem_filter, Finset.mem_range] at hp ⊢
-    exact ⟨by unfold witness; omega, hp.2⟩
-  · intro p hp hp'
-    have h : 113 ≤ p - 1 := by
-      simp only [Finset.mem_filter, Finset.mem_range] at hp hp'
-      by_contra! hlt
-      exact hp' ⟨by omega, hp.2⟩
-    have hw : witness < primorial 113 := by decide +kernel
-    simp [digit, Nat.div_eq_of_lt (hw.trans_le (primorial_mono h))]
+private def k := primorial 78 + 2 * primorial 126
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a373487.main) := by
   intro h
-  have hd : a327860 witness ∣ witness := by
-    rw [a327860, exp_witness]
-    decide +kernel
-  have hp := h witness hd 113 (by decide)
-  have hx : digit 113 witness = 2 := by decide +kernel
-  omega
+  refine (show ¬ digit 127 k ≤ 1 by decide +kernel) (h k ?_ 127 (by decide))
+  rw [a327860, primorialExp, ← prod_subset (filter_subset_filter _ (range_mono (show 128 ≤ k + 2 by decide +kernel)))]
+  · decide +kernel
+  · intro p hp hn
+    have b : k < primorial 127 := by decide +kernel
+    simp [digit, Nat.div_eq_of_lt (b.trans_le (primorial_mono (show 127 ≤ p - 1 by grind)))]

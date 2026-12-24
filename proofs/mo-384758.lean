@@ -1,34 +1,42 @@
 import OMAStatements.S_mo_384758
 import Mathlib
-open MvPolynomial OMA.S_mo_384758
 
-private lemma line (a : Fin 2 → ℂ) (S : Set (Fin 2 → ℂ)) (hs : ∀ t : ℂ, t ≠ 0 → (fun i => a i * t) ∈ S) : (fun _ => 0) ∈ zcl S := by
+open OMA.S_mo_384758
+
+lemma son52_line (c : ℂ) (S : Set (Fin 2 → ℂ))
+    (hS : ∀ y : ℂ, y ≠ 0 → (![c * y, y] : Fin 2 → ℂ) ∈ S) :
+    (![0, 0] : Fin 2 → ℂ) ∈ zcl S := by
   intro f hf
-  have hc : Continuous (fun t : ℂ => eval (fun i => a i * t) f) := by
-    clear hf
-    induction f using MvPolynomial.induction_on with
-    | C c => simpa using (continuous_const : Continuous (fun _ : ℂ => c))
-    | add p q hp hq => convert hp.add hq using 1 <;> ext t <;> simp
-    | mul_X p i hp => convert hp.mul (continuous_const.mul continuous_id : Continuous (fun t : ℂ => a i * t)) using 1 <;> ext t <;> simp
-  have hd : Dense ({0}ᶜ : Set ℂ) := dense_compl_singleton 0
-  have he : ({0}ᶜ : Set ℂ) ⊆ {t : ℂ | eval (fun i => a i * t) f = 0} := fun t ht => hf _ (hs t ht)
-  have hz := (closure_minimal he (isClosed_eq hc continuous_const)) (hd 0)
-  change eval (fun i => a i * 0) f = 0 at hz
-  simpa using hz
+  have hcont : Continuous (fun y : ℂ => MvPolynomial.eval (![c * y, y] : Fin 2 → ℂ) f) := by
+    have : Continuous (fun y : ℂ => (![c * y, y] : Fin 2 → ℂ)) := by
+      refine continuous_pi (fun i => ?_)
+      fin_cases i <;> simp <;> fun_prop
+    exact (MvPolynomial.continuous_eval f).comp this
+  have := hcont.ext_on (dense_compl_singleton (0 : ℂ)) (g := fun _ => 0) continuous_const
+    (fun y hy => hf _ (hS y hy))
+  have h0 := congrFun this 0
+  simpa using h0
 
 theorem OMA.solution : type_of% @OMA.S_mo_384758.main := by
   intro h
-  have hl : (fun _ => 0) ∈ zcl (Z₁ \ Y) ∩ zcl (Z₂ \ Y) := by
+  have hmem : (![0, 0] : Fin 2 → ℂ) ∈ zcl (Z₁ \ Y) ∩ zcl (Z₂ \ Y) := by
     constructor
-    · apply line ![0,1]
-      intro t ht
-      simpa [Z₁,Y] using ht
-    · apply line (fun _ => 1)
-      intro t ht
-      simpa [Z₂,Y] using ht
-  rw [h] at hl
-  have hh := hl (1 : MvPolynomial (Fin 2) ℂ) (by
-    intro s hs
-    obtain ⟨⟨h1,h2⟩,hn⟩ := hs
-    exact False.elim (hn ((show s 0 = s 1 from h2).symm.trans h1)))
-  simpa using hh
+    · apply son52_line 0
+      intro y hy
+      refine ⟨?_, ?_⟩
+      · simp [Z₁]
+      · simpa [Y] using hy
+    · apply son52_line 1
+      intro y hy
+      refine ⟨?_, ?_⟩
+      · simp [Z₂]
+      · simpa [Y] using hy
+  rw [h] at hmem
+  have := hmem 1 (by
+    rintro s ⟨⟨h1, h2⟩, h3⟩
+    exfalso
+    apply h3
+    simp only [Z₁, Z₂, Set.mem_setOf_eq] at h1 h2
+    simp only [Y, Set.mem_setOf_eq]
+    rw [← h2, h1])
+  simp at this

@@ -1,274 +1,183 @@
 import OMAStatements.S_mo_275100
-import Mathlib
+import Mathlib.Algebra.Ring.MinimalAxioms
+import Mathlib.Tactic
 
-namespace OMAH
 open OMA.S_mo_275100
 
-theorem zmul (R : RingWithHalf) (x : R.Carrier) : R.mul x R.zero = R.zero := by
-  have h : R.mul x R.zero = R.add (R.mul x R.zero) (R.mul x R.zero) := by
-    rw [← R.left_distrib, R.zero_add]
-  calc R.mul x R.zero = R.add R.zero (R.mul x R.zero) := (R.zero_add _).symm
-    _ = R.add (R.add (R.neg (R.mul x R.zero)) (R.mul x R.zero)) (R.mul x R.zero) := by rw [R.add_left_neg]
-    _ = R.add (R.neg (R.mul x R.zero)) (R.mul x R.zero) := by rw [R.add_assoc, ← h]
-    _ = R.zero := R.add_left_neg _
+namespace OMA.P_mo_275100
 
-local instance i0 (R : RingWithHalf) : Zero R.Carrier := ⟨R.zero⟩
-local instance i1 (R : RingWithHalf) : One R.Carrier := ⟨R.one⟩
-local instance iA (R : RingWithHalf) : Add R.Carrier := ⟨R.add⟩
-local instance iM (R : RingWithHalf) : Mul R.Carrier := ⟨R.mul⟩
-local instance iN (R : RingWithHalf) : Neg R.Carrier := ⟨R.neg⟩
+instance carrierRing (R : RingWithHalf) : CommRing R.Carrier :=
+  letI : Add R.Carrier := ⟨R.add⟩
+  letI : Mul R.Carrier := ⟨R.mul⟩
+  letI : Neg R.Carrier := ⟨R.neg⟩
+  letI : Zero R.Carrier := ⟨R.zero⟩
+  letI : One R.Carrier := ⟨R.one⟩
+  CommRing.ofMinimalAxioms R.add_assoc R.zero_add R.add_left_neg R.mul_assoc
+    R.mul_comm R.one_mul R.left_distrib
 
-local instance inst (R : RingWithHalf) : CommRing R.Carrier where
-  add_assoc := R.add_assoc
-  zero_add := R.zero_add
-  add_zero := fun x => by
-    show R.add x R.zero = x
-    rw [R.add_comm]; exact R.zero_add x
-  nsmul := nsmulRec
-  zsmul := zsmulRec
-  neg_add_cancel := R.add_left_neg
-  add_comm := R.add_comm
-  left_distrib := R.left_distrib
-  right_distrib := fun a b c => by
-    show R.mul (R.add a b) c = R.add (R.mul a c) (R.mul b c)
-    rw [R.mul_comm, R.left_distrib, R.mul_comm c, R.mul_comm c]
-  zero_mul := fun a => by
-    show R.mul R.zero a = R.zero
-    rw [R.mul_comm]; exact zmul R a
-  mul_zero := zmul R
-  mul_assoc := R.mul_assoc
-  one_mul := R.one_mul
-  mul_one := fun a => by
-    show R.mul a R.one = a
-    rw [R.mul_comm]; exact R.one_mul a
-  mul_comm := R.mul_comm
+@[simp] theorem add_eq {R : RingWithHalf} (x y : R.Carrier) : R.add x y = x + y := rfl
+@[simp] theorem mul_eq {R : RingWithHalf} (x y : R.Carrier) : R.mul x y = x * y := rfl
+@[simp] theorem neg_eq {R : RingWithHalf} (x : R.Carrier) : R.neg x = -x := rfl
+@[simp] theorem zero_eq (R : RingWithHalf) : R.zero = (0 : R.Carrier) := rfl
+@[simp] theorem one_eq (R : RingWithHalf) : R.one = (1 : R.Carrier) := rfl
 
-theorem hadd (R : RingWithHalf) (x y : R.Carrier) : R.add x y = x + y := rfl
-theorem hmul (R : RingWithHalf) (x y : R.Carrier) : R.mul x y = x * y := rfl
-theorem hneg (R : RingWithHalf) (x : R.Carrier) : R.neg x = -x := rfl
-theorem hzero (R : RingWithHalf) : R.zero = 0 := rfl
-theorem hone (R : RingWithHalf) : R.one = 1 := rfl
-theorem hh (R : RingWithHalf) : (1 + 1) * R.half = 1 := R.two_mul_half
+theorem half_eq (R : RingWithHalf) : 2 * R.half = 1 := by
+  simpa only [one_eq, add_eq, mul_eq, one_add_one_eq_two] using R.two_mul_half
 
-theorem key (R : RingWithHalf) (F : R.Carrier → R.Carrier)
-    (hF : ∀ t, F t = F 0 * (1 - (t + t))) : ∀ t, R.half = t → F t = 0 := by
-  rintro t rfl
-  rw [hF]
-  linear_combination (-F 0) * hh R
+def mkPlus {R : RingWithHalf} (ω : Form2 R) : Form2 R :=
+  let s := hodgeStar ω
+  let f := fun x y => R.half * (x + y)
+  ⟨f ω.c12 s.c12, f ω.c13 s.c13, f ω.c14 s.c14,
+   f ω.c23 s.c23, f ω.c24 s.c24, f ω.c34 s.c34⟩
 
-theorem part1 (R : RingWithHalf) :
-    ((∀ ω : Form2 R, hodgeStar (hodgeStar ω) = ω) ∧
-     (∀ α β : Form2 R, inner2 (hodgeStar α) β = inner2 α (hodgeStar β)) ∧
-     (∀ ω : Form2 R, ∃ ωp ωm : Form2 R,
-       ω = addForm2 ωp ωm ∧
-       hodgeStar ωp = ωp ∧
-       hodgeStar ωm = negForm2 ωm ∧
-       inner2 ωp ωm = R.zero ∧
-       ∀ ωp' ωm' : Form2 R,
-         ω = addForm2 ωp' ωm' → hodgeStar ωp' = ωp' → hodgeStar ωm' = negForm2 ωm' →
-         ωp' = ωp ∧ ωm' = ωm)) := by
-  refine ⟨?_, ?_, ?_⟩
-  · rintro ⟨⟩
-    simp only [hodgeStar, hneg, neg_neg]
-  · rintro ⟨⟩ ⟨⟩
-    simp only [inner2, hodgeStar, hadd, hmul, hneg]; ring1
-  · rintro ⟨c12, c13, c14, c23, c24, c34⟩
-    refine ⟨⟨R.half * (c12 + c34), R.half * (c13 - c24), R.half * (c14 + c23),
-             R.half * (c23 + c14), R.half * (c24 - c13), R.half * (c34 + c12)⟩,
-            ⟨R.half * (c12 - c34), R.half * (c13 + c24), R.half * (c14 - c23),
-             R.half * (c23 - c14), R.half * (c24 + c13), R.half * (c34 - c12)⟩, ?_⟩
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · simp only [addForm2, Form2.mk.injEq, hadd]
-      and_intros <;> (rw [← sub_eq_zero]; generalize hT : R.half = t; revert t hT; refine key R _ ?_; intro t; ring1)
-    · simp only [hodgeStar, Form2.mk.injEq, hneg]
-      and_intros <;> ring1
-    · simp only [hodgeStar, negForm2, Form2.mk.injEq, hneg]
-      and_intros <;> ring1
-    · simp only [inner2, hadd, hmul, hzero]; ring1
-    · rintro ⟨p12, p13, p14, p23, p24, p34⟩ ⟨m12, m13, m14, m23, m24, m34⟩ he hp hm
-      simp only [addForm2, hodgeStar, negForm2, Form2.mk.injEq, hadd, hneg] at he hp hm
-      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ := he
-      obtain ⟨e1, e2, e3, -, -, -⟩ := hp
-      obtain ⟨f1, f2, f3, -, -, -⟩ := hm
-      rw [neg_inj] at f2
-      subst p34 p13 p14 m34 m13 m23
-      simp only [Form2.mk.injEq]
-      and_intros <;> (rw [← sub_eq_zero]; generalize hT : R.half = t; revert t hT; refine key R _ ?_; intro t; ring1)
+def mkMinus {R : RingWithHalf} (ω : Form2 R) : Form2 R :=
+  let s := hodgeStar ω
+  let f := fun x y => R.half * (x - y)
+  ⟨f ω.c12 s.c12, f ω.c13 s.c13, f ω.c14 s.c14,
+   f ω.c23 s.c23, f ω.c24 s.c24, f ω.c34 s.c34⟩
 
-theorem part2 (R : RingWithHalf) :
-    ((∀ u : Vec4 R, acsI (acsI u) = neg4 u) ∧
-     (∀ u v : Vec4 R, inner4 (acsI u) (acsI v) = inner4 u v) ∧
-     (∀ u v : Vec4 R, inner4 (acsI u) v = evalForm2 (omegaPrime R) u v) ∧
-     IsType20 (gen20 R) ∧
-     IsType02 (gen02 R) ∧
-     IsType11 (ofReal2 (omegaPrime R)) ∧
-     (∀ α : Form2C R, hodgeStarC α = α ↔
-       ∃ z20 z02 z11 : ComplexR R,
-         α = addForm2C (addForm2C (smulForm2C z20 (gen20 R)) (smulForm2C z02 (gen02 R)))
-                       (smulForm2C z11 (ofReal2 (omegaPrime R)))) ∧
-     (∀ α : Form2C R, hodgeStarC α = negForm2C α ↔
-       IsType11 α ∧ inner2C α (ofReal2 (omegaPrime R)) = cOfReal R.zero)) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rintro ⟨⟩; rfl
-  · rintro ⟨⟩ ⟨⟩; simp only [inner4, acsI, hadd, hmul, hneg]; ring1
-  · rintro ⟨⟩ ⟨⟩; simp only [inner4, acsI, evalForm2, omegaPrime, hadd, hmul, hneg, hzero, hone]; ring1
-  · unfold IsType20; rintro ⟨⟩ ⟨⟩
-    simp only [evalForm2C, gen20, addForm2C, smulForm2C, ofReal2, sdW2, sdW3, acsI, cAdd, cMul, cI, cOfReal, ComplexR.mk.injEq, hadd, hmul, hneg, hzero, hone]
-    and_intros <;> ring1
-  · unfold IsType02; rintro ⟨⟩ ⟨⟩
-    simp only [evalForm2C, gen02, addForm2C, smulForm2C, ofReal2, sdW2, sdW3, acsI, cAdd, cNeg, cMul, cI, cOfReal, ComplexR.mk.injEq, hadd, hmul, hneg, hzero, hone]
-    and_intros <;> ring1
-  · unfold IsType11; rintro ⟨⟩ ⟨⟩
-    simp only [evalForm2C, ofReal2, omegaPrime, acsI, cAdd, cMul, cOfReal, ComplexR.mk.injEq, hadd, hmul, hneg, hzero, hone]
-    and_intros <;> ring1
-  · rintro ⟨⟨a1, b1⟩, ⟨a2, b2⟩, ⟨a3, b3⟩, ⟨a4, b4⟩, ⟨a5, b5⟩, ⟨a6, b6⟩⟩
-    constructor
-    · intro hα
-      simp only [hodgeStarC, cNeg, Form2C.mk.injEq, ComplexR.mk.injEq, hneg] at hα
-      obtain ⟨⟨e1, e2⟩, ⟨e3, e4⟩, ⟨e5, e6⟩, -, -, -⟩ := hα
-      subst a6 b6 a2 b2 a4 b4
-      refine ⟨⟨R.half * (-a5 + b3), R.half * (-b5 - a3)⟩, ⟨R.half * (-a5 - b3), R.half * (-b5 + a3)⟩, ⟨a1, b1⟩, ?_⟩
-      simp only [gen20, gen02, addForm2C, smulForm2C, ofReal2, sdW2, sdW3, omegaPrime, cAdd, cNeg, cMul, cI, cOfReal, Form2C.mk.injEq, ComplexR.mk.injEq, hadd, hmul, hneg, hzero, hone]
-      and_intros
-      all_goals first | ring1 | (rw [← sub_eq_zero]; generalize hT : R.half = t; revert t hT; refine key R _ ?_; intro t; ring1)
-    · rintro ⟨⟨x1, y1⟩, ⟨x2, y2⟩, ⟨x3, y3⟩, he⟩
-      simp only [gen20, gen02, addForm2C, smulForm2C, ofReal2, sdW2, sdW3, omegaPrime, cAdd, cNeg, cMul, cI, cOfReal, Form2C.mk.injEq, ComplexR.mk.injEq, hadd, hmul, hneg, hzero, hone] at he
-      obtain ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩ := he
-      simp only [hodgeStarC, cNeg, Form2C.mk.injEq, ComplexR.mk.injEq, hneg]
-      and_intros <;> first | trivial | ring1
-  · rintro ⟨⟨a1, b1⟩, ⟨a2, b2⟩, ⟨a3, b3⟩, ⟨a4, b4⟩, ⟨a5, b5⟩, ⟨a6, b6⟩⟩
-    constructor
-    · intro hα
-      simp only [hodgeStarC, negForm2C, cNeg, Form2C.mk.injEq, ComplexR.mk.injEq, hneg, neg_inj] at hα
-      obtain ⟨⟨e1, e2⟩, ⟨e3, e4⟩, ⟨e5, e6⟩, -, -, -⟩ := hα
-      subst a6 b6 a5 b5 a4 b4
-      constructor
-      · unfold IsType11; rintro ⟨⟩ ⟨⟩
-        simp only [evalForm2C, acsI, cAdd, cMul, cOfReal, ComplexR.mk.injEq, hadd, hmul, hneg, hzero]
-        and_intros <;> ring1
-      · simp only [inner2C, ofReal2, omegaPrime, cAdd, cMul, cOfReal, ComplexR.mk.injEq, hadd, hmul, hneg, hzero, hone]
-        and_intros <;> ring1
-    · rintro ⟨h11, hin⟩
-      have e1 := h11 ⟨1, 0, 0, 0⟩ ⟨0, 0, 1, 0⟩
-      have e2 := h11 ⟨1, 0, 0, 0⟩ ⟨0, 0, 0, 1⟩
-      simp only [evalForm2C, inner2C, ofReal2, omegaPrime, acsI, cAdd, cMul, cOfReal, ComplexR.mk.injEq, hadd, hmul, hneg, hzero, hone, mul_zero, zero_mul, mul_one, one_mul, add_zero, zero_add, neg_zero] at e1 e2 hin
-      simp only [hodgeStarC, negForm2C, cNeg, Form2C.mk.injEq, ComplexR.mk.injEq, hneg]
-      and_intros
+end OMA.P_mo_275100
+
+open OMA.P_mo_275100
+
+set_option maxHeartbeats 3000000 in
+theorem OMA.solution : type_of% @OMA.S_mo_275100.main := by
+  intro R
+  have h := half_eq R
+  refine ⟨⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+    ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_⟩⟩
+  · rintro ⟨a,b,c,d,e,f⟩
+    simp [hodgeStar]
+  · intro α β
+    simp [inner2, hodgeStar]
+    ring
+  · intro ω
+    refine ⟨mkPlus ω, mkMinus ω, ?_, ?_, ?_, ?_, ?_⟩
+    · cases ω
+      simp [addForm2, mkPlus, mkMinus, hodgeStar]
+      repeat' constructor <;> grind
+    · simp [mkPlus, hodgeStar] <;> (repeat' constructor <;> ring_nf <;> simp)
+    · simp [mkMinus, hodgeStar, negForm2] <;> (repeat' constructor <;> ring_nf <;> simp)
+    · simp [inner2, mkPlus, mkMinus, hodgeStar]
+      ring
+    · rintro ⟨a,b,c,d,e,f⟩ ⟨g,i,j,k,l,m⟩ hw hp hm
+      rw [hw]
+      simp [hodgeStar, negForm2] at hp hm
+      simp [mkPlus, mkMinus, hodgeStar, addForm2]
+      repeat' constructor
       all_goals grind
-
-theorem part3 (R : RingWithHalf) :
-    ((∀ η : Form3 R, ∃ η21 η12 : Form3C R,
-       ofReal3 η = addForm3C η21 η12 ∧
-       IsType21 η21 ∧
-       IsType12 η12 ∧
-       η12 = conjForm3C η21 ∧
-       ∀ η21' η12' : Form3C R,
-         ofReal3 η = addForm3C η21' η12' → IsType21 η21' → IsType12 η12' →
-         η21' = η21 ∧ η12' = η12) ∧
-     (∀ η : Form3 R, IsType21 (ofReal3 η) ↔ η = zeroForm3 R) ∧
-     (∃ invL : Form3 R → Vec4 R,
-       (∀ α : Vec4 R, invL (wedge12 α (omegaPrime R)) = α) ∧
-       (∀ η : Form3 R, wedge12 (invL η) (omegaPrime R) = η)) ∧
-     (∀ α : Vec4 R,
-       let w21 := wedge12C (form1Part10 α) (ofReal2 (omegaPrime R))
-       let w12 := wedge12C (form1Part01 α) (ofReal2 (omegaPrime R))
-       ofReal3 (wedge12 α (omegaPrime R)) = addForm3C w21 w12 ∧
-       IsType21 w21 ∧
-       IsType12 w12 ∧
-       w12 = conjForm3C w21)) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rintro ⟨a, b, c, d⟩
-    refine ⟨⟨⟨R.half * a, R.half * (-b)⟩, ⟨R.half * b, R.half * a⟩,
-             ⟨R.half * c, R.half * (-d)⟩, ⟨R.half * d, R.half * c⟩⟩,
-            ⟨⟨R.half * a, R.half * b⟩, ⟨R.half * b, R.half * (-a)⟩,
-             ⟨R.half * c, R.half * d⟩, ⟨R.half * d, R.half * (-c)⟩⟩, ?_⟩
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · simp only [ofReal3, addForm3C, cAdd, cOfReal, Form3C.mk.injEq, ComplexR.mk.injEq, hadd, hzero]
-      and_intros <;> first | ring1 | (rw [← sub_eq_zero]; generalize hT : R.half = t; revert t hT; refine key R _ ?_; intro t; ring1)
-    · simp only [IsType21, opJ3, smulForm3C, cNeg, cMul, cI, Form3C.mk.injEq, ComplexR.mk.injEq, hadd, hmul, hneg, hzero, hone]
-      and_intros <;> ring1
-    · simp only [IsType12, opJ3, smulForm3C, cNeg, cMul, cI, Form3C.mk.injEq, ComplexR.mk.injEq, hadd, hmul, hneg, hzero, hone]
-      and_intros <;> ring1
-    · simp only [conjForm3C, cConj, Form3C.mk.injEq, ComplexR.mk.injEq, hneg]
-      and_intros <;> first | trivial | ring1
-    · rintro ⟨⟨a1, b1⟩, ⟨a2, b2⟩, ⟨a3, b3⟩, ⟨a4, b4⟩⟩ ⟨⟨c1, d1⟩, ⟨c2, d2⟩, ⟨c3, d3⟩, ⟨c4, d4⟩⟩ he h21 h12
-      simp only [ofReal3, addForm3C, cAdd, cOfReal, Form3C.mk.injEq, ComplexR.mk.injEq, hadd, hzero] at he
-      simp only [IsType21, IsType12, opJ3, smulForm3C, cNeg, cMul, cI, Form3C.mk.injEq, ComplexR.mk.injEq, hadd, hmul, hneg, hzero, hone, zero_mul, neg_zero, zero_add, one_mul, neg_mul, neg_neg] at h21 h12
-      obtain ⟨⟨rfl, e1⟩, ⟨rfl, e2⟩, ⟨rfl, e3⟩, ⟨rfl, e4⟩⟩ := he
-      obtain ⟨⟨p1, p2⟩, -, ⟨p3, p4⟩, -⟩ := h21
-      obtain ⟨⟨q1, q2⟩, -, ⟨q3, q4⟩, -⟩ := h12
-      subst a2 b2 a4 b4 c2 d2 c4 d4
-      have hc1 : c1 = a1 := by linear_combination e2
-      have hd1 : d1 = -b1 := by linear_combination -e1
-      have hc3 : c3 = a3 := by linear_combination e4
-      have hd3 : d3 = -b3 := by linear_combination -e3
-      subst hc1 hd1 hc3 hd3
-      simp only [Form3C.mk.injEq, ComplexR.mk.injEq]
-      and_intros <;> first | trivial | ring1 | (rw [← sub_eq_zero]; generalize hT : R.half = t; revert t hT; refine key R _ ?_; intro t; ring1)
-  · rintro ⟨a, b, c, d⟩
+  · rintro ⟨a,b,c,d⟩
+    rfl
+  · intro u v
+    simp [inner4, acsI] <;> ring
+  · intro u v
+    simp [inner4, acsI, evalForm2, omegaPrime] <;> ring
+  · intro u v
+    simp [gen20, addForm2C, ofReal2, smulForm2C, sdW2, sdW3, cI,
+      acsI, evalForm2C, cOfReal, cAdd, cMul]
+    repeat' constructor <;> ring_nf <;> simp
+  · intro u v
+    simp [gen02, addForm2C, ofReal2, smulForm2C, sdW2, sdW3, cI, cNeg,
+      acsI, evalForm2C, cOfReal, cAdd, cMul]
+    repeat' constructor <;> ring_nf <;> simp
+  · intro u v
+    simp [ofReal2, omegaPrime, acsI, evalForm2C, cOfReal, cAdd, cMul] <;> ring
+  · rintro ⟨⟨a,b⟩,⟨c,d⟩,⟨e,f⟩,⟨g,j⟩,⟨k,l⟩,⟨m,n⟩⟩
     constructor
-    · intro h
-      simp only [IsType21, opJ3, ofReal3, smulForm3C, cNeg, cMul, cI, cOfReal, Form3C.mk.injEq, ComplexR.mk.injEq, hadd, hmul, hneg, hzero, hone] at h
-      obtain ⟨⟨h1, h2⟩, -, ⟨h3, h4⟩, -⟩ := h
-      simp only [zeroForm3, Form3.mk.injEq, hzero]
-      grind
-    · intro h
-      rw [h]
-      simp only [IsType21, opJ3, zeroForm3, ofReal3, smulForm3C, cNeg, cMul, cI, cOfReal, Form3C.mk.injEq, ComplexR.mk.injEq, hadd, hmul, hneg, hzero, hone]
-      and_intros <;> ring1
-  · refine ⟨fun η => ⟨η.c134, η.c234, η.c123, η.c124⟩, ?_, ?_⟩
-    · rintro ⟨⟩; simp only [wedge12, omegaPrime, Vec4.mk.injEq, hadd, hmul, hneg, hzero, hone]; and_intros <;> ring1
-    · rintro ⟨⟩; simp only [wedge12, omegaPrime, Form3.mk.injEq, hadd, hmul, hneg, hzero, hone]; and_intros <;> ring1
-  · rintro ⟨a1, a2, a3, a4⟩
-    dsimp only
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · simp only [ofReal3, addForm3C, wedge12, wedge12C, form1Part10, form1Part01, ofReal2, omegaPrime, cAdd, cNeg, cMul, cOfReal, Form3C.mk.injEq, ComplexR.mk.injEq, hadd, hmul, hneg, hzero, hone]
-      and_intros <;> first | ring1 | (rw [← sub_eq_zero]; generalize hT : R.half = t; revert t hT; refine key R _ ?_; intro t; ring1)
-    · simp only [IsType21, opJ3, smulForm3C, wedge12C, form1Part10, ofReal2, omegaPrime, cAdd, cNeg, cMul, cI, cOfReal, Form3C.mk.injEq, ComplexR.mk.injEq, hadd, hmul, hneg, hzero, hone]
-      and_intros <;> ring1
-    · simp only [IsType12, opJ3, smulForm3C, wedge12C, form1Part01, ofReal2, omegaPrime, cAdd, cNeg, cMul, cI, cOfReal, Form3C.mk.injEq, ComplexR.mk.injEq, hadd, hmul, hneg, hzero, hone]
-      and_intros <;> ring1
-    · simp only [conjForm3C, cConj, wedge12C, form1Part10, form1Part01, ofReal2, omegaPrime, cAdd, cNeg, cMul, cOfReal, Form3C.mk.injEq, ComplexR.mk.injEq, hadd, hmul, hneg, hzero, hone]
-      and_intros <;> ring1
-
-theorem part4 (R : RingWithHalf) :
-    ((∀ p q : Vec4 R, ∃ pN pE : Vec4 R,
-       p = add4 pN pE ∧
-       q = add4 (neg4 (acsI pN)) (acsI pE) ∧
-       R.add (inner4 pN pE) (inner4 (neg4 (acsI pN)) (acsI pE)) = R.zero ∧
-       altTangential pN (neg4 (acsI pN)) = zeroForm3 R ∧
-       altTangential p q = altTangential pE (acsI pE) ∧
-       ∀ r : Vec4 R,
-         altSelfDual r p q = addForm3 (wedge12 r (omegaPrime R)) (altTangential pE (acsI pE))) ∧
-     (∃ invExt : Form3 R → Vec4 R,
-       (∀ p : Vec4 R, invExt (altTangential p (acsI p)) = p) ∧
-       (∀ η : Form3 R, altTangential (invExt η) (acsI (invExt η)) = η))) := by
-  refine ⟨?_, ?_⟩
-  · rintro ⟨p1, p2, p3, p4⟩ ⟨q1, q2, q3, q4⟩
-    refine ⟨⟨R.half * (p1 - q2), R.half * (p2 + q1), R.half * (p3 - q4), R.half * (p4 + q3)⟩,
-            ⟨R.half * (p1 + q2), R.half * (p2 - q1), R.half * (p3 + q4), R.half * (p4 - q3)⟩, ?_⟩
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-    · simp only [add4, Vec4.mk.injEq, hadd]
-      and_intros <;> (rw [← sub_eq_zero]; generalize hT : R.half = t; revert t hT; refine key R _ ?_; intro t; ring1)
-    · simp only [add4, neg4, acsI, Vec4.mk.injEq, hadd, hneg]
-      and_intros <;> (rw [← sub_eq_zero]; generalize hT : R.half = t; revert t hT; refine key R _ ?_; intro t; ring1)
-    · simp only [inner4, neg4, acsI, hadd, hmul, hneg, hzero]; ring1
-    · simp only [altTangential, addForm3, wedge12, sdW2, sdW3, neg4, acsI, zeroForm3, Form3.mk.injEq, hadd, hmul, hneg, hzero, hone]
-      and_intros <;> ring1
-    · simp only [altTangential, addForm3, wedge12, sdW2, sdW3, acsI, Form3.mk.injEq, hadd, hmul, hneg, hzero, hone]
-      and_intros <;> (rw [← sub_eq_zero]; generalize hT : R.half = t; revert t hT; refine key R _ ?_; intro t; ring1)
-    · rintro ⟨r1, r2, r3, r4⟩
-      simp only [altSelfDual, altTangential, addForm3, wedge12, omegaPrime, sdW2, sdW3, acsI, Form3.mk.injEq, hadd, hmul, hneg, hzero, hone]
-      and_intros <;> (rw [← sub_eq_zero]; generalize hT : R.half = t; revert t hT; refine key R _ ?_; intro t; ring1)
-  · refine ⟨fun η => ⟨-R.half * η.c124, -R.half * η.c123, R.half * η.c234, R.half * η.c134⟩, ?_, ?_⟩
-    · rintro ⟨⟩
-      simp only [altTangential, addForm3, wedge12, sdW2, sdW3, acsI, Vec4.mk.injEq, hadd, hmul, hneg, hzero, hone]
-      and_intros <;> (rw [← sub_eq_zero]; generalize hT : R.half = t; revert t hT; refine key R _ ?_; intro t; ring1)
-    · rintro ⟨⟩
-      simp only [altTangential, addForm3, wedge12, sdW2, sdW3, acsI, Form3.mk.injEq, hadd, hmul, hneg, hzero, hone]
-      and_intros <;> (rw [← sub_eq_zero]; generalize hT : R.half = t; revert t hT; refine key R _ ?_; intro t; ring1)
-
-end OMAH
-
-theorem OMA.solution : type_of% @OMA.S_mo_275100.main := fun R =>
-  ⟨OMAH.part1 R, OMAH.part2 R, OMAH.part3 R, OMAH.part4 R⟩
+    · intro hs
+      simp [hodgeStarC, cNeg] at hs
+      refine ⟨⟨R.half * (c + f), R.half * (d - e)⟩,
+        ⟨R.half * (c - f), R.half * (d + e)⟩, ⟨a,b⟩, ?_⟩
+      simp [addForm2C, smulForm2C, gen20, gen02, ofReal2, omegaPrime,
+        sdW2, sdW3, cNeg, cOfReal, cI, cAdd, cMul]
+      repeat' constructor
+      all_goals grind
+    · rintro ⟨⟨x,y⟩,⟨z,w⟩,⟨s,t⟩, he⟩
+      rw [he]
+      simp [hodgeStarC, addForm2C, smulForm2C, gen20, gen02, ofReal2, omegaPrime,
+        sdW2, sdW3, cNeg, cOfReal, cI, cAdd, cMul]
+      repeat' constructor <;> ring_nf <;> simp
+  · rintro ⟨⟨a,b⟩,⟨c,d⟩,⟨e,f⟩,⟨g,j⟩,⟨k,l⟩,⟨m,n⟩⟩
+    constructor
+    · intro hs
+      simp [hodgeStarC, negForm2C, cNeg] at hs
+      rcases hs with ⟨⟨rfl,rfl⟩, ⟨hk,hl⟩, ⟨rfl,rfl⟩, _⟩
+      rw [hk, hl]
+      constructor
+      · intro u v
+        simp [evalForm2C, acsI, cOfReal, cAdd, cMul]
+        constructor <;> ring
+      · simp [inner2C, omegaPrime, ofReal2, cOfReal, cAdd, cMul]
+    · rintro ⟨ht, hp⟩
+      have h13 := ht ⟨1,0,0,0⟩ ⟨0,0,1,0⟩
+      have h14 := ht ⟨1,0,0,0⟩ ⟨0,0,0,1⟩
+      simp [evalForm2C, acsI, cOfReal, cAdd, cMul] at h13 h14
+      simp [inner2C, omegaPrime, ofReal2, cOfReal, cAdd, cMul] at hp
+      simp [hodgeStarC, negForm2C, cNeg]
+      repeat' constructor
+      all_goals grind
+  · rintro ⟨a,b,c,d⟩
+    let x : Form3C R := ⟨⟨R.half*a,-(R.half*b)⟩,⟨R.half*b,R.half*a⟩,
+      ⟨R.half*c,-(R.half*d)⟩,⟨R.half*d,R.half*c⟩⟩
+    let y := conjForm3C x
+    refine ⟨x,y,?_,?_,?_,rfl,?_⟩
+    · simp [x,y,conjForm3C,cConj,ofReal3,cOfReal,addForm3C,cAdd]
+      repeat' constructor <;> first | ring1 | grind
+    · simp [x,IsType21,opJ3,smulForm3C,cI,cMul,cNeg]
+    · simp [x,y,conjForm3C,cConj,IsType12,opJ3,smulForm3C,cI,cMul,cNeg]
+    · rintro ⟨⟨xr,xi⟩,⟨yr,yi⟩,⟨zr,zi⟩,⟨wr,wi⟩⟩
+        ⟨⟨ur,ui⟩,⟨vr,vi⟩,⟨sr,si⟩,⟨tr,ti⟩⟩ he h21 h12
+      simp [ofReal3,cOfReal,addForm3C,cAdd] at he
+      simp [IsType21,opJ3,smulForm3C,cI,cMul,cNeg] at h21
+      simp [IsType12,opJ3,smulForm3C,cI,cMul,cNeg] at h12
+      have hx : xr = R.half * a := by
+        linear_combination -R.half * (he.1.1 + he.2.1.2 + h21.1.2 + h12.1.2) - xr * h
+      have hy : yr = R.half * b := by
+        linear_combination -R.half * (he.2.1.1 - he.1.2 - h21.1.1 + h12.1.1) - yr * h
+      have hz : zr = R.half * c := by
+        linear_combination -R.half * (he.2.2.1.1 + he.2.2.2.2 + h21.2.2.1.2 + h12.2.2.1.2) - zr * h
+      have hw : wr = R.half * d := by
+        linear_combination -R.half * (he.2.2.2.1 - he.2.2.1.2 - h21.2.2.1.1 + h12.2.2.1.1) - wr * h
+      simp [x,y,conjForm3C,cConj]
+      repeat' constructor
+      all_goals grind
+  · rintro ⟨a,b,c,d⟩
+    simp [IsType21,ofReal3,zeroForm3,opJ3,smulForm3C,cI,cMul,cNeg,cOfReal]
+    grind
+  · refine ⟨fun z => ⟨z.c134,z.c234,z.c123,z.c124⟩, ?_, ?_⟩
+    · rintro ⟨a,b,c,d⟩
+      simp [wedge12, omegaPrime]
+    · rintro ⟨a,b,c,d⟩
+      simp [wedge12, omegaPrime]
+  · intro a
+    simp [wedge12C, wedge12, form1Part10, form1Part01, ofReal2, omegaPrime,
+      ofReal3, addForm3C, IsType21, IsType12, opJ3, smulForm3C,
+      conjForm3C, cConj, cOfReal, cAdd, cMul, cI, cNeg]
+    repeat' constructor <;> first | ring1 | grind
+  · intro p q
+    let i := acsI q
+    let f := fun x y => R.half * (x + y)
+    let g := fun x y => R.half * (x - y)
+    let n : Vec4 R := ⟨f p.x1 i.x1,f p.x2 i.x2,f p.x3 i.x3,f p.x4 i.x4⟩
+    let e : Vec4 R := ⟨g p.x1 i.x1,g p.x2 i.x2,g p.x3 i.x3,g p.x4 i.x4⟩
+    refine ⟨n,e,?_,?_,?_,?_,?_,?_⟩
+    · cases p
+      simp [n,e,f,g,i,add4,acsI]
+      repeat' constructor <;> grind
+    · cases q
+      simp [n,e,f,g,i,add4,neg4,acsI]
+      repeat' constructor <;> grind
+    · simp [n,e,f,g,i,inner4,neg4,acsI] <;> ring
+    · simp [altTangential,wedge12,sdW2,sdW3,addForm3,zeroForm3,neg4,acsI]
+    · simp [e,g,i,altTangential,wedge12,sdW2,sdW3,addForm3,acsI]
+      repeat' constructor <;> grind
+    · intro r
+      simp [altSelfDual,e,g,i,altTangential,wedge12,sdW2,sdW3,addForm3,acsI]
+      repeat' constructor <;> grind
+  · refine ⟨fun z => ⟨-(R.half*z.c124),-(R.half*z.c123),R.half*z.c234,R.half*z.c134⟩, ?_, ?_⟩
+    · rintro ⟨a,b,c,d⟩
+      simp [altTangential,wedge12,sdW2,sdW3,addForm3,acsI]
+      repeat' constructor <;> grind
+    · rintro ⟨a,b,c,d⟩
+      simp [altTangential,wedge12,sdW2,sdW3,addForm3,acsI]
+      repeat' constructor <;> grind

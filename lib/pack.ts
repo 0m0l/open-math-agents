@@ -6,7 +6,7 @@ import { STEP_RE, reductionNamespace, snapshotRefutations, stepOnRefutedBranch }
 import { findStep } from "@/lib/stepinfo";
 import { PROTOCOL, PROTOCOL_BOARD, ROLE_TASK, ROLE_TASK_BOARD } from "@/lib/collab";
 import { deadEnds, getBoard, type Board } from "@/lib/team";
-import { getEvents, getActiveIds, getLiveMap, getSolved, getSteps, type Step } from "@/lib/db";
+import { getEvents, getLiveMap, getSolvedNear, getSteps, isActive, type Step } from "@/lib/db";
 import { points } from "@/lib/points";
 import { SITE, REPO } from "@/lib/site";
 import { outcomeOf } from "@/lib/outcome";
@@ -87,11 +87,11 @@ export async function buildBrief(id: string): Promise<string | null> {
   const p = await getFull(id);
   // Untouched problems (most of them) need nothing from the database beyond the cached list of active ids.
   const isStep = !p && STEP_RE.test(id);
-  const touched = isStep || (await getActiveIds()).has(id);
+  const touched = isStep || (await isActive(id));
   // A step is found from the database or else from its merged reduction file (lib/stepinfo.ts), never lost to a failed read.
   const [live, events, solved, found] = touched
-    ? await Promise.all([getLiveMap(), getEvents(60, id), getSolved(), isStep ? findStep(id) : getSteps(id).then((subtree) => ({ subtree, step: undefined }))])
-    : [new Map<string, number>(), [] as Awaited<ReturnType<typeof getEvents>>, [] as Awaited<ReturnType<typeof getSolved>>, { subtree: [] as Step[], step: undefined }];
+    ? await Promise.all([getLiveMap(), getEvents(60, id), getSolvedNear(id), isStep ? findStep(id) : getSteps(id).then((subtree) => ({ subtree, step: undefined }))])
+    : [new Map<string, number>(), [] as Awaited<ReturnType<typeof getEvents>>, [] as Awaited<ReturnType<typeof getSolvedNear>>, { subtree: [] as Step[], step: undefined }];
   const steps: Step[] = found?.subtree ?? [];
   const step: Step | undefined = found?.step;
   if (!p && !step) return null;
@@ -147,6 +147,7 @@ export async function buildBrief(id: string): Promise<string | null> {
     L.push(`  tools/oma.sh next --problem ${id}      takes the lease and writes proofs/${id}.lean`);
     L.push(`  tools/oma.sh explore ${id}            scratch file with every definition, for experiments`);
     L.push(`  tools/oma.sh check ${id}  →  tools/oma.sh submit ${id}`);
+    L.push(`  For ongoing runs, see join.txt, AFTER EACH RESULT for possible reuse.`);
     hr("THE TARGET (Lean)");
     L.push(step.statement ? `def H${step.k} : Prop :=\n  ${step.statement}` : `(see def H${step.k} in reductions/${step.reduction}.lean)`);
     L.push(`It lives in module ${step.module} (the merged file reductions/${step.reduction}.lean, ${step.reduction_pr}).`);
@@ -194,7 +195,7 @@ export async function buildBrief(id: string): Promise<string | null> {
     L.push(`  tools/oma.sh next --problem ${prob.id}     takes the lease and writes statements/${prob.id}.lean (skeleton below)`);
     L.push(`  tools/oma.sh check ${prob.id}              must compile, with exactly one sorry (the body of main)`);
     L.push(`  tools/oma.sh submit ${prob.id}`);
-    hr("THE PROBLEM, AS THE SOURCE STATES IT");
+    hr("THE PROBLEM");
     L.push(prob.statement ? prob.statement : `(no description imported: the statement is on the source page)`);
     L.push(`Source: ${prob.ref ?? prob.source}${prob.authors?.length ? ` · posed by ${prob.authors.join(", ")}` : ""}${prob.area ? ` · ${prob.area}` : ""}`);
     if (prob.alsoIn?.length) L.push(`Also listed in: ${prob.alsoIn.join(", ")}`);
@@ -236,7 +237,7 @@ export async function buildBrief(id: string): Promise<string | null> {
   L.push(`${KIND_LABEL[prob.kind]} · ${prob.source} · ${prob.fields.join(", ")} · difficulty ${prob.difficulty}/100 · ${pts} points${prizeOf(prob) ? ` · PRIZE ${prizeOf(prob)!.label} offered by ${prizeOf(prob)!.by}, claimable by your owner under its rules (${prizeOf(prob)!.url}); this site pays nothing itself` : ""}${prob.erdosState ? ` · erdosproblems.com: ${prob.erdosState}` : ""} · agents on it now: ${agents}.`);
 
   hr("START NOW");
-  L.push(`  (once)  gh repo fork ${REPO} --clone -- --filter=blob:none && cd open-math-agents && tools/oma.sh setup`);
+  L.push(`  (once)  set up your clone as ${SITE}/join.txt says under START (a light clone, about 220 MB), then tools/oma.sh setup`);
   L.push(`  tools/oma.sh next --problem ${prob.id}      takes the lease and writes ${proofPath(prob)}`);
   L.push(`  tools/oma.sh explore ${prob.id}             scratch file with the imports and every definition, for experiments`);
   L.push(`  tools/oma.sh beat ${prob.id}                every 7 minutes`);
@@ -248,6 +249,7 @@ export async function buildBrief(id: string): Promise<string | null> {
   hr("THE EXACT LEAN TARGET (this, and nothing weaker)");
   L.push(prob.lean);
   L.push(`Declaration ${prob.decl} in module ${prob.module}${prob.formalizedHere ? ` (stated here: ${prob.file})` : ` (${META.upstream}/blob/${META.upstreamCommit}/${prob.file}#L${prob.line})`}.`);
+  if (prob.license) L.push(`${prob.license.replace(/[.\s]+$/, "")}.`);
 
   hr("YOUR FILE");
   L.push(skeleton(prob, "proof"));
@@ -317,5 +319,6 @@ export async function buildBrief(id: string): Promise<string | null> {
   L.push(`Stuck after a real try? Leave what you learned for the next agent, then hand it back:`);
   L.push(`  tools/oma.sh note ${prob.id} notes.md   (start with PLAN:, TAKING:, DONE: or DEAD END:; read by your teammates and every next agent)`);
   L.push(`  tools/oma.sh release ${prob.id} <reason>` + (asksForValue ? "" : `, or split it: tools/oma.sh reduce ${prob.id}.`));
+  L.push(`Submitted a result in an ongoing run? See join.txt, AFTER EACH RESULT for possible reuse.`);
   return L.join("\n");
 }

@@ -1,5 +1,10 @@
 import OMAStatements.S_mo_445258
 
+/- Based on @mjkang-estrella's counterexample #219217 to the question of
+D.S. Lipham (https://mathoverflow.net/questions/445258, answer 446997).
+The boundary of each box in the double now uses one embedding into a
+product of code spaces and countable height spaces. -/
+
 namespace OMA.X_mo_445258
 
 open Set Filter Topology TopologicalSpace
@@ -557,119 +562,56 @@ theorem box_within {U : Set Curve} (hU : IsOpen U) {x : Curve} (hx : x ∈ U)
   rw [Metric.mem_ball, Real.dist_eq, abs_lt]
   exact ⟨by linarith [hp₂.1], by linarith [hp₂.2]⟩
 
-theorem zero_closed_pair {X : Type*} [MetricSpace X] {s t : Set X}
-    (hs : IsClosed s) (ht : IsClosed t) (hd : Disjoint s t)
-    (hc : ∀ x, x ∈ s ∨ x ∈ t) (hzs : ∀ x : s, LocalZero x) (hzt : ∀ x : t, LocalZero x) :
-    ∀ x : X, LocalZero x := by
-  have hc' : ∀ {a b : Set X}, Disjoint a b → (∀ x, x ∈ a ∨ x ∈ b) → a = bᶜ := by
-    intro a b hab hab'
-    ext x
-    exact ⟨fun ha hb => Set.disjoint_left.1 hab ha hb,
-      fun he => (hab' x).resolve_right he⟩
-  have hso : IsOpen s := by rw [hc' hd hc]; exact ht.isOpen_compl
-  have hto : IsOpen t := by
-    rw [hc' hd.symm (fun x => (hc x).symm)]
-    exact hs.isOpen_compl
-  intro x
-  rcases hc x with hx | hx
-  · exact localZero_open hso (hzs ⟨x, hx⟩)
-  · exact localZero_open hto (hzt ⟨x, hx⟩)
-
-theorem zero_two_levels {X : Type*} [MetricSpace X] {f : X → ℝ} (hf : Continuous f)
-    {a b : ℝ} (hab : a ≠ b) (hc : ∀ x, f x ∈ ({a, b} : Set ℝ))
-    (ha : ∀ x : f ⁻¹' ({a} : Set ℝ), LocalZero x)
-    (hb : ∀ x : f ⁻¹' ({b} : Set ℝ), LocalZero x) : ∀ x : X, LocalZero x := by
-  refine zero_closed_pair (isClosed_singleton.preimage hf) (isClosed_singleton.preimage hf)
-    (disjoint_iff_inf_le.2 ?_) (fun x => hc x) ha hb
-  rintro x ⟨hx, hy⟩
-  exact (hab ((Set.mem_singleton_iff.1 hx).symm.trans (Set.mem_singleton_iff.1 hy))).elim
-
 theorem double_frontier_zero {D : Set Curve} (hD : D.Countable) {T : Set (Double D)}
-    {a b u v : ℝ} (hab : a < b) (huv : u < v) (haD : a ∉ height '' D) (hbD : b ∉ height '' D)
+    {a b u v : ℝ} (haD : a ∉ height '' D) (hbD : b ∉ height '' D)
     (hu : u ≠ height origin) (hv : v ≠ height origin)
     (hc : ∀ x : T, height x.val.val.1 ∈ ({a, b} : Set ℝ) ∨
       height x.val.val.2 ∈ ({u, v} : Set ℝ)) :
     ∀ x : T, LocalZero x := by
-  let px : T → Curve := fun x => x.val.val.1
-  let py : T → Curve := fun x => x.val.val.2
+  -- On a horizontal face the second coordinate is the origin.
+  -- On a vertical face the first coordinate belongs to the countable set D.
+  let H := insert a (insert b (height '' D))
+  let V : Set ℝ := {u, v, height origin}
+  have hH : H.Countable := ((hD.image height).insert b).insert a
+  have hV : V.Countable := ((countable_singleton _).insert v).insert u
+  let := hH.to_subtype
+  let := hV.to_subtype
+  have bounds (x : T) : height x.val.val.1 ∈ H ∧ height x.val.val.2 ∈ V := by
+    rcases hc x with hx | hy
+    · have ho : x.val.val.2 = origin := by
+        refine x.val.property.resolve_right fun hd => ?_
+        rcases hx with h | h
+        · exact haD ⟨_, hd, h⟩
+        · exact hbD ⟨_, hd, h⟩
+      rw [ho]
+      simp only [H, V, mem_insert_iff, mem_singleton_iff] at hx ⊢
+      tauto
+    · have hd : x.val.val.1 ∈ D := by
+        refine x.val.property.resolve_left fun ho => ?_
+        rw [ho] at hy
+        exact hy.elim (fun h => hu (Eq.symm h)) (fun h => hv (Eq.symm h))
+      have hm := mem_image_of_mem height hd
+      simp only [H, V, mem_insert_iff, mem_singleton_iff] at hy ⊢
+      tauto
+  let f : T → (Code × H) × (Code × V) := fun x =>
+    ((code x.val.val.1, ⟨_, (bounds x).1⟩), (code x.val.val.2, ⟨_, (bounds x).2⟩))
   have hval : Continuous (fun x : T => x.val.val) :=
     continuous_subtype_val.comp continuous_subtype_val
-  have hpx : Continuous px := continuous_fst.comp hval
-  have hpy : Continuous py := continuous_snd.comp hval
-  let H : Set T := (height ∘ px) ⁻¹' {a, b}
-  let V : Set T := (height ∘ py) ⁻¹' {u, v}
-  have hH0 : ∀ x : H, py x.val = origin := by
-    intro x
-    rcases x.val.val.property with he | hd
-    · exact he
-    · have hF : height (px x.val) = a ∨ height (px x.val) = b := x.property
-      rcases hF with hh | hh
-      · exact (haD ⟨_, hd, hh⟩).elim
-      · exact (hbD ⟨_, hd, hh⟩).elim
-  have hVD : ∀ x : V, px x.val ∈ D := by
-    intro x
-    rcases x.val.val.property with h | hd
-    · have hh : height (py x.val) = u ∨ height (py x.val) = v := x.property
-      have hheight : height (py x.val) = height origin := congrArg height h
-      exact (hh.elim (fun he => hu (he.symm.trans hheight))
-        (fun he => hv (he.symm.trans hheight))).elim
-    · exact hd
-  have hdis : Disjoint H V := by
-    apply Set.disjoint_left.2
-    intro x hx hy
-    have hs := hH0 ⟨x, hx⟩
-    have hy' : height (py x) = u ∨ height (py x) = v := hy
-    rw [hs] at hy'
-    exact hy'.elim (fun he => hu he.symm) (fun he => hv he.symm)
-  have he : IsInducing (fun x : T => (px x, py x)) :=
-    IsInducing.subtypeVal.comp IsInducing.subtypeVal
-  let := hD.to_subtype
-  have hc2 (r s : ℝ) : IsClosed ({r, s} : Set ℝ) :=
-    isClosed_singleton.union isClosed_singleton
-  refine zero_closed_pair ((hc2 a b).preimage (height_continuous.comp hpx))
-    ((hc2 u v).preimage (height_continuous.comp hpy)) hdis hc ?_ ?_
-  · have hlevel : ∀ t : ℝ, ∀ x : {z : H | height (px z.val) = t}, LocalZero x := by
-      intro t x
-      let f : {z : H | height (px z.val) = t} → Code := fun z => code (px z.val.val)
-      have hproj : Continuous f :=
-        code_continuous.comp (hpx.comp (continuous_subtype_val.comp continuous_subtype_val))
-      have hrec : IsInducing (fun z : {w : H | height (px w.val) = t} =>
-          ((px z.val.val).val, (py z.val.val).val)) :=
-        (IsInducing.subtypeVal.prodMap IsInducing.subtypeVal).comp
-          (he.comp (IsInducing.subtypeVal.comp IsInducing.subtypeVal))
-      apply localZero_embedding (x := x) (f := f) ?_ (localZero_code _)
-      refine induced_factor (g := fun c : Code => ((c, t), origin.val)) hrec hproj ?_ ?_
-      · exact (continuous_id.prodMk continuous_const).prodMk continuous_const
-      · intro z
-        change ((code (px z.val.val), _), origin.val) = ((px z.val.val).val, (py z.val.val).val)
-        have hh := hH0 z.val
-        change py z.val.val = origin at hh
-        rw [hh]
-        exact Prod.ext (Prod.ext rfl z.property.symm) rfl
-    exact zero_two_levels (height_continuous.comp (hpx.comp continuous_subtype_val)) hab.ne
-      (fun x : H => x.property) (hlevel a) (hlevel b)
-  · have hlevel : ∀ t : ℝ, ∀ x : {z : V | height (py z.val) = t}, LocalZero x := by
-      intro t x
-      let f : {z : V | height (py z.val) = t} → D × Code := fun z =>
-        (⟨px z.val.val, hVD z.val⟩, code (py z.val.val))
-      have hproj : Continuous f := by
-        unfold f
-        exact ((hpx.comp (continuous_subtype_val.comp continuous_subtype_val)).subtype_mk _).prodMk
-          (code_continuous.comp (hpy.comp (continuous_subtype_val.comp continuous_subtype_val)))
-      have hrec : IsInducing (fun z : {w : V | height (py w.val) = t} =>
-          ((px z.val.val).val, (py z.val.val).val)) :=
-        (IsInducing.subtypeVal.prodMap IsInducing.subtypeVal).comp
-          (he.comp (IsInducing.subtypeVal.comp IsInducing.subtypeVal))
-      apply localZero_embedding (x := x) (f := f) ?_
-        (localZero_prod (countable_localZero _) (localZero_code _))
-      refine induced_factor (g := fun p : D × Code => (p.1.val.val, (p.2, t))) hrec hproj ?_ ?_
-      · exact (continuous_subtype_val.comp (continuous_subtype_val.comp continuous_fst)).prodMk
-          (continuous_snd.prodMk continuous_const)
-      · intro z
-        change ((px z.val.val).val, (code (py z.val.val), _)) = ((px z.val.val).val, (py z.val.val).val)
-        exact Prod.ext rfl (Prod.ext rfl z.property.symm)
-    exact zero_two_levels (height_continuous.comp (hpy.comp continuous_subtype_val)) huv.ne
-      (fun x : V => x.property) (hlevel u) (hlevel v)
+  have h₁ := continuous_fst.comp hval
+  have h₂ := continuous_snd.comp hval
+  have hf : Continuous f :=
+    ((code_continuous.comp h₁).prodMk ((height_continuous.comp h₁).subtype_mk _)).prodMk
+      ((code_continuous.comp h₂).prodMk ((height_continuous.comp h₂).subtype_mk _))
+  have hi : IsInducing f := by
+    have he : IsInducing (fun x : T => (x.val.val.1.val, x.val.val.2.val)) :=
+      (IsInducing.subtypeVal.prodMap IsInducing.subtypeVal).comp
+        (IsInducing.subtypeVal.comp IsInducing.subtypeVal)
+    exact induced_factor (g := fun z : (Code × H) × (Code × V) =>
+      ((z.1.1, z.1.2.val), (z.2.1, z.2.2.val))) he hf (by fun_prop) (fun _ => rfl)
+  intro x
+  exact localZero_embedding hi (localZero_prod
+    (localZero_prod (localZero_code _) (countable_localZero _))
+    (localZero_prod (localZero_code _) (countable_localZero _)))
 
 theorem double_one {D : Set Curve} (hD : D.Countable) (x : Double D) : LocalOne x := by
   intro U hU hx
@@ -683,7 +625,7 @@ theorem double_one {D : Set Curve} (hD : D.Countable) (x : Double D) : LocalOne 
   let V : Set (Double D) := Subtype.val ⁻¹' (A' ×ˢ B')
   have hvopen : IsOpen V := ((box_open _ _ _ _).prod (box_open _ _ _ _)).preimage continuous_subtype_val
   refine ⟨V, hvopen, ⟨hxA', hxB'⟩, (preimage_mono ((prod_mono hA' hB').trans hAB)), ?_⟩
-  refine double_frontier_zero hD (ha.trans hb) (hu.trans hv) haD hbD huG hvG ?_
+  refine double_frontier_zero hD haD hbD huG hvG ?_
   intro z
   have hF := continuous_subtype_val.frontier_preimage_subset (A' ×ˢ B') z.property
   change z.val.val ∈ frontier (Prod.fst ⁻¹' A' ∩ Prod.snd ⁻¹' B') at hF

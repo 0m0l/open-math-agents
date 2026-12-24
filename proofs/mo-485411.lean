@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_485411
 
+/- Adapted from @connoranderson's proof in lefttosolve2/open-math-agents #33672
+for https://mathoverflow.net/questions/485411. The two PCA losses admit the same
+gap argument when expressed as weighted sums of squared projector entries. -/
 namespace OMA.S_mo_485411
 open Matrix Finset
 
@@ -45,78 +48,30 @@ private lemma proj_zero {d} {P : Mat d} (hs : Pᵀ=P) (hp : P*P=P)
   nlinarith
 
 private def lin {d} (l : Fin d → ℝ) (Q : Mat d) : ℝ := ∑ i,l i*Q i i
-private def quad {d} (l : Fin d → ℝ) (Q : Mat d) : ℝ := ∑ i, ∑ j,l i*l j*(Q i j)^2
+
+private def cost {d} (F : ℝ → ℝ → ℝ) (l : Fin d → ℝ) (Q : Mat d) : ℝ :=
+  ∑ i, ∑ j, F (l i) (l j) * (Q i j)^2
 
 private def Aligned {d} (l : Fin d → ℝ) (t : ℝ) (P : Mat d) : Prop :=
   (∀ i, t < l i → (1-P) i i = 0) ∧ (∀ i, l i < t → P i i=0)
 
-private lemma lin_gap {d k} (hk : k<d) (l : Fin d → ℝ) (hl : Antitone l) (P : Mat d)
-    (hp : Projector k P) :
-    let t := l ⟨k,hk⟩
-    let T := cut d k
-    lin l (1-T) ≤ lin l (1-P) ∧ (lin l (1-T) = lin l (1-P) ↔ Aligned l t P) := by
-  let t := l ⟨k,hk⟩
-  let T := cut d k
-  let Q := (1-P : Mat d)
-  let g (i : Fin d) := max (l i-t) 0 * Q i i + max (t-l i) 0 * P i i
-  have hpi (i) : 0 ≤ P i i := (diagonals hp.1 hp.2.1 i) ▸ Finset.sum_nonneg fun _ _ => sq_nonneg _
-  obtain ⟨hqs,hqp⟩ := perp_proj hp
-  have hqi (i) : 0 ≤ Q i i := by change 0 ≤ (1-P) i i; rw [← diagonals hqs hqp]; exact Finset.sum_nonneg fun _ _ => sq_nonneg _
-  have hgn (i) : 0 ≤ g i := add_nonneg (mul_nonneg (le_max_right _ _) (hqi _))
-    (mul_nonneg (le_max_right _ _) (hpi _))
-  have hadd (i : Fin d) : l i*Q i i - l i*(1-T) i i = g i + t*(T i i-P i i) := by
-    by_cases h : i.val<k
-    · have hh : t ≤ l i := hl (show i ≤ ⟨k,hk⟩ from le_of_lt h)
-      simp [Q,g,T,cut,h,max_eq_left (sub_nonneg.mpr hh),max_eq_right (sub_nonpos.mpr hh)]
-      ring
-    · have hh : l i ≤ t := hl (show (⟨k,hk⟩ : Fin d) ≤ i from le_of_not_gt h)
-      simp [Q,g,T,cut,h,max_eq_right (sub_nonpos.mpr hh),max_eq_left (sub_nonneg.mpr hh)]
-      ring
-  have htr : ∑ i, (T i i-P i i)=0 := by
-    change (∑ i, (T-P) i i)=0
-    change (T-P).trace=0
-    rw [Matrix.trace_sub,hp.2.2,(cut_projector hk.le).2.2,sub_self]
-  have he : lin l Q-lin l (1-T) = ∑ i,g i := by
-    unfold lin
-    rw [← Finset.sum_sub_distrib,Finset.sum_congr rfl (fun i _ => hadd i),Finset.sum_add_distrib,
-      ← Finset.mul_sum,htr,mul_zero,add_zero]
-  have hn := Finset.sum_nonneg (s:=univ) (fun i _ => hgn i)
-  change lin l (1-T) ≤ lin l Q ∧ (lin l (1-T) = lin l Q ↔ _)
-  refine ⟨by linarith, ?_⟩
-  constructor
-  · intro eq
-    have hz (i) : g i=0 := by
-      have hu := Finset.single_le_sum (f:=g) (fun j _ => hgn j) (mem_univ i)
-      linarith [hgn i]
-    constructor
-    · intro i hi
-      change t<l i at hi
-      have h0 := hz i
-      simp [g,max_eq_left (sub_nonneg.mpr hi.le),max_eq_right (sub_nonpos.mpr hi.le)] at h0
-      exact h0.resolve_left (sub_ne_zero.mpr hi.ne')
-    · intro i hi
-      change l i<t at hi
-      have h0 := hz i
-      simp [g,max_eq_left (sub_nonneg.mpr hi.le),max_eq_right (sub_nonpos.mpr hi.le)] at h0
-      exact h0.resolve_left (sub_ne_zero.mpr hi.ne')
-  · intro ha
-    have hz (i) : g i=0 := by
-      rcases lt_trichotomy (l i) t with h|h|h
-      · simp [g,ha.2 i h,max_eq_right (sub_nonpos.mpr h.le)]
-      · simp [g,h]
-      · change _*(1-P) i i + _*P i i = 0
-        simp [ha.1 i h,max_eq_right (sub_nonpos.mpr h.le)]
-    simp [hz] at he
-    linarith
+-- The first two properties control the effect of clipping the eigenvalues at t.
+-- The last controls the complementary projector. Symmetry of F is unnecessary.
+private def Admissible (F : ℝ → ℝ → ℝ) : Prop :=
+  (∀ a b x y, 0 ≤ a → 0 ≤ b → a ≤ x → b ≤ y → F a b ≤ F x y) ∧
+  (∀ a b, 0 ≤ a → a < b → F a a < F b b) ∧
+  (∀ a b t, 0 ≤ a → 0 ≤ b → a ≤ t → b ≤ t → 0 ≤ F t t - F a a - F b b + F a b)
 
-private lemma perp_quad {d} (l : Fin d→ℝ) (P : Mat d) :
-    quad l (1-P) = (∑ i,(l i)^2) - 2*lin (fun i => (l i)^2) P + quad l P := by
-  have h (i j : Fin d) : l i*l j*((1-P) i j)^2 =
-      (if i=j then l i^2-2*l i^2*P i i else 0) + l i*l j*(P i j)^2 := by
+private lemma perp_cost {d} (F : ℝ → ℝ → ℝ) (l : Fin d → ℝ) (P : Mat d) :
+    cost F l (1-P) = (∑ i, F (l i) (l i)) - 2 * lin (fun i => F (l i) (l i)) P +
+      cost F l P := by
+  have h (i j : Fin d) : F (l i) (l j) * ((1-P) i j)^2 =
+      (if i=j then F (l i) (l i) - 2 * F (l i) (l i) * P i i else 0) +
+        F (l i) (l j) * (P i j)^2 := by
     by_cases hh : i=j <;> simp [Matrix.sub_apply,hh]
     all_goals ring
-  simp only [quad,h,Finset.sum_add_distrib,Finset.sum_ite_eq,mem_univ,if_true]
-  simp only [lin,Finset.sum_sub_distrib, ← mul_assoc, Finset.mul_sum]
+  simp only [cost,h,Finset.sum_add_distrib,Finset.sum_ite_eq,mem_univ,if_true]
+  simp only [lin,Finset.sum_sub_distrib,← mul_assoc,Finset.mul_sum]
 
 private lemma diag_sum {d} (l : Fin d → ℝ) {P : Mat d} (hs : Pᵀ=P) (hp : P*P=P) :
     (∑ i,∑ j,l i*(P i j)^2)=lin l P ∧ (∑ i,∑ j,l j*(P i j)^2)=lin l P := by
@@ -135,40 +90,40 @@ private lemma sum2_ge_entry {d} (a : Fin d → Fin d → ℝ) (ha : ∀ i j, 0�
   (Finset.single_le_sum (s:=univ) (fun k _ => ha i k) (mem_univ j)).trans
     (Finset.single_le_sum (s:=univ) (fun p _ => Finset.sum_nonneg (fun q _ => ha p q)) (mem_univ i))
 
-private lemma quad_base {d k} (l : Fin d → ℝ) (hl : ∀ i,0≤l i) (t : ℝ) (ht : 0≤t)
-    {P : Mat d} (hp : Projector k P) :
+private lemma cost_gap {d k} (l : Fin d → ℝ) (hl : ∀ i, 0 ≤ l i) (t : ℝ) (ht : 0 ≤ t)
+    (F : ℝ → ℝ → ℝ) (hF : Admissible F) {P : Mat d} (hp : Projector k P) :
     let c := fun i => min (l i) t
-    let z := (∑ i,c i^2) - t^2*k
-    z ≤ quad l (1-P) ∧ (z = quad l (1-P) ↔ Aligned l t P) := by
+    let z := (∑ i, F (c i) (c i)) - F t t * k
+    z ≤ cost F l (1-P) ∧ (z = cost F l (1-P) ↔ Aligned l t P) := by
+  obtain ⟨hmono,hstrict,hcap⟩ := hF
   let c (i : Fin d) := min (l i) t
   let Q := (1-P : Mat d)
-  let z := (∑ i,c i^2)-t^2*k
-  let a (i j : Fin d) := (l i*l j - c i*c j)*(Q i j)^2
-  let b (i j : Fin d) := (t^2 - c i^2 - c j^2 + c i*c j)*(P i j)^2
+  let z := (∑ i, F (c i) (c i)) - F t t * k
+  let a (i j : Fin d) := (F (l i) (l j) - F (c i) (c j)) * (Q i j)^2
+  let b (i j : Fin d) := (F t t - F (c i) (c i) - F (c j) (c j) + F (c i) (c j)) * (P i j)^2
   have hc0 (i) : 0 ≤ c i := le_min (hl i) ht
   have hct (i) : c i ≤ t := min_le_right _ _
   have ha (i j) : 0 ≤ a i j :=
-    mul_nonneg (sub_nonneg.mpr (mul_le_mul (min_le_left ..) (min_le_left ..) (hc0 _) (hl _))) (sq_nonneg _)
-  have hb (i j) : 0 ≤ b i j := by
-    refine mul_nonneg ?_ (sq_nonneg _)
-    nlinarith only [mul_nonneg (sub_nonneg.mpr (hct i)) (sub_nonneg.mpr (hct j)),
-      mul_nonneg (hc0 i) (sub_nonneg.mpr (hct i)), mul_nonneg (hc0 j) (sub_nonneg.mpr (hct j))]
-  have hsub : quad l Q-quad c Q=∑ i,∑ j,a i j := by
-    simp [quad,a,sub_mul,Finset.sum_sub_distrib]
-  have htP : (∑ i, ∑ j,t^2*(P i j)^2) = t^2*k := by
-    rw [(diag_sum (fun _ => t^2) hp.1 hp.2.1).1]
+    mul_nonneg (sub_nonneg.mpr (hmono _ _ _ _ (hc0 i) (hc0 j)
+      (min_le_left _ _) (min_le_left _ _))) (sq_nonneg _)
+  have hb (i j) : 0 ≤ b i j :=
+    mul_nonneg (hcap _ _ _ (hc0 i) (hc0 j) (hct i) (hct j)) (sq_nonneg _)
+  have hsub : cost F l Q - cost F c Q = ∑ i, ∑ j, a i j := by
+    simp [cost,a,sub_mul,Finset.sum_sub_distrib]
+  have htP : (∑ i, ∑ j, F t t * (P i j)^2) = F t t * k := by
+    rw [(diag_sum (fun _ => F t t) hp.1 hp.2.1).1]
     simp only [lin,← Finset.mul_sum]
-    change t^2*P.trace=_
+    change F t t * P.trace = _
     rw [hp.2.2]
-  have hqb : quad c Q - z = ∑ i,∑ j,b i j := by
-    obtain ⟨hi,hj⟩ := diag_sum (fun i => c i^2) hp.1 hp.2.1
+  have hqb : cost F c Q - z = ∑ i, ∑ j, b i j := by
+    obtain ⟨hi,hj⟩ := diag_sum (fun i => F (c i) (c i)) hp.1 hp.2.1
     simp only [b,add_mul,sub_mul,Finset.sum_sub_distrib,Finset.sum_add_distrib,htP,hi,hj]
-    change quad c (1-P) - ((∑ i,c i^2)-t^2*k) = _ + quad c P
-    rw [perp_quad]
+    change cost F c (1-P) - ((∑ i, F (c i) (c i)) - F t t * k) = _ + cost F c P
+    rw [perp_cost]
     ring
   have han := Finset.sum_nonneg (s:=univ) (fun i _ => Finset.sum_nonneg (s:=univ) (fun j _ => ha i j))
   have hbn := Finset.sum_nonneg (s:=univ) (fun i _ => Finset.sum_nonneg (s:=univ) (fun j _ => hb i j))
-  change z ≤ quad l Q ∧ (z=quad l Q ↔ _)
+  change z ≤ cost F l Q ∧ (z=cost F l Q ↔ _)
   refine ⟨by linarith, ?_⟩
   constructor
   · intro he
@@ -176,17 +131,16 @@ private lemma quad_base {d k} (l : Fin d → ℝ) (hl : ∀ i,0≤l i) (t : ℝ)
     · intro i hh
       have hz := sum2_ge_entry a ha i i
       have heq : a i i=0 := by linarith [ha i i]
-      have hd : 0 < l i*l i-t*t := by nlinarith [mul_pos (sub_pos.mpr hh) (show 0<l i+t by linarith)]
-      change (l i*l i-c i*c i)*(Q i i)^2=0 at heq
-      rw [show c i=t from min_eq_right hh.le] at heq
+      have hd := sub_pos.mpr (hstrict _ _ ht hh)
+      change (F (l i) (l i) - F (c i) (c i)) * (Q i i)^2 = 0 at heq
+      rw [show c i = t from min_eq_right hh.le] at heq
       exact sq_eq_zero_iff.mp ((mul_eq_zero.mp heq).resolve_left hd.ne')
     · intro i hh
       have hz := sum2_ge_entry b hb i i
-      have heq : b i i=0 := by linarith [hb i i]
-      have hd : 0<t^2-(l i)^2-(l i)^2+(l i)*(l i) := by
-        nlinarith [mul_pos (sub_pos.mpr hh) (show 0<t+l i by linarith [hl i])]
-      change (t^2-c i^2-c i^2+c i*c i)*(P i i)^2=0 at heq
-      rw [show c i=l i from min_eq_left hh.le] at heq
+      have heq : b i i = 0 := by linarith [hb i i]
+      have hd := sub_pos.mpr (hstrict _ _ (hl i) hh)
+      change (F t t - F (c i) (c i) - F (c i) (c i) + F (c i) (c i)) * (P i i)^2 = 0 at heq
+      rw [show c i = l i from min_eq_left hh.le, sub_add_cancel] at heq
       exact sq_eq_zero_iff.mp ((mul_eq_zero.mp heq).resolve_left hd.ne')
   · intro he
     obtain ⟨hs,hi⟩ := perp_proj hp
@@ -207,7 +161,7 @@ private lemma quad_base {d k} (l : Fin d → ℝ) (hl : ∀ i,0≤l i) (t : ℝ)
       · have hz := proj_zero hp.1 hp.2.1 (he.2 j h') i
         have hsij : P i j=P j i := (congrFun (congrFun hp.1 i) j).symm
         simp [b,hsij,hz]
-      · simp [b,c,min_eq_right (le_of_not_gt h),min_eq_right (le_of_not_gt h'),sq]
+      · simp [b,c,min_eq_right (le_of_not_gt h),min_eq_right (le_of_not_gt h')]
     simp [az] at hsub
     simp [bz] at hqb
     linarith
@@ -301,12 +255,15 @@ private lemma gram_trace {n d k} (X : Rect n d) {P : Mat d} (hp : Projector k P)
 
 private lemma pca_losses {n d k} (Y : Rect n d) (hy : Centered Y) (l : Fin d→ℝ)
     (hg : Yᵀ*Y=diagonal l) {P : Mat d} (hp : Projector k P) :
-    distanceLoss Y P=2*(n:ℝ)*lin l (1-P) ∧ gramLoss Y P=quad l (1-P) := by
+    distanceLoss Y P = cost (fun x _ => 2 * (n:ℝ) * x) l (1-P) ∧
+    gramLoss Y P = cost (fun x y => x*y) l (1-P) := by
   let Q := 1-P
   have hqs : Qᵀ=Q := (perp_proj hp).1
   constructor
   · rw [dist_trace Y hy hp, err_eq Y hp,Matrix.trace_mul_comm, ← Matrix.mul_assoc,hg]
-    simp [lin,Matrix.trace,Matrix.diag]
+    unfold cost
+    simp_rw [← Finset.mul_sum,diagonals (perp_proj hp).1 (perp_proj hp).2]
+    simp [Matrix.trace,Matrix.diag,Finset.mul_sum,mul_assoc]
   · rw [gram_trace Y hp,err_eq Y hp]
     change (Y*Q*Yᵀ*(Y*Q*Yᵀ)).trace=_
     calc
@@ -434,36 +391,38 @@ private lemma centered_in_principal {n d k} (hn : 0<n) (hk : k<d) (X : Rect n d)
     {l : Fin d→ℝ} (hg : Xᵀ*X=diagonal l) (hl : Antitone l) (h0 : ∀ i,0≤l i) :
     Minimizes k (distanceLoss X) (cut d k) ∧
       ∀ P, Minimizes k (distanceLoss X) P ↔ Minimizes k (gramLoss X) P := by
-  let T := cut d k
   let t := l ⟨k,hk⟩
-  have ht : Projector k T:=cut_projector hk.le
-  have loc (P : Mat d) (hp : Projector k P) :=
-    pca_losses X hx l hg hp
-  let z := (∑ i,(min (l i) t)^2)-t^2*(k:ℝ)
-  have hqt : z=quad l (1-T) := (quad_base l h0 t (h0 _) ht).2.mpr (cut_aligned hk hl)
-  have hmin (P : Mat d) (hp : Projector k P) :
-      distanceLoss X T ≤ distanceLoss X P ∧ gramLoss X T ≤ gramLoss X P := by
-    obtain ⟨hd,hg⟩ := loc P hp
-    rw [hd,hg,(loc T ht).1,(loc T ht).2,← hqt]
-    exact ⟨mul_le_mul_of_nonneg_left (lin_gap hk l hl P hp).1 (by positivity),
-      (quad_base l h0 t (h0 _) hp).1⟩
-  refine ⟨⟨ht,fun Z hz => (hmin Z hz).1⟩, ?_⟩
-  intro P
-  constructor
-  · rintro ⟨hp,h⟩
-    have eq := le_antisymm (hmin P hp).1 (h T ht)
-    rw [(loc T ht).1,(loc P hp).1] at eq
-    have he := (lin_gap hk l hl P hp).2.mp ((mul_right_inj' (by positivity : 2*(n:ℝ) ≠ 0)).mp eq)
-    have hq := (quad_base l h0 t (h0 _) hp).2.mpr he
-    have hge : gramLoss X T = gramLoss X P := by rw [(loc T ht).2,(loc P hp).2,← hqt];exact hq
-    exact ⟨hp,fun Z hz => hge ▸ (hmin Z hz).2⟩
-  · rintro ⟨hp,h⟩
-    have eq := le_antisymm (hmin P hp).2 (h T ht)
-    rw [(loc T ht).2,(loc P hp).2,← hqt] at eq
-    have he := (quad_base l h0 t (h0 _) hp).2.mp eq
-    have hd := (lin_gap hk l hl P hp).2.mpr he
-    have hde : distanceLoss X T = distanceLoss X P := by rw [(loc T ht).1,(loc P hp).1,hd]
-    exact ⟨hp,fun Z hz => hde ▸ (hmin Z hz).1⟩
+  have ht := cut_projector hk.le
+  have ha := cut_aligned hk hl
+  have criterion (F : ℝ → ℝ → ℝ) (f : Mat d → ℝ)
+      (heq : ∀ P, Projector k P → f P = cost F l (1-P)) (hF : Admissible F) (P : Mat d) :
+      Minimizes k f P ↔ Projector k P ∧ Aligned l t P := by
+    have gap (Z) (hz : Projector k Z) := cost_gap l h0 t (h0 _) F hF hz
+    have hcut := (gap _ ht).2.mpr ha
+    constructor
+    · rintro ⟨hp,h⟩
+      have hle := h _ ht
+      rw [heq _ hp, heq _ ht, ← hcut] at hle
+      exact ⟨hp,(gap P hp).2.mp (le_antisymm (gap P hp).1 hle)⟩
+    · rintro ⟨hp,h⟩
+      refine ⟨hp,fun Z hz => ?_⟩
+      rw [heq _ hp,heq _ hz,← (gap P hp).2.mpr h]
+      exact (gap Z hz).1
+  have hd : Admissible (fun x _ => 2 * (n:ℝ) * x) := by
+    have hpos : 0 < 2 * (n:ℝ) := by positivity
+    refine ⟨fun _ _ _ _ _ _ h _ => mul_le_mul_of_nonneg_left h hpos.le,
+      fun _ _ _ h => mul_lt_mul_of_pos_left h hpos, ?_⟩
+    intro a b t _ _ _ h
+    linarith only [mul_le_mul_of_nonneg_left h hpos.le]
+  have hg' : Admissible (fun x y => x*y) := by
+    refine ⟨fun _ _ _ _ ha hb h h' => mul_le_mul h h' hb (ha.trans h),
+      fun _ _ ha h => mul_self_lt_mul_self ha h, ?_⟩
+    intro a b t ha hb h h'
+    nlinarith only [mul_nonneg (sub_nonneg.mpr h) (sub_nonneg.mpr h'),
+      mul_nonneg ha (sub_nonneg.mpr h), mul_nonneg hb (sub_nonneg.mpr h')]
+  have dist := criterion _ (distanceLoss X) (fun _ hp => (pca_losses X hx l hg hp).1) hd
+  have gram := criterion _ (gramLoss X) (fun _ hp => (pca_losses X hx l hg hp).2) hg'
+  exact ⟨(dist _).mpr ⟨ht,ha⟩,fun P => (dist P).trans (gram P).symm⟩
 
 private lemma centered_general {n d k} (hn : 0<n) (hk : k<d) (X : Rect n d) (hx : Centered X) :
     (∃ P, Minimizes k (distanceLoss X) P) ∧

@@ -1,0 +1,20 @@
+{
+  "id": "planar-3-tree-maximum-track-number",
+  "title": "Maximum track number of planar 3-trees",
+  "statement": "A 3-tree starts from a triangle and is built by repeatedly adding one vertex whose neighbors among the existing vertices are exactly the three vertices of a triangle. Consider only finite 3-trees that are planar. A track layout partitions the vertices into linearly ordered independent sets. For each pair of distinct tracks, two edges between those tracks cannot have their endpoints in strictly opposite orders on the two tracks. The track number is the least number of tracks in such a layout. Determine the largest track number of a planar 3-tree.",
+  "why_open": "Sergey Pupyrev's Open Problems in Linear Graph Layouts lists this question separately from the maximum over all planar graphs. His 2020 paper gives a planar 3-tree of track number 8 (Corollary 1) and an upper bound of 25. Michael A. Bekos, Giordano Da Lozzo, Petr Hliněný and Michael Kaufmann (arXiv:2612.26600, December 2026) improve the upper bound for planar 3-trees from 25 to 20. So the largest track number of a planar 3-tree lies between 8 and 20.",
+  "references": [
+    "https://spupyrev.github.io/layoutproblems.html#track-number-of-planar-3-trees",
+    "https://doi.org/10.7155/jgaa.00536",
+    "https://arxiv.org/abs/2612.26600"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "proposer": "rpinho",
+  "authors": [
+    "Sergey Pupyrev"
+  ],
+  "year": 2020
+}

@@ -54,16 +54,6 @@ private lemma Y_Phi_mul (s : ℕ) (q : Polynomial (Polynomial ℚ)) : Y s (Phi *
   simp only [Y, PowerSeries.coeff_mk]
   rw [show q * Phi ^ (m + (s + 1)) = Phi * q * Phi ^ (m + s) by ring]
 
-private lemma Y_X2 (s : ℕ) (q : Polynomial (Polynomial ℚ)) :
-    Y s (X * (X * q)) =
-      PowerSeries.X * (PowerSeries.X * Y (s + 2) q) := by
-  rw [Y_X_mul, Y_X_mul]
-
-private lemma Y_X3 (s : ℕ) (q : Polynomial (Polynomial ℚ)) :
-    Y s (X * (X * (X * q))) =
-      PowerSeries.X * (PowerSeries.X * (PowerSeries.X * Y (s + 3) q)) := by
-  rw [Y_X_mul, Y_X2]
-
 private def IsRec (F : ℕ → PowerSeries (Polynomial ℚ)) : Prop :=
   ∀ s, F (s + 1) = F s + PowerSeries.X * (PowerSeries.C ca * F (s + 1) +
     PowerSeries.X * (PowerSeries.C cb * F (s + 2) + PowerSeries.X * (PowerSeries.C cc * F (s + 3))))
@@ -75,7 +65,7 @@ private lemma Y_rec (q : Polynomial (Polynomial ℚ)) : IsRec (fun s => Y s q) :
       C cc * (X * (X * (X * q))) := by
     rw [Phi]; ring
   have h2 := Y_Phi_mul s q
-  rw [h, Y_add, Y_add, Y_add, Y_C_mul, Y_C_mul, Y_C_mul, Y_X_mul, Y_X2, Y_X3] at h2
+  simp only [h, Y_add, Y_C_mul, Y_X_mul] at h2
   simp only
   linear_combination -h2
 
@@ -127,21 +117,29 @@ private lemma Qs_rec : IsRec Qs := by
   simp only [Qs]
   linear_combination h1 - PowerSeries.X * h2
 
-private lemma Qs_zero : Qs 0 = 1 := by
-  refine PowerSeries.ext (fun m => ?_)
+private lemma coeff_Qs (s m : ℕ) :
+    ((m : Polynomial ℚ) + s) * PowerSeries.coeff m (Qs s) =
+      (s : Polynomial ℚ) * (Phi ^ (m + s)).coeff m := by
   rcases m with _ | k
   · simp [Qs, Y]
-  · rw [Qs, map_sub, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_one,
-      if_neg (succ_ne_zero k)]
-    simp only [Y, PowerSeries.coeff_mk, one_mul, add_zero]
-    have hd := coeff_derivative (Phi ^ (k + 1)) k
-    rw [derivative_pow_succ, derivative_Phi, mul_assoc,
-      coeff_C_mul] at hd
-    have hk : ((k : Polynomial ℚ) + 1) ≠ 0 := cast_add_one_ne_zero k
-    apply sub_eq_zero.mpr
-    apply mul_left_cancel₀ hk
-    rw [mul_comm dPhi (Phi ^ k)]
+  · rw [Qs, map_sub, PowerSeries.coeff_succ_X_mul]
+    simp only [Y, PowerSeries.coeff_mk, one_mul]
+    rw [show k + 1 + s = k + s + 1 by omega]
+    have hd := coeff_derivative (Phi ^ (k + s + 1)) k
+    rw [derivative_pow_succ, derivative_Phi, mul_assoc, coeff_C_mul,
+      mul_comm (Phi ^ (k + s)) dPhi] at hd
+    push_cast at hd ⊢
     linear_combination -hd
+
+private lemma Qs_zero : Qs 0 = 1 := by
+  apply PowerSeries.ext
+  intro m
+  cases m with
+  | zero => simp [Qs, Y]
+  | succ k =>
+    have h := coeff_Qs 0 (k + 1)
+    simp only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, add_zero, zero_mul] at h
+    simpa [PowerSeries.coeff_one] using (mul_eq_zero.mp h).resolve_left (cast_add_one_ne_zero k)
 
 private noncomputable def Bser : PowerSeries (Polynomial ℚ) := Qs 1
 private noncomputable def Gser : PowerSeries (Polynomial ℚ) := Y 0 1
@@ -172,18 +170,14 @@ private lemma Y_dPhi (s : ℕ) : Y s dPhi = PowerSeries.C ca * Y s 1 +
   have h : dPhi = C ca * 1 + C (2 * cb) * (X * 1) +
       C (3 * cc) * (X * (X * 1)) := by
     rw [dPhi]; ring
-  rw [h, Y_add, Y_add, Y_C_mul, Y_C_mul, Y_C_mul, Y_X_mul, Y_X2]
+  simp only [h, Y_add, Y_C_mul, Y_X_mul]
 
 private lemma G_eq : Gser * (1 - PowerSeries.X * (PowerSeries.C ca +
     2 * PowerSeries.C cb * PowerSeries.X * Bser +
     3 * PowerSeries.C cc * PowerSeries.X ^ 2 * Bser ^ 2)) = 1 := by
   have h := Qs_zero
   rw [Qs, Y_dPhi, Y_eq, Y_eq, Y_eq] at h
-  have e2 : PowerSeries.C (2 * cb) = 2 * (PowerSeries.C cb : PowerSeries (Polynomial ℚ)) := by
-    rw [map_mul, map_ofNat]
-  have e3 : PowerSeries.C (3 * cc) = 3 * (PowerSeries.C cc : PowerSeries (Polynomial ℚ)) := by
-    rw [map_mul, map_ofNat]
-  rw [e2, e3] at h
+  simp only [map_mul, map_ofNat] at h
   linear_combination h
 
 private noncomputable def th (f : PowerSeries (Polynomial ℚ)) : PowerSeries (Polynomial ℚ) :=
@@ -222,24 +216,16 @@ private lemma th_B : th Bser = (Gser - 1) * Bser := by
 private lemma L_pow_coeff (M j : ℕ) :
     ((1 + C X * X : Polynomial (Polynomial ℚ)) ^ M).coeff j =
       C ((M.choose j : ℕ) : ℚ) * X ^ j := by
-  induction M generalizing j with
-  | zero =>
-    rcases j with _ | j
-    · simp
-    · simp [coeff_one]
-  | succ M ih =>
-    rw [pow_succ, show ((1 + C X * X :
-        Polynomial (Polynomial ℚ)) ^ M) * (1 + C X * X) =
-        (1 + C X * X) ^ M + C X *
-        (X * (1 + C X * X) ^ M) by ring]
-    rcases j with _ | j
-    · rw [coeff_add, coeff_C_mul, coeff_X_mul_zero, ih]
-      simp
-    · rw [coeff_add, coeff_C_mul, coeff_X_mul, ih, ih,
-        choose_succ_succ']
-      push_cast
-      simp only [map_add]
-      ring
+  rw [add_comm, add_pow, finsetSum_coeff]
+  simp only [one_pow, mul_one, mul_pow, ← map_pow, ← C_eq_natCast,
+    coeff_mul_C, coeff_C_mul_X_pow]
+  rw [Finset.sum_eq_single j]
+  · simp [mul_comm]
+  · intro i _ hij
+    simp [Ne.symm hij]
+  · intro hj
+    simp only [mem_range, not_lt] at hj
+    simp [choose_eq_zero_of_lt (by omega : M < j)]
 
 private lemma Phi_eq : Phi = (X + (1 + C X * X)) *
     (1 + C X * X) ^ 2 := by
@@ -322,20 +308,9 @@ private lemma Bstmt_eq (m : ℕ) :
     ring
 
 private lemma coeff_Bser (m : ℕ) : PowerSeries.coeff m Bser = OMA.S_oeis_a370258.B m := by
-  have hk : ((m : Polynomial ℚ) + 1) ≠ 0 := cast_add_one_ne_zero m
-  apply mul_left_cancel₀ hk
+  apply mul_left_cancel₀ (cast_add_one_ne_zero (R := Polynomial ℚ) m)
   rw [← Bstmt_eq]
-  rcases m with _ | k
-  · simp [Bser, Qs, Y]
-  · rw [Bser, Qs, map_sub, PowerSeries.coeff_succ_X_mul]
-    simp only [Y, PowerSeries.coeff_mk, one_mul]
-    have hd := coeff_derivative (Phi ^ (k + 1 + 1)) k
-    rw [derivative_pow_succ, derivative_Phi, mul_assoc,
-      coeff_C_mul] at hd
-    rw [show k + 1 + 1 = k + (1 + 1) by ring, show k + 1 = k + 1 by rfl] at hd ⊢
-    rw [mul_comm dPhi]
-    push_cast at hd ⊢
-    linear_combination -hd
+  simpa [Bser] using coeff_Qs 1 m
 
 private lemma coeff_G1 (k : ℕ) :
     PowerSeries.coeff (k + 1) (Gser - 1) = OMA.S_oeis_a370258.R (k + 1) := by

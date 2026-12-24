@@ -1,0 +1,19 @@
+{
+  "id": "symplectic-zauner-conjecture",
+  "title": "Symplectic Zauner conjecture for real symplectic equiangular tight frames",
+  "statement": "Let $m\\ge 1$, let $J=\\begin{pmatrix}0&I_{2m-1}\\\\-I_{2m-1}&0\\end{pmatrix}$, and let $\\omega(x,y)=x^TJy$ be the standard symplectic form on $\\mathbb R^{4m-2}$. A family of unit vectors $v_1,\\dots,v_n\\in\\mathbb R^{4m-2}$ is called a symplectic equiangular tight frame if both of the following hold:\n\n1. it is a unit-norm tight frame, i.e.\n$$\\sum_{i=1}^n v_i v_i^T=\\frac{n}{4m-2}I_{4m-2};$$\n2. it is symplectically equiangular, i.e. there exists a constant $c\\gt 0$ such that\n$$|v_i^T J v_j|=c\\quad\\text{for all }i\\ne j.$$\n\nThe symplectic Zauner conjecture asks whether, for every integer $m\\ge 1$, there exists such a family with\n$$n=4m-1$$\nvectors in $\\mathbb R^{4m-2}$. Equivalently: does every standard real symplectic vector space of dimension $4m-2$ admit a symplectic equiangular tight frame of size $4m-1$?",
+  "why_open": "This conjecture is explicitly formulated by Fallon in 2025. The main result of that paper shows that it is equivalent to the classical skew Hadamard conjecture, so it remains open in full generality. The same paper gives constructions in all cases coming from known skew Hadamard matrices, producing infinite families of examples, but no proof for every $m$.",
+  "references": [
+    "https://arxiv.org/abs/2509.14463"
+  ],
+  "fields": [
+    "Linear Algebra",
+    "Geometry",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Kean Fallon"
+  ],
+  "year": 2025,
+  "proposer": "bigdegenenergy"
+}

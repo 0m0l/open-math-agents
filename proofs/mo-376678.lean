@@ -1,44 +1,33 @@
 import OMAStatements.S_mo_376678
-import Mathlib
 
-/-!
-By induction `S (X n) = D^[n] (S (X 0))` since `X (n+1) = δ (X n)`. A ring hom out of
-`MvPolynomial` is determined by its values on `C a` and `X n` (`MvPolynomial.ringHom_ext`),
-which gives the evaluation formula and uniqueness. Finally `S (δ^[k] P) = D^[k] (S P)`, and
-`D^[k] 0 = 0` when `D 0 = 0`.
--/
+open MvPolynomial
+open scoped Function
 
-open MvPolynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_376678.main := by
   intro A _ D δ hδ
-  have key : ∀ S : MvPolynomial ℕ A →+* A, (∀ p, S (δ p) = D (S p)) →
-      ∀ n, S (X n) = D^[n] (S (X 0)) := by
-    intro S hS n
+  have onX (S : MvPolynomial ℕ A →+* A)
+      (hS : ∀ p, S (δ p) = D (S p)) (n : ℕ) :
+      S (X n) = D^[n] (S (X 0)) := by
     induction n with
     | zero => rfl
-    | succ n ih => rw [← hδ n, hS, ih, Function.iterate_succ_apply']
-  have key2 : ∀ S : MvPolynomial ℕ A →+* A, (∀ a, S (C a) = a) → (∀ p, S (δ p) = D (S p)) →
-      ∀ p, S p = eval₂ (RingHom.id A) (fun n => D^[n] (S (X 0))) p := by
-    intro S hC hS p
-    have hSe : S = eval₂Hom (RingHom.id A) (fun n => D^[n] (S (X 0))) := by
+    | succ n ih =>
+      rw [← hδ n, hS, ih, Function.iterate_succ_apply']
+  refine ⟨?_, ?_, ?_⟩
+  · intro S hC hS
+    refine ⟨onX S hS, ?_⟩
+    have hEval :
+        S = eval₂Hom (RingHom.id A) (fun n => D^[n] (S (X 0))) := by
       apply MvPolynomial.ringHom_ext
       · intro a
-        simp [hC]
+        simpa only [eval₂Hom_C, RingHom.id_apply] using hC a
       · intro n
-        simp [key S hS n]
-    exact RingHom.congr_fun hSe p
-  refine ⟨fun S hC hS => ⟨key S hS, key2 S hC hS⟩, ?_, ?_⟩
-  · intro S₁ S₂ hC₁ hS₁ hC₂ hS₂ h0
-    apply MvPolynomial.ringHom_ext
-    · intro a
-      rw [hC₁, hC₂]
-    · intro n
-      rw [key S₁ hS₁ n, key S₂ hS₂ n, h0]
+        simpa only [eval₂Hom_X'] using onX S hS n
+    intro p
+    exact congrArg (fun T : MvPolynomial ℕ A →+* A => T p) hEval
+  · intro S₁ S₂ hC₁ hS₁ hC₂ hS₂ h₀
+    exact MvPolynomial.ringHom_ext (fun a => (hC₁ a).trans (hC₂ a).symm)
+      (fun n => by rw [onX S₁ hS₁, onX S₂ hS₂, h₀])
   · intro hD S P hS hP k
-    have hit : ∀ j : ℕ, S (δ^[j] P) = D^[j] (S P) := by
-      intro j
-      induction j with
-      | zero => rfl
-      | succ j ih => rw [Function.iterate_succ_apply', hS, ih, Function.iterate_succ_apply']
-    rw [hit, hP]
-    exact Function.iterate_fixed hD k
+    induction k with
+    | zero => exact hP
+    | succ k ih => rw [Function.iterate_succ_apply', hS, ih, hD]

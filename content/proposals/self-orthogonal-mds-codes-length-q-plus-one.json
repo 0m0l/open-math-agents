@@ -1,0 +1,21 @@
+{
+  "id": "self-orthogonal-mds-codes-length-q-plus-one",
+  "title": "Self-orthogonal MDS codes of length $q+1$ and dimension $(q-1)/2$ over non-prime odd fields",
+  "statement": "Let $q=p^m$ where $p$ is an odd prime, $m\\ge 2$ and $q\\ge 25$. A linear code $C\\subseteq\\mathbb{F}_q^{n}$ of dimension $k$ is MDS if its minimum Hamming distance is $n-k+1$. It is Euclidean self-orthogonal if $\\sum_{i=1}^{n}u_iv_i=0$ for all $u,v\\in C$.\n\nIs it true that no self-orthogonal MDS code over $\\mathbb{F}_q$ has length $q+1$ and dimension $(q-1)/2$?",
+  "why_open": "Shu Liu conjectured nonexistence for every odd $q$ in version 1 of the November 2026 paper. Version 2 of 27 November 2026 proves it for prime $q$ and for $q=9$. It also shows that no extended generalized Reed–Solomon code with these parameters is self-orthogonal, for any odd $q$. Version 2 restates the remaining case, $q=p^m\\ge 25$ with $m\\ge 2$, as Conjecture 1. Any counterexample must be an MDS code that is not extended generalized Reed–Solomon. Genkin’s Theorem 1.3 also rules out doubly extended generalized Reed–Solomon codes. It gives a conditional reduction to the classification of arcs of size $q+1$ in $\\mathrm{PG}((q-3)/2,q)$ as normal rational curves.",
+  "references": [
+    "https://arxiv.org/html/2611.30048v2#Thmconjecture1",
+    "https://arxiv.org/abs/2611.30048v2",
+    "https://arxiv.org/abs/2611.30048v1",
+    "https://arxiv.org/html/2611.38114v1#S1.Thmtheorem1.3"
+  ],
+  "fields": [
+    "Information & Communication",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Shu Liu"
+  ],
+  "year": 2026,
+  "proposer": "rpinho"
+}

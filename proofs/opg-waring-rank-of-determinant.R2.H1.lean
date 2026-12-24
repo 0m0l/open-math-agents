@@ -1,181 +1,143 @@
 import OMAReductions.R_opg_waring_rank_of_determinant_R2
-import Mathlib
 
-namespace OMA.R_opg_waring_rank_of_determinant_R2
+/-!
+# Proof of `opg-waring-rank-of-determinant.R2.H1`
+
+Constructs an explicit 18-term complex Waring power-sum decomposition of the generic `3 × 3`
+determinant using the primitive cube root of unity `ω = -1/2 + (√3/2) i`, where the `3(x^3+y^3+z^3)`
+terms cancel between the three even permutations and the three odd permutations.
+-/
+
+-- Step opg-waring-rank-of-determinant.R2.H1
+-- Credit: @GusEllerm
+
+namespace OMA.Proof_opg_waring_rank_of_determinant_R2_H1
 
 open OMA.S_opg_waring_rank_of_determinant
+open scoped BigOperators
 
-private noncomputable def omega : ℂ :=
-  (-1 + Complex.I * ↑(Real.sqrt 3)) / 2
+/-- Primitive cube root of unity `ω = -1/2 + (√3/2) i`, satisfying `ω^2 + ω + 1 = 0`. -/
+private noncomputable def ω : ℂ :=
+  Complex.mk (-1 / 2) (Real.sqrt 3 / 2)
 
-private lemma omega_quad : 1 + omega + omega ^ 2 = 0 := by
-  unfold omega
-  have hsq : (↑(Real.sqrt 3) : ℂ) ^ 2 = 3 := by
-    exact_mod_cast Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)
-  have hI : Complex.I ^ 2 = -1 := Complex.I_sq
-  ring_nf
-  linear_combination (1 / 4 : ℂ) * hsq * Complex.I ^ 2 + (3 / 4 : ℂ) * hI
+private lemma ω_sq_add_ω_add_one : ω ^ 2 + ω + 1 = 0 := by
+  apply Complex.ext
+  · simp only [ω, sq, Complex.add_re, Complex.mul_re, Complex.one_re, Complex.zero_re]
+    nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)]
+  · simp only [ω, sq, Complex.add_im, Complex.mul_im, Complex.one_im, Complex.zero_im]
+    ring
+
+private lemma cube_sum_identity {R : Type*} [CommRing R] (w : R)
+    (hw : w ^ 2 + w + 1 = 0) (x y z : R) :
+    (x + y + z) ^ 3 + (x + w * y + w ^ 2 * z) ^ 3 + (x + w ^ 2 * y + w * z) ^ 3 =
+      3 * (x ^ 3 + y ^ 3 + z ^ 3) + 18 * (x * y * z) := by
+  have hw2 : w ^ 2 = -w - 1 := by linear_combination hw
+  have hw3 : w ^ 3 = 1 := by linear_combination (w - 1) * hw
+  have hw4 : w ^ 4 = w := by rw [show w ^ 4 = w * w ^ 3 by ring, hw3, mul_one]
+  have hw5 : w ^ 5 = -w - 1 := by rw [show w ^ 5 = w ^ 2 * w ^ 3 by ring, hw3, mul_one, hw2]
+  have hw6 : w ^ 6 = 1 := by rw [show w ^ 6 = (w ^ 3) ^ 2 by ring, hw3, one_pow]
+  have lhs_eq :
+      (x + y + z) ^ 3 + (x + w * y + w ^ 2 * z) ^ 3 + (x + w ^ 2 * y + w * z) ^ 3 =
+        3 * x ^ 3 + (1 + w ^ 3 + w ^ 6) * y ^ 3 + (1 + w ^ 6 + w ^ 3) * z ^ 3 +
+        3 * (1 + w + w ^ 2) * x ^ 2 * y + 3 * (1 + w ^ 2 + w) * x ^ 2 * z +
+        3 * (1 + w ^ 2 + w ^ 4) * x * y ^ 2 + 3 * (1 + w ^ 4 + w ^ 2) * x * z ^ 2 +
+        3 * (1 + w ^ 4 + w ^ 5) * y ^ 2 * z + 3 * (1 + w ^ 5 + w ^ 4) * y * z ^ 2 +
+        6 * (1 + w ^ 3 + w ^ 3) * (x * y * z) := by ring
+  rw [lhs_eq, hw6, hw5, hw4, hw3, hw2]
+  ring
 
 private noncomputable def scale : ℂ :=
-  (((18 : ℝ) ^ ((1 : ℝ) / 3) : ℝ) : ℂ)⁻¹
+  ((18 : ℝ) ^ (-(1 : ℝ) / 3) : ℝ)
 
 private lemma scale_cube : scale ^ 3 = (18 : ℂ)⁻¹ := by
-  unfold scale
-  rw [inv_pow]
+  have h18 : (0 : ℝ) < 18 := by norm_num
+  have hreal : ((18 : ℝ) ^ (-(1 : ℝ) / 3)) ^ (3 : ℕ) = (18 : ℝ)⁻¹ := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul h18.le]
+    have hexp : (-(1 : ℝ) / 3) * (3 : ℕ) = -1 := by norm_num
+    rw [hexp]
+    exact Real.rpow_neg_one 18
+  have hcast : (((18 : ℝ) ^ (-(1 : ℝ) / 3) : ℝ) : ℂ) ^ 3 = ((18 : ℝ)⁻¹ : ℂ) := by
+    exact_mod_cast hreal
+  simpa [scale] using hcast
+
+private noncomputable def tripleForm (s : ℂ) (a b c : Entry) (w1 w2 : ℂ) : Entry → ℂ :=
+  fun e =>
+    s * ((if e = a then (1 : ℂ) else 0) + (if e = b then w1 else 0) + (if e = c then w2 else 0))
+
+private lemma linearForm_tripleForm (s : ℂ) (a b c : Entry) (w1 w2 : ℂ) :
+    linearForm (tripleForm s a b c w1 w2) =
+      MvPolynomial.C s * (MvPolynomial.X a + MvPolynomial.C w1 * MvPolynomial.X b +
+        MvPolynomial.C w2 * MvPolynomial.X c) := by
+  unfold linearForm tripleForm
+  simp only [map_mul, map_add, mul_assoc, ← Finset.mul_sum]
   congr 1
-  have hr : ((18 : ℝ) ^ ((1 : ℝ) / 3)) ^ (3 : ℕ) = 18 := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 18)]
-    norm_num
-  exact_mod_cast hr
+  simp only [add_mul, Finset.sum_add_distrib, apply_ite MvPolynomial.C, map_zero, map_one,
+    ite_mul, zero_mul, one_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
 
-private lemma three_cube_identity {R : Type*} [CommRing R] (z u v w : R)
-    (hz : 1 + z + z ^ 2 = 0) :
-    (u + v + w) ^ 3 + (u + z * v + z ^ 2 * w) ^ 3 + (u + z ^ 2 * v + z * w) ^ 3 =
-      3 * (u ^ 3 + v ^ 3 + w ^ 3) + 18 * (u * v * w) := by
-  have hz3 : z ^ 3 = 1 := by linear_combination (z - 1) * hz
-  have hz4 : z ^ 4 = z := by linear_combination z * hz3
-  have hz5 : z ^ 5 = z ^ 2 := by linear_combination z ^ 2 * hz3
-  have hz6 : z ^ 6 = 1 := by linear_combination (z ^ 3 + 1) * hz3
-  linear_combination
-    (3 * u ^ 2 * v + 3 * u ^ 2 * w + 3 * u * v ^ 2 + 3 * u * w ^ 2 +
-      3 * v ^ 2 * w + 3 * v * w ^ 2) * hz +
-    (v ^ 3 + w ^ 3 + 12 * u * v * w) * hz3 +
-    (3 * u * v ^ 2 + 3 * u * w ^ 2 + 3 * v ^ 2 * w + 3 * v * w ^ 2) * hz4 +
-    (3 * v ^ 2 * w + 3 * v * w ^ 2) * hz5 +
-    (v ^ 3 + w ^ 3) * hz6
-
-private def tripleCoeff (e0 e1 e2 : Entry) (c0 c1 c2 : ℂ) : Entry → ℂ :=
-  fun e => (if e = e0 then c0 else 0) + (if e = e1 then c1 else 0) + (if e = e2 then c2 else 0)
-
-private lemma linearForm_tripleCoeff (e0 e1 e2 : Entry) (c0 c1 c2 : ℂ) :
-    linearForm (tripleCoeff e0 e1 e2 c0 c1 c2) =
-      MvPolynomial.C c0 * MvPolynomial.X e0 +
-      MvPolynomial.C c1 * MvPolynomial.X e1 +
-      MvPolynomial.C c2 * MvPolynomial.X e2 := by
-  unfold linearForm tripleCoeff
-  have hterm : ∀ e : Entry,
-      MvPolynomial.C ((if e = e0 then c0 else 0) + (if e = e1 then c1 else 0) +
-        (if e = e2 then c2 else 0)) * MvPolynomial.X e =
-      (if e = e0 then MvPolynomial.C c0 * MvPolynomial.X e else 0) +
-      (if e = e1 then MvPolynomial.C c1 * MvPolynomial.X e else 0) +
-      (if e = e2 then MvPolynomial.C c2 * MvPolynomial.X e else 0) := by
-    intro e
-    split_ifs <;> simp [add_mul]
-  simp only [hterm, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-
-private lemma block_sum (ε : ℂ) (e0 e1 e2 : Entry) :
-    linearForm (tripleCoeff e0 e1 e2 (ε * scale) (ε * scale) (ε * scale)) ^ 3 +
-    linearForm (tripleCoeff e0 e1 e2 (ε * scale) (ε * scale * omega) (ε * scale * omega ^ 2)) ^ 3 +
-    linearForm (tripleCoeff e0 e1 e2 (ε * scale) (ε * scale * omega ^ 2) (ε * scale * omega)) ^ 3 =
-      MvPolynomial.C (ε ^ 3 * (3 / 18 : ℂ)) *
-        (MvPolynomial.X e0 ^ 3 + MvPolynomial.X e1 ^ 3 + MvPolynomial.X e2 ^ 3) +
-      MvPolynomial.C (ε ^ 3) * (MvPolynomial.X e0 * MvPolynomial.X e1 * MvPolynomial.X e2) := by
-  rw [linearForm_tripleCoeff, linearForm_tripleCoeff, linearForm_tripleCoeff]
-  set s : MvPolynomial Entry ℂ := MvPolynomial.C (ε * scale)
-  set z : MvPolynomial Entry ℂ := MvPolynomial.C omega
-  set u : MvPolynomial Entry ℂ := MvPolynomial.X e0
-  set v : MvPolynomial Entry ℂ := MvPolynomial.X e1
-  set w : MvPolynomial Entry ℂ := MvPolynomial.X e2
-  have hz : 1 + z + z ^ 2 = 0 := by
-    change 1 + MvPolynomial.C omega + MvPolynomial.C omega ^ 2 = 0
-    rw [← map_one MvPolynomial.C, ← map_pow, ← map_add, ← map_add, omega_quad, map_zero]
-  have hs3 : s ^ 3 = MvPolynomial.C (ε ^ 3 * (18 : ℂ)⁻¹) := by
-    change MvPolynomial.C (ε * scale) ^ 3 = _
-    rw [← map_pow, mul_pow, scale_cube]
-  have hfactor :
-      (s * u + s * v + s * w) ^ 3 +
-      (s * u + MvPolynomial.C (ε * scale * omega) * v +
-        MvPolynomial.C (ε * scale * omega ^ 2) * w) ^ 3 +
-      (s * u + MvPolynomial.C (ε * scale * omega ^ 2) * v +
-        MvPolynomial.C (ε * scale * omega) * w) ^ 3 =
-      s ^ 3 * ((u + v + w) ^ 3 + (u + z * v + z ^ 2 * w) ^ 3 +
-        (u + z ^ 2 * v + z * w) ^ 3) := by
-    simp only [s, z, map_mul, map_pow]
-    ring
-  rw [hfactor, three_cube_identity z u v w hz, hs3]
-  have h1 : MvPolynomial.C (ε ^ 3 * (18 : ℂ)⁻¹) * (3 : MvPolynomial Entry ℂ) =
-      MvPolynomial.C (ε ^ 3 * (3 / 18 : ℂ)) := by
-    rw [← map_ofNat MvPolynomial.C 3, ← map_mul]
-    congr 1
-    ring
-  have h2 : MvPolynomial.C (ε ^ 3 * (18 : ℂ)⁻¹) * (18 : MvPolynomial Entry ℂ) =
-      MvPolynomial.C (ε ^ 3) := by
-    rw [← map_ofNat MvPolynomial.C 18, ← map_mul]
-    congr 1
-    ring
-  calc
-    MvPolynomial.C (ε ^ 3 * (18 : ℂ)⁻¹) * (3 * (u ^ 3 + v ^ 3 + w ^ 3) + 18 * (u * v * w))
-      = (MvPolynomial.C (ε ^ 3 * (18 : ℂ)⁻¹) * 3) * (u ^ 3 + v ^ 3 + w ^ 3) +
-        (MvPolynomial.C (ε ^ 3 * (18 : ℂ)⁻¹) * 18) * (u * v * w) := by ring
-    _ = MvPolynomial.C (ε ^ 3 * (3 / 18 : ℂ)) * (u ^ 3 + v ^ 3 + w ^ 3) +
-        MvPolynomial.C (ε ^ 3) * (u * v * w) := by rw [h1, h2]
-
-private noncomputable def detCoeffs (k : Fin 18) : Entry → ℂ :=
+private noncomputable def waringCoeffs (k : Fin 18) : Entry → ℂ :=
   match k.val with
-  | 0 => tripleCoeff (0, 0) (1, 1) (2, 2) (1 * scale) (1 * scale) (1 * scale)
-  | 1 => tripleCoeff (0, 0) (1, 1) (2, 2) (1 * scale) (1 * scale * omega) (1 * scale * omega ^ 2)
-  | 2 => tripleCoeff (0, 0) (1, 1) (2, 2) (1 * scale) (1 * scale * omega ^ 2) (1 * scale * omega)
-  | 3 => tripleCoeff (0, 1) (1, 2) (2, 0) (1 * scale) (1 * scale) (1 * scale)
-  | 4 => tripleCoeff (0, 1) (1, 2) (2, 0) (1 * scale) (1 * scale * omega) (1 * scale * omega ^ 2)
-  | 5 => tripleCoeff (0, 1) (1, 2) (2, 0) (1 * scale) (1 * scale * omega ^ 2) (1 * scale * omega)
-  | 6 => tripleCoeff (0, 2) (1, 0) (2, 1) (1 * scale) (1 * scale) (1 * scale)
-  | 7 => tripleCoeff (0, 2) (1, 0) (2, 1) (1 * scale) (1 * scale * omega) (1 * scale * omega ^ 2)
-  | 8 => tripleCoeff (0, 2) (1, 0) (2, 1) (1 * scale) (1 * scale * omega ^ 2) (1 * scale * omega)
-  | 9 => tripleCoeff (0, 0) (1, 2) (2, 1) ((-1) * scale) ((-1) * scale) ((-1) * scale)
-  | 10 => tripleCoeff (0, 0) (1, 2) (2, 1) ((-1) * scale) ((-1) * scale * omega) ((-1) * scale * omega ^ 2)
-  | 11 => tripleCoeff (0, 0) (1, 2) (2, 1) ((-1) * scale) ((-1) * scale * omega ^ 2) ((-1) * scale * omega)
-  | 12 => tripleCoeff (0, 1) (1, 0) (2, 2) ((-1) * scale) ((-1) * scale) ((-1) * scale)
-  | 13 => tripleCoeff (0, 1) (1, 0) (2, 2) ((-1) * scale) ((-1) * scale * omega) ((-1) * scale * omega ^ 2)
-  | 14 => tripleCoeff (0, 1) (1, 0) (2, 2) ((-1) * scale) ((-1) * scale * omega ^ 2) ((-1) * scale * omega)
-  | 15 => tripleCoeff (0, 2) (1, 1) (2, 0) ((-1) * scale) ((-1) * scale) ((-1) * scale)
-  | 16 => tripleCoeff (0, 2) (1, 1) (2, 0) ((-1) * scale) ((-1) * scale * omega) ((-1) * scale * omega ^ 2)
-  | _ => tripleCoeff (0, 2) (1, 1) (2, 0) ((-1) * scale) ((-1) * scale * omega ^ 2) ((-1) * scale * omega)
+  | 0  => tripleForm scale (0, 0) (1, 1) (2, 2) 1 1
+  | 1  => tripleForm scale (0, 0) (1, 1) (2, 2) ω (ω ^ 2)
+  | 2  => tripleForm scale (0, 0) (1, 1) (2, 2) (ω ^ 2) ω
+  | 3  => tripleForm scale (0, 1) (1, 2) (2, 0) 1 1
+  | 4  => tripleForm scale (0, 1) (1, 2) (2, 0) ω (ω ^ 2)
+  | 5  => tripleForm scale (0, 1) (1, 2) (2, 0) (ω ^ 2) ω
+  | 6  => tripleForm scale (0, 2) (1, 0) (2, 1) 1 1
+  | 7  => tripleForm scale (0, 2) (1, 0) (2, 1) ω (ω ^ 2)
+  | 8  => tripleForm scale (0, 2) (1, 0) (2, 1) (ω ^ 2) ω
+  | 9  => tripleForm (-scale) (0, 0) (1, 2) (2, 1) 1 1
+  | 10 => tripleForm (-scale) (0, 0) (1, 2) (2, 1) ω (ω ^ 2)
+  | 11 => tripleForm (-scale) (0, 0) (1, 2) (2, 1) (ω ^ 2) ω
+  | 12 => tripleForm (-scale) (0, 1) (1, 0) (2, 2) 1 1
+  | 13 => tripleForm (-scale) (0, 1) (1, 0) (2, 2) ω (ω ^ 2)
+  | 14 => tripleForm (-scale) (0, 1) (1, 0) (2, 2) (ω ^ 2) ω
+  | 15 => tripleForm (-scale) (0, 2) (1, 1) (2, 0) 1 1
+  | 16 => tripleForm (-scale) (0, 2) (1, 1) (2, 0) ω (ω ^ 2)
+  | _  => tripleForm (-scale) (0, 2) (1, 1) (2, 0) (ω ^ 2) ω
 
-private lemma sum_fin18 {M : Type*} [AddCommMonoid M] (f : Fin 18 → M) :
-    (∑ k : Fin 18, f k) =
-      (f ⟨0, by decide⟩ + f ⟨1, by decide⟩ + f ⟨2, by decide⟩) +
-      (f ⟨3, by decide⟩ + f ⟨4, by decide⟩ + f ⟨5, by decide⟩) +
-      (f ⟨6, by decide⟩ + f ⟨7, by decide⟩ + f ⟨8, by decide⟩) +
-      (f ⟨9, by decide⟩ + f ⟨10, by decide⟩ + f ⟨11, by decide⟩) +
-      (f ⟨12, by decide⟩ + f ⟨13, by decide⟩ + f ⟨14, by decide⟩) +
-      (f ⟨15, by decide⟩ + f ⟨16, by decide⟩ + f ⟨17, by decide⟩) := by
-  rw [Finset.sum_fin_eq_sum_range]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-  simp only [show (0 : ℕ) < 18 by decide, show (1 : ℕ) < 18 by decide,
-    show (2 : ℕ) < 18 by decide, show (3 : ℕ) < 18 by decide,
-    show (4 : ℕ) < 18 by decide, show (5 : ℕ) < 18 by decide,
-    show (6 : ℕ) < 18 by decide, show (7 : ℕ) < 18 by decide,
-    show (8 : ℕ) < 18 by decide, show (9 : ℕ) < 18 by decide,
-    show (10 : ℕ) < 18 by decide, show (11 : ℕ) < 18 by decide,
-    show (12 : ℕ) < 18 by decide, show (13 : ℕ) < 18 by decide,
-    show (14 : ℕ) < 18 by decide, show (15 : ℕ) < 18 by decide,
-    show (16 : ℕ) < 18 by decide, show (17 : ℕ) < 18 by decide, dif_pos]
-  ac_rfl
-
-end OMA.R_opg_waring_rank_of_determinant_R2
-
-theorem OMA.solution : OMA.R_opg_waring_rank_of_determinant_R2.H1 := by
-  open OMA.S_opg_waring_rank_of_determinant OMA.R_opg_waring_rank_of_determinant_R2 in
-  refine ⟨detCoeffs, ?_⟩
-  rw [sum_fin18]
-  simp only [detCoeffs]
-  rw [block_sum 1 (0, 0) (1, 1) (2, 2),
-      block_sum 1 (0, 1) (1, 2) (2, 0),
-      block_sum 1 (0, 2) (1, 0) (2, 1),
-      block_sum (-1) (0, 0) (1, 2) (2, 1),
-      block_sum (-1) (0, 1) (1, 0) (2, 2),
-      block_sum (-1) (0, 2) (1, 1) (2, 0)]
+theorem solution_aux : OMA.R_opg_waring_rank_of_determinant_R2.H1 := by
+  refine ⟨waringCoeffs, ?_⟩
+  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, waringCoeffs,
+    Fin.val_zero, Fin.val_succ, linearForm_tripleForm, map_one, one_mul, map_pow, map_neg, mul_pow]
+  have hcw1 : (MvPolynomial.C ω : MvPolynomial Entry ℂ) ^ 2 + MvPolynomial.C ω + 1 = 0 := by
+    rw [← map_pow, ← map_add, ← map_one MvPolynomial.C, ← map_add, ω_sq_add_ω_add_one, map_zero]
+  have hsc3 : (MvPolynomial.C scale : MvPolynomial Entry ℂ) ^ 3 = MvPolynomial.C (18 : ℂ)⁻¹ := by
+    rw [← map_pow, scale_cube]
+  have hneg3 : (-MvPolynomial.C scale : MvPolynomial Entry ℂ) ^ 3 = -MvPolynomial.C (18 : ℂ)⁻¹ := by
+    rw [show (-MvPolynomial.C scale : MvPolynomial Entry ℂ) ^ 3 = -(MvPolynomial.C scale) ^ 3 by ring, hsc3]
+  have h18 : (MvPolynomial.C (18 : ℂ)⁻¹ : MvPolynomial Entry ℂ) * 18 = 1 := by
+    rw [show (18 : MvPolynomial Entry ℂ) = MvPolynomial.C (18 : ℂ) from (map_ofNat MvPolynomial.C 18).symm,
+      ← map_mul, inv_mul_cancel₀ (by norm_num), map_one]
+  have hid := fun x y z : MvPolynomial Entry ℂ => cube_sum_identity (MvPolynomial.C ω) hcw1 x y z
   have hdet : genericDeterminant =
-      MvPolynomial.X (0, 0) * MvPolynomial.X (1, 1) * MvPolynomial.X (2, 2) -
-      MvPolynomial.X (0, 0) * MvPolynomial.X (1, 2) * MvPolynomial.X (2, 1) -
-      MvPolynomial.X (0, 1) * MvPolynomial.X (1, 0) * MvPolynomial.X (2, 2) +
+      MvPolynomial.X (0, 0) * MvPolynomial.X (1, 1) * MvPolynomial.X (2, 2) +
       MvPolynomial.X (0, 1) * MvPolynomial.X (1, 2) * MvPolynomial.X (2, 0) +
       MvPolynomial.X (0, 2) * MvPolynomial.X (1, 0) * MvPolynomial.X (2, 1) -
-      MvPolynomial.X (0, 2) * MvPolynomial.X (1, 1) * MvPolynomial.X (2, 0) :=
-    Matrix.det_fin_three (fun i j => MvPolynomial.X (i, j) :
-      Matrix (Fin 3) (Fin 3) (MvPolynomial Entry ℂ))
-  rw [hdet]
-  have h1 : (1 : ℂ) ^ 3 = 1 := by norm_num
-  have h2 : (-1 : ℂ) ^ 3 = -1 := by norm_num
-  simp only [h1, h2, one_mul, neg_mul, map_one, map_neg]
-  ring
+      MvPolynomial.X (0, 0) * MvPolynomial.X (1, 2) * MvPolynomial.X (2, 1) -
+      MvPolynomial.X (0, 1) * MvPolynomial.X (1, 0) * MvPolynomial.X (2, 2) -
+      MvPolynomial.X (0, 2) * MvPolynomial.X (1, 1) * MvPolynomial.X (2, 0) := by
+    let M : Matrix (Fin 3) (Fin 3) (MvPolynomial Entry ℂ) := fun i j => MvPolynomial.X (i, j)
+    change M.det = _
+    rw [Matrix.det_fin_three]
+    dsimp only [M]
+    ring
+  rw [hdet, hsc3, hneg3]
+  have he1 := hid (MvPolynomial.X (0, 0)) (MvPolynomial.X (1, 1)) (MvPolynomial.X (2, 2))
+  have he2 := hid (MvPolynomial.X (0, 1)) (MvPolynomial.X (1, 2)) (MvPolynomial.X (2, 0))
+  have he3 := hid (MvPolynomial.X (0, 2)) (MvPolynomial.X (1, 0)) (MvPolynomial.X (2, 1))
+  have ho1 := hid (MvPolynomial.X (0, 0)) (MvPolynomial.X (1, 2)) (MvPolynomial.X (2, 1))
+  have ho2 := hid (MvPolynomial.X (0, 1)) (MvPolynomial.X (1, 0)) (MvPolynomial.X (2, 2))
+  have ho3 := hid (MvPolynomial.X (0, 2)) (MvPolynomial.X (1, 1)) (MvPolynomial.X (2, 0))
+  linear_combination
+    -(MvPolynomial.C (18 : ℂ)⁻¹) * (he1 + he2 + he3 - ho1 - ho2 - ho3) -
+    (MvPolynomial.X (0, 0) * MvPolynomial.X (1, 1) * MvPolynomial.X (2, 2) +
+     MvPolynomial.X (0, 1) * MvPolynomial.X (1, 2) * MvPolynomial.X (2, 0) +
+     MvPolynomial.X (0, 2) * MvPolynomial.X (1, 0) * MvPolynomial.X (2, 1) -
+     MvPolynomial.X (0, 0) * MvPolynomial.X (1, 2) * MvPolynomial.X (2, 1) -
+     MvPolynomial.X (0, 1) * MvPolynomial.X (1, 0) * MvPolynomial.X (2, 2) -
+     MvPolynomial.X (0, 2) * MvPolynomial.X (1, 1) * MvPolynomial.X (2, 0)) * h18
+
+end OMA.Proof_opg_waring_rank_of_determinant_R2_H1
+
+theorem OMA.solution : OMA.R_opg_waring_rank_of_determinant_R2.H1 :=
+  OMA.Proof_opg_waring_rank_of_determinant_R2_H1.solution_aux

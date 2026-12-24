@@ -1,203 +1,188 @@
 import OMAStatements.S_mo_299629
 import Mathlib
 
-namespace Aux299629
+/-!
+Proof for MathOverflow 299629 (the answer is no), with the counterexample over `R = ZMod 4`.
 
-open CategoryTheory Limits HomologicalComplex
+* `M` is the ideal `{x | 2 x = 0} = {0, 2}` of `R`, an `R`-module with `2 M = 0`.
+* `F` is the cochain complex with `F^n = R` for every `n`, whose differential `F^n → F^(n+1)` is
+  multiplication by `c n`: `2` for `n ≥ 0`, `0` for odd negative `n`, `1` for even negative `n`.
+  Every term is free, and `F` is exact away from degree `0`.
+* The inclusion `M → R = F^0` gives a quasi-isomorphism `g : M[0] → F`, so `F ≅ M[0]` in the
+  derived category.
+* For every chain map `f : F → M[0]`, the composite `g ≫ f` is zero, because every linear map
+  `R → M` kills `{0, 2}`. If `f` were a quasi-isomorphism then so would be the zero map of
+  `M[0]`, forcing `M = 0`, which is false.
+-/
 
-abbrev R4 : Type := ZMod 4
+open CategoryTheory CategoryTheory.Limits
 
-lemma two_two (x : R4) : 2 * (2 * x) = 0 := by revert x; decide
+namespace OMA.P299629
 
-lemma two_div (x : R4) (h : 2 * x = 0) : ∃ k : R4, x = 2 * k := by revert x; decide
+abbrev R := ZMod 4
 
-def dl (i j : ℤ) : (PLift (0 ≤ i) → R4) →ₗ[R4] (PLift (0 ≤ j) → R4) where
-  toFun v := fun _ => if h : 0 ≤ i then 2 * v ⟨h⟩ else 0
-  map_add' := by
-    intro v w; funext _; split_ifs <;> simp [mul_add]
-  map_smul' := by
-    intro c v; funext _; split_ifs <;> simp [mul_left_comm]
+def c (n : ℤ) : R := if 0 ≤ n then 2 else if Odd n then 0 else 1
 
-lemma dl_apply (i j : ℤ) (v : PLift (0 ≤ i) → R4) (q : PLift (0 ≤ j)) :
-    dl i j v q = if h : 0 ≤ i then 2 * v ⟨h⟩ else 0 := rfl
+lemma c_nn {n : ℤ} (h : 0 ≤ n) : c n = 2 := by simp [c, h]
+lemma c_odd {n : ℤ} (h : n < 0) (ho : Odd n) : c n = 0 := by
+  simp [c, ho, not_le.mpr h]
+lemma c_even {n : ℤ} (h : n < 0) (he : Even n) : c n = 1 := by
+  simp [c, Int.not_odd_iff_even.mpr he, not_le.mpr h]
 
-noncomputable def F : CochainComplex (ModuleCat.{0} R4) ℤ where
-  X n := ModuleCat.of R4 (PLift (0 ≤ n) → R4)
-  d i j := if i + 1 = j then ModuleCat.ofHom (dl i j) else 0
-  shape i j h := by
-    have h' : ¬ (i + 1 = j) := h
-    simp [h']
-  d_comp_d' i j k hij hjk := by
-    have h1 : i + 1 = j := hij
-    have h2 : j + 1 = k := hjk
-    simp only [h1, h2, if_true]
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro v
-    funext q
-    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply, dl_apply]
-    split_ifs <;> simp [two_two] <;> rfl
+lemma c_mul (n : ℤ) : c (n + 1) * c n = 0 := by
+  rcases lt_trichotomy n (-1) with h | h | h
+  · rcases Int.even_or_odd n with hn | hn
+    · rw [c_odd (by omega) hn.add_one]; simp
+    · rw [c_odd (by omega) hn]; simp
+  · subst h; decide
+  · rw [c_nn (by omega), c_nn (by omega)]; decide
 
-lemma F_d (i : ℤ) : F.d i (i+1) = ModuleCat.ofHom (dl i (i+1)) := by
-  simp [F]
+noncomputable def dd (n : ℤ) : ModuleCat.of R R ⟶ ModuleCat.of R R :=
+  ModuleCat.ofHom (LinearMap.mulLeft R (c n))
 
-abbrev Mk : Submodule R4 (PLift ((0:ℤ) ≤ 0) → R4) := LinearMap.ker (dl 0 1)
+noncomputable def F : CochainComplex (ModuleCat.{0} R) ℤ :=
+  CochainComplex.of (fun _ => ModuleCat.of R R) dd (fun n => by
+    ext
+    simp [dd, c_mul])
 
-noncomputable abbrev M : ModuleCat.{0} R4 := ModuleCat.of R4 Mk
+lemma F_d (n : ℤ) (x : R) : (F.d n (n + 1)).hom x = c n * x := by
+  simp [F, CochainComplex.of_d, dd]; rfl
 
-noncomputable def φ : M ⟶ F.X 0 := ModuleCat.ofHom Mk.subtype
 
-lemma φ_d : φ ≫ F.d 0 1 = 0 := by
-  have h : F.d 0 1 = ModuleCat.ofHom (dl 0 1) := F_d 0
-  rw [h]
-  apply ModuleCat.hom_ext
-  apply LinearMap.ext
-  intro m
-  exact LinearMap.mem_ker.mp m.2
-
-noncomputable def ι : (single (ModuleCat.{0} R4) (ComplexShape.up ℤ) 0).obj M ⟶ F :=
-  mkHomFromSingle φ (by
-    intro k hk
-    have : (0:ℤ) + 1 = k := hk
-    subst this
-    exact φ_d)
-
-lemma F_exact (n : ℤ) (hn : n ≠ 0) : F.ExactAt n := by
-  rw [exactAt_iff' F (n-1) n (n+1) (by simp) (by simp), ShortComplex.moduleCat_exact_iff]
+lemma F_exact (j : ℤ) (hj : j + 1 ≠ 0) : F.ExactAt (j + 1) := by
+  rw [HomologicalComplex.exactAt_iff' F j (j + 1) (j + 1 + 1) (by simp) (by simp),
+    ShortComplex.moduleCat_exact_iff]
+  change ∀ x : R, (F.d (j + 1) (j + 1 + 1)).hom x = 0 → ∃ y : R, (F.d j (j + 1)).hom y = x
   intro x hx
-  have hg : (F.sc' (n-1) n (n+1)).g = ModuleCat.ofHom (dl n (n+1)) := F_d n
-  have hf : (F.sc' (n-1) n (n+1)).f = ModuleCat.ofHom (dl (n-1) n) := by
-    show F.d (n-1) n = _
-    simp [F]
-  rw [hg] at hx
-  obtain ⟨x', hx'⟩ : ∃ x' : PLift (0 ≤ n) → R4, x' = x := ⟨x, rfl⟩
-  by_cases h : 0 ≤ n
-  · have h2 : dl n (n+1) x' ⟨by omega⟩ = 0 := by
-      rw [hx']
-      exact congrFun hx _
-    have h3 : 2 * x' ⟨h⟩ = 0 := by
-      rw [dl_apply, dif_pos h] at h2
-      exact h2
-    obtain ⟨k, hk⟩ := two_div _ h3
-    refine ⟨(fun _ => k : PLift (0 ≤ n-1) → R4), ?_⟩
-    rw [hf]
-    funext q
-    rw [← hx']
-    show dl (n-1) n (fun _ => k) q = x' q
-    rw [dl_apply, dif_pos (by omega)]
-    exact hk.symm
-  · refine ⟨0, ?_⟩
-    funext q
-    exact absurd q.down h
+  rw [F_d] at hx
+  simp only [F_d]
+  rcases lt_or_ge j 0 with h | h
+  · have h' : j + 1 < 0 := by omega
+    rcases Int.even_or_odd j with he | ho
+    · rw [c_even h he]; exact ⟨x, by rw [one_mul]⟩
+    · rw [c_even h' (Int.even_add_one.mpr (Int.not_even_iff_odd.mpr ho))] at hx
+      have hx' : (1 : R) * x = 0 := hx
+      rw [one_mul] at hx'
+      exact ⟨0, by rw [mul_zero]; exact hx'.symm⟩
+  · rw [c_nn (by omega)] at hx
+    rw [c_nn h]
+    have key : ∀ z : R, 2 * z = 0 → ∃ y : R, 2 * y = z := by decide
+    exact key x hx
 
-lemma ι_qi0 : QuasiIsoAt ι 0 := by
-  rw [quasiIsoAt_iff' ι (-1) 0 1 (by simp) (by simp), ShortComplex.quasiIso_iff_of_zeros]
-  · have e : ι.f 0 = (singleObjXSelf (ComplexShape.up ℤ) 0 M).hom ≫ φ := mkHomFromSingle_f _ _
-    constructor
-    · rw [ShortComplex.moduleCat_exact_iff]
-      intro x hx
-      have hx' : (ConcreteCategory.hom (F.d 0 1)) x = 0 := hx
-      have hd : F.d 0 1 = ModuleCat.ofHom (dl 0 1) := F_d 0
-      rw [hd] at hx'
-      refine ⟨(singleObjXSelf (ComplexShape.up ℤ) 0 M).inv (⟨x, LinearMap.mem_ker.mpr hx'⟩ : Mk), ?_⟩
-      show (ConcreteCategory.hom (ι.f 0)) _ = x
-      rw [e, ConcreteCategory.comp_apply]
-      have key : (ConcreteCategory.hom (singleObjXSelf (ComplexShape.up ℤ) 0 M).hom)
-          ((ConcreteCategory.hom (singleObjXSelf (ComplexShape.up ℤ) 0 M).inv)
-            (⟨x, LinearMap.mem_ker.mpr hx'⟩ : Mk)) = (⟨x, LinearMap.mem_ker.mpr hx'⟩ : Mk) := by
-        simp
-      rw [key]
-      rfl
-    · show Mono (ι.f 0)
-      rw [e]
-      have : Mono φ := (ModuleCat.mono_iff_injective _).mpr Subtype.val_injective
-      infer_instance
-  · show ((single (ModuleCat.{0} R4) (ComplexShape.up ℤ) 0).obj M).d (-1) 0 = 0
-    simp
-  · show ((single (ModuleCat.{0} R4) (ComplexShape.up ℤ) 0).obj M).d 0 1 = 0
-    simp
-  · show F.d (-1) 0 = 0
-    have hd : F.d (-1) 0 = ModuleCat.ofHom (dl (-1) 0) := F_d (-1)
-    rw [hd]
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro v
-    funext q
-    show dl (-1) 0 v q = 0
-    rw [dl_apply, dif_neg (by omega)]
+abbrev K2 : Submodule R R := LinearMap.ker (LinearMap.mulLeft R (2 : R))
 
-instance ι_qi : QuasiIso ι := by
+abbrev M : ModuleCat.{0} R := ModuleCat.of R K2
+
+noncomputable def φ : M ⟶ F.X 0 := ModuleCat.ofHom K2.subtype
+
+lemma φ_apply (m : M) : (φ.hom m : R) = (m : R) := rfl
+
+lemma hφ : ∀ k : ℤ, (ComplexShape.up ℤ).Rel 0 k → φ ≫ F.d 0 k = 0 := by
+  intro k hk
+  obtain rfl : k = 1 := by simp at hk; omega
+  ext m
+  change (F.d 0 (0 + 1)).hom (φ.hom m) = 0
+  refine (F_d 0 (φ.hom m)).trans ?_
+  rw [c_nn le_rfl]
+  exact m.2
+
+noncomputable def g : (HomologicalComplex.single (ModuleCat.{0} R) (ComplexShape.up ℤ) 0).obj M ⟶ F :=
+  HomologicalComplex.mkHomFromSingle φ hφ
+
+instance g_qis : QuasiIso g := by
   rw [quasiIso_iff]
-  intro n
-  by_cases hn : n = 0
-  · subst hn; exact ι_qi0
-  · rw [quasiIsoAt_iff_exactAt ι n (exactAt_single_obj _ _ _ _ hn)]
-    exact F_exact n hn
+  intro i
+  by_cases hi : i = 0
+  · subst hi
+    rw [quasiIsoAt_iff' g (-1) 0 1 (by simp) (by simp)]
+    rw [ShortComplex.quasiIso_iff_of_zeros]
+    · constructor
+      · rw [ShortComplex.moduleCat_exact_iff]
+        change ∀ x : R, (F.d 0 1).hom x = 0 → ∃ y, (g.f 0).hom y = x
+        intro x hx
+        have hx' : (2 : R) * x = 0 := by
+          have := F_d 0 x
+          rw [c_nn le_rfl] at this
+          exact this.symm.trans hx
+        refine ⟨(HomologicalComplex.singleObjXSelf (ComplexShape.up ℤ) 0 M).inv.hom ⟨x, hx'⟩, ?_⟩
+        rw [g, HomologicalComplex.mkHomFromSingle_f]
+        simp
+        rfl
+      · change Mono (g.f 0)
+        rw [g, HomologicalComplex.mkHomFromSingle_f]
+        have : Mono φ := by
+          rw [ModuleCat.mono_iff_injective]
+          exact Subtype.val_injective
+        exact mono_comp _ _
+    · simp; rfl
+    · simp; rfl
+    · ext
+      exact (F_d (-1) 1).trans (by rw [c_odd (by norm_num) ⟨-1, by norm_num⟩]; simp; rfl)
+  · obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by ring⟩
+    rw [quasiIsoAt_iff_exactAt g _ (HomologicalComplex.exactAt_single_obj _ _ _ _ hi)]
+    exact F_exact j hi
 
-lemma M_two (m : M) : (2 : R4) • m = 0 := by
-  apply Subtype.ext
-  funext q
-  have h := m.2
-  have h2 := congrFun (LinearMap.mem_ker.mp h) ⟨zero_le_one⟩
-  rw [dl_apply] at h2
-  simp only [le_refl, dite_true] at h2
-  have : q = ⟨le_refl 0⟩ := rfl
-  subst this
-  simpa using h2
+noncomputable abbrev SM := (HomologicalComplex.single (ModuleCat.{0} R) (ComplexShape.up ℤ) 0).obj M
 
-lemma no_qi (f : F ⟶ (single (ModuleCat.{0} R4) (ComplexShape.up ℤ) 0).obj M)
-    (hf : QuasiIso f) : False := by
-  have hq : φ ≫ (f.f 0 ≫ (singleObjXSelf (ComplexShape.up ℤ) 0 M).hom) = 0 := by
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro m
-    obtain ⟨k, hk⟩ := two_div (m.1 ⟨le_refl 0⟩) (by
-      have h2 := congrFun (LinearMap.mem_ker.mp m.2) ⟨zero_le_one⟩
-      rw [dl_apply] at h2
-      simpa using h2)
-    have hm : (ModuleCat.Hom.hom φ) m = (2 : R4) • (show F.X 0 from fun _ => k) := by
-      funext q
-      exact hk
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
-    rw [hm, map_smul, map_smul, M_two]
-    rfl
-  have hq2 : φ ≫ f.f 0 = 0 := by
-    rw [← cancel_mono (singleObjXSelf (ComplexShape.up ℤ) 0 M).hom]
-    simpa using hq
-  have h0 : ι ≫ f = 0 := by
-    apply from_single_hom_ext
-    simp [ι, hq2]
-  have hqi : QuasiIso (ι ≫ f) := inferInstance
-  rw [h0] at hqi
-  have hI : IsIso (homologyMap (0 : (single (ModuleCat.{0} R4) (ComplexShape.up ℤ) 0).obj M ⟶ _) 0) :=
-    (quasiIsoAt_iff_isIso_homologyMap _ 0).mp (hqi.quasiIsoAt 0)
-  rw [homologyMap_zero] at hI
-  have hz : IsZero (((single (ModuleCat.{0} R4) (ComplexShape.up ℤ) 0).obj M).homology 0) := by
-    rw [IsZero.iff_id_eq_zero]
-    have h1 := @IsIso.hom_inv_id _ _ _ _ _ hI
-    rw [zero_comp] at h1
-    exact h1.symm
-  have hzM : IsZero M := IsZero.of_iso hz (singleObjHomologySelfIso (ComplexShape.up ℤ) 0 M).symm
-  have hs := ModuleCat.subsingleton_of_isZero hzM
-  have hmem : (fun _ => (2 : R4)) ∈ Mk := by
-    rw [LinearMap.mem_ker]
-    funext q
-    rw [dl_apply, dif_pos (le_refl 0)]
-    exact two_two 1
-  have h5 := congrArg Subtype.val (hs.elim (⟨_, hmem⟩ : Mk) 0)
-  have h6 : (2 : R4) = 0 := congrFun h5 ⟨le_refl 0⟩
-  exact absurd h6 (by decide)
+lemma gf_zero (f : F ⟶ SM) : g ≫ f = 0 := by
+  refine HomologicalComplex.hom_ext _ _ (fun i => ?_)
+  by_cases hi : i = 0
+  · subst hi
+    rw [HomologicalComplex.comp_f, g, HomologicalComplex.mkHomFromSingle_f,
+      HomologicalComplex.zero_f]
+    let e := HomologicalComplex.singleObjXSelf (ComplexShape.up ℤ) 0 M
+    rw [← cancel_mono e.hom]
+    simp only [Category.assoc, zero_comp]
+    have : φ ≫ f.f 0 ≫ e.hom = 0 := by
+      ext m
+      let ψ : R →ₗ[R] K2 := (f.f 0 ≫ e.hom).hom
+      change ((ψ (m : R)) : R) = 0
+      have h1 : ψ (m : R) = (m : R) • ψ 1 := by rw [← map_smul, smul_eq_mul, mul_one]
+      rw [h1]
+      have h2 := (ψ 1).2
+      have hm := m.2
+      change (2 : R) * (m : R) = 0 at hm
+      change (2 : R) * ((ψ 1 : K2) : R) = 0 at h2
+      change (m : R) * ((ψ 1 : K2) : R) = 0
+      generalize ((ψ 1 : K2) : R) = w at h2 ⊢
+      generalize (m : R) = u at hm ⊢
+      revert u w
+      decide
+    rw [this, Limits.comp_zero]
+  · exact (HomologicalComplex.isZero_single_obj_X _ _ _ i hi).eq_of_src _ _
 
-end Aux299629
+lemma M_ne : ¬ IsZero M := by
+  rw [ModuleCat.isZero_iff_subsingleton]
+  intro hs
+  have : (⟨2, by simp; decide⟩ : K2) = 0 := Subsingleton.elim _ _
+  have := congrArg Subtype.val this
+  simp at this
+  revert this; decide
 
-theorem OMA.solution : type_of% @OMA.S_mo_299629.main := by
-  intro H
-  have h := H Aux299629.R4 Aux299629.M Aux299629.F
-    (fun n => by
-      show Module.Free Aux299629.R4 (PLift (0 ≤ n) → Aux299629.R4)
-      infer_instance)
-    (by
-      let _ := HasDerivedCategory.standard (ModuleCat.{0} Aux299629.R4)
-      exact ⟨(CategoryTheory.asIso (DerivedCategory.Q.map Aux299629.ι)).symm⟩)
-  obtain ⟨f, hf⟩ := h
-  exact Aux299629.no_qi f hf
+lemma no_qis (f : F ⟶ SM) : ¬ QuasiIso f := by
+  intro hf
+  have h := (inferInstance : QuasiIso (g ≫ f))
+  rw [gf_zero] at h
+  have h0 : QuasiIsoAt (0 : SM ⟶ SM) 0 := inferInstance
+  rw [quasiIsoAt_iff_isIso_homologyMap, HomologicalComplex.homologyMap_zero,
+    isIsoZero_iff_source_target_isZero] at h0
+  exact M_ne (h0.1.of_iso (HomologicalComplex.singleObjHomologySelfIso _ _ _).symm)
+
+theorem sol : ¬ ∀ (R : Type) [Ring R],
+    letI := HasDerivedCategory.standard (ModuleCat.{0} R);
+    ∀ (M : ModuleCat.{0} R) (F : CochainComplex (ModuleCat.{0} R) ℤ),
+      (∀ n : ℤ, Module.Free R (F.X n)) →
+      Nonempty (DerivedCategory.Q.obj F ≅ DerivedCategory.Q.obj
+        ((HomologicalComplex.single (ModuleCat.{0} R) (ComplexShape.up ℤ) 0).obj M)) →
+      ∃ f : F ⟶ (HomologicalComplex.single (ModuleCat.{0} R) (ComplexShape.up ℤ) 0).obj M,
+        QuasiIso f := by
+  intro h
+  letI := HasDerivedCategory.standard (ModuleCat.{0} R)
+  have hQ : IsIso (DerivedCategory.Q.map g) := (DerivedCategory.isIso_Q_map_iff_quasiIso (φ := g)).2 inferInstance
+  obtain ⟨f, hf⟩ := h R M F (fun n => (inferInstance : Module.Free R R))
+    ⟨(asIso (DerivedCategory.Q.map g)).symm⟩
+  exact no_qis f hf
+
+end OMA.P299629
+
+theorem OMA.solution : type_of% @OMA.S_mo_299629.main := OMA.P299629.sol

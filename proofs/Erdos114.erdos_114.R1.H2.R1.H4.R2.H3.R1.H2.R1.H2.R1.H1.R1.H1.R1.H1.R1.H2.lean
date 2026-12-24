@@ -2,1253 +2,349 @@ import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H2_R1_H2_R1_H1_R1
 import Mathlib
 
 /-! Kernel checked interval tree for a closed shape subdomain. -/
-noncomputable section
-open Metric Set
-namespace EHP
-def quinticShapeF (u v : ℂ) : ℂ := -(2+2*(v-u)^2+(u+v-1)^2)/16
+-- Golf: one kernel-checked 16-way subdivision of the (u,v)-box with first-order Taylor models in exact integers; cells die by collinearity or satisfy one of the two power inequalities.
 
-def quinticShapeG (u v : ℂ) : ℂ := (u+v-1)*(1-(v-u)^2)/32
-
-def quinticShapeOne (u v : ℂ) : ℂ := (-3+5*(u+v)-10*u*v)/12
-
-def quinticShapeAt (u v : ℂ) : ℂ := u^3*(-3*u^2+5*(u+u*v)-10*v)/12
-
-def quinticShapeValues (u v : ℂ) : Set ℂ :=
-  {0,quinticShapeOne u v,quinticShapeAt u v,quinticShapeAt v u}
-
-structure QuinticShapeData (u v : ℂ) : Prop where
-  u₀ : ‖u‖ ≤ 1
-  u₁ : ‖u-1‖ ≤ 1
-  v₀ : ‖v‖ ≤ 1
-  v₁ : ‖v-1‖ ≤ 1
-  uv : ‖u-v‖ ≤ 1
-  collinear : ∃ b a : ℂ, quinticShapeValues u v ⊆ range (fun t : ℝ => b+a*(t:ℂ))
-  diameter : diam (quinticShapeValues u v) ≤ 5/6
-
-def QuinticShapeBoundAt (u v : ℂ) : Prop :=
-  17/16*(diam (quinticShapeValues u v)/2)^(1/5:ℝ) <
-    max (7/4*Real.sqrt ‖quinticShapeF u v‖) (5/2*‖quinticShapeG u v‖^(1/3:ℝ))
-
-theorem compact_diameter_pair (S : Set ℂ) (hS : IsCompact S) (hne : S.Nonempty) :
-    ∃ v₁ ∈ S, ∃ v₂ ∈ S, ‖v₁ - v₂‖ = Metric.diam S := by
-  obtain ⟨v, hv, hmax⟩ := (hS.prod hS).exists_isMaxOn (hne.prod hne)
-    (continuous_fst.dist continuous_snd).continuousOn
-  refine ⟨v.1, hv.1, v.2, hv.2, ?_⟩
-  apply le_antisymm
-  · simpa only [dist_eq_norm] using dist_le_diam_of_mem hS.isBounded hv.1 hv.2
-  · apply diam_le_of_forall_dist_le (norm_nonneg _)
-    intro x hx y hy
-    simpa only [Set.mem_setOf_eq, dist_eq_norm] using! hmax (show (x, y) ∈ S ×ˢ S from ⟨hx, hy⟩)
-
-
-def quinticCriticalChord (a b c d : ℂ) : ℂ :=
-  -(5/6) * (b-a)^3 * (((a+b)/2-c)*((a+b)/2-d)+(b-a)^2/20)
-
-
-end EHP
-
-noncomputable section
-open Metric Set
-
-namespace EHP
-
-inductive QuinticPair where
-  | ab | ac | ad | bc | bd | cd
-  deriving Inhabited, DecidableEq, Repr
-
-/-- Put the designated pair first, followed by the other two points. -/
-def QuinticPair.apply {α β : Type*} (i : QuinticPair) (a b c d : α) (f : α → α → α → α → β) : β :=
-  match i with
-  | .ab => f a b c d
-  | .ac => f a c b d
-  | .ad => f a d b c
-  | .bc => f b c a d
-  | .bd => f b d a c
-  | .cd => f c d a b
-
-def quinticValueChord (u v : ℂ) (i : QuinticPair) : ℂ :=
-  i.apply 0 (quinticShapeOne u v) (quinticShapeAt u v) (quinticShapeAt v u) fun a b _ _ => b-a
-
-/-- The chord polynomial with its denominator 24 cleared. -/
-def quinticRawChord (a b c d : ℂ) : ℂ :=
-  -(b-a)^3*(5*(a+b-2*c)*(a+b-2*d)+(b-a)^2)
-
-theorem quintic_scaled_chord (s u v : ℂ) (i : QuinticPair) :
-    i.apply 0 s (s*u) (s*v) quinticRawChord=24*s^5*quinticValueChord u v i := by
-  cases i <;> unfold quinticValueChord <;>
-    simp only [QuinticPair.apply,quinticRawChord,quinticShapeOne,quinticShapeAt] <;> ring
-
-/-- The determinant vanishes for any two chords, including a zero chord. -/
-theorem quintic_shape_parallel_chords {u v : ℂ} (h : QuinticShapeData u v) (k : ℂ)
-    (i j : QuinticPair) :
-    (k*quinticValueChord u v i).re*(k*quinticValueChord u v j).im-
-      (k*quinticValueChord u v i).im*(k*quinticValueChord u v j).re=0 := by
-  obtain ⟨b,a,hcol⟩ := h.collinear
-  have diff (z w : ℂ) (hz : z∈quinticShapeValues u v) (hw : w∈quinticShapeValues u v) :
-      ∃ t : ℝ, w-z=a*(t:ℂ) := by
-    obtain ⟨t,rfl⟩ := hcol hz
-    obtain ⟨s,rfl⟩ := hcol hw
-    exact ⟨s-t,by push_cast; ring⟩
-  have repr (i : QuinticPair) : ∃ t : ℝ, quinticValueChord u v i=a*(t:ℂ) := by
-    cases i <;> apply diff <;> simp [quinticShapeValues]
-  obtain ⟨s,hs⟩ := repr i
-  obtain ⟨t,ht⟩ := repr j
-  rw [hs,ht,←mul_assoc,←mul_assoc]
-  simp only [Complex.mul_re,Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im,mul_zero,
-    sub_zero,zero_add]
+namespace A
+abbrev G:=ℕ×ℕ×ℕ×ℕ
+abbrev Q:=G×G×G×ℕ
+abbrev M:=Q×ℕ×ℕ
+def ng:G→G
+|(a,b,c,d)=>(b,a,d,c)
+def co:G→G
+|(a,b,c,d)=>(a,b,d,c)
+def al (k:ℕ):G→ℕ→G→G
+|(a,b,c,d),l,(p,q,r,s)=>(k*a+l*p,k*b+l*q,k*c+l*r,k*d+l*s)
+def ml:G→G→G
+|(a,b,c,d),(p,q,r,s)=>(a*p+b*q+(c*s+d*r),a*q+b*p+(c*r+d*s),a*r+b*s+(c*p+d*q),a*s+b*r+(c*q+d*p))
+def re:G→ℕ
+|(a,b,_,_)=>a-b+(b-a)
+def im:G→ℕ
+|(_,_,a,b)=>a-b+(b-a)
+def n2 (x:G):ℕ:=re x^2+im x^2
+def l1 (x:G):ℕ:=re x+im x
+def sq (n:ℕ):ℕ:=(fun s=>(fun s=>(fun s=>if n≤ s^2 then s else if n≤(s+1)^2 then s+1 else n) ((s+n/s)/2)) ((s+n/s)/2)) (3*2^(n.log2/2)/2)
+def nu (x:G):ℕ:=sq (n2 x)
+def cs (k:ℕ):Q:=((k,0,0,0),(0,0,0,0),(0,0,0,0),0)
+def ad (k:ℕ):Q→ℕ→Q→Q
+|(c,u,v,e),l,(p,q,r,s)=>(al k c l p,al k u l q,al k v l r,k*e+l*s)
+def sb (a:Q):Q→Q
+|(c,u,v,e)=>ad 1 a 1 (ng c,ng u,ng v,e)
+def ti (r:ℕ):Q→M
+|(c,u,v,e)=>((c,u,v,e),nu c,(nu u+nu v)*r+e)
+def mm:M→M→Q
+|((c,u,v,e),n,R),((p,q,r,s),m,T)=>(ml c p,al 1 (ml c q) 1 (ml u p),al 1 (ml c r) 1 (ml v p),n*s+m*e+R*T)
+def cl (h:ℕ):M→M→Bool
+|((c,u,v,e),n,R),((p,q,r,s),m,T)=>h*(l1 (al 1 (ml (co p) u) 1 (ng (ml (co c) q)))+l1 (al 1 (ml (co p) v) 1 (ng (ml (co c) r))))+(n*s+m*e+R*T) < im (ml c (co p))
+def lo (a:M):ℕ:=n2 a.1.1/a.2.1-a.2.2
+def ou (h:ℕ) (x:G):Bool:=3072^2 < (re x-h)^2+(im x-h)^2
+def bd (r:ℕ) (a b c:M):ℕ:=[a.1,b.1,c.1,sb a.1 b.1,sb a.1 c.1,sb b.1 c.1].foldr (fun a m=>max ((ti r a).2.1+(ti r a).2.2) m) 0
+def ce (n:ℕ) (x y:G):Bool:=
+  let r:=17*2^n
+  let u:M:=((x,(1,0,0,0),(0,0,0,0),0),nu x,r)
+  let v:M:=((y,(0,0,0,0),(1,0,0,0),0),nu y,r)
+  let q:=ti r (mm u v)
+  let p:=ti r (mm u u)
+  let s:=ti r (mm v v)
+  let a:=ti r (sb (ad (5*3072^4) u.1 (5*3072^4) v.1) (ad (10*3072^3) q.1 1 (cs (3*3072^5))))
+  let w u v p:=ti r (mm (ti r (mm p u)) (ti r (sb (ad (5*3072) u.1 5 q.1) (ad 3 p.1 (10*3072) v.1))))
+  let b:=w u v p
+  let c:=w v u s
+  let S:=ad 1 p.1 1 s.1
+  ou (12*2^n) (al 1 x 1 (0,3072,0,0))||ou (24*2^n) (al 1 x 1 (ng y))||y.1+x.2.1+24*2^n<x.1+y.2.1||3072+x.2.1+y.2.1+24*2^n<x.1+y.1||cl (12*2^n) a b||cl (12*2^n) a c||17^10*bd r a b c^2<7^10*576*lo (ti r (sb (ad 1 (cs (3*3072^2)) 3 S) (ad 2 q.1 (2*3072) (ad 1 u.1 1 v.1))))^5||17^15*bd r a b c^3<5^15*24^3*2^20*lo (ti r (mm (ti r (sb (ad 1 u.1 1 v.1) (cs 3072))) (ti r (sb (ad 1 (cs (3072^2)) 2 q.1) S))))^5
+abbrev L (n:ℕ):List G:=[(12*2^(n-1),0,12*2^(n-1),0),(12*2^(n-1),0,0,12*2^(n-1)),(0,12*2^(n-1),12*2^(n-1),0),(0,12*2^(n-1),0,12*2^(n-1))]
+def go:ℕ→ℕ→G→G→Bool
+  | 0,n,x,y=>ce n x y
+  | k+1,n,x,y=>ce n x y||(L n).all fun a=>(L n).all fun b=>go k (n-1) (al 1 x 1 a) (al 1 y 1 b)
+def K:G→ℂ
+|(a,b,c,d)=>⟨a-b,c-d⟩
+lemma Kn (x):K (ng x)=-K x:=by apply Complex.ext<;>simp [K,ng]
+lemma Kc (x):K (co x)=(starRingEnd ℂ) (K x):=by apply Complex.ext<;>simp [K,co]
+lemma Ka (k x l y):K (al k x l y)=k*K x+l*K y:=by
+  apply Complex.ext<;>simp [K,al]<;>ring
+lemma Km (x y):K (ml x y)=K x*K y:=by
+  apply Complex.ext<;>simp [K,ml]<;>ring
+lemma ab (a b:ℕ):((a-b+(b-a):ℕ):ℝ)=|(a:ℝ)-b|:=by
+  rcases le_total a b with h|h
+  · rw [abs_sub_comm,abs_of_nonneg (by simpa)];simp [h]
+  · rw [abs_of_nonneg (by simpa)];simp [h]
+lemma re_ (x):(re x:ℝ)=|(K x).re|:=ab _ _
+lemma im_ (x):(im x:ℝ)=|(K x).im|:=ab _ _
+lemma K2 (x):(n2 x:ℝ)=‖K x‖^2:=by
+  rw [←Complex.normSq_eq_norm_sq,Complex.normSq_apply,n2,Nat.cast_add,Nat.cast_pow,Nat.cast_pow,re_,im_,sq_abs,sq_abs]
   ring
-
-/-- A common bound on the six squared chord lengths bounds the squared
-diameter. Points of the four-element set can coincide. -/
-theorem quintic_shape_diameter_sq_of_chords (u v : ℂ) (k B : ℝ)
-    (h : ∀ i, (k*‖quinticValueChord u v i‖)^2 ≤ B) :
-    (k*diam (quinticShapeValues u v))^2 ≤ B := by
-  have hB : 0 ≤ B := (sq_nonneg _).trans (h .ab)
-  obtain ⟨z,hz,w,hw,hd⟩ := compact_diameter_pair (quinticShapeValues u v)
-    (by simp [quinticShapeValues]) ⟨0,by simp [quinticShapeValues]⟩
-  rw [←hd]
-  simp only [quinticShapeValues,mem_insert_iff,mem_singleton_iff] at hz hw
-  rcases hz with rfl|rfl|rfl|rfl <;> rcases hw with rfl|rfl|rfl|rfl <;>
-    first
-    | simpa only [sub_self,norm_zero,mul_zero,zero_pow (by decide : 2 ≠ 0)] using hB
-    | simpa only [quinticValueChord,QuinticPair.apply,sub_zero,zero_sub,norm_neg,norm_sub_rev] using h .ab
-    | simpa only [quinticValueChord,QuinticPair.apply,sub_zero,zero_sub,norm_neg,norm_sub_rev] using h .ac
-    | simpa only [quinticValueChord,QuinticPair.apply,sub_zero,zero_sub,norm_neg,norm_sub_rev] using h .ad
-    | simpa only [quinticValueChord,QuinticPair.apply,sub_zero,zero_sub,norm_neg,norm_sub_rev] using h .bc
-    | simpa only [quinticValueChord,QuinticPair.apply,sub_zero,zero_sub,norm_neg,norm_sub_rev] using h .bd
-    | simpa only [quinticValueChord,QuinticPair.apply,sub_zero,zero_sub,norm_neg,norm_sub_rev] using h .cd
-
-/-- The factors 16, 32 and 24 clear the coordinate formulas for the two
-coefficients and the chords. The arbitrary common spatial scale cancels. -/
-theorem quintic_shape_bound_of_power_test (f g d s : ℝ)
-    (hf : 0 ≤ f) (hg : 0 ≤ g) (hd : 0 ≤ d) (hs : 0 ≤ s)
-    (ht : 17^20*((24*s^5*d)^2)^2 < 7^20*48^4*((16*s^2*f)^2)^5 ∨
-      17^30*((24*s^5*d)^2)^3 < 2^40*5^30*48^6*((32*s^3*g)^2)^5) :
-    17/16*(d/2)^(1/5:ℝ) < max (7/4*Real.sqrt f) (5/2*g^(1/3:ℝ)) := by
-  by_contra! H
-  replace H := max_le_iff.mp H
-  have hr : ((d/2)^(1/5:ℝ))^5=d/2 := by
-    rw [←Real.rpow_natCast _ 5,←Real.rpow_mul (by positivity : 0 ≤ d/2)]
-    norm_num
-  have ht₃ : (g^(1/3:ℝ))^3=g := by
-    rw [←Real.rpow_natCast _ 3,←Real.rpow_mul hg]
-    norm_num
-  rcases ht with h|h
-  · have hcmp := pow_le_pow_left₀ (by positivity : 0 ≤ 7/4*Real.sqrt f) H.1 20
-    rw [mul_pow,mul_pow,show (Real.sqrt f)^20=((Real.sqrt f)^2)^10 by ring,
-      Real.sq_sqrt hf,show ((d/2)^(1/5:ℝ))^20=(((d/2)^(1/5:ℝ))^5)^4 by ring,hr] at hcmp
-    linarith only [mul_le_mul_of_nonneg_right hcmp (pow_nonneg hs 20),h]
-  · have hcmp := pow_le_pow_left₀ (by positivity : 0 ≤ 5/2*g^(1/3:ℝ)) H.2 30
-    rw [mul_pow,mul_pow,show (g^(1/3:ℝ))^30=((g^(1/3:ℝ))^3)^10 by ring,ht₃,
-      show ((d/2)^(1/5:ℝ))^30=(((d/2)^(1/5:ℝ))^5)^6 by ring,hr] at hcmp
-    linarith only [mul_le_mul_of_nonneg_right hcmp (pow_nonneg hs 30),h]
-
-end EHP
-
-
-
-namespace EHP.Certificates
-
-/-- Closed real interval with integer endpoints. Products are exact at
-the four vertices, so no rounding convention is needed. -/
-structure IntSpan where
-  lo : ℤ
-  hi : ℤ
-  deriving Inhabited
-
-namespace IntSpan
-
-def Contains (I : IntSpan) (x : ℝ) : Prop := (I.lo:ℝ)  ≤  x ∧ x  ≤  (I.hi:ℝ)
-def point (a : ℤ) : IntSpan := ⟨a,a⟩
-def add (I J : IntSpan) : IntSpan := ⟨I.lo+J.lo,I.hi+J.hi⟩
-def sub (I J : IntSpan) : IntSpan := ⟨I.lo-J.hi,I.hi-J.lo⟩
-def neg (I : IntSpan) : IntSpan := ⟨-I.hi,-I.lo⟩
-def scale (n : ℕ) (I : IntSpan) : IntSpan := ⟨(n:ℤ)*I.lo,(n:ℤ)*I.hi⟩
-def mul (I J : IntSpan) : IntSpan :=
-  let a := I.lo*J.lo
-  let b := I.lo*J.hi
-  let c := I.hi*J.lo
-  let d := I.hi*J.hi
-  ⟨min (min a b) (min c d),max (max a b) (max c d)⟩
-def absLo (I : IntSpan) : ℤ := max 0 (max I.lo (-I.hi))
-def absHi (I : IntSpan) : ℤ := max (-I.lo) I.hi
-def square (I : IntSpan) : IntSpan := ⟨I.absLo^2,I.absHi^2⟩
-
-theorem point_mem (a : ℤ) : (point a).Contains (a:ℝ) := ⟨le_rfl,le_rfl⟩
-
-theorem add_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains y) :
-    (I.add J).Contains (x+y) := by
-  simpa only [Contains,add,Int.cast_add] using ⟨add_le_add hx.1 hy.1,add_le_add hx.2 hy.2⟩
-
-theorem sub_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains y) :
-    (I.sub J).Contains (x-y) := by
-  simpa only [Contains,sub,Int.cast_sub] using ⟨sub_le_sub hx.1 hy.2,sub_le_sub hx.2 hy.1⟩
-
-theorem neg_mem {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
-    I.neg.Contains (-x) := by
-  simpa only [Contains,neg,Int.cast_neg] using ⟨neg_le_neg hx.2,neg_le_neg hx.1⟩
-
-theorem scale_mem (n : ℕ) {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
-    (scale n I).Contains ((n:ℝ)*x) := by
-  simpa only [Contains,scale,Int.cast_mul,Int.cast_natCast] using
-    ⟨mul_le_mul_of_nonneg_left hx.1 (Nat.cast_nonneg n : (0:ℝ) ≤ n),
-     mul_le_mul_of_nonneg_left hx.2 (Nat.cast_nonneg n : (0:ℝ) ≤ n)⟩
-
-private theorem between_mul {u v t L U : ℝ} (k : ℝ) (hu : u ≤ t) (hv : t ≤ v)
-    (hl : L ≤ u*k ∧ L ≤ v*k) (hh : u*k ≤ U ∧ v*k ≤ U) : L ≤ t*k ∧ t*k ≤ U := by
-  by_cases h : 0 ≤ k
-  · exact ⟨hl.1.trans (mul_le_mul_of_nonneg_right hu h),
-      (mul_le_mul_of_nonneg_right hv h).trans hh.2⟩
-  · exact ⟨hl.2.trans (mul_le_mul_of_nonpos_right hv (le_of_not_ge h)),
-      (mul_le_mul_of_nonpos_right hu (le_of_not_ge h)).trans hh.1⟩
-
-theorem mul_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains y) :
-    (I.mul J).Contains (x*y) := by
-  let L := ((I.mul J).lo:ℝ)
-  let U := ((I.mul J).hi:ℝ)
-  have hcorn : (L ≤ (I.lo:ℝ)*J.lo ∧ L ≤ (I.lo:ℝ)*J.hi) ∧
-      (L ≤ (I.hi:ℝ)*J.lo ∧ L ≤ (I.hi:ℝ)*J.hi) ∧
-      ((I.lo:ℝ)*J.lo ≤ U ∧ (I.lo:ℝ)*J.hi ≤ U) ∧
-      ((I.hi:ℝ)*J.lo ≤ U ∧ (I.hi:ℝ)*J.hi ≤ U) := by
-    dsimp [L,U,mul]
+lemma sq_ (n):n≤ sq n^2:=by
+  simp only [sq]
+  split_ifs
+  exacts [by assumption,by assumption,Nat.le_self_pow two_ne_zero n]
+lemma nu_ (x):‖K x‖≤nu x:=by
+  refine le_of_sq_le_sq ?_ (Nat.cast_nonneg _)
+  rw [←K2]
+  exact_mod_cast sq_ _
+section
+variable {X Y:ℂ}
+variable (X Y) in
+def T (a:Q) (w:ℂ):Prop:=‖w-(K a.1+K a.2.1*X+K a.2.2.1*Y)‖≤a.2.2.2
+variable (X Y) in
+def U (a:M) (w:ℂ):Prop:=T X Y a.1 w∧‖K a.1.1‖≤a.2.1∧‖w-K a.1.1‖≤a.2.2
+lemma Tc (k):T X Y (cs k) k:=by simp [T,cs,K,Complex.ext_iff]
+lemma Ta {a b w z} (h:T X Y a w) (g:T X Y b z) (k l:ℕ):T X Y (ad k a l b) (k*w+l*z):=by
+  rcases a with ⟨_,_,_,_⟩
+  rcases b with ⟨_,_,_,_⟩
+  simp only [T,ad,Ka] at *
+  have:=norm_add_le_of_le (norm_mul_le_of_le (Complex.norm_natCast k).le h) (norm_mul_le_of_le (Complex.norm_natCast l).le g)
+  push_cast
+  exact (congrArg _ (by ring)).trans_le this
+lemma Ts {a b w z} (h:T X Y a w) (g:T X Y b z):T X Y (sb a b) (w-z):=by
+  rcases b with ⟨p,q,r,s⟩
+  have:T X Y (ng p,ng q,ng r,s) (-z):=by
+    simp only [T,Kn] at *
+    rw [←norm_neg]
+    exact (congrArg _ (by ring)).trans_le g
+  have:=Ta h this 1 1
+  rwa [Nat.cast_one,one_mul,one_mul,←sub_eq_add_neg] at this
+lemma Ti {r:ℕ} (hX:‖X‖≤r) (hY:‖Y‖≤r) {a w} (h:T X Y a w):U X Y (ti r a) w:=by
+  rcases a with ⟨_,u,v,_⟩
+  refine ⟨h,nu_ _,?_⟩
+  have:=norm_add_le_of_le h (norm_add_le_of_le (norm_mul_le_of_le (nu_ u) hX) (norm_mul_le_of_le (nu_ v) hY))
+  refine (le_of_eq (congrArg _ ?_)).trans (this.trans_eq ?_)
+  · simp only [ti]
+    ring
+  · simp only [ti]
     push_cast
-    simp [min_le_iff,le_max_iff]
-  have l := between_mul (I.lo:ℝ) hy.1 hy.2 (by simpa only [mul_comm] using hcorn.1)
-    (by simpa only [mul_comm] using hcorn.2.2.1)
-  have r := between_mul (I.hi:ℝ) hy.1 hy.2 (by simpa only [mul_comm] using hcorn.2.1)
-    (by simpa only [mul_comm] using hcorn.2.2.2)
-  rw [mul_comm y] at l r
-  exact between_mul y hx.1 hx.2 ⟨l.1,r.1⟩ ⟨l.2,r.2⟩
-
-theorem square_mem {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
-    I.square.Contains (x^2) := by
-  have hl : (I.absLo:ℝ) ≤ |x| := by
-    simp only [absLo,Int.cast_max,Int.cast_zero,Int.cast_neg,max_le_iff]
-    exact ⟨abs_nonneg _,hx.1.trans (le_abs_self _),(neg_le_neg hx.2).trans (neg_le_abs _)⟩
-  have hu : |x| ≤ (I.absHi:ℝ) := by
-    simp only [absHi,Int.cast_max,Int.cast_neg]
-    exact abs_le.mpr ⟨(neg_le_neg (le_max_left (-(I.lo:ℝ)) (I.hi:ℝ))).trans
-      (by simpa using hx.1),hx.2.trans (le_max_right _ _)⟩
-  have h₀ : (0:ℝ) ≤ (I.absLo:ℝ) := by exact_mod_cast (le_max_left 0 (max I.lo (-I.hi)))
-  constructor
-  · simpa only [square,Int.cast_pow,sq_abs] using (pow_le_pow_left₀ h₀ hl 2)
-  · simpa only [square,Int.cast_pow,sq_abs] using (pow_le_pow_left₀ (abs_nonneg x) hu 2)
-
-end IntSpan
-
-/-- Both coordinates have the same implicit scale, supplied by the caller. -/
-structure IntRectangle where
-  re : IntSpan
-  im : IntSpan
-  deriving Inhabited
-
-namespace IntRectangle
-
-def Contains (I : IntRectangle) (z : ℂ) : Prop := I.re.Contains z.re ∧ I.im.Contains z.im
-def realPoint (a : ℤ) : IntRectangle := ⟨.point a,.point 0⟩
-def add (I J : IntRectangle) : IntRectangle := ⟨I.re.add J.re,I.im.add J.im⟩
-def sub (I J : IntRectangle) : IntRectangle := ⟨I.re.sub J.re,I.im.sub J.im⟩
-def neg (I : IntRectangle) : IntRectangle := ⟨I.re.neg,I.im.neg⟩
-def scale (n : ℕ) (I : IntRectangle) : IntRectangle := ⟨.scale n I.re,.scale n I.im⟩
-def mul (I J : IntRectangle) : IntRectangle :=
-  ⟨(I.re.mul J.re).sub (I.im.mul J.im),(I.re.mul J.im).add (I.im.mul J.re)⟩
-def square (I : IntRectangle) : IntRectangle :=
-  ⟨I.re.square.sub I.im.square,.scale 2 (I.re.mul I.im)⟩
-def normSq (I : IntRectangle) : IntSpan := I.re.square.add I.im.square
-def det (I J : IntRectangle) : IntSpan := (I.re.mul J.im).sub (I.im.mul J.re)
-
-theorem realPoint_mem (a : ℤ) : (realPoint a).Contains (a:ℂ) := by
-  simpa only [Contains,realPoint,Complex.intCast_re,Complex.intCast_im,Int.cast_zero] using
-    And.intro (IntSpan.point_mem a) (IntSpan.point_mem 0)
-
-theorem add_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
-    (I.add J).Contains (z+w) := ⟨IntSpan.add_mem hz.1 hw.1,IntSpan.add_mem hz.2 hw.2⟩
-
-theorem sub_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
-    (I.sub J).Contains (z-w) := ⟨IntSpan.sub_mem hz.1 hw.1,IntSpan.sub_mem hz.2 hw.2⟩
-
-theorem neg_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
-    I.neg.Contains (-z) := ⟨IntSpan.neg_mem hz.1,IntSpan.neg_mem hz.2⟩
-
-theorem scale_mem (n : ℕ) {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
-    (scale n I).Contains ((n:ℂ)*z) := by
-  simpa only [Contains,scale,Complex.mul_re,Complex.mul_im,Complex.natCast_re,
-    Complex.natCast_im,zero_mul,sub_zero,zero_add,add_zero] using
-    And.intro (IntSpan.scale_mem n hz.1) (IntSpan.scale_mem n hz.2)
-
-theorem mul_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
-    (I.mul J).Contains (z*w) := by
-  simp only [Contains,mul,Complex.mul_re,Complex.mul_im]
-  exact ⟨IntSpan.sub_mem (IntSpan.mul_mem hz.1 hw.1) (IntSpan.mul_mem hz.2 hw.2),
-    IntSpan.add_mem (IntSpan.mul_mem hz.1 hw.2) (IntSpan.mul_mem hz.2 hw.1)⟩
-
-theorem square_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
-    I.square.Contains (z^2) := by
-  have hr := IntSpan.sub_mem (IntSpan.square_mem hz.1) (IntSpan.square_mem hz.2)
-  have hi := IntSpan.scale_mem 2 (IntSpan.mul_mem hz.1 hz.2)
-  simp only [Contains,square,pow_two,Complex.mul_re,Complex.mul_im]
-  constructor
-  · simpa only [sq] using hr
-  · rw [show z.re*z.im+z.im*z.re=2*(z.re*z.im) by ring]
-    exact hi
-
-theorem normSq_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
-    I.normSq.Contains (‖z‖^2) := by
-  rw [Complex.sq_norm,Complex.normSq_apply,←sq,←sq]
-  exact IntSpan.add_mem (IntSpan.square_mem hz.1) (IntSpan.square_mem hz.2)
-
-theorem det_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
-    (I.det J).Contains (z.re*w.im-z.im*w.re) :=
-  IntSpan.sub_mem (IntSpan.mul_mem hz.1 hw.2) (IntSpan.mul_mem hz.2 hw.1)
-
-end IntRectangle
-end EHP.Certificates
-
-
-open Metric
-
-namespace EHP.Certificates
-
-/-- Integer coordinates enclose s times the two unmarked critical points. -/
-structure QuinticShapeBox where
-  u : IntRectangle
-  v : IntRectangle
-  deriving Inhabited
-
-namespace QuinticShapeBox
-
-def Contains (B : QuinticShapeBox) (s : ℕ) (u v : ℂ) : Prop :=
-  B.u.Contains ((s:ℂ)*u) ∧ B.v.Contains ((s:ℂ)*v)
-
-def fRect (B : QuinticShapeBox) (s : ℕ) : IntRectangle :=
-  let T := B.v.sub B.u
-  let S := (B.u.add B.v).sub (.realPoint s)
-  (((IntRectangle.realPoint (2*(s:ℤ)^2)).add (.scale 2 T.square)).add S.square).neg
-
-def gRect (B : QuinticShapeBox) (s : ℕ) : IntRectangle :=
-  let T := B.v.sub B.u
-  let S := (B.u.add B.v).sub (.realPoint s)
-  S.mul ((IntRectangle.realPoint ((s:ℤ)^2)).sub T.square)
-
-def rootDiff (B : QuinticShapeBox) (s : ℕ) (i : QuinticPair) : IntRectangle :=
-  i.apply (.realPoint 0) (.realPoint s) B.u B.v fun a b _ _ => b.sub a
-
-def chordEval (a b c d : IntRectangle) : IntRectangle :=
-  let δ := b.sub a
-  let δ₂ := δ.square
-  let m := a.add b
-  let term := (m.sub (.scale 2 c)).mul (m.sub (.scale 2 d))
-  (δ₂.mul δ).neg.mul ((IntRectangle.scale 5 term).add δ₂)
-
-def chordRect (B : QuinticShapeBox) (s : ℕ) (i : QuinticPair) : IntRectangle :=
-  i.apply (.realPoint 0) (.realPoint s) B.u B.v chordEval
-
-def cap (s : ℕ) : ℤ := 400*(s:ℤ)^10
-
-def chordUpper (B : QuinticShapeBox) (s : ℕ) : ℤ :=
-  let e (i : QuinticPair) := (B.chordRect s i).normSq.hi
-  max (max (max (e .ab) (e .ac)) (e .ad)) (max (max (e .bc) (e .bd)) (e .cd))
-
-def upper (B : QuinticShapeBox) (s : ℕ) : ℤ := min (cap s) (B.chordUpper s)
-
-private theorem nat_point (s : ℕ) : (IntRectangle.realPoint s).Contains (s:ℂ) := by
-  simpa only [Int.cast_natCast] using IntRectangle.realPoint_mem (s:ℤ)
-
-theorem fRect_mem {B : QuinticShapeBox} {s : ℕ} {u v : ℂ} (h : B.Contains s u v) :
-    (B.fRect s).Contains (16*(s:ℂ)^2*quinticShapeF u v) := by
-  have h2 := IntRectangle.realPoint_mem (2*(s:ℤ)^2)
-  have hT := IntRectangle.sub_mem h.2 h.1
-  have hS := IntRectangle.sub_mem (IntRectangle.add_mem h.1 h.2) (nat_point s)
-  have hh := IntRectangle.neg_mem (IntRectangle.add_mem (IntRectangle.add_mem h2
-    (IntRectangle.scale_mem 2 (IntRectangle.square_mem hT))) (IntRectangle.square_mem hS))
-  change (B.fRect s).Contains _ at hh
-  convert hh using 1
+    ring
+lemma Tm {a b w z} (h:U X Y a w) (g:U X Y b z):T X Y (mm a b) (w*z):=by
+  rcases a with ⟨⟨_,_,_,_⟩,_,_⟩
+  rcases b with ⟨⟨_,_,_,_⟩,_,_⟩
+  obtain ⟨h,i,j⟩:=h
+  obtain ⟨g,k,l⟩:=g
+  have:=norm_add_le_of_le (norm_add_le_of_le (norm_mul_le_of_le i g) (norm_mul_le_of_le k h)) (norm_mul_le_of_le j l)
+  simp only [T,mm,Ka,Km]
   push_cast
-  unfold quinticShapeF
-  ring
-
-theorem gRect_mem {B : QuinticShapeBox} {s : ℕ} {u v : ℂ} (h : B.Contains s u v) :
-    (B.gRect s).Contains (32*(s:ℂ)^3*quinticShapeG u v) := by
-  have hT := IntRectangle.sub_mem h.2 h.1
-  have hS := IntRectangle.sub_mem (IntRectangle.add_mem h.1 h.2) (nat_point s)
-  have hh := IntRectangle.mul_mem hS (IntRectangle.sub_mem
-    (IntRectangle.realPoint_mem ((s:ℤ)^2)) (IntRectangle.square_mem hT))
-  change (B.gRect s).Contains _ at hh
-  convert hh using 1
-  push_cast
-  unfold quinticShapeG
-  ring
-
-private theorem chordEval_mem {A B C D : IntRectangle} {a b c d : ℂ}
-    (ha : A.Contains a) (hb : B.Contains b) (hc : C.Contains c) (hd : D.Contains d) :
-    (chordEval A B C D).Contains (quinticRawChord a b c d) := by
-  have hδ := IntRectangle.sub_mem hb ha
-  have h2 := IntRectangle.square_mem hδ
-  have hm := IntRectangle.add_mem ha hb
-  have ht := IntRectangle.mul_mem (IntRectangle.sub_mem hm (IntRectangle.scale_mem 2 hc))
-    (IntRectangle.sub_mem hm (IntRectangle.scale_mem 2 hd))
-  have hh := IntRectangle.mul_mem (IntRectangle.neg_mem (IntRectangle.mul_mem h2 hδ))
-    (IntRectangle.add_mem (IntRectangle.scale_mem 5 ht) h2)
-  change (chordEval A B C D).Contains _ at hh
-  convert hh using 1
-  unfold quinticRawChord
-  ring
-
-theorem chordRect_mem {B : QuinticShapeBox} {s : ℕ} {u v : ℂ} (h : B.Contains s u v) (i : QuinticPair) :
-    (B.chordRect s i).Contains (24*(s:ℂ)^5*quinticValueChord u v i) := by
-  rw [←quintic_scaled_chord]
-  have hzero : (IntRectangle.realPoint 0).Contains (0:ℂ) := by simpa using nat_point 0
-  cases i <;> apply chordEval_mem <;> first | exact h.1 | exact h.2 | exact nat_point s | exact hzero
-
-theorem rootDiff_lower {B : QuinticShapeBox} {s : ℕ} {u v : ℂ} (h : B.Contains s u v)
-    (H : QuinticShapeData u v) (i : QuinticPair) : (B.rootDiff s i).normSq.lo  ≤  (s:ℤ)^2 := by
-  have hzero : (IntRectangle.realPoint 0).Contains (0:ℂ) := by simpa using nat_point 0
-  have aux {I J : IntRectangle} {a b : ℂ} (ha : I.Contains ((s:ℂ)*a))
-      (hb : J.Contains ((s:ℂ)*b)) (hab : ‖b-a‖ ≤ 1) : (J.sub I).normSq.lo ≤ (s:ℤ)^2 := by
-    have hh := (IntRectangle.normSq_mem (IntRectangle.sub_mem hb ha)).1
-    rw [←mul_sub,norm_mul,Complex.norm_natCast] at hh
-    have hn : (s:ℝ)*‖b-a‖ ≤ s := by simpa only [mul_one] using mul_le_mul_of_nonneg_left hab (Nat.cast_nonneg s)
-    exact_mod_cast hh.trans (pow_le_pow_left₀ (by positivity) hn 2)
-  have hz : (IntRectangle.realPoint 0).Contains ((s:ℂ)*0) := by simpa using hzero
-  have hs : (IntRectangle.realPoint s).Contains ((s:ℂ)*1) := by simpa using nat_point s
-  have hsym : ‖v-u‖ ≤ 1 := by simpa only [norm_sub_rev v u] using H.uv
-  cases i with
-  | ab => exact aux hz hs (by norm_num)
-  | ac => exact aux hz h.1 (by simpa only [sub_zero] using H.u₀)
-  | ad => exact aux hz h.2 (by simpa only [sub_zero] using H.v₀)
-  | bc => exact aux hs h.1 H.u₁
-  | bd => exact aux hs h.2 H.v₁
-  | cd => exact aux h.1 h.2 hsym
-
-theorem diameter_le_cap {s : ℕ} {u v : ℂ} (H : QuinticShapeData u v) :
-    (24*(s:ℝ)^5*diam (quinticShapeValues u v))^2  ≤  (cap s:ℝ) := by
-  have hg := mul_le_mul_of_nonneg_left H.diameter (by positivity : 0 ≤ 24*(s:ℝ)^5)
-  have hh := pow_le_pow_left₀ (by positivity : 0 ≤ 24*(s:ℝ)^5*diam (quinticShapeValues u v)) hg 2
-  have he : (24*(s:ℝ)^5*(5/6))^2 = (cap s:ℝ) := by
-    norm_num [cap] <;> ring
-  rw [←he]
-  exact hh
-
-theorem diameter_le_upper {B : QuinticShapeBox} {s : ℕ} {u v : ℂ}
-    (h : B.Contains s u v) (H : QuinticShapeData u v) :
-    (24*(s:ℝ)^5*diam (quinticShapeValues u v))^2  ≤  (B.upper s:ℝ) := by
-  rw [upper,Int.cast_min]
-  refine le_min (diameter_le_cap H) (quintic_shape_diameter_sq_of_chords u v _ _ ?_)
-  intro i
-  have hb := (IntRectangle.normSq_mem (chordRect_mem h i)).2
-  have hmax : (B.chordRect s i).normSq.hi ≤ B.chordUpper s := by
-    cases i <;> simp [chordUpper,le_max_iff]
-  have hm : ‖(24:ℂ)*(s:ℂ)^5*quinticValueChord u v i‖ =
-      24*(s:ℝ)^5*‖quinticValueChord u v i‖ := by
-    norm_num [norm_mul,norm_pow]
-  rw [hm] at hb
-  exact hb.trans (by exact_mod_cast hmax)
-
-end QuinticShapeBox
-end EHP.Certificates
-
-
-open Metric
-
-namespace EHP.Certificates
-
-inductive QuinticShapeReason where
-  | order | lens (i : QuinticPair) | det (i j : QuinticPair)
-  | fCap | gCap | fAll | gAll
-  deriving Inhabited
-
-namespace QuinticShapeReason
-
-def fTest (lower upper : ℤ) : Bool :=
-  decide (17^20*upper^2 < 7^20*48^4*lower^5)
-def gTest (lower upper : ℤ) : Bool :=
-  decide (17^30*upper^3 < 2^40*5^30*48^6*lower^5)
-
-def check (s : ℕ) (B : QuinticShapeBox) : QuinticShapeReason → Bool
-  | .order => decide (B.v.re.hi<B.u.re.lo ∨ (s:ℤ)<B.u.re.lo+B.v.re.lo)
-  | .lens i => decide ((s:ℤ)^2 < (B.rootDiff s i).normSq.lo)
-  | .det i j =>
-    let I := (B.chordRect s i).det (B.chordRect s j)
-    decide (0<I.lo ∨ I.hi<0)
-  | .fCap => fTest (B.fRect s).normSq.lo (QuinticShapeBox.cap s)
-  | .gCap => gTest (B.gRect s).normSq.lo (QuinticShapeBox.cap s)
-  | .fAll => fTest (B.fRect s).normSq.lo (B.upper s)
-  | .gAll => gTest (B.gRect s).normSq.lo (B.upper s)
-
-private theorem lower_nonneg (I : IntRectangle) : 0 ≤ I.normSq.lo := by
-  change 0 ≤ I.re.absLo^2+I.im.absLo^2
-  positivity
-
-private theorem fTest_sound {B : QuinticShapeBox} {s : ℕ} {u v : ℂ}
-    (h : B.Contains s u v) (M : ℤ)
-    (hM : (24*(s:ℝ)^5*diam (quinticShapeValues u v))^2  ≤  (M:ℝ))
-    (hc : fTest (B.fRect s).normSq.lo M=true) : QuinticShapeBoundAt u v := by
-  have hl := (IntRectangle.normSq_mem (QuinticShapeBox.fRect_mem h)).1
-  have he : ‖(16:ℂ)*(s:ℂ)^2*quinticShapeF u v‖=16*(s:ℝ)^2*‖quinticShapeF u v‖ := by
-    norm_num [norm_mul,norm_pow]
-  rw [he] at hl
-  have hF : (0:ℝ) ≤ ((B.fRect s).normSq.lo:ℝ) := by exact_mod_cast lower_nonneg _
-  have hi : (17:ℤ)^20*M^2<7^20*48^4*(B.fRect s).normSq.lo^5 := of_decide_eq_true hc
-  have hr : (17:ℝ)^20*(M:ℝ)^2<7^20*48^4*((B.fRect s).normSq.lo:ℝ)^5 := by exact_mod_cast hi
-  apply quintic_shape_bound_of_power_test _ _ _ (s:ℝ) (norm_nonneg _) (norm_nonneg _)
-    diam_nonneg (Nat.cast_nonneg _) (Or.inl ?_)
-  exact (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (sq_nonneg _) hM 2) (by positivity)).trans_lt
-    (hr.trans_le (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hF hl 5) (by positivity)))
-
-private theorem gTest_sound {B : QuinticShapeBox} {s : ℕ} {u v : ℂ}
-    (h : B.Contains s u v) (M : ℤ)
-    (hM : (24*(s:ℝ)^5*diam (quinticShapeValues u v))^2  ≤  (M:ℝ))
-    (hc : gTest (B.gRect s).normSq.lo M=true) : QuinticShapeBoundAt u v := by
-  have hl := (IntRectangle.normSq_mem (QuinticShapeBox.gRect_mem h)).1
-  have he : ‖(32:ℂ)*(s:ℂ)^3*quinticShapeG u v‖=32*(s:ℝ)^3*‖quinticShapeG u v‖ := by
-    norm_num [norm_mul,norm_pow]
-  rw [he] at hl
-  have hG : (0:ℝ) ≤ ((B.gRect s).normSq.lo:ℝ) := by exact_mod_cast lower_nonneg _
-  have hi : (17:ℤ)^30*M^3<2^40*5^30*48^6*(B.gRect s).normSq.lo^5 := of_decide_eq_true hc
-  have hr : (17:ℝ)^30*(M:ℝ)^3<2^40*5^30*48^6*((B.gRect s).normSq.lo:ℝ)^5 := by exact_mod_cast hi
-  apply quintic_shape_bound_of_power_test _ _ _ (s:ℝ) (norm_nonneg _) (norm_nonneg _)
-    diam_nonneg (Nat.cast_nonneg _) (Or.inr ?_)
-  exact (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (sq_nonneg _) hM 3) (by positivity)).trans_lt
-    (hr.trans_le (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hG hl 5) (by positivity)))
-
-theorem sound (s : ℕ) (B : QuinticShapeBox) (r : QuinticShapeReason) (hr : check s B r=true)
-    (u v : ℂ) (h : B.Contains s u v) (H : QuinticShapeData u v)
-    (ho : u.re ≤ v.re) (hs : u.re+v.re ≤ 1) : QuinticShapeBoundAt u v := by
-  cases r with
-  | order =>
-    have hu := h.1.1
-    have hv := h.2.1
-    simp only [IntSpan.Contains,Complex.mul_re,Complex.natCast_re,Complex.natCast_im,zero_mul,
-      sub_zero] at hu hv
-    have h₁ := mul_le_mul_of_nonneg_left ho (Nat.cast_nonneg s : (0:ℝ) ≤ s)
-    have h₂ := mul_le_mul_of_nonneg_left hs (Nat.cast_nonneg s : (0:ℝ) ≤ s)
-    rcases (of_decide_eq_true hr : B.v.re.hi<B.u.re.lo ∨ (s:ℤ)<B.u.re.lo+B.v.re.lo) with o|o
-    · have : (B.v.re.hi:ℝ)<B.u.re.lo := by exact_mod_cast o
-      linarith only [this,hu.1,hv.2,h₁]
-    · have : (s:ℝ)<(B.u.re.lo:ℝ)+B.v.re.lo := by exact_mod_cast o
-      linarith only [this,hu.1,hv.1,h₂]
-  | lens i =>
-    exact ((not_lt_of_ge (QuinticShapeBox.rootDiff_lower h H i)) (of_decide_eq_true hr)).elim
-  | det i j =>
-    let I := (B.chordRect s i).det (B.chordRect s j)
-    have hh := IntRectangle.det_mem (QuinticShapeBox.chordRect_mem h i)
-      (QuinticShapeBox.chordRect_mem h j)
-    rw [quintic_shape_parallel_chords H (24*(s:ℂ)^5) i j] at hh
-    change (I.lo:ℝ) ≤ 0 ∧ 0 ≤ (I.hi:ℝ) at hh
-    rcases (of_decide_eq_true hr : 0<I.lo ∨ I.hi<0) with o|o
-    · exact ((not_lt_of_ge hh.1) (by exact_mod_cast o)).elim
-    · exact ((not_lt_of_ge hh.2) (by exact_mod_cast o)).elim
-  | fCap => exact fTest_sound h _ (QuinticShapeBox.diameter_le_cap H) hr
-  | gCap => exact gTest_sound h _ (QuinticShapeBox.diameter_le_cap H) hr
-  | fAll => exact fTest_sound h _ (QuinticShapeBox.diameter_le_upper h H) hr
-  | gAll => exact gTest_sound h _ (QuinticShapeBox.diameter_le_upper h H) hr
-
-end QuinticShapeReason
-
-inductive QuinticShapeAxis where
-  | ur | ui | vr | vi
-  deriving Inhabited
-
-namespace QuinticShapeBox
-
-def half (I : IntSpan) (right : Bool) : IntSpan :=
-  let mid := (I.lo+I.hi)/2
-  if right then ⟨mid,I.hi⟩ else ⟨I.lo,mid⟩
-
-def child (B : QuinticShapeBox) (axis : QuinticShapeAxis) (right : Bool) : QuinticShapeBox :=
-  match axis with
-  | .ur => { B with u.re := half B.u.re right }
-  | .ui => { B with u.im := half B.u.im right }
-  | .vr => { B with v.re := half B.v.re right }
-  | .vi => { B with v.im := half B.v.im right }
-
-private theorem mem_half {I : IntSpan} {x : ℝ} (h : I.Contains x) :
-    (half I false).Contains x ∨ (half I true).Contains x := by
-  by_cases hx : x  ≤  (((I.lo+I.hi)/2:ℤ):ℝ)
-  · exact Or.inl ⟨h.1,hx⟩
-  · exact Or.inr ⟨le_of_not_ge hx,h.2⟩
-
-theorem mem_child {B : QuinticShapeBox} (axis : QuinticShapeAxis) {s : ℕ} {u v : ℂ}
-    (h : B.Contains s u v) : (B.child axis false).Contains s u v ∨ (B.child axis true).Contains s u v := by
-  cases axis with
-  | ur =>
-    rcases mem_half h.1.1 with a|a
-    · exact Or.inl ⟨⟨a,h.1.2⟩,h.2⟩
-    · exact Or.inr ⟨⟨a,h.1.2⟩,h.2⟩
-  | ui =>
-    rcases mem_half h.1.2 with a|a
-    · exact Or.inl ⟨⟨h.1.1,a⟩,h.2⟩
-    · exact Or.inr ⟨⟨h.1.1,a⟩,h.2⟩
-  | vr =>
-    rcases mem_half h.2.1 with a|a
-    · exact Or.inl ⟨h.1,⟨a,h.2.2⟩⟩
-    · exact Or.inr ⟨h.1,⟨a,h.2.2⟩⟩
-  | vi =>
-    rcases mem_half h.2.2 with a|a
-    · exact Or.inl ⟨h.1,⟨h.2.1,a⟩⟩
-    · exact Or.inr ⟨h.1,⟨h.2.1,a⟩⟩
-
-def Valid (s : ℕ) (B : QuinticShapeBox) : Prop :=
-  ∀ u v : ℂ, B.Contains s u v → QuinticShapeData u v → u.re ≤ v.re → u.re+v.re ≤ 1 →
-    QuinticShapeBoundAt u v
-
-theorem split_valid (s : ℕ) (B : QuinticShapeBox) (i : QuinticShapeAxis)
-    (hl : (B.child i false).Valid s) (hr : (B.child i true).Valid s) : B.Valid s := by
-  intro u v h H ho hs
-  exact (B.mem_child i h).elim (fun hh => hl u v hh H ho hs) (fun hh => hr u v hh H ho hs)
-
-end QuinticShapeBox
-
-inductive QuinticShapeTree where
-  | leaf (reason : QuinticShapeReason)
-  | cut (axis : QuinticShapeAxis) (left right : QuinticShapeTree)
-  deriving Inhabited
-
-namespace QuinticShapeTree
-
-def check (s : ℕ) (B : QuinticShapeBox) : QuinticShapeTree → Bool
-  | .leaf r => r.check s B
-  | .cut i l r => check s (B.child i false) l && check s (B.child i true) r
-
-theorem sound (s : ℕ) (B : QuinticShapeBox) (t : QuinticShapeTree)
-    (h : t.check s B = true) : B.Valid s := by
-  induction t generalizing B with
-  | leaf r => exact QuinticShapeReason.sound s B r h
-  | cut i l r il ir =>
-    rcases Bool.and_eq_true_iff.mp h with ⟨hl,hr⟩
-    exact B.split_valid s i (il _ hl) (ir _ hr)
-
-end QuinticShapeTree
-
-end EHP.Certificates
-
-namespace EHP.Certificates.QuinticShape
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0196 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,256⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-1024,-768⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.leaf (.lens .ad)) (.cut .ur (.cut .ui (.cut .vr (.cut .ur (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vr (.cut .ui (.leaf (.det .ab .ad)) (.leaf (.lens .cd))) (.leaf (.lens .cd)))) (.cut .ui (.cut .vr (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.cut .vr (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.leaf (.det .ab .bd)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0197 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-768,-512⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))))) (.cut .vi (.cut .vr (.cut .ur (.leaf (.det .ab .ad)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd))) (.cut .ur (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.leaf (.det .ad .bd))) (.cut .ui (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.leaf (.det .ad .bd))) (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))))))) (.cut .vr (.cut .vi (.cut .ur (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .bd))) (.cut .vr (.leaf (.det .ab .ad)) (.cut .ui (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd)))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd)))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))))) (.cut .vi (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0198 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨0,128⟩⟩,⟨⟨512,768⟩,⟨-768,-512⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .vr (.leaf (.det .ab .ad)) (.cut .ui (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vr (.leaf (.det .ab .ad)) (.cut .ui (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .ur (.cut .ui (.cut .ui (.leaf (.det .ab .ac)) (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .ui (.cut .ur (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))))) (.cut .vi (.cut .ur (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd)))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0199 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨128,256⟩⟩,⟨⟨512,768⟩,⟨-768,-512⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .vr (.leaf (.det .ab .ad)) (.cut .ui (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vr (.leaf (.det .ab .ad)) (.cut .ui (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .ur (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .ur (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .ur (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))))))) (.cut .vi (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0200 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,256⟩,⟨0,256⟩⟩,⟨⟨768,1024⟩,⟨-1024,-512⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.leaf (.lens .ad)) (.cut .vr (.cut .ur (.cut .ui (.cut .vi (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.lens .ad))) (.cut .ur (.cut .vr (.cut .ui (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd))))) (.cut .vi (.leaf (.det .ab .bd)) (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))))) (.cut .ui (.cut .vi (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.lens .ad))) (.cut .ur (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd))) (.cut .vr (.cut .ui (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd))))) (.cut .vi (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.lens .ad))) (.cut .vr (.leaf (.det .ab .bd)) (.cut .ui (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))))))) (.leaf (.lens .ad)))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0201 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,256⟩,⟨256,512⟩⟩,⟨⟨512,1024⟩,⟨-1024,-512⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.leaf (.lens .cd)) (.cut .vr (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ui (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .bd))) (.leaf (.lens .cd))) (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .vi (.leaf (.lens .cd)) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd))))) (.cut .vr (.cut .vi (.leaf (.lens .cd)) (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.lens .cd))))) (.leaf (.lens .cd)))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .bd))) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .bd)))) (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .bd)))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .vi (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd))))) (.cut .vi (.leaf (.lens .cd)) (.cut .vr (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.lens .cd))))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.lens .cd)) (.cut .ur (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.lens .cd))) (.cut .vr (.leaf (.det .ab .bd)) (.cut .ui (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))))) (.leaf (.lens .ad))) (.leaf (.lens .cd))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0202 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,512⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-1024,-768⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.leaf (.lens .ad)) (.cut .ur (.cut .ui (.cut .vr (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.cut .vr (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.leaf (.det .ab .bd)))) (.cut .ui (.cut .vr (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.leaf (.det .ab .bd))) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .bd)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0203 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,384⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-768,-512⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .ui (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .ui (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))))) (.cut .vi (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd)))) (.cut .ui (.leaf (.det .ab .ac)) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd))))))) (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .ui (.cut .vr (.leaf (.det .ab .ad)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vr (.leaf (.det .ab .ad)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))))) (.cut .vi (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.leaf (.det .ab .bd)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0204 : QuinticShapeBox.Valid 1024 ⟨⟨⟨384,512⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-768,-512⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .ui (.leaf (.det .ab .ac)) (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ab .ac))) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.cut .vr (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.order))) (.leaf (.order)))) (.leaf (.order)))) (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .vr (.leaf (.det .ab .ad)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .ur (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.leaf (.order))) (.leaf (.order))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0205 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,512⟩,⟨0,256⟩⟩,⟨⟨768,1024⟩,⟨-1024,-512⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.leaf (.lens .ad)) (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order)))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0206 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,512⟩,⟨256,512⟩⟩,⟨⟨512,1024⟩,⟨-1024,-512⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.leaf (.lens .cd)) (.cut .ui (.cut .vr (.cut .vi (.leaf (.lens .ad)) (.leaf (.det .ab .ad))) (.leaf (.lens .cd))) (.leaf (.lens .cd)))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.det .ab .ad)))) (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ab .cd)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vr (.leaf (.det .ab .cd)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .ui (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .cd))) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .cd)))))) (.cut .vi (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd))))) (.cut .vi (.leaf (.lens .cd)) (.cut .vr (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .cd)) (.leaf (.det .ab .ac)))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd)))))) (.cut .ui (.cut .vr (.cut .vi (.cut .ui (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vr (.leaf (.det .ab .ad)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .bd))))) (.cut .ur (.cut .vi (.leaf (.det .ab .bd)) (.cut .vr (.cut .ui (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.order)))) (.leaf (.order)))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.lens .cd)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd)))) (.cut .vi (.leaf (.lens .cd)) (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.order)))))))) (.cut .vi (.leaf (.lens .ad)) (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0207 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,64⟩,⟨0,128⟩⟩,⟨⟨512,640⟩,⟨-512,-384⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .ui (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))))) (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .vi (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .ur (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0208 : QuinticShapeBox.Valid 1024 ⟨⟨⟨64,128⟩,⟨0,128⟩⟩,⟨⟨512,640⟩,⟨-512,-384⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .ui (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ac))) (.cut .vr (.leaf (.det .ab .ad)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))))) (.cut .vi (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .ur (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .ui (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))))) (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .ui (.cut .vr (.leaf (.det .ab .ad)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vr (.leaf (.det .ab .ad)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))))) (.cut .vi (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .ur (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vr (.cut .ui (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.leaf (.det .ad .bd))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0209 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,64⟩,⟨0,64⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vi (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.leaf (.fAll))) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.leaf (.fAll))))) (.cut .ui (.cut .vi (.cut .vr (.cut .vr (.leaf (.det .ab .ad)) (.cut .ur (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))) (.leaf (.fAll)))))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll)))) (.leaf (.fAll)))) (.leaf (.fAll)))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0210 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,64⟩,⟨64,128⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))))) (.cut .ui (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.det .ab .ac)))) (.leaf (.fAll))))) (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.leaf (.fAll))) (.cut .ur (.leaf (.fAll)) (.leaf (.det .ab .ac))))) (.cut .ui (.cut .vi (.cut .vr (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))) (.leaf (.det .ad .bd))) (.leaf (.fAll))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ur (.leaf (.fAll)) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0211 : QuinticShapeBox.Valid 1024 ⟨⟨⟨64,128⟩,⟨0,64⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .ui (.leaf (.det .ab .ac)) (.cut .vi (.cut .ur (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.fAll))) (.leaf (.det .ab .ac))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.leaf (.fAll)) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.leaf (.fAll))))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.fAll))))) (.cut .vi (.cut .ui (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll)))) (.cut .vi (.cut .ur (.cut .ui (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vi (.cut .vr (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.leaf (.fAll))) (.leaf (.fAll)))) (.cut .ui (.leaf (.det .ab .ac)) (.cut .vi (.cut .vr (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.leaf (.det .ad .bd))) (.leaf (.fAll))))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0212 : QuinticShapeBox.Valid 1024 ⟨⟨⟨64,128⟩,⟨64,128⟩⟩,⟨⟨512,576⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.det .ac .ad))) (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.fAll)))))) (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.leaf (.fAll)) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))))) (.cut .vr (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ac .ad))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ac .ad)) (.leaf (.det .ab .ac)))))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .vi (.leaf (.det .ab .ad)) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vr (.leaf (.det .ab .ad)) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ad)))))) (.cut .vi (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))))))) (.cut .ur (.cut .ui (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vi (.cut .vr (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.leaf (.fAll))) (.leaf (.fAll)))) (.cut .ui (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vi (.cut .vr (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0213 : QuinticShapeBox.Valid 1024 ⟨⟨⟨64,128⟩,⟨64,128⟩⟩,⟨⟨576,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ui (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.fAll)))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.cut .vi (.leaf (.det .ac .cd)) (.leaf (.fAll))) (.leaf (.det .ab .ac))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0214 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨0,128⟩⟩,⟨⟨640,768⟩,⟨-512,-384⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.cut .ui (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0215 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨0,128⟩⟩,⟨⟨640,768⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .vi (.cut .vr (.cut .vi (.cut .ur (.leaf (.fAll)) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))))) (.cut .ui (.cut .vi (.cut .vr (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.fAll))) (.leaf (.fAll)))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd))) (.leaf (.fAll))))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0216 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-512,-384⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .ur (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))) (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd))) (.cut .ur (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ac .bd)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))))) (.cut .ui (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.leaf (.det .ab .ac)))))) (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))) (.cut .vi (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0217 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,64⟩,⟨128,192⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac)))))) (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac)))) (.leaf (.det .ab .ac)))))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac)))) (.leaf (.fAll))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))))) (.cut .ui (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .vi (.leaf (.det .ac .bd)) (.leaf (.fAll)))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.fAll))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0218 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,64⟩,⟨192,256⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.cut .vr (.cut .vi (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .ui (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))))) (.cut .vi (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.fAll))))) (.cut .ui (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0219 : QuinticShapeBox.Valid 1024 ⟨⟨⟨64,128⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.fAll))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.det .ab .ac)))))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0220 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨128,256⟩⟩,⟨⟨640,768⟩,⟨-512,-384⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd)))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd)))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0221 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨128,256⟩⟩,⟨⟨640,768⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .ac .bd)) (.leaf (.fAll))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .vr (.cut .vi (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.fAll)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.det .ab .ac)))))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.fAll))) (.leaf (.det .ab .ac)))) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0222 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨0,128⟩⟩,⟨⟨512,640⟩,⟨-512,-384⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .ui (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .ui (.leaf (.det .ab .ac)) (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))) (.leaf (.det .ab .ac)))))) (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))))) (.cut .vi (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))))) (.cut .ui (.cut .ui (.leaf (.det .ab .ac)) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vr (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ab .ad))))) (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0223 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,192⟩,⟨0,64⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.cut .ur (.cut .ur (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))))) (.cut .ui (.leaf (.det .ab .ac)) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))))) (.cut .vi (.cut .ui (.leaf (.det .ab .ac)) (.cut .ur (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ac .bd))) (.leaf (.fAll))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0224 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,192⟩,⟨64,128⟩⟩,⟨⟨512,576⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.cut .ui (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.cut .ui (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))))))) (.cut .ur (.cut .ui (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (.leaf (.fAll))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.fAll)) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.fAll)))) (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.fAll))))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0225 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,192⟩,⟨64,128⟩⟩,⟨⟨576,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0226 : QuinticShapeBox.Valid 1024 ⟨⟨⟨192,256⟩,⟨0,64⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.leaf (.det .ab .ac)) (.cut .vr (.cut .ur (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.fAll))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0227 : QuinticShapeBox.Valid 1024 ⟨⟨⟨192,256⟩,⟨64,128⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ab .ad))))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ab .ad)))))) (.cut .ui (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))))) (.cut .ur (.cut .ui (.cut .vi (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.cut .ui (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))))) (.cut .ui (.cut .vi (.cut .vr (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.leaf (.fAll))))))) (.cut .vi (.cut .ur (.cut .ui (.cut .ui (.leaf (.det .ab .ac)) (.cut .ur (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.cut .ui (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ad .bd)))))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd)))))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0228 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨0,128⟩⟩,⟨⟨640,768⟩,⟨-512,-384⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd))))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0229 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨0,128⟩⟩,⟨⟨640,768⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .vi (.cut .vr (.cut .ui (.leaf (.det .ab .ac)) (.cut .ur (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll)))))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ur (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.fAll)))) (.leaf (.fAll))))) (.cut .ui (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .ac .bd)) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll))))) (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll)))))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.det .ad .bd))) (.leaf (.fAll)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0230 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-512,-384⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))) (.cut .vi (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))))) (.cut .vr (.cut .vi (.cut .ui (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))))) (.cut .vi (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0231 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,192⟩,⟨128,192⟩⟩,⟨⟨512,576⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .cd)))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))))) (.cut .vr (.cut .ur (.leaf (.det .ac .ad)) (.leaf (.det .ac .cd))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .ur (.leaf (.det .ac .ad)) (.leaf (.det .ac .ad))))))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ac .cd)) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac)))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac)))) (.leaf (.fAll)))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.fAll))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .cd))) (.leaf (.det .ac .cd)))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.det .ac .ad))) (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.leaf (.det .ac .ad)) (.leaf (.fAll))))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .vr (.cut .ur (.leaf (.det .ab .ac)) (.cut .vi (.leaf (.det .ac .ad)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.fAll)))) (.leaf (.det .ab .ac))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0232 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,192⟩,⟨128,192⟩⟩,⟨⟨576,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ac .ad))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))))) (.cut .ur (.cut .ui (.cut .vi (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vi (.cut .vr (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ac .cd)) (.cut .ui (.leaf (.det .ac .ad)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0233 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,192⟩,⟨192,256⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.leaf (.det .ac .ad)) (.leaf (.det .ac .ad))) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0234 : QuinticShapeBox.Valid 1024 ⟨⟨⟨192,256⟩,⟨128,192⟩⟩,⟨⟨512,576⟩,⟨-384,-320⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ab .ad))))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0235 : QuinticShapeBox.Valid 1024 ⟨⟨⟨192,256⟩,⟨128,192⟩⟩,⟨⟨512,576⟩,⟨-320,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.cut .ui (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .vi (.cut .ur (.cut .vi (.leaf (.det .ad .bd)) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vr (.leaf (.det .ad .bd)) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ad .bd))))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ac .cd)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ac .ad)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ac .cd)) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))))))) (.cut .ui (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd))) (.cut .ur (.cut .ui (.leaf (.det .ac .cd)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ac .cd)) (.leaf (.det .ac .ad))))) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.det .ac .cd))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ac .cd)))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0236 : QuinticShapeBox.Valid 1024 ⟨⟨⟨192,256⟩,⟨128,192⟩⟩,⟨⟨576,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.cut .ui (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.cut .ur (.leaf (.det .bd .cd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.det .bd .cd)) (.leaf (.det .ad .bd)))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd)))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))) (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))))) (.cut .ur (.cut .ui (.cut .vi (.cut .vr (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ac .cd)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.fAll))) (.leaf (.det .ac .ad)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ac .cd)))) (.leaf (.fAll))))) (.cut .ui (.cut .vi (.cut .vr (.cut .vr (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0237 : QuinticShapeBox.Valid 1024 ⟨⟨⟨192,256⟩,⟨192,256⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.leaf (.det .ab .cd)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd)))) (.leaf (.det .ac .cd)))) (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))) (.cut .ui (.cut .vi (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))) (.leaf (.det .ac .cd)))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ac .cd)))))) (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .ur (.leaf (.det .ac .ad)) (.leaf (.det .ac .cd))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .ad))))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ac .ad)))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd)))) (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))))) (.cut .ur (.cut .ui (.cut .vr (.cut .ur (.leaf (.det .ab .ac)) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .vi (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))) (.cut .ur (.leaf (.det .ac .cd)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .vr (.leaf (.det .bd .cd)) (.leaf (.det .bd .cd))) (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.det .ab .ac)))))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0238 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨128,256⟩⟩,⟨⟨640,768⟩,⟨-512,-384⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0239 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,192⟩,⟨128,256⟩⟩,⟨⟨640,768⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll)))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .ui (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd)))))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.fAll)) (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll)))))) (.cut .vi (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd))) (.leaf (.det .ad .bd))) (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd))) (.leaf (.det .ab .bd))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.det .ab .ac))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0240 : QuinticShapeBox.Valid 1024 ⟨⟨⟨192,256⟩,⟨128,192⟩⟩,⟨⟨640,768⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd)))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))))) (.cut .ur (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll)))) (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.fAll)))))) (.cut .vi (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd))) (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0241 : QuinticShapeBox.Valid 1024 ⟨⟨⟨192,256⟩,⟨192,256⟩⟩,⟨⟨640,768⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd)))) (.cut .vr (.leaf (.det .ac .ad)) (.leaf (.det .ac .cd)))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .cd))) (.leaf (.det .ac .cd))))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll)))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd))) (.leaf (.fAll)))) (.cut .vr (.cut .ur (.leaf (.det .ab .ac)) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .vi (.leaf (.det .ac .ad)) (.leaf (.det .ab .ac)))))))) (.cut .vi (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.det .bd .cd)) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll)))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0242 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨0,128⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ui (.leaf (.fAll)) (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))))) (.leaf (.fAll))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll)))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0243 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .vi (.cut .vr (.cut .ur (.leaf (.fAll)) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vi (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.fAll))))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))))) (.leaf (.fAll))))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac)))) (.leaf (.fAll))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.fAll))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0244 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨128,256⟩⟩,⟨⟨640,768⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vi (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.fAll)))) (.cut .ui (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.leaf (.fAll))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll)))))) (.cut .ur (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0245 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨0,128⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll)))) (.cut .vi (.cut .ui (.leaf (.fAll)) (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll)))) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.fAll)))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0246 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,192⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-256,-128⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.fAll)))) (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0247 : QuinticShapeBox.Valid 1024 ⟨⟨⟨192,256⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-256,-128⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.fAll)))) (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vi (.cut .vr (.cut .ur (.leaf (.fAll)) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))) (.leaf (.fAll))))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.fAll)))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.cut .ui (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0248 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-128,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vr (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll)))) (.cut .ui (.leaf (.fAll)) (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0249 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨128,256⟩⟩,⟨⟨640,768⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac)))) (.leaf (.fAll))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))))) (.cut .ui (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.fAll)))) (.cut .ui (.leaf (.fAll)) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll)))))) (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0250 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨0,128⟩⟩,⟨⟨768,896⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.fAll)) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0251 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨0,128⟩⟩,⟨⟨896,1024⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.lens .ad))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vi (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll))) (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll))) (.cut .vi (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0252 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨128,256⟩⟩,⟨⟨768,1024⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll)))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vr (.cut .vi (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd))) (.leaf (.fAll))) (.cut .vi (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.fAll)))) (.cut .vr (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))))))) (.cut .vi (.cut .vr (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.lens .ad))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll)))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll)))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0253 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨0,128⟩⟩,⟨⟨768,1024⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.order))))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))))) (.cut .ui (.cut .vr (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.order))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vi (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .bd))) (.leaf (.fAll))))))) (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order)))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0254 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨128,256⟩⟩,⟨⟨768,1024⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))))) (.cut .vi (.leaf (.det .ab .bd)) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll)))))) (.cut .ui (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.order))))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.order)))))))) (.cut .ur (.cut .vr (.cut .ur (.cut .vi (.leaf (.det .ab .bd)) (.cut .vi (.leaf (.det .ab .bd)) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order)))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0255 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨0,256⟩⟩,⟨⟨768,1024⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ur (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vi (.leaf (.fAll)) (.leaf (.fAll)))))) (.cut .ur (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))))) (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vi (.leaf (.fAll)) (.leaf (.fAll)))))) (.cut .ur (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0256 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨0,256⟩⟩,⟨⟨768,1024⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .ur (.cut .vi (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.order)))) (.leaf (.fAll))) (.leaf (.order)))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vi (.leaf (.fAll)) (.leaf (.fAll)))))) (.cut .ur (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .ur (.cut .vr (.cut .ur (.cut .vi (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0257 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨256,384⟩⟩,⟨⟨512,640⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.cut .vr (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .ui (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.cut .vr (.cut .vi (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .ur (.leaf (.lens .bc)) (.cut .vr (.cut .vi (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))) (.cut .vr (.cut .vi (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0258 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨256,384⟩⟩,⟨⟨640,768⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ui (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.cut .vr (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .ui (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0259 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨384,512⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.leaf (.lens .bc)) (.cut .vr (.cut .vi (.cut .ui (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ur (.leaf (.lens .bc)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vr (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.lens .bc)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .vi (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .ur (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ur (.leaf (.lens .bc)) (.leaf (.det .ab .ac))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0260 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨256,384⟩⟩,⟨⟨512,640⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0261 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨256,384⟩⟩,⟨⟨640,768⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ac .cd)) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.leaf (.det .ac .ad)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0262 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨384,512⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0263 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,64⟩,⟨256,384⟩⟩,⟨⟨512,640⟩,⟨-256,-128⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.cut .vr (.cut .vi (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.det .ac .ad)))) (.cut .vi (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))))) (.cut .ui (.leaf (.fAll)) (.cut .vr (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))))) (.cut .vi (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.fAll))) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .ur (.leaf (.lens .bc)) (.cut .vr (.cut .vi (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ac .ad))) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.lens .bc)))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ac .ad)) (.leaf (.fAll))) (.leaf (.det .ac .ad))) (.cut .vr (.cut .vi (.leaf (.det .ac .ad)) (.leaf (.fAll))) (.leaf (.det .ac .ad))))) (.cut .vi (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.leaf (.det .ac .ad)) (.leaf (.fAll))))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0264 : QuinticShapeBox.Valid 1024 ⟨⟨⟨64,128⟩,⟨256,384⟩⟩,⟨⟨512,640⟩,⟨-256,-128⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.det .ac .ad)) (.leaf (.fAll))) (.leaf (.det .ac .ad)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac)))))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ac .ad)) (.leaf (.det .ab .ad))) (.leaf (.det .ac .ad))) (.cut .vr (.cut .vi (.leaf (.det .ac .ad)) (.leaf (.det .ab .ad))) (.leaf (.det .ac .ad)))) (.cut .ui (.leaf (.det .ac .ad)) (.leaf (.det .ac .ad))))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ac .ad)) (.leaf (.det .ab .ac))) (.cut .vr (.leaf (.det .ac .ad)) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0265 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨256,384⟩⟩,⟨⟨512,640⟩,⟨-128,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.cut .vr (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .ur (.leaf (.lens .bc)) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.fAll))) (.leaf (.det .ac .ad)))))) (.cut .ui (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.leaf (.fAll))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .ui (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.leaf (.det .ab .ad))) (.cut .vi (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ac .ad))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0266 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨256,384⟩⟩,⟨⟨640,768⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.cut .vr (.cut .vi (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.fAll)))) (.cut .ur (.leaf (.lens .bc)) (.cut .vr (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))))) (.cut .ui (.cut .vr (.cut .vi (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.det .ab .ac))))) (.cut .ui (.cut .vi (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ac .ad)) (.leaf (.det .ab .ac))) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0267 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨384,512⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.leaf (.lens .bc)) (.cut .vr (.cut .vi (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ur (.leaf (.lens .bc)) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ac .ad)) (.leaf (.det .ac .ad))) (.cut .vr (.leaf (.det .ac .ad)) (.leaf (.det .ac .ad)))) (.cut .ui (.leaf (.det .ac .ad)) (.leaf (.det .ac .ad))))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ac .ad)) (.leaf (.det .ab .ac))) (.leaf (.det .ac .ad))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .ur (.leaf (.lens .bc)) (.cut .vr (.cut .vi (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ac .ad)) (.leaf (.det .ac .ad)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.det .ab .ad))) (.cut .vi (.cut .ur (.leaf (.det .ac .ad)) (.leaf (.det .ac .ad))) (.leaf (.det .ac .ad)))) (.cut .ur (.leaf (.lens .bc)) (.cut .vi (.cut .vr (.leaf (.det .ac .ad)) (.leaf (.det .ac .ad))) (.leaf (.det .ac .ad)))))) (.cut .vi (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.lens .bc)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ac .ad)) (.leaf (.det .ac .ad))) (.leaf (.det .ab .ac))) (.cut .vr (.cut .vi (.leaf (.det .ac .ad)) (.leaf (.det .ac .ad))) (.leaf (.det .ab .ac))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0268 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨256,384⟩⟩,⟨⟨512,640⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.leaf (.fAll))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ac .ad)) (.leaf (.det .ab .ac))) (.cut .ur (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vi (.cut .ur (.leaf (.det .ac .ad)) (.leaf (.det .ab .ac))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ad .bd))) (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.fAll)))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0269 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨256,384⟩⟩,⟨⟨640,768⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.fAll))) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ur (.cut .ui (.cut .vi (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .bd))) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.fAll))))) (.cut .ui (.cut .vi (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .bd))) (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .bd))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0270 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨384,512⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ac .ad)) (.leaf (.det .ac .ad))) (.cut .ur (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vi (.cut .ur (.leaf (.det .ac .ad)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .bd)))) (.cut .vr (.cut .vi (.leaf (.det .ac .ad)) (.leaf (.det .ab .bd))) (.cut .vi (.leaf (.det .ac .ad)) (.leaf (.det .ac .ad))))) (.cut .ui (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .vi (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vi (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .bd)))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0271 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨256,512⟩⟩,⟨⟨768,1024⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .vr (.cut .ui (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd))) (.cut .ui (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.leaf (.lens .cd)) (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.lens .ad))) (.leaf (.lens .cd)))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))))) (.cut .ur (.leaf (.lens .bc)) (.cut .vr (.cut .vi (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.lens .cd))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.lens .cd)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0272 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨256,512⟩⟩,⟨⟨768,1024⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.order)))))) (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))))) (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.order))))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .ur (.cut .vr (.cut .ui (.cut .ur (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.order))) (.leaf (.det .ab .ac))) (.leaf (.order))) (.leaf (.order)))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.order))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0273 : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,128⟩,⟨256,512⟩⟩,⟨⟨768,1024⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ur (.leaf (.lens .bc)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vi (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vi (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))))) (.cut .ur (.leaf (.lens .bc)) (.cut .vr (.cut .vi (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0274 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨256,384⟩⟩,⟨⟨768,1024⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.leaf (.fAll)))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ur (.cut .vi (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.leaf (.fAll))) (.leaf (.order)))) (.cut .vr (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.order)))))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vi (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vi (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ur (.cut .vi (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.order))))))) (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .ui (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.det .ab .ac))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order)))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0275 : QuinticShapeBox.Valid 1024 ⟨⟨⟨128,256⟩,⟨384,512⟩⟩,⟨⟨768,1024⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ac .bc)) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vr (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc))) (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.order)))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc)))))) (.cut .ur (.cut .vr (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order)))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0276 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,384⟩,⟨0,128⟩⟩,⟨⟨512,640⟩,⟨-512,-384⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))))) (.cut .ui (.leaf (.det .ab .ac)) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.cut .ur (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vi (.cut .ur (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0277 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,384⟩,⟨0,128⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .ui (.leaf (.det .ab .ac)) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .vr (.cut .vi (.cut .ur (.cut .vr (.leaf (.det .ab .ad)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd)))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.fAll))) (.cut .vi (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ab .ad))) (.leaf (.fAll))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.fAll))))))) (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))))) (.cut .ui (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ad .bd)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ac .bd)))))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ui (.leaf (.fAll)) (.cut .vr (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll)))))))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))) (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.fAll))) (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.leaf (.fAll)))) (.cut .vi (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ad))) (.leaf (.fAll))))) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ac .bd)))) (.cut .ui (.leaf (.fAll)) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.leaf (.fAll)))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0278 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,384⟩,⟨0,128⟩⟩,⟨⟨640,768⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))))) (.cut .ui (.leaf (.det .ab .ac)) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))))) (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll))) (.leaf (.det .ac .bd)))) (.cut .ui (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ac .bd)) (.leaf (.det .ac .bd))))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .vr (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.leaf (.det .ab .bd))) (.leaf (.fAll))))) (.cut .ui (.cut .vi (.leaf (.det .ac .bc)) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ur (.cut .vi (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ac .bd))) (.leaf (.fAll))) (.leaf (.order))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0279 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,384⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-512,-384⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))) (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.cut .ui (.leaf (.det .bd .cd)) (.leaf (.det .ab .cd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))) (.cut .vi (.cut .ur (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))) (.cut .vi (.cut .ur (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0280 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,320⟩,⟨128,192⟩⟩,⟨⟨512,576⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd)))) (.cut .vr (.leaf (.det .ab .ad)) (.cut .ui (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .vi (.cut .ui (.leaf (.det .ad .bd)) (.leaf (.det .bd .cd))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .vr (.cut .vi (.leaf (.det .ab .cd)) (.cut .ur (.cut .ui (.leaf (.det .ab .cd)) (.leaf (.det .ac .ad))) (.leaf (.det .ab .cd)))) (.cut .vi (.cut .ur (.leaf (.det .ab .cd)) (.leaf (.det .ad .bd))) (.cut .ur (.cut .vi (.leaf (.det .bd .cd)) (.leaf (.fAll))) (.cut .vr (.leaf (.det .ab .cd)) (.leaf (.det .bd .cd))))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.cut .ur (.leaf (.det .ab .cd)) (.leaf (.det .ab .ad)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .cd))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ab .cd)) (.leaf (.det .bd .cd)))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0281 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,320⟩,⟨128,192⟩⟩,⟨⟨576,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd)))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))))) (.cut .ui (.cut .vr (.leaf (.det .ad .bd)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd)))) (.cut .vr (.leaf (.det .bd .cd)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd)))))) (.cut .ur (.cut .ui (.cut .vi (.cut .vr (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .ui (.leaf (.fAll)) (.cut .vi (.leaf (.det .bd .cd)) (.leaf (.fAll))))) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.leaf (.fAll))))) (.cut .ui (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.det .bd .cd)) (.cut .vi (.leaf (.det .bd .cd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .vi (.cut .ur (.leaf (.det .bd .cd)) (.leaf (.det .ad .bd))) (.cut .ur (.leaf (.fAll)) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0282 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,320⟩,⟨192,256⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .cd))) (.leaf (.det .ac .cd))) (.cut .ui (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))) (.leaf (.det .ab .cd)))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.det .ac .cd))) (.cut .vi (.leaf (.det .ab .cd)) (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))))) (.cut .vi (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd)))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .cd))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd))))) (.cut .vr (.leaf (.det .ab .cd)) (.leaf (.det .ac .cd)))))) (.cut .vi (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .bd .cd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd)))) (.cut .ui (.cut .vr (.leaf (.det .bd .cd)) (.leaf (.det .bd .cd))) (.cut .vr (.leaf (.det .ab .cd)) (.leaf (.det .bd .cd))))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ab .cd))) (.cut .ui (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))) (.leaf (.det .ac .cd)))) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.det .ac .cd)))))) (.cut .vr (.cut .vi (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))) (.cut .ur (.leaf (.det .ac .cd)) (.cut .vi (.leaf (.det .ac .ad)) (.leaf (.det .ac .cd)))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .bd .cd)) (.cut .vr (.leaf (.det .bd .cd)) (.leaf (.det .bd .cd)))) (.cut .vi (.leaf (.det .bd .cd)) (.cut .vi (.leaf (.det .bd .cd)) (.cut .ui (.leaf (.fAll)) (.leaf (.det .bd .cd)))))) (.cut .vr (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.det .ac .cd))) (.cut .vi (.leaf (.det .ac .cd)) (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0283 : QuinticShapeBox.Valid 1024 ⟨⟨⟨320,384⟩,⟨128,192⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .ur (.leaf (.det .bd .cd)) (.leaf (.det .ad .bd))))) (.cut .vr (.leaf (.det .ab .cd)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .bd .cd))))) (.cut .ui (.cut .vr (.leaf (.det .ab .cd)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd)))) (.cut .vr (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd)))))) (.cut .vi (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.det .bd .cd))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.det .bd .cd)) (.leaf (.det .ad .bd))))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0284 : QuinticShapeBox.Valid 1024 ⟨⟨⟨320,384⟩,⟨192,256⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ui (.leaf (.det .bd .cd)) (.leaf (.det .ab .cd))) (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ab .cd)) (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.det .ab .cd)))) (.leaf (.det .ac .cd))) (.cut .ui (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd))))) (.cut .vi (.cut .ur (.cut .vr (.leaf (.det .bd .cd)) (.cut .ui (.leaf (.det .ad .bd)) (.leaf (.det .ab .cd)))) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.det .bd .cd))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .bd .cd)) (.leaf (.det .bd .cd))))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.det .ab .cd))) (.cut .vi (.leaf (.det .ab .cd)) (.cut .ur (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd)))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.det .ab .cd))) (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.det .bd .cd)))) (.cut .vr (.leaf (.det .ab .cd)) (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.det .ab .cd)))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0285 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,384⟩,⟨128,256⟩⟩,⟨⟨640,768⟩,⟨-512,-384⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .ui (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0286 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,320⟩,⟨128,192⟩⟩,⟨⟨640,768⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .bd))) (.leaf (.det .ad .bd))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))))) (.cut .ur (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vi (.cut .vr (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll)))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.fAll))))))) (.cut .vi (.cut .vr (.cut .ui (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.leaf (.det .ab .bd))) (.cut .vi (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))))) (.leaf (.fAll))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0287 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,320⟩,⟨192,256⟩⟩,⟨⟨640,768⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .bd .cd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .bd .cd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd))))) (.cut .ui (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.cut .vr (.leaf (.det .bd .cd)) (.leaf (.det .bd .cd))))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .ur (.leaf (.fAll)) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ac .cd))))) (.cut .vi (.cut .ur (.leaf (.det .bd .cd)) (.leaf (.det .bd .cd))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ac .ad)) (.leaf (.det .ac .cd))) (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd)))) (.cut .vi (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))) (.cut .ur (.leaf (.det .ac .cd)) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))))))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .bd .cd)) (.leaf (.det .ad .bd))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.det .ac .cd))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ac .cd))))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .vr (.cut .vi (.leaf (.det .bd .cd)) (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd)))) (.cut .vi (.leaf (.det .bd .cd)) (.cut .vr (.leaf (.det .bd .cd)) (.leaf (.det .bd .cd)))))))) (.cut .vi (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd))) (.cut .ur (.cut .ui (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .vr (.leaf (.det .bd .cd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.order))))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0288 : QuinticShapeBox.Valid 1024 ⟨⟨⟨320,384⟩,⟨128,256⟩⟩,⟨⟨640,768⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.fAll))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.fAll)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll))))))) (.cut .ur (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll)))) (.leaf (.order))) (.leaf (.order)))) (.cut .vr (.cut .vi (.cut .ur (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vr (.leaf (.det .bd .cd)) (.leaf (.det .ad .bd)))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .bd .cd)) (.leaf (.det .bd .cd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .bd .cd)) (.leaf (.det .ad .bd)))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.det .bd .cd)) (.leaf (.det .bd .cd)))) (.cut .vi (.leaf (.det .ab .bd)) (.cut .ui (.leaf (.det .bd .cd)) (.leaf (.det .bd .cd))))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.det .bd .cd))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .bd .cd))))))) (.cut .ur (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .ui (.leaf (.det .bd .cd)) (.leaf (.det .ac .cd)))) (.leaf (.order))))) (.leaf (.order))) (.leaf (.order))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0289 : QuinticShapeBox.Valid 1024 ⟨⟨⟨384,512⟩,⟨0,128⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ac .bc)) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bc)))))) (.cut .ui (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ad)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad)))))) (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.fAll)))) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .ui (.leaf (.fAll)) (.cut .vi (.cut .ur (.leaf (.det .ac .bd)) (.leaf (.det .ac .bd))) (.leaf (.fAll))))))) (.cut .ui (.leaf (.det .ac .bc)) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .cd)))) (.cut .ur (.cut .vi (.leaf (.det .ac .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.order)))) (.leaf (.order))))))) (.cut .ur (.cut .vr (.cut .ui (.leaf (.det .ac .bc)) (.cut .ur (.cut .ui (.leaf (.det .ac .bc)) (.cut .vi (.leaf (.det .ac .bc)) (.cut .vi (.leaf (.det .ac .bd)) (.leaf (.fAll))))) (.leaf (.order)))) (.leaf (.order))) (.leaf (.order)))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0290 : QuinticShapeBox.Valid 1024 ⟨⟨⟨384,512⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))))) (.cut .vr (.leaf (.det .ab .ad)) (.cut .vi (.leaf (.det .ab .ad)) (.cut .ui (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd)))))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .cd))) (.leaf (.det .ab .cd))) (.leaf (.det .ab .cd)))) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.fAll)))) (.cut .vr (.leaf (.det .bd .cd)) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd))))) (.cut .ui (.cut .vr (.leaf (.det .bd .cd)) (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.fAll)))) (.cut .vr (.leaf (.det .ab .cd)) (.leaf (.det .bd .cd))))))) (.cut .vr (.cut .vi (.leaf (.det .ab .cd)) (.cut .ur (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd)))) (.cut .vi (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))) (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ab .cd)) (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.det .ab .cd)))) (.cut .vr (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd)))) (.cut .ui (.cut .vr (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd))) (.leaf (.det .ab .cd))))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .cd))) (.cut .ur (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ab .cd)) (.leaf (.order)))) (.leaf (.order)))) (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.det .ab .cd))) (.cut .vi (.leaf (.det .ab .cd)) (.cut .ur (.leaf (.det .ab .cd)) (.leaf (.order)))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0291 : QuinticShapeBox.Valid 1024 ⟨⟨⟨384,512⟩,⟨128,256⟩⟩,⟨⟨640,768⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .vi (.cut .ui (.leaf (.det .ab .ad)) (.leaf (.det .ab .ad))) (.cut .vi (.leaf (.det .ab .bd)) (.cut .ui (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0292 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,384⟩,⟨0,128⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .vr (.cut .ur (.cut .vi (.cut .ui (.leaf (.fAll)) (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))))) (.cut .ur (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))))) (.leaf (.fAll))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0293 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,320⟩,⟨128,192⟩⟩,⟨⟨512,640⟩,⟨-256,-128⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vi (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.fAll)))) (.cut .ui (.leaf (.fAll)) (.cut .vr (.cut .vi (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.fAll))))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll)))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0294 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,320⟩,⟨192,256⟩⟩,⟨⟨512,640⟩,⟨-256,-128⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .cd))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ui (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.det .ac .cd))) (.leaf (.fAll)))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .vi (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.det .ab .ac))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .cd)))))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.fAll)))) (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.fAll)))))) (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.fAll))))) (.cut .ui (.cut .vi (.cut .vr (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .cd)))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .cd))) (.cut .ur (.leaf (.fAll)) (.leaf (.det .ab .ac)))) (.cut .vi (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))) (.leaf (.fAll)))))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0295 : QuinticShapeBox.Valid 1024 ⟨⟨⟨320,384⟩,⟨128,192⟩⟩,⟨⟨512,640⟩,⟨-256,-128⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .vr (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vi (.cut .vr (.leaf (.det .ab .cd)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll)))) (.cut .ui (.leaf (.fAll)) (.cut .vi (.cut .vr (.leaf (.det .ab .cd)) (.cut .ur (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd)))) (.leaf (.fAll))))) (.cut .ui (.leaf (.fAll)) (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))))) (.leaf (.fAll))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0296 : QuinticShapeBox.Valid 1024 ⟨⟨⟨320,384⟩,⟨192,256⟩⟩,⟨⟨512,640⟩,⟨-256,-128⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .cd)) (.cut .ur (.leaf (.fAll)) (.leaf (.det .ab .cd)))) (.cut .vi (.cut .ur (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd))) (.leaf (.fAll)))) (.cut .vr (.leaf (.det .ac .cd)) (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.det .ac .cd))))) (.cut .ui (.cut .vi (.leaf (.det .ab .cd)) (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.fAll)))) (.cut .vr (.leaf (.det .ab .cd)) (.leaf (.det .ac .cd))))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc)))) (.cut .ui (.leaf (.fAll)) (.cut .vi (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.fAll))) (.leaf (.fAll)))))) (.cut .vi (.cut .ur (.cut .ui (.cut .vi (.cut .vr (.cut .ui (.cut .ur (.leaf (.fAll)) (.leaf (.det .ab .cd))) (.leaf (.det .ac .cd))) (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.det .ac .cd))))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.det .ac .cd)) (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ac .cd)))) (.cut .vi (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ac .cd)))))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd))) (.leaf (.fAll))) (.cut .vi (.cut .vr (.leaf (.det .bd .cd)) (.cut .ur (.leaf (.fAll)) (.leaf (.det .ab .cd)))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.det .ac .cd))) (.cut .vi (.cut .ur (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd))) (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))))))) (.cut .ur (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0297 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,384⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-128,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll)))) (.cut .ui (.leaf (.fAll)) (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0298 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,384⟩,⟨128,256⟩⟩,⟨⟨640,768⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vr (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.fAll)))) (.cut .vi (.cut .ui (.leaf (.fAll)) (.cut .vr (.cut .ui (.leaf (.fAll)) (.leaf (.det .ac .cd))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))))) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .vi (.cut .ui (.leaf (.fAll)) (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll)))) (.leaf (.fAll))))) (.cut .ui (.cut .vi (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ui (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))) (.leaf (.det .ac .cd))) (.leaf (.fAll))) (.cut .vi (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ac .cd)))) (.leaf (.fAll))))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ac .cd)) (.leaf (.det .ac .bc))) (.leaf (.det .ac .cd))) (.cut .ur (.leaf (.fAll)) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ac .bc))))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.det .ac .cd))) (.leaf (.order))) (.leaf (.fAll)))))) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.cut .ur (.cut .vi (.cut .ui (.leaf (.fAll)) (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.order))) (.leaf (.order)))) (.leaf (.fAll))) (.leaf (.order)))))) (.cut .ur (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0299 : QuinticShapeBox.Valid 1024 ⟨⟨⟨384,512⟩,⟨0,128⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll))) (.cut .vi (.cut .ur (.cut .vr (.leaf (.fAll)) (.leaf (.order))) (.leaf (.order))) (.leaf (.fAll)))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0300 : QuinticShapeBox.Valid 1024 ⟨⟨⟨384,512⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .vi (.cut .vr (.cut .ui (.leaf (.fAll)) (.cut .ur (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.fAll))) (.leaf (.det .ab .cd)))) (.cut .ui (.leaf (.fAll)) (.cut .vi (.cut .ur (.cut .vr (.leaf (.det .bd .cd)) (.leaf (.fAll))) (.cut .vr (.leaf (.det .ab .cd)) (.leaf (.fAll)))) (.leaf (.fAll))))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd))) (.leaf (.det .ab .cd))) (.cut .ui (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd)))) (.cut .ui (.leaf (.fAll)) (.cut .ur (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.fAll))) (.leaf (.det .ac .cd))))) (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.fAll))) (.cut .vi (.cut .ur (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd))) (.cut .vi (.leaf (.det .ab .cd)) (.cut .ur (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd)))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd))) (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.fAll)))) (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.det .ac .cd))))) (.cut .ui (.leaf (.fAll)) (.cut .vi (.cut .ur (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vr (.leaf (.det .ab .cd)) (.leaf (.det .ac .cd)))) (.leaf (.fAll))))))) (.cut .ui (.cut .vi (.cut .vr (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .cd))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.cut .vr (.leaf (.det .ab .cd)) (.leaf (.order)))) (.leaf (.order)))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.leaf (.det .ab .cd)) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .cd)))) (.cut .ur (.cut .vr (.cut .vi (.leaf (.det .ab .cd)) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .cd)))) (.leaf (.order))) (.leaf (.order)))))) (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.cut .vr (.leaf (.fAll)) (.leaf (.fAll)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0301 : QuinticShapeBox.Valid 1024 ⟨⟨⟨384,512⟩,⟨128,256⟩⟩,⟨⟨640,768⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .vr (.cut .vi (.cut .ur (.cut .vr (.cut .ui (.leaf (.fAll)) (.cut .vi (.cut .ur (.cut .vr (.cut .ur (.cut .ui (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.det .ac .cd))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.fAll)))) (.leaf (.order))) (.leaf (.order))) (.leaf (.fAll))) (.leaf (.order))) (.leaf (.order))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0302 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,512⟩,⟨0,256⟩⟩,⟨⟨768,1024⟩,⟨-512,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .vi (.cut .vi (.leaf (.det .ab .bd)) (.cut .ui (.cut .ui (.leaf (.fAll)) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ab .bd)) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))))) (.cut .ui (.leaf (.fAll)) (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0303 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,384⟩,⟨256,384⟩⟩,⟨⟨512,640⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.cut .ur (.leaf (.det .ac .ad)) (.leaf (.det .ac .ad)))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))) (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ab .cd))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .ad)))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ad)) (.leaf (.det .ad .bd))) (.cut .vi (.leaf (.det .ad .bd)) (.cut .ur (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd))))) (.cut .vr (.leaf (.det .ab .cd)) (.cut .vi (.leaf (.det .ac .ad)) (.leaf (.det .ab .cd)))))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .vi (.leaf (.det .bd .cd)) (.cut .ui (.leaf (.det .ab .cd)) (.leaf (.det .ac .ad)))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ac .cd)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ac .cd)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd)))) (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ac .cd))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))) (.leaf (.det .ab .ac)))))) (.cut .vr (.cut .ur (.leaf (.det .ab .ac)) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .cd)) (.cut .ur (.cut .ui (.leaf (.det .ab .cd)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .cd)))) (.cut .vi (.cut .ui (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ab .cd))) (.leaf (.det .ac .cd))) (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ab .cd)) (.leaf (.det .ac .cd))) (.leaf (.det .ac .cd))) (.cut .ui (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd)))))) (.cut .vr (.cut .vi (.leaf (.det .ab .cd)) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc)))) (.cut .vi (.cut .ui (.leaf (.det .ab .cd)) (.leaf (.det .ac .bc))) (.cut .ui (.leaf (.det .ac .cd)) (.leaf (.det .ac .bc)))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0304 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,384⟩,⟨256,384⟩⟩,⟨⟨640,768⟩,⟨-512,-384⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ad .bd)))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .cd)))) (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .ui (.leaf (.det .ad .bd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))) (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ad .bd)))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0305 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,320⟩,⟨256,384⟩⟩,⟨⟨640,768⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.leaf (.det .ac .cd)) (.leaf (.det .bd .cd))) (.leaf (.det .ac .cd)))) (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))) (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd)))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc)))))) (.cut .vi (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .bd))) (.leaf (.det .ab .bd))) (.cut .ur (.cut .ui (.cut .vr (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .cd))) (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ac .cd)))) (.cut .vi (.leaf (.det .ab .bd)) (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.order))))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc))))))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0306 : QuinticShapeBox.Valid 1024 ⟨⟨⟨320,384⟩,⟨256,384⟩⟩,⟨⟨640,768⟩,⟨-384,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .vi (.leaf (.det .bd .cd)) (.cut .vr (.leaf (.det .ad .bd)) (.leaf (.det .ab .bd)))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.det .ac .cd))) (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd)))) (.cut .vr (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd)))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ad .bd)) (.leaf (.det .ab .cd))) (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ac .cd)))) (.cut .vr (.leaf (.det .ab .cd)) (.leaf (.det .ac .cd)))))) (.cut .ur (.cut .vr (.cut .vi (.leaf (.det .bd .cd)) (.cut .vi (.leaf (.det .ad .bd)) (.cut .vr (.leaf (.det .bd .cd)) (.leaf (.order))))) (.leaf (.order))) (.leaf (.order)))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc))) (.leaf (.det .ac .cd)))) (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc))) (.leaf (.det .ac .bc))) (.leaf (.order))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0307 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,384⟩,⟨384,512⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd))) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))))) (.cut .vi (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .ur (.leaf (.det .ac .bc)) (.cut .vr (.leaf (.det .ac .bc)) (.leaf (.order)))) (.leaf (.det .ac .bc)))) (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .ur (.leaf (.det .ac .bc)) (.cut .vr (.leaf (.det .ac .bc)) (.leaf (.order)))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0308 : QuinticShapeBox.Valid 1024 ⟨⟨⟨384,512⟩,⟨256,512⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd))) (.cut .vr (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd)))) (.cut .ui (.cut .vr (.leaf (.det .ab .ad)) (.leaf (.det .ab .cd))) (.leaf (.det .ab .cd)))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd))) (.cut .vi (.cut .ur (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd))) (.cut .ur (.cut .ui (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd))) (.leaf (.det .ab .cd))))) (.cut .vr (.leaf (.det .ab .cd)) (.cut .vi (.leaf (.det .ab .cd)) (.cut .ur (.leaf (.det .ab .cd)) (.leaf (.det .ac .bc)))))) (.cut .ui (.cut .vr (.leaf (.det .ab .cd)) (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd)))) (.cut .vr (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd)))))) (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vi (.leaf (.det .ad .bd)) (.cut .ui (.cut .vi (.leaf (.det .ab .bd)) (.leaf (.det .ab .cd))) (.leaf (.det .ac .bc)))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order)))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ac .bc)) (.leaf (.det .ab .cd))) (.leaf (.det .ac .bc))) (.cut .ui (.leaf (.det .ab .cd)) (.leaf (.det .ab .bc)))) (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc)))) (.cut .ui (.leaf (.det .ac .bc)) (.leaf (.det .ab .bc))))) (.cut .ur (.cut .vr (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc))) (.leaf (.det .ac .bc))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0309 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,384⟩,⟨256,384⟩⟩,⟨⟨512,640⟩,⟨-256,-128⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc))) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.fAll))) (.leaf (.det .ab .ac)))))) (.cut .vr (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc))) (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ac .bc))))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ac .cd))) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ac .cd)) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.det .ac .bc)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ac .bc)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ac .bc)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc)))) (.leaf (.det .ac .bc))) (.cut .ui (.cut .vr (.leaf (.det .ac .cd)) (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.det .ac .cd)))) (.leaf (.det .ac .bc)))) (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc))) (.leaf (.det .ac .bc))) (.cut .ui (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc))) (.leaf (.det .ac .bc)))))) (.cut .vr (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc))) (.cut .vi (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc))) (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0310 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,384⟩,⟨256,384⟩⟩,⟨⟨512,640⟩,⟨-128,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac)))) (.leaf (.det .ad .bd))) (.cut .vi (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ad .bd))) (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .bd))))) (.cut .ui (.cut .vr (.cut .vi (.cut .ui (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.det .ac .bc))) (.leaf (.det .ad .bd))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ac .bc)))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .bd))) (.cut .vi (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc))) (.leaf (.det .ab .bd)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0311 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,320⟩,⟨256,384⟩⟩,⟨⟨640,768⟩,⟨-256,-128⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc))) (.cut .ur (.leaf (.det .ac .bc)) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.fAll))))) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc))))) (.cut .ur (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.det .ac .bc))))) (.cut .vi (.cut .ur (.cut .ui (.cut .vi (.cut .ui (.leaf (.fAll)) (.leaf (.det .ab .ac))) (.leaf (.fAll))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .cd))) (.leaf (.fAll))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.order))) (.leaf (.fAll)))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc))))) (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ac .bc)) (.leaf (.fAll))))))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc)))) (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0312 : QuinticShapeBox.Valid 1024 ⟨⟨⟨320,384⟩,⟨256,384⟩⟩,⟨⟨640,768⟩,⟨-256,-128⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ac .cd)) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .vi (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ac .cd))) (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc))))) (.cut .vi (.leaf (.det .ac .cd)) (.leaf (.det .ac .bc)))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ac .cd)) (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc)))) (.cut .ur (.cut .vi (.leaf (.det .ac .cd)) (.leaf (.det .ac .cd))) (.leaf (.order)))) (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc))))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc)))) (.cut .ui (.cut .vi (.cut .ui (.cut .vr (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.det .ac .bc))) (.leaf (.fAll))) (.cut .vi (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc)))))) (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ui (.cut .vi (.cut .vi (.leaf (.det .ac .cd)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.det .ac .bc))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order)))) (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ac .bc)) (.leaf (.det .ab .ac)))) (.cut .ur (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ac .bc)) (.leaf (.det .ab .ac))))) (.cut .ur (.cut .ui (.cut .vi (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc))) (.leaf (.det .ac .bc))) (.leaf (.order))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0313 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,384⟩,⟨256,384⟩⟩,⟨⟨640,768⟩,⟨-128,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .ui (.cut .vi (.cut .vr (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc))) (.leaf (.det .ab .bd))) (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.cut .ui (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.leaf (.det .ab .bd))))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.fAll))) (.cut .vi (.cut .ur (.leaf (.fAll)) (.leaf (.order))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc))) (.leaf (.det .ac .bc))) (.leaf (.det .ab .bd))) (.cut .ur (.cut .vi (.cut .ui (.leaf (.det .ac .bc)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .bd))) (.leaf (.order)))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0314 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,384⟩,⟨384,512⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc)))) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))))) (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .bd)))) (.cut .vi (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ad .bd)))))) (.cut .vi (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .ui (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc))) (.leaf (.det .ac .bc))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .vr (.leaf (.det .ab .ac)) (.leaf (.order)))))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc)))) (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ac .bc))) (.leaf (.det .ab .bd))) (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.order)))) (.cut .ur (.leaf (.det .ab .ac)) (.cut .vr (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.order)))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0315 : QuinticShapeBox.Valid 1024 ⟨⟨⟨384,512⟩,⟨256,384⟩⟩,⟨⟨512,640⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ac .cd)) (.leaf (.det .ab .cd))) (.cut .ur (.cut .ui (.leaf (.det .ac .bc)) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.det .ac .bc)) (.leaf (.det .ab .ac))))) (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ab .cd)) (.leaf (.det .ac .cd))) (.leaf (.det .ac .bc))) (.cut .ui (.leaf (.det .ac .cd)) (.leaf (.det .ac .bc)))) (.cut .ur (.cut .ui (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc))) (.leaf (.det .ac .bc))) (.cut .ui (.cut .vi (.leaf (.det .ac .cd)) (.leaf (.det .ac .bc))) (.leaf (.det .ac .bc)))))) (.cut .vr (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc))) (.cut .ui (.cut .vi (.leaf (.det .ac .cd)) (.leaf (.det .ac .bc))) (.leaf (.det .ac .bc))))) (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.det .ab .cd))) (.cut .ur (.cut .vi (.leaf (.det .ab .cd)) (.cut .vr (.leaf (.det .ab .cd)) (.leaf (.order)))) (.leaf (.order)))) (.cut .vr (.leaf (.det .ac .bc)) (.cut .vi (.leaf (.det .ab .cd)) (.leaf (.det .ac .bc)))))) (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.cut .ui (.leaf (.fAll)) (.leaf (.det .ac .bc))) (.leaf (.det .ad .bd))) (.cut .vi (.cut .ui (.leaf (.fAll)) (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc)))) (.leaf (.fAll)))) (.cut .vr (.cut .vi (.cut .ur (.leaf (.det .ab .ac)) (.leaf (.det .ab .bc))) (.leaf (.det .ad .bc))) (.cut .vi (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc))) (.leaf (.det .ab .bd))))) (.cut .ui (.cut .vr (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ab .bc))) (.cut .vi (.cut .ui (.leaf (.fAll)) (.leaf (.det .ac .bc))) (.leaf (.det .ab .bd)))) (.cut .vr (.leaf (.det .ab .bc)) (.cut .ur (.leaf (.det .ab .bc)) (.leaf (.order))))))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0316 : QuinticShapeBox.Valid 1024 ⟨⟨⟨384,512⟩,⟨256,384⟩⟩,⟨⟨640,768⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .vi (.cut .ui (.cut .vi (.leaf (.det .ac .bc)) (.leaf (.det .ac .bc))) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.fAll)) (.leaf (.det .ac .bc)))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0317 : QuinticShapeBox.Valid 1024 ⟨⟨⟨384,512⟩,⟨384,512⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .vr (.cut .vi (.cut .ur (.cut .ui (.cut .vr (.cut .vi (.leaf (.det .ac .bc)) (.leaf (.det .ab .bc))) (.cut .ur (.leaf (.det .ac .bc)) (.leaf (.det .ab .bc)))) (.cut .vr (.leaf (.det .ab .bc)) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .bc))))) (.cut .ui (.cut .vr (.leaf (.det .ab .bc)) (.leaf (.det .ab .bc))) (.leaf (.det .ab .bc)))) (.cut .ur (.cut .ui (.cut .vr (.leaf (.det .ab .bc)) (.cut .vi (.cut .ur (.leaf (.det .ab .bc)) (.leaf (.det .ab .bc))) (.leaf (.det .ab .bc)))) (.cut .vr (.leaf (.det .ab .bc)) (.cut .vi (.leaf (.det .ab .bc)) (.leaf (.det .ab .bc))))) (.cut .ui (.cut .vr (.leaf (.det .ab .bc)) (.leaf (.det .ab .bc))) (.cut .vr (.leaf (.det .ab .bc)) (.leaf (.det .ab .bc)))))) (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ui (.leaf (.det .ac .bc)) (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac)))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order)))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem box0318 : QuinticShapeBox.Valid 1024 ⟨⟨⟨256,512⟩,⟨256,512⟩⟩,⟨⟨768,1024⟩,⟨-512,0⟩⟩⟩ :=
-  QuinticShapeTree.sound 1024 _ (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .ur (.cut .vr (.cut .vi (.cut .ui (.cut .vi (.leaf (.det .ab .bd)) (.cut .ui (.cut .vi (.leaf (.det .ab .ac)) (.leaf (.det .ab .ac))) (.leaf (.det .ab .ac)))) (.leaf (.det .ab .ac))) (.cut .ui (.cut .vi (.cut .ui (.cut .vi (.leaf (.fAll)) (.leaf (.fAll))) (.leaf (.det .ab .ac))) (.cut .ui (.leaf (.fAll)) (.leaf (.fAll)))) (.leaf (.det .ab .ac)))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (.leaf (.order))) (by decide +kernel)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem region_valid : QuinticShapeBox.Valid 1024 ⟨⟨⟨0,512⟩,⟨0,512⟩⟩,⟨⟨512,1024⟩,⟨-1024,0⟩⟩⟩ :=
-  (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,512⟩,⟨0,512⟩⟩,⟨⟨512,1024⟩,⟨-1024,0⟩⟩⟩ .vi (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,512⟩,⟨0,512⟩⟩,⟨⟨512,1024⟩,⟨-1024,-512⟩⟩⟩ .ur (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,256⟩,⟨0,512⟩⟩,⟨⟨512,1024⟩,⟨-1024,-512⟩⟩⟩ .ui (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,256⟩,⟨0,256⟩⟩,⟨⟨512,1024⟩,⟨-1024,-512⟩⟩⟩ .vr (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,256⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-1024,-512⟩⟩⟩ .vi box0196 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,256⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-768,-512⟩⟩⟩ .ur box0197 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-768,-512⟩⟩⟩ .ui box0198 box0199))) box0200) box0201) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,512⟩,⟨0,512⟩⟩,⟨⟨512,1024⟩,⟨-1024,-512⟩⟩⟩ .ui (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,512⟩,⟨0,256⟩⟩,⟨⟨512,1024⟩,⟨-1024,-512⟩⟩⟩ .vr (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,512⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-1024,-512⟩⟩⟩ .vi box0202 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,512⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-768,-512⟩⟩⟩ .ur box0203 box0204)) box0205) box0206)) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,512⟩,⟨0,512⟩⟩,⟨⟨512,1024⟩,⟨-512,0⟩⟩⟩ .ur (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,256⟩,⟨0,512⟩⟩,⟨⟨512,1024⟩,⟨-512,0⟩⟩⟩ .ui (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,256⟩,⟨0,256⟩⟩,⟨⟨512,1024⟩,⟨-512,0⟩⟩⟩ .vr (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,256⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-512,0⟩⟩⟩ .vi (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,256⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .ur (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .ui (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨0,128⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .vr (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨0,128⟩⟩,⟨⟨512,640⟩,⟨-512,-256⟩⟩⟩ .vi (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨0,128⟩⟩,⟨⟨512,640⟩,⟨-512,-384⟩⟩⟩ .ur box0207 box0208) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨0,128⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ .ur (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,64⟩,⟨0,128⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ .ui box0209 box0210) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨64,128⟩,⟨0,128⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ .ui box0211 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨64,128⟩,⟨64,128⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ .vr box0212 box0213)))) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨0,128⟩⟩,⟨⟨640,768⟩,⟨-512,-256⟩⟩⟩ .vi box0214 box0215)) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨128,256⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .vr (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-512,-256⟩⟩⟩ .vi box0216 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ .ur (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,64⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ .ui box0217 box0218) box0219)) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨128,256⟩⟩,⟨⟨640,768⟩,⟨-512,-256⟩⟩⟩ .vi box0220 box0221))) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .ui (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨0,128⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .vr (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨0,128⟩⟩,⟨⟨512,640⟩,⟨-512,-256⟩⟩⟩ .vi box0222 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨0,128⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ .ur (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,192⟩,⟨0,128⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ .ui box0223 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,192⟩,⟨64,128⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ .vr box0224 box0225)) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨192,256⟩,⟨0,128⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ .ui box0226 box0227))) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨0,128⟩⟩,⟨⟨640,768⟩,⟨-512,-256⟩⟩⟩ .vi box0228 box0229)) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨128,256⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .vr (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-512,-256⟩⟩⟩ .vi box0230 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ .ur (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,192⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ .ui (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,192⟩,⟨128,192⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ .vr box0231 box0232) box0233) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨192,256⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ .ui (QuinticShapeBox.split_valid 1024 ⟨⟨⟨192,256⟩,⟨128,192⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ .vr (QuinticShapeBox.split_valid 1024 ⟨⟨⟨192,256⟩,⟨128,192⟩⟩,⟨⟨512,576⟩,⟨-384,-256⟩⟩⟩ .vi box0234 box0235) box0236) box0237))) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨128,256⟩⟩,⟨⟨640,768⟩,⟨-512,-256⟩⟩⟩ .vi box0238 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨128,256⟩⟩,⟨⟨640,768⟩,⟨-384,-256⟩⟩⟩ .ur box0239 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨192,256⟩,⟨128,256⟩⟩,⟨⟨640,768⟩,⟨-384,-256⟩⟩⟩ .ui box0240 box0241)))))) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,256⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .ur (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .ui box0242 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨128,256⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .vr box0243 box0244)) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .ui box0245 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨128,256⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .vr (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-256,0⟩⟩⟩ .vi (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-256,-128⟩⟩⟩ .ur box0246 box0247) box0248) box0249)))) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,256⟩,⟨0,256⟩⟩,⟨⟨768,1024⟩,⟨-512,0⟩⟩⟩ .vi (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,256⟩,⟨0,256⟩⟩,⟨⟨768,1024⟩,⟨-512,-256⟩⟩⟩ .ur (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨0,256⟩⟩,⟨⟨768,1024⟩,⟨-512,-256⟩⟩⟩ .ui (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨0,128⟩⟩,⟨⟨768,1024⟩,⟨-512,-256⟩⟩⟩ .vr box0250 box0251) box0252) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨0,256⟩⟩,⟨⟨768,1024⟩,⟨-512,-256⟩⟩⟩ .ui box0253 box0254)) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,256⟩,⟨0,256⟩⟩,⟨⟨768,1024⟩,⟨-256,0⟩⟩⟩ .ur box0255 box0256))) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,256⟩,⟨256,512⟩⟩,⟨⟨512,1024⟩,⟨-512,0⟩⟩⟩ .vr (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,256⟩,⟨256,512⟩⟩,⟨⟨512,768⟩,⟨-512,0⟩⟩⟩ .vi (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,256⟩,⟨256,512⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .ur (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨256,512⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .ui (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨256,384⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .vr box0257 box0258) box0259) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨256,512⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .ui (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨256,384⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .vr box0260 box0261) box0262)) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,256⟩,⟨256,512⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .ur (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨256,512⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .ui (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨256,384⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .vr (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨256,384⟩⟩,⟨⟨512,640⟩,⟨-256,0⟩⟩⟩ .vi (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,128⟩,⟨256,384⟩⟩,⟨⟨512,640⟩,⟨-256,-128⟩⟩⟩ .ur box0263 box0264) box0265) box0266) box0267) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨256,512⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .ui (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨256,384⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .vr box0268 box0269) box0270))) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,256⟩,⟨256,512⟩⟩,⟨⟨768,1024⟩,⟨-512,0⟩⟩⟩ .vi (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,256⟩,⟨256,512⟩⟩,⟨⟨768,1024⟩,⟨-512,-256⟩⟩⟩ .ur box0271 box0272) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨0,256⟩,⟨256,512⟩⟩,⟨⟨768,1024⟩,⟨-256,0⟩⟩⟩ .ur box0273 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨128,256⟩,⟨256,512⟩⟩,⟨⟨768,1024⟩,⟨-256,0⟩⟩⟩ .ui box0274 box0275))))) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,512⟩,⟨0,512⟩⟩,⟨⟨512,1024⟩,⟨-512,0⟩⟩⟩ .ui (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,512⟩,⟨0,256⟩⟩,⟨⟨512,1024⟩,⟨-512,0⟩⟩⟩ .vr (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,512⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-512,0⟩⟩⟩ .vi (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,512⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .ur (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .ui (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨0,128⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .vr (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨0,128⟩⟩,⟨⟨512,640⟩,⟨-512,-256⟩⟩⟩ .vi box0276 box0277) box0278) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨128,256⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .vr (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-512,-256⟩⟩⟩ .vi box0279 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ .ur (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,320⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ .ui (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,320⟩,⟨128,192⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ .vr box0280 box0281) box0282) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨320,384⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-384,-256⟩⟩⟩ .ui box0283 box0284))) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨128,256⟩⟩,⟨⟨640,768⟩,⟨-512,-256⟩⟩⟩ .vi box0285 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨128,256⟩⟩,⟨⟨640,768⟩,⟨-384,-256⟩⟩⟩ .ur (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,320⟩,⟨128,256⟩⟩,⟨⟨640,768⟩,⟨-384,-256⟩⟩⟩ .ui box0286 box0287) box0288)))) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨384,512⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .ui box0289 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨384,512⟩,⟨128,256⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .vr box0290 box0291))) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,512⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .ur (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .ui box0292 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨128,256⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .vr (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-256,0⟩⟩⟩ .vi (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-256,-128⟩⟩⟩ .ur (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,320⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-256,-128⟩⟩⟩ .ui box0293 box0294) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨320,384⟩,⟨128,256⟩⟩,⟨⟨512,640⟩,⟨-256,-128⟩⟩⟩ .ui box0295 box0296)) box0297) box0298)) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨384,512⟩,⟨0,256⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .ui box0299 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨384,512⟩,⟨128,256⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .vr box0300 box0301)))) box0302) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,512⟩,⟨256,512⟩⟩,⟨⟨512,1024⟩,⟨-512,0⟩⟩⟩ .vr (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,512⟩,⟨256,512⟩⟩,⟨⟨512,768⟩,⟨-512,0⟩⟩⟩ .vi (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,512⟩,⟨256,512⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .ur (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨256,512⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .ui (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨256,384⟩⟩,⟨⟨512,768⟩,⟨-512,-256⟩⟩⟩ .vr box0303 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨256,384⟩⟩,⟨⟨640,768⟩,⟨-512,-256⟩⟩⟩ .vi box0304 (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨256,384⟩⟩,⟨⟨640,768⟩,⟨-384,-256⟩⟩⟩ .ur box0305 box0306))) box0307) box0308) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,512⟩,⟨256,512⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .ur (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨256,512⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .ui (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨256,384⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .vr (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨256,384⟩⟩,⟨⟨512,640⟩,⟨-256,0⟩⟩⟩ .vi box0309 box0310) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨256,384⟩⟩,⟨⟨640,768⟩,⟨-256,0⟩⟩⟩ .vi (QuinticShapeBox.split_valid 1024 ⟨⟨⟨256,384⟩,⟨256,384⟩⟩,⟨⟨640,768⟩,⟨-256,-128⟩⟩⟩ .ur box0311 box0312) box0313)) box0314) (QuinticShapeBox.split_valid 1024 ⟨⟨⟨384,512⟩,⟨256,512⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .ui (QuinticShapeBox.split_valid 1024 ⟨⟨⟨384,512⟩,⟨256,384⟩⟩,⟨⟨512,768⟩,⟨-256,0⟩⟩⟩ .vr box0315 box0316) box0317))) box0318))))
-end EHP.Certificates.QuinticShape
-
-open EHP EHP.Certificates in
-theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1.H2 := by
-  intro u v H ho hs hi hbox
-  rcases hbox with ⟨a₁,a₂,b₁,b₂,c₁,c₂,d₁,d₂⟩
-  have data : QuinticShapeData u v := ⟨H.1,H.2.1,H.2.2.1,H.2.2.2.1,H.2.2.2.2.1,H.2.2.2.2.2.1,H.2.2.2.2.2.2⟩
-  apply EHP.Certificates.QuinticShape.region_valid u v _ data ho hs
-  norm_num [QuinticShapeBox.Contains, IntRectangle.Contains,IntSpan.Contains,Complex.mul_re,Complex.mul_im]
-  refine ⟨⟨⟨?_,?_⟩,?_,?_⟩,⟨?_,?_⟩,?_,?_⟩ <;> linarith
+  exact (congrArg _ (by ring)).trans_le this
+lemma Tu {a w} (h:U X Y a w):‖w‖≤a.2.1+a.2.2:=by
+  simpa using norm_add_le_of_le h.2.1 h.2.2
+lemma Tl {a w} (h:U X Y a w):(lo a:ℝ)≤‖w‖:=by
+  obtain ⟨-,i,j⟩:=h
+  have k:((n2 a.1.1/a.2.1:ℕ):ℝ)≤‖K a.1.1‖:=by
+    refine Nat.cast_div_le.trans (div_le_of_le_mul₀ (Nat.cast_nonneg _) (norm_nonneg _) ?_)
+    rw [K2,pow_two]
+    gcongr
+  have l:=norm_sub_norm_le (K a.1.1) w
+  rw [norm_sub_rev] at l
+  rw [lo]
+  rcases le_total (n2 a.1.1/a.2.1) a.2.2 with h|h
+  · simp [h]
+  · rw [Nat.cast_sub h]
+    linarith
+lemma Tb {a b w z} {h:ℕ} (i:U X Y a w) (j:U X Y b z) (x:|X.re|≤h) (x':|X.im|≤h) (y:|Y.re|≤h) (y':|Y.im|≤h) (k:(w*(starRingEnd ℂ) z).im=0):¬cl h a b:=by
+  rcases a with ⟨⟨c,u,v,e⟩,n,R⟩
+  rcases b with ⟨⟨p,q,r,s⟩,m,S⟩
+  obtain ⟨i,i1,i2⟩:=i
+  obtain ⟨j,j1,j2⟩:=j
+  simp only [T] at *
+  have L (x:G) {Z:ℂ} (a:|Z.re|≤h) (b:|Z.im|≤h):|(K x*Z).im|≤h*l1 x:=by
+    rw [l1,Nat.cast_add,re_,im_,Complex.mul_im]
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul,abs_mul]
+    nlinarith [abs_nonneg (K x).re,abs_nonneg (K x).im]
+  have A:=norm_add_le_of_le (norm_add_le_of_le (norm_mul_le_of_le i1 ((RCLike.norm_conj _).trans_le j)) (norm_mul_le_of_le ((RCLike.norm_conj _).trans_le j1) i)) (norm_mul_le_of_le i2 ((RCLike.norm_conj _).trans_le j2))
+  have A:=(Complex.abs_im_le_norm _).trans A
+  have B:=L (al 1 (ml (co p) u) 1 (ng (ml (co c) q))) x x'
+  have C:=L (al 1 (ml (co p) v) 1 (ng (ml (co c) r))) y y'
+  intro g
+  rw [cl,decide_eq_true_eq,←Nat.cast_lt (α:=ℝ),im_] at g
+  push_cast at g
+  simp only [Ka,Km,Kn,Kc] at *
+  generalize (l1 _:ℝ)=l at *
+  generalize (l1 _:ℝ)=l' at *
+  have E:(K c*(starRingEnd ℂ) (K p)).im=(w*(starRingEnd ℂ) z).im-((((1:ℕ):ℂ)*((starRingEnd ℂ) (K p)*K u)+((1:ℕ):ℂ)*-((starRingEnd ℂ) (K c)*K q))*X).im-((((1:ℕ):ℂ)*((starRingEnd ℂ) (K p)*K v)+((1:ℕ):ℂ)*-((starRingEnd ℂ) (K c)*K r))*Y).im-(K c*(starRingEnd ℂ) (z-(K p+K q*X+K r*Y))+(starRingEnd ℂ) (K p)*(w-(K c+K u*X+K v*Y))+(w-K c)*(starRingEnd ℂ) (z-K p)).im:=by
+    simp
+    ring
+  rw [E,k,zero_sub] at g
+  have:=(abs_sub _ _).trans (add_le_add ((abs_sub _ _).trans (add_le_add ((abs_neg _).trans_le B) C)) A)
+  linarith
+end
+def F (u v:ℂ):ℂ:=((5*3072^4:ℕ):ℂ)*u+((5*3072^4:ℕ):ℂ)*v-(((10*3072^3:ℕ):ℂ)*(u*v)+((1:ℕ):ℂ)*((3*3072^5:ℕ):ℂ))
+def H (u v:ℂ):ℂ:=u*u*u*(((5*3072:ℕ):ℂ)*u+((5:ℕ):ℂ)*(u*v)-(((3:ℕ):ℂ)*(u*u)+((10*3072:ℕ):ℂ)*v))
+def I (u v:ℂ):ℂ:=((1:ℕ):ℂ)*((3*3072^2:ℕ):ℂ)+((3:ℕ):ℂ)*(((1:ℕ):ℂ)*(u*u)+((1:ℕ):ℂ)*(v*v))-(((2:ℕ):ℂ)*(u*v)+((2*3072:ℕ):ℂ)*(((1:ℕ):ℂ)*u+((1:ℕ):ℂ)*v))
+def J (u v:ℂ):ℂ:=(((1:ℕ):ℂ)*u+((1:ℕ):ℂ)*v-(3072:ℕ))*(((1:ℕ):ℂ)*((3072^2:ℕ):ℂ)+((2:ℕ):ℂ)*(u*v)-(((1:ℕ):ℂ)*(u*u)+((1:ℕ):ℂ)*(v*v)))
+def B (h:ℕ) (z:ℂ):Prop:=|z.re|≤h∧|z.im|≤h
+def P (n:ℕ) (x y:G):Prop:=∀u v:ℂ,B (12*2^n) (u-K x)→B (12*2^n) (v-K y)→‖u-3072‖≤3072→‖u-v‖≤3072→u.re≤v.re→u.re+v.re≤3072→(F u v*(starRingEnd ℂ) (H u v)).im=0→(F u v*(starRingEnd ℂ) (H v u)).im=0→∀D:ℝ,0≤D→(∀d,‖F u v‖≤d→‖H u v‖≤d→‖H v u‖≤d→‖F u v-H u v‖≤d→‖F u v-H v u‖≤d→‖H u v-H v u‖≤d→D≤d)→17^10*D^2<7^10*576*‖I u v‖^5∨17^15*D^3<5^15*24^3*2^20*‖J u v‖^5
+lemma ou_ {h:ℕ} {x} {z:ℂ} (b:B h (z-K x)) (g:‖z‖≤3072):¬ou h x:=by
+  obtain ⟨b,c⟩:=b
+  intro k
+  rw [ou,decide_eq_true_eq,←Nat.cast_lt (α:=ℝ)] at k
+  have e (m:ℕ) {t s:ℝ} (i:(m:ℝ)=|s|) (j:|t-s|≤h):((m-h:ℕ):ℝ)^2≤t^2:=by
+    rw [←sq_abs t]
+    gcongr
+    rcases le_total m h with o|o
+    · simp [o]
+    · rw [Nat.cast_sub o,i]
+      linarith [abs_sub_abs_le_abs_sub s t,abs_sub_comm s t]
+  have:=e _ (re_ x) b
+  have:=e _ (im_ x) c
+  have:=pow_le_pow_left₀ (norm_nonneg _) g 2
+  rw [←Complex.normSq_eq_norm_sq,Complex.normSq_apply] at this
+  push_cast at k
+  linarith
+lemma fl {α} (f:α→ℕ) (l:List α):∀a∈l,f a≤l.foldr (fun a m=>max (f a) m) 0:=by
+  induction l with
+  | nil=>simp
+  | cons b l i=>
+    intro a h
+    rcases List.mem_cons.1 h with rfl|h
+    exacts [le_max_left _ _,(i a h).trans (le_max_right _ _)]
+lemma ck {n x y} (h:ce n x y):P n x y:=by
+  intro u v a b c d e f g i D D0 j
+  have bx {z} (h:B (12*2^n) z):‖z‖≤(17*2^n:ℕ):=by
+    refine le_of_sq_le_sq ?_ (Nat.cast_nonneg _)
+    obtain ⟨h,k⟩:=h
+    rw [←Complex.normSq_eq_norm_sq,Complex.normSq_apply]
+    have:=sq_le_sq' (neg_le_of_abs_le h) (le_of_abs_le h)
+    have:=sq_le_sq' (neg_le_of_abs_le k) (le_of_abs_le k)
+    push_cast at *
+    nlinarith [sq_nonneg ((2:ℝ)^n)]
+  have X:=bx a
+  have Y:=bx b
+  have hu:U (u-K x) (v-K y) ((x,(1,0,0,0),(0,0,0,0),0),nu x,17*2^n) u:=⟨by simp [T,K,Complex.ext_iff],nu_ _,X⟩
+  have hv:U (u-K x) (v-K y) ((y,(0,0,0,0),(1,0,0,0),0),nu y,17*2^n) v:=⟨by simp [T,K,Complex.ext_iff],nu_ _,Y⟩
+  have hq:=Ti X Y (Tm hu hv)
+  have hp:=Ti X Y (Tm hu hu)
+  have hs:=Ti X Y (Tm hv hv)
+  have ha:=Ti X Y (Ts (Ta hu.1 hv.1 (5*3072^4) (5*3072^4)) (Ta hq.1 (Tc (3*3072^5)) (10*3072^3) 1))
+  have hb:=Ti X Y (Tm (Ti X Y (Tm hp hu)) (Ti X Y (Ts (Ta hu.1 hq.1 (5*3072) 5) (Ta hp.1 hv.1 3 (10*3072)))))
+  have hc:=Ti X Y (Tm (Ti X Y (Tm hs hv)) (Ti X Y (Ts (Ta hv.1 (mul_comm u v▸hq.1) (5*3072) 5) (Ta hs.1 hu.1 3 (10*3072)))))
+  have hS:=Ta hp.1 hs.1 1 1
+  simp only [ce,Bool.or_eq_true] at h
+  rcases h with ((((((h|h)|h)|h)|h)|h)|h)|h
+  · refine (ou_ ?_ c h).elim
+    convert a using 1
+    rw [Ka]
+    simp [K,Complex.ext_iff]
+    ring
+  · refine (ou_ ?_ d h).elim
+    rw [Ka,Kn]
+    obtain ⟨a,a'⟩:=a
+    obtain ⟨b,b'⟩:=b
+    constructor
+    · refine (congrArg _ ?_).trans_le (((abs_sub _ _).trans (add_le_add a b)).trans_eq ?_)
+      · simp;ring
+      · push_cast;ring
+    · refine (congrArg _ ?_).trans_le (((abs_sub _ _).trans (add_le_add a' b')).trans_eq ?_)
+      · simp;ring
+      · push_cast;ring
+  · rw [decide_eq_true_eq,←Nat.cast_lt (α:=ℝ)] at h
+    have a:=(abs_le.1 a.1).1
+    have b:=(abs_le.1 b.1).2
+    simp only [K,Complex.sub_re] at a b
+    push_cast at *
+    linarith
+  · rw [decide_eq_true_eq,←Nat.cast_lt (α:=ℝ)] at h
+    have a:=(abs_le.1 a.1).1
+    have b:=(abs_le.1 b.1).1
+    simp only [K,Complex.sub_re] at a b
+    push_cast at *
+    linarith
+  · exact (Tb ha hb a.1 a.2 b.1 b.2 g h).elim
+  · exact (Tb ha hc a.1 a.2 b.1 b.2 i h).elim
+  all_goals
+    rw [decide_eq_true_eq] at h
+    generalize hd:bd _ _ _ _=d at h
+    have o {a w} (h:T (u-K x) (v-K y) a w) (m:a∈_):‖w‖≤d:=(Tu (Ti X Y h)).trans (by exact_mod_cast (fl (fun a=>(ti (17*2^n) a).2.1+(ti (17*2^n) a).2.2) _ a m).trans_eq hd)
+    have j:D≤d:=j _ (o ha.1 (by simp)) (o hb.1 (by simp)) (o hc.1 (by simp)) (o (Ts ha.1 hb.1) (by simp)) (o (Ts ha.1 hc.1) (by simp)) (o (Ts hb.1 hc.1) (by simp))
+    rify at h
+  · refine .inl (lt_of_le_of_lt ?_ (h.trans_le ?_))
+    · gcongr
+    · have:=Tl (Ti X Y (Ts (Ta (Tc (3*3072^2)) hS 1 3) (Ta hq.1 (Ta hu.1 hv.1 1 1) 2 (2*3072))))
+      gcongr
+      exact this
+  · refine .inr (lt_of_le_of_lt ?_ (h.trans_le ?_))
+    · gcongr
+    · have:=Tl (Ti X Y (Tm (Ti X Y (Ts (Ta hu.1 hv.1 1 1) (Tc 3072))) (Ti X Y (Ts (Ta (Tc (3072^2)) hq.1 1 2) hS))))
+      gcongr
+      exact this
+lemma sp {n x y} (h:∀a∈L n,∀b∈L n,P (n-1) (al 1 x 1 a) (al 1 y 1 b)):P n x y:=by
+  have q {z x} (b:B (12*2^n) (z-K x)):∃a∈L n,B (12*2^(n-1)) (z-K (al 1 x 1 a)):=by
+    have e:((12*2^n:ℕ):ℝ)≤2*(12*2^(n-1):ℕ):=by
+      norm_cast
+      rcases n with _|n
+      · simp
+      · rw [pow_succ,Nat.add_sub_cancel]
+        omega
+    simp only [L]
+    generalize 12*2^(n-1)=h at *
+    obtain ⟨b,c⟩:=b
+    replace b:=abs_le.1 (b.trans e)
+    replace c:=abs_le.1 (c.trans e)
+    simp only [List.exists_mem_cons_iff,B,Ka,abs_le]
+    simp [K] at *
+    rcases le_total 0 (z.re-(x.1-x.2.1)) with l|l<;>rcases le_total 0 (z.im-(x.2.2.1-x.2.2.2)) with m|m
+    · left;constructor<;>constructor<;>linarith
+    · right;left;constructor<;>constructor<;>linarith
+    · right;right;left;constructor<;>constructor<;>linarith
+    · right;right;right;constructor<;>constructor<;>linarith
+  intro u v a b
+  obtain ⟨s,e,a⟩:=q a
+  obtain ⟨t,f,b⟩:=q b
+  exact h s e t f u v a b
+lemma go_ (k):∀{n x y},go k n x y→P n x y:=by
+  induction k with
+  | zero=>exact ck
+  | succ k i=>
+    intro n x y h
+    rw [go,Bool.or_eq_true] at h
+    exact h.elim ck fun h=>sp fun a e b f=>i (List.all_eq_true.1 (List.all_eq_true.1 h a e) b f)
+lemma fin {n x y} (h:P n x y) (u v:ℂ) (a:B (12*2^n) (3072*u-K x)) (b:B (12*2^n) (3072*v-K y)) (c:‖u-1‖≤1) (d:‖u-v‖≤1) (e:u.re≤v.re) (f:u.re+v.re≤1) (g:∃b a:ℂ,({0,(-3+5*(u+v)-10*u*v)/12,u^3*(-3*u^2+5*(u+u*v)-10*v)/12,v^3*(-3*v^2+5*(v+v*u)-10*u)/12}:Set ℂ)⊆Set.range (fun t:ℝ=>b+a*(t:ℂ))):17/16*(Metric.diam ({0,(-3+5*(u+v)-10*u*v)/12,u^3*(-3*u^2+5*(u+u*v)-10*v)/12,v^3*(-3*v^2+5*(v+v*u)-10*u)/12}:Set ℂ)/2)^(1/5:ℝ) < max (7/4*√‖(-(2+2*(v-u)^2+(u+v-1)^2)/16:ℂ)‖) (5/2*‖((u+v-1)*(1-(v-u)^2)/32:ℂ)‖^(1/3:ℝ)):=by
+  obtain ⟨m,hm⟩:∃m:ℝ,m=12*3072^5:=⟨_,rfl⟩
+  have m0:0 < m:=by rw [hm];norm_num
+  have E:F (3072*u) (3072*v)=m*((-3+5*(u+v)-10*u*v)/12):=by rw [F,hm];push_cast;ring
+  have L (u v:ℂ):H (3072*u) (3072*v)=m*(u^3*(-3*u^2+5*(u+u*v)-10*v)/12):=by rw [H,hm];push_cast;ring
+  have M:‖I (3072*u) (3072*v)‖=16*3072^2*‖(-(2+2*(v-u)^2+(u+v-1)^2)/16:ℂ)‖:=by
+    rw [show I (3072*u) (3072*v)=(-(16*3072^2):ℝ)*(-(2+2*(v-u)^2+(u+v-1)^2)/16) by rw [I];push_cast;ring,norm_mul,Complex.norm_real]
+    norm_num
+  have N:‖J (3072*u) (3072*v)‖=32*3072^3*‖((u+v-1)*(1-(v-u)^2)/32:ℂ)‖:=by
+    rw [show J (3072*u) (3072*v)=(32*3072^3:ℝ)*((u+v-1)*(1-(v-u)^2)/32) by rw [J];push_cast;ring,norm_mul,Complex.norm_real]
+    norm_num
+  have s (z:ℂ):‖3072*z‖=3072*‖z‖:=by simp
+  have h:=h (3072*u) (3072*v) a b (by rw [show (3072*u-3072:ℂ)=3072*(u-1) by ring,s];linarith) (by rw [←mul_sub,s];linarith) (by simpa) (by simp;linarith)
+  rw [E,L,L,M,N] at h
+  generalize (-3+5*(u+v)-10*u*v)/12=p at *
+  generalize u^3*(-3*u^2+5*(u+u*v)-10*v)/12=q at *
+  generalize v^3*(-3*v^2+5*(v+v*u)-10*u)/12=r at *
+  have X0:=norm_nonneg (-(2+2*(v-u)^2+(u+v-1)^2)/16:ℂ)
+  have Y0:=norm_nonneg ((u+v-1)*(1-(v-u)^2)/32:ℂ)
+  generalize ‖(-(2+2*(v-u)^2+(u+v-1)^2)/16:ℂ)‖=X at *
+  generalize ‖((u+v-1)*(1-(v-u)^2)/32:ℂ)‖=Y at *
+  obtain ⟨b,a,g⟩:=g
+  simp only [Set.insert_subset_iff,Set.singleton_subset_iff,Set.mem_range] at g
+  obtain ⟨⟨t,g⟩,⟨t1,h1⟩,⟨t2,h2⟩,⟨t3,h3⟩⟩:=g
+  have w (s t:ℝ) {p q:ℂ} (h:b+a*s=p) (k:b+a*t=q):((m:ℂ)*p*(starRingEnd ℂ) ((m:ℂ)*q)).im=0:=by
+    rw [←h,←k,eq_neg_of_add_eq_zero_left g]
+    simp
+    ring
+  have h:=h (w _ _ h1 h2) (w _ _ h1 h3) (m*Metric.diam {0,p,q,r}) (mul_nonneg m0.le Metric.diam_nonneg) (fun d a b c e f g=>by
+    simp only [←mul_sub,norm_mul,Complex.norm_real] at *
+    rw [Real.norm_of_nonneg m0.le,←le_div_iff₀' m0] at *
+    refine Metric.diam_le_of_forall_dist_le ((norm_nonneg _).trans a) fun x i y j=>?_
+    simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at i j
+    rcases i with rfl|rfl|rfl|rfl<;>rcases j with rfl|rfl|rfl|rfl<;>first|rw [dist_self];exact (norm_nonneg _).trans a|simpa [dist_eq_norm]|rw [dist_comm,dist_eq_norm];assumption)
+  have D0:=Metric.diam_nonneg (s:={0,p,q,r})
+  generalize Metric.diam {0,p,q,r}=D at *
+  rw [lt_max_iff]
+  rw [hm] at h
+  refine h.imp (fun h=>lt_of_pow_lt_pow_left₀ 10 (by positivity) ?_) fun h=>lt_of_pow_lt_pow_left₀ 15 (by positivity) ?_
+  · rw [mul_pow,mul_pow,←Real.rpow_mul_natCast (by positivity),show √X^10=(√X^2)^5 by ring,Real.sq_sqrt X0]
+    norm_num
+    linarith
+  · rw [mul_pow,mul_pow,←Real.rpow_mul_natCast (by positivity),←Real.rpow_mul_natCast (by positivity)]
+    norm_num
+    linarith
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+lemma b:P 6 (768,0,768,0) (2304,0,0,2304)∧P 6 (768,0,768,0) (2304,0,0,768):=by
+  refine ⟨?_,?_⟩<;>repeat' first|exact go_ 2 (by decide +kernel)|(apply sp;intro a i b j;fin_cases i<;>fin_cases j)
+end A
+theorem OMA.solution:OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1.H2:=by
+  rintro u v ⟨_,a,_,_,b,c,_⟩ d e _ ⟨_,_,_,_,_,_,_,_⟩
+  have k {x y} (h:A.P 6 x y) i j:=A.fin h u v i j a b d e c
+  (rcases le_total (3072*v.im) (-1536) with _|_)<;>[apply k A.b.1;apply k A.b.2]<;>constructor<;>rw [abs_le]<;>simp [A.K]<;>constructor<;>linarith

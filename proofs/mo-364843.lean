@@ -1,73 +1,64 @@
 import OMAStatements.S_mo_364843
 import Mathlib.FieldTheory.PrimitiveElement
-import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
-import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.RingTheory.TensorProduct.Finite
+import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.LinearAlgebra.TensorProduct.Basis
 
-open scoped TensorProduct
+open scoped TensorProduct BigOperators
+
+namespace OMA.SplitTensor
+
+private theorem surjective_pi {ι A L : Type*} [Fintype ι] [CommRing A] [Field L]
+    [Algebra L A] (f : ι → A →ₐ[L] L) (hf : Function.Injective f) :
+    Function.Surjective (AlgHom.pi f) := by
+  classical
+  have separate (i j : ι) (h : j ≠ i) : ∃ a : A, f i a = 1 ∧ f j a = 0 := by
+    have hex : ∃ a : A, f i a ≠ f j a := by
+      by_contra! hn
+      exact h (hf (AlgHom.ext hn)).symm
+    obtain ⟨a, ha⟩ := hex
+    refine ⟨algebraMap L A ((f i a - f j a)⁻¹) *
+      (a - algebraMap L A (f j a)), ?_, ?_⟩
+    · simp [sub_ne_zero.mpr ha]
+    · simp
+  choose a ha hb using separate
+  let c (i j : ι) : A := if h : j ≠ i then a i j h else 1
+  let b (i : ι) : A := ∏ j : ι, c i j
+  have delta (i j : ι) : f j (b i) = if j = i then 1 else 0 := by
+    by_cases h : j = i
+    · subst j
+      simp only [b, map_prod]
+      apply Finset.prod_eq_one
+      intro k _
+      by_cases hk : k ≠ i
+      · simpa only [c, dif_pos hk] using ha i k hk
+      · simp only [c, dif_neg hk, map_one]
+    · simp only [if_neg h, b, map_prod]
+      exact Finset.prod_eq_zero (Finset.mem_univ j) (by simpa only [c, dif_pos h] using hb i j h)
+  intro v
+  refine ⟨∑ i, algebraMap L A (v i) * b i, ?_⟩
+  funext j
+  change f j _ = _
+  simp [map_sum, delta]
+
+end OMA.SplitTensor
 
 theorem OMA.solution : type_of% @OMA.S_mo_364843.main := by
-  intro F K L _ _ _ _ _ _ _ _
   classical
-  let φF : (L ⊗[F] K) →ₐ[F] ((K →ₐ[F] L) → L) :=
-    AlgHom.pi fun σ : K →ₐ[F] L =>
-      Algebra.TensorProduct.lift (AlgHom.id F L) σ fun _ _ => mul_comm _ _
-  let φ : (L ⊗[F] K) →ₐ[L] ((K →ₐ[F] L) → L) :=
-    { φF with
-      commutes' := fun l => by
-        ext σ
-        change (Algebra.TensorProduct.lift (AlgHom.id F L) σ (fun _ _ => mul_comm _ _)) (l ⊗ₜ[F] (1 : K)) = l
-        erw [Algebra.TensorProduct.lift_tmul]
-        simp }
-  have hfin_hom : Finite (K →ₐ[F] L) :=
-    Finite.of_fintype (K →ₐ[F] L)
-  have hcard : Fintype.card (K →ₐ[F] L) = Module.finrank F K := AlgHom.card F K L
-  let B : Module.Basis (Fin (Module.finrank F K)) F K := Module.finBasis F K
-  let BL : Module.Basis (Fin (Module.finrank F K)) L (L ⊗[F] K) := B.baseChange L
-  have hfd_dom : FiniteDimensional L (L ⊗[F] K) := Module.Finite.of_basis BL
-  have hfinrank_dom : Module.finrank L (L ⊗[F] K) = Module.finrank F K := by
-    rw [Module.finrank_eq_card_basis BL, Fintype.card_fin]
-  have hfinrank_cod : Module.finrank L ((K →ₐ[F] L) → L) = Module.finrank F K := by
-    rw [Module.finrank_pi, hcard]
-  have hsurj : Function.Surjective φ.toLinearMap := by
-    rw [← LinearMap.dualMap_injective_iff]
-    rw [injective_iff_map_eq_zero]
-    intro w hw
-    let c : (K →ₐ[F] L) → L := fun σ => w (Pi.single σ 1)
-    have hcomb : ∑ σ : K →ₐ[F] L, c σ • (σ.toLinearMap : K →ₗ[F] L) = 0 := by
-      ext k
-      simp only [LinearMap.coe_sum, Finset.sum_apply, LinearMap.smul_apply,
-        AlgHom.coe_toLinearMap, LinearMap.zero_apply, smul_eq_mul]
-      have hwk : w (φ ((1 : L) ⊗ₜ[F] k)) = 0 := by
-        have := LinearMap.congr_fun hw ((1 : L) ⊗ₜ[F] k)
-        simpa [LinearMap.dualMap_apply] using this
-      have hdecomp : φ ((1 : L) ⊗ₜ[F] k) = ∑ σ : K →ₐ[F] L, σ k • Pi.single σ (1 : L) := by
-        ext τ
-        simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.single_apply,
-          mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-        change (Algebra.TensorProduct.lift (AlgHom.id F L) τ (fun _ _ => mul_comm _ _)) ((1 : L) ⊗ₜ[F] k) = τ k
-        erw [Algebra.TensorProduct.lift_tmul]
-        simp
-      rw [hdecomp, map_sum] at hwk
-      simp only [map_smul, smul_eq_mul] at hwk
-      simpa [c, mul_comm] using hwk
-    have hli : LinearIndependent L (fun σ : K →ₐ[F] L => (σ.toLinearMap : K →ₗ[F] L)) := by
-      apply LinearIndependent.of_comp (LinearMap.ltoFun F K L L)
-      exact (linearIndependent_monoidHom K L).comp
-        (fun σ : K →ₐ[F] L => σ.toRingHom.toMonoidHom)
-        (fun _ _ h => AlgHom.ext fun x => DFunLike.congr_fun h x)
-    have hc0 : ∀ σ : K →ₐ[F] L, c σ = 0 :=
-      Fintype.linearIndependent_iff.mp hli c hcomb
-    apply LinearMap.ext
-    intro f
-    have hf : f = ∑ σ : K →ₐ[F] L, f σ • Pi.single σ (1 : L) := by
-      ext τ
-      simp [Pi.single_apply]
-    rw [hf, map_sum]
-    simp only [map_smul, smul_eq_mul, LinearMap.zero_apply]
-    exact Finset.sum_eq_zero fun σ _ => by rw [show w (Pi.single σ 1) = c σ from rfl, hc0 σ, mul_zero]
-  have hinj : Function.Injective φ.toLinearMap :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      (hfinrank_dom.trans hfinrank_cod.symm)).mpr hsurj
-  exact ⟨AlgEquiv.ofBijective φ ⟨hinj, hsurj⟩⟩
+  intro F K L _ _ _ _ _ _ _ _
+  let f (i : K →ₐ[F] L) : (L ⊗[F] K) →ₐ[L] L :=
+    Algebra.TensorProduct.lift (AlgHom.id L L) i (fun _ _ => Commute.all _ _)
+  have hf : Function.Injective f := by
+    intro i j h
+    ext x
+    have hx := congrArg (fun g : (L ⊗[F] K) →ₐ[L] L => g (1 ⊗ₜ[F] x)) h
+    simpa [f, Algebra.TensorProduct.lift_tmul] using hx
+  let := Fintype.ofFinite (K →ₐ[F] L)
+  have hd : Module.finrank L (L ⊗[F] K) = Module.finrank L ((K →ₐ[F] L) → L) := by
+    rw [Module.finrank_baseChange, Module.finrank_fintype_fun_eq_card]
+    rw [Fintype.card_eq_nat_card]
+    exact (AlgHom.natCard_of_splits F K L (fun _ => IsAlgClosed.splits _)).symm
+  have hs := OMA.SplitTensor.surjective_pi f hf
+  exact ⟨AlgEquiv.ofBijective (AlgHom.pi f)
+    ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      (f := (AlgHom.pi f).toLinearMap) hd).mpr hs, hs⟩⟩

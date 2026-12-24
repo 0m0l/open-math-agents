@@ -1,253 +1,206 @@
 import OMAReductions.R_ComplexityTheory_P_ne_NP_R2_H3_R3_H1_R1_H2_R1
 
-/-!
-Proof of `ComplexityTheory.P_ne_NP.R2.H3.R3.H1.R1.H2.R1.H2`:
-Projection reduction from 3-colourability on `n = u^4` vertices (adjacency matrix of size `n^2`)
-to 3-SAT clause masks on `k = (2*u)^4` variables (`(2*k)^3` triples).
-Vertex `v < n` uses variables `3*v, 3*v+1, 3*v+2`.
--/
+-- Step H2 of reductions/ComplexityTheory.P_ne_NP.R2.H3.R3.H1.R1.H2.R1.lean (reduction PR #302455 by @NotoriousPyro).
 
-namespace Proof_R2_H3_R3_H1_R1_H2_R1_H2
+/-! Proof of `H2` (own argument, proverW46): 3-colourability of a graph on `N` vertices as a SAT
+instance on `k ≥ 3N` variables. Variable `3v + c` says "vertex `v` has colour `c`". The mask is a
+projection of the adjacency matrix: the clause `(6v, 6v+2, 6v+4)` (positive literals of `3v`,
+`3v+1`, `3v+2`) is constantly present, the clause with the negative literals of `3a+c, 3b+c, 3b+c`
+is present iff `x[a*N+b]` is set, and nothing else is present. -/
 
-private lemma six_mul_le_two_mul_k (u : ℕ) : 6 * u ^ 4 ≤ 2 * (2 * u) ^ 4 := by
-  have h : (2 * u) ^ 4 = 16 * u ^ 4 := by ring
+namespace OMA.W46Col
+
+/-- The reduction's `sat`, verbatim. -/
+def sat (k : Nat) (mask : List Bool) : Prop :=
+  ∃ w : Nat → Bool, ∀ i j l : Fin (2*k),
+    (mask[(i.val*(2*k)+j.val)*(2*k)+l.val]?).getD false = true →
+    ((w (i.val/2) ^^ decide (i.val%2=1)) ||
+     (w (j.val/2) ^^ decide (j.val%2=1)) ||
+     (w (l.val/2) ^^ decide (l.val%2=1))) = true
+
+/-- The reduction's `colourable`, verbatim. -/
+def colourable (n : ℕ) (x : List Bool) : Prop :=
+  ∃ col : Fin n → Fin 3, ∀ i j : Fin n,
+    x[i.val*n+j.val]?.getD false = true → col i ≠ col j
+
+/-- The reduction's `projection`, verbatim. -/
+def projection (m n : ℕ) (e : List Bool → List Bool) : Prop :=
+  (∀ x, x.length = m → (e x).length = n) ∧
+  ∀ i : Fin n, ∃ b : Bool ⊕ Fin m, ∀ x : List Bool, x.length = m →
+    (e x)[i.val]?.getD false = Sum.elim id (fun j => x[j.val]?.getD false) b
+
+theorem idx_lt (N a b : ℕ) (ha : a < N) (hb : b < N) : a * N + b < N ^ 2 := by
+  have : a * N + b < (a + 1) * N := by nlinarith
+  have : (a + 1) * N ≤ N * N := Nat.mul_le_mul_right _ ha
+  rw [pow_two]
   omega
 
-private lemma index_lt_cube {N i j l : ℕ} (hi : i < N) (hj : j < N) (hl : l < N) :
-    (i * N + j) * N + l < N ^ 3 := by
-  have h1 : i * N + j < N * N := by nlinarith
-  have h2 : (i * N + j) * N + l < (N * N) * N := by nlinarith
-  simpa [pow_three, Nat.mul_assoc] using h2
+/-- The source of the clause bit `(i, j, l)`. -/
+def cv (N i j l : ℕ) : Bool ⊕ Fin (N ^ 2) :=
+  if i % 2 = 0 ∧ j = i + 2 ∧ l = i + 4 ∧ (i / 2) % 3 = 0 ∧ i / 6 < N then Sum.inl true
+  else if h : i % 2 = 1 ∧ j % 2 = 1 ∧ l = j ∧ (i / 2) % 3 = (j / 2) % 3 ∧ i / 6 < N ∧ j / 6 < N
+    then Sum.inr ⟨(i / 6) * N + j / 6, idx_lt N _ _ h.2.2.2.2.1 h.2.2.2.2.2⟩
+  else Sum.inl false
 
-private lemma decode_triple {N i j l : ℕ} (hi : i < N) (hj : j < N) (hl : l < N) :
-    let idx := (i * N + j) * N + l
-    idx / (N * N) = i ∧ (idx / N) % N = j ∧ idx % N = l := by
-  dsimp only
-  have hN : 0 < N := by omega
-  have h1 : ((i * N + j) * N + l) / N = i * N + j := by
-    rw [Nat.mul_comm (i * N + j) N, Nat.mul_add_div hN, Nat.div_eq_of_lt hl, Nat.add_zero]
-  have h2 : ((i * N + j) * N + l) % N = l := by
-    rw [Nat.mul_comm (i * N + j) N, Nat.mul_add_mod, Nat.mod_eq_of_lt hl]
-  have h3 : ((i * N + j) * N + l) / (N * N) = i := by
-    rw [← Nat.div_div_eq_div_mul, h1, Nat.mul_comm i N, Nat.mul_add_div hN, Nat.div_eq_of_lt hj, Nat.add_zero]
-  have h4 : (((i * N + j) * N + l) / N) % N = j := by
-    rw [h1, Nat.mul_comm i N, Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
-  exact ⟨h3, h4, h2⟩
+theorem decode (K i j l : ℕ) (hj : j < K) (hl : l < K) :
+    ((i * K + j) * K + l) / (K * K) = i ∧ ((i * K + j) * K + l) / K % K = j ∧
+      ((i * K + j) * K + l) % K = l := by
+  have hK : 0 < K := by omega
+  have h1 : ((i * K + j) * K + l) / K = i * K + j := by
+    rw [add_comm, Nat.add_mul_div_right _ _ hK, Nat.div_eq_of_lt hl, zero_add]
+  have h2 : (i * K + j) / K = i := by
+    rw [add_comm, Nat.add_mul_div_right _ _ hK, Nat.div_eq_of_lt hj, zero_add]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [← Nat.div_div_eq_div_mul, h1, h2]
+  · rw [h1, Nat.add_mod, Nat.mul_mod_left, zero_add, Nat.mod_mod, Nat.mod_eq_of_lt hj]
+  · rw [Nat.add_mod, Nat.mul_mod_left, zero_add, Nat.mod_mod, Nat.mod_eq_of_lt hl]
 
-private def clauseSpecTriple (u i j l : ℕ) : Bool ⊕ Fin ((u ^ 4) ^ 2) :=
-  let n := u ^ 4
-  if i % 6 = 0 ∧ i < 6 * n ∧ j = i + 2 ∧ l = i + 4 then
-    Sum.inl true
-  else if h : i % 2 = 1 ∧ j % 2 = 1 ∧ l = j ∧ i < 6 * n ∧ j < 6 * n ∧
-      (i / 2) % 3 = (j / 2) % 3 then
-    let v := (i / 2) / 3
-    let w := (j / 2) / 3
-    have hv : v < n := by omega
-    have hw : w < n := by omega
-    have hvw : v * n + w < n ^ 2 := by
-      rw [sq]
-      nlinarith
-    Sum.inr ⟨v * n + w, hvw⟩
-  else
-    Sum.inl false
+theorem bound (K i j l : ℕ) (hi : i < K) (hj : j < K) (hl : l < K) :
+    (i * K + j) * K + l < K ^ 3 := by
+  have h1 : i * K + j < K * K := by nlinarith
+  have h2 : (i * K + j) * K + l < (i * K + j + 1) * K := by nlinarith
+  have h3 : (i * K + j + 1) * K ≤ (K * K) * K := Nat.mul_le_mul_right _ h1
+  rw [pow_three]
+  rw [mul_assoc] at h3
+  omega
 
-private def clauseSpec (u : ℕ) (idx : Fin ((2 * (2 * u) ^ 4) ^ 3)) :
-    Bool ⊕ Fin ((u ^ 4) ^ 2) :=
-  let N := 2 * (2 * u) ^ 4
-  clauseSpecTriple u (idx.val / (N * N)) ((idx.val / N) % N) (idx.val % N)
+theorem main (N k : ℕ) (hNk : 3 * N ≤ k) :
+    ∃ e, projection (N ^ 2) ((2 * k) ^ 3) e ∧
+      ∀ x : List Bool, x.length = N ^ 2 → (sat k (e x) ↔ colourable N x) := by
+  set K := 2 * k with hK
+  let src : Fin (K ^ 3) → Bool ⊕ Fin (N ^ 2) := fun p =>
+    cv N (p.val / (K * K)) (p.val / K % K) (p.val % K)
+  let e : List Bool → List Bool := fun x =>
+    List.ofFn (fun p : Fin (K ^ 3) => Sum.elim id (fun j : Fin (N ^ 2) => x[j.val]?.getD false) (src p))
+  have he : ∀ x (p : Fin (K ^ 3)), (e x)[p.val]?.getD false =
+      Sum.elim id (fun j : Fin (N ^ 2) => x[j.val]?.getD false) (src p) := by
+    intro x p
+    simp [e, p.isLt]
+  have hbit : ∀ x (i j l : Fin K), ((e x)[(i.val * K + j.val) * K + l.val]?).getD false =
+      Sum.elim id (fun j : Fin (N ^ 2) => x[j.val]?.getD false) (cv N i.val j.val l.val) := by
+    intro x i j l
+    have hb := bound K i.val j.val l.val i.isLt j.isLt l.isLt
+    have := he x ⟨_, hb⟩
+    obtain ⟨d1, d2, d3⟩ := decode K i.val j.val l.val j.isLt l.isLt
+    simp only [src, d1, d2, d3] at this
+    exact this
+  refine ⟨e, ⟨fun x _ => by simp [e], fun p => ⟨src p, fun x _ => he x p⟩⟩, ?_⟩
+  intro x hx
+  constructor
+  · rintro ⟨w, hw⟩
+    -- positive clauses
+    have hpos : ∀ v : Fin N, w (3 * v.val) = true ∨ w (3 * v.val + 1) = true ∨
+        w (3 * v.val + 2) = true := by
+      intro v
+      have hv := v.isLt
+      have h := hw ⟨6 * v.val, by omega⟩ ⟨6 * v.val + 2, by omega⟩ ⟨6 * v.val + 4, by omega⟩
+      rw [hbit] at h
+      have hc : cv N (6 * v.val) (6 * v.val + 2) (6 * v.val + 4) = Sum.inl true := by
+        unfold cv
+        rw [if_pos (by omega)]
+      rw [hc] at h
+      have e1 : 6 * v.val / 2 = 3 * v.val := by omega
+      have e2 : (6 * v.val + 2) / 2 = 3 * v.val + 1 := by omega
+      have e3 : (6 * v.val + 4) / 2 = 3 * v.val + 2 := by omega
+      have o1 : ¬ (6 * v.val % 2 = 1) := by omega
+      have o2 : ¬ ((6 * v.val + 2) % 2 = 1) := by omega
+      have o3 : ¬ ((6 * v.val + 4) % 2 = 1) := by omega
+      simp only [e1, e2, e3, o1, o2, o3, decide_false, Bool.xor_false, Sum.elim_inl, id,
+        Bool.or_eq_true] at h
+      tauto
+    let col : Fin N → Fin 3 := fun v =>
+      if w (3 * v.val) = true then 0 else if w (3 * v.val + 1) = true then 1 else 2
+    have hcol : ∀ v : Fin N, w (3 * v.val + (col v).val) = true := by
+      intro v
+      simp only [col]
+      rcases hpos v with h | h | h
+      · simp [h]
+      · by_cases h0 : w (3 * v.val) = true
+        · simp [h0]
+        · simp [h0, h]
+      · by_cases h0 : w (3 * v.val) = true
+        · simp [h0]
+        · by_cases h1 : w (3 * v.val + 1) = true
+          · simp [h0, h1]
+          · simp [h0, h1, h]
+    refine ⟨col, fun a b hab heq => ?_⟩
+    have ha := a.isLt
+    have hb := b.isLt
+    have hc := (col a).isLt
+    set c := (col a).val with hcdef
+    have hcb : (col b).val = c := by rw [← heq]
+    have h := hw ⟨2 * (3 * a.val + c) + 1, by omega⟩ ⟨2 * (3 * b.val + c) + 1, by omega⟩
+      ⟨2 * (3 * b.val + c) + 1, by omega⟩
+    rw [hbit] at h
+    have hcv : cv N (2 * (3 * a.val + c) + 1) (2 * (3 * b.val + c) + 1) (2 * (3 * b.val + c) + 1) =
+        Sum.inr ⟨a.val * N + b.val, idx_lt N _ _ ha hb⟩ := by
+      have q1 : (2 * (3 * a.val + c) + 1) / 6 = a.val := by omega
+      have q2 : (2 * (3 * b.val + c) + 1) / 6 = b.val := by omega
+      unfold cv
+      rw [if_neg (by omega), dif_pos (by omega)]
+      congr 2
+      rw [q1, q2]
+    rw [hcv] at h
+    have e1 : (2 * (3 * a.val + c) + 1) / 2 = 3 * a.val + c := by omega
+    have e2 : (2 * (3 * b.val + c) + 1) / 2 = 3 * b.val + c := by omega
+    have o1 : (2 * (3 * a.val + c) + 1) % 2 = 1 := by omega
+    have o2 : (2 * (3 * b.val + c) + 1) % 2 = 1 := by omega
+    have wa := hcol a
+    have wb := hcol b
+    rw [← hcdef] at wa
+    rw [hcb] at wb
+    simp only [Sum.elim_inr, e1, e2, o1, o2, decide_true, wa, wb] at h
+    exact absurd (h hab) (by decide)
+  · rintro ⟨col, hcol⟩
+    let w : ℕ → Bool := fun n => if h : n / 3 < N then decide ((col ⟨n / 3, h⟩).val = n % 3)
+      else false
+    refine ⟨w, fun i j l hm => ?_⟩
+    rw [hbit] at hm
+    unfold cv at hm
+    split_ifs at hm with h1 h2
+    · obtain ⟨hi2, hj, hl, hi3, hiN⟩ := h1
+      rw [hj, hl]
+      have hv : i.val / 2 / 3 < N := by omega
+      have hcases := (col ⟨i.val / 2 / 3, hv⟩).isLt
+      have e0 : i.val / 2 % 3 = 0 := hi3
+      have e1 : (i.val + 2) / 2 / 3 = i.val / 2 / 3 := by omega
+      have e2 : (i.val + 4) / 2 / 3 = i.val / 2 / 3 := by omega
+      have f1 : (i.val + 2) / 2 % 3 = 1 := by omega
+      have f2 : (i.val + 4) / 2 % 3 = 2 := by omega
+      have o0 : ¬ (i.val % 2 = 1) := by omega
+      have o1 : ¬ ((i.val + 2) % 2 = 1) := by omega
+      have o2 : ¬ ((i.val + 4) % 2 = 1) := by omega
+      simp only [w, dif_pos hv, dif_pos (show (i.val + 2) / 2 / 3 < N by omega),
+        dif_pos (show (i.val + 4) / 2 / 3 < N by omega), e0, f1, f2, o0, o1, o2,
+        decide_false, Bool.xor_false]
+      simp only [e1, e2]
+      rcases (col ⟨i.val / 2 / 3, hv⟩) with ⟨c, hc⟩
+      interval_cases c <;> simp
+    · obtain ⟨hi2, hj2, hl, hij, hiN, hjN⟩ := h2
+      simp only [Sum.elim_inr] at hm
+      have hne := hcol ⟨i.val / 6, hiN⟩ ⟨j.val / 6, hjN⟩ hm
+      have ea : i.val / 2 / 3 = i.val / 6 := by omega
+      have eb : j.val / 2 / 3 = j.val / 6 := by omega
+      have eb' : l.val / 2 / 3 = j.val / 6 := by omega
+      have fl : l.val / 2 % 3 = j.val / 2 % 3 := by omega
+      have oi : i.val % 2 = 1 := hi2
+      have oj : j.val % 2 = 1 := hj2
+      have ol : l.val % 2 = 1 := by omega
+      simp only [w, dif_pos (show i.val / 2 / 3 < N by omega),
+        dif_pos (show j.val / 2 / 3 < N by omega), dif_pos (show l.val / 2 / 3 < N by omega),
+        oi, oj, ol, decide_true, Bool.xor_true, Bool.or_eq_true, Bool.not_eq_true',
+        decide_eq_false_iff_not]
+      simp only [ea, eb, eb', fl]
+      by_contra hcon
+      push_neg at hcon
+      apply hne
+      apply Fin.ext
+      omega
+    · simp at hm
 
-private lemma clauseSpec_triple (u : ℕ) (i j l : Fin (2 * (2 * u) ^ 4)) :
-    clauseSpec u ⟨(i.val * (2 * (2 * u) ^ 4) + j.val) * (2 * (2 * u) ^ 4) + l.val,
-      index_lt_cube i.isLt j.isLt l.isLt⟩ = clauseSpecTriple u i.val j.val l.val := by
-  have hdec := decode_triple i.isLt j.isLt l.isLt
-  unfold clauseSpec
-  dsimp only
-  rw [hdec.1, hdec.2.1, hdec.2.2]
-
-private def encodeGraph (u : ℕ) (x : List Bool) : List Bool :=
-  List.ofFn fun idx : Fin ((2 * (2 * u) ^ 4) ^ 3) =>
-    Sum.elim id (fun p : Fin ((u ^ 4) ^ 2) => x[p.val]?.getD false) (clauseSpec u idx)
-
-private lemma encodeGraph_get (u : ℕ) (x : List Bool) (i j l : Fin (2 * (2 * u) ^ 4)) :
-    (encodeGraph u x)[(i.val * (2 * (2 * u) ^ 4) + j.val) * (2 * (2 * u) ^ 4) + l.val]?.getD false =
-    Sum.elim id (fun p : Fin ((u ^ 4) ^ 2) => x[p.val]?.getD false)
-      (clauseSpecTriple u i.val j.val l.val) := by
-  unfold encodeGraph
-  rw [List.getElem?_ofFn]
-  simp only [index_lt_cube i.isLt j.isLt l.isLt, dite_true, Option.getD_some, clauseSpec_triple]
-
-end Proof_R2_H3_R3_H1_R1_H2_R1_H2
-
-open Proof_R2_H3_R3_H1_R1_H2_R1_H2
+end OMA.W46Col
 
 theorem OMA.solution : OMA.R_ComplexityTheory_P_ne_NP_R2_H3_R3_H1_R1_H2_R1.H2 := by
   intro u hu
-  refine ⟨encodeGraph u, ?_, ?_⟩
-  · constructor
-    · intro x _
-      simp [encodeGraph]
-    · intro idx
-      refine ⟨clauseSpec u idx, fun x _ => ?_⟩
-      unfold encodeGraph
-      rw [List.getElem?_ofFn]
-      simp only [idx.isLt, dite_true, Option.getD_some]
-  · intro x hx
-    set n := u ^ 4
-    set k := (2 * u) ^ 4
-    set N := 2 * k
-    have h6n : 6 * n ≤ N := six_mul_le_two_mul_k u
-    constructor
-    · rintro ⟨w, hw⟩
-      have hcol_exists : ∀ v : Fin n,
-          w (3 * v.val) = true ∨ w (3 * v.val + 1) = true ∨ w (3 * v.val + 2) = true := by
-        intro v
-        let i : Fin N := ⟨6 * v.val, by have := v.isLt; omega⟩
-        let j : Fin N := ⟨6 * v.val + 2, by have := v.isLt; omega⟩
-        let l : Fin N := ⟨6 * v.val + 4, by have := v.isLt; omega⟩
-        have hspec : clauseSpecTriple u i.val j.val l.val = Sum.inl true := by
-          unfold clauseSpecTriple
-          rw [if_pos]
-          refine ⟨by simp [i], by simp [i]; have := v.isLt; omega,
-                  by simp [i, j], by simp [i, l]⟩
-        have hmask : (encodeGraph u x)[(i.val * N + j.val) * N + l.val]?.getD false = true := by
-          rw [encodeGraph_get u x i j l, hspec]
-          rfl
-        have hsat := hw i j l hmask
-        have hi2 : i.val / 2 = 3 * v.val := by simp [i]; omega
-        have hj2 : j.val / 2 = 3 * v.val + 1 := by simp [j]; omega
-        have hl2 : l.val / 2 = 3 * v.val + 2 := by simp [l]; omega
-        have him : i.val % 2 = 0 := by simp [i]; omega
-        have hjm : j.val % 2 = 0 := by simp [j]; omega
-        have hlm : l.val % 2 = 0 := by simp [l]; omega
-        rw [hi2, hj2, hl2, him, hjm, hlm] at hsat
-        simp only [Nat.zero_ne_one, decide_false, Bool.xor_false, Bool.or_eq_true] at hsat
-        rcases hsat with (h1 | h2) | h3
-        · exact Or.inl h1
-        · exact Or.inr (Or.inl h2)
-        · exact Or.inr (Or.inr h3)
-      let col : Fin n → Fin 3 := fun v =>
-        if w (3 * v.val) then ⟨0, by omega⟩
-        else if w (3 * v.val + 1) then ⟨1, by omega⟩
-        else ⟨2, by omega⟩
-      have hcol_true : ∀ v : Fin n, w (3 * v.val + (col v).val) = true := by
-        intro v
-        dsimp only [col]
-        rcases hcol_exists v with h0 | h1 | h2
-        · simp [h0]
-        · by_cases h0 : w (3 * v.val) = true
-          · simp [h0]
-          · simp [h0, h1]
-        · by_cases h0 : w (3 * v.val) = true
-          · simp [h0]
-          · by_cases h1 : w (3 * v.val + 1) = true
-            · simp [h0, h1]
-            · simp [h0, h1, h2]
-      refine ⟨col, fun v₁ v₂ hedge hsame => ?_⟩
-      let c := (col v₁).val
-      have hc : c < 3 := (col v₁).isLt
-      have hw1 : w (3 * v₁.val + c) = true := hcol_true v₁
-      have hw2 : w (3 * v₂.val + c) = true := by
-        have := hcol_true v₂
-        rwa [← hsame] at this
-      let i : Fin N := ⟨2 * (3 * v₁.val + c) + 1, by have := v₁.isLt; omega⟩
-      let j : Fin N := ⟨2 * (3 * v₂.val + c) + 1, by have := v₂.isLt; omega⟩
-      have hvw : v₁.val * n + v₂.val < n ^ 2 := by
-        rw [sq]; have := v₁.isLt; have := v₂.isLt; nlinarith
-      have hspec : clauseSpecTriple u i.val j.val j.val = Sum.inr ⟨v₁.val * n + v₂.val, hvw⟩ := by
-        unfold clauseSpecTriple
-        have hnot1 : ¬ (i.val % 6 = 0 ∧ i.val < 6 * n ∧ j.val = i.val + 2 ∧ j.val = i.val + 4) := by
-          simp [i]; omega
-        rw [if_neg hnot1]
-        have hcond2 : i.val % 2 = 1 ∧ j.val % 2 = 1 ∧ j.val = j.val ∧
-            i.val < 6 * n ∧ j.val < 6 * n ∧ (i.val / 2) % 3 = (j.val / 2) % 3 := by
-          refine ⟨by simp [i], by simp [j], rfl,
-            by simp [i]; have := v₁.isLt; omega,
-            by simp [j]; have := v₂.isLt; omega,
-            by simp [i, j]; omega⟩
-        rw [dif_pos hcond2]
-        apply congrArg Sum.inr
-        apply Fin.ext
-        dsimp only [i, j]
-        have hi_div : (2 * (3 * v₁.val + c) + 1) / 2 / 3 = v₁.val := by omega
-        have hj_div : (2 * (3 * v₂.val + c) + 1) / 2 / 3 = v₂.val := by omega
-        rw [hi_div, hj_div]
-      have hmask : (encodeGraph u x)[(i.val * N + j.val) * N + j.val]?.getD false = true := by
-        rw [encodeGraph_get u x i j j, hspec]
-        exact hedge
-      have hsat := hw i j j hmask
-      have hi2 : i.val / 2 = 3 * v₁.val + c := by simp [i]; omega
-      have hj2 : j.val / 2 = 3 * v₂.val + c := by simp [j]; omega
-      have him : i.val % 2 = 1 := by simp [i]
-      have hjm : j.val % 2 = 1 := by simp [j]
-      rw [hi2, hj2, him, hjm, hw1, hw2] at hsat
-      simp at hsat
-    · rintro ⟨col, hcol⟩
-      let w : ℕ → Bool := fun a =>
-        if h : a / 3 < n then decide ((col ⟨a / 3, h⟩).val = a % 3) else false
-      refine ⟨w, fun i j l hmask => ?_⟩
-      rw [encodeGraph_get u x i j l] at hmask
-      unfold clauseSpecTriple at hmask
-      by_cases h1 : i.val % 6 = 0 ∧ i.val < 6 * n ∧ j.val = i.val + 2 ∧ l.val = i.val + 4
-      · obtain ⟨hi6, hin, hjeq, hleq⟩ := h1
-        let v := i.val / 6
-        have hv : v < n := by omega
-        have hi2 : i.val / 2 = 3 * v := by omega
-        have hj2 : j.val / 2 = 3 * v + 1 := by omega
-        have hl2 : l.val / 2 = 3 * v + 2 := by omega
-        have him : i.val % 2 = 0 := by omega
-        have hjm : j.val % 2 = 0 := by omega
-        have hlm : l.val % 2 = 0 := by omega
-        rw [hi2, hj2, hl2, him, hjm, hlm]
-        simp only [Nat.zero_ne_one, decide_false, Bool.xor_false, Bool.or_eq_true]
-        have hcv : (col ⟨v, hv⟩).val = 0 ∨ (col ⟨v, hv⟩).val = 1 ∨ (col ⟨v, hv⟩).val = 2 := by
-          have := (col ⟨v, hv⟩).isLt; omega
-        rcases hcv with h0 | h1' | h2'
-        · left; left
-          dsimp only [w]
-          have hd0 : (3 * v) / 3 = v := by omega
-          have hm0 : (3 * v) % 3 = 0 := by omega
-          rw [dif_pos (by omega)]
-          simp only [decide_eq_true_eq, hm0]
-          have hfin : (⟨(3 * v) / 3, by omega⟩ : Fin n) = ⟨v, hv⟩ := Fin.ext hd0
-          rw [hfin]; exact h0
-        · left; right
-          dsimp only [w]
-          have hd1 : (3 * v + 1) / 3 = v := by omega
-          have hm1 : (3 * v + 1) % 3 = 1 := by omega
-          rw [dif_pos (by omega)]
-          simp only [decide_eq_true_eq, hm1]
-          have hfin : (⟨(3 * v + 1) / 3, by omega⟩ : Fin n) = ⟨v, hv⟩ := Fin.ext hd1
-          rw [hfin]; exact h1'
-        · right
-          dsimp only [w]
-          have hd2 : (3 * v + 2) / 3 = v := by omega
-          have hm2 : (3 * v + 2) % 3 = 2 := by omega
-          rw [dif_pos (by omega)]
-          simp only [decide_eq_true_eq, hm2]
-          have hfin : (⟨(3 * v + 2) / 3, by omega⟩ : Fin n) = ⟨v, hv⟩ := Fin.ext hd2
-          rw [hfin]; exact h2'
-      · rw [if_neg h1] at hmask
-        by_cases h2 : i.val % 2 = 1 ∧ j.val % 2 = 1 ∧ l.val = j.val ∧
-            i.val < 6 * n ∧ j.val < 6 * n ∧ (i.val / 2) % 3 = (j.val / 2) % 3
-        · rw [dif_pos h2] at hmask
-          obtain ⟨him, hjm, hlj, hin, hjn, hmod⟩ := h2
-          simp only [Sum.elim_inr] at hmask
-          have hv1 : (i.val / 2) / 3 < n := by omega
-          have hv2 : (j.val / 2) / 3 < n := by omega
-          have hneq : col ⟨(i.val / 2) / 3, hv1⟩ ≠ col ⟨(j.val / 2) / 3, hv2⟩ :=
-            hcol ⟨(i.val / 2) / 3, hv1⟩ ⟨(j.val / 2) / 3, hv2⟩ hmask
-          rw [him, hjm, hlj]
-          simp only [decide_true, Bool.xor_true, Bool.or_eq_true, Bool.not_eq_true']
-          by_cases hwi : w (i.val / 2) = false
-          · left; left; exact hwi
-          · have hwi' : w (i.val / 2) = true := by cases h : w (i.val / 2) <;> simp_all
-            dsimp only [w] at hwi'
-            rw [dif_pos hv1, decide_eq_true_eq] at hwi'
-            left; right
-            dsimp only [w]
-            rw [dif_pos hv2, decide_eq_false_iff_not]
-            intro hwj
-            apply hneq
-            exact Fin.ext (by omega)
-        · rw [dif_neg h2] at hmask
-          simp at hmask
+  have hk : 3 * u ^ 4 ≤ (2 * u) ^ 4 := by ring_nf; omega
+  exact OMA.W46Col.main (u ^ 4) ((2 * u) ^ 4) hk

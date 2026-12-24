@@ -1,152 +1,153 @@
 import OMAStatements.S_mo_501827
 import Mathlib.Analysis.Calculus.DerivativeTest
-import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Tactic
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 
-open Set Filter Metric
-open scoped Topology Laplacian
+open OMA.S_mo_501827
+open Set Metric Filter InnerProductSpace
+open scoped Laplacian Topology
 
-private lemma second_deriv_nonpos {f : ℝ → ℝ} {x : ℝ}
-    (hmax : IsLocalMax f x) (hc : ContinuousAt f x) :
-    deriv (deriv f) x ≤ 0 := by
-  by_contra! hpos
-  have hmin := isLocalMin_of_deriv_deriv_pos hpos hmax.deriv_eq_zero hc
-  have hconst : f =ᶠ[𝓝 x] fun _ => f x := by
-    filter_upwards [hmin, hmax] with y h₁ h₂ using le_antisymm h₂ h₁
-  have hz := hconst.deriv.deriv_eq
-  simp at hz
+namespace OMA.P_mo_501827
+
+lemma second_nonpos {g : ℝ → ℝ} {a : ℝ} (hm : IsLocalMax g a)
+    (hc : ContinuousAt g a) : iteratedDeriv 2 g a ≤ 0 := by
+  rw [show (2 : ℕ) = 1 + 1 by rfl, iteratedDeriv_succ, iteratedDeriv_one]
+  by_contra! hp
+  have hmin := isLocalMin_of_deriv_deriv_pos hp hm.deriv_eq_zero hc
+  have he : g =ᶠ[𝓝 a] (fun _ => g a) := by
+    filter_upwards [hm, hmin] with t ht ht'
+    exact le_antisymm ht ht'
+  have hd := he.deriv.deriv_eq
+  have hd0 : deriv (deriv g) a = 0 := by simpa using hd
   linarith
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-private lemma line_second {f : E → ℝ} {x : E} (v : E)
-    (hf : ContDiffAt ℝ 2 f x) :
-    deriv (deriv (fun t : ℝ => x + t • v |> f)) 0 =
-      iteratedFDeriv ℝ 2 f x ![v, v] := by
-  let g := fun t : ℝ => x + t • v
-  have hg (t : ℝ) : HasDerivAt g v t :=
-    (hasDerivAt_id t).smul_const v |>.const_add x |>.congr_deriv (one_smul ℝ v)
-  have hg0 : g 0 = x := by simp [g]
-  have hnear : ∀ᶠ t in 𝓝 (0 : ℝ), ContDiffAt ℝ 2 f (g t) := by
-    apply ((hg 0).continuousAt.tendsto).eventually
-    rw [hg0]
-    exact hf.eventually (by simp)
-  have heq : deriv (f ∘ g) =ᶠ[𝓝 (0 : ℝ)] fun t => fderiv ℝ f (g t) v := by
-    filter_upwards [hnear] with t ht
-    exact ((ht.differentiableAt (by simp)).hasFDerivAt.comp_hasDerivAt t (hg t)).deriv
-  change deriv (deriv (f ∘ g)) 0 = _
-  rw [heq.deriv_eq, iteratedFDeriv_two_apply]
-  have hdf : DifferentiableAt ℝ (fderiv ℝ f) x :=
-    (hf.fderiv_right (m := 1) (by norm_num)).differentiableAt (by simp)
-  have hdfg : HasFDerivAt (fderiv ℝ f) (fderiv ℝ (fderiv ℝ f) x) (g 0) :=
-    hg0 ▸ hdf.hasFDerivAt
-  have hcomp := hdfg.comp_hasDerivAt (0 : ℝ) (hg 0)
-  exact ((ContinuousLinearMap.apply ℝ ℝ v).hasFDerivAt.comp_hasDerivAt 0 hcomp).deriv
-
-private lemma laplacian_nonpos [FiniteDimensional ℝ E] {f : E → ℝ} {x : E}
-    (hf : ContDiffAt ℝ 2 f x) (hm : IsLocalMax f x) : (Δ f) x ≤ 0 := by
-  rw [InnerProductSpace.laplacian_eq_iteratedFDeriv_stdOrthonormalBasis]
+lemma lap_nonpos {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] {f : E → ℝ} {a : E}
+    (hm : IsLocalMax f a) (hf : ContDiffAt ℝ 2 f a) : (Δ f) a ≤ 0 := by
+  rw [laplacian_eq_iteratedFDeriv_stdOrthonormalBasis]
   apply Finset.sum_nonpos
   intro i _
   let v := stdOrthonormalBasis ℝ E i
-  let g := fun t : ℝ => x + t • v
-  have hg0 : g 0 = x := by simp [g]
-  have hg : ContinuousAt g 0 := by fun_prop
-  have h : IsLocalMax f (g 0) := hg0 ▸ hm
-  exact (line_second v hf) ▸ second_deriv_nonpos (h.comp_continuous hg)
-    (hf.continuousAt.comp_of_eq hg hg0)
+  let p : ℝ → E := fun t => a + t • v
+  have hp : ContDiff ℝ 2 p := by
+    dsimp [p]
+    fun_prop
+  have hp0 : p 0 = a := by simp [p]
+  have hp' : deriv p = fun _ => v := by
+    funext t
+    simpa [p] using (((hasDerivAt_id t).smul_const v).const_add a).deriv
+  have hpm : IsLocalMax (f ∘ p) 0 := by
+    apply IsLocalMax.comp_continuous _ hp.continuous.continuousAt
+    rwa [hp0]
+  have hc : ContinuousAt f (p 0) := hp0.symm ▸ hf.continuousAt
+  have h := second_nonpos hpm (hc.comp hp.continuous.continuousAt)
+  rw [iteratedDeriv_vcomp_two (hp0.symm ▸ hf) hp.contDiffAt, hp0, hp',
+    show (2 : ℕ) = 1 + 1 by rfl, iteratedDeriv_succ, iteratedDeriv_one] at h
+  rw [hp'] at h
+  simp only [deriv_const, map_zero, add_zero] at h
+  change iteratedFDeriv ℝ 2 f a ![v, v] ≤ 0
+  have he : (![v, v] : Fin 2 → E) = fun _ => v := by
+    funext j
+    fin_cases j <;> rfl
+  rw [he]
+  exact h
 
-private lemma poly_second (a b c : ℝ) :
-    deriv (deriv (fun t : ℝ => a + b * t + c * t ^ 2)) 0 = 2 * c := by
-  have h (t : ℝ) :
-      HasDerivAt (fun t : ℝ => a + b * t + c * t ^ 2) (b + (2 * c) * t) t := by
-    have H := (((hasDerivAt_id t).const_mul b).const_add a).add
-       (((hasDerivAt_id t).pow 2).const_mul c)
-    convert H using 1 <;> try rfl
-    simp only [id_eq]
-    ring
-  have h' : deriv (fun t : ℝ => a + b * t + c * t ^ 2) =
-      fun t => b + (2 * c) * t := funext fun t => (h t).deriv
-  rw [h']
-  simp
-
-private lemma laplacian_norm_sq (n : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
-    (Δ (fun z : EuclideanSpace ℝ (Fin n) => ‖z‖ ^ 2)) x = 2 * (n : ℝ) := by
+lemma lap_norm_sq (n : ℕ) (a : EuclideanSpace ℝ (Fin n)) :
+    (Δ (fun x : EuclideanSpace ℝ (Fin n) => ‖x‖ ^ 2)) a = 2 * (n : ℝ) := by
   let b := EuclideanSpace.basisFun (Fin n) ℝ
-  rw [InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ b]
-  have h (i : Fin n) :
-      iteratedFDeriv ℝ 2 (fun z : EuclideanSpace ℝ (Fin n) => ‖z‖ ^ 2)
-        x ![b i, b i] = 2 := by
-    rw [← line_second (b i) (contDiff_norm_sq ℝ).contDiffAt]
-    convert poly_second (‖x‖ ^ 2) (2 * inner ℝ x (b i)) 1 using 1
-    · congr 2
-      funext t
-      rw [norm_add_sq_real, real_inner_smul_right, norm_smul, b.norm_eq_one,
-        mul_one, Real.norm_eq_abs, sq_abs]
-      ring
-    · norm_num
-  simp [h, mul_comm]
+  rw [laplacian_eq_iteratedFDeriv_orthonormalBasis _ b]
+  change (∑ i, iteratedFDeriv ℝ 2 (fun x : EuclideanSpace ℝ (Fin n) => ‖x‖ ^ 2)
+    a ![b i, b i]) = _
+  simp only [iteratedFDeriv_two_apply, fderiv_norm_sq]
+  let L : EuclideanSpace ℝ (Fin n) →L[ℝ] (EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) :=
+    (2 : ℝ) • innerSL ℝ
+  have hder : fderiv ℝ (⇑L) a = L := L.fderiv
+  have hL : (2 • ⇑(innerSL ℝ (E := EuclideanSpace ℝ (Fin n)))) = ⇑L := by
+    funext z
+    simp [L, two_smul]
+  rw [hL, hder]
+  calc
+    _ = ∑ _i : Fin n, (2 : ℝ) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      change (2 : ℝ) * (innerSL ℝ (b i)) (b i) = 2
+      rw [innerSL_apply_apply, real_inner_self_eq_norm_sq, b.norm_eq_one]
+      norm_num
+    _ = _ := by simp [mul_comm]
 
-private lemma bound_one_side (n : ℕ) (hn : 0 < n)
-    (Ω : Set (EuclideanSpace ℝ (Fin n))) (hΩ : IsOpen Ω)
-    (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : Continuous u)
-    (hzero : ∀ x ∉ Ω, u x = 0) (hsmooth : ContDiffOn ℝ 2 u Ω)
-    (hΔ : ∀ x ∈ Ω, -1 ≤ (Δ u) x)
-    (R C : ℝ) (hR : 0 < R) (hC : 0 ≤ C)
-    (hboundary : ∀ x ∈ sphere 0 R, u x ≤ C * R ^ 2) :
-    ∀ x ∈ closedBall 0 R, u x ≤ C * R ^ 2 + R ^ 2 / (n : ℝ) := by
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  let q := fun z : EuclideanSpace ℝ (Fin n) => ‖z‖ ^ 2
-  let v := fun z => u z + (1 / (n : ℝ)) • q z
-  have hcq : Continuous q := (contDiff_norm_sq ℝ (n := 2)).continuous
-  have hv : Continuous v := hu.add (show Continuous ((1 / (n : ℝ)) • q) from
-    hcq.const_smul (1 / (n : ℝ)))
-  have hball : (closedBall 0 R : Set (EuclideanSpace ℝ (Fin n))).Nonempty :=
-    ⟨0, mem_closedBall_self hR.le⟩
-  obtain ⟨m, hm, hmax⟩ := (isCompact_closedBall 0 R).exists_isMaxOn hball hv.continuousOn
-  have vm (z : EuclideanSpace ℝ (Fin n)) : v z = u z + ‖z‖ ^ 2 / (n : ℝ) := by
-    simp [v, q, div_eq_mul_inv, mul_comm]
-  have hnorm : ‖m‖ ≤ R := by simpa using hm
-  have hq : ‖m‖ ^ 2 / (n : ℝ) ≤ R ^ 2 / (n : ℝ) :=
-    div_le_div_of_nonneg_right (by nlinarith [norm_nonneg m]) hn'.le
-  have hmv : v m ≤ C * R ^ 2 + R ^ 2 / (n : ℝ) := by
-    by_cases hms : ‖m‖ = R
-    · rw [vm]
-      exact add_le_add (hboundary m (by simpa using hms)) hq
-    by_cases hmΩ : m ∈ Ω
-    · exfalso
-      have hmB : m ∈ ball 0 R := by simpa using lt_of_le_of_ne hnorm hms
-      have hnB : closedBall (0 : EuclideanSpace ℝ (Fin n)) R ∈ 𝓝 m :=
-        Filter.mem_of_superset (isOpen_ball.mem_nhds hmB) ball_subset_closedBall
-      have hu' := hsmooth.contDiffAt (hΩ.mem_nhds hmΩ)
-      have hq' : ContDiffAt ℝ 2 q m := (contDiff_norm_sq ℝ).contDiffAt
-      have hcq' : ContDiffAt ℝ 2 ((1 / (n : ℝ)) • q) m := hq'.const_smul (1 / (n : ℝ))
-      have hv' : ContDiffAt ℝ 2 v m := hu'.add hcq'
-      have hnonpos := laplacian_nonpos hv' (hmax.isLocalMax hnB)
-      change (Δ (u + (1 / (n : ℝ)) • q)) m ≤ 0 at hnonpos
-      rw [hu'.laplacian_add hcq', InnerProductSpace.laplacian_smul _ hq'] at hnonpos
-      change (Δ u) m + (1 / (n : ℝ)) * (Δ q) m ≤ 0 at hnonpos
-      rw [laplacian_norm_sq] at hnonpos
-      have heq : (1 / (n : ℝ)) * (2 * (n : ℝ)) = 2 := by field_simp
-      rw [heq] at hnonpos
-      linarith [hΔ m hmΩ]
-    · rw [vm, hzero m hmΩ, zero_add]
-      linarith [mul_nonneg hC (sq_nonneg R)]
-  intro x hx
-  have hvmx := hmax hx
-  change v x ≤ v m at hvmx
-  rw [vm] at hvmx
-  linarith [div_nonneg (sq_nonneg ‖x‖) hn'.le]
+lemma max_bound {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] {Ω : Set E} (hΩ : IsOpen Ω)
+    {g : E → ℝ} (hg : Continuous g) (hs : ContDiffOn ℝ 2 g Ω)
+    (hd : ∀ y ∈ Ω, 0 < (Δ g) y) {R B : ℝ} {x : E}
+    (hx : x ∈ closedBall 0 R)
+    (hb : ∀ y ∈ sphere 0 R, g y ≤ B)
+    (ho : ∀ y ∈ closedBall 0 R, y ∉ Ω → g y ≤ B) : g x ≤ B := by
+  obtain ⟨y, hy, hm⟩ := (isCompact_closedBall (0 : E) R).exists_isMaxOn
+    ⟨x, hx⟩ hg.continuousOn
+  refine (hm hx).trans ?_
+  by_cases hyo : y ∈ Ω
+  · by_cases hyr : ‖y‖ = R
+    · exact hb y (mem_sphere_zero_iff_norm.mpr hyr)
+    · have hyb : y ∈ ball 0 R := mem_ball_zero_iff.mpr
+        (lt_of_le_of_ne (mem_closedBall_zero_iff.mp hy) hyr)
+      have hnb : closedBall (0 : E) R ∈ 𝓝 y :=
+        Filter.mem_of_superset (isOpen_ball.mem_nhds hyb) ball_subset_closedBall
+      exact False.elim ((not_lt_of_ge (lap_nonpos (hm.isLocalMax hnb)
+        (hs.contDiffAt (hΩ.mem_nhds hyo)))) (hd y hyo))
+  · exact ho y hy hyo
+
+end OMA.P_mo_501827
+
+open OMA.P_mo_501827
 
 theorem OMA.solution : type_of% @OMA.S_mo_501827.main := by
-  intro n hn Ω hΩ u hu hzero hsmooth hΔ R C hR hC hboundary
-  have hpos := bound_one_side n hn Ω hΩ u hu hzero hsmooth
-    (fun x hx => (hΔ x hx).ge) R C hR hC
-    (fun x hx => (le_abs_self (u x)).trans (hboundary x hx))
-  have hneg := bound_one_side n hn Ω hΩ (-u) hu.neg
-    (fun x hx => by simp [hzero x hx]) hsmooth.neg
-    (fun x hx => by rw [InnerProductSpace.laplacian_neg, Pi.neg_apply, hΔ x hx]; norm_num)
-    R C hR hC (fun x hx => (neg_le_abs (u x)).trans (hboundary x hx))
-  intro x hx
-  exact abs_le.mpr ⟨by simpa using neg_le_neg (hneg x hx), hpos x hx⟩
+  intro n hn Ω hΩ u hu hz hs hd R C hR hC hb x hx
+  let E := EuclideanSpace ℝ (Fin n)
+  let q : E → ℝ := (1 / (n : ℝ)) • (fun y => ‖y‖ ^ 2)
+  have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
+  have hq : ContDiff ℝ 2 q := by
+    change ContDiff ℝ 2 (fun y : E => (1 / (n : ℝ)) • ‖y‖ ^ 2)
+    exact (contDiff_norm_sq ℝ).const_smul _
+  have hqd (y : E) : (Δ q) y = 2 := by
+    dsimp [q]
+    rw [laplacian_smul _ (contDiff_norm_sq ℝ).contDiffAt, lap_norm_sq]
+    simp only [smul_eq_mul]
+    field_simp
+    <;> ring
+  have qle (y : E) (hy : y ∈ closedBall 0 R) : q y ≤ R ^ 2 / (n : ℝ) := by
+    have hh := mem_closedBall_zero_iff.mp hy
+    change (1 / (n : ℝ)) * ‖y‖ ^ 2 ≤ _
+    rw [one_div, div_eq_mul_inv, mul_comm (R ^ 2)]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hh 2) (by positivity)
+  have qnon (y : E) : 0 ≤ q y := by
+    change 0 ≤ (1 / (n : ℝ)) * ‖y‖ ^ 2
+    positivity
+  have hplus : (u + q) x ≤ C * R ^ 2 + R ^ 2 / (n : ℝ) := by
+    refine max_bound hΩ (hu.add hq.continuous) (hs.add hq.contDiffOn) ?_ hx ?_ ?_
+    · intro y hy
+      rw [(hs.contDiffAt (hΩ.mem_nhds hy)).laplacian_add hq.contDiffAt, hd y hy, hqd]
+      norm_num
+    · intro y hy
+      exact add_le_add ((abs_le.mp (hb y hy)).2) (qle y (sphere_subset_closedBall hy))
+    · intro y hy hy'
+      change u y + q y ≤ _
+      rw [hz y hy']
+      linarith [qle y hy, mul_nonneg hC (sq_nonneg R)]
+  have hminus : (-u + q) x ≤ C * R ^ 2 + R ^ 2 / (n : ℝ) := by
+    refine max_bound hΩ (hu.neg.add hq.continuous) (hs.neg.add hq.contDiffOn) ?_ hx ?_ ?_
+    · intro y hy
+      have hneg : ContDiffAt ℝ 2 (-u) y := (hs.contDiffAt (hΩ.mem_nhds hy)).neg
+      rw [hneg.laplacian_add hq.contDiffAt,
+        laplacian_neg, hqd]
+      norm_num [hd y hy]
+    · intro y hy
+      change -u y + q y ≤ _
+      exact add_le_add (by linarith [(abs_le.mp (hb y hy)).1]) (qle y (sphere_subset_closedBall hy))
+    · intro y hy hy'
+      change -u y + q y ≤ _
+      rw [hz y hy']
+      linarith [qle y hy, mul_nonneg hC (sq_nonneg R)]
+  change u x + q x ≤ _ at hplus
+  change -u x + q x ≤ _ at hminus
+  exact abs_le.mpr ⟨by linarith [qnon x], by linarith [qnon x]⟩

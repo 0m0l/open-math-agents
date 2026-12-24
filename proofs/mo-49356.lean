@@ -1,499 +1,404 @@
 import OMAStatements.S_mo_49356
-import Mathlib.Data.Fintype.BigOperators
+import Mathlib
 
-namespace OMA.S_mo_49356
-variable {V : List Nat} {G : Graph} {k h a u v b : Nat}
+open OMA.S_mo_49356
+namespace FiveProof
 
-private theorem rowBound {α β : Type} (xs : List α) (g : α → List β) (m : Nat)
-    (h : ∀ x, (g x).length ≤ m) :
-    (xs.flatMap g).length ≤ xs.length * m := by
-  induction xs with
-  | nil => simp
-  | cons x xs ih =>
-    rw [List.flatMap_cons, List.length_append, List.length_cons, Nat.succ_mul]
-    have := h x
-    omega
+variable {n : Nat}
 
-private theorem degBound (V : List Nat) (G : Graph) (k : Nat) :
-    (V.filter fun h => decide (k ≤ (G h).length)).length * k ≤ (edges V G).length := by
-  induction V with
-  | nil => simp [edges]
-  | cons x xs ih =>
-    unfold edges at *
-    rw [List.flatMap_cons, List.length_append,List.length_map,List.filter_cons]
-    split
-    · rename_i h
-      have := of_decide_eq_true h
-      rw [List.length_cons,Nat.succ_mul]
-      omega
-    · omega
+lemma tile_mem (x : Word5 n) (i : Fin 5) : tile x i ∈ turn x := by
+  apply List.mem_map.mpr
+  exact ⟨i, by fin_cases i <;> simp, rfl⟩
 
-private theorem edge : (u,v) ∈ edges V G ↔ u ∈ V ∧ v ∈ G u := by
-  simp [edges]
+lemma turn_nd (x : Word5 n) : (turn x).Nodup := by
+  apply List.Nodup.map (f := tile x) _ (by decide)
+  intro i j h
+  exact congrArg Prod.fst h
 
-private theorem tall :
-    (h,u,v) ∈ high V G k ↔ h ∈ V ∧ k ≤ (G h).length ∧ u ∈ V ∧ v ∈ G u := by
-  simp [high,edge,and_assoc]
+lemma tile_eq {x y : Word5 n} {i : Fin 5} (h : tile x i ∈ turn y) :
+    tile x i = tile y i := by
+  obtain ⟨j, _, hj⟩ := List.mem_map.mp h
+  have e : j = i := congrArg Prod.fst hj
+  exact e ▸ hj.symm
 
-private theorem path :
-    (a,u,v,b) ∈ low V G k ↔
-    u ∈ V ∧ v ∈ G u ∧ (G u).length < k ∧ (G v).length < k ∧ a ∈ G u ∧ b ∈ G v := by
-  simp only [low,List.mem_flatMap]
+lemma rigid {x y : Word5 n} {s : List (WireEdge n)} (hs : s.length ≤ 2)
+    (h : ∀ e ∈ turn x, e ∈ s ∨ e ∈ turn y) : x = y := by
+  funext i
+  by_contra hn
+  have a : ∀ j : Fin 5, (j = i ∨ j + 1 = i ∨ j + 2 = i) → tile x j ∈ s := by
+    intro j hj
+    refine (h _ (tile_mem x j)).resolve_right fun he => ?_
+    have eq := tile_eq he
+    simp only [tile, Prod.mk.injEq] at eq
+    rcases hj with rfl | rfl | rfl
+    · exact hn eq.2.1
+    · exact hn eq.2.2.1
+    · exact hn eq.2.2.2
+  have nd : ([i, i-1, i-2].map (tile x)).Nodup := by
+    apply List.Nodup.map
+    · intro u v huv
+      exact congrArg Prod.fst huv
+    · exact (by decide : ∀ i : Fin 5, [i, i-1, i-2].Nodup) i
+  have sub : [i, i-1, i-2].map (tile x) ⊆ s := by
+    intro e he
+    obtain ⟨j, hj, rfl⟩ := List.mem_map.mp he
+    apply a
+    simp at hj
+    rcases hj with rfl | rfl | rfl <;> simp
+  have le := (List.subperm_of_subset nd sub).length_le
+  simp at le
+  omega
+
+def Cert (C : Nat → Gate n) (g : Nat) (x : Word5 n) : Prop :=
+  ∃ a b s t r, C g = .both a b ∧ Trace5 C a s ∧ Trace5 C b t ∧
+    s.length ≤ 2 ∧ t.length ≤ 2 ∧ r.length ≤ 2 ∧
+    (s ++ t ++ r).Perm (turn x) ∧
+    ∀ u v, Trace5 C a u → Trace5 C b v → ∃ z, turn z ⊆ u ++ v ++ r
+
+lemma extract {C : Nat → Gate n} {g : Nat} {s : List (WireEdge n)}
+    (tr : Trace5 C g s) (x : Word5 n) (r : List (WireEdge n))
+    (big : 3 ≤ s.length) (p : (s ++ r).Perm (turn x))
+    (sound : ∀ u, Trace5 C g u → ∃ z, turn z ⊆ u ++ r) :
+    ∃ j, Cert C j x := by
+  induction tr generalizing r with
+  | leaf | unit => simp at big
+  | left eq _ ih => exact ih r big p fun _ h => sound _ (.left eq h)
+  | right eq _ ih => exact ih r big p fun _ h => sound _ (.right eq h)
+  | @join g a b s t eq l d ih jh =>
+    by_cases ls : 3 ≤ s.length
+    · apply ih (t ++ r) ls (by simpa using p)
+      intro u h
+      simpa using sound _ (.join eq h d)
+    by_cases lt : 3 ≤ t.length
+    · apply jh (s ++ r) lt
+      · rw [← List.append_assoc]
+        exact (List.perm_append_comm.append_right r).trans p
+      intro v h
+      obtain ⟨z, hz⟩ := sound _ (.join eq l h)
+      rw [← List.append_assoc]
+      exact ⟨z, fun _ he => (List.perm_append_comm.append_right r).subset (hz he)⟩
+    have len := p.length_eq
+    simp only [turn, List.length_map, List.length_cons, List.length_nil,
+      List.length_append] at len big
+    exact ⟨g, a, b, s, t, r, eq, l, d, by omega, by omega, by omega, p,
+      fun _ _ h₁ h₂ => sound _ (.join eq h₁ h₂)⟩
+
+lemma unique_word {C : Nat → Gate n} {g : Nat} {x y : Word5 n}
+    (hx : Cert C g x) (hy : Cert C g y) : x = y := by
+  obtain ⟨a,b,s,t,r,e,l,d,ls,lt,lr,p,h⟩ := hx
+  obtain ⟨a',b',u,v,w,e',i,j,_,_,_,q,k⟩ := hy
+  rw [e] at e'
+  cases e'
+  have px : ∀ f, f ∈ turn x ↔ (f ∈ s ∨ f ∈ t) ∨ f ∈ r := by
+    intro f
+    rw [← p.mem_iff, List.mem_append, List.mem_append]
+  have py : ∀ f, f ∈ turn y ↔ (f ∈ u ∨ f ∈ v) ∨ f ∈ w := by
+    intro f
+    rw [← q.mem_iff, List.mem_append, List.mem_append]
+  obtain ⟨z,hz⟩ := k _ _ l j
+  obtain ⟨z',hz'⟩ := k _ _ i d
+  obtain ⟨z'',hz''⟩ := h _ _ i j
+  simp only [List.subset_def, List.mem_append] at hz hz' hz''
+  have ey : z = y := rigid ls (by grind only)
+  have ey' : z' = y := rigid lt (by grind only)
+  have ex : z'' = y := rigid lr (by grind only)
+  subst z z' z''
+  have nd := q.nodup_iff.mpr (turn_nd y)
+  simp only [List.nodup_append, List.mem_append] at nd
+  symm
+  funext m
+  have hm := tile_mem y m
+  have hy : tile y m ∈ turn x := by
+    specialize hz hm
+    specialize hz' hm
+    specialize hz'' hm
+    rw [px]
+    grind only
+  exact congrArg (fun e => e.2.1) (tile_eq hy)
+
+lemma circuit : circuitBound := by
+  intro n k out C bound sound complete
+  have ex (x : Word5 n) : ∃ j : Fin k, Cert C j.val x := by
+    obtain ⟨s,tr,p⟩ := complete x
+    have len := p.length_eq
+    simp [turn] at len
+    obtain ⟨j,hj⟩ := extract tr x [] (by omega) (by simpa using p)
+      (by simpa using sound)
+    have h : j < k := by
+      obtain ⟨a,b,_,_,_,e,_⟩ := hj
+      exact bound _ _ _ e
+    exact ⟨⟨j,h⟩,hj⟩
+  choose f hf using ex
+  have inj : Function.Injective f := by
+    intro x y he
+    apply unique_word (hf x)
+    rw [he]
+    exact hf y
+  simpa [Word5] using Fintype.card_le_of_injective f inj
+
+set_option maxHeartbeats 1000000 in
+lemma orient {α : Type} (f : α → Fin 5) (R : α → α → Prop)
+    (step : ∀ a b, R a b → f b = f a + 1)
+    {a b c d e : α} (ab : R a b ∨ R b a) (bc : R b c ∨ R c b)
+    (cd : R c d ∨ R d c) (de : R d e ∨ R e d) (ea : R e a ∨ R a e) :
+    ∃ x y z u v, R x y ∧ R y z ∧ R z u ∧ R u v ∧ R v x := by
+  by_cases h : R a b ∧ R b c ∧ R c d ∧ R d e ∧ R e a
+  · exact ⟨_,_,_,_,_,h⟩
+  by_cases k : R a e ∧ R e d ∧ R d c ∧ R c b ∧ R b a
+  · exact ⟨_,_,_,_,_,k⟩
+  exfalso
+  grind (splits := 30) only
+
+lemma spell {n : Nat} {E : WireEdge n → Prop} (a b c d e : Fin n)
+    (h : E (0,a,b,c) ∧ E (1,b,c,d) ∧ E (2,c,d,e) ∧ E (3,d,e,a) ∧ E (4,e,a,b)) :
+    ∃ x : Word5 n, ∀ t ∈ turn x, E t := by
+  refine ⟨![a,b,c,d,e], ?_⟩
+  simp only [turn, List.map_cons, List.map_nil, List.forall_mem_cons,
+    List.not_mem_nil, false_implies, implies_true, and_true]
+  exact h
+
+lemma host : hostExact := by
+  intro n E
   constructor
-  · rintro ⟨⟨x,y⟩,he,hg⟩
-    split at hg
-    · rename_i hh
-      obtain ⟨a',ha,hb⟩ := List.mem_flatMap.mp hg
-      obtain ⟨b',hb',heq⟩ := List.mem_map.mp hb
-      simp only [Prod.mk.injEq] at heq
-      rcases heq with ⟨rfl,rfl,rfl,rfl⟩
-      exact ⟨(edge.mp he).1,(edge.mp he).2,hh.1,hh.2,ha,hb'⟩
-    · contradiction
-  · rintro ⟨hu,hv,h1,h2,ha,hb⟩
-    refine ⟨(u,v),edge.mpr ⟨hu,hv⟩,?_⟩
-    rw [if_pos (show (G u).length < k ∧ (G v).length < k from ⟨h1,h2⟩)]
-    exact List.mem_flatMap.mpr ⟨a,ha,List.mem_map.mpr ⟨b,hb,rfl⟩⟩
+  · rintro ⟨x,y,z,u,v,_,xy,yz,zu,uv,vx⟩
+    obtain ⟨⟨i,a,b'⟩,⟨j,b,c'⟩,⟨k,c,d'⟩,⟨l,d,e'⟩,⟨m,e,a'⟩,
+      ⟨rfl,rfl,h₀⟩,⟨rfl,rfl,h₁⟩,⟨rfl,rfl,h₂⟩,⟨rfl,rfl,h₃⟩,_,ha,h₄⟩ :=
+      orient Prod.fst (step5 E) (fun _ _ h => h.1) xy yz zu uv vx
+    dsimp only at ha h₀ h₁ h₂ h₃ h₄
+    subst a'
+    fin_cases i
+    · exact spell _ _ _ _ _ ⟨h₀,h₁,h₂,h₃,h₄⟩
+    · exact spell _ _ _ _ _ ⟨h₄,h₀,h₁,h₂,h₃⟩
+    · exact spell _ _ _ _ _ ⟨h₃,h₄,h₀,h₁,h₂⟩
+    · exact spell _ _ _ _ _ ⟨h₂,h₃,h₄,h₀,h₁⟩
+    · exact spell _ _ _ _ _ ⟨h₁,h₂,h₃,h₄,h₀⟩
+  · rintro ⟨x,h⟩
+    have H (i : Fin 5) := h _ (tile_mem x i)
+    refine ⟨(0,x 0,x 1),(1,x 1,x 2),(2,x 2,x 3),(3,x 3,x 4),(4,x 4,x 0),?_,
+      .inl ⟨rfl,rfl,H 0⟩,.inl ⟨rfl,rfl,H 1⟩,.inl ⟨rfl,rfl,H 2⟩,
+      .inl ⟨rfl,rfl,H 3⟩,.inl ⟨rfl,rfl,H 4⟩⟩
+    apply List.Nodup.of_map Prod.fst
+    exact (by decide : ([0,1,2,3,4] : List (Fin 5)).Nodup)
 
-private theorem middle : h ∈ short G k a b ↔ h ∈ G a ∧ h ∈ G b ∧ (G h).length < k := by
-  simp [short,via,and_comm,and_left_comm]
+variable {V : List Nat} {G : Graph} {k : Nat}
 
-private theorem wedge (s : simple V G) :
-    (a,h,b) ∈ wedges V G k ↔ h ∈ short G k a b := by
-  have adj := s.2.2.2
-  rw [middle,wedges,List.mem_flatMap]
+lemma flip (s : simple V G) {a b : Nat} (h : b ∈ G a) : a ∈ G b :=
+  (s.2.2.2 _ _ h).2
+
+lemma clique (s : simple V G) : completeFive G ↔ cycleFive G := by
   constructor
-  · rintro ⟨⟨x,y⟩,he,hg⟩
-    split at hg
-    · rename_i hh
-      obtain ⟨b',hb',heq⟩ := List.mem_map.mp hg
-      simp only [Prod.mk.injEq] at heq
-      rcases heq with ⟨rfl,rfl,rfl⟩
-      exact ⟨(adj _ _ (edge.mp he).2).2,(adj _ _ hb').2,hh⟩
-    · contradiction
-  · rintro ⟨ha,hb,hl⟩
-    have ha' := (adj _ _ ha).2
-    refine ⟨(h,a),edge.mpr ⟨(adj _ _ ha').1,ha'⟩,?_⟩
-    rw [if_pos hl]
-    exact List.mem_map.mpr ⟨b,(adj _ _ hb).2,rfl⟩
-
-private theorem three {xs : List Nat} {x i j : Nat} (nd : xs.Nodup)
-    (hx : x ∈ xs) (hi : x ≠ i) (hj : x ≠ j) :
-    ∃ z ∈ xs.take 3, z ≠ i ∧ z ≠ j := by
-  match xs with
-  | [] => contradiction
-  | [_] | [_,_] => exact ⟨x,by simpa using hx,hi,hj⟩
-  | a::b::c::xs =>
-    simp at nd
+  · rintro ⟨a,b,c,d,e,_,ab,ac,ad,ae,bc,bd,be,cd,ce,de⟩
+    refine ⟨(0,a,b),(1,b,c),(2,c,d),(3,d,e),(4,e,a),?_,
+      .inl ⟨rfl,rfl,ab,bc,ac⟩,.inl ⟨rfl,rfl,bc,cd,bd⟩,
+      .inl ⟨rfl,rfl,cd,de,ce⟩,.inl ⟨rfl,rfl,de,flip s ae,flip s ad⟩,
+      .inl ⟨by change (0 : Nat) = (4 + 1) % 5; decide,rfl,flip s ae,ab,flip s be⟩⟩
+    apply List.Nodup.of_map Prod.fst
+    exact (by decide : ([0,1,2,3,4] : List (Fin 5)).Nodup)
+  · rintro ⟨x,y,z,u,v,_,xy,yz,zu,uv,vx⟩
+    obtain ⟨⟨i,a,b'⟩,⟨j,b,c'⟩,⟨k,c,d'⟩,⟨l,d,e'⟩,⟨m,e,a'⟩,h⟩ :=
+      orient Prod.fst (arc G) (fun _ _ h => Fin.ext h.1) xy yz zu uv vx
+    simp only [arc, triple] at h
+    obtain ⟨⟨_,rfl,ab,bc,ac⟩,⟨_,rfl,_,cd,bd⟩,⟨_,rfl,_,de,ce⟩,
+      ⟨_,rfl,_,ea,da⟩,_,rfl,_,_,eb⟩ := h
+    refine ⟨a',b',c',d',e',?_,ab,ac,flip s da,flip s ea,bc,bd,flip s eb,cd,ce,de⟩
+    have ir := s.2.2.1
     simp
-    grind
+    grind only
 
-private theorem spin (p : pent G h a u v b) : pent G a u v b h := by
-  refine ⟨?_,p.2.2.1,p.2.2.2.1,p.2.2.2.2.1,p.2.2.2.2.2,p.2.1⟩
-  have := p.1
-  simp at this ⊢
-  grind
+lemma flat_bound {α β : Type} (l : List α) (f : α → List β) (m : Nat)
+    (h : ∀ a, (f a).length ≤ m) : (l.flatMap f).length ≤ l.length * m := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    simp only [List.flatMap_cons, List.length_append, List.length_cons, Nat.succ_mul]
+    exact (Nat.add_le_add (h a) ih).trans_eq (Nat.add_comm _ _)
 
-private theorem through (s : simple V G) (p : pent G h a u v b)
-    (hh : k ≤ (G h).length) : detects V G k := by
-  have adj := s.2.2.2
-  obtain ⟨nd,ha,hu,hv,hb,hhb⟩ := p
-  left
-  refine ⟨h,u,v,tall.mpr ⟨(adj _ _ ha).1,hh,(adj _ _ hv).1,hv⟩,?_⟩
-  have am : a ∈ via G u h := by simp [via,(adj _ _ hu).2,ha]
-  have bm : b ∈ via G v h := by simp [via,hb,(adj _ _ hhb).2]
-  have an : (via G u h).Nodup := (s.2.1 u).filter _
-  have bn : (via G v h).Nodup := (s.2.1 v).filter _
-  simp at nd
-  obtain ⟨c,hc,hcv,hcb⟩ := three (i := v) (j := b) an am (by grind) (by grind)
-  obtain ⟨d,hd,hdu,hdc⟩ := three (i := u) (j := c) bn bm (by grind) (by grind)
-  refine ⟨c,hc,d,hd,?_⟩
-  have cm := List.mem_of_mem_take hc
-  have dm := List.mem_of_mem_take hd
-  simp [via] at cm dm
-  have nc := s.2.2.1 c
-  have nd' := s.2.2.1 d
-  simp
-  grind
+lemma arc_size (V : List Nat) (G : Graph) :
+    (arcList V G).length ≤ 5 * V.length ^ 3 := by
+  rw [show V.length ^ 3 = V.length * (V.length * V.length) by ring]
+  unfold arcList
+  apply flat_bound
+  intro i
+  apply flat_bound
+  intro a
+  apply flat_bound
+  intro b
+  rw [List.length_map]
+  apply List.length_filter_le
 
-private theorem found (s : simple V G) (p : pent G h a u v b) : detects V G k := by
-  by_cases h0 : k ≤ (G h).length
-  · exact through s p h0
-  by_cases h1 : k ≤ (G u).length
-  · exact through s (spin (spin p)) h1
-  by_cases h2 : k ≤ (G v).length
-  · exact through s (spin (spin (spin p))) h2
-  have adj := s.2.2.2
-  obtain ⟨nd,ha,hu,hv,hb,hhb⟩ := p
-  right
-  refine ⟨a,u,v,b,path.mpr ⟨(adj _ _ hv).1,hv,by omega,by omega,(adj _ _ hu).2,hb⟩,?_⟩
-  have hm : h ∈ short G k a b := middle.mpr ⟨(adj _ _ ha).2,hhb,by omega⟩
-  have hn : (short G k a b).Nodup := ((s.2.1 a).filter _).filter _
-  simp at nd
-  obtain ⟨c,hc,hcu,hcv⟩ := three (i := u) (j := v) hn hm (by grind) (by grind)
-  refine ⟨c,hc,?_⟩
-  have cm := middle.mp (List.mem_of_mem_take hc)
-  have nc := s.2.2.1 c
-  simp
-  grind
-
-private theorem sound (s : simple V G) (p : detects V G k) :
-    ∃ h a u v b, pent G h a u v b := by
-  have adj := s.2.2.2
-  rcases p with ⟨h,u,v,ht,a,ha,b,hb,nd⟩ | ⟨a,u,v,b,ht,h,hh,nd⟩
-  · have am := List.mem_of_mem_take ha
-    have bm := List.mem_of_mem_take hb
-    simp [via] at am bm
-    exact ⟨h,a,u,v,b,nd,am.2,(adj _ _ am.1).2,(tall.mp ht).2.2.2,bm.1,(adj _ _ bm.2).2⟩
-  · obtain ⟨_,hv,_,_,ha,hb⟩ := path.mp ht
-    obtain ⟨hm,hn,_⟩ := middle.mp (List.mem_of_mem_take hh)
-    exact ⟨h,a,u,v,b,nd,(adj _ _ hm).2,(adj _ _ ha).2,hv,hb,hn⟩
-
-private theorem upper : upperBound := by
-  intro V G k s _
-  dsimp only
-  refine ⟨?_,?_,?_,fun _ _ _ => wedge s, sound s,?_⟩
-  · unfold high
-    have bound := degBound V G k
-    apply Nat.le_trans (Nat.mul_le_mul_right k (rowBound _ _ (edges V G).length ?_))
-    · rw [Nat.mul_right_comm]
-      exact Nat.mul_le_mul_right _ bound
-    · intro h
-      simp
-  · unfold wedges
-    apply rowBound
-    intro e
-    split
-    · rw [List.length_map]
-      omega
-    · simp
-  · unfold low
-    apply rowBound
-    intro e
-    split
-    · rename_i h
-      apply Nat.le_trans (rowBound _ _ (G e.2).length ?_)
-      · exact Nat.mul_le_mul (Nat.le_of_lt h.1) (Nat.le_of_lt h.2)
-      · intro a
-        simp
-    · simp
-  · rintro ⟨h,a,u,v,b,hp⟩
-    exact found s hp
-
-private theorem listed (s : simple V G) (x y : Vertex) :
+lemma arc_mem (s : simple V G) (x y : Vertex) :
     (x,y) ∈ arcList V G ↔ arc G x y := by
   rcases x with ⟨i,a,b⟩
   rcases y with ⟨j,d,c⟩
-  simp only [arcList,List.mem_flatMap,List.mem_map,List.mem_filter,decide_eq_true_eq]
-  constructor
-  · rintro ⟨k,_,a',_,b',_,c',⟨_,h⟩,e⟩
-    simp only [Prod.mk.injEq] at e
-    rcases e with ⟨⟨rfl,rfl,rfl⟩,rfl,rfl,rfl⟩
-    exact ⟨rfl,rfl,h⟩
-  · rintro ⟨e,eq,hb,hc,ha⟩
-    change b = d at eq
-    subst d
-    have mem : i ∈ ([0,1,2,3,4] : List (Fin 5)) := by
-      rcases i with ⟨i,hi⟩
-      have : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by omega
-      simp only [List.mem_cons,List.not_mem_nil,or_false]
-      rcases this with rfl|rfl|rfl|rfl|rfl
-      · exact Or.inl rfl
-      · exact Or.inr (.inl rfl)
-      · exact Or.inr (.inr (.inl rfl))
-      · exact Or.inr (.inr (.inr (.inl rfl)))
-      · exact Or.inr (.inr (.inr (.inr rfl)))
-    have hv := s.2.2.2
-    exact ⟨i,mem,a,(hv _ _ hb).1,b,(hv _ _ hc).1,c,⟨(hv _ _ (hv _ _ hc).2).1,hb,hc,ha⟩,
-      Prod.ext rfl (Prod.ext (Fin.ext e.symm) rfl)⟩
-
-private theorem size (V : List Nat) (G : Graph) : (arcList V G).length ≤ 5*V.length^3 := by
   unfold arcList
-  apply Nat.le_trans (rowBound _ _ (V.length*(V.length*V.length)) ?_)
-  · simp [Nat.pow_succ,Nat.mul_assoc]
-  intro i
-  apply rowBound
-  intro a
-  apply rowBound
-  intro b
-  rw [List.length_map]
-  exact List.length_filter_le _ _
-
-private def forward (G : Graph) (x y z u v : Vertex) :=
-  arc G x y ∧ arc G y z ∧ arc G z u ∧ arc G u v ∧ arc G v x
-
-private theorem directions (a b c d e : Fin 5)
-    (h : b.val = (a.val+1)%5)
-    (g : c.val = (b.val+1)%5 ∨ b.val = (c.val+1)%5)
-    (k : d.val = (c.val+1)%5 ∨ c.val = (d.val+1)%5)
-    (j : e.val = (d.val+1)%5 ∨ d.val = (e.val+1)%5)
-    (l : a.val = (e.val+1)%5 ∨ e.val = (a.val+1)%5) :
-    b.val ≠ (c.val+1)%5 ∧ c.val ≠ (d.val+1)%5 ∧
-    d.val ≠ (e.val+1)%5 ∧ e.val ≠ (a.val+1)%5 := by omega
-
-private theorem clockwise {x y z u v : Vertex} (h : arc G x y)
-    (g : link G y z) (k : link G z u) (j : link G u v) (l : link G v x) :
-    forward G x y z u v := by
-  obtain ⟨ng,nk,nj,nl⟩ := directions x.1 y.1 z.1 u.1 v.1 h.1
-    (g.imp And.left And.left) (k.imp And.left And.left) (j.imp And.left And.left)
-    (l.imp And.left And.left)
-  exact ⟨h,g.resolve_right (fun p => ng p.1),k.resolve_right (fun p => nk p.1),
-    j.resolve_right (fun p => nj p.1),l.resolve_right (fun p => nl p.1)⟩
-
-private theorem clique (s : simple V G) {x y z u v : Vertex}
-    (h : forward G x y z u v) : completeFive G := by
-  rcases x with ⟨i,a,a'⟩
-  rcases y with ⟨j,b,b'⟩
-  rcases z with ⟨k,c,c'⟩
-  rcases u with ⟨l,d,d'⟩
-  rcases v with ⟨m,e,e'⟩
-  simp only [forward,arc,triple] at h
-  rcases h with ⟨⟨_,rfl,ab,_,ac⟩,⟨_,rfl,bc,_,bd⟩,⟨_,rfl,cd,_,ce⟩,
-    ⟨_,rfl,de,_,da⟩,⟨_,rfl,ea,_,eb⟩⟩
-  have rev := s.2.2.2
-  have neq (p q : Nat) (hp : q ∈ G p) : p ≠ q := by
-    rintro rfl
-    exact s.2.2.1 _ hp
-  refine ⟨_,_,_,_,_,?_,ab,ac,(rev _ _ da).2,(rev _ _ ea).2,bc,bd,(rev _ _ eb).2,cd,ce,de⟩
-  simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,List.nodup_nil]
-  grind
-
-private theorem reduction (s : simple V G) : completeFive G ↔ cycleFive G := by
+  rw [List.mem_flatMap]
+  simp only [List.mem_flatMap, List.mem_map, List.mem_filter, decide_eq_true_eq,
+    Prod.mk.injEq, arc, triple]
   constructor
-  · rintro ⟨a,b,c,d,e,_,ab,ac,ad,ae,bc,bd,be,cd,ce,de⟩
-    have rev := s.2.2.2
-    refine ⟨(0,a,b),(1,b,c),(2,c,d),(3,d,e),(4,e,a),?_,
-      .inl ⟨rfl,rfl,ab,bc,ac⟩,.inl ⟨rfl,rfl,bc,cd,bd⟩,.inl ⟨rfl,rfl,cd,de,ce⟩,
-      .inl ⟨rfl,rfl,de,(rev _ _ ae).2,(rev _ _ ad).2⟩,
-      .inl ⟨(show (0:Nat) = (4+1)%5 by decide),rfl,(rev _ _ ae).2,ab,(rev _ _ be).2⟩⟩
+  · rintro ⟨_,_,_,_,_,_,_,⟨_,p⟩,⟨rfl,rfl,rfl⟩,rfl,rfl,rfl⟩
+    exact ⟨rfl,rfl,p⟩
+  · rintro ⟨eq,rfl,ab,bc,ac⟩
+    have mem := s.2.2.2
+    exact ⟨i, by fin_cases i <;> simp, a,(mem _ _ ab).1,b,(mem _ _ bc).1,
+      c,⟨(mem _ _ (flip s bc)).1,ab,bc,ac⟩,⟨rfl,rfl,rfl⟩,Fin.ext eq.symm,rfl,rfl⟩
+
+lemma high_count (V : List Nat) (G : Graph) (k : Nat) :
+    (V.filter fun h => decide (k ≤ (G h).length)).length * k ≤ (edges V G).length := by
+  unfold edges
+  induction V with
+  | nil => simp
+  | cons a l ih =>
+    rw [List.filter_cons, List.flatMap_cons, List.length_append, List.length_map]
+    split <;> simp_all only [decide_eq_true_eq, List.length_cons, Nat.succ_mul] <;> omega
+
+lemma high_size (V : List Nat) (G : Graph) (k : Nat) :
+    (high V G k).length * k ≤ (edges V G).length * (edges V G).length := by
+  let L := V.filter fun h => decide (k ≤ (G h).length)
+  have h : (high V G k).length ≤ L.length * (edges V G).length :=
+    flat_bound L _ _ fun _ => by simp
+  apply (Nat.mul_le_mul_right k h).trans
+  rw [Nat.mul_right_comm]
+  exact Nat.mul_le_mul_right _ (high_count V G k)
+
+lemma wedge_size (V : List Nat) (G : Graph) (k : Nat) :
+    (wedges V G k).length ≤ (edges V G).length * k := by
+  unfold wedges
+  apply flat_bound
+  intro e
+  split
+  · rw [List.length_map]
+    omega
+  · simp
+
+lemma low_size (V : List Nat) (G : Graph) (k : Nat) :
+    (low V G k).length ≤ (edges V G).length * (k*k) := by
+  unfold low
+  apply flat_bound
+  intro e
+  split
+  · apply le_trans _ (Nat.mul_le_mul (show (G e.1).length ≤ k by omega)
+      (show (G e.2).length ≤ k by omega))
+    apply flat_bound
     simp
-  · rintro ⟨x,y,z,u,v,_,h,g,k,j,l⟩
-    rcases h with h|h
-    · exact clique s (clockwise h g k j l)
-    · exact clique s (clockwise h (Or.symm l) (Or.symm j) (Or.symm k) (Or.symm g))
+  · simp
 
-variable {n : Nat} {C : Nat → Gate n} {x y : Word5 n}
-private theorem memTurn (x : Word5 n) (i : Fin 5) : tile x i ∈ turn x := by
-  apply List.mem_map.mpr
-  refine ⟨i,?_,rfl⟩
-  revert i
-  decide
+lemma edge_mem (s : simple V G) (u v : Nat) :
+    (u,v) ∈ edges V G ↔ v ∈ G u := by
+  simp [edges]
+  exact fun h => (s.2.2.2 _ _ h).1
 
-private theorem turnNodup (x : Word5 n) : (turn x).Nodup := by
-  apply List.Nodup.map
-  · intro a b h
-    exact congrArg Prod.fst h
-  · decide
+lemma wedge_mem (s : simple V G) (a h b : Nat) :
+    (a,h,b) ∈ wedges V G k ↔ h ∈ short G k a b := by
+  simp only [wedges, List.mem_flatMap, Prod.exists, edge_mem s, short, via,
+    List.mem_filter, decide_eq_true_eq]
+  have sym := @flip V G s
+  simp
+  grind only
 
-private theorem equalAway (x y : Word5 n) (d : List (WireEdge n))
-    (small : d.length ≤ 2) (cover : turn x ⊆ d ++ turn y) : x = y := by
-  have matchAt (i : Fin 5) (m : tile x i ∈ turn y) :
-      x i = y i ∧ x (i+1) = y (i+1) ∧ x (i+2) = y (i+2) := by
-    obtain ⟨j,_,e⟩ := List.mem_map.mp m
-    simp only [tile,Prod.mk.injEq] at e
-    rcases e with ⟨rfl,a,b,c⟩
-    exact ⟨a.symm,b.symm,c.symm⟩
-  funext i
-  by_contra bad
-  have step (j : Fin 5) (h : j = i ∨ j+1 = i ∨ j+2 = i) : tile x j ∈ d := by
-    rcases List.mem_append.mp (cover (memTurn x j)) with q|q
-    · exact q
-    obtain ⟨a,b,c⟩ := matchAt j q
-    exfalso
-    rcases h with rfl|rfl|rfl
-    · exact bad a
-    · exact bad b
-    · exact bad c
-  have cyc : ∀ j : Fin 5, j+4+1 = j ∧ j+3+2 = j ∧
-      j ≠ j+4 ∧ j ≠ j+3 ∧ j+4 ≠ j+3 := by decide
-  obtain ⟨p,q,u,v,w⟩ := cyc i
-  have nd : [tile x i,tile x (i+4),tile x (i+3)].Nodup := by
-    simp [tile,u,v,w]
-  have sub : [tile x i,tile x (i+4),tile x (i+3)] ⊆ d := by
-    intro e he
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at he
-    rcases he with rfl|rfl|rfl
-    · exact step _ (.inl rfl)
-    · exact step _ (.inr (.inl p))
-    · exact step _ (.inr (.inr q))
-  have : 3 ≤ d.length := nd.length_le_of_subset sub
+lemma low_mem (s : simple V G) (a u v b : Nat) :
+    (a,u,v,b) ∈ low V G k ↔ v ∈ G u ∧ (G u).length < k ∧ (G v).length < k ∧
+      a ∈ G u ∧ b ∈ G v := by
+  simp only [low, List.mem_flatMap, Prod.exists, edge_mem s]
+  simp
+  grind only
+
+lemma high_mem (s : simple V G) (hk : 0 < k) (h u v : Nat) :
+    (h,u,v) ∈ high V G k ↔ k ≤ (G h).length ∧ v ∈ G u := by
+  have hv : k ≤ (G h).length → h ∈ V := by
+    intro he
+    obtain ⟨x,hx⟩ := List.exists_mem_of_length_pos (lt_of_lt_of_le hk he)
+    exact (s.2.2.2 _ _ hx).1
+  simp [high,edge_mem s]
+  grind only
+
+lemma pick {l : List Nat} (nd : l.Nodup) {x p q : Nat} (hx : x ∈ l)
+    (hp : x ≠ p) (hq : x ≠ q) :
+    ∃ y ∈ l.take 3, y ≠ p ∧ y ≠ q := by
+  by_cases h : l.length ≤ 3
+  · rw [List.take_of_length_le h]
+    exact ⟨x,hx,hp,hq⟩
+  by_contra! fail
+  have sub : l.take 3 ⊆ [p,q] := by
+    intro y hy
+    simp
+    grind only
+  have hnd := nd.sublist (List.take_sublist 3 l)
+  have he := (List.subperm_of_subset hnd sub).length_le
+  simp at he
   omega
 
-private def usable (C : Nat → Gate n) (g : Nat) (d : List (WireEdge n)) :=
-  ∀ s, Trace5 C g s → ∃ z : Word5 n, turn z ⊆ s ++ d
+lemma rotate {h a u v b : Nat} (p : pent G h a u v b) :
+    pent G a u v b h := by
+  obtain ⟨nd,ha,au,uv,vb,bh⟩ := p
+  refine ⟨?_,au,uv,vb,bh,ha⟩
+  simp at nd ⊢
+  grind only
 
-private def charged (C : Nat → Gate n) (x : Word5 n) (g : Nat) :=
-  ∃ a b l r d, C g = .both a b ∧ Trace5 C a l ∧ Trace5 C b r ∧
-    l.length ≤ 2 ∧ r.length ≤ 2 ∧ d.length ≤ 2 ∧
-    (l ++ r ++ d).Perm (turn x) ∧ usable C g d
+lemma detect_high (s : simple V G) (hk : 0 < k) {h a u v b : Nat}
+    (p : pent G h a u v b) (hh : k ≤ (G h).length) : detects V G k := by
+  obtain ⟨nd,ha,au,uv,vb,bh⟩ := p
+  simp at nd
+  have ir := s.2.2.1
+  have ndv (i : Nat) : (via G i h).Nodup := (s.2.1 i).filter _
+  have ma : a ∈ via G u h := List.mem_filter.mpr ⟨flip s au, decide_eq_true ha⟩
+  have mb : b ∈ via G v h := List.mem_filter.mpr ⟨vb, decide_eq_true (flip s bh)⟩
+  obtain ⟨c,hc,cv,cb⟩ := pick (ndv u) ma (show a ≠ v by grind only)
+    (show a ≠ b by grind only)
+  obtain ⟨d,hd,du,dc⟩ := pick (ndv v) mb (show b ≠ u by grind only) (Ne.symm cb)
+  refine .inl ⟨h,u,v,(high_mem s hk _ _ _).mpr ⟨hh,uv⟩,c,hc,d,hd,?_⟩
+  have mc := List.mem_of_mem_take hc
+  have md := List.mem_of_mem_take hd
+  simp [via] at mc md
+  simp
+  grind only
 
-private theorem findGate {g : Nat} {s : List (WireEdge n)} (t : Trace5 C g s)
-    (wide : 3 ≤ s.length) (d : List (WireEdge n)) (all : (s ++ d).Perm (turn x))
-    (ok : usable C g d) : ∃ i, charged C x i := by
-  induction t generalizing d with
-  | leaf => simp at wide
-  | unit => simp at wide
-  | left eq _ ih =>
-    exact ih wide d all (fun _ q => ok _ (.left eq q))
-  | right eq _ ih =>
-    exact ih wide d all (fun _ q => ok _ (.right eq q))
-  | @join g a b l r eq tl tr il ir =>
-    by_cases wl : 3 ≤ l.length
-    · apply il wl (r ++ d)
-      · rwa [← List.append_assoc]
-      intro t ht
-      rw [← List.append_assoc]
-      exact ok _ (.join eq ht tr)
-    by_cases wr : 3 ≤ r.length
-    · apply ir wr (l ++ d)
-      · rw [← List.append_assoc]
-        exact ((List.perm_append_comm).append_right d).trans all
-      intro t ht
-      obtain ⟨z,hz⟩ := ok _ (.join eq tl ht)
-      rw [← List.append_assoc]
-      exact ⟨z,fun _ m => ((List.perm_append_comm).append_right d).subset (hz m)⟩
-    have ne := all.length_eq
-    rw [List.length_append] at ne
-    have five : (turn x).length = 5 := rfl
-    exact ⟨g,a,b,l,r,d,eq,tl,tr,by omega,by omega,by omega,all,ok⟩
+lemma detect_low (s : simple V G) {h a u v b : Nat}
+    (p : pent G h a u v b) (hh : (G h).length < k) (hu : (G u).length < k)
+    (hv : (G v).length < k) : detects V G k := by
+  obtain ⟨nd,ha,au,uv,vb,bh⟩ := p
+  simp at nd
+  have ir := s.2.2.1
+  have ns : (short G k a b).Nodup := ((s.2.1 a).filter _).filter _
+  have mh : h ∈ short G k a b := by simp [short,via,flip s ha,bh,hh]
+  obtain ⟨c,hc,cu,cv⟩ := pick ns mh (show h ≠ u by grind only)
+    (show h ≠ v by grind only)
+  refine .inr ⟨a,u,v,b,(low_mem s _ _ _ _).mpr ⟨uv,hu,hv,flip s au,vb⟩,c,hc,?_⟩
+  have mc := List.mem_of_mem_take hc
+  simp [short,via] at mc
+  simp
+  grind only
 
-private theorem sameGate {g : Nat} (hx : charged C x g) (hy : charged C y g) :
-    x = y := by
-  obtain ⟨a,b,l,r,d,eq,tl,tr,_,_,sd,px,ok⟩ := hx
-  obtain ⟨a',b',l',r',d',eq',tl',tr',sl',sr',_,py,_⟩ := hy
-  rw [eq] at eq'
-  obtain ⟨rfl,rfl⟩ := Gate.both.inj eq'
-  obtain ⟨z,hz⟩ := ok _ (.join eq tl' tr)
-  have ex : z = x := by
-    apply equalAway z x l' sl'
-    intro e he
-    have m := hz he
-    simp only [List.mem_append] at m ⊢
-    rcases m with (m|m)|m
-    · exact .inl m
-    · exact .inr (px.subset (by simp [m]))
-    · exact .inr (px.subset (by simp [m]))
-  subst z
-  obtain ⟨z,hz'⟩ := ok _ (.join eq tl tr')
-  have ex : z = x := by
-    apply equalAway z x r' sr'
-    intro e he
-    have m := hz' he
-    simp only [List.mem_append] at m ⊢
-    rcases m with (m|m)|m
-    · exact .inr (px.subset (by simp [m]))
-    · exact .inl m
-    · exact .inr (px.subset (by simp [m]))
-  subst z
-  have nd := (List.nodup_append.mp (List.nodup_append.mp
-    (px.symm.nodup (turnNodup x))).1).2.2
-  apply equalAway x y d sd
-  intro e he
-  have h := hz he
-  have j := hz' he
-  simp only [List.mem_append] at h j ⊢
-  rcases h with (h|h)|h
-  · exact .inr (py.subset (by simp [h]))
-  · rcases j with (j|j)|j
-    · exact False.elim (nd e j e h rfl)
-    · exact .inr (py.subset (by simp [j]))
-    · exact .inl j
-  · exact .inl h
-
-private theorem lower : circuitBound := by
-  intro n k out C gates sound full
-  have claim (x : Word5 n) : ∃ g : Fin k, charged C x g.val := by
-    obtain ⟨s,t,p⟩ := full x
-    have w : 3 ≤ s.length := by rw [p.length_eq]; exact (by decide : 3 ≤ 5)
-    obtain ⟨g,hg⟩ := findGate t w [] (by simpa using p)
-      (by intro s t; simpa using sound s t)
-    have bound : g < k := by
-      obtain ⟨a,b,_,_,_,e,_⟩ := hg
-      exact gates g a b e
-    exact ⟨⟨g,bound⟩,hg⟩
-  choose f hf using claim
-  have inj : Function.Injective f := by
-    intro x y he
-    apply sameGate (hf x)
-    rw [he]
-    exact hf y
-  simpa [Word5,Fintype.card_pi_const] using Fintype.card_le_of_injective f inj
-
-private theorem nextVal {i j : Fin 5} (e : j = i + 1) :
-    j.val = (i.val + 1) % 5 := by rw [e]; rfl
-
-private theorem turnForward {E : WireEdge n → Prop} {a b c d e : Node5 n}
-    (p : step5 E a b) (q : edge5 E b c) (r : edge5 E c d)
-    (s : edge5 E d e) (t : edge5 E e a) :
-    ∃ x : Word5 n, ∀ z ∈ turn x, E z := by
-  obtain ⟨nq,nr,ns,nt⟩ := directions a.1 b.1 c.1 d.1 e.1 (nextVal p.1)
-    (q.imp (fun h => nextVal h.1) (fun h => nextVal h.1))
-    (r.imp (fun h => nextVal h.1) (fun h => nextVal h.1))
-    (s.imp (fun h => nextVal h.1) (fun h => nextVal h.1))
-    (t.imp (fun h => nextVal h.1) (fun h => nextVal h.1))
-  have qq := q.resolve_right (fun h => nq (nextVal h.1))
-  have rr := r.resolve_right (fun h => nr (nextVal h.1))
-  have ss := s.resolve_right (fun h => ns (nextVal h.1))
-  have tt := t.resolve_right (fun h => nt (nextVal h.1))
-  rcases a with ⟨i,u,u'⟩
-  rcases b with ⟨j,v,v'⟩
-  rcases c with ⟨k,w,w'⟩
-  rcases d with ⟨l,y,y'⟩
-  rcases e with ⟨m,z,z'⟩
-  clear q r s t nq nr ns nt
-  simp only [step5] at p qq rr ss tt
-  rcases p with ⟨rfl,rfl,P⟩
-  rcases qq with ⟨rfl,rfl,Q⟩
-  rcases rr with ⟨rfl,rfl,R⟩
-  rcases ss with ⟨rfl,rfl,S⟩
-  rcases tt with ⟨_,rfl,T⟩
-  let x : Word5 n := fun h =>
-    if h = i then z' else if h = i+1 then u' else if h = i+1+1 then v'
-    else if h = i+1+1+1 then w' else y'
-  have distinct : ∀ h : Fin 5, h+1 ≠ h ∧ h+1+1 ≠ h ∧ h+1+1+1 ≠ h ∧
-      h+1+1+1+1 ≠ h ∧ h+1+1+1+1+1 = h ∧ h+2 = h+1+1 := by decide
-  have H (h : Fin 5) : h = i ∨ h = i+1 ∨ h = i+1+1 ∨ h = i+1+1+1 ∨ h = i+1+1+1+1 :=
-    (by decide : ∀ a b : Fin 5, a = b ∨ a = b+1 ∨ a = b+1+1 ∨
-      a = b+1+1+1 ∨ a = b+1+1+1+1) h i
-  have X : x i = z' ∧ x (i+1) = u' ∧ x (i+1+1) = v' ∧
-      x (i+1+1+1) = w' ∧ x (i+1+1+1+1) = y' := by
-    simp only [x]
-    have := distinct i
-    have := distinct (i+1)
-    have := distinct (i+1+1)
-    have := distinct (i+1+1+1)
-    grind
-  obtain ⟨x₀,x₁,x₂,x₃,x₄⟩ := X
-  refine ⟨x,?_⟩
-  intro t ht
-  obtain ⟨j,_,rfl⟩ := List.mem_map.mp ht
-  unfold tile
-  rw [(distinct j).2.2.2.2.2]
-  rcases H j with rfl|rfl|rfl|rfl|rfl
-  · rwa [x₀,x₁,x₂]
-  · rwa [x₁,x₂,x₃]
-  · rwa [x₂,x₃,x₄]
-  · rwa [x₃,x₄,(distinct i).2.2.2.2.1,x₀]
-  · rwa [x₄,(distinct i).2.2.2.2.1,x₀,x₁]
-
-private theorem host : hostExact := by
-  intro n E
+lemma detect_iff (s : simple V G) (hk : 0 < k) :
+    detects V G k ↔ ∃ h a u v b, pent G h a u v b := by
   constructor
-  · rintro ⟨a,b,c,d,e,_,p,q,r,s,t⟩
-    rcases p with p|p
-    · exact turnForward p q r s t
-    · exact turnForward p (Or.symm t) (Or.symm s) (Or.symm r) (Or.symm q)
-  · rintro ⟨x,h⟩
-    let node : Fin 5 → Node5 n := fun i => (i,x i,x (i+1))
-    have step (i : Fin 5) : edge5 E (node i) (node (i+1)) := by
-      have hh := h _ (memTurn x i)
-      unfold tile at hh
-      rw [(by decide : ∀ j : Fin 5, j+2 = j+1+1) i] at hh
-      exact .inl ⟨rfl,rfl,hh⟩
-    exact ⟨node 0,node 1,node 2,node 3,node 4,by simp [node],
-      step 0,step 1,step 2,step 3,step 4⟩
+  · rintro (⟨h,u,v,e,a,ha,b,hb,nd⟩ | ⟨a,u,v,b,e,h,hh,nd⟩)
+    · have ma := List.mem_of_mem_take ha
+      have mb := List.mem_of_mem_take hb
+      simp [via] at ma mb
+      exact ⟨h,a,u,v,b,nd,ma.2,flip s ma.1,((high_mem s hk _ _ _).mp e).2,
+        mb.1,flip s mb.2⟩
+    · obtain ⟨uv,_,_,au,vb⟩ := (low_mem s _ _ _ _).mp e
+      have mh := List.mem_of_mem_take hh
+      simp only [short,via,List.mem_filter,decide_eq_true_eq] at mh
+      exact ⟨h,a,u,v,b,nd,flip s mh.1.1,flip s au,uv,vb,mh.1.2⟩
+  · rintro ⟨h,a,u,v,b,p⟩
+    rcases lt_or_ge (G h).length k with hh | hh
+    · rcases lt_or_ge (G u).length k with hu | hu
+      · rcases lt_or_ge (G v).length k with hv | hv
+        · exact detect_low s p hh hu hv
+        · exact detect_high s hk (rotate (rotate (rotate p))) hv
+      · exact detect_high s hk (rotate (rotate p)) hu
+    · exact detect_high s hk p hh
 
-end OMA.S_mo_49356
-open OMA.S_mo_49356
+lemma detector : detectorAndReduction := by
+  constructor
+  · intro V G k s hk
+    exact ⟨high_size V G k, wedge_size V G k, low_size V G k, wedge_mem s,
+      detect_iff s hk⟩
+  · intro V G s
+    exact ⟨arc_size V G, arc_mem s, clique s⟩
 
-theorem OMA.solution : type_of% @OMA.S_mo_49356.main := by
-  exact ⟨⟨upper,fun V G s => ⟨size V G,listed s,reduction s⟩⟩,host,lower⟩
+end FiveProof
+
+theorem OMA.solution : type_of% @OMA.S_mo_49356.main :=
+  ⟨FiveProof.detector, FiveProof.host, FiveProof.circuit⟩

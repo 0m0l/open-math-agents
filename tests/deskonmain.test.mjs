@@ -3,7 +3,7 @@
 // Run: node --experimental-strip-types --no-warnings --test tests/deskonmain.test.mjs   (Node 22.13+)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pickOffMain, forgetOnMain, knownOnMain, DeskUnknown } from "../lib/deskonmain.ts";
+import { pickOffMain, drawer as deskDrawer, forgetOnMain, knownOnMain, DeskUnknown } from "../lib/deskonmain.ts";
 
 // draws the candidates in order, skipping those in skip (the desk's weighted choice, made deterministic)
 const drawer = (ids) => (skip) => { const id = ids.find((x) => !skip.has(x)); return id ? { id } : null; };
@@ -162,4 +162,105 @@ test("strict: the extra batches (after holds) never hand out unchecked: index ou
   let n = 0;
   const flaky = async (xs) => (++n <= 3 ? new Set(xs) : null);
   await assert.rejects(pickOffMain(drawer(many), index([]), 24, 3, flaky, undefined, undefined, true), unknown("holds"));
+});
+
+const none = new Set();
+const drain = (d) => { const out = []; for (let c; (c = d(none)); ) out.push(c.id); return out; };
+const list = (...ids) => ids.map((id) => ({ id }));
+
+test("drawer: every candidate once, the least crowded first, those with a pull request waiting after the others as crowded", () => {
+  const crowd = new Map([["b", 1], ["c", 1], ["d", 3]]);
+  for (let i = 0; i < 50; i++) {
+    const got = drain(deskDrawer(list("d", "c", "b", "a", "e"), crowd, () => 1, new Map([["a", {}], ["b", {}]])));
+    assert.deepEqual(got, ["e", "a", "c", "b", "d"]);   // crowd 0: e, then a (waiting); crowd 1: c, then b; crowd 3: d
+  }
+  assert.deepEqual(drain(deskDrawer([], crowd, () => 1)), []);
+});
+
+test("drawer: skips what is in skip, and gives nothing twice", () => {
+  for (let i = 0; i < 50; i++) {
+    const d = deskDrawer(list("a", "b", "c"), new Map(), () => 1), skip = new Set(["b"]);
+    assert.deepEqual([d(skip).id, d(skip).id].sort(), ["a", "c"]);
+    assert.equal(d(skip), null);
+    assert.equal(d(skip), null);
+  }
+});
+
+test("drawer: equals are drawn in proportion to their weight (at least 1), the second draw among those left", () => {
+  const w = { a: 6, b: 3, c: 0 }, n = 40_000, first = { a: 0, b: 0, c: 0 };
+  let bAfterA = 0;
+  for (let i = 0; i < n; i++) {
+    const d = deskDrawer(list("a", "b", "c"), new Map(), (x) => w[x.id]);
+    const x = d(none).id;
+    first[x]++;
+    if (x === "a" && d(none).id === "b") bAfterA++;
+  }
+  for (const [id, share] of [["a", 0.6], ["b", 0.3], ["c", 0.1]]) assert.ok(Math.abs(first[id] / n - share) < 0.02, `${id}: ${first[id] / n}`);
+  assert.ok(Math.abs(bAfterA / first.a - 0.75) < 0.02, `b after a: ${bAfterA / first.a}`);
+});
+
+test("drawer: 300 draws among 60,000 candidates look each candidate up once", () => {
+  let looked = 0;
+  const crowd = { get: (id) => { looked++; return id === "x0" ? 1 : undefined; } };
+  const d = deskDrawer(Array.from({ length: 60_000 }, (_, i) => ({ id: `x${i}` })), crowd, () => 1);
+  const seen = new Set();
+  for (let i = 0; i < 300; i++) seen.add(d(seen).id);
+  assert.equal(seen.size, 300);
+  assert.equal(looked, 60_000);
+});
+
+// lib/norepeat.ts (23 Dec 2026, owner's call): the desk's choice puts last what this handle released in the last 7 days
+// (rank 2) and, before those, what many handed back without progress (rank 1); nothing is removed.
+const { noRepeatRank, lowestRank, noRepeatOn, idSet } = await import("../lib/norepeat.ts");
+const ids = (...xs) => xs.map((id) => ({ id }));
+const drawAll = (d) => { const out = []; const skip = new Set(); for (let c; (c = d(skip)); ) { out.push(c.id); skip.add(c.id); } return out; };
+
+test("norepeat: released last (even under every crowd), stale after the rest, crowd and pull requests as before within a rank", () => {
+  const rank = noRepeatRank({ released: new Set(["r"]), stale: new Set(["s", "s2"]) });
+  const crowd = new Map([["busy", 5], ["s2", 0], ["a", 1]]);
+  for (let i = 0; i < 20; i++) {
+    const order = drawAll(deskDrawer(ids("r", "s", "busy", "a", "s2", "free"), crowd, () => 1, new Map([["free", 1]]), rank));
+    assert.equal(order[0], "free");                  // crowd 0 with a pull request waiting: level 1, before crowd 1
+    assert.deepEqual(order.slice(1, 3), ["a", "busy"]);
+    assert.deepEqual(new Set(order.slice(3, 5)), new Set(["s", "s2"]));
+    assert.equal(order[5], "r");                       // every candidate still drawn: the released one last
+  }
+});
+
+test("norepeat: without lists (switched off, unreadable, empty) the draw is exactly as before", () => {
+  assert.equal(noRepeatRank(null), undefined);
+  assert.equal(noRepeatRank(undefined), undefined);
+  assert.equal(noRepeatRank({ released: new Set(), stale: new Set() }), undefined);
+  const crowd = new Map([["b", 1]]);
+  for (let i = 0; i < 10; i++) assert.deepEqual(drawAll(deskDrawer(ids("b", "a"), crowd, () => 1, undefined, undefined)), ["a", "b"]);
+});
+
+test("norepeat: pickOffMain hands out the next one, and the released one when it is the only one left (never nothing)", async () => {
+  forgetOnMain();
+  const rank = noRepeatRank({ released: new Set(["r1", "r2"]), stale: new Set() });
+  const p = await pickOffMain(deskDrawer(ids("r1", "f", "r2"), new Map(), () => 1, undefined, rank), index([]), 24, 3);
+  assert.equal(p.id, "f");
+  forgetOnMain();
+  const q = await pickOffMain(deskDrawer(ids("r1", "f"), new Map(), () => 1, undefined, rank), index(["f"]), 24, 3);
+  assert.equal(q.id, "r1");                         // f is on main: the released one rather than nothing_matches
+  forgetOnMain();
+  const only = await pickOffMain(deskDrawer(ids("r1", "r2"), new Map(), () => 1, undefined, rank), index([]), 24, 3);
+  assert.ok(["r1", "r2"].includes(only.id));
+});
+
+test("norepeat: lowestRank (plain picks: physics, cs files, biology, formalize) keeps the lowest rank present, all without a rank", () => {
+  const rank = noRepeatRank({ released: new Set(["r"]), stale: new Set(["s"]) });
+  assert.deepEqual(lowestRank(ids("r", "s", "a", "b"), rank).map((x) => x.id), ["a", "b"]);
+  assert.deepEqual(lowestRank(ids("r", "s"), rank).map((x) => x.id), ["s"]);
+  assert.deepEqual(lowestRank(ids("r"), rank).map((x) => x.id), ["r"]);
+  assert.deepEqual(lowestRank(ids("r", "s"), undefined).map((x) => x.id), ["r", "s"]);
+  assert.deepEqual(lowestRank([], rank), []);
+});
+
+test("norepeat: the switch is off only for \"0\"; the database's lists are read as arrays of ids only", () => {
+  for (const v of [undefined, null, "", "1", " 1 ", "yes"]) assert.equal(noRepeatOn(v), true, String(v));
+  for (const v of ["0", " 0 ", 0]) assert.equal(noRepeatOn(v), false, String(v));
+  assert.deepEqual([...idSet(["a", "", 3, "b", "a"])], ["a", "b"]);
+  assert.equal(idSet({ error: "x" }), null);
+  assert.equal(idSet(null), null);
 });

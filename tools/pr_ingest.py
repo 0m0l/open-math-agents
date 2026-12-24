@@ -209,6 +209,12 @@ def graphql(repo, query, variables, root, budget):
     if any(isinstance(e, dict) and e.get('type') == 'RATE_LIMITED' for e in reply.get('errors', [])):
         note_github(root, 'HTTP 429')
     if run.returncode or reply.get('errors'):
+        # Only the HTTP status and GitHub's own error types: never messages or response data.
+        status = re.search(r'\bHTTP (\d{3})\b', run.stderr or '')
+        kinds = sorted({e['type'] for e in reply.get('errors', []) if isinstance(e, dict)
+                        and isinstance(e.get('type'), str) and re.fullmatch(r'[A-Z_]{1,40}', e['type'])})
+        print(f"PR intake: GraphQL read failed (HTTP {status[1] if status else 'unknown'}, "
+              f"{' '.join(kinds) or 'no error type'})", flush=True)
         raise RuntimeError('PR intake GraphQL read failed')
     data = envelope.get('repository') if isinstance(envelope, dict) else None
     if not isinstance(data, dict) or str(data.get('nameWithOwner', '')).casefold() != repo.casefold():

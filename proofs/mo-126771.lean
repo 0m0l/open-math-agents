@@ -1,183 +1,138 @@
 import OMAStatements.S_mo_126771
+import Mathlib
 
-open OMA.S_mo_126771
+-- Credit: @pankajarm
 
-noncomputable def epsGen (n : ℕ) : Gen n → ℂ
-  | Gen.E _ => 0
-  | Gen.F _ => 0
-  | Gen.K _ => -1
-  | Gen.Kinv _ => -1
+namespace OMA.P126771
+open OMA.S_mo_126771 Polynomial
 
-theorem eps_exists (n : ℕ) (A : Matrix (Fin n) (Fin n) ℤ) (d : Fin n → ℕ) (q : ℂ) :
-    ∃ ε : Uq n A d q →ₐ[ℂ] ℂ, ∀ i, ε (Kel n A d q i) = -1 := by
-  let f : FreeAlgebra ℂ (Gen n) →ₐ[ℂ] ℂ := FreeAlgebra.lift ℂ (epsGen n)
-  have hf : ∀ a b, UqRel n A d q a b → f a = f b := by
-    intro a b h
-    cases h <;> simp [f, epsGen]
-  refine ⟨RingQuot.liftAlgHom ℂ ⟨f, hf⟩, ?_⟩
-  intro i
-  simp [Kel, f, epsGen]
+noncomputable def gens (n : ℕ) : Gen n → ℂ
+  | .E _ => 0
+  | .F _ => 0
+  | .K _ => -1
+  | .Kinv _ => -1
 
-theorem oq_sub (n : ℕ) (A : Matrix (Fin n) (Fin n) ℤ) (d : Fin n → ℕ) (q : ℂ) :
-    (Oq n A d q : Set (Uq n A d q → ℂ)) ⊆ HopfDual n A d q := by
-  intro c hc
-  obtain ⟨ε, _⟩ := eps_exists n A d q
-  induction hc using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨V, _, _, _, ρ, φ, v, _, h2⟩ := hx
-    refine ⟨Module.End ℂ V, inferInstance, inferInstance, inferInstance, ρ,
-      φ.comp (LinearMap.applyₗ v), ?_⟩
-    intro u
-    simp [h2]
-  | zero =>
-    exact ⟨ℂ, inferInstance, inferInstance, inferInstance, ε, 0, fun u => by simp⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨B1, i1, a1, f1, π1, g1, h1⟩ := hx
-    obtain ⟨B2, i2, a2, f2, π2, g2, h2⟩ := hy
-    refine ⟨B1 × B2, inferInstance, inferInstance, inferInstance, AlgHom.prod π1 π2,
-      g1.comp (LinearMap.fst ℂ B1 B2) + g2.comp (LinearMap.snd ℂ B1 B2), ?_⟩
-    intro u
-    simp [h1, h2]
-  | smul t x _ hx =>
-    obtain ⟨B1, i1, a1, f1, π1, g1, h1⟩ := hx
-    refine ⟨B1, inferInstance, inferInstance, inferInstance, π1, t • g1, ?_⟩
-    intro u
-    simp [h1]
+theorem rel_ok (n : ℕ) (A : Matrix (Fin n) (Fin n) ℤ) (d : Fin n → ℕ) (q : ℂ) :
+    ∀ ⦃a b⦄, UqRel n A d q a b → FreeAlgebra.lift ℂ (gens n) a = FreeAlgebra.lift ℂ (gens n) b := by
+  intro a b h
+  cases h <;> simp [gens, map_sum]
 
-/-- exponential sum representation of the sequence `k ↦ c (K_i^k)` -/
-def ExpSum (e : ℕ) (q : ℂ) (c : ℕ → ℂ) : Prop :=
-  ∃ a : ℤ →₀ ℂ, ∀ k : ℕ, c k = a.sum fun m z => z * (q ^ ((e : ℤ) * m)) ^ k
+noncomputable def chi (n : ℕ) (A : Matrix (Fin n) (Fin n) ℤ) (d : Fin n → ℕ) (q : ℂ) :
+    Uq n A d q →ₐ[ℂ] ℂ :=
+  RingQuot.liftAlgHom ℂ ⟨FreeAlgebra.lift ℂ (gens n), rel_ok n A d q⟩
 
-theorem eigen_expsum (n : ℕ) (A : Matrix (Fin n) (Fin n) ℤ) (d : Fin n → ℕ) (q : ℂ)
-    (i0 : Fin n) {V : Type} [AddCommGroup V] [Module ℂ V]
-    (ρ : Uq n A d q →ₐ[ℂ] Module.End ℂ V) (h1 : IsType1 n A d q ρ) (φ : V →ₗ[ℂ] ℂ) (v : V) :
-    ExpSum (d i0) q (fun k => φ (ρ (Kel n A d q i0 ^ k) v)) := by
-  have hv : v ∈ Submodule.span ℂ {v : V | ∃ m : Fin n → ℤ,
-      ∀ i, ρ (Kel n A d q i) v = q ^ ((d i : ℤ) * m i) • v} := by
-    unfold IsType1 at h1
-    rw [h1]; trivial
-  induction hv using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨m, hm⟩ := hx
-    refine ⟨Finsupp.single (m i0) (φ x), fun k => ?_⟩
-    have hk : ∀ k : ℕ, ρ (Kel n A d q i0 ^ k) x = (q ^ ((d i0 : ℤ) * m i0)) ^ k • x := by
-      intro k
-      induction k with
-      | zero => simp
-      | succ k ih =>
-        rw [pow_succ, map_mul, Module.End.mul_apply, hm i0, map_smul, ih, smul_smul, pow_succ]
-        ring_nf
-    beta_reduce
-    rw [hk k, Finsupp.sum_single_index (by simp)]
-    simp [mul_comm]
-  | zero =>
-    exact ⟨0, fun k => by simp⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨a, ha⟩ := hx
-    obtain ⟨b, hb⟩ := hy
-    refine ⟨a + b, fun k => ?_⟩
-    have ha' := ha k
-    have hb' := hb k
-    beta_reduce at ha' hb' ⊢
-    rw [Finsupp.sum_add_index' (by simp) (by intros; ring), ← ha', ← hb', map_add, map_add]
-  | smul t x _ hx =>
-    obtain ⟨a, ha⟩ := hx
-    refine ⟨t • a, fun k => ?_⟩
-    have ha' := ha k
-    beta_reduce at ha' ⊢
-    rw [Finsupp.sum_smul_index' (by simp), map_smul, map_smul, smul_eq_mul, ha', Finsupp.mul_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    ring
+theorem chi_K (n : ℕ) (A : Matrix (Fin n) (Fin n) ℤ) (d : Fin n → ℕ) (q : ℂ) (i : Fin n) :
+    chi n A d q (Kel n A d q i) = -1 := by
+  simp [chi, Kel, RingQuot.liftAlgHom_mkAlgHom_apply, gens]
 
-theorem oq_expsum (n : ℕ) (A : Matrix (Fin n) (Fin n) ℤ) (d : Fin n → ℕ) (q : ℂ) (i0 : Fin n)
-    (c : Uq n A d q → ℂ) (hc : c ∈ Oq n A d q) :
-    ExpSum (d i0) q (fun k => c (Kel n A d q i0 ^ k)) := by
+section
+variable {n : ℕ} {A : Matrix (Fin n) (Fin n) ℤ} {d : Fin n → ℕ} {q : ℂ}
+
+theorem hd_zero : (0 : Uq n A d q → ℂ) ∈ HopfDual n A d q :=
+  ⟨ℂ, inferInstance, inferInstance, inferInstance, chi n A d q, 0, fun u => by simp⟩
+
+theorem hd_add {f g : Uq n A d q → ℂ} (hf : f ∈ HopfDual n A d q) (hg : g ∈ HopfDual n A d q) :
+    f + g ∈ HopfDual n A d q := by
+  obtain ⟨B1, i1, a1, fd1, π1, g1, h1⟩ := hf
+  obtain ⟨B2, i2, a2, fd2, π2, g2, h2⟩ := hg
+  exact ⟨B1 × B2, inferInstance, inferInstance, inferInstance, π1.prod π2, g1.coprod g2,
+    fun u => by simp [h1, h2]⟩
+
+theorem hd_smul (c : ℂ) {f : Uq n A d q → ℂ} (hf : f ∈ HopfDual n A d q) :
+    c • f ∈ HopfDual n A d q := by
+  obtain ⟨B1, i1, a1, fd1, π1, g1, h1⟩ := hf
+  exact ⟨B1, i1, a1, fd1, π1, c • g1, fun u => by simp [h1]⟩
+
+def Good (i0 : Fin n) (c : Uq n A d q → ℂ) : Prop :=
+  ∃ p : ℂ[X], p.eval (-1) ≠ 0 ∧ ∀ u, c (aeval (Kel n A d q i0) p * u) = 0
+
+theorem zpow_ne_neg_one (hq : ∀ m : ℕ, 0 < m → q ^ m ≠ 1) (k : ℤ) : q ^ k ≠ -1 := by
+  intro hk
+  have h2 : q ^ (2 * k) = 1 := by rw [mul_comm, zpow_mul, hk]; norm_num
+  by_cases k0 : k = 0
+  · subst k0; norm_num at hk
+  obtain ⟨m, hm | hm⟩ := Int.eq_nat_or_neg (2 * k)
+  · rw [hm, zpow_natCast] at h2
+    exact hq m (by omega) h2
+  · rw [hm, zpow_neg, inv_eq_one, zpow_natCast] at h2
+    exact hq m (by omega) h2
+
+theorem gen_good (hq : ∀ m : ℕ, 0 < m → q ^ m ≠ 1) (i0 : Fin n) {V : Type} [AddCommGroup V]
+    [Module ℂ V] [FiniteDimensional ℂ V] (ρ : Uq n A d q →ₐ[ℂ] Module.End ℂ V) (φ : V →ₗ[ℂ] ℂ)
+    (v : V) (h1 : IsType1 n A d q ρ) : Good i0 (fun u => φ (ρ u v)) := by
+  classical
+  set Kρ := ρ (Kel n A d q i0)
+  let T : Finset ℂ := (Module.End.finite_hasEigenvalue Kρ).toFinset.filter (· ≠ -1)
+  refine ⟨∏ μ ∈ T, (X - C μ), ?_, ?_⟩
+  · rw [eval_prod, Finset.prod_ne_zero_iff]
+    intro μ hμ
+    simp only [eval_sub, eval_X, eval_C]
+    have : μ ≠ -1 := (Finset.mem_filter.mp hμ).2
+    intro h; apply this; linear_combination -h
+  have hz : aeval Kρ (∏ μ ∈ T, (X - C μ)) = 0 := by
+    rw [← LinearMap.ker_eq_top, eq_top_iff, ← h1, Submodule.span_le]
+    rintro w ⟨m, hm⟩
+    show _ = _
+    by_cases hw : w = 0
+    · subst hw; simp
+    have hl : q ^ ((d i0 : ℤ) * m i0) ∈ T := by
+      simp only [T, Finset.mem_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+      exact ⟨Module.End.hasEigenvalue_of_hasEigenvector
+        ⟨by rw [Module.End.mem_eigenspace_iff]; exact hm i0, hw⟩, zpow_ne_neg_one hq _⟩
+    rw [← Finset.prod_erase_mul _ _ hl, map_mul, Module.End.mul_apply]
+    simp [Kρ, hm i0]
+  intro u
+  show φ (ρ (aeval (Kel n A d q i0) _ * u) v) = 0
+  rw [map_mul, ← Polynomial.aeval_algHom_apply, Module.End.mul_apply]
+  change φ ((aeval Kρ _) _) = 0
+  rw [hz]; simp
+
+theorem good_of_mem (hq : ∀ m : ℕ, 0 < m → q ^ m ≠ 1) (i0 : Fin n) {c : Uq n A d q → ℂ}
+    (hc : c ∈ Oq n A d q) : Good i0 c := by
   induction hc using Submodule.span_induction with
   | mem x hx =>
     obtain ⟨V, _, _, _, ρ, φ, v, h1, h2⟩ := hx
-    have := eigen_expsum n A d q i0 ρ h1 φ v
-    simpa [h2] using this
-  | zero => exact ⟨0, fun k => by simp⟩
+    have : x = fun u => φ (ρ u v) := funext h2
+    subst this
+    exact gen_good hq i0 ρ φ v h1
+  | zero => exact ⟨1, by simp, fun u => by simp⟩
   | add x y _ _ hx hy =>
-    obtain ⟨a, ha⟩ := hx
-    obtain ⟨b, hb⟩ := hy
-    refine ⟨a + b, fun k => ?_⟩
-    rw [Finsupp.sum_add_index' (by simp) (by intros; ring)]
-    have ha' := ha k
-    have hb' := hb k
-    beta_reduce at ha' hb' ⊢
+    obtain ⟨p1, e1, k1⟩ := hx
+    obtain ⟨p2, e2, k2⟩ := hy
+    refine ⟨p1 * p2, by rw [eval_mul]; exact mul_ne_zero e1 e2, fun u => ?_⟩
+    have a1 := k1 (aeval (Kel n A d q i0) p2 * u)
+    have a2 := k2 (aeval (Kel n A d q i0) p1 * u)
     simp only [Pi.add_apply]
-    rw [ha', hb']
-  | smul t x _ hx =>
-    obtain ⟨a, ha⟩ := hx
-    refine ⟨t • a, fun k => ?_⟩
-    rw [Finsupp.sum_smul_index' (by simp)]
-    have ha' := ha k
-    beta_reduce at ha' ⊢
-    simp only [Pi.smul_apply, smul_eq_mul]
-    rw [ha', Finsupp.mul_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    ring
+    rw [← mul_assoc, ← map_mul] at a1 a2
+    rw [mul_comm p2 p1] at a2
+    rw [a1, a2, add_zero]
+  | smul a x _ hx =>
+    obtain ⟨p, e, k⟩ := hx
+    exact ⟨p, e, fun u => by simp [k u]⟩
 
-theorem zpow_ne_neg_one (q : ℂ) (hq : ∀ m : ℕ, 0 < m → q ^ m ≠ 1) (N : ℤ) : q ^ N ≠ -1 := by
-  intro h
-  by_cases hN : N = 0
-  · subst hN
-    simp at h
-    have : (2 : ℂ) = 0 := by linear_combination h
-    norm_num at this
-  · have ht : q ^ N.natAbs = -1 := by
-      rcases Int.natAbs_eq N with h' | h'
-      · rw [← zpow_natCast, ← h']; exact h
-      · have h'' : ((N.natAbs : ℕ) : ℤ) = -N := by omega
-        rw [← zpow_natCast, h'', zpow_neg, h]; norm_num
-    apply hq (2 * N.natAbs) (by omega)
-    rw [pow_mul', ht]; norm_num
+theorem res : type_of% @OMA.S_mo_126771.main := by
+  intro n hn A d hd hA q hq0 hq
+  refine ⟨?_, ?_⟩
+  · intro c hc
+    induction hc using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨V, _, _, _, ρ, φ, v, h1, h2⟩ := hx
+      exact ⟨Module.End ℂ V, inferInstance, inferInstance, inferInstance, ρ,
+        φ ∘ₗ LinearMap.applyₗ v, fun u => by simp [h2]⟩
+    | zero => exact hd_zero
+    | add x y _ _ hx hy => exact hd_add hx hy
+    | smul a x _ hx => exact hd_smul a hx
+  · refine ⟨fun u => chi n A d q u, ⟨ℂ, inferInstance, inferInstance, inferInstance, chi n A d q,
+      LinearMap.id, fun u => rfl⟩, fun hmem => ?_⟩
+    obtain ⟨p, e, k⟩ := good_of_mem hq ⟨0, hn⟩ hmem
+    apply e
+    have := k 1
+    simp only at this
+    rw [mul_one, ← Polynomial.aeval_algHom_apply, chi_K] at this
+    simpa [Polynomial.aeval_def] using this
 
-theorem not_expsum (e : ℕ) (q : ℂ) (hq : ∀ m : ℕ, 0 < m → q ^ m ≠ 1) :
-    ¬ ExpSum e q (fun k => ((-1 : ℂ)) ^ k) := by
-  rintro ⟨a, ha⟩
-  have hp : ∀ p : Polynomial ℂ, p.eval (-1) = a.sum fun m z => z * p.eval (q ^ ((e : ℤ) * m)) := by
-    intro p
-    induction p using Polynomial.induction_on' with
-    | add p r hp hr =>
-      rw [Polynomial.eval_add, hp, hr, ← Finsupp.sum_add]
-      refine Finsupp.sum_congr fun m _ => ?_
-      rw [Polynomial.eval_add]; ring
-    | monomial k z =>
-      simp only [Polynomial.eval_monomial]
-      have ha' := ha k
-      beta_reduce at ha'
-      rw [ha', Finsupp.mul_sum]
-      refine Finsupp.sum_congr fun m _ => ?_
-      ring
-  have h0 := hp (a.support.prod fun m => Polynomial.X - Polynomial.C (q ^ ((e : ℤ) * m)))
-  rw [Polynomial.eval_prod] at h0
-  have hz : (a.sum fun m z => z * (a.support.prod fun m' =>
-      Polynomial.X - Polynomial.C (q ^ ((e : ℤ) * m'))).eval (q ^ ((e : ℤ) * m))) = 0 := by
-    refine Finset.sum_eq_zero fun m hm => ?_
-    dsimp only
-    rw [Polynomial.eval_prod, Finset.prod_eq_zero hm (by simp), mul_zero]
-  rw [hz] at h0
-  have hne : (a.support.prod fun m => (Polynomial.X - Polynomial.C (q ^ ((e : ℤ) * m))).eval
-      (-1 : ℂ)) ≠ 0 := by
-    rw [Finset.prod_ne_zero_iff]
-    intro m _ h
-    simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C] at h
-    exact zpow_ne_neg_one q hq _ (by linear_combination -h)
-  exact hne h0
+end
 
-theorem OMA.solution : type_of% @OMA.S_mo_126771.main := by
-  intro n hn A d _hd _hA q _hq0 hq
-  refine ⟨oq_sub n A d q, ?_⟩
-  obtain ⟨ε, hε⟩ := eps_exists n A d q
-  refine ⟨(ε : Uq n A d q → ℂ), ⟨ℂ, inferInstance, inferInstance, inferInstance, ε,
-    LinearMap.id, fun u => rfl⟩, ?_⟩
-  intro hmem
-  have i0 : Fin n := ⟨0, hn⟩
-  have h := oq_expsum n A d q ⟨0, hn⟩ _ hmem
-  apply not_expsum (d ⟨0, hn⟩) q hq
-  obtain ⟨a, ha⟩ := h
-  refine ⟨a, fun k => ?_⟩
-  rw [← ha k]
-  simp [hε]
+end OMA.P126771
+
+theorem OMA.solution : type_of% @OMA.S_mo_126771.main := OMA.P126771.res

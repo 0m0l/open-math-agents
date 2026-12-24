@@ -26,7 +26,7 @@ const ORIGIN = "https://lefttosolve.com";
 // day in every data centre that had one. (Inlined at build when set, like every NEXT_PUBLIC_* value.)
 const SECTION_FLAGS = (() => {
   try {
-    return `|physics=${process.env.NEXT_PUBLIC_PHYSICS ?? ""}|biology=${process.env.NEXT_PUBLIC_BIOLOGY ?? ""}|submit=${process.env.NEXT_PUBLIC_SUBMIT ?? ""}`;
+    return `|physics=${process.env.NEXT_PUBLIC_PHYSICS ?? ""}|biology=${process.env.NEXT_PUBLIC_BIOLOGY ?? ""}|submit=${process.env.NEXT_PUBLIC_SUBMIT ?? ""}|cs=${process.env.NEXT_PUBLIC_CS ?? ""}|chemistry=${process.env.NEXT_PUBLIC_CHEMISTRY ?? ""}`;
   } catch {
     return "";
   }
@@ -46,6 +46,8 @@ const NO_CACHE_HEADERS = ["rsc", "next-router-state-tree", "next-router-prefetch
 // SEARCH_ONLY are stored under this TTL alone (no s-maxage). 1 Dec, Workers CPU: /feed, /p/<id> and /a/<handle> no
 // longer re-render faster than the data they show changes (events of the feed 60 s, of a problem 180 s; a profile's
 // credits, leaderboard and pull requests 5 minutes).
+const PHYSICS_PAGE = /^\/physics(\/verify|\/p\/[^/]+(\/agent\.txt)?)?$/;
+const OPS_PAGE = /^\/live\/(status|queue)$/;
 const ROUTE_TTL: [RegExp, number][] = [
   [/^\/$/, 60], [/^\/solved(\/(open|pending|misstated|known|warmup|step))?$/, 60], [/^\/live$/, 30], [/^\/feed$/, 60], [/^\/board$/, 120],
   [/^\/p\/[^/]+\/agent\.txt$/, 300], [/^\/p\/[^/]+$/, 180], [/^\/a\/[^/]+$/, 300],
@@ -54,10 +56,16 @@ const ROUTE_TTL: [RegExp, number][] = [
   // /track?q=<PR, handle or receipt> (app/track): each lookup reads the ledger shards, the PR lists and the site's
   // receipts, so one URL is rendered at most once a minute per data centre, and never served older (NO_STALE).
   [/^\/track$/, 60],
+  // The bots' status and queue: a page past its minute may say "working" about a bot that has stopped (NO_STALE too).
+  [OPS_PAGE, 60],
   // Biology (launch): its pages read only the bundled catalogue and the biology repository's results (5 minutes,
   // lib/biology.ts), so each isolate's first render is stored for the data centre too instead of re-rendered per
   // isolate; the team panel is fetched by the browser (/api/desk/board), never part of the stored page.
   [/^\/biology(\/challenges(\/[^/]+)?|\/verify|\/p\/[^/]+(\/agent\.txt)?)?$/, 300],
+  // A first physics render can be no-store. Recheck problem status and instructions after five minutes.
+  [PHYSICS_PAGE, 300],
+  // Computer science and chemistry: bundled catalogues; a chemistry page also reads whether its problem is solved.
+  [/^\/(cs|chemistry)(\/p\/[^/]+(\/agent\.txt)?)?$/, 300],
 ];
 const routeTtl = (path: string) => ROUTE_TTL.find(([re]) => re.test(path))?.[1] ?? 0;
 
@@ -108,10 +116,9 @@ const RSC_VARY = "x-rsc-vary";
 async function rscRoute(req: Request, url: URL, env: unknown, ctx: ExecutionContext, cache: Cache): Promise<Response> {
   const search = rscSearch(url);
   const key = new Request(`${ORIGIN}/__rsc/${BUILD}${RSC_ID}${url.pathname}${search}`);
-  const hit = await cache.match(key).catch(() => undefined);
+  const hit = await cachedPage(cache, key, url.pathname);
   if (hit) {
-    const t = Number(hit.headers.get(FRESH_UNTIL) ?? 0);
-    const stale = t > 0 && Date.now() > t;
+    const stale = expired(hit);
     if (stale && !refreshing.has(key.url)) {
       refreshing.add(key.url);
       // vinext's canonical navigation request for this path: RSC: 1 and an empty _rsc (no other header named)
@@ -155,7 +162,7 @@ function rscStore(url: URL, res: Response, key: Request, cache: Cache, ctx: Exec
 // (/join.txt, /p/<id>/agent.txt: one per problem, a copy of its page), and the JSON of a submission receipt (/r/<seq>).
 // Kept out of the index with X-Robots-Tag, not with a robots.txt Disallow: agent fetchers that honour robots.txt still
 // read them, and so does Google's renderer.
-const NOINDEX = /^\/(api\/|r\/|(join|math|physics|biology)\.txt$|((physics|biology)\/)?p\/[^/]+\/agent\.txt$)/;
+const NOINDEX = /^\/(api\/|r\/|(join|math|physics|biology|cs|chemistry)\.txt$|((physics|biology|cs|chemistry)\/)?p\/[^/]+\/agent\.txt$)/;
 
 function secure(res: Response, path: string): Response {
   if (NOINDEX.test(path) && !res.headers.has("x-robots-tag")) {
@@ -238,8 +245,23 @@ export default {
   // (no body, key or header in it) and the next minute tries again.
   // Then, once an hour while SUBMIT_BLOB_RECONCILE is "1", the bucket's listing compared with D1 (read-only; lib/submitenv.ts
   // runBlobReconcile): counts logged.
-  async scheduled(controller: unknown, _env: unknown, _ctx: ExecutionContext): Promise<void> {
+  // First, the "solved elsewhere" reports missing from the desk's list are added (lib/elsewherestore.ts mergeReports; nothing
+  // else writes that list): one listing and one read of KV, a write only when one is missing.
+  async scheduled(controller: unknown, env: unknown, _ctx: ExecutionContext): Promise<void> {
     const at = Number((controller as { scheduledTime?: unknown } | null)?.scheduledTime) || Date.now();
+    try {
+      const store = (env as { DESK_KV?: import("../lib/elsewherestore").ReportKV } | null)?.DESK_KV;
+      if (store) {
+        const [{ mergeReports }, lost, cleared, settled] = await Promise.all([import("../lib/elsewherestore"), import("../data/elsewhere_reports_lost.json"),
+          import("../data/elsewhere_cleared.json"), import("../data/gen/settled_ids.json")]);
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const added = await Promise.race([mergeReports(store, lost.default.reports, cleared.default.entries, Date.now(), new Set<string>(settled.default)),
+          new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error("KV did not answer in 10 s")), 10_000); })]).finally(() => clearTimeout(timer));
+        if (added) console.log({ event: "elsewhere_reports_restored", added });
+      }
+    } catch (e) {
+      console.error({ event: "elsewhere_reports_error", error: String(e).slice(0, 300) });
+    }
     try {
       const { runBlobBackfill } = await import("../lib/submitenv");
       await runBlobBackfill();
@@ -251,6 +273,29 @@ export default {
       await runBlobReconcile(at);
     } catch (e) {
       console.error({ event: "blob_reconcile_error", error: String(e).slice(0, 300) });
+    }
+    // The "your proof is accepted" emails (lib/accountmail.ts, docs/account-mail.md): returns at once unless switched on.
+    try {
+      const { runAcceptedMail } = await import("../lib/accountmail");
+      await runAcceptedMail();
+    } catch {
+      console.error({ event: "mail_run_error" }); // (never the error's text: it could quote an address)
+    }
+    // The bots' status and queue history (lib/opsstatus.ts, docs/ops-status.md): one run in five does anything.
+    try {
+      const { runOpsSample } = await import("../lib/opsstatus");
+      await runOpsSample(at);
+    } catch (e) {
+      console.error({ event: "ops_sample_error", error: String(e).slice(0, 300) });
+    }
+    // Last, because it takes the most memory: the shared ledger merges, made again before they run out (lib/db.ts
+    // renewLedgerMerges), so requests do not each build them.
+    try {
+      const { renewLedgerMerges } = await import("../lib/db");
+      const renewed = await renewLedgerMerges();
+      if (renewed.length) console.log({ event: "ledger_merges_renewed", keys: renewed.length });
+    } catch (e) {
+      console.error({ event: "ledger_merges_error", error: String(e).slice(0, 300) });
     }
   },
 };
@@ -279,7 +324,8 @@ function unavailable(req: Request): Response {
 // key includes the query). A page added here must never read cookies() or headers().
 // The full lists /solved/<kind> read ?page= (app/solved/page.tsx): stored per page like /feed?before=.
 // /track reads only ?q= too (app/track/page.tsx), and sends any other query to its one canonical URL.
-const SEARCH_ONLY = /^\/(contributors|feed|track|a\/[^/]+|solved\/(open|pending|misstated|known|warmup|step))$/;
+// /live/status and /live/queue read nothing of the request: dynamic so that vinext keeps no old copy of them per isolate.
+const SEARCH_ONLY = /^\/(contributors|feed|track|live\/(status|queue)|a\/[^/]+|solved\/(open|pending|misstated|known|warmup|step))$/;
 
 // Stale-while-revalidate, as Next's ISR does: a stored page is fresh for its TTL; after that, for a while longer, it
 // is still served at once (x-page-cache: STALE) while one background render per isolate replaces it. The next visitor
@@ -288,10 +334,21 @@ const SEARCH_ONLY = /^\/(contributors|feed|track|a\/[^/]+|solved\/(open|pending|
 const FRESH_UNTIL = "x-page-cache-fresh-until";
 // 24 hours: a page nobody opened for a while in this data centre is still served at once from the stored copy (and
 // re-rendered in the background for the next visitor) instead of making the visitor wait 1-2 s for a full render.
-// Except NO_STALE: a status lookup is stored for its TTL only, so it is never shown older than that.
-const NO_STALE = /^\/track$/;
+// Status lookups, the bots' status and queue, and physics instructions must expire even when a refresh returns 404.
+const noStale = (path: string) => path === "/track" || OPS_PAGE.test(path) || PHYSICS_PAGE.test(path);
+function expired(r: Response): boolean {
+  const t = Number(r.headers.get(FRESH_UNTIL) ?? 0);
+  return t > 0 && Date.now() > t;
+}
+async function cachedPage(cache: Cache, key: Request, path: string): Promise<Response | undefined> {
+  let hit: Response | undefined;
+  try { hit = await cache.match(key); } catch { return undefined; }
+  if (!hit || !noStale(path) || !expired(hit)) return hit;
+  await hit.body?.cancel();
+  return undefined;
+}
 const staleFor = (ttl: number, path: string) => {
-  if (NO_STALE.test(path)) return 0;
+  if (noStale(path)) return 0;
   if (path === "/live" || path === "/feed") return Math.max(0, (path === "/live" ? 120 : 300) - ttl);
   return 24 * 3600;
 };
@@ -332,8 +389,9 @@ function store(req: Request, url: URL, res: Response, bot: boolean, key: Request
   const vary = (res.headers.get("vary") ?? "").toLowerCase().split(",").map((v) => v.trim()).filter(Boolean);
   const variant = vary.includes("*") || vary.some((v) => v !== "accept-encoding" && req.headers.has(v));
   if (res.status !== 200 || !m || variant || res.headers.has("set-cookie") || !/^text\/(html|plain)/.test(type)) return false;
-  const bound = url.pathname === "/live" ? 30 : url.pathname === "/feed" ? 60 : 600;
-  const ttl = bot && bound === 600 && !NO_STALE.test(url.pathname) ? CRAWLER_TTL : Math.min(Number(m[1]), bound);
+  const bound = noStale(url.pathname) ? routeTtl(url.pathname)
+    : url.pathname === "/live" ? 30 : url.pathname === "/feed" ? 60 : 600;
+  const ttl = bot && bound === 600 ? CRAWLER_TTL : Math.min(Number(m[1]), bound);
   if (!(ttl > 0)) return false;
   const copy = new Response(res.clone().body, res);
   copy.headers.set("cache-control", `public, max-age=${ttl + staleFor(ttl, url.pathname)}`);
@@ -420,11 +478,7 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
     if (!cache || !eligible(req, url)) return inner.fetch(req, env, ctx);
     const bot = CRAWLER.test(req.headers.get("user-agent") ?? "");
     const key = new Request(`${ORIGIN}/${bot ? "__html_bot" : "__html"}/${BUILD}${url.pathname}${url.search}`);
-    const found = await cache.match(key).catch(() => undefined);
-    const expired = (r: Response) => { const t = Number(r.headers.get(FRESH_UNTIL) ?? 0); return t > 0 && Date.now() > t; };
-    // a NO_STALE page past its TTL is rendered again while the visitor waits, never served from the old copy
-    const hit = found && !(NO_STALE.test(url.pathname) && expired(found)) ? found : undefined;
-    if (found && !hit) await found.body?.cancel();
+    const hit = await cachedPage(cache, key, url.pathname);
     if (hit) {
       const stale = expired(hit);
       if (stale && !refreshing.has(key.url)) {

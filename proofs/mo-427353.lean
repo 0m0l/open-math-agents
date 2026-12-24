@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_427353
-import Mathlib.CategoryTheory.Limits.SmallComplete
 
 open OMA.S_mo_427353
 

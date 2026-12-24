@@ -11,32 +11,32 @@ open Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-lemma orth_tg (g : Matrix.orthogonalGroup n ℝ) : g.1.transpose * g.1 = 1 := by
+lemma orth_tg (g : orthogonalGroup n ℝ) : g.1.transpose * g.1 = 1 := by
   have := Unitary.star_mul_self_of_mem g.2
-  rwa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] at this
+  rwa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at this
 
-lemma orth_gt (g : Matrix.orthogonalGroup n ℝ) : g.1 * g.1.transpose = 1 := by
+lemma orth_gt (g : orthogonalGroup n ℝ) : g.1 * g.1.transpose = 1 := by
   have := Unitary.mul_star_self_of_mem g.2
-  rwa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] at this
+  rwa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at this
 
-lemma inv_val (g : Matrix.orthogonalGroup n ℝ) : (g⁻¹).1 = g.1.transpose := by
+lemma inv_val (g : orthogonalGroup n ℝ) : (g⁻¹).1 = g.1.transpose := by
   show star g.1 = _
-  rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial]
+  rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
 
-lemma comm_of_conj (g : Matrix.orthogonalGroup n ℝ) (J : Matrix n n ℝ)
+lemma comm_of_conj (g : orthogonalGroup n ℝ) (J : Matrix n n ℝ)
     (h : g.1 * J * g.1.transpose = J) : g.1 * J = J * g.1 := by
-  calc g.1 * J = g.1 * J * (g.1.transpose * g.1) := by rw [orth_tg, Matrix.mul_one]
-  _ = (g.1 * J * g.1.transpose) * g.1 := by simp only [Matrix.mul_assoc]
+  calc g.1 * J = g.1 * J * (g.1.transpose * g.1) := by rw [orth_tg, mul_one]
+  _ = (g.1 * J * g.1.transpose) * g.1 := by simp only [mul_assoc]
   _ = J * g.1 := by rw [h]
 
-lemma conj_of_comm (g : Matrix.orthogonalGroup n ℝ) (J : Matrix n n ℝ)
+lemma conj_of_comm (g : orthogonalGroup n ℝ) (J : Matrix n n ℝ)
     (h : g.1 * J = J * g.1) : g.1 * J * g.1.transpose = J := by
-  rw [h, Matrix.mul_assoc, orth_gt, Matrix.mul_one]
+  rw [h, mul_assoc, orth_gt, mul_one]
 
 lemma mat_ext {A B : Matrix n n ℝ} (h : ∀ y, A *ᵥ y = B *ᵥ y) : A = B :=
   Matrix.toLin'.injective (LinearMap.ext fun y => by simpa using h y)
 
-theorem rev [Nonempty n] (G : Subgroup (Matrix.orthogonalGroup n ℝ))
+theorem rev [Nonempty n] (G : Subgroup (orthogonalGroup n ℝ))
     (hirr : ∀ W : Submodule ℝ (n → ℝ), (∀ g ∈ G, ∀ v ∈ W, g.1.mulVec v ∈ W) → W = ⊥ ∨ W = ⊤)
     (J : Matrix n n ℝ) (hJ : J.PosSemidef) (hinv : ∀ g ∈ G, g.1 * J * g.1.transpose = J) :
     ∃ c : ℝ, J = c • (1 : Matrix n n ℝ) := by
@@ -52,15 +52,15 @@ theorem rev [Nonempty n] (G : Subgroup (Matrix.orthogonalGroup n ℝ))
       exact WithLp.ofLp_injective 2 this
     rw [this, norm_zero] at h1
     exact zero_ne_one h1
-  let W := LinearMap.ker (Matrix.toLin' (J - μ • (1 : Matrix n n ℝ)))
+  let W := LinearMap.ker (toLin' (J - μ • (1 : Matrix n n ℝ)))
   have hmem : ∀ x, x ∈ W ↔ J *ᵥ x = μ • x := by
     intro x
     simp [W, sub_eq_zero]
   have hWinv : ∀ g ∈ G, ∀ x ∈ W, g.1.mulVec x ∈ W := by
     intro g hg x hx
     rw [hmem] at hx ⊢
-    rw [Matrix.mulVec_mulVec, ← comm_of_conj g J (hinv g hg), ← Matrix.mulVec_mulVec, hx,
-      Matrix.mulVec_smul]
+    rw [mulVec_mulVec, ← comm_of_conj g J (hinv g hg), ← mulVec_mulVec, hx,
+      mulVec_smul]
   rcases hirr W hWinv with h | h
   · exfalso
     have : (⇑v : n → ℝ) ∈ W := (hmem _).2 hv
@@ -68,9 +68,9 @@ theorem rev [Nonempty n] (G : Subgroup (Matrix.orthogonalGroup n ℝ))
     exact hv0 (by simpa using this)
   · refine ⟨μ, mat_ext fun y => ?_⟩
     have : y ∈ W := h ▸ Submodule.mem_top
-    rw [(hmem y).1 this, Matrix.smul_mulVec, Matrix.one_mulVec]
+    rw [(hmem y).1 this, smul_mulVec, one_mulVec]
 
-theorem fwd (G : Subgroup (Matrix.orthogonalGroup n ℝ))
+theorem fwd (G : Subgroup (orthogonalGroup n ℝ))
     (hF : ∀ J : Matrix n n ℝ, J.PosSemidef → (∀ g ∈ G, g.1 * J * g.1.transpose = J) →
       ∃ c : ℝ, J = c • (1 : Matrix n n ℝ))
     (W : Submodule ℝ (n → ℝ)) (hW : ∀ g ∈ G, ∀ v ∈ W, g.1.mulVec v ∈ W) : W = ⊥ ∨ W = ⊤ := by
@@ -78,13 +78,13 @@ theorem fwd (G : Subgroup (Matrix.orthogonalGroup n ℝ))
   have hK : ∀ x : EuclideanSpace ℝ n, x ∈ K ↔ WithLp.ofLp x ∈ W := fun x => Iff.rfl
   let P : EuclideanSpace ℝ n →ₗ[ℝ] EuclideanSpace ℝ n := K.starProjection.toLinearMap
   let J : Matrix n n ℝ := Matrix.toEuclideanLin.symm P
-  have hJP0 : Matrix.toEuclideanLin J = P := Matrix.toEuclideanLin.apply_symm_apply P
+  have hJP0 : toEuclideanLin J = P := Matrix.toEuclideanLin.apply_symm_apply P
   have hJP : ∀ y : n → ℝ, J *ᵥ y = WithLp.ofLp (K.starProjection (WithLp.toLp 2 y)) := by
     intro y
     have := congrArg (fun f => WithLp.ofLp (f (WithLp.toLp 2 y))) hJP0
     simpa [P] using this
   have hPSD : J.PosSemidef := by
-    rw [← Matrix.isPositive_toEuclideanLin_iff, hJP0]
+    rw [← isPositive_toEuclideanLin_iff, hJP0]
     exact (Submodule.isSymmetricProjection_starProjection K).isPositive
   -- action of g on Euclidean space
   have hKg : ∀ g ∈ G, ∀ x ∈ K, WithLp.toLp 2 (g.1 *ᵥ WithLp.ofLp x) ∈ K := by
@@ -98,13 +98,13 @@ theorem fwd (G : Subgroup (Matrix.orthogonalGroup n ℝ))
     have h0 := (Submodule.mem_orthogonal _ _).1 hy _ hu'
     rw [EuclideanSpace.inner_eq_star_dotProduct] at h0 ⊢
     simp only [star_trivial, inv_val] at h0 ⊢
-    rw [Matrix.mulVec_transpose] at h0
-    rw [dotProduct_comm, Matrix.dotProduct_mulVec, dotProduct_comm]
+    rw [mulVec_transpose] at h0
+    rw [dotProduct_comm, dotProduct_mulVec, dotProduct_comm]
     exact h0
   have hcomm : ∀ g ∈ G, g.1 * J = J * g.1 := by
     intro g hg
     refine mat_ext fun y => ?_
-    rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hJP, hJP]
+    rw [← mulVec_mulVec, ← mulVec_mulVec, hJP, hJP]
     set x : EuclideanSpace ℝ n := WithLp.toLp 2 y
     have hx : y = WithLp.ofLp x := rfl
     have key : K.starProjection (WithLp.toLp 2 (g.1 *ᵥ WithLp.ofLp x)) =
@@ -113,10 +113,10 @@ theorem fwd (G : Subgroup (Matrix.orthogonalGroup n ℝ))
         (hKg g hg _ (K.starProjection_apply_mem x))
         (hKo g hg _ (K.sub_starProjection_mem_orthogonal x))
       ext1
-      simp [Matrix.mulVec_sub]
+      simp [mulVec_sub]
     rw [hx, key]
   obtain ⟨c, hc⟩ := hF J hPSD (fun g hg => conj_of_comm g J (hcomm g hg))
-  have hJc : ∀ y, J *ᵥ y = c • y := fun y => by rw [hc, Matrix.smul_mulVec, Matrix.one_mulVec]
+  have hJc : ∀ y, J *ᵥ y = c • y := fun y => by rw [hc, smul_mulVec, one_mulVec]
   by_cases h1 : c = 1
   · right
     rw [eq_top_iff]

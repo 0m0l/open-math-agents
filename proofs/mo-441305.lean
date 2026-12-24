@@ -1,281 +1,247 @@
 import OMAStatements.S_mo_441305
 
-open Set Filter Topology
+open OMA.S_mo_441305
+open Set Filter Topology Complex
 open scoped Manifold ContDiff
 
-open OMA.S_mo_441305
+namespace OMA.P_mo_441305
 
-noncomputable section
+noncomputable def h (n : ℕ) (z : Circle) : ℝ := 1 + ((z ^ n : Circle) : ℂ).re
 
-private def height (n : ℕ) (z : Circle) : ℝ := ((z ^ n : Circle) : ℂ).re
+lemma h_exp (n : ℕ) (t : ℝ) : h n (Circle.exp t) = 1 + Real.cos (n * t) := by
+  rw [h, ← Circle.exp_natCast_mul, Circle.coe_exp, exp_ofReal_mul_I_re]
 
-private lemma smooth_height (n : ℕ) : ContMDiff (𝓡 1) 𝓘(ℝ) ∞ (height n) := by
+lemma morse (n : ℕ) (hn : n ≠ 0) : CircleMorse (h n) := by
   letI := finrank_real_complex_fact'
-  have hp : ContMDiff (𝓡 1) (𝓡 1) ∞ (fun z : Circle => z ^ n) := contMDiff_id.pow n
-  exact Complex.reCLM.contDiff.contMDiff.comp ((contMDiff_coe_sphere (E := ℂ) (n := 1)).comp hp)
-
-private lemma angular_derivatives (n : ℕ) (z : Circle) :
-    deriv (fun t : ℝ => height n (z * Circle.exp t)) 0 = -(n : ℝ) * ((z ^ n : Circle) : ℂ).im ∧
-    deriv (deriv (fun t : ℝ => height n (z * Circle.exp t))) 0 =
-      -(n : ℝ)^2 * ((z ^ n : Circle) : ℂ).re := by
-  let w : ℂ := ((z ^ n : Circle) : ℂ)
-  have formula (t : ℝ) : height n (z * Circle.exp t) =
-      w.re * Real.cos ((n : ℝ) * t) - w.im * Real.sin ((n : ℝ) * t) := by
-    unfold height
-    rw [mul_pow, ← Circle.exp_natCast_mul]
-    simp [w, Circle.coe_exp, Complex.exp_mul_I, Complex.mul_re, ← Complex.ofReal_cos,
-      ← Complex.ofReal_sin, -Circle.exp_natCast_mul, -Complex.ofReal_mul]
-  have first (t : ℝ) : HasDerivAt (fun s : ℝ => height n (z * Circle.exp s))
-      (w.re * (-Real.sin ((n : ℝ) * t) * n) - w.im * (Real.cos ((n : ℝ) * t) * n)) t := by
-    simp only [formula]
-    have hlin : HasDerivAt (fun s : ℝ => (n : ℝ) * s) n t := by
-      simpa using (hasDerivAt_id t).const_mul (n : ℝ)
-    exact (((Real.hasDerivAt_cos _).comp t hlin).const_mul w.re).sub
-      (((Real.hasDerivAt_sin _).comp t hlin).const_mul w.im)
-  have first_eq : deriv (fun t : ℝ => height n (z * Circle.exp t)) = fun t =>
-      w.re * (-Real.sin ((n : ℝ) * t) * n) - w.im * (Real.cos ((n : ℝ) * t) * n) :=
-    funext fun t => (first t).deriv
-  have hlin : HasDerivAt (fun s : ℝ => (n : ℝ) * s) n 0 := by
-    simpa using (hasDerivAt_id (0 : ℝ)).const_mul (n : ℝ)
-  have hd : HasDerivAt (fun t : ℝ =>
-      w.re * (-Real.sin ((n : ℝ) * t) * n) - w.im * (Real.cos ((n : ℝ) * t) * n))
-      (w.re * (-(Real.cos ((n : ℝ) * 0) * n) * n) -
-        w.im * ((-Real.sin ((n : ℝ) * 0) * n) * n)) 0 :=
-    ((((Real.hasDerivAt_sin _).comp 0 hlin).neg.mul_const (n : ℝ)).const_mul w.re).sub
-      ((((Real.hasDerivAt_cos _).comp 0 hlin).mul_const (n : ℝ)).const_mul w.im)
-  constructor
-  · rw [first_eq]
-    simp [w, mul_comm]
-  · rw [first_eq, hd.deriv]
-    simp [w]
-    ring
-
-private lemma height_morse (n : ℕ) (hn : n ≠ 0) : OMA.S_mo_441305.CircleMorse (height n) := by
-  letI := finrank_real_complex_fact'
-  refine ⟨smooth_height n, ?_⟩
+  let hc : ContMDiff (𝓡 1) 𝓘(ℝ, ℂ) ∞ (fun z : Circle => (z : ℂ)) :=
+    contMDiff_coe_sphere
+  refine ⟨contMDiff_const.add (Complex.reCLM.contDiff.contMDiff.comp
+    (hc.comp (contMDiff_pow n))), ?_⟩
   intro z
-  let parameter (t : ℝ) : Circle := z * Circle.exp t
-  let chart (w : Circle) : ℝ := Complex.arg (((z⁻¹ * w : Circle) : ℂ))
-  have ha : ContDiffAt ℝ ∞ Complex.arg (1 : ℂ) := by
-    have hl := Complex.contDiffAt_log (n := ∞) Complex.one_mem_slitPlane
-    have hl' : ContDiffAt ℝ ∞ Complex.log (1 : ℂ) := hl.restrict_scalars ℝ
-    have hi := Complex.imCLM.contDiff.contDiffAt.comp (1 : ℂ) hl'
-    have heq : (fun w : ℂ => (Complex.log w).im) = Complex.arg := funext Complex.log_im
-    rw [← heq]
-    exact hi
-  have hr : ContMDiff (𝓡 1) (𝓡 1) ∞ (fun w : Circle => z⁻¹ * w) :=
-    contMDiff_const.mul contMDiff_id
-  have hc : ContMDiffAt (𝓡 1) 𝓘(ℝ, ℂ) ∞ (fun w : Circle => ((z⁻¹ * w : Circle) : ℂ)) z :=
-    ((contMDiff_coe_sphere (E := ℂ) (n := 1)).comp hr).contMDiffAt
-  have ha' : ContMDiffAt 𝓘(ℝ, ℂ) 𝓘(ℝ) ∞ Complex.arg (((z⁻¹ * z : Circle) : ℂ)) := by
-    simpa using ha.contMDiffAt
-  have hp : ContMDiffAt 𝓘(ℝ) (𝓡 1) ∞ parameter 0 :=
-    (contMDiff_const.mul contMDiff_circleExp).contMDiffAt
-  refine ⟨chart, parameter, by simp [parameter], ha'.comp z hc, hp, ?_, ?_, ?_⟩
-  · filter_upwards [Ioo_mem_nhds (show -Real.pi < (0 : ℝ) by linarith [Real.pi_pos]) Real.pi_pos]
-      with t ht
-    change Complex.arg (((z⁻¹ * (z * Circle.exp t) : Circle) : ℂ)) = t
-    rw [← mul_assoc, inv_mul_cancel, one_mul]
-    exact Circle.arg_exp ht.1 ht.2.le
-  · exact Filter.Eventually.of_forall fun w => by
-      change z * Circle.exp (Complex.arg (((z⁻¹ * w : Circle) : ℂ))) = w
-      rw [Circle.exp_arg, ← mul_assoc, mul_inv_cancel, one_mul]
-  · obtain ⟨h₁, h₂⟩ := angular_derivatives n z
-    change deriv (fun t : ℝ => height n (z * Circle.exp t)) 0 ≠ 0 ∨
-      deriv (deriv (fun t : ℝ => height n (z * Circle.exp t))) 0 ≠ 0
-    rw [h₁, h₂]
-    by_cases hi : ((z ^ n : Circle) : ℂ).im = 0
-    · right
-      have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn
-      have hre : ((z ^ n : Circle) : ℂ).re ≠ 0 := by
-        intro hrz
-        have hz : ((z ^ n : Circle) : ℂ) = 0 := Complex.ext hrz hi
-        simpa using congrArg norm hz
-      exact mul_ne_zero (neg_ne_zero.mpr (pow_ne_zero _ hn')) hre
-    · left
-      exact mul_ne_zero (neg_ne_zero.mpr (by exact_mod_cast hn)) hi
-
-private def angleCenter (i : Fin 4) : ℝ := ![0, 7 * Real.pi / 16, 14 * Real.pi / 16, -11 * Real.pi / 16] i
-
-private def lowAngle (i : Fin 4) : ℝ := angleCenter i - 6 * Real.pi / 16
-private def highAngle (i : Fin 4) : ℝ := angleCenter i + 6 * Real.pi / 16
-private def liftPatch (i : Fin 4) : Set Circle := Circle.exp '' Ioo (lowAngle i) (highAngle i)
-private def basePatch (i : Fin 4) : Set Circle := Circle.exp '' Ioo (2 * lowAngle i) (2 * highAngle i)
-
-private def angleOn (a b : ℝ) (h : b - a < 2 * Real.pi) :
-    Ioo a b ≃ₜ (Circle.exp '' Ioo a b) := by
-  have hEmb : IsOpenEmbedding (fun t : Ioo a b => Circle.exp t) :=
-    isOpenEmbedding_iff_continuous_injective_isOpenMap.mpr
-      ⟨Circle.exp.continuous.comp continuous_subtype_val,
-        fun x y hxy => Subtype.ext (Circle.exp_injOn_Icc h ⟨x.2.1.le, x.2.2.le⟩
-          ⟨y.2.1.le, y.2.2.le⟩ hxy),
-        isLocalHomeomorph_circleExp.isOpenMap.comp isOpen_Ioo.isOpenEmbedding_subtypeVal.isOpenMap⟩
-  exact hEmb.isEmbedding.toHomeomorph.trans (Homeomorph.setCongr (by ext x; simp))
-
-private def doubleInterval (a b : ℝ) : Ioo a b ≃ₜ Ioo (2 * a) (2 * b) where
-  toFun t := ⟨2 * t, by constructor <;> nlinarith [t.2.1, t.2.2]⟩
-  invFun t := ⟨t / 2, by constructor <;> nlinarith [t.2.1, t.2.2]⟩
-  left_inv t := by ext; simp
-  right_inv t := by ext; change 2 * ((t : ℝ) / 2) = (t : ℝ); ring
-  continuous_toFun := by fun_prop
-  continuous_invFun := by fun_prop
-
-private lemma liftWidth (i : Fin 4) : highAngle i - lowAngle i < 2 * Real.pi := by
-  unfold highAngle lowAngle
-  linarith [Real.pi_pos]
-
-private lemma baseWidth (i : Fin 4) : 2 * highAngle i - 2 * lowAngle i < 2 * Real.pi := by
-  unfold highAngle lowAngle
-  linarith [Real.pi_pos]
-
-private def matchPatch (i : Fin 4) : liftPatch i ≃ₜ basePatch i :=
-  ((angleOn _ _ (liftWidth i)).symm.trans (doubleInterval _ _)).trans (angleOn _ _ (baseWidth i))
-
-private lemma matchPatch_coe (i : Fin 4) (z : liftPatch i) :
-    (matchPatch i z : Circle) = z.val ^ 2 := by
-  obtain ⟨t, ht, heq⟩ := z.property
-  have hpre : angleOn _ _ (liftWidth i) ⟨t, ht⟩ = z := by
-    apply Subtype.ext
-    exact heq
-  rw [← hpre]
-  let e₁ := angleOn (lowAngle i) (highAngle i) (liftWidth i)
-  let e₂ := angleOn (2 * lowAngle i) (2 * highAngle i) (baseWidth i)
-  let d := doubleInterval (lowAngle i) (highAngle i)
-  change (e₂ (d (e₁.symm (e₁ ⟨t, ht⟩)))).val = (e₁ ⟨t, ht⟩).val ^ 2
-  rw [e₁.symm_apply_apply]
-  change Circle.exp (2 * t) = Circle.exp t ^ 2
-  simpa only [Nat.cast_ofNat] using Circle.exp_natCast_mul t 2
-
-private lemma lift_cover : (⋃ i, liftPatch i) = univ := by
-  apply Set.eq_univ_of_forall
-  intro z
-  obtain ⟨t, ht, rfl⟩ := Circle.surjOn_exp_neg_pi_pi (Set.mem_univ z)
-  have hp := Real.pi_pos
-  by_cases h₁ : t < -Real.pi / 3
-  · refine mem_iUnion.mpr ⟨3, t, ?_, rfl⟩
-    change -11 * Real.pi / 16 - 6 * Real.pi / 16 < t ∧ t < -11 * Real.pi / 16 + 6 * Real.pi / 16
-    constructor <;> linarith [ht.1, ht.2]
-  by_cases h₂ : t < Real.pi / 4
-  · refine mem_iUnion.mpr ⟨0, t, ?_, rfl⟩
-    change (0 : ℝ) - 6 * Real.pi / 16 < t ∧ t < 0 + 6 * Real.pi / 16
-    constructor <;> linarith
-  by_cases h₃ : t < 3 * Real.pi / 4
-  · refine mem_iUnion.mpr ⟨1, t, ?_, rfl⟩
-    change 7 * Real.pi / 16 - 6 * Real.pi / 16 < t ∧ t < 7 * Real.pi / 16 + 6 * Real.pi / 16
-    constructor <;> linarith
-  · refine mem_iUnion.mpr ⟨2, t, ?_, rfl⟩
-    change 14 * Real.pi / 16 - 6 * Real.pi / 16 < t ∧ t < 14 * Real.pi / 16 + 6 * Real.pi / 16
-    constructor <;> linarith [ht.2]
-
-private lemma base_cover : (⋃ i, basePatch i) = univ := by
-  apply Set.eq_univ_of_forall
-  intro z
-  obtain ⟨t, rfl⟩ := Circle.exp_surjective z
-  have hl : Circle.exp (t / 2) ∈ ⋃ i, liftPatch i := by rw [lift_cover]; trivial
-  obtain ⟨i, hz⟩ := mem_iUnion.mp hl
-  refine mem_iUnion.mpr ⟨i, ?_⟩
-  have he := matchPatch_coe i ⟨Circle.exp (t / 2), hz⟩
-  have hm := (matchPatch i ⟨Circle.exp (t / 2), hz⟩).property
-  rw [he, ← Circle.exp_natCast_mul] at hm
-  have ht' : ((2 : ℕ) : ℝ) * (t / 2) = t := by norm_num; ring
-  rwa [ht'] at hm
-
-private def nestedInter (U D : Set Circle) : ({z : U // (z : Circle) ∈ D}) ≃ₜ (U ∩ D : Set Circle) where
-  toFun z := ⟨z, z.1.2, z.2⟩
-  invFun z := ⟨⟨z, z.2.1⟩, z.2.2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  continuous_toFun := by fun_prop
-  continuous_invFun := by fun_prop
-
-private lemma height_one_exp (t : ℝ) : height 1 (Circle.exp t) = Real.cos t := by
-  simp [height, Circle.coe_exp, Complex.exp_mul_I, ← Complex.ofReal_cos]
-
-private lemma connected_low_height : IsPreconnected {z : Circle | height 1 z ≤ 0} := by
-  have heq : Circle.exp '' Icc (Real.pi / 2) (Real.pi + Real.pi / 2) =
-      {z : Circle | height 1 z ≤ 0} := by
-    ext z
-    constructor
-    · rintro ⟨t, ht, rfl⟩
-      exact (height_one_exp t).trans_le (Real.cos_nonpos_of_pi_div_two_le_of_le ht.1 ht.2)
-    · intro hz
-      obtain ⟨t, ht, rfl⟩ := Circle.surjOn_exp_neg_pi_pi (Set.mem_univ z)
-      change height 1 (Circle.exp t) ≤ 0 at hz
-      rw [height_one_exp] at hz
-      have hh : t ≤ -(Real.pi / 2) ∨ Real.pi / 2 ≤ t := by
-        by_contra! hh
-        exact (not_lt_of_ge hz) (Real.cos_pos_of_mem_Ioo ⟨hh.1, hh.2⟩)
-      rcases hh with h | h
-      · refine ⟨t + 2 * Real.pi, ⟨?_, ?_⟩, Circle.periodic_exp t⟩ <;> linarith [ht.1, Real.pi_pos]
-      · refine ⟨t, ⟨h, ?_⟩, rfl⟩
-        linarith [ht.2, Real.pi_pos]
-  rw [← heq]
-  exact isPreconnected_Icc.image _ Circle.exp.continuous.continuousOn
-
-private lemma preconnected_sign {X : Type*} [TopologicalSpace X] [PreconnectedSpace X]
-    (h : X → ℝ) (hc : Continuous h) (hn : ∀ x, h x ≠ 0) (x y : X) :
-    0 < h x ↔ 0 < h y := by
-  have ho := isPreconnected_iff_ordConnected.mp (isPreconnected_range hc)
-  have hno (a b : X) (ha : h a ≤ 0) (hb : 0 < h b) : False := by
-    obtain ⟨z, hz⟩ := ho.out (mem_range_self a) (mem_range_self b) (show 0 ∈ Icc (h a) (h b) from ⟨ha, hb.le⟩)
-    exact hn z hz
-  constructor
-  · intro hx
-    by_contra! hy
-    exact hno y x hy hx
-  · intro hy
-    by_contra! hx
-    exact hno x y hx hy
-
-private lemma not_equivalent : ¬ Nonempty (ContinuousMap.HomotopyEquiv
-    {z : Circle | height 1 z ≤ 0} {z : Circle | height 2 z ≤ 0}) := by
-  let X := {z : Circle | height 1 z ≤ 0}
-  let Y := {z : Circle | height 2 z ≤ 0}
-  let : PreconnectedSpace X := isPreconnected_iff_preconnectedSpace.mp connected_low_height
-  let sign : Y → ℝ := fun z => (z.val : ℂ).im
-  have hc : Continuous sign := Complex.continuous_im.comp (continuous_subtype_val.comp continuous_subtype_val)
-  have hn (z : Y) : sign z ≠ 0 := by
-    intro hz
-    have he : (z.val : ℂ).im = 0 := hz
-    have hnorm := Circle.normSq_coe z.val
-    rw [Complex.normSq_apply, he, mul_zero, add_zero] at hnorm
-    have hz' : height 2 z.val ≤ 0 := z.2
-    simp [height, pow_two, Complex.mul_re, he] at hz'
-    linarith
-  let u : Circle := Circle.exp (Real.pi / 2)
-  let v : Circle := -u
-  have hu : (u : ℂ) = Complex.I := by
-    change ((Circle.exp (Real.pi / 2) : Circle) : ℂ) = Complex.I
-    rw [Circle.coe_exp, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
+  obtain ⟨a, rfl⟩ := Circle.exp_surjective z
+  let chart : Circle → ℝ := fun w => Complex.arg (↑(w / Circle.exp a) : ℂ)
+  let param : ℝ → Circle := fun t => Circle.exp (a + t)
+  have hd : ContMDiff (𝓡 1) 𝓘(ℝ, ℂ) ∞
+      (fun w : Circle => (↑(w / Circle.exp a) : ℂ)) :=
+    hc.comp (contMDiff_id.div_const _)
+  have hi : ContMDiff (𝓡 1) 𝓘(ℝ) ∞
+      (fun w : Circle => (↑(w / Circle.exp a) : ℂ).im) :=
+    Complex.imCLM.contDiff.contMDiff.comp hd
+  have hi0 : (↑(Circle.exp a / Circle.exp a) : ℂ).im = 0 := by simp
+  have hpos : ∀ᶠ w : Circle in 𝓝 (Circle.exp a),
+      0 < (↑(w / Circle.exp a) : ℂ).re := by
+    apply (Complex.reCLM.continuous.comp hd.continuous).continuousAt.eventually
     simp
-  have hv : (v : ℂ) = -Complex.I := by simp [v, hu]
-  let yp : Y := ⟨u, by change height 2 u ≤ 0; norm_num [height, Circle.coe_pow, hu, Complex.I_sq]⟩
-  let yn : Y := ⟨v, by change height 2 v ≤ 0; norm_num [height, Circle.coe_pow, hv, Complex.I_sq]⟩
-  have hp : 0 < sign yp := by simp [sign, yp, hu]
-  have hneg : ¬ 0 < sign yn := by simp [sign, yn, hv]
+    change Ioi (0:ℝ) ∈ 𝓝 (1:ℝ)
+    exact Ioi_mem_nhds zero_lt_one
+  refine ⟨chart, param, by simp [param], ?_, ?_, ?_, ?_, ?_⟩
+  · have hsmooth : ContMDiffAt 𝓘(ℝ) 𝓘(ℝ) ∞ Real.arcsin
+        ((↑(Circle.exp a / Circle.exp a) : ℂ).im) :=
+      (Real.contDiffAt_arcsin (by rw [hi0]; norm_num) (by rw [hi0]; norm_num)).contMDiffAt
+    apply (hsmooth.comp (Circle.exp a) hi.contMDiffAt).congr_of_eventuallyEq
+    filter_upwards [hpos] with w hw
+    change Complex.arg (↑(w / Circle.exp a) : ℂ) =
+      Real.arcsin (↑(w / Circle.exp a) : ℂ).im
+    rw [Complex.arg_of_re_nonneg hw.le, Circle.norm_coe, div_one]
+  · exact (contMDiff_circleExp.comp (contMDiff_const.add contMDiff_id)).contMDiffAt
+  · filter_upwards [Ioo_mem_nhds (show -Real.pi < (0:ℝ) by linarith [Real.pi_pos])
+        Real.pi_pos] with t ht
+    change Complex.arg (↑((Circle.exp (a+t)) / Circle.exp a) : ℂ) = t
+    rw [Circle.exp_add, mul_comm (Circle.exp a), mul_div_cancel_right]
+    exact Circle.arg_exp ht.1 ht.2.le
+  · filter_upwards with w
+    change Circle.exp (a + Complex.arg (↑(w / Circle.exp a) : ℂ)) = w
+    rw [Circle.exp_add, Circle.exp_arg]
+    rw [mul_comm, div_mul_cancel]
+  · have he : h n ∘ param = fun t => 1 + Real.cos ((n:ℝ) * (a+t)) := by
+      funext t
+      exact h_exp n _
+    rw [he]
+    have d (t : ℝ) : HasDerivAt (fun s : ℝ => (n:ℝ) * (a+s)) n t := by
+      simpa using ((hasDerivAt_id t).const_add a).const_mul (n:ℝ)
+    have d1 : deriv (fun t => 1 + Real.cos ((n:ℝ) * (a+t))) =
+        fun t => -(n:ℝ) * Real.sin ((n:ℝ) * (a+t)) := by
+      funext t
+      convert ((d t).cos.const_add 1).deriv using 1 <;> ring
+    rw [d1]
+    have d2 := ((d 0).sin.const_mul (-(n:ℝ))).deriv
+    rw [d2]
+    have hn' : (n:ℝ) ≠ 0 := by exact_mod_cast hn
+    by_contra! heq
+    have hs : Real.sin ((n:ℝ) * (a+0)) = 0 := by
+      rcases mul_eq_zero.mp heq.1 with h0|h0
+      · exact False.elim (hn' (neg_eq_zero.mp h0))
+      · exact h0
+    have asq := Real.sin_sq_add_cos_sq ((n:ℝ) * (a+0))
+    rw [hs] at asq
+    rcases mul_eq_zero.mp heq.2 with h0|h0
+    · exact hn' (neg_eq_zero.mp h0)
+    · rcases mul_eq_zero.mp h0 with h0|h0
+      · rw [h0] at asq; norm_num at asq
+      · exact hn' h0
+
+noncomputable def patch (i : Fin 4) : Set ℝ :=
+  Ioo ((i.val:ℝ) * (Real.pi/2) - 5*Real.pi/4)
+      ((i.val:ℝ) * (Real.pi/2) - Real.pi/4)
+
+noncomputable def ex2 (t : ℝ) : Circle := Circle.exp (2*t)
+
+lemma ex2_eq (t : ℝ) : ex2 t = Circle.exp t ^ 2 := by
+  simp [ex2, ← Circle.exp_add, two_mul, pow_two]
+
+lemma ex2_open : IsOpenMap ex2 :=
+  isLocalHomeomorph_circleExp.isOpenMap.comp
+    (Homeomorph.mulLeft₀ (2:ℝ) (by norm_num)).isOpenMap
+
+noncomputable def patchHomeo (f : ℝ → Circle) (s : Set ℝ)
+    (ho : IsOpen s) (hc : Continuous f) (hm : IsOpenMap f) (hi : InjOn f s) :
+    s ≃ₜ f '' s :=
+  (hi.bijOn_image.equiv f).toHomeomorphOfContinuousOpen
+    (Continuous.restrict hi.bijOn_image.mapsTo hc) (hm.mapsToRestrict ho hi.bijOn_image.mapsTo)
+
+lemma cover : (⋃ i : Fin 4, Circle.exp '' patch i) = univ := by
+  apply eq_univ_of_forall
+  intro z
+  obtain ⟨t, ht, rfl⟩ := Circle.surjOn_exp_neg_pi_pi (mem_univ z)
+  have hp := Real.pi_pos
+  change -Real.pi < t ∧ t ≤ Real.pi at ht
+  by_cases h₀ : t < -Real.pi/2
+  · exact mem_iUnion.mpr ⟨0, t, by simp [patch]; constructor <;> linarith, rfl⟩
+  by_cases h₁ : t < 0
+  · exact mem_iUnion.mpr ⟨1, t, by simp [patch]; constructor <;> linarith, rfl⟩
+  by_cases h₂ : t < Real.pi/2
+  · exact mem_iUnion.mpr ⟨2, t, by simp [patch]; constructor <;> linarith, rfl⟩
+  exact mem_iUnion.mpr ⟨3, t, by simp [patch]; constructor <;> linarith, rfl⟩
+
+lemma localH (i : Fin 4) :
+    ∃ e : (Circle.exp '' patch i) ≃ₜ (ex2 '' patch i), ∀ z : (Circle.exp '' patch i : Set Circle), h 2 z = h 1 (e z) := by
+  have ho : IsOpen (patch i) := isOpen_Ioo
+  have h1 : InjOn Circle.exp (patch i) := by
+    apply (Circle.exp_injOn_Ico (a := _) (b := _) ?_).mono Ioo_subset_Ico_self
+    unfold patch at *
+    linarith [Real.pi_pos]
+  have h2 : InjOn ex2 (patch i) := by
+    intro x hx y hy he
+    have hinj := Circle.exp_injOn_Ico (a := 2*((i.val:ℝ)*(Real.pi/2)-5*Real.pi/4))
+      (b := 2*((i.val:ℝ)*(Real.pi/2)-Real.pi/4)) (by ring_nf; exact le_rfl)
+    change Circle.exp (2*x) = Circle.exp (2*y) at he
+    have hh := hinj (show 2*x ∈ _ by rcases hx with ⟨hl,hr⟩; constructor <;> linarith)
+      (show 2*y ∈ _ by rcases hy with ⟨hl,hr⟩; constructor <;> linarith) he
+    linarith
+  let e₁ := patchHomeo Circle.exp (patch i) ho Circle.exp.continuous
+    isLocalHomeomorph_circleExp.isOpenMap h1
+  let e₂ := patchHomeo ex2 (patch i) ho (by unfold ex2; fun_prop) ex2_open h2
+  refine ⟨e₁.symm.trans e₂, ?_⟩
+  intro z
+  obtain ⟨w, rfl⟩ := e₁.surjective z
+  rw [Homeomorph.trans_apply, Homeomorph.symm_apply_apply]
+  change h 2 (Circle.exp w.val) = h 1 (ex2 w.val)
+  rw [ex2_eq]
+  simp [h]
+
+lemma noEquiv : ¬ Nonempty (ContinuousMap.HomotopyEquiv
+    {z | h 1 z ≤ 0} {z | h 2 z ≤ 0}) := by
+  have normid (z : Circle) : (z:ℂ).re^2 + (z:ℂ).im^2 = 1 := by
+    have hh := Circle.normSq_coe z
+    rw [Complex.normSq_apply] at hh
+    nlinarith
+  have hsub : Subsingleton {z | h 1 z ≤ 0} := by
+    constructor
+    intro x y
+    have hx := x.property
+    have hy := y.property
+    simp [h] at hx hy
+    have ex : (x.val:ℂ).re = -1 := by nlinarith [normid x.val, sq_nonneg (x.val:ℂ).im, sq_nonneg ((x.val:ℂ).re+1)]
+    have ey : (y.val:ℂ).re = -1 := by nlinarith [normid y.val, sq_nonneg (y.val:ℂ).im, sq_nonneg ((y.val:ℂ).re+1)]
+    apply Subtype.ext
+    apply Circle.ext
+    apply Complex.ext
+    · exact ex.trans ey.symm
+    · have hx' := normid x.val
+      have hy' := normid y.val
+      rw [ex] at hx'
+      rw [ey] at hy'
+      have hx0 : (x.val:ℂ).im ^ 2 = 0 := by linarith
+      have hy0 : (y.val:ℂ).im ^ 2 = 0 := by linarith
+      have hx1 : (x.val:ℂ).im = 0 := by exact (sq_eq_zero_iff.mp hx0)
+      have hy1 : (y.val:ℂ).im = 0 := by exact (sq_eq_zero_iff.mp hy0)
+      rw [hx1, hy1]
+  have him (z : {z | h 2 z ≤ 0}) : (z.val:ℂ).re = 0 ∧ (z.val:ℂ).im^2 = 1 := by
+    have hz := z.property
+    simp [h, pow_two, Complex.mul_re] at hz
+    have hn := normid z.val
+    constructor <;> nlinarith
+  let Y := {z | h 2 z ≤ 0}
+  let p : Y := ⟨Circle.exp (Real.pi/2), by
+    change h 2 (Circle.exp (Real.pi/2)) ≤ 0
+    rw [h_exp]
+    norm_num [show 2 * (Real.pi / 2) = Real.pi by ring, Real.cos_pi]⟩
+  let q : Y := ⟨Circle.exp (-Real.pi/2), by
+    change h 2 (Circle.exp (-Real.pi/2)) ≤ 0
+    rw [h_exp]
+    norm_num [show 2 * (-Real.pi / 2) = -Real.pi by ring, Real.cos_neg, Real.cos_pi]⟩
+  have hp : (p.val:ℂ).im = 1 := by simp [p, Circle.coe_exp, exp_ofReal_mul_I_im]
+  have hq : (q.val:ℂ).im = -1 := by simp [q, Circle.coe_exp, exp_ofReal_mul_I_im]
+  have hf : Finite Y := by
+    apply Finite.of_injective (fun z : Y => (⟨(z.val:ℂ).im, by
+      have hh := (him z).2
+      have : ((z.val:ℂ).im - 1) * ((z.val:ℂ).im + 1) = 0 := by nlinarith
+      simp only [mem_insert_iff, mem_singleton_iff]
+      rcases mul_eq_zero.mp this with h|h
+      · exact Or.inl (by linarith)
+      · exact Or.inr (by linarith)⟩ : ({1,-1} : Set ℝ)))
+    intro x y hh
+    apply Subtype.ext
+    apply Circle.ext
+    apply Complex.ext
+    · rw [(him x).1, (him y).1]
+    · exact congrArg Subtype.val hh
+  letI : DiscreteTopology Y := Finite.instDiscreteTopology
   rintro ⟨e⟩
   obtain ⟨H⟩ := e.right_inv
-  have hs (y : Y) : 0 < sign (e (e.invFun y)) ↔ 0 < sign y := by
-    have hcon : Continuous (fun t : unitInterval => sign (H (t, y))) :=
-      hc.comp (H.continuous.comp (continuous_id.prodMk continuous_const))
-    simpa only [H.apply_zero, H.apply_one, ContinuousMap.comp_apply, ContinuousMap.id_apply] using
-      (preconnected_sign (fun t : unitInterval => sign (H (t, y))) hcon (fun _ => hn _) 0 1)
-  have hm := preconnected_sign (sign ∘ e) (hc.comp e.continuous) (fun _ => hn _)
-    (e.invFun yp) (e.invFun yn)
-  exact hneg ((hs yn).mp (hm.mp ((hs yp).mpr hp)))
+  have step (x : Y) : e.toFun (e.invFun x) = x := by
+    have hc : Continuous (fun t : unitInterval => H (t,x)) := H.continuous.comp (by fun_prop)
+    have he := PreconnectedSpace.constant (inferInstance : PreconnectedSpace unitInterval) hc
+      (x := 0) (y := 1)
+    simpa using he
+  have he := (step p).symm.trans ((congrArg e.toFun (hsub.elim (e.invFun p) (e.invFun q))).trans (step q))
+  have hh := congrArg (fun z : Y => (z.val:ℂ).im) he
+  rw [hp, hq] at hh
+  norm_num at hh
+
+end OMA.P_mo_441305
+
+open OMA.P_mo_441305
 
 theorem OMA.solution : type_of% @OMA.S_mo_441305.main := by
-  refine ⟨height 1, height 2, liftPatch, basePatch, height_morse 1 (by decide),
-    height_morse 2 (by decide), ?_, lift_cover, base_cover, ?_, ?_, not_equivalent⟩
-  · intro i
-    exact ⟨isLocalHomeomorph_circleExp.isOpenMap _ isOpen_Ioo,
-      isLocalHomeomorph_circleExp.isOpenMap _ isOpen_Ioo⟩
-  · intro i
-    refine ⟨matchPatch i, fun z => ?_⟩
-    simp [height, matchPatch_coe]
-  · intro i c
-    have htest (z : liftPatch i) :
-        (z : Circle) ∈ {x | height 2 x ≤ c} ↔
-        (matchPatch i z : Circle) ∈ {x | height 1 x ≤ c} := by
-      simp [height, matchPatch_coe]
-    exact ⟨(nestedInter _ _).symm.trans (((matchPatch i).subtype htest).trans (nestedInter _ _))⟩
+  classical
+  let U : Fin 4 → Set Circle := fun i => Circle.exp '' patch i
+  let V : Fin 4 → Set Circle := fun i => ex2 '' patch i
+  have hv : (⋃ i, V i) = univ := by
+    apply eq_univ_of_forall
+    intro z
+    obtain ⟨t, rfl⟩ := Circle.exp_surjective z
+    have hh : Circle.exp (t/2) ∈ ⋃ i, U i := by rw [show (⋃ i, U i) = univ from cover]; trivial
+    obtain ⟨i, s, hs, he⟩ := mem_iUnion.mp hh
+    refine mem_iUnion.mpr ⟨i, s, hs, ?_⟩
+    rw [ex2_eq, he, ← ex2_eq, ex2]
+    congr 1
+    ring
+  choose e he using localH
+  refine ⟨h 1, h 2, U, V, morse 1 (by decide), morse 2 (by decide),
+    fun i => ⟨isLocalHomeomorph_circleExp.isOpenMap _ isOpen_Ioo, ex2_open _ isOpen_Ioo⟩,
+    cover, hv, fun i => ⟨e i, he i⟩, ?_, noEquiv⟩
+  intro i c
+  refine ⟨{
+    toFun := fun z => ⟨e i ⟨z.val, z.property.1⟩, (e i ⟨z.val, z.property.1⟩).property,
+      by change h 1 (e i ⟨z.val, z.property.1⟩) ≤ c
+         rw [← he i]
+         exact z.property.2⟩
+    invFun := fun z => ⟨(e i).symm ⟨z.val,z.property.1⟩, ((e i).symm ⟨z.val,z.property.1⟩).property,
+      by change h 2 ((e i).symm ⟨z.val,z.property.1⟩) ≤ c
+         rw [he i]
+         simpa using z.property.2⟩
+    left_inv := by intro x; ext; simp
+    right_inv := by intro x; ext; simp
+    continuous_toFun := by fun_prop
+    continuous_invFun := by fun_prop }⟩

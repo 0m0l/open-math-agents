@@ -12,10 +12,10 @@ import Mathlib
 -- * Taking e = r - p (or a generic e when all lines lie on one side of r) keeps the
 --   maximiser and the minimiser away from that bad case, and they are distinct lines.
 
+namespace OMA.KM
+
 open EuclideanGeometry Finset
 open scoped Classical
-
-namespace OMA.KM
 
 /-- Signed area of the triangle `x y z`; zero iff the three points are collinear. -/
 def C (x y z : ℝ²) : ℝ := (y 0 - x 0) * (z 1 - x 1) - (y 1 - x 1) * (z 0 - x 0)
@@ -30,11 +30,7 @@ def dir (p r : ℝ²) : ℝ × ℝ := (r 0 - p 0, r 1 - p 1)
 noncomputable def val (p : ℝ²) (e : ℝ × ℝ) (a b : ℝ²) : ℝ := (K p a e - K p b e) / C p a b
 
 theorem ext2 {x y : ℝ²} (h0 : x 0 = y 0) (h1 : x 1 = y 1) : x = y := by
-  apply PiLp.ext
-  intro i
-  fin_cases i
-  · exact h0
-  · exact h1
+  ext i; fin_cases i <;> assumption
 
 theorem C_cycle (x y z : ℝ²) : C y z x = C x y z := by unfold C; ring
 theorem C_swap (x y z : ℝ²) : C x z y = -C x y z := by unfold C; ring
@@ -44,13 +40,10 @@ theorem C_left (x y : ℝ²) : C x x y = 0 := by unfold C; ring
 theorem C_mid (x y : ℝ²) : C x y x = 0 := by unfold C; ring
 theorem C_right (x y : ℝ²) : C x y y = 0 := by unfold C; ring
 
-theorem K_dir (p r x : ℝ²) : K p x (dir p r) = C p x r := by
-  show (x 0 - p 0) * (r 1 - p 1) - (x 1 - p 1) * (r 0 - p 0) = _
-  unfold C; ring
+theorem K_dir (p r x : ℝ²) : K p x (dir p r) = C p x r := rfl
 
 theorem K_neg (p x : ℝ²) (e : ℝ × ℝ) : K p x (-e) = -K p x e := by
-  show (x 0 - p 0) * (-e.2) - (x 1 - p 1) * (-e.1) = -((x 0 - p 0) * e.2 - (x 1 - p 1) * e.1)
-  ring
+  simp only [K, Prod.snd_neg, Prod.fst_neg]; ring
 
 theorem val_fst (p a b z : ℝ²) (e : ℝ × ℝ) (hD : C p a b ≠ 0) (hz : C p z b ≠ 0) :
     val p e z b - val p e a b = C a b z / C p a b * (K p b e / C p b z) := by
@@ -91,15 +84,6 @@ theorem mul_form {x d k g : ℝ} (hd : d ≠ 0) (hg : g ≠ 0) (h : x / d * (k /
   have h3 := mul_nonneg (neg_nonneg.mpr h) (show (0 : ℝ) ≤ d ^ 2 * g ^ 2 by positivity)
   rw [h2]
   linarith
-
-theorem hpp {k l : ℝ} (hk : 0 < k) (h : 0 ≤ k * l) : 0 ≤ l := by
-  by_contra hc; push Not at hc; linarith [mul_neg_of_pos_of_neg hk hc]
-theorem hpn {k l : ℝ} (hk : 0 < k) (h : k * l ≤ 0) : l ≤ 0 := by
-  by_contra hc; push Not at hc; linarith [mul_pos hk hc]
-theorem hnp {k l : ℝ} (hk : k < 0) (h : 0 ≤ k * l) : l ≤ 0 := by
-  by_contra hc; push Not at hc; linarith [mul_neg_of_neg_of_pos hk hc]
-theorem hnn {k l : ℝ} (hk : k < 0) (h : k * l ≤ 0) : 0 ≤ l := by
-  by_contra hc; push Not at hc; linarith [mul_pos_of_neg_of_neg hk hc]
 
 /-- Two lines through `a` that both contain `c` force `c = a`. -/
 theorem eq_of_C {p a b c : ℝ²} (hD : C p a b ≠ 0) (h1 : C a b c = 0) (h2 : C p a c = 0) :
@@ -446,98 +430,45 @@ def Att (s : Finset ℝ²) (w : ℝ²) (L : AffineSubspace ℝ ℝ²) : Prop :=
 
 /-- An ordinary maximising line is attached to `p`. -/
 theorem attached_of {s : Finset ℝ²} {p a b : ℝ²} {e : ℝ × ℝ} (h : IsMax s p e a b)
-    (hord : ∀ z ∈ s, C a b z = 0 → z = a ∨ z = b) (ka : K p a e ≠ 0) (kb : K p b e ≠ 0) :
-    Att s p (line[ℝ, a, b]) := by
+    (hord : ∀ z ∈ s, C a b z = 0 → z = a ∨ z = b) (hg : ∀ x ∈ s, C a b x = 0 → K p x e ≠ 0) :
+    line[ℝ, a, b] ∈ (ordinaryLines s).filter (Att s p) := by
   have hD := h.2.2.1
-  have hab : a ≠ b := by
-    intro h0; rw [h0] at hD; exact hD (C_right _ _)
-  have hpl : p ∉ line[ℝ, a, b] := by
-    rw [mem_line_iff hab, C_cycle p a b]; exact hD
+  have hab : a ≠ b := by rintro rfl; exact hD (C_right _ _)
+  refine Finset.mem_filter.2 ⟨ordinary_of h.1 h.2.1 hab hord, a, h.1, b, h.2.1, hab,
+    left_mem_affineSpan_pair ℝ a b, right_mem_affineSpan_pair ℝ a b,
+    by rw [mem_line_iff hab, C_cycle]; exact hD, ?_⟩
   have hsign : ∀ z ∈ s,
       (0 ≤ -(C a b z * C p a b) ∧ 0 ≤ C p a z * K p a e ∧ 0 ≤ C p b z * K p b e) ∨
       (-(C a b z * C p a b) ≤ 0 ∧ C p a z * K p a e ≤ 0 ∧ C p b z * K p b e ≤ 0) := by
     intro z hz
-    have i1 := h.ineq_fst hz
-    have i2 := h.ineq_snd hz
+    have := h.ineq_fst hz
+    have := h.ineq_snd hz
     rcases lt_trichotomy (-(C a b z * C p a b)) 0 with hN | hN | hN
-    · right
-      exact ⟨hN.le, hnp hN (by linarith), hnp hN (by linarith)⟩
-    · have hz0 : C a b z = 0 := by
-        have h0 : C a b z * C p a b = 0 := by linarith
-        exact (mul_eq_zero.mp h0).resolve_right hD
-      rcases hord z hz hz0 with hza | hzb
-      · have hY : C p a z * K p a e = 0 := by rw [hza, C_right, zero_mul]
-        rcases le_total 0 (C p b z * K p b e) with hZ | hZ
-        · left; exact ⟨hN.ge, hY.ge, hZ⟩
-        · right; exact ⟨hN.le, hY.le, hZ⟩
-      · have hZ : C p b z * K p b e = 0 := by rw [hzb, C_right, zero_mul]
-        rcases le_total 0 (C p a z * K p a e) with hY | hY
-        · left; exact ⟨hN.ge, hY, hZ.ge⟩
-        · right; exact ⟨hN.le, hY, hZ.le⟩
-    · left
-      exact ⟨hN.le, hpp hN (by linarith), hpp hN (by linarith)⟩
-  have hD2 : -(C p a b ^ 2) < 0 := neg_lt_zero.mpr ((sq_nonneg _).lt_of_ne' (pow_ne_zero 2 hD))
-  have r1 : ∀ z : ℝ², -(C a b z * C p a b) = -(C p a b ^ 2) * (C a b z / C p a b) := by
-    intro z; field_simp
-  have r2 : ∀ z : ℝ², C p a z * K p a e = C p a b * K p a e * (C p a z / C p a b) := by
-    intro z; field_simp
-  have r3 : ∀ z : ℝ², C p b z * K p b e = -(C p a b * K p b e) * (-(C p b z) / C p a b) := by
-    intro z; field_simp
-  have hvec : ∀ z : ℝ², (![z 0, z 1, 1] : Fin 3 → ℝ) =
+    · exact Or.inr ⟨hN.le, by nlinarith, by nlinarith⟩
+    · rcases hord z hz (by simpa [hD] using hN) with rfl | rfl <;> simp [C_mid, C_right, le_total]
+    · exact Or.inl ⟨hN.le, by nlinarith, by nlinarith⟩
+  have r : ∀ z : ℝ², -(C a b z * C p a b) = -(C p a b ^ 2) * (C a b z / C p a b) ∧
+      C p a z * K p a e = C p a b * K p a e * (C p a z / C p a b) ∧
+      C p b z * K p b e = -(C p a b * K p b e) * (-(C p b z) / C p a b) :=
+    fun z => ⟨by field_simp, by field_simp, by field_simp⟩
+  have hvec : ∀ ε δ : ℝ, ε * ε = 1 → δ * δ = 1 → ∀ z : ℝ², (![z 0, z 1, 1] : Fin 3 → ℝ) =
       (-(C p b z) / C p a b) • (![a 0, a 1, 1] : Fin 3 → ℝ) +
-        (C p a z / C p a b) • (![b 0, b 1, 1] : Fin 3 → ℝ) +
-          (C a b z / C p a b) • (![p 0, p 1, 1] : Fin 3 → ℝ) := by
-    intro z
+        (C p a z / C p a b * ε) • (ε • (![b 0, b 1, 1] : Fin 3 → ℝ)) +
+          (C a b z / C p a b * δ) • (δ • (![p 0, p 1, 1] : Fin 3 → ℝ)) := by
+    intro ε δ he hd z
+    simp only [smul_smul, mul_assoc, he, hd, mul_one]
     ext i
-    fin_cases i
-    · simp; field_simp; unfold C; ring
-    · simp; field_simp; unfold C; ring
-    · simp; field_simp; unfold C; ring
-  have hκa : C p a b * K p a e ≠ 0 := mul_ne_zero hD ka
-  have hκb : -(C p a b * K p b e) ≠ 0 := neg_ne_zero.mpr (mul_ne_zero hD kb)
-  refine ⟨a, h.1, b, h.2.1, hab, left_mem_affineSpan_pair ℝ a b,
-    right_mem_affineSpan_pair ℝ a b, hpl, ?_⟩
-  rcases lt_or_gt_of_ne hκb with hb | hb <;> rcases lt_or_gt_of_ne hκa with ha | ha
-  · refine ⟨1, 1, by norm_num, by norm_num, fun z hz =>
-      ⟨-(C p b z) / C p a b, C p a z / C p a b, C a b z / C p a b, ?_, ?_⟩⟩
-    · rw [one_smul, one_smul]; exact hvec z
-    · rcases hsign z hz with ⟨s1, s2, s3⟩ | ⟨s1, s2, s3⟩
-      · right
-        rw [r1 z] at s1; rw [r2 z] at s2; rw [r3 z] at s3
-        exact ⟨hnp hb s3, hnp ha s2, hnp hD2 s1⟩
-      · left
-        rw [r1 z] at s1; rw [r2 z] at s2; rw [r3 z] at s3
-        exact ⟨hnn hb s3, hnn ha s2, hnn hD2 s1⟩
-  · refine ⟨-1, 1, by norm_num, by norm_num, fun z hz =>
-      ⟨-(C p b z) / C p a b, -(C p a z / C p a b), C a b z / C p a b, ?_, ?_⟩⟩
-    · simp only [neg_smul, smul_neg, one_smul, neg_neg]; exact hvec z
-    · rcases hsign z hz with ⟨s1, s2, s3⟩ | ⟨s1, s2, s3⟩
-      · right
-        rw [r1 z] at s1; rw [r2 z] at s2; rw [r3 z] at s3
-        exact ⟨hnp hb s3, neg_nonpos.mpr (hpp ha s2), hnp hD2 s1⟩
-      · left
-        rw [r1 z] at s1; rw [r2 z] at s2; rw [r3 z] at s3
-        exact ⟨hnn hb s3, neg_nonneg.mpr (hpn ha s2), hnn hD2 s1⟩
-  · refine ⟨-1, -1, by norm_num, by norm_num, fun z hz =>
-      ⟨-(C p b z) / C p a b, -(C p a z / C p a b), -(C a b z / C p a b), ?_, ?_⟩⟩
-    · simp only [neg_smul, smul_neg, one_smul, neg_neg]; exact hvec z
-    · rcases hsign z hz with ⟨s1, s2, s3⟩ | ⟨s1, s2, s3⟩
-      · left
-        rw [r1 z] at s1; rw [r2 z] at s2; rw [r3 z] at s3
-        exact ⟨hpp hb s3, neg_nonneg.mpr (hnp ha s2), neg_nonneg.mpr (hnp hD2 s1)⟩
-      · right
-        rw [r1 z] at s1; rw [r2 z] at s2; rw [r3 z] at s3
-        exact ⟨hpn hb s3, neg_nonpos.mpr (hnn ha s2), neg_nonpos.mpr (hnn hD2 s1)⟩
-  · refine ⟨1, -1, by norm_num, by norm_num, fun z hz =>
-      ⟨-(C p b z) / C p a b, C p a z / C p a b, -(C a b z / C p a b), ?_, ?_⟩⟩
-    · simp only [neg_smul, smul_neg, one_smul, neg_neg]; exact hvec z
-    · rcases hsign z hz with ⟨s1, s2, s3⟩ | ⟨s1, s2, s3⟩
-      · left
-        rw [r1 z] at s1; rw [r2 z] at s2; rw [r3 z] at s3
-        exact ⟨hpp hb s3, hpp ha s2, neg_nonneg.mpr (hnp hD2 s1)⟩
-      · right
-        rw [r1 z] at s1; rw [r2 z] at s2; rw [r3 z] at s3
-        exact ⟨hpn hb s3, hpn ha s2, neg_nonpos.mpr (hnn hD2 s1)⟩
+    fin_cases i <;> simp <;> field_simp <;> unfold C <;> ring
+  have hD2 : 0 < C p a b ^ 2 := by positivity
+  rcases lt_or_gt_of_ne (mul_ne_zero hD (hg b h.2.1 (C_right a b))) with hb | hb <;>
+  rcases lt_or_gt_of_ne (mul_ne_zero hD (hg a h.1 (C_mid a b))) with ha | ha <;>
+  [refine ⟨-1, -1, ?_⟩; refine ⟨1, -1, ?_⟩; refine ⟨1, 1, ?_⟩; refine ⟨-1, 1, ?_⟩] <;>
+  refine ⟨by norm_num, by norm_num, fun z hz => ⟨_, _, _, hvec _ _ (by norm_num) (by norm_num) z, ?_⟩⟩ <;>
+  obtain ⟨_, _, _⟩ := r z <;>
+  rcases hsign z hz with ⟨_, _, _⟩ | ⟨_, _, _⟩ <;>
+  first
+  | exact Or.inl ⟨by nlinarith, by nlinarith, by nlinarith⟩
+  | exact Or.inr ⟨by nlinarith, by nlinarith, by nlinarith⟩
 
 theorem exists_generic (s : Finset ℝ²) (p : ℝ²) :
     ∃ e : ℝ × ℝ, ∀ x ∈ s, x ≠ p → K p x e ≠ 0 := by
@@ -559,179 +490,95 @@ theorem exists_generic (s : Finset ℝ²) (p : ℝ²) :
 
 theorem main (s : Finset ℝ²) (hc : ¬ Collinear ℝ (s : Set ℝ²)) (p : ℝ²) (hp : p ∈ s)
     (hd : ((ordinaryLines s).filter (fun L => p ∈ L)).card = 1) :
-    ∃ L1 ∈ ordinaryLines s, ∃ L2 ∈ ordinaryLines s, L1 ≠ L2 ∧ Att s p L1 ∧ Att s p L2 := by
+    2 ≤ ((ordinaryLines s).filter (Att s p)).card := by
   -- the unique ordinary line through p, and its other point r
   obtain ⟨L0, hL0⟩ := Finset.card_eq_one.mp hd
-  have hL0m : L0 ∈ (ordinaryLines s).filter (fun L => p ∈ L) := by
-    rw [hL0]; exact Finset.mem_singleton_self _
-  obtain ⟨hL0O, hpL0⟩ := Finset.mem_filter.mp hL0m
-  obtain ⟨-, hcard⟩ := mem_ordinaryLines.mp hL0O
-  obtain ⟨x, y, hxy, hfil⟩ := Finset.card_eq_two.mp hcard
-  have hall : ∀ z ∈ s, z ∈ L0 → z = x ∨ z = y := by
-    intro z hz hzL
-    have h0 : z ∈ s.filter (fun q => q ∈ L0) := Finset.mem_filter.mpr ⟨hz, hzL⟩
-    rw [hfil] at h0
-    simpa using h0
-  have hxm : x ∈ s ∧ x ∈ L0 := by
-    have h0 : x ∈ s.filter (fun q => q ∈ L0) := by rw [hfil]; simp
-    exact Finset.mem_filter.mp h0
-  have hym : y ∈ s ∧ y ∈ L0 := by
-    have h0 : y ∈ s.filter (fun q => q ∈ L0) := by rw [hfil]; simp
-    exact Finset.mem_filter.mp h0
-  obtain ⟨r, hrs, hrL0, hrp, honly⟩ :
-      ∃ r, r ∈ s ∧ r ∈ L0 ∧ r ≠ p ∧ ∀ z ∈ s, z ∈ L0 → z = p ∨ z = r := by
-    rcases hall p hp hpL0 with h0 | h0
-    · refine ⟨y, hym.1, hym.2, ?_, ?_⟩
-      · rw [h0]; exact fun h1 => hxy h1.symm
-      · intro z hz hzL; rw [h0]; exact hall z hz hzL
-    · refine ⟨x, hxm.1, hxm.2, ?_, ?_⟩
-      · rw [h0]; exact hxy
-      · intro z hz hzL; rw [h0]; exact (hall z hz hzL).symm
-  have hpr : p ≠ r := fun h0 => hrp h0.symm
-  have hR : ∀ z ∈ s, C p r z = 0 → z = p ∨ z = r := by
-    intro z hz hz0
-    have h1 : z ∈ line[ℝ, p, r] := (mem_line_iff hpr).mpr hz0
-    exact honly z hz (affineSpan_pair_le_of_mem_of_mem hpL0 hrL0 h1)
+  have hL : ∀ L, L ∈ ordinaryLines s ∧ p ∈ L ↔ L = L0 := by simpa [Finset.ext_iff] using hL0
+  obtain ⟨hO, hpL0⟩ := (hL L0).2 rfl
+  obtain ⟨x, y, hxy, hfil⟩ := Finset.card_eq_two.mp (mem_ordinaryLines.mp hO).2
+  have hall : ∀ z, z ∈ s ∧ z ∈ L0 ↔ z = x ∨ z = y := by simpa [Finset.ext_iff] using hfil
+  obtain ⟨r, hrp, hm⟩ : ∃ r, r ≠ p ∧ ∀ z, z ∈ s ∧ z ∈ L0 ↔ z = p ∨ z = r := by
+    rcases (hall p).1 ⟨hp, hpL0⟩ with rfl | rfl
+    exacts [⟨y, hxy.symm, hall⟩, ⟨x, hxy, fun z => (hall z).trans or_comm⟩]
+  obtain ⟨hrs, hrL0⟩ := (hm r).2 (Or.inr rfl)
+  have hR : ∀ z ∈ s, C p r z = 0 → z = p ∨ z = r := fun z hz hz0 =>
+    (hm z).1 ⟨hz, affineSpan_pair_le_of_mem_of_mem hpL0 hrL0 ((mem_line_iff hrp.symm).2 hz0)⟩
   have hU : ∀ x ∈ s, x ≠ p → x ≠ r → ∃ x' ∈ s, x' ≠ p ∧ x' ≠ x ∧ C p x x' = 0 := by
     intro x hx hxp hxr
-    by_contra hno
-    push Not at hno
-    have hord : line[ℝ, p, x] ∈ ordinaryLines s :=
-      ordinary_of hp hx (fun h0 => hxp h0.symm) (fun z hz hzl => by
-        by_contra hh
-        push Not at hh
-        exact hno z hz hh.1 hh.2 hzl)
-    have h1 : line[ℝ, p, x] ∈ (ordinaryLines s).filter (fun L => p ∈ L) :=
-      Finset.mem_filter.mpr ⟨hord, left_mem_affineSpan_pair ℝ p x⟩
-    rw [hL0, Finset.mem_singleton] at h1
-    have hxL0 : x ∈ L0 := by rw [← h1]; exact right_mem_affineSpan_pair ℝ p x
-    rcases honly x hx hxL0 with h2 | h2
-    · exact hxp h2
-    · exact hxr h2
-  have hnc : ∃ x ∈ s, C p r x ≠ 0 := by
-    by_contra hno
-    push Not at hno
-    apply hc
-    have hsub : (s : Set ℝ²) ⊆ {p, r} := by
-      intro z hz
-      rcases hR z hz (hno z hz) with h0 | h0
-      · rw [h0]; simp
-      · rw [h0]; simp
-    exact Collinear.subset hsub (collinear_pair ℝ p r)
-  obtain ⟨x0, hx0, hx0r⟩ := hnc
+    by_contra! hno
+    have := (hL _).1 ⟨ordinary_of hp hx hxp.symm (fun z hz hzl => by
+      by_contra! hh; exact hno z hz hh.1 hh.2 hzl), left_mem_affineSpan_pair ℝ p x⟩
+    exact ((hm x).1 ⟨hx, this ▸ right_mem_affineSpan_pair ℝ p x⟩).elim hxp hxr
+  obtain ⟨x0, hx0, hx0r⟩ : ∃ x ∈ s, C p r x ≠ 0 := by
+    by_contra! hno
+    exact hc ((collinear_pair ℝ p r).subset fun z hz => by
+      rcases hR z hz (hno z hz) with rfl | rfl <;> simp)
   have hpair : ∃ a ∈ s, ∃ b ∈ s, C p a b ≠ 0 := ⟨r, hrs, x0, hx0, hx0r⟩
   -- two maximisers (for e and -e) give two attached ordinary lines
   have fin : ∀ (e : ℝ × ℝ) (a b a' b' : ℝ²), IsMax s p e a b → IsMax s p (-e) a' b' →
       val p e a' b' < val p e a b →
       (∀ x ∈ s, C a b x = 0 → K p x e ≠ 0) → (∀ x ∈ s, C a' b' x = 0 → K p x e ≠ 0) →
       (C a b r ≠ 0 ∨ ¬ Case1 s p r) → (C a' b' r ≠ 0 ∨ ¬ Case1 s p r) →
-      ∃ L1 ∈ ordinaryLines s, ∃ L2 ∈ ordinaryLines s, L1 ≠ L2 ∧ Att s p L1 ∧ Att s p L2 := by
+      2 ≤ ((ordinaryLines s).filter (Att s p)).card := by
     intro e a b a' b' h1 h2 hlt hg1 hg2 hn1 hn2
     have hg2' : ∀ x ∈ s, C a' b' x = 0 → K p x (-e) ≠ 0 := fun x hx hl => by
       rw [K_neg]; exact neg_ne_zero.mpr (hg2 x hx hl)
     have o1 := good_of_max hU h1 hg1 hn1
-    have o2 := good_of_max hU h2 hg2' hn2
-    have hab : a ≠ b := by
-      intro h0; have hD := h1.2.2.1; rw [h0] at hD; exact hD (C_right _ _)
-    have hab' : a' ≠ b' := by
-      intro h0; have hD := h2.2.2.1; rw [h0] at hD; exact hD (C_right _ _)
-    refine ⟨line[ℝ, a, b], ordinary_of h1.1 h1.2.1 hab o1, line[ℝ, a', b'],
-      ordinary_of h2.1 h2.2.1 hab' o2, ?_,
-      attached_of h1 o1 (hg1 a h1.1 (C_mid _ _)) (hg1 b h1.2.1 (C_right _ _)),
-      attached_of h2 o2 (hg2' a' h2.1 (C_mid _ _)) (hg2' b' h2.2.1 (C_right _ _))⟩
-    intro heq
-    have ha' : a' ∈ line[ℝ, a, b] := by rw [heq]; exact left_mem_affineSpan_pair ℝ a' b'
-    have hb' : b' ∈ line[ℝ, a, b] := by rw [heq]; exact right_mem_affineSpan_pair ℝ a' b'
-    rw [mem_line_iff hab] at ha' hb'
-    have e1 := o1 a' h2.1 ha'
-    have e2 := o1 b' h2.2.1 hb'
-    have hv : val p e a' b' = val p e a b := by
-      rcases e1 with e1 | e1 <;> rcases e2 with e2 | e2
-      · exact absurd (e1.trans e2.symm) hab'
-      · rw [e1, e2]
-      · rw [e1, e2]; exact val_symm p a b e
-      · exact absurd (e1.trans e2.symm) hab'
-    linarith
+    refine Finset.one_lt_card.2 ⟨_, attached_of h1 o1 hg1, _,
+      attached_of h2 (good_of_max hU h2 hg2' hn2) hg2', fun heq => ?_⟩
+    have hab : a ≠ b := by rintro rfl; exact h1.2.2.1 (C_right _ _)
+    have := val_symm p a b e
+    have e1 := o1 a' h2.1 ((mem_line_iff hab).1 (heq ▸ left_mem_affineSpan_pair ℝ a' b'))
+    have e2 := o1 b' h2.2.1 ((mem_line_iff hab).1 (heq ▸ right_mem_affineSpan_pair ℝ a' b'))
+    rcases e1 with rfl | rfl <;> rcases e2 with rfl | rfl <;>
+      first | exact h2.2.2.1 (C_right _ _) | linarith
   by_cases hC1 : Case1 s p r
   · obtain ⟨⟨a1, ha1, b1, hb1, hD1, hgt⟩, ⟨a2, ha2, b2, hb2, hD2, hlt⟩⟩ := hC1
     obtain ⟨a, b, hmax⟩ := exists_isMax s p (dir p r) hpair
     obtain ⟨a', b', hmax'⟩ := exists_isMax s p (-(dir p r)) hpair
     have hv1 : 1 < val p (dir p r) a b := lt_of_lt_of_le hgt (hmax.2.2.2 a1 ha1 b1 hb1 hD1)
     have hv2 : val p (dir p r) a' b' < 1 := by
-      have h0 := hmax'.2.2.2 a2 ha2 b2 hb2 hD2
-      rw [val_neg, val_neg] at h0
+      have := hmax'.2.2.2 a2 ha2 b2 hb2 hD2
+      rw [val_neg, val_neg] at this
       linarith
-    have hr1 : C a b r ≠ 0 := by
-      intro h0
-      have h1 := val_dir p r a b hmax.2.2.1
-      rw [h0, neg_zero, zero_div] at h1
-      linarith
-    have hr2 : C a' b' r ≠ 0 := by
-      intro h0
-      have h1 := val_dir p r a' b' hmax'.2.2.1
-      rw [h0, neg_zero, zero_div] at h1
-      linarith
+    have hr : ∀ a b, C p a b ≠ 0 → val p (dir p r) a b ≠ 1 → C a b r ≠ 0 :=
+      fun a b hD hv h0 => hv (by
+        have := val_dir p r a b hD
+        rw [h0, neg_zero, zero_div] at this
+        linarith)
+    have hr1 := hr a b hmax.2.2.1 hv1.ne'
+    have hr2 := hr a' b' hmax'.2.2.1 hv2.ne
     have gen : ∀ a b : ℝ², C p a b ≠ 0 → C a b r ≠ 0 →
         ∀ x ∈ s, C a b x = 0 → K p x (dir p r) ≠ 0 := by
-      intro a b hD hr x hx hl
-      rw [K_dir]
-      intro h0
-      have h0' : C p r x = 0 := by rw [C_swap, h0, neg_zero]
-      rcases hR x hx h0' with h1 | h1
-      · rw [h1] at hl
-        exact hD (by rw [← C_cycle p a b]; exact hl)
-      · rw [h1] at hl
-        exact hr hl
+      intro a b hD hr x hx hl h0
+      rcases hR x hx (by rw [C_swap]; exact neg_eq_zero.2 h0) with rfl | rfl
+      exacts [hD (by rwa [C_cycle] at hl), hr hl]
     exact fin (dir p r) a b a' b' hmax hmax' (by linarith) (gen a b hmax.2.2.1 hr1)
       (gen a' b' hmax'.2.2.1 hr2) (Or.inl hr1) (Or.inl hr2)
   · obtain ⟨e, he⟩ := exists_generic s p
     obtain ⟨a, b, hmax⟩ := exists_isMax s p e hpair
     obtain ⟨a', b', hmax'⟩ := exists_isMax s p (-e) hpair
-    have gen : ∀ a b : ℝ², C p a b ≠ 0 → ∀ x ∈ s, C a b x = 0 → K p x e ≠ 0 := by
-      intro a b hD x hx hl
-      apply he x hx
-      intro hxp
-      rw [hxp] at hl
-      exact hD (by rw [← C_cycle p a b]; exact hl)
-    have hx0p : x0 ≠ p := by
-      intro h0; rw [h0] at hx0r; exact hx0r (C_mid _ _)
-    have hx0r' : x0 ≠ r := by
-      intro h0; rw [h0] at hx0r; exact hx0r (C_right _ _)
-    obtain ⟨x1, hx1, hx1p, hx1x, hx1l⟩ := hU x0 hx0 hx0p hx0r'
+    have gen : ∀ a b : ℝ², C p a b ≠ 0 → ∀ x ∈ s, C a b x = 0 → K p x e ≠ 0 :=
+      fun a b hD x hx hl => he x hx (by rintro rfl; exact hD (by rwa [C_cycle] at hl))
+    obtain ⟨x1, hx1, hx1p, hx1x, hx1l⟩ := hU x0 hx0 (by rintro rfl; exact hx0r (C_mid _ _))
+      (by rintro rfl; exact hx0r (C_right _ _))
     have hD0 : C p x0 r ≠ 0 := by rw [C_swap]; exact neg_ne_zero.mpr hx0r
     have hD1 : C p x1 r ≠ 0 := by
-      intro h0
-      have e0 : (x1 0 - p 0) * C p x0 r = 0 := by
-        unfold C at h0 hx1l ⊢
-        linear_combination (x0 0 - p 0) * h0 + (r 0 - p 0) * hx1l
-      have e1 : (x1 1 - p 1) * C p x0 r = 0 := by
-        unfold C at h0 hx1l ⊢
-        linear_combination (x0 1 - p 1) * h0 + (r 1 - p 1) * hx1l
-      have f0 := (mul_eq_zero.mp e0).resolve_right hD0
-      have f1 := (mul_eq_zero.mp e1).resolve_right hD0
-      exact hx1p (ext2 (by linarith) (by linarith))
-    have hne : val p e x1 r ≠ val p e x0 r := by
-      have hv := val_fst p x0 r x1 e hD0 hD1
-      have hc3 : C x0 r x1 ≠ 0 := fun h0 => hx1x (eq_of_C hD0 h0 hx1l)
-      have hkr : K p r e ≠ 0 := he r hrs hrp
-      have hc4 : C p r x1 ≠ 0 := by rw [C_swap]; exact neg_ne_zero.mpr hD1
-      intro heq
-      rw [heq, sub_self] at hv
-      exact mul_ne_zero (div_ne_zero hc3 hD0) (div_ne_zero hkr hc4) hv.symm
+      rw [C_cycle]; exact C_ne_of_line (by rwa [← C_cycle]) hx1l hx1p
+    have hne : val p e x1 r ≠ val p e x0 r := fun heq => by
+      have := val_fst p x0 r x1 e hD0 hD1
+      rw [heq, sub_self] at this
+      exact mul_ne_zero (div_ne_zero (fun h0 => hx1x (eq_of_C hD0 h0 hx1l)) hD0)
+        (div_ne_zero (he r hrs hrp) (by rw [C_swap]; exact neg_ne_zero.2 hD1)) this.symm
     have hlt : val p e a' b' < val p e a b := by
-      have u1 := hmax.2.2.2 x1 hx1 r hrs hD1
-      have u0 := hmax.2.2.2 x0 hx0 r hrs hD0
-      have l1 := hmax'.2.2.2 x1 hx1 r hrs hD1
-      have l0 := hmax'.2.2.2 x0 hx0 r hrs hD0
-      rw [val_neg, val_neg] at l1 l0
-      rcases lt_or_gt_of_ne hne with h0 | h0 <;> linarith
+      rcases lt_or_gt_of_ne hne with h0 | h0 <;> linarith [hmax.2.2.2 x1 hx1 r hrs hD1,
+        hmax.2.2.2 x0 hx0 r hrs hD0, hmax'.2.2.2 x1 hx1 r hrs hD1, hmax'.2.2.2 x0 hx0 r hrs hD0,
+        val_neg p x1 r e, val_neg p x0 r e, val_neg p a' b' e]
     exact fin e a b a' b' hmax hmax' hlt (gen a b hmax.2.2.1) (gen a' b' hmax'.2.2.1)
       (Or.inr hC1) (Or.inr hC1)
 
 end OMA.KM
 
 theorem OMA.solution : OMA.R_Erdos210_erdos_210_variants_csima_sawyer_R1_H1_R1.H2 := by
-  intro s _ hc _ O d v attached A p hp hd
-  obtain ⟨L1, h1, L2, h2, hne, a1, a2⟩ := OMA.KM.main s hc p hp hd
-  exact Finset.one_lt_card.mpr
-    ⟨L1, Finset.mem_filter.mpr ⟨h1, a1⟩, L2, Finset.mem_filter.mpr ⟨h2, a2⟩, hne⟩
+  intro s _ hc _ _ _ _ _ _ p hp hd
+  exact (OMA.KM.main s hc p hp hd).trans_eq (by congr)

@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos388_erdos_388_R1_H2_R2
-import Mathlib.Data.Nat.Choose.Factorization
 
 -- Credit: @FransDevelopment
 /-! Shorter proof following the existing factorial argument and reduction #147499.

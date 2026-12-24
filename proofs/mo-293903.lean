@@ -17,12 +17,8 @@ theorem ext_equiv {R K₁ K₂ : Type} [Field R] [Field K₁] [Field K₂] [Alge
   let e' : Algebra.adjoin R (Set.range v₁) ≃ₐ[R] Algebra.adjoin R (Set.range v₂) :=
     h₁.1.aevalEquiv.symm.trans ((MvPolynomial.renameEquiv R e).trans h₂.1.aevalEquiv)
   refine ⟨IsAlgClosure.equivOfEquiv K₁ K₂ e'.toRingEquiv, fun r => ?_⟩
-  have h1 : algebraMap R K₁ r =
-      algebraMap (Algebra.adjoin R (Set.range v₁)) K₁ (algebraMap R _ r) := rfl
-  have h2 : algebraMap R K₂ r =
-      algebraMap (Algebra.adjoin R (Set.range v₂)) K₂ (algebraMap R _ r) := rfl
-  rw [h1, h2, IsAlgClosure.equivOfEquiv_algebraMap]
-  simp
+  simpa only [AlgEquiv.coe_ringEquiv, AlgEquiv.commutes] using!
+    IsAlgClosure.equivOfEquiv_algebraMap K₁ K₂ e'.toRingEquiv (algebraMap R _ r)
 
 /-- Over a field `R`, an algebraically closed field of cardinality larger than `#R` and `ℵ₀`
 has transcendence bases of its own cardinality. -/
@@ -73,19 +69,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_293903.main := by
   -- cardinalities
   let g : Set K₀ → Ω := fun S => algebraMap P Ω (algebraMap (MvPolynomial (Set K₀) K₀) P
     (MvPolynomial.X S))
-  have hg : Function.Injective g := by
-    intro a b hab
-    have := (algebraMap P Ω).injective hab
-    have := IsFractionRing.injective (MvPolynomial (Set K₀) K₀) P this
-    exact MvPolynomial.X_injective this
-  have hK₀Ω : #K₀ < #Ω := (cantor _).trans_le (by rw [← mk_set]; exact mk_le_of_injective hg)
-  have hK₀ : ℵ₀ ≤ #K₀ := by
-    have : Infinite K₀ := Infinite.of_injective _ (algebraMap K K₀).injective
-    exact aleph0_le_mk K₀
-  have hL : #L < #Ω := (mk_le_of_injective δ₁.toRingHom.injective).trans_lt hK₀Ω
-  have hΩ : ℵ₀ < #Ω := hK₀.trans_lt hK₀Ω
-  obtain ⟨σ, hσ⟩ := step (ι.comp δ₁.toRingHom) (ι.comp δ₂.toRingHom) hL hΩ
-  refine ⟨Ω, inferInstance, A, j, AlgEquiv.ofRingEquiv (f := σ) fun k => ?_, fun x => hσ x⟩
+  have hg : Function.Injective g :=
+    (algebraMap P Ω).injective.comp
+      ((IsFractionRing.injective (MvPolynomial (Set K₀) K₀) P).comp MvPolynomial.X_injective)
+  have hK₀Ω : #K₀ < #Ω :=
+    (cantor _).trans_le (by simpa only [mk_set] using mk_le_of_injective hg)
+  have : Infinite K₀ := Infinite.of_injective _ (algebraMap K K₀).injective
+  obtain ⟨σ, hσ⟩ := step (ι.comp δ₁.toRingHom) (ι.comp δ₂.toRingHom)
+    ((mk_le_of_injective δ₁.injective).trans_lt hK₀Ω) ((aleph0_le_mk K₀).trans_lt hK₀Ω)
+  refine ⟨Ω, inferInstance, A, j, AlgEquiv.ofRingEquiv (f := σ) fun k => ?_, hσ⟩
   change σ (ι (algebraMap K K₀ k)) = ι (algebraMap K K₀ k)
-  have := hσ (algebraMap K L k)
-  simpa using this
+  simpa using hσ (algebraMap K L k)

@@ -1,210 +1,192 @@
 import OMAStatements.S_mo_151024
-import Mathlib.NumberTheory.DirichletCharacter.GaussSum
-import Mathlib.RingTheory.IntegralDomain
-
+import Mathlib
 open OMA.S_mo_151024
-open scoped BigOperators
+namespace ResolventProof
 
-namespace OMA.P_mo_151024
+lemma vanish {G : Type} [Group G] [Fintype G] (f : G → ℂ) (u : G) (c : ℂ)
+    (hc : c ≠ 1) (hf : ∀ a, f (u * a) = c * f a) : ∑ a, f a = 0 := by
+  have h : c * ∑ a, f a = 1 * ∑ a, f a := by
+    rw [one_mul, Finset.mul_sum]
+    exact Fintype.sum_equiv (Equiv.mulLeft u) _ _ fun a => (hf a).symm
+  exact (mul_eq_mul_right_iff.mp h).resolve_left hc
 
-lemma weighted_zero {G : Type*} [Group G] [Fintype G] (f : G →* ℂˣ)
-    (w : G → ℂ) (h : G) (hne : f h ≠ 1) (hw : ∀ g, w (h * g) = w g) :
-    ∑ g, (f g : ℂ) * w g = 0 := by
-  have he := Equiv.sum_comp (Equiv.mulLeft h) (fun g => (f g : ℂ) * w g)
-  simp only [Equiv.coe_mulLeft, map_mul, Units.val_mul, hw, mul_assoc,
-    ← Finset.mul_sum] at he
-  have hn : (f h : ℂ) - 1 ≠ 0 := sub_ne_zero.mpr (fun he => hne (Units.val_eq_one.mp he))
-  exact (mul_eq_zero.mp (show ((f h : ℂ) - 1) * (∑ g, (f g : ℂ) * w g) = 0 by
-    rw [sub_mul, one_mul, he, sub_self])).resolve_left hn
-
-lemma fiber_sum {G H : Type*} [Group G] [Group H] [Fintype G] [Fintype H]
-    (f : G →* H) (hf : Function.Surjective f) (w : H → ℂ) :
-    ∑ g, w (f g) = (Nat.card f.ker : ℂ) * ∑ h, w h := by
-  classical
-  rw [← Fintype.sum_fiberwise' f w, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro h _
-  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  rw [Nat.card_eq_fintype_card, Fintype.card_congr
-    (show {i // f i = h} ≃ f.ker from f.fiberEquivKerOfSurjective hf h)]
-
-lemma resolvent_formula {m : ℕ} [NeZero m] {G : Type*} [CommGroup G] [Fintype G]
-    (t : G →* ℂˣ) (c : G →* (ZMod m)ˣ) (a : G → ℂ → ℂ)
-    (α ζ : ℂ) (r : ℕ) (ω : G →* ℂˣ)
-    (ha : ∀ g, a g (α ^ r * ζ) = (t g : ℂ) ^ r * α ^ r * ζ ^ (c g : ZMod m).val) :
-    lagrangeResolvent a (α ^ r * ζ) ω =
-      ∑ g, (((ω⁻¹ * t ^ r) g : ℂˣ) : ℂ) * (α ^ r * ζ ^ (c g : ZMod m).val) := by
-  simp only [lagrangeResolvent, ha, MonoidHom.mul_apply, MonoidHom.inv_apply,
-    MonoidHom.pow_apply, Units.val_mul, Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val]
-  apply Finset.sum_congr rfl
-  intro g _
-  ring
-
-lemma reduction {m : ℕ} [NeZero m] {G : Type*} [CommGroup G] [Fintype G]
-    (t : G →* ℂˣ) (c : G →* (ZMod m)ˣ) (a : G → ℂ → ℂ)
-    (α ζ : ℂ) (r : ℕ) (ω : G →* ℂˣ) (ψ : (ZMod m)ˣ →* ℂˣ)
-    (hc : Function.Surjective c)
-    (ha : ∀ g, a g (α ^ r * ζ) = (t g : ℂ) ^ r * α ^ r * ζ ^ (c g : ZMod m).val)
-    (hψ : ∀ g, ψ (c g) = ω g * (t g ^ r)⁻¹) :
-    lagrangeResolvent a (α ^ r * ζ) ω = (Nat.card c.ker : ℂ) * α ^ r * OMA.S_mo_151024.gaussSum m ψ⁻¹ ζ := by
-  rw [resolvent_formula t c a α ζ r ω ha]
-  have he (g : G) : (ω⁻¹ * t ^ r) g = ψ⁻¹ (c g) := by
-    simp [hψ, mul_comm]
-  simp_rw [he]
-  rw [fiber_sum c hc (fun b => (ψ⁻¹ b : ℂ) * (α ^ r * ζ ^ (b : ZMod m).val)),
-    mul_assoc, OMA.S_mo_151024.gaussSum]
-  congr 1
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro b _
-  ring
-
-set_option maxHeartbeats 800000 in
-lemma reflection (p k : ℕ) [NeZero p] (ψ : (ZMod (p ^ k))ˣ →* ℂˣ) (ζ : ℂ)
+lemma reflectSum (p k : ℕ) [NeZero p] (ψ : (ZMod (p ^ k))ˣ →* ℂˣ) (ζ : ℂ)
     (hp : p.Prime) (hk : 1 ≤ k) (hz : IsPrimitiveRoot ζ (p ^ k))
     (hψ : IsPrimitiveModPrimePow p k ψ) :
-    OMA.S_mo_151024.gaussSum (p ^ k) ψ ζ * OMA.S_mo_151024.gaussSum (p ^ k) ψ⁻¹ ζ = (ψ (-1) : ℂ) * (p ^ k : ℂ) := by
-  classical
-  let χ : DirichletCharacter ℂ (p ^ k) := MulChar.ofUnitHom ψ
+    OMA.S_mo_151024.gaussSum (p ^ k) ψ ζ * OMA.S_mo_151024.gaussSum (p ^ k) ψ⁻¹ ζ =
+      (ψ (-1) : ℂ) * (p ^ k : ℂ) := by
   let e := AddChar.zmodChar (p ^ k) hz.pow_eq_one
-  have he : e.IsPrimitive := AddChar.zmodChar_primitive_of_primitive_root _ hz
-  have hχ : χ.IsPrimitive := by
-    obtain ⟨j, hj, hj'⟩ := (Nat.dvd_prime_pow hp).mp χ.conductor_dvd_level
-    by_contra hn
-    have hjk : j ≤ k - 1 := by
-      have hne : j ≠ k := fun h => hn (hj'.trans (congrArg (p ^ ·) h))
-      omega
+  have he : e.IsPrimitive := by
+    apply AddChar.zmod_char_primitive_of_eq_one_only_at_zero
+    intro a ha
+    rw [← ZMod.natCast_zmod_val a]
+    exact (ZMod.natCast_eq_zero_iff _ _).mpr (hz.dvd_of_pow_eq_one _ ha)
+  let F := fun x : ZMod (p ^ k) => ∑ a : (ZMod (p ^ k))ˣ, (ψ a : ℂ) * e (x * a.val)
+  have hn : ∀ x, ¬ IsUnit x → F x = 0 := by
+    intro x hx
     obtain ⟨u, hu, hne⟩ := hψ
-    have hd := pow_dvd_pow p (Nat.sub_le k 1)
-    have ht := χ.factorsThrough_conductor.mono χ (hj'.symm ▸ pow_dvd_pow p hjk) hd
-    have hker : u ∈ (ZMod.unitsMap hd).ker := by
-      apply MonoidHom.mem_ker.mpr
-      apply Units.ext
-      exact hu
-    have hu' := (DirichletCharacter.factorsThrough_iff_ker_unitsMap hd).mp ht hker
-    apply hne
-    apply Units.ext
-    simpa [χ] using congrArg (fun z : ℂˣ => (z : ℂ)) (MonoidHom.mem_ker.mp hu')
-  have convertSum (φ : (ZMod (p ^ k))ˣ →* ℂˣ) :
-      _root_.gaussSum (MulChar.ofUnitHom φ) e = OMA.S_mo_151024.gaussSum (p ^ k) φ ζ := by
-    let f (x : ZMod (p ^ k)) := MulChar.ofUnitHom φ x * e x
-    change ∑ x, f x = _
-    rw [← Fintype.sum_subtype_add_sum_subtype IsUnit f]
-    have hzero : (∑ x : {x : ZMod (p ^ k) // ¬ IsUnit x}, f x) = 0 :=
-      Finset.sum_eq_zero fun x _ => by simp [f, MulChar.map_nonunit _ x.property]
-    rw [hzero, add_zero, OMA.S_mo_151024.gaussSum]
-    symm
-    let eu : (ZMod (p ^ k))ˣ ≃ {x : ZMod (p ^ k) // IsUnit x} :=
-      Submonoid.unitsTypeEquivIsUnitSubmonoid.toEquiv
-    refine Fintype.sum_equiv eu _ _ ?_
-    intro u
-    change (φ u : ℂ) * e u = MulChar.ofUnitHom φ (u : ZMod (p ^ k)) * e u
-    rw [MulChar.ofUnitHom_coe]
-  have hinv : MulChar.ofUnitHom ψ⁻¹ = χ⁻¹ := by
-    apply MulChar.ext
-    intro u
-    simp [χ, MulChar.inv_apply_eq_inv, Units.val_inv_eq_inv_val]
-  rw [← convertSum ψ, ← convertSum ψ⁻¹, hinv]
-  change _root_.gaussSum χ e * _root_.gaussSum χ⁻¹ e = _
+    have hd : p ∣ x.val := by
+      by_contra h
+      exact hx (by simpa using (ZMod.isUnit_natCast_iff_not_dvd_pow hp hk).mpr h)
+    have hd' : p ^ (k - 1) ∣ (u.val - 1).val := by
+      apply (ZMod.natCast_eq_zero_iff _ _).mp
+      let f := ZMod.castHom (pow_dvd_pow p (Nat.sub_le k 1)) (ZMod (p ^ (k - 1)))
+      rw [← map_natCast f, ZMod.natCast_zmod_val, map_sub, map_one]
+      exact sub_eq_zero.mpr hu
+    have hxu : x * u.val = x := by
+      rw [← sub_eq_zero, ← mul_sub_one]
+      have h : p ^ k ∣ x.val * (u.val - 1).val := by
+        have hh := Nat.mul_dvd_mul hd hd'
+        rwa [← pow_succ', Nat.sub_add_cancel hk] at hh
+      simpa using (ZMod.natCast_eq_zero_iff _ _).mpr h
+    apply vanish _ u (ψ u : ℂ) (fun h => hne (Units.ext h))
+    intro a
+    simp only [map_mul, Units.val_mul, ← mul_assoc, hxu]
   calc
-    _ = ∑ a : ZMod (p ^ k), e a * _root_.gaussSum χ (e.mulShift a) := by
-      simp_rw [gaussSum_mulShift_of_isPrimitive e hχ, ← mul_assoc, ← Finset.sum_mul]
-      rw [_root_.gaussSum, mul_comm]
-      congr 1
-      apply Finset.sum_congr rfl
-      intro a _
+    _ = ∑ x, F x * e x := by
+      unfold OMA.S_mo_151024.gaussSum
+      rw [Finset.mul_sum]
+      apply Fintype.sum_of_injective Units.val Units.val_injective
+      · intro x hx
+        rw [hn x (fun h => hx h), zero_mul]
+      intro b
+      unfold F
+      rw [Finset.sum_mul, Finset.sum_mul]
+      refine Fintype.sum_equiv (Equiv.mulLeft b).symm _ _ ?_
+      intro a
+      change _ = (ψ (b⁻¹ * a) : ℂ) * e (b.val * (b⁻¹ * a).val) * e b.val
+      rw [← Units.val_mul, mul_inv_cancel_left, map_mul, map_inv, Units.val_mul,
+        MonoidHom.inv_apply, AddChar.zmodChar_apply, AddChar.zmodChar_apply]
       ring
-    _ = ∑ x : ZMod (p ^ k), χ x * (∑ a : ZMod (p ^ k), e (a * (x + 1))) := by
-      simp only [_root_.gaussSum, Finset.mul_sum]
+    _ = ∑ a : (ZMod (p ^ k))ˣ, (ψ a : ℂ) * ∑ x, e (x * (a.val + 1)) := by
+      simp only [F, Finset.sum_mul]
       rw [Finset.sum_comm]
-      simp only [AddChar.mulShift_apply, mul_add, mul_one, AddChar.map_add_eq_mul]
-      apply Finset.sum_congr rfl
-      intro x _
-      apply Finset.sum_congr rfl
-      intro a _
-      rw [mul_comm a x]
-      ring
+      simp only [Finset.mul_sum, mul_add, mul_one, AddChar.map_add_eq_mul, mul_assoc]
     _ = _ := by
-      simp_rw [AddChar.sum_mulShift _ he]
-      simp only [add_eq_zero_iff_eq_neg, Nat.cast_ite, Nat.cast_zero, mul_ite, mul_zero, Finset.sum_ite_eq',
-        Finset.mem_univ, if_true]
-      have hu : χ (-1) = (ψ (-1) : ℂ) := by
-        simpa only [Units.val_neg, Units.val_one] using MulChar.ofUnitHom_coe ψ (-1)
-      rw [hu, ZMod.card, Nat.cast_pow]
+      rw [Finset.sum_eq_single (-1)]
+      · rw [AddChar.sum_mulShift _ he]
+        simp [ZMod.card]
+      · intro a _ ha
+        have h : a.val + 1 ≠ 0 := fun h => ha (Units.ext (eq_neg_of_add_eq_zero_left h))
+        rw [AddChar.sum_mulShift _ he, if_neg h, Nat.cast_zero, mul_zero]
+      · simp
 
-end OMA.P_mo_151024
+lemma sumPull {G B : Type} [Group G] [Group B] [Fintype G] [Fintype B]
+    (q : G →* B) (hs : Function.Surjective q) (f : B → ℂ) :
+    ∑ g, f (q g) = (Nat.card q.ker : ℂ) * ∑ b, f b := by
+  classical
+  rw [← Fintype.sum_fiberwise q (fun g => f (q g)), Finset.mul_sum]
+  refine Finset.sum_congr rfl ?_
+  intro b _
+  obtain ⟨g, rfl⟩ := hs b
+  let E : {x // q x = q g} ≃ q.ker :=
+    { toFun := fun x => ⟨g⁻¹ * x.val, by simp [MonoidHom.mem_ker, x.property]⟩
+      invFun := fun x => ⟨g * x.val, by simp [MonoidHom.mem_ker.mp x.property]⟩
+      left_inv := fun x => Subtype.ext (mul_inv_cancel_left g x.val)
+      right_inv := fun x => Subtype.ext (inv_mul_cancel_left g x.val) }
+  simp only [show ∀ x : {x // q x = q g}, q x.val = q g from fun x => x.property,
+    Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Fintype.card_congr E,
+    Nat.card_eq_fintype_card]
 
-open OMA.P_mo_151024
+lemma reduceSum {m : ℕ} [NeZero m] {G : Type} [CommGroup G] [Fintype G]
+    (t : G →* ℂˣ) (q : G →* (ZMod m)ˣ) (act : G → ℂ → ℂ) (α ζ : ℂ)
+    (w : G →* ℂˣ) (r : ℕ) (ψ : (ZMod m)ˣ →* ℂˣ) (hs : Function.Surjective q)
+    (ha : ∀ g, act g (α ^ r * ζ) = (t g : ℂ) ^ r * α ^ r * ζ ^ (q g).val.val)
+    (hd : ∀ g, ψ (q g) = w g * (t g ^ r)⁻¹) :
+    lagrangeResolvent act (α ^ r * ζ) w =
+      (Nat.card q.ker : ℂ) * α ^ r * OMA.S_mo_151024.gaussSum m ψ⁻¹ ζ := by
+  unfold lagrangeResolvent OMA.S_mo_151024.gaussSum
+  rw [mul_assoc, Finset.mul_sum, ← sumPull q hs]
+  apply Finset.sum_congr rfl
+  intro g _
+  rw [ha, MonoidHom.inv_apply, hd, mul_inv_rev, inv_inv, Units.val_mul,
+    Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val]
+  ring
+
+lemma twist {H : Type} [CommGroup H] [Finite H] (t w : H →* ℂˣ)
+    (hi : Function.Injective t) :
+    ∃ r < Nat.card H, ∀ h, w h = t h ^ r := by
+  let f := (Units.coeHom ℂ).comp t
+  have hf : Function.Injective f := Units.val_injective.comp hi
+  have := isCyclic_of_injective_ringHom f hf
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := H)
+  have hz : IsPrimitiveRoot (f g) (Nat.card H) :=
+    IsPrimitiveRoot.iff_orderOf.mpr ((orderOf_injective f hf g).trans
+      (orderOf_eq_card_of_forall_mem_zpowers hg))
+  have : NeZero (Nat.card H) := ⟨Nat.card_pos.ne'⟩
+  have hw : (w g : ℂ) ^ Nat.card H = 1 := by
+    rw [← Units.val_pow_eq_pow_val, ← map_pow, pow_card_eq_one', map_one, Units.val_one]
+  obtain ⟨r, hr, he⟩ := hz.eq_pow_of_pow_eq_one hw
+  have he' : w g = t g ^ r := Units.ext (by rw [Units.val_pow_eq_pow_val]; exact he.symm)
+  refine ⟨r, hr, fun h => ?_⟩
+  obtain ⟨i, rfl⟩ := Subgroup.mem_zpowers_iff.mp (hg h)
+  rw [map_zpow, map_zpow, he', ← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_mul,
+    mul_comm]
+
+end ResolventProof
+
+open ResolventProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_151024.main := by
   classical
-  refine ⟨?_, ?_, ?_, ?_, reflection, ?_⟩
-  · intro G _ _ a u ω h ha hw
-    have hinv (g : G) : a h ((ω g : ℂ)⁻¹) = (ω g : ℂ)⁻¹ := by
-      rw [map_inv₀, hw]
-    simp only [lagrangeResolvent, map_sum, map_mul, hinv, ← ha, Finset.mul_sum]
+  refine ⟨?_, ?_, ?_, ?_, reflectSum, ?_⟩
+  · intro G _ _ act u w h ha hw
+    unfold lagrangeResolvent
+    rw [map_sum, Finset.mul_sum]
     refine Fintype.sum_equiv (Equiv.mulLeft h) _ _ ?_
     intro g
-    simp [field, mul_assoc]
-  · intro G _ _ ω
-    split_ifs with h
-    · simp [h]
-    · push_neg at h
-      obtain ⟨g, hg⟩ := h
-      simpa using weighted_zero ω (fun _ => 1) g hg (fun _ => rfl)
-  · intro p k r _ G _ _ t c a α ζ ω hc ha
+    simp only [show (Equiv.mulLeft h) g = h * g from rfl, map_mul, map_inv₀, hw, ha, Units.val_mul,
+      mul_inv_rev]
+    field_simp <;> ring
+  · intro G _ _ w
+    split
+    · next h => simp [h]
+    · next h =>
+        push Not at h
+        obtain ⟨u, hu⟩ := h
+        exact vanish _ u (w u : ℂ) (fun e => hu (Units.ext e)) (fun a => by simp)
+  · intro p k r _ G _ _ t q act α ζ w hs ha
     constructor
     · rintro ⟨h, hh, hn⟩
-      rw [resolvent_formula t c a α ζ r ω ha]
-      apply weighted_zero _ _ h
-      · intro he
-        apply hn
-        exact eq_of_inv_mul_eq_one (by simpa only [MonoidHom.mul_apply,
-          MonoidHom.inv_apply, MonoidHom.pow_apply] using he)
-      · intro g
-        simp [MonoidHom.mem_ker.mp hh]
-    · intro hh
-      let f : G →* ℂˣ := ω * (t ^ r)⁻¹
-      have hker : c.ker ≤ f.ker := fun g hg => by simp [f, hh g hg]
-      let ψ := c.liftOfSurjective hc (⟨f, hker⟩ : {g : G →* ℂˣ // c.ker ≤ g.ker})
-      have hψ (g : G) : ψ (c g) = ω g * (t g ^ r)⁻¹ := by
-        simpa [f, ψ] using (MonoidHom.liftOfRightInverse_comp_apply c _ _
-          (⟨f, hker⟩ : {g : G →* ℂˣ // c.ker ≤ g.ker}) g)
-      refine ⟨ψ, ⟨hψ, reduction t c a α ζ r ω ψ hc ha hψ⟩, ?_⟩
+      unfold lagrangeResolvent
+      apply vanish _ h (((w h)⁻¹ * t h ^ r : ℂˣ) : ℂ)
+      · intro e
+        exact hn (inv_mul_eq_one.mp (Units.ext e))
+      intro g
+      simp only [ha, map_mul, MonoidHom.mem_ker.mp hh, one_mul, Units.val_mul,
+        Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val, mul_pow, mul_inv_rev]
+      ring
+    · intro h
+      let f := w * (t ^ r)⁻¹
+      have hf : q.ker ≤ f.ker := by
+        intro a ha'
+        simp [MonoidHom.mem_ker, f, h a ha']
+      obtain ⟨s, hs'⟩ := hs.hasRightInverse
+      let ψ := q.liftOfRightInverseAux s hs' f hf
+      have hd : ∀ g, ψ (q g) = w g * (t g ^ r)⁻¹ :=
+        q.liftOfRightInverseAux_comp_apply s hs' f hf
+      refine ⟨ψ, ⟨hd, reduceSum t q act α ζ w r ψ hs ha hd⟩, ?_⟩
       intro φ hφ
-      ext b
-      obtain ⟨g, rfl⟩ := hc b
-      rw [hφ.1, hψ]
-  · intro p k G _ _ t c ω ht
-    let f := t.comp c.ker.subtype
-    let w := ω.comp c.ker.subtype
-    let fc := (Units.coeHom ℂ).comp f
-    let wc := (Units.coeHom ℂ).comp w
-    have hfc : Function.Injective fc := Units.val_injective.comp ht
-    letI : IsCyclic c.ker := isCyclic_of_injective_ringHom fc hfc
-    obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := c.ker)
-    have ho : orderOf (fc g) = Nat.card c.ker := by
-      rw [orderOf_injective fc hfc, orderOf_eq_card_of_forall_mem_zpowers hg]
-    haveI : NeZero (Nat.card c.ker) := ⟨Nat.card_pos.ne'⟩
-    have hroot : IsPrimitiveRoot (fc g) (Nat.card c.ker) := ho ▸ IsPrimitiveRoot.orderOf _
-    have hpow : wc g ^ Nat.card c.ker = 1 := by
-      rw [← map_pow, pow_card_eq_one', map_one]
-    obtain ⟨r, hr, he⟩ := hroot.eq_pow_of_pow_eq_one hpow
-    have hgen : w g = f g ^ r := Units.ext (by simpa [wc, fc] using he.symm)
-    refine ⟨r, hr, fun h hh => ?_⟩
-    have hhom : w = f ^ r := (MonoidHom.eq_iff_eq_on_generator hg _ _).mpr (by simpa using hgen)
-    exact congrArg (fun q : c.ker →* ℂˣ => q ⟨h, hh⟩) hhom
-  · intro p n k r _ G _ _ t c a α ζ ω ψ hp hk hr hc hz hα ht ha hψ hprim
-    have hadd : r + (p ^ n - 1 - r) = p ^ n - 1 := Nat.add_sub_of_le hr
-    have hinv (g : G) : ψ⁻¹ (c g) = ω⁻¹ g * (t g ^ (p ^ n - 1 - r))⁻¹ := by
-      have he : t g ^ r = (t g ^ (p ^ n - 1 - r))⁻¹ := by
-        apply eq_inv_of_mul_eq_one_left
-        rw [← pow_add, hadd, ht]
-      simp [hψ, mul_comm, he]
-    have hdouble : ψ⁻¹⁻¹ = ψ := MonoidHom.ext fun g => by simp
-    rw [reduction t c a α ζ r ω ψ hc (ha r) hψ,
-      reduction t c a α ζ _ ω⁻¹ ψ⁻¹ hc (ha _) hinv, hdouble]
+      apply MonoidHom.ext
+      intro a
+      obtain ⟨g, rfl⟩ := hs a
+      exact (hφ.1 g).trans (hd g).symm
+  · intro p k G _ _ t q w hi
+    obtain ⟨r, hr, h⟩ := twist (t.comp q.ker.subtype) (w.comp q.ker.subtype) hi
+    exact ⟨r, hr, fun a ha => h ⟨a, ha⟩⟩
+  · intro p n k r _ G _ _ t q act α ζ w ψ hp hk hr hs hz hα ht ha hd hψ
+    have hd' : ∀ g, ψ⁻¹ (q g) = w⁻¹ g * (t g ^ (p ^ n - 1 - r))⁻¹ := by
+      intro g
+      rw [MonoidHom.inv_apply, hd, MonoidHom.inv_apply, mul_inv_rev, inv_inv]
+      have h : t g ^ r * t g ^ (p ^ n - 1 - r) = 1 := by
+        rw [← pow_add, Nat.add_sub_of_le hr, ht]
+      rw [← eq_inv_of_mul_eq_one_left h, mul_comm]
+    rw [reduceSum t q act α ζ w r ψ hs (ha r) hd,
+      reduceSum t q act α ζ w⁻¹ _ ψ⁻¹ hs (ha _) hd',
+      show ψ⁻¹⁻¹ = ψ by apply MonoidHom.ext; intro x; simp only [MonoidHom.inv_apply, inv_inv]]
+    have hpow : α ^ r * α ^ (p ^ n - 1 - r) = -(p : ℂ) := by
+      rw [← pow_add, Nat.add_sub_of_le hr, hα]
     calc
-      _ = (Nat.card c.ker : ℂ) ^ 2 * (α ^ r * α ^ (p ^ n - 1 - r)) *
+      _ = (Nat.card q.ker : ℂ) ^ 2 * (α ^ r * α ^ (p ^ n - 1 - r)) *
           (OMA.S_mo_151024.gaussSum (p ^ k) ψ ζ * OMA.S_mo_151024.gaussSum (p ^ k) ψ⁻¹ ζ) := by ring
-      _ = _ := by rw [← pow_add, hadd, hα, reflection p k ψ ζ hp hk hz hprim, pow_succ]; ring
+      _ = _ := by rw [hpow, reflectSum p k ψ ζ hp hk hz hψ, pow_succ]; ring

@@ -1,254 +1,193 @@
 import OMAStatements.S_mo_369217
-import Mathlib
+import Mathlib.GroupTheory.Index
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.BigOperators.Pi
+import Mathlib.Algebra.CharZero.Defs
 
-namespace OMA.S_mo_369217
+open OMA.S_mo_369217
 
-theorem aux_ext_sum {Q₁ Q₂ k : Type} [Group Q₁] [Fintype Q₁] [Group Q₂] [Fintype Q₂]
-    [Field k] [CharZero k] (π : Q₂ →* Q₁) (hπ : Function.Surjective π) (g : Q₁ → k) :
-    (Fintype.card Q₂ : k)⁻¹ * ∑ x : Q₂, g (π x) = (Fintype.card Q₁ : k)⁻¹ * ∑ y : Q₁, g y := by
-  haveI : DecidableEq Q₁ := Classical.decEq Q₁
-  obtain ⟨c, hc⟩ : ∃ c : ℕ, ∀ y : Q₁, (Finset.univ.filter (fun x : Q₂ => π x = y)).card = c :=
-    ⟨_, fun y => MonoidHom.card_fiber_eq_of_mem_range π (hπ y) (hπ 1)⟩
-  have hsum : ∀ h : Q₁ → k, ∑ x : Q₂, h (π x) = (c : k) * ∑ y : Q₁, h y := by
-    intro h
-    rw [← Finset.sum_fiberwise' Finset.univ (⇑π) h, Finset.mul_sum]
-    refine Finset.sum_congr rfl (fun y _ => ?_)
-    rw [Finset.sum_const, hc y, nsmul_eq_mul]
-  have hcard : (Fintype.card Q₂ : k) = (c : k) * (Fintype.card Q₁ : k) := by
-    have h1 := hsum (fun _ => (1 : k))
-    simpa using h1
-  have hc0 : (c : k) ≠ 0 := by
-    have hpos : 0 < c := by
-      rw [← hc 1]
-      exact Finset.card_pos.mpr ⟨1, by simp⟩
-    exact_mod_cast hpos.ne'
-  rw [hsum g, hcard, mul_inv_rev, mul_assoc, inv_mul_cancel_left₀ hc0]
+namespace Harmonic
 
-theorem aux_card_ne {Q k : Type} [Group Q] [Fintype Q] [Field k] [CharZero k] :
-    (Fintype.card Q : k) ≠ 0 := by
-  exact_mod_cast (Fintype.card_ne_zero : Fintype.card Q ≠ 0)
+variable {G k : Type} [Group G]
 
-theorem aux_sum_single {Q k : Type} [Fintype Q] [Field k] (a : Q) (F : Q → k)
-    (h : ∀ y, y ≠ a → F y = 0) : ∑ y, F y = F a :=
-  Finset.sum_eq_single a (fun y _ hy => h y hy) (fun h => absurd (Finset.mem_univ a) h)
+lemma combine {f g : G → k} (hf : IsLocallyConstant f) (hg : IsLocallyConstant g)
+    (op : k → k → k) : IsLocallyConstant (fun x => op (f x) (g x)) := by
+  obtain ⟨N, hn, fn, a⟩ := hf
+  obtain ⟨M, hm, fm, b⟩ := hg
+  have := N.finiteIndex_of_finite_quotient
+  have := M.finiteIndex_of_finite_quotient
+  refine ⟨N ⊓ M, inferInstance, inferInstance, fun x y hy => ?_⟩
+  simp only [a x y hy.1, b x y hy.2]
 
-theorem aux_assoc {Q k : Type} [Group Q] [Fintype Q] [Field k] (f₁ f₂ f₃ : Q → k) :
-    groupConv (groupConv f₁ f₂) f₃ = groupConv f₁ (groupConv f₂ f₃) := by
-  funext x
-  simp only [groupConv, Finset.mul_sum, Finset.sum_mul]
-  conv_lhs => rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl (fun z _ => ?_)
-  refine Fintype.sum_equiv (Equiv.mulLeft z⁻¹) _ _ (fun y => ?_)
-  have e : (z⁻¹ * y)⁻¹ * (z⁻¹ * x) = y⁻¹ * x := by group
-  simp only [Equiv.coe_mulLeft, e]
-  ring
+lemma constLC (c : k) : IsLocallyConstant (fun _ : G => c) :=
+  ⟨⊤, inferInstance, inferInstance, fun _ _ _ => rfl⟩
 
-theorem aux_unit_left {Q k : Type} [Group Q] [Fintype Q] [DecidableEq Q] [Field k] [CharZero k]
-    (f : Q → k) : groupConv convUnit f = f := by
-  funext x
-  have hn0 : (Fintype.card Q : k) ≠ 0 := aux_card_ne
-  have key : (∑ y : Q, convUnit y * f (y⁻¹ * x)) = (Fintype.card Q : k) * f x := by
-    rw [aux_sum_single 1 (fun y : Q => convUnit y * f (y⁻¹ * x))
-      (fun y hy => by simp [convUnit, hy])]
-    simp [convUnit]
-  show (Fintype.card Q : k)⁻¹ * (∑ y : Q, convUnit y * f (y⁻¹ * x)) = f x
-  rw [key, inv_mul_cancel_left₀ hn0]
-
-theorem aux_unit_right {Q k : Type} [Group Q] [Fintype Q] [DecidableEq Q] [Field k] [CharZero k]
-    (f : Q → k) : groupConv f convUnit = f := by
-  funext x
-  have hn0 : (Fintype.card Q : k) ≠ 0 := aux_card_ne
-  have key : (∑ y : Q, f y * convUnit (y⁻¹ * x)) = (Fintype.card Q : k) * f x := by
-    rw [aux_sum_single x (fun y : Q => f y * convUnit (y⁻¹ * x))
-      (fun y hy => by simp [convUnit, inv_mul_eq_one, hy])]
-    simp [convUnit, mul_comm]
-  show (Fintype.card Q : k)⁻¹ * (∑ y : Q, f y * convUnit (y⁻¹ * x)) = f x
-  rw [key, inv_mul_cancel_left₀ hn0]
-
-theorem aux_left_equiv {Q k : Type} [Group Q] [Fintype Q] [Field k] (h : Q) (f₁ f₂ : Q → k) :
-    leftReg h (groupConv f₁ f₂) = groupConv (leftReg h f₁) f₂ := by
-  funext x
-  show (Fintype.card Q : k)⁻¹ * ∑ y : Q, f₁ y * f₂ (y⁻¹ * (h⁻¹ * x)) =
-    (Fintype.card Q : k)⁻¹ * ∑ y : Q, f₁ (h⁻¹ * y) * f₂ (y⁻¹ * x)
-  congr 1
-  refine Fintype.sum_equiv (Equiv.mulLeft h) _ _ (fun y => ?_)
-  have e1 : h⁻¹ * (h * y) = y := by group
-  have e2 : (h * y)⁻¹ * x = y⁻¹ * (h⁻¹ * x) := by group
-  show f₁ y * f₂ (y⁻¹ * (h⁻¹ * x)) = f₁ (h⁻¹ * (h * y)) * f₂ ((h * y)⁻¹ * x)
-  rw [e1, e2]
-
-theorem aux_right_equiv {Q k : Type} [Group Q] [Fintype Q] [Field k] (h : Q) (f₁ f₂ : Q → k) :
-    rightReg h (groupConv f₁ f₂) = groupConv f₁ (rightReg h f₂) := by
-  funext x
-  show (Fintype.card Q : k)⁻¹ * ∑ y : Q, f₁ y * f₂ (y⁻¹ * (x * h)) =
-    (Fintype.card Q : k)⁻¹ * ∑ y : Q, f₁ y * f₂ (y⁻¹ * x * h)
-  simp only [mul_assoc]
-
-theorem aux_central {Q k : Type} [Group Q] [Fintype Q] [Field k] (f₁ f₂ : Q → k)
-    (hc : IsClassFn f₁) : groupConv f₁ f₂ = groupConv f₂ f₁ := by
-  funext x
-  show (Fintype.card Q : k)⁻¹ * ∑ y : Q, f₁ y * f₂ (y⁻¹ * x) =
-    (Fintype.card Q : k)⁻¹ * ∑ y : Q, f₂ y * f₁ (y⁻¹ * x)
-  congr 1
-  refine Fintype.sum_equiv ((Equiv.inv Q).trans (Equiv.mulRight x)) _ _ (fun y => ?_)
-  have e1 : (y⁻¹ * x)⁻¹ * x = x⁻¹ * y * x⁻¹⁻¹ := by group
-  have e2 : f₁ (x⁻¹ * y * x⁻¹⁻¹) = f₁ y := hc x⁻¹ y
-  show f₁ y * f₂ (y⁻¹ * x) = f₂ (y⁻¹ * x) * f₁ ((y⁻¹ * x)⁻¹ * x)
-  rw [e1, e2, mul_comm]
-
-theorem aux_idem_left {Q k : Type} [Group Q] [Fintype Q] [Field k] (d : k) (χ f : Q → k) (x : Q) :
-    groupConv (plancherelIdem d χ) f x = d * groupConv χ f x := by
-  simp only [groupConv, plancherelIdem, Finset.mul_sum]
-  refine Finset.sum_congr rfl (fun y _ => ?_)
-  ring
-
-theorem aux_idem_right {Q k : Type} [Group Q] [Fintype Q] [Field k] (d : k) (χ f : Q → k) (x : Q) :
-    groupConv f (plancherelIdem d χ) x = d * groupConv f χ x := by
-  simp only [groupConv, plancherelIdem, Finset.mul_sum]
-  refine Finset.sum_congr rfl (fun y _ => ?_)
-  ring
-
-def auxSub (G k : Type) [Group G] [Field k] : Subalgebra k (G → k) where
+def smooth (G k : Type) [Group G] [Field k] : Subalgebra k (G → k) where
   carrier := {f | IsLocallyConstant f}
-  mul_mem' := by
-    rintro f g ⟨N₁, hN₁, hF₁, h₁⟩ ⟨N₂, hN₂, hF₂, h₂⟩
-    haveI := hN₁
-    haveI := hN₂
-    haveI : N₁.FiniteIndex := Subgroup.finiteIndex_iff_finite_quotient.mpr hF₁
-    haveI : N₂.FiniteIndex := Subgroup.finiteIndex_iff_finite_quotient.mpr hF₂
-    refine ⟨N₁ ⊓ N₂, inferInstance, inferInstance, ?_⟩
-    intro x n hn
-    show f (x * n) * g (x * n) = f x * g x
-    rw [h₁ x n (Subgroup.mem_inf.mp hn).1, h₂ x n (Subgroup.mem_inf.mp hn).2]
-  add_mem' := by
-    rintro f g ⟨N₁, hN₁, hF₁, h₁⟩ ⟨N₂, hN₂, hF₂, h₂⟩
-    haveI := hN₁
-    haveI := hN₂
-    haveI : N₁.FiniteIndex := Subgroup.finiteIndex_iff_finite_quotient.mpr hF₁
-    haveI : N₂.FiniteIndex := Subgroup.finiteIndex_iff_finite_quotient.mpr hF₂
-    refine ⟨N₁ ⊓ N₂, inferInstance, inferInstance, ?_⟩
-    intro x n hn
-    show f (x * n) + g (x * n) = f x + g x
-    rw [h₁ x n (Subgroup.mem_inf.mp hn).1, h₂ x n (Subgroup.mem_inf.mp hn).2]
-  algebraMap_mem' := by
-    intro r
-    haveI : Subsingleton (G ⧸ (⊤ : Subgroup G)) := QuotientGroup.subsingleton_quotient_top
-    refine ⟨⊤, inferInstance, inferInstance, ?_⟩
-    intro x n _
-    first
-      | rfl
-      | simp
+  add_mem' := fun a b => combine a b (· + ·)
+  mul_mem' := fun a b => combine a b (· * ·)
+  zero_mem' := constLC 0
+  one_mem' := constLC 1
+  algebraMap_mem' := fun c => constLC c
 
-end OMA.S_mo_369217
+variable [Field k] {Q R : Type} [Group Q] [Fintype Q] [Group R] [Fintype R]
 
-open OMA.S_mo_369217 in
+omit [Group Q] in
+lemma avgPerm (e : Q ≃ Q) (f : Q → k) :
+    haarAvg (fun x => f (e x)) = haarAvg f := by
+  unfold haarAvg
+  rw [Equiv.sum_comp]
+
+lemma avgConst [CharZero k] (c : k) : haarAvg (fun _ : Q => c) = c := by
+  have h : (Fintype.card Q : k) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  simp [haarAvg, nsmul_eq_mul, h]
+
+omit [Group Q] [Group R] in
+lemma avgSwap (f : Q → R → k) :
+    haarAvg (fun x => haarAvg (f x)) =
+    haarAvg (fun y => haarAvg (fun x => f x y)) := by
+  unfold haarAvg
+  simp only [← Finset.mul_sum]
+  rw [Finset.sum_comm, mul_left_comm]
+
+lemma inflate [CharZero k] (p : R →* Q) (hp : Function.Surjective p) (f : Q → k) :
+    haarAvg (f ∘ p) = haarAvg f := by
+  have a (x : Q) : haarAvg (fun y => f (x * p y)) = haarAvg (f ∘ p) := by
+    obtain ⟨z, rfl⟩ := hp x
+    simpa [Function.comp_def] using avgPerm (Equiv.mulLeft z) (f ∘ p)
+  have b (y : R) : haarAvg (fun x => f (x * p y)) = haarAvg f :=
+    avgPerm (Equiv.mulRight (p y)) f
+  simpa only [a, b, avgConst] using avgSwap (fun (x : Q) (y : R) => f (x * p y))
+
+omit [Group Q] in
+lemma avgMul (c : k) (f : Q → k) :
+    haarAvg (fun x => c * f x) = c * haarAvg f := by
+  unfold haarAvg
+  rw [← Finset.mul_sum, mul_left_comm]
+
+omit [Group Q] in
+lemma mulAvg (c : k) (f : Q → k) :
+    haarAvg (fun x => f x * c) = haarAvg f * c := by
+  unfold haarAvg
+  rw [← Finset.sum_mul, mul_assoc]
+
+lemma conv (f g : Q → k) (x : Q) :
+    groupConv f g x = haarAvg (fun y => f y * g (y⁻¹ * x)) := rfl
+
+lemma assoc (f g u : Q → k) :
+    groupConv (groupConv f g) u = groupConv f (groupConv g u) := by
+  funext x
+  simp only [conv, ← mulAvg, ← avgMul, mul_assoc]
+  refine (avgSwap (fun y z => f z * (g (z⁻¹ * y) * u (y⁻¹ * x)))).trans ?_
+  apply congrArg haarAvg
+  funext z
+  simpa [mul_assoc] using avgPerm (Equiv.mulLeft z⁻¹)
+    (fun t => f z * (g t * u (t⁻¹ * (z⁻¹ * x))))
+
+lemma left (h : Q) (f g : Q → k) :
+    leftReg h (groupConv f g) = groupConv (leftReg h f) g := by
+  funext x
+  simpa [leftReg, conv, mul_assoc] using
+    (avgPerm (Equiv.mulLeft h⁻¹) (fun y => f y * g (y⁻¹ * (h⁻¹ * x)))).symm
+
+lemma right (h : Q) (f g : Q → k) :
+    rightReg h (groupConv f g) = groupConv f (rightReg h g) := by
+  funext x
+  simp [rightReg, conv, mul_assoc]
+
+lemma central {f : Q → k} (hf : IsClassFn f) (g : Q → k) :
+    groupConv f g = groupConv g f := by
+  funext x
+  rw [conv, conv]
+  refine (avgPerm ((Equiv.inv Q).trans (Equiv.mulLeft x))
+    (fun y => f y * g (y⁻¹ * x))).symm.trans ?_
+  apply congrArg haarAvg
+  funext y
+  have a : f (x * y⁻¹) = f (y⁻¹ * x) := by
+    simpa [mul_assoc] using hf y (y⁻¹ * x)
+  simp [mul_assoc, a, mul_comm (g y)]
+
+lemma unitL [DecidableEq Q] [CharZero k] (f : Q → k) :
+    groupConv convUnit f = f := by
+  funext x
+  have h : (Fintype.card Q : k) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  simp [groupConv, convUnit, ite_mul, h]
+
+lemma scale (d e : k) (f g : Q → k) (x : Q) :
+    groupConv (plancherelIdem d f) (plancherelIdem e g) x =
+    d * (e * groupConv f g x) := by
+  simp only [conv, plancherelIdem, ← avgMul]
+  apply congrArg haarAvg
+  funext y
+  ac_rfl
+
+omit [Group Q] in
+lemma avgSum {ι : Type} [Fintype ι] (f : ι → Q → k) :
+    haarAvg (fun x => ∑ i, f i x) = ∑ i, haarAvg (f i) := by
+  unfold haarAvg
+  rw [Finset.sum_comm, Finset.mul_sum]
+
+end Harmonic
+
+open Harmonic
+
 theorem OMA.solution : type_of% @OMA.S_mo_369217.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro G k _ _
-    refine ⟨⟨auxSub G k, fun f => Iff.rfl⟩, ?_, ?_⟩
-    · intro h f hf
-      obtain ⟨N, hN, hF, hfN⟩ := hf
-      refine ⟨⟨N, hN, hF, fun g n hn => ?_⟩, ⟨N, hN, hF, fun g n hn => ?_⟩⟩
-      · show f (h⁻¹ * (g * n)) = f (h⁻¹ * g)
-        rw [← mul_assoc]
-        exact hfN _ n hn
-      · show f (g * n * h) = f (g * h)
-        have e : g * n * h = g * h * (h⁻¹ * n * h⁻¹⁻¹) := by group
-        rw [e]
-        exact hfN _ _ (hN.conj_mem n hn h⁻¹)
+    refine ⟨⟨smooth G k, fun _ => Iff.rfl⟩, ?_, ?_⟩
+    · rintro h f ⟨N, hn, fn, a⟩
+      refine ⟨⟨N, hn, fn, ?_⟩, ⟨N, hn, fn, ?_⟩⟩
+      · intro x n en
+        simpa [leftReg, mul_assoc] using a (h⁻¹ * x) n en
+      · intro x n en
+        simpa [rightReg, mul_assoc] using a (x * h) _ (hn.conj_mem' n en h)
     · intro x y f
-      refine ⟨?_, ?_, ?_⟩
-      · funext g
-        show f (x⁻¹ * g * y) = f (x⁻¹ * (g * y))
-        rw [mul_assoc]
-      · funext g
-        show f ((x * y)⁻¹ * g) = f (y⁻¹ * (x⁻¹ * g))
-        rw [mul_inv_rev, mul_assoc]
-      · funext g
-        show f (g * (x * y)) = f (g * x * y)
-        rw [mul_assoc]
-  · intro Q₁ Q₂ k _ _ _ _ _ _ π hπ f
-    exact aux_ext_sum π hπ f
+      refine ⟨?_, ?_, ?_⟩ <;> funext z <;> simp [leftReg, rightReg, mul_assoc]
+  · intro Q R k _ _ _ _ _ _ p hp
+    exact inflate p hp
   · intro Q k _ _ _ _ h f
-    have hn0 : (Fintype.card Q : k) ≠ 0 := aux_card_ne
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · show (Fintype.card Q : k)⁻¹ * ∑ _x : Q, (1 : k) = 1
-      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one, inv_mul_cancel₀ hn0]
-    · show (Fintype.card Q : k)⁻¹ * ∑ x : Q, f (h⁻¹ * x) = (Fintype.card Q : k)⁻¹ * ∑ x : Q, f x
-      congr 1
-      exact Fintype.sum_equiv (Equiv.mulLeft h⁻¹) _ _ (fun x => rfl)
-    · show (Fintype.card Q : k)⁻¹ * ∑ x : Q, f (x * h) = (Fintype.card Q : k)⁻¹ * ∑ x : Q, f x
-      congr 1
-      exact Fintype.sum_equiv (Equiv.mulRight h) _ _ (fun x => rfl)
-    · show (Fintype.card Q : k)⁻¹ * ∑ x : Q, f x⁻¹ = (Fintype.card Q : k)⁻¹ * ∑ x : Q, f x
-      congr 1
-      exact Fintype.sum_equiv (Equiv.inv Q) _ _ (fun x => rfl)
-  · intro Q k _ _ _ _ _ h f₁ f₂ f₃
-    exact ⟨aux_assoc f₁ f₂ f₃, aux_unit_left f₁, aux_unit_right f₁, aux_left_equiv h f₁ f₂,
-      aux_right_equiv h f₁ f₂, fun hc => aux_central f₁ f₂ hc⟩
-  · intro Q k _ _ _ d χ hd hχ hconv
-    have hcls : IsClassFn (plancherelIdem d χ) := by
-      intro h x
-      show d * χ (h * x * h⁻¹) = d * χ x
-      rw [hχ h x]
-    refine ⟨?_, ?_, ?_, ?_⟩
+    exact ⟨avgConst 1, avgPerm (Equiv.mulLeft h⁻¹) f,
+      avgPerm (Equiv.mulRight h) f, avgPerm (Equiv.inv Q) f⟩
+  · intro Q k _ _ _ _ _ h f g u
+    refine ⟨assoc f g u, unitL f, ?_, left h f g, right h f g, fun hf => central hf g⟩
+    have hc : IsClassFn (convUnit : Q → k) := by
+      intro a x
+      simp [convUnit, mul_inv_eq_one, mul_eq_left]
+    exact (central hc f).symm.trans (unitL f)
+  · intro Q k _ _ _ d χ hd hc hs
+    have cen (f : Q → k) : groupConv (plancherelIdem d χ) f =
+        groupConv f (plancherelIdem d χ) :=
+      central (f := plancherelIdem d χ) (fun h x => congrArg (d * ·) (hc h x)) f
+    refine ⟨?_, cen, ?_, ?_⟩
     · funext x
-      have h3 : groupConv χ χ x = d⁻¹ * χ x := by
-        rw [hconv]
-        rfl
-      rw [aux_idem_left, aux_idem_right, h3]
-      show d * (d * (d⁻¹ * χ x)) = d * χ x
-      rw [mul_inv_cancel_left₀ hd]
-    · intro f
-      exact aux_central _ f hcls
+      rw [scale, hs]
+      simp [plancherelIdem, hd]
     · intro h f
-      refine ⟨?_, aux_right_equiv h _ f⟩
-      rw [aux_central _ f hcls, aux_left_equiv, aux_central _ (leftReg h f) hcls]
-    · intro d' ψ hψ
+      refine ⟨?_, right h _ _⟩
+      rw [cen f, left, cen (leftReg h f)]
+    · intro e ψ hz
       funext x
-      rw [aux_idem_left, aux_idem_right, hψ]
+      rw [scale, hz]
       simp
-  · intro Q k ι _ _ _ _ _ _ d χ hsum
-    have hn0 : (Fintype.card Q : k) ≠ 0 := aux_card_ne
-    have hpt : ∀ y : Q, ∑ i : ι, d i * χ i y = convUnit y := by
-      intro y
-      have h0 := congrFun hsum y
-      simpa [Finset.sum_apply, plancherelIdem] using h0
-    refine ⟨?_, ?_⟩
+  · intro Q k ι _ _ _ _ _ _ d χ he
+    constructor
     · intro f
-      have h1 : ∑ i : ι, d i * haarAvg (fun y : Q => χ i y * f y⁻¹) =
-          (Fintype.card Q : k)⁻¹ * ∑ y : Q, convUnit y * f y⁻¹ := by
-        simp only [haarAvg, Finset.mul_sum]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl (fun y _ => ?_)
-        rw [← hpt y, Finset.sum_mul, Finset.mul_sum]
-        refine Finset.sum_congr rfl (fun i _ => ?_)
-        ring
-      have h2 : ∑ y : Q, convUnit y * f y⁻¹ = (Fintype.card Q : k) * f 1 := by
-        rw [aux_sum_single 1 (fun y : Q => convUnit y * f y⁻¹)
-          (fun y hy => by simp [convUnit, hy])]
-        simp [convUnit]
-      rw [h1, h2, inv_mul_cancel_left₀ hn0]
-    · intro hχ
-      have h0 := hpt 1
-      simp only [hχ] at h0
-      rw [h0]
-      simp [convUnit]
-  · intro Q₁ Q₂ k _ _ _ _ _ _ π hπ
-    have hinf : ∀ f₁ f₂ : Q₁ → k, groupConv (f₁ ∘ π) (f₂ ∘ π) = (groupConv f₁ f₂) ∘ π := by
-      intro f₁ f₂
+      calc
+        f 1 = groupConv convUnit f 1 := congrFun (unitL f).symm 1
+        _ = haarAvg (fun y => ∑ i, d i * (χ i y * f y⁻¹)) := by
+          rw [← he, conv]
+          simp only [Finset.sum_apply, Finset.sum_mul, plancherelIdem, mul_one, mul_assoc]
+        _ = _ := by
+          rw [avgSum (fun i y => d i * (χ i y * f y⁻¹))]
+          simp only [avgMul]
+    · intro h
+      simpa [Finset.sum_apply, plancherelIdem, h, convUnit] using congrFun he 1
+  · intro Q R k _ _ _ _ _ _ p hp
+    have pull (f g : Q → k) :
+        groupConv (f ∘ p) (g ∘ p) = (groupConv f g) ∘ p := by
       funext x
-      have key : (Fintype.card Q₂ : k)⁻¹ * ∑ y : Q₂, f₁ (π y) * f₂ ((π y)⁻¹ * π x) =
-          (Fintype.card Q₁ : k)⁻¹ * ∑ z : Q₁, f₁ z * f₂ (z⁻¹ * π x) :=
-        aux_ext_sum π hπ (fun z => f₁ z * f₂ (z⁻¹ * π x))
-      show (Fintype.card Q₂ : k)⁻¹ * ∑ y : Q₂, f₁ (π y) * f₂ (π (y⁻¹ * x)) =
-        (Fintype.card Q₁ : k)⁻¹ * ∑ z : Q₁, f₁ z * f₂ (z⁻¹ * π x)
-      simp only [map_mul, map_inv]
-      exact key
-    refine ⟨hinf, ?_⟩
-    intro d χ hidem
-    refine ⟨?_, ?_⟩
-    · have e : plancherelIdem d (χ ∘ π) = (plancherelIdem d χ) ∘ π := rfl
-      rw [e, hinf, hidem]
-    · show χ (π 1) = χ 1
-      rw [map_one]
+      simpa [conv, Function.comp_def] using inflate p hp (fun y => f y * g (y⁻¹ * p x))
+    refine ⟨pull, ?_⟩
+    intro d χ hi
+    exact ⟨(pull (plancherelIdem d χ) (plancherelIdem d χ)).trans
+      (congrArg (fun f => f ∘ p) hi), by simp⟩

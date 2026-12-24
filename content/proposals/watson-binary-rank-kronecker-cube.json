@@ -1,0 +1,20 @@
+{
+  "id": "watson-binary-rank-kronecker-cube",
+  "title": "Is the binary rank of the Kronecker cube of Watson's 5x6 matrix equal to 125?",
+  "statement": "For a $0/1$ matrix $T$, the binary rank $\\operatorname{br}(T)$ is the least number of all-ones combinatorial rectangles $R'\\times C'$ that partition the set of $1$-entries of $T$. Let\n$$M=\\begin{pmatrix}1&1&1&0&0&0\\\\1&0&0&1&1&0\\\\0&1&0&1&0&1\\\\0&0&1&0&1&1\\\\1&1&1&1&1&1\\end{pmatrix}$$\nand let $M^{\\otimes 3}=M\\otimes M\\otimes M$ be its $125\\times 216$ Kronecker cube.\n\n**Question.** Is $\\operatorname{br}(M^{\\otimes 3})=125$?\n\nSince binary rank is submultiplicative under Kronecker products and $\\operatorname{br}(M)=5$, the bound $\\operatorname{br}(M^{\\otimes 3})\\le 125$ always holds; the question is whether a partition into $124$ or fewer rectangles exists.",
+  "why_open": "Watson (Chicago J. Theor. Comput. Sci. 2016) conjectured $\\operatorname{br}(M^{\\otimes k})=5^k$ for all $k$. Obuchi (2026) disproved this for every $k\\ge 33$, and arXiv:2612.00585 (December 2026) lowered the threshold to $k\\ge 27$ and gave a DRAT-certified proof that $\\operatorname{br}(M\\otimes M)=25$. Its limitations section states that the least $k$ at which the conjecture fails remains open between $3$ and $27$, so $k=3$ is the first undecided case. The standard lower bounds are far from deciding $k=3$: computed by the proposer, $M$ has real rank $4$ and fooling-set number $4$, and $M\\otimes M$ has real rank $16$ and fooling-set number $16$ (maximum clique computation over its $324$ one-entries), against $\\operatorname{br}(M\\otimes M)=25$. For $M^{\\otimes 3}$ the rank bound gives only $64$ (and products of fooling sets give $64$), so deciding $\\operatorname{br}(M^{\\otimes3})$ seems to need a partition search over its $5832$ one-entries, or a new argument.",
+  "references": [
+    "https://arxiv.org/abs/2612.00585",
+    "https://doi.org/10.4086/cjtcs.2016.002"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Computational Complexity",
+    "Linear Algebra"
+  ],
+  "authors": [
+    "Thomas Watson"
+  ],
+  "year": 2016,
+  "proposer": "jswiergo"
+}

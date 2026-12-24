@@ -1,30 +1,23 @@
 import OMAStatements.S_mo_369262
-import Mathlib
+
 theorem OMA.solution : type_of% @OMA.S_mo_369262.main := by
-  intro f x
-  have hd : ∀ y, deriv f y = 4 * y := by
-    intro y
-    simp only [f]
-    simp
+  dsimp only
+  refine ⟨?_, by norm_num, ?_, ?_⟩
+  · intro y; nlinarith [sq_nonneg y]
+  · intro n
+    simp [deriv_fun_pow, pow_succ]
     ring
-  refine ⟨fun y => by simp only [f]; nlinarith [sq_nonneg y], by simp [x], fun n => ?_, fun C hC => ?_⟩
-  · rw [hd]
-    simp only [x]
-    ring
-  · obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt C (by norm_num : (1 : ℝ) < 3 / 2)
+  · intro C hC
+    obtain ⟨n, hn⟩ := exists_nat_gt (C^2 + 1)
+    have hp : ∀ n : ℕ, (1 : ℝ) + 2 * n ≤ (3 : ℝ)^n := by
+      intro k; induction k with
+      | zero => norm_num
+      | succ k ih => simp only [pow_succ, Nat.cast_succ]; nlinarith
+    have hs : (Real.sqrt ((n:ℝ)+1))^2 = (n:ℝ)+1 := Real.sq_sqrt (by positivity)
+    have hm := mul_lt_mul_of_pos_right (show C^2 < (n:ℝ) by linarith) (show (0:ℝ) < n+1 by positivity)
+    have hroot : C * Real.sqrt ((n:ℝ)+1) < 1 + 2*(n:ℝ) := by
+      have hnon : 0 ≤ C * Real.sqrt ((n:ℝ)+1) := mul_nonneg hC.le (Real.sqrt_nonneg _)
+      nlinarith [sq_nonneg (C * Real.sqrt ((n:ℝ)+1))]
     refine ⟨n, ?_⟩
-    simp only [x]
-    rw [abs_pow, abs_neg, abs_of_pos (by norm_num : (0 : ℝ) < 3)]
-    have h2 : ((n : ℝ) + 1) ≤ 2 ^ n := by
-      have := Nat.lt_two_pow_self (n := n)
-      exact_mod_cast this
-    have hs : Real.sqrt ((n : ℝ) + 1) ≤ 2 ^ n := by
-      calc Real.sqrt ((n : ℝ) + 1) ≤ Real.sqrt (((n : ℝ) + 1) ^ 2) :=
-            Real.sqrt_le_sqrt (by nlinarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)])
-        _ = (n : ℝ) + 1 := Real.sqrt_sq (by positivity)
-        _ ≤ 2 ^ n := h2
-    have h3 : (3 : ℝ) ^ n = (3 / 2) ^ n * 2 ^ n := by rw [← mul_pow]; norm_num
-    rw [h3]
-    have h2p : (0 : ℝ) < 2 ^ n := by positivity
-    calc C * Real.sqrt ((n : ℝ) + 1) ≤ C * 2 ^ n := by gcongr
-      _ < (3 / 2) ^ n * 2 ^ n := by gcongr
+    rw [abs_pow]; norm_num only [abs_neg, abs_of_pos (by norm_num : (0:ℝ)<3)]
+    exact hroot.trans_le (hp n)

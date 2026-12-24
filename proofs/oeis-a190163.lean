@@ -110,7 +110,7 @@ theorem rel (G : ℚ⟦X⟧)
       35 * coeff (m + 1 + 1 + 1 + 1 + 1 + 1) G + (-11) * coeff (m + 1 + 1 + 1 + 1 + 1) G +
       7 * coeff (m + 1 + 1 + 1 + 1) G = 0 := by
   have h := congrArg (coeff (m + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1)) (keyC G hP h0)
-  simp only [map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X, coeff_derivative,
+  simp only [map_add, coeff_mul_C, coeff_succ_mul_X, coeff_derivative,
     map_zero] at h
   push_cast at h
   linear_combination h
@@ -129,8 +129,8 @@ theorem relE0 (G : ℚ⟦X⟧)
       (-44) * coeff (0 + 1 + 1 + 1 + 1 + 1) G + 35 * coeff (0 + 1 + 1 + 1 + 1) G +
       (-11) * coeff (0 + 1 + 1 + 1) G + 7 * coeff (0 + 1 + 1) G = 0 := by
   have h := congrArg (coeff (0 + 1 + 1 + 1 + 1 + 1 + 1)) (keyC G hP h0)
-  simp only [map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X, coeff_derivative,
-    map_zero, PowerSeries.coeff_zero_mul_X] at h
+  simp only [map_add, coeff_mul_C, coeff_succ_mul_X, coeff_derivative,
+    map_zero, coeff_zero_mul_X] at h
   push_cast at h
   linear_combination h
 
@@ -149,8 +149,8 @@ theorem relE1 (G : ℚ⟦X⟧)
       (-44) * coeff (0 + 1 + 1 + 1 + 1 + 1 + 1) G + 35 * coeff (0 + 1 + 1 + 1 + 1 + 1) G +
       (-11) * coeff (0 + 1 + 1 + 1 + 1) G + 7 * coeff (0 + 1 + 1 + 1) G = 0 := by
   have h := congrArg (coeff (0 + 1 + 1 + 1 + 1 + 1 + 1 + 1)) (keyC G hP h0)
-  simp only [map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X, coeff_derivative,
-    map_zero, PowerSeries.coeff_zero_mul_X] at h
+  simp only [map_add, coeff_mul_C, coeff_succ_mul_X, coeff_derivative,
+    map_zero, coeff_zero_mul_X] at h
   push_cast at h
   linear_combination h
 
@@ -168,19 +168,19 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a190163.main := by
   have e5 : m + 1 + 1 + 1 + 1 + 1 + 1 - 5 = m + 1 := rfl
   have e6 : m + 1 + 1 + 1 + 1 + 1 + 1 - 6 = m := rfl
   rw [e1, e2, e3, e4, e5, e6]
-  have hN1 : ((1) + (-1) * PowerSeries.X + (-1) * PowerSeries.X ^ 2 * T ^ 2 + (1) * PowerSeries.X ^ 3 * T ^ 2 : PowerSeries ℚ) ≠ 0 := by
+  have hN1 : ((1) + (-1) * X + (-1) * X ^ 2 * T ^ 2 + (1) * X ^ 3 * T ^ 2 : PowerSeries ℚ) ≠ 0 := by
     intro h
-    have h' := congrArg PowerSeries.constantCoeff h
+    have h' := congrArg constantCoeff h
     simp [] at h'
-  have hM : ((-1 : PowerSeries ℚ) * PowerSeries.X ^ 14) * (((1) + (-1) * PowerSeries.X + (-1) * PowerSeries.X ^ 2 * T ^ 2 + (1) * PowerSeries.X ^ 3 * T ^ 2) ^ 2 * ((-PowerSeries.X ^ 7 : PowerSeries ℚ) + pA * G + pB * G ^ 2)) = 0 := by
+  have hM : ((-1 : PowerSeries ℚ) * X ^ 14) * (((1) + (-1) * X + (-1) * X ^ 2 * T ^ 2 + (1) * X ^ 3 * T ^ 2) ^ 2 * ((-X ^ 7 : PowerSeries ℚ) + pA * G + pB * G ^ 2)) = 0 := by
     simp only [pA, pB] at *
-    linear_combination ((1) * PowerSeries.X ^ 19 * T ^ 2 + (-1) * PowerSeries.X ^ 19 * T ^ 3 + (-6) * PowerSeries.X ^ 20 * T ^ 2 + (5) * PowerSeries.X ^ 20 * T ^ 3 + (-1) * PowerSeries.X ^ 21 + (-1) * PowerSeries.X ^ 21 * T + (11) * PowerSeries.X ^ 21 * T ^ 2 + (-6) * PowerSeries.X ^ 21 * T ^ 3 + (-2) * PowerSeries.X ^ 21 * T ^ 4 + (1) * PowerSeries.X ^ 21 * T ^ 5 + (2) * PowerSeries.X ^ 22 + (3) * PowerSeries.X ^ 22 * T + (-6) * PowerSeries.X ^ 22 * T ^ 2 + (-3) * PowerSeries.X ^ 22 * T ^ 3 + (10) * PowerSeries.X ^ 22 * T ^ 4 + (-5) * PowerSeries.X ^ 22 * T ^ 5 + (-1) * PowerSeries.X ^ 23 + (-4) * PowerSeries.X ^ 23 * T + (3) * PowerSeries.X ^ 23 * T ^ 2 + (5) * PowerSeries.X ^ 23 * T ^ 3 + (-13) * PowerSeries.X ^ 23 * T ^ 4 + (5) * PowerSeries.X ^ 23 * T ^ 5 + (1) * PowerSeries.X ^ 23 * T ^ 6 + (3) * PowerSeries.X ^ 24 * T + (-8) * PowerSeries.X ^ 24 * T ^ 2 + (4) * PowerSeries.X ^ 24 * T ^ 3 + (6) * PowerSeries.X ^ 24 * T ^ 5 + (-4) * PowerSeries.X ^ 24 * T ^ 6 + (-1) * PowerSeries.X ^ 25 * T + (4) * PowerSeries.X ^ 25 * T ^ 2 + (1) * PowerSeries.X ^ 25 * T ^ 3 + (-6) * PowerSeries.X ^ 25 * T ^ 5 + (4) * PowerSeries.X ^ 25 * T ^ 6 + (2) * PowerSeries.X ^ 26 * T ^ 2 + (-9) * PowerSeries.X ^ 26 * T ^ 3 + (10) * PowerSeries.X ^ 26 * T ^ 4 + (-2) * PowerSeries.X ^ 26 * T ^ 5 + (-2) * PowerSeries.X ^ 26 * T ^ 6 + (-1) * PowerSeries.X ^ 27 * T ^ 2 + (2) * PowerSeries.X ^ 27 * T ^ 3 + (2) * PowerSeries.X ^ 27 * T ^ 4 + (-7) * PowerSeries.X ^ 27 * T ^ 5 + (4) * PowerSeries.X ^ 27 * T ^ 6 + (3) * PowerSeries.X ^ 28 * T ^ 3 + (-10) * PowerSeries.X ^ 28 * T ^ 4 + (11) * PowerSeries.X ^ 28 * T ^ 5 + (-4) * PowerSeries.X ^ 28 * T ^ 6 + (-1) * PowerSeries.X ^ 29 * T ^ 3 + (3) * PowerSeries.X ^ 29 * T ^ 4 + (-3) * PowerSeries.X ^ 29 * T ^ 5 + (1) * PowerSeries.X ^ 29 * T ^ 6) * hT +
-      ((-1) * PowerSeries.X ^ 14 + (6) * PowerSeries.X ^ 15 + (-1) * PowerSeries.X ^ 15 * G + (-12) * PowerSeries.X ^ 16 + (1) * PowerSeries.X ^ 16 * T ^ 2 + (5) * PowerSeries.X ^ 16 * G + (10) * PowerSeries.X ^ 17 + (-6) * PowerSeries.X ^ 17 * T ^ 2 + (-8) * PowerSeries.X ^ 17 * G + (1) * PowerSeries.X ^ 17 * G * T ^ 2 + (-8) * PowerSeries.X ^ 18 + (12) * PowerSeries.X ^ 18 * T ^ 2 + (6) * PowerSeries.X ^ 18 * G + (-5) * PowerSeries.X ^ 18 * G * T ^ 2 + (12) * PowerSeries.X ^ 19 + (-10) * PowerSeries.X ^ 19 * T ^ 2 + (-6) * PowerSeries.X ^ 19 * G + (8) * PowerSeries.X ^ 19 * G * T ^ 2 + (-9) * PowerSeries.X ^ 20 + (7) * PowerSeries.X ^ 20 * T ^ 2 + (2) * PowerSeries.X ^ 20 * T ^ 3 + (-1) * PowerSeries.X ^ 20 * T ^ 4 + (8) * PowerSeries.X ^ 20 * G + (-6) * PowerSeries.X ^ 20 * G * T ^ 2 + (2) * PowerSeries.X ^ 21 + (-8) * PowerSeries.X ^ 21 * T ^ 2 + (-8) * PowerSeries.X ^ 21 * T ^ 3 + (4) * PowerSeries.X ^ 21 * T ^ 4 + (-5) * PowerSeries.X ^ 21 * G + (6) * PowerSeries.X ^ 21 * G * T ^ 2 + (5) * PowerSeries.X ^ 22 * T ^ 2 + (8) * PowerSeries.X ^ 22 * T ^ 3 + (-4) * PowerSeries.X ^ 22 * T ^ 4 + (1) * PowerSeries.X ^ 22 * G + (-8) * PowerSeries.X ^ 22 * G * T ^ 2 + (-4) * PowerSeries.X ^ 23 * T ^ 3 + (2) * PowerSeries.X ^ 23 * T ^ 4 + (5) * PowerSeries.X ^ 23 * G * T ^ 2 + (-4) * PowerSeries.X ^ 24 * T ^ 2 + (8) * PowerSeries.X ^ 24 * T ^ 3 + (-4) * PowerSeries.X ^ 24 * T ^ 4 + (-1) * PowerSeries.X ^ 24 * G * T ^ 2 + (4) * PowerSeries.X ^ 25 * T ^ 2 + (-8) * PowerSeries.X ^ 25 * T ^ 3 + (4) * PowerSeries.X ^ 25 * T ^ 4 + (-1) * PowerSeries.X ^ 26 * T ^ 2 + (2) * PowerSeries.X ^ 26 * T ^ 3 + (-1) * PowerSeries.X ^ 26 * T ^ 4) * hG
-  have hLne : ((-1 : PowerSeries ℚ) * PowerSeries.X ^ 14) ≠ 0 := mul_ne_zero (neg_ne_zero.mpr one_ne_zero) (pow_ne_zero 14 PowerSeries.X_ne_zero)
-  have hP : (-PowerSeries.X ^ 7 : PowerSeries ℚ) + pA * G + pB * G ^ 2 = 0 :=
+    linear_combination ((1) * X ^ 19 * T ^ 2 + (-1) * X ^ 19 * T ^ 3 + (-6) * X ^ 20 * T ^ 2 + (5) * X ^ 20 * T ^ 3 + (-1) * X ^ 21 + (-1) * X ^ 21 * T + (11) * X ^ 21 * T ^ 2 + (-6) * X ^ 21 * T ^ 3 + (-2) * X ^ 21 * T ^ 4 + (1) * X ^ 21 * T ^ 5 + (2) * X ^ 22 + (3) * X ^ 22 * T + (-6) * X ^ 22 * T ^ 2 + (-3) * X ^ 22 * T ^ 3 + (10) * X ^ 22 * T ^ 4 + (-5) * X ^ 22 * T ^ 5 + (-1) * X ^ 23 + (-4) * X ^ 23 * T + (3) * X ^ 23 * T ^ 2 + (5) * X ^ 23 * T ^ 3 + (-13) * X ^ 23 * T ^ 4 + (5) * X ^ 23 * T ^ 5 + (1) * X ^ 23 * T ^ 6 + (3) * X ^ 24 * T + (-8) * X ^ 24 * T ^ 2 + (4) * X ^ 24 * T ^ 3 + (6) * X ^ 24 * T ^ 5 + (-4) * X ^ 24 * T ^ 6 + (-1) * X ^ 25 * T + (4) * X ^ 25 * T ^ 2 + (1) * X ^ 25 * T ^ 3 + (-6) * X ^ 25 * T ^ 5 + (4) * X ^ 25 * T ^ 6 + (2) * X ^ 26 * T ^ 2 + (-9) * X ^ 26 * T ^ 3 + (10) * X ^ 26 * T ^ 4 + (-2) * X ^ 26 * T ^ 5 + (-2) * X ^ 26 * T ^ 6 + (-1) * X ^ 27 * T ^ 2 + (2) * X ^ 27 * T ^ 3 + (2) * X ^ 27 * T ^ 4 + (-7) * X ^ 27 * T ^ 5 + (4) * X ^ 27 * T ^ 6 + (3) * X ^ 28 * T ^ 3 + (-10) * X ^ 28 * T ^ 4 + (11) * X ^ 28 * T ^ 5 + (-4) * X ^ 28 * T ^ 6 + (-1) * X ^ 29 * T ^ 3 + (3) * X ^ 29 * T ^ 4 + (-3) * X ^ 29 * T ^ 5 + (1) * X ^ 29 * T ^ 6) * hT +
+      ((-1) * X ^ 14 + (6) * X ^ 15 + (-1) * X ^ 15 * G + (-12) * X ^ 16 + (1) * X ^ 16 * T ^ 2 + (5) * X ^ 16 * G + (10) * X ^ 17 + (-6) * X ^ 17 * T ^ 2 + (-8) * X ^ 17 * G + (1) * X ^ 17 * G * T ^ 2 + (-8) * X ^ 18 + (12) * X ^ 18 * T ^ 2 + (6) * X ^ 18 * G + (-5) * X ^ 18 * G * T ^ 2 + (12) * X ^ 19 + (-10) * X ^ 19 * T ^ 2 + (-6) * X ^ 19 * G + (8) * X ^ 19 * G * T ^ 2 + (-9) * X ^ 20 + (7) * X ^ 20 * T ^ 2 + (2) * X ^ 20 * T ^ 3 + (-1) * X ^ 20 * T ^ 4 + (8) * X ^ 20 * G + (-6) * X ^ 20 * G * T ^ 2 + (2) * X ^ 21 + (-8) * X ^ 21 * T ^ 2 + (-8) * X ^ 21 * T ^ 3 + (4) * X ^ 21 * T ^ 4 + (-5) * X ^ 21 * G + (6) * X ^ 21 * G * T ^ 2 + (5) * X ^ 22 * T ^ 2 + (8) * X ^ 22 * T ^ 3 + (-4) * X ^ 22 * T ^ 4 + (1) * X ^ 22 * G + (-8) * X ^ 22 * G * T ^ 2 + (-4) * X ^ 23 * T ^ 3 + (2) * X ^ 23 * T ^ 4 + (5) * X ^ 23 * G * T ^ 2 + (-4) * X ^ 24 * T ^ 2 + (8) * X ^ 24 * T ^ 3 + (-4) * X ^ 24 * T ^ 4 + (-1) * X ^ 24 * G * T ^ 2 + (4) * X ^ 25 * T ^ 2 + (-8) * X ^ 25 * T ^ 3 + (4) * X ^ 25 * T ^ 4 + (-1) * X ^ 26 * T ^ 2 + (2) * X ^ 26 * T ^ 3 + (-1) * X ^ 26 * T ^ 4) * hG
+  have hLne : ((-1 : PowerSeries ℚ) * X ^ 14) ≠ 0 := mul_ne_zero (neg_ne_zero.mpr one_ne_zero) (pow_ne_zero 14 X_ne_zero)
+  have hP : (-X ^ 7 : PowerSeries ℚ) + pA * G + pB * G ^ 2 = 0 :=
     (mul_eq_zero.mp ((mul_eq_zero.mp hM).resolve_left hLne)).resolve_left (pow_ne_zero 2 hN1)
-  have h0c : PowerSeries.constantCoeff G = (0 : ℚ) := by
-    have h := congrArg PowerSeries.constantCoeff hG
+  have h0c : constantCoeff G = (0 : ℚ) := by
+    have h := congrArg constantCoeff hG
     simpa using h
   cases m with
   | zero =>

@@ -123,6 +123,9 @@ ok(a == "merge" and r["outcome"] == "reproduced" and r["by"] == ["alice"] and r[
    "decide: a reproducible contribution is merged and credited to its author, with its program key")
 ok(ctx(problem=None)[0] == "wait", "decide: unknown problem")
 ok(ctx(problem=REVIEW)[0] == "hold" and ctx(problem=dict(CERT, verify="lean"))[0] == "hold", "decide: lean and review are not automatic: held")
+_lh = ctx(problem=dict(CERT, verify="lean"))
+ok(f"statements/{PID}.lean" in _lh[1] and f"proofs/{PID}.lean" in _lh[1] and "OMA.S_" + PID.replace("-", "_") in _lh[1],
+   "decide: a lean hold says where it goes instead (the mathematics statement, then proof)")
 ok(ctx(run=None)[0] == "wait", "decide: no run for the head: nothing to do (never re-triggered)")
 base_run = {"id": 1, "head_sha": SHA, "path": pm.WORKFLOW, "event": "pull_request", "display_title": "physics-check #10", "status": "completed"}
 ok(ctx(run=dict(base_run, conclusion="skipped"))[0] == "retrigger", "decide: a skipped run (the old gate) is re-triggered")
@@ -815,10 +818,88 @@ ok("secrets." not in wf and "pull_request_target" not in wf.replace("never pull_
 mw = open(os.path.join(HERE, "..", ".github", "workflows", "physics-merge.yml"), encoding="utf-8").read()
 on_block = mw.split("\non:\n", 1)[1].split("\npermissions:", 1)[0]
 ok("pull_request" not in on_block and "workflow_run:" in on_block, "physics-merge: never triggered by a pull request event")
-ok(mw.count("actions/checkout@") == 1 and "ref: main" in mw and "persist-credentials: false" in mw, "physics-merge: checks out main only")
-sparse = mw.split("sparse-checkout: |\n", 1)[1].split("\n      - ", 1)[0].split()
-ok(all("." not in os.path.basename(s) or s.startswith(".github") and os.path.isdir(os.path.join(HERE, "..", s)) for s in sparse)
-   and ".github/workflows" in sparse, "physics-merge: the sparse checkout lists directories (cone mode), and brings the switch and the gate")
+# (the files are main's, read by .github/read_tree.sh; what follows runs the workflow's own steps against a local copy of
+# such a repository, through a Git that refuses reads as GitHub does)
+import base64  # noqa: E402
+import shutil  # noqa: E402
+import yaml  # noqa: E402
+steps = yaml.safe_load(mw)["jobs"]["merge"]["steps"]
+ok("actions/checkout@" not in mw and [s.get("name", "")[:12] for s in steps] == ["Main's files", "App token (o", "Merge, recor"], "physics-merge: one read, then the token, then the tool")
+ok(not any(k in s for s in steps for k in ("if", "continue-on-error")) and mw.count("physics_merge.py\n") == 1
+   and steps[2]["run"].strip() == "python3 -I base/tools/physics_merge.py" and "GH_READ_TOKEN" not in str(steps[0]),
+   "physics-merge: the step that writes runs once, never in a retry, and never after a read that failed")
+ok("/commits/main\")" in steps[0]["run"] and 'read_tree.sh" sparse "$main"' in steps[0]["run"] and "?ref=$main" in steps[0]["run"], "physics-merge: reads main only, with main's script")
+
+
+def passes(refuse, drop=(), patience="900"):
+    """The workflow's first and last steps, as Actions runs them (the second only after the first succeeded), with a
+    stand-in for the tool: (exit status, log, runs of the tool, waits, files read, files of the former checkout)."""
+    with tempfile.TemporaryDirectory() as t:
+        j = lambda *a: os.path.join(t, *a)  # noqa: E731
+        env = dict(os.environ, GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1", GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t",
+                   GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+        git = lambda *a: subprocess.run(["git", *a], env=env, check=True, capture_output=True, text=True).stdout.strip()  # noqa: E731
+        files = {"README.md": "r", "tools/physics_merge.py": f"open({j('ran')!r}, 'a').write('ran\\n')\n", "tools/sub/x.py": "x",
+                 "content/o.json": "o", "content/proposals/p.json": "p", "content/physics/results.json": '{"results": []}',
+                 "evidence/n": "n", "evidence/other/n": "n", "evidence/physics/p/a-1/run.py": "print(1)", "lib/l.ts": "l",
+                 ".github/physics-merge": "apply 20\n", ".github/workflows/physics-check.yml": "x", ".github/other/x": "x", "proofs/p.lean": "p"}
+        for p, text in files.items():
+            if p not in drop:
+                os.makedirs(os.path.dirname(j("seed", p)), exist_ok=True)
+                open(j("seed", p), "w", encoding="utf-8").write(text)
+        git("init", "-q", "-b", "main", j("seed"))
+        git("-C", j("seed"), "add", "-A")
+        git("-C", j("seed"), "commit", "-qm", "main")
+        main = git("-C", j("seed"), "rev-parse", "HEAD")
+        git("clone", "-q", "--bare", j("seed"), j("srv", "o", "r"))
+        for k in ("allowFilter", "allowAnySHA1InWant"):
+            git("-C", j("srv", "o", "r"), "config", "uploadpack." + k, "true")
+        os.makedirs(j("bin")), os.makedirs(j("work")), os.makedirs(j("temp"))
+        script = os.path.join(HERE, "..", ".github", "read_tree.sh")
+        for name, body in {
+                "git": f"""if [[ " $* " == *" fetch "* ]]; then echo f >> {t}/fetches; if (( $(wc -l < {t}/fetches) <= {refuse} )); then
+echo "error: RPC failed; HTTP 429 curl 22 The requested URL returned error: 429" >&2; exit 128; fi; fi; exec {shutil.which('git')} "$@" """,
+                "sleep": f"echo $1 >> {t}/waits; exec {shutil.which('sleep')} 0.2",
+                "curl": f"""grep -qx 'header = "Authorization: Bearer secret-token"' || exit 9; out=; p=
+for a; do [[ $p != -o ]] || out=$a; p=$a; done
+case $a in */commits/main) printf %s {main} ;; */contents/.github/read_tree.sh\\?ref={main}) cp '{script}' "$out" ;; *) exit 22 ;; esac"""}.items():
+            open(j("bin", name), "w", encoding="utf-8").write("#!/usr/bin/env bash\n" + body + "\n")
+            os.chmod(j("bin", name), 0o755)
+        env.update(PATH=j("bin") + ":" + env["PATH"], RUNNER_TEMP=j("temp"), GITHUB_SERVER_URL="file://" + j("srv"), GITHUB_REPOSITORY="o/r",
+                   GITHUB_API_URL="https://api.invalid", GITHUB_SHA="0" * 40, GH_TOKEN="secret-token", READ_PATIENCE=patience)
+        log, code = "", 0
+        for s in (steps[0], steps[2]):
+            r = subprocess.run(["bash", "-e", "-c", s["run"]], cwd=j("work"), env=env, capture_output=True, text=True)
+            log, code = log + r.stdout + r.stderr, r.returncode
+            if code:
+                break
+        read = lambda p: open(p, encoding="utf-8").read().split() if os.path.exists(p) else []  # noqa: E731
+        tree = lambda d: sorted(os.path.relpath(os.path.join(r, f), d) for r, ds, fs in os.walk(d) if ".git" not in os.path.relpath(r, d).split(os.sep) for f in fs)  # noqa: E731
+        git("clone", "-q", j("srv", "o", "r"), j("cone"))
+        git("-C", j("cone"), "sparse-checkout", "set", "--cone", "tools", "content/physics", "evidence/physics", ".github/workflows")
+        kept = subprocess.run(["grep", "-rqE", "secret-token|" + base64.b64encode(b"x-access-token:secret-token").decode(), j("work")]).returncode == 0
+        return code, log, len(read(j("ran"))), len(read(j("waits"))), tree(j("work", "base")), tree(j("cone")), kept
+
+
+code, log, ran, waits, got, want, kept = passes(3)
+ok(code == 0 and ran == 1 and waits == 3 and got == want and ".github/physics-merge" in got and "evidence/physics/p/a-1/run.py" in got,
+   "physics-merge: read refused three times, then the same files as before, and the tool run once")
+ok(not kept, "physics-merge: the token is not left in main's files")
+code, log, ran, waits, *_ = passes(10 ** 6, patience="100")
+ok(code != 0 and ran == 0 and waits >= 1 and "::error::GitHub refused this read" in log and "physics-merge: off" not in log,
+   "physics-merge: a read refused to the end is a red run, and nothing was decided, merged or written")
+for f in (".github/physics-merge", "content/physics/results.json"):
+    code, log, ran, *_ = passes(0, drop=(f,))
+    ok(code != 0 and ran == 0 and f"::error::{f} is missing" in log, f"physics-merge: without {f}, a red run, not a switch read as off")
+# (the tool itself, main's, while GitHub refuses its API reads: an error, never a report with nothing in it, and no write)
+with tempfile.TemporaryDirectory() as t:
+    open(os.path.join(t, "gh"), "w").write(f'#!/bin/sh\necho "$*" >> {t}/calls\necho "gh: API rate limit exceeded (HTTP 429)" >&2\nexit 1\n')
+    os.chmod(os.path.join(t, "gh"), 0o755)
+    open(os.path.join(t, "switch"), "w").write("apply 20\n")
+    r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "..", "tools", "physics_merge.py")], capture_output=True, text=True,
+                       env=dict(os.environ, PATH=t + ":" + os.environ["PATH"], REPO="o/r", GH_TOKEN="x", SWITCH=os.path.join(t, "switch"), GITHUB_STEP_SUMMARY=""))
+    ok(r.returncode != 0 and "HTTP 429" in r.stderr and "physics-merge:" not in r.stdout and " -X " not in " " + open(os.path.join(t, "calls")).read(),
+       "physics-merge: the tool's own refused read ends in an error, with no report and no write")
 ok("base/tools/physics_merge.py" in mw and "SWITCH: base/.github/physics-merge" in mw and "PHYSICS_CHECKS: ${{ vars.PHYSICS_CHECKS }}" in mw,
    "physics-merge: runs main's tool with main's switch and the variable")
 ok(all(re.match(r"^\s*([A-Z_]+|if|group):", l) for l in mw.splitlines() if "${{" in l), "physics-merge: expressions only in env/if, never inside a script")

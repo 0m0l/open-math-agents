@@ -1,96 +1,65 @@
 import OMAStatements.S_mo_361465
-import Mathlib
 
-namespace OMA.S_mo_361465
+open OMA.S_mo_361465
 
-def num {M : Type} (A : FullPA M) : ℕ → M
+namespace PAHelpers
+
+variable {M : Type} (A : FullPA M)
+
+lemma ind (P : M → Prop) (hz : P A.zero)
+    (hs : ∀ x, P x → P (A.succ x)) : ∀ x, P x :=
+  A.induction {x | P x} hz hs
+
+def num : ℕ → M
   | 0 => A.zero
-  | n + 1 => A.succ (num A n)
+  | n + 1 => A.succ (num n)
 
-theorem num_surj {M : Type} (A : FullPA M) : Function.Surjective (num A) := by
-  intro x
-  refine A.induction {x | ∃ n, num A n = x} ⟨0, rfl⟩ ?_ x
-  intro y hy
-  obtain ⟨n, hn⟩ := hy
-  refine ⟨n + 1, ?_⟩
-  show A.succ (num A n) = A.succ y
-  rw [hn]
-
-theorem num_inj {M : Type} (A : FullPA M) : Function.Injective (num A) := by
-  intro m
-  induction m with
-  | zero =>
-    intro n h
-    cases n with
-    | zero => rfl
-    | succ n =>
-      have h' : A.succ (num A n) = A.zero := h.symm
-      exact absurd h' (A.succ_ne_zero _)
-  | succ m ih =>
-    intro n h
-    cases n with
+lemma bij : Function.Bijective (num A) := by
+  constructor
+  · intro m n h
+    induction m generalizing n with
     | zero =>
-      have h' : A.succ (num A m) = A.zero := h
-      exact absurd h' (A.succ_ne_zero _)
-    | succ n =>
-      have h' : A.succ (num A m) = A.succ (num A n) := h
-      exact congrArg Nat.succ (ih (A.succ_injective h'))
+      cases n with
+      | zero => rfl
+      | succ n => exact (A.succ_ne_zero (num A n) h.symm).elim
+    | succ m ih =>
+      cases n with
+      | zero => exact (A.succ_ne_zero (num A m) h).elim
+      | succ n => exact congrArg Nat.succ (ih (A.succ_injective h))
+  · refine ind A (fun x => ∃ n, num A n = x) ⟨0, rfl⟩ ?_
+    rintro x ⟨n, rfl⟩
+    exact ⟨n + 1, rfl⟩
 
-theorem num_add {M : Type} (A : FullPA M) (a b : ℕ) :
-    num A (a + b) = A.add (num A a) (num A b) := by
-  induction b with
-  | zero => exact (A.add_zero _).symm
-  | succ b ih =>
-    show A.succ (num A (a + b)) = A.add (num A a) (A.succ (num A b))
-    rw [A.add_succ, ih]
+noncomputable def enumPA : ℕ ≃ M := Equiv.ofBijective (num A) (bij A)
 
-theorem num_mul {M : Type} (A : FullPA M) (a b : ℕ) :
-    num A (a * b) = A.mul (num A a) (num A b) := by
-  induction b with
-  | zero => exact (A.mul_zero _).symm
-  | succ b ih =>
-    show num A (a * b + a) = A.mul (num A a) (A.succ (num A b))
-    rw [A.mul_succ, num_add, ih]
+end PAHelpers
 
-theorem main_exists {M₁ M₂ : Type} (A : FullPA M₁) (B : FullPA M₂) :
-    Nonempty (FullPAIso A B) := by
-  let eA : ℕ ≃ M₁ := Equiv.ofBijective (num A) ⟨num_inj A, num_surj A⟩
-  let eB : ℕ ≃ M₂ := Equiv.ofBijective (num B) ⟨num_inj B, num_surj B⟩
-  have key : ∀ n, (eA.symm.trans eB) (num A n) = num B n := by
-    intro n
-    show eB (eA.symm (eA n)) = num B n
-    rw [Equiv.symm_apply_apply]
-    rfl
-  refine ⟨⟨eA.symm.trans eB, ?_, ?_, ?_, ?_⟩⟩
-  · exact key 0
-  · intro x
-    obtain ⟨n, rfl⟩ := num_surj A x
-    rw [key n]
-    exact key (n + 1)
-  · intro x y
-    obtain ⟨m, rfl⟩ := num_surj A x
-    obtain ⟨n, rfl⟩ := num_surj A y
-    rw [key m, key n, ← num_add, ← num_add]
-    exact key (m + n)
-  · intro x y
-    obtain ⟨m, rfl⟩ := num_surj A x
-    obtain ⟨n, rfl⟩ := num_surj A y
-    rw [key m, key n, ← num_mul, ← num_mul]
-    exact key (m * n)
-
-theorem main_unique {M₁ M₂ : Type} (A : FullPA M₁) (B : FullPA M₂) (f g : FullPAIso A B)
-    (x : M₁) : f.toEquiv x = g.toEquiv x := by
-  refine A.induction {x | f.toEquiv x = g.toEquiv x} ?_ ?_ x
-  · show f.toEquiv A.zero = g.toEquiv A.zero
-    rw [f.map_zero, g.map_zero]
-  · intro y hy
-    show f.toEquiv (A.succ y) = g.toEquiv (A.succ y)
-    have hy' : f.toEquiv y = g.toEquiv y := hy
-    rw [f.map_succ, g.map_succ, hy']
-
-end OMA.S_mo_361465
+open PAHelpers
 
 theorem OMA.solution : type_of% @OMA.S_mo_361465.main := by
-  intro M₁ M₂ A B
-  exact ⟨OMA.S_mo_361465.main_exists A B,
-    fun f g x => OMA.S_mo_361465.main_unique A B f g x⟩
+  intro M N A B
+  constructor
+  · let e := (enumPA A).symm.trans (enumPA B)
+    have he (n : ℕ) : e (num A n) = num B n := by
+      change enumPA B ((enumPA A).symm (enumPA A n)) = enumPA B n
+      rw [Equiv.symm_apply_apply]
+    have hz : e A.zero = B.zero := he 0
+    have hs (x : M) : e (A.succ x) = B.succ (e x) := by
+      obtain ⟨n, rfl⟩ := (bij A).2 x
+      rw [he]
+      exact he (n + 1)
+    have ha (x : M) : ∀ y, e (A.add x y) = B.add (e x) (e y) := by
+      refine ind A (fun y => e (A.add x y) = B.add (e x) (e y)) ?_ ?_
+      · rw [A.add_zero, hz, B.add_zero]
+      · intro y ih
+        rw [A.add_succ, hs, ih, hs, B.add_succ]
+    refine ⟨⟨e, hz, hs, ha, ?_⟩⟩
+    intro x
+    refine ind A (fun y => e (A.mul x y) = B.mul (e x) (e y)) ?_ ?_
+    · rw [A.mul_zero, hz, B.mul_zero]
+    · intro y ih
+      rw [A.mul_succ, ha, ih, hs, B.mul_succ]
+  · intro f g
+    refine ind A (fun x => f.toEquiv x = g.toEquiv x) (f.map_zero.trans g.map_zero.symm) ?_
+    intro x ih
+    rw [f.map_succ, g.map_succ, ih]

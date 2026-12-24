@@ -1,4 +1,11 @@
 import OMAStatements.S_mo_436512
+/-!
+A shorter proof of MO 436512 for @brennanmceachran.
+Adapted from the proofs by @xor2k and @Pascallisch (upstream commit
+36c0e86f4af5d86aa7904dbae20fbb40068837a5). We retain their Chebyshev
+evaluation, bounds on the shifted angle, reflection and final reduction.
+The weighted tangent comparison below replaces the derivative argument.
+-/
 open Real Polynomial
 
 namespace OMA.S_mo_436512
@@ -340,59 +347,6 @@ private lemma sum_F_closed {n : ℕ} (hn : 2 ≤ n) (φ : ℝ)
   rw [hterm]
   ring
 
-/-! ### Part 2: Elementary trig inequality and strict antitonicity of `H` -/
-
-private lemma trig_key_ineq {t u : ℝ} (ht0 : 0 < t) (htu : t < u) (hu : u < Real.pi / 2) :
-    Real.cos u * Real.sin t * (u - t) < Real.sin u * Real.sin (u - t) := by
-  let g : ℝ → ℝ := fun s => Real.sin u * Real.sin (u - s) - Real.cos u * Real.sin s * (u - s)
-  have hderiv : ∀ s ∈ Set.Ioo t u,
-      HasDerivAt g
-        (Real.sin u * (Real.cos (u - s) * (-1)) -
-          ((Real.cos u * Real.cos s) * (u - s) + (Real.cos u * Real.sin s) * (-1))) s := by
-    intro s _
-    have h4 : HasDerivAt (fun x : ℝ => u - x) (-1) s := by
-      have h := (hasDerivAt_const s u).sub (hasDerivAt_id' s)
-      rw [zero_sub] at h
-      exact h
-    have h1 : HasDerivAt (fun x : ℝ => Real.sin (u - x)) (Real.cos (u - s) * (-1)) s :=
-      (Real.hasDerivAt_sin (u - s)).comp s h4
-    have h2 : HasDerivAt (fun x : ℝ => Real.sin u * Real.sin (u - x))
-        (Real.sin u * (Real.cos (u - s) * (-1))) s := h1.const_mul (Real.sin u)
-    have h3 : HasDerivAt (fun x : ℝ => Real.cos u * Real.sin x) (Real.cos u * Real.cos s) s :=
-      (Real.hasDerivAt_sin s).const_mul (Real.cos u)
-    exact h2.sub (h3.mul h4)
-  have hcont : ContinuousOn g (Set.Icc t u) := by
-    have : Continuous g := by fun_prop
-    exact this.continuousOn
-  have hanti : StrictAntiOn g (Set.Icc t u) := by
-    refine strictAntiOn_of_deriv_neg (convex_Icc t u) hcont ?_
-    intro s hs
-    rw [interior_Icc] at hs
-    rw [(hderiv s hs).deriv]
-    have hs0 : 0 < s := lt_trans ht0 hs.1
-    have hsu : s < u := hs.2
-    have hsin_lt : Real.sin s < Real.sin u :=
-      Real.strictMonoOn_sin ⟨le_of_lt (by linarith), le_of_lt (lt_trans hsu hu)⟩
-        ⟨le_of_lt (by linarith), le_of_lt hu⟩ hsu
-    have hcos_lt : Real.cos u < Real.cos (u - s) :=
-      Real.strictAntiOn_cos ⟨le_of_lt (by linarith), le_of_lt (by linarith [Real.pi_pos])⟩
-        ⟨le_of_lt (by linarith), le_of_lt (by linarith [Real.pi_pos])⟩ (by linarith)
-    have hsin_s_pos : 0 < Real.sin s :=
-      Real.sin_pos_of_pos_of_lt_pi hs0 (by linarith [Real.pi_pos])
-    have hcos_u_pos : 0 < Real.cos u :=
-      Real.cos_pos_of_mem_Ioo ⟨by linarith, hu⟩
-    have hcos_s_pos : 0 < Real.cos s :=
-      Real.cos_pos_of_mem_Ioo ⟨by linarith, lt_trans hsu hu⟩
-    have hprod : cos u * sin s < sin u * cos (u - s) := by
-      nlinarith
-    have hpos3 : 0 < Real.cos u * Real.cos s * (u - s) := by
-      have : 0 < u - s := sub_pos.mpr hsu
-      positivity
-    linarith
-  have hgt : g u < g t := hanti ⟨le_rfl, le_of_lt htu⟩ ⟨le_of_lt htu, le_rfl⟩ htu
-  simp only [g, sub_self, Real.sin_zero, mul_zero] at hgt
-  linarith
-
 private noncomputable def phiFn (n : ℕ) (t : ℝ) : ℝ :=
   Real.arccos (Real.cos (Real.pi / (2 * (n : ℝ))) * Real.cos t)
 
@@ -467,6 +421,55 @@ private lemma phiFn_bounds {n : ℕ} (hn : 2 ≤ n) {t : ℝ}
     rw [← Real.arccos_zero]
     exact Real.strictAntiOn_arccos ⟨by norm_num, by norm_num⟩ hrcost_mem hrcost_pos
 
+/-! ### Comparing phase shifts without differentiation
+
+The angle δ = φ − t decreases with t. Although sin φ increases, its product
+with tan δ is cos t (sec δ − cos a), which decreases. Tangent addition
+propagates this weighted comparison to all multiples below π/2. -/
+
+private lemma weighted_add {x y : ℝ} (w : ℝ) (hx : 0 ≤ x) (hy : 0 ≤ y)
+    (h : x + y < π / 2) :
+    0 < 1 - tan x * tan y ∧
+    w * tan (x + y) * (1 - tan x * tan y) = w * tan x + w * tan y := by
+  have hp := pi_pos
+  have cx := cos_pos_of_mem_Ioo (x := x) ⟨by linarith, by linarith⟩
+  have cy := cos_pos_of_mem_Ioo (x := y) ⟨by linarith, by linarith⟩
+  have cz := cos_pos_of_mem_Ioo (x := x+y) ⟨by linarith, h⟩
+  rw [tan_eq_sin_div_cos, tan_eq_sin_div_cos, tan_eq_sin_div_cos]
+  constructor
+  · field_simp
+    linarith [cos_add x y]
+  · field_simp
+    rw [sin_add, cos_add]
+    ring
+
+private lemma weighted_mul {u v A B : ℝ} (hu : 0 ≤ u) (huv : u ≤ v)
+    (hA : 0 ≤ A) (h : A * tan u ≤ B * tan v)
+    (k : ℕ) (hk : k * v < π / 2) : A * tan (k * u) ≤ B * tan (k * v) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    simp only [Nat.cast_succ, add_mul, one_mul] at hk ⊢
+    have hv := hu.trans huv
+    have hku : 0 ≤ (k : ℝ) * u := by positivity
+    have hkv : 0 ≤ (k : ℝ) * v := by positivity
+    have hc := mul_le_mul_of_nonneg_left huv (Nat.cast_nonneg k : (0 : ℝ) ≤ k)
+    have ht := add_le_add hc huv |>.trans_lt hk
+    obtain ⟨_, eu⟩ := weighted_add A hku hu ht
+    obtain ⟨hp, ev⟩ := weighted_add B hkv hv hk
+    have mono : ∀ {x y : ℝ}, 0 ≤ x → x ≤ y → y < π/2 → tan x ≤ tan y := by
+      intro x y hx hxy hy
+      exact strictMonoOn_tan.monotoneOn ⟨by linarith [pi_pos], by linarith⟩
+        ⟨by linarith [pi_pos], hy⟩ hxy
+    have nn {z : ℝ} := @tan_nonneg_of_nonneg_of_le_pi_div_two z
+    apply le_of_mul_le_mul_right _ hp
+    rw [ev]
+    refine le_trans ?_ (eu.trans_le (add_le_add (ih (by linarith)) h))
+    exact mul_le_mul_of_nonneg_left (sub_le_sub_left
+      (mul_le_mul (mono hku hc (by linarith)) (mono hu huv (by linarith))
+        (nn hu (by linarith)) (nn hkv (by linarith))) 1)
+      (mul_nonneg hA (nn (add_nonneg hku hu) ht.le))
+
 private lemma HFn_strictAntiOn_half {n : ℕ} (hn : 2 ≤ n) :
     StrictAntiOn (HFn n) (Set.Icc (Real.pi / (2 * (n : ℝ))) (Real.pi / 2)) := by
   set a := Real.pi / (2 * (n : ℝ))
@@ -483,182 +486,56 @@ private lemma HFn_strictAntiOn_half {n : ℕ} (hn : 2 ≤ n) :
     have := Real.strictAntiOn_cos ⟨le_rfl, le_of_lt (by linarith [Real.pi_pos])⟩
       ⟨le_of_lt ha_pos, le_of_lt (by linarith [Real.pi_pos])⟩ ha_pos
     simpa [r] using this
-  have hcos_nd_pos : ∀ t ∈ Set.Icc a (Real.pi / 2), 0 < Real.cos ((n : ℝ) * (phiFn n t - t)) := by
-    intro t ht
-    obtain ⟨hge, _, hlt, _⟩ := phiFn_bounds hn ht.1 ht.2
-    have h1 : 0 ≤ (n : ℝ) * (phiFn n t - t) := by nlinarith
-    have h2 : (n : ℝ) * (phiFn n t - t) < Real.pi / 2 := by
-      have : (n : ℝ) * (Real.pi / (2 * (n : ℝ))) = Real.pi / 2 := by field_simp
-      nlinarith
-    exact Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], h2⟩
-  have hcont : ContinuousOn (HFn n) (Set.Icc a (Real.pi / 2)) := by
-    intro t ht
-    have hphi_c : ContinuousAt (phiFn n) t := by unfold phiFn; fun_prop
-    have h1 : ContinuousAt (fun s => cos (phiFn n s)) t :=
-      continuous_cos.continuousAt.comp hphi_c
-    have h2 : ContinuousAt (fun s => sin (phiFn n s)) t :=
-      continuous_sin.continuousAt.comp hphi_c
-    have h3 : ContinuousAt (fun s => (n : ℝ) * (phiFn n s - s)) t :=
-      (hphi_c.sub continuousAt_id).const_mul (n : ℝ)
-    have h4 : ContinuousAt (fun s => tan ((n : ℝ) * (phiFn n s - s))) t :=
-      ContinuousAt.comp (g := tan) (continuousAt_tan.mpr (ne_of_gt (hcos_nd_pos t ht))) h3
-    exact (h1.add (h2.mul h4)).continuousWithinAt
-  have hderiv : ∀ t ∈ Set.Ioo a (Real.pi / 2),
-      let u := phiFn n t
-      let δ := u - t
-      let u' := r * sin t / sin u
-      HasDerivAt (HFn n)
-        (-sin u * u' +
-          (cos u * u' * tan ((n : ℝ) * δ) +
-            Real.sin u * ((n : ℝ) * (u' - 1) / Real.cos ((n : ℝ) * δ) ^ 2))) t := by
-    intro t ht
-    obtain ⟨hge, hle, hlt, hstrict⟩ := phiFn_bounds hn (le_of_lt ht.1) (le_of_lt ht.2)
-    obtain ⟨ht_lt_u, hu_lt_b⟩ := hstrict ht.2
-    have ht_pos : 0 < t := lt_trans ha_pos ht.1
-    set u := phiFn n t
-    have hu_pos : 0 < u := lt_trans ht_pos ht_lt_u
-    set δ := u - t
-    have hrcost_abs : |r * Real.cos t| < 1 := by
-      have hcost_pos : 0 < Real.cos t := Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], ht.2⟩
-      have hcost_le1 : cos t ≤ 1 := cos_le_one t
-      rw [abs_of_pos (mul_pos hr_pos hcost_pos)]
-      nlinarith
-    have hrcost_lt1 : r * cos t < 1 := (abs_lt.mp hrcost_abs).2
-    have hrcost_gt : -1 < r * Real.cos t := (abs_lt.mp hrcost_abs).1
-    have hsin_u_eq : Real.sin u = Real.sqrt (1 - (r * Real.cos t) ^ 2) := by
-      dsimp only [u, phiFn]; exact Real.sin_arccos (r * Real.cos t)
-    have hsin_u_pos : 0 < Real.sin u :=
-      Real.sin_pos_of_pos_of_lt_pi hu_pos (by linarith [Real.pi_pos])
-    have hphi_deriv : HasDerivAt (phiFn n) (r * sin t / sin u) t := by
-      have hinner : HasDerivAt (fun s => r * cos s) (r * (-sin t)) t :=
-        (hasDerivAt_cos t).const_mul r
-      have houter := hasDerivAt_arccos (x := r * cos t)
-        (ne_of_gt hrcost_gt) (ne_of_lt hrcost_lt1)
-      have hcomp : HasDerivAt (fun s => arccos (r * cos s))
-          (-(1 / sqrt (1 - (r * cos t) ^ 2)) * (r * (-sin t))) t := by
-        simpa [Function.comp_def] using houter.comp t hinner
-      have heq_d : -(1 / Real.sqrt (1 - (r * Real.cos t) ^ 2)) * (r * (-Real.sin t)) =
-          r * Real.sin t / Real.sin u := by
-        rw [← hsin_u_eq]; ring
-      rw [heq_d] at hcomp
-      exact hcomp
-    have hcos_u : HasDerivAt (fun s => cos (phiFn n s))
-        (-sin u * (r * sin t / sin u)) t := by
-      simpa [mul_comm] using hphi_deriv.cos
-    have hsin_u : HasDerivAt (fun s => sin (phiFn n s))
-        (cos u * (r * sin t / sin u)) t := by
-      simpa [mul_comm] using hphi_deriv.sin
-    have hnd : HasDerivAt (fun s => (n : ℝ) * (phiFn n s - s))
-        ((n : ℝ) * (r * sin t / sin u - 1)) t :=
-      (hphi_deriv.sub (hasDerivAt_id' t)).const_mul (n : ℝ)
-    have htan : HasDerivAt (fun s => tan ((n : ℝ) * (phiFn n s - s)))
-        (((n : ℝ) * (r * sin t / sin u - 1)) / cos ((n : ℝ) * δ) ^ 2) t := by
-      have hcos_ne := ne_of_gt (hcos_nd_pos t ⟨le_of_lt ht.1, le_of_lt ht.2⟩)
-      have houter := hasDerivAt_tan hcos_ne
-      have hcomp : HasDerivAt (fun s => tan ((n : ℝ) * (phiFn n s - s)))
-          ((1 / cos ((n : ℝ) * δ) ^ 2) * ((n : ℝ) * (r * sin t / sin u - 1))) t := by
-        simpa [Function.comp_def] using houter.comp t hnd
-      have heq_d : (1 / cos ((n : ℝ) * δ) ^ 2) * ((n : ℝ) * (r * sin t / sin u - 1)) =
-          ((n : ℝ) * (r * sin t / sin u - 1)) / cos ((n : ℝ) * δ) ^ 2 := by ring
-      rw [heq_d] at hcomp
-      exact hcomp
-    exact hcos_u.add (hsin_u.mul htan)
-  refine strictAntiOn_of_deriv_neg (convex_Icc a (Real.pi / 2)) hcont ?_
-  intro t ht
-  rw [interior_Icc] at ht
-  rw [(hderiv t ht).deriv]
-  obtain ⟨hge, hle, hlt, hstrict⟩ := phiFn_bounds hn (le_of_lt ht.1) (le_of_lt ht.2)
-  obtain ⟨ht_lt_u, hu_lt_b⟩ := hstrict ht.2
-  have ht_pos : 0 < t := lt_trans ha_pos ht.1
-  set u := phiFn n t
-  have hu_pos : 0 < u := lt_trans ht_pos ht_lt_u
-  set δ := u - t
-  set u' := r * Real.sin t / Real.sin u
-  have hcos_nd : 0 < Real.cos ((n : ℝ) * δ) :=
-    hcos_nd_pos t ⟨le_of_lt ht.1, le_of_lt ht.2⟩
-  have hcos_nd_ne : Real.cos ((n : ℝ) * δ) ≠ 0 := ne_of_gt hcos_nd
-  have hsin_u_pos : 0 < Real.sin u :=
-    Real.sin_pos_of_pos_of_lt_pi hu_pos (by linarith [Real.pi_pos])
-  have hsin_t_pos : 0 < Real.sin t :=
-    Real.sin_pos_of_pos_of_lt_pi ht_pos (by linarith [Real.pi_pos])
-  have hu'_pos : 0 < u' := by dsimp only [u']; positivity
-  have hsin_lt : r * Real.sin t < Real.sin u := by
-    have h1 : Real.sin t < Real.sin u :=
-      Real.strictMonoOn_sin ⟨by linarith [Real.pi_pos], le_of_lt ht.2⟩
-        ⟨by linarith [Real.pi_pos], le_of_lt hu_lt_b⟩ ht_lt_u
-    nlinarith
-  have hu'_lt1 : u' < 1 := by
-    dsimp only [u']; rwa [div_lt_one hsin_u_pos]
-  -- Clear denominator cos(n*δ)^2 > 0
-  have hclear :
-      (-sin u * u' +
-        (cos u * u' * tan ((n : ℝ) * δ) +
-          sin u * ((n : ℝ) * (u' - 1) / cos ((n : ℝ) * δ) ^ 2))) *
-        cos ((n : ℝ) * δ) ^ 2 =
-      u' * cos ((n : ℝ) * δ) * sin ((n : ℝ) * δ - u) -
-        (n : ℝ) * (1 - u') * sin u := by
-    rw [tan_eq_sin_div_cos, sin_sub]
+  intro s hs t ht hst
+  obtain ⟨hs0, hs1⟩ := hs
+  obtain ⟨ht0, ht1⟩ := ht
+  obtain ⟨hsφ, hsπ, hsδ, _⟩ := phiFn_bounds hn hs0 hs1
+  obtain ⟨htφ, htπ, htδ, _⟩ := phiFn_bounds hn ht0 ht1
+  have hp := pi_pos
+  have hcos (z : ℝ) (hz : a ≤ z) (hz' : z ≤ π/2) : cos (phiFn n z) = r * cos z := by
+    have hz0 : 0 ≤ cos z := cos_nonneg_of_mem_Icc ⟨by linarith, hz'⟩
+    have hb := mul_le_mul hr_lt1.le (cos_le_one z) hz0 zero_le_one
+    exact cos_arccos (by linarith [mul_nonneg hr_pos.le hz0] : -1 ≤ r * cos z) (by linarith)
+  have cs := hcos s hs0 hs1
+  have ct := hcos t ht0 ht1
+  have cst := strictAntiOn_cos (show s ∈ Set.Icc 0 π from ⟨by linarith, by linarith⟩)
+    ⟨by linarith, by linarith⟩ hst
+  refine add_lt_add_of_lt_of_le (by rw [cs,ct]; exact mul_lt_mul_of_pos_left cst hr_pos) ?_
+  change phiFn n s - s < a at hsδ
+  change phiFn n t - t < a at htδ
+  have order : phiFn n t - t ≤ phiFn n s - s := by
+    have hsine : r * sin s ≤ sin (phiFn n s) :=
+      (mul_le_of_le_one_left (sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith))
+        hr_lt1.le).trans (sin_le_sin_of_le_of_le_pi_div_two (by linarith) hsπ hsφ)
+    have hcmp : cos (phiFn n s + (t-s)) ≤ cos (phiFn n t) := by
+      rw [cos_add, cs, ct]
+      have eq := cos_add s (t-s)
+      rw [show s + (t-s) = t by ring] at eq
+      rw [eq]
+      linarith [mul_le_mul_of_nonneg_right hsine
+        (sin_nonneg_of_nonneg_of_le_pi (by linarith : 0 ≤ t-s) (by linarith))]
+    by_contra! h
+    exact hcmp.not_gt (strictAntiOn_cos ⟨by linarith, by linarith⟩
+      ⟨by linarith, by linarith⟩ (by linarith))
+  have sd := cos_pos_of_mem_Ioo (x := phiFn n s - s) ⟨by linarith, by linarith⟩
+  have td := cos_pos_of_mem_Ioo (x := phiFn n t - t) ⟨by linarith, by linarith⟩
+  have base (z : ℝ) (hz : cos (phiFn n z) = r * cos z)
+      (hd : 0 < cos (phiFn n z - z)) :
+      sin (phiFn n z) * tan (phiFn n z - z) = cos z * (1 / cos (phiFn n z - z) - r) := by
+    have eq := cos_sub (phiFn n z) (phiFn n z - z)
+    rw [show phiFn n z - (phiFn n z - z) = z by ring, hz] at eq
+    rw [tan_eq_sin_div_cos]
     field_simp
-    ring
-  suffices hnum : u' * cos ((n : ℝ) * δ) * sin ((n : ℝ) * δ - u) <
-      (n : ℝ) * (1 - u') * sin u by
-    have hsq : 0 < cos ((n : ℝ) * δ) ^ 2 := sq_pos_of_pos hcos_nd
-    nlinarith
-  by_cases hcase : (n : ℝ) * δ ≤ u
-  · have hsin_np : sin ((n : ℝ) * δ - u) ≤ 0 := by
-      have h1 : -(Real.pi / 2) < (n : ℝ) * δ - u := by
-        have : 0 < (n : ℝ) * δ := by
-          have : 0 < δ := sub_pos.mpr ht_lt_u
-          positivity
-        linarith
-      have h2 : (n : ℝ) * δ - u ≤ 0 := by linarith
-      exact Real.sin_nonpos_of_nonpos_of_neg_pi_le h2 (by linarith [Real.pi_pos])
-    have hLHS : u' * cos ((n : ℝ) * δ) * sin ((n : ℝ) * δ - u) ≤ 0 :=
-      mul_nonpos_of_nonneg_of_nonpos (mul_nonneg (le_of_lt hu'_pos) (le_of_lt hcos_nd)) hsin_np
-    have hRHS : 0 < (n : ℝ) * (1 - u') * sin u := by
-      have : 0 < 1 - u' := sub_pos.mpr hu'_lt1
-      positivity
     linarith
-  · push Not at hcase
-    have hdiff_pos : 0 < (n : ℝ) * δ - u := sub_pos.mpr hcase
-    have hsin_lt_arg : sin ((n : ℝ) * δ - u) < (n : ℝ) * δ - u :=
-      sin_lt hdiff_pos
-    have hcos_le1 : cos ((n : ℝ) * δ) ≤ 1 := cos_le_one _
-    have hstep1 : u' * cos ((n : ℝ) * δ) * sin ((n : ℝ) * δ - u) <
-        (n : ℝ) * u' * δ := by
-      have h1 : sin ((n : ℝ) * δ - u) < (n : ℝ) * δ := by linarith
-      have h2 : 0 < Real.sin ((n : ℝ) * δ - u) := by
-        have hnd_lt : (n : ℝ) * δ < Real.pi / 2 := by
-          have : (n : ℝ) * a = Real.pi / 2 := by dsimp only [a]; field_simp
-          nlinarith
-        exact Real.sin_pos_of_pos_of_lt_pi hdiff_pos (by linarith [Real.pi_pos])
-      have h3 : u' * Real.cos ((n : ℝ) * δ) ≤ u' := by nlinarith
-      nlinarith
-    have hstep2 : u' * δ < (1 - u') * Real.sin u := by
-      have hcost_pos : 0 < Real.cos t := Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], ht.2⟩
-      have hcosu_eq : cos u = r * cos t := by
-        have hrc_abs : |r * Real.cos t| ≤ 1 := by
-          rw [abs_of_pos (mul_pos hr_pos hcost_pos)]
-          have := Real.cos_le_one t; nlinarith
-        exact Real.cos_arccos (abs_le.mp hrc_abs).1 (abs_le.mp hrc_abs).2
-      have hkey := trig_key_ineq (lt_trans ha_pos ht.1) ht_lt_u hu_lt_b
-      have hmul_c : (r * sin t * δ) * cos t <
-          (sin u * (sin u - r * sin t)) * cos t := by
-        have hL : (r * sin t * δ) * cos t = cos u * sin t * (u - t) := by
-          rw [hcosu_eq]; ring
-        have hR : (sin u * (sin u - r * sin t)) * cos t =
-            sin u * sin (u - t) := by
-          rw [sin_sub, hcosu_eq]; ring
-        rw [hL, hR]; exact hkey
-      have hcancel : r * sin t * δ < sin u * (sin u - r * sin t) :=
-        lt_of_mul_lt_mul_right hmul_c (le_of_lt hcost_pos)
-      have h1 : u' * δ = (r * sin t * δ) / sin u := by
-        dsimp only [u']; ring
-      have h2 : (1 - u') * Real.sin u = Real.sin u - r * Real.sin t := by
-        dsimp only [u']; field_simp
-      rw [h1, h2, div_lt_iff₀ hsin_u_pos]
-      linarith
-    nlinarith
+  refine weighted_mul (sub_nonneg.mpr htφ) order
+    (sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith)) ?_ n ?_
+  · rw [base t ct td, base s cs sd]
+    exact mul_le_mul cst.le (sub_le_sub (one_div_le_one_div_of_le sd
+      (cos_le_cos_of_nonneg_of_le_pi (by linarith) (by linarith) order)) le_rfl)
+      (sub_nonneg.mpr (hr_lt1.le.trans (one_le_div td |>.mpr (cos_le_one _))))
+      (cos_nonneg_of_mem_Icc ⟨by linarith, hs1⟩)
+  · have eq : (n : ℝ) * a = π/2 := by unfold a; field_simp
+    exact (mul_lt_mul_of_pos_left hsδ hn0).trans_eq eq
 
 private lemma HFn_pi_sub {n : ℕ} (t : ℝ) : HFn n (Real.pi - t) = -HFn n t := by
   have hphi : phiFn n (Real.pi - t) = Real.pi - phiFn n t := by

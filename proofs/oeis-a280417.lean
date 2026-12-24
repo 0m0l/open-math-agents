@@ -1,322 +1,319 @@
 import OMAStatements.S_oeis_a280417
 import Mathlib
 
-namespace OMA.S_oeis_a280417.Aux
+-- Credit: @pankajarm
 
-open Finset Filter
+open Finset
 
-lemma block_apply (n s : ℕ) (i : Fin n) : block n s i = decide (Nat.Prime (s + 1 + i.val)) := rfl
+namespace OMA.X280417
+open OMA.S_oeis_a280417
 
-lemma complexity_zero : complexity 0 = 1 := by
+theorem cx_eq (n : ℕ) : complexity n = (Set.range (block n)).ncard := by
   unfold complexity
-  rw [Nat.card_eq_one_iff_unique]
-  exact ⟨⟨fun a b => Subtype.ext (Subsingleton.elim _ _)⟩, ⟨⟨block 0 0, 0, rfl⟩⟩⟩
+  exact Nat.card_coe_set_eq (Set.range (block n))
 
-def words4 : Finset (Fin 4 → Bool) :=
+theorem c0 : complexity 0 = 1 := by
+  rw [cx_eq, Set.ncard_eq_one]
+  refine ⟨block 0 0, ?_⟩
+  ext w
+  simp only [Set.mem_range, Set.mem_singleton_iff]
+  constructor
+  · rintro ⟨s, rfl⟩; funext i; exact i.elim0
+  · rintro rfl; exact ⟨0, rfl⟩
+
+def pats : Finset (Fin 4 → Bool) :=
   {![false, true, true, false], ![true, true, false, true], ![true, false, true, false],
-    ![false, true, false, true], ![false, false, false, false], ![true, false, false, false],
-    ![false, false, true, false], ![false, true, false, false], ![false, false, false, true]}
+   ![false, true, false, true], ![true, false, false, false], ![false, false, false, true],
+   ![false, false, true, false], ![false, false, false, false], ![false, true, false, false]}
 
-lemma even_not_prime (m k : ℕ) (hk : 2 ≤ k) (hm : m = 2 * k) : ¬ Nat.Prime m :=
-  Nat.not_prime_of_dvd_of_lt (m := 2) ⟨k, hm⟩ le_rfl (by omega)
+theorem pats_card : pats.card = 9 := by decide
 
-lemma block4_mem (s : ℕ) : block 4 s ∈ words4 := by
-  rcases Nat.even_or_odd' s with ⟨k, hk | hk⟩
-  · rcases Nat.lt_or_ge k 1 with hk1 | hk1
-    · have hs : s = 0 := by omega
-      subst hs
-      decide
-    · have h1 : block 4 s 1 = false := by
-        show decide (Nat.Prime (s + 1 + 1)) = false
-        simpa using even_not_prime (s + 1 + 1) (k + 1) (by omega) (by omega)
-      have h3 : block 4 s 3 = false := by
-        show decide (Nat.Prime (s + 1 + 3)) = false
-        simpa using even_not_prime (s + 1 + 3) (k + 2) (by omega) (by omega)
-      have hw : block 4 s = ![block 4 s 0, false, block 4 s 2, false] := by
-        funext i
-        fin_cases i <;> simp [h1, h3]
-      rw [hw]
-      cases block 4 s 0 <;> cases block 4 s 2 <;> decide
-  · rcases Nat.lt_or_ge k 1 with hk1 | hk1
-    · have hs : s = 1 := by omega
-      subst hs
-      decide
-    · have h0 : block 4 s 0 = false := by
-        show decide (Nat.Prime (s + 1 + 0)) = false
-        simpa using even_not_prime (s + 1 + 0) (k + 1) (by omega) (by omega)
-      have h2 : block 4 s 2 = false := by
-        show decide (Nat.Prime (s + 1 + 2)) = false
-        simpa using even_not_prime (s + 1 + 2) (k + 2) (by omega) (by omega)
-      have hw : block 4 s = ![false, block 4 s 1, false, block 4 s 3] := by
-        funext i
-        fin_cases i <;> simp [h0, h2]
-      rw [hw]
-      cases block 4 s 1 <;> cases block 4 s 3 <;> decide
+theorem adj (m : ℕ) (hm : 3 ≤ m) (h1 : Nat.Prime m) (h2 : Nat.Prime (m + 1)) : False := by
+  rcases h1.eq_two_or_odd' with h | h
+  · omega
+  rcases h2.eq_two_or_odd' with h' | h'
+  · omega
+  rcases h with ⟨a, ha⟩; rcases h' with ⟨b, hb⟩; omega
 
-lemma words4_witness : ∀ w ∈ words4, ∃ s ∈ range 24, block 4 s = w := by
-  decide
+theorem adj3 (m : ℕ) (hm : 3 ≤ m) (h1 : Nat.Prime m) (h2 : Nat.Prime (m + 3)) : False := by
+  rcases h1.eq_two_or_odd' with h | h
+  · omega
+  rcases h2.eq_two_or_odd' with h' | h'
+  · omega
+  rcases h with ⟨a, ha⟩; rcases h' with ⟨b, hb⟩; omega
 
-lemma complexity_four : complexity 4 = 9 := by
-  unfold complexity
-  have h : Nat.card {w : Fin 4 → Bool // ∃ start : ℕ, block 4 start = w} =
-      Nat.card {w : Fin 4 → Bool // w ∈ words4} := by
-    refine Nat.card_congr (Equiv.subtypeEquivRight fun w => ⟨?_, ?_⟩)
-    · rintro ⟨s, rfl⟩
-      exact block4_mem s
-    · intro hw
-      obtain ⟨s, -, hs⟩ := words4_witness w hw
-      exact ⟨s, hs⟩
-  rw [h, Nat.card_eq_finsetCard]
-  rfl
+theorem blk4 (s : ℕ) : block 4 s = ![decide (Nat.Prime (s + 1)), decide (Nat.Prime (s + 2)),
+    decide (Nat.Prime (s + 3)), decide (Nat.Prime (s + 4))] := by
+  funext i; fin_cases i <;> rfl
 
-lemma exists_gap (n : ℕ) (hn : n ≠ 0) :
-    ∃ P : ℕ, P.Prime ∧ n ≤ P ∧ ∀ j, 1 ≤ j → j ≤ n → ¬ (P + j).Prime := by
-  obtain ⟨q, hq, hnq, hq2⟩ := Nat.exists_prime_lt_and_le_two_mul n hn
-  have hfac : 2 * n ≤ (n + 1).factorial := by
-    rw [Nat.factorial_succ]
-    have := Nat.self_le_factorial n
-    nlinarith
-  have hqN : q ≤ (n + 1).factorial + 1 := by omega
-  have hP : Nat.findGreatest Nat.Prime ((n + 1).factorial + 1) ≤ (n + 1).factorial + 1 :=
-    Nat.findGreatest_le _
-  refine ⟨Nat.findGreatest Nat.Prime ((n + 1).factorial + 1), Nat.findGreatest_spec hqN hq,
-    le_trans hnq.le (Nat.le_findGreatest hqN hq), ?_⟩
-  intro j hj1 hjn hp
-  by_cases h : Nat.findGreatest Nat.Prime ((n + 1).factorial + 1) + j ≤ (n + 1).factorial + 1
-  · exact Nat.findGreatest_is_greatest (by omega) h hp
-  · have hdvd : Nat.findGreatest Nat.Prime ((n + 1).factorial + 1) + j - (n + 1).factorial ∣
-        Nat.findGreatest Nat.Prime ((n + 1).factorial + 1) + j := by
-      have he : Nat.findGreatest Nat.Prime ((n + 1).factorial + 1) + j = (n + 1).factorial +
-          (Nat.findGreatest Nat.Prime ((n + 1).factorial + 1) + j - (n + 1).factorial) := by
-        omega
-      conv_rhs => rw [he]
-      exact Nat.dvd_add (Nat.dvd_factorial (by omega) (by omega)) dvd_rfl
-    have hpos := Nat.factorial_pos (n + 1)
-    exact Nat.not_prime_of_dvd_of_lt hdvd (by omega) (by omega) hp
+theorem c4 : complexity 4 = 9 := by
+  rw [cx_eq, ← pats_card, ← Set.ncard_coe_finset]
+  congr 1
+  ext w
+  simp only [Set.mem_range, Finset.mem_coe]
+  constructor
+  · rintro ⟨s, rfl⟩
+    rw [blk4]
+    rcases Nat.lt_or_ge s 3 with hs | hs
+    · interval_cases s <;> decide
+    · have e1 := adj (s + 1) (by omega)
+      have e2 := adj (s + 2) (by omega)
+      have e3 := adj (s + 3) (by omega)
+      have e4 := adj3 (s + 1) (by omega)
+      simp only [show s + 1 + 1 = s + 2 by omega, show s + 2 + 1 = s + 3 by omega,
+        show s + 3 + 1 = s + 4 by omega, show s + 1 + 3 = s + 4 by omega] at e1 e2 e3 e4
+      by_cases p1 : Nat.Prime (s + 1) <;> by_cases p2 : Nat.Prime (s + 2) <;>
+        by_cases p3 : Nat.Prime (s + 3) <;> by_cases p4 : Nat.Prime (s + 4) <;>
+        simp only [p1, p2, p3, p4, decide_true, decide_false] <;>
+        first | decide | (exfalso; tauto)
+  · intro hw
+    simp only [pats, Finset.mem_insert, Finset.mem_singleton] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact ⟨0, by rw [blk4]; norm_num⟩
+    · exact ⟨1, by rw [blk4]; norm_num⟩
+    · exact ⟨2, by rw [blk4]; norm_num⟩
+    · exact ⟨3, by rw [blk4]; norm_num⟩
+    · exact ⟨6, by rw [blk4]; norm_num⟩
+    · exact ⟨7, by rw [blk4]; norm_num⟩
+    · exact ⟨8, by rw [blk4]; norm_num⟩
+    · exact ⟨23, by rw [blk4]; norm_num⟩
+    · exact ⟨21, by rw [blk4]; norm_num⟩
 
-lemma lower (n : ℕ) : n + 1 ≤ complexity n := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · rw [complexity_zero]
-  obtain ⟨P, hP, hnP, hgap⟩ := exists_gap n hn.ne'
-  have hA : ∀ i : ℕ, ∀ hi : i < n, block n (P - 1 - i) ⟨i, hi⟩ = true := by
-    intro i hi
-    rw [block_apply]
-    have he : P - 1 - i + 1 + i = P := by omega
-    simp [he, hP]
-  have hB : ∀ i : ℕ, i < n → ∀ j : Fin n, i < j.val → block n (P - 1 - i) j = false := by
-    intro i hi j hj
-    rw [block_apply]
-    have he : P - 1 - i + 1 + j.val = P + (j.val - i) := by omega
-    simpa [he] using hgap (j.val - i) (by omega) (by omega)
-  have hC : ∀ j : Fin n, block n P j = false := by
+end OMA.X280417
+
+namespace OMA.X280417
+open OMA.S_oeis_a280417
+
+theorem res_blk (k s : ℕ) : (fun i : Fin k => block (k + 1) s (Fin.castSucc i)) = block k s := rfl
+
+theorem shift_blk (k s : ℕ) : block k (s + 1) = fun i : Fin k => block (k + 1) s i.succ := by
+  funext i
+  simp only [block, Fin.val_succ]
+  congr 2
+  omega
+
+theorem range_image (k : ℕ) :
+    (fun w : Fin (k + 1) → Bool => fun i : Fin k => w (Fin.castSucc i)) ''
+      Set.range (block (k + 1)) = Set.range (block k) := by
+  ext w
+  simp only [Set.mem_image, Set.mem_range]
+  constructor
+  · rintro ⟨_, ⟨s, rfl⟩, rfl⟩; exact ⟨s, rfl⟩
+  · rintro ⟨s, rfl⟩; exact ⟨_, ⟨s, rfl⟩, rfl⟩
+
+theorem not_per (N d : ℕ) (hd : 0 < d) (h : ∀ m, (Nat.Prime (N + m) ↔ Nat.Prime (N + m + d))) :
+    False := by
+  obtain ⟨q, hq, hqp⟩ := Nat.exists_infinite_primes (N + 2)
+  have key : ∀ j, Nat.Prime (q + j * d) := by
     intro j
-    rw [block_apply]
-    have he : P + 1 + j.val = P + (j.val + 1) := by omega
-    simpa [he] using hgap (j.val + 1) (by omega) (by omega)
-  let g : ℕ → (Fin n → Bool) := fun i => if i < n then block n (P - 1 - i) else block n P
-  have hg : ∀ a b : ℕ, a < b → b ≤ n → g a ≠ g b := by
-    intro a b hab hbn heq
-    have ha : a < n := by omega
-    rcases Nat.lt_or_ge b n with hb | hb
-    · have h1 := congrFun heq ⟨b, hb⟩
-      simp only [g, if_pos ha, if_pos hb] at h1
-      rw [hA b hb, hB a ha ⟨b, hb⟩ hab] at h1
-      exact Bool.false_ne_true h1
-    · have h1 := congrFun heq ⟨a, ha⟩
-      simp only [g, if_pos ha, if_neg (show ¬ b < n by omega)] at h1
-      rw [hA a ha, hC] at h1
-      exact absurd h1 (by decide)
-  let f : Fin (n + 1) → {w : Fin n → Bool // ∃ start : ℕ, block n start = w} := fun i =>
-    ⟨g i.val, by
-      by_cases h : i.val < n
-      · exact ⟨P - 1 - i.val, by simp [g, h]⟩
-      · exact ⟨P, by simp [g, h]⟩⟩
-  have hf : Function.Injective f := by
-    intro a b hab
-    have hab' : g a.val = g b.val := congrArg Subtype.val hab
-    by_contra hne
-    have hne' : a.val ≠ b.val := fun h => hne (Fin.ext h)
-    rcases Nat.lt_or_gt_of_ne hne' with h | h
-    · exact hg a.val b.val h (by omega) hab'
-    · exact hg b.val a.val h (by omega) hab'.symm
-  have := Nat.card_le_card_of_injective f hf
-  simpa [complexity] using this
+    induction j with
+    | zero => simpa using hqp
+    | succ j ih =>
+      have := (h (q + j * d - N)).1 (by rwa [show N + (q + j * d - N) = q + j * d by omega])
+      rwa [show N + (q + j * d - N) + d = q + (j + 1) * d by rw [add_mul]; omega] at this
+  have := key q
+  rw [show q + q * d = q * (1 + d) by ring] at this
+  exact Nat.not_prime_mul (by omega) (by omega) this
 
-lemma upper (M : ℕ) (hM : 0 < M) (n : ℕ) :
-    complexity n ≤ M + M * 2 ^ (Nat.totient M * (n / M + 1)) := by
-  classical
-  have hc : complexity n = (univ.filter (fun w : Fin n → Bool => ∃ s, block n s = w)).card := by
-    unfold complexity
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  let T : ℕ → Finset (Fin n) := fun r => univ.filter (fun i : Fin n => Nat.Coprime M (r + 1 + i.val))
-  let big : Finset (Fin n → Bool) := (range M).biUnion (fun r =>
-      (T r).powerset.image (fun t : Finset (Fin n) => fun i => decide (i ∈ t)))
-  have hsub : univ.filter (fun w : Fin n → Bool => ∃ s, block n s = w) ⊆
-      (range M).image (block n) ∪ big := by
-    intro w hw
-    simp only [mem_filter, mem_univ, true_and] at hw
-    obtain ⟨s, rfl⟩ := hw
-    rcases Nat.lt_or_ge s M with hs | hs
-    · exact mem_union_left _ (mem_image_of_mem _ (mem_range.2 hs))
-    · refine mem_union_right _ (mem_biUnion.2 ⟨s % M, mem_range.2 (Nat.mod_lt _ hM), ?_⟩)
-      refine mem_image.2 ⟨univ.filter (fun i => block n s i = true), ?_, ?_⟩
-      · rw [mem_powerset]
-        intro i hi
-        simp only [mem_filter, mem_univ, true_and, T] at hi ⊢
-        have hp : Nat.Prime (s + 1 + i.val) := by simpa [block_apply] using hi
-        have hcop : Nat.Coprime M (s + 1 + i.val) :=
-          (Nat.coprime_of_lt_prime hM.ne' (by omega) hp).symm
-        have he : s + 1 + i.val = (s % M + 1 + i.val) + (s / M) * M := by
-          have h := Nat.mod_add_div s M
-          linarith [mul_comm M (s / M)]
-        rw [he] at hcop
-        exact (Nat.coprime_add_mul_right_right M (s % M + 1 + i.val) (s / M)).mp hcop
-      · funext i
-        simp
-  have hT : ∀ r, (T r).card ≤ Nat.totient M * (n / M + 1) := by
-    intro r
-    calc (T r).card ≤ ((Ico (r + 1) (r + 1 + n)).filter (fun x => Nat.Coprime M x)).card := by
-          refine card_le_card_of_injOn (fun i : Fin n => r + 1 + i.val) ?_ ?_
-          · intro i hi
-            simp only [T, coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hi
-            simp only [coe_filter, mem_Ico, Set.mem_ofPred_eq]
-            exact ⟨⟨by omega, by omega⟩, hi⟩
-          · intro a _ b _ h
-            exact Fin.ext (by simpa using h)
-      _ ≤ Nat.totient M * (n / M + 1) := Nat.Ico_filter_coprime_le (r + 1) n hM.ne'
-  calc complexity n = (univ.filter (fun w : Fin n → Bool => ∃ s, block n s = w)).card := hc
-    _ ≤ ((range M).image (block n) ∪ big).card := card_le_card hsub
-    _ ≤ ((range M).image (block n)).card + big.card := card_union_le _ _
-    _ ≤ M + M * 2 ^ (Nat.totient M * (n / M + 1)) := by
-      gcongr
-      · exact card_image_le.trans (card_range M).le
-      · calc big.card ≤ ∑ r ∈ range M, ((T r).powerset.image
-                (fun t : Finset (Fin n) => fun i => decide (i ∈ t))).card := card_biUnion_le
-          _ ≤ ∑ r ∈ range M, 2 ^ (Nat.totient M * (n / M + 1)) := by
-            refine sum_le_sum fun r _ => card_image_le.trans ?_
-            rw [card_powerset]
-            exact Nat.pow_le_pow_right (by norm_num) (hT r)
-          _ = M * 2 ^ (Nat.totient M * (n / M + 1)) := by
-            rw [sum_const, card_range, smul_eq_mul]
+theorem mh (k : ℕ) : (Set.range (block k)).ncard < (Set.range (block (k + 1))).ncard := by
+  have hfin : (Set.range (block (k + 1))).Finite := Set.toFinite _
+  have hle := Set.ncard_image_le (f := fun w : Fin (k + 1) → Bool => fun i : Fin k => w (Fin.castSucc i)) hfin
+  rw [range_image] at hle
+  refine lt_of_le_of_ne hle (fun heq => ?_)
+  have hinj := (Set.ncard_image_iff hfin).1 (by rw [range_image]; exact heq)
+  have ext1 : ∀ s t, block k s = block k t → block (k + 1) s = block (k + 1) t := by
+    intro s t hst
+    apply hinj ⟨s, rfl⟩ ⟨t, rfl⟩
+    simp only [res_blk]; exact hst
+  have extm : ∀ s t, block k s = block k t → ∀ m, block k (s + m) = block k (t + m) := by
+    intro s t hst m
+    induction m with
+    | zero => simpa using hst
+    | succ m ih =>
+      rw [← add_assoc, ← add_assoc, shift_blk, shift_blk, ext1 _ _ ih]
+  obtain ⟨s, t, hne, hst⟩ := Finite.exists_ne_map_eq_of_infinite (block k)
+  have per : ∀ a b, a < b → block k a = block k b → False := by
+    intro a b hab h
+    apply not_per (a + 1 + k) (b - a) (by omega)
+    intro m
+    have e := congrFun (ext1 _ _ (extm a b h m)) (Fin.last k)
+    simp only [block, Fin.val_last, decide_eq_decide] at e
+    rw [show a + 1 + k + m + (b - a) = b + m + 1 + k by omega, show a + 1 + k + m = a + m + 1 + k by omega]
+    exact e
+  rcases Nat.lt_or_gt_of_ne hne with h | h
+  · exact per s t h hst
+  · exact per t s h hst.symm
 
-lemma exists_totient_lt (δ : ℝ) (hδ : 0 < δ) :
-    ∃ M : ℕ, 0 < M ∧ (Nat.totient M : ℝ) < δ * M := by
-  have hnonneg : ∀ n, 0 ≤ Set.indicator {p | Nat.Prime p} (fun n : ℕ => (1 : ℝ) / n) n :=
-    fun n => Set.indicator_nonneg (fun _ _ => by positivity) n
-  have ht := (not_summable_iff_tendsto_nat_atTop_of_nonneg hnonneg).1
-    not_summable_one_div_on_primes
-  obtain ⟨K, hK⟩ := (ht.eventually_gt_atTop (Real.log (1 / δ))).exists
-  have hsum : ∑ i ∈ range K, Set.indicator {p | Nat.Prime p} (fun n : ℕ => (1 : ℝ) / n) i =
-      ∑ p ∈ (range K).filter Nat.Prime, (1 : ℝ) / p := by
-    rw [sum_filter]
-    refine sum_congr rfl fun i _ => ?_
-    simp [Set.indicator_apply]
-  have hSprime : ∀ p ∈ (range K).filter Nat.Prime, p.Prime := fun p hp => (mem_filter.1 hp).2
-  have hMpos : 0 < ∏ p ∈ (range K).filter Nat.Prime, p :=
-    prod_pos fun p hp => (hSprime p hp).pos
-  refine ⟨∏ p ∈ (range K).filter Nat.Prime, p, hMpos, ?_⟩
-  have htot : (Nat.totient (∏ p ∈ (range K).filter Nat.Prime, p) : ℝ) =
-      ((∏ p ∈ (range K).filter Nat.Prime, p : ℕ) : ℝ) *
-        ∏ p ∈ (range K).filter Nat.Prime, (1 - (p : ℝ)⁻¹) := by
-    have h := Nat.totient_eq_mul_prod_factors (∏ p ∈ (range K).filter Nat.Prime, p)
-    rw [Nat.primeFactors_prod hSprime] at h
-    have h' := congrArg (Rat.cast : ℚ → ℝ) h
-    push_cast at h'
-    simpa using h'
-  have hprod : ∏ p ∈ (range K).filter Nat.Prime, (1 - (p : ℝ)⁻¹) ≤
-      Real.exp (-(∑ p ∈ (range K).filter Nat.Prime, (1 : ℝ) / p)) := by
-    rw [← Finset.sum_neg_distrib, Real.exp_sum]
+theorem lower (n : ℕ) : n + 1 ≤ complexity n := by
+  induction n with
+  | zero => rw [c0]
+  | succ n ih => rw [cx_eq] at ih ⊢; have := mh n; omega
+
+end OMA.X280417
+
+namespace OMA.X280417
+open OMA.S_oeis_a280417
+
+theorem small_tot (δ : ℝ) (hδ : 0 < δ) : ∃ M : ℕ, 0 < M ∧ (Nat.totient M : ℝ) ≤ δ * M := by
+  have hns := Nat.Primes.not_summable_one_div
+  obtain ⟨u, hu⟩ : ∃ u : Finset Nat.Primes, Real.log (1 / δ) < ∑ p ∈ u, (1 / (p : ℕ) : ℝ) := by
+    by_contra hc
+    push Not at hc
+    exact hns (summable_of_sum_le (fun p => by positivity) hc)
+  let s : Finset ℕ := u.map ⟨Subtype.val, Subtype.val_injective⟩
+  have hs : ∀ p ∈ s, p.Prime := by
+    intro p hp
+    change p ∈ u.map ⟨Subtype.val, Subtype.val_injective⟩ at hp
+    obtain ⟨q, -, hq⟩ := Finset.mem_map.1 hp
+    rw [← hq]; exact q.2
+  have hsum : ∑ p ∈ u, (1 / (p : ℕ) : ℝ) = ∑ p ∈ s, (1 / p : ℝ) := by
+    show _ = ∑ p ∈ u.map ⟨Subtype.val, Subtype.val_injective⟩, (1 / p : ℝ)
+    exact (Finset.sum_map u ⟨Subtype.val, Subtype.val_injective⟩ (fun p : ℕ => (1 / p : ℝ))).symm
+  refine ⟨∏ p ∈ s, p, Finset.prod_pos (fun p hp => (hs p hp).pos), ?_⟩
+  have htq := Nat.totient_eq_mul_prod_factors (∏ p ∈ s, p)
+  rw [Nat.primeFactors_prod hs] at htq
+  have htr : (Nat.totient (∏ p ∈ s, p) : ℝ) = ((∏ p ∈ s, p : ℕ) : ℝ) * ∏ p ∈ s, (1 - (p : ℝ)⁻¹) := by
+    have := congrArg (fun x : ℚ => (x : ℝ)) htq
+    push_cast at this ⊢
+    exact this
+  rw [htr, mul_comm δ]
+  apply mul_le_mul_of_nonneg_left _ (by positivity)
+  have h1 : ∏ p ∈ s, (1 - (p : ℝ)⁻¹) ≤ ∏ p ∈ s, Real.exp (-(1 / (p : ℝ))) := by
     apply Finset.prod_le_prod
     · intro p hp
-      have h2 : (2 : ℝ) ≤ p := by exact_mod_cast (hSprime p hp).two_le
-      rw [sub_nonneg]
-      exact inv_le_one_of_one_le₀ (by linarith)
-    · intro p _
-      rw [one_div]
-      exact Real.one_sub_le_exp_neg _
-  have hexp : Real.exp (-(∑ p ∈ (range K).filter Nat.Prime, (1 : ℝ) / p)) < δ := by
-    rw [← hsum]
-    calc Real.exp (-(∑ i ∈ range K, Set.indicator {p | Nat.Prime p}
-            (fun n : ℕ => (1 : ℝ) / n) i)) < Real.exp (-(Real.log (1 / δ))) :=
-          Real.exp_lt_exp.2 (by linarith)
-      _ = δ := by rw [one_div, Real.log_inv, neg_neg, Real.exp_log hδ]
-  rw [htot]
-  have hMr : (0 : ℝ) < ((∏ p ∈ (range K).filter Nat.Prime, p : ℕ) : ℝ) := by exact_mod_cast hMpos
-  calc ((∏ p ∈ (range K).filter Nat.Prime, p : ℕ) : ℝ) *
-        ∏ p ∈ (range K).filter Nat.Prime, (1 - (p : ℝ)⁻¹)
-      ≤ ((∏ p ∈ (range K).filter Nat.Prime, p : ℕ) : ℝ) *
-        Real.exp (-(∑ p ∈ (range K).filter Nat.Prime, (1 : ℝ) / p)) :=
-        mul_le_mul_of_nonneg_left hprod hMr.le
-    _ < ((∏ p ∈ (range K).filter Nat.Prime, p : ℕ) : ℝ) * δ := mul_lt_mul_of_pos_left hexp hMr
-    _ = δ * ((∏ p ∈ (range K).filter Nat.Prime, p : ℕ) : ℝ) := mul_comm _ _
+      have : (1 : ℝ) ≤ p := by exact_mod_cast (hs p hp).one_lt.le
+      have : (p : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ this
+      linarith
+    · intro p hp
+      have := Real.add_one_le_exp (-(1 / (p : ℝ)))
+      rw [one_div] at this ⊢; linarith
+  rw [← Real.exp_sum, Finset.sum_neg_distrib, ← hsum] at h1
+  have h2 : Real.exp (-∑ p ∈ u, (1 / (p : ℕ) : ℝ)) < δ := by
+    have : Real.exp (-Real.log (1 / δ)) = δ := by
+      rw [Real.exp_neg, Real.exp_log (by positivity)]; field_simp
+    rw [← this]; exact Real.exp_lt_exp.2 (by linarith)
+  linarith
 
-lemma entropy :
-    Tendsto (fun n : ℕ => Real.log (complexity n : ℝ) / (n : ℝ)) atTop (nhds 0) := by
+theorem ub (M : ℕ) (hM : 0 < M) (n : ℕ) :
+    complexity n ≤ M + M * 2 ^ (Nat.totient M * (n / M + 1)) := by
+  classical
+  let A : ℕ → Finset (Fin n) := fun r => Finset.univ.filter (fun i => M.Coprime (r + 1 + i))
+  have hA : ∀ r, (A r).card ≤ Nat.totient M * (n / M + 1) := by
+    intro r
+    refine le_trans ?_ (Nat.Ico_filter_coprime_le (r + 1) n hM.ne')
+    apply Finset.card_le_card_of_injOn (fun i => r + 1 + i.val)
+    · intro i hi
+      simp only [A, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hi
+      simp only [Finset.coe_filter, Finset.mem_Ico, Set.mem_setOf_eq]
+      exact ⟨⟨by omega, by omega⟩, hi⟩
+    · intro i _ j _ h; exact Fin.ext (by simpa using h)
+  let T : Finset (Fin n → Bool) := (Finset.range M).image (block n) ∪
+    (Finset.range M).biUnion (fun r => (A r).powerset.image (fun B i => decide (i ∈ B)))
+  have hsub : Set.range (block n) ⊆ ↑T := by
+    rintro _ ⟨s, rfl⟩
+    simp only [T, Finset.coe_union, Finset.coe_image, Finset.coe_biUnion, Set.mem_union]
+    rcases Nat.lt_or_ge s M with hs | hs
+    · left; exact ⟨s, by simpa using hs, rfl⟩
+    · right
+      simp only [Finset.coe_range, Set.mem_iUnion, Set.mem_Iio, Finset.coe_image,
+        Finset.coe_powerset, Set.mem_image, Set.mem_preimage, Set.mem_powerset_iff]
+      refine ⟨s % M, Nat.mod_lt _ hM, Finset.univ.filter (fun i => block n s i = true), ?_, ?_⟩
+      · intro i hi
+        simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq, block,
+          decide_eq_true_eq] at hi
+        simp only [A, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq]
+        have hc : M.Coprime (s + 1 + i) := by
+          apply Nat.Coprime.symm
+          rw [hi.coprime_iff_not_dvd]
+          intro hd
+          have := Nat.le_of_dvd hM hd
+          omega
+        have hsm := Nat.mod_add_div s M
+        rw [← hsm, show s % M + M * (s / M) + 1 + i = s % M + 1 + i + (s / M) * M by ring,
+          Nat.coprime_add_mul_right_right] at hc
+        exact hc
+      · funext i
+        simp
+  have hcard : complexity n ≤ T.card := by
+    rw [cx_eq, ← Set.ncard_coe_finset]
+    exact Set.ncard_le_ncard hsub (Finset.finite_toSet _)
+  refine le_trans hcard (le_trans (Finset.card_union_le _ _) (add_le_add ?_ ?_))
+  · exact le_trans Finset.card_image_le (by simp)
+  · refine le_trans Finset.card_biUnion_le ?_
+    have : ∀ r ∈ Finset.range M, ((A r).powerset.image (fun B i => decide (i ∈ B))).card ≤
+        2 ^ (Nat.totient M * (n / M + 1)) := by
+      intro r _
+      refine le_trans Finset.card_image_le ?_
+      rw [Finset.card_powerset]
+      exact Nat.pow_le_pow_right (by norm_num) (hA r)
+    refine le_trans (Finset.sum_le_sum this) ?_
+    simp
+
+end OMA.X280417
+
+namespace OMA.X280417
+open OMA.S_oeis_a280417
+
+theorem ent : Filter.Tendsto (fun n : ℕ => Real.log (complexity n : ℝ) / (n : ℝ))
+    Filter.atTop (nhds 0) := by
   rw [tendsto_order]
   constructor
   · intro a ha
     filter_upwards with n
-    have h1 : (1 : ℝ) ≤ complexity n := by exact_mod_cast le_trans (by omega) (lower n)
-    have h2 : 0 ≤ Real.log (complexity n : ℝ) / n :=
+    have h1 : (1 : ℝ) ≤ complexity n := by
+      have := lower n
+      exact_mod_cast (le_trans (by omega) this)
+    have : 0 ≤ Real.log (complexity n : ℝ) / (n : ℝ) :=
       div_nonneg (Real.log_nonneg h1) (Nat.cast_nonneg n)
     linarith
-  · intro b hb
-    have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-    have hδ : 0 < b / (2 * Real.log 2) := div_pos hb (by positivity)
-    obtain ⟨M, hM, hMδ⟩ := exists_totient_lt (b / (2 * Real.log 2)) hδ
+  · intro a ha
+    obtain ⟨M, hM, hφ⟩ := small_tot (a / 4) (by positivity)
+    obtain ⟨c, hc⟩ : ∃ c, c = Nat.totient M := ⟨_, rfl⟩
+    rw [← hc] at hφ
     have hMr : (0 : ℝ) < M := by exact_mod_cast hM
-    obtain ⟨N, hN⟩ := exists_nat_gt
-      (2 * (Real.log (2 * M) + (Nat.totient M : ℝ) * Real.log 2) / b)
-    filter_upwards [eventually_ge_atTop (max N 1)] with n hn
-    have hnN : (N : ℝ) ≤ n := by exact_mod_cast (le_max_left _ _).trans hn
-    have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (le_max_right _ _).trans hn
-    have hnpos : (0 : ℝ) < n := by linarith
-    have hc1 : (1 : ℝ) ≤ complexity n := by exact_mod_cast le_trans (by omega) (lower n)
-    have hc : (complexity n : ℝ) ≤ 2 * M * 2 ^ (Nat.totient M * (n / M + 1)) := by
-      have h := upper M hM n
-      have h1 : 1 ≤ 2 ^ (Nat.totient M * (n / M + 1)) := Nat.one_le_two_pow
-      have h2 : complexity n ≤ 2 * M * 2 ^ (Nat.totient M * (n / M + 1)) := by nlinarith
-      exact_mod_cast h2
+    have hK := tendsto_const_div_atTop_nhds_zero_nat (Real.log (2 * M) + c * Real.log 2)
+    filter_upwards [hK.eventually (gt_mem_nhds (by linarith : (0 : ℝ) < a / 2)),
+      Filter.eventually_gt_atTop 0] with n hn hn0
+    have hnr : (0 : ℝ) < n := by exact_mod_cast hn0
+    have hub := ub M hM n
+    rw [← hc] at hub
+    have h1 : (1 : ℝ) ≤ complexity n := by
+      have := lower n
+      exact_mod_cast (le_trans (by omega) this)
+    have hpow : (1 : ℝ) ≤ (2 : ℝ) ^ (c * (n / M + 1)) := one_le_pow₀ (by norm_num)
+    have hb : (complexity n : ℝ) ≤ (2 * M) * (2 : ℝ) ^ (c * (n / M + 1)) := by
+      have : (complexity n : ℝ) ≤ (M : ℝ) + M * (2 : ℝ) ^ (c * (n / M + 1)) := by
+        exact_mod_cast hub
+      nlinarith
     have hlog : Real.log (complexity n : ℝ) ≤
-        Real.log (2 * M) + ((Nat.totient M * (n / M + 1) : ℕ) : ℝ) * Real.log 2 := by
-      calc Real.log (complexity n : ℝ) ≤ Real.log (2 * M * 2 ^ (Nat.totient M * (n / M + 1))) :=
-            Real.log_le_log (by linarith) hc
-        _ = Real.log (2 * M) + ((Nat.totient M * (n / M + 1) : ℕ) : ℝ) * Real.log 2 := by
-            rw [Real.log_mul (by positivity) (by positivity), Real.log_pow]
-    have hkey : ((Nat.totient M * (n / M + 1) : ℕ) : ℝ) ≤
-        n * (b / (2 * Real.log 2)) + Nat.totient M := by
-      push_cast
-      have hdiv : ((n / M : ℕ) : ℝ) ≤ (n : ℝ) / M := Nat.cast_div_le
-      have hratio : (Nat.totient M : ℝ) / M < b / (2 * Real.log 2) := by
-        rw [div_lt_iff₀ hMr]
-        linarith
-      have heq : (Nat.totient M : ℝ) * ((n : ℝ) / M) = n * ((Nat.totient M : ℝ) / M) := by
-        field_simp
-      have hφ : (0 : ℝ) ≤ Nat.totient M := Nat.cast_nonneg _
-      calc (Nat.totient M : ℝ) * (((n / M : ℕ) : ℝ) + 1)
-          = (Nat.totient M : ℝ) * ((n / M : ℕ) : ℝ) + Nat.totient M := by ring
-        _ ≤ (Nat.totient M : ℝ) * ((n : ℝ) / M) + Nat.totient M := by gcongr
-        _ ≤ n * (b / (2 * Real.log 2)) + Nat.totient M := by
-            rw [heq]
-            gcongr
-    have hfin : Real.log (complexity n : ℝ) ≤
-        (Real.log (2 * M) + (Nat.totient M : ℝ) * Real.log 2) + n * b / 2 := by
-      have h3 : ((Nat.totient M * (n / M + 1) : ℕ) : ℝ) * Real.log 2 ≤
-          (n * (b / (2 * Real.log 2)) + Nat.totient M) * Real.log 2 :=
-        mul_le_mul_of_nonneg_right hkey hlog2.le
-      have h4 : (n * (b / (2 * Real.log 2)) + Nat.totient M) * Real.log 2 =
-          n * b / 2 + (Nat.totient M : ℝ) * Real.log 2 := by
-        field_simp
-      linarith
-    have hA : Real.log (2 * M) + (Nat.totient M : ℝ) * Real.log 2 < n * b / 2 := by
-      have h5 := lt_of_lt_of_le hN hnN
-      rw [div_lt_iff₀ hb] at h5
-      linarith
-    rw [div_lt_iff₀ hnpos]
-    linarith
+        Real.log (2 * M) + ((c * (n / M + 1) : ℕ) : ℝ) * Real.log 2 := by
+      calc Real.log (complexity n : ℝ) ≤ Real.log ((2 * M) * (2 : ℝ) ^ (c * (n / M + 1))) :=
+            Real.log_le_log (by linarith) hb
+        _ = _ := by
+          rw [Real.log_mul (by positivity) (by positivity), Real.log_pow]
+    have hdiv : ((n / M : ℕ) : ℝ) ≤ (n : ℝ) / M := Nat.cast_div_le
+    have hl2 : Real.log 2 ≤ 1 := by
+      have := Real.log_two_lt_d9; linarith
+    have hl2' : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
+    have hcn : (c : ℝ) * ((n / M : ℕ) : ℝ) ≤ a / 4 * n := by
+      calc (c : ℝ) * ((n / M : ℕ) : ℝ) ≤ c * ((n : ℝ) / M) :=
+            mul_le_mul_of_nonneg_left hdiv (Nat.cast_nonneg c)
+        _ = (c : ℝ) / M * n := by ring
+        _ ≤ a / 4 * n := by
+          apply mul_le_mul_of_nonneg_right _ hnr.le
+          rw [div_le_iff₀ hMr]; linarith
+    have hcast : ((c * (n / M + 1) : ℕ) : ℝ) = (c : ℝ) * ((n / M : ℕ) : ℝ) + c := by
+      push_cast; ring
+    rw [hcast] at hlog
+    have hcn0 : 0 ≤ (c : ℝ) * ((n / M : ℕ) : ℝ) := by positivity
+    have key : Real.log (complexity n : ℝ) ≤ (Real.log (2 * M) + c * Real.log 2) + a / 4 * n := by
+      nlinarith
+    rw [div_lt_iff₀ hnr]
+    have : (Real.log (2 * M) + c * Real.log 2) / n * n = Real.log (2 * M) + c * Real.log 2 := by
+      field_simp
+    nlinarith
 
-end OMA.S_oeis_a280417.Aux
+end OMA.X280417
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a280417.main :=
-  ⟨OMA.S_oeis_a280417.Aux.complexity_zero, OMA.S_oeis_a280417.Aux.complexity_four,
-    OMA.S_oeis_a280417.Aux.lower, OMA.S_oeis_a280417.Aux.entropy⟩
+  ⟨OMA.X280417.c0, OMA.X280417.c4, OMA.X280417.lower, OMA.X280417.ent⟩

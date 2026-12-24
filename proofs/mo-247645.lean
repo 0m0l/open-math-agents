@@ -1,62 +1,63 @@
 import OMAStatements.S_mo_247645
 
-open CategoryTheory CategoryTheory.Limits CategoryTheory.Pretriangulated
-open HomologicalComplex CochainComplex OMA.S_mo_247645
+open OMA.S_mo_247645
+open CategoryTheory CategoryTheory.Limits HomologicalComplex
+open CochainComplex CategoryTheory.Pretriangulated
 
-theorem OMA.solution : type_of% @OMA.S_mo_247645.main := by
-  intro R _ Q M q hq hK hP
-  let g := attach q
-  let g' := attach (𝟙 M)
-  let S := mappingCone.triangleRotateShortComplex g
-  have hS : S.ShortExact := by
-    apply HomologicalComplex.shortExact_of_degreewise_shortExact
-    intro n
-    exact (mappingCone.triangleRotateShortComplexSplitting g n).shortExact
-  have hm : Mono (endpoint q) := hS.mono_f
-  let : Epi S.g := hS.epi_g
-  let e : cokernel (endpoint q) ≅ Q⟦(1 : ℤ)⟧ :=
-    (colimit.isColimit _).coconePointUniqueUpToIso hS.exact.gIsCokernel
-  have hk : (cokernel (endpoint q)).IsKProjective := by
-    have : (Q⟦(1 : ℤ)⟧).IsKProjective := (isKProjective_shift_iff Q 1).mpr hK
-    exact isKProjective_of_iso e.symm
-  have hp (n : ℤ) : Projective ((cokernel (endpoint q)).X n) := by
-    have h : Projective ((Q⟦(1 : ℤ)⟧).X n) := hP (n + 1)
-    exact Projective.of_iso ((HomologicalComplex.eval _ _ n).mapIso e).symm h
-  have w : g ≫ 𝟙 (M ⊞ M) = q ≫ g' := by
-    apply biprod.hom_ext <;> simp [g, g', attach, Preadditive.comp_neg]
-  let d := mappingCone.triangleMap g g' q (𝟙 _) w
-  have ha : endpoint q ≫ adjustment q = homotopyCofiber.inr _ := by
-    change mappingCone.inr g ≫ mappingCone.map g g' q (𝟙 _) w = mappingCone.inr g'
-    have h := d.comm₂
-    change mappingCone.inr g ≫ mappingCone.map g g' q (𝟙 _) w =
-      (𝟙 (M ⊞ M)) ≫ mappingCone.inr g' at h
-    simpa only [Category.id_comp] using h
-  have hf : endpoint q ≫ collapse q = biprod.desc (𝟙 M) (𝟙 M) := by
-    rw [collapse, reassoc_of% ha]
-    apply biprod.hom_ext'
-    · simpa only [biprod.inl_desc, cylinder.ι₀, Category.assoc] using cylinder.ι₀_π M
-    · simpa only [biprod.inr_desc, cylinder.ι₁, Category.assoc] using cylinder.ι₁_π M
-  have hs : (biprod.inl ≫ endpoint q) ≫ collapse q = 𝟙 M := by
-    rw [Category.assoc, hf]
-    simp
-  have he : Epi (collapse q) := ⟨fun a b h => by
-    simpa only [← Category.assoc, hs, Category.id_comp] using
-      congrArg (fun k => (biprod.inl ≫ endpoint q) ≫ k) h⟩
-  let := HasDerivedCategory.standard (ModuleCat R)
-  let D := (DerivedCategory.Q (C := ModuleCat R)).mapTriangle.map d
-  have h₁ : IsIso D.hom₁ := by
-    change IsIso (DerivedCategory.Q.map q)
-    exact (DerivedCategory.isIso_Q_map_iff_quasiIso (ModuleCat R) q).mpr hq
-  have h₂ : IsIso D.hom₂ := by
-    change IsIso (DerivedCategory.Q.map (𝟙 (M ⊞ M)))
-    infer_instance
-  have h₃ := isIso₃_of_isIso₁₂ D
+namespace OMA.P_mo_247645
+
+set_option maxHeartbeats 4000000 in
+lemma cone_quasi {C : Type*} [Category C] [Abelian C]
+    {A B D E : CochainComplex C ℤ} (f : A ⟶ B) (g : D ⟶ E)
+    (a : A ⟶ D) (b : B ⟶ E) (h : f ≫ b = a ≫ g)
+    [QuasiIso a] [QuasiIso b] : QuasiIso (mappingCone.map f g a b h) := by
+  letI := HasDerivedCategory.standard C
+  rw [← DerivedCategory.isIso_Q_map_iff_quasiIso]
+  let m := DerivedCategory.Q.mapTriangle.map (mappingCone.triangleMap f g a b h)
+  exact isIso₃_of_isIso₁₂ m
+    (DerivedCategory.mappingCone_triangle_distinguished f)
     (DerivedCategory.mappingCone_triangle_distinguished g)
-    (DerivedCategory.mappingCone_triangle_distinguished g') h₁ h₂
-  have hAdj : QuasiIso (adjustment q) :=
-    (DerivedCategory.isIso_Q_map_iff_quasiIso (ModuleCat R) (adjustment q)).mp h₃
-  have hCyl : QuasiIso (cylinder.π M) := by
-    exact (cylinder.homotopyEquiv M (fun n => ⟨n - 1, by
-      change n - 1 + 1 = n
-      omega⟩)).quasiIso_hom
-  exact ⟨hm, ⟨e, hk, hp⟩, hf, he, inferInstanceAs (QuasiIso (adjustment q ≫ cylinder.π M))⟩
+    (by change IsIso (DerivedCategory.Q.map a); infer_instance)
+    (by change IsIso (DerivedCategory.Q.map b); infer_instance)
+
+lemma cone_short {C : Type*} [Category C] [Abelian C]
+    {A B : CochainComplex C ℤ} (f : A ⟶ B) :
+    (mappingCone.triangleRotateShortComplex f).ShortExact := by
+  apply shortExact_of_degreewise_shortExact
+  intro i
+  exact (mappingCone.triangleRotateShortComplexSplitting f i).shortExact
+
+end OMA.P_mo_247645
+
+open OMA.P_mo_247645
+
+set_option maxHeartbeats 4000000 in
+theorem OMA.solution : type_of% @OMA.S_mo_247645.main := by
+  intro R _ Q M q hq hk hp
+  have hs := cone_short (attach q)
+  have hm : Mono (endpoint q) := hs.mono_f
+  let e : cokernel (endpoint q) ≅ Q⟦(1 : ℤ)⟧ :=
+    (colimit.isColimit (parallelPair (endpoint q) 0)).coconePointUniqueUpToIso hs.gIsCokernel
+  have he : endpoint q ≫ collapse q = biprod.desc (𝟙 M) (𝟙 M) := by
+    have hh : endpoint q ≫ adjustment q = homotopyCofiber.inr (biprod.lift (𝟙 M) (-𝟙 M)) := by
+      unfold endpoint adjustment
+      change mappingCone.inr (attach q) ≫ mappingCone.map (attach q) (attach (𝟙 M)) q (𝟙 _) _ = mappingCone.inr (attach (𝟙 M))
+      simp [mappingCone.map]
+    unfold collapse
+    rw [← Category.assoc, hh]
+    apply biprod.hom_ext'
+    · simpa only [← Category.assoc, cylinder.ι₀, biprod.inl_desc] using cylinder.ι₀_π M
+    · simpa only [← Category.assoc, cylinder.ι₁, biprod.inr_desc] using cylinder.ι₁_π M
+  refine ⟨hm, ⟨e, ?_, ?_⟩, he, ?_, ?_⟩
+  · exact isKProjective_of_iso e.symm
+  · intro n
+    exact Projective.of_iso (((HomologicalComplex.eval _ _ n).mapIso e) ≪≫ Q.shiftFunctorObjXIso 1 n (n + 1) rfl).symm (hp (n + 1))
+  · refine epi_of_epi_fac (f := biprod.inl ≫ endpoint q) (g := collapse q) (h := 𝟙 M) ?_
+    simp [Category.assoc, he]
+  · have ha : QuasiIso (adjustment q) := by
+      unfold adjustment
+      apply cone_quasi
+    have hb : QuasiIso (cylinder.π M) :=
+      (cylinder.homotopyEquiv M (fun j => ⟨j - 1, by change j - 1 + 1 = j; omega⟩)).quasiIso_hom
+    unfold collapse
+    infer_instance

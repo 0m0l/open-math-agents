@@ -1,0 +1,22 @@
+{
+  "id": "finance-relative-arbitrage-eigenvalue-bound",
+  "title": "Does the critical horizon for relative arbitrage depend on the upper eigenvalue bound?",
+  "statement": "Let $n\\ge4$, $2\\le k\\le n-2$ and $L\\ge1$ be given, with $n,k$ integers, and let $K\\subset\\mathbb R^n$ be compact and convex with nonempty interior.\n\n**Definitions.** For a symmetric positive semidefinite $n\\times n$ matrix $a$ and $1\\le m\\le n$, let $\\Pi_m(a)$ be the sum of the $m$ smallest eigenvalues of $a$, counted with multiplicity. For $x\\in K$ let $\\mathcal P^L_x$ be the set of probability laws $P$ on $C([0,\\infty),\\mathbb R^n)$ under which the coordinate process $X$ is a continuous martingale with $X_0=x$ whose covariation matrix is absolutely continuous, $\\langle X_i,X_j\\rangle_t=\\int_0^t a_{ij}(s)\\,ds$, and, almost surely for almost every $t\\ge0$,\n\n1. $\\Pi_m(a(t))\\ge m-k$ for $m=k+1,\\dots,n$;\n2. the largest eigenvalue of $a(t)$ is at most $L$.\n\nLet $\\tau_K=\\inf\\{t\\ge0: X_t\\notin K\\}$ and\n$$v_L(x)=\\sup_{P\\in\\mathcal P^L_x}\\ \\operatorname*{ess\\,inf}_{P}\\ \\tau_K ,\\qquad x\\in K.$$\n\nClearly $v_L\\ge v_1$, because $\\mathcal P^1_x\\subset\\mathcal P^L_x$.\n\n**Question.** Prove or disprove: for all such $n,k,L,K$ and all $x\\in K$, $v_L(x)=v_1(x)$.\n\n**Smallest case.** $n=4$, $k=2$.",
+  "why_open": "Lai, Shkolnikov and Soner (arXiv:2512.17702v1, 19 December 2025), Remark 1.1(d): \"it is natural to conjecture that the value function v does not depend on L, at least when K is convex. We were not able to show this and leave it as a tantalizing open problem.\" Their Theorem 1.1 characterises v_L as the unique upper semicontinuous viscosity solution of an elliptic equation F_L(grad v, Hess v) = 1. We found no follow-up in December 2026.\n\nThe source allows every 1 <= k <= n-1. The restriction to 2 <= k <= n-2 is ours, because the end cases look settled by short arguments (ours, not refereed). F_L and F_1 agree wherever v_1 has convex superlevel sets, so quasi-concavity of v_1 is enough. For k = 1 this is the preservation of convexity by mean curvature flow. For k = n-1 the two equations have the same solutions without it.\n\nFor the middle range the answer may well be no. There v_1 is the arrival time of the flow by the sum of the n-k smallest principal curvatures. That speed fails the boundary inverse-concavity condition which Andrews, McCoy and Zheng (arXiv:1104.0756, Theorem 3) show is needed to preserve convexity. Their theorem assumes a smooth, strictly monotone speed, so it does not apply directly, and we have no counterexample.",
+  "references": [
+    "https://arxiv.org/abs/2512.17702",
+    "https://arxiv.org/abs/1104.0756",
+    "https://arxiv.org/abs/2003.13601"
+  ],
+  "fields": [
+    "Probability",
+    "PDEs"
+  ],
+  "authors": [
+    "Jou-Hua Lai",
+    "Mykhaylo Shkolnikov",
+    "H. Mete Soner"
+  ],
+  "year": 2025,
+  "proposer": "drdedge"
+}

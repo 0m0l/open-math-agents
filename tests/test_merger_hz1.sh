@@ -44,6 +44,10 @@
 #     and an earlier version's one-id file still read); MERGER_HZ1_TOPUP=0: one batch a pass, as before
 #  13 a repeat-timeout fault from hz1 ("timeout (repeat: ..."): recorded as the code repeat_timeout (never hz1's text);
 #     its bytes held for 6 h whatever the pull request (held.tsv, the log, the summary), then sent again
+#  14 bytes hz1 rejected (a proof withdrawn from main: the one "new" file of every head branched before whose own file has
+#     landed since): sent once, then held 6 h for every such head (rejected_bytes), past MERGER_HZ1_HOLD_SECONDS, never in
+#     the way of the path's other bytes, no verdict recorded for the heads held; sent again when a statement the file
+#     imports changed on main (other changes: not), after 6 h, and by a new merger (no state): once
 # Run: bash tests/test_merger_hz1.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -655,6 +659,73 @@ MERGER_HZ1_HOLD_SECONDS=0 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
 [[ $rc == 0 && $(posts) == 2 ]] && jq -se '.[1].files | map(.id) == ["s301"]' "$MOCK_LF/posts.log" > /dev/null ||
   fail "13: after 6 h: $(jq -sc '.[1].files | map(.id)' "$MOCK_LF/posts.log" 2>/dev/null) (rc $rc) $(cat "$fx/err")"
 ok "13 a repeat-timeout fault: its bytes held for 6 h (any pull request), then sent again; hz1's text never kept"
+
+# --- 14: bytes hz1 rejected are held for every head that carries them ---------------------------------------------------
+fresh 14
+WD=$'import OMAStatements.S_a\n\ntheorem OMA.solution : True := rejectme'
+main_push() { G -C "$W" add -A; G -C "$W" commit -qm "$1"; G -C "$W" push -q "$O" HEAD:refs/heads/main; G -C "$R/base" pull -q --ff-only; }
+G -C "$W" checkout -q --detach "$MAIN"; mkdir -p "$W/proofs"; printf '%s\n' "$WD" > "$W/proofs/wd.lean"; main_push "a proof lands"
+MAIN=$(G -C "$W" rev-parse HEAD)
+for n in 400 401 402 403; do HD[$n]=$(pr "$n" 1 "proofs/own$n.lean=theorem o$n : True := trivial"); done
+H404=$(pr 404 1 'proofs/wd.lean=theorem other : True := trivial')   # (the same path, a proof of its own)
+H405=$(pr 405 1 'proofs/own400.lean=theorem o400b : True := trivial')   # (as #400: opened later)
+# main withdraws wd.lean and gets the pull requests' own files: wd.lean is now all that each head "adds"
+G -C "$W" checkout -q --detach "$MAIN"; rm "$W/proofs/wd.lean"
+for n in 400 401 402 403; do printf 'theorem landed : True := trivial\n' > "$W/proofs/own$n.lean"; done; main_push "withdrawn"
+load hz1 "$MERGER_SECRET"
+sent14() { jq -sc 'map(.files | map(.id))' "$MOCK_LF/posts.log"; }
+G -C "$O" update-ref -d refs/pull/404/merge; G -C "$O" update-ref -d refs/pull/405/merge
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(sent14) == '[["s400"]]' && ! -s $fx/rows ]] || fail "14: first pass: $(sent14) (rc $rc) $(cat "$fx/err")"
+jq -se 'length == 1 and .[0].hz1 == "rejected" and (.[0].imports | keys) == ["OMAStatements.S_a"]' "$R/hz1/results.jsonl" > /dev/null ||
+  fail "14: recorded: $(cat "$R/hz1/results.jsonl")"
+# the other heads, and one opened since: held, not sent (before: one a pass); #404's own bytes at that path are sent
+G -C "$O" update-ref refs/pull/404/merge "$H404"; G -C "$O" update-ref refs/pull/405/merge "$H405"; rm -f "$R/hz1/refs.txt"
+MERGER_HZ1_HOLD_SECONDS=0 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(sent14) == '[["s400"],["s404"]]' ]] || fail "14: second pass: $(sent14) (rc $rc) $(cat "$fx/err")"
+[[ $(grep -P "\trejected_bytes\tproofs/wd.lean$" "$R/hz1/held.tsv" | cut -f2 | tr '\n' ' ') == "401 402 403 405 " ]] || fail "14: held $(cat "$R/hz1/held.tsv")"
+grep -q 'held back, left to check-proof: rejected_bytes 4$' "$fx/err" || fail "14: not logged: $(cat "$fx/err")"
+[[ $(jq -s 'map(.pr) | sort == [400, 404]' "$R/hz1/results.jsonl") == true && ! -s $R/hz1/skip.tsv ]] || fail "14: a verdict or a skip for a held head"
+GITHUB_STEP_SUMMARY="$fx/summary14.md" merger_hz1_summary > /dev/null
+grep -q 'bytes already rejected 4 (last 6 h)$' "$fx/summary14.md" || fail "14: summary: $(cat "$fx/summary14.md")"
+# past MERGER_HZ1_HOLD_SECONDS (and held.tsv's hour): the rows kept, the scan still moves past those heads
+awk -F'\t' -v OFS='\t' '{ $1 -= 7200 } 1' "$R/hz1/held.tsv" | grep rejected_bytes > "$fx/held14"; cp "$fx/held14" "$R/hz1/held.tsv"
+G -C "$O" update-ref -d refs/pull/404/merge; rm -f "$R/hz1/refs.txt"   # (#404 landed or closed)
+merger_hz1_py pass > /dev/null 2> "$fx/err"; rc=$?
+[[ $rc == 3 && $(posts) == 2 && ! -s $fx/err ]] && cmp -s "$fx/held14" "$R/hz1/held.tsv" || fail "14: looked at again within 6 h (rc $rc) $(cat "$fx/err")"
+# main moves elsewhere: still held; the statement the file imports changes: sent again, once
+printf 'x\n' > "$W/README.md"; printf 'theorem b : True := trivial\n' > "$W/statements/b.lean"; main_push elsewhere
+merger_hz1_py pass > /dev/null 2> "$fx/err"; rc=$?
+[[ $rc == 3 && $(posts) == 2 ]] || fail "14: sent again though its imports did not change (rc $rc) $(cat "$fx/err")"
+printf 'theorem a : True := by trivial\n' > "$W/statements/a.lean"; main_push "the statement corrected"
+merger_hz1_py pass > /dev/null 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(sent14) == '[["s400"],["s404"],["s401"]]' ]] || fail "14: the statement changed: $(sent14) (rc $rc) $(cat "$fx/err")"
+MERGER_HZ1_HOLD_SECONDS=0 merger_hz1_py pass > /dev/null 2> "$fx/err"; rc=$?
+[[ $rc == 3 && $(posts) == 3 ]] || fail "14: sent again after the second rejection (rc $rc) $(cat "$fx/err")"
+# 6 h later: sent again
+jq -c '.t -= 21700' "$R/hz1/results.jsonl" > "$fx/res14" && mv "$fx/res14" "$R/hz1/results.jsonl"
+awk -F'\t' -v OFS='\t' '{ $1 -= 21700 } 1' "$R/hz1/held.tsv" > "$fx/held14"; mv "$fx/held14" "$R/hz1/held.tsv"
+merger_hz1_py pass > /dev/null 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 4 && $(jq -sc '.[3].files | map(.id)' "$MOCK_LF/posts.log") == '["s402"]' ]] || fail "14: after 6 h: $(sent14) (rc $rc) $(cat "$fx/err")"
+# a new merger (hz1/ is not kept): one send, the others held
+rm -rf "$R/hz1"; load hz1 "$MERGER_SECRET"
+for _ in 1 2 3; do MERGER_HZ1_HOLD_SECONDS=0 merger_hz1_py pass > /dev/null 2> "$fx/err"; done
+[[ $(posts) == 5 && $(jq -sc '.[4].files | map(.id)' "$MOCK_LF/posts.log") == '["s400"]' ]] || fail "14: a new merger: $(sent14) $(cat "$fx/err")"
+ok "14 bytes hz1 rejected: one send for all the heads that carry them, again when an import changed or after 6 h"
+
+# --- 15: two rejected files at one path, only one of which imports the statement that changes ---------------------------
+fresh 15
+MAIN=$(G -C "$O" rev-parse refs/heads/main)
+WE='theorem OMA.solution : True := rejectme'
+pr 500 1 "proofs/two.lean=$WD" > /dev/null; pr 501 1 "proofs/two.lean=$WD" > /dev/null; pr 502 1 "proofs/two.lean=$WE" > /dev/null
+load hz1 "$MERGER_SECRET"
+for _ in 1 2 3; do MERGER_HZ1_HOLD_SECONDS=0 merger_hz1_py pass > /dev/null 2> "$fx/err"; done
+[[ $(sent14) == '[["s500"],["s502"]]' ]] || fail "15: before: $(sent14) $(cat "$fx/err")"
+awk -F'\t' -v OFS='\t' '{ $1 -= 7200 } 1' "$R/hz1/held.tsv" > "$fx/held15"; mv "$fx/held15" "$R/hz1/held.tsv"
+G -C "$W" checkout -q --detach "$MAIN"; printf 'theorem a : True := by exact trivial\n' > "$W/statements/a.lean"; main_push "the statement corrected again"
+merger_hz1_py pass > /dev/null 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(sent14) == '[["s500"],["s502"],["s501"]]' ]] || fail "15: the import changed: $(sent14) (rc $rc) $(cat "$fx/err")"
+ok "15 other rejected bytes at the same path do not keep a head held once its own import changed"
 
 if (( FAILS )); then echo "$FAILS failure(s)" >&2; exit 1; fi
 echo "all merger hz1 cases passed"

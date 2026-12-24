@@ -1,72 +1,64 @@
 import OMAStatements.S_mo_437064
-import Mathlib
-
-open Set MeasureTheory ProbabilityTheory Real
+open OMA.S_mo_437064
+open Set MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal
-
-theorem mo437064_real (v : ℝ≥0) (hv : v ≠ 0) (x d : ℝ) :
-    gaussianPDFReal 0 v x * gaussianPDFReal 0 v (x + d) =
-      gaussianPDFReal 0 (2 * v) d * gaussianPDFReal (-d / 2) (v / 2) x := by
-  have hv0 : (0 : ℝ) < v := by positivity
-  simp only [gaussianPDFReal, NNReal.coe_mul, NNReal.coe_div, NNReal.coe_ofNat]
-  have hpi := Real.pi_pos
-  have e1 : (√(2 * π * v))⁻¹ * (√(2 * π * v))⁻¹ =
-      (√(2 * π * (2 * v)))⁻¹ * (√(2 * π * (v / 2)))⁻¹ := by
-    rw [← mul_inv, ← mul_inv, Real.mul_self_sqrt (by positivity), ← Real.sqrt_mul (by positivity)]
+namespace OMAAux_S_mo_437064
+open Set MeasureTheory ProbabilityTheory
+open scoped ENNReal NNReal
+-- qualify: convolution
+theorem main_aux : ∀ (v : ℝ≥0), v ≠ 0 → ∀ (r : ℕ) (d : ℝ),
+    let ν := gaussianReal (-d / 2) (v / 2)
+    let C := (r + 1 : ℕ) * gaussianPDF 0 (2 * v) d
+    let f := fun x => cdf v (x + d) ^ r
+    OMA.S_mo_437064.convolution v r d = C * (∫⁻ x, f x ∂ν) ∧
+    ∀ S : Set ℝ, MeasurableSet S →
+      C * (∫⁻ x in S, f x ∂ν) ≤ OMA.S_mo_437064.convolution v r d ∧
+      OMA.S_mo_437064.convolution v r d ≤ C * (∫⁻ x in S, f x ∂ν) + C * ν Sᶜ  := by
+  intro v hv r d ν C f
+  have hv2 : v / 2 ≠ 0 := div_ne_zero hv two_ne_zero
+  have hid : ∀ x : ℝ, gaussianPDF 0 v x * gaussianPDF 0 v (x + d)
+      = gaussianPDF 0 (2 * v) d * gaussianPDF (-d / 2) (v / 2) x := by
+    intro x
+    have hvr : (0:ℝ) < v := by exact_mod_cast pos_iff_ne_zero.2 hv
+    unfold gaussianPDF
+    rw [← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _), ← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _)]
     congr 1
-    rw [show 2 * π * (2 * v) * (2 * π * (v / 2)) = (2 * π * v) ^ 2 by ring,
-      Real.sqrt_sq (by positivity)]
-  have e2 : rexp (-(x - 0) ^ 2 / (2 * v)) * rexp (-(x + d - 0) ^ 2 / (2 * v)) =
-      rexp (-(d - 0) ^ 2 / (2 * (2 * v))) * rexp (-(x - -d / 2) ^ 2 / (2 * (v / 2))) := by
-    rw [← Real.exp_add, ← Real.exp_add]
-    congr 1
+    unfold gaussianPDFReal
+    push_cast
+    have hs : √(2 * Real.pi * v) * √(2 * Real.pi * v) = √(2 * Real.pi * (2 * v)) * √(2 * Real.pi * (v / 2)) := by
+      rw [← Real.sqrt_mul (by positivity), ← Real.sqrt_mul (by positivity)]
+      congr 1; ring
+    rw [mul_mul_mul_comm, mul_mul_mul_comm (√(2 * Real.pi * (2 * v)))⁻¹, ← mul_inv, ← mul_inv, hs,
+      ← Real.exp_add, ← Real.exp_add]
+    congr 2
     field_simp
     ring
-  calc (√(2 * π * v))⁻¹ * rexp (-(x - 0) ^ 2 / (2 * v)) *
-        ((√(2 * π * v))⁻¹ * rexp (-(x + d - 0) ^ 2 / (2 * v)))
-      = ((√(2 * π * v))⁻¹ * (√(2 * π * v))⁻¹) *
-          (rexp (-(x - 0) ^ 2 / (2 * v)) * rexp (-(x + d - 0) ^ 2 / (2 * v))) := by ring
-    _ = _ := by rw [e1, e2]; ring
-
-theorem mo437064_pdf (v : ℝ≥0) (hv : v ≠ 0) (x d : ℝ) :
-    gaussianPDF 0 v x * gaussianPDF 0 v (x + d) =
-      gaussianPDF 0 (2 * v) d * gaussianPDF (-d / 2) (v / 2) x := by
-  simp only [gaussianPDF]
-  rw [← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _),
-    ← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _), mo437064_real v hv]
-
-theorem OMA.solution : type_of% @OMA.S_mo_437064.main := by
-  intro v hv r d ν C f
-  have hv2 : v / 2 ≠ 0 := by
-    intro h; apply hv
-    have := congrArg (fun t : ℝ≥0 => t * 2) h
-    simpa using this
-  have hcdf_mono : Monotone (OMA.S_mo_437064.cdf v) := fun a b hab => measure_mono (Iic_subset_Iic.mpr hab)
-  have hf : Measurable f := by
-    have : Measurable fun x : ℝ => OMA.S_mo_437064.cdf v (x + d) :=
-      (hcdf_mono.comp (fun a b h => by simpa using h)).measurable
+  have hmono : Monotone (cdf v) := fun a b hab => measure_mono (Iic_subset_Iic.2 hab)
+  have hfm : Measurable f := by
+    have : Measurable fun x => cdf v (x + d) := hmono.measurable.comp (measurable_id.add_const d)
     exact this.pow_const r
   have hf1 : ∀ x, f x ≤ 1 := by
     intro x
-    apply pow_le_one₀ bot_le
-    unfold OMA.S_mo_437064.cdf
-    exact prob_le_one
-  have hν : ν = volume.withDensity (gaussianPDF (-d / 2) (v / 2)) :=
-    gaussianReal_of_var_ne_zero _ hv2
-  have hmain : OMA.S_mo_437064.convolution v r d = C * (∫⁻ x, f x ∂ν) := by
+    exact pow_le_one₀ zero_le prob_le_one
+  have heq : OMA.S_mo_437064.convolution v r d = C * (∫⁻ x, f x ∂ν) := by
+    have hν : ν = volume.withDensity (gaussianPDF (-d / 2) (v / 2)) := gaussianReal_of_var_ne_zero _ hv2
+    rw [hν, lintegral_withDensity_eq_lintegral_mul _ (measurable_gaussianPDF _ _) hfm]
+    rw [← lintegral_const_mul C ((measurable_gaussianPDF _ _).mul hfm)]
     unfold OMA.S_mo_437064.convolution
-    rw [hν, lintegral_withDensity_eq_lintegral_mul _ (measurable_gaussianPDF _ _) hf,
-      ← lintegral_const_mul _ ((measurable_gaussianPDF _ _).mul hf)]
-    apply lintegral_congr
-    intro x
+    refine lintegral_congr fun x => ?_
     simp only [Pi.mul_apply, C, f]
-    calc gaussianPDF 0 v x * (↑(r + 1) * gaussianPDF 0 v (x + d) * OMA.S_mo_437064.cdf v (x + d) ^ r)
-        = ↑(r + 1) * (gaussianPDF 0 v x * gaussianPDF 0 v (x + d)) * OMA.S_mo_437064.cdf v (x + d) ^ r := by ring
-      _ = _ := by rw [mo437064_pdf v hv]; ring
-  refine ⟨hmain, fun S hS => ⟨?_, ?_⟩⟩
-  · rw [hmain]
-    exact mul_le_mul_of_nonneg_left (setLIntegral_le_lintegral S f) bot_le
-  · rw [hmain, ← lintegral_add_compl f hS, mul_add]
-    gcongr
-    calc ∫⁻ x in Sᶜ, f x ∂ν ≤ ∫⁻ _x in Sᶜ, 1 ∂ν := lintegral_mono hf1
-      _ = ν Sᶜ := by rw [setLIntegral_const, one_mul]
+    calc gaussianPDF 0 v x * (((r + 1 : ℕ) : ℝ≥0∞) * gaussianPDF 0 v (x + d) * cdf v (x + d) ^ r)
+        = ((r + 1 : ℕ) : ℝ≥0∞) * (gaussianPDF 0 v x * gaussianPDF 0 v (x + d)) * cdf v (x + d) ^ r := by ring
+      _ = _ := by rw [hid]; ring
+  refine ⟨heq, fun S hS => ?_⟩
+  have hsplit := lintegral_add_compl (μ := ν) f hS
+  refine ⟨?_, ?_⟩
+  · rw [heq]
+    exact mul_le_mul_right (setLIntegral_le_lintegral S f) C
+  · rw [heq, ← hsplit, mul_add]
+    refine add_le_add le_rfl (mul_le_mul_right ?_ C)
+    refine (lintegral_mono hf1).trans ?_
+    simp
+end OMAAux_S_mo_437064
+
+theorem OMA.solution : type_of% @OMA.S_mo_437064.main := by exact @OMAAux_S_mo_437064.main_aux

@@ -34,6 +34,10 @@ it is only left to check-proof, as before hz1 (hz1 operator, 20 Dec: 11 of 30 mi
   Duplicates and missing prerequisites can change (the older head rejected or closed, the prerequisite merged): they are
   held back for MERGER_HZ1_HOLD_SECONDS (hz1/held.tsv; the scan moves past them meanwhile), then looked at again. Each
   pass rewrites held.tsv to its last hour (or the hold, if longer), its well-formed rows only (ids, codes and paths).
+  - bytes hz1 rejected at that path in the last 6 h, for any pull request (rejected_bytes; 24 Dec: a proof withdrawn
+    from main is "the one new file" of every head branched before whose own file has landed since; each such head sent
+    it once, 1,031 jobs in 48 h): held for those 6 h, sent again at once when a merged module the file imports changed
+    on main. Only the slot is saved: nothing is recorded for the pull request, check-proof decides it.
 
 Julian's rules (hz1 operator):
   - oma_commit is the main the merger lands on (base/'s HEAD); hz1 checks at its newest main at or after it, and the
@@ -229,24 +233,27 @@ def held(cfg):
 
 
 HELD_KEEP = 3600   # (held.tsv keeps its last hour; the hold, when longer)
+REJECTED_HOLD = 6 * 3600   # (bytes hz1 rejected are not sent again before, unless a module they import changed on main)
 
 
 def prune_held(cfg, now=None):
     """hz1/held.tsv cut to its rows of the last hour (or of MERGER_HZ1_HOLD_SECONDS, if longer: a hold still running is
-    never forgotten), well-formed ones only (t, pr, head, reason code, path: ids and paths), rewritten atomically at the
-    start of a pass: it is appended to every pass a head is held, and read whole by each."""
+    never forgotten; a rejected_bytes row: REJECTED_HOLD), well-formed ones only (t, pr, head, reason code, path: ids
+    and paths), rewritten atomically at the start of a pass: it is appended to every pass a head is held, and read whole by each."""
     path = cfg.p("held.tsv")
     try:
         with open(path, encoding="utf-8", errors="replace") as f:
             lines = f.read().splitlines()
     except FileNotFoundError:
         return
-    since = (now or time.time()) - max(HELD_KEEP, cfg.hold)
+    now = now or time.time()
+    since, since_rej = now - max(HELD_KEEP, cfg.hold), now - max(REJECTED_HOLD, cfg.hold)
     keep = []
     for line in lines:
         r = line.split("\t")
-        if (len(r) == 5 and re.fullmatch(r"[1-9][0-9]{0,11}", r[0]) and int(r[0]) >= since and re.fullmatch(r"[1-9][0-9]{0,8}", r[1])
-                and HEX40.fullmatch(r[2]) and r[3] in ("duplicate", "prerequisite", "repeat_timeout") and PATH_RE.fullmatch(r[4])):
+        if (len(r) == 5 and re.fullmatch(r"[1-9][0-9]{0,11}", r[0])
+                and int(r[0]) >= (since_rej if r[3] == "rejected_bytes" else since) and re.fullmatch(r"[1-9][0-9]{0,8}", r[1])
+                and HEX40.fullmatch(r[2]) and r[3] in ("duplicate", "prerequisite", "repeat_timeout", "rejected_bytes") and PATH_RE.fullmatch(r[4])):
             keep.append(line)
     if len(keep) != len(lines):
         write_atomic(path, "".join(k + "\n" for k in keep).encode())
@@ -282,6 +289,27 @@ def repeat_timeouts(cfg, now=None):
                 and isinstance(r.get("t"), int) and r["t"] >= since):
             out.add(r["sha256"])
     return out
+
+
+def recent_rejections(cfg, now=None):
+    """[(path, blob, imports)] hz1 rejected in the last REJECTED_HOLD seconds (their last rejection); imports: the
+    merged modules the file imports, as sent ({"library.key": main's blob}). A row without them holds nothing."""
+    since, last = (now or time.time()) - REJECTED_HOLD, {}
+    for r in jsonl(cfg.p("results.jsonl")):
+        if r.get("hz1") == "rejected" and isinstance(r.get("path"), str) and isinstance(r.get("blob"), str):
+            last[(r["path"], r["blob"])] = r
+    return [(p, b, r["imports"]) for (p, b), r in last.items()
+            if isinstance(r.get("imports"), dict) and isinstance(r.get("t"), int) and r["t"] >= since]
+
+
+def rejected_heads(cfg, paths):
+    """The heads whose last row in held.tsv is rejected_bytes at one of these paths (still held): the scan moves past
+    them for as long, not only MERGER_HZ1_HOLD_SECONDS (hundreds of them would fill every scan, oldest first)."""
+    last = {}
+    for r in tsv(cfg.p("held.tsv"), 5):
+        if r[1].isdigit():
+            last[(int(r[1]), r[2])] = r[3] == "rejected_bytes" and r[4] in paths
+    return {k for k, v in last.items() if v}
 
 
 # --- a file's prerequisites (its header's imports of the merged libraries), as tools/oma_stage.lean reads them ---------
@@ -365,28 +393,35 @@ def module_key(prefix, stem):
 
 
 def main_modules(cfg, oma):
-    """{library: {key}} of the merged modules main (oma) holds, indexed as tools/oma_stage.lean does: the .lean files
-    directly under statements/ and reductions/, not hidden (names only, from base/'s trees, else the store's); a key two
+    """{library: {key}} of module_blobs; None: not read."""
+    mods = module_blobs(cfg, oma)
+    return None if mods is None else {lib: set(keys) for lib, keys in mods.items()}
+
+
+def module_blobs(cfg, oma):
+    """{library: {key: Git object id}} of the merged modules main (oma) holds, indexed as tools/oma_stage.lean
+    does: the .lean files directly under statements/ and reductions/, not hidden (names only, from base/'s trees, else the store's); a key two
     files share is left out (oma_stage.lean: "No unique merged source"); None: not read."""
     genv = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1")
     for where in (cfg.base, cfg.p("store")):
         try:
-            r = subprocess.run(["git", "-C", where, "ls-tree", "-z", "--name-only", oma, "--", "statements/", "reductions/"],
+            r = subprocess.run(["git", "-C", where, "ls-tree", "-z", oma, "--", "statements/", "reductions/"],
                                capture_output=True, timeout=120, env=genv)
         except subprocess.TimeoutExpired:
             continue
         if r.returncode != 0:
             continue
         seen = {lib: {} for lib in OMA_LIBS}
-        for p in r.stdout.decode("utf-8", "replace").split("\0"):
+        for ent in r.stdout.decode("utf-8", "replace").split("\0"):
+            meta, _, p = ent.partition("\t")   # (<mode> <type> <id>\t<path>)
             d, _, name = p.partition("/")
             if "/" in name or name.startswith(".") or not name.endswith(".lean"):
                 continue
             for lib, (directory, prefix) in OMA_LIBS.items():
                 if d == directory:
                     key = module_key(prefix, name[:-5])
-                    seen[lib][key] = seen[lib].get(key, 0) + 1
-        return {lib: {k for k, n in keys.items() if n == 1} for lib, keys in seen.items()}
+                    seen[lib][key] = None if key in seen[lib] else meta.split(" ")[-1]
+        return {lib: {k: oid for k, oid in keys.items() if oid} for lib, keys in seen.items()}
     return None
 
 
@@ -876,7 +911,18 @@ def do_pass(cfg) -> int:
         log("no GITHUB_RUN_ID or REPO for the row: hz1's accepts are recorded only")
         emit = False
     ans, tr, sk = answered(cfg), tries(cfg), skipped(cfg)
-    cands = shadow_candidates(cfg, ans, tr, sk) if cfg.mode == "shadow" else hz1_candidates(cfg, ans, tr, sk, held(cfg))
+    mods, rejected, hd = None, set(), {}   # (mods: module_blobs, read when first needed; False: could not be read)
+    if cfg.mode == "hz1":
+        recent = recent_rejections(cfg)
+        if any(imports for _, _, imports in recent):
+            mods = module_blobs(cfg, oma) or False
+        now_on = {f"{lib}.{key}": oid for lib, keys in (mods or {}).items() for key, oid in keys.items()}
+        rejected = {(p, b) for p, b, imports in recent if all(now_on.get(m) == oid for m, oid in imports.items())}
+        hd = held(cfg)
+        # (a path with other rejected bytes whose imports changed: its heads are looked at again; held.tsv names no bytes)
+        paths = {p for p, _ in rejected} - {p for p, b, _ in recent if (p, b) not in rejected}
+        hd.update(dict.fromkeys(rejected_heads(cfg, paths), int(time.time())))
+    cands = shadow_candidates(cfg, ans, tr, sk) if cfg.mode == "shadow" else hz1_candidates(cfg, ans, tr, sk, hd)
     if cands is None:
         return 2
     if not cands:
@@ -926,6 +972,9 @@ def do_pass(cfg) -> int:
             append(cfg.p("skip.tsv"), f"{pr}\t{h}\tno such file at the head")
             continue
         seen_pr.add(pr)
+        if (path, oid) in rejected:   # (first: such a head stands for no other pull request of its path)
+            hold(pr, h, "rejected_bytes", path)
+            continue
         if dedupe:
             if path in seen_path or oid in seen_blob or acc_path.get(path, set()) - {pr}:
                 hold(pr, h, "duplicate", path)   # (an older pull request's head, or an open accept, stands for it)
@@ -956,7 +1005,6 @@ def do_pass(cfg) -> int:
         return 2
     files, spare, rows = [], [], {}   # (files: the first batch; spare: vetted alike, kept for its top-ups)
     base_ms = int(time.time() * 1000)
-    mods = None
     for pr, h, path, oid in picked:
         if len(files) + len(spare) >= limit + extra:
             break
@@ -971,6 +1019,7 @@ def do_pass(cfg) -> int:
         except UnicodeDecodeError:
             append(cfg.p("skip.tsv"), f"{pr}\t{h}\tnot UTF-8")
             continue
+        imports = None   # (hz1 mode: {"library.key": main's blob}; None: not known, a rejection holds nothing)
         if dedupe:
             digest = hashlib.sha256(data).hexdigest()
             if acc_sha.get(digest, set()) - {pr}:
@@ -986,7 +1035,7 @@ def do_pass(cfg) -> int:
                 continue
             if need:
                 if mods is None:
-                    mods = main_modules(cfg, oma)
+                    mods = module_blobs(cfg, oma)
                     if mods is None:
                         log("main's statements/ and reductions/ not read: prerequisites not looked at this pass")
                         mods = False
@@ -996,8 +1045,10 @@ def do_pass(cfg) -> int:
                         first_missing.append(lack[0][:120])   # (a module name only: S_/R_ and [A-Za-z0-9_])
                     hold(pr, h, "prerequisite", path)   # (hz1 would only fail to build it: check-proof decides)
                     continue
+            if not need or mods:
+                imports = {f"{lib}.{key}": mods[lib][key] for lib, key in need}
         sid = f"s{pr}"
-        row = {"pr": pr, "head": h, "path": path, "blob": oid, "sha": hashlib.sha256(data).hexdigest()}
+        row = {"pr": pr, "head": h, "path": path, "blob": oid, "sha": hashlib.sha256(data).hexdigest(), "imports": imports}
         (files if len(files) < limit else spare).append(({"id": sid, "path": path, "content": text}, row))
     held_log()
     if not files:
@@ -1146,7 +1197,8 @@ def do_pass(cfg) -> int:
         t = int(now)
         append(cfg.p("results.jsonl"), json.dumps({
             "t": t, "pr": r["pr"], "head": r["head"], "path": r["path"], "hz1": klass, "receipt": why, "sha256": r["sha"],
-            "oma_commit": oma, "env_commit": env, "batch_id": r["bid"], "mode": cfg.mode}, sort_keys=True))
+            "oma_commit": oma, "env_commit": env, "batch_id": r["bid"], "mode": cfg.mode,
+            **({"blob": r["blob"], "imports": r["imports"]} if klass == "rejected" else {})}, sort_keys=True))
         if klass == "accepted":
             write_atomic(cfg.p("receipts", f"{r['pr']}.{r['head']}.json"), json.dumps(res.get("receipt")).encode())
             if emit and not os.path.exists(os.path.join(cfg.root, "done", f"pr.{r['pr']}.{r['head']}")):
@@ -1246,12 +1298,13 @@ def do_summary(cfg) -> int:
     hd = {}
     for r in tsv(cfg.p("held.tsv"), 4):
         hd.setdefault(r[3], set()).add((r[1], r[2]))
+    rej = len(hd.get("rejected_bytes", ()))
     on_main = {(r[0], r[1]) for r in tsv(cfg.p("skip.tsv"), 3) if r[2] == "path on main"}
     unstageable = {(r[0], r[1]) for r in tsv(cfg.p("skip.tsv"), 3) if r[2] == "import not stageable"}
     print(f"hz1 slots saved, heads left to check-proof: duplicate {len(hd.get('duplicate', ()))}, "
           f"prerequisite not on main {len(hd.get('prerequisite', ()))}, repeat timeout {len(hd.get('repeat_timeout', ()))} "
           f"(held in the last hour), path on main {len(on_main)}, "
-          f"import not stageable {len(unstageable)}\n")
+          f"import not stageable {len(unstageable)}" + (f", bytes already rejected {rej} (last 6 h)" if rej else "") + "\n")
     print(f"Compared with check-proof: {len(ps)} heads\n")
     print("| kind | heads |\n|---|---|")
     for k, v in sorted(n.items()):

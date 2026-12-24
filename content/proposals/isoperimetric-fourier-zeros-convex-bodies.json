@@ -1,0 +1,22 @@
+{
+  "id": "isoperimetric-fourier-zeros-convex-bodies",
+  "title": "Isoperimetric problem for Fourier zeros of centrally symmetric convex bodies in the plane",
+  "statement": "Let $K \\subset \\mathbb{R}^2$ be a centrally symmetric convex body with volume $|K| = 1$. Let $\\mathbf{1}_K$ be its characteristic function and $\\widehat{\\mathbf{1}}_K(\\xi) = \\int_K e^{-2\\pi i x\\cdot\\xi}\\,dx$ its Fourier transform. Define the zero set $Z(K) = \\{\\xi \\in \\mathbb{R}^2 \\setminus \\{0\\} : \\widehat{\\mathbf{1}}_K(\\xi) = 0\\}$ and the distance to the first zero $r(K) = \\inf\\{\\|\\xi\\|_2 : \\xi \\in Z(K)\\}$. The Benguria–Levitin–Parnovski conjecture (2009) claimed that $r(K)$ is maximized when $K$ is a Euclidean disk. Georgiev, Gómez-Serrano, Levitin, Platt, and Polterovich (2026) disproved this, showing that every regular centrally symmetric polygon with at least 12 sides has $r(K) > r(B_2)$, with the regular dodecagon optimal among regular polygons.\n\nOpen Problem: Determine whether the regular dodecagon is the global maximizer, unique up to rotation, of $r(K)$ among all centrally symmetric convex bodies of volume 1 in the plane.",
+  "why_open": "The original conjecture was posed in 2009 by Benguria, Levitin, and Parnovski. It was disproved in all dimensions $d \\ge 2$ by Georgiev, Gómez-Serrano, Levitin, Platt, and Polterovich in arXiv:2609.10517 (2026). The paper establishes that in $d = 2$ the regular dodecagon outperforms the disk and is optimal among regular polygons, but does not prove global optimality. For $d \\ge 3$, Corollary 1.3 of the same paper proves the supremum is $+\\infty$ (no maximizer exists), so the higher-dimensional case is resolved. No further progress on the planar global optimality has been reported since the 2026 paper.",
+  "references": [
+    "https://arxiv.org/abs/2609.10517"
+  ],
+  "fields": [
+    "Harmonic Analysis",
+    "Convex & Discrete Geometry"
+  ],
+  "authors": [
+    "Bogdan Georgiev",
+    "Javier Gómez-Serrano",
+    "Michael Levitin",
+    "Daniel Platt",
+    "Iosif Polterovich"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

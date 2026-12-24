@@ -1,88 +1,81 @@
 import OMAReductions.R_mo_291250_R1
 
-/- Credit: @bigdegenenergy. -/
-
 open OMA.S_mo_291250
 
-private theorem semialgebraic_restrict_preimage {ι κ : Type} (k : ι → κ)
-    {S : Set (ι → ℝ)} (hS : IsSemialgebraic S) :
-    IsSemialgebraic ((fun z : κ → ℝ => z ∘ k) ⁻¹' S) := by
+private lemma isSemialgebraic_preimage_comp {ι₁ ι₂ : Type} (φ : ι₁ → ι₂)
+    {S : Set (ι₁ → ℝ)} (hS : IsSemialgebraic S) :
+    IsSemialgebraic ((fun z : ι₂ → ℝ => z ∘ φ) ⁻¹' S) := by
   induction hS with
   | zero p =>
-      change IsSemialgebraic {z : κ → ℝ | MvPolynomial.eval (z ∘ k) p = 0}
-      simpa only [MvPolynomial.eval_rename] using
-        (IsSemialgebraic.zero (MvPolynomial.rename k p))
+    have hEq : (fun z : ι₂ → ℝ => z ∘ φ) ⁻¹' {x | p.eval x = 0} =
+        {z | (MvPolynomial.rename φ p).eval z = 0} := by
+      ext z
+      simp [MvPolynomial.eval_rename]
+    rw [hEq]
+    exact IsSemialgebraic.zero (MvPolynomial.rename φ p)
   | positive p =>
-      change IsSemialgebraic {z : κ → ℝ | 0 < MvPolynomial.eval (z ∘ k) p}
-      simpa only [MvPolynomial.eval_rename] using
-        (IsSemialgebraic.positive (MvPolynomial.rename k p))
-  | compl _ ih => exact IsSemialgebraic.compl ih
-  | inter _ _ ih₁ ih₂ => exact IsSemialgebraic.inter ih₁ ih₂
-  | union _ _ ih₁ ih₂ => exact IsSemialgebraic.union ih₁ ih₂
+    have hEq : (fun z : ι₂ → ℝ => z ∘ φ) ⁻¹' {x | 0 < p.eval x} =
+        {z | 0 < (MvPolynomial.rename φ p).eval z} := by
+      ext z
+      simp [MvPolynomial.eval_rename]
+    rw [hEq]
+    exact IsSemialgebraic.positive (MvPolynomial.rename φ p)
+  | compl _ ih => exact ih.compl
+  | inter _ _ ih₁ ih₂ => exact ih₁.inter ih₂
+  | union _ _ ih₁ ih₂ => exact ih₁.union ih₂
 
-private theorem semialgebraic_translation_equations {n : ℕ} (a : Space n)
-    (s : Finset (Fin n)) :
-    IsSemialgebraic {z : (Fin n ⊕ Fin n) → ℝ |
-      ∀ i ∈ s, z (Sum.inr i) = z (Sum.inl i) + a i} := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-      simpa using (IsSemialgebraic.zero (0 : MvPolynomial (Fin n ⊕ Fin n) ℝ))
-  | @insert i s _ ih =>
-      have hi : IsSemialgebraic {z : (Fin n ⊕ Fin n) → ℝ |
-          z (Sum.inr i) = z (Sum.inl i) + a i} := by
-        let p : MvPolynomial (Fin n ⊕ Fin n) ℝ := MvPolynomial.X (Sum.inr i) -
-          (MvPolynomial.X (Sum.inl i) + MvPolynomial.C (a i))
-        rw [show {z : (Fin n ⊕ Fin n) → ℝ | z (Sum.inr i) = z (Sum.inl i) + a i} =
-            {z | p.eval z = 0} by
-          ext z
-          change (z (Sum.inr i) = z (Sum.inl i) + a i) ↔ p.eval z = 0
-          simp only [p, MvPolynomial.eval_sub, MvPolynomial.eval_add, MvPolynomial.eval_X,
-            MvPolynomial.eval_C, sub_eq_zero]]
-        exact IsSemialgebraic.zero p
-      rw [show {z : (Fin n ⊕ Fin n) → ℝ |
-          ∀ j ∈ insert i s, z (Sum.inr j) = z (Sum.inl j) + a j} =
-          {z | z (Sum.inr i) = z (Sum.inl i) + a i} ∩
-            {z | ∀ j ∈ s, z (Sum.inr j) = z (Sum.inl j) + a j} by
-          ext z
-          simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Finset.forall_mem_insert]]
-      exact IsSemialgebraic.inter hi ih
-
-private theorem semialgebraic_translation_graph {n : ℕ} {M : Set (Space n)}
-    (hM : IsSemialgebraic M) (a : Space n) :
-    IsSemialgebraic (restrictedGraph (fun x => x + a) M) := by
-  rw [show restrictedGraph (fun x => x + a) M =
-      ((fun z : (Fin n ⊕ Fin n) → ℝ => z ∘ Sum.inl) ⁻¹' M) ∩
-        {z | ∀ i, z (Sum.inr i) = z (Sum.inl i) + a i} by
+private lemma isSemialgebraic_restrictedGraph_add {n : ℕ} (c : Space n)
+    {S : Set (Space n)} (hS : IsSemialgebraic S) :
+    IsSemialgebraic (restrictedGraph (fun x => x + c) S) := by
+  let p : MvPolynomial (Fin n ⊕ Fin n) ℝ :=
+    ∑ i : Fin n,
+      (MvPolynomial.X (Sum.inr i) - MvPolynomial.X (Sum.inl i) - MvPolynomial.C (c i)) ^ 2
+  have hEq : restrictedGraph (fun x => x + c) S =
+      ((fun z : (Fin n ⊕ Fin n) → ℝ => z ∘ Sum.inl) ⁻¹' S) ∩ {z | p.eval z = 0} := by
     ext z
-    change (∃ x ∈ M, Sum.elim x (x + a) = z) ↔
-      (z ∘ Sum.inl) ∈ M ∧ (∀ i, z (Sum.inr i) = z (Sum.inl i) + a i)
     constructor
     · rintro ⟨x, hx, rfl⟩
-      exact ⟨hx, fun _ => rfl⟩
-    · rintro ⟨hz, ha⟩
-      refine ⟨z ∘ Sum.inl, hz, ?_⟩
-      funext j
-      cases j with
+      refine ⟨?_, ?_⟩
+      · simpa [Function.comp_def] using hx
+      · simp only [Set.mem_setOf_eq, p, map_sum, map_pow, map_sub,
+          MvPolynomial.eval_X, MvPolynomial.eval_C]
+        refine Finset.sum_eq_zero fun i _ => ?_
+        simp only [Sum.elim_inr, Sum.elim_inl, Pi.add_apply]
+        ring
+    · rintro ⟨hzS, hzp⟩
+      refine ⟨z ∘ Sum.inl, hzS, ?_⟩
+      have hsum : ∑ i : Fin n, (z (Sum.inr i) - z (Sum.inl i) - c i) ^ 2 = 0 := by
+        simpa [p, map_sum, map_pow, map_sub, MvPolynomial.eval_X, MvPolynomial.eval_C] using hzp
+      have hterm : ∀ i : Fin n, (z (Sum.inr i) - z (Sum.inl i) - c i) ^ 2 = 0 := by
+        intro i
+        exact (Finset.sum_eq_zero_iff_of_nonneg (fun j _ => sq_nonneg _)).mp hsum i
+          (Finset.mem_univ i)
+      funext s
+      cases s with
       | inl i => rfl
-      | inr i => exact (ha i).symm]
-  exact IsSemialgebraic.inter (semialgebraic_restrict_preimage Sum.inl hM)
-    (by simpa using semialgebraic_translation_equations a Finset.univ)
+      | inr i =>
+        have hi : z (Sum.inr i) - z (Sum.inl i) - c i = 0 := sq_eq_zero_iff.mp (hterm i)
+        change z (Sum.inl i) + c i = z (Sum.inr i)
+        linarith
+  rw [hEq]
+  exact (isSemialgebraic_preimage_comp Sum.inl hS).inter (IsSemialgebraic.zero p)
+
+private lemma analyticOnNhd_add_const {n : ℕ} (c : Space n) (S : Set (Space n)) :
+    AnalyticOnNhd ℝ (fun x : Space n => x + c) S :=
+  fun _ _ => analyticAt_id.add analyticAt_const
 
 theorem OMA.solution : OMA.R_mo_291250_R1.H1 := by
-  intro n M N a hM hN htrans
-  refine ⟨fun x => x + a, fun y => y + (-a), ?_, ?_, ?_, ?_, ?_,
-    semialgebraic_translation_graph hM a, semialgebraic_translation_graph hN (-a)⟩
+  intro n M N a hsM hsN hN
+  refine ⟨fun x => x + a, fun y => y + (-a), ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro x hx
-    exact htrans.symm ▸ Set.mem_image_of_mem (fun x : Space n => x + a) hx
+    rw [hN]
+    exact ⟨x, hx, rfl⟩
   · intro y hy
-    rw [htrans] at hy
-    obtain ⟨x, hx, rfl⟩ := hy
-    simpa only [add_assoc, add_neg_cancel, add_zero] using hx
-  · constructor
-    · intro x _
-      simp [add_assoc]
-    · intro y _
-      simp [add_assoc]
-  · exact analyticOnNhd_id.add analyticOnNhd_const
-  · exact analyticOnNhd_id.add analyticOnNhd_const
+    rw [hN] at hy
+    rcases hy with ⟨x, hx, rfl⟩
+    simpa using hx
+  · exact ⟨fun x _ => by simp, fun y _ => by simp⟩
+  · exact analyticOnNhd_add_const a M
+  · exact analyticOnNhd_add_const (-a) N
+  · exact isSemialgebraic_restrictedGraph_add a hsM
+  · exact isSemialgebraic_restrictedGraph_add (-a) hsN

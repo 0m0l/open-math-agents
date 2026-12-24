@@ -1,0 +1,22 @@
+{
+  "id": "levine-homogeneous-limit",
+  "title": "Claes–Miyamoto's Mallows limit for homogeneous Levine words",
+  "statement": "A homogeneous word has integer letters of a common weak sign and nonzero integer exponents of a common sign. Expand the absolute exponents into a list of absolute letters. For a Levine step, an entry a at zero-based position i produces a copies of the absolute label i+c, where c is one for a positive exponent sign and zero for a negative one. Reverse the result. The exponent and letter signs (s,b) become (sb,s). Let ℓ_n be the signed length after n−1 steps. The conjecture says that the sequence of signed lengths is bounded or ℓ_(n+1)/(ℓ_n ℓ_(n−1)) tends to Mallows's constant. This constant is the infimum of the areas of the continuous iterates starting at h(x)=1−x on [0,1] under the transform which maps f to the integral of max(f(t)−x,0) over t in [0,1], divided by the area of f.",
+  "why_open": "Claes and Miyamoto pose the universal signed Levine limit as Conjecture 5.1(b). The remaining question in their formulation is to justify that the discrete normalized rows converge to the same constant as the canonical continuous iteration.",
+  "references": [
+    "https://arxiv.org/html/2602.10992v2#S5",
+    "https://arxiv.org/html/2602.10992v2#S3",
+    "https://arxiv.org/html/2404.11455v2#S4"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Dynamical Systems",
+    "Sequences & Series"
+  ],
+  "proposer": "JJYYY-JJY",
+  "authors": [
+    "Johan Claes",
+    "Roland Miyamoto"
+  ],
+  "year": 2026
+}

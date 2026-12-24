@@ -1,0 +1,9 @@
+# Who brought a proof to main, for the commits GitHub cannot answer for: linked to no merged pull request (or to one
+# opened by a bot) and not a landing of the site, or unreadable. Read by tools/review_vote.py before it asks GitHub:
+# until such a commit is named here, the confirmations on its problem wait (the log of the pass gives the commit and the
+# reason). One line per commit and file, with everyone it is due to, each as login:id, where the id is the account's
+# number (gh api users/<login> --jq .id):
+#   <full commit id> proofs/<problem id>.lean <login>:<id> [<login>:<id> ...]
+# The same for the person the site credits, when the site or GitHub gives no account for them (such as a changed login):
+#   credit proofs/<problem id>.lean <login>:<id>
+# '#' starts a comment; a line written otherwise is not used. Changes to this file are merged by a maintainer only.

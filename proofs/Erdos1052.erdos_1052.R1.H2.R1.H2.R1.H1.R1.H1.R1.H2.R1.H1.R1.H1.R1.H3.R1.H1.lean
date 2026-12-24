@@ -131,23 +131,22 @@ private theorem kernelLeaves {L : Finset ℕ} (hLp : ∀ x ∈ L, x.Prime ∧ x 
         norm_num at this
         omega
       rw [Finset.mem_singleton]
-      have hcases : k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 ∨ k = 8 := by omega
-      rcases hcases with h | h | h | h | h | h | h | h <;> subst k <;> norm_num at hkx
+      interval_cases k <;> norm_num at hkx
       · have he : x = 131073 := by omega
-        exact absurd (he ▸ hxp) (not_prime_of_mul (a := 3) (b := 43691) (by decide) (by decide) (by decide))
+        rw [he] at hxp; norm_num at hxp
       · omega
       · have he : x = 524295 := by omega
-        exact absurd (he ▸ hxp) (not_prime_of_mul (a := 3) (b := 174765) (by decide) (by decide) (by decide))
+        rw [he] at hxp; norm_num at hxp
       · have he : x = 1048591 := by omega
-        exact absurd (he ▸ hxp) (not_prime_of_mul (a := 19) (b := 55189) (by decide) (by decide) (by decide))
+        rw [he] at hxp; norm_num at hxp
       · have he : x = 2097183 := by omega
-        exact absurd (he ▸ hxp) (not_prime_of_mul (a := 3) (b := 699061) (by decide) (by decide) (by decide))
+        rw [he] at hxp; norm_num at hxp
       · have he : x = 4194367 := by omega
-        exact absurd (he ▸ hxp) (not_prime_of_mul (a := 53) (b := 79139) (by decide) (by decide) (by decide))
+        rw [he] at hxp; norm_num at hxp
       · have he : x = 8388735 := by omega
-        exact absurd (he ▸ hxp) (not_prime_of_mul (a := 3) (b := 2796245) (by decide) (by decide) (by decide))
+        rw [he] at hxp; norm_num at hxp
       · have he : x = 16777471 := by omega
-        exact absurd (he ▸ hxp) (not_prime_of_mul (a := 3079) (b := 5449) (by decide) (by decide) (by decide))
+        rw [he] at hxp; norm_num at hxp
     have h := Finset.prod_le_prod_of_subset_of_one_le
       (f := fun x : ℕ => ((x : ℚ) + 1) / ((x : ℚ) - 1)) hsub
       (fun x hx => hB0 x (Finset.mem_filter.mp (Finset.mem_filter.mp
@@ -270,16 +269,6 @@ private theorem masterLeaves {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P
     have hmul := Nat.ordProj_mul_ordCompl_eq_self (q + 1) 2
     rw [h1', mul_one] at hmul
     exact ⟨(q + 1).factorization 2, hmul.symm⟩
-  have hM0 : (0 : ℚ) ≤ (β 3 * β 7 * β 31 * β 127) *
-      (β 8191 * β 131071 * β 524287 * (536870912 / 536870911)) := by
-    have h3 : (0 : ℚ) ≤ β 3 := by linarith [h1.1]
-    have h7 : (0 : ℚ) ≤ β 7 := by linarith [h1.2.1]
-    have h31 : (0 : ℚ) ≤ β 31 := by linarith [h1.2.2.1]
-    have h127 : (0 : ℚ) ≤ β 127 := by linarith [h1.2.2.2]
-    have h8' : (0 : ℚ) ≤ β 8191 := by linarith
-    have h17' : (0 : ℚ) ≤ β 131071 := by linarith
-    have h19' : (0 : ℚ) ≤ β 524287 := by linarith
-    positivity
   have hNL0 : (0 : ℚ) ≤ 1 / (1 - D) := div_nonneg zero_le_one (by linarith)
   have hprodL : ∏ q ∈ P.filter (fun q => g q ∉ P), β q ≤
       (1 / (1 - D)) * ((β 3 * β 7 * β 31 * β 127) *
@@ -395,18 +384,10 @@ private theorem contradiction16381 {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p
       if p = 131071 then 1 else
       if p = 524287 then 524288 / 524287 * (1048574 / 1048572) else
       ((p : ℚ) + 1) / ((p : ℚ) - 1) := ⟨_, fun _ => rfl⟩
-  have b3 : β 3 = 4 / 3 * (6 / 5 * (20 / 19 * (608 / 607 * (9943874 / 9943872)))) := by rw [hβ]; norm_num
-  have b5 : β 5 = 6 / 5 * (20 / 19 * (608 / 607 * (9943874 / 9943872))) := by rw [hβ]; norm_num
-  have b19 : β 19 = 20 / 19 * (608 / 607 * (9943874 / 9943872)) := by rw [hβ]; norm_num
   have b607 : β 607 = 608 / 607 * (9943874 / 9943872) := by rw [hβ]; norm_num
-  have b7 : β 7 = 8 / 7 * (224 / 223 * (1769282 / 1769280)) := by rw [hβ]; norm_num
   have b223 : β 223 = 224 / 223 * (1769282 / 1769280) := by rw [hβ]; norm_num
-  have b31 : β 31 = 32 / 31 * (3968 / 3967 * (2031104 / 2031102)) := by rw [hβ]; norm_num
   have b3967 : β 3967 = 3968 / 3967 * (2031104 / 2031102) := by rw [hβ]; norm_num
-  have b127 : β 127 = 1 := by rw [hβ]; norm_num
-  have b8191 : β 8191 = 8192 / 8191 * (16382 / 16381 * (33548288 / 33548286)) := by rw [hβ]; norm_num
   have b16381 : β 16381 = 16382 / 16381 * (33548288 / 33548286) := by rw [hβ]; norm_num
-  have b131071 : β 131071 = 1 := by rw [hβ]; norm_num
   have b524287 : β 524287 = 524288 / 524287 * (1048574 / 1048572) := by rw [hβ]; norm_num
   have bd : ∀ c : ℕ, c ≠ 3 → c ≠ 5 → c ≠ 19 → c ≠ 607 → c ≠ 7 → c ≠ 223 → c ≠ 31 → c ≠ 3967 →
       c ≠ 127 → c ≠ 8191 → c ≠ 16381 → c ≠ 131071 → c ≠ 524287 →
@@ -416,27 +397,27 @@ private theorem contradiction16381 {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p
         if_neg e3967, if_neg e127, if_neg e8191, if_neg e16, if_neg e131, if_neg e524]
   have hB : ∀ p ∈ P, 1 + 1 / (p : ℚ) ≤ β p ∧ β p ≤ ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
     intro p hp
-    by_cases e3 : p = 3; · subst e3; rw [b3]; norm_num
-    by_cases e5 : p = 5; · subst e5; rw [b5]; norm_num
-    by_cases e19 : p = 19; · subst e19; rw [b19]; norm_num
-    by_cases e607 : p = 607; · subst e607; rw [b607]; norm_num
-    by_cases e7 : p = 7; · subst e7; rw [b7]; norm_num
-    by_cases e223 : p = 223; · subst e223; rw [b223]; norm_num
-    by_cases e31 : p = 31; · subst e31; rw [b31]; norm_num
-    by_cases e3967 : p = 3967; · subst e3967; rw [b3967]; norm_num
+    by_cases e3 : p = 3; · subst e3; norm_num [hβ]
+    by_cases e5 : p = 5; · subst e5; norm_num [hβ]
+    by_cases e19 : p = 19; · subst e19; norm_num [hβ]
+    by_cases e607 : p = 607; · subst e607; norm_num [hβ]
+    by_cases e7 : p = 7; · subst e7; norm_num [hβ]
+    by_cases e223 : p = 223; · subst e223; norm_num [hβ]
+    by_cases e31 : p = 31; · subst e31; norm_num [hβ]
+    by_cases e3967 : p = 3967; · subst e3967; norm_num [hβ]
     by_cases e127 : p = 127; · subst e127; exact absurd hp h127
-    by_cases e8191 : p = 8191; · subst e8191; rw [b8191]; norm_num
-    by_cases e16 : p = 16381; · subst e16; rw [b16381]; norm_num
+    by_cases e8191 : p = 8191; · subst e8191; norm_num [hβ]
+    by_cases e16 : p = 16381; · subst e16; norm_num [hβ]
     by_cases e131 : p = 131071; · subst e131; exact absurd hp h131
-    by_cases e524 : p = 524287; · subst e524; rw [b524287]; norm_num
+    by_cases e524 : p = 524287; · subst e524; norm_num [hβ]
     rw [bd p e3 e5 e19 e607 e7 e223 e31 e3967 e127 e8191 e16 e131 e524]
     exact ⟨one_add_le_B (hP p hp).1.two_le, le_refl _⟩
   refine masterLeaves hP hN hK hKr (843 / 100000000) (by norm_num) hZ E
     hm β hB ?_ ?_ ?_ ?_ ?_ ?_
   · intro p hp c hc hd hmin hne
-    by_cases e3 : c = 3; · subst e3; obtain rfl : p = 5 := T3 p hp hd; rw [b3, b5]; norm_num
-    by_cases e5 : c = 5; · subst e5; obtain rfl : p = 19 := T5 p hp hd; rw [b5, b19]; norm_num
-    by_cases e19 : c = 19; · subst e19; obtain rfl : p = 607 := T19 p hp hd; rw [b19, b607]; norm_num
+    by_cases e3 : c = 3; · subst e3; obtain rfl : p = 5 := T3 p hp hd; norm_num [hβ]
+    by_cases e5 : c = 5; · subst e5; obtain rfl : p = 19 := T5 p hp hd; norm_num [hβ]
+    by_cases e19 : c = 19; · subst e19; obtain rfl : p = 607 := T19 p hp hd; norm_num [hβ, b607]
     by_cases e607 : c = 607
     · subst e607
       have hge : 9943873 ≤ p := T607_9943873 (hP p hp).1 hd
@@ -451,7 +432,7 @@ private theorem contradiction16381 {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p
         (fun h => h19423 (h ▸ hp))
       rw [b607]
       exact step_ge (c := 607) (t := 9943873) (by norm_num) hge (hB p hp).2 (by norm_num)
-    by_cases e7 : c = 7; · subst e7; obtain rfl : p = 223 := T7 p hp hd; rw [b7, b223]; norm_num
+    by_cases e7 : c = 7; · subst e7; obtain rfl : p = 223 := T7 p hp hd; norm_num [hβ, b223]
     by_cases e223 : c = 223
     · subst e223
       have hge : 1769281 ≤ p := T223_1769281 (hP p hp).1 hd
@@ -465,7 +446,7 @@ private theorem contradiction16381 {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p
             (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num); omega)
       rw [b223]
       exact step_ge (c := 223) (t := 1769281) (by norm_num) hge (hB p hp).2 (by norm_num)
-    by_cases e31 : c = 31; · subst e31; obtain rfl : p = 3967 := T31 p hp hd; rw [b31, b3967]; norm_num
+    by_cases e31 : c = 31; · subst e31; obtain rfl : p = 3967 := T31 p hp hd; norm_num [hβ, b3967]
     by_cases e3967 : c = 3967
     · subst e3967
       have hge : 2031103 ≤ p := T3967_2031103 (hP p hp).1 hd
@@ -481,7 +462,7 @@ private theorem contradiction16381 {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p
       rw [b3967]
       exact step_ge (c := 3967) (t := 2031103) (by norm_num) hge (hB p hp).2 (by norm_num)
     by_cases e127 : c = 127; · subst e127; exact absurd hc h127
-    by_cases e8191 : c = 8191; · subst e8191; obtain rfl : p = 16381 := T8191 p hp hd; rw [b8191, b16381]; norm_num
+    by_cases e8191 : c = 8191; · subst e8191; obtain rfl : p = 16381 := T8191 p hp hd; norm_num [hβ, b16381]
     by_cases e16 : c = 16381
     · subst e16
       have hge : 33548287 ≤ p := T16381_33548287 (hP p hp).1 hd
@@ -501,11 +482,11 @@ private theorem contradiction16381 {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p
       rw [b524287]
       exact step_ge (c := 524287) (t := 1048573) (by norm_num) hge (hB p hp).2 (by norm_num)
     exact absurd (bd c e3 e5 e19 e607 e7 e223 e31 e3967 e127 e8191 e16 e131 e524) hne
-  · rw [b3, b7, b31, b127]; norm_num
-  · rw [b8191]; norm_num
-  · rw [b131071]
-  · rw [b524287]; norm_num
-  · rw [b3, b7, b31, b127, b8191, b131071, b524287]; norm_num
+  · norm_num [hβ]
+  · norm_num [hβ]
+  · norm_num [hβ]
+  · norm_num [hβ]
+  · norm_num [hβ]
 
 end Singleton65537
 

@@ -1,0 +1,19 @@
+{
+  "id": "kourovka-21-1a-prime-power-density-gap",
+  "title": "Do prime-power density gaps imply a gap for the composite exponent?",
+  "statement": "Fix an integer $m\\ge 1$. For a finite group $G$ and $\\alpha\\in\\operatorname{Aut}(G)$ with $\\alpha^m=\\operatorname{id}$, let $r_m(G,\\alpha)$ be the fraction of elements $g$ for which the ordered product $g\\,\\alpha(g)\\cdots\\alpha^{m-1}(g)$ is the identity. Define $c_m$ as the supremum of $r_m(G,\\alpha)$ over these pairs with $r_m(G,\\alpha)<1$.\n\nFor every integer $n>1$, does $c_{p^j}<1$ for every prime power $p^j$ dividing $n$ (with $j\\ge1$) imply $c_n<1$?\n\nAlireza Abdollahi and Meisam Soleimani Malekan posed this as Problem 21.1(a) in the *Kourovka Notebook*, edited by Evgeny Khukhro and Victor Mazurov.",
+  "why_open": "Question 1.6 of Abdollahi and Soleimani Malekan's 2022 paper asks for this reduction. That paper records $c_2=3/4$ and proves $c_3<1$. A prime-power $n$ is already among the hypotheses. Problem 21.1(a) of the December 2026 Notebook retains the question for general $n$.",
+  "references": [
+    "https://arxiv.org/html/1401.0300v51#p1227.1.1",
+    "https://www.advgrouptheory.com/journal/Volumes/13/AbdollahiMalekan.pdf#page=3"
+  ],
+  "fields": [
+    "Group Theory"
+  ],
+  "authors": [
+    "Alireza Abdollahi",
+    "Meisam Soleimani Malekan"
+  ],
+  "year": 2022,
+  "proposer": "rpinho"
+}

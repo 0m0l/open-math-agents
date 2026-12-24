@@ -5,15 +5,15 @@ Source: https://mathoverflow.net/questions/375379
 Credit: @MattGaiser
 -/
 
-open Finset Set MeasureTheory
+open Finset Set MeasureTheory Nat
 open scoped BigOperators
 
 namespace OMA.S_mo_375379
 
 def zetaLin (n : ℕ) : (Index n → ℝ) →ₗ[ℝ] (Index n → ℝ) where
   toFun := moment
-  map_add' := by intro x y; ext s; simp [moment, Finset.sum_add_distrib]
-  map_smul' := by intro c x; ext s; simp [moment, Finset.mul_sum]
+  map_add' := by intro x y; ext s; simp [moment, sum_add_distrib]
+  map_smul' := by intro c x; ext s; simp [moment, mul_sum]
 
 lemma zeta_inj (n : ℕ) : Function.Injective (zetaLin n) := by
   intro f g h
@@ -73,10 +73,10 @@ lemma graph_small {n k : ℕ} (hk : 1 ≤ k) (u : Free n k → ℝ) (s : Index n
     exact graph_free u ⟨{i}, by simp⟩
   by_cases he : s = ∅
   · simp [he, graph]
-  rw [Finset.prod_congr rfl (fun i _ => hsings i)]
+  rw [prod_congr rfl (fun i _ => hsings i)]
   by_cases h1 : s.card = 1
   · obtain ⟨i, rfl⟩ := Finset.card_eq_one.mp h1
-    simp [graph, hsings]
+    simp [graph]
   · have hn : ¬ (s.card = 1 ∨ k < s.card) := by omega
     simp [graph, he, hn]
 
@@ -107,7 +107,7 @@ lemma graph_coords {n k : ℕ} (x : Index n → ℝ) (hx : valid (k := k) x) :
     graph (coords (k := k) x) = moment x := by
   funext s
   by_cases he : s = ∅
-  · have hh := hx.2 ∅ (Nat.zero_le k)
+  · have hh := hx.2 ∅ (zero_le k)
     simpa [graph, he] using hh.symm
   by_cases hf : s.card = 1 ∨ k < s.card
   · simp [graph, he, hf, coords]
@@ -142,9 +142,9 @@ lemma card_supersets {n : ℕ} (s : Index n) : (Finset.Ici s).card = 2 ^ (n - s.
   simp
 
 lemma uniform_moment {n : ℕ} (s : Index n) : moment (uniform n) s = (1 / 2 : ℝ) ^ s.card := by
-  have hn : s.card ≤ n := by simpa using Finset.card_le_univ s
+  have hn : s.card ≤ n := by simpa using card_le_univ s
   have hc := card_supersets s
-  simp only [moment, uniform, Finset.sum_const, nsmul_eq_mul, hc, Nat.cast_pow, Nat.cast_ofNat]
+  simp only [moment, uniform, sum_const, nsmul_eq_mul, hc, Nat.cast_pow, Nat.cast_ofNat]
   have hpow : (1 / 2 : ℝ) ^ n = (1 / 2 : ℝ) ^ (n - s.card) * (1 / 2 : ℝ) ^ s.card := by
     rw [← pow_add, Nat.sub_add_cancel hn]
   rw [hpow]
@@ -173,15 +173,15 @@ lemma coords_param {n k : ℕ} (u : Free n k → ℝ) : coords (param u) = u := 
 
 def coordsLin (n k : ℕ) : (Index n → ℝ) →ₗ[ℝ] (Free n k → ℝ) where
   toFun := coords
-  map_add' := by intro x y; ext s; simp [coords, moment, Finset.sum_add_distrib]
-  map_smul' := by intro c x; ext s; simp [coords, moment, Finset.mul_sum]
+  map_add' := by intro x y; ext s; simp [coords, moment, sum_add_distrib]
+  map_smul' := by intro c x; ext s; simp [coords, moment, mul_sum]
 
 lemma dim_result {n k : ℕ} (hk : 1 ≤ k) :
     dimH {x : Index n → ℝ | valid (k := k) x} = Fintype.card (Free n k) := by
   rw [valid_eq_image hk]
   have hcoord : coords '' (param '' domain (n := n) (k := k)) = domain (n := n) (k := k) := by
     ext u
-    simp only [Set.mem_image, Set.mem_setOf_eq]
+    simp only [mem_image]
     constructor
     · rintro ⟨x, ⟨v, hv, rfl⟩, he⟩
       have hh : v = u := by simpa [coords_param] using he
@@ -196,8 +196,8 @@ lemma dim_result {n k : ℕ} (hk : 1 ≤ k) :
     simp
   have hu : dimH (param '' domain (n := n) (k := k)) ≤ Fintype.card (Free n k) := by
     calc
-      dimH (param '' domain (n := n) (k := k)) ≤ dimH (Set.range (param (n := n) (k := k))) :=
-        dimH_mono (Set.image_subset_range _ _)
+      dimH (param '' domain (n := n) (k := k)) ≤ dimH (range (param (n := n) (k := k))) :=
+        dimH_mono (image_subset_range _ _)
       _ ≤ Module.finrank ℝ (Free n k → ℝ) := param_smooth.dimH_range_le
       _ = Fintype.card (Free n k) := by simp
   have hl : (Fintype.card (Free n k) : ENNReal) ≤ dimH (param '' domain (n := n) (k := k)) := by
@@ -208,72 +208,71 @@ lemma dim_result {n k : ℕ} (hk : 1 ≤ k) :
   exact le_antisymm hu hl
 
 lemma card_low (n k : ℕ) :
-    ((Finset.univ : Finset (Index n)).filter fun s => s.card ≤ k).card =
-      ∑ j ∈ Finset.range (k + 1), Nat.choose n j := by
+    ((univ : Finset (Index n)).filter fun s => s.card ≤ k).card =
+      ∑ j ∈ range (k + 1), choose n j := by
   classical
-  have h := Finset.sum_card_fiberwise_eq_card_filter
-    (Finset.univ : Finset (Index n)) (Finset.range (k+1)) Finset.card
+  have h := sum_card_fiberwise_eq_card_filter
+    (univ : Finset (Index n)) (range (k+1)) card
   simp only [Finset.mem_range, Nat.lt_succ_iff] at h
   rw [← h]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j hj
-  have he : ((Finset.univ : Finset (Index n)).filter fun s => s.card = j) =
-      (Finset.univ : Finset (Fin n)).powersetCard j := by
+  have he : ((univ : Finset (Index n)).filter fun s => s.card = j) =
+      (univ : Finset (Fin n)).powersetCard j := by
     ext s
-    simp [Finset.mem_powersetCard]
-  rw [he, Finset.card_powersetCard]
+    simp [mem_powersetCard]
+  rw [he, card_powersetCard]
   simp
 
 lemma card_free (n k : ℕ) (hk : 1 ≤ k) :
-    Fintype.card (Free n k) = 2 ^ n - (∑ j ∈ Finset.range (k+1), Nat.choose n j) + n := by
+    Fintype.card (Free n k) = 2 ^ n - (∑ j ∈ range (k+1), choose n j) + n := by
   classical
   let singles : Finset (Index n) := Finset.univ.filter fun s => s.card = 1
   let low : Finset (Index n) := Finset.univ.filter fun s => s.card ≤ k
   let high : Finset (Index n) := Finset.univ.filter fun s => k < s.card
   have hs : singles.card = n := by
-    have he : singles = (Finset.univ : Finset (Fin n)).powersetCard 1 := by
+    have he : singles = (univ : Finset (Fin n)).powersetCard 1 := by
       ext s
-      simp [singles, Finset.mem_powersetCard]
-    rw [he, Finset.card_powersetCard]
+      simp [singles, mem_powersetCard]
+    rw [he, card_powersetCard]
     simp
-  have hl : low.card = ∑ j ∈ Finset.range (k+1), Nat.choose n j := card_low n k
+  have hl : low.card = ∑ j ∈ range (k+1), choose n j := card_low n k
   have hp : low.card + high.card = 2^n := by
-    have := Finset.card_filter_add_card_filter_not
-      (s := (Finset.univ : Finset (Index n))) (p := fun s => s.card ≤ k)
+    have := card_filter_add_card_filter_not
+      (s := (univ : Finset (Index n))) (p := fun s => s.card ≤ k)
     simpa [low, high, not_le, Fintype.card_finset] using this
   have hd : Disjoint singles high := by
     apply Finset.disjoint_left.mpr
     intro s ha hb
-    simp only [singles, high, Finset.mem_filter, Finset.mem_univ, true_and] at ha hb
+    simp only [singles, high, mem_filter] at ha hb
     omega
-  have hf : (Finset.univ : Finset (Index n)).filter (fun s => s.card = 1 ∨ k < s.card) = singles ∪ high := by
+  have hf : (univ : Finset (Index n)).filter (fun s => s.card = 1 ∨ k < s.card) = singles ∪ high := by
     ext s
     simp [singles, high, or_comm]
-  rw [Fintype.card_subtype, hf, Finset.card_union_of_disjoint hd, hs]
+  rw [Fintype.card_subtype, hf, card_union_of_disjoint hd, hs]
   omega
 
 lemma count_formula (n k : ℕ) (hk : 1 ≤ k) :
-    Fintype.card (Free n k) = 2 ^ n - ((∑ j ∈ Finset.range (k+1), Nat.choose n j) - n) := by
+    Fintype.card (Free n k) = 2 ^ n - ((∑ j ∈ range (k+1), choose n j) - n) := by
   have hc := card_free n k hk
-  have hle : (∑ j ∈ Finset.range (k+1), Nat.choose n j) ≤ 2 ^ n := by
+  have hle : (∑ j ∈ range (k+1), choose n j) ≤ 2 ^ n := by
     rw [← card_low]
     simpa [Fintype.card_finset] using
-      Finset.card_filter_le (Finset.univ : Finset (Index n)) (fun s => s.card ≤ k)
-  have hge : n ≤ (∑ j ∈ Finset.range (k+1), Nat.choose n j) := by
+      card_filter_le (univ : Finset (Index n)) (fun s => s.card ≤ k)
+  have hge : n ≤ (∑ j ∈ range (k+1), choose n j) := by
     rw [← card_low]
-    have hh : ((Finset.univ : Finset (Index n)).filter fun s => s.card = 1).card = n := by
-      have he : ((Finset.univ : Finset (Index n)).filter fun s => s.card = 1) =
-          (Finset.univ : Finset (Fin n)).powersetCard 1 := by
+    have hh : ((univ : Finset (Index n)).filter fun s => s.card = 1).card = n := by
+      have he : ((univ : Finset (Index n)).filter fun s => s.card = 1) =
+          (univ : Finset (Fin n)).powersetCard 1 := by
         ext s
-        simp [Finset.mem_powersetCard]
-      rw [he, Finset.card_powersetCard]
+        simp [mem_powersetCard]
+      rw [he, card_powersetCard]
       simp
-    have hab : ((Finset.univ : Finset (Index n)).filter fun s => s.card = 1).card ≤
-        ((Finset.univ : Finset (Index n)).filter fun s => s.card ≤ k).card := by
+    have hab : ((univ : Finset (Index n)).filter fun s => s.card = 1).card ≤
+        ((univ : Finset (Index n)).filter fun s => s.card ≤ k).card := by
       apply Finset.card_le_card
       intro s hs
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs ⊢
-      omega
+      exact Finset.mem_filter.mpr ⟨mem_univ _, (Finset.mem_filter.mp hs).2.le.trans hk⟩
     omega
   omega
 

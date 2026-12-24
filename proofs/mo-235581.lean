@@ -1,67 +1,50 @@
 import OMAStatements.S_mo_235581
-import Mathlib.Tactic.Ring
+import Mathlib.Tactic
 
 open OMA.S_mo_235581
+
+namespace GrassmannHelper
+
+noncomputable def splitPair (p : GrPlus22) : S2 × S2 :=
+  (⟨(p.val 0 + p.val 5, p.val 1 - p.val 4, p.val 2 + p.val 3), by
+      dsimp
+      linear_combination p.property.2 + 2 * p.property.1⟩,
+   ⟨(p.val 0 - p.val 5, p.val 1 + p.val 4, p.val 2 - p.val 3), by
+      dsimp
+      linear_combination p.property.2 - 2 * p.property.1⟩)
+
+noncomputable def combinePair (s : S2 × S2) : GrPlus22 :=
+  let x := s.1.val
+  let y := s.2.val
+  ⟨![(x.1 + y.1) / 2, (x.2.1 + y.2.1) / 2, (x.2.2 + y.2.2) / 2,
+     (x.2.2 - y.2.2) / 2, (y.2.1 - x.2.1) / 2, (x.1 - y.1) / 2], by
+    simp [x, y]
+    constructor
+    · linear_combination s.1.property / 4 - s.2.property / 4
+    · linear_combination s.1.property / 2 + s.2.property / 2⟩
+
+end GrassmannHelper
+
+open GrassmannHelper
 
 theorem OMA.solution : type_of% @OMA.S_mo_235581.main := by
   constructor
   · intro u v hu hv huv
-    simp only [wedge, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    simp [wedge]
     constructor
     · ring
-    · have h :
-          (u 0 * v 1 - u 1 * v 0) ^ 2 + (u 0 * v 2 - u 2 * v 0) ^ 2 +
-          (u 0 * v 3 - u 3 * v 0) ^ 2 + (u 1 * v 2 - u 2 * v 1) ^ 2 +
-          (u 1 * v 3 - u 3 * v 1) ^ 2 + (u 2 * v 3 - u 3 * v 2) ^ 2 =
-          (u 0 ^ 2 + u 1 ^ 2 + u 2 ^ 2 + u 3 ^ 2) *
-            (v 0 ^ 2 + v 1 ^ 2 + v 2 ^ 2 + v 3 ^ 2) -
-          (u 0 * v 0 + u 1 * v 1 + u 2 * v 2 + u 3 * v 3) ^ 2 := by ring
-      rw [h, hu, hv, huv]
-      ring
-  · refine ⟨{
-      toFun := fun p =>
-        (Subtype.mk (p.1 0 + p.1 5, p.1 1 - p.1 4, p.1 2 + p.1 3) (by
-          have h1 := p.2.1
-          have h2 := p.2.2
-          have hid : (p.1 0 + p.1 5) ^ 2 + (p.1 1 - p.1 4) ^ 2 + (p.1 2 + p.1 3) ^ 2 =
-            (p.1 0 ^ 2 + p.1 1 ^ 2 + p.1 2 ^ 2 + p.1 3 ^ 2 + p.1 4 ^ 2 + p.1 5 ^ 2) +
-            2 * (p.1 0 * p.1 5 - p.1 1 * p.1 4 + p.1 2 * p.1 3) := by ring
-          rw [hid, h2, h1]; ring),
-         Subtype.mk (p.1 0 - p.1 5, p.1 1 + p.1 4, p.1 2 - p.1 3) (by
-          have h1 := p.2.1
-          have h2 := p.2.2
-          have hid : (p.1 0 - p.1 5) ^ 2 + (p.1 1 + p.1 4) ^ 2 + (p.1 2 - p.1 3) ^ 2 =
-            (p.1 0 ^ 2 + p.1 1 ^ 2 + p.1 2 ^ 2 + p.1 3 ^ 2 + p.1 4 ^ 2 + p.1 5 ^ 2) -
-            2 * (p.1 0 * p.1 5 - p.1 1 * p.1 4 + p.1 2 * p.1 3) := by ring
-          rw [hid, h2, h1]; ring))
-      invFun := fun ⟨a, b⟩ =>
-        Subtype.mk ![(a.1.1 + b.1.1) / 2, (a.1.2.1 + b.1.2.1) / 2, (a.1.2.2 + b.1.2.2) / 2,
-           (a.1.2.2 - b.1.2.2) / 2, (b.1.2.1 - a.1.2.1) / 2, (a.1.1 - b.1.1) / 2] (by
-          simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-          have ha := a.2
-          have hb := b.2
-          constructor
-          · have hid : (a.1.1 + b.1.1) / 2 * ((a.1.1 - b.1.1) / 2) -
-              (a.1.2.1 + b.1.2.1) / 2 * ((b.1.2.1 - a.1.2.1) / 2) +
-              (a.1.2.2 + b.1.2.2) / 2 * ((a.1.2.2 - b.1.2.2) / 2) =
-              ((a.1.1 ^ 2 + a.1.2.1 ^ 2 + a.1.2.2 ^ 2) -
-               (b.1.1 ^ 2 + b.1.2.1 ^ 2 + b.1.2.2 ^ 2)) / 4 := by ring
-            rw [hid, ha, hb]; ring
-          · have hid : ((a.1.1 + b.1.1) / 2) ^ 2 + ((a.1.2.1 + b.1.2.1) / 2) ^ 2 +
-              ((a.1.2.2 + b.1.2.2) / 2) ^ 2 + ((a.1.2.2 - b.1.2.2) / 2) ^ 2 +
-              ((b.1.2.1 - a.1.2.1) / 2) ^ 2 + ((a.1.1 - b.1.1) / 2) ^ 2 =
-              ((a.1.1 ^ 2 + a.1.2.1 ^ 2 + a.1.2.2 ^ 2) +
-               (b.1.1 ^ 2 + b.1.2.1 ^ 2 + b.1.2.2 ^ 2)) / 2 := by ring
-            rw [hid, ha, hb]; ring)
-      left_inv := fun p => by
-        apply Subtype.ext
-        funext i
-        match i with
-        | 0 | 1 | 2 | 3 | 4 | 5 => simp
-      right_inv := fun ⟨a, b⟩ => by
-        apply Prod.ext <;> apply Subtype.ext <;> apply Prod.ext
-        · simp; ring
-        · apply Prod.ext <;> simp <;> ring
-        · simp; ring
-        · apply Prod.ext <;> simp <;> ring
-    }⟩
+    · trans (u 0 ^ 2 + u 1 ^ 2 + u 2 ^ 2 + u 3 ^ 2) *
+          (v 0 ^ 2 + v 1 ^ 2 + v 2 ^ 2 + v 3 ^ 2) -
+          (u 0 * v 0 + u 1 * v 1 + u 2 * v 2 + u 3 * v 3) ^ 2
+      · ring
+      · rw [hu, hv, huv]
+        norm_num
+  · refine ⟨⟨splitPair, combinePair, ?_, ?_⟩⟩
+    · intro p
+      apply Subtype.ext
+      funext i
+      fin_cases i <;> simp [combinePair, splitPair] <;> ring
+    · intro s
+      apply Prod.ext <;> apply Subtype.ext <;>
+        simp [combinePair, splitPair, Prod.ext_iff] <;>
+        repeat' first | constructor | ring

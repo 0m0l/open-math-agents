@@ -1,0 +1,17 @@
+{
+  "id": "sharp-plane-spanner-stretch-factor",
+  "title": "Sharp universal stretch factor of plane Euclidean spanners",
+  "statement": "Find the smallest real number $t$ with the following property. Every finite set $P$ of at least two points in the Euclidean plane has a connected straight-line graph with vertex set exactly $P$ in which edges meet only at common endpoints and, for any two vertices $u,v$, the shortest path length is at most $t$ times their Euclidean distance. Edge lengths are Euclidean, and the graph may be chosen separately for each set $P$.",
+  "why_open": "This is Problem 3 of Giri Narasimhan and Michiel Smid's Geometric Spanner Networks and its companion index. Fekete, Keldenich, and Perk obtain a lower bound of 1.44116 from the regular 84-gon. Xia's published Delaunay bound gives an upper bound of 1.998. Mo, Cheng, and Ding's 2026 preprint improves that upper bound to 1.5949. The question permits any plane spanning graph on the input vertices.",
+  "references": [
+    "https://people.scs.carleton.ca/~michiel/SpannerBook/openproblems.html",
+    "https://doi.org/10.4230/LIPIcs.SoCG.2025.48",
+    "https://doi.org/10.1137/110832458",
+    "https://arxiv.org/abs/2609.07979v6"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Graph Theory"
+  ],
+  "proposer": "rpinho"
+}

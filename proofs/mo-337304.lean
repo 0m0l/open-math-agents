@@ -1,124 +1,73 @@
 import OMAStatements.S_mo_337304
 
-open scoped BigOperators TensorProduct
-
-namespace OMA.P_mo_337304
-
 open OMA.S_mo_337304
-
-variable {I R V : Type} [Fintype I] [Fintype R]
-  [AddCommGroup V] [Module ℂ V]
-
-private theorem mixed_eigenvector [DecidableEq R]
-    (weight : I → ℂ) (simpleRoot : I → ℂ) (a : R)
-    (H : I → V →ₗ[ℂ] V) (E F : R → V →ₗ[ℂ] V) (v : V)
-    (hCartan : ∀ i, H i v = weight i • v)
-    (hRaise : ∀ b, E b v = 0)
-    (hCartanLower : ∀ i, H i (F a v) = (weight i - simpleRoot i) • F a v)
-    (hRaiseLower : ∀ b, E b (F a v) =
-      if b = a then weightPair weight simpleRoot • v else 0) :
-    crossCasimir H E F (alternatingTensor F v a) =
-      (weightPair weight weight - 2 * weightPair weight simpleRoot) •
-        alternatingTensor F v a := by
-  let lower := F a v
-  let c := weightPair weight simpleRoot
-  let d := weightPair weight (weight - simpleRoot)
-  have hPure (x y : V) :
-      crossCasimir H E F (x ⊗ₜ[ℂ] y) =
-        (∑ i, H i x ⊗ₜ[ℂ] H i y) +
-          ∑ b, (E b x ⊗ₜ[ℂ] F b y + F b x ⊗ₜ[ℂ] E b y) := by
-    simp [crossCasimir, LinearMap.sum_apply, TensorProduct.map_tmul]
-  have hForward : crossCasimir H E F (v ⊗ₜ[ℂ] lower) =
-      d • (v ⊗ₜ[ℂ] lower) + c • (lower ⊗ₜ[ℂ] v) := by
-    rw [hPure]
-    congr 1
-    · dsimp only [d, weightPair, Pi.sub_apply]
-      rw [Finset.sum_smul]
-      apply Finset.sum_congr rfl
-      intro i _
-      dsimp only [lower]
-      rw [hCartan, hCartanLower, TensorProduct.smul_tmul_smul]
-    · dsimp only [lower]
-      simp only [hRaise, TensorProduct.zero_tmul, zero_add]
-      rw [Finset.sum_eq_single a]
-      · rw [hRaiseLower, if_pos rfl, TensorProduct.tmul_smul]
-      · intro b _ hb
-        rw [hRaiseLower, if_neg hb, TensorProduct.tmul_zero]
-      · simp
-  have hReverse : crossCasimir H E F (lower ⊗ₜ[ℂ] v) =
-      d • (lower ⊗ₜ[ℂ] v) + c • (v ⊗ₜ[ℂ] lower) := by
-    rw [hPure]
-    congr 1
-    · dsimp only [d, weightPair, Pi.sub_apply]
-      rw [Finset.sum_smul]
-      apply Finset.sum_congr rfl
-      intro i _
-      dsimp only [lower]
-      rw [hCartan, hCartanLower, TensorProduct.smul_tmul_smul, mul_comm]
-    · dsimp only [lower]
-      simp only [hRaise, TensorProduct.tmul_zero, add_zero]
-      rw [Finset.sum_eq_single a]
-      · rw [hRaiseLower, if_pos rfl, ← TensorProduct.smul_tmul']
-      · intro b _ hb
-        rw [hRaiseLower, if_neg hb, TensorProduct.zero_tmul]
-      · simp
-  have hd : d - c = weightPair weight weight - 2 * c := by
-    dsimp only [d, c, weightPair, Pi.sub_apply]
-    simp only [mul_sub, Finset.sum_sub_distrib]
-    ring
-  change crossCasimir H E F (v ⊗ₜ[ℂ] lower - lower ⊗ₜ[ℂ] v) =
-    (weightPair weight weight - 2 * c) • (v ⊗ₜ[ℂ] lower - lower ⊗ₜ[ℂ] v)
-  rw [map_sub, hForward, hReverse, ← hd]
-  simp only [smul_sub, sub_smul]
-  abel
-
-omit [Fintype R] in
-private theorem alternating_ne_zero (a : R)
-    (E F : R → V →ₗ[ℂ] V) (v : V) {c : ℂ} (hc : c ≠ 0) (hv : v ≠ 0)
-    (hRaise : E a v = 0) (hRaiseLower : E a (F a v) = c • v) :
-    alternatingTensor F v a ≠ 0 := by
-  have hSquare : v ⊗ₜ[ℂ] v ≠ 0 := by
-    obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_eq_one ℂ hv
-    intro hz
-    have heval := congrArg (fun t => TensorProduct.lid ℂ V
-      (TensorProduct.map φ (LinearMap.id : V →ₗ[ℂ] V) t)) hz
-    apply hv
-    simpa [TensorProduct.map_tmul, TensorProduct.lid_tmul, hφ] using heval
-  intro hz
-  have heval := congrArg (TensorProduct.map (E a) (LinearMap.id : V →ₗ[ℂ] V)) hz
-  have hsmul : c • (v ⊗ₜ[ℂ] v) = 0 := by
-    simpa [alternatingTensor, TensorProduct.map_tmul, hRaise, hRaiseLower,
-      ← TensorProduct.smul_tmul'] using heval
-  exact (smul_eq_zero.mp hsmul).elim hc hSquare
-
-end OMA.P_mo_337304
+open scoped BigOperators TensorProduct
+open TensorProduct
 
 theorem OMA.solution : type_of% @OMA.S_mo_337304.main := by
-  open OMA.S_mo_337304 OMA.P_mo_337304 in
-  intro I R V _ _ _ _ _ simple weight root H E F v hv hCartan hRaise hCartanLower hRaiseLower
-  have hEigen (a : R) (ha : a ∈ simple) := mixed_eigenvector weight (root a) a H E F v
-    hCartan hRaise (hCartanLower a ha) (hRaiseLower a ha)
-  have hNonzero (a : R) (ha : a ∈ simple) (hr : weightPair weight (root a) ≠ 0) :=
-    alternating_ne_zero a E F v hr hv (hRaise a) (by simpa using hRaiseLower a ha a)
-  have hDiagonal (T : V →ₗ[ℂ] V) (x y : V) :
-      diagonalAction T (x ⊗ₜ[ℂ] y) = T x ⊗ₜ[ℂ] y + x ⊗ₜ[ℂ] T y := by
-    simp [diagonalAction, TensorProduct.map_tmul]
+  classical
+  intro I R V _ _ _ _ _ simple weight root H E F v hv hC hR hCL hRL
+  have hnon (α : R) (ha : α ∈ simple) (hn : weightPair weight (root α) ≠ 0) :
+      alternatingTensor F v α ≠ 0 := by
+    intro hz
+    obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_eq_one ℂ hv
+    have h := congrArg (TensorProduct.map (E α) φ) hz
+    simp [alternatingTensor, hR, hRL α ha, hφ, TensorProduct.smul_tmul'] at h
+    have h' := congrArg (TensorProduct.rid ℂ V) h
+    simp at h'
+    exact hn (h'.resolve_right hv)
+  have hdiag (α : R) (ha : α ∈ simple) (i : I) :
+      diagonalAction (H i) (alternatingTensor F v α) =
+        (2 * weight i - root α i) • alternatingTensor F v α := by
+    simp only [diagonalAction, alternatingTensor, LinearMap.add_apply, map_sub,
+      TensorProduct.map_tmul, LinearMap.id_apply, hC, hCL α ha,
+      TensorProduct.tmul_smul]
+    simp only [TensorProduct.smul_tmul, TensorProduct.tmul_smul]
+    module
+  have hrdiag (α : R) (ha : α ∈ simple) (β : R) :
+      diagonalAction (E β) (alternatingTensor F v α) = 0 := by
+    by_cases hb : β = α
+    all_goals
+      simp [diagonalAction, alternatingTensor, hR, hRL α ha, hb,
+        TensorProduct.smul_tmul']
+  have hc (α : R) (ha : α ∈ simple) :
+      crossCasimir H E F (alternatingTensor F v α) =
+        (weightPair weight weight - 2 * weightPair weight (root α)) •
+          alternatingTensor F v α := by
+    have hH (i : I) :
+        TensorProduct.map (H i) (H i) (alternatingTensor F v α) =
+          (weight i * (weight i - root α i)) • alternatingTensor F v α := by
+      simp only [alternatingTensor, map_sub, TensorProduct.map_tmul, hC, hCL α ha,
+        TensorProduct.smul_tmul_smul, smul_sub]
+      rw [mul_comm (weight i - root α i)]
+    have hEF (β : R) :
+        (TensorProduct.map (E β) (F β) + TensorProduct.map (F β) (E β))
+          (alternatingTensor F v α) =
+        if β = α then -(weightPair weight (root α) • alternatingTensor F v α) else 0 := by
+      by_cases hb : β = α
+      · subst β
+        simp only [alternatingTensor, LinearMap.add_apply, map_sub, TensorProduct.map_tmul,
+          hR, hRL α ha, if_pos rfl, zero_tmul, tmul_zero, zero_sub, sub_zero,
+          TensorProduct.tmul_smul, if_true]
+        simp only [TensorProduct.smul_tmul, TensorProduct.tmul_smul]
+        rw [smul_sub, neg_sub]
+        abel
+      · simp [alternatingTensor, hR, hRL α ha, hb]
+    simp only [crossCasimir, LinearMap.add_apply, LinearMap.sum_apply, hH, hEF]
+    rw [← Finset.sum_smul]
+    simp only [Finset.sum_ite_eq', Finset.mem_univ, if_true]
+    have hs : (∑ i, weight i * (weight i - root α i)) =
+        weightPair weight weight - weightPair weight (root α) := by
+      simp [weightPair, mul_sub, Finset.sum_sub_distrib]
+    rw [hs]
+    module
   constructor
-  · intro a ha hr
-    exact ⟨hNonzero a ha hr, by
-      intro i
-      simp only [alternatingTensor, map_sub, hDiagonal, hCartan, hCartanLower a ha,
-        ← TensorProduct.smul_tmul', TensorProduct.tmul_smul, smul_sub]
-      rw [← add_smul, ← add_smul]
-      rw [show weight i + (weight i - root a i) = 2 * weight i - root a i by ring,
-        show weight i - root a i + weight i = 2 * weight i - root a i by ring], by
-      intro b
-      simp only [alternatingTensor, map_sub, hDiagonal, hRaise, hRaiseLower a ha]
-      split <;> simp [← TensorProduct.smul_tmul', TensorProduct.tmul_smul], hEigen a ha⟩
+  · intro α ha hn
+    exact ⟨hnon α ha hn, hdiag α ha, hrdiag α ha, hc α ha⟩
   · constructor
-    · intro h a ha hr
-      rw [hEigen a ha, h a ha hr, sub_self, zero_smul]
-    · intro h a ha hr
-      have hZero := h a ha hr
-      rw [hEigen a ha] at hZero
-      exact sub_eq_zero.mp ((smul_eq_zero.mp hZero).resolve_right (hNonzero a ha hr))
+    · intro h α ha hn
+      rw [hc α ha, h α ha hn, sub_self, zero_smul]
+    · intro h α ha hn
+      have hz := h α ha hn
+      rw [hc α ha] at hz
+      exact sub_eq_zero.mp ((smul_eq_zero.mp hz).resolve_right (hnon α ha hn))

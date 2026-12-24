@@ -1,236 +1,203 @@
 import OMAReductions.R_opg_what_is_the_largest_graph_of_positive_curvature_R2_H3_R1
-import Mathlib
 
 /-!
 # Proof of `opg-what-is-the-largest-graph-of-positive-curvature.R2.H3.R1.H2`
 
-We prove that in any finite positively curved spherical map `(G, r)` satisfying `IsPCC G`,
-every face has size at most `60` (and in particular no face has size `≥ 106`).
+No planar positive-curvature graph (excluding prisms and antiprisms) with `n ≥ 210`
+has a face of size `k ≥ 106`.
 
-The argument is purely combinatorial on the dart permutation `r` and face successor
-`p = faceSuccessor r`:
-1. Any face `F₀` of size `k ≥ 61` has pairwise distinct boundary vertices `v_i` (otherwise a
-   repeated vertex has two darts of size `k` and nonpositive curvature), and every `v_i` has
-   degree `3` with adjacent face sizes in `{(3,3),(3,4),(3,5),(3,6),(4,4)}` or degree `4`
-   with face type `(3,3,3,k)`.
-2. Every outer dart `e_i = r d_i` leaving `v_i` lands outside `V₀ = range v`, proved directly
-   by dart-cycle induction with no topological input.
-3. If every `v_i` has type `(4,4,k)` (resp. `(3,3,3,k)`), then either the outer ring has
-   uniform degree `3` (resp. `4`), yielding an explicit graph isomorphism to the `k`-prism
-   (resp. `k`-antiprism) contradicting `IsPCC G`, or some outer vertex has a different degree,
-   forcing curvature `≥ 1/30` at every outer vertex and hence `k ≤ 30` by Gauss-Bonnet.
-4. Otherwise, every `i : ZMod k` charges `1/60` to a single target vertex `tgt i` (either
-   `v_i`, `v_{i+1}`, or an adjacent vertex outside `V₀`). Local curvature bounds at each
-   target vertex show the total charge is at most `∑_{v ∈ V₀} (κ v - 1/k) + ∑_{w ∉ V₀} κ w = 1`,
-   forcing `k ≤ 60`.
+The proof proceeds in four algebraic steps on the dart rotation system `r`:
+1. Gauss--Bonnet (`∑ v, curvature r v = 2`) and classification of every vertex on any face
+   of size `m ≥ 42`: every such face is a simple cycle (`e ↦ e.fst` injective), its vertices
+   all have degree 3 or 4 and curvature `≥ 1/m` (so total curvature on the face is `≥ 1`),
+   and any two distinct faces of size `≥ 42` are vertex-disjoint.
+2. If a second face of size `≥ 42` exists, total curvature forces `V = F ⊔ F'` with every
+   vertex flat (`[4,4,·]`, `[3,3,3,·]`, or `[3,6,·]`). The `[3,6,·]` type contradicts
+   disjointness of `F` and `F'`, while all-`[4,4,k]` and all-`[3,3,3,k]` yield explicit
+   graph isomorphisms to the prism `cycleGraph k □ K₂` and `antiprismGraph k`, respectively.
+3. No chord of `F` can lie on a `4`-face, a `(3,6)`-edge, or between two `3`-faces, proved
+   by minimizing the cyclic gap along `F` via pure permutation algebra (`faceSuccessor`).
+4. When every face other than `F` has size `≤ 41`, a 3-rule discharging weight across edges
+   between `F` and `V \ F` (`1/200` on `(3,3)`, `1/105` on `(3,6)` and `(4,4)`) sends at most
+   `curvature r w` out of every `w ∉ F` and delivers at least `1/105` to every `v ∈ F`,
+   contradicting `k ≥ 106` and total remaining curvature `1`.
 -/
 
-namespace OMA.P_opg_what_is_the_largest_graph_of_positive_curvature_R2_H3_R1_H2
+namespace PCCLargeFace
 
 open OMA.S_opg_what_is_the_largest_graph_of_positive_curvature
+open SimpleGraph Finset
 open scoped BigOperators
 
-section BasicPerm
+section PermOrbit
 
-private lemma perm_iterate_period {α : Type*} [Fintype α] [DecidableEq α]
-    (π : Equiv.Perm α) (x : α) :
-    let m := (Finset.univ.filter (fun y => π.SameCycle x y)).card
-    0 < m ∧
-    π^[m] x = x ∧
-    (∀ i j : ℕ, i < m → j < m → π^[i] x = π^[j] x → i = j) ∧
-    (∀ y, π.SameCycle x y ↔ ∃ i < m, π^[i] x = y) := by
-  intro m
-  have hmem0 : x ∈ Finset.univ.filter (fun y => π.SameCycle x y) := by
-    simp [Equiv.Perm.SameCycle.refl]
-  have hm_pos : 0 < m := Finset.card_pos.mpr ⟨x, hmem0⟩
-  have h_exists_pos : ∃ k : ℕ, 0 < k ∧ π^[k] x = x := by
-    have hcard : Fintype.card α < Fintype.card (Fin (Fintype.card α + 1)) := by simp
-    obtain ⟨i, j, hij, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt (fun t : Fin (Fintype.card α + 1) => π^[t.val] x) hcard
-    wlog hlt : i.val < j.val generalizing i j
-    · exact this j i hij.symm heq.symm (by omega)
-    refine ⟨j.val - i.val, by omega, ?_⟩
-    have h1 : π^[i.val] (π^[j.val - i.val] x) = π^[i.val] x := by
-      rw [← Function.iterate_add_apply, Nat.add_sub_cancel' hlt.le, heq]
-    exact (π.iterate_eq_pow i.val ▸ (π ^ i.val).injective) h1
-  let d := Nat.find h_exists_pos
-  have hd_pos : 0 < d := (Nat.find_spec h_exists_pos).1
-  have hd_eq : π^[d] x = x := (Nat.find_spec h_exists_pos).2
-  have hd_min : ∀ k, 0 < k → k < d → π^[k] x ≠ x := fun k hk hlt => by
-    intro heq; exact Nat.find_min h_exists_pos hlt ⟨hk, heq⟩
-  have hinj : ∀ i j : ℕ, i < d → j < d → π^[i] x = π^[j] x → i = j := by
-    intro i j hi hj heq
-    by_contra hne
-    wlog hlt : i < j generalizing i j
-    · exact this j i hj hi heq.symm (Ne.symm hne) (by omega)
-    have h1 : π^[i] (π^[j - i] x) = π^[i] x := by
-      rw [← Function.iterate_add_apply, Nat.add_sub_cancel' hlt.le, heq]
-    have h2 : π^[j - i] x = x := (π.iterate_eq_pow i ▸ (π ^ i).injective) h1
-    exact hd_min (j - i) (by omega) (by omega) h2
-  have hmod : ∀ t : ℕ, π^[t] x = π^[t % d] x := by
-    intro t
-    have hq : ∀ q : ℕ, π^[d * q] x = x := by
-      intro q
-      induction q with
-      | zero => simp
-      | succ q ih =>
-        rw [Nat.mul_succ, add_comm, Function.iterate_add_apply, ih, hd_eq]
-    conv_lhs => rw [← Nat.div_add_mod t d, add_comm, Function.iterate_add_apply, hq]
-  have hzpow : ∀ z : ℤ, ∃ i < d, (π ^ z) x = π^[i] x := by
-    intro z
-    refine ⟨(z % (d : ℤ)).toNat, ?_, ?_⟩
-    · have h0 : 0 ≤ z % (d : ℤ) := Int.emod_nonneg z (by omega)
-      have h1 : z % (d : ℤ) < (d : ℤ) := Int.emod_lt_of_pos z (by omega)
-      omega
-    · have hd_zpow : (π ^ (d : ℤ)) x = x := by
-        rw [zpow_natCast, Equiv.Perm.coe_pow]; exact hd_eq
-      have hq : ∀ q : ℤ, (π ^ ((d : ℤ) * q)) x = x := by
-        intro q
-        induction q using Int.induction_on with
-        | zero => simp
-        | succ n ih =>
-          have : (d : ℤ) * ((n : ℤ) + 1) = (d : ℤ) * n + d := by ring
-          rw [this, zpow_add, Equiv.Perm.mul_apply, hd_zpow, ih]
-        | pred n ih =>
-          have : (d : ℤ) * (-(n : ℤ) - 1) + d = (d : ℤ) * (-(n : ℤ)) := by ring
-          have hstep : (π ^ (d : ℤ)) ((π ^ ((d : ℤ) * (-(n : ℤ) - 1))) x) = x := by
-            rw [← Equiv.Perm.mul_apply, ← zpow_add, add_comm, this, ih]
-          exact (π ^ (d : ℤ)).injective (hstep.trans hd_zpow.symm)
-      have h0 : 0 ≤ z % (d : ℤ) := Int.emod_nonneg z (by omega)
-      have hdiv : z = (d : ℤ) * (z / d) + (z % d) := by rw [Int.emod_def]; ring
-      have hcast : ((z % (d : ℤ)).toNat : ℤ) = z % (d : ℤ) := Int.toNat_of_nonneg h0
-      have hcomm : (π ^ ((d : ℤ) * (z / d))) (π^[(z % (d : ℤ)).toNat] x) =
-          π^[(z % (d : ℤ)).toNat] ((π ^ ((d : ℤ) * (z / d))) x) := by
-        rw [← Equiv.Perm.coe_pow, ← zpow_natCast]
-        rw [← Equiv.Perm.mul_apply, ← Equiv.Perm.mul_apply, ← zpow_add, ← zpow_add, add_comm]
-      calc (π ^ z) x = (π ^ ((d : ℤ) * (z / d) + ((z % (d : ℤ)).toNat : ℤ))) x := by rw [hcast, ← hdiv]
-        _ = (π ^ ((d : ℤ) * (z / d))) (π^[(z % (d : ℤ)).toNat] x) := by
-            rw [zpow_add, Equiv.Perm.mul_apply, zpow_natCast, Equiv.Perm.coe_pow]
-        _ = π^[(z % (d : ℤ)).toNat] ((π ^ ((d : ℤ) * (z / d))) x) := hcomm
-        _ = π^[(z % (d : ℤ)).toNat] x := by rw [hq]
-  have hiff : ∀ y, π.SameCycle x y ↔ ∃ i < d, π^[i] x = y := by
-    intro y
-    constructor
-    · rintro ⟨z, rfl⟩
-      obtain ⟨i, hi, hzi⟩ := hzpow z
-      exact ⟨i, hi, hzi.symm⟩
-    · rintro ⟨i, _, rfl⟩
-      exact ⟨(i : ℤ), by rw [zpow_natCast, Equiv.Perm.coe_pow]⟩
-  have hfilt : Finset.univ.filter (fun y => π.SameCycle x y) =
-      (Finset.range d).image (fun i => π^[i] x) := by
-    ext y
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, Finset.mem_range]
-    exact hiff y
-  have hmd : m = d := by
-    change (Finset.univ.filter (fun y => π.SameCycle x y)).card = d
-    rw [hfilt, Finset.card_image_of_injOn, Finset.card_range]
-    intro i hi j hj heq
-    exact hinj i j (Finset.mem_range.mp hi) (Finset.mem_range.mp hj) heq
-  rw [hmd]
-  exact ⟨hd_pos, hd_eq, hinj, hiff⟩
+variable {α : Type*} [Fintype α]
 
-private lemma perm_iterate_mod {α : Type*} [Fintype α] [DecidableEq α]
-    (π : Equiv.Perm α) (x : α) (t : ℕ) :
-    let m := (Finset.univ.filter (fun y => π.SameCycle x y)).card
-    π^[t] x = π^[t % m] x := by
-  intro m
-  have ⟨hm_pos, hm_eq, _, _⟩ := perm_iterate_period π x
-  have hq : ∀ q : ℕ, π^[m * q] x = x := by
-    intro q
-    induction q with
+private lemma perm_isPeriodicPt (σ : Equiv.Perm α) (a : α) : a ∈ Function.periodicPts σ := by
+  obtain ⟨i, j, hij, heq⟩ := Finite.exists_ne_map_eq_of_infinite (fun k : ℕ => (σ^[k]) a)
+  wlog hlt : i < j generalizing i j
+  · exact this j i hij.symm heq.symm (lt_of_le_of_ne (not_lt.mp hlt) hij.symm)
+  refine ⟨j - i, Nat.sub_pos_of_lt hlt, ?_⟩
+  have h1 : (σ^[i]) ((σ^[j - i]) a) = (σ^[i]) a := by
+    rw [← Function.iterate_add_apply, Nat.add_sub_of_le hlt.le, heq]
+  exact (σ.injective.iterate i) h1
+
+private lemma perm_minimalPeriod_pos (σ : Equiv.Perm α) (a : α) :
+    0 < Function.minimalPeriod σ a :=
+  Function.minimalPeriod_pos_of_mem_periodicPts (perm_isPeriodicPt σ a)
+
+private lemma perm_zpow_eq_iterate_mod (σ : Equiv.Perm α) (a : α) (z : ℤ) :
+    (σ ^ z) a = (σ^[(z % (Function.minimalPeriod σ a : ℤ)).toNat]) a := by
+  set m := Function.minimalPeriod σ a
+  have hm : 0 < m := perm_minimalPeriod_pos σ a
+  have hmZ : (0 : ℤ) < m := by exact_mod_cast hm
+  have hper : ∀ k : ℤ, (σ ^ (k * (m : ℤ))) a = a := by
+    intro k
+    induction k using Int.induction_on with
     | zero => simp
-    | succ q ih =>
-      rw [Nat.mul_succ, add_comm, Function.iterate_add_apply, ih, hm_eq]
-  conv_lhs => rw [← Nat.div_add_mod t m, add_comm, Function.iterate_add_apply, hq]
+    | succ i ih =>
+      rw [add_mul, one_mul, zpow_add, Equiv.Perm.mul_apply, zpow_natCast,
+        Equiv.Perm.coe_pow, Function.iterate_minimalPeriod, ih]
+    | pred i ih =>
+      rw [sub_mul, one_mul, zpow_sub, Equiv.Perm.mul_apply, zpow_natCast]
+      have hinv : (σ ^ m)⁻¹ a = a := by
+        apply σ.injective.iterate m
+        change (σ ^ m) ((σ ^ m)⁻¹ a) = (σ^[m]) a
+        rw [Equiv.Perm.inv_def, Equiv.apply_symm_apply]
+        exact (Function.iterate_minimalPeriod (f := σ) (x := a)).symm
+      rw [hinv, ih]
+  have hdiv : z = (z % (m : ℤ)) + (z / (m : ℤ)) * (m : ℤ) := by
+    have := Int.mul_ediv_add_emod z (m : ℤ)
+    linarith
+  have hnn : 0 ≤ z % (m : ℤ) := Int.emod_nonneg z hmZ.ne'
+  conv_lhs => rw [hdiv, zpow_add, Equiv.Perm.mul_apply, hper]
+  rw [← Int.toNat_of_nonneg hnn, zpow_natCast, Equiv.Perm.coe_pow]
+  simp [max_eq_left hnn]
 
-private lemma perm_symm_eq_iterate {α : Type*} [Fintype α] [DecidableEq α]
-    (π : Equiv.Perm α) (x : α) :
-    let m := (Finset.univ.filter (fun y => π.SameCycle x y)).card
-    π.symm x = π^[m - 1] x := by
-  intro m
-  have ⟨hm_pos, hm_eq, _, _⟩ := perm_iterate_period π x
-  apply π.injective
-  rw [Equiv.apply_symm_apply, ← Function.iterate_succ_apply' π (m - 1) x,
-    show (m - 1).succ = m by omega, hm_eq]
+private lemma perm_sameCycle_iff_exists_lt (σ : Equiv.Perm α) (a e : α) :
+    σ.SameCycle a e ↔ ∃ i < Function.minimalPeriod σ a, (σ^[i]) a = e := by
+  set m := Function.minimalPeriod σ a
+  have hm : 0 < m := perm_minimalPeriod_pos σ a
+  have hmZ : (0 : ℤ) < m := by exact_mod_cast hm
+  constructor
+  · rintro ⟨z, rfl⟩
+    refine ⟨(z % (m : ℤ)).toNat, ?_, (perm_zpow_eq_iterate_mod σ a z).symm⟩
+    have hlt : z % (m : ℤ) < m := Int.emod_lt_of_pos z hmZ
+    have hnn : 0 ≤ z % (m : ℤ) := Int.emod_nonneg z hmZ.ne'
+    omega
+  · rintro ⟨i, _, rfl⟩
+    exact ⟨(i : ℤ), by rw [zpow_natCast, Equiv.Perm.coe_pow]⟩
 
-end BasicPerm
+private lemma perm_orbit_card_eq_minimalPeriod [DecidableEq α] (σ : Equiv.Perm α) (a : α) :
+    (Finset.univ.filter fun e => σ.SameCycle a e).card = Function.minimalPeriod σ a := by
+  set m := Function.minimalPeriod σ a
+  symm
+  rw [← Finset.card_fin m]
+  refine Finset.card_nbij (fun i : Fin m => (σ^[i.val]) a) ?_ ?_ ?_
+  · intro i _
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (perm_sameCycle_iff_exists_lt σ a _).mpr ⟨i.val, i.isLt, rfl⟩⟩
+  · intro i _ j _ hij
+    exact Fin.ext (Function.iterate_injOn_Iio_minimalPeriod i.isLt j.isLt hij)
+  · intro e he
+    obtain ⟨i, hi, rfl⟩ := (perm_sameCycle_iff_exists_lt σ a e).mp (Finset.mem_filter.mp he).2
+    exact ⟨⟨i, hi⟩, Finset.mem_univ _, rfl⟩
 
-section BasicMap
+private lemma perm_iterate_eq_iff_mod (σ : Equiv.Perm α) (a : α) (i j : ℕ) :
+    (σ^[i]) a = (σ^[j]) a ↔ i % Function.minimalPeriod σ a = j % Function.minimalPeriod σ a := by
+  set m := Function.minimalPeriod σ a
+  have hm : 0 < m := perm_minimalPeriod_pos σ a
+  have hmod : ∀ t : ℕ, (σ^[t]) a = (σ^[t % m]) a := by
+    intro t
+    have h := perm_zpow_eq_iterate_mod σ a (t : ℤ)
+    rw [zpow_natCast, Equiv.Perm.coe_pow] at h
+    have heq : ((t : ℤ) % (m : ℤ)).toNat = t % m := by
+      have : (t : ℤ) % (m : ℤ) = ((t % m : ℕ) : ℤ) := by omega
+      rw [this]; rfl
+    rwa [heq] at h
+  rw [hmod i, hmod j]
+  constructor
+  · intro heq
+    exact Function.iterate_injOn_Iio_minimalPeriod (Nat.mod_lt i hm) (Nat.mod_lt j hm) heq
+  · intro heq; rw [heq]
 
-variable {n : ℕ} {G : SimpleGraph (Fin n)}
+private lemma perm_inv_eq_iterate (σ : Equiv.Perm α) (a : α) :
+    σ⁻¹ a = (σ^[Function.minimalPeriod σ a - 1]) a := by
+  set m := Function.minimalPeriod σ a
+  have hm : 0 < m := perm_minimalPeriod_pos σ a
+  apply σ.injective
+  rw [Equiv.Perm.inv_def, Equiv.apply_symm_apply, ← Function.iterate_succ_apply' σ (m - 1) a,
+    Nat.succ_eq_add_one, Nat.sub_add_cancel hm, Function.iterate_minimalPeriod]
 
-private lemma faceSuccessor_apply (r : Equiv.Perm G.Dart) (d : G.Dart) :
-    faceSuccessor r d = r d.symm := rfl
+omit [Fintype α] in
+private lemma perm_sameCycle_inv (σ : Equiv.Perm α) (a : α) : σ.SameCycle a (σ⁻¹ a) :=
+  ⟨-1, by rw [zpow_neg_one]⟩
 
-private lemma r_fst (r : Equiv.Perm G.Dart)
-    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst) (d : G.Dart) :
-    (r d).fst = d.fst :=
-  ((hr d (r d)).mp ⟨1, by simp⟩).symm
+omit [Fintype α] in
+private lemma perm_sameCycle_inv_iterate (σ : Equiv.Perm α) (a : α) (t : ℕ) :
+    σ.SameCycle a (((σ⁻¹ : Equiv.Perm α)^[t]) a) := by
+  induction t with
+  | zero => exact Equiv.Perm.SameCycle.rfl
+  | succ t ih => rw [Function.iterate_succ_apply']; exact ih.trans (perm_sameCycle_inv σ _)
 
-private lemma r_symm_fst (r : Equiv.Perm G.Dart)
-    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst) (d : G.Dart) :
-    (r.symm d).fst = d.fst :=
-  ((hr d (r.symm d)).mp ⟨-1, by simp⟩).symm
+omit [Fintype α] in
+private lemma perm_minimalPeriod_inv (σ : Equiv.Perm α) (a : α) :
+    Function.minimalPeriod (σ⁻¹ : Equiv.Perm α) a = Function.minimalPeriod σ a := by
+  have hper : ∀ (τ : Equiv.Perm α),
+      Function.IsPeriodicPt (τ⁻¹ : Equiv.Perm α) (Function.minimalPeriod τ a) a := by
+    intro τ
+    set m := Function.minimalPeriod τ a
+    apply τ.injective.iterate m
+    have hcancel : ∀ k : ℕ, (τ^[k]) (((τ⁻¹ : Equiv.Perm α)^[k]) a) = a := by
+      intro k
+      induction k with
+      | zero => rfl
+      | succ k ih =>
+        rw [Function.iterate_succ_apply, Function.iterate_succ_apply', Equiv.Perm.inv_def,
+          Equiv.apply_symm_apply]
+        exact ih
+    rw [hcancel m]
+    exact (Function.iterate_minimalPeriod (f := τ) (x := a)).symm
+  have h1 : Function.minimalPeriod (σ⁻¹ : Equiv.Perm α) a ∣ Function.minimalPeriod σ a :=
+    Function.IsPeriodicPt.minimalPeriod_dvd (hper σ)
+  have h2 : Function.minimalPeriod σ a ∣ Function.minimalPeriod (σ⁻¹ : Equiv.Perm α) a := by
+    simpa using Function.IsPeriodicPt.minimalPeriod_dvd (hper σ⁻¹)
+  exact Nat.dvd_antisymm h1 h2
 
-private lemma faceSuccessor_fst (r : Equiv.Perm G.Dart)
-    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst) (d : G.Dart) :
-    (faceSuccessor r d).fst = d.snd := by
-  rw [faceSuccessor_apply, r_fst r hr]
-  rfl
+omit [Fintype α] in
+private lemma perm_iterate_pred_eq_inv (σ : Equiv.Perm α) (a : α) {k : ℕ} (hk : 1 ≤ k) :
+    (σ^[k - 1]) a = σ⁻¹ ((σ^[k]) a) := by
+  apply σ.injective
+  rw [Equiv.Perm.inv_def, Equiv.apply_symm_apply, ← Function.iterate_succ_apply' σ (k - 1) a,
+    Nat.succ_eq_add_one, Nat.sub_add_cancel hk]
 
-private lemma faceSuccessor_symm_apply (r : Equiv.Perm G.Dart) (d : G.Dart) :
-    (faceSuccessor r).symm d = (r.symm d).symm := rfl
+private lemma add_mod_eq_imp {k i x y : ℕ} (hx : x < k) (hy : y < k)
+    (h : (i + x) % k = (i + y) % k) : x = y := by
+  have h1 : (i + x) % k = (i % k + x) % k := (Nat.mod_add_mod i k x).symm
+  have h2 : (i + y) % k = (i % k + y) % k := (Nat.mod_add_mod i k y).symm
+  rw [h1, h2] at h
+  set r := i % k
+  have hr : r < k := Nat.mod_lt i (by omega)
+  by_cases hrx : r + x < k <;> by_cases hry : r + y < k
+  · rw [Nat.mod_eq_of_lt hrx, Nat.mod_eq_of_lt hry] at h; omega
+  · rw [Nat.mod_eq_of_lt hrx, Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at h; omega
+  · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt hry] at h; omega
+  · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega),
+        Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at h; omega
 
-private lemma faceSize_eq_card [Fintype G.Dart] (r : Equiv.Perm G.Dart) (d : G.Dart)
-    [DecidablePred ((faceSuccessor r).SameCycle d)] :
-    faceSize r d = (Finset.univ.filter (fun e => (faceSuccessor r).SameCycle d e)).card := by
-  unfold faceSize
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+end PermOrbit
 
-private lemma faceSize_of_sameCycle (r : Equiv.Perm G.Dart) {d e : G.Dart}
-    (h : (faceSuccessor r).SameCycle d e) : faceSize r d = faceSize r e := by
-  unfold faceSize
-  exact Nat.card_congr (Equiv.subtypeEquivRight (fun x =>
-    ⟨fun hx => h.symm.trans hx, fun hx => h.trans hx⟩))
+section Basics
 
-private lemma faceSize_faceSuccessor (r : Equiv.Perm G.Dart) (d : G.Dart) :
-    faceSize r (faceSuccessor r d) = faceSize r d :=
-  faceSize_of_sameCycle r (Equiv.Perm.SameCycle.symm ⟨1, by simp⟩)
+variable {n : ℕ} {G : SimpleGraph (Fin n)} [DecidableRel G.Adj]
 
-private lemma faceSize_r_of_symm (r : Equiv.Perm G.Dart) (d : G.Dart) :
-    faceSize r (r d) = faceSize r d.symm := by
-  have h : faceSuccessor r d.symm = r d := by simp [faceSuccessor_apply]
-  rw [← h, faceSize_faceSuccessor]
-
-private lemma card_darts_fst [DecidableRel G.Adj] (v : Fin n) :
-    (Finset.univ.filter (fun d : G.Dart => d.fst = v)).card = Nat.card (G.neighborSet v) := by
-  classical
-  rw [Nat.card_eq_fintype_card]
-  have e : {d : G.Dart // d.fst = v} ≃ G.neighborSet v :=
-    { toFun := fun d => ⟨d.1.snd, by rcases d with ⟨d, rfl⟩; exact d.adj⟩
-      invFun := fun w => ⟨⟨(v, w.1), w.2⟩, rfl⟩
-      left_inv := fun ⟨⟨⟨u, w⟩, h⟩, hu⟩ => by
-        subst hu; rfl
-      right_inv := fun ⟨w, hw⟩ => rfl }
-  rw [← Fintype.card_subtype]
-  exact Fintype.card_congr e
-
-private lemma r_cycle_card [DecidableRel G.Adj] (r : Equiv.Perm G.Dart)
-    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst) (d : G.Dart)
-    [DecidablePred (r.SameCycle d)] :
-    (Finset.univ.filter (fun e => r.SameCycle d e)).card = Nat.card (G.neighborSet d.fst) := by
-  rw [← card_darts_fst]
-  congr 1
-  ext e
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, hr, eq_comm]
-
-private lemma sum_face_contributions [DecidableRel G.Adj] (r : Equiv.Perm G.Dart) :
-    ∑ d, (faceSize r d : ℚ)⁻¹ = Nat.card (Quot (faceSuccessor r).SameCycle) := by
+private theorem sum_face_inv (r : Equiv.Perm G.Dart) :
+    ∑ d : G.Dart, (faceSize r d : ℚ)⁻¹ = Nat.card (Quot (faceSuccessor r).SameCycle) := by
   classical
   let p := faceSuccessor r
   let Q := Quotient (Equiv.Perm.SameCycle.setoid p)
   let q : G.Dart → Q := Quotient.mk _
-  let : Finite Q := Finite.of_surjective q Quotient.mk_surjective
-  let : Fintype Q := Fintype.ofFinite _
+  let _ : Finite Q := Finite.of_surjective q Quotient.mk_surjective
+  let _ : Fintype Q := Fintype.ofFinite _
   let fiber (a : Q) := Finset.univ.filter fun d => q d = a
   have size (d : G.Dart) : faceSize r d = (fiber (q d)).card := by
     unfold faceSize
@@ -244,3697 +211,3171 @@ private lemma sum_face_contributions [DecidableRel G.Adj] (r : Equiv.Perm G.Dart
     have hn : (fiber a).Nonempty := by
       obtain ⟨d, rfl⟩ := Quotient.mk_surjective a
       exact ⟨d, by simp [fiber, q]⟩
-    calc
-      _ = ∑ _d ∈ fiber a, ((fiber a).card : ℚ)⁻¹ := by
-        apply Finset.sum_congr rfl
-        intro d hd
-        rw [(Finset.mem_filter.mp hd).2]
+    calc ∑ d ∈ fiber a, ((fiber (q d)).card : ℚ)⁻¹
+        = ∑ _d ∈ fiber a, ((fiber a).card : ℚ)⁻¹ :=
+          Finset.sum_congr rfl fun d hd => by rw [(Finset.mem_filter.mp hd).2]
       _ = 1 := by
-        have hpos : (0 : ℚ) < (fiber a).card := by exact_mod_cast hn.card_pos
-        simp [nsmul_eq_mul, ne_of_gt hpos]
-  change ∑ a, (∑ d ∈ fiber a, ((fiber (q d)).card : ℚ)⁻¹) = (Nat.card Q : ℚ)
+          have hpos : (0 : ℚ) < (fiber a).card := by exact_mod_cast hn.card_pos
+          simp [nsmul_eq_mul, ne_of_gt hpos]
+  change ∑ a : Q, (∑ d ∈ fiber a, ((fiber (q d)).card : ℚ)⁻¹) = (Nat.card Q : ℚ)
   simp [one, Nat.card_eq_fintype_card]
 
-private lemma gaussBonnet (G : SimpleGraph (Fin n)) (r : Equiv.Perm G.Dart)
+private theorem gauss_bonnet (r : Equiv.Perm G.Dart)
     (he : n + Nat.card (Quot (faceSuccessor r).SameCycle) = Nat.card G.edgeSet + 2) :
-    ∑ v, curvature r v = 2 := by
+    ∑ v : Fin n, curvature r v = 2 := by
   classical
-  have hand : ∑ v, (Nat.card (G.neighborSet v) : ℚ) = 2 * (Nat.card G.edgeSet : ℚ) := by
+  have hand : ∑ v : Fin n, (Nat.card (G.neighborSet v) : ℚ) = 2 * (Nat.card G.edgeSet : ℚ) := by
     exact_mod_cast (by simpa only [Nat.card_eq_fintype_card, G.card_neighborSet_eq_degree,
       G.edgeFinset_card] using G.sum_degrees_eq_twice_card_edges :
-      ∑ v, Nat.card (G.neighborSet v) = 2 * Nat.card G.edgeSet)
+      ∑ v : Fin n, Nat.card (G.neighborSet v) = 2 * Nat.card G.edgeSet)
   have euler : (n : ℚ) + Nat.card (Quot (faceSuccessor r).SameCycle) =
       Nat.card G.edgeSet + (2 : ℚ) := by exact_mod_cast he
   simp only [curvature, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.sum_div,
     Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one,
-    Finset.sum_fiberwise, sum_face_contributions, hand]
+    Finset.sum_fiberwise, sum_face_inv, hand]
   linarith
 
-private lemma inv_faceSize_le_third (r : Equiv.Perm G.Dart)
-    (hf : ∀ d, 3 ≤ faceSize r d) (d : G.Dart) :
-    (faceSize r d : ℚ)⁻¹ ≤ 1 / 3 := by
-  have h3 : (3 : ℚ) ≤ faceSize r d := by exact_mod_cast hf d
-  rw [one_div]
-  exact inv_anti₀ (by norm_num) h3
-
-private lemma curvature_le_of_subset [DecidableRel G.Adj] (r : Equiv.Perm G.Dart)
-    (hf : ∀ d, 3 ≤ faceSize r d) (v : Fin n) (S : Finset G.Dart)
-    (hS : ∀ d ∈ S, d.fst = v) :
-    curvature r v ≤
-      1 - (Nat.card (G.neighborSet v) : ℚ) / 6 - (S.card : ℚ) / 3 +
-      ∑ d ∈ S, (faceSize r d : ℚ)⁻¹ := by
+private lemma darts_card_eq_deg (v : Fin n) :
+    (Finset.univ.filter fun d : G.Dart => d.fst = v).card = Nat.card (G.neighborSet v) := by
   classical
-  let D := Finset.univ.filter (fun d : G.Dart => d.fst = v)
-  have hSD : S ⊆ D := fun d hd => Finset.mem_filter.mpr ⟨Finset.mem_univ d, hS d hd⟩
-  have hDcard : D.card = Nat.card (G.neighborSet v) := card_darts_fst v
-  have hsplit : ∑ d ∈ D, (faceSize r d : ℚ)⁻¹ =
-      (∑ d ∈ S, (faceSize r d : ℚ)⁻¹) + ∑ d ∈ D \ S, (faceSize r d : ℚ)⁻¹ := by
-    rw [add_comm, Finset.sum_sdiff hSD]
-  have hrest : ∑ d ∈ D \ S, (faceSize r d : ℚ)⁻¹ ≤ ((D \ S).card : ℚ) / 3 := by
-    calc ∑ d ∈ D \ S, (faceSize r d : ℚ)⁻¹
-        ≤ ∑ _d ∈ D \ S, (1 / 3 : ℚ) := Finset.sum_le_sum (fun d _ => inv_faceSize_le_third r hf d)
-      _ = ((D \ S).card : ℚ) / 3 := by simp [nsmul_eq_mul, div_eq_mul_inv]
-  have hsdiff : ((D \ S).card : ℚ) = (Nat.card (G.neighborSet v) : ℚ) - (S.card : ℚ) := by
-    have hc : (D \ S).card + S.card = D.card := Finset.card_sdiff_add_card_eq_card hSD
-    have hq : ((D \ S).card : ℚ) + (S.card : ℚ) = (Nat.card (G.neighborSet v) : ℚ) := by
-      exact_mod_cast (hc.trans hDcard)
-    linarith
-  have hcurv : curvature r v = 1 - (Nat.card (G.neighborSet v) : ℚ) / 2 +
-      ∑ d ∈ D, (faceSize r d : ℚ)⁻¹ := by
-    unfold curvature
-    congr 1
-    apply Finset.sum_congr _ (fun _ _ => rfl)
-    ext x; simp [D]
-  linarith
+  rw [Nat.card_eq_fintype_card, G.card_neighborSet_eq_degree, ← G.card_neighborFinset_eq_degree]
+  refine Finset.card_nbij (fun d : G.Dart => d.snd) ?_ ?_ ?_
+  · intro d hd
+    have hf : d.fst = v := (Finset.mem_filter.mp hd).2
+    simp only [Finset.mem_coe, G.mem_neighborFinset, ← hf]
+    exact d.adj
+  · intro d₁ hd₁ d₂ hd₂ heq
+    have hf₁ : d₁.fst = v := (Finset.mem_filter.mp hd₁).2
+    have hf₂ : d₂.fst = v := (Finset.mem_filter.mp hd₂).2
+    exact SimpleGraph.Dart.ext _ _ (Prod.ext (hf₁.trans hf₂.symm) heq)
+  · intro w hw
+    have hadj : G.Adj v w := (G.mem_neighborFinset v w).mp hw
+    exact ⟨⟨(v, w), hadj⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩, rfl⟩
 
-private lemma deg_le_five (r : Equiv.Perm G.Dart)
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v) (v : Fin n) :
-    Nat.card (G.neighborSet v) ≤ 5 := by
-  classical
-  have hle := curvature_le_of_subset r hf v ∅ (by simp)
-  simp only [Finset.card_empty, Nat.cast_zero, zero_div, sub_zero, Finset.sum_empty, add_zero] at hle
-  have hpos := hk v
-  have hlt : (Nat.card (G.neighborSet v) : ℚ) < 6 := by linarith
-  have : Nat.card (G.neighborSet v) < 6 := by exact_mod_cast hlt
-  omega
+omit [DecidableRel G.Adj] in
+private lemma faceSize_congr (r : Equiv.Perm G.Dart) {d e : G.Dart}
+    (h : (faceSuccessor r).SameCycle d e) : faceSize r d = faceSize r e := by
+  unfold faceSize
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun x =>
+    ⟨fun hx => h.symm.trans hx, fun hx => h.trans hx⟩)
 
-private lemma darts_fst_eq_cycle_image [DecidableRel G.Adj] (r : Equiv.Perm G.Dart)
+omit [DecidableRel G.Adj] in
+@[simp] private lemma faceSuccessor_apply (r : Equiv.Perm G.Dart) (d : G.Dart) :
+    faceSuccessor r d = r d.symm := rfl
+
+omit [DecidableRel G.Adj] in
+private lemma faceSize_faceSuccessor (r : Equiv.Perm G.Dart) (d : G.Dart) :
+    faceSize r (faceSuccessor r d) = faceSize r d :=
+  (faceSize_congr r Equiv.Perm.SameCycle.rfl.apply_right).symm
+
+omit [DecidableRel G.Adj] in
+private lemma faceSize_rot_eq_symm (r : Equiv.Perm G.Dart) (d : G.Dart) :
+    faceSize r (r d) = faceSize r d.symm := by
+  have h : faceSuccessor r d.symm = r d := by change r d.symm.symm = r d; simp
+  rw [← h]
+  exact faceSize_faceSuccessor r d.symm
+
+omit [DecidableRel G.Adj] in
+private lemma rot_fst (r : Equiv.Perm G.Dart)
     (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst) (d : G.Dart) :
-    let m := Nat.card (G.neighborSet d.fst)
-    r^[m] d = d ∧
-    (∀ i j : ℕ, i < m → j < m → r^[i] d = r^[j] d → i = j) ∧
-    Finset.univ.filter (fun e : G.Dart => e.fst = d.fst) =
-      (Finset.range m).image (fun i => r^[i] d) := by
-  classical
-  intro m
-  have hm : (Finset.univ.filter (fun e => r.SameCycle d e)).card = m := r_cycle_card r hr d
-  have ⟨_, hper, hinj, hiff⟩ := perm_iterate_period r d
-  rw [hm] at hper hinj hiff
-  refine ⟨hper, hinj, ?_⟩
-  ext e
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, Finset.mem_range]
-  rw [← hiff e, hr d e, eq_comm]
+    (r d).fst = d.fst :=
+  ((hr d (r d)).mp Equiv.Perm.SameCycle.rfl.apply_right).symm
 
-private lemma curvature_eq_deg3 (r : Equiv.Perm G.Dart)
-    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst) (d : G.Dart)
-    (hdeg : Nat.card (G.neighborSet d.fst) = 3) :
-    r (r (r d)) = d ∧
-    d ≠ r d ∧ d ≠ r (r d) ∧ r d ≠ r (r d) ∧
-    curvature r d.fst = -1 / 2 + (faceSize r d : ℚ)⁻¹ +
-      (faceSize r (r d) : ℚ)⁻¹ + (faceSize r (r (r d)) : ℚ)⁻¹ := by
-  classical
-  have ⟨hper, hinj, hfilt⟩ := darts_fst_eq_cycle_image r hr d
-  rw [hdeg] at hper hinj hfilt
-  have h01 : d ≠ r d := fun h => by have := hinj 0 1 (by omega) (by omega) h; omega
-  have h02 : d ≠ r (r d) := fun h => by have := hinj 0 2 (by omega) (by omega) h; omega
-  have h12 : r d ≠ r (r d) := fun h => by have := hinj 1 2 (by omega) (by omega) h; omega
-  have hper' : r (r (r d)) = d := by simpa [Function.iterate_succ_apply'] using hper
-  refine ⟨hper', h01, h02, h12, ?_⟩
-  have hcurv : curvature r d.fst = 1 - (Nat.card (G.neighborSet d.fst) : ℚ) / 2 +
-      ∑ e ∈ Finset.univ.filter (fun e : G.Dart => e.fst = d.fst), (faceSize r e : ℚ)⁻¹ := by
-    unfold curvature; convert rfl using 2
-  rw [hcurv, hfilt, hdeg]
-  have hrange : (Finset.range 3).image (fun i => r^[i] d) = {d, r d, r (r d)} := by
-    ext x; simp [Finset.mem_range]
-    constructor
-    · rintro ⟨i, hi, rfl⟩
-      interval_cases i <;> simp [Function.iterate_succ_apply']
-    · rintro (rfl | rfl | rfl)
-      · exact ⟨0, by omega, rfl⟩
-      · exact ⟨1, by omega, rfl⟩
-      · exact ⟨2, by omega, rfl⟩
-  rw [hrange, Finset.sum_insert, Finset.sum_insert, Finset.sum_singleton]
-  · norm_num; ring
-  · simp [h12]
-  · simp [h01, h02]
+omit [DecidableRel G.Adj] in
+private lemma rot_inv_fst (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst) (d : G.Dart) :
+    (r⁻¹ d).fst = d.fst := by
+  have h := rot_fst r hr (r⁻¹ d)
+  simpa using h.symm
 
-private lemma curvature_eq_deg4 (r : Equiv.Perm G.Dart)
-    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst) (d : G.Dart)
-    (hdeg : Nat.card (G.neighborSet d.fst) = 4) :
-    r (r (r (r d))) = d ∧
-    ([d, r d, r (r d), r (r (r d))]).Nodup ∧
-    curvature r d.fst = -1 + (faceSize r d : ℚ)⁻¹ + (faceSize r (r d) : ℚ)⁻¹ +
-      (faceSize r (r (r d)) : ℚ)⁻¹ + (faceSize r (r (r (r d))) : ℚ)⁻¹ := by
-  classical
-  have ⟨hper, hinj, hfilt⟩ := darts_fst_eq_cycle_image r hr d
-  rw [hdeg] at hper hinj hfilt
-  have hne : ∀ i j : ℕ, i < 4 → j < 4 → i ≠ j → r^[i] d ≠ r^[j] d :=
-    fun i j hi hj hne heq => hne (hinj i j hi hj heq)
-  have h01 : d ≠ r d := hne 0 1 (by omega) (by omega) (by omega)
-  have h02 : d ≠ r (r d) := hne 0 2 (by omega) (by omega) (by omega)
-  have h03 : d ≠ r (r (r d)) := hne 0 3 (by omega) (by omega) (by omega)
-  have h12 : r d ≠ r (r d) := hne 1 2 (by omega) (by omega) (by omega)
-  have h13 : r d ≠ r (r (r d)) := hne 1 3 (by omega) (by omega) (by omega)
-  have h23 : r (r d) ≠ r (r (r d)) := hne 2 3 (by omega) (by omega) (by omega)
-  have hper' : r (r (r (r d))) = d := by simpa [Function.iterate_succ_apply'] using hper
-  refine ⟨hper', by simp [h01, h02, h03, h12, h13, h23], ?_⟩
-  have hcurv : curvature r d.fst = 1 - (Nat.card (G.neighborSet d.fst) : ℚ) / 2 +
-      ∑ e ∈ Finset.univ.filter (fun e : G.Dart => e.fst = d.fst), (faceSize r e : ℚ)⁻¹ := by
-    unfold curvature; convert rfl using 2
-  rw [hcurv, hfilt, hdeg]
-  have hrange : (Finset.range 4).image (fun i => r^[i] d) = {d, r d, r (r d), r (r (r d))} := by
-    ext x; simp [Finset.mem_range]
-    constructor
-    · rintro ⟨i, hi, rfl⟩
-      interval_cases i <;> simp [Function.iterate_succ_apply']
-    · rintro (rfl | rfl | rfl | rfl)
-      · exact ⟨0, by omega, rfl⟩
-      · exact ⟨1, by omega, rfl⟩
-      · exact ⟨2, by omega, rfl⟩
-      · exact ⟨3, by omega, rfl⟩
-  rw [hrange, Finset.sum_insert, Finset.sum_insert, Finset.sum_insert, Finset.sum_singleton]
-  · norm_num; ring
-  · simp [h23]
-  · simp [h12, h13]
-  · simp [h01, h02, h03]
-
-private lemma curvature_eq_deg5 (r : Equiv.Perm G.Dart)
-    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst) (d : G.Dart)
-    (hdeg : Nat.card (G.neighborSet d.fst) = 5) :
-    r (r (r (r (r d)))) = d ∧
-    ([d, r d, r (r d), r (r (r d)), r (r (r (r d)))]).Nodup ∧
-    curvature r d.fst = -3 / 2 + (faceSize r d : ℚ)⁻¹ + (faceSize r (r d) : ℚ)⁻¹ +
-      (faceSize r (r (r d)) : ℚ)⁻¹ + (faceSize r (r (r (r d))) : ℚ)⁻¹ +
-      (faceSize r (r (r (r (r d)))) : ℚ)⁻¹ := by
-  classical
-  have ⟨hper, hinj, hfilt⟩ := darts_fst_eq_cycle_image r hr d
-  rw [hdeg] at hper hinj hfilt
-  have hne : ∀ i j : ℕ, i < 5 → j < 5 → i ≠ j → r^[i] d ≠ r^[j] d :=
-    fun i j hi hj hne heq => hne (hinj i j hi hj heq)
-  have h01 : d ≠ r d := hne 0 1 (by omega) (by omega) (by omega)
-  have h02 : d ≠ r (r d) := hne 0 2 (by omega) (by omega) (by omega)
-  have h03 : d ≠ r (r (r d)) := hne 0 3 (by omega) (by omega) (by omega)
-  have h04 : d ≠ r (r (r (r d))) := hne 0 4 (by omega) (by omega) (by omega)
-  have h12 : r d ≠ r (r d) := hne 1 2 (by omega) (by omega) (by omega)
-  have h13 : r d ≠ r (r (r d)) := hne 1 3 (by omega) (by omega) (by omega)
-  have h14 : r d ≠ r (r (r (r d))) := hne 1 4 (by omega) (by omega) (by omega)
-  have h23 : r (r d) ≠ r (r (r d)) := hne 2 3 (by omega) (by omega) (by omega)
-  have h24 : r (r d) ≠ r (r (r (r d))) := hne 2 4 (by omega) (by omega) (by omega)
-  have h34 : r (r (r d)) ≠ r (r (r (r d))) := hne 3 4 (by omega) (by omega) (by omega)
-  have hper' : r (r (r (r (r d)))) = d := by simpa [Function.iterate_succ_apply'] using hper
-  refine ⟨hper', by simp [h01, h02, h03, h04, h12, h13, h14, h23, h24, h34], ?_⟩
-  have hcurv : curvature r d.fst = 1 - (Nat.card (G.neighborSet d.fst) : ℚ) / 2 +
-      ∑ e ∈ Finset.univ.filter (fun e : G.Dart => e.fst = d.fst), (faceSize r e : ℚ)⁻¹ := by
-    unfold curvature; convert rfl using 2
-  rw [hcurv, hfilt, hdeg]
-  have hrange : (Finset.range 5).image (fun i => r^[i] d) =
-      {d, r d, r (r d), r (r (r d)), r (r (r (r d)))} := by
-    ext x; simp [Finset.mem_range]
-    constructor
-    · rintro ⟨i, hi, rfl⟩
-      interval_cases i <;> simp [Function.iterate_succ_apply']
-    · rintro (rfl | rfl | rfl | rfl | rfl)
-      · exact ⟨0, by omega, rfl⟩
-      · exact ⟨1, by omega, rfl⟩
-      · exact ⟨2, by omega, rfl⟩
-      · exact ⟨3, by omega, rfl⟩
-      · exact ⟨4, by omega, rfl⟩
-  rw [hrange, Finset.sum_insert, Finset.sum_insert, Finset.sum_insert, Finset.sum_insert,
-    Finset.sum_singleton]
-  · norm_num; ring
-  · simp [h34]
-  · simp [h23, h24]
-  · simp [h12, h13, h14]
-  · simp [h01, h02, h03, h04]
-
-private lemma no_deg5_with_two_fours (r : Equiv.Perm G.Dart)
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v) (v : Fin n)
-    (d1 d2 : G.Dart) (h1 : d1.fst = v) (h2 : d2.fst = v) (hne : d1 ≠ d2)
-    (hs1 : faceSize r d1 = 4) (hs2 : faceSize r d2 = 4) :
-    Nat.card (G.neighborSet v) ≤ 4 := by
-  classical
-  have hle := curvature_le_of_subset r hf v {d1, d2} (by
-    intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl <;> assumption)
-  rw [Finset.card_pair hne, Finset.sum_pair hne, hs1, hs2] at hle
-  have hpos := hk v
-  have hlt : (Nat.card (G.neighborSet v) : ℚ) < 5 := by linarith
-  have : Nat.card (G.neighborSet v) < 5 := by exact_mod_cast hlt
-  omega
-
-private lemma no_four_fours (r : Equiv.Perm G.Dart)
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v) (v : Fin n)
-    (S : Finset G.Dart) (hcard : S.card = 4) (hfst : ∀ d ∈ S, d.fst = v)
-    (hsize : ∀ d ∈ S, faceSize r d = 4) : False := by
-  classical
-  have hle := curvature_le_of_subset r hf v S hfst
-  have hsum : ∑ d ∈ S, (faceSize r d : ℚ)⁻¹ = 1 := by
-    calc ∑ d ∈ S, (faceSize r d : ℚ)⁻¹
-        = ∑ _d ∈ S, (4 : ℚ)⁻¹ := Finset.sum_congr rfl (fun d hd => by rw [hsize d hd]; norm_num)
-      _ = 1 := by rw [Finset.sum_const, hcard]; norm_num
-  have hdeg : 4 ≤ Nat.card (G.neighborSet v) := by
-    rw [← card_darts_fst, ← hcard]
-    exact Finset.card_le_card (fun d hd => Finset.mem_filter.mpr ⟨Finset.mem_univ d, hfst d hd⟩)
-  have hdegq : (4 : ℚ) ≤ Nat.card (G.neighborSet v) := by exact_mod_cast hdeg
-  rw [hcard, hsum] at hle
-  have hpos := hk v
-  linarith
-
-private lemma no_deg5_with_six (r : Equiv.Perm G.Dart)
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v) (v : Fin n)
-    (d : G.Dart) (h1 : d.fst = v) (hs : faceSize r d = 6) :
-    Nat.card (G.neighborSet v) ≤ 4 := by
-  classical
-  have hle := curvature_le_of_subset r hf v {d} (by simp [h1])
-  rw [Finset.card_singleton, Finset.sum_singleton, hs] at hle
-  have hpos := hk v
-  have hlt : (Nat.card (G.neighborSet v) : ℚ) < 5 := by linarith
-  have : Nat.card (G.neighborSet v) < 5 := by exact_mod_cast hlt
-  omega
-
-private lemma no_two_fours_and_six (r : Equiv.Perm G.Dart)
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v) (v : Fin n)
-    (d1 d2 d3 : G.Dart) (h1 : d1.fst = v) (h2 : d2.fst = v) (h3 : d3.fst = v)
-    (h12 : d1 ≠ d2) (h13 : d1 ≠ d3) (h23 : d2 ≠ d3)
-    (hs1 : faceSize r d1 = 4) (hs2 : faceSize r d2 = 4) (hs3 : faceSize r d3 = 6) :
-    Nat.card (G.neighborSet v) ≤ 3 := by
-  classical
-  let S : Finset G.Dart := {d1, d2, d3}
-  have hcard : S.card = 3 := by
-    rw [Finset.card_insert_of_notMem, Finset.card_pair h23]
-    simp [h12, h13]
-  have hle := curvature_le_of_subset r hf v S (by
-    intro x hx; simp only [S, Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl | rfl <;> assumption)
-  have hsum : ∑ d ∈ S, (faceSize r d : ℚ)⁻¹ = 2 / 3 := by
-    simp only [S]
-    rw [Finset.sum_insert, Finset.sum_pair h23, hs1, hs2, hs3]
-    · norm_num
-    · simp [h12, h13]
-  rw [hcard, hsum] at hle
-  have hpos := hk v
-  have hlt : (Nat.card (G.neighborSet v) : ℚ) < 4 := by linarith
-  have : Nat.card (G.neighborSet v) < 4 := by exact_mod_cast hlt
-  omega
-
-private lemma face_eq_of_unique_large {r : Equiv.Perm G.Dart} {k : ℕ} {d1 d2 : G.Dart}
-    (hcyc : (faceSuccessor r).SameCycle d1 d2)
-    (hsz1 : faceSize r d1 = 3)
-    (hl2 : k ≤ faceSize r d2.symm)
-    (hsmall1 : faceSize r (faceSuccessor r d1).symm < k)
-    (hsmall2 : faceSize r (faceSuccessor r (faceSuccessor r d1)).symm < k) :
-    d1 = d2 := by
-  classical
-  have hcard : (Finset.univ.filter (fun e => (faceSuccessor r).SameCycle d1 e)).card = 3 := by
-    rw [← faceSize_eq_card]; exact hsz1
-  have ⟨_, _, _, hiff⟩ := perm_iterate_period (faceSuccessor r) d1
-  rw [hcard] at hiff
-  obtain ⟨i, hi, rfl⟩ := (hiff d2).mp hcyc
-  interval_cases i
-  · rfl
-  · exfalso; simp only [Function.iterate_one] at hl2; omega
-  · exfalso; simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq] at hl2; omega
-
-private lemma dart_ext {x y : G.Dart} (h1 : x.fst = y.fst) (h2 : x.snd = y.snd) : x = y := by
-  rcases x with ⟨⟨x1, x2⟩, hx⟩
-  rcases y with ⟨⟨y1, y2⟩, hy⟩
-  dsimp at h1 h2
-  subst h1; subst h2; rfl
-
-private lemma face_iter_eq_self (r : Equiv.Perm G.Dart) (x : G.Dart) :
-    (faceSuccessor r)^[faceSize r x] x = x := by
-  classical
-  have ⟨_, hper, _, _⟩ := perm_iterate_period (faceSuccessor r) x
-  rw [← faceSize_eq_card] at hper
-  exact hper
-
-private lemma face_period_three (r : Equiv.Perm G.Dart) {x : G.Dart} (h : faceSize r x = 3) :
-    faceSuccessor r (faceSuccessor r (faceSuccessor r x)) = x ∧
-    faceSuccessor r (faceSuccessor r x) = (r.symm x).symm := by
-  have hper := face_iter_eq_self r x
-  rw [h] at hper
-  have h3 : faceSuccessor r (faceSuccessor r (faceSuccessor r x)) = x := by
-    simpa [Function.iterate_succ_apply'] using hper
-  refine ⟨h3, ?_⟩
-  apply (faceSuccessor r).injective
-  rw [h3, faceSuccessor_apply, SimpleGraph.Dart.symm_symm, Equiv.apply_symm_apply]
-
-private lemma face_period_four (r : Equiv.Perm G.Dart) {x : G.Dart} (h : faceSize r x = 4) :
-    faceSuccessor r (faceSuccessor r (faceSuccessor r (faceSuccessor r x))) = x ∧
-    faceSuccessor r (faceSuccessor r (faceSuccessor r x)) = (r.symm x).symm := by
-  have hper := face_iter_eq_self r x
-  rw [h] at hper
-  have h4 : faceSuccessor r (faceSuccessor r (faceSuccessor r (faceSuccessor r x))) = x := by
-    simpa [Function.iterate_succ_apply'] using hper
-  refine ⟨h4, ?_⟩
-  apply (faceSuccessor r).injective
-  rw [h4, faceSuccessor_apply, SimpleGraph.Dart.symm_symm, Equiv.apply_symm_apply]
-
-end BasicMap
-
-section GiantFace
-
-variable {n : ℕ} {G : SimpleGraph (Fin n)} {r : Equiv.Perm G.Dart} {a : G.Dart} {k : ℕ}
-
-private def dartF (r : Equiv.Perm G.Dart) (a : G.Dart) (k : ℕ) (i : ZMod k) : G.Dart :=
-  (faceSuccessor r)^[i.val] a
-
-private def vertF (r : Equiv.Perm G.Dart) (a : G.Dart) (k : ℕ) (i : ZMod k) : Fin n :=
-  (dartF r a k i).fst
-
-private noncomputable def sideSize (r : Equiv.Perm G.Dart) (a : G.Dart) (k : ℕ) (i : ZMod k) : ℕ :=
-  faceSize r (dartF r a k i).symm
-
-private def outDart (r : Equiv.Perm G.Dart) (a : G.Dart) (k : ℕ) (i : ZMod k) : G.Dart :=
-  r (dartF r a k i)
-
-private def midDart (r : Equiv.Perm G.Dart) (a : G.Dart) (k : ℕ) (i : ZMod k) : G.Dart :=
-  r (r (dartF r a k i))
-
-private lemma dartF_succ (hka : faceSize r a = k) (hk0 : 0 < k) (i : ZMod k) :
-    faceSuccessor r (dartF r a k i) = dartF r a k (i + 1) := by
-  classical
-  have : NeZero k := ⟨by omega⟩
-  have hcard : (Finset.univ.filter (fun e => (faceSuccessor r).SameCycle a e)).card = k := by
-    rw [← faceSize_eq_card]; exact hka
-  unfold dartF
-  rw [← Function.iterate_succ_apply' (faceSuccessor r) i.val a]
-  have hmod := perm_iterate_mod (faceSuccessor r) a (i.val + 1)
-  rw [hcard] at hmod
-  rw [hmod]
-  congr 1
-  rw [ZMod.val_add, ZMod.val_one_eq_one_mod, Nat.add_mod_mod]
-
-private lemma dartF_pred (hka : faceSize r a = k) (hk0 : 0 < k) (i : ZMod k) :
-    (faceSuccessor r).symm (dartF r a k i) = dartF r a k (i - 1) := by
-  apply (faceSuccessor r).injective
-  rw [Equiv.apply_symm_apply, dartF_succ hka hk0 (i - 1), sub_add_cancel]
-
-private lemma dartF_inj (hka : faceSize r a = k) (hk0 : 0 < k) :
-    Function.Injective (dartF r a k) := by
-  classical
-  have : NeZero k := ⟨by omega⟩
-  have hcard : (Finset.univ.filter (fun e => (faceSuccessor r).SameCycle a e)).card = k := by
-    rw [← faceSize_eq_card]; exact hka
-  have ⟨_, _, hinj, _⟩ := perm_iterate_period (faceSuccessor r) a
-  rw [hcard] at hinj
-  intro i j hij
-  have hv : i.val = j.val := hinj i.val j.val i.val_lt j.val_lt hij
-  exact ZMod.val_injective k hv
-
-private lemma dartF_sameCycle (i : ZMod k) :
-    (faceSuccessor r).SameCycle a (dartF r a k i) := by
-  refine ⟨(i.val : ℤ), ?_⟩
-  rw [zpow_natCast, Equiv.Perm.coe_pow]
+omit [DecidableRel G.Adj] in
+private lemma faceSuccessor_fst (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst) (d : G.Dart) :
+    (faceSuccessor r d).fst = d.snd := by
+  change (r d.symm).fst = d.snd
+  rw [rot_fst r hr d.symm]
   rfl
 
-private lemma faceSize_dartF (hka : faceSize r a = k) (i : ZMod k) :
-    faceSize r (dartF r a k i) = k := by
-  rw [← faceSize_of_sameCycle r (dartF_sameCycle i), hka]
+omit [DecidableRel G.Adj] in
+private lemma faceSuccessor_inv_eq (r : Equiv.Perm G.Dart) (d : G.Dart) :
+    ((faceSuccessor r)⁻¹ d) = (r⁻¹ d).symm := by
+  apply (faceSuccessor r).injective
+  rw [Equiv.Perm.inv_def, Equiv.apply_symm_apply]
+  change d = r (r⁻¹ d).symm.symm
+  simp
 
-private lemma dartF_snd (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hka : faceSize r a = k) (hk0 : 0 < k) (i : ZMod k) :
-    (dartF r a k i).snd = vertF r a k (i + 1) := by
-  rw [vertF, ← dartF_succ hka hk0 i, faceSuccessor_fst r hr]
-
-private lemma r_dartF_pred_symm (hka : faceSize r a = k) (hk0 : 0 < k) (i : ZMod k) :
-    r (dartF r a k (i - 1)).symm = dartF r a k i := by
-  have h := dartF_succ hka hk0 (i - 1)
-  rw [sub_add_cancel, faceSuccessor_apply] at h
-  exact h
-
-private lemma vertF_inj (_hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) :
-    Function.Injective (vertF r a k) := by
+private lemma faceSize_eq_minimalPeriod (r : Equiv.Perm G.Dart) (d : G.Dart) :
+    faceSize r d = Function.minimalPeriod (faceSuccessor r) d := by
   classical
-  intro i j hij
+  unfold faceSize
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, perm_orbit_card_eq_minimalPeriod]
+
+private lemma rot_minimalPeriod_eq_deg (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst) (d : G.Dart) :
+    Function.minimalPeriod r d = Nat.card (G.neighborSet d.fst) := by
+  classical
+  rw [← perm_orbit_card_eq_minimalPeriod, ← darts_card_eq_deg]
+  congr 1; ext e
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, hr, eq_comm]
+
+private lemma rot_ne_self (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
+    (hdeg : ∀ v, 3 ≤ Nat.card (G.neighborSet v)) (d : G.Dart) :
+    r d ≠ d := by
+  intro h
+  have h1 : Function.minimalPeriod r d = 1 := Function.minimalPeriod_eq_one_iff_isFixedPt.mpr h
+  have h2 := rot_minimalPeriod_eq_deg r hr d
+  have h3 := hdeg d.fst
+  omega
+
+private lemma rot_sq_ne_self (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
+    (hdeg : ∀ v, 3 ≤ Nat.card (G.neighborSet v)) (d : G.Dart) :
+    r (r d) ≠ d := by
+  intro h
+  have hper : Function.IsPeriodicPt r 2 d := h
+  have hdvd : Function.minimalPeriod r d ∣ 2 := Function.IsPeriodicPt.minimalPeriod_dvd hper
+  have hle : Function.minimalPeriod r d ≤ 2 := Nat.le_of_dvd (by omega) hdvd
+  have h2 := rot_minimalPeriod_eq_deg r hr d
+  have h3 := hdeg d.fst
+  omega
+
+private lemma rot_ne_inv (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
+    (hdeg : ∀ v, 3 ≤ Nat.card (G.neighborSet v)) (d : G.Dart) :
+    r d ≠ r⁻¹ d := by
+  intro h
+  apply rot_sq_ne_self r hr hdeg d
+  have := congrArg r h
+  simpa using this
+
+private lemma darts_at_eq_orbit (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst) (d : G.Dart) :
+    (Finset.univ.filter fun e : G.Dart => e.fst = d.fst) =
+      (Finset.range (Nat.card (G.neighborSet d.fst))).image (fun i => (r^[i]) d) := by
+  classical
+  have hm := rot_minimalPeriod_eq_deg r hr d
+  ext e
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, Finset.mem_range]
+  rw [eq_comm, ← hr d e, perm_sameCycle_iff_exists_lt, hm]
+
+private lemma curvature_eq_orbit_sum (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst) (d : G.Dart) :
+    curvature r d.fst = 1 - (Nat.card (G.neighborSet d.fst) : ℚ) / 2 +
+      ∑ i ∈ Finset.range (Nat.card (G.neighborSet d.fst)),
+        (faceSize r ((r^[i]) d) : ℚ)⁻¹ := by
+  classical
+  unfold curvature
+  congr 1
+  rw [← Finset.sum_image (f := fun e : G.Dart => (faceSize r e : ℚ)⁻¹) (g := fun i => (r^[i]) d)]
+  · refine Finset.sum_congr ?_ (fun _ _ => rfl)
+    ext e
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, Finset.mem_range]
+    rw [eq_comm, ← hr d e, perm_sameCycle_iff_exists_lt, rot_minimalPeriod_eq_deg r hr d]
+  · intro i hi j hj hij
+    have hm := rot_minimalPeriod_eq_deg r hr d
+    rw [Finset.mem_coe, Finset.mem_range, ← hm] at hi hj
+    exact Function.iterate_injOn_Iio_minimalPeriod hi hj hij
+
+private lemma deg_le_five (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
+    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
+    (d : G.Dart) : Nat.card (G.neighborSet d.fst) ≤ 5 := by
+  set deg := Nat.card (G.neighborSet d.fst)
+  have hcurv := hk d.fst
+  rw [curvature_eq_orbit_sum r hr d] at hcurv
+  have hsum : ∑ i ∈ Finset.range deg, (faceSize r ((r^[i]) d) : ℚ)⁻¹ ≤ (deg : ℚ) / 3 := by
+    calc ∑ i ∈ Finset.range deg, (faceSize r ((r^[i]) d) : ℚ)⁻¹
+        ≤ ∑ _i ∈ Finset.range deg, (3 : ℚ)⁻¹ := by
+          refine Finset.sum_le_sum fun i _ => ?_
+          have h3 : (3 : ℚ) ≤ faceSize r ((r^[i]) d) := by exact_mod_cast hf _
+          exact inv_anti₀ (by norm_num) h3
+      _ = (deg : ℚ) / 3 := by simp [div_eq_mul_inv]
+  have hdegQ : (deg : ℚ) < 6 := by linarith
+  exact_mod_cast (show (deg : ℚ) < 6 from hdegQ) |> fun h => Nat.lt_succ_iff.mp (by exact_mod_cast h)
+
+end Basics
+
+section LargeFaceClass
+
+variable {n : ℕ} {G : SimpleGraph (Fin n)} [DecidableRel G.Adj]
+
+/-- On any face of size `m ≥ 42`, every incident vertex has degree 3 or 4, all other
+incident faces have size `≤ 6`, and `curvature r d.fst ≥ 1 / m`. -/
+private lemma large_face_vert_class (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
+    (hdeg : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
+    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
+    (d : G.Dart) (hm : 42 ≤ faceSize r d) :
+    (∀ e : G.Dart, e.fst = d.fst → e ≠ d → faceSize r e ≤ 6) ∧
+    (1 / (faceSize r d : ℚ) ≤ curvature r d.fst) ∧
+    (1 / (faceSize r d : ℚ) + 1 / 30 ≤ curvature r d.fst ∨
+      (Nat.card (G.neighborSet d.fst) = 3 ∧
+        ((faceSize r (r d) = 3 ∧ faceSize r (r (r d)) = 6) ∨
+         (faceSize r (r d) = 6 ∧ faceSize r (r (r d)) = 3) ∨
+         (faceSize r (r d) = 4 ∧ faceSize r (r (r d)) = 4))) ∨
+      (Nat.card (G.neighborSet d.fst) = 4 ∧
+        faceSize r (r d) = 3 ∧ faceSize r (r (r d)) = 3 ∧ faceSize r (r (r (r d))) = 3)) := by
+  set deg := Nat.card (G.neighborSet d.fst) with hdeg_def
+  set m := faceSize r d with hm_def
+  have hmQ : (42 : ℚ) ≤ m := by exact_mod_cast hm
+  have hm_inv : (m : ℚ)⁻¹ ≤ 1 / 42 := by
+    rw [one_div]; exact inv_anti₀ (by norm_num) hmQ
+  have hdeg_ge : 3 ≤ deg := hdeg d.fst
+  have hdeg_le : deg ≤ 5 := deg_le_five r hr hf hk d
+  have hcurv_eq := curvature_eq_orbit_sum r hr d
+  rw [← hdeg_def] at hcurv_eq
+  have hcurv_pos := hk d.fst
+  -- First rule out deg = 5
+  have hdeg_ne5 : deg ≠ 5 := by
+    intro h5
+    rw [h5] at hcurv_eq
+    have hsum : ∑ i ∈ Finset.range 5, (faceSize r ((r^[i]) d) : ℚ)⁻¹ ≤ (m : ℚ)⁻¹ + 4 / 3 := by
+      simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+        Function.iterate_zero, id_eq, Function.iterate_one]
+      have h1 : (faceSize r (r d) : ℚ)⁻¹ ≤ 1 / 3 := by
+        rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+      have h2 : (faceSize r ((r^[2]) d) : ℚ)⁻¹ ≤ 1 / 3 := by
+        rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+      have h3 : (faceSize r ((r^[3]) d) : ℚ)⁻¹ ≤ 1 / 3 := by
+        rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+      have h4 : (faceSize r ((r^[4]) d) : ℚ)⁻¹ ≤ 1 / 3 := by
+        rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+      linarith
+    linarith
+  have hdeg_cases : deg = 3 ∨ deg = 4 := by omega
+  rcases hdeg_cases with h3 | h4
+  · -- Degree 3
+    set f1 := faceSize r (r d) with hf1_def
+    set f2 := faceSize r (r (r d)) with hf2_def
+    have hc : curvature r d.fst = -1 / 2 + (m : ℚ)⁻¹ + (f1 : ℚ)⁻¹ + (f2 : ℚ)⁻¹ := by
+      rw [hcurv_eq, h3]
+      simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+        Function.iterate_zero, id_eq, Function.iterate_succ_apply',
+        ← hm_def, ← hf2_def]
+      ring
+    have hf1 : 3 ≤ f1 := hf _
+    have hf2 : 3 ≤ f2 := hf _
+    have h12 : (1 : ℚ) / 2 - 1 / 42 < (f1 : ℚ)⁻¹ + (f2 : ℚ)⁻¹ := by linarith
+    have hf1_le6 : f1 ≤ 6 := by
+      by_contra! h7
+      have h7q : (7 : ℚ) ≤ f1 := by exact_mod_cast h7
+      have hf1i : (f1 : ℚ)⁻¹ ≤ 1 / 7 := by rw [one_div]; exact inv_anti₀ (by norm_num) h7q
+      have hf2i : (f2 : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf2)
+      linarith
+    have hf2_le6 : f2 ≤ 6 := by
+      by_contra! h7
+      have h7q : (7 : ℚ) ≤ f2 := by exact_mod_cast h7
+      have hf2i : (f2 : ℚ)⁻¹ ≤ 1 / 7 := by rw [one_div]; exact inv_anti₀ (by norm_num) h7q
+      have hf1i : (f1 : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf1)
+      linarith
+    have hother : ∀ e : G.Dart, e.fst = d.fst → e ≠ d → faceSize r e ≤ 6 := by
+      intro e he hne
+      have hmem : e ∈ Finset.univ.filter (fun x : G.Dart => x.fst = d.fst) :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, he⟩
+      rw [darts_at_eq_orbit r hr d, ← hdeg_def, h3] at hmem
+      simp only [Finset.mem_image, Finset.mem_range] at hmem
+      obtain ⟨i, hi, rfl⟩ := hmem
+      interval_cases i
+      · exact absurd rfl hne
+      · simpa using hf1_le6
+      · simpa [Function.iterate_succ_apply'] using hf2_le6
+    -- Exhaustively check f1, f2 in {3, 4, 5, 6}
+    have hcases : (1 / 2 + 1 / 30 ≤ (f1 : ℚ)⁻¹ + (f2 : ℚ)⁻¹) ∨
+        ((f1 = 3 ∧ f2 = 6) ∨ (f1 = 6 ∧ f2 = 3) ∨ (f1 = 4 ∧ f2 = 4)) := by
+      interval_cases f1 <;> interval_cases f2 <;> (try norm_num at h12) <;> norm_num
+    refine ⟨hother, ?_, ?_⟩
+    · rcases hcases with hbig | (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩)
+      · rw [one_div]; linarith
+      · rw [one_div, hc, h1, h2]; linarith
+      · rw [one_div, hc, h1, h2]; linarith
+      · rw [one_div, hc, h1, h2]; linarith
+    · rcases hcases with hbig | hflat
+      · left; rw [one_div]; linarith
+      · right; left; exact ⟨h3, hflat⟩
+  · -- Degree 4
+    set f1 := faceSize r (r d) with hf1_def
+    set f2 := faceSize r (r (r d)) with hf2_def
+    set f3 := faceSize r (r (r (r d))) with hf3_def
+    have hc : curvature r d.fst = -1 + (m : ℚ)⁻¹ + (f1 : ℚ)⁻¹ + (f2 : ℚ)⁻¹ + (f3 : ℚ)⁻¹ := by
+      rw [hcurv_eq, h4]
+      simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+        Function.iterate_zero, id_eq, Function.iterate_succ_apply',
+        ← hm_def, ← hf2_def, ← hf3_def]
+      ring
+    have hf1 : 3 ≤ f1 := hf _
+    have hf2 : 3 ≤ f2 := hf _
+    have hf3 : 3 ≤ f3 := hf _
+    have hf1i : (f1 : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf1)
+    have hf2i : (f2 : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf2)
+    have hf3i : (f3 : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf3)
+    have h1_eq3 : f1 = 3 := by
+      by_contra hne
+      have hge4 : (4 : ℚ) ≤ f1 := by exact_mod_cast (show 4 ≤ f1 by omega)
+      have : (f1 : ℚ)⁻¹ ≤ 1 / 4 := by rw [one_div]; exact inv_anti₀ (by norm_num) hge4
+      linarith
+    have h2_eq3 : f2 = 3 := by
+      by_contra hne
+      have hge4 : (4 : ℚ) ≤ f2 := by exact_mod_cast (show 4 ≤ f2 by omega)
+      have : (f2 : ℚ)⁻¹ ≤ 1 / 4 := by rw [one_div]; exact inv_anti₀ (by norm_num) hge4
+      linarith
+    have h3_eq3 : f3 = 3 := by
+      by_contra hne
+      have hge4 : (4 : ℚ) ≤ f3 := by exact_mod_cast (show 4 ≤ f3 by omega)
+      have : (f3 : ℚ)⁻¹ ≤ 1 / 4 := by rw [one_div]; exact inv_anti₀ (by norm_num) hge4
+      linarith
+    have hother : ∀ e : G.Dart, e.fst = d.fst → e ≠ d → faceSize r e ≤ 6 := by
+      intro e he hne
+      have hmem : e ∈ Finset.univ.filter (fun x : G.Dart => x.fst = d.fst) :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, he⟩
+      rw [darts_at_eq_orbit r hr d, ← hdeg_def, h4] at hmem
+      simp only [Finset.mem_image, Finset.mem_range] at hmem
+      obtain ⟨i, hi, rfl⟩ := hmem
+      interval_cases i
+      · exact absurd rfl hne
+      · show f1 ≤ 6; omega
+      · show f2 ≤ 6; omega
+      · show f3 ≤ 6; omega
+    refine ⟨hother, ?_, Or.inr (Or.inr ⟨h4, h1_eq3, h2_eq3, h3_eq3⟩)⟩
+    rw [one_div, hc, h1_eq3, h2_eq3, h3_eq3]; linarith
+
+private lemma large_face_fst_inj (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
+    (hdeg : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
+    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
+    {a d₁ d₂ : G.Dart} (hm : 42 ≤ faceSize r a)
+    (h1 : (faceSuccessor r).SameCycle a d₁) (h2 : (faceSuccessor r).SameCycle a d₂)
+    (heq : d₁.fst = d₂.fst) : d₁ = d₂ := by
   by_contra hne
-  have hdne : dartF r a k i ≠ dartF r a k j := fun h => hne (dartF_inj hka (by omega) h)
-  have hle := curvature_le_of_subset r hf (vertF r a k i) {dartF r a k i, dartF r a k j} (by
-    intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl
-    · rfl
-    · exact hij.symm)
-  rw [Finset.card_pair hdne, Finset.sum_pair hdne, faceSize_dartF hka i, faceSize_dartF hka j] at hle
-  have hdeg : (3 : ℚ) ≤ Nat.card (G.neighborSet (vertF r a k i)) := by
-    exact_mod_cast hmin (vertF r a k i)
-  have hkq : (42 : ℚ) ≤ k := by exact_mod_cast hk42
-  have hinv : (k : ℚ)⁻¹ ≤ 1 / 42 := by
-    rw [one_div]; exact inv_anti₀ (by norm_num) hkq
-  have hpos := hk (vertF r a k i)
-  linarith
+  have hm1 : 42 ≤ faceSize r d₁ := by rwa [← faceSize_congr r h1]
+  have hm2 : 42 ≤ faceSize r d₂ := by rwa [← faceSize_congr r h2]
+  have hle6 := (large_face_vert_class r hr hdeg hf hk d₁ hm1).1 d₂ heq.symm (Ne.symm hne)
+  omega
 
-private lemma faceSize_outDart (_hka : faceSize r a = k) (i : ZMod k) :
-    faceSize r (outDart r a k i) = sideSize r a k i := by
-  exact faceSize_r_of_symm r (dartF r a k i)
+private lemma large_faces_disjoint (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
+    (hdeg : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
+    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
+    {a b : G.Dart} (ha : 42 ≤ faceSize r a) (hb : 42 ≤ faceSize r b)
+    (hnd : ¬ (faceSuccessor r).SameCycle a b) :
+    Disjoint ((Finset.univ.filter fun d : G.Dart => (faceSuccessor r).SameCycle a d).image (fun d : G.Dart => d.fst))
+             ((Finset.univ.filter fun d : G.Dart => (faceSuccessor r).SameCycle b d).image (fun d : G.Dart => d.fst)) := by
+  rw [Finset.disjoint_left]
+  intro v hv1 hv2
+  obtain ⟨d₁, hd₁, rfl⟩ := Finset.mem_image.mp hv1
+  obtain ⟨d₂, hd₂, heq⟩ := Finset.mem_image.mp hv2
+  have h1 := (Finset.mem_filter.mp hd₁).2
+  have h2 := (Finset.mem_filter.mp hd₂).2
+  have hne : d₂ ≠ d₁ := fun h => hnd (h1.trans (h ▸ h2.symm))
+  have hm1 : 42 ≤ faceSize r d₁ := by rwa [← faceSize_congr r h1]
+  have hm2 : 42 ≤ faceSize r d₂ := by rwa [← faceSize_congr r h2]
+  have hle6 := (large_face_vert_class r hr hdeg hf hk d₁ hm1).1 d₂ heq hne
+  omega
 
-private lemma outDart_fst (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst) (i : ZMod k) :
-    (outDart r a k i).fst = vertF r a k i :=
-  r_fst r hr (dartF r a k i)
-
-private lemma midDart_fst (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst) (i : ZMod k) :
-    (midDart r a k i).fst = vertF r a k i := by
-  rw [midDart, r_fst r hr, r_fst r hr]; rfl
-
-private lemma deg_vertF_le_four (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i : ZMod k) :
-    Nat.card (G.neighborSet (vertF r a k i)) ≤ 4 := by
+private lemma large_face_curv_ge_one (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
+    (hdeg : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
+    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
+    {a : G.Dart} (ha : 42 ≤ faceSize r a) :
+    (1 : ℚ) ≤ ∑ v ∈ (Finset.univ.filter fun d : G.Dart => (faceSuccessor r).SameCycle a d).image (fun d : G.Dart => d.fst),
+      curvature r v := by
   classical
-  have hle := curvature_le_of_subset r hf (vertF r a k i) {dartF r a k i} (by simp [vertF])
-  rw [Finset.card_singleton, Finset.sum_singleton, faceSize_dartF hka i] at hle
-  have hkq : (42 : ℚ) ≤ k := by exact_mod_cast hk42
-  have hinv : (k : ℚ)⁻¹ ≤ 1 / 42 := by rw [one_div]; exact inv_anti₀ (by norm_num) hkq
-  have hpos := hk (vertF r a k i)
-  have hlt : (Nat.card (G.neighborSet (vertF r a k i)) : ℚ) < 5 := by linarith
-  have : Nat.card (G.neighborSet (vertF r a k i)) < 5 := by exact_mod_cast hlt
-  omega
+  set S := Finset.univ.filter fun d : G.Dart => (faceSuccessor r).SameCycle a d
+  have hcard : S.card = faceSize r a := by
+    rw [faceSize_eq_minimalPeriod, ← perm_orbit_card_eq_minimalPeriod]
+  rw [Finset.sum_image]
+  · calc (1 : ℚ) = (S.card : ℚ) * (1 / (faceSize r a : ℚ)) := by
+          rw [hcard]
+          have hpos : (0 : ℚ) < faceSize r a := by exact_mod_cast (by omega : 0 < faceSize r a)
+          exact (mul_one_div_cancel hpos.ne').symm
+      _ = ∑ _d ∈ S, (1 / (faceSize r a : ℚ)) := by simp [nsmul_eq_mul]
+      _ ≤ ∑ d ∈ S, curvature r d.fst := by
+          refine Finset.sum_le_sum fun d hd => ?_
+          have hsc := (Finset.mem_filter.mp hd).2
+          have hfs := faceSize_congr r hsc
+          rw [hfs]
+          exact (large_face_vert_class r hr hdeg hf hk d (hfs ▸ ha)).2.1
+  · intro d₁ hd₁ d₂ hd₂ heq
+    exact large_face_fst_inj r hr hdeg hf hk ha
+      (Finset.mem_filter.mp hd₁).2 (Finset.mem_filter.mp hd₂).2 heq
 
-private lemma deg_vertF_three_or_four (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i : ZMod k) :
-    Nat.card (G.neighborSet (vertF r a k i)) = 3 ∨
-    Nat.card (G.neighborSet (vertF r a k i)) = 4 := by
-  have h1 := hmin (vertF r a k i)
-  have h2 := deg_vertF_le_four hf hk hka hk42 i
-  omega
+end LargeFaceClass
 
-private lemma vertF_deg4_spec (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i : ZMod k)
-    (hdeg : Nat.card (G.neighborSet (vertF r a k i)) = 4) :
-    r (midDart r a k i) = (dartF r a k (i - 1)).symm ∧
-    sideSize r a k (i - 1) = 3 ∧
-    sideSize r a k i = 3 ∧
-    faceSize r (midDart r a k i) = 3 ∧
-    curvature r (vertF r a k i) = (k : ℚ)⁻¹ := by
-  have h1 : (dartF r a k (i - 1)).symm.fst = vertF r a k i := by
-    rw [← r_fst r hr, r_dartF_pred_symm hka (by omega) i]; rfl
-  have hdeg' : Nat.card (G.neighborSet (dartF r a k (i - 1)).symm.fst) = 4 := by
-    rw [h1]; exact hdeg
-  obtain ⟨hper, _, hcurv⟩ := curvature_eq_deg4 r hr (dartF r a k (i - 1)).symm hdeg'
-  rw [r_dartF_pred_symm hka (by omega) i] at hper hcurv
-  rw [h1, faceSize_dartF hka i] at hcurv
-  have hrmid : r (midDart r a k i) = (dartF r a k (i - 1)).symm := hper
-  have hf1 : 3 ≤ sideSize r a k (i - 1) := hf _
-  have hf2 : 3 ≤ sideSize r a k i := hf _
-  have hf3 : 3 ≤ faceSize r (midDart r a k i) := hf _
-  have hkq : (42 : ℚ) ≤ k := by exact_mod_cast hk42
-  have hinvk : (k : ℚ)⁻¹ ≤ 1 / 42 := by rw [one_div]; exact inv_anti₀ (by norm_num) hkq
-  have hpos := hk (vertF r a k i)
-  change curvature r (vertF r a k i) = -1 + (sideSize r a k (i - 1) : ℚ)⁻¹ + (k : ℚ)⁻¹ +
-    (faceSize r (outDart r a k i) : ℚ)⁻¹ + (faceSize r (midDart r a k i) : ℚ)⁻¹ at hcurv
-  rw [faceSize_outDart hka i] at hcurv
-  have hinv1 : (sideSize r a k (i - 1) : ℚ)⁻¹ ≤ 1 / 3 := inv_faceSize_le_third r hf _
-  have hinv2 : (sideSize r a k i : ℚ)⁻¹ ≤ 1 / 3 := inv_faceSize_le_third r hf _
-  have hinv3 : (faceSize r (midDart r a k i) : ℚ)⁻¹ ≤ 1 / 3 := inv_faceSize_le_third r hf _
-  have hs1 : sideSize r a k (i - 1) = 3 := by
-    by_contra hne
-    have h4 : (4 : ℚ) ≤ sideSize r a k (i - 1) := by exact_mod_cast (show 4 ≤ sideSize r a k (i - 1) by omega)
-    have : (sideSize r a k (i - 1) : ℚ)⁻¹ ≤ 1 / 4 := by rw [one_div]; exact inv_anti₀ (by norm_num) h4
-    linarith
-  have hs2 : sideSize r a k i = 3 := by
-    by_contra hne
-    have h4 : (4 : ℚ) ≤ sideSize r a k i := by exact_mod_cast (show 4 ≤ sideSize r a k i by omega)
-    have : (sideSize r a k i : ℚ)⁻¹ ≤ 1 / 4 := by rw [one_div]; exact inv_anti₀ (by norm_num) h4
-    linarith
-  have hs3 : faceSize r (midDart r a k i) = 3 := by
-    by_contra hne
-    have h4 : (4 : ℚ) ≤ faceSize r (midDart r a k i) := by exact_mod_cast (show 4 ≤ faceSize r (midDart r a k i) by omega)
-    have : (faceSize r (midDart r a k i) : ℚ)⁻¹ ≤ 1 / 4 := by rw [one_div]; exact inv_anti₀ (by norm_num) h4
-    linarith
-  refine ⟨hrmid, hs1, hs2, hs3, ?_⟩
-  rw [hcurv, hs1, hs2, hs3]
-  ring
+section ChordFree
 
-private lemma vertF_deg3_spec (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
+variable {n : ℕ} {G : SimpleGraph (Fin n)} [DecidableRel G.Adj]
+
+/-- A `(3, 6)`-edge leaving a `[3, 6, k]` vertex on `F` (`k ≥ 42`) cannot end on `F`. -/
+private lemma no_36_chord (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
+    (hdeg : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
     (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i : ZMod k)
-    (hdeg : Nat.card (G.neighborSet (vertF r a k i)) = 3) :
-    r (outDart r a k i) = (dartF r a k (i - 1)).symm ∧
-    curvature r (vertF r a k i) = -1 / 2 + (k : ℚ)⁻¹ +
-      (sideSize r a k (i - 1) : ℚ)⁻¹ + (sideSize r a k i : ℚ)⁻¹ ∧
-    ((sideSize r a k (i - 1) = 3 ∧ sideSize r a k i ≤ 6) ∨
-     (sideSize r a k i = 3 ∧ sideSize r a k (i - 1) ≤ 6) ∨
-     (sideSize r a k (i - 1) = 4 ∧ sideSize r a k i = 4)) := by
-  have h1 : (dartF r a k (i - 1)).symm.fst = vertF r a k i := by
-    rw [← r_fst r hr, r_dartF_pred_symm hka (by omega) i]; rfl
-  have hdeg' : Nat.card (G.neighborSet (dartF r a k (i - 1)).symm.fst) = 3 := by
-    rw [h1]; exact hdeg
-  obtain ⟨hper, _, _, _, hcurv⟩ := curvature_eq_deg3 r hr (dartF r a k (i - 1)).symm hdeg'
-  rw [r_dartF_pred_symm hka (by omega) i] at hper hcurv
-  rw [h1, faceSize_dartF hka i] at hcurv
-  have hrout : r (outDart r a k i) = (dartF r a k (i - 1)).symm := hper
-  change curvature r (vertF r a k i) = -1 / 2 + (sideSize r a k (i - 1) : ℚ)⁻¹ + (k : ℚ)⁻¹ +
-    (faceSize r (outDart r a k i) : ℚ)⁻¹ at hcurv
-  rw [faceSize_outDart hka i] at hcurv
-  have hcurv' : curvature r (vertF r a k i) = -1 / 2 + (k : ℚ)⁻¹ +
-      (sideSize r a k (i - 1) : ℚ)⁻¹ + (sideSize r a k i : ℚ)⁻¹ := by linarith
-  refine ⟨hrout, hcurv', ?_⟩
-  set s1 := sideSize r a k (i - 1)
-  set s2 := sideSize r a k i
-  have hs1 : 3 ≤ s1 := hf _
-  have hs2 : 3 ≤ s2 := hf _
-  have hkq : (42 : ℚ) ≤ k := by exact_mod_cast hk42
-  have hinvk : (k : ℚ)⁻¹ ≤ 1 / 42 := by rw [one_div]; exact inv_anti₀ (by norm_num) hkq
-  have hpos := hk (vertF r a k i)
-  by_cases h13 : s1 = 3
-  · left
-    refine ⟨h13, ?_⟩
-    by_contra hgt
-    have h7 : (7 : ℚ) ≤ s2 := by exact_mod_cast (show 7 ≤ s2 by omega)
-    have hinv2 : (s2 : ℚ)⁻¹ ≤ 1 / 7 := by rw [one_div]; exact inv_anti₀ (by norm_num) h7
-    rw [h13] at hcurv'
-    norm_num at hcurv'
-    linarith
-  · by_cases h23 : s2 = 3
-    · right; left
-      refine ⟨h23, ?_⟩
-      by_contra hgt
-      have h7 : (7 : ℚ) ≤ s1 := by exact_mod_cast (show 7 ≤ s1 by omega)
-      have hinv1 : (s1 : ℚ)⁻¹ ≤ 1 / 7 := by rw [one_div]; exact inv_anti₀ (by norm_num) h7
-      rw [h23] at hcurv'
-      norm_num at hcurv'
-      linarith
-    · right; right
-      have hs1_4 : 4 ≤ s1 := by omega
-      have hs2_4 : 4 ≤ s2 := by omega
-      have h14 : s1 = 4 := by
-        by_contra hne
-        have h5 : (5 : ℚ) ≤ s1 := by exact_mod_cast (show 5 ≤ s1 by omega)
-        have h4 : (4 : ℚ) ≤ s2 := by exact_mod_cast hs2_4
-        have hi1 : (s1 : ℚ)⁻¹ ≤ 1 / 5 := by rw [one_div]; exact inv_anti₀ (by norm_num) h5
-        have hi2 : (s2 : ℚ)⁻¹ ≤ 1 / 4 := by rw [one_div]; exact inv_anti₀ (by norm_num) h4
+    {a d : G.Dart} (ha : 42 ≤ faceSize r a)
+    (hd : (faceSuccessor r).SameCycle a d)
+    (hd3 : Nat.card (G.neighborSet d.fst) = 3)
+    (h36 : (faceSize r (r d) = 3 ∧ faceSize r (r (r d)) = 6) ∨
+           (faceSize r (r d) = 6 ∧ faceSize r (r (r d)) = 3)) :
+    (r d).snd ∉ (Finset.univ.filter fun e : G.Dart => (faceSuccessor r).SameCycle a e).image (fun d : G.Dart => d.fst) := by
+  classical
+  set p := faceSuccessor r
+  intro hmem
+  obtain ⟨dw, hdw_f, hdw_fst⟩ := Finset.mem_image.mp hmem
+  have hdw : p.SameCycle a dw := (Finset.mem_filter.mp hdw_f).2
+  set e := r d
+  -- Both sides of e have sizes {3, 6}
+  have he_sides : (faceSize r e = 3 ∧ faceSize r e.symm = 6) ∨ (faceSize r e = 6 ∧ faceSize r e.symm = 3) := by
+    have hsym : faceSize r e.symm = faceSize r (r (r d)) := (faceSize_rot_eq_symm r e).symm
+    rw [hsym]; exact h36
+  -- e.symm leaves dw.fst, and e.symm ≠ dw (since faceSize r dw ≥ 42 > 6)
+  have hes_fst : e.symm.fst = dw.fst := hdw_fst.symm
+  have hdw_size : 42 ≤ faceSize r dw := by rwa [← faceSize_congr r hdw]
+  have hes_ne_dw : e.symm ≠ dw := by
+    intro h; rw [h] at he_sides; omega
+  -- dw.fst has a 6-face (either e.symm or r e.symm = p e)
+  have hdw_has6 : faceSize r e.symm = 6 ∨ faceSize r (r e.symm) = 6 := by
+    have hr_es : faceSize r (r e.symm) = faceSize r e := by
+      have := faceSize_rot_eq_symm r e.symm; simpa using this
+    rw [hr_es]; rcases he_sides with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> tauto
+  have hdw_class := large_face_vert_class r hr hdeg hf hk dw hdw_size
+  have hdw_deg3 : Nat.card (G.neighborSet dw.fst) = 3 := by
+    rcases hdw_class.2.2 with hbig | ⟨h3, _⟩ | ⟨h4, h1, h2, h3⟩
+    · -- Wait: could dw be excess [3, 6, k]? No, [3, 6, k] has excess 0; check deg(dw) != 4!
+      -- If deg(dw) = 4, large_face_vert_class says all other faces are 3, contradicting hdw_has6!
+      have hne4 : Nat.card (G.neighborSet dw.fst) ≠ 4 := by
+        intro h4
+        have hm := rot_minimalPeriod_eq_deg r hr dw
+        have h333 : ∀ x : G.Dart, x.fst = dw.fst → x ≠ dw → faceSize r x = 3 := by
+          -- actually hcurv > 0 with deg 4 forces all 3 other faces = 3!
+          intro x hx hne
+          have hcurv := hk dw.fst
+          rw [curvature_eq_orbit_sum r hr dw, h4] at hcurv
+          have hmemx : x ∈ Finset.univ.filter (fun y : G.Dart => y.fst = dw.fst) :=
+            Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩
+          rw [darts_at_eq_orbit r hr dw, h4] at hmemx
+          simp only [Finset.mem_image, Finset.mem_range] at hmemx
+          obtain ⟨i, hi, rfl⟩ := hmemx
+          have hf1 : (faceSize r (r dw) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          have hf2 : (faceSize r ((r^[2]) dw) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          have hf3 : (faceSize r ((r^[3]) dw) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          have hmi : (faceSize r dw : ℚ)⁻¹ ≤ 1 / 42 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hdw_size)
+          simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+            Function.iterate_zero, id_eq, Function.iterate_one] at hcurv
+          interval_cases i
+          · exact absurd rfl hne
+          · by_contra hne3
+            simp only [Function.iterate_one] at hne3
+            have : (faceSize r (r dw) : ℚ)⁻¹ ≤ 1 / 4 := by
+              rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast (show 4 ≤ faceSize r (r dw) by have := hf (r dw); omega))
+            linarith
+          · by_contra hne3
+            have : (faceSize r ((r^[2]) dw) : ℚ)⁻¹ ≤ 1 / 4 := by
+              rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast (show 4 ≤ faceSize r ((r^[2]) dw) by have := hf ((r^[2]) dw); omega))
+            linarith
+          · by_contra hne3
+            have : (faceSize r ((r^[3]) dw) : ℚ)⁻¹ ≤ 1 / 4 := by
+              rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast (show 4 ≤ faceSize r ((r^[3]) dw) by have := hf ((r^[3]) dw); omega))
+            linarith
+        rcases hdw_has6 with h6 | h6
+        · have := h333 e.symm hes_fst hes_ne_dw; omega
+        · have hne_r : r e.symm ≠ dw := by
+            intro heq; rw [heq] at h6; omega
+          have := h333 (r e.symm) ((rot_fst r hr e.symm).trans hes_fst) hne_r; omega
+      have hge := hdeg dw.fst
+      have hle := deg_le_five r hr hf hk dw
+      have hne5 : Nat.card (G.neighborSet dw.fst) ≠ 5 := by
+        intro h5
+        have hcurv := hk dw.fst
+        rw [curvature_eq_orbit_sum r hr dw, h5] at hcurv
+        simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+          Function.iterate_zero, id_eq, Function.iterate_one] at hcurv
+        have hmi : (faceSize r dw : ℚ)⁻¹ ≤ 1 / 42 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hdw_size)
+        have h1 : (faceSize r (r dw) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+        have h2 : (faceSize r ((r^[2]) dw) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+        have h3 : (faceSize r ((r^[3]) dw) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+        have h4 : (faceSize r ((r^[4]) dw) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
         linarith
-      have h24 : s2 = 4 := by
-        by_contra hne
-        have h5 : (5 : ℚ) ≤ s2 := by exact_mod_cast (show 5 ≤ s2 by omega)
-        have h4 : (4 : ℚ) ≤ s1 := by exact_mod_cast hs1_4
-        have hi1 : (s1 : ℚ)⁻¹ ≤ 1 / 4 := by rw [one_div]; exact inv_anti₀ (by norm_num) h4
-        have hi2 : (s2 : ℚ)⁻¹ ≤ 1 / 5 := by rw [one_div]; exact inv_anti₀ (by norm_num) h5
-        linarith
-      exact ⟨h14, h24⟩
-
-private lemma sideSize_le_six (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i : ZMod k) :
-    sideSize r a k i ≤ 6 := by
-  rcases deg_vertF_three_or_four hmin hf hk hka hk42 i with h3 | h4
-  · obtain ⟨_, _, hcases⟩ := vertF_deg3_spec hr hf hk hka hk42 i h3
-    rcases hcases with ⟨_, h⟩ | ⟨h, _⟩ | ⟨_, h⟩ <;> omega
-  · obtain ⟨_, _, h, _, _⟩ := vertF_deg4_spec hr hf hk hka hk42 i h4
-    omega
-
-private lemma outer_dart_size_le_six (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i : ZMod k)
-    (x : G.Dart) (hx : x.fst = vertF r a k i) (hne : x ≠ dartF r a k i) :
-    faceSize r x ≤ 6 := by
-  classical
-  have h1 : (dartF r a k (i - 1)).symm.fst = vertF r a k i := by
-    rw [← r_fst r hr, r_dartF_pred_symm hka (by omega) i]; rfl
-  have ⟨_, _, hfilt⟩ := darts_fst_eq_cycle_image r hr (dartF r a k (i - 1)).symm
-  have hxmem : x ∈ Finset.univ.filter (fun e : G.Dart => e.fst = (dartF r a k (i - 1)).symm.fst) :=
-    Finset.mem_filter.mpr ⟨Finset.mem_univ x, hx.trans h1.symm⟩
-  rw [hfilt] at hxmem
-  simp only [Finset.mem_image, Finset.mem_range] at hxmem
-  obtain ⟨t, ht, rfl⟩ := hxmem
-  rw [h1] at ht
-  rcases deg_vertF_three_or_four hmin hf hk hka hk42 i with h3 | h4
-  · rw [h3] at ht
-    interval_cases t
-    · exact sideSize_le_six hr hmin hf hk hka hk42 (i - 1)
-    · exfalso
-      simp only [Function.iterate_one, r_dartF_pred_symm hka (by omega) i] at hne
-      exact hne rfl
-    · simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq,
-        r_dartF_pred_symm hka (by omega) i]
-      rw [← outDart, faceSize_outDart hka i]
-      exact sideSize_le_six hr hmin hf hk hka hk42 i
-  · rw [h4] at ht
-    obtain ⟨_, hs1, hs2, hsm, _⟩ := vertF_deg4_spec hr hf hk hka hk42 i h4
-    interval_cases t
-    · change sideSize r a k (i - 1) ≤ 6; omega
-    · exfalso
-      simp only [Function.iterate_one, r_dartF_pred_symm hka (by omega) i] at hne
-      exact hne rfl
-    · simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq,
-        r_dartF_pred_symm hka (by omega) i]
-      rw [← outDart, faceSize_outDart hka i]; omega
-    · simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq,
-        r_dartF_pred_symm hka (by omega) i]
-      change faceSize r (midDart r a k i) ≤ 6; omega
-
-private lemma faceSize_outDart_symm (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i : ZMod k) :
-    faceSize r (outDart r a k i).symm = sideSize r a k (i - 1) := by
-  rcases deg_vertF_three_or_four hmin hf hk hka hk42 i with h3 | h4
-  · obtain ⟨hrout, _, _⟩ := vertF_deg3_spec hr hf hk hka hk42 i h3
-    rw [← faceSize_r_of_symm, hrout]; rfl
-  · obtain ⟨_, hs1, _, hsm, _⟩ := vertF_deg4_spec hr hf hk hka hk42 i h4
-    rw [← faceSize_r_of_symm]
-    change faceSize r (midDart r a k i) = sideSize r a k (i - 1)
-    rw [hsm, hs1]
-
-private lemma r_inv_dartF_pred_symm (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (_hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i : ZMod k) :
-    (Nat.card (G.neighborSet (vertF r a k i)) = 3 →
-      r.symm (dartF r a k (i - 1)).symm = outDart r a k i) ∧
-    (Nat.card (G.neighborSet (vertF r a k i)) = 4 →
-      r.symm (dartF r a k (i - 1)).symm = midDart r a k i) := by
-  constructor
-  · intro h3
-    obtain ⟨hrout, _, _⟩ := vertF_deg3_spec hr hf hk hka hk42 i h3
-    exact (Equiv.symm_apply_eq r).mpr hrout.symm
-  · intro h4
-    obtain ⟨hrmid, _, _, _, _⟩ := vertF_deg4_spec hr hf hk hka hk42 i h4
-    exact (Equiv.symm_apply_eq r).mpr hrmid.symm
-
-private lemma deg_eq_three_of_side_ge_four (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i : ZMod k)
-    (h : 4 ≤ sideSize r a k i ∨ 4 ≤ sideSize r a k (i - 1)) :
-    Nat.card (G.neighborSet (vertF r a k i)) = 3 := by
-  rcases deg_vertF_three_or_four hmin hf hk hka hk42 i with h3 | h4
-  · exact h3
-  · exfalso
-    obtain ⟨_, hs1, hs2, _, _⟩ := vertF_deg4_spec hr hf hk hka hk42 i h4
-    omega
-
-private lemma side_face_unique_dart (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i j : ZMod k)
-    (hsi : sideSize r a k i = 3)
-    (hcyc : (faceSuccessor r).SameCycle (dartF r a k i).symm (dartF r a k j).symm) :
-    i = j := by
-  have hk0 : 0 < k := by omega
-  have hp1 : faceSuccessor r (dartF r a k i).symm = outDart r a k i := by
-    simp [faceSuccessor_apply, outDart]
-  have hp2 : faceSuccessor r (faceSuccessor r (dartF r a k i).symm) =
-      (r.symm (dartF r a k i).symm).symm := (face_period_three r hsi).2
-  have hsm1 : faceSize r (faceSuccessor r (dartF r a k i).symm).symm < k := by
-    rw [hp1, faceSize_outDart_symm hr hmin hf hk hka hk42 i]
-    have := sideSize_le_six hr hmin hf hk hka hk42 (i - 1)
-    omega
-  have hsm2 : faceSize r (faceSuccessor r (faceSuccessor r (dartF r a k i).symm)).symm < k := by
-    rw [hp2, SimpleGraph.Dart.symm_symm]
-    have h1 : (dartF r a k i).symm = (dartF r a k ((i + 1) - 1)).symm := by rw [add_sub_cancel_right]
-    rw [h1]
-    rcases deg_vertF_three_or_four hmin hf hk hka hk42 (i + 1) with h3 | h4
-    · rw [(r_inv_dartF_pred_symm hr hmin hf hk hka hk42 (i + 1)).1 h3, faceSize_outDart hka (i + 1)]
-      have := sideSize_le_six hr hmin hf hk hka hk42 (i + 1)
       omega
-    · rw [(r_inv_dartF_pred_symm hr hmin hf hk hka hk42 (i + 1)).2 h4]
-      obtain ⟨_, _, _, hsm, _⟩ := vertF_deg4_spec hr hf hk hka hk42 (i + 1) h4
-      omega
-  have hl2 : k ≤ faceSize r (dartF r a k j).symm.symm := by
-    rw [SimpleGraph.Dart.symm_symm, faceSize_dartF hka j]
-  have heq := face_eq_of_unique_large hcyc hsi hl2 hsm1 hsm2
-  have heq' : dartF r a k i = dartF r a k j := by
-    have := congrArg SimpleGraph.Dart.symm heq
-    simpa using this
-  exact dartF_inj hka hk0 heq'
-
-private lemma r_out_ne_dartF (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hka : faceSize r a = k) (hk0 : 0 < k) (i : ZMod k) :
-    outDart r a k i ≠ dartF r a k i ∧
-    outDart r a k i ≠ (dartF r a k (i - 1)).symm := by
-  classical
-  have h1 : (dartF r a k (i - 1)).symm.fst = vertF r a k i := by
-    rw [← r_fst r hr, r_dartF_pred_symm hka hk0 i]; rfl
-  have ⟨_, hinj, _⟩ := darts_fst_eq_cycle_image r hr (dartF r a k (i - 1)).symm
-  rw [h1] at hinj
-  have hm : 3 ≤ Nat.card (G.neighborSet (vertF r a k i)) := hmin _
-  constructor
-  · intro heq
-    have h2 : r^[2] (dartF r a k (i - 1)).symm = r^[1] (dartF r a k (i - 1)).symm := by
-      simp only [Function.iterate_succ, Function.iterate_zero,
-        Function.comp_apply, id_eq, r_dartF_pred_symm hka hk0 i]
-      exact heq
-    have := hinj 2 1 (by omega) (by omega) h2
-    omega
-  · intro heq
-    have h2 : r^[2] (dartF r a k (i - 1)).symm = r^[0] (dartF r a k (i - 1)).symm := by
-      simp only [Function.iterate_succ, Function.iterate_zero,
-        Function.comp_apply, id_eq, r_dartF_pred_symm hka hk0 i]
-      exact heq
-    have := hinj 2 0 (by omega) (by omega) h2
-    omega
-
-private lemma dart_at_vertF_cases (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (j : ZMod k)
-    (x : G.Dart) (hx : x.fst = vertF r a k j)
-    (hx_sz : faceSize r x < k) (hxs_sz : faceSize r x.symm < k) :
-    (Nat.card (G.neighborSet (vertF r a k j)) = 3 ∧ x = outDart r a k j) ∨
-    (Nat.card (G.neighborSet (vertF r a k j)) = 4 ∧ (x = outDart r a k j ∨ x = midDart r a k j)) := by
-  classical
-  have h1 : (dartF r a k (j - 1)).symm.fst = vertF r a k j := by
-    rw [← r_fst r hr, r_dartF_pred_symm hka (by omega) j]; rfl
-  have ⟨_, _, hfilt⟩ := darts_fst_eq_cycle_image r hr (dartF r a k (j - 1)).symm
-  have hxmem : x ∈ Finset.univ.filter (fun e : G.Dart => e.fst = (dartF r a k (j - 1)).symm.fst) :=
-    Finset.mem_filter.mpr ⟨Finset.mem_univ x, hx.trans h1.symm⟩
-  rw [hfilt] at hxmem
-  simp only [Finset.mem_image, Finset.mem_range] at hxmem
-  obtain ⟨t, ht, rfl⟩ := hxmem
-  rw [h1] at ht
-  rcases deg_vertF_three_or_four hmin hf hk hka hk42 j with h3 | h4
-  · rw [h3] at ht
-    interval_cases t
-    · exfalso
-      simp only [Function.iterate_zero, id_eq, SimpleGraph.Dart.symm_symm, faceSize_dartF hka] at hxs_sz
-      omega
-    · exfalso
-      simp only [Function.iterate_one, r_dartF_pred_symm hka (by omega) j, faceSize_dartF hka] at hx_sz
-      omega
-    · left
-      refine ⟨h3, ?_⟩
-      simp [Function.iterate_succ, r_dartF_pred_symm hka (by omega) j, outDart]
-  · rw [h4] at ht
-    interval_cases t
-    · exfalso
-      simp only [Function.iterate_zero, id_eq, SimpleGraph.Dart.symm_symm, faceSize_dartF hka] at hxs_sz
-      omega
-    · exfalso
-      simp only [Function.iterate_one, r_dartF_pred_symm hka (by omega) j, faceSize_dartF hka] at hx_sz
-      omega
-    · right
-      refine ⟨h4, Or.inl ?_⟩
-      simp [Function.iterate_succ, r_dartF_pred_symm hka (by omega) j, outDart]
-    · right
-      refine ⟨h4, Or.inr ?_⟩
-      simp [Function.iterate_succ, r_dartF_pred_symm hka (by omega) j, midDart]
-
-private lemma no_chord_side3_deg3_target (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i j : ZMod k)
-    (hsi : sideSize r a k i = 3)
-    (hdegj : Nat.card (G.neighborSet (vertF r a k j)) = 3)
-    (heq : (outDart r a k i).symm = outDart r a k j) : False := by
-  have hk0 : 0 < k := by omega
-  have h3 := (face_period_three r hsi).1
-  have hp1 : faceSuccessor r (dartF r a k i).symm = outDart r a k i := by
-    simp [faceSuccessor_apply, outDart]
-  have hp2 : faceSuccessor r (outDart r a k i) = (dartF r a k (j - 1)).symm := by
-    rw [faceSuccessor_apply, heq]
-    exact (vertF_deg3_spec hr hf hk hka hk42 j hdegj).1
-  rw [hp1, hp2, faceSuccessor_apply, SimpleGraph.Dart.symm_symm] at h3
-  have hfst : vertF r a k (j - 1) = vertF r a k (i + 1) := by
-    have hf1 := congrArg (fun d : G.Dart => d.fst) h3
-    rw [r_fst r hr] at hf1
-    have hf2 : (dartF r a k i).symm.fst = vertF r a k (i + 1) := dartF_snd hr hka hk0 i
-    exact hf1.trans hf2
-  have hij : j - 1 = i + 1 := vertF_inj hr hmin hf hk hka hk42 hfst
-  rw [hij] at h3
-  have hne := (r_out_ne_dartF hr hmin hka hk0 (i + 1)).2
-  rw [add_sub_cancel_right] at hne
-  exact hne h3
-
-private lemma no_chord_prev3_deg3_target (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i j : ZMod k)
-    (hsi : sideSize r a k (i - 1) = 3)
-    (hdegi : Nat.card (G.neighborSet (vertF r a k i)) = 3)
-    (heq : (outDart r a k i).symm = outDart r a k j) : False := by
-  have hk0 : 0 < k := by omega
-  have h3 := (face_period_three r hsi).1
-  have hp1 : faceSuccessor r (dartF r a k (i - 1)).symm = outDart r a k (i - 1) := by
-    simp [faceSuccessor_apply, outDart]
-  have hp3 : (faceSuccessor r).symm (dartF r a k (i - 1)).symm = (outDart r a k i).symm := by
-    rw [faceSuccessor_symm_apply, (r_inv_dartF_pred_symm hr hmin hf hk hka hk42 i).1 hdegi]
-  have hp2 : faceSuccessor r (outDart r a k (i - 1)) = (outDart r a k i).symm := by
-    apply (faceSuccessor r).injective
-    rw [← hp1, h3, ← hp3, Equiv.apply_symm_apply]
-  rw [heq, faceSuccessor_apply, outDart] at hp2
-  have hsym : (outDart r a k (i - 1)).symm = dartF r a k j := r.injective hp2
-  have hfst : vertF r a k (i - 1) = vertF r a k (j + 1) := by
-    have := congrArg (fun d : G.Dart => d.snd) hsym
-    change (outDart r a k (i - 1)).fst = (dartF r a k j).snd at this
-    rw [outDart_fst hr, dartF_snd hr hka hk0] at this
-    exact this
-  have hij : i - 1 = j + 1 := vertF_inj hr hmin hf hk hka hk42 hfst
-  have hbad : outDart r a k (j + 1) = (dartF r a k j).symm := by
-    rw [← hij]
-    have := congrArg SimpleGraph.Dart.symm hsym
-    simpa using this
-  have hne := (r_out_ne_dartF hr hmin hka hk0 (j + 1)).2
-  rw [add_sub_cancel_right] at hne
-  exact hne hbad
-
-private lemma no_chord_zmod_hit (k : ℕ) (hk0 : 0 < k) (i j : ZMod k) :
-    ∃ t : ℕ, i + (t : ZMod k) = j - (t : ZMod k) ∨
-      i + (t : ZMod k) + 1 = j - (t : ZMod k) := by
-  have : NeZero k := ⟨by omega⟩
-  let m := (j - i).val
-  refine ⟨m / 2, ?_⟩
-  have hm : ((m : ℕ) : ZMod k) = j - i := ZMod.natCast_zmod_val (j - i)
-  by_cases hev : m % 2 = 0
-  · left
-    have h2 : 2 * (m / 2) = m := by omega
-    have h2z : ((m / 2 : ℕ) : ZMod k) + ((m / 2 : ℕ) : ZMod k) = j - i := by
-      rw [← two_mul, ← Nat.cast_ofNat, ← Nat.cast_mul, h2, hm]
-    linear_combination h2z
-  · right
-    have h2 : 2 * (m / 2) + 1 = m := by omega
-    have h2z : ((m / 2 : ℕ) : ZMod k) + ((m / 2 : ℕ) : ZMod k) + 1 = j - i := by
-      rw [← two_mul, ← Nat.cast_ofNat, ← Nat.cast_mul, ← Nat.cast_one, ← Nat.cast_add, h2, hm]
-    linear_combination h2z
-
-private lemma no_chord_four_step (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i j : ZMod k)
-    (hsi : sideSize r a k i = 4)
-    (hdegj : Nat.card (G.neighborSet (vertF r a k j)) = 3)
-    (heq : (outDart r a k i).symm = outDart r a k j) :
-    sideSize r a k (i + 1) = 4 ∧
-    Nat.card (G.neighborSet (vertF r a k (j - 1))) = 3 ∧
-    (outDart r a k (i + 1)).symm = outDart r a k (j - 1) := by
-  have hk0 : 0 < k := by omega
-  have h4 := face_period_four r hsi
-  have hp1 : faceSuccessor r (dartF r a k i).symm = outDart r a k i := by
-    simp [faceSuccessor_apply, outDart]
-  have hp2 : faceSuccessor r (outDart r a k i) = (dartF r a k (j - 1)).symm := by
-    rw [faceSuccessor_apply, heq]
-    exact (vertF_deg3_spec hr hf hk hka hk42 j hdegj).1
-  have hp3 : faceSuccessor r (dartF r a k (j - 1)).symm = outDart r a k (j - 1) := by
-    simp [faceSuccessor_apply, outDart]
-  have hdegi1 : Nat.card (G.neighborSet (vertF r a k (i + 1))) = 3 := by
-    apply deg_eq_three_of_side_ge_four hr hmin hf hk hka hk42 (i + 1)
-    right; rw [add_sub_cancel_right]; omega
-  have hrinv : r.symm (dartF r a k i).symm = outDart r a k (i + 1) := by
-    have h1 : (dartF r a k i).symm = (dartF r a k ((i + 1) - 1)).symm := by rw [add_sub_cancel_right]
-    rw [h1]
-    exact (r_inv_dartF_pred_symm hr hmin hf hk hka hk42 (i + 1)).1 hdegi1
-  have hnext : (outDart r a k (i + 1)).symm = outDart r a k (j - 1) := by
-    have := h4.2
-    rw [hp1, hp2, hp3, hrinv] at this
-    exact this.symm
-  have hsj1 : sideSize r a k (j - 1) = 4 := by
-    have hcyc : (faceSuccessor r).SameCycle (dartF r a k i).symm (dartF r a k (j - 1)).symm := by
-      refine ⟨2, ?_⟩
-      change faceSuccessor r (faceSuccessor r (dartF r a k i).symm) = (dartF r a k (j - 1)).symm
-      rw [hp1, hp2]
-    rw [sideSize, ← faceSize_of_sameCycle r hcyc]; exact hsi
-  have hdegj1 : Nat.card (G.neighborSet (vertF r a k (j - 1))) = 3 := by
-    apply deg_eq_three_of_side_ge_four hr hmin hf hk hka hk42 (j - 1)
-    left; omega
-  have hsi1 : sideSize r a k (i + 1) = 4 := by
-    obtain ⟨_, _, hcases⟩ := vertF_deg3_spec hr hf hk hka hk42 (i + 1) hdegi1
-    rw [add_sub_cancel_right] at hcases
-    rcases hcases with ⟨h, _⟩ | ⟨h3, _⟩ | ⟨_, h4'⟩
-    · omega
-    · exfalso
-      exact no_chord_side3_deg3_target hr hmin hf hk hka hk42 (i + 1) (j - 1) h3 hdegj1 hnext
-    · exact h4'
-  exact ⟨hsi1, hdegj1, hnext⟩
-
-private lemma no_chord_deg4_step (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i j : ZMod k)
-    (hdegi : Nat.card (G.neighborSet (vertF r a k i)) = 4)
-    (hdegj : Nat.card (G.neighborSet (vertF r a k j)) = 4)
-    (heq : (outDart r a k i).symm = outDart r a k j) :
-    Nat.card (G.neighborSet (vertF r a k (i + 1))) = 4 ∧
-    Nat.card (G.neighborSet (vertF r a k (j - 1))) = 4 ∧
-    (outDart r a k (i + 1)).symm = outDart r a k (j - 1) := by
-  have hk0 : 0 < k := by omega
-  have hsi : sideSize r a k i = 3 := (vertF_deg4_spec hr hf hk hka hk42 i hdegi).2.2.1
-  have h3i := (face_period_three r hsi).2
-  have hp1 : faceSuccessor r (dartF r a k i).symm = outDart r a k i := by
-    simp [faceSuccessor_apply, outDart]
-  have hp2 : faceSuccessor r (outDart r a k i) = midDart r a k j := by
-    rw [faceSuccessor_apply, heq]; rfl
-  rw [hp1, hp2] at h3i
-  have hsj1 : sideSize r a k (j - 1) = 3 := (vertF_deg4_spec hr hf hk hka hk42 j hdegj).2.1
-  have hdegi1 : Nat.card (G.neighborSet (vertF r a k (i + 1))) = 4 := by
-    rcases deg_vertF_three_or_four hmin hf hk hka hk42 (i + 1) with h3 | h4
-    · exfalso
-      have hrinv : r.symm (dartF r a k i).symm = outDart r a k (i + 1) := by
-        have h1 : (dartF r a k i).symm = (dartF r a k ((i + 1) - 1)).symm := by rw [add_sub_cancel_right]
-        rw [h1]; exact (r_inv_dartF_pred_symm hr hmin hf hk hka hk42 (i + 1)).1 h3
-      rw [hrinv] at h3i
-      have hsym : (midDart r a k j).symm = outDart r a k (i + 1) := by
-        have := congrArg SimpleGraph.Dart.symm h3i; simpa using this
-      have hmid_cyc : (faceSuccessor r).SameCycle (dartF r a k (j - 1)).symm (midDart r a k j).symm := by
-        refine ⟨2, ?_⟩
-        change faceSuccessor r (faceSuccessor r (dartF r a k (j - 1)).symm) = (midDart r a k j).symm
-        rw [(face_period_three r hsj1).2,
-          (r_inv_dartF_pred_symm hr hmin hf hk hka hk42 j).2 hdegj]
-      have hout_cyc : (faceSuccessor r).SameCycle (dartF r a k (i + 1)).symm (outDart r a k (i + 1)) := by
-        refine ⟨1, ?_⟩; simp [faceSuccessor_apply, outDart]
-      rw [← hsym] at hout_cyc
-      have hsame : (faceSuccessor r).SameCycle (dartF r a k (j - 1)).symm (dartF r a k (i + 1)).symm :=
-        hmid_cyc.trans hout_cyc.symm
-      have heq_idx : j - 1 = i + 1 := side_face_unique_dart hr hmin hf hk hka hk42 (j - 1) (i + 1) hsj1 hsame
-      have hmid_eq : midDart r a k j = (dartF r a k (j - 1)).symm := by
-        apply dart_ext
-        · rw [midDart_fst hr]
-          have : (dartF r a k (j - 1)).symm.fst = vertF r a k j := by
-            rw [← r_fst r hr, r_dartF_pred_symm hka hk0 j]; rfl
-          exact this.symm
-        · have hsnd : (midDart r a k j).snd = vertF r a k (i + 1) := by
-            have := congrArg (fun d : G.Dart => d.fst) hsym
-            simpa [outDart_fst hr] using this
-          rw [hsnd, ← heq_idx]; rfl
-      have hrm := (vertF_deg4_spec hr hf hk hka hk42 j hdegj).1
-      rw [hmid_eq, r_dartF_pred_symm hka hk0 j] at hrm
-      have h1' : (dartF r a k (j - 1)).symm = dartF r a k j := hrm.symm
-      have hfst' := congrArg (fun d : G.Dart => d.snd) h1'
-      have hsnd1 : (dartF r a k (j - 1)).symm.snd = vertF r a k (j - 1) := rfl
-      rw [hsnd1, dartF_snd hr hka hk0 j] at hfst'
-      have hji := vertF_inj hr hmin hf hk hka hk42 hfst'
-      have h2 : (2 : ZMod k) = 0 := by linear_combination -hji
-      have : NeZero k := ⟨by omega⟩
-      have hv : ((2 : ℕ) : ZMod k).val = (0 : ZMod k).val := congrArg ZMod.val (by simpa using h2)
-      rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_zero] at hv; omega
-    · exact h4
-  have hrinv : r.symm (dartF r a k i).symm = midDart r a k (i + 1) := by
-    have h1 : (dartF r a k i).symm = (dartF r a k ((i + 1) - 1)).symm := by rw [add_sub_cancel_right]
-    rw [h1]; exact (r_inv_dartF_pred_symm hr hmin hf hk hka hk42 (i + 1)).2 hdegi1
-  rw [hrinv] at h3i
-  have h3j := (face_period_three r hsj1).2
-  have hpj1 : faceSuccessor r (dartF r a k (j - 1)).symm = outDart r a k (j - 1) := by
-    simp [faceSuccessor_apply, outDart]
-  rw [hpj1, (r_inv_dartF_pred_symm hr hmin hf hk hka hk42 j).2 hdegj] at h3j
-  have hnext : (outDart r a k (i + 1)).symm = outDart r a k (j - 1) := by
-    have h1 : faceSuccessor r (outDart r a k (j - 1)) = (midDart r a k j).symm := h3j
-    rw [h3i, SimpleGraph.Dart.symm_symm, faceSuccessor_apply, midDart] at h1
-    have h2 : (outDart r a k (j - 1)).symm = outDart r a k (i + 1) := r.injective h1
-    have := congrArg SimpleGraph.Dart.symm h2
-    simpa using this.symm
-  have hdegj1 : Nat.card (G.neighborSet (vertF r a k (j - 1))) = 4 := by
-    rcases deg_vertF_three_or_four hmin hf hk hka hk42 (j - 1) with h3 | h4
-    · exfalso
-      have hsi1 : sideSize r a k (i + 1) = 3 := (vertF_deg4_spec hr hf hk hka hk42 (i + 1) hdegi1).2.2.1
-      exact no_chord_side3_deg3_target hr hmin hf hk hka hk42 (i + 1) (j - 1) hsi1 h3 hnext
-    · exact h4
-  exact ⟨hdegi1, hdegj1, hnext⟩
-
-private lemma outDart_snd_not_mem_range_vertF (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i : ZMod k) :
-    (outDart r a k i).snd ∉ Set.range (vertF r a k) := by
-  have hk0 : 0 < k := by omega
-  rintro ⟨j, hj⟩
-  have hfst : (outDart r a k i).symm.fst = vertF r a k j := hj.symm
-  have hsz1 : faceSize r (outDart r a k i).symm < k := by
-    rw [faceSize_outDart_symm hr hmin hf hk hka hk42 i]
-    have := sideSize_le_six hr hmin hf hk hka hk42 (i - 1); omega
-  have hsz2 : faceSize r (outDart r a k i).symm.symm < k := by
-    rw [SimpleGraph.Dart.symm_symm, faceSize_outDart hka i]
-    have := sideSize_le_six hr hmin hf hk hka hk42 i; omega
-  rcases dart_at_vertF_cases hr hmin hf hk hka hk42 j (outDart r a k i).symm hfst hsz1 hsz2 with
-    ⟨hdegj, heq⟩ | ⟨hdegj, heq | heq⟩
-  · -- Target `j` has degree 3 and `(outDart i).symm = outDart j`
-    rcases deg_vertF_three_or_four hmin hf hk hka hk42 i with hdegi | hdegi
-    · obtain ⟨_, _, hcases⟩ := vertF_deg3_spec hr hf hk hka hk42 i hdegi
-      rcases hcases with ⟨hprev3, _⟩ | ⟨hcurr3, _⟩ | ⟨_, hcurr4⟩
-      · exact no_chord_prev3_deg3_target hr hmin hf hk hka hk42 i j hprev3 hdegi heq
-      · exact no_chord_side3_deg3_target hr hmin hf hk hka hk42 i j hcurr3 hdegj heq
-      · -- `sideSize i = 4`, propagate forward by induction!
-        have hind : ∀ t : ℕ, sideSize r a k (i + t) = 4 ∧
-            Nat.card (G.neighborSet (vertF r a k (j - t))) = 3 ∧
-            (outDart r a k (i + t)).symm = outDart r a k (j - t) := by
-          intro t
-          induction t with
-          | zero => simpa using ⟨hcurr4, hdegj, heq⟩
-          | succ t ih =>
-            have hstep := no_chord_four_step hr hmin hf hk hka hk42 (i + t) (j - t) ih.1 ih.2.1 ih.2.2
-            simpa [Nat.cast_add, add_assoc, sub_sub] using hstep
-        obtain ⟨t, ht | ht⟩ := no_chord_zmod_hit k hk0 i j
-        · have h1 := (hind t).2.2
-          rw [← ht] at h1
-          have hloop : (outDart r a k (i + (t : ZMod k))).fst = (outDart r a k (i + (t : ZMod k))).snd := by
-            have := congrArg (fun d : G.Dart => d.fst) h1
-            exact this.symm
-          exact G.loopless.irrefl _ (hloop ▸ (outDart r a k (i + (t : ZMod k))).adj)
-        · have h1 := (hind t).2.2
-          rw [← ht] at h1
-          have hpar : outDart r a k (i + (t : ZMod k)) = dartF r a k (i + (t : ZMod k)) := by
-            apply dart_ext
-            · exact outDart_fst hr (i + (t : ZMod k))
-            · have := congrArg (fun d : G.Dart => d.fst) h1
-              change (outDart r a k (i + (t : ZMod k))).snd = (outDart r a k (i + (t : ZMod k) + 1)).fst at this
-              rw [outDart_fst hr] at this
-              rw [this, dartF_snd hr hka hk0 (i + (t : ZMod k))]
-          exact (r_out_ne_dartF hr hmin hka hk0 (i + (t : ZMod k))).1 hpar
-    · have hsi : sideSize r a k i = 3 := (vertF_deg4_spec hr hf hk hka hk42 i hdegi).2.2.1
-      exact no_chord_side3_deg3_target hr hmin hf hk hka hk42 i j hsi hdegj heq
-  · -- Target `j` has degree 4 and `(outDart i).symm = outDart j`
-    rcases deg_vertF_three_or_four hmin hf hk hka hk42 i with hdegi | hdegi
-    · have hsj : sideSize r a k j = 3 := (vertF_deg4_spec hr hf hk hka hk42 j hdegj).2.2.1
-      have heq' : (outDart r a k j).symm = outDart r a k i := by
-        have := congrArg SimpleGraph.Dart.symm heq; simpa using this.symm
-      exact no_chord_side3_deg3_target hr hmin hf hk hka hk42 j i hsj hdegi heq'
-    · -- Both `i` and `j` have degree 4, propagate by induction!
-      have hind : ∀ t : ℕ, Nat.card (G.neighborSet (vertF r a k (i + t))) = 4 ∧
-          Nat.card (G.neighborSet (vertF r a k (j - t))) = 4 ∧
-          (outDart r a k (i + t)).symm = outDart r a k (j - t) := by
-        intro t
-        induction t with
-        | zero => simpa using ⟨hdegi, hdegj, heq⟩
-        | succ t ih =>
-          have hstep := no_chord_deg4_step hr hmin hf hk hka hk42 (i + t) (j - t) ih.1 ih.2.1 ih.2.2
-          simpa [Nat.cast_add, add_assoc, sub_sub] using hstep
-      obtain ⟨t, ht | ht⟩ := no_chord_zmod_hit k hk0 i j
-      · have h1 := (hind t).2.2
-        rw [← ht] at h1
-        have hloop : (outDart r a k (i + (t : ZMod k))).fst = (outDart r a k (i + (t : ZMod k))).snd := by
-          have := congrArg (fun d : G.Dart => d.fst) h1
-          exact this.symm
-        exact G.loopless.irrefl _ (hloop ▸ (outDart r a k (i + (t : ZMod k))).adj)
-      · have h1 := (hind t).2.2
-        rw [← ht] at h1
-        have hpar : outDart r a k (i + (t : ZMod k)) = dartF r a k (i + (t : ZMod k)) := by
-          apply dart_ext
-          · exact outDart_fst hr (i + (t : ZMod k))
-          · have := congrArg (fun d : G.Dart => d.fst) h1
-            change (outDart r a k (i + (t : ZMod k))).snd = (outDart r a k (i + (t : ZMod k) + 1)).fst at this
-            rw [outDart_fst hr] at this
-            rw [this, dartF_snd hr hka hk0 (i + (t : ZMod k))]
-        exact (r_out_ne_dartF hr hmin hka hk0 (i + (t : ZMod k))).1 hpar
-  · -- Target `j` has degree 4 and `(outDart i).symm = midDart j`
-    have hsj1 : sideSize r a k (j - 1) = 3 := (vertF_deg4_spec hr hf hk hka hk42 j hdegj).2.1
-    have hmid_cyc : (faceSuccessor r).SameCycle (dartF r a k (j - 1)).symm (midDart r a k j).symm := by
-      refine ⟨2, ?_⟩
-      change faceSuccessor r (faceSuccessor r (dartF r a k (j - 1)).symm) = (midDart r a k j).symm
-      rw [(face_period_three r hsj1).2,
-        (r_inv_dartF_pred_symm hr hmin hf hk hka hk42 j).2 hdegj]
-    have hsym : (midDart r a k j).symm = outDart r a k i := by
-      have := congrArg SimpleGraph.Dart.symm heq; simpa using this.symm
-    have hout_cyc : (faceSuccessor r).SameCycle (dartF r a k i).symm (outDart r a k i) := by
-      refine ⟨1, ?_⟩; simp [faceSuccessor_apply, outDart]
-    rw [← hsym] at hout_cyc
-    have hsame : (faceSuccessor r).SameCycle (dartF r a k (j - 1)).symm (dartF r a k i).symm :=
-      hmid_cyc.trans hout_cyc.symm
-    have heq_idx : j - 1 = i := side_face_unique_dart hr hmin hf hk hka hk42 (j - 1) i hsj1 hsame
-    have hpar : outDart r a k i = dartF r a k i := by
-      apply dart_ext
-      · exact outDart_fst hr i
-      · have hf1 := congrArg (fun d : G.Dart => d.fst) heq
-        change (outDart r a k i).snd = (midDart r a k j).fst at hf1
-        rw [midDart_fst hr] at hf1
-        rw [hf1, ← heq_idx, dartF_snd hr hka hk0 (j - 1), sub_add_cancel]
-    exact (r_out_ne_dartF hr hmin hka hk0 i).1 hpar
-
-private lemma midDart_snd_eq_outDart_pred_snd (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i : ZMod k)
-    (hdegi : Nat.card (G.neighborSet (vertF r a k i)) = 4) :
-    faceSuccessor r (outDart r a k (i - 1)) = (midDart r a k i).symm ∧
-    (midDart r a k i).snd = (outDart r a k (i - 1)).snd := by
-  have hs1 : sideSize r a k (i - 1) = 3 := (vertF_deg4_spec hr hf hk hka hk42 i hdegi).2.1
-  have h3 := (face_period_three r hs1).2
-  have hp1 : faceSuccessor r (dartF r a k (i - 1)).symm = outDart r a k (i - 1) := by
-    simp [faceSuccessor_apply, outDart]
-  rw [hp1, (r_inv_dartF_pred_symm hr hmin hf hk hka hk42 i).2 hdegi] at h3
-  refine ⟨h3, ?_⟩
-  have hfst := congrArg (fun d : G.Dart => d.fst) h3
-  rw [faceSuccessor_fst r hr] at hfst
-  exact hfst.symm
-
-end GiantFace
-
-section UniformAndRuns
-
-variable {n : ℕ} {G : SimpleGraph (Fin n)} {r : Equiv.Perm G.Dart} {a : G.Dart} {k : ℕ}
-
-private def quadTop (r : Equiv.Perm G.Dart) (a : G.Dart) (k : ℕ) (i : ZMod k) : G.Dart :=
-  faceSuccessor r (outDart r a k i)
-
-private def triTop (r : Equiv.Perm G.Dart) (a : G.Dart) (k : ℕ) (i : ZMod k) : G.Dart :=
-  faceSuccessor r (midDart r a k i)
-
-private lemma quadTop_spec (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i : ZMod k)
-    (hsi : sideSize r a k i = 4) :
-    faceSize r (quadTop r a k i) = 4 ∧
-    (quadTop r a k i).fst = (outDart r a k i).snd ∧
-    (quadTop r a k i).snd = (outDart r a k (i + 1)).snd ∧
-    r (outDart r a k i).symm = quadTop r a k i ∧
-    r (quadTop r a k i).symm = (outDart r a k (i + 1)).symm ∧
-    faceSize r (outDart r a k (i + 1)).symm = 4 := by
-  have h4 := (face_period_four r hsi).2
-  have hp1 : faceSuccessor r (dartF r a k i).symm = outDart r a k i := by
-    simp [faceSuccessor_apply, outDart]
-  have hdegi1 : Nat.card (G.neighborSet (vertF r a k (i + 1))) = 3 := by
-    apply deg_eq_three_of_side_ge_four hr hmin hf hk hka hk42 (i + 1)
-    right; rw [add_sub_cancel_right]; omega
-  have hrinv : r.symm (dartF r a k i).symm = outDart r a k (i + 1) := by
-    have h1 : (dartF r a k i).symm = (dartF r a k ((i + 1) - 1)).symm := by rw [add_sub_cancel_right]
-    rw [h1]; exact (r_inv_dartF_pred_symm hr hmin hf hk hka hk42 (i + 1)).1 hdegi1
-  rw [hp1, hrinv] at h4
-  have hnext : faceSuccessor r (quadTop r a k i) = (outDart r a k (i + 1)).symm := h4
-  have hsz_q : faceSize r (quadTop r a k i) = 4 := by
-    rw [quadTop, faceSize_faceSuccessor, faceSize_outDart hka i, hsi]
-  have hsz_o1 : faceSize r (outDart r a k (i + 1)).symm = 4 := by
-    rw [← hnext, faceSize_faceSuccessor, hsz_q]
-  have hfst : (quadTop r a k i).fst = (outDart r a k i).snd := by
-    rw [quadTop, faceSuccessor_fst r hr]
-  have hsnd : (quadTop r a k i).snd = (outDart r a k (i + 1)).snd := by
-    have := congrArg (fun d : G.Dart => d.fst) hnext
-    rw [faceSuccessor_fst r hr] at this
-    exact this
-  exact ⟨hsz_q, hfst, hsnd, rfl, hnext, hsz_o1⟩
-
-private lemma quad_internal_step (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i : ZMod k)
-    (hs1 : sideSize r a k (i - 1) = 4) (hs2 : sideSize r a k i = 4) :
-    let u := (outDart r a k i).snd
-    (Nat.card (G.neighborSet u) = 3 ∨ Nat.card (G.neighborSet u) = 4) ∧
-    (Nat.card (G.neighborSet u) = 3 →
-      r (quadTop r a k i) = (quadTop r a k (i - 1)).symm ∧
-      faceSize r (quadTop r a k i).symm = faceSize r (quadTop r a k (i - 1)).symm ∧
-      curvature r u = (faceSize r (quadTop r a k (i - 1)).symm : ℚ)⁻¹) ∧
-    (Nat.card (G.neighborSet u) = 4 →
-      faceSize r (quadTop r a k i).symm ≤ 5 ∧
-      (1 / 30 : ℚ) ≤ curvature r u) := by
-  intro u
-  have hq1 := quadTop_spec hr hmin hf hk hka hk42 (i - 1) hs1
-  have hq2 := quadTop_spec hr hmin hf hk hka hk42 i hs2
-  rw [sub_add_cancel] at hq1
-  have hfst_o : (outDart r a k i).symm.fst = u := rfl
-  have hfst_q : (quadTop r a k i).fst = u := hq2.2.1
-  have hne_oq : (outDart r a k i).symm ≠ quadTop r a k i := by
-    intro heq
-    have := congrArg (fun d : G.Dart => d.snd) heq
-    change (outDart r a k i).fst = (quadTop r a k i).snd at this
-    rw [outDart_fst hr, hq2.2.2.1] at this
-    exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (i + 1) ⟨i, this⟩
-  have hdeg_le4 : Nat.card (G.neighborSet u) ≤ 4 :=
-    no_deg5_with_two_fours r hf hk u (outDart r a k i).symm (quadTop r a k i)
-      hfst_o hfst_q hne_oq hq1.2.2.2.2.2 hq2.1
-  have hdeg_ge3 : 3 ≤ Nat.card (G.neighborSet u) := hmin u
-  have hdeg34 : Nat.card (G.neighborSet u) = 3 ∨ Nat.card (G.neighborSet u) = 4 := by omega
-  have hfst_p : (quadTop r a k (i - 1)).symm.fst = u := by
-    change (quadTop r a k (i - 1)).snd = u; exact hq1.2.2.1
-  have hr1 : r (quadTop r a k (i - 1)).symm = (outDart r a k i).symm := hq1.2.2.2.2.1
-  have hr2 : r (outDart r a k i).symm = quadTop r a k i := hq2.2.2.2.1
-  refine ⟨hdeg34, ?_, ?_⟩
-  · intro hdeg3
-    have hdeg3' : Nat.card (G.neighborSet (quadTop r a k (i - 1)).symm.fst) = 3 := by
-      rw [hfst_p]; exact hdeg3
-    obtain ⟨hper, _, _, _, hcurv⟩ := curvature_eq_deg3 r hr (quadTop r a k (i - 1)).symm hdeg3'
-    rw [hr1, hr2] at hper hcurv
-    rw [hfst_p, hq1.2.2.2.2.2, hq2.1] at hcurv
-    have hfs : faceSize r (quadTop r a k i).symm = faceSize r (quadTop r a k (i - 1)).symm := by
-      rw [← faceSize_r_of_symm, hper]
-    refine ⟨hper, hfs, ?_⟩
-    rw [hcurv]; norm_num; ring
-  · intro hdeg4
-    have hdeg4' : Nat.card (G.neighborSet (quadTop r a k (i - 1)).symm.fst) = 4 := by
-      rw [hfst_p]; exact hdeg4
-    obtain ⟨_, _, hcurv⟩ := curvature_eq_deg4 r hr (quadTop r a k (i - 1)).symm hdeg4'
-    rw [hr1, hr2, hfst_p, hq1.2.2.2.2.2, hq2.1] at hcurv
-    have hcurv' : curvature r u = -1 / 2 + (faceSize r (quadTop r a k (i - 1)).symm : ℚ)⁻¹ +
-        (faceSize r (quadTop r a k i).symm : ℚ)⁻¹ := by
-      rw [hcurv, faceSize_r_of_symm]; ring
-    set f1 := faceSize r (quadTop r a k (i - 1)).symm
-    set f2 := faceSize r (quadTop r a k i).symm
-    have hf1 : 3 ≤ f1 := hf _
-    have hf2 : 3 ≤ f2 := hf _
-    have hi1 : (f1 : ℚ)⁻¹ ≤ 1 / 3 := inv_faceSize_le_third r hf _
-    have hi2 : (f2 : ℚ)⁻¹ ≤ 1 / 3 := inv_faceSize_le_third r hf _
-    have hpos := hk u
-    have hf2_le5 : f2 ≤ 5 := by
-      by_contra hgt
-      have h6 : (6 : ℚ) ≤ f2 := by exact_mod_cast (show 6 ≤ f2 by omega)
-      have : (f2 : ℚ)⁻¹ ≤ 1 / 6 := by rw [one_div]; exact inv_anti₀ (by norm_num) h6
-      linarith
-    have hf1_le5 : f1 ≤ 5 := by
-      by_contra hgt
-      have h6 : (6 : ℚ) ≤ f1 := by exact_mod_cast (show 6 ≤ f1 by omega)
-      have : (f1 : ℚ)⁻¹ ≤ 1 / 6 := by rw [one_div]; exact inv_anti₀ (by norm_num) h6
-      linarith
-    refine ⟨hf2_le5, ?_⟩
-    interval_cases f1 <;> interval_cases f2 <;> norm_num at hcurv' hpos ⊢ <;> linarith
-
-private lemma quad_propagate (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i : ZMod k)
-    (hs1 : sideSize r a k (i - 1) = 4) (hs2 : sideSize r a k i = 4)
-    (hb : faceSize r (quadTop r a k (i - 1)).symm ≤ 11) :
-    faceSize r (quadTop r a k i).symm ≤ 11 ∧
-    (1 / 30 : ℚ) ≤ curvature r (outDart r a k i).snd := by
-  obtain ⟨h34, h3, h4⟩ := quad_internal_step hr hmin hf hk hka hk42 i hs1 hs2
-  rcases h34 with hd3 | hd4
-  · obtain ⟨_, hfs, hcurv⟩ := h3 hd3
-    refine ⟨by omega, ?_⟩
-    rw [hcurv]
-    have hpos : (0 : ℚ) < faceSize r (quadTop r a k (i - 1)).symm := by
-      exact_mod_cast (show 0 < faceSize r (quadTop r a k (i - 1)).symm by have := hf (quadTop r a k (i - 1)).symm; omega)
-    have hle11 : (faceSize r (quadTop r a k (i - 1)).symm : ℚ) ≤ 11 := by exact_mod_cast hb
-    have h1 : (1 / 11 : ℚ) ≤ (faceSize r (quadTop r a k (i - 1)).symm : ℚ)⁻¹ := by
-      rw [one_div]; exact inv_anti₀ hpos hle11
-    linarith
-  · obtain ⟨hle5, hcurv⟩ := h4 hd4
-    exact ⟨by omega, hcurv⟩
-
-private lemma quad_start_bound (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i : ZMod k)
-    (hs1 : sideSize r a k (i - 1) = 3) (hs2 : sideSize r a k i = 4) :
-    faceSize r (quadTop r a k i).symm ≤ 11 := by
-  have hk0 : 0 < k := by omega
-  have hdegi : Nat.card (G.neighborSet (vertF r a k i)) = 3 :=
-    deg_eq_three_of_side_ge_four hr hmin hf hk hka hk42 i (Or.inl (by omega))
-  have hq := quadTop_spec hr hmin hf hk hka hk42 i hs2
-  let g := outDart r a k (i - 1)
-  have h3 := (face_period_three r hs1).2
-  have hp1 : faceSuccessor r (dartF r a k (i - 1)).symm = g := by
-    simp [faceSuccessor_apply, g, outDart]
-  rw [hp1, (r_inv_dartF_pred_symm hr hmin hf hk hka hk42 i).1 hdegi] at h3
-  -- `h3 : faceSuccessor r g = (outDart i).symm`, i.e., `r g.symm = (outDart i).symm`
-  have hr1 : r g.symm = (outDart r a k i).symm := h3
-  have hr2 : r (outDart r a k i).symm = quadTop r a k i := hq.2.2.2.1
-  let u := (outDart r a k i).snd
-  have hfst_g : g.symm.fst = u := by
-    rw [← r_fst r hr, hr1]; rfl
-  have hsz_o : faceSize r (outDart r a k i).symm = 3 := by
-    rw [faceSize_outDart_symm hr hmin hf hk hka hk42 i, hs1]
-  have hsz_g : faceSize r g.symm ≤ 6 := by
-    rw [← faceSize_r_of_symm]
-    apply outer_dart_size_le_six hr hmin hf hk hka hk42 (i - 1) (r g)
-    · rw [r_fst r hr, outDart_fst hr]
-    · intro heq
-      have h1 : g = (dartF r a k (i - 1 - 1)).symm := by
-        apply r.injective
-        rw [heq, r_dartF_pred_symm hka hk0 (i - 1)]
-      exact (r_out_ne_dartF hr hmin hka hk0 (i - 1)).2 h1
-  have hdeg_le5 : Nat.card (G.neighborSet u) ≤ 5 := deg_le_five r hf hk u
-  have hdeg_ge3 : 3 ≤ Nat.card (G.neighborSet u) := hmin u
-  have hdeg_cases : Nat.card (G.neighborSet u) = 3 ∨
-      Nat.card (G.neighborSet u) = 4 ∨ Nat.card (G.neighborSet u) = 5 := by omega
-  rcases hdeg_cases with hd3 | hd4 | hd5
-  · have hd3' : Nat.card (G.neighborSet g.symm.fst) = 3 := by rw [hfst_g]; exact hd3
-    obtain ⟨hper, _, _, _, _⟩ := curvature_eq_deg3 r hr g.symm hd3'
-    rw [hr1, hr2] at hper
-    rw [← faceSize_r_of_symm, hper]; omega
-  · have hd4' : Nat.card (G.neighborSet g.symm.fst) = 4 := by rw [hfst_g]; exact hd4
-    obtain ⟨_, _, hcurv⟩ := curvature_eq_deg4 r hr g.symm hd4'
-    rw [hr1, hr2, hfst_g, hsz_o, hq.1, faceSize_r_of_symm] at hcurv
-    have hi_g : (faceSize r g.symm : ℚ)⁻¹ ≤ 1 / 3 := inv_faceSize_le_third r hf _
-    have hpos := hk u
-    by_contra hgt
-    have h12 : (12 : ℚ) ≤ faceSize r (quadTop r a k i).symm := by
-      exact_mod_cast (show 12 ≤ faceSize r (quadTop r a k i).symm by omega)
-    have hi_b : (faceSize r (quadTop r a k i).symm : ℚ)⁻¹ ≤ 1 / 12 := by
-      rw [one_div]; exact inv_anti₀ (by norm_num) h12
-    linarith
-  · have hd5' : Nat.card (G.neighborSet g.symm.fst) = 5 := by rw [hfst_g]; exact hd5
-    obtain ⟨_, _, hcurv⟩ := curvature_eq_deg5 r hr g.symm hd5'
-    rw [hr1, hr2, hfst_g, hsz_o, hq.1, faceSize_r_of_symm] at hcurv
-    have hi_g : (faceSize r g.symm : ℚ)⁻¹ ≤ 1 / 3 := inv_faceSize_le_third r hf _
-    have hi_x : (faceSize r (r (r (quadTop r a k i))) : ℚ)⁻¹ ≤ 1 / 3 := inv_faceSize_le_third r hf _
-    have hpos := hk u
-    by_contra hgt
-    have h12 : (12 : ℚ) ≤ faceSize r (quadTop r a k i).symm := by
-      exact_mod_cast (show 12 ≤ faceSize r (quadTop r a k i).symm by omega)
-    have hi_b : (faceSize r (quadTop r a k i).symm : ℚ)⁻¹ ≤ 1 / 12 := by
-      rw [one_div]; exact inv_anti₀ (by norm_num) h12
-    linarith
-
-private lemma quad_u_ne (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) {i j : ZMod k} (hne : i ≠ j)
-    (hi1 : sideSize r a k (i - 1) = 4) (hi2 : sideSize r a k i = 4)
-    (hj1 : sideSize r a k (j - 1) = 4) (hj2 : sideSize r a k j = 4) :
-    (outDart r a k i).snd ≠ (outDart r a k j).snd := by
-  classical
-  intro heq
-  have hqi1 := quadTop_spec hr hmin hf hk hka hk42 (i - 1) hi1
-  have hqi2 := quadTop_spec hr hmin hf hk hka hk42 i hi2
-  have hqj1 := quadTop_spec hr hmin hf hk hka hk42 (j - 1) hj1
-  have hqj2 := quadTop_spec hr hmin hf hk hka hk42 j hj2
-  rw [sub_add_cancel] at hqi1 hqj1
-  let d1 := (outDart r a k i).symm
-  let d2 := quadTop r a k i
-  let d3 := (outDart r a k j).symm
-  let d4 := quadTop r a k j
-  have h13 : d1 ≠ d3 := by
-    intro h
-    have := congrArg (fun d : G.Dart => d.snd) h
-    change (outDart r a k i).fst = (outDart r a k j).fst at this
-    rw [outDart_fst hr, outDart_fst hr] at this
-    exact hne (vertF_inj hr hmin hf hk hka hk42 this)
-  have h24 : d2 ≠ d4 := fun h => h13 (r.injective (hqi2.2.2.2.1.trans (h.trans hqj2.2.2.2.1.symm)))
-  have h12 : d1 ≠ d2 := by
-    intro h
-    have := congrArg (fun d : G.Dart => d.snd) h
-    change (outDart r a k i).fst = (quadTop r a k i).snd at this
-    rw [outDart_fst hr, hqi2.2.2.1] at this
-    exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (i + 1) ⟨i, this⟩
-  have h14 : d1 ≠ d4 := by
-    intro h
-    have := congrArg (fun d : G.Dart => d.snd) h
-    change (outDart r a k i).fst = (quadTop r a k j).snd at this
-    rw [outDart_fst hr, hqj2.2.2.1] at this
-    exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (j + 1) ⟨i, this⟩
-  have h32 : d3 ≠ d2 := by
-    intro h
-    have := congrArg (fun d : G.Dart => d.snd) h
-    change (outDart r a k j).fst = (quadTop r a k i).snd at this
-    rw [outDart_fst hr, hqi2.2.2.1] at this
-    exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (i + 1) ⟨j, this⟩
-  have h34 : d3 ≠ d4 := by
-    intro h
-    have := congrArg (fun d : G.Dart => d.snd) h
-    change (outDart r a k j).fst = (quadTop r a k j).snd at this
-    rw [outDart_fst hr, hqj2.2.2.1] at this
-    exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (j + 1) ⟨j, this⟩
-  let S : Finset G.Dart := {d1, d2, d3, d4}
-  have hcard : S.card = 4 := by
-    simp only [S]
-    rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_pair h34]
-    · simp [h32.symm, h24]
-    · simp [h12, h13, h14]
-  apply no_four_fours r hf hk (outDart r a k i).snd S hcard
-  · intro x hx
-    simp only [S, Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl | rfl | rfl
-    · rfl
-    · exact hqi2.2.1
-    · exact heq.symm
-    · exact hqj2.2.1.trans heq.symm
-  · intro x hx
-    simp only [S, Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl | rfl | rfl
-    · exact hqi1.2.2.2.2.2
-    · exact hqi2.1
-    · exact hqj1.2.2.2.2.2
-    · exact hqj2.1
-
-private lemma triTop_spec (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i : ZMod k)
-    (hdegi : Nat.card (G.neighborSet (vertF r a k i)) = 4) :
-    faceSize r (triTop r a k i) = 3 ∧
-    (triTop r a k i).fst = (outDart r a k (i - 1)).snd ∧
-    (triTop r a k i).snd = (outDart r a k i).snd ∧
-    r (midDart r a k i).symm = triTop r a k i ∧
-    r (triTop r a k i).symm = (outDart r a k i).symm ∧
-    faceSize r (outDart r a k i).symm = 3 := by
-  have hsm : faceSize r (midDart r a k i) = 3 :=
-    (vertF_deg4_spec hr hf hk hka hk42 i hdegi).2.2.2.1
-  have h3 := (face_period_three r hsm).2
-  have hrinv : r.symm (midDart r a k i) = outDart r a k i := by
-    exact Equiv.symm_apply_apply r (outDart r a k i)
-  rw [hrinv] at h3
-  have hnext : faceSuccessor r (triTop r a k i) = (outDart r a k i).symm := h3
-  have hsz_t : faceSize r (triTop r a k i) = 3 := by
-    rw [triTop, faceSize_faceSuccessor, hsm]
-  have hsz_o : faceSize r (outDart r a k i).symm = 3 := by
-    rw [← hnext, faceSize_faceSuccessor, hsz_t]
-  have hfst : (triTop r a k i).fst = (outDart r a k (i - 1)).snd := by
-    rw [triTop, faceSuccessor_fst r hr]
-    exact (midDart_snd_eq_outDart_pred_snd hr hmin hf hk hka hk42 i hdegi).2
-  have hsnd : (triTop r a k i).snd = (outDart r a k i).snd := by
-    have := congrArg (fun d : G.Dart => d.fst) hnext
-    rw [faceSuccessor_fst r hr] at this
-    exact this
-  exact ⟨hsz_t, hfst, hsnd, rfl, hnext, hsz_o⟩
-
-private lemma tri_internal_step (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i : ZMod k)
-    (hdi : Nat.card (G.neighborSet (vertF r a k i)) = 4)
-    (hdi1 : Nat.card (G.neighborSet (vertF r a k (i + 1))) = 4) :
-    let w := (outDart r a k i).snd
-    (Nat.card (G.neighborSet w) = 3 →
-      faceSize r (triTop r a k (i + 1)).symm = 3 ∧
-      (1 / 30 : ℚ) ≤ curvature r w) ∧
-    (Nat.card (G.neighborSet w) = 4 →
-      r (triTop r a k (i + 1)) = (triTop r a k i).symm ∧
-      faceSize r (triTop r a k (i + 1)).symm = faceSize r (triTop r a k i).symm ∧
-      curvature r w = (faceSize r (triTop r a k i).symm : ℚ)⁻¹) ∧
-    (Nat.card (G.neighborSet w) = 5 →
-      faceSize r (triTop r a k (i + 1)).symm ≤ 5 ∧
-      (1 / 30 : ℚ) ≤ curvature r w) := by
-  intro w
-  have ht1 := triTop_spec hr hmin hf hk hka hk42 i hdi
-  have ht2 := triTop_spec hr hmin hf hk hka hk42 (i + 1) hdi1
-  rw [add_sub_cancel_right] at ht2
-  have hmid := midDart_snd_eq_outDart_pred_snd hr hmin hf hk hka hk42 (i + 1) hdi1
-  rw [add_sub_cancel_right] at hmid
-  have hr1 : r (triTop r a k i).symm = (outDart r a k i).symm := ht1.2.2.2.2.1
-  have hr2 : r (outDart r a k i).symm = (midDart r a k (i + 1)).symm := hmid.1
-  have hr3 : r (midDart r a k (i + 1)).symm = triTop r a k (i + 1) := ht2.2.2.2.1
-  have hfst_o : (outDart r a k i).symm.fst = w := rfl
-  have hfst_t : (triTop r a k i).symm.fst = w := ht1.2.2.1
-  have hsz_o : faceSize r (outDart r a k i).symm = 3 := ht1.2.2.2.2.2
-  have hsz_m : faceSize r (midDart r a k (i + 1)).symm = 3 := by
-    rw [← hr2, faceSize_r_of_symm, SimpleGraph.Dart.symm_symm, faceSize_outDart hka i]
-    exact (vertF_deg4_spec hr hf hk hka hk42 i hdi).2.2.1
-  have hsz_t2 : faceSize r (triTop r a k (i + 1)) = 3 := ht2.1
-  refine ⟨?_, ?_, ?_⟩
-  · intro hd3
-    have hd3' : Nat.card (G.neighborSet (outDart r a k i).symm.fst) = 3 := hd3
-    obtain ⟨hper, _, _, _, hcurv⟩ := curvature_eq_deg3 r hr (outDart r a k i).symm hd3'
-    rw [hr2, hr3] at hper hcurv
-    rw [hfst_o, hsz_o, hsz_m, hsz_t2] at hcurv
-    have hsym_eq : (triTop r a k (i + 1)).symm = triTop r a k i := by
-      have : (triTop r a k (i + 1)) = (triTop r a k i).symm := r.injective (hper.trans hr1.symm)
-      have := congrArg SimpleGraph.Dart.symm this
-      simpa using this
-    refine ⟨by rw [hsym_eq, ht1.1], ?_⟩
-    rw [hcurv]; norm_num
-  · intro hd4
-    have hd4' : Nat.card (G.neighborSet (triTop r a k i).symm.fst) = 4 := by rw [hfst_t]; exact hd4
-    obtain ⟨hper, _, hcurv⟩ := curvature_eq_deg4 r hr (triTop r a k i).symm hd4'
-    rw [hr1, hr2, hr3] at hper hcurv
-    rw [hfst_t, hsz_o, hsz_m, hsz_t2] at hcurv
-    have hfs : faceSize r (triTop r a k (i + 1)).symm = faceSize r (triTop r a k i).symm := by
-      rw [← faceSize_r_of_symm, hper]
-    refine ⟨hper, hfs, ?_⟩
-    rw [hcurv]; norm_num; ring
-  · intro hd5
-    have hd5' : Nat.card (G.neighborSet (triTop r a k i).symm.fst) = 5 := by rw [hfst_t]; exact hd5
-    obtain ⟨_, _, hcurv⟩ := curvature_eq_deg5 r hr (triTop r a k i).symm hd5'
-    rw [hr1, hr2, hr3, hfst_t, hsz_o, hsz_m, hsz_t2, faceSize_r_of_symm] at hcurv
-    have hcurv' : curvature r w = -1 / 2 + (faceSize r (triTop r a k i).symm : ℚ)⁻¹ +
-        (faceSize r (triTop r a k (i + 1)).symm : ℚ)⁻¹ := by
-      rw [hcurv]; ring
-    set f1 := faceSize r (triTop r a k i).symm
-    set f2 := faceSize r (triTop r a k (i + 1)).symm
-    have hf1 : 3 ≤ f1 := hf _
-    have hf2 : 3 ≤ f2 := hf _
-    have hi1 : (f1 : ℚ)⁻¹ ≤ 1 / 3 := inv_faceSize_le_third r hf _
-    have hi2 : (f2 : ℚ)⁻¹ ≤ 1 / 3 := inv_faceSize_le_third r hf _
-    have hpos := hk w
-    have hf2_le5 : f2 ≤ 5 := by
-      by_contra hgt
-      have h6 : (6 : ℚ) ≤ f2 := by exact_mod_cast (show 6 ≤ f2 by omega)
-      have : (f2 : ℚ)⁻¹ ≤ 1 / 6 := by rw [one_div]; exact inv_anti₀ (by norm_num) h6
-      linarith
-    have hf1_le5 : f1 ≤ 5 := by
-      by_contra hgt
-      have h6 : (6 : ℚ) ≤ f1 := by exact_mod_cast (show 6 ≤ f1 by omega)
-      have : (f1 : ℚ)⁻¹ ≤ 1 / 6 := by rw [one_div]; exact inv_anti₀ (by norm_num) h6
-      linarith
-    refine ⟨hf2_le5, ?_⟩
-    interval_cases f1 <;> interval_cases f2 <;> norm_num at hcurv' hpos ⊢ <;> linarith
-
-private lemma tri_propagate (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i : ZMod k)
-    (hdi : Nat.card (G.neighborSet (vertF r a k i)) = 4)
-    (hdi1 : Nat.card (G.neighborSet (vertF r a k (i + 1))) = 4)
-    (hb : faceSize r (triTop r a k i).symm ≤ 11) :
-    faceSize r (triTop r a k (i + 1)).symm ≤ 11 ∧
-    (1 / 30 : ℚ) ≤ curvature r (outDart r a k i).snd := by
-  obtain ⟨h3, h4, h5⟩ := tri_internal_step hr hmin hf hk hka hk42 i hdi hdi1
-  have hge3 : 3 ≤ Nat.card (G.neighborSet (outDart r a k i).snd) := hmin _
-  have hle5 : Nat.card (G.neighborSet (outDart r a k i).snd) ≤ 5 := deg_le_five r hf hk _
-  have hcases : Nat.card (G.neighborSet (outDart r a k i).snd) = 3 ∨
-      Nat.card (G.neighborSet (outDart r a k i).snd) = 4 ∨
-      Nat.card (G.neighborSet (outDart r a k i).snd) = 5 := by omega
-  rcases hcases with hd3 | hd4 | hd5
-  · obtain ⟨hfs, hc⟩ := h3 hd3; exact ⟨by omega, hc⟩
-  · obtain ⟨_, hfs, hcurv⟩ := h4 hd4
-    refine ⟨by omega, ?_⟩
-    rw [hcurv]
-    have hpos : (0 : ℚ) < faceSize r (triTop r a k i).symm := by
-      exact_mod_cast (show 0 < faceSize r (triTop r a k i).symm by have := hf (triTop r a k i).symm; omega)
-    have hle11 : (faceSize r (triTop r a k i).symm : ℚ) ≤ 11 := by exact_mod_cast hb
-    have h1 : (1 / 11 : ℚ) ≤ (faceSize r (triTop r a k i).symm : ℚ)⁻¹ := by
-      rw [one_div]; exact inv_anti₀ hpos hle11
-    linarith
-  · obtain ⟨hle5', hc⟩ := h5 hd5; exact ⟨by omega, hc⟩
-
-private lemma tri_start_bound (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (i : ZMod k)
-    (hdprev : Nat.card (G.neighborSet (vertF r a k (i - 1))) = 3)
-    (hdi : Nat.card (G.neighborSet (vertF r a k i)) = 4) :
-    faceSize r (triTop r a k i).symm ≤ 11 := by
-  have hk0 : 0 < k := by omega
-  have ht := triTop_spec hr hmin hf hk hka hk42 i hdi
-  have hmid := midDart_snd_eq_outDart_pred_snd hr hmin hf hk hka hk42 i hdi
-  let w := (outDart r a k (i - 1)).snd
-  have hr1 : r (outDart r a k (i - 1)).symm = (midDart r a k i).symm := hmid.1
-  have hr2 : r (midDart r a k i).symm = triTop r a k i := ht.2.2.2.1
-  have hsz_m : faceSize r (midDart r a k i).symm = 3 := by
-    rw [← hr1, faceSize_r_of_symm, SimpleGraph.Dart.symm_symm, faceSize_outDart hka (i - 1)]
-    exact (vertF_deg4_spec hr hf hk hka hk42 i hdi).2.1
-  have hsz_t : faceSize r (triTop r a k i) = 3 := ht.1
-  have hsz_o : faceSize r (outDart r a k (i - 1)).symm = sideSize r a k (i - 2) := by
-    have := faceSize_outDart_symm hr hmin hf hk hka hk42 (i - 1)
-    rwa [sub_sub, show (1 : ZMod k) + 1 = 2 by ring] at this
-  have hs_le6 : sideSize r a k (i - 2) ≤ 6 := sideSize_le_six hr hmin hf hk hka hk42 (i - 2)
-  have hs_ge3 : 3 ≤ sideSize r a k (i - 2) := hf _
-  have hge3 : 3 ≤ Nat.card (G.neighborSet w) := hmin w
-  have hle5 : Nat.card (G.neighborSet w) ≤ 5 := deg_le_five r hf hk w
-  by_cases hs3 : sideSize r a k (i - 2) = 3
-  · -- `A_{i-2}` is a triangle, so `g := outDart (i - 2)` gives a 4th dart `g.symm` at `w`!
-    let g := outDart r a k (i - 2)
-    have hs3' : sideSize r a k ((i - 1) - 1) = 3 := by
-      rwa [sub_sub, show (1 : ZMod k) + 1 = 2 by ring]
-    have h3 := (face_period_three r hs3').2
-    have hp1 : faceSuccessor r (dartF r a k ((i - 1) - 1)).symm = g := by
-      simp only [faceSuccessor_apply, SimpleGraph.Dart.symm_symm, g, outDart]
-      rw [sub_sub, show (1 : ZMod k) + 1 = 2 by ring]
-    rw [hp1, (r_inv_dartF_pred_symm hr hmin hf hk hka hk42 (i - 1)).1 hdprev] at h3
-    have hrg : r g.symm = (outDart r a k (i - 1)).symm := h3
-    have hfst_g : g.symm.fst = w := by rw [← r_fst r hr, hrg]; rfl
-    have hsz_g : faceSize r g.symm ≤ 6 := by
-      rw [← faceSize_r_of_symm]
-      apply outer_dart_size_le_six hr hmin hf hk hka hk42 (i - 2) (r g)
-      · rw [r_fst r hr, outDart_fst hr]
-      · intro heq
-        have h1 : g = (dartF r a k (i - 2 - 1)).symm := by
-          apply r.injective
-          rw [heq, r_dartF_pred_symm hka hk0 (i - 2)]
-        exact (r_out_ne_dartF hr hmin hka hk0 (i - 2)).2 h1
-    have hdeg_ge4 : 4 ≤ Nat.card (G.neighborSet w) := by
-      by_contra hlt
-      have hd3 : Nat.card (G.neighborSet g.symm.fst) = 3 := by rw [hfst_g]; omega
-      obtain ⟨hper, _, _, _, _⟩ := curvature_eq_deg3 r hr g.symm hd3
-      rw [hrg, hr1] at hper
-      have heq : triTop r a k i = g.symm := hr2.symm.trans hper
-      have hsnd := congrArg (fun d : G.Dart => d.snd) heq
-      rw [ht.2.2.1] at hsnd
-      change (outDart r a k i).snd = g.fst at hsnd
-      rw [outDart_fst hr] at hsnd
-      exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 i ⟨i - 2, hsnd.symm⟩
-    have h45 : Nat.card (G.neighborSet w) = 4 ∨ Nat.card (G.neighborSet w) = 5 := by omega
-    rcases h45 with hd4 | hd5
-    · have hd4' : Nat.card (G.neighborSet g.symm.fst) = 4 := by rw [hfst_g]; exact hd4
-      obtain ⟨hper, _, _⟩ := curvature_eq_deg4 r hr g.symm hd4'
-      rw [hrg, hr1, hr2] at hper
-      rw [← faceSize_r_of_symm, hper]; omega
-    · have hd5' : Nat.card (G.neighborSet g.symm.fst) = 5 := by rw [hfst_g]; exact hd5
-      obtain ⟨_, _, hcurv⟩ := curvature_eq_deg5 r hr g.symm hd5'
-      rw [hrg, hr1, hr2, hfst_g, hsz_o, hs3, hsz_m, hsz_t, faceSize_r_of_symm] at hcurv
-      have hi_g : (faceSize r g.symm : ℚ)⁻¹ ≤ 1 / 3 := inv_faceSize_le_third r hf _
-      have hpos := hk w
-      by_contra hgt
-      have h12 : (12 : ℚ) ≤ faceSize r (triTop r a k i).symm := by
-        exact_mod_cast (show 12 ≤ faceSize r (triTop r a k i).symm by omega)
-      have hi_b : (faceSize r (triTop r a k i).symm : ℚ)⁻¹ ≤ 1 / 12 := by
-        rw [one_div]; exact inv_anti₀ (by norm_num) h12
-      linarith
-  · -- `sideSize (i - 2) ∈ {4, 5, 6}`
-    have hs4 : 4 ≤ sideSize r a k (i - 2) := by omega
-    have hi_o : (faceSize r (outDart r a k (i - 1)).symm : ℚ)⁻¹ ≤ 1 / 4 := by
-      rw [hsz_o, one_div]
-      exact inv_anti₀ (by norm_num) (by exact_mod_cast hs4)
-    have h345 : Nat.card (G.neighborSet w) = 3 ∨
-        Nat.card (G.neighborSet w) = 4 ∨ Nat.card (G.neighborSet w) = 5 := by omega
-    rcases h345 with hd3 | hd4 | hd5
-    · have hd3' : Nat.card (G.neighborSet (outDart r a k (i - 1)).symm.fst) = 3 := hd3
-      obtain ⟨hper, _, _, _, _⟩ := curvature_eq_deg3 r hr (outDart r a k (i - 1)).symm hd3'
-      rw [hr1, hr2] at hper
-      rw [← faceSize_r_of_symm, hper, hsz_o]; omega
-    · have hd4' : Nat.card (G.neighborSet (outDart r a k (i - 1)).symm.fst) = 4 := hd4
-      obtain ⟨_, _, hcurv⟩ := curvature_eq_deg4 r hr (outDart r a k (i - 1)).symm hd4'
-      rw [hr1, hr2, hsz_m, hsz_t, faceSize_r_of_symm] at hcurv
-      change curvature r w = _ at hcurv
-      have hpos := hk w
-      by_contra hgt
-      have h12 : (12 : ℚ) ≤ faceSize r (triTop r a k i).symm := by
-        exact_mod_cast (show 12 ≤ faceSize r (triTop r a k i).symm by omega)
-      have hi_b : (faceSize r (triTop r a k i).symm : ℚ)⁻¹ ≤ 1 / 12 := by
-        rw [one_div]; exact inv_anti₀ (by norm_num) h12
-      norm_num at hcurv; linarith
-    · have hd5' : Nat.card (G.neighborSet (outDart r a k (i - 1)).symm.fst) = 5 := hd5
-      obtain ⟨_, _, hcurv⟩ := curvature_eq_deg5 r hr (outDart r a k (i - 1)).symm hd5'
-      rw [hr1, hr2, hsz_m, hsz_t, faceSize_r_of_symm] at hcurv
-      change curvature r w = _ at hcurv
-      have hi_x : (faceSize r (r (r (triTop r a k i))) : ℚ)⁻¹ ≤ 1 / 3 := inv_faceSize_le_third r hf _
-      have hpos := hk w
-      by_contra hgt
-      have h12 : (12 : ℚ) ≤ faceSize r (triTop r a k i).symm := by
-        exact_mod_cast (show 12 ≤ faceSize r (triTop r a k i).symm by omega)
-      have hi_b : (faceSize r (triTop r a k i).symm : ℚ)⁻¹ ≤ 1 / 12 := by
-        rw [one_div]; exact inv_anti₀ (by norm_num) h12
-      norm_num at hcurv; linarith
-
-private lemma tri_w_ne (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) {i j : ZMod k} (hne : i ≠ j)
-    (hdi : Nat.card (G.neighborSet (vertF r a k i)) = 4)
-    (hdi1 : Nat.card (G.neighborSet (vertF r a k (i + 1))) = 4)
-    (hdj : Nat.card (G.neighborSet (vertF r a k j)) = 4)
-    (hdj1 : Nat.card (G.neighborSet (vertF r a k (j + 1))) = 4) :
-    (outDart r a k i).snd ≠ (outDart r a k j).snd := by
-  classical
-  intro heq
-  have hti2 := triTop_spec hr hmin hf hk hka hk42 (i + 1) hdi1
-  have htj2 := triTop_spec hr hmin hf hk hka hk42 (j + 1) hdj1
-  rw [add_sub_cancel_right] at hti2 htj2
-  have hmidi := midDart_snd_eq_outDart_pred_snd hr hmin hf hk hka hk42 (i + 1) hdi1
-  have hmidj := midDart_snd_eq_outDart_pred_snd hr hmin hf hk hka hk42 (j + 1) hdj1
-  rw [add_sub_cancel_right] at hmidi hmidj
-  let A : Finset G.Dart := {(outDart r a k i).symm, (midDart r a k (i + 1)).symm, triTop r a k (i + 1)}
-  let B : Finset G.Dart := {(outDart r a k j).symm, (midDart r a k (j + 1)).symm, triTop r a k (j + 1)}
-  have hA3 : A.card = 3 := by
-    have h12 : (outDart r a k i).symm ≠ (midDart r a k (i + 1)).symm := by
-      intro h
-      have := congrArg (fun d : G.Dart => d.snd) h
-      change (outDart r a k i).fst = (midDart r a k (i + 1)).fst at this
-      rw [outDart_fst hr, midDart_fst hr] at this
-      have := vertF_inj hr hmin hf hk hka hk42 this
-      have h10 : (1 : ZMod k) = 0 := by linear_combination -this
-      have : NeZero k := ⟨by omega⟩
-      have hv := congrArg ZMod.val h10
-      rw [ZMod.val_one_eq_one_mod, Nat.mod_eq_of_lt (by omega), ZMod.val_zero] at hv; omega
-    have h13 : (outDart r a k i).symm ≠ triTop r a k (i + 1) := by
-      intro h
-      have := congrArg (fun d : G.Dart => d.snd) h
-      change (outDart r a k i).fst = (triTop r a k (i + 1)).snd at this
-      rw [outDart_fst hr, hti2.2.2.1] at this
-      exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (i + 1) ⟨i, this⟩
-    have h23 : (midDart r a k (i + 1)).symm ≠ triTop r a k (i + 1) := by
-      intro h
-      have := congrArg (fun d : G.Dart => d.snd) h
-      change (midDart r a k (i + 1)).fst = (triTop r a k (i + 1)).snd at this
-      rw [midDart_fst hr, hti2.2.2.1] at this
-      exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (i + 1) ⟨i + 1, this⟩
-    simp only [A]
-    rw [Finset.card_insert_of_notMem, Finset.card_pair h23]
-    simp [h12, h13]
-  have hB3 : B.card = 3 := by
-    have h12 : (outDart r a k j).symm ≠ (midDart r a k (j + 1)).symm := by
-      intro h
-      have := congrArg (fun d : G.Dart => d.snd) h
-      change (outDart r a k j).fst = (midDart r a k (j + 1)).fst at this
-      rw [outDart_fst hr, midDart_fst hr] at this
-      have := vertF_inj hr hmin hf hk hka hk42 this
-      have h10 : (1 : ZMod k) = 0 := by linear_combination -this
-      have : NeZero k := ⟨by omega⟩
-      have hv := congrArg ZMod.val h10
-      rw [ZMod.val_one_eq_one_mod, Nat.mod_eq_of_lt (by omega), ZMod.val_zero] at hv; omega
-    have h13 : (outDart r a k j).symm ≠ triTop r a k (j + 1) := by
-      intro h
-      have := congrArg (fun d : G.Dart => d.snd) h
-      change (outDart r a k j).fst = (triTop r a k (j + 1)).snd at this
-      rw [outDart_fst hr, htj2.2.2.1] at this
-      exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (j + 1) ⟨j, this⟩
-    have h23 : (midDart r a k (j + 1)).symm ≠ triTop r a k (j + 1) := by
-      intro h
-      have := congrArg (fun d : G.Dart => d.snd) h
-      change (midDart r a k (j + 1)).fst = (triTop r a k (j + 1)).snd at this
-      rw [midDart_fst hr, htj2.2.2.1] at this
-      exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (j + 1) ⟨j + 1, this⟩
-    simp only [B]
-    rw [Finset.card_insert_of_notMem, Finset.card_pair h23]
-    simp [h12, h13]
-  have hdisj : Disjoint A B := by
-    rw [Finset.disjoint_left]
-    intro x hxA hxB
-    simp only [A, B, Finset.mem_insert, Finset.mem_singleton] at hxA hxB
-    rcases hxA with rfl | rfl | rfl <;> rcases hxB with h | h | h
-    · have := congrArg (fun d : G.Dart => d.snd) h
-      change (outDart r a k i).fst = (outDart r a k j).fst at this
-      rw [outDart_fst hr, outDart_fst hr] at this
-      exact hne (vertF_inj hr hmin hf hk hka hk42 this)
-    · have h1 := congrArg (fun d : G.Dart => d.snd) h
-      change (outDart r a k i).fst = (midDart r a k (j + 1)).fst at h1
-      rw [outDart_fst hr, midDart_fst hr] at h1
-      have hij : i = j + 1 := vertF_inj hr hmin hf hk hka hk42 h1
-      rw [← hij] at h
-      have hsym : outDart r a k i = midDart r a k i := by
-        have := congrArg SimpleGraph.Dart.symm h; simpa using this
-      have hd4' : Nat.card (G.neighborSet (outDart r a k i).fst) = 4 := by
-        rw [outDart_fst hr]; exact hdi
-      obtain ⟨_, hnodup, _⟩ := curvature_eq_deg4 r hr (outDart r a k i) hd4'
-      simp only [List.nodup_cons, List.mem_cons, not_or] at hnodup
-      exact hnodup.1.1 hsym
-    · have := congrArg (fun d : G.Dart => d.snd) h
-      change (outDart r a k i).fst = (triTop r a k (j + 1)).snd at this
-      rw [outDart_fst hr, htj2.2.2.1] at this
-      exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (j + 1) ⟨i, this⟩
-    · have h1 := congrArg (fun d : G.Dart => d.snd) h
-      change (midDart r a k (i + 1)).fst = (outDart r a k j).fst at h1
-      rw [midDart_fst hr, outDart_fst hr] at h1
-      have hij : i + 1 = j := vertF_inj hr hmin hf hk hka hk42 h1
-      rw [hij] at h
-      have hsym : midDart r a k j = outDart r a k j := by
-        have := congrArg SimpleGraph.Dart.symm h; simpa using this
-      have hd4' : Nat.card (G.neighborSet (outDart r a k j).fst) = 4 := by
-        rw [outDart_fst hr]; exact hdj
-      obtain ⟨_, hnodup, _⟩ := curvature_eq_deg4 r hr (outDart r a k j) hd4'
-      simp only [List.nodup_cons, List.mem_cons, not_or] at hnodup
-      exact hnodup.1.1 hsym.symm
-    · have := congrArg (fun d : G.Dart => d.snd) h
-      change (midDart r a k (i + 1)).fst = (midDart r a k (j + 1)).fst at this
-      rw [midDart_fst hr, midDart_fst hr] at this
-      have := vertF_inj hr hmin hf hk hka hk42 this
-      exact hne (by linear_combination this)
-    · have := congrArg (fun d : G.Dart => d.snd) h
-      change (midDart r a k (i + 1)).fst = (triTop r a k (j + 1)).snd at this
-      rw [midDart_fst hr, htj2.2.2.1] at this
-      exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (j + 1) ⟨i + 1, this⟩
-    · have := congrArg (fun d : G.Dart => d.snd) h
-      change (triTop r a k (i + 1)).snd = (outDart r a k j).fst at this
-      rw [hti2.2.2.1, outDart_fst hr] at this
-      exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (i + 1) ⟨j, this.symm⟩
-    · have := congrArg (fun d : G.Dart => d.snd) h
-      change (triTop r a k (i + 1)).snd = (midDart r a k (j + 1)).fst at this
-      rw [hti2.2.2.1, midDart_fst hr] at this
-      exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (i + 1) ⟨j + 1, this.symm⟩
-    · have h2 : (midDart r a k (i + 1)).symm = (midDart r a k (j + 1)).symm :=
-        r.injective (hti2.2.2.2.1.trans (h.trans htj2.2.2.2.1.symm))
-      have := congrArg (fun d : G.Dart => d.snd) h2
-      change (midDart r a k (i + 1)).fst = (midDart r a k (j + 1)).fst at this
-      rw [midDart_fst hr, midDart_fst hr] at this
-      have := vertF_inj hr hmin hf hk hka hk42 this
-      exact hne (by linear_combination this)
-  have hsub : A ∪ B ⊆ Finset.univ.filter (fun d : G.Dart => d.fst = (outDart r a k i).snd) := by
-    intro x hx
-    rw [Finset.mem_filter]
-    refine ⟨Finset.mem_univ x, ?_⟩
-    simp only [Finset.mem_union, A, B, Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with (rfl | rfl | rfl) | (rfl | rfl | rfl)
-    · rfl
-    · exact hmidi.2
-    · exact hti2.2.1
-    · exact heq.symm
-    · exact hmidj.2.trans heq.symm
-    · exact htj2.2.1.trans heq.symm
-  have hcard6 : 6 ≤ Nat.card (G.neighborSet (outDart r a k i).snd) := by
-    rw [← card_darts_fst]
-    calc 6 = A.card + B.card := by omega
-      _ = (A ∪ B).card := (Finset.card_union_of_disjoint hdisj).symm
-      _ ≤ _ := Finset.card_le_card hsub
-  have hle5 := deg_le_five r hf hk (outDart r a k i).snd
-  omega
-
-private lemma closed_subset_eq_univ (hconn : G.Connected) {S : Set (Fin n)}
-    (hne : S.Nonempty) (hclosed : ∀ v ∈ S, ∀ w, G.Adj v w → w ∈ S) :
-    ∀ x : Fin n, x ∈ S := by
-  obtain ⟨v0, hv0⟩ := hne
-  intro x
-  have hreach := hconn v0 x
-  obtain ⟨p⟩ := hreach
-  induction p with
-  | nil => exact hv0
-  | cons hadj _ ih =>
-    exact ih (hclosed _ hv0 _ hadj)
-
-private lemma neighbors_eq_of_card {v : Fin n} (S : Finset (Fin n))
-    (hcard : Nat.card (G.neighborSet v) = S.card)
-    (hsub : ∀ w ∈ S, G.Adj v w) :
-    ∀ w, G.Adj v w ↔ w ∈ S := by
-  classical
-  let N := Finset.univ.filter (fun w => G.Adj v w)
-  have hSN : S ⊆ N := fun w hw => Finset.mem_filter.mpr ⟨Finset.mem_univ w, hsub w hw⟩
-  have hNcard : N.card = Nat.card (G.neighborSet v) := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-    rfl
-  have hEq : S = N := Finset.eq_of_subset_of_card_le hSN (by omega)
-  intro w
-  rw [hEq]
-  simp [N]
-
-private lemma fin_sub_val_ite {M : ℕ} (a b : Fin M) :
-    (b - a).val = if a.val ≤ b.val then b.val - a.val else b.val + M - a.val := by
-  rw [Fin.val_sub]
-  have ha := a.isLt; have hb := b.isLt
-  split_ifs with h
-  · have h1 : M - a.val + b.val = (b.val - a.val) + M := by omega
-    rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-  · have h1 : M - a.val + b.val = b.val + M - a.val := by omega
-    rw [h1, Nat.mod_eq_of_lt (by omega)]
-
-private lemma no_all_quads (hp : IsPCC G) (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (he : n + Nat.card (Quot (faceSuccessor r).SameCycle) = Nat.card G.edgeSet + 2)
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk61 : 61 ≤ k)
-    (hall : ∀ i : ZMod k, sideSize r a k i = 4) : False := by
-  classical
-  have hk42 : 42 ≤ k := by omega
-  have hk0 : 0 < k := by omega
-  have : NeZero k := ⟨by omega⟩
-  have hmin := hp.2.1
-  let v := vertF r a k
-  let u : ZMod k → Fin n := fun i => (outDart r a k i).snd
-  have hv_inj : Function.Injective v := vertF_inj hr hmin hf hk hka hk42
-  have hu_inj : Function.Injective u := by
-    intro i j hij
-    by_contra hne
-    exact quad_u_ne hr hmin hf hk hka hk42 hne (hall (i - 1)) (hall i) (hall (j - 1)) (hall j) hij
-  have hu_not_v : ∀ i j : ZMod k, u i ≠ v j := fun i j h =>
-    outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 i ⟨j, h.symm⟩
-  have hdeg_v : ∀ i : ZMod k, Nat.card (G.neighborSet (v i)) = 3 := fun i =>
-    deg_eq_three_of_side_ge_four hr hmin hf hk hka hk42 i (Or.inl (by rw [hall i]))
-  have hcurv_v : ∀ i : ZMod k, curvature r (v i) = (k : ℚ)⁻¹ := by
-    intro i
-    obtain ⟨_, hcurv, _⟩ := vertF_deg3_spec hr hf hk hka hk42 i (hdeg_v i)
-    rw [hall (i - 1), hall i] at hcurv
-    linarith
-  by_cases hall_u3 : ∀ i : ZMod k, Nat.card (G.neighborSet (u i)) = 3
-  · -- Construct graph isomorphism `G ≃g (SimpleGraph.cycleGraph k).boxProd ⊤`
-    have hkv : ∀ i : ZMod k, ∀ w, G.Adj (v i) w ↔ w = v (i - 1) ∨ w = v (i + 1) ∨ w = u i := by
-      intro i
-      have h12 : v (i - 1) ≠ v (i + 1) := by
-        intro h
-        have hij := hv_inj h
-        have h2 : ((2 : ℕ) : ZMod k) = 0 := by
-          have : (2 : ZMod k) = 0 := by linear_combination -hij
-          simpa using this
-        have hv := congrArg ZMod.val h2
-        rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_zero] at hv; omega
-      have h13 : v (i - 1) ≠ u i := (hu_not_v i (i - 1)).symm
-      have h23 : v (i + 1) ≠ u i := (hu_not_v i (i + 1)).symm
-      let S : Finset (Fin n) := {v (i - 1), v (i + 1), u i}
-      have hScard : S.card = 3 := by
-        simp only [S]
-        rw [Finset.card_insert_of_notMem, Finset.card_pair h23]
-        simp [h12, h13]
-      have hsub : ∀ w ∈ S, G.Adj (v i) w := by
-        intro w hw
-        simp only [S, Finset.mem_insert, Finset.mem_singleton] at hw
-        rcases hw with rfl | rfl | rfl
-        · have hadj := (dartF r a k (i - 1)).adj
-          rw [dartF_snd hr hka hk0 (i - 1), sub_add_cancel] at hadj
-          exact hadj.symm
-        · have hadj := (dartF r a k i).adj
-          rw [dartF_snd hr hka hk0 i] at hadj
-          exact hadj
-        · have hadj := (outDart r a k i).adj
-          rw [outDart_fst hr] at hadj
-          exact hadj
-      intro w
-      rw [neighbors_eq_of_card S (by rw [hdeg_v i, hScard]) hsub]
-      simp [S]
-    have hku : ∀ i : ZMod k, ∀ w, G.Adj (u i) w ↔ w = u (i - 1) ∨ w = u (i + 1) ∨ w = v i := by
-      intro i
-      have h12 : u (i - 1) ≠ u (i + 1) := by
-        intro h
-        have hij := hu_inj h
-        have h2 : ((2 : ℕ) : ZMod k) = 0 := by
-          have : (2 : ZMod k) = 0 := by linear_combination -hij
-          simpa using this
-        have hv := congrArg ZMod.val h2
-        rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_zero] at hv; omega
-      have h13 : u (i - 1) ≠ v i := hu_not_v (i - 1) i
-      have h23 : u (i + 1) ≠ v i := hu_not_v (i + 1) i
-      let S : Finset (Fin n) := {u (i - 1), u (i + 1), v i}
-      have hScard : S.card = 3 := by
-        simp only [S]
-        rw [Finset.card_insert_of_notMem, Finset.card_pair h23]
-        simp [h12, h13]
-      have hsub : ∀ w ∈ S, G.Adj (u i) w := by
-        intro w hw
-        simp only [S, Finset.mem_insert, Finset.mem_singleton] at hw
-        rcases hw with rfl | rfl | rfl
-        · have hq := quadTop_spec hr hmin hf hk hka hk42 (i - 1) (hall (i - 1))
-          rw [sub_add_cancel] at hq
-          have hadj := (quadTop r a k (i - 1)).adj
-          rw [hq.2.1, hq.2.2.1] at hadj
-          exact hadj.symm
-        · have hq := quadTop_spec hr hmin hf hk hka hk42 i (hall i)
-          have hadj := (quadTop r a k i).adj
-          rw [hq.2.1, hq.2.2.1] at hadj
-          exact hadj
-        · have hadj := (outDart r a k i).adj
-          rw [outDart_fst hr] at hadj
-          exact hadj.symm
-      intro w
-      rw [neighbors_eq_of_card S (by rw [hall_u3 i, hScard]) hsub]
-      simp [S]
-    let f : Fin k × Fin 2 → Fin n := fun p =>
-      if p.2 = 0 then v (p.1.val : ZMod k) else u (p.1.val : ZMod k)
-    have hf0 : ∀ i : Fin k, f (i, 0) = v (i.val : ZMod k) := fun i => by simp [f]
-    have hf1 : ∀ i : Fin k, f (i, 1) = u (i.val : ZMod k) := fun i => by simp [f]
-    have hfin2 : ∀ b : Fin 2, b = 0 ∨ b = 1 := fun b => by
-      fin_cases b
-      · left; rfl
-      · right; rfl
-    have hf_inj : Function.Injective f := by
-      rintro ⟨i1, b1⟩ ⟨i2, b2⟩ heq
-      rcases hfin2 b1 with rfl | rfl <;> rcases hfin2 b2 with rfl | rfl
-      · rw [hf0, hf0] at heq
-        have h1 := hv_inj heq
-        have hv1 := congrArg ZMod.val h1
-        rw [ZMod.val_natCast_of_lt i1.isLt, ZMod.val_natCast_of_lt i2.isLt] at hv1
-        exact Prod.ext (Fin.ext hv1) rfl
-      · rw [hf0, hf1] at heq
-        exact False.elim ((hu_not_v _ _).symm heq)
-      · rw [hf1, hf0] at heq
-        exact False.elim (hu_not_v _ _ heq)
-      · rw [hf1, hf1] at heq
-        have h1 := hu_inj heq
-        have hv1 := congrArg ZMod.val h1
-        rw [ZMod.val_natCast_of_lt i1.isLt, ZMod.val_natCast_of_lt i2.isLt] at hv1
-        exact Prod.ext (Fin.ext hv1) rfl
-    have hf_surj : Function.Surjective f := by
-      have hv_mem : ∀ i : ZMod k, v i ∈ Set.range f := fun i =>
-        ⟨(⟨i.val, i.val_lt⟩, 0), by rw [hf0, ZMod.natCast_zmod_val]⟩
-      have hu_mem : ∀ i : ZMod k, u i ∈ Set.range f := fun i =>
-        ⟨(⟨i.val, i.val_lt⟩, 1), by rw [hf1, ZMod.natCast_zmod_val]⟩
-      intro x
-      apply closed_subset_eq_univ hp.1 ⟨v 0, hv_mem 0⟩
-      rintro _ ⟨⟨i, b⟩, rfl⟩ w hadj
-      rcases hfin2 b with rfl | rfl
-      · rw [hf0, hkv] at hadj
-        rcases hadj with rfl | rfl | rfl
-        · exact hv_mem _
-        · exact hv_mem _
-        · exact hu_mem _
-      · rw [hf1, hku] at hadj
-        rcases hadj with rfl | rfl | rfl
-        · exact hu_mem _
-        · exact hu_mem _
-        · exact hv_mem _
-    have hcycle : ∀ i j : Fin k,
-        (SimpleGraph.cycleGraph k).Adj i j ↔
-        (j.val : ZMod k) = (i.val : ZMod k) - 1 ∨ (j.val : ZMod k) = (i.val : ZMod k) + 1 := by
-      have hcast : ∀ (m : ℕ) (a b : Fin (m + 2)),
-          (a - b = (1 : Fin (m + 2)) ↔ (a.val : ZMod (m + 2)) - (b.val : ZMod (m + 2)) = 1) := by
-        intro m a b
-        have : NeZero (m + 2) := ⟨by omega⟩
-        constructor
-        · intro h
-          have hv : (a - b).val = (1 : Fin (m + 2)).val := congrArg Fin.val h
-          rw [fin_sub_val_ite b a] at hv
-          have h1 : (1 : Fin (m + 2)).val = 1 := by
-            change 1 % (m + 2) = 1
-            exact Nat.mod_eq_of_lt (by omega)
-          rw [h1] at hv
-          split_ifs at hv with hle
-          · have ha : a.val = b.val + 1 := by omega
-            rw [ha]; push_cast; ring
-          · have ha : a.val + (m + 2) = b.val + 1 := by omega
-            have hq : ((a.val + (m + 2) : ℕ) : ZMod (m + 2)) = ((b.val + 1 : ℕ) : ZMod (m + 2)) :=
-              congrArg Nat.cast ha
-            push_cast at hq
-            have h0 : ((m + 2 : ℕ) : ZMod (m + 2)) = 0 := ZMod.natCast_self (m + 2)
-            push_cast at h0
-            linear_combination hq - h0
-        · intro h
-          have heq : (a.val : ZMod (m + 2)) = (b.val : ZMod (m + 2)) + 1 := by linear_combination h
-          have hval := congrArg ZMod.val heq
-          have hone : (1 : ZMod (m + 2)).val = 1 := by
-            rw [ZMod.val_one_eq_one_mod, Nat.mod_eq_of_lt (by omega)]
-          rw [ZMod.val_natCast_of_lt a.isLt, ZMod.val_add, ZMod.val_natCast_of_lt b.isLt, hone] at hval
-          ext
-          rw [fin_sub_val_ite b a]
-          have h1 : (1 : Fin (m + 2)).val = 1 := by
-            change 1 % (m + 2) = 1
-            exact Nat.mod_eq_of_lt (by omega)
-          rw [h1]
-          by_cases hlt : b.val + 1 < m + 2
-          · rw [Nat.mod_eq_of_lt hlt] at hval
-            have : b.val ≤ a.val := by omega
-            rw [if_pos this]; omega
-          · have hb : b.val = m + 1 := by have := b.isLt; omega
-            have hbm : b.val + 1 = m + 2 := by omega
-            rw [hbm, Nat.mod_self] at hval
-            have : ¬ b.val ≤ a.val := by omega
-            rw [if_neg this]; omega
-      have hgen : ∀ (m : ℕ) (i j : Fin (m + 2)),
-          (SimpleGraph.cycleGraph (m + 2)).Adj i j ↔
-          (j.val : ZMod (m + 2)) = (i.val : ZMod (m + 2)) - 1 ∨
-          (j.val : ZMod (m + 2)) = (i.val : ZMod (m + 2)) + 1 := by
-        intro m i j
-        rw [SimpleGraph.cycleGraph_adj, hcast m i j, hcast m j i]
-        constructor
-        · rintro (h | h)
-          · left; linear_combination -h
-          · right; linear_combination h
-        · rintro (h | h)
-          · left; linear_combination -h
-          · right; linear_combination h
-      intro i j
-      have hkm' : k = (k - 2) + 2 := by omega
-      revert i j
-      rw [hkm']
-      exact hgen (k - 2)
-    have hprism_adj : ∀ p q : Fin k × Fin 2,
-        ((SimpleGraph.cycleGraph k).boxProd (⊤ : SimpleGraph (Fin 2))).Adj p q ↔
-        G.Adj (f p) (f q) := by
-      rintro ⟨i1, b1⟩ ⟨i2, b2⟩
-      simp only [SimpleGraph.boxProd_adj, SimpleGraph.top_adj]
-      rcases hfin2 b1 with rfl | rfl <;> rcases hfin2 b2 with rfl | rfl
-      · rw [hf0, hf0, hkv, hcycle]
-        have hne : v (i2.val : ZMod k) ≠ u (i1.val : ZMod k) := (hu_not_v _ _).symm
-        simp [hne, hv_inj.eq_iff]
-      · rw [hf0, hf1, hkv]
-        have h1 : u (i2.val : ZMod k) ≠ v ((i1.val : ZMod k) - 1) := hu_not_v _ _
-        have h2 : u (i2.val : ZMod k) ≠ v ((i1.val : ZMod k) + 1) := hu_not_v _ _
-        simp only [h1, h2, false_or, hu_inj.eq_iff, ne_eq, zero_ne_one, and_false, false_or,
-          not_false_eq_true, true_and]
-        constructor
-        · rintro rfl; rfl
-        · intro h
-          have hv := congrArg ZMod.val h
-          rw [ZMod.val_natCast_of_lt i2.isLt, ZMod.val_natCast_of_lt i1.isLt] at hv
-          exact Fin.ext hv.symm
-      · rw [hf1, hf0, hku]
-        have h1 : v (i2.val : ZMod k) ≠ u ((i1.val : ZMod k) - 1) := (hu_not_v _ _).symm
-        have h2 : v (i2.val : ZMod k) ≠ u ((i1.val : ZMod k) + 1) := (hu_not_v _ _).symm
-        simp only [h1, h2, false_or, hv_inj.eq_iff, ne_eq, one_ne_zero, and_false, false_or,
-          not_false_eq_true, true_and]
-        constructor
-        · rintro rfl; rfl
-        · intro h
-          have hv := congrArg ZMod.val h
-          rw [ZMod.val_natCast_of_lt i2.isLt, ZMod.val_natCast_of_lt i1.isLt] at hv
-          exact Fin.ext hv.symm
-      · rw [hf1, hf1, hku, hcycle]
-        have hne : u (i2.val : ZMod k) ≠ v (i1.val : ZMod k) := hu_not_v _ _
-        simp [hne, hu_inj.eq_iff]
-    let eIso : ((SimpleGraph.cycleGraph k).boxProd (⊤ : SimpleGraph (Fin 2))) ≃g G :=
-      { toEquiv := Equiv.ofBijective f ⟨hf_inj, hf_surj⟩
-        map_rel_iff' := fun {p q} => (hprism_adj p q).symm }
-    exact (hp.2.2.1 k (by omega)).1 ⟨eIso.symm⟩
-  · -- Some `u i0` has degree 4; propagate around the entire `k`-cycle!
-    push Not at hall_u3
-    obtain ⟨i0, hi0_ne3⟩ := hall_u3
-    obtain ⟨h34, _, h4⟩ := quad_internal_step hr hmin hf hk hka hk42 i0 (hall (i0 - 1)) (hall i0)
-    have hi0_4 : Nat.card (G.neighborSet (u i0)) = 4 := h34.resolve_left hi0_ne3
-    obtain ⟨hb0, hc0⟩ := h4 hi0_4
-    have hprop : ∀ t : ℕ, faceSize r (quadTop r a k (i0 + (t : ZMod k))).symm ≤ 11 ∧
-        (1 / 30 : ℚ) ≤ curvature r (u (i0 + (t : ZMod k))) := by
-      intro t
-      induction t with
-      | zero => exact ⟨by simpa using (show faceSize r (quadTop r a k i0).symm ≤ 11 by omega), by simpa using hc0⟩
-      | succ t ih =>
-        have hstep := quad_propagate hr hmin hf hk hka hk42 (i0 + (t : ZMod k) + 1)
-          (hall _) (hall _) (by simpa [add_sub_cancel_right] using ih.1)
-        simpa [Nat.cast_add, add_assoc] using hstep
-    have hu_curv : ∀ j : ZMod k, (1 / 30 : ℚ) ≤ curvature r (u j) := by
-      intro j
-      have h := (hprop (j - i0).val).2
-      rw [ZMod.natCast_zmod_val, add_sub_cancel] at h
-      exact h
-    let V0 : Finset (Fin n) := Finset.univ.image v
-    let U0 : Finset (Fin n) := Finset.univ.image u
-    have hdisj : Disjoint V0 U0 := by
-      rw [Finset.disjoint_left]
-      intro x hxV hxU
-      simp only [V0, U0, Finset.mem_image, Finset.mem_univ, true_and] at hxV hxU
-      obtain ⟨i, rfl⟩ := hxV
-      obtain ⟨j, hj⟩ := hxU
-      exact hu_not_v j i hj
-    have hsum_V0 : ∑ x ∈ V0, curvature r x = 1 := by
-      rw [Finset.sum_image (fun i _ j _ h => hv_inj h)]
-      simp_rw [hcurv_v]
-      rw [Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
-      have hkpos : (k : ℚ) ≠ 0 := by exact_mod_cast (show k ≠ 0 by omega)
-      field_simp [hkpos]
-    have hsum_U0 : (k : ℚ) / 30 ≤ ∑ x ∈ U0, curvature r x := by
-      rw [Finset.sum_image (fun i _ j _ h => hu_inj h)]
-      calc (k : ℚ) / 30 = ∑ _j : ZMod k, (1 / 30 : ℚ) := by
-            rw [Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]; ring
-        _ ≤ ∑ j : ZMod k, curvature r (u j) := Finset.sum_le_sum (fun j _ => hu_curv j)
-    have hgb := gaussBonnet G r he
-    have hsub : ∑ x ∈ V0 ∪ U0, curvature r x ≤ ∑ x : Fin n, curvature r x :=
-      Finset.sum_le_univ_sum_of_nonneg (fun x => le_of_lt (hk x))
-    rw [Finset.sum_union hdisj, hsum_V0, hgb] at hsub
-    have hkq : (61 : ℚ) ≤ k := by exact_mod_cast hk61
-    linarith
-
-private lemma no_all_deg4 (hp : IsPCC G) (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (he : n + Nat.card (Quot (faceSuccessor r).SameCycle) = Nat.card G.edgeSet + 2)
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk61 : 61 ≤ k)
-    (hall : ∀ i : ZMod k, Nat.card (G.neighborSet (vertF r a k i)) = 4) : False := by
-  classical
-  have hk42 : 42 ≤ k := by omega
-  have hk0 : 0 < k := by omega
-  have : NeZero k := ⟨by omega⟩
-  have hmin := hp.2.1
-  let v := vertF r a k
-  let w : ZMod k → Fin n := fun i => (outDart r a k i).snd
-  have hv_inj : Function.Injective v := vertF_inj hr hmin hf hk hka hk42
-  have hw_inj : Function.Injective w := by
-    intro i j hij
-    by_contra hne
-    exact tri_w_ne hr hmin hf hk hka hk42 hne (hall i) (hall (i + 1)) (hall j) (hall (j + 1)) hij
-  have hw_not_v : ∀ i j : ZMod k, w i ≠ v j := fun i j h =>
-    outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 i ⟨j, h.symm⟩
-  have hcurv_v : ∀ i : ZMod k, curvature r (v i) = (k : ℚ)⁻¹ := fun i =>
-    (vertF_deg4_spec hr hf hk hka hk42 i (hall i)).2.2.2.2
-  by_cases hall_w4 : ∀ i : ZMod k, Nat.card (G.neighborSet (w i)) = 4
-  · -- Construct graph isomorphism `G ≃g antiprismGraph k`
-    have hkv : ∀ i : ZMod k, ∀ x, G.Adj (v i) x ↔
-        x = v (i - 1) ∨ x = v (i + 1) ∨ x = w (i - 1) ∨ x = w i := by
-      intro i
-      have h12 : v (i - 1) ≠ v (i + 1) := by
-        intro h
-        have hij := hv_inj h
-        have h2 : ((2 : ℕ) : ZMod k) = 0 := by
-          have : (2 : ZMod k) = 0 := by linear_combination -hij
-          simpa using this
-        have hv := congrArg ZMod.val h2
-        rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_zero] at hv; omega
-      have h34 : w (i - 1) ≠ w i := by
-        intro h
-        have hij := hw_inj h
-        have h1 : ((1 : ℕ) : ZMod k) = 0 := by
-          have : (1 : ZMod k) = 0 := by linear_combination -hij
-          simpa using this
-        have hv := congrArg ZMod.val h1
-        rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_zero] at hv; omega
-      let S : Finset (Fin n) := {v (i - 1), v (i + 1), w (i - 1), w i}
-      have hScard : S.card = 4 := by
-        simp only [S]
-        rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_pair h34]
-        · simp [(hw_not_v _ _).symm]
-        · simp [h12, (hw_not_v _ _).symm]
-      have hsub : ∀ x ∈ S, G.Adj (v i) x := by
-        intro x hx
-        simp only [S, Finset.mem_insert, Finset.mem_singleton] at hx
-        rcases hx with rfl | rfl | rfl | rfl
-        · have hadj := (dartF r a k (i - 1)).adj
-          rw [dartF_snd hr hka hk0 (i - 1), sub_add_cancel] at hadj
-          exact hadj.symm
-        · have hadj := (dartF r a k i).adj
-          rw [dartF_snd hr hka hk0 i] at hadj
-          exact hadj
-        · have hadj := (midDart r a k i).adj
-          rw [midDart_fst hr, (midDart_snd_eq_outDart_pred_snd hr hmin hf hk hka hk42 i (hall i)).2] at hadj
-          exact hadj
-        · have hadj := (outDart r a k i).adj
-          rw [outDart_fst hr] at hadj
-          exact hadj
-      intro x
-      rw [neighbors_eq_of_card S (by rw [hall i, hScard]) hsub]
-      simp [S]
-    have hkw : ∀ i : ZMod k, ∀ x, G.Adj (w i) x ↔
-        x = w (i - 1) ∨ x = w (i + 1) ∨ x = v i ∨ x = v (i + 1) := by
-      intro i
-      have h12 : w (i - 1) ≠ w (i + 1) := by
-        intro h
-        have hij := hw_inj h
-        have h2 : ((2 : ℕ) : ZMod k) = 0 := by
-          have : (2 : ZMod k) = 0 := by linear_combination -hij
-          simpa using this
-        have hv := congrArg ZMod.val h2
-        rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_zero] at hv; omega
-      have h34 : v i ≠ v (i + 1) := by
-        intro h
-        have hij := hv_inj h
-        have h1 : ((1 : ℕ) : ZMod k) = 0 := by
-          have : (1 : ZMod k) = 0 := by linear_combination -hij
-          simpa using this
-        have hv := congrArg ZMod.val h1
-        rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_zero] at hv; omega
-      let S : Finset (Fin n) := {w (i - 1), w (i + 1), v i, v (i + 1)}
-      have hScard : S.card = 4 := by
-        simp only [S]
-        rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_pair h34]
-        · simp [hw_not_v]
-        · simp [h12, hw_not_v]
-      have hsub : ∀ x ∈ S, G.Adj (w i) x := by
-        intro x hx
-        simp only [S, Finset.mem_insert, Finset.mem_singleton] at hx
-        rcases hx with rfl | rfl | rfl | rfl
-        · have ht := triTop_spec hr hmin hf hk hka hk42 i (hall i)
-          have hadj := (triTop r a k i).adj
-          rw [ht.2.1, ht.2.2.1] at hadj
-          exact hadj.symm
-        · have ht := triTop_spec hr hmin hf hk hka hk42 (i + 1) (hall (i + 1))
-          rw [add_sub_cancel_right] at ht
-          have hadj := (triTop r a k (i + 1)).adj
-          rw [ht.2.1, ht.2.2.1] at hadj
-          exact hadj
-        · have hadj := (outDart r a k i).adj
-          rw [outDart_fst hr] at hadj
-          exact hadj.symm
-        · have hadj := (midDart r a k (i + 1)).adj
-          rw [midDart_fst hr,
-            (midDart_snd_eq_outDart_pred_snd hr hmin hf hk hka hk42 (i + 1) (hall (i + 1))).2,
-            add_sub_cancel_right] at hadj
-          exact hadj.symm
-      intro x
-      rw [neighbors_eq_of_card S (by rw [hall_w4 i, hScard]) hsub]
-      simp [S]
-    let f : Fin (2 * k) → Fin n := fun x =>
-      if x.val % 2 = 0 then v ((x.val / 2 : ℕ) : ZMod k) else w ((x.val / 2 : ℕ) : ZMod k)
-    have hf_inj : Function.Injective f := by
-      intro x y heq
-      by_cases hx : x.val % 2 = 0 <;> by_cases hy : y.val % 2 = 0
-      · simp only [f, if_pos hx, if_pos hy] at heq
-        have h1 := hv_inj heq
-        have hv1 := congrArg ZMod.val h1
-        rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at hv1
-        exact Fin.ext (by omega)
-      · simp only [f, if_pos hx, if_neg hy] at heq
-        exact False.elim ((hw_not_v _ _).symm heq)
-      · simp only [f, if_neg hx, if_pos hy] at heq
-        exact False.elim (hw_not_v _ _ heq)
-      · simp only [f, if_neg hx, if_neg hy] at heq
-        have h1 := hw_inj heq
-        have hv1 := congrArg ZMod.val h1
-        rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at hv1
-        exact Fin.ext (by omega)
-    have hf_surj : Function.Surjective f := by
-      have hv_mem : ∀ i : ZMod k, v i ∈ Set.range f := fun i =>
-        ⟨⟨2 * i.val, by have := i.val_lt; omega⟩, by
-          simp only [f]
-          rw [if_pos (by omega), Nat.mul_div_right _ (by omega), ZMod.natCast_zmod_val]⟩
-      have hw_mem : ∀ i : ZMod k, w i ∈ Set.range f := fun i =>
-        ⟨⟨2 * i.val + 1, by have := i.val_lt; omega⟩, by
-          simp only [f]
-          rw [if_neg (by omega), show (2 * i.val + 1) / 2 = i.val by omega, ZMod.natCast_zmod_val]⟩
-      intro x
-      apply closed_subset_eq_univ hp.1 ⟨v 0, hv_mem 0⟩
-      rintro _ ⟨y, rfl⟩ z hadj
-      by_cases hy : y.val % 2 = 0
-      · simp only [f, if_pos hy] at hadj
-        rw [hkv] at hadj
-        rcases hadj with rfl | rfl | rfl | rfl
-        · exact hv_mem _
-        · exact hv_mem _
-        · exact hw_mem _
-        · exact hw_mem _
-      · simp only [f, if_neg hy] at hadj
-        rw [hkw] at hadj
-        rcases hadj with rfl | rfl | rfl | rfl
-        · exact hw_mem _
-        · exact hw_mem _
-        · exact hv_mem _
-        · exact hv_mem _
-    have hanti : ∀ x y : Fin (2 * k),
-        (antiprismGraph k).Adj x y ↔ G.Adj (f x) (f y) := by
-      intro x y
-      have hadj_iff : (antiprismGraph k).Adj x y ↔
-          x ≠ y ∧ ((y - x).val ≤ 2 ∨ (x - y).val ≤ 2) := by
-        simp [antiprismGraph, SimpleGraph.fromRel_adj]
-      rw [hadj_iff]
-      have hsub_le2 : ∀ a b : Fin (2 * k),
-          (a ≠ b ∧ ((b - a).val ≤ 2 ∨ (a - b).val ≤ 2)) ↔
-          (b.val = a.val + 1 ∨ b.val + 2 * k = a.val + 1 ∨
-           b.val = a.val + 2 ∨ b.val + 2 * k = a.val + 2 ∨
-           a.val = b.val + 1 ∨ a.val + 2 * k = b.val + 1 ∨
-           a.val = b.val + 2 ∨ a.val + 2 * k = b.val + 2) := by
-        intro a b
-        rw [fin_sub_val_ite a b, fin_sub_val_ite b a]
-        have ha := a.isLt; have hb := b.isLt
-        have hne_iff : a ≠ b ↔ a.val ≠ b.val := ⟨fun h h' => h (Fin.ext h'), fun h h' => h (congrArg Fin.val h')⟩
-        rw [hne_iff]
-        split_ifs <;> omega
-      rw [hsub_le2 x y]
-      have hq_eq : ∀ p q : ℕ, p < k → q < k →
-          ((p : ZMod k) = (q : ZMod k) ↔ p = q) := fun p q hp hq => by
-        constructor
-        · intro h; have := congrArg ZMod.val h
-          rwa [ZMod.val_natCast_of_lt hp, ZMod.val_natCast_of_lt hq] at this
-        · rintro rfl; rfl
-      have hq_pred : ∀ p q : ℕ, p < k → q < k →
-          ((q : ZMod k) = (p : ZMod k) - 1 ↔ q + 1 = p ∨ q + 1 = p + k) := fun p q hp hq => by
-        constructor
-        · intro h
-          have h1 : ((q + 1 : ℕ) : ZMod k) = (p : ZMod k) := by
-            push_cast; linear_combination h
-          have hv := congrArg ZMod.val h1
-          rw [ZMod.val_natCast, ZMod.val_natCast_of_lt hp] at hv
-          by_cases hlt : q + 1 < k
-          · left; rwa [Nat.mod_eq_of_lt hlt] at hv
-          · right
-            have hq1 : q + 1 = k := by omega
-            rw [hq1, Nat.mod_self] at hv; omega
-        · rintro (h | h)
-          · have h1 : ((q + 1 : ℕ) : ZMod k) = (p : ZMod k) := by rw [h]
-            push_cast at h1; linear_combination h1
-          · have h1 : ((q + 1 : ℕ) : ZMod k) = ((p + k : ℕ) : ZMod k) := by rw [h]
-            push_cast at h1
-            rw [ZMod.natCast_self, add_zero] at h1
-            linear_combination h1
-      have hq_succ : ∀ p q : ℕ, p < k → q < k →
-          ((q : ZMod k) = (p : ZMod k) + 1 ↔ p + 1 = q ∨ p + 1 = q + k) := fun p q hp hq => by
-        constructor
-        · intro h
-          have h1 : ((p + 1 : ℕ) : ZMod k) = (q : ZMod k) := by
-            push_cast; linear_combination -h
-          have hv := congrArg ZMod.val h1
-          rw [ZMod.val_natCast, ZMod.val_natCast_of_lt hq] at hv
-          by_cases hlt : p + 1 < k
-          · left; rwa [Nat.mod_eq_of_lt hlt] at hv
-          · right
-            have hp1 : p + 1 = k := by omega
-            rw [hp1, Nat.mod_self] at hv; omega
-        · rintro (h | h)
-          · have h1 : ((p + 1 : ℕ) : ZMod k) = (q : ZMod k) := by rw [h]
-            push_cast at h1; linear_combination -h1
-          · have h1 : ((p + 1 : ℕ) : ZMod k) = ((q + k : ℕ) : ZMod k) := by rw [h]
-            push_cast at h1
-            rw [ZMod.natCast_self, add_zero] at h1
-            linear_combination -h1
-      have hxlt := x.isLt; have hylt := y.isLt
-      by_cases hx : x.val % 2 = 0 <;> by_cases hy : y.val % 2 = 0
-      · simp only [f, if_pos hx, if_pos hy]
-        rw [hkv]
-        have h3 : v (y.val / 2 : ℕ) ≠ w ((x.val / 2 : ℕ) - 1) := (hw_not_v _ _).symm
-        have h4 : v (y.val / 2 : ℕ) ≠ w (x.val / 2 : ℕ) := (hw_not_v _ _).symm
-        simp only [h3, h4, or_false, hv_inj.eq_iff]
-        rw [hq_pred _ _ (by omega) (by omega), hq_succ _ _ (by omega) (by omega)]
-        omega
-      · simp only [f, if_pos hx, if_neg hy]
-        rw [hkv]
-        have h1 : w (y.val / 2 : ℕ) ≠ v ((x.val / 2 : ℕ) - 1) := hw_not_v _ _
-        have h2 : w (y.val / 2 : ℕ) ≠ v ((x.val / 2 : ℕ) + 1) := hw_not_v _ _
-        simp only [h1, h2, false_or, hw_inj.eq_iff]
-        rw [hq_pred _ _ (by omega) (by omega), hq_eq _ _ (by omega) (by omega)]
-        omega
-      · simp only [f, if_neg hx, if_pos hy]
-        rw [hkw]
-        have h1 : v (y.val / 2 : ℕ) ≠ w ((x.val / 2 : ℕ) - 1) := (hw_not_v _ _).symm
-        have h2 : v (y.val / 2 : ℕ) ≠ w ((x.val / 2 : ℕ) + 1) := (hw_not_v _ _).symm
-        simp only [h1, h2, false_or, hv_inj.eq_iff]
-        rw [hq_eq _ _ (by omega) (by omega), hq_succ _ _ (by omega) (by omega)]
-        omega
-      · simp only [f, if_neg hx, if_neg hy]
-        rw [hkw]
-        have h3 : w (y.val / 2 : ℕ) ≠ v (x.val / 2 : ℕ) := hw_not_v _ _
-        have h4 : w (y.val / 2 : ℕ) ≠ v ((x.val / 2 : ℕ) + 1) := hw_not_v _ _
-        simp only [h3, h4, or_false, hw_inj.eq_iff]
-        rw [hq_pred _ _ (by omega) (by omega), hq_succ _ _ (by omega) (by omega)]
-        omega
-    let eIso : antiprismGraph k ≃g G :=
-      { toEquiv := Equiv.ofBijective f ⟨hf_inj, hf_surj⟩
-        map_rel_iff' := fun {x y} => (hanti x y).symm }
-    exact (hp.2.2.1 k (by omega)).2 ⟨eIso.symm⟩
-  · -- Some `w i0` has degree 3 or 5; propagate around the entire `k`-cycle!
-    push Not at hall_w4
-    obtain ⟨i0, hi0_ne4⟩ := hall_w4
-    obtain ⟨h3, _, h5⟩ := tri_internal_step hr hmin hf hk hka hk42 i0 (hall i0) (hall (i0 + 1))
-    have hge3 : 3 ≤ Nat.card (G.neighborSet (w i0)) := hmin _
-    have hle5 : Nat.card (G.neighborSet (w i0)) ≤ 5 := deg_le_five r hf hk _
-    have hinit : faceSize r (triTop r a k (i0 + 1)).symm ≤ 11 ∧ (1 / 30 : ℚ) ≤ curvature r (w i0) := by
-      have h35 : Nat.card (G.neighborSet (w i0)) = 3 ∨ Nat.card (G.neighborSet (w i0)) = 5 := by omega
-      rcases h35 with hd3 | hd5
-      · obtain ⟨hfs, hc⟩ := h3 hd3; exact ⟨by omega, hc⟩
-      · obtain ⟨hle, hc⟩ := h5 hd5; exact ⟨by omega, hc⟩
-    have hprop : ∀ t : ℕ, faceSize r (triTop r a k (i0 + 1 + (t : ZMod k))).symm ≤ 11 ∧
-        (1 / 30 : ℚ) ≤ curvature r (w (i0 + (t : ZMod k))) := by
-      intro t
-      induction t with
-      | zero => simpa using hinit
-      | succ t ih =>
-        have hstep := tri_propagate hr hmin hf hk hka hk42 (i0 + (t : ZMod k) + 1)
-          (hall _) (hall _) (by simpa [add_assoc, add_comm (1 : ZMod k)] using ih.1)
-        refine ⟨?_, ?_⟩
-        · simpa [Nat.cast_add, add_assoc, add_comm (1 : ZMod k)] using hstep.1
-        · simpa [Nat.cast_add, add_assoc] using hstep.2
-    have hw_curv : ∀ j : ZMod k, (1 / 30 : ℚ) ≤ curvature r (w j) := by
-      intro j
-      have h := (hprop (j - i0).val).2
-      rw [ZMod.natCast_zmod_val, add_sub_cancel] at h
-      exact h
-    let V0 : Finset (Fin n) := Finset.univ.image v
-    let W0 : Finset (Fin n) := Finset.univ.image w
-    have hdisj : Disjoint V0 W0 := by
-      rw [Finset.disjoint_left]
-      intro x hxV hxW
-      simp only [V0, W0, Finset.mem_image, Finset.mem_univ, true_and] at hxV hxW
-      obtain ⟨i, rfl⟩ := hxV
-      obtain ⟨j, hj⟩ := hxW
-      exact hw_not_v j i hj
-    have hsum_V0 : ∑ x ∈ V0, curvature r x = 1 := by
-      rw [Finset.sum_image (fun i _ j _ h => hv_inj h)]
-      simp_rw [hcurv_v]
-      rw [Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
-      have hkpos : (k : ℚ) ≠ 0 := by exact_mod_cast (show k ≠ 0 by omega)
-      field_simp [hkpos]
-    have hsum_W0 : (k : ℚ) / 30 ≤ ∑ x ∈ W0, curvature r x := by
-      rw [Finset.sum_image (fun i _ j _ h => hw_inj h)]
-      calc (k : ℚ) / 30 = ∑ _j : ZMod k, (1 / 30 : ℚ) := by
-            rw [Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]; ring
-        _ ≤ ∑ j : ZMod k, curvature r (w j) := Finset.sum_le_sum (fun j _ => hw_curv j)
-    have hgb := gaussBonnet G r he
-    have hsub : ∑ x ∈ V0 ∪ W0, curvature r x ≤ ∑ x : Fin n, curvature r x :=
-      Finset.sum_le_univ_sum_of_nonneg (fun x => le_of_lt (hk x))
-    rw [Finset.sum_union hdisj, hsum_V0, hgb] at hsub
-    have hkq : (61 : ℚ) ≤ k := by exact_mod_cast hk61
-    linarith
-
-end UniformAndRuns
-
-section MixedBelt
-
-variable {n : ℕ} {G : SimpleGraph (Fin n)} {r : Equiv.Perm G.Dart} {a : G.Dart} {k : ℕ}
-
-private lemma quad_run_curv (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k)
-    (hnot_quad : ¬ ∀ j : ZMod k, sideSize r a k j = 4) (i : ZMod k)
-    (hs1 : sideSize r a k (i - 1) = 4) (hs2 : sideSize r a k i = 4) :
-    (1 / 30 : ℚ) ≤ curvature r (outDart r a k i).snd := by
-  classical
-  have : NeZero k := ⟨by omega⟩
-  have hex : ∃ t : ℕ, sideSize r a k (i - (t : ZMod k) - 1) ≠ 4 := by
-    push Not at hnot_quad
-    obtain ⟨j, hj⟩ := hnot_quad
-    refine ⟨(i - 1 - j).val, ?_⟩
-    rw [ZMod.natCast_zmod_val]
-    have h1 : i - (i - 1 - j) - 1 = j := by ring
-    rwa [h1]
-  let t0 := Nat.find hex
-  have ht0_ne : sideSize r a k (i - (t0 : ZMod k) - 1) ≠ 4 := Nat.find_spec hex
-  have ht0_pos : 0 < t0 := by
-    by_contra h0
-    have htz : t0 = 0 := by omega
-    rw [htz, Nat.cast_zero, sub_zero] at ht0_ne
-    exact ht0_ne hs1
-  have ht0_min : ∀ s < t0, sideSize r a k (i - (s : ZMod k) - 1) = 4 := by
-    intro s hs
-    by_contra hne
-    exact Nat.find_min hex hs hne
-  let a0 : ZMod k := i - (t0 : ZMod k)
-  have ha0_s : sideSize r a k a0 = 4 := by
-    have h1 := ht0_min (t0 - 1) (by omega)
-    have h2 : i - ((t0 - 1 : ℕ) : ZMod k) - 1 = a0 := by
-      have hnat : ((t0 - 1 + 1 : ℕ) : ZMod k) = (t0 : ZMod k) := by
-        rw [Nat.sub_add_cancel ht0_pos]
-      push_cast at hnat
-      dsimp only [a0]; linear_combination -hnat
-    rwa [h2] at h1
-  have ha0_prev3 : sideSize r a k (a0 - 1) = 3 := by
-    have hd3 : Nat.card (G.neighborSet (vertF r a k a0)) = 3 :=
-      deg_eq_three_of_side_ge_four hr hmin hf hk hka hk42 a0 (Or.inl (by omega))
-    obtain ⟨_, _, hcases⟩ := vertF_deg3_spec hr hf hk hka hk42 a0 hd3
-    rcases hcases with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
-    · exact h
-    · omega
-    · exact False.elim (ht0_ne h)
-  have hb0 : faceSize r (quadTop r a k a0).symm ≤ 11 :=
-    quad_start_bound hr hmin hf hk hka hk42 a0 ha0_prev3 ha0_s
-  have hwalk : ∀ s : ℕ, s ≤ t0 →
-      faceSize r (quadTop r a k (a0 + (s : ZMod k))).symm ≤ 11 ∧
-      (1 ≤ s → (1 / 30 : ℚ) ≤ curvature r (outDart r a k (a0 + (s : ZMod k))).snd) := by
-    intro s hs
-    induction s with
-    | zero =>
-      refine ⟨by simpa using hb0, by intro h; omega⟩
-    | succ s ih =>
-      have ih' := ih (by omega)
-      have hs_prev : sideSize r a k (a0 + ((s + 1 : ℕ) : ZMod k) - 1) = 4 := by
-        have h1 : a0 + ((s + 1 : ℕ) : ZMod k) - 1 = i - ((t0 - (s + 1) : ℕ) : ZMod k) - 1 := by
-          have : ((t0 - (s + 1) : ℕ) : ZMod k) + ((s + 1 : ℕ) : ZMod k) = (t0 : ZMod k) := by
-            rw [← Nat.cast_add, Nat.sub_add_cancel hs]
-          dsimp only [a0]; linear_combination this
-        rw [h1]
-        exact ht0_min (t0 - (s + 1)) (by omega)
-      have hs_curr : sideSize r a k (a0 + ((s + 1 : ℕ) : ZMod k)) = 4 := by
-        by_cases hlast : s + 1 = t0
-        · have h1 : a0 + ((s + 1 : ℕ) : ZMod k) = i := by
-            rw [hlast]; dsimp only [a0]; ring
-          rwa [h1]
-        · have h1 : a0 + ((s + 1 : ℕ) : ZMod k) = i - ((t0 - (s + 2) : ℕ) : ZMod k) - 1 := by
-            have hnat : ((t0 - (s + 2) + (s + 1) + 1 : ℕ) : ZMod k) = (t0 : ZMod k) := by
-              rw [show t0 - (s + 2) + (s + 1) + 1 = t0 by omega]
-            push_cast at hnat ⊢
-            dsimp only [a0]; linear_combination hnat
-          rw [h1]
-          exact ht0_min (t0 - (s + 2)) (by omega)
-      have hstep := quad_propagate hr hmin hf hk hka hk42 (a0 + ((s + 1 : ℕ) : ZMod k)) hs_prev hs_curr (by
-        have h1 : a0 + ((s + 1 : ℕ) : ZMod k) - 1 = a0 + (s : ZMod k) := by push_cast; ring
-        rw [h1]; exact ih'.1)
-      exact ⟨hstep.1, fun _ => hstep.2⟩
-  have hfin := (hwalk t0 le_rfl).2 (by omega)
-  have h1 : a0 + (t0 : ZMod k) = i := by dsimp only [a0]; ring
-  rwa [h1] at hfin
-
-private lemma tri_run_curv (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
-    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k)
-    (hnot_deg4 : ¬ ∀ j : ZMod k, Nat.card (G.neighborSet (vertF r a k j)) = 4) (i : ZMod k)
-    (hdi : Nat.card (G.neighborSet (vertF r a k i)) = 4)
-    (hdi1 : Nat.card (G.neighborSet (vertF r a k (i + 1))) = 4) :
-    (1 / 30 : ℚ) ≤ curvature r (outDart r a k i).snd := by
-  classical
-  have : NeZero k := ⟨by omega⟩
-  have hex : ∃ t : ℕ, Nat.card (G.neighborSet (vertF r a k (i - (t : ZMod k) - 1))) ≠ 4 := by
-    push Not at hnot_deg4
-    obtain ⟨j, hj⟩ := hnot_deg4
-    refine ⟨(i - 1 - j).val, ?_⟩
-    rw [ZMod.natCast_zmod_val]
-    have h1 : i - (i - 1 - j) - 1 = j := by ring
-    rwa [h1]
-  let t0 := Nat.find hex
-  have ht0_ne : Nat.card (G.neighborSet (vertF r a k (i - (t0 : ZMod k) - 1))) ≠ 4 := Nat.find_spec hex
-  have ht0_min : ∀ s < t0, Nat.card (G.neighborSet (vertF r a k (i - (s : ZMod k) - 1))) = 4 := by
-    intro s hs
-    by_contra hne
-    exact Nat.find_min hex hs hne
-  let a0 : ZMod k := i - (t0 : ZMod k)
-  have ha0_4 : Nat.card (G.neighborSet (vertF r a k a0)) = 4 := by
-    by_cases h0 : t0 = 0
-    · have : a0 = i := by dsimp only [a0]; rw [h0, Nat.cast_zero, sub_zero]
-      rwa [this]
-    · have h1 := ht0_min (t0 - 1) (by omega)
-      have h2 : i - ((t0 - 1 : ℕ) : ZMod k) - 1 = a0 := by
-        have hnat : ((t0 - 1 + 1 : ℕ) : ZMod k) = (t0 : ZMod k) := by
-          rw [Nat.sub_add_cancel (by omega)]
-        push_cast at hnat
-        dsimp only [a0]; linear_combination -hnat
-      rwa [h2] at h1
-  have ha0_prev3 : Nat.card (G.neighborSet (vertF r a k (a0 - 1))) = 3 := by
-    rcases deg_vertF_three_or_four hmin hf hk hka hk42 (a0 - 1) with h3 | h4
     · exact h3
-    · exact False.elim (ht0_ne h4)
-  have hb0 : faceSize r (triTop r a k a0).symm ≤ 11 :=
-    tri_start_bound hr hmin hf hk hka hk42 a0 ha0_prev3 ha0_4
-  have hdeg_s : ∀ s : ℕ, s ≤ t0 + 1 →
-      Nat.card (G.neighborSet (vertF r a k (a0 + (s : ZMod k)))) = 4 := by
-    intro s hs
-    by_cases hlast : s = t0 + 1
-    · have h1 : a0 + (s : ZMod k) = i + 1 := by rw [hlast]; dsimp only [a0]; push_cast; ring
-      rwa [h1]
-    · by_cases hmid : s = t0
-      · have h1 : a0 + (s : ZMod k) = i := by rw [hmid]; dsimp only [a0]; ring
-        rwa [h1]
-      · have h1 : a0 + (s : ZMod k) = i - ((t0 - s - 1 : ℕ) : ZMod k) - 1 := by
-          have hnat : ((t0 - s - 1 + s + 1 : ℕ) : ZMod k) = (t0 : ZMod k) := by
-            rw [show t0 - s - 1 + s + 1 = t0 by omega]
-          push_cast at hnat
-          dsimp only [a0]; linear_combination hnat
-        rw [h1]
-        exact ht0_min (t0 - s - 1) (by omega)
-  have hwalk : ∀ s : ℕ, s ≤ t0 →
-      faceSize r (triTop r a k (a0 + (s : ZMod k) + 1)).symm ≤ 11 ∧
-      (1 / 30 : ℚ) ≤ curvature r (outDart r a k (a0 + (s : ZMod k))).snd := by
-    intro s hs
-    induction s with
-    | zero =>
-      have hstep := tri_propagate hr hmin hf hk hka hk42 a0 ha0_4 (by simpa using hdeg_s 1 (by omega)) hb0
-      simpa using hstep
-    | succ s ih =>
-      have ih' := ih (by omega)
-      have hstep := tri_propagate hr hmin hf hk hka hk42 (a0 + ((s + 1 : ℕ) : ZMod k))
-        (hdeg_s (s + 1) (by omega))
-        (by
-          have h1 : a0 + ((s + 1 : ℕ) : ZMod k) + 1 = a0 + ((s + 2 : ℕ) : ZMod k) := by push_cast; ring
-          rw [h1]; exact hdeg_s (s + 2) (by omega))
-        (by
-          have h1 : a0 + ((s + 1 : ℕ) : ZMod k) = a0 + (s : ZMod k) + 1 := by push_cast; ring
-          rw [h1]; exact ih'.1)
-      exact hstep
-  have hfin := (hwalk t0 le_rfl).2
-  have h1 : a0 + (t0 : ZMod k) = i := by dsimp only [a0]; ring
-  rwa [h1] at hfin
+    · exfalso
+      -- deg 4 has all non-dw darts of faceSize 3
+      have hne_r : r e.symm ≠ dw := by
+        intro heq; rcases hdw_has6 with h6 | h6
+        · have hmem : e.symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+            Finset.mem_filter.mpr ⟨Finset.mem_univ _, hes_fst⟩
+          rw [darts_at_eq_orbit r hr dw, h4] at hmem
+          simp only [Finset.mem_image, Finset.mem_range] at hmem
+          obtain ⟨i, hi, hi_eq⟩ := hmem
+          interval_cases i
+          · exact hes_ne_dw hi_eq.symm
+          · simp only [Function.iterate_one] at hi_eq; rw [hi_eq] at h1; omega
+          · simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at hi_eq; rw [hi_eq] at h2; omega
+          · simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at hi_eq; rw [hi_eq] at h3; omega
+        · rw [heq] at h6; omega
+      rcases hdw_has6 with h6 | h6
+      · have hmem : e.symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hes_fst⟩
+        rw [darts_at_eq_orbit r hr dw, h4] at hmem
+        simp only [Finset.mem_image, Finset.mem_range] at hmem
+        obtain ⟨i, hi, hi_eq⟩ := hmem
+        interval_cases i
+        · exact hes_ne_dw hi_eq.symm
+        · simp only [Function.iterate_one] at hi_eq; rw [hi_eq] at h1; omega
+        · simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at hi_eq; rw [hi_eq] at h2; omega
+        · simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at hi_eq; rw [hi_eq] at h3; omega
+      · have hmem : r e.symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, (rot_fst r hr e.symm).trans hes_fst⟩
+        rw [darts_at_eq_orbit r hr dw, h4] at hmem
+        simp only [Finset.mem_image, Finset.mem_range] at hmem
+        obtain ⟨i, hi, hi_eq⟩ := hmem
+        interval_cases i
+        · exact hne_r hi_eq.symm
+        · simp only [Function.iterate_one] at hi_eq; rw [hi_eq] at h1; omega
+        · simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at hi_eq; rw [hi_eq] at h2; omega
+        · simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at hi_eq; rw [hi_eq] at h3; omega
+  -- Now both d.fst and dw.fst have degree 3, and e.symm is neither dw nor r⁻¹ dw!
+  -- Wait: e.symm could NOT be r⁻¹ dw because r⁻¹ dw = (p⁻¹ dw).symm, whose symm is p⁻¹ dw ∈ F (faceSize ≥ 42)!
+  have hes_ne_inv : e.symm ≠ r⁻¹ dw := by
+    intro h
+    have h1 : e = (r⁻¹ dw).symm := by rw [← h, SimpleGraph.Dart.symm_symm]
+    have h2 : e = p⁻¹ dw := by rw [h1, faceSuccessor_inv_eq]
+    have hsc : p.SameCycle a e := hdw.trans (by rw [h2]; exact (perm_sameCycle_inv p _))
+    have hge : 42 ≤ faceSize r e := by rwa [← faceSize_congr r hsc]
+    omega
+  have hes_eq : e.symm = r dw := by
+    have hmem : e.symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _, hes_fst⟩
+    rw [darts_at_eq_orbit r hr dw, hdw_deg3] at hmem
+    simp only [Finset.mem_image, Finset.mem_range] at hmem
+    obtain ⟨i, hi, hi_eq⟩ := hmem
+    interval_cases i
+    · exact absurd hi_eq.symm hes_ne_dw
+    · simpa using hi_eq.symm
+    · exfalso; apply hes_ne_inv
+      have hinv := perm_inv_eq_iterate r dw
+      rw [rot_minimalPeriod_eq_deg r hr dw, hdw_deg3] at hinv
+      simpa [hinv] using hi_eq.symm
+  -- Now look at the 3-face on whichever side of e has size 3!
+  rcases he_sides with ⟨he3, _⟩ | ⟨_, hes3⟩
+  · -- faceSize r e = 3: the 3-face is (d.symm, e, p e) where p e = r e.symm = r (r dw) = r⁻¹ dw = (p⁻¹ dw).symm!
+    have hpe : p e = (p⁻¹ dw).symm := by
+      change r e.symm = (p⁻¹ dw).symm
+      rw [hes_eq, faceSuccessor_inv_eq]
+      have hinv := perm_inv_eq_iterate r dw
+      rw [rot_minimalPeriod_eq_deg r hr dw, hdw_deg3] at hinv
+      simpa [Function.iterate_succ_apply'] using hinv.symm
+    have hp3 : (p^[3]) e = e := by
+      have hm := faceSize_eq_minimalPeriod r e
+      rw [he3] at hm; rw [hm]; exact Function.iterate_minimalPeriod
+    have hpp : p (p e) = d.symm := by
+      have hpd : p d.symm = e := by simp [p, e]
+      apply p.injective
+      rw [hpd]; exact hp3
+    rw [hpe] at hpp
+    -- p ((p⁻¹ dw).symm) = r (p⁻¹ dw), so r (p⁻¹ dw) = d.symm
+    have hr_prev : r (p⁻¹ dw) = d.symm := by simpa [p] using hpp
+    -- Also (p⁻¹ dw).fst = (r (p⁻¹ dw)).fst = d.symm.fst = d.snd = (p d).fst!
+    have hfst_eq : (p⁻¹ dw).fst = (p d).fst := by
+      rw [← rot_fst r hr (p⁻¹ dw), hr_prev, faceSuccessor_fst r hr d]; rfl
+    have hsame_dart : p⁻¹ dw = p d := large_face_fst_inj r hr hdeg hf hk ha
+      (hdw.trans (perm_sameCycle_inv p _))
+      (hd.trans (Equiv.Perm.SameCycle.rfl.apply_right)) hfst_eq
+    -- Then r (p d) = d.symm = r⁻¹ (p d), contradicting deg ≥ 3!
+    have hr_inv : r⁻¹ (p d) = d.symm := by
+      change r⁻¹ (r d.symm) = d.symm; simp
+    rw [hsame_dart, ← hr_inv] at hr_prev
+    exact rot_ne_inv r hr hdeg (p d) hr_prev
+  · -- faceSize r e.symm = 3: symmetric!
+    have hpes : p e.symm = (p⁻¹ d).symm := by
+      change r e.symm.symm = (p⁻¹ d).symm
+      rw [SimpleGraph.Dart.symm_symm, faceSuccessor_inv_eq]
+      have hinv := perm_inv_eq_iterate r d
+      rw [rot_minimalPeriod_eq_deg r hr d, hd3] at hinv
+      simpa [e, Function.iterate_succ_apply'] using hinv.symm
+    have hp3 : (p^[3]) e.symm = e.symm := by
+      have hm := faceSize_eq_minimalPeriod r e.symm
+      rw [hes3] at hm; rw [hm]; exact Function.iterate_minimalPeriod
+    have hpp : p (p e.symm) = dw.symm := by
+      have hpd : p dw.symm = e.symm := by simp [p, hes_eq]
+      apply p.injective
+      rw [hpd]; exact hp3
+    rw [hpes] at hpp
+    have hr_prev : r (p⁻¹ d) = dw.symm := by simpa [p] using hpp
+    have hfst_eq : (p⁻¹ d).fst = (p dw).fst := by
+      rw [← rot_fst r hr (p⁻¹ d), hr_prev, faceSuccessor_fst r hr dw]; rfl
+    have hsame_dart : p⁻¹ d = p dw := large_face_fst_inj r hr hdeg hf hk ha
+      (hd.trans (perm_sameCycle_inv p _))
+      (hdw.trans (Equiv.Perm.SameCycle.rfl.apply_right)) hfst_eq
+    have hr_inv : r⁻¹ (p dw) = dw.symm := by
+      change r⁻¹ (r dw.symm) = dw.symm; simp
+    rw [hsame_dart, ← hr_inv] at hr_prev
+    exact rot_ne_inv r hr hdeg (p dw) hr_prev
 
-private lemma deg4_six_arith {f1 f2 f3 : ℕ}
-    (h1 : 3 ≤ f1) (h2 : 3 ≤ f2) (h3 : 3 ≤ f3)
-    (hhas3 : f1 = 3 ∨ f2 = 3 ∨ f3 = 3)
-    (hpos : (0 : ℚ) < -1 + 1 / 6 + (f1 : ℚ)⁻¹ + (f2 : ℚ)⁻¹ + (f3 : ℚ)⁻¹) :
-    f1 ≤ 5 ∧ f2 ≤ 5 ∧ f3 ≤ 5 ∧
-    (1 / 30 : ℚ) ≤ -1 + 1 / 6 + (f1 : ℚ)⁻¹ + (f2 : ℚ)⁻¹ + (f3 : ℚ)⁻¹ := by
-  have hpair : ∀ a b : ℕ, 3 ≤ a → 3 ≤ b → (0 : ℚ) < -1 / 2 + (a : ℚ)⁻¹ + (b : ℚ)⁻¹ →
-      a ≤ 5 ∧ b ≤ 5 ∧ (1 / 30 : ℚ) ≤ -1 / 2 + (a : ℚ)⁻¹ + (b : ℚ)⁻¹ := by
-    intro a b ha hb hp
-    have hia : (a : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast ha)
-    have hib : (b : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hb)
-    have ha5 : a ≤ 5 := by
-      by_contra hgt
-      have : (a : ℚ)⁻¹ ≤ 1 / 6 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast (show 6 ≤ a by omega))
-      linarith
-    have hb5 : b ≤ 5 := by
-      by_contra hgt
-      have : (b : ℚ)⁻¹ ≤ 1 / 6 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast (show 6 ≤ b by omega))
-      linarith
-    refine ⟨ha5, hb5, ?_⟩
-    interval_cases a <;> interval_cases b <;> norm_num at hp <;> norm_num
-  rcases hhas3 with rfl | rfl | rfl
-  · have hp : (0 : ℚ) < -1 / 2 + (f2 : ℚ)⁻¹ + (f3 : ℚ)⁻¹ := by norm_num at hpos; linarith
-    obtain ⟨hb, hc, hle⟩ := hpair f2 f3 h2 h3 hp
-    exact ⟨by omega, hb, hc, by norm_num; linarith⟩
-  · have hp : (0 : ℚ) < -1 / 2 + (f1 : ℚ)⁻¹ + (f3 : ℚ)⁻¹ := by norm_num at hpos; linarith
-    obtain ⟨ha, hc, hle⟩ := hpair f1 f3 h1 h3 hp
-    exact ⟨ha, by omega, hc, by norm_num; linarith⟩
-  · have hp : (0 : ℚ) < -1 / 2 + (f1 : ℚ)⁻¹ + (f2 : ℚ)⁻¹ := by norm_num at hpos; linarith
-    obtain ⟨ha, hb, hle⟩ := hpair f1 f2 h1 h2 hp
-    exact ⟨ha, hb, by omega, by norm_num; linarith⟩
-
-private lemma six_apex_deg3_curv (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
-    (hmin : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
+/-- No chord of `F` (`k ≥ 42`) can lie on a `4`-face. -/
+private lemma no_4face_chord (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
+    (hdeg : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
     (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk42 : 42 ≤ k) (j : ZMod k)
-    (hdj : Nat.card (G.neighborSet (vertF r a k j)) = 3)
-    (hsix : sideSize r a k (j - 1) = 6 ∨ sideSize r a k j = 6)
-    (hdegx : Nat.card (G.neighborSet (outDart r a k j).snd) = 3) :
-    (1 / 6 : ℚ) ≤ curvature r (outDart r a k j).snd := by
-  have hk0 : 0 < k := by omega
-  let x := (outDart r a k j).snd
-  obtain ⟨_, _, hcases⟩ := vertF_deg3_spec hr hf hk hka hk42 j hdj
-  rcases hsix with hs_prev | hs_curr
-  · have hs_j : sideSize r a k j = 3 := by
-      rcases hcases with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ <;> omega
-    have hfst_o : (outDart r a k j).symm.fst = x := rfl
-    have hdeg' : Nat.card (G.neighborSet (outDart r a k j).symm.fst) = 3 := hdegx
-    obtain ⟨_, _, _, _, hcurv⟩ := curvature_eq_deg3 r hr (outDart r a k j).symm hdeg'
-    have hsz1 : faceSize r (outDart r a k j).symm = 6 := by
-      rw [faceSize_outDart_symm hr hmin hf hk hka hk42 j, hs_prev]
-    have hsz2 : faceSize r (r (outDart r a k j).symm) = 3 := by
-      rw [faceSize_r_of_symm, SimpleGraph.Dart.symm_symm, faceSize_outDart hka j, hs_j]
-    have hsz3 : faceSize r (r (r (outDart r a k j).symm)) ≤ 6 := by
-      let u := r (outDart r a k j).symm
-      rw [faceSize_r_of_symm]
-      have h3 := (face_period_three r hs_j).2
-      have hp1 : faceSuccessor r (dartF r a k j).symm = outDart r a k j := by
-        simp [faceSuccessor_apply, outDart]
-      rw [hp1] at h3
-      have hu_eq : u = (r.symm (dartF r a k j).symm).symm := h3
-      have husym_fst : u.symm.fst = vertF r a k (j + 1) := by
-        rw [hu_eq, SimpleGraph.Dart.symm_symm, r_symm_fst r hr]
-        exact dartF_snd hr hka hk0 j
-      apply outer_dart_size_le_six hr hmin hf hk hka hk42 (j + 1) u.symm husym_fst
-      intro heq
-      have hsnd := congrArg (fun d : G.Dart => d.snd) heq
-      rw [dartF_snd hr hka hk0 (j + 1)] at hsnd
-      change u.fst = vertF r a k (j + 1 + 1) at hsnd
-      have hufst : u.fst = x := r_fst r hr (outDart r a k j).symm
-      rw [hufst] at hsnd
-      exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 j ⟨j + 1 + 1, hsnd.symm⟩
-    rw [hfst_o, hsz1, hsz2] at hcurv
-    have hpos3 : (0 : ℚ) < faceSize r (r (r (outDart r a k j).symm)) := by
-      exact_mod_cast (show 0 < faceSize r (r (r (outDart r a k j).symm)) by
-        have := hf (r (r (outDart r a k j).symm)); omega)
-    have hinv : (1 / 6 : ℚ) ≤ (faceSize r (r (r (outDart r a k j).symm)) : ℚ)⁻¹ := by
-      rw [one_div]; exact inv_anti₀ hpos3 (by exact_mod_cast hsz3)
-    norm_num at hcurv; linarith
-  · have hs_prev : sideSize r a k (j - 1) = 3 := by
-      rcases hcases with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ <;> omega
-    let g := outDart r a k (j - 1)
-    have h3 := (face_period_three r hs_prev).2
-    have hp1 : faceSuccessor r (dartF r a k (j - 1)).symm = g := by
-      simp [faceSuccessor_apply, g, outDart]
-    rw [hp1, (r_inv_dartF_pred_symm hr hmin hf hk hka hk42 j).1 hdj] at h3
-    have hrg : r g.symm = (outDart r a k j).symm := h3
-    have hfst_g : g.symm.fst = x := by rw [← r_fst r hr, hrg]; rfl
-    have hdeg' : Nat.card (G.neighborSet g.symm.fst) = 3 := by rw [hfst_g]; exact hdegx
-    obtain ⟨_, _, _, _, hcurv⟩ := curvature_eq_deg3 r hr g.symm hdeg'
-    rw [hrg, hfst_g] at hcurv
-    have hsz1 : faceSize r (outDart r a k j).symm = 3 := by
-      rw [faceSize_outDart_symm hr hmin hf hk hka hk42 j, hs_prev]
-    have hsz2 : faceSize r (r (outDart r a k j).symm) = 6 := by
-      rw [faceSize_r_of_symm, SimpleGraph.Dart.symm_symm, faceSize_outDart hka j, hs_curr]
-    have hszg : faceSize r g.symm ≤ 6 := by
-      rw [← faceSize_r_of_symm]
-      apply outer_dart_size_le_six hr hmin hf hk hka hk42 (j - 1) (r g)
-      · rw [r_fst r hr, outDart_fst hr]
-      · intro heq
-        have h1 : g = (dartF r a k (j - 1 - 1)).symm := by
-          apply r.injective
-          rw [heq, r_dartF_pred_symm hka hk0 (j - 1)]
-        exact (r_out_ne_dartF hr hmin hka hk0 (j - 1)).2 h1
-    rw [hsz1, hsz2] at hcurv
-    have hposg : (0 : ℚ) < faceSize r g.symm := by
-      exact_mod_cast (show 0 < faceSize r g.symm by have := hf g.symm; omega)
-    have hinv : (1 / 6 : ℚ) ≤ (faceSize r g.symm : ℚ)⁻¹ := by
-      rw [one_div]; exact inv_anti₀ hposg (by exact_mod_cast hszg)
-    norm_num at hcurv; linarith
+    {a : G.Dart} (ha : 42 ≤ faceSize r a) :
+    ∀ d : G.Dart, (faceSuccessor r).SameCycle a d →
+      Nat.card (G.neighborSet d.fst) = 3 → faceSize r (r d) = 4 →
+      (r d).snd ∉ (Finset.univ.filter fun e : G.Dart => (faceSuccessor r).SameCycle a e).image (fun d : G.Dart => d.fst) := by
+  classical
+  set p := faceSuccessor r
+  set k := faceSize r a
+  have hk_mp : Function.minimalPeriod p a = k := (faceSize_eq_minimalPeriod r a).symm
+  -- Helper: if e is a chord of F with faceSize r e = 4, then both endpoints have deg 3
+  -- and the opposite edge of the 4-face reduces the cyclic gap by 2!
+  have hstep : ∀ (g : ℕ), 0 < g → g < k →
+      (∃ i : ℕ, i < k ∧
+        let d := (p^[i]) a
+        let dw := (p^[(i + g) % k]) a
+        Nat.card (G.neighborSet d.fst) = 3 ∧ faceSize r (r d) = 4 ∧ (r d).snd = dw.fst) →
+      False := by
+    intro g
+    induction g using Nat.strong_induction_on with
+    | h g ih =>
+      intro hg0 hgk ⟨i, hik, hd3, hf4, hsnd⟩
+      set d := (p^[i]) a
+      set dw := (p^[(i + g) % k]) a
+      set e := r d
+      have hd_sc : p.SameCycle a d := (perm_sameCycle_iff_exists_lt p a d).mpr ⟨i, hk_mp.symm ▸ hik, rfl⟩
+      have hdw_sc : p.SameCycle a dw := (perm_sameCycle_iff_exists_lt p a dw).mpr
+        ⟨(i + g) % k, hk_mp.symm ▸ Nat.mod_lt _ (by omega), rfl⟩
+      have hdw_size : 42 ≤ faceSize r dw := by rwa [← faceSize_congr r hdw_sc]
+      -- Check that dw.fst has degree 3 (because r e.symm = p e has faceSize = 4, and deg 4 on F only has 3-faces!)
+      have hes_fst : e.symm.fst = dw.fst := hsnd
+      have hr_es_size : faceSize r (r e.symm) = 4 := by
+        have := faceSize_rot_eq_symm r e.symm; simpa [e, hf4] using this
+      have hdw_deg3 : Nat.card (G.neighborSet dw.fst) = 3 := by
+        have hne4 : Nat.card (G.neighborSet dw.fst) ≠ 4 := by
+          intro h4
+          rcases (large_face_vert_class r hr hdeg hf hk dw hdw_size).2.2 with hbig | ⟨h3, _⟩ | ⟨_, h1, h2, h3⟩
+          · have hcurv := hk dw.fst
+            rw [curvature_eq_orbit_sum r hr dw, h4] at hcurv
+            have hmem : r e.symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+              Finset.mem_filter.mpr ⟨Finset.mem_univ _, (rot_fst r hr e.symm).trans hes_fst⟩
+            rw [darts_at_eq_orbit r hr dw, h4] at hmem
+            simp only [Finset.mem_image, Finset.mem_range] at hmem
+            obtain ⟨t, ht, ht_eq⟩ := hmem
+            simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+              Function.iterate_zero, id_eq, Function.iterate_one] at hcurv
+            have hmi : (faceSize r dw : ℚ)⁻¹ ≤ 1 / 42 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hdw_size)
+            have h1' : (faceSize r (r dw) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+            have h2' : (faceSize r ((r^[2]) dw) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+            have h3' : (faceSize r ((r^[3]) dw) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+            interval_cases t
+            · simp only [Function.iterate_zero, id_eq] at ht_eq; rw [← ht_eq] at hr_es_size; omega
+            · rw [show (r^[1]) dw = r dw from rfl] at ht_eq; rw [ht_eq, hr_es_size] at hcurv; linarith
+            · rw [ht_eq, hr_es_size] at hcurv; linarith
+            · rw [ht_eq, hr_es_size] at hcurv; linarith
+          · omega
+          · have hmem : r e.symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+              Finset.mem_filter.mpr ⟨Finset.mem_univ _, (rot_fst r hr e.symm).trans hes_fst⟩
+            rw [darts_at_eq_orbit r hr dw, h4] at hmem
+            simp only [Finset.mem_image, Finset.mem_range] at hmem
+            obtain ⟨t, ht, ht_eq⟩ := hmem
+            interval_cases t
+            · simp only [Function.iterate_zero, id_eq] at ht_eq; rw [← ht_eq] at hr_es_size; omega
+            · simp only [Function.iterate_one] at ht_eq; rw [ht_eq] at h1; omega
+            · simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at ht_eq; rw [ht_eq] at h2; omega
+            · simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at ht_eq; rw [ht_eq] at h3; omega
+        have hge := hdeg dw.fst
+        have hle := deg_le_five r hr hf hk dw
+        have hne5 : Nat.card (G.neighborSet dw.fst) ≠ 5 := by
+          intro h5
+          have hcurv := hk dw.fst
+          rw [curvature_eq_orbit_sum r hr dw, h5] at hcurv
+          simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+            Function.iterate_zero, id_eq, Function.iterate_one] at hcurv
+          have hmi : (faceSize r dw : ℚ)⁻¹ ≤ 1 / 42 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hdw_size)
+          have h1' : (faceSize r (r dw) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          have h2' : (faceSize r ((r^[2]) dw) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          have h3' : (faceSize r ((r^[3]) dw) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          have h4' : (faceSize r ((r^[4]) dw) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          linarith
+        omega
+      -- e.symm is neither dw nor r⁻¹ dw!
+      have hes_ne_dw : e.symm ≠ dw := by
+        intro h
+        have hfst : d.fst = (p dw).fst := by
+          rw [faceSuccessor_fst r hr dw, ← h]; exact (rot_fst r hr d).symm
+        have hd_eq : d = p dw := large_face_fst_inj r hr hdeg hf hk ha hd_sc
+          (hdw_sc.trans (Equiv.Perm.SameCycle.rfl.apply_right)) hfst
+        have hinv : r⁻¹ (p dw) = dw.symm := by change r⁻¹ (r dw.symm) = dw.symm; simp
+        have heq : r d = r⁻¹ d := by
+          calc r d = e := rfl
+            _ = e.symm.symm := e.symm_symm.symm
+            _ = dw.symm := by rw [h]
+            _ = r⁻¹ (p dw) := hinv.symm
+            _ = r⁻¹ d := by rw [← hd_eq]
+        exact rot_ne_inv r hr hdeg d heq
+      have hes_ne_inv : e.symm ≠ r⁻¹ dw := by
+        intro h
+        have h1 : e = p⁻¹ dw := by
+          rw [faceSuccessor_inv_eq, ← h, SimpleGraph.Dart.symm_symm]
+        have hsc : p.SameCycle a e := hdw_sc.trans (by rw [h1]; exact perm_sameCycle_inv p _)
+        have : 42 ≤ faceSize r e := by rwa [← faceSize_congr r hsc]
+        omega
+      have hes_eq : e.symm = r dw := by
+        have hmem : e.symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hes_fst⟩
+        rw [darts_at_eq_orbit r hr dw, hdw_deg3] at hmem
+        simp only [Finset.mem_image, Finset.mem_range] at hmem
+        obtain ⟨t, ht, ht_eq⟩ := hmem
+        interval_cases t
+        · exact absurd ht_eq.symm hes_ne_dw
+        · simpa using ht_eq.symm
+        · exfalso; apply hes_ne_inv
+          have hinv := perm_inv_eq_iterate r dw
+          rw [rot_minimalPeriod_eq_deg r hr dw, hdw_deg3] at hinv
+          simpa [hinv] using ht_eq.symm
+      -- Trace the 4-face: d.symm -> e -> p e = (p⁻¹ dw).symm -> r (p⁻¹ dw) -> d.symm!
+      have hpe : p e = (p⁻¹ dw).symm := by
+        change r e.symm = (p⁻¹ dw).symm
+        rw [hes_eq, faceSuccessor_inv_eq]
+        have hinv := perm_inv_eq_iterate r dw
+        rw [rot_minimalPeriod_eq_deg r hr dw, hdw_deg3] at hinv
+        simpa [Function.iterate_succ_apply'] using hinv.symm
+      have hp4 : (p^[4]) e = e := by
+        have hm := faceSize_eq_minimalPeriod r e
+        rw [hf4] at hm; rw [hm]; exact Function.iterate_minimalPeriod
+      have hppp : p (p (p e)) = d.symm := by
+        have hpd : p d.symm = e := by simp [p, e]
+        apply p.injective; rw [hpd]; exact hp4
+      set d_prev := p⁻¹ dw
+      set e' := r d_prev
+      have hpp_eq : p (p e) = e' := by
+        rw [hpe]; simp [p, e', d_prev]
+      -- e' goes from d_prev.fst to (p d).fst!
+      have he'_fst : e'.fst = d_prev.fst := rot_fst r hr d_prev
+      have he'_snd : e'.snd = (p d).fst := by
+        rw [← faceSuccessor_fst r hr e', ← hpp_eq, hppp, faceSuccessor_fst r hr d]; rfl
+      have he'_size : faceSize r e' = 4 := by
+        rw [← hpp_eq, faceSize_faceSuccessor, faceSize_faceSuccessor, hf4]
+      -- Identify d_prev = p^[(i + g - 1) % k] a and p d = p^[(i + 1) % k] a!
+      have hd_prev_eq : d_prev = (p^[(i + g - 1) % k]) a := by
+        apply p.injective
+        rw [show p d_prev = dw from p.apply_symm_apply dw]
+        rw [← Function.iterate_succ_apply' p]
+        change (p^[(i + g) % k]) a = (p^[((i + g - 1) % k) + 1]) a
+        rw [perm_iterate_eq_iff_mod, hk_mp]
+        have hmod : ((i + g - 1) % k + 1) % k = (i + g - 1 + 1) % k := by
+          rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+        rw [hmod, show i + g - 1 + 1 = i + g by omega]
+        exact Nat.mod_mod _ _
+      have hpd_eq : p d = (p^[(i + 1) % k]) a := by
+        change p ((p^[i]) a) = (p^[(i + 1) % k]) a
+        rw [← Function.iterate_succ_apply' p, perm_iterate_eq_iff_mod, hk_mp]
+        exact (Nat.mod_mod _ _).symm
+      -- Check small g = 1, 2, 3!
+      by_cases hg1 : g = 1
+      · -- dw = p d, so e.snd = d.snd and e.fst = d.fst => e = d, contradiction!
+        have heq_dw : dw = p d := by
+          rw [hpd_eq]; change (p^[(i + g) % k]) a = _; rw [hg1]
+        have heq_snd : e.snd = d.snd := by rw [hsnd, heq_dw, faceSuccessor_fst r hr d]
+        have heq_dart : e = d := SimpleGraph.Dart.ext _ _ (Prod.ext (rot_fst r hr d) heq_snd)
+        exact rot_ne_self r hr hdeg d heq_dart
+      by_cases hg2 : g = 2
+      · -- d_prev = p d, so e' is a self-loop!
+        have heq_p : d_prev = p d := by
+          rw [hd_prev_eq, hpd_eq, hg2]; simp
+        have hloop : e'.fst = e'.snd := by rw [he'_fst, he'_snd, heq_p]
+        exact G.ne_of_adj e'.adj hloop
+      by_cases hg3 : g = 3
+      · -- d_prev = p (p d), so e' = (p d).symm = r⁻¹ d_prev, wait: e' = r d_prev!
+        have hdp_eq : p (p d) = d_prev := by
+          rw [hd_prev_eq, hpd_eq]
+          rw [← Function.iterate_succ_apply' p, perm_iterate_eq_iff_mod, hk_mp]
+          rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, hg3]
+          simp
+        have hinv : r⁻¹ d_prev = (p d).symm := by
+          rw [← hdp_eq]; change r⁻¹ (r (p d).symm) = (p d).symm; simp
+        -- Check e'.snd = (p d).fst = (p d).symm.snd AND e'.fst = d_prev.fst = (p d).symm.fst!
+        have heq_dart : e' = (p d).symm := by
+          apply SimpleGraph.Dart.ext; apply Prod.ext
+          · rw [he'_fst, ← hdp_eq, faceSuccessor_fst r hr (p d)]; rfl
+          · exact he'_snd
+        rw [← hinv] at heq_dart
+        exact rot_ne_inv r hr hdeg d_prev heq_dart
+      -- Now g ≥ 4! Check deg(d_prev.fst) = 3 and check e'.symm = r (p d)!
+      -- Actually we can directly apply ih to e' (from d_prev to p d) with gap g' = k - (g - 2) NO,
+      -- apply ih to e'.symm! Wait: we need faceSize r (r (p d)) = 4, OR apply ih directly to d_prev -> p d?
+      -- Check: (e').symm leaves (p d).fst! Wait: e' has faceSize 4, so r e'.symm = p e' = d.symm has faceSize 4!
+      -- Let's check: p e' = d.symm, so e'.symm = r⁻¹ (p e') = r⁻¹ d.symm? NO! p e' = r e'.symm = d.symm!
+      -- Wait: at (p d).fst: d.symm = r⁻¹ (p d), so r e'.symm = r⁻¹ (p d)!
+      -- Wait: if deg((p d).fst) = 3, then r⁻¹ (p d) = r (r (p d)), so e'.symm = r (p d)!!
+      -- AND DOES (p d).fst HAVE DEGREE 3?! YES, because d.symm leaves (p d).fst and has faceSize 4!!
+      have hpd_sc : p.SameCycle a (p d) := hd_sc.trans (Equiv.Perm.SameCycle.rfl.apply_right)
+      have hpd_size : 42 ≤ faceSize r (p d) := by rwa [← faceSize_congr r hpd_sc]
+      have hds_size : faceSize r d.symm = 4 := by
+        have h1 : p d.symm = e := by simp [p, e]
+        rw [← faceSize_faceSuccessor r d.symm, h1, hf4]
+      have hds_fst : d.symm.fst = (p d).fst := by rw [faceSuccessor_fst r hr d]; rfl
+      have hpd_deg3 : Nat.card (G.neighborSet (p d).fst) = 3 := by
+        have hne4 : Nat.card (G.neighborSet (p d).fst) ≠ 4 := by
+          intro h4
+          have hcurv := hk (p d).fst
+          rw [curvature_eq_orbit_sum r hr (p d), h4] at hcurv
+          have hmem : d.symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = (p d).fst) :=
+            Finset.mem_filter.mpr ⟨Finset.mem_univ _, hds_fst⟩
+          rw [darts_at_eq_orbit r hr (p d), h4] at hmem
+          simp only [Finset.mem_image, Finset.mem_range] at hmem
+          obtain ⟨t, ht, ht_eq⟩ := hmem
+          simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+            Function.iterate_zero, id_eq, Function.iterate_one] at hcurv
+          have hmi : (faceSize r (p d) : ℚ)⁻¹ ≤ 1 / 42 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hpd_size)
+          have h1' : (faceSize r (r (p d)) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          have h2' : (faceSize r ((r^[2]) (p d)) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          have h3' : (faceSize r ((r^[3]) (p d)) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          interval_cases t
+          · simp only [Function.iterate_zero, id_eq] at ht_eq; rw [← ht_eq] at hds_size; omega
+          · rw [show (r^[1]) (p d) = r (p d) from rfl] at ht_eq; rw [ht_eq, hds_size] at hcurv; linarith
+          · rw [ht_eq, hds_size] at hcurv; linarith
+          · rw [ht_eq, hds_size] at hcurv; linarith
+        have hge := hdeg (p d).fst
+        have hle := deg_le_five r hr hf hk (p d)
+        have hne5 : Nat.card (G.neighborSet (p d).fst) ≠ 5 := by
+          intro h5
+          have hcurv := hk (p d).fst
+          rw [curvature_eq_orbit_sum r hr (p d), h5] at hcurv
+          simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+            Function.iterate_zero, id_eq, Function.iterate_one] at hcurv
+          have hmi : (faceSize r (p d) : ℚ)⁻¹ ≤ 1 / 42 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hpd_size)
+          have h1' : (faceSize r (r (p d)) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          have h2' : (faceSize r ((r^[2]) (p d)) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          have h3' : (faceSize r ((r^[3]) (p d)) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          have h4' : (faceSize r ((r^[4]) (p d)) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          linarith
+        omega
+      -- Now r e'.symm = p e' = d.symm = r⁻¹ (p d) = r (r (p d)), so e'.symm = r (p d)!
+      have he'_symm_eq : e'.symm = r (p d) := by
+        apply r.injective
+        have h1 : r e'.symm = d.symm := by change p e' = d.symm; rw [← hpp_eq, hppp]
+        have hinv := perm_inv_eq_iterate r (p d)
+        rw [rot_minimalPeriod_eq_deg r hr (p d), hpd_deg3] at hinv
+        have h2 : r⁻¹ (p d) = d.symm := by change r⁻¹ (r d.symm) = d.symm; simp
+        rw [h1, ← h2, hinv]
+        simp [Function.iterate_succ_apply']
+      -- And faceSize r (r (p d)) = faceSize r e'.symm? Wait: we know faceSize r e' = 4,
+      -- NOT yet faceSize r e'.symm = 4! Check! e' = r d_prev has faceSize 4, so at (p d).fst:
+      -- r (r (p d)) = d.symm has faceSize 4! What is faceSize r (r (p d))?!
+      -- By large_face_vert_class at (p d), the 2 other faces at (p d) are {faceSize r (r (p d)), 4}.
+      -- So faceSize r (r (p d)) ∈ {3, 4}!
+      -- If faceSize r (r (p d)) = 4 -> recurse by ih with g - 2!
+      -- If faceSize r (r (p d)) = 3 -> the 3-face contains e'.symm = r (p d), so it is ((p d).symm, r (p d), p (r (p d)))!
+      -- Let's check p (r (p d)) = r e' = r (r d_prev)!
+      -- Wait: d_prev ALSO has deg 3 (since e' = r d_prev has faceSize 4!!), so r (r d_prev) = r⁻¹ d_prev = (p⁻¹ d_prev).symm!
+      -- Wait: then p (p (r (p d))) = r (p⁻¹ d_prev) = (p d).symm -> WAIT: the 3-face has vertices (p (p d)).fst, (p d).fst, d_prev.fst!
+      -- So (p (p d)).fst = (p⁻¹ d_prev).fst => p (p d) = p⁻¹ d_prev => d_prev = p (p (p d)) => g - 1 = 3 => g = 4!
+      -- And if g = 4, r (p⁻¹ d_prev) = (p d).symm = r⁻¹ (p (p d)) = r⁻¹ (p⁻¹ d_prev), contradicting rot_ne_inv!
+      have hrpd_le4 : faceSize r (r (p d)) = 3 ∨ faceSize r (r (p d)) = 4 := by
+        have hclass := large_face_vert_class r hr hdeg hf hk (p d) hpd_size
+        have hrr_eq : r (r (p d)) = d.symm := by
+          rw [← he'_symm_eq]; change p e' = d.symm; rw [← hpp_eq, hppp]
+        have hrr4 : faceSize r (r (r (p d))) = 4 := by rw [hrr_eq, hds_size]
+        have hf_ge3 := hf (r (p d))
+        have hcurv := hk (p d).fst
+        rw [curvature_eq_orbit_sum r hr (p d), hpd_deg3] at hcurv
+        simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+          Function.iterate_zero, id_eq, Function.iterate_succ_apply'] at hcurv
+        have hmi : (faceSize r (p d) : ℚ)⁻¹ ≤ 1 / 42 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hpd_size)
+        rw [hrr4] at hcurv
+        have hle4 : faceSize r (r (p d)) ≤ 4 := by
+          by_contra! h5
+          have : (faceSize r (r (p d)) : ℚ)⁻¹ ≤ 1 / 5 := by
+            rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast h5)
+          linarith
+        omega
+      rcases hrpd_le4 with hrpd3 | hrpd4
+      · -- faceSize r (r (p d)) = 3 => degree-2 vertex contradiction!
+        have hd_prev_sc : p.SameCycle a d_prev := hdw_sc.trans (perm_sameCycle_inv p _)
+        have hd_prev_size : 42 ≤ faceSize r d_prev := by rwa [← faceSize_congr r hd_prev_sc]
+        have hdp_deg3 : Nat.card (G.neighborSet d_prev.fst) = 3 := by
+          have hne4 : Nat.card (G.neighborSet d_prev.fst) ≠ 4 := by
+            intro h4
+            have hcurv := hk d_prev.fst
+            rw [curvature_eq_orbit_sum r hr d_prev, h4] at hcurv
+            simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+              Function.iterate_zero, id_eq, Function.iterate_one] at hcurv
+            have hmi : (faceSize r d_prev : ℚ)⁻¹ ≤ 1 / 42 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hd_prev_size)
+            have h2' : (faceSize r ((r^[2]) d_prev) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+            have h3' : (faceSize r ((r^[3]) d_prev) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+            change _ < _ at hcurv
+            have he'4 : faceSize r (r d_prev) = 4 := he'_size
+            rw [he'4] at hcurv; linarith
+          have hge := hdeg d_prev.fst
+          have hle := deg_le_five r hr hf hk d_prev
+          have hne5 : Nat.card (G.neighborSet d_prev.fst) ≠ 5 := by
+            intro h5
+            have hcurv := hk d_prev.fst
+            rw [curvature_eq_orbit_sum r hr d_prev, h5] at hcurv
+            simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+              Function.iterate_zero, id_eq, Function.iterate_one] at hcurv
+            have hmi : (faceSize r d_prev : ℚ)⁻¹ ≤ 1 / 42 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hd_prev_size)
+            have h1' : (faceSize r (r d_prev) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+            have h2' : (faceSize r ((r^[2]) d_prev) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+            have h3' : (faceSize r ((r^[3]) d_prev) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+            have h4' : (faceSize r ((r^[4]) d_prev) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+            linarith
+          omega
+        have hp_rpd : p (r (p d)) = (p⁻¹ d_prev).symm := by
+          change r (r (p d)).symm = (p⁻¹ d_prev).symm
+          rw [← he'_symm_eq, SimpleGraph.Dart.symm_symm, faceSuccessor_inv_eq]
+          have hinv := perm_inv_eq_iterate r d_prev
+          rw [rot_minimalPeriod_eq_deg r hr d_prev, hdp_deg3] at hinv
+          simpa [e', Function.iterate_succ_apply'] using hinv.symm
+        have hp3 : (p^[3]) (r (p d)) = r (p d) := by
+          have hm := faceSize_eq_minimalPeriod r (r (p d))
+          rw [hrpd3] at hm; rw [hm]; exact Function.iterate_minimalPeriod
+        have hpp : p (p (r (p d))) = (p d).symm := by
+          have hpd' : p (p d).symm = r (p d) := by simp [p]
+          apply p.injective; rw [hpd']; exact hp3
+        rw [hp_rpd] at hpp
+        have hr_prev : r (p⁻¹ d_prev) = (p d).symm := by simpa [p] using hpp
+        have hfst_eq : (p⁻¹ d_prev).fst = (p (p d)).fst := by
+          rw [← rot_fst r hr (p⁻¹ d_prev), hr_prev, faceSuccessor_fst r hr (p d)]; rfl
+        have hsame : p⁻¹ d_prev = p (p d) := large_face_fst_inj r hr hdeg hf hk ha
+          (hd_prev_sc.trans (perm_sameCycle_inv p _))
+          (hpd_sc.trans (Equiv.Perm.SameCycle.rfl.apply_right)) hfst_eq
+        have hinv : r⁻¹ (p (p d)) = (p d).symm := by change r⁻¹ (r (p d).symm) = (p d).symm; simp
+        rw [hsame, ← hinv] at hr_prev
+        exact rot_ne_inv r hr hdeg (p (p d)) hr_prev
+      · -- faceSize r (r (p d)) = 4 -> recurse on g - 2!
+        apply ih (g - 2) (by omega) (by omega) (by omega)
+        refine ⟨(i + 1) % k, Nat.mod_lt _ (by omega), ?_, ?_, ?_⟩
+        · simpa [← hpd_eq] using hpd_deg3
+        · simpa [← hpd_eq] using hrpd4
+        · have hidx : ((i + 1) % k + (g - 2)) % k = (i + g - 1) % k := by
+            have : (i + 1) + (g - 2) = i + g - 1 := by omega
+            rw [Nat.mod_add_mod, this]
+          rw [hidx, ← hd_prev_eq, ← hpd_eq, ← he'_symm_eq]
+          exact he'_fst
+  -- Now finish no_4face_chord by calling hstep!
+  intro d hd hd3 hf4 hmem
+  obtain ⟨dw, hdw_f, hdw_fst⟩ := Finset.mem_image.mp hmem
+  have hdw := (Finset.mem_filter.mp hdw_f).2
+  obtain ⟨i, hi, rfl⟩ := (perm_sameCycle_iff_exists_lt p a d).mp hd
+  obtain ⟨j, hj, rfl⟩ := (perm_sameCycle_iff_exists_lt p a dw).mp hdw
+  rw [hk_mp] at hi hj
+  have hne_ij : i ≠ j := by
+    intro h; subst h
+    have hloop : (r ((p^[i]) a)).fst = (r ((p^[i]) a)).snd := (rot_fst r hr _).trans hdw_fst
+    exact G.ne_of_adj (r ((p^[i]) a)).adj hloop
+  set g := (j + k - i) % k
+  have hg0 : 0 < g := by
+    by_contra h0
+    have hmod0 : (j + k - i) % k = 0 := by omega
+    obtain ⟨q, hq⟩ := Nat.dvd_of_mod_eq_zero hmod0
+    have hpos : 0 < j + k - i := by omega
+    have hlt : j + k - i < 2 * k := by omega
+    have hq1 : q = 1 := by nlinarith
+    rw [hq1] at hq
+    exact hne_ij (by omega)
+  have hgk : g < k := Nat.mod_lt _ (by omega)
+  apply hstep g hg0 hgk
+  refine ⟨i, hi, hd3, hf4, ?_⟩
+  have hidx : (i + g) % k = j := by
+    have h1 : (i + (j + k - i)) % k = j % k := by
+      have : i + (j + k - i) = j + k := by omega
+      rw [this, Nat.add_mod_right]
+    rw [Nat.add_mod_mod, h1, Nat.mod_eq_of_lt hj]
+  rw [hidx]; exact hdw_fst.symm
 
-private lemma mixed_belt_contradiction (hp : IsPCC G)
+/-- No chord of `F` (`k ≥ 42`) can have `3`-faces on both sides. -/
+private lemma no_33_chord (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
+    (hdeg : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
+    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
+    {a : G.Dart} (ha : 42 ≤ faceSize r a) :
+    ∀ e : G.Dart,
+      e.fst ∈ (Finset.univ.filter fun x : G.Dart => (faceSuccessor r).SameCycle a x).image (fun d : G.Dart => d.fst) →
+      e.snd ∈ (Finset.univ.filter fun x : G.Dart => (faceSuccessor r).SameCycle a x).image (fun d : G.Dart => d.fst) →
+      faceSize r e = 3 → faceSize r e.symm = 3 → False := by
+  classical
+  set p := faceSuccessor r
+  set k := faceSize r a
+  have hk_mp : Function.minimalPeriod p a = k := (faceSize_eq_minimalPeriod r a).symm
+  -- Helper: if e leaves v = d.fst on F with faceSize r e = 3 and faceSize r e.symm = 3,
+  -- then e = r d or (deg v = 4 and e = r (r d)), and ALL non-F faces at v have size 3!
+  have h33_at : ∀ (d e : G.Dart), p.SameCycle a d → e.fst = d.fst →
+      faceSize r e = 3 → faceSize r e.symm = 3 →
+      (e = r d ∨ (Nat.card (G.neighborSet d.fst) = 4 ∧ e = r (r d))) ∧
+      (∀ x : G.Dart, x.fst = d.fst → x ≠ d → faceSize r x = 3) := by
+    intro d e hd_sc he_fst he3 hes3
+    have hd_size : 42 ≤ faceSize r d := by rwa [← faceSize_congr r hd_sc]
+    have hre3 : faceSize r (r e) = 3 := by rw [faceSize_rot_eq_symm, hes3]
+    have he_ne_d : e ≠ d := by intro h; rw [h] at he3; omega
+    have hre_ne_d : r e ≠ d := by intro h; rw [h] at hre3; omega
+    have he_ne_inv : e ≠ r⁻¹ d := by intro h; apply hre_ne_d; rw [h]; simp
+    have hdeg_le4 : Nat.card (G.neighborSet d.fst) = 3 ∨ Nat.card (G.neighborSet d.fst) = 4 := by
+      have hge := hdeg d.fst
+      have hle := deg_le_five r hr hf hk d
+      have hne5 : Nat.card (G.neighborSet d.fst) ≠ 5 := by
+        intro h5
+        have hcurv := hk d.fst
+        rw [curvature_eq_orbit_sum r hr d, h5] at hcurv
+        simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+          Function.iterate_zero, id_eq, Function.iterate_one] at hcurv
+        have hmi : (faceSize r d : ℚ)⁻¹ ≤ 1 / 42 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hd_size)
+        have h1' : (faceSize r (r d) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+        have h2' : (faceSize r ((r^[2]) d) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+        have h3' : (faceSize r ((r^[3]) d) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+        have h4' : (faceSize r ((r^[4]) d) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+        linarith
+      omega
+    rcases hdeg_le4 with h3 | h4
+    · have he_eq : e = r d := by
+        have hmem : e ∈ Finset.univ.filter (fun x : G.Dart => x.fst = d.fst) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, he_fst⟩
+        rw [darts_at_eq_orbit r hr d, h3] at hmem
+        simp only [Finset.mem_image, Finset.mem_range] at hmem
+        obtain ⟨t, ht, ht_eq⟩ := hmem
+        interval_cases t
+        · exact absurd ht_eq.symm he_ne_d
+        · simpa using ht_eq.symm
+        · exfalso; apply he_ne_inv
+          have hinv := perm_inv_eq_iterate r d
+          rw [rot_minimalPeriod_eq_deg r hr d, h3] at hinv
+          simpa [hinv] using ht_eq.symm
+      refine ⟨Or.inl he_eq, fun x hx hne => ?_⟩
+      have hmem : x ∈ Finset.univ.filter (fun y : G.Dart => y.fst = d.fst) :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩
+      rw [darts_at_eq_orbit r hr d, h3] at hmem
+      simp only [Finset.mem_image, Finset.mem_range] at hmem
+      obtain ⟨t, ht, rfl⟩ := hmem
+      interval_cases t
+      · exact absurd rfl hne
+      · simpa [← he_eq] using he3
+      · simpa [Function.iterate_succ_apply', ← he_eq] using hre3
+    · have hclass := large_face_vert_class r hr hdeg hf hk d hd_size
+      have hall3 : faceSize r (r d) = 3 ∧ faceSize r (r (r d)) = 3 ∧ faceSize r (r (r (r d))) = 3 := by
+        rcases hclass.2.2 with hbig | ⟨h3, _⟩ | ⟨_, h1, h2, h3⟩
+        · have hcurv := hk d.fst
+          rw [curvature_eq_orbit_sum r hr d, h4] at hcurv
+          simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+            Function.iterate_zero, id_eq, Function.iterate_succ_apply'] at hcurv
+          have hmi : (faceSize r d : ℚ)⁻¹ ≤ 1 / 42 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hd_size)
+          have h1' : (faceSize r (r d) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          have h2' : (faceSize r (r (r d)) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          have h3' : (faceSize r (r (r (r d))) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          refine ⟨?_, ?_, ?_⟩
+          · by_contra hne3; have : (faceSize r (r d) : ℚ)⁻¹ ≤ 1 / 4 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast (show 4 ≤ faceSize r (r d) by have := hf (r d); omega))
+            linarith
+          · by_contra hne3; have : (faceSize r (r (r d)) : ℚ)⁻¹ ≤ 1 / 4 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast (show 4 ≤ faceSize r (r (r d)) by have := hf (r (r d)); omega))
+            linarith
+          · by_contra hne3; have : (faceSize r (r (r (r d))) : ℚ)⁻¹ ≤ 1 / 4 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast (show 4 ≤ faceSize r (r (r (r d))) by have := hf (r (r (r d))); omega))
+            linarith
+        · omega
+        · exact ⟨h1, h2, h3⟩
+      have he_eq : e = r d ∨ e = r (r d) := by
+        have hmem : e ∈ Finset.univ.filter (fun x : G.Dart => x.fst = d.fst) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, he_fst⟩
+        rw [darts_at_eq_orbit r hr d, h4] at hmem
+        simp only [Finset.mem_image, Finset.mem_range] at hmem
+        obtain ⟨t, ht, ht_eq⟩ := hmem
+        interval_cases t
+        · exact absurd ht_eq.symm he_ne_d
+        · left; simpa using ht_eq.symm
+        · right; simpa [Function.iterate_succ_apply'] using ht_eq.symm
+        · exfalso; apply he_ne_inv
+          have hinv := perm_inv_eq_iterate r d
+          rw [rot_minimalPeriod_eq_deg r hr d, h4] at hinv
+          simpa [hinv] using ht_eq.symm
+      refine ⟨he_eq.imp id (fun h => ⟨h4, h⟩), fun x hx hne => ?_⟩
+      have hmem : x ∈ Finset.univ.filter (fun y : G.Dart => y.fst = d.fst) :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩
+      rw [darts_at_eq_orbit r hr d, h4] at hmem
+      simp only [Finset.mem_image, Finset.mem_range] at hmem
+      obtain ⟨t, ht, rfl⟩ := hmem
+      interval_cases t
+      · exact absurd rfl hne
+      · exact hall3.1
+      · simpa [Function.iterate_succ_apply'] using hall3.2.1
+      · simpa [Function.iterate_succ_apply'] using hall3.2.2
+  -- Strong induction on the directed cyclic gap g ∈ [1, k - 1]!
+  have hstep : ∀ g : ℕ, 0 < g → g < k →
+      (∃ i : ℕ, i < k ∧ ∃ e : G.Dart,
+        e.fst = ((p^[i]) a).fst ∧ e.snd = ((p^[(i + g) % k]) a).fst ∧
+        faceSize r e = 3 ∧ faceSize r e.symm = 3) → False := by
+    intro g
+    induction g using Nat.strong_induction_on with
+    | h g ih =>
+      intro hg0 hgk ⟨i, hi, e, he_fst, he_snd, he3, hes3⟩
+      set du := (p^[i]) a
+      set dw := (p^[(i + g) % k]) a
+      have hdu_sc : p.SameCycle a du := (perm_sameCycle_iff_exists_lt p a du).mpr ⟨i, hk_mp.symm ▸ hi, rfl⟩
+      have hdw_sc : p.SameCycle a dw := (perm_sameCycle_iff_exists_lt p a dw).mpr
+        ⟨(i + g) % k, hk_mp.symm ▸ Nat.mod_lt _ (by omega), rfl⟩
+      have hdu_at := h33_at du e hdu_sc he_fst he3 hes3
+      have hdw_at := h33_at dw e.symm hdw_sc he_snd hes3 (by simpa using he3)
+      have hpd_eq : p du = (p^[(i + 1) % k]) a := by
+        change p ((p^[i]) a) = (p^[(i + 1) % k]) a
+        rw [← Function.iterate_succ_apply' p, perm_iterate_eq_iff_mod, hk_mp]
+        exact (Nat.mod_mod _ _).symm
+      have hdw_prev_eq : p⁻¹ dw = (p^[(i + g - 1) % k]) a := by
+        apply p.injective
+        rw [show p (p⁻¹ dw) = dw from p.apply_symm_apply dw]
+        rw [← Function.iterate_succ_apply' p]
+        change (p^[(i + g) % k]) a = (p^[((i + g - 1) % k) + 1]) a
+        rw [perm_iterate_eq_iff_mod, hk_mp]
+        have hmod : ((i + g - 1) % k + 1) % k = (i + g - 1 + 1) % k := by
+          rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+        rw [hmod, show i + g - 1 + 1 = i + g by omega]
+        exact Nat.mod_mod _ _
+      -- Case 1: e = r du
+      rcases hdu_at.1 with he_rdu | ⟨hdu4, he_rrdu⟩
+      · -- 3-face is (du.symm, e, p e) where p e goes dw.fst → (p du).fst
+        have hp3 : (p^[3]) e = e := by
+          have hm := faceSize_eq_minimalPeriod r e; rw [he3] at hm; rw [hm]; exact Function.iterate_minimalPeriod
+        have hpp : p (p e) = du.symm := by
+          have h1 : p du.symm = e := by simp [p, he_rdu]
+          apply p.injective; rw [h1]; exact hp3
+        set e' := p e
+        have he'_fst : e'.fst = dw.fst := by rw [faceSuccessor_fst r hr e, he_snd]
+        have he'_snd : e'.snd = (p du).fst := by
+          rw [← faceSuccessor_fst r hr e', hpp, faceSuccessor_fst r hr du]; rfl
+        have he'_size : faceSize r e' = 3 := by rw [faceSize_faceSuccessor, he3]
+        by_cases hg1 : g = 1
+        · have heq_dw : dw = p du := by rw [hpd_eq]; change (p^[(i + g) % k]) a = _; rw [hg1]
+          have : e = du := SimpleGraph.Dart.ext _ _ (Prod.ext he_fst (by rw [he_snd, heq_dw, faceSuccessor_fst r hr du]))
+          rw [this] at he3; have := faceSize_congr r hdu_sc; omega
+        by_cases hg2 : g = 2
+        · -- dw = p (p du), so e' = (p du).symm = r⁻¹ dw? Wait: p e' = du.symm!
+          have heq_prev : p⁻¹ dw = p du := by rw [hdw_prev_eq, hpd_eq, hg2]; simp
+          have he'_eq : e' = (p⁻¹ dw).symm := by
+            apply SimpleGraph.Dart.ext; apply Prod.ext
+            · rw [he'_fst]; change dw.fst = (p⁻¹ dw).snd
+              have := faceSuccessor_fst r hr (p⁻¹ dw)
+              rw [show faceSuccessor r (p⁻¹ dw) = dw from p.apply_symm_apply dw] at this
+              exact this
+            · rw [he'_snd, heq_prev]; rfl
+          -- Then p e' = r (p⁻¹ dw) = du.symm = r⁻¹ (p du) = r⁻¹ (p⁻¹ dw), contradicting rot_ne_inv!
+          have hr_eq : r (p⁻¹ dw) = du.symm := by
+            have : p (p⁻¹ dw).symm = du.symm := he'_eq ▸ hpp
+            simpa [p] using this
+          have hinv : r⁻¹ (p du) = du.symm := by change r⁻¹ (r du.symm) = du.symm; simp
+          rw [heq_prev, ← hinv] at hr_eq
+          exact rot_ne_inv r hr hdeg (p du) hr_eq
+        -- Now g ≥ 3! Check faceSize r e'.symm = 3 (using hdw_at.2 on r e'!)
+        have hre'_ne : r e' ≠ dw := by
+          intro h
+          have he'_inv : e' = r⁻¹ dw := by rw [← h]; simp
+          have heq_fst : (p⁻¹ dw).fst = (p du).fst := by
+            have h1 : (p⁻¹ dw).symm = e' := by rw [faceSuccessor_inv_eq, SimpleGraph.Dart.symm_symm, he'_inv]
+            rw [← he'_snd, ← h1]; rfl
+          have hsame := large_face_fst_inj r hr hdeg hf hk ha
+            (hdw_sc.trans (perm_sameCycle_inv p _))
+            (hdu_sc.trans (Equiv.Perm.SameCycle.rfl.apply_right)) heq_fst
+          rw [hdw_prev_eq, hpd_eq, perm_iterate_eq_iff_mod, hk_mp] at hsame
+          simp only [Nat.mod_mod] at hsame
+          have hgx := add_mod_eq_imp (k := k) (i := i) (x := g - 1) (y := 1) (by omega) (by omega)
+            (by rwa [show i + (g - 1) = i + g - 1 by omega])
+          omega
+        have he's3 : faceSize r e'.symm = 3 := by
+          rw [← faceSize_rot_eq_symm r e']
+          exact hdw_at.2 (r e') ((rot_fst r hr e').trans he'_fst) hre'_ne
+        apply ih (g - 1) (by omega) (by omega) (by omega)
+        refine ⟨(i + 1) % k, Nat.mod_lt _ (by omega), e'.symm, ?_, ?_, he's3, by simpa using he'_size⟩
+        · change e'.snd = _; rw [he'_snd, hpd_eq]
+        · have hidx : ((i + 1) % k + (g - 1)) % k = (i + g) % k := by
+            rw [Nat.mod_add_mod, show (i + 1) + (g - 1) = i + g by omega]
+          rw [hidx]; exact he'_fst
+      -- Case 2: deg du = 4 and e = r (r du), so r e = r⁻¹ du = (p⁻¹ du).symm!
+      · have hre_eq : r e = (p⁻¹ du).symm := by
+          rw [he_rrdu, faceSuccessor_inv_eq]
+          have hinv := perm_inv_eq_iterate r du
+          rw [rot_minimalPeriod_eq_deg r hr du, hdu4] at hinv
+          simpa [Function.iterate_succ_apply'] using hinv.symm
+        rcases hdw_at.1 with hes_rdw | ⟨hdw4, hes_rrdw⟩
+        · -- Subcase 2a: e.symm = r dw! Then 3-face of e.symm is (dw.symm, e.symm, p e.symm)
+          -- where p e.symm = r e = (p⁻¹ du).symm!
+          have hp3 : (p^[3]) e.symm = e.symm := by
+            have hm := faceSize_eq_minimalPeriod r e.symm; rw [hes3] at hm; rw [hm]; exact Function.iterate_minimalPeriod
+          have hpp : p (p e.symm) = dw.symm := by
+            have h1 : p dw.symm = e.symm := by simp [p, hes_rdw]
+            apply p.injective; rw [h1]; exact hp3
+          have hpes : p e.symm = (p⁻¹ du).symm := by
+            change r e.symm.symm = _; rw [SimpleGraph.Dart.symm_symm, hre_eq]
+          rw [hpes] at hpp
+          have hr_prev : r (p⁻¹ du) = dw.symm := by simpa [p] using hpp
+          have hfst_eq : (p⁻¹ du).fst = (p dw).fst := by
+            rw [← rot_fst r hr (p⁻¹ du), hr_prev, faceSuccessor_fst r hr dw]; rfl
+          have hsame := large_face_fst_inj r hr hdeg hf hk ha
+            (hdu_sc.trans (perm_sameCycle_inv p _))
+            (hdw_sc.trans (Equiv.Perm.SameCycle.rfl.apply_right)) hfst_eq
+          have hinv : r⁻¹ (p dw) = dw.symm := by change r⁻¹ (r dw.symm) = dw.symm; simp
+          rw [hsame, ← hinv] at hr_prev
+          exact rot_ne_inv r hr hdeg (p dw) hr_prev
+        · -- Subcase 2b: deg dw = 4 and e.symm = r (r dw), so p e = r e.symm = (p⁻¹ dw).symm!
+          have hpe : p e = (p⁻¹ dw).symm := by
+            change r e.symm = _
+            rw [hes_rrdw, faceSuccessor_inv_eq]
+            have hinv := perm_inv_eq_iterate r dw
+            rw [rot_minimalPeriod_eq_deg r hr dw, hdw4] at hinv
+            simpa [Function.iterate_succ_apply'] using hinv.symm
+          have hp3 : (p^[3]) e = e := by
+            have hm := faceSize_eq_minimalPeriod r e; rw [he3] at hm; rw [hm]; exact Function.iterate_minimalPeriod
+          set e' := p (p e)
+          have he'_eq : e' = r (p⁻¹ dw) := by rw [show e' = p (p e) from rfl, hpe]; simp [p]
+          have hpe' : p e' = e := hp3
+          have he'_fst : e'.fst = (p⁻¹ dw).fst := by rw [he'_eq, rot_fst r hr]
+          have he'_snd : e'.snd = du.fst := by rw [← faceSuccessor_fst r hr e', hpe', he_fst]
+          have he'_size : faceSize r e' = 3 := by
+            change faceSize r (p (p e)) = 3
+            rw [faceSize_faceSuccessor, faceSize_faceSuccessor, he3]
+          by_cases hg1 : g = 1
+          · -- p⁻¹ dw = du, so e' is a self-loop!
+            have heq : p⁻¹ dw = du := by rw [hdw_prev_eq, hg1]; simp [du, Nat.mod_eq_of_lt hi]
+            have hloop : e'.fst = e'.snd := by rw [he'_fst, he'_snd, heq]
+            exact G.ne_of_adj e'.adj hloop
+          by_cases hg2 : g = 2
+          · -- p⁻¹ dw = p du, and e' = r (p⁻¹ dw) goes from (p du).fst to du.fst = (du.symm).snd!
+            have heq : p⁻¹ dw = p du := by rw [hdw_prev_eq, hpd_eq, hg2]; simp
+            have he'_ds : e' = du.symm := by
+              apply SimpleGraph.Dart.ext; apply Prod.ext
+              · rw [he'_fst, heq, faceSuccessor_fst r hr du]; rfl
+              · exact he'_snd
+            have hinv : r⁻¹ (p du) = du.symm := by change r⁻¹ (r du.symm) = du.symm; simp
+            rw [he'_eq, heq, ← hinv] at he'_ds
+            exact rot_ne_inv r hr hdeg (p du) he'_ds
+          -- Now g ≥ 3! Check faceSize r e'.symm = 3 (using hdu_at.2 on r e'.symm = p e' = e? No, faceSize r (r e'.symm) = faceSize r e' = 3;
+          -- we need faceSize r e'.symm = 3 directly from hdu_at.2 since e'.symm.fst = du.fst and e'.symm ≠ du!)
+          have he's_ne_du : e'.symm ≠ du := by
+            intro h
+            have h1 : e' = du.symm := by rw [← h, SimpleGraph.Dart.symm_symm]
+            have hfst : (p⁻¹ dw).fst = (p du).fst := by rw [← he'_fst, h1, faceSuccessor_fst r hr du]; rfl
+            have hsame := large_face_fst_inj r hr hdeg hf hk ha
+              (hdw_sc.trans (perm_sameCycle_inv p _))
+              (hdu_sc.trans (Equiv.Perm.SameCycle.rfl.apply_right)) hfst
+            rw [hdw_prev_eq, hpd_eq, perm_iterate_eq_iff_mod, hk_mp] at hsame
+            simp only [Nat.mod_mod] at hsame
+            have hgx := add_mod_eq_imp (k := k) (i := i) (x := g - 1) (y := 1) (by omega) (by omega)
+              (by rwa [show i + (g - 1) = i + g - 1 by omega])
+            omega
+          have he's3 : faceSize r e'.symm = 3 := hdu_at.2 e'.symm he'_snd he's_ne_du
+          apply ih (g - 1) (by omega) (by omega) (by omega)
+          refine ⟨i, hi, e'.symm, he'_snd, ?_, he's3, by simpa using he'_size⟩
+          have hidx : (i + (g - 1)) % k = (i + g - 1) % k := by congr 1; omega
+          rw [hidx, ← hdw_prev_eq]; exact he'_fst
+  -- Finish no_33_chord by calling hstep!
+  intro e hf1 hf2 he3 hes3
+  obtain ⟨du, hdu_f, hdu_fst⟩ := Finset.mem_image.mp hf1
+  obtain ⟨dw, hdw_f, hdw_fst⟩ := Finset.mem_image.mp hf2
+  obtain ⟨i, hi, rfl⟩ := (perm_sameCycle_iff_exists_lt p a du).mp (Finset.mem_filter.mp hdu_f).2
+  obtain ⟨j, hj, rfl⟩ := (perm_sameCycle_iff_exists_lt p a dw).mp (Finset.mem_filter.mp hdw_f).2
+  rw [hk_mp] at hi hj
+  have hne_ij : i ≠ j := by
+    intro h; subst h
+    have hloop : e.fst = e.snd := hdu_fst.symm.trans hdw_fst
+    exact G.ne_of_adj e.adj hloop
+  set g := (j + k - i) % k
+  have hg0 : 0 < g := by
+    by_contra h0; have hmod0 : (j + k - i) % k = 0 := by omega
+    obtain ⟨q, hq⟩ := Nat.dvd_of_mod_eq_zero hmod0
+    have hpos : 0 < j + k - i := by omega
+    have hlt : j + k - i < 2 * k := by omega
+    have hq1 : q = 1 := by nlinarith
+    rw [hq1] at hq
+    exact hne_ij (by omega)
+  have hgk : g < k := Nat.mod_lt _ (by omega)
+  apply hstep g hg0 hgk
+  refine ⟨i, hi, e, hdu_fst.symm, ?_, he3, hes3⟩
+  have hidx : (i + g) % k = j := by
+    have h1 : (i + (j + k - i)) % k = j % k := by
+      have : i + (j + k - i) = j + k := by omega
+      rw [this, Nat.add_mod_right]
+    rw [Nat.add_mod_mod, h1, Nat.mod_eq_of_lt hj]
+  rw [hidx]; exact hdw_fst.symm
+
+end ChordFree
+
+section TwoLargeFaces
+
+variable {n : ℕ} {G : SimpleGraph (Fin n)} [DecidableRel G.Adj]
+
+/-- If `f : α ≃ β` preserves adjacency from a regular graph `H` into a regular graph `G`
+    of the same degree, then `f` is a graph isomorphism `H ≃g G`. -/
+private def iso_of_regular_le {α β : Type*} [Fintype α] [Fintype β]
+    {H : SimpleGraph α} {K : SimpleGraph β}
+    (e : α ≃ β) (d : ℕ)
+    (hH : ∀ u, Nat.card (H.neighborSet u) = d) (hK : ∀ v, Nat.card (K.neighborSet v) = d)
+    (hmap : ∀ u v, H.Adj u v → K.Adj (e u) (e v)) :
+    H ≃g K := by
+  classical
+  exact ⟨e, fun {u v} => ⟨fun hadj => by
+    have hsub : (H.neighborFinset u).map e.toEmbedding ⊆ K.neighborFinset (e u) := by
+      intro w hw
+      obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hw
+      exact (K.mem_neighborFinset _ _).mpr (hmap u x ((H.mem_neighborFinset _ _).mp hx))
+    have hcard : ((H.neighborFinset u).map e.toEmbedding).card = (K.neighborFinset (e u)).card := by
+      rw [Finset.card_map, H.card_neighborFinset_eq_degree, K.card_neighborFinset_eq_degree,
+        ← H.card_neighborSet_eq_degree, ← K.card_neighborSet_eq_degree,
+        ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, hH u, hK (e u)]
+    have heq := Finset.eq_of_subset_of_card_le hsub hcard.ge
+    have hmem : e v ∈ (H.neighborFinset u).map e.toEmbedding := by
+      rw [heq]; exact (K.mem_neighborFinset _ _).mpr hadj
+    obtain ⟨x, hx, hxv⟩ := Finset.mem_map.mp hmem
+    have := e.injective hxv
+    subst this
+    exact (H.mem_neighborFinset _ _).mp hx, hmap u v⟩⟩
+
+private lemma cycleGraph_adj_of_ge2 {k : ℕ} [NeZero k] (hk : 2 ≤ k) (i j : Fin k) :
+    (SimpleGraph.cycleGraph k).Adj i j ↔ i - j = 1 ∨ j - i = 1 := by
+  obtain ⟨m, rfl⟩ : ∃ m, k = m + 2 := ⟨k - 2, by omega⟩
+  exact SimpleGraph.cycleGraph_adj
+
+/-- Degree of every vertex in the prism `(cycleGraph k).boxProd ⊤` (`k ≥ 3`) is 3. -/
+private lemma prism_deg {k : ℕ} (hk : 3 ≤ k) (x : Fin k × Fin 2) :
+    Nat.card (((SimpleGraph.cycleGraph k).boxProd (⊤ : SimpleGraph (Fin 2))).neighborSet x) = 3 := by
+  classical
+  rw [Nat.card_eq_fintype_card, SimpleGraph.card_neighborSet_eq_degree]
+  have : NeZero k := ⟨by omega⟩
+  rcases x with ⟨x1, x2⟩
+  have hcard : (((SimpleGraph.cycleGraph k).boxProd (⊤ : SimpleGraph (Fin 2))).neighborFinset (x1, x2)) =
+      {(x1 + 1, x2), (x1 - 1, x2), (x1, 1 - x2)} := by
+    ext ⟨a, b⟩
+    simp only [SimpleGraph.mem_neighborFinset, SimpleGraph.boxProd_adj, SimpleGraph.top_adj,
+      Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq]
+    constructor
+    · rintro (⟨hcyc, hb⟩ | ⟨hne, ha⟩)
+      · subst hb
+        rw [cycleGraph_adj_of_ge2 (by omega)] at hcyc
+        rcases hcyc with h1 | h2
+        · right; left; exact ⟨by rw [← h1]; abel, rfl⟩
+        · left; exact ⟨by rw [← h2]; abel, rfl⟩
+      · subst ha
+        right; right; exact ⟨rfl, by fin_cases b <;> fin_cases x2 <;> simp_all⟩
+    · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+      · left; refine ⟨?_, rfl⟩
+        rw [cycleGraph_adj_of_ge2 (by omega)]; right; abel
+      · left; refine ⟨?_, rfl⟩
+        rw [cycleGraph_adj_of_ge2 (by omega)]; left; abel
+      · right; refine ⟨?_, rfl⟩
+        fin_cases x2 <;> decide
+  rw [← SimpleGraph.card_neighborFinset_eq_degree, hcard]
+  have h12 : (x1 + 1, x2) ≠ (x1 - 1, x2) := by
+    intro h; have h1 := congrArg Prod.fst h; dsimp only at h1
+    have h2 : (1 : Fin k) + 1 = 0 := by
+      calc (1 : Fin k) + 1 = (x1 + 1) - (x1 - 1) := by abel
+        _ = (x1 - 1) - (x1 - 1) := by rw [h1]
+        _ = 0 := sub_self _
+    have hv1 : (1 : Fin k).val = 1 := by change 1 % k = 1; exact Nat.mod_eq_of_lt (by omega)
+    have hval := congrArg Fin.val h2
+    simp only [Fin.val_add, hv1, Fin.val_zero] at hval
+    rw [Nat.mod_eq_of_lt (by omega)] at hval
+    omega
+  have h13 : (x1 + 1, x2) ≠ (x1, 1 - x2) := by
+    intro h; have := congrArg Prod.snd h; fin_cases x2 <;> simp_all
+  have h23 : (x1 - 1, x2) ≠ (x1, 1 - x2) := by
+    intro h; have := congrArg Prod.snd h; fin_cases x2 <;> simp_all
+  rw [Finset.card_insert_of_notMem (by simp [h12, h13]),
+      Finset.card_insert_of_notMem (by simp [h23]), Finset.card_singleton]
+
+/-- Degree of every vertex in `antiprismGraph k` (`k ≥ 3`) is 4. -/
+private lemma antiprism_deg {k : ℕ} (hk : 3 ≤ k) (x : Fin (2 * k)) :
+    Nat.card ((antiprismGraph k).neighborSet x) = 4 := by
+  classical
+  rw [Nat.card_eq_fintype_card, SimpleGraph.card_neighborSet_eq_degree]
+  have : NeZero (2 * k) := ⟨by omega⟩
+  have h2k : 6 ≤ 2 * k := by omega
+  have hval1 : (1 : Fin (2 * k)).val = 1 := by change 1 % (2 * k) = 1; exact Nat.mod_eq_of_lt (by omega)
+  have hval2 : (2 : Fin (2 * k)).val = 2 := by change 2 % (2 * k) = 2; exact Nat.mod_eq_of_lt (by omega)
+  have hcard : (antiprismGraph k).neighborFinset x = {x + 1, x + 2, x - 1, x - 2} := by
+    ext y
+    rw [SimpleGraph.mem_neighborFinset]
+    simp only [antiprismGraph, SimpleGraph.fromRel_adj, Finset.mem_insert, Finset.mem_singleton]
+    constructor
+    · rintro ⟨hne, h1 | h2⟩
+      · have hlt : (y - x).val = 1 ∨ (y - x).val = 2 := by
+          have hnz : (y - x).val ≠ 0 := by
+            intro h0; apply hne
+            have : y - x = 0 := Fin.ext h0
+            exact (sub_eq_zero.mp this).symm
+          omega
+        rcases hlt with h1' | h2'
+        · left; have hsub : y - x = (1 : Fin (2 * k)) := Fin.ext (by rw [h1', hval1])
+          rw [← hsub]; abel
+        · right; left; have hsub : y - x = (2 : Fin (2 * k)) := Fin.ext (by rw [h2', hval2])
+          rw [← hsub]; abel
+      · have hlt : (x - y).val = 1 ∨ (x - y).val = 2 := by
+          have hnz : (x - y).val ≠ 0 := by
+            intro h0; apply hne
+            have : x - y = 0 := Fin.ext h0
+            exact sub_eq_zero.mp this
+          omega
+        rcases hlt with h1' | h2'
+        · right; right; left
+          have hsub : x - y = (1 : Fin (2 * k)) := Fin.ext (by rw [h1', hval1])
+          rw [← hsub]; abel
+        · right; right; right
+          have hsub : x - y = (2 : Fin (2 * k)) := Fin.ext (by rw [h2', hval2])
+          rw [← hsub]; abel
+    · rintro (rfl | rfl | rfl | rfl)
+      · refine ⟨fun h => by
+          have h0 : (1 : Fin (2 * k)) = 0 := by
+            calc (1 : Fin (2 * k)) = (x + 1) - x := by abel
+              _ = x - x := by rw [← h]
+              _ = 0 := sub_self _
+          have := congrArg Fin.val h0; simp only [hval1, Fin.val_zero] at this; omega, Or.inl ?_⟩
+        have : x + 1 - x = 1 := by abel
+        rw [this, hval1]; omega
+      · refine ⟨fun h => by
+          have h0 : (2 : Fin (2 * k)) = 0 := by
+            calc (2 : Fin (2 * k)) = (x + 2) - x := by abel
+              _ = x - x := by rw [← h]
+              _ = 0 := sub_self _
+          have := congrArg Fin.val h0; simp only [hval2, Fin.val_zero] at this; omega, Or.inl ?_⟩
+        have : x + 2 - x = 2 := by abel
+        rw [this, hval2]
+      · refine ⟨fun h => by
+          have h0 : (1 : Fin (2 * k)) = 0 := by
+            calc (1 : Fin (2 * k)) = x - (x - 1) := by abel
+              _ = x - x := by rw [← h]
+              _ = 0 := sub_self _
+          have := congrArg Fin.val h0; simp only [hval1, Fin.val_zero] at this; omega, Or.inr ?_⟩
+        have : x - (x - 1) = 1 := by abel
+        rw [this, hval1]; omega
+      · refine ⟨fun h => by
+          have h0 : (2 : Fin (2 * k)) = 0 := by
+            calc (2 : Fin (2 * k)) = x - (x - 2) := by abel
+              _ = x - x := by rw [← h]
+              _ = 0 := sub_self _
+          have := congrArg Fin.val h0; simp only [hval2, Fin.val_zero] at this; omega, Or.inr ?_⟩
+        have : x - (x - 2) = 2 := by abel
+        rw [this, hval2]
+  rw [← SimpleGraph.card_neighborFinset_eq_degree, hcard]
+  have hadd_ne : ∀ a b : Fin (2 * k), 0 < a.val + b.val → a.val + b.val < 2 * k → a + b ≠ 0 := by
+    intro a b h1 h2 h0
+    have := congrArg Fin.val h0
+    simp only [Fin.val_add, Fin.val_zero, Nat.mod_eq_of_lt h2] at this
+    omega
+  have d12 : x + 1 ≠ x + 2 := fun h => by
+    have h1 := add_left_cancel h
+    have := congrArg Fin.val h1; rw [hval1, hval2] at this; omega
+  have d13 : x + 1 ≠ x - 1 := fun h => hadd_ne 1 1 (by omega) (by omega) (by
+    calc (1 : Fin (2 * k)) + 1 = (x + 1) - (x - 1) := by abel
+      _ = (x - 1) - (x - 1) := by rw [h]
+      _ = 0 := sub_self _)
+  have d14 : x + 1 ≠ x - 2 := fun h => hadd_ne 1 2 (by omega) (by omega) (by
+    calc (1 : Fin (2 * k)) + 2 = (x + 1) - (x - 2) := by abel
+      _ = (x - 2) - (x - 2) := by rw [h]
+      _ = 0 := sub_self _)
+  have d23 : x + 2 ≠ x - 1 := fun h => hadd_ne 2 1 (by omega) (by omega) (by
+    calc (2 : Fin (2 * k)) + 1 = (x + 2) - (x - 1) := by abel
+      _ = (x - 1) - (x - 1) := by rw [h]
+      _ = 0 := sub_self _)
+  have d24 : x + 2 ≠ x - 2 := fun h => hadd_ne 2 2 (by omega) (by omega) (by
+    calc (2 : Fin (2 * k)) + 2 = (x + 2) - (x - 2) := by abel
+      _ = (x - 2) - (x - 2) := by rw [h]
+      _ = 0 := sub_self _)
+  have d34 : x - 1 ≠ x - 2 := fun h => by
+    have h1 : (1 : Fin (2 * k)) = 2 := by
+      calc (1 : Fin (2 * k)) = x - (x - 1) := by abel
+        _ = x - (x - 2) := by rw [h]
+        _ = 2 := by abel
+    have := congrArg Fin.val h1; rw [hval1, hval2] at this; omega
+  rw [Finset.card_insert_of_notMem (by simp [d12, d13, d14]),
+      Finset.card_insert_of_notMem (by simp [d23, d24]),
+      Finset.card_insert_of_notMem (by simp [d34]), Finset.card_singleton]
+
+/-- Prism branch of `no_second_large_face`. -/
+private lemma no_second_large_face_prism (hPCC : IsPCC G) (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
+    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
+    {a b : G.Dart} (ha : 42 ≤ faceSize r a) (hb : 42 ≤ faceSize r b)
+    (hnd : ¬ (faceSuccessor r).SameCycle a b)
+    (hall_mem : ∀ v : Fin n,
+      v ∈ (Finset.univ.filter fun d : G.Dart => (faceSuccessor r).SameCycle a d).image (fun d : G.Dart => d.fst) ∪
+          (Finset.univ.filter fun d : G.Dart => (faceSuccessor r).SameCycle b d).image (fun d : G.Dart => d.fst))
+    (htype_b : ∀ d : G.Dart, (faceSuccessor r).SameCycle b d →
+      (Nat.card (G.neighborSet d.fst) = 3 ∧
+        ((faceSize r (r d) = 3 ∧ faceSize r (r (r d)) = 6) ∨
+         (faceSize r (r d) = 6 ∧ faceSize r (r (r d)) = 3) ∨
+         (faceSize r (r d) = 4 ∧ faceSize r (r (r d)) = 4))) ∨
+      (Nat.card (G.neighborSet d.fst) = 4 ∧
+        faceSize r (r d) = 3 ∧ faceSize r (r (r d)) = 3 ∧ faceSize r (r (r (r d))) = 3))
+    (hall44_a : ∀ d : G.Dart, (faceSuccessor r).SameCycle a d →
+      Nat.card (G.neighborSet d.fst) = 3 ∧ faceSize r (r d) = 4 ∧ faceSize r (r (r d)) = 4) : False := by
+  classical
+  have hdeg := hPCC.2.1
+  set p := faceSuccessor r
+  set k := faceSize r a
+  set m := faceSize r b
+  set Fa := (Finset.univ.filter fun d : G.Dart => p.SameCycle a d).image (fun d : G.Dart => d.fst)
+  set Fb := (Finset.univ.filter fun d : G.Dart => p.SameCycle b d).image (fun d : G.Dart => d.fst)
+  have hdisj : Disjoint Fa Fb := large_faces_disjoint r hr hdeg hf hk ha hb hnd
+  have hk_mp : Function.minimalPeriod p a = k := (faceSize_eq_minimalPeriod r a).symm
+  have hm_mp : Function.minimalPeriod p b = m := (faceSize_eq_minimalPeriod r b).symm
+  -- For each d on Fa, e = r d lands on Fb at a [4, 4, m] vertex dw, with e.symm = r dw!
+  have hrung : ∀ d : G.Dart, p.SameCycle a d →
+      ∃ dw : G.Dart, p.SameCycle b dw ∧ (r d).symm = r dw ∧
+        Nat.card (G.neighborSet dw.fst) = 3 ∧ faceSize r (r dw) = 4 ∧ faceSize r (r (r dw)) = 4 := by
+    intro d hd
+    obtain ⟨hd3, hf4, hf4'⟩ := hall44_a d hd
+    have hnot_Fa : (r d).snd ∉ Fa := no_4face_chord r hr hdeg hf hk ha d hd hd3 hf4
+    have hin_Fb : (r d).snd ∈ Fb := by
+      rcases Finset.mem_union.mp (hall_mem (r d).snd) with h | h
+      · exact absurd h hnot_Fa
+      · exact h
+    obtain ⟨dw, hdw_f, hdw_fst⟩ := Finset.mem_image.mp hin_Fb
+    have hdw := (Finset.mem_filter.mp hdw_f).2
+    have hes_fst : (r d).symm.fst = dw.fst := hdw_fst.symm
+    have hes4 : faceSize r (r d).symm = 4 := by rw [← faceSize_rot_eq_symm]; exact hf4'
+    have hres4 : faceSize r (r (r d).symm) = 4 := by
+      have := faceSize_rot_eq_symm r (r d).symm; simpa [hf4] using this
+    have hes_ne_dw : (r d).symm ≠ dw := by
+      intro h; rw [h] at hes4; have := faceSize_congr r hdw; omega
+    have hes_ne_inv : (r d).symm ≠ r⁻¹ dw := by
+      intro h
+      have h1 : r d = p⁻¹ dw := by rw [faceSuccessor_inv_eq, ← h, SimpleGraph.Dart.symm_symm]
+      have hsc : p.SameCycle b (r d) := hdw.trans (by rw [h1]; exact perm_sameCycle_inv p _)
+      have := faceSize_congr r hsc; omega
+    -- Both e.symm and r e.symm have size 4, so dw must be [4, 4, m]!
+    have hdw44 : Nat.card (G.neighborSet dw.fst) = 3 ∧ faceSize r (r dw) = 4 ∧ faceSize r (r (r dw)) = 4 := by
+      rcases htype_b dw hdw with ⟨h3, h36 | h63 | h44⟩ | ⟨h4, h1, h2, h3⟩
+      · exfalso
+        have hmem : (r d).symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hes_fst⟩
+        rw [darts_at_eq_orbit r hr dw, h3] at hmem
+        simp only [Finset.mem_image, Finset.mem_range] at hmem
+        obtain ⟨t, ht, hteq⟩ := hmem
+        interval_cases t
+        · exact hes_ne_dw hteq.symm
+        · simp only [Function.iterate_one] at hteq; rw [hteq] at h36; omega
+        · simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at hteq; rw [hteq] at h36; omega
+      · exfalso
+        have hmem : (r d).symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hes_fst⟩
+        rw [darts_at_eq_orbit r hr dw, h3] at hmem
+        simp only [Finset.mem_image, Finset.mem_range] at hmem
+        obtain ⟨t, ht, hteq⟩ := hmem
+        interval_cases t
+        · exact hes_ne_dw hteq.symm
+        · simp only [Function.iterate_one] at hteq; rw [hteq] at h63; omega
+        · simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at hteq; rw [hteq] at h63; omega
+      · exact ⟨h3, h44.1, h44.2⟩
+      · exfalso
+        have hmem : (r d).symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hes_fst⟩
+        rw [darts_at_eq_orbit r hr dw, h4] at hmem
+        simp only [Finset.mem_image, Finset.mem_range] at hmem
+        obtain ⟨t, ht, hteq⟩ := hmem
+        interval_cases t
+        · exact hes_ne_dw hteq.symm
+        · simp only [Function.iterate_one] at hteq; rw [hteq] at h1; omega
+        · simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at hteq; rw [hteq] at h2; omega
+        · simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at hteq; rw [hteq] at h3; omega
+    have hes_eq : (r d).symm = r dw := by
+      have hmem : (r d).symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hes_fst⟩
+      rw [darts_at_eq_orbit r hr dw, hdw44.1] at hmem
+      simp only [Finset.mem_image, Finset.mem_range] at hmem
+      obtain ⟨t, ht, hteq⟩ := hmem
+      interval_cases t
+      · exact absurd hteq.symm hes_ne_dw
+      · simpa using hteq.symm
+      · exfalso; apply hes_ne_inv
+        have hinv := perm_inv_eq_iterate r dw
+        rw [rot_minimalPeriod_eq_deg r hr dw, hdw44.1] at hinv
+        simpa [hinv] using hteq.symm
+    exact ⟨dw, hdw, hes_eq, hdw44⟩
+  -- Tracing the 4-face at d shows: if (r d).symm = r dw, then (r (p d)).symm = r (p⁻¹ dw)!
+  have hrung_step : ∀ d dw : G.Dart, p.SameCycle a d → p.SameCycle b dw → (r d).symm = r dw →
+      (r (p d)).symm = r (p⁻¹ dw) := by
+    intro d dw hd hdw hsym
+    obtain ⟨hd3, hf4, _⟩ := hall44_a d hd
+    obtain ⟨dw', hdw', hsym', hdw3', _, _⟩ := hrung d hd
+    have hdw_eq : dw' = dw := r.injective (hsym'.symm.trans hsym)
+    rw [hdw_eq] at hdw3'
+    have hpe : p (r d) = (p⁻¹ dw).symm := by
+      change r (r d).symm = _; rw [hsym, faceSuccessor_inv_eq]
+      have hinv := perm_inv_eq_iterate r dw
+      rw [rot_minimalPeriod_eq_deg r hr dw, hdw3'] at hinv
+      simpa [Function.iterate_succ_apply'] using hinv.symm
+    have hp4 : (p^[4]) (r d) = r d := by
+      have hm := faceSize_eq_minimalPeriod r (r d); rw [hf4] at hm; rw [hm]; exact Function.iterate_minimalPeriod
+    have hppp : p (p (p (r d))) = d.symm := by
+      have h1 : p d.symm = r d := by simp [p]
+      apply p.injective; rw [h1]; exact hp4
+    have hpp : p (p (r d)) = r (p⁻¹ dw) := by rw [hpe]; simp [p]
+    rw [hpp] at hppp
+    -- Now r (r (p⁻¹ dw)).symm = p (r (p⁻¹ dw)) = d.symm = r⁻¹ (p d) = r (r (p d))!
+    have hpd_deg3 : Nat.card (G.neighborSet (p d).fst) = 3 :=
+      (hall44_a (p d) (hd.trans (Equiv.Perm.SameCycle.rfl.apply_right))).1
+    have hinv := perm_inv_eq_iterate r (p d)
+    rw [rot_minimalPeriod_eq_deg r hr (p d), hpd_deg3] at hinv
+    have h2 : r⁻¹ (p d) = d.symm := by change r⁻¹ (r d.symm) = d.symm; simp
+    have h3 : r (r (p⁻¹ dw)).symm = r (r (p d)) := by
+      change p (r (p⁻¹ dw)) = r (r (p d))
+      rw [hppp, ← h2, hinv]; simp [Function.iterate_succ_apply']
+    have h4 := r.injective h3
+    have h5 := congrArg SimpleGraph.Dart.symm h4
+    simpa using h5.symm
+  -- Pick base dart b₀ on Fb with (r a).symm = r b₀!
+  obtain ⟨b₀, hb₀, hsym₀, _⟩ := hrung a Equiv.Perm.SameCycle.rfl
+  have hiter : ∀ t : ℕ, (r ((p^[t]) a)).symm = r (((p⁻¹ : Equiv.Perm G.Dart)^[t]) b₀) := by
+    intro t
+    induction t with
+    | zero => simpa using hsym₀
+    | succ t iht =>
+      have ht_sc : p.SameCycle a ((p^[t]) a) :=
+        (perm_sameCycle_iff_exists_lt p a _).mpr ⟨t % k, hk_mp.symm ▸ Nat.mod_lt _ (by omega), by
+          rw [perm_iterate_eq_iff_mod, hk_mp]; exact Nat.mod_mod _ _⟩
+      have hbt_sc : p.SameCycle b (((p⁻¹ : Equiv.Perm G.Dart)^[t]) b₀) :=
+        hb₀.trans (perm_sameCycle_inv_iterate p b₀ t)
+      rw [Function.iterate_succ_apply' p, Function.iterate_succ_apply' (p⁻¹ : Equiv.Perm G.Dart)]
+      exact hrung_step _ _ ht_sc hbt_sc iht
+  -- Deduce m = k!
+  have hpinv_k : ((p⁻¹ : Equiv.Perm G.Dart)^[k]) b₀ = b₀ := by
+    apply r.injective
+    rw [← hiter k, ← hk_mp, Function.iterate_minimalPeriod, hsym₀]
+  have hmk : m = k := by
+    have hm_le_k : m ≤ k := by
+      have hper : Function.IsPeriodicPt (p⁻¹ : Equiv.Perm G.Dart) k b₀ := hpinv_k
+      have hdvd : Function.minimalPeriod (p⁻¹ : Equiv.Perm G.Dart) b₀ ∣ k := Function.IsPeriodicPt.minimalPeriod_dvd hper
+      have hmp_inv : Function.minimalPeriod (p⁻¹ : Equiv.Perm G.Dart) b₀ = m := by
+        have h1 := (faceSize_congr r hb₀).symm
+        rw [faceSize_eq_minimalPeriod] at h1
+        rw [perm_minimalPeriod_inv, h1]
+      rw [hmp_inv] at hdvd
+      exact Nat.le_of_dvd (by omega) hdvd
+    have hk_le_m : k ≤ m := by
+      -- bot : Fin k → Fb is injective!
+      have hcard_a : Fa.card = k := by
+        rw [Finset.card_image_of_injOn (fun d₁ hd₁ d₂ hd₂ => large_face_fst_inj r hr hdeg hf hk ha
+          (Finset.mem_filter.mp hd₁).2 (Finset.mem_filter.mp hd₂).2),
+          perm_orbit_card_eq_minimalPeriod, hk_mp]
+      have hcard_b : Fb.card = m := by
+        rw [Finset.card_image_of_injOn (fun d₁ hd₁ d₂ hd₂ => large_face_fst_inj r hr hdeg hf hk hb
+          (Finset.mem_filter.mp hd₁).2 (Finset.mem_filter.mp hd₂).2),
+          perm_orbit_card_eq_minimalPeriod, hm_mp]
+      have hinj : Function.Injective (fun i : Fin k => (((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀).fst) := by
+        intro i j hij
+        have hsc_i : p.SameCycle b (((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀) :=
+          hb₀.trans (perm_sameCycle_inv_iterate p b₀ (i.val))
+        have hsc_j : p.SameCycle b (((p⁻¹ : Equiv.Perm G.Dart)^[j.val]) b₀) :=
+          hb₀.trans (perm_sameCycle_inv_iterate p b₀ (j.val))
+        have hdart := large_face_fst_inj r hr hdeg hf hk hb hsc_i hsc_j hij
+        have hr_eq : (r ((p^[i.val]) a)).symm = (r ((p^[j.val]) a)).symm := by
+          rw [hiter i.val, hiter j.val, hdart]
+        have hda := r.injective (SimpleGraph.Dart.symm_involutive.injective hr_eq)
+        exact Fin.ext (Function.iterate_injOn_Iio_minimalPeriod (hk_mp.symm ▸ i.isLt) (hk_mp.symm ▸ j.isLt) hda)
+      have hsub : Finset.univ.image (fun i : Fin k => (((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀).fst) ⊆ Fb := by
+        intro v hv
+        obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hv
+        have hsc_i : p.SameCycle b (((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀) :=
+          hb₀.trans (perm_sameCycle_inv_iterate p b₀ (i.val))
+        exact Finset.mem_image.mpr ⟨_, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hsc_i⟩, rfl⟩
+      have hle := Finset.card_le_card hsub
+      rw [Finset.card_image_of_injective _ hinj, Finset.card_fin, hcard_b] at hle
+      exact hle
+    omega
+  -- Build the explicit prism isomorphism (cycleGraph k).boxProd ⊤ ≃g G!
+  have : NeZero k := ⟨by omega⟩
+  let f : Fin k × Fin 2 → Fin n := fun x =>
+    if x.2 = 0 then ((p^[x.1.val]) a).fst else (((p⁻¹ : Equiv.Perm G.Dart)^[x.1.val]) b₀).fst
+  have hf_inj : Function.Injective f := by
+    intro ⟨i, s⟩ ⟨j, t⟩ heq
+    have hin_a : ∀ u : Fin k, ((p^[u.val]) a).fst ∈ Fa := fun u =>
+      Finset.mem_image.mpr ⟨_, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+        (perm_sameCycle_iff_exists_lt p a _).mpr ⟨u.val, hk_mp.symm ▸ u.isLt, rfl⟩⟩, rfl⟩
+    have hin_b : ∀ u : Fin k, (((p⁻¹ : Equiv.Perm G.Dart)^[u.val]) b₀).fst ∈ Fb := fun u =>
+      Finset.mem_image.mpr ⟨_, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+        hb₀.trans (perm_sameCycle_inv_iterate p b₀ (u.val))⟩, rfl⟩
+    fin_cases s <;> fin_cases t
+    · simp only [f] at heq
+      have hdart := large_face_fst_inj r hr hdeg hf hk ha
+        ((perm_sameCycle_iff_exists_lt p a _).mpr ⟨i.val, hk_mp.symm ▸ i.isLt, rfl⟩)
+        ((perm_sameCycle_iff_exists_lt p a _).mpr ⟨j.val, hk_mp.symm ▸ j.isLt, rfl⟩) heq
+      exact Prod.ext (Fin.ext (Function.iterate_injOn_Iio_minimalPeriod (hk_mp.symm ▸ i.isLt) (hk_mp.symm ▸ j.isLt) hdart)) rfl
+    · simp [f] at heq
+      exact absurd (heq ▸ hin_b j) (Finset.disjoint_left.mp hdisj (hin_a i))
+    · simp [f] at heq
+      exact absurd (heq.symm ▸ hin_b i) (Finset.disjoint_left.mp hdisj (hin_a j))
+    · simp [f] at heq
+      have hsc_i : p.SameCycle b (((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀) :=
+        hb₀.trans (perm_sameCycle_inv_iterate p b₀ (i.val))
+      have hsc_j : p.SameCycle b (((p⁻¹ : Equiv.Perm G.Dart)^[j.val]) b₀) :=
+        hb₀.trans (perm_sameCycle_inv_iterate p b₀ (j.val))
+      have hdart := large_face_fst_inj r hr hdeg hf hk hb hsc_i hsc_j heq
+      have hr_eq : (r ((p^[i.val]) a)).symm = (r ((p^[j.val]) a)).symm := by rw [hiter, hiter, hdart]
+      have hda := r.injective (SimpleGraph.Dart.symm_involutive.injective hr_eq)
+      exact Prod.ext (Fin.ext (Function.iterate_injOn_Iio_minimalPeriod (hk_mp.symm ▸ i.isLt) (hk_mp.symm ▸ j.isLt) hda)) rfl
+  have hcard_n : Fintype.card (Fin k × Fin 2) = Fintype.card (Fin n) := by
+    have hcard_a : Fa.card = k := by
+      rw [Finset.card_image_of_injOn (fun d₁ hd₁ d₂ hd₂ => large_face_fst_inj r hr hdeg hf hk ha
+        (Finset.mem_filter.mp hd₁).2 (Finset.mem_filter.mp hd₂).2),
+        perm_orbit_card_eq_minimalPeriod, hk_mp]
+    have hcard_b : Fb.card = m := by
+      rw [Finset.card_image_of_injOn (fun d₁ hd₁ d₂ hd₂ => large_face_fst_inj r hr hdeg hf hk hb
+        (Finset.mem_filter.mp hd₁).2 (Finset.mem_filter.mp hd₂).2),
+        perm_orbit_card_eq_minimalPeriod, hm_mp]
+    have hunion_card : (Fa ∪ Fb).card = n := by
+      rw [show Fa ∪ Fb = Finset.univ by ext x; simp [hall_mem x]]; simp
+    rw [Finset.card_union_of_disjoint hdisj, hcard_a, hcard_b, hmk] at hunion_card
+    simp only [Fintype.card_prod, Fintype.card_fin]; omega
+  let eqv : Fin k × Fin 2 ≃ Fin n := Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hf_inj, hcard_n⟩)
+  -- Every vertex of G has degree 3!
+  have hG_deg3 : ∀ v : Fin n, Nat.card (G.neighborSet v) = 3 := by
+    intro v
+    obtain ⟨⟨i, s⟩, rfl⟩ := eqv.surjective v
+    fin_cases s
+    · exact (hall44_a _ ((perm_sameCycle_iff_exists_lt p a _).mpr ⟨i.val, hk_mp.symm ▸ i.isLt, rfl⟩)).1
+    · have hd := (perm_sameCycle_iff_exists_lt p a ((p^[i.val]) a)).mpr ⟨i.val, hk_mp.symm ▸ i.isLt, rfl⟩
+      obtain ⟨dw, hdw, hsym, hdw3, _, _⟩ := hrung _ hd
+      have heq : dw = ((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀ := r.injective (hsym.symm.trans (hiter i.val))
+      simpa [eqv, f, heq] using hdw3
+  -- Map edges of prism into G!
+  have hmap : ∀ u v : Fin k × Fin 2,
+      ((SimpleGraph.cycleGraph k).boxProd (⊤ : SimpleGraph (Fin 2))).Adj u v → G.Adj (eqv u) (eqv v) := by
+    -- helper: (p^[(i+1).val]) a = p ((p^[i.val]) a)
+    have hsucc_a : ∀ i : Fin k, (p^[(i + 1 : Fin k).val]) a = p ((p^[i.val]) a) := by
+      intro i
+      rw [← Function.iterate_succ_apply' p, perm_iterate_eq_iff_mod, hk_mp]
+      have hval : (i + 1 : Fin k).val = (i.val + 1) % k := by
+        change (i.val + (1 : Fin k).val) % k = (i.val + 1) % k
+        rw [show (1 : Fin k).val = 1 from by change 1 % k = 1; exact Nat.mod_eq_of_lt (by omega)]
+      rw [hval, Nat.mod_mod]
+    have hsucc_b : ∀ i : Fin k, ((p⁻¹ : Equiv.Perm G.Dart)^[(i + 1 : Fin k).val]) b₀ = p⁻¹ (((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀) := by
+      intro i
+      have hmp_inv : Function.minimalPeriod (p⁻¹ : Equiv.Perm G.Dart) b₀ = k := by
+        have h1 := (faceSize_congr r hb₀).symm
+        rw [faceSize_eq_minimalPeriod] at h1
+        rw [perm_minimalPeriod_inv, h1]; exact hmk
+      rw [← Function.iterate_succ_apply' (p⁻¹ : Equiv.Perm G.Dart), perm_iterate_eq_iff_mod, hmp_inv]
+      have hval : (i + 1 : Fin k).val = (i.val + 1) % k := by
+        change (i.val + (1 : Fin k).val) % k = (i.val + 1) % k
+        rw [show (1 : Fin k).val = 1 from by change 1 % k = 1; exact Nat.mod_eq_of_lt (by omega)]
+      rw [hval, Nat.mod_mod]
+    have hadj_a : ∀ i : Fin k, G.Adj ((p^[i.val]) a).fst ((p^[(i + 1 : Fin k).val]) a).fst := by
+      intro i; rw [hsucc_a i, faceSuccessor_fst r hr]; exact ((p^[i.val]) a).adj
+    have hadj_b : ∀ i : Fin k, G.Adj (((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀).fst (((p⁻¹ : Equiv.Perm G.Dart)^[(i + 1 : Fin k).val]) b₀).fst := by
+      intro i; rw [hsucc_b i]
+      have h1 : (((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀).fst = (p⁻¹ (((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀)).snd := by
+        have := faceSuccessor_fst r hr (p⁻¹ (((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀))
+        rw [show faceSuccessor r (p⁻¹ (((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀)) = ((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀ from p.apply_symm_apply _] at this
+        exact this
+      rw [h1]; exact (p⁻¹ (((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀)).adj.symm
+    have hadj_rung : ∀ i : Fin k, G.Adj ((p^[i.val]) a).fst (((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀).fst := by
+      intro i
+      have h1 : (r ((p^[i.val]) a)).fst = ((p^[i.val]) a).fst := rot_fst r hr _
+      have h2 : (r ((p^[i.val]) a)).snd = (((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀).fst := by
+        change ((r ((p^[i.val]) a)).symm).fst = _
+        rw [hiter i.val, rot_fst r hr]
+      rw [← h1, ← h2]; exact (r ((p^[i.val]) a)).adj
+    rintro ⟨i, s⟩ ⟨j, t⟩ (⟨hcyc, rfl⟩ | ⟨hne, rfl⟩)
+    · rw [cycleGraph_adj_of_ge2 (by omega)] at hcyc
+      rcases hcyc with h1 | h2
+      · have hj : i = j + 1 := by rw [← h1]; abel
+        subst hj
+        fin_cases s
+        · exact (hadj_a j).symm
+        · exact (hadj_b j).symm
+      · have hj : j = i + 1 := by rw [← h2]; abel
+        subst hj
+        fin_cases s
+        · exact hadj_a i
+        · exact hadj_b i
+    · fin_cases s <;> fin_cases t
+      · exact absurd rfl hne
+      · exact hadj_rung i
+      · exact (hadj_rung i).symm
+      · exact absurd rfl hne
+  have hiso : G ≃g (SimpleGraph.cycleGraph k).boxProd (⊤ : SimpleGraph (Fin 2)) :=
+    (iso_of_regular_le eqv 3 (prism_deg (by omega)) hG_deg3 hmap).symm
+  exact (hPCC.2.2.1 k (by omega)).1 ⟨hiso⟩
+
+/-- Antiprism branch of `no_second_large_face`. -/
+private lemma no_second_large_face_antiprism (hPCC : IsPCC G) (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
+    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
+    {a b : G.Dart} (ha : 42 ≤ faceSize r a) (hb : 42 ≤ faceSize r b)
+    (hnd : ¬ (faceSuccessor r).SameCycle a b)
+    (hall_mem : ∀ v : Fin n,
+      v ∈ (Finset.univ.filter fun d : G.Dart => (faceSuccessor r).SameCycle a d).image (fun d : G.Dart => d.fst) ∪
+          (Finset.univ.filter fun d : G.Dart => (faceSuccessor r).SameCycle b d).image (fun d : G.Dart => d.fst))
+    (htype_b : ∀ d : G.Dart, (faceSuccessor r).SameCycle b d →
+      (Nat.card (G.neighborSet d.fst) = 3 ∧
+        ((faceSize r (r d) = 3 ∧ faceSize r (r (r d)) = 6) ∨
+         (faceSize r (r d) = 6 ∧ faceSize r (r (r d)) = 3) ∨
+         (faceSize r (r d) = 4 ∧ faceSize r (r (r d)) = 4))) ∨
+      (Nat.card (G.neighborSet d.fst) = 4 ∧
+        faceSize r (r d) = 3 ∧ faceSize r (r (r d)) = 3 ∧ faceSize r (r (r (r d))) = 3))
+    (hall333_a : ∀ d : G.Dart, (faceSuccessor r).SameCycle a d →
+      Nat.card (G.neighborSet d.fst) = 4 ∧ faceSize r (r d) = 3 ∧
+      faceSize r (r (r d)) = 3 ∧ faceSize r (r (r (r d))) = 3) : False := by
+  classical
+  have hdeg := hPCC.2.1
+  set p := faceSuccessor r
+  set k := faceSize r a
+  set m := faceSize r b
+  set Fa := (Finset.univ.filter fun d : G.Dart => p.SameCycle a d).image (fun d : G.Dart => d.fst)
+  set Fb := (Finset.univ.filter fun d : G.Dart => p.SameCycle b d).image (fun d : G.Dart => d.fst)
+  have hdisj : Disjoint Fa Fb := large_faces_disjoint r hr hdeg hf hk ha hb hnd
+  have hk_mp : Function.minimalPeriod p a = k := (faceSize_eq_minimalPeriod r a).symm
+  have hm_mp : Function.minimalPeriod p b = m := (faceSize_eq_minimalPeriod r b).symm
+  -- For each d on Fa, r d lands on Fb at a [3, 3, 3, m] vertex dw with (r d).symm = r dw
+  -- and (r (p d)).symm = r (p⁻¹ dw)!
+  have hbot_prop : ∀ d : G.Dart, p.SameCycle a d →
+      ∃ dw : G.Dart, p.SameCycle b dw ∧ (r d).symm = r dw ∧
+        Nat.card (G.neighborSet dw.fst) = 4 ∧ (r (p d)).symm = r (p⁻¹ dw) := by
+    intro d hd
+    obtain ⟨hd4, hf3_1, hf3_2, hf3_3⟩ := hall333_a d hd
+    have he1_symm3 : faceSize r (r d).symm = 3 := by rw [← faceSize_rot_eq_symm]; exact hf3_2
+    have hnot_Fa : (r d).snd ∉ Fa := fun hmem =>
+      no_33_chord r hr hdeg hf hk ha (r d)
+        (Finset.mem_image.mpr ⟨d, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hd⟩, (rot_fst r hr d).symm⟩)
+        hmem hf3_1 he1_symm3
+    have hin_Fb : (r d).snd ∈ Fb := by
+      rcases Finset.mem_union.mp (hall_mem (r d).snd) with h | h
+      · exact absurd h hnot_Fa
+      · exact h
+    obtain ⟨dw, hdw_f, hdw_fst⟩ := Finset.mem_image.mp hin_Fb
+    have hdw := (Finset.mem_filter.mp hdw_f).2
+    have hes_fst : (r d).symm.fst = dw.fst := hdw_fst.symm
+    -- Both (r d).symm and r (r d).symm have size 3, so dw.fst has two 3-faces -> must be [3, 3, 3, m]!
+    have hdw4 : Nat.card (G.neighborSet dw.fst) = 4 := by
+      rcases htype_b dw hdw with ⟨h3, ⟨h36a, h36b⟩ | ⟨h63a, h63b⟩ | ⟨h44a, h44b⟩⟩ | ⟨h4, _⟩
+      · -- dw has only ONE 3-face, but (r d).symm and r (r d).symm are TWO distinct darts at dw with size 3!
+        exfalso
+        have h1 : faceSize r (r d).symm = 3 := he1_symm3
+        have h2 : faceSize r (r (r d).symm) = 3 := by
+          have := faceSize_rot_eq_symm r (r d).symm; simpa [hf3_1] using this
+        have hne : r (r d).symm ≠ (r d).symm := rot_ne_self r hr hdeg _
+        have hmem1 : (r d).symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hes_fst⟩
+        have hmem2 : r (r d).symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, (rot_fst r hr _).trans hes_fst⟩
+        rw [darts_at_eq_orbit r hr dw, h3] at hmem1 hmem2
+        simp only [Finset.mem_image, Finset.mem_range] at hmem1 hmem2
+        obtain ⟨t1, ht1, ht1e⟩ := hmem1
+        obtain ⟨t2, ht2, ht2e⟩ := hmem2
+        have hdw_sz : 42 ≤ faceSize r dw := by rwa [← faceSize_congr r hdw]
+        interval_cases t1 <;> interval_cases t2
+        all_goals simp only [Function.iterate_zero, Function.iterate_succ_apply', id_eq] at ht1e ht2e
+        all_goals (try exact hne (ht2e.symm.trans ht1e))
+        all_goals (try rw [← ht1e] at h1)
+        all_goals (try rw [← ht2e] at h2)
+        all_goals omega
+      · exfalso
+        have h1 : faceSize r (r d).symm = 3 := he1_symm3
+        have h2 : faceSize r (r (r d).symm) = 3 := by
+          have := faceSize_rot_eq_symm r (r d).symm; simpa [hf3_1] using this
+        have hne : r (r d).symm ≠ (r d).symm := rot_ne_self r hr hdeg _
+        have hmem1 : (r d).symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hes_fst⟩
+        have hmem2 : r (r d).symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, (rot_fst r hr _).trans hes_fst⟩
+        rw [darts_at_eq_orbit r hr dw, h3] at hmem1 hmem2
+        simp only [Finset.mem_image, Finset.mem_range] at hmem1 hmem2
+        obtain ⟨t1, ht1, ht1e⟩ := hmem1
+        obtain ⟨t2, ht2, ht2e⟩ := hmem2
+        have hdw_sz : 42 ≤ faceSize r dw := by rwa [← faceSize_congr r hdw]
+        interval_cases t1 <;> interval_cases t2
+        all_goals simp only [Function.iterate_zero, Function.iterate_succ_apply', id_eq] at ht1e ht2e
+        all_goals (try exact hne (ht2e.symm.trans ht1e))
+        all_goals (try rw [← ht1e] at h1)
+        all_goals (try rw [← ht2e] at h2)
+        all_goals omega
+      · exfalso
+        have h1 : faceSize r (r d).symm = 3 := he1_symm3
+        have hmem1 : (r d).symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hes_fst⟩
+        rw [darts_at_eq_orbit r hr dw, h3] at hmem1
+        simp only [Finset.mem_image, Finset.mem_range] at hmem1
+        obtain ⟨t1, ht1, ht1e⟩ := hmem1
+        have hdw_sz : 42 ≤ faceSize r dw := by rwa [← faceSize_congr r hdw]
+        interval_cases t1
+        all_goals simp [Function.iterate_succ_apply'] at ht1e
+        all_goals (rw [← ht1e] at h1; omega)
+      · exact h4
+    -- Check the 3-face T_R = (d.symm, r d, p (r d)): p (p (r d)) = d.symm = r⁻¹ (p d) = r (r (r (p d)))!
+    have hp3_1 : (p^[3]) (r d) = r d := by
+      have hm := faceSize_eq_minimalPeriod r (r d); rw [hf3_1] at hm; rw [hm]; exact Function.iterate_minimalPeriod
+    have hpp_1 : p (p (r d)) = d.symm := by
+      have h1 : p d.symm = r d := by simp [p]
+      apply p.injective; rw [h1]; exact hp3_1
+    have hpd_sc := hd.trans (Equiv.Perm.SameCycle.rfl.apply_right)
+    obtain ⟨hpd4, hpf3_1, hpf3_2, _⟩ := hall333_a (p d) hpd_sc
+    have hprd_symm : (p (r d)).symm = r (r (p d)) := by
+      apply r.injective
+      have h1 : r (p (r d)).symm = d.symm := hpp_1
+      have hinv := perm_inv_eq_iterate r (p d)
+      rw [rot_minimalPeriod_eq_deg r hr (p d), hpd4] at hinv
+      have h2 : r⁻¹ (p d) = d.symm := by change r⁻¹ (r d.symm) = d.symm; simp
+      rw [h1, ← h2, hinv]; simp [Function.iterate_succ_apply']
+    -- Now check (r d).symm ∈ {r dw, r (r dw)}!
+    -- Rule out (r d).symm = r dw: if (r d).symm = r dw, then p (r d) = r (r dw), while
+    -- p dw.symm = r dw = (r d).symm, so (dw.symm, (r d).symm, p (r d).symm) is the 3-face T_M!
+    -- Actually p (r d).symm = r (r d) (leaves d.fst!), so (r (r d)).snd = (dw.symm).fst = (p dw).fst ∈ Fb,
+    -- wait: p (r d) = r (r dw) has .snd = (p d).fst ∈ Fa, AND r (p (r d)) = r⁻¹ dw = (p⁻¹ dw).symm,
+    -- so in T_M' = ((p (r d)).symm, ..., ...) wait: let's check BOTH sides of p (r d)!
+    -- (p (r d)).symm = r (r (p d))! So faceSize r (p (r d)).symm = faceSize r (r (r (p d))) = 3,
+    -- AND faceSize r (r (p (r d))) = faceSize r (p (r d)).symm = 3!
+    -- If (r d).symm = r dw, then p (r d) = r (r dw), so r (p (r d)) = r (r (r dw)) = r⁻¹ dw = (p⁻¹ dw).symm!
+    -- Wait: faceSize r (r⁻¹ dw) = 3, AND r⁻¹ dw = (p⁻¹ dw).symm leaves dw.fst, while p (r (r (p d)))
+    -- has fst = (r (r (p d))).snd = (p (r d)).fst = dw.fst? NO!
+    -- Look at (r d).symm: it leaves dw.fst. It CANNOT be dw (size ≥ 42) and CANNOT be r⁻¹ dw (whose symm is p⁻¹ dw, size ≥ 42).
+    -- So (r d).symm = r dw OR (r d).symm = r (r dw)!
+    have hes_cases : (r d).symm = r dw ∨ (r d).symm = r (r dw) := by
+      have hne_dw : (r d).symm ≠ dw := by intro h; rw [h] at he1_symm3; have := faceSize_congr r hdw; omega
+      have hne_inv : (r d).symm ≠ r⁻¹ dw := by
+        intro h
+        have h1 : r d = p⁻¹ dw := by rw [faceSuccessor_inv_eq, ← h, SimpleGraph.Dart.symm_symm]
+        have hsc : p.SameCycle b (r d) := hdw.trans (by rw [h1]; exact perm_sameCycle_inv p _)
+        have := faceSize_congr r hsc; omega
+      have hmem : (r d).symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hes_fst⟩
+      rw [darts_at_eq_orbit r hr dw, hdw4] at hmem
+      simp only [Finset.mem_image, Finset.mem_range] at hmem
+      obtain ⟨t, ht, hteq⟩ := hmem
+      interval_cases t
+      · exact absurd hteq.symm hne_dw
+      · left; simpa using hteq.symm
+      · right; simpa [Function.iterate_succ_apply'] using hteq.symm
+      · exfalso; apply hne_inv
+        have hinv := perm_inv_eq_iterate r dw
+        rw [rot_minimalPeriod_eq_deg r hr dw, hdw4] at hinv
+        simpa [hinv] using hteq.symm
+    have hdw_inv : r (r (r dw)) = (p⁻¹ dw).symm := by
+      have hinv := perm_inv_eq_iterate r dw
+      rw [rot_minimalPeriod_eq_deg r hr dw, hdw4] at hinv
+      rw [faceSuccessor_inv_eq, SimpleGraph.Dart.symm_symm]
+      simpa [Function.iterate_succ_apply'] using hinv.symm
+    have hes_eq : (r d).symm = r dw := by
+      rcases hes_cases with hok | hbad
+      · exact hok
+      · exfalso
+        have hprd_eq : p (r d) = (p⁻¹ dw).symm := by
+          change r (r d).symm = _; rw [hbad, hdw_inv]
+        have hsnd_b : (p (r d)).snd ∈ Fb := by
+          rw [hprd_eq]
+          change (p⁻¹ dw).fst ∈ Fb
+          exact Finset.mem_image.mpr ⟨p⁻¹ dw, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+            hdw.trans (perm_sameCycle_inv p _)⟩, rfl⟩
+        have hsnd_a : (p (r d)).snd ∈ Fa := by
+          rw [← faceSuccessor_fst r hr (p (r d)), hpp_1, show d.symm.fst = (p d).fst from (faceSuccessor_fst r hr d).symm]
+          exact Finset.mem_image.mpr ⟨p d, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hpd_sc⟩, rfl⟩
+        exact Finset.disjoint_left.mp hdisj hsnd_a hsnd_b
+    have hstep : (r (p d)).symm = r (p⁻¹ dw) := by
+      have hp_rrd : p (r (r (p d))) = (p⁻¹ dw).symm := by
+        change r (r (r (p d))).symm = _
+        rw [← hprd_symm, SimpleGraph.Dart.symm_symm]
+        change r (r (r d).symm) = _
+        rw [hes_eq, hdw_inv]
+      have hp3_2 : (p^[3]) (r (r (p d))) = r (r (p d)) := by
+        have hm := faceSize_eq_minimalPeriod r (r (r (p d)))
+        rw [hpf3_2] at hm; rw [hm]; exact Function.iterate_minimalPeriod
+      have hpp_2 : p (p (r (r (p d)))) = (r (p d)).symm := by
+        have h1 : p (r (p d)).symm = r (r (p d)) := by simp [p]
+        apply p.injective; rw [h1]; exact hp3_2
+      rw [← hpp_2, hp_rrd]
+      simp [p]
+    exact ⟨dw, hdw, hes_eq, hdw4, hstep⟩
+  -- Pick base dart b₀ on Fb with (r a).symm = r b₀ and induct around Fa!
+  obtain ⟨b₀, hb₀, hsym₀, _, _⟩ := hbot_prop a Equiv.Perm.SameCycle.rfl
+  have hiter : ∀ t : ℕ, (r ((p^[t]) a)).symm = r (((p⁻¹ : Equiv.Perm G.Dart)^[t]) b₀) := by
+    intro t
+    induction t with
+    | zero => simpa using hsym₀
+    | succ t iht =>
+      have ht_sc : p.SameCycle a ((p^[t]) a) :=
+        (perm_sameCycle_iff_exists_lt p a _).mpr ⟨t % k, hk_mp.symm ▸ Nat.mod_lt _ (by omega), by
+          rw [perm_iterate_eq_iff_mod, hk_mp]; exact Nat.mod_mod _ _⟩
+      obtain ⟨dw', _, hsym', _, hstep'⟩ := hbot_prop _ ht_sc
+      have hdw_eq : dw' = ((p⁻¹ : Equiv.Perm G.Dart)^[t]) b₀ := r.injective (hsym'.symm.trans iht)
+      subst hdw_eq
+      rw [Function.iterate_succ_apply' p, Function.iterate_succ_apply' (p⁻¹ : Equiv.Perm G.Dart)]
+      exact hstep'
+  have hmp_inv_b0 : Function.minimalPeriod (p⁻¹ : Equiv.Perm G.Dart) b₀ = m := by
+    have h1 := (faceSize_congr r hb₀).symm
+    rw [faceSize_eq_minimalPeriod] at h1
+    rw [perm_minimalPeriod_inv, h1]
+  have hpinv_k : ((p⁻¹ : Equiv.Perm G.Dart)^[k]) b₀ = b₀ := by
+    apply r.injective
+    rw [← hiter k, ← hk_mp, Function.iterate_minimalPeriod, hsym₀]
+  have hcard_a : Fa.card = k := by
+    rw [Finset.card_image_of_injOn (fun d₁ hd₁ d₂ hd₂ => large_face_fst_inj r hr hdeg hf hk ha
+      (Finset.mem_filter.mp hd₁).2 (Finset.mem_filter.mp hd₂).2),
+      perm_orbit_card_eq_minimalPeriod, hk_mp]
+  have hcard_b : Fb.card = m := by
+    rw [Finset.card_image_of_injOn (fun d₁ hd₁ d₂ hd₂ => large_face_fst_inj r hr hdeg hf hk hb
+      (Finset.mem_filter.mp hd₁).2 (Finset.mem_filter.mp hd₂).2),
+      perm_orbit_card_eq_minimalPeriod, hm_mp]
+  have hmk : m = k := by
+    have hm_le_k : m ≤ k := by
+      have hdvd : Function.minimalPeriod (p⁻¹ : Equiv.Perm G.Dart) b₀ ∣ k := Function.IsPeriodicPt.minimalPeriod_dvd hpinv_k
+      rw [hmp_inv_b0] at hdvd
+      exact Nat.le_of_dvd (by omega) hdvd
+    have hk_le_m : k ≤ m := by
+      have hinj : Function.Injective (fun i : Fin k => (((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀).fst) := by
+        intro i j hij
+        have hsc_i : p.SameCycle b (((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀) :=
+          hb₀.trans (perm_sameCycle_inv_iterate p b₀ (i.val))
+        have hsc_j : p.SameCycle b (((p⁻¹ : Equiv.Perm G.Dart)^[j.val]) b₀) :=
+          hb₀.trans (perm_sameCycle_inv_iterate p b₀ (j.val))
+        have hdart := large_face_fst_inj r hr hdeg hf hk hb hsc_i hsc_j hij
+        have hr_eq : (r ((p^[i.val]) a)).symm = (r ((p^[j.val]) a)).symm := by rw [hiter, hiter, hdart]
+        have hda := r.injective (SimpleGraph.Dart.symm_involutive.injective hr_eq)
+        exact Fin.ext (Function.iterate_injOn_Iio_minimalPeriod (hk_mp.symm ▸ i.isLt) (hk_mp.symm ▸ j.isLt) hda)
+      have hsub : Finset.univ.image (fun i : Fin k => (((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀).fst) ⊆ Fb := by
+        intro v hv
+        obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hv
+        have hsc_i : p.SameCycle b (((p⁻¹ : Equiv.Perm G.Dart)^[i.val]) b₀) :=
+          hb₀.trans (perm_sameCycle_inv_iterate p b₀ (i.val))
+        exact Finset.mem_image.mpr ⟨_, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hsc_i⟩, rfl⟩
+      have hle := Finset.card_le_card hsub
+      rw [Finset.card_image_of_injective _ hinj, Finset.card_fin, hcard_b] at hle
+      exact hle
+    omega
+  -- Build the explicit antiprism isomorphism antiprismGraph k ≃g G!
+  have : NeZero (2 * k) := ⟨by omega⟩
+  let f : Fin (2 * k) → Fin n := fun x =>
+    if x.val % 2 = 0 then ((p^[x.val / 2]) a).fst else (((p⁻¹ : Equiv.Perm G.Dart)^[x.val / 2]) b₀).fst
+  have hf_inj : Function.Injective f := by
+    intro x y heq
+    have hx2 : x.val / 2 < k := by omega
+    have hy2 : y.val / 2 < k := by omega
+    have hin_a : ∀ t < k, ((p^[t]) a).fst ∈ Fa := fun t ht =>
+      Finset.mem_image.mpr ⟨_, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+        (perm_sameCycle_iff_exists_lt p a _).mpr ⟨t, hk_mp.symm ▸ ht, rfl⟩⟩, rfl⟩
+    have hin_b : ∀ t < k, (((p⁻¹ : Equiv.Perm G.Dart)^[t]) b₀).fst ∈ Fb := fun t _ =>
+      Finset.mem_image.mpr ⟨_, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+        hb₀.trans (perm_sameCycle_inv_iterate p b₀ (t))⟩, rfl⟩
+    by_cases hx : x.val % 2 = 0 <;> by_cases hy : y.val % 2 = 0
+    · simp only [f, hx, hy, ↓reduceIte] at heq
+      have hdart := large_face_fst_inj r hr hdeg hf hk ha
+        ((perm_sameCycle_iff_exists_lt p a _).mpr ⟨x.val / 2, hk_mp.symm ▸ hx2, rfl⟩)
+        ((perm_sameCycle_iff_exists_lt p a _).mpr ⟨y.val / 2, hk_mp.symm ▸ hy2, rfl⟩) heq
+      have hdiv := Function.iterate_injOn_Iio_minimalPeriod (hk_mp.symm ▸ hx2) (hk_mp.symm ▸ hy2) hdart
+      exact Fin.ext (by omega)
+    · simp only [f, hx, hy, ↓reduceIte] at heq
+      exact absurd (heq ▸ hin_b (y.val / 2) hy2) (Finset.disjoint_left.mp hdisj (hin_a (x.val / 2) hx2))
+    · simp only [f, hx, hy, ↓reduceIte] at heq
+      exact absurd (heq.symm ▸ hin_b (x.val / 2) hx2) (Finset.disjoint_left.mp hdisj (hin_a (y.val / 2) hy2))
+    · simp only [f, hx, hy, ↓reduceIte] at heq
+      have hsc_x : p.SameCycle b (((p⁻¹ : Equiv.Perm G.Dart)^[x.val / 2]) b₀) :=
+        hb₀.trans (perm_sameCycle_inv_iterate p b₀ (x.val / 2))
+      have hsc_y : p.SameCycle b (((p⁻¹ : Equiv.Perm G.Dart)^[y.val / 2]) b₀) :=
+        hb₀.trans (perm_sameCycle_inv_iterate p b₀ (y.val / 2))
+      have hdart := large_face_fst_inj r hr hdeg hf hk hb hsc_x hsc_y heq
+      have hr_eq : (r ((p^[x.val / 2]) a)).symm = (r ((p^[y.val / 2]) a)).symm := by rw [hiter, hiter, hdart]
+      have hda := r.injective (SimpleGraph.Dart.symm_involutive.injective hr_eq)
+      have hdiv := Function.iterate_injOn_Iio_minimalPeriod (hk_mp.symm ▸ hx2) (hk_mp.symm ▸ hy2) hda
+      exact Fin.ext (by omega)
+  have hcard_n : Fintype.card (Fin (2 * k)) = Fintype.card (Fin n) := by
+    have hunion_card : (Fa ∪ Fb).card = n := by
+      rw [show Fa ∪ Fb = Finset.univ by ext x; simp [hall_mem x]]; simp
+    rw [Finset.card_union_of_disjoint hdisj, hcard_a, hcard_b, hmk] at hunion_card
+    simp only [Fintype.card_fin]; omega
+  let eqv : Fin (2 * k) ≃ Fin n :=
+    Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hf_inj, hcard_n⟩)
+  have hG_deg4 : ∀ v : Fin n, Nat.card (G.neighborSet v) = 4 := by
+    intro v
+    obtain ⟨x, rfl⟩ := eqv.surjective v
+    change Nat.card (G.neighborSet (f x)) = 4
+    have hx2 : x.val / 2 < k := by omega
+    have hd := (perm_sameCycle_iff_exists_lt p a ((p^[x.val / 2]) a)).mpr ⟨x.val / 2, hk_mp.symm ▸ hx2, rfl⟩
+    by_cases hx : x.val % 2 = 0
+    · simp only [f, hx, ↓reduceIte]
+      exact (hall333_a _ hd).1
+    · simp only [f, hx, ↓reduceIte]
+      obtain ⟨dw, _, hsym, hdw4, _⟩ := hbot_prop _ hd
+      have heq : dw = ((p⁻¹ : Equiv.Perm G.Dart)^[x.val / 2]) b₀ := r.injective (hsym.symm.trans (hiter (x.val / 2)))
+      simpa [heq] using hdw4
+  have hmap : ∀ u v : Fin (2 * k), (antiprismGraph k).Adj u v → G.Adj (eqv u) (eqv v) := by
+    have hsucc_a : ∀ i : ℕ, (p^[(i + 1) % k]) a = p ((p^[i]) a) := by
+      intro i
+      rw [← Function.iterate_succ_apply' p, perm_iterate_eq_iff_mod, hk_mp, Nat.mod_mod]
+    have hsucc_b : ∀ i : ℕ, ((p⁻¹ : Equiv.Perm G.Dart)^[(i + 1) % k]) b₀ = p⁻¹ (((p⁻¹ : Equiv.Perm G.Dart)^[i]) b₀) := by
+      intro i
+      rw [← Function.iterate_succ_apply' (p⁻¹ : Equiv.Perm G.Dart), perm_iterate_eq_iff_mod, hmp_inv_b0, hmk, Nat.mod_mod]
+    have hadj_a : ∀ i : ℕ, G.Adj ((p^[i]) a).fst ((p^[(i + 1) % k]) a).fst := by
+      intro i; rw [hsucc_a i, faceSuccessor_fst r hr]; exact ((p^[i]) a).adj
+    have hadj_b : ∀ i : ℕ, G.Adj (((p⁻¹ : Equiv.Perm G.Dart)^[i]) b₀).fst (((p⁻¹ : Equiv.Perm G.Dart)^[(i + 1) % k]) b₀).fst := by
+      intro i; rw [hsucc_b i]
+      have h1 : (((p⁻¹ : Equiv.Perm G.Dart)^[i]) b₀).fst = (p⁻¹ (((p⁻¹ : Equiv.Perm G.Dart)^[i]) b₀)).snd := by
+        have := faceSuccessor_fst r hr (p⁻¹ (((p⁻¹ : Equiv.Perm G.Dart)^[i]) b₀))
+        rw [show faceSuccessor r (p⁻¹ (((p⁻¹ : Equiv.Perm G.Dart)^[i]) b₀)) = ((p⁻¹ : Equiv.Perm G.Dart)^[i]) b₀ from p.apply_symm_apply _] at this
+        exact this
+      rw [h1]; exact (p⁻¹ (((p⁻¹ : Equiv.Perm G.Dart)^[i]) b₀)).adj.symm
+    have hadj_ab : ∀ i : ℕ, G.Adj ((p^[i]) a).fst (((p⁻¹ : Equiv.Perm G.Dart)^[i]) b₀).fst := by
+      intro i
+      have h1 : (r ((p^[i]) a)).fst = ((p^[i]) a).fst := rot_fst r hr _
+      have h2 : (r ((p^[i]) a)).snd = (((p⁻¹ : Equiv.Perm G.Dart)^[i]) b₀).fst := by
+        change ((r ((p^[i]) a)).symm).fst = _
+        rw [hiter i, rot_fst r hr]
+      rw [← h1, ← h2]; exact (r ((p^[i]) a)).adj
+    have hadj_ba : ∀ i : ℕ, G.Adj (((p⁻¹ : Equiv.Perm G.Dart)^[i]) b₀).fst ((p^[(i + 1) % k]) a).fst := by
+      intro i
+      set d := (p^[i]) a
+      have hd_sc : p.SameCycle a d :=
+        (perm_sameCycle_iff_exists_lt p a d).mpr ⟨i % k, hk_mp.symm ▸ Nat.mod_lt _ (by omega), by
+          rw [perm_iterate_eq_iff_mod, hk_mp]; exact Nat.mod_mod _ _⟩
+      have hf3 : faceSize r (r d) = 3 := (hall333_a d hd_sc).2.1
+      have hp3 : (p^[3]) (r d) = r d := by
+        have hm := faceSize_eq_minimalPeriod r (r d); rw [hf3] at hm; rw [hm]; exact Function.iterate_minimalPeriod
+      have hpp : p (p (r d)) = d.symm := by
+        have h1 : p d.symm = r d := by simp [p]
+        apply p.injective; rw [h1]; exact hp3
+      have h1 : (p (r d)).fst = (((p⁻¹ : Equiv.Perm G.Dart)^[i]) b₀).fst := by
+        rw [faceSuccessor_fst r hr]
+        change ((r d).symm).fst = _
+        rw [hiter i, rot_fst r hr]
+      have h2 : (p (r d)).snd = ((p^[(i + 1) % k]) a).fst := by
+        rw [← faceSuccessor_fst r hr (p (r d)), hpp, hsucc_a i]
+        change d.symm.fst = (p d).fst
+        rw [faceSuccessor_fst r hr d]; rfl
+      rw [← h1, ← h2]; exact (p (r d)).adj
+    have hval1 : (1 : Fin (2 * k)).val = 1 := by change 1 % (2 * k) = 1; exact Nat.mod_eq_of_lt (by omega)
+    have hval2 : (2 : Fin (2 * k)).val = 2 := by change 2 % (2 * k) = 2; exact Nat.mod_eq_of_lt (by omega)
+    have hstep1 : ∀ x : Fin (2 * k), G.Adj (f x) (f (x + 1)) := by
+      intro x
+      have hx1 : (x + 1).val = (x.val + 1) % (2 * k) := by
+        change (x.val + (1 : Fin (2 * k)).val) % (2 * k) = _; rw [hval1]
+      by_cases hx : x.val % 2 = 0
+      · have hlt : x.val + 1 < 2 * k := by omega
+        have hx1' : (x + 1).val = x.val + 1 := by rw [hx1, Nat.mod_eq_of_lt hlt]
+        have hodd : (x + 1).val % 2 = 1 := by omega
+        have hdiv : (x + 1).val / 2 = x.val / 2 := by omega
+        simp only [f, hx, ↓reduceIte, hodd, Nat.one_ne_zero, hdiv]
+        exact hadj_ab (x.val / 2)
+      · by_cases hlt : x.val + 1 < 2 * k
+        · have hx1' : (x + 1).val = x.val + 1 := by rw [hx1, Nat.mod_eq_of_lt hlt]
+          have heven : (x + 1).val % 2 = 0 := by omega
+          have hdiv : (x + 1).val / 2 = (x.val / 2 + 1) % k := by
+            rw [Nat.mod_eq_of_lt (by omega)]; omega
+          simp only [f, hx, ↓reduceIte, heven, hdiv]
+          exact hadj_ba (x.val / 2)
+        · have htop : x.val + 1 = 2 * k := by omega
+          have hx1' : (x + 1).val = 0 := by rw [hx1, htop, Nat.mod_self]
+          have heven : (x + 1).val % 2 = 0 := by omega
+          have hdiv : (x + 1).val / 2 = (x.val / 2 + 1) % k := by
+            rw [show x.val / 2 + 1 = k by omega, Nat.mod_self, hx1']
+          simp only [f, hx, ↓reduceIte, heven, hdiv]
+          exact hadj_ba (x.val / 2)
+    have hstep2 : ∀ x : Fin (2 * k), G.Adj (f x) (f (x + 2)) := by
+      intro x
+      have hx2 : (x + 2).val = (x.val + 2) % (2 * k) := by
+        change (x.val + (2 : Fin (2 * k)).val) % (2 * k) = _; rw [hval2]
+      by_cases hx : x.val % 2 = 0
+      · by_cases hlt : x.val + 2 < 2 * k
+        · have hx2' : (x + 2).val = x.val + 2 := by rw [hx2, Nat.mod_eq_of_lt hlt]
+          have heven : (x + 2).val % 2 = 0 := by omega
+          have hdiv : (x + 2).val / 2 = (x.val / 2 + 1) % k := by
+            rw [Nat.mod_eq_of_lt (by omega)]; omega
+          simp only [f, hx, ↓reduceIte, heven, hdiv]
+          exact hadj_a (x.val / 2)
+        · have htop : x.val + 2 = 2 * k := by omega
+          have hx2' : (x + 2).val = 0 := by rw [hx2, htop, Nat.mod_self]
+          have heven : (x + 2).val % 2 = 0 := by omega
+          have hdiv : (x + 2).val / 2 = (x.val / 2 + 1) % k := by
+            rw [show x.val / 2 + 1 = k by omega, Nat.mod_self, hx2']
+          simp only [f, hx, ↓reduceIte, heven, hdiv]
+          exact hadj_a (x.val / 2)
+      · by_cases hlt : x.val + 2 < 2 * k
+        · have hx2' : (x + 2).val = x.val + 2 := by rw [hx2, Nat.mod_eq_of_lt hlt]
+          have hodd : (x + 2).val % 2 = 1 := by omega
+          have hdiv : (x + 2).val / 2 = (x.val / 2 + 1) % k := by
+            rw [Nat.mod_eq_of_lt (by omega)]; omega
+          simp only [f, hx, ↓reduceIte, hodd, Nat.one_ne_zero, hdiv]
+          exact hadj_b (x.val / 2)
+        · have htop : x.val + 2 = 2 * k + 1 := by omega
+          have hx2' : (x + 2).val = 1 := by
+            rw [hx2, htop, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
+          have hodd : (x + 2).val % 2 = 1 := by omega
+          have hdiv : (x + 2).val / 2 = (x.val / 2 + 1) % k := by
+            rw [show x.val / 2 + 1 = k by omega, Nat.mod_self, hx2']
+          simp only [f, hx, ↓reduceIte, hodd, Nat.one_ne_zero, hdiv]
+          exact hadj_b (x.val / 2)
+    intro u v hadj
+    rw [antiprismGraph, SimpleGraph.fromRel_adj] at hadj
+    rcases hadj with ⟨hne, hle | hle⟩
+    · have hnz : (v - u).val ≠ 0 := fun h0 => hne (sub_eq_zero.mp (Fin.ext h0)).symm
+      have h12 : (v - u).val = 1 ∨ (v - u).val = 2 := by omega
+      rcases h12 with h1 | h2
+      · have hv : v = u + 1 := by
+          have hsub : v - u = 1 := Fin.ext (by rw [h1, hval1])
+          rw [← hsub]; abel
+        subst hv; exact hstep1 u
+      · have hv : v = u + 2 := by
+          have hsub : v - u = 2 := Fin.ext (by rw [h2, hval2])
+          rw [← hsub]; abel
+        subst hv; exact hstep2 u
+    · have hnz : (u - v).val ≠ 0 := fun h0 => hne (sub_eq_zero.mp (Fin.ext h0))
+      have h12 : (u - v).val = 1 ∨ (u - v).val = 2 := by omega
+      rcases h12 with h1 | h2
+      · have hu : u = v + 1 := by
+          have hsub : u - v = 1 := Fin.ext (by rw [h1, hval1])
+          rw [← hsub]; abel
+        subst hu; exact (hstep1 v).symm
+      · have hu : u = v + 2 := by
+          have hsub : u - v = 2 := Fin.ext (by rw [h2, hval2])
+          rw [← hsub]; abel
+        subst hu; exact (hstep2 v).symm
+  have hiso : G ≃g antiprismGraph k :=
+    (iso_of_regular_le eqv 4 (antiprism_deg (by omega)) hG_deg4 hmap).symm
+  exact (hPCC.2.2.1 k (by omega)).2 ⟨hiso⟩
+
+/-- If a second face `b` of size `≥ 42` exists alongside `a` (`k ≥ 106`), then `G` must be
+    isomorphic to either a prism or an antiprism, contradicting `IsPCC G`. -/
+private lemma no_second_large_face (hPCC : IsPCC G) (r : Equiv.Perm G.Dart)
     (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
     (he : n + Nat.card (Quot (faceSuccessor r).SameCycle) = Nat.card G.edgeSet + 2)
     (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (hka : faceSize r a = k) (hk61 : 61 ≤ k)
-    (hnot_quad : ¬ ∀ j : ZMod k, sideSize r a k j = 4)
-    (hnot_deg4 : ¬ ∀ j : ZMod k, Nat.card (G.neighborSet (vertF r a k j)) = 4) : False := by
+    {a b : G.Dart} (ha : 42 ≤ faceSize r a) (hb : 42 ≤ faceSize r b)
+    (hnd : ¬ (faceSuccessor r).SameCycle a b) : False := by
   classical
-  have hk42 : 42 ≤ k := by omega
-  have hk0 : 0 < k := by omega
-  have : NeZero k := ⟨by omega⟩
-  have hmin := hp.2.1
-  let v := vertF r a k
-  have hv_inj : Function.Injective v := vertF_inj hr hmin hf hk hka hk42
-  let isQ (i : ZMod k) : Prop :=
-    Nat.card (G.neighborSet (v i)) = 3 ∧ sideSize r a k (i - 1) = 4 ∧ sideSize r a k i = 4
-  let isW (i : ZMod k) : Prop :=
-    Nat.card (G.neighborSet (v i)) = 4 ∧ Nat.card (G.neighborSet (v (i + 1))) = 4
-  let isS (i : ZMod k) : Prop :=
-    Nat.card (G.neighborSet (v i)) = 3 ∧ (sideSize r a k (i - 1) = 6 ∨ sideSize r a k i = 6)
-  let isT (i : ZMod k) : Prop :=
-    Nat.card (G.neighborSet (v i)) = 4 ∧ Nat.card (G.neighborSet (v (i + 1))) = 3 ∧
-      sideSize r a k (i + 1) = 6
-  let isE (i : ZMod k) : Prop :=
-    Nat.card (G.neighborSet (v i)) = 3 ∧ ¬ (sideSize r a k (i - 1) = 4 ∧ sideSize r a k i = 4) ∧
-      ¬ (sideSize r a k (i - 1) = 6 ∨ sideSize r a k i = 6)
-  let tgt : ZMod k → Fin n := fun i =>
-    if Nat.card (G.neighborSet (v i)) = 4 then
-      if Nat.card (G.neighborSet (v (i + 1))) = 4 then
-        (outDart r a k i).snd
-      else if sideSize r a k (i + 1) = 6 then
-        (outDart r a k (i + 1)).snd
-      else
-        v (i + 1)
-    else if sideSize r a k (i - 1) = 4 ∧ sideSize r a k i = 4 then
-      (outDart r a k i).snd
-    else if sideSize r a k (i - 1) = 6 ∨ sideSize r a k i = 6 then
-      (outDart r a k i).snd
-    else
-      v i
-  have hE_curv : ∀ i : ZMod k, isE i → (1 / 30 : ℚ) ≤ curvature r (v i) - (k : ℚ)⁻¹ := by
-    intro i ⟨hd3, hnq, hns⟩
-    obtain ⟨_, hcurv, hcases⟩ := vertF_deg3_spec hr hf hk hka hk42 i hd3
-    set s1 := sideSize r a k (i - 1)
-    set s2 := sideSize r a k i
-    have hs1 : 3 ≤ s1 := hf _
-    have hs2 : 3 ≤ s2 := hf _
-    rcases hcases with ⟨h13, h26⟩ | ⟨h23, h16⟩ | ⟨h14, h24⟩
-    · have h25 : s2 ≤ 5 := by omega
-      rw [hcurv, h13]
-      interval_cases s2 <;> norm_num <;> linarith
-    · have h15 : s1 ≤ 5 := by omega
-      rw [hcurv, h23]
-      interval_cases s1 <;> norm_num <;> linarith
-    · exact False.elim (hnq ⟨h14, h24⟩)
-  have htgt_in_V0 : ∀ i m : ZMod k, tgt i = v m →
-      (i = m ∧ isE m) ∨ (i + 1 = m ∧ isE m ∧ Nat.card (G.neighborSet (v i)) = 4) := by
-    intro i m htm
-    dsimp only [tgt] at htm
-    split_ifs at htm with h4 h4' h6 hq hs
-    · exact False.elim (outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 i ⟨m, htm.symm⟩)
-    · exact False.elim (outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (i + 1) ⟨m, htm.symm⟩)
-    · right
-      have him : i + 1 = m := hv_inj htm
-      have hsi : sideSize r a k i = 3 := (vertF_deg4_spec hr hf hk hka hk42 i h4).2.2.1
-      have hdm : Nat.card (G.neighborSet (v m)) = 3 := by
-        rw [← him]
-        rcases deg_vertF_three_or_four hmin hf hk hka hk42 (i + 1) with h3 | h4''
-        · exact h3
-        · exact False.elim (h4' h4'')
-      have hsm1 : sideSize r a k (m - 1) = 3 := by rw [← him, add_sub_cancel_right]; exact hsi
-      have hsm2 : sideSize r a k m ≠ 6 := by rw [← him]; exact h6
-      refine ⟨him, ⟨hdm, by omega, by omega⟩, h4⟩
-    · exact False.elim (outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 i ⟨m, htm.symm⟩)
-    · exact False.elim (outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 i ⟨m, htm.symm⟩)
-    · left
-      have him : i = m := hv_inj htm
-      subst him
-      have hdi : Nat.card (G.neighborSet (v i)) = 3 := by
-        rcases deg_vertF_three_or_four hmin hf hk hka hk42 i with h3 | h4''
-        · exact h3
-        · exact False.elim (h4 h4'')
-      exact ⟨rfl, ⟨hdi, hq, hs⟩⟩
-  have htgt_out_V0 : ∀ i : ZMod k, tgt i ∉ Set.range v →
-      (isQ i ∧ tgt i = (outDart r a k i).snd) ∨
-      (isW i ∧ tgt i = (outDart r a k i).snd) ∨
-      (isS i ∧ tgt i = (outDart r a k i).snd) ∨
-      (isT i ∧ tgt i = (outDart r a k (i + 1)).snd) := by
-    intro i hout
-    by_cases h4 : Nat.card (G.neighborSet (v i)) = 4
-    · by_cases h4' : Nat.card (G.neighborSet (v (i + 1))) = 4
-      · right; left
-        exact ⟨⟨h4, h4'⟩, by dsimp only [tgt]; rw [if_pos h4, if_pos h4']⟩
-      · by_cases h6 : sideSize r a k (i + 1) = 6
-        · right; right; right
-          have hd3 : Nat.card (G.neighborSet (v (i + 1))) = 3 := by
-            rcases deg_vertF_three_or_four hmin hf hk hka hk42 (i + 1) with h3 | h4''
-            · exact h3
-            · exact False.elim (h4' h4'')
-          exact ⟨⟨h4, hd3, h6⟩, by dsimp only [tgt]; rw [if_pos h4, if_neg h4', if_pos h6]⟩
-        · exfalso
-          apply hout
-          refine ⟨i + 1, ?_⟩
-          dsimp only [tgt]; rw [if_pos h4, if_neg h4', if_neg h6]
-    · have hd3 : Nat.card (G.neighborSet (v i)) = 3 := by
-        rcases deg_vertF_three_or_four hmin hf hk hka hk42 i with h3 | h4''
-        · exact h3
-        · exact False.elim (h4 h4'')
-      by_cases hq : sideSize r a k (i - 1) = 4 ∧ sideSize r a k i = 4
-      · left
-        exact ⟨⟨hd3, hq.1, hq.2⟩, by dsimp only [tgt]; rw [if_neg h4, if_pos hq]⟩
-      · by_cases hs : sideSize r a k (i - 1) = 6 ∨ sideSize r a k i = 6
-        · right; right; left
-          exact ⟨⟨hd3, hs⟩, by dsimp only [tgt]; rw [if_neg h4, if_neg hq, if_pos hs]⟩
-        · exfalso
-          apply hout
-          refine ⟨i, ?_⟩
-          dsimp only [tgt]; rw [if_neg h4, if_neg hq, if_neg hs]
-  have hT_to_S : ∀ i : ZMod k, isT i → isS (i + 1) ∧
-      (outDart r a k (i + 1)).snd = (outDart r a k i).snd ∧
-      r (outDart r a k i).symm = (outDart r a k (i + 1)).symm ∧
-      faceSize r (outDart r a k i).symm = 3 ∧
-      faceSize r (outDart r a k (i + 1)).symm = 3 ∧
-      faceSize r (r (outDart r a k (i + 1)).symm) = 6 := by
-    intro i ⟨h4, hd3, h6⟩
-    have hsi : sideSize r a k i = 3 := (vertF_deg4_spec hr hf hk hka hk42 i h4).2.2.1
-    have h3 := (face_period_three r hsi).2
-    have hp1 : faceSuccessor r (dartF r a k i).symm = outDart r a k i := by
-      simp [faceSuccessor_apply, outDart]
-    have hrinv : r.symm (dartF r a k i).symm = outDart r a k (i + 1) := by
-      have h1 : (dartF r a k i).symm = (dartF r a k ((i + 1) - 1)).symm := by rw [add_sub_cancel_right]
-      rw [h1]; exact (r_inv_dartF_pred_symm hr hmin hf hk hka hk42 (i + 1)).1 hd3
-    rw [hp1, hrinv] at h3
-    have hr_eq : r (outDart r a k i).symm = (outDart r a k (i + 1)).symm := h3
-    have hsnd : (outDart r a k (i + 1)).snd = (outDart r a k i).snd := by
-      have := congrArg (fun d : G.Dart => d.fst) hr_eq
-      rw [r_fst r hr] at this; exact this.symm
-    have hsz1 : faceSize r (outDart r a k i).symm = 3 := by
-      rw [faceSize_outDart_symm hr hmin hf hk hka hk42 i]
-      exact (vertF_deg4_spec hr hf hk hka hk42 i h4).2.1
-    have hsz2 : faceSize r (outDart r a k (i + 1)).symm = 3 := by
-      rw [faceSize_outDart_symm hr hmin hf hk hka hk42 (i + 1), add_sub_cancel_right]
-      exact hsi
-    have hsz3 : faceSize r (r (outDart r a k (i + 1)).symm) = 6 := by
-      rw [faceSize_r_of_symm, SimpleGraph.Dart.symm_symm, faceSize_outDart hka (i + 1), h6]
-    exact ⟨⟨hd3, Or.inr h6⟩, hsnd, hr_eq, hsz1, hsz2, hsz3⟩
-  have hS_dart6 : ∀ j : ZMod k, isS j →
-      ∃ d6 d3 : G.Dart, d6.fst = (outDart r a k j).snd ∧ d3.fst = (outDart r a k j).snd ∧
-        faceSize r d6 = 6 ∧ faceSize r d3 = 3 ∧
-        ((sideSize r a k (j - 1) = 6 ∧ d6 = (outDart r a k j).symm ∧ d3 = r d6) ∨
-         (sideSize r a k j = 6 ∧ d6 = r (outDart r a k j).symm ∧ d3 = (outDart r a k j).symm)) := by
-    intro j ⟨hd3, hs6⟩
-    obtain ⟨_, _, hcases⟩ := vertF_deg3_spec hr hf hk hka hk42 j hd3
-    rcases hs6 with hprev | hcurr
-    · have hj3 : sideSize r a k j = 3 := by rcases hcases with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ <;> omega
-      refine ⟨(outDart r a k j).symm, r (outDart r a k j).symm, rfl, r_fst r hr _, ?_, ?_,
-        Or.inl ⟨hprev, rfl, rfl⟩⟩
-      · rw [faceSize_outDart_symm hr hmin hf hk hka hk42 j, hprev]
-      · rw [faceSize_r_of_symm, SimpleGraph.Dart.symm_symm, faceSize_outDart hka j, hj3]
-    · have hprev3 : sideSize r a k (j - 1) = 3 := by rcases hcases with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ <;> omega
-      refine ⟨r (outDart r a k j).symm, (outDart r a k j).symm, r_fst r hr _, rfl, ?_, ?_,
-        Or.inr ⟨hcurr, rfl, rfl⟩⟩
-      · rw [faceSize_r_of_symm, SimpleGraph.Dart.symm_symm, faceSize_outDart hka j, hcurr]
-      · rw [faceSize_outDart_symm hr hmin hf hk hka hk42 j, hprev3]
-  -- Pairwise disjointness at any `x ∉ Set.range v`
-  have hno_QW : ∀ i j : ZMod k, isQ i → isW j → (outDart r a k i).snd ≠ (outDart r a k j).snd := by
-    intro i j ⟨_, hi1, hi2⟩ ⟨hj1, hj2⟩ heq
-    have hqi1 := quadTop_spec hr hmin hf hk hka hk42 (i - 1) hi1
-    have hqi2 := quadTop_spec hr hmin hf hk hka hk42 i hi2
-    rw [sub_add_cancel] at hqi1
-    have htj2 := triTop_spec hr hmin hf hk hka hk42 (j + 1) hj2
-    rw [add_sub_cancel_right] at htj2
-    have hmidj := midDart_snd_eq_outDart_pred_snd hr hmin hf hk hka hk42 (j + 1) hj2
-    rw [add_sub_cancel_right] at hmidj
-    have hne_q : (outDart r a k i).symm ≠ quadTop r a k i := by
+  have hdeg := hPCC.2.1
+  set p := faceSuccessor r
+  set k := faceSize r a
+  set m := faceSize r b
+  set Fa := (Finset.univ.filter fun d : G.Dart => p.SameCycle a d).image (fun d : G.Dart => d.fst)
+  set Fb := (Finset.univ.filter fun d : G.Dart => p.SameCycle b d).image (fun d : G.Dart => d.fst)
+  have hdisj : Disjoint Fa Fb := large_faces_disjoint r hr hdeg hf hk ha hb hnd
+  have hsum_a : (1 : ℚ) ≤ ∑ v ∈ Fa, curvature r v := large_face_curv_ge_one r hr hdeg hf hk ha
+  have hsum_b : (1 : ℚ) ≤ ∑ v ∈ Fb, curvature r v := large_face_curv_ge_one r hr hdeg hf hk hb
+  have hgb : ∑ v : Fin n, curvature r v = 2 := gauss_bonnet r he
+  have hunion_sum : ∑ v ∈ Fa ∪ Fb, curvature r v = (∑ v ∈ Fa, curvature r v) + ∑ v ∈ Fb, curvature r v :=
+    Finset.sum_union hdisj
+  -- Every vertex is in Fa ∪ Fb!
+  have hall_mem : ∀ v : Fin n, v ∈ Fa ∪ Fb := by
+    intro v
+    by_contra hnv
+    have hlt : ∑ w ∈ Fa ∪ Fb, curvature r w < ∑ w : Fin n, curvature r w := by
+      have h1 : ∑ w ∈ Fa ∪ Fb, curvature r w + curvature r v ≤ ∑ w : Fin n, curvature r w := by
+        rw [add_comm, ← Finset.sum_insert hnv]
+        exact Finset.sum_le_univ_sum_of_nonneg fun w => (hk w).le
+      linarith [hk v]
+    linarith
+  -- Every vertex on Fa has curvature = 1 / k, and every vertex on Fb has curvature = 1 / m!
+  have hflat_a : ∀ d : G.Dart, p.SameCycle a d → curvature r d.fst = 1 / (k : ℚ) := by
+    intro d hd
+    have hge : ∀ x ∈ Finset.univ.filter (fun y : G.Dart => p.SameCycle a y),
+        (1 / (k : ℚ)) ≤ curvature r x.fst := by
+      intro x hx
+      have hsc := (Finset.mem_filter.mp hx).2
+      have hfs := faceSize_congr r hsc
+      change 1 / (faceSize r a : ℚ) ≤ curvature r x.fst
+      rw [hfs]; exact (large_face_vert_class r hr hdeg hf hk x (hfs ▸ ha)).2.1
+    have hsum_eq : ∑ v ∈ Fa, curvature r v = 1 := by
+      have : ∑ v ∈ Fa ∪ Fb, curvature r v = 2 := by
+        rw [show Fa ∪ Fb = Finset.univ by ext x; simp [hall_mem x]]; exact hgb
+      linarith
+    have hsum_eq' : ∑ x ∈ Finset.univ.filter (fun y : G.Dart => p.SameCycle a y),
+        (curvature r x.fst - 1 / (k : ℚ)) = 0 := by
+      rw [Finset.sum_sub_distrib]
+      have h1 : ∑ x ∈ Finset.univ.filter (fun y : G.Dart => p.SameCycle a y), curvature r x.fst = 1 := by
+        rw [← Finset.sum_image (fun d₁ hd₁ d₂ hd₂ => large_face_fst_inj r hr hdeg hf hk ha
+          (Finset.mem_filter.mp hd₁).2 (Finset.mem_filter.mp hd₂).2)]
+        exact hsum_eq
+      have hcard : (Finset.univ.filter (fun y : G.Dart => p.SameCycle a y)).card = k := by
+        change (Finset.univ.filter (fun y : G.Dart => p.SameCycle a y)).card = faceSize r a
+        rw [faceSize_eq_minimalPeriod, ← perm_orbit_card_eq_minimalPeriod]
+      rw [h1, Finset.sum_const, hcard, nsmul_eq_mul]
+      have hpos : (0 : ℚ) < k := by exact_mod_cast (by omega : 0 < k)
+      rw [mul_one_div_cancel hpos.ne', sub_self]
+    have h0 := (Finset.sum_eq_zero_iff_of_nonneg fun x hx => sub_nonneg.mpr (hge x hx)).mp hsum_eq'
+      d (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hd⟩)
+    linarith
+  have hflat_b : ∀ d : G.Dart, p.SameCycle b d → curvature r d.fst = 1 / (m : ℚ) := by
+    intro d hd
+    have hge : ∀ x ∈ Finset.univ.filter (fun y : G.Dart => p.SameCycle b y),
+        (1 / (m : ℚ)) ≤ curvature r x.fst := by
+      intro x hx
+      have hsc := (Finset.mem_filter.mp hx).2
+      have hfs := faceSize_congr r hsc
+      change 1 / (faceSize r b : ℚ) ≤ curvature r x.fst
+      rw [hfs]; exact (large_face_vert_class r hr hdeg hf hk x (hfs ▸ hb)).2.1
+    have hsum_eq : ∑ v ∈ Fb, curvature r v = 1 := by
+      have : ∑ v ∈ Fa ∪ Fb, curvature r v = 2 := by
+        rw [show Fa ∪ Fb = Finset.univ by ext x; simp [hall_mem x]]; exact hgb
+      linarith
+    have hsum_eq' : ∑ x ∈ Finset.univ.filter (fun y : G.Dart => p.SameCycle b y),
+        (curvature r x.fst - 1 / (m : ℚ)) = 0 := by
+      rw [Finset.sum_sub_distrib]
+      have h1 : ∑ x ∈ Finset.univ.filter (fun y : G.Dart => p.SameCycle b y), curvature r x.fst = 1 := by
+        rw [← Finset.sum_image (fun d₁ hd₁ d₂ hd₂ => large_face_fst_inj r hr hdeg hf hk hb
+          (Finset.mem_filter.mp hd₁).2 (Finset.mem_filter.mp hd₂).2)]
+        exact hsum_eq
+      have hcard : (Finset.univ.filter (fun y : G.Dart => p.SameCycle b y)).card = m := by
+        change (Finset.univ.filter (fun y : G.Dart => p.SameCycle b y)).card = faceSize r b
+        rw [faceSize_eq_minimalPeriod, ← perm_orbit_card_eq_minimalPeriod]
+      rw [h1, Finset.sum_const, hcard, nsmul_eq_mul]
+      have hpos : (0 : ℚ) < m := by exact_mod_cast (by omega : 0 < m)
+      rw [mul_one_div_cancel hpos.ne', sub_self]
+    have h0 := (Finset.sum_eq_zero_iff_of_nonneg fun x hx => sub_nonneg.mpr (hge x hx)).mp hsum_eq'
+      d (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hd⟩)
+    linarith
+  -- Helper: flat type on Fa (or Fb)
+  have htype_a : ∀ d : G.Dart, p.SameCycle a d →
+      (Nat.card (G.neighborSet d.fst) = 3 ∧
+        ((faceSize r (r d) = 3 ∧ faceSize r (r (r d)) = 6) ∨
+         (faceSize r (r d) = 6 ∧ faceSize r (r (r d)) = 3) ∨
+         (faceSize r (r d) = 4 ∧ faceSize r (r (r d)) = 4))) ∨
+      (Nat.card (G.neighborSet d.fst) = 4 ∧
+        faceSize r (r d) = 3 ∧ faceSize r (r (r d)) = 3 ∧ faceSize r (r (r (r d))) = 3) := by
+    intro d hd
+    have hfs := faceSize_congr r hd
+    have hc := hflat_a d hd
+    rcases (large_face_vert_class r hr hdeg hf hk d (hfs ▸ ha)).2.2 with hbig | h3 | h4
+    · rw [← hfs] at hbig; linarith
+    · exact Or.inl h3
+    · exact Or.inr h4
+  have htype_b : ∀ d : G.Dart, p.SameCycle b d →
+      (Nat.card (G.neighborSet d.fst) = 3 ∧
+        ((faceSize r (r d) = 3 ∧ faceSize r (r (r d)) = 6) ∨
+         (faceSize r (r d) = 6 ∧ faceSize r (r (r d)) = 3) ∨
+         (faceSize r (r d) = 4 ∧ faceSize r (r (r d)) = 4))) ∨
+      (Nat.card (G.neighborSet d.fst) = 4 ∧
+        faceSize r (r d) = 3 ∧ faceSize r (r (r d)) = 3 ∧ faceSize r (r (r (r d))) = 3) := by
+    intro d hd
+    have hfs := faceSize_congr r hd
+    have hc := hflat_b d hd
+    rcases (large_face_vert_class r hr hdeg hf hk d (hfs ▸ hb)).2.2 with hbig | h3 | h4
+    · rw [← hfs] at hbig; linarith
+    · exact Or.inl h3
+    · exact Or.inr h4
+  -- Rule out [3, 6, k] on Fa!
+  have hno36 : ∀ d : G.Dart, p.SameCycle a d →
+      ¬ (Nat.card (G.neighborSet d.fst) = 3 ∧
+        ((faceSize r (r d) = 3 ∧ faceSize r (r (r d)) = 6) ∨
+         (faceSize r (r d) = 6 ∧ faceSize r (r (r d)) = 3))) := by
+    intro d hd ⟨hd3, h36⟩
+    set e := r d
+    have hnot_Fa : e.snd ∉ Fa := no_36_chord r hr hdeg hf hk ha hd hd3 h36
+    have hin_Fb : e.snd ∈ Fb := by
+      rcases Finset.mem_union.mp (hall_mem e.snd) with h | h
+      · exact absurd h hnot_Fa
+      · exact h
+    obtain ⟨dw, hdw_f, hdw_fst⟩ := Finset.mem_image.mp hin_Fb
+    have hdw := (Finset.mem_filter.mp hdw_f).2
+    have he_sides : (faceSize r e = 3 ∧ faceSize r e.symm = 6) ∨ (faceSize r e = 6 ∧ faceSize r e.symm = 3) := by
+      rw [← faceSize_rot_eq_symm r e]; exact h36
+    have hes_fst : e.symm.fst = dw.fst := hdw_fst.symm
+    have hdw_size : 42 ≤ faceSize r dw := by rwa [← faceSize_congr r hdw]
+    have hes_ne_dw : e.symm ≠ dw := by intro h; rw [h] at he_sides; omega
+    have hes_ne_inv : e.symm ≠ r⁻¹ dw := by
       intro h
-      have := congrArg (fun d : G.Dart => d.snd) h
-      change (outDart r a k i).fst = (quadTop r a k i).snd at this
-      rw [outDart_fst hr, hqi2.2.2.1] at this
-      exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (i + 1) ⟨i, this⟩
-    have hle4 := no_deg5_with_two_fours r hf hk (outDart r a k i).snd
-      (outDart r a k i).symm (quadTop r a k i) rfl hqi2.2.1 hne_q hqi1.2.2.2.2.2 hqi2.1
-    let DQ : Finset G.Dart := {(outDart r a k i).symm, quadTop r a k i}
-    let DW : Finset G.Dart := {(outDart r a k j).symm, (midDart r a k (j + 1)).symm, triTop r a k (j + 1)}
-    have hDQ2 : DQ.card = 2 := Finset.card_pair hne_q
-    have hDW3 : DW.card = 3 := by
-      have h12 : (outDart r a k j).symm ≠ (midDart r a k (j + 1)).symm := by
-        intro h
-        have := congrArg (fun d : G.Dart => d.snd) h
-        change (outDart r a k j).fst = (midDart r a k (j + 1)).fst at this
-        rw [outDart_fst hr, midDart_fst hr] at this
-        have := hv_inj this
-        have h10 : (1 : ZMod k) = 0 := by linear_combination -this
-        have hv := congrArg ZMod.val h10
-        rw [ZMod.val_one_eq_one_mod, Nat.mod_eq_of_lt (by omega), ZMod.val_zero] at hv; omega
-      have h13 : (outDart r a k j).symm ≠ triTop r a k (j + 1) := by
-        intro h
-        have := congrArg (fun d : G.Dart => d.snd) h
-        change (outDart r a k j).fst = (triTop r a k (j + 1)).snd at this
-        rw [outDart_fst hr, htj2.2.2.1] at this
-        exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (j + 1) ⟨j, this⟩
-      have h23 : (midDart r a k (j + 1)).symm ≠ triTop r a k (j + 1) := by
-        intro h
-        have := congrArg (fun d : G.Dart => d.snd) h
-        change (midDart r a k (j + 1)).fst = (triTop r a k (j + 1)).snd at this
-        rw [midDart_fst hr, htj2.2.2.1] at this
-        exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (j + 1) ⟨j + 1, this⟩
-      simp only [DW]
-      rw [Finset.card_insert_of_notMem, Finset.card_pair h23]
-      simp [h12, h13]
-    have hszW : ∀ d ∈ DW, faceSize r d = 3 := by
-      intro d hd
-      simp only [DW, Finset.mem_insert, Finset.mem_singleton] at hd
-      rcases hd with rfl | rfl | rfl
-      · rw [faceSize_outDart_symm hr hmin hf hk hka hk42 j]
-        exact (vertF_deg4_spec hr hf hk hka hk42 j hj1).2.1
-      · rw [← hmidj.1, faceSize_faceSuccessor, faceSize_outDart hka j]
-        exact (vertF_deg4_spec hr hf hk hka hk42 j hj1).2.2.1
-      · exact htj2.1
-    have hdisj : Disjoint DQ DW := by
-      rw [Finset.disjoint_left]
-      intro d hdQ hdW
-      have h3 := hszW d hdW
-      simp only [DQ, Finset.mem_insert, Finset.mem_singleton] at hdQ
-      rcases hdQ with rfl | rfl
-      · rw [hqi1.2.2.2.2.2] at h3; omega
-      · rw [hqi2.1] at h3; omega
-    have hsub : DQ ∪ DW ⊆ Finset.univ.filter (fun d : G.Dart => d.fst = (outDart r a k i).snd) := by
-      intro d hd
-      rw [Finset.mem_filter]
-      refine ⟨Finset.mem_univ d, ?_⟩
-      simp only [Finset.mem_union, DQ, DW, Finset.mem_insert, Finset.mem_singleton] at hd
-      rcases hd with (rfl | rfl) | (rfl | rfl | rfl)
-      · rfl
-      · exact hqi2.2.1
-      · exact heq.symm
-      · exact hmidj.2.trans heq.symm
-      · exact htj2.2.1.trans heq.symm
-    have hcard5 : 5 ≤ Nat.card (G.neighborSet (outDart r a k i).snd) := by
-      rw [← card_darts_fst]
-      calc 5 = DQ.card + DW.card := by omega
-        _ = (DQ ∪ DW).card := (Finset.card_union_of_disjoint hdisj).symm
-        _ ≤ _ := Finset.card_le_card hsub
-    omega
-  have hno_QS : ∀ i j : ZMod k, isQ i → isS j → (outDart r a k i).snd ≠ (outDart r a k j).snd := by
-    intro i j ⟨_, hi1, hi2⟩ hSj heq
-    have hqi1 := quadTop_spec hr hmin hf hk hka hk42 (i - 1) hi1
-    have hqi2 := quadTop_spec hr hmin hf hk hka hk42 i hi2
-    rw [sub_add_cancel] at hqi1
-    obtain ⟨d6, d3, h6fst, h3fst, h6sz, h3sz, _⟩ := hS_dart6 j hSj
-    have hne_q : (outDart r a k i).symm ≠ quadTop r a k i := by
-      intro h
-      have := congrArg (fun d : G.Dart => d.snd) h
-      change (outDart r a k i).fst = (quadTop r a k i).snd at this
-      rw [outDart_fst hr, hqi2.2.2.1] at this
-      exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (i + 1) ⟨i, this⟩
-    have hle3 := no_two_fours_and_six r hf hk (outDart r a k i).snd
-      (outDart r a k i).symm (quadTop r a k i) d6
-      rfl hqi2.2.1 (h6fst.trans heq.symm)
-      hne_q (fun h => by rw [h, h6sz] at hqi1; omega) (fun h => by rw [h, h6sz] at hqi2; omega)
-      hqi1.2.2.2.2.2 hqi2.1 h6sz
-    let S4 : Finset G.Dart := {(outDart r a k i).symm, quadTop r a k i, d6, d3}
-    have hcard4 : S4.card = 4 := by
-      have h13 : (outDart r a k i).symm ≠ d6 := fun h => by rw [h, h6sz] at hqi1; omega
-      have h14 : (outDart r a k i).symm ≠ d3 := fun h => by rw [h, h3sz] at hqi1; omega
-      have h23 : quadTop r a k i ≠ d6 := fun h => by rw [h, h6sz] at hqi2; omega
-      have h24 : quadTop r a k i ≠ d3 := fun h => by rw [h, h3sz] at hqi2; omega
-      have h34 : d6 ≠ d3 := fun h => by rw [h, h3sz] at h6sz; omega
-      simp only [S4]
-      rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_pair h34]
-      · simp [h23, h24]
-      · simp [hne_q, h13, h14]
-    have hge4 : 4 ≤ Nat.card (G.neighborSet (outDart r a k i).snd) := by
-      rw [← card_darts_fst, ← hcard4]
-      apply Finset.card_le_card
-      intro d hd
-      rw [Finset.mem_filter]
-      refine ⟨Finset.mem_univ d, ?_⟩
-      simp only [S4, Finset.mem_insert, Finset.mem_singleton] at hd
-      rcases hd with rfl | rfl | rfl | rfl
-      · rfl
-      · exact hqi2.2.1
-      · exact h6fst.trans heq.symm
-      · exact h3fst.trans heq.symm
-    omega
-  have hno_WS : ∀ i j : ZMod k, isW i → isS j → (outDart r a k i).snd ≠ (outDart r a k j).snd := by
-    intro i j ⟨hi1, hi2⟩ hSj heq
-    obtain ⟨d6, _, h6fst, _, h6sz, _, h6cases⟩ := hS_dart6 j hSj
-    have hle4 := no_deg5_with_six r hf hk (outDart r a k i).snd d6 (h6fst.trans heq.symm) h6sz
-    have hti1 := triTop_spec hr hmin hf hk hka hk42 i hi1
-    have hti2 := triTop_spec hr hmin hf hk hka hk42 (i + 1) hi2
-    rw [add_sub_cancel_right] at hti2
-    have hmidi := midDart_snd_eq_outDart_pred_snd hr hmin hf hk hka hk42 (i + 1) hi2
-    rw [add_sub_cancel_right] at hmidi
-    have hsz_o : faceSize r (outDart r a k i).symm = 3 := hti1.2.2.2.2.2
-    have hsz_m : faceSize r (midDart r a k (i + 1)).symm = 3 := by
-      rw [← hmidi.1, faceSize_faceSuccessor, faceSize_outDart hka i]
-      exact (vertF_deg4_spec hr hf hk hka hk42 i hi1).2.2.1
-    have hsz_t : faceSize r (triTop r a k (i + 1)) = 3 := hti2.1
-    have hge4 : 4 ≤ Nat.card (G.neighborSet (outDart r a k i).snd) := by
-      let S4 : Finset G.Dart := {(outDart r a k i).symm, (midDart r a k (i + 1)).symm, triTop r a k (i + 1), d6}
-      have h12 : (outDart r a k i).symm ≠ (midDart r a k (i + 1)).symm := by
-        intro h
-        have := congrArg (fun d : G.Dart => d.snd) h
-        change (outDart r a k i).fst = (midDart r a k (i + 1)).fst at this
-        rw [outDart_fst hr, midDart_fst hr] at this
-        have := hv_inj this
-        have h10 : (1 : ZMod k) = 0 := by linear_combination -this
-        have hv := congrArg ZMod.val h10
-        rw [ZMod.val_one_eq_one_mod, Nat.mod_eq_of_lt (by omega), ZMod.val_zero] at hv; omega
-      have h13 : (outDart r a k i).symm ≠ triTop r a k (i + 1) := by
-        intro h
-        have := congrArg (fun d : G.Dart => d.snd) h
-        change (outDart r a k i).fst = (triTop r a k (i + 1)).snd at this
-        rw [outDart_fst hr, hti2.2.2.1] at this
-        exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (i + 1) ⟨i, this⟩
-      have h23 : (midDart r a k (i + 1)).symm ≠ triTop r a k (i + 1) := by
-        intro h
-        have := congrArg (fun d : G.Dart => d.snd) h
-        change (midDart r a k (i + 1)).fst = (triTop r a k (i + 1)).snd at this
-        rw [midDart_fst hr, hti2.2.2.1] at this
-        exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (i + 1) ⟨i + 1, this⟩
-      have h14 : (outDart r a k i).symm ≠ d6 := fun h => by rw [h, h6sz] at hsz_o; omega
-      have h24 : (midDart r a k (i + 1)).symm ≠ d6 := fun h => by rw [h, h6sz] at hsz_m; omega
-      have h34 : triTop r a k (i + 1) ≠ d6 := fun h => by rw [h, h6sz] at hsz_t; omega
-      have hcard4 : S4.card = 4 := by
-        simp only [S4]
-        rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_pair h34]
-        · simp [h23, h24]
-        · simp [h12, h13, h14]
-      rw [← card_darts_fst, ← hcard4]
-      apply Finset.card_le_card
-      intro d hd
-      rw [Finset.mem_filter]
-      refine ⟨Finset.mem_univ d, ?_⟩
-      simp only [S4, Finset.mem_insert, Finset.mem_singleton] at hd
-      rcases hd with rfl | rfl | rfl | rfl
-      · rfl
-      · exact hmidi.2
-      · exact hti2.2.1
-      · exact h6fst.trans heq.symm
-    have hd4 : Nat.card (G.neighborSet (outDart r a k i).snd) = 4 := by omega
-    have hfst_t : (triTop r a k i).symm.fst = (outDart r a k i).snd := hti1.2.2.1
-    have hd4' : Nat.card (G.neighborSet (triTop r a k i).symm.fst) = 4 := by rw [hfst_t]; exact hd4
-    have ⟨_, _, hfilt⟩ := darts_fst_eq_cycle_image r hr (triTop r a k i).symm
-    rw [hd4'] at hfilt
-    have hmem : d6 ∈ Finset.univ.filter (fun e : G.Dart => e.fst = (triTop r a k i).symm.fst) :=
-      Finset.mem_filter.mpr ⟨Finset.mem_univ d6, (h6fst.trans heq.symm).trans hfst_t.symm⟩
-    rw [hfilt] at hmem
-    simp only [Finset.mem_image, Finset.mem_range] at hmem
-    obtain ⟨t, ht, hdt⟩ := hmem
-    have hr1 : r (triTop r a k i).symm = (outDart r a k i).symm := hti1.2.2.2.2.1
-    have hr2 : r (outDart r a k i).symm = (midDart r a k (i + 1)).symm := hmidi.1
-    have hr3 : r (midDart r a k (i + 1)).symm = triTop r a k (i + 1) := hti2.2.2.2.1
-    have hd6_eq : d6 = (triTop r a k i).symm := by
+      have h1 : e = p⁻¹ dw := by rw [faceSuccessor_inv_eq, ← h, SimpleGraph.Dart.symm_symm]
+      have hsc : p.SameCycle b e := hdw.trans (by rw [h1]; exact perm_sameCycle_inv p _)
+      have : 42 ≤ faceSize r e := by rwa [← faceSize_congr r hsc]
+      omega
+    -- dw must have deg 3 (since e.symm or r e.symm has size 6!)
+    have hdw_deg3 : Nat.card (G.neighborSet dw.fst) = 3 := by
+      rcases htype_b dw hdw with ⟨h3, _⟩ | ⟨h4, h1, h2, h3⟩
+      · exact h3
+      · exfalso
+        have hr_es : faceSize r (r e.symm) = faceSize r e := by
+          have := faceSize_rot_eq_symm r e.symm; simpa using this
+        have hmem1 : e.symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hes_fst⟩
+        have hmem2 : r e.symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, (rot_fst r hr e.symm).trans hes_fst⟩
+        rw [darts_at_eq_orbit r hr dw, h4] at hmem1 hmem2
+        simp only [Finset.mem_image, Finset.mem_range] at hmem1 hmem2
+        obtain ⟨t1, ht1, h1eq⟩ := hmem1
+        obtain ⟨t2, ht2, h2eq⟩ := hmem2
+        have he_s3 : faceSize r e.symm = 3 := by
+          interval_cases t1
+          · exact absurd h1eq.symm hes_ne_dw
+          · simp only [Function.iterate_one] at h1eq; simpa [h1eq] using h1
+          · simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at h1eq; simpa [h1eq] using h2
+          · simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at h1eq; simpa [h1eq] using h3
+        have hne2 : r e.symm ≠ dw := by
+          intro h; rw [h] at hr_es; omega
+        have he_3 : faceSize r e = 3 := by
+          rw [← hr_es]
+          interval_cases t2
+          · exact absurd h2eq.symm hne2
+          · simp only [Function.iterate_one] at h2eq; simpa [h2eq] using h1
+          · simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at h2eq; simpa [h2eq] using h2
+          · simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at h2eq; simpa [h2eq] using h3
+        omega
+    have hes_eq : e.symm = r dw := by
+      have hmem : e.symm ∈ Finset.univ.filter (fun x : G.Dart => x.fst = dw.fst) :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hes_fst⟩
+      rw [darts_at_eq_orbit r hr dw, hdw_deg3] at hmem
+      simp only [Finset.mem_image, Finset.mem_range] at hmem
+      obtain ⟨t, ht, ht_eq⟩ := hmem
       interval_cases t
-      · exact hdt.symm
-      · exfalso
-        simp only [Function.iterate_one, hr1] at hdt
-        rw [← hdt, hsz_o] at h6sz; omega
-      · exfalso
-        simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq, hr1, hr2] at hdt
-        rw [← hdt, hsz_m] at h6sz; omega
-      · exfalso
-        simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq, hr1, hr2, hr3] at hdt
-        rw [← hdt, hsz_t] at h6sz; omega
-    obtain ⟨hper, _, _⟩ := curvature_eq_deg4 r hr (triTop r a k i).symm hd4'
-    rw [hr1, hr2, hr3] at hper
-    rcases h6cases with ⟨_, h6o, _⟩ | ⟨_, h6ro, _⟩
-    · have h1 : (outDart r a k j).symm = (triTop r a k i).symm := h6o.symm.trans hd6_eq
-      have hsnd := congrArg (fun d : G.Dart => d.snd) h1
-      change (outDart r a k j).fst = (triTop r a k i).fst at hsnd
-      rw [outDart_fst hr, hti1.2.1] at hsnd
-      exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (i - 1) ⟨j, hsnd⟩
-    · have h1 : (outDart r a k j).symm = triTop r a k (i + 1) :=
-        r.injective (h6ro.symm.trans (hd6_eq.trans hper.symm))
-      have hsnd := congrArg (fun d : G.Dart => d.snd) h1
-      change (outDart r a k j).fst = (triTop r a k (i + 1)).snd at hsnd
-      rw [outDart_fst hr, hti2.2.2.1] at hsnd
-      exact outDart_snd_not_mem_range_vertF hr hmin hf hk hka hk42 (i + 1) ⟨j, hsnd⟩
-  -- Main per-vertex charge bound
-  have hcharge : ∀ x : Fin n,
-      ((Finset.univ.filter (fun i : ZMod k => tgt i = x)).card : ℚ) * (1 / 60) ≤
-        if x ∈ Set.range v then curvature r x - (k : ℚ)⁻¹ else curvature r x := by
-    intro x
-    let F := Finset.univ.filter (fun i : ZMod k => tgt i = x)
-    change (F.card : ℚ) * (1 / 60) ≤ _
-    by_cases hxV : x ∈ Set.range v
-    · rw [if_pos hxV]
-      obtain ⟨m, rfl⟩ := hxV
-      by_cases hFempty : F = ∅
-      · rw [hFempty, Finset.card_empty, Nat.cast_zero, zero_mul]
-        rcases deg_vertF_three_or_four hmin hf hk hka hk42 m with hd3 | hd4
-        · obtain ⟨_, hcurv, hcases⟩ := vertF_deg3_spec hr hf hk hka hk42 m hd3
-          set s1 := sideSize r a k (m - 1)
-          set s2 := sideSize r a k m
-          have hs1 : 3 ≤ s1 := hf _; have hs2 : 3 ≤ s2 := hf _
-          rcases hcases with ⟨h13, h26⟩ | ⟨h23, h16⟩ | ⟨h14, h24⟩
-          · rw [hcurv, h13]; interval_cases s2 <;> norm_num <;> linarith
-          · rw [hcurv, h23]; interval_cases s1 <;> norm_num <;> linarith
-          · rw [hcurv, h14, h24]; norm_num; linarith
-        · rw [(vertF_deg4_spec hr hf hk hka hk42 m hd4).2.2.2.2]; ring_nf; rfl
-      · obtain ⟨i0, hi0⟩ := Finset.nonempty_iff_ne_empty.mpr hFempty
-        have hi0_eq : tgt i0 = v m := (Finset.mem_filter.mp hi0).2
-        have hmE : isE m := by
-          rcases htgt_in_V0 i0 m hi0_eq with ⟨_, h⟩ | ⟨_, h, _⟩ <;> exact h
-        have hsub : F ⊆ {m, m - 1} := by
-          intro i hi
-          have heq : tgt i = v m := (Finset.mem_filter.mp hi).2
-          simp only [Finset.mem_insert, Finset.mem_singleton]
-          rcases htgt_in_V0 i m heq with ⟨rfl, _⟩ | ⟨h1, _, _⟩
-          · left; rfl
-          · right; linear_combination h1
-        have hcard : F.card ≤ 2 := (Finset.card_le_card hsub).trans Finset.card_le_two
-        have hcardq : (F.card : ℚ) ≤ 2 := by exact_mod_cast hcard
-        have hc := hE_curv m hmE
-        linarith
-    · rw [if_neg hxV]
-      by_cases hFempty : F = ∅
-      · rw [hFempty, Finset.card_empty, Nat.cast_zero, zero_mul]
-        exact le_of_lt (hk x)
-      · obtain ⟨i0, hi0⟩ := Finset.nonempty_iff_ne_empty.mpr hFempty
-        have hi0_eq : tgt i0 = x := (Finset.mem_filter.mp hi0).2
-        have hmem_cls : ∀ i ∈ F,
-            (isQ i ∧ (outDart r a k i).snd = x) ∨
-            (isW i ∧ (outDart r a k i).snd = x) ∨
-            (isS i ∧ (outDart r a k i).snd = x) ∨
-            (isT i ∧ (outDart r a k (i + 1)).snd = x) := by
-          intro i hi
-          have heq : tgt i = x := (Finset.mem_filter.mp hi).2
-          rcases htgt_out_V0 i (heq ▸ hxV) with ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩
-          · left; exact ⟨h, h'.symm.trans heq⟩
-          · right; left; exact ⟨h, h'.symm.trans heq⟩
-          · right; right; left; exact ⟨h, h'.symm.trans heq⟩
-          · right; right; right; exact ⟨h, h'.symm.trans heq⟩
-        rcases hmem_cls i0 hi0 with ⟨hQ0, hx0⟩ | ⟨hW0, hx0⟩ | hST0 | hST0
-        · -- `i0` is Class Q: it must be the UNIQUE element of `F`!
-          have hsub : F ⊆ {i0} := by
-            intro i hi
-            rw [Finset.mem_singleton]
-            rcases hmem_cls i hi with ⟨hQi, hxi⟩ | ⟨hWi, hxi⟩ | ⟨hSi, hxi⟩ | ⟨hTi, hxi⟩
-            · by_contra hne
-              exact quad_u_ne hr hmin hf hk hka hk42 hne hQi.2.1 hQi.2.2 hQ0.2.1 hQ0.2.2 (hxi.trans hx0.symm)
-            · exact False.elim (hno_QW i0 i hQ0 hWi (hx0.trans hxi.symm))
-            · exact False.elim (hno_QS i0 i hQ0 hSi (hx0.trans hxi.symm))
-            · exact False.elim (hno_QS i0 (i + 1) hQ0 (hT_to_S i hTi).1 (hx0.trans hxi.symm))
-          have hcard : F.card ≤ 1 := (Finset.card_le_card hsub).trans (by simp)
-          have hcardq : (F.card : ℚ) ≤ 1 := by exact_mod_cast hcard
-          have hc : (1 / 30 : ℚ) ≤ curvature r x := by
-            rw [← hx0]; exact quad_run_curv hr hmin hf hk hka hk42 hnot_quad i0 hQ0.2.1 hQ0.2.2
-          linarith
-        · -- `i0` is Class W: it must be the UNIQUE element of `F`!
-          have hsub : F ⊆ {i0} := by
-            intro i hi
-            rw [Finset.mem_singleton]
-            rcases hmem_cls i hi with ⟨hQi, hxi⟩ | ⟨hWi, hxi⟩ | ⟨hSi, hxi⟩ | ⟨hTi, hxi⟩
-            · exact False.elim (hno_QW i i0 hQi hW0 (hxi.trans hx0.symm))
-            · by_contra hne
-              exact tri_w_ne hr hmin hf hk hka hk42 hne hWi.1 hWi.2 hW0.1 hW0.2 (hxi.trans hx0.symm)
-            · exact False.elim (hno_WS i0 i hW0 hSi (hx0.trans hxi.symm))
-            · exact False.elim (hno_WS i0 (i + 1) hW0 (hT_to_S i hTi).1 (hx0.trans hxi.symm))
-          have hcard : F.card ≤ 1 := (Finset.card_le_card hsub).trans (by simp)
-          have hcardq : (F.card : ℚ) ≤ 1 := by exact_mod_cast hcard
-          have hc : (1 / 30 : ℚ) ≤ curvature r x := by
-            rw [← hx0]; exact tri_run_curv hr hmin hf hk hka hk42 hnot_deg4 i0 hW0.1 hW0.2
-          linarith
-        · -- `i0` is Class S or Class T: extract a witness `j0` in Class S with `(outDart j0).snd = x`!
-          have hS0 : ∃ j0 : ZMod k, isS j0 ∧ (outDart r a k j0).snd = x := ⟨i0, hST0⟩
-          obtain ⟨j0, hj0S, hj0x⟩ := hS0
-          have hF_ST : ∀ i ∈ F, (isS i ∧ (outDart r a k i).snd = x) ∨
-              (isT i ∧ (outDart r a k (i + 1)).snd = x) := by
-            intro i hi
-            rcases hmem_cls i hi with ⟨hQi, hxi⟩ | ⟨hWi, hxi⟩ | hS | hT
-            · exact False.elim (hno_QS i j0 hQi hj0S (hxi.trans hj0x.symm))
-            · exact False.elim (hno_WS i j0 hWi hj0S (hxi.trans hj0x.symm))
-            · exact Or.inl hS
-            · exact Or.inr hT
-          obtain ⟨d6, d3, h6fst, h3fst, h6sz, h3sz, _⟩ := hS_dart6 j0 hj0S
-          have hdeg_le4 : Nat.card (G.neighborSet x) ≤ 4 :=
-            no_deg5_with_six r hf hk x d6 (h6fst.trans hj0x) h6sz
-          have hdeg_ge3 : 3 ≤ Nat.card (G.neighborSet x) := hmin x
-          have hdeg34 : Nat.card (G.neighborSet x) = 3 ∨ Nat.card (G.neighborSet x) = 4 := by omega
-          rcases hdeg34 with hdx3 | hdx4
-          · -- `deg x = 3`: `curvature r x ≥ 1/6` and `|F| ≤ 6`!
-            have hc : (1 / 6 : ℚ) ≤ curvature r x := by
-              rw [← hj0x]
-              exact six_apex_deg3_curv hr hmin hf hk hka hk42 j0 hj0S.1 hj0S.2 (by rw [hj0x]; exact hdx3)
-            let FS := F.filter (fun i => isS i)
-            let FT := F.filter (fun i => isT i)
-            have hFS_le : FS.card ≤ 3 := by
-              have hcard_x : (Finset.univ.filter (fun d : G.Dart => d.fst = x)).card = 3 := by
-                rw [card_darts_fst, hdx3]
-              rw [← hcard_x]
-              have hinj : Set.InjOn (fun i : ZMod k => (outDart r a k i).symm) (FS : Set (ZMod k)) := by
-                intro i1 _ i2 _ heq
-                have := congrArg (fun d : G.Dart => d.snd) heq
-                change (outDart r a k i1).fst = (outDart r a k i2).fst at this
-                rw [outDart_fst hr, outDart_fst hr] at this
-                exact hv_inj this
-              rw [← Finset.card_image_of_injOn hinj]
-              apply Finset.card_le_card
-              intro d hd
-              simp only [Finset.mem_image] at hd
-              obtain ⟨i, hi, rfl⟩ := hd
-              have hiF := (Finset.mem_filter.mp hi).1
-              have hiS := (Finset.mem_filter.mp hi).2
-              rcases hF_ST i hiF with ⟨_, hix⟩ | ⟨hTi, _⟩
-              · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hix⟩
-              · exact False.elim (by have := hiS.1; have := hTi.1; omega)
-            have hFT_le : FT.card ≤ 3 := by
-              have hcard_x : (Finset.univ.filter (fun d : G.Dart => d.fst = x)).card = 3 := by
-                rw [card_darts_fst, hdx3]
-              rw [← hcard_x]
-              have hinj : Set.InjOn (fun i : ZMod k => (outDart r a k (i + 1)).symm) (FT : Set (ZMod k)) := by
-                intro i1 _ i2 _ heq
-                have := congrArg (fun d : G.Dart => d.snd) heq
-                change (outDart r a k (i1 + 1)).fst = (outDart r a k (i2 + 1)).fst at this
-                rw [outDart_fst hr, outDart_fst hr] at this
-                have := hv_inj this
-                linear_combination this
-              rw [← Finset.card_image_of_injOn hinj]
-              apply Finset.card_le_card
-              intro d hd
-              simp only [Finset.mem_image] at hd
-              obtain ⟨i, hi, rfl⟩ := hd
-              have hiF := (Finset.mem_filter.mp hi).1
-              have hiT := (Finset.mem_filter.mp hi).2
-              rcases hF_ST i hiF with ⟨hSi, _⟩ | ⟨_, hix⟩
-              · exact False.elim (by have := hSi.1; have := hiT.1; omega)
-              · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hix⟩
-            have hFsub : F ⊆ FS ∪ FT := by
-              intro i hi
-              rw [Finset.mem_union]
-              rcases hF_ST i hi with ⟨hSi, _⟩ | ⟨hTi, _⟩
-              · left; exact Finset.mem_filter.mpr ⟨hi, hSi⟩
-              · right; exact Finset.mem_filter.mpr ⟨hi, hTi⟩
-            have hcard6 : F.card ≤ 6 := by
-              calc F.card ≤ (FS ∪ FT).card := Finset.card_le_card hFsub
-                _ ≤ FS.card + FT.card := Finset.card_union_le FS FT
-                _ ≤ 6 := by omega
-            have hcardq : (F.card : ℚ) ≤ 6 := by exact_mod_cast hcard6
-            linarith
-          · -- `deg x = 4`: unique 6-gon dart `d6`, at most 3 elements (`S_+`, `T`, `S_-`), and if all 3 present then `(3,3,3,6)`!
-            have hdx4' : Nat.card (G.neighborSet d6.fst) = 4 := by rw [h6fst, hj0x]; exact hdx4
-            obtain ⟨hper, _, hcurv⟩ := curvature_eq_deg4 r hr d6 hdx4'
-            rw [h6fst, hj0x, h6sz] at hcurv
-            have ⟨_, _, hfilt⟩ := darts_fst_eq_cycle_image r hr d6
-            rw [hdx4'] at hfilt
-            have hd3_in : d3 ∈ Finset.univ.filter (fun e : G.Dart => e.fst = d6.fst) :=
-              Finset.mem_filter.mpr ⟨Finset.mem_univ d3, h3fst.trans h6fst.symm⟩
-            rw [hfilt] at hd3_in
-            simp only [Finset.mem_image, Finset.mem_range] at hd3_in
-            obtain ⟨td3, htd3, hd3eq⟩ := hd3_in
-            have hhas3 : faceSize r (r d6) = 3 ∨ faceSize r (r (r d6)) = 3 ∨
-                faceSize r (r (r (r d6))) = 3 := by
-              interval_cases td3
-              · exfalso; simp only [Function.iterate_zero, id_eq] at hd3eq; rw [← hd3eq, h6sz] at h3sz; omega
-              · left; simp only [Function.iterate_one] at hd3eq; rwa [hd3eq]
-              · right; left; simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq] at hd3eq; rwa [hd3eq]
-              · right; right; simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq] at hd3eq; rwa [hd3eq]
-            have hpos4 : (0 : ℚ) < -1 + 1 / 6 + (faceSize r (r d6) : ℚ)⁻¹ +
-                (faceSize r (r (r d6)) : ℚ)⁻¹ + (faceSize r (r (r (r d6))) : ℚ)⁻¹ := by
-              have := hk x; norm_num at hcurv; linarith
-            obtain ⟨hf1_5, hf2_5, hf3_5, hc30⟩ := deg4_six_arith (hf _) (hf _) (hf _) hhas3 hpos4
-            have hc30' : (1 / 30 : ℚ) ≤ curvature r x := by norm_num at hcurv; linarith
-            have hd6_uniq : ∀ e : G.Dart, e.fst = x → faceSize r e = 6 → e = d6 := by
-              intro e hef hes
-              have hmem : e ∈ Finset.univ.filter (fun y : G.Dart => y.fst = d6.fst) :=
-                Finset.mem_filter.mpr ⟨Finset.mem_univ e, hef.trans (h6fst.trans hj0x).symm⟩
-              rw [hfilt] at hmem
-              simp only [Finset.mem_image, Finset.mem_range] at hmem
-              obtain ⟨t, ht, rfl⟩ := hmem
-              interval_cases t
-              · rfl
-              · exfalso; simp only [Function.iterate_one] at hes; omega
-              · exfalso; simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq] at hes; omega
-              · exfalso; simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq] at hes; omega
-            let F1 := F.filter (fun i => isS i ∧ sideSize r a k (i - 1) = 6)
-            let F2 := F.filter (fun i => isS i ∧ sideSize r a k i = 6)
-            let F3 := F.filter (fun i => isT i)
-            have hF1_eq : ∀ i ∈ F1, (outDart r a k i).symm = d6 ∧ faceSize r (r d6) = 3 := by
-              intro i hi
-              have hiF := (Finset.mem_filter.mp hi).1
-              have ⟨hiS, hprev6⟩ := (Finset.mem_filter.mp hi).2
-              have hix : (outDart r a k i).snd = x := by
-                rcases hF_ST i hiF with ⟨_, h⟩ | ⟨hT, _⟩
-                · exact h
-                · exact False.elim (by have := hiS.1; have := hT.1; omega)
-              obtain ⟨_, _, _, _, _, _, h6c⟩ := hS_dart6 i hiS
-              have hs_o6 : faceSize r (outDart r a k i).symm = 6 := by
-                rw [faceSize_outDart_symm hr hmin hf hk hka hk42 i, hprev6]
-              have hd6_i : (outDart r a k i).symm = d6 := hd6_uniq _ hix hs_o6
-              have hi3 : sideSize r a k i = 3 := by
-                obtain ⟨_, _, hcases⟩ := vertF_deg3_spec hr hf hk hka hk42 i hiS.1
-                rcases hcases with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ <;> omega
-              refine ⟨hd6_i, ?_⟩
-              rw [← hd6_i, faceSize_r_of_symm, SimpleGraph.Dart.symm_symm, faceSize_outDart hka i, hi3]
-            have hF2_eq : ∀ i ∈ F2, (outDart r a k i).symm = r (r (r d6)) ∧ faceSize r (r (r (r d6))) = 3 := by
-              intro i hi
-              have hiF := (Finset.mem_filter.mp hi).1
-              have ⟨hiS, hcurr6⟩ := (Finset.mem_filter.mp hi).2
-              have hix : (outDart r a k i).snd = x := by
-                rcases hF_ST i hiF with ⟨_, h⟩ | ⟨hT, _⟩
-                · exact h
-                · exact False.elim (by have := hiS.1; have := hT.1; omega)
-              have hs_r6 : faceSize r (r (outDart r a k i).symm) = 6 := by
-                rw [faceSize_r_of_symm, SimpleGraph.Dart.symm_symm, faceSize_outDart hka i, hcurr6]
-              have hr_d6 : r (outDart r a k i).symm = d6 :=
-                hd6_uniq _ ((r_fst r hr _).trans hix) hs_r6
-              have hd_eq : (outDart r a k i).symm = r (r (r d6)) :=
-                r.injective (hr_d6.trans hper.symm)
-              have hprev3 : sideSize r a k (i - 1) = 3 := by
-                obtain ⟨_, _, hcases⟩ := vertF_deg3_spec hr hf hk hka hk42 i hiS.1
-                rcases hcases with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ <;> omega
-              refine ⟨hd_eq, ?_⟩
-              rw [← hd_eq, faceSize_outDart_symm hr hmin hf hk hka hk42 i, hprev3]
-            have hF3_eq : ∀ i ∈ F3, (outDart r a k i).symm = r (r d6) ∧ faceSize r (r (r d6)) = 3 := by
-              intro i hi
-              have hiF := (Finset.mem_filter.mp hi).1
-              have hiT := (Finset.mem_filter.mp hi).2
-              have hix1 : (outDart r a k (i + 1)).snd = x := by
-                rcases hF_ST i hiF with ⟨hS, _⟩ | ⟨_, h⟩
-                · exact False.elim (by have := hS.1; have := hiT.1; omega)
-                · exact h
-              obtain ⟨_, hsnd_eq, hr_eq, hsz1, _, hsz3⟩ := hT_to_S i hiT
-              have hr_d6 : r (outDart r a k (i + 1)).symm = d6 :=
-                hd6_uniq _ ((r_fst r hr _).trans hix1) hsz3
-              have hd1 : (outDart r a k (i + 1)).symm = r (r (r d6)) :=
-                r.injective (hr_d6.trans hper.symm)
-              have hd0 : (outDart r a k i).symm = r (r d6) :=
-                r.injective (hr_eq.trans hd1)
-              exact ⟨hd0, by rw [← hd0, hsz1]⟩
-            have hF1_le1 : F1.card ≤ 1 := by
-              rw [Finset.card_le_one]
-              intro i1 hi1 i2 hi2
-              have h1 := (hF1_eq i1 hi1).1.trans (hF1_eq i2 hi2).1.symm
-              have := congrArg (fun d : G.Dart => d.snd) h1
-              change (outDart r a k i1).fst = (outDart r a k i2).fst at this
-              rw [outDart_fst hr, outDart_fst hr] at this
-              exact hv_inj this
-            have hF2_le1 : F2.card ≤ 1 := by
-              rw [Finset.card_le_one]
-              intro i1 hi1 i2 hi2
-              have h1 := (hF2_eq i1 hi1).1.trans (hF2_eq i2 hi2).1.symm
-              have := congrArg (fun d : G.Dart => d.snd) h1
-              change (outDart r a k i1).fst = (outDart r a k i2).fst at this
-              rw [outDart_fst hr, outDart_fst hr] at this
-              exact hv_inj this
-            have hF3_le1 : F3.card ≤ 1 := by
-              rw [Finset.card_le_one]
-              intro i1 hi1 i2 hi2
-              have h1 := (hF3_eq i1 hi1).1.trans (hF3_eq i2 hi2).1.symm
-              have := congrArg (fun d : G.Dart => d.snd) h1
-              change (outDart r a k i1).fst = (outDart r a k i2).fst at this
-              rw [outDart_fst hr, outDart_fst hr] at this
-              exact hv_inj this
-            have hFsub : F ⊆ F1 ∪ F2 ∪ F3 := by
-              intro i hi
-              simp only [Finset.mem_union]
-              rcases hF_ST i hi with ⟨hSi, _⟩ | ⟨hTi, _⟩
-              · rcases hSi.2 with hprev | hcurr
-                · left; left; exact Finset.mem_filter.mpr ⟨hi, hSi, hprev⟩
-                · left; right; exact Finset.mem_filter.mpr ⟨hi, hSi, hcurr⟩
-              · right; exact Finset.mem_filter.mpr ⟨hi, hTi⟩
-            have hcard3 : F.card ≤ 3 := by
-              calc F.card ≤ (F1 ∪ F2 ∪ F3).card := Finset.card_le_card hFsub
-                _ ≤ (F1 ∪ F2).card + F3.card := Finset.card_union_le _ _
-                _ ≤ F1.card + F2.card + F3.card := by have := Finset.card_union_le F1 F2; omega
-                _ ≤ 3 := by omega
-            by_cases hle2 : F.card ≤ 2
-            · have hcardq : (F.card : ℚ) ≤ 2 := by exact_mod_cast hle2
-              linarith
-            · have heq3 : F.card = 3 := by omega
-              have h1pos : 0 < F1.card := by
-                have h1 := Finset.card_le_card hFsub
-                have h2 := Finset.card_union_le (F1 ∪ F2) F3
-                have h3 := Finset.card_union_le F1 F2
-                omega
-              have h2pos : 0 < F2.card := by
-                have h1 := Finset.card_le_card hFsub
-                have h2 := Finset.card_union_le (F1 ∪ F2) F3
-                have h3 := Finset.card_union_le F1 F2
-                omega
-              have h3pos : 0 < F3.card := by
-                have h1 := Finset.card_le_card hFsub
-                have h2 := Finset.card_union_le (F1 ∪ F2) F3
-                have h3 := Finset.card_union_le F1 F2
-                omega
-              obtain ⟨i1, hi1⟩ := Finset.card_pos.mp h1pos
-              obtain ⟨i2, hi2⟩ := Finset.card_pos.mp h2pos
-              obtain ⟨i3, hi3⟩ := Finset.card_pos.mp h3pos
-              rw [(hF1_eq i1 hi1).2, (hF3_eq i3 hi3).2, (hF2_eq i2 hi2).2] at hcurv
-              rw [heq3, hcurv]
-              norm_num
-        · -- `i0` is Class T: reduce to Class S via `j0 = i0 + 1`!
-          obtain ⟨j0, hj0S, hj0x⟩ : ∃ j0 : ZMod k, isS j0 ∧ (outDart r a k j0).snd = x :=
-            ⟨i0 + 1, (hT_to_S i0 hST0.1).1, hST0.2⟩
-          have hF_ST : ∀ i ∈ F, (isS i ∧ (outDart r a k i).snd = x) ∨
-              (isT i ∧ (outDart r a k (i + 1)).snd = x) := by
-            intro i hi
-            rcases hmem_cls i hi with ⟨hQi, hxi⟩ | ⟨hWi, hxi⟩ | hS | hT
-            · exact False.elim (hno_QS i j0 hQi hj0S (hxi.trans hj0x.symm))
-            · exact False.elim (hno_WS i j0 hWi hj0S (hxi.trans hj0x.symm))
-            · exact Or.inl hS
-            · exact Or.inr hT
-          obtain ⟨d6, d3, h6fst, h3fst, h6sz, h3sz, _⟩ := hS_dart6 j0 hj0S
-          have hdeg_le4 : Nat.card (G.neighborSet x) ≤ 4 :=
-            no_deg5_with_six r hf hk x d6 (h6fst.trans hj0x) h6sz
-          have hdeg_ge3 : 3 ≤ Nat.card (G.neighborSet x) := hmin x
-          have hdeg34 : Nat.card (G.neighborSet x) = 3 ∨ Nat.card (G.neighborSet x) = 4 := by omega
-          rcases hdeg34 with hdx3 | hdx4
-          · have hc : (1 / 6 : ℚ) ≤ curvature r x := by
-              rw [← hj0x]
-              exact six_apex_deg3_curv hr hmin hf hk hka hk42 j0 hj0S.1 hj0S.2 (by rw [hj0x]; exact hdx3)
-            let FS := F.filter (fun i => isS i)
-            let FT := F.filter (fun i => isT i)
-            have hFS_le : FS.card ≤ 3 := by
-              have hcard_x : (Finset.univ.filter (fun d : G.Dart => d.fst = x)).card = 3 := by
-                rw [card_darts_fst, hdx3]
-              rw [← hcard_x]
-              have hinj : Set.InjOn (fun i : ZMod k => (outDart r a k i).symm) (FS : Set (ZMod k)) := by
-                intro i1 _ i2 _ heq
-                have := congrArg (fun d : G.Dart => d.snd) heq
-                change (outDart r a k i1).fst = (outDart r a k i2).fst at this
-                rw [outDart_fst hr, outDart_fst hr] at this
-                exact hv_inj this
-              rw [← Finset.card_image_of_injOn hinj]
-              apply Finset.card_le_card
-              intro d hd
-              simp only [Finset.mem_image] at hd
-              obtain ⟨i, hi, rfl⟩ := hd
-              have hiF := (Finset.mem_filter.mp hi).1
-              have hiS := (Finset.mem_filter.mp hi).2
-              rcases hF_ST i hiF with ⟨_, hix⟩ | ⟨hTi, _⟩
-              · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hix⟩
-              · exact False.elim (by have := hiS.1; have := hTi.1; omega)
-            have hFT_le : FT.card ≤ 3 := by
-              have hcard_x : (Finset.univ.filter (fun d : G.Dart => d.fst = x)).card = 3 := by
-                rw [card_darts_fst, hdx3]
-              rw [← hcard_x]
-              have hinj : Set.InjOn (fun i : ZMod k => (outDart r a k (i + 1)).symm) (FT : Set (ZMod k)) := by
-                intro i1 _ i2 _ heq
-                have := congrArg (fun d : G.Dart => d.snd) heq
-                change (outDart r a k (i1 + 1)).fst = (outDart r a k (i2 + 1)).fst at this
-                rw [outDart_fst hr, outDart_fst hr] at this
-                have := hv_inj this
-                linear_combination this
-              rw [← Finset.card_image_of_injOn hinj]
-              apply Finset.card_le_card
-              intro d hd
-              simp only [Finset.mem_image] at hd
-              obtain ⟨i, hi, rfl⟩ := hd
-              have hiF := (Finset.mem_filter.mp hi).1
-              have hiT := (Finset.mem_filter.mp hi).2
-              rcases hF_ST i hiF with ⟨hSi, _⟩ | ⟨_, hix⟩
-              · exact False.elim (by have := hSi.1; have := hiT.1; omega)
-              · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hix⟩
-            have hFsub : F ⊆ FS ∪ FT := by
-              intro i hi
-              rw [Finset.mem_union]
-              rcases hF_ST i hi with ⟨hSi, _⟩ | ⟨hTi, _⟩
-              · left; exact Finset.mem_filter.mpr ⟨hi, hSi⟩
-              · right; exact Finset.mem_filter.mpr ⟨hi, hTi⟩
-            have hcard6 : F.card ≤ 6 := by
-              calc F.card ≤ (FS ∪ FT).card := Finset.card_le_card hFsub
-                _ ≤ FS.card + FT.card := Finset.card_union_le FS FT
-                _ ≤ 6 := by omega
-            have hcardq : (F.card : ℚ) ≤ 6 := by exact_mod_cast hcard6
-            linarith
-          · have hdx4' : Nat.card (G.neighborSet d6.fst) = 4 := by rw [h6fst, hj0x]; exact hdx4
-            obtain ⟨hper, _, hcurv⟩ := curvature_eq_deg4 r hr d6 hdx4'
-            rw [h6fst, hj0x, h6sz] at hcurv
-            have ⟨_, _, hfilt⟩ := darts_fst_eq_cycle_image r hr d6
-            rw [hdx4'] at hfilt
-            have hd3_in : d3 ∈ Finset.univ.filter (fun e : G.Dart => e.fst = d6.fst) :=
-              Finset.mem_filter.mpr ⟨Finset.mem_univ d3, h3fst.trans h6fst.symm⟩
-            rw [hfilt] at hd3_in
-            simp only [Finset.mem_image, Finset.mem_range] at hd3_in
-            obtain ⟨td3, htd3, hd3eq⟩ := hd3_in
-            have hhas3 : faceSize r (r d6) = 3 ∨ faceSize r (r (r d6)) = 3 ∨
-                faceSize r (r (r (r d6))) = 3 := by
-              interval_cases td3
-              · exfalso; simp only [Function.iterate_zero, id_eq] at hd3eq; rw [← hd3eq, h6sz] at h3sz; omega
-              · left; simp only [Function.iterate_one] at hd3eq; rwa [hd3eq]
-              · right; left; simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq] at hd3eq; rwa [hd3eq]
-              · right; right; simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq] at hd3eq; rwa [hd3eq]
-            have hpos4 : (0 : ℚ) < -1 + 1 / 6 + (faceSize r (r d6) : ℚ)⁻¹ +
-                (faceSize r (r (r d6)) : ℚ)⁻¹ + (faceSize r (r (r (r d6))) : ℚ)⁻¹ := by
-              have := hk x; norm_num at hcurv; linarith
-            obtain ⟨hf1_5, hf2_5, hf3_5, hc30⟩ := deg4_six_arith (hf _) (hf _) (hf _) hhas3 hpos4
-            have hc30' : (1 / 30 : ℚ) ≤ curvature r x := by norm_num at hcurv; linarith
-            have hd6_uniq : ∀ e : G.Dart, e.fst = x → faceSize r e = 6 → e = d6 := by
-              intro e hef hes
-              have hmem : e ∈ Finset.univ.filter (fun y : G.Dart => y.fst = d6.fst) :=
-                Finset.mem_filter.mpr ⟨Finset.mem_univ e, hef.trans (h6fst.trans hj0x).symm⟩
-              rw [hfilt] at hmem
-              simp only [Finset.mem_image, Finset.mem_range] at hmem
-              obtain ⟨t, ht, rfl⟩ := hmem
-              interval_cases t
-              · rfl
-              · exfalso; simp only [Function.iterate_one] at hes; omega
-              · exfalso; simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq] at hes; omega
-              · exfalso; simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq] at hes; omega
-            let F1 := F.filter (fun i => isS i ∧ sideSize r a k (i - 1) = 6)
-            let F2 := F.filter (fun i => isS i ∧ sideSize r a k i = 6)
-            let F3 := F.filter (fun i => isT i)
-            have hF1_eq : ∀ i ∈ F1, (outDart r a k i).symm = d6 ∧ faceSize r (r d6) = 3 := by
-              intro i hi
-              have hiF := (Finset.mem_filter.mp hi).1
-              have ⟨hiS, hprev6⟩ := (Finset.mem_filter.mp hi).2
-              have hix : (outDart r a k i).snd = x := by
-                rcases hF_ST i hiF with ⟨_, h⟩ | ⟨hT, _⟩
-                · exact h
-                · exact False.elim (by have := hiS.1; have := hT.1; omega)
-              have hs_o6 : faceSize r (outDart r a k i).symm = 6 := by
-                rw [faceSize_outDart_symm hr hmin hf hk hka hk42 i, hprev6]
-              have hd6_i : (outDart r a k i).symm = d6 := hd6_uniq _ hix hs_o6
-              have hi3 : sideSize r a k i = 3 := by
-                obtain ⟨_, _, hcases⟩ := vertF_deg3_spec hr hf hk hka hk42 i hiS.1
-                rcases hcases with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ <;> omega
-              refine ⟨hd6_i, ?_⟩
-              rw [← hd6_i, faceSize_r_of_symm, SimpleGraph.Dart.symm_symm, faceSize_outDart hka i, hi3]
-            have hF2_eq : ∀ i ∈ F2, (outDart r a k i).symm = r (r (r d6)) ∧ faceSize r (r (r (r d6))) = 3 := by
-              intro i hi
-              have hiF := (Finset.mem_filter.mp hi).1
-              have ⟨hiS, hcurr6⟩ := (Finset.mem_filter.mp hi).2
-              have hix : (outDart r a k i).snd = x := by
-                rcases hF_ST i hiF with ⟨_, h⟩ | ⟨hT, _⟩
-                · exact h
-                · exact False.elim (by have := hiS.1; have := hT.1; omega)
-              have hs_r6 : faceSize r (r (outDart r a k i).symm) = 6 := by
-                rw [faceSize_r_of_symm, SimpleGraph.Dart.symm_symm, faceSize_outDart hka i, hcurr6]
-              have hr_d6 : r (outDart r a k i).symm = d6 :=
-                hd6_uniq _ ((r_fst r hr _).trans hix) hs_r6
-              have hd_eq : (outDart r a k i).symm = r (r (r d6)) :=
-                r.injective (hr_d6.trans hper.symm)
-              have hprev3 : sideSize r a k (i - 1) = 3 := by
-                obtain ⟨_, _, hcases⟩ := vertF_deg3_spec hr hf hk hka hk42 i hiS.1
-                rcases hcases with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ <;> omega
-              refine ⟨hd_eq, ?_⟩
-              rw [← hd_eq, faceSize_outDart_symm hr hmin hf hk hka hk42 i, hprev3]
-            have hF3_eq : ∀ i ∈ F3, (outDart r a k i).symm = r (r d6) ∧ faceSize r (r (r d6)) = 3 := by
-              intro i hi
-              have hiF := (Finset.mem_filter.mp hi).1
-              have hiT := (Finset.mem_filter.mp hi).2
-              have hix1 : (outDart r a k (i + 1)).snd = x := by
-                rcases hF_ST i hiF with ⟨hS, _⟩ | ⟨_, h⟩
-                · exact False.elim (by have := hS.1; have := hiT.1; omega)
-                · exact h
-              obtain ⟨_, hsnd_eq, hr_eq, hsz1, _, hsz3⟩ := hT_to_S i hiT
-              have hr_d6 : r (outDart r a k (i + 1)).symm = d6 :=
-                hd6_uniq _ ((r_fst r hr _).trans hix1) hsz3
-              have hd1 : (outDart r a k (i + 1)).symm = r (r (r d6)) :=
-                r.injective (hr_d6.trans hper.symm)
-              have hd0 : (outDart r a k i).symm = r (r d6) :=
-                r.injective (hr_eq.trans hd1)
-              exact ⟨hd0, by rw [← hd0, hsz1]⟩
-            have hF1_le1 : F1.card ≤ 1 := by
-              rw [Finset.card_le_one]
-              intro i1 hi1 i2 hi2
-              have h1 := (hF1_eq i1 hi1).1.trans (hF1_eq i2 hi2).1.symm
-              have := congrArg (fun d : G.Dart => d.snd) h1
-              change (outDart r a k i1).fst = (outDart r a k i2).fst at this
-              rw [outDart_fst hr, outDart_fst hr] at this
-              exact hv_inj this
-            have hF2_le1 : F2.card ≤ 1 := by
-              rw [Finset.card_le_one]
-              intro i1 hi1 i2 hi2
-              have h1 := (hF2_eq i1 hi1).1.trans (hF2_eq i2 hi2).1.symm
-              have := congrArg (fun d : G.Dart => d.snd) h1
-              change (outDart r a k i1).fst = (outDart r a k i2).fst at this
-              rw [outDart_fst hr, outDart_fst hr] at this
-              exact hv_inj this
-            have hF3_le1 : F3.card ≤ 1 := by
-              rw [Finset.card_le_one]
-              intro i1 hi1 i2 hi2
-              have h1 := (hF3_eq i1 hi1).1.trans (hF3_eq i2 hi2).1.symm
-              have := congrArg (fun d : G.Dart => d.snd) h1
-              change (outDart r a k i1).fst = (outDart r a k i2).fst at this
-              rw [outDart_fst hr, outDart_fst hr] at this
-              exact hv_inj this
-            have hFsub : F ⊆ F1 ∪ F2 ∪ F3 := by
-              intro i hi
-              simp only [Finset.mem_union]
-              rcases hF_ST i hi with ⟨hSi, _⟩ | ⟨hTi, _⟩
-              · rcases hSi.2 with hprev | hcurr
-                · left; left; exact Finset.mem_filter.mpr ⟨hi, hSi, hprev⟩
-                · left; right; exact Finset.mem_filter.mpr ⟨hi, hSi, hcurr⟩
-              · right; exact Finset.mem_filter.mpr ⟨hi, hTi⟩
-            have hcard3 : F.card ≤ 3 := by
-              calc F.card ≤ (F1 ∪ F2 ∪ F3).card := Finset.card_le_card hFsub
-                _ ≤ (F1 ∪ F2).card + F3.card := Finset.card_union_le _ _
-                _ ≤ F1.card + F2.card + F3.card := by have := Finset.card_union_le F1 F2; omega
-                _ ≤ 3 := by omega
-            by_cases hle2 : F.card ≤ 2
-            · have hcardq : (F.card : ℚ) ≤ 2 := by exact_mod_cast hle2
-              linarith
-            · have heq3 : F.card = 3 := by omega
-              have h1pos : 0 < F1.card := by
-                have h1 := Finset.card_le_card hFsub
-                have h2 := Finset.card_union_le (F1 ∪ F2) F3
-                have h3 := Finset.card_union_le F1 F2
-                omega
-              have h2pos : 0 < F2.card := by
-                have h1 := Finset.card_le_card hFsub
-                have h2 := Finset.card_union_le (F1 ∪ F2) F3
-                have h3 := Finset.card_union_le F1 F2
-                omega
-              have h3pos : 0 < F3.card := by
-                have h1 := Finset.card_le_card hFsub
-                have h2 := Finset.card_union_le (F1 ∪ F2) F3
-                have h3 := Finset.card_union_le F1 F2
-                omega
-              obtain ⟨i1, hi1⟩ := Finset.card_pos.mp h1pos
-              obtain ⟨i2, hi2⟩ := Finset.card_pos.mp h2pos
-              obtain ⟨i3, hi3⟩ := Finset.card_pos.mp h3pos
-              rw [(hF1_eq i1 hi1).2, (hF3_eq i3 hi3).2, (hF2_eq i2 hi2).2] at hcurv
-              rw [heq3, hcurv]
-              norm_num
-  -- Sum `hcharge` over all `x : Fin n`
-  have hsum_lhs : ∑ x : Fin n,
-      ((Finset.univ.filter (fun i : ZMod k => tgt i = x)).card : ℚ) * (1 / 60) = (k : ℚ) / 60 := by
-    rw [← Finset.sum_mul]
-    have hcard_sum : ∑ x : Fin n, (Finset.univ.filter (fun i : ZMod k => tgt i = x)).card = k := by
-      have h1 := Finset.card_eq_sum_card_fiberwise (f := tgt) (s := (Finset.univ : Finset (ZMod k)))
-        (t := (Finset.univ : Finset (Fin n))) (fun i _ => Finset.mem_univ _)
-      rw [Finset.card_univ, ZMod.card] at h1
-      exact h1.symm
-    have hq : (∑ x : Fin n, ((Finset.univ.filter (fun i : ZMod k => tgt i = x)).card : ℚ)) = (k : ℚ) := by
-      exact_mod_cast hcard_sum
-    rw [hq]; ring
-  have hsum_rhs : ∑ x : Fin n,
-      (if x ∈ Set.range v then curvature r x - (k : ℚ)⁻¹ else curvature r x) = 1 := by
-    have hsplit : ∀ x : Fin n,
-        (if x ∈ Set.range v then curvature r x - (k : ℚ)⁻¹ else curvature r x) =
-        curvature r x - (if x ∈ Set.range v then (k : ℚ)⁻¹ else 0) := by
-      intro x; split_ifs <;> ring
-    simp_rw [hsplit]
-    rw [Finset.sum_sub_distrib, gaussBonnet G r he]
-    have hV0_eq : Finset.univ.filter (fun x : Fin n => x ∈ Set.range v) = Finset.univ.image v := by
-      ext x; simp
-    have hind_sum : ∑ x : Fin n, (if x ∈ Set.range v then (k : ℚ)⁻¹ else 0) = 1 := by
-      rw [← Finset.sum_filter, hV0_eq, Finset.sum_const,
-        Finset.card_image_of_injective _ hv_inj, Finset.card_univ, ZMod.card, nsmul_eq_mul]
-      have hkpos : (k : ℚ) ≠ 0 := by exact_mod_cast (show k ≠ 0 by omega)
-      field_simp [hkpos]
-    rw [hind_sum]; norm_num
-  have hle := Finset.sum_le_sum (fun x (_ : x ∈ (Finset.univ : Finset (Fin n))) => hcharge x)
-  rw [hsum_lhs, hsum_rhs] at hle
-  have hkq : (61 : ℚ) ≤ k := by exact_mod_cast hk61
+      · exact absurd ht_eq.symm hes_ne_dw
+      · simpa using ht_eq.symm
+      · exfalso; apply hes_ne_inv
+        have hinv := perm_inv_eq_iterate r dw
+        rw [rot_minimalPeriod_eq_deg r hr dw, hdw_deg3] at hinv
+        simpa [hinv] using ht_eq.symm
+    -- Now the 3-face forces a vertex in Fa ∩ Fb!
+    rcases he_sides with ⟨he3, _⟩ | ⟨_, hes3⟩
+    · have hpe : p e = (p⁻¹ dw).symm := by
+        change r e.symm = _; rw [hes_eq, faceSuccessor_inv_eq]
+        have hinv := perm_inv_eq_iterate r dw
+        rw [rot_minimalPeriod_eq_deg r hr dw, hdw_deg3] at hinv
+        simpa [Function.iterate_succ_apply'] using hinv.symm
+      have hp3 : (p^[3]) e = e := by
+        have hm := faceSize_eq_minimalPeriod r e; rw [he3] at hm; rw [hm]; exact Function.iterate_minimalPeriod
+      have hpp : p (p e) = d.symm := by
+        have h1 : p d.symm = e := by simp [p, e]
+        apply p.injective; rw [h1]; exact hp3
+      have hv_eq : (p⁻¹ dw).fst = (p d).fst := by
+        have h1 : (p (p e)).fst = (p e).snd := faceSuccessor_fst r hr (p e)
+        rw [hpp] at h1
+        have h2 : (p e).snd = (p⁻¹ dw).fst := by rw [hpe]; rfl
+        rw [h2] at h1
+        rw [faceSuccessor_fst r hr d]
+        exact h1.symm
+      have hin1 : (p d).fst ∈ Fa := Finset.mem_image.mpr
+        ⟨p d, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hd.trans (Equiv.Perm.SameCycle.rfl.apply_right)⟩, rfl⟩
+      have hin2 : (p⁻¹ dw).fst ∈ Fb := Finset.mem_image.mpr
+        ⟨p⁻¹ dw, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hdw.trans (perm_sameCycle_inv p _)⟩, rfl⟩
+      rw [hv_eq] at hin2
+      exact Finset.disjoint_left.mp hdisj hin1 hin2
+    · have hpes : p e.symm = (p⁻¹ d).symm := by
+        change r e.symm.symm = _; rw [SimpleGraph.Dart.symm_symm, faceSuccessor_inv_eq]
+        have hinv := perm_inv_eq_iterate r d
+        rw [rot_minimalPeriod_eq_deg r hr d, hd3] at hinv
+        simpa [e, Function.iterate_succ_apply'] using hinv.symm
+      have hp3 : (p^[3]) e.symm = e.symm := by
+        have hm := faceSize_eq_minimalPeriod r e.symm; rw [hes3] at hm; rw [hm]; exact Function.iterate_minimalPeriod
+      have hpp : p (p e.symm) = dw.symm := by
+        have h1 : p dw.symm = e.symm := by simp [p, hes_eq]
+        apply p.injective; rw [h1]; exact hp3
+      have hv_eq : (p⁻¹ d).fst = (p dw).fst := by
+        have h1 : (p (p e.symm)).fst = (p e.symm).snd := faceSuccessor_fst r hr (p e.symm)
+        rw [hpp] at h1
+        have h2 : (p e.symm).snd = (p⁻¹ d).fst := by rw [hpes]; rfl
+        rw [h2] at h1
+        rw [faceSuccessor_fst r hr dw]
+        exact h1.symm
+      have hin1 : (p⁻¹ d).fst ∈ Fa := Finset.mem_image.mpr
+        ⟨p⁻¹ d, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hd.trans (perm_sameCycle_inv p _)⟩, rfl⟩
+      have hin2 : (p dw).fst ∈ Fb := Finset.mem_image.mpr
+        ⟨p dw, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hdw.trans (Equiv.Perm.SameCycle.rfl.apply_right)⟩, rfl⟩
+      rw [hv_eq] at hin1
+      exact Finset.disjoint_left.mp hdisj hin1 hin2
+  -- Therefore every d on Fa is either [4,4,k] or [3,3,3,k]!
+  have h2types_a : ∀ d : G.Dart, p.SameCycle a d →
+      (Nat.card (G.neighborSet d.fst) = 3 ∧ faceSize r (r d) = 4 ∧ faceSize r (r (r d)) = 4) ∨
+      (Nat.card (G.neighborSet d.fst) = 4 ∧ faceSize r (r d) = 3 ∧ faceSize r (r (r d)) = 3 ∧
+        faceSize r (r (r (r d))) = 3) := by
+    intro d hd
+    rcases htype_a d hd with ⟨h3, h36 | h63 | h44⟩ | h4
+    · exact absurd ⟨h3, Or.inl h36⟩ (hno36 d hd)
+    · exact absurd ⟨h3, Or.inr h63⟩ (hno36 d hd)
+    · exact Or.inl ⟨h3, h44.1, h44.2⟩
+    · exact Or.inr h4
+  -- Adjacent vertices on Fa have the same type (because d.symm = r⁻¹ (p d) has size 4 iff d is [4,4,k])!
+  have hsame_next : ∀ d : G.Dart, p.SameCycle a d →
+      (Nat.card (G.neighborSet d.fst) = 3 ↔ Nat.card (G.neighborSet (p d).fst) = 3) := by
+    intro d hd
+    have hpd := hd.trans (Equiv.Perm.SameCycle.rfl.apply_right)
+    have hds_size : faceSize r d.symm = faceSize r (r d) := (faceSize_rot_eq_symm r d).symm
+    have hds_inv : d.symm = r⁻¹ (p d) := by change d.symm = r⁻¹ (r d.symm); simp
+    rcases h2types_a d hd with ⟨hd3, hf4, _⟩ | ⟨hd4, hf3, _, _⟩ <;>
+    rcases h2types_a (p d) hpd with ⟨hpd3, hpf4, hpf4'⟩ | ⟨hpd4, hpf3, hpf3', hpf3''⟩
+    · rw [hd3, hpd3]
+    · exfalso
+      have hinv := perm_inv_eq_iterate r (p d)
+      rw [rot_minimalPeriod_eq_deg r hr (p d), hpd4] at hinv
+      rw [hds_inv, hinv] at hds_size
+      simp [Function.iterate_succ_apply'] at hds_size; omega
+    · exfalso
+      have hinv := perm_inv_eq_iterate r (p d)
+      rw [rot_minimalPeriod_eq_deg r hr (p d), hpd3] at hinv
+      rw [hds_inv, hinv] at hds_size
+      simp [Function.iterate_succ_apply'] at hds_size; omega
+    · rw [hd4, hpd4]
+  have hall_same : ∀ d : G.Dart, p.SameCycle a d →
+      Nat.card (G.neighborSet d.fst) = Nat.card (G.neighborSet a.fst) := by
+    intro d hd
+    obtain ⟨t, _, rfl⟩ := (perm_sameCycle_iff_exists_lt p a d).mp hd
+    induction t with
+    | zero => rfl
+    | succ t iht =>
+      have ht_sc : p.SameCycle a ((p^[t]) a) :=
+        (perm_sameCycle_iff_exists_lt p a _).mpr ⟨t % Function.minimalPeriod p a,
+          Nat.mod_lt _ (perm_minimalPeriod_pos p a), by
+            rw [perm_iterate_eq_iff_mod]; exact Nat.mod_mod _ _⟩
+      rw [Function.iterate_succ_apply']
+      have hiff := hsame_next ((p^[t]) a) ht_sc
+      rcases h2types_a ((p^[t]) a) ht_sc with ⟨h3, _⟩ | ⟨h4, _⟩
+      · have h3' := hiff.mp h3; rw [h3', ← h3, iht (by omega) ht_sc]
+      · have hne3 : Nat.card (G.neighborSet (p ((p^[t]) a)).fst) ≠ 3 := fun h => by
+          have := hiff.mpr h; omega
+        rcases h2types_a (p ((p^[t]) a)) (ht_sc.trans (Equiv.Perm.SameCycle.rfl.apply_right)) with ⟨h3', _⟩ | ⟨h4', _⟩
+        · exact absurd h3' hne3
+        · rw [h4', ← h4, iht (by omega) ht_sc]
+  have hk_mp : Function.minimalPeriod p a = k := (faceSize_eq_minimalPeriod r a).symm
+  have hm_mp : Function.minimalPeriod p b = m := (faceSize_eq_minimalPeriod r b).symm
+  -- Split on whether all of Fa is [4,4,k] (Prism) or [3,3,3,k] (Antiprism)!
+  rcases h2types_a a Equiv.Perm.SameCycle.rfl with ⟨ha3, _, _⟩ | ⟨ha4, _, _, _⟩
+  · -- === PRISM CASE: every vertex on Fa is [4, 4, k] ===
+    have hall44_a : ∀ d : G.Dart, p.SameCycle a d →
+        Nat.card (G.neighborSet d.fst) = 3 ∧ faceSize r (r d) = 4 ∧ faceSize r (r (r d)) = 4 := by
+      intro d hd
+      have h3 := (hall_same d hd).trans ha3
+      rcases h2types_a d hd with h | ⟨h4, _⟩
+      · exact h
+      · omega
+    exact no_second_large_face_prism hPCC r hr hf hk ha hb hnd hall_mem htype_b hall44_a
+  · -- === ANTIPRISM CASE: every vertex on Fa is [3, 3, 3, k] ===
+    have hall333_a : ∀ d : G.Dart, p.SameCycle a d →
+        Nat.card (G.neighborSet d.fst) = 4 ∧ faceSize r (r d) = 3 ∧
+        faceSize r (r (r d)) = 3 ∧ faceSize r (r (r (r d))) = 3 := by
+      intro d hd
+      have h4 := (hall_same d hd).trans ha4
+      rcases h2types_a d hd with ⟨h3, _⟩ | h
+      · omega
+      · exact h
+    exact no_second_large_face_antiprism hPCC r hr hf hk ha hb hnd hall_mem htype_b hall333_a
+
+end TwoLargeFaces
+
+section Discharging
+
+variable {n : ℕ} {G : SimpleGraph (Fin n)} [DecidableRel G.Adj]
+
+/-- Discharging transfer weight across an edge whose two incident faces have sizes `s₁, s₂`. -/
+private def edgeCharge (s₁ s₂ : ℕ) : ℚ :=
+  if s₁ = 3 ∧ s₂ = 3 then 1 / 200
+  else if (s₁ = 3 ∧ s₂ = 6) ∨ (s₁ = 6 ∧ s₂ = 3) then 1 / 105
+  else if s₁ = 4 ∧ s₂ = 4 then 1 / 105
+  else 0
+
+private lemma edgeCharge_symm (s₁ s₂ : ℕ) : edgeCharge s₁ s₂ = edgeCharge s₂ s₁ := by
+  unfold edgeCharge
+  by_cases h1 : s₁ = 3 ∧ s₂ = 3
+  · rcases h1 with ⟨rfl, rfl⟩; simp
+  · by_cases h2 : (s₁ = 3 ∧ s₂ = 6) ∨ (s₁ = 6 ∧ s₂ = 3)
+    · rcases h2 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
+    · by_cases h3 : s₁ = 4 ∧ s₂ = 4
+      · rcases h3 with ⟨rfl, rfl⟩; simp
+      · have h1' : ¬ (s₂ = 3 ∧ s₁ = 3) := fun ⟨a, b⟩ => h1 ⟨b, a⟩
+        have h2' : ¬ ((s₂ = 3 ∧ s₁ = 6) ∨ (s₂ = 6 ∧ s₁ = 3)) := by tauto
+        have h3' : ¬ (s₂ = 4 ∧ s₁ = 4) := fun ⟨a, b⟩ => h3 ⟨b, a⟩
+        simp [h1, h2, h3, h1', h2', h3']
+
+private lemma edgeCharge_nonneg (s₁ s₂ : ℕ) : 0 ≤ edgeCharge s₁ s₂ := by
+  unfold edgeCharge
+  split_ifs <;> norm_num
+
+private lemma edgeCharge_le_200_of_ne {s₁ s₂ : ℕ}
+    (h36 : ¬ ((s₁ = 3 ∧ s₂ = 6) ∨ (s₁ = 6 ∧ s₂ = 3)))
+    (h44 : ¬ (s₁ = 4 ∧ s₂ = 4)) : edgeCharge s₁ s₂ ≤ 1 / 200 := by
+  unfold edgeCharge
+  split_ifs <;> simp_all
+
+private lemma edgeCharge_eq_zero_of_ne {s₁ s₂ : ℕ}
+    (h33 : ¬ (s₁ = 3 ∧ s₂ = 3))
+    (h36 : ¬ ((s₁ = 3 ∧ s₂ = 6) ∨ (s₁ = 6 ∧ s₂ = 3)))
+    (h44 : ¬ (s₁ = 4 ∧ s₂ = 4)) : edgeCharge s₁ s₂ = 0 := by
+  unfold edgeCharge
+  simp [h33, h36, h44]
+
+private lemma edgeCharge_sum3_sorted {a b c : ℕ}
+    (ha : 3 ≤ a) (hab : a ≤ b) (hbc : b ≤ c) (hc : c ≤ 41)
+    (hpos : (0 : ℚ) < -1 / 2 + (a : ℚ)⁻¹ + (b : ℚ)⁻¹ + (c : ℚ)⁻¹) :
+    edgeCharge a b + edgeCharge b c + edgeCharge c a ≤
+      -1 / 2 + (a : ℚ)⁻¹ + (b : ℚ)⁻¹ + (c : ℚ)⁻¹ := by
+  have hc_inv : (1 : ℚ) / 41 ≤ (c : ℚ)⁻¹ := by
+    rw [one_div]; exact inv_anti₀ (by exact_mod_cast (by omega : 0 < c)) (by exact_mod_cast hc)
+  have hc_nn : (0 : ℚ) ≤ (c : ℚ)⁻¹ := by positivity
+  have ha_le5 : a ≤ 5 := by
+    by_contra! h6
+    have ha' : (a : ℚ)⁻¹ ≤ 1 / 6 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast h6)
+    have hb' : (b : ℚ)⁻¹ ≤ 1 / 6 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast (by omega : 6 ≤ b))
+    have hc' : (c : ℚ)⁻¹ ≤ 1 / 6 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast (by omega : 6 ≤ c))
+    linarith
+  interval_cases a
+  · by_cases hb7 : 7 ≤ b
+    · have h1 : edgeCharge 3 b = 0 := edgeCharge_eq_zero_of_ne (by omega) (by omega) (by omega)
+      have h2 : edgeCharge b c = 0 := edgeCharge_eq_zero_of_ne (by omega) (by omega) (by omega)
+      have h3 : edgeCharge c 3 = 0 := edgeCharge_eq_zero_of_ne (by omega) (by omega) (by omega)
+      rw [h1, h2, h3]; linarith
+    · have hb_le6 : b ≤ 6 := by omega
+      interval_cases b
+      · by_cases hc3 : c = 3
+        · subst hc3; unfold edgeCharge; norm_num
+        · by_cases hc6 : c = 6
+          · subst hc6; unfold edgeCharge; norm_num
+          · have h1 : edgeCharge 3 3 = 1 / 200 := by unfold edgeCharge; norm_num
+            have h2 : edgeCharge 3 c = 0 := edgeCharge_eq_zero_of_ne (by omega) (by omega) (by omega)
+            have h3 : edgeCharge c 3 = 0 := edgeCharge_eq_zero_of_ne (by omega) (by omega) (by omega)
+            rw [h1, h2, h3]; norm_num at *; linarith
+      · by_cases hc4 : c = 4
+        · subst hc4; unfold edgeCharge; norm_num
+        · by_cases hc6 : c = 6
+          · subst hc6; unfold edgeCharge; norm_num
+          · have h1 : edgeCharge 3 4 = 0 := by unfold edgeCharge; norm_num
+            have h2 : edgeCharge 4 c = 0 := edgeCharge_eq_zero_of_ne (by omega) (by omega) (by omega)
+            have h3 : edgeCharge c 3 = 0 := edgeCharge_eq_zero_of_ne (by omega) (by omega) (by omega)
+            rw [h1, h2, h3]; norm_num at *; linarith
+      · by_cases hc6 : c = 6
+        · subst hc6; unfold edgeCharge; norm_num
+        · have h1 : edgeCharge 3 5 = 0 := by unfold edgeCharge; norm_num
+          have h2 : edgeCharge 5 c = 0 := edgeCharge_eq_zero_of_ne (by omega) (by omega) (by omega)
+          have h3 : edgeCharge c 3 = 0 := edgeCharge_eq_zero_of_ne (by omega) (by omega) (by omega)
+          rw [h1, h2, h3]; norm_num at *; linarith
+      · by_cases hc6 : c = 6
+        · subst hc6; unfold edgeCharge; norm_num
+        · have h1 : edgeCharge 3 6 = 1 / 105 := by unfold edgeCharge; norm_num
+          have h2 : edgeCharge 6 c = 0 := edgeCharge_eq_zero_of_ne (by omega) (by omega) (by omega)
+          have h3 : edgeCharge c 3 = 0 := edgeCharge_eq_zero_of_ne (by omega) (by omega) (by omega)
+          rw [h1, h2, h3]; norm_num at *; linarith
+  · by_cases hb4 : b = 4
+    · subst hb4
+      by_cases hc4 : c = 4
+      · subst hc4; unfold edgeCharge; norm_num
+      · have h1 : edgeCharge 4 4 = 1 / 105 := by unfold edgeCharge; norm_num
+        have h2 : edgeCharge 4 c = 0 := edgeCharge_eq_zero_of_ne (by omega) (by omega) (by omega)
+        have h3 : edgeCharge c 4 = 0 := edgeCharge_eq_zero_of_ne (by omega) (by omega) (by omega)
+        rw [h1, h2, h3]; norm_num at *; linarith
+    · have h1 : edgeCharge 4 b = 0 := edgeCharge_eq_zero_of_ne (by omega) (by omega) (by omega)
+      have h2 : edgeCharge b c = 0 := edgeCharge_eq_zero_of_ne (by omega) (by omega) (by omega)
+      have h3 : edgeCharge c 4 = 0 := edgeCharge_eq_zero_of_ne (by omega) (by omega) (by omega)
+      rw [h1, h2, h3]; linarith
+  · have h1 : edgeCharge 5 b = 0 := edgeCharge_eq_zero_of_ne (by omega) (by omega) (by omega)
+    have h2 : edgeCharge b c = 0 := edgeCharge_eq_zero_of_ne (by omega) (by omega) (by omega)
+    have h3 : edgeCharge c 5 = 0 := edgeCharge_eq_zero_of_ne (by omega) (by omega) (by omega)
+    rw [h1, h2, h3]; linarith
+
+private lemma edgeCharge_sum3 {a b c : ℕ}
+    (ha : 3 ≤ a) (hb : 3 ≤ b) (hc : 3 ≤ c)
+    (ha' : a ≤ 41) (hb' : b ≤ 41) (hc' : c ≤ 41)
+    (hpos : (0 : ℚ) < -1 / 2 + (a : ℚ)⁻¹ + (b : ℚ)⁻¹ + (c : ℚ)⁻¹) :
+    edgeCharge a b + edgeCharge b c + edgeCharge c a ≤
+      -1 / 2 + (a : ℚ)⁻¹ + (b : ℚ)⁻¹ + (c : ℚ)⁻¹ := by
+  have hswap12 : ∀ x y z, edgeCharge x y + edgeCharge y z + edgeCharge z x =
+      edgeCharge y x + edgeCharge x z + edgeCharge z y := fun x y z => by
+    rw [edgeCharge_symm x y, edgeCharge_symm y z, edgeCharge_symm z x]; ring
+  have hrot : ∀ x y z, edgeCharge x y + edgeCharge y z + edgeCharge z x =
+      edgeCharge y z + edgeCharge z x + edgeCharge x y := fun _ _ _ => by ring
+  by_cases h1 : a ≤ b
+  · by_cases h2 : b ≤ c
+    · exact edgeCharge_sum3_sorted ha h1 h2 hc' hpos
+    · by_cases h3 : a ≤ c
+      · have := edgeCharge_sum3_sorted ha h3 (by omega) hb' (by linarith)
+        rw [hrot a b c, hswap12 b c a]; linarith
+      · have := edgeCharge_sum3_sorted hc (by omega) h1 hb' (by linarith)
+        rw [hrot a b c, hrot b c a]; linarith
+  · by_cases h2 : a ≤ c
+    · have := edgeCharge_sum3_sorted hb (by omega) h2 hc' (by linarith)
+      rw [hswap12 a b c]; linarith
+    · by_cases h3 : b ≤ c
+      · have := edgeCharge_sum3_sorted hb h3 (by omega) ha' (by linarith)
+        rw [hrot a b c]; linarith
+      · have := edgeCharge_sum3_sorted (a := c) (b := b) (c := a) hc (by omega) (by omega) ha' (by linarith)
+        rw [hrot a b c, hrot b c a, hswap12 c a b]; linarith
+
+private lemma edgeCharge_sum4_rot {a b c d : ℕ}
+    (hb : 3 ≤ b) (hc : 3 ≤ c) (hd : 3 ≤ d)
+    (h6 : a = 6)
+    (hpos : (0 : ℚ) < -1 + (a : ℚ)⁻¹ + (b : ℚ)⁻¹ + (c : ℚ)⁻¹ + (d : ℚ)⁻¹) :
+    edgeCharge a b + edgeCharge b c + edgeCharge c d + edgeCharge d a ≤
+      -1 + (a : ℚ)⁻¹ + (b : ℚ)⁻¹ + (c : ℚ)⁻¹ + (d : ℚ)⁻¹ := by
+  subst h6
+  have hinv_le : ∀ x : ℕ, 4 ≤ x → (x : ℚ)⁻¹ ≤ 1 / 4 := fun x hx => by
+    rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hx)
+  have hinv3 : ∀ x : ℕ, 3 ≤ x → (x : ℚ)⁻¹ ≤ 1 / 3 := fun x hx => by
+    rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hx)
+  have htwo3 : (b = 3 ∧ c = 3) ∨ (c = 3 ∧ d = 3) ∨ (b = 3 ∧ d = 3) := by
+    by_contra hnot
+    push Not at hnot
+    by_cases hb3 : b = 3
+    · have hc4 : 4 ≤ c := by have := hnot.1 hb3; omega
+      have hd4 : 4 ≤ d := by have := hnot.2.2 hb3; omega
+      have := hinv_le c hc4; have := hinv_le d hd4
+      rw [hb3] at hpos; norm_num at hpos; linarith
+    · have hb4 : 4 ≤ b := by omega
+      by_cases hc3 : c = 3
+      · have hd4 : 4 ≤ d := by have := hnot.2.1 hc3; omega
+        have := hinv_le b hb4; have := hinv_le d hd4
+        rw [hc3] at hpos; norm_num at hpos; linarith
+      · have hc4 : 4 ≤ c := by omega
+        have := hinv_le b hb4; have := hinv_le c hc4; have := hinv3 d hd
+        norm_num at hpos; linarith
+  rcases htwo3 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · have hd5 : d ≤ 5 := by
+      by_contra! h6
+      have : (d : ℚ)⁻¹ ≤ 1 / 6 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast h6)
+      norm_num at hpos; linarith
+    interval_cases d <;> unfold edgeCharge <;> norm_num
+  · have hb5 : b ≤ 5 := by
+      by_contra! h6
+      have : (b : ℚ)⁻¹ ≤ 1 / 6 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast h6)
+      norm_num at hpos; linarith
+    interval_cases b <;> unfold edgeCharge <;> norm_num
+  · have hc5 : c ≤ 5 := by
+      by_contra! h6
+      have : (c : ℚ)⁻¹ ≤ 1 / 6 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast h6)
+      norm_num at hpos; linarith
+    interval_cases c <;> unfold edgeCharge <;> norm_num
+
+private lemma edgeCharge_sum4_44 {a b c d : ℕ}
+    (hc : 3 ≤ c) (hd : 3 ≤ d)
+    (ha : a = 4) (hb : b = 4)
+    (hpos : (0 : ℚ) < -1 + (a : ℚ)⁻¹ + (b : ℚ)⁻¹ + (c : ℚ)⁻¹ + (d : ℚ)⁻¹) :
+    edgeCharge a b + edgeCharge b c + edgeCharge c d + edgeCharge d a ≤
+      -1 + (a : ℚ)⁻¹ + (b : ℚ)⁻¹ + (c : ℚ)⁻¹ + (d : ℚ)⁻¹ := by
+  subst ha; subst hb
+  have h1 : c = 3 ∨ d = 3 := by
+    by_contra hnot; push Not at hnot
+    have hc4 : (c : ℚ)⁻¹ ≤ 1 / 4 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast (by omega : 4 ≤ c))
+    have hd4 : (d : ℚ)⁻¹ ≤ 1 / 4 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast (by omega : 4 ≤ d))
+    norm_num at hpos; linarith
+  rcases h1 with rfl | rfl
+  · have hd5 : d ≤ 5 := by
+      by_contra! h6
+      have : (d : ℚ)⁻¹ ≤ 1 / 6 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast h6)
+      norm_num at hpos; linarith
+    interval_cases d <;> unfold edgeCharge <;> norm_num
+  · have hc5 : c ≤ 5 := by
+      by_contra! h6
+      have : (c : ℚ)⁻¹ ≤ 1 / 6 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast h6)
+      norm_num at hpos; linarith
+    interval_cases c <;> unfold edgeCharge <;> norm_num
+
+private lemma edgeCharge_sum4 {a b c d : ℕ}
+    (ha : 3 ≤ a) (hb : 3 ≤ b) (hc : 3 ≤ c) (hd : 3 ≤ d)
+    (ha' : a ≤ 41) (hb' : b ≤ 41) (hc' : c ≤ 41) (hd' : d ≤ 41)
+    (hpos : (0 : ℚ) < -1 + (a : ℚ)⁻¹ + (b : ℚ)⁻¹ + (c : ℚ)⁻¹ + (d : ℚ)⁻¹) :
+    edgeCharge a b + edgeCharge b c + edgeCharge c d + edgeCharge d a ≤
+      -1 + (a : ℚ)⁻¹ + (b : ℚ)⁻¹ + (c : ℚ)⁻¹ + (d : ℚ)⁻¹ := by
+  by_cases ha6 : a = 6
+  · exact edgeCharge_sum4_rot hb hc hd ha6 hpos
+  by_cases hb6 : b = 6
+  · have := edgeCharge_sum4_rot hc hd ha hb6 (by linarith); linarith
+  by_cases hc6 : c = 6
+  · have := edgeCharge_sum4_rot hd ha hb hc6 (by linarith); linarith
+  by_cases hd6 : d = 6
+  · have := edgeCharge_sum4_rot ha hb hc hd6 (by linarith); linarith
+  by_cases hab4 : a = 4 ∧ b = 4
+  · exact edgeCharge_sum4_44 hc hd hab4.1 hab4.2 hpos
+  by_cases hbc4 : b = 4 ∧ c = 4
+  · have := edgeCharge_sum4_44 hd ha hbc4.1 hbc4.2 (by linarith); linarith
+  by_cases hcd4 : c = 4 ∧ d = 4
+  · have := edgeCharge_sum4_44 ha hb hcd4.1 hcd4.2 (by linarith); linarith
+  by_cases hda4 : d = 4 ∧ a = 4
+  · have := edgeCharge_sum4_44 hb hc hda4.1 hda4.2 (by linarith); linarith
+  have hec : ∀ x y, x ≠ 6 → y ≠ 6 → ¬ (x = 4 ∧ y = 4) →
+      edgeCharge x y = if x = 3 ∧ y = 3 then 1 / 200 else 0 := by
+    intro x y hx hy h44
+    unfold edgeCharge
+    by_cases h33 : x = 3 ∧ y = 3
+    · simp [h33]
+    · have h36 : ¬ ((x = 3 ∧ y = 6) ∨ (x = 6 ∧ y = 3)) := by omega
+      simp [h33, h36, h44]
+  rw [hec a b ha6 hb6 hab4, hec b c hb6 hc6 hbc4, hec c d hc6 hd6 hcd4, hec d a hd6 ha6 hda4]
+  have htwo_ge : ∀ x y : ℕ, 4 ≤ x → 4 ≤ y →
+      (0 : ℚ) < -1 + (3 : ℚ)⁻¹ + (3 : ℚ)⁻¹ + (x : ℚ)⁻¹ + (y : ℚ)⁻¹ →
+      (1 : ℚ) / 200 ≤ -1 + (3 : ℚ)⁻¹ + (3 : ℚ)⁻¹ + (x : ℚ)⁻¹ + (y : ℚ)⁻¹ := by
+    intro x y hx hy hp
+    have hmin : x ≤ 5 ∨ y ≤ 5 := by
+      by_contra hnot; push Not at hnot
+      have hx' : (x : ℚ)⁻¹ ≤ 1 / 6 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hnot.1)
+      have hy' : (y : ℚ)⁻¹ ≤ 1 / 6 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hnot.2)
+      norm_num at hp; linarith
+    rcases hmin with hx5 | hy5
+    · interval_cases x
+      · have hy11 : y ≤ 11 := by
+          by_contra! h12
+          have : (y : ℚ)⁻¹ ≤ 1 / 12 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast h12)
+          norm_num at hp; linarith
+        have : (1 : ℚ) / 11 ≤ (y : ℚ)⁻¹ := by
+          rw [one_div]; exact inv_anti₀ (by exact_mod_cast (by omega : 0 < y)) (by exact_mod_cast hy11)
+        norm_num at *; linarith
+      · have hy7 : y ≤ 7 := by
+          by_contra! h8
+          have : (y : ℚ)⁻¹ ≤ 1 / 8 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast h8)
+          norm_num at hp; linarith
+        have : (1 : ℚ) / 7 ≤ (y : ℚ)⁻¹ := by
+          rw [one_div]; exact inv_anti₀ (by exact_mod_cast (by omega : 0 < y)) (by exact_mod_cast hy7)
+        norm_num at *; linarith
+    · interval_cases y
+      · have hx11 : x ≤ 11 := by
+          by_contra! h12
+          have : (x : ℚ)⁻¹ ≤ 1 / 12 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast h12)
+          norm_num at hp; linarith
+        have : (1 : ℚ) / 11 ≤ (x : ℚ)⁻¹ := by
+          rw [one_div]; exact inv_anti₀ (by exact_mod_cast (by omega : 0 < x)) (by exact_mod_cast hx11)
+        norm_num at *; linarith
+      · have hx7 : x ≤ 7 := by
+          by_contra! h8
+          have : (x : ℚ)⁻¹ ≤ 1 / 8 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast h8)
+          norm_num at hp; linarith
+        have : (1 : ℚ) / 7 ≤ (x : ℚ)⁻¹ := by
+          rw [one_div]; exact inv_anti₀ (by exact_mod_cast (by omega : 0 < x)) (by exact_mod_cast hx7)
+        norm_num at *; linarith
+  have hinv41 : ∀ x : ℕ, 3 ≤ x → x ≤ 41 → (1 : ℚ) / 41 ≤ (x : ℚ)⁻¹ := fun x hx1 hx2 => by
+    rw [one_div]; exact inv_anti₀ (by exact_mod_cast (by omega : 0 < x)) (by exact_mod_cast hx2)
+  by_cases ha3 : a = 3 <;> by_cases hb3 : b = 3 <;> by_cases hc3 : c = 3 <;> by_cases hd3 : d = 3
+  · subst ha3; subst hb3; subst hc3; subst hd3; norm_num
+  · subst ha3; subst hb3; subst hc3; simp [hd3]; have := hinv41 d hd hd'; norm_num; linarith
+  · subst ha3; subst hb3; subst hd3; simp [hc3]; have := hinv41 c hc hc'; norm_num; linarith
+  · subst ha3; subst hb3; simp [hc3, hd3]
+    have := htwo_ge c d (by omega) (by omega) hpos; linarith
+  · subst ha3; subst hc3; subst hd3; simp [hb3]; have := hinv41 b hb hb'; norm_num; linarith
+  · subst ha3; subst hc3; simp [hb3, hd3]; linarith
+  · subst ha3; subst hd3; simp [hb3, hc3]
+    have := htwo_ge b c (by omega) (by omega) (by linarith); linarith
+  · subst ha3; simp [hb3, hc3, hd3]; linarith
+  · subst hb3; subst hc3; subst hd3; simp [ha3]; have := hinv41 a ha ha'; norm_num; linarith
+  · subst hb3; subst hc3; simp [ha3, hd3]
+    have := htwo_ge a d (by omega) (by omega) (by linarith); linarith
+  · subst hb3; subst hd3; simp [ha3, hc3]; linarith
+  · subst hb3; simp [ha3, hc3, hd3]; linarith
+  · subst hc3; subst hd3; simp [ha3, hb3]
+    have := htwo_ge a b (by omega) (by omega) (by linarith); linarith
+  · subst hc3; simp [ha3, hb3, hd3]; linarith
+  · subst hd3; simp [ha3, hb3, hc3]; linarith
+  · simp [ha3, hb3, hc3, hd3]; linarith
+
+private lemma edgeCharge_sum5 {a b c d e : ℕ}
+    (ha : 3 ≤ a) (hb : 3 ≤ b) (hc : 3 ≤ c) (hd : 3 ≤ d) (he : 3 ≤ e)
+    (hpos : (0 : ℚ) < -3 / 2 + (a : ℚ)⁻¹ + (b : ℚ)⁻¹ + (c : ℚ)⁻¹ + (d : ℚ)⁻¹ + (e : ℚ)⁻¹) :
+    edgeCharge a b + edgeCharge b c + edgeCharge c d + edgeCharge d e + edgeCharge e a ≤
+      -3 / 2 + (a : ℚ)⁻¹ + (b : ℚ)⁻¹ + (c : ℚ)⁻¹ + (d : ℚ)⁻¹ + (e : ℚ)⁻¹ := by
+  have hinv3 : ∀ x : ℕ, 3 ≤ x → (x : ℚ)⁻¹ ≤ 1 / 3 := fun x hx => by
+    rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hx)
+  have hinv4 : ∀ x : ℕ, 4 ≤ x → (x : ℚ)⁻¹ ≤ 1 / 4 := fun x hx => by
+    rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hx)
+  have hle5 : ∀ x : ℕ, (x = a ∨ x = b ∨ x = c ∨ x = d ∨ x = e) → x ≤ 5 := by
+    intro x hx
+    by_contra! h6
+    have hx' : (x : ℚ)⁻¹ ≤ 1 / 6 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast h6)
+    have h1 := hinv3 a ha; have h2 := hinv3 b hb; have h3 := hinv3 c hc
+    have h4 := hinv3 d hd; have h5 := hinv3 e he
+    rcases hx with rfl | rfl | rfl | rfl | rfl <;> linarith
+  have ha5 : a ≤ 5 := hle5 a (Or.inl rfl)
+  have hb5 : b ≤ 5 := hle5 b (Or.inr (Or.inl rfl))
+  have hc5 : c ≤ 5 := hle5 c (Or.inr (Or.inr (Or.inl rfl)))
+  have hd5 : d ≤ 5 := hle5 d (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+  have he5 : e ≤ 5 := hle5 e (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+  have hno2 : ∀ x y : ℕ, ¬ (4 ≤ x ∧ 4 ≤ y ∧
+      ((x = a ∧ y = b) ∨ (x = b ∧ y = c) ∨ (x = c ∧ y = d) ∨ (x = d ∧ y = e) ∨ (x = e ∧ y = a))) := by
+    rintro x y ⟨hx, hy, hxy⟩
+    have hx' := hinv4 x hx; have hy' := hinv4 y hy
+    have h1 := hinv3 a ha; have h2 := hinv3 b hb; have h3 := hinv3 c hc
+    have h4 := hinv3 d hd; have h5 := hinv3 e he
+    rcases hxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> linarith
+  have h200 : ∀ x y, x ≤ 5 → y ≤ 5 → ¬ (x = 4 ∧ y = 4) → edgeCharge x y ≤ 1 / 200 :=
+    fun x y hx hy h44 => edgeCharge_le_200_of_ne (by omega) h44
+  have hab := h200 a b ha5 hb5 (fun ⟨h1, h2⟩ => hno2 a b ⟨by omega, by omega, Or.inl ⟨rfl, rfl⟩⟩)
+  have hbc := h200 b c hb5 hc5 (fun ⟨h1, h2⟩ => hno2 b c ⟨by omega, by omega, Or.inr (Or.inl ⟨rfl, rfl⟩)⟩)
+  have hcd := h200 c d hc5 hd5 (fun ⟨h1, h2⟩ => hno2 c d ⟨by omega, by omega, Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))⟩)
+  have hde := h200 d e hd5 he5 (fun ⟨h1, h2⟩ => hno2 d e ⟨by omega, by omega, Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))⟩)
+  have hea := h200 e a he5 ha5 (fun ⟨h1, h2⟩ => hno2 e a ⟨by omega, by omega, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))⟩)
+  have hge30 : (1 : ℚ) / 30 ≤ -3 / 2 + (a : ℚ)⁻¹ + (b : ℚ)⁻¹ + (c : ℚ)⁻¹ + (d : ℚ)⁻¹ + (e : ℚ)⁻¹ := by
+    have hinv5 : ∀ x : ℕ, 3 ≤ x → x ≤ 5 → (1 : ℚ) / 5 ≤ (x : ℚ)⁻¹ := fun x hx1 hx2 => by
+      rw [one_div]; exact inv_anti₀ (by exact_mod_cast (by omega : 0 < x)) (by exact_mod_cast hx2)
+    by_cases ha3 : a = 3
+    · by_cases hb3 : b = 3
+      · by_cases hc3 : c = 3
+        · by_cases hd3 : d = 3
+          · subst ha3; subst hb3; subst hc3; subst hd3; have := hinv5 e he he5; norm_num; linarith
+          · have he3 : e = 3 := by
+              by_contra hne; have := hinv4 d (by omega); have := hinv4 e (by omega)
+              subst ha3; subst hb3; subst hc3; norm_num at hpos; linarith
+            subst ha3; subst hb3; subst hc3; subst he3; have := hinv5 d hd hd5; norm_num; linarith
+        · have hd3 : d = 3 := by
+            by_contra hne; have := hinv4 c (by omega); have := hinv4 d (by omega); have := hinv3 e he
+            subst ha3; subst hb3; norm_num at hpos; linarith
+          have he3 : e = 3 := by
+            by_contra hne; have := hinv4 c (by omega); have := hinv4 e (by omega); have := hinv3 d hd
+            subst ha3; subst hb3; norm_num at hpos; linarith
+          subst ha3; subst hb3; subst hd3; subst he3; have := hinv5 c hc hc5; norm_num; linarith
+      · have hc3 : c = 3 := by
+          by_contra hne; have := hinv4 b (by omega); have := hinv4 c (by omega); have := hinv3 d hd; have := hinv3 e he
+          subst ha3; norm_num at hpos; linarith
+        have hd3 : d = 3 := by
+          by_contra hne; have := hinv4 b (by omega); have := hinv4 d (by omega); have := hinv3 c hc; have := hinv3 e he
+          subst ha3; norm_num at hpos; linarith
+        have he3 : e = 3 := by
+          by_contra hne; have := hinv4 b (by omega); have := hinv4 e (by omega); have := hinv3 c hc; have := hinv3 d hd
+          subst ha3; norm_num at hpos; linarith
+        subst ha3; subst hc3; subst hd3; subst he3; have := hinv5 b hb hb5; norm_num; linarith
+    · have hb3 : b = 3 := by
+        by_contra hne; have := hinv4 a (by omega); have := hinv4 b (by omega)
+        have := hinv3 c hc; have := hinv3 d hd; have := hinv3 e he; linarith
+      have hc3 : c = 3 := by
+        by_contra hne; have := hinv4 a (by omega); have := hinv4 c (by omega)
+        have := hinv3 b hb; have := hinv3 d hd; have := hinv3 e he; linarith
+      have hd3 : d = 3 := by
+        by_contra hne; have := hinv4 a (by omega); have := hinv4 d (by omega)
+        have := hinv3 b hb; have := hinv3 c hc; have := hinv3 e he; linarith
+      have he3 : e = 3 := by
+        by_contra hne; have := hinv4 a (by omega); have := hinv4 e (by omega)
+        have := hinv3 b hb; have := hinv3 c hc; have := hinv3 d hd; linarith
+      subst hb3; subst hc3; subst hd3; subst he3; have := hinv5 a ha ha5; norm_num; linarith
   linarith
 
-private lemma faceSize_le_sixty {n : ℕ} (G : SimpleGraph (Fin n)) (hp : IsPCC G)
-    (r : Equiv.Perm G.Dart) (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
+/-- At every vertex `w` whose incident faces all have size `≤ 41`, the total outgoing
+    `edgeCharge` across darts leaving `w` is at most `curvature r w`. -/
+private lemma sum_edgeCharge_le_curvature (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
+    (hdeg : ∀ v, 3 ≤ Nat.card (G.neighborSet v))
+    (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
+    (w : Fin n) (hle41 : ∀ e : G.Dart, e.fst = w → faceSize r e ≤ 41) :
+    ∑ e ∈ Finset.univ.filter (fun x : G.Dart => x.fst = w),
+      edgeCharge (faceSize r e) (faceSize r e.symm) ≤ curvature r w := by
+  classical
+  have hne : (Finset.univ.filter (fun x : G.Dart => x.fst = w)).Nonempty := by
+    have hcard : 0 < (Finset.univ.filter (fun x : G.Dart => x.fst = w)).card := by
+      rw [darts_card_eq_deg]; have := hdeg w; omega
+    exact Finset.card_pos.mp hcard
+  obtain ⟨e₀, he₀⟩ := hne
+  have he₀_fst : e₀.fst = w := (Finset.mem_filter.mp he₀).2
+  set deg := Nat.card (G.neighborSet w) with hdeg_def
+  have hdeg_ge : 3 ≤ deg := hdeg w
+  have hdeg_le : deg ≤ 5 := by
+    have := deg_le_five r hr hf hk e₀; rwa [he₀_fst] at this
+  have horb := darts_at_eq_orbit r hr e₀
+  rw [he₀_fst, ← hdeg_def] at horb
+  have hcurv := curvature_eq_orbit_sum r hr e₀
+  rw [he₀_fst, ← hdeg_def] at hcurv
+  have hinj : Set.InjOn (fun i : ℕ => (r^[i]) e₀) (Finset.range deg) := by
+    intro i hi j hj hij
+    rw [Finset.coe_range, Set.mem_Iio] at hi hj
+    have hmp := rot_minimalPeriod_eq_deg r hr e₀
+    rw [he₀_fst, ← hdeg_def] at hmp
+    exact Function.iterate_injOn_Iio_minimalPeriod (hmp.symm ▸ hi) (hmp.symm ▸ hj) hij
+  rw [horb, Finset.sum_image hinj]
+  have hper : (r^[deg]) e₀ = e₀ := by
+    have hmp := rot_minimalPeriod_eq_deg r hr e₀
+    rw [he₀_fst, ← hdeg_def] at hmp; rw [← hmp]; exact Function.iterate_minimalPeriod
+  have hfst_i : ∀ i : ℕ, ((r^[i]) e₀).fst = w := by
+    intro i
+    induction i with
+    | zero => simpa using he₀_fst
+    | succ i ih => rw [Function.iterate_succ_apply', rot_fst r hr, ih]
+  have hsymm_next : ∀ i : ℕ, faceSize r ((r^[i]) e₀).symm = faceSize r ((r^[i + 1]) e₀) := by
+    intro i
+    rw [Function.iterate_succ_apply', faceSize_rot_eq_symm]
+  have hpos := hk w
+  rw [hcurv] at hpos ⊢
+  have hdeg_cases : deg = 3 ∨ deg = 4 ∨ deg = 5 := by omega
+  rcases hdeg_cases with h3 | h4 | h5
+  · rw [h3] at hper hpos ⊢
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+      Function.iterate_zero, id_eq, Function.iterate_one] at hpos ⊢
+    rw [show faceSize r e₀.symm = faceSize r (r e₀) from (faceSize_rot_eq_symm r e₀).symm,
+      show faceSize r (r e₀).symm = faceSize r ((r^[2]) e₀) from by
+        have := hsymm_next 1; simpa using this,
+      show faceSize r ((r^[2]) e₀).symm = faceSize r e₀ from by
+        have := hsymm_next 2; simpa [hper] using this]
+    have hsum := edgeCharge_sum3 (hf e₀) (hf (r e₀)) (hf ((r^[2]) e₀))
+      (hle41 e₀ (hfst_i 0)) (hle41 (r e₀) (hfst_i 1)) (hle41 ((r^[2]) e₀) (hfst_i 2)) (by linarith)
+    linarith
+  · rw [h4] at hper hpos ⊢
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+      Function.iterate_zero, id_eq, Function.iterate_one] at hpos ⊢
+    rw [show faceSize r e₀.symm = faceSize r (r e₀) from (faceSize_rot_eq_symm r e₀).symm,
+      show faceSize r (r e₀).symm = faceSize r ((r^[2]) e₀) from by
+        have := hsymm_next 1; simpa using this,
+      show faceSize r ((r^[2]) e₀).symm = faceSize r ((r^[3]) e₀) from hsymm_next 2,
+      show faceSize r ((r^[3]) e₀).symm = faceSize r e₀ from by
+        have := hsymm_next 3; simpa [hper] using this]
+    have hsum := edgeCharge_sum4 (hf e₀) (hf (r e₀)) (hf ((r^[2]) e₀)) (hf ((r^[3]) e₀))
+      (hle41 e₀ (hfst_i 0)) (hle41 (r e₀) (hfst_i 1))
+      (hle41 ((r^[2]) e₀) (hfst_i 2)) (hle41 ((r^[3]) e₀) (hfst_i 3)) (by linarith)
+    linarith
+  · rw [h5] at hper hpos ⊢
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+      Function.iterate_zero, id_eq, Function.iterate_one] at hpos ⊢
+    rw [show faceSize r e₀.symm = faceSize r (r e₀) from (faceSize_rot_eq_symm r e₀).symm,
+      show faceSize r (r e₀).symm = faceSize r ((r^[2]) e₀) from by
+        have := hsymm_next 1; simpa using this,
+      show faceSize r ((r^[2]) e₀).symm = faceSize r ((r^[3]) e₀) from hsymm_next 2,
+      show faceSize r ((r^[3]) e₀).symm = faceSize r ((r^[4]) e₀) from hsymm_next 3,
+      show faceSize r ((r^[4]) e₀).symm = faceSize r e₀ from by
+        have := hsymm_next 4; simpa [hper] using this]
+    have hsum := edgeCharge_sum5 (hf e₀) (hf (r e₀)) (hf ((r^[2]) e₀)) (hf ((r^[3]) e₀)) (hf ((r^[4]) e₀)) (by linarith)
+    linarith
+
+/-- Main theorem: no planar positive-curvature graph (excluding prisms and antiprisms)
+    has a face of size `k ≥ 106`. -/
+private theorem no_face_ge_106 (hPCC : IsPCC G) (r : Equiv.Perm G.Dart)
+    (hr : ∀ d e, r.SameCycle d e ↔ d.fst = e.fst)
     (he : n + Nat.card (Quot (faceSuccessor r).SameCycle) = Nat.card G.edgeSet + 2)
     (hf : ∀ d, 3 ≤ faceSize r d) (hk : ∀ v, 0 < curvature r v)
-    (a : G.Dart) : faceSize r a ≤ 60 := by
-  by_contra hgt
-  set k := faceSize r a with hka
-  have hk61 : 61 ≤ k := by omega
-  by_cases hq : ∀ i : ZMod k, sideSize r a k i = 4
-  · exact no_all_quads hp hr he hf hk hka.symm hk61 hq
-  · by_cases hd4 : ∀ i : ZMod k, Nat.card (G.neighborSet (vertF r a k i)) = 4
-    · exact no_all_deg4 hp hr he hf hk hka.symm hk61 hd4
-    · exact mixed_belt_contradiction hp hr he hf hk hka.symm hk61 hq hd4
+    (a : G.Dart) (ha106 : 106 ≤ faceSize r a) : False := by
+  classical
+  have hdeg := hPCC.2.1
+  have ha42 : 42 ≤ faceSize r a := by omega
+  set p := faceSuccessor r
+  set k := faceSize r a
+  set F_darts := Finset.univ.filter fun d : G.Dart => p.SameCycle a d
+  set Fa := F_darts.image (fun d : G.Dart => d.fst)
+  have hother_le41 : ∀ b : G.Dart, ¬ p.SameCycle a b → faceSize r b ≤ 41 := by
+    intro b hnd
+    by_contra! h42
+    exact no_second_large_face hPCC r hr he hf hk ha42 h42 hnd
+  have hout_le41 : ∀ w : Fin n, w ∉ Fa → ∀ e : G.Dart, e.fst = w → faceSize r e ≤ 41 := by
+    intro w hnw e hew
+    apply hother_le41
+    intro hsc
+    exact hnw (Finset.mem_image.mpr ⟨e, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hsc⟩, hew⟩)
+  let wgt : G.Dart → ℚ := fun e => edgeCharge (faceSize r e) (faceSize r e.symm)
+  have hout_sum : ∑ e ∈ Finset.univ.filter (fun x : G.Dart => x.fst ∉ Fa), wgt e ≤
+      ∑ w ∈ Faᶜ, curvature r w := by
+    have hfib : ∑ e ∈ Finset.univ.filter (fun x : G.Dart => x.fst ∉ Fa), wgt e =
+        ∑ w ∈ Faᶜ, ∑ e ∈ Finset.univ.filter (fun x : G.Dart => x.fst = w), wgt e := by
+      rw [← Finset.sum_biUnion]
+      · congr 1; ext e
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion, Finset.mem_compl]
+        exact ⟨fun h => ⟨e.fst, h, rfl⟩, fun ⟨w, hw, hew⟩ => hew ▸ hw⟩
+      · intro w₁ _ w₂ _ hne
+        exact Finset.disjoint_left.mpr fun e he1 he2 =>
+          hne ((Finset.mem_filter.mp he1).2.symm.trans (Finset.mem_filter.mp he2).2)
+    rw [hfib]
+    exact Finset.sum_le_sum fun w hw => sum_edgeCharge_le_curvature r hr hdeg hf hk w
+      (hout_le41 w (Finset.mem_compl.mp hw))
+  let S : G.Dart → Finset G.Dart := fun d =>
+    if Nat.card (G.neighborSet d.fst) = 3 ∧
+        ((faceSize r (r d) = 3 ∧ faceSize r (r (r d)) = 6) ∨
+         (faceSize r (r d) = 6 ∧ faceSize r (r (r d)) = 3) ∨
+         (faceSize r (r d) = 4 ∧ faceSize r (r (r d)) = 4)) then {(r d).symm}
+    else if Nat.card (G.neighborSet d.fst) = 4 then {(r d).symm, (r (r d)).symm}
+    else ∅
+  have hS_snd : ∀ d e : G.Dart, e ∈ S d → e.snd = d.fst := by
+    intro d e heS
+    dsimp only [S] at heS
+    split_ifs at heS
+    · simp only [Finset.mem_singleton] at heS
+      subst heS; exact rot_fst r hr d
+    · simp only [Finset.mem_insert, Finset.mem_singleton] at heS
+      rcases heS with rfl | rfl
+      · exact rot_fst r hr d
+      · exact (rot_fst r hr (r d)).trans (rot_fst r hr d)
+    · simp at heS
+  have hS_disj : Set.PairwiseDisjoint (F_darts : Set G.Dart) S := by
+    intro d₁ hd₁ d₂ hd₂ hne
+    refine Finset.disjoint_left.mpr fun e he1 he2 => ?_
+    have hfst : d₁.fst = d₂.fst := (hS_snd d₁ e he1).symm.trans (hS_snd d₂ e he2)
+    exact hne (large_face_fst_inj r hr hdeg hf hk ha42
+      (Finset.mem_filter.mp hd₁).2 (Finset.mem_filter.mp hd₂).2 hfst)
+  have hS_out : ∀ d ∈ F_darts, ∀ e ∈ S d, e ∈ Finset.univ.filter (fun x : G.Dart => x.fst ∉ Fa) := by
+    intro d hd e heS
+    have hd_sc : p.SameCycle a d := (Finset.mem_filter.mp hd).2
+    have hd_sz : 42 ≤ faceSize r d := by rwa [← faceSize_congr r hd_sc]
+    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+    dsimp only [S] at heS
+    split_ifs at heS with h3 h4
+    · simp only [Finset.mem_singleton] at heS; subst heS
+      change (r d).snd ∉ Fa
+      rcases h3.2 with h36 | h63 | h44
+      · exact no_36_chord r hr hdeg hf hk ha42 hd_sc h3.1 (Or.inl h36)
+      · exact no_36_chord r hr hdeg hf hk ha42 hd_sc h3.1 (Or.inr h63)
+      · exact no_4face_chord r hr hdeg hf hk ha42 d hd_sc h3.1 h44.1
+    · simp only [Finset.mem_insert, Finset.mem_singleton] at heS
+      have h333 : faceSize r (r d) = 3 ∧ faceSize r (r (r d)) = 3 ∧ faceSize r (r (r (r d))) = 3 := by
+        have hcls := (large_face_vert_class r hr hdeg hf hk d hd_sz).2.2
+        rcases hcls with hbig | ⟨h3', _⟩ | ⟨_, h1, h2, h3'⟩
+        · exfalso
+          have hc := curvature_eq_orbit_sum r hr d
+          rw [h4] at hc
+          simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+            Function.iterate_zero, id_eq, Function.iterate_one] at hc
+          have hf1 : (faceSize r (r d) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          have hf2 : (faceSize r ((r^[2]) d) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          have hf3 : (faceSize r ((r^[3]) d) : ℚ)⁻¹ ≤ 1 / 3 := by rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast hf _)
+          rw [one_div] at hbig; linarith
+        · omega
+        · exact ⟨h1, h2, h3'⟩
+      have hd_in_Fa : d.fst ∈ Fa := Finset.mem_image.mpr ⟨d, hd, rfl⟩
+      rcases heS with rfl | rfl
+      · change (r d).snd ∉ Fa
+        intro hmem
+        exact no_33_chord r hr hdeg hf hk ha42 (r d)
+          (by rw [rot_fst r hr d]; exact hd_in_Fa) hmem
+          h333.1 (by rw [← faceSize_rot_eq_symm]; exact h333.2.1)
+      · change (r (r d)).snd ∉ Fa
+        intro hmem
+        exact no_33_chord r hr hdeg hf hk ha42 (r (r d))
+          (by rw [rot_fst r hr (r d), rot_fst r hr d]; exact hd_in_Fa) hmem
+          h333.2.1 (by rw [← faceSize_rot_eq_symm]; exact h333.2.2)
+    · simp at heS
+  have hper_vert : ∀ d ∈ F_darts,
+      (1 : ℚ) / 105 ≤ (curvature r d.fst - 1 / (k : ℚ)) + ∑ e ∈ S d, wgt e := by
+    intro d hd
+    have hd_sc : p.SameCycle a d := (Finset.mem_filter.mp hd).2
+    have hfs : faceSize r d = k := (faceSize_congr r hd_sc).symm
+    have hcls := large_face_vert_class r hr hdeg hf hk d (hfs ▸ ha42)
+    have hcurv_ge : 1 / (k : ℚ) ≤ curvature r d.fst := hfs ▸ hcls.2.1
+    rcases hcls.2.2 with hbig | hflat3 | hflat4
+    · rw [hfs] at hbig
+      have hsum_nn : 0 ≤ ∑ e ∈ S d, wgt e := Finset.sum_nonneg fun e _ => edgeCharge_nonneg _ _
+      linarith
+    · have hcond : Nat.card (G.neighborSet d.fst) = 3 ∧
+          ((faceSize r (r d) = 3 ∧ faceSize r (r (r d)) = 6) ∨
+           (faceSize r (r d) = 6 ∧ faceSize r (r (r d)) = 3) ∨
+           (faceSize r (r d) = 4 ∧ faceSize r (r (r d)) = 4)) := hflat3
+      have hSd : S d = {(r d).symm} := by dsimp only [S]; rw [if_pos hcond]
+      rw [hSd, Finset.sum_singleton]
+      have hw : wgt (r d).symm = 1 / 105 := by
+        dsimp only [wgt]
+        rw [SimpleGraph.Dart.symm_symm, ← faceSize_rot_eq_symm r (r d)]
+        rcases hflat3.2 with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
+        · rw [h1, h2]; unfold edgeCharge; norm_num
+        · rw [h1, h2]; unfold edgeCharge; norm_num
+        · rw [h1, h2]; unfold edgeCharge; norm_num
+      linarith
+    · have hnot3 : ¬ (Nat.card (G.neighborSet d.fst) = 3 ∧
+          ((faceSize r (r d) = 3 ∧ faceSize r (r (r d)) = 6) ∨
+           (faceSize r (r d) = 6 ∧ faceSize r (r (r d)) = 3) ∨
+           (faceSize r (r d) = 4 ∧ faceSize r (r (r d)) = 4))) := by
+        intro h; omega
+      have hSd : S d = {(r d).symm, (r (r d)).symm} := by dsimp only [S]; rw [if_neg hnot3, if_pos hflat4.1]
+      have hne_pair : (r d).symm ≠ (r (r d)).symm := fun h =>
+        rot_ne_self r hr hdeg (r d) (SimpleGraph.Dart.symm_involutive.injective h).symm
+      rw [hSd, Finset.sum_pair hne_pair]
+      have hw1 : wgt (r d).symm = 1 / 200 := by
+        dsimp only [wgt]
+        rw [SimpleGraph.Dart.symm_symm, ← faceSize_rot_eq_symm r (r d), hflat4.2.1, hflat4.2.2.1]
+        unfold edgeCharge; norm_num
+      have hw2 : wgt (r (r d)).symm = 1 / 200 := by
+        dsimp only [wgt]
+        rw [SimpleGraph.Dart.symm_symm, ← faceSize_rot_eq_symm r (r (r d)), hflat4.2.2.1, hflat4.2.2.2]
+        unfold edgeCharge; norm_num
+      linarith
+  have hF_card : F_darts.card = k := by
+    change F_darts.card = faceSize r a
+    rw [faceSize_eq_minimalPeriod, ← perm_orbit_card_eq_minimalPeriod]
+  have hsum_step : (k : ℚ) * (1 / 105) ≤
+      (∑ d ∈ F_darts, (curvature r d.fst - 1 / (k : ℚ))) + ∑ d ∈ F_darts, ∑ e ∈ S d, wgt e := by
+    rw [← Finset.sum_add_distrib]
+    calc (k : ℚ) * (1 / 105) = ∑ _d ∈ F_darts, ((1 : ℚ) / 105) := by
+            rw [Finset.sum_const, hF_card, nsmul_eq_mul]
+      _ ≤ _ := Finset.sum_le_sum hper_vert
+  have hsum_curv_Fa : ∑ d ∈ F_darts, (curvature r d.fst - 1 / (k : ℚ)) =
+      (∑ v ∈ Fa, curvature r v) - 1 := by
+    rw [Finset.sum_sub_distrib, Finset.sum_const, hF_card, nsmul_eq_mul]
+    have h1 : ∑ d ∈ F_darts, curvature r d.fst = ∑ v ∈ Fa, curvature r v := by
+      rw [Finset.sum_image]
+      intro d₁ hd₁ d₂ hd₂ heq
+      exact large_face_fst_inj r hr hdeg hf hk ha42
+        (Finset.mem_filter.mp hd₁).2 (Finset.mem_filter.mp hd₂).2 heq
+    rw [h1]
+    have hkpos : (0 : ℚ) < k := by exact_mod_cast (by omega : 0 < k)
+    field_simp [hkpos.ne']
+  have hsum_S_le : ∑ d ∈ F_darts, ∑ e ∈ S d, wgt e ≤
+      ∑ e ∈ Finset.univ.filter (fun x : G.Dart => x.fst ∉ Fa), wgt e := by
+    rw [← Finset.sum_biUnion hS_disj]
+    refine Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun e _ _ => edgeCharge_nonneg _ _)
+    intro e he
+    obtain ⟨d, hd, heS⟩ := Finset.mem_biUnion.mp he
+    exact hS_out d hd e heS
+  have hgb : (∑ v ∈ Fa, curvature r v) + ∑ w ∈ Faᶜ, curvature r w = 2 := by
+    rw [Finset.sum_add_sum_compl, gauss_bonnet r he]
+  have hk106 : (106 : ℚ) ≤ k := by exact_mod_cast ha106
+  linarith
 
-end MixedBelt
+end Discharging
 
-end OMA.P_opg_what_is_the_largest_graph_of_positive_curvature_R2_H3_R1_H2
+end PCCLargeFace
 
-theorem OMA.solution :
-    OMA.R_opg_what_is_the_largest_graph_of_positive_curvature_R2_H3_R1.H2 := by
-  intro n G hp _ r hr he hf hk ⟨a, ha⟩
-  have hle := OMA.P_opg_what_is_the_largest_graph_of_positive_curvature_R2_H3_R1_H2.faceSize_le_sixty
-    G hp r hr he hf hk a
-  omega
+/-- Proof of `opg-what-is-the-largest-graph-of-positive-curvature.R2.H3.R1.H2`. -/
+theorem OMA.solution : OMA.R_opg_what_is_the_largest_graph_of_positive_curvature_R2_H3_R1.H2 := by
+  intro n G hPCC _hn r hr he hf hk ⟨a, ha⟩
+  classical
+  exact PCCLargeFace.no_face_ge_106 hPCC r hr he hf hk a ha

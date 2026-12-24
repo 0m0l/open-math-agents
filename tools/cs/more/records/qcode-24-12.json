@@ -1,0 +1,22 @@
+{
+ "beat_text": "distance at least 5",
+ "direction": "above",
+ "format": "first line `stabilizer n k`, then n-k lines of n letters I, X, Y, Z (one stabilizer generator each); claim.json value = the distance asked (the program certifies \"at least\" it)",
+ "id": "qcode-24-12",
+ "k": 12,
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 65536,
+  "memory_mb": 1024
+ },
+ "max_paulis": 2000000,
+ "measure": "distance (exact below the target, else 'at least' the target)",
+ "n": 24,
+ "not_checked": "the upper-bound side (an LP/SDP certificate) is not checked here",
+ "program": "qcodes",
+ "record": 4,
+ "statement_from": "site",
+ "statement_sha256": "c7985cf347c5389e883ae28d14f66c08be751409dac5764420b302996c88c06a",
+ "target": 5,
+ "title": "Qubit stabilizer code [[24,12,5]]"
+}

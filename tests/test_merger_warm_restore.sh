@@ -129,7 +129,9 @@ fresh "$LATER"; MERGER_RESUME=1 startup
 [[ $(cat "$T/sleeps") == $'5\n10' && ! -s "$T/saves" ]]
 [[ $(grep -c '^merger: durable writer restore failed (exit 1); retrying in' "$T/err") == 2 ]]
 # a store failure stays unnamed beyond its type (no psql output on the log)
-[[ $(grep -c '^writer admission deferred (RuntimeError)$' "$T/err") == 2 ]] && ! grep -q secret "$T/err"
+[[ $(grep -c '^writer admission deferred (RuntimeError)$' "$T/err") == 2 ]]
+rc=0; grep secret "$T/err" > /dev/null || rc=$?
+[[ $rc == 1 ]]
 
 # a store that stays down: bounded backoff (5, 10, 20, 40, then 60 s) for at most 300 s, then the exit, with the state
 # saved on a restart in place
@@ -248,8 +250,10 @@ open(sys.argv[2], "w").write(ssl.DER_cert_to_PEM_cert(der[:-3]))' "$T/real.pem" 
   esac
   [[ $rc == 1 && $(lines "$T/budgets") == 1 && ! -s "$T/sleeps" && $(lines "$T/saves") == 1 && ! -e "$T/asked" ]] \
     || { echo "$case: rc $rc, $(lines "$T/budgets") attempts" >&2; exit 1; }
-  grep -qx "writer admission deferred (ValueError): $why" "$T/err" && grep -qx 'merger: durable writer restore refused' "$T/err"
-  ! grep -q notaport "$T/err"
+  grep -qx "writer admission deferred (ValueError): $why" "$T/err"
+  grep -qx 'merger: durable writer restore refused' "$T/err"
+  rc=0; grep notaport "$T/err" > /dev/null || rc=$?
+  [[ $rc == 1 ]]
 done
 # a real CA certificate passes, also with spaces at the ends of its base64 lines (round 4: the pattern refused that);
 # the store is then asked: a transient failure
@@ -257,17 +261,20 @@ real_ca "$T/real.pem"
 for spaced in "" 1; do
   if [[ -n $spaced ]]; then sed '/^-----/!s/$/   /' "$T/real.pem" > "$ca"; grep -q ' $' "$ca"; else cp "$T/real.pem" "$ca"; fi
   rm -f "$T/asked"; rc=0; OMA_WRITER_PG_CA_FILE="$ca" python3 -I "$repo/tools/writer_admission.py" restore "$ROOT" 2> "$T/err" || rc=$?
-  [[ $rc == 1 && -e "$T/asked" ]] && grep -qx 'writer admission deferred (RuntimeError)' "$T/err"
+  [[ $rc == 1 && -e "$T/asked" ]]
+  grep -qx 'writer admission deferred (RuntimeError)' "$T/err"
 done
 # an unreadable CA file is a read error, transient (exit 1), and the store is not asked (when not run as root)
 if [[ $(id -u) != 0 ]]; then
   chmod 000 "$ca"; rm -f "$T/asked"; rc=0
   OMA_WRITER_PG_CA_FILE="$ca" python3 -I "$repo/tools/writer_admission.py" restore "$ROOT" 2> "$T/err" || rc=$?
   chmod 600 "$ca"
-  [[ $rc == 1 && ! -e "$T/asked" ]] && grep -qx 'writer admission deferred (PermissionError)' "$T/err"
+  [[ $rc == 1 && ! -e "$T/asked" ]]
+  grep -qx 'writer admission deferred (PermissionError)' "$T/err"
 fi
 rc=0; python3 -I "$repo/tools/writer_admission.py" restore 2> "$T/err" || rc=$?
-[[ $rc == 3 ]] && grep -qx 'writer admission deferred (ValueError): invalid admission command' "$T/err"
+[[ $rc == 3 ]]
+grep -qx 'writer admission deferred (ValueError): invalid admission command' "$T/err"
 echo "warm restore: a restart in place restores a later queue form of a stored review, cold and foreign rows refused,"\
   "store failures retried within 300 s, each attempt and its KILL grace under the budget left (slow, hung and"\
   "TERM-ignoring restores cut off by the cap), a refusal"\

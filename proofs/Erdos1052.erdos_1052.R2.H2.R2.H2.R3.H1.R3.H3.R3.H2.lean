@@ -1,25 +1,12 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R3_H1_R3_H3_R3
+/-! Shorter proof of this step, refiled from the closed amarkowski999 batches. -/
 
+-- Adapted from the accepted proof of Erdos1052.erdos_1052.R1.H2.R3.H2.R2.H2.
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R3_H1_R3_H3_R3.H2 := by
   intro P e
-  have hpos : ∏ p ∈ P, (1 + p ^ e p) ≠ 0 := by
-    rw [Finset.prod_ne_zero_iff]
-    intro p _
-    omega
-  rw [← Nat.prime_three.pow_dvd_iff_le_factorization hpos]
-  have hdvd1 : 3 ^ (P.filter (fun p => p % 3 = 2 ∧ Odd (e p))).card ∣
-      ∏ p ∈ P.filter (fun p => p % 3 = 2 ∧ Odd (e p)), (1 + p ^ e p) := by
-    rw [← Finset.prod_const]
-    apply Finset.prod_dvd_prod_of_dvd
-    intro p hp
-    rcases (Finset.mem_filter.mp hp).2 with ⟨hp3, k, hk⟩
-    have hmod : (1 + p ^ e p) % 3 = 0 := by
-      rw [hk, pow_add, pow_one, pow_mul, Nat.add_mod, Nat.mul_mod, Nat.pow_mod]
-      rw [Nat.pow_mod p 2 3, hp3]
-      norm_num
-    exact Nat.dvd_of_mod_eq_zero hmod
-  have hdvd2 : ∏ p ∈ P.filter (fun p => p % 3 = 2 ∧ Odd (e p)), (1 + p ^ e p) ∣
-      ∏ p ∈ P, (1 + p ^ e p) := by
-    rw [← Finset.prod_sdiff (Finset.filter_subset (fun p => p % 3 = 2 ∧ Odd (e p)) P)]
-    exact dvd_mul_left _ _
-  exact dvd_trans hdvd1 hdvd2
+  refine (Nat.prime_three.pow_dvd_iff_le_factorization (by positivity)).1 ?_
+  rw [← Finset.prod_const]
+  refine (Finset.prod_dvd_prod_of_dvd _ _ fun p hp => ?_).trans
+    (Finset.prod_dvd_prod_of_subset _ _ _ (Finset.filter_subset _ P))
+  obtain ⟨-, h1, h2⟩ := Finset.mem_filter.1 hp
+  simpa [add_comm] using (by omega : 3 ∣ p + 1).trans (h2.nat_add_dvd_pow_add_pow p 1)

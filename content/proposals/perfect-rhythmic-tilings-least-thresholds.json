@@ -1,0 +1,22 @@
+{
+  "id": "perfect-rhythmic-tilings-least-thresholds",
+  "title": "Perfect rhythmic tilings: is the threshold 7 for triplets and 15 for quadruplets?",
+  "statement": "For integers $a\\ge1$, $d\\ge1$ and $k\\ge2$ let $A_k(a,d)=\\{a,a+d,\\dots,a+(k-1)d\\}$. A **perfect rhythmic tiling** of $[kn]=\\{1,\\dots,kn\\}$ (in the sense of Tom Johnson) is a partition of $[kn]$ into $n$ progressions $A_k(a_1,d_1),\\dots,A_k(a_n,d_n)$ whose differences $d_1,\\dots,d_n$ are pairwise distinct. Grochowski, Grytczuk and Przybyło proved that for every $k\\ge2$ there is $n_0$ such that $[kn]$ has a perfect rhythmic tiling for every $n\\ge n_0$; let $n_0(k)$ be the least such $n_0$.\n\n**Question.** Is $n_0(3)=7$ and $n_0(4)=15$?\n\nSince no triplet tiling of $[18]$ ($k=3$, $n=6$) and no quadruplet tiling of $[56]$ ($k=4$, $n=14$) exists, this asks whether $[3n]$ has a perfect rhythmic tiling with triplets for every $n\\ge7$, and $[4n]$ has one with quadruplets for every $n\\ge15$.",
+  "why_open": "This is Problem 8.1 of H. Grochowski, J. Grytczuk and J. Przybyło, *Perfect rhythmic tilings* (arXiv:2612.27446, December 2026). Their Theorem 1.2 answers a question of Alon, Dębski, Grytczuk and Przybyło by proving that tilings exist for all sufficiently large $n$, but the absorption proof gives an enormous threshold. For triplets, tilings are known for $n=5$ and $7\\le n\\le19$ and do not exist for $n\\in\\{2,3,4,6\\}$ (OEIS A261516). For quadruplets, none exist for $2\\le n\\le14$, and the first ones, of length $60$, were found by Ekhad and Pudwell in 2004; the counts are known up to $n=23$ (OEIS A261517).",
+  "references": [
+    "https://arxiv.org/abs/2612.27446",
+    "https://oeis.org/A261516",
+    "https://oeis.org/A261517"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory"
+  ],
+  "authors": [
+    "Hubert Grochowski",
+    "Jarosław Grytczuk",
+    "Jakub Przybyło"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

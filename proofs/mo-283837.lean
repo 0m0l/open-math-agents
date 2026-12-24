@@ -1,93 +1,103 @@
 import OMAStatements.S_mo_283837
 
-open OMA.S_mo_283837
+namespace OMA.S_mo_283837
 
-private lemma corner_ext {A : Type} [CommRing A] {n : ℕ} {e : Matrix (Fin n) (Fin n) A}
-    {he : e * e = e} {M N : CornerRing A n e he} (h : M.val = N.val) : M = N := by
-  cases M; cases N; congr
+private theorem matrix_ext_of_apply {A : Type} [CommRing A] {n : ℕ}
+    {M N : Matrix (Fin n) (Fin n) A}
+    (h : ∀ x, M.mulVecLin x = N.mulVecLin x) : M = N := by
+  apply Matrix.toLin'.injective
+  simp only [Matrix.toLin'_apply']
+  exact LinearMap.ext h
 
-private lemma corner_mul_left {A : Type} [CommRing A] {n : ℕ} {e : Matrix (Fin n) (Fin n) A}
-    {he : e * e = e} (M : CornerRing A n e he) : e * M.val = M.val := by
-  calc e * M.val = e * (e * M.val * e) := by rw [M.prop]
-    _ = (e * e) * M.val * e := by simp only [Matrix.mul_assoc]
-    _ = e * M.val * e := by rw [he]
-    _ = M.val := M.prop
+private theorem corner_ext_of_val {A : Type} [CommRing A] {n : ℕ}
+    {e : Matrix (Fin n) (Fin n) A} {he : e * e = e}
+    {M N : CornerRing A n e he} (h : M.val = N.val) : M = N := by
+  cases M
+  cases N
+  cases h
+  rfl
 
-private lemma corner_mul_right {A : Type} [CommRing A] {n : ℕ} {e : Matrix (Fin n) (Fin n) A}
-    {he : e * e = e} (M : CornerRing A n e he) : M.val * e = M.val := by
-  calc M.val * e = (e * M.val * e) * e := by rw [M.prop]
-    _ = e * M.val * (e * e) := by simp only [Matrix.mul_assoc]
-    _ = e * M.val * e := by rw [he]
-    _ = M.val := M.prop
+end OMA.S_mo_283837
 
+open OMA.S_mo_283837 in
 theorem OMA.solution : type_of% @OMA.S_mo_283837.main := by
   intro A _ n e he
-  let P : Submodule A (Fin n → A) := LinearMap.range (Matrix.mulVecLin e)
-  have hP_fix : ∀ x : P, e.mulVec x.1 = x.1 := by
-    rintro ⟨v, w, rfl⟩
-    change e.mulVec (e.mulVec w) = e.mulVec w
-    rw [Matrix.mulVec_mulVec, he]
-  let proj : (Fin n → A) →ₗ[A] P :=
-    { toFun := fun w => ⟨e.mulVec w, ⟨w, rfl⟩⟩
-      map_add' := fun w₁ w₂ => Subtype.ext (Matrix.mulVec_add e w₁ w₂)
-      map_smul' := fun c w => Subtype.ext (Matrix.mulVec_smul e c w) }
-  let toEndFun : CornerRing A n e he → Module.End A P := fun M =>
-    { toFun := fun x => ⟨M.val.mulVec x.1, ⟨M.val.mulVec x.1, by
-        change e.mulVec (M.val.mulVec x.1) = M.val.mulVec x.1
-        rw [Matrix.mulVec_mulVec, corner_mul_left M]⟩⟩
-      map_add' := fun x y => Subtype.ext (Matrix.mulVec_add M.val x.1 y.1)
-      map_smul' := fun c x => Subtype.ext (Matrix.mulVec_smul M.val c x.1) }
-  let fromEndFun : Module.End A P → CornerRing A n e he := fun f =>
-    let M : Matrix (Fin n) (Fin n) A := Matrix.toLin'.symm (P.subtype.comp (f.comp proj))
-    have hM_apply : ∀ w : Fin n → A, M.mulVec w = (f (proj w)).1 := fun w => by
-      change Matrix.toLin' M w = (f (proj w)).1
-      simp [M]
-    ⟨M, by
-      apply Matrix.toLin'.injective
-      apply LinearMap.ext
-      intro w
-      change (e * M * e).mulVec w = M.mulVec w
-      rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hM_apply, hP_fix (f (proj (e.mulVec w)))]
-      have hproj : proj (e.mulVec w) = proj w := Subtype.ext (by
-        change e.mulVec (e.mulVec w) = e.mulVec w
-        rw [Matrix.mulVec_mulVec, he])
-      rw [hproj, hM_apply]⟩
+  let V := Fin n → A
+  let P := LinearMap.range e.mulVecLin
+  let p : V →ₗ[A] P := e.mulVecLin.rangeRestrict
+  let i : P →ₗ[A] V := P.subtype
+  have hp (x : V) : i (p x) = e.mulVecLin x := rfl
+  have hi (x : P) : e.mulVecLin (i x) = i x := by
+    obtain ⟨y, hy⟩ := x.property
+    change e.mulVecLin (x : V) = (x : V)
+    rw [← hy]
+    simpa only [Matrix.mulVecLin_mul, LinearMap.comp_apply] using
+      congrArg (fun M : Matrix (Fin n) (Fin n) A => M.mulVecLin y) he
+  have hleft (M : CornerRing A n e he) (x : V) :
+      e.mulVecLin (M.val.mulVecLin x) = M.val.mulVecLin x := by
+    have h := congrArg (fun N : CornerRing A n e he => N.val.mulVecLin x) (one_mul M)
+    change (e * M.val).mulVecLin x = M.val.mulVecLin x at h
+    simpa only [Matrix.mulVecLin_mul, LinearMap.comp_apply] using h
+  have hright (M : CornerRing A n e he) (x : V) :
+      M.val.mulVecLin (e.mulVecLin x) = M.val.mulVecLin x := by
+    have h := congrArg (fun N : CornerRing A n e he => N.val.mulVecLin x) (mul_one M)
+    change (M.val * e).mulVecLin x = M.val.mulVecLin x at h
+    simpa only [Matrix.mulVecLin_mul, LinearMap.comp_apply] using h
+  let F (M : CornerRing A n e he) : Module.End A P := p.comp (M.val.mulVecLin.comp i)
+  have hF (M : CornerRing A n e he) (x : P) :
+      i (F M x) = M.val.mulVecLin (i x) := hleft M (i x)
+  let G (f : Module.End A P) : Matrix (Fin n) (Fin n) A :=
+    Matrix.toLin'.symm (i.comp (f.comp p))
+  have hG (f : Module.End A P) (x : V) : (G f).mulVecLin x = i (f (p x)) := by
+    have h : Matrix.toLin' (G f) = i.comp (f.comp p) :=
+      Matrix.toLin'.apply_symm_apply _
+    rw [Matrix.toLin'_apply'] at h
+    exact LinearMap.congr_fun h x
+  let H (f : Module.End A P) : CornerRing A n e he := ⟨G f, by
+    apply matrix_ext_of_apply
+    intro x
+    simp only [Matrix.mulVecLin_mul, LinearMap.comp_apply, hG, hi]
+    have hx : p (e.mulVecLin x) = p x := by
+      apply Subtype.ext
+      change i (p (e.mulVecLin x)) = i (p x)
+      rw [hp, ← hp x, hi]
+    rw [hx]⟩
   refine ⟨{
-    toFun := toEndFun
-    invFun := fromEndFun
-    left_inv := fun M => by
-      apply corner_ext
-      apply Matrix.toLin'.injective
-      apply LinearMap.ext
-      intro w
-      change (fromEndFun (toEndFun M)).val.mulVec w = M.val.mulVec w
-      have h1 : (fromEndFun (toEndFun M)).val.mulVec w = (toEndFun M (proj w)).1 := by
-        change Matrix.toLin' (Matrix.toLin'.symm (P.subtype.comp ((toEndFun M).comp proj))) w = _
-        simp
-      rw [h1]
-      change M.val.mulVec (e.mulVec w) = M.val.mulVec w
-      rw [Matrix.mulVec_mulVec, corner_mul_right M]
-    right_inv := fun f => by
-      apply LinearMap.ext
-      intro x
-      apply Subtype.ext
-      change (fromEndFun f).val.mulVec x.1 = (f x).1
-      have h1 : (fromEndFun f).val.mulVec x.1 = (f (proj x.1)).1 := by
-        change Matrix.toLin' (Matrix.toLin'.symm (P.subtype.comp (f.comp proj))) x.1 = _
-        simp
-      rw [h1]
-      have hpx : proj x.1 = x := Subtype.ext (hP_fix x)
-      rw [hpx]
-    map_mul' := fun M N => by
-      apply LinearMap.ext
-      intro x
-      apply Subtype.ext
-      change (M.val * N.val).mulVec x.1 = M.val.mulVec (N.val.mulVec x.1)
-      rw [← Matrix.mulVec_mulVec]
-    map_add' := fun M N => by
-      apply LinearMap.ext
-      intro x
-      apply Subtype.ext
-      change (M.val + N.val).mulVec x.1 = M.val.mulVec x.1 + N.val.mulVec x.1
-      rw [Matrix.add_mulVec]
-  }⟩
+    toFun := F
+    invFun := H
+    left_inv := ?_
+    right_inv := ?_
+    map_mul' := ?_
+    map_add' := ?_ }⟩
+  · intro M
+    apply corner_ext_of_val
+    apply matrix_ext_of_apply
+    intro x
+    change (G (F M)).mulVecLin x = M.val.mulVecLin x
+    rw [hG, hF, hp, hright]
+  · intro f
+    apply LinearMap.ext
+    intro x
+    apply Subtype.ext
+    change i (F (H f) x) = i (f x)
+    rw [hF]
+    change (G f).mulVecLin (i x) = i (f x)
+    rw [hG]
+    have hx : p (i x) = x := Subtype.ext (hi x)
+    rw [hx]
+  · intro M N
+    apply LinearMap.ext
+    intro x
+    apply Subtype.ext
+    change i (F (M * N) x) = i (F M (F N x))
+    rw [hF, hF, hF]
+    change (M.val * N.val).mulVecLin (i x) = _
+    rw [Matrix.mulVecLin_mul, LinearMap.comp_apply]
+  · intro M N
+    apply LinearMap.ext
+    intro x
+    apply Subtype.ext
+    change i (F (M + N) x) = i (F M x) + i (F N x)
+    rw [hF, hF, hF]
+    change (M.val + N.val).mulVecLin (i x) = _
+    rw [Matrix.mulVecLin_add, LinearMap.add_apply]

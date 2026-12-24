@@ -5,36 +5,20 @@ open OMA.S_mo_294162
 
 theorem OMA.solution : type_of% @OMA.S_mo_294162.main := by
   intro n H hp r hr
-  have h00 : 0 < H 0 0 := hp.diag_pos
   have minor (i : Fin (n+2)) (hi : i ≠ 0) : H i 0 * H i 0 < H 0 0 * H i i := by
-    let v : Fin (n+2) → ℝ := Pi.single i (H 0 0) - Pi.single 0 (H i 0)
-    have hv : v ≠ 0 := by
-      intro he
-      have hv' := congrFun he i
-      simp [v, Pi.single_eq_of_ne hi] at hv'
-      linarith
-    have hh := hp.dotProduct_mulVec_pos hv
-    have hs : H 0 i = H i 0 := by
-      simpa using congrFun (congrFun hp.isHermitian i) 0
-    simp [v, Matrix.mulVec_sub, sub_dotProduct, dotProduct_sub, Matrix.mulVec_single, single_dotProduct, hs] at hh
-    nlinarith
+    have := (hp.submatrix (e := ![0, i]) (by intro a b h; fin_cases a <;> fin_cases b <;> simp_all [eq_comm])).det_pos
+    have hs : H 0 i = H i 0 := by simpa using congrFun₂ hp.isHermitian i 0
+    rw [Matrix.det_fin_two] at this
+    simp [hs] at this
+    linarith
   unfold scalSym
-  have row (i : Fin (n+2)) : (∑ j, r^2 * (H i 0 * H j 0 - H 0 0 * H i j) * adjSym r i j) = (if i = 0 then 0 else r^4 * (H 0 0 * H i i - H i 0 * H i 0)) := by
-    rw [Finset.sum_eq_single i]
-    · by_cases hi : i = 0 <;> simp [adjSym, hi] <;> ring
-    · intro j hj hji
-      simp [adjSym, Ne.symm hji]
-    · simp
+  have row (i : Fin (n+2)) : (∑ j, r^2 * (H i 0 * H j 0 - H 0 0 * H i j) * adjSym r i j) = if i = 0 then 0 else r^4 * (H 0 0 * H i i - H i 0 * H i 0) := by
+    rw [Finset.sum_eq_single i (fun j _ hji => by simp [adjSym, Ne.symm hji]) (by simp)]
+    by_cases hi : i = 0 <;> simp [adjSym, hi]; ring
   simp_rw [row]
-  apply Finset.sum_pos'
-  · intro i hi
-    split_ifs with h
-    · rfl
-    · exact mul_nonneg (by positivity) (sub_nonneg.mpr (minor i h).le)
-  · let i : Fin (n+2) := ⟨1, by omega⟩
-    have h : i ≠ 0 := by simp [i]
-    refine ⟨i, Finset.mem_univ _, ?_⟩
-    simp only [if_neg h]
-    have hr4 : 0 < r^4 := by nlinarith [sq_pos_of_ne_zero hr]
-    exact mul_pos hr4 (sub_pos.mpr (minor i h))
-
+  refine Finset.sum_pos' (fun i _ => ?_) ⟨1, Finset.mem_univ _, ?_⟩
+  · split_ifs with h
+    exacts [le_rfl, mul_nonneg (by positivity) (sub_nonneg.2 (minor i h).le)]
+  have h : (1 : Fin (n+2)) ≠ 0 := Fin.zero_lt_one.ne'
+  simp only [if_neg h]
+  exact mul_pos (by positivity) (sub_pos.2 (minor 1 h))

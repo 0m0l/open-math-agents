@@ -1,70 +1,54 @@
 import OMAStatements.S_mo_360489
 
--- Problem: invariant linear forms of O(q) over F_2 (MathOverflow 360489, comment by abx)
--- Upstream: statements/mo-360489.lean (declaration OMA.S_mo_360489.main)
--- Counterexample with g = 1: q(x, y) = x y (the hyperbolic plane, polar form x y' + x' y is
--- nondegenerate). Its nonzero isotropic vectors are e0, e1, so every isometry permutes them,
--- and the nonzero linear form l(x, y) = x + y (equal to 1 on both) is invariant.
+open OMA.S_mo_360489
 
-namespace OMA.P360489
-
-abbrev V := Fin 2 → ZMod 2
-
-def Q0 : QuadraticForm (ZMod 2) V := QuadraticMap.proj 0 1
-
-def l0 : Module.Dual (ZMod 2) V :=
-  LinearMap.proj (R := ZMod 2) (φ := fun _ : Fin 2 => ZMod 2) (0 : Fin 2) +
-    LinearMap.proj (R := ZMod 2) (φ := fun _ : Fin 2 => ZMod 2) (1 : Fin 2)
-
-lemma Q0_apply (v : V) : Q0 v = v 0 * v 1 := QuadraticMap.proj_apply _ _ _
-
-lemma l0_apply (v : V) : l0 v = v 0 + v 1 := by
-  simp [l0]
-
-lemma polar_Q0 (v w : V) : QuadraticMap.polarBilin Q0 v w = v 0 * w 1 + v 1 * w 0 := by
-  rw [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar, Q0_apply, Q0_apply, Q0_apply]
-  simp only [Pi.add_apply]
-  ring
-
-lemma sep : ∀ v : V, (∀ w : V, v 0 * w 1 + v 1 * w 0 = 0) → v = 0 := by
-  decide
-
-lemma nondeg : (QuadraticMap.polarBilin Q0).Nondegenerate := by
-  refine ⟨fun v hv => sep v fun w => by rw [← polar_Q0]; exact hv w, fun w hw => ?_⟩
-  refine sep w fun v => ?_
-  have := hw v
-  rw [polar_Q0] at this
-  rw [← this]
-  ring
-
-lemma iso_vec : ∀ w : V, w ≠ 0 → w 0 * w 1 = 0 → w 0 + w 1 = 1 := by
-  decide
-
-lemma l0_ne : l0 ≠ 0 := by
-  intro h
-  have := congrArg (fun φ : Module.Dual (ZMod 2) V => φ ![1, 0]) h
-  simp [l0_apply] at this
-
-lemma invariant (f : Q0.IsometryEquiv Q0) (v : V) : l0 (f v) = l0 v := by
-  have he : ∀ w : V, w ≠ 0 → Q0 w = 0 → l0 (f w) = 1 := by
-    intro w hw hq
-    have h1 : f w ≠ 0 := by
-      rw [Ne, map_eq_zero_iff f (EquivLike.injective f)]
-      exact hw
-    rw [l0_apply]
-    apply iso_vec _ h1
-    rw [← Q0_apply, f.map_app, hq]
-  have hv : v = v 0 • (![1, 0] : V) + v 1 • (![0, 1] : V) := by
-    funext i
-    fin_cases i <;> simp
-  rw [hv, map_add, map_smul, map_smul, map_add, map_smul, map_smul,
-    he ![1, 0] (by decide) (by rw [Q0_apply]; decide),
-    he ![0, 1] (by decide) (by rw [Q0_apply]; decide)]
-  simp [l0_apply]
-
-end OMA.P360489
-
-open OMA.P360489 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_360489.main) := by
   intro h
-  exact l0_ne (h 1 one_pos Q0 nondeg l0 invariant)
+  let V := Fin 2 → ZMod 2
+  let p : V →ₗ[ZMod 2] ZMod 2 := LinearMap.proj 0
+  let r : V →ₗ[ZMod 2] ZMod 2 := LinearMap.proj 1
+  let Q : QuadraticForm (ZMod 2) V := QuadraticMap.linMulLin p r
+  let l : Module.Dual (ZMod 2) V := p + r
+  have hQ (x : V) : Q x = x 0 * x 1 := rfl
+  have hl (x : V) : l x = x 0 + x 1 := rfl
+  have hz (x : V) : x = 0 ↔ x 0 = 0 ∧ x 1 = 0 := by
+    constructor
+    · rintro rfl
+      exact ⟨rfl, rfl⟩
+    · rintro ⟨ha, hb⟩
+      funext i
+      fin_cases i
+      · exact ha
+      · exact hb
+  have hp (x y : V) :
+      QuadraticMap.polarBilin Q x y = x 0 * y 1 + y 0 * x 1 := by
+    rw [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar]
+    simp only [hQ]
+    change (x 0 + y 0) * (x 1 + y 1) - x 0 * x 1 - y 0 * y 1 = _
+    ring
+  have hn : (QuadraticMap.polarBilin Q).Nondegenerate := by
+    constructor
+    · intro x hx
+      apply (hz x).2
+      constructor
+      · simpa [hp] using hx (![0, 1] : V)
+      · simpa [hp] using hx (![1, 0] : V)
+    · intro y hy
+      apply (hz y).2
+      constructor
+      · simpa [hp] using hy (![0, 1] : V)
+      · simpa [hp] using hy (![1, 0] : V)
+  have hc : ∀ a b c d : ZMod 2,
+      ((a = 0 ∧ b = 0) ↔ (c = 0 ∧ d = 0)) →
+      a * b = c * d → a + b = c + d := by decide
+  have hi : ∀ (f : Q.IsometryEquiv Q) (x : V), l (f x) = l x := by
+    intro f x
+    rw [hl, hl]
+    apply hc
+    · rw [← hz, ← hz]
+      exact f.toLinearEquiv.map_eq_zero_iff
+    · simpa only [hQ] using f.map_app x
+  have he : l = 0 := h 1 (by decide) Q hn l hi
+  have hv := DFunLike.congr_fun he (![1, 0] : V)
+  rw [hl] at hv
+  norm_num at hv

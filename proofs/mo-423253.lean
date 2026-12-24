@@ -1,254 +1,198 @@
 import OMAStatements.S_mo_423253
 import Mathlib.Data.Sym.Card
+import Mathlib.Data.Finsupp.Multiset
+import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import Mathlib.Data.Nat.Choose.Bounds
+import Mathlib.Tactic
 
-namespace OMA.Helper
-open Polynomial OMA.S_mo_423253
+open OMA.S_mo_423253
+open Polynomial
 
-lemma H_ss (m : ℕ) : hermitePoly (m+2) = X * hermitePoly (m+1) - C ((m+1:ℕ):ℝ) * hermitePoly m := by
-  rw [hermitePoly]
+namespace OMA.P_mo_423253
 
-lemma H_deriv : ∀ m, derivative (hermitePoly (m+1)) = C ((m+1:ℕ):ℝ) * hermitePoly m
-  | 0 => by simp [hermitePoly]
-  | 1 => by
-    rw [H_ss]; simp only [map_natCast]; simp [hermitePoly]; ring
-  | m+2 => by
-    have e : hermitePoly (m+1+1) = X * hermitePoly (m+1) - C ((m+1:ℕ):ℝ) * hermitePoly m := H_ss m
-    rw [H_ss (m+1), derivative_sub, derivative_mul, derivative_C_mul, H_deriv (m+1), H_deriv m,
-      derivative_X]
-    simp only [map_natCast] at e ⊢
-    push_cast at e ⊢
-    linear_combination (-(m:ℝ[X]) - 2) * e
+@[simp] lemma qzero (a : ℝ) : scaledHermitePoly a 0 = 1 := by simp [scaledHermitePoly, hermitePoly]
+@[simp] lemma qone (a : ℝ) : scaledHermitePoly a 1 = C (Real.sqrt a) * X := by simp [scaledHermitePoly, hermitePoly]
+lemma qrec (a : ℝ) (m : ℕ) : scaledHermitePoly a (m+2) =
+    C (Real.sqrt a) * X * scaledHermitePoly a (m+1) - C (m+1 : ℝ) * scaledHermitePoly a m := by
+  simp [scaledHermitePoly, hermitePoly, sub_comp, mul_comp]
 
-lemma H_eig : ∀ m : ℕ, derivative (derivative (hermitePoly m)) - X * derivative (hermitePoly m)
-    = -C (m:ℝ) * hermitePoly m
-  | 0 => by simp [hermitePoly]
-  | 1 => by simp [hermitePoly]
-  | m+2 => by
-    have e := H_ss m
-    rw [H_deriv (m+1), derivative_C_mul, H_deriv m]
-    simp only [map_natCast] at e ⊢
-    push_cast at e ⊢
-    linear_combination ((m:ℝ[X]) + 2) * e
-
-lemma H_monic : ∀ m : ℕ, (hermitePoly m).Monic ∧ (hermitePoly m).natDegree = m
-  | 0 => by simp [hermitePoly]
-  | 1 => by simp [hermitePoly]
-  | m+2 => by
-    obtain ⟨h1, d1⟩ := H_monic (m+1)
-    obtain ⟨h0, d0⟩ := H_monic m
-    have hX : (X * hermitePoly (m+1)).Monic := monic_X.mul h1
-    have hdX : (X * hermitePoly (m+1)).natDegree = m + 2 := by
-      rw [Monic.natDegree_mul monic_X h1, d1, natDegree_X]; ring
-    have hlt : (C ((m+1:ℕ):ℝ) * hermitePoly m).natDegree < (X * hermitePoly (m+1)).natDegree := by
-      have := natDegree_C_mul_le ((m+1:ℕ):ℝ) (hermitePoly m)
-      omega
-    rw [H_ss]
-    refine ⟨hX.sub_of_left (degree_lt_degree hlt), ?_⟩
-    rw [natDegree_sub_eq_left_of_natDegree_lt hlt, hdX]
-
-lemma scaled_eig (α : ℝ) (hα : 0 < α) (m : ℕ) :
-    wittenLaplacian1D α (scaledHermitePoly α m) = -C (α * (m : ℝ)) * scaledHermitePoly α m := by
-  set s := Real.sqrt α
-  have hs2 : C s * C s = C α := by rw [← C_mul, Real.mul_self_sqrt hα.le]
-  have hid := congrArg (fun p => p.comp (C s * X)) (H_eig m)
-  simp only [sub_comp, mul_comp, X_comp, neg_comp, C_comp] at hid
-  unfold wittenLaplacian1D scaledHermitePoly
-  simp only [derivative_comp, derivative_mul, derivative_C, derivative_X, zero_mul, mul_one,
-    zero_add, C_mul]
-  linear_combination C α * hid + ((derivative (derivative (hermitePoly m))).comp (C s * X)) * hs2
-
-lemma scaled_deg (α : ℝ) (hα : 0 < α) (m : ℕ) :
-    scaledHermitePoly α m ≠ 0 ∧ (scaledHermitePoly α m).natDegree = m := by
-  have hs : Real.sqrt α ≠ 0 := (Real.sqrt_pos.mpr hα).ne'
-  have hq : (C (Real.sqrt α) * X).natDegree = 1 := natDegree_C_mul_X _ hs
-  obtain ⟨hm, hd⟩ := H_monic m
-  refine ⟨?_, ?_⟩
-  · intro h
-    have := congrArg leadingCoeff h
-    rw [scaledHermitePoly, leadingCoeff_comp (by rw [hq]; norm_num), hm.leadingCoeff,
-      leadingCoeff_C_mul_X] at this
-    simp at this
-    exact hs this.1
-  · rw [scaledHermitePoly, natDegree_comp, hq, hd, mul_one]
-
-lemma tensor (α : ℝ) (hα : 0 < α) (n : ℕ) (m : Fin n → ℕ) (x : Fin n → ℝ) :
-    ∑ i : Fin n,
-          Polynomial.eval (x i) (wittenLaplacian1D α (scaledHermitePoly α (m i))) *
-            ∏ j ∈ Finset.univ.erase i, Polynomial.eval (x j) (scaledHermitePoly α (m j)) =
-          -(α * ∑ i : Fin n, (m i : ℝ)) *
-            ∏ i : Fin n, Polynomial.eval (x i) (scaledHermitePoly α (m i)) := by
-  have key : ∀ i, Polynomial.eval (x i) (wittenLaplacian1D α (scaledHermitePoly α (m i))) *
-      ∏ j ∈ Finset.univ.erase i, Polynomial.eval (x j) (scaledHermitePoly α (m j)) =
-      -(α * (m i : ℝ)) * ∏ j, Polynomial.eval (x j) (scaledHermitePoly α (m j)) := by
-    intro i
-    rw [scaled_eig α hα, eval_mul, eval_neg, eval_C, mul_assoc,
-      Finset.mul_prod_erase _ (fun j => Polynomial.eval (x j) (scaledHermitePoly α (m j)))
-        (Finset.mem_univ i)]
-  rw [Finset.sum_congr rfl (fun i _ => key i), ← Finset.sum_mul, Finset.mul_sum,
-    Finset.sum_neg_distrib]
-
-lemma count_card (n M : ℕ) : Fintype.card { m : Fin n → Fin (M + 1) // ∑ i : Fin n, (m i : ℕ) ≤ M }
-    = Nat.choose (M + n) n := by
-  have hsum : ∀ s : Sym (Fin (n+1)) M, ∑ j : Fin (n+1), s.val.count j = M := by
-    intro s
-    rw [Multiset.sum_count_eq_card (by simp)]
-    exact s.2
-  let f : Sym (Fin (n+1)) M → { m : Fin n → Fin (M + 1) // ∑ i : Fin n, (m i : ℕ) ≤ M } := fun s =>
-    ⟨fun i => ⟨s.val.count i.succ, by
-      have h := hsum s
-      rw [Fin.sum_univ_succ] at h
-      have := Finset.single_le_sum (f := fun i : Fin n => s.val.count i.succ)
-        (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
-      omega⟩, by
-      have h := hsum s
-      rw [Fin.sum_univ_succ] at h
-      show ∑ i : Fin n, s.val.count i.succ ≤ M
-      omega⟩
-  have hf : Function.Bijective f := by
-    constructor
-    · intro s t hst
-      have h1 : ∀ i : Fin n, s.val.count i.succ = t.val.count i.succ := fun i => by
-        exact congrArg (fun z => (z.val i : ℕ)) hst
-      have h0 : s.val.count 0 = t.val.count 0 := by
-        have hs := hsum s
-        have ht := hsum t
-        rw [Fin.sum_univ_succ] at hs ht
-        rw [Finset.sum_congr rfl (fun i _ => h1 i)] at hs
-        omega
-      apply Sym.ext
-      rw [Multiset.ext]
-      intro j
-      exact Fin.cases h0 h1 j
-    · intro m
-      let c : Fin (n+1) → ℕ := Fin.cons (M - ∑ i, (m.val i : ℕ)) (fun i => (m.val i : ℕ))
-      let s : Multiset (Fin (n+1)) := ∑ j, c j • {j}
-      have hc : ∀ j, s.count j = c j := by
-        intro j
-        simp [s, Multiset.count_sum', Multiset.count_singleton]
-      have hcard : Multiset.card s = M := by
-        rw [← Multiset.sum_count_eq_card (s := Finset.univ) (by simp)]
-        simp only [hc, c, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
-        have := m.2
-        omega
-      refine ⟨⟨s, hcard⟩, ?_⟩
-      apply Subtype.ext
-      funext i
-      apply Fin.ext
-      show s.count i.succ = _
-      rw [hc]
-      simp [c]
-  rw [← Fintype.card_of_bijective hf, Sym.card_sym_eq_choose]
-  simp only [Fintype.card_fin]
-  have : n + 1 + M - 1 = M + n := by omega
-  rw [this, Nat.choose_symm_add]
-
-lemma ev_le {n : ℕ} (hn : 1 ≤ n) (k M : ℕ) :
-    gaussianEigenvalue n k ≤ M ↔ k < Nat.choose (M + n) n := by
-  have hne : k ∈ { m : ℕ | k < Nat.choose (m + n) n } := by
-    show k < Nat.choose (k + n) n
-    rw [← Nat.choose_symm_add]
-    have h1 : Nat.choose (k+1) k ≤ Nat.choose (k + n) k := Nat.choose_le_choose k (by omega)
-    rw [Nat.choose_succ_self_right] at h1
+lemma qdeg (a : ℝ) (ha : 0 < a) : ∀ m, (scaledHermitePoly a m).natDegree = m := by
+  refine Nat.twoStepInduction (by simp) (by simp [natDegree_C_mul_X _ (Real.sqrt_ne_zero'.mpr ha)]) ?_
+  intro m h0 h1
+  have hn : scaledHermitePoly a (m+1) ≠ 0 := by
+    intro h
+    rw [h, natDegree_zero] at h1
     omega
-  constructor
-  · intro h
-    have hm : gaussianEigenvalue n k ∈ { m : ℕ | k < Nat.choose (m + n) n } := Nat.sInf_mem ⟨k, hne⟩
-    exact lt_of_lt_of_le hm (Nat.choose_le_choose n (by omega))
-  · intro h
-    exact Nat.sInf_le h
+  rw [qrec, natDegree_sub_eq_left_of_natDegree_lt, mul_assoc,
+    natDegree_C_mul (Real.sqrt_ne_zero'.mpr ha), natDegree_X_mul hn, h1]
+  rw [mul_assoc, natDegree_C_mul (Real.sqrt_ne_zero'.mpr ha), natDegree_X_mul hn, h1]
+  exact (natDegree_C_mul_le _ _).trans_lt (by rw [h0]; omega)
 
-lemma ev_nat {n : ℕ} (hn : 1 ≤ n) (k : ℕ) :
-    (gaussianEigenvalue n k) ^ n ≤ Nat.factorial n * k ∧
-        Nat.factorial n * k < (gaussianEigenvalue n k + n) ^ n := by
-  set m := gaussianEigenvalue n k with hmdef
-  have hk : k < Nat.choose (m + n) n := (ev_le hn k m).1 le_rfl
-  constructor
-  · rcases Nat.eq_zero_or_eq_succ_pred m with h | h
-    · rw [h, zero_pow (by omega)]; exact Nat.zero_le _
-    · have h2 : ¬ (gaussianEigenvalue n k ≤ m - 1) := by omega
-      rw [ev_le hn] at h2
-      have h3 := Nat.ascFactorial_eq_factorial_mul_choose (m-1) n
-      have h4 := Nat.pow_succ_le_ascFactorial (m-1+1) n
-      have h5 : Nat.factorial n * Nat.choose (m - 1 + n) n ≤ Nat.factorial n * k :=
-        Nat.mul_le_mul_left _ (by omega)
-      have h6 : m - 1 + 1 = m := by omega
-      rw [h6] at h3 h4
-      omega
-  · have h3 := Nat.ascFactorial_eq_factorial_mul_choose m n
-    have h4 := Nat.ascFactorial_le_pow_add m n
-    have h5 : Nat.factorial n * k < Nat.factorial n * Nat.choose (m + n) n :=
-      Nat.mul_lt_mul_of_pos_left hk (Nat.factorial_pos n)
+lemma qder (a : ℝ) : ∀ m, derivative (scaledHermitePoly a (m+1)) =
+    C (Real.sqrt a * (m+1 : ℝ)) * scaledHermitePoly a m := by
+  refine Nat.twoStepInduction (by simp) ?_ ?_
+  · rw [show 1+1=2 by decide, qrec]
+    simp [derivative_mul, derivative_sub, map_mul, map_add]
+    ring
+  · intro m h0 h1
+    rw [show m+2+1=m+1+2 by omega, qrec (a:=a) (m+1)]
+    simp only [derivative_sub, derivative_mul, derivative_C, derivative_X, zero_mul, zero_add,
+      mul_one, h1, h0]
+    rw [qrec a m]
+    push_cast
+    simp only [map_mul, map_add, map_one, C_ofNat]
+    ring
+
+lemma qeigen (a : ℝ) (ha : 0 < a) (m : ℕ) :
+    wittenLaplacian1D a (scaledHermitePoly a m) = -C (a * (m : ℝ)) * scaledHermitePoly a m := by
+  have hs : C (Real.sqrt a) * C (Real.sqrt a) = C a := by
+    rw [← map_mul, Real.mul_self_sqrt ha.le]
+  rcases m with _ | _ | m
+  · simp [wittenLaplacian1D]
+  · simp [wittenLaplacian1D, derivative_mul, map_mul]
+    ring
+  · rw [wittenLaplacian1D, qder a (m+1), derivative_mul, derivative_C, zero_mul, zero_add, qder a m]
+    rw [qrec a m]
+    push_cast
+    simp only [map_mul, map_add, map_one, ← hs]
+    ring
+
+lemma countTuples (n M : ℕ) :
+    Fintype.card { m : Fin n → Fin (M+1) // ∑ i : Fin n, (m i : ℕ) ≤ M } =
+      Nat.choose (M+n) n := by
+  classical
+  let e : { m : Fin n → Fin (M+1) // ∑ i : Fin n, (m i : ℕ) ≤ M } ≃
+      { f : Fin (n+1) → ℕ // ∑ i, f i = M } :=
+    { toFun := fun f => ⟨Fin.cons (M - ∑ i, (f.val i : ℕ)) (fun i => (f.val i : ℕ)), by
+        rw [Fin.sum_univ_succ, Fin.cons_zero]; simp only [Fin.cons_succ]; omega⟩
+      invFun := fun f => ⟨fun i => ⟨f.val i.succ, by
+          have h := Finset.single_le_sum (f := f.val) (fun j _ => Nat.zero_le (f.val j)) (Finset.mem_univ i.succ)
+          rw [f.property] at h
+          omega⟩, by
+        have h := f.property
+        rw [Fin.sum_univ_succ] at h
+        exact Nat.le_of_add_left_le h.le⟩
+      left_inv := by
+        intro f; apply Subtype.ext; funext i; apply Fin.ext; simp
+      right_inv := by
+        intro f; apply Subtype.ext; funext i
+        have h := f.property
+        rw [Fin.sum_univ_succ] at h
+        refine Fin.cases ?_ (fun j => ?_) i
+        · simp only [Fin.cons_zero]; omega
+        · simp }
+  rw [Fintype.card_congr (e.trans (Sym.equivNatSumOfFintype (Fin (n+1)) M).symm),
+    Sym.card_sym_eq_choose, Fintype.card_fin]
+  rw [show n+1+M-1=M+n by omega, Nat.choose_symm_add]
+
+lemma chooseLarge (n k : ℕ) (hn : 1 ≤ n) : k < (k+n).choose n := by
+  obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    change k < (k+(r+1)).choose r.succ at ih
+    rw [show k+1+(r+1)=k+(r+1)+1 by omega, Nat.choose_succ_succ]
+    have h := Nat.choose_pos (by omega : r ≤ k+(r+1))
     omega
 
-lemma ev_real {n : ℕ} (hn : 1 ≤ n) (k : ℕ) :
-    (gaussianEigenvalue n k : ℝ) ≤
-          ((Nat.factorial n : ℝ) * (k : ℝ)) ^ ((1 : ℝ) / (n : ℝ)) ∧
-        ((Nat.factorial n : ℝ) * (k : ℝ)) ^ ((1 : ℝ) / (n : ℝ)) <
-          (gaussianEigenvalue n k : ℝ) + (n : ℝ) := by
-  obtain ⟨h1, h2⟩ := ev_nat hn k
-  have hn0 : n ≠ 0 := by omega
-  have hpos : (0:ℝ) < 1 / (n:ℝ) := by positivity
-  rw [one_div] at hpos ⊢
-  constructor
-  · have h1' : ((gaussianEigenvalue n k : ℝ)) ^ n ≤ (Nat.factorial n : ℝ) * (k : ℝ) := by
-      exact_mod_cast h1
-    calc (gaussianEigenvalue n k : ℝ) = (((gaussianEigenvalue n k : ℝ)) ^ n) ^ ((n:ℝ)⁻¹) :=
-          (Real.pow_rpow_inv_natCast (by positivity) hn0).symm
-      _ ≤ _ := Real.rpow_le_rpow (by positivity) h1' hpos.le
-  · have h2' : (Nat.factorial n : ℝ) * (k : ℝ) < ((gaussianEigenvalue n k : ℝ) + n) ^ n := by
-      exact_mod_cast h2
-    calc ((Nat.factorial n : ℝ) * (k : ℝ)) ^ ((n:ℝ)⁻¹)
-        < (((gaussianEigenvalue n k : ℝ) + n) ^ n) ^ ((n:ℝ)⁻¹) :=
-          Real.rpow_lt_rpow (by positivity) h2' hpos
-      _ = _ := Real.pow_rpow_inv_natCast (by positivity) hn0
+lemma eigenLE (n k M : ℕ) (hn : 1 ≤ n) :
+    gaussianEigenvalue n k ≤ M ↔ k < (M+n).choose n := by
+  have hm := Nat.sInf_mem (s := {m : ℕ | k < (m+n).choose n}) ⟨k, chooseLarge n k hn⟩
+  change k < (gaussianEigenvalue n k+n).choose n at hm
+  exact ⟨fun h => hm.trans_le (Nat.choose_le_choose n (by omega)), fun h => Nat.sInf_le h⟩
 
-lemma ev_one {n : ℕ} (hn : 1 ≤ n) : gaussianEigenvalue n 1 = 1 := by
-  have a := (ev_le hn 1 1).2 (by
-    rw [add_comm, Nat.choose_succ_self_right]; omega)
-  have b : ¬ gaussianEigenvalue n 1 ≤ 0 := by rw [ev_le hn]; simp
+lemma eigenZero (n : ℕ) (hn : 1 ≤ n) : gaussianEigenvalue n 0 = 0 := by
+  exact Nat.eq_zero_of_le_zero ((eigenLE n 0 0 hn).2 (by simp))
+
+lemma eigenOne (n : ℕ) (hn : 1 ≤ n) : gaussianEigenvalue n 1 = 1 := by
+  have h := (eigenLE n 1 1 hn).2 (by rw [add_comm, Nat.choose_succ_self_right]; omega)
+  have h' : ¬ gaussianEigenvalue n 1 ≤ 0 := by simp [eigenLE n 1 0 hn]
   omega
 
-lemma gap (α lam : ℝ) (p : Polynomial ℝ) (hα : 0 < α) (hd : 1 ≤ p.natDegree)
-    (h : wittenLaplacian1D α p = -Polynomial.C lam * p) :
-    lam = α * (p.natDegree : ℝ) ∧ α ≤ lam := by
-  have hp0 : p ≠ 0 := by intro h0; simp [h0] at hd
-  have hc := congrArg (fun q => coeff q (p.natDegree)) h
-  have hlc : coeff p p.natDegree ≠ 0 := leadingCoeff_ne_zero.mpr hp0
-  obtain ⟨d', hd'⟩ : ∃ d', p.natDegree = d'+1 := ⟨p.natDegree - 1, by omega⟩
-  rw [hd'] at hlc hc
-  simp only [wittenLaplacian1D, coeff_sub, mul_assoc, coeff_C_mul, neg_mul, coeff_neg,
-    coeff_X_mul, coeff_derivative] at hc
-  have hz : coeff p (d'+1+1+1) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
-  rw [hz] at hc
-  have h2 : (lam - α * ((d':ℝ)+1)) * coeff p (d'+1) = 0 := by linear_combination hc
-  have h3 : lam = α * ((d':ℝ)+1) := by
-    have := (mul_eq_zero.mp h2).resolve_right hlc
-    linarith
-  rw [hd']
-  push_cast
-  refine ⟨h3, ?_⟩
-  have : (0:ℝ) ≤ d' := Nat.cast_nonneg d'
-  nlinarith
+lemma eigenBounds (n k : ℕ) (hn : 1 ≤ n) :
+    (gaussianEigenvalue n k)^n ≤ n.factorial*k ∧ n.factorial*k < (gaussianEigenvalue n k+n)^n ∧
+    (gaussianEigenvalue n k : ℝ) ≤ ((n.factorial : ℝ)*(k : ℝ))^((1 : ℝ)/(n : ℝ)) ∧
+    ((n.factorial : ℝ)*(k : ℝ))^((1 : ℝ)/(n : ℝ)) < (gaussianEigenvalue n k : ℝ)+(n : ℝ) := by
+  let l := gaussianEigenvalue n k
+  have hu : k < (l+n).choose n := (eigenLE n k l hn).1 le_rfl
+  have hU : n.factorial*k < (l+n)^n := by
+    calc
+      _ < n.factorial * (l+n).choose n := Nat.mul_lt_mul_of_pos_left hu (Nat.factorial_pos _)
+      _ = (l+n).descFactorial n := (Nat.descFactorial_eq_factorial_mul_choose _ _).symm
+      _ ≤ _ := Nat.descFactorial_le_pow _ _
+  have hL : l^n ≤ n.factorial*k := by
+    by_cases hl : l = 0
+    · simp [hl, show n ≠ 0 by omega]
+    have hx : (l-1+n).choose n ≤ k := Nat.le_of_not_gt (fun h => by
+      have := (eigenLE n k (l-1) hn).2 h
+      change l ≤ l-1 at this
+      omega)
+    have h := Nat.pow_sub_le_descFactorial (l-1+n) n
+    rw [show l-1+n+1-n=l by omega, Nat.descFactorial_eq_factorial_mul_choose] at h
+    exact h.trans (Nat.mul_le_mul_left _ hx)
+  have hr : (((n.factorial : ℝ)*(k : ℝ))^((1 : ℝ)/(n : ℝ)))^n = (n.factorial : ℝ)*(k : ℝ) := by
+    rw [one_div, Real.rpow_inv_natCast_pow (by positivity) (by omega : n ≠ 0)]
+  refine ⟨hL, hU, ?_, ?_⟩
+  · apply (pow_le_pow_iff_left₀ (by positivity) (by positivity) (by omega : n ≠ 0)).1
+    rw [hr]; exact_mod_cast hL
+  · apply (pow_lt_pow_iff_left₀ (by positivity) (by positivity) (by omega : n ≠ 0)).1
+    rw [hr]; exact_mod_cast hU
 
-end OMA.Helper
+end OMA.P_mo_423253
 
-open Polynomial OMA.S_mo_423253 OMA.Helper in
+open OMA.P_mo_423253
+
 theorem OMA.solution : type_of% @OMA.S_mo_423253.main := by
-  refine ⟨fun α hα => ⟨fun m => ⟨(scaled_deg α hα m).1, (scaled_deg α hα m).2, scaled_eig α hα m⟩,
-    tensor α hα⟩, fun n hn => ⟨count_card n, ?_, ev_one hn, ev_le hn,
-    fun k => ⟨(ev_nat hn k).1, (ev_nat hn k).2, (ev_real hn k).1, (ev_real hn k).2⟩⟩,
-    fun n hn => ⟨?_, ?_⟩, ?_, fun α lam p hα hd h => gap α lam p hα hd h⟩
-  · exact Nat.le_zero.mp ((ev_le hn 0 0).2 (by simp))
-  · intro c k B hc hk
-    have h1 : ¬ gaussianEigenvalue n k ≤ 0 := by rw [ev_le hn]; simp; omega
-    have h2 : (1:ℝ) ≤ gaussianEigenvalue n k := by exact_mod_cast (by omega : 1 ≤ gaussianEigenvalue n k)
-    refine ⟨max c (B+1), le_max_left _ _, ?_⟩
-    have h3 : B + 1 ≤ max c (B+1) := le_max_right _ _
-    have h4 : c ≤ max c (B+1) := le_max_left _ _
-    nlinarith
-  · intro α k hα
-    rw [ev_one hn, Nat.cast_one, mul_one]
-    exact mul_le_mul_of_nonneg_left (ev_real hn k).1 hα.le
-  · intro α p
-    simp only [wittenLaplacian1D, derivative_sub, derivative_mul, derivative_C, derivative_X]
-    ring
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro a ha
+    refine ⟨fun m => ⟨?_, qdeg a ha m, qeigen a ha m⟩, ?_⟩
+    · cases m with
+      | zero => simp
+      | succ m => intro h; have hd := qdeg a ha (m+1); rw [h, natDegree_zero] at hd; omega
+    · intro n m x
+      simp_rw [qeigen a ha, eval_mul, eval_neg, eval_C]
+      calc
+        _ = ∑ i : Fin n, (-(a * (m i : ℝ))) *
+            ∏ j : Fin n, eval (x j) (scaledHermitePoly a (m j)) := by
+          apply Finset.sum_congr rfl
+          intro i hi
+          rw [mul_assoc, Finset.mul_prod_erase Finset.univ (fun j : Fin n => eval (x j) (scaledHermitePoly a (m j))) hi]
+        _ = _ := by rw [← Finset.sum_mul, Finset.sum_neg_distrib, ← Finset.mul_sum]
+  · intro n hn
+    exact ⟨countTuples n, eigenZero n hn, eigenOne n hn, fun k M => eigenLE n k M hn, fun k => eigenBounds n k hn⟩
+  · intro n hn
+    refine ⟨?_, ?_⟩
+    · intro c k B hc hk
+      have h : 0 < gaussianEigenvalue n k := by
+        by_contra! h
+        have := (eigenLE n k 0 hn).1 h
+        simp at this
+        omega
+      have hp : 0 < (gaussianEigenvalue n k : ℝ) := by exact_mod_cast h
+      refine ⟨max c (B / (gaussianEigenvalue n k : ℝ) + 1), le_max_left _ _, ?_⟩
+      apply (div_lt_iff₀ hp).1
+      exact (lt_add_one _).trans_le (le_max_right _ _)
+    · intro a k ha
+      rw [eigenOne n hn, Nat.cast_one, mul_one]
+      exact mul_le_mul_of_nonneg_left (eigenBounds n k hn).2.2.1 ha.le
+  · intro a p
+    simp [wittenLaplacian1D, derivative_sub, derivative_mul]
+  · intro a lam p ha hd he
+    have hp : p ≠ 0 := by intro h; rw [h, natDegree_zero] at hd; omega
+    obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : p.natDegree ≠ 0)
+    change p.natDegree = m+1 at hm
+    have hz : (derivative (derivative p)).coeff p.natDegree = 0 :=
+      coeff_eq_zero_of_natDegree_lt ((natDegree_derivative_le _).trans_lt (by
+        have := natDegree_derivative_le p
+        omega))
+    have h := congrArg (fun q : Polynomial ℝ => q.coeff p.natDegree) he
+    simp only [wittenLaplacian1D, coeff_sub, hz, mul_assoc, coeff_C_mul, neg_mul, coeff_neg] at h
+    rw [hm, coeff_X_mul, coeff_derivative] at h
+    have hl : p.coeff (m+1) ≠ 0 := by
+      rw [← hm, coeff_natDegree]; exact leadingCoeff_ne_zero.mpr hp
+    have heq : lam = a * (p.natDegree : ℝ) := by
+      rw [hm]
+      push_cast
+      apply mul_right_cancel₀ hl
+      linarith only [h]
+    exact ⟨heq, by rw [heq]; exact le_mul_of_one_le_right ha.le (by exact_mod_cast hd)⟩

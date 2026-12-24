@@ -1,5 +1,7 @@
 import OMAReductions.R_CollatzConjecture_collatz_conjecture_R3_H1_R4_H2_R1
 
+open Finset
+
 -- Proof of CollatzConjecture.collatz_conjecture.R3.H1.R4.H2.R1.H1
 -- Credit: @Oceanswave
 
@@ -49,21 +51,21 @@ private lemma collatz_reaches_one_of_three :
     h3, h10, h5, h16, h8, h4, h2]
 
 private lemma harmonic_two_pow_ge (k : ℕ) :
-    (k : ℚ) / 2 + 1 ≤ ∑ n ∈ Finset.range (2 ^ k), (1 : ℚ) / (n + 1) := by
+    (k : ℚ) / 2 + 1 ≤ ∑ n ∈ range (2 ^ k), (1 : ℚ) / (n + 1) := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [pow_succ, mul_two, Finset.sum_range_add]
+    rw [pow_succ, mul_two, sum_range_add]
     have htail : (1 : ℚ) / 2 ≤
-        ∑ j ∈ Finset.range (2 ^ k), (1 : ℚ) / (((2 ^ k + j : ℕ) : ℚ) + 1) := by
+        ∑ j ∈ range (2 ^ k), (1 : ℚ) / (((2 ^ k + j : ℕ) : ℚ) + 1) := by
       have hconst : (1 : ℚ) / 2 =
-          ∑ _j ∈ Finset.range (2 ^ k), (1 : ℚ) / (2 * (2 ^ k : ℚ)) := by
-        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+          ∑ _j ∈ range (2 ^ k), (1 : ℚ) / (2 * (2 ^ k : ℚ)) := by
+        rw [sum_const, card_range, nsmul_eq_mul]
         push_cast
         have hpos : (2 : ℚ) ^ k ≠ 0 := by positivity
         field_simp [hpos]
       rw [hconst]
-      apply Finset.sum_le_sum
+      apply sum_le_sum
       intro j hj
       have hjlt : j < 2 ^ k := Finset.mem_range.mp hj
       apply one_div_le_one_div_of_le (by positivity)
@@ -75,32 +77,32 @@ private lemma harmonic_two_pow_ge (k : ℕ) :
     linarith
 
 private lemma sum_exc_le_two_mul_odd (Y : ℕ) :
-    (∑ n ∈ @Finset.filter ℕ
+    (∑ n ∈ @filter ℕ
       (fun n => 1 ≤ n ∧ ¬ ∃ t : ℕ, CollatzConjecture.collatzStep^[t] n = 1)
-      (fun _ => Classical.propDecidable _) (Finset.range Y), (1 : ℚ) / n) ≤
-    2 * ∑ m ∈ @Finset.filter ℕ
+      (fun _ => Classical.propDecidable _) (range Y), (1 : ℚ) / n) ≤
+    2 * ∑ m ∈ @filter ℕ
       (fun m => Odd m ∧ 5 ≤ m ∧ ¬ ∃ t : ℕ, CollatzConjecture.collatzStep^[t] m = 1)
-      (fun _ => Classical.propDecidable _) (Finset.range Y), (1 : ℚ) / m := by
+      (fun _ => Classical.propDecidable _) (range Y), (1 : ℚ) / m := by
   classical
-  let S : Finset ℕ := (Finset.range Y).filter
+  let S : Finset ℕ := (range Y).filter
     (fun n => 1 ≤ n ∧ ¬ ∃ t : ℕ, CollatzConjecture.collatzStep^[t] n = 1)
-  let O : Finset ℕ := (Finset.range Y).filter
+  let O : Finset ℕ := (range Y).filter
     (fun m => Odd m ∧ 5 ≤ m ∧ ¬ ∃ t : ℕ, CollatzConjecture.collatzStep^[t] m = 1)
-  have hS_eq : @Finset.filter ℕ
+  have hS_eq : @filter ℕ
       (fun n => 1 ≤ n ∧ ¬ ∃ t : ℕ, CollatzConjecture.collatzStep^[t] n = 1)
-      (fun _ => Classical.propDecidable _) (Finset.range Y) = S := by
-    ext x; simp only [S, Finset.mem_filter]
-  have hO_eq : @Finset.filter ℕ
+      (fun _ => Classical.propDecidable _) (range Y) = S := by
+    ext x; simp only [S, mem_filter]
+  have hO_eq : @filter ℕ
       (fun m => Odd m ∧ 5 ≤ m ∧ ¬ ∃ t : ℕ, CollatzConjecture.collatzStep^[t] m = 1)
-      (fun _ => Classical.propDecidable _) (Finset.range Y) = O := by
-    ext x; simp only [O, Finset.mem_filter]
+      (fun _ => Classical.propDecidable _) (range Y) = O := by
+    ext x; simp only [O, mem_filter]
   rw [hS_eq, hO_eq]
   have hsplit : ∑ n ∈ S, (1 : ℚ) / n =
       (∑ n ∈ S.filter Even, (1 : ℚ) / n) + (∑ n ∈ S.filter (fun n => ¬ Even n), (1 : ℚ) / n) :=
-    (Finset.sum_filter_add_sum_filter_not S Even (fun n => (1 : ℚ) / n)).symm
+    (sum_filter_add_sum_filter_not S Even (fun n => (1 : ℚ) / n)).symm
   have hodd_eq : S.filter (fun n => ¬ Even n) = O := by
     ext m
-    simp only [S, O, Finset.mem_filter, Finset.mem_range]
+    simp only [S, O, mem_filter, mem_range]
     constructor
     · rintro ⟨⟨hmY, hm1, hmexc⟩, hne⟩
       have hmodd : Odd m := ⟨m / 2, by
@@ -115,9 +117,9 @@ private lemma sum_exc_le_two_mul_odd (Y : ℕ) :
   have heven_le : ∑ n ∈ S.filter Even, (1 : ℚ) / n ≤ (1 / 2 : ℚ) * ∑ k ∈ S, (1 : ℚ) / k := by
     have hbij : ∑ n ∈ S.filter Even, (1 : ℚ) / n =
         ∑ k ∈ S.filter (fun k => 2 * k < Y), (1 / 2 : ℚ) * ((1 : ℚ) / k) := by
-      refine Finset.sum_bij (fun n _ => n / 2) ?_ ?_ ?_ ?_
+      refine sum_bij (fun n _ => n / 2) ?_ ?_ ?_ ?_
       · intro n hn
-        simp only [S, Finset.mem_filter, Finset.mem_range] at hn ⊢
+        simp only [S, mem_filter, mem_range] at hn ⊢
         obtain ⟨⟨hnY, hn1, hnexc⟩, ⟨r, hr⟩⟩ := hn
         have hdiv : n / 2 = r := by omega
         have hn2r : n = 2 * r := by omega
@@ -126,20 +128,20 @@ private lemma sum_exc_le_two_mul_odd (Y : ℕ) :
         intro hreach
         exact hnexc (hn2r ▸ (collatz_reaches_one_iff_two_mul r).mpr hreach)
       · intro a ha b hb hab
-        simp only [Finset.mem_filter] at ha hb
+        simp only [mem_filter] at ha hb
         obtain ⟨r, hr⟩ := ha.2
         obtain ⟨s, hs⟩ := hb.2
         omega
       · intro k hk
-        simp only [S, Finset.mem_filter, Finset.mem_range] at hk
+        simp only [S, mem_filter, mem_range] at hk
         obtain ⟨⟨_, hk1, hkexc⟩, hk2Y⟩ := hk
         refine ⟨2 * k, ?_, by omega⟩
-        simp only [S, Finset.mem_filter, Finset.mem_range]
+        simp only [S, mem_filter, mem_range]
         refine ⟨⟨hk2Y, by omega, ?_⟩, ⟨k, by omega⟩⟩
         intro hreach
         exact hkexc ((collatz_reaches_one_iff_two_mul k).mp hreach)
       · intro n hn
-        simp only [S, Finset.mem_filter] at hn
+        simp only [S, mem_filter] at hn
         obtain ⟨⟨_, hn1, _⟩, ⟨r, hr⟩⟩ := hn
         have h2 : n = 2 * (n / 2) := by omega
         have hq : (n : ℚ) = 2 * ((n / 2 : ℕ) : ℚ) := by exact_mod_cast h2
@@ -148,9 +150,9 @@ private lemma sum_exc_le_two_mul_odd (Y : ℕ) :
           exact_mod_cast this.ne'
         rw [hq]
         field_simp [hpos]
-    rw [hbij, ← Finset.mul_sum]
+    rw [hbij, ← mul_sum]
     apply mul_le_mul_of_nonneg_left _ (by norm_num)
-    apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ S)
+    apply sum_le_sum_of_subset_of_nonneg (filter_subset _ S)
     intro k _ _
     positivity
   rw [hodd_eq] at hsplit
@@ -163,9 +165,9 @@ theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R4_H2_R1
   have h1 := sum_exc_le_two_mul_odd (2 ^ k)
   have h2 := harmonic_two_pow_ge k
   have h3 : (4 : ℚ) * (d : ℚ) *
-      (∑ m ∈ @Finset.filter ℕ
+      (∑ m ∈ @filter ℕ
         (fun m => Odd m ∧ 5 ≤ m ∧ ¬ ∃ t : ℕ, CollatzConjecture.collatzStep^[t] m = 1)
-        (fun _ => Classical.propDecidable _) (Finset.range (2 ^ k)), (1 : ℚ) / m) ≤ (k : ℚ) := by
+        (fun _ => Classical.propDecidable _) (range (2 ^ k)), (1 : ℚ) / m) ≤ (k : ℚ) := by
     simpa [Nat.cast_mul, Nat.cast_ofNat] using hbound
   have hd0 : (0 : ℚ) ≤ (d : ℚ) := Nat.cast_nonneg d
   nlinarith

@@ -1,111 +1,118 @@
 import OMAStatements.S_mo_358630
-import Mathlib.CategoryTheory.Discrete.Basic
-import Mathlib.CategoryTheory.Equivalence
-import Mathlib.CategoryTheory.Groupoid
-import Mathlib.GroupTheory.GroupAction.Basic
 
+open OMA.S_mo_358630
 open CategoryTheory
 
-theorem OMA.solution : type_of% @OMA.S_mo_358630.main := by
+namespace OMA.P_mo_358630
+
+variable {G X D : Type} [Group G] [MulAction G X] [Category D]
+
+def point (x : X) : ActionGpd G X := ⟨x⟩
+
+def arrow (x y : X) (g : G) (h : g • x = y) :
+    point (G := G) x ⟶ point (G := G) y := ⟨g, h⟩
+
+def label {a b : ActionGpd G X} (f : a ⟶ b) : G :=
+  (show {g : G // g • a.val = b.val} from f).val
+
+theorem eqToHom_arrow {x y : X} (h : x = y) :
+    eqToHom (congrArg (point (G := G)) h) =
+      arrow x y 1 ((one_smul G x).trans h) := by
+  cases h
+  rfl
+
+def toData (F : ActionGpd G X ⥤ D) : EquivData G X D where
+  obj x := F.obj (point x)
+  act g x := F.map (arrow x (g • x) g rfl)
+  act_one x := by
+    rw [← eqToHom_map F (congrArg (point (G := G)) (one_smul G x).symm),
+      eqToHom_arrow (one_smul G x).symm]
+  act_mul g₂ g₁ x := by
+    rw [← eqToHom_map F (congrArg (point (G := G)) (mul_smul g₂ g₁ x).symm),
+      ← F.map_comp, ← F.map_comp, eqToHom_arrow (mul_smul g₂ g₁ x).symm]
+    apply congrArg F.map
+    apply Subtype.ext
+    change g₂ * g₁ = (1 * g₂) * g₁
+    simp
+
+def fromData (d : EquivData G X D) : ActionGpd G X ⥤ D where
+  obj a := d.obj a.val
+  map := fun {a b} ⟨g, h⟩ => d.act g a.val ≫ eqToHom (congrArg d.obj h)
+  map_id a := by
+    change d.act 1 a.val ≫ eqToHom (congrArg d.obj (one_smul G a.val)) = 𝟙 _
+    rw [d.act_one]
+    simp
+  map_comp := by
+    intro a b c f k
+    rcases a with ⟨x⟩
+    rcases b with ⟨y⟩
+    rcases c with ⟨z⟩
+    rcases f with ⟨g, hg⟩
+    rcases k with ⟨k, hk⟩
+    change g • x = y at hg
+    change k • y = z at hk
+    subst y
+    subst z
+    change d.act (k * g) x ≫ eqToHom (congrArg d.obj (mul_smul k g x)) =
+      (d.act g x ≫ eqToHom rfl) ≫ (d.act k (g • x) ≫ eqToHom rfl)
+    rw [d.act_mul]
+    simp [Category.assoc]
+
+theorem from_to (F : ActionGpd G X ⥤ D) : fromData (toData F) = F := by
+  refine CategoryTheory.Functor.ext (F := fromData (toData F)) (G := F) (fun _ => rfl) ?_
+  · intro a b f
+    rcases a with ⟨x⟩
+    rcases b with ⟨y⟩
+    rcases f with ⟨g, h⟩
+    change g • x = y at h
+    subst y
+    change F.map (arrow x (g • x) g rfl) ≫ eqToHom rfl =
+      eqToHom rfl ≫ F.map (arrow x (g • x) g rfl) ≫ eqToHom rfl
+    simp
+
+theorem to_from (d : EquivData G X D) : toData (fromData d) = d := by
+  cases d with
+  | mk obj act act_one act_mul =>
+    simp [fromData, toData, point, arrow]
+
+theorem quotient_iff :
+    (quotFunctor G X).IsEquivalence ↔ ∀ (g : G) (x : X), g • x = x → g = 1 := by
   constructor
+  · intro h g x hx
+    letI := h
+    have e : arrow x x g hx = 𝟙 (point x) :=
+      (quotFunctor G X).map_injective (Subsingleton.elim _ _)
+    exact congrArg label e
+  · intro free
+    refine ⟨⟨?_⟩, ⟨?_⟩, ?_⟩
+    · intro a b f k _
+      rcases f with ⟨g, hg⟩
+      rcases k with ⟨k, hk⟩
+      apply Subtype.ext
+      change g = k
+      have h : k⁻¹ * g = 1 :=
+        free _ a.val (by rw [mul_smul, hg, ← hk, inv_smul_smul])
+      calc
+        g = k * (k⁻¹ * g) := by simp [← mul_assoc]
+        _ = k := by rw [h, mul_one]
+    · intro a b f
+      have h : Quotient.mk (MulAction.orbitRel G X) b.val =
+          Quotient.mk (MulAction.orbitRel G X) a.val := (Discrete.eq_of_hom f).symm
+      obtain ⟨g, hg⟩ := MulAction.mem_orbit_iff.mp
+        (MulAction.orbitRel_apply.mp (Quotient.exact h))
+      exact ⟨⟨g, hg⟩, Subsingleton.elim _ _⟩
+    · apply Functor.essSurj_of_surj
+      rintro ⟨q⟩
+      induction q using Quotient.inductionOn with
+      | _ x => exact ⟨point x, rfl⟩
+
+end OMA.P_mo_358630
+
+open OMA.P_mo_358630
+
+theorem OMA.solution : type_of% @OMA.S_mo_358630.main := by
+  refine ⟨?_, ?_⟩
   · intro G X D _ _ _
-    refine ⟨{
-      toFun := fun F =>
-        { obj := fun x => F.obj ⟨x⟩
-          act := fun g x => F.map (⟨g, rfl⟩ : OMA.S_mo_358630.ActionGpd.mk x ⟶ ⟨g • x⟩)
-          act_one := fun x => by
-            have hgen : ∀ (y : X) (hy : (1 : G) • x = y),
-                F.map (⟨1, hy⟩ : OMA.S_mo_358630.ActionGpd.mk x ⟶ ⟨y⟩) =
-                  eqToHom (congrArg (fun z => F.obj ⟨z⟩) (hy.symm.trans (one_smul G x)).symm) := by
-              intro y hy
-              have hxy : x = y := (one_smul G x).symm.trans hy
-              subst hxy
-              have heq : (⟨1, hy⟩ : OMA.S_mo_358630.ActionGpd.mk x ⟶ ⟨x⟩) =
-                  𝟙 (OMA.S_mo_358630.ActionGpd.mk x) := rfl
-              rw [heq, F.map_id]
-              simp
-            simpa using hgen ((1 : G) • x) rfl
-          act_mul := fun g₂ g₁ x => by
-            have hgen : ∀ (y : X) (hy : (g₂ * g₁) • x = y),
-                F.map (⟨g₂ * g₁, hy⟩ : OMA.S_mo_358630.ActionGpd.mk x ⟶ ⟨y⟩) =
-                  F.map (⟨g₁, rfl⟩ : OMA.S_mo_358630.ActionGpd.mk x ⟶ ⟨g₁ • x⟩) ≫
-                  F.map (⟨g₂, rfl⟩ : OMA.S_mo_358630.ActionGpd.mk (g₁ • x) ⟶ ⟨g₂ • (g₁ • x)⟩) ≫
-                  eqToHom (congrArg (fun z => F.obj ⟨z⟩) ((mul_smul g₂ g₁ x).symm.trans hy)) := by
-              intro y hy
-              have hy' : g₂ • (g₁ • x) = y := (mul_smul g₂ g₁ x).symm.trans hy
-              subst hy'
-              let f₁ : OMA.S_mo_358630.ActionGpd.mk x ⟶ ⟨g₁ • x⟩ := ⟨g₁, rfl⟩
-              let f₂ : OMA.S_mo_358630.ActionGpd.mk (g₁ • x) ⟶ ⟨g₂ • (g₁ • x)⟩ := ⟨g₂, rfl⟩
-              have hcomp : (⟨g₂ * g₁, hy⟩ : OMA.S_mo_358630.ActionGpd.mk x ⟶ ⟨g₂ • (g₁ • x)⟩) =
-                  f₁ ≫ f₂ := Subtype.ext rfl
-              rw [hcomp, F.map_comp]
-              simp [f₁, f₂]
-            simpa using hgen ((g₂ * g₁) • x) rfl }
-      invFun := fun E =>
-        { obj := fun a => E.obj a.val
-          map := fun {a b} ⟨g, hg⟩ => E.act g a.val ≫ eqToHom (congrArg E.obj hg)
-          map_id := fun a => by
-            change E.act 1 a.val ≫ eqToHom (congrArg E.obj (one_smul G a.val)) = 𝟙 (E.obj a.val)
-            rw [E.act_one a.val, eqToHom_trans, eqToHom_refl]
-          map_comp := fun {a b c} ⟨g₁, h₁⟩ ⟨g₂, h₂⟩ => by
-            cases a with | mk ax =>
-            cases b with | mk bx =>
-            cases c with | mk cx =>
-            dsimp only at h₁ h₂
-            subst h₁; subst h₂
-            change E.act (g₂ * g₁) ax ≫ eqToHom (congrArg E.obj (mul_smul g₂ g₁ ax)) =
-              (E.act g₁ ax ≫ eqToHom rfl) ≫ (E.act g₂ (g₁ • ax) ≫ eqToHom rfl)
-            rw [E.act_mul g₂ g₁ ax, Category.assoc, Category.assoc, eqToHom_trans, eqToHom_refl,
-              Category.comp_id]
-            simp }
-      left_inv := fun F => by
-        refine CategoryTheory.Functor.ext (fun _ => rfl) ?_
-        intro a b ⟨g, hg⟩
-        cases a with | mk ax =>
-        cases b with | mk bx =>
-        dsimp only at hg
-        subst hg
-        simp
-      right_inv := fun E => by
-        cases E with | mk obj act act_one act_mul =>
-        dsimp only
-        congr 1
-        funext g x
-        simp }⟩
+    exact ⟨⟨toData, fromData, from_to, to_from⟩⟩
   · intro G X _ _
-    constructor
-    · intro hEq g x hgx
-      have := hEq
-      have hmap : (OMA.S_mo_358630.quotFunctor G X).map
-          (⟨g, hgx⟩ : OMA.S_mo_358630.ActionGpd.mk x ⟶ ⟨x⟩) =
-        (OMA.S_mo_358630.quotFunctor G X).map (𝟙 (OMA.S_mo_358630.ActionGpd.mk x)) :=
-        Subsingleton.elim _ _
-      have hinj := (OMA.S_mo_358630.quotFunctor G X).map_injective hmap
-      exact congrArg Subtype.val hinj
-    · intro hfree
-      have : (OMA.S_mo_358630.quotFunctor G X).EssSurj := by
-        constructor
-        intro q
-        cases q with | mk qv =>
-        induction qv using Quotient.inductionOn with
-        | h x => exact ⟨⟨x⟩, ⟨Iso.refl _⟩⟩
-      have : (OMA.S_mo_358630.quotFunctor G X).Full := by
-        constructor
-        intro a b f
-        have hq : Quotient.mk (MulAction.orbitRel G X) a.val =
-            Quotient.mk (MulAction.orbitRel G X) b.val := Discrete.eq_of_hom f
-        have hrel : (MulAction.orbitRel G X).r a.val b.val := Quotient.exact hq
-        rcases hrel with ⟨g, hg⟩
-        refine ⟨⟨g⁻¹, by rw [← hg, inv_smul_smul]⟩, Subsingleton.elim _ _⟩
-      have : (OMA.S_mo_358630.quotFunctor G X).Faithful := by
-        constructor
-        intro a b ⟨g₁, hg₁⟩ ⟨g₂, hg₂⟩ _
-        apply Subtype.ext
-        change g₁ = g₂
-        have hfix : (g₂⁻¹ * g₁) • a.val = a.val := by
-          rw [mul_smul, hg₁, ← hg₂, inv_smul_smul]
-        have h1 : g₂⁻¹ * g₁ = 1 := hfree (g₂⁻¹ * g₁) a.val hfix
-        calc g₁ = g₂ * (g₂⁻¹ * g₁) := by rw [← mul_assoc, mul_inv_cancel, one_mul]
-          _ = g₂ * 1 := by rw [h1]
-          _ = g₂ := mul_one _
-      exact ⟨inferInstance, inferInstance, inferInstance⟩
+    exact quotient_iff

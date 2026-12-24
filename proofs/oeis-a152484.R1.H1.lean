@@ -1,5 +1,4 @@
 import OMAReductions.R_oeis_a152484_R1
-import Mathlib.Tactic.Simproc.Factors
 
 /-! Each of `1, 3, 5, 7, 9, 11, 17, 33` is odd and is not `a + b` with `a` an even semiprime and
 `b` an odd semiprime: for every split `n = a + (n - a)` one of the four conditions fails, decided

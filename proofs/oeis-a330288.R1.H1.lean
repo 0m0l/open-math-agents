@@ -13,7 +13,7 @@ Source: https://oeis.org/A330288
 
 namespace OMA.A330288Parity
 
-open OMA.S_oeis_a330288
+open OMA.S_oeis_a330288 List Nat
 
 private theorem partition_sum (l : List ℕ) (o e : ℕ) (hoe : o ≠ e) :
     (l.filter (fun x => x ≠ o ∧ x ≠ e)).sum + o * l.count o + e * l.count e = l.sum := by
@@ -23,19 +23,19 @@ private theorem partition_sum (l : List ℕ) (o e : ℕ) (hoe : o ≠ e) :
     simp only [ne_eq] at ih
     by_cases hxo : x = o
     · subst x
-      simp only [List.filter_cons, ne_eq, not_true_eq_false, false_and, decide_false,
-        Bool.false_eq_true, ↓reduceIte, List.count_cons_self,
-        List.count_cons_of_ne hoe, List.sum_cons, Nat.mul_add, Nat.mul_one]
+      simp only [filter_cons, ne_eq, not_true_eq_false, false_and, decide_false,
+        Bool.false_eq_true, ↓reduceIte, count_cons_self,
+        count_cons_of_ne hoe, sum_cons, mul_add, mul_one]
       omega
     · by_cases hxe : x = e
       · subst x
-        simp only [List.filter_cons, ne_eq, not_true_eq_false, and_false, decide_false,
-          Bool.false_eq_true, ↓reduceIte, List.count_cons_self,
-          List.count_cons_of_ne hxo, List.sum_cons, Nat.mul_add, Nat.mul_one]
+        simp only [filter_cons, ne_eq, not_true_eq_false, and_false, decide_false,
+          Bool.false_eq_true, ↓reduceIte, count_cons_self,
+          count_cons_of_ne hxo, sum_cons, mul_add, mul_one]
         omega
-      · simp only [List.filter_cons, hxo, hxe, ne_eq, not_false_eq_true, and_self,
-          decide_true, ↓reduceIte, List.sum_cons, List.count_cons_of_ne hxo,
-          List.count_cons_of_ne hxe]
+      · simp only [filter_cons, hxo, hxe, ne_eq, not_false_eq_true, and_self,
+          decide_true, ↓reduceIte, sum_cons, count_cons_of_ne hxo,
+          count_cons_of_ne hxe]
         omega
 
 private theorem partition_length (l : List ℕ) (o e : ℕ) (hoe : o ≠ e) :
@@ -46,29 +46,29 @@ private theorem partition_length (l : List ℕ) (o e : ℕ) (hoe : o ≠ e) :
     simp only [ne_eq] at ih
     by_cases hxo : x = o
     · subst x
-      simp only [List.filter_cons, ne_eq, not_true_eq_false, false_and, decide_false,
-        Bool.false_eq_true, ↓reduceIte, List.count_cons_self,
-        List.count_cons_of_ne hoe, List.length_cons]
+      simp only [filter_cons, ne_eq, not_true_eq_false, false_and, decide_false,
+        Bool.false_eq_true, ↓reduceIte, count_cons_self,
+        count_cons_of_ne hoe, length_cons]
       omega
     · by_cases hxe : x = e
       · subst x
-        simp only [List.filter_cons, ne_eq, not_true_eq_false, and_false, decide_false,
-          Bool.false_eq_true, ↓reduceIte, List.count_cons_self,
-          List.count_cons_of_ne hxo, List.length_cons]
+        simp only [filter_cons, ne_eq, not_true_eq_false, and_false, decide_false,
+          Bool.false_eq_true, ↓reduceIte, count_cons_self,
+          count_cons_of_ne hxo, length_cons]
         omega
-      · simp only [List.filter_cons, hxo, hxe, ne_eq, not_false_eq_true, and_self,
-          decide_true, ↓reduceIte, List.length_cons, List.count_cons_of_ne hxo,
-          List.count_cons_of_ne hxe]
+      · simp only [filter_cons, hxo, hxe, ne_eq, not_false_eq_true, and_self,
+          decide_true, ↓reduceIte, length_cons, count_cons_of_ne hxo,
+          count_cons_of_ne hxe]
         omega
 
 private theorem odd_min_info {l : List ℕ} {o : ℕ}
     (ho : (l.filter (fun x => x % 2 == 1)).min? = some o) : o ∈ l ∧ o % 2 = 1 := by
-  have h := List.min?_mem ho
+  have h := min?_mem ho
   simpa using h
 
 private theorem even_min_info {l : List ℕ} {e : ℕ}
     (he : (l.filter (fun x => x % 2 == 0)).min? = some e) : e ∈ l ∧ e % 2 = 0 := by
-  have h := List.min?_mem he
+  have h := min?_mem he
   simpa using h
 
 private theorem step_sum (l : List ℕ) : (step l).sum = l.sum := by
@@ -80,7 +80,7 @@ private theorem step_sum (l : List ℕ) : (step l).sum = l.sum := by
       have he' := (even_min_info he).2
       omega
     have h := partition_sum l o e hoe
-    simpa [List.sum_append, Nat.add_assoc] using h
+    simpa [sum_append, add_assoc] using h
   · rfl
 
 private def Settled (l : List ℕ) : Prop :=
@@ -107,7 +107,7 @@ private theorem step_shorter {l : List ℕ} (h : ¬ Settled l) :
       have hlen := partition_length l o e hoe
       have hc₁ := List.count_pos_iff.mpr hom
       have hc₂ := List.count_pos_iff.mpr hem
-      simp only [step, ho, he, List.length_append, List.length_singleton]
+      simp only [step, ho, he, length_append, length_singleton]
       omega
 
 private theorem iterate_sum (n : ℕ) (l : List ℕ) : ((step^[n]) l).sum = l.sum := by
@@ -147,7 +147,7 @@ private theorem sum_even (l : List ℕ) (h : ∀ x ∈ l, x % 2 = 0) : l.sum % 2
     have ht : ∀ y ∈ l, y % 2 = 0 := by
       intro y hy
       exact h y (by simp [hy])
-    rw [List.sum_cons, Nat.add_mod, hx, ih ht]
+    rw [sum_cons, add_mod, hx, ih ht]
 
 private theorem max_mem (l : List ℕ) (h : l ≠ []) : l.foldr max 0 ∈ l := by
   induction l with
@@ -159,10 +159,10 @@ private theorem max_mem (l : List ℕ) (h : l ≠ []) : l.foldr max 0 ∈ l := b
       have hm := ih (by simp)
       change max x ((y :: l).foldr max 0) ∈ x :: y :: l
       by_cases hxy : x ≤ (y :: l).foldr max 0
-      · rw [Nat.max_eq_right hxy]
-        exact List.mem_cons_of_mem x hm
-      · rw [Nat.max_eq_left (by omega)]
-        exact List.mem_cons_self
+      · rw [max_eq_right hxy]
+        exact mem_cons_of_mem x hm
+      · rw [max_eq_left (by omega)]
+        exact mem_cons_self
 
 private theorem settled_odd_max (l : List ℕ) (hs : Settled l) (hp : l.sum % 2 = 1) :
     (l.foldr max 0) % 2 = 1 := by
@@ -171,7 +171,7 @@ private theorem settled_odd_max (l : List ℕ) (hs : Settled l) (hp : l.sum % 2 
     simp [h] at hp
   have hm := max_mem l hn
   rcases hs with hs | hs
-  · have hf := List.min?_eq_none_iff.mp hs
+  · have hf := min?_eq_none_iff.mp hs
     have he : ∀ x ∈ l, x % 2 = 0 := by
       intro x hx
       have h := List.filter_eq_nil_iff.mp hf x hx
@@ -179,27 +179,27 @@ private theorem settled_odd_max (l : List ℕ) (hs : Settled l) (hp : l.sum % 2 
       omega
     have h := sum_even l he
     omega
-  · have hf := List.min?_eq_none_iff.mp hs
+  · have hf := min?_eq_none_iff.mp hs
     have h := List.filter_eq_nil_iff.mp hf _ hm
     simp only [beq_iff_eq] at h
     omega
 
 private theorem range_sum_twice (n : ℕ) :
-    2 * (List.range' 1 n).sum = n * (n + 1) := by
+    2 * (range' 1 n).sum = n * (n + 1) := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [List.range'_concat]
-    simp only [List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero,
-      Nat.one_mul, Nat.mul_add]
-    rw [← Nat.mul_add, ih]
-    simp only [Nat.add_mul, Nat.mul_add, Nat.one_mul, Nat.mul_one]
+    rw [range'_concat]
+    simp only [sum_append, sum_cons, sum_nil, add_zero,
+      one_mul, mul_add]
+    rw [← mul_add, ih]
+    simp only [add_mul, mul_add, one_mul, mul_one]
     omega
 
 private theorem range_sum_odd (n : ℕ) (h : n % 4 = 1 ∨ n % 4 = 2) :
-    (List.range' 1 n).sum % 2 = 1 := by
+    (range' 1 n).sum % 2 = 1 := by
   have hprod : (n * (n + 1)) % 4 = 2 := by
-    rcases h with h | h <;> simp [Nat.mul_mod, Nat.add_mod, h]
+    rcases h with h | h <;> simp [mul_mod, add_mod, h]
   have ht := congrArg (fun x : ℕ => x % 4) (range_sum_twice n)
   rw [hprod] at ht
   omega

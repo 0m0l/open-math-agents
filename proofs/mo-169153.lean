@@ -1,56 +1,37 @@
 import OMAStatements.S_mo_169153
-import Mathlib.Analysis.Normed.Operator.Extend
-import Mathlib.Analysis.Complex.Basic
-
-open OMA.S_mo_169153
 
 theorem OMA.solution : type_of% @OMA.S_mo_169153.main := by
-  intro E _ _ _ D k M_D M_E A C hDense hMD hME hBound
-  have hdecomp : ∀ u : D, A u = ∑ i : Fin k, ∑ j : Fin k, M_E i (A (M_D j u)) := by
-    intro u
+  intro E _ _ _ D k M_D M_E A C hd hD hE hC
+  have decomp (u : D) :
+      A u = ∑ i : Fin k, ∑ j : Fin k, M_E i (A (M_D j u)) := by
     calc
-      A u = ∑ i : Fin k, M_E i (A u) := (hME (A u)).symm
-      _ = ∑ i : Fin k, M_E i (A (∑ j : Fin k, M_D j u)) := by rw [hMD u]
-      _ = ∑ i : Fin k, ∑ j : Fin k, M_E i (A (M_D j u)) := by
-          refine Finset.sum_congr rfl (fun i _ => ?_)
-          rw [map_sum, map_sum]
-  have hnorm : ∀ u : D, ‖A u‖ ≤ (∑ i : Fin k, ∑ j : Fin k, C i j) * ‖(u : E)‖ := by
+      A u = ∑ i : Fin k, M_E i (A u) := (hE _).symm
+      _ = _ := by
+        apply Finset.sum_congr rfl
+        intro i _
+        rw [← map_sum, ← map_sum, hD]
+  let K := ∑ i : Fin k, ∑ j : Fin k, C i j
+  have bound (u : D) : ‖A u‖ ≤ K * ‖(u : E)‖ := by
+    rw [decomp]
+    unfold K
+    rw [Finset.sum_mul]
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+    rw [Finset.sum_mul]
+    exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => hC i j u)
+  have dense : DenseRange D.subtype := hd.denseRange_val
+  let B := A.extendOfNorm D.subtype
+  have agree (u : D) : B u = A u :=
+    A.extendOfNorm_eq dense ⟨K, bound⟩ u
+  refine ⟨decomp, bound, B, ⟨agree, ?_⟩, ?_⟩
+  · intro x
+    refine dense.induction_on x (isClosed_le B.continuous.norm
+      (continuous_const.mul continuous_norm)) ?_
     intro u
-    rw [hdecomp u]
-    calc
-      ‖∑ i : Fin k, ∑ j : Fin k, M_E i (A (M_D j u))‖
-        ≤ ∑ i : Fin k, ‖∑ j : Fin k, M_E i (A (M_D j u))‖ := norm_sum_le _ _
-      _ ≤ ∑ i : Fin k, ∑ j : Fin k, ‖M_E i (A (M_D j u))‖ :=
-          Finset.sum_le_sum (fun i _ => norm_sum_le _ _)
-      _ ≤ ∑ i : Fin k, ∑ j : Fin k, C i j * ‖(u : E)‖ :=
-          Finset.sum_le_sum (fun i _ => Finset.sum_le_sum (fun j _ => hBound i j u))
-      _ = (∑ i : Fin k, ∑ j : Fin k, C i j) * ‖(u : E)‖ := by
-          simp_rw [← Finset.sum_mul]
-  refine ⟨hdecomp, hnorm, ?_⟩
-  let B : ℝ := ∑ i : Fin k, ∑ j : Fin k, C i j
-  let A_clm : D →L[ℂ] E := A.mkContinuous B (fun u => hnorm u)
-  let e : D →L[ℂ] E := D.subtypeL
-  have he_dense : DenseRange e := by
-    change Dense (Set.range (Subtype.val : D → E))
-    rwa [Subtype.range_coe_subtype]
-  have he_unif : IsUniformInducing e := ⟨rfl⟩
-  let Abar : E →L[ℂ] E := A_clm.extend e
-  have hAbar_eq : ∀ u : D, Abar u = A u := by
-    intro u
-    exact (ContinuousLinearMap.extend_eq A_clm he_dense he_unif u).trans
-      (LinearMap.mkContinuous_apply A B _ u)
-  have hAbar_norm : ∀ x : E, ‖Abar x‖ ≤ B * ‖x‖ := by
+    change ‖B u‖ ≤ K * ‖(u : E)‖
+    rw [agree]
+    exact bound u
+  · intro F hF
+    apply ContinuousLinearMap.ext
     intro x
-    refine he_dense.induction_on x ?_ ?_
-    · exact isClosed_le (continuous_norm.comp Abar.continuous)
-        (continuous_const.mul continuous_norm)
-    · intro u
-      change ‖Abar u‖ ≤ B * ‖(u : E)‖
-      rw [hAbar_eq u]
-      exact hnorm u
-  refine ⟨Abar, ⟨hAbar_eq, hAbar_norm⟩, ?_⟩
-  intro g ⟨hg_eq, _⟩
-  have hcomp : g.comp e = A_clm := by
-    ext u
-    exact hg_eq u
-  exact (ContinuousLinearMap.extend_unique A_clm he_dense he_unif g hcomp).symm
+    exact dense.induction_on x (isClosed_eq F.continuous B.continuous)
+      (fun u => (hF.1 u).trans (agree u).symm)

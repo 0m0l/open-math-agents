@@ -7,7 +7,16 @@ cat > "$T/gh" <<'EOF'
 #!/usr/bin/env bash
 # GET serves the requested fixture, POST records the dispatch (also on an ambiguous 502).
 [[ $1 == api ]] || exit 9; shift
-if [[ $1 == -X ]]; then echo "$*" >> "$FAKE_DIR/posts"; exit "${FAKE_POST_RC:-0}"; fi
+if [[ $1 == -X ]]; then
+  # The caller also treats a malformed request as a refusal. Record it before returning.
+  if [[ $# != 5 || $2 != POST || $3 != repos/owner/repo/actions/workflows/batch-check.yml/dispatches ||
+        $4 != -f || $5 != ref=main ]]; then
+    printf '%q ' "$@" > "$FAKE_DIR/invalid"
+    exit 9
+  fi
+  echo post >> "$FAKE_DIR/posts"
+  exit "${FAKE_POST_RC:-0}"
+fi
 [[ -e $FAKE_DIR/fail ]] && exit 1
 url=$1; shift
 case "$url" in
@@ -28,6 +37,7 @@ fi
 EOF
 chmod +x "$T/gh"
 export GH_BIN="$T/gh" GH_TOKEN_BASE=x REPO=owner/repo FAKE_DIR=$T ROOT=$T
+unset BATCH_DISPATCH_GAP
 source "$repo/tools/merger_batch_dispatch.sh"
 now=$(date -u +%s)
 iso() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ; }
@@ -44,7 +54,11 @@ runs() {  # status:created_offset:started_offset[:updated_offset], newest run fi
 }
 expect() {  # expected number of dispatches and an optional fragment of the diagnostic
   local count=0 wanted=${2:-}
-  if [[ -e $T/posts ]]; then count=$(awk 'END { print NR }' "$T/posts"); fi
+  if [[ -s $T/invalid ]]; then
+    echo "line ${BASH_LINENO[0]}: unexpected dispatch: $(cat "$T/invalid")" >&2
+    exit 1
+  fi
+  if [[ -e $T/posts ]]; then count=$(wc -l < "$T/posts"); fi
   if (( count == $1 )); then
     if [[ -z $wanted && -z $out ]] || [[ -n $wanted && $out == *"$wanted"* ]]; then return 0; fi
   fi
@@ -54,13 +68,11 @@ expect() {  # expected number of dispatches and an optional fragment of the diag
 echo '{"total_count":0,"workflow_runs":[]}' > "$T/active.json"
 echo '{"total_count":0,"jobs":[]}' > "$T/jobs-100.json"
 
-# last run started 40 min ago, completed: dispatch
-runs completed:2500:2400 completed:5000:4900
-out=$(request_batch_check "$now"); expect 1 "batch-check requested (last run started 40 min ago)"
-grep -q 'batch-check.yml/dispatches -f ref=main' "$T/posts"
-# started 20 min ago: nothing
-runs completed:1300:1200
-out=$(request_batch_check "$now"); expect 1
+# Idle time is measured from the latest start, even if creation was earlier.
+runs completed:2500:1799 completed:5000:4900
+out=$(request_batch_check "$now"); expect 0
+runs completed:2500:1800 completed:5000:4900
+out=$(request_batch_check "$now"); expect 1 "batch-check requested (last run started 30 min ago)"
 # one in progress (started an hour ago), or queued: busy
 runs in_progress:3700:3600 completed:9000:8900
 out=$(request_batch_check "$now"); expect 1
@@ -96,6 +108,7 @@ echo '{"total_count":0,"jobs":[]}' > "$T/jobs-101.json"
 out=$(FAKE_POST_RC=1 request_batch_check "$now"); expect 2 "request refused"
 # The slow poll invokes this function through a pipe. A 502 may have enqueued the run.
 out=$(request_batch_check "$((now + 300))" | cat); expect 2
+out=$(request_batch_check "$((now + 1799))"); expect 2
 out=$(request_batch_check "$((now + 1800))"); expect 3 requested
 # A run that was already stale under the original four-hour rule still recovers.
 runs queued:20000:20000 completed:21000:20900

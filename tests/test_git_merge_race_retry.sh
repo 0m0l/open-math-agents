@@ -7,10 +7,16 @@
 # The same with GitHub's refusal at the ref update ("[remote rejected] main ->
 # main (cannot lock ref 'refs/heads/main': is at X but expected Y)"): until
 # 12 Dec it deferred the whole group (RACE_KIND=lock).
+# GitHub's failed ref update ("fatal error in commit_refs") while another writer
+# moved main (RACE_KIND=refs): main is past the push's old value without the
+# chain, so it is built again. When that cannot be told (RACE_KIND=unknown),
+# nothing is pushed again and the review is deferred, as before.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 if [[ -z ${RACE_KIND:-} ]]; then
-  RACE_KIND=fetch bash "$0" && RACE_KIND=lock bash "$0"; exit
+  RACE_KIND=fetch bash "$0" && RACE_KIND=lock bash "$0" &&
+    RACE_KIND=refs bash "$0" && RACE_KIND=unknown bash "$0" &&
+    bash "$here/tests/test_group_landed_by_api.sh"; exit
 fi
 fixture=$(mktemp -d)
 Q=/tmp/oma-merge-spool
@@ -26,12 +32,17 @@ mkdir -p "$fixture/bin"
 cat > "$fixture/bin/git" <<EOF
 #!/usr/bin/env bash
 for a in "\$@"; do
+  if [[ $RACE_KIND == unknown && -e "$fixture/raced" && \$a == --filter=tree:0 ]]; then exit 1; fi
   if [[ \$a == push && ! -e "$fixture/raced" ]]; then
     : > "$fixture/raced"
     "$real_git" -C "$fixture/other" push -q "file://$fixture/origin.git" HEAD:refs/heads/main
     if [[ $RACE_KIND == lock ]]; then
       echo "To https://github.com/o/r" >&2
       echo " ! [remote rejected] HEAD -> main (cannot lock ref 'refs/heads/main': is at 1111111111111111111111111111111111111111 but expected 2222222222222222222222222222222222222222)" >&2
+      echo "error: failed to push some refs to 'https://github.com/o/r'" >&2
+      exit 1
+    elif [[ $RACE_KIND == refs || $RACE_KIND == unknown ]]; then
+      echo " ! [remote rejected] HEAD -> main (fatal error in commit_refs)" >&2
       echo "error: failed to push some refs to 'https://github.com/o/r'" >&2
       exit 1
     fi
@@ -45,7 +56,7 @@ chmod +x "$fixture/bin/git"
 git init -q --bare -b main "$fixture/origin.git"
 git init -q -b main "$fixture/seed"
 mkdir -p "$fixture/seed/tools" "$fixture/seed/.github" "$fixture/seed/proofs"
-cp "$here/tools/merger_spacing.sh" "$fixture/seed/tools/"
+cp "$here/tools/merger_spacing.sh" "$here/tools/verify_writer_head.py" "$fixture/seed/tools/"
 printf '180\n' > "$fixture/seed/.github/merger-push-gap"
 echo base > "$fixture/seed/proofs/base.lean"
 git -C "$fixture/seed" add -A && git -C "$fixture/seed" commit -qm base
@@ -71,15 +82,28 @@ start=$(date +%s)
 ( cd "$fixture/work_1" && env PATH="$fixture/bin:$PATH" GITHUB_WORKSPACE="$fixture/work_1" OMA_WRITER_SPACING=1 MERGER_EARLY_MIN_GROUP=1 \
     OMA_WRITER_CLOCK="$fixture/clock" REPO=o/r PR=11 HEAD_SHA=$head FPATH=proofs/p11.lean MODE=new TITLE=p11 \
     timeout 120 bash "$here/tools/git_merge.sh" > "$fixture/out" 2> "$fixture/gm.log" ) ||
-  { echo "merge failed" >&2; cat "$fixture/gm.log" "$fixture/work_1/merger_out.txt" >&2; exit 1; }
+  { rc=$?
+    if [[ $RACE_KIND == unknown && $rc == 3 ]]; then
+      ! git --git-dir="$fixture/origin.git" cat-file -e main:proofs/p11.lean 2>/dev/null &&
+        grep -q 'group push failed: rc=1 kind=commit-refs main=unknown requests=1' "$fixture/work_1/merger_out.txt" &&
+        { echo "test_git_merge_race_retry (unknown): ok"; exit 0; }
+    fi
+    echo "merge failed" >&2; cat "$fixture/gm.log" "$fixture/work_1/merger_out.txt" >&2; exit 1; }
+[[ $RACE_KIND != unknown ]] || { echo "pushed again without knowing where the first push went" >&2; exit 1; }
 took=$(( $(date +%s) - start ))
 [[ -e $fixture/raced ]] || { echo "the race was not staged" >&2; exit 1; }
 git --git-dir="$fixture/origin.git" cat-file -e main:proofs/p11.lean
 git --git-dir="$fixture/origin.git" cat-file -e main:proofs/other.lean
-grep -q 'writer race: main moved under the push, rebuilding at once (try 1)' "$fixture/work_1/merger_out.txt" ||
+said='writer race: main moved under the push, rebuilding at once (try 1)'
+[[ $RACE_KIND != refs ]] || said='writer requeue: 1/1 kept for the next paced group, .*reason=transport-main-moved'
+[[ $(git --git-dir="$fixture/origin.git" log --format=%H main -- proofs/p11.lean | wc -l) == 1 ]] ||
+  { echo "the file did not land exactly once" >&2; exit 1; }
+grep -q "$said" "$fixture/work_1/merger_out.txt" ||
   { echo "no race retry logged" >&2; cat "$fixture/gm.log" "$fixture/work_1/merger_out.txt" >&2; exit 1; }
 (( took < 15 )) || { echo "merge took ${took}s after a refused push" >&2; exit 1; }
 # The landed push owns the clock again: the next group waits the full gap.
-stamp=$(cat "$fixture/clock")
-(( stamp >= start )) || { echo "clock $stamp not stamped by the landed push" >&2; exit 1; }
+IFS= read -r stamp < "$fixture/clock"
+[[ $stamp =~ ^[1-9][0-9]{9}$ ]] && printf '%s\n' "$stamp" | cmp -s - "$fixture/clock" ||
+  { echo "expected one decimal push timestamp" >&2; exit 1; }
+(( stamp >= start && stamp <= start + took )) || { echo "clock $stamp not stamped by the landed push" >&2; exit 1; }
 echo "test_git_merge_race_retry ($RACE_KIND): ok (${took}s)"

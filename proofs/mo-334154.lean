@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_334154
 
+-- Source: https://mathoverflow.net/questions/334154
+-- Credit: Original Lean proof by @parker-spec (#88363), shortened by @Taermoon (#111355).
+
 /-!
 # Proof of mo-334154: Eigenvalues of cyclic stochastic matrices lie in an ellipse
 -/
@@ -22,19 +25,16 @@ private lemma sub_one_ne_add_one {n : ℕ} [NeZero n] (hn : 3 ≤ n) (j : Fin n)
   have hlt2 : 2 < n := by omega
   simp [Fin.val_add, Nat.mod_eq_of_lt hlt, Nat.mod_eq_of_lt hlt2] at hv
 
+open Fin.NatCast in
 private lemma cycle_forall_of_step {n : ℕ} [NeZero n] {P : Fin n → Prop}
     (k0 : Fin n) (hk0 : P k0) (hstep : ∀ j, P j → P (j + 1)) (i : Fin n) : P i := by
-  have hk : ∀ m : ℕ, P ⟨(k0.val + m) % n, Nat.mod_lt _ (NeZero.pos n)⟩ := fun m => by
+  have hk (m : ℕ) : P ((m : Fin n) + k0) := by
     induction m with
-    | zero => simpa [Nat.mod_eq_of_lt k0.isLt] using hk0
+    | zero => simpa using hk0
     | succ m ih =>
-      have hst := hstep _ ih
-      rwa [show (⟨(k0.val + m) % n, Nat.mod_lt _ (NeZero.pos n)⟩ + 1 : Fin n) =
-        ⟨(k0.val + (m + 1)) % n, Nat.mod_lt _ (NeZero.pos n)⟩ by
-        apply Fin.ext; simp [Fin.val_add, Nat.mod_add_mod, add_assoc]] at hst
-  have hcast : (⟨(k0.val + (i - k0).val) % n, Nat.mod_lt _ (NeZero.pos n)⟩ : Fin n) = i :=
-    (Fin.ext (Fin.val_add k0 (i - k0)).symm).trans (by abel)
-  exact hcast ▸ hk (i - k0).val
+      rw [Nat.cast_succ, add_right_comm]
+      exact hstep _ ih
+  simpa only [Fin.cast_val_eq_self, sub_add_cancel] using hk (i - k0).val
 
 private lemma exists_eigenvector {n : ℕ} [NeZero n] (hn : 3 ≤ n) (a b : Fin n → ℝ) (lam : ℂ)
     (hspec : lam ∈ spectrum ℂ ((OMA.S_mo_334154.cycMat n a b).map (algebraMap ℝ ℂ))) :
@@ -80,64 +80,35 @@ private lemma norm_le_one_and_strict {n : ℕ} [NeZero n] (a b : Fin n → ℝ)
     by_contra hle
     exact hu0 (funext fun j => norm_eq_zero.1 <| le_antisymm
       ((hi0max j (mem_univ _)).trans (not_lt.1 hle)) (norm_nonneg _))
-  have hbound : ∀ i : Fin n, ‖lam * u i‖ ≤
-      a i * ‖u (i - 1)‖ + b i * ‖u (i + 1)‖ := fun i => by
-    calc ‖lam * u i‖ = ‖(a i : ℂ) * u (i - 1) + (b i : ℂ) * u (i + 1)‖ := by rw [hu i]
-      _ ≤ ‖(a i : ℂ) * u (i - 1)‖ + ‖(b i : ℂ) * u (i + 1)‖ := norm_add_le _ _
-      _ = a i * ‖u (i - 1)‖ + b i * ‖u (i + 1)‖ := by
-          simp [Complex.norm_real, Real.norm_of_nonneg (hab i).1.le,
-            Real.norm_of_nonneg (hab i).2.1.le]
-  have hle1 : ‖lam‖ ≤ 1 := by
-    have h1 := hbound i0
-    rw [norm_mul] at h1
-    have h2 : a i0 * ‖u (i0 - 1)‖ + b i0 * ‖u (i0 + 1)‖ ≤ ‖u i0‖ := by
-      have hp := hi0max (i0 - 1) (mem_univ _)
-      have hq := hi0max (i0 + 1) (mem_univ _)
-      nlinarith [(hab i0).1, (hab i0).2.1, (hab i0).2.2]
-    nlinarith
-  have hsqle : lam.re ^ 2 + lam.im ^ 2 ≤ 1 := by
-    rw [show lam.re ^ 2 + lam.im ^ 2 = ‖lam‖ ^ 2 by rw [Complex.sq_norm, Complex.normSq_apply]; ring]
-    nlinarith [norm_nonneg lam]
-  refine ⟨hsqle, fun him => ?_⟩
-  by_contra hnotlt
-  have hnormeq : ‖lam‖ = 1 := by
-    have : ‖lam‖ ^ 2 = 1 := by rw [Complex.sq_norm, Complex.normSq_apply]; nlinarith
-    nlinarith [norm_nonneg lam]
-  have hmax_step : ∀ i : Fin n, ‖u i‖ = ‖u i0‖ →
-      ‖u (i + 1)‖ = ‖u i0‖ ∧ u (i - 1) = lam * u i ∧ u (i + 1) = lam * u i := by
-    intro i hi
-    have hha := (hab i).1; have hhb := (hab i).2.1; have hsum := (hab i).2.2
-    have htri : ‖u i0‖ ≤ a i * ‖u (i - 1)‖ + b i * ‖u (i + 1)‖ := by
-      simpa [norm_mul, hnormeq, hi] using hbound i
-    have hp_le := hi0max (i - 1) (mem_univ _)
-    have hn_le := hi0max (i + 1) (mem_univ _)
-    have hp_eq : ‖u (i - 1)‖ = ‖u i0‖ := by nlinarith
-    have hn_eq : ‖u (i + 1)‖ = ‖u i0‖ := by nlinarith
-    have hid : a i * b i * ‖u (i - 1) - u (i + 1)‖ ^ 2 =
-        (a i + b i) * (a i * ‖u (i - 1)‖ ^ 2 + b i * ‖u (i + 1)‖ ^ 2) -
-          ‖(a i : ℂ) * u (i - 1) + (b i : ℂ) * u (i + 1)‖ ^ 2 := by
-      simp only [Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
-        Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
-        Complex.ofReal_re, Complex.ofReal_im]
-      ring
-    rw [hsum, one_mul, hp_eq, hn_eq, hu i, norm_mul, hnormeq, hi, one_mul] at hid
-    have hzero : ‖u (i - 1) - u (i + 1)‖ ^ 2 = 0 := by nlinarith [mul_pos hha hhb]
-    have heq_pn : u (i - 1) = u (i + 1) := sub_eq_zero.1 (norm_eq_zero.1 (sq_eq_zero_iff.1 hzero))
-    have hnx_eq : u (i + 1) = lam * u i := by
-      have hui := hu i
-      rw [heq_pn, ← add_mul] at hui
-      have habC : (a i : ℂ) + (b i : ℂ) = 1 := by exact_mod_cast hsum
-      simpa [habC] using hui
-    exact ⟨hn_eq, heq_pn.trans hnx_eq, hnx_eq⟩
-  obtain ⟨hjn, _, hju⟩ := hmax_step i0 rfl
-  obtain ⟨_, hprevj, _⟩ := hmax_step (i0 + 1) hjn
-  rw [add_sub_cancel_right, hju] at hprevj
+  rw [show lam.re ^ 2 + lam.im ^ 2 = ‖lam‖ ^ 2 by
+    rw [Complex.sq_norm, Complex.normSq_apply]; ring]
+  rcases lt_or_ge ‖lam‖ 1 with hlt | hge
+  · have h : ‖lam‖ ^ 2 < 1 := by nlinarith [norm_nonneg lam]
+    exact ⟨h.le, fun _ => h⟩
+  -- At a maximal component the weighted average of the two neighbors has norm
+  -- at least the maximum. Strict convexity forces both neighbors to equal it.
+  have step (i : Fin n) (hi : ‖u i0‖ ≤ ‖u i‖) :
+      ‖u i0‖ ≤ ‖u (i + 1)‖ ∧ u (i - 1) = lam * u i ∧ u (i + 1) = lam * u i := by
+    obtain ⟨ha, hb, habi⟩ := hab i
+    have hm : ‖u i0‖ ≤ ‖lam * u i‖ := by
+      rw [norm_mul]
+      exact hi.trans (le_mul_of_one_le_left (norm_nonneg _) hge)
+    have heq : u (i - 1) = u (i + 1) := by
+      by_contra hne
+      have h := norm_combo_lt_of_ne (hi0max (i - 1) (mem_univ _))
+        (hi0max (i + 1) (mem_univ _)) hne ha hb habi
+      simp only [Complex.real_smul, hu i] at h
+      exact hm.not_gt h
+    have hnext := hu i
+    rw [heq, ← add_mul, ← Complex.ofReal_add, habi, Complex.ofReal_one, one_mul] at hnext
+    exact ⟨by rwa [hnext], heq.trans hnext, hnext⟩
+  -- Going forward and back along a single edge now gives λ² = 1.
+  obtain ⟨hn, _, hnext⟩ := step i0 le_rfl
+  have hprev := (step (i0 + 1) hn).2.1
+  rw [add_sub_cancel_right, hnext] at hprev
   have hlam2 : lam ^ 2 = 1 := mul_right_cancel₀ (norm_pos_iff.1 hi0pos) <| by
-    calc lam ^ 2 * u i0 = lam * (lam * u i0) := by ring
-      _ = 1 * u i0 := by rw [← hprevj, one_mul]
-  rcases mul_eq_zero.1 (show (lam - 1) * (lam + 1) = 0 by linear_combination hlam2) with h1 | h2
-  · exact him (by simp [sub_eq_zero.1 h1])
-  · exact him (by simp [eq_neg_of_add_eq_zero_left h2])
+    rw [sq, mul_assoc, ← hprev, one_mul]
+  rcases sq_eq_one_iff.mp hlam2 with h | h <;> simp [h]
 
 private lemma key_rpow_ineq {s x tp r : ℝ}
     (hs : 0 < s) (hsx : s ^ 2 + x ^ 2 = 1) (htp0 : 0 < tp) (htp1 : tp < 1) (hr : 0 < r) :

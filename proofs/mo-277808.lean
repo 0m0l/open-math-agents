@@ -1,6 +1,5 @@
 import OMAStatements.S_mo_277808
-import Mathlib.Combinatorics.SimpleGraph.Hasse
-import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib
 
 open SimpleGraph OMA.S_mo_277808
 

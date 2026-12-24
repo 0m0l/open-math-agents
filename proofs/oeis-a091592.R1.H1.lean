@@ -1,285 +1,86 @@
 import OMAReductions.R_oeis_a091592_R1
+import Mathlib
 
+/-!
+# oeis-a091592.R1.H1: twin primes between n^2 and n^2 + 2n for 122 < n ≤ 400
+
+A Boolean search over P = n^2 + 1 + i with a trial-division primality test is evaluated
+by the kernel.
+-/
+
+namespace A091592H1
+
+def go (n : ℕ) : ℕ → ℕ → Bool
+  | _, 0 => true
+  | d, f+1 => if n < d*d then true else if n % d = 0 then false else go n (d+1) f
+
+lemma go_spec (n : ℕ) : ∀ f d, 1 ≤ d → n < (d+f)*(d+f) →
+    (go n d f = true ↔ ∀ m, d ≤ m → m*m ≤ n → ¬ m ∣ n) := by
+  intro f
+  induction f with
+  | zero =>
+    intro d hd h
+    simp only [Nat.add_zero] at h
+    simp only [go, true_iff]
+    intro m hm hmm
+    have : d*d ≤ m*m := Nat.mul_le_mul hm hm
+    omega
+  | succ f ih =>
+    intro d hd h
+    simp only [go]
+    by_cases h1 : n < d*d
+    · simp only [h1, if_true, true_iff]
+      intro m hm hmm
+      have : d*d ≤ m*m := Nat.mul_le_mul hm hm
+      omega
+    · simp only [h1, if_false]
+      by_cases h2 : n % d = 0
+      · simp only [h2, if_true]
+        simp only [Bool.false_eq_true, false_iff, not_forall, not_not]
+        exact ⟨d, le_rfl, by omega, Nat.dvd_of_mod_eq_zero h2⟩
+      · simp only [h2, if_false]
+        rw [ih (d+1) (by omega) (by rw [show d+1+f = d+(f+1) by omega]; exact h)]
+        constructor
+        · intro H m hm hmm
+          rcases Nat.eq_or_lt_of_le hm with e | e
+          · subst e; intro hd'; exact h2 (Nat.mod_eq_zero_of_dvd hd')
+          · exact H m e hmm
+        · intro H m hm hmm
+          exact H m (by omega) hmm
+
+def ptest (n : ℕ) : Bool := 2 ≤ n && go n 2 n
+
+lemma ptest_iff (n : ℕ) : ptest n = true ↔ n.Prime := by
+  rw [Nat.prime_def_le_sqrt, ptest, Bool.and_eq_true, decide_eq_true_iff,
+    go_spec n n 2 (by norm_num) (by nlinarith)]
+  constructor
+  · rintro ⟨h1, h2⟩
+    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mp hs)⟩
+  · rintro ⟨h1, h2⟩
+    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mpr hs)⟩
+
+def chk (n : ℕ) : Bool :=
+  (List.range (2 * n)).any fun i =>
+    decide (n ^ 2 + 1 + i + 2 < n ^ 2 + 2 * n) && ((n ^ 2 + 1 + i) % 6 == 5) &&
+      ptest (n ^ 2 + 1 + i) && ptest (n ^ 2 + 1 + i + 2)
+
+def allok : Bool := (List.range 401).all fun n => decide (n ≤ 122) || chk n
+
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
+lemma allok_true : allok = true := by decide +kernel
+
+end A091592H1
+
 theorem OMA.solution : OMA.R_oeis_a091592_R1.H1 := by
-  intro n h1 h2
-  interval_cases n
-  · refine ⟨15137, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨15581, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨15641, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨15887, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨16139, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨16451, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨16649, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨16901, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨17189, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨17489, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨17747, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨17957, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨18251, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨18521, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨18911, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨19079, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨19379, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨19697, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨19889, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨20231, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨20477, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨20747, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨21059, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨21317, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨21611, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨22037, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨22271, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨22541, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨22859, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨23201, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨23537, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨23741, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨24107, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨24371, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨24917, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨24977, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨25301, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨25601, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨25931, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨26249, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨26681, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨26951, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨27239, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨27581, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨27917, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨28277, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨28571, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨29021, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨29387, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨29669, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨30011, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨30389, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨30839, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨31079, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨31391, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨31721, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨32057, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨32411, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨32801, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨33149, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨33587, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨34031, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨34259, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨34649, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨35051, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨35447, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨35729, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨36107, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨36527, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨36899, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨37307, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨37691, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨38237, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨38447, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨38921, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨39227, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨39827, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨40037, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨40427, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨40847, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨41231, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨41759, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨42071, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨42461, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨42899, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨43319, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨43781, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨44129, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨44531, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨45119, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨45587, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨45821, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨46271, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨46679, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨47147, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨47657, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨48119, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨48407, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨48857, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨49331, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨49739, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨50261, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨50891, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨51131, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨51719, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨52067, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨52541, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨52901, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨53549, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨53897, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨54401, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨54917, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨55331, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨55817, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨56207, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨56711, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨57191, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨57791, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨58109, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨58601, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨59051, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨59627, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨60089, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨60647, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨61151, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨61559, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨62129, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨62927, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨63029, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨63587, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨64151, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨64577, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨65027, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨65537, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨66107, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨66569, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨67139, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨67757, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨68207, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨68711, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨69191, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨69737, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨70379, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨70841, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨71327, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨71879, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨72467, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨73037, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨73607, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨74099, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨74609, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨75167, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨75707, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨76259, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨76829, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨77417, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨78137, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨78437, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨78977, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨79559, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨80147, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨80669, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨81281, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨81899, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨82469, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨83219, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨83561, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨84179, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨84809, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨85331, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨85931, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨86531, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨87119, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨87629, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨88259, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨88811, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨89519, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨90017, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨90617, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨91367, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨91811, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨92459, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨93131, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨93701, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨94307, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨94949, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨95789, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨96179, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨96737, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨97367, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨98009, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨98639, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨99257, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨99989, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨100517, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨101159, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨101837, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨102407, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨103067, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨103811, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨104381, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨105227, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨105767, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨106277, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨106961, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨107717, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨108287, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨108947, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨109619, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨110321, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨110921, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨111731, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨112247, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨112919, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨113621, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨114599, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨115019, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨115601, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨116531, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨117041, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨117671, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨118409, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨119087, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨119771, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨120689, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨121169, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨121949, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨122501, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨123377, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨124121, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨124769, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨125507, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨126227, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨126857, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨127607, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨128201, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨128939, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨129629, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨130367, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨131111, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨131777, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨132527, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨133277, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨133979, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨134837, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨135431, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨136397, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨136949, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨137867, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨138401, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨139199, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨139967, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨140627, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨141497, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨142157, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨142979, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨143651, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨144407, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨145511, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨145931, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨146891, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨147671, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨148301, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨149057, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨149837, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨150587, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨151337, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨152417, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨152897, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨153887, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨154571, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨155381, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨156059, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨156899, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨157637, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨158747, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨159347, ?_, ?_, ?_, ?_⟩ <;> norm_num
-  · refine ⟨160031, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  intro n h122 h400
+  have h := A091592H1.allok_true
+  simp only [A091592H1.allok, List.all_eq_true, List.mem_range, Bool.or_eq_true,
+    decide_eq_true_eq] at h
+  rcases h n (by omega) with h0 | h0
+  · omega
+  · simp only [A091592H1.chk, List.any_eq_true, List.mem_range, Bool.and_eq_true,
+      decide_eq_true_eq, beq_iff_eq] at h0
+    obtain ⟨i, -, ⟨⟨hlt, -⟩, hp⟩, hq⟩ := h0
+    exact ⟨n ^ 2 + 1 + i, by omega, hlt, (A091592H1.ptest_iff _).mp hp,
+      (A091592H1.ptest_iff _).mp hq⟩

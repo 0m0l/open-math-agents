@@ -2,191 +2,69 @@ import OMAStatements.S_mo_252545
 
 open OMA.S_mo_252545
 open scoped BigOperators
-open Matrix
-
-private theorem phase_root (N : ℕ) (hN : N ≠ 0) :
-    ∃ z : ℂˣ, IsPrimitiveRoot (phase z) N := by
-  let w := Complex.exp (2 * Real.pi * Complex.I / N)
-  have hw : IsPrimitiveRoot w N := Complex.isPrimitiveRoot_exp N hN
-  have hn := hw.norm'_eq_one hN
-  have hz : w ≠ 0 := by
-    intro h
-    simp [h] at hn
-  refine ⟨Units.mk0 w hz, ?_⟩
-  simpa [phase, hn] using hw
-
-private theorem pos_sep {a b : ℕ} (h : a ≠ b) :
-    ∃ z : ℂˣ, phase z ^ a ≠ phase z ^ b := by
-  obtain ⟨z, hz⟩ := phase_root (a + b + 1) (by omega)
-  exact ⟨z, fun he => h (hz.pow_inj (by omega) (by omega) he)⟩
-
-private theorem neg_sep {a b : ℕ} (h : 0 < a + b) :
-    ∃ z : ℂˣ, (phase z ^ a)⁻¹ ≠ phase z ^ b := by
-  obtain ⟨z, hz⟩ := phase_root (a + b + 1) (by omega)
-  refine ⟨z, fun he => ?_⟩
-  have hn : phase z ≠ 0 := by
-    have hh := hz.norm'_eq_one (by omega)
-    intro hh'
-    simp [hh'] at hh
-  have he' : phase z ^ (a+b) = 1 := by
-    rw [pow_add, ← he, mul_inv_cancel₀ (pow_ne_zero _ hn)]
-  have hh := hz.pow_inj (i := a+b) (j := 0) (by omega) (by omega) (by simpa using he')
-  omega
-
-private noncomputable def diagSpace {n : ℕ} (k : Fin n → ℕ) (l : ℕ) :
-    Submodule ℂ (Coordinates n → ℂ) :=
-  ⨅ z : ℂˣ, LinearMap.ker ((complexNormalForm k z).mulVecLin -
-    (phase z ^ l) • LinearMap.id)
-
-private theorem diag_mem {n : ℕ} (k : Fin n → ℕ) (l : ℕ) (x : Coordinates n → ℂ) :
-    x ∈ diagSpace k l ↔
-    (∀ j : Fin n, 2*k j+1 ≠ l → x (Sum.inl j) = 0) ∧
-    (∀ j : Fin n, x (Sum.inr j) = 0) := by
-  have hmem : x ∈ diagSpace k l ↔ ∀ z : ℂˣ, ∀ i : Coordinates n,
-      (Sum.elim (fun j => phase z ^ (2*k j+1))
-        (fun j => (phase z ^ (2*k j+1))⁻¹) i) * x i = phase z ^ l * x i := by
-    simp only [diagSpace, Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.sub_apply,
-      LinearMap.smul_apply, LinearMap.id_apply, sub_eq_zero, Matrix.mulVecLin_apply,
-      complexNormalForm, funext_iff, Pi.smul_apply, smul_eq_mul, Matrix.mulVec_diagonal]
-  rw [hmem]
-  constructor
-  · intro hx
-    constructor
-    · intro j hj
-      obtain ⟨z, hz⟩ := pos_sep hj
-      have he := hx z (Sum.inl j)
-      exact (mul_eq_mul_right_iff.mp he).resolve_left hz
-    · intro j
-      obtain ⟨z, hz⟩ := neg_sep (a := 2*k j+1) (b := l) (by omega)
-      have he := hx z (Sum.inr j)
-      exact (mul_eq_mul_right_iff.mp he).resolve_left hz
-  · rintro ⟨hp, hn⟩ z (j | j)
-    · by_cases hj : 2*k j+1 = l
-      · simp [hj]
-      · simp [hp j hj]
-    · simp [hn j]
-
-private theorem diag_rank {n : ℕ} (k : Fin n → ℕ) (hk : StrictAnti k) (m : ℕ) :
-    Module.finrank ℂ (diagSpace k (m+1)) = if ∃ j, 2*k j = m then 1 else 0 := by
-  classical
-  split_ifs with h
-  · obtain ⟨j, hj⟩ := h
-    let v : Coordinates n → ℂ := Pi.single (Sum.inl j) 1
-    have hv : v ≠ 0 := by
-      intro he
-      have := congrFun he (Sum.inl j)
-      simp [v] at this
-    have hs : diagSpace k (m+1) = ℂ ∙ v := by
-      ext x
-      rw [diag_mem, Submodule.mem_span_singleton]
-      constructor
-      · rintro ⟨hp, hn⟩
-        refine ⟨x (Sum.inl j), ?_⟩
-        funext i
-        by_cases hi : i = Sum.inl j
-        · subst i
-          simp [v]
-        · have hx : x i = 0 := by
-            rcases i with a | a
-            · apply hp
-              intro he
-              apply hi
-              congr 1
-              apply hk.injective
-              omega
-            · exact hn a
-          simp [v, Pi.single_eq_of_ne hi, hx]
-      · rintro ⟨c, rfl⟩
-        constructor
-        · intro a ha
-          have hne : (Sum.inl a : Coordinates n) ≠ Sum.inl j := by
-            intro he
-            have : a = j := Sum.inl.inj he
-            subst a
-            omega
-          simp [v, Pi.single_eq_of_ne hne]
-        · intro a
-          simp [v, Pi.single_eq_of_ne (Sum.inr_ne_inl)]
-    rw [hs, finrank_span_singleton hv]
-  · have hs : diagSpace k (m+1) = ⊥ := by
-      ext x
-      rw [diag_mem, Submodule.mem_bot]
-      constructor
-      · rintro ⟨hp, hn⟩
-        funext i
-        rcases i with j | j
-        · exact hp j (fun he => h ⟨j, by omega⟩)
-        · exact hn j
-      · rintro rfl
-        simp
-    rw [hs, finrank_bot]
-
-set_option maxHeartbeats 1000000 in
-private theorem weight_rank {n : ℕ} (φ : SymplecticWeilRepresentation n)
-    (k : Fin n → ℕ) (hφ : HasHarishChandraParameter φ k) (m : ℕ) :
-    Module.finrank ℂ (angularWeightSpace φ (m+1)) = if ∃ j, 2*k j = m then 1 else 0 := by
-  classical
-  obtain ⟨hk, P, hP⟩ := hφ
-  have h1 : P.val * P⁻¹.val = 1 := congrArg Subtype.val (mul_inv_cancel P)
-  have h2 : P⁻¹.val * P.val = 1 := congrArg Subtype.val (inv_mul_cancel P)
-  let e := Matrix.toLin'OfInv h1 h2
-  have he : ∀ z : ℂˣ, (complexNormalForm k z).mulVecLin.comp e.toLinearMap =
-      e.toLinearMap.comp (φ.onComplex z).val.mulVecLin := by
-    intro z
-    change (complexNormalForm k z).mulVecLin.comp (P⁻¹ : Sp n).val.mulVecLin =
-      (P⁻¹ : Sp n).val.mulVecLin.comp (φ.onComplex z).val.mulVecLin
-    rw [← Matrix.mulVecLin_mul, ← Matrix.mulVecLin_mul, ← hP z]
-    have hh : (P⁻¹ * φ.onComplex z * P) * P⁻¹ = P⁻¹ * φ.onComplex z := by
-      rw [mul_assoc, mul_inv_cancel, mul_one]
-    exact congrArg (fun Q : Sp n => Q.val.mulVecLin) hh
-  have hmap : (angularWeightSpace φ (m+1)).map e.toLinearMap = diagSpace k (m+1) := by
-    ext y
-    obtain ⟨x, rfl⟩ := e.surjective y
-    rw [Submodule.mem_map, diagSpace]
-    have hmem : (∃ a ∈ angularWeightSpace φ (m+1), e a = e x) ↔
-        x ∈ angularWeightSpace φ (m+1) := by
-      constructor
-      · rintro ⟨a, ha, heq⟩
-        rwa [e.injective heq] at ha
-      · exact fun hx => ⟨x, hx, rfl⟩
-    change (∃ a ∈ angularWeightSpace φ (m+1), e a = e x) ↔ _
-    rw [hmem]
-    simp only [angularWeightSpace, Submodule.mem_iInf, LinearMap.mem_ker,
-      LinearMap.sub_apply, sub_eq_zero, LinearMap.smul_apply, LinearMap.id_apply]
-    apply forall_congr'
-    intro z
-    have h := LinearMap.congr_fun (he z) x
-    change (complexNormalForm k z).mulVecLin (e x) = e ((φ.onComplex z).val.mulVecLin x) at h
-    rw [h, ← e.map_smul, e.injective.eq_iff]
-  rw [← e.finrank_map_eq (angularWeightSpace φ (m+1)), hmap, diag_rank k hk]
 
 theorem OMA.solution : type_of% @OMA.S_mo_252545.main := by
-  classical
-  intro n φ k hφ
-  unfold rootNumber
-  simp_rw [weight_rank φ k hφ]
-  let s := Finset.univ.image (fun j => 2*k j)
-  have hs : ∀ m : ℕ, m ∈ s ↔ ∃ j, 2*k j = m := by
-    intro m
-    simp [s]
-  rw [finprod_eq_prod_of_mulSupport_subset _ (s := s)]
-  · calc
-      _ = ∏ m ∈ s, Complex.I ^ (m+2) := by
-        apply Finset.prod_congr rfl
-        intro m hm
-        simp [(hs m).mp hm]
-      _ = ∏ j, Complex.I ^ (2*k j+2) := by
-        apply Finset.prod_image
-        intro a _ b _ h
-        change 2 * k a = 2 * k b at h
-        exact hφ.1.injective (by omega)
-      _ = _ := by
-        apply Finset.prod_congr rfl
-        intro j _
-        rw [show 2*k j+2 = 2*(k j+1) by omega, pow_mul, Complex.I_sq]
-  · intro m hm
-    by_contra hh
-    have hn : ¬ ∃ j, 2*k j = m := fun h => hh ((hs m).mpr h)
-    apply hm
-    change Complex.I ^ ((m+2) * (if ∃ j, 2*k j = m then 1 else 0)) = 1
-    rw [if_neg hn, mul_zero, pow_zero]
+  intro n φ k ⟨hk, P, hP⟩
+  have rank (m : ℕ) : Module.finrank ℂ (angularWeightSpace φ (m+1)) =
+      Fintype.card {j // 2*k j = m} := by
+    have h0 (z : ℂˣ) : phase z ≠ 0 := by simp [phase]
+    have sep (a c : ℤ) : (∀ z : ℂˣ, phase z ^ a = phase z ^ c) ↔ a = c := by
+      refine ⟨fun h => ?_, by rintro rfl _; rfl⟩
+      by_contra hc
+      replace hc := sub_ne_zero.2 hc
+      have := h (Units.mk0 _ (Complex.exp_ne_zero (Real.pi * Complex.I / (a-c : ℤ))))
+      rw [← div_eq_one_iff_eq (zpow_ne_zero _ (h0 _)), ← zpow_sub₀ (h0 _)] at this
+      norm_num [-Int.cast_sub, phase, Complex.norm_exp, ← Complex.exp_int_mul,
+        mul_div_cancel₀, hc] at this
+    let e := Matrix.toLin'OfInv (congrArg Subtype.val (mul_inv_cancel P))
+      (congrArg Subtype.val (inv_mul_cancel P))
+    let b := fun j : {j // 2*k j = m} => Pi.basisFun ℂ (Coordinates n) (Sum.inl j.1)
+    have : (angularWeightSpace φ (m+1)).map e.toLinearMap = .span ℂ (Set.range b) := by
+      ext y
+      obtain ⟨x, rfl⟩ := e.surjective y
+      have he (z : ℂˣ) : (complexNormalForm k z).mulVec (e x) =
+          e ((φ.onComplex z).val.mulVecLin x) := by
+        change (complexNormalForm k z).mulVec ((P⁻¹ : Sp n).val.mulVec x) =
+          (P⁻¹ : Sp n).val.mulVec ((φ.onComplex z).val.mulVec x)
+        simp only [← hP z, Matrix.mulVec_mulVec, ← Submonoid.coe_mul, mul_assoc,
+          mul_inv_cancel, mul_one]
+      have key (i : Coordinates n) :
+          (∀ z : ℂˣ, (complexNormalForm k z).mulVec (e x) i = phase z ^ (m+1) * e x i) ↔
+          (e x i ≠ 0 → i ∈ Sum.inl '' {j | 2*k j = m}) := by
+        have hd (z : ℂˣ) : (complexNormalForm k z).mulVec (e x) i = phase z ^
+            (Sum.elim (fun j => ((2*k j+1 : ℕ) : ℤ)) (fun j => -((2*k j+1 : ℕ) : ℤ)) i) * e x i := by
+          rw [complexNormalForm, Matrix.mulVec_diagonal]
+          cases i <;> simp only [Sum.elim_inl, Sum.elim_inr, zpow_neg, zpow_natCast]
+        simp only [hd, ← zpow_natCast (phase _) (m+1), mul_eq_mul_right_iff]
+        by_cases hx : e x i = 0
+        · simp [hx]
+        · rw [forall_congr' fun z => or_iff_left hx, sep]
+          cases i <;> simp [hx, -Nat.cast_add, -Nat.cast_mul, -Nat.cast_ofNat] <;> omega
+      rw [Submodule.mem_map_equiv, e.symm_apply_apply,
+        show Set.range b = Pi.basisFun ℂ (Coordinates n) '' (Sum.inl '' {j | 2*k j = m}) by
+          rw [Set.image_image, Set.image_eq_range]; rfl,
+        Module.Basis.mem_span_image]
+      simp only [Set.subset_def, Finset.mem_coe, Finsupp.mem_support_iff, Pi.basisFun_repr,
+        ← key, angularWeightSpace, Submodule.mem_iInf, LinearMap.mem_ker,
+        LinearMap.sub_apply, sub_eq_zero]
+      rw [forall_comm]
+      refine forall_congr' fun z => ?_
+      rw [← e.injective.eq_iff, ← he, funext_iff]
+      simp
+    rw [← e.finrank_map_eq, this]
+    exact finrank_span_eq_card ((Pi.basisFun ℂ _).linearIndependent.comp _
+      (Sum.inl_injective.comp Subtype.val_injective))
+  have h (m : ℕ) : Complex.I ^ ((m+2) * Fintype.card {j // 2*k j = m}) =
+      ∏ j, if 2*k j = m then (-1 : ℂ) ^ (k j+1) else 1 := by
+    rw [Finset.prod_ite, Finset.prod_const_one, mul_one, pow_mul, Fintype.card_subtype,
+      ← Finset.prod_const]
+    refine Finset.prod_congr rfl fun j hj => ?_
+    obtain rfl := (Finset.mem_filter.1 hj).2
+    rw [← Complex.I_sq, ← pow_mul]
+    ring_nf
+  simp only [rootNumber, rank, h]
+  rw [finprod_prod_comm]
+  · refine Finset.prod_congr rfl fun j _ => ?_
+    rw [finprod_eq_single _ (2*k j) fun m hm => if_neg hm.symm, if_pos rfl]
+  · exact fun j _ => (Set.finite_singleton (2*k j)).subset fun m hm =>
+      by_contra fun h => hm (if_neg (Ne.symm h))

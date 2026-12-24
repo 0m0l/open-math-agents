@@ -1,0 +1,23 @@
+{
+ "cells": [
+  {
+   "beat": 31,
+   "n": 10
+  }
+ ],
+ "direction": "above",
+ "id": "trifferent-codes-length-10",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_words": 400,
+ "measure": "number of words",
+ "not_checked": "a proof that T(10) = 31; every length other than 10; codes of more than 400 words (time)",
+ "program": "words",
+ "record": 31,
+ "statement_sha256": "fd9874cf0587cc19a6455cfdc83ffcf060dab103ffb931fe0f09427b84c6d96f",
+ "test": "trifferent",
+ "title": "Trifferent codes of length 10: is T(10) more than 31?"
+}

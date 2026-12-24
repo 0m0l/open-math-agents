@@ -38,23 +38,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_404800.main := by
       rcases hu1 with rfl | rfl | rfl <;> rcases hv1 with rfl | rfl | rfl <;>
         first | exact absurd rfl hne | simp_all [tri]
   have hb := hC (Vx k) (G k) ⟨Prod.fst, fun _ _ h => by simpa [G] using h⟩ ⟨_, hT⟩
-  let f : ZMod (k + 1) × ZMod (k + 1) × ZMod (k + 1) → Vx k × Vx k × Vx k :=
-    fun p => ((1, p.1), (0, p.2.1), (2, p.2.2))
-  have hf : Function.Injective f := fun ⟨_, _, _⟩ ⟨_, _, _⟩ h => by simpa [f] using h
-  have hge : (k + 1) ^ 3 ≤ cherries (G k) := by
-    unfold cherries
-    have hsub : Finset.univ.image f ⊆ Finset.univ.filter fun p : Vx k × Vx k × Vx k =>
-        (G k).Adj p.2.1 p.1 ∧ (G k).Adj p.2.1 p.2.2 ∧ p.1 ≠ p.2.2 := by
-      intro p hp
-      obtain ⟨q, -, rfl⟩ := Finset.mem_image.mp hp
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, G, SimpleGraph.comap_adj,
-        SimpleGraph.top_adj, ne_eq, f]
-      exact ⟨by decide, by decide, by simp⟩
-    have := Finset.card_le_card hsub
-    rw [Finset.card_image_of_injective _ hf] at this
-    simpa [Fintype.card_prod, ZMod.card, pow_succ, mul_assoc] using this
-  have hc : Fintype.card (Vx k) = 3 * (k + 1) := by simp [Vx, ZMod.card]
-  rw [hc] at hb
+  have hge : (k + 1) ^ 3 ≤ cherries (G k) :=
+    le_of_eq_of_le (by simp [ZMod.card, pow_succ, mul_assoc]) <| Finset.card_le_card_of_injOn
+      (s := Finset.univ) (fun p : ZMod (k + 1) × ZMod (k + 1) × ZMod (k + 1) =>
+        ((1, p.1), (0, p.2.1), (2, p.2.2))) (fun _ _ => by simp [G]) fun _ _ _ _ h => by
+          simp_all [Prod.ext_iff]
   have hle := hge.trans hb
-  dsimp [k] at hle
+  simp only [Vx, Fintype.card_prod, ZMod.card, Fintype.card_fin, k] at hle
   nlinarith [sq_nonneg (9 * C + 1)]

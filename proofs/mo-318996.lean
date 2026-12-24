@@ -1,50 +1,44 @@
 import OMAStatements.S_mo_318996
 
-open CategoryTheory CategoryTheory.Limits OMA.S_mo_318996
+namespace OMA.P_mo_318996
 
-namespace Counterexample318996
+open CategoryTheory CategoryTheory.Limits
 
-abbrev I := Discrete (ULift.{1} Bool)
-abbrev C := Iᵒᵖ ⥤ Type 1
+/-- The one-object discrete category, placed in universe `1`. -/
+abbrev J : Type 1 := Discrete PUnit.{2}
 
-def X : C :=
-  (Discrete.opposite (ULift.{1} Bool)).functor ⋙
-    Discrete.functor (fun i => ULift.{1} (PLift (i.down = true)))
+/-- Presheaves of `Type 1`-sets on a point: a topos equivalent to `Type 1`. -/
+abbrev T : Type 2 := Jᵒᵖ ⥤ Type 1
 
-def Y : C := (Functor.const Iᵒᵖ).obj (ULift.{1} Bool)
+/-- The category of sets of a material universe has only a `Type 1`-small collection of objects,
+while `T` has a proper class (one for each cardinal of universe `1`) of isomorphism classes. -/
+theorem no_universe :
+    ¬ ∃ M : OMA.S_mo_318996.MaterialUniverse, Nonempty (M.Obj ≌ T) := by
+  rintro ⟨M, ⟨e⟩⟩
+  let F : Cardinal.{1} → T := fun κ => (Functor.const Jᵒᵖ).obj (Quotient.out κ)
+  have hext : ∀ a b : M.Obj, a.asSet = b.asSet → a = b := by
+    rintro ⟨a⟩ ⟨b⟩ h
+    cases h
+    rfl
+  have hφ : Function.Injective (fun κ : Cardinal.{1} => (e.inverse.obj (F κ)).asSet) := by
+    intro κ μ h
+    have h' : e.inverse.obj (F κ) = e.inverse.obj (F μ) := hext _ _ h
+    have i : F κ ≅ F μ :=
+      (e.counitIso.app (F κ)).symm ≪≫ e.functor.mapIso (eqToIso h') ≪≫ e.counitIso.app (F μ)
+    have j : Quotient.out κ ≅ Quotient.out μ :=
+      ((evaluation Jᵒᵖ (Type 1)).obj (Opposite.op ⟨PUnit.unit⟩)).mapIso i
+    have hc : Cardinal.mk (Quotient.out κ) = Cardinal.mk (Quotient.out μ) :=
+      Cardinal.mk_congr j.toEquiv
+    rwa [Cardinal.mk_out, Cardinal.mk_out] at hc
+  have hs : Small.{1} Cardinal.{1} := small_of_injective hφ
+  exact not_small_cardinal.{1, 1} hs
 
-def arrow (b : Bool) : X ⟶ Y where
-  app _ := TypeCat.ofHom (fun _ => ULift.up b)
-  naturality _ _ _ := by rfl
+end OMA.P_mo_318996
 
-lemma distinct : arrow false ≠ arrow true := by
-  intro h
-  have he : false = true := congrArg
-    (fun f : X ⟶ Y => (f.app (Opposite.op ⟨⟨true⟩⟩) ⟨⟨rfl⟩⟩).down) h
-  cases he
-
-lemma emptyHom (f : Y ⟶ X) : False := by
-  have he : false = true := (f.app (Opposite.op ⟨⟨false⟩⟩) ⟨true⟩).down.down
-  cases he
-
-lemma impossible (M : MaterialUniverse) (e : M.Obj ≌ C) : False := by
-  have noElement (x : Elements M.mem (e.inverse.obj X).asSet) : False := by
-    let f : MaterialUniverse.Hom (e.inverse.obj Y) (e.inverse.obj X) :=
-      ⟨fun _ => x, M.constant _ x⟩
-    exact emptyHom (e.inverse.preimage (X := Y) (Y := X) f)
-  apply distinct
-  apply e.inverse.map_injective
-  change (e.inverse.map (arrow false) : MaterialUniverse.Hom _ _) = _
-  apply Subtype.ext
-  funext x
-  exact (noElement x).elim
-
-end Counterexample318996
-
-open Counterexample318996
-
+/-- Disproof: presheaves of `Type 1`-sets on a point form a topos with a proper class of isomorphism classes, but a material universe has a `Type 1`-small carrier, so no equivalence can exist. -/
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_318996.main) := by
   intro h
-  obtain ⟨M, ⟨e⟩⟩ := h C inferInstance
-    (cartesianClosedFunctorToTypes.{1,1,1} (C := Iᵒᵖ)) inferInstance
-  exact impossible M e
+  exact OMA.P_mo_318996.no_universe
+    (h OMA.P_mo_318996.T inferInstance
+      (CategoryTheory.FunctorToTypes.monoidalClosed.{1, 1, 1} (C := OMA.P_mo_318996.Jᵒᵖ))
+      inferInstance)

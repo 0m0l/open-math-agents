@@ -1,146 +1,164 @@
 import OMAStatements.S_mo_391609
 
-open OMA.S_mo_391609
-open Set Metric MeasureTheory Filter
-open scoped Topology Interval
+open Set Filter MeasureTheory Metric OMA.S_mo_391609
+open scoped Topology
+
+noncomputable section
+namespace CapPrimitive
+
+-- Put t = 1 - ‖x‖². Only the factor t ^ (-c/2) is singular at the cap.
+def weight (d : ℕ) (c t : ℝ) : ℝ :=
+  (1 - t) ^ (-(d : ℝ) / 2) * t ^ (-c / 2)
+
+def prim (d : ℕ) (c t : ℝ) : ℝ := ∫ u in (0 : ℝ)..t, weight d c u
+
+variable {d : ℕ} {c t : ℝ}
+
+lemma weight_int (d : ℕ) (hc : c < 2) (ht : 0 ≤ t) (ht' : t < 1) :
+    IntervalIntegrable (weight d c) volume 0 t := by
+  apply (intervalIntegral.intervalIntegrable_rpow' (r := -c / 2) (by linarith)).continuousOn_mul
+  rw [uIcc_of_le ht]
+  exact (continuousOn_const.sub continuousOn_id).rpow_const
+    (fun x hx => Or.inl (sub_ne_zero.mpr (ne_of_gt (lt_of_le_of_lt hx.2 ht'))))
+
+lemma prim_pos (d : ℕ) (hc : c < 2) (ht : t ∈ Ioo (0 : ℝ) 1) :
+    0 < prim d c t := by
+  apply intervalIntegral.intervalIntegral_pos_of_pos_on (weight_int d hc ht.1.le ht.2) _ ht.1
+  intro u hu
+  exact mul_pos (Real.rpow_pos_of_pos (sub_pos.mpr (hu.2.trans ht.2)) _)
+    (Real.rpow_pos_of_pos hu.1 _)
+
+lemma weight_smooth (d : ℕ) (c : ℝ) :
+    ContDiffOn ℝ 1 (weight d c) (Ioo 0 1) := by
+  exact ((contDiffOn_const.sub contDiffOn_id).rpow_const_of_ne
+    (fun x hx => (sub_pos.mpr hx.2).ne')).mul
+    (contDiffOn_id.rpow_const_of_ne (fun x hx => hx.1.ne'))
+
+lemma prim_deriv (d : ℕ) (hc : c < 2) (ht : t ∈ Ioo (0 : ℝ) 1) :
+    HasDerivAt (prim d c) (weight d c t) t := by
+  apply intervalIntegral.integral_hasDerivAt_right (weight_int d hc ht.1.le ht.2)
+  · exact (show StronglyMeasurable (weight d c) by unfold weight; fun_prop).stronglyMeasurableAtFilter
+  · exact (weight_smooth d c).continuousOn.continuousAt (isOpen_Ioo.mem_nhds ht)
+
+lemma prim_smooth (d : ℕ) (hc : c < 2) :
+    ContDiffOn ℝ 2 (prim d c) (Ioo 0 1) := by
+  apply (contDiffOn_succ_iff_deriv_of_isOpen (n := 1) isOpen_Ioo).2
+  refine ⟨fun t ht => (prim_deriv d hc ht).differentiableAt.differentiableWithinAt,
+    fun he => by simp at he, (weight_smooth d c).congr ?_⟩
+  exact fun x hx => (prim_deriv d hc hx).deriv
+
+def slope (d : ℕ) (c t : ℝ) :=
+  weight d c t * ((d : ℝ) / (2 * (1 - t)) - c / (2 * t))
+
+lemma weight_deriv (d : ℕ) (c : ℝ) (ht : t ∈ Ioo (0 : ℝ) 1) :
+    HasDerivAt (weight d c) (slope d c t) t := by
+  have h₀ := ht.1.ne'
+  have h₁ := (sub_pos.mpr ht.2).ne'
+  have h := (((hasDerivAt_id' t).const_sub 1).rpow_const (p := -(d : ℝ) / 2)
+      (Or.inl h₁)).mul ((hasDerivAt_id' t).rpow_const (p := -c / 2) (Or.inl h₀))
+  convert h using 1 <;> try rfl
+  unfold slope weight
+  rw [Real.rpow_sub_one h₁, Real.rpow_sub_one h₀]
+  field_simp
+  ring
+
+abbrev Space (d : ℕ) := EuclideanSpace ℝ (Fin d)
+
+def rho (x : Space d) : ℝ := 1 - ‖x‖ ^ 2
+
+def sol (c : ℝ) (x : Space d) : ℝ := prim d c (rho x)
+
+lemma rho_smooth : ContDiff ℝ 2 (rho (d := d)) :=
+  contDiff_const.sub (contDiff_norm_sq ℝ)
+
+lemma rho_line (x : Space d) (i : Fin d) :
+    HasDerivAt (fun u : ℝ => rho (x + u • EuclideanSpace.single i (1 : ℝ))) (-2 * x i) 0 := by
+  have h := ((hasDerivAt_id' (0 : ℝ)).smul_const
+    (EuclideanSpace.single i (1 : ℝ))).const_add x
+  simpa [rho, EuclideanSpace.inner_single_right] using h.norm_sq.const_sub 1
+
+lemma first (hc : c < 2) {x : Space d} (hx : rho x ∈ Ioo (0 : ℝ) 1) (i : Fin d) :
+    pd (sol c) i x = weight d c (rho x) * (-2 * x i) := by
+  have h := rho_line x i
+  have he : rho (x + (0 : ℝ) • EuclideanSpace.single i (1 : ℝ)) ∈ Ioo (0 : ℝ) 1 := by
+    simpa using hx
+  simpa [Function.comp_def, sol, pd] using ((prim_deriv d hc he).comp 0 h).deriv
+
+lemma second (hc : c < 2) {x : Space d} (hx : rho x ∈ Ioo (0 : ℝ) 1) (i : Fin d) :
+    deriv (fun t : ℝ => pd (sol c) i (x + t • EuclideanSpace.single i (1 : ℝ))) 0 =
+      4 * x i ^ 2 * slope d c (rho x) - 2 * weight d c (rho x) := by
+  let y (t : ℝ) := x + t • EuclideanSpace.single i (1 : ℝ)
+  have hy : y 0 = x := by simp [y]
+  have he : rho (y 0) ∈ Ioo (0 : ℝ) 1 := by rwa [hy]
+  have hg : HasDerivAt (fun t => rho (y t)) (-2 * x i) 0 := rho_line x i
+  have eq : (fun t => pd (sol c) i (y t)) =ᶠ[𝓝 0]
+      (fun t => weight d c (rho (y t)) * (-2 * (x i + t))) := by
+    filter_upwards [hg.continuousAt.eventually (isOpen_Ioo.eventually_mem he)] with t ht
+    rw [first hc ht]
+    simp [y]
+  have hw := (weight_deriv d c he).comp 0 hg
+  have h := hw.mul (((hasDerivAt_id' (0 : ℝ)).const_add (x i)).const_mul (-2))
+  refine eq.deriv_eq.trans (h.deriv.trans ?_)
+  simp only [Function.comp_apply, hy]
+  ring
+
+lemma equation (hc : c < 2) {x : Space d} (hx : rho x ∈ Ioo (0 : ℝ) 1) :
+    (1 - ‖x‖ ^ 2) * lap (sol c) x - c * ∑ i, x i * pd (sol c) i x = 0 := by
+  have sq : ∑ i, (x i) ^ 2 = ‖x‖ ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq]
+    simp [Real.norm_eq_abs]
+  have hl : lap (sol c) x =
+      4 * ‖x‖ ^ 2 * slope d c (rho x) - d * (2 * weight d c (rho x)) := by
+    unfold lap
+    simp_rw [second hc hx]
+    rw [Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.mul_sum, sq]
+    simp
+  have hr : ∑ i, x i * pd (sol c) i x = (-2 * weight d c (rho x)) * ‖x‖ ^ 2 := by
+    conv_rhs => rhs; rw [← sq]
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [first hc hx]
+    ring
+  rw [hl, hr]
+  change rho x * _ - _ = 0
+  have h₀ := hx.1.ne'
+  have h₁ := (sub_pos.mpr hx.2).ne'
+  have e : ‖x‖ ^ 2 = 1 - rho x := by unfold rho; ring
+  rw [e]
+  unfold slope
+  field_simp
+  ring
+
+end CapPrimitive
+end
+
+open CapPrimitive
 
 theorem OMA.solution : type_of% @OMA.S_mo_391609.main := by
-  intro d c hd hc hc₂ z hz r hr hr₁
-  let A := -c / 2
-  let B := -(d : ℝ) / 2
-  let f : ℝ → ℝ := fun t => t ^ A * (1-t) ^ B
-  let F : ℝ → ℝ := fun s => ∫ t in 0..s, f t
-  let w : EuclideanSpace ℝ (Fin d) → ℝ := fun x => 1 - ‖x‖ ^ 2
-  let line := fun (x : EuclideanSpace ℝ (Fin d)) (i : Fin d) (t : ℝ) =>
-    x + t • EuclideanSpace.single i (1 : ℝ)
-  have hint (s : ℝ) (hs : 0 ≤ s) (hs' : s < 1) : IntervalIntegrable f volume 0 s := by
-    apply (intervalIntegral.intervalIntegrable_rpow' (r := A) (by dsimp [A]; linarith)).mul_continuousOn
-    rw [uIcc_of_le hs]
-    intro t ht
-    apply ContinuousAt.continuousWithinAt
-    exact ((continuousAt_const.sub continuousAt_id).rpow_const (Or.inl (by change 1-t ≠ 0; linarith [ht.2])) : ContinuousAt (fun t : ℝ => (1-t)^B) t)
-  have hfd (s : ℝ) (hs : s ∈ Ioo 0 1) :
-      HasDerivAt f (f s * (A/s - B/(1-s))) s := by
-    have hs₀ : s ≠ 0 := ne_of_gt hs.1
-    have hs₁ : 1-s ≠ 0 := by linarith [hs.2]
-    have H := (Real.hasDerivAt_rpow_const (p := A) (Or.inl hs₀)).mul
-      (((hasDerivAt_const s (1 : ℝ)).sub (hasDerivAt_id s)).rpow_const (p := B) (Or.inl hs₁))
-    simp only [sub_zero, zero_sub, id_eq, Pi.sub_apply] at H
-    rw [Real.rpow_sub_one hs₀, Real.rpow_sub_one hs₁] at H
-    convert H using 1 <;> first | rfl | (dsimp [f]; ring) | ring
-  have hF (s : ℝ) (hs : s ∈ Ioo 0 1) : HasDerivAt F (f s) s := by
-    exact intervalIntegral.integral_hasDerivAt_right (hint s hs.1.le hs.2)
-      (by exact (by dsimp [f]; fun_prop : Measurable f).aestronglyMeasurable.stronglyMeasurableAtFilter)
-      (hfd s hs).continuousAt
-  have hw : ContDiff ℝ 2 w := contDiff_const.sub (contDiff_norm_sq ℝ)
-  have wcap (x : EuclideanSpace ℝ (Fin d)) (hx : x ∈ ball z r) : ‖x‖ > 1-r := by
-    have h := norm_sub_norm_le z x
-    rw [hz, ← dist_eq_norm] at h
-    have h' := Metric.mem_ball.mp hx
-    rw [dist_comm] at h'
-    linarith
-  have wmap (x : EuclideanSpace ℝ (Fin d)) (hx : x ∈ ball 0 1 ∩ ball z r) :
-      w x ∈ Ioo 0 1 := by
-    have h₁ : ‖x‖ < 1 := by simpa [Metric.mem_ball, dist_zero_right] using hx.1
-    have h₂ := wcap x hx.2
-    constructor <;> dsimp [w] <;> nlinarith [norm_nonneg x, mul_pos (show 0 < ‖x‖ by linarith) (show 0 < ‖x‖ by linarith)]
-  have hFcd : ContDiffOn ℝ 2 F (Ioo 0 1) := by
-    rw [show (2 : WithTop ℕ∞) = 1 + 1 by rfl, contDiffOn_succ_iff_deriv_of_isOpen isOpen_Ioo]
-    refine ⟨fun s hs => (hF s hs).differentiableAt.differentiableWithinAt, by simp, ?_⟩
-    refine (show ContDiffOn ℝ 1 f (Ioo 0 1) from ?_).congr (fun s hs => (hF s hs).deriv)
-    intro s hs
-    apply ContDiffAt.contDiffWithinAt
-    exact (Real.contDiffAt_rpow_const_of_ne hs.1.ne').mul
-      ((Real.contDiffAt_rpow_const_of_ne (show 1-s ≠ 0 by linarith [hs.2])).comp s (contDiffAt_const.sub contDiffAt_id))
-  have hline (x : EuclideanSpace ℝ (Fin d)) (i : Fin d) (t : ℝ) :
-      w (line x i t) = w x - (2 * x i * t + t^2) := by
-    dsimp [w, line]
-    simp only [EuclideanSpace.real_norm_sq_eq, PiLp.add_apply, PiLp.smul_apply, EuclideanSpace.single_apply, smul_eq_mul]
-    have H : ∀ j : Fin d, (x j + t * (if j = i then 1 else 0))^2 =
-        (x j)^2 + if j = i then 2*x i*t+t^2 else 0 := by
-      intro j
-      split_ifs with h
-      · subst j; ring
-      · ring
-    simp_rw [H, Finset.sum_add_distrib]
-    simp
-    ring
-  have hwd (x : EuclideanSpace ℝ (Fin d)) (i : Fin d) :
-      HasDerivAt (fun t => w (line x i t)) (-2*x i) 0 := by
-    have H := (hasDerivAt_const (0 : ℝ) (w x)).sub
-      (((hasDerivAt_id (0 : ℝ)).const_mul (2*x i)).add ((hasDerivAt_id (0 : ℝ)).pow 2))
-    rw [show (fun t => w (line x i t)) = (fun t : ℝ => w x - (2*x i*t+t^2)) from funext (hline x i)]
-    have H' : HasDerivAt (fun t : ℝ => w x - (2*x i*t+t^2)) (0 - (2*x i*1 + (2 : ℝ)*0^(2-1)*1)) 0 := H
-    convert H' using 1 <;> ring
-  let h := fun x => F (w x)
-  have hpd (x : EuclideanSpace ℝ (Fin d)) (i : Fin d) (hx : w x ∈ Ioo 0 1) :
-      pd h i x = f (w x) * (-2*x i) := by
-    have H := (hF (w (line x i 0)) (by simpa [line] using hx)).comp 0 (hwd x i)
-    simpa [pd, h, line, Function.comp_def] using H.deriv
-  refine ⟨h, ?_, ?_, hFcd.comp hw.contDiffOn wmap, ?_, ?_⟩
-  · let b := 1-(1-r)^2
-    have hb : 0 ≤ b := by dsimp [b]; nlinarith
-    have hb' : b < 1 := by dsimp [b]; nlinarith [sq_pos_of_pos (show 0 < 1-r by linarith)]
-    have H := intervalIntegral.continuousOn_primitive_interval' (hint b hb hb') (left_mem_uIcc : (0 : ℝ) ∈ uIcc 0 b)
-    apply H.comp hw.continuous.continuousOn
+  intro d c _ _ hc z hz r hr hr'
+  have lower {x : Space d} (hx : x ∈ ball z r) : 1 - r < ‖x‖ := by
+    have h := abs_le.mp (abs_norm_sub_norm_le x z)
+    have hdist := mem_ball.mp hx
+    rw [dist_eq_norm] at hdist
+    linarith [h.1]
+  have inside : MapsTo rho (ball (0 : Space d) 1 ∩ ball z r) (Ioo (0 : ℝ) 1) := by
     intro x hx
-    rw [uIcc_of_le hb]
-    have hx₀ : ‖x‖ ≤ 1 := by simpa [Metric.mem_closedBall, dist_zero_right] using hx.1
-    have hx₁ := wcap x hx.2
-    constructor <;> dsimp [w, b] <;> nlinarith [norm_nonneg x]
+    have h₀ : 0 < ‖x‖ := lt_trans (sub_pos.mpr hr') (lower hx.2)
+    have h₁ : ‖x‖ < 1 := by simpa using mem_ball.mp hx.1
+    exact ⟨sub_pos.mpr (by nlinarith), sub_lt_self _ (sq_pos_of_pos h₀)⟩
+  refine ⟨sol c, ?_, ?_, (prim_smooth d hc).comp rho_smooth.contDiffOn inside,
+    fun x hx => equation hc (inside hx), fun x hx => prim_pos d hc (inside hx)⟩
+  · -- The cap stays away from the centre. A single compact interval suffices.
+    have ha : 0 ≤ 1 - (1 - r) ^ 2 := by nlinarith
+    have hb : 1 - (1 - r) ^ 2 < 1 := sub_lt_self _ (sq_pos_of_pos (sub_pos.mpr hr'))
+    have h := intervalIntegral.continuousOn_primitive_interval' (weight_int d hc ha hb)
+      left_mem_uIcc
+    refine h.comp rho_smooth.continuous.continuousOn ?_
+    intro x hx
+    have h₁ : ‖x‖ ≤ 1 := by simpa using mem_closedBall.mp hx.1
+    have h₂ := lower hx.2
+    rw [uIcc_of_le ha]
+    change 0 ≤ 1 - ‖x‖ ^ 2 ∧ 1 - ‖x‖ ^ 2 ≤ 1 - (1 - r) ^ 2
+    constructor <;> nlinarith [norm_nonneg x]
   · intro x hx _
-    simp [h, w, hx, F]
-  · intro x hx
-    have hxw := wmap x hx
-    let g := f (w x) * (A / w x - B / (1-w x))
-    have hsec (i : Fin d) : deriv (fun t => pd h i (line x i t)) 0 =
-        g * (-2*x i)^2 - 2*f (w x) := by
-      have H := (hfd (w (line x i 0)) (by simpa [line] using hxw)).comp 0 (hwd x i)
-      have Hi : HasDerivAt (fun t : ℝ => -2 * (x i + t)) (-2) 0 := by
-        convert ((hasDerivAt_const (0 : ℝ) (x i)).add (hasDerivAt_id 0)).const_mul (-2) using 1 <;> first | rfl | ring
-      have H' := H.mul Hi
-      have He : (fun t => pd h i (line x i t)) =ᶠ[𝓝 0] (fun t => f (w (line x i t)) * (-2*(x i+t))) := by
-        have Hn : ∀ᶠ t in 𝓝 (0 : ℝ), w (line x i t) ∈ Ioo 0 1 :=
-          (hwd x i).continuousAt (isOpen_Ioo.mem_nhds (by simpa [line] using hxw))
-        filter_upwards [Hn] with t ht
-        rw [hpd _ _ ht]
-        simp [line, PiLp.add_apply, PiLp.smul_apply, EuclideanSpace.single_apply]
-      have H'' := H'.congr_of_eventuallyEq He
-      convert H''.deriv using 1 <;> simp [line, g] <;> ring
-    change w x * (∑ i : Fin d, deriv (fun t => pd h i (line x i t)) 0) - c * ∑ i, x i * pd h i x = 0
-    simp_rw [hsec, hpd _ _ hxw]
-    have HS : (∑ i : Fin d, (g * (-2*x i)^2 - 2*f (w x))) =
-        4*g*‖x‖^2 - (d : ℝ)*2*f (w x) := by
-      rw [Finset.sum_sub_distrib, EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
-      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      have HH : (∑ i : Fin d, g * (-2*x i)^2) = ∑ i : Fin d, 4*g*(x i)^2 := by
-        apply Finset.sum_congr rfl
-        intro i _
-        ring
-      rw [HH]
-      ring
-    have HT : ∑ i : Fin d, x i * (f (w x) * (-2*x i)) = -2*f (w x)*‖x‖^2 := by
-      rw [EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro i _
-      ring
-    rw [HS, HT]
-    have h₀ : w x ≠ 0 := hxw.1.ne'
-    have h₁ : 1-w x ≠ 0 := by linarith [hxw.2]
-    change w x * (4*g*‖x‖^2 - (d : ℝ)*2*f (w x)) - c*(-2*f (w x)*‖x‖^2) = 0
-    have he : ‖x‖^2 = 1-w x := by dsimp [w]; ring
-    rw [he]
-    dsimp [g, A, B]
-    field_simp
-    ring
-  · intro x hx
-    have hxw := wmap x hx
-    have H := intervalIntegral.integral_mono_on_of_le_Ioo (μ := volume) hxw.1.le
-      (continuous_const.intervalIntegrable 0 (w x) : IntervalIntegrable (fun _ : ℝ => (1 : ℝ)) volume 0 (w x))
-      (hint _ hxw.1.le hxw.2) (fun t ht => by
-        dsimp [f]
-        apply one_le_mul_of_one_le_of_one_le
-        · exact Real.one_le_rpow_of_pos_of_le_one_of_nonpos ht.1 (by linarith [ht.2, hxw.2]) (by dsimp [A]; linarith)
-        · exact Real.one_le_rpow_of_pos_of_le_one_of_nonpos (by linarith [ht.2, hxw.2]) (by linarith [ht.1]) (by dsimp [B]; have hdn : 0 ≤ (d : ℝ) := Nat.cast_nonneg d; linarith))
-    simp at H
-    exact hxw.1.trans_le H
+    simp [sol, prim, rho, hx]

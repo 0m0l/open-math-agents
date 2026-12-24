@@ -1,0 +1,25 @@
+{
+ "cells": [
+  {
+   "beat": 333,
+   "n": 7
+  }
+ ],
+ "direction": "above",
+ "id": "subspace-code-a2-7-4-3",
+ "k": 3,
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_words": 381,
+ "measure": "number of subspaces",
+ "n": 7,
+ "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here",
+ "program": "words",
+ "record": 333,
+ "statement_sha256": "fcb6c7be5b9216f587c6331f1f19e024886fc88e5753bcf7e82fa132a54db44e",
+ "test": "subspace",
+ "title": "Binary constant-dimension code A₂(7,4;3): beat 333"
+}

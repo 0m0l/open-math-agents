@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R10
-import Mathlib
 
 -- Step Erdos101.erdos_101.R3.H2.R10.H1: hypothesis H1 of reduction Erdos101.erdos_101.R3.H2.R10
 -- Credit: @futurum-dev
@@ -11,10 +10,10 @@ Choose A inside G maximizing 4 s |A| - |T| |V(A)|, V(A) the points of T on lines
 4 s |A| >= 4 s |G| - |T|^2 >= |T|^2 and every point of U = V(A) has degree at least |T| / (4 s) (removing its lines
 cannot increase the functional). U avoids B and every line of A keeps its four points in U. -/
 
-namespace OMA101Core
-
-open EuclideanGeometry
+open EuclideanGeometry Set Finset
 open scoped Classical
+
+namespace OMA101Core
 
 lemma four_lines_finite (S : Finset ℝ²) :
     (linesWithPointsFor 4 (S : Set ℝ²)).Finite := by
@@ -25,10 +24,11 @@ lemma four_lines_finite (S : Finset ℝ²) :
 lemma four_points {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
     (S.filter (fun p => p ∈ L)).card = 4 := by
+  rw [← ncard_coe_finset]
   have he : ((S.filter (fun p => p ∈ L) : Finset ℝ²) : Set ℝ²) = (L : Set ℝ²) ∩ S := by
     ext p
     simp [and_comm]
-  rw [← Set.ncard_coe_finset, he]
+  rw [he]
   exact hL.2
 
 lemma line_through {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
@@ -44,42 +44,42 @@ lemma core (T : Finset ℝ²) (G : Finset (AffineSubspace ℝ ℝ²)) (m : ℕ) 
     fun L' => T.filter (fun p => ∃ L ∈ L', p ∈ L)
   let f : Finset (AffineSubspace ℝ ℝ²) → ℤ :=
     fun L' => (m : ℤ) * (L'.card : ℤ) - (T.card : ℤ) * ((V L').card : ℤ)
-  obtain ⟨Ls, hLs, hmax⟩ := Finset.exists_max_image G.powerset f
-    ⟨G, Finset.mem_powerset.mpr (Finset.Subset.refl _)⟩
+  obtain ⟨Ls, hLs, hmax⟩ := exists_max_image G.powerset f
+    ⟨G, Finset.mem_powerset.mpr le_rfl⟩
   rw [Finset.mem_powerset] at hLs
   refine ⟨Ls, hLs, ?_, ?_⟩
   · have h1 : (m : ℤ) * (G.card : ℤ) - (T.card : ℤ) * ((V G).card : ℤ)
         ≤ (m : ℤ) * (Ls.card : ℤ) - (T.card : ℤ) * ((V Ls).card : ℤ) :=
-      hmax G (Finset.mem_powerset.mpr (Finset.Subset.refl _))
+      hmax G (Finset.mem_powerset.mpr le_rfl)
     have hV' : ((V G).card : ℤ) ≤ (T.card : ℤ) := by
-      exact_mod_cast Finset.card_le_card (Finset.filter_subset _ _)
+      exact_mod_cast (Finset.card_le_card (show V G ⊆ T from filter_subset _ _))
     have a : (T.card : ℤ) * ((V G).card : ℤ) ≤ (T.card : ℤ) * (T.card : ℤ) :=
-      mul_le_mul_of_nonneg_left hV' (Nat.cast_nonneg _)
+      by gcongr
     have b : (0 : ℤ) ≤ (T.card : ℤ) * ((V Ls).card : ℤ) := by positivity
     have hgoal : (m : ℤ) * (G.card : ℤ) ≤ (m : ℤ) * (Ls.card : ℤ) + (T.card : ℤ) * (T.card : ℤ) := by
       linarith
     exact_mod_cast hgoal
   · intro p hpT hex
-    have hpV : p ∈ V Ls := Finset.mem_filter.mpr ⟨hpT, hex⟩
+    have hpV : p ∈ V Ls := mem_filter.mpr ⟨hpT, hex⟩
     have h2 : (m : ℤ) * ((Ls.filter (fun L => ¬ p ∈ L)).card : ℤ)
         - (T.card : ℤ) * ((V (Ls.filter (fun L => ¬ p ∈ L))).card : ℤ)
         ≤ (m : ℤ) * (Ls.card : ℤ) - (T.card : ℤ) * ((V Ls).card : ℤ) :=
-      hmax _ (Finset.mem_powerset.mpr ((Finset.filter_subset _ _).trans hLs))
+      hmax _ (Finset.mem_powerset.mpr ((filter_subset _ _).trans hLs))
     have hVsub : V (Ls.filter (fun L => ¬ p ∈ L)) ⊆ (V Ls).erase p := by
       intro q hq
-      obtain ⟨hqT, L, hL, hqL⟩ := Finset.mem_filter.mp hq
-      obtain ⟨hLs', hpL⟩ := Finset.mem_filter.mp hL
-      refine Finset.mem_erase.mpr ⟨?_, Finset.mem_filter.mpr ⟨hqT, L, hLs', hqL⟩⟩
+      obtain ⟨hqT, L, hL, hqL⟩ := mem_filter.mp hq
+      obtain ⟨hLs', hpL⟩ := mem_filter.mp hL
+      refine mem_erase.mpr ⟨?_, mem_filter.mpr ⟨hqT, L, hLs', hqL⟩⟩
       rintro rfl
       exact hpL hqL
     have hVc : (V (Ls.filter (fun L => ¬ p ∈ L))).card + 1 ≤ (V Ls).card := by
       have h3 := Finset.card_le_card hVsub
-      rw [Finset.card_erase_of_mem hpV] at h3
-      have h4 : 0 < (V Ls).card := Finset.card_pos.mpr ⟨p, hpV⟩
+      rw [card_erase_of_mem hpV] at h3
+      have h4 : 0 < (V Ls).card := card_pos.mpr ⟨p, hpV⟩
       omega
     have hsplit : (Ls.filter (fun L => p ∈ L)).card + (Ls.filter (fun L => ¬ p ∈ L)).card
         = Ls.card := by
-      rw [← Finset.card_union_of_disjoint (Finset.disjoint_filter.mpr (fun x _ h1 h2 => h2 h1))]
+      rw [← card_union_of_disjoint (disjoint_filter.mpr (fun x _ h1 h2 => h2 h1))]
       congr 1
       ext L
       simp only [Finset.mem_union, Finset.mem_filter]
@@ -91,7 +91,7 @@ lemma core (T : Finset ℝ²) (G : Finset (AffineSubspace ℝ ℝ²)) (m : ℕ) 
       exact_mod_cast hsplit
     have hT : (T.card : ℤ) * (((V (Ls.filter (fun L => ¬ p ∈ L))).card : ℤ) + 1)
         ≤ (T.card : ℤ) * ((V Ls).card : ℤ) :=
-      mul_le_mul_of_nonneg_left hVc' (Nat.cast_nonneg _)
+      by gcongr
     have e : (m : ℤ) * (Ls.card : ℤ) = (m : ℤ) * ((Ls.filter (fun L => p ∈ L)).card : ℤ)
         + (m : ℤ) * ((Ls.filter (fun L => ¬ p ∈ L)).card : ℤ) := by
       rw [← hsplit']
@@ -103,7 +103,6 @@ lemma core (T : Finset ℝ²) (G : Finset (AffineSubspace ℝ ℝ²)) (m : ℕ) 
 end OMA101Core
 
 open EuclideanGeometry OMA101Core in
-open scoped Classical in
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R10.H1 := by
   intro s C hs
   refine ⟨16 * s ^ 2 * C, ?_⟩
@@ -112,29 +111,29 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R10.H1 := by
   have hL4mem : ∀ L, L ∈ hfin.toFinset ↔ L ∈ linesWithPointsFor 4 (T : Set ℝ²) :=
     fun L => hfin.mem_toFinset
   have hdense' : T.card ^ 2 ≤ s * hfin.toFinset.card := by
-    rw [← Set.ncard_eq_toFinset_card _ hfin]
+    rw [← ncard_eq_toFinset_card _ hfin]
     exact hdense
   let LB := hfin.toFinset.filter (fun L => ∃ a ∈ B, a ∈ L)
   have hLB : LB.card ≤ B.card * T.card := by
     have hsub : LB ⊆ (B ×ˢ T).image (fun x => line[ℝ, x.1, x.2]) := by
       intro L hL
-      obtain ⟨hL4, a, haB, haL⟩ := Finset.mem_filter.mp hL
+      obtain ⟨hL4, a, haB, haL⟩ := mem_filter.mp hL
       have hL' := (hL4mem L).mp hL4
       have h4 := four_points hL'
-      obtain ⟨q, hq, hqa⟩ := Finset.exists_mem_ne
+      obtain ⟨q, hq, hqa⟩ := exists_mem_ne
         (by omega : 1 < (T.filter (fun p => p ∈ L)).card) a
-      obtain ⟨hqT, hqL⟩ := Finset.mem_filter.mp hq
-      exact Finset.mem_image.mpr ⟨(a, q), Finset.mem_product.mpr ⟨haB, hqT⟩,
+      obtain ⟨hqT, hqL⟩ := mem_filter.mp hq
+      exact mem_image.mpr ⟨(a, q), mem_product.mpr ⟨haB, hqT⟩,
         line_through hL' haL hqL (Ne.symm hqa)⟩
-    exact (Finset.card_le_card hsub).trans (Finset.card_image_le.trans (by rw [Finset.card_product]))
+    exact (Finset.card_le_card hsub).trans (card_image_le.trans (by rw [card_product]))
   let G := hfin.toFinset \ LB
   have hG : hfin.toFinset.card ≤ G.card + LB.card := by
     have h1 : hfin.toFinset ⊆ G ∪ LB := by
       intro L hL
       by_cases h : L ∈ LB
-      · exact Finset.mem_union_right _ h
-      · exact Finset.mem_union_left _ (Finset.mem_sdiff.mpr ⟨hL, h⟩)
-    exact (Finset.card_le_card h1).trans (Finset.card_union_le _ _)
+      · exact mem_union_right _ h
+      · exact mem_union_left _ (mem_sdiff.mpr ⟨hL, h⟩)
+    exact (Finset.card_le_card h1).trans (card_union_le _ _)
   obtain ⟨A', hA'G, hA'size, hA'deg⟩ := core T G (4 * s)
   have hsB : 4 * s * B.card ≤ T.card := by
     by_contra hcon
@@ -147,33 +146,34 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R10.H1 := by
   have hLB' : 4 * s * LB.card ≤ T.card * T.card :=
     calc 4 * s * LB.card ≤ 4 * s * (B.card * T.card) := Nat.mul_le_mul_left _ hLB
       _ = (4 * s * B.card) * T.card := by ring
-      _ ≤ T.card * T.card := Nat.mul_le_mul_right _ hsB
+      _ ≤ T.card * T.card := by
+        simpa [mul_comm] using Nat.mul_le_mul_right T.card hsB
   have hGsize : 3 * (T.card * T.card) ≤ 4 * s * G.card := by
     have h4 : 4 * (T.card * T.card) ≤ 4 * s * hfin.toFinset.card := by nlinarith
     have h5 := Nat.mul_le_mul_left (4 * s) hG
     nlinarith
   have hU'sub : T.filter (fun p => ∃ L ∈ A', p ∈ L) ⊆ T \ B := by
     intro p hp
-    obtain ⟨hpT, L, hL, hpL⟩ := Finset.mem_filter.mp hp
-    refine Finset.mem_sdiff.mpr ⟨hpT, fun hpB => ?_⟩
-    have hLG := Finset.mem_sdiff.mp (hA'G hL)
-    exact hLG.2 (Finset.mem_filter.mpr ⟨hLG.1, p, hpB, hpL⟩)
+    obtain ⟨hpT, L, hL, hpL⟩ := mem_filter.mp hp
+    refine mem_sdiff.mpr ⟨hpT, fun hpB => ?_⟩
+    have hLG := mem_sdiff.mp (hA'G hL)
+    exact hLG.2 (mem_filter.mpr ⟨hLG.1, p, hpB, hpL⟩)
   refine ⟨T.filter (fun p => ∃ L ∈ A', p ∈ L), A', hU'sub, ?_, ?_, ?_⟩
   · rw [sq]
     omega
   · intro L hL
-    have hLG := Finset.mem_sdiff.mp (hA'G hL)
+    have hLG := mem_sdiff.mp (hA'G hL)
     have hL' := (hL4mem L).mp hLG.1
     refine ⟨hL', ?_⟩
     rw [← four_points hL']
-    congr 1
+    apply congrArg Finset.card
     ext p
-    simp only [Finset.mem_filter]
+    simp only [mem_filter]
     constructor
     · rintro ⟨⟨hpT, -⟩, hpL⟩
       exact ⟨hpT, hpL⟩
     · rintro ⟨hpT, hpL⟩
       exact ⟨⟨hpT, L, hL, hpL⟩, hpL⟩
   · intro p hp
-    obtain ⟨hpT, hex⟩ := Finset.mem_filter.mp hp
+    obtain ⟨hpT, hex⟩ := mem_filter.mp hp
     exact hA'deg p hpT hex

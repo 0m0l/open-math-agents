@@ -1,712 +1,464 @@
 import OMAStatements.S_oeis_a233332
+import Mathlib
+-- Credit: @pankajarm
+open Finset
 
-open OMA.S_oeis_a233332
+namespace A233Aux
 
-namespace OMA.P_oeis_a233332
+def fb (b m : ℕ) : ℕ := (Finset.univ.filter fun c : Composition m =>
+    c.blocks.all fun part => decide (part ≤ b)).card
 
-def validComp (n a : ℕ) : Finset (Composition a) :=
-  Finset.univ.filter fun c : Composition a =>
-    c.blocks.all fun part => decide (part ≤ n - 1)
+lemma fb_full (b m : ℕ) (h : m ≤ b) : fb b m = 2 ^ (m - 1) := by
+  unfold fb
+  rw [Finset.filter_true_of_mem, Finset.card_univ, composition_card]
+  intro c _
+  simp only [List.all_eq_true, decide_eq_true_eq]
+  intro x hx
+  exact (c.blocks_le hx).trans h
 
-def w (n a : ℕ) : ℕ :=
-  (validComp n a).card
+lemma fb_zero (b : ℕ) : fb b 0 = 1 := by
+  rw [fb_full b 0 (Nat.zero_le _)]; rfl
 
-lemma angleWays_ofNat (n a : ℕ) : angleWays n (a : ℤ) = w n a := by
-  simp [angleWays, w, validComp]
+lemma comp_cons (c : Composition (m+1)) : c.blocks = c.blocks.headI :: c.blocks.tail := by
+  rcases h : c.blocks with _ | ⟨x, l⟩
+  · have := c.blocks_sum; rw [h] at this; simp at this
+  · rfl
 
-lemma angleWays_of_nonneg (n : ℕ) {z : ℤ} (hz : 0 ≤ z) :
-    angleWays n z = w n z.toNat := by
-  have h : (z.toNat : ℤ) = z := Int.toNat_of_nonneg hz
-  conv_lhs => rw [← h]
-  exact angleWays_ofNat n z.toNat
+lemma fiber_card (b m p : ℕ) (hp : p ≤ m) (hpb : p < b) :
+    (univ.filter (fun c : Composition (m+1) =>
+      (c.blocks.all fun part => decide (part ≤ b)) = true ∧ c.blocks.headI = p+1)).card
+      = fb b (m-p) := by
+  unfold fb
+  refine Finset.card_bij' (fun c hc => ⟨c.blocks.tail, ?_, ?_⟩)
+    (fun c _ => ⟨(p+1) :: c.blocks, ?_, ?_⟩) ?_ ?_ ?_ ?_
+  · intro i hi
+    exact c.blocks_pos (by rw [comp_cons c]; exact List.mem_cons_of_mem _ hi)
+  · have h1 := c.blocks_sum
+    rw [comp_cons c, List.sum_cons] at h1
+    simp only [mem_filter, mem_univ, true_and] at hc
+    omega
+  · intro i hi
+    rcases List.mem_cons.mp hi with h | h
+    · omega
+    · exact c.blocks_pos h
+  · simp only [List.sum_cons, Composition.blocks_sum]; omega
+  · intro c hc
+    simp only [mem_filter, mem_univ, true_and, List.all_eq_true, decide_eq_true_eq] at hc ⊢
+    intro x hx
+    exact hc.1 x (by rw [comp_cons c]; exact List.mem_cons_of_mem _ hx)
+  · intro c hc
+    simp only [mem_filter, mem_univ, true_and, List.all_eq_true, decide_eq_true_eq,
+      List.mem_cons, forall_eq_or_imp, List.headI_cons] at hc ⊢
+    exact ⟨⟨by omega, hc⟩, trivial⟩
+  · intro c hc
+    simp only [mem_filter, mem_univ, true_and] at hc
+    apply Composition.ext
+    simp only
+    rw [← hc.2]; exact (comp_cons c).symm
+  · intro c hc
+    apply Composition.ext
+    simp
 
-lemma angleWays_of_neg (n : ℕ) {z : ℤ} (hz : z < 0) : angleWays n z = 0 := by
-  simp [angleWays, hz]
+lemma fb_rec (b m : ℕ) : fb b (m+1) = ∑ p ∈ range (m+1), if p < b then fb b (m-p) else 0 := by
+  have key := Finset.card_eq_sum_card_fiberwise (s := univ.filter (fun c : Composition (m+1) =>
+      (c.blocks.all fun part => decide (part ≤ b)) = true)) (t := range (m+1))
+      (f := fun c => c.blocks.headI - 1) (by
+        intro c _
+        have h1 := c.blocks_sum
+        rw [comp_cons c, List.sum_cons] at h1
+        have h2 := c.blocks_pos (show c.blocks.headI ∈ c.blocks by rw [comp_cons c]; exact List.mem_cons_self)
+        simp only [coe_range, Set.mem_Iio]; omega)
+  unfold fb at key ⊢
+  rw [key]
+  apply Finset.sum_congr rfl
+  intro p hp
+  simp only [mem_range] at hp
+  rw [Finset.filter_filter]
+  have hpos : ∀ c : Composition (m+1), 1 ≤ c.blocks.headI := fun c =>
+    c.blocks_pos (by rw [comp_cons c]; exact List.mem_cons_self)
+  split_ifs with hpb
+  · rw [← fb, ← fiber_card b m p (by omega) hpb]
+    congr 1
+    apply Finset.filter_congr
+    intro c _
+    have := hpos c
+    constructor <;> rintro ⟨h1, h2⟩ <;> exact ⟨h1, by omega⟩
+  · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    rintro c - ⟨h1, h2⟩
+    simp only [List.all_eq_true, decide_eq_true_eq] at h1
+    have := h1 _ (by rw [comp_cons c]; exact List.mem_cons_self)
+    have := hpos c
+    omega
 
-lemma mem_validComp_iff {n a : ℕ} {c : Composition a} :
-    c ∈ validComp n a ↔ ∀ p ∈ c.blocks, p ≤ n - 1 := by
-  simp [validComp, List.all_eq_true]
 
-lemma w_eq_pow (n a : ℕ) (ha : a ≤ n - 1) : w n a = 2 ^ (a - 1) := by
-  have huniv : validComp n a = Finset.univ := by
-    ext c
-    simp only [mem_validComp_iff, Finset.mem_univ, iff_true]
+lemma sum_ite_lt (g : ℕ → ℕ) (b N : ℕ) (h : b ≤ N) :
+    (∑ p ∈ range N, if p < b then g p else 0) = ∑ p ∈ range b, g p := by
+  rw [← Finset.sum_range_add_sum_Ico _ h]
+  have h1 : (∑ p ∈ Ico b N, if p < b then g p else 0) = 0 := by
+    apply Finset.sum_eq_zero
     intro p hp
-    exact le_trans (c.blocks_le hp) ha
-  rw [w, huniv, Finset.card_univ, composition_card]
+    rw [Finset.mem_Ico] at hp
+    rw [if_neg (by omega)]
+  rw [h1, add_zero]
+  apply Finset.sum_congr rfl
+  intro p hp
+  rw [Finset.mem_range] at hp
+  rw [if_pos hp]
+
+lemma fb_rec' (b m : ℕ) (h : b ≤ m + 1) : fb b (m+1) = ∑ p ∈ range b, fb b (m-p) := by
+  rw [fb_rec, sum_ite_lt _ _ _ h]
+
+lemma fb_step (b m : ℕ) (hb : 1 ≤ b) (h : b ≤ m) :
+    fb b (m+2) + fb b (m+1-b) = 2 * fb b (m+1) := by
+  have A := fb_rec' b (m+1) (by omega)
+  have B := fb_rec' b m (by omega)
+  obtain ⟨c, rfl⟩ : ∃ c, b = c + 1 := ⟨b-1, by omega⟩
+  rw [Finset.sum_range_succ'] at A
+  rw [Finset.sum_range_succ] at B
+  have e1 : ∀ p ∈ range c, fb (c+1) (m + 1 - (p+1)) = fb (c+1) (m - p) := by
+    intro p _; congr 1; omega
+  rw [Finset.sum_congr rfl e1, Nat.sub_zero] at A
+  have e2 : m + 1 - (c+1) = m - c := by omega
+  rw [e2, show m + 2 = m + 1 + 1 from rfl]
+  omega
+
+lemma geom2 (b : ℕ) : (∑ j ∈ range b, 2 ^ j) + 1 = 2 ^ b := by
+  induction b with
+  | zero => simp
+  | succ b ih => rw [Finset.sum_range_succ, pow_succ]; omega
+
+lemma fb_n (b : ℕ) (hb : 1 ≤ b) : fb b (b+1) + 1 = 2 ^ b := by
+  rw [fb_rec' b b (by omega)]
+  have e : ∀ p ∈ range b, fb b (b - p) = 2 ^ (b - 1 - p) := by
+    intro p hp
+    rw [Finset.mem_range] at hp
+    rw [fb_full b (b-p) (by omega)]
+    congr 1; omega
+  rw [Finset.sum_congr rfl e, Finset.sum_range_reflect (fun j => 2 ^ j) b, geom2]
+
+lemma fb_div (b s : ℕ) (hs : 1 ≤ s) (hsb : s ≤ b) : 2 ^ (s - 1) ∣ fb b (b + 1 + s) := by
+  induction s with
+  | zero => omega
+  | succ s ih =>
+    rcases Nat.eq_zero_or_pos s with rfl | hs0
+    · simp
+    have ih' := ih hs0 (by omega)
+    have hstep := fb_step b (b + s) (by omega) (by omega)
+    have e1 : b + s + 2 = b + 1 + (s + 1) := by omega
+    have e2 : b + s + 1 - b = s + 1 := by omega
+    have e3 : b + s + 1 = b + 1 + s := by omega
+    rw [e1, e2, e3, fb_full b (s+1) (by omega)] at hstep
+    have hd : 2 ^ (s + 1 - 1) ∣ 2 * fb b (b + 1 + s) := by
+      obtain ⟨t, ht⟩ := ih'
+      refine ⟨t, ?_⟩
+      rw [ht]
+      obtain ⟨u, rfl⟩ : ∃ u, s = u + 1 := ⟨s-1, by omega⟩
+      simp [pow_succ]; ring
+    rw [← hstep] at hd
+    have h2 : 2 ^ (s + 1 - 1) ∣ 2 ^ (s + 1 - 1) := dvd_rfl
+    rw [show s + 1 - 1 = s by omega] at hd h2 ⊢
+    exact (Nat.dvd_add_left h2).mp hd
+
+
+lemma dig0 (q x y : ℕ) (hq : 0 < q) (hx : x < q^2) (hy : y < q^2) :
+    (x * q^2 + y) / q^3 % q = x / q := by
+  have h1 : (x * q^2 + y) / q^2 = x := by
+    rw [add_comm, Nat.add_mul_div_right _ _ (by positivity), Nat.div_eq_of_lt hy, zero_add]
+  rw [show q^3 = q^2 * q by ring, ← Nat.div_div_eq_div_mul, h1]
+  apply Nat.mod_eq_of_lt
+  rw [Nat.div_lt_iff_lt_mul hq]; nlinarith
+
+lemma dig1 (q x y : ℕ) (hq : 0 < q) (hy : y < q^2) :
+    (x * q^2 + y) / q^2 % q = x % q := by
+  have h1 : (x * q^2 + y) / q^2 = x := by
+    rw [add_comm, Nat.add_mul_div_right _ _ (by positivity), Nat.div_eq_of_lt hy, zero_add]
+  rw [h1]
+
+lemma dig2 (q x y : ℕ) (hq : 0 < q) (hy : y < q^2) :
+    (x * q^2 + y) / q^1 % q = y / q := by
+  rw [pow_one, show x * q^2 + y = y + (x * q) * q by ring, Nat.add_mul_div_right _ _ hq,
+    Nat.add_mul_mod_self_right]
+  apply Nat.mod_eq_of_lt
+  rw [Nat.div_lt_iff_lt_mul hq]; nlinarith
+
+lemma dig3 (q x y : ℕ) :
+    (x * q^2 + y) / q^0 % q = y % q := by
+  rw [pow_zero, Nat.div_one, show x * q^2 + y = y + (x * q) * q by ring, Nat.add_mul_mod_self_right]
+
+def w (n : ℕ) (A : ℤ) : ℕ := OMA.S_oeis_a233332.angleWays n A
+
+lemma term_eq (n k m : ℕ) :
+    (∏ i : Fin 4, OMA.S_oeis_a233332.angleWays n (OMA.S_oeis_a233332.availableAngle n k m i)) =
+      w n (k + (OMA.S_oeis_a233332.coreParameter n m 3 : ℤ) - OMA.S_oeis_a233332.coreParameter n m 0) *
+      w n ((n:ℤ) - k + (OMA.S_oeis_a233332.coreParameter n m 0 : ℤ) - OMA.S_oeis_a233332.coreParameter n m 1) *
+      w n (k + (OMA.S_oeis_a233332.coreParameter n m 1 : ℤ) - OMA.S_oeis_a233332.coreParameter n m 2) *
+      w n ((n:ℤ) - k + (OMA.S_oeis_a233332.coreParameter n m 2 : ℤ) - OMA.S_oeis_a233332.coreParameter n m 3) := by
+  rw [Fin.prod_univ_four]
+  simp only [OMA.S_oeis_a233332.availableAngle, w]
+  have e0 : ((0 : Fin 4) - 1) = 3 := by decide
+  have e1 : ((1 : Fin 4) - 1) = 0 := by decide
+  have e2 : ((2 : Fin 4) - 1) = 1 := by decide
+  have e3 : ((3 : Fin 4) - 1) = 2 := by decide
+  rw [e0, e1, e2, e3]
+  simp [Nat.even_iff]
+
+lemma core_eq (n x y : ℕ) (hn : 2 ≤ n) (hx : x < (n-1)^2) (hy : y < (n-1)^2) :
+    OMA.S_oeis_a233332.coreParameter n (x * (n-1)^2 + y) 0 = 1 + x / (n-1) ∧
+    OMA.S_oeis_a233332.coreParameter n (x * (n-1)^2 + y) 1 = 1 + x % (n-1) ∧
+    OMA.S_oeis_a233332.coreParameter n (x * (n-1)^2 + y) 2 = 1 + y / (n-1) ∧
+    OMA.S_oeis_a233332.coreParameter n (x * (n-1)^2 + y) 3 = 1 + y % (n-1) := by
+  simp only [OMA.S_oeis_a233332.coreParameter]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simp only [Fin.val_zero]; rw [dig0 _ _ _ (by omega) hx hy]
+  · simp only [Fin.val_one]; rw [dig1 _ _ _ (by omega) hy]
+  · simp only [Fin.val_two]; rw [dig2 _ _ _ (by omega) hy]
+  · show 1 + (x * (n - 1) ^ 2 + y) / (n - 1) ^ (3 - 3) % (n - 1) = _
+    rw [dig3]
+
+
+lemma sum_range_mul' (f : ℕ → ℕ) (a b : ℕ) :
+    ∑ m ∈ range (a * b), f m = ∑ x ∈ range a, ∑ y ∈ range b, f (x * b + y) := by
+  induction a with
+  | zero => simp
+  | succ a ih =>
+    rw [show (a+1) * b = a * b + b by ring, Finset.sum_range_add, ih, Finset.sum_range_succ]
+
+lemma sym_sum (G : ℕ → ℕ → ℕ) (Q : ℕ) (hG : ∀ x y, x < Q → y < Q → G x y = G y x) :
+    ∑ x ∈ range Q, ∑ y ∈ range Q, G x y =
+      ∑ x ∈ range Q, G x x + 2 * ∑ x ∈ range Q, ∑ y ∈ range x, G x y := by
+  induction Q with
+  | zero => simp
+  | succ Q ih =>
+    simp only [Finset.sum_range_succ, Finset.sum_add_distrib]
+    have h1 : ∑ x ∈ range Q, G x Q = ∑ y ∈ range Q, G Q y :=
+      Finset.sum_congr rfl (fun x hx => hG x Q (by simp at hx; omega) (by omega))
+    rw [h1, ih (fun x y hx hy => hG x y (by omega) (by omega))]
+    ring
+
+lemma w_neg (n : ℕ) (A : ℤ) (h : A < 0) : w n A = 0 := by
+  simp [w, OMA.S_oeis_a233332.angleWays, h]
+
+lemma w_fb (n : ℕ) (A : ℤ) (h : 0 ≤ A) : w n A = fb (n-1) A.toNat := by
+  simp [w, OMA.S_oeis_a233332.angleWays, not_lt.mpr h, fb]
+
+lemma w_small (n : ℕ) (A : ℤ) (h1 : 1 ≤ A) (h2 : A ≤ (n:ℤ) - 1) : w n A = 2 ^ (A.toNat - 1) := by
+  rw [w_fb n A (by omega), fb_full _ _ (by omega)]
 
 lemma w_zero (n : ℕ) : w n 0 = 1 := by
-  simpa using w_eq_pow n 0 (Nat.zero_le _)
+  rw [w_fb n 0 le_rfl]; exact fb_zero _
 
-lemma w_rec (n a : ℕ) (ha : 1 ≤ a) :
-    w n a = ∑ p ∈ Finset.Ico 1 (min a (n - 1) + 1), w n (a - p) := by
-  have hne : ∀ c : Composition a, c.blocks ≠ [] := by
-    intro c h
-    have := c.blocks_sum
-    rw [h] at this
-    simp at this
-    omega
-  let hd : Composition a → ℕ := fun c => c.blocks.head (hne c)
-  have hmap : ∀ c ∈ validComp n a, hd c ∈ Finset.Ico 1 (min a (n - 1) + 1) := by
-    intro c hc
-    have hmem : hd c ∈ c.blocks := List.head_mem (hne c)
-    have h1 : 1 ≤ hd c := c.one_le_blocks hmem
-    have h2 : hd c ≤ a := c.blocks_le hmem
-    have h3 : hd c ≤ n - 1 := mem_validComp_iff.mp hc (hd c) hmem
-    simp only [Finset.mem_Ico]
-    omega
-  rw [w, Finset.card_eq_sum_card_fiberwise hmap]
-  refine Finset.sum_congr rfl fun p hp => ?_
-  simp only [Finset.mem_Ico] at hp
-  have hp1 : 1 ≤ p := hp.1
-  have hpa : p ≤ a := by omega
-  have hpn : p ≤ n - 1 := by omega
-  symm
-  rw [w]
-  refine Finset.card_bij (fun c _ =>
-    ({ blocks := p :: c.blocks
-       blocks_pos := by
-         intro i hi
-         rcases List.mem_cons.mp hi with rfl | hi'
-         · omega
-         · exact c.blocks_pos hi'
-       blocks_sum := by
-         rw [List.sum_cons, c.blocks_sum]
-         omega } : Composition a)) ?_ ?_ ?_
-  · intro c hc
-    simp only [Finset.mem_filter, mem_validComp_iff]
-    refine ⟨?_, ?_⟩
-    · intro q hq
-      rcases List.mem_cons.mp hq with rfl | hq'
-      · exact hpn
-      · exact mem_validComp_iff.mp hc q hq'
-    · simp [hd]
-  · intro c₁ _ c₂ _ heq
-    ext1
-    have := congrArg Composition.blocks heq
-    exact (List.cons.inj this).2
-  · intro d hd'
-    simp only [Finset.mem_filter, mem_validComp_iff] at hd'
-    rcases hblocks : d.blocks with _ | ⟨q, t⟩
-    · exact (hne d hblocks).elim
-    · have hqp : q = p := by
-        have := hd'.2
-        simp [hd, hblocks] at this
-        exact this
-      subst hqp
-      have hsum : t.sum = a - q := by
-        have := d.blocks_sum
-        rw [hblocks, List.sum_cons] at this
-        omega
-      let c : Composition (a - q) :=
-        { blocks := t
-          blocks_pos := fun {i} hi => d.blocks_pos (by rw [hblocks]; exact List.mem_cons_of_mem _ hi)
-          blocks_sum := hsum }
-      refine ⟨c, ?_, ?_⟩
-      · rw [mem_validComp_iff]
-        intro r hr
-        exact hd'.1 r (by rw [hblocks]; exact List.mem_cons_of_mem _ hr)
-      · ext1
-        exact hblocks.symm
+lemma w_n (n : ℕ) (hn : 2 ≤ n) : w n n + 1 = 2 ^ (n-1) := by
+  rw [w_fb n n (by omega)]
+  have := fb_n (n-1) (by omega)
+  rw [show n - 1 + 1 = n by omega] at this
+  simpa using this
 
-lemma w_step (n a : ℕ) (hn : 4 ≤ n) (ha : n ≤ a) :
-    w n a + w n (a - n) = 2 * w n (a - 1) := by
-  have h1 : w n a = ∑ p ∈ Finset.Ico 1 n, w n (a - p) := by
-    rw [w_rec n a (by omega)]
-    have hm : min a (n - 1) + 1 = n := by omega
-    rw [hm]
-  have h2 : w n (a - 1) = ∑ p ∈ Finset.Ico 1 n, w n (a - 1 - p) := by
-    rw [w_rec n (a - 1) (by omega)]
-    have hm : min (a - 1) (n - 1) + 1 = n := by omega
-    rw [hm]
-  rw [h1, Finset.sum_eq_sum_Ico_succ_bot (by omega : 1 < n)]
-  have hshift :
-      ∑ p ∈ Finset.Ico 2 n, w n (a - p) = ∑ q ∈ Finset.Ico 1 (n - 1), w n (a - 1 - q) := by
-    have hI : Finset.Ico 2 n = Finset.Ico (1 + 1) ((n - 1) + 1) := by
-      congr 1; omega
-    rw [hI, ← Finset.sum_Ico_add' (fun x => w n (a - x)) 1 (n - 1) 1]
-    refine Finset.sum_congr rfl fun q _ => ?_
-    congr 1; omega
-  have htop :
-      ∑ p ∈ Finset.Ico 1 n, w n (a - 1 - p) =
-        (∑ q ∈ Finset.Ico 1 (n - 1), w n (a - 1 - q)) + w n (a - n) := by
-    have hI : Finset.Ico 1 n = Finset.Ico 1 ((n - 1) + 1) := by
-      congr 1; omega
-    rw [hI, Finset.sum_Ico_succ_top (by omega : 1 ≤ n - 1),
-      show a - 1 - (n - 1) = a - n by omega]
-  rw [hshift, h2, htop]
-  ring
+def ex (n : ℕ) (A : ℤ) : ℕ :=
+  if A ≤ 0 then 0 else if A < n then (A-1).toNat else if A = n then 0 else (A - n - 1).toNat
 
-lemma w_n (n : ℕ) (hn : 4 ≤ n) : w n n + 1 = 2 ^ (n - 1) := by
-  have hs := w_step n n hn le_rfl
-  rw [Nat.sub_self, w_zero, w_eq_pow n (n - 1) le_rfl] at hs
-  have hpow : 2 * 2 ^ (n - 1 - 1) = 2 ^ (n - 1) := by
-    have he : n - 1 = (n - 1 - 1) + 1 := by omega
-    conv_rhs => rw [he, pow_succ]
-    ring
+lemma w_dvd (n : ℕ) (hn : 2 ≤ n) (A : ℤ) (hA : A ≤ 2 * (n:ℤ) - 1) : 2 ^ ex n A ∣ w n A := by
+  unfold ex
+  split_ifs with h1 h2 h3
+  · simp
+  · rw [w_small n A (by omega) (by omega)]
+    exact pow_dvd_pow 2 (by omega)
+  · simp
+  · rw [w_fb n A (by omega)]
+    have := fb_div (n-1) (A.toNat - n) (by omega) (by omega)
+    rw [show n - 1 + 1 + (A.toNat - n) = A.toNat by omega] at this
+    exact (pow_dvd_pow 2 (by omega)).trans this
+
+lemma ex_lb (n : ℕ) (A : ℤ) (h : 0 ≤ A) :
+    (A ≤ (n:ℤ) - 1 ∧ A ≤ (ex n A : ℤ) + 1) ∨ ((n:ℤ) ≤ A ∧ A ≤ (ex n A : ℤ) + n + 1) := by
+  unfold ex
+  split_ifs <;> omega
+
+lemma arith (n k : ℕ) (a0 a1 a2 a3 : ℤ) (hn : 4 ≤ n) (hk1 : 1 ≤ k) (hk2 : 2 * k ≤ n)
+    (h0 : 1 ≤ a0 ∧ a0 ≤ (n:ℤ) - 1) (h1 : 1 ≤ a1 ∧ a1 ≤ (n:ℤ) - 1)
+    (h2 : 1 ≤ a2 ∧ a2 ≤ (n:ℤ) - 1) (h3 : 1 ≤ a3 ∧ a3 ≤ (n:ℤ) - 1)
+    (hne : ¬ (a0 = a2 ∧ a1 = a3))
+    (p0 : 0 ≤ (k:ℤ) + a3 - a0) (p1 : 0 ≤ (n:ℤ) - k + a0 - a1)
+    (p2 : 0 ≤ (k:ℤ) + a1 - a2) (p3 : 0 ≤ (n:ℤ) - k + a2 - a3) :
+    n - 4 ≤ ex n ((k:ℤ) + a3 - a0) + ex n ((n:ℤ) - k + a0 - a1) + ex n ((k:ℤ) + a1 - a2) +
+      ex n ((n:ℤ) - k + a2 - a3) := by
+  have q0 := ex_lb n _ p0
+  have q1 := ex_lb n _ p1
+  have q2 := ex_lb n _ p2
+  have q3 := ex_lb n _ p3
+  generalize ex n ((k:ℤ) + a3 - a0) = e0 at *
+  generalize ex n ((n:ℤ) - k + a0 - a1) = e1 at *
+  generalize ex n ((k:ℤ) + a1 - a2) = e2 at *
+  generalize ex n ((n:ℤ) - k + a2 - a3) = e3 at *
   omega
 
-lemma w_n_sq_modEq (n : ℕ) (hn : 4 ≤ n) :
-    Nat.ModEq (2 ^ (n - 3)) (w n n ^ 2) 1 := by
-  have hwn := w_n n hn
-  have h2ge : 2 ≤ 2 ^ (n - 1) := by
-    have h1 : 2 ^ 1 ≤ 2 ^ (n - 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
-    simpa using h1
-  have hsq : w n n ^ 2 = 2 ^ (n - 1) * (2 ^ (n - 1) - 2) + 1 := by
-    zify [h2ge]
-    have hwnz : (w n n : ℤ) = (2 ^ (n - 1) : ℤ) - 1 := by
-      have : ((w n n + 1 : ℕ) : ℤ) = ((2 ^ (n - 1) : ℕ) : ℤ) := congrArg Nat.cast hwn
-      push_cast at this
-      linarith
-    rw [hwnz]
-    ring
-  have hdvd : 2 ^ (n - 3) ∣ 2 ^ (n - 1) := Nat.pow_dvd_pow 2 (by omega)
-  rcases hdvd with ⟨q, hq⟩
-  rw [hsq, hq, mul_assoc]
-  have h0 : Nat.ModEq (2 ^ (n - 3)) (2 ^ (n - 3) * (q * (2 ^ (n - 3) * q - 2))) 0 :=
-    Nat.modEq_zero_iff_dvd.mpr (dvd_mul_right _ _)
-  simpa only [zero_add] using h0.add_right 1
 
-def exp2 (n a : ℕ) : ℕ :=
-  if a < n then a - 1 else a - n - 1
+lemma prod_dvd (n k : ℕ) (hn : 4 ≤ n) (hk1 : 1 ≤ k) (hk2 : 2 * k ≤ n) (a0 a1 a2 a3 : ℕ)
+    (h0 : 1 ≤ a0 ∧ a0 ≤ n - 1) (h1 : 1 ≤ a1 ∧ a1 ≤ n - 1)
+    (h2 : 1 ≤ a2 ∧ a2 ≤ n - 1) (h3 : 1 ≤ a3 ∧ a3 ≤ n - 1)
+    (hne : ¬ (a0 = a2 ∧ a1 = a3)) :
+    2 ^ (n-4) ∣ w n ((k:ℤ) + (a3:ℤ) - a0) * w n ((n:ℤ) - k + (a0:ℤ) - a1) *
+      w n ((k:ℤ) + (a1:ℤ) - a2) * w n ((n:ℤ) - k + (a2:ℤ) - a3) := by
+  by_cases p0 : (k:ℤ) + (a3:ℤ) - a0 < 0
+  · rw [w_neg n _ p0]; simp
+  by_cases p1 : (n:ℤ) - k + (a0:ℤ) - a1 < 0
+  · rw [w_neg n _ p1]; simp
+  by_cases p2 : (k:ℤ) + (a1:ℤ) - a2 < 0
+  · rw [w_neg n _ p2]; simp
+  by_cases p3 : (n:ℤ) - k + (a2:ℤ) - a3 < 0
+  · rw [w_neg n _ p3]; simp
+  simp only [not_lt] at p0 p1 p2 p3
+  have ha := arith n k a0 a1 a2 a3 hn hk1 hk2 (by omega) (by omega) (by omega) (by omega)
+    (by omega) p0 p1 p2 p3
+  refine (pow_dvd_pow 2 ha).trans ?_
+  rw [pow_add, pow_add, pow_add]
+  exact mul_dvd_mul (mul_dvd_mul (mul_dvd_mul (w_dvd n (by omega) _ (by omega))
+    (w_dvd n (by omega) _ (by omega))) (w_dvd n (by omega) _ (by omega)))
+    (w_dvd n (by omega) _ (by omega))
 
-lemma two_pow_exp2_dvd_w (n : ℕ) (hn : 4 ≤ n) :
-    ∀ a, a ≤ 2 * n - 1 → 2 ^ exp2 n a ∣ w n a := by
-  intro a
-  induction a with
-  | zero =>
-    intro _
-    simp [exp2]
-  | succ a ih =>
-    intro ha
-    by_cases hlt : a + 1 < n
-    · simp only [exp2, hlt, ite_true]
-      rw [w_eq_pow n (a + 1) (by omega)]
-    · by_cases hsmall : a + 1 ≤ n + 1
-      · have he : exp2 n (a + 1) = 0 := by
-          simp only [exp2, hlt, ite_false]
-          omega
-        rw [he, pow_zero]
-        exact one_dvd _
-      · have hs := w_step n (a + 1) hn (by omega)
-        have ha1 : a ≤ 2 * n - 1 := by omega
-        have hih := ih ha1
-        have he1 : exp2 n (a + 1) = exp2 n a + 1 := by
-          simp only [exp2]
-          split_ifs <;> omega
-        have hdvd1 : 2 ^ exp2 n (a + 1) ∣ 2 * w n a := by
-          rw [he1, pow_succ, mul_comm (2 ^ exp2 n a) 2]
-          exact mul_dvd_mul_left 2 hih
-        have hsub : w n (a + 1 - n) = 2 ^ exp2 n (a + 1) := by
-          rw [w_eq_pow n (a + 1 - n) (by omega)]
-          congr 1
-          simp only [exp2, hlt, ite_false]
-        have hdvd2 : 2 ^ exp2 n (a + 1) ∣ w n (a + 1 - n) := by
-          rw [hsub]
-        have hdvd_sum : 2 ^ exp2 n (a + 1) ∣ w n (a + 1) + w n (a + 1 - n) := by
-          simpa [hs] using hdvd1
-        exact (Nat.dvd_add_left hdvd2).mp hdvd_sum
+lemma pow_zmod_zero (n a : ℕ) (h : n - 3 ≤ a) : ((2 ^ a : ℕ) : ZMod (2 ^ (n-3))) = 0 :=
+  (ZMod.natCast_eq_zero_iff _ _).mpr (pow_dvd_pow 2 h)
 
-def swapIdx (n m : ℕ) : ℕ :=
-  (m % (n - 1) ^ 2) * (n - 1) ^ 2 + m / (n - 1) ^ 2
+lemma diag_mod (n k : ℕ) (hn : 4 ≤ n) (hk1 : 1 ≤ k) (hk2 : 2 * k ≤ n) (a0 a1 : ℕ) :
+    ((w n ((k:ℤ) + (a1:ℤ) - a0) * w n ((n:ℤ) - k + (a0:ℤ) - a1) *
+      w n ((k:ℤ) + (a1:ℤ) - a0) * w n ((n:ℤ) - k + (a0:ℤ) - a1) : ℕ) : ZMod (2 ^ (n-3))) =
+      (((if a0 = a1 + k then 1 else 0) + (if a1 = a0 + (n - k) then 1 else 0) : ℕ) :
+        ZMod (2 ^ (n-3))) := by
+  have hwn : (w n (n:ℤ) : ZMod (2 ^ (n-3))) = -1 := by
+    have h := w_n n (by omega)
+    have h2 : ((w n n + 1 : ℕ) : ZMod (2 ^ (n-3))) = 0 := by
+      rw [h]; exact pow_zmod_zero n _ (by omega)
+    push_cast at h2
+    exact eq_neg_of_add_eq_zero_left h2
+  by_cases p0 : (k:ℤ) + (a1:ℤ) - a0 < 0
+  · rw [w_neg n _ p0, if_neg (by omega), if_neg (by omega)]; simp
+  by_cases p1 : (n:ℤ) - k + (a0:ℤ) - a1 < 0
+  · rw [w_neg n _ p1, if_neg (by omega), if_neg (by omega)]; simp
+  simp only [not_lt] at p0 p1
+  by_cases z0 : (k:ℤ) + (a1:ℤ) - a0 = 0
+  · rw [z0, show (n:ℤ) - k + (a0:ℤ) - a1 = n by omega, if_pos (by omega), if_neg (by omega),
+      w_zero]
+    push_cast
+    rw [hwn]; ring
+  by_cases z1 : (n:ℤ) - k + (a0:ℤ) - a1 = 0
+  · rw [z1, show (k:ℤ) + (a1:ℤ) - a0 = n by omega, if_neg (by omega), if_pos (by omega),
+      w_zero]
+    push_cast
+    rw [hwn]; ring
+  rw [if_neg (by omega), if_neg (by omega), w_small n _ (by omega) (by omega),
+    w_small n ((n:ℤ) - k + (a0:ℤ) - a1) (by omega) (by omega), ← pow_add, ← pow_add, ← pow_add,
+    pow_zmod_zero n _ (by omega)]
+  simp
 
-def term (n k m : ℕ) : ℕ :=
-  ∏ i : Fin 4, angleWays n (availableAngle n k m i)
-
-lemma coreParameter_bounds (n m : ℕ) (hn : 4 ≤ n) (i : Fin 4) :
-    1 ≤ coreParameter n m i ∧ coreParameter n m i ≤ n - 1 := by
-  unfold coreParameter
-  have hN : 0 < n - 1 := by omega
-  have hlt := Nat.mod_lt (m / (n - 1) ^ (3 - i.val)) hN
+lemma ind_sum (n k : ℕ) (hn : 4 ≤ n) (hk1 : 1 ≤ k) (hk2 : 2 * k ≤ n) :
+    ∑ u ∈ range (n-1), ∑ v ∈ range (n-1),
+      ((if u = v + k then 1 else 0) + (if v = u + (n - k) then 1 else 0)) = n - 2 := by
+  simp only [Finset.sum_add_distrib]
+  rw [Finset.sum_comm (f := fun u v => if u = v + k then 1 else 0)]
+  simp only [Finset.sum_ite_eq', Finset.mem_range]
+  have e1 : ∀ v ∈ range (n-1), (if v + k < n - 1 then 1 else 0) =
+      (if v < n - 1 - k then (fun _ => 1) v else 0) := by
+    intro v _; by_cases h : v < n - 1 - k
+    · rw [if_pos h, if_pos (by omega)]
+    · rw [if_neg h, if_neg (by omega)]
+  have e2 : ∀ u ∈ range (n-1), (if u + (n - k) < n - 1 then 1 else 0) =
+      (if u < k - 1 then (fun _ => 1) u else 0) := by
+    intro v _; by_cases h : v < k - 1
+    · rw [if_pos h, if_pos (by omega)]
+    · rw [if_neg h, if_neg (by omega)]
+  rw [Finset.sum_congr rfl e1, Finset.sum_congr rfl e2, sum_ite_lt _ _ _ (by omega),
+    sum_ite_lt _ _ _ (by omega)]
+  simp
   omega
 
-lemma swapIdx_lt (n m : ℕ) (hn : 4 ≤ n) (hm : m < (n - 1) ^ 4) :
-    swapIdx n m < (n - 1) ^ 4 := by
-  unfold swapIdx
-  have hN : 0 < n - 1 := by omega
-  set M := (n - 1) ^ 2
-  have hM : 0 < M := by positivity
-  have h4 : (n - 1) ^ 4 = M * M := by ring
-  rw [h4] at hm ⊢
-  have hhi : m / M < M := Nat.div_lt_of_lt_mul hm
-  have hlo : m % M < M := Nat.mod_lt m hM
-  calc
-    m % M * M + m / M < m % M * M + M := Nat.add_lt_add_left hhi _
-    _ = (m % M + 1) * M := by ring
-    _ ≤ M * M := Nat.mul_le_mul_right M hlo
 
-lemma swapIdx_div_mod (n m : ℕ) (hn : 4 ≤ n) (hm : m < (n - 1) ^ 4) :
-    swapIdx n m / (n - 1) ^ 2 = m % (n - 1) ^ 2 ∧
-      swapIdx n m % (n - 1) ^ 2 = m / (n - 1) ^ 2 := by
-  unfold swapIdx
-  have hN : 0 < n - 1 := by omega
-  set M := (n - 1) ^ 2
-  have hM : 0 < M := by positivity
-  have h4 : (n - 1) ^ 4 = M * M := by ring
-  rw [h4] at hm
-  have hhi : m / M < M := Nat.div_lt_of_lt_mul hm
-  constructor
-  · rw [Nat.add_comm, Nat.add_mul_div_right _ _ hM, Nat.div_eq_of_lt hhi, zero_add]
-  · rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hhi]
+lemma Texp (n k x y : ℕ) (hn : 4 ≤ n) (hx : x < (n-1)^2) (hy : y < (n-1)^2) :
+    (∏ i : Fin 4, OMA.S_oeis_a233332.angleWays n
+      (OMA.S_oeis_a233332.availableAngle n k (x * (n-1)^2 + y) i)) =
+    w n ((k:ℤ) + ((1 + y % (n-1) : ℕ) : ℤ) - ((1 + x / (n-1) : ℕ) : ℤ)) *
+      w n ((n:ℤ) - k + ((1 + x / (n-1) : ℕ) : ℤ) - ((1 + x % (n-1) : ℕ) : ℤ)) *
+      w n ((k:ℤ) + ((1 + x % (n-1) : ℕ) : ℤ) - ((1 + y / (n-1) : ℕ) : ℤ)) *
+      w n ((n:ℤ) - k + ((1 + y / (n-1) : ℕ) : ℤ) - ((1 + y % (n-1) : ℕ) : ℤ)) := by
+  obtain ⟨c0, c1, c2, c3⟩ := core_eq n x y (by omega) hx hy
+  rw [term_eq, c0, c1, c2, c3]
 
-lemma swapIdx_invol (n m : ℕ) (hn : 4 ≤ n) (hm : m < (n - 1) ^ 4) :
-    swapIdx n (swapIdx n m) = m := by
-  have ⟨hd, hmo⟩ := swapIdx_div_mod n m hn hm
-  change (swapIdx n m % (n - 1) ^ 2) * (n - 1) ^ 2 + swapIdx n m / (n - 1) ^ 2 = m
-  rw [hd, hmo, mul_comm]
-  exact Nat.div_add_mod m ((n - 1) ^ 2)
+lemma div_lt_q (q x : ℕ) (hq : 0 < q) (hx : x < q^2) : x / q < q := by
+  rw [Nat.div_lt_iff_lt_mul hq]; nlinarith
 
-lemma coreParameter_decomp (n m : ℕ) (hn : 4 ≤ n) (hm : m < (n - 1) ^ 4) :
-    coreParameter n m 0 = 1 + (m / (n - 1) ^ 2) / (n - 1) ∧
-    coreParameter n m 1 = 1 + (m / (n - 1) ^ 2) % (n - 1) ∧
-    coreParameter n m 2 = 1 + (m % (n - 1) ^ 2) / (n - 1) ∧
-    coreParameter n m 3 = 1 + (m % (n - 1) ^ 2) % (n - 1) := by
-  set N := n - 1
-  have hN : 0 < N := by omega
-  have hM : 0 < N ^ 2 := by positivity
-  have h4 : N ^ 4 = N ^ 2 * N ^ 2 := by ring
-  have hhi : m / N ^ 2 < N ^ 2 := Nat.div_lt_of_lt_mul (by rwa [← h4])
-  have hlo : m % N ^ 2 < N ^ 2 := Nat.mod_lt m hM
-  have hhi_div : (m / N ^ 2) / N < N := Nat.div_lt_of_lt_mul (by rwa [← sq])
-  have hlo_div : (m % N ^ 2) / N < N := Nat.div_lt_of_lt_mul (by rwa [← sq])
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · unfold coreParameter
-    simp only [Fin.val_zero, Nat.sub_zero]
-    have hpow : N ^ 3 = N ^ 2 * N := by ring
-    rw [hpow, ← Nat.div_div_eq_div_mul, Nat.mod_eq_of_lt hhi_div]
-  · unfold coreParameter
-    simp only [Fin.val_one]
-    rfl
-  · unfold coreParameter
-    simp only [Fin.val_two, show (3 : ℕ) - 2 = 1 by rfl, pow_one]
-    have hsplit : m = m % N ^ 2 + (m / N ^ 2 * N) * N := by
-      have := Nat.mod_add_div m (N ^ 2)
-      linarith [show N ^ 2 * (m / N ^ 2) = m / N ^ 2 * N * N by ring]
-    conv_lhs => rw [hsplit]
-    rw [Nat.add_mul_div_right _ _ hN, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hlo_div]
-  · unfold coreParameter
-    simp only [show (3 : Fin 4).val = 3 by rfl, Nat.sub_self, pow_zero, Nat.div_one]
-    have hsplit : m = m % N ^ 2 + (m / N ^ 2 * N) * N := by
-      have := Nat.mod_add_div m (N ^ 2)
-      linarith [show N ^ 2 * (m / N ^ 2) = m / N ^ 2 * N * N by ring]
-    conv_lhs => rw [hsplit]
-    rw [Nat.add_mul_mod_self_right]
-
-lemma coreParameter_swapIdx (n m : ℕ) (hn : 4 ≤ n) (hm : m < (n - 1) ^ 4) (i : Fin 4) :
-    coreParameter n (swapIdx n m) i = coreParameter n m (i + 2) := by
-  have hlt := swapIdx_lt n m hn hm
-  have ⟨hd, hmo⟩ := swapIdx_div_mod n m hn hm
-  have h1 := coreParameter_decomp n (swapIdx n m) hn hlt
-  have h2 := coreParameter_decomp n m hn hm
-  fin_cases i
-  · exact h1.1.trans (by rw [hd]; exact h2.2.2.1.symm)
-  · exact h1.2.1.trans (by rw [hd]; exact h2.2.2.2.symm)
-  · exact h1.2.2.1.trans (by rw [hmo]; exact h2.1.symm)
-  · exact h1.2.2.2.trans (by rw [hmo]; exact h2.2.1.symm)
-
-lemma availableAngle_swapIdx (n k m : ℕ) (hn : 4 ≤ n) (hm : m < (n - 1) ^ 4) (i : Fin 4) :
-    availableAngle n k (swapIdx n m) i = availableAngle n k m (i + 2) := by
-  have hneg1 : (-1 : Fin 4) = 3 := by decide
-  have hnot3 : ¬ Even (3 : ℕ) := by decide
-  fin_cases i <;>
-    simp [availableAngle, coreParameter_swapIdx n m hn hm, hneg1, hnot3]
-
-lemma term_swapIdx (n k m : ℕ) (hn : 4 ≤ n) (hm : m < (n - 1) ^ 4) :
-    term n k (swapIdx n m) = term n k m := by
-  simp only [term, Fin.prod_univ_four]
-  rw [availableAngle_swapIdx n k m hn hm 0,
-      availableAngle_swapIdx n k m hn hm 1,
-      availableAngle_swapIdx n k m hn hm 2,
-      availableAngle_swapIdx n k m hn hm 3]
-  change angleWays n (availableAngle n k m 2) *
-      angleWays n (availableAngle n k m 3) *
-      angleWays n (availableAngle n k m 0) *
-      angleWays n (availableAngle n k m 1) = _
-  ring
-
-lemma swapIdx_eq_of_coreParameter_eq (n m : ℕ) (hn : 4 ≤ n) (hm : m < (n - 1) ^ 4)
-    (h02 : coreParameter n m 0 = coreParameter n m 2)
-    (h13 : coreParameter n m 1 = coreParameter n m 3) :
-    swapIdx n m = m := by
-  have hd := coreParameter_decomp n m hn hm
-  have hdiv : (m / (n - 1) ^ 2) / (n - 1) = (m % (n - 1) ^ 2) / (n - 1) := by
+theorem final (n k : ℕ) (hn : 3 ≤ n) (hk1 : 1 ≤ k) (hk2 : k ≤ n / 2) :
+    Nat.ModEq (2 ^ (n - 3)) (OMA.S_oeis_a233332.coronaCount n k) (n - 2) := by
+  rcases Nat.eq_or_lt_of_le hn with rfl | hn4
+  · exact Nat.mod_one _
+  have hn4 : 4 ≤ n := hn4
+  have hk2' : 2 * k ≤ n := by omega
+  have hqpos : 0 < n - 1 := by omega
+  let T : ℕ → ℕ := fun m => ∏ i : Fin 4, OMA.S_oeis_a233332.angleWays n
+      (OMA.S_oeis_a233332.availableAngle n k m i)
+  have hc : OMA.S_oeis_a233332.coronaCount n k =
+      ∑ x ∈ range ((n-1)^2), ∑ y ∈ range ((n-1)^2), T (x * (n-1)^2 + y) := by
+    unfold OMA.S_oeis_a233332.coronaCount
+    rw [show (n-1)^4 = (n-1)^2 * (n-1)^2 by ring, sum_range_mul']
+  have hsym : ∀ x y, x < (n-1)^2 → y < (n-1)^2 → T (x * (n-1)^2 + y) = T (y * (n-1)^2 + x) := by
+    intro x y hx hy
+    simp only [T]
+    rw [Texp n k x y hn4 hx hy, Texp n k y x hn4 hy hx]
+    ring
+  rw [hc, sym_sum (fun x y => T (x * (n-1)^2 + y)) _ hsym]
+  have hoff : 2 ^ (n - 3) ∣ 2 * ∑ x ∈ range ((n-1)^2), ∑ y ∈ range x, T (x * (n-1)^2 + y) := by
+    rw [show n - 3 = (n - 4) + 1 by omega, pow_succ, mul_comm]
+    apply mul_dvd_mul_left
+    apply Finset.dvd_sum
+    intro x hx
+    apply Finset.dvd_sum
+    intro y hy
+    simp only [Finset.mem_range] at hx hy
+    simp only [T]
+    rw [Texp n k x y hn4 hx (by omega)]
+    have h1 := div_lt_q _ x hqpos hx
+    have h2 := div_lt_q _ y hqpos (by omega)
+    have h3 := Nat.mod_lt x hqpos
+    have h4 := Nat.mod_lt y hqpos
+    have ex := Nat.div_add_mod x (n-1)
+    have ey := Nat.div_add_mod y (n-1)
+    generalize x / (n-1) = A at *
+    generalize y / (n-1) = B at *
+    generalize x % (n-1) = C at *
+    generalize y % (n-1) = D at *
+    apply prod_dvd n k hn4 hk1 hk2' _ _ _ _ (by omega) (by omega) (by omega) (by omega)
+    intro ⟨e1, e2⟩
+    have : A = B := by omega
+    have : C = D := by omega
+    subst A C
     omega
-  have hmod : (m / (n - 1) ^ 2) % (n - 1) = (m % (n - 1) ^ 2) % (n - 1) := by
-    omega
-  have heq : m / (n - 1) ^ 2 = m % (n - 1) ^ 2 := by
-    have h1 := Nat.div_add_mod (m / (n - 1) ^ 2) (n - 1)
-    have h2 := Nat.div_add_mod (m % (n - 1) ^ 2) (n - 1)
-    rw [← h1, ← h2, hdiv, hmod]
-  unfold swapIdx
-  rw [← heq, mul_comm]
-  have h3 := Nat.div_add_mod m ((n - 1) ^ 2)
-  rw [← heq] at h3
-  exact h3
+  have hdiag : ∑ x ∈ range ((n-1)^2), T (x * (n-1)^2 + x) =
+      ∑ u ∈ range (n-1), ∑ v ∈ range (n-1), T ((u * (n-1) + v) * (n-1)^2 + (u * (n-1) + v)) := by
+    rw [show (n-1)^2 = (n-1) * (n-1) by ring, sum_range_mul']
+  rw [← ZMod.natCast_eq_natCast_iff]
+  rw [Nat.cast_add, (ZMod.natCast_eq_zero_iff _ _).mpr hoff, add_zero, hdiag,
+    ← ind_sum n k hn4 hk1 hk2']
+  have hterm : ∀ u ∈ range (n-1), ∀ v ∈ range (n-1),
+      ((T ((u * (n-1) + v) * (n-1)^2 + (u * (n-1) + v)) : ℕ) : ZMod (2 ^ (n-3))) =
+      (((if 1 + u = (1 + v) + k then 1 else 0) + (if 1 + v = (1 + u) + (n - k) then 1 else 0) : ℕ) :
+        ZMod (2 ^ (n-3))) := by
+    intro u hu v hv
+    simp only [Finset.mem_range] at hu hv
+    have hx : u * (n-1) + v < (n-1)^2 := by nlinarith
+    have e1 : (u * (n-1) + v) / (n-1) = u := by
+      rw [add_comm, Nat.add_mul_div_right _ _ hqpos, Nat.div_eq_of_lt hv, zero_add]
+    have e2 : (u * (n-1) + v) % (n-1) = v := by
+      rw [add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hv]
+    simp only [T]
+    rw [Texp n k _ _ hn4 hx hx, e1, e2]
+    exact diag_mod n k hn4 hk1 hk2' (1 + u) (1 + v)
+  simp only [Nat.cast_sum]
+  apply Finset.sum_congr rfl
+  intro u hu
+  apply Finset.sum_congr rfl
+  intro v hv
+  rw [hterm u hu v hv]
+  have c1 : (1 + u = 1 + v + k) ↔ (u = v + k) := by omega
+  have c2 : (1 + v = 1 + u + (n - k)) ↔ (v = u + (n - k)) := by omega
+  simp only [c1, c2]
 
-lemma nonfixed_term_dvd (n k m : ℕ) (hn : 4 ≤ n)
-    (hm : m < (n - 1) ^ 4) (hne : swapIdx n m ≠ m) :
-    2 ^ (n - 4) ∣ term n k m := by
-  by_cases hneg : ∃ i : Fin 4, availableAngle n k m i < 0
-  · rcases hneg with ⟨i, hi⟩
-    have hzero : term n k m = 0 := by
-      unfold term
-      exact Finset.prod_eq_zero (Finset.mem_univ i) (angleWays_of_neg n hi)
-    rw [hzero]
-    exact dvd_zero _
-  · push Not at hneg
-    let B : Fin 4 → ℕ := fun i => (availableAngle n k m i).toNat
-    have hB : ∀ i : Fin 4, (B i : ℤ) = availableAngle n k m i := fun i =>
-      Int.toNat_of_nonneg (hneg i)
-    have hc := coreParameter_bounds n m hn
-    have hA0 : (B 0 : ℤ) = (k : ℤ) + (coreParameter n m 3 : ℤ) - (coreParameter n m 0 : ℤ) := by
-      simpa [availableAngle, show (-1 : Fin 4) = 3 by decide] using hB 0
-    have hA1 : (B 1 : ℤ) = (n : ℤ) - k + (coreParameter n m 0 : ℤ) - (coreParameter n m 1 : ℤ) := by
-      simpa [availableAngle] using hB 1
-    have hA2 : (B 2 : ℤ) = (k : ℤ) + (coreParameter n m 1 : ℤ) - (coreParameter n m 2 : ℤ) := by
-      simpa [availableAngle] using hB 2
-    have hA3 : (B 3 : ℤ) = (n : ℤ) - k + (coreParameter n m 2 : ℤ) - (coreParameter n m 3 : ℤ) := by
-      simpa [availableAngle, show ¬ Even (3 : ℕ) by decide] using hB 3
-    have hc0 := hc 0
-    have hc1 := hc 1
-    have hc2 := hc 2
-    have hc3 := hc 3
-    have hsum : B 0 + B 1 + B 2 + B 3 = 2 * n := by omega
-    have hle0 : B 0 ≤ 2 * n - 1 := by omega
-    have hle1 : B 1 ≤ 2 * n - 1 := by omega
-    have hle2 : B 2 ≤ 2 * n - 1 := by omega
-    have hle3 : B 3 ≤ 2 * n - 1 := by omega
-    have h01 : B 0 + B 1 < 2 * n := by omega
-    have h12 : B 1 + B 2 < 2 * n := by omega
-    have h23 : B 2 + B 3 < 2 * n := by omega
-    have h30 : B 3 + B 0 < 2 * n := by omega
-    have hnot02 : ¬ (n ≤ B 0 ∧ n ≤ B 2) := by
-      rintro ⟨h0, h2⟩
-      have h02 : coreParameter n m 0 = coreParameter n m 2 := by omega
-      have h13 : coreParameter n m 1 = coreParameter n m 3 := by omega
-      exact hne (swapIdx_eq_of_coreParameter_eq n m hn hm h02 h13)
-    have hnot13 : ¬ (n ≤ B 1 ∧ n ≤ B 3) := by
-      rintro ⟨h1, h3⟩
-      have h02 : coreParameter n m 0 = coreParameter n m 2 := by omega
-      have h13 : coreParameter n m 1 = coreParameter n m 3 := by omega
-      exact hne (swapIdx_eq_of_coreParameter_eq n m hn hm h02 h13)
-    have hexp : n - 4 ≤ exp2 n (B 0) + exp2 n (B 1) + exp2 n (B 2) + exp2 n (B 3) := by
-      unfold exp2
-      split_ifs <;> omega
-    have hd0 : 2 ^ exp2 n (B 0) ∣ w n (B 0) := two_pow_exp2_dvd_w n hn (B 0) hle0
-    have hd1 : 2 ^ exp2 n (B 1) ∣ w n (B 1) := two_pow_exp2_dvd_w n hn (B 1) hle1
-    have hd2 : 2 ^ exp2 n (B 2) ∣ w n (B 2) := two_pow_exp2_dvd_w n hn (B 2) hle2
-    have hd3 : 2 ^ exp2 n (B 3) ∣ w n (B 3) := two_pow_exp2_dvd_w n hn (B 3) hle3
-    have hterm : term n k m = w n (B 0) * w n (B 1) * w n (B 2) * w n (B 3) := by
-      simp only [term, Fin.prod_univ_four]
-      rw [angleWays_of_nonneg n (hneg 0),
-          angleWays_of_nonneg n (hneg 1),
-          angleWays_of_nonneg n (hneg 2),
-          angleWays_of_nonneg n (hneg 3)]
-    rw [hterm]
-    refine dvd_trans (Nat.pow_dvd_pow 2 hexp) ?_
-    rw [pow_add, pow_add, pow_add]
-    exact mul_dvd_mul (mul_dvd_mul (mul_dvd_mul hd0 hd1) hd2) hd3
+end A233Aux
 
-def diagIdx (n : ℕ) (p : ℕ × ℕ) : ℕ :=
-  (p.1 * (n - 1) + p.2) * (n - 1) ^ 2 + (p.1 * (n - 1) + p.2)
-
-lemma diagIdx_lt (n : ℕ) {x y : ℕ} (hx : x < n - 1) (hy : y < n - 1) :
-    diagIdx n (x, y) < (n - 1) ^ 4 := by
-  unfold diagIdx
-  set N := n - 1
-  set p := x * N + y
-  have hp : p < N ^ 2 := by
-    calc
-      x * N + y < x * N + N := Nat.add_lt_add_left hy _
-      _ = (x + 1) * N := by ring
-      _ ≤ N * N := Nat.mul_le_mul_right N hx
-      _ = N ^ 2 := by ring
-  have h4 : N ^ 4 = N ^ 2 * N ^ 2 := by ring
-  rw [h4]
-  calc
-    p * N ^ 2 + p < p * N ^ 2 + N ^ 2 := Nat.add_lt_add_left hp _
-    _ = (p + 1) * N ^ 2 := by ring
-    _ ≤ N ^ 2 * N ^ 2 := Nat.mul_le_mul_right (N ^ 2) hp
-
-lemma diagIdx_div_mod (n : ℕ) {x y : ℕ} (hx : x < n - 1) (hy : y < n - 1) :
-    diagIdx n (x, y) / (n - 1) ^ 2 = x * (n - 1) + y ∧
-      diagIdx n (x, y) % (n - 1) ^ 2 = x * (n - 1) + y := by
-  unfold diagIdx
-  set N := n - 1
-  have hN : 0 < N := by omega
-  have hM : 0 < N ^ 2 := by positivity
-  have hp : x * N + y < N ^ 2 := by
-    calc
-      x * N + y < x * N + N := Nat.add_lt_add_left hy _
-      _ = (x + 1) * N := by ring
-      _ ≤ N * N := Nat.mul_le_mul_right N hx
-      _ = N ^ 2 := by ring
-  constructor
-  · rw [Nat.add_comm, Nat.add_mul_div_right _ _ hM, Nat.div_eq_of_lt hp, zero_add]
-  · rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hp]
-
-lemma diagIdx_term (n k : ℕ) (hn : 4 ≤ n) {x y : ℕ} (hx : x < n - 1) (hy : y < n - 1) :
-    term n k (diagIdx n (x, y)) =
-      angleWays n ((k : ℤ) + y - x) ^ 2 * angleWays n ((n : ℤ) - k + x - y) ^ 2 := by
-  have hlt := diagIdx_lt n hx hy
-  have ⟨hd, hmo⟩ := diagIdx_div_mod n hx hy
-  have hdec := coreParameter_decomp n (diagIdx n (x, y)) hn hlt
-  have hN : 0 < n - 1 := by omega
-  have hdiv : (x * (n - 1) + y) / (n - 1) = x := by
-    rw [Nat.add_comm, Nat.add_mul_div_right _ _ hN, Nat.div_eq_of_lt hy, zero_add]
-  have hmod : (x * (n - 1) + y) % (n - 1) = y := by
-    rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hy]
-  have hc0 : coreParameter n (diagIdx n (x, y)) 0 = 1 + x := by rw [hdec.1, hd, hdiv]
-  have hc1 : coreParameter n (diagIdx n (x, y)) 1 = 1 + y := by rw [hdec.2.1, hd, hmod]
-  have hc2 : coreParameter n (diagIdx n (x, y)) 2 = 1 + x := by rw [hdec.2.2.1, hmo, hdiv]
-  have hc3 : coreParameter n (diagIdx n (x, y)) 3 = 1 + y := by rw [hdec.2.2.2, hmo, hmod]
-  have hA0 : availableAngle n k (diagIdx n (x, y)) 0 = (k : ℤ) + y - x := by
-    simp only [availableAngle, Fin.val_zero, show Even (0 : ℕ) by decide, ite_true,
-      show (0 : Fin 4) - 1 = 3 by decide, hc0, hc3]
-    push_cast; ring
-  have hA1 : availableAngle n k (diagIdx n (x, y)) 1 = (n : ℤ) - k + x - y := by
-    simp only [availableAngle, Fin.val_one, show ¬ Even (1 : ℕ) by decide, ite_false,
-      show (1 : Fin 4) - 1 = 0 by decide, hc0, hc1]
-    push_cast; ring
-  have hA2 : availableAngle n k (diagIdx n (x, y)) 2 = (k : ℤ) + y - x := by
-    simp only [availableAngle, Fin.val_two, show Even (2 : ℕ) by decide, ite_true,
-      show (2 : Fin 4) - 1 = 1 by decide, hc1, hc2]
-    push_cast; ring
-  have hA3 : availableAngle n k (diagIdx n (x, y)) 3 = (n : ℤ) - k + x - y := by
-    simp only [availableAngle, show (3 : Fin 4).val = 3 by rfl, show ¬ Even (3 : ℕ) by decide,
-      ite_false, show (3 : Fin 4) - 1 = 2 by decide, hc2, hc3]
-    push_cast; ring
-  simp only [term, Fin.prod_univ_four, hA0, hA1, hA2, hA3]
-  ring
-
-lemma fixed_sum_modEq (n k : ℕ) (hn : 4 ≤ n) (hk1 : 1 ≤ k) (hk2 : k ≤ n / 2) :
-    Nat.ModEq (2 ^ (n - 3))
-      (∑ m ∈ (Finset.range ((n - 1) ^ 4)).filter (fun m => swapIdx n m = m), term n k m)
-      (n - 2) := by
-  set N := n - 1
-  let F : ℕ × ℕ → ℕ := fun p =>
-    angleWays n ((k : ℤ) + p.2 - p.1) ^ 2 * angleWays n ((n : ℤ) - k + p.1 - p.2) ^ 2
-  have hbij :
-      ∑ m ∈ (Finset.range (N ^ 4)).filter (fun m => swapIdx n m = m), term n k m =
-        ∑ p ∈ Finset.range N ×ˢ Finset.range N, F p := by
-    symm
-    refine Finset.sum_bij (fun p _ => diagIdx n p) ?_ ?_ ?_ ?_
-    · intro p hp
-      simp only [Finset.mem_product, Finset.mem_range] at hp
-      simp only [Finset.mem_filter, Finset.mem_range]
-      refine ⟨diagIdx_lt n hp.1 hp.2, ?_⟩
-      have ⟨hd, hmo⟩ := diagIdx_div_mod n hp.1 hp.2
-      unfold swapIdx
-      rw [hd, hmo]
-      rfl
-    · intro p₁ hp₁ p₂ hp₂ heq
-      simp only [Finset.mem_product, Finset.mem_range] at hp₁ hp₂
-      have h1 := (diagIdx_div_mod n hp₁.1 hp₁.2).1
-      have h2 := (diagIdx_div_mod n hp₂.1 hp₂.2).1
-      have hlin : p₁.1 * N + p₁.2 = p₂.1 * N + p₂.2 := by
-        rw [← h1, ← h2, heq]
-      have hN : 0 < N := by omega
-      have hx : p₁.1 = p₂.1 := by
-        have e1 : (p₁.1 * N + p₁.2) / N = p₁.1 := by
-          rw [Nat.add_comm, Nat.add_mul_div_right _ _ hN, Nat.div_eq_of_lt hp₁.2, zero_add]
-        have e2 : (p₂.1 * N + p₂.2) / N = p₂.1 := by
-          rw [Nat.add_comm, Nat.add_mul_div_right _ _ hN, Nat.div_eq_of_lt hp₂.2, zero_add]
-        rw [← e1, ← e2, hlin]
-      have hy : p₁.2 = p₂.2 := by
-        rw [hx] at hlin
-        omega
-      exact Prod.ext hx hy
-    · intro m hm
-      simp only [Finset.mem_filter, Finset.mem_range] at hm
-      set M := N ^ 2
-      have hN : 0 < N := by omega
-      have hM : 0 < M := by positivity
-      have h4 : N ^ 4 = M * M := by ring
-      have hhi : m / M < M := Nat.div_lt_of_lt_mul (h4 ▸ hm.1)
-      have hdiv_eq : m / M = m % M := by
-        have hsd := (swapIdx_div_mod n m hn hm.1).1
-        rw [hm.2] at hsd
-        exact hsd
-      let x := (m / M) / N
-      let y := (m / M) % N
-      have hx : x < N := Nat.div_lt_of_lt_mul (by rwa [← sq])
-      have hy : y < N := Nat.mod_lt _ hN
-      refine ⟨(x, y), by simp [Finset.mem_product, Finset.mem_range, hx, hy], ?_⟩
-      have hxy : x * N + y = m / M := by
-        dsimp [x, y]
-        rw [mul_comm]
-        exact Nat.div_add_mod (m / M) N
-      unfold diagIdx
-      rw [hxy]
-      conv_rhs => rw [← Nat.div_add_mod m M, ← hdiv_eq]
-      ring
-    · intro p hp
-      simp only [Finset.mem_product, Finset.mem_range] at hp
-      exact (diagIdx_term n k hn hp.1 hp.2).symm
-  rw [hbij]
-  let P : ℕ × ℕ → Prop := fun p => (k : ℤ) + p.2 - p.1 = 0 ∨ (k : ℤ) + p.2 - p.1 = n
-  have : DecidablePred P := fun p => inferInstanceAs (Decidable (_ ∨ _))
-  rw [← Finset.sum_filter_add_sum_filter_not (Finset.range N ×ˢ Finset.range N) P F]
-  have hother_dvd :
-      2 ^ (n - 3) ∣ ∑ p ∈ (Finset.range N ×ˢ Finset.range N).filter (fun p => ¬ P p), F p := by
-    refine Finset.dvd_sum fun p hp => ?_
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hp
-    rcases hp with ⟨⟨hx, hy⟩, hnotP⟩
-    set d : ℤ := (k : ℤ) + p.2 - p.1
-    have hother : (n : ℤ) - k + p.1 - p.2 = (n : ℤ) - d := by ring
-    dsimp only [F]
-    rw [hother]
-    by_cases hd0 : d < 0
-    · rw [angleWays_of_neg n hd0]; simp
-    · by_cases hdn : (n : ℤ) - d < 0
-      · rw [angleWays_of_neg n hdn]; simp
-      · have hd_pos : 1 ≤ d := by
-          have : d ≠ 0 := fun h => hnotP (Or.inl h)
-          omega
-        have hd_lt : d ≤ (n : ℤ) - 1 := by
-          have : d ≠ n := fun h => hnotP (Or.inr h)
-          omega
-        rw [angleWays_of_nonneg n (by omega), angleWays_of_nonneg n (by omega)]
-        rw [w_eq_pow n d.toNat (by omega), w_eq_pow n ((n : ℤ) - d).toNat (by omega)]
-        rw [← pow_mul, ← pow_mul, ← pow_add]
-        refine Nat.pow_dvd_pow 2 ?_
-        omega
-  have hspec_val :
-      ∀ p ∈ (Finset.range N ×ˢ Finset.range N).filter P, F p = w n n ^ 2 := by
-    intro p hp
-    simp only [Finset.mem_filter] at hp
-    dsimp only [F]
-    rcases hp.2 with h0 | hnn
-    · have h2 : (n : ℤ) - k + p.1 - p.2 = (n : ℤ) := by omega
-      rw [h0, h2, show (0 : ℤ) = ((0 : ℕ) : ℤ) by rfl, angleWays_ofNat, angleWays_ofNat, w_zero]
-      ring
-    · have h2 : (n : ℤ) - k + p.1 - p.2 = (0 : ℤ) := by omega
-      rw [hnn, h2, show (0 : ℤ) = ((0 : ℕ) : ℤ) by rfl, angleWays_ofNat, angleWays_ofNat, w_zero]
-      ring
-  rw [Finset.sum_congr rfl hspec_val, Finset.sum_const, smul_eq_mul]
-  let S0 := (Finset.range N ×ˢ Finset.range N).filter (fun p => (k : ℤ) + p.2 - p.1 = 0)
-  let Sn := (Finset.range N ×ˢ Finset.range N).filter (fun p => (k : ℤ) + p.2 - p.1 = n)
-  have hunion : (Finset.range N ×ˢ Finset.range N).filter P = S0 ∪ Sn := by
-    ext p
-    simp only [Finset.mem_filter, Finset.mem_union, S0, Sn, P]
-    tauto
-  have hdisj : Disjoint S0 Sn := by
-    rw [Finset.disjoint_left]
-    intro p hp0 hpn
-    simp only [Finset.mem_filter, S0, Sn] at hp0 hpn
-    omega
-  have hcard0 : S0.card = N - k := by
-    symm
-    rw [← Finset.card_range (N - k)]
-    refine Finset.card_bij (fun y _ => (y + k, y)) ?_ ?_ ?_
-    · intro y hy
-      simp only [Finset.mem_range] at hy
-      simp only [S0, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
-      refine ⟨⟨by omega, by omega⟩, by push_cast; ring⟩
-    · intro y₁ _ y₂ _ heq
-      exact congrArg Prod.snd heq
-    · intro p hp
-      simp only [S0, Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hp
-      refine ⟨p.2, Finset.mem_range.mpr (by omega), ?_⟩
-      ext
-      · dsimp; omega
-      · rfl
-  have hcardn : Sn.card = k - 1 := by
-    symm
-    rw [← Finset.card_range (k - 1)]
-    refine Finset.card_bij (fun x _ => (x, x + n - k)) ?_ ?_ ?_
-    · intro x hx
-      simp only [Finset.mem_range] at hx
-      simp only [Sn, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
-      refine ⟨⟨by omega, by omega⟩, ?_⟩
-      omega
-    · intro x₁ _ x₂ _ heq
-      exact congrArg Prod.fst heq
-    · intro p hp
-      simp only [Sn, Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hp
-      refine ⟨p.1, Finset.mem_range.mpr (by omega), ?_⟩
-      ext
-      · rfl
-      · dsimp; omega
-  have hcard : ((Finset.range N ×ˢ Finset.range N).filter P).card = n - 2 := by
-    rw [hunion, Finset.card_union_of_disjoint hdisj, hcard0, hcardn]
-    omega
-  rw [hcard]
-  have hmod1 : Nat.ModEq (2 ^ (n - 3)) ((n - 2) * w n n ^ 2) (n - 2) := by
-    simpa using (Nat.ModEq.refl (n - 2)).mul (w_n_sq_modEq n hn)
-  have hmod2 :
-      Nat.ModEq (2 ^ (n - 3))
-        (∑ p ∈ (Finset.range N ×ˢ Finset.range N).filter (fun p => ¬ P p), F p) 0 :=
-    Nat.modEq_zero_iff_dvd.mpr hother_dvd
-  simpa using hmod1.add hmod2
-
-lemma main_proof (n k : ℕ) (hn : 3 ≤ n) (hk1 : 1 ≤ k) (hk2 : k ≤ n / 2) :
-    Nat.ModEq (2 ^ (n - 3)) (coronaCount n k) (n - 2) := by
-  by_cases hn3 : n = 3
-  · subst hn3
-    simpa using Nat.modEq_one
-  · have hn4 : 4 ≤ n := by omega
-    set S := Finset.range ((n - 1) ^ 4)
-    have hcount : coronaCount n k = ∑ m ∈ S, term n k m := rfl
-    rw [hcount]
-    rw [← Finset.sum_filter_add_sum_filter_not S (fun m => swapIdx n m = m) (term n k)]
-    rw [← Finset.sum_filter_add_sum_filter_not (S.filter (fun m => swapIdx n m ≠ m))
-      (fun m => m < swapIdx n m) (term n k)]
-    have hpair :
-        ∑ m ∈ (S.filter (fun m => swapIdx n m ≠ m)).filter (fun m => ¬ m < swapIdx n m),
-            term n k m =
-          ∑ m ∈ (S.filter (fun m => swapIdx n m ≠ m)).filter (fun m => m < swapIdx n m),
-            term n k m := by
-      refine Finset.sum_bij (fun m _ => swapIdx n m) ?_ ?_ ?_ ?_
-      · intro m hm
-        simp only [Finset.mem_filter, S, Finset.mem_range] at hm ⊢
-        have hlt := swapIdx_lt n m hn4 hm.1.1
-        have hinv := swapIdx_invol n m hn4 hm.1.1
-        refine ⟨⟨hlt, ?_⟩, ?_⟩
-        · rw [hinv]; exact Ne.symm hm.1.2
-        · rw [hinv]; omega
-      · intro m₁ hm₁ m₂ hm₂ heq
-        simp only [Finset.mem_filter, S, Finset.mem_range] at hm₁ hm₂
-        have h1 := swapIdx_invol n m₁ hn4 hm₁.1.1
-        have h2 := swapIdx_invol n m₂ hn4 hm₂.1.1
-        rw [← h1, ← h2, heq]
-      · intro m hm
-        simp only [Finset.mem_filter, S, Finset.mem_range] at hm
-        have hlt := swapIdx_lt n m hn4 hm.1.1
-        have hinv := swapIdx_invol n m hn4 hm.1.1
-        refine ⟨swapIdx n m, ?_, hinv⟩
-        simp only [Finset.mem_filter, S, Finset.mem_range]
-        refine ⟨⟨hlt, ?_⟩, ?_⟩
-        · rw [hinv]; exact Ne.symm hm.1.2
-        · rw [hinv]; omega
-      · intro m hm
-        simp only [Finset.mem_filter, S, Finset.mem_range] at hm
-        exact (term_swapIdx n k m hn4 hm.1.1).symm
-    rw [hpair, ← two_mul]
-    have hdvd_lower :
-        2 ^ (n - 4) ∣
-          ∑ m ∈ (S.filter (fun m => swapIdx n m ≠ m)).filter (fun m => m < swapIdx n m),
-            term n k m := by
-      refine Finset.dvd_sum fun m hm => ?_
-      simp only [Finset.mem_filter, S, Finset.mem_range] at hm
-      exact nonfixed_term_dvd n k m hn4 hm.1.1 hm.1.2
-    have hdvd_two :
-        2 ^ (n - 3) ∣
-          2 * ∑ m ∈ (S.filter (fun m => swapIdx n m ≠ m)).filter (fun m => m < swapIdx n m),
-            term n k m := by
-      have hpow : 2 ^ (n - 3) = 2 * 2 ^ (n - 4) := by
-        have he : n - 3 = (n - 4) + 1 := by omega
-        rw [he, pow_succ, mul_comm]
-      rw [hpow]
-      exact mul_dvd_mul_left 2 hdvd_lower
-    have hmod_nonfixed :
-        Nat.ModEq (2 ^ (n - 3))
-          (2 * ∑ m ∈ (S.filter (fun m => swapIdx n m ≠ m)).filter (fun m => m < swapIdx n m),
-            term n k m) 0 :=
-      Nat.modEq_zero_iff_dvd.mpr hdvd_two
-    simpa using (fixed_sum_modEq n k hn4 hk1 hk2).add hmod_nonfixed
-
-end OMA.P_oeis_a233332
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a233332.main :=
-  OMA.P_oeis_a233332.main_proof
+theorem OMA.solution : type_of% @OMA.S_oeis_a233332.main := A233Aux.final

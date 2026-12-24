@@ -1,36 +1,25 @@
 import OMAStatements.S_mo_466863
-
-open OMA.S_mo_466863
-
-open scoped Matrix.Norms.Operator
-
+/-- For n = m = 1 and A = 1, the additive space is empty (trace forces B = 1 ≠ 0) while exp(2πi) = 1 makes the multiplicative space nonempty. -/
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_466863.main) := by
   intro h
-  let A : Fin 1 → Mat 1 := fun _ => 1
-  have hn : ∀ j, Nonresonant (A j) := by
-    intro j
-    simp [A, Nonresonant, spectrum.one_eq]
-    intro k hk
-    exact_mod_cast hk.symm
-  have he : localExponential (1 : Mat 1) = 1 := by
-    unfold localExponential
-    rw [← Algebra.algebraMap_eq_smul_one]
-    have hp := NormedSpace.map_exp (algebraMap ℂ (Mat 1)) (continuous_algebraMap _ _)
-      (2 * (Real.pi : ℂ) * Complex.I)
-    rw [← Complex.exp_eq_exp_ℂ, Complex.exp_two_pi_mul_I, map_one] at hp
-    exact hp.symm
-  have hm : MultiplicativeTuples A := by
-    refine ⟨fun _ => 1, ?_, ?_⟩
-    · intro j
-      exact ⟨1, by simp [A, he, conjugate]⟩
-    · simp [List.ofFn_succ]
-  obtain ⟨e⟩ := h 1 1 Nat.one_pos Nat.one_pos A hn
-  have ha : AdditiveSpace A := e.symm (Quot.mk _ hm)
-  refine Quot.inductionOn ha ?_
-  rintro ⟨B, horb, hsum⟩
-  obtain ⟨g, hg⟩ := horb 0
-  have hb : B 0 = 1 := by
-    rw [← hg]
-    exact (congrArg (· * (↑g⁻¹ : Mat 1)) (mul_one (g : Mat 1))).trans g.val_inv
-  rw [Fin.sum_univ_one, hb] at hsum
-  exact one_ne_zero hsum
+  have hexp : OMA.S_mo_466863.localExponential (1 : Matrix (Fin 1) (Fin 1) ℂ) = 1 := by
+    unfold OMA.S_mo_466863.localExponential
+    rw [Matrix.smul_one_eq_diagonal, Matrix.exp_diagonal, Pi.exp_def]
+    simp only [← Complex.exp_eq_exp_ℂ, Complex.exp_two_pi_mul_I]
+    exact Matrix.diagonal_one
+  obtain ⟨e⟩ := h 1 1 one_pos one_pos (fun _ => 1) (by
+    intro j a ha b hb k hk
+    rw [spectrum.one_eq] at ha hb
+    rw [Set.mem_singleton_iff] at ha hb
+    subst ha hb
+    exact_mod_cast hk.symm.trans (sub_self _))
+  have hM : OMA.S_mo_466863.MultiplicativeSpace
+      (fun _ : Fin 1 => (1 : Matrix (Fin 1) (Fin 1) ℂ)) :=
+    Quot.mk _ ⟨fun _ => 1, fun _ => ⟨1, by
+      simp [OMA.S_mo_466863.conjugate, hexp]⟩, by simp⟩
+  refine Quot.inductionOn (e.symm hM) (fun B => ?_)
+  obtain ⟨B, hB, hs⟩ := B
+  obtain ⟨g, hg⟩ := hB 0
+  simp only [OMA.S_mo_466863.conjugate, mul_one, Units.mul_inv] at hg
+  simp only [Fin.sum_univ_one, ← hg] at hs
+  exact one_ne_zero hs

@@ -1,0 +1,20 @@
+{
+  "id": "salem-s-construction-with-exponent-1-from-a-unit-pisot-polyn-p-0125",
+  "title": "Salem's construction with exponent 1 from a unit Pisot polynomial, and Lehmer's number",
+  "statement": "Let $P \\in \\mathbb{Z}[z]$ be the minimal polynomial of a Pisot number $\\theta$ (a real algebraic integer $\\theta > 1$ all of whose other conjugates have modulus $< 1$), and suppose that $P(0) = \\pm 1$. Put $k = \\deg P$ and $P^*(z) = z^k P(1/z)$. Let $\\lambda = 1.17628081825991\\ldots$ be Lehmer's number, the largest real root of $z^{10}+z^9-z^7-z^6-z^5-z^4-z^3+z+1$.\n\n**Question.** Is every real root $\\sigma > 1$ of $z P(z) + P(0)\\,P^*(z)$ at least $\\lambda$?\n\nIf the answer is yes, the bound is attained: for $n \\ge 1$ put $P = z^n A + B$ with $A = z^{10}-2z^8-3z^7-2z^6-z^5+z^3+2z^2+2z+1$ and $B = (z^5-1)(z+1)(z^2+z+1)$. Then $P$ is the minimal polynomial of a Pisot number, $P(0) = -1$, and $zP - P^* = (z^{n+1}-1)(z^{10}+z^9-z^7-z^6-z^5-z^4-z^3+z+1)$.\n\nThe question is written in Lean 4 as `LevelTwoQuestion` in https://github.com/elezior/salem-lean (file `SalemLean/ExponentOne.lean`); the identity above is `family_identity` in the same file.",
+  "why_open": "The polynomials $z^m P \\pm P^*$ are Salem's construction (R. Salem, Duke Math. J. 12 (1945), 153-172); their real roots $> 1$ are Salem numbers or reciprocal quadratic units. With $m = 1$ and all Pisot polynomials one gets every Salem number (D. W. Boyd, Duke Math. J. 44 (1977), 315-328), so without the condition $P(0) = \\pm 1$ the question is Lehmer's problem for Salem numbers, open since 1933.\n\nFor every exponent $m \\ge 2$ the answer is yes, for all Pisot polynomials and both signs: S. Chen, *One transverse integral reflection and the small Salem spectrum*, preprint, 19 December 2026, doi:10.5281/zenodo.25412357; an independent proof is in T. A. Salem, *Salem's construction with exponent at least two does not go below Lehmer's number*, preprint, 22 December 2026, doi:10.5281/zenodo.25512688. Neither is refereed.\n\nThe case asked here, $m = 1$ and $P(0) = \\pm 1$, is the next one. For each fixed value of $|P(0)|$ the roots obtained with $m = 1$ are bounded away from $1$, but the bound is not effective (T. A. Salem, doi:10.5281/zenodo.24662277). Two sub-cases are announced in later versions (4 and 5, 23 December 2026) of the preprint doi:10.5281/zenodo.25514173, not refereed: Pisot numbers $\\theta<2$, and polynomials for which all coefficients of a certain expansion are odd; the general case stays open there. Earlier progress: T. A. Salem, *Salem's construction with exponent one: reflections hidden in the lattice of a pair*, preprint, 22 December 2026, doi:10.5281/zenodo.25514173 (not refereed): if a certain lattice attached to $P$ contains a reflection with three explicit properties, the root is also obtained with an exponent $\\ge 2$, hence is at least $\\lambda$. But for 373 of the 399 polynomials $P = z^n A + B$ above with $1 \\le n \\le 399$ there is no such reflection (Corollary 17 there), although their root is $\\lambda$ itself. So this criterion cannot settle the question, and no other method is known: the search tree which settles the exponents $m \\ge 3$ does not terminate in practice for $m = 1$.",
+  "references": [
+    "https://doi.org/10.5281/zenodo.25514173",
+    "https://doi.org/10.5281/zenodo.25512688",
+    "https://doi.org/10.5281/zenodo.25412357",
+    "https://doi.org/10.5281/zenodo.24662277",
+    "https://github.com/elezior/salem-lean"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "T. A. Salem"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

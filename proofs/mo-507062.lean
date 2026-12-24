@@ -1,74 +1,64 @@
 import OMAStatements.S_mo_507062
+import Mathlib
 
-open OMA.S_mo_507062
+open OMA.S_mo_507062 in
+theorem OMA.W224.memPoly (b : Fin 4 → ℝ) (p : ℝ × ℝ) :
+    p ∈ poly ![((1:ℝ), (0:ℝ)), (-1, 0), (0, 1), (0, -1)] b ↔
+      (p.1 ≤ b 0 ∧ -p.1 ≤ b 1 ∧ p.2 ≤ b 2 ∧ -p.2 ≤ b 3) := by
+  simp [poly, dot, Fin.forall_fin_succ]
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_507062.main) := by
-  intro h
-  have key := h 4 ![((0:ℝ), (1:ℝ)), ((0:ℝ), (-1:ℝ)), ((1:ℝ), (1:ℝ)), ((-1:ℝ), (1:ℝ))]
-    ![1, 1, 2, 2] {((0:ℝ), (0:ℝ)), ((1:ℝ), (0:ℝ))}
-    ⟨((0:ℝ), (0:ℝ)), by intro i; fin_cases i <;> simp [dot]⟩
+  intro H
+  have key := H 4 ![((1:ℝ), (0:ℝ)), (-1, 0), (0, 1), (0, -1)] ![2, -1, 2, -1]
+    (OMA.S_mo_507062.poly ![((1:ℝ), (0:ℝ)), (-1, 0), (0, 1), (0, -1)] ![2, -1, 2, -1])
+    ⟨((3:ℝ)/2, (3:ℝ)/2), by
+      simp [Fin.forall_fin_succ, OMA.S_mo_507062.dot]; norm_num⟩
     (by
       intro i
       fin_cases i
-      · refine ⟨((0:ℝ), (3/2:ℝ)), ?_, ?_⟩
-        · simp [dot]; norm_num
-        · intro j hj; fin_cases j <;> first | exact absurd rfl hj | (simp [dot] <;> norm_num)
-      · refine ⟨((0:ℝ), (-2:ℝ)), ?_, ?_⟩
-        · simp [dot]
-        · intro j hj; fin_cases j <;> first | exact absurd rfl hj | (simp [dot] <;> norm_num)
-      · refine ⟨((3:ℝ), (0:ℝ)), ?_, ?_⟩
-        · simp [dot]; norm_num
-        · intro j hj; fin_cases j <;> first | exact absurd rfl hj | (simp [dot] <;> norm_num)
-      · refine ⟨((-3:ℝ), (0:ℝ)), ?_, ?_⟩
-        · simp [dot]; norm_num
-        · intro j hj; fin_cases j <;> first | exact absurd rfl hj | (simp [dot] <;> norm_num))
-    ⟨3, by
+      · refine ⟨(3, 3/2), ?_, ?_⟩
+        · simp [OMA.S_mo_507062.dot]; norm_num
+        · simp [Fin.forall_fin_succ, OMA.S_mo_507062.dot]; norm_num
+      · refine ⟨(0, 3/2), ?_, ?_⟩
+        · simp [OMA.S_mo_507062.dot]
+        · simp [Fin.forall_fin_succ, OMA.S_mo_507062.dot]; norm_num
+      · refine ⟨(3/2, 3), ?_, ?_⟩
+        · simp [OMA.S_mo_507062.dot]; norm_num
+        · simp [Fin.forall_fin_succ, OMA.S_mo_507062.dot]; norm_num
+      · refine ⟨(3/2, 0), ?_, ?_⟩
+        · simp [OMA.S_mo_507062.dot]
+        · simp [Fin.forall_fin_succ, OMA.S_mo_507062.dot]; norm_num)
+    ⟨2, by
       intro p hp
-      have h0 := hp 0
-      have h1 := hp 1
-      have h2 := hp 2
-      have h3 := hp 3
-      simp [dot] at h0 h1 h2 h3
+      rw [OMA.W224.memPoly] at hp
+      simp at hp
+      obtain ⟨h0, h1, h2, h3⟩ := hp
       constructor <;> rw [abs_le] <;> constructor <;> linarith⟩
     (by
       ext p
-      simp only [poly, diff, Set.mem_setOf_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
       constructor
       · intro hp
-        have h0 := hp 0
-        have h1 := hp 1
-        have h2 := hp 2
-        have h3 := hp 3
-        simp [dot] at h0 h1 h2 h3
-        by_cases hx : 0 ≤ p.1
-        · refine ⟨((1:ℝ), (0:ℝ)), Or.inr rfl, p - ((1:ℝ), (0:ℝ)), ?_, by abel⟩
-          intro x' hx' i
-          rcases hx' with rfl | rfl <;> fin_cases i <;> simp [dot] <;> linarith
-        · refine ⟨((0:ℝ), (0:ℝ)), Or.inl rfl, p, ?_, by simp⟩
-          intro x' hx' i
-          rcases hx' with rfl | rfl <;> fin_cases i <;> simp [dot] <;> linarith
+        exact ⟨p, hp, 0, by intro x hx; simpa using hx, by simp⟩
       · rintro ⟨x, hx, s, hs, rfl⟩
-        rcases hx with rfl | rfl
-        · have := hs _ (Or.inl rfl)
-          rwa [add_comm] at this
-        · have := hs _ (Or.inr rfl)
-          rwa [add_comm] at this)
-  obtain ⟨ε, hε, hs⟩ := key
-  obtain ⟨δ, hδ0, hδε, hδ1⟩ : ∃ δ : ℝ, 0 < δ ∧ δ < ε ∧ δ ≤ 1/2 :=
-    ⟨min (ε/2) (1/2), lt_min (by linarith) (by norm_num),
-      lt_of_le_of_lt (min_le_left _ _) (by linarith), min_le_right _ _⟩
-  have hd := hs ![δ, δ, δ/4, δ/4] (by
-    intro i
-    fin_cases i <;> (constructor <;> simp <;> linarith))
-  have hp : ((0:ℝ), 1 + δ) ∈ poly ![((0:ℝ), (1:ℝ)), ((0:ℝ), (-1:ℝ)), ((1:ℝ), (1:ℝ)), ((-1:ℝ), (1:ℝ))]
-      (fun i => (![1, 1, 2, 2] : Fin 4 → ℝ) i * (1 + (![δ, δ, δ/4, δ/4] : Fin 4 → ℝ) i)) := by
-    intro i
-    fin_cases i <;> simp [dot] <;> linarith
-  rw [hd] at hp
-  obtain ⟨x, hx, s, hs', hpx⟩ := hp
-  have e1 := hs' ((0:ℝ), (0:ℝ)) (by simp) 3
-  have e2 := hs' ((1:ℝ), (0:ℝ)) (by simp) 2
-  have f1 := congrArg Prod.fst hpx
-  have f2 := congrArg Prod.snd hpx
-  simp [dot] at e1 e2 f1 f2
-  rcases hx with rfl | rfl <;> simp at f1 f2 <;> linarith
+        rw [add_comm]; exact hs x hx)
+  obtain ⟨ε, hε, hdec⟩ := key
+  set d := min ε 1 with hd
+  have hd0 : 0 < d := lt_min hε one_pos
+  have hd1 : d ≤ 1 := min_le_right _ _
+  have hdε : d ≤ ε := min_le_left _ _
+  have h := hdec ![d/4, 3*d/4, d/4, 3*d/4] (by
+    intro i; fin_cases i <;> simp <;> constructor <;> linarith)
+  have hq : ((7:ℝ)/4, (7:ℝ)/4) ∈ OMA.S_mo_507062.poly ![((1:ℝ), (0:ℝ)), (-1, 0), (0, 1), (0, -1)]
+      (fun i => (![2, -1, 2, -1] : Fin 4 → ℝ) i * (1 + (![d/4, 3*d/4, d/4, 3*d/4] : Fin 4 → ℝ) i)) := by
+    rw [OMA.W224.memPoly]
+    simp
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> nlinarith
+  rw [h] at hq
+  obtain ⟨x, -, s, hs, -⟩ := hq
+  have e1 := hs ((1:ℝ), (1:ℝ)) (by rw [OMA.W224.memPoly]; simp)
+  have e2 := hs ((2:ℝ), (2:ℝ)) (by rw [OMA.W224.memPoly]; simp)
+  rw [OMA.W224.memPoly] at e1 e2
+  simp at e1 e2
+  obtain ⟨-, a1, -, -⟩ := e1
+  obtain ⟨a2, -, -, -⟩ := e2
+  nlinarith

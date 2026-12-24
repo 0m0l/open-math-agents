@@ -271,100 +271,32 @@ lemma cover_progression (hall : ∀ k < 45, check k) (p : ℕ) (hprime : p.Prime
   rw [Nat.testBit_and, Bool.and_eq_true] at hb
   exact ((struck_ok k i p hi' hi he 0 (by decide)).mp hb.2) hprime
 
-def block0 : PLift (check 0) := ⟨by unfold check; decide +kernel⟩
-def block1 : PLift (check 1) := ⟨by unfold check; decide +kernel⟩
-def block2 : PLift (check 2) := ⟨by unfold check; decide +kernel⟩
-def block3 : PLift (check 3) := ⟨by unfold check; decide +kernel⟩
-def block4 : PLift (check 4) := ⟨by unfold check; decide +kernel⟩
-def block5 : PLift (check 5) := ⟨by unfold check; decide +kernel⟩
-def block6 : PLift (check 6) := ⟨by unfold check; decide +kernel⟩
-def block7 : PLift (check 7) := ⟨by unfold check; decide +kernel⟩
-def block8 : PLift (check 8) := ⟨by unfold check; decide +kernel⟩
-def block9 : PLift (check 9) := ⟨by unfold check; decide +kernel⟩
-def block10 : PLift (check 10) := ⟨by unfold check; decide +kernel⟩
-def block11 : PLift (check 11) := ⟨by unfold check; decide +kernel⟩
-def block12 : PLift (check 12) := ⟨by unfold check; decide +kernel⟩
-def block13 : PLift (check 13) := ⟨by unfold check; decide +kernel⟩
-def block14 : PLift (check 14) := ⟨by unfold check; decide +kernel⟩
-def block15 : PLift (check 15) := ⟨by unfold check; decide +kernel⟩
-def block16 : PLift (check 16) := ⟨by unfold check; decide +kernel⟩
-def block17 : PLift (check 17) := ⟨by unfold check; decide +kernel⟩
-def block18 : PLift (check 18) := ⟨by unfold check; decide +kernel⟩
-def block19 : PLift (check 19) := ⟨by unfold check; decide +kernel⟩
-def block20 : PLift (check 20) := ⟨by unfold check; decide +kernel⟩
-def block21 : PLift (check 21) := ⟨by unfold check; decide +kernel⟩
-def block22 : PLift (check 22) := ⟨by unfold check; decide +kernel⟩
-def block23 : PLift (check 23) := ⟨by unfold check; decide +kernel⟩
-def block24 : PLift (check 24) := ⟨by unfold check; decide +kernel⟩
-def block25 : PLift (check 25) := ⟨by unfold check; decide +kernel⟩
-def block26 : PLift (check 26) := ⟨by unfold check; decide +kernel⟩
-def block27 : PLift (check 27) := ⟨by unfold check; decide +kernel⟩
-def block28 : PLift (check 28) := ⟨by unfold check; decide +kernel⟩
-def block29 : PLift (check 29) := ⟨by unfold check; decide +kernel⟩
-def block30 : PLift (check 30) := ⟨by unfold check; decide +kernel⟩
-def block31 : PLift (check 31) := ⟨by unfold check; decide +kernel⟩
-def block32 : PLift (check 32) := ⟨by unfold check; decide +kernel⟩
-def block33 : PLift (check 33) := ⟨by unfold check; decide +kernel⟩
-def block34 : PLift (check 34) := ⟨by unfold check; decide +kernel⟩
-def block35 : PLift (check 35) := ⟨by unfold check; decide +kernel⟩
-def block36 : PLift (check 36) := ⟨by unfold check; decide +kernel⟩
-def block37 : PLift (check 37) := ⟨by unfold check; decide +kernel⟩
-def block38 : PLift (check 38) := ⟨by unfold check; decide +kernel⟩
-def block39 : PLift (check 39) := ⟨by unfold check; decide +kernel⟩
-def block40 : PLift (check 40) := ⟨by unfold check; decide +kernel⟩
-def block41 : PLift (check 41) := ⟨by unfold check; decide +kernel⟩
-def block42 : PLift (check 42) := ⟨by unfold check; decide +kernel⟩
-def block43 : PLift (check 43) := ⟨by unfold check; decide +kernel⟩
-def block44 : PLift (check 44) := ⟨by unfold check; decide +kernel⟩
+set_option maxHeartbeats 10000000 in
+lemma b0 : ∀ k < 5, check (5 * 0 + k) := by unfold check; decide +kernel
+set_option maxHeartbeats 10000000 in
+lemma b1 : ∀ k < 5, check (5 * 1 + k) := by unfold check; decide +kernel
+set_option maxHeartbeats 10000000 in
+lemma b2 : ∀ k < 5, check (5 * 2 + k) := by unfold check; decide +kernel
+set_option maxHeartbeats 10000000 in
+lemma b3 : ∀ k < 5, check (5 * 3 + k) := by unfold check; decide +kernel
+set_option maxHeartbeats 10000000 in
+lemma b4 : ∀ k < 5, check (5 * 4 + k) := by unfold check; decide +kernel
+set_option maxHeartbeats 10000000 in
+lemma b5 : ∀ k < 5, check (5 * 5 + k) := by unfold check; decide +kernel
+set_option maxHeartbeats 10000000 in
+lemma b6 : ∀ k < 5, check (5 * 6 + k) := by unfold check; decide +kernel
+set_option maxHeartbeats 10000000 in
+lemma b7 : ∀ k < 5, check (5 * 7 + k) := by unfold check; decide +kernel
+set_option maxHeartbeats 10000000 in
+lemma b8 : ∀ k < 5, check (5 * 8 + k) := by unfold check; decide +kernel
 
 lemma blocks : ∀ k < 45, check k := by
+  have h : ∀ K < 9, ∀ k < 5, check (5 * K + k) := by
+    intro K hK; interval_cases K
+    exacts [b0, b1, b2, b3, b4, b5, b6, b7, b8]
   intro k hk
-  interval_cases k
-  · exact block0.down
-  · exact block1.down
-  · exact block2.down
-  · exact block3.down
-  · exact block4.down
-  · exact block5.down
-  · exact block6.down
-  · exact block7.down
-  · exact block8.down
-  · exact block9.down
-  · exact block10.down
-  · exact block11.down
-  · exact block12.down
-  · exact block13.down
-  · exact block14.down
-  · exact block15.down
-  · exact block16.down
-  · exact block17.down
-  · exact block18.down
-  · exact block19.down
-  · exact block20.down
-  · exact block21.down
-  · exact block22.down
-  · exact block23.down
-  · exact block24.down
-  · exact block25.down
-  · exact block26.down
-  · exact block27.down
-  · exact block28.down
-  · exact block29.down
-  · exact block30.down
-  · exact block31.down
-  · exact block32.down
-  · exact block33.down
-  · exact block34.down
-  · exact block35.down
-  · exact block36.down
-  · exact block37.down
-  · exact block38.down
-  · exact block39.down
-  · exact block40.down
-  · exact block41.down
-  · exact block42.down
-  · exact block43.down
-  · exact block44.down
+  have := h (k / 5) (by omega) (k % 5) (by omega)
+  rwa [show 5 * (k / 5) + k % 5 = k by omega] at this
 
 end Stripe
 

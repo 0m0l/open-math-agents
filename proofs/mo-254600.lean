@@ -1,640 +1,623 @@
 import OMAStatements.S_mo_254600
 import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_254600
+namespace OMA.S_mo_254600
 
-namespace MO254600
+universe w
 
-universe u
+def coYonedaCowedge (B : SSet.{w}) : CoendCowedge (discreteVertical B) B where
+  leg := fun n =>
+    { app := fun _ p => B.map p.1.down p.2
+      nat := fun θ x => B.map_comp x.1.down θ x.2 }
+  dinat := fun θ σ x => B.map_comp θ σ x
 
-variable {A : SmallCat.{u}} {A0 B0 : A.Obj}
+def coYonedaCoend (B : SSet.{w}) : IsCoend (discreteVertical B) B where
+  cowedge := coYonedaCowedge B
+  desc := fun ω =>
+    { app := fun k c => (ω.leg k).app k (ULift.up (SimplexHom.id k), c)
+      nat := fun {m k} θ c => by
+        have h1 := ω.dinat θ (SimplexHom.id m) c
+        have h2 := (ω.leg k).nat θ (ULift.up (SimplexHom.id k), c)
+        exact h1.symm.trans h2 }
+  desc_leg := fun ω n k σ x => by
+    have h1 := ω.dinat σ (SimplexHom.id k) x
+    exact h1.symm
+  uniq := fun ω u hu k c => by
+    have := hu k k (SimplexHom.id k) c
+    show u.app k c = (ω.leg k).app k (ULift.up (SimplexHom.id k), c)
+    rw [← this]
+    show u.app k c = u.app k (B.map (SimplexHom.id k) c)
+    rw [B.map_id]
 
-theorem barSeg_heq {n : Nat} (s : BarSimplex A A0 B0 n) (a b : Fin (n + 1)) (hab : a.val ≤ b.val)
-    (h : a.val + (b.val - a.val) ≤ n) :
-    HEq (barSeg s a b hab) (barChainComp s (b.val - a.val) a.val h) := by
-  simp only [barSeg, eqRec_heq_iff]
-  exact HEq.rfl
+def diagCowedge (X : BisimplicialSet.{w}) : CoendCowedge X X.diag where
+  leg := fun n =>
+    { app := fun _ p => X.hmap p.1.down p.2
+      nat := fun {l k} φ x => by
+        obtain ⟨⟨σ⟩, y⟩ := x
+        show X.hmap (SimplexHom.comp σ φ) (X.vmap φ y) =
+          X.vmap φ (X.hmap φ (X.hmap σ y))
+        rw [X.hmap_comp]
+        exact (congrArg (X.hmap φ) (X.hv_comm σ φ y)).trans (X.hv_comm φ φ _) }
+  dinat := fun θ σ x => X.hmap_comp θ σ x
 
-theorem barSeg_chain {n : Nat} (s : BarSimplex A A0 B0 n) (a b : Fin (n + 1)) (d : Nat)
-    (hd : b.val = a.val + d) (hab : a.val ≤ b.val) (h : a.val + d ≤ n) :
-    HEq (barSeg s a b hab) (barChainComp s d a.val h) := by
-  have hd' : d = b.val - a.val := by omega
-  subst hd'
-  exact barSeg_heq s a b hab h
+def diagCoend (X : BisimplicialSet.{w}) : IsCoend X X.diag where
+  cowedge := diagCowedge X
+  desc := fun ω =>
+    { app := fun k c => (ω.leg k).app k (ULift.up (SimplexHom.id k), c)
+      nat := fun {m k} θ c => by
+        have h1 := ω.dinat θ (SimplexHom.id m) (X.vmap θ c)
+        have h2 := (ω.leg k).nat θ (ULift.up (SimplexHom.id k), c)
+        show (ω.leg m).app m (ULift.up (SimplexHom.id m), X.vmap θ (X.hmap θ c)) = _
+        have h3 : X.hmap θ (X.vmap θ (c : X.obj k k)) = X.vmap θ (X.hmap θ c) := X.hv_comm θ θ c
+        rw [← h3]
+        refine h1.symm.trans (Eq.trans ?_ h2)
+        show (ω.leg k).app m (ULift.up (SimplexHom.comp θ (SimplexHom.id m)), X.vmap θ c) =
+          (ω.leg k).app m (ULift.up (SimplexHom.comp (SimplexHom.id k) θ), X.vmap θ c)
+        rfl }
+  desc_leg := fun ω n k σ x => by
+    have h1 := ω.dinat σ (SimplexHom.id k) x
+    exact h1.symm
+  uniq := fun ω u hu k c => by
+    have := hu k k (SimplexHom.id k) c
+    show u.app k c = (ω.leg k).app k (ULift.up (SimplexHom.id k), c)
+    rw [← this]
+    exact congrArg (u.app k) (X.hmap_id (n := k) (k := k) c).symm
 
-theorem barSeg_self {n : Nat} (s : BarSimplex A A0 B0 n) (a : Fin (n + 1)) :
-    barSeg s a a (le_refl _) = A.id (s.objs a) := by
+section bar
+variable {A : SmallCat.{w}} {A0 B0 : A.Obj} {n : Nat}
+
+theorem chain_heq (s : BarSimplex A A0 B0 n) (d d' i : Nat) (hd : d = d') (h : i + d ≤ n)
+    (h' : i + d' ≤ n) : barChainComp s d i h ≍ barChainComp s d' i h' := by
+  subst hd; rfl
+
+theorem seg_heq (s : BarSimplex A A0 B0 n) (a b : Fin (n + 1)) (hab : a.val ≤ b.val) (d : Nat)
+    (hd : a.val + d ≤ n) (hdb : a.val + d = b.val) :
+    barSeg s a b hab ≍ barChainComp s d a.val hd := by
+  unfold barSeg
+  dsimp only
+  rw [eqRec_heq_iff_heq]
+  exact chain_heq s _ _ _ (by omega) _ _
+
+theorem comp_heq {X X' Y Y' Z Z' : A.Obj} (hX : X = X') (hY : Y = Y') (hZ : Z = Z')
+    {g : A.Hom Y Z} {g' : A.Hom Y' Z'} {f : A.Hom X Y} {f' : A.Hom X' Y'}
+    (hg : g ≍ g') (hf : f ≍ f') : A.comp g f ≍ A.comp g' f' := by
+  subst hX hY hZ; cases hg; cases hf; rfl
+
+theorem seg_self (s : BarSimplex A A0 B0 n) (a : Fin (n + 1)) (h : a.val ≤ a.val) :
+    barSeg s a a h = A.id (s.objs a) := by
   apply eq_of_heq
-  exact barSeg_chain s a a 0 (by simp) (le_refl _) (by have := a.isLt; omega)
-
-theorem barSeg_snoc {n : Nat} (s : BarSimplex A A0 B0 n) (a : Fin (n + 1)) (c : Nat) (hc : c < n)
-    (hac : a.val ≤ c) :
-    barSeg s a ⟨c + 1, by omega⟩ (Nat.le_succ_of_le hac) =
-      A.comp (s.step ⟨c, hc⟩) (barSeg s a ⟨c, by omega⟩ hac) := by
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hac
-  have h1 : barSeg s a ⟨a.val + d + 1, by omega⟩ (Nat.le_succ_of_le hac) =
-      barChainComp s (d + 1) a.val (by omega) :=
-    eq_of_heq (barSeg_chain s a _ (d + 1) (by show a.val + d + 1 = a.val + (d + 1); omega) _ _)
-  have h2 : barSeg s a ⟨a.val + d, by omega⟩ hac = barChainComp s d a.val (by omega) :=
-    eq_of_heq (barSeg_chain s a _ d rfl _ _)
-  rw [h1, h2]
+  refine (seg_heq s a a h 0 (by omega) (by omega)).trans ?_
   rfl
 
-theorem barSeg_comp_aux {n : Nat} (s : BarSimplex A A0 B0 n) (a b : Fin (n + 1)) (hab : a.val ≤ b.val) :
-    ∀ (k : Nat) (c : Fin (n + 1)), c.val = b.val + k → ∀ (hbc : b.val ≤ c.val),
-      barSeg s a c (hab.trans hbc) = A.comp (barSeg s b c hbc) (barSeg s a b hab) := by
-  intro k
-  induction k with
+theorem seg_succ (s : BarSimplex A A0 B0 n) (a b : Fin (n + 1)) (hab : a.val ≤ b.val)
+    (hb : b.val < n) (hab' : a.val ≤ b.val + 1) :
+    barSeg s a ⟨b.val + 1, by omega⟩ hab' =
+      A.comp (s.step ⟨b.val, hb⟩) (barSeg s a b hab) := by
+  apply eq_of_heq
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hab
+  refine (seg_heq s a _ hab' (d + 1) (by omega) (by simp; omega)).trans ?_
+  show A.comp _ (barChainComp s d a.val _) ≍ _
+  refine comp_heq ?_ ?_ ?_ ?_ ((seg_heq s a b hab d (by omega) (by omega)).symm)
+  all_goals first
+    | rfl
+    | (congr 1; ext; simp; omega)
+    | (congr 1; ext; simp)
+
+theorem seg_trans (s : BarSimplex A A0 B0 n) (a b c : Fin (n + 1)) (hab : a.val ≤ b.val)
+    (hbc : b.val ≤ c.val) (hac : a.val ≤ c.val) :
+    barSeg s a c hac = A.comp (barSeg s b c hbc) (barSeg s a b hab) := by
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hbc
+  induction d generalizing c with
   | zero =>
-    intro c hc hbc
-    have hcb : c = b := Fin.ext (by omega)
-    subst hcb
-    rw [barSeg_self, A.id_comp]
-  | succ k ih =>
-    intro c hc hbc
+    have : c = b := Fin.ext (by omega)
+    subst this
+    rw [seg_self, A.id_comp]
+  | succ d ih =>
     obtain ⟨cv, hcv⟩ := c
-    obtain ⟨m, rfl⟩ : ∃ m, cv = m + 1 := ⟨cv - 1, by simp at hc; omega⟩
-    simp only at hc
-    have hmn : m < n := by omega
-    have e1 := barSeg_snoc s a m hmn (by omega)
-    have e2 := barSeg_snoc s b m hmn (by omega)
-    have e3 := ih ⟨m, by omega⟩ (by simp; omega) (by simp; omega)
-    rw [e1, e2, e3, A.comp_assoc]
+    simp only at hd
+    obtain rfl : cv = (b.val + d) + 1 := by omega
+    have hlt : b.val + d < n := by omega
+    have h1 := seg_succ s a ⟨b.val + d, by omega⟩ (by simp; omega) hlt hac
+    have h2 := seg_succ s b ⟨b.val + d, by omega⟩ (by simp) hlt hbc
+    rw [h1, h2, ih ⟨b.val + d, by omega⟩ (by simp) (by simp; omega) rfl, A.comp_assoc]
 
-theorem barSeg_comp {n : Nat} (s : BarSimplex A A0 B0 n) (a b c : Fin (n + 1)) (hab : a.val ≤ b.val)
-    (hbc : b.val ≤ c.val) :
-    barSeg s a c (hab.trans hbc) = A.comp (barSeg s b c hbc) (barSeg s a b hab) :=
-  barSeg_comp_aux s a b hab (c.val - b.val) c (by omega) hbc
+theorem seg_barMap {m : Nat} (θ : SimplexHom m n) (s : BarSimplex A A0 B0 n)
+    (i j : Fin (m + 1)) (hij : i.val ≤ j.val) :
+    barSeg (barMap θ s) i j hij = barSeg s (θ.toFun i) (θ.toFun j) (θ.mono hij) := by
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hij
+  induction d generalizing j with
+  | zero =>
+    have : j = i := Fin.ext (by omega)
+    subst this
+    rw [seg_self, seg_self]; rfl
+  | succ d ih =>
+    obtain ⟨jv, hjv⟩ := j
+    simp only at hd
+    obtain rfl : jv = (i.val + d) + 1 := by omega
+    have hlt : i.val + d < m := by omega
+    have h1 := seg_succ (barMap θ s) i ⟨i.val + d, by omega⟩ (by simp) hlt hij
+    rw [h1, ih ⟨i.val + d, by omega⟩ (by simp) rfl]
+    have hm : (θ.toFun i).val ≤ (θ.toFun ⟨i.val + d, by omega⟩).val :=
+      θ.mono (by rw [Fin.le_def]; show i.val ≤ i.val + d; omega)
+    have hm2 : (θ.toFun ⟨i.val + d, by omega⟩).val ≤ (θ.toFun ⟨i.val + d + 1, hjv⟩).val :=
+      θ.mono (by rw [Fin.le_def]; show i.val + d ≤ i.val + d + 1; omega)
+    exact (seg_trans s _ _ _ hm hm2 _).symm
 
-theorem barSeg_step {n : Nat} (s : BarSimplex A A0 B0 n) (i : Fin n) :
-    barSeg s i.castSucc i.succ (Nat.le_succ _) = s.step i := by
-  have := barSeg_snoc s i.castSucc i.val i.isLt (le_refl _)
-  have h0 : barSeg s i.castSucc ⟨i.val, by omega⟩ (le_refl _) = A.id (s.objs i.castSucc) :=
-    barSeg_self s i.castSucc
-  rw [h0, A.comp_id] at this
-  exact this
-
-theorem BS_ext {n : Nat} {s t : BarSimplex A A0 B0 n} (ho : s.objs = t.objs) (hh : HEq s.head t.head)
-    (hs : ∀ i, HEq (s.step i) (t.step i)) (ht : HEq s.tail t.tail) : s = t := by
-  obtain ⟨o1, h1, s1, t1⟩ := s
-  obtain ⟨o2, h2, s2, t2⟩ := t
-  dsimp only at ho hh hs ht
+theorem bar_ext {m : Nat} (s t : BarSimplex A A0 B0 m) (ho : s.objs = t.objs)
+    (hh : s.head ≍ t.head) (hs : ∀ i, s.step i ≍ t.step i) (ht : s.tail ≍ t.tail) : s = t := by
+  cases s; cases t
+  simp only at ho
   subst ho
-  have e1 := eq_of_heq hh
-  have e3 := eq_of_heq ht
-  have e2 : s1 = s2 := funext fun i => eq_of_heq (hs i)
-  subst e1 e2 e3
+  simp only [heq_eq_eq] at hh hs ht
+  subst hh ht
+  have : _ := funext hs
+  subst this
   rfl
 
-theorem barSeg_map {m n : Nat} (θ : SimplexHom m n) (s : BarSimplex A A0 B0 n) (a : Fin (m + 1))
-    (b : Fin (m + 1)) (hab : a.val ≤ b.val) :
-    barSeg (barMap θ s) a b hab = barSeg s (θ.toFun a) (θ.toFun b) (θ.mono hab) := by
-  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le hab
-  induction k generalizing b with
-  | zero =>
-    have hba : b = a := Fin.ext (by omega)
-    subst hba
-    rw [barSeg_self, barSeg_self]
+theorem barMap_id' (s : BarSimplex A A0 B0 n) : barMap (SimplexHom.id n) s = s := by
+  refine bar_ext (barMap (SimplexHom.id n) s) s rfl ?_ ?_ ?_
+  · apply heq_of_eq
+    show A.comp (barSeg s _ _ _) s.head = s.head
+    erw [seg_self, A.id_comp]
+  · intro i
+    apply heq_of_eq
+    show barSeg s i.castSucc i.succ (by simp) = s.step i
+    have := seg_succ s i.castSucc i.castSucc (le_refl _) i.isLt (by simp)
+    erw [this, seg_self, A.comp_id]
     rfl
-  | succ k ih =>
-    obtain ⟨bv, hbv⟩ := b
-    obtain ⟨c, rfl⟩ : ∃ c, bv = c + 1 := ⟨bv - 1, by simp at hk; omega⟩
-    simp only at hk
-    have hcm : c < m := by omega
-    rw [barSeg_snoc _ a c hcm (by omega)]
-    have e1 := ih ⟨c, by omega⟩ (by simp; omega) (by simp; omega)
-    rw [e1]
-    rw [barSeg_comp s (θ.toFun a) (θ.toFun ⟨c, by omega⟩) (θ.toFun ⟨c + 1, hbv⟩) (θ.mono (by show a.val ≤ c; omega))
-      (θ.mono (by show c ≤ c + 1; omega))]
-    rfl
+  · apply heq_of_eq
+    show A.comp s.tail (barSeg s _ _ _) = s.tail
+    erw [seg_self, A.comp_id]
 
-theorem barMap_head {m n : Nat} (θ : SimplexHom m n) (s : BarSimplex A A0 B0 n) :
-    (barMap θ s).head =
-      A.comp (barSeg s ⟨0, Nat.zero_lt_succ n⟩ (θ.toFun ⟨0, Nat.zero_lt_succ m⟩) (Nat.zero_le _)) s.head := rfl
-
-theorem barMap_step {m n : Nat} (θ : SimplexHom m n) (s : BarSimplex A A0 B0 n) (i : Fin m) :
-    (barMap θ s).step i = barSeg s (θ.toFun i.castSucc) (θ.toFun i.succ) (θ.mono (Nat.le_succ _)) := rfl
-
-theorem barMap_tail {m n : Nat} (θ : SimplexHom m n) (s : BarSimplex A A0 B0 n) :
-    (barMap θ s).tail =
-      A.comp s.tail (barSeg s (θ.toFun ⟨m, Nat.lt_succ_self m⟩) ⟨n, Nat.lt_succ_self n⟩
-        (Nat.le_of_lt_succ (θ.toFun ⟨m, Nat.lt_succ_self m⟩).isLt)) := rfl
-
-theorem barMap_id {n : Nat} (s : BarSimplex A A0 B0 n) : barMap (SimplexHom.id n) s = s := by
-  refine BS_ext rfl (heq_of_eq ?_) (fun i => heq_of_eq ?_) (heq_of_eq ?_)
-  · rw [barMap_head]
-    exact (congrArg (fun t => A.comp t s.head) (barSeg_self s _)).trans (A.id_comp _)
-  · rw [barMap_step]
-    exact barSeg_step s i
-  · rw [barMap_tail]
-    exact (congrArg (fun t => A.comp s.tail t) (barSeg_self s _)).trans (A.comp_id _)
-
-theorem assoc5 {V W X Y Z U : A.Obj} (T : A.Hom Z U) (S3 : A.Hom Y Z) (S2 : A.Hom X Y) (S1 : A.Hom W X)
-    (H : A.Hom V W) :
-    A.comp (A.comp T S3) (A.comp S2 (A.comp S1 H)) = A.comp T (A.comp (A.comp S3 (A.comp S2 S1)) H) := by
-  simp only [A.comp_assoc]
-
-theorem barMap_comp {k m n : Nat} (g : SimplexHom m n) (f : SimplexHom k m) (s : BarSimplex A A0 B0 n) :
+theorem barMap_comp' {k m : Nat} (g : SimplexHom m n) (f : SimplexHom k m)
+    (s : BarSimplex A A0 B0 n) :
     barMap (SimplexHom.comp g f) s = barMap f (barMap g s) := by
-  refine BS_ext rfl (heq_of_eq ?_) (fun i => heq_of_eq ?_) (heq_of_eq ?_)
-  · show A.comp (barSeg s _ (g.toFun (f.toFun ⟨0, Nat.zero_lt_succ k⟩)) (Nat.zero_le _)) s.head =
-      A.comp (barSeg (barMap g s) _ (f.toFun ⟨0, Nat.zero_lt_succ k⟩) (Nat.zero_le _))
-        (A.comp (barSeg s _ (g.toFun ⟨0, Nat.zero_lt_succ m⟩) (Nat.zero_le _)) s.head)
-    rw [barSeg_comp s _ (g.toFun ⟨0, Nat.zero_lt_succ m⟩) (g.toFun (f.toFun ⟨0, Nat.zero_lt_succ k⟩))
-      (Nat.zero_le _) (g.mono (Nat.zero_le _)), barSeg_map]
-    exact (A.comp_assoc _ _ _).symm
-  · show barSeg s (g.toFun (f.toFun i.castSucc)) (g.toFun (f.toFun i.succ))
-        (g.mono (f.mono (Nat.le_succ _))) =
-      barSeg (barMap g s) (f.toFun i.castSucc) (f.toFun i.succ) (f.mono (Nat.le_succ _))
-    rw [barSeg_map]
-  · show A.comp s.tail (barSeg s (g.toFun (f.toFun ⟨k, Nat.lt_succ_self k⟩)) ⟨n, Nat.lt_succ_self n⟩
-        (Nat.le_of_lt_succ (Fin.isLt _))) =
-      A.comp (A.comp s.tail (barSeg s (g.toFun ⟨m, Nat.lt_succ_self m⟩) ⟨n, Nat.lt_succ_self n⟩
-          (Nat.le_of_lt_succ (Fin.isLt _))))
-        (barSeg (barMap g s) (f.toFun ⟨k, Nat.lt_succ_self k⟩) ⟨m, Nat.lt_succ_self m⟩
-          (Nat.le_of_lt_succ (Fin.isLt _)))
-    rw [barSeg_comp s (g.toFun (f.toFun ⟨k, Nat.lt_succ_self k⟩)) (g.toFun ⟨m, Nat.lt_succ_self m⟩)
-      ⟨n, Nat.lt_succ_self n⟩ (g.mono (Nat.le_of_lt_succ (Fin.isLt _))) (Nat.le_of_lt_succ (Fin.isLt _)),
-      barSeg_map]
-    exact A.comp_assoc _ _ _
+  refine bar_ext (barMap (SimplexHom.comp g f) s) (barMap f (barMap g s)) rfl ?_ ?_ ?_
+  · apply heq_of_eq
+    show A.comp (barSeg s _ _ _) s.head =
+      A.comp (barSeg (barMap g s) _ _ _) (A.comp (barSeg s _ _ _) s.head)
+    erw [seg_barMap, A.comp_assoc, ← seg_trans]
+    rfl
+  · intro i
+    apply heq_of_eq
+    show barSeg s _ _ (g.mono (f.mono (Nat.le_succ i.val))) =
+      barSeg (barMap g s) _ _ (f.mono (Nat.le_succ i.val))
+    erw [seg_barMap]
+  · apply heq_of_eq
+    show A.comp s.tail (barSeg s _ _ _) =
+      A.comp (A.comp s.tail (barSeg s _ _ _)) (barSeg (barMap g s) _ _ _)
+    erw [seg_barMap, ← A.comp_assoc, ← seg_trans]
+    rfl
 
-theorem total_barMap {m n : Nat} (θ : SimplexHom m n) (s : BarSimplex A A0 B0 n) :
-    barTotalComp (barMap θ s) = barTotalComp s := by
-  unfold barTotalComp
-  show A.comp (A.comp s.tail (barSeg s (θ.toFun ⟨m, Nat.lt_succ_self m⟩) ⟨n, Nat.lt_succ_self n⟩
-        (Nat.le_of_lt_succ (Fin.isLt _))))
-      (A.comp (barSeg (barMap θ s) ⟨0, Nat.zero_lt_succ m⟩ ⟨m, Nat.lt_succ_self m⟩ (Nat.zero_le _))
-        (A.comp (barSeg s ⟨0, Nat.zero_lt_succ n⟩ (θ.toFun ⟨0, Nat.zero_lt_succ m⟩) (Nat.zero_le _)) s.head)) =
-    A.comp s.tail (A.comp (barSeg s ⟨0, Nat.zero_lt_succ n⟩ ⟨n, Nat.lt_succ_self n⟩ (Nat.zero_le n)) s.head)
-  rw [barSeg_comp s ⟨0, Nat.zero_lt_succ n⟩ (θ.toFun ⟨m, Nat.lt_succ_self m⟩) ⟨n, Nat.lt_succ_self n⟩
-    (Nat.zero_le _) (Nat.le_of_lt_succ (Fin.isLt _)),
-    barSeg_comp s ⟨0, Nat.zero_lt_succ n⟩ (θ.toFun ⟨0, Nat.zero_lt_succ m⟩)
-      (θ.toFun ⟨m, Nat.lt_succ_self m⟩) (Nat.zero_le _) (θ.mono (Nat.zero_le _)), barSeg_map]
-  exact assoc5 _ _ _ _ _
-
-def barSSet (A : SmallCat.{u}) (A0 B0 : A.Obj) : OMA.S_mo_254600.SSet.{u} where
+/-- The bar simplicial set. -/
+def barSSet (A : SmallCat.{w}) (A0 B0 : A.Obj) : SSet.{w} where
   obj := fun n => BarSimplex A A0 B0 n
   map := fun θ s => barMap θ s
-  map_id := fun s => barMap_id s
-  map_comp := fun g f s => barMap_comp g f s
+  map_id := fun s => barMap_id' s
+  map_comp := fun g f s => barMap_comp' g f s
 
-theorem comp_id_eq {k m : Nat} (θ : SimplexHom k m) : SimplexHom.comp θ (SimplexHom.id k) = θ := rfl
+end bar
 
-theorem id_comp_eq {k m : Nat} (θ : SimplexHom k m) : SimplexHom.comp (SimplexHom.id m) θ = θ := rfl
+section ext
+variable {A : SmallCat.{w}} {A0 B0 : A.Obj}
 
-def isCoendDiscrete (X : OMA.S_mo_254600.SSet.{u}) : IsCoend (discreteVertical X) X where
-  cowedge :=
-    { leg := fun n =>
-        { app := fun k p => X.map p.1.down p.2
-          nat := fun θ p => (X.map_comp p.1.down θ p.2) }
-      dinat := fun θ σ x => X.map_comp θ σ x }
-  desc := fun {Z} ω =>
-    { app := fun k c => (ω.leg k).app k (ULift.up (SimplexHom.id k), c)
-      nat := fun {l k} θ c => by
-        have h1 := (ω.leg k).nat θ (ULift.up (SimplexHom.id k), c)
-        have h2 := ω.dinat θ (SimplexHom.id l) c
-        exact h2.symm.trans h1 }
-  desc_leg := fun {Z} ω n k σ x => by
-    have h2 := ω.dinat σ (SimplexHom.id k) x
-    exact h2.symm
-  uniq := fun {Z} ω u hu k c => by
-    have := hu k k (SimplexHom.id k) c
-    exact (congrArg (u.app k) (X.map_id c).symm).trans this
+def extObjs {n : Nat} (x : BarSimplex A A0 B0 n) : Fin (n + 2) → A.Obj
+  | ⟨0, _⟩ => A0
+  | ⟨i + 1, h⟩ => x.objs ⟨i, by omega⟩
 
-def isCoendDiag (X : BisimplicialSet.{u}) : IsCoend X X.diag where
-  cowedge :=
-    { leg := fun n =>
-        { app := fun k p => X.hmap p.1.down p.2
-          nat := fun {l k} θ p => by
-            obtain ⟨σ, x⟩ := p
-            exact (X.hmap_comp σ.down θ (X.vmap θ x)).trans
-              ((congrArg (X.hmap θ) (X.hv_comm σ.down θ x)).trans (X.hv_comm θ θ (X.hmap σ.down x))) }
-      dinat := fun θ σ x => X.hmap_comp θ σ x }
-  desc := fun {Z} ω =>
-    { app := fun k c => (ω.leg k).app k (ULift.up (SimplexHom.id k), c)
-      nat := fun {l k} θ c => by
-        have h1 := (ω.leg k).nat θ (ULift.up (SimplexHom.id k), c)
-        have h2 := ω.dinat θ (SimplexHom.id l) (X.vmap θ c)
-        have h3 := X.hv_comm θ θ c
-        show (ω.leg l).app l (ULift.up (SimplexHom.id l), X.vmap θ (X.hmap θ c)) = _
-        rw [← h3]
-        exact h2.symm.trans h1 }
-  desc_leg := fun {Z} ω n k σ x => by
-    have h2 := ω.dinat σ (SimplexHom.id k) x
-    exact h2.symm
-  uniq := fun {Z} ω u hu k c => by
-    have := hu k k (SimplexHom.id k) c
-    exact (congrArg (u.app k) (X.hmap_id c).symm).trans this
+def extStep {n : Nat} (x : BarSimplex A A0 B0 n) :
+    ∀ i : Fin (n + 1), A.Hom (extObjs x i.castSucc) (extObjs x i.succ)
+  | ⟨0, _⟩ => x.head
+  | ⟨i + 1, h⟩ => x.step ⟨i, by omega⟩
 
-theorem barSeg_vmap {A : SimplicialCat.{u}} {A0 B0 : A.Obj} {n k l : Nat} (φ : SimplexHom l k)
-    (s : BarSimplex (A.levelCat k) A0 B0 n) (a b : Fin (n + 1)) (hab : a.val ≤ b.val) :
-    barSeg (simpBarVMap φ s) a b hab = (A.Hom (s.objs a) (s.objs b)).map φ (barSeg s a b hab) := by
-  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hab
+def barExt {n : Nat} (x : BarSimplex A A0 B0 n) : BarSimplex A A0 B0 (n + 1) where
+  objs := extObjs x
+  head := A.id A0
+  step := extStep x
+  tail := x.tail
+
+def plusHom {m n : Nat} (θ : SimplexHom m n) : SimplexHom (m + 1) (n + 1) where
+  toFun := Fin.cases 0 (fun i => (θ.toFun i).succ)
+  mono := by
+    intro i j h
+    induction i using Fin.cases with
+    | zero => simp
+    | succ i =>
+      induction j using Fin.cases with
+      | zero => exact absurd h (by simp [Fin.le_def])
+      | succ j => simpa [Fin.succ_le_succ_iff] using θ.mono (Fin.succ_le_succ_iff.mp h)
+
+theorem seg_ext_succ {n : Nat} (x : BarSimplex A A0 B0 n) (i j : Fin (n + 1)) (h : i.val ≤ j.val)
+    (h' : i.succ.val ≤ j.succ.val) :
+    barSeg (barExt x) i.succ j.succ h' = barSeg x i j h := by
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le h
+  induction d generalizing j with
+  | zero =>
+    have : j = i := Fin.ext (by omega)
+    subst this
+    erw [seg_self, seg_self]; rfl
+  | succ d ih =>
+    obtain ⟨jv, hjv⟩ := j
+    simp only at hd
+    obtain rfl : jv = (i.val + d) + 1 := by omega
+    have hlt : i.val + d < n := by omega
+    have h1 := seg_succ (barExt x) i.succ ⟨i.val + d + 1, by omega⟩ (by simp) (by omega) h'
+    have h2 := seg_succ x i ⟨i.val + d, by omega⟩ (by simp) hlt h
+    have ih' := ih ⟨i.val + d, by omega⟩ (by simp) (by simp) rfl
+    exact Eq.trans h1 (Eq.trans (congrArg (A.comp (x.step ⟨i.val + d, hlt⟩)) ih') h2.symm)
+
+theorem seg_ext_zero {n : Nat} (x : BarSimplex A A0 B0 n) (j : Fin (n + 1)) (h' : (0 : Fin (n+2)).val ≤ j.succ.val) :
+    barSeg (barExt x) 0 j.succ h' = A.comp (barSeg x 0 j (Nat.zero_le _)) x.head := by
+  have h1 := seg_trans (barExt x) 0 (0 : Fin (n+1)).succ j.succ (by simp) (by simp) h'
+  erw [h1, seg_ext_succ x 0 j (Nat.zero_le _)]
+  congr 1
+  have := seg_succ (barExt x) 0 0 (le_refl _) (by simp) (by simp)
+  erw [this, seg_self, A.comp_id]
+  rfl
+
+theorem ext_barMap {m n : Nat} (θ : SimplexHom m n) (x : BarSimplex A A0 B0 n) :
+    barExt (barMap θ x) = barMap (plusHom θ) (barExt x) := by
+  have ho : (barExt (barMap θ x)).objs = (barMap (plusHom θ) (barExt x)).objs := by
+    funext i
+    induction i using Fin.cases with
+    | zero => rfl
+    | succ i => rfl
+  refine bar_ext _ _ ho ?_ ?_ ?_
+  · apply heq_of_eq
+    show A.id A0 = A.comp (barSeg (barExt x) 0 0 (le_refl _)) (A.id A0)
+    erw [seg_self, A.comp_id]; rfl
+  · intro i
+    induction i using Fin.cases with
+    | zero =>
+      apply heq_of_eq
+      show A.comp (barSeg x 0 (θ.toFun 0) (Nat.zero_le _)) x.head =
+        barSeg (barExt x) 0 (θ.toFun 0).succ (Nat.zero_le _)
+      erw [seg_ext_zero]
+    | succ i =>
+      apply heq_of_eq
+      have hh : (θ.toFun i.castSucc).val ≤ (θ.toFun i.succ).val :=
+        θ.mono (Fin.castSucc_le_succ i)
+      show barSeg x (θ.toFun i.castSucc) (θ.toFun i.succ) hh =
+        barSeg (barExt x) (θ.toFun i.castSucc).succ (θ.toFun i.succ).succ (by simp; omega)
+      erw [seg_ext_succ]
+  · apply heq_of_eq
+    have hh : (θ.toFun (Fin.last m)).val ≤ (Fin.last n).val := Fin.le_last _
+    show A.comp x.tail (barSeg x (θ.toFun (Fin.last m)) (Fin.last n) hh) =
+      A.comp x.tail (barSeg (barExt x) (θ.toFun (Fin.last m)).succ (Fin.last n).succ (by simp; omega))
+    erw [seg_ext_succ x _ _ hh]
+    rfl
+
+theorem hom_ext' {m n : Nat} (f g : SimplexHom m n) (h : ∀ i, f.toFun i = g.toFun i) : f = g := by
+  cases f; cases g
+  simp only at h
+  have := funext h
+  subst this; rfl
+
+def psiHom {n : Nat} (α : SimplexHom n 1) : SimplexHom n (n + 1) where
+  toFun := fun i => if α.toFun i = 0 then 0 else i.succ
+  mono := by
+    intro i j h
+    have hα := α.mono h
+    by_cases hi : α.toFun i = 0
+    · simp [hi]
+    · have hj : α.toFun j ≠ 0 := by
+        intro hj; erw [hj] at hα; exact hi (le_antisymm hα (Fin.zero_le _))
+      simp [hi, hj, Fin.succ_le_succ_iff, h]
+
+theorem psi_nat {m n : Nat} (θ : SimplexHom m n) (α : SimplexHom n 1) :
+    SimplexHom.comp (plusHom θ) (psiHom (SimplexHom.comp α θ)) = SimplexHom.comp (psiHom α) θ := by
+  apply hom_ext'
+  intro i
+  show (plusHom θ).toFun (if α.toFun (θ.toFun i) = 0 then 0 else i.succ) =
+    (if α.toFun (θ.toFun i) = 0 then 0 else (θ.toFun i).succ)
+  split_ifs <;> rfl
+
+def barPoint (f : A.Hom A0 B0) : BarSimplex A A0 B0 0 where
+  objs := fun _ => A0
+  head := A.id A0
+  step := fun i => i.elim0
+  tail := f
+
+theorem total_barMap {m n : Nat} (θ : SimplexHom m n) (x : BarSimplex A A0 B0 n) :
+    barTotalComp (barMap θ x) = barTotalComp x := by
+  unfold barTotalComp
+  erw [seg_barMap]
+  have p1 : (θ.toFun ⟨m, Nat.lt_succ_self m⟩).val ≤ (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)).val :=
+    Nat.le_of_lt_succ (θ.toFun _).isLt
+  have p2 : (θ.toFun ⟨0, Nat.zero_lt_succ m⟩).val ≤ (θ.toFun ⟨m, Nat.lt_succ_self m⟩).val :=
+    θ.mono (Nat.zero_le _)
+  have p3 : (⟨0, Nat.zero_lt_succ n⟩ : Fin (n + 1)).val ≤ (θ.toFun ⟨0, Nat.zero_lt_succ m⟩).val :=
+    Nat.zero_le _
+  have p4 : (⟨0, Nat.zero_lt_succ n⟩ : Fin (n + 1)).val ≤ (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)).val :=
+    Nat.zero_le _
+  show A.comp (A.comp x.tail (barSeg x (θ.toFun ⟨m, Nat.lt_succ_self m⟩) ⟨n, Nat.lt_succ_self n⟩ p1))
+    (A.comp (barSeg x (θ.toFun ⟨0, Nat.zero_lt_succ m⟩) (θ.toFun ⟨m, Nat.lt_succ_self m⟩) p2)
+      (A.comp (barSeg x ⟨0, Nat.zero_lt_succ n⟩ (θ.toFun ⟨0, Nat.zero_lt_succ m⟩) p3) x.head)) =
+    A.comp x.tail (A.comp (barSeg x ⟨0, Nat.zero_lt_succ n⟩ ⟨n, Nat.lt_succ_self n⟩ p4) x.head)
+  erw [A.comp_assoc, ← A.comp_assoc x.tail, ← seg_trans, ← A.comp_assoc x.tail,
+    A.comp_assoc (barSeg x _ _ _), ← seg_trans]
+  exact le_trans p2 p1
+
+theorem total_point (f : A.Hom A0 B0) : barTotalComp (barPoint f) = f := by
+  unfold barTotalComp
+  show A.comp f (A.comp (barSeg (barPoint f) 0 0 (le_refl _)) (A.id A0)) = f
+  erw [seg_self, A.comp_id]; exact A.comp_id f
+
+theorem const_ext {n : Nat} (x : BarSimplex A A0 B0 n) :
+    barMap (SimplexHom.const 0 (n + 1) 0) (barExt x) = barPoint (barTotalComp x) := by
+  refine bar_ext _ _ rfl ?_ ?_ ?_
+  · apply heq_of_eq
+    show A.comp (barSeg (barExt x) 0 0 (le_refl _)) (A.id A0) = A.id A0
+    erw [seg_self, A.comp_id]; rfl
+  · intro i; exact i.elim0
+  · apply heq_of_eq
+    show A.comp x.tail (barSeg (barExt x) 0 (Fin.last n).succ (Nat.zero_le _)) = _
+    erw [seg_ext_zero]; rfl
+
+def succHom' (n : Nat) : SimplexHom n (n + 1) where
+  toFun := fun i => i.succ
+  mono := fun h => Fin.succ_le_succ_iff.mpr h
+
+theorem succ_ext {n : Nat} (x : BarSimplex A A0 B0 n) :
+    barMap (succHom' n) (barExt x) = x := by
+  refine bar_ext _ _ rfl ?_ ?_ ?_
+  · apply heq_of_eq
+    show A.comp (barSeg (barExt x) 0 (0 : Fin (n+1)).succ (Nat.zero_le _)) (A.id A0) = x.head
+    erw [seg_ext_zero, seg_self, A.id_comp, A.comp_id]
+  · intro i
+    apply heq_of_eq
+    show barSeg (barExt x) i.castSucc.succ i.succ.succ (by simp) = x.step i
+    erw [seg_ext_succ x i.castSucc i.succ (by simp)]
+    have := seg_succ x i.castSucc i.castSucc (le_refl _) i.isLt (by simp)
+    erw [this, seg_self, A.comp_id]
+    rfl
+  · apply heq_of_eq
+    show A.comp x.tail (barSeg (barExt x) (Fin.last n).succ (Fin.last n).succ (le_refl _)) = x.tail
+    erw [seg_self, A.comp_id]
+
+theorem psi_zero (n : Nat) : psiHom (SimplexHom.const n 1 ⟨0, by decide⟩) =
+    SimplexHom.comp (SimplexHom.const 0 (n + 1) 0) (SimplexHom.const n 0 0) := by
+  apply hom_ext'; intro i; rfl
+
+theorem psi_one (n : Nat) : psiHom (SimplexHom.const n 1 ⟨1, by decide⟩) = succHom' n := by
+  apply hom_ext'; intro i
+  show (if (⟨1, by decide⟩ : Fin 2) = 0 then 0 else i.succ) = i.succ
+  erw [if_neg (by decide)]
+
+variable (A A0 B0) in
+def barDR : SimplicialDeformationRetract (barSSet A A0 B0) (ConstSSet (A.Hom A0 B0)) where
+  retract := { app := fun _ x => barTotalComp x, nat := fun θ x => total_barMap θ x }
+  sectionMap := { app := fun n f => barMap (SimplexHom.const n 0 0) (barPoint f),
+                  nat := fun {m n} θ f => by
+                    show _ = barMap θ (barMap _ _)
+                    erw [← barMap_comp']; rfl }
+  retract_section := fun n f => by
+    show barTotalComp (barMap _ _) = f
+    erw [total_barMap, total_point]
+  homotopy :=
+    { H := { app := fun _ p => barMap (psiHom p.2.down) (barExt p.1)
+             nat := fun {m n} θ p => by
+               show barMap (psiHom (SimplexHom.comp p.2.down θ)) (barExt (barMap θ p.1)) =
+                 barMap θ (barMap (psiHom p.2.down) (barExt p.1))
+               erw [ext_barMap, ← barMap_comp', ← barMap_comp', psi_nat] }
+      at_zero := fun n x => by
+        show barMap (psiHom _) (barExt x) = barMap _ (barPoint (barTotalComp x))
+        erw [psi_zero, barMap_comp', const_ext]
+      at_one := fun n x => by
+        show barMap (psiHom _) (barExt x) = x
+        erw [psi_one, succ_ext] }
+
+end ext
+section simp
+variable {A : SimplicialCat.{w}} {A0 B0 : A.Obj}
+
+theorem seg_vmap {n l k : Nat} (φ : SimplexHom l k) (x : BarSimplex (A.levelCat k) A0 B0 n)
+    (a b : Fin (n + 1)) (h : a.val ≤ b.val) :
+    (A.Hom (x.objs a) (x.objs b)).map φ (barSeg x a b h) = barSeg (simpBarVMap φ x) a b h := by
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le h
   induction d generalizing b with
   | zero =>
-    have hba : b = a := Fin.ext (by omega)
-    subst hba
-    exact (barSeg_self (A := A.levelCat l) (simpBarVMap φ s) b).trans
-      ((A.id_nat φ).symm.trans
-        (congrArg ((A.Hom (s.objs b) (s.objs b)).map φ) (barSeg_self (A := A.levelCat k) s b)).symm)
+    have : b = a := Fin.ext (by omega)
+    subst this
+    erw [seg_self, seg_self]
+    exact A.id_nat φ
   | succ d ih =>
     obtain ⟨bv, hbv⟩ := b
-    obtain ⟨c, rfl⟩ : ∃ c, bv = c + 1 := ⟨bv - 1, by simp at hd; omega⟩
     simp only at hd
-    have hcn : c < n := by omega
-    have e1 := ih ⟨c, by omega⟩ (by simp; omega) (by simp; omega)
-    have e2 := barSeg_snoc (A := A.levelCat l) (simpBarVMap φ s) a c hcn (by omega)
-    have e3 := barSeg_snoc (A := A.levelCat k) s a c hcn (by omega)
-    refine e2.trans ?_
-    refine Eq.trans (congrArg (fun t => A.comp l ((A.Hom _ _).map φ (s.step ⟨c, hcn⟩)) t) e1) ?_
-    exact (A.comp_nat φ _ _).symm.trans (congrArg ((A.Hom _ _).map φ) e3.symm)
+    obtain rfl : bv = (a.val + d) + 1 := by omega
+    have hlt : a.val + d < n := by omega
+    have h1 := seg_succ x a ⟨a.val + d, by omega⟩ (by simp) hlt h
+    have h2 := seg_succ (simpBarVMap φ x) a ⟨a.val + d, by omega⟩ (by simp) hlt h
+    erw [h1, h2, ← ih ⟨a.val + d, by omega⟩ (by simp) rfl]
+    exact A.comp_nat φ _ _
 
-theorem barMap_vmap {A : SimplicialCat.{u}} {A0 B0 : A.Obj} {n k l m : Nat} (θ : SimplexHom m n)
-    (φ : SimplexHom l k) (s : BarSimplex (A.levelCat k) A0 B0 n) :
-    barMap θ (simpBarVMap φ s) = simpBarVMap φ (barMap θ s) := by
-  refine BS_ext rfl (heq_of_eq ?_) (fun _ => heq_of_eq ?_) (heq_of_eq ?_)
-  · exact (congrArg (fun t => A.comp l t ((A.Hom _ _).map φ s.head)) (barSeg_vmap φ s _ _ _)).trans
-      (A.comp_nat φ _ _).symm
-  · exact barSeg_vmap φ s _ _ (θ.mono (Nat.le_succ _))
-  · exact (congrArg (fun t => A.comp l ((A.Hom _ _).map φ s.tail) t) (barSeg_vmap φ s _ _ _)).trans
-      (A.comp_nat φ _ _).symm
+theorem vmap_id' {n k : Nat} (x : BarSimplex (A.levelCat k) A0 B0 n) :
+    simpBarVMap (SimplexHom.id k) x = x := by
+  refine bar_ext _ _ rfl ?_ ?_ ?_
+  · exact heq_of_eq ((A.Hom _ _).map_id _)
+  · intro i; exact heq_of_eq ((A.Hom _ _).map_id _)
+  · exact heq_of_eq ((A.Hom _ _).map_id _)
 
-theorem total_vmap {A : SimplicialCat.{u}} {A0 B0 : A.Obj} {n k l : Nat} (φ : SimplexHom l k)
-    (s : BarSimplex (A.levelCat k) A0 B0 n) :
-    barTotalComp (simpBarVMap φ s) = (A.Hom A0 B0).map φ (barTotalComp s) :=
-  (congrArg (fun t => A.comp l ((A.Hom _ _).map φ s.tail) (A.comp l t ((A.Hom _ _).map φ s.head)))
-      (barSeg_vmap φ s _ _ _)).trans
-    ((congrArg (A.comp l ((A.Hom _ _).map φ s.tail)) (A.comp_nat φ _ _).symm).trans
-      (A.comp_nat φ _ _).symm)
+theorem vmap_comp' {n j l k : Nat} (g : SimplexHom l k) (f : SimplexHom j l)
+    (x : BarSimplex (A.levelCat k) A0 B0 n) :
+    simpBarVMap (SimplexHom.comp g f) x = simpBarVMap f (simpBarVMap g x) := by
+  refine bar_ext _ _ rfl ?_ ?_ ?_
+  · exact heq_of_eq ((A.Hom _ _).map_comp _ _ _)
+  · intro i; exact heq_of_eq ((A.Hom _ _).map_comp _ _ _)
+  · exact heq_of_eq ((A.Hom _ _).map_comp _ _ _)
 
-def simpBar (A : SimplicialCat.{u}) (A0 B0 : A.Obj) : BisimplicialSet.{u} where
+theorem hv' {m n l k : Nat} (θ : SimplexHom m n) (φ : SimplexHom l k)
+    (x : BarSimplex (A.levelCat k) A0 B0 n) :
+    barMap θ (simpBarVMap φ x) = simpBarVMap φ (barMap θ x) := by
+  refine bar_ext _ _ rfl ?_ ?_ ?_
+  · apply heq_of_eq
+    show A.comp l (barSeg (simpBarVMap φ x) _ _ _) ((A.Hom _ _).map φ x.head) =
+      (A.Hom _ _).map φ (A.comp k (barSeg x _ _ _) x.head)
+    erw [A.comp_nat, seg_vmap]; rfl
+  · intro i
+    apply heq_of_eq
+    exact (seg_vmap φ x _ _ (θ.mono (Nat.le_succ i.val))).symm
+  · apply heq_of_eq
+    show A.comp l ((A.Hom _ _).map φ x.tail) (barSeg (simpBarVMap φ x) _ _ _) =
+      (A.Hom _ _).map φ (A.comp k x.tail (barSeg x _ _ _))
+    erw [A.comp_nat, seg_vmap]; rfl
+
+theorem ext_vmap {n l k : Nat} (φ : SimplexHom l k) (x : BarSimplex (A.levelCat k) A0 B0 n) :
+    barExt (simpBarVMap φ x) = simpBarVMap φ (barExt x) := by
+  refine bar_ext _ _ rfl ?_ ?_ ?_
+  · exact heq_of_eq (A.id_nat φ).symm
+  · intro i
+    induction i using Fin.cases with
+    | zero => rfl
+    | succ i => rfl
+  · rfl
+
+theorem point_vmap {l k : Nat} (φ : SimplexHom l k) (f : (A.Hom A0 B0).obj k) :
+    simpBarVMap φ (barPoint (A := A.levelCat k) f) = barPoint (A := A.levelCat l) ((A.Hom A0 B0).map φ f) := by
+  refine bar_ext _ _ rfl ?_ ?_ ?_
+  · exact heq_of_eq (A.id_nat φ)
+  · intro i; exact i.elim0
+  · rfl
+
+theorem total_vmap {n l k : Nat} (φ : SimplexHom l k) (x : BarSimplex (A.levelCat k) A0 B0 n) :
+    barTotalComp (simpBarVMap φ x) = (A.Hom A0 B0).map φ (barTotalComp x) := by
+  unfold barTotalComp
+  show A.comp l ((A.Hom _ _).map φ x.tail)
+    (A.comp l (barSeg (simpBarVMap φ x) _ _ _) ((A.Hom _ _).map φ x.head)) =
+    (A.Hom A0 B0).map φ (A.comp k x.tail (A.comp k (barSeg x _ _ _) x.head))
+  erw [A.comp_nat, A.comp_nat, seg_vmap]; rfl
+
+variable (A A0 B0) in
+def barBi : BisimplicialSet.{w} where
   obj := fun n k => BarSimplex (A.levelCat k) A0 B0 n
   hmap := fun θ x => barMap θ x
   vmap := fun φ x => simpBarVMap φ x
-  hmap_id := fun x => barMap_id x
-  hmap_comp := fun g f x => barMap_comp g f x
-  vmap_id := fun _ =>
-    BS_ext rfl (heq_of_eq ((A.Hom _ _).map_id _)) (fun _ => heq_of_eq ((A.Hom _ _).map_id _))
-      (heq_of_eq ((A.Hom _ _).map_id _))
-  vmap_comp := fun g f _ =>
-    BS_ext rfl (heq_of_eq ((A.Hom _ _).map_comp g f _)) (fun _ => heq_of_eq ((A.Hom _ _).map_comp g f _))
-      (heq_of_eq ((A.Hom _ _).map_comp g f _))
-  hv_comm := fun θ φ x => barMap_vmap θ φ x
+  hmap_id := fun x => barMap_id' x
+  hmap_comp := fun g f x => barMap_comp' g f x
+  vmap_id := fun x => vmap_id' x
+  vmap_comp := fun g f x => vmap_comp' g f x
+  hv_comm := fun θ φ x => hv' θ φ x
 
-/-- The extra degeneracy: prepend the object `A0` with the identity. -/
-def barExt {n : Nat} (x : BarSimplex A A0 B0 n) : BarSimplex A A0 B0 (n + 1) where
-  objs := Fin.cons A0 x.objs
-  head := A.id A0
-  step := fun i =>
-    Fin.cases (motive := fun i : Fin (n + 1) =>
-      A.Hom ((Fin.cons A0 x.objs : Fin (n + 2) → A.Obj) i.castSucc)
-        ((Fin.cons A0 x.objs : Fin (n + 2) → A.Obj) i.succ)) x.head (fun j => x.step j) i
-  tail := x.tail
-
-theorem barExt_step_succ {n : Nat} (x : BarSimplex A A0 B0 n) (j : Fin n) :
-    (barExt x).step j.succ = x.step j := rfl
-
-theorem barExt_step_zero {n : Nat} (x : BarSimplex A A0 B0 n) :
-    (barExt x).step 0 = x.head := rfl
-
-def deltaS (n : Nat) : SimplexHom n (n + 1) where
-  toFun := Fin.succ
-  mono := fun h => Fin.succ_le_succ_iff.mpr h
-
-theorem barMap_delta {n : Nat} (x : BarSimplex A A0 B0 n) : barMap (deltaS n) (barExt x) = x := by
-  refine BS_ext rfl (heq_of_eq ?_) (fun i => heq_of_eq ?_) (heq_of_eq ?_)
-  · exact (congrArg (fun t => A.comp t (A.id A0)) (barSeg_step (barExt x) 0)).trans (A.comp_id _)
-  · exact barSeg_step (barExt x) i.succ
-  · exact (congrArg (fun t => A.comp x.tail t) (barSeg_self (barExt x) _)).trans (A.comp_id _)
-
-theorem barSeg_ext_succ {n : Nat} (x : BarSimplex A A0 B0 n) (a b : Fin (n + 1)) (hab : a.val ≤ b.val)
-    (hab' : a.succ.val ≤ b.succ.val) :
-    barSeg (barExt x) a.succ b.succ hab' = barSeg x a b hab := by
-  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hab
-  induction d generalizing b with
-  | zero =>
-    have hba : b = a := Fin.ext (by omega)
-    subst hba
-    exact (barSeg_self (barExt x) _).trans (barSeg_self x _).symm
-  | succ d ih =>
-    obtain ⟨bv, hbv⟩ := b
-    obtain ⟨c, rfl⟩ : ∃ c, bv = c + 1 := ⟨bv - 1, by simp at hd; omega⟩
-    simp only at hd
-    have hcn : c < n := by omega
-    have e1 := ih ⟨c, by omega⟩ (by simp; omega) (by simp; omega) (by simp; omega)
-    have e2 := barSeg_snoc (barExt x) a.succ (c + 1) (by omega) (by simp; omega)
-    have e3 := barSeg_snoc x a c hcn (by omega)
-    exact e2.trans ((congrArg (fun t => A.comp (x.step ⟨c, hcn⟩) t) e1).trans e3.symm)
-
-theorem barSeg_ext_zero {n : Nat} (x : BarSimplex A A0 B0 n) (b : Fin (n + 1)) :
-    barSeg (barExt x) 0 b.succ (Nat.zero_le _) = A.comp (barSeg x 0 b (Nat.zero_le _)) x.head := by
-  have e1 := barSeg_comp (barExt x) (0 : Fin (n + 2)) (1 : Fin (n + 2)) b.succ (Nat.zero_le _)
-    (by simp)
-  have e2 := barSeg_ext_succ x 0 b (Nat.zero_le _) (by simp)
-  have e3 := barSeg_step (barExt x) (0 : Fin (n + 1))
-  exact e1.trans (congrArg₂ (fun p q => A.comp p q) e2 e3)
-
-def barSec (A : SmallCat.{u}) (A0 B0 : A.Obj) (n : Nat) (f : A.Hom A0 B0) : BarSimplex A A0 B0 n where
-  objs := fun _ => A0
-  head := A.id A0
-  step := fun _ => A.id A0
-  tail := f
-
-theorem simplexHom_ext {m n : Nat} {f g : SimplexHom m n} (h : ∀ i, f.toFun i = g.toFun i) : f = g := by
-  cases f
-  cases g
-  congr
-  funext i
-  exact h i
-
-def rho {n : Nat} (σ : SimplexHom n 1) : SimplexHom n (n + 1) where
-  toFun := fun i =>
-    if σ.toFun i = ⟨0, by decide⟩ then (⟨0, Nat.zero_lt_succ _⟩ : Fin (n + 2)) else i.succ
-  mono := by
-    intro i j h
-    have hs : (σ.toFun i).val ≤ (σ.toFun j).val := σ.mono h
-    by_cases h0 : σ.toFun i = ⟨0, by decide⟩
-    · simp only [h0, if_true]
-      exact Nat.zero_le _
-    · have h1 : ¬ σ.toFun j = ⟨0, by decide⟩ := by
-        intro hj
-        apply h0
-        have hj' : (σ.toFun j).val = 0 := congrArg Fin.val hj
-        exact Fin.ext (by simp only; omega)
-      simp only [h0, h1, if_false]
-      exact Fin.succ_le_succ_iff.mpr h
-
-def thetaPlus {m n : Nat} (θ : SimplexHom m n) : SimplexHom (m + 1) (n + 1) where
-  toFun := fun i =>
-    Fin.cases (motive := fun _ => Fin (n + 2)) ⟨0, Nat.zero_lt_succ _⟩ (fun j => (θ.toFun j).succ) i
-  mono := by
-    intro i j h
-    obtain ⟨iv, hi⟩ := i
-    obtain ⟨jv, hj⟩ := j
-    cases iv with
-    | zero => exact Nat.zero_le _
-    | succ iv' =>
-      cases jv with
-      | zero => exact absurd h (by simp)
-      | succ jv' =>
-        exact Fin.succ_le_succ_iff.mpr (θ.mono (by simpa [Fin.le_def] using h))
-
-theorem barExt_barMap {m n : Nat} (θ : SimplexHom m n) (x : BarSimplex A A0 B0 n) :
-    barExt (barMap θ x) = barMap (thetaPlus θ) (barExt x) := by
-  refine BS_ext ?_ ?_ ?_ ?_
-  · funext i
-    obtain ⟨iv, hi⟩ := i
-    cases iv <;> rfl
-  · exact heq_of_eq ((congrArg (fun t => A.comp t (A.id A0)) (barSeg_self (barExt x) _)).trans
-      (A.id_comp _)).symm
-  · intro i
-    induction i using Fin.cases with
-    | zero => exact heq_of_eq (barSeg_ext_zero x (θ.toFun ⟨0, Nat.zero_lt_succ m⟩)).symm
-    | succ j => exact heq_of_eq (barSeg_ext_succ x _ _ (θ.mono (Nat.le_succ _))
-        (Nat.succ_le_succ (θ.mono (Nat.le_succ _)))).symm
-  · exact heq_of_eq (congrArg (fun t => A.comp x.tail t) (barSeg_ext_succ x (θ.toFun ⟨m, Nat.lt_succ_self m⟩)
-      ⟨n, Nat.lt_succ_self n⟩ (Nat.le_of_lt_succ (Fin.isLt _))
-      (Nat.succ_le_succ (Nat.le_of_lt_succ (Fin.isLt _))))).symm
-
-theorem rho_nat {m n : Nat} (σ : SimplexHom n 1) (θ : SimplexHom m n) :
-    SimplexHom.comp (rho σ) θ = SimplexHom.comp (thetaPlus θ) (rho (SimplexHom.comp σ θ)) := by
-  apply simplexHom_ext
-  intro i
-  by_cases h : σ.toFun (θ.toFun i) = ⟨0, by decide⟩
-  · show (if σ.toFun (θ.toFun i) = ⟨0, by decide⟩ then (⟨0, Nat.zero_lt_succ _⟩ : Fin (n + 2))
-        else (θ.toFun i).succ) =
-      (thetaPlus θ).toFun (if σ.toFun (θ.toFun i) = ⟨0, by decide⟩ then
-        (⟨0, Nat.zero_lt_succ _⟩ : Fin (m + 2)) else i.succ)
-    rw [if_pos h, if_pos h]
-    rfl
-  · show (if σ.toFun (θ.toFun i) = ⟨0, by decide⟩ then (⟨0, Nat.zero_lt_succ _⟩ : Fin (n + 2))
-        else (θ.toFun i).succ) =
-      (thetaPlus θ).toFun (if σ.toFun (θ.toFun i) = ⟨0, by decide⟩ then
-        (⟨0, Nat.zero_lt_succ _⟩ : Fin (m + 2)) else i.succ)
-    rw [if_neg h, if_neg h]
-    rfl
-
-theorem rho_const0 (n : Nat) :
-    rho (SimplexHom.const n 1 ⟨0, by decide⟩) = SimplexHom.const n (n + 1) ⟨0, Nat.zero_lt_succ _⟩ := by
-  apply simplexHom_ext
-  intro i
-  show (if (SimplexHom.const n 1 ⟨0, by decide⟩).toFun i = (⟨0, by decide⟩ : Fin 2) then
-    (⟨0, Nat.zero_lt_succ _⟩ : Fin (n + 2)) else i.succ) = _
-  exact if_pos rfl
-
-theorem rho_const1 (n : Nat) : rho (SimplexHom.const n 1 ⟨1, by decide⟩) = deltaS n := by
-  apply simplexHom_ext
-  intro i
-  show (if (SimplexHom.const n 1 ⟨1, by decide⟩).toFun i = (⟨0, by decide⟩ : Fin 2) then
-    (⟨0, Nat.zero_lt_succ _⟩ : Fin (n + 2)) else i.succ) = _
-  exact if_neg (fun h => Nat.one_ne_zero (congrArg Fin.val h))
-
-theorem barMap_const0 {n : Nat} (x : BarSimplex A A0 B0 n) :
-    barMap (SimplexHom.const n (n + 1) ⟨0, Nat.zero_lt_succ _⟩) (barExt x) =
-      barSec A A0 B0 n (barTotalComp x) := by
-  refine BS_ext rfl (heq_of_eq ?_) (fun i => heq_of_eq ?_) (heq_of_eq ?_)
-  · exact (congrArg (fun t => A.comp t (A.id A0)) (barSeg_self (barExt x) _)).trans (A.id_comp _)
-  · exact barSeg_self (barExt x) ⟨0, Nat.zero_lt_succ _⟩
-  · exact congrArg (fun t => A.comp x.tail t) (barSeg_ext_zero x ⟨n, Nat.lt_succ_self n⟩)
-
-theorem barSeg_sec {n : Nat} (f : A.Hom A0 B0) (a b : Fin (n + 1)) (hab : a.val ≤ b.val) :
-    barSeg (barSec A A0 B0 n f) a b hab = A.id A0 := by
-  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hab
-  induction d generalizing b with
-  | zero =>
-    have hba : b = a := Fin.ext (by omega)
-    subst hba
-    exact barSeg_self _ _
-  | succ d ih =>
-    obtain ⟨bv, hbv⟩ := b
-    obtain ⟨c, rfl⟩ : ∃ c, bv = c + 1 := ⟨bv - 1, by simp at hd; omega⟩
-    simp only at hd
-    have hcn : c < n := by omega
-    have e1 := ih ⟨c, by omega⟩ (by simp; omega) (by simp; omega)
-    have e2 := barSeg_snoc (barSec A A0 B0 n f) a c hcn (by omega)
-    exact e2.trans ((congrArg (fun t => A.comp (A.id A0) t) e1).trans (A.id_comp _))
-
-theorem barMap_sec {m n : Nat} (θ : SimplexHom m n) (f : A.Hom A0 B0) :
-    barMap θ (barSec A A0 B0 n f) = barSec A A0 B0 m f := by
-  refine BS_ext rfl (heq_of_eq ?_) (fun i => heq_of_eq ?_) (heq_of_eq ?_)
-  · exact (congrArg (fun t => A.comp t (A.id A0)) (barSeg_sec f _ _ _)).trans (A.id_comp _)
-  · exact barSeg_sec f _ _ (θ.mono (Nat.le_succ _))
-  · exact (congrArg (fun t => A.comp f t) (barSeg_sec f _ _ _)).trans (A.comp_id _)
-
-theorem total_sec {n : Nat} (f : A.Hom A0 B0) : barTotalComp (barSec A A0 B0 n f) = f := by
-  unfold barTotalComp
-  exact (congrArg (fun t => A.comp f (A.comp t (A.id A0))) (barSeg_sec f _ _ _)).trans
-    ((congrArg (A.comp f) (A.id_comp _)).trans (A.comp_id _))
-
-theorem homotopy_nat {m n : Nat} (θ : SimplexHom m n) (σ : SimplexHom n 1) (x : BarSimplex A A0 B0 n) :
-    barMap (rho (SimplexHom.comp σ θ)) (barExt (barMap θ x)) =
-      barMap θ (barMap (rho σ) (barExt x)) := by
-  rw [barExt_barMap, ← barMap_comp, ← barMap_comp, rho_nat]
-
-def barDR (A : SmallCat.{u}) (A0 B0 : A.Obj) :
-    SimplicialDeformationRetract (barSSet A A0 B0) (ConstSSet (A.Hom A0 B0)) where
-  retract :=
-    { app := fun _ x => barTotalComp x
-      nat := fun θ x => total_barMap θ x }
-  sectionMap :=
-    { app := fun n f => barSec A A0 B0 n f
-      nat := fun θ f => (barMap_sec θ f).symm }
-  retract_section := fun _ f => total_sec f
+variable (A A0 B0) in
+def biDR : SimplicialDeformationRetract (barBi A A0 B0).diag (A.Hom A0 B0) where
+  retract := { app := fun _ x => barTotalComp x,
+               nat := fun θ x => by
+                 show barTotalComp (simpBarVMap θ (barMap θ x)) = _
+                 erw [total_vmap, total_barMap] }
+  sectionMap := { app := fun n f => barMap (SimplexHom.const n 0 0) (barPoint (A := A.levelCat n) (A0 := A0) (B0 := B0) f),
+                  nat := fun {m n} θ f => by
+                    show _ = simpBarVMap θ (barMap θ (barMap _ _))
+                    erw [← barMap_comp', ← hv', point_vmap]; rfl }
+  retract_section := fun n f => by
+    exact (total_barMap _ _).trans (total_point (A := A.levelCat n) (A0 := A0) (B0 := B0) f)
   homotopy :=
-    { H :=
-        { app := fun _ p => barMap (rho p.2.down) (barExt p.1)
-          nat := fun {m n} θ p => by
-            obtain ⟨x, σ⟩ := p
-            exact homotopy_nat θ σ.down x }
+    { H := { app := fun _ p => barMap (psiHom p.2.down) (barExt p.1)
+             nat := fun {m n} θ p => by
+               show barMap (psiHom (SimplexHom.comp p.2.down θ))
+                   (barExt (simpBarVMap θ (barMap θ p.1))) =
+                 simpBarVMap θ (barMap θ (barMap (psiHom p.2.down) (barExt p.1)))
+               erw [ext_vmap, hv', ext_barMap, ← barMap_comp', ← barMap_comp', psi_nat] }
       at_zero := fun n x => by
-        show barMap (rho (SimplexHom.const n 1 ⟨0, by decide⟩)) (barExt x) =
-          barSec A A0 B0 n (barTotalComp x)
-        rw [rho_const0]
-        exact barMap_const0 x
+        show barMap (psiHom _) (barExt x) = barMap _ (barPoint (barTotalComp x))
+        erw [psi_zero, barMap_comp', const_ext]
       at_one := fun n x => by
-        show barMap (rho (SimplexHom.const n 1 ⟨1, by decide⟩)) (barExt x) = x
-        rw [rho_const1]
-        exact barMap_delta x }
+        show barMap (psiHom _) (barExt x) = x
+        erw [psi_one, succ_ext] }
 
-theorem barExt_vmap {A : SimplicialCat.{u}} {A0 B0 : A.Obj} {n k l : Nat} (φ : SimplexHom l k)
-    (x : BarSimplex (A.levelCat k) A0 B0 n) :
-    barExt (simpBarVMap φ x) = simpBarVMap φ (barExt x) := by
-  refine BS_ext rfl (heq_of_eq (A.id_nat φ).symm) ?_ (heq_of_eq rfl)
-  intro i
-  induction i using Fin.cases with
-  | zero => exact heq_of_eq rfl
-  | succ j => exact heq_of_eq rfl
+end simp
+def boolX : BarSimplex BoolCat false true 0 :=
+  { objs := fun _ => false, head := ⟨Or.inl rfl⟩, step := fun i => i.elim0, tail := ⟨Or.inl rfl⟩ }
+def boolY : BarSimplex BoolCat false true 0 :=
+  { objs := fun _ => true, head := ⟨Or.inr rfl⟩, step := fun i => i.elim0, tail := ⟨Or.inr rfl⟩ }
 
-theorem vmap_sec {A : SimplicialCat.{u}} {A0 B0 : A.Obj} {n k l : Nat} (φ : SimplexHom l k)
-    (f : (A.Hom A0 B0).obj k) :
-    simpBarVMap φ (barSec (A.levelCat k) A0 B0 n f) =
-      barSec (A.levelCat l) A0 B0 n ((A.Hom A0 B0).map φ f) :=
-  BS_ext rfl (heq_of_eq (A.id_nat φ)) (fun _ => heq_of_eq (A.id_nat φ)) (heq_of_eq rfl)
-
-def simpDR (A : SimplicialCat.{u}) (A0 B0 : A.Obj) :
-    SimplicialDeformationRetract (simpBar A A0 B0).diag (A.Hom A0 B0) where
-  retract :=
-    { app := fun _ x => barTotalComp x
-      nat := fun θ x => (total_vmap θ (barMap θ x)).trans (congrArg _ (total_barMap θ x)) }
-  sectionMap :=
-    { app := fun k f => barSec (A.levelCat k) A0 B0 k f
-      nat := fun θ f =>
-        (vmap_sec θ f).symm.trans (congrArg (simpBarVMap θ) (barMap_sec θ f)).symm }
-  retract_section := fun k f => total_sec (A := A.levelCat k) f
-  homotopy :=
-    { H :=
-        { app := fun _ p => barMap (rho p.2.down) (barExt p.1)
-          nat := fun {m n} θ p => by
-            obtain ⟨x, σ⟩ := p
-            show barMap (rho (SimplexHom.comp σ.down θ)) (barExt (simpBarVMap θ (barMap θ x))) =
-              simpBarVMap θ (barMap θ (barMap (rho σ.down) (barExt x)))
-            rw [barExt_vmap, barMap_vmap]
-            exact congrArg (simpBarVMap θ) (homotopy_nat (A := A.levelCat n) θ σ.down x) }
-      at_zero := fun n x => by
-        show barMap (rho (SimplexHom.const n 1 ⟨0, by decide⟩)) (barExt x) =
-          barSec (A.levelCat n) A0 B0 n (barTotalComp x)
-        rw [rho_const0]
-        exact barMap_const0 x
-      at_one := fun n x => by
-        show barMap (rho (SimplexHom.const n 1 ⟨1, by decide⟩)) (barExt x) = x
-        rw [rho_const1]
-        exact barMap_delta x }
-
-theorem sh_zero_ext (f g : SimplexHom 0 1) (h : f.toFun ⟨0, Nat.zero_lt_succ 0⟩ = g.toFun ⟨0, Nat.zero_lt_succ 0⟩) :
-    f = g := by
-  apply simplexHom_ext
-  intro i
-  have hi : i = ⟨0, Nat.zero_lt_succ 0⟩ := Fin.ext (by have := i.isLt; omega)
-  subst hi
-  exact h
-
-def zA : BarSimplex (ArrowSimpCat.levelCat 0) false true 0 :=
-  BarSimplex.mk (fun _ => false) PUnit.unit (fun i => Fin.elim0 i)
-    (SimplexHom.const 0 1 ⟨0, by decide⟩)
-
-def zB : BarSimplex (ArrowSimpCat.levelCat 0) false true 0 :=
-  BarSimplex.mk (fun _ => false) PUnit.unit (fun i => Fin.elim0 i)
-    (SimplexHom.const 0 1 ⟨1, by decide⟩)
-
-def zC : BarSimplex (ArrowSimpCat.levelCat 0) false true 0 :=
-  BarSimplex.mk (fun _ => true) (SimplexHom.const 0 1 ⟨0, by decide⟩) (fun i => Fin.elim0 i)
-    PUnit.unit
-
-theorem zA_ne_zB : zA ≠ zB := by
+theorem boolXY : boolX ≠ boolY := by
   intro h
-  have h4 := eq_of_heq (BarSimplex.mk.inj h).2.2.2
-  have h5 := congrArg (fun f : SimplexHom 0 1 => (f.toFun ⟨0, Nat.zero_lt_succ 0⟩).val) h4
-  exact absurd h5 (by decide)
+  have := congrArg (fun s => s.objs 0) h
+  simp [boolX, boolY] at this
 
-theorem zA_ne_zC : zA ≠ zC := by
+theorem part3 : (∃ (B : SSet.{0}) (e : ∀ n, B.obj n ≃ BarSimplex BoolCat false true n),
+      (∀ {m n} (θ : SimplexHom m n) (x : B.obj n), e m (B.map θ x) = barMap θ (e n x)) ∧
+      Nonempty (IsCoend (discreteVertical B) B) ∧
+      Nonempty (SimplicialDeformationRetract B (ConstSSet (BoolCat.Hom false true))) ∧
+      (∃ x y : B.obj 0, x ≠ y) ∧
+      IsEmpty (SSetIso B (ConstSSet (BoolCat.Hom false true)))) := by
+  refine ⟨barSSet BoolCat false true, fun n => Equiv.refl _, fun θ x => rfl,
+    ⟨coYonedaCoend _⟩, ⟨barDR _ _ _⟩, ⟨boolX, boolY, boolXY⟩, ⟨fun I => ?_⟩⟩
+  apply boolXY
+  have h1 := I.inv_hom 0 boolX
+  have h2 := I.inv_hom 0 boolY
+  have : I.hom.app 0 boolX = I.hom.app 0 boolY := by
+    cases I.hom.app 0 boolX; cases I.hom.app 0 boolY; rfl
+  erw [← h1, ← h2, this]
+
+def arrA : BarSimplex (ArrowSimpCat.levelCat 0) false true 0 :=
+  { objs := fun _ => false, head := PUnit.unit, step := fun i => i.elim0,
+    tail := (SimplexHom.const 0 1 0 : SimplexHom 0 1) }
+def arrB : BarSimplex (ArrowSimpCat.levelCat 0) false true 0 :=
+  { objs := fun _ => false, head := PUnit.unit, step := fun i => i.elim0,
+    tail := (SimplexHom.const 0 1 1 : SimplexHom 0 1) }
+def arrC : BarSimplex (ArrowSimpCat.levelCat 0) false true 0 :=
+  { objs := fun _ => true, head := (SimplexHom.const 0 1 0 : SimplexHom 0 1),
+    step := fun i => i.elim0, tail := PUnit.unit }
+
+theorem arrAB : arrA ≠ arrB := by
   intro h
-  have h1 := congrArg (fun s : BarSimplex (ArrowSimpCat.levelCat 0) false true 0 =>
-    s.objs ⟨0, Nat.zero_lt_succ 0⟩) h
-  exact Bool.false_ne_true h1
+  injection h with h1 h2 h3 h4
+  have h5 := congrArg (fun s : SimplexHom 0 1 => s.toFun 0) h4
+  simp [SimplexHom.const] at h5
 
-theorem zB_ne_zC : zB ≠ zC := by
+theorem arrAC : arrA ≠ arrC := by
   intro h
-  have h1 := congrArg (fun s : BarSimplex (ArrowSimpCat.levelCat 0) false true 0 =>
-    s.objs ⟨0, Nat.zero_lt_succ 0⟩) h
-  exact Bool.false_ne_true h1
+  have := congrArg (fun s => s.objs 0) h
+  simp [arrA, arrC] at this
 
-theorem arrow_not_iso :
-    IsEmpty (SSetIso (simpBar ArrowSimpCat false true).diag (ArrowSimpCat.Hom false true)) := by
-  refine ⟨fun iso => ?_⟩
-  have key : ∀ a b : BarSimplex (ArrowSimpCat.levelCat 0) false true 0,
-      (iso.hom.app 0 a).toFun ⟨0, Nat.zero_lt_succ 0⟩ = (iso.hom.app 0 b).toFun ⟨0, Nat.zero_lt_succ 0⟩ →
-        a = b := by
-    intro a b h
-    have h' := sh_zero_ext _ _ h
-    have ha := iso.inv_hom 0 a
-    have hb := iso.inv_hom 0 b
-    exact ha.symm.trans ((congrArg (iso.inv.app 0) h').trans hb)
-  have pig : ∀ a b c : Fin 2, a = b ∨ a = c ∨ b = c := by decide
-  rcases pig ((iso.hom.app 0 zA).toFun ⟨0, Nat.zero_lt_succ 0⟩)
-    ((iso.hom.app 0 zB).toFun ⟨0, Nat.zero_lt_succ 0⟩)
-    ((iso.hom.app 0 zC).toFun ⟨0, Nat.zero_lt_succ 0⟩) with h | h | h
-  · exact zA_ne_zB (key _ _ h)
-  · exact zA_ne_zC (key _ _ h)
-  · exact zB_ne_zC (key _ _ h)
+theorem arrBC : arrB ≠ arrC := by
+  intro h
+  have := congrArg (fun s => s.objs 0) h
+  simp [arrB, arrC] at this
 
-def xF : BarSimplex BoolCat false true 0 :=
-  BarSimplex.mk (fun _ => false) ⟨Or.inl rfl⟩ (fun i => Fin.elim0 i) ⟨Or.inl rfl⟩
+theorem fin2_pig (a b c : Fin 2) : a = b ∨ a = c ∨ b = c := by
+  fin_cases a <;> fin_cases b <;> fin_cases c <;> simp
 
-def xT : BarSimplex BoolCat false true 0 :=
-  BarSimplex.mk (fun _ => true) ⟨Or.inl rfl⟩ (fun i => Fin.elim0 i) ⟨Or.inr rfl⟩
-
-theorem bool_not_iso : IsEmpty (SSetIso (barSSet BoolCat false true) (ConstSSet (BoolCat.Hom false true))) := by
-  refine ⟨fun iso => ?_⟩
-  have hs : ∀ a b : BoolCat.Hom false true, a = b := by
-    intro a b
-    cases a
-    cases b
-    rfl
-  have h1 := hs (iso.hom.app 0 xF) (iso.hom.app 0 xT)
-  have h2 : xF = xT := (iso.inv_hom 0 xF).symm.trans ((congrArg (iso.inv.app 0) h1).trans (iso.inv_hom 0 xT))
-  have h3 := congrArg (fun s : BarSimplex BoolCat false true 0 => s.objs ⟨0, Nat.zero_lt_succ 0⟩) h2
-  exact Bool.false_ne_true h3
-
-theorem main_proof : type_of% @OMA.S_mo_254600.main := by
-  refine ⟨fun A A0 B0 => ⟨barSSet A A0 B0, fun n => Equiv.refl _, fun θ x => rfl,
-      ⟨isCoendDiscrete _⟩, barDR A A0 B0, fun n x => rfl⟩,
-    fun A A0 B0 => ⟨simpBar A A0 B0, fun n k => Equiv.refl _, fun θ x => rfl, fun φ x => rfl,
-      ⟨isCoendDiag _⟩, simpDR A A0 B0, fun k x => rfl⟩,
-    ⟨barSSet BoolCat false true, fun n => Equiv.refl _, fun θ x => rfl, ⟨isCoendDiscrete _⟩,
-      ⟨barDR BoolCat false true⟩, ⟨xF, xT, fun h => ?_⟩, bool_not_iso⟩,
-    ⟨simpBar ArrowSimpCat false true, fun n k => Equiv.refl _, fun θ x => rfl, fun φ x => rfl,
-      ⟨isCoendDiag _⟩, ⟨simpDR ArrowSimpCat false true⟩, ⟨?_, ?_⟩, arrow_not_iso⟩⟩
-  · have h3 := congrArg (fun s : BarSimplex BoolCat false true 0 => s.objs ⟨0, Nat.zero_lt_succ 0⟩) h
-    exact Bool.false_ne_true h3
+theorem part4 : (∃ (B : BisimplicialSet.{0}) (e : ∀ n k, B.obj n k ≃ BarSimplex (ArrowSimpCat.levelCat k) false true n),
+      (∀ {m n k} (θ : SimplexHom m n) (x : B.obj n k), e m k (B.hmap θ x) = barMap θ (e n k x)) ∧
+      (∀ {n l k} (φ : SimplexHom l k) (x : B.obj n k), e n l (B.vmap φ x) = simpBarVMap φ (e n k x)) ∧
+      Nonempty (IsCoend B B.diag) ∧
+      Nonempty (SimplicialDeformationRetract B.diag (ArrowSimpCat.Hom false true)) ∧
+      (SimplexHom.id 1 ≠ SimplexHom.const 1 1 ⟨0, by decide⟩ ∧
+       SimplexHom.id 1 ≠ SimplexHom.const 1 1 ⟨1, by decide⟩) ∧
+      IsEmpty (SSetIso B.diag (ArrowSimpCat.Hom false true))) := by
+  refine ⟨barBi ArrowSimpCat false true, fun n k => Equiv.refl _, fun θ x => rfl, fun φ x => rfl,
+    ⟨diagCoend _⟩, ⟨biDR _ _ _⟩, ⟨?_, ?_⟩, ⟨fun I => ?_⟩⟩
   · intro h
-    have h1 := congrArg (fun f : SimplexHom 1 1 => (f.toFun ⟨1, by decide⟩).val) h
-    exact absurd h1 (by decide)
+    have := congrArg (fun s : SimplexHom 1 1 => s.toFun 1) h
+    simp [SimplexHom.id, SimplexHom.const] at this
   · intro h
-    have h1 := congrArg (fun f : SimplexHom 1 1 => (f.toFun ⟨0, by decide⟩).val) h
-    exact absurd h1 (by decide)
+    have := congrArg (fun s : SimplexHom 1 1 => s.toFun 0) h
+    simp [SimplexHom.id, SimplexHom.const] at this
+  · have inj : ∀ x y : BarSimplex (ArrowSimpCat.levelCat 0) false true 0,
+        (I.hom.app 0 x : SimplexHom 0 1).toFun 0 = (I.hom.app 0 y : SimplexHom 0 1).toFun 0 →
+          x = y := by
+      intro x y hxy
+      have : I.hom.app 0 x = I.hom.app 0 y := by
+        apply hom_ext'
+        intro i
+        have : i = 0 := Fin.ext (by have := i.isLt; simp)
+        subst this; exact hxy
+      erw [← I.inv_hom 0 x, ← I.inv_hom 0 y, this]
+    rcases fin2_pig ((I.hom.app 0 arrA : SimplexHom 0 1).toFun 0)
+      ((I.hom.app 0 arrB : SimplexHom 0 1).toFun 0) ((I.hom.app 0 arrC : SimplexHom 0 1).toFun 0)
+      with h | h | h
+    · exact arrAB (inj _ _ h)
+    · exact arrAC (inj _ _ h)
+    · exact arrBC (inj _ _ h)
 
-
-end MO254600
+end OMA.S_mo_254600
 
 theorem OMA.solution : type_of% @OMA.S_mo_254600.main :=
-  MO254600.main_proof
+  ⟨fun A A0 B0 => ⟨OMA.S_mo_254600.barSSet A A0 B0, fun n => Equiv.refl _, fun θ x => rfl,
+      ⟨OMA.S_mo_254600.coYonedaCoend _⟩, OMA.S_mo_254600.barDR A A0 B0, fun n x => rfl⟩,
+   fun A A0 B0 => ⟨OMA.S_mo_254600.barBi A A0 B0, fun n k => Equiv.refl _, fun θ x => rfl,
+      fun φ x => rfl, ⟨OMA.S_mo_254600.diagCoend _⟩, OMA.S_mo_254600.biDR A A0 B0, fun k x => rfl⟩,
+   OMA.S_mo_254600.part3, OMA.S_mo_254600.part4⟩

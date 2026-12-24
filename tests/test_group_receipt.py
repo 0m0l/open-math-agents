@@ -8,11 +8,13 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 TOOLS = Path(__file__).resolve().parents[1] / 'tools'
 sys.path.insert(0, str(TOOLS))
 import group_receipt
+import credit_retries
 
 
 class GroupReceiptTest(unittest.TestCase):
@@ -56,6 +58,7 @@ class GroupReceiptTest(unittest.TestCase):
         self.script.write_text(functions.replace('/tmp/oma-last-group-push', '"$GITHUB_WORKSPACE/last-group-push"') + '''
 set -uo pipefail
 writer_transport() { "$@"; }
+proved_ahead() { :; }   # (nothing proved meanwhile: tests/test_git_merge_proved_ahead.sh)
 clock=$(command date +%s)
 start_clock=$clock
 date() { if [[ ${!#} == +%s ]]; then echo "$clock"; else command date "$@"; fi; }
@@ -162,6 +165,36 @@ exec "$REAL_GIT" "$@"
             group_receipt.recover(fresh, inbox, absent_cursor)
         self.assertEqual(absent_cursor.read_text().strip(), 'f' * 40)
         self.assertEqual(inbox.read_text(), credit + latest)
+
+    def test_short_inbox_write_replays_without_splicing_pr_numbers(self):
+        members = [['20', 'a' * 40, 'b' * 40], ['21', 'c' * 40, 'd' * 40]]
+        tip = group_receipt.write_receipt(self.remote, self.main, members[-1][-1], members, None)
+        self.git(self.remote, 'update-ref', group_receipt.REF, tip)
+        inbox, cursor = self.root / 'credit_todo.txt', self.root / 'cursor'
+        inbox.write_bytes(b'19\n')  # keep rows inherited from an older dispatcher
+        shared = self.root / 'credit_retry.txt'
+        expected = [' '.join(row).encode() for row in members]
+        original = Path.open
+
+        def short_write(path, *args, **kwargs):
+            stream = original(path, *args, **kwargs)
+            if path == inbox:
+                write = stream.write
+                stream.write = lambda data: write(data[:len(expected[0]) + 2])  # first record and one digit
+            return stream
+
+        with patch.object(Path, 'open', short_write), self.assertRaises(OSError):
+            group_receipt.recover(self.repo, inbox, cursor)
+        self.assertFalse(cursor.exists())
+        shared.write_bytes(b'22\n')  # an independent credit.sh append between attempts
+        with patch.dict(os.environ, CREDIT_RETRY_FILE=str(shared)):
+            self.assertEqual(list(credit_retries.pending(self.root)), [b'19', expected[0], b'22'])
+            # The old dispatcher passes the shared path during an in-place reload.
+            subprocess.run([sys.executable, '-I', TOOLS / 'group_receipt.py', 'recover',
+                            self.repo, shared, cursor], check=True, capture_output=True, timeout=30)
+            self.assertEqual(shared.read_bytes(), b'22\n')
+            self.assertEqual(list(credit_retries.pending(self.root)), [b'19', *expected, b'22'])
+        self.assertEqual(cursor.read_text().strip(), tip)
 
     def test_unconfirmed_push_defers_review_and_expiry_restores_baseline(self):
         revision = self.queue(20)

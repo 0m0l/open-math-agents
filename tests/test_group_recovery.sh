@@ -41,7 +41,7 @@ export PATH="$Q/bin:$PATH" OMA_WRITER_SPACING=1
 for i in {1..48}; do
   heads[i]=$(git --git-dir="$SERVER" commit-tree "$tree" -p "$main" -m "proof $i")
   git --git-dir="$SERVER" update-ref "refs/pull/$i/head" "${heads[i]}"
-  printf '%s\t%s\tproofs/p%s.lean\tnew\t%s\tnote\t-\n' "$i" "${heads[i]}" "$i" "$$" > "$Q/req/$i"
+  printf '%s\t%s\tproofs/p%s.lean\tnew\t%s\tnote\t-\n' "$i" "${heads[i]}" "$i" "$$" > "$Q/req/$i.1.1"
 done
 ordinary_group_clock_enabled() { [[ ${OMA_ORDINARY_GROUP_TURN:-} == 1 ]]; }
 retry_shared_group() {
@@ -54,7 +54,7 @@ check() (
   : > calls; : > retained; : > "$Q/merger_out.txt"
   ordinary_turn=1 prefix_tried=0 MAIN= transfer_note=
   alt_prs=(); REQS=(); group_refs=(refs/heads/main)
-  for ((i=1;i<=total;i++)); do REQS+=("$i"); group_refs+=("refs/pull/$i/head"); done
+  for ((i=1;i<=total;i++)); do REQS+=("$i.1.1"); group_refs+=("refs/pull/$i/head"); done
   case $CASE in
     alt) alt_prs=(4) ;;
     handoff) ordinary_turn=0 ;;
@@ -82,6 +82,9 @@ check() (
     [[ $rc == 0 && $MAIN == "$main" && ${REQS[*]} == "${original[*]:0:accepted}" &&
        $transfer_note == " verified-prefix=$accepted/$total" ]]
     [[ $(cat retained) == "${original[*]:accepted}" ]]
+    # Only the recovered prefix may supply confirmed heads for the push.
+    [[ ${#confirmed[@]} == "$accepted" ]]
+    for ((i=1;i<=accepted;i++)); do [[ ${confirmed[$i.1.1]:-} == "${heads[i]}" ]]; done
     if confirm_oldest_paced_refs; then exit 1; fi
     [[ $(wc -l < calls) -eq 1 ]]
   else

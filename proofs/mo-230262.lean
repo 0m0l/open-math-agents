@@ -1,702 +1,704 @@
 import OMAStatements.S_mo_230262
 import Mathlib
+
+-- Problem: mo-230262
+-- Upstream: https://mathoverflow.net/questions/230262
 -- Credit: @pankajarm
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
+namespace OMA.Aux_mo_230262
 
 open OMA.S_mo_230262
+open Function
+open scoped BigOperators
 
-namespace OMA.X230262
+theorem reps {A : Type} (f : A → A) (n : Nat) (x : A) :
+    Nat.repeat f n x = f^[n] x := by
+  induction n generalizing x with
+  | zero => rfl
+  | succ n ih =>
+    rw [Nat.repeat, ih, Function.iterate_succ_apply']
 
-theorem ov_assoc (m n l : Int) :
-    dOverlap (m + n) l + dOverlap m n = dOverlap m (n + l) + dOverlap n l := by
-  unfold dOverlap; omega
-
-theorem ov_neg (m n : Int) : dOverlap (-n) (-m) = dOverlap m n := by
-  unfold dOverlap; omega
-
-theorem ov_zero_left (n : Int) : dOverlap 0 n = 0 := by unfold dOverlap; omega
-theorem ov_zero_right (n : Int) : dOverlap n 0 = 0 := by unfold dOverlap; omega
-
-theorem part1 (R : Type) [CommRing R] (p : Nat) (hp : 1 ≤ p) (a : R) (γ : Nat → R) :
+theorem part1 (R : Type) [CommRing R] (p : Nat) (hp : 1 ≤ p)
+    (a : R) (γ : Nat → R) :
     (∀ n, curveFrobenius p (curveVerschiebung p γ) n = (p : R) * γ n) ∧
     (∀ n, curveFrobenius p (curveHomothety a γ) n =
       curveHomothety (a ^ p) (curveFrobenius p γ) n) ∧
     (∀ n, curveHomothety a (curveVerschiebung p γ) n =
       curveVerschiebung p (curveHomothety (a ^ p) γ) n) := by
-  have h1 : ∀ n : Nat, p * (n + 1) - 1 + 1 = p * (n + 1) := by
-    intro n
-    have : 1 ≤ p * (n + 1) := Nat.one_le_iff_ne_zero.mpr (by positivity)
-    omega
-  refine ⟨fun n => ?_, fun n => ?_, fun n => ?_⟩
-  · simp only [curveFrobenius, curveVerschiebung, h1, dvd_mul_right, if_true,
-      Nat.mul_div_cancel_left _ (by omega : 0 < p), Nat.add_sub_cancel]
-  · simp only [curveFrobenius, curveHomothety, h1, ← pow_mul]
+  have hp' : 0 < p := hp
+  have hpos (n : Nat) : 0 < p * (n + 1) := Nat.mul_pos hp' (by omega)
+  refine ⟨?_, ?_, ?_⟩
+  · intro n
+    have he : p * (n + 1) - 1 + 1 = p * (n + 1) := by have := hpos n; omega
+    simp [curveFrobenius, curveVerschiebung, he, Nat.mul_div_cancel_left _ hp']
+  · intro n
+    have he : p * (n + 1) - 1 + 1 = p * (n + 1) := by have := hpos n; omega
+    simp [curveFrobenius, curveHomothety, he, pow_mul]
     ring
-  · simp only [curveHomothety, curveVerschiebung]
-    split_ifs with h
-    · obtain ⟨c, hc⟩ := h
-      have hc1 : 1 ≤ c := by
-        rcases Nat.eq_zero_or_pos c with h0 | h0
-        · subst h0; omega
-        · exact h0
-      rw [hc, Nat.mul_div_cancel_left _ (by omega : 0 < p), Nat.sub_add_cancel hc1, ← pow_mul]
-    · simp
+  · intro n
+    by_cases hd : p ∣ n + 1
+    · have hq : 0 < (n + 1) / p := by
+        have he := Nat.div_mul_cancel hd
+        by_contra hh
+        have hz : (n+1)/p = 0 := Nat.eq_zero_of_not_pos hh
+        rw [hz, zero_mul] at he
+        omega
+      have he : p * ((n + 1) / p - 1 + 1) = n + 1 := by
+        rw [Nat.sub_add_cancel hq, mul_comm, Nat.div_mul_cancel hd]
+      simp [curveHomothety, curveVerschiebung, hd, ← pow_mul, he]
+    · simp [curveHomothety, curveVerschiebung, hd]
 
-section P2
 variable {W : Type} [CommRing W]
 
-def mulT (σ σInv : W → W) (p : W) (t₁ t₂ : Int × W) : Int × W :=
-  (t₁.1 + t₂.1, p ^ dOverlap t₁.1 t₂.1 * t₁.2 * iterAut σ σInv t₁.1 t₂.2)
+def auto (σ σInv : W → W)
+    (_h1 : σ 1 = 1) (ha : ∀ a b, σ (a+b) = σ a + σ b)
+    (hm : ∀ a b, σ (a*b) = σ a * σ b)
+    (hr : ∀ a, σ (σInv a) = a) (hl : ∀ a, σInv (σ a) = a) : W ≃+* W :=
+  { toFun := σ, invFun := σInv, left_inv := hl, right_inv := hr,
+    map_mul' := hm, map_add' := ha }
 
-def tauT (σ σInv : W → W) (t : Int × W) : Int × W := (-t.1, iterAut σ σInv (-t.1) t.2)
-
-theorem dMul_eq (σ σInv : W → W) (p : W) (x y : RawD W) :
-    dMul σ σInv p x y = x.flatMap (fun t => y.map (mulT σ σInv p t)) := rfl
-
-theorem dTau_eq (σ σInv : W → W) (x : RawD W) : dTau σ σInv x = x.map (tauT σ σInv) := rfl
-
-theorem dMul_cons (σ σInv : W → W) (p : W) (t : Int × W) (x y : RawD W) :
-    dMul σ σInv p (t :: x) y = y.map (mulT σ σInv p t) ++ dMul σ σInv p x y := by
-  simp [dMul_eq]
-
-theorem dMul_append_left (σ σInv : W → W) (p : W) (x y z : RawD W) :
-    dMul σ σInv p (x ++ y) z = dMul σ σInv p x z ++ dMul σ σInv p y z := by
-  simp [dMul_eq, List.flatMap_append]
-
-theorem dMul_single_right (σ σInv : W → W) (p : W) (x : RawD W) (s : Int × W) :
-    dMul σ σInv p x [s] = x.map (fun t => mulT σ σInv p t s) := by
-  induction x with
-  | nil => rfl
-  | cons t x ih => rw [dMul_cons, ih]; rfl
-
-theorem dMul_nil_right (σ σInv : W → W) (p : W) (x : RawD W) :
-    dMul σ σInv p x [] = [] := by
-  induction x with
-  | nil => rfl
-  | cons t x ih => rw [dMul_cons, ih]; rfl
-
-theorem dCoeff_append (x y : RawD W) (k : Int) :
-    dCoeff (x ++ y) k = dCoeff x k + dCoeff y k := by
-  induction x with
-  | nil => simp [dCoeff]
-  | cons t x ih =>
-    obtain ⟨n, a⟩ := t
-    simp only [List.cons_append, dCoeff, ih]; ring
-
-theorem dCoeff_dMul_append_right (σ σInv : W → W) (p : W) (x y z : RawD W) (k : Int) :
-    dCoeff (dMul σ σInv p x (y ++ z)) k =
-      dCoeff (dMul σ σInv p x y) k + dCoeff (dMul σ σInv p x z) k := by
-  induction x with
-  | nil => simp [dMul_eq, dCoeff]
-  | cons t x ih =>
-    rw [dMul_cons, dMul_cons, dMul_cons, List.map_append, dCoeff_append, dCoeff_append,
-      dCoeff_append, dCoeff_append, ih]; ring
-
-theorem repeat_eq' {X : Type} (f : X → X) (k : Nat) (x : X) : Nat.repeat f k x = f^[k] x := by
-  induction k with
-  | zero => rfl
-  | succ k ih => rw [Function.iterate_succ_apply', ← ih]; rfl
-
-theorem repeat_eq (f : W → W) (k : Nat) (x : W) : Nat.repeat f k x = f^[k] x := by
-  induction k with
-  | zero => rfl
-  | succ k ih => rw [Function.iterate_succ_apply', ← ih]; rfl
-
-theorem pow_apply_eq (e : RingAut W) (k : Nat) (x : W) : (e ^ k) x = (⇑e)^[k] x := by
-  induction k generalizing x with
-  | zero => rfl
-  | succ k ih => rw [pow_succ, RingAut.mul_apply, ih, Function.iterate_succ_apply]
-
-theorem iterAut_eq (e : RingAut W) (n : Int) (x : W) :
-    iterAut (⇑e) (⇑e.symm) n x = (e ^ n) x := by
+theorem iter_eq (s : W ≃+* W) (n : Int) (a : W) :
+    iterAut s s.symm n a = (s ^ n) a := by
   cases n with
   | ofNat k =>
-    simp only [iterAut, repeat_eq]
-    rw [Int.ofNat_eq_natCast, zpow_natCast, pow_apply_eq]
+    change Nat.repeat s k a = (s ^ (k : Int)) a
+    rw [reps, zpow_natCast]
+    induction k generalizing a with
+    | zero => rfl
+    | succ k ih =>
+      rw [pow_succ, Function.iterate_succ_apply, ih]
+      rfl
   | negSucc k =>
-    simp only [iterAut, repeat_eq]
-    rw [zpow_negSucc, ← inv_pow, pow_apply_eq]; rfl
+    change Nat.repeat s.symm (k+1) a = (s ^ (Int.negSucc k)) a
+    rw [reps, zpow_negSucc, ← inv_pow]
+    have h : (s⁻¹ : W ≃+* W) = s.symm := rfl
+    rw [h]
+    induction k generalizing a with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ, Function.iterate_succ_apply, ih]
+      rfl
 
-theorem zpow_fix (e : RingAut W) (p : W) (hp : e p = p) (n : Int) : (e ^ n) p = p := by
-  have hinv : e⁻¹ p = p := by
-    rw [RingAut.inv_apply]; conv_lhs => rw [← hp]
-    exact e.symm_apply_apply p
-  induction n using Int.induction_on with
-  | zero => rfl
-  | succ k ih => rw [zpow_add_one, RingAut.mul_apply, hp, ih]
-  | pred k ih => rw [zpow_sub_one, RingAut.mul_apply, hinv, ih]
+theorem aut_add (s : W ≃+* W) (m n : Int) (x : W) :
+    (s ^ (m+n)) x = (s^m) ((s^n) x) := by
+  rw [zpow_add]
+  rfl
 
-theorem zpow_comp (e : RingAut W) (m n : Int) (x : W) : (e ^ m) ((e ^ n) x) = (e ^ (m + n)) x := by
-  rw [← RingAut.mul_apply, ← zpow_add]
+theorem aut_fix (s : W ≃+* W) (p : W) (hp : s p = p) (n : Int) :
+    (s ^ n) p = p := by
+  rw [← iter_eq]
+  have hs : s.symm p = p := by
+    apply s.injective
+    simpa using hp.symm
+  cases n with
+  | ofNat k =>
+    simp only [iterAut, reps]
+    induction k with
+    | zero => rfl
+    | succ k ih => rw [Function.iterate_succ_apply, hp, ih]
+  | negSucc k =>
+    simp only [iterAut, reps]
+    induction k with
+    | zero => simpa using hs
+    | succ k ih => rw [Function.iterate_succ_apply, hs, ih]
 
-theorem mulT_assoc (e : RingAut W) (p : W) (hp : e p = p) (t₁ t₂ t₃ : Int × W) :
-    mulT e e.symm p (mulT e e.symm p t₁ t₂) t₃ = mulT e e.symm p t₁ (mulT e e.symm p t₂ t₃) := by
-  obtain ⟨m, a⟩ := t₁; obtain ⟨n, b⟩ := t₂; obtain ⟨l, c⟩ := t₃
-  simp only [mulT, iterAut_eq, map_mul, map_pow, zpow_fix e p hp, zpow_comp]
-  refine Prod.ext (by simp only; ring) ?_
-  simp only
-  have := ov_assoc m n l
-  calc p ^ dOverlap (m + n) l * (p ^ dOverlap m n * a * (e ^ m) b) * (e ^ (m + n)) c
-      = p ^ (dOverlap (m + n) l + dOverlap m n) * a * (e ^ m) b * (e ^ (m + n)) c := by ring
-    _ = _ := by rw [this]; ring
+theorem overlap_twice (m n : Int) :
+    2 * dOverlap m n + (m+n).natAbs = m.natAbs + n.natAbs := by
+  have hh := Int.natAbs_add_le m n
+  have H (x : Int) : (x.natAbs : Int) = x ∨ (x.natAbs : Int) = -x := by
+    by_cases hx : 0 ≤ x
+    · exact Or.inl (Int.natAbs_of_nonneg hx)
+    · right
+      simpa using (Int.natAbs_of_nonneg (a := -x) (by omega))
+  rcases H m with h|h <;> rcases H n with j|j <;> rcases H (m+n) with k|k <;>
+    unfold dOverlap <;> omega
 
-theorem dMul_assoc (e : RingAut W) (p : W) (hp : e p = p) (x y z : RawD W) :
-    dMul e e.symm p (dMul e e.symm p x y) z = dMul e e.symm p x (dMul e e.symm p y z) := by
+theorem overlap_assoc (m n k : Int) :
+    dOverlap m n + dOverlap (m+n) k = dOverlap n k + dOverlap m (n+k) := by
+  have a := overlap_twice m n
+  have b := overlap_twice (m+n) k
+  have c := overlap_twice n k
+  have d := overlap_twice m (n+k)
+  rw [add_assoc] at b
+  omega
+
+theorem overlap_sym (m n : Int) : dOverlap m n = dOverlap n m := by
+  unfold dOverlap
+  rw [add_comm m n, add_comm m.natAbs n.natAbs]
+
+theorem overlap_neg (m n : Int) : dOverlap (-m) (-n) = dOverlap m n := by
+  unfold dOverlap
+  rw [← neg_add, Int.natAbs_neg, Int.natAbs_neg, Int.natAbs_neg]
+
+
+def mulT (s : W ≃+* W) (p : W) (x y : Int × W) : Int × W :=
+  (x.1+y.1, p ^ dOverlap x.1 y.1 * x.2 * (s ^ x.1) y.2)
+
+def tauT (s : W ≃+* W) (x : Int × W) : Int × W :=
+  (-x.1, (s ^ (-x.1)) x.2)
+
+theorem mulT_assoc (s : W ≃+* W) (p : W) (hp : s p = p)
+    (x y z : Int × W) : mulT s p (mulT s p x y) z = mulT s p x (mulT s p y z) := by
+  apply Prod.ext
+  · exact add_assoc _ _ _
+  · simp only [mulT, map_mul, map_pow, aut_fix s p hp, aut_add]
+    have he := congrArg (fun n : Nat => p ^ n) (overlap_assoc x.1 y.1 z.1)
+    simp only [pow_add] at he
+    calc
+      _ = (p ^ dOverlap x.1 y.1 * p ^ dOverlap (x.1+y.1) z.1) *
+          (x.2 * (s^x.1) y.2 * (s^x.1) ((s^y.1) z.2)) := by ring
+      _ = _ := by rw [he]; ring
+
+theorem tauT_twice (s : W ≃+* W) (x : Int × W) : tauT s (tauT s x) = x := by
+  apply Prod.ext
+  · simp [tauT]
+  · simp only [tauT, neg_neg, ← aut_add, add_neg_cancel, zpow_zero]
+    rfl
+
+theorem tauT_mul (s : W ≃+* W) (p : W) (hp : s p = p) (x y : Int × W) :
+    tauT s (mulT s p x y) = mulT s p (tauT s y) (tauT s x) := by
+  apply Prod.ext
+  · simp [tauT, mulT, neg_add_rev]
+  · simp only [tauT, mulT, map_mul, map_pow, aut_fix s p hp, overlap_neg,
+      overlap_sym y.1 x.1, ← aut_add]
+    rw [show -(x.1+y.1)+x.1 = -y.1 by omega,
+      show -y.1 + -x.1 = -(x.1+y.1) by omega]
+    ring
+
+theorem dMul_eq (s : W ≃+* W) (p : W) (x y : RawD W) :
+    dMul s s.symm p x y = x.flatMap (fun a => y.map (mulT s p a)) := by
+  simp only [dMul, iter_eq]
+  rfl
+
+theorem dTau_eq (s : W ≃+* W) (x : RawD W) :
+    dTau s s.symm x = x.map (tauT s) := by simp [dTau, tauT, iter_eq]
+
+theorem dCoeff_eq (x : RawD W) (k : Int) :
+    dCoeff x k = (x.map (fun t => if t.1 = k then t.2 else 0)).sum := by
   induction x with
   | nil => rfl
-  | cons t x ih =>
-    rw [dMul_cons, dMul_append_left, ih, dMul_cons]
-    congr 1
-    simp only [dMul_eq, List.flatMap_map, List.map_flatMap, List.map_map, Function.comp_def]
-    congr 1; funext a; congr 1; funext b; exact mulT_assoc e p hp t a b
+  | cons a x ih => obtain ⟨n,b⟩ := a; simp [dCoeff, ih]
 
-theorem tauT_mulT (e : RingAut W) (p : W) (hp : e p = p) (t u : Int × W) :
-    tauT e e.symm (mulT e e.symm p t u) = mulT e e.symm p (tauT e e.symm u) (tauT e e.symm t) := by
-  obtain ⟨m, a⟩ := t; obtain ⟨n, b⟩ := u
-  simp only [mulT, tauT, iterAut_eq, map_mul, map_pow, zpow_fix e p hp, zpow_comp]
-  refine Prod.ext (by simp only; ring) ?_
-  simp only
-  rw [show -(m + n) + m = -n by ring, show -n + -m = -(m + n) by ring, ov_neg]
+theorem list_double_sum {A B C : Type} [AddCommMonoid C] (x : List A) (y : List B)
+    (f : A → B → C) :
+    (x.map (fun a => (y.map (f a)).sum)).sum =
+      (y.map (fun b => (x.map (fun a => f a b)).sum)).sum := by
+  induction x with
+  | nil => simp
+  | cons a x ih =>
+    simp only [List.map_cons, List.sum_cons]
+    rw [List.sum_map_add, ih]
+
+theorem sum_flat {A B C : Type} [AddMonoid C] (x : List A) (g : A → List B) (f : B → C) :
+    ((x.flatMap g).map f).sum = (x.map (fun a => ((g a).map f).sum)).sum := by
+  induction x with
+  | nil => rfl
+  | cons a x ih => simp [List.flatMap_cons, List.sum_append, ih]
+
+theorem ring_assoc (s : W ≃+* W) (p : W) (hp : s p = p) (x y z : RawD W) :
+    dMul s s.symm p (dMul s s.symm p x y) z =
+    dMul s s.symm p x (dMul s s.symm p y z) := by
+  simp only [dMul_eq, List.flatMap_assoc, List.flatMap_map, List.map_flatMap, List.map_map]
+  congr 1
+  funext a
+  congr 1
+  funext b
+  apply List.map_congr_left
+  intro c _
+  exact mulT_assoc s p hp a b c
+
+theorem ring_tau_mul (s : W ≃+* W) (p : W) (hp : s p = p) (x y : RawD W) :
+    DEq (dTau s s.symm (dMul s s.symm p x y))
+      (dMul s s.symm p (dTau s s.symm y) (dTau s s.symm x)) := by
+  intro k
+  simp only [dTau_eq, dMul_eq, dCoeff_eq, List.flatMap_map, sum_flat,
+    List.map_map, Function.comp_def, tauT_mul s p hp]
+  exact list_double_sum x y _
+
+theorem ring_left_distrib (s : W ≃+* W) (p : W) (x y z : RawD W) :
+    DEq (dMul s s.symm p x (dAdd y z)) (dAdd (dMul s s.symm p x y) (dMul s s.symm p x z)) := by
+  intro k
+  simp only [dMul_eq, dAdd, dCoeff_eq, sum_flat, List.map_append, List.map_map,
+    List.sum_append, Function.comp_def]
+  exact List.sum_map_add
+
+theorem ring_tau_twice (s : W ≃+* W) (x : RawD W) :
+    dTau s s.symm (dTau s s.symm x) = x := by
+  simp only [dTau_eq, List.map_map, Function.comp_def, tauT_twice]
+  simp
+
+
+theorem overlap_zero_l (n : Int) : dOverlap 0 n = 0 := by simp [dOverlap]
+theorem overlap_zero_r (n : Int) : dOverlap n 0 = 0 := by simp [dOverlap]
+
+theorem ring_one (s : W ≃+* W) (p : W) (x : RawD W) :
+    DEq (dMul s s.symm p (dOne W) x) x ∧ DEq (dMul s s.symm p x (dOne W)) x := by
+  have l (a : Int × W) : mulT s p (0,1) a = a := by
+    simp [mulT, overlap_zero_l]
+  have r (a : Int × W) : mulT s p a (0,1) = a := by
+    simp [mulT, overlap_zero_r]
+  constructor <;> intro k
+  · have e : mulT s p (0,1) = id := funext l
+    simp [dMul_eq, dOne, e]
+  · simp only [dMul_eq, dOne, List.map_cons, List.map_nil, r]
+    simp
+
+theorem fsum_eq (n : Nat) (f : Nat → W) :
+    finSum n f = ∑ j ∈ Finset.range n, f j := by
+  induction n with
+  | zero => simp [finSum]
+  | succ n ih => rw [finSum, Finset.sum_range_succ, ih]
+
+theorem semi_eq {h : Nat} (τ : W → W) (M : Fin h → Fin h → W) (v : Fin h → W) (i : Fin h) :
+    applySemi τ M v i = ∑ j : Fin h, M i j * τ (v j) := by
+  rw [applySemi, fsum_eq, ← Fin.sum_univ_eq_sum_range]
+  simp
+
+theorem pair_eq {h : Nat} (u v : Fin h → W) :
+    stdPairing u v = ∑ j : Fin h, u j * v j := by
+  rw [stdPairing, fsum_eq, ← Fin.sum_univ_eq_sum_range]
+  simp
+
+theorem adj {h : Nat} (s : W ≃+* W) (M : Fin h → Fin h → W) (u v : Fin h → W) :
+    stdPairing (applySemi s (dualFMat s M) u) v =
+      s (stdPairing u (applySemi s.symm M v)) := by
+  simp only [pair_eq, semi_eq, dualFMat, Finset.sum_mul, Finset.mul_sum, map_sum, map_mul,
+    RingEquiv.apply_symm_apply]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro j _
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
+
+theorem pair_ext {h : Nat} (a b : Fin h → W)
+    (H : ∀ v, stdPairing a v = stdPairing b v) : a = b := by
+  classical
+  funext i
+  specialize H (fun j => if j = i then 1 else 0)
+  simpa [pair_eq, mul_ite, Finset.sum_ite_eq'] using H
+
+theorem dual_is {h : Nat} (s : W ≃+* W) (p : W) (hp : s p = p)
+    (F V : Fin h → Fin h → W) (H : IsDieudonneMat s s.symm p F V) :
+    IsDieudonneMat s s.symm p (dualFMat s V) (dualVMat s.symm F) := by
+  have hi : s.symm p = p := by apply s.injective; simpa using hp.symm
+  constructor
+  · intro u
+    apply pair_ext
+    intro v
+    rw [adj, show stdPairing (applySemi s.symm (dualVMat s.symm F) u) (applySemi s.symm V v) =
+      s.symm (stdPairing u (applySemi s F (applySemi s.symm V v))) from
+      adj s.symm F u (applySemi s.symm V v)]
+    rw [s.apply_symm_apply, H.1]
+    simp only [pair_eq]
+    apply Finset.sum_congr rfl
+    intro j _
+    ring
+  · intro u
+    apply pair_ext
+    intro v
+    change stdPairing (applySemi s.symm (dualFMat s.symm F) (applySemi s (dualFMat s V) u)) v = _
+    rw [adj s.symm, adj s, s.symm_apply_apply, RingEquiv.symm_symm, H.2]
+    simp only [pair_eq]
+    apply Finset.sum_congr rfl
+    intro j _
+    ring
+
+theorem semi_add {h : Nat} (s : W ≃+* W) (M : Fin h → Fin h → W) (u v : Fin h → W) :
+    applySemi s M (fun i => u i + v i) = fun i => applySemi s M u i + applySemi s M v i := by
+  funext i
+  simp [semi_eq, map_add, mul_add, Finset.sum_add_distrib]
+
+theorem semi_smul {h : Nat} (s : W ≃+* W) (M : Fin h → Fin h → W) (a : W) (u : Fin h → W) :
+    applySemi s M (fun i => a * u i) = fun i => s a * applySemi s M u i := by
+  funext i
+  simp only [semi_eq, map_mul, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro j _
+  ring
+
+theorem semi_zero {h : Nat} (s : W ≃+* W) (M : Fin h → Fin h → W) :
+    applySemi s M (fun _ => 0) = fun _ => 0 := by
+  funext i
+  simp [semi_eq]
+
+
+theorem iterate_additive {A : Type} [Add A] (f : A → A)
+    (hf : ∀ a b, f (a+b) = f a + f b) (n : Nat) (a b : A) :
+    f^[n] (a+b) = f^[n] a + f^[n] b := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp only [Function.iterate_succ_apply', ih, hf]
+
+theorem iterate_zero {A : Type} [Zero A] (f : A → A) (hf : f 0 = 0) (n : Nat) :
+    f^[n] 0 = 0 := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [Function.iterate_succ_apply', ih, hf]
+
+theorem iterate_semi {h : Nat} (s : W ≃+* W) (M : Fin h → Fin h → W)
+    (n : Nat) (a : W) (u : Fin h → W) :
+    (applySemi s M)^[n] (fun i => a * u i) =
+      fun i => s^[n] a * (applySemi s M)^[n] u i := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp only [Function.iterate_succ_apply', ih, semi_smul]
+
+theorem op_add {h : Nat} (s : W ≃+* W) (F V : Fin h → Fin h → W) (n : Int)
+    (u v : Fin h → W) :
+    iterOp s s.symm F V n (fun i => u i + v i) =
+      fun i => iterOp s s.symm F V n u i + iterOp s s.symm F V n v i := by
+  cases n <;> simp only [iterOp, reps]
+  · exact iterate_additive (applySemi s F) (semi_add s F) _ u v
+  · exact iterate_additive (applySemi s.symm V) (semi_add s.symm V) _ u v
+
+theorem op_zero {h : Nat} (s : W ≃+* W) (F V : Fin h → Fin h → W) (n : Int) :
+    iterOp s s.symm F V n (fun _ => 0) = fun _ => 0 := by
+  cases n <;> simp only [iterOp, reps]
+  · exact iterate_zero (applySemi s F) (semi_zero s F) _
+  · exact iterate_zero (applySemi s.symm V) (semi_zero s.symm V) _
+
+theorem op_smul {h : Nat} (s : W ≃+* W) (F V : Fin h → Fin h → W) (n : Int)
+    (a : W) (v : Fin h → W) :
+    iterOp s s.symm F V n (fun i => a * v i) =
+      fun i => (s^n) a * iterOp s s.symm F V n v i := by
+  rw [← iter_eq]
+  cases n <;> simp only [iterOp, iterAut, reps]
+  · exact iterate_semi s F _ a v
+  · exact iterate_semi s.symm V _ a v
+
+theorem op_normal {h : Nat} (s : W ≃+* W) (F V : Fin h → Fin h → W) (n : Int)
+    (u : Fin h → W) :
+    iterOp s s.symm F V n u =
+      (applySemi s F)^[n.toNat] ((applySemi s.symm V)^[(-n).toNat] u) := by
+  cases n with
+  | ofNat k => simp [iterOp, reps]
+  | negSucc k =>
+    simp [iterOp, reps]
+
+theorem cancel_pow {h : Nat} (s : W ≃+* W) (p : W) (hp : s p = p)
+    (F V : Fin h → Fin h → W) (H : IsDieudonneMat s s.symm p F V)
+    (a b : Nat) (u : Fin h → W) :
+    (applySemi s F)^[a] ((applySemi s.symm V)^[b] u) =
+    fun i => p ^ min a b * iterOp s s.symm F V ((a : Int) - b) u i := by
+  have he (k : Nat) : s^[k] p = p := by
+    induction k with
+    | zero => rfl
+    | succ k ih => rw [Function.iterate_succ_apply, hp, ih]
+  induction a generalizing b u with
+  | zero =>
+    rw [op_normal]
+    simp
+  | succ a ih =>
+    cases b with
+    | zero =>
+      rw [op_normal]
+      simp only [Nat.cast_zero, sub_zero, Int.toNat_natCast, Nat.min_zero, pow_zero, one_mul, Int.toNat_eq_zero.mpr (by omega : -(a.succ : Int) ≤ 0), Function.iterate_zero, id_eq]
+    | succ b =>
+      have hc : (a.succ : Int) - (b.succ : Int) = (a : Int) - b := by omega
+      rw [Function.iterate_succ_apply, Function.iterate_succ_apply', H.1,
+        iterate_semi]
+      have hm : min a.succ b.succ = min a b + 1 := by omega
+      rw [he, ih, hc, hm, pow_succ]
+      funext i
+      ring
+
+theorem overlap_normal (m n : Int) :
+    min (m.toNat + n.toNat) ((-m).toNat + (-n).toNat) = dOverlap m n := by
+  have h := overlap_twice m n
+  have abs_eq (x : Int) : x.natAbs = x.toNat + (-x).toNat := by omega
+  rw [abs_eq m, abs_eq n, abs_eq (m+n)] at h
+  omega
+
+theorem op_comp {h : Nat} (s : W ≃+* W) (p : W)
+    (hp : s p = p) (F V : Fin h → Fin h → W) (H : IsDieudonneMat s s.symm p F V)
+    (m n : Int) (u : Fin h → W) :
+    iterOp s s.symm F V m (iterOp s s.symm F V n u) =
+      fun i => p ^ dOverlap m n * iterOp s s.symm F V (m+n) u i := by
+  have hc : Function.Commute (applySemi s F) (applySemi s.symm V) := by
+    intro v
+    rw [H.1, H.2]
+  rw [op_normal, op_normal (n := n)]
+  rw [(hc.symm.iterate_iterate (-m).toNat n.toNat) _,
+    ← Function.iterate_add_apply, ← Function.iterate_add_apply,
+    cancel_pow s p hp F V H, overlap_normal]
+  have he : ((m.toNat+n.toNat : Nat) : Int) - ((-m).toNat+(-n).toNat : Nat) = m+n := by omega
+  rw [he]
+
+
+theorem act_eq {h : Nat} (s : W ≃+* W) (F V : Fin h → Fin h → W)
+    (x : RawD W) (u : Fin h → W) (i : Fin h) :
+    dAct s s.symm F V x u i =
+      (x.map (fun t => t.2 * iterOp s s.symm F V t.1 u i)).sum := by
+  induction x with
+  | nil => rfl
+  | cons a x ih => obtain ⟨n,b⟩ := a; simp [dAct, ih]
+
+theorem sum_coeff (x : RawD W) (S : Finset Int) (f : Int → W)
+    (H : ∀ t ∈ x, t.1 ∈ S) :
+    (x.map (fun t => t.2 * f t.1)).sum = ∑ k ∈ S, dCoeff x k * f k := by
+  induction x with
+  | nil => simp [dCoeff]
+  | cons a x ih =>
+    obtain ⟨n,b⟩ := a
+    have hn := H (n,b) (by simp)
+    have hx : ∀ t ∈ x, t.1 ∈ S := fun t ht => H t (by simp [ht])
+    simp only [List.map_cons, List.sum_cons, dCoeff, add_mul, Finset.sum_add_distrib]
+    rw [ih hx]
+    congr 1
+    simp [ite_mul, Finset.sum_ite_eq, hn]
+
+theorem act_respects {h : Nat} (s : W ≃+* W) (F V : Fin h → Fin h → W)
+    (x y : RawD W) (H : DEq x y) (u : Fin h → W) :
+    dAct s s.symm F V x u = dAct s s.symm F V y u := by
+  classical
+  let S := (x.map Prod.fst).toFinset ∪ (y.map Prod.fst).toFinset
+  funext i
+  rw [act_eq, act_eq, sum_coeff x S (fun k => iterOp s s.symm F V k u i), sum_coeff y S (fun k => iterOp s s.symm F V k u i)]
+  · exact Finset.sum_congr rfl (fun k _ => congrArg (fun a => a * iterOp s s.symm F V k u i) (H k))
+  · intro t ht
+    exact Finset.mem_union.mpr (Or.inr (List.mem_toFinset.mpr (List.mem_map_of_mem ht)))
+  · intro t ht
+    exact Finset.mem_union.mpr (Or.inl (List.mem_toFinset.mpr (List.mem_map_of_mem ht)))
+
+theorem act_add_input {h : Nat} (s : W ≃+* W) (F V : Fin h → Fin h → W)
+    (x : RawD W) (u v : Fin h → W) :
+    dAct s s.symm F V x (fun i => u i + v i) =
+      fun i => dAct s s.symm F V x u i + dAct s s.symm F V x v i := by
+  funext i
+  simp only [act_eq, op_add, mul_add, List.sum_map_add]
+
+theorem act_op {h : Nat} (s : W ≃+* W) (F V : Fin h → Fin h → W)
+    (x : RawD W) (m : Int) (u : Fin h → W) (i : Fin h) :
+    iterOp s s.symm F V m (dAct s s.symm F V x u) i =
+      (x.map (fun t => (s^m) t.2 * iterOp s s.symm F V m (iterOp s s.symm F V t.1 u) i)).sum := by
+  induction x with
+  | nil => simp [dAct, op_zero]
+  | cons a x ih => obtain ⟨n,b⟩ := a; simp [dAct, op_add, op_smul, ih]
+
+theorem act_mul {h : Nat} (s : W ≃+* W) (p : W) (hp : s p = p)
+    (F V : Fin h → Fin h → W) (H : IsDieudonneMat s s.symm p F V)
+    (x y : RawD W) (u : Fin h → W) :
+    dAct s s.symm F V (dMul s s.symm p x y) u =
+      dAct s s.symm F V x (dAct s s.symm F V y u) := by
+  funext i
+  simp only [dMul_eq, act_eq, sum_flat, List.map_map, Function.comp_def, act_op,
+    op_comp s p hp F V H, ← List.sum_map_mul_left]
+  apply congrArg List.sum
+  apply List.map_congr_left
+  intro a _
+  apply congrArg List.sum
+  apply List.map_congr_left
+  intro b _
+  simp only [mulT]
   ring
 
 
-theorem e_symm_fix (e : RingAut W) (p : W) (hp : e p = p) : e.symm p = p := by
-  conv_lhs => rw [← hp]
-  exact e.symm_apply_apply p
-
-theorem part2a (e : RingAut W) (p : W) (hp : e p = p) :
-      (∀ x y z, DEq (dMul e e.symm p (dMul e e.symm p x y) z) (dMul e e.symm p x (dMul e e.symm p y z))) ∧
-      (∀ x, DEq (dMul e e.symm p (dOne W) x) x ∧ DEq (dMul e e.symm p x (dOne W)) x) ∧
-      (∀ x y z, DEq (dMul e e.symm p x (dAdd y z)) (dAdd (dMul e e.symm p x y) (dMul e e.symm p x z))) ∧
-      (∀ x y z, DEq (dMul e e.symm p (dAdd x y) z) (dAdd (dMul e e.symm p x z) (dMul e e.symm p y z))) ∧
-      (∀ a, DEq (dMul e e.symm p (dF W) (dScalar a)) (dMul e e.symm p (dScalar (e a)) (dF W))) ∧
-      (∀ a, DEq (dMul e e.symm p (dScalar a) (dV W)) (dMul e e.symm p (dV W) (dScalar (e a)))) ∧
-      DEq (dMul e e.symm p (dF W) (dV W)) (dScalar p) ∧
-      DEq (dMul e e.symm p (dV W) (dF W)) (dScalar p) ∧
-      (∀ x, DEq (dTau e e.symm (dTau e e.symm x)) x) ∧
-      (∀ x y, DEq (dTau e e.symm (dAdd x y)) (dAdd (dTau e e.symm x) (dTau e e.symm y))) ∧
-      (∀ x y, DEq (dTau e e.symm (dMul e e.symm p x y))
-        (dMul e e.symm p (dTau e e.symm y) (dTau e e.symm x))) ∧
-      (∀ a, DEq (dTau e e.symm (dScalar a)) (dScalar a)) ∧
-      DEq (dTau e e.symm (dF W)) (dV W) ∧
-      DEq (dTau e e.symm (dV W)) (dF W) := by
-  have hps := e_symm_fix e p hp
-  refine ⟨fun x y z k => by rw [dMul_assoc e p hp], fun x => ⟨fun k => ?_, fun k => ?_⟩,
-    fun x y z k => ?_, fun x y z k => ?_, fun a k => ?_, fun a k => ?_, fun k => ?_, fun k => ?_,
-    fun x k => ?_, fun x y k => ?_, fun x y k => ?_, fun a k => ?_, fun k => ?_, fun k => ?_⟩
-  · congr 1
-    rw [dOne, dMul_cons, show dMul (⇑e) (⇑e.symm) p [] x = [] from rfl, List.append_nil]
-    conv_rhs => rw [← List.map_id x]
-    congr 1; funext t
-    simp [mulT, iterAut_eq, ov_zero_left]
-  · congr 1
-    induction x with
-    | nil => rfl
-    | cons t x ih =>
-      rw [dMul_cons, ih]
-      simp [dOne, mulT, iterAut_eq, ov_zero_right]
-  · simp only [dAdd]; rw [dCoeff_dMul_append_right, dCoeff_append]
-  · simp only [dAdd]; rw [dMul_append_left]
-  · simp [dMul, dF, dScalar, dCoeff, mulT, iterAut_eq, dOverlap]
-  · simp [dMul, dV, dScalar, dCoeff, mulT, iterAut_eq, dOverlap]
-  · simp [dMul, dV, dF, dScalar, dCoeff, mulT, iterAut_eq, dOverlap]
-  · simp [dMul, dV, dF, dScalar, dCoeff, mulT, iterAut_eq, dOverlap]
-  · congr 1
-    simp only [dTau_eq, List.map_map]
-    conv_rhs => rw [← List.map_id x]
-    congr 1; funext t
-    simp [tauT, iterAut_eq, zpow_comp]
-  · simp [dTau_eq, dAdd]
-  · induction x with
-    | nil => simp [dTau_eq, dMul_nil_right, dCoeff]; rfl
-    | cons t x ih =>
-      have hl : List.map (tauT e e.symm) (y.map (mulT e e.symm p t)) =
-          (y.map (tauT e e.symm)).map (fun u => mulT e e.symm p u (tauT e e.symm t)) := by
-        simp only [List.map_map]; congr 1; funext u; exact tauT_mulT e p hp t u
-      rw [dMul_cons]
-      simp only [dTau_eq, List.map_append, List.map_cons] at ih ⊢
-      rw [dCoeff_append, ih, show (tauT e e.symm t :: List.map (tauT e e.symm) x)
-        = [tauT e e.symm t] ++ List.map (tauT e e.symm) x from rfl, dCoeff_dMul_append_right,
-        dMul_single_right, hl, add_comm]
-  · simp [dTau_eq, dScalar, tauT, iterAut_eq]
-  · simp [dTau_eq, dF, dV, tauT, iterAut_eq]
-  · simp [dTau_eq, dF, dV, tauT, iterAut_eq]
-
-end P2
-
-section P3
-open Matrix
-variable {W : Type} [CommRing W]
-
-theorem finSum_eq (n : Nat) (g : Nat → W) : finSum n g = ∑ i ∈ Finset.range n, g i := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [finSum, ih, Finset.sum_range_succ]
-
-theorem finSum_fin {h : Nat} (g : Fin h → W) :
-    finSum h (fun j => if hj : j < h then g ⟨j, hj⟩ else 0) = ∑ j, g j := by
-  rw [finSum_eq, Finset.sum_range (fun j => if hj : j < h then g ⟨j, hj⟩ else 0)]
-  simp
-
-theorem applySemi_eq {h : Nat} (τ : W → W) (M : Matrix (Fin h) (Fin h) W) (v : Fin h → W) :
-    applySemi τ M v = Matrix.mulVec M (τ ∘ v) := by
-  funext i; exact finSum_fin (fun j => M i j * τ (v j))
-
-theorem applySemi_eqf {h : Nat} (τ : W → W) (M : Fin h → Fin h → W) (v : Fin h → W) :
-    applySemi τ M v = Matrix.mulVec M (τ ∘ v) := by
-  funext i; exact finSum_fin (fun j => M i j * τ (v j))
-
-theorem stdPairing_eq {h : Nat} (u v : Fin h → W) : stdPairing u v = u ⬝ᵥ v := by
-  exact finSum_fin (fun j => u j * v j)
-
-theorem twist (f : W ≃+* W) {h : Nat} (M : Matrix (Fin h) (Fin h) W) (w : Fin h → W) :
-    (⇑f) ∘ (M *ᵥ w) = M.map f *ᵥ (⇑f ∘ w) :=
-  funext fun i => RingHom.map_mulVec f.toRingHom M w i
-
-theorem mdot (f : W ≃+* W) {h : Nat} (u w : Fin h → W) : f (u ⬝ᵥ w) = (⇑f ∘ u) ⬝ᵥ (⇑f ∘ w) :=
-  RingHom.map_dotProduct f.toRingHom u w
-
-theorem mat_of_mulVec {h : Nat} (A : Matrix (Fin h) (Fin h) W) (p : W)
-    (H : ∀ v, A *ᵥ v = fun i => p * v i) : A = p • (1 : Matrix (Fin h) (Fin h) W) := by
-  ext i j
-  have := congrFun (H (Pi.single j 1)) i
-  rw [Matrix.mulVec_single_one] at this
-  rw [Matrix.col_apply] at this
-  rw [this]
-  by_cases hij : i = j
-  · subst hij; simp
-  · simp [hij, Matrix.one_apply]
-
-theorem psmul_mulVec {h : Nat} (p : W) (v : Fin h → W) :
-    (p • (1 : Matrix (Fin h) (Fin h) W)) *ᵥ v = fun i => p * v i := by
-  rw [Matrix.smul_mulVec, Matrix.one_mulVec]; rfl
-
-theorem dual_dieu (e : RingAut W) (p : W) {h : Nat} (Fm Vm : Matrix (Fin h) (Fin h) W)
-    (H : IsDieudonneMat e e.symm p Fm Vm) :
-    IsDieudonneMat e e.symm p (dualFMat e Vm) (dualVMat e.symm Fm) := by
-  obtain ⟨H1, H2⟩ := H
-  have hc : ∀ v : Fin h → W, ⇑e ∘ (⇑e.symm ∘ v) = v := fun v => funext fun i => e.apply_symm_apply _
-  have hc' : ∀ v : Fin h → W, ⇑e.symm ∘ (⇑e ∘ v) = v :=
-    fun v => funext fun i => e.symm_apply_apply _
-  have A1 : Fm * Matrix.map Vm e = p • 1 :=
-    mat_of_mulVec _ _ (fun v => by
-      have := H1 v
-      rw [applySemi_eq, applySemi_eq, twist, hc, Matrix.mulVec_mulVec] at this
-      exact this)
-  have A2 : Vm * Matrix.map Fm e.symm = p • 1 :=
-    mat_of_mulVec _ _ (fun v => by
-      have := H2 v
-      rw [applySemi_eq, applySemi_eq, twist, hc', Matrix.mulVec_mulVec] at this
-      exact this)
-  have T1 : (Matrix.transpose (Matrix.map Fm e.symm)).map e = Matrix.transpose Fm := by
-    ext i j; simp
-  have T2 : (Matrix.transpose (Matrix.map Vm e)).map e.symm = Matrix.transpose Vm := by
-    ext i j; simp
-  refine ⟨fun v => ?_, fun v => ?_⟩
-  · rw [show dualFMat e Vm = (Matrix.map Vm e).transpose from rfl,
-      show dualVMat e.symm Fm = (Matrix.map Fm e.symm).transpose from rfl,
-      applySemi_eq, applySemi_eq, twist, hc, T1,
-      Matrix.mulVec_mulVec, ← Matrix.transpose_mul, A1]
-    simp only [Matrix.transpose_smul, Matrix.transpose_one]
-    exact psmul_mulVec p v
-  · rw [show dualFMat e Vm = (Matrix.map Vm e).transpose from rfl,
-      show dualVMat e.symm Fm = (Matrix.map Fm e.symm).transpose from rfl,
-      applySemi_eq, applySemi_eq, twist, hc', T2,
-      Matrix.mulVec_mulVec, ← Matrix.transpose_mul, A2]
-    simp only [Matrix.transpose_smul, Matrix.transpose_one]
-    exact psmul_mulVec p v
-
-theorem adj1 (e : RingAut W) {h : Nat} (Vm : Matrix (Fin h) (Fin h) W) (u v : Fin h → W) :
-    stdPairing (applySemi e (dualFMat e Vm) u) v = e (stdPairing u (applySemi e.symm Vm v)) := by
-  have hc : ∀ v : Fin h → W, ⇑e ∘ (⇑e.symm ∘ v) = v := fun v => funext fun i => e.apply_symm_apply _
-  rw [show dualFMat e Vm = (Matrix.map Vm e).transpose from rfl,
-    stdPairing_eq, stdPairing_eq, applySemi_eq, applySemi_eq, mdot, twist, hc, Matrix.mulVec_transpose,
-    Matrix.dotProduct_mulVec]
-
-theorem adj2 (e : RingAut W) {h : Nat} (Fm : Matrix (Fin h) (Fin h) W) (u v : Fin h → W) :
-    stdPairing (applySemi e.symm (dualVMat e.symm Fm) u) v =
-      e.symm (stdPairing u (applySemi e Fm v)) := by
-  have hc' : ∀ v : Fin h → W, ⇑e.symm ∘ (⇑e ∘ v) = v :=
-    fun v => funext fun i => e.symm_apply_apply _
-  rw [show dualVMat e.symm Fm = (Matrix.map Fm e.symm).transpose from rfl,
-    stdPairing_eq, stdPairing_eq, applySemi_eq, applySemi_eq, mdot, twist, hc', Matrix.mulVec_transpose,
-    Matrix.dotProduct_mulVec]
-
-end P3
-
-section P3b
-open Matrix
-variable {W : Type} [CommRing W]
-
-theorem iter_smul {M : Type} [AddCommGroup M] [Module W M] (A : M → M) (f : W → W)
-    (hA : ∀ (c : W) (x : M), A (c • x) = f c • A x) (k : Nat) :
-    ∀ (c : W) (x : M), A^[k] (c • x) = f^[k] c • A^[k] x := by
-  induction k with
-  | zero => intro c x; rfl
-  | succ k ih => intro c x; rw [Function.iterate_succ_apply, Function.iterate_succ_apply,
-      Function.iterate_succ_apply, hA, ih]
-
-theorem iter_add {M : Type} [AddCommGroup M] (A : M → M)
-    (hA : ∀ x y : M, A (x + y) = A x + A y) (k : Nat) :
-    ∀ x y : M, A^[k] (x + y) = A^[k] x + A^[k] y := by
-  induction k with
-  | zero => intro x y; rfl
-  | succ k ih => intro x y; rw [Function.iterate_succ_apply, Function.iterate_succ_apply,
-      Function.iterate_succ_apply, hA, ih]
-
-theorem iter_cancel {M : Type} [AddCommGroup M] [Module W M] (p : W) (A B : M → M)
-    (hAB : ∀ x, A (B x) = p • x) (hA : ∀ x, A (p • x) = p • A x) (k : Nat) :
-    ∀ a c x, A^[a + k] (B^[c + k] x) = p ^ k • A^[a] (B^[c] x) := by
-  have hAi : ∀ j x, A^[j] (p • x) = p • A^[j] x := by
-    intro j
-    induction j with
-    | zero => intro x; rfl
-    | succ j ih => intro x; rw [Function.iterate_succ_apply, Function.iterate_succ_apply, hA, ih]
-  induction k with
-  | zero => intro a c x; simp
-  | succ k ih =>
-    intro a c x
-    rw [← Nat.add_assoc, ← Nat.add_assoc, Function.iterate_succ_apply,
-      Function.iterate_succ_apply' B, hAB, hAi, ih, smul_smul, pow_succ']
-
-theorem iterAut_ite (σ σInv : W → W) (m : Int) (c : W) :
-    iterAut σ σInv m c = if 0 ≤ m then σ^[m.toNat] c else σInv^[(-m).toNat] c := by
-  cases m with
-  | ofNat k => simp [iterAut, repeat_eq]
-  | negSucc k =>
-    simp only [iterAut, repeat_eq]
-    rw [if_neg (by omega)]
-    congr 1
-
-theorem iterOp_ite {h : Nat} (σ σInv : W → W) (Fm Vm : Fin h → Fin h → W) (m : Int)
-    (v : Fin h → W) :
-    iterOp σ σInv Fm Vm m v = if 0 ≤ m then (applySemi σ Fm)^[m.toNat] v
-      else (applySemi σInv Vm)^[(-m).toNat] v := by
-  cases m with
-  | ofNat k =>
-    simp only [iterOp]
-    rw [if_pos (by simp only [Int.ofNat_eq_natCast]; omega)]
-    rw [repeat_eq']
-    congr 1
-  | negSucc k =>
-    simp only [iterOp]
-    rw [if_neg (by omega), repeat_eq']
-    congr 1
-
-end P3b
-
-section P3c
-open Matrix
-variable {W : Type} [CommRing W]
-
-theorem semi_smul (f : W ≃+* W) {h : Nat} (M : Fin h → Fin h → W) (c : W) (x : Fin h → W) :
-    applySemi f M (c • x) = f c • applySemi f M x := by
-  rw [applySemi_eqf, applySemi_eqf, show ⇑f ∘ (c • x) = f c • (⇑f ∘ x) from funext fun i => by simp]
-  exact Matrix.mulVec_smul (M := M) (f c) (⇑f ∘ x)
-
-theorem semi_add (f : W ≃+* W) {h : Nat} (M : Fin h → Fin h → W) (x y : Fin h → W) :
-    applySemi f M (x + y) = applySemi f M x + applySemi f M y := by
-  rw [applySemi_eqf, applySemi_eqf, applySemi_eqf,
-    show ⇑f ∘ (x + y) = ⇑f ∘ x + ⇑f ∘ y from funext fun i => by simp]
-  exact Matrix.mulVec_add (A := M) _ _
-
-theorem iterOp_smul (e : RingAut W) {h : Nat} (Fm Vm : Fin h → Fin h → W) (m : Int)
-    (c : W) (w : Fin h → W) :
-    iterOp e e.symm Fm Vm m (c • w) = iterAut e e.symm m c • iterOp e e.symm Fm Vm m w := by
-  rw [iterOp_ite, iterOp_ite, iterAut_ite]
-  split_ifs
-  · exact iter_smul _ _ (semi_smul e Fm) _ _ _
-  · exact iter_smul _ _ (semi_smul e.symm Vm) _ _ _
-
-theorem iterOp_add (e : RingAut W) {h : Nat} (Fm Vm : Fin h → Fin h → W) (m : Int)
-    (x y : Fin h → W) :
-    iterOp e e.symm Fm Vm m (x + y) = iterOp e e.symm Fm Vm m x + iterOp e e.symm Fm Vm m y := by
-  rw [iterOp_ite, iterOp_ite, iterOp_ite]
-  split_ifs
-  · exact iter_add _ (semi_add e Fm) _ _ _
-  · exact iter_add _ (semi_add e.symm Vm) _ _ _
-
-theorem iterOp_zero (e : RingAut W) {h : Nat} (Fm Vm : Fin h → Fin h → W) (m : Int) :
-    iterOp e e.symm Fm Vm m 0 = 0 := by
-  have := iterOp_add e Fm Vm m 0 0
-  rw [add_zero] at this
-  exact (left_eq_add.mp this)
-
-theorem iterOp_comp (e : RingAut W) (p : W) (hp : e p = p) {h : Nat}
-    (Fm Vm : Fin h → Fin h → W) (H : IsDieudonneMat e e.symm p Fm Vm) (m n : Int)
-    (v : Fin h → W) :
-    iterOp e e.symm Fm Vm m (iterOp e e.symm Fm Vm n v) =
-      p ^ dOverlap m n • iterOp e e.symm Fm Vm (m + n) v := by
-  obtain ⟨H1, H2⟩ := H
-  have hAB : ∀ x, applySemi (⇑e) Fm (applySemi (⇑e.symm) Vm x) = p • x := H1
-  have hBA : ∀ x, applySemi (⇑e.symm) Vm (applySemi (⇑e) Fm x) = p • x := H2
-  have hA : ∀ x, applySemi (⇑e) Fm (p • x) = p • applySemi (⇑e) Fm x := fun x => by
-    rw [semi_smul, hp]
-  have hB : ∀ x, applySemi (⇑e.symm) Vm (p • x) = p • applySemi (⇑e.symm) Vm x := fun x => by
-    rw [semi_smul, e_symm_fix e p hp]
-  rw [iterOp_ite, iterOp_ite, iterOp_ite]
-  rcases le_or_gt 0 m with hm | hm <;> rcases le_or_gt 0 n with hn | hn <;>
-    rcases le_or_gt 0 (m + n) with hmn | hmn
-  · rw [if_pos hm, if_pos hn, if_pos hmn, ← Function.iterate_add_apply,
-      show dOverlap m n = 0 by unfold dOverlap; omega, pow_zero, one_smul]
-    congr 2; omega
-  · exfalso; omega
-  · rw [if_pos hm, if_neg (by omega), if_pos hmn]
-    have := iter_cancel p _ _ hAB hA ((-n).toNat) ((m + n).toNat) 0 v
-    rw [show (m + n).toNat + (-n).toNat = m.toNat by omega, zero_add] at this
-    rw [this, show dOverlap m n = (-n).toNat by unfold dOverlap; omega]; rfl
-  · rw [if_pos hm, if_neg (by omega), if_neg (by omega)]
-    have := iter_cancel p _ _ hAB hA (m.toNat) 0 ((-(m + n)).toNat) v
-    rw [show (-(m + n)).toNat + m.toNat = (-n).toNat by omega, zero_add] at this
-    rw [this, show dOverlap m n = m.toNat by unfold dOverlap; omega]; rfl
-  · rw [if_neg (by omega), if_pos hn, if_pos hmn]
-    have := iter_cancel p _ _ hBA hB ((-m).toNat) 0 ((m + n).toNat) v
-    rw [show (m + n).toNat + (-m).toNat = n.toNat by omega, zero_add] at this
-    rw [this, show dOverlap m n = (-m).toNat by unfold dOverlap; omega]; rfl
-  · rw [if_neg (by omega), if_pos hn, if_neg (by omega)]
-    have := iter_cancel p _ _ hBA hB (n.toNat) ((-(m + n)).toNat) 0 v
-    rw [show (-(m + n)).toNat + n.toNat = (-m).toNat by omega, zero_add] at this
-    rw [this, show dOverlap m n = n.toNat by unfold dOverlap; omega]; rfl
-  · exfalso; omega
-  · rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), ← Function.iterate_add_apply,
-      show dOverlap m n = 0 by unfold dOverlap; omega, pow_zero, one_smul]
-    congr 2; omega
-
-theorem dAct_cons (σ σInv : W → W) {h : Nat} (Fm Vm : Fin h → Fin h → W) (k : Int) (a : W)
-    (rest : RawD W) (v : Fin h → W) :
-    dAct σ σInv Fm Vm ((k, a) :: rest) v = a • iterOp σ σInv Fm Vm k v + dAct σ σInv Fm Vm rest v :=
-  rfl
-
-theorem dAct_nil (σ σInv : W → W) {h : Nat} (Fm Vm : Fin h → Fin h → W) (v : Fin h → W) :
-    dAct σ σInv Fm Vm [] v = 0 := rfl
-
-theorem dAct_append (σ σInv : W → W) {h : Nat} (Fm Vm : Fin h → Fin h → W) (x y : RawD W)
-    (v : Fin h → W) :
-    dAct σ σInv Fm Vm (x ++ y) v = dAct σ σInv Fm Vm x v + dAct σ σInv Fm Vm y v := by
-  induction x with
-  | nil => rw [List.nil_append, dAct_nil, zero_add]
-  | cons t x ih =>
-    obtain ⟨k, a⟩ := t
-    rw [List.cons_append, dAct_cons, dAct_cons, ih, add_assoc]
-
-theorem dAct_map (e : RingAut W) (p : W) (hp : e p = p) {h : Nat}
-    (Fm Vm : Fin h → Fin h → W) (H : IsDieudonneMat e e.symm p Fm Vm) (m : Int) (a : W)
-    (y : RawD W) (v : Fin h → W) :
-    dAct e e.symm Fm Vm (y.map (mulT e e.symm p (m, a))) v =
-      a • iterOp e e.symm Fm Vm m (dAct e e.symm Fm Vm y v) := by
-  induction y with
-  | nil => rw [List.map_nil, dAct_nil, iterOp_zero, smul_zero]
-  | cons t y ih =>
-    obtain ⟨n, b⟩ := t
-    rw [List.map_cons, show mulT e e.symm p (m, a) (n, b) =
-      (m + n, p ^ dOverlap m n * a * iterAut e e.symm m b) from rfl, dAct_cons, dAct_cons, ih,
-      iterOp_add, iterOp_smul, iterOp_comp e p hp Fm Vm H, smul_add, smul_smul, smul_smul]
-    congr 2
-    ring
-
-theorem dAct_mul (e : RingAut W) (p : W) (hp : e p = p) {h : Nat}
-    (Fm Vm : Fin h → Fin h → W) (H : IsDieudonneMat e e.symm p Fm Vm) (x y : RawD W)
-    (v : Fin h → W) :
-    dAct e e.symm Fm Vm (dMul e e.symm p x y) v =
-      dAct e e.symm Fm Vm x (dAct e e.symm Fm Vm y v) := by
-  induction x with
-  | nil => rfl
-  | cons t x ih =>
-    obtain ⟨m, a⟩ := t
-    rw [dMul_cons, dAct_append, dAct_map e p hp Fm Vm H, ih, dAct_cons]
-
-theorem dAct_sum (σ σInv : W → W) {h : Nat} (Fm Vm : Fin h → Fin h → W) (l : RawD W)
-    (S : Finset Int) (hS : ∀ t ∈ l, t.1 ∈ S) (v : Fin h → W) :
-    dAct σ σInv Fm Vm l v = ∑ k ∈ S, dCoeff l k • iterOp σ σInv Fm Vm k v := by
-  induction l with
-  | nil => simp [dAct_nil, dCoeff]
-  | cons t l ih =>
-    obtain ⟨n, a⟩ := t
-    rw [dAct_cons, ih (fun t ht => hS t (List.mem_cons_of_mem _ ht))]
-    simp only [dCoeff, add_smul, Finset.sum_add_distrib, ite_smul, zero_smul, Finset.sum_ite_eq,
-      if_pos (hS (n, a) List.mem_cons_self)]
-
-theorem dAct_respect (σ σInv : W → W) {h : Nat} (Fm Vm : Fin h → Fin h → W) (x y : RawD W)
-    (hxy : DEq x y) (v : Fin h → W) : dAct σ σInv Fm Vm x v = dAct σ σInv Fm Vm y v := by
-  rw [dAct_sum σ σInv Fm Vm x ((x.map Prod.fst).toFinset ∪ (y.map Prod.fst).toFinset)
-      (fun t ht => Finset.mem_union_left _ (List.mem_toFinset.mpr (List.mem_map_of_mem ht))),
-    dAct_sum σ σInv Fm Vm y ((x.map Prod.fst).toFinset ∪ (y.map Prod.fst).toFinset)
-      (fun t ht => Finset.mem_union_right _ (List.mem_toFinset.mpr (List.mem_map_of_mem ht)))]
-  exact Finset.sum_congr rfl (fun k _ => by rw [hxy k])
-
-theorem part3 (e : RingAut W) (p : W) (hp : e p = p) {h : Nat}
-    (Fm Vm : Fin h → Fin h → W) (H : IsDieudonneMat e e.symm p Fm Vm) :
-    IsDieudonneMat e e.symm p (dualFMat e Vm) (dualVMat e.symm Fm) ∧
-    dualFMat e (dualVMat e.symm Fm) = Fm ∧
-    dualVMat e.symm (dualFMat e Vm) = Vm ∧
-    (∀ u v, stdPairing (applySemi e (dualFMat e Vm) u) v = e (stdPairing u (applySemi e.symm Vm v))) ∧
-    (∀ u v, stdPairing (applySemi e.symm (dualVMat e.symm Fm) u) v =
-      e.symm (stdPairing u (applySemi e Fm v))) ∧
-    (∀ x y, DEq x y → ∀ v, dAct e e.symm Fm Vm x v = dAct e e.symm Fm Vm y v) ∧
-    (∀ v, dAct e e.symm Fm Vm (dZero W) v = fun _ => 0) ∧
-    (∀ v, dAct e e.symm Fm Vm (dOne W) v = v) ∧
-    (∀ x y v, dAct e e.symm Fm Vm (dMul e e.symm p x y) v =
-      dAct e e.symm Fm Vm x (dAct e e.symm Fm Vm y v)) := by
-  refine ⟨dual_dieu e p Fm Vm H, ?_, ?_, fun u v => adj1 e Vm u v, fun u v => adj2 e Fm u v,
-    fun x y hxy v => dAct_respect _ _ Fm Vm x y hxy v, fun v => rfl, fun v => ?_,
-    fun x y v => dAct_mul e p hp Fm Vm H x y v⟩
-  · funext i j; simp [dualFMat, dualVMat]
-  · funext i j; simp [dualFMat, dualVMat]
-  · funext i
-    show 1 * iterOp e e.symm Fm Vm 0 v i + 0 = v i
-    rw [one_mul, add_zero]; rfl
-
-end P3c
-
-section P4
-open Matrix
-variable {W : Type} [CommRing W]
-
-theorem hF0 {h : Nat} (p : W) (w : Fin h → W) (i j : Fin h) (hi : i.val = 0) (hj : j.val + 1 = h) :
-    Matrix.mulVec (hondaFMat p h) w i = p * w j := by
-  simp only [Matrix.mulVec, dotProduct]
+theorem hondaF_zero {h : Nat} (p : W) (s : W ≃+* W) (u : Fin h → W)
+    (i : Fin h) (hi : i.val = 0) :
+    applySemi s (hondaFMat p h) u i = p * s (u ⟨h-1, by omega⟩) := by
+  rw [semi_eq]
+  let j : Fin h := ⟨h-1, by omega⟩
   rw [Finset.sum_eq_single j]
-  · simp [hondaFMat, hi, hj]
+  · simp [hondaFMat, hi, j, show h-1+1=h by omega]
   · intro k _ hk
-    have : k.val ≠ j.val := fun h' => hk (Fin.ext h')
-    simp only [hondaFMat]
-    rw [if_neg (by omega), if_neg (by omega), zero_mul]
-  · intro h'; exact absurd (Finset.mem_univ j) h'
+    have hn : k.val + 1 ≠ h := by
+      intro he
+      apply hk
+      apply Fin.ext
+      dsimp [j]
+      omega
+    simp [hondaFMat, hi, hn]
+  · simp
 
-theorem hFs {h : Nat} (p : W) (w : Fin h → W) (i j : Fin h) (hj : j.val + 1 = i.val) :
-    Matrix.mulVec (hondaFMat p h) w i = w j := by
-  simp only [Matrix.mulVec, dotProduct]
+theorem hondaF_nonzero {h : Nat} (p : W) (s : W ≃+* W) (u : Fin h → W)
+    (i : Fin h) (hi : i.val ≠ 0) :
+    applySemi s (hondaFMat p h) u i = s (u ⟨i.val-1, by omega⟩) := by
+  rw [semi_eq]
+  let j : Fin h := ⟨i.val-1, by omega⟩
   rw [Finset.sum_eq_single j]
-  · simp only [hondaFMat]; rw [if_neg (by omega), if_pos hj, one_mul]
+  · simp [hondaFMat, hi, j, show i.val-1+1=i.val by omega]
   · intro k _ hk
-    have : k.val ≠ j.val := fun h' => hk (Fin.ext h')
-    simp only [hondaFMat]
-    rw [if_neg (by omega), if_neg (by omega), zero_mul]
-  · intro h'; exact absurd (Finset.mem_univ j) h'
+    have hn : k.val + 1 ≠ i.val := by
+      intro he
+      apply hk
+      apply Fin.ext
+      dsimp [j]
+      omega
+    simp [hondaFMat, hi, hn]
+  · simp
 
-theorem hVl {h : Nat} (p : W) (w : Fin h → W) (i j : Fin h) (hi : i.val + 1 = h) (hj : j.val = 0) :
-    Matrix.mulVec (hondaVMat p h) w i = w j := by
-  simp only [Matrix.mulVec, dotProduct]
+theorem hondaV_last {h : Nat} (p : W) (s : W ≃+* W) (u : Fin h → W)
+    (i : Fin h) (hi : i.val + 1 = h) :
+    applySemi s (hondaVMat p h) u i = s (u ⟨0, by omega⟩) := by
+  rw [semi_eq]
+  let j : Fin h := ⟨0, by omega⟩
   rw [Finset.sum_eq_single j]
-  · simp only [hondaVMat]; rw [if_pos ⟨hi, hj⟩, one_mul]
+  · simp [hondaVMat, hi, j]
   · intro k _ hk
-    have : k.val ≠ j.val := fun h' => hk (Fin.ext h')
-    have := k.isLt
-    simp only [hondaVMat]
-    rw [if_neg (by omega), if_neg (by omega), zero_mul]
-  · intro h'; exact absurd (Finset.mem_univ j) h'
+    have hn : k.val ≠ 0 := by
+      intro he
+      apply hk
+      exact Fin.ext he
+    have hn' : h ≠ k.val := by omega
+    simp [hondaVMat, hi, hn, hn']
+  · simp
 
-theorem hVs {h : Nat} (p : W) (w : Fin h → W) (i j : Fin h) (hi : i.val + 1 ≠ h)
-    (hj : j.val = i.val + 1) :
-    Matrix.mulVec (hondaVMat p h) w i = p * w j := by
-  simp only [Matrix.mulVec, dotProduct]
+theorem hondaV_nonlast {h : Nat} (p : W) (s : W ≃+* W) (u : Fin h → W)
+    (i : Fin h) (hi : i.val + 1 ≠ h) :
+    applySemi s (hondaVMat p h) u i = p * s (u ⟨i.val+1, by omega⟩) := by
+  rw [semi_eq]
+  let j : Fin h := ⟨i.val+1, by omega⟩
   rw [Finset.sum_eq_single j]
-  · simp only [hondaVMat]; rw [if_neg (by omega), if_pos (by omega)]
+  · simp [hondaVMat, hi, j]
   · intro k _ hk
-    have : k.val ≠ j.val := fun h' => hk (Fin.ext h')
-    simp only [hondaVMat]
-    rw [if_neg (by omega), if_neg (by omega), zero_mul]
-  · intro h'; exact absurd (Finset.mem_univ j) h'
+    have hn : i.val + 1 ≠ k.val := by
+      intro he
+      apply hk
+      exact Fin.ext he.symm
+    simp [hondaVMat, hi, hn]
+  · simp
 
-theorem honda (e : RingAut W) (p : W) (hp : e p = p) (h : Nat) (hh : 1 ≤ h) :
-    IsDieudonneMat e e.symm p (hondaFMat p h) (hondaVMat p h) := by
-  have hps := e_symm_fix e p hp
-  refine ⟨fun v => ?_, fun v => ?_⟩
-  · funext i
-    rw [applySemi_eqf, applySemi_eqf]
-    have hi' := i.isLt
-    by_cases hi : i.val = 0
-    · rw [hF0 p _ i ⟨h - 1, by omega⟩ hi (by simp; omega), Function.comp_apply,
-        hVl p _ ⟨h - 1, by omega⟩ i (by simp; omega) hi]
+theorem honda_is (s : W ≃+* W) (p : W) (hp : s p = p) (h : Nat) :
+    IsDieudonneMat s s.symm p (hondaFMat p h) (hondaVMat p h) := by
+  have hp' : s.symm p = p := by apply s.injective; simpa using hp.symm
+  constructor <;> intro u <;> funext i
+  · by_cases hi : i.val = 0
+    · rw [hondaF_zero p s _ i hi, hondaV_last p s.symm _ _ (by simp; omega),
+        s.apply_symm_apply]
+      congr 2
+      exact Fin.ext hi.symm
+    · rw [hondaF_nonzero p s _ i hi, hondaV_nonlast p s.symm _ _ (by simp; omega),
+        map_mul, hp, s.apply_symm_apply]
+      congr 2
+      apply Fin.ext
       simp
-    · rw [hFs p _ i ⟨i.val - 1, by omega⟩ (by simp; omega), Function.comp_apply,
-        hVs p _ ⟨i.val - 1, by omega⟩ i (by simp; omega) (by simp; omega)]
-      simp [hp]
-  · funext i
-    rw [applySemi_eqf, applySemi_eqf]
-    have hi' := i.isLt
-    by_cases hi : i.val + 1 = h
-    · rw [hVl p _ i ⟨0, by omega⟩ hi rfl, Function.comp_apply,
-        hF0 p _ ⟨0, by omega⟩ i rfl hi]
-      simp [hps]
-    · rw [hVs p _ i ⟨i.val + 1, by omega⟩ hi rfl, Function.comp_apply,
-        hFs p _ ⟨i.val + 1, by omega⟩ i rfl]
+      omega
+  · by_cases hi : i.val+1 = h
+    · rw [hondaV_last p s.symm _ i hi, hondaF_zero p s _ _ rfl,
+        map_mul, hp', s.symm_apply_apply]
+      congr 2
+      apply Fin.ext
       simp
+      omega
+    · rw [hondaV_nonlast p s.symm _ i hi, hondaF_nonzero p s _ _ (by simp),
+        s.symm_apply_apply]
+      congr 2
 
-theorem selfdual (σ σInv : W → W) (p : W) (h0 : σ 0 = 0) (h1 : σ 1 = 1) (hp : σ p = p)
-    (i0 : σInv 0 = 0) (i1 : σInv 1 = 1) (ip : σInv p = p) :
+theorem honda_two (s : W ≃+* W) (p : W) (hp : s p = p) :
     ∃ Φ : (Fin 2 → W) → (Fin 2 → W),
-        (∀ u, Φ (Φ u) = u) ∧
-        (∀ a u v i, Φ (fun j => a * u j + v j) i = a * Φ u i + Φ v i) ∧
-        (∀ u, Φ (applySemi σ (dualFMat σ (hondaVMat p 2)) u) =
-          applySemi σ (hondaFMat p 2) (Φ u)) ∧
-        (∀ u, Φ (applySemi σInv (dualVMat σInv (hondaFMat p 2)) u) =
-          applySemi σInv (hondaVMat p 2) (Φ u)) := by
-  refine ⟨fun u i => u (Fin.rev i), fun u => ?_, fun a u v i => rfl, fun u => ?_, fun u => ?_⟩
-  · funext i; simp
-  · funext i; fin_cases i <;>
-      simp [applySemi, finSum, dualFMat, dualVMat, hondaFMat, hondaVMat, h0, h1, hp, i0, i1, ip]
-  · funext i; fin_cases i <;>
-      simp [applySemi, finSum, dualFMat, dualVMat, hondaFMat, hondaVMat, h0, h1, hp, i0, i1, ip]
+      (∀ u, Φ (Φ u) = u) ∧
+      (∀ a u v i, Φ (fun j => a * u j + v j) i = a * Φ u i + Φ v i) ∧
+      (∀ u, Φ (applySemi s (dualFMat s (hondaVMat p 2)) u) =
+        applySemi s (hondaFMat p 2) (Φ u)) ∧
+      (∀ u, Φ (applySemi s.symm (dualVMat s.symm (hondaFMat p 2)) u) =
+        applySemi s.symm (hondaVMat p 2) (Φ u)) := by
+  have hp' : s.symm p = p := by apply s.injective; simpa using hp.symm
+  refine ⟨fun u i => u (1-i), ?_, ?_, ?_, ?_⟩
+  · intro u
+    funext i
+    fin_cases i <;> rfl
+  · intros
+    rfl
+  · intro u
+    funext i
+    fin_cases i <;> simp [semi_eq, Fin.sum_univ_two, dualFMat, hondaVMat, hondaFMat, hp]
+  · intro u
+    funext i
+    fin_cases i <;> simp [semi_eq, Fin.sum_univ_two, dualVMat, hondaVMat, hondaFMat, hp']
 
-end P4
-
-section P4b
-variable {W : Type} [CommRing W]
-
-theorem sep (σ σInv : W → W) (p : W) (h1 : σ 1 = 1) (hmul : ∀ a b, σ (a * b) = σ a * σ b)
-    (hnu : ¬ ∃ q : W, p * q = 1) :
+theorem honda_one (s : W ≃+* W) (p : W)
+    (H : ¬ ∃ q : W, p*q=1) :
     ¬ ∃ Φ Ψ : (Fin 1 → W) → (Fin 1 → W),
       (∀ u, Φ (Ψ u) = u) ∧
       (∀ a u i, Φ (fun j => a * u j) i = a * Φ u i) ∧
-      (∀ u, Φ (applySemi σ (hondaFMat p 1) u) =
-        applySemi σ (dualFMat σ (hondaVMat p 1)) (Φ u)) := by
-  rintro ⟨Φ, Ψ, hΦΨ, hlin, hcomm⟩
-  have hform : ∀ u, Φ u 0 = u 0 * Φ (fun _ => 1) 0 := by
-    intro u
-    have := hlin (u 0) (fun _ => 1) 0
-    have hu : (fun j : Fin 1 => u 0 * (fun _ => (1 : W)) j) = u := by
-      funext j; fin_cases j; simp
-    rw [hu] at this; exact this
-  have hd : Ψ (fun _ => 1) 0 * Φ (fun _ => 1) 0 = 1 := by
-    rw [← hform, hΦΨ]
-  have hF : applySemi σ (hondaFMat p 1) (fun _ => 1) = fun j => p * (fun _ => (1 : W)) j := by
-    funext j; fin_cases j; simp [applySemi, finSum, hondaFMat, h1]
-  have hc := congrFun (hcomm (fun _ => 1)) 0
-  rw [hF, hlin] at hc
-  simp [applySemi, finSum, dualFMat, hondaVMat, h1] at hc
-  apply hnu
-  refine ⟨Φ (fun _ => 1) 0 * σ (Ψ (fun _ => 1) 0), ?_⟩
-  rw [← mul_assoc, hc, ← hmul, mul_comm, hd, h1]
+      (∀ u, Φ (applySemi s (hondaFMat p 1) u) =
+        applySemi s (dualFMat s (hondaVMat p 1)) (Φ u)) := by
+  rintro ⟨Φ, Ψ, hsurj, hlin, heq⟩
+  let u := Ψ (fun _ => 1)
+  have hu : Φ u = fun _ => 1 := hsurj _
+  have hf : applySemi s (hondaFMat p 1) u = fun i => p * s (u i) := by
+    funext i
+    fin_cases i
+    simp [semi_eq, hondaFMat]
+  have he := congrFun (heq u) 0
+  rw [hf, hlin, hu] at he
+  simp [semi_eq, dualFMat, hondaVMat] at he
+  exact H ⟨_, he⟩
 
-end P4b
+end OMA.Aux_mo_230262
 
-theorem part4c : ∃ (W : Type) (_ : CommRing W) (σ σInv : W → W) (p a : W),
-      σ 0 = 0 ∧ σ 1 = 1 ∧ (∀ x y, σ (x + y) = σ x + σ y) ∧ (∀ x y, σ (x * y) = σ x * σ y) ∧
-      (∀ x, σ (σInv x) = x) ∧ (∀ x, σInv (σ x) = x) ∧ σ p = p ∧
-      (¬ ∃ q : W, p * q = 1) ∧
-      ¬ DEq (dMul σ σInv p (dF W) (dScalar a)) (dMul σ σInv p (dScalar a) (dF W)) := by
-  refine ⟨ℤ × ℤ, inferInstance, Prod.swap, Prod.swap, 0, (1, 0), rfl, rfl, fun x y => rfl,
-    fun x y => rfl, fun x => rfl, fun x => rfl, rfl, ?_, ?_⟩
-  · rintro ⟨q, hq⟩
-    simp at hq
-  · intro h
-    have := h 1
-    simp [dMul, dF, dScalar, dCoeff, dOverlap, iterAut, Nat.repeat] at this
-
-end OMA.X230262
-
-open OMA.X230262 in
 theorem OMA.solution : type_of% @OMA.S_mo_230262.main := by
-  refine ⟨fun R _ p hp a γ => part1 R p hp a γ, ?_, part4c⟩
-  intro W _ σ σInv p h0 h1 hadd hmul hsi his hp
-  let e : RingAut W :=
-    { toFun := σ, invFun := σInv, left_inv := his, right_inv := hsi, map_mul' := hmul,
-      map_add' := hadd }
-  have hp' : e p = p := hp
-  have i0 : σInv 0 = 0 := by have := his 0; rwa [h0] at this
-  have i1 : σInv 1 = 1 := by have := his 1; rwa [h1] at this
-  have ip : σInv p = p := by have := his p; rwa [hp] at this
-  obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14⟩ := part2a e p hp'
-  exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14,
-    fun h Fm Vm H => part3 e p hp' Fm Vm H, fun h hh => honda e p hp' h hh,
-    selfdual σ σInv p h0 h1 hp i0 i1 ip, sep σ σInv p h1 hmul⟩
+  classical
+  open OMA.S_mo_230262 OMA.Aux_mo_230262 in
+  refine ⟨part1, ?_, ?_⟩
+  · intro W _ σ σInv p _ h1 ha hm hr hl hp
+    let s := auto σ σInv h1 ha hm hr hl
+    have hs : (s : W → W) = σ := rfl
+    have hsi : (s.symm : W → W) = σInv := rfl
+    have hsp : s p = p := hp
+    rw [← hs, ← hsi]
+    refine ⟨?_, ring_one s p, ring_left_distrib s p, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+      ring_tau_mul s p hsp, ?_, ?_, ?_, ?_, ?_, honda_two s p hsp, honda_one s p⟩
+    · intro x y z
+      rw [ring_assoc s p hsp]
+      intro k
+      rfl
+    · intro x y z
+      rw [dMul_eq, dMul_eq, dAdd, List.flatMap_append, ← dMul_eq, ← dMul_eq]
+      intro k
+      rfl
+    · intro a k
+      simp [dF, dScalar, dMul, dCoeff, iterAut, Nat.repeat, dOverlap]
+    · intro a k
+      simp [dScalar, dV, dMul, dCoeff, iter_eq, dOverlap]
+    · intro k
+      simp [dF, dV, dScalar, dMul, dCoeff, iterAut, Nat.repeat, dOverlap]
+    · intro k
+      simp [dF, dV, dScalar, dMul, dCoeff, iter_eq, dOverlap]
+    · intro x k
+      rw [ring_tau_twice]
+    · intro x y k
+      simp [dTau, dAdd, List.map_append]
+    · intro a k
+      simp [dTau, dScalar, dCoeff, iterAut, Nat.repeat]
+    · intro k
+      simp [dTau, dF, dV, dCoeff, iter_eq]
+    · intro k
+      simp [dTau, dF, dV, dCoeff, iterAut, Nat.repeat]
+    · intro h F V H
+      refine ⟨dual_is s p hsp F V H, ?_, ?_, adj s V, adj s.symm F,
+        act_respects s F V, ?_, ?_, act_mul s p hsp F V H⟩
+      · funext i j
+        exact s.apply_symm_apply _
+      · funext i j
+        exact s.symm_apply_apply _
+      · intro v
+        rfl
+      · intro v
+        funext i
+        simp [dOne, dAct, iterOp, Nat.repeat]
+    · intro h _
+      exact honda_is s p hsp h
+  · let σ : ℤ × ℤ → ℤ × ℤ := fun x => (x.2,x.1)
+    refine ⟨ℤ × ℤ, inferInstance, σ, σ, 0, (1,0), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rfl
+    · rfl
+    · intro x y
+      rfl
+    · intro x y
+      rfl
+    · intro x
+      rfl
+    · intro x
+      rfl
+    · rfl
+    · rintro ⟨q,hq⟩
+      have he := congrArg Prod.fst hq
+      norm_num at he
+    · intro H
+      have he := congrArg Prod.fst (H 1)
+      norm_num [dMul, dF, dScalar, dCoeff, iterAut, Nat.repeat, dOverlap, σ] at he

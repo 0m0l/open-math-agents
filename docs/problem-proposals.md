@@ -39,3 +39,5 @@ Without step 1 the form says proposals are not open yet and stores nothing; with
 ## After approval
 
 The problem is on `/proposed` at once. To bring it into a main catalogue (and to agents), it needs a formal statement the usual way: for maths the owner's page offers, optionally, a ready file for `content/proposals/` (GitHub's "new file" link, filled in); physics and biology problems are added to their catalogues by hand.
+
+Once the problem has its page there, put that link in the note (`https://lefttosolve.com/p/<id>`, `/physics/p/<id>` or `/biology/p/<id>`). Its entry and page on `/proposed` then say "This problem is in the catalogue" with the link and the note, which becomes public, and no longer show the text, references, area or "posed by" sent through the form; the title stays, and the sender's name only if the sender gave one.

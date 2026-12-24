@@ -1,212 +1,188 @@
 import OMAStatements.S_mo_417762
 
-/-
-Crux.
-For every subgroup H of Circle, every u : ℝ with Circle.exp u ∉ H,
-every continuous c : ℝ → Circle with (∀ t : ℝ, c t ∈ H) and c 0 = 1,
-and every t : ℝ, we have c t = 1.
--/
-
-open Filter Set
-open scoped Topology
-
-private theorem circle_eq_or_inv_of_re_eq {z w : Circle}
-    (h : (z : ℂ).re = (w : ℂ).re) : z = w ∨ z = w⁻¹ := by
-  have hz := Circle.normSq_coe z
-  have hw := Circle.normSq_coe w
-  rw [Complex.normSq_apply, h] at hz
-  rw [Complex.normSq_apply] at hw
-  have him : ((z : ℂ).im - (w : ℂ).im) * ((z : ℂ).im + (w : ℂ).im) = 0 := by
-    nlinarith
-  rcases mul_eq_zero.mp him with him | him
-  · left
-    exact Circle.ext (Complex.ext h (sub_eq_zero.mp him))
-  · right
-    apply Circle.ext
-    rw [Circle.coe_inv_eq_conj]
-    exact Complex.ext (by simpa using h) (by simp; linarith)
-
-private theorem constant_circle_curve
-    (H : Subgroup Circle) (u : ℝ) (hu : Circle.exp u ∉ H)
-    (c : ℝ → Circle) (hc : Continuous c) (hcH : ∀ t : ℝ, c t ∈ H)
-    (hc0 : c 0 = 1) (t : ℝ) : c t = 1 := by
-  let re : Circle → ℝ := fun z => (z : ℂ).re
-  have hre : Continuous re := Complex.continuous_re.comp continuous_subtype_val
-  have hle (z : Circle) : re z ≤ 1 := by
-    exact (le_abs_self _).trans (by simpa only [Circle.norm_coe] using Complex.abs_re_le_norm (z : ℂ))
-  have hOne : re 1 = 1 := by simp [re]
-  by_contra hne
-  have hlt : re (c t) < 1 := by
-    refine lt_of_le_of_ne (hle _) ?_
-    intro h
-    rcases circle_eq_or_inv_of_re_eq (z := c t) (w := 1) (h.trans hOne.symm) with h' | h'
-    · exact hne h'
-    · exact hne (by simpa using h')
-  have hlim : Tendsto (fun k : ℕ => re (Circle.exp (u / (k : ℝ)))) atTop (𝓝 1) := by
-    have h := (hre.comp Circle.exp.continuous).continuousAt (x := 0)
-    simpa only [Function.comp_def, Circle.exp_zero, hOne] using
-      h.tendsto.comp (tendsto_const_div_atTop_nhds_zero_nat u)
-  obtain ⟨k, hk, hroot⟩ :=
-    ((eventually_gt_atTop (0 : ℕ)).and (hlim.eventually (lt_mem_nhds hlt))).exists
-  have hzero : re (c 0) = 1 := by rw [hc0, hOne]
-  obtain ⟨s, hs⟩ := intermediate_value_univ t 0 (hre.comp hc)
-      (show re (Circle.exp (u / (k : ℝ))) ∈ Icc (re (c t)) (re (c 0)) from
-        ⟨hroot.le, hzero.symm ▸ hle _⟩)
-  have hkH : Circle.exp (u / (k : ℝ)) ∈ H := by
-    rcases circle_eq_or_inv_of_re_eq hs with h | h
-    · exact h ▸ hcH s
-    · have := H.inv_mem (h ▸ hcH s)
-      simpa using this
-  have hmul : (k : ℝ) * (u / (k : ℝ)) = u := by
-    field_simp
-  have hp := H.pow_mem hkH k
-  rw [← Circle.exp_natCast_mul, hmul] at hp
-  exact hu hp
-
 open OMA.S_mo_417762
 open scoped Manifold ContDiff
+open Set Function
 
-private theorem exists_uncountable_rotation_subgroup :
-    ∃ (H : Subgroup Circle) (u : ℝ), Uncountable H ∧ Circle.exp u ∉ H := by
-  classical
-  let p : Submodule ℚ ℝ := Submodule.span ℚ {2 * Real.pi}
-  have hp : (p : Set ℝ).Countable := by
-    apply (Set.countable_range fun q : ℚ => q • (2 * Real.pi)).mono
-    intro x hx
-    exact Submodule.mem_span_singleton.mp hx
-  obtain ⟨u, hu⟩ : ∃ u : ℝ, u ∉ p := by
-    by_contra! h
-    exact Set.not_countable_univ (hp.mono fun x _ => h x)
-  obtain ⟨f, hf, hfu⟩ :=
-    LinearMap.exists_extend_of_notMem (0 : p →ₗ[ℚ] ℚ) hu 1
-  have hfperiod : f (2 * Real.pi) = 0 := by
-    let w : p := ⟨2 * Real.pi, Submodule.mem_span_singleton_self _⟩
-    exact DFunLike.congr_fun hf w
-  have hfexp {x y : ℝ} (h : Circle.exp x = Circle.exp y) : f x = f y := by
-    have he : Complex.exp ((x : ℂ) * Complex.I) =
-        Complex.exp ((y : ℂ) * Complex.I) :=
-      congrArg (fun z : Circle => (z : ℂ)) h
-    obtain ⟨m, hm⟩ := Complex.exp_eq_exp_iff_exists_int.mp he
-    have hxy : x = y + m • (2 * Real.pi) := by
-      simpa [Complex.add_im, Complex.mul_im, Complex.mul_re, zsmul_eq_mul] using
-        congrArg Complex.im hm
-    rw [hxy, map_add, map_zsmul, hfperiod, smul_zero, add_zero]
-  let H : Subgroup Circle :=
-    { carrier := {z | ∃ x : ℝ, f x = 0 ∧ Circle.exp x = z}
-      one_mem' := ⟨0, map_zero f, Circle.exp_zero⟩
-      mul_mem' := by
-        rintro _ _ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩
-        exact ⟨x + y, by simp [hx, hy], Circle.exp_add _ _⟩
-      inv_mem' := by
-        rintro _ ⟨x, hx, rfl⟩
-        exact ⟨-x, by simp [hx], Circle.exp_neg _⟩ }
-  refine ⟨H, u, ?_, ?_⟩
-  · have hKer : Uncountable (LinearMap.ker f) := by
-      let encode (x : ℝ) : ℚ × LinearMap.ker f :=
-        (f x, ⟨x - f x • u, by simp [hfu]⟩)
-      have hinj : Function.Injective encode := by
-        intro x y h
-        have h1 : f x = f y := congrArg Prod.fst h
-        have h2 : x - f x • u = y - f y • u :=
-          congrArg (fun v : ℚ × LinearMap.ker f => (v.2 : ℝ)) h
-        rw [h1] at h2
-        exact sub_left_injective h2
-      by_contra! h
-      haveI : Countable (LinearMap.ker f) := h
-      exact (not_countable_iff.mpr (inferInstance : Uncountable ℝ)) hinj.countable
-    by_contra! h
-    haveI : Countable H := h
-    have hCount := Set.countable_range (fun z : H => ((z : Circle) : ℂ))
-    have hinj : Function.Injective (fun x : ℝ => (x : ℂ) * Complex.I) := by
-      intro x y e
-      simpa [Complex.mul_im] using congrArg Complex.im e
-    have hPre := hCount.preimage_cexp.preimage hinj
-    apply (not_countable_iff.mpr hKer)
-    apply Set.Countable.to_subtype
-    apply hPre.mono
-    intro x hx
-    exact ⟨⟨Circle.exp x, ⟨x, hx, rfl⟩⟩, rfl⟩
-  · rintro ⟨v, hv, huv⟩
-    rw [← hfexp huv, hv] at hfu
-    exact zero_ne_one hfu
+namespace OMA.P_mo_417762
 
-private theorem circle_rotation_flow_trivial
-    (H : Subgroup Circle) (u : ℝ) (hu : Circle.exp u ∉ H)
-    {X : Field 1 Circle} (φ : FlowIn (H.map (MulAction.toPermHom Circle Circle)) X)
-    (t : ℝ) : φ.timeMap t = 1 := by
-  let c : ℝ → Circle := fun t => (φ.timeMap t).val 1
-  have hcH (t : ℝ) : c t ∈ H := by
-    obtain ⟨w, hw, he⟩ := (φ.timeMap t).property
-    have hc : c t = w := by
-      change (φ.timeMap t).val 1 = w
-      rw [← he]
-      change w * 1 = w
-      exact mul_one w
-    rwa [hc]
-  have hc0 : c 0 = 1 := by
-    change (φ.timeMap 0).val 1 = 1
-    rw [φ.time_zero]
-    rfl
-  have hc : Continuous c := (φ.integral_curve 1).continuous
-  have hct := constant_circle_curve H u hu c hc hcH hc0 t
-  obtain ⟨w, _, he⟩ := (φ.timeMap t).property
-  have hw : w = 1 := by
-    change (φ.timeMap t).val 1 = 1 at hct
-    rw [← he] at hct
-    change w * 1 = 1 at hct
-    simpa using hct
+variable (f : ℝ →ₗ[ℚ] ℚ)
+
+lemma period (hf : f Real.pi = 1) (m : ℤ) : f ((m : ℝ) * (2 * Real.pi)) = 2 * (m : ℚ) := by
+  have h : (m : ℝ) * (2 * Real.pi) = m • ((2 : ℤ) • Real.pi) := by
+    simp [zsmul_eq_mul]
+  rw [h, map_zsmul, map_zsmul, hf]
+  simp [zsmul_eq_mul, mul_comm]
+
+lemma exp_inj_ker (hf : f Real.pi = 1) : Injective (fun a : f.ker => Circle.exp a.val) := by
+  intro a b h
+  obtain ⟨m, hm⟩ := Circle.exp_eq_exp.mp h
+  have hh := congrArg f hm
+  rw [map_add, period f hf, LinearMap.mem_ker.mp a.property,
+    LinearMap.mem_ker.mp b.property] at hh
+  have hm0 : m = 0 := by exact_mod_cast (show (m : ℚ) = 0 by linarith)
   apply Subtype.ext
-  change (φ.timeMap t).val = 1
-  rw [← he, hw, map_one]
+  simpa [hm0] using hm
+
+lemma uncountable_ker (hf : f Real.pi = 1) : Uncountable f.ker := by
+  let g : ℝ → ℚ × f.ker := fun x =>
+    (f x, ⟨x - f x • Real.pi, by simp [LinearMap.mem_ker, hf]⟩)
+  have hg : Injective g := by
+    intro x y h
+    have h1 : f x = f y := congrArg Prod.fst h
+    have h2 : x - f x • Real.pi = y - f y • Real.pi :=
+      congrArg (fun a : ℚ × f.ker => a.2.val) h
+    rw [h1] at h2
+    exact sub_left_injective h2
+  by_contra hn
+  letI : Countable f.ker := not_uncountable_iff.mp hn
+  exact not_uncountable (α := ℚ × f.ker) hg.uncountable
+
+noncomputable def rot : Multiplicative f.ker →* Equiv.Perm Circle where
+  toFun a := Equiv.mulLeft (Circle.exp a.toAdd.val)
+  map_one' := by ext z; simp
+  map_mul' a b := by
+    apply Equiv.ext
+    intro z
+    change Circle.exp (a.toAdd.val + b.toAdd.val) * z =
+      Circle.exp a.toAdd.val * (Circle.exp b.toAdd.val * z)
+    rw [Circle.exp_add, mul_assoc]
+
+lemma rot_inj (hf : f Real.pi = 1) : Injective (rot f) := by
+  intro a b h
+  have he := congrArg (fun p : Equiv.Perm Circle => p 1) h
+  change a.toAdd = b.toAdd
+  exact exp_inj_ker f hf (by simpa [rot] using he)
+
+lemma phase_period (hf : f Real.pi = 1) {z : Circle} (hz : ∃ a : f.ker, Circle.exp a.val = z) :
+    ∃ m : ℤ, f (Complex.arg z) = 2 * (m : ℚ) := by
+  obtain ⟨a, ha⟩ := hz
+  obtain ⟨m, hm⟩ := Circle.exp_eq_exp.mp ((Circle.exp_arg z).trans ha.symm)
+  refine ⟨m, ?_⟩
+  rw [hm, map_add, LinearMap.mem_ker.mp a.property, zero_add, period f hf]
+
+lemma two_int_not_one (m : ℤ) : (2 : ℚ) * (m : ℚ) ≠ 1 := by
+  intro h
+  have hh : 2 * m = (1 : ℤ) := by exact_mod_cast h
+  omega
+
+lemma curve_const (hf : f Real.pi = 1) (γ : ℝ → Circle) (hc : Continuous γ) (h0 : γ 0 = 1)
+    (hγ : ∀ t, ∃ a : f.ker, Circle.exp a.val = γ t) (t : ℝ) : γ t = 1 := by
+  let p : ℝ → ℝ := fun s => Complex.arg (γ s) / Real.pi
+  have harg : ∀ s, Complex.arg (γ s) ≠ Real.pi := by
+    intro s hs
+    obtain ⟨m, hm⟩ := phase_period f hf (hγ s)
+    rw [hs, hf] at hm
+    exact two_int_not_one m hm.symm
+  have hp : Continuous p := by
+    apply Continuous.div_const
+    apply continuous_iff_continuousAt.mpr
+    intro s
+    have hcoe : ContinuousAt (fun u : ℝ => (γ u : ℂ)) s :=
+      (continuous_subtype_val.comp hc).continuousAt
+    have hcomp : ContinuousAt (Complex.arg ∘ (fun u : ℝ => (γ u : ℂ))) s :=
+      (Complex.continuousAt_arg (Complex.mem_slitPlane_iff_arg.mpr
+        ⟨harg s, (γ s).coe_ne_zero⟩)).comp (f := fun u : ℝ => (γ u : ℂ)) hcoe
+    exact hcomp
+  have hp0 : p 0 = 0 := by simp [p, h0]
+  have hbound (s : ℝ) : -1 < p s ∧ p s ≤ 1 := by
+    constructor
+    · apply (lt_div_iff₀ Real.pi_pos).mpr
+      simpa using Complex.neg_pi_lt_arg (γ s : ℂ)
+    · apply (div_le_iff₀ Real.pi_pos).mpr
+      simpa using Complex.arg_le_pi (γ s : ℂ)
+  have hrat (q : ℚ) (hq1 : -1 < q) (hq2 : q < 1) (hq0 : q ≠ 0) :
+      (q : ℝ) ∉ range p := by
+    rintro ⟨s, hs⟩
+    have he : Complex.arg (γ s) = q • Real.pi := by
+      rw [Rat.smul_def]
+      exact (div_eq_iff Real.pi_ne_zero).mp hs
+    obtain ⟨m, hm⟩ := phase_period f hf (hγ s)
+    rw [he, map_smul, hf, smul_eq_mul, mul_one] at hm
+    have h1 : (-1 : ℚ) < (m : ℚ) := by linarith
+    have h2 : (m : ℚ) < 1 := by linarith
+    have h3 : (-1 : ℤ) < m := by exact_mod_cast h1
+    have h4 : m < 1 := by exact_mod_cast h2
+    have h5 : m = 0 := by omega
+    exact hq0 (by simpa [h5] using hm)
+  have hz : p t = 0 := by
+    by_contra hn
+    have ho := (isPreconnected_range hp).ordConnected
+    have hzero : (0 : ℝ) ∈ range p := ⟨0, hp0⟩
+    have ht : p t ∈ range p := ⟨t, rfl⟩
+    rcases lt_or_gt_of_ne hn with hlt | hgt
+    · obtain ⟨q, hqt, hqz⟩ := exists_rat_btwn hlt
+      have h1 : (-1 : ℚ) < q := by exact_mod_cast (hbound t).1.trans hqt
+      have h2 : q < (1 : ℚ) := by exact_mod_cast hqz.trans zero_lt_one
+      have h3 : q ≠ 0 := by exact ne_of_lt (by exact_mod_cast hqz)
+      exact hrat q h1 h2 h3 (ho.out ht hzero ⟨hqt.le, hqz.le⟩)
+    · obtain ⟨q, hqz, hqt⟩ := exists_rat_btwn hgt
+      have h1 : (-1 : ℚ) < q := by exact_mod_cast (by linarith : (-1 : ℝ) < q)
+      have h2 : q < (1 : ℚ) := by exact_mod_cast hqt.trans_le (hbound t).2
+      have h3 : q ≠ 0 := by exact ne_of_gt (by exact_mod_cast hqz)
+      exact hrat q h1 h2 h3 (ho.out hzero ht ⟨hqz.le, hqt.le⟩)
+  exact Circle.arg_eq_zero.mp ((div_eq_zero_iff.mp hz).resolve_right Real.pi_ne_zero)
+
+lemma flow_trivial (hf : f Real.pi = 1) {X : Field 1 Circle} (φ : FlowIn (rot f).range X) (t : ℝ) :
+    φ.timeMap t = 1 := by
+  let γ : ℝ → Circle := fun s => (φ.timeMap s).val 1
+  have hγ (s : ℝ) : ∃ a : f.ker, Circle.exp a.val = γ s := by
+    obtain ⟨a, ha⟩ := (φ.timeMap s).property
+    exact ⟨a.toAdd, by simpa [rot, γ] using congrArg (fun p : Equiv.Perm Circle => p 1) ha⟩
+  have ht := curve_const f hf γ (φ.integral_curve 1).continuous
+    (by simp [γ, φ.time_zero]) hγ t
+  obtain ⟨a, ha⟩ := (φ.timeMap t).property
+  have he : Circle.exp a.toAdd.val = 1 := by
+    rw [← ht]
+    simpa [rot, γ] using congrArg (fun p : Equiv.Perm Circle => p 1) ha
+  apply Subtype.ext
+  rw [← ha]
+  ext z
+  simp [rot, he]
+
+lemma flow_zero (hf : f Real.pi = 1) {X : Field 1 Circle} (φ : FlowIn (rot f).range X) : X = 0 := by
+  funext x
+  have hc : (fun t : ℝ => (φ.timeMap t).val x) = fun _ => x := by
+    funext t
+    simp [flow_trivial f hf φ t]
+  have hd := φ.integral_curve x
+  rw [hc] at hd
+  have h := hasMFDerivAt_unique (hd 0) (hasMFDerivAt_const x (0 : ℝ))
+  have he := congrArg (fun a : ℝ →L[ℝ] TangentSpace (𝓡 1) x => a 1) h
+  change (1 : ℝ) • X x = 0 at he
+  simpa using he
+
+end OMA.P_mo_417762
+
+open OMA.P_mo_417762
 
 theorem OMA.solution : type_of% @OMA.S_mo_417762.main := by
   classical
-  obtain ⟨H, u, hH, hu⟩ := exists_uncountable_rotation_subgroup
-  let G := H.map (MulAction.toPermHom Circle Circle)
+  obtain ⟨f, hf⟩ := Module.Projective.exists_dual_eq_one ℚ Real.pi_ne_zero
   refine ⟨1, Circle, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, G, ?_, ?_, ?_⟩
+    inferInstance, inferInstance, (rot f).range, ?_, ?_, ?_⟩
   · intro g
-    obtain ⟨w, _, hw⟩ := g.property
-    rw [← hw]
-    change ContMDiff (𝓡 1) (𝓡 1) ∞ (fun x : Circle => w * x)
-    exact contMDiff_const.mul contMDiff_id
-  · have hzero : generatedLieAlgebra (n := 1) G = ⊥ := by
+    obtain ⟨a, ha⟩ := g.property
+    rw [← ha]
+    exact contMDiff_mul_left
+  · have h : generatedLieAlgebra (n := 1) (rot f).range = ⊥ := by
       apply le_antisymm _ bot_le
       apply sInf_le
       constructor
       · rintro X ⟨φ⟩
-        change X ∈ (⊥ : Submodule ℝ (Field 1 Circle))
-        rw [Submodule.mem_bot]
-        funext x
-        have hflow (t : ℝ) := circle_rotation_flow_trivial H u hu φ t
-        have heq : (fun t => (φ.timeMap t).val x) = fun _ : ℝ => x := by
-          funext t
-          rw [hflow]
-          rfl
-        have hcurve := φ.integral_curve x
-        rw [heq] at hcurve
-        have hd := hasMFDerivAt_unique (hcurve 0)
-          (hasMFDerivAt_const (I := 𝓘(ℝ, ℝ)) (I' := 𝓡 1) x 0)
-        have hv := DFunLike.congr_fun hd (1 : ℝ)
-        change (1 : ℝ) • X x = 0 at hv
-        exact (one_smul ℝ (X x)).symm.trans hv
-      · intro X hX Y _
-        rw [Submodule.mem_bot] at hX ⊢
-        rw [hX, VectorField.mlieBracket_zero_left]
-    rw [hzero]
+        simpa using flow_zero f hf φ
+      · intro X hX Y hY
+        simp only [Submodule.mem_bot] at hX hY ⊢
+        simp [hX, hY]
+    rw [h]
     infer_instance
-  · have hbot : flowSubgroup (n := 1) G = ⊥ := by
+  · have h : flowSubgroup (n := 1) (rot f).range = ⊥ := by
       apply le_antisymm _ bot_le
-      apply (Subgroup.closure_le (⊥ : Subgroup G)).2
-      rintro g ⟨X, φ, t, h⟩
-      rw [← h, circle_rotation_flow_trivial H u hu φ t]
-      exact Subgroup.one_mem _
-    rw [hbot]
-    let f (z : H) : G :=
-      ⟨MulAction.toPermHom Circle Circle z, ⟨z, z.property, rfl⟩⟩
-    have hf : Function.Injective f := by
-      intro a b h
-      have hab := congrArg (fun g : G => g.val 1) h
-      change (a : Circle) * 1 = (b : Circle) * 1 at hab
-      exact Subtype.ext (by simpa using hab)
-    exact (QuotientGroup.quotientEquivSelf G).uncountable_iff.mpr hf.uncountable
+      apply (Subgroup.closure_le _).mpr
+      rintro g ⟨X, φ, t, rfl⟩
+      exact Subgroup.mem_bot.mpr (flow_trivial f hf φ t)
+    rw [h]
+    haveI : Uncountable (Multiplicative f.ker) := uncountable_ker f hf
+    haveI : Uncountable (rot f).range :=
+      (MonoidHom.rangeRestrict_injective_iff.mpr (rot_inj f hf)).uncountable
+    exact (QuotientGroup.quotientEquivSelf _).symm.injective.uncountable

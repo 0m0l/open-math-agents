@@ -1,120 +1,108 @@
 import OMAStatements.S_mo_108722
-import Mathlib
+namespace OMA.P_mo_108722
+open OMA.S_mo_108722 Polynomial KaehlerDifferential
 
-/-!
-(a) The Laurent polynomial of `f` has support in degrees `≥ 0`, the inverted one of `g` in
-degrees `≤ 0`, so both are constant and equal. (b) follows from (a) over the dual numbers.
-(c) is `KaehlerDifferential.polynomialEquiv`. (d) A `K`-homogeneous injective map `F` would make
-the homs `φ` and `X • φ` proportional with a constant factor, which fails after evaluating at
-`D X` and using injectivity of the localization map.
--/
+theorem coeff_nat {B : Type} [CommRing B] (f : B[X]) (n : ℕ) :
+    (toLaurent f).coeff (n : ℤ) = f.coeff n := by
+  rw [LaurentPolynomial.coeff_toLaurent]
+  exact Finsupp.mapDomain_apply Nat.castEmbedding.injective _ n
 
+theorem coeff_neg {B : Type} [CommRing B] (f : B[X]) (m : ℤ) (hm : m < 0) :
+    (toLaurent f).coeff m = 0 := by
+  rw [LaurentPolynomial.coeff_toLaurent]
+  apply Finsupp.mapDomain_of_notMem_range
+  rintro ⟨k, rfl⟩
+  have : (0 : ℤ) ≤ (k : ℤ) := Int.natCast_nonneg k
+  simp only [Nat.castEmbedding_apply] at hm
+  omega
+
+theorem part1 (B : Type) [CommRing B] (f g : B[X]) :
+    Compatible f g ↔ ∃! b : B, f = C b ∧ g = C b := by
+  constructor
+  · intro h
+    have h' : LaurentPolynomial.invert (toLaurent f) = toLaurent g := by
+      rw [show toLaurent f = _ from h]; exact LaurentPolynomial.involutive_invert _
+    have hf : ∀ n : ℕ, 0 < n → f.coeff n = 0 := by
+      intro n hn
+      have := congrArg (fun q => q.coeff (n : ℤ)) h
+      simp only [coeff_nat, LaurentPolynomial.invert_apply] at this
+      rw [this, coeff_neg]; omega
+    have hg : ∀ n : ℕ, 0 < n → g.coeff n = 0 := by
+      intro n hn
+      have := congrArg (fun q => q.coeff (n : ℤ)) h'
+      simp only [coeff_nat, LaurentPolynomial.invert_apply] at this
+      rw [← this, coeff_neg]; omega
+    have h0 : f.coeff 0 = g.coeff 0 := by
+      have := congrArg (fun q => q.coeff ((0 : ℕ) : ℤ)) h
+      simp only [coeff_nat, LaurentPolynomial.invert_apply] at this
+      rw [this]
+      simpa using coeff_nat g 0
+    have ef : f = C (f.coeff 0) := by
+      ext n
+      rcases n with _ | n
+      · simp
+      · rw [hf _ (Nat.succ_pos n), coeff_C]; simp
+    have eg : g = C (f.coeff 0) := by
+      ext n
+      rcases n with _ | n
+      · simp [h0]
+      · rw [hg _ (Nat.succ_pos n), coeff_C]; simp
+    refine ⟨f.coeff 0, ⟨ef, eg⟩, ?_⟩
+    rintro b ⟨hb, -⟩
+    rw [hb, coeff_C_zero]
+  · rintro ⟨b, ⟨rfl, rfl⟩, -⟩
+    simp [Compatible, toLaurent_C]
+
+end OMA.P_mo_108722
+
+/-- Compare Laurent coefficients to see compatible pairs are constants; for the stalk, two K-independent homs (1 and X times the coordinate) give a collision for any homogeneous map to K. -/
 theorem OMA.solution : type_of% @OMA.S_mo_108722.main := by
-  have hsupp : ∀ (B : Type) [CommRing B] (f : Polynomial B) (n : ℤ),
-      f.toLaurent.coeff n ≠ 0 → 0 ≤ n := by
-    intro B _ f n hn
-    have hm : n ∈ f.toLaurent.coeff.support := Finsupp.mem_support_iff.mpr hn
-    rw [LaurentPolynomial.support_coeff_toLaurent, Finset.mem_map] at hm
-    obtain ⟨m, -, rfl⟩ := hm
-    exact Int.natCast_nonneg m
-  have hzero : ∀ (B : Type) [CommRing B] (f g : Polynomial B),
-      f.toLaurent = LaurentPolynomial.invert g.toLaurent →
-      ∀ n : ℤ, n ≠ 0 → f.toLaurent.coeff n = 0 := by
-    intro B _ f g h n hn
-    by_contra hc
-    have h1 := hsupp B f n hc
-    rw [h, LaurentPolynomial.invert_apply] at hc
-    have h2 := hsupp B g (-n) hc
-    omega
-  have hcoef : ∀ (B : Type) [CommRing B] (f g : Polynomial B),
-      f.toLaurent = LaurentPolynomial.invert g.toLaurent → f = Polynomial.C (f.coeff 0) := by
-    intro B _ f g h
-    ext k
-    rw [Polynomial.coeff_C]
-    split_ifs with hk
-    · rw [hk]
-    · by_contra hc
-      have hm : (k : ℤ) ∈ f.toLaurent.coeff.support := by
-        rw [LaurentPolynomial.support_coeff_toLaurent]
-        exact Finset.mem_map_of_mem _ (Polynomial.mem_support_iff.mpr hc)
-      exact Finsupp.mem_support_iff.mp hm (hzero B f g h k (by exact_mod_cast hk))
-  have ha : ∀ (B : Type) [CommRing B] (f g : Polynomial B),
-      OMA.S_mo_108722.Compatible f g ↔ ∃! b : B, f = Polynomial.C b ∧ g = Polynomial.C b := by
-    intro B _ f g
+  open Polynomial KaehlerDifferential OMA.S_mo_108722 in
+  refine ⟨OMA.P_mo_108722.part1, fun K _ => ⟨?_, ?_⟩⟩
+  · intro f g
+    rw [and_assoc.symm, show (Compatible f g ∧ _) ↔ _ from Iff.rfl]
     constructor
-    · intro h
-      unfold OMA.S_mo_108722.Compatible at h
-      have hg : g.toLaurent = LaurentPolynomial.invert f.toLaurent := by
-        rw [h]
-        exact (LaurentPolynomial.invert.symm_apply_apply g.toLaurent).symm
-      have hf := hcoef B f g h
-      have hg' := hcoef B g f hg
-      have hab : f.coeff 0 = g.coeff 0 := by
-        have h2 := h
-        rw [hf, hg', Polynomial.toLaurent_C, Polynomial.toLaurent_C,
-          LaurentPolynomial.invert_C] at h2
-        have h3 := LaurentPolynomial.ext_iff.mp h2 0
-        rw [LaurentPolynomial.C_apply, LaurentPolynomial.C_apply, if_pos rfl, if_pos rfl] at h3
-        exact h3
-      refine ⟨f.coeff 0, ⟨hf, ?_⟩, fun b hb => ?_⟩
-      · rw [hab]
-        exact hg'
-      · rw [hb.1, Polynomial.coeff_C_zero]
-    · rintro ⟨b, ⟨rfl, rfl⟩, -⟩
-      unfold OMA.S_mo_108722.Compatible
-      rw [Polynomial.toLaurent_C, LaurentPolynomial.invert_C]
-  refine ⟨ha, fun K _ => ⟨fun f g => ?_, ?_⟩⟩
-  · constructor
-    · rintro ⟨hc, hf0, -⟩
-      obtain ⟨b, ⟨hfb, hgb⟩, -⟩ := (ha _ f g).mp hc
-      rw [hfb, Polynomial.map_C, Polynomial.C_eq_zero] at hf0
-      have hb : b = TrivSqZeroExt.inr b.snd := by
-        refine TrivSqZeroExt.ext ?_ ?_
-        · rw [TrivSqZeroExt.fst_inr]
-          exact hf0
-        · rw [TrivSqZeroExt.snd_inr]
-      refine ⟨b.snd, ⟨hfb.trans (congrArg _ hb), hgb.trans (congrArg _ hb)⟩, fun v hv => ?_⟩
-      have h1 := hv.1.symm.trans hfb
-      rw [Polynomial.C_inj] at h1
-      rw [← h1, TrivSqZeroExt.snd_inr]
+    · rintro ⟨⟨hc, hf0⟩, hg0⟩
+      obtain ⟨b, ⟨hf, hg⟩, -⟩ := (OMA.P_mo_108722.part1 _ f g).1 hc
+      subst hf hg
+      have hb : b.fst = 0 := by
+        simpa using hf0
+      refine ⟨b.snd, ⟨?_, ?_⟩, ?_⟩
+      · congr 1; ext <;> simp [hb]
+      · congr 1; ext <;> simp [hb]
+      · rintro v ⟨hv, -⟩
+        have := congrArg (fun q => (q.coeff 0).snd) hv
+        simpa using this.symm
     · rintro ⟨v, ⟨rfl, rfl⟩, -⟩
-      refine ⟨(ha _ _ _).mpr ⟨TrivSqZeroExt.inr v, ⟨rfl, rfl⟩,
-        fun _ h => (Polynomial.C_inj.mp h.1).symm⟩, ?_, ?_⟩
-      · simp
-      · simp
+      refine ⟨⟨(OMA.P_mo_108722.part1 _ _ _).2 ⟨_, ⟨rfl, rfl⟩, fun _ h => C_injective h.1.symm⟩, ?_⟩, ?_⟩ <;>
+        simp
   · intro p R
-    refine ⟨⟨KaehlerDifferential.polynomialEquiv K, ?_⟩, ?_⟩
-    · rw [KaehlerDifferential.polynomialEquiv_D, Polynomial.derivative_X]
-    · intro F hF hinj
-      have hinjL : Function.Injective (algebraMap (Polynomial K) R) :=
-        IsLocalization.injective R
-          (@Ideal.primeCompl_le_nonZeroDivisors _ _ _ _ (RingHom.ker_isPrime (Polynomial.evalRingHom (0 : K))))
-      let φ1 := (Algebra.linearMap (Polynomial K) R).comp
-        (KaehlerDifferential.polynomialEquiv K).toLinearMap
-      have hφ : ∀ r : Polynomial K,
-          (r • φ1) (KaehlerDifferential.D K (Polynomial K) Polynomial.X) =
-            algebraMap (Polynomial K) R r := by
-        intro r
-        rw [LinearMap.smul_apply]
-        show r • algebraMap (Polynomial K) R (KaehlerDifferential.polynomialEquiv K
-          (KaehlerDifferential.D K (Polynomial K) Polynomial.X)) = algebraMap (Polynomial K) R r
-        rw [KaehlerDifferential.polynomialEquiv_D, Polynomial.derivative_X, map_one,
-          Algebra.smul_def, mul_one]
-      have hF0 : F 0 = 0 := by
-        have h0 := hF 0 0
-        rw [map_zero, zero_smul, zero_mul] at h0
-        exact h0
-      have h1 : F φ1 ≠ 0 := by
-        intro h
-        have h0 : φ1 = 0 := hinj (h.trans hF0.symm)
-        have h2 := hφ 1
-        rw [h0, smul_zero, LinearMap.zero_apply, ← map_zero (algebraMap (Polynomial K) R)] at h2
-        exact zero_ne_one (hinjL h2)
-      have h3 : F (Polynomial.C (F ((Polynomial.X : Polynomial K) • φ1) / F φ1) • φ1) = F ((Polynomial.X : Polynomial K) • φ1) := by
-        rw [hF, div_mul_cancel₀ _ h1]
-      have h4 : (Polynomial.C (F ((Polynomial.X : Polynomial K) • φ1) / F φ1) • φ1)
-            (KaehlerDifferential.D K (Polynomial K) Polynomial.X) =
-          ((Polynomial.X : Polynomial K) • φ1) (KaehlerDifferential.D K (Polynomial K) Polynomial.X) := by
-        rw [hinj h3]
-      rw [hφ, hφ] at h4
-      exact Polynomial.X_ne_C _ (hinjL h4).symm
+    refine ⟨⟨polynomialEquiv K, by simp [polynomialEquiv_D]⟩, ?_⟩
+    intro F hF hinj
+    have : p.IsPrime := RingHom.ker_isPrime _
+    have hinjR : Function.Injective (algebraMap K[X] R) :=
+      IsLocalization.injective R (Ideal.primeCompl_le_nonZeroDivisors p)
+    let φ : Ω[K[X]⁄K] →ₗ[K[X]] R :=
+      (Algebra.linearMap K[X] R) ∘ₗ (polynomialEquiv K).toLinearMap
+    have hφ : ∀ q : K[X], (q • φ) (D K K[X] X) = algebraMap K[X] R q := by
+      intro q
+      simp [φ, polynomialEquiv_D, Algebra.smul_def]
+    have F0 : F 0 = 0 := by
+      have := hF 0 0
+      simpa using this
+    have hne : ∀ q : K[X], q ≠ 0 → F (q • φ) ≠ 0 := by
+      intro q hq h
+      have h1 : q • φ = 0 := hinj (h.trans F0.symm)
+      have h2 := hφ q
+      rw [h1, LinearMap.zero_apply] at h2
+      exact hq (hinjR (by rw [← h2, map_zero]))
+    have hu := hne 1 one_ne_zero
+    have hv := hne X X_ne_zero
+    have e : C (F ((1 : K[X]) • φ))⁻¹ • ((1 : K[X]) • φ) = C (F (X • φ))⁻¹ • (X • φ) :=
+      hinj (by rw [hF, hF, inv_mul_cancel₀ hu, inv_mul_cancel₀ hv])
+    rw [smul_smul, smul_smul] at e
+    have e2 := hinjR ((hφ _).symm.trans ((congrArg (fun ψ => ψ (D K K[X] X)) e).trans (hφ _)))
+    have e3 := congrArg (fun q => q.coeff 1) e2
+    simp only [mul_one, coeff_C_mul_X, coeff_C] at e3
+    simp at e3
+    exact hv e3.symm

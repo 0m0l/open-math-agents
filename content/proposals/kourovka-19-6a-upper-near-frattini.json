@@ -1,0 +1,19 @@
+{
+  "id": "kourovka-19-6a-upper-near-frattini",
+  "title": "Is the upper near Frattini subgroup contained in the amalgam for nilpotent factors?",
+  "statement": "Let $A$ and $B$ be nilpotent groups and form the amalgamated free product $G=A*_H B$ along a subgroup $H$ proper in both factors. Define $\\mu(G)$ by intersecting the subgroups that are maximal among the infinite-index subgroups of $G$, with empty intersection taken to be $G$. Must $\\mu(G)$ be contained in $H$?\n\nMohammad K. Azarian posed this as Conjecture 3.10 of his 2006 paper and as Problem 19.6(a) in the *Kourovka Notebook*, edited by Evgeny Khukhro and Victor Mazurov.",
+  "why_open": "Azarian proves the containment for the lower near Frattini subgroup with nilpotent factors, and for the upper one when both factors are finitely generated. Allenby proves the upper containment when $H$ is countable. The December 2026 Notebook still lists the general upper-subgroup question.",
+  "references": [
+    "https://arxiv.org/html/1401.0300v51#p1014.1.1",
+    "https://www.ijpam.eu/contents/2006-28-3/9/9.pdf#page=6",
+    "https://doi.org/10.1515/JGT.2008.024"
+  ],
+  "year": 2006,
+  "fields": [
+    "Group Theory"
+  ],
+  "authors": [
+    "Mohammad K. Azarian"
+  ],
+  "proposer": "rpinho"
+}

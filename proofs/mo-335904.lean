@@ -9,9 +9,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_335904.main := by
     cases i with
     | zero => rw [D.t_zero, D.s_zero]
     | succ i => exact (D.impulse_lt _ (Nat.zero_lt_succ i)).le
-  have htstep (i : ℕ) : D.tseq i < D.tseq (i + 1) :=
-    (hts i).trans_lt (D.next_lt i)
-  have htmono : StrictMono D.tseq := strictMono_nat_of_lt_succ htstep
+  have htmono : StrictMono D.tseq := strictMono_nat_of_lt_succ fun i => (hts i).trans_lt (D.next_lt i)
   let first (t : ℝ) : X :=
     D.cos (t - D.sseq 0) D.x0 + sine D (t - D.sseq 0) D.v0
   let jump (i : ℕ) (x : X) : X := ((1 : X →L[ℝ] X) + D.B i) x
@@ -22,14 +20,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_335904.main := by
   let covers (i : ℕ) (t : ℝ) : Prop :=
     (i = 0 ∨ D.tseq i < t) ∧ t ≤ D.tseq (i + 1)
   have unique {i j : ℕ} {t : ℝ} (hi : covers i t) (hj : covers j t) : i = j := by
-    have exclude {a b : ℕ} (ha : covers a t) (hb : covers b t) (h : a < b) : False := by
-      rcases hb.1 with hb0 | hb'
-      · omega
-      · exact (not_lt_of_ge (ha.2.trans (htmono.monotone (Nat.succ_le_of_lt h)))) hb'
-    rcases lt_trichotomy i j with h | h | h
-    · exact (exclude hi hj h).elim
-    · exact h
-    · exact (exclude hj hi h).elim
+    by_contra h
+    wlog h' : i < j generalizing i j
+    · exact this hj hi (Ne.symm h) (by omega)
+    rcases hj.1 with rfl | hb
+    · omega
+    · exact (hi.2.trans (htmono.monotone h')).not_gt hb
   let piece (i : ℕ) (t : ℝ) : X :=
     if i = 0 then first t
     else if t ≤ D.sseq i then jump i (endpoint i)
@@ -38,21 +34,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_335904.main := by
     if h : ∃ i, covers i t then piece (Classical.choose h) t else 0
   have value {i : ℕ} {t : ℝ} (h : covers i t) : u t = piece i t := by
     have hex : ∃ j, covers j t := ⟨i, h⟩
-    dsimp only [u]
-    rw [dif_pos hex, unique (Classical.choose_spec hex) h]
+    simp only [u, dif_pos hex, unique (Classical.choose_spec hex) h]
   have at_endpoint (i : ℕ) : u (D.tseq (i + 1)) = endpoint (i + 1) := by
-    rw [value (i := i) ⟨Or.inr (htstep i), le_rfl⟩]
-    cases i with
-    | zero =>
-      simp only [piece, if_pos rfl]
-      rfl
-    | succ i =>
-      simp only [piece, Nat.succ_ne_zero, if_false, not_le_of_gt (D.next_lt (i + 1))]
-      rfl
+    rw [value (i := i) ⟨.inr (htmono i.lt_succ_self), le_rfl⟩]
+    cases i <;> simp only [piece, Nat.succ_ne_zero, if_false, if_pos, not_le_of_gt (D.next_lt _)] <;> rfl
   have at_positive (i : ℕ) (hi : 0 < i) : u (D.tseq i) = endpoint i := by
-    cases i with
-    | zero => omega
-    | succ i => exact at_endpoint i
+    obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi.ne'
+    exact at_endpoint i
   refine ⟨u, ?_, ?_, ?_⟩
   · intro t ht
     rw [value (i := 0) ⟨Or.inl rfl, ht.2⟩]

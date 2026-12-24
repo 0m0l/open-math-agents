@@ -1,216 +1,178 @@
 import OMAStatements.S_mo_362533
 
-namespace OMA.S_mo_362533
-
-open MulAction
+open OMA.S_mo_362533
 open scoped BigOperators
 
-section FiniteGroup
+namespace OMA.P_mo_362533
 
-variable {G : Type*} [Group G]
-
-private abbrev doubleCosetAction (H K : Subgroup G) : MulAction (H × K) G where
+def act {G : Type*} [Group G] (H K : Subgroup G) : MulAction (H × K) G where
   smul p x := (p.1 : G) * x * (p.2 : G)⁻¹
   one_smul x := by
     change (1 : G) * x * (1 : G)⁻¹ = x
-    simp
+    rw [inv_one, one_mul, mul_one]
   mul_smul p q x := by
     change ((p.1 : G) * (q.1 : G)) * x * ((p.2 : G) * (q.2 : G))⁻¹ =
       (p.1 : G) * ((q.1 : G) * x * (q.2 : G)⁻¹) * (p.2 : G)⁻¹
-    simp [mul_assoc]
+    rw [mul_inv_rev]
+    simp only [mul_assoc]
 
-private def orbitQuotientEquiv (H K : Subgroup G) :
-    letI := doubleCosetAction H K
-    orbitRel.Quotient (H × K) G ≃ DoubleCoset.Quotient (H : Set G) (K : Set G) := by
-  letI := doubleCosetAction H K
-  apply Quotient.congrRight
-  intro x y
-  have hswap : DoubleCoset.setoid (H : Set G) (K : Set G) x y ↔
-      DoubleCoset.setoid (H : Set G) (K : Set G) y x :=
-    ⟨(DoubleCoset.setoid (H : Set G) (K : Set G)).iseqv.symm,
-      (DoubleCoset.setoid (H : Set G) (K : Set G)).iseqv.symm⟩
-  rw [orbitRel_apply, mem_orbit_iff, hswap, DoubleCoset.rel_iff]
-  constructor
-  · rintro ⟨⟨h, k⟩, hxy⟩
-    exact ⟨h, h.2, (k : G)⁻¹, K.inv_mem k.2, hxy.symm⟩
-  · rintro ⟨h, hh, k, hk, he⟩
-    refine ⟨(⟨h, hh⟩, ⟨k⁻¹, K.inv_mem hk⟩), ?_⟩
-    change h * y * (k⁻¹)⁻¹ = x
-    simpa only [inv_inv] using he.symm
+lemma conj_iff {n : ℕ} (a b : Equiv.Perm (Fin n)) :
+    IsConj a b ↔ cyclePartition a = cyclePartition b := by
+  rw [Equiv.Perm.partition_eq_of_isConj]
+  unfold cyclePartition
+  exact (eq_rec_inj (Fintype.card_fin n) a.partition b.partition).symm
 
-private theorem fixedBy_iff_conj {h k x : G} :
-    h * x * k⁻¹ = x ↔ ConjAct.toConjAct x • k = h := by
-  rw [ConjAct.toConjAct_smul, mul_inv_eq_iff_eq_mul, mul_inv_eq_iff_eq_mul, eq_comm]
-
-variable {ι : Type*} (f : G → ι)
-
-private abbrev classFiber (i : ι) : Set G := {x | f x = i}
-
-private abbrev classIntersection (H : Subgroup G) (i : ι) : Set G :=
-  (H : Set G) ∩ classFiber f i
-
-/-- Group the fixed-point triples by the common conjugacy class of the two subgroup elements. -/
-private def fixedByClassEquiv (H K : Subgroup G)
-    (hf : ∀ x y, y ∈ orbit (ConjAct G) x ↔ f y = f x) :
-    letI := doubleCosetAction H K
-    (Σ p : H × K, fixedBy G p) ≃
-      Σ i : ι, Σ p : classIntersection f H i × classIntersection f K i,
-        {s : ConjAct G // s • (p.2 : G) = (p.1 : G)} := by
-  letI := doubleCosetAction H K
-  refine
-    { toFun := ?_
-      invFun := ?_
-      left_inv := ?_
-      right_inv := ?_ }
-  · rintro ⟨⟨h, k⟩, x, hx⟩
-    have he : ConjAct.toConjAct x • (k : G) = (h : G) := fixedBy_iff_conj.mp hx
-    have hc := (hf (k : G) (h : G)).mp (mem_orbit_iff.mpr ⟨_, he⟩)
-    exact ⟨f k, (⟨h, h.2, hc⟩, ⟨k, k.2, rfl⟩), ⟨_, he⟩⟩
-  · rintro ⟨i, ⟨h, k⟩, s, hs⟩
-    have he : ConjAct.toConjAct (ConjAct.ofConjAct s) • (k : G) = (h : G) := by
-      simpa only [ConjAct.toConjAct_ofConjAct] using hs
-    exact ⟨(⟨h, h.2.1⟩, ⟨k, k.2.1⟩), ⟨ConjAct.ofConjAct s, fixedBy_iff_conj.mpr he⟩⟩
-  · rintro ⟨⟨⟨h, hh⟩, ⟨k, hk⟩⟩, x, hx⟩
-    rfl
-  · rintro ⟨i, ⟨⟨h, hh, hhi⟩, ⟨k, hk, hki⟩⟩, s, hs⟩
-    change f k = i at hki
-    cases hki
-    rfl
-
-/-- A nonempty transporter is a translate of the source stabilizer. -/
-private theorem card_transporter {x y r : G}
-    (hy : y ∈ orbit (ConjAct G) x) (hr : r ∈ orbit (ConjAct G) x) :
-    Nat.card {s : ConjAct G // s • x = y} = Nat.card (stabilizer (ConjAct G) r) := by
-  obtain ⟨s, hs⟩ := mem_orbit_iff.mp hy
-  have e : stabilizer (ConjAct G) x ≃ {t : ConjAct G // t • x = y} :=
-    (Equiv.mulLeft s).subtypeEquiv (fun t => by
-      change t • x = x ↔ (s * t) • x = y
-      rw [mul_smul, ← hs]
-      exact (smul_left_cancel_iff s).symm)
-  rw [← Nat.card_congr e]
-  exact Nat.card_congr (stabilizerEquivStabilizerOfOrbitRel (orbitRel_apply.mpr hr)).symm.toEquiv
-
-private theorem card_class_mul_stabilizer (r : G) :
-    Nat.card ↥(orbit (ConjAct G) r) * Nat.card (stabilizer (ConjAct G) r) = Nat.card G := by
-  rw [← Nat.card_prod]
-  exact Nat.card_congr (orbitProdStabilizerEquivGroup (ConjAct G) r)
-
-private theorem doubleCoset_formula [Finite G] [Fintype ι] (H K : Subgroup G)
-    (hf : ∀ x y, y ∈ orbit (ConjAct G) x ↔ f y = f x)
-    (hsurj : Function.Surjective f) :
-    (Nat.card (DoubleCoset.Quotient (H : Set G) (K : Set G)) : ℚ) =
-      (Nat.card G : ℚ) / ((Nat.card H : ℚ) * (Nat.card K : ℚ)) *
-      ∑ i : ι, (1 / (Nat.card ↥(classFiber f i) : ℚ)) *
-        (Nat.card ↥(classIntersection f H i) : ℚ) * (Nat.card ↥(classIntersection f K i) : ℚ) := by
+lemma conj_count {n : ℕ} (a b : Equiv.Perm (Fin n))
+    (h : cyclePartition a = cyclePartition b) :
+    (Nat.card {x : Equiv.Perm (Fin n) // x * b * x⁻¹ = a} : ℚ) =
+      (Nat.card (Equiv.Perm (Fin n)) : ℚ) / Nat.card ↥(cycleClass (cyclePartition b)) := by
   classical
-  let action := doubleCosetAction H K
-  let conjFinite : Finite (ConjAct G) := Finite.of_equiv G ConjAct.toConjAct.toEquiv
-  choose r hr using hsurj
-  let stab := fun i => Nat.card (stabilizer (ConjAct G) (r i))
-  have hclass (i : ι) : orbit (ConjAct G) (r i) = classFiber f i := by
-    ext y
-    change y ∈ orbit (ConjAct G) (r i) ↔ f y = i
-    rw [hf, hr]
-  have hclass_pos (i : ι) : 0 < Nat.card ↥(classFiber f i) := by
-    let witness : Nonempty ↥(classFiber f i) := ⟨⟨r i, hr i⟩⟩
-    exact Nat.card_pos
-  have hstab (i : ι) :
-      (stab i : ℚ) = (Nat.card G : ℚ) / (Nat.card ↥(classFiber f i) : ℚ) := by
-    have he := card_class_mul_stabilizer (r i)
-    rw [hclass i] at he
-    apply (eq_div_iff (by exact_mod_cast (hclass_pos i).ne')).mpr
-    rw [mul_comm]
-    exact_mod_cast he
-  have hfixed (i : ι)
-      (p : classIntersection f H i × classIntersection f K i) :
-      Nat.card {s : ConjAct G // s • (p.2 : G) = (p.1 : G)} = stab i :=
-    card_transporter
-      ((hf _ _).mpr (p.1.2.2.trans p.2.2.2.symm))
-      ((hf _ _).mpr ((hr i).trans p.2.2.2.symm))
-  have hcount :
-      Nat.card (DoubleCoset.Quotient (H : Set G) (K : Set G)) * (Nat.card H * Nat.card K) =
-        ∑ i : ι, (Nat.card ↥(classIntersection f H i) *
-          Nat.card ↥(classIntersection f K i)) * stab i := by
-    calc
-      _ = Nat.card (orbitRel.Quotient (H × K) G × (H × K)) := by
-        rw [Nat.card_prod, Nat.card_prod, Nat.card_congr (orbitQuotientEquiv H K)]
-      _ = Nat.card (Σ p : H × K, fixedBy G p) :=
-        (Nat.card_congr (sigmaFixedByEquivOrbitsProdGroup (H × K) G)).symm
-      _ = _ := by
-        rw [Nat.card_congr (fixedByClassEquiv f H K hf), Nat.card_sigma]
-        apply Finset.sum_congr rfl
-        intro i _
-        let finitePairs := Fintype.ofFinite (classIntersection f H i × classIntersection f K i)
-        rw [Nat.card_sigma]
-        simp only [hfixed, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-          ← Nat.card_eq_fintype_card, Nat.card_prod, Nat.cast_id]
-  have hden : ((Nat.card H : ℚ) * (Nat.card K : ℚ)) ≠ 0 :=
-    mul_ne_zero (by exact_mod_cast (Nat.card_pos (α := H)).ne')
-      (by exact_mod_cast (Nat.card_pos (α := K)).ne')
-  calc
-    _ = (∑ i : ι, (Nat.card ↥(classIntersection f H i) : ℚ) *
-          (Nat.card ↥(classIntersection f K i) : ℚ) * (stab i : ℚ)) /
-          ((Nat.card H : ℚ) * (Nat.card K : ℚ)) := by
-      apply (eq_div_iff hden).mpr
-      exact_mod_cast hcount
-    _ = _ := by
-      simp only [hstab, div_eq_mul_inv, Finset.sum_mul, Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro i _
-      ring
+  let G := Equiv.Perm (Fin n)
+  let C := ↥(cycleClass (cyclePartition b))
+  let f : G → C := fun x => ⟨x * b * x⁻¹, (conj_iff _ _).mp (isConj_iff.mpr ⟨x, rfl⟩) |>.symm⟩
+  let A := {x : G // x * b * x⁻¹ = a}
+  letI : Fintype C := Fintype.ofFinite C
+  letI : Fintype A := Fintype.ofFinite A
+  letI (y : C) : Fintype {x // f x = y} := Fintype.ofFinite _
+  have he (y : C) : Fintype.card {x // f x = y} = Fintype.card A := by
+    have hy : cyclePartition (y : G) = cyclePartition a := y.2.trans h.symm
+    obtain ⟨c, hc⟩ := isConj_iff.mp ((conj_iff a y).mpr hy.symm)
+    apply Fintype.card_congr
+    refine ((Equiv.mulLeft c).subtypeEquiv (p := fun x : G => x * b * x⁻¹ = a)
+      (q := fun x : G => f x = y) ?_).symm
+    intro x
+    change _ ↔ f (c * x) = y
+    rw [Subtype.ext_iff]
+    change x * b * x⁻¹ = a ↔ c * x * b * (c * x)⁻¹ = (y : G)
+    rw [← hc, mul_inv_rev]
+    constructor
+    · intro hh
+      simpa only [mul_assoc] using congrArg (fun z : G => c * z * c⁻¹) hh
+    · intro hh
+      have hh' : c * (x * b * x⁻¹) * c⁻¹ = c * a * c⁻¹ := by
+        simpa only [mul_assoc] using hh
+      exact mul_left_cancel (mul_right_cancel hh')
+  have hc : Fintype.card G = Fintype.card C * Fintype.card A := by
+    rw [← Fintype.card_congr (Equiv.sigmaFiberEquiv f), Fintype.card_sigma]
+    simp [he]
+  have hn : (Fintype.card C : ℚ) ≠ 0 := by
+    haveI : Nonempty C := ⟨f 1⟩
+    exact_mod_cast Fintype.card_ne_zero
+  change (Nat.card A : ℚ) = (Nat.card G : ℚ) / Nat.card C
+  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, eq_div_iff hn]
+  exact_mod_cast (mul_comm _ _).trans hc.symm
 
-end FiniteGroup
+lemma sum_indicator {n : ℕ} (H : Subgroup (Equiv.Perm (Fin n))) [Fintype H] (μ : n.Partition) :
+    (∑ x : H, if cyclePartition (x : Equiv.Perm (Fin n)) = μ then (1 : ℚ) else 0) =
+      Nat.card ↥((H : Set (Equiv.Perm (Fin n))) ∩ cycleClass μ) := by
+  classical
+  let p : H → Prop := fun x => cyclePartition (x : Equiv.Perm (Fin n)) = μ
+  let e : {x : H // p x} ≃ ↥((H : Set (Equiv.Perm (Fin n))) ∩ cycleClass μ) :=
+    { toFun := fun x => ⟨x.1.1, x.1.2, x.2⟩
+      invFun := fun x => ⟨⟨x.1, x.2.1⟩, x.2.2⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }
+  rw [← Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  rw [← Finset.sum_filter]
+  simp [p]
 
-private theorem cyclePartition_parts {n : ℕ} (g : Equiv.Perm (Fin n)) :
-    (cyclePartition g).parts = g.partition.parts := by
-  have preserveParts {a b : ℕ} (e : a = b) (p : a.Partition) :
-      (e ▸ p : b.Partition).parts = p.parts := by
-    subst b
-    rfl
-  exact preserveParts (Fintype.card_fin n) g.partition
+end OMA.P_mo_362533
 
-private theorem cyclePartition_surjective (n : ℕ) :
-    Function.Surjective (cyclePartition (n := n)) := by
-  intro μ
-  let m := μ.parts.filter (2 ≤ ·)
-  let ones := μ.parts.filter (fun a => ¬ 2 ≤ a)
-  have hsplit : m + ones = μ.parts := Multiset.filter_add_not _ _
-  have hm : m.sum ≤ n := by
-    have he := congrArg Multiset.sum hsplit
-    rw [Multiset.sum_add, μ.parts_sum] at he
-    omega
-  obtain ⟨g, hg⟩ := (Equiv.Perm.exists_with_cycleType_iff (Fin n) (m := m)).mpr
-    ⟨by simpa using hm, fun _ ha => (Multiset.mem_filter.mp ha).2⟩
-  have hones : ones = Multiset.replicate ones.card 1 := by
-    apply Multiset.eq_replicate_card.mpr
-    intro a ha
-    obtain ⟨haμ, ha₂⟩ := Multiset.mem_filter.mp ha
-    have := μ.parts_pos haμ
-    omega
-  have hsize : m.sum + ones.card = n := by
-    have hsum : ones.sum = ones.card := by
-      have he := congrArg Multiset.sum hones
-      simpa only [Multiset.sum_replicate, nsmul_eq_mul, mul_one, Nat.cast_id] using he
-    have he := congrArg Multiset.sum hsplit
-    simpa only [Multiset.sum_add, hsum, μ.parts_sum] using he
-  have hsupport : g.support.card = m.sum := by
-    have he : g.cycleType.sum = g.support.card := by rw [Equiv.Perm.sum_cycleType]
-    exact he.symm.trans (congrArg Multiset.sum hg)
-  have hfixedCount : n - m.sum = ones.card := by omega
-  refine ⟨g, Nat.Partition.ext ?_⟩
-  calc
-    (cyclePartition g).parts = m + Multiset.replicate ones.card 1 := by
-      rw [cyclePartition_parts, Equiv.Perm.parts_partition, hg, hsupport,
-        Fintype.card_fin, hfixedCount]
-    _ = m + ones := congrArg (m + ·) hones.symm
-    _ = μ.parts := hsplit
+open OMA.P_mo_362533
 
-end OMA.S_mo_362533
-
-open OMA.S_mo_362533 in
 theorem OMA.solution : type_of% @OMA.S_mo_362533.main := by
+  classical
   intro n lam nu
-  apply doubleCoset_formula cyclePartition _ _ _ (cyclePartition_surjective n)
-  intro x y
-  rw [ConjAct.mem_orbit_conjAct, Equiv.Perm.partition_eq_of_isConj, Nat.Partition.ext_iff,
-    Nat.Partition.ext_iff, cyclePartition_parts, cyclePartition_parts]
+  let G := Equiv.Perm (Fin n)
+  let H := youngSubgroup lam
+  let K := youngSubgroup nu
+  letI := act H K
+  let Q := DoubleCoset.Quotient (H : Set G) (K : Set G)
+  let O := MulAction.orbitRel.Quotient (H × K) G
+  letI : Fintype O := Fintype.ofFinite O
+  letI (p : H × K) : Fintype (MulAction.fixedBy G p) := Fintype.ofFinite _
+  have e : O ≃ Q := Quotient.congrRight fun a b => by
+    rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, DoubleCoset.rel_iff]
+    constructor
+    · rintro ⟨⟨h,k⟩, hh⟩
+      change (h : G) * b * (k : G)⁻¹ = a at hh
+      refine ⟨(h : G)⁻¹, H.inv_mem h.2, k, k.2, ?_⟩
+      rw [← hh]
+      group
+      rw [inv_mul_cancel, one_mul]
+    · rintro ⟨h,hh,k,hk,rfl⟩
+      refine ⟨(⟨h⁻¹,H.inv_mem hh⟩, ⟨k,hk⟩), ?_⟩
+      change h⁻¹ * (h * a * k) * k⁻¹ = a
+      group
+      rw [inv_mul_cancel, one_mul, mul_inv_cancel_right]
+  have hb := MulAction.sum_card_fixedBy_eq_card_orbits_mul_card_group (H × K) G
+  rw [Fintype.card_prod] at hb
+  have hbq : (∑ p : H × K, (Nat.card (MulAction.fixedBy G p) : ℚ)) =
+      (Nat.card Q : ℚ) * (Nat.card H : ℚ) * (Nat.card K : ℚ) := by
+    rw [← Nat.card_congr e]
+    simp only [Nat.card_eq_fintype_card, Fintype.card_prod, Nat.cast_mul, mul_assoc]
+    exact_mod_cast hb
+  have hf (p : H × K) : (Nat.card (MulAction.fixedBy G p) : ℚ) =
+      ∑ μ : n.Partition, ((Nat.card G : ℚ) / Nat.card ↥(cycleClass μ)) *
+        (if cyclePartition (p.1 : G) = μ then 1 else 0) *
+        (if cyclePartition (p.2 : G) = μ then 1 else 0) := by
+    have ee : MulAction.fixedBy G p ≃ {x : G // x * (p.2 : G) * x⁻¹ = (p.1 : G)} :=
+      Equiv.subtypeEquivRight fun x => by
+        change (p.1 : G) * x * (p.2 : G)⁻¹ = x ↔ _
+        rw [mul_inv_eq_iff_eq_mul, mul_inv_eq_iff_eq_mul, eq_comm]
+    rw [Nat.card_congr ee]
+    by_cases h : cyclePartition (p.1 : G) = cyclePartition (p.2 : G)
+    · rw [conj_count _ _ h]
+      simp [h, G]
+    · haveI : IsEmpty {x : G // x * (p.2 : G) * x⁻¹ = (p.1 : G)} :=
+        ⟨fun x => h ((conj_iff _ _).mp (isConj_iff.mpr ⟨x, x.2⟩)).symm⟩
+      rw [Nat.card_eq_zero.mpr (Or.inl inferInstance), Nat.cast_zero]
+      symm
+      apply Finset.sum_eq_zero
+      intro μ _
+      by_cases hh : cyclePartition (p.1 : G) = μ
+      · have hk : cyclePartition (p.2 : G) ≠ μ := fun hk => h (hh.trans hk.symm)
+        simp [hk]
+      · simp [hh]
+  simp_rw [hf] at hbq
+  rw [Finset.sum_comm] at hbq
+  have hs' (μ : n.Partition) :
+      (∑ p : H × K, ((Nat.card G : ℚ) / Nat.card ↥(cycleClass μ)) *
+        (if cyclePartition (p.1 : G) = μ then 1 else 0) *
+        (if cyclePartition (p.2 : G) = μ then 1 else 0)) =
+      (Nat.card G : ℚ) / Nat.card ↥(cycleClass μ) *
+      Nat.card ↥((H : Set G) ∩ cycleClass μ) * Nat.card ↥((K : Set G) ∩ cycleClass μ) := by
+    rw [Fintype.sum_prod_type]
+    let c : ℚ := (Nat.card G : ℚ) / Nat.card ↥(cycleClass μ)
+    let a : H → ℚ := fun h => if cyclePartition (h : G) = μ then 1 else 0
+    let b : K → ℚ := fun k => if cyclePartition (k : G) = μ then 1 else 0
+    change (∑ h : H, ∑ k : K, c * a h * b k) = _
+    have ha : (∑ h : H, a h) = Nat.card ↥((H : Set G) ∩ cycleClass μ) := sum_indicator H μ
+    have hb' : (∑ k : K, b k) = Nat.card ↥((K : Set G) ∩ cycleClass μ) := sum_indicator K μ
+    change _ = c * _ * _
+    rw [← ha, ← hb']
+    calc
+      (∑ h : H, ∑ k : K, c * a h * b k) = ∑ h : H, (c * a h) * ∑ k : K, b k := by
+        apply Finset.sum_congr rfl
+        intro h _
+        rw [Finset.mul_sum]
+      _ = _ := by rw [← Finset.sum_mul, ← Finset.mul_sum]
+  simp_rw [hs'] at hbq
+  change (Nat.card Q : ℚ) = _
+  have hH : (Nat.card H : ℚ) ≠ 0 := by exact_mod_cast (Nat.card_pos (α := H)).ne'
+  have hK : (Nat.card K : ℚ) ≠ 0 := by exact_mod_cast (Nat.card_pos (α := K)).ne'
+  have hs : (∑ μ : n.Partition, (Nat.card G : ℚ) / Nat.card ↥(cycleClass μ) *
+      Nat.card ↥((H : Set G) ∩ cycleClass μ) * Nat.card ↥((K : Set G) ∩ cycleClass μ)) =
+      (Nat.card G : ℚ) * ∑ μ : n.Partition, (1 / (Nat.card ↥(cycleClass μ) : ℚ)) *
+      Nat.card ↥((H : Set G) ∩ cycleClass μ) * Nat.card ↥((K : Set G) ∩ cycleClass μ) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro μ _
+    ring
+  rw [hs] at hbq
+  change _ = (Nat.card G : ℚ) / ((Nat.card H : ℚ) * Nat.card K) *
+    ∑ μ : n.Partition, (1 / (Nat.card ↥(cycleClass μ) : ℚ)) *
+      Nat.card ↥((H : Set G) ∩ cycleClass μ) * Nat.card ↥((K : Set G) ∩ cycleClass μ)
+  rw [div_mul_eq_mul_div]
+  apply (eq_div_iff (mul_ne_zero hH hK)).mpr
+  simpa only [mul_assoc] using hbq.symm

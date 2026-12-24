@@ -1,13 +1,19 @@
 import OMAStatements.S_oeis_a028576
-import Mathlib.NumberTheory.ArithmeticFunction.Moebius
-import Mathlib.Data.Nat.Factorization.Divisors
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Int.Cast.Lemmas
-import Mathlib.Data.Nat.Choose.Basic
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.Ring
+import Mathlib
+
+-- Credit: @aghilliotti (first Lean proof)
+-- Credit: @StarrySky123123 (shortening)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/14680
+-- Source: https://oeis.org/A028576
+
+/-!
+Retain the paired product argument for half the central binomial
+coefficient. Use the same image formula for multiples in the square
+sum and in the factorial. Cancel the product of units directly and
+recover the divisor bijection from surjectivity and cardinality.
+-/
+
+open Finset
 
 namespace A028576Work
 open scoped BigOperators
@@ -21,14 +27,6 @@ theorem six_mul_sum_range_sq (n : ℕ) :
       rw [Finset.sum_range_succ, mul_add, ih]
       simp only [Nat.cast_succ]
       ring
-
-theorem six_mul_sum_range_sq_diff (p x : ℕ) :
-    6 * ((∑ i ∈ Finset.range (p*x), (i : ℤ)^2) -
-         (p : ℤ)^2 * (∑ i ∈ Finset.range x, (i : ℤ)^2)) =
-      (p : ℤ) * x * ((p : ℤ) - 1) * (2 * (p : ℤ) * (x : ℤ)^2 - 1) := by
-  rw [mul_sub, mul_left_comm 6 ((p : ℤ)^2), six_mul_sum_range_sq, six_mul_sum_range_sq]
-  push_cast
-  ring
 
 theorem pair_expand {R : Type*} [CommRing R] {a i j x y : R}
     (h : i + j = a) (hx : i * x = 1) (hy : j * y = 1) (hc : a^3 = 0) :
@@ -79,37 +77,35 @@ theorem paired_prod {R ι : Type*} [CommRing R] (s : Finset ι) (f : ι → ι)
       ring
     _ = _ := by rw [prod_linear _ _ _ hc, ←Finset.mul_sum]; ring
 
-theorem six_mul_sum_sq_units (p x : ℕ) (hp : 0 < p) :
-    6 * (∑ i ∈ (Finset.range (p*x)).filter (fun i => ¬ p ∣ i), (i : ℤ)^2) =
-      (p : ℤ) * x * ((p : ℤ) - 1) * (2 * (p : ℤ) * (x : ℤ)^2 - 1) := by
-  have hpart := Finset.sum_filter_add_sum_filter_not (Finset.range (p*x))
-      (fun i : ℕ => p ∣ i) (f := fun i : ℕ => (i : ℤ)^2)
-  have hmult : (∑ i ∈ (Finset.range (p*x)).filter (fun i => p ∣ i), (i : ℤ)^2) =
-      (p : ℤ)^2 * (∑ i ∈ Finset.range x, (i : ℤ)^2) := by
-    rw [Finset.mul_sum]
-    symm
-    refine Finset.sum_nbij' (fun i : ℕ => p*i) (fun i : ℕ => i/p) ?_ ?_ ?_ ?_ ?_
-    · intro i hi
-      simp only [Finset.mem_range] at hi
-      exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.mul_lt_mul_of_pos_left hi hp), dvd_mul_right p i⟩
-    · intro i hi
-      exact Finset.mem_range.mpr ((Nat.div_lt_iff_lt_mul hp).2 (by
-        rw [mul_comm]; exact Finset.mem_range.mp (Finset.mem_filter.mp hi).1))
-    · intro i _
-      rw [mul_comm, Nat.mul_div_cancel i hp]
-    · intro i hi
-      rw [mul_comm, Nat.div_mul_cancel (Finset.mem_filter.mp hi).2]
-    · intro i _
-      push_cast
-      ring
-  rw [hmult] at hpart
-  have heq : (∑ i ∈ (Finset.range (p*x)).filter (fun i => ¬ p ∣ i), (i : ℤ)^2) =
-      (∑ i ∈ Finset.range (p*x), (i : ℤ)^2) -
-      (p : ℤ)^2 * (∑ i ∈ Finset.range x, (i : ℤ)^2) := by
-    rw [←hpart]
-    ring
-  rw [heq, six_mul_sum_range_sq_diff]
+theorem mults {p : ℕ} (hp : 0 < p) (x a : ℕ) (ha : a=0 ∨ a=1) :
+    (Ico a (p*x+a)).filter (fun i => p ∣ i) = (Ico a (x+a)).image (p*·) := by
+  have step (j : ℕ) : p*j ∈ Ico a (p*x+a) ↔ j ∈ Ico a (x+a) := by
+    rcases ha with rfl|rfl
+    · simp [hp]
+    · simp only [mem_Ico,Nat.succ_le_iff,Nat.lt_succ_iff]
+      exact and_congr (by simp [Nat.mul_pos_iff_of_pos_left hp]) (Nat.mul_le_mul_left_iff hp)
+  ext i
+  rw [mem_filter,mem_image]
+  constructor
+  · rintro ⟨h,j,rfl⟩
+    exact ⟨j,(step j).mp h,rfl⟩
+  · rintro ⟨j,h,rfl⟩
+    exact ⟨(step j).mpr h,dvd_mul_right _ _⟩
 
+theorem six_mul_sum_sq_units (p x : ℕ) (hp : 0 < p) :
+    6 * (∑ i ∈ (range (p*x)).filter (fun i => ¬ p ∣ i), (i : ℤ)^2) =
+      (p : ℤ) * x * ((p : ℤ) - 1) * (2 * (p : ℤ) * (x : ℤ)^2 - 1) := by
+  have h := sum_filter_add_sum_filter_not (range (p*x))
+    (fun i => p ∣ i) (f := fun i => (i : ℤ)^2)
+  have inj : Function.Injective (p*·) := fun _ _ e => Nat.eq_of_mul_eq_mul_left hp e
+  have eq := mults hp x 0 (.inl rfl)
+  simp only [Nat.add_zero,Nat.Ico_zero_eq_range] at eq
+  rw [eq,sum_image inj.injOn] at h
+  simp only [Nat.cast_mul,mul_pow,←mul_sum] at h
+  have z := six_mul_sum_range_sq (p*x)
+  rw [←h,mul_add,mul_left_comm 6, six_mul_sum_range_sq] at z
+  push_cast at z
+  linear_combination z
 
 end A028576Work
 
@@ -121,58 +117,22 @@ def stripped (p t : ℕ) : ℕ := ∏ i ∈ Finset.range t, if p ∣ i then 1 el
 
 theorem factorial_split (p x : ℕ) (hp : 0 < p) :
     (p*x).factorial = p^x * x.factorial * stripped p (p*x) := by
-  have hposit : (p*x).factorial = ∏ i ∈ Finset.Ico 1 (p*x+1), i :=
-    (Finset.prod_Ico_id_eq_factorial (p*x)).symm
-  have hmul : (∏ i ∈ (Finset.Ico 1 (p*x+1)).filter (fun i => p ∣ i), i) =
-      p^x * x.factorial := by
-    have card : (Finset.Ico 1 (x+1)).card = x := by simp
-    have hconst : (∏ _i ∈ Finset.Ico 1 (x+1), p) = p^x := by
-      rw [Finset.prod_const, card]
-    rw [← Finset.prod_Ico_id_eq_factorial x, ← hconst, ← Finset.prod_mul_distrib]
-    symm
-    refine Finset.prod_nbij' (fun i : ℕ => p*i) (fun i : ℕ => i/p) ?_ ?_ ?_ ?_ ?_
-    · intro i hi
-      simp only [Finset.mem_Ico, Nat.lt_succ_iff] at hi
-      apply Finset.mem_filter.mpr
-      refine ⟨Finset.mem_Ico.mpr ⟨?_, Nat.lt_succ_of_le (Nat.mul_le_mul_left _ hi.2)⟩, dvd_mul_right p i⟩
-      exact Nat.succ_le_iff.mpr (Nat.mul_pos hp hi.1)
-    · intro i hi
-      have hm := Finset.mem_filter.mp hi
-      have hij := Finset.mem_Ico.mp hm.1
-      have hh := Nat.div_mul_cancel hm.2
-      apply Finset.mem_Ico.mpr
-      constructor
-      · apply Nat.one_le_iff_ne_zero.mpr
-        intro he
-        rw [he, zero_mul] at hh
-        exact (Nat.ne_of_gt hij.1) hh.symm
-      · apply Nat.lt_succ_of_le
-        calc
-          i/p ≤ (p*x)/p := Nat.div_le_div_right (Nat.le_of_lt_succ hij.2)
-          _ = x := Nat.mul_div_cancel_left x hp
-    · intro i _
-      rw [mul_comm, Nat.mul_div_cancel i hp]
-    · intro i hi
-      rw [mul_comm, Nat.div_mul_cancel (Finset.mem_filter.mp hi).2]
-    · intro i _
-      rfl
-  have hrest : (∏ i ∈ (Finset.Ico 1 (p*x+1)).filter (fun i => ¬p ∣ i), i) =
-      stripped p (p*x) := by
-    unfold stripped
-    rw [Finset.prod_ite, Finset.prod_const_one, one_mul]
-    have heq : (Finset.Ico 1 (p*x+1)).filter (fun i => ¬p ∣ i) =
-        (Finset.range (p*x)).filter (fun i => ¬p ∣ i) := by
-      ext i
-      simp only [Finset.mem_filter, Finset.mem_Ico, Finset.mem_range]
-      constructor
-      · rintro ⟨⟨hi, hj⟩, hn⟩
-        have hne : i ≠ p*x := fun he => hn (he ▸ dvd_mul_right p x)
-        exact ⟨by omega, hn⟩
-      · rintro ⟨hi, hn⟩
-        have hp : i ≠ 0 := fun hh => hn (hh ▸ dvd_zero p)
-        exact ⟨⟨by omega, by omega⟩, hn⟩
-    rw [heq]
-  rw [hposit, ← Finset.prod_filter_mul_prod_filter_not _ (fun i => p∣i), hmul, hrest]
+  have inj : Function.Injective (p*·) := fun _ _ e => Nat.eq_of_mul_eq_mul_left hp e
+  rw [← prod_Ico_id_eq_factorial (p*x),←prod_filter_mul_prod_filter_not _ (fun i => p∣i),
+    mults hp x 1 (.inr rfl),prod_image inj.injOn,prod_mul_distrib,prod_const,
+    prod_Ico_id_eq_factorial,show (Ico 1 (x+1)).card = x by simp]
+  unfold stripped
+  rw [prod_ite,prod_const_one,one_mul]
+  have eq : (Ico 1 (p*x+1)).filter (fun i => ¬p ∣ i) =
+      (range (p*x)).filter (fun i => ¬p ∣ i) := by
+    ext i
+    simp only [mem_filter,mem_Ico,mem_range]
+    by_cases h : p ∣ i
+    · simp [h]
+    have e : i ≠ p*x := fun t => h (t ▸ dvd_mul_right p x)
+    have z : i ≠ 0 := fun t => h (t ▸ dvd_zero p)
+    omega
+  rw [eq]
 
 theorem stripped_double (p x : ℕ) :
     stripped p (p*x + p*x) = stripped p (p*x) *
@@ -202,58 +162,32 @@ theorem choose_stripped (p x : ℕ) (hp : 0 < p) :
         Nat.mul_add, stripped_double]
       ring
 
-theorem two_dvd_choose_self {x : ℕ} (hx : 0 < x) : 2 ∣ (x+x).choose x := by
-  obtain ⟨a, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hx)
-  rw [show a+1+(a+1) = ((a+1)+a)+1 by omega, Nat.choose_succ_succ]
-  have hh : ((a+1)+a).choose (a+1) = ((a+1)+a).choose a := by
-    convert Nat.choose_symm (Nat.le_add_left a (a+1)) using 2 <;> omega
-  rw [hh]
-  exact ⟨((a+1)+a).choose a, by omega⟩
-
-
 end A028576Work
 
 namespace A028576Work
 open scoped BigOperators
 
-theorem cast_mul_inv_of_prime_pow {p r i : ℕ} (hp : p.Prime) (hn : ¬ p ∣ i) :
-    (i : ZMod (p^r)) * (i : ZMod (p^r))⁻¹ = 1 := by
-  apply ZMod.mul_inv_of_unit
-  have h := ((hp.coprime_iff_not_dvd).mpr hn).symm.pow_right r
-  exact (ZMod.unitOfCoprime i h).isUnit
-
 theorem inverse_square_sum_mod (p r : ℕ) (hp : p.Prime) (hr : 0 < r) :
     (∑ i ∈ (Finset.range (p^r)).filter (fun j => ¬p ∣ j), ((i : ZMod (p^r))⁻¹)^2) =
       ∑ i ∈ (Finset.range (p^r)).filter (fun j => ¬p ∣ j), (i : ZMod (p^r))^2 := by
-  letI : NeZero (p^r) := ⟨pow_ne_zero _ hp.ne_zero⟩
+  have : NeZero (p^r) := ⟨pow_ne_zero _ hp.ne_zero⟩
   let s := (Finset.range (p^r)).filter (fun j => ¬p ∣ j)
   let f : ℕ → ℕ := fun i => ((i : ZMod (p^r))⁻¹).val
   have hfc : ∀ i, (f i : ZMod (p^r)) = (i : ZMod (p^r))⁻¹ :=
     fun i => ZMod.natCast_zmod_val ((i : ZMod (p^r))⁻¹)
+  have unit (i) (hi : i ∈ s) : IsUnit (i : ZMod (p^r)) :=
+    (ZMod.isUnit_natCast_iff_not_dvd_pow hp hr).mpr (mem_filter.mp hi).2
   have hfs : ∀ i ∈ s, f i ∈ s := by
     intro i hi
-    have hi' := (Finset.mem_filter.mp hi).2
-    let u := Units.mkOfMulEqOne ((i : ZMod (p^r))⁻¹) (i : ZMod (p^r))
-      (by rw [mul_comm]; exact cast_mul_inv_of_prime_pow hp hi')
-    have hc : (f i).Coprime (p^r) := ZMod.val_coe_unit_coprime u
-    have hc' := ((Nat.coprime_pow_right_iff hr (f i) p).mp hc).symm
-    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (ZMod.val_lt _),
-      (hp.coprime_iff_not_dvd).mp hc'⟩
-  have hff : ∀ i ∈ s, f (f i) = i := by
+    refine mem_filter.mpr ⟨mem_range.mpr (ZMod.val_lt _),?_⟩
+    rw [← ZMod.isUnit_natCast_iff_not_dvd_pow hp hr,hfc]
+    exact isUnit_iff_exists_inv.mpr ⟨_,ZMod.inv_mul_of_unit _ (unit i hi)⟩
+  have hff : ∀ i ∈ s, f (f i)=i := by
     intro i hi
-    have hi' := (Finset.mem_filter.mp hi).2
-    have hlt := Finset.mem_range.mp (Finset.mem_filter.mp hi).1
-    have hfi' := (Finset.mem_filter.mp (hfs i hi)).2
-    have he : ((f i : ℕ) : ZMod (p^r))⁻¹ = (i : ZMod (p^r)) := by
-      calc
-        _ = ((i : ZMod (p^r)) * (i : ZMod (p^r))⁻¹) * ((f i : ℕ) : ZMod (p^r))⁻¹ := by
-          rw [cast_mul_inv_of_prime_pow hp hi', one_mul]
-        _ = (i : ZMod (p^r)) * ((f i : ZMod (p^r)) * ((f i : ℕ) : ZMod (p^r))⁻¹) := by
-          rw [hfc, mul_assoc]
-        _ = _ := by rw [cast_mul_inv_of_prime_pow hp hfi', mul_one]
-    change (((f i : ℕ) : ZMod (p^r))⁻¹).val = i
-    rw [he, ZMod.val_natCast, Nat.mod_eq_of_lt hlt]
-  exact Finset.sum_nbij' f f hfs hfs hff hff (fun i _ => by rw [hfc])
+    change ((f i : ZMod (p^r))⁻¹).val=i
+    rw [hfc,ZMod.inv_eq_of_mul_eq_one _ _ _ (ZMod.inv_mul_of_unit _ (unit i hi)),
+      ZMod.val_natCast,Nat.mod_eq_of_lt (mem_range.mp (mem_filter.mp hi).1)]
+  exact sum_nbij' f f hfs hfs hff hff (fun i _ => by rw [hfc])
 
 theorem sum_periodic_multiples {R : Type*} [AddCommMonoid R] (q e : ℕ) (g : ℕ → R)
     (h : ∀ i, g (q + i) = g i) :
@@ -277,7 +211,6 @@ theorem inverse_square_sum_mod_multiple (p r e : ℕ) (hp : p.Prime) (hr : 0 < r
     simpa only [Finset.sum_filter] using inverse_square_sum_mod p r hp hr
   all_goals intro i; simp only [hp', Nat.cast_add, ZMod.natCast_self, zero_add]
 
-
 end A028576Work
 
 namespace A028576Bridge
@@ -288,27 +221,15 @@ theorem ratio_eq_prod {R ι : Type*} [CommRing R] (s : Finset ι)
     (hAB : A * (∏ i ∈ s, v i)^2 =
       B * (∏ i ∈ s, v i) * (∏ i ∈ s, (a+v i))) :
     A = B * (∏ i ∈ s, (1 + a*x i)) := by
-  let U := ∏ i ∈ s, v i
-  let V := ∏ i ∈ s, (a+v i)
-  let W := ∏ i ∈ s, x i
-  have hUW : U*W = 1 := by
-    simp only [U,W,←Finset.prod_mul_distrib]
-    trans ∏ _i ∈ s, (1 : R)
-    · exact Finset.prod_congr rfl hx
-    · simp
-  have hVW : V*W = ∏ i ∈ s, (1+a*x i) := by
-    simp only [V,W,←Finset.prod_mul_distrib]
-    apply Finset.prod_congr rfl
-    intro i hi
-    rw [add_mul, hx i hi, add_comm]
-  change A*U^2 = B*U*V at hAB
-  calc
-    _ = A*(U*W)^2 := by rw [hUW, one_pow, mul_one]
-    _ = (A*U^2)*W^2 := by ring
-    _ = (B*U*V)*W^2 := by rw [hAB]
-    _ = B*(U*W)*(V*W) := by ring
-    _ = _ := by rw [hUW, mul_one, hVW]
-
+  have u : IsUnit (∏ i ∈ s, v i) :=
+    IsUnit.prod_iff.mpr fun i hi => isUnit_iff_exists_inv.mpr ⟨_,hx i hi⟩
+  have h : (∏ i ∈ s, (1+a*x i)) * (∏ i ∈ s, v i) = ∏ i ∈ s, (a+v i) := by
+    rw [←prod_mul_distrib]
+    refine prod_congr rfl fun i hi => ?_
+    rw [add_mul,one_mul,mul_assoc,mul_comm (x i),hx _ hi,mul_one,add_comm]
+  apply (u.pow 2).mul_right_cancel
+  rw [hAB,pow_two,mul_assoc B,←h]
+  ring
 
 end A028576Bridge
 namespace A028576Gauss
@@ -318,7 +239,9 @@ open scoped BigOperators
 def H (t : ℕ) : ℕ := (t+t).choose t / 2
 
 lemma choose_eq_two_mul_H {t : ℕ} (ht : 0 < t) : (t+t).choose t = 2 * H t := by
-  rw [H, mul_comm, Nat.div_mul_cancel (two_dvd_choose_self ht)]
+  have d := Nat.two_dvd_centralBinom_of_one_le ht
+  rw [Nat.centralBinom,two_mul] at d
+  rw [H,Nat.mul_div_cancel' d]
 
 lemma gauss {p r e : ℕ} (hp : p.Prime) (he : 0 < e) :
     ((p : ℤ)^(r+1))^2 ∣ (H (p^(r+1)*e) : ℤ)^2 - (H (p^r*e) : ℤ)^2 ∧
@@ -339,7 +262,6 @@ lemma gauss {p r e : ℕ} (hp : p.Prime) (he : 0 < e) :
   have hhalf : H t * stripped p t^2 = H x * stripped p t *
       (∏ i ∈ s, (t+i)) := by
     apply Nat.eq_of_mul_eq_mul_left (by decide : 0 < 2)
-    change 2*(H t * stripped p t^2) = 2*(H x*stripped p t*(∏ i ∈ s, (t+i)))
     simpa only [mul_assoc] using hfac
   have hsprod : stripped p t = ∏ i ∈ s, i := by
     unfold stripped s
@@ -397,35 +319,20 @@ lemma gauss {p r e : ℕ} (hp : p.Prime) (he : 0 < e) :
     rw [hRatio, mul_pow, hPair]
     change _ = -2*(H x : R)^2*(t : R)^2*(∑ i ∈ s, ((i : R)⁻¹)^2)
     ring
-  have hd32 : q^2 ∣ q^3 := by
-    rw [show 3 = 2+1 by decide, pow_succ]
-    exact dvd_mul_right _ _
-  let psi : R →+* T := ZMod.castHom hd32 T
-  have hsmallRaw := congrArg psi hdif
-  have hqsmall : (q : T)^2 = 0 := by
-    rw [←Nat.cast_pow]; exact ZMod.natCast_self (q^2)
-  have htsmall : (t : T)^2 = 0 := by
-    rw [show (t : T) = (q : T)*(e : T) by exact Nat.cast_mul q e, mul_pow, hqsmall, zero_mul]
+  let psi : R →+* T := ZMod.castHom (pow_dvd_pow q (by decide : 2 ≤ 3)) T
   have hsmall : (H t : T)^2 - (H x : T)^2 = 0 := by
-    simp only [map_sub, map_mul, map_pow, map_neg] at hsmallRaw
-    rw [show psi (H t : R) = (H t : T) from map_natCast psi (H t),
-      show psi (H x : R) = (H x : T) from map_natCast psi (H x),
-      show psi (t : R) = (t : T) from map_natCast psi t, htsmall, mul_zero, zero_mul] at hsmallRaw
-    exact hsmallRaw
+    have z : (t : T)^2 = 0 := by
+      rw [show (t : T) = (q : T)*(e : T) from Nat.cast_mul _ _,mul_pow,←Nat.cast_pow,
+        ZMod.natCast_self,zero_mul]
+    have m (d : ℕ) : psi (d : R) = (d : T) := map_natCast psi d
+    simpa only [map_sub,map_pow,map_mul,m,z,mul_zero,zero_mul] using congrArg psi hdif
   have hd31 : q ∣ q^3 := dvd_pow_self q (by decide)
   let phi : R →+* S := ZMod.castHom hd31 S
-  have hInv : ∀ i ∈ s, phi ((i : R)⁻¹) = (i : S)⁻¹ := by
-    intro i hi
-    have h₁ : (i : S)*phi ((i : R)⁻¹) = 1 := by
-      have hm := congrArg phi (hu i hi)
-      rw [map_mul, map_one, show phi (i : R) = (i : S) from map_natCast phi i] at hm
-      exact hm
-    have hc := (Finset.mem_filter.mp hi).2
-    have h₂ : (i : S)*(i : S)⁻¹ = 1 := cast_mul_inv_of_prime_pow hp hc
-    calc
-      _ = ((i : S)*(i : S)⁻¹) * phi ((i : R)⁻¹) := by rw [h₂, one_mul]
-      _ = (i : S)⁻¹ * ((i : S)*phi ((i : R)⁻¹)) := by ring
-      _ = _ := by rw [h₁, mul_one]
+  have hInv (i) (hi : i ∈ s) : phi ((i : R)⁻¹) = (i : S)⁻¹ := by
+    symm
+    apply ZMod.inv_eq_of_mul_eq_one
+    have m : phi (i : R) = (i : S) := map_natCast phi i
+    simpa only [map_mul,map_one,m] using congrArg phi (hu i hi)
   have hphi : phi L = ∑ i ∈ s, (i : S)^2 := by
     unfold L
     rw [map_sum]
@@ -445,8 +352,9 @@ lemma gauss {p r e : ℕ} (hp : p.Prime) (he : 0 < e) :
       exact hsum
     rwa [←Nat.cast_mul, htx, htzero, zero_mul, zero_mul] at hsum' 
   have hz : phi (6*L) = 0 := by
-    rw [map_mul, map_ofNat, hphi, h6sum]
-  letI : NeZero (q^3) := ⟨pow_ne_zero _ (pow_ne_zero _ hp.ne_zero)⟩
+    have m : phi 6 = 6 := by simpa only [Nat.cast_ofNat] using (map_natCast phi 6)
+    rw [map_mul, m, hphi, h6sum]
+  have : NeZero (q^3) := ⟨pow_ne_zero _ (pow_ne_zero _ hp.ne_zero)⟩
   have hNatVal : (↑(6*L : R).val : R) = 6*L := ZMod.natCast_zmod_val _
   have hzero : ((6*L : R).val : S) = 0 := by
     calc
@@ -477,41 +385,27 @@ open A028576Gauss
 open scoped BigOperators
 open ArithmeticFunction
 
-lemma gcd_factor {a b A B : ℕ} (ha : a ∣ A) (hb : b ∣ B) (h : A.Coprime B) :
-    (a*b).gcd A = a := by
-  obtain ⟨c, hc⟩ := ha
-  have hd : c ∣ A := ⟨a, by rw [hc, mul_comm]⟩
-  have hh := (h.coprime_dvd_left hd).coprime_dvd_right hb
-  rw [hc, Nat.gcd_mul_left, hh.symm.gcd_eq_one, mul_one]
-
 lemma sum_coprime_divs {M : Type*} [AddCommMonoid M] {A B : ℕ}
     (hA : 0 < A) (hB : 0 < B) (h : A.Coprime B) (g : ℕ → M) :
     (∑ d ∈ (A*B).divisors, g d) =
       ∑ a ∈ A.divisors, ∑ b ∈ B.divisors, g (a*b) := by
-  classical
-  rw [←Finset.sum_product']
+  let f := fun ab : ℕ × ℕ => ab.1*ab.2
+  let s := A.divisors ×ˢ B.divisors
+  have m : Set.MapsTo f s (A*B).divisors := by
+    intro x hx
+    obtain ⟨a,b⟩ := mem_product.mp hx
+    exact Nat.mem_divisors.mpr ⟨mul_dvd_mul (Nat.dvd_of_mem_divisors a)
+      (Nat.dvd_of_mem_divisors b),by positivity⟩
+  have u : Set.SurjOn f s (A*B).divisors := by
+    intro d hd
+    obtain ⟨a,b,ha,hb,e⟩ := Nat.dvd_mul.mp (Nat.dvd_of_mem_divisors hd)
+    exact ⟨(a,b),mem_product.mpr ⟨Nat.mem_divisors.mpr ⟨ha,hA.ne'⟩,
+      Nat.mem_divisors.mpr ⟨hb,hB.ne'⟩⟩,e⟩
+  rw [←sum_product']
   symm
-  refine Finset.sum_nbij (fun ab : ℕ × ℕ => ab.1*ab.2) ?_ ?_ ?_ ?_
-  · intro ab hab
-    rcases Finset.mem_product.mp hab with ⟨ha,hb⟩
-    exact Nat.mem_divisors.mpr ⟨Nat.mul_dvd_mul (Nat.mem_divisors.mp ha).1
-      (Nat.mem_divisors.mp hb).1, Nat.ne_of_gt (Nat.mul_pos hA hB)⟩
-  · rintro ⟨a,b⟩ ha ⟨c,d⟩ hc eq
-    simp only [Finset.mem_coe,Finset.mem_product] at ha hc
-    have hab := gcd_factor (Nat.mem_divisors.mp ha.1).1 (Nat.mem_divisors.mp ha.2).1 h
-    have hcd := gcd_factor (Nat.mem_divisors.mp hc.1).1 (Nat.mem_divisors.mp hc.2).1 h
-    change a*b = c*d at eq
-    have h': a=c := by rw [←hab, eq, hcd]
-    apply Prod.ext h'
-    rw [←h'] at eq
-    exact Nat.eq_of_mul_eq_mul_left (Nat.pos_of_mem_divisors ha.1) eq
-  · intro d hd
-    have hd' := (Nat.mem_divisors.mp hd).1
-    obtain ⟨a,b,ha,hb,hab⟩ := Nat.dvd_mul.mp hd'
-    exact ⟨(a,b), Finset.mem_product.mpr ⟨Nat.mem_divisors.mpr ⟨ha,Nat.ne_of_gt hA⟩,
-      Nat.mem_divisors.mpr ⟨hb,Nat.ne_of_gt hB⟩⟩,hab⟩
-  · intro _ _
-    rfl
+  exact sum_nbij f (fun _ e => m e)
+    (injOn_of_surjOn_of_card_le _ m u (by rw [card_product,h.card_divisors_mul])) u
+    (fun _ _ => rfl)
 
 def S₀ (n : ℕ) : ℤ :=
   ∑ d ∈ n.divisors, moebius (n/d) * (H d : ℤ)^2
@@ -535,29 +429,19 @@ lemma mobius_pair {p r m : ℕ} (hp : p.Prime) (hm : 0 < m) (hc : p.Coprime m) :
         rw [Nat.add_sub_of_le hj, mul_comm e, Nat.div_mul_cancel he']
       _ = _ := by rw [pow_add]; ring
   have heCop : p.Coprime (m/e) := hc.coprime_dvd_right (Nat.div_dvd_of_dvd he')
-  have hb : ∀ j ≤ r+1,
-    moebius ((p^(r+1)*m)/(p^j * e)) * (H (p^j*e) : ℤ)^2 =
-      moebius (p^(r+1-j)) * moebius (m/e) * (H (p^j*e) : ℤ)^2 := by
+  have val (j : ℕ) (hj : j ≤ r+1) :
+      moebius ((p^(r+1)*m)/(p^j * e)) = moebius (p^(r+1-j)) * moebius (m/e) := by
+    rw [hdiv j hj,isMultiplicative_moebius.map_mul_of_coprime (heCop.pow_left _)]
+  rw [sum_range_succ,sum_range_succ,val _ (by omega),val _ (by omega)]
+  have z : (∑ j ∈ range r, moebius ((p^(r+1)*m)/(p^j * e)) * (H (p^j*e) : ℤ)^2) = 0 := by
+    apply sum_eq_zero
     intro j hj
-    rw [hdiv j hj, isMultiplicative_moebius.map_mul_of_coprime (heCop.pow_left _)]
-  have hrew : (∑ j ∈ Finset.range (r+1+1),
-    moebius ((p^(r+1)*m)/(p^j * e)) * (H (p^j*e) : ℤ)^2) =
-    ∑ j ∈ Finset.range (r+1+1),
-      moebius (p^(r+1-j)) * moebius (m/e) * (H (p^j*e) : ℤ)^2 := by
-    apply Finset.sum_congr rfl
-    intro j hj
-    exact hb j (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj))
-  rw [hrew, Finset.sum_range_succ, Finset.sum_range_succ]
-  have hzero : (∑ j ∈ Finset.range r,
-      moebius (p^(r+1-j)) * moebius (m/e) * (H (p^j*e) : ℤ)^2) = 0 := by
-    apply Finset.sum_eq_zero
-    intro j hj
-    have hlt := Finset.mem_range.mp hj
-    rw [moebius_apply_prime_pow hp (by omega), if_neg (by omega), zero_mul, zero_mul]
-  rw [hzero, zero_add, show r+1-r = 1 by omega, Nat.sub_self, pow_zero, pow_one,
+    have := mem_range.mp hj
+    rw [val j (by omega),moebius_apply_prime_pow hp (by omega),if_neg (by omega)]
+    ring
+  rw [z, show r+1-r = 1 by omega, Nat.sub_self, pow_zero, pow_one,
     moebius_apply_prime hp, moebius_apply_one]
   ring
-
 
 end A028576Final
 
@@ -588,11 +472,7 @@ lemma S₀_divisibility (n : ℕ) (hn : n ≠ 0) :
     let m := n / p^n.factorization p
     have hm' : p^n.factorization p*m=n := Nat.ordProj_mul_ordCompl_eq_self n p
     have hc : p.Coprime m := Nat.coprime_ordCompl hp hn
-    have hm : 0 < m := by
-      by_contra! hh
-      have hm0 : m=0 := Nat.eq_zero_of_not_pos (by omega)
-      rw [hm0, mul_zero] at hm'
-      exact hn hm'.symm
+    have hm : 0 < m := Nat.ordCompl_pos p hn
     cases hq : n.factorization p with
     | zero => simp
     | succ r =>

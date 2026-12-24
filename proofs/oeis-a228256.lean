@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a228256
-open Finset
 
 namespace OMA.A228256Pf
 
@@ -7,53 +6,28 @@ open OMA.S_oeis_a228256
 
 /-- Arrays that take the value `0` somewhere. -/
 def Z (n : ℕ) : Finset (Fin (n + 3) → Fin 5) :=
-  univ.filter (fun x => ∃ i, (x i).val = 0)
+  (Fintype.piFinset fun _ => {0}ᶜ)ᶜ
 
 lemma card_Z (n : ℕ) : (Z n).card = 5 ^ (3 + n) - 4 ^ (3 + n) := by
-  have hsplit := card_filter_add_card_filter_not
-    (s := (univ : Finset (Fin (n + 3) → Fin 5))) (fun x => ∃ i, (x i).val = 0)
-  have hpos : (univ.filter
-      (fun x : Fin (n + 3) → Fin 5 => ¬ ∃ i, (x i).val = 0)).card = 4 ^ (n + 3) := by
-    have : (univ.filter
-        (fun x : Fin (n + 3) → Fin 5 => ¬ ∃ i, (x i).val = 0)).card =
-        (univ : Finset (Fin (n + 3) → Fin 4)).card := by
-      refine card_bij (fun x _ i => ⟨(x i).val - 1, by omega⟩) (by simp) ?_ ?_
-      · intro x hx y hy hxy
-        simp only [mem_filter, mem_univ, true_and, not_exists] at hx hy
-        funext i
-        have h := congrArg (fun f => (f i).val) hxy
-        have := hx i
-        have := hy i
-        simp only at h
-        exact Fin.ext (by omega)
-      · intro z _
-        refine ⟨fun i => ⟨(z i).val + 1, by omega⟩, ?_, ?_⟩
-        · simp
-        · funext i; exact Fin.ext (by simp)
-    rw [this]; simp [Fintype.card_pi]
-  have huniv : (univ : Finset (Fin (n + 3) → Fin 5)).card = 5 ^ (n + 3) := by
-    simp [Fintype.card_pi]
-  rw [huniv, hpos] at hsplit
-  unfold Z
-  rw [Nat.add_comm 3 n]
-  omega
+  simp [Z, Finset.card_compl, add_comm]
 
-lemma image_eq (n : ℕ) : univ.image (thirdDiff n) = (Z n).image (thirdDiff n) := by
-  refine Finset.Subset.antisymm ?_ (image_subset_image (filter_subset _ _))
+lemma image_eq (n : ℕ) : Finset.univ.image (thirdDiff n) = (Z n).image (thirdDiff n) := by
+  refine Finset.Subset.antisymm ?_ (Finset.image_subset_image (Finset.subset_univ _))
   intro d hd
-  obtain ⟨x, _, rfl⟩ := mem_image.mp hd
-  obtain ⟨i₀, -, hmin⟩ := exists_min_image univ (fun i => (x i).val)
-    univ_nonempty
+  obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hd
+  obtain ⟨i₀, -, hmin⟩ := Finset.exists_min_image Finset.univ (fun i => (x i).val)
+    Finset.univ_nonempty
   let y : Fin (n + 3) → Fin 5 := fun i => ⟨(x i).val - (x i₀).val, by omega⟩
-  refine mem_image.mpr ⟨y, ?_, ?_⟩
-  · simp only [Z, mem_filter, mem_univ, true_and]
-    exact ⟨i₀, by simp [y]⟩
+  refine Finset.mem_image.mpr ⟨y, ?_, ?_⟩
+  · simp only [Z, Finset.mem_compl, Fintype.mem_piFinset, Finset.mem_singleton, not_forall,
+      not_not]
+    exact ⟨i₀, Fin.ext (by simp [y])⟩
   · funext i
     simp only [thirdDiff, y]
-    have := hmin ⟨i.1, by omega⟩ (mem_univ _)
-    have := hmin ⟨i.1 + 1, by omega⟩ (mem_univ _)
-    have := hmin ⟨i.1 + 2, by omega⟩ (mem_univ _)
-    have := hmin ⟨i.1 + 3, by omega⟩ (mem_univ _)
+    have := hmin ⟨i.1, by omega⟩ (Finset.mem_univ _)
+    have := hmin ⟨i.1 + 1, by omega⟩ (Finset.mem_univ _)
+    have := hmin ⟨i.1 + 2, by omega⟩ (Finset.mem_univ _)
+    have := hmin ⟨i.1 + 3, by omega⟩ (Finset.mem_univ _)
     omega
 
 /-- Equal third differences force the difference `y - x` to be a quadratic in the index. -/
@@ -80,24 +54,12 @@ lemma quad (n : ℕ) (x y : Fin (n + 3) → Fin 5) (h : thirdDiff n x = thirdDif
 
 lemma injOn (n : ℕ) (hn : 6 < n) : Set.InjOn (thirdDiff n) (Z n : Set (Fin (n + 3) → Fin 5)) := by
   intro x hx y hy hxy
-  simp only [mem_coe, Z, mem_filter, mem_univ, true_and] at hx hy
+  simp [Z] at hx hy
   have hq := quad n x y hxy
   have q4 := hq 4 (by omega)
   have q5 := hq 5 (by omega)
   have q9 := hq 9 (by omega)
   simp only [Nat.cast_ofNat] at q4 q5 q9
-  have b0 := (x ⟨0, by omega⟩).isLt
-  have c0 := (y ⟨0, by omega⟩).isLt
-  have b1 := (x ⟨1, by omega⟩).isLt
-  have c1 := (y ⟨1, by omega⟩).isLt
-  have b2 := (x ⟨2, by omega⟩).isLt
-  have c2 := (y ⟨2, by omega⟩).isLt
-  have b4 := (x ⟨4, by omega⟩).isLt
-  have c4 := (y ⟨4, by omega⟩).isLt
-  have b5 := (x ⟨5, by omega⟩).isLt
-  have c5 := (y ⟨5, by omega⟩).isLt
-  have b9 := (x ⟨9, by omega⟩).isLt
-  have c9 := (y ⟨9, by omega⟩).isLt
   have hE : ((y ⟨2, by omega⟩ : ℤ) - x ⟨2, by omega⟩) -
       2 * ((y ⟨1, by omega⟩ : ℤ) - x ⟨1, by omega⟩) + ((y ⟨0, by omega⟩ : ℤ) - x ⟨0, by omega⟩) = 0 := by
     omega
@@ -112,6 +74,8 @@ lemma injOn (n : ℕ) (hn : 6 < n) : Set.InjOn (thirdDiff n) (Z n : Set (Fin (n 
     omega
   obtain ⟨i₀, hi₀⟩ := hx
   obtain ⟨j₀, hj₀⟩ := hy
+  have := Fin.val_eq_zero_iff.2 hi₀
+  have := Fin.val_eq_zero_iff.2 hj₀
   have h1 := hconst i₀
   have h2 := hconst j₀
   funext i
@@ -123,5 +87,5 @@ end OMA.A228256Pf
 theorem OMA.solution : type_of% @OMA.S_oeis_a228256.main := by
   intro n hn
   unfold OMA.S_oeis_a228256.a
-  rw [OMA.A228256Pf.image_eq, card_image_of_injOn (OMA.A228256Pf.injOn n hn),
+  rw [OMA.A228256Pf.image_eq, Finset.card_image_of_injOn (OMA.A228256Pf.injOn n hn),
     OMA.A228256Pf.card_Z]

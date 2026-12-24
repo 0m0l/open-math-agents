@@ -192,7 +192,7 @@ theorem column (n : ℕ) : counts n = fun i => (step ^ n) i 0 := by
   induction n with
   | zero =>
     funext i
-    simp only [counts, kbase094287, pow_zero, Matrix.one_apply]
+    simp only [counts, kbase094287, pow_zero, one_apply]
     fin_cases i <;> decide
   | succ n ih =>
     rw [advance, ih]
@@ -210,7 +210,7 @@ theorem initial :
 
 end A094287Transfer
 
-open OMA.S_oeis_a094287 A094287Transfer in
+open OMA.S_oeis_a094287 A094287Transfer Nat Finset Matrix PowerSeries
 theorem OMA.solution : type_of% @OMA.S_oeis_a094287.main := by
   obtain ⟨v1, v2, v3, v4, v5, v6⟩ := initial
   rw [← entry 1] at v1
@@ -223,14 +223,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a094287.main := by
       2 * a (n - 5) - a (n - 6) := by
     intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-    simp only [Nat.reduceSubDiff, Nat.add_sub_cancel, entry]
+    simp only [reduceSubDiff, add_sub_cancel, entry]
     have split (r : ℕ) : (step ^ (m + r)) 0 0 = ∑ i, (step ^ r) 0 i * (step ^ m) i 0 := by
-      rw [Nat.add_comm, pow_add, Matrix.mul_apply]
+      rw [add_comm, pow_add, mul_apply]
     have split_zero := split 0
-    rw [Nat.add_zero] at split_zero
+    rw [add_zero] at split_zero
     rw [split 6, split 5, split 4, split 2, split 1, split_zero]
     simp only [recurrence_row, pow_zero, pow_one, sub_mul, add_mul, mul_assoc,
-      Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
+      sum_sub_distrib, sum_add_distrib, ← mul_sum]
   refine ⟨hrec, ?_⟩
   have q1 : (a 1 : ℚ) = 1 := by exact_mod_cast v1
   have q2 : (a 2 : ℚ) = 2 := by exact_mod_cast v2
@@ -239,41 +239,41 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a094287.main := by
   have q5 : (a 5 : ℚ) = 21 := by exact_mod_cast v5
   have q6 : (a 6 : ℚ) = 51 := by exact_mod_cast v6
   have e : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
-      ((PowerSeries.X ^ 3 + 3 * PowerSeries.X ^ 2 - 4 * PowerSeries.X + 1) *
-        (PowerSeries.X ^ 3 - PowerSeries.X ^ 2 - 2 * PowerSeries.X + 1)) =
+      ((X ^ 3 + 3 * X ^ 2 - 4 * X + 1) *
+        (X ^ 3 - X ^ 2 - 2 * X + 1)) =
       PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ))
-        - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 6 *
-          (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * PowerSeries.X ^ 1)
-        + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 10 *
-          (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * PowerSeries.X ^ 2)
-        - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 9 *
-          (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * PowerSeries.X ^ 4)
-        + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 *
-          (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * PowerSeries.X ^ 5)
-        + PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * PowerSeries.X ^ 6 := by
-    rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 6,
-      map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 10,
-      map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 9,
-      map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2]
+        - (C : ℚ →+* PowerSeries ℚ) 6 *
+          (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 1)
+        + (C : ℚ →+* PowerSeries ℚ) 10 *
+          (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 2)
+        - (C : ℚ →+* PowerSeries ℚ) 9 *
+          (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 4)
+        + (C : ℚ →+* PowerSeries ℚ) 2 *
+          (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 5)
+        + PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 6 := by
+    rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 6,
+      map_ofNat (C : ℚ →+* PowerSeries ℚ) 10,
+      map_ofNat (C : ℚ →+* PowerSeries ℚ) 9,
+      map_ofNat (C : ℚ →+* PowerSeries ℚ) 2]
     ring
-  have e2 : (-PowerSeries.X * (-1 + 4 * PowerSeries.X - 2 * PowerSeries.X ^ 2 -
-      5 * PowerSeries.X ^ 3 + 2 * PowerSeries.X ^ 4 + PowerSeries.X ^ 5) : PowerSeries ℚ) =
-      PowerSeries.X ^ 1
-        - PowerSeries.X ^ 2 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4
-        + PowerSeries.X ^ 3 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2
-        + PowerSeries.X ^ 4 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 5
-        - PowerSeries.X ^ 5 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2
-        - PowerSeries.X ^ 6 := by
-    rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4,
-      map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2,
-      map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 5]
+  have e2 : (-X * (-1 + 4 * X - 2 * X ^ 2 -
+      5 * X ^ 3 + 2 * X ^ 4 + X ^ 5) : PowerSeries ℚ) =
+      X ^ 1
+        - X ^ 2 * (C : ℚ →+* PowerSeries ℚ) 4
+        + X ^ 3 * (C : ℚ →+* PowerSeries ℚ) 2
+        + X ^ 4 * (C : ℚ →+* PowerSeries ℚ) 5
+        - X ^ 5 * (C : ℚ →+* PowerSeries ℚ) 2
+        - X ^ 6 := by
+    rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 4,
+      map_ofNat (C : ℚ →+* PowerSeries ℚ) 2,
+      map_ofNat (C : ℚ →+* PowerSeries ℚ) 5]
     ring
   refine e.trans (Eq.trans ?_ e2.symm)
   ext m
-  simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-    PowerSeries.coeff_mk, PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_C,
-    PowerSeries.coeff_X_pow]
-  rcases Nat.lt_or_ge m 7 with hm | hm
+  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow',
+    coeff_mk, coeff_X_pow_mul', coeff_C,
+    coeff_X_pow]
+  rcases lt_or_ge m 7 with hm | hm
   · interval_cases m
     · norm_num
     · norm_num [q1]

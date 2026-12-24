@@ -893,6 +893,20 @@ class DurableCreditTest(unittest.TestCase):
                    for row in rows if row['id'] > 30}
         sends, acks = [], []
 
+        # Record the PRs submitted to the real pool before the workers race to write the start log.
+        real_bounded = credit.bounded
+        work, submitted = [], []
+
+        def record_chunk(*args):
+            nonlocal work
+            work = real_bounded(*args)
+            return work
+
+        class RecordingPool(credit.ThreadPoolExecutor):
+            def submit(self, fn, index):
+                submitted.append(work[index][0]['pr'])
+                return super().submit(fn, index)
+
         def post(items):
             sends.append([item['pr'] for item in items])
             return {'results': [{'index': i, 'status': 200, 'body': {'ok': True}} for i in range(len(items))]}
@@ -918,7 +932,8 @@ class DurableCreditTest(unittest.TestCase):
                         patch.object(credit, 'FALLBACK_SECONDS', 5), \
                         patch.object(credit, 'PREP_MIN_SECONDS', 2, create=True), \
                         patch.object(credit_batch, 'BATCH_MIN_SECONDS', 2), patch.object(credit_batch, 'SINGLE_SECONDS', 4), \
-                        patch.object(credit, 'bounded', wraps=credit.bounded) as bounded, \
+                        patch.object(credit, 'bounded', wraps=record_chunk) as bounded, \
+                        patch.object(credit, 'ThreadPoolExecutor', RecordingPool), \
                         patch.object(credit, 'store', side_effect=store), \
                         patch.object(credit, 'batch_inputs', side_effect=lambda numbers, exact: {n: inputs[n] for n in numbers}), \
                         patch.object(credit, 'merged_sources', side_effect=lambda group, found: {
@@ -941,10 +956,11 @@ class DurableCreditTest(unittest.TestCase):
         # to their cap and unsent
         self.assertEqual(sends[0], list(range(1031, 1057)))
         self.assertLessEqual(len([pr for pr in started_prs if pr <= 1030]), 30)
-        # Check queue order before the eight workers race to write the start log.
+        oldest = [1001, 1002, 1003, 1004]
         first_chunk = bounded.call_args_list[0].args[0]
-        self.assertEqual([row['pr'] for row in first_chunk[:4]], [1001, 1002, 1003, 1004])
-        self.assertLessEqual({1001, 1002, 1003, 1004}, set(started_prs))
+        self.assertEqual([row['pr'] for row in first_chunk[:4]], oldest)
+        self.assertEqual(submitted[:4], oldest)
+        self.assertLessEqual(set(oldest), set(started_prs))
         self.assertLess(ended - began, 18 + 2)
         self.assertEqual(alive, [])
 

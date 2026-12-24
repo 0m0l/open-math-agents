@@ -1,187 +1,178 @@
 import OMAStatements.S_mo_498547
 
-open OMA.S_mo_498547
+/- Based on the block estimate and approximation strategy in the desk notes
+   #557975 and #558029 by ihor-sokoliuk. We add a dense sequence to the flag
+   so the orthogonal blocks already span a dense subspace. -/
 
-open Set
+open scoped InnerProductSpace
+open Set Submodule TopologicalSpace
 
-namespace OMA.P_mo_498547
+namespace ApproximationBlocks
 
-lemma holder_fin {ι : Type} [Fintype ι] (c : ι → ℝ) {p : ℝ} (hp : 0 < p) (hp2 : p < 2) :
-    ∑ i, |c i| ^ p ≤ (Fintype.card ι : ℝ) ^ (1 - p / 2) * (∑ i, c i ^ 2) ^ (p / 2) := by
-  have hc : Real.HolderConjugate (1 / (1 - p / 2)) (1 / (p / 2)) :=
-    Real.holderConjugate_one_div (by linarith) (by linarith) (by ring)
-  have h := Real.inner_le_Lp_mul_Lq_of_nonneg (s := Finset.univ) (f := fun _ => (1:ℝ))
-    (g := fun i => |c i| ^ p) hc (fun _ _ => zero_le_one) (fun i _ => by positivity)
-  simp only [one_mul, Real.one_rpow, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one,
-    one_div_one_div] at h
-  convert h using 3
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [← Real.rpow_mul (abs_nonneg _), show p * (1 / (p / 2)) = 2 by field_simp, Real.rpow_two,
-    sq_abs]
+lemma powerBound {ι : Type} [Fintype ι] (a : ι → ℝ) (ha : ∀ i, 0 ≤ a i)
+    {p d : ℝ} (hp : 0 < p) (hlt : p < 2) (hd : 0 ≤ d)
+    (h : ∑ i, a i ^ 2 ≤ d ^ 2) :
+    ∑ i, a i ^ p ≤ (Fintype.card ι : ℝ) ^ (1 - p / 2) * d ^ p := by
+  have hr : 1 ≤ 2 / p := (le_div_iff₀ hp).2 (by linarith)
+  have h₁ := Real.rpow_sum_le_const_mul_sum_rpow_of_nonneg Finset.univ
+    (f := fun i => a i ^ p) hr (fun i _ => Real.rpow_nonneg (ha i) _)
+  have h₂ (i : ι) : (a i ^ p) ^ (2 / p) = a i ^ 2 := by
+    rw [← Real.rpow_mul (ha i), show p * (2 / p) = 2 by field_simp, Real.rpow_two]
+  simp only [h₂, Finset.card_univ] at h₁
+  have ha₀ : 0 ≤ ∑ i, a i ^ p := Finset.sum_nonneg fun i _ => Real.rpow_nonneg (ha i) _
+  have h₃ := Real.rpow_le_rpow (by positivity) (h₁.trans
+    (mul_le_mul_of_nonneg_left h (by positivity))) (show 0 ≤ p / 2 by positivity)
+  rw [← Real.rpow_mul (by positivity), show 2 / p * (p / 2) = 1 by field_simp,
+    Real.rpow_one, Real.mul_rpow (by positivity) (by positivity),
+    ← Real.rpow_mul (by positivity), show (2 / p - 1) * (p / 2) = 1 - p / 2 by
+      rw [sub_mul, one_mul, show 2 / p * (p / 2) = 1 by field_simp],
+    ← Real.rpow_two d, ← Real.rpow_mul hd, show 2 * (p / 2) = p by ring] at h₃
+  exact h₃
 
-noncomputable def blk {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (V : ℕ → Submodule ℝ H) :
-    ℕ → Submodule ℝ H
-  | 0 => V 0
-  | m + 1 => (V m)ᗮ ⊓ V (m + 1)
+variable {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
-lemma blk_le {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (V : ℕ → Submodule ℝ H)
-    (n : ℕ) : blk V n ≤ V n := by
-  cases n with
-  | zero => exact le_rfl
-  | succ m => exact inf_le_right
+lemma blockBound {ι : Type} [Fintype ι] {v : ι → H} (hv : Orthonormal ℝ v)
+    {V : Submodule ℝ H} (ho : ∀ i, v i ∈ Vᗮ) (x : H) {d : ℝ}
+    (hx : Metric.infDist x (V : Set H) ≤ d) :
+    ∑ i, ‖⟪v i, x⟫_ℝ‖ ^ 2 ≤ d ^ 2 := by
+  apply (Real.sqrt_le_iff.mp (show Real.sqrt (∑ i, ‖⟪v i, x⟫_ℝ‖ ^ 2) ≤ d from ?_)).2
+  refine le_trans ?_ hx
+  apply (Metric.le_infDist (show (V : Set H).Nonempty from ⟨0, V.zero_mem⟩)).2
+  intro y hy
+  rw [dist_eq_norm, Real.sqrt_le_iff]
+  refine ⟨norm_nonneg _, ?_⟩
+  have h := hv.sum_inner_products_le (s := Finset.univ) (x - y)
+  simpa only [inner_sub_right, fun i => (V.mem_orthogonal' _).mp (ho i) y hy, sub_zero] using h
 
-lemma blk_orth {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (V : ℕ → Submodule ℝ H)
-    (hmono : Monotone V) (m n : ℕ) (h : m < n) : blk V m ⟂ blk V n := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  have h1 : blk V (k + 1) ⟂ V k := Submodule.isOrtho_iff_le.2 inf_le_left
-  exact (h1.mono le_rfl ((blk_le V m).trans (hmono (by omega)))).symm
+lemma flag [SeparableSpace H] (V : ℕ → Submodule ℝ H)
+    (hm : Monotone V) (hf : ∀ n, Module.Finite ℝ (V n))
+    (hr : ∀ n, Module.finrank ℝ (V n) ≤ 2 ^ n) :
+    ∃ B : ℕ → Submodule ℝ H, B 0 = ⊥ ∧ Monotone B ∧
+      (∀ n, Module.Finite ℝ (B n)) ∧ (∀ n, Module.finrank ℝ (B n) ≤ 2 ^ n) ∧
+      (∀ n, V n ≤ B (n+1)) ∧ (∀ n, denseSeq H n ∈ B (n+1)) := by
+  classical
+  let f (n : ℕ) (i : Fin (n+1)) := denseSeq H i.val
+  let D (n : ℕ) := span ℝ (range (f n))
+  have : ∀ n, Module.Finite ℝ (V n) := hf
+  have hD (n : ℕ) : Module.Finite ℝ (D n) :=
+    FiniteDimensional.span_of_finite ℝ (finite_range (f n))
+  let B : ℕ → Submodule ℝ H := Nat.rec ⊥ (fun n _ => V n ⊔ D n)
+  refine ⟨B, rfl, monotone_nat_of_le_succ ?_, ?_, ?_, fun n => le_sup_left, ?_⟩
+  · rintro (_ | n)
+    · exact bot_le
+    · refine sup_le_sup (hm (Nat.le_succ n)) (span_mono ?_)
+      rintro _ ⟨i, rfl⟩
+      exact ⟨i.castSucc, rfl⟩
+  · rintro (_ | n)
+    · exact inferInstanceAs (Module.Finite ℝ (⊥ : Submodule ℝ H))
+    · exact inferInstanceAs (Module.Finite ℝ (V n ⊔ D n : Submodule ℝ H))
+  · rintro (_ | n)
+    · simp [B]
+    · change Module.finrank ℝ ↥(V n ⊔ D n) ≤ 2 ^ (n+1)
+      have h₁ : Module.finrank ℝ (D n) ≤ n+1 := by
+        simpa only [Fintype.card_fin] using! finrank_range_le_card (R := ℝ) (f n)
+      have h₂ := (V n).finrank_sup_add_finrank_inf_eq (D n)
+      have h₃ := hr n
+      have h₄ := Nat.lt_two_pow_self (n := n)
+      rw [pow_succ]
+      omega
+  · intro n
+    exact (show D n ≤ V n ⊔ D n from le_sup_right)
+      (subset_span (show denseSeq H n ∈ range (f n) from ⟨Fin.last n, rfl⟩))
 
-end OMA.P_mo_498547
-
-open OMA.P_mo_498547 in
-theorem OMA.solution : type_of% @OMA.S_mo_498547.main := by
-  intro H _ _ _ _ hinf X p hp hp2 V δ hmono hfin hdim hδ hX hsum
-  have hWf : ∀ n, FiniteDimensional ℝ (blk V n) := fun n =>
-    haveI := hfin n; Submodule.finiteDimensional_of_le (blk_le V n)
-  let B : ∀ n, OrthonormalBasis (Fin (Module.finrank ℝ (blk V n))) ℝ (blk V n) := fun n =>
-    haveI := hWf n; stdOrthonormalBasis ℝ (blk V n)
-  let v : (Σ n, Fin (Module.finrank ℝ (blk V n))) → H := fun a => (B a.1 a.2 : H)
-  have hv : Orthonormal ℝ v := by
-    have hOF : OrthogonalFamily ℝ (fun n => blk V n) (fun n => (blk V n).subtypeₗᵢ) := by
-      refine orthogonalFamily_iff_pairwise.2 (fun m n hmn => ?_)
-      rcases lt_or_gt_of_ne hmn with h | h
-      · exact blk_orth V hmono m n h
-      · exact (blk_orth V hmono n m h).symm
-    exact hOF.orthonormal_sigma_orthonormal (fun n => (B n).orthonormal)
-  have hvinj : Function.Injective v := hv.linearIndependent.injective
-  obtain ⟨w, b, hsw, hb⟩ := ((orthonormal_subtype_range hvinj).2 hv).exists_hilbertBasis_extension
-  have hbo : Orthonormal ℝ ((↑) : w → H) := hb ▸ b.orthonormal
-  -- every V n lies in the span of the range of v
-  have hblk_span : ∀ k, blk V k ≤ Submodule.span ℝ (Set.range v) := by
-    intro k y hy
-    have hrepr := (B k).sum_repr ⟨y, hy⟩
-    have : y = ∑ j, (B k).repr ⟨y, hy⟩ j • v ⟨k, j⟩ := by
-      have := congrArg (fun z : blk V k => (z : H)) hrepr
-      simpa [Submodule.coe_sum, Submodule.coe_smul, v] using this.symm
-    rw [this]
-    exact Submodule.sum_mem _ (fun j _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩))
-  have hV_span : ∀ n, V n ≤ Submodule.span ℝ (Set.range v) := by
-    intro n
+lemma blocks [SeparableSpace H] (B : ℕ → Submodule ℝ H)
+    (h0 : B 0 = ⊥) (hm : Monotone B) (hf : ∀ n, Module.Finite ℝ (B n))
+    (hr : ∀ n, Module.finrank ℝ (B n) ≤ 2 ^ n) (hd : ∀ n, denseSeq H n ∈ B (n+1)) :
+    ∃ (m : ℕ → ℕ) (v : (Σ n, Fin (m n)) → H), Orthonormal ℝ v ∧
+      (⊤ : Submodule ℝ H) ≤ (span ℝ (range v)).topologicalClosure ∧
+      (∀ n, m n ≤ 2 ^ (n+1)) ∧ (∀ n i, v ⟨n,i⟩ ∈ (B n)ᗮ) := by
+  classical
+  have : ∀ n, Module.Finite ℝ (B n) := hf
+  let W (n : ℕ) := (B n)ᗮ ⊓ B (n+1)
+  have hw (n : ℕ) : Module.Finite ℝ (W n) :=
+    finiteDimensional_of_le (show W n ≤ B (n+1) from inf_le_right)
+  let m (n : ℕ) := Module.finrank ℝ (W n)
+  let b (n : ℕ) := stdOrthonormalBasis ℝ (W n)
+  let v (i : Σ n, Fin (m n)) : H := b i.1 i.2
+  have ho : OrthogonalFamily ℝ (fun i => ↥(W i)) (fun i => (W i).subtypeₗᵢ) := by
+    intro i j hij u w
+    rcases lt_or_gt_of_ne hij with h | h
+    · exact ((B j).mem_orthogonal _).mp w.property.1 _ (hm h u.property.2)
+    · exact ((B i).mem_orthogonal' _).mp u.property.1 _ (hm h w.property.2)
+  refine ⟨m, v, ho.orthonormal_sigma_orthonormal (v_family := fun n => ⇑(b n))
+    (fun n => (b n).orthonormal), ?_, fun n =>
+      (finrank_mono (show W n ≤ B (n+1) from inf_le_right)).trans (hr _),
+    fun n i => (b n i).property.1⟩
+  let S := span ℝ (range v)
+  have hW (n : ℕ) : W n ≤ S := by
+    intro x hx
+    let y : W n := ⟨x, hx⟩
+    change (W n).subtype y ∈ S
+    rw [← (b n).sum_repr y, map_sum]
+    refine S.sum_mem fun i _ => ?_
+    rw [map_smul]
+    exact S.smul_mem _ (subset_span (show (W n).subtype (b n i) ∈ range v from ⟨⟨n,i⟩, rfl⟩))
+  have hB (n : ℕ) : B n ≤ S := by
     induction n with
-    | zero => exact hblk_span 0
-    | succ m ih =>
-      haveI := hfin m
-      rw [← Submodule.sup_orthogonal_inf_of_hasOrthogonalProjection (hmono (Nat.le_succ m))]
-      exact sup_le ih (hblk_span (m + 1))
-  -- w is countable and infinite
-  haveI hwc : Countable w := by
-    refine Pairwise.countable_of_isOpen_disjoint (s := fun i : w => Metric.ball (i : H) (1 / 2))
-      (fun i j hij => ?_) (fun i => Metric.isOpen_ball) (fun i => ⟨i, Metric.mem_ball_self (by norm_num)⟩)
-    apply Metric.ball_disjoint_ball
-    have h0 : inner ℝ (i : H) (j : H) = 0 := hbo.2 hij
-    have hi : ‖(i : H)‖ = 1 := hbo.1 i
-    have hj : ‖(j : H)‖ = 1 := hbo.1 j
-    have hsq : ‖(i : H) - j‖ ^ 2 = 2 := by
-      rw [norm_sub_sq_real, h0, hi, hj]; norm_num
-    rw [dist_eq_norm]
-    nlinarith [norm_nonneg ((i : H) - j)]
-  haveI hwi : Infinite w := by
-    rw [Set.infinite_coe_iff]
-    intro hwfin
-    apply hinf
-    haveI := FiniteDimensional.span_of_finite ℝ hwfin
-    have hcl : (Submodule.span ℝ w).topologicalClosure = Submodule.span ℝ w :=
-      (Submodule.closed_of_finiteDimensional _).submodule_topologicalClosure_eq
-    have htop : Submodule.span ℝ w = ⊤ := by
-      rw [← hcl, ← b.dense_span, hb, Subtype.range_coe]
-    exact Module.finite_def.2 (htop ▸ Submodule.fg_span hwfin)
-  obtain ⟨e⟩ : Nonempty (ℕ ≃ w) := inferInstance
-  have hu : Orthonormal ℝ (⇑b ∘ e) := b.orthonormal.comp e e.injective
-  have hrange : Set.range (⇑b ∘ e) = Set.range b := e.surjective.range_comp _
-  let b' : HilbertBasis ℕ ℝ H := HilbertBasis.mk hu (by rw [hrange, b.dense_span])
-  refine ⟨b', fun x hx => ?_⟩
-  have hb'repr : ∀ i, b'.repr x i = inner ℝ ((e i : w) : H) x := by
-    intro i
-    rw [HilbertBasis.repr_apply_apply, HilbertBasis.coe_mk]
-    simp [hb]
-  let g : w → ℝ := fun j => ‖inner ℝ (j : H) x‖ ^ p
-  have hcomp : (fun i => ‖b'.repr x i‖ ^ p) = g ∘ e := by
-    funext i; simp only [hb'repr, g, Function.comp]
-  rw [hcomp, e.summable_iff]
-  let ι0 : (Σ n, Fin (Module.finrank ℝ (blk V n))) → w := fun a => ⟨v a, hsw ⟨a, rfl⟩⟩
-  have hι0 : Function.Injective ι0 := fun a a' h => hvinj (congrArg Subtype.val h)
-  have hT : Filter.Tendsto (fun n : ℕ => (2 : ℝ) ^ ((n : ℝ) * (1 - p / 2)) * δ n ^ p)
-      Filter.atTop (nhds 0) := hsum.tendsto_atTop_zero
-  have hzero : ∀ j ∉ Set.range ι0, g j = 0 := by
-    intro j hj
-    have horth : ∀ a, inner ℝ (j : H) (v a) = 0 := by
-      intro a
-      have hne : j ≠ ι0 a := fun h => hj ⟨a, h.symm⟩
-      exact hbo.2 hne
-    have hspan : Submodule.span ℝ (Set.range v) ≤ (ℝ ∙ (j : H))ᗮ := by
-      rw [Submodule.span_le]
-      rintro _ ⟨a, rfl⟩
-      exact (Submodule.mem_orthogonal_singleton_iff_inner_right).2 (horth a)
-    have hle : ∀ n : ℕ, g j ≤ (2 : ℝ) ^ ((n : ℝ) * (1 - p / 2)) * δ n ^ p := by
-      intro n
-      have hd : ‖inner ℝ (j : H) x‖ ≤ δ n := by
-        refine le_trans ?_ (hX n x hx)
-        refine (Metric.le_infDist ⟨0, (V n).zero_mem⟩).2 (fun y hy => ?_)
-        have hy0 : inner ℝ (j : H) y = 0 :=
-          (Submodule.mem_orthogonal_singleton_iff_inner_right).1 (hspan (hV_span n hy))
-        have : inner ℝ (j : H) x = inner ℝ (j : H) (x - y) := by
-          rw [inner_sub_right, hy0, sub_zero]
-        rw [this, Real.norm_eq_abs, dist_eq_norm]
-        calc |inner ℝ (j : H) (x - y)| ≤ ‖(j : H)‖ * ‖x - y‖ := abs_real_inner_le_norm _ _
-          _ = ‖x - y‖ := by rw [hbo.1 j, one_mul]
-      calc g j ≤ δ n ^ p := Real.rpow_le_rpow (norm_nonneg _) hd hp.le
-        _ ≤ (2 : ℝ) ^ ((n : ℝ) * (1 - p / 2)) * δ n ^ p := by
-          have h1 : 0 ≤ 1 - p / 2 := by linarith
-          refine le_mul_of_one_le_left (Real.rpow_nonneg (hδ n) _)
-            (Real.one_le_rpow (by norm_num) (by positivity))
-    exact le_antisymm (ge_of_tendsto' hT hle) (Real.rpow_nonneg (norm_nonneg _) _)
-  refine (hι0.summable_iff hzero).1 ?_
-  have hnn : ∀ a, 0 ≤ (g ∘ ι0) a := fun a => Real.rpow_nonneg (norm_nonneg _) _
-  refine (summable_sigma_of_nonneg hnn).2 ⟨fun n => (hasSum_fintype _).summable, ?_⟩
+    | zero => rw [h0]; exact bot_le
+    | succ n ih =>
+      have he : B n ⊔ W n = B (n+1) :=
+        sup_orthogonal_inf_of_hasOrthogonalProjection (hm (Nat.le_succ n))
+      exact he ▸ sup_le ih (hW n)
+  have hsub : range (denseSeq H) ⊆ (S : Set H) := by
+    rintro _ ⟨n, rfl⟩
+    exact hB _ (hd n)
+  intro x _
+  exact closure_mono hsub (denseRange_denseSeq H x)
+
+lemma reindex [CompleteSpace H] {ι : Type} [Countable ι] (hi : ¬ Module.Finite ℝ H)
+    (v : ι → H) (hv : Orthonormal ℝ v) (hs : ⊤ ≤ (span ℝ (range v)).topologicalClosure)
+    (X : Set H) (p : ℝ) (h : ∀ x ∈ X, Summable (fun i => ‖⟪v i, x⟫_ℝ‖ ^ p)) :
+    ∃ b : HilbertBasis ℕ ℝ H, ∀ x ∈ X, Summable (fun i => ‖b.repr x i‖ ^ p) := by
+  have : Infinite ι := by
+    refine ⟨fun hfin => hi ?_⟩
+    let S := span ℝ (range v)
+    have hS : Module.Finite ℝ S := FiniteDimensional.span_of_finite ℝ (finite_range v)
+    apply Module.Finite.of_surjective S.subtype
+    intro x
+    have hx : x ∈ closure (S : Set H) := hs (mem_top (R := ℝ) (x := x))
+    rw [S.closed_of_finiteDimensional.closure_eq] at hx
+    exact ⟨⟨x,hx⟩, rfl⟩
+  obtain ⟨e⟩ : Nonempty (ℕ ≃ ι) := nonempty_equiv_of_countable
+  have he : ⊤ ≤ (span ℝ (range (v ∘ e))).topologicalClosure := by
+    rwa [e.surjective.range_comp]
+  refine ⟨HilbertBasis.mk (hv.comp e e.injective) he, fun x hx => ?_⟩
+  simp only [HilbertBasis.repr_apply_apply, HilbertBasis.coe_mk, Function.comp_apply]
+  exact e.summable_iff.mpr (h x hx)
+
+end ApproximationBlocks
+
+open ApproximationBlocks
+
+theorem OMA.solution : type_of% @OMA.S_mo_498547.main := by
+  intro H _ _ _ _ hi X p hp hlt V δ hm hf hr hd hx hs
+  obtain ⟨B,h0,hB,hfB,hrB,hV,hdB⟩ := flag V hm hf hr
+  obtain ⟨m,v,hv,hsp,hsize,ho⟩ := blocks B h0 hB hfB hrB hdB
+  refine reindex hi v hv hsp X p ?_
+  intro x hX
+  rw [summable_sigma_of_nonneg (fun _ => by positivity)]
+  refine ⟨fun n => (hasSum_fintype _).summable, ?_⟩
   simp only [tsum_fintype]
-  refine (summable_nat_add_iff 1).1 ?_
-  refine Summable.of_nonneg_of_le (fun n => Finset.sum_nonneg (fun j _ => hnn _)) (fun n => ?_)
-    (hsum.mul_left ((2:ℝ) ^ (1 - p / 2)))
-  show ∑ j, ‖inner ℝ (v ⟨n+1, j⟩) x‖ ^ p ≤
-    (2:ℝ) ^ (1 - p / 2) * ((2 : ℝ) ^ ((n : ℝ) * (1 - p / 2)) * δ n ^ p)
-  have hS : ∑ j, inner ℝ (v ⟨n+1, j⟩) x ^ 2 ≤ δ n ^ 2 := by
-    have hon : Orthonormal ℝ (fun j => v ⟨n+1, j⟩) := hv.comp _ sigma_mk_injective
-    have hsq : Real.sqrt (∑ j, inner ℝ (v ⟨n+1, j⟩) x ^ 2) ≤ δ n := by
-      refine le_trans ?_ (hX n x hx)
-      refine (Metric.le_infDist ⟨0, (V n).zero_mem⟩).2 (fun y hy => ?_)
-      have heq : ∀ j, inner ℝ (v ⟨n+1, j⟩) x = inner ℝ (v ⟨n+1, j⟩) (x - y) := by
-        intro j
-        have hmem : v ⟨n+1, j⟩ ∈ (V n)ᗮ := (B (n+1) j).2.1
-        rw [inner_sub_right, Submodule.inner_left_of_mem_orthogonal hy hmem, sub_zero]
-      have hbes := hon.sum_inner_products_le (x - y) (s := Finset.univ)
-      simp only [Real.norm_eq_abs, sq_abs] at hbes
-      rw [dist_eq_norm]
-      calc Real.sqrt _ = Real.sqrt (∑ j, inner ℝ (v ⟨n+1, j⟩) (x - y) ^ 2) := by simp_rw [heq]
-        _ ≤ Real.sqrt (‖x - y‖ ^ 2) := Real.sqrt_le_sqrt hbes
-        _ = ‖x - y‖ := Real.sqrt_sq (norm_nonneg _)
-    have h0 : 0 ≤ ∑ j, inner ℝ (v ⟨n+1, j⟩) x ^ 2 := Finset.sum_nonneg (fun j _ => sq_nonneg _)
-    calc _ = Real.sqrt (∑ j, inner ℝ (v ⟨n+1, j⟩) x ^ 2) ^ 2 := (Real.sq_sqrt h0).symm
-      _ ≤ δ n ^ 2 := pow_le_pow_left₀ (Real.sqrt_nonneg _) hsq 2
-  have hN : (Fintype.card (Fin (Module.finrank ℝ (blk V (n+1)))) : ℝ) ≤ (2:ℝ) ^ (n+1) := by
-    rw [Fintype.card_fin]
-    haveI := hfin (n+1)
-    exact_mod_cast (Submodule.finrank_mono (blk_le V (n+1))).trans (hdim (n+1))
-  have hH := holder_fin (fun j => inner ℝ (v ⟨n+1, j⟩) x) hp hp2
-  have h2 : ((2:ℝ) ^ (n+1)) ^ (1 - p/2) = 2 ^ (1 - p/2) * 2 ^ ((n:ℝ) * (1 - p/2)) := by
-    rw [← Real.rpow_add two_pos, ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
-    congr 1; push_cast; ring
-  have hδp : (δ n ^ 2) ^ (p / 2) = δ n ^ p := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul (hδ n)]; congr 1; push_cast; ring
-  simp only [Real.norm_eq_abs]
-  calc ∑ j, |inner ℝ (v ⟨n+1, j⟩) x| ^ p ≤ _ := hH
-    _ ≤ ((2:ℝ) ^ (n+1)) ^ (1 - p/2) * (δ n ^ 2) ^ (p / 2) := by
-      apply mul_le_mul (Real.rpow_le_rpow (Nat.cast_nonneg _) hN (by linarith))
-        (Real.rpow_le_rpow (Finset.sum_nonneg (fun j _ => sq_nonneg _)) hS (by linarith))
-        (Real.rpow_nonneg (Finset.sum_nonneg (fun j _ => sq_nonneg _)) _) (by positivity)
-    _ = _ := by rw [h2, hδp]; ring
+  apply (summable_nat_add_iff 1).mp
+  refine Summable.of_nonneg_of_le (fun n => by positivity) ?_
+    (hs.mul_left ((2 : ℝ) ^ (2 * (1 - p / 2))))
+  intro n
+  let w : Fin (m (n+1)) → H := fun i => v ⟨n+1,i⟩
+  have hw : Orthonormal ℝ w := hv.comp (fun i => ⟨n+1,i⟩) (by
+    intro i j hij
+    exact (Sigma.mk.inj hij).2.eq)
+  have hwV (i) : w i ∈ (V n)ᗮ := orthogonal_le (hV n) (ho (n+1) i)
+  have hsq := blockBound hw hwV x (hx n x hX)
+  refine le_trans (powerBound (fun i => ‖⟪w i, x⟫_ℝ‖) (fun i => norm_nonneg _)
+    hp hlt (hd n) hsq) ?_
+  rw [Fintype.card_fin, ← mul_assoc, ← Real.rpow_add (by norm_num : (0:ℝ) < 2)]
+  apply mul_le_mul_of_nonneg_right _ (Real.rpow_nonneg (hd n) _)
+  rw [show 2 * (1 - p / 2) + (n : ℝ) * (1 - p / 2) =
+      ((↑(n + 1 + 1 : ℕ) : ℝ) * (1 - p / 2)) by push_cast; ring,
+    Real.rpow_natCast_mul (by norm_num : (0:ℝ) ≤ 2)]
+  exact Real.rpow_le_rpow (by positivity) (by exact_mod_cast hsize (n+1)) (by linarith)

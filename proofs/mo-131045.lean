@@ -1,55 +1,49 @@
 import OMAStatements.S_mo_131045
 
+open OMA.S_mo_131045
 open scoped commutatorElement
 
-private theorem criterion (G : Type) [Group G] :
+namespace OMA.P_mo_131045
+
+open Subgroup Group
+
+lemma criterion (G : Type) [Group G] :
     (∀ M : Subgroup G, IsCoatom M →
-      (Subgroup.center M).map M.subtype = Subgroup.center G) ↔
-    (∀ M : Subgroup G, IsCoatom M → Subgroup.center G ≤ M) ∧
-      (∀ x : G, x ∉ Subgroup.center G →
-        ¬ IsCoatom (Subgroup.centralizer ({x} : Set G))) := by
+        (Subgroup.center M).map M.subtype = Subgroup.center G) ↔
+      (∀ M : Subgroup G, IsCoatom M → Subgroup.center G ≤ M) ∧
+        (∀ x : G, x ∉ Subgroup.center G →
+          ¬ IsCoatom (Subgroup.centralizer ({x} : Set G))) := by
   constructor
   · intro h
-    constructor
-    · intro M hM x hx
-      rw [← h M hM] at hx
+    refine ⟨fun M hM x hx => ?_, fun x hx hc => ?_⟩
+    · rw [← h M hM] at hx
       obtain ⟨y, _, rfl⟩ := hx
       exact y.property
-    · intro x hx hC
-      let C := Subgroup.centralizer ({x} : Set G)
-      have hxC : x ∈ C := Subgroup.mem_centralizer_iff.mpr (by
-        intro y hy
-        rw [Set.mem_singleton_iff.mp hy])
-      apply hx
-      rw [← h C hC]
-      refine ⟨⟨x, hxC⟩, Subgroup.mem_center_iff.mpr ?_, rfl⟩
+    · apply hx
+      rw [← h _ hc]
+      have hm : x ∈ centralizer ({x} : Set G) := mem_centralizer_singleton_iff.mpr rfl
+      refine ⟨⟨x, hm⟩, mem_center_iff.mpr ?_, rfl⟩
       intro y
       apply Subtype.ext
-      exact (Subgroup.mem_centralizer_iff.mp y.property x (by simp)).symm
+      exact mem_centralizer_singleton_iff.mp y.property
   · rintro ⟨hz, hc⟩ M hM
-    ext x
-    constructor
-    · rintro ⟨y, hy, rfl⟩
+    apply le_antisymm
+    · rintro x ⟨y, hy, rfl⟩
       by_contra hn
-      have hle : M ≤ Subgroup.centralizer ({(y : G)} : Set G) := by
-        intro z hzM
-        apply Subgroup.mem_centralizer_iff.mpr
-        intro a ha
-        rw [Set.mem_singleton_iff.mp ha]
-        exact (congrArg Subtype.val (Subgroup.mem_center_iff.mp hy ⟨z, hzM⟩)).symm
-      rcases hM.le_iff.mp hle with htop | heq
-      · apply hn
-        refine Subgroup.mem_center_iff.mpr fun z => ?_
-        exact (Subgroup.mem_centralizer_iff.mp
-          (htop.symm ▸ (Subgroup.mem_top z)) _ (by simp)).symm
-      · exact hc (y : G) hn (heq.symm ▸ hM)
-    · intro hx
-      refine ⟨⟨x, hz M hM hx⟩, Subgroup.mem_center_iff.mpr ?_, rfl⟩
+      have hle : M ≤ centralizer ({(y : G)} : Set G) := by
+        intro z hz
+        exact mem_centralizer_singleton_iff.mpr
+          (congrArg Subtype.val (mem_center_iff.mp hy ⟨z, hz⟩))
+      rcases hM.le_iff.mp hle with ht | hm
+      · exact hn ((centralizer_eq_top_iff_subset.mp ht) (Set.mem_singleton _))
+      · exact hc _ hn (hm.symm ▸ hM)
+    · intro x hx
+      refine ⟨⟨x, hz M hM hx⟩, mem_center_iff.mpr ?_, rfl⟩
       intro y
-      exact Subtype.ext (Subgroup.mem_center_iff.mp hx (y : G))
+      apply Subtype.ext
+      exact mem_center_iff.mp hx y
 
-/-- The six strict upper triangular entries, in the order 12, 23, 34, 13, 24, 14. -/
-private structure UT (K : Type) where
+structure U (K : Type) where
   a : K
   b : K
   c : K
@@ -57,239 +51,177 @@ private structure UT (K : Type) where
   e : K
   f : K
 
-namespace UT
+variable {K : Type} [Field K]
 
-variable {K : Type}
+def umul (x y : U K) : U K :=
+  ⟨x.a+y.a, x.b+y.b, x.c+y.c, x.d+y.d+x.a*y.b,
+    x.e+y.e+x.b*y.c, x.f+y.f+x.a*y.e+x.d*y.c⟩
 
-private theorem eq_of_entries {x y : UT K}
-    (ha : x.a = y.a) (hb : x.b = y.b) (hc : x.c = y.c)
-    (hd : x.d = y.d) (he : x.e = y.e) (hf : x.f = y.f) : x = y := by
-  cases x
-  cases y
-  cases ha
-  cases hb
-  cases hc
-  cases hd
-  cases he
-  cases hf
-  rfl
+def uone : U K := ⟨0,0,0,0,0,0⟩
 
-private def coordinates : UT K ≃ K × K × K × K × K × K where
-  toFun x := (x.a, x.b, x.c, x.d, x.e, x.f)
-  invFun x := ⟨x.1, x.2.1, x.2.2.1, x.2.2.2.1, x.2.2.2.2.1, x.2.2.2.2.2⟩
-  left_inv := by rintro ⟨_, _, _, _, _, _⟩; rfl
-  right_inv := by rintro ⟨_, _, _, _, _, _⟩; rfl
+def uinv (x : U K) : U K :=
+  ⟨-x.a,-x.b,-x.c,-x.d+x.a*x.b,-x.e+x.b*x.c,
+    -x.f+x.a*x.e+x.d*x.c-x.a*x.b*x.c⟩
 
-private instance [Finite K] : Finite (UT K) := Finite.of_equiv _ coordinates.symm
-
-section Ring
-
-variable [CommRing K]
-
-private def unit : UT K := ⟨0, 0, 0, 0, 0, 0⟩
-
-private def product (x y : UT K) : UT K :=
-  ⟨x.a + y.a, x.b + y.b, x.c + y.c, x.d + y.d + x.a * y.b,
-    x.e + y.e + x.b * y.c, x.f + y.f + x.a * y.e + x.d * y.c⟩
-
-private def inverse (x : UT K) : UT K :=
-  ⟨-x.a, -x.b, -x.c, -x.d + x.a * x.b, -x.e + x.b * x.c,
-    -x.f + x.a * x.e + x.d * x.c - x.a * x.b * x.c⟩
-
-private instance : Group (UT K) where
-  one := unit
-  mul := product
-  inv := inverse
+instance : Group (U K) where
+  mul := umul
+  one := uone
+  inv := uinv
   mul_assoc x y z := by
-    change product (product x y) z = product x (product y z)
-    apply eq_of_entries <;> (simp only [product]; ring)
+    change umul (umul x y) z = umul x (umul y z)
+    simp only [umul, U.mk.injEq]
+    ring_nf <;> simp
   one_mul x := by
-    change product unit x = x
-    apply eq_of_entries <;> simp [product, unit]
+    change umul uone x = x
+    cases x; simp [umul, uone]
   mul_one x := by
-    change product x unit = x
-    apply eq_of_entries <;> simp [product, unit]
+    change umul x uone = x
+    cases x; simp [umul, uone]
   inv_mul_cancel x := by
-    change product (inverse x) x = unit
-    apply eq_of_entries <;> (simp only [product, inverse, unit]; ring)
+    change umul (uinv x) x = uone
+    simp only [umul, uinv, uone, U.mk.injEq]
+    ring_nf <;> simp
 
-private theorem mul_def (x y : UT K) : x * y = product x y := rfl
-private theorem inv_def (x : UT K) : x⁻¹ = inverse x := rfl
+def coords : U K ≃ K × K × K × K × K × K where
+  toFun x := ⟨x.a,x.b,x.c,x.d,x.e,x.f⟩
+  invFun x := ⟨x.1,x.2.1,x.2.2.1,x.2.2.2.1,x.2.2.2.2.1,x.2.2.2.2.2⟩
+  left_inv x := by cases x; rfl
+  right_inv x := by rcases x with ⟨a,b,c,d,e,f⟩; rfl
 
-private def first (t : K) : UT K := ⟨t, 0, 0, 0, 0, 0⟩
-private def middle (t : K) : UT K := ⟨0, t, 0, 0, 0, 0⟩
-private def third (t : K) : UT K := ⟨0, 0, t, 0, 0, 0⟩
-private def entry13 (t : K) : UT K := ⟨0, 0, 0, t, 0, 0⟩
-private def entry24 (t : K) : UT K := ⟨0, 0, 0, 0, t, 0⟩
-private def entry14 (t : K) : UT K := ⟨0, 0, 0, 0, 0, t⟩
+def s (i : Fin 3) (t : K) : U K :=
+  ⟨if i = 0 then t else 0, if i = 1 then t else 0, if i = 2 then t else 0, 0,0,0⟩
 
-private theorem first_sub (s t : K) : (first s)⁻¹ * first t = first (t - s) := by
-  apply eq_of_entries <;> simp [mul_def, inv_def, product, inverse, first, sub_eq_add_neg, add_comm]
+lemma sdiv (i : Fin 3) (t u : K) : s i t / s i u = s i (t-u) := by
+  rw [div_eq_mul_inv]
+  change umul (s i t) (uinv (s i u)) = _
+  fin_cases i <;> simp [s, umul, uinv, sub_eq_add_neg]
 
-private theorem middle_sub (s t : K) : (middle s)⁻¹ * middle t = middle (t - s) := by
-  apply eq_of_entries <;> simp [mul_def, inv_def, product, inverse, middle, sub_eq_add_neg, add_comm]
+lemma center_coords (x : U K)
+    (h : ∀ i : Fin 3, ∃ t : K, t ≠ 0 ∧ s i t * x = x * s i t) :
+    x.a = 0 ∧ x.b = 0 ∧ x.c = 0 ∧ x.d = 0 ∧ x.e = 0 := by
+  obtain ⟨t, ht, he⟩ := h 0
+  obtain ⟨u, hu, he'⟩ := h 1
+  obtain ⟨v, hv, he''⟩ := h 2
+  change umul (s 0 t) x = umul x (s 0 t) at he
+  change umul (s 1 u) x = umul x (s 1 u) at he'
+  change umul (s 2 v) x = umul x (s 2 v) at he''
+  have hbd : t*x.b = 0 := by
+    simpa [umul,s] using congrArg U.d he
+  have hef : t*x.e = 0 := by
+    simpa [umul,s] using congrArg U.f he
+  have had : x.a*u = 0 := by
+    simpa [umul,s] using (congrArg U.d he').symm
+  have hce : u*x.c = 0 := by
+    simpa [umul,s] using congrArg U.e he'
+  have hdf : x.d*v = 0 := by
+    simpa [umul,s] using (congrArg U.f he'').symm
+  exact ⟨(mul_eq_zero.mp had).resolve_right hu, (mul_eq_zero.mp hbd).resolve_left ht,
+    (mul_eq_zero.mp hce).resolve_left hu, (mul_eq_zero.mp hdf).resolve_right hv,
+    (mul_eq_zero.mp hef).resolve_left ht⟩
 
-private theorem third_sub (s t : K) : (third s)⁻¹ * third t = third (t - s) := by
-  apply eq_of_entries <;> simp [mul_def, inv_def, product, inverse, third, sub_eq_add_neg, add_comm]
+lemma central (x : U K) (h : x.a = 0 ∧ x.b = 0 ∧ x.c = 0 ∧ x.d = 0 ∧ x.e = 0) :
+    x ∈ center (U K) := by
+  apply mem_center_iff.mpr
+  intro y
+  change umul y x = umul x y
+  rcases h with ⟨ha,hb,hc,hd,he⟩
+  simp [umul,ha,hb,hc,hd,he,add_comm]
 
-private theorem entry14_mem_center (t : K) : entry14 t ∈ Subgroup.center (UT K) := by
-  apply Subgroup.mem_center_iff.mpr
-  intro x
-  apply eq_of_entries <;> simp [mul_def, product, entry14, add_comm]
+lemma quotient_card {G : Type} [Group G] [Finite G] {p : ℕ} [Fact p.Prime]
+    (hpG : IsPGroup p G) (M : Subgroup G) (hM : IsCoatom M) [M.Normal] :
+    Nat.card (G ⧸ M) = p := by
+  obtain ⟨n, hn⟩ := (hpG.to_quotient M).exists_card_eq
+  have hn0 : n ≠ 0 := by
+    intro h
+    apply hM.ne_top
+    apply Subgroup.index_eq_one.mp
+    simpa [Subgroup.index,h] using hn
+  obtain ⟨g, hg⟩ := exists_prime_orderOf_dvd_card' (G := G ⧸ M) p
+    (by rw [hn]; exact dvd_pow_self p hn0)
+  have htop : zpowers g = ⊤ := by
+    have hle : M ≤ (zpowers g).comap (QuotientGroup.mk' M) := by
+      intro x hx
+      change QuotientGroup.mk' M x ∈ zpowers g
+      have he : QuotientGroup.mk' M x = 1 := (QuotientGroup.eq_one_iff x).mpr hx
+      rw [he]
+      exact one_mem _
+    rcases hM.le_iff.mp hle with ht | he
+    · apply comap_injective (QuotientGroup.mk'_surjective M)
+      simpa using ht
+    · have hb : zpowers g = ⊥ := by
+        apply comap_injective (QuotientGroup.mk'_surjective M)
+        simpa using he
+      have hg1 : g = 1 := zpowers_eq_bot.mp hb
+      have : p = 1 := by simpa [hg1] using hg.symm
+      exact False.elim ((Fact.out : p.Prime).ne_one this)
+  exact (orderOf_eq_card_of_zpowers_eq_top htop).symm.trans hg
 
-private theorem commutator_12_24 (t : K) : ⁅first (1 : K), entry24 t⁆ = entry14 t := by
-  apply eq_of_entries <;>
-    simp [commutatorElement_def, mul_def, inv_def, product, inverse, first, entry24, entry14]
+lemma commutator_de (t : K) :
+    ⁅(U.mk 0 0 0 t 0 0 : U K), (s 2 1 : U K)⁆ = U.mk 0 0 0 0 0 t := by
+  rw [commutatorElement_def]
+  change umul (umul (umul (U.mk 0 0 0 t 0 0) (s 2 1))
+    (uinv (U.mk 0 0 0 t 0 0))) (uinv (s 2 1)) = _
+  simp [umul,uinv,s]
 
-private theorem commutator_12_23 : ⁅first (1 : K), middle (1 : K)⁆ = entry13 1 := by
-  apply eq_of_entries <;>
-    simp [commutatorElement_def, mul_def, inv_def, product, inverse, first, middle, entry13]
+lemma commutator_ab : ⁅(s 0 1 : U K), (s 1 1 : U K)⁆ = U.mk 0 0 0 1 0 0 := by
+  rw [commutatorElement_def]
+  change umul (umul (umul (s 0 1) (s 1 1)) (uinv (s 0 1))) (uinv (s 1 1)) = _
+  simp [umul,uinv,s]
 
-end Ring
+end OMA.P_mo_131045
 
-section Field
-
-variable [Field K]
-
-/-- A nonzero element from each adjacent root subgroup suffices to detect the center. -/
-private theorem eq_entry14_of_commute {x : UT K} {r s t : K}
-    (hr : r ≠ 0) (hs : s ≠ 0) (ht : t ≠ 0)
-    (h₁ : first r * x = x * first r)
-    (h₂ : middle s * x = x * middle s)
-    (h₃ : third t * x = x * third t) :
-    x = entry14 x.f := by
-  have hb : x.d + r * x.b = x.d := by
-    simpa [mul_def, product, first] using congrArg UT.d h₁
-  have he : x.f + r * x.e = x.f := by
-    simpa [mul_def, product, first] using congrArg UT.f h₁
-  have ha : x.d = x.d + x.a * s := by
-    simpa [mul_def, product, middle] using congrArg UT.d h₂
-  have hc : x.e + s * x.c = x.e := by
-    simpa [mul_def, product, middle] using congrArg UT.e h₂
-  have hd : x.f = x.f + x.d * t := by
-    simpa [mul_def, product, third] using congrArg UT.f h₃
-  apply eq_of_entries
-  · exact (mul_eq_zero.mp (add_left_cancel (ha.symm.trans (add_zero _).symm))).resolve_right hs
-  · exact (mul_eq_zero.mp (add_left_cancel (hb.trans (add_zero _).symm))).resolve_left hr
-  · exact (mul_eq_zero.mp (add_left_cancel (hc.trans (add_zero _).symm))).resolve_left hs
-  · exact (mul_eq_zero.mp (add_left_cancel (hd.symm.trans (add_zero _).symm))).resolve_right ht
-  · exact (mul_eq_zero.mp (add_left_cancel (he.trans (add_zero _).symm))).resolve_left hr
-  · rfl
-
-private theorem eq_entry14_of_center {x : UT K} (h : x ∈ Subgroup.center (UT K)) :
-    x = entry14 x.f :=
-  eq_entry14_of_commute one_ne_zero one_ne_zero one_ne_zero
-    (Subgroup.mem_center_iff.mp h (first 1))
-    (Subgroup.mem_center_iff.mp h (middle 1))
-    (Subgroup.mem_center_iff.mp h (third 1))
-
-private theorem class_gt_two [Group.IsNilpotent (UT K)] : 2 < Group.nilpotencyClass (UT K) := by
-  by_contra! h
-  have ht := Subgroup.upperCentralSeries_eq_top_iff_nilpotencyClass_le.mpr h
-  have hx : first (1 : K) ∈ Subgroup.upperCentralSeries (UT K) (1 + 1) := by
-    rw [show 1 + 1 = (2 : ℕ) by rfl, ht]
-    trivial
-  have hz := Subgroup.mem_upperCentralSeries_succ_iff.mp hx (middle (1 : K))
-  rw [commutator_12_23, Subgroup.upperCentralSeries_one] at hz
-  have he := eq_entry14_of_center hz
-  exact one_ne_zero (congrArg UT.d he)
-
-end Field
-end UT
-
-/-- A normal maximal subgroup of a finite p-group has index p. -/
-private theorem maximal_quotient_card {G : Type} [Group G] [Finite G]
-    {p : ℕ} [hp : Fact p.Prime] (hG : IsPGroup p G)
-    (M : Subgroup G) (hM : IsCoatom M) [M.Normal] : Nat.card (G ⧸ M) = p := by
-  rcases (hG.to_quotient M).card_eq_or_dvd with h1 | hdvd
-  · exact (hM.ne_top (QuotientGroup.subgroup_eq_top_of_subsingleton M
-      (Nat.card_eq_one_iff_unique.mp h1).1)).elim
-  · obtain ⟨H, hH⟩ := Sylow.exists_subgroup_card_pow_prime (G := G ⧸ M) p (n := 1)
-      (by simpa using hdvd)
-    have hle := QuotientGroup.le_comap_mk' M H
-    rcases hM.le_iff.mp hle with htop | hbot
-    · have h : H = ⊤ := by
-        apply top_unique
-        intro q _
-        obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective M q
-        show x ∈ H.comap (QuotientGroup.mk' M)
-        rw [htop]
-        exact Subgroup.mem_top _
-      rw [h, Subgroup.card_top, pow_one] at hH
-      exact hH
-    · have h : H = ⊥ := by
-        apply bot_unique
-        intro q hq
-        obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective M q
-        have hx : x ∈ H.comap (QuotientGroup.mk' M) := hq
-        rw [hbot] at hx
-        exact Subgroup.mem_bot.mpr ((QuotientGroup.eq_one_iff x).mpr hx)
-      rw [h, Subgroup.card_bot, pow_one] at hH
-      exact (ne_of_gt hp.out.one_lt hH.symm).elim
-
-/-- A root subgroup with more than p elements meets an index-p subgroup nontrivially. -/
-private theorem root_meets {G : Type} [Group G] [Finite G]
-    {K : Type} [Field K] (M : Subgroup G) [M.Normal]
-    (hcard : Nat.card (G ⧸ M) < Nat.card K) (root : K → G)
-    (hsub : ∀ s t, (root s)⁻¹ * root t = root (t - s)) :
-    ∃ t : K, t ≠ 0 ∧ root t ∈ M := by
-  by_contra h
-  have hinj : Function.Injective (fun t => QuotientGroup.mk' M (root t)) := by
-    intro s t heq
-    have hst : (root s)⁻¹ * root t ∈ M := QuotientGroup.eq.mp heq
-    rw [hsub] at hst
-    have hz : t - s = 0 := by
-      by_contra hn
-      exact h ⟨t - s, hn, hst⟩
-    exact (sub_eq_zero.mp hz).symm
-  exact (not_le_of_gt hcard) (Nat.card_le_card_of_injective _ hinj)
-
-private theorem maximal_center {K : Type} [Field K] [Finite K]
-    {p : ℕ} [hp : Fact p.Prime] (hG : IsPGroup p (UT K)) (hsize : p < Nat.card K)
-    (M : Subgroup (UT K)) (hM : IsCoatom M) :
-    (Subgroup.center M).map M.subtype = Subgroup.center (UT K) := by
-  have : Group.IsNilpotent (UT K) := hG.isNilpotent
-  have : M.Normal := Subgroup.NormalizerCondition.normal_of_coatom M
-    Group.normalizerCondition_of_isNilpotent hM
-  have hq := maximal_quotient_card hG M hM
-  have hlt : Nat.card (UT K ⧸ M) < Nat.card K := hq.symm ▸ hsize
-  have hcomm : _root_.commutator (UT K) ≤ M :=
-    Subgroup.Normal.quotient_commutative_iff_commutator_le.mp
-      (isCyclic_of_prime_card hq).isMulCommutative
-  ext x
-  constructor
-  · rintro ⟨y, hy, rfl⟩
-    obtain ⟨r, hr, hrM⟩ := root_meets M hlt UT.first UT.first_sub
-    obtain ⟨s, hs, hsM⟩ := root_meets M hlt UT.middle UT.middle_sub
-    obtain ⟨t, ht, htM⟩ := root_meets M hlt UT.third UT.third_sub
-    have he := UT.eq_entry14_of_commute hr hs ht
-      (congrArg Subtype.val (Subgroup.mem_center_iff.mp hy ⟨_, hrM⟩))
-      (congrArg Subtype.val (Subgroup.mem_center_iff.mp hy ⟨_, hsM⟩))
-      (congrArg Subtype.val (Subgroup.mem_center_iff.mp hy ⟨_, htM⟩))
-    rw [show M.subtype y = (y : UT K) from rfl, he]
-    exact UT.entry14_mem_center _
-  · intro hx
-    have hxM : x ∈ M := by
-      have he := UT.eq_entry14_of_center hx
-      rw [he, ← UT.commutator_12_24]
-      exact hcomm (Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _))
-    refine ⟨⟨x, hxM⟩, Subgroup.mem_center_iff.mpr ?_, rfl⟩
-    intro y
-    exact Subtype.ext (Subgroup.mem_center_iff.mp hx (y : UT K))
+open OMA.P_mo_131045 Subgroup Group
 
 theorem OMA.solution : type_of% @OMA.S_mo_131045.main := by
   refine ⟨criterion, ?_⟩
   intro p hp
-  have : Fact p.Prime := ⟨hp⟩
+  letI : Fact p.Prime := ⟨hp⟩
   let K := GaloisField p 2
-  have hK : Nat.card K = p ^ 2 := GaloisField.card p 2 (by decide)
-  have hG : IsPGroup p (UT K) := by
+  have hc : Nat.card K = p ^ 2 := GaloisField.card p 2 (by decide)
+  letI : Finite (U K) := Finite.of_injective (coords : U K ≃ _) coords.injective
+  have hP : IsPGroup p (U K) := by
     apply IsPGroup.of_card (n := 12)
-    rw [Nat.card_congr UT.coordinates]
-    simp only [Nat.card_prod, hK]
+    rw [Nat.card_congr coords, Nat.card_prod, Nat.card_prod, Nat.card_prod,
+      Nat.card_prod, Nat.card_prod, hc]
     ring
-  have : Group.IsNilpotent (UT K) := hG.isNilpotent
-  refine ⟨UT K, inferInstance, inferInstance, hG, UT.class_gt_two, ?_⟩
-  apply maximal_center hG
-  rw [hK]
-  simpa using Nat.pow_lt_pow_right hp.one_lt (show 1 < 2 by decide)
+  letI : IsNilpotent (U K) := hP.isNilpotent
+  refine ⟨U K, inferInstance, inferInstance, hP, ?_, (criterion _).mpr ⟨?_, ?_⟩⟩
+  · by_contra hn
+    have hb := Subgroup.lowerCentralSeries_eq_bot_iff_nilpotencyClass_le.mpr (Nat.le_of_not_gt hn)
+    have h1 : ⁅(s 0 1 : U K), (s 1 1 : U K)⁆ ∈ (⊤ : Subgroup (U K)).lowerCentralSeries 1 :=
+      commutator_mem_commutator (mem_top _) (mem_top _)
+    have h2 : ⁅(⁅(s 0 1 : U K), (s 1 1 : U K)⁆), (s 2 1 : U K)⁆ ∈ (⊤ : Subgroup (U K)).lowerCentralSeries 2 :=
+      commutator_mem_commutator h1 (mem_top _)
+    rw [hb, mem_bot, commutator_ab, commutator_de] at h2
+    exact one_ne_zero (congrArg U.f h2)
+  · intro M hM x hx
+    letI : M.Normal := Group.normalizerCondition_of_isNilpotent.normal_of_coatom M hM
+    have hq := quotient_card hP M hM
+    letI : IsCyclic ((U K) ⧸ M) := isCyclic_of_prime_card hq
+    have h := center_coords x (fun i => ⟨1, one_ne_zero, mem_center_iff.mp hx _⟩)
+    have heq : x = U.mk 0 0 0 0 0 x.f := by
+      cases x
+      simpa using h
+    rw [heq, ← commutator_de]
+    apply (QuotientGroup.eq_one_iff _).mp
+    change QuotientGroup.mk' M _ = 1
+    rw [map_commutatorElement, commutatorElement_eq_one_iff_mul_comm]
+    exact mul_comm' _ _
+  · intro x hx hM
+    let M := centralizer ({x} : Set (U K))
+    change IsCoatom M at hM
+    letI : M.Normal := Group.normalizerCondition_of_isNilpotent.normal_of_coatom M hM
+    have hq := quotient_card hP M hM
+    apply hx
+    apply central x
+    apply center_coords x
+    intro i
+    have hn : ¬ Function.Injective (fun t : K => (s i t : (U K) ⧸ M)) := by
+      intro hi
+      have hle := Nat.card_le_card_of_injective _ hi
+      rw [hc,hq] at hle
+      nlinarith [hp.two_le]
+    obtain ⟨t,u,he,htu⟩ := Function.not_injective_iff.mp hn
+    have hm := QuotientGroup.eq_iff_div_mem.mp he
+    rw [sdiv] at hm
+    exact ⟨t-u, sub_ne_zero.mpr htu, mem_centralizer_singleton_iff.mp hm⟩

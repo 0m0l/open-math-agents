@@ -1,267 +1,193 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R10_H2_R1_H2_R2_H1_R1
-import Mathlib
 
-/-!
-Greedy covering by translates. Some translate covers a share `card S / card Tset` of any
-uncovered set (double counting). So `q` translates with `card Tset ≤ q * card S` cover half of
-it, and `(log₂ N + 1) * q` translates cover `Icc 1 N`. Each colour class lies in one translate
-of `A`, and a translate of a progression-free set is progression-free.
--/
+-- Credit: @NathanNT
+open Finset Real
 
-theorem OMA.Cov.greedy (S : Finset ℕ) (Tset : Finset ℤ) (U : Finset ℕ) (hS : S.Nonempty)
-    (hfull : ∀ x ∈ U, ∀ y ∈ S, (y : ℤ) - x ∈ Tset)
-    (R : Finset ℕ) (hR : R ⊆ U) (hRne : R.Nonempty) :
-    ∃ t : ℤ, ∃ C : Finset ℕ, C ⊆ R ∧ (∀ x ∈ C, ∃ y ∈ S, (y : ℤ) = x + t) ∧
-      R.card * S.card ≤ C.card * Tset.card := by
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/cf6301851d11f36de39cf1633e29d82c1e61d1db/reductions/Erdos142.erdos_142.variants.lower.R2.H1.R1.H2.R2.H1.R3.H1.R1.lean#L54-L110 (via LTS Wiki)
+private theorem popularShift : ∀ N : ℕ, 2 ≤ N → ∀ A U : Finset ℕ, A ⊆ Finset.Icc 1 N → U ⊆ Finset.Icc 1 N →
+    ∃ s t : ℕ, ∃ V ⊆ U, (V.card : ℝ) ≤ (1 - (A.card : ℝ)/(2*N)) * U.card ∧
+      ∀ x ∈ U, x ∉ V → ∃ y ∈ A, x+s = y+t := by
   classical
-  by_contra hcon
-  push Not at hcon
-  have hTne : Tset.Nonempty := by
-    obtain ⟨x, hx⟩ := hRne
-    obtain ⟨y, hy⟩ := hS
-    exact ⟨_, hfull x (hR hx) y hy⟩
-  have hdc := Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (s := R) (t := Tset)
-    (r := fun (x : ℕ) (t : ℤ) => ∃ y ∈ S, (y : ℤ) = x + t)
-  have hlow : R.card * S.card ≤
-      ∑ x ∈ R, (Tset.bipartiteAbove (fun (x : ℕ) (t : ℤ) => ∃ y ∈ S, (y : ℤ) = x + t) x).card := by
-    rw [← smul_eq_mul, ← Finset.sum_const]
-    apply Finset.sum_le_sum
-    intro x hx
-    have himg : S.image (fun y : ℕ => (y : ℤ) - x) ⊆
-        Tset.bipartiteAbove (fun (x : ℕ) (t : ℤ) => ∃ y ∈ S, (y : ℤ) = x + t) x := by
-      intro t ht
-      obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp ht
-      rw [Finset.mem_bipartiteAbove]
-      exact ⟨hfull x (hR hx) y hy, y, hy, by ring⟩
-    calc S.card = (S.image (fun y : ℕ => (y : ℤ) - x)).card := by
-          symm
-          apply Finset.card_image_of_injective
-          intro y z hyz
-          have hyz' : (y : ℤ) - x = (z : ℤ) - x := hyz
-          omega
-      _ ≤ _ := Finset.card_le_card himg
-  have hup : ∑ t ∈ Tset, (R.bipartiteBelow (fun (x : ℕ) (t : ℤ) => ∃ y ∈ S, (y : ℤ) = x + t) t).card
-      * Tset.card < ∑ _t ∈ Tset, R.card * S.card := by
-    apply Finset.sum_lt_sum_of_nonempty hTne
-    intro t _
-    refine hcon t _ (Finset.filter_subset _ _) ?_
-    intro x hx
-    rw [Finset.mem_bipartiteBelow] at hx
-    exact hx.2
-  rw [← Finset.sum_mul, ← hdc, Finset.sum_const, smul_eq_mul, Nat.mul_comm Tset.card] at hup
-  exact absurd (Nat.mul_le_mul_right Tset.card hlow) (not_le.mpr hup)
-
-theorem OMA.Cov.halve (S : Finset ℕ) (Tset : Finset ℤ) (U : Finset ℕ) (hS : S.Nonempty)
-    (hfull : ∀ x ∈ U, ∀ y ∈ S, (y : ℤ) - x ∈ Tset) (q : ℕ) (hq : 0 < q)
-    (hD : Tset.card ≤ q * S.card) (R : Finset ℕ) (hR : R ⊆ U) :
-    ∃ L : List ℤ, L.length ≤ q ∧ ∃ R' : Finset ℕ, R' ⊆ R ∧ 2 * R'.card ≤ R.card ∧
-      ∀ x ∈ R, x ∉ R' → ∃ t ∈ L, ∃ y ∈ S, (y : ℤ) = x + t := by
-  classical
-  have hs : 0 < S.card := Finset.card_pos.mpr hS
-  have hstep : ∀ i : ℕ, ∃ L : List ℤ, L.length ≤ i ∧ ∃ R' : Finset ℕ, R' ⊆ R ∧
-      (∀ x ∈ R, x ∉ R' → ∃ t ∈ L, ∃ y ∈ S, (y : ℤ) = x + t) ∧
-      (2 * R'.card ≤ R.card ∨ i * (R.card * S.card) ≤ 2 * Tset.card * (R.card - R'.card)) := by
-    intro i
-    induction i with
-    | zero => exact ⟨[], le_refl _, R, subset_refl _, fun x hx hx' => absurd hx hx', Or.inr (by simp)⟩
-    | succ i ih =>
-      obtain ⟨L, hL, R', hR', hcov, hpot⟩ := ih
-      rcases hpot with hhalf | hpot
-      · exact ⟨L, by omega, R', hR', hcov, Or.inl hhalf⟩
-      · by_cases hhalf : 2 * R'.card ≤ R.card
-        · exact ⟨L, by omega, R', hR', hcov, Or.inl hhalf⟩
-        · push Not at hhalf
-          have hne : R'.Nonempty := Finset.card_pos.mp (by omega)
-          obtain ⟨t, C, hC, hCcov, hCbig⟩ :=
-            OMA.Cov.greedy S Tset U hS hfull R' (hR'.trans hR) hne
-          refine ⟨t :: L, by simp; omega, R' \ C, Finset.sdiff_subset.trans hR', ?_, Or.inr ?_⟩
-          · intro x hx hx'
-            by_cases hxC : x ∈ C
-            · exact ⟨t, by simp, hCcov x hxC⟩
-            · have hxR' : x ∉ R' := fun h => hx' (Finset.mem_sdiff.mpr ⟨h, hxC⟩)
-              obtain ⟨t', ht', hy⟩ := hcov x hx hxR'
-              exact ⟨t', List.mem_cons_of_mem _ ht', hy⟩
-          · have hcard : (R' \ C).card = R'.card - C.card := Finset.card_sdiff_of_subset hC
-            have hCle : C.card ≤ R'.card := Finset.card_le_card hC
-            have hR'le : R'.card ≤ R.card := Finset.card_le_card hR'
-            have hsub : R.card - (R' \ C).card = (R.card - R'.card) + C.card := by omega
-            have a2 : R.card * S.card ≤ 2 * (C.card * Tset.card) := by
-              calc R.card * S.card ≤ (2 * R'.card) * S.card := Nat.mul_le_mul_right _ (by omega)
-                _ = 2 * (R'.card * S.card) := by ring
-                _ ≤ 2 * (C.card * Tset.card) := Nat.mul_le_mul_left _ hCbig
-            calc (i + 1) * (R.card * S.card) = i * (R.card * S.card) + R.card * S.card := by ring
-              _ ≤ 2 * Tset.card * (R.card - R'.card) + 2 * (C.card * Tset.card) :=
-                  Nat.add_le_add hpot a2
-              _ = 2 * Tset.card * (R.card - (R' \ C).card) := by rw [hsub]; ring
-  obtain ⟨L, hL, R', hR', hcov, hpot⟩ := hstep q
-  refine ⟨L, hL, R', hR', ?_, hcov⟩
-  rcases hpot with hhalf | hpot
-  · exact hhalf
-  · have hR'le : R'.card ≤ R.card := Finset.card_le_card hR'
-    have h1 : q * (R.card * S.card) ≤ 2 * (q * S.card) * (R.card - R'.card) :=
-      hpot.trans (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hD))
-    have h2 : (q * S.card) * R.card ≤ (q * S.card) * (2 * (R.card - R'.card)) := by
-      calc (q * S.card) * R.card = q * (R.card * S.card) := by ring
-        _ ≤ 2 * (q * S.card) * (R.card - R'.card) := h1
-        _ = (q * S.card) * (2 * (R.card - R'.card)) := by ring
-    have h3 := Nat.le_of_mul_le_mul_left h2 (Nat.mul_pos hq hs)
+  intro N hN A U hA hU
+  let P := U ×ˢ A
+  let D := Finset.range (2*N)
+  let diff (z : ℕ × ℕ) := z.1 + N - z.2
+  let fiber (j : ℕ) := P.filter fun z => diff z = j
+  have hxy {z : ℕ × ℕ} (hz : z ∈ P) :
+      (1 ≤ z.1 ∧ z.1 ≤ N) ∧ 1 ≤ z.2 ∧ z.2 ≤ N :=
+    ⟨Finset.mem_Icc.mp (hU (Finset.mem_product.mp hz).1),
+     Finset.mem_Icc.mp (hA (Finset.mem_product.mp hz).2)⟩
+  have hmap : (P : Set (ℕ × ℕ)).MapsTo diff D := by
+    intro z hz
+    have hh := hxy hz
+    apply Finset.mem_range.mpr
+    dsimp [diff]
     omega
+  obtain ⟨j,hj,hmax⟩ := D.exists_max_image (fun i => (fiber i).card)
+    (show D.Nonempty from ⟨0, Finset.mem_range.mpr (by omega)⟩)
+  have hmass : U.card*A.card ≤ (2*N)*(fiber j).card := by
+    calc
+      U.card*A.card = P.card := (Finset.card_product U A).symm
+      _ = ∑ i ∈ D, (fiber i).card := Finset.card_eq_sum_card_fiberwise hmap
+      _ ≤ ∑ _i ∈ D, (fiber j).card := Finset.sum_le_sum hmax
+      _ = _ := by simp [D]
+  let E := (fiber j).image Prod.fst
+  have heq {z : ℕ × ℕ} (hz : z ∈ fiber j) : z.1+N = z.2+j := by
+    obtain ⟨hzP,hj'⟩ := Finset.mem_filter.mp hz
+    have hh := hxy hzP
+    change z.1+N-z.2 = j at hj'
+    omega
+  have hcard : E.card = (fiber j).card := by
+    apply Finset.card_image_of_injOn
+    intro z hz w hw h
+    apply Prod.ext h
+    have h1 := heq hz
+    have h2 := heq hw
+    change z.1 = w.1 at h
+    omega
+  have hEU : E ⊆ U := by
+    intro x hx
+    obtain ⟨z,hz,rfl⟩ := Finset.mem_image.mp hx
+    exact (Finset.mem_product.mp (Finset.mem_filter.mp hz).1).1
+  refine ⟨N,j,U \ E,Finset.sdiff_subset,?_,?_⟩
+  · have hNpos : 0 < (2*(N:ℝ)) := by exact_mod_cast (show 0 < 2*N by omega)
+    have hm : (U.card:ℝ)*A.card ≤ (2*(N:ℝ))*E.card := by rw [hcard]; exact_mod_cast hmass
+    have hfrac : (A.card:ℝ)/(2*N)*U.card ≤ E.card := by
+      rw [div_mul_eq_mul_div, div_le_iff₀ hNpos]
+      nlinarith only [hm]
+    rw [Finset.card_sdiff_of_subset hEU, Nat.cast_sub (Finset.card_mono hEU)]
+    linarith
+  · intro x hx hn
+    have hxE : x ∈ E := by by_contra h; exact hn (Finset.mem_sdiff.mpr ⟨hx,h⟩)
+    obtain ⟨z,hz,rfl⟩ := Finset.mem_image.mp hxE
+    exact ⟨z.2,(Finset.mem_product.mp (Finset.mem_filter.mp hz).1).2,heq hz⟩
 
-theorem OMA.Cov.cover (S : Finset ℕ) (Tset : Finset ℤ) (U : Finset ℕ) (hS : S.Nonempty)
-    (hfull : ∀ x ∈ U, ∀ y ∈ S, (y : ℤ) - x ∈ Tset) (q : ℕ) (hq : 0 < q)
-    (hD : Tset.card ≤ q * S.card) :
-    ∀ n : ℕ, ∀ R : Finset ℕ, R ⊆ U → R.card < 2 ^ n →
-      ∃ L : List ℤ, L.length ≤ n * q ∧ ∀ x ∈ R, ∃ t ∈ L, ∃ y ∈ S, (y : ℤ) = x + t := by
-  intro n
-  induction n with
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/cf6301851d11f36de39cf1633e29d82c1e61d1db/proofs/Erdos142.erdos_142.variants.lower.R2.H1.R1.H2.R2.H1.R3.H1.R1.H2.R2.H2.lean#L7-L39 (via LTS Wiki)
+private theorem iterateCover {N : ℕ} (hN : 2 ≤ N)
+    {A : Finset ℕ} (hA : A ⊆ Finset.Icc 1 N) (m : ℕ) :
+    ∃ U ⊆ Finset.Icc 1 N, ∃ s t : ℕ → ℕ,
+      (U.card : ℝ) ≤ N * exp (-((A.card : ℝ)/(2*N)) * m) ∧
+      ∀ x ∈ Finset.Icc 1 N, x ∉ U → ∃ i < m, ∃ y ∈ A, x+s i = y+t i := by
+  let p : ℝ := (A.card : ℝ)/(2*N)
+  change ∃ U ⊆ Finset.Icc 1 N, ∃ s t : ℕ → ℕ, (U.card : ℝ) ≤ N * exp (-p * m) ∧ _
+  induction m with
   | zero =>
-    intro R _ hcard
-    have hR0 : R = ∅ := Finset.card_eq_zero.mp (by simpa using hcard)
-    exact ⟨[], by simp, by simp [hR0]⟩
-  | succ n ih =>
-    intro R hR hcard
-    obtain ⟨L1, hL1, R', hR', hhalf, hcov⟩ := OMA.Cov.halve S Tset U hS hfull q hq hD R hR
-    obtain ⟨L2, hL2, hcov2⟩ := ih R' (hR'.trans hR) (by rw [pow_succ] at hcard; omega)
-    refine ⟨L1 ++ L2, ?_, ?_⟩
-    · rw [List.length_append, Nat.succ_mul]
-      omega
-    · intro x hx
-      by_cases hx' : x ∈ R'
-      · obtain ⟨t, ht, hy⟩ := hcov2 x hx'
-        exact ⟨t, List.mem_append_right _ ht, hy⟩
-      · obtain ⟨t, ht, hy⟩ := hcov x hx hx'
-        exact ⟨t, List.mem_append_left _ ht, hy⟩
+    refine ⟨_, Finset.Subset.rfl, fun _ => 0, fun _ => 0, ?_, ?_⟩
+    · simp [Nat.card_Icc]
+    · intro x hx hn
+      exact (hn hx).elim
+  | succ m ih =>
+    obtain ⟨U, hU, s, t, hcount, hcovered⟩ := ih
+    obtain ⟨u, v, V, hVU, hV, hnew⟩ := popularShift N hN A U hA hU
+    refine ⟨V, hVU.trans hU, Function.update s m u, Function.update t m v, ?_, ?_⟩
+    · calc
+        (V.card : ℝ) ≤ (1-p) * U.card := hV
+        _ ≤ exp (-p) * U.card := by
+          apply mul_le_mul_of_nonneg_right _ (by positivity)
+          linarith [Real.add_one_le_exp (-p)]
+        _ ≤ exp (-p) * (N * exp (-p * m)) :=
+          mul_le_mul_of_nonneg_left hcount (exp_pos _).le
+        _ = N * exp (-p * (m+1 : ℕ)) := by
+          rw [Nat.cast_add, Nat.cast_one, mul_add, mul_one, exp_add]
+          ring
+    · intro x hx hxV
+      by_cases hxU : x ∈ U
+      · obtain ⟨y, hy, hxy⟩ := hnew x hxU hxV
+        exact ⟨m, by omega, y, hy, by simpa using hxy⟩
+      · obtain ⟨i, hi, y, hy, hxy⟩ := hcovered x hx hxU
+        exact ⟨i, by omega, y, hy, by simpa [Function.update_of_ne (Nat.ne_of_lt hi)] using hxy⟩
 
-theorem OMA.Cov.translate_free (A : Set ℕ) (k : ℕ) (hA : A.IsAPOfLengthFree k) (t : ℤ)
-    (B : Set ℕ) (hB : ∀ x ∈ B, ∃ y ∈ A, (y : ℤ) = x + t) : B.IsAPOfLengthFree k := by
-  intro s hs hAP
-  obtain ⟨a', d', hcard, heq⟩ := hAP
-  by_contra hk1
-  push Not at hk1
-  have hval : ∀ x ∈ s, 0 ≤ (x : ℤ) + t ∧ ((x : ℤ) + t).toNat ∈ A := by
-    intro x hx
-    obtain ⟨y, hy, hyx⟩ := hB x (hs hx)
-    have h0 : 0 ≤ (x : ℤ) + t := by omega
-    have h1 : ((x : ℤ) + t).toNat = y := by omega
-    exact ⟨h0, h1 ▸ hy⟩
-  have ha' : a' ∈ s := by
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/cf6301851d11f36de39cf1633e29d82c1e61d1db/proofs/Erdos142.erdos_142.variants.lower.R2.H1.R1.H2.R2.H1.R3.H1.R1.H2.R2.H2.lean#L40-L72 (via LTS Wiki)
+private theorem translateCover {N : ℕ} (hN : 2 ≤ N) {A : Finset ℕ}
+    (hA : A ⊆ Finset.Icc 1 N) (ha : 0 < A.card) :
+    ∃ q : ℕ, ∃ s t : ℕ → ℕ,
+      (q : ℝ)*A.card ≤ 3*N*(1+log N) ∧
+      ∀ x ∈ Finset.Icc 1 N, ∃ i < q, ∃ y ∈ A, x+s i = y+t i := by
+  have hNr : (0:ℝ) < N := by exact_mod_cast (show 0 < N by omega)
+  have hAr : (0:ℝ) < A.card := by exact_mod_cast ha
+  have hAN : (A.card : ℝ) ≤ N := by exact_mod_cast (Finset.card_mono hA).trans_eq (Nat.card_Icc 1 N)
+  have hlog : 0 ≤ log (N:ℝ) := log_nonneg (by exact_mod_cast (show 1 ≤ N by omega))
+  let p : ℝ := A.card/(2*(N:ℝ))
+  have hp : 0 < p := by dsimp [p]; positivity
+  let z : ℝ := (1+log N)/p
+  let q := ⌈z⌉₊
+  have hz : 0 ≤ z := by dsimp [z]; positivity
+  have hlo : 1+log N ≤ (q:ℝ)*p := (div_le_iff₀ hp).mp (Nat.le_ceil z)
+  have hhi : (q:ℝ) < z+1 := Nat.ceil_lt_add_one hz
+  obtain ⟨U, _, s, t, hcnt, hc⟩ := iterateCover hN hA q
+  have hlt : (U.card : ℝ) < 1 := by
+    calc
+      (U.card : ℝ) ≤ N * exp (-p*q) := hcnt
+      _ < N * exp (-log N) := by
+        apply mul_lt_mul_of_pos_left _ hNr
+        apply exp_lt_exp.mpr
+        linarith [mul_comm (q:ℝ) p]
+      _ = 1 := by rw [exp_neg, exp_log hNr]; exact mul_inv_cancel₀ hNr.ne'
+  have hzero : U.card = 0 := by
+    have : U.card < 1 := by exact_mod_cast hlt
+    omega
+  refine ⟨q, s, t, ?_, fun x hx => hc x hx (by simp [Finset.card_eq_zero.mp hzero])⟩
+  have heq : z*(A.card:ℝ) = (1+log N)*(2*N) := by dsimp [z,p]; field_simp
+  have h := mul_le_mul_of_nonneg_right hhi.le hAr.le
+  rw [add_mul, heq, one_mul] at h
+  nlinarith [mul_nonneg hNr.le hlog]
+
+-- On the class assigned to a single translate there is no truncation.
+private lemma freeOfCovered {k : ℕ} {A : Finset ℕ} {C : Set ℕ} (s t : ℕ)
+    (hfree : (A : Set ℕ).IsAPOfLengthFree k)
+    (h : ∀ x ∈ C, ∃ y ∈ A, x + s = y + t) : C.IsAPOfLengthFree k := by
+  intro T hT hp
+  by_cases hk : (k : ℕ∞) ≤ 1
+  · exact hk
+  obtain ⟨a,d,hcard,heq⟩ := hp
+  have ha : a ∈ T := by
     rw [heq]
-    exact ⟨0, by exact_mod_cast lt_trans zero_lt_one hk1, by simp⟩
-  have hinj : Set.InjOn (fun x : ℕ => ((x : ℤ) + t).toNat) s := by
-    intro x hx y hy hxy
-    have h1 := (hval x hx).1
-    have h2 := (hval y hy).1
-    have h3 : ((x : ℤ) + t).toNat = ((y : ℤ) + t).toNat := hxy
+    exact ⟨0, by simpa using (lt_trans (by decide : (0 : ℕ∞) < 1) (lt_of_not_ge hk)), by simp⟩
+  obtain ⟨y, _, hya⟩ := h a (hT ha)
+  let f := fun x : ℕ => x + s - t
+  have ht (x) (hx : x ∈ T) : t ≤ x + s := by
+    obtain ⟨b, _, hb⟩ := h x (hT hx)
     omega
-  have hsub : (fun x : ℕ => ((x : ℤ) + t).toNat) '' s ⊆ A := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact (hval x hx).2
-  have h0 := (hval a' ha').1
-  have key : ∀ n : ℕ, (((a' + n • d' : ℕ) : ℤ) + t).toNat = ((a' : ℤ) + t).toNat + n • d' := by
-    intro n
-    rw [smul_eq_mul]
-    generalize n * d' = w
-    push_cast
+  have hi : Set.InjOn f T := by
+    intro x hx z hz h'
+    dsimp [f] at h'
+    have := ht x hx
+    have := ht z hz
     omega
-  have hAP' : ((fun x : ℕ => ((x : ℤ) + t).toNat) '' s).IsAPOfLength k := by
-    refine ⟨((a' : ℤ) + t).toNat, d', ?_, ?_⟩
-    · rw [ENat.card_image_of_injOn hinj]
-      exact hcard
-    · ext y
+  apply hfree (f '' T)
+  · rintro _ ⟨x,hx,rfl⟩
+    obtain ⟨b,hb,hb'⟩ := h x (hT hx)
+    have : f x = b := by dsimp [f]; omega
+    exact this.symm ▸ hb
+  · refine ⟨y, d, ?_, ?_⟩
+    · rw [← hcard]
+      exact hi.encard_image
+    · rw [heq]
+      ext b
+      simp only [Set.mem_image, Set.mem_ofPred_eq]
       constructor
-      · rintro ⟨x, hx, rfl⟩
-        rw [heq] at hx
-        obtain ⟨n, hn, rfl⟩ := hx
-        exact ⟨n, hn, (key n).symm⟩
+      · rintro ⟨x, ⟨n, hn, rfl⟩, rfl⟩
+        exact ⟨n, hn, by dsimp [f]; omega⟩
       · rintro ⟨n, hn, rfl⟩
-        refine ⟨a' + n • d', ?_, key n⟩
-        rw [heq]
-        exact ⟨n, hn, rfl⟩
-  exact absurd (hA _ hsub hAP') (not_le.mpr hk1)
+        exact ⟨a + n • d, ⟨n, hn, rfl⟩, by dsimp [f]; omega⟩
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R10_H2_R1_H2_R2_H1_R1.H1 := by
-  intro k N A hN hAne hAsub hfree
-  have hAb : ∀ y ∈ A, 1 ≤ y ∧ y ≤ N := fun y hy => Finset.mem_Icc.mp (hAsub hy)
-  have hAcard : A.card ≤ N := by simpa using Finset.card_le_card hAsub
-  have hs : 0 < A.card := Finset.card_pos.mpr hAne
-  have hfull : ∀ x ∈ Finset.Icc 1 N, ∀ y ∈ A, (y : ℤ) - x ∈
-      (Finset.range (2 * N)).image (fun i : ℕ => (i : ℤ) - N) := by
-    intro x hx y hy
-    have hx' := Finset.mem_Icc.mp hx
-    have hy' := hAb y hy
-    refine Finset.mem_image.mpr ⟨y + N - x, Finset.mem_range.mpr (by omega), ?_⟩
-    rw [Nat.cast_sub (by omega)]
-    push_cast
-    ring
-  have h2 := Nat.div_add_mod (2 * N + A.card - 1) A.card
-  have h3 := Nat.mod_lt (2 * N + A.card - 1) hs
-  have h4 : ((2 * N + A.card - 1) / A.card) * A.card = A.card * ((2 * N + A.card - 1) / A.card) :=
-    Nat.mul_comm _ _
-  have hTcard : ((Finset.range (2 * N)).image (fun i : ℕ => (i : ℤ) - N)).card
-      ≤ ((2 * N + A.card - 1) / A.card) * A.card := by
-    have h1 : ((Finset.range (2 * N)).image (fun i : ℕ => (i : ℤ) - N)).card ≤ 2 * N := by
-      simpa using Finset.card_image_le (s := Finset.range (2 * N)) (f := fun i : ℕ => (i : ℤ) - N)
-    omega
-  have hqpos : 0 < (2 * N + A.card - 1) / A.card := by
-    rcases Nat.eq_zero_or_pos ((2 * N + A.card - 1) / A.card) with h | h
-    · rw [h, Nat.mul_zero] at h2
-      omega
-    · exact h
-  have hpow := Nat.pow_log_le_self 2 (by omega : N ≠ 0)
-  have hlt := Nat.lt_pow_succ_log_self (b := 2) (by norm_num) N
-  have hLg : 1 ≤ Nat.log 2 N := Nat.log_pos (by norm_num) hN
-  obtain ⟨L, hLlen, hcov⟩ := OMA.Cov.cover A _ (Finset.Icc 1 N) hAne hfull
-    ((2 * N + A.card - 1) / A.card) hqpos hTcard (Nat.log 2 N + 1) (Finset.Icc 1 N) (subset_refl _)
-    (by simpa using hlt)
-  have hLpos : 0 < L.length := by
-    obtain ⟨t, ht, _⟩ := hcov 1 (Finset.mem_Icc.mpr ⟨le_refl _, by omega⟩)
-    exact List.length_pos_of_mem ht
-  have hcov' : ∀ x : ℕ, ∃ i : Fin L.length,
-      x ∈ Finset.Icc 1 N → ∃ y ∈ A, (y : ℤ) = x + L.get i := by
-    intro x
-    by_cases hx : x ∈ Finset.Icc 1 N
-    · obtain ⟨t, ht, hy⟩ := hcov x hx
-      obtain ⟨i, rfl⟩ := List.mem_iff_get.mp ht
-      exact ⟨i, fun _ => hy⟩
-    · exact ⟨⟨0, hLpos⟩, fun h => absurd h hx⟩
-  choose c hc using hcov'
-  refine ⟨L.length, c, ?_, ?_⟩
+  intro k N A hN hne hA hfree
+  obtain ⟨r,s,t,bound,cover⟩ := translateCover hN hA (card_pos.mpr hne)
+  obtain ⟨i₀, hi₀, _⟩ := cover 1 (mem_Icc.mpr ⟨le_rfl, by omega⟩)
+  have pick (x : ℕ) : ∃ j : Fin r, x ∈ Icc 1 N → ∃ y ∈ A, x + s j = y + t j := by
+    by_cases hx : x ∈ Icc 1 N
+    · obtain ⟨i,hi,hy⟩ := cover x hx
+      exact ⟨⟨i,hi⟩, fun _ => hy⟩
+    · exact ⟨⟨i₀,hi₀⟩, fun h => (hx h).elim⟩
+  choose c hc using pick
+  refine ⟨r,c,?_,?_⟩
   · intro j
-    apply OMA.Cov.translate_free (A : Set ℕ) k hfree (L.get j)
-    rintro x ⟨hx, rfl⟩
-    obtain ⟨y, hy, hyx⟩ := hc x hx
-    exact ⟨y, hy, hyx⟩
-  · have hqs : ((2 * N + A.card - 1) / A.card) * A.card + 1 ≤ 3 * N := by omega
-    have hnat : L.length * A.card + (Nat.log 2 N + 1) ≤ (Nat.log 2 N + 1) * (3 * N) := by
-      calc L.length * A.card + (Nat.log 2 N + 1)
-          ≤ ((Nat.log 2 N + 1) * ((2 * N + A.card - 1) / A.card)) * A.card + (Nat.log 2 N + 1) :=
-            Nat.add_le_add_right (Nat.mul_le_mul_right _ hLlen) _
-        _ = (Nat.log 2 N + 1) * (((2 * N + A.card - 1) / A.card) * A.card + 1) := by ring
-        _ ≤ (Nat.log 2 N + 1) * (3 * N) := Nat.mul_le_mul_left _ hqs
-    have hreal : ((L.length * A.card + (Nat.log 2 N + 1) : ℕ) : ℝ)
-        ≤ (((Nat.log 2 N + 1) * (3 * N) : ℕ) : ℝ) := by exact_mod_cast hnat
-    push_cast at hreal
-    have hNpos : (0 : ℝ) < N := by exact_mod_cast (by omega : 0 < N)
-    have hN2 : (2 : ℝ) ≤ N := by exact_mod_cast hN
-    have hl2 := Real.log_two_gt_d9
-    have hlogN : (Nat.log 2 N : ℝ) * Real.log 2 ≤ Real.log N := by
-      rw [← Real.log_pow]
-      apply Real.log_le_log (by positivity)
-      exact_mod_cast hpow
-    have hLg' : (1 : ℝ) ≤ (Nat.log 2 N : ℝ) := by exact_mod_cast hLg
-    have hlogN' : (Nat.log 2 N : ℝ) * 0.693 ≤ Real.log N := by nlinarith
-    rw [← mul_div_assoc, div_le_iff₀ hNpos]
-    by_cases hL1 : Nat.log 2 N = 1
-    · rw [hL1] at hlt hreal hlogN'
-      have hN3 : (N : ℝ) ≤ 3 := by
-        have : N ≤ 3 := by norm_num at hlt; omega
-        exact_mod_cast this
-      norm_num at hreal hlogN'
-      have hprod : (N : ℝ) * 0.693 ≤ Real.log N * N := by nlinarith
-      nlinarith
-    · have hL2 : (2 : ℝ) ≤ (Nat.log 2 N : ℝ) := by
-        have : 2 ≤ Nat.log 2 N := by omega
-        exact_mod_cast this
-      have h8 : 3 * (Nat.log 2 N : ℝ) + 3 ≤ 8 * Real.log N := by nlinarith
-      have hprod := mul_le_mul_of_nonneg_right h8 hNpos.le
-      nlinarith
+    apply freeOfCovered (s j) (t j) hfree
+    rintro x ⟨hx,rfl⟩
+    exact hc x hx
+  · have hn : (2:ℝ) ≤ N := by exact_mod_cast hN
+    have hlog := Real.log_le_log (by norm_num : (0:ℝ) < 2) hn
+    have hconst : 3 * (1 + log N) ≤ 8 * log N := by linarith [Real.log_two_gt_d9]
+    rw [← mul_div_assoc, div_le_iff₀ (by linarith : (0:ℝ) < N)]
+    exact bound.trans (by nlinarith [mul_le_mul_of_nonneg_right hconst (Nat.cast_nonneg (α := ℝ) N)])

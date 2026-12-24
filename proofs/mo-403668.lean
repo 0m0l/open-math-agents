@@ -1,107 +1,105 @@
 import OMAStatements.S_mo_403668
-import Mathlib.Data.Fin.Tuple.Sort
-import Mathlib.Topology.Order.Basic
-import Mathlib.Topology.Constructions
+import Mathlib.Topology.Order.OrderClosed
+import Mathlib.Data.Fintype.Card
 
 open OMA.S_mo_403668
 
-private lemma strictMono_perm_eq_refl {n : ℕ} (e : Equiv.Perm (Fin n)) (he : StrictMono e) :
-    e = Equiv.refl _ := by
-  have hle : ∀ (f : Equiv.Perm (Fin n)), StrictMono f → ∀ k : ℕ, (hk : k < n) → k ≤ (f ⟨k, hk⟩).val := by
-    intro f hf k
-    induction k with
-    | zero => intro _; exact Nat.zero_le _
-    | succ k ih =>
-      intro hk
-      have hprev := ih (Nat.lt_of_succ_lt hk)
-      have hlt : f ⟨k, Nat.lt_of_succ_lt hk⟩ < f ⟨k + 1, hk⟩ :=
-        hf (Fin.mk_lt_mk.mpr (Nat.lt_succ_self k))
-      exact Nat.succ_le_of_lt (Nat.lt_of_le_of_lt hprev hlt)
-  have hsymm : StrictMono e.symm := by
-    intro a b hab
-    by_contra h
-    have hba : e.symm b ≤ e.symm a := not_lt.mp h
-    have := he.monotone hba
-    simp only [Equiv.apply_symm_apply] at this
-    exact not_lt_of_ge this hab
-  ext i
-  have h1 : i.val ≤ (e i).val := hle e he i.val i.isLt
-  have h2 : (e i).val ≤ (e.symm (e i)).val := hle e.symm hsymm (e i).val (e i).isLt
-  simp only [Equiv.symm_apply_apply] at h2
-  exact le_antisymm h2 h1
+namespace OMA.P_mo_403668
 
-private lemma strictMono_comp_unique {n : ℕ} {x : Fin n → ℝ} (hx : Function.Injective x)
-    {p q : Equiv.Perm (Fin n)} (hp : StrictMono (x ∘ p)) (hq : StrictMono (x ∘ q)) : p = q := by
-  have hsm : StrictMono (q⁻¹ * p) := by
-    intro a b hab
-    by_contra h
-    have hba : (q⁻¹ * p) b ≤ (q⁻¹ * p) a := not_lt.mp h
-    have hle := hq.monotone hba
-    simp only [Function.comp_apply, Equiv.Perm.coe_mul, Equiv.Perm.inv_def,
-      Equiv.apply_symm_apply] at hle
-    exact not_lt_of_ge hle (hp hab)
-  have h1 : q⁻¹ * p = 1 := strictMono_perm_eq_refl (q⁻¹ * p) hsm
-  exact (eq_of_inv_mul_eq_one h1).symm
+noncomputable def lower {n : ℕ} (x : Config n) (j : Fin n) : Finset (Fin n) := by
+  classical
+  exact Finset.univ.filter (fun k => x.val k < x.val j)
 
-private noncomputable def permMat {n : ℕ} (p : Equiv.Perm (Fin n)) : Matrix (Fin n) (Fin n) ℂ :=
-  fun i j => if i = p j then 1 else 0
+theorem mem_lower {n : ℕ} {x : Config n} {j k : Fin n} :
+    k ∈ lower x j ↔ x.val k < x.val j := by
+  classical
+  simp [lower]
 
-private lemma permMat_mul_inv {n : ℕ} (p : Equiv.Perm (Fin n)) :
-    permMat p * permMat p⁻¹ = 1 := by
-  ext i j
-  simp only [Matrix.mul_apply, permMat, Matrix.one_apply, Equiv.Perm.inv_def]
-  rw [Finset.sum_eq_single (p.symm i)]
-  · by_cases h : i = j
-    · subst h; simp
-    · have hne : p.symm i ≠ p.symm j := fun heq => h (p.symm.injective heq)
-      simp [h, hne]
-  · intro k _ hk
-    have : i ≠ p k := fun heq => hk (by simp [heq])
-    simp [this]
-  · intro h
-    exact absurd (Finset.mem_univ _) h
+noncomputable def rank {n : ℕ} (x : Config n) (j : Fin n) : Fin n :=
+  ⟨(lower x j).card, by
+    have hsub : lower x j ⊆ Finset.univ := Finset.subset_univ _
+    have h := Finset.card_lt_card
+      ((Finset.ssubset_iff_of_subset hsub).2
+        ⟨j, Finset.mem_univ j, fun hj => (lt_irrefl _) (mem_lower.mp hj)⟩)
+    simpa using h⟩
+
+theorem rank_lt {n : ℕ} {x : Config n} {i j : Fin n} (h : x.val i < x.val j) :
+    rank x i < rank x j := by
+  have hsub : lower x i ⊆ lower x j :=
+    fun _ hk => mem_lower.mpr ((mem_lower.mp hk).trans h)
+  exact Finset.card_lt_card
+    ((Finset.ssubset_iff_of_subset hsub).2
+      ⟨i, mem_lower.mpr h, fun hi => (lt_irrefl _) (mem_lower.mp hi)⟩)
+
+theorem rank_injective {n : ℕ} (x : Config n) : Function.Injective (rank x) := by
+  intro i j hij
+  apply x.property
+  rcases lt_trichotomy (x.val i) (x.val j) with h | h | h
+  · exact ((ne_of_lt (rank_lt h)) hij).elim
+  · exact h
+  · exact ((ne_of_lt (rank_lt h)) hij.symm).elim
+
+theorem rank_perm {n : ℕ} (σ : Equiv.Perm (Fin n)) (x : Config n) (j : Fin n) :
+    rank ⟨fun i => x.val (σ⁻¹ i), x.property.comp σ⁻¹.injective⟩ j =
+      rank x (σ⁻¹ j) := by
+  let y : Config n := ⟨fun i => x.val (σ⁻¹ i), x.property.comp σ⁻¹.injective⟩
+  have heq : (lower x (σ⁻¹ j)).map σ.toEmbedding = lower y j := by
+    ext k
+    simp only [Finset.mem_map_equiv, mem_lower]
+    rfl
+  apply Fin.ext
+  change (lower y j).card = (lower x (σ⁻¹ j)).card
+  rw [← heq, Finset.card_map]
+
+end OMA.P_mo_403668
+
+open OMA.P_mo_403668
 
 theorem OMA.solution : type_of% @OMA.S_mo_403668.main := by
   intro n _
-  let π : Config n → Equiv.Perm (Fin n) := fun x => Tuple.sort x.1
-  have hπ_sm : ∀ x : Config n, StrictMono (x.1 ∘ π x) := fun x =>
-    (Tuple.monotone_sort x.1).strictMono_of_injective (x.2.comp (π x).injective)
-  let A : Config n → Matrix (Fin n) (Fin n) ℂ := fun x => permMat (π x)⁻¹
+  let A : Config n → Matrix (Fin n) (Fin n) ℂ :=
+    fun x => (1 : Matrix (Fin n) (Fin n) ℂ).submatrix id (rank x)
   refine ⟨A, ?_, ?_, ?_⟩
   · intro x
-    have hmul : (A x).det * (permMat (π x)).det = 1 := by
-      rw [← Matrix.det_mul]
-      have : A x * permMat (π x) = 1 := by
-        simpa [A, inv_inv] using permMat_mul_inv (π x)⁻¹
-      rw [this, Matrix.det_one]
-    exact isUnit_iff_exists_inv.mpr ⟨(permMat (π x)).det, hmul⟩
+    let e := Equiv.ofBijective (rank x) (rank_injective x).bijective_of_finite
+    change IsUnit (((1 : Matrix (Fin n) (Fin n) ℂ).submatrix id e).det)
+    rw [Matrix.det_permute', Matrix.det_one, mul_one]
+    exact (Equiv.Perm.sign e).isUnit.map (Int.castRingHom ℂ)
   · intro σ x
-    let σx : Config n := ⟨fun i => x.1 (σ⁻¹ i), x.2.comp σ⁻¹.injective⟩
-    have hsm : StrictMono (σx.1 ∘ (σ * π x)) := by
-      have heq : σx.1 ∘ (σ * π x) = x.1 ∘ π x := by
-        funext i
-        simp [σx, Function.comp_apply, Equiv.Perm.coe_mul]
-      rw [heq]
-      exact hπ_sm x
-    have hπ_eq : π σx = σ * π x := strictMono_comp_unique σx.2 (hπ_sm σx) hsm
-    ext i j
-    change A σx i j = A x i (σ⁻¹ j)
-    simp only [A, permMat, hπ_eq, mul_inv_rev, Equiv.Perm.coe_mul, Function.comp_apply]
+    funext i j
+    change (1 : Matrix (Fin n) (Fin n) ℂ) i
+      (rank ⟨fun k => x.val (σ⁻¹ k), x.property.comp σ⁻¹.injective⟩ j) =
+      (1 : Matrix (Fin n) (Fin n) ℂ) i (rank x (σ⁻¹ j))
+    rw [rank_perm]
   · intro x
-    let U : Set (Config n) := {y : Config n | ∀ i j : Fin n, x.1 i < x.1 j → y.1 i < y.1 j}
+    let U : Set (Config n) :=
+      ⋂ i : Fin n, ⋂ j : Fin n, {y | x.val i < x.val j → y.val i < y.val j}
     refine ⟨U, ?_, ?_, ?_⟩
-    · have hU : U = ⋂ i : Fin n, ⋂ j : Fin n, ⋂ (_ : x.1 i < x.1 j),
-          {y : Config n | y.1 i < y.1 j} := by
-        ext y
-        simp [U]
-      rw [hU]
-      refine isOpen_iInter_of_finite fun i => isOpen_iInter_of_finite fun j =>
-        isOpen_iInter_of_finite fun _ => ?_
-      exact isOpen_lt ((continuous_apply i).comp continuous_subtype_val)
-        ((continuous_apply j).comp continuous_subtype_val)
-    · intro i j hij
-      exact hij
+    · apply isOpen_iInter_of_finite
+      intro i
+      apply isOpen_iInter_of_finite
+      intro j
+      by_cases h : x.val i < x.val j
+      · simpa only [h, true_implies] using
+          (isOpen_lt ((continuous_apply i).comp continuous_subtype_val)
+            ((continuous_apply j).comp continuous_subtype_val) :
+            IsOpen {y : Config n | y.val i < y.val j})
+      · simp [h]
+    · simp [U]
     · intro y hy
-      have hsm : StrictMono (y.1 ∘ π x) := fun i j hij => hy _ _ (hπ_sm x hij)
-      have hπ_eq : π y = π x := strictMono_comp_unique y.2 (hπ_sm y) hsm
-      simp [A, hπ_eq]
+      have hxy : ∀ i j : Fin n, x.val i < x.val j → y.val i < y.val j := by
+        simpa only [U, Set.mem_iInter, Set.mem_setOf_eq] using hy
+      funext i j
+      have heq : lower y j = lower x j := by
+        ext k
+        simp only [mem_lower]
+        refine ⟨?_, hxy k j⟩
+        intro h
+        rcases lt_trichotomy (x.val k) (x.val j) with h' | h' | h'
+        · exact h'
+        · exact ((lt_irrefl _) (by simpa only [x.property h'] using h)).elim
+        · exact ((lt_asymm h) (hxy j k h')).elim
+      have hr : rank y j = rank x j := Fin.ext (congrArg Finset.card heq)
+      change (1 : Matrix (Fin n) (Fin n) ℂ) i (rank y j) =
+        (1 : Matrix (Fin n) (Fin n) ℂ) i (rank x j)
+      rw [hr]

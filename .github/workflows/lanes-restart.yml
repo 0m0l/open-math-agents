@@ -1,0 +1,133 @@
+name: Start the stopped site lanes
+# 22 Dec, 08:50-09:40Z: four of the six site lanes ended on a refused checkout. Only the loop's next run starts a lane
+# that stopped so, and that run waits for the loop's last shard: up to three hours. This starts them now, with the
+# dispatch the loop's shard 0 makes ("Start the site lanes", batch-pr.yml). No checkout: nothing here for GitHub's git
+# side to refuse.
+# - a push to main that changes .github/lanes-restart, or a manual run: every lane with no run queued or running.
+# - when a lane's run fails (failed=1: batch-pr.yml's job lane_failed starts this), and on the schedule: only a lane whose
+#   last run failed (one that stopped by itself, its queue empty, is left alone). Its first two failures in a row are
+#   started again at once, the third 5 minutes after it ended, the next ones 10 minutes after: never given up. The pause
+#   is waited for here. (Until 23 Dec 30 and 60 minutes, and only the schedule looked, which GitHub ran every 4 to 7
+#   hours, not every half hour.)
+#   Such a start says that it follows a failure (after_failure=1), so that batch-pr.yml does not start the lane a second
+#   time itself a minute later ("Start this lane again"). A push or a manual run keeps that second try: nothing repeats it.
+# The starts are a minute apart.
+on:
+  push:
+    branches: [main]
+    paths: [".github/lanes-restart"]
+  workflow_dispatch:
+    inputs:
+      failed: { description: "1: a lane's run has just failed (batch-pr.yml, lane_failed): only the lanes whose last run failed, as on the schedule", required: false }
+  schedule:
+    - cron: "13,43 * * * *"
+permissions:
+  actions: write   # start runs of batch-pr.yml; nothing else
+concurrency:
+  # (a failed lane's run waits out the pauses below holding its group, and GitHub keeps one waiting run per group, a newer
+  # one cancelling it: so a push or a manual run, every stopped lane, has a group of its own. Both at once are safe: each
+  # reads the runs again before a start, and batch-pr's group per lane never runs two)
+  group: ${{ (github.event_name == 'schedule' || inputs.failed == '1') && 'lanes-restart-failed' || 'lanes-restart' }}
+  cancel-in-progress: false
+jobs:
+  start:
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Start the stopped lanes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          FAILED: ${{ inputs.failed }}
+          GATE_WORKERS: ${{ vars.SITE_GATE_WORKERS || '0' }}
+          LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
+        run: |
+          # the same lanes as the loop's shard 0: the first SITE_LANE_COUNT (1 to 6, or 7: site-6 too; default 2), and the gate if it is on
+          nl=2; [[ $LANE_COUNT =~ ^[0-9]{1,3}$ ]] && nl=$(( 10#$LANE_COUNT )); (( nl >= 1 )) || nl=1; (( nl <= 7 )) || nl=6
+          lanes=(); for (( i = 0; i < nl; i++ )); do lanes+=("site-$i"); done
+          [[ $GATE_WORKERS =~ ^0*[1-9][0-9]{0,5}$ ]] && lanes+=(gate)
+          # "<status> <conclusion or -> <end, epoch s> <minutes it ran> <event> <title>", newest first: the last 100 runs,
+          # and the hundreds before them while a lane is in none of those read, back to the runs made 72 hours
+          # ago (30 pages at most; it was 300 runs: a lane that failed before them stayed stopped until the loop's next run)
+          read_runs() {
+            local page got all="" lane left since oldest
+            since=$(( $(date +%s) - 72 * 3600 ))
+            for (( page = 1; page <= 30; page++ )); do
+              got=$(timeout 40 gh api "repos/$REPO/actions/workflows/batch-pr.yml/runs?per_page=100&page=$page" --jq \
+                '.workflow_runs[] | ((.updated_at // "") | fromdateiso8601? // 0) as $e | ((.run_started_at // "") | fromdateiso8601? // $e) as $s
+                 | "\(.status) \(.conclusion // "-") \($e) \((($e - $s) / 60) | floor) \(.event // "-") \(.display_title)"') || return 1
+              all+="$got"$'\n'; left=0
+              for lane in "${lanes[@]}"; do grep -q " batch-pr site lane $lane\$" <<< "$all" || left=1; done
+              (( left )) || break
+              oldest=$(awk 'NF { t = $3 - $4 * 60 } END { print t + 0 }' <<< "$got")
+              if (( $(grep -c . <<< "$got") < 100 || oldest < since )); then break; fi
+            done
+            grep . <<< "$all"
+          }
+          # "<1: a run queued or running> <how the last one ended> <set-up failures in a row> <end of the last one>". A
+          # failed run under 90 minutes failed in its set-up (a lane that works runs for hours). A run that failed to
+          # start can have no lane in its name ("batch-pr"): it counts for every lane that has no newer run, when it was
+          # asked for as a lane's run is (workflow_dispatch: not one that a push or the schedule started, the loop's). It
+          # may be another lane's: it never moves the end of a lane's own last run, which the pause counts from.
+          lane_state() {
+            awk -v lane="batch-pr site lane $1" '
+              { title = $0; sub(/^[^ ]+ [^ ]+ [^ ]+ [^ ]+ [^ ]+ /, "", title) }
+              title == lane && $1 != "completed" { active = 1 }
+              title == lane && $1 == "completed" {
+                if (last == "") last = $2
+                if (!mine) { mine = 1; end = $3 }
+                if ($2 !~ /^(failure|startup_failure|timed_out)$/ || $4 >= 90) over = 1
+                if (!over) n++
+              }
+              title == "batch-pr" && $2 == "startup_failure" && $5 == "workflow_dispatch" && !mine {
+                if (last == "") { last = $2; other = $3 }
+                n++
+              }
+              END { print active + 0, (last == "" ? "none" : last), n + 0, (mine ? end : other) + 0 }' <<< "$runs"
+          }
+          # (the run that failed is still running while its last job starts this one)
+          only_failed=0; [[ $EVENT != schedule ]] || only_failed=1
+          if [[ $EVENT == workflow_dispatch && ${FAILED:-} == 1 ]]; then only_failed=1; sleep 60; fi
+          # (a refused read: 3 tries for a push or a manual run; 12, about 15 minutes, for a failed lane, which nothing else
+          # would look at before the schedule, hours later)
+          tries=3; (( ! only_failed )) || tries=12
+          for (( t = 1; t <= tries; t++ )); do
+            runs=$(read_runs) && [[ -n $runs ]] && break
+            runs=""; (( t == tries )) || sleep "$(( t < 8 ? t * 15 : 120 ))"
+          done
+          [[ -n $runs ]] || { echo "::error title=lanes-restart::the runs of batch-pr could not be read; no lane started"; exit 1; }
+          rc=0; asked=0
+          for lane in "${lanes[@]}"; do
+            read -r active last n end <<< "$(lane_state "$lane")"
+            if (( active )); then echo "$lane: a run is queued or running"; continue; fi
+            extra=()
+            if (( only_failed )); then
+              if [[ $last != failure && $last != startup_failure && $last != timed_out ]]; then
+                echo "$lane: its last run did not fail ($last): left alone"; continue
+              fi
+              pause=0; (( n < 3 )) || pause=5; (( n < 4 )) || pause=10
+              ago=$(( ($(date +%s) - end) / 60 ))
+              if (( ago < pause )); then
+                echo "$lane: $n failed runs in a row, the last one $ago min ago: started again $pause min after it"
+                sleep "$(( (pause - ago) * 60 ))"
+              fi
+              extra=(-f after_failure=1)
+            fi
+            (( asked == 0 )) || sleep 60
+            asked=1; done=""
+            for t in 1 2 3; do
+              # the list is read again before each try: a dispatch whose answer was lost may have made its run
+              if fresh=$(read_runs) && [[ -n $fresh ]]; then
+                runs=$fresh; read -r active _ <<< "$(lane_state "$lane")"
+                if (( active )); then echo "$lane: a run is queued or running by now"; done=1; break; fi
+                if timeout 30 gh workflow run batch-pr.yml -R "$REPO" --ref main -f lane="$lane" "${extra[@]}"; then
+                  echo "$lane: started (its last run: $last)"; done=1; break
+                fi
+              fi
+              echo "$lane: could not start it (try $t)"; (( t == 3 )) || sleep "$(( t * 15 ))"
+            done
+            [[ -n $done ]] || rc=1
+          done
+          exit "$rc"

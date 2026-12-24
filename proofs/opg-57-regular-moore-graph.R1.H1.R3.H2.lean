@@ -56,6 +56,10 @@ theorem OMA.solution : OMA.R_opg_57_regular_moore_graph_R1_H1_R3.H2 := by
   let J : Matrix V V ℚ := Matrix.of fun _ _ => 1
   let B : Matrix V V ℚ := Matrix.of fun x y => if x.1 = y.1 then 1 else 0
   let DM : Matrix V V ℚ := Matrix.of D
+  have hBm : ∀ (v : V → ℚ) (i a : Fin 56), B.mulVec v (i, a) = ∑ b : Fin 56, v (i, b) := by
+    intro v i a
+    rw [Matrix.mulVec, dotProduct, Fintype.sum_prod_type]
+    simp [B, ite_mul]
   have hDM_eq : DM = (56 : ℚ) • (1 : Matrix V V ℚ) - A - A * A + J - B := by
     ext ⟨i, a⟩ ⟨j, b⟩
     simp only [DM, D, J, B, Matrix.of_apply, Matrix.sub_apply, Matrix.add_apply,
@@ -126,17 +130,8 @@ theorem OMA.solution : OMA.R_opg_57_regular_moore_graph_R1_H1_R3.H2 := by
   have hB_U₀ : ∀ u ∈ U₀, B.mulVec u = (56 : ℚ) • u := by
     intro u hu
     ext ⟨i, a⟩
-    simp only [Matrix.mulVec, dotProduct, B, Matrix.of_apply, Pi.smul_apply, smul_eq_mul]
-    rw [Fintype.sum_prod_type]
-    have hinner : ∀ j : Fin 56,
-        (∑ b : Fin 56, (if i = j then (1 : ℚ) else 0) * u (j, b)) =
-        if i = j then ∑ b : Fin 56, u (j, b) else 0 := by
-      intro j; by_cases hij : i = j <;> simp [hij]
-    simp_rw [hinner]
-    rw [Finset.sum_ite_eq, if_pos (mem_univ i)]
-    rw [Finset.sum_congr rfl fun b _ => hu.1 i b a, Finset.sum_const,
-      Finset.card_univ, Fintype.card_fin]
-    norm_num
+    rw [hBm, Finset.sum_congr rfl fun b _ => hu.1 i b a]
+    simp
   have hDM_U₀ : U₀ ≤ LinearMap.ker DM.mulVecLin := by
     intro u hu
     rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, hDM_eq]
@@ -202,15 +197,7 @@ theorem OMA.solution : OMA.R_opg_57_regular_moore_graph_R1_H1_R3.H2 := by
       linarith
     have hBv : B.mulVec v = 0 := by
       ext ⟨i, a⟩
-      simp only [Matrix.mulVec, dotProduct, B, Matrix.of_apply, Pi.zero_apply]
-      rw [Fintype.sum_prod_type]
-      have hinner : ∀ j : Fin 56,
-          (∑ b : Fin 56, (if i = j then (1 : ℚ) else 0) * v (j, b)) =
-          if i = j then ∑ b : Fin 56, v (j, b) else 0 := by
-        intro j; by_cases hij : i = j <;> simp [hij]
-      simp_rw [hinner]
-      rw [Finset.sum_ite_eq, if_pos (mem_univ i)]
-      exact hfib_sum i
+      exact (hBm v i a).trans (hfib_sum i)
     have hJv : J.mulVec v = 0 := by
       ext ⟨i, a⟩
       simp only [Matrix.mulVec, dotProduct, J, Matrix.of_apply, one_mul, Pi.zero_apply]
@@ -257,15 +244,7 @@ theorem OMA.solution : OMA.R_opg_57_regular_moore_graph_R1_H1_R3.H2 := by
     simpa [Fintype.card_fin] using hli.fintype_card_le_finrank
   let E7 := Module.End.eigenspace A.mulVecLin 7
   let Em8 := Module.End.eigenspace A.mulVecLin (-8)
-  have hdisj78 : Disjoint E7 Em8 := by
-    rw [Submodule.disjoint_def]
-    intro v hv7 hv8
-    rw [Module.End.mem_eigenspace_iff] at hv7 hv8
-    ext z
-    have h1 := congr_fun hv7 z
-    have h2 := congr_fun hv8 z
-    simp only [Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at h1 h2 ⊢
-    linarith
+  have hdisj78 : Disjoint E7 Em8 := Module.End.disjoint_genEigenspace _ (by norm_num) 1 1
   have hdisjU : Disjoint U₀ (E7 ⊔ Em8) := by
     rw [Submodule.disjoint_def]
     intro v hvU hv78
@@ -304,20 +283,8 @@ theorem OMA.solution : OMA.R_opg_57_regular_moore_graph_R1_H1_R3.H2 := by
       rw [Module.finrank_pi_fintype]
       simp [Module.finrank_self, V]
     omega
-  have hrow_mem : ∀ x : V, DM x ∈ LinearMap.range DM.mulVecLin := by
-    intro x
-    refine ⟨Pi.single (M := fun _ : V => ℚ) x (1 : ℚ), ?_⟩
-    ext y
-    rw [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct]
-    have hterm : ∀ z : V,
-        DM y z * Pi.single (M := fun _ : V => ℚ) x (1 : ℚ) z = if z = x then DM y x else 0 := by
-      intro z
-      by_cases hzx : z = x
-      · subst hzx; simp
-      · simp [hzx]
-    simp_rw [hterm]
-    rw [Finset.sum_ite_eq', if_pos (mem_univ x)]
-    exact hDM_symm y x
+  have hrow_mem : ∀ x : V, DM x ∈ LinearMap.range DM.mulVecLin := fun x =>
+    ⟨Pi.single x 1, by ext y; simp [Matrix.mulVec_single, hDM_symm y x]⟩
   let S : Submodule ℚ (V → ℚ) := Submodule.span ℚ (Set.range fun c : Fin 56 => DM (0, c))
   have hS_le : S ≤ LinearMap.range DM.mulVecLin := by
     rw [Submodule.span_le]

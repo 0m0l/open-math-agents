@@ -139,18 +139,18 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266660.main := by
     simp only [show m + 6 - 2 = m + 4 by omega, show m + 6 - 4 = m + 2 by omega]
     exact recZ m
   · have hD : ((1 - X) * (1 + X) * (1 - 100 * X) * (1 + 100 * X) : PowerSeries ℤ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-10001) * PowerSeries.X ^ 2 +
-        PowerSeries.C 10000 * PowerSeries.X ^ 4 := by
+        C 1 * X ^ 0 + C (-10001) * X ^ 2 +
+        C 10000 * X ^ 4 := by
       simp only [map_one, map_ofNat, map_neg]; ring
     have hN : (1 + 110 * X - 9990 * X ^ 2 + 10990 * X ^ 3 - 100000 * X ^ 4 + 100000 * X ^ 5 :
         PowerSeries ℤ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C 110 * PowerSeries.X ^ 1 +
-        PowerSeries.C (-9990) * PowerSeries.X ^ 2 + PowerSeries.C 10990 * PowerSeries.X ^ 3 +
-        PowerSeries.C (-100000) * PowerSeries.X ^ 4 + PowerSeries.C 100000 * PowerSeries.X ^ 5 := by
+        C 1 * X ^ 0 + C 110 * X ^ 1 +
+        C (-9990) * X ^ 2 + C 10990 * X ^ 3 +
+        C (-100000) * X ^ 4 + C 100000 * X ^ 5 := by
       simp only [map_one, map_ofNat, map_neg]; ring
     rw [hD, hN]
     ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+    simp only [mul_add, map_add, coeff_term, coeff_C_mul_X_pow]
     have e0 : (a 0 : ℤ) = 1 := by rw [a0]; norm_num
     have e1 : (a 1 : ℤ) = 110 := by rw [a1]; norm_num
     have e2 : (a 2 : ℤ) = 11 := by rw [aE 2 (by norm_num) (by norm_num)]; norm_num

@@ -38,11 +38,11 @@ export BATCH_LIST_SHARE=0
 # seconds (CASE_SECONDS, each case alone on a 4-vCPU box; longest first, each to the least loaded shard; a case not listed counts 20 s), so every case
 # (a new one too) is in exactly one shard and the shards take about the same time. TEST_CASES="3 7b 41": only those.
 # Neither set: every case, in order. Each shard has its own mock servers, ports and files (fx), so shards can run at once.
-CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:40 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 14:45 15:4 16:12 17:8 18:2 19:2 20:4 21:9 22:3 23:15
+CASE_SECONDS="107:12 107b:4 107c:4 1:3 2:15 3:4 4:5 5:22 6:40 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 14:45 15:4 16:12 17:8 18:2 19:2 20:4 21:9 22:3 23:15
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99e:40 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3 105:60 106:15"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99e:40 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3 105:60 106:15 108:65 108d:70 108e:65"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -168,6 +168,8 @@ cat > "$fx/bin/gh" <<EOF
 # (99: GitHub's compare of two commits, its status as --jq .status prints it, from \$fx/ghcompare; every call logged)
 if [[ " \$* " == *"/compare/"* ]]; then echo "\$*" >> "$fx/ghcalls"; [[ -s "$fx/ghcompare" ]] && { cat "$fx/ghcompare"; exit 0; }; exit 1; fi
 if [[ " \$* " == *" search/issues "* ]]; then jq -r "\${!#}" <<< '{"total_count": 0, "incomplete_results": false, "items": []}'; exit \$?; fi
+# (107: the new checking server's stop, .github/site-ax-stop.sh)
+if [[ " \$* " == *" -X PUT repos/o/r/contents/.github/site-ax-lane-stop -f branch=main "* ]]; then for a in "\$@"; do [[ \$a != content=* ]] || base64 -d <<< "\${a#content=}" >> "$fx/axstop"; done; exit 0; fi
 echo "unexpected gh \$*" >&2; exit 1
 EOF
 export PATH="$fx/bin:$PATH"
@@ -177,6 +179,11 @@ cat > "$fx/check.sh" <<EOF
 c=\$4; f=\$(git -C "\$WS" diff --name-only "\$c^" "\$c"); echo "\$f" >> "$fx/calls"
 if git -C "\$WS" show "\$c:\$f" | grep -q clearflags; then rm -f "$fx/slowflags"; fi   # (85: the slow review read ends)
 if git -C "\$WS" show "\$c:\$f" | grep -q slowlocal; then sleep 80; fi   # (86: a long check here)
+if git -C "\$WS" show "\$c:\$f" | grep -q localkill; then   # (107: the shell that runs this check killed before it writes a verdict)
+  kill -KILL "\$(ps -o ppid= -p "\$PPID" | tr -d ' ')"; exit 0; fi
+if git -C "\$WS" show "\$c:\$f" | grep -q locallate; then while (( \$(date +%s) < \$(cat "$fx/lateat") )); do sleep 1; done; fi   # (107)
+if git -C "\$WS" show "\$c:\$f" | grep -q localrule; then   # (107: a rejection in the words of \$fx/rule)
+  jq -nc --rawfile r "$fx/rule" '{verdict: "rejected", reason: (\$r | rtrimstr("\n"))}'; exit 0; fi
 if git -C "\$WS" show "\$c:\$f" | grep -q localnov; then exit 0; fi   # (no verdict at all: a runner failure here)
 if git -C "\$WS" show "\$c:\$f" | grep -q localtimeout; then echo '{"verdict":"rejected","reason":"timeout: over its time limit here"}'; exit 0; fi   # (99c)
 if git -C "\$WS" show "\$c:\$f" | grep -q sorry; then echo '{"verdict":"rejected","reason":"uses sorry"}'; exit 0; fi
@@ -2163,10 +2170,10 @@ fi
 # still taken (round 1, P1).
 if want 95; then
 setup
-for f in retip land_stop_at message; do
+for f in retip plan_watch plan_holds land_stop_at message; do
   eval "$(sed -n "/^$f() {/,/^}/p" "$here/tools/site_batch.sh")"; declare -F "$f" > /dev/null || fail "95: $f not found"
 done
-G=(git -C "$fx/ws"); LAND_STOP_FILE=.github/land-audit-stop; declare -A LAND_STOP_SEEN=(); LAND_AUDIT_ON=0; land_until=0; SPLIT=""
+G=(git -C "$fx/ws"); LAND_STOP_FILE=.github/land-audit-stop; declare -A LAND_STOP_SEEN=(); LAND_AUDIT_ON=0; land_until=0; SPLIT="" BC="$fx/bc95"; proof_rules=(); WATCH_KEY=""; mkdir -p "$BC"
 gap_wait_for() { echo 0; }; prerequisite_of() { return 1; }; with_files() { "${G[@]}" rev-parse "$1^{tree}"; }
 log() { echo "$*" >> "$fx/retip.log"; }; : > "$fx/retip.log"
 BOT_NAME=b BOT_EMAIL=b@b CLAIM=c95; LANDED=(0); PATHS=(statements/w9.lean); SEQ=(951); HANDLE=(alice); ENTRY=(""); AGENT=(a); MODEL=(m)
@@ -2564,7 +2571,8 @@ if want 103g; then
   echo a > "$r/tools/lint.py"; echo s > "$r/statements/s2.lean"; echo d > "$r/reductions/r2.lean"; echo p > "$r/proofs/s2.lean"
   git -C "$r" add -A; git -C "$r" -c user.name=t -c user.email=t@t commit -qm a; c1=$(git -C "$r" rev-parse HEAD)
   eval "$(sed -n '/^accept_admit() {/,/^}/p; /^recheck_post() {/,/^}/p; /^recheck_outbox_file() {/,/^}/p; /^recheck_outbox_add() {/,/^}/p; /^recheck_outbox_list() {/,/^}/p; /^recheck_outbox_take() {/,/^}/p; /^recheck_outbox_pull() {/,/^}/p; /^recheck_outbox_pending() {/,/^}/p; /^recheck_outbox_send() {/,/^}/p; /^index_of() {/p; /^on_tree() {/p' "$here/tools/site_batch.sh")"
-  for f in accept_admit recheck_post recheck_outbox_file recheck_outbox_add recheck_outbox_list recheck_outbox_take recheck_outbox_pull recheck_outbox_pending recheck_outbox_send index_of on_tree; do
+  eval "$(sed -n '/^catalogue_files() {/,/^}/p; /^root_of() {/p' "$here/tools/batch_lib.sh")"
+  for f in catalogue_files root_of accept_admit recheck_post recheck_outbox_file recheck_outbox_add recheck_outbox_list recheck_outbox_take recheck_outbox_pull recheck_outbox_pending recheck_outbox_send index_of on_tree; do
     declare -F "$f" > /dev/null || { echo "$f not found"; FAILS=1; }
   done
   (( FAILS == 0 )) || exit 1
@@ -2759,7 +2767,7 @@ if want 103e; then
   echo p > "$r/proofs/s2.lean"; git -C "$r" add -A; git -C "$r" -c user.name=t -c user.email=t@t commit -qm c; c2=$(git -C "$r" rev-parse HEAD)
   pblob=$(git -C "$r" rev-parse "$c2:proofs/s2.lean")
   eval "$(sed -n '/^plan() {/,/^}/p; /^accept_admit() {/,/^}/p; /^accept_pre_state() {/,/^}/p; /^recheck_report() {/,/^}/p; /^recheck_post() {/,/^}/p; /^recheck_outbox_file() {/,/^}/p; /^recheck_outbox_add() {/,/^}/p; /^recheck_outbox_pending() {/,/^}/p; /^recheck_outbox_send() {/,/^}/p; /^index_of() {/p; /^on_tree() {/p' "$here/tools/site_batch.sh")"
-  eval "$(sed -n '/^prerequisite_of() {/,/^}/p' "$here/tools/batch_lib.sh")"
+  eval "$(sed -n '/^prerequisite_of() {/,/^}/p; /^catalogue_files() {/,/^}/p; /^root_of() {/p; /^catalogue_changed() {/,/^}/p' "$here/tools/batch_lib.sh")"
   for f in plan accept_admit accept_pre_state recheck_report recheck_post recheck_outbox_file recheck_outbox_add recheck_outbox_pending recheck_outbox_send index_of on_tree prerequisite_of; do
     declare -F "$f" > /dev/null || { echo "$f not found"; exit 1; }
   done
@@ -2897,6 +2905,237 @@ setup; echo 3 > "$MOCK_LF/room"
 printf '%s\n' "1067 proofs/s2.lean alice p-s2" | claim
 (unset SITE_REMOTE_SEND_MARGIN; run) || fail "106c: $(tail -5 "$fx/err")"
 (( $(posts) == 1 )) && [[ $(reported 1067) == landed* ]] || fail "106c: check mode: posts $(posts), $(reported 1067)"
+
+fi
+# 107. SITE_REMOTE_CHECK_ONLY=1 (a new checking server on one lane, tools/site_lane.sh ax_lane): nothing is decided on the
+# server's word, whatever SITE_REMOTE_ACCEPT and SITE_REMOTE_FAULT say: an accept, a rejection and a timeout there are
+# checked here, the verdict here is the one reported, and each pair is compared in the log. The first wrong verdict (the
+# one accepts, the other rejects) is the stop: once, on main and as a warning, and every file is decided as without it
+stopped() { local n=0; for _ in $(seq 1 50); do [[ -s $fx/axstop ]] && break; [[ $1 == 0 ]] && break; sleep 0.1; done   # (written beside the claim)
+  [[ ! -s $fx/axstop ]] || n=$(grep -c "that is the verdict that counts" "$fx/axstop")
+  [[ $n == "$1" && $(grep -c '^::warning title=New checking server stopped::' "$fx/out") == "$1" && $(grep -c "new checking server: STOPPED at its first wrong verdict" "$fx/err") == "$1" ]]; }
+if want 107; then
+setup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"; rm -f "$fx/axstop"
+printf '%s\n' "1071 proofs/s2.lean alice p-s2" "1072 proofs/s3.lean bob rejectme" "1073 proofs/s4.lean carol slowpoke" \
+  "1074 statements/n1.lean dave sorry" "1075 statements/n2.lean erin rejectme sorry" | claim
+SITE_REMOTE_CHECK_ONLY=1 SITE_REMOTE_ACCEPT=land SITE_REMOTE_FAULT=defer SITE_ACCEPT_SHADOW=1 RECHECK_ONE_IN=1 run || fail "107: exit $RC: $(tail -5 "$fx/err")"
+(( $(posts) >= 1 && $(local_checks) == 5 )) || fail "107: posts $(posts), checked here $(local_checks) (want all 5)"
+[[ $(reported 1071) == landed* ]] || fail "107: accepted there and here: $(reported 1071)"
+[[ $(reported 1072) == landed* ]] || fail "107: a valid proof refused on the new server's word: $(reported 1072)"
+[[ $(reported 1073) == landed* && -z $(flags 1073) ]] || fail "107: a timeout there counted: $(reported 1073) [$(flags 1073)]"
+[[ $(reported 1074) == "rejected uses sorry"* && $(reported 1075) == "rejected uses sorry"* ]] || fail "107: rejected here: $(reported 1074) / $(reported 1075)"
+grep -q "proofs/s2.lean (receipt 1071): there accepted, here accepted: same" "$fx/err" || fail "107: 1071 not compared: $(grep "new checking server:" "$fx/err")"
+grep -q "proofs/s3.lean (receipt 1072): there rejected, here accepted: DIFFERS" "$fx/err" || fail "107: 1072 not compared: $(grep "new checking server:" "$fx/err")"
+grep -q "statements/n1.lean (receipt 1074): there accepted, here rejected: DIFFERS" "$fx/err" || fail "107: 1074 not compared: $(grep "new checking server:" "$fx/err")"
+grep -q "new checking server: this claim: 2 the same, 2 different, 1 not compared" "$fx/err" || fail "107: total: $(grep "this claim:" "$fx/err")"
+stopped 1 || fail "107: not stopped once: $(cat "$fx/axstop" 2>/dev/null) $(grep :: "$fx/out") $(grep STOPPED "$fx/err")"
+! grep -qE "$LEANFAST_SECRET|$LEANFAST_KEY_ID|127\.0\.0\.1" "$fx/axstop" "$fx/out" || fail "107: an address or a key in the stop"
+# (each direction alone; then what is no wrong verdict: both reject for reasons of their own, a timeout there, no verdict here, a timeout here)
+for v in "rejectme|rejected|accepted" "sorry|accepted|rejected"; do
+  setup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"; rm -f "$fx/axstop"
+  echo "1081 proofs/s2.lean alice ${v%%|*}" | claim
+  SITE_REMOTE_CHECK_ONLY=1 run || fail "107 $v: exit $RC"
+  stopped 1 && grep -q "proofs/s2.lean (receipt 1081): the new checking server said $(cut -d'|' -f2 <<< "$v"), Lean on the runner says ${v##*|}" "$fx/axstop" &&
+    grep "^::warning" "$fx/out" | grep -q "proofs/s2.lean (receipt 1081).*delete .github/site-ax-lane-stop from main" || fail "107 $v: $(cat "$fx/axstop" 2>/dev/null) $(grep :: "$fx/out")"
+done
+setup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"; rm -f "$fx/axstop"
+printf '%s\n' "1082 proofs/s2.lean alice p-s2" "1083 statements/n1.lean bob rejectme sorry" "1084 proofs/s3.lean carol slowpoke" "1085 proofs/s4.lean dave localnov" "1086 proofs/s5.lean erin localtimeout" | claim
+SITE_REMOTE_CHECK_ONLY=1 run || fail "107, no stop: exit $RC"
+(( $(grep -c '^::warning title=New checking server, not confirmed::' "$fx/out") == 2 )) || fail "107: strikes: $(grep '^::' "$fx/out")"
+grep -q "this claim: 2 the same, 0 different, 3 not compared" "$fx/err" && stopped 0 || fail "107, no stop: $(cat "$fx/axstop" 2>/dev/null) $(grep "new checking server" "$fx/err")"
+# (its verdicts that the check here could not judge, a fault or a time limit: the third in one run of the lane is a stop,
+# over its claims, SITE_AX_STOP_FILE; the file of each goes back or is refused as ever, none lands)
+setup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"; rm -f "$fx/axstop" "$fx"/ax-stop*
+printf '%s\n' "1087 proofs/s4.lean dave localnov" "1088 proofs/s5.lean erin localtimeout" | claim
+SITE_AX_STOP_FILE="$fx/ax-stop" SITE_REMOTE_CHECK_ONLY=1 run || fail "107, strikes: exit $RC"
+stopped 0 && [[ ! -e $fx/ax-stop ]] || fail "107: stopped at two strikes: $(cat "$fx/axstop" 2>/dev/null)"
+setup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"
+echo "1088 proofs/s5.lean erin localtimeout" | claim   # (the slow one again, at a later claim: still two files)
+SITE_AX_STOP_FILE="$fx/ax-stop" SITE_REMOTE_CHECK_ONLY=1 run || fail "107, one file twice: exit $RC"
+stopped 0 && [[ ! -e $fx/ax-stop ]] || fail "107: one file counted twice: $(cat "$fx/ax-stop" 2>/dev/null)"
+setup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"
+printf '%s\n' "1089 proofs/s2.lean alice p-s2" "1090 proofs/s4.lean dave rejectme localnov" | claim
+SITE_AX_STOP_FILE="$fx/ax-stop" SITE_REMOTE_CHECK_ONLY=1 run || fail "107, third strike: exit $RC"
+for _ in $(seq 1 50); do [[ -s $fx/axstop ]] && break; sleep 0.1; done
+[[ -s $fx/ax-stop ]] && grep -q "proofs/s4.lean (receipt 1090): the new checking server said rejected, and the check here gave no verdict, for 3 files in this run (receipts 1087 1088 1090" "$fx/axstop" &&
+  (( $(grep -c '^::warning title=New checking server stopped::' "$fx/out") == 1 )) || fail "107: no stop at the third strike: $(cat "$fx/axstop" 2>/dev/null) $(grep '^::' "$fx/out")"
+[[ $(reported 1089) == landed* && $(reported 1090) == defer* ]] || fail "107, third strike: $(reported 1089), $(reported 1090)"
+fi
+# 107d. The verdict that counts is the runner's own. The shell of a check killed before it wrote a verdict, on a file the
+# server accepted: a runner failure and a strike, never the server's result read as the runner's; the file goes back.
+# Alike for the usual server in check mode, and in a sampled re-check in land mode (no match is counted)
+if want 107d; then
+for v in "SITE_REMOTE_CHECK_ONLY=1" "SITE_REMOTE_ACCEPT=check"; do
+  setup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"; rm -f "$fx/axstop"
+  printf '%s\n' "1101 statements/n1.lean dave sorry localkill" "1102 proofs/s2.lean alice p-s2" | claim
+  env_v=($v); (export "${env_v[@]}"; run; exit $RC); rc=$?
+  [[ $(reported 1101) != landed* && $(reported 1101) != rejected* && $(reported 1102) == landed* ]] || fail "107d $v (exit $rc): $(reported 1101) / $(reported 1102)"
+  ! git -C "$fx/origin.git" cat-file -e main:statements/n1.lean 2> /dev/null || fail "107d $v: a statement with sorry landed"
+  [[ $v != *CHECK_ONLY* ]] || { grep -q "statements/n1.lean (receipt 1101): there accepted, here fault: no verdict here" "$fx/err" &&
+    grep -q "this claim: 1 the same, 0 different, 1 not compared, 0 not checked here" "$fx/err" &&
+    (( $(grep -c '^::warning title=New checking server, not confirmed::' "$fx/out") == 1 )); } || fail "107d: $(grep "new checking server" "$fx/err")"
+done
+setup
+echo "1103 statements/n1.lean dave fine localkill" | claim
+RECHECK_ONE_IN=1 SITE_REMOTE_ACCEPT=land run || fail "107d, sampled: exit $RC"
+grep -q "statements/n1.lean (receipt 1103): the sampled re-check here did not decide (fault " "$fx/err" || fail "107d: a sampled re-check that died counted as a match: $(tail -5 "$fx/err")"
+fi
+# 107e. A rejection here by a rule of the landing (main has it already, since the server's check or not) is no verdict on
+# the server: not compared, no strike, no stop. With an error of another kind beside it, it is compared
+if want 107e; then
+no=0
+for v in "0|already on main: statements/n1.lean (someone else's was merged first); take another problem" \
+  "0|already proved: proofs/s2.lean is on main. A new proof replaces it only if it is at least 5% shorter" \
+  "0|replacement proof for proofs/s2.lean must preserve existing -- Credit: and -- Source: header lines" \
+  "0|lint: already proved: twin a of b is on main (proofs/a.lean: the same problem, listed twice, data/twins.json); take another problem" \
+  "1|lint: no sorry allowed; already proved: twin a of b is on main (proofs/a.lean); take another problem" \
+  "1|lint: already proved: twin a of b is on main (proofs/a.lean); take another problem; no sorry allowed"; do
+  setup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"; rm -f "$fx/axstop"; no=$(( no + 1 ))
+  echo "${v#*|}" > "$fx/rule"; echo "$(( 1110 + no )) statements/n1.lean dave localrule" | claim
+  SITE_REMOTE_CHECK_ONLY=1 run || fail "107e $v: exit $RC"
+  want="0 the same, ${v%%|*} different, $(( 1 - ${v%%|*} )) not compared, 0 not checked here"
+  grep -q "this claim: $want" "$fx/err" && stopped "${v%%|*}" && ! grep -q "not confirmed" "$fx/out" && [[ $(reported $(( 1110 + no ))) == rejected* ]] ||
+    fail "107e $v: $(reported $(( 1110 + no ))) $(grep "new checking server" "$fx/err")"
+done
+fi
+# 107f. A file the server accepted and the runner had no time left to check: it goes back, never lands, and the log says so
+if want 107f; then
+setup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"; rm -f "$fx/axstop"; t0=$(date +%s); echo $(( t0 + 92 )) > "$fx/lateat"
+printf '%s\n' "1121 statements/n1.lean dave locallate" "1122 proofs/s2.lean alice p-s2" | claim
+SITE_DEADLINE=$(( t0 + 200 )) SITE_CHECK_MAX=110 SITE_CLAIM_REMOTE_MIN=0 SITE_REMOTE_TRY_TIMEOUT=60 SITE_REMOTE_TAIL=5 SITE_REMOTE_MIN_PART=1 SITE_REMOTE_CHECK_ONLY=1 run || [[ $RC == 7 ]] || fail "107f: exit $RC"
+[[ $(reported 1122) == defer* ]] && ! git -C "$fx/origin.git" cat-file -e main:proofs/s2.lean 2> /dev/null || fail "107f: $(reported 1121) / $(reported 1122)"
+grep -q "proofs/s2.lean (receipt 1122): there accepted, not checked here: defer" "$fx/err" &&
+  grep -q "this claim: 1 the same, 0 different, 0 not compared, 1 not checked here" "$fx/err" && stopped 0 || fail "107f: $(grep "new checking server" "$fx/err")"
+fi
+# 107b. No Lean here (SITE_NO_LOCAL_LEAN=1, or OMA_NO_LOCAL_CHECKS=1, both land mode only): exit 9, nothing claimed or sent
+if want 107b; then
+for v in "SITE_NO_LOCAL_LEAN=1 SITE_REMOTE_ACCEPT=land" "OMA_NO_LOCAL_CHECKS=1"; do
+  setup
+  echo "1076 proofs/s2.lean alice p-s2" | claim
+  env_v=($v)
+  (export "${env_v[@]}" SITE_REMOTE_CHECK_ONLY=1; run); rc=$?
+  (( rc == 9 && $(posts) == 0 && $(local_checks) == 0 )) && [[ -z $(reported 1076) ]] || fail "107b $v: exit $rc, posts $(posts), $(reported 1076)"
+done
+fi
+# 107c. The new server down, or its queue full: the claim is checked here at once, nothing waits for it
+if want 107c; then
+setup
+echo "1077 proofs/s2.lean alice p-s2" | claim
+LEANFAST_URL=http://127.0.0.1:9 SITE_REMOTE_CHECK_ONLY=1 SITE_REMOTE_FAULT=defer run || fail "107c: exit $RC: $(tail -5 "$fx/err")"
+(( $(grep -c "NEW CHECKING SERVER DOWN: it did not answer.*empty the repository variable SITE_AX_LANE" "$fx/err") == 1 )) || fail "107c: not said once: $(grep -i "checking server" "$fx/err")"
+[[ $(reported 1077) == landed* ]] && (( $(local_checks) == 1 )) || fail "107c: $(reported 1077), checked here $(local_checks)"
+setup; echo 0 > "$MOCK_LF/room"
+echo "1078 proofs/s2.lean alice p-s2" | claim
+SITE_REMOTE_CHECK_ONLY=1 run || fail "107c, full: exit $RC: $(tail -5 "$fx/err")"
+! grep -q "SERVER DOWN" "$fx/err" || fail "107c, full: said to be down"
+[[ $(reported 1078) == landed* ]] && (( $(local_checks) == 1 && $(posts) == 0 )) || fail "107c, full: $(reported 1078), checked here $(local_checks), posts $(posts)"
+# (it answers, then refuses every file sent: checked here, and said once too)
+setup; : > "$MOCK_LF/down"
+printf '%s\n' "1079 proofs/s2.lean alice p-s2" "1080 statements/n1.lean dave sorry" | claim
+SITE_REMOTE_CHECK_ONLY=1 run || fail "107c, dead: exit $RC: $(tail -5 "$fx/err")"
+[[ $(reported 1079) == landed* && $(reported 1080) == rejected* ]] && (( $(local_checks) == 2 )) || fail "107c, dead: $(reported 1079) / $(reported 1080), checked here $(local_checks)"
+(( $(grep -c "NEW CHECKING SERVER DOWN: it gave no verdict on any file of this claim" "$fx/err") == 1 )) || fail "107c, dead: not said once: $(grep -i "checking server" "$fx/err")"
+fi
+# 108. A plan kept from one turn to the next (.github/site-keep-plan on main, the one line "1"; 24 Dec, site-3: 73
+# accepted files planned again eight times in an hour, main having touched none of them). A landing plans while the push
+# gap runs; at its turn it lands what it planned if main changed nothing the plan depends on, and plans again if it did.
+# Main moves here during the gap (the sleep is stubbed) or at a push.
+mkdir -p "$fx/k108"; real_git=$(command -v git); real_sleep=$(command -v sleep)
+printf '%s\n' '#!/usr/bin/env bash' \
+  "[[ \" \$* \" != *' diff --no-renames --name-only '* || \" \$* \" == *' --diff-filter'* ]] || echo plan >> '$fx/plans'" \
+  "if [[ -e '$fx/k.start' && \" \$* \" == *' fetch '*' --negotiation-tip='* ]]; then rm -f '$fx/k.start'; date +%s > '$fx/kstamp'; fi" \
+  "if [[ -e '$fx/k.push' && \" \$* \" == *':refs/heads/main'* && \" \$* \" == *' push '* ]]; then rm -f '$fx/k.push'; bash '$fx/k.sh' > /dev/null 2>&1; fi" \
+  "exec '$real_git' \"\$@\"" > "$fx/k108/git"
+printf '%s\n' '#!/usr/bin/env bash' \
+  "if [[ -e '$fx/k.gap' ]] && tail -1 '$fx/err' 2>/dev/null | grep -q 'push gap: landing in'; then rm -f '$fx/k.gap'; bash '$fx/k.sh' > /dev/null 2>&1; fi" \
+  "exec '$real_sleep' \"\$@\"" > "$fx/k108/sleep"
+chmod +x "$fx/k108/git" "$fx/k108/sleep"
+kmove() {   # kmove <gap|push> <subject> <path> <content>: that commit on main, during the first gap wait, or at the first push
+  printf 'cd %q && %q fetch -q %q main && %q reset -q --hard FETCH_HEAD && mkdir -p "$(dirname %q)" && printf %%s %q > %q && %q add -A && %q commit -qm %q && %q push -q %q HEAD:main\n' \
+    "$fx/seed" "$real_git" "file://$fx/origin.git" "$real_git" "$3" "$4" "$3" "$real_git" "$real_git" "$2" "$real_git" "file://$fx/origin.git" > "$fx/k.sh"
+  : > "$fx/k.$1"
+}
+ksetup() {   # a main with the switch (KSW=0: without it), then another lane's landing just now (KGAP counted from
+  # the landing's first look at main, however slow the run): a gap to wait for
+  setup; rm -f "$fx/plans" "$fx/k.gap" "$fx/k.push" "$fx/kstamp"*; : > "$fx/err"; : > "$fx/k.start"
+  mkdir -p "$fx/seed/.github" "$fx/seed/content"; echo '{"flagged": {}}' > "$fx/seed/content/open_review.json"
+  [[ ${KSW:-1} == 0 ]] || echo 1 > "$fx/seed/.github/site-keep-plan"
+  echo "${KSW:-1}" > "$fx/seed/statements/seen.lean"
+  git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm "[site] 1 files (claim before)" && git -C "$fx/seed" push -q "file://$fx/origin.git" main
+}
+krun() { PATH="$fx/k108:$PATH" BATCH_PUSH_GAP=${KGAP:-10} BATCH_PUSH_STAMP="$fx/kstamp" BATCH_STARVED_GAP=0 SITE_SMALL_AFTER=${KSMALL:-0} SITE_REMOTE_ACCEPT=land run; }
+plans() { if [[ -s $fx/plans ]]; then grep -c . "$fx/plans"; else echo 0; fi; }
+kshow() { grep -E 'push|moved|landed|plan' "$fx/err" | tail -6; }
+gap_kept() {   # this lane's landing (main's newest) is at least the gap after the landing before it (its commit's time)
+  git --git-dir="$fx/origin.git" log --format='%ct %s' main | awk -v g="${KGAP:-10}" '$2 == "[site]" { if (++n == 1) p = $1; else if (n == 2) d = p - $1 } END { exit !(n > 1 && d >= g) }'
+}
+if want 108; then
+# (a) another lane lands elsewhere during the gap: one plan, kept over both waits, landed at the first push, each gap kept
+ksetup; printf '%s\n' "1201 statements/n9.lean alice fine-n9" "1202/s1202 proofs/s2.lean bob p-s2" | claim
+kmove gap "[site] 1 files (claim other)" statements/zz.lean zz
+krun || fail "108a: $(tail -5 "$fx/err")"
+[[ $(reported 1201) == landed* && $(reported 1202) == landed* && ! -e $fx/k.gap ]] && ! grep -q "refused" "$fx/err" || fail "108a: $(reported 1201), $(reported 1202): $(kshow)"
+grep -q "(2 files, planned)" "$fx/err" && grep -q "none of this landing's): the plan is kept" "$fx/err" && (( $(plans) == 1 )) || fail "108a: $(plans) plans: $(kshow)"
+gap_kept || fail "108a: the push gap not kept: $(git --git-dir="$fx/origin.git" log --format='%ct %s' main | head -4)"
+[[ $(git --git-dir="$fx/origin.git" show main:statements/zz.lean) == zz && $(git --git-dir="$fx/origin.git" show main:proofs/s2.lean) == p-s2 && $(git --git-dir="$fx/origin.git" show main:statements/n9.lean) == fine-n9 ]] || fail "108a: main"
+(( $(git --git-dir="$fx/origin.git" log --format=%B main | grep -c '^Receipt: 120[12] ') == 2 )) || fail "108a: receipts on main"
+# (b) nobody lands meanwhile: the commit is made after the wait, never dated before it (the others count their gap from it)
+ksetup; echo "1203 statements/n9.lean alice fine-n9" | claim
+krun || fail "108b: $(tail -5 "$fx/err")"
+[[ $(reported 1203) == landed* ]] && (( $(plans) == 1 )) && gap_kept || fail "108b: $(reported 1203), $(plans) plans: $(git --git-dir="$fx/origin.git" log --format='%ct %s' main | head -3)"
+# (b2) a small landing waits a little longer in its first two waits, so that a large one goes first
+ksetup; echo "1215 statements/n9.lean alice fine-n9" | claim; t0=$(git --git-dir="$fx/origin.git" log -1 --format=%ct main)
+KSMALL=7 krun || fail "108b2: $(tail -5 "$fx/err")"
+[[ $(reported 1215) == landed* ]] && (( $(git --git-dir="$fx/origin.git" log -1 --format=%ct main) - t0 >= 13 )) || fail "108b2: $(reported 1215): $(kshow)"
+# (c) the switch absent: planned after the wait, as before
+KSW=0 ksetup; echo "1204 statements/n9.lean alice fine-n9" | claim
+krun || fail "108c: $(tail -5 "$fx/err")"
+[[ $(reported 1204) == landed* ]] && ! grep -qE "planned\)|the plan is kept" "$fx/err" || fail "108c: $(kshow)"
+fi
+# 108d. The same:
+if want 108d; then
+# (d) what the plan depends on changes during the wait: planned again, and decided as a landing planned then would be:
+# the statement of a proof; the very path (never landed over); a flag in review; the proof rules; the land audit's stop
+ksetup; echo "1205 proofs/s2.lean alice p-s2" | claim; kmove gap other statements/s2.lean "s2, restated"
+krun || fail "108d1: $(tail -5 "$fx/err")"
+[[ $(reported 1205) == defer* && ! -e $fx/k.gap && $(site_commits) == 1 ]] && grep -q "on a path of this landing: planned again" "$fx/err" || fail "108d1: $(reported 1205): $(kshow)"
+ksetup; echo "1206 proofs/s2.lean alice p-s2-longer" | claim; kmove gap "[site] 1 files (claim other)" proofs/s2.lean p-s2
+krun || fail "108d2: $(tail -5 "$fx/err")"
+[[ $(reported 1206) == defer* && ! -e $fx/k.gap && $(git --git-dir="$fx/origin.git" show main:proofs/s2.lean) == p-s2 ]] || fail "108d2: $(reported 1206): $(kshow)"
+ksetup; echo "1207 proofs/s2.lean alice p-s2" | claim; kmove gap other content/open_review.json '{"flagged": {"s2": {}}}'
+krun || fail "108d3: $(tail -5 "$fx/err")"
+[[ $(reported 1207) == "defer its statement is flagged in review"* && ! -e $fx/k.gap && $(site_commits) == 1 ]] || fail "108d3: $(reported 1207): $(kshow)"
+ksetup; echo "1208 proofs/s2.lean alice p-s2" | claim; kmove gap other tools/large_proofs.txt changed
+krun || fail "108d4: $(tail -5 "$fx/err")"
+[[ $(reported 1208) == "defer proof admission rules changed"* && $(site_commits) == 1 ]] || fail "108d4: $(reported 1208): $(kshow)"
+ksetup; echo "1209 proofs/s2.lean alice p-s2" | claim; kmove gap other .github/land-audit-stop "stop 1 x y site"
+SITE_NO_LOCAL_LEAN=1 krun || fail "108d5: $(tail -5 "$fx/err")"
+[[ $(reported 1209) != landed* && $(site_commits) == 1 ]] && grep -q "land audit stop" "$fx/err" || fail "108d5: $(reported 1209): $(kshow)"
+fi
+# 108e. The same:
+if want 108e; then
+# (e) the claim's lease lapses during the wait: the plan kept lands nothing
+ksetup; echo "1210 statements/n9.lean alice fine-n9" | claim; printf ': > %q\n' "$MOCK_SITE/lapsed" > "$fx/k.sh"; : > "$fx/k.gap"
+krun || fail "108e: $(tail -5 "$fx/err")"
+grep -q "the claim holds nothing any more (its lease lapsed): nothing lands" "$fx/err" && [[ ! -e $fx/k.gap && $(site_commits) == 1 ]] || fail "108e: $(kshow)"
+# (f) the switch taken away during the wait: planned again, landed
+ksetup; echo "1211 statements/n9.lean alice fine-n9" | claim; kmove gap other .github/site-keep-plan 0
+krun || fail "108f: $(tail -5 "$fx/err")"
+[[ $(reported 1211) == landed* && ! -e $fx/k.gap ]] && (( $(plans) == 2 )) && ! grep -q "the plan is kept" "$fx/err" || fail "108f: $(plans) plans: $(kshow)"
+# (g) main went back during the wait: planned again, and what was removed is not brought back
+ksetup; echo "1212 statements/n9.lean alice fine-n9" | claim
+printf '%q --git-dir=%q update-ref refs/heads/main main~1\n' "$real_git" "$fx/origin.git" > "$fx/k.sh"; : > "$fx/k.gap"
+krun || fail "108g: $(tail -5 "$fx/err")"
+[[ $(reported 1212) == landed* ]] && ! git --git-dir="$fx/origin.git" cat-file -e main:statements/seen.lean 2> /dev/null || fail "108g: $(reported 1212): $(kshow)"
+# (h) six pushes lost in a row to other commits (main moved each time): the group is never split for it, one plan
+ksetup; printf '%s\n' "1213 statements/n8.lean alice fine-n8" "1214 statements/n9.lean bob fine-n9" | claim; kmove push other statements/zz.lean zz
+echo 0 > "$fx/k.n"
+printf 'n=$(( $(cat %q) + 1 )); echo $n > %q; printf %%s "$n" > %q; %q -C %q commit -qam other; %q -C %q push -q %q HEAD:main; (( n >= 6 )) || : > %q\n' \
+  "$fx/k.n" "$fx/k.n" "$fx/seed/statements/zz.lean" "$real_git" "$fx/seed" "$real_git" "$fx/seed" "file://$fx/origin.git" "$fx/k.push" >> "$fx/k.sh"
+sed -i '1s/$/ || true/' "$fx/k.sh"
+KGAP=2 krun || fail "108h: $(tail -5 "$fx/err")"
+[[ $(reported 1213) == landed* && $(reported 1213) == "$(reported 1214)" ]] && (( $(grep -c "refused (2 files, race)" "$fx/err") == 6 && $(plans) == 1 )) ||
+  fail "108h: $(reported 1213), $(reported 1214), $(plans) plans, $(grep -c 'refused' "$fx/err") refused: $(kshow)"
 
 fi
 case_done

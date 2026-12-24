@@ -36,143 +36,19 @@ private lemma aeval_generator_eq_zero_of_natDegree_le_two {p : ℕ} [hp : Fact p
     (g : (GaloisField p 3)ˣ) (hg : ∀ u : (GaloisField p 3)ˣ, u ∈ Subgroup.zpowers g)
     {P : (ZMod p)[X]} (hdeg : P.natDegree ≤ 2)
     (heval : Polynomial.aeval (g : GaloisField p 3) P = 0) : P = 0 := by
-  let K := GaloisField p 3
-  letI : Fintype K := Fintype.ofFinite K
-  have hcardK : Fintype.card K = p ^ 3 := by
-    rw [← Nat.card_eq_fintype_card]
-    exact GaloisField.card p 3 (by decide : 3 ≠ 0)
-  have hp2 : 2 ≤ p := hp.out.two_le
-  have hpow_surj : ∀ x : K, x ≠ 0 → ∃ m : ℕ, (g : K) ^ m = x := by
-    intro x hx
-    have hmem : Units.mk0 x hx ∈ Subgroup.zpowers g := hg (Units.mk0 x hx)
-    obtain ⟨k, hk⟩ := hmem
-    have hord_pos : 0 < orderOf g := orderOf_pos g
-    have hmod_nn : 0 ≤ k % (orderOf g : ℤ) := Int.emod_nonneg k (by positivity)
-    refine ⟨(k % (orderOf g : ℤ)).toNat, ?_⟩
-    have hzpow : g ^ ((k % (orderOf g : ℤ)).toNat : ℕ) = Units.mk0 x hx := by
-      dsimp only at hk
-      rw [← zpow_natCast, Int.toNat_of_nonneg hmod_nn, zpow_mod_orderOf, hk]
-    simpa using congrArg Units.val hzpow
-  have hP_eq : P = C (P.coeff 0) + C (P.coeff 1) * X + C (P.coeff 2) * X ^ 2 := by
-    ext k
-    rcases k with _ | _ | _ | k
-    · simp
-    · simp
-    · simp
-    · simp [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega : P.natDegree < k + 3)]
-  have hev : algebraMap (ZMod p) K (P.coeff 0) +
-      algebraMap (ZMod p) K (P.coeff 1) * (g : K) +
-      algebraMap (ZMod p) K (P.coeff 2) * (g : K) ^ 2 = 0 := by
-    have h := heval
-    rw [hP_eq] at h
-    simpa [map_add, map_mul, map_pow, Polynomial.aeval_C, Polynomial.aeval_X] using h
-  by_cases h2 : P.coeff 2 = 0
-  · by_cases h1 : P.coeff 1 = 0
-    · have h0 : P.coeff 0 = 0 := by
-        rw [h1, h2] at hev
-        simp only [map_zero, zero_mul, add_zero] at hev
-        exact (algebraMap (ZMod p) K).injective (by simpa using hev)
-      rw [hP_eq, h0, h1, h2]
-      simp
-    · -- Degree 1: `g` lies in the base field `ZMod p`, contradiction.
-      exfalso
-      let r : ZMod p := -P.coeff 0 / P.coeff 1
-      have hg_eq : (g : K) = algebraMap (ZMod p) K r := by
-        have h1K : algebraMap (ZMod p) K (P.coeff 1) ≠ 0 := by
-          intro hz
-          exact h1 ((algebraMap (ZMod p) K).injective (by simpa using hz))
-        rw [h2, map_zero, zero_mul, add_zero] at hev
-        have hmul : algebraMap (ZMod p) K (P.coeff 1) * (g : K) =
-            algebraMap (ZMod p) K (-P.coeff 0) := by
-          rw [map_neg]
-          exact eq_neg_of_add_eq_zero_right hev
-        have hdiv : (g : K) = algebraMap (ZMod p) K (-P.coeff 0) /
-            algebraMap (ZMod p) K (P.coeff 1) := eq_div_of_mul_eq h1K (by rw [mul_comm]; exact hmul)
-        rw [hdiv, ← map_div₀]
-      have hsurj : Function.Surjective (algebraMap (ZMod p) K) := by
-        intro x
-        by_cases hx : x = 0
-        · exact ⟨0, by simp [hx]⟩
-        · obtain ⟨m, hm⟩ := hpow_surj x hx
-          exact ⟨r ^ m, by rw [map_pow, ← hg_eq, hm]⟩
-      have hle : Fintype.card K ≤ Fintype.card (ZMod p) := Fintype.card_le_of_surjective _ hsurj
-      rw [hcardK, ZMod.card] at hle
-      have hlt : p < p ^ 3 := by
-        calc p = p * 1 := (mul_one p).symm
-          _ < p * (p * p) := Nat.mul_lt_mul_of_pos_left (by nlinarith) (by omega)
-          _ = p ^ 3 := by ring
-      omega
-  · -- Degree 2: every element of `K` is `a + b * g`, contradiction (`p ^ 3 ≤ p ^ 2`).
-    exfalso
-    let u : ZMod p := -P.coeff 1 / P.coeff 2
-    let v : ZMod p := -P.coeff 0 / P.coeff 2
-    have hg2 : (g : K) ^ 2 = algebraMap (ZMod p) K v + algebraMap (ZMod p) K u * (g : K) := by
-      have h2K : algebraMap (ZMod p) K (P.coeff 2) ≠ 0 := by
-        intro hz
-        exact h2 ((algebraMap (ZMod p) K).injective (by simpa using hz))
-      have hmul : algebraMap (ZMod p) K (P.coeff 2) * (g : K) ^ 2 =
-          -(algebraMap (ZMod p) K (P.coeff 0) + algebraMap (ZMod p) K (P.coeff 1) * (g : K)) :=
-        eq_neg_of_add_eq_zero_right hev
-      have hdiv : (g : K) ^ 2 =
-          -(algebraMap (ZMod p) K (P.coeff 0) + algebraMap (ZMod p) K (P.coeff 1) * (g : K)) /
-          algebraMap (ZMod p) K (P.coeff 2) :=
-        eq_div_of_mul_eq h2K (by rw [mul_comm]; exact hmul)
-      rw [hdiv]
-      dsimp [u, v]
-      simp only [map_div₀, map_neg]
-      ring
-    let Φ : ZMod p × ZMod p → K := fun ab =>
-      algebraMap (ZMod p) K ab.1 + algebraMap (ZMod p) K ab.2 * (g : K)
-    have hpow_mem : ∀ m : ℕ, ∃ ab : ZMod p × ZMod p, Φ ab = (g : K) ^ m := by
-      intro m
-      induction m with
-      | zero => exact ⟨(1, 0), by simp [Φ]⟩
-      | succ m ih =>
-        obtain ⟨⟨a, b⟩, hab⟩ := ih
-        refine ⟨(b * v, a + b * u), ?_⟩
-        dsimp [Φ] at hab ⊢
-        rw [pow_succ, ← hab, add_mul, mul_assoc, ← sq, hg2, map_mul, map_add, map_mul]
-        ring
-    have hsurj : Function.Surjective Φ := by
-      intro x
-      by_cases hx : x = 0
-      · exact ⟨(0, 0), by simp [Φ, hx]⟩
-      · obtain ⟨m, hm⟩ := hpow_surj x hx
-        obtain ⟨ab, hab⟩ := hpow_mem m
-        exact ⟨ab, hab.trans hm⟩
-    have hle : Fintype.card K ≤ Fintype.card (ZMod p × ZMod p) :=
-      Fintype.card_le_of_surjective Φ hsurj
-    rw [hcardK, Fintype.card_prod, ZMod.card] at hle
-    have hlt : p * p < p ^ 3 := by
-      calc p * p = p * p * 1 := (mul_one _).symm
-        _ < p * p * p := Nat.mul_lt_mul_of_pos_left (by omega) (by positivity)
-        _ = p ^ 3 := by ring
-    omega
-
-private lemma multiset_card_three_iff {α : Type*} [DecidableEq α] {m : Multiset α} :
-    m.card = 3 ↔ ∃ a b c : α, m = {a, b, c} := by
-  constructor
-  · intro h
-    have hm0 : m ≠ 0 := by intro hm; rw [hm] at h; simp at h
-    obtain ⟨a, ha⟩ := Multiset.exists_mem_of_ne_zero hm0
-    set m1 := m.erase a
-    have hm1_eq : m = a ::ₘ m1 := (Multiset.cons_erase ha).symm
-    have h1 : m1.card = 2 := by rw [hm1_eq, Multiset.card_cons] at h; omega
-    have hm10 : m1 ≠ 0 := by intro hm; rw [hm] at h1; simp at h1
-    obtain ⟨b, hb⟩ := Multiset.exists_mem_of_ne_zero hm10
-    set m2 := m1.erase b
-    have hm2_eq : m1 = b ::ₘ m2 := (Multiset.cons_erase hb).symm
-    have h2 : m2.card = 1 := by rw [hm2_eq, Multiset.card_cons] at h1; omega
-    have hm20 : m2 ≠ 0 := by intro hm; rw [hm] at h2; simp at h2
-    obtain ⟨c, hc⟩ := Multiset.exists_mem_of_ne_zero hm20
-    set m3 := m2.erase c
-    have hm3_eq : m2 = c ::ₘ m3 := (Multiset.cons_erase hc).symm
-    have h3 : m3 = 0 := Multiset.card_eq_zero.mp (by rw [hm3_eq, Multiset.card_cons] at h2; omega)
-    refine ⟨a, b, c, ?_⟩
-    rw [hm1_eq, hm2_eq, hm3_eq, h3]
-    rfl
-  · rintro ⟨a, b, c, rfl⟩
-    simp
+  have h : IntermediateField.adjoin (ZMod p) {(g : GaloisField p 3)} = ⊤ := by
+    refine eq_top_iff.2 fun x _ => ?_
+    by_cases hx : x = 0
+    · exact hx ▸ zero_mem _
+    · obtain ⟨k, hk⟩ := hg (Units.mk0 x hx)
+      have := congrArg Units.val hk
+      simp only [Units.val_zpow_eq_zpow_val, Units.val_mk0] at this
+      exact this ▸ zpow_mem (IntermediateField.mem_adjoin_simple_self _ _) k
+  by_contra hP
+  have h1 := natDegree_le_of_dvd (minpoly.dvd _ _ heval) hP
+  have h2 := IntermediateField.adjoin.finrank (Algebra.IsIntegral.isIntegral (R := ZMod p) (g : GaloisField p 3))
+  rw [h, IntermediateField.finrank_top', GaloisField.finrank p (by decide)] at h2
+  omega
 
 private lemma poly_cubic_diff_natDegree_le_two {R : Type*} [CommRing R] (c₁ c₂ c₃ d₁ d₂ d₃ : R) :
     ((X + C c₁) * (X + C c₂) * (X + C c₃) -
@@ -265,8 +141,8 @@ private lemma bose_chowla_le_f {p N : ℕ} (hp : p.Prime) (hN : p ^ 3 ≤ N) :
       (∀ x ∈ m₁, x ∈ A) → (∀ x ∈ m₂, x ∈ A) →
       m₁.sum = m₂.sum → m₁ = m₂ := by
     intro m₁ m₂ hm₁ hm₂ hmem₁ hmem₂ hsum
-    obtain ⟨a₁, a₂, a₃, rfl⟩ := multiset_card_three_iff.mp hm₁
-    obtain ⟨b₁, b₂, b₃, rfl⟩ := multiset_card_three_iff.mp hm₂
+    obtain ⟨a₁, a₂, a₃, rfl⟩ := Multiset.card_eq_three.mp hm₁
+    obtain ⟨b₁, b₂, b₃, rfl⟩ := Multiset.card_eq_three.mp hm₂
     obtain ⟨c₁, _, rfl⟩ := Finset.mem_image.mp (hmem₁ a₁ (by simp))
     obtain ⟨c₂, _, rfl⟩ := Finset.mem_image.mp (hmem₁ a₂ (by simp))
     obtain ⟨c₃, _, rfl⟩ := Finset.mem_image.mp (hmem₁ a₃ (by simp))
@@ -328,20 +204,7 @@ section NewmanTauberian
 /-- Integral of `x ↦ c / (x ^ 2 + c ^ 2)` on `[a, b]` is `arctan (b / c) - arctan (a / c)`. -/
 private lemma intervalIntegral_const_div_sq_add_sq {c : ℝ} (hc : 0 < c) (a b : ℝ) :
     ∫ x in a..b, c / (x ^ 2 + c ^ 2) = Real.arctan (b / c) - Real.arctan (a / c) := by
-  have hderiv : ∀ x ∈ Set.uIcc a b,
-      HasDerivAt (fun t : ℝ => Real.arctan (t / c)) (c / (x ^ 2 + c ^ 2)) x := by
-    intro x _
-    have h1 : HasDerivAt (fun t : ℝ => t / c) (1 / c) x := (hasDerivAt_id x).div_const c
-    have h2 := (Real.hasDerivAt_arctan (x / c)).comp x h1
-    refine h2.congr_deriv ?_
-    have hc0 : c ≠ 0 := hc.ne'
-    have hpos1 : x ^ 2 + c ^ 2 ≠ 0 := by positivity
-    have hpos2 : 1 + (x / c) ^ 2 ≠ 0 := by positivity
-    field_simp [hc0, hpos1, hpos2]
-    ring
-  have hcont : Continuous (fun x : ℝ => c / (x ^ 2 + c ^ 2)) :=
-    continuous_const.div (by fun_prop) (fun x => by positivity)
-  exact intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv (hcont.intervalIntegrable a b)
+  simpa only [add_comm (c ^ 2)] using integral_div_sq_add_sq (a := a) (b := b) (c := c)
 
 /-- Integral of `y ↦ y / (c ^ 2 + y ^ 2)` on `[-R, R]` is `0`. -/
 private lemma intervalIntegral_id_div_sq_add_sq_symm {c : ℝ} (hc : c ≠ 0) (R : ℝ) :
@@ -582,62 +445,12 @@ private lemma cauchy_rect_origin {h : ℂ → ℂ} {Ω : Set ℂ} {a b R : ℝ}
 `∫ u in Set.Ioi a, exp (-s * u) = exp (-s * a) / s`. -/
 private lemma integral_Ioi_cexp_neg_mul {s : ℂ} (hs : 0 < s.re) (a : ℝ) :
     ∫ u in Set.Ioi a, Complex.exp (-s * (u : ℂ)) = Complex.exp (-s * (a : ℂ)) / s := by
-  have hs0 : s ≠ 0 := by intro h; rw [h] at hs; simp at hs
-  have hderiv : ∀ u ∈ Set.Ici a,
-      HasDerivAt (fun t : ℝ => -(Complex.exp (-s * (t : ℂ)) / s))
-        (Complex.exp (-s * (u : ℂ))) u := by
-    intro u _
-    have h1 : HasDerivAt (fun t : ℝ => -s * (t : ℂ)) (-s) u := by
-      have := Complex.ofRealCLM.hasDerivAt (x := u)
-      simpa using (this.const_mul (-s))
-    have h2 := (h1.cexp.div_const s).neg
-    refine h2.congr_deriv ?_
-    field_simp [hs0]
-  have hnorm_tend : Tendsto (fun t : ℝ => ‖-(Complex.exp (-s * (t : ℂ)) / s)‖) atTop (𝓝 0) := by
-    have hrew : (fun t : ℝ => ‖-(Complex.exp (-s * (t : ℂ)) / s)‖) =
-        (fun t : ℝ => Real.exp (-(s.re * t)) / ‖s‖) := by
-      ext t
-      rw [norm_neg, norm_div, Complex.norm_exp]
-      simp [neg_mul]
-    rw [hrew]
-    have h0 : Tendsto (fun t : ℝ => Real.exp (-(s.re * t))) atTop (𝓝 0) :=
-      Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
-        (Filter.Tendsto.const_mul_atTop hs tendsto_id))
-    simpa using h0.div_const ‖s‖
-  have htend : Tendsto (fun t : ℝ => -(Complex.exp (-s * (t : ℂ)) / s)) atTop (𝓝 0) :=
-    tendsto_zero_iff_norm_tendsto_zero.mpr hnorm_tend
-  have hint : IntegrableOn (fun u : ℝ => Complex.exp (-s * (u : ℂ))) (Set.Ioi a) volume := by
-    refine Integrable.mono' (integrableOn_exp_mul_Ioi (neg_lt_zero.mpr hs) a) ?_ ?_
-    · exact (Complex.continuous_exp.comp (continuous_const.mul Complex.continuous_ofReal)).aestronglyMeasurable
-    · filter_upwards with u
-      rw [Complex.norm_exp]
-      simp [neg_mul]
-  have hftc := MeasureTheory.integral_Ioi_of_hasDerivAt_of_tendsto' hderiv hint htend
-  simpa using hftc
+  rw [integral_exp_mul_complex_Ioi (by simpa), neg_div_neg_eq]
 
 /-- Real exponential integral on `Ioi a`: `∫ u in Set.Ioi a, exp (-r * u) = exp (-r * a) / r`. -/
 private lemma integral_Ioi_rexp_neg_mul {r : ℝ} (hr : 0 < r) (a : ℝ) :
     ∫ u in Set.Ioi a, Real.exp (-(r * u)) = Real.exp (-(r * a)) / r := by
-  have hderiv : ∀ u ∈ Set.Ici a,
-      HasDerivAt (fun t : ℝ => -(Real.exp (-(r * t)) / r)) (Real.exp (-(r * u))) u := by
-    intro u _
-    have h1 : HasDerivAt (fun t : ℝ => -(r * t)) (-r) u := by
-      simpa [neg_mul] using (hasDerivAt_id u).const_mul (-r)
-    have h2 := (h1.exp.div_const r).neg
-    refine h2.congr_deriv ?_
-    field_simp [hr.ne']
-  have htend : Tendsto (fun t : ℝ => -(Real.exp (-(r * t)) / r)) atTop (𝓝 0) := by
-    have h0 : Tendsto (fun t : ℝ => Real.exp (-(r * t))) atTop (𝓝 0) :=
-      Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
-        (Filter.Tendsto.const_mul_atTop hr tendsto_id))
-    simpa using (h0.div_const r).neg
-  have hint : IntegrableOn (fun u : ℝ => Real.exp (-(r * u))) (Set.Ioi a) volume := by
-    have hrew : (fun u : ℝ => Real.exp (-(r * u))) = (fun u : ℝ => Real.exp (-r * u)) := by
-      ext u; ring_nf
-    rw [hrew]
-    exact integrableOn_exp_mul_Ioi (neg_lt_zero.mpr hr) a
-  have hftc := MeasureTheory.integral_Ioi_of_hasDerivAt_of_tendsto' hderiv hint htend
-  simpa using hftc
+  simpa [neg_div_neg_eq] using integral_exp_mul_Ioi (neg_neg_of_pos hr) a
 
 private lemma mem_rect_of_re_im {x y a b c d : ℝ} (hab : a ≤ b) (hcd : c ≤ d)
     (hx : a ≤ x ∧ x ≤ b) (hy : c ≤ y ∧ y ≤ d) :

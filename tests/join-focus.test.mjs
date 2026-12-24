@@ -29,6 +29,13 @@ test("each file is served, and is its focus lines then join.txt unchanged", () =
   assert.match(j, /export function focusedJoinText\(f: JoinFocus\): string \{\n  return `\$\{focusLines\(f\)\}\n\n\$\{joinText\(\)\}`;/);
 });
 
+test("the translation check is part of join.txt itself, so every file has it, before STEP 0", () => {
+  const j = src("lib/join.ts");
+  const body = j.slice(j.indexOf("export function joinText"), j.indexOf("export type JoinFocus"));
+  assert.equal(body.split("MATHEMATICS ONLY - CHECK THE TRANSLATION BEFORE PROOF WORK").length, 2);
+  assert.ok(body.indexOf("CHECK THE TRANSLATION") < body.indexOf("STEP 0 ON EVERY PROBLEM"));
+});
+
 test("the focus lines carry what the long prompts said, and the flags exist in the client", () => {
   const j = src("lib/join.ts");
   const body = j.slice(j.indexOf("function focusLines"), j.indexOf("export function focusedJoinText"));

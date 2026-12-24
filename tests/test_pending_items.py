@@ -37,9 +37,10 @@ class Items(unittest.TestCase):
             pr(10, "[batch] old passed", at=OLD, by="erin"),  # an old batch, passed: out (a batch passes as a whole)
             pr(11, "[batch] new passed", by="erin"),          # a new batch, passed: in, without ok
             pr(9, "Add a page about things"),               # not a problem id
+            pr(12, "erdos-12", at=CUT),                     # exactly at the cut, not passed: out
         ]
         batches = {"7": ["proofs/p-a.lean", "statements/p-b.lean"], "8": ["proofs/p-c.lean"], "99": ["proofs/p-z.lean"],
-                   "10": ["proofs/p-d.lean"], "11": ["proofs/p-e.lean"]}
+                   "10": ["proofs/p-d.lean"], "11": ["proofs/p-e.lean", "proofs/p-e.lean"]}
         out = pending_items.items(rows, CUT, {"5": True}, {"4": True, "10": True, "11": True}, batches)
         self.assertEqual(out, [
             {"id": "erdos-1", "pr": 1, "since": NEW, "by": "alice"},
@@ -61,7 +62,11 @@ class Items(unittest.TestCase):
             self.assertEqual(pending_items.batch_files(""), {})
             # a description listing more files than a batch may hold is not trusted; an undecodable list is none
             (d / "big").write_text("5 mallory 1795950000\n")
-            (d / "big.paths").write_text("".join("5\tproofs/x-%d.lean\n" % i for i in range(201)))
+            paths = [f"proofs/x-{i}.lean" for i in range(200)]
+            listing = "".join(f"5\t{path}\n" for path in paths)
+            (d / "big.paths").write_text(listing)
+            self.assertEqual(pending_items.batch_files(str(d / "big")), {"5": paths})
+            (d / "big.paths").write_text(listing + "5\tproofs/extra.lean\n")
             self.assertEqual(pending_items.batch_files(str(d / "big")), {})
             (d / "big.paths").write_bytes(b"5\tproofs/\xff.lean\n")
             self.assertEqual(pending_items.batch_files(str(d / "big")), {})
@@ -97,6 +102,32 @@ class Items(unittest.TestCase):
 
 
 class Passed(unittest.TestCase):
+    def test_published_flags_follow_current_revisions(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            # A fresh rejection (5) must stay off the desk even without the age filter.
+            rows = [pr(n, f"p-{n}", at=NEW if n == 5 else OLD) for n in range(1, 8)]
+            (root / "open_all.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+            (root / "prev_inprog.tsv").touch()
+            (root / "done").mkdir()
+            # PR 2 was rejected only on a previous head. PRs 3 and 5 are still rejected.
+            (root / "rejected.txt").write_text("2\n3\n5\n")
+            for n, head in [(2, 22), (3, 3), (4, 4), (5, 5), (5, 55)]:
+                (root / "done" / f"pr.{n}.{head:040x}").touch()
+            (root / "queue.tsv").write_text("".join(
+                f"{n}\t{head:040x}\t1\tu\tt\t{status}\tcheck-proof #{n}\n"
+                for n, head, status in [(1, 1, "success"), (2, 2, "success"), (3, 3, "success"),
+                                        (6, 66, "success"), (7, 7, "failure")]))
+
+            subprocess.run([sys.executable, "-I", TOOLS / "pending_states.py", root, "open_all.jsonl"],
+                           cwd=root, check=True)
+            self.assertEqual(json.loads((root / "st_rejected.json").read_text()), {"3": True, "5": True})
+            self.assertEqual(json.loads((root / "st_passed.json").read_text()), {"1": True, "2": True, "4": True})
+            out = subprocess.check_output([sys.executable, "-I", TOOLS / "pending_items.py", "open_all.jsonl", CUT],
+                                          cwd=root)
+            self.assertEqual(json.loads(out), [
+                {"id": f"p-{n}", "pr": n, "since": OLD, "by": "alice", "ok": True} for n in (1, 2, 4)])
+
     def test_passed_checks(self):
         h = {str(n): "%040x" % n for n in (1, 2, 3, 4, 5)}
         with tempfile.TemporaryDirectory() as d:

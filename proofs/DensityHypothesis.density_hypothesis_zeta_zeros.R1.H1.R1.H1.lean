@@ -1,5 +1,7 @@
 import OMAReductions.R_DensityHypothesis_density_hypothesis_zeta_zeros_R1_H1_R1
 
+open Complex
+
 -- Credit: @Oceanswave
 
 /-!
@@ -10,7 +12,7 @@ We prove both halves of the Hardy–Pólya Xi-function bridge:
    `(-z) ^ 2 = z ^ 2` immediately give evenness of `(1/4 + z^2) * completedRiemannZeta₀(1/2 + I*z)`.
 2. **Nontrivial zero transfer**: for any zero `s ≠ 1` of `riemannZeta` avoiding `-2 * (n + 1)`:
    - `s.re < 1` via `riemannZeta_ne_zero_of_one_le_re`, `s ≠ 0` via `riemannZeta_zero`, and
-     `Gammaℝ s ≠ 0` via `Complex.Gammaℝ_eq_zero_iff`, giving `completedRiemannZeta s = 0`.
+     `Gammaℝ s ≠ 0` via `Gammaℝ_eq_zero_iff`, giving `completedRiemannZeta s = 0`.
    - Functional symmetry `completedRiemannZeta_one_sub` yields `riemannZeta (1 - s) = 0`, whence
      `0 < s.re`.
    - Substituting `completedRiemannZeta_eq s` (`completedRiemannZeta₀ s - 1 / s - 1 / (1 - s) = 0`)
@@ -21,7 +23,7 @@ We prove both halves of the Hardy–Pólya Xi-function bridge:
 theorem OMA.solution : OMA.R_DensityHypothesis_density_hypothesis_zeta_zeros_R1_H1_R1.H1 := by
   refine ⟨?_, ?_⟩
   · intro z
-    have harg : (1 / 2 : ℂ) + Complex.I * (-z) = 1 - (1 / 2 + Complex.I * z) := by ring
+    have harg : (1 / 2 : ℂ) + I * (-z) = 1 - (1 / 2 + I * z) := by ring
     rw [neg_sq, harg, completedRiemannZeta₀_one_sub]
   · intro s hs0 htriv hs1
     have hs_lt : s.re < 1 := by
@@ -31,9 +33,9 @@ theorem OMA.solution : OMA.R_DensityHypothesis_density_hypothesis_zeta_zeros_R1_
       intro h0
       rw [h0, riemannZeta_zero] at hs0
       norm_num at hs0
-    have hgamma_ne0 : Complex.Gammaℝ s ≠ 0 := by
+    have hgamma_ne0 : Gammaℝ s ≠ 0 := by
       intro hg0
-      obtain ⟨n, hn⟩ := Complex.Gammaℝ_eq_zero_iff.mp hg0
+      obtain ⟨n, hn⟩ := Gammaℝ_eq_zero_iff.mp hg0
       cases n with
       | zero =>
         simp at hn
@@ -56,13 +58,13 @@ theorem OMA.solution : OMA.R_DensityHypothesis_density_hypothesis_zeta_zeros_R1_
         simp
         linarith
       exact riemannZeta_ne_zero_of_one_le_re h1s_ge h1s_zero
-    have hrot : (1 / 2 : ℂ) + Complex.I * (-Complex.I * (s - 1 / 2)) = s := by
-      have hi : Complex.I * (-Complex.I) = 1 := by
-        rw [mul_neg, Complex.I_mul_I, neg_neg]
+    have hrot : (1 / 2 : ℂ) + I * (-I * (s - 1 / 2)) = s := by
+      have hi : I * (-I) = 1 := by
+        rw [mul_neg, I_mul_I, neg_neg]
       linear_combination (s - 1 / 2) * hi
-    have hquad : (1 / 4 : ℂ) + (-Complex.I * (s - 1 / 2)) ^ 2 = s * (1 - s) := by
-      have hi : (-Complex.I) ^ 2 = -1 := by
-        rw [neg_sq, Complex.I_sq]
+    have hquad : (1 / 4 : ℂ) + (-I * (s - 1 / 2)) ^ 2 = s * (1 - s) := by
+      have hi : (-I) ^ 2 = -1 := by
+        rw [neg_sq, I_sq]
       linear_combination (s - 1 / 2) ^ 2 * hi
     rw [hrot, hquad]
     rw [completedRiemannZeta_eq s] at hcomp

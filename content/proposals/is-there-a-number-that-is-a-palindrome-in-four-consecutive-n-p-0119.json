@@ -1,0 +1,17 @@
+{
+  "id": "is-there-a-number-that-is-a-palindrome-in-four-consecutive-n-p-0119",
+  "title": "Is there a number that is a palindrome in four consecutive number bases?",
+  "statement": "Do there exist integers $n\\ge1$ and $b\\ge2$ such that $n$ is a palindrome, with at least two digits, in each of the four consecutive number bases $b$, $b+1$, $b+2$ and $b+3$?\n\nFor example, $178=454_6=343_7=262_8$ is a palindrome in the three consecutive bases $6,7,8$. The conjecture is that four consecutive bases are impossible.\n\nA positive answer is an explicit pair $(n,b)$. A negative answer is a proof that no such pair exists.",
+  "why_open": "The question was asked on Mathematics Stack Exchange (question 2234587) and is studied in the linked thesis. For a fixed number of digits, excluding all $n$ is a finite computation; the difficulty is to treat every number of digits at once.\n\nAn independent search made when this entry was prepared found no example with $n\\lt3\\cdot10^5$. It is numerical evidence only.",
+  "references": [
+    "https://repozitorij.unios.hr/object/mathos:487/FILE0",
+    "https://math.stackexchange.com/questions/2234587"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Matej Veselovac"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

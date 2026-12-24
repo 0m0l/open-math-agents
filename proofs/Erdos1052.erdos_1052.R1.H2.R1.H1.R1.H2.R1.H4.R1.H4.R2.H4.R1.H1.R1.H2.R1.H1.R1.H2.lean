@@ -1000,184 +1000,116 @@ private abbrev base : List ℕ := [3,7,11,13,31,43,61,67]
 
 
 set_option maxHeartbeats 0 in
-private theorem check_branch103_0 : search 17 [] 1000 [1087, 883, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [17, 5, 103] 1087
-    (q1 [1087, 883, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [1087, 883, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) ([1087, 883, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [1087, 883, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] 1087) = true := by
-  decide +kernel
-
 private theorem branch103_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [1087, 883, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [17, 5, 103] 1087 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch103_0
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch103_1 : search 17 [] 1000 [1153, 1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [1663, 1117, 883, 17, 5, 103] 1153
-    (q1 [1153, 1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [1153, 1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) ([1153, 1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [1153, 1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] 1153) = true := by
-  decide +kernel
-
 private theorem branch103_1 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [1153, 1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [1663, 1117, 883, 17, 5, 103] 1153 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch103_1
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch103_2 : search 17 [] 1000 [1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [1153, 1117, 883, 17, 5, 103] 1087
-    (q1 [1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) ([1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] 1087) = true := by
-  decide +kernel
-
 private theorem branch103_2 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [1153, 1117, 883, 17, 5, 103] 1087 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch103_2
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch103_3 : search 17 [([1153, 1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[1663, 1117, 883, 17, 5, 103],1153), ([1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[1153, 1117, 883, 17, 5, 103],1087)] 1000 [1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [883, 17, 5, 103] 1087
-    (q1 [1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) ([1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] 1087) = true := by
-  decide +kernel
-
 private theorem branch103_3 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [883, 17, 5, 103] 1087 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch103_3
+  refine q11 C [([1153, 1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[1663, 1117, 883, 17, 5, 103],1153), ([1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[1153, 1117, 883, 17, 5, 103],1087)] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   refine List.forall_mem_cons.mpr ⟨branch103_1 C, ?_⟩
   refine List.forall_mem_cons.mpr ⟨branch103_2 C, ?_⟩
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch103_4 : search 17 [] 1000 [1153, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [1117, 1087, 883, 17, 5, 103] 1153
-    (q1 [1153, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [1153, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) ([1153, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [1153, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] 1153) = true := by
-  decide +kernel
-
 private theorem branch103_4 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [1153, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [1117, 1087, 883, 17, 5, 103] 1153 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch103_4
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch103_5 : search 17 [([1087, 883, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[17, 5, 103],1087), ([1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[883, 17, 5, 103],1087), ([1153, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[1117, 1087, 883, 17, 5, 103],1153)] 1000 [577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [17, 5, 103] 577
-    (q1 [577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) ([577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] 577) = true := by
-  decide +kernel
-
 private theorem branch103_5 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [17, 5, 103] 577 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch103_5
+  refine q11 C [([1087, 883, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[17, 5, 103],1087), ([1087, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[883, 17, 5, 103],1087), ([1153, 577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[1117, 1087, 883, 17, 5, 103],1153)] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   refine List.forall_mem_cons.mpr ⟨branch103_0 C, ?_⟩
   refine List.forall_mem_cons.mpr ⟨branch103_3 C, ?_⟩
   refine List.forall_mem_cons.mpr ⟨branch103_4 C, ?_⟩
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch103_6 : search 17 [] 1000 [577, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [883, 541, 17, 5, 103] 577
-    (q1 [577, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [577, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) ([577, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [577, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] 577) = true := by
-  decide +kernel
-
 private theorem branch103_6 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [577, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [883, 541, 17, 5, 103] 577 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch103_6
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch103_7 : search 17 [([577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[17, 5, 103],577), ([577, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[883, 541, 17, 5, 103],577)] 1000 [487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [17, 5, 103] 487
-    (q1 [487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) ([487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] 487) = true := by
-  decide +kernel
-
 private theorem branch103_7 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [17, 5, 103] 487 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch103_7
+  refine q11 C [([577, 541, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[17, 5, 103],577), ([577, 487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[883, 541, 17, 5, 103],577)] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   refine List.forall_mem_cons.mpr ⟨branch103_5 C, ?_⟩
   refine List.forall_mem_cons.mpr ⟨branch103_6 C, ?_⟩
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch103_8 : search 17 [] 1000 [1087, 883, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [487, 17, 5, 103] 1087
-    (q1 [1087, 883, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [1087, 883, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) ([1087, 883, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [1087, 883, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] 1087) = true := by
-  decide +kernel
-
 private theorem branch103_8 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [1087, 883, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [487, 17, 5, 103] 1087 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch103_8
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch103_9 : search 17 [] 1000 [1153, 1087, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [1117, 883, 487, 17, 5, 103] 1153
-    (q1 [1153, 1087, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [1153, 1087, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) ([1153, 1087, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [1153, 1087, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] 1153) = true := by
-  decide +kernel
-
 private theorem branch103_9 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [1153, 1087, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [1117, 883, 487, 17, 5, 103] 1153 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch103_9
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch103_10 : search 17 [([1153, 1087, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[1117, 883, 487, 17, 5, 103],1153)] 1000 [1087, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [883, 487, 17, 5, 103] 1087
-    (q1 [1087, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [1087, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) ([1087, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [1087, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] 1087) = true := by
-  decide +kernel
-
 private theorem branch103_10 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [1087, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [883, 487, 17, 5, 103] 1087 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch103_10
+  refine q11 C [([1153, 1087, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[1117, 883, 487, 17, 5, 103],1153)] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   refine List.forall_mem_cons.mpr ⟨branch103_9 C, ?_⟩
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch103_11 : search 17 [] 1000 [577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [1087, 883, 487, 17, 5, 103] 577
-    (q1 [577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) ([577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] 577) = true := by
-  decide +kernel
-
 private theorem branch103_11 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [1087, 883, 487, 17, 5, 103] 577 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch103_11
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch103_12 : search 17 [([1087, 883, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[487, 17, 5, 103],1087), ([1087, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[883, 487, 17, 5, 103],1087), ([577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[1087, 883, 487, 17, 5, 103],577)] 1000 [541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [487, 17, 5, 103] 541
-    (q1 [541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) ([541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] 541) = true := by
-  decide +kernel
-
 private theorem branch103_12 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [487, 17, 5, 103] 541 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch103_12
+  refine q11 C [([1087, 883, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[487, 17, 5, 103],1087), ([1087, 577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[883, 487, 17, 5, 103],1087), ([577, 541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[1087, 883, 487, 17, 5, 103],577)] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   refine List.forall_mem_cons.mpr ⟨branch103_8 C, ?_⟩
   refine List.forall_mem_cons.mpr ⟨branch103_10 C, ?_⟩
   refine List.forall_mem_cons.mpr ⟨branch103_11 C, ?_⟩
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch103_13 : search 17 [] 1000 [577, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [883, 541, 487, 17, 5, 103] 577
-    (q1 [577, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [577, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67]) ([577, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [577, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] 577) = true := by
-  decide +kernel
-
 private theorem branch103_13 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [577, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67] [883, 541, 487, 17, 5, 103] 577 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch103_13
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch103_14 : search 17 [] 1000 [127, 3, 7, 11, 13, 31, 43, 61, 67] [271, 17, 5, 103] 253
-    (q1 [127, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [127, 3, 7, 11, 13, 31, 43, 61, 67]) ([127, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [127, 3, 7, 11, 13, 31, 43, 61, 67] 253) = true := by
-  decide +kernel
-
 private theorem branch103_14 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [127, 3, 7, 11, 13, 31, 43, 61, 67] [271, 17, 5, 103] 253 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch103_14
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch103_15 : search 17 [] 1000 [271, 3, 7, 11, 13, 31, 43, 61, 67] [127, 17, 5, 103] 271
-    (q1 [271, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [271, 3, 7, 11, 13, 31, 43, 61, 67]) ([271, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [271, 3, 7, 11, 13, 31, 43, 61, 67] 271) = true := by
-  decide +kernel
-
 private theorem branch103_15 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [271, 3, 7, 11, 13, 31, 43, 61, 67] [127, 17, 5, 103] 271 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch103_15
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch103_16 : search 17 [([487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[17, 5, 103],487), ([541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[487, 17, 5, 103],541), ([577, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[883, 541, 487, 17, 5, 103],577), ([127, 3, 7, 11, 13, 31, 43, 61, 67],[271, 17, 5, 103],253), ([271, 3, 7, 11, 13, 31, 43, 61, 67],[127, 17, 5, 103],271)] 1000 [3, 7, 11, 13, 31, 43, 61, 67] [17, 5, 103] 65
-    (q1 [3, 7, 11, 13, 31, 43, 61, 67]) (q0 [3, 7, 11, 13, 31, 43, 61, 67]) ([3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [3, 7, 11, 13, 31, 43, 61, 67] 65) = true := by
-  decide +kernel
-
 private theorem branch103_16 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [3, 7, 11, 13, 31, 43, 61, 67] [17, 5, 103] 65 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch103_16
+  refine q11 C [([487, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[17, 5, 103],487), ([541, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[487, 17, 5, 103],541), ([577, 271, 127, 3, 7, 11, 13, 31, 43, 61, 67],[883, 541, 487, 17, 5, 103],577), ([127, 3, 7, 11, 13, 31, 43, 61, 67],[271, 17, 5, 103],253), ([271, 3, 7, 11, 13, 31, 43, 61, 67],[127, 17, 5, 103],271)] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   refine List.forall_mem_cons.mpr ⟨branch103_7 C, ?_⟩
   refine List.forall_mem_cons.mpr ⟨branch103_12 C, ?_⟩
   refine List.forall_mem_cons.mpr ⟨branch103_13 C, ?_⟩
@@ -1186,85 +1118,53 @@ private theorem branch103_16 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch103_17 : search 17 [([3, 7, 11, 13, 31, 43, 61, 67],[17, 5, 103],65)] 1000 [3, 7, 11, 13, 31, 43, 61, 67] [17, 5, 103] 3
-    (q1 [3, 7, 11, 13, 31, 43, 61, 67]) (q0 [3, 7, 11, 13, 31, 43, 61, 67]) ([3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [3, 7, 11, 13, 31, 43, 61, 67] 3) = true := by
-  decide +kernel
-
 private theorem branch103_17 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [3, 7, 11, 13, 31, 43, 61, 67] [17, 5, 103] 3 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch103_17
+  refine q11 C [([3, 7, 11, 13, 31, 43, 61, 67],[17, 5, 103],65)] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   refine List.forall_mem_cons.mpr ⟨branch103_16 C, ?_⟩
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch127_0 : search 17 [] 1000 [2311, 2143, 1153, 1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [17, 5, 127] 2311
-    (q1 [2311, 2143, 1153, 1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [2311, 2143, 1153, 1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) ([2311, 2143, 1153, 1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [2311, 2143, 1153, 1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] 2311) = true := by
-  decide +kernel
-
 private theorem branch127_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [2311, 2143, 1153, 1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [17, 5, 127] 2311 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch127_0
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch127_1 : search 17 [] 1000 [2311, 1153, 1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [2143, 17, 5, 127] 2311
-    (q1 [2311, 1153, 1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [2311, 1153, 1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) ([2311, 1153, 1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [2311, 1153, 1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] 2311) = true := by
-  decide +kernel
-
 private theorem branch127_1 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [2311, 1153, 1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [2143, 17, 5, 127] 2311 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch127_1
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch127_2 : search 17 [] 1000 [1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [1153, 17, 5, 127] 1087
-    (q1 [1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) ([1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] 1087) = true := by
-  decide +kernel
-
 private theorem branch127_2 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [1153, 17, 5, 127] 1087 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch127_2
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch127_3 : search 17 [] 1000 [1153, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [1087, 17, 5, 127] 1153
-    (q1 [1153, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [1153, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) ([1153, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [1153, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] 1153) = true := by
-  decide +kernel
-
 private theorem branch127_3 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [1153, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [1087, 17, 5, 127] 1153 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch127_3
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch127_4 : search 17 [] 1000 [1153, 1087, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [823, 17, 5, 127] 1153
-    (q1 [1153, 1087, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [1153, 1087, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) ([1153, 1087, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [1153, 1087, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] 1153) = true := by
-  decide +kernel
-
 private theorem branch127_4 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [1153, 1087, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [823, 17, 5, 127] 1153 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch127_4
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch127_5 : search 17 [([1153, 1087, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[823, 17, 5, 127],1153)] 1000 [577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [823, 17, 5, 127] 577
-    (q1 [577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) ([577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] 577) = true := by
-  decide +kernel
-
 private theorem branch127_5 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [823, 17, 5, 127] 577 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch127_5
+  refine q11 C [([1153, 1087, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[823, 17, 5, 127],1153)] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   refine List.forall_mem_cons.mpr ⟨branch127_4 C, ?_⟩
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch127_6 : search 17 [([2311, 2143, 1153, 1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[17, 5, 127],2311), ([2311, 1153, 1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[2143, 17, 5, 127],2311), ([1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[1153, 17, 5, 127],1087), ([1153, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[1087, 17, 5, 127],1153), ([577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[823, 17, 5, 127],577)] 1000 [541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [17, 5, 127] 541
-    (q1 [541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) ([541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] 541) = true := by
-  decide +kernel
-
 private theorem branch127_6 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [17, 5, 127] 541 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch127_6
+  refine q11 C [([2311, 2143, 1153, 1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[17, 5, 127],2311), ([2311, 1153, 1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[2143, 17, 5, 127],2311), ([1087, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[1153, 17, 5, 127],1087), ([1153, 823, 577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[1087, 17, 5, 127],1153), ([577, 541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[823, 17, 5, 127],577)] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   refine List.forall_mem_cons.mpr ⟨branch127_0 C, ?_⟩
   refine List.forall_mem_cons.mpr ⟨branch127_1 C, ?_⟩
   refine List.forall_mem_cons.mpr ⟨branch127_2 C, ?_⟩
@@ -1273,76 +1173,48 @@ private theorem branch127_6 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K'
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch127_7 : search 17 [] 1000 [577, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [541, 17, 5, 127] 577
-    (q1 [577, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [577, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) ([577, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [577, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] 577) = true := by
-  decide +kernel
-
 private theorem branch127_7 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [577, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [541, 17, 5, 127] 577 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch127_7
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch127_8 : search 17 [] 1000 [1153, 1087, 823, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [487, 17, 5, 127] 1153
-    (q1 [1153, 1087, 823, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [1153, 1087, 823, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) ([1153, 1087, 823, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [1153, 1087, 823, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] 1153) = true := by
-  decide +kernel
-
 private theorem branch127_8 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [1153, 1087, 823, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [487, 17, 5, 127] 1153 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch127_8
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch127_9 : search 17 [] 1000 [823, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [1087, 487, 17, 5, 127] 823
-    (q1 [823, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [823, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) ([823, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [823, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] 823) = true := by
-  decide +kernel
-
 private theorem branch127_9 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [823, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [1087, 487, 17, 5, 127] 823 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch127_9
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch127_10 : search 17 [] 1000 [1087, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [823, 487, 17, 5, 127] 1087
-    (q1 [1087, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [1087, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) ([1087, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [1087, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] 1087) = true := by
-  decide +kernel
-
 private theorem branch127_10 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [1087, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [823, 487, 17, 5, 127] 1087 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch127_10
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch127_11 : search 17 [([1153, 1087, 823, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[487, 17, 5, 127],1153), ([823, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[1087, 487, 17, 5, 127],823), ([1087, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[823, 487, 17, 5, 127],1087)] 1000 [577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [487, 17, 5, 127] 577
-    (q1 [577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) ([577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] 577) = true := by
-  decide +kernel
-
 private theorem branch127_11 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [487, 17, 5, 127] 577 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch127_11
+  refine q11 C [([1153, 1087, 823, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[487, 17, 5, 127],1153), ([823, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[1087, 487, 17, 5, 127],823), ([1087, 577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[823, 487, 17, 5, 127],1087)] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   refine List.forall_mem_cons.mpr ⟨branch127_8 C, ?_⟩
   refine List.forall_mem_cons.mpr ⟨branch127_9 C, ?_⟩
   refine List.forall_mem_cons.mpr ⟨branch127_10 C, ?_⟩
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch127_12 : search 17 [] 1000 [271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [541, 487, 17, 5, 127] 541
-    (q1 [271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [271, 103, 3, 7, 11, 13, 31, 43, 61, 67]) ([271, 103, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [271, 103, 3, 7, 11, 13, 31, 43, 61, 67] 541) = true := by
-  decide +kernel
-
 private theorem branch127_12 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [271, 103, 3, 7, 11, 13, 31, 43, 61, 67] [541, 487, 17, 5, 127] 541 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch127_12
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch127_13 : search 17 [([541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[17, 5, 127],541), ([577, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[541, 17, 5, 127],577), ([577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[487, 17, 5, 127],577), ([271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[541, 487, 17, 5, 127],541)] 1000 [103, 3, 7, 11, 13, 31, 43, 61, 67] [17, 5, 127] 205
-    (q1 [103, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [103, 3, 7, 11, 13, 31, 43, 61, 67]) ([103, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [103, 3, 7, 11, 13, 31, 43, 61, 67] 205) = true := by
-  decide +kernel
-
 private theorem branch127_13 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [103, 3, 7, 11, 13, 31, 43, 61, 67] [17, 5, 127] 205 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch127_13
+  refine q11 C [([541, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[17, 5, 127],541), ([577, 487, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[541, 17, 5, 127],577), ([577, 541, 271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[487, 17, 5, 127],577), ([271, 103, 3, 7, 11, 13, 31, 43, 61, 67],[541, 487, 17, 5, 127],541)] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   refine List.forall_mem_cons.mpr ⟨branch127_6 C, ?_⟩
   refine List.forall_mem_cons.mpr ⟨branch127_7 C, ?_⟩
   refine List.forall_mem_cons.mpr ⟨branch127_11 C, ?_⟩
@@ -1350,23 +1222,15 @@ private theorem branch127_13 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch127_14 : search 17 [] 1000 [271, 3, 7, 11, 13, 31, 43, 61, 67] [103, 17, 5, 127] 271
-    (q1 [271, 3, 7, 11, 13, 31, 43, 61, 67]) (q0 [271, 3, 7, 11, 13, 31, 43, 61, 67]) ([271, 3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [271, 3, 7, 11, 13, 31, 43, 61, 67] 271) = true := by
-  decide +kernel
-
 private theorem branch127_14 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [271, 3, 7, 11, 13, 31, 43, 61, 67] [103, 17, 5, 127] 271 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch127_14
+  refine q11 C [] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   exact fun _ h => absurd h List.not_mem_nil
 
 set_option maxHeartbeats 0 in
-private theorem check_branch127_15 : search 17 [([103, 3, 7, 11, 13, 31, 43, 61, 67],[17, 5, 127],205), ([271, 3, 7, 11, 13, 31, 43, 61, 67],[103, 17, 5, 127],271)] 1000 [3, 7, 11, 13, 31, 43, 61, 67] [17, 5, 127] 3
-    (q1 [3, 7, 11, 13, 31, 43, 61, 67]) (q0 [3, 7, 11, 13, 31, 43, 61, 67]) ([3, 7, 11, 13, 31, 43, 61, 67] : List ℕ).prod (q7 17 [3, 7, 11, 13, 31, 43, 61, 67] 3) = true := by
-  decide +kernel
-
 private theorem branch127_15 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
     St P [3, 7, 11, 13, 31, 43, 61, 67] [17, 5, 127] 3 → False := by
-  refine q11 C _ (q25 ?_) _ _ _ _ (by norm_num) check_branch127_15
+  refine q11 C [([103, 3, 7, 11, 13, 31, 43, 61, 67],[17, 5, 127],205), ([271, 3, 7, 11, 13, 31, 43, 61, 67],[103, 17, 5, 127],271)] (q25 ?_) 1000 _ _ _ (by norm_num) (by decide +kernel)
   refine List.forall_mem_cons.mpr ⟨branch127_13 C, ?_⟩
   refine List.forall_mem_cons.mpr ⟨branch127_14 C, ?_⟩
   exact fun _ h => absurd h List.not_mem_nil

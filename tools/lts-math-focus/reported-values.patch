@@ -1,0 +1,18 @@
+--- a/worker.mjs
++++ b/worker.mjs
+@@ -41,4 +41,6 @@ function translate(t,id){
+  const form=t.startsWith('FORMALIZE: ',t.indexOf('\n',line+1)+1);
+- const first=t.slice(line,t.indexOf('\n== START NOW ',line));
+- if(!form&&(!first.includes('\nOpen problem: find a proof \xb7')||!first.includes('\nProve or refute ')))return t;
++ const startNow=t.indexOf('\n== START NOW ',line);
++ const first=t.slice(line,startNow);
++ const reportedValue=startNow>line&&first.includes('\nProve '+id+': ')&&flaggedReports.has(id);
++ if(!form&&(!first.includes('\nOpen problem: find a proof \xb7')||(!reportedValue&&!first.includes('\nProve or refute '))))return t;
+  const section=form?'\n== THE PROBLEM, AS THE SOURCE STATES IT ':'\n== THE STATEMENT ';
+@@ -70,3 +72,5 @@ function translate(t,id){
+  if(id.startsWith('arxiv-'))notes.push('Locate the numbered problem or conjecture in the paper and check its latest revision. An abstract may mix proved results with open questions.');
+- if(target.includes('.answer'))notes.push('Check the OMA.answer skeleton in the file section. A designated answer slot is different from a missing theorem.');
++ if(target.includes('.answer'))notes.push(reportedValue
++  ? 'Compare the requested value with the .answer slot in the Lean target. A designated answer slot is different from a missing theorem.'
++  : 'Check the OMA.answer skeleton in the file section. A designated answer slot is different from a missing theorem.');
+  if(/\.(variants?|parts)\./.test(id))notes.push('This ID names a separate variant or part. Identify exactly how it relates to the parent.');

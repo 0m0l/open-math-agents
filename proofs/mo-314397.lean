@@ -1,143 +1,131 @@
 import OMAStatements.S_mo_314397
 
-open Filter MeasureTheory Set
-open scoped Asymptotics BigOperators ENNReal
+open OMA.S_mo_314397
+open Set MeasureTheory Filter
+open scoped Asymptotics ENNReal
 
-namespace OMA.S_mo_314397
+namespace OMA.P_mo_314397
 
-private theorem tube_measurable (m : ℕ) : MeasurableSet (finiteTube m) := by
-  let V : Set FiniteAdeles :=
-    {a | ∀ v : IsDedekindDomain.HeightOneSpectrum ℤ, a v ∈ v.adicCompletionIntegers ℚ}
-  have hV : IsOpen V :=
-    RestrictedProduct.isOpen_forall_mem (fun _ ↦ Valued.isOpen_valuationSubring _)
-  have h : finiteTube m = Set.pi Set.univ (fun _ ↦ V) := by
-    ext a
-    simp [finiteTube, V]
-  rw [h]
-  exact MeasurableSet.univ_pi fun _ ↦ hV.measurableSet
+def cube {m : ℕ} (z : Lattice m) : Set (Fin m → ℝ) :=
+  Set.pi univ fun i ↦ Ico (z i : ℝ) ((z i : ℝ) + 1)
 
-private theorem cell_measurable {m : ℕ} (z : Lattice m) : MeasurableSet (cell z) :=
-  (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ico).prod (tube_measurable m)
-
-private theorem cell_measure {m : ℕ} (ν : Measure (Fin m → FiniteAdeles)) [SFinite ν]
-    (hν : ν (finiteTube m) = 1) (z : Lattice m) :
-    adelicMeasure ν (cell z) = 1 := by
-  rw [adelicMeasure, cell, Measure.prod_prod, hν, mul_one, volume_pi_pi]
-  simp [Real.volume_Ico]
-
-private theorem cell_index_unique {m : ℕ} {x : Point m} {z w : Lattice m}
-    (hz : x ∈ cell z) (hw : x ∈ cell w) : z = w := by
+lemma cube_floor {m : ℕ} {z : Lattice m} {x : Fin m → ℝ} (h : x ∈ cube z) :
+    (fun i ↦ ⌊x i⌋) = z := by
   funext i
-  exact (Int.floor_eq_iff.mpr (hz.1 i (mem_univ i))).symm.trans
-    (Int.floor_eq_iff.mpr (hw.1 i (mem_univ i)))
+  exact Int.floor_eq_iff.mpr (h i (mem_univ i))
 
-private theorem lattice_mem_cell {m : ℕ} (z : Lattice m) : latticePoint z ∈ cell z := by
-  refine ⟨fun i _ ↦ ⟨le_rfl, lt_add_one _⟩, ?_⟩
-  intro i v
-  change (algebraMap ℤ FiniteAdeles (z i)) v ∈ _
-  rw [IsScalarTower.algebraMap_apply ℤ ℚ FiniteAdeles]
-  exact IsDedekindDomain.HeightOneSpectrum.coe_algebraMap_mem ℤ ℚ v (z i)
-
-private theorem exists_cell {m : ℕ} {x : Point m} (hx : x.2 ∈ finiteTube m) :
-    ∃ z : Lattice m, x ∈ cell z :=
-  ⟨fun i ↦ ⌊x.1 i⌋, fun _i _ ↦ ⟨Int.floor_le _, Int.lt_floor_add_one _⟩, hx⟩
-
-private theorem hit_finite {m : ℕ} (E : Set (Point m)) (B : ℝ) :
-    (hits (window E B)).Finite := by
-  let N : ℤ := ⌈B⌉
-  let box : Set ℤ := Icc (-N - 1) N
-  have hbox : box.Finite := Set.finite_Icc _ _
-  let : Fintype box := hbox.fintype
-  let vectors := Set.pi Set.univ (fun _ : Fin m ↦ box)
-  have hvectors : vectors.Finite := by
-    let embed (z : vectors) (i : Fin m) : box := ⟨z.val i, z.property i (mem_univ i)⟩
-    let : Finite vectors := Finite.of_injective embed (by
-      intro z w heq
-      exact Subtype.ext (funext fun i ↦ congrArg Subtype.val (congrFun heq i)))
-    exact Set.toFinite vectors
-  refine hvectors.subset ?_
-  rintro z ⟨x, hc, hx⟩ i hi
-  have hz := hc.1 i hi
-  have hB := abs_le.mp (hx.2 i)
-  have hN : B ≤ (N : ℝ) := Int.le_ceil B
-  have hlo : ((-N - 1 : ℤ) : ℝ) ≤ (z i : ℝ) := by
-    push_cast
-    linarith [hz.2, hB.1]
-  have hhi : (z i : ℝ) ≤ (N : ℝ) := hz.1.trans (hB.2.trans hN)
-  exact ⟨by exact_mod_cast hlo, by exact_mod_cast hhi⟩
-
-private theorem mem_cell_union {m : ℕ} {A : Set (Lattice m)} {x : Point m} :
-    x ∈ cellUnion A ↔ ∃ z ∈ A, x ∈ cell z := by
-  simp [cellUnion]
-
-private theorem cell_union_measure {m : ℕ} (ν : Measure (Fin m → FiniteAdeles)) [SFinite ν]
-    (hν : ν (finiteTube m) = 1) {A : Set (Lattice m)} (hA : A.Finite) :
+lemma union_measure {m : ℕ} (ν : Measure (Fin m → FiniteAdeles)) [SFinite ν]
+    (hν : ν (finiteTube m) = 1) (A : Set (Lattice m)) (hA : A.Finite) :
     adelicMeasure ν (cellUnion A) = (A.ncard : ℝ≥0∞) := by
   classical
-  calc
-    adelicMeasure ν (cellUnion A) =
-        adelicMeasure ν (⋃ z ∈ hA.toFinset, cell z) := by
-      simp only [cellUnion, hA.mem_toFinset]
-    _ = ∑ z ∈ hA.toFinset, adelicMeasure ν (cell z) := by
-      apply measure_biUnion_finset
-      · intro z _ w _ hzw
-        exact Set.disjoint_left.mpr fun _ hz hw ↦ hzw (cell_index_unique hz hw)
-      · exact fun z _ ↦ cell_measurable z
-    _ = (A.ncard : ℝ≥0∞) := by simp [cell_measure ν hν, Set.ncard_eq_toFinset_card A hA]
-
-private theorem counting_error {m : ℕ} (ν : Measure (Fin m → FiniteAdeles)) [SFinite ν]
-    (hν : ν (finiteTube m) = 1) (E : Set (Point m))
-    (hE : E ⊆ (Set.univ ×ˢ finiteTube m)) (B : ℝ) :
-    |((latticePoint ⁻¹' window E B).ncard : ℝ) - (adelicMeasure ν).real (window E B)| ≤
-      (adelicMeasure ν).real (boundary (window E B)) := by
-  let S := window E B
-  let A : Set (Lattice m) := latticePoint ⁻¹' S
-  let μ := adelicMeasure ν
-  have hH := hit_finite E B
-  have hAH : A ⊆ hits S := fun z hz ↦ ⟨latticePoint z, lattice_mem_cell z, hz⟩
-  have hA : A.Finite := hH.subset hAH
-  have hB : ({z ∈ hits S | ¬ cell z ⊆ S} : Set (Lattice m)).Finite :=
-    hH.subset fun _ hz ↦ hz.1
-  have hSH : S ⊆ cellUnion (hits S) := by
-    intro x hx
-    obtain ⟨z, hz⟩ := exists_cell (hE hx.1).2
-    exact mem_cell_union.mpr ⟨z, ⟨x, hz, hx⟩, hz⟩
-  have hμA : μ (cellUnion A) ≠ ∞ := by
-    rw [cell_union_measure ν hν hA]
+  have he : cellUnion A = (⋃ z ∈ A, cube z) ×ˢ finiteTube m := by
+    ext x
+    simp only [cellUnion, mem_iUnion, cell, mem_prod, cube]
+    aesop
+  rw [he, adelicMeasure, Measure.prod_prod, hν, mul_one]
+  have hset : (⋃ z ∈ A, cube z) = ⋃ z ∈ hA.toFinset, cube z := by
+    ext x
     simp
-  have hμS : μ S ≠ ∞ := measure_ne_top_of_subset hSH (by
-    rw [cell_union_measure ν hν hH]
-    simp)
-  have hμB : μ (boundary S) ≠ ∞ := by
-    rw [boundary, cell_union_measure ν hν hB]
-    simp
-  have hleft : cellUnion A \ S ⊆ boundary S := by
-    intro x hx
-    obtain ⟨z, hz, hxc⟩ := mem_cell_union.mp hx.1
-    exact mem_cell_union.mpr ⟨z, ⟨hAH hz, fun h ↦ hx.2 (h hxc)⟩, hxc⟩
-  have hright : S \ cellUnion A ⊆ boundary S := by
-    intro x hx
-    obtain ⟨z, hz, hxc⟩ := mem_cell_union.mp (hSH hx.1)
-    refine mem_cell_union.mpr ⟨z, ⟨hz, ?_⟩, hxc⟩
-    intro h
-    exact hx.2 (mem_cell_union.mpr ⟨z, h (lattice_mem_cell z), hxc⟩)
-  have hcount : μ.real (cellUnion A) = (A.ncard : ℝ) := by
-    change (adelicMeasure ν (cellUnion A)).toReal = (A.ncard : ℝ)
-    rw [cell_union_measure ν hν hA, ENNReal.toReal_natCast]
-  change |(A.ncard : ℝ) - μ.real S| ≤ μ.real (boundary S)
-  rw [← hcount, abs_sub_le_iff]
-  exact ⟨(le_measureReal_sdiff hμS).trans (measureReal_mono hleft hμB),
-    (le_measureReal_sdiff hμA).trans (measureReal_mono hright hμB)⟩
+  rw [hset, ncard_eq_toFinset_card A hA, measure_biUnion_finset]
+  · have hc (z : Lattice m) : volume (cube z) = 1 := by
+      rw [cube, Real.volume_pi_Ico]
+      simp
+    simp [hc]
+  · intro z hz w hw hzw
+    apply Set.disjoint_left.mpr
+    intro x hx hy
+    exact hzw ((cube_floor hx).symm.trans (cube_floor hy))
+  · intro z hz
+    exact measurableSet_pi countable_univ |>.mpr (Or.inl fun i hi ↦ measurableSet_Ico)
 
-end OMA.S_mo_314397
+lemma point_mem {m : ℕ} (z : Lattice m) : latticePoint z ∈ cell z := by
+  constructor
+  · intro i hi
+    exact ⟨le_rfl, by dsimp [latticePoint]; linarith⟩
+  · intro i v
+    change (algebraMap ℤ FiniteAdeles (z i)) v ∈ v.adicCompletionIntegers ℚ
+    rw [IsScalarTower.algebraMap_apply ℤ ℚ FiniteAdeles, IsDedekindDomain.FiniteAdeleRing.algebraMap_apply]
+    exact v.coe_algebraMap_mem ℤ ℚ (z i)
 
-open OMA.S_mo_314397
+lemma finite_hits {m : ℕ} (E : Set (Point m)) (B : ℝ) :
+    (hits (window E B)).Finite := by
+  apply (Set.Finite.pi (fun i : Fin m ↦ Set.finite_Icc (⌊-B⌋ : ℤ) ⌊B⌋)).subset
+  intro z hz
+  obtain ⟨x, hx, hw⟩ := hz
+  have hf : (fun i ↦ ⌊x.1 i⌋) = z := cube_floor hx.1
+  intro i hi
+  have hb := abs_le.mp (hw.2 i)
+  rw [← hf]
+  exact ⟨Int.floor_mono hb.1, Int.floor_mono hb.2⟩
+
+end OMA.P_mo_314397
+
+open OMA.P_mo_314397
 
 theorem OMA.solution : type_of% @OMA.S_mo_314397.main := by
-  intro m _ ν _ hν E _ hE h
-  rw [Asymptotics.isLittleO_iff] at h ⊢
-  intro ε hε
-  filter_upwards [h hε] with B hB
+  classical
+  intro m hm ν inst hν E hE hEt hsmall
+  apply Asymptotics.isLittleO_iff.mpr
+  intro c hc
+  filter_upwards [Asymptotics.isLittleO_iff.mp hsmall hc] with B hB
+  let S := window E B
+  let H := hits S
+  let D := {z ∈ H | ¬ cell z ⊆ S}
+  let F := H \ D
+  let L := latticePoint ⁻¹' S
+  have hH : H.Finite := finite_hits E B
+  have hDH : D ⊆ H := fun z hz ↦ hz.1
+  have hD : D.Finite := hH.subset hDH
+  have hF : F.Finite := hH.sdiff
+  have hFL : F ⊆ L := by
+    intro z hz
+    have hsub : cell z ⊆ S := by
+      by_contra hn
+      exact hz.2 ⟨hz.1, hn⟩
+    exact hsub (point_mem z)
+  have hLH : L ⊆ H := by
+    intro z hz
+    exact ⟨latticePoint z, point_mem z, hz⟩
+  have hFS : cellUnion F ⊆ S := by
+    intro x hx
+    obtain ⟨z, hz⟩ := mem_iUnion.mp hx
+    obtain ⟨hzF, hxz⟩ := mem_iUnion.mp hz
+    by_contra hn
+    exact hzF.2 ⟨hzF.1, fun hs ↦ hn (hs hxz)⟩
+  have hSH : S ⊆ cellUnion H := by
+    intro x hx
+    let z : Lattice m := fun i ↦ ⌊x.1 i⌋
+    have hxz : x ∈ cell z := by
+      refine ⟨?_, (hEt hx.1).2⟩
+      intro i hi
+      exact Int.floor_eq_iff.mp rfl
+    exact mem_iUnion.mpr ⟨z, mem_iUnion.mpr ⟨⟨x, hxz, hx⟩, hxz⟩⟩
+  have hvH := union_measure ν hν H hH
+  have hvD := union_measure ν hν D hD
+  have hvF := union_measure ν hν F hF
+  have hnt : adelicMeasure ν (cellUnion H) ≠ ⊤ := by simp [hvH]
+  have hnS : adelicMeasure ν S ≠ ⊤ :=
+    ne_top_of_le_ne_top hnt (measure_mono hSH)
+  have hvlo := measureReal_mono (μ := adelicMeasure ν) hFS hnS
+  have hvhi := measureReal_mono (μ := adelicMeasure ν) hSH hnt
+  rw [measureReal_def, hvF, ENNReal.toReal_natCast] at hvlo
+  rw [show (adelicMeasure ν).real (cellUnion H) = (H.ncard : ℝ) by
+    rw [measureReal_def, hvH, ENNReal.toReal_natCast]] at hvhi
+  have hcl : (F.ncard : ℝ) ≤ L.ncard := by
+    exact_mod_cast Set.ncard_le_ncard hFL (hH.subset hLH)
+  have hch : (L.ncard : ℝ) ≤ H.ncard := by
+    exact_mod_cast Set.ncard_le_ncard hLH hH
+  have hcard : (F.ncard : ℝ) + D.ncard = H.ncard := by
+    exact_mod_cast Set.ncard_sdiff_add_ncard_of_subset hDH hH
+  have hbd : (adelicMeasure ν).real (boundary S) = (D.ncard : ℝ) := by
+    change (adelicMeasure ν).real (cellUnion D) = _
+    rw [measureReal_def, hvD, ENNReal.toReal_natCast]
+  have herr : |(L.ncard : ℝ) - (adelicMeasure ν).real S| ≤ (D.ncard : ℝ) := by
+    apply abs_le.mpr
+    constructor <;> linarith
+  change ‖(L.ncard : ℝ) - (adelicMeasure ν).real S‖ ≤ c * ‖(adelicMeasure ν).real S‖
   rw [Real.norm_eq_abs]
-  exact (counting_error ν hν E hE B).trans
-    ((le_abs_self _).trans hB)
+  apply herr.trans
+  change ‖(adelicMeasure ν).real (boundary S)‖ ≤ c * ‖(adelicMeasure ν).real S‖ at hB
+  rw [hbd, Real.norm_eq_abs, abs_of_nonneg (Nat.cast_nonneg _)] at hB
+  exact hB

@@ -1,131 +1,111 @@
 import OMAStatements.S_mo_295582
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry TopologicalSpace
 open OMA.S_mo_295582
+open CategoryTheory Limits AlgebraicGeometry TopologicalSpace
+
+namespace OMA.P_mo_295582
 
 universe u
 
-noncomputable section
+variable {K : Type u} [Field K]
 
-private theorem chosenFirst (K : Type u) [Field K] (W : PositiveVariety K) :
-    ∃ (m : Ordinal.{u + 1}) (h : 0 < m) (e : Set.Iio m ≃ PositiveVariety K),
-      e ⟨0, h⟩ = W ∧
-      ∀ V : Variety K, (∃ i, (e i).1 = V) ↔ 0 < topologicalKrullDim V.X := by
-  classical
-  let r : PositiveVariety K → PositiveVariety K → Prop := WellOrderingRel
-  let : IsWellOrder (PositiveVariety K) r := WellOrderingRel.isWellOrder
-  let m := Ordinal.type r
-  have hm : 0 < m := lt_of_le_of_lt zero_le (Ordinal.typein_lt_type r W)
-  let i : Set.Iio m := ⟨0, hm⟩
-  let e : Set.Iio m ≃ PositiveVariety K := (Ordinal.enum r).toEquiv
-  let listed := e.trans (Equiv.swap (e i) W)
-  refine ⟨m, hm, listed, Equiv.swap_apply_left _ _, fun V => ⟨?_, ?_⟩⟩
-  · rintro ⟨j, rfl⟩
-    exact (listed j).2
-  · intro hV
-    obtain ⟨j, hj⟩ := listed.surjective ⟨V, hV⟩
-    exact ⟨j, congrArg Subtype.val hj⟩
-
-variable {K F : Type u} [Field K] [Field F] [Algebra K F]
-
-private theorem map_constants (V : Variety K) :
+lemma constants_spec (V : Variety K) :
     Spec.map (functionConstants V) = genericMorphism V ≫ V.π :=
-  (Spec.map_surjective _).choose_spec
+  (Spec.map_surjective (genericMorphism V ≫ V.π)).choose_spec
 
-omit [Algebra K F] in
-private theorem point_of_stalk (V : Variety K) (x : V.X)
-    (e : V.X.presheaf.stalk x ⟶ CommRingCat.of F) [IsLocalHom e.hom] :
-    (Spec.map e ≫ V.X.fromSpecStalk x)
-      (IsLocalRing.closedPoint (CommRingCat.of F)) = x := by
-  calc
-    _ = V.X.fromSpecStalk x (Spec.map e (IsLocalRing.closedPoint (CommRingCat.of F))) :=
-      Scheme.Hom.comp_apply _ _ _
-    _ = V.X.fromSpecStalk x (IsLocalRing.closedPoint (V.X.presheaf.stalk x)) :=
-      congrArg (V.X.fromSpecStalk x) Spec_closedPoint
-    _ = x := Scheme.fromSpecStalk_closedPoint
+lemma point_over {F : Type u} [Field F] [Algebra K F] (V : Variety K)
+    (e : V.X.functionField ⟶ CommRingCat.of F) :
+    (Spec.map e ≫ genericMorphism V) ≫ V.π = Spec.map (functionConstants V ≫ e) := by
+  rw [Spec.map_comp, constants_spec, Category.assoc]
 
-private theorem atGeneric (V : Variety K)
-    (p : Spec (CommRingCat.of F) ⟶ V.X) :
-    (p ≫ V.π = Spec.map (CommRingCat.ofHom (algebraMap K F)) ∧
-        p (IsLocalRing.closedPoint (CommRingCat.of F)) = genericPoint V.X) ↔
-      ∃ e : V.X.functionField ⟶ CommRingCat.of F,
-        functionConstants V ≫ e = CommRingCat.ofHom (algebraMap K F) ∧
-        p = Spec.map e ≫ genericMorphism V := by
-  constructor
-  · obtain ⟨⟨x, e, he⟩, rfl⟩ :=
-      (SpecToEquivOfLocalRing V.X (CommRingCat.of F)).symm.surjective p
-    change (_ ∧ (Spec.map e ≫ V.X.fromSpecStalk x)
-      (IsLocalRing.closedPoint (CommRingCat.of F)) = _) → _
-    let : IsLocalHom e.hom := he
-    rintro ⟨hover, hpoint⟩
-    rw [point_of_stalk V x e] at hpoint
-    subst x
-    refine ⟨e, Spec.map_injective ?_, rfl⟩
-    rwa [Spec.map_comp, map_constants, ← Category.assoc]
-  · rintro ⟨e, he, rfl⟩
-    refine ⟨?_, point_of_stalk V (genericPoint V.X) e⟩
-    rw [Category.assoc, ← map_constants, ← Spec.map_comp, he]
+lemma affine_line_integral (V : Variety K) :
+    GeometricallyIntegral
+      ((𝔸(PUnit.{u + 1}; V.X) ↘ V.X) ≫ V.π) := by
+  refine ⟨?_⟩
+  intro L _ y Z fst snd hs
+  let B := pullback V.π y
+  have : IsIntegral B :=
+    GeometricallyIntegral.geometrically_isIntegral y _ _ (IsPullback.of_hasPullback V.π y)
+  let f : B ⟶ V.X := pullback.fst V.π y
+  have h := (AffineSpace.isPullback_map (n := PUnit.{u + 1}) f).paste_vert
+    (IsPullback.of_hasPullback V.π y)
+  exact IsIntegral.of_isIso (h.isoPullback.hom ≫ hs.isoPullback.inv)
 
-private theorem positive_of_nontrivial (X : Scheme.{u}) [IsIntegral X] [Nontrivial X] :
-    0 < topologicalKrullDim X := by
-  obtain ⟨x, hx⟩ := exists_ne (genericPoint X)
-  let : PartialOrder X := specializationOrder X
-  let e := (irreducibleSetEquivPoints (α := X)).symm
-  have hle : x ≤ genericPoint X := genericPoint_specializes x
-  have hlt : x < genericPoint X := lt_of_le_of_ne hle hx
-  exact Order.krullDim_pos_iff.mpr ⟨e x, e (genericPoint X), e.strictMono hlt⟩
+lemma affine_line_pos (X : Scheme.{u}) [IsIntegral X] :
+    0 < topologicalKrullDim 𝔸(PUnit.{u + 1}; X) := by
+  obtain ⟨R, f, hf, x, _⟩ := X.exists_Spec_apply_eq (genericPoint X)
+  letI : IsOpenImmersion f := hf
+  letI : Nonempty (Spec R) := ⟨x⟩
+  letI : IsDomain R := (affine_isIntegral_iff R).mp (isIntegral_of_isOpenImmersion f)
+  let n := PUnit.{u + 1}
+  let g := AffineSpace.map n f
+  haveI : IsOpenImmersion g :=
+    MorphismProperty.of_isPullback (AffineSpace.isPullback_map (n := n) f).flip hf
+  let e := AffineSpace.SpecIso n R
+  have hle := (e.inv ≫ g).isOpenEmbedding.isInducing.topologicalKrullDim_le
+  refine lt_of_lt_of_le ?_ hle
+  change 0 < topologicalKrullDim (PrimeSpectrum (MvPolynomial n R))
+  rw [PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim]
+  by_contra! h
+  letI : Ring.KrullDimLE 0 (MvPolynomial n R) := by
+    rw [Ring.KrullDimLE, Order.krullDimLE_iff, ← ringKrullDim, Nat.cast_zero]
+    exact h
+  have hfield : IsField (MvPolynomial n R) := Ring.KrullDimLE.isField_of_isDomain
+  obtain ⟨b, hb⟩ := hfield.mul_inv_cancel (MvPolynomial.X_ne_zero PUnit.unit)
+  have he := congrArg (MvPolynomial.eval (fun _ : n => (0 : R))) hb
+  simp at he
 
-private abbrev lineProjection (V : Variety K) :
-    AffineSpace (PUnit.{u + 1}) V.X ⟶ V.X :=
-  AffineSpace (PUnit.{u + 1}) V.X ↘ V.X
+end OMA.P_mo_295582
 
-private def affineLine (V : Variety K) : Variety K where
-  X := AffineSpace (PUnit.{u + 1}) V.X
-  π := lineProjection V ≫ V.π
-  geometricallyIntegral := by
-    constructor
-    intro L _ y Z fst snd h
-    let Y := pullback V.π y
-    have : IsIntegral Y :=
-      GeometricallyIntegral.geometrically_isIntegral y _ _ (IsPullback.of_hasPullback V.π y)
-    let hline := AffineSpace.isPullback_map (n := PUnit.{u + 1}) (pullback.fst V.π y)
-    let hcomp := hline.paste_vert (IsPullback.of_hasPullback V.π y)
-    exact IsIntegral.of_isIso (h.isoIsPullback _ _ hcomp).inv
-  locallyOfFiniteType := inferInstance
-  quasiCompact := inferInstance
-  separated := inferInstance
-
-private theorem positive_affineLine (V : Variety K) [Subsingleton V.X] :
-    0 < topologicalKrullDim (affineLine V).X := by
-  let R := CommRingCat.of (MvPolynomial (PUnit.{u + 1}) Γ(V.X, ⊤))
-  let e : (affineLine V).X ≅ Spec R := AffineSpace.isoOfIsAffine _ _
-  have h : ¬ Subsingleton (affineLine V).X := by
-    intro hs
-    have : Subsingleton (Spec R) := e.hom.homeomorph.subsingleton_congr.mp hs
-    have hf : IsField R := PrimeSpectrum.t1Space_iff_isField.mp
-      (inferInstance : T1Space (Spec R))
-    let : Field R := hf.toField
-    have hu : IsUnit (MvPolynomial.X PUnit.unit : R) :=
-      isUnit_iff_ne_zero.mpr (MvPolynomial.X_ne_zero _)
-    have hzero := hu.map (MvPolynomial.eval (R := Γ(V.X, ⊤)) (fun _ : PUnit.{u + 1} => 0))
-    simp at hzero
-  let : Nontrivial (affineLine V).X := not_subsingleton_iff_nontrivial.mp h
-  exact positive_of_nontrivial _
+open OMA.P_mo_295582
 
 theorem OMA.solution : type_of% @OMA.S_mo_295582.main := by
-  refine ⟨chosenFirst, fun _ _ _ _ _ V p => atGeneric V p, ?_⟩
-  intro K F _ _ _ m listed embeddings V
-  have pointOn (W : PositiveVariety K) : Nonempty (RationalPoint W.1 F) := by
-    have h := embeddings (listed.symm W)
-    rw [listed.apply_symm_apply] at h
-    obtain ⟨e, he⟩ := h
-    refine ⟨⟨Spec.map e ≫ genericMorphism W.1, ?_⟩⟩
-    rw [Category.assoc, ← map_constants, ← Spec.map_comp, he]
-  by_cases h : 0 < topologicalKrullDim V.X
-  · exact pointOn ⟨V, h⟩
-  · have : Subsingleton V.X :=
-      (subsingleton_or_nontrivial V.X).resolve_right (fun _ => h (positive_of_nontrivial _))
-    obtain ⟨p, hp⟩ := (pointOn ⟨affineLine V, positive_affineLine V⟩).some
-    exact ⟨⟨p ≫ lineProjection V, (Category.assoc p (lineProjection V) V.π).trans hp⟩⟩
-
-end
+  classical
+  refine ⟨?_, ?_, ?_⟩
+  · intro K _ W
+    obtain ⟨r, hr, _⟩ := Cardinal.exists_ord_eq (PositiveVariety K)
+    letI := hr
+    let m := Ordinal.type r
+    let E : Set.Iio m ≃ PositiveVariety K := (Ordinal.enum r).toEquiv
+    have hm : 0 < m := lt_of_le_of_ne zero_le fun hz => by
+      have hh : (E.symm W).val < m := (E.symm W).property
+      exact (not_lt_of_ge (le_trans (le_of_eq hz.symm) zero_le)) hh
+    let e := E.trans (Equiv.swap (E ⟨0, hm⟩) W)
+    refine ⟨m, hm, e, Equiv.swap_apply_left _ _, fun V => ⟨?_, ?_⟩⟩
+    · rintro ⟨i, rfl⟩
+      exact (e i).property
+    · intro hv
+      exact ⟨e.symm ⟨V, hv⟩, congrArg Subtype.val (e.apply_symm_apply ⟨V, hv⟩)⟩
+  · intro K F _ _ _ V p
+    constructor
+    · rintro ⟨hp, hx⟩
+      have liftAt (x : V.X) (h : p (IsLocalRing.closedPoint (CommRingCat.of F)) = x) :
+          ∃ e : V.X.presheaf.stalk x ⟶ CommRingCat.of F,
+            Spec.map e ≫ V.X.fromSpecStalk x = p := by
+        subst x
+        exact ⟨_, Scheme.Spec_stalkClosedPointTo_fromSpecStalk p⟩
+      obtain ⟨e, he⟩ := liftAt _ hx
+      change Spec.map e ≫ genericMorphism V = p at he
+      refine ⟨e, Spec.map_injective ?_, he.symm⟩
+      rw [← point_over V e, he, hp]
+    · rintro ⟨e, he, rfl⟩
+      refine ⟨(point_over V e).trans (congrArg Spec.map he), ?_⟩
+      change V.X.fromSpecStalk (genericPoint V.X)
+        (Spec.map e (IsLocalRing.closedPoint (CommRingCat.of F))) = genericPoint V.X
+      rw [Spec_closedPoint]
+      exact Scheme.fromSpecStalk_closedPoint
+  · intro K F _ _ _ m listed h V
+    let A : Variety K :=
+      { X := 𝔸(PUnit; V.X)
+        π := (𝔸(PUnit; V.X) ↘ V.X) ≫ V.π
+        geometricallyIntegral := affine_line_integral V
+        locallyOfFiniteType := inferInstance
+        quasiCompact := inferInstance
+        separated := inferInstance }
+    obtain ⟨i, hi⟩ := listed.surjective ⟨A, affine_line_pos V.X⟩
+    have hh := h i
+    rw [hi] at hh
+    obtain ⟨e, he⟩ := hh
+    refine ⟨⟨(Spec.map e ≫ genericMorphism A) ≫ (𝔸(PUnit; V.X) ↘ V.X), ?_⟩⟩
+    rw [Category.assoc]
+    exact (point_over A e).trans (congrArg Spec.map he)

@@ -1,90 +1,78 @@
 import OMAStatements.S_mo_280136
-import Mathlib.Tactic
+import Mathlib
 
-/-- Each part is a direct computation from linearity of the given maps and the stated identities. -/
+-- Problem: mo-280136
+-- Upstream: https://mathoverflow.net/questions/280136
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
 theorem OMA.solution : type_of% @OMA.S_mo_280136.main := by
   refine ⟨?_, ⟨?_, ?_⟩, ?_, ?_, ?_⟩
-  · intro k M Y _ _ _ _ _ dM dY hM hY
+  · intro k M Y _ _ _ _ _ dM dY hm hy
     dsimp only
     refine ⟨?_, ?_, ?_⟩
-    · intro σ f m
-      simp only [map_sub, map_zsmul, hY, hM, map_zero, smul_zero, sub_zero, neg_smul]
-      abel
-    · intro f
-      simp [sub_eq_zero]
-    · intro f g h
-      simp [neg_smul, sub_neg_eq_add]
-  · intro X A M T _ _ _ _ dX εX dA εA dM actR actL ten hε hdd hdε hMM hdact hεact hdL
+    · intro s f m
+      simp [map_zsmul, hm, hy]
+    · simp [sub_eq_zero]
+    · simp [sub_neg_eq_add]
+  · intro X A M T _ _ _ _ dx ex da ea dm r l t he hx hd hm hr her hl
     dsimp only
-    refine ⟨?_, ?_⟩
+    constructor
     · intro x m
-      simp [hdd, hdε, hε, hMM]
+      simp [hx, hd, he, hm]
     · intro x a m
-      simp only [hdact, hεact, hdL, map_add, AddMonoidHom.add_apply]
+      simp only [hr, her, hl, map_add, AddMonoidHom.add_apply]
       abel
-  · intro I J A _ B _ X _ M _ Y _ dX εX dM dY actX actML actMR actY
-    dsimp only
+  · intro I J A _ B _ X _ M _ Y _ dx ex dm dy ax ml mr ay bal adj cur unc
+    refine ⟨?_, ?_, fun _ => rfl, fun _ => rfl⟩
+    · intro f h
+      refine ⟨h.1, h.2.1, ?_⟩
+      intro a b x m
+      exact eq_sub_iff_add_eq.mpr (h.2.2 a b x m).symm
+    · intro g h
+      refine ⟨h.1, h.2.1, ?_⟩
+      intro a b x m
+      exact (eq_sub_iff_add_eq.mp (h.2.2 a b x m)).symm
+  · intro I J i A _ B _ M _ Y _ ident comp da ea dm dy ml mr ay hi hu hc hr hd he hm bal mor ev extend
     refine ⟨?_, ?_, ?_, ?_⟩
-    · rintro Φ ⟨h1, h2, h3⟩
+    · intro f h
+      refine ⟨fun b c m t => h.2.1 i b c (ident i) m t, ?_⟩
+      intro b m
+      simpa [ev, hd, he] using h.2.2 i b (ident i) m
+    · intro g h
       refine ⟨?_, ?_, ?_⟩
-      · intro a a' b x α m
-        simpa using h1 a a' b x α m
-      · intro a b b' x m β
-        simpa using h2 a b b' x m β
-      · intro a b x m
-        simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk]
-        rw [h3]
-        abel
-    · rintro Ψ ⟨h1, h2, h3⟩
-      refine ⟨?_, ?_, ?_⟩
-      · intro a a' b x α m
-        simpa using h1 a a' b x α m
-      · intro a b b' x m β
-        simpa using h2 a b b' x m β
-      · intro a b x m
-        simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk]
-        rw [h3]
-        abel
-    · intro Φ
-      rfl
-    · intro Ψ
-      rfl
-  · intro I J a₀ A _ B _ M _ Y _ idA compA dA εA dM dY actML actMR actY hid hML hcomp hMR hdA hεA hdM
-    dsimp only
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · rintro Φ ⟨h1, h2, h3⟩
-      refine ⟨fun b b' m β => h2 a₀ b b' (idA a₀) m β, fun b m => ?_⟩
-      rw [h3, hdA, hεA]
-      simp
-    · rintro g ⟨g1, g2⟩
-      refine ⟨?_, ?_, ?_⟩
-      · intro a a' b α γ m
-        simp [hcomp]
-      · intro a b b' α m β
-        simp [hMR, g1]
-      · intro a b α m
-        simp [g2, hdM]
-    · rintro Φ ⟨h1, -, -⟩
+      · intro a c b u v m
+        exact congrArg (g b) (hc a c b u v m)
+      · intro a b c u m t
+        exact (congrArg (g c) (hr a b c u m t)).trans (h.1 b c (ml u m) t)
+      · intro a b u m
+        change dy b (g b (ml u m)) = g b _ + g b _
+        rw [h.2, hm, map_add]
+    · intro f h
       funext a b
-      ext α m
-      simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, AddMonoidHom.coe_comp, Function.comp_apply]
-      rw [← h1, hid]
+      apply AddMonoidHom.ext
+      intro u
+      apply AddMonoidHom.ext
+      intro m
+      simpa [extend, ev, hi] using (h.1 a i b (ident i) u m).symm
     · intro g
       funext b
-      ext m
-      simp [hML]
-  · intro k M Y Z _ _ _ _ _ _ _ dM dY dZ p hp
+      apply AddMonoidHom.ext
+      intro m
+      exact congrArg (g b) (hu b m)
+  · intro k M Y Z _ _ _ _ _ _ _ dm dy dz p hp
     dsimp only
-    intro σ f m
-    simp [hp, map_sub, map_zsmul]
-  · intro E F _ _ dE dF P hE hF hP hsurj hacyc
-    refine ⟨?_, ?_⟩
+    intro s f m
+    simp [hp, map_zsmul]
+  · intro E F _ _ de df p he _ hp sur ac
+    constructor
     · intro z hz
-      obtain ⟨e0, rfl⟩ := hsurj z
-      obtain ⟨e', he'1, he'2⟩ := hacyc (dE e0) (hE e0) (by rw [← hP]; exact hz)
-      exact ⟨e0 - e', by rw [map_sub, he'2, sub_self], by rw [map_sub, he'1, sub_zero]⟩
-    · rintro e he ⟨w, hw⟩
-      obtain ⟨e1, rfl⟩ := hsurj w
-      obtain ⟨e', he'1, he'2⟩ := hacyc (e - dE e1) (by rw [map_sub, he, hE, sub_zero])
-        (by rw [map_sub, hw, hP, sub_self])
-      exact ⟨e' + e1, by rw [map_add, he'2, sub_add_cancel]⟩
+      obtain ⟨x, hx⟩ := sur z
+      obtain ⟨y, hy, hdy⟩ := ac (de x) (he x) (by rw [← hp, hx, hz])
+      exact ⟨x - y, by rw [map_sub, hdy, sub_self], by rw [map_sub, hx, hy, sub_zero]⟩
+    · rintro e he' ⟨w, hw⟩
+      obtain ⟨x, hx⟩ := sur w
+      obtain ⟨y, _, hy⟩ := ac (e - de x) (by rw [map_sub, he', he, sub_self])
+        (by rw [map_sub, ← hp, hx, hw, sub_self])
+      exact ⟨y + x, by rw [map_add, hy, sub_add_cancel]⟩

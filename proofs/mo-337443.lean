@@ -1,104 +1,96 @@
 import OMAStatements.S_mo_337443
+import Mathlib
 
-open OMA.S_mo_337443
+-- Credit: @pankajarm
+-- Counterexample: A = ℚ[ε], n = 1, m = 0, f(g) = (fst g₀) + (fst g₁) ε is a surjective
+-- ring hom whose kernel contains no coordinate of A[[X]] over A.
 
-namespace OMA.P_mo_337443
+open DualNumber
 
-abbrev A := DualNumber (ZMod 2)
+abbrev AA := DualNumber ℚ
 
-instance : Finite A := inferInstanceAs (Finite (ZMod 2 × ZMod 2))
+instance instFinAA : Module.Finite ℚ AA := inferInstanceAs (Module.Finite ℚ (ℚ × ℚ))
 
-instance : IsNoetherianRing A := isNoetherian_of_finite A A
+instance instArtAA : IsArtinianRing AA := IsArtinianRing.of_finite ℚ AA
 
-lemma maxSq : (IsLocalRing.maximalIdeal A) ^ 2 = ⊥ := by
-  rw [DualNumber.maximalIdeal_eq_span_singleton_eps, Ideal.span_singleton_pow, pow_two,
-    DualNumber.eps_mul_eps]
-  exact Ideal.span_singleton_eq_bot.mpr rfl
+noncomputable abbrev s1 : Fin 1 →₀ ℕ := Finsupp.single 0 1
 
-lemma powBot (n : ℕ) (hn : 2 ≤ n) : (IsLocalRing.maximalIdeal A) ^ n = ⊥ := by
-  have h := Ideal.pow_le_pow_right (I := IsLocalRing.maximalIdeal A) hn
-  rw [maxSq] at h
-  exact le_bot_iff.mp h
+lemma coeff_s1_mul (g h : MvPowerSeries (Fin 1) AA) : MvPowerSeries.coeff s1 (g * h) =
+    MvPowerSeries.coeff 0 g * MvPowerSeries.coeff s1 h +
+      MvPowerSeries.coeff s1 g * MvPowerSeries.coeff 0 h := by
+  rw [MvPowerSeries.coeff_mul, Finsupp.antidiagonal_single]
+  simp [Finset.Nat.antidiagonal_succ]
 
-instance : IsAdicComplete (IsLocalRing.maximalIdeal A) A where
-  haus' x hx := by
-    have h := hx 2
-    rw [maxSq, Submodule.bot_smul, SModEq.bot] at h
-    exact h
-  prec' f hf := by
-    refine ⟨f 2, fun n => ?_⟩
-    rcases le_total n 2 with h | h
-    · exact hf h
-    · have h2 := hf h
-      rw [maxSq, Submodule.bot_smul, SModEq.bot] at h2
-      rw [h2]
-      exact SModEq.refl _
+/-- Truncation modulo `X^2` after killing `ε` in the coefficients, then sending `X` to `ε`. -/
+noncomputable def f0 : MvPowerSeries (Fin 1) AA →+* AA where
+  toFun g := TrivSqZeroExt.inl (MvPowerSeries.coeff 0 g).fst +
+    TrivSqZeroExt.inr (MvPowerSeries.coeff s1 g).fst
+  map_one' := by
+    ext <;> simp [MvPowerSeries.coeff_one]
+  map_zero' := by ext <;> simp
+  map_add' g h := by ext <;> simp
+  map_mul' g h := by
+    ext
+    · simp [MvPowerSeries.coeff_zero_eq_constantCoeff]
+    · simp [coeff_s1_mul, MvPowerSeries.coeff_zero_eq_constantCoeff]
 
-end OMA.P_mo_337443
+lemma f0_C (c : AA) : f0 (MvPowerSeries.C c) = TrivSqZeroExt.inl c.fst := by
+  ext <;> simp [f0, MvPowerSeries.coeff_C]
 
-open OMA.P_mo_337443 in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_337443.main) := by
+lemma f0_X : f0 (MvPowerSeries.X 0) = TrivSqZeroExt.inr 1 := by
+  ext <;> simp [f0, MvPowerSeries.coeff_X]
+
+lemma f0_surj : Function.Surjective f0 := by
+  intro a
+  refine ⟨MvPowerSeries.C (TrivSqZeroExt.inl a.fst) +
+    MvPowerSeries.C (TrivSqZeroExt.inl a.snd) * MvPowerSeries.X 0, ?_⟩
+  rw [map_add, map_mul, f0_C, f0_C, f0_X]
+  ext <;> simp
+
+theorem disproof_aux : ¬ (∀ (A : Type) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
+      [IsAdicComplete (IsLocalRing.maximalIdeal A) A] (n m : ℕ)
+      (f : MvPowerSeries (Fin n) A →+* MvPowerSeries (Fin m) A),
+      Function.Surjective f →
+      ∃ e : MvPowerSeries (Fin n) A ≃ₐ[A] MvPowerSeries (Fin n) A,
+        ∀ i : Fin n, f (e (MvPowerSeries.X i)) =
+          if h : i.val < m then MvPowerSeries.X ⟨i.val, h⟩ else 0) := by
   intro H
-  let g0 : A →+* A := (TrivSqZeroExt.inlAlgHom (ZMod 2) (ZMod 2) (ZMod 2)).toRingHom.comp
-    (TrivSqZeroExt.fstHom (ZMod 2) (ZMod 2) (ZMod 2)).toRingHom
-  have hg0 : ∀ a : A, g0 a = TrivSqZeroExt.inl a.fst := fun a => rfl
-  have ha : MvPowerSeries.HasSubst
-      (fun _ : Fin 1 => (MvPowerSeries.C (DualNumber.eps : A) : MvPowerSeries (Fin 0) A)) :=
-    ⟨fun _ => by
-      rw [MvPowerSeries.constantCoeff_C]
-      exact ⟨2, by rw [pow_two, DualNumber.eps_mul_eps]⟩, fun _ => Set.toFinite _⟩
-  let F : MvPowerSeries (Fin 1) A →+* MvPowerSeries (Fin 0) A :=
-    (MvPowerSeries.substAlgHom (R := A) ha).toRingHom.comp (MvPowerSeries.map g0)
-  have hFC : ∀ a : A, F (MvPowerSeries.C a) = MvPowerSeries.C (g0 a) := by
-    intro a
-    have h1 := (MvPowerSeries.substAlgHom (R := A) ha).commutes (g0 a)
-    rw [MvPowerSeries.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply] at h1
-    simp only [F, RingHom.comp_apply, MvPowerSeries.map_C, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe]
-    exact h1
-  have hFX : F (MvPowerSeries.X 0) = MvPowerSeries.C (DualNumber.eps : A) := by
-    simp only [F, RingHom.comp_apply, MvPowerSeries.map_X, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe]
-    exact MvPowerSeries.substAlgHom_X ha 0
-  have hsurj : Function.Surjective F := by
-    intro y
-    refine ⟨MvPowerSeries.C (TrivSqZeroExt.inl (MvPowerSeries.constantCoeff y).fst) +
-      MvPowerSeries.C (TrivSqZeroExt.inl (MvPowerSeries.constantCoeff y).snd) *
-        MvPowerSeries.X 0, ?_⟩
-    rw [map_add, map_mul, hFC, hFC, hFX, ← map_mul, ← map_add]
-    apply MvPowerSeries.ext
-    intro m
-    have hm : m = 0 := Subsingleton.elim _ _
-    subst hm
-    rw [MvPowerSeries.coeff_zero_C, MvPowerSeries.coeff_zero_eq_constantCoeff_apply, hg0, hg0]
-    refine TrivSqZeroExt.ext ?_ ?_ <;> simp
-  obtain ⟨e, he⟩ := H A 1 0 F hsurj
-  have h0 : F (e (MvPowerSeries.X 0)) = 0 := by simpa using he 0
-  have heC : ∀ a : A, e (MvPowerSeries.C a) = MvPowerSeries.C a := by
-    intro a
-    have h1 := e.commutes a
-    rw [MvPowerSeries.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply] at h1
-    exact h1
-  have key : ∀ h : MvPowerSeries (Fin 1) A,
-      F (e h) = MvPowerSeries.C (g0 (MvPowerSeries.constantCoeff h)) := by
-    intro h
-    obtain ⟨q, hq⟩ : MvPowerSeries.X 0 ∣ h - MvPowerSeries.C (MvPowerSeries.constantCoeff h) := by
-      rw [MvPowerSeries.X_dvd_iff]
-      intro m hm
-      have hm0 : m = 0 := by
-        apply Finsupp.ext
-        intro i
-        fin_cases i
-        simpa using hm
-      subst hm0
-      simp [MvPowerSeries.coeff_zero_eq_constantCoeff_apply]
-    have hh : h = MvPowerSeries.C (MvPowerSeries.constantCoeff h) + MvPowerSeries.X 0 * q := by
-      rw [← hq]; ring
-    rw [hh, map_add, map_add, map_mul, map_mul, heC, hFC, h0, zero_mul, add_zero]
-    congr 2
-    simp
-  obtain ⟨h, hh⟩ := (hsurj.comp e.surjective) (MvPowerSeries.C (DualNumber.eps : A))
-  simp only [Function.comp_apply] at hh
-  rw [key] at hh
-  have h2 := congrArg (fun p => (MvPowerSeries.constantCoeff p).snd) hh
-  simp [hg0] at h2
+  let F : MvPowerSeries (Fin 1) AA →+* MvPowerSeries (Fin 0) AA :=
+    (MvPowerSeries.C (σ := Fin 0)).comp f0
+  have hF : Function.Surjective F := by
+    intro p
+    obtain ⟨g, hg⟩ := f0_surj (MvPowerSeries.constantCoeff p)
+    refine ⟨g, MvPowerSeries.ext fun d => ?_⟩
+    have hd : d = 0 := Subsingleton.elim _ _
+    subst hd
+    simp [F, hg, MvPowerSeries.coeff_zero_eq_constantCoeff]
+  obtain ⟨e, he⟩ := H AA 1 0 F hF
+  have h0 : f0 (e (MvPowerSeries.X 0)) = 0 := by
+    have := congrArg MvPowerSeries.constantCoeff (he 0)
+    simpa [F] using this
+  set h := e.symm (MvPowerSeries.X 0) with hh
+  have hX : MvPowerSeries.X 0 = e h := by simp [hh]
+  clear_value h
+  set c := MvPowerSeries.constantCoeff h with hc
+  have hdvd : MvPowerSeries.X 0 ∣ h - MvPowerSeries.C c := by
+    rw [MvPowerSeries.X_dvd_iff]
+    intro m hm
+    have : m = 0 := by
+      refine Finsupp.ext fun i => ?_
+      fin_cases i
+      simpa using hm
+    subst this
+    simp [MvPowerSeries.coeff_zero_eq_constantCoeff, hc]
+  obtain ⟨q, hq⟩ := hdvd
+  have h2 : h = MvPowerSeries.C c + MvPowerSeries.X 0 * q := by
+    rw [← hq]; ring
+  have key : f0 (MvPowerSeries.X 0) = TrivSqZeroExt.inl c.fst := by
+    rw [hX, h2, map_add, map_mul, map_add, map_mul, h0, zero_mul, add_zero]
+    have : e (MvPowerSeries.C c) =
+        MvPowerSeries.C c := e.commutes _
+    rw [this, f0_C]
+  rw [f0_X] at key
+  have := congrArg TrivSqZeroExt.snd key
+  simp at this
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_337443.main) := disproof_aux

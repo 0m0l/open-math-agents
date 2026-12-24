@@ -1,0 +1,19 @@
+{
+  "id": "computational-basis-optimality-for-nonlocal-stabilizer-renyi-p-0006",
+  "title": "Computational-basis optimality for nonlocal stabilizer Rényi entropy",
+  "statement": "Let $n_A,n_B\\ge 1$, $N=n_A+n_B$, and let $\\Psi$ be a unit vector on the corresponding bipartite qubit registers. Write its positive Schmidt coefficients as $\\mu_0\\ge\\cdots\\ge\\mu_{r-1}>0$ and define $\\Psi_{\\mathrm{CB}}=\\sum_{x=0}^{r-1}\\mu_x |x\\rangle_A|x\\rangle_B$ using binary computational-basis labels on both sides. For any unit vector $\\phi$ of $N$ qubits set $S_2(\\phi)=-\\log_2(2^{-N}\\sum_{P\\in\\{I,X,Y,Z\\}^{\\otimes N}}\\langle\\phi|P|\\phi\\rangle^4)$, using the unsigned Hermitian Pauli strings. Prove or refute that $S_2((U_A\\otimes U_B)\\Psi)\\ge S_2(\\Psi_{\\mathrm{CB}})$ for every local unitary pair $(U_A,U_B)$ and every such $\\Psi$.",
+  "why_open": "This is Conjecture 1 of Sierant and Open Quantum Problems E27. Special Schmidt spectra and low ranks are covered in the cited work and subsequent manuscripts; general spectra and unrestricted local unitaries at Rényi index 2 remain open. The repository result is a bound on the optimality gap, not a proof that it vanishes.",
+  "references": [
+    "https://openquantumproblems.com/p/E27",
+    "https://arxiv.org/abs/2609.13106",
+    "https://github.com/vexpaer/justsomepaper/tree/main/papers/e27-nonlocal-magic-constant"
+  ],
+  "fields": [
+    "Quantum Theory",
+    "Information & Communication"
+  ],
+  "authors": [
+    "Sierant"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

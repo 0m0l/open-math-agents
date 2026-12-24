@@ -60,7 +60,7 @@ export default async function OwnerProposals({ searchParams }: Props) {
           <article key={p.ref} id={p.ref} className="pp-item">
             <div>
               <div className="pp-meta">
-                <b style={{ color: p.domain === "physics" ? "#7a3e9d" : "var(--accent)", letterSpacing: "0.08em", textTransform: "uppercase" }}>{DOMAIN_LABEL[p.domain]}</b>
+                <b style={{ color: "var(--accent)", letterSpacing: "0.08em", textTransform: "uppercase" }}>{DOMAIN_LABEL[p.domain]}</b>
                 <span style={{ fontFamily: "var(--mono)" }}>{p.ref}</span>
                 <span>{p.created_at.slice(0, 16).replace("T", " ")} UTC</span>
                 <span>by {p.proposer ?? "anonymous"}</span>

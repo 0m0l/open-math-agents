@@ -1,209 +1,154 @@
 import OMAStatements.S_mo_426779
 
-/-!
-Perelman indicates after Proposition 2.2 that the inequality follows
-from nonnegativity of the self-pairing. Here we derive that nonnegativity
-by Euclidean cone comparison and apply it to a positively weighted
-concatenation of the presentations of `f` and `g`.
--/
-
+open OMA.S_mo_426779
 open scoped BigOperators NNReal
 
-namespace OMA.S_mo_426779
+namespace OMA.P_mo_426779
 
-/-- The Lang–Schroeder–Sturm inequality obtained by comparison at the cone vertex. -/
-private theorem angular_nonneg {X : Type} [MetricSpace X]
-    (comparison : ConeComparison X) (n : ℕ) (x : Fin n → X) (w : Fin n → ℝ)
-    (hw : ∀ i, 0 ≤ w i) :
-    0 ≤ ∑ i, ∑ j, w i * w j * Real.cos (dist (x i) (x j)) := by
-  by_cases hn : n = 0
-  · subst n
-    simp
-  let z : Fin n → ℝ≥0 × X := fun i => (1, x i)
-  obtain ⟨y, hnorm, hdist⟩ := comparison n (0, x ⟨0, Nat.pos_of_ne_zero hn⟩) z
-  have hunit (i : Fin n) : (∑ k, y i k ^ 2) = 1 := by
-    simpa [euclideanSq, coneSq, z] using hnorm i
-  have hdot (i j : Fin n) : (∑ k, y i k * y j k) ≤ Real.cos (dist (x i) (x j)) := by
-    have hexpand : euclideanSq (y i) (y j) =
-        (∑ k, y i k ^ 2) + (∑ k, y j k ^ 2) - 2 * ∑ k, y i k * y j k := by
-      unfold euclideanSq
-      rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-      exact Finset.sum_congr rfl fun k _ => by ring
-    have h := hdist i j
-    rw [hexpand, hunit i, hunit j] at h
-    simp [coneSq, z] at h
-    linarith
-  calc
-    0 ≤ ∑ k : Fin n, (∑ i, w i * y i k) ^ 2 :=
-      Finset.sum_nonneg fun k _ => sq_nonneg _
-    _ = ∑ i, ∑ j, w i * w j * (∑ k, y i k * y j k) := by
-      simp only [pow_two, Finset.sum_mul, Finset.mul_sum]
-      rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
-      intro i _
-      rw [Finset.sum_comm]
-      exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => by ring
-    _ ≤ ∑ i, ∑ j, w i * w j * Real.cos (dist (x i) (x j)) :=
-      Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ =>
-        mul_le_mul_of_nonneg_left (hdot i j) (mul_nonneg (hw i) (hw j))
+def dot {n : ℕ} (u v : Fin n → ℝ) : ℝ := ∑ k, u k * v k
 
-private theorem distances_comm {X : Type} [MetricSpace X] (A B : Set X) :
-    distances A B = distances B A := by
-  ext r
-  constructor <;> rintro ⟨x, hx, y, hy, h⟩ <;>
-    exact ⟨y, hy, x, hx, h.trans (dist_comm x y)⟩
+def blend {m n : ℕ} (w : Fin m → ℝ) (u : Fin m → Fin n → ℝ) : Fin n → ℝ :=
+  fun k => ∑ i, w i * u i k
 
-private theorem distances_bddBelow {X : Type} [MetricSpace X] (A B : Set X) :
-    BddBelow (distances A B) := by
-  refine ⟨0, ?_⟩
-  rintro r ⟨x, hx, y, hy, rfl⟩
-  exact dist_nonneg
+lemma dot_left {m n : ℕ} (w : Fin m → ℝ) (u : Fin m → Fin n → ℝ)
+    (v : Fin n → ℝ) : dot (blend w u) v = ∑ i, w i * dot (u i) v := by
+  simp only [dot, blend, Finset.sum_mul, Finset.mul_sum, mul_assoc]
+  exact Finset.sum_comm
 
-private theorem cosine_compare {X : Type} [MetricSpace X] (A B : Set X)
-    {x y : X} (hx : x ∈ A) (hy : y ∈ B) (hπ : dist x y ≤ Real.pi) :
+lemma dot_comm {n : ℕ} (u v : Fin n → ℝ) : dot u v = dot v u := by
+  simp only [dot, mul_comm]
+
+lemma dot_right {m n : ℕ} (w : Fin m → ℝ) (u : Fin m → Fin n → ℝ)
+    (v : Fin n → ℝ) : dot v (blend w u) = ∑ i, w i * dot v (u i) := by
+  rw [dot_comm v, dot_left]
+  apply Finset.sum_congr rfl
+  intro i hi
+  rw [dot_comm (u i)]
+
+lemma distance_identity {n : ℕ} (u v : Fin n → ℝ) :
+    euclideanSq u v = dot u u + dot v v - 2 * dot u v := by
+  unfold euclideanSq dot
+  rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro k hk
+  ring
+
+lemma dot_nonneg {n : ℕ} (u : Fin n → ℝ) : 0 ≤ dot u u := by
+  unfold dot
+  exact Finset.sum_nonneg (fun k _ => mul_self_nonneg (u k))
+
+lemma support_cos {X : Type} [MetricSpace X]
+    (hd : ∀ x y : X, dist x y ≤ Real.pi) {A B : Set X}
+    {x y : X} (hx : x ∈ A) (hy : y ∈ B) :
     Real.cos (dist x y) ≤ Real.cos (sInf (distances A B)) := by
   have hm : dist x y ∈ distances A B := ⟨x, hx, y, hy, rfl⟩
-  have h₀ : 0 ≤ sInf (distances A B) :=
-    le_csInf ⟨_, hm⟩ (by rintro r ⟨p, hp, q, hq, rfl⟩; exact dist_nonneg)
-  exact Real.cos_le_cos_of_nonneg_of_le_pi h₀ hπ (csInf_le (distances_bddBelow A B) hm)
+  have hlow : ∀ r ∈ distances A B, 0 ≤ r := by
+    rintro r ⟨a, ha, b, hb, rfl⟩
+    exact dist_nonneg
+  exact Real.cos_le_cos_of_nonneg_of_le_pi
+    (le_csInf ⟨_, hm⟩ hlow) (hd x y) (csInf_le ⟨0, hlow⟩ hm)
 
-private theorem pairing_comm {X : Type} [MetricSpace X] (f g : DER X) :
-    pairing f g = pairing g f := by
-  unfold pairing
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro j _
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [distances_comm (f.support i) (g.support j), mul_comm (f.weight i) (g.weight j)]
-
-private theorem pairing_le_one {X : Type} [MetricSpace X] (g : DER X) :
-    pairing g g ≤ 1 := by
-  calc
-    pairing g g ≤ ∑ i, ∑ j, g.weight i * g.weight j := by
-      apply Finset.sum_le_sum
-      intro i _
-      apply Finset.sum_le_sum
-      intro j _
-      exact mul_le_of_le_one_right (mul_nonneg (g.weight_nonneg _) (g.weight_nonneg _))
-        (Real.cos_le_one _)
-    _ = (∑ i, g.weight i) * (∑ j, g.weight j) := by
-      simp_rw [← Finset.mul_sum, ← Finset.sum_mul]
-    _ ≤ 1 := by
-      have h : 0 ≤ ∑ i, g.weight i := Finset.sum_nonneg (fun i _ => g.weight_nonneg i)
-      simpa using mul_le_mul g.sum_le_one g.sum_le_one h zero_le_one
-
-private theorem quadratic {X : Type} [MetricSpace X]
-    (angular : ∀ x y : X, dist x y ≤ Real.pi)
-    (comparison : ConeComparison X)
-    (f g : DER X) (t : ℝ) (ht : 0 ≤ t) :
-    0 ≤ pairing f f + 2 * t * pairing f g + t ^ 2 * pairing g g := by
+lemma point_bound {X : Type} [MetricSpace X]
+    (hd : ∀ x y : X, dist x y ≤ Real.pi) (hc : ConeComparison X)
+    (f : DER X) (y : X) (B : Set X) (hy : y ∈ B) :
+    0 ≤ pairing f f ∧
+      -Real.sqrt (pairing f f) ≤
+        ∑ i, f.weight i * Real.cos (sInf (distances (f.support i) B)) := by
   classical
-  let I := Fin f.n ⊕ Fin g.n
-  let A : I → Set X := Sum.elim f.support g.support
-  let w : I → ℝ := Sum.elim f.weight (fun i => t * g.weight i)
-  have hn (i : I) : (A i).Nonempty := by
-    cases i with
-    | inl i => exact f.nonempty i
-    | inr i => exact g.nonempty i
-  choose x hx using hn
-  have hw (i : I) : 0 ≤ w i := by
-    cases i with
-    | inl i => exact f.weight_nonneg i
-    | inr i => exact mul_nonneg ht (g.weight_nonneg i)
-  let e := Fintype.equivFin I
-  have hc : 0 ≤ ∑ i : I, ∑ j : I, w i * w j * Real.cos (dist (x i) (x j)) := by
-    have h := angular_nonneg comparison _ (x ∘ e.symm) (w ∘ e.symm) (fun i => hw (e.symm i))
-    let K (i j : I) := w i * w j * Real.cos (dist (x i) (x j))
-    change 0 ≤ ∑ i : Fin (Fintype.card I), ∑ j : Fin (Fintype.card I),
-      K (e.symm i) (e.symm j) at h
-    change 0 ≤ ∑ i : I, ∑ j : I, K i j
-    have hrow (i : I) : (∑ j : Fin (Fintype.card I), K i (e.symm j)) =
-        ∑ j : I, K i j := e.symm.sum_comp (K i)
-    simp_rw [hrow] at h
-    rw [e.symm.sum_comp (fun i : I => ∑ j : I, K i j)] at h
-    exact h
-  have hsum : 0 ≤ ∑ i : I, ∑ j : I, w i * w j *
-      Real.cos (sInf (distances (A i) (A j))) :=
-    hc.trans (Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ =>
-      mul_le_mul_of_nonneg_left (cosine_compare _ _ (hx i) (hx j) (angular _ _))
-        (mul_nonneg (hw i) (hw j)))
-  have heq : (∑ i : I, ∑ j : I, w i * w j *
-      Real.cos (sInf (distances (A i) (A j)))) =
-      pairing f f + t * pairing f g + t * pairing g f + t ^ 2 * pairing g g := by
-    let K (i j : I) := w i * w j * Real.cos (sInf (distances (A i) (A j)))
-    change (∑ i : Fin f.n ⊕ Fin g.n, ∑ j : Fin f.n ⊕ Fin g.n, K i j) = _
-    simp_rw [Fintype.sum_sum_type, Finset.sum_add_distrib]
-    have hfg : (∑ i, ∑ j, K (.inl i) (.inr j)) = t * pairing f g := by
-      simp only [pairing, Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro i _
-      apply Finset.sum_congr rfl
-      intro j _
-      dsimp [K, w, A]
-      ring
-    have hgf : (∑ i, ∑ j, K (.inr i) (.inl j)) = t * pairing g f := by
-      simp only [pairing, Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro i _
-      apply Finset.sum_congr rfl
-      intro j _
-      dsimp [K, w, A]
-      ring
-    have hgg : (∑ i, ∑ j, K (.inr i) (.inr j)) = t ^ 2 * pairing g g := by
-      simp only [pairing, Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro i _
-      apply Finset.sum_congr rfl
-      intro j _
-      dsimp [K, w, A]
-      ring
-    have hff : (∑ i, ∑ j, K (.inl i) (.inl j)) = pairing f f := rfl
-    rw [hff, hfg, hgf, hgg]
-    ring
-  rw [heq, pairing_comm g f] at hsum
-  linarith
-
-private def zeroDER (X : Type) [MetricSpace X] : DER X where
-  n := 0
-  support := Fin.elim0
-  compact := fun i => Fin.elim0 i
-  nonempty := fun i => Fin.elim0 i
-  weight := Fin.elim0
-  weight_nonneg := fun i => Fin.elim0 i
-  sum_le_one := by simp
-
-theorem result : type_of% @OMA.S_mo_426779.main := by
-  intro X _ angular comparison f
-  have hf : 0 ≤ pairing f f := by
-    simpa using quadratic angular comparison f f 0 le_rfl
-  have hbound (g : DER X) : -Real.sqrt (pairing f f) ≤ pairing f g := by
-    by_contra! h
-    have hg : pairing f g < 0 := h.trans_le (neg_nonpos.mpr (Real.sqrt_nonneg _))
-    have hq := quadratic angular comparison f g (-pairing f g) (neg_nonneg.mpr hg.le)
-    have hp := mul_le_mul_of_nonneg_left (pairing_le_one g) (sq_nonneg (-pairing f g))
-    have hsq := Real.sq_sqrt hf
-    nlinarith [mul_pos (show 0 < -pairing f g - Real.sqrt (pairing f f) by linarith)
-      (show 0 < -pairing f g + Real.sqrt (pairing f f) by
-        linarith [Real.sqrt_nonneg (pairing f f)])]
-  have h0 : (0 : ℝ) ∈ Set.range (pairing f) := by
-    refine ⟨zeroDER X, ?_⟩
+  choose x hx using f.nonempty
+  let d : Fin (f.n + 1) → X := Fin.lastCases y x
+  obtain ⟨v, hv, hdist⟩ := hc (f.n + 1) (0, y) (fun i => (1, d i))
+  have hn (i : Fin (f.n + 1)) : dot (v i) (v i) = 1 := by
+    simpa [euclideanSq, dot, coneSq, pow_two] using hv i
+  have hp (i j : Fin (f.n + 1)) : dot (v i) (v j) ≤ Real.cos (dist (d i) (d j)) := by
+    have h := hdist i j
+    rw [distance_identity, hn i, hn j] at h
+    simp [coneSq] at h
+    linarith
+  let u : Fin f.n → Fin (f.n + 1) → ℝ := fun i => v i.castSucc
+  let b := blend f.weight u
+  have hs : dot b b ≤ pairing f f := by
+    change dot (blend f.weight u) (blend f.weight u) ≤ _
+    rw [dot_left]
     unfold pairing
-    apply Finset.sum_eq_zero
-    intro i _
-    apply Finset.sum_eq_zero
-    intro j _
-    exact Fin.elim0 j
-  have hb : ∀ x ∈ Set.range (pairing f), -Real.sqrt (pairing f f) ≤ x := by
-    rintro x ⟨g, rfl⟩
-    exact hbound g
-  have hl := le_csInf ⟨0, h0⟩ hb
-  have hu := csInf_le ⟨_, hb⟩ h0
-  nlinarith [Real.sq_sqrt hf, Real.sqrt_nonneg (pairing f f),
-    mul_nonneg (show 0 ≤ Real.sqrt (pairing f f) + sInf (Set.range (pairing f)) by linarith)
-      (show 0 ≤ Real.sqrt (pairing f f) - sInf (Set.range (pairing f)) by
-        linarith [Real.sqrt_nonneg (pairing f f)])]
+    apply Finset.sum_le_sum
+    intro i hi
+    rw [dot_right, Finset.mul_sum]
+    apply Finset.sum_le_sum
+    intro j hj
+    rw [← mul_assoc]
+    apply mul_le_mul_of_nonneg_left _ (mul_nonneg (f.weight_nonneg i) (f.weight_nonneg j))
+    have h := hp i.castSucc j.castSucc
+    have h' : dot (u i) (u j) ≤ Real.cos (dist (x i) (x j)) := by
+      simpa [u, d] using h
+    exact h'.trans (support_cos hd (hx i) (hx j))
+  have hnon := (dot_nonneg b).trans hs
+  refine ⟨hnon, ?_⟩
+  have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ b (v (Fin.last f.n))
+  have he (z : Fin (f.n + 1) → ℝ) : (∑ k, z k ^ 2) = dot z z := by
+    simp [dot, pow_two]
+  rw [he, he, hn, mul_one] at hcs
+  change dot b (v (Fin.last f.n)) ^ 2 ≤ dot b b at hcs
+  have hsq := hcs.trans hs
+  have ha : -Real.sqrt (pairing f f) ≤ dot b (v (Fin.last f.n)) := by
+    have h' : |dot b (v (Fin.last f.n))| ^ 2 ≤ Real.sqrt (pairing f f) ^ 2 := by
+      rw [sq_abs, Real.sq_sqrt hnon]
+      exact hsq
+    exact (abs_le.mp ((sq_le_sq₀ (abs_nonneg _) (Real.sqrt_nonneg _)).mp h')).1
+  refine ha.trans ?_
+  change dot (blend f.weight u) (v (Fin.last f.n)) ≤ _
+  rw [dot_left]
+  apply Finset.sum_le_sum
+  intro i hi
+  apply mul_le_mul_of_nonneg_left _ (f.weight_nonneg i)
+  have h := hp i.castSucc (Fin.last f.n)
+  have h' : dot (u i) (v (Fin.last f.n)) ≤ Real.cos (dist (x i) y) := by
+    simpa [u, d] using h
+  exact h'.trans (support_cos hd (hx i) hy)
 
-end OMA.S_mo_426779
+end OMA.P_mo_426779
 
-theorem OMA.solution : type_of% @OMA.S_mo_426779.main := OMA.S_mo_426779.result
+open OMA.P_mo_426779
+
+theorem OMA.solution : type_of% @OMA.S_mo_426779.main := by
+  intro X inst hd hc f
+  classical
+  let g0 : DER X := ⟨0, Fin.elim0, fun i => i.elim0, fun i => i.elim0, Fin.elim0,
+    fun i => i.elim0, by simp⟩
+  haveI : Nonempty (DER X) := ⟨g0⟩
+  by_cases hf : f.n = 0
+  · haveI : IsEmpty (Fin f.n) := ⟨fun i => by have := i.isLt; omega⟩
+    have hz : pairing f = fun _ => 0 := funext (fun _ => by simp [pairing])
+    rw [hz]
+    simp [pairing]
+  · obtain ⟨y, hy⟩ := f.nonempty ⟨0, Nat.pos_of_ne_zero hf⟩
+    have hnon := (point_bound hd hc f y _ hy).1
+    have hlow (g : DER X) : -Real.sqrt (pairing f f) ≤ pairing f g := by
+      change -Real.sqrt (pairing f f) ≤ ∑ i, ∑ j,
+        f.weight i * g.weight j * Real.cos (sInf (distances (f.support i) (g.support j)))
+      rw [Finset.sum_comm]
+      calc
+        -Real.sqrt (pairing f f) ≤ ∑ j, g.weight j * (-Real.sqrt (pairing f f)) := by
+          rw [← Finset.sum_mul]
+          simpa using mul_le_mul_of_nonpos_right g.sum_le_one
+            (neg_nonpos.mpr (Real.sqrt_nonneg (pairing f f)))
+        _ ≤ _ := by
+          apply Finset.sum_le_sum
+          intro j hj
+          obtain ⟨z, hz⟩ := g.nonempty j
+          have h := (point_bound hd hc f z _ hz).2
+          refine (mul_le_mul_of_nonneg_left h (g.weight_nonneg j)).trans ?_
+          rw [Finset.mul_sum]
+          apply Finset.sum_le_sum
+          intro i hi
+          apply le_of_eq
+          ring
+    have hg : pairing f g0 = 0 := by simp [pairing, g0]
+    have hb : BddBelow (Set.range (pairing f)) := ⟨_, by rintro _ ⟨g', rfl⟩; exact hlow g'⟩
+    have h0 : sInf (Set.range (pairing f)) ≤ 0 := csInf_le hb ⟨g0, hg⟩
+    have h1 : -Real.sqrt (pairing f f) ≤ sInf (Set.range (pairing f)) :=
+      le_csInf ⟨_, ⟨g0, hg⟩⟩ (by rintro _ ⟨g', rfl⟩; exact hlow g')
+    have h2 : |sInf (Set.range (pairing f))| ≤ Real.sqrt (pairing f f) :=
+      abs_le.mpr ⟨h1, h0.trans (Real.sqrt_nonneg _)⟩
+    have h3 := (sq_le_sq₀ (abs_nonneg _) (Real.sqrt_nonneg _)).mpr h2
+    rwa [sq_abs, Real.sq_sqrt hnon] at h3

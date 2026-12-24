@@ -4,8 +4,8 @@ import OMAReductions.R_oeis_a223682_R1
 -- Credit: @AlexZander-666
 -- Reuses the merged proof by @marcusbuffett, licensed under Apache-2.0.
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/c54e0a3c40c457a4bc9f7e8062a9d338bdd7eb2c/proofs/oeis-a223682.lean
--- Finite certificates are stored losslessly as dictionaries of transition rows and count columns.
--- Every original finite certificate theorem is retained and checked by the Lean kernel.
+-- The transition certificate is stored as dictionaries of transition rows; the count tables are no longer
+-- stored but computed by the Lean kernel, and only the generating function (step H1) is derived.
 -- Source blob: 8df24d0b1581f258cc9aa9bb73887f029b3e4d04; merged PR #36760.
 
 /-!
@@ -16,8 +16,8 @@ from its first to its last entry. Adding a bottom row to an array extends every 
 diagonals and antidiagonals ending in that row, and finalises nothing else, so the states of
 the lines meeting the bottom row form a finite summary that is updated row by row. The number of
 ways to complete a summary to an array with t more rows satisfies a linear recursion over the
-294 reachable summaries; the kernel checks the explicit successor table, the count tables up
-to t = 11, and the order-9 recurrence for every summary at t = 2, which then propagates
+294 reachable summaries; the kernel checks the explicit successor table, computes the count tables up
+to t = 11, and checks the order-9 recurrence for every summary at t = 2, which then propagates
 to all t by linearity. The generating function follows from the recurrence and the initial terms.
 -/
 
@@ -814,52 +814,20 @@ theorem nxt_congr (f g : ℕ → ℕ) (h : ∀ j < M, f j = g j) : ∀ i < M, nx
   · rfl
   · exact h _ (by omega)
 
-/-! ## Count tables -/
+/-! ## Count tables, computed by the kernel -/
 
+def tl : ℕ → List ℕ
+  | 0 => List.replicate M 1
+  | t + 1 => (List.range M).map (nxt ((tl t).getD · 0))
 
-/-- Eighty-nine distinct count columns, packed in 178-bit blocks. -/
-def countColumns : ℕ := 3487423961416472092352916332300557268686437155631975155791857472689894214933580491533993243889945953251974220216084196346906995238348030799147401428407967486776650468405690639945990203582534838979437427768172637436069662351769293493250561084641225030315226016633681173677575125949958399197028800163178388469569805932563841863425618723421005934051898047071789491060924071701287272561518206804392939587595932470361330561124396774078422591094284149816145218298452001130826208242118555620936416874096158796285970942296836646379779346064658006171751684923282488519168201836825999372510270202740721985506002953919692022800320936591938878503692515907839126952254133441004431605056160622615244167482319841987631249774163178818802543960635475504836565358889594030085410176237653760963013854916598112491273033591324997748427169120082900349698898196605749307461484284995974101229814032971257810277772585344028498408055990096002524846986430487646269887865237204317720296003616604832640457111728585100279644155101320546220773661426645675608663301473423851513272677392940837162015233772839244027386023550478169924746259425257018509028069459526737192930427066737712146208301370816657099838582995231253639615764199962893940450773519408194904998040432375404721596047122266251786069887402398897934493175968371853084016245463970168331452762332212094081631909704986873158479579776767262893986743471019420242932570920614574481234860969172408880439281438829062991984029642958198314824985396854673784409724417283237281158722359426429326806447035014524009154747455242649157595528410944001953807990097831701818059036243596833392549423751503544993882652142354869427471185160913894530272141249389610617411367188003640341881101264573959662603206727029951124807907808217994339094525992983641895021051529929966941817306259563069163099321448426874291905129709219383721590828095361686889910711368610717367995288457156950509927942770509434106311734658931339945317171339016046415121238602521934365337659679374413217691248898040131513980236358061074546867525156960957587909700199925661984185199845174603361428393495597667464326034458804529412384856529810720864767739145969812332008799010386143992515579126421076977492291225601644134250441241811128408947131125569997559576856616997289782507120124713285935281566382219222843641612376787894210780899164299372190817776994484554654479259055532798920491842206135797433974006079981315642824409634158116256151070802502261693805166911363249692229080209728984142511280660948557228390629702543751563089221842891378618933516189267116238860210533542580083398451101297614259117846617160231028084649354275069310026551172490803777304829423945404168775901937613040653311607204904341715304506057257480664506978166436489141781835046392323753263726150794336647723971754126238155669101676223382323925367793650535446016175209366649828341255504955018582129884228524196720786118767585302898659592696534736415853049524355981733821590716278783490926658205375280506209386564853720169822947903891244073026485253955717424521254416156501460145042697117872816809927088276696271752528758553315252683020418725651145128876877204348450390612541085329356424439397351273519176817367117307597990445193758130264623272487743877378317592788770358236444362023318068487666918417299510041811641445709383219974193266091884651994595395717936124409206303497173297658734703011324067917523852183400745049488744261881619925170691549268322048552036106376126738561690266607316174239515484496723539475123622603962689864858984345041891797622613975760718300626310292288399894898243758026678664036506038114578000072347952443482170075999924517496840492404272777702989375460541109348906933619902375319117593241321709381195151191865239756180883642756564368823363459498653794444196813293937834003313295034699162255398263420193152980379133572459190345261832908683166747112915654416406406518013704075877722963840029244547945220790446790152208353609770288992150888594780674289488046445775667330067199550864564865214673784435746747646329540466731705607933639175369558606889780354101277235834735041498656855182400785820201760841720967646574393222088989380584373468073425867172049108487126205959705530963587769644284192258577404708521843127783167945813763770830167829665572703724028516859114245943392933362474079978142299848569398144363041451910786030549872646803523176957809054536155816569273211411846700057283018757751029084960600669976553135721839149602557333510181462634121046596354503642699422672083782075735338678959248380912319904912658015514603161979992756728721833368667558558344656583162937942878081605759880082836356854918424573552154691594550978871646775414997996723003025837016157530292246021330568197045639719622342805760156322086778891587427670248777379405294034676637087186763107019670950938376945697
-
-/-- Seven-bit column index for each of the 294 states. -/
-def countIndex : ℕ := 17936699898817231153212803620104632913713656363116517427491407341548274445279577515284187617625737969669455833680950554680390514664161482223861348274009055644881110193238791786975899164332638962758461535201587860202143927653252026324661183063660825146352510605343381357094921807526963175117129439030823283261578783582034442301571521026389465230670829901922286978339040326540520540823984244366470106122018420290393476232308020452571275535476976125538126171643751114840711047573473706828744705896638087293168797468072496205246518164511754895265335772962619719423522683579420583063876438736669531650142250574730069358428160
-
-def countWidths : List ℕ := [1, 5, 9, 11, 14, 16, 17, 19, 20, 21, 22, 23]
-
-def countOffsets : List ℕ := [0, 1, 6, 15, 26, 40, 56, 73, 92, 112, 133, 155]
-
-def tb (t i : ℕ) : ℕ :=
-  if i < M then
-    countColumns / 2 ^ (178 * (countIndex / 2 ^ (7 * i) % 2 ^ 7) +
-      countOffsets.getD t 0) % 2 ^ (countWidths.getD t 0)
-  else 0
+def tb (t i : ℕ) : ℕ := (tl t).getD i 0
 
 theorem tb0 : ∀ i < M, tb 0 i = 1 := by decide +kernel
 
-theorem tbs0 : ∀ i < M, nxt (tb 0) i = tb 1 i := by decide +kernel
-theorem tbs1 : ∀ i < M, nxt (tb 1) i = tb 2 i := by decide +kernel
-theorem tbs2 : ∀ i < M, nxt (tb 2) i = tb 3 i := by decide +kernel
-theorem tbs3 : ∀ i < M, nxt (tb 3) i = tb 4 i := by decide +kernel
-theorem tbs4 : ∀ i < M, nxt (tb 4) i = tb 5 i := by decide +kernel
-theorem tbs5 : ∀ i < M, nxt (tb 5) i = tb 6 i := by decide +kernel
-theorem tbs6 : ∀ i < M, nxt (tb 6) i = tb 7 i := by decide +kernel
-theorem tbs7 : ∀ i < M, nxt (tb 7) i = tb 8 i := by decide +kernel
-theorem tbs8 : ∀ i < M, nxt (tb 8) i = tb 9 i := by decide +kernel
-theorem tbs9 : ∀ i < M, nxt (tb 9) i = tb 10 i := by decide +kernel
-theorem tbs10 : ∀ i < M, nxt (tb 10) i = tb 11 i := by decide +kernel
-theorem tbs : ∀ t < 11, ∀ i < M, nxt (tb t) i = tb (t + 1) i := by
-  intro t ht
-  interval_cases t
-  · exact tbs0
-  · exact tbs1
-  · exact tbs2
-  · exact tbs3
-  · exact tbs4
-  · exact tbs5
-  · exact tbs6
-  · exact tbs7
-  · exact tbs8
-  · exact tbs9
-  · exact tbs10
+theorem tbs : ∀ t < 11, ∀ i < M, nxt (tb t) i = tb (t + 1) i := fun t _ i hi => by
+  simp [tb, tl, hi]
+  rfl
+
 
 theorem E'_tb : ∀ t ≤ 11, ∀ i < M, E' t i = tb t i := by
   intro t
@@ -922,60 +890,23 @@ theorem a_tb (n : ℕ) (hn : n ≤ 11) : a n = tb n 0 := by
   rw [a_E', E'_tb n hn 0 (by decide)]
 
 
-theorem rec_small : ∀ n < 11, 9 < n → (tb n 0 : ℤ) = 9 * (tb (n - 1) 0 : ℤ) - 36 * (tb (n - 2) 0 : ℤ) + 84 * (tb (n - 3) 0 : ℤ) - 126 * (tb (n - 4) 0 : ℤ) + 126 * (tb (n - 5) 0 : ℤ) - 84 * (tb (n - 6) 0 : ℤ) + 36 * (tb (n - 7) 0 : ℤ) - 9 * (tb (n - 8) 0 : ℤ) + (tb (n - 9) 0 : ℤ) := by
+theorem tv : ∀ n < 11, tb n 0 = [1, 16, 256, 2032, 9822, 35509, 105995, 275775, 646407, 1395174, 2815594].getD n 0 := by
   decide +kernel
 
-theorem recurrence (n : ℕ) (hn : 9 < n) : (a n : ℤ) = 9 * a (n - 1) - 36 * a (n - 2) + 84 * a (n - 3) - 126 * a (n - 4) + 126 * a (n - 5) - 84 * a (n - 6) + 36 * a (n - 7) - 9 * a (n - 8) + a (n - 9) := by
-  rcases Nat.lt_or_ge n 11 with h | h
-  · have := rec_small n (by omega) hn
-    rw [a_tb n (by omega), a_tb (n - 1) (by omega), a_tb (n - 2) (by omega), a_tb (n - 3) (by omega), a_tb (n - 4) (by omega), a_tb (n - 5) (by omega), a_tb (n - 6) (by omega), a_tb (n - 7) (by omega), a_tb (n - 8) (by omega), a_tb (n - 9) (by omega)]
-    exact this
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
-    have hr := a_rec (m + 9) (by omega)
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, cf, Nat.add_sub_cancel, add_zero] at hr
-    simp only [show m + 9 - 1 = m + 8 by omega, show m + 9 - 2 = m + 7 by omega, show m + 9 - 3 = m + 6 by omega, show m + 9 - 4 = m + 5 by omega, show m + 9 - 5 = m + 4 by omega, show m + 9 - 6 = m + 3 by omega, show m + 9 - 7 = m + 2 by omega, show m + 9 - 8 = m + 1 by omega, show m + 9 - 9 = m by omega]
-    linarith
-
-theorem gf_of (f : ℕ → ℕ) (hr : ∀ n, 11 ≤ n → (f n : ℤ) = 9 * f (n - 1) - 36 * f (n - 2) + 84 * f (n - 3) - 126 * f (n - 4) + 126 * f (n - 5) - 84 * f (n - 6) + 36 * f (n - 7) - 9 * f (n - 8) + f (n - 9))
-    (hv : ∀ n < 11, f n = tb n 0) :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (f n : ℚ)) * (1 - X) ^ 9 =
+theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 9 =
       X * (16 + 112 * X + 304 * X ^ 2 - 594 * X ^ 3 + 775 * X ^ 4 - 442 * X ^ 5 + 216 * X ^ 6 - 36 * X ^ 7 + 9 * X ^ 8) := by
-  have v1 : (f 1 : ℚ) = 16 := by exact_mod_cast (hv 1 (by norm_num)).trans (by decide +kernel : tb 1 0 = 16)
-  have v2 : (f 2 : ℚ) = 256 := by exact_mod_cast (hv 2 (by norm_num)).trans (by decide +kernel : tb 2 0 = 256)
-  have v3 : (f 3 : ℚ) = 2032 := by exact_mod_cast (hv 3 (by norm_num)).trans (by decide +kernel : tb 3 0 = 2032)
-  have v4 : (f 4 : ℚ) = 9822 := by exact_mod_cast (hv 4 (by norm_num)).trans (by decide +kernel : tb 4 0 = 9822)
-  have v5 : (f 5 : ℚ) = 35509 := by exact_mod_cast (hv 5 (by norm_num)).trans (by decide +kernel : tb 5 0 = 35509)
-  have v6 : (f 6 : ℚ) = 105995 := by exact_mod_cast (hv 6 (by norm_num)).trans (by decide +kernel : tb 6 0 = 105995)
-  have v7 : (f 7 : ℚ) = 275775 := by exact_mod_cast (hv 7 (by norm_num)).trans (by decide +kernel : tb 7 0 = 275775)
-  have v8 : (f 8 : ℚ) = 646407 := by exact_mod_cast (hv 8 (by norm_num)).trans (by decide +kernel : tb 8 0 = 646407)
-  have v9 : (f 9 : ℚ) = 1395174 := by exact_mod_cast (hv 9 (by norm_num)).trans (by decide +kernel : tb 9 0 = 1395174)
-  have v10 : (f 10 : ℚ) = 2815594 := by exact_mod_cast (hv 10 (by norm_num)).trans (by decide +kernel : tb 10 0 = 2815594)
-  set A : ℚ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (f n : ℚ)) with hA
-  have e1 : A * (1 - X) ^ 9 = A - C 9 * (A * X ^ 1) + C 36 * (A * X ^ 2) - C 84 * (A * X ^ 3) + C 126 * (A * X ^ 4) - C 126 * (A * X ^ 5) + C 84 * (A * X ^ 6) - C 36 * (A * X ^ 7) + C 9 * (A * X ^ 8) - (A * X ^ 9) := by
-    simp only [map_ofNat]; ring
-  have e2 : (X * (16 + 112 * X + 304 * X ^ 2 - 594 * X ^ 3 + 775 * X ^ 4 - 442 * X ^ 5 + 216 * X ^ 6 - 36 * X ^ 7 + 9 * X ^ 8) : ℚ⟦X⟧) = X ^ 1 * C 16 + X ^ 2 * C 112 + X ^ 3 * C 304 - X ^ 4 * C 594 + X ^ 5 * C 775 - X ^ 6 * C 442 + X ^ 7 * C 216 - X ^ 8 * C 36 + X ^ 9 * C 9 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
+  rw [show ∀ A : ℚ⟦X⟧, A * (1 - X) ^ 9 = A - C 9 * (A * X ^ 1) + C 36 * (A * X ^ 2) - C 84 * (A * X ^ 3) + C 126 * (A * X ^ 4) - C 126 * (A * X ^ 5) + C 84 * (A * X ^ 6) - C 36 * (A * X ^ 7) + C 9 * (A * X ^ 8) - (A * X ^ 9) from fun A => by simp only [map_ofNat]; ring,
+    show (X * (16 + 112 * X + 304 * X ^ 2 - 594 * X ^ 3 + 775 * X ^ 4 - 442 * X ^ 5 + 216 * X ^ 6 - 36 * X ^ 7 + 9 * X ^ 8) : ℚ⟦X⟧) = X ^ 1 * C 16 + X ^ 2 * C 112 + X ^ 3 * C 304 - X ^ 4 * C 594 + X ^ 5 * C 775 - X ^ 6 * C 442 + X ^ 7 * C 216 - X ^ 8 * C 36 + X ^ 9 * C 9 by simp only [map_ofNat]; ring]
   ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℚ) else (f k : ℚ) := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
+  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', coeff_mk]
   rcases Nat.lt_or_ge n 11 with hn | hn
-  · interval_cases n <;> norm_num [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
+  · interval_cases n <;> simp [a_tb, tv] <;> norm_num
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 11 := ⟨n - 11, by omega⟩
-    have h := hr (m + 11) (by omega)
-    simp only [show m + 11 - 1 = m + 10 by omega, show m + 11 - 2 = m + 9 by omega, show m + 11 - 3 = m + 8 by omega, show m + 11 - 4 = m + 7 by omega, show m + 11 - 5 = m + 6 by omega, show m + 11 - 6 = m + 5 by omega, show m + 11 - 7 = m + 4 by omega, show m + 11 - 8 = m + 3 by omega, show m + 11 - 9 = m + 2 by omega] at h ⊢
-    simp only [show ¬ (m + 11 = 0) by omega, show 1 ≤ m + 11 by omega, show ¬ (m + 10 = 0) by omega, show 2 ≤ m + 11 by omega, show ¬ (m + 9 = 0) by omega, show 3 ≤ m + 11 by omega, show ¬ (m + 8 = 0) by omega, show 4 ≤ m + 11 by omega, show ¬ (m + 7 = 0) by omega, show 5 ≤ m + 11 by omega, show ¬ (m + 6 = 0) by omega, show 6 ≤ m + 11 by omega, show ¬ (m + 5 = 0) by omega, show 7 ≤ m + 11 by omega, show ¬ (m + 4 = 0) by omega, show 8 ≤ m + 11 by omega, show ¬ (m + 3 = 0) by omega, show 9 ≤ m + 11 by omega, show ¬ (m + 2 = 0) by omega, show ¬ (m + 11 = 1) by omega, show ¬ (m + 11 = 2) by omega, show ¬ (m + 11 = 3) by omega, show ¬ (m + 11 = 4) by omega, show ¬ (m + 11 = 5) by omega, show ¬ (m + 11 = 6) by omega, show ¬ (m + 11 = 7) by omega, show ¬ (m + 11 = 8) by omega, show ¬ (m + 11 = 9) by omega, ↓reduceIte, zero_mul, mul_zero, add_zero, sub_zero]
-    have h' : ((f (m + 11) : ℤ) : ℚ) = (((9 * (f (m + 10) : ℤ) - 36 * (f (m + 9) : ℤ) + 84 * (f (m + 8) : ℤ) - 126 * (f (m + 7) : ℤ) + 126 * (f (m + 6) : ℤ) - 84 * (f (m + 5) : ℤ) + 36 * (f (m + 4) : ℤ) - 9 * (f (m + 3) : ℤ) + (f (m + 2) : ℤ) : ℤ)) : ℚ) := congrArg _ h
-    push_cast at h'
+    have h := congrArg (Int.cast (R := ℚ)) (a_rec (m + 11) (by omega))
+    simp [Finset.sum_range_succ, cf] at h ⊢
     linarith
-
-theorem solution_main :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 9 =
-      X * (16 + 112 * X + 304 * X ^ 2 - 594 * X ^ 3 + 775 * X ^ 4 - 442 * X ^ 5 + 216 * X ^ 6 - 36 * X ^ 7 + 9 * X ^ 8) ∧
-    ∀ n : ℕ, 9 < n → (a n : ℤ) = 9 * a (n - 1) - 36 * a (n - 2) + 84 * a (n - 3) - 126 * a (n - 4) + 126 * a (n - 5) - 84 * a (n - 6) + 36 * a (n - 7) - 9 * a (n - 8) + a (n - 9) :=
-  ⟨gf_of a (fun n hn => recurrence n (by omega)) (fun n hn => a_tb n (by omega)), recurrence⟩
 
 end OMA.S_oeis_a223682
 
 theorem OMA.solution : OMA.R_oeis_a223682_R1.H1 :=
-  OMA.S_oeis_a223682.solution_main.1
+  OMA.S_oeis_a223682.gf

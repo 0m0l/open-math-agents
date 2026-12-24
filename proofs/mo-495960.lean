@@ -1,1546 +1,873 @@
 import OMAStatements.S_mo_495960
-import Mathlib.CategoryTheory.Adjunction.Limits
+import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA.P_mo_495960
+open CategoryTheory CategoryTheory.Limits
 
-open CategoryTheory CategoryTheory.Limits OMA.S_mo_495960
+namespace OMA.X495960
 
-/-! ### Section 1: General adjunction theorems in balanced categories -/
+open OMA.S_mo_495960
 
-private lemma epi_counit_iff_faithful_right
-    {E F : Type 1} [Category.{0, 1} E] [Category.{0, 1} F]
-    {fStar : E ⥤ F} {fLower : F ⥤ E} (adj : fStar ⊣ fLower) :
-    (∀ Y, Epi (adj.counit.app Y)) ↔ fLower.Faithful := by
-  constructor
-  · intro hEpi
-    refine ⟨fun {Y₁ Y₂} {u v} h => ?_⟩
-    have : Epi (adj.counit.app Y₁) := hEpi Y₁
-    rw [← cancel_epi (adj.counit.app Y₁)]
-    have hu := adj.counit.naturality u
-    have hv := adj.counit.naturality v
-    simp only [Functor.id_map, Functor.comp_map] at hu hv
-    rw [← hu, ← hv, h]
-  · intro hFaith Y
-    refine ⟨fun {Z} u v h => ?_⟩
-    apply hFaith.map_injective
-    have h1 := adj.right_triangle_components Y
-    calc fLower.map u
-        = 𝟙 (fLower.obj Y) ≫ fLower.map u := (Category.id_comp _).symm
-      _ = adj.unit.app (fLower.obj Y) ≫ fLower.map (adj.counit.app Y) ≫ fLower.map u := by
-          rw [← Category.assoc, h1]
-      _ = adj.unit.app (fLower.obj Y) ≫ fLower.map (adj.counit.app Y ≫ u) := by
-          rw [Functor.map_comp]
-      _ = adj.unit.app (fLower.obj Y) ≫ fLower.map (adj.counit.app Y ≫ v) := by
-          rw [h]
-      _ = adj.unit.app (fLower.obj Y) ≫ fLower.map (adj.counit.app Y) ≫ fLower.map v := by
-          rw [Functor.map_comp]
-      _ = 𝟙 (fLower.obj Y) ≫ fLower.map v := by
-          rw [← Category.assoc, h1]
-      _ = fLower.map v := Category.id_comp _
+section General
 
-private lemma mono_unit_iff_faithful_left
-    {E F : Type 1} [Category.{0, 1} E] [Category.{0, 1} F]
-    {fStar : E ⥤ F} {fLower : F ⥤ E} (adj : fStar ⊣ fLower) :
-    (∀ X, Mono (adj.unit.app X)) ↔ fStar.Faithful := by
-  constructor
-  · intro hMono
-    refine ⟨fun {X₁ X₂} {u v} h => ?_⟩
-    have : Mono (adj.unit.app X₂) := hMono X₂
-    rw [← cancel_mono (adj.unit.app X₂)]
-    have hu := adj.unit.naturality u
-    have hv := adj.unit.naturality v
-    simp only [Functor.id_map, Functor.comp_map] at hu hv
-    rw [hu, hv, h]
-  · intro hFaith X
-    refine ⟨fun {Z} u v h => ?_⟩
-    apply hFaith.map_injective
-    have h1 := adj.left_triangle_components X
-    calc fStar.map u
-        = fStar.map u ≫ 𝟙 (fStar.obj X) := (Category.comp_id _).symm
-      _ = fStar.map u ≫ fStar.map (adj.unit.app X) ≫ adj.counit.app (fStar.obj X) := by
-          rw [h1]
-      _ = fStar.map (u ≫ adj.unit.app X) ≫ adj.counit.app (fStar.obj X) := by
-          rw [Functor.map_comp, Category.assoc]
-      _ = fStar.map (v ≫ adj.unit.app X) ≫ adj.counit.app (fStar.obj X) := by
-          rw [h]
-      _ = fStar.map v ≫ fStar.map (adj.unit.app X) ≫ adj.counit.app (fStar.obj X) := by
-          rw [Functor.map_comp, Category.assoc]
-      _ = fStar.map v ≫ 𝟙 (fStar.obj X) := by
-          rw [h1]
-      _ = fStar.map v := Category.comp_id _
+variable {E : Type*} [Category E] {F : Type*} [Category F]
+  {fStar : E ⥤ F} {fLower : F ⥤ E} (adj : fStar ⊣ fLower)
 
-private lemma isIso_pair_of_comp_id_of_epi {C : Type 1} [Category.{0, 1} C]
-    {A B : C} (s : A ⟶ B) (r : B ⟶ A) (hsr : s ≫ r = 𝟙 A) [Epi s] :
-    IsIso s ∧ IsIso r := by
-  have hrs : r ≫ s = 𝟙 B := by
-    rw [← cancel_epi s, ← Category.assoc, hsr, Category.id_comp, Category.comp_id]
-  exact ⟨⟨⟨r, hsr, hrs⟩⟩, ⟨⟨s, hrs, hsr⟩⟩⟩
+include adj in
+theorem gen_a : (∀ Y, Epi (adj.counit.app Y)) ↔ fLower.Faithful :=
+  ⟨fun _ => adj.faithful_R_of_epi_counit_app, fun _ Y => adj.counit_epi_of_R_faithful Y⟩
 
-private lemma isIso_pair_of_comp_id_of_mono {C : Type 1} [Category.{0, 1} C]
-    {A B : C} (s : A ⟶ B) (r : B ⟶ A) (hsr : s ≫ r = 𝟙 A) [Mono r] :
-    IsIso s ∧ IsIso r := by
-  have hrs : r ≫ s = 𝟙 B := by
-    rw [← cancel_mono r, Category.assoc, hsr, Category.comp_id, Category.id_comp]
-  exact ⟨⟨⟨r, hsr, hrs⟩⟩, ⟨⟨s, hrs, hsr⟩⟩⟩
+include adj in
+theorem gen_b : (∀ X, Mono (adj.unit.app X)) ↔ fStar.Faithful :=
+  ⟨fun _ => adj.faithful_L_of_mono_unit_app, fun _ X => adj.unit_mono_of_L_faithful X⟩
 
-private lemma idempotent_of_epi_unit
-    {E F : Type 1} [Category.{0, 1} E] [Category.{0, 1} F]
-    {fStar : E ⥤ F} {fLower : F ⥤ E} (adj : fStar ⊣ fLower)
-    (hEpi : ∀ X, Epi (adj.unit.app X)) :
-    IsIdempotentAdj adj := by
-  have h1 : ∀ Y, IsIso (adj.unit.app (fLower.obj Y)) ∧ IsIso (fLower.map (adj.counit.app Y)) := by
+include adj in
+theorem gen_c (h : ∀ X, Epi (adj.unit.app X)) : IsIdempotentAdj adj := by
+  have hl : fStar.IsLeftAdjoint := ⟨_, ⟨adj⟩⟩
+  have h1 : ∀ Y, IsIso (adj.unit.app (fLower.obj Y)) := by
     intro Y
-    have : Epi (adj.unit.app (fLower.obj Y)) := hEpi (fLower.obj Y)
-    exact isIso_pair_of_comp_id_of_epi (adj.unit.app (fLower.obj Y))
-      (fLower.map (adj.counit.app Y)) (adj.right_triangle_components Y)
-  have h2 : ∀ X, IsIso (fStar.map (adj.unit.app X)) ∧ IsIso (adj.counit.app (fStar.obj X)) := by
+    have : IsSplitMono (adj.unit.app (fLower.obj Y)) :=
+      IsSplitMono.mk' ⟨fLower.map (adj.counit.app Y), adj.right_triangle_components Y⟩
+    exact isIso_of_epi_of_isSplitMono _
+  have h3 : ∀ X, IsIso (fStar.map (adj.unit.app X)) := by
     intro X
-    have hnat : fLower.map (fStar.map (adj.unit.app X)) = adj.unit.app (fLower.obj (fStar.obj X)) := by
-      have : Epi (adj.unit.app X) := hEpi X
-      rw [← cancel_epi (adj.unit.app X)]
-      exact (adj.unit.naturality (adj.unit.app X)).symm
-    have hinv : adj.counit.app (fStar.obj X) ≫ fStar.map (adj.unit.app X) =
-        𝟙 (fStar.obj (fLower.obj (fStar.obj X))) := by
-      apply (adj.homEquiv (fLower.obj (fStar.obj X)) (fStar.obj (fLower.obj (fStar.obj X)))).injective
-      simp only [Adjunction.homEquiv_unit, Functor.map_comp, CategoryTheory.Functor.map_id]
-      rw [← Category.assoc, adj.right_triangle_components (fStar.obj X), Category.id_comp, hnat]
-      exact (Category.comp_id (adj.unit.app (fLower.obj (fStar.obj X)))).symm
-    exact ⟨⟨⟨adj.counit.app (fStar.obj X), adj.left_triangle_components X, hinv⟩⟩,
-           ⟨⟨fStar.map (adj.unit.app X), hinv, adj.left_triangle_components X⟩⟩⟩
-  exact ⟨fun Y => (h1 Y).1, fun Y => (h1 Y).2, fun X => (h2 X).1, fun X => (h2 X).2⟩
+    have : IsSplitMono (fStar.map (adj.unit.app X)) :=
+      IsSplitMono.mk' ⟨adj.counit.app (fStar.obj X), adj.left_triangle_components X⟩
+    exact isIso_of_epi_of_isSplitMono _
+  refine ⟨h1, fun Y => ?_, h3, fun X => ?_⟩
+  · have : IsIso (adj.unit.app (fLower.obj Y) ≫ fLower.map (adj.counit.app Y)) := by
+      rw [adj.right_triangle_components Y]; exact ⟨⟨𝟙 _, by simp, by simp⟩⟩
+    exact IsIso.of_isIso_comp_left (adj.unit.app (fLower.obj Y)) _
+  · have : IsIso (fStar.map (adj.unit.app X) ≫ adj.counit.app (fStar.obj X)) := by
+      rw [adj.left_triangle_components X]; exact ⟨⟨𝟙 _, by simp, by simp⟩⟩
+    exact IsIso.of_isIso_comp_left (fStar.map (adj.unit.app X)) _
 
-private lemma idempotent_of_mono_counit
-    {E F : Type 1} [Category.{0, 1} E] [Category.{0, 1} F]
-    {fStar : E ⥤ F} {fLower : F ⥤ E} (adj : fStar ⊣ fLower)
-    (hMono : ∀ Y, Mono (adj.counit.app Y)) :
-    IsIdempotentAdj adj := by
-  have h2 : ∀ X, IsIso (fStar.map (adj.unit.app X)) ∧ IsIso (adj.counit.app (fStar.obj X)) := by
+include adj in
+theorem gen_d (h : ∀ Y, Mono (adj.counit.app Y)) : IsIdempotentAdj adj := by
+  have hr : fLower.IsRightAdjoint := ⟨_, ⟨adj⟩⟩
+  have h4 : ∀ X, IsIso (adj.counit.app (fStar.obj X)) := by
     intro X
-    have : Mono (adj.counit.app (fStar.obj X)) := hMono (fStar.obj X)
-    exact isIso_pair_of_comp_id_of_mono (fStar.map (adj.unit.app X))
-      (adj.counit.app (fStar.obj X)) (adj.left_triangle_components X)
-  have h1 : ∀ Y, IsIso (adj.unit.app (fLower.obj Y)) ∧ IsIso (fLower.map (adj.counit.app Y)) := by
+    have : IsSplitEpi (adj.counit.app (fStar.obj X)) :=
+      IsSplitEpi.mk' ⟨fStar.map (adj.unit.app X), adj.left_triangle_components X⟩
+    exact isIso_of_mono_of_isSplitEpi _
+  have h2 : ∀ Y, IsIso (fLower.map (adj.counit.app Y)) := by
     intro Y
-    have hnat : fStar.map (fLower.map (adj.counit.app Y)) = adj.counit.app (fStar.obj (fLower.obj Y)) := by
-      have : Mono (adj.counit.app Y) := hMono Y
-      rw [← cancel_mono (adj.counit.app Y)]
-      exact adj.counit.naturality (adj.counit.app Y)
-    have hinv : fLower.map (adj.counit.app Y) ≫ adj.unit.app (fLower.obj Y) =
-        𝟙 (fLower.obj (fStar.obj (fLower.obj Y))) := by
-      apply (adj.homEquiv (fLower.obj (fStar.obj (fLower.obj Y))) (fStar.obj (fLower.obj Y))).symm.injective
-      simp only [Adjunction.homEquiv_counit, Functor.map_comp, CategoryTheory.Functor.map_id,
-        Category.id_comp]
-      rw [Category.assoc, adj.left_triangle_components (fLower.obj Y)]
-      exact (Category.comp_id (fStar.map (fLower.map (adj.counit.app Y)))).trans hnat
-    exact ⟨⟨⟨fLower.map (adj.counit.app Y), adj.right_triangle_components Y, hinv⟩⟩,
-           ⟨⟨adj.unit.app (fLower.obj Y), hinv, adj.right_triangle_components Y⟩⟩⟩
-  exact ⟨fun Y => (h1 Y).1, fun Y => (h1 Y).2, fun X => (h2 X).1, fun X => (h2 X).2⟩
-
-private lemma isIso_counit_of_epi_unit_of_epi_counit
-    {E F : Type 1} [Category.{0, 1} E] [Category.{0, 1} F] [Balanced F]
-    {fStar : E ⥤ F} {fLower : F ⥤ E} (adj : fStar ⊣ fLower)
-    (hη : ∀ X, Epi (adj.unit.app X)) (hε : ∀ Y, Epi (adj.counit.app Y)) :
-    ∀ Y, IsIso (adj.counit.app Y) := by
-  have hIdem := idempotent_of_epi_unit adj hη
-  have hFaith : fLower.Faithful := (epi_counit_iff_faithful_right adj).mp hε
-  intro Y
-  have : Epi (adj.counit.app Y) := hε Y
-  have : IsIso (fLower.map (adj.counit.app Y)) := hIdem.2.1 Y
-  have : Mono (adj.counit.app Y) := by
-    refine ⟨fun {Z} u v h => ?_⟩
-    apply hFaith.map_injective
-    rw [← cancel_mono (fLower.map (adj.counit.app Y)), ← Functor.map_comp, ← Functor.map_comp, h]
-  exact isIso_of_mono_of_epi (adj.counit.app Y)
-
-private lemma isIso_unit_of_mono_unit_of_mono_counit
-    {E F : Type 1} [Category.{0, 1} E] [Category.{0, 1} F] [Balanced E]
-    {fStar : E ⥤ F} {fLower : F ⥤ E} (adj : fStar ⊣ fLower)
-    (hη : ∀ X, Mono (adj.unit.app X)) (hε : ∀ Y, Mono (adj.counit.app Y)) :
-    ∀ X, IsIso (adj.unit.app X) := by
-  have hIdem := idempotent_of_mono_counit adj hε
-  have hFaith : fStar.Faithful := (mono_unit_iff_faithful_left adj).mp hη
-  intro X
-  have : Mono (adj.unit.app X) := hη X
-  have : IsIso (fStar.map (adj.unit.app X)) := hIdem.2.2.1 X
-  have : Epi (adj.unit.app X) := by
-    refine ⟨fun {Z} u v h => ?_⟩
-    apply hFaith.map_injective
-    rw [← cancel_epi (fStar.map (adj.unit.app X)), ← Functor.map_comp, ← Functor.map_comp, h]
-  exact isIso_of_mono_of_epi (adj.unit.app X)
-
-private lemma allowed_of_satisfiesStatus
-    {E F : Type 1} [Category.{0, 1} E] [Category.{0, 1} F] [Balanced E] [Balanced F]
-    {fStar : E ⥤ F} {fLower : F ⥤ E} (adj : fStar ⊣ fLower)
-    {sη sε : NatStatus}
-    (hη : SatisfiesStatus adj.unit sη) (hε : SatisfiesStatus adj.counit sε) :
-    Allowed sη sε := by
-  intro hbad
-  rcases hbad with ⟨rfl, rfl | rfl⟩ | ⟨rfl | rfl, rfl⟩
-  · have hIso := isIso_unit_of_mono_unit_of_mono_counit adj hη.1 (fun Y => by
-      have := hε Y; infer_instance)
-    exact hη.2 (fun X => by have := hIso X; infer_instance)
-  · have hIso := isIso_unit_of_mono_unit_of_mono_counit adj hη.1 hε.1
-    exact hη.2 (fun X => by have := hIso X; infer_instance)
-  · have hIso := isIso_counit_of_epi_unit_of_epi_counit adj (fun X => by
-      have := hη X; infer_instance) hε.2
-    exact hε.1 (fun Y => by have := hIso Y; infer_instance)
-  · have hIso := isIso_counit_of_epi_unit_of_epi_counit adj hη.2 hε.2
-    exact hε.1 (fun Y => by have := hIso Y; infer_instance)
-
-/-! ### Section 2: Balancedness and pointwise mono/epi in `C ⥤ Type` -/
-
-private lemma mono_iff_injective {C : Type} [SmallCategory C]
-    {F G : C ⥤ Type} (α : F ⟶ G) :
-    Mono α ↔ ∀ c, Function.Injective (α.app c) := by
-  constructor
-  · intro hMono c x y hxy
-    let yx : coyoneda.obj (Opposite.op c) ⟶ F :=
-      { app := fun _ => TypeCat.ofHom (fun u => F.map u x)
-        naturality := fun _ _ g => by
-          ext u
-          change F.map (u ≫ g) x = F.map g (F.map u x)
-          rw [Functor.map_comp]
-          rfl }
-    let yy : coyoneda.obj (Opposite.op c) ⟶ F :=
-      { app := fun _ => TypeCat.ofHom (fun u => F.map u y)
-        naturality := fun _ _ g => by
-          ext u
-          change F.map (u ≫ g) y = F.map g (F.map u y)
-          rw [Functor.map_comp]
-          rfl }
-    have hcomp : yx ≫ α = yy ≫ α := by
-      ext d u
-      change α.app d (F.map u x) = α.app d (F.map u y)
-      have hx := ConcreteCategory.congr_hom (α.naturality u) x
-      have hy := ConcreteCategory.congr_hom (α.naturality u) y
-      change α.app d (F.map u x) = G.map u (α.app c x) at hx
-      change α.app d (F.map u y) = G.map u (α.app c y) at hy
-      rw [hx, hy, hxy]
-    have heq : yx = yy := (cancel_mono α).mp hcomp
-    have h1 := ConcreteCategory.congr_hom (NatTrans.congr_app heq c) (𝟙 c)
-    have hx := ConcreteCategory.congr_hom (F.map_id c) x
-    have hy := ConcreteCategory.congr_hom (F.map_id c) y
-    exact hx.symm.trans (h1.trans hy)
-  · intro hInj
-    refine ⟨fun {H} u v h => ?_⟩
-    ext c x
-    apply hInj c
-    exact ConcreteCategory.congr_hom (NatTrans.congr_app h c) x
-
-private def pushoutRel {C : Type} [SmallCategory C]
-    {F G : C ⥤ Type} (α : F ⟶ G) (c : C) :
-    G.obj c ⊕ G.obj c → G.obj c ⊕ G.obj c → Prop
-  | a, b => a = b ∨ ∃ z : G.obj c, (∃ x : F.obj c, α.app c x = z) ∧
-      ((a = Sum.inl z ∧ b = Sum.inr z) ∨ (a = Sum.inr z ∧ b = Sum.inl z))
-
-private lemma pushoutRel_equiv {C : Type} [SmallCategory C]
-    {F G : C ⥤ Type} (α : F ⟶ G) (c : C) :
-    Equivalence (pushoutRel α c) where
-  refl _ := Or.inl rfl
-  symm := by
-    rintro a b (rfl | ⟨z, hz, h1 | h2⟩)
-    · exact Or.inl rfl
-    · exact Or.inr ⟨z, hz, Or.inr ⟨h1.2, h1.1⟩⟩
-    · exact Or.inr ⟨z, hz, Or.inl ⟨h2.2, h2.1⟩⟩
-  trans := by
-    rintro a b d (rfl | ⟨z₁, hz₁, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩) hbd
-    · exact hbd
-    · rcases hbd with rfl | ⟨z₂, hz₂, ⟨h1, rfl⟩ | ⟨h2, rfl⟩⟩
-      · exact Or.inr ⟨z₁, hz₁, Or.inl ⟨rfl, rfl⟩⟩
-      · cases h1
-      · cases h2; exact Or.inl rfl
-    · rcases hbd with rfl | ⟨z₂, hz₂, ⟨h1, rfl⟩ | ⟨h2, rfl⟩⟩
-      · exact Or.inr ⟨z₁, hz₁, Or.inr ⟨rfl, rfl⟩⟩
-      · cases h1; exact Or.inl rfl
-      · cases h2
-
-private def pushoutSetoid {C : Type} [SmallCategory C]
-    {F G : C ⥤ Type} (α : F ⟶ G) (c : C) : Setoid (G.obj c ⊕ G.obj c) :=
-  ⟨pushoutRel α c, pushoutRel_equiv α c⟩
-
-private lemma epi_iff_surjective {C : Type} [SmallCategory C]
-    {F G : C ⥤ Type} (α : F ⟶ G) :
-    Epi α ↔ ∀ c, Function.Surjective (α.app c) := by
-  constructor
-  · intro hEpi c y
-    let Q : C ⥤ Type :=
-      { obj := fun d => Quotient (pushoutSetoid α d)
-        map := fun {d₁ d₂} f => TypeCat.ofHom <|
-          Quotient.lift (fun s => Quotient.mk (pushoutSetoid α d₂) (Sum.map (G.map f) (G.map f) s))
-            (by
-              rintro a b (rfl | ⟨z, ⟨x, rfl⟩, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩)
-              · rfl
-              · apply Quotient.sound
-                refine Or.inr ⟨G.map f (α.app d₁ x), ⟨F.map f x, ?_⟩, Or.inl ⟨rfl, rfl⟩⟩
-                exact ConcreteCategory.congr_hom (α.naturality f) x
-              · apply Quotient.sound
-                refine Or.inr ⟨G.map f (α.app d₁ x), ⟨F.map f x, ?_⟩, Or.inr ⟨rfl, rfl⟩⟩
-                exact ConcreteCategory.congr_hom (α.naturality f) x)
-        map_id := fun d => by
-          ext q
-          refine Quotient.inductionOn q fun s => ?_
-          rcases s with a | a
-          · exact congrArg (fun z => Quotient.mk (pushoutSetoid α d) (Sum.inl z))
-              (ConcreteCategory.congr_hom (G.map_id d) a)
-          · exact congrArg (fun z => Quotient.mk (pushoutSetoid α d) (Sum.inr z))
-              (ConcreteCategory.congr_hom (G.map_id d) a)
-        map_comp := fun {d₁ d₂ d₃} f g => by
-          ext q
-          refine Quotient.inductionOn q fun s => ?_
-          rcases s with a | a
-          · exact congrArg (fun z => Quotient.mk (pushoutSetoid α d₃) (Sum.inl z))
-              (ConcreteCategory.congr_hom (G.map_comp f g) a)
-          · exact congrArg (fun z => Quotient.mk (pushoutSetoid α d₃) (Sum.inr z))
-              (ConcreteCategory.congr_hom (G.map_comp f g) a) }
-    let i₁ : G ⟶ Q :=
-      { app := fun d => TypeCat.ofHom (fun z => Quotient.mk (pushoutSetoid α d) (Sum.inl z))
-        naturality := fun _ _ _ => rfl }
-    let i₂ : G ⟶ Q :=
-      { app := fun d => TypeCat.ofHom (fun z => Quotient.mk (pushoutSetoid α d) (Sum.inr z))
-        naturality := fun _ _ _ => rfl }
-    have hcomp : α ≫ i₁ = α ≫ i₂ := by
-      ext d x
-      apply Quotient.sound
-      exact Or.inr ⟨α.app d x, ⟨x, rfl⟩, Or.inl ⟨rfl, rfl⟩⟩
-    have heq : i₁ = i₂ := (cancel_epi α).mp hcomp
-    have hq : Quotient.mk (pushoutSetoid α c) (Sum.inl y) =
-        Quotient.mk (pushoutSetoid α c) (Sum.inr y) :=
-      ConcreteCategory.congr_hom (NatTrans.congr_app heq c) y
-    have hrel := Quotient.exact hq
-    rcases hrel with h | ⟨z, ⟨x, hxz⟩, ⟨h1, _⟩ | ⟨h2, _⟩⟩
-    · cases h
-    · cases h1; exact ⟨x, hxz⟩
-    · cases h2
-  · intro hSurj
-    refine ⟨fun {H} u v h => ?_⟩
-    ext c y
-    obtain ⟨x, rfl⟩ := hSurj c y
-    exact ConcreteCategory.congr_hom (NatTrans.congr_app h c) x
-
-private lemma balanced_functor_type (C : Type) [SmallCategory C] : Balanced (C ⥤ Type) := by
-  refine ⟨fun {F G} α hMono hEpi => ?_⟩
-  have hInj := (mono_iff_injective α).mp hMono
-  have hSurj := (epi_iff_surjective α).mp hEpi
-  have : ∀ c, IsIso (α.app c) := fun c => by
-    let e := Equiv.ofBijective (α.app c) ⟨hInj c, hSurj c⟩
-    exact ⟨⟨TypeCat.ofHom e.symm, by ext x; exact e.left_inv x, by ext y; exact e.right_inv y⟩⟩
-  exact NatIso.isIso_of_isIso_app α
-
-private lemma preservesFiniteLimits_of_isRightAdjoint
-    {E F : Type 1} [Category.{0, 1} E] [Category.{0, 1} F]
-    {L : F ⥤ E} {R : E ⥤ F} (adj : L ⊣ R) :
-    PreservesFiniteLimits R := by
-  have : PreservesLimitsOfSize.{0, 0} R := adj.rightAdjoint_preservesLimits
-  infer_instance
-
-/-! ### Section 3: Composition helpers for adjunctions -/
-
-private lemma satisfiesStatus_of_iso_right
-    {C D : Type 1} [Category.{0, 1} C] [Category.{0, 1} D]
-    {F G H : C ⥤ D} (α : F ⟶ G) (β : G ⟶ H) (hβ : ∀ X, IsIso (β.app X)) (s : NatStatus) :
-    SatisfiesStatus (α ≫ β) s ↔ SatisfiesStatus α s := by
-  have hM : ∀ X, Mono ((α ≫ β).app X) ↔ Mono (α.app X) := fun X => by
-    have := hβ X
-    rw [NatTrans.comp_app]
-    exact ⟨fun _ => mono_of_mono (α.app X) (β.app X), fun _ => mono_comp (α.app X) (β.app X)⟩
-  have hE : ∀ X, Epi ((α ≫ β).app X) ↔ Epi (α.app X) := fun X => by
-    have := hβ X
-    rw [NatTrans.comp_app]
-    refine ⟨fun _ => ?_, fun _ => epi_comp (α.app X) (β.app X)⟩
-    have : α.app X = (α.app X ≫ β.app X) ≫ inv (β.app X) := by simp
-    rw [this]; exact epi_comp _ _
-  have hI : ∀ X, IsIso ((α ≫ β).app X) ↔ IsIso (α.app X) := fun X => by
-    have := hβ X
-    rw [NatTrans.comp_app]
-    refine ⟨fun _ => ?_, fun _ => inferInstance⟩
-    have : α.app X = (α.app X ≫ β.app X) ≫ inv (β.app X) := by simp
-    rw [this]; infer_instance
-  cases s <;> simp only [SatisfiesStatus, hM, hE, hI]
-
-private lemma satisfiesStatus_of_iso_left
-    {C D : Type 1} [Category.{0, 1} C] [Category.{0, 1} D]
-    {F G H : C ⥤ D} (α : F ⟶ G) (β : G ⟶ H) (hα : ∀ X, IsIso (α.app X)) (s : NatStatus) :
-    SatisfiesStatus (α ≫ β) s ↔ SatisfiesStatus β s := by
-  have hM : ∀ X, Mono ((α ≫ β).app X) ↔ Mono (β.app X) := fun X => by
-    have := hα X
-    rw [NatTrans.comp_app]
-    refine ⟨fun _ => ?_, fun _ => mono_comp (α.app X) (β.app X)⟩
-    have : β.app X = inv (α.app X) ≫ (α.app X ≫ β.app X) := by simp
-    rw [this]; exact mono_comp _ _
-  have hE : ∀ X, Epi ((α ≫ β).app X) ↔ Epi (β.app X) := fun X => by
-    have := hα X
-    rw [NatTrans.comp_app]
-    exact ⟨fun _ => epi_of_epi (α.app X) (β.app X), fun _ => epi_comp (α.app X) (β.app X)⟩
-  have hI : ∀ X, IsIso ((α ≫ β).app X) ↔ IsIso (β.app X) := fun X => by
-    have := hα X
-    rw [NatTrans.comp_app]
-    refine ⟨fun _ => ?_, fun _ => inferInstance⟩
-    have : β.app X = inv (α.app X) ≫ (α.app X ≫ β.app X) := by simp
-    rw [this]; infer_instance
-  cases s <;> simp only [SatisfiesStatus, hM, hE, hI]
-
-private lemma satisfiesStatus_comp_unit_of_iso
-    {C₁ C₂ C₃ : Type 1} [Category.{0, 1} C₁] [Category.{0, 1} C₂] [Category.{0, 1} C₃]
-    {L₁ : C₁ ⥤ C₂} {R₁ : C₂ ⥤ C₁} (adj₁ : L₁ ⊣ R₁)
-    {L₂ : C₂ ⥤ C₃} {R₂ : C₃ ⥤ C₂} (adj₂ : L₂ ⊣ R₂)
-    (h₂ : ∀ X, IsIso (adj₂.unit.app X)) (s : NatStatus) :
-    SatisfiesStatus (adj₁.comp adj₂).unit s ↔ SatisfiesStatus adj₁.unit s := by
-  have hcomp : (adj₁.comp adj₂).unit =
-      adj₁.unit ≫ Functor.whiskerLeft L₁ (Functor.whiskerRight adj₂.unit R₁) := by
-    ext X; simp [Adjunction.comp_unit_app]
-  rw [hcomp]
-  apply satisfiesStatus_of_iso_right
-  intro X
-  have := h₂ (L₁.obj X)
-  change IsIso (R₁.map (adj₂.unit.app (L₁.obj X)))
-  infer_instance
-
-private lemma satisfiesStatus_comp_counit_of_iso
-    {C₁ C₂ C₃ : Type 1} [Category.{0, 1} C₁] [Category.{0, 1} C₂] [Category.{0, 1} C₃]
-    {L₁ : C₁ ⥤ C₂} {R₁ : C₂ ⥤ C₁} (adj₁ : L₁ ⊣ R₁)
-    {L₂ : C₂ ⥤ C₃} {R₂ : C₃ ⥤ C₂} (adj₂ : L₂ ⊣ R₂)
-    (h₁ : ∀ Y, IsIso (adj₁.counit.app Y)) (s : NatStatus) :
-    SatisfiesStatus (adj₁.comp adj₂).counit s ↔ SatisfiesStatus adj₂.counit s := by
-  have hcomp : (adj₁.comp adj₂).counit =
-      Functor.whiskerLeft R₂ (Functor.whiskerRight adj₁.counit L₂) ≫ adj₂.counit := by
-    ext Y; simp [Adjunction.comp_counit_app]
-  rw [hcomp]
-  apply satisfiesStatus_of_iso_left
-  intro Y
-  have := h₁ (R₂.obj Y)
-  change IsIso (L₂.map (adj₁.counit.app (R₂.obj Y)))
-  infer_instance
-
-/-! ### Section 4: Tiny base categories and the primitive geometric morphisms -/
-
-/-- 1-object trivial category (`CatUnit ⥤ Type` is `Set`). -/
-private inductive CatUnit : Type | pt
-
-private instance : SmallCategory CatUnit where
-  Hom _ _ := Unit
-  id _ := ()
-  comp _ _ := ()
-
-/-- 2-object discrete category (`CatBool ⥤ Type` is `Set × Set`). -/
-private inductive CatBool : Type | f | t
-
-private instance : SmallCategory CatBool where
-  Hom a b := PLift (a = b)
-  id _ := ⟨rfl⟩
-  comp u v := ⟨u.down.trans v.down⟩
-
-/-- 1-object groupoid for `ℤ/2ℤ` (`CatZ2 ⥤ Type` is `ℤ/2ℤ`-sets). -/
-private inductive CatZ2 : Type | pt
-
-private instance : SmallCategory CatZ2 where
-  Hom _ _ := Bool
-  id _ := false
-  comp a b := xor a b
-  id_comp a := by cases a <;> rfl
-  comp_id a := by cases a <;> rfl
-  assoc a b c := by cases a <;> cases b <;> cases c <;> rfl
-
-/-- 1-object category for the 2-element idempotent monoid `{1, e}` with `e² = e`. -/
-private inductive CatIdem : Type | pt
-
-private instance : SmallCategory CatIdem where
-  Hom _ _ := Bool
-  id _ := false
-  comp a b := a || b
-  id_comp a := by cases a <;> rfl
-  comp_id a := by cases a <;> rfl
-  assoc a b c := by cases a <;> cases b <;> cases c <;> rfl
-
-/-- Walking arrow `z ⟶ o` (`CatArrow ⥤ Type` is `Set^→`). -/
-private inductive CatArrow : Type | z | o
-
-private instance : SmallCategory CatArrow where
-  Hom a b := PLift (a = .z ∨ b = .o)
-  id a := ⟨by cases a <;> simp⟩
-  comp {a b c} u v := by
-    refine ⟨?_⟩
-    cases a <;> cases b <;> cases c
-    · exact Or.inl rfl
-    · exact Or.inl rfl
-    · exact Or.inl rfl
-    · exact Or.inl rfl
-    · rcases u.down with h | h <;> cases h
-    · exact Or.inr rfl
-    · rcases v.down with h | h <;> cases h
-    · exact Or.inr rfl
-
-/-- Disjoint union `CatZ2 ⊔ CatUnit` (`CatZ2Plus1 ⥤ Type` is `Set^(ℤ/2ℤ) × Set`). -/
-private inductive CatZ2Plus1 : Type | z2 | pt
-
-private def Z2Plus1Hom : CatZ2Plus1 → CatZ2Plus1 → Type
-  | .z2, .z2 => Bool
-  | .pt, .pt => Unit
-  | .z2, .pt => Empty
-  | .pt, .z2 => Empty
-
-private instance : SmallCategory CatZ2Plus1 where
-  Hom := Z2Plus1Hom
-  id
-    | .z2 => false
-    | .pt => ()
-  comp {a b c} u v := by
-    cases a <;> cases b <;> cases c
-    · exact xor u v
-    · exact Empty.elim v
-    · exact Empty.elim u
-    · exact Empty.elim u
-    · exact Empty.elim u
-    · exact Empty.elim u
-    · exact Empty.elim v
-    · exact ()
-  id_comp {a b} f := by
-    cases a <;> cases b
-    · cases f <;> rfl
-    · exact Empty.elim f
-    · exact Empty.elim f
-    · rfl
-  comp_id {a b} f := by
-    cases a <;> cases b
-    · cases f <;> rfl
-    · exact Empty.elim f
-    · exact Empty.elim f
-    · rfl
-  assoc {a b c d} f g h := by
-    cases a <;> cases b <;> cases c <;> cases d <;>
-      cases f <;> cases g <;> cases h <;> rfl
-
-/-- Bundled geometric morphism between presheaf topoi. -/
-private structure GeomMorph (C D : Type) [SmallCategory C] [SmallCategory D] where
-  fStar : (C ⥤ Type) ⥤ (D ⥤ Type)
-  fLower : (D ⥤ Type) ⥤ (C ⥤ Type)
-  adj : fStar ⊣ fLower
-  pres : PreservesFiniteLimits fStar
-
-private def GeomMorph.comp {C₁ C₂ C₃ : Type}
-    [SmallCategory C₁] [SmallCategory C₂] [SmallCategory C₃]
-    (g₁ : GeomMorph C₁ C₂) (g₂ : GeomMorph C₂ C₃) : GeomMorph C₁ C₃ where
-  fStar := g₁.fStar ⋙ g₂.fStar
-  fLower := g₂.fLower ⋙ g₁.fLower
-  adj := g₁.adj.comp g₂.adj
-  pres := by
-    have := g₁.pres
-    have := g₂.pres
-    exact comp_preservesFiniteLimits g₁.fStar g₂.fStar
-
-/-! #### Primitive 1: Identity `Set → Set` : `(isIso, isIso)` -/
-
-private def gmId : GeomMorph CatUnit CatUnit where
-  fStar := 𝟭 _
-  fLower := 𝟭 _
-  adj := Adjunction.id
-  pres := inferInstance
-
-private lemma gmId_status :
-    SatisfiesStatus gmId.adj.unit .isIso ∧ SatisfiesStatus gmId.adj.counit .isIso := by
-  refine ⟨fun X => inferInstanceAs (IsIso (𝟙 X)), fun Y => inferInstanceAs (IsIso (𝟙 Y))⟩
-
-/-! #### Primitive 2: `Set^(ℤ/2ℤ) → Set` (trivial action ⊣ fixed points) : `(isIso, strictMono)` -/
-
-private def hypStar : (CatUnit ⥤ Type) ⥤ (CatZ2 ⥤ Type) where
-  obj X :=
-    { obj := fun _ => X.obj .pt
-      map := fun _ => 𝟙 _
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => rfl }
-  map u :=
-    { app := fun _ => u.app .pt
-      naturality := fun _ _ _ => rfl }
-
-private def hypLower : (CatZ2 ⥤ Type) ⥤ (CatUnit ⥤ Type) where
-  obj Y :=
-    { obj := fun _ => { y : Y.obj .pt // Y.map (show CatZ2.pt ⟶ CatZ2.pt from true) y = y }
-      map := fun _ => 𝟙 _
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => rfl }
-  map {Y₁ Y₂} u :=
-    { app := fun _ => TypeCat.ofHom fun y => ⟨u.app .pt y.1, by
-        have hnat := ConcreteCategory.congr_hom (u.naturality (show CatZ2.pt ⟶ CatZ2.pt from true)) y.1
-        change u.app .pt (Y₁.map (show CatZ2.pt ⟶ CatZ2.pt from true) y.1) =
-          Y₂.map (show CatZ2.pt ⟶ CatZ2.pt from true) (u.app .pt y.1) at hnat
-        rw [← hnat, y.2]⟩
-      naturality := fun _ _ _ => rfl }
-
-private def hypAdj : hypStar ⊣ hypLower :=
-  Adjunction.mkOfUnitCounit
-    { unit :=
-        { app := fun X =>
-            { app := fun _ => TypeCat.ofHom fun x => ⟨x, rfl⟩
-              naturality := fun {a b} f => by
-                cases a; cases b; cases f
-                ext x
-                apply Subtype.ext
-                exact ConcreteCategory.congr_hom (X.map_id .pt) x }
-          naturality := fun _ _ _ => by ext c x; rfl }
-      counit :=
-        { app := fun Y =>
-            { app := fun _ => TypeCat.ofHom fun y => y.1
-              naturality := fun {a b} g => by
-                cases a; cases b
-                ext y
-                cases g
-                · exact (ConcreteCategory.congr_hom (Y.map_id .pt) y.1).symm
-                · exact y.2.symm }
-          naturality := fun _ _ _ => by ext c y; rfl }
-      left_triangle := by ext X c x; rfl
-      right_triangle := by ext Y c y; rfl }
-
-private def hypShriek : (CatZ2 ⥤ Type) ⥤ (CatUnit ⥤ Type) where
-  obj Y :=
-    { obj := fun _ =>
-        Quot (fun y₁ y₂ : Y.obj .pt => Y.map (show CatZ2.pt ⟶ CatZ2.pt from true) y₁ = y₂)
-      map := fun _ => 𝟙 _
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => rfl }
-  map {Y₁ Y₂} u :=
-    { app := fun _ => TypeCat.ofHom <|
-        Quot.lift (fun y => Quot.mk _ (u.app .pt y)) (fun y₁ y₂ h => by
-          apply Quot.sound
-          have hnat := ConcreteCategory.congr_hom (u.naturality (show CatZ2.pt ⟶ CatZ2.pt from true)) y₁
-          change u.app .pt (Y₁.map (show CatZ2.pt ⟶ CatZ2.pt from true) y₁) =
-            Y₂.map (show CatZ2.pt ⟶ CatZ2.pt from true) (u.app .pt y₁) at hnat
-          rw [← hnat, h])
-      naturality := fun _ _ _ => rfl }
-  map_id Y := by
-    ext c q; cases c
-    refine Quot.inductionOn q fun _ => rfl
-  map_comp {Y₁ Y₂ Y₃} u v := by
-    ext c q; cases c
-    refine Quot.inductionOn q fun _ => rfl
-
-private def hypShriekAdj : hypShriek ⊣ hypStar :=
-  Adjunction.mkOfUnitCounit
-    { unit :=
-        { app := fun Y =>
-            { app := fun _ => TypeCat.ofHom fun y => Quot.mk _ y
-              naturality := fun {a b} g => by
-                cases a; cases b
-                ext y
-                cases g
-                · exact congrArg (Quot.mk _) (ConcreteCategory.congr_hom (Y.map_id .pt) y)
-                · exact (Quot.sound (r := fun y₁ y₂ =>
-                    Y.map (show CatZ2.pt ⟶ CatZ2.pt from true) y₁ = y₂) rfl).symm }
-          naturality := fun _ _ _ => by ext c y; rfl }
-      counit :=
-        { app := fun X =>
-            { app := fun _ => TypeCat.ofHom (Quot.lift id (fun _ _ h => h))
-              naturality := fun {a b} f => by
-                cases a; cases b; cases f
-                ext q
-                refine Quot.inductionOn q fun x => ?_
-                exact (ConcreteCategory.congr_hom (X.map_id .pt) x).symm }
-          naturality := fun _ _ _ => by
-            ext c q; cases c
-            refine Quot.inductionOn q fun _ => rfl }
-      left_triangle := by
-        ext Y c q; cases c
-        refine Quot.inductionOn q fun _ => rfl
-      right_triangle := by ext X c x; rfl }
-
-private def gmHyp : GeomMorph CatUnit CatZ2 where
-  fStar := hypStar
-  fLower := hypLower
-  adj := hypAdj
-  pres := preservesFiniteLimits_of_isRightAdjoint hypShriekAdj
-
-private lemma gmHyp_status :
-    SatisfiesStatus gmHyp.adj.unit .isIso ∧ SatisfiesStatus gmHyp.adj.counit .strictMono := by
-  refine ⟨fun X => ?_, ⟨fun Y => ?_, fun hEpi => ?_⟩⟩
-  · refine ⟨⟨{ app := fun _ => TypeCat.ofHom fun y => y.1,
-               naturality := fun {a b} f => by
-                 cases a; cases b; cases f
-                 ext y
-                 exact (ConcreteCategory.congr_hom (X.map_id .pt) y.1).symm }, ?_, ?_⟩⟩
-    · ext c x; rfl
-    · ext c y; rfl
-  · rw [mono_iff_injective]
-    intro c x y h
-    cases c
-    exact Subtype.ext h
-  · let Yreg : CatZ2 ⥤ Type :=
-      { obj := fun _ => Bool
-        map := fun g => TypeCat.ofHom (fun b => xor g b)
-        map_id := fun _ => by ext b; cases b <;> rfl
-        map_comp := fun f g => by ext b; cases f <;> cases g <;> cases b <;> rfl }
-    have hSurj := (epi_iff_surjective (gmHyp.adj.counit.app Yreg)).mp (hEpi Yreg) .pt
-    obtain ⟨⟨b, hb⟩, _⟩ := hSurj false
-    cases b <;> cases hb
-
-/-! #### Primitive 3: `Set^→ → Set` (constant ⊣ eval₀) : `(isIso, neither)` -/
-
-private def connStar : (CatUnit ⥤ Type) ⥤ (CatArrow ⥤ Type) where
-  obj X :=
-    { obj := fun _ => X.obj .pt
-      map := fun _ => 𝟙 _
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => rfl }
-  map u :=
-    { app := fun _ => u.app .pt
-      naturality := fun _ _ _ => rfl }
-
-private def connLower : (CatArrow ⥤ Type) ⥤ (CatUnit ⥤ Type) where
-  obj Y :=
-    { obj := fun _ => Y.obj .z
-      map := fun _ => 𝟙 _
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => rfl }
-  map u :=
-    { app := fun _ => u.app .z
-      naturality := fun _ _ _ => rfl }
-
-private def connAdj : connStar ⊣ connLower :=
-  Adjunction.mkOfUnitCounit
-    { unit :=
-        { app := fun X =>
-            { app := fun _ => 𝟙 _
-              naturality := fun {a b} f => by
-                cases a; cases b; cases f
-                ext x
-                exact ConcreteCategory.congr_hom (X.map_id .pt) x }
-          naturality := fun _ _ _ => by ext c x; rfl }
-      counit :=
-        { app := fun Y =>
-            { app := fun a => match a with
-                | .z => 𝟙 _
-                | .o => Y.map (show CatArrow.z ⟶ CatArrow.o from ⟨Or.inl rfl⟩)
-              naturality := fun {a b} f => by
-                cases a <;> cases b
-                · ext x
-                  exact (ConcreteCategory.congr_hom (Y.map_id .z) x).symm
-                · rfl
-                · rcases f.down with h | h <;> cases h
-                · ext x
-                  exact (ConcreteCategory.congr_hom (Y.map_id .o) _).symm }
-          naturality := fun {Y₁ Y₂} u => by
-            ext a x
-            cases a
-            · rfl
-            · exact (ConcreteCategory.congr_hom
-                (u.naturality (show CatArrow.z ⟶ CatArrow.o from ⟨Or.inl rfl⟩)) x).symm }
-      left_triangle := by ext X a x; cases a <;> rfl
-      right_triangle := by ext Y a x; rfl }
-
-private def connShriek : (CatArrow ⥤ Type) ⥤ (CatUnit ⥤ Type) where
-  obj Y :=
-    { obj := fun _ => Y.obj .o
-      map := fun _ => 𝟙 _
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => rfl }
-  map u :=
-    { app := fun _ => u.app .o
-      naturality := fun _ _ _ => rfl }
-
-private def connShriekAdj : connShriek ⊣ connStar :=
-  Adjunction.mkOfUnitCounit
-    { unit :=
-        { app := fun Y =>
-            { app := fun a => match a with
-                | .z => Y.map (show CatArrow.z ⟶ CatArrow.o from ⟨Or.inl rfl⟩)
-                | .o => 𝟙 _
-              naturality := fun {a b} f => by
-                cases a <;> cases b
-                · ext x
-                  exact congrArg (Y.map (show CatArrow.z ⟶ CatArrow.o from ⟨Or.inl rfl⟩))
-                    (ConcreteCategory.congr_hom (Y.map_id .z) x)
-                · rfl
-                · rcases f.down with h | h <;> cases h
-                · ext x
-                  exact ConcreteCategory.congr_hom (Y.map_id .o) x }
-          naturality := fun {Y₁ Y₂} u => by
-            ext a x
-            cases a
-            · exact (ConcreteCategory.congr_hom
-                (u.naturality (show CatArrow.z ⟶ CatArrow.o from ⟨Or.inl rfl⟩)) x).symm
-            · rfl }
-      counit :=
-        { app := fun X =>
-            { app := fun _ => 𝟙 _
-              naturality := fun {a b} f => by
-                cases a; cases b; cases f
-                ext x
-                exact (ConcreteCategory.congr_hom (X.map_id .pt) x).symm }
-          naturality := fun _ _ _ => by ext c x; rfl }
-      left_triangle := by ext Y a x; rfl
-      right_triangle := by ext X a x; cases a <;> rfl }
-
-private def gmConn : GeomMorph CatUnit CatArrow where
-  fStar := connStar
-  fLower := connLower
-  adj := connAdj
-  pres := preservesFiniteLimits_of_isRightAdjoint connShriekAdj
-
-private lemma gmConn_status :
-    SatisfiesStatus gmConn.adj.unit .isIso ∧ SatisfiesStatus gmConn.adj.counit .neither := by
-  refine ⟨fun X => ?_, ⟨fun hMono => ?_, fun hEpi => ?_⟩⟩
-  · refine ⟨⟨{ app := fun _ => 𝟙 _,
-               naturality := fun {a b} f => by
-                 cases a; cases b; cases f
-                 ext x
-                 exact (ConcreteCategory.congr_hom (X.map_id .pt) x).symm }, ?_, ?_⟩⟩ <;>
-      (ext c x; rfl)
-  · let Y₁ : CatArrow ⥤ Type :=
-      { obj := fun a => match a with | .z => Bool | .o => Unit
-        map := fun {a b} f => match a, b, f with
-          | .z, .z, _ => 𝟙 _
-          | .z, .o, _ => TypeCat.ofHom fun _ => ()
-          | .o, .z, f => False.elim (by rcases f.down with h | h <;> cases h)
-          | .o, .o, _ => 𝟙 _
-        map_id := fun a => by cases a <;> rfl
-        map_comp := fun {a b c} f g => by
-          cases a <;> cases b <;> cases c
-          · rfl
-          · ext x
-          · rcases g.down with h | h <;> cases h
-          · ext x
-          · rcases f.down with h | h <;> cases h
-          · rcases f.down with h | h <;> cases h
-          · rcases g.down with h | h <;> cases h
-          · rfl }
-    have hInj := (mono_iff_injective (gmConn.adj.counit.app Y₁)).mp (hMono Y₁) .o
-    have hEq : false = true := hInj rfl
-    cases hEq
-  · let Y₂ : CatArrow ⥤ Type :=
-      { obj := fun a => match a with | .z => Empty | .o => Unit
-        map := fun {a b} f => match a, b, f with
-          | .z, .z, _ => 𝟙 _
-          | .z, .o, _ => TypeCat.ofHom Empty.elim
-          | .o, .z, f => False.elim (by rcases f.down with h | h <;> cases h)
-          | .o, .o, _ => 𝟙 _
-        map_id := fun a => by cases a <;> rfl
-        map_comp := fun {a b c} f g => by
-          cases a <;> cases b <;> cases c
-          · rfl
-          · ext x
-          · rcases g.down with h | h <;> cases h
-          · ext x
-          · rcases f.down with h | h <;> cases h
-          · rcases f.down with h | h <;> cases h
-          · rcases g.down with h | h <;> cases h
-          · rfl }
-    have hSurj := (epi_iff_surjective (gmConn.adj.counit.app Y₂)).mp (hEpi Y₂) .o
-    obtain ⟨x, _⟩ := hSurj ()
-    exact Empty.elim x
-
-/-! #### Primitive 4: `Set → Set^(ℤ/2ℤ)` (forgetful ⊣ cofree) : `(strictMono, strictEpi)` -/
-
-private def fgStar : (CatZ2 ⥤ Type) ⥤ (CatUnit ⥤ Type) where
-  obj X :=
-    { obj := fun _ => X.obj .pt
-      map := fun _ => 𝟙 _
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => rfl }
-  map u :=
-    { app := fun _ => u.app .pt
-      naturality := fun _ _ _ => rfl }
-
-private def fgLower : (CatUnit ⥤ Type) ⥤ (CatZ2 ⥤ Type) where
-  obj Y :=
-    { obj := fun _ => Bool → Y.obj .pt
-      map := fun g => TypeCat.ofHom fun φ h => φ (xor g h)
-      map_id := fun _ => by ext φ h; cases h <;> rfl
-      map_comp := fun f g => by ext φ h; cases f <;> cases g <;> cases h <;> rfl }
-  map u :=
-    { app := fun _ => TypeCat.ofHom fun φ h => u.app .pt (φ h)
-      naturality := fun _ _ _ => rfl }
-
-private def fgAdj : fgStar ⊣ fgLower :=
-  Adjunction.mkOfUnitCounit
-    { unit :=
-        { app := fun X =>
-            { app := fun _ => TypeCat.ofHom fun x g => X.map (show CatZ2.pt ⟶ CatZ2.pt from g) x
-              naturality := fun {a b} f => by
-                cases a; cases b
-                ext x; funext g
-                exact (ConcreteCategory.congr_hom (X.map_comp (show CatZ2.pt ⟶ CatZ2.pt from f)
-                  (show CatZ2.pt ⟶ CatZ2.pt from g)) x).symm }
-          naturality := fun {X₁ X₂} u => by
-            ext c x; cases c; funext g
-            exact (ConcreteCategory.congr_hom (u.naturality (show CatZ2.pt ⟶ CatZ2.pt from g)) x).symm }
-      counit :=
-        { app := fun Y =>
-            { app := fun _ => TypeCat.ofHom fun φ => φ false
-              naturality := fun {a b} f => by
-                cases a; cases b; cases f
-                ext φ
-                exact (ConcreteCategory.congr_hom (Y.map_id .pt) (φ false)).symm }
-          naturality := fun _ _ _ => by ext c φ; rfl }
-      left_triangle := by
-        ext X c x; cases c
-        exact ConcreteCategory.congr_hom (X.map_id .pt) x
-      right_triangle := by
-        ext Y c φ; cases c; funext g
-        cases g <;> rfl }
-
-private def fgShriek : (CatUnit ⥤ Type) ⥤ (CatZ2 ⥤ Type) where
-  obj Y :=
-    { obj := fun _ => Bool × Y.obj .pt
-      map := fun g => TypeCat.ofHom fun p => (xor g p.1, p.2)
-      map_id := fun _ => by ext ⟨b, y⟩ <;> cases b <;> rfl
-      map_comp := fun f g => by ext ⟨b, y⟩ <;> cases f <;> cases g <;> cases b <;> rfl }
-  map u :=
-    { app := fun _ => TypeCat.ofHom fun p => (p.1, u.app .pt p.2)
-      naturality := fun _ _ _ => rfl }
-
-private def fgShriekAdj : fgShriek ⊣ fgStar :=
-  Adjunction.mkOfUnitCounit
-    { unit :=
-        { app := fun Y =>
-            { app := fun _ => TypeCat.ofHom fun y => (false, y)
-              naturality := fun {a b} f => by
-                cases a; cases b; cases f
-                ext y
-                apply Prod.ext
-                · rfl
-                · exact ConcreteCategory.congr_hom (Y.map_id .pt) y }
-          naturality := fun _ _ _ => by ext c y; rfl }
-      counit :=
-        { app := fun X =>
-            { app := fun _ => TypeCat.ofHom fun p => X.map (show CatZ2.pt ⟶ CatZ2.pt from p.1) p.2
-              naturality := fun {a b} f => by
-                cases a; cases b
-                ext ⟨g, x⟩
-                change X.map (show CatZ2.pt ⟶ CatZ2.pt from xor f g) x =
-                  X.map (show CatZ2.pt ⟶ CatZ2.pt from f) (X.map (show CatZ2.pt ⟶ CatZ2.pt from g) x)
-                have h := ConcreteCategory.congr_hom (X.map_comp (show CatZ2.pt ⟶ CatZ2.pt from g)
-                  (show CatZ2.pt ⟶ CatZ2.pt from f)) x
-                have hcomm : xor f g = xor g f := by cases f <;> cases g <;> rfl
-                rw [hcomm]
-                exact h }
-          naturality := fun {X₁ X₂} u => by
-            ext c ⟨g, x⟩; cases c
-            exact (ConcreteCategory.congr_hom (u.naturality (show CatZ2.pt ⟶ CatZ2.pt from g)) x).symm }
-      left_triangle := by
-        ext Y c ⟨g, y⟩; cases c
-        change (xor g false, y) = (g, y)
-        cases g <;> rfl
-      right_triangle := by
-        ext X c x; cases c
-        exact ConcreteCategory.congr_hom (X.map_id .pt) x }
-
-private def gmFg : GeomMorph CatZ2 CatUnit where
-  fStar := fgStar
-  fLower := fgLower
-  adj := fgAdj
-  pres := preservesFiniteLimits_of_isRightAdjoint fgShriekAdj
-
-private lemma gmFg_status :
-    SatisfiesStatus gmFg.adj.unit .strictMono ∧ SatisfiesStatus gmFg.adj.counit .strictEpi := by
-  refine ⟨⟨fun X => ?_, fun hEpi => ?_⟩, ⟨fun hMono => ?_, fun Y => ?_⟩⟩
-  · rw [mono_iff_injective]
-    intro c x y h
-    cases c
-    have h0 := congrFun h false
-    have hx := ConcreteCategory.congr_hom (X.map_id .pt) x
-    have hy := ConcreteCategory.congr_hom (X.map_id .pt) y
-    exact hx.symm.trans (h0.trans hy)
-  · let Xtriv : CatZ2 ⥤ Type :=
-      { obj := fun _ => Bool, map := fun _ => 𝟙 _,
-        map_id := fun _ => rfl, map_comp := fun _ _ => rfl }
-    have hSurj := (epi_iff_surjective (gmFg.adj.unit.app Xtriv)).mp (hEpi Xtriv) .pt
-    obtain ⟨b, hb⟩ := hSurj id
-    have h1 : b = false := congrFun hb false
-    have h2 : b = true := congrFun hb true
-    rw [h1] at h2; cases h2
-  · let Ybool : CatUnit ⥤ Type :=
-      { obj := fun _ => Bool, map := fun _ => 𝟙 _,
-        map_id := fun _ => rfl, map_comp := fun _ _ => rfl }
-    have hInj := (mono_iff_injective (gmFg.adj.counit.app Ybool)).mp (hMono Ybool) .pt
-    have hEq : (fun _ : Bool => false) = (fun b : Bool => b) := hInj rfl
-    have h1 := congrFun hEq true
-    cases h1
-  · rw [epi_iff_surjective]
-    intro c y
-    cases c
-    exact ⟨fun _ => y, rfl⟩
-
-/-! #### Primitive 5: `Set × Set → Set` (diagonal ⊣ product) : `(strictMono, neither)` -/
-
-private def diagStar : (CatUnit ⥤ Type) ⥤ (CatBool ⥤ Type) where
-  obj X :=
-    { obj := fun _ => X.obj .pt
-      map := fun _ => 𝟙 _
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => rfl }
-  map u :=
-    { app := fun _ => u.app .pt
-      naturality := fun _ _ _ => rfl }
-
-private def diagLower : (CatBool ⥤ Type) ⥤ (CatUnit ⥤ Type) where
-  obj Y :=
-    { obj := fun _ => Y.obj .f × Y.obj .t
-      map := fun _ => 𝟙 _
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => rfl }
-  map u :=
-    { app := fun _ => TypeCat.ofHom fun p => (u.app .f p.1, u.app .t p.2)
-      naturality := fun _ _ _ => rfl }
-
-private def diagAdj : diagStar ⊣ diagLower :=
-  Adjunction.mkOfUnitCounit
-    { unit :=
-        { app := fun X =>
-            { app := fun _ => TypeCat.ofHom fun x => (x, x)
-              naturality := fun {a b} f => by
-                cases a; cases b; cases f
-                ext x
-                have h := ConcreteCategory.congr_hom (X.map_id .pt) x
-                exact Prod.ext h h }
-          naturality := fun _ _ _ => by ext c x; rfl }
-      counit :=
-        { app := fun Y =>
-            { app := fun b => TypeCat.ofHom fun p => match b with | .f => p.1 | .t => p.2
-              naturality := fun {a b} f => by
-                rcases f with ⟨rfl⟩
-                ext p
-                cases a
-                · exact (ConcreteCategory.congr_hom (Y.map_id .f) p.1).symm
-                · exact (ConcreteCategory.congr_hom (Y.map_id .t) p.2).symm }
-          naturality := fun {Y₁ Y₂} u => by ext b p; cases b <;> rfl }
-      left_triangle := by ext X b x; cases b <;> rfl
-      right_triangle := by ext Y c p; rfl }
-
-private def diagShriek : (CatBool ⥤ Type) ⥤ (CatUnit ⥤ Type) where
-  obj Y :=
-    { obj := fun _ => Y.obj .f ⊕ Y.obj .t
-      map := fun _ => 𝟙 _
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => rfl }
-  map u :=
-    { app := fun _ => TypeCat.ofHom (Sum.map (u.app .f) (u.app .t))
-      naturality := fun _ _ _ => rfl }
-  map_id Y := by ext c s; cases s <;> rfl
-  map_comp u v := by ext c s; cases s <;> rfl
-
-private def diagShriekAdj : diagShriek ⊣ diagStar :=
-  Adjunction.mkOfUnitCounit
-    { unit :=
-        { app := fun Y =>
-            { app := fun b => match b with | .f => TypeCat.ofHom Sum.inl | .t => TypeCat.ofHom Sum.inr
-              naturality := fun {a b} f => by
-                rcases f with ⟨rfl⟩
-                ext x
-                cases a
-                · exact congrArg Sum.inl (ConcreteCategory.congr_hom (Y.map_id .f) x)
-                · exact congrArg Sum.inr (ConcreteCategory.congr_hom (Y.map_id .t) x) }
-          naturality := fun {Y₁ Y₂} u => by ext b x; cases b <;> rfl }
-      counit :=
-        { app := fun X =>
-            { app := fun _ => TypeCat.ofHom fun s => match s with | Sum.inl x => x | Sum.inr x => x
-              naturality := fun {a b} f => by
-                cases a; cases b; cases f
-                ext s
-                cases s with
-                | inl x => exact (ConcreteCategory.congr_hom (X.map_id .pt) x).symm
-                | inr x => exact (ConcreteCategory.congr_hom (X.map_id .pt) x).symm }
-          naturality := fun _ _ _ => by ext c s; cases s <;> rfl }
-      left_triangle := by ext Y c s; cases s <;> rfl
-      right_triangle := by ext X b x; cases b <;> rfl }
-
-private def gmDiag : GeomMorph CatUnit CatBool where
-  fStar := diagStar
-  fLower := diagLower
-  adj := diagAdj
-  pres := preservesFiniteLimits_of_isRightAdjoint diagShriekAdj
-
-private lemma gmDiag_status :
-    SatisfiesStatus gmDiag.adj.unit .strictMono ∧ SatisfiesStatus gmDiag.adj.counit .neither := by
-  refine ⟨⟨fun X => ?_, fun hEpi => ?_⟩, ⟨fun hMono => ?_, fun hEpi => ?_⟩⟩
-  · rw [mono_iff_injective]
-    intro c x y h
-    exact congrArg Prod.fst h
-  · let Xbool : CatUnit ⥤ Type :=
-      { obj := fun _ => Bool, map := fun _ => 𝟙 _,
-        map_id := fun _ => rfl, map_comp := fun _ _ => rfl }
-    have hSurj := (epi_iff_surjective (gmDiag.adj.unit.app Xbool)).mp (hEpi Xbool) .pt
-    obtain ⟨b, hb⟩ := hSurj (false, true)
-    have h1 : b = false := congrArg Prod.fst hb
-    have h2 : b = true := congrArg Prod.snd hb
-    rw [h1] at h2; cases h2
-  · let Y₁ : CatBool ⥤ Type :=
-      { obj := fun _ => Bool, map := fun _ => 𝟙 _,
-        map_id := fun _ => rfl, map_comp := fun _ _ => rfl }
-    have hInj := (mono_iff_injective (gmDiag.adj.counit.app Y₁)).mp (hMono Y₁) .f
-    have hEq : (false, false) = (false, true) := hInj rfl
-    have h2 := congrArg Prod.snd hEq
-    cases h2
-  · let Y₂ : CatBool ⥤ Type :=
-      { obj := fun b => match b with | .f => Empty | .t => Unit
-        map := fun {a b} f => by rcases f with ⟨rfl⟩; exact 𝟙 _
-        map_id := fun _ => rfl
-        map_comp := fun {a b c} f g => by rcases f with ⟨rfl⟩; rcases g with ⟨rfl⟩; rfl }
-    have hSurj := (epi_iff_surjective (gmDiag.adj.counit.app Y₂)).mp (hEpi Y₂) .t
-    obtain ⟨p, _⟩ := hSurj ()
-    exact Empty.elim p.1
-
-/-! #### Primitive 6: `Set → Set^M` (idempotent monoid `M = {1, e}`) : `(strictEpi, isIso)` -/
-
-private def idemStar : (CatIdem ⥤ Type) ⥤ (CatUnit ⥤ Type) where
-  obj X :=
-    { obj := fun _ => { x : X.obj .pt // X.map (show CatIdem.pt ⟶ CatIdem.pt from true) x = x }
-      map := fun _ => 𝟙 _
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => rfl }
-  map {X₁ X₂} u :=
-    { app := fun _ => TypeCat.ofHom fun x => ⟨u.app .pt x.1, by
-        have hnat := ConcreteCategory.congr_hom (u.naturality (show CatIdem.pt ⟶ CatIdem.pt from true)) x.1
-        change u.app .pt (X₁.map (show CatIdem.pt ⟶ CatIdem.pt from true) x.1) =
-          X₂.map (show CatIdem.pt ⟶ CatIdem.pt from true) (u.app .pt x.1) at hnat
-        rw [← hnat, x.2]⟩
-      naturality := fun _ _ _ => rfl }
-
-private def idemLower : (CatUnit ⥤ Type) ⥤ (CatIdem ⥤ Type) where
-  obj Y :=
-    { obj := fun _ => Y.obj .pt
-      map := fun _ => 𝟙 _
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => rfl }
-  map u :=
-    { app := fun _ => u.app .pt
-      naturality := fun _ _ _ => rfl }
-
-private def idemAdj : idemStar ⊣ idemLower :=
-  Adjunction.mkOfUnitCounit
-    { unit :=
-        { app := fun X =>
-            { app := fun _ => TypeCat.ofHom fun x =>
-                ⟨X.map (show CatIdem.pt ⟶ CatIdem.pt from true) x, by
-                  have h := ConcreteCategory.congr_hom
-                    (X.map_comp (show CatIdem.pt ⟶ CatIdem.pt from true)
-                      (show CatIdem.pt ⟶ CatIdem.pt from true)) x
-                  exact h.symm⟩
-              naturality := fun {a b} g => by
-                cases a; cases b
-                ext x
-                apply Subtype.ext
-                cases g
-                · exact congrArg (X.map (show CatIdem.pt ⟶ CatIdem.pt from true))
-                    (ConcreteCategory.congr_hom (X.map_id .pt) x)
-                · exact (ConcreteCategory.congr_hom
-                    (X.map_comp (show CatIdem.pt ⟶ CatIdem.pt from true)
-                      (show CatIdem.pt ⟶ CatIdem.pt from true)) x).symm }
-          naturality := fun {X₁ X₂} u => by
-            ext c x; cases c
-            apply Subtype.ext
-            exact (ConcreteCategory.congr_hom
-              (u.naturality (show CatIdem.pt ⟶ CatIdem.pt from true)) x).symm }
-      counit :=
-        { app := fun Y =>
-            { app := fun _ => TypeCat.ofHom fun y => y.1
-              naturality := fun {a b} f => by
-                cases a; cases b; cases f
-                ext y
-                exact (ConcreteCategory.congr_hom (Y.map_id .pt) y.1).symm }
-          naturality := fun _ _ _ => by ext c y; rfl }
-      left_triangle := by
-        ext X c x; cases c
-        exact Subtype.ext x.2
-      right_triangle := by ext Y c y; rfl }
-
-private def idemLeftAdj : idemLower ⊣ idemStar :=
-  Adjunction.mkOfUnitCounit
-    { unit :=
-        { app := fun Y =>
-            { app := fun _ => TypeCat.ofHom fun y => ⟨y, rfl⟩
-              naturality := fun {a b} f => by
-                cases a; cases b; cases f
-                ext y
-                apply Subtype.ext
-                exact ConcreteCategory.congr_hom (Y.map_id .pt) y }
-          naturality := fun _ _ _ => by ext c y; rfl }
-      counit :=
-        { app := fun X =>
-            { app := fun _ => TypeCat.ofHom fun x => x.1
-              naturality := fun {a b} g => by
-                cases a; cases b
-                ext x
-                cases g
-                · exact (ConcreteCategory.congr_hom (X.map_id .pt) x.1).symm
-                · exact x.2.symm }
-          naturality := fun _ _ _ => by ext c x; rfl }
-      left_triangle := by ext Y c y; rfl
-      right_triangle := by ext X c x; rfl }
-
-private def gmIdem : GeomMorph CatIdem CatUnit where
-  fStar := idemStar
-  fLower := idemLower
-  adj := idemAdj
-  pres := preservesFiniteLimits_of_isRightAdjoint idemLeftAdj
-
-private lemma gmIdem_status :
-    SatisfiesStatus gmIdem.adj.unit .strictEpi ∧ SatisfiesStatus gmIdem.adj.counit .isIso := by
-  refine ⟨⟨fun hMono => ?_, fun X => ?_⟩, fun Y => ?_⟩
-  · let Xreg : CatIdem ⥤ Type :=
-      { obj := fun _ => Bool
-        map := fun g => TypeCat.ofHom (fun b => g || b)
-        map_id := fun _ => by ext b; cases b <;> rfl
-        map_comp := fun f g => by ext b; cases f <;> cases g <;> cases b <;> rfl }
-    have hInj := (mono_iff_injective (gmIdem.adj.unit.app Xreg)).mp (hMono Xreg) .pt
-    have hEq : false = true := hInj rfl
-    cases hEq
-  · rw [epi_iff_surjective]
-    intro c ⟨x, hx⟩
-    cases c
-    exact ⟨x, Subtype.ext hx⟩
-  · refine ⟨⟨{ app := fun _ => TypeCat.ofHom fun y => ⟨y, rfl⟩,
-               naturality := fun {a b} f => by
-                 cases a; cases b; cases f
-                 ext y
-                 apply Subtype.ext
-                 exact ConcreteCategory.congr_hom (Y.map_id .pt) y }, ?_, ?_⟩⟩
-    · ext c y; rfl
-    · ext c y; rfl
-
-/-! #### Primitive 7: `Set → Set × Set` (projection ⊣ pad with terminal) : `(neither, isIso)` -/
-
-private def projStar : (CatBool ⥤ Type) ⥤ (CatUnit ⥤ Type) where
-  obj X :=
-    { obj := fun _ => X.obj .f
-      map := fun _ => 𝟙 _
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => rfl }
-  map u :=
-    { app := fun _ => u.app .f
-      naturality := fun _ _ _ => rfl }
-
-private def projLower : (CatUnit ⥤ Type) ⥤ (CatBool ⥤ Type) where
-  obj Y :=
-    { obj := fun b => match b with | .f => Y.obj .pt | .t => Unit
-      map := fun {a b} f => match a, b, f with
-        | .f, .f, _ => 𝟙 _
-        | .t, .t, _ => 𝟙 _
-      map_id := fun a => by cases a <;> rfl
-      map_comp := fun {a b c} f g => by
-        rcases f with ⟨rfl⟩; rcases g with ⟨rfl⟩; cases a <;> rfl }
-  map u :=
-    { app := fun b => match b with | .f => u.app .pt | .t => 𝟙 _
-      naturality := fun {a b} f => by rcases f with ⟨rfl⟩; cases a <;> rfl }
-
-private def projAdj : projStar ⊣ projLower :=
-  Adjunction.mkOfUnitCounit
-    { unit :=
-        { app := fun X =>
-            { app := fun b => match b with | .f => 𝟙 _ | .t => TypeCat.ofHom fun _ => ()
-              naturality := fun {a b} f => by
-                rcases f with ⟨rfl⟩
-                ext x
-                cases a
-                · exact ConcreteCategory.congr_hom (X.map_id .f) x
-                · rfl }
-          naturality := fun {X₁ X₂} u => by ext b x; cases b <;> rfl }
-      counit :=
-        { app := fun Y =>
-            { app := fun _ => 𝟙 _
-              naturality := fun {a b} f => by
-                cases a; cases b; cases f
-                ext y
-                exact (ConcreteCategory.congr_hom (Y.map_id .pt) y).symm }
-          naturality := fun _ _ _ => by ext c y; rfl }
-      left_triangle := by ext X c x; rfl
-      right_triangle := by ext Y b y; cases b <;> rfl }
-
-private def projShriek : (CatUnit ⥤ Type) ⥤ (CatBool ⥤ Type) where
-  obj Y :=
-    { obj := fun b => match b with | .f => Y.obj .pt | .t => Empty
-      map := fun {a b} f => match a, b, f with
-        | .f, .f, _ => 𝟙 _
-        | .t, .t, _ => 𝟙 _
-      map_id := fun a => by cases a <;> rfl
-      map_comp := fun {a b c} f g => by
-        rcases f with ⟨rfl⟩; rcases g with ⟨rfl⟩; cases a <;> rfl }
-  map u :=
-    { app := fun b => match b with | .f => u.app .pt | .t => TypeCat.ofHom Empty.elim
-      naturality := fun {a b} f => by
-        rcases f with ⟨rfl⟩
-        cases a
-        · rfl
-        · ext x; exact Empty.elim x }
-  map_id Y := by ext b x; cases b; rfl; exact Empty.elim x
-  map_comp u v := by ext b x; cases b; rfl; exact Empty.elim x
-
-private def projShriekAdj : projShriek ⊣ projStar :=
-  Adjunction.mkOfUnitCounit
-    { unit :=
-        { app := fun Y =>
-            { app := fun _ => 𝟙 _
-              naturality := fun {a b} f => by
-                cases a; cases b; cases f
-                ext y
-                exact ConcreteCategory.congr_hom (Y.map_id .pt) y }
-          naturality := fun _ _ _ => by ext c y; rfl }
-      counit :=
-        { app := fun X =>
-            { app := fun b => match b with | .f => 𝟙 _ | .t => TypeCat.ofHom Empty.elim
-              naturality := fun {a b} f => by
-                rcases f with ⟨rfl⟩
-                ext x
-                cases a
-                · exact (ConcreteCategory.congr_hom (X.map_id .f) x).symm
-                · exact Empty.elim x }
-          naturality := fun {X₁ X₂} u => by
-            ext b x; cases b
-            · rfl
-            · exact Empty.elim x }
-      left_triangle := by ext Y b x; cases b; rfl; exact Empty.elim x
-      right_triangle := by ext X c x; rfl }
-
-private def gmProj : GeomMorph CatBool CatUnit where
-  fStar := projStar
-  fLower := projLower
-  adj := projAdj
-  pres := preservesFiniteLimits_of_isRightAdjoint projShriekAdj
-
-private lemma gmProj_status :
-    SatisfiesStatus gmProj.adj.unit .neither ∧ SatisfiesStatus gmProj.adj.counit .isIso := by
-  refine ⟨⟨fun hMono => ?_, fun hEpi => ?_⟩, fun Y => ?_⟩
-  · let X₁ : CatBool ⥤ Type :=
-      { obj := fun _ => Bool, map := fun _ => 𝟙 _,
-        map_id := fun _ => rfl, map_comp := fun _ _ => rfl }
-    have hInj := (mono_iff_injective (gmProj.adj.unit.app X₁)).mp (hMono X₁) .t
-    have hEq : false = true := hInj rfl
-    cases hEq
-  · let X₂ : CatBool ⥤ Type :=
-      { obj := fun b => match b with | .f => Unit | .t => Empty
-        map := fun {a b} f => match a, b, f with
-          | .f, .f, _ => 𝟙 _
-          | .t, .t, _ => 𝟙 _
-        map_id := fun a => by cases a <;> rfl
-        map_comp := fun {a b c} f g => by
-          rcases f with ⟨rfl⟩; rcases g with ⟨rfl⟩; cases a <;> rfl }
-    have hSurj := (epi_iff_surjective (gmProj.adj.unit.app X₂)).mp (hEpi X₂) .t
-    obtain ⟨x, _⟩ := hSurj ()
-    exact Empty.elim x
-  · refine ⟨⟨{ app := fun _ => 𝟙 _,
-               naturality := fun {a b} f => by
-                 cases a; cases b; cases f
-                 ext y
-                 exact ConcreteCategory.congr_hom (Y.map_id .pt) y }, ?_, ?_⟩⟩ <;>
-      (ext c y; rfl)
-
-/-! #### Primitive 8 (for cell `(neither, strictEpi)`): `Set^(ℤ/2ℤ) → Set^(ℤ/2ℤ) × Set` -/
-
-private def projZ2Star : (CatZ2Plus1 ⥤ Type) ⥤ (CatZ2 ⥤ Type) where
-  obj X :=
-    { obj := fun _ => X.obj .z2
-      map := fun g => X.map (show CatZ2Plus1.z2 ⟶ CatZ2Plus1.z2 from g)
-      map_id := fun _ => X.map_id .z2
-      map_comp := fun f g => X.map_comp (show CatZ2Plus1.z2 ⟶ CatZ2Plus1.z2 from f)
-        (show CatZ2Plus1.z2 ⟶ CatZ2Plus1.z2 from g) }
-  map u :=
-    { app := fun _ => u.app .z2
-      naturality := fun _ _ g => u.naturality (show CatZ2Plus1.z2 ⟶ CatZ2Plus1.z2 from g) }
-
-private def projZ2Lower : (CatZ2 ⥤ Type) ⥤ (CatZ2Plus1 ⥤ Type) where
-  obj Y :=
-    { obj := fun a => match a with | .z2 => Y.obj .pt | .pt => Unit
-      map := fun {a b} f => match a, b with
-        | .z2, .z2 => Y.map (show CatZ2.pt ⟶ CatZ2.pt from f)
-        | .pt, .pt => 𝟙 _
-        | .z2, .pt => Empty.elim f
-        | .pt, .z2 => Empty.elim f
-      map_id := fun a => by cases a; exact Y.map_id .pt; rfl
-      map_comp := fun {a b c} f g => by
-        cases a <;> cases b <;> cases c <;>
-          first | exact Y.map_comp (show CatZ2.pt ⟶ CatZ2.pt from f)
-                    (show CatZ2.pt ⟶ CatZ2.pt from g) |
-            rfl | exact Empty.elim f | exact Empty.elim g }
-  map u :=
-    { app := fun a => match a with | .z2 => u.app .pt | .pt => 𝟙 _
-      naturality := fun {a b} f => by
-        cases a <;> cases b
-        · exact u.naturality (show CatZ2.pt ⟶ CatZ2.pt from f)
-        · exact Empty.elim f
-        · exact Empty.elim f
-        · rfl }
-
-private def projZ2Adj : projZ2Star ⊣ projZ2Lower :=
-  Adjunction.mkOfUnitCounit
-    { unit :=
-        { app := fun X =>
-            { app := fun a => match a with | .z2 => 𝟙 _ | .pt => TypeCat.ofHom fun _ => ()
-              naturality := fun {a b} f => by
-                cases a <;> cases b
-                · rfl
-                · exact Empty.elim f
-                · exact Empty.elim f
-                · rfl }
-          naturality := fun {X₁ X₂} u => by ext a x; cases a <;> rfl }
-      counit :=
-        { app := fun Y => { app := fun _ => 𝟙 _, naturality := fun _ _ _ => rfl }
-          naturality := fun _ _ _ => by ext c y; rfl }
-      left_triangle := by ext X c x; rfl
-      right_triangle := by ext Y a y; cases a <;> rfl }
-
-private def projZ2Shriek : (CatZ2 ⥤ Type) ⥤ (CatZ2Plus1 ⥤ Type) where
-  obj Y :=
-    { obj := fun a => match a with | .z2 => Y.obj .pt | .pt => Empty
-      map := fun {a b} f => match a, b with
-        | .z2, .z2 => Y.map (show CatZ2.pt ⟶ CatZ2.pt from f)
-        | .pt, .pt => TypeCat.ofHom Empty.elim
-        | .z2, .pt => Empty.elim f
-        | .pt, .z2 => Empty.elim f
-      map_id := fun a => by
-        cases a
-        · exact Y.map_id .pt
-        · ext x; exact Empty.elim x
-      map_comp := fun {a b c} f g => by
-        cases a <;> cases b <;> cases c <;>
-          first | exact Y.map_comp (show CatZ2.pt ⟶ CatZ2.pt from f)
-                    (show CatZ2.pt ⟶ CatZ2.pt from g) |
-            (ext x; exact Empty.elim x) | exact Empty.elim f | exact Empty.elim g }
-  map u :=
-    { app := fun a => match a with | .z2 => u.app .pt | .pt => TypeCat.ofHom Empty.elim
-      naturality := fun {a b} f => by
-        cases a <;> cases b
-        · exact u.naturality (show CatZ2.pt ⟶ CatZ2.pt from f)
-        · exact Empty.elim f
-        · exact Empty.elim f
-        · ext x; exact Empty.elim x }
-  map_id Y := by ext a x; cases a; rfl; exact Empty.elim x
-  map_comp u v := by ext a x; cases a; rfl; exact Empty.elim x
-
-private def projZ2ShriekAdj : projZ2Shriek ⊣ projZ2Star :=
-  Adjunction.mkOfUnitCounit
-    { unit :=
-        { app := fun Y => { app := fun _ => 𝟙 _, naturality := fun _ _ _ => rfl }
-          naturality := fun _ _ _ => by ext c y; rfl }
-      counit :=
-        { app := fun X =>
-            { app := fun a => match a with | .z2 => 𝟙 _ | .pt => TypeCat.ofHom Empty.elim
-              naturality := fun {a b} f => by
-                cases a <;> cases b
-                · rfl
-                · exact Empty.elim f
-                · exact Empty.elim f
-                · ext x; exact Empty.elim x }
-          naturality := fun {X₁ X₂} u => by
-            ext a x; cases a
-            · rfl
-            · exact Empty.elim x }
-      left_triangle := by ext Y a x; cases a; rfl; exact Empty.elim x
-      right_triangle := by ext X c x; rfl }
-
-private def gmProjZ2 : GeomMorph CatZ2Plus1 CatZ2 where
-  fStar := projZ2Star
-  fLower := projZ2Lower
-  adj := projZ2Adj
-  pres := preservesFiniteLimits_of_isRightAdjoint projZ2ShriekAdj
-
-private lemma gmProjZ2_counit_iso : ∀ Y, IsIso (gmProjZ2.adj.counit.app Y) := fun _ =>
-  ⟨⟨{ app := fun _ => 𝟙 _, naturality := fun _ _ _ => rfl },
-    by ext c y; rfl, by ext c y; rfl⟩⟩
-
-private lemma gmNeitherStrictEpi_status :
-    SatisfiesStatus (gmProjZ2.comp gmFg).adj.unit .neither ∧
-    SatisfiesStatus (gmProjZ2.comp gmFg).adj.counit .strictEpi := by
-  refine ⟨⟨fun hMono => ?_, fun hEpi => ?_⟩, ?_⟩
-  · let X₁ : CatZ2Plus1 ⥤ Type :=
-      { obj := fun _ => Bool
-        map := fun {a b} f => by
-          cases a <;> cases b
-          · exact 𝟙 _
-          · exact Empty.elim f
-          · exact Empty.elim f
-          · exact 𝟙 _
-        map_id := fun a => by cases a <;> rfl
-        map_comp := fun {a b c} f g => by
-          cases a <;> cases b <;> cases c <;>
-            first | rfl | exact Empty.elim f | exact Empty.elim g }
-    have hInj := (mono_iff_injective ((gmProjZ2.comp gmFg).adj.unit.app X₁)).mp (hMono X₁) .pt
-    have hEq : false = true := hInj rfl
-    cases hEq
-  · let X₂ : CatZ2Plus1 ⥤ Type :=
-      { obj := fun a => match a with | .z2 => Unit | .pt => Empty
-        map := fun {a b} f => by
-          cases a <;> cases b
-          · exact 𝟙 _
-          · exact Empty.elim f
-          · exact Empty.elim f
-          · exact TypeCat.ofHom Empty.elim
-        map_id := fun a => by cases a; rfl; ext x; exact Empty.elim x
-        map_comp := fun {a b c} f g => by
-          cases a <;> cases b <;> cases c <;>
-            first | rfl | (ext x; exact Empty.elim x) |
-              exact Empty.elim f | exact Empty.elim g }
-    have hSurj := (epi_iff_surjective ((gmProjZ2.comp gmFg).adj.unit.app X₂)).mp (hEpi X₂) .pt
-    obtain ⟨x, _⟩ := hSurj ()
-    exact Empty.elim x
-  · exact (satisfiesStatus_comp_counit_of_iso gmProjZ2.adj gmFg.adj
-      gmProjZ2_counit_iso .strictEpi).mpr gmFg_status.2
-
-/-! ### Section 5: Assemble all 12 realizable cells and prove `OMA.solution` -/
-
-private lemma realize_allowed (sη sε : NatStatus) (h : Allowed sη sε) :
-    ∃ (C D : Type) (_ : SmallCategory C) (_ : SmallCategory D)
-      (fStar : (C ⥤ Type) ⥤ (D ⥤ Type)) (fLower : (D ⥤ Type) ⥤ (C ⥤ Type))
-      (adj : fStar ⊣ fLower),
-      PreservesFiniteLimits fStar ∧
-      SatisfiesStatus adj.unit sη ∧
-      SatisfiesStatus adj.counit sε := by
-  cases sη <;> cases sε
-  · exact ⟨CatUnit, CatUnit, inferInstance, inferInstance, gmId.fStar, gmId.fLower,
-      gmId.adj, gmId.pres, gmId_status.1, gmId_status.2⟩
-  · exact ⟨CatUnit, CatZ2, inferInstance, inferInstance, gmHyp.fStar, gmHyp.fLower,
-      gmHyp.adj, gmHyp.pres, gmHyp_status.1, gmHyp_status.2⟩
-  · exfalso; exact h (Or.inr ⟨Or.inl rfl, rfl⟩)
-  · exact ⟨CatUnit, CatArrow, inferInstance, inferInstance, gmConn.fStar, gmConn.fLower,
-      gmConn.adj, gmConn.pres, gmConn_status.1, gmConn_status.2⟩
-  · exfalso; exact h (Or.inl ⟨rfl, Or.inl rfl⟩)
-  · exfalso; exact h (Or.inl ⟨rfl, Or.inr rfl⟩)
-  · exact ⟨CatZ2, CatUnit, inferInstance, inferInstance, gmFg.fStar, gmFg.fLower,
-      gmFg.adj, gmFg.pres, gmFg_status.1, gmFg_status.2⟩
-  · exact ⟨CatUnit, CatBool, inferInstance, inferInstance, gmDiag.fStar, gmDiag.fLower,
-      gmDiag.adj, gmDiag.pres, gmDiag_status.1, gmDiag_status.2⟩
-  · exact ⟨CatIdem, CatUnit, inferInstance, inferInstance, gmIdem.fStar, gmIdem.fLower,
-      gmIdem.adj, gmIdem.pres, gmIdem_status.1, gmIdem_status.2⟩
-  · let g := gmIdem.comp gmHyp
-    exact ⟨CatIdem, CatZ2, inferInstance, inferInstance, g.fStar, g.fLower, g.adj, g.pres,
-      (satisfiesStatus_comp_unit_of_iso gmIdem.adj gmHyp.adj gmHyp_status.1 .strictEpi).mpr
-        gmIdem_status.1,
-      (satisfiesStatus_comp_counit_of_iso gmIdem.adj gmHyp.adj gmIdem_status.2 .strictMono).mpr
-        gmHyp_status.2⟩
-  · exfalso; exact h (Or.inr ⟨Or.inr rfl, rfl⟩)
-  · let g := gmIdem.comp gmConn
-    exact ⟨CatIdem, CatArrow, inferInstance, inferInstance, g.fStar, g.fLower, g.adj, g.pres,
-      (satisfiesStatus_comp_unit_of_iso gmIdem.adj gmConn.adj gmConn_status.1 .strictEpi).mpr
-        gmIdem_status.1,
-      (satisfiesStatus_comp_counit_of_iso gmIdem.adj gmConn.adj gmIdem_status.2 .neither).mpr
-        gmConn_status.2⟩
-  · exact ⟨CatBool, CatUnit, inferInstance, inferInstance, gmProj.fStar, gmProj.fLower,
-      gmProj.adj, gmProj.pres, gmProj_status.1, gmProj_status.2⟩
-  · let g := gmProj.comp gmHyp
-    exact ⟨CatBool, CatZ2, inferInstance, inferInstance, g.fStar, g.fLower, g.adj, g.pres,
-      (satisfiesStatus_comp_unit_of_iso gmProj.adj gmHyp.adj gmHyp_status.1 .neither).mpr
-        gmProj_status.1,
-      (satisfiesStatus_comp_counit_of_iso gmProj.adj gmHyp.adj gmProj_status.2 .strictMono).mpr
-        gmHyp_status.2⟩
-  · let g := gmProjZ2.comp gmFg
-    exact ⟨CatZ2Plus1, CatUnit, inferInstance, inferInstance, g.fStar, g.fLower, g.adj, g.pres,
-      gmNeitherStrictEpi_status.1, gmNeitherStrictEpi_status.2⟩
-  · let g := gmProj.comp gmConn
-    exact ⟨CatBool, CatArrow, inferInstance, inferInstance, g.fStar, g.fLower, g.adj, g.pres,
-      (satisfiesStatus_comp_unit_of_iso gmProj.adj gmConn.adj gmConn_status.1 .neither).mpr
-        gmProj_status.1,
-      (satisfiesStatus_comp_counit_of_iso gmProj.adj gmConn.adj gmProj_status.2 .neither).mpr
-        gmConn_status.2⟩
-
-end OMA.P_mo_495960
+    have : IsSplitEpi (fLower.map (adj.counit.app Y)) :=
+      IsSplitEpi.mk' ⟨adj.unit.app (fLower.obj Y), adj.right_triangle_components Y⟩
+    exact isIso_of_mono_of_isSplitEpi _
+  refine ⟨fun Y => ?_, h2, fun X => ?_, h4⟩
+  · have : IsIso (adj.unit.app (fLower.obj Y) ≫ fLower.map (adj.counit.app Y)) := by
+      rw [adj.right_triangle_components Y]; exact ⟨⟨𝟙 _, by simp, by simp⟩⟩
+    exact IsIso.of_isIso_comp_right _ (fLower.map (adj.counit.app Y))
+  · have : IsIso (fStar.map (adj.unit.app X) ≫ adj.counit.app (fStar.obj X)) := by
+      rw [adj.left_triangle_components X]; exact ⟨⟨𝟙 _, by simp, by simp⟩⟩
+    exact IsIso.of_isIso_comp_right _ (adj.counit.app (fStar.obj X))
+
+include adj in
+theorem gen_e (sη sε : NatStatus) (h1 : SatisfiesStatus adj.unit sη)
+    (h2 : SatisfiesStatus adj.counit sε) : Allowed sη sε := by
+  rintro (⟨rfl, hε⟩ | ⟨hη, rfl⟩)
+  · obtain ⟨hm, hne⟩ := h1
+    have hεm : ∀ Y, Mono (adj.counit.app Y) := by
+      rcases hε with rfl | rfl
+      · intro Y; have := h2 Y; infer_instance
+      · exact h2.1
+    have hi := gen_d adj hεm
+    have hf : fStar.Faithful := (gen_b adj).1 hm
+    apply hne
+    intro X
+    have := hi.2.2.1 X
+    exact fStar.epi_of_epi_map inferInstance
+  · obtain ⟨hnm, he⟩ := h2
+    have hηe : ∀ X, Epi (adj.unit.app X) := by
+      rcases hη with rfl | rfl
+      · intro X; have := h1 X; infer_instance
+      · exact h1.2
+    have hi := gen_c adj hηe
+    have hf : fLower.Faithful := (gen_a adj).1 he
+    apply hnm
+    intro Y
+    have := hi.2.1 Y
+    exact fLower.mono_of_mono_map inferInstance
+
+end General
+
+section Status
+
+theorem monoT {C : Type} [SmallCategory C] {A B : C ⥤ Type} (f : A ⟶ B) :
+    Mono f ↔ ∀ c, Function.Injective (f.app c) := by
+  rw [NatTrans.mono_iff_mono_app]
+  exact forall_congr' fun c => mono_iff_injective _
+
+theorem epiT {C : Type} [SmallCategory C] {A B : C ⥤ Type} (f : A ⟶ B) :
+    Epi f ↔ ∀ c, Function.Surjective (f.app c) := by
+  rw [NatTrans.epi_iff_epi_app]
+  exact forall_congr' fun c => epi_iff_surjective _
+
+theorem isoT {C : Type} [SmallCategory C] {A B : C ⥤ Type} (f : A ⟶ B) :
+    IsIso f ↔ ∀ c, Function.Bijective (f.app c) := by
+  rw [NatTrans.isIso_iff_isIso_app]
+  exact forall_congr' fun c => isIso_iff_bijective _
+
+variable {C D : Type} [SmallCategory C] [SmallCategory D]
+  {P Q : (C ⥤ Type) ⥤ (D ⥤ Type)} (α : P ⟶ Q)
+
+theorem st_iso (h : ∀ X c, Function.Bijective ((α.app X).app c)) :
+    SatisfiesStatus α .isIso := fun X => (isoT _).2 (h X)
+
+theorem st_smono (h1 : ∀ X c, Function.Injective ((α.app X).app c)) (X0 : C ⥤ Type) (c0 : D)
+    (h2 : ¬ Function.Surjective ((α.app X0).app c0)) : SatisfiesStatus α .strictMono :=
+  ⟨fun X => (monoT _).2 (h1 X), fun h => h2 ((epiT _).1 (h X0) c0)⟩
+
+theorem st_sepi (X0 : C ⥤ Type) (c0 : D) (h1 : ¬ Function.Injective ((α.app X0).app c0))
+    (h2 : ∀ X c, Function.Surjective ((α.app X).app c)) : SatisfiesStatus α .strictEpi :=
+  ⟨fun h => h1 ((monoT _).1 (h X0) c0), fun X => (epiT _).2 (h2 X)⟩
+
+theorem st_nei (X0 : C ⥤ Type) (c0 : D) (h1 : ¬ Function.Injective ((α.app X0).app c0))
+    (X1 : C ⥤ Type) (c1 : D) (h2 : ¬ Function.Surjective ((α.app X1).app c1)) :
+    SatisfiesStatus α .neither :=
+  ⟨fun h => h1 ((monoT _).1 (h X0) c0), fun h => h2 ((epiT _).1 (h X1) c1)⟩
+
+end Status
+
+abbrev Realizable (sη sε : NatStatus) : Prop :=
+  ∃ (C D : Type) (_ : SmallCategory C) (_ : SmallCategory D)
+    (fStar : (C ⥤ Type) ⥤ (D ⥤ Type)) (fLower : (D ⥤ Type) ⥤ (C ⥤ Type))
+    (adj : fStar ⊣ fLower),
+    PreservesFiniteLimits fStar ∧ SatisfiesStatus adj.unit sη ∧ SatisfiesStatus adj.counit sε
+
+/-! ### Basic objects -/
+
+abbrev Pt := Discrete PUnit
+abbrev Two := Discrete Bool
+abbrev M2 := SingleObj (ZMod 2)
+
+abbrev pt0 : Pt := ⟨PUnit.unit⟩
+
+theorem pt_map (X : Pt ⥤ Type) (f : pt0 ⟶ pt0) (x : X.obj pt0) : X.map f x = x := by
+  have : f = 𝟙 pt0 := Subsingleton.elim _ _
+  subst this
+  simp
+
+abbrev e0 : SingleObj.star (ZMod 2) ⟶ SingleObj.star (ZMod 2) := (0 : ZMod 2)
+
+theorem zmod2_cases : ∀ m : ZMod 2, m = 0 ∨ m = 1 := by decide
+
+theorem m2_map_one (A : M2 ⥤ Type) {x y : M2} (a : A.obj x) :
+    A.map (X := x) (Y := y) (1 : ZMod 2) a = a := by
+  have : (1 : ZMod 2) = 𝟙 x := rfl
+  rw [this]
+  exact Functor.map_id_apply A _ a
+
+theorem m2_map_zero_zero (A : M2 ⥤ Type) {x y z : M2} (a : A.obj x) :
+    A.map (X := y) (Y := z) (0 : ZMod 2) (A.map (X := x) (Y := y) (0 : ZMod 2) a) =
+      A.map (X := x) (Y := z) (0 : ZMod 2) a := by
+  rw [← Functor.map_comp_apply]
+  rfl
+
+/-- invariants of an `M2`-set -/
+def FixF : (M2 ⥤ Type) ⥤ Type where
+  obj A := {a : A.obj (SingleObj.star _) // A.map e0 a = a}
+  map {A B} f := TypeCat.ofHom fun a => ⟨f.app _ a.1, by
+    rw [← NatTrans.naturality_apply]
+    rw [a.2]⟩
+  map_id _ := rfl
+  map_comp _ _ := rfl
+
+theorem fix_map (A : M2 ⥤ Type) (m : ZMod 2) (a : FixF.obj A) {x y : M2} :
+    A.map (X := x) (Y := y) m a.1 = a.1 := by
+  rcases zmod2_cases m with rfl | rfl
+  · exact a.2
+  · exact m2_map_one A a.1
+
+def fixVal (A : M2 ⥤ Type) : (Functor.const M2).obj (FixF.obj A) ⟶ A where
+  app _ := TypeCat.ofHom (fun a => a.1)
+  naturality x y m := by
+    ext a
+    exact (fix_map A m a).symm
+
+def constFixAdj : Functor.const M2 ⊣ FixF where
+  unit := { app := fun X => TypeCat.ofHom fun x => ⟨x, rfl⟩ }
+  counit := { app := fun A => fixVal A }
+  left_triangle_components _ := rfl
+  right_triangle_components _ := rfl
+
+instance : PreservesLimits FixF := constFixAdj.rightAdjoint_preservesLimits
+
+/-- the regular `M2`-set -/
+def regM : M2 ⥤ Type where
+  obj _ := ZMod 2
+  map {x y} m := TypeCat.ofHom fun n => (show ZMod 2 from m) * n
+  map_id _ := by ext n; exact one_mul n
+  map_comp f g := by ext n; exact mul_assoc (show ZMod 2 from g) (show ZMod 2 from f) n
+
+/-! ### Example 1 : (isIso, isIso) -/
+
+theorem ex1 : Realizable .isIso .isIso :=
+  ⟨Pt, Pt, inferInstance, inferInstance, 𝟭 _, 𝟭 _, Adjunction.id, inferInstance,
+    st_iso _ (fun _ _ => Function.bijective_id), st_iso _ (fun _ _ => Function.bijective_id)⟩
+
+/-! ### Example 2 : (isIso, strictMono) -/
+
+def fl2 : (M2 ⥤ Type) ⥤ (Pt ⥤ Type) := FixF ⋙ Functor.const Pt
+
+def unit2 (X : Pt ⥤ Type) : X ⟶ fl2.obj ((Functor.const M2).obj (X.obj pt0)) where
+  app j := TypeCat.ofHom fun x => (⟨x, rfl⟩ : FixF.obj _)
+  naturality j j' f := by
+    rcases j with ⟨⟨⟩⟩; rcases j' with ⟨⟨⟩⟩
+    ext x; exact Subtype.ext (pt_map X f x)
+
+def adj2 : ((evaluation Pt Type).obj pt0 ⋙ Functor.const M2) ⊣ fl2 where
+  unit := { app := fun X => unit2 X }
+  counit := { app := fun A => fixVal A }
+  left_triangle_components _ := rfl
+  right_triangle_components _ := rfl
+
+theorem ex2 : Realizable .isIso .strictMono :=
+  ⟨Pt, M2, inferInstance, inferInstance, _, _, adj2, inferInstance,
+    st_iso _ (fun X c => ⟨fun a b h => congrArg Subtype.val h, fun y => ⟨y.1, rfl⟩⟩),
+    st_smono _ (fun X c => fun a b h => Subtype.ext h) regM (SingleObj.star _) (by
+      rintro h
+      obtain ⟨a, ha⟩ := h (1 : ZMod 2)
+      have h1 := a.2
+      have h2 : (1 : ZMod 2) = 0 := by
+        rw [← ha]
+        have h3 : ∀ n : ZMod 2, (0 : ZMod 2) * n = 0 := fun n => zero_mul n
+        exact h1.symm.trans (h3 a.1)
+      exact absurd h2 (by decide))⟩
+
+/-! ### The arrow category `Bool` -/
+
+def arrObj (S T : Type) : Bool → Type
+  | false => S
+  | true => T
+
+theorem bool_no_hom (f : true ⟶ false) : False := by
+  have h := leOfHom f
+  revert h
+  decide
+
+def arrMap {S T : Type} (g : S → T) : ∀ {b b' : Bool}, (b ⟶ b') → arrObj S T b → arrObj S T b'
+  | false, false, _ => id
+  | false, true, _ => g
+  | true, true, _ => id
+  | true, false, f => (bool_no_hom f).elim
+
+def arrF {S T : Type} (g : S → T) : Bool ⥤ Type where
+  obj := arrObj S T
+  map f := TypeCat.ofHom (arrMap g f)
+  map_id b := by cases b <;> rfl
+  map_comp {a b c} f h := by
+    cases a <;> cases b <;> cases c <;>
+      first | rfl | exact (bool_no_hom f).elim | exact (bool_no_hom h).elim
+
+theorem bool_map_id (Y : Bool ⥤ Type) {b : Bool} (f : b ⟶ b) (y : Y.obj b) : Y.map f y = y := by
+  have : f = 𝟙 b := Subsingleton.elim _ _
+  subst this
+  simp
+
+def toArr (Y : Bool ⥤ Type) : (Functor.const Bool).obj (Y.obj false) ⟶ Y where
+  app d := Y.map (homOfLE (Bool.false_le d))
+  naturality d d' f := by
+    ext y
+    show Y.map _ y = Y.map f (Y.map _ y)
+    rw [← Functor.map_comp_apply]
+    rfl
+
+theorem toArr_not_inj : ¬ Function.Injective ((toArr (arrF (fun _ : Bool => ()))).app true) := by
+  intro h
+  have h1 : (true : Bool) = false := @h true false rfl
+  exact Bool.noConfusion h1
+
+theorem toArr_not_surj : ¬ Function.Surjective ((toArr (arrF (fun e : Empty => ()))).app true) := by
+  intro h
+  obtain ⟨e, -⟩ := h ()
+  exact e.elim
+
+/-! ### Example 3 : (isIso, neither) -/
+
+def fl3 : (Bool ⥤ Type) ⥤ (Pt ⥤ Type) := (evaluation Bool Type).obj false ⋙ Functor.const Pt
+
+def unit3 (X : Pt ⥤ Type) : X ⟶ fl3.obj ((Functor.const Bool).obj (X.obj pt0)) where
+  app j := TypeCat.ofHom fun x => x
+  naturality j j' f := by
+    rcases j with ⟨⟨⟩⟩; rcases j' with ⟨⟨⟩⟩
+    ext x; exact pt_map X f x
+
+def counit3 : (fl3 ⋙ (evaluation Pt Type).obj pt0 ⋙ Functor.const Bool) ⟶ 𝟭 _ where
+  app Y := toArr Y
+  naturality X Y f := by
+    ext d y
+    exact (NatTrans.naturality_apply f _ y).symm
+
+def adj3 : ((evaluation Pt Type).obj pt0 ⋙ Functor.const Bool) ⊣ fl3 where
+  unit := { app := fun X => unit3 X }
+  counit := counit3
+  left_triangle_components X := by
+    ext d x
+    rfl
+  right_triangle_components Y := by
+    ext j y
+    exact bool_map_id Y _ y
+
+theorem ex3 : Realizable .isIso .neither :=
+  ⟨Pt, Bool, inferInstance, inferInstance, _, _, adj3, inferInstance,
+    st_iso _ (fun X c => ⟨fun a b h => h, fun y => ⟨y, rfl⟩⟩),
+    st_nei _ _ _ toArr_not_inj _ _ toArr_not_surj⟩
+
+/-! ### Example 4 : (strictMono, strictEpi) -/
+
+def coindF (S : Type) : M2 ⥤ Type where
+  obj _ := ZMod 2 → S
+  map m := TypeCat.ofHom fun φ n => φ (n * (show ZMod 2 from m))
+  map_id _ := by ext φ n; exact congrArg φ (mul_one n)
+  map_comp f g := by
+    ext φ n
+    exact congrArg φ (mul_assoc n (show ZMod 2 from g) (show ZMod 2 from f)).symm
+
+def fl4 : (Pt ⥤ Type) ⥤ (M2 ⥤ Type) where
+  obj X := coindF (X.obj pt0)
+  map f := { app := fun _ => TypeCat.ofHom fun φ n => f.app pt0 (φ n) }
+
+def unit4 (A : M2 ⥤ Type) : A ⟶ coindF (A.obj (SingleObj.star _)) where
+  app x := TypeCat.ofHom fun a n => A.map (show x ⟶ SingleObj.star _ from n) a
+  naturality x y m := by
+    ext a
+    funext n
+    exact (Functor.map_comp_apply A m (show _ ⟶ SingleObj.star _ from n) a).symm
+
+def counit4 (X : Pt ⥤ Type) : (Functor.const Pt).obj (ZMod 2 → X.obj pt0) ⟶ X where
+  app j := TypeCat.ofHom fun φ => φ 1
+  naturality j j' f := by
+    rcases j with ⟨⟨⟩⟩; rcases j' with ⟨⟨⟩⟩
+    ext φ; exact (pt_map X f _).symm
+
+def unitNT4 : 𝟭 (M2 ⥤ Type) ⟶
+    ((evaluation M2 Type).obj (SingleObj.star _) ⋙ Functor.const Pt) ⋙ fl4 where
+  app A := unit4 A
+  naturality X Y f := by
+    ext x a
+    funext n
+    exact (NatTrans.naturality_apply f _ a).symm
+
+def adj4 : ((evaluation M2 Type).obj (SingleObj.star _) ⋙ Functor.const Pt) ⊣ fl4 where
+  unit := unitNT4
+  counit := { app := fun X => counit4 X }
+  left_triangle_components A := by
+    ext j a
+    exact m2_map_one A a
+  right_triangle_components X := by
+    ext x φ
+    funext n
+    exact congrArg φ (one_mul n)
+
+theorem ex4 : Realizable .strictMono .strictEpi :=
+  ⟨M2, Pt, inferInstance, inferInstance, _, _, adj4, inferInstance,
+    st_smono _ (fun A c a b h => by
+        have h1 : A.map (show c ⟶ SingleObj.star _ from (1 : ZMod 2)) a =
+            A.map (show c ⟶ SingleObj.star _ from (1 : ZMod 2)) b := congrFun h 1
+        rwa [m2_map_one, m2_map_one] at h1)
+      regM (SingleObj.star _) (by
+        intro h
+        obtain ⟨a, ha⟩ := h (fun _ => (1 : ZMod 2))
+        have h0 := congrFun ha 0
+        have h3 : ∀ n : ZMod 2, (0 : ZMod 2) * n = 0 := fun n => zero_mul n
+        have h4 : (0 : ZMod 2) = 1 := (h3 a).symm.trans h0
+        exact absurd h4 (by decide)),
+    st_sepi _ ((Functor.const Pt).obj (ZMod 2)) pt0 (by
+        intro h
+        have h5 := @h (fun n => n) (fun _ => (1 : ZMod 2)) rfl
+        have h6 := congrFun h5 0
+        exact absurd h6 (by decide))
+      (fun X c x => ⟨fun _ => x, rfl⟩)⟩
+
+/-! ### Example 5 : (strictMono, neither) -/
+
+def prodE : (Two ⥤ Type) ⥤ Type where
+  obj B := B.obj ⟨false⟩ × B.obj ⟨true⟩
+  map f := TypeCat.ofHom fun p => (f.app _ p.1, f.app _ p.2)
+
+def fl5 : (Two ⥤ Type) ⥤ (Pt ⥤ Type) := prodE ⋙ Functor.const Pt
+
+def projT (B : Two ⥤ Type) : ∀ d : Two, B.obj ⟨false⟩ × B.obj ⟨true⟩ → B.obj d
+  | ⟨false⟩ => Prod.fst
+  | ⟨true⟩ => Prod.snd
+
+def unitNT5 : 𝟭 (Pt ⥤ Type) ⟶ ((evaluation Pt Type).obj pt0 ⋙ Functor.const Two) ⋙ fl5 where
+  app X := Discrete.natTrans fun j => TypeCat.ofHom fun x => ((x, x) : X.obj pt0 × X.obj pt0)
+  naturality X Y f := by
+    ext j x
+    rfl
+
+def counitNT5 : (fl5 ⋙ (evaluation Pt Type).obj pt0 ⋙ Functor.const Two) ⟶ 𝟭 _ where
+  app B := Discrete.natTrans fun d => TypeCat.ofHom (projT B d)
+  naturality X Y f := by
+    ext d p
+    rcases d with ⟨_ | _⟩ <;> rfl
+
+def adj5 : ((evaluation Pt Type).obj pt0 ⋙ Functor.const Two) ⊣ fl5 where
+  unit := unitNT5
+  counit := counitNT5
+  left_triangle_components X := by
+    ext d x
+    rcases d with ⟨_ | _⟩ <;> rfl
+  right_triangle_components B := by
+    ext j p
+    rfl
+
+def B01 : Two ⥤ Type := Discrete.functor (fun b : Bool => cond b Unit Empty)
+
+theorem ex5 : Realizable .strictMono .neither :=
+  ⟨Pt, Two, inferInstance, inferInstance, _, _, adj5, inferInstance,
+    st_smono _ (fun X c a b h => congrArg Prod.fst h) ((Functor.const Pt).obj Bool) pt0 (by
+      intro h
+      obtain ⟨a, ha⟩ := h ((true, false) : Bool × Bool)
+      have h1 := congrArg Prod.fst ha
+      have h2 := congrArg Prod.snd ha
+      exact Bool.noConfusion (h1.symm.trans h2)),
+    st_nei _ ((Functor.const Two).obj Bool) ⟨true⟩ (by
+        intro h
+        have h1 := congrArg Prod.fst (@h ((true, true) : Bool × Bool) ((false, true) : Bool × Bool) rfl)
+        exact Bool.noConfusion h1)
+      B01 ⟨true⟩ (by
+        intro h
+        obtain ⟨p, -⟩ := h ()
+        exact p.1.elim)⟩
+
+/-! ### Example 6 : (strictEpi, isIso) -/
+
+theorem m2_map_zero_comp (A : M2 ⥤ Type) {x y z : M2} (m : x ⟶ y) (a : A.obj x) :
+    A.map (show y ⟶ z from (0 : ZMod 2)) (A.map m a) = A.map (show x ⟶ z from (0 : ZMod 2)) a := by
+  rw [← Functor.map_comp_apply]
+  have e : (m ≫ (show y ⟶ z from (0 : ZMod 2))) = (show x ⟶ z from (0 : ZMod 2)) :=
+    zero_mul (show ZMod 2 from m)
+  rw [e]
+
+def retr (A : M2 ⥤ Type) : A ⟶ (Functor.const M2).obj (FixF.obj A) where
+  app x := TypeCat.ofHom fun a => ⟨A.map (show x ⟶ SingleObj.star _ from (0 : ZMod 2)) a,
+    m2_map_zero_zero A a⟩
+  naturality x y m := by
+    ext a
+    exact Subtype.ext (m2_map_zero_comp A m a)
+
+theorem retr_surj (A : M2 ⥤ Type) (c : M2) : Function.Surjective ((retr A).app c) :=
+  fun p => ⟨p.1, Subtype.ext p.2⟩
+
+theorem retr_not_inj : ¬ Function.Injective ((retr regM).app (SingleObj.star _)) := by
+  intro h
+  have h1 : (0 : ZMod 2) = 1 := @h (0 : ZMod 2) (1 : ZMod 2) (Subtype.ext (by
+    show (0 : ZMod 2) * 0 = 0 * 1
+    decide))
+  exact absurd h1 (by decide)
+
+def fl6 : (Pt ⥤ Type) ⥤ (M2 ⥤ Type) := (evaluation Pt Type).obj pt0 ⋙ Functor.const M2
+
+def unitNT6 : 𝟭 (M2 ⥤ Type) ⟶ (FixF ⋙ Functor.const Pt) ⋙ fl6 where
+  app A := retr A
+  naturality X Y f := by
+    ext x a
+    apply Subtype.ext
+    exact (NatTrans.naturality_apply f (show x ⟶ SingleObj.star _ from (0 : ZMod 2)) a).symm
+
+def counitNT6 : (fl6 ⋙ FixF ⋙ Functor.const Pt) ⟶ 𝟭 _ where
+  app X := Discrete.natTrans fun j => TypeCat.ofHom fun p => p.1
+  naturality X Y f := by
+    ext j p
+    rfl
+
+def adj6 : (FixF ⋙ Functor.const Pt) ⊣ fl6 where
+  unit := unitNT6
+  counit := counitNT6
+  left_triangle_components A := by
+    ext j p
+    exact Subtype.ext p.2
+  right_triangle_components X := by
+    ext x y
+    rfl
+
+theorem ex6 : Realizable .strictEpi .isIso :=
+  ⟨M2, Pt, inferInstance, inferInstance, _, _, adj6, inferInstance,
+    st_sepi _ regM (SingleObj.star _) retr_not_inj (fun A c => retr_surj A c),
+    st_iso _ (fun X c => ⟨fun a b h => Subtype.ext h, fun y => ⟨⟨y, rfl⟩, rfl⟩⟩)⟩
+
+/-! ### Example 7 : (strictEpi, strictMono) -/
+
+def fl7 : (M2 ⥤ Type) ⥤ (M2 ⥤ Type) := FixF ⋙ Functor.const M2
+
+def unit7 (A : M2 ⥤ Type) :
+    A ⟶ (Functor.const M2).obj (FixF.obj ((Functor.const M2).obj (FixF.obj A))) where
+  app x := TypeCat.ofHom fun a => ⟨(retr A).app x a, rfl⟩
+  naturality x y m := by
+    ext a
+    exact Subtype.ext (Subtype.ext (m2_map_zero_comp A m a))
+
+def unitNT7 : 𝟭 (M2 ⥤ Type) ⟶ (FixF ⋙ Functor.const M2) ⋙ fl7 where
+  app A := unit7 A
+  naturality X Y f := by
+    ext x a
+    apply Subtype.ext
+    apply Subtype.ext
+    exact (NatTrans.naturality_apply f (show x ⟶ SingleObj.star _ from (0 : ZMod 2)) a).symm
+
+def counit7 (B : M2 ⥤ Type) :
+    (Functor.const M2).obj (FixF.obj ((Functor.const M2).obj (FixF.obj B))) ⟶ B where
+  app x := TypeCat.ofHom fun p => p.1.1
+  naturality x y m := by
+    ext p
+    exact (fix_map B m p.1).symm
+
+def counitNT7 : (fl7 ⋙ FixF ⋙ Functor.const M2) ⟶ 𝟭 _ where
+  app B := counit7 B
+  naturality X Y f := by
+    ext x p
+    rfl
+
+def adj7 : (FixF ⋙ Functor.const M2) ⊣ fl7 where
+  unit := unitNT7
+  counit := counitNT7
+  left_triangle_components A := by
+    ext j p
+    exact Subtype.ext p.2
+  right_triangle_components X := by
+    ext x y
+    rfl
+
+theorem ex7 : Realizable .strictEpi .strictMono :=
+  ⟨M2, M2, inferInstance, inferInstance, _, _, adj7, inferInstance,
+    st_sepi _ regM (SingleObj.star _) (by
+        intro h
+        apply retr_not_inj
+        intro a b hab
+        apply h
+        exact congrArg (fun p => (⟨p, rfl⟩ : FixF.obj ((Functor.const M2).obj _))) hab)
+      (fun A c p => ⟨p.1.1, Subtype.ext (Subtype.ext p.1.2)⟩),
+    st_smono _ (fun X c a b h => Subtype.ext (Subtype.ext h)) regM (SingleObj.star _) (by
+      rintro h
+      obtain ⟨a, ha⟩ := h (1 : ZMod 2)
+      have h1 := a.1.2
+      have h2 : (1 : ZMod 2) = 0 := by
+        rw [← ha]
+        have h3 : ∀ n : ZMod 2, (0 : ZMod 2) * n = 0 := fun n => zero_mul n
+        exact h1.symm.trans (h3 a.1.1)
+      exact absurd h2 (by decide))⟩
+
+/-! ### Example 8 : (strictEpi, neither) -/
+
+def fl8 : (Bool ⥤ Type) ⥤ (M2 ⥤ Type) := (evaluation Bool Type).obj false ⋙ Functor.const M2
+
+def unitNT8 : 𝟭 (M2 ⥤ Type) ⟶ (FixF ⋙ Functor.const Bool) ⋙ fl8 where
+  app A := retr A
+  naturality X Y f := by
+    ext x a
+    apply Subtype.ext
+    exact (NatTrans.naturality_apply f (show x ⟶ SingleObj.star _ from (0 : ZMod 2)) a).symm
+
+def counit8 (Y : Bool ⥤ Type) :
+    (Functor.const Bool).obj (FixF.obj ((Functor.const M2).obj (Y.obj false))) ⟶ Y :=
+  (Functor.const Bool).map (TypeCat.ofHom fun p => p.1) ≫ toArr Y
+
+def counitNT8 : (fl8 ⋙ FixF ⋙ Functor.const Bool) ⟶ 𝟭 _ where
+  app Y := counit8 Y
+  naturality X Y f := by
+    ext d p
+    exact (NatTrans.naturality_apply f _ p.1).symm
+
+def adj8 : (FixF ⋙ Functor.const Bool) ⊣ fl8 where
+  unit := unitNT8
+  counit := counitNT8
+  left_triangle_components A := by
+    ext j p
+    exact Subtype.ext p.2
+  right_triangle_components Y := by
+    ext x y
+    exact bool_map_id Y _ y
+
+theorem ex8 : Realizable .strictEpi .neither :=
+  ⟨M2, Bool, inferInstance, inferInstance, _, _, adj8, inferInstance,
+    st_sepi _ regM (SingleObj.star _) retr_not_inj (fun A c => retr_surj A c),
+    st_nei _ (arrF (fun _ : Bool => ())) true (by
+        intro h
+        have h1 := congrArg Subtype.val
+          (@h (⟨true, rfl⟩ : FixF.obj ((Functor.const M2).obj Bool))
+            (⟨false, rfl⟩ : FixF.obj ((Functor.const M2).obj Bool)) rfl)
+        exact Bool.noConfusion h1)
+      (arrF (fun e : Empty => ())) true (by
+        intro h
+        obtain ⟨p, -⟩ := h ()
+        exact p.1.elim)⟩
+
+/-! ### Examples on `Two` -/
+
+def dh {b : Two} (h : b.as = true) : b ⟶ (⟨true⟩ : Two) := eqToHom (Discrete.ext h)
+
+theorem two_map_self (A : Two ⥤ Type) {d : Two} (f : d ⟶ d) (a : A.obj d) : A.map f a = a := by
+  have : f = 𝟙 d := Subsingleton.elim _ _
+  subst this
+  simp
+
+theorem two_not_inj : ¬ Function.Injective
+    (fun (a : Bool) (h : false = true) => (Bool.noConfusion h : Bool)) := by
+  intro h
+  have := @h true false (funext fun e => Bool.noConfusion e)
+  exact Bool.noConfusion this
+
+/-! ### Example 9 : (neither, isIso) -/
+
+def fl9 : (Pt ⥤ Type) ⥤ (Two ⥤ Type) where
+  obj X := Discrete.functor (fun b : Bool => b = true → X.obj pt0)
+  map f := Discrete.natTrans fun d => TypeCat.ofHom fun φ h => f.app pt0 (φ h)
+
+def unitNT9 : 𝟭 (Two ⥤ Type) ⟶ ((evaluation Two Type).obj ⟨true⟩ ⋙ Functor.const Pt) ⋙ fl9 where
+  app A := Discrete.natTrans fun d => TypeCat.ofHom fun a h => A.map (dh h) a
+  naturality X Y f := by
+    ext d a
+    funext h
+    exact (NatTrans.naturality_apply f (dh h) a).symm
+
+def counitNT9 : (fl9 ⋙ (evaluation Two Type).obj ⟨true⟩ ⋙ Functor.const Pt) ⟶ 𝟭 _ where
+  app X := Discrete.natTrans fun j => TypeCat.ofHom fun φ => φ rfl
+  naturality X Y f := by
+    ext j φ
+    rfl
+
+def adj9 : ((evaluation Two Type).obj ⟨true⟩ ⋙ Functor.const Pt) ⊣ fl9 where
+  unit := unitNT9
+  counit := counitNT9
+  left_triangle_components A := by
+    ext j a
+    exact two_map_self A _ a
+  right_triangle_components X := by
+    ext d φ
+    rcases d with ⟨_ | _⟩
+    · funext h; cases h
+    · funext h; exact congrFun (two_map_self (fl9.obj X) (dh rfl) φ) rfl
+
+theorem ex9 : Realizable .neither .isIso :=
+  ⟨Two, Pt, inferInstance, inferInstance, _, _, adj9, inferInstance,
+    st_nei _ ((Functor.const Two).obj Bool) ⟨false⟩ (by
+        intro h
+        have := @h true false (funext fun e => Bool.noConfusion e)
+        exact Bool.noConfusion this)
+      B01 ⟨false⟩ (by
+        intro h
+        obtain ⟨p, -⟩ := h (fun e => Bool.noConfusion e)
+        exact p.elim),
+    st_iso _ (fun X c => ⟨fun a b e => funext fun _ => e, fun y => ⟨fun _ => y, rfl⟩⟩)⟩
+
+/-! ### Example 10 : (neither, strictMono) -/
+
+def fl10 : (M2 ⥤ Type) ⥤ (Two ⥤ Type) where
+  obj B := Discrete.functor (fun b : Bool => b = true → FixF.obj B)
+  map f := Discrete.natTrans fun d => TypeCat.ofHom fun φ h => FixF.map f (φ h)
+
+def unitNT10 : 𝟭 (Two ⥤ Type) ⟶ ((evaluation Two Type).obj ⟨true⟩ ⋙ Functor.const M2) ⋙ fl10 where
+  app A := Discrete.natTrans fun d => TypeCat.ofHom fun a h =>
+    (⟨A.map (dh h) a, rfl⟩ : FixF.obj ((Functor.const M2).obj (A.obj ⟨true⟩)))
+  naturality X Y f := by
+    ext d a
+    funext h
+    apply Subtype.ext
+    exact (NatTrans.naturality_apply f (dh h) a).symm
+
+def counit10 (B : M2 ⥤ Type) : (Functor.const M2).obj (true = true → FixF.obj B) ⟶ B where
+  app _ := TypeCat.ofHom fun φ => (φ rfl).1
+  naturality x y m := by
+    ext φ
+    exact (fix_map B m (φ rfl)).symm
+
+def counitNT10 : (fl10 ⋙ (evaluation Two Type).obj ⟨true⟩ ⋙ Functor.const M2) ⟶ 𝟭 _ where
+  app B := counit10 B
+  naturality X Y f := by
+    ext j φ
+    rfl
+
+def adj10 : ((evaluation Two Type).obj ⟨true⟩ ⋙ Functor.const M2) ⊣ fl10 where
+  unit := unitNT10
+  counit := counitNT10
+  left_triangle_components A := by
+    ext j a
+    exact two_map_self A _ a
+  right_triangle_components X := by
+    ext d φ
+    rcases d with ⟨_ | _⟩
+    · funext h; cases h
+    · funext h
+      apply Subtype.ext
+      exact congrArg Subtype.val (congrFun (two_map_self (fl10.obj X) (dh rfl) φ) rfl)
+
+theorem ex10 : Realizable .neither .strictMono :=
+  ⟨Two, M2, inferInstance, inferInstance, _, _, adj10, inferInstance,
+    st_nei _ ((Functor.const Two).obj Bool) ⟨false⟩ (by
+        intro h
+        have := @h true false (funext fun e => Bool.noConfusion e)
+        exact Bool.noConfusion this)
+      B01 ⟨false⟩ (by
+        intro h
+        obtain ⟨p, -⟩ := h (fun e => Bool.noConfusion e)
+        exact p.elim),
+    st_smono _ (fun X c a b e => funext fun _ => Subtype.ext e) regM (SingleObj.star _) (by
+      rintro h
+      obtain ⟨φ, hφ⟩ := h (1 : ZMod 2)
+      have h1 := (φ rfl).2
+      have h2 : (1 : ZMod 2) = 0 := by
+        rw [← hφ]
+        have h3 : ∀ n : ZMod 2, (0 : ZMod 2) * n = 0 := fun n => zero_mul n
+        exact h1.symm.trans (h3 (φ rfl).1)
+      exact absurd h2 (by decide))⟩
+
+/-! ### Example 12 : (neither, neither) -/
+
+def fl12 : (Two ⥤ Type) ⥤ (Two ⥤ Type) where
+  obj B := Discrete.functor (fun b : Bool => b = true → B.obj ⟨false⟩ × B.obj ⟨true⟩)
+  map f := Discrete.natTrans fun d => TypeCat.ofHom fun φ h => prodE.map f (φ h)
+
+def unitNT12 : 𝟭 (Two ⥤ Type) ⟶ ((evaluation Two Type).obj ⟨true⟩ ⋙ Functor.const Two) ⋙ fl12 where
+  app A := Discrete.natTrans fun d => TypeCat.ofHom fun a h => (A.map (dh h) a, A.map (dh h) a)
+  naturality X Y f := by
+    ext d a
+    funext h
+    apply Prod.ext
+    · exact (NatTrans.naturality_apply f (dh h) a).symm
+    · exact (NatTrans.naturality_apply f (dh h) a).symm
+
+def counitNT12 : (fl12 ⋙ (evaluation Two Type).obj ⟨true⟩ ⋙ Functor.const Two) ⟶ 𝟭 _ where
+  app B := Discrete.natTrans fun d => TypeCat.ofHom fun φ => projT B d (φ rfl)
+  naturality X Y f := by
+    ext d φ
+    rcases d with ⟨_ | _⟩ <;> rfl
+
+def adj12 : ((evaluation Two Type).obj ⟨true⟩ ⋙ Functor.const Two) ⊣ fl12 where
+  unit := unitNT12
+  counit := counitNT12
+  left_triangle_components A := by
+    ext d a
+    rcases d with ⟨_ | _⟩ <;> exact two_map_self A _ a
+  right_triangle_components B := by
+    ext d φ
+    rcases d with ⟨_ | _⟩
+    · funext h; cases h
+    · funext h
+      have e := congrFun (two_map_self (fl12.obj B) (dh rfl) φ) rfl
+      exact Prod.ext (congrArg Prod.fst e) (congrArg Prod.snd e)
+
+theorem ex12 : Realizable .neither .neither :=
+  ⟨Two, Two, inferInstance, inferInstance, _, _, adj12, inferInstance,
+    st_nei _ ((Functor.const Two).obj Bool) ⟨false⟩ (by
+        intro h
+        exact Bool.noConfusion (@h true false (funext fun e => Bool.noConfusion e)))
+      B01 ⟨false⟩ (by
+        intro h
+        obtain ⟨p, -⟩ := h (fun e => Bool.noConfusion e)
+        exact p.elim),
+    st_nei _ ((Functor.const Two).obj Bool) ⟨true⟩ (by
+        intro h
+        have := congrFun (@h (fun _ => ((true, true) : Bool × Bool))
+          (fun _ => ((false, true) : Bool × Bool)) rfl) rfl
+        exact Bool.noConfusion (congrArg Prod.fst this))
+      B01 ⟨true⟩ (by
+        intro h
+        obtain ⟨φ, -⟩ := h ()
+        exact (φ rfl).1.elim)⟩
+
+/-! ### Example 11 : (neither, strictEpi) -/
+
+abbrev C11 := Two × M2
+
+abbrev top : C11 := (⟨true⟩, SingleObj.star _)
+
+def tH {p : C11} (h : p.1.as = true) (n : ZMod 2) : p ⟶ top :=
+  (dh h, (show p.2 ⟶ SingleObj.star (ZMod 2) from n))
+
+theorem tH_comp {p q : C11} (f : p ⟶ q) (h : q.1.as = true) (n : ZMod 2) :
+    f ≫ tH h n = tH ((Discrete.eq_of_hom f.1).trans h) (n * (show ZMod 2 from f.2)) :=
+  Prod.ext (Subsingleton.elim _ _) rfl
+
+theorem tH_one : tH (p := top) rfl 1 = 𝟙 top :=
+  Prod.ext (Subsingleton.elim _ _) rfl
+
+def coind11 (S : Type) : C11 ⥤ Type where
+  obj p := p.1.as = true → ZMod 2 → S
+  map {p q} f := TypeCat.ofHom fun φ h n =>
+    φ ((Discrete.eq_of_hom f.1).trans h) (n * (show ZMod 2 from f.2))
+  map_id p := by
+    ext φ h n
+    exact congrArg (φ h) (mul_one n)
+  map_comp f g := by
+    ext φ h n
+    exact congrArg (φ _) (mul_assoc n (show ZMod 2 from g.2) (show ZMod 2 from f.2)).symm
+
+def fl11 : (Pt ⥤ Type) ⥤ (C11 ⥤ Type) where
+  obj X := coind11 (X.obj pt0)
+  map f := { app := fun _ => TypeCat.ofHom fun φ h n => f.app pt0 (φ h n) }
+
+def unit11 (A : C11 ⥤ Type) : A ⟶ coind11 (A.obj top) where
+  app p := TypeCat.ofHom fun a h n => A.map (tH h n) a
+  naturality p q f := by
+    ext a
+    funext h n
+    show A.map (tH h n) (A.map f a) = A.map (tH _ _) a
+    rw [← Functor.map_comp_apply, tH_comp]
+
+def unitNT11 : 𝟭 (C11 ⥤ Type) ⟶ ((evaluation C11 Type).obj top ⋙ Functor.const Pt) ⋙ fl11 where
+  app A := unit11 A
+  naturality X Y f := by
+    ext p a
+    funext h n
+    exact (NatTrans.naturality_apply f (tH h n) a).symm
+
+def counitNT11 : (fl11 ⋙ (evaluation C11 Type).obj top ⋙ Functor.const Pt) ⟶ 𝟭 _ where
+  app X := Discrete.natTrans fun j => TypeCat.ofHom fun φ => φ rfl 1
+  naturality X Y f := by
+    ext j φ
+    rfl
+
+def adj11 : ((evaluation C11 Type).obj top ⋙ Functor.const Pt) ⊣ fl11 where
+  unit := unitNT11
+  counit := counitNT11
+  left_triangle_components A := by
+    ext j a
+    show A.map (tH rfl 1) a = a
+    rw [tH_one]
+    simp
+  right_triangle_components X := by
+    ext p φ
+    funext h n
+    exact congrArg (φ h) (one_mul n)
+
+def A11 : C11 ⥤ Type := CategoryTheory.Prod.fst Two M2 ⋙ B01
+
+theorem ex11 : Realizable .neither .strictEpi :=
+  ⟨C11, Pt, inferInstance, inferInstance, _, _, adj11, inferInstance,
+    st_nei _ ((Functor.const C11).obj Bool) (⟨false⟩, SingleObj.star _) (by
+        intro h
+        exact Bool.noConfusion (@h true false (funext fun e => Bool.noConfusion e)))
+      A11 (⟨false⟩, SingleObj.star _) (by
+        intro h
+        obtain ⟨p, -⟩ := h (fun e => Bool.noConfusion e)
+        exact p.elim),
+    st_sepi _ ((Functor.const Pt).obj (ZMod 2)) pt0 (by
+        intro h
+        have e := @h (fun _ n => n) (fun _ _ => (1 : ZMod 2)) rfl
+        have e2 := congrFun (congrFun e rfl) 0
+        exact absurd e2 (by decide))
+      (fun X c x => ⟨fun _ _ => x, rfl⟩)⟩
+
+end OMA.X495960
 
 theorem OMA.solution : type_of% @OMA.S_mo_495960.main := by
-  refine ⟨?_, ?_⟩
-  · intro E F _ _ _ _ fStar fLower adj
-    exact ⟨OMA.P_mo_495960.epi_counit_iff_faithful_right adj,
-           OMA.P_mo_495960.mono_unit_iff_faithful_left adj,
-           OMA.P_mo_495960.idempotent_of_epi_unit adj,
-           OMA.P_mo_495960.idempotent_of_mono_counit adj,
-           fun _ _ hη hε => OMA.P_mo_495960.allowed_of_satisfiesStatus adj hη hε⟩
-  · intro sη sε
-    constructor
-    · exact OMA.P_mo_495960.realize_allowed sη sε
-    · rintro ⟨C, D, _, _, fStar, fLower, adj, _, hη, hε⟩
-      have := OMA.P_mo_495960.balanced_functor_type C
-      have := OMA.P_mo_495960.balanced_functor_type D
-      exact OMA.P_mo_495960.allowed_of_satisfiesStatus adj hη hε
+  refine ⟨fun E F _ _ _ _ fStar fLower adj => ⟨OMA.X495960.gen_a adj, OMA.X495960.gen_b adj,
+    OMA.X495960.gen_c adj, OMA.X495960.gen_d adj, OMA.X495960.gen_e adj⟩, fun sη sε => ?_⟩
+  constructor
+  · intro hA
+    cases sη <;> cases sε <;>
+      first
+      | exact OMA.X495960.ex1 | exact OMA.X495960.ex2 | exact OMA.X495960.ex3
+      | exact OMA.X495960.ex4 | exact OMA.X495960.ex5 | exact OMA.X495960.ex6
+      | exact OMA.X495960.ex7 | exact OMA.X495960.ex8 | exact OMA.X495960.ex9
+      | exact OMA.X495960.ex10 | exact OMA.X495960.ex11 | exact OMA.X495960.ex12
+      | exact (hA (Or.inl ⟨rfl, Or.inl rfl⟩)).elim
+      | exact (hA (Or.inl ⟨rfl, Or.inr rfl⟩)).elim
+      | exact (hA (Or.inr ⟨Or.inl rfl, rfl⟩)).elim
+      | exact (hA (Or.inr ⟨Or.inr rfl, rfl⟩)).elim
+  · rintro ⟨C, D, _, _, fs, fl, adj, -, h1, h2⟩
+    exact OMA.X495960.gen_e adj sη sε h1 h2

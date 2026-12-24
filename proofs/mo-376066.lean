@@ -1,118 +1,93 @@
 import OMAStatements.S_mo_376066
+import Mathlib
+
+namespace OMA.W269c
 
 open CategoryTheory CategoryTheory.Limits Opposite
 
-namespace OMA.P376066
-
-open OMA.S_mo_376066
-
-universe u v
-
-theorem build {A : Type u} [Category.{v} A] [Abelian A]
-    (G : A) (K : ChainComplex A ℕ) (n : ℕ) : Comparison G K n := by
-  classical
-  let F := HomInto G
+theorem aux.{u, v} : type_of% @OMA.S_mo_376066.main.{u, v} := by
+  intro A _ _ G K n
+  dsimp only [OMA.S_mo_376066.Comparison]
+  let F := preadditiveCoyoneda.obj (op G)
   let S := K.sc n
-  let T := (termwiseHom G K).sc n
-  change ∃ (e : T.cycles ≅ F.obj S.cycles)
-    (compare : T.homology ⟶ F.obj S.homology)
-    (fromBoundaries : F.obj (kernel S.homologyπ) ⟶ T.homology), _
-  have hKer : IsLimit (KernelFork.ofι (F.map S.iCycles)
-      (show F.map S.iCycles ≫ T.g = 0 by
-        change F.map S.iCycles ≫ F.map S.g = 0
-        rw [← F.map_comp, S.iCycles_g, F.map_zero])) :=
-    isLimitForkMapOfIsLimit' F S.iCycles_g S.cyclesIsKernel
-  let e : T.cycles ≅ F.obj S.cycles :=
-    T.cyclesIsKernel.conePointUniqueUpToIso hKer
-  have e_i : e.hom ≫ F.map S.iCycles = T.iCycles :=
-    T.cyclesIsKernel.conePointUniqueUpToIso_hom_comp hKer WalkingParallelPair.zero
-  have d_e : T.toCycles ≫ e.hom = F.map S.toCycles := by
-    apply (cancel_mono (F.map S.iCycles)).1
-    have hleft : (T.toCycles ≫ e.hom) ≫ F.map S.iCycles = T.f := by
-      have h := congrArg (fun j : T.cycles ⟶ T.X₂ => T.toCycles ≫ j) e_i
-      exact Eq.trans (Category.assoc _ _ _) (Eq.trans h T.toCycles_i)
-    have hright : F.map S.toCycles ≫ F.map S.iCycles = T.f := by
-      rw [← F.map_comp, S.toCycles_i]
-      rfl
-    exact hleft.trans hright.symm
-  let q := F.map S.homologyπ
-  have d_q : T.toCycles ≫ (e.hom ≫ q) = 0 := by
-    rw [← Category.assoc, d_e]
-    change F.map S.toCycles ≫ F.map S.homologyπ = 0
-    rw [← F.map_comp, S.toCycles_comp_homologyπ, F.map_zero]
-  let compare := T.descHomology (e.hom ≫ q) d_q
-  let k := F.map (kernel.ι S.homologyπ)
-  let fromBoundaries := k ≫ e.inv ≫ T.homologyπ
-  have π_compare : T.homologyπ ≫ compare = e.hom ≫ q := T.π_descHomology _ _
-  have qk : k ≫ q = 0 := by
-    change F.map (kernel.ι S.homologyπ) ≫ F.map S.homologyπ = 0
-    rw [← F.map_comp, kernel.condition, F.map_zero]
-  have δ : fromBoundaries ≫ compare = 0 := by
-    simp only [fromBoundaries, Category.assoc, π_compare, Iso.inv_hom_id_assoc, qk]
-  have π_surj := (AddCommGrpCat.epi_iff_surjective T.homologyπ).mp inferInstance
-  have e_surj := (AddCommGrpCat.epi_iff_surjective e.hom).mp inferInstance
-  have e_inj := (AddCommGrpCat.mono_iff_injective e.hom).mp inferInstance
-  have π_class (z : T.cycles) : compare (T.homologyπ z) = q (e.hom z) :=
-    DFunLike.congr_fun (congrArg AddCommGrpCat.Hom.hom π_compare) z
-  have d_class (a : T.X₁) : e.hom (T.toCycles a) = F.map S.toCycles a :=
-    DFunLike.congr_fun (congrArg AddCommGrpCat.Hom.hom d_e) a
-  have b_class (b : F.obj (kernel S.homologyπ)) :
-      fromBoundaries b = T.homologyπ (e.inv (k b)) := rfl
-  have bd_criterion (z : T.cycles) :
-      T.homologyπ z = 0 ↔ ∃ a : T.X₁, T.toCycles a = z := by
-    have hExact := ShortComplex.exact_of_g_is_cokernel
-      (ShortComplex.mk T.toCycles T.homologyπ T.toCycles_comp_homologyπ)
-      T.homologyIsCokernel
-    constructor
-    · intro hz
-      exact ((ShortComplex.ab_exact_iff _).1 hExact) z hz
-    · rintro ⟨a, rfl⟩
-      exact (ShortComplex.mk T.toCycles T.homologyπ T.toCycles_comp_homologyπ).ab_zero_apply a
-  refine ⟨e, compare, fromBoundaries, e_i, π_compare, rfl, ?_, ?_, ?_⟩
+  let T := (OMA.S_mo_376066.termwiseHom G K).sc n
+  have hF : ∀ {X Y : A} (f : X ⟶ Y) (x : G ⟶ X), (F.map f) x = x ≫ f := fun _ _ => rfl
+  have hT : IsLimit ((KernelFork.ofι S.iCycles S.iCycles_g).map F) :=
+    KernelFork.mapIsLimit _ S.cyclesIsKernel F
+  let e : T.cycles ≅ F.obj S.cycles := IsLimit.conePointUniqueUpToIso T.cyclesIsKernel hT
+  have he : e.hom ≫ F.map S.iCycles = T.iCycles :=
+    IsLimit.conePointUniqueUpToIso_hom_comp T.cyclesIsKernel hT WalkingParallelPair.zero
+  have E0 : ∀ z : ToType T.cycles, (e.hom z : G ⟶ S.cycles) ≫ S.iCycles = T.iCycles z := by
+    intro z
+    have := ConcreteCategory.congr_hom he z
+    erw [CategoryTheory.comp_apply] at this
+    exact this
+  have E2 : ∀ a : G ⟶ S.X₁, e.hom (T.toCycles a) = a ≫ S.toCycles := by
+    intro a
+    erw [← cancel_mono S.iCycles, E0, Category.assoc, S.toCycles_i]
+    have := ConcreteCategory.congr_hom T.toCycles_i a
+    erw [CategoryTheory.comp_apply] at this
+    exact this
+  have hk : T.toCycles ≫ e.hom ≫ F.map S.homologyπ = 0 := by
+    ext a
+    revert a
+    intro (a : G ⟶ S.X₁)
+    erw [CategoryTheory.comp_apply, CategoryTheory.comp_apply]
+    change (e.hom (T.toCycles a) : G ⟶ S.cycles) ≫ S.homologyπ = 0
+    erw [E2, Category.assoc, S.toCycles_comp_homologyπ, comp_zero]
+  let compare := T.descHomology (e.hom ≫ F.map S.homologyπ) hk
+  have hc : T.homologyπ ≫ compare = e.hom ≫ F.map S.homologyπ := T.π_descHomology _ _
+  have E1 : ∀ z, compare (T.homologyπ z) = (e.hom z : G ⟶ S.cycles) ≫ S.homologyπ := by
+    intro z
+    have := ConcreteCategory.congr_hom hc z
+    erw [CategoryTheory.comp_apply, CategoryTheory.comp_apply] at this
+    exact this
+  have hsurj : Function.Surjective T.homologyπ :=
+    (AddCommGrpCat.epi_iff_surjective _).1 inferInstance
+  have hex : (ShortComplex.mk T.toCycles T.homologyπ T.toCycles_comp_homologyπ).Exact :=
+    ShortComplex.exact_of_g_is_cokernel _ T.homologyIsCokernel
+  erw [ShortComplex.ab_exact_iff] at hex
+  refine ⟨e, compare, F.map (kernel.ι S.homologyπ) ≫ e.inv ≫ T.homologyπ, he, hc, rfl,
+    ?_, ?_, ?_⟩
   · intro x
     constructor
-    · intro hx
-      obtain ⟨z, rfl⟩ := π_surj x
-      rw [π_class] at hx
-      have hz : (e.hom z : G ⟶ S.cycles) ≫ S.homologyπ = 0 := hx
-      let b : F.obj (kernel S.homologyπ) :=
-        (kernel.lift _ (e.hom z) hz : G ⟶ kernel S.homologyπ)
-      have hb : k b = e.hom z := kernel.lift_ι _ _ _
-      refine ⟨b, ?_⟩
-      calc
-        fromBoundaries b = T.homologyπ (e.inv (k b)) := b_class b
-        _ = T.homologyπ (e.inv (e.hom z)) := congrArg (fun t => T.homologyπ (e.inv t)) hb
-        _ = T.homologyπ z := congrArg (fun t => T.homologyπ t) <|
-          DFunLike.congr_fun (congrArg AddCommGrpCat.Hom.hom e.hom_inv_id) z
-    · rintro ⟨b, rfl⟩
-      exact DFunLike.congr_fun (congrArg AddCommGrpCat.Hom.hom δ) b
-  · intro b
-    rw [b_class, bd_criterion]
+    · intro h0
+      obtain ⟨z, rfl⟩ := hsurj x
+      erw [E1] at h0
+      refine ⟨kernel.lift S.homologyπ (e.hom z) h0, ?_⟩
+      erw [CategoryTheory.comp_apply, CategoryTheory.comp_apply, hF, kernel.lift_ι,
+        Iso.hom_inv_id_apply]
+    · rintro ⟨y, rfl⟩
+      revert y
+      intro (y : G ⟶ kernel S.homologyπ)
+      erw [CategoryTheory.comp_apply, CategoryTheory.comp_apply, E1, Iso.inv_hom_id_apply]
+      exact (Category.assoc y (kernel.ι S.homologyπ) S.homologyπ).trans
+        ((congrArg (fun t => y ≫ t) (kernel.condition S.homologyπ)).trans comp_zero)
+  · intro y
+    erw [CategoryTheory.comp_apply, CategoryTheory.comp_apply]
     constructor
-    · rintro ⟨a, ha⟩
+    · intro h0
+      obtain ⟨a, ha⟩ := hex _ h0
       refine ⟨a, ?_⟩
-      rw [← d_class, ha]
-      exact DFunLike.congr_fun (congrArg AddCommGrpCat.Hom.hom e.inv_hom_id) (k b)
+      have h1 := E2 a
+      erw [ha, Iso.inv_hom_id_apply] at h1
+      exact h1.symm
     · rintro ⟨a, ha⟩
-      refine ⟨a, e_inj ?_⟩
-      calc
-        e.hom (T.toCycles a) = F.map S.toCycles a := d_class a
-        _ = k b := ha
-        _ = e.hom (e.inv (k b)) :=
-          (DFunLike.congr_fun (congrArg AddCommGrpCat.Hom.hom e.inv_hom_id) (k b)).symm
+      have h1 : e.inv (e.hom (T.toCycles a)) = e.inv (F.map (kernel.ι S.homologyπ) y) :=
+        congrArg e.inv ((E2 a).trans ha)
+      erw [Iso.hom_inv_id_apply] at h1
+      erw [← h1]
+      have h2 := ConcreteCategory.congr_hom T.toCycles_comp_homologyπ a
+      erw [CategoryTheory.comp_apply] at h2
+      exact h2.trans rfl
   · intro x
     constructor
     · rintro ⟨h, rfl⟩
-      obtain ⟨z, rfl⟩ := π_surj h
-      exact ⟨e.hom z, (π_class z).symm⟩
+      obtain ⟨z, rfl⟩ := hsurj h
+      exact ⟨e.hom z, (E1 z).symm⟩
     · rintro ⟨z, rfl⟩
-      obtain ⟨w, rfl⟩ := e_surj z
-      exact ⟨T.homologyπ w, π_class w⟩
+      exact ⟨T.homologyπ (e.inv z), by erw [E1, Iso.inv_hom_id_apply]; rfl⟩
 
-end OMA.P376066
+end OMA.W269c
 
-open OMA.S_mo_376066
-
-theorem OMA.solution : type_of% @OMA.S_mo_376066.main := by
-  intro A _ _ G K n
-  exact OMA.P376066.build G K n
+theorem OMA.solution : type_of% @OMA.S_mo_376066.main := OMA.W269c.aux

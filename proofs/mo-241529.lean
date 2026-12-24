@@ -1,354 +1,313 @@
 import OMAStatements.S_mo_241529
 
 open Function Set Topology OMA.S_mo_241529
-open scoped LinearAlgebra.Projectivization
 
-noncomputable section
+namespace OMA.P_mo_241529
 
-namespace OMA.PermutationBundle
+section Orbits
+variable {H X Y V : Type*} [Group H] [MulAction H X] [MulAction H Y] [MulAction H V]
 
-private theorem orbitMk_eq_iff {H X : Type*} [Group H] [MulAction H X] {x y : X} :
-    orbitMk H x = orbitMk H y ↔ ∃ h : H, h • y = x :=
-  Quotient.eq''.trans MulAction.mem_orbit_iff
+lemma mkEq {x y : X} : orbitMk H x = orbitMk H y ↔ ∃ h : H, h • x = y :=
+  ⟨fun e => MulAction.mem_orbit_iff.mp (Quotient.exact e.symm),
+    fun e => (Quotient.sound (MulAction.mem_orbit_iff.mpr e)).symm⟩
 
-private theorem openQuot {H X : Type*} [Group H] [MulAction H X]
-    [TopologicalSpace X] [ContinuousConstSMul H X] :
-    IsOpenQuotientMap (orbitMk H : X → Orb H X) :=
+lemma cancelAt (free : ∀ (h : H) (x : X), h • x = x → h = 1)
+    {h j : H} {x : X} (e : h • x = j • x) : h = j := by
+  have t := free (j⁻¹ * h) x (by rw [mul_smul, e, inv_smul_smul])
+  exact inv_mul_eq_one.mp t |>.symm
+
+lemma prodEq {x x' : X} {v v' : V} :
+    orbitMk H (x,v) = orbitMk H (x',v') ↔ ∃ h : H, h • x = x' ∧ h • v = v' := by
+  rw [mkEq]
+  exact exists_congr (fun _ => ⟨fun e => ⟨congrArg Prod.fst e, congrArg Prod.snd e⟩, fun e => Prod.ext e.1 e.2⟩)
+
+variable [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace V]
+  [ContinuousConstSMul H X] [ContinuousConstSMul H Y] [ContinuousConstSMul H V]
+
+lemma qOpen : IsOpenQuotientMap (orbitMk H : X → Orb H X) :=
   MulAction.isOpenQuotientMap_quotientMk
 
-private theorem orbitMap_continuous {H X Y : Type*} [Group H]
-    [MulAction H X] [MulAction H Y] [TopologicalSpace X] [TopologicalSpace Y]
-    [ContinuousConstSMul H X] {f : X → Y} (hf : ∀ (h : H) x, f (h • x) = h • f x)
+lemma contOrbit (f : X → Y) (hf : ∀ (h : H) x, f (h • x) = h • f x)
     (hc : Continuous f) : Continuous (orbitMap f hf) :=
-  (openQuot (H := H) (X := X)).continuous_comp_iff.mp (continuous_quot_mk.comp hc)
+  qOpen.isQuotientMap.continuous_iff.mpr (qOpen.continuous.comp hc)
 
-private theorem projectiveHausdorff : T2Space RealProjectivePlane := by
-  let M := Fin 3 → ℝ
-  let D := {v : M // v ≠ 0}
-  let q : D → RealProjectivePlane := Projectivization.mk' ℝ
-  have hq : IsOpenQuotientMap q := by
-    let : MulAction ℝˣ D := inferInstance
-    let : ContinuousConstSMul ℝˣ D :=
-      ⟨fun a => (continuous_const_smul a).comp continuous_subtype_val |>.subtype_mk _⟩
-    have hqeq (x y : D) : q x = q y ↔ ∃ a : ℝˣ, a • y = x :=
-      (Projectivization.mk_eq_mk_iff ℝ x.val y.val x.property y.property).trans
-        ⟨fun ⟨a, h⟩ => ⟨a, Subtype.ext h⟩,
-          fun ⟨a, h⟩ => ⟨a, congrArg Subtype.val h⟩⟩
-    refine ⟨Quotient.mk''_surjective, continuous_quot_mk, ?_⟩
-    intro U hU
-    change IsOpen (q ⁻¹' (q '' U))
-    have hs : q ⁻¹' (q '' U) = ⋃ a : ℝˣ, (fun x : D => a • x) '' U := by
-      ext x
-      constructor
-      · rintro ⟨y, hy, he⟩
-        obtain ⟨a,ha⟩ := (hqeq x y).mp he.symm
-        exact mem_iUnion.mpr ⟨a,y,hy,ha⟩
-      · intro h
-        obtain ⟨a,y,hy,ha⟩ := mem_iUnion.mp h
-        exact ⟨y,hy,(hqeq x y).mpr ⟨a,ha⟩ |>.symm⟩
-    rw [hs]
-    exact isOpen_iUnion fun a => isOpenMap_smul a U hU
-  rw [t2_iff_isClosed_diagonal, ← (hq.prodMap hq).isQuotientMap.isClosed_preimage]
-  have hm : (Prod.map q q) ⁻¹' diagonal RealProjectivePlane =
-      ⋂ (i : Fin 3) (j : Fin 3), {p : D × D | p.1.val i * p.2.val j = p.1.val j * p.2.val i} := by
-    ext p
-    rcases p with ⟨x,y⟩
-    change (Projectivization.mk ℝ x.val x.property = Projectivization.mk ℝ y.val y.property) ↔ _
-    rw [Projectivization.mk_eq_mk_iff']
-    simp only [mem_iInter, mem_ofPred_eq]
-    constructor
-    · rintro ⟨a, ha⟩ i j
-      rw [← ha]
-      change (a * y.val i) * y.val j = (a * y.val j) * y.val i
-      ring
-    · intro h
-      obtain ⟨i, hi⟩ : ∃ i, y.val i ≠ 0 := by
-        by_contra! hn
-        exact y.property (funext hn)
-      refine ⟨x.val i / y.val i, funext fun j => ?_⟩
-      change (x.val i / y.val i) * y.val j = x.val j
-      rw [div_mul_eq_mul_div, div_eq_iff hi]
-      exact h i j
-  rw [hm]
-  have h₁ (i : Fin 3) : Continuous (fun p : D × D => p.1.val i) :=
-    (continuous_apply i).comp (continuous_subtype_val.comp continuous_fst)
-  have h₂ (i : Fin 3) : Continuous (fun p : D × D => p.2.val i) :=
-    (continuous_apply i).comp (continuous_subtype_val.comp continuous_snd)
-  exact isClosed_iInter fun i => isClosed_iInter fun j =>
-    isClosed_eq ((h₁ i).mul (h₂ j)) ((h₁ j).mul (h₂ i))
+lemma restrictOrbit {U : Set X} (ho : IsOpen U)
+    (hi : Injective (fun u : U => orbitMk H u.val)) :
+    IsOpenEmbedding (fun u : U => orbitMk H u.val) :=
+  isOpenEmbedding_iff_continuous_injective_isOpenMap.mpr
+    ⟨qOpen.continuous.comp continuous_subtype_val, hi,
+      qOpen.isOpenMap.comp (ho.isOpenEmbedding_subtypeVal).isOpenMap⟩
 
-private theorem compactOrbitHausdorff {G Z : Type*} [Group G] [MulAction G Z]
-    [TopologicalSpace G] [CompactSpace G] [TopologicalSpace Z] [T2Space Z]
-    [ContinuousSMul G Z] : T2Space (Orb G Z) := by
-  let q : Z → Orb G Z := orbitMk G
-  rw [t2_iff_isClosed_diagonal, ← ((openQuot (H := G) (X := Z)).prodMap
-    (openQuot (H := G) (X := Z))).isQuotientMap.isClosed_preimage]
-  have hr : (Prod.map q q) ⁻¹' diagonal (Orb G Z) =
-      Prod.snd '' {p : G × (Z × Z) | p.1 • p.2.2 = p.2.1} := by
-    ext p
-    change (orbitMk G p.1 = orbitMk G p.2) ↔ _
-    rw [orbitMk_eq_iff]
-    exact ⟨fun ⟨g, hg⟩ => ⟨(g,p), hg, rfl⟩,
-      fun ⟨⟨g,w⟩, hg, hw⟩ => ⟨g, hw ▸ hg⟩⟩
-  rw [hr]
-  exact isClosedMap_snd_of_compactSpace _ (isClosed_eq (by fun_prop) (by fun_prop))
-
-/-- Separate the nonidentity translates of a point and intersect the resulting neighborhoods. -/
-private theorem openSlice {H Z : Type*} [Group H] [Finite H] [TopologicalSpace Z]
-    [T2Space Z] [MulAction H Z] [ContinuousConstSMul H Z]
-    (free : ∀ (h : H) (z : Z), h • z = z → h = 1) (z : Z) :
-    ∃ U : Set Z, IsOpen U ∧ z ∈ U ∧
-      ∀ (h : H) (x : Z), x ∈ U → h • x ∈ U → h = 1 := by
-  classical
-  have hsep (h : {h : H // h ≠ 1}) :
-      ∃ A B : Set Z, IsOpen A ∧ IsOpen B ∧ z ∈ A ∧ (h.val • z) ∈ B ∧ Disjoint A B :=
-    t2_separation (fun heq => h.property (free h.val z heq.symm))
-  choose A B hA hB hzA hzB hd using hsep
-  let U := ⋂ h, A h ∩ (fun x => h.val • x) ⁻¹' B h
-  refine ⟨U, isOpen_iInter_of_finite fun h => (hA h).inter
-    ((hB h).preimage (continuous_const_smul h.val)), mem_iInter.mpr fun h => ⟨hzA h, hzB h⟩,
-    ?_⟩
-  intro h x hx hh
-  by_contra hn
-  let a : {h : H // h ≠ 1} := ⟨h,hn⟩
-  exact (disjoint_left.mp (hd a)) ((mem_iInter.mp hh a).1) ((mem_iInter.mp hx a).2)
-
-private theorem associated {H Z V : Type*} [Group H] [Finite H]
-    [TopologicalSpace Z] [T2Space Z] [MulAction H Z] [ContinuousConstSMul H Z]
-    [TopologicalSpace V] [AddCommGroup V] [Module ℝ V]
-    [MulAction H V] [ContinuousConstSMul H V]
-    (free : ∀ (h : H) (z : Z), h • z = z → h = 1)
+lemma associated [Finite H] [T2Space X] [AddCommGroup V] [Module ℝ V]
+    (free : ∀ (h : H) (x : X), h • x = x → h = 1)
     (linear : ∀ h : H, ∃ L : V ≃ₗ[ℝ] V, ∀ v, L v = h • v) :
-    Associated H Z V := by
-  refine ⟨orbitMap_continuous _ continuous_fst, ?_, ?_, ?_⟩
-  · intro z
-    constructor
-    · intro v w h
-      obtain ⟨a, ha⟩ := orbitMk_eq_iff.mp (congrArg Subtype.val h)
-      have h1 := free a z (congrArg Prod.fst ha)
-      exact (congrArg Prod.snd ha).symm.trans (by rw [h1, one_smul])
-    · rintro ⟨t, ht⟩
-      obtain ⟨⟨x,v⟩, rfl⟩ := (openQuot (H := H) (X := Z × V)).surjective t
-      obtain ⟨a, ha⟩ := orbitMk_eq_iff.mp ht
-      have ha' : a • z = x := ha
-      exact ⟨a⁻¹ • v, Subtype.ext (orbitMk_eq_iff.mpr
-        ⟨a⁻¹, Prod.ext (by change a⁻¹ • x = z; rw [← ha', inv_smul_smul]) rfl⟩)⟩
-  · intro z
-    obtain ⟨U, hU, hz, hu⟩ := openSlice free z
-    have hup := hU.isOpenEmbedding_subtypeVal
-    have hprod : IsOpenMap (fun p : U × V => (p.1.val,p.2)) :=
-      hup.isOpenMap.prodMap IsOpenMap.id
-    refine ⟨U, hU, hz,
-      IsOpenEmbedding.of_continuous_injective_isOpenMap
-        ((openQuot (H := H)).continuous.comp continuous_subtype_val) ?_
-        ((openQuot (H := H)).isOpenMap.comp hup.isOpenMap),
-      IsOpenEmbedding.of_continuous_injective_isOpenMap
-        ((openQuot (H := H)).continuous.comp (continuous_subtype_val.prodMap continuous_id)) ?_
-        ((openQuot (H := H)).isOpenMap.comp hprod), ?_⟩
-    · intro x y he
-      obtain ⟨a, ha⟩ := orbitMk_eq_iff.mp he
-      have h1 := hu a y.val y.property (ha.symm ▸ x.property)
-      exact Subtype.ext (ha.symm.trans (by rw [h1, one_smul]))
-    · intro x y he
-      obtain ⟨a, ha⟩ := orbitMk_eq_iff.mp he
-      have hz' : a • y.1.val = x.1.val := congrArg Prod.fst ha
-      have h1 := hu a y.1.val y.1.property (hz'.symm ▸ x.1.property)
-      exact Prod.ext (Subtype.ext (hz'.symm.trans (by rw [h1, one_smul])))
-        ((congrArg Prod.snd ha).symm.trans (by rw [h1, one_smul]))
+    Associated H X V := by
+  refine ⟨contOrbit Prod.fst _ continuous_fst, ?_, ?_, ?_⟩
+  · intro x
+    refine ⟨?_, ?_⟩
+    · intro a b e
+      obtain ⟨h, hx, hv⟩ := prodEq.mp (congrArg Subtype.val e)
+      rwa [free h x hx, one_smul] at hv
+    · rintro ⟨⟨y,v⟩, (e : orbitMk H y = orbitMk H x)⟩
+      obtain ⟨h, hh⟩ := mkEq.mp e
+      exact ⟨h • v, Subtype.ext (prodEq.mpr ⟨h⁻¹, by rw [← hh, inv_smul_smul],
+        inv_smul_smul h v⟩)⟩
+  · intro x
+    let A := {h : H // h ≠ 1}
+    have sep (h : A) := t2_separation (fun e => h.2 (free h.1 x e))
+    choose U W hU hW hxW hxU hd using sep
+    let B := ⋂ h : A, W h ∩ (h.val • ·) ⁻¹' U h
+    have hb : IsOpen B := isOpen_iInter_of_finite fun h =>
+      (hW h).inter ((hU h).preimage (continuous_const_smul h.val))
+    have hx : x ∈ B := mem_iInter.mpr fun h => ⟨hxU h, hxW h⟩
+    have uniq (h : H) {a b : X} (ha : a ∈ B) (hb' : b ∈ B) (e : h • a = b) : h = 1 := by
+      by_contra hn
+      let j : A := ⟨h, hn⟩
+      exact Set.disjoint_left.mp (hd j) (e ▸ (mem_iInter.mp ha j).2)
+        (mem_iInter.mp hb' j).1
+    refine ⟨B, hb, hx, restrictOrbit hb ?_, ?_, ?_⟩
+    · intro a b e
+      obtain ⟨h, hh⟩ := mkEq.mp e
+      exact Subtype.ext (by simpa [uniq h a.2 b.2 hh] using hh)
+    · refine isOpenEmbedding_iff_continuous_injective_isOpenMap.mpr ⟨
+        qOpen.continuous.comp (continuous_subtype_val.prodMap continuous_id), ?_,
+        qOpen.isOpenMap.comp ((hb.isOpenEmbedding_subtypeVal).prodMap
+          IsOpenEmbedding.id).isOpenMap⟩
+      intro a b e
+      obtain ⟨h, hh, hv⟩ := prodEq.mp e
+      have e := uniq h a.1.2 b.1.2 hh
+      rw [e, one_smul] at hh hv
+      exact Prod.ext (Subtype.ext hh) hv
     · ext t
-      constructor
-      · rintro ⟨⟨u,v⟩, rfl⟩
-        exact ⟨u.val, u.property, rfl⟩
-      · obtain ⟨⟨x,v⟩, rfl⟩ := (openQuot (H := H) (X := Z × V)).surjective t
-        rintro ⟨u, hu', he⟩
-        obtain ⟨a, ha⟩ := orbitMk_eq_iff.mp he
-        exact ⟨(⟨u,hu'⟩, a • v), orbitMk_eq_iff.mpr ⟨a, Prod.ext ha rfl⟩⟩
-  · intro z z' he
-    obtain ⟨a, ha⟩ := orbitMk_eq_iff.mp he.symm
-    obtain ⟨L, hL⟩ := linear a
-    exact ⟨L, fun v => (orbitMk_eq_iff.mpr ⟨a, Prod.ext ha (hL v).symm⟩).symm⟩
+      induction t using Quotient.inductionOn' with
+      | _ p =>
+        rcases p with ⟨y,v⟩
+        constructor
+        · rintro ⟨⟨u,w⟩, e⟩
+          exact ⟨u.val, u.2, congrArg (projection H X V) e⟩
+        · rintro ⟨u, hu, (e : orbitMk H u = orbitMk H y)⟩
+          obtain ⟨h, hh⟩ := mkEq.mp e
+          exact ⟨(⟨u,hu⟩,h⁻¹ • v), prodEq.mpr ⟨h, hh, smul_inv_smul h v⟩⟩
+  · intro x y e
+    obtain ⟨h, hh⟩ := mkEq.mp e
+    obtain ⟨L, hL⟩ := linear h
+    exact ⟨L, fun v => prodEq.mpr ⟨h, hh, (hL v).symm⟩⟩
 
-private theorem equivariantPullback {H Z Y V : Type*} [Group H] [Finite H]
-    [TopologicalSpace Z] [TopologicalSpace Y] [T2Space Y] [TopologicalSpace V]
-    [MulAction H Z] [MulAction H Y] [MulAction H V]
-    [ContinuousConstSMul H Z] [ContinuousConstSMul H Y] [ContinuousConstSMul H V]
-    (r : Z → Y) (hr : ∀ (h : H) z, r (h • z) = h • r z) (hc : Continuous r)
+lemma compare [Finite H] [T2Space Y] (r : X → Y)
+    (hr : ∀ (h : H) x, r (h • x) = h • r x) (hc : Continuous r)
     (free : ∀ (h : H) (y : Y), h • y = y → h = 1) :
     IsHomeomorph (comparison (V := V) r hr) := by
-  let j := comparison (V := V) r hr
-  have hj : Bijective j := by
-    constructor
-    · intro a b
-      obtain ⟨⟨x,v⟩, rfl⟩ := (openQuot (H := H) (X := Z × V)).surjective a
-      obtain ⟨⟨z,w⟩, rfl⟩ := (openQuot (H := H) (X := Z × V)).surjective b
-      intro he
-      have h₁ : orbitMk H x = orbitMk H z := congrArg (fun p => p.val.1) he
-      have h₂ : orbitMk H (r x,v) = orbitMk H (r z,w) := congrArg (fun p => p.val.2) he
-      obtain ⟨a, ha⟩ := orbitMk_eq_iff.mp h₁
-      obtain ⟨b, hb⟩ := orbitMk_eq_iff.mp h₂
-      have hg : a • r z = b • r z := (hr a z).symm.trans ((congrArg r ha).trans (congrArg Prod.fst hb).symm)
-      have h1 := free (b⁻¹ * a) (r z) (by rw [mul_smul, hg, inv_smul_smul])
-      have hab : a = b := by simpa using (congrArg (b * ·) h1)
-      have hb' : b • w = v := congrArg Prod.snd hb
-      rw [← hab] at hb'
-      exact orbitMk_eq_iff.mpr ⟨a, Prod.ext ha hb'⟩
-    · rintro ⟨⟨a,b⟩, hm⟩
-      obtain ⟨x,rfl⟩ := (openQuot (H := H) (X := Z)).surjective a
-      obtain ⟨⟨y,v⟩,rfl⟩ := (openQuot (H := H) (X := Y × V)).surjective b
-      obtain ⟨a,ha⟩ := orbitMk_eq_iff.mp hm
-      exact ⟨orbitMk H (x,a • v), Subtype.ext (Prod.ext rfl
-        (orbitMk_eq_iff.mpr ⟨a, Prod.ext ha rfl⟩))⟩
-  have hjc : Continuous j := ((orbitMap_continuous _ continuous_fst).prodMk
-    (orbitMap_continuous _ (hc.prodMap continuous_id))).subtype_mk _
-  have hjo : IsOpenMap j := by
-    classical
-    apply (openQuot (H := H) (X := Z × V)).isOpenMap_iff.mpr
-    intro U hU
-    let Q : Z × (Y × V) → Orb H Z × Orb H (Y × V) :=
-      Prod.map (orbitMk H) (orbitMk H)
-    -- Inside the pullback, exclude all graphs of the nonidentity translates of `r`.
-    let O : Set (Z × (Y × V)) :=
-      ((fun p => (p.1,p.2.2)) ⁻¹' U) ∩
-        ⋂ a : {a : H // a ≠ 1}, {p | p.2.1 ≠ a.val • r p.1}
-    have hO : IsOpen O := (hU.preimage (by fun_prop)).inter
-      (isOpen_iInter_of_finite fun a =>
-        (isClosed_eq (continuous_fst.comp continuous_snd)
-          ((continuous_const_smul a.val).comp (hc.comp continuous_fst))).isOpen_compl)
-    have hQ : IsOpenMap Q := (openQuot (H := H) (X := Z)).isOpenMap.prodMap
-      (openQuot (H := H) (X := Y × V)).isOpenMap
-    have himg : (j ∘ orbitMk H) '' U = Subtype.val ⁻¹' (Q '' O) := by
+  let c := comparison (V := V) r hr
+  have inj : Injective c := by
+    rintro ⟨x,v⟩ ⟨y,w⟩ e
+    obtain ⟨h, hh⟩ := mkEq.mp (congrArg (fun t => t.val.1) e)
+    obtain ⟨j, hj, hv⟩ := prodEq.mp (congrArg (fun t => t.val.2) e)
+    have he : j = h := cancelAt free (hj.trans ((hr h x).symm.trans (congrArg r hh)).symm)
+    exact prodEq.mpr ⟨h, hh, he ▸ hv⟩
+  have sur : Surjective c := by
+    rintro ⟨⟨⟨x⟩,⟨y,v⟩⟩, e⟩
+    obtain ⟨h, hh⟩ := mkEq.mp e
+    exact ⟨orbitMk H (x,h⁻¹ • v), Subtype.ext (Prod.ext rfl
+      (prodEq.mpr ⟨h, hh, smul_inv_smul h v⟩))⟩
+  refine isHomeomorph_iff_continuous_isClosedMap_bijective.mpr ⟨?_, ?_, inj, sur⟩
+  · apply qOpen.isQuotientMap.continuous_iff.mpr
+    exact ((qOpen.continuous.comp continuous_fst).prodMk
+      (qOpen.continuous.comp (hc.prodMap continuous_id))).subtype_mk _
+  · intro S hS
+    let Q := Prod.map (orbitMk H : X → Orb H X) (orbitMk H : Y × V → Orb H (Y × V))
+    let P : Set (Orb H X × Orb H (Y × V)) :=
+      {p | orbitMap r hr p.1 = projection H Y V p.2}
+    have hQ : IsOpenQuotientMap Q := qOpen.prodMap qOpen
+    rw [← (hQ.restrictPreimage P).isQuotientMap.isClosed_preimage]
+    let D := Q ⁻¹' P
+    let F (h : H) : Set D := {p | h • r p.val.1 = p.val.2.1 ∧
+      orbitMk H (p.val.1,h⁻¹ • p.val.2.2) ∈ S}
+    have equ : (P.restrictPreimage Q) ⁻¹' (c '' S) = ⋃ h, F h := by
       ext p
+      obtain ⟨x,y,v⟩ := p.val
+      obtain ⟨h, hh⟩ := mkEq.mp p.2
+      have hit (j : H) (hj : j • r p.val.1 = p.val.2.1) :
+          c (orbitMk H (p.val.1,j⁻¹ • p.val.2.2)) = P.restrictPreimage Q p :=
+        Subtype.ext (Prod.ext rfl (prodEq.mpr ⟨j, hj, smul_inv_smul j _⟩))
       constructor
-      · rintro ⟨⟨x,v⟩, hx, rfl⟩
-        refine ⟨(x,(r x,v)), ⟨hx, mem_iInter.mpr fun a h => a.property
-          (free a.val (r x) h.symm)⟩, rfl⟩
-      · rintro ⟨⟨x,y,v⟩, ⟨hx, hy⟩, hp⟩
-        have eq : orbitMk H (r x) = orbitMk H y := by
-          have hh := p.property
-          rw [← hp] at hh
-          exact hh
-        obtain ⟨a,ha⟩ := orbitMk_eq_iff.mp eq.symm
-        have h1 : a = 1 := by
-          by_contra hn
-          exact (mem_iInter.mp hy ⟨a,hn⟩) ha.symm
-        rw [h1, one_smul] at ha
-        refine ⟨(x,v), hx, Subtype.ext ?_⟩
-        rw [← hp]
-        change (orbitMk H x, orbitMk H (r x,v)) = (orbitMk H x, orbitMk H (y,v))
-        rw [ha]
-    rw [himg]
-    exact (hQ _ hO).preimage continuous_subtype_val
-  exact (Equiv.ofBijective j hj |>.toHomeomorphOfContinuousOpen hjc hjo).isHomeomorph
+      · rintro ⟨t, ht, et⟩
+        exact mem_iUnion.mpr ⟨h, hh, inj (et.trans (hit h hh).symm) ▸ ht⟩
+      · intro hp
+        obtain ⟨j, hj, hS'⟩ := mem_iUnion.mp hp
+        exact ⟨_, hS', hit j hj⟩
+    rw [equ]
+    exact isClosed_iUnion_of_finite fun h =>
+      (isClosed_eq ((continuous_const_smul h).comp (hc.comp
+        (continuous_fst.comp continuous_subtype_val)))
+        (continuous_fst.comp (continuous_snd.comp continuous_subtype_val))).inter
+        (hS.preimage (qOpen.continuous.comp ((continuous_fst.comp continuous_subtype_val).prodMk
+          ((continuous_const_smul h⁻¹).comp (continuous_snd.comp
+            (continuous_snd.comp continuous_subtype_val))))))
+end Orbits
 
-private theorem orbitPresentation {H X B : Type*} [Group H] [MulAction H X]
-    [TopologicalSpace X] [ContinuousConstSMul H X] [TopologicalSpace B]
-    (f : X → B) (hf : IsOpenQuotientMap f)
-    (h : ∀ x y, f x = f y ↔ orbitMk H x = orbitMk H y) :
-    ∃ e : Orb H X ≃ₜ B, ∀ x, e (orbitMk H x) = f x := by
-  let u : Orb H X → B :=
-    Quotient.lift f fun x y hr => (h x y).2 (Quotient.sound hr)
-  have hb : Bijective u := by
-    refine ⟨?_, fun b => let ⟨x, hx⟩ := hf.surjective b; ⟨orbitMk H x, hx⟩⟩
-    intro x y
-    obtain ⟨x,rfl⟩ := (openQuot (H := H) (X := X)).surjective x
-    obtain ⟨y,rfl⟩ := (openQuot (H := H) (X := X)).surjective y
-    exact (h x y).1
-  refine ⟨(Equiv.ofBijective u hb).toHomeomorphOfContinuousOpen
-    ((openQuot (H := H) (X := X)).continuous_comp_iff.mp hf.continuous)
-    ((openQuot (H := H) (X := X)).isOpenMap_iff.mpr hf.isOpenMap), fun _ => rfl⟩
+lemma descend {H X T : Type*} [Group H] [MulAction H X] [TopologicalSpace X]
+    [ContinuousConstSMul H X] [TopologicalSpace T] (f : X → T)
+    (hf : IsOpenQuotientMap f)
+    (fib : ∀ x y, f x = f y ↔ orbitMk H x = orbitMk H y) :
+    ∃ e : Orb H X ≃ₜ T, ∀ x, e (orbitMk H x) = f x := by
+  let g : Orb H X → T := Quotient.lift f fun x y h => (fib x y).mpr (Quotient.sound h)
+  have hg : IsHomeomorph g := by
+    refine ⟨qOpen.isQuotientMap.continuous_iff.mpr hf.continuous, ?_, ?_, ?_⟩
+    · intro S hS
+      have he : g '' S = f '' ((orbitMk H : X → Orb H X) ⁻¹' S) := by
+        ext t
+        constructor
+        · rintro ⟨⟨x⟩, hx, rfl⟩
+          exact ⟨x, hx, rfl⟩
+        · rintro ⟨x, hx, rfl⟩
+          exact ⟨orbitMk H x, hx, rfl⟩
+      rw [he]
+      exact hf.isOpenMap _ (qOpen.continuous.isOpen_preimage _ hS)
+    · rintro ⟨x⟩ ⟨y⟩ e
+      exact (fib x y).mp e
+    · intro t
+      obtain ⟨x, hx⟩ := hf.surjective t
+      exact ⟨orbitMk H x, hx⟩
+  exact ⟨hg.homeomorph, fun _ => rfl⟩
 
-private theorem diagram {G E P : Type} [Group G] [TopologicalSpace G] [CompactSpace G]
-    [TopologicalSpace E] [T2Space E] [MulAction G E] [ContinuousSMul G E]
-    [TopologicalSpace P] [T2Space P] [MulAction G P] [ContinuousSMul G P]
-    (free : ∀ (g : G) (e : E), g • e = e → g = 1) (k : ℕ) :
-    Diagram G E P k := by
-  let X := Config P k
-  let H := Perm k
-  let V := Coord k
-  let : MulAction G X := configAction G P k
-  let : MulAction H (E × X) := actOnSecond
-  let Y := Orb G (E × X)
-  let : MulAction H Y := quotientAction
-    (fun (_g : G) (_h : H) (_x : E × X) => rfl)
-  change Associated H (E × X) V ∧ Associated H Y V ∧ _
-  have : ContinuousSMul G X := by
+lemma projectiveT2 : T2Space RealProjectivePlane := by
+  let N := {v : Fin 3 → ℝ // v ≠ 0}
+  let q : N → RealProjectivePlane := Projectivization.mk' ℝ
+  have rel (v w : N) : q v = q w ↔ ∃ a : ℝˣ, a • w = v := by
+    refine (Projectivization.mk_eq_mk_iff ℝ v.val w.val v.2 w.2).trans
+      (exists_congr fun a => ?_)
+    change a • w.val = v.val ↔ (a • w : N) = v
+    exact ⟨fun e => Subtype.ext e, fun e => congrArg (fun n : N => n.val) e⟩
+  haveI : ContinuousConstSMul ℝˣ N := ⟨fun a =>
+    ((continuous_const_smul a).comp continuous_subtype_val).subtype_mk _⟩
+  have hq : IsOpenQuotientMap q := by
+    refine ⟨fun x => ⟨⟨x.rep,x.rep_nonzero⟩, Projectivization.mk_rep x⟩,
+      continuous_coinduced_rng, ?_⟩
+    intro S hs
+    change IsOpen (q ⁻¹' (q '' S))
+    have he : q ⁻¹' (q '' S) = ⋃ a : ℝˣ, (a • ·) '' S := by
+      ext v
+      simp only [mem_preimage, mem_image, mem_iUnion]
+      constructor
+      · rintro ⟨w, hw, e⟩
+        obtain ⟨a, ha⟩ := (rel v w).mp e.symm
+        exact ⟨a,w,hw,ha⟩
+      · rintro ⟨a,w,hw,rfl⟩
+        exact ⟨w,hw,((rel _ _).mpr ⟨a,rfl⟩).symm⟩
+    rw [he]
+    exact isOpen_iUnion fun a => isOpenMap_smul a S hs
+  apply (t2Space_iff_of_isOpenQuotientMap hq).mpr
+  have eqn : {p : N × N | q p.1 = q p.2} =
+      ⋂ i : Fin 3, ⋂ j : Fin 3,
+        {p : N × N | p.1.val i * p.2.val j = p.1.val j * p.2.val i} := by
+    ext ⟨v,w⟩
+    simp only [mem_setOf_eq, mem_iInter]
+    change (Projectivization.mk ℝ v.val v.2 = Projectivization.mk ℝ w.val w.2) ↔ _
+    rw [Projectivization.mk_eq_mk_iff' ℝ v.val w.val v.2 w.2]
     constructor
-    have hi (i : Fin k) : Continuous (fun p : G × X => p.2.val i) :=
-      (continuous_apply i).comp (continuous_subtype_val.comp continuous_snd)
-    exact (continuous_pi fun i => continuous_fst.smul (hi i)).subtype_mk _
-  have : ContinuousConstSMul H X := by
-    constructor
-    intro σ
-    have hi (i : Fin k) : Continuous (fun x : X => x.val i) :=
-      (continuous_apply i).comp continuous_subtype_val
-    exact (continuous_pi fun i => hi (σ.symm i)).subtype_mk _
-  have : ContinuousConstSMul H V :=
-    ⟨fun σ => continuous_pi fun i => continuous_apply (σ.symm i)⟩
-  have : ContinuousConstSMul H (E × X) :=
-    ⟨fun σ => continuous_fst.prodMk ((continuous_const_smul σ).comp continuous_snd)⟩
-  have : T2Space Y := compactOrbitHausdorff
-  have : ContinuousConstSMul H Y := by
-    constructor
-    intro σ
-    exact (openQuot (H := G) (X := E × X)).continuous_comp_iff.mp
-      ((openQuot (H := G) (X := E × X)).continuous.comp (continuous_const_smul σ))
-  have hX (σ : H) (x : X) (hx : σ • x = x) : σ = 1 := by
-    have hi (i : Fin k) : σ.symm i = i :=
-      x.property (congrArg (fun c : X => c.val i) hx)
-    have hσ : σ.symm = 1 := Equiv.ext hi
-    exact (Equiv.symm_symm σ).symm.trans (congrArg Equiv.symm hσ)
-  have hZ (σ : H) (z : E × X) (hz : σ • z = z) : σ = 1 :=
-    hX σ z.2 (congrArg Prod.snd hz)
-  have hY (σ : H) (y : Y) (hy : σ • y = y) : σ = 1 := by
-    obtain ⟨z, rfl⟩ := (openQuot (H := G) (X := E × X)).surjective y
-    change orbitMk G (σ • z) = orbitMk G z at hy
-    obtain ⟨g,hg⟩ := orbitMk_eq_iff.mp hy
-    have hg1 : g = 1 := free g z.1 (congrArg Prod.fst hg)
-    rw [hg1, one_smul] at hg
-    exact hZ σ z hg.symm
-  have hlin (σ : H) : ∃ L : V ≃ₗ[ℝ] V, ∀ v, L v = σ • v := by
-    refine ⟨{ toFun := fun v => v ∘ σ.symm
-              invFun := fun v => v ∘ σ
-              left_inv := fun v => funext fun i => congrArg v (σ.symm_apply_apply i)
-              right_inv := fun v => funext fun i => congrArg v (σ.apply_symm_apply i)
-              map_add' := fun _ _ => rfl
-              map_smul' := fun _ _ => rfl }, fun _ => rfl⟩
-  refine ⟨associated hZ hlin, associated hY hlin, ?_, ?_, ?_, fun _ _ => rfl⟩
-  · refine Exists.imp (fun _ h a x => h (a,x))
-      (orbitPresentation (H := H) (X := E × X) (Prod.map id (orbitMk H))
-        (IsOpenQuotientMap.id.prodMap (openQuot (H := H) (X := X))) ?_)
-    intro x y
-    rw [orbitMk_eq_iff]
-    constructor
-    · intro h
-      obtain ⟨a,ha⟩ := orbitMk_eq_iff.mp (congrArg Prod.snd h)
-      exact ⟨a, Prod.ext (congrArg Prod.fst h).symm ha⟩
     · rintro ⟨a,ha⟩
-      exact Prod.ext (congrArg Prod.fst ha).symm
-        (orbitMk_eq_iff.mpr ⟨a, congrArg Prod.snd ha⟩)
-  · let f : (E × X) × V → E × Orb H (X × V) :=
-      Prod.map id (orbitMk H) ∘ Homeomorph.prodAssoc E X V
-    have hf : IsOpenQuotientMap f :=
-      (IsOpenQuotientMap.id.prodMap (openQuot (H := H) (X := X × V))).comp
-        ⟨(Homeomorph.prodAssoc E X V).surjective, (Homeomorph.prodAssoc E X V).continuous,
-          (Homeomorph.prodAssoc E X V).isOpenMap⟩
-    refine Exists.imp (fun _ h a x v => h ((a,x),v)) (orbitPresentation (H := H) f hf ?_)
-    intro x y
-    rw [orbitMk_eq_iff]
-    constructor
-    · intro h
-      obtain ⟨a,ha⟩ := orbitMk_eq_iff.mp (congrArg Prod.snd h)
-      exact ⟨a, Prod.ext (Prod.ext (congrArg Prod.fst h).symm (congrArg Prod.fst ha))
-        (congrArg (Prod.snd : X × V → V) ha)⟩
-    · rintro ⟨a,ha⟩
-      exact Prod.ext (congrArg (fun t : (E × X) × V => t.1.1) ha).symm
-        (orbitMk_eq_iff.mpr ⟨a, Prod.ext (congrArg (fun t : (E × X) × V => t.1.2) ha)
-          (congrArg (Prod.snd : (E × X) × V → V) ha)⟩)
-  · exact equivariantPullback (orbitMk G) (fun _ _ => rfl)
-      (openQuot (H := G) (X := E × X)).continuous hY
+      have ha' (i : Fin 3) : a * w.val i = v.val i := congrFun ha i
+      intro i j
+      rw [← ha' i, ← ha' j]
+      ring
+    · intro he
+      obtain ⟨j,hj⟩ : ∃ j, w.val j ≠ 0 := by
+        by_contra! hn
+        exact w.2 (funext hn)
+      refine ⟨v.val j / w.val j, funext fun i => ?_⟩
+      change v.val j / w.val j * w.val i = v.val i
+      rw [div_mul_eq_mul_div, div_eq_iff hj, he i j]
+  rw [eqn]
+  have ev (i : Fin 3) : Continuous (fun v : N => v.val i) :=
+    (continuous_apply i).comp continuous_subtype_val
+  exact isClosed_iInter fun i => isClosed_iInter fun j => isClosed_eq
+    (((ev i).comp continuous_fst).mul ((ev j).comp continuous_snd))
+    (((ev j).comp continuous_fst).mul ((ev i).comp continuous_snd))
 
-end OMA.PermutationBundle
+lemma compactQuotient {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace G]
+    [CompactSpace G] [TopologicalSpace X] [T2Space X] [ContinuousSMul G X] :
+    T2Space (Orb G X) := by
+  apply (t2Space_iff_of_isOpenQuotientMap qOpen).mpr
+  have he : {p : X × X | orbitMk G p.1 = orbitMk G p.2} =
+      Prod.snd '' {p : G × (X × X) | p.1 • p.2.1 = p.2.2} := by
+    ext p
+    simpa only [mem_setOf_eq, mem_image, Prod.exists, exists_eq_right] using
+      (mkEq (H := G) (x := p.1) (y := p.2))
+  rw [he]
+  exact isClosedMap_snd_of_compactSpace _ (isClosed_eq
+    (continuous_fst.smul (continuous_fst.comp continuous_snd))
+    (continuous_snd.comp continuous_snd))
+
+end OMA.P_mo_241529
+
+open OMA.P_mo_241529
 
 theorem OMA.solution : type_of% @OMA.S_mo_241529.main := by
-  let : T2Space RealProjectivePlane := OMA.PermutationBundle.projectiveHausdorff
-  exact fun _ _ _ _ _ _ _ _ _ _ _ h k => OMA.PermutationBundle.diagram h k
+  intro G E _ _ _ _ _ _ _ _ _ freeG k
+  let X := Config RealProjectivePlane k
+  let H := Perm k
+  let V := Coord k
+  letI : T2Space RealProjectivePlane := projectiveT2
+  letI : MulAction G X := configAction G RealProjectivePlane k
+  have ev (i : Fin k) : Continuous (fun x : X => x.val i) :=
+    (continuous_apply i).comp continuous_subtype_val
+  letI : ContinuousSMul G X := ⟨by
+    apply IsInducing.subtypeVal.continuous_iff.mpr
+    exact continuous_pi fun i => continuous_fst.smul ((ev i).comp continuous_snd)⟩
+  letI : ContinuousConstSMul H X := ⟨fun h => by
+    apply IsInducing.subtypeVal.continuous_iff.mpr
+    exact continuous_pi fun i => ev (h.symm i)⟩
+  letI : ContinuousConstSMul H V := ⟨fun h =>
+    continuous_pi fun i => continuous_apply (h.symm i)⟩
+  letI : MulAction H (E × X) := actOnSecond
+  letI : ContinuousConstSMul H (E × X) := ⟨fun h =>
+    continuous_fst.prodMk ((continuous_const_smul h).comp continuous_snd)⟩
+  let Y := Orb G (E × X)
+  letI : T2Space Y := compactQuotient
+  letI : MulAction H Y := quotientAction (fun (g : G) (h : H) (x : E × X) => rfl)
+  letI : ContinuousConstSMul H Y := ⟨fun h => qOpen.isQuotientMap.continuous_iff.mpr
+    (qOpen.continuous.comp (continuous_const_smul h : Continuous (h • · : E × X → E × X)))⟩
+  have freeX (h : H) (x : X) (e : h • x = x) : h = 1 := by
+    apply Equiv.symm_bijective.injective
+    apply Equiv.ext
+    intro i
+    change h.symm i = i
+    exact x.2 (congrFun (congrArg Subtype.val e) i)
+  have freeZ (h : H) (z : E × X) (e : h • z = z) : h = 1 :=
+    freeX h z.2 (congrArg Prod.snd e)
+  have freeY (h : H) (y : Y) (e : h • y = y) : h = 1 := by
+    induction y using Quotient.inductionOn' with
+    | _ z =>
+      obtain ⟨g, hg⟩ := mkEq.mp e
+      have eqg := freeG g z.1 (congrArg Prod.fst hg)
+      rw [eqg, one_smul] at hg
+      exact freeZ h z hg
+  have lin (h : H) : ∃ L : V ≃ₗ[ℝ] V, ∀ v, L v = h • v :=
+    ⟨LinearEquiv.piCongrLeft' ℝ (fun _ : Fin k => ℝ) h, fun _ => rfl⟩
+  change Associated H (E × X) V ∧ Associated H Y V ∧ _
+  refine ⟨associated freeZ lin, associated freeY lin, ?_, ?_, ?_, fun _ _ => rfl⟩
+  · obtain ⟨e, he⟩ := descend (H := H) (X := E × X) (Prod.map id (orbitMk H : X → Orb H X))
+      (IsOpenQuotientMap.id.prodMap qOpen) (by
+        rintro ⟨a,x⟩ ⟨b,y⟩
+        simp only [Prod.map, id_eq, Prod.mk.injEq, mkEq]
+        constructor
+        · rintro ⟨rfl,h,hh⟩
+          exact ⟨h,Prod.ext rfl hh⟩
+        · rintro ⟨h,hh⟩
+          exact ⟨congrArg Prod.fst hh,h,congrArg Prod.snd hh⟩)
+    exact ⟨e, fun a x => he (a,x)⟩
+  · let f := Prod.map id (orbitMk H : X × V → Orb H (X × V)) ∘
+      (Homeomorph.prodAssoc E X V)
+    obtain ⟨e, he⟩ := descend (H := H) (X := (E × X) × V) f
+      ((IsOpenQuotientMap.id.prodMap qOpen).comp (Homeomorph.prodAssoc E X V).isOpenQuotientMap)
+      (by
+        rintro ⟨⟨a,x⟩,v⟩ ⟨⟨b,y⟩,w⟩
+        change (a,orbitMk H (x,v)) = (b,orbitMk H (y,w)) ↔ _
+        simp only [Prod.mk.injEq, prodEq]
+        constructor
+        · rintro ⟨rfl,h,hx,hv⟩
+          exact ⟨h,Prod.ext rfl hx,hv⟩
+        · rintro ⟨h,hx,hv⟩
+          exact ⟨congrArg Prod.fst hx,h,congrArg Prod.snd hx,hv⟩)
+    exact ⟨e, fun a x v => he ((a,x),v)⟩
+  · exact compare (orbitMk G) (fun _ _ => rfl) qOpen.continuous freeY

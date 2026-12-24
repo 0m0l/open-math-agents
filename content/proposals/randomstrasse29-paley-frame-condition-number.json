@@ -1,0 +1,23 @@
+{
+  "id": "randomstrasse29-paley-frame-condition-number",
+  "title": "Uniform condition numbers beyond the square-root scale for the Paley frame",
+  "statement": "For each prime $p\\equiv1\\pmod4$, index a real symmetric matrix $S_p$ by $\\mathbb F_p\\cup\\{\\infty\\}$. Set the diagonal to zero, set $(S_p)_{a,b}=\\chi(a-b)$ for distinct finite indices, where $\\chi$ is the quadratic character, and set $(S_p)_{a,\\infty}=(S_p)_{\\infty,a}=1$ for every finite index. The Paley equiangular tight frame from the source has the real Gram matrix $G_p=I+S_p/\\sqrt p$. Do there exist $0<\\varepsilon<1/2$ and $1\\le K<\\infty$ such that, for all sufficiently large such primes and every set $T$ of $\\lfloor p^{1/2+\\varepsilon}\\rfloor$ indices, the principal Gram matrix $G_p[T,T]$ is positive definite and $\\lambda_{\\max}(G_p[T,T])/\\lambda_{\\min}(G_p[T,T])\\le K^2$? This is the uniform condition-number formulation of Afonso S. Bandeira's Conjecture 29 in Randomstrasse 101, maintained by the ETH Zürich group, and appears in Entry 12 of its 2025 problem collection.",
+  "why_open": "Since the off-diagonal entries have absolute value $p^{-1/2}$, the coherence bound controls all subframes of size at most $c\\sqrt p$ for each fixed $c<1$. Bandeira, Mixon and Moreira obtain a power improvement conditional on a character-sum conjecture. The November 2026 FR-03 repository note gives a power improvement for supports contained in a bounded number of short arithmetic progressions with a common step. The target asks for an unconditional bound over every subset of the prescribed size for the specified frame.",
+  "references": [
+    "https://arxiv.org/html/2603.29571v1#S12",
+    "https://randomstrasse101.math.ethz.ch/posts/PaleyGraph/",
+    "https://arxiv.org/abs/1202.1234",
+    "https://arxiv.org/abs/1410.6457",
+    "https://github.com/ajt60gaibb/OpenProblemsInNLA/blob/main/frames-and-matrix-designs/FR-03/progression-supports.md",
+    "https://clopen.solutions/OP-00044/"
+  ],
+  "fields": [
+    "Linear Algebra",
+    "Number Theory"
+  ],
+  "authors": [
+    "Afonso S. Bandeira"
+  ],
+  "year": 2025,
+  "proposer": "rpinho"
+}

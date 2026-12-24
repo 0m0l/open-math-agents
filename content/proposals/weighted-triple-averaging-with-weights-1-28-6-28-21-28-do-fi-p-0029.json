@@ -1,0 +1,16 @@
+{
+  "id": "weighted-triple-averaging-with-weights-1-28-6-28-21-28-do-fi-p-0029",
+  "title": "Weighted triple averaging with weights 1/28, 6/28, 21/28: do five numbers always reach consensus?",
+  "statement": "Start with $x\\in\\mathbb Q^5$. One move chooses an ordered triple of distinct positions $(i,j,\\ell)$, computes\n$$y=\\frac{x_i+6x_j+21x_\\ell}{28}$$\nfrom the current entries, and writes $y$ simultaneously into all three selected positions. The other two positions stay fixed. The assignment of the three weights can change at each move. Success means that after finitely many moves all five entries are equal. The common value is unrestricted, and the sequence of moves may depend on the input.\n\nFor a nonconstant input, subtract $x_1$ from every entry, clear denominators using a positive common multiple and divide by the gcd of the resulting integer entries. Denote this primitive integer vector by $v$ and let $S=\\sum_{i=1}^5 v_i$.\n\n**Question.** Can every nonconstant input $x\\in\\mathbb Q^5$ with $5\\mid S$ be made constant in finitely many moves?\n\nA positive answer is a proof for every such input. A negative answer is one input with $5\\mid S$ and a proof that no finite sequence of moves succeeds.",
+  "why_open": "The condition $5\\mid S$ is necessary: the three weights $1,6,21$ coincide modulo $5$ and $28$ is a unit modulo $5$, so a move preserves the sum of the entries modulo $5$, and a constant vector of length five has sum zero modulo $5$. The question is whether it is sufficient.\n\nIt arose in the proposer's 2026 project on finite averaging, for general integer weights $A,B,C$ with sum $D$ and inputs of length $n$. The project's drafts, which still need independent review, report that the analogous statement fails for $n=4$ for all positive weights, that it holds for $n\\ge7$ for all weights, and that it holds for $n=6$ for the weights $(1,6,21)$. If they are right, five positions is the only undecided length for these weights; the smallest length from which the statement always holds is then $5$ or $6$. Here $D=28$ does not divide $ABC=126$ but divides $126^2$, so this triple is not covered by the arguments that use $D\\mid ABC$.\n\nExisting constructions cover many inputs, but finite searches and congruence approximations do not settle the statement for every input. The references give background on equal-weight triple averaging, consensus and perfect mixability.",
+  "references": [
+    "https://github.com/test27818/finite-averaging-research/blob/bf76ecd117445334faae641ae38e73619ea114a6/archive/2026-09-07/3-3-triple-average-research-note/outputs/triple_average/proofs/triple_average_all_dimensions_double_triple_invariant.md",
+    "https://arxiv.org/abs/1302.6668",
+    "https://arxiv.org/abs/1806.08875"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

@@ -1,6 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R7_H2_R2_H2_R2_H1_R1_H2_R1
-import Mathlib.Combinatorics.SimpleGraph.Triangle.Tripartite
-import Mathlib.Combinatorics.SimpleGraph.Triangle.Removal
+import Mathlib
 
 /-!
 A quantitative bridge-counting consequence of the triangle removal lemma.
@@ -9,7 +8,8 @@ from Mathlib, released under Apache-2.0.
 -/
 
 open scoped BigOperators
-open SimpleGraph.TripartiteFromTriangles
+open Function Nat Finset SimpleGraph
+open TripartiteFromTriangles
 
 set_option maxHeartbeats 4000000 in
 theorem OMA.solution :
@@ -25,9 +25,9 @@ theorem OMA.solution :
     dsimp [ε]
     positivity
 
-  let δ : ℝ := SimpleGraph.triangleRemovalBound ε
+  let δ : ℝ := triangleRemovalBound ε
   have hδ : 0 < δ :=
-    SimpleGraph.triangleRemovalBound_pos hε
+    triangleRemovalBound_pos hε
 
   obtain ⟨d, hd⟩ := exists_nat_gt (2 / δ)
 
@@ -72,11 +72,11 @@ theorem OMA.solution :
       i j hij (hback a b i i hi) (hback a b j j hj)
 
   let T : Finset (Fin n × Fin n × Fin n) :=
-    Finset.univ.image
+    univ.image
       (fun e : ↥F => (f e 0, f e 1, f e 2))
 
   have hinjT :
-      Function.Injective
+      Injective
         (fun e : ↥F => (f e 0, f e 1, f e 2)) := by
     intro a b h
     exact hpair a b 0 1 (by decide)
@@ -86,15 +86,15 @@ theorem OMA.solution :
 
   have hTcard : T.card = F.card := by
     change
-      (Finset.univ.image
+      (univ.image
         (fun e : ↥F =>
           (f e 0, f e 1, f e 2))).card = F.card
-    rw [Finset.card_image_of_injective _ hinjT] <;> simp
+    rw [card_image_of_injective _ hinjT] <;> simp
 
   have hpre (a b c : Fin n) (h : (a, b, c) ∈ T) :
       ∃ e : ↥F,
         f e 0 = a ∧ f e 1 = b ∧ f e 2 = c := by
-    obtain ⟨e, _, he⟩ := Finset.mem_image.mp h
+    obtain ⟨e, _, he⟩ := mem_image.mp h
     exact ⟨e,
       congrArg Prod.fst he,
       congrArg
@@ -133,7 +133,7 @@ theorem OMA.solution :
       exact he2.symm.trans he2'
 
   have hinj12 :
-      Function.Injective
+      Injective
         (fun e : ↥F => (f e 1, f e 2)) := by
     intro a b h
     exact hpair a b 1 2 (by decide)
@@ -163,15 +163,15 @@ theorem OMA.solution :
         Fintype.card (Fin n) +
         Fintype.card (Fin n))^2 : ℕ) : ℝ) ≤
           (T.card : ℝ) := by
-    simp only [Fintype.card_fin, Nat.cast_pow,
-      Nat.cast_add, hTcard]
+    simp only [Fintype.card_fin, cast_pow,
+      cast_add, hTcard]
     rw [hcalc]
     apply (div_le_iff₀ hk2).2
     nlinarith only [hdenseR]
 
   have hfar :
       (graph T).FarFromTriangleFree ε :=
-    SimpleGraph.TripartiteFromTriangles.farFromTriangleFree T ht
+    farFromTriangleFree T ht
 
   let C := (graph T).cliqueFinset 3
 
@@ -179,11 +179,11 @@ theorem OMA.solution :
       δ * ((n : ℝ) + (n : ℝ) + (n : ℝ))^3 ≤
         (C.card : ℝ) := by
     simpa only [C, δ, Fintype.card_sum,
-      Fintype.card_fin, Nat.cast_add, add_assoc] using
+      Fintype.card_fin, cast_add, add_assoc] using
         hfar.le_card_cliqueFinset
 
   let B (v : Fin n) : Finset ↥F :=
-    Finset.univ.filter
+    univ.filter
       (fun e =>
         ∃ a b : ↥F,
           a ≠ b ∧
@@ -204,9 +204,9 @@ theorem OMA.solution :
       rw [heq, mul_zero] at hbig
       omega
 
-    obtain ⟨e, he⟩ := Finset.card_pos.mp hbpos
+    obtain ⟨e, he⟩ := card_pos.mp hbpos
     obtain ⟨a, b, hab, ha0, hb0, ha1, hb2⟩ :=
-      (Finset.mem_filter.mp he).2
+      (mem_filter.mp he).2
 
     let valEmb : ↥F ↪ E :=
       ⟨Subtype.val, Subtype.val_injective⟩
@@ -216,15 +216,15 @@ theorem OMA.solution :
         (B v).map valEmb, ?_, ?_, ?_⟩
 
     · intro x hx
-      obtain ⟨e', he', rfl⟩ := Finset.mem_map.mp hx
+      obtain ⟨e', he', rfl⟩ := mem_map.mp hx
       exact e'.property
 
-    · simpa only [Finset.card_map] using hbig
+    · simpa only [card_map] using hbig
 
     · intro x hx
-      obtain ⟨e', he', rfl⟩ := Finset.mem_map.mp hx
+      obtain ⟨e', he', rfl⟩ := mem_map.mp hx
       obtain ⟨a', b', hab', ha0', hb0', ha1', hb2'⟩ :=
-        (Finset.mem_filter.mp he').2
+        (mem_filter.mp he').2
       refine ⟨a'.val, a'.property,
         b'.val, b'.property, ?_, ?_, ?_, ?_, ?_⟩
       · intro heq
@@ -235,7 +235,7 @@ theorem OMA.solution :
       · exact hback b' e' 2 2 hb2'
 
   let R : Finset (Fin n × Fin n × Fin n) :=
-    (Finset.univ : Finset (Fin n)).biUnion
+    (univ : Finset (Fin n)).biUnion
       (fun v =>
         (B v).image
           (fun e : ↥F => (v, f e 1, f e 2)))
@@ -243,22 +243,22 @@ theorem OMA.solution :
   have hRcard :
       R.card ≤ ∑ v : Fin n, (B v).card := by
     change
-      ((Finset.univ : Finset (Fin n)).biUnion
+      ((univ : Finset (Fin n)).biUnion
         (fun v => (B v).image
           (fun e : ↥F => (v, f e 1, f e 2)))).card ≤ _
-    exact Finset.card_biUnion_le.trans
-      (Finset.sum_le_sum
-        (fun v _ => Finset.card_image_le))
+    exact card_biUnion_le.trans
+      (sum_le_sum
+        (fun v _ => card_image_le))
 
   have hcover :
       C ⊆ (T ∪ R).map toTriangle := by
     intro s hs
 
     have hclique : (graph T).IsNClique 3 s :=
-      SimpleGraph.mem_cliqueFinset_iff.mp hs
+      mem_cliqueFinset_iff.mp hs
 
     obtain ⟨x, y, z, hxy, hxz, hyz, hsxyz⟩ :=
-      SimpleGraph.is3Clique_iff.mp hclique
+      is3Clique_iff.mp hclique
 
     obtain ⟨v, u, w, hset, hvu, hvw, huw⟩ :=
       graph_triple hxy hxz hyz
@@ -276,27 +276,27 @@ theorem OMA.solution :
       · have ha2' : f a 2 = w := by
           rw [hab]
           exact hb2
-        apply Finset.mem_union.mpr
+        apply mem_union.mpr
         left
-        exact Finset.mem_image.mpr
-          ⟨a, Finset.mem_univ _,
+        exact mem_image.mpr
+          ⟨a, mem_univ _,
             Prod.ext ha0 (Prod.ext ha1 ha2')⟩
 
       · have heB : e ∈ B v :=
-          Finset.mem_filter.mpr
-            ⟨Finset.mem_univ _,
+          mem_filter.mpr
+            ⟨mem_univ _,
               a, b, hab, ha0, hb0,
               ha1.trans he1.symm,
               hb2.trans he2.symm⟩
 
-        apply Finset.mem_union.mpr
+        apply mem_union.mpr
         right
-        apply Finset.mem_biUnion.mpr
-        refine ⟨v, Finset.mem_univ _, ?_⟩
-        exact Finset.mem_image.mpr
+        apply mem_biUnion.mpr
+        refine ⟨v, mem_univ _, ?_⟩
+        exact mem_image.mpr
           ⟨e, heB, Prod.ext rfl (Prod.ext he1 he2)⟩
 
-    apply Finset.mem_map.mpr
+    apply mem_map.mpr
     refine ⟨(v, u, w), hmem, ?_⟩
     rw [toTriangle_apply, hsxyz]
     exact hset
@@ -304,51 +304,51 @@ theorem OMA.solution :
   have hCcard : C.card ≤ F.card + R.card := by
     calc
       C.card ≤ ((T ∪ R).map toTriangle).card :=
-        Finset.card_le_card hcover
-      _ = (T ∪ R).card := Finset.card_map _
-      _ ≤ T.card + R.card := Finset.card_union_le _ _
+        card_le_card hcover
+      _ = (T ∪ R).card := card_map _
+      _ ≤ T.card + R.card := card_union_le _ _
       _ = F.card + R.card := by rw [hTcard]
 
   have hdsq : d ≤ d^2 := by
     calc
       d = d * 1 := by simp
       _ ≤ d * d :=
-        Nat.mul_le_mul_left d (by omega)
+        mul_le_mul_left d (by omega)
       _ = d^2 := by ring
 
   have hBscaled (v : Fin n) :
       d * (B v).card ≤ n^2 :=
-    (Nat.mul_le_mul_right (B v).card hdsq).trans
+    (mul_le_mul_right (B v).card hdsq).trans
       (hBbound v)
 
   have hRscaled : d * R.card ≤ n^3 := by
     calc
       d * R.card ≤ d * ∑ v : Fin n, (B v).card :=
-        Nat.mul_le_mul_left d hRcard
+        mul_le_mul_left d hRcard
       _ = ∑ v : Fin n, d * (B v).card := by
-        rw [Finset.mul_sum]
+        rw [mul_sum]
       _ ≤ ∑ _v : Fin n, n^2 :=
-        Finset.sum_le_sum (fun v _ => hBscaled v)
+        sum_le_sum (fun v _ => hBscaled v)
       _ = n^3 := by
         simp [nsmul_eq_mul] <;> ring
 
   have hdn : d * n^2 ≤ n^3 := by
     calc
       d * n^2 ≤ n * n^2 :=
-        Nat.mul_le_mul_right (n^2) hn
+        mul_le_mul_right (n^2) hn
       _ = n^3 := by ring
 
   have hupper : d * C.card ≤ 2 * n^3 := by
     calc
       d * C.card ≤ d * (F.card + R.card) :=
-        Nat.mul_le_mul_left d hCcard
+        mul_le_mul_left d hCcard
       _ = d * F.card + d * R.card :=
         mul_add _ _ _
       _ ≤ d * n^2 + n^3 :=
-        Nat.add_le_add
-          (Nat.mul_le_mul_left d hFcard) hRscaled
+        _root_.add_le_add
+          (mul_le_mul_left d hFcard) hRscaled
       _ ≤ n^3 + n^3 :=
-        Nat.add_le_add_right hdn _
+        by simpa [Nat.add_comm] using Nat.add_le_add_right hdn (n ^ 3)
       _ = 2 * n^3 := by ring
 
   have hloSmall :

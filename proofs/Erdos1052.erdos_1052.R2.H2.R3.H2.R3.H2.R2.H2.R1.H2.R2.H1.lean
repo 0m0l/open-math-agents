@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R3_H2_R2_H2_R1_H2_R2
-import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
 
 /-! The first prime in a nonempty chain is seven modulo eight,
 so two is a square and minus one is a nonsquare in its residue field. -/

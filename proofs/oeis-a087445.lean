@@ -1,5 +1,8 @@
 import OMAStatements.S_oeis_a087445
 
+-- Shortened from the upstream argument.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e365addd0889b331ab5b42500d85b3d84f65a8cb/proofs/oeis-a087445.lean
+
 /-!
 Every positive Collatz trajectory hits the class 1 or 5 modulo 12.
 The first odd step clears divisibility by three. After halving to an odd number,
@@ -44,26 +47,19 @@ private theorem from_odd (e y : ℕ) (odd : y % 2 = 1) (three : y % 3 ≠ 0)
       simpa only [Function.iterate_succ_apply, collatz, if_neg (show y%2 ≠ 0 by omega),
         if_pos (show (3*y+1)%2 = 0 by omega)] using hk
 
-theorem hits (n : ℕ) (hn : 0 < n) :
-    ∃ k, collatz^[k] n % 12 = 1 ∨ collatz^[k] n % 12 = 5 := by
-  obtain ⟨i, odd, _⟩ := reach_odd n hn
-  let x := collatz^[i] n
-  have step : collatz x = 3*x+1 := if_neg (by change collatz^[i] n % 2 ≠ 0; omega)
-  obtain ⟨j, parity, three⟩ := reach_odd (3*x+1) (by omega)
-  let y := collatz^[j] (3*x+1)
-  obtain ⟨k,hk⟩ := from_odd (y+1) y parity (three (by omega))
-    (Nat.not_dvd_of_pos_of_lt (by omega) Nat.lt_two_pow_self)
-  refine ⟨k+(j+(1+i)), ?_⟩
-  simp only [Function.iterate_add_apply, Function.iterate_one]
-  rw [show collatz (collatz^[i] n) = 3*x+1 from step]
-  exact hk
-
 end OMA.P_oeis_a087445
 
-open OMA.S_oeis_a087445 in
+open OMA.S_oeis_a087445 OMA.P_oeis_a087445 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a087445.main := by
   intro n hn
-  obtain ⟨k,hk⟩ := OMA.P_oeis_a087445.hits n hn
-  refine ⟨k,(collatz^[k] n + 1)/6+1,by omega,?_⟩
+  obtain ⟨i, hi, _⟩ := reach_odd n hn
+  obtain ⟨j, hj, h⟩ := reach_odd (3*collatz^[i] n+1) (by omega)
+  obtain ⟨k,hk⟩ := from_odd _ _ hj (h (by omega))
+    (Nat.not_dvd_of_pos_of_lt (by omega) Nat.lt_two_pow_self)
+  refine ⟨k+(j+(1+i)),?_⟩
+  simp only [Function.iterate_add_apply, Function.iterate_one]
+  rw [collatz, if_neg (by omega)]
+  let v := collatz^[k] (collatz^[j] (3*collatz^[i] n+1))
+  refine ⟨(v+1)/6+1, by omega, ?_⟩
   unfold a
   split <;> omega

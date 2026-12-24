@@ -1,0 +1,25 @@
+{
+ "id": "finance-gross-substitutes-dynamic-pricing",
+ "title": "Does every gross-substitutes market have a welfare-optimal dynamic pricing?",
+ "statement": "Let $M$ be a finite set of items. A valuation is a function $v:2^M\\to\\mathbb R_{\\ge0}$ with $v(\\emptyset)=0$ and $v(S)\\le v(T)$ for $S\\subseteq T$. For prices $p\\in\\mathbb R_{\\ge0}^M$ write $p(S)=\\sum_{x\\in S}p_x$ and let $D_p(v)$ be the set of all $S\\subseteq M$ maximising $v(S)-p(S)$. The valuation $v$ is **gross substitutes** if for all $p\\le q$ (coordinatewise) and every $A\\in D_p(v)$ there is $B\\in D_q(v)$ with $\\{x\\in A: p_x=q_x\\}\\subseteq B$.\n\nLet $v_1,\\dots,v_n$ be gross-substitutes valuations on $M$. An allocation is a tuple $(A_1,\\dots,A_n)$ of pairwise disjoint subsets of $M$ (items may be left over); it is optimal if it maximises $\\sum_i v_i(A_i)$.\n\n**Question.** Prove or disprove: for every finite $M$, every $n\\ge1$ and all gross-substitutes valuations $v_1,\\dots,v_n$ on $M$ there is $p\\in\\mathbb R_{\\ge0}^M$ such that for every buyer $i$ and every $S\\in D_p(v_i)$ some optimal allocation has $A_i=S$.\n\nIn market terms: before each arrival the seller posts item prices that depend only on the remaining items and remaining buyers; an arbitrary remaining buyer then takes any utility-maximising bundle. By induction on the number of buyers, the question asks whether such prices can always guarantee maximum total welfare, for every arrival order and every way of breaking ties.",
+ "why_open": "Asked by Cohen-Addad, Eden, Feldman and Fiat (arXiv:1511.05646): \"Does every market with gross substitutes valuations admit a dynamic pricing scheme that achieves optimal social welfare?\" Berger, Eden and Feldman (arXiv:2002.06863) repeat it: \"it is still open whether any market with gross substitutes valuations admits an optimal dynamic pricing.\" The one-step form used here is their Definition 2.1; they note that it is equivalent by induction.\n\nKnown: yes for unit-demand buyers and when the optimal allocation is unique (2015); yes for multi-demand markets with up to 3 buyers (2020), and with 4 buyers, for tri-demand buyers, or with at most two optimal allocations (arXiv:2201.12869, 2022). That 2022 paper says the general multi-demand case \"remains an open problem\". It fails for coverage valuations, which need not be gross substitutes.\n\nThe Dütting-Végh conjecture on two matroid buyers (arXiv:2007.08759) is a closely related special setting. We found no resolution in searches of arXiv and the web in December 2026, but the most recent explicit statement of openness we read is from 2022.",
+ "references": [
+  "https://arxiv.org/abs/1511.05646",
+  "https://arxiv.org/abs/2002.06863",
+  "https://arxiv.org/abs/2201.12869",
+  "https://arxiv.org/abs/2107.05131",
+  "https://arxiv.org/abs/2007.08759"
+ ],
+ "fields": [
+  "Game Theory & Economics",
+  "Combinatorics"
+ ],
+ "authors": [
+  "Vincent Cohen-Addad",
+  "Alon Eden",
+  "Michal Feldman",
+  "Amos Fiat"
+ ],
+ "year": 2015,
+ "proposer": "drdedge"
+}

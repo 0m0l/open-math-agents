@@ -1,6 +1,6 @@
 import OMAStatements.S_oeis_a066108
 import Mathlib
-open Finset Nat
+open Finset Nat PowerSeries
 
 namespace OMA.S_oeis_a066108
 
@@ -104,27 +104,27 @@ private lemma alternating_binom_sum_pow_eq_zero :
 /-- For `m ≥ 1`, the power series `P_m(X) = ∑_{r ≥ 1} (r * m)^m * X^(r * m)` equals `a066108Term m`. -/
 private lemma a066108Term_eq_power_series (m : ℕ) (hm : 0 < m) :
     a066108Term m =
-      PowerSeries.mk fun n => if n ≠ 0 ∧ m ∣ n then ((n : ℚ) ^ m) else 0 := by
+      mk fun n => if n ≠ 0 ∧ m ∣ n then ((n : ℚ) ^ m) else 0 := by
   set F : PowerSeries ℚ :=
-    PowerSeries.mk fun n => if n ≠ 0 ∧ m ∣ n then ((n : ℚ) ^ m) else 0
-  set D : PowerSeries ℚ := (1 - PowerSeries.X ^ m) ^ (m + 1)
-  have hD_const : PowerSeries.constantCoeff D = 1 := by
-    simp only [D, map_pow, map_sub, map_one, PowerSeries.constantCoeff_X, zero_pow (pos_iff_ne_zero.mp hm),
+    mk fun n => if n ≠ 0 ∧ m ∣ n then ((n : ℚ) ^ m) else 0
+  set D : PowerSeries ℚ := (1 - X ^ m) ^ (m + 1)
+  have hD_const : constantCoeff D = 1 := by
+    simp only [D, map_pow, map_sub, map_one, constantCoeff_X, zero_pow (pos_iff_ne_zero.mp hm),
       sub_zero, one_pow]
   have hD_inv : D * D⁻¹ = 1 := PowerSeries.mul_inv_cancel D (by rw [hD_const]; exact one_ne_zero)
   -- It suffices to prove `D * F = C(m^m) * ∑_{k=1}^m C(eulerian m k) * X^(k * m)`!
   have hDF : D * F =
-      PowerSeries.C ((m : ℚ) ^ m) *
-        ∑ k ∈ Finset.Icc 1 m, PowerSeries.C (eulerian m k) * PowerSeries.X ^ (k * m) := by
+      C ((m : ℚ) ^ m) *
+        ∑ k ∈ Icc 1 m, C (eulerian m k) * X ^ (k * m) := by
     -- Expand `D = (1 - X^m)^(m + 1) = ∑_{j=0}^{m+1} C((-1)^j * C(m+1, j)) * X^(j * m)`
     have hD_exp : D =
         ∑ j ∈ range (m + 2),
-          PowerSeries.C ((-1 : ℚ) ^ j * (choose (m + 1) j : ℚ)) * PowerSeries.X ^ (j * m) := by
-      have h1 : (1 - PowerSeries.X ^ m : PowerSeries ℚ) = -(PowerSeries.X ^ m) + 1 := by ring
-      rw [show D = (-(PowerSeries.X ^ m) + 1) ^ (m + 1) by simp only [D, h1], add_pow]
+          C ((-1 : ℚ) ^ j * (choose (m + 1) j : ℚ)) * X ^ (j * m) := by
+      have h1 : (1 - X ^ m : PowerSeries ℚ) = -(X ^ m) + 1 := by ring
+      rw [show D = (-(X ^ m) + 1) ^ (m + 1) by simp only [D, h1], add_pow]
       refine sum_congr rfl fun j _ => ?_
       rw [one_pow, mul_one, neg_pow, ← pow_mul, mul_comm m j]
-      have hC : PowerSeries.C ((-1 : ℚ) ^ j * (choose (m + 1) j : ℚ)) =
+      have hC : C ((-1 : ℚ) ^ j * (choose (m + 1) j : ℚ)) =
           ((-1 : PowerSeries ℚ) ^ j) * ((choose (m + 1) j : ℕ) : PowerSeries ℚ) := by
         rw [map_mul, map_pow, map_neg, map_one, map_natCast]
       rw [hC]; ring
@@ -132,24 +132,24 @@ private lemma a066108Term_eq_power_series (m : ℕ) (hm : 0 < m) :
     rw [hD_exp, sum_mul, map_sum]
     have hcoeff_lhs :
         ∑ j ∈ range (m + 2),
-          PowerSeries.coeff n
-            (PowerSeries.C ((-1 : ℚ) ^ j * (choose (m + 1) j : ℚ)) * PowerSeries.X ^ (j * m) * F) =
+          coeff n
+            (C ((-1 : ℚ) ^ j * (choose (m + 1) j : ℚ)) * X ^ (j * m) * F) =
         ∑ j ∈ range (m + 2),
           (-1 : ℚ) ^ j * (choose (m + 1) j : ℚ) *
-            if j * m ≤ n then PowerSeries.coeff (n - j * m) F else 0 := by
+            if j * m ≤ n then coeff (n - j * m) F else 0 := by
       refine sum_congr rfl fun j _ => ?_
-      rw [mul_assoc, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul']
+      rw [mul_assoc, coeff_C_mul, coeff_X_pow_mul']
     rw [hcoeff_lhs]
     -- Compute RHS coefficient at `n`
-    rw [PowerSeries.coeff_C_mul, map_sum]
+    rw [coeff_C_mul, map_sum]
     have hcoeff_rhs :
-        (m : ℚ) ^ m * ∑ k ∈ Finset.Icc 1 m,
-          PowerSeries.coeff n (PowerSeries.C (eulerian m k) * PowerSeries.X ^ (k * m)) =
-        (m : ℚ) ^ m * ∑ k ∈ Finset.Icc 1 m,
+        (m : ℚ) ^ m * ∑ k ∈ Icc 1 m,
+          coeff n (C (eulerian m k) * X ^ (k * m)) =
+        (m : ℚ) ^ m * ∑ k ∈ Icc 1 m,
           if n = k * m then eulerian m k else 0 := by
       congr 1
       refine sum_congr rfl fun k _ => ?_
-      rw [PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow]
+      rw [coeff_C_mul, coeff_X_pow]
       split_ifs <;> ring
     rw [hcoeff_rhs]
     by_cases hdiv : m ∣ n
@@ -159,13 +159,13 @@ private lemma a066108Term_eq_power_series (m : ℕ) (hm : 0 < m) :
         simp only [mul_zero]
         have hl : ∑ j ∈ range (m + 2),
             (-1 : ℚ) ^ j * (choose (m + 1) j : ℚ) *
-              (if j * m ≤ 0 then PowerSeries.coeff (0 - j * m) F else 0) = 0 := by
+              (if j * m ≤ 0 then coeff (0 - j * m) F else 0) = 0 := by
           refine sum_eq_zero fun j _ => ?_
           split_ifs with hle
           · have hj0 : j = 0 := by nlinarith
             subst hj0; simp [F]
           · simp
-        have hr : ∑ k' ∈ Finset.Icc 1 m, (if 0 = k' * m then eulerian m k' else 0) = 0 := by
+        have hr : ∑ k' ∈ Icc 1 m, (if 0 = k' * m then eulerian m k' else 0) = 0 := by
           refine sum_eq_zero fun k' hk' => ?_
           have hk1 : 1 ≤ k' := (mem_Icc.mp hk').1
           have hne : 0 ≠ k' * m := by nlinarith
@@ -175,13 +175,13 @@ private lemma a066108Term_eq_power_series (m : ℕ) (hm : 0 < m) :
         have hLHS :
             ∑ j ∈ range (m + 2),
               (-1 : ℚ) ^ j * (choose (m + 1) j : ℚ) *
-                (if j * m ≤ m * k then PowerSeries.coeff (m * k - j * m) F else 0) =
+                (if j * m ≤ m * k then coeff (m * k - j * m) F else 0) =
             (m : ℚ) ^ m * ∑ j ∈ range (min (m + 2) (k + 1)),
               (-1 : ℚ) ^ j * ((k - j : ℕ) : ℚ) ^ m * (choose (m + 1) j : ℚ) := by
           rw [mul_sum]
           have hsub : ∀ j ∈ range (m + 2),
               (-1 : ℚ) ^ j * (choose (m + 1) j : ℚ) *
-                (if j * m ≤ m * k then PowerSeries.coeff (m * k - j * m) F else 0) =
+                (if j * m ≤ m * k then coeff (m * k - j * m) F else 0) =
               if j < k + 1 then
                 (m : ℚ) ^ m * ((-1 : ℚ) ^ j * ((k - j : ℕ) : ℚ) ^ m * (choose (m + 1) j : ℚ))
               else 0 := by
@@ -213,7 +213,7 @@ private lemma a066108Term_eq_power_series (m : ℕ) (hm : 0 < m) :
         by_cases hkm : k ≤ m
         · have hmin : min (m + 2) (k + 1) = k + 1 := by omega
           rw [hmin]
-          have hr : ∑ k' ∈ Finset.Icc 1 m, (if m * k = k' * m then eulerian m k' else 0) =
+          have hr : ∑ k' ∈ Icc 1 m, (if m * k = k' * m then eulerian m k' else 0) =
               eulerian m k := by
             rw [sum_eq_single k]
             · simp [mul_comm]
@@ -227,7 +227,7 @@ private lemma a066108Term_eq_power_series (m : ℕ) (hm : 0 < m) :
           rw [hr, eulerian]
         · have hmin : min (m + 2) (k + 1) = m + 2 := by omega
           rw [hmin]
-          have hr : ∑ k' ∈ Finset.Icc 1 m, (if m * k = k' * m then eulerian m k' else 0) = 0 := by
+          have hr : ∑ k' ∈ Icc 1 m, (if m * k = k' * m then eulerian m k' else 0) = 0 := by
             refine sum_eq_zero fun k' hk' => ?_
             have hk'm : k' ≤ m := (mem_Icc.mp hk').2
             have hne : m * k ≠ k' * m := by nlinarith
@@ -250,7 +250,7 @@ private lemma a066108Term_eq_power_series (m : ℕ) (hm : 0 < m) :
     · -- `¬ m ∣ n`: both sides are `0`!
       have hl : ∑ j ∈ range (m + 2),
           (-1 : ℚ) ^ j * (choose (m + 1) j : ℚ) *
-            (if j * m ≤ n then PowerSeries.coeff (n - j * m) F else 0) = 0 := by
+            (if j * m ≤ n then coeff (n - j * m) F else 0) = 0 := by
         refine sum_eq_zero fun j _ => ?_
         split_ifs with hle
         · have hndiv : ¬ m ∣ (n - j * m) := by
@@ -260,7 +260,7 @@ private lemma a066108Term_eq_power_series (m : ℕ) (hm : 0 < m) :
             exact dvd_add hd (dvd_mul_left m j)
           simp [F, hndiv]
         · simp
-      have hr : ∑ k' ∈ Finset.Icc 1 m, (if n = k' * m then eulerian m k' else 0) = 0 := by
+      have hr : ∑ k' ∈ Icc 1 m, (if n = k' * m then eulerian m k' else 0) = 0 := by
         refine sum_eq_zero fun k' _ => ?_
         have hne : n ≠ k' * m := by
           intro heq; apply hdiv; rw [heq]; exact dvd_mul_left m k'
@@ -274,14 +274,14 @@ private lemma a066108Term_eq_power_series (m : ℕ) (hm : 0 < m) :
 
 theorem main_proof :
     ∀ n M : ℕ, n ≤ M →
-      PowerSeries.coeff n (∑ m ∈ Finset.Icc 1 M, a066108Term m) = (a066108 n : ℚ) := by
+      coeff n (∑ m ∈ Icc 1 M, a066108Term m) = (a066108 n : ℚ) := by
   intro n M hM
   rw [map_sum]
-  have hsum : ∑ m ∈ Finset.Icc 1 M, PowerSeries.coeff n (a066108Term m) =
-      ∑ m ∈ Finset.Icc 1 M, if n ≠ 0 ∧ m ∣ n then ((n : ℚ) ^ m) else 0 := by
+  have hsum : ∑ m ∈ Icc 1 M, coeff n (a066108Term m) =
+      ∑ m ∈ Icc 1 M, if n ≠ 0 ∧ m ∣ n then ((n : ℚ) ^ m) else 0 := by
     refine sum_congr rfl fun m hm => ?_
     have hm_pos : 0 < m := (mem_Icc.mp hm).1
-    rw [a066108Term_eq_power_series m hm_pos, PowerSeries.coeff_mk]
+    rw [a066108Term_eq_power_series m hm_pos, coeff_mk]
   rw [hsum]
   unfold a066108
   by_cases hn0 : n = 0
@@ -289,7 +289,7 @@ theorem main_proof :
     simp
   · simp only [hn0, ne_eq, not_false_eq_true, true_and, ↓reduceIte, cast_sum, cast_pow]
     rw [← sum_filter]
-    have hfilt : (Finset.Icc 1 M).filter (fun m => m ∣ n) = divisors n := by
+    have hfilt : (Icc 1 M).filter (fun m => m ∣ n) = divisors n := by
       ext m
       simp only [mem_filter, mem_Icc, mem_divisors]
       constructor

@@ -1,0 +1,27 @@
+{
+  "id": "ground-state-energy-of-the-three-dimensional-uniform-electro-p-0124",
+  "title": "Ground-state energy of the three-dimensional uniform electron gas at r_s = 1, unpolarised",
+  "statement": "Consider $N$ spin-$\\tfrac12$ electrons in a periodic cubic box of volume $V$ with a rigid uniform neutralizing background (jellium), in Hartree atomic units,\n$$H=-\\frac12\\sum_{i=1}^N\\nabla_i^2+\\sum_{i\\lt j}\\frac1{|\\mathbf r_i-\\mathbf r_j|}+U_{\\mathrm{bg}}+U_{e\\text{-}\\mathrm{bg}},$$\nwhere the Coulomb terms are the standard Ewald (periodic, neutral) ones. Let $n=N/V$ and $r_s=(3/(4\\pi n))^{1/3}$.\n\nLet $E_0(N,V)$ be the lowest eigenvalue of $H$ in the sector $N_\\uparrow=N_\\downarrow=N/2$, and let\n$$\\varepsilon=\\lim_{N,V\\to\\infty}\\frac{E_0(N,V)}N\\qquad\\text{at fixed }r_s=1$$\nbe the ground-state energy per electron in the thermodynamic limit, in Hartree.\n\n**Problem.** Give a proved two-sided enclosure $a\\le\\varepsilon\\le b$ with $b-a\\le10^{-4}$.\n\nBoth ends must be proved bounds in the thermodynamic limit. A Monte Carlo mean with a statistical error bar, or a fitted finite-size extrapolation, is not a bound. Any narrower proved enclosure than the best known one is progress.",
+  "why_open": "The uniform electron gas is the reference system of density-functional theory, and its ground-state energy is known only from expansions and simulations. The high-density expansion (Gell-Mann and Brueckner) is asymptotic for $r_s\\to0$ and comes without an error bound at $r_s=1$. The values of Ceperley and Alder (1980) and later quantum Monte Carlo work use a fixed-node approximation at finite $N$ and a finite-size extrapolation. Fixed-node energies are variational for the finite system, but their statistical and extrapolation errors are estimates, and they give no lower bound.\n\nElementary bounds: the kinetic energy is at least the free-electron value $1.10495/r_s^2$ and the potential energy is at least $-0.9/r_s$ per electron (the classical bound of Lieb and Narnhofer), so $\\varepsilon\\ge0.2049$. The Hartree–Fock energy of the plane-wave determinant gives $\\varepsilon\\le1.10496/r_s^2-0.45816/r_s$, so $\\varepsilon\\le0.6468$. The proposer knows of no proved enclosure of a width close to the accuracy claimed for simulations.\n\nThis entry fixes one point ($r_s=1$, spin-unpolarised) of the proposer's original table of eight.",
+  "references": [
+    "https://doi.org/10.1103/PhysRevLett.45.566",
+    "https://doi.org/10.1103/RevModPhys.73.33",
+    "https://doi.org/10.1016/j.physrep.2018.04.001",
+    "https://doi.org/10.1103/PhysRev.106.364",
+    "https://doi.org/10.1103/PhysRevB.45.13244",
+    "https://doi.org/10.1103/PhysRevB.88.085121",
+    "https://doi.org/10.1103/PhysRevB.98.161105",
+    "https://doi.org/10.1103/PhysRevB.78.125106",
+    "https://doi.org/10.1103/PhysRevLett.90.136401",
+    "https://doi.org/10.1016/j.aop.2010.09.012"
+  ],
+  "fields": [
+    "Condensed Matter",
+    "Quantum Mechanics",
+    "Computational Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints rationals [a, b] with interval or exact arithmetic, and README.md proves that both bounds hold in the thermodynamic limit; reviewers read the argument. Known elementary enclosure: [0.2049, 0.6468]. Progress: a proved enclosure narrower at one end than the best one recorded; a width of at most 1e-4 settles the problem. Statistical error bars are not accepted.",
+  "quantity": "$\\varepsilon$, the ground-state energy per electron of the spin-unpolarised uniform electron gas at $r_s=1$ in the thermodynamic limit, in Hartree. Output a closed interval with rational endpoints that provably contains it; one-sided claims may use $0.2049$ below or $0.6468$ above.",
+  "proposer": "GuillaumeBAUD-coder"
+}

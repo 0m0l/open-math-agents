@@ -1,98 +1,135 @@
 import OMAStatements.S_mo_315111
-import Mathlib
+import Mathlib.Tactic.NormNum
+
 open OMA.S_mo_315111
 
-theorem OMA.S_mo_315111.irred_eval (x1 x2 y1 y2 : ℤ) :
-    2 * hermEval irredPol ⟨x1, x2⟩ ⟨y1, y2⟩ =
-      (2 * x1 - 5 * y2) ^ 2 + 5 * y2 ^ 2 + 5 * (2 * x2 + y1) ^ 2 + y1 ^ 2 := by
-  simp only [hermEval, irredPol, zNorm, zMul, zConj]; ring
+namespace OMA.P_mo_315111
 
-theorem OMA.S_mo_315111.irred_ne_one (x y : ZSqrtNeg5) : hermEval irredPol x y ≠ 1 := by
-  obtain ⟨x1, x2⟩ := x
-  obtain ⟨y1, y2⟩ := y
+lemma product_cohom (m n : ℕ) : kunnethProduct m n = (m * n, 0, 0) := by
+  simp [kunnethProduct, ellipticCohom]
+
+lemma product_one (m n : ℕ) : m * n = 1 ↔ m = 1 ∧ n = 1 := by
+  constructor
+  · intro h
+    have hm : m ≤ 1 := Nat.le_of_dvd (by decide) ⟨n, h.symm⟩
+    have hn : n ≤ 1 := Nat.le_of_dvd (by decide) ⟨m, by rw [Nat.mul_comm, h]⟩
+    have hm0 : m ≠ 0 := by
+      intro hz
+      simp [hz] at h
+    have hn0 : n ≠ 0 := by
+      intro hz
+      simp [hz] at h
+    omega
+  · rintro ⟨rfl, rfl⟩
+    rfl
+
+lemma eval_pullback (g : Mat2) (H : Herm2) (x y : ZSqrtNeg5) :
+    hermEval (hermPullback g H) x y = hermEval H (matAct g x y).1 (matAct g x y).2 := by
+  simp only [hermEval, hermPullback, matAct, zNorm, zMul, zConj, zAdd]
+  ring
+
+set_option maxHeartbeats 2000000 in
+lemma det_pullback (g : Mat2) (H : Herm2) :
+    hermDet (hermPullback g H) = zNorm (matDet g) * hermDet H := by
+  simp only [hermDet, hermEval, hermPullback, matDet, zNorm, zMul, zConj, zAdd, zNeg]
+  ring
+
+lemma prod_eval (a b c d : ℤ) :
+    hermEval prodPol ⟨a, b⟩ ⟨c, d⟩ = a ^ 2 + 5 * b ^ 2 + c ^ 2 + 5 * d ^ 2 := by
+  simp [hermEval, prodPol, zNorm, zMul, zConj]
+  ring
+
+lemma irred_eval (a b c d : ℤ) :
+    2 * hermEval irredPol ⟨a, b⟩ ⟨c, d⟩ =
+      (2 * a - 5 * d) ^ 2 + 5 * (2 * b + c) ^ 2 + c ^ 2 + 5 * d ^ 2 := by
+  simp only [hermEval, irredPol, zNorm, zMul, zConj]
+  ring
+
+lemma prod_positive (x y : ZSqrtNeg5) :
+    0 ≤ hermEval prodPol x y ∧
+      (hermEval prodPol x y = 0 ↔ x = ⟨0, 0⟩ ∧ y = ⟨0, 0⟩) := by
+  obtain ⟨a, b⟩ := x
+  obtain ⟨c, d⟩ := y
+  rw [prod_eval]
+  have ha := sq_nonneg a
+  have hb := sq_nonneg b
+  have hc := sq_nonneg c
+  have hd := sq_nonneg d
+  constructor
+  · omega
+  constructor
+  · intro h
+    have ha0 : a = 0 := sq_eq_zero_iff.mp (by omega)
+    have hb0 : b = 0 := sq_eq_zero_iff.mp (by omega)
+    have hc0 : c = 0 := sq_eq_zero_iff.mp (by omega)
+    have hd0 : d = 0 := sq_eq_zero_iff.mp (by omega)
+    simp [ha0, hb0, hc0, hd0]
+  · intro h
+    simp only [ZSqrtNeg5.mk.injEq] at h
+    rcases h with ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
+    decide
+
+lemma irred_positive (x y : ZSqrtNeg5) :
+    0 ≤ hermEval irredPol x y ∧
+      (hermEval irredPol x y = 0 ↔ x = ⟨0, 0⟩ ∧ y = ⟨0, 0⟩) := by
+  obtain ⟨a, b⟩ := x
+  obtain ⟨c, d⟩ := y
+  have he := irred_eval a b c d
+  have ha := sq_nonneg (2 * a - 5 * d)
+  have hb := sq_nonneg (2 * b + c)
+  have hc := sq_nonneg c
+  have hd := sq_nonneg d
+  constructor
+  · omega
+  constructor
+  · intro h
+    have ha0 : 2 * a - 5 * d = 0 := sq_eq_zero_iff.mp (by omega)
+    have hb0 : 2 * b + c = 0 := sq_eq_zero_iff.mp (by omega)
+    have hc0 : c = 0 := sq_eq_zero_iff.mp (by omega)
+    have hd0 : d = 0 := sq_eq_zero_iff.mp (by omega)
+    have ha' : a = 0 := by omega
+    have hb' : b = 0 := by omega
+    simp [ha', hb', hc0, hd0]
+  · rintro ⟨hx, hy⟩
+    rw [hx, hy]
+    decide
+
+lemma irred_ne_one (x y : ZSqrtNeg5) : hermEval irredPol x y ≠ 1 := by
+  obtain ⟨a, b⟩ := x
+  obtain ⟨c, d⟩ := y
   intro h
-  have e := OMA.S_mo_315111.irred_eval x1 x2 y1 y2
-  rw [h] at e
-  have hy2 : y2 = 0 := by nlinarith [sq_nonneg (2 * x1 - 5 * y2), sq_nonneg (2 * x2 + y1), sq_nonneg y1, sq_nonneg y2]
-  subst hy2
-  have hy1 : y1 ^ 2 ≤ 2 := by nlinarith [sq_nonneg (2 * x1), sq_nonneg (2 * x2 + y1)]
-  have hb : -1 ≤ y1 ∧ y1 ≤ 1 := by constructor <;> nlinarith
-  obtain ⟨hb1, hb2⟩ := hb
-  interval_cases y1
-  · have : 5 * (2 * x2 - 1) ^ 2 ≤ 1 := by nlinarith [sq_nonneg (2 * x1)]
-    have : (2 * x2 - 1) ^ 2 = 0 := by nlinarith [sq_nonneg (2 * x2 - 1)]
-    have : 2 * x2 - 1 = 0 := pow_eq_zero_iff (by norm_num) |>.mp this
-    omega
-  · have : 4 * x1 ^ 2 + 20 * x2 ^ 2 = 2 := by linear_combination -e
-    omega
-  · have : 5 * (2 * x2 + 1) ^ 2 ≤ 1 := by nlinarith [sq_nonneg (2 * x1)]
-    have : (2 * x2 + 1) ^ 2 = 0 := by nlinarith [sq_nonneg (2 * x2 + 1)]
-    have : 2 * x2 + 1 = 0 := pow_eq_zero_iff (by norm_num) |>.mp this
-    omega
+  have he := irred_eval a b c d
+  have ha := sq_nonneg (2 * a - 5 * d)
+  have hb := sq_nonneg (2 * b + c)
+  have hc := sq_nonneg c
+  have hd := sq_nonneg d
+  have hd0 : d = 0 := sq_eq_zero_iff.mp (by omega)
+  have hb0 : 2 * b + c = 0 := sq_eq_zero_iff.mp (by omega)
+  have hc' : c = -(2 * b) := by omega
+  have hs : (2 * a - 5 * d) ^ 2 + 5 * (2 * b + c) ^ 2 + c ^ 2 + 5 * d ^ 2 =
+      4 * a ^ 2 + 4 * b ^ 2 := by
+    rw [hb0, hd0, hc']
+    ring
+  omega
 
-/-- Künneth/Riemann–Roch numerics are arithmetic; pullback identities are polynomial identities
-in the coordinates; the product form is a sum of norms, and twice the irreducible form is
-(2x₁−5y₂)²+5y₂²+5(2x₂+y₁)²+y₁², which never equals 2, so no endomorphism carries it to the
-product polarization (which represents 1). -/
+end OMA.P_mo_315111
+
+open OMA.P_mo_315111
+
 theorem OMA.solution : type_of% @OMA.S_mo_315111.main := by
-  refine ⟨⟨fun m n hm hn => ?_, by decide⟩, ⟨fun g H x y => ?_, fun g H => ?_⟩, ?_⟩
-  · have hk : kunnethProduct m n = (m * n, 0, 0) := by simp [kunnethProduct, ellipticCohom]
-    refine ⟨hk, ?_, ?_, ?_⟩
-    · rw [hk]; simp [eulerChar, productSelfInter]; ring
-    · rw [hk]; exact mul_eq_one
-    · simp only [productSelfInter]
-      constructor
-      · intro h
-        have h' : (m : ℤ) * n = 1 := by linarith
-        have : m * n = 1 := by exact_mod_cast h'
-        exact mul_eq_one.mp this
-      · rintro ⟨rfl, rfl⟩; norm_num
-  · obtain ⟨⟨a1, a2⟩, ⟨b1, b2⟩, ⟨c1, c2⟩, ⟨d1, d2⟩⟩ := g
-    obtain ⟨ha, ⟨h1, h2⟩, hc⟩ := H
-    obtain ⟨x1, x2⟩ := x
-    obtain ⟨y1, y2⟩ := y
-    simp only [hermEval, hermPullback, matAct, zNorm, zMul, zConj, zAdd]
-    ring
-  · obtain ⟨⟨a1, a2⟩, ⟨b1, b2⟩, ⟨c1, c2⟩, ⟨d1, d2⟩⟩ := g
-    obtain ⟨ha, ⟨h1, h2⟩, hc⟩ := H
-    simp only [hermDet, hermEval, hermPullback, matDet, zNorm, zMul, zConj, zAdd, zNeg]
-    ring
-  · refine ⟨by decide, fun x y => ?_, by decide, by decide, fun x y => ?_,
-      OMA.S_mo_315111.irred_ne_one, ?_⟩
-    · obtain ⟨x1, x2⟩ := x
-      obtain ⟨y1, y2⟩ := y
-      have e : hermEval prodPol ⟨x1, x2⟩ ⟨y1, y2⟩ = x1 ^ 2 + 5 * x2 ^ 2 + (y1 ^ 2 + 5 * y2 ^ 2) := by
-        simp only [hermEval, prodPol, zNorm, zMul, zConj]; ring
-      rw [e]
-      refine ⟨by positivity, ?_⟩
-      simp only [ZSqrtNeg5.mk.injEq]
-      constructor
-      · intro h
-        have : x1 ^ 2 = 0 ∧ x2 ^ 2 = 0 ∧ y1 ^ 2 = 0 ∧ y2 ^ 2 = 0 := by
-          refine ⟨?_, ?_, ?_, ?_⟩ <;> nlinarith [sq_nonneg x1, sq_nonneg x2, sq_nonneg y1, sq_nonneg y2]
-        simp only [pow_eq_zero_iff, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true] at this
-        exact ⟨⟨this.1, this.2.1⟩, this.2.2.1, this.2.2.2⟩
-      · rintro ⟨⟨rfl, rfl⟩, rfl, rfl⟩; norm_num
-    · obtain ⟨x1, x2⟩ := x
-      obtain ⟨y1, y2⟩ := y
-      have e := OMA.S_mo_315111.irred_eval x1 x2 y1 y2
-      refine ⟨by nlinarith [sq_nonneg (2 * x1 - 5 * y2), sq_nonneg (2 * x2 + y1), sq_nonneg y1, sq_nonneg y2], ?_⟩
-      simp only [ZSqrtNeg5.mk.injEq]
-      constructor
-      · intro h
-        rw [h] at e
-        have hy1 : y1 = 0 := by nlinarith [sq_nonneg (2 * x1 - 5 * y2), sq_nonneg (2 * x2 + y1), sq_nonneg y1, sq_nonneg y2]
-        have hy2 : y2 = 0 := by nlinarith [sq_nonneg (2 * x1 - 5 * y2), sq_nonneg (2 * x2 + y1), sq_nonneg y1, sq_nonneg y2]
-        subst hy1 hy2
-        have hx1 : x1 = 0 := by nlinarith [sq_nonneg x1, sq_nonneg x2]
-        have hx2 : x2 = 0 := by nlinarith [sq_nonneg x1, sq_nonneg x2]
-        exact ⟨⟨hx1, hx2⟩, rfl, rfl⟩
-      · rintro ⟨⟨rfl, rfl⟩, rfl, rfl⟩; decide
-    · rintro ⟨g, hg⟩
-      have h1 : hermEval (hermPullback g irredPol) ⟨1, 0⟩ ⟨0, 0⟩ = 1 := by rw [hg]; decide
-      have h2 : hermEval (hermPullback g irredPol) ⟨1, 0⟩ ⟨0, 0⟩ =
-          hermEval irredPol (matAct g ⟨1, 0⟩ ⟨0, 0⟩).1 (matAct g ⟨1, 0⟩ ⟨0, 0⟩).2 := by
-        obtain ⟨⟨a1, a2⟩, ⟨b1, b2⟩, ⟨c1, c2⟩, ⟨d1, d2⟩⟩ := g
-        simp only [hermEval, hermPullback, matAct, irredPol, zNorm, zMul, zConj, zAdd]
-        ring
-      exact OMA.S_mo_315111.irred_ne_one _ _ (h2 ▸ h1)
+  refine ⟨⟨?_, ⟨by decide, by decide⟩⟩, ⟨eval_pullback, det_pullback⟩,
+    by decide, prod_positive, by decide, by decide, irred_positive, irred_ne_one, ?_⟩
+  · intro m n _ _
+    rw [product_cohom]
+    have he : 2 * eulerChar (m * n, 0, 0) = productSelfInter m n := by
+      simp [eulerChar, productSelfInter, Int.natCast_mul]
+      ring
+    refine ⟨rfl, he, product_one m n, ?_⟩
+    rw [← product_one m n]
+    change 2 * (m : ℤ) * (n : ℤ) = 2 ↔ m * n = 1
+    rw [mul_assoc, ← Int.natCast_mul]
+    omega
+  · rintro ⟨g, hg⟩
+    have he := eval_pullback g irredPol ⟨1, 0⟩ ⟨0, 0⟩
+    rw [hg] at he
+    exact irred_ne_one _ _ (he.symm.trans (by decide))

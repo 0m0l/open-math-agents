@@ -1,69 +1,61 @@
 import OMAStatements.S_arxiv_1901_03555
-import Mathlib
 
-open OMA.S_arxiv_1901_03555
+-- Problem: Direct finiteness of representable regular rings with involution
+-- Upstream: formal-conjectures statements/arxiv-1901.03555.lean:0 (declaration OMA.S_arxiv_1901_03555.main)
+-- Credit: @AbelCz (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-theorem OMA.L03555.left_inv {F R V : Type*} [DivisionRing F] [Ring R] [AddCommGroup V]
-    [Module F V] (ρ : R →+* Module.End F V) (hρ : Function.Injective ρ) (t s : R)
-    (hts : t * s * t = t) (hinj : Function.Injective (ρ t)) : s * t = 1 := by
-  have h0 : ρ (t * (1 - s * t)) = 0 := by
-    rw [mul_sub, mul_one, ← mul_assoc, hts, sub_self, map_zero]
-  have h1 : ρ (1 - s * t) = 0 := by
-    apply LinearMap.ext
-    intro v
-    apply hinj
-    have := congrArg (fun f : Module.End F V => f v) h0
-    simp only [map_mul, Module.End.mul_apply, LinearMap.zero_apply] at this
-    rw [this, LinearMap.zero_apply, map_zero]
-  have h2 : (1 : R) - s * t = 0 := hρ (by rw [h1, map_zero])
-  exact (sub_eq_zero.1 h2).symm
-
-theorem OMA.L03555.pair_zero {F V : Type*} [DivisionRing F] [StarRing F] [AddCommGroup V]
-    [Module F V] (B : Form F V) (u : V) : B.pair u 0 = 0 := by
-  have := B.add_right u 0 0
-  rw [add_zero] at this
-  exact left_eq_add.1 this
-
+open OMA.S_arxiv_1901_03555 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_1901_03555.main := by
-  intro F R V _ _ _ _ _ _ B ρ hρ hreg _ _ r hloc
+  intro F R V _ _ _ _ _ _ B ρ hinj hreg _ _ r hr
   obtain ⟨s, hs⟩ := hreg r
-  -- ρ r injective
-  have hinj1 : Function.Injective (ρ r) := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+  -- (A) ρ r is injective
+  have hA : ∀ v : V, ρ r v = 0 → v = 0 := by
     intro v hv
-    obtain ⟨W, hUW, _, α, αadj, _, hU⟩ := hloc (Submodule.span F {v})
-      (Module.Finite.span_of_finite F (Set.finite_singleton v))
+    obtain ⟨W, hUW, _, α, αadj, _, h2⟩ := hr (Submodule.span F {v}) inferInstance
     have hvU : v ∈ Submodule.span F {v} := Submodule.mem_span_singleton_self v
-    have h1 := (hU ⟨v, hvU⟩).1
-    have h2 : α ⟨v, hUW hvU⟩ = 0 := Subtype.ext (by rw [h1, hv]; rfl)
-    have h3 := α.map_eq_zero_iff.1 h2
-    exact congrArg Subtype.val h3
-  -- ρ (star r) injective
-  have hinj2 : Function.Injective (ρ (star r)) := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro v hv
-    by_contra hv0
-    obtain ⟨x, hx⟩ : ∃ x, B.pair x v ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact hv0 (B.nondegenerate v h)
-    obtain ⟨W, hUW, _, α, αadj, hadj, hU⟩ := hloc (Submodule.span F {v, x})
-      (Module.Finite.span_of_finite F (Set.toFinite {v, x}))
-    have hvU : v ∈ Submodule.span F {v, x} := Submodule.subset_span (by simp)
-    have hxU : x ∈ Submodule.span F {v, x} := Submodule.subset_span (by simp)
-    have h1 := (hU ⟨v, hvU⟩).2
-    have h2 : αadj ⟨v, hUW hvU⟩ = 0 := Subtype.ext (by rw [h1, hv]; rfl)
-    have h3 := hadj (α.symm ⟨x, hUW hxU⟩) ⟨v, hUW hvU⟩
-    rw [LinearEquiv.apply_symm_apply, h2] at h3
-    simp only [ZeroMemClass.coe_zero] at h3
-    rw [OMA.L03555.pair_zero] at h3
-    exact hx h3
-  have e1 := OMA.L03555.left_inv ρ hρ r s hs hinj1
-  have hs' : star r * star s * star r = star r := by
-    have := congrArg star hs
-    simpa [star_mul, mul_assoc] using this
-  have e2 := OMA.L03555.left_inv ρ hρ (star r) (star s) hs' hinj2
-  have e3 : r * s = 1 := by
-    have := congrArg star e2
-    simpa [star_mul] using this
-  exact ⟨⟨r, s, e3, e1⟩, rfl⟩
+    have := (h2 ⟨v, hvU⟩).1
+    rw [hv] at this
+    have h0 : α ⟨v, hUW hvU⟩ = 0 := Subtype.ext (by simpa using this)
+    have := α.injective (h0.trans (map_zero α).symm)
+    simpa using congrArg Subtype.val this
+  -- (B) ρ (star r) is injective
+  have hB : ∀ y : V, ρ (star r) y = 0 → y = 0 := by
+    intro y hy
+    apply B.nondegenerate
+    intro x
+    haveI : Module.Finite F (Submodule.span F {x, y}) := Module.Finite.span_of_finite F (Set.toFinite _)
+    obtain ⟨W, hUW, _, α, αadj, hadj', h2⟩ := hr (Submodule.span F {x, y}) inferInstance
+    have hxU : x ∈ Submodule.span F {x, y} := Submodule.subset_span (by simp)
+    have hyU : y ∈ Submodule.span F {x, y} := Submodule.subset_span (by simp)
+    obtain ⟨u, hu⟩ := α.surjective ⟨x, hUW hxU⟩
+    have h3 := hadj' u ⟨y, hUW hyU⟩
+    have h4 : (αadj ⟨y, hUW hyU⟩ : V) = 0 := by
+      have := (h2 ⟨y, hyU⟩).2
+      rw [hy] at this
+      exact this
+    rw [h4, hu] at h3
+    have : B.pair (x : V) y = B.pair (u : V) 0 := h3
+    rw [this]
+    simpa using B.smul_right (0 : F) (u : V) 0
+  have hsr : s * r = 1 := by
+    have h1 : r * (1 - s * r) = 0 := by rw [mul_sub, mul_one, ← mul_assoc, hs, sub_self]
+    have h2 : ρ (1 - s * r) = 0 := by
+      ext v
+      apply hA
+      have := congrArg (fun t => ρ t v) h1
+      simpa [map_mul] using this
+    exact (sub_eq_zero.1 (hinj (h2.trans (map_zero ρ).symm))).symm
+  have hrs : r * s = 1 := by
+    have h1 : (1 - r * s) * r = 0 := by rw [sub_mul, one_mul, hs, sub_self]
+    have h1' : star r * star (1 - r * s) = 0 := by
+      rw [← star_mul, h1, star_zero]
+    have h2 : ρ (star (1 - r * s)) = 0 := by
+      ext v
+      apply hB
+      have := congrArg (fun t => ρ t v) h1'
+      simpa [map_mul] using this
+    have h3 : star (1 - r * s) = 0 := hinj (h2.trans (map_zero ρ).symm)
+    have := star_eq_zero.1 h3
+    exact (sub_eq_zero.1 this).symm
+  exact ⟨⟨r, s, hrs, hsr⟩, rfl⟩

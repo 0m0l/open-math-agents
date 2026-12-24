@@ -1,32 +1,25 @@
 import OMAStatements.S_mo_446253
-import Mathlib.Topology.MetricSpace.Isometry
 
 theorem OMA.solution : type_of% @OMA.S_mo_446253.main := by
   intro G H _ _ _ π b
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ⟨?_, ?_⟩, ?_⟩
   · intro g
-    exact (isometry_add_right (b g)).comp (π g).isometry
-  · constructor
-    · rintro ⟨hact, -⟩ g h
-      have h0 := hact g h 0
-      simp only [map_zero, zero_add] at h0
-      rw [h0, add_comm]
-    · intro hcoc
-      refine ⟨?_, ?_⟩
-      · intro g h v
-        rw [map_mul, LinearIsometryEquiv.coe_mul, Function.comp_apply, map_add, hcoc g h]
-        abel
-      · intro v
-        have h1 : b 1 = 0 := by
-          have := hcoc 1 1
-          rw [mul_one, map_one, LinearIsometryEquiv.coe_one, id_eq] at this
-          exact left_eq_add.mp this
-        rw [map_one, LinearIsometryEquiv.coe_one, id_eq, h1, add_zero]
-  · constructor
-    · rintro ⟨v₀, hv₀⟩
-      refine ⟨v₀, fun g => ?_⟩
-      have h := hv₀ g
-      exact eq_sub_of_add_eq' h
-    · rintro ⟨v₀, hv₀⟩
-      refine ⟨v₀, fun g => ?_⟩
-      rw [hv₀ g, add_sub_cancel]
+    apply isometry_iff_dist_eq.mpr
+    intro x y
+    simp only [dist_eq_norm_sub, add_sub_add_right_eq_sub, ← map_sub,
+      LinearIsometryEquiv.norm_map]
+  · rintro ⟨hm, _⟩ g h
+    simpa [add_comm] using hm g h 0
+  · intro hc
+    constructor
+    · intro g h v
+      rw [map_mul, hc g h, map_add, add_comm (b g), ← add_assoc]
+      rfl
+    · intro v
+      have hb := hc 1 1
+      rw [one_mul, map_one] at hb
+      change b 1 = b 1 + b 1 at hb
+      have hz : b 1 = 0 := add_left_cancel (hb.symm.trans (add_zero (b 1)).symm)
+      rw [map_one, hz, add_zero]
+      rfl
+  · simp only [eq_sub_iff_add_eq']

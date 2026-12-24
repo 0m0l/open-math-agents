@@ -1,0 +1,16 @@
+{
+  "id": "minkowski-question-mark-second-moment-borel-formula",
+  "title": "A Borel-type formula for the second moment of Minkowski's question mark function",
+  "statement": "Let $?(x)$ be Minkowski's question mark function on $[0,1]$, given by $?([0;a_1,a_2,a_3,\\ldots]) = 2^{1-a_1} - 2^{1-(a_1+a_2)} + 2^{1-(a_1+a_2+a_3)} - \\cdots$ for the regular continued fraction $x=[0;a_1,a_2,\\ldots]$, and let $m_2 = \\int_0^1 x^2 \\, d?(x)$. Define rational functions $\\mathbf{Q}_n(z)$, $n \\ge 0$, by $\\mathbf{Q}_0(z) = -\\frac{1}{2z}$ and, for $n \\ge 1$, $$\\mathbf{Q}_n(z) = \\frac{1}{2}\\sum_{j=0}^{n-1} \\frac{1}{j!}\\,\\mathbf{Q}^{(j)}_{n-j-1}(-1)\\,\\Big(z^{j} - \\frac{1}{z^{j+2}}\\Big),$$ where $\\mathbf{Q}^{(j)}_m(-1)$ is the $j$-th derivative of $\\mathbf{Q}_m$ at $z=-1$. The numbers $\\mathbf{Q}_n'(-1)$ begin $\\frac12, -\\frac12, 1, -\\frac52, \\frac{25}{4}, -16, 43, -\\frac{971}{8}, \\frac{1417}{4}, \\ldots$ Put $\\Lambda(t) = \\sum_{n \\ge 0} \\frac{\\mathbf{Q}_n'(-1)}{n!} t^n$. Is it true that $\\Lambda$ is an entire function and $$\\int_0^\\infty \\Lambda(t)\\, e^{-t}\\, dt = m_2 \\, ?$$",
+  "why_open": "Stated as a Conjecture by Giedrius Alkauskas in Semi-regular continued fractions and an exact formula for the moments of the Minkowski question mark function (arXiv:0912.1039, 2009; Ramanujan J. 25 (2011) 359-367), who calls it a conjectural and rather mysterious procedure that produces the moments; the same paper proves a different exact formula for the moments via Bessel-function integrals. Alkauskas listed it again as open (with the remark that the same question can be asked for the higher moments, encoded by the same Q_n) in his 2016 problem collection Algebraic functions with Fermat property, eigenvalues of transfer operator and Riemann zeros, and other open problems (arXiv:1609.09842, section Formula for the moments of the Minkowski question mark function). An arXiv search for later work on the moments (e.g. Dresse-Van Assche 2014 on orthogonal polynomials, Bacher 2017 on numerical computation via the Stern sequence) found no resolution. Numerical evidence computed by the proposer: the first 320 values Q_n'(-1) obtained exactly from the recurrence reproduce the listed values, their successive ratios approach about -3.9, and the integral of Lambda(t)e^{-t} over [0,28] equals 0.2909260 while m_2 = 0.2909265 (from a midpoint rule for the inverse of ?(x) with 2^18 nodes), consistent with the conjecture.",
+  "references": [
+    "https://arxiv.org/abs/0912.1039",
+    "https://doi.org/10.1007/s11139-011-9307-0",
+    "https://arxiv.org/abs/1609.09842",
+    "https://arxiv.org/abs/1703.07268"
+  ],
+  "fields": ["Special Functions", "Number Theory", "Real Functions"],
+  "authors": ["Giedrius Alkauskas"],
+  "year": 2009,
+  "proposer": "jswiergo"
+}

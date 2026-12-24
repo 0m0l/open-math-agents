@@ -2,24 +2,13 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R3_H1_R1_H1_R3
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R3_H1_R1_H1_R3.H2 := by
   intro P e
-  have hpos : ∏ p ∈ P, (1 + p ^ e p) ≠ 0 := by
-    rw [Finset.prod_ne_zero_iff]
-    intro p _
-    omega
-  rw [← Nat.prime_three.pow_dvd_iff_le_factorization hpos]
-  have hdvd1 : 3 ^ (P.filter (fun p => p % 3 = 2 ∧ Odd (e p))).card ∣
-      ∏ p ∈ P.filter (fun p => p % 3 = 2 ∧ Odd (e p)), (1 + p ^ e p) := by
-    rw [← Finset.prod_const]
-    apply Finset.prod_dvd_prod_of_dvd
-    intro p hp
-    rcases (Finset.mem_filter.mp hp).2 with ⟨hp3, k, hk⟩
-    have hmod : (1 + p ^ e p) % 3 = 0 := by
-      rw [hk, pow_add, pow_one, pow_mul, Nat.add_mod, Nat.mul_mod, Nat.pow_mod]
-      rw [Nat.pow_mod p 2 3, hp3]
-      norm_num
-    exact Nat.dvd_of_mod_eq_zero hmod
-  have hdvd2 : ∏ p ∈ P.filter (fun p => p % 3 = 2 ∧ Odd (e p)), (1 + p ^ e p) ∣
-      ∏ p ∈ P, (1 + p ^ e p) := by
-    rw [← Finset.prod_sdiff (Finset.filter_subset (fun p => p % 3 = 2 ∧ Odd (e p)) P)]
-    exact dvd_mul_left _ _
-  exact dvd_trans hdvd1 hdvd2
+  induction P using Finset.induction_on with
+  | empty => simp
+  | insert a P h ih =>
+    rw [Finset.filter_insert, Finset.prod_insert h, Nat.factorization_mul (by positivity) (Finset.prod_ne_zero_iff.2 fun _ _ => by positivity), Finsupp.add_apply]
+    split_ifs with k
+    · have : 3 ∣ 1 + a ^ e a := (by omega : 3 ∣ a + 1).trans (by rw [add_comm 1]; simpa using Odd.nat_add_dvd_pow_add_pow a 1 k.2)
+      have := (Nat.prime_three.dvd_iff_one_le_factorization (by positivity)).1 this
+      rw [Finset.card_insert_of_notMem (by simp [h])]
+      omega
+    · omega

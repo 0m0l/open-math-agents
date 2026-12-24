@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_385217
-import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.Algebra.Polynomial.Div
+import Mathlib
 
 open Polynomial OMA.S_mo_385217
 

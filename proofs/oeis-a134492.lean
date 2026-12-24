@@ -11,12 +11,8 @@ on indices `≥ 2`.
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a134492.main) := by
   intro h
-  have h45 : fib 45 = 1134903170 := by norm_num
-  have hmem : fib 45 ∈ {x : ℕ | (∃ j : ℕ, x = fib j) ∧
-      OMA.S_oeis_a134492.IsPythagoreanSum x} := by
-    refine ⟨⟨45, rfl⟩, 3145 * 109441, 2928 * 109441, 4297 * 109441, ?_, ?_, ?_, ?_, ?_⟩ <;> norm_num [h45]
-  rw [← h] at hmem
-  obtain ⟨n, hn, hfib⟩ := hmem
+  obtain ⟨n, hn, hfib⟩ := (Set.ext_iff.mp h (fib 45)).mpr (by
+    refine ⟨⟨45, rfl⟩, 3145 * 109441, 2928 * 109441, 4297 * 109441, ?_, ?_, ?_, ?_, ?_⟩ <;> norm_num)
   have hinj := fib_add_two_strictMono.injective
   have h2 := hinj (show fib (43 + 2) = fib (6 * n - 2 + 2) by
     rw [show 6 * n - 2 + 2 = 6 * n by omega]; exact hfib)

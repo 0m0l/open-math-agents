@@ -38,14 +38,10 @@ theorem two (x : ZMod 2) : x + x = 0 := by
   decide
 
 theorem c_zero (k : ℤ) : c 0 k = if k = 0 then 1 else 0 := by
-  unfold c
-  rw [OMA.S_oeis_a355339.row]
-  split_ifs <;> simp
+  simp [c, OMA.S_oeis_a355339.row]
 
 theorem c_one (k : ℤ) : c 1 k = if k = -2 ∨ k = 2 then 1 else 0 := by
-  unfold c
-  rw [OMA.S_oeis_a355339.row]
-  split_ifs <;> simp
+  simp [c, OMA.S_oeis_a355339.row]
 
 theorem c_rec (n : ℕ) (k : ℤ) :
     c (n + 2) k = c (n + 1) (k - 2) + c (n + 1) (k + 2) + c n (k - 1) + c n (k + 1) := by
@@ -58,19 +54,8 @@ theorem c_rec' (n : ℕ) (k : ℤ) :
     c (n + 1) k = c n (k - 2) + c n (k + 2) + cp n (k - 1) + cp n (k + 1) := by
   cases n with
   | zero =>
-    show c 1 k = c 0 (k - 2) + c 0 (k + 2) + 0 + 0
-    rw [c_one, c_zero, c_zero]
-    by_cases h1 : k = 2
-    · subst h1
-      decide
-    · by_cases h2 : k = -2
-      · subst h2
-        decide
-      · have h3 : ¬ (k - 2 = 0) := by omega
-        have h4 : ¬ (k + 2 = 0) := by omega
-        have h5 : ¬ (k = -2 ∨ k = 2) := by omega
-        rw [if_neg h3, if_neg h4, if_neg h5]
-        simp
+    simp only [zero_add, c_one, c_zero, cp]
+    split_ifs <;> first | omega | decide
   | succ n => exact c_rec n k
 
 /-- The doubling identities. In the ring of Laurent polynomials over the field with two elements,
@@ -83,39 +68,8 @@ theorem dbl (n : ℕ) :
     (∀ j k : ℤ, j = 2 * k + 1 → c (2 * n + 1) j = 0) := by
   induction n with
   | zero =>
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · intro j k h
-      show c 0 j = c 0 k
-      rw [c_zero, c_zero]
-      by_cases hk : k = 0
-      · have hj : j = 0 := by omega
-        rw [if_pos hk, if_pos hj]
-      · have hj : ¬ j = 0 := by omega
-        rw [if_neg hk, if_neg hj]
-    · intro j k k' h _
-      show c 0 j = 0 + 0
-      have hj : ¬ j = 0 := by omega
-      rw [c_zero, if_neg hj]
-      simp
-    · intro j k1 k2 h h'
-      show c 1 j = c 0 k1 + c 0 k2
-      rw [c_one, c_zero, c_zero]
-      by_cases h1 : k1 = 0
-      · have e1 : j = -2 ∨ j = 2 := by omega
-        have e2 : ¬ k2 = 0 := by omega
-        rw [if_pos e1, if_pos h1, if_neg e2]
-        simp
-      · by_cases h2 : k2 = 0
-        · have e1 : j = -2 ∨ j = 2 := by omega
-          rw [if_pos e1, if_neg h1, if_pos h2]
-          simp
-        · have e1 : ¬ (j = -2 ∨ j = 2) := by omega
-          rw [if_neg e1, if_neg h1, if_neg h2]
-          simp
-    · intro j k h
-      show c 1 j = 0
-      have e1 : ¬ (j = -2 ∨ j = 2) := by omega
-      rw [c_one, if_neg e1]
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> intros <;> subst_vars <;>
+      simp only [mul_zero, zero_add, c_zero, c_one, cp] <;> split_ifs <;> first | omega | decide
   | succ n ih =>
     obtain ⟨d1, d2, d3, d4⟩ := ih
     have e1 : ∀ j k : ℤ, j = 2 * k → c (2 * n + 2) j = c (n + 1) k := by
@@ -156,18 +110,7 @@ theorem T (n : ℕ) :
   | _ n ih =>
     rcases Nat.even_or_odd' n with ⟨m, hm | hm⟩
     · cases m with
-      | zero =>
-        subst hm
-        refine ⟨?_, ?_, ?_⟩
-        · show c 0 0 = 1
-          rw [c_zero]
-          simp
-        · show c 0 (-1) = c 0 1
-          rw [c_zero, c_zero]
-          simp
-        · show c 0 1 = 1 ↔ 0 < 0 ∧ ∃ r : ℕ, 0 + 2 = 2 ^ r
-          rw [c_zero]
-          simp
+      | zero => subst hm; simp [c_zero]
       | succ m =>
         obtain ⟨a0, a1, a2⟩ := ih m (by omega)
         obtain ⟨b0, _, _⟩ := ih (m + 1) (by omega)
@@ -186,12 +129,8 @@ theorem T (n : ℕ) :
         · rw [f1]
           by_cases hm0 : m = 0
           · subst hm0
-            rw [c_zero, c_zero]
-            constructor
-            · intro _
-              exact ⟨by norm_num, 2, by norm_num⟩
-            · intro _
-              simp
+            simp [c_zero]
+            exact ⟨2, rfl⟩
           · rw [a0, if_neg hm0, zero_add, a2]
             constructor
             · rintro ⟨_, r, hr⟩
@@ -220,18 +159,8 @@ theorem T (n : ℕ) :
       · rw [f0, if_neg hn]
       · rw [f1, fm]
       · rw [f1]
-        constructor
-        · intro h
-          exact absurd h (by decide)
-        · rintro ⟨_, r, hr⟩
-          exfalso
-          cases r with
-          | zero =>
-            rw [pow_zero] at hr
-            omega
-          | succ r =>
-            rw [pow_succ] at hr
-            omega
+        refine ⟨fun h => absurd h (by decide), fun ⟨_, r, hr⟩ => ?_⟩
+        cases r <;> simp [pow_succ] at hr <;> omega
 
 end OMA.A355339
 

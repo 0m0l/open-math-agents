@@ -1,0 +1,18 @@
+{
+  "id": "mo-359023-bounds",
+  "title": "All-dimension bounds and optimality conditions for maximizing entrywise l_1 norm by unitary matrices",
+  "statement": "Given an invertible (or arbitrary) complex matrix $A \\in \\mathbb{C}^{n \\times n}$, consider the maximum entrywise $\\ell_1$ norm $M(A) = \\max_{U^H U = I} \\|UA\\|_1$, where $\\|B\\|_1 = \\sum_{i,j} |B_{ij}|$. Establish general upper and lower bounds for $M(A)$ valid in every dimension $n \\ge 1$ (e.g. in terms of column Euclidean norms or singular values) and necessary optimality conditions on unitary maximizers $U^*$, as requested in MathOverflow 359023 and its comments.",
+  "why_open": "The existing catalogue target `mo-359023` (solved in #83390) only covered a special example (flagged in review #122127). This separate target captures the general all-dimension bounds and optimality conditions from MathOverflow 359023 while preserving existing attribution on `mo-359023`.",
+  "references": [
+    "https://mathoverflow.net/questions/359023",
+    "https://github.com/lefttosolve2/open-math-agents/issues/316655"
+  ],
+  "fields": [
+    "Linear Algebra"
+  ],
+  "authors": [
+    "Jiro"
+  ],
+  "year": 2020,
+  "proposer": "Lamb-Stephen"
+}

@@ -12,184 +12,105 @@ noncomputable section
 lemma invariants_of_homotopy {X : Type} [TopologicalSpace X] {f g : C(X, X)}
     (H : f.Homotopy g) : SameInvariants f g := by
   have H' : TopCat.Homotopy (TopCat.ofHom f) (TopCat.ofHom g) := H
-  refine ⟨?_, ?_, ?_⟩
-  · intro x
-    refine ⟨⟨⟨fun t => H (t, x), H.continuous.comp
-      (continuous_id.prodMk continuous_const)⟩, H.apply_zero x, H.apply_one x⟩, ?_⟩
-    intro n q
-    let Q : C((Fin n → I), X) := q.val
-    refine ⟨⟨fun z => H (z.1, Q z.2), H.continuous.comp
-      (continuous_fst.prodMk (Q.continuous.comp continuous_snd))⟩,
-      fun y => H.apply_zero _, fun y => H.apply_one _, ?_⟩
-    intro t y hy
-    change H (t, Q y) = H (t, x)
-    rw [q.property y hy]
-  · intro R n
-    exact H'.congr_homologyMap_singularChainComplexFunctor R n
-  · intro R n
-    exact (((preadditiveYoneda (C := AddCommGrpCat)).obj R).mapHomotopy
-      (H'.singularChainComplexFunctorObjMap (AddCommGrpCat.of ℤ)).op).homologyMap_eq n
+  refine ⟨fun x => ⟨H.evalAt x, fun n q => ?_⟩,
+    fun R n => H'.congr_homologyMap_singularChainComplexFunctor R n,
+    fun R n => (((preadditiveYoneda (C := AddCommGrpCat)).obj R).mapHomotopy
+      (H'.singularChainComplexFunctorObjMap (AddCommGrpCat.of ℤ)).op).homologyMap_eq n⟩
+  refine ⟨H.toContinuousMap.comp ((ContinuousMap.id I).prodMap q.val),
+    fun _ => H.apply_zero _, fun _ => H.apply_one _, fun t y hy => ?_⟩
+  change H (t, q.val y) = H (t, x)
+  rw [q.property y hy]
 
-abbrev Lattice := AddSubgroup.zmultiples (2 * Real.pi)
-abbrev Deck := Multiplicative (Lattice × Lattice)
+abbrev Deck := Multiplicative ℤ × Multiplicative ℤ
 abbrev Plane := ℝ × ℝ
 
-instance planeAddAction : AddAction (Lattice × Lattice) Plane where
-  vadd g x := (g.1 +ᵥ x.1, g.2 +ᵥ x.2)
-  zero_vadd x := Prod.ext (zero_vadd Lattice x.1) (zero_vadd Lattice x.2)
-  add_vadd g h x := Prod.ext (add_vadd g.1 h.1 x.1) (add_vadd g.2 h.2 x.2)
+instance : MulAction Deck Plane where
+  smul g x := (g.1.toAdd * (2 * Real.pi) + x.1, g.2.toAdd * (2 * Real.pi) + x.2)
+  one_smul x := Prod.ext (by change ((0 : ℤ) : ℝ) * _ + x.1 = x.1; simp)
+    (by change ((0 : ℤ) : ℝ) * _ + x.2 = x.2; simp)
+  mul_smul g h x := Prod.ext
+    (by change ((g.1.toAdd + h.1.toAdd : ℤ) : ℝ) * (2 * Real.pi) + x.1 =
+          g.1.toAdd * (2 * Real.pi) + (h.1.toAdd * (2 * Real.pi) + x.1)
+        push_cast; ring)
+    (by change ((g.2.toAdd + h.2.toAdd : ℤ) : ℝ) * (2 * Real.pi) + x.2 =
+          g.2.toAdd * (2 * Real.pi) + (h.2.toAdd * (2 * Real.pi) + x.2)
+        push_cast; ring)
 
 def covering : Plane → Circle × Circle := Prod.map Circle.exp Circle.exp
 
 lemma covering_isQuotient : IsQuotientCoveringMap covering Deck := by
-  apply IsAddQuotientCoveringMap.toMultiplicative
-  let h := Circle.isAddQuotientCoveringMap_exp
-  refine ⟨(h.isOpenQuotientMap.prodMap h.isOpenQuotientMap).isQuotientMap, ⟨?_⟩, ?_, ?_⟩
-  · intro g
-    change Continuous (fun x : Plane => ((g.1 : ℝ) + x.1, (g.2 : ℝ) + x.2))
+  have h := Circle.isAddQuotientCoveringMap_exp
+  refine ⟨(h.isOpenQuotientMap.prodMap h.isOpenQuotientMap).isQuotientMap,
+    ⟨fun g => ?_⟩, fun {x y} => ?_, fun x => ?_⟩
+  · change Continuous fun x : Plane => (_ + x.1, _ + x.2)
     fun_prop
-  · intro x y
-    change (Circle.exp x.1, Circle.exp x.2) = (Circle.exp y.1, Circle.exp y.2) ↔ _
+  · simp only [covering, Prod.map, Prod.ext_iff, Circle.exp_eq_exp]
     constructor
-    · intro he
-      obtain ⟨k, hk⟩ := h.apply_eq_iff_mem_orbit.mp (congrArg Prod.fst he)
-      obtain ⟨l, hl⟩ := h.apply_eq_iff_mem_orbit.mp (congrArg Prod.snd he)
-      exact ⟨(k, l), Prod.ext hk hl⟩
-    · rintro ⟨⟨k, l⟩, rfl⟩
-      exact Prod.ext (h.map_vadd k) (h.map_vadd l)
-  · intro x
-    obtain ⟨A, hA, hdA⟩ := h.disjoint x.1
+    · rintro ⟨⟨k, hk⟩, l, hl⟩
+      exact ⟨(.ofAdd k, .ofAdd l), Prod.ext ((add_comm _ _).trans hk.symm)
+        ((add_comm _ _).trans hl.symm)⟩
+    · rintro ⟨g, rfl⟩
+      exact ⟨⟨g.1.toAdd, add_comm _ _⟩, g.2.toAdd, add_comm _ _⟩
+  · obtain ⟨A, hA, hdA⟩ := h.disjoint x.1
     obtain ⟨B, hB, hdB⟩ := h.disjoint x.2
-    refine ⟨A ×ˢ B, prod_mem_nhds hA hB, fun g hg => ?_⟩
-    obtain ⟨_, ⟨y, hy, rfl⟩, hz⟩ := hg
-    exact Prod.ext (hdA g.1 ⟨_, ⟨y.1, hy.1, rfl⟩, hz.1⟩)
-      (hdB g.2 ⟨_, ⟨y.2, hy.2, rfl⟩, hz.2⟩)
-
-def latticeLift (n : ℤ) : Lattice :=
-  ⟨(n : ℝ) * (2 * Real.pi), AddSubgroup.intCast_mul_mem_zmultiples _ _⟩
-
-def intToLattice : ℤ →+ Lattice where
-  toFun := latticeLift
-  map_zero' := by ext; simp [latticeLift]
-  map_add' n m := by ext; simp [latticeLift, add_mul]
-
-def latticeIndex : Lattice ≃+ ℤ :=
-  (AddEquiv.ofBijective intToLattice (by
-    constructor
-    · intro a b h
-      have he := congrArg Subtype.val h
-      change (a : ℝ) * (2 * Real.pi) = (b : ℝ) * (2 * Real.pi) at he
-      exact_mod_cast (mul_right_cancel₀ (by positivity : (2 * Real.pi) ≠ 0) he)
-    · rintro ⟨a, ha⟩
-      obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.mp ha
-      exact ⟨k, Subtype.ext (by simpa [intToLattice, latticeLift, zsmul_eq_mul] using hk)⟩)).symm
-
-lemma latticeIndex_lift (n : ℤ) : latticeIndex (latticeLift n) = n :=
-  latticeIndex.apply_symm_apply n
+    refine ⟨A ×ˢ B, prod_mem_nhds hA hB, fun g ⟨_, ⟨y, hy, rfl⟩, hz⟩ => ?_⟩
+    have a := hdA ⟨_, AddSubgroup.intCast_mul_mem_zmultiples _ g.1.toAdd⟩
+      ⟨_, ⟨y.1, hy.1, rfl⟩, hz.1⟩
+    have b := hdB ⟨_, AddSubgroup.intCast_mul_mem_zmultiples _ g.2.toAdd⟩
+      ⟨_, ⟨y.2, hy.2, rfl⟩, hz.2⟩
+    simp [Real.pi_ne_zero] at a b
+    exact Prod.ext a b
 
 abbrev circleModel := 𝓡 1
 
-def reflect : Equiv.Perm Circle :=
-  ⟨Inv.inv, Inv.inv, inv_inv, inv_inv⟩
+def reflect : Equiv.Perm Circle := Equiv.inv Circle
 
-def halfTurn : Equiv.Perm Circle := Equiv.mulLeft (Circle.exp Real.pi)
-
-lemma halfTurn_inverse_scalar : (Circle.exp Real.pi)⁻¹ = Circle.exp Real.pi := by
-  rw [← Circle.exp_neg]
-  exact Circle.exp_eq_exp.mpr ⟨-1, by push_cast; ring⟩
+def halfTurn : Equiv.Perm Circle := MulAction.toPerm (Circle.exp Real.pi)
 
 lemma reflect_commutes : Commute reflect halfTurn := by
-  change reflect * halfTurn = halfTurn * reflect
-  apply Equiv.ext
-  intro z
+  refine Equiv.ext fun z => ?_
   change (Circle.exp Real.pi * z)⁻¹ = Circle.exp Real.pi * z⁻¹
-  rw [mul_inv_rev, halfTurn_inverse_scalar, mul_comm]
+  have : (Circle.exp Real.pi)⁻¹ = Circle.exp Real.pi := by
+    rw [← Circle.exp_neg]
+    exact Circle.exp_eq_exp.mpr ⟨-1, by push_cast; ring⟩
+  rw [mul_inv, this]
 
-def actionA : Deck →* Equiv.Perm Circle where
-  toFun g := reflect ^ latticeIndex g.toAdd.1
-  map_one' := by change reflect ^ latticeIndex 0 = 1; simp
-  map_mul' g h := by
-    change reflect ^ latticeIndex (g.toAdd.1 + h.toAdd.1) = _
-    rw [map_add, zpow_add]
+def actionA : Deck →* Equiv.Perm Circle := (zpowersHom _ reflect).comp (MonoidHom.fst _ _)
 
-def actionB : Deck →* Equiv.Perm Circle where
-  toFun g := reflect ^ latticeIndex g.toAdd.1 * halfTurn ^ latticeIndex g.toAdd.2
-  map_one' := by change reflect ^ latticeIndex 0 * halfTurn ^ latticeIndex 0 = 1; simp
-  map_mul' g h := by
-    change reflect ^ latticeIndex (g.toAdd.1 + h.toAdd.1) *
-      halfTurn ^ latticeIndex (g.toAdd.2 + h.toAdd.2) =
-      (reflect ^ latticeIndex g.toAdd.1 * halfTurn ^ latticeIndex g.toAdd.2) *
-      (reflect ^ latticeIndex h.toAdd.1 * halfTurn ^ latticeIndex h.toAdd.2)
-    simp only [map_add, zpow_add]
-    exact (reflect_commutes.zpow_zpow _ _).mul_mul_mul_comm _ _
+def actionB : Deck →* Equiv.Perm Circle :=
+  (zpowersHom _ reflect).noncommCoprod (zpowersHom _ halfTurn)
+    fun _ _ => reflect_commutes.zpow_zpow _ _
 
-lemma smooth_perm_mul {f g : Equiv.Perm Circle}
-    (hf : ContMDiff circleModel circleModel ∞ (f : Circle → Circle))
-    (hg : ContMDiff circleModel circleModel ∞ (g : Circle → Circle)) :
-    ContMDiff circleModel circleModel ∞ ((f * g : Equiv.Perm Circle) : Circle → Circle) :=
-  hf.comp hg
+def diffeos : Subgroup (Equiv.Perm Circle) where
+  carrier := {f | ContMDiff circleModel circleModel ∞ f ∧ ContMDiff circleModel circleModel ∞ f.symm}
+  mul_mem' a b := ⟨a.1.comp b.1, b.2.comp a.2⟩
+  one_mem' := ⟨contMDiff_id, contMDiff_id⟩
+  inv_mem' a := a.symm
 
-lemma smooth_perm_pow {f : Equiv.Perm Circle}
-    (hf : ContMDiff circleModel circleModel ∞ (f : Circle → Circle)) (n : ℕ) :
-    ContMDiff circleModel circleModel ∞ ((f ^ n : Equiv.Perm Circle) : Circle → Circle) := by
-  induction n with
-  | zero =>
-    rw [pow_zero]
-    exact (contMDiff_id : ContMDiff circleModel circleModel ∞ (id : Circle → Circle))
-  | succ n ih => rw [pow_succ]; exact smooth_perm_mul ih hf
+lemma reflect_mem : reflect ∈ diffeos :=
+  ⟨contMDiff_inv circleModel ∞, contMDiff_inv circleModel ∞⟩
 
-lemma smooth_perm_zpow {f : Equiv.Perm Circle}
-    (hf : ContMDiff circleModel circleModel ∞ (f : Circle → Circle))
-    (hi : ContMDiff circleModel circleModel ∞ ((f⁻¹ : Equiv.Perm Circle) : Circle → Circle))
-    (n : ℤ) : ContMDiff circleModel circleModel ∞ ((f ^ n : Equiv.Perm Circle) : Circle → Circle) := by
-  cases n with
-  | ofNat n => simpa only [Int.ofNat_eq_natCast, zpow_natCast] using smooth_perm_pow hf n
-  | negSucc n => simpa only [zpow_negSucc, inv_pow] using smooth_perm_pow hi (n + 1)
-
-lemma reflect_smooth (n : ℤ) :
-    ContMDiff circleModel circleModel ∞ ((reflect ^ n : Equiv.Perm Circle) : Circle → Circle) :=
-  smooth_perm_zpow (f := reflect) (contMDiff_inv circleModel ∞)
-    (contMDiff_inv circleModel ∞) n
-
-lemma halfTurn_pow (n : ℤ) (x : Circle) :
-    (halfTurn ^ n : Equiv.Perm Circle) x = Circle.exp ((n : ℝ) * Real.pi) * x := by
-  rw [Circle.exp_intCast_mul]
-  let rep : Circle →* Equiv.Perm Circle :=
-    ⟨⟨Equiv.mulLeft, Equiv.ext (fun z => one_mul z)⟩,
-      fun a b => Equiv.ext (fun z => mul_assoc a b z)⟩
-  exact congrArg (fun e : Equiv.Perm Circle => e x) (map_zpow rep (Circle.exp Real.pi) n).symm
+lemma halfTurn_mem : halfTurn ∈ diffeos :=
+  ⟨contMDiff_mul_left, contMDiff_mul_left⟩
 
 lemma actionA_smooth : Smooth circleModel actionA :=
-  fun g => reflect_smooth (latticeIndex g.toAdd.1)
+  fun _ => (zpow_mem reflect_mem _).1
 
-lemma actionB_smooth : Smooth circleModel actionB := by
-  intro g
-  refine smooth_perm_mul (reflect_smooth _) ?_
-  convert (contMDiff_const.mul contMDiff_id :
-    ContMDiff circleModel circleModel ∞ (fun x : Circle =>
-      Circle.exp ((latticeIndex g.toAdd.2 : ℤ) * Real.pi) * x)) using 1
-  exact funext (halfTurn_pow _)
+lemma actionB_smooth : Smooth circleModel actionB :=
+  fun _ => (mul_mem (zpow_mem reflect_mem _) (zpow_mem halfTurn_mem _)).1
 
 lemma actions_same : SameActionInvariants actionA actionB actionA_smooth actionB_smooth := by
   intro g
   apply invariants_of_homotopy
-  let a : ℝ := (latticeIndex g.toAdd.2 : ℤ) * Real.pi
+  let a : ℝ := (g.2.toAdd : ℤ) * Real.pi
   let r : C(Circle, Circle) := ⟨actionA g, (actionA_smooth g).continuous⟩
-  refine ⟨⟨fun z => r (Circle.exp ((z.1 : ℝ) * a) * z.2), ?_⟩, ?_, ?_⟩
-  · exact r.continuous.comp (continuous_mul.comp
-      ((Circle.exp.continuous.comp (continuous_subtype_val.comp continuous_fst |>.mul
-        continuous_const)).prodMk continuous_snd))
-  · intro x
-    change r (Circle.exp ((0 : ℝ) * a) * x) = _
-    simp [r]
-  · intro x
-    change r (Circle.exp ((1 : ℝ) * a) * x) = actionB g x
-    rw [one_mul]
-    change (reflect ^ latticeIndex g.toAdd.1 : Equiv.Perm Circle)
-      (Circle.exp a * x) =
-      (reflect ^ latticeIndex g.toAdd.1 : Equiv.Perm Circle)
-        ((halfTurn ^ latticeIndex g.toAdd.2 : Equiv.Perm Circle) x)
-    rw [halfTurn_pow]
+  refine ⟨⟨fun z => r (Circle.exp (z.1 * a) * z.2), by fun_prop⟩, fun x => ?_, fun x => ?_⟩
+  · change r (Circle.exp (0 * a) * x) = r x
+    simp
+  · change r (Circle.exp (1 * a) * x) = r ((halfTurn ^ g.2.toAdd) x)
+    rw [one_mul, Circle.exp_intCast_mul]
+    exact congrArg (fun e : Equiv.Perm Circle => r (e x))
+      (map_zpow (MulAction.toPermHom Circle Circle) _ _)
 
 lemma no_equivariant_section (f : C(Plane, Circle))
     (hx : ∀ y : ℝ, f (2 * Real.pi, y) = (f (0, y))⁻¹)
@@ -201,54 +122,46 @@ lemma no_equivariant_section (f : C(Plane, Circle))
   let A (y : ℝ) := l (2 * Real.pi, y) + l (0, y)
   let B (x : ℝ) := l (x, 2 * Real.pi) - l (x, 0)
   have ha (y : ℝ) : Circle.exp (A y) = 1 := by
-    dsimp only [A]
-    rw [Circle.exp_add, hl', hl', hx, inv_mul_cancel]
+    simp only [A, Circle.exp_add, hl', hx, inv_mul_cancel]
   have hb (x : ℝ) : Circle.exp (B x) = Circle.exp Real.pi := by
-    dsimp only [B]
-    rw [sub_eq_add_neg, Circle.exp_add, Circle.exp_neg, hl', hl', hy, mul_inv_cancel_right]
-  have hA := Circle.isCoveringMap_exp.const_of_comp (g := A)
-    ((l.continuous.comp (continuous_const.prodMk continuous_id)).add
-      (l.continuous.comp (continuous_const.prodMk continuous_id)))
+    simp only [B, Circle.exp_sub, hl', hy, mul_div_cancel_right]
+  have hA := Circle.isCoveringMap_exp.const_of_comp (g := A) (by fun_prop)
     (fun y z => (ha y).trans (ha z).symm) 0 (2 * Real.pi)
-  have hB := Circle.isCoveringMap_exp.const_of_comp (g := B)
-    ((l.continuous.comp (continuous_id.prodMk continuous_const)).sub
-      (l.continuous.comp (continuous_id.prodMk continuous_const)))
+  have hB := Circle.isCoveringMap_exp.const_of_comp (g := B) (by fun_prop)
     (fun y z => (hb y).trans (hb z).symm) 0 (2 * Real.pi)
   have hBzero : B 0 = 0 := by dsimp only [A, B] at hA hB ⊢; linarith
-  exact Circle.exp_pi_ne_one (by simpa [hBzero, Circle.exp_zero] using (hb 0).symm)
+  exact Circle.exp_pi_ne_one (by simpa [hBzero] using (hb 0).symm)
 
-def deckX : Deck := Multiplicative.ofAdd (latticeLift 1, 0)
-def deckY : Deck := Multiplicative.ofAdd (0, latticeLift 1)
+def deckX : Deck := (.ofAdd 1, 1)
+def deckY : Deck := (1, .ofAdd 1)
 
 lemma no_equivalence : ¬ Equivalent (U := Plane) actionA actionB := by
   rintro ⟨F, _, hF, _⟩
-  let f : C(Plane, Circle) := ⟨fun z => F (z, 1),
-    F.continuous.comp (continuous_id.prodMk continuous_const)⟩
+  let f : C(Plane, Circle) := ⟨fun z => F (z, 1), by fun_prop⟩
   have eqv (g : Deck) (z : Plane) : f (g • z) = actionB g (f z) := by
     have h : actionA g 1 = 1 := Equiv.Perm.zpow_apply_eq_self_of_apply_eq_self
       (f := reflect) (inv_one (G := Circle)) _
     change F (g • z, 1) = actionB g (F (z, 1))
-    have he := hF g z 1
-    rwa [h] at he
-  have hx (y : ℝ) : f (2 * Real.pi, y) = (f (0, y))⁻¹ := by
+    rw [← hF g z 1, h]
+  apply no_equivariant_section f
+  · intro y
     have ha : deckX • ((0 : ℝ), y) = (2 * Real.pi, y) := by
-      change ((1 : ℤ) * (2 * Real.pi) + (0 : ℝ), (0 : ℝ) + y) = _
+      change ((1 : ℤ) * (2 * Real.pi) + (0 : ℝ), (0 : ℤ) * (2 * Real.pi) + y) = _
       simp
     have hb : actionB deckX = reflect := by
-      change reflect ^ latticeIndex (latticeLift 1) * halfTurn ^ latticeIndex 0 = reflect
-      simp [latticeIndex_lift]
-    change f (2 * Real.pi, y) = reflect (f (0, y))
-    simpa only [ha, hb] using eqv deckX (0, y)
-  have hy (x : ℝ) : f (x, 2 * Real.pi) = Circle.exp Real.pi * f (x, 0) := by
+      change reflect ^ (1 : ℤ) * halfTurn ^ (0 : ℤ) = _
+      simp
+    rw [← ha, eqv, hb]
+    rfl
+  · intro x
     have ha : deckY • (x, (0 : ℝ)) = (x, 2 * Real.pi) := by
-      change ((0 : ℝ) + x, (1 : ℤ) * (2 * Real.pi) + (0 : ℝ)) = _
+      change ((0 : ℤ) * (2 * Real.pi) + x, (1 : ℤ) * (2 * Real.pi) + (0 : ℝ)) = _
       simp
     have hb : actionB deckY = halfTurn := by
-      change reflect ^ latticeIndex 0 * halfTurn ^ latticeIndex (latticeLift 1) = halfTurn
-      simp [latticeIndex_lift]
-    change f (x, 2 * Real.pi) = halfTurn (f (x, 0))
-    simpa only [ha, hb] using eqv deckY (x, 0)
-  exact no_equivariant_section f hx hy
+      change reflect ^ (0 : ℤ) * halfTurn ^ (1 : ℤ) = _
+      simp
+    rw [← ha, eqv, hb]
+    rfl
 
 end
 end OMA.P_mo_287708

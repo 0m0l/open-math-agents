@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_302955
 
+-- Source: https://mathoverflow.net/questions/302955 (see also Iosif Pinelis's answer).
+-- Shorter version of the finite-grid proof by @CydeWeys in #170262.
+
 open MeasureTheory ProbabilityTheory Filter Topology OMA.S_mo_302955
 
 /-- Number of entries of `x` that are at most `t`. -/
@@ -38,46 +41,31 @@ private theorem det {n M : ℕ} (hn : 0 < n) (hM : 0 < M) (x : Fin n → ℝ)
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hM' : (0 : ℝ) < M := by exact_mod_cast hM
   set k := ⌈s * M⌉₊
-  have hk1 : k ≤ M := Nat.ceil_le.2 (by nlinarith [hs.2])
-  have hk2 : s * M ≤ k := Nat.le_ceil _
-  have hk3 : (k : ℝ) < s * M + 1 := Nat.ceil_lt_add_one (by nlinarith [hs.1])
+  have hk : k ≤ M := Nat.ceil_le.2 (by nlinarith [hs.2])
+  have hsk : s * M ≤ k := Nat.le_ceil _
   rw [abs_le]
   constructor
-  · have h1 := (orderStat_le x i _).1 (show s ≤ k / M by rw [le_div_iff₀ hM']; exact hk2)
-    have h2 := (abs_lt.1 (h k hk1)).2
-    have h1' : ((i.val + 1 : ℕ) : ℝ) ≤ cnt x (k / M) := by exact_mod_cast h1
-    push_cast at h1'
-    have ha : (k : ℝ) / M < s + 1 / M := by
-      rw [div_lt_iff₀ hM', add_mul, one_div_mul_cancel hM'.ne']; linarith
-    have : ((i : ℝ) + 1) / n ≤ s + 2 / M := by
-      rw [div_le_iff₀ hn', div_eq_mul_one_div (n : ℝ)] at *
-      rw [div_eq_mul_one_div 2]
-      nlinarith
-    linarith
-  · rcases Nat.eq_zero_or_eq_succ_pred k with h0 | h0
-    · have : s ≤ 0 := by
-        have := hk2; rw [h0] at this; push_cast at this; nlinarith
-      have : (0 : ℝ) ≤ ((i : ℝ) + 1) / n := by positivity
-      have : (0 : ℝ) < 2 / M := by positivity
-      linarith
+  · have hi : (i.val : ℝ) + 1 ≤ cnt x (k / M) := by
+      exact_mod_cast (orderStat_le x i _).mp ((le_div_iff₀ hM').2 hsk)
+    have hu := (abs_lt.mp (h k hk)).2
+    have hk' : (k : ℝ) < s * M + 1 := Nat.ceil_lt_add_one (by nlinarith [hs.1])
+    field_simp at hu ⊢
+    nlinarith [mul_le_mul_of_nonneg_right hi hM'.le, mul_lt_mul_of_pos_left hk' hn']
+  · rcases Nat.eq_zero_or_eq_succ_pred k with hzero | hsucc
+    · rw [hzero] at hsk
+      simp only [Nat.cast_zero] at hsk
+      have : s ≤ 0 := nonpos_of_mul_nonpos_left hsk hM'
+      exact (sub_le_self _ (by positivity)).trans (this.trans (by positivity))
     set m := k.pred
-    have hlt : (m : ℝ) / M < s := by
-      rw [div_lt_iff₀ hM']; exact Nat.lt_ceil.1 (by omega)
-    have h1 : ¬ (i.val + 1 ≤ cnt x (m / M)) := fun h' =>
-      absurd ((orderStat_le x i _).2 h') (not_le.2 hlt)
-    have h1' : (cnt x (m / M) : ℝ) ≤ i := by exact_mod_cast (by omega : cnt x (m / M) ≤ i.val)
-    have h2 := (abs_lt.1 (h m (by omega))).1
-    have hb : s ≤ m / M + 1 / M := by
-      rw [← add_div, le_div_iff₀ hM']
-      have : (k : ℝ) = m + 1 := by exact_mod_cast h0
-      linarith
-    have : s ≤ ((i : ℝ) + 1) / n + 2 / M := by
-      have : s * n ≤ (i + 1) + 2 * (n * (1 / M)) := by
-        rw [div_eq_mul_one_div (n : ℝ)] at h2
-        nlinarith
-      rw [div_eq_mul_one_div 2, div_add' _ _ _ hn'.ne', le_div_iff₀ hn']
-      nlinarith
-    linarith
+    rw [hsucc] at hsk
+    have hm : (m : ℝ) / M < s := (div_lt_iff₀ hM').2 (Nat.lt_ceil.mp (by omega))
+    have hi : (cnt x (m / M) : ℝ) ≤ i := by
+      exact_mod_cast Nat.le_of_lt_succ (lt_of_not_ge fun h' =>
+        hm.not_ge ((orderStat_le x i _).mpr h'))
+    have hl := (abs_lt.mp (h m (by omega))).1
+    push_cast at hsk
+    field_simp at hl ⊢
+    nlinarith [mul_le_mul_of_nonneg_right hi hM'.le, mul_le_mul_of_nonneg_left hsk hn'.le]
 
 private theorem core {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {n M : ℕ} (hn : 0 < n) (hM : 0 < M) {X : Fin n → Ω → ℝ} (hm : ∀ j, Measurable (X j))
@@ -207,9 +195,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_302955.main := by
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
     (by simpa using ENNReal.tendsto_ofReal hT) (Eventually.of_forall fun _ => zero_le) ?_
   filter_upwards [hT.eventually (gt_mem_nhds (half_pos hε))] with n hn
-  have hu' : ∀ j : Fin (n + 1), μ.map (X n j) = volume.restrict (Set.Icc (0 : ℝ) 1) :=
-    fun j => by simpa only [uniform01] using hu n j
-  obtain ⟨B, hPB, hB⟩ := core (Nat.succ_pos n) hM0 (hm n) (hind n) hu'
+  obtain ⟨B, hPB, hB⟩ := core (Nat.succ_pos n) hM0 (hm n) (hind n) (hu n)
   have hPB' : μ B ≤ ENNReal.ofReal (((M : ℝ) + 1) * M ^ 2 / (n + 1 : ℕ)) := hPB
   push_cast at hPB'
   have hPr : μ.real B ≤ ((M : ℝ) + 1) * M ^ 2 / ((n : ℝ) + 1) :=
@@ -217,16 +203,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_302955.main := by
   refine (measure_mono_ae ?_).trans hPB'
   filter_upwards [hB] with ω h hε'
   by_contra hω
-  have hdev_nn : 0 ≤ deviation μ (X n) ω := by
-    dsimp [deviation]
-    have h0 : 0 ≤ |orderStat (fun j => X n j ω) 0 -
-        ∫ y, orderStat (fun j => X n j y) 0 ∂μ| := abs_nonneg _
-    exact h0.trans (le_ciSup (Finite.bddAbove_range fun i : Fin (n + 1) =>
-      |orderStat (fun j => X n j ω) i - ∫ y, orderStat (fun j => X n j y) i ∂μ|) 0)
+  have hdev_nn : 0 ≤ deviation μ (X n) ω := Real.iSup_nonneg fun _ => abs_nonneg _
   change ε ≤ dist (deviation μ (X n) ω) 0 at hε'
-  have hdist : dist (deviation μ (X n) ω) 0 = deviation μ (X n) ω := by
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg hdev_nn]
-  rw [hdist] at hε'
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg hdev_nn] at hε'
   have hsup : deviation μ (X n) ω ≤ 4 / M + μ.real B := ciSup_le fun i => h hω i
   dsimp at hn
   push_cast at hn

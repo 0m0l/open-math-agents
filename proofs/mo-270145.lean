@@ -3,11 +3,10 @@ import OMAStatements.S_mo_270145
 open CategoryTheory CategoryTheory.Limits
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_270145.main) := by
-  rintro ⟨C, _, _, ⟨X, hX⟩, hSub⟩
-  have hid : (𝟙 (𝟭 C) : 𝟭 C ⟶ 𝟭 C) = (0 : 𝟭 C ⟶ 𝟭 C) := Subsingleton.elim _ _
-  have hXid : (𝟙 X : X ⟶ X) = 0 := by
-    have h := congrArg (fun η : 𝟭 C ⟶ 𝟭 C => η.app X) hid
-    simpa using h
+  rintro ⟨C, hC, hA, ⟨X, hX⟩, h⟩
+  letI : Category.{0} C := hC
+  letI : Preadditive C := hA
   apply hX
-  rw [IsZero.iff_id_eq_zero]
-  exact hXid
+  apply (IsZero.iff_id_eq_zero X).2
+  have he : 𝟙 (𝟭 C) = (0 : 𝟭 C ⟶ 𝟭 C) := h.elim _ _
+  exact NatTrans.congr_app he X
