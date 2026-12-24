@@ -1,271 +1,191 @@
 import OMAStatements.S_mo_501818
-import Mathlib
+import Mathlib.Algebra.Module.Equiv.Basic
+import Mathlib.Algebra.Module.BigOperators
 
-namespace OMA.W2652
-open OMA.S_mo_501818
+open OMA.S_mo_501818 Matrix Finset MulOpposite
 
-theorem twist_iff {A : Type*} [Ring A] (σ τ : A ≃+* A) :
-    twistedBimoduleIso σ τ ↔ isInnerAut (σ.symm.trans τ) := by
+namespace OMA.P_mo_501818
+
+theorem twisted {A : Type*} [Ring A] (α β : A ≃+* A) :
+    twistedBimoduleIso α β ↔ isInnerAut (α.symm.trans β) := by
   constructor
-  · rintro ⟨f, hleft, hright⟩
-    have hval : ∀ x : A, f x = x * f 1 := by
-      intro x
-      simpa using hleft x 1
-    have hvu : f.symm 1 * f 1 = 1 := by
-      rw [← hval (f.symm 1), f.apply_symm_apply]
-    have huv : f 1 * f.symm 1 = 1 := by
-      apply f.injective
-      rw [hleft (f 1) (f.symm 1), f.apply_symm_apply, mul_one]
-    refine ⟨⟨f 1, f.symm 1, huv, hvu⟩, ?_⟩
-    intro a
-    have h1 := hright 1 (σ.symm a)
-    rw [one_mul, hval (σ (σ.symm a)), σ.apply_symm_apply] at h1
-    change τ (σ.symm a) = f.symm 1 * a * f 1
-    rw [mul_assoc, h1, ← mul_assoc, hvu, one_mul]
+  · rintro ⟨f, hl, hr⟩
+    have hf (a : A) : f a = a * f 1 := by simpa using hl a 1
+    obtain ⟨b, hb⟩ := f.surjective 1
+    have hbu : b * f 1 = 1 := (hf b).symm.trans hb
+    have hub : f 1 * b = 1 := f.injective (by rw [hf, mul_assoc, hbu, mul_one])
+    refine ⟨⟨f 1, b, hub, hbu⟩, fun a => ?_⟩
+    have h := hr 1 (α.symm a)
+    rw [one_mul, RingEquiv.apply_symm_apply, hf a] at h
+    change β (α.symm a) = b * a * f 1
+    calc
+      β (α.symm a) = b * (f 1 * β (α.symm a)) := by rw [← mul_assoc, hbu, one_mul]
+      _ = b * a * f 1 := by rw [← h, mul_assoc]
   · rintro ⟨u, hu⟩
-    let f : A ≃+ A :=
-      { toFun := fun x => x * (u : A)
-        invFun := fun x => x * ((u⁻¹ : Aˣ) : A)
-        left_inv := fun x => by simp [mul_assoc]
-        right_inv := fun x => by simp [mul_assoc]
-        map_add' := fun x y => add_mul x y (u : A) }
-    refine ⟨f, ?_, ?_⟩
+    refine ⟨(u.mulRightLinearEquiv ℕ).toAddEquiv, ?_, ?_⟩
     · intro a x
-      change (a * x) * (u : A) = a * (x * (u : A))
-      rw [mul_assoc]
-    · intro x a
-      change (x * σ a) * (u : A) = (x * (u : A)) * τ a
-      have h := hu (σ a)
-      change τ (σ.symm (σ a)) = _ at h
-      rw [σ.symm_apply_apply] at h
-      rw [h]
-      simp [mul_assoc]
+      change a * x * (u : A) = a * (x * (u : A))
+      exact mul_assoc ..
+    · intro x b
+      have h := hu (α b)
+      simp only [RingEquiv.trans_apply, RingEquiv.symm_apply_apply] at h
+      change x * α b * (u : A) = x * (u : A) * β b
+      simp [h, mul_assoc]
 
-theorem partA {A : Type*} [Ring A] :
-      (∀ α β : A ≃+* A,
-        twistedBimoduleIso α β ↔ isInnerAut (α.symm.trans β)) ∧
-      (∀ α : A ≃+* A,
-        twistedBimoduleIso (RingEquiv.refl A) α ↔ isInnerAut α) ∧
-      (isInnerAut (RingEquiv.refl A) ∧
-       (∀ α β : A ≃+* A, isInnerAut α → isInnerAut β → isInnerAut (α.trans β)) ∧
-       (∀ α : A ≃+* A, isInnerAut α → isInnerAut α.symm) ∧
-       (∀ α γ : A ≃+* A, isInnerAut γ → isInnerAut ((α.symm.trans γ).trans α))) ∧
-      (∀ (α : A ≃+* A) (z : A),
-        (∀ a : A, z * a = a * z) → ∀ a : A, α z * a = a * α z) ∧
-      (∀ (γ : A ≃+* A), isInnerAut γ →
-        ∀ z : A, (∀ a : A, z * a = a * z) → γ z = z) := by
-  refine ⟨twist_iff, fun α => ?_, ⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
-  · rw [twist_iff]
-    exact Iff.rfl
-  · exact ⟨1, fun a => by simp⟩
-  · rintro α β ⟨u, hu⟩ ⟨v, hv⟩
-    refine ⟨u * v, fun a => ?_⟩
-    change β (α a) = _
-    rw [hv, hu]
-    simp [mul_assoc]
-  · rintro α ⟨u, hu⟩
-    refine ⟨u⁻¹, fun a => ?_⟩
-    apply α.injective
-    rw [α.apply_symm_apply, hu]
-    simp [mul_assoc]
-  · rintro α γ ⟨u, hu⟩
-    refine ⟨Units.map α.toMonoidHom u, fun a => ?_⟩
-    change α (γ (α.symm a)) = _
-    rw [hu]
-    have e1 : ((Units.map α.toMonoidHom u : Aˣ) : A) = α u := rfl
-    have e2 : (((Units.map α.toMonoidHom u)⁻¹ : Aˣ) : A) = α ((u⁻¹ : Aˣ) : A) := by
-      rw [← map_inv]; rfl
-    rw [e1, e2]
-    simp
-  · intro α z hz a
-    have := congrArg α (hz (α.symm a))
-    simpa using this
-  · rintro γ ⟨u, hu⟩ z hz
-    rw [hu, mul_assoc, hz, ← mul_assoc]
-    simp
-
-theorem partB {R : Type*} [CommRing R] (n : ℕ) (hn : 1 ≤ n)
-      (A : Matrix (Fin n) (Fin n) R) :
-        (∀ B : Matrix (Fin n) (Fin n) R, A * B = B * A) ↔
-          ∃! c : R, A = c • (1 : Matrix (Fin n) (Fin n) R) := by
+theorem matrix_center {R : Type*} [CommRing R] (n : ℕ) (hn : 1 ≤ n)
+    (A : Matrix (Fin n) (Fin n) R) :
+    (∀ B, A * B = B * A) ↔ ∃! c : R, A = c • (1 : Matrix (Fin n) (Fin n) R) := by
   constructor
   · intro h
-    have hm : A ∈ Set.range (Matrix.scalar (Fin n)) :=
-      Matrix.mem_range_scalar_iff_commute_single'.mpr (fun i j => (h _).symm)
-    obtain ⟨c, hc⟩ := hm
-    have hA : A = c • (1 : Matrix (Fin n) (Fin n) R) := by
-      rw [← hc]; ext i j; simp [Matrix.one_apply, Matrix.diagonal_apply]
-    refine ⟨c, hA, fun d hd => ?_⟩
-    have := congrFun (congrFun (hA.symm.trans hd) ⟨0, hn⟩) ⟨0, hn⟩
-    simpa using this.symm
-  · rintro ⟨c, hc, _⟩ B
-    rw [hc]; simp
+    have hm : A ∈ Set.center (Matrix (Fin n) (Fin n) R) :=
+      Semigroup.mem_center_iff.mpr fun B => (h B).symm
+    rw [Matrix.center_eq_range] at hm
+    obtain ⟨c, rfl⟩ := hm
+    refine ⟨c, ?_, fun d hd => ?_⟩
+    · change scalar (Fin n) c = c • (1 : Matrix (Fin n) (Fin n) R)
+      rw [smul_one_eq_diagonal, scalar_apply]
+    · let i : Fin n := ⟨0, by omega⟩
+      have he := congrArg (fun B : Matrix (Fin n) (Fin n) R => B i i) hd
+      simpa [smul_one_eq_diagonal, scalar_apply] using he.symm
+  · rintro ⟨c, rfl, _⟩ B
+    have hm : Matrix.scalar (Fin n) c ∈ Set.center (Matrix (Fin n) (Fin n) R) := by
+      rw [Matrix.center_eq_range]
+      exact ⟨c, rfl⟩
+    rw [smul_one_eq_diagonal, ← scalar_apply]
+    exact (Semigroup.mem_center_iff.mp hm B).symm
 
-end OMA.W2652
-
-namespace OMA.W2652
-open OMA.S_mo_501818
-
-section C
+section
 variable {R M : Type*} [CommRing R] [AddCommGroup M] {n : ℕ}
 
-theorem mulE (a b c d : Fin n) :
-    Matrix.single a b (1 : R) * Matrix.single c d (1 : R)
-      = if b = c then Matrix.single a d (1 : R) else 0 := by
+abbrev Mat (R : Type*) (n : ℕ) := Matrix (Fin n) (Fin n) R
+abbrev E (R : Type*) [One R] [Zero R] {n : ℕ} (i j : Fin n) : Mat R n := single i j 1
+abbrev S (n : ℕ) (r : R) : Mat R n := r • 1
+
+theorem e_mul (i j k l : Fin n) :
+    E R i j * E R k l = if j = k then E R i l else 0 := by
   split_ifs with h
-  · subst h; simp
-  · simp [h]
+  · subst k
+    simp [E]
+  · exact single_mul_single_of_ne (c := (1 : R)) i j k h 1
 
-theorem sumE : ∑ i : Fin n, Matrix.single i i (1 : R) = (1 : Matrix (Fin n) (Fin n) R) := by
-  ext p q
-  rw [Matrix.sum_apply]
-  simp only [Matrix.single_apply, Matrix.one_apply]
-  by_cases h : p = q
-  · subst h; simp
-  · rw [if_neg h]
-    apply Finset.sum_eq_zero
-    intro i _
-    rw [if_neg]
-    rintro ⟨rfl, rfl⟩
-    exact h rfl
+theorem scalar_mul_e (r : R) (i j : Fin n) :
+    S n r * E R i j = single i j r := by
+  simp [S, E, smul_mul_assoc, smul_single]
 
-theorem sumEop : ∑ i : Fin n, MulOpposite.op (Matrix.single i i (1 : R))
-    = MulOpposite.op (1 : Matrix (Fin n) (Fin n) R) := by
-  rw [← sumE]
-  exact (map_sum (MulOpposite.opAddEquiv) _ _).symm
+theorem e_mul_scalar (r : R) (i j : Fin n) :
+    E R i j * S n r = single i j r := by
+  simp [S, E, mul_smul_comm, smul_single]
 
-theorem mul_E (A : Matrix (Fin n) (Fin n) R) (a b : Fin n) :
-    A * Matrix.single a b (1 : R)
-      = ∑ i : Fin n, Matrix.single i b (1 : R) * (A i a • (1 : Matrix (Fin n) (Fin n) R)) := by
-  ext p q
-  by_cases h : b = q <;> by_cases h2 : a = p <;>
-    simp [Matrix.sum_apply, Matrix.single_apply, Matrix.mul_apply, h, h2]
+theorem mul_e (A : Mat R n) (k j : Fin n) :
+    A * E R k j = ∑ i, E R i j * S n (A i k) := by
+  ext a b
+  simp only [e_mul_scalar, Matrix.sum_apply, E]
+  by_cases hb : b = j
+  · subst b
+    rw [mul_single_apply_same, mul_one]
+    simp [Matrix.single]
+  · rw [mul_single_apply_of_ne (c := (1 : R)) k j a b hb A]
+    simp [Matrix.single, Ne.symm hb]
 
-theorem E_mul (A : Matrix (Fin n) (Fin n) R) (a b : Fin n) :
-    Matrix.single a b (1 : R) * A
-      = ∑ j : Fin n, Matrix.single a j (1 : R) * (A b j • (1 : Matrix (Fin n) (Fin n) R)) := by
-  ext p q
-  by_cases h : b = q <;> by_cases h2 : a = p <;>
-    simp [Matrix.sum_apply, Matrix.single_apply, Matrix.mul_apply, h, h2]
+theorem e_mul_mat (A : Mat R n) (i k : Fin n) :
+    E R i k * A = ∑ j, E R i j * S n (A k j) := by
+  ext a b
+  simp only [e_mul_scalar, Matrix.sum_apply, E]
+  by_cases ha : a = i
+  · subst a
+    rw [single_mul_apply_same, one_mul]
+    simp [Matrix.single]
+  · rw [single_mul_apply_of_ne (c := (1 : R)) i k a b ha A]
+    simp [Matrix.single, Ne.symm ha]
 
-variable [Module (Matrix (Fin n) (Fin n) R) M]
-      [Module (Matrix (Fin n) (Fin n) R)ᵐᵒᵖ M]
-      [SMulCommClass (Matrix (Fin n) (Fin n) R) (Matrix (Fin n) (Fin n) R)ᵐᵒᵖ M]
+variable [Module (Mat R n) M] [Module (Mat R n)ᵐᵒᵖ M]
+variable [SMulCommClass (Mat R n) (Mat R n)ᵐᵒᵖ M]
 
-theorem central_of_basis
-    (hsc : ∀ (c : R) (m : M),
-        (c • (1 : Matrix (Fin n) (Fin n) R)) • m =
-          MulOpposite.op (c • (1 : Matrix (Fin n) (Fin n) R)) • m)
-    (m : M)
-    (h : ∀ a b : Fin n, Matrix.single a b (1 : R) • m = MulOpposite.op (Matrix.single a b (1 : R)) • m)
-    (A : Matrix (Fin n) (Fin n) R) : A • m = MulOpposite.op A • m := by
-  induction A using Matrix.induction_on' with
-  | h_zero => simp
-  | h_add p q hp hq => rw [add_smul, MulOpposite.op_add, add_smul, hp, hq]
-  | h_std_basis i j c =>
-    have e1 : Matrix.single i j c
-        = Matrix.single i j (1 : R) * (c • (1 : Matrix (Fin n) (Fin n) R)) := by simp
-    rw [e1, MulOpposite.op_mul, mul_smul, mul_smul, hsc, smul_comm, h]
+theorem extract_central
+    (hc : ∀ (r : R) (m : M), S n r • m = op (S n r) • m)
+    (x : M) (i j : Fin n) (A : Mat R n) :
+    A • moritaExtract (R := R) x i j = op A • moritaExtract (R := R) x i j := by
+  let z := moritaExtract (R := R) x i j
+  change A • z = op A • z
+  have he (a b : Fin n) : E R a b • z = op (E R a b) • z := by
+    dsimp [z, moritaExtract]
+    simp only [smul_sum, ← mul_smul, ← smul_comm (E R _ _), ← op_mul, e_mul]
+    simp [ite_smul, apply_ite, eq_comm (a := b)]
+  have hs (r : R) (a b : Fin n) : single a b r • z = op (single a b r) • z := by
+    rw [← scalar_mul_e r, mul_smul, he, smul_comm (S n r), hc r z, ← mul_smul, ← op_mul]
+  rw [matrix_eq_sum_single A]
+  simp only [sum_smul, op_sum, hs]
 
-theorem partC1
-    (hsc : ∀ (c : R) (m : M),
-        (c • (1 : Matrix (Fin n) (Fin n) R)) • m =
-          MulOpposite.op (c • (1 : Matrix (Fin n) (Fin n) R)) • m)
-    (x : M) (i j : Fin n) (A : Matrix (Fin n) (Fin n) R) :
-        A • moritaExtract (R := R) x i j =
-          MulOpposite.op A • moritaExtract (R := R) x i j := by
-  apply central_of_basis hsc
-  intro a b
-  unfold moritaExtract
-  have hL : Matrix.single a b (1 : R) • ∑ k : Fin n,
-      Matrix.single k i (1 : R) • (MulOpposite.op (Matrix.single j k (1 : R)) • x)
-      = Matrix.single a i (1 : R) • (MulOpposite.op (Matrix.single j b (1 : R)) • x) := by
-    simp_rw [Finset.smul_sum, ← mul_smul, mulE, ite_smul, zero_smul]
-    simp
-  have hR : MulOpposite.op (Matrix.single a b (1 : R)) • ∑ k : Fin n,
-      Matrix.single k i (1 : R) • (MulOpposite.op (Matrix.single j k (1 : R)) • x)
-      = Matrix.single a i (1 : R) • (MulOpposite.op (Matrix.single j b (1 : R)) • x) := by
-    simp_rw [Finset.smul_sum]
-    have : ∀ k : Fin n, MulOpposite.op (Matrix.single a b (1 : R)) •
-        Matrix.single k i (1 : R) • (MulOpposite.op (Matrix.single j k (1 : R)) • x)
-        = if k = a then Matrix.single a i (1 : R) • (MulOpposite.op (Matrix.single j b (1 : R)) • x)
-          else 0 := by
-      intro k
-      rw [← smul_comm, ← mul_smul, ← MulOpposite.op_mul, mulE]
-      split_ifs with hk
-      · subst hk; rfl
-      · simp
-    simp_rw [this]
-    simp
-  rw [hL, hR]
-
-theorem partC2 (x : M) : moritaBuild (R := R) (moritaExtract (R := R) (n := n) x) = x := by
+theorem build_extract (x : M) : moritaBuild (R := R) (moritaExtract (R := R) (n := n) x) = x := by
   unfold moritaBuild moritaExtract
-  simp_rw [Finset.smul_sum, ← mul_smul (Matrix.single _ _ (1 : R)), mulE, ite_smul, zero_smul]
-  simp only [Finset.sum_ite_eq, Finset.mem_univ, if_true]
-  simp_rw [← Finset.smul_sum, ← Finset.sum_smul]
-  rw [sumE, one_smul, sumEop, MulOpposite.op_one, one_smul]
+  change (∑ i, ∑ j, E R i j • ∑ k, E R k i • (op (E R j k) • x)) = x
+  simp only [smul_sum, ← mul_smul, e_mul, ite_smul, zero_smul, Fintype.sum_ite_eq]
+  simp_rw [← smul_sum]
+  rw [← sum_smul, sum_single_one, one_smul (Mat R n)]
+  rw [← sum_smul, ← op_sum, sum_single_one, op_one, one_smul (Mat R n)ᵐᵒᵖ]
 
-theorem partC3 (Y : Fin n → Fin n → M)
-    (hY : ∀ (i j : Fin n) (A : Matrix (Fin n) (Fin n) R),
-          A • Y i j = MulOpposite.op A • Y i j) :
-        moritaExtract (R := R) (moritaBuild (R := R) Y) = Y ∧
-        (∀ A : Matrix (Fin n) (Fin n) R,
-          A • moritaBuild (R := R) Y =
-            moritaBuild (R := R) (fun i j =>
-              ∑ k : Fin n, (A i k • (1 : Matrix (Fin n) (Fin n) R)) • Y k j)) ∧
-        (∀ A : Matrix (Fin n) (Fin n) R,
-          MulOpposite.op A • moritaBuild (R := R) Y =
-            moritaBuild (R := R) (fun i j =>
-              ∑ k : Fin n, (A k j • (1 : Matrix (Fin n) (Fin n) R)) • Y i k)) := by
-  refine ⟨?_, ?_, ?_⟩
-  · funext i j
-    unfold moritaBuild moritaExtract
-    have : ∀ k a b : Fin n, Matrix.single k i (1 : R) • (MulOpposite.op (Matrix.single j k (1 : R)) •
-        (Matrix.single a b (1 : R) • Y a b))
-        = if i = a then (if b = j then Matrix.single k k (1 : R) • Y a b else 0) else 0 := by
-      intro k a b
-      rw [← smul_comm (Matrix.single a b (1 : R)), ← hY, ← mul_smul, ← mul_smul, mulE]
-      by_cases h1 : i = a
-      · rw [if_pos h1, if_pos h1, mulE]
-        by_cases h2 : b = j
-        · rw [if_pos h2, if_pos h2]
-        · rw [if_neg h2, if_neg h2, zero_smul]
-      · rw [if_neg h1, if_neg h1, zero_mul, zero_smul]
-    simp_rw [Finset.smul_sum, this]
-    have h2 : ∀ k : Fin n, (∑ a : Fin n, ∑ b : Fin n,
-        if i = a then (if b = j then Matrix.single k k (1 : R) • Y a b else 0) else 0)
-        = Matrix.single k k (1 : R) • Y i j := by
-      intro k
-      rw [Finset.sum_eq_single i]
-      · rw [Finset.sum_eq_single j]
-        · simp
-        · intro b _ hb; simp [hb]
-        · simp
-      · intro a _ ha; simp [Ne.symm ha]
-      · simp
-    simp_rw [h2]
-    rw [← Finset.sum_smul, sumE, one_smul]
-  · intro A
-    unfold moritaBuild
-    simp_rw [Finset.smul_sum, ← mul_smul, mul_E, Finset.sum_smul]
-    rw [Finset.sum_comm]
-    conv_lhs => enter [2, b]; rw [Finset.sum_comm]
-    rw [Finset.sum_comm]
-  · intro A
-    unfold moritaBuild
-    have key : ∀ a b : Fin n, MulOpposite.op A • Matrix.single a b (1 : R) • Y a b
-        = ∑ j : Fin n, Matrix.single a j (1 : R) • (A b j • (1 : Matrix (Fin n) (Fin n) R)) • Y a b := by
-      intro a b
-      rw [← smul_comm, ← hY, ← mul_smul, E_mul, Finset.sum_smul]
-      simp_rw [mul_smul]
-    simp_rw [Finset.smul_sum, key]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [Finset.sum_comm]
+theorem extract_build (Y : Mat M n)
+    (hy : ∀ (i j : Fin n) (A : Mat R n), A • Y i j = op A • Y i j) :
+    moritaExtract (R := R) (moritaBuild (R := R) Y) = Y := by
+  ext i j
+  change (∑ k, E R k i • (op (E R j k) • ∑ a, ∑ b, E R a b • Y a b)) = Y i j
+  have he (k a b : Fin n) :
+      E R k i • (op (E R j k) • (E R a b • Y a b)) =
+        if b = j then (if a = i then E R k k • Y i j else 0) else 0 := by
+    rw [← smul_comm (E R a b), ← hy, ← mul_smul, ← mul_smul]
+    by_cases ha : i = a <;> by_cases hb : b = j <;>
+      simp [ha, hb, e_mul, eq_comm (a := a)]
+  simp only [smul_sum, he, Fintype.sum_ite_eq']
+  rw [← sum_smul, sum_single_one, one_smul]
 
-end C
-end OMA.W2652
+theorem build_left (Y : Mat M n) (A : Mat R n) :
+    A • moritaBuild (R := R) Y =
+      moritaBuild (R := R) (fun i j => ∑ k, S n (A i k) • Y k j) := by
+  unfold moritaBuild
+  simp only [smul_sum, ← mul_smul, mul_e A, sum_smul]
+  rw [Finset.sum_comm (f := fun k j => ∑ i, (E R i j * S n (A i k)) • Y k j),
+    Finset.sum_comm (f := fun i j => ∑ k, (E R i j * S n (A i k)) • Y k j)]
+  exact sum_congr rfl fun j _ => Finset.sum_comm
 
-theorem OMA.solution : type_of% @OMA.S_mo_501818.main :=
-  ⟨OMA.W2652.partA, fun n hn A => OMA.W2652.partB n hn A,
-    fun n _ _ _ hsc => ⟨OMA.W2652.partC1 hsc, OMA.W2652.partC2, OMA.W2652.partC3⟩⟩
+theorem build_right (Y : Mat M n)
+    (hy : ∀ (i j : Fin n) (A : Mat R n), A • Y i j = op A • Y i j) (A : Mat R n) :
+    op A • moritaBuild (R := R) Y =
+      moritaBuild (R := R) (fun i j => ∑ k, S n (A k j) • Y i k) := by
+  unfold moritaBuild
+  simp only [smul_sum, ← smul_comm (E R _ _), ← hy, ← mul_smul, e_mul_mat A, sum_smul]
+  exact sum_congr rfl fun i _ => Finset.sum_comm
+
+end
+end OMA.P_mo_501818
+
+open OMA.P_mo_501818
+
+theorem OMA.solution : type_of% @OMA.S_mo_501818.main := by
+  refine ⟨?_, @matrix_center, ?_⟩
+  · intro A _
+    refine ⟨twisted, ?_, ⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+    · intro α
+      have h : (RingEquiv.refl A).symm.trans α = α := RingEquiv.ext fun _ => rfl
+      rw [← h]
+      exact twisted (RingEquiv.refl A) α
+    · exact ⟨1, by simp⟩
+    · rintro α β ⟨u, hu⟩ ⟨v, hv⟩
+      refine ⟨u * v, fun a => ?_⟩
+      simp [RingEquiv.trans_apply, hu, hv, mul_assoc]
+    · rintro α ⟨u, hu⟩
+      refine ⟨u⁻¹, fun a => ?_⟩
+      have h := hu (α.symm a)
+      rw [RingEquiv.apply_symm_apply] at h
+      change α.symm a = (u : A) * a * (↑u⁻¹ : A)
+      conv_rhs => rw [h]
+      simp [mul_assoc]
+    · rintro α γ ⟨u, hu⟩
+      refine ⟨Units.map α.toMonoidHom u, fun a => ?_⟩
+      simp [RingEquiv.trans_apply, hu, map_mul]
+    · intro α z hz a
+      simpa only [map_mul, RingEquiv.apply_symm_apply] using congrArg α (hz (α.symm a))
+    · rintro γ ⟨u, hu⟩ z hz
+      rw [hu, mul_assoc, hz (u : A), ← mul_assoc, Units.inv_mul, one_mul]
+  · intro R M _ _ n _ _ _ hc
+    exact ⟨extract_central hc, build_extract, fun Y hy =>
+      ⟨extract_build Y hy, build_left Y, build_right Y hy⟩⟩
