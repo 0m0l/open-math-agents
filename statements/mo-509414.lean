@@ -99,7 +99,6 @@ structure IsZFA (M : SetStructure) : Prop extends IsZermelo M where
       ∃ x, M.mem x a ∧ M.realize φ (replacementAssignment v x y)
 
 structure SmallSetStructure extends SetStructure where
-  isSet : Carrier → Prop
   small : Carrier → Prop
   emptySet : Carrier
   omega : Carrier
@@ -120,6 +119,11 @@ structure SmallSetStructure extends SetStructure where
   equalityTable : Carrier → Carrier
   membershipTable : Carrier → Carrier
 
+/-- The sets are exactly the objects that are not atoms. This makes each object
+exactly one of atom or set by definition. -/
+def SmallSetStructure.isSet (M : SmallSetStructure) (x : M.Carrier) : Prop :=
+  ¬ M.atom x
+
 def SmallSetStructure.defines (M : SmallSetStructure) (a : M.Carrier)
     (p : M.Carrier → Prop) : Prop :=
   M.isSet a ∧ ∀ z, M.mem z a ↔ p z
@@ -128,7 +132,6 @@ def SmallSetStructure.inductiveSet (M : SmallSetStructure) (x : M.Carrier) : Pro
   M.mem M.emptySet x ∧ ∀ y, M.mem y x → M.mem (M.union y (M.singleton y)) x
 
 structure BasicAxioms (M : SmallSetStructure) : Prop where
-  atomOrSet : ∀ x, (M.atom x ∨ M.isSet x) ∧ ¬ (M.atom x ∧ M.isSet x)
   atomsEmpty : ∀ x, M.atom x → ∀ y, ¬ M.mem y x
   extensionality : ∀ x y, M.isSet x → M.isSet y →
     (∀ z, M.mem z x ↔ M.mem z y) → x = y
