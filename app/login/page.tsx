@@ -66,7 +66,7 @@ export default async function Login({ searchParams }: Props) {
         {left && pickers && <p className="login-hint" style={{ marginTop: 14 }} {...tx("This does not log you out of {provider} itself. On a shared computer, log out there too.", { provider: pickers.replace(" and ", " / ") })} />}
         {said && <p className="callout" role="alert" {...tx(said)} />}
         {unread && <p className="callout" role="alert" {...tx(UNREAD)} />}
-        {unread && signOutOn() && <SignOut />}
+        {unread && signOutOn() && <div style={{ marginTop: 14 }}><SignOut /></div>}
         {me || unread ? (
           <div className="login-providers"><a className="login-btn" href="/account" {...tx("Go to your account")} /></div>
         ) : (<>
