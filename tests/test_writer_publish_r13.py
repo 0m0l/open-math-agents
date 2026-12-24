@@ -169,7 +169,8 @@ class PublisherR13Test(unittest.TestCase):
                 os.environ.pop('OMA_PUBLISHER_MIRROR', None)
                 if mode is not None:
                     os.environ['OMA_PUBLISHER_MIRROR'] = mode
-                for value, expected in (('', 150_000_000), ('bad', 150_000_000),
+                default = 150_000_000 if mode == '1' else 40_000_000   # OFF keeps c90ff80's 40 MB
+                for value, expected in (('', default), ('bad', default),
                                         ('40000000', 40_000_000), ('0', 0)):
                     os.environ['OMA_PUBLISHER_TURN_BYTES'] = value
                     self.assertEqual(writer.turn_bytes(), expected)

@@ -15,6 +15,8 @@ import os
 from pathlib import Path
 import random
 import re
+import shutil
+import signal
 import subprocess
 import sys
 from tempfile import TemporaryDirectory, TemporaryFile
@@ -1581,7 +1583,7 @@ MIN_GAP = 30              # A malformed or zero push gap never means back-to-bac
 PREPARE_TIMEOUT = 600
 LEGACY_MEMBERS = 500      # The members of a plan up to CHAIN_WIDTH (035's stage_members): as before C1e.
 PUSH_KILL_MAX = 300       # Legacy width ceiling, before mirror-only byte scaling.
-TURN_BYTES = writer_mirror.TURN_BYTES  # 150 MB in both modes; OMA_PUBLISHER_TURN_BYTES still overrides.
+TURN_BYTES = 40_000_000   # C1e default per-turn cap on new blob bytes with the mirror off (as at c90ff80).
 GUARD_READS = 8           # C1e: GraphQL eligibility reads sent together under the main lock (1: one after another).
 
 
@@ -1595,7 +1597,7 @@ def turn_kill(kill, commits, byte_count=None):
     seconds = max(kill, min(PUSH_KILL_MAX, scaled(kill, commits)))
     if writer_mirror.enabled() and byte_count is not None:
         base = writer_mirror.TIMEOUT_BASE_BYTES
-        size = max(base, min(byte_count, turn_bytes() or TURN_BYTES))
+        size = max(base, min(byte_count, turn_bytes() or writer_mirror.TURN_BYTES))
         return (seconds * size + base - 1) // base
     return writer_mirror.turn_timeout(seconds)
 
@@ -1620,8 +1622,9 @@ def _knob(name, default):
 
 
 def turn_bytes():
-    """OMA_PUBLISHER_TURN_BYTES: new blob bytes per turn (default TURN_BYTES; 0: no cap)."""
-    return _knob('OMA_PUBLISHER_TURN_BYTES', TURN_BYTES)
+    """OMA_PUBLISHER_TURN_BYTES: new blob bytes per turn (0: no cap). Default: writer_mirror.TURN_BYTES (150 MB)
+    with the mirror on, where push timeouts scale with turn bytes; TURN_BYTES (40 MB) with it off, as before."""
+    return _knob('OMA_PUBLISHER_TURN_BYTES', writer_mirror.TURN_BYTES if writer_mirror.enabled() else TURN_BYTES)
 
 
 def guard_reads():
@@ -1822,11 +1825,26 @@ def sync_worktree(path, main):
             path, '--no-optional-locks', 'status', '--porcelain', '--untracked-files=all', '--',
             'tools', 'data', 'content/proposals', 'content/physics/problems', 'proofs', 'statements', 'reductions', timeout=90):
         return
-    result = subprocess.run(['timeout', '-k', '10', str(SWITCH_SECONDS), 'git', '-C', str(path), 'reset', '-q',
-                             '--hard', main])
-    if result.returncode in (124, 137, -9):
-        raise subprocess.TimeoutExpired('git reset', SWITCH_SECONDS)
-    result.check_returncode()
+    command = ['git', '-C', str(path), 'reset', '-q', '--hard', main]
+    if writer_mirror.enabled():
+        # GNU timeout is not installed on stock macOS. Bound the whole Git group.
+        with subprocess.Popen(command, start_new_session=True) as process:
+            try:
+                result = process.wait(timeout=SWITCH_SECONDS)
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    pass
+                process.wait()
+                raise
+            if result:
+                raise subprocess.CalledProcessError(result, command)
+    else:
+        result = subprocess.run(['timeout', '-k', '10', str(SWITCH_SECONDS), *command])
+        if result.returncode in (124, 137, -9):
+            raise subprocess.TimeoutExpired('git reset', SWITCH_SECONDS)
+        result.check_returncode()
     git(path, 'clean', '-fdq', '--', 'proofs', 'statements', 'reductions', timeout=60)
 
 
@@ -1842,10 +1860,61 @@ def check_inputs(repo, main, row, id_cache=None, sync=True):
 
 _WORKTREE = None
 _WORKTREE_CLAIM = None
+_WORKTREE_PROCESSES = None
 
 
-def _pool_init(slots):
-    global _WORKTREE, _WORKTREE_CLAIM
+@contextmanager
+def _prepare_processes(claim):
+    """In a spawned pool worker only, keep claims in children and fence shutdown."""
+    original, gate, children = subprocess.Popen, threading.Lock(), set()
+
+    class OwnedProcess(original):
+        def __init__(self, *args, **kwargs):
+            with gate:
+                kwargs['pass_fds'] = tuple(set(kwargs.get('pass_fds', ())) | {claim.fileno()})
+                kwargs['start_new_session'] = True
+                super().__init__(*args, **kwargs)
+                children.add(self)
+
+        def kill(self):
+            try:
+                os.killpg(self.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+
+        def __exit__(self, *args):
+            try:
+                return super().__exit__(*args)
+            finally:
+                with gate:
+                    children.discard(self)
+
+    subprocess.Popen = OwnedProcess
+    try:
+        yield gate, children
+    finally:
+        subprocess.Popen = original
+
+
+def _pool_watch(owner, processes):
+    # Only the publisher owns the write end. EOF also covers SIGKILL before
+    # initialization finishes, and close() stopping a stuck check. spawn keeps
+    # the write end out of workers; no Linux-only parent-death signal is needed.
+    try:
+        owner.recv_bytes()
+    except (EOFError, OSError):
+        pass
+    gate, children = processes
+    with gate:  # No new child can race shutdown or the claim's release.
+        for child in children:
+            child.kill()
+        for child in children:
+            child.wait()
+        os._exit(0)  # Only now release the claim, even if the main thread is stuck.
+
+
+def _pool_init(slots, owner=None):
+    global _WORKTREE, _WORKTREE_CLAIM, _WORKTREE_PROCESSES
     for slot in slots:
         claim = open(Path(slot).parent / 'claim.lock', 'a')
         try:
@@ -1854,6 +1923,10 @@ def _pool_init(slots):
             claim.close()
             continue
         _WORKTREE, _WORKTREE_CLAIM = Path(slot), claim
+        if owner is not None:
+            _WORKTREE_PROCESSES = _prepare_processes(claim)
+            processes = _WORKTREE_PROCESSES.__enter__()
+            threading.Thread(target=_pool_watch, args=(owner, processes), daemon=True).start()
         return
     raise RuntimeError('no free prepare worktree')
 
@@ -1864,42 +1937,113 @@ def _pool_check(main, row, id_cache):
 
 class PreparePool:
     """inputs_match is per file and independent: run it in a process pool, each worker in its own worktree, so one
-    candidate's file never sits in another's lint inputs. workers=0 checks serially in the publisher's checkout."""
+    candidate's file never sits in another's lint inputs. Mirror serial checks also own a separate worktree."""
 
     def __init__(self, repo, workers=4, id_cache=None):
         self.repo, self.workers, self.id_cache = Path(repo), int(workers), id_cache
         self.executor = None
+        self.recover = writer_mirror.enabled()  # Opt-in; legacy preparation is unchanged.
+        self.owner_read = self.owner_write = None
+        self.serial_slot = self.serial_claim = None
 
     def start(self, main):
         base = self.repo.parent / 'prepare-pool'
         slots = [prepare_worktree(self.repo, base / f'w{i}' / 'base', main) for i in range(self.workers)]
         # spawn, not fork: the admission thread may hold locks at fork time.
-        self.executor = ProcessPoolExecutor(self.workers, mp_context=multiprocessing.get_context('spawn'),
-                                            initializer=_pool_init, initargs=([str(slot) for slot in slots],))
+        context = multiprocessing.get_context('spawn')
+        if self.recover:
+            self.owner_read, self.owner_write = context.Pipe(duplex=False)
+        self.executor = ProcessPoolExecutor(self.workers, mp_context=context, initializer=_pool_init,
+                                            initargs=([str(slot) for slot in slots], self.owner_read))
+
+    def serial_fallback(self, main, rows):
+        self.close()
+        self.workers = 0  # One log line and no retries of claimed/broken slots this run.
+        print('durable writer: prepare pool unavailable; checking serially in owned prepare slot', flush=True)
+        return self.check(main, rows)
+
+    def serial_check(self, main, rows, id_cache):
+        path = self.repo.parent / 'prepare-pool/serial/base'
+        try:
+            if self.serial_claim is None:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                # open() keeps this fd non-inheritable, including across heartbeat spawns.
+                claim = (path.parent / 'claim.lock').open('a')
+                try:
+                    fcntl.flock(claim, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except OSError:
+                    claim.close()
+                    raise
+                self.serial_claim = claim
+            # Serial children are synchronous and reaped before releasing the claim;
+            # never patch Popen here, where the heartbeat also launches children.
+            if self.serial_slot is None:
+                # Rebuild the claimed checkout and prune stale metadata/index.lock.
+                if path.exists():
+                    shutil.rmtree(path)
+                self.serial_slot = prepare_worktree(self.repo, path, main)
+            results = []
+            for row in rows:
+                # Let sync failures invalidate the slot instead of being
+                # swallowed as an unknown per-row result by check_inputs.
+                sync_worktree(self.serial_slot, main)
+                results.append(check_inputs(self.serial_slot, main, row, id_cache, sync=False))
+            return results
+        except (OSError, ValueError, subprocess.SubprocessError):
+            if self.serial_claim is not None:
+                self.serial_claim.close()
+            self.serial_slot = self.serial_claim = None
+            return [None] * len(rows)
 
     def check(self, main, rows):
         if not rows:
             return []
         id_cache = str(self.id_cache) if self.id_cache is not None else None
         if self.workers <= 0:
+            if self.recover:
+                return self.serial_check(main, rows, id_cache)
             return [check_inputs(self.repo, main, row, id_cache, sync=False) for row in rows]
-        if self.executor is None:
-            self.start(main)
-        futures = [self.executor.submit(_pool_check, main, row, id_cache) for row in rows]
+        try:
+            if self.executor is None:
+                self.start(main)
+            futures = [self.executor.submit(_pool_check, main, row, id_cache) for row in rows]
+        except (BrokenProcessPool, OSError, RuntimeError, subprocess.SubprocessError):
+            if self.recover:
+                return self.serial_fallback(main, rows)
+            raise
         results = []
         for future in futures:
             try:
-                results.append(future.result(timeout=PREPARE_TIMEOUT))
+                result = future.result(timeout=PREPARE_TIMEOUT)
             except (BrokenProcessPool, FutureTimeout, CancelledError, OSError, RuntimeError):
+                if self.recover:
+                    # Do not spend PREPARE_TIMEOUT again on every running future.
+                    return self.serial_fallback(main, rows)
                 # close() cancels the futures still queued: theirs is CancelledError, which is no crash either.
-                results.append(None)
+                result = None
                 self.close()
+            if result is None and self.recover:
+                # A stranded Git lock in a slot is reported as unknown by
+                # check_inputs; retry it in the independent serial checkout.
+                return self.serial_fallback(main, rows)
+            results.append(result)
         return results
 
     def close(self):
-        if self.executor is not None:
-            self.executor.shutdown(wait=False, cancel_futures=True)
-            self.executor = None
+        try:
+            if self.executor is not None:
+                self.executor.shutdown(wait=False, cancel_futures=True)
+                self.executor = None
+        finally:
+            # shutdown(wait=False) alone leaves running checks (and their flocks)
+            # alive, and interpreter exit still joins them. EOF bounds both waits.
+            for owner in (self.owner_write, self.owner_read):
+                if owner is not None:
+                    owner.close()
+            self.owner_read = self.owner_write = None
+            if self.serial_claim is not None:
+                self.serial_claim.close()
+                self.serial_slot = self.serial_claim = None
 
 
 def valid_pr_row(row):

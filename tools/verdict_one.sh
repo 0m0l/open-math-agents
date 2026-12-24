@@ -2583,6 +2583,19 @@ case "$VERDICT" in
       echo "REJECTED without a comment (gate): the check and the site show it"
     fi ;;
   *)
+    if [[ -f "${OMA_RETRY_ROOT:-${GITHUB_WORKSPACE:-.}}/base/.github/merger-retry" ]]; then
+      if [[ ${VERDICT_MODE:-} == batch ]] && ! jq -e '.retry | type == "object"' artifact/verdict.json >/dev/null 2>&1; then
+        touch proof-fault.flag
+        echo "FAULT from unmanaged batch left unjudged"
+        exit 0
+      fi
+      # One budget for both the sweep and this handler. A gate wait is just
+      # pending work; only GitHub run_attempt (or a batch result) counts a run.
+      PR="$PR" FPATH="$FPATH" REASON="$REASON" python3 -I base/tools/merger_retry.py fault
+      touch proof-fault.flag   # FAULT never creates the head's settlement marker
+      echo "FAULT recorded in merger-state (retry queue)"
+      exit 0
+    fi
     # A fault is ours (a download that failed, a runner problem): re-run the same check, up to 3 attempts.
     if [ "${RUN_ATTEMPT:-1}" -lt 3 ] && request_rerun; then
       touch rerun.flag

@@ -555,7 +555,7 @@ done
         self.assertEqual(writer.member_cap(60), 1500)
         self.assertEqual(writer.scan_limit(), 8192)
         with patch.dict(os.environ, {'OMA_PUBLISHER_MIRROR': '0'}):
-            self.assertEqual(writer.turn_bytes(), 150_000_000)
+            self.assertEqual(writer.turn_bytes(), 40_000_000)   # OFF keeps c90ff80's 40 MB
             self.assertEqual(writer.member_cap(60), 500)
             self.assertEqual(writer.scan_limit(), 1536)
 

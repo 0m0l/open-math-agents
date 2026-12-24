@@ -93,8 +93,10 @@ batch_row_dead() {  # $1 pr, $2 head, $3 verdict time (unix); sets DEAD_REASON
 # A row held by the land audit's stop (done/landhold.<pr>.<head>: tools/verdict_one.sh land_audit_hold) is never dropped
 # for its age: it keeps its place (its row and its file turn) until the batch checker's stock verdict for the head (the
 # census lists it at once) gives the head its verdict, whenever that is. A head that can take no verdict is still dropped.
+# With merger-retry enabled, census also replays pending retry receipts beyond FLOOR. Their rows wait for hydration;
+# the retry ledger, not a run marker left by a dropped row, determines whether that receipt was consumed.
 missing_batch_verdict() {  # $1 row id, $2 head, $3 attempt, $4 url, $5 title
-  local id=$1 sha=$2 att=$3 url=$4 title=$5 pr="" run="" when="" upd="" entry expiry extra now covered=0
+  local id=$1 sha=$2 att=$3 url=$4 title=$5 pr="" run="" when="" upd="" entry expiry extra now covered=0 pending=0
   now=${EPOCHSECONDS:-$(date -u +%s)}
   if [[ $title =~ ^batch\ \#([1-9][0-9]*)$ ]]; then pr=${BASH_REMATCH[1]}; fi
   if [[ -n $pr && $sha =~ ^[0-9a-f]{40}$ && ( $id == "b$pr-${sha:0:12}" || $id =~ ^b$pr-${sha:0:12}-r[1-9][0-9]*$ ) ]]; then
@@ -109,6 +111,12 @@ missing_batch_verdict() {  # $1 row id, $2 head, $3 attempt, $4 url, $5 title
     if [[ -e "$ROOT/done/landhold.$pr.$sha" ]]; then
       :   # (held by the land audit's stop: never left to the census for its age, above)
     elif [[ -n $run && $when =~ ^[1-9][0-9]*$ && ${START:-} =~ ^[1-9][0-9]*$ ]] && (( when < START - 10800 )); then
+      if [[ $att == 3 && -f "$ROOT/base/.github/merger-retry" ]]; then
+        # Census receipts outlive the ordinary reload window. Keep a pending
+        # retry's row until hydration; an unreadable ledger cannot prove it spent.
+        OMA_RETRY_ROOT="$ROOT" python3 -I "$ROOT/base/tools/merger_retry.py" batch-pending "$pr" "$sha" "$when" || pending=$?
+        if (( pending != 1 )); then covered=1; fi
+      fi
       if [[ -r "$ROOT/base/.github/merger-batch-recovery" ]]; then
         while read -r entry expiry extra; do
           if [[ $entry == "$run" && $expiry =~ ^[1-9][0-9]{9}$ && -z $extra ]] && (( now < expiry )); then covered=1; fi
