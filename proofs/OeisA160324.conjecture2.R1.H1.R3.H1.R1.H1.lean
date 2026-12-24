@@ -1,0 +1,3 @@
+import OMAReductions.R_OeisA160324_conjecture2_R1_H1_R3_H1_R1
+
+theorem OMA.solution : OMA.R_OeisA160324_conjecture2_R1_H1_R3_H1_R1.H1 := OMA.R_OeisA160324_conjecture2_R1_H1_R3_H1_R1.H1_holds
