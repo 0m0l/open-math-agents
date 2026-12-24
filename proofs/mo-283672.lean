@@ -1,201 +1,195 @@
 import OMAStatements.S_mo_283672
+import Mathlib
 
-open OMA.S_mo_283672 OMA.S_mo_283672.Silva
-open Set Filter
-open scoped Pointwise Topology ContDiff RealInnerProductSpace
-
-namespace OMA.P_mo_283672
+namespace OMA_H_C
+open Topology
+open OMA.S_mo_283672.Silva
+open scoped BoundedContinuousFunction Distributions ContDiff RealInnerProductSpace
+noncomputable section
 
 variable {n : ℕ} {O : Set (E n)}
 
-abbrev Sections (K : Body O) (m : ℕ) := BoundedContinuousFunction (OnePoint (E n) × K.carrier) (Jet n m)
-
-noncomputable def extended (K : Body O) (m : ℕ) (f : E n → ℂ) (p : OnePoint (E n) × K.carrier) :
-    Jet n m := p.1.elim 0 fun x => liftJet m f x p.2
-
-theorem lift_cont (K : Body O) (m : ℕ) {f : E n → ℂ} (hf : ContDiff ℝ ∞ f) :
-    Continuous (fun p : E n × K.carrier => liftJet m f p.1 p.2) := by
-  refine continuous_pi fun i => ?_
-  exact ((continuous_fst.inner (continuous_subtype_val.comp continuous_snd)).rexp).smul
-    (((contDiff_infty.mp hf i.val).continuous_iteratedFDeriv').comp continuous_fst)
-
-noncomputable def sectionOf (K : Body O) (m : ℕ) {f : E n → ℂ} (hf : ContDiff ℝ ∞ f)
-    (hd : ∀ ε : ℝ, 0 < ε → ∀ᶠ x in coclosedCompact (E n),
-      ∀ y : K.carrier, ‖liftJet m f x y‖ < ε) : Sections K m :=
-  BoundedContinuousFunction.mkOfCompact ⟨extended K m f, by
-    rw [continuous_iff_continuousAt]
-    rintro ⟨p, y⟩
-    induction p using OnePoint.rec with
-    | infty =>
-      rw [ContinuousAt, Metric.tendsto_nhds]
-      intro ε hε
-      rw [nhds_prod_eq]
-      have he : {x : OnePoint (E n) | ∀ z : K.carrier,
-          ‖extended K m f (x, z)‖ < ε} ∈ 𝓝 OnePoint.infty := by
-        rw [OnePoint.nhds_infty_eq]
-        exact ⟨hd ε hε, by
-          change ∀ z : K.carrier, ‖(0 : Jet n m)‖ < ε
-          simpa only [norm_zero] using fun _ : K.carrier => hε⟩
-      filter_upwards [Filter.mem_prod_iff.mpr ⟨_, he, univ, univ_mem, subset_rfl⟩]
-        with q hq
-      change dist (extended K m f q) 0 < ε
-      rw [dist_zero_right]
-      exact hq.1 q.2
-    | coe x =>
-      have he := (OnePoint.isOpenEmbedding_coe (X := E n)).prodMap
-        (Topology.IsOpenEmbedding.id (X := K.carrier))
-      exact (he.continuousAt_iff (g := extended K m f) (x := (x, y))).mp
-        ((lift_cont K m hf).continuousAt (x := (x, y)))⟩
-
-theorem test_mem (f : Test n) : (⇑f) ∈ H O := by
-  refine ⟨f.contDiff, fun K m => ?_⟩
-  let s := sectionOf K m f.contDiff fun ε hε => by
-    filter_upwards [f.hasCompactSupport.compl_mem_coclosedCompact_of_isClosed isClosed_closure]
-      with x hx y
-    have hz : liftJet m f x y = 0 := by
-      funext i
-      have hn : x ∉ Function.support (iteratedFDeriv ℝ i.val (⇑f)) :=
-        fun h => hx (tsupport_iteratedFDeriv_subset i.val (subset_closure h))
-      simp [liftJet, Function.notMem_support.mp hn]
-    simpa [hz] using hε
-  exact ⟨‖s‖, fun x y => s.norm_coe_le_norm (x, y)⟩
-
-theorem decay (hO : IsOpen O) (K : Body O) (m : ℕ) (f : H O) :
-    ∀ ε : ℝ, 0 < ε → ∀ᶠ x in coclosedCompact (E n),
-      ∀ y : K.carrier, ‖liftJet m f x y‖ < ε := by
-  obtain ⟨r, hr, hsub⟩ := K.compact.exists_cthickening_subset_open hO K.sub
-  let K' : Body O := ⟨K.carrier + Metric.closedBall 0 r,
-    K.compact.add (isCompact_closedBall _ _), K.convex.add (convex_closedBall _ _), by
-      rintro z ⟨y, hy, v, hv, rfl⟩
-      exact hsub (Metric.closedBall_subset_cthickening hy r (by simpa [Metric.mem_closedBall, dist_eq_norm] using hv))⟩
-  obtain ⟨B, hB⟩ := f.property.2 K' m
-  have hlim : Tendsto (fun x : E n => Real.exp (-(r * ‖x‖)) * B)
-      (coclosedCompact (E n)) (𝓝 0) := by
-    rw [coclosedCompact_eq_cocompact]
-    simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-      ((tendsto_const_mul_atTop_of_pos hr).mpr tendsto_norm_cocompact_atTop)).mul_const B
-  intro ε hε
-  have he := (Metric.tendsto_nhds.mp hlim) ε hε
-  have hn : ∀ᶠ x : E n in coclosedCompact (E n), 1 ≤ ‖x‖ := by
-    rw [coclosedCompact_eq_cocompact]
-    exact tendsto_norm_cocompact_atTop.eventually_ge_atTop 1
-  filter_upwards [he, hn] with x hx hx' y
-  have hx0 : ‖x‖ ≠ 0 := by linarith
-  let v : E n := (r / ‖x‖) • x
-  have hv : v ∈ Metric.closedBall 0 r := by
-    rw [Metric.mem_closedBall, dist_zero_right, norm_smul, Real.norm_eq_abs,
-      abs_of_nonneg (div_nonneg hr.le (norm_nonneg _)), div_mul_cancel₀ _ hx0]
-  let z : K'.carrier := ⟨(y : E n) + v, ⟨y, y.property, v, hv, rfl⟩⟩
-  have hi : ⟪x, v⟫ = r * ‖x‖ := by
-    rw [real_inner_smul_right, real_inner_self_eq_norm_sq]
-    field_simp
-  have hl : liftJet m f x y = Real.exp (-(r * ‖x‖)) • liftJet m f x z := by
-    funext i
-    simp only [liftJet, Pi.smul_apply, smul_smul, ← Real.exp_add]
-    change _ = Real.exp (-(r * ‖x‖) + ⟪x, (y : E n) + v⟫) • _
-    rw [inner_add_right, hi, ← add_assoc, neg_add_cancel_comm]
-  rw [hl, norm_smul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-  exact (mul_le_mul_of_nonneg_left (hB x z) (Real.exp_pos _).le).trans_lt
-    ((le_abs_self _).trans_lt (by simpa [Real.dist_eq] using hx))
-
-noncomputable def lift (hO : IsOpen O) (K : Body O) (m : ℕ) : H O →ₗ[ℂ] Sections K m where
-  toFun f := sectionOf K m f.property.1 (decay hO K m f)
+def jetMap (m : ℕ) (x y : E n) : H O →ₗ[ℂ] Jet n m where
+  toFun f := liftJet m f x y
   map_add' f g := by
-    apply BoundedContinuousFunction.ext
-    rintro ⟨p, y⟩
-    induction p using OnePoint.rec with
-    | infty => exact (add_zero (0 : Jet n m)).symm
-    | coe x =>
-      change liftJet m ((↑f : E n → ℂ) + (↑g : E n → ℂ)) x y = liftJet m f x y + liftJet m g x y
-      funext i
-      simp only [liftJet, Pi.add_apply]
-      rw [iteratedFDeriv_add_apply
-        ((contDiff_infty.mp f.property.1 i.val).contDiffAt)
-        ((contDiff_infty.mp g.property.1 i.val).contDiffAt), smul_add]
+    funext i
+    have hf : ContDiff ℝ ∞ (f : E n → ℂ) := f.property.1
+    have hg : ContDiff ℝ ∞ (g : E n → ℂ) := g.property.1
+    change Real.exp ⟪x, y⟫ • iteratedFDeriv ℝ i.val ((f : E n → ℂ) + (g : E n → ℂ)) x = _
+    simp only [liftJet, Pi.add_apply, iteratedFDeriv_add_apply
+      (contDiff_infty.mp hf i.val).contDiffAt (contDiff_infty.mp hg i.val).contDiffAt, smul_add]
   map_smul' c f := by
-    apply BoundedContinuousFunction.ext
-    rintro ⟨p, y⟩
+    funext i
+    have hf : ContDiff ℝ ∞ (f : E n → ℂ) := f.property.1
+    change Real.exp ⟪x, y⟫ • iteratedFDeriv ℝ i.val (c • (f : E n → ℂ)) x =
+      c • (Real.exp ⟪x, y⟫ • iteratedFDeriv ℝ i.val (f : E n → ℂ) x)
+    rw [iteratedFDeriv_const_smul_apply (contDiff_infty.mp hf i.val).contDiffAt, smul_comm]
+
+def sec (K : Body O) (m : ℕ) (f : Test n) :
+    (OnePoint (E n) × K.carrier) →ᵇ Jet n m :=
+  BoundedContinuousFunction.mkOfCompact ⟨fun p => p.1.elim 0 (fun x => liftJet m f x p.2), by
+    let g : (OnePoint (E n) × K.carrier) → Jet n m :=
+      fun p => p.1.elim 0 (fun x => liftJet m f x p.2)
+    change Continuous g
+    rw [continuous_iff_continuousAt]
+    rintro ⟨p,y⟩
     induction p using OnePoint.rec with
     | infty =>
-      change (0 : Jet n m) = c • (0 : Jet n m)
-      funext i
-      change (0 : ContinuousMultilinearMap ℝ (fun _ : Fin i.val => E n) ℂ) = c • 0
-      apply ContinuousMultilinearMap.ext
-      intro a
-      change (0 : ℂ) = c * 0
-      exact (mul_zero c).symm
+      have ho : IsOpen (((↑) : E n → OnePoint (E n)) '' tsupport (⇑f))ᶜ :=
+        OnePoint.isOpen_compl_image_coe.mpr ⟨isClosed_closure, f.hasCompactSupport⟩
+      have hn : Prod.fst ⁻¹' (((↑) : E n → OnePoint (E n)) '' tsupport (⇑f))ᶜ ∈
+          nhds ((OnePoint.infty : OnePoint (E n)), y) :=
+        (ho.preimage continuous_fst).mem_nhds OnePoint.infty_notMem_image_coe
+      have he : g =ᶠ[nhds ((OnePoint.infty : OnePoint (E n)), y)] (fun _ => 0) := by
+        filter_upwards [hn] with q hq
+        rcases q with ⟨q,z⟩
+        induction q using OnePoint.rec with
+        | infty => rfl
+        | coe x =>
+          have hx : x ∉ tsupport (⇑f) := fun hx => hq ⟨x,hx,rfl⟩
+          funext i
+          have hz : iteratedFDeriv ℝ i.val (⇑f) x = 0 := by
+            by_contra h
+            exact hx (support_iteratedFDeriv_subset i.val h)
+          change Real.exp ⟪x, (z : E n)⟫ • iteratedFDeriv ℝ i.val (⇑f) x = 0
+          rw [hz, smul_zero]
+      exact continuousAt_const.congr he.symm
     | coe x =>
-      change liftJet m (c • (↑f : E n → ℂ)) x y = c • liftJet m f x y
-      funext i
-      simp only [liftJet, Pi.smul_apply]
-      rw [iteratedFDeriv_const_smul_apply
-        ((contDiff_infty.mp f.property.1 i.val).contDiffAt), smul_comm (Real.exp _) c]
+      let e : E n × K.carrier → OnePoint (E n) × K.carrier := fun p => (p.1,p.2)
+      have he : IsOpenEmbedding e := OnePoint.isOpenEmbedding_coe.prodMap IsOpenEmbedding.id
+      apply (he.continuousAt_iff (x := (x,y))).mp
+      apply Continuous.continuousAt
+      apply continuous_pi
+      intro i
+      change Continuous (fun p : E n × K.carrier =>
+        Real.exp ⟪p.1, (p.2 : E n)⟫ • iteratedFDeriv ℝ i.val (⇑f) p.1)
+      exact (Real.continuous_exp.comp (continuous_fst.inner
+        (continuous_subtype_val.comp continuous_snd))).smul
+        (((contDiff_infty.mp f.contDiff i.val).continuous_iteratedFDeriv').comp continuous_fst)⟩
 
-theorem lift_bound (hO : IsOpen O) (K : Body O) (m : ℕ) (f : H O) {B : ℝ}
-    (hB : 0 ≤ B) : ‖lift hO K m f‖ ≤ B ↔ Bound K m f B := by
-  rw [BoundedContinuousFunction.norm_le hB]
-  constructor
-  · exact fun h x y => h (x, y)
-  · rintro h ⟨p, y⟩
+def intoH : Test n →ₗ[ℂ] H O where
+  toFun f := ⟨f, f.contDiff, fun K m => ⟨‖sec K m f‖, fun x y =>
+    BoundedContinuousFunction.norm_coe_le_norm (sec K m f) (x,y)⟩⟩
+  map_add' f g := by apply Subtype.ext; rfl
+  map_smul' c f := by apply Subtype.ext; rfl
+
+def intoSec (K : Body O) (m : ℕ) : Test n →ₗ[ℂ]
+    ((OnePoint (E n) × K.carrier) →ᵇ Jet n m) where
+  toFun := sec K m
+  map_add' f g := by
+    ext ⟨p,y⟩ : 1
     induction p using OnePoint.rec with
-    | infty =>
-      change ‖(0 : Jet n m)‖ ≤ B
-      simpa only [norm_zero] using hB
-    | coe x => exact h x y
+    | infty => change (0 : Jet n m) = 0 + 0; simp
+    | coe x =>
+      let j := jetMap (O := O) m x (y : E n)
+      change j (intoH (f + g)) = j (intoH f) + j (intoH g)
+      rw [map_add, map_add]
+  map_smul' c f := by
+    ext ⟨p,y⟩ : 1
+    induction p using OnePoint.rec with
+    | infty => change (0 : Jet n m) = (RingHom.id ℂ c) • 0; exact (show c • (0 : Jet n m) = 0 from smul_zero (A := Jet n m) c).symm
+    | coe x =>
+      let j := jetMap (O := O) m x (y : E n)
+      change j (intoH (c • f)) = c • j (intoH f)
+      rw [map_smul, map_smul]
 
-theorem extendFunctional {V W : Type*} [AddCommGroup V] [Module ℂ V]
-    [SeminormedAddCommGroup W] [NormedSpace ℂ W] (A : V →ₗ[ℂ] W) (F : V →ₗ[ℂ] ℂ)
-    (C : ℝ) (hF : ∀ f, ‖F f‖ ≤ C * ‖A f‖) :
-    ∃ L : W →L[ℂ] ℂ, ∀ f, L (A f) = F f := by
-  have hk : LinearMap.ker A ≤ LinearMap.ker F := by
-    intro f hf
-    rw [LinearMap.mem_ker] at hf ⊢
-    simpa [hf] using hF f
-  let G : A.range →ₗ[ℂ] ℂ :=
-    ((LinearMap.ker A).liftQ F hk).comp A.quotKerEquivRange.symm.toLinearMap
-  have hg (f : V) : G (A.rangeRestrict f) = F f := by
-    change (LinearMap.ker A).liftQ F hk (A.quotKerEquivRange.symm (A.rangeRestrict f)) = _
-    change (LinearMap.ker A).liftQ F hk
-      (A.quotKerEquivRange.symm (A.quotKerEquivRange (Submodule.Quotient.mk f))) = F f
-    rw [LinearEquiv.symm_apply_apply]
-    rfl
-  have hb (w : A.range) : ‖G w‖ ≤ C * ‖w‖ := by
-    obtain ⟨f, hf⟩ := w.property
-    have hw : A.rangeRestrict f = w := Subtype.ext hf
-    rw [← hw, hg]
-    exact hF f
-  obtain ⟨L, hL, _⟩ := exists_extension_norm_eq A.range (G.mkContinuous C hb)
-  exact ⟨L, fun f => (hL (A.rangeRestrict f)).trans (hg f)⟩
+theorem extend {A V : Type*} [AddCommGroup A] [Module ℂ A]
+    [AddCommGroup V] [Module ℂ V] (j : A →ₗ[ℂ] V) (t : A →ₗ[ℂ] ℂ)
+    (p : Seminorm ℂ V) (h : ∀ a, ‖t a‖ ≤ p (j a)) :
+    ∃ l : V →ₗ[ℂ] ℂ, (∀ a, l (j a) = t a) ∧ ∀ v, ‖l v‖ ≤ p v := by
+  have hk : LinearMap.ker j ≤ LinearMap.ker t := by
+    intro a ha
+    rw [LinearMap.mem_ker] at ha ⊢
+    have hh := h a
+    rw [ha, map_zero] at hh
+    exact norm_le_zero_iff.mp hh
+  let d := ((LinearMap.ker j).liftQ t hk).comp j.quotKerEquivRange.symm.toLinearMap
+  have hd (a : A) (ha : j a ∈ LinearMap.range j) : d ⟨j a, ha⟩ = t a := by
+    simp [d]
+  obtain ⟨l, hl, hb⟩ := Module.Dual.exists_extension_of_le_seminorm (LinearMap.range j) d
+    (p := p) (by
+      rintro ⟨v, hv⟩
+      obtain ⟨a, rfl⟩ := hv
+      exact (hd a (LinearMap.mem_range_self j a)) ▸ h a)
+  exact ⟨l, fun a => (hl ⟨j a, ⟨a,rfl⟩⟩).trans (hd a _), hb⟩
 
-end OMA.P_mo_283672
+def evalNorm (K : Body O) (m : ℕ) (z : E n × K.carrier) : Seminorm ℂ (H O) :=
+  (normSeminorm ℂ (Jet n m)).comp (jetMap m z.1 z.2)
 
-open OMA.P_mo_283672
+def jetNorm (K : Body O) (m : ℕ) : Seminorm ℂ (H O) :=
+  ⨆ z, evalNorm K m z
 
-theorem OMA.solution : type_of% @OMA.S_mo_283672.main := by
-  intro n O hO _ T
+theorem jetNorm_spec (K : Body O) (m : ℕ) (f : H O) (B : ℝ) (hB : 0 ≤ B) :
+    jetNorm K m f ≤ B ↔ Bound K m f B := by
+  have hb : ∀ g : H O, BddAbove (Set.range fun z => evalNorm K m z g) := by
+    intro g
+    obtain ⟨b, hb⟩ := g.property.2 K m
+    exact ⟨b, by rintro _ ⟨⟨x,y⟩,rfl⟩; exact hb x y⟩
+  unfold jetNorm
+  rw [Seminorm.coe_iSup_eq (Seminorm.bddAbove_range_iff.mpr hb), iSup_apply]
   constructor
-  · rintro ⟨F, hF, K, m, C, _, hB⟩
-    let A : H O →ₗ[ℂ] Sections K m := lift hO K m
-    obtain ⟨L, hL⟩ := extendFunctional (V := H O) (W := Sections K m) A F C fun f =>
-      hB f ‖A f‖ (norm_nonneg (A f)) fun x y => (A f).norm_coe_le_norm (x, y)
-    refine ⟨K, m, L, fun f => ?_⟩
-    obtain ⟨hf, he⟩ := hF f
-    exact ⟨A ⟨f, hf⟩, fun _ => rfl, fun _ _ => rfl, (hL _).trans he⟩
+  · intro h x y
+    exact (le_ciSup (hb f) (x,y)).trans h
+  · intro h
+    exact Real.iSup_le (fun z => h z.1 z.2) hB
+
+end
+end OMA_H_C
+
+open OMA_H_C OMA.S_mo_283672.Silva
+open scoped BoundedContinuousFunction Distributions ContDiff RealInnerProductSpace
+
+set_option maxHeartbeats 3000000 in
+theorem OMA.solution : type_of% @OMA.S_mo_283672.main := by
+  intro n O ho hc T
+  constructor
+  · rintro ⟨F, hF, K, m, C, hC, h⟩
+    have ht (f : Test n) : F (intoH f) = T f := by
+      obtain ⟨hf, hh⟩ := hF f
+      exact hh
+    let j := intoSec K m
+    let V := (OnePoint (E n) × K.carrier) →ᵇ Jet n m
+    let c : NNReal := ⟨C, hC⟩
+    obtain ⟨l, hl, hb⟩ := extend (V := V) j T.toLinearMap
+      (c • normSeminorm ℂ V) (by
+        intro f
+        change ‖T f‖ ≤ C * ‖j f‖
+        rw [← ht f]
+        exact h (intoH f) ‖j f‖ (norm_nonneg (j f)) fun x y =>
+          BoundedContinuousFunction.norm_coe_le_norm (j f) (x,y))
+    have hb' : ∀ v, ‖l v‖ ≤ C * ‖v‖ := hb
+    let lc : V →L[ℂ] ℂ := l.mkContinuous C hb'
+    exact ⟨K, m, lc, fun f => ⟨j f, fun _ => rfl, fun _ _ => rfl, hl f⟩⟩
   · rintro ⟨K, m, L, hL⟩
-    let A : H O →ₗ[ℂ] Sections K m := lift hO K m
-    let L' : Sections K m →L[ℂ] ℂ := L
-    obtain ⟨C, hC, hCL⟩ :=
-      ContinuousLinearMap.bound (E := Sections K m) (F := ℂ) (σ₁₂ := RingHom.id ℂ) L'
-    refine ⟨L'.toLinearMap.comp A, fun f => ?_, K, m, C, hC.le, ?_⟩
-    · let hf : (⇑f) ∈ H O := test_mem f
-      obtain ⟨s, hs₀, hs, he⟩ := hL f
-      have hj : A ⟨f, hf⟩ = s := by
-        apply BoundedContinuousFunction.ext
-        rintro ⟨p, y⟩
+    let V := (OnePoint (E n) × K.carrier) →ᵇ Jet n m
+    let l : V →L[ℂ] ℂ := L
+    obtain ⟨C, hC, hCb⟩ := ContinuousLinearMap.bound (𝕜 := ℂ) (𝕜₂ := ℂ) (E := V) (F := ℂ) l
+    have hmatch (f : Test n) : L (sec K m f) = T f := by
+      obtain ⟨s, hi, hx, hs⟩ := hL f
+      have he : sec K m f = s := by
+        ext ⟨p,y⟩ : 1
         induction p using OnePoint.rec with
-        | infty => exact (hs₀ y).symm
-        | coe x => exact (hs x y).symm
-      exact ⟨hf, by change L (A ⟨f, hf⟩) = T f; rw [hj, he]⟩
-    · intro f B hB hb
-      exact (hCL (A f)).trans
-        (mul_le_mul_of_nonneg_left ((lift_bound hO K m f hB).mpr hb) hC.le)
+        | infty => exact (hi y).symm
+        | coe x => exact (hx x y).symm
+      rw [he, hs]
+    let c : NNReal := ⟨C, hC.le⟩
+    obtain ⟨F, hF, hb⟩ := extend (intoH (O := O)) T.toLinearMap
+      (c • jetNorm K m) (by
+        intro f
+        change ‖T f‖ ≤ C * jetNorm K m (intoH f)
+        rw [← hmatch f]
+        change ‖l (sec K m f)‖ ≤ C * jetNorm K m (intoH f)
+        apply (hCb (sec K m f)).trans
+        apply mul_le_mul_of_nonneg_left _ hC.le
+        have hn : 0 ≤ jetNorm K m (intoH f) := apply_nonneg (jetNorm K m) (intoH f)
+        apply (BoundedContinuousFunction.norm_le (f := sec K m f) hn).mpr
+        rintro ⟨p,y⟩
+        induction p using OnePoint.rec with
+        | infty => exact ((norm_zero (E := Jet n m)).trans_le hn)
+        | coe x =>
+          exact (jetNorm_spec K m _ _ hn).mp le_rfl x y)
+    refine ⟨F, fun f => ⟨(intoH (O := O) f).property, hF f⟩, K, m, C, hC.le, ?_⟩
+    intro f B hB hh
+    have hf := hb f
+    change ‖F f‖ ≤ C * jetNorm K m f at hf
+    exact hf.trans (mul_le_mul_of_nonneg_left ((jetNorm_spec K m f B hB).mpr hh) hC.le)
