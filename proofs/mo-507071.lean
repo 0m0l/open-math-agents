@@ -1,128 +1,96 @@
 import OMAStatements.S_mo_507071
-import Mathlib.GroupTheory.OrderOfElement
-import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.Tactic.Group
-import Mathlib.Tactic.Ring
+import Mathlib.Algebra.Group.End
+
+namespace OMA.PPartProof
 
 open OMA.S_mo_507071
 
+variable {G : Type} [Group G]
+
+private theorem bezout {a b : ℕ} (h : Nat.Coprime a b) :
+    (a : ℤ) * Nat.gcdA a b + (b : ℤ) * Nat.gcdB a b = 1 := by
+  simpa only [show Nat.gcd a b = 1 from h, Nat.cast_one] using
+    (Nat.gcd_eq_gcd_ab a b).symm
+
+private theorem pow_eq_one_of_dvd {x : G} {n : ℕ} (h : orderOf x ∣ n) :
+    x ^ n = 1 := by
+  obtain ⟨k, rfl⟩ := h
+  rw [pow_mul, pow_orderOf_eq_one, one_pow]
+
+private theorem pow_zpow_mul_eq_one {x : G} {a b : ℕ} (i : ℤ)
+    (h : x ^ (b * a) = 1) :
+    (x ^ ((b : ℤ) * i)) ^ a = 1 := by
+  rw [← zpow_natCast, ← zpow_mul, mul_right_comm, zpow_mul, ← Nat.cast_mul,
+    zpow_natCast, h, one_zpow]
+
+private theorem exists_parts [Finite G] {p : ℕ} (hp : p.Prime) (x : G) :
+    ∃ a b : G, IsPPartDecomp p x a b := by
+  let n := orderOf x
+  let a := ordProj[p] n
+  let b := ordCompl[p] n
+  have hab : a * b = n := Nat.ordProj_mul_ordCompl_eq_self n p
+  have hb : Nat.Coprime b p := (Nat.coprime_ordCompl hp (orderOf_pos x).ne').symm
+  have hc : Nat.Coprime a b := hb.symm.pow_left _
+  have hx : x ^ (a * b) = 1 := hab.symm ▸ pow_orderOf_eq_one x
+  have hy : x ^ (b * a) = 1 := by simpa only [mul_comm b a] using hx
+  let u := (b : ℤ) * Nat.gcdB a b
+  let v := (a : ℤ) * Nat.gcdA a b
+  have huv : u + v = 1 := by
+    rw [add_comm]
+    exact bezout hc
+  refine ⟨x ^ u, x ^ v, ?_, Commute.zpow_zpow_self x u v, ?_, ?_⟩
+  · rw [← zpow_add, huv, zpow_one]
+  · have hd : orderOf (x ^ u) ∣ a :=
+      orderOf_dvd_of_pow_eq_one (pow_zpow_mul_eq_one (Nat.gcdB a b) hy)
+    obtain ⟨k, _, hk⟩ := (Nat.dvd_prime_pow hp).mp hd
+    exact ⟨k, hk⟩
+  · exact hb.of_dvd_left
+      (orderOf_dvd_of_pow_eq_one (pow_zpow_mul_eq_one (Nat.gcdA a b) hx))
+
+private theorem first_eq_power {x y : G} (h : Commute x y) {a b : ℕ}
+    (hc : Nat.Coprime a b) (hx : x ^ a = 1) (hy : y ^ b = 1) :
+    (x * y) ^ ((b : ℤ) * Nat.gcdB a b) = x := by
+  rw [h.mul_zpow, zpow_mul y, zpow_natCast, hy, one_zpow, mul_one]
+  have hz : x ^ ((a : ℤ) * Nat.gcdA a b) = 1 := by
+    rw [zpow_mul, zpow_natCast, hx, one_zpow]
+  have he := congrArg (fun t : ℤ => x ^ t) (bezout hc)
+  rwa [zpow_add, hz, one_mul, zpow_one] at he
+
+private theorem parts_unique {p : ℕ} {x a b c d : G}
+    (h : IsPPartDecomp p x a b) (h' : IsPPartDecomp p x c d) :
+    (a, b) = (c, d) := by
+  obtain ⟨hab, hcomm, ⟨k, hk⟩, hb⟩ := h
+  obtain ⟨hcd, hcomm', ⟨l, hl⟩, hd⟩ := h'
+  let m := p ^ (k + l)
+  let n := orderOf b * orderOf d
+  have hcop : Nat.Coprime m n := (hb.mul_left hd).symm.pow_left _
+  have ha : a ^ m = 1 := pow_eq_one_of_dvd (by
+    rw [hk, show m = p ^ k * p ^ l from pow_add p k l]
+    exact dvd_mul_right _ _)
+  have hc : c ^ m = 1 := pow_eq_one_of_dvd (by
+    rw [hl, show m = p ^ k * p ^ l from pow_add p k l]
+    exact dvd_mul_left _ _)
+  have he := (first_eq_power hcomm hcop ha (pow_eq_one_of_dvd (dvd_mul_right _ _)))
+  have he' := (first_eq_power hcomm' hcop hc (pow_eq_one_of_dvd (dvd_mul_left _ _)))
+  rw [← hab] at he
+  rw [← hcd] at he'
+  have hac : a = c := he.symm.trans he'
+  exact Prod.ext hac (mul_left_cancel (hab.symm.trans (hcd.trans (by rw [hac]))))
+
+end OMA.PPartProof
+
+open OMA.S_mo_507071 in
 theorem OMA.solution : type_of% @OMA.S_mo_507071.main := by
   intro G _ _ p hp
-  refine ⟨?_, ?_⟩
+  constructor
   · intro x
-    set n : ℕ := orderOf x
-    have hn_pos : 0 < n := orderOf_pos x
-    set k : ℕ := n.factorization p
-    set q : ℕ := p ^ k
-    set m : ℕ := n / q
-    have hqm : q * m = n := Nat.ordProj_mul_ordCompl_eq_self n p
-    have hcop_pm : Nat.Coprime p m := Nat.coprime_ordCompl hp (ne_of_gt hn_pos)
-    have hcop_qm : Nat.Coprime q m := hcop_pm.pow_left k
-    have hbez : (1 : ℤ) = (q : ℤ) * Nat.gcdA q m + (m : ℤ) * Nat.gcdB q m := by
-      have hg := Nat.gcd_eq_gcd_ab q m
-      rw [hcop_qm.gcd_eq_one] at hg
-      exact_mod_cast hg
-    let xp : G := x ^ ((m : ℤ) * Nat.gcdB q m)
-    let xpp : G := x ^ ((q : ℤ) * Nat.gcdA q m)
-    have hxp_mul : x = xp * xpp := by
-      change x = x ^ ((m : ℤ) * Nat.gcdB q m) * x ^ ((q : ℤ) * Nat.gcdA q m)
-      rw [← zpow_add, add_comm, ← hbez, zpow_one]
-    have hxp_comm : xp * xpp = xpp * xp := by
-      change x ^ ((m : ℤ) * Nat.gcdB q m) * x ^ ((q : ℤ) * Nat.gcdA q m) =
-        x ^ ((q : ℤ) * Nat.gcdA q m) * x ^ ((m : ℤ) * Nat.gcdB q m)
-      rw [← zpow_add, ← zpow_add, add_comm]
-    have hxp_pow : xp ^ q = 1 := by
-      have h1 : xp ^ (q : ℤ) = 1 := by
-        change (x ^ ((m : ℤ) * Nat.gcdB q m)) ^ (q : ℤ) = 1
-        rw [← zpow_mul]
-        have heq : (m : ℤ) * Nat.gcdB q m * (q : ℤ) = (n : ℤ) * Nat.gcdB q m := by
-          have : (q : ℤ) * (m : ℤ) = (n : ℤ) := by exact_mod_cast hqm
-          calc (m : ℤ) * Nat.gcdB q m * (q : ℤ) = (q : ℤ) * (m : ℤ) * Nat.gcdB q m := by ring
-            _ = (n : ℤ) * Nat.gcdB q m := by rw [this]
-        rw [heq, zpow_mul, zpow_natCast, pow_orderOf_eq_one, one_zpow]
-      rwa [zpow_natCast] at h1
-    have hxpp_pow : xpp ^ m = 1 := by
-      have h1 : xpp ^ (m : ℤ) = 1 := by
-        change (x ^ ((q : ℤ) * Nat.gcdA q m)) ^ (m : ℤ) = 1
-        rw [← zpow_mul]
-        have heq : (q : ℤ) * Nat.gcdA q m * (m : ℤ) = (n : ℤ) * Nat.gcdA q m := by
-          have : (q : ℤ) * (m : ℤ) = (n : ℤ) := by exact_mod_cast hqm
-          calc (q : ℤ) * Nat.gcdA q m * (m : ℤ) = (q : ℤ) * (m : ℤ) * Nat.gcdA q m := by ring
-            _ = (n : ℤ) * Nat.gcdA q m := by rw [this]
-        rw [heq, zpow_mul, zpow_natCast, pow_orderOf_eq_one, one_zpow]
-      rwa [zpow_natCast] at h1
-    have hxp_ord : ∃ j : ℕ, orderOf xp = p ^ j := by
-      have hdvd : orderOf xp ∣ p ^ k := orderOf_dvd_of_pow_eq_one hxp_pow
-      obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow hp).mp hdvd
-      exact ⟨j, hj⟩
-    have hxpp_ord : Nat.Coprime (orderOf xpp) p := by
-      have hdvd : orderOf xpp ∣ m := orderOf_dvd_of_pow_eq_one hxpp_pow
-      exact (hcop_pm.symm.coprime_dvd_left hdvd)
-    refine ⟨(xp, xpp), ⟨hxp_mul, hxp_comm, hxp_ord, hxpp_ord⟩, ?_⟩
-    rintro ⟨y, z⟩ ⟨hyz_mul, hyz_comm, ⟨ky, hky⟩, hz_cop⟩
-    dsimp only at hyz_mul hyz_comm hky hz_cop
-    have hy_comm_x : Commute y x := by
-      change y * x = x * y
-      rw [hyz_mul, mul_assoc, hyz_comm, ← mul_assoc]
-    have hz_comm_x : Commute z x := by
-      change z * x = x * z
-      rw [hyz_mul, ← mul_assoc, hyz_comm, mul_assoc]
-    have hy_comm_xp : Commute y xp := hy_comm_x.zpow_right _
-    have hz_comm_xpp : Commute z xpp := hz_comm_x.zpow_right _
-    set w : G := xp⁻¹ * y
-    have hw_eq : w = xpp * z⁻¹ := by
-      have h1 : xp * xpp = y * z := hxp_mul.symm.trans hyz_mul
-      calc xp⁻¹ * y = xp⁻¹ * (y * z) * z⁻¹ := by group
-        _ = xp⁻¹ * (xp * xpp) * z⁻¹ := by rw [h1]
-        _ = xpp * z⁻¹ := by group
-    have hw_pow1 : w ^ (q * p ^ ky) = 1 := by
-      have hcomm1 : Commute xp⁻¹ y := hy_comm_xp.symm.inv_left
-      rw [hcomm1.mul_pow, pow_mul, inv_pow, hxp_pow, inv_one, one_pow, one_mul,
-        mul_comm, pow_mul, ← hky, pow_orderOf_eq_one, one_pow]
-    have hw_pow2 : w ^ (orderOf xpp * orderOf z) = 1 := by
-      rw [hw_eq]
-      have hcomm2 : Commute xpp z⁻¹ := hz_comm_xpp.symm.inv_right
-      rw [hcomm2.mul_pow, pow_mul, pow_orderOf_eq_one, one_pow, one_mul,
-        mul_comm, pow_mul, inv_pow, pow_orderOf_eq_one, inv_one, one_pow]
-    have hdvd1 : orderOf w ∣ p ^ (k + ky) := by
-      have h := orderOf_dvd_of_pow_eq_one hw_pow1
-      rwa [← pow_add] at h
-    have hdvd2 : orderOf w ∣ orderOf xpp * orderOf z := orderOf_dvd_of_pow_eq_one hw_pow2
-    have hcop_w : Nat.Coprime (orderOf w) (p ^ (k + ky)) :=
-      ((hxpp_ord.mul_left hz_cop).coprime_dvd_left hdvd2).pow_right (k + ky)
-    have hw_ord1 : orderOf w = 1 :=
-      Nat.eq_one_of_dvd_coprimes hcop_w dvd_rfl hdvd1
-    have hw1 : w = 1 := orderOf_eq_one_iff.mp hw_ord1
-    have hy_eq : y = xp := by
-      calc y = xp * (xp⁻¹ * y) := by group
-        _ = xp * w := rfl
-        _ = xp * 1 := by rw [hw1]
-        _ = xp := mul_one xp
-    have hz_eq : z = xpp := by
-      have hw1' : xpp * z⁻¹ = 1 := hw_eq.symm.trans hw1
-      calc z = (xpp * z⁻¹)⁻¹ * xpp := by group
-        _ = 1⁻¹ * xpp := by rw [hw1']
-        _ = xpp := by group
-    exact Prod.ext hy_eq hz_eq
-  · intro g x xp xpp ⟨hmul, hcomm, ⟨k, hk⟩, hcop⟩
-    have hconj_ord : ∀ y : G, orderOf (g * y * g⁻¹) = orderOf y := by
-      intro y
-      rw [orderOf_eq_orderOf_iff]
-      intro m
-      have hpow : (g * y * g⁻¹) ^ m = g * y ^ m * g⁻¹ := conj_pow
-      rw [hpow]
-      constructor
-      · intro h
-        calc y ^ m = g⁻¹ * (g * y ^ m * g⁻¹) * g := by group
-          _ = g⁻¹ * 1 * g := by rw [h]
-          _ = 1 := by group
-      · intro h
-        rw [h]; group
-    refine ⟨?_, ?_, ⟨k, ?_⟩, ?_⟩
-    · rw [hmul]; group
-    · calc g * xp * g⁻¹ * (g * xpp * g⁻¹) = g * (xp * xpp) * g⁻¹ := by group
-        _ = g * (xpp * xp) * g⁻¹ := by rw [hcomm]
-        _ = g * xpp * g⁻¹ * (g * xp * g⁻¹) := by group
-    · rw [hconj_ord, hk]
-    · rw [hconj_ord]
-      exact hcop
+    obtain ⟨a, b, h⟩ := OMA.PPartProof.exists_parts hp x
+    exact ⟨(a, b), h, fun q hq => OMA.PPartProof.parts_unique hq h⟩
+  · intro g x a b h
+    let e := MulAut.conj g
+    change IsPPartDecomp p (e x) (e a) (e b)
+    obtain ⟨hx, hcomm, ⟨k, hk⟩, hb⟩ := h
+    refine ⟨?_, ?_, ⟨k, (e.orderOf_eq a).trans hk⟩, ?_⟩
+    · simpa only [map_mul] using congrArg e hx
+    · simpa only [map_mul] using congrArg e hcomm
+    · rwa [e.orderOf_eq b]
