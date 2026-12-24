@@ -195,6 +195,32 @@ class RetryRecovery(unittest.TestCase):
             subprocess.run(cmd, cwd=root, env=env, check=True, capture_output=True)
             self.assertEqual(json.loads(posted.read_text())["mergeSha"], sha)
 
+            posted.unlink()
+            entry = {"filename": "proofs/test.lean", "status": "added"}
+            files.write_text(json.dumps([{**entry, "patch": "x" * (2 * 1024 * 1024)}]))
+            subprocess.run(cmd, cwd=root, env=env, check=True, capture_output=True)
+            payload = json.loads(posted.read_text())
+            self.assertEqual(payload["mergeSha"], sha)
+            self.assertEqual(payload["files"], [entry])
+
+            posted.unlink()
+            # Independent JSON responses: no extra values or non-array file list.
+            marker = "unexpected-response-content"
+            malformed = '[{"filename":"' + marker * 5500
+            for invalid in ("[] []", "{}", "[", "null", malformed):
+                with self.subTest(files="large malformed JSON" if invalid == malformed else invalid):
+                    files.write_text(invalid)
+                    retry = root / "retry"
+                    retry.write_text("")
+                    run = subprocess.run(cmd, cwd=root, env={**env, "CREDIT_RETRY_FILE": str(retry)},
+                                         capture_output=True)
+                    self.assertNotEqual(run.returncode, 0)
+                    self.assertFalse(posted.exists())
+                    self.assertEqual(retry.read_text(), "17\n")
+                    if invalid == malformed:
+                        self.assertFalse(marker.encode() in run.stderr, "raw response in diagnostic")
+                        self.assertIn(b"Invalid GitHub files response JSON", run.stderr)
+
     def test_default_credit_waits_for_github_merge_confirmation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

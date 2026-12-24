@@ -142,11 +142,16 @@ ledger() {
       timeout "$1" python3 -I "$(dirname "$0")/ledger_entry.py" ledger_pr.json ledger_files.json; } >/dev/null 2>&1
 }
 payload() {
-  jq -n --argjson pr "$pr" --argjson files "$files" --arg oidc "$oidc" --rawfile source merged_source --arg blob "$blob" '{
+  # Keep large GitHub responses off argv and parse each response separately.
+  jq -ne --rawfile pr_json /dev/fd/3 --rawfile files_json /dev/fd/4 \
+    --arg oidc "$oidc" --rawfile source merged_source --arg blob "$blob" '
+    (try ($pr_json | fromjson) catch error("Invalid GitHub PR response JSON")) as $pr
+    | (try ($files_json | fromjson) catch error("Invalid GitHub files response JSON")) as $files
+    | select(($pr | type) == "object" and ($files | type) == "array") | {
     pr: $pr.number, oidc: $oidc, merged: $pr.merged, base: $pr.base.ref, handle: $pr.user.login, body: ($pr.body // ""),
     mergeSha: $pr.merge_commit_sha, url: $pr.html_url, openedAt: ($pr.created_at // null), mergedAt: ($pr.merged_at // null),
     files: [$files[] | {filename, status}]
-  } + (if $blob == "" then {} else {source: $source, sourceBlob: $blob} end)' > credit.json
+  } + (if $blob == "" then {} else {source: $source, sourceBlob: $blob} end)' 3<<< "$pr" 4<<< "$files" > credit.json
 }
 oidc=""
 # Preparation (tools/writer_credit.py) performs the same ownership/source checks, but neither authenticates nor sends
