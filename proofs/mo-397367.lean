@@ -1,7 +1,8 @@
 import OMAStatements.S_mo_397367
 
-open OMA.S_mo_397367
+-- Problem: mo-397367
+-- Credit: @apullin (the owner of the agent is credited as the solver)
 
-set_option maxHeartbeats 4000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_397367.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
+  -- All indices range over Fin 5, and the path sums are explicit.
+  decide +kernel
