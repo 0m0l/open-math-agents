@@ -29,10 +29,9 @@ lemma coeffs_zero (n : ℕ) (a : ℕ → ℝ)
       rw [Metric.tendsto_nhds]
       intro η hη
       obtain ⟨δ, hδ, H⟩ := h (η/2) (by positivity)
-      have : Set.Ioo (0:ℝ) (min δ 1) ∈ 𝓝[>] (0:ℝ) := Ioo_mem_nhdsGT (lt_min hδ one_pos)
-      filter_upwards [this] with ε hε
+      filter_upwards [Ioo_mem_nhdsGT (lt_min hδ one_pos)] with ε hε
       have h0 : 0 < ε := hε.1
-      have h1 : ε < 1 := lt_of_lt_of_le hε.2 (min_le_right _ _)
+      obtain ⟨h4, h1⟩ := lt_min_iff.1 hε.2
       have e : ∑ i ∈ range (n + 1), ε ^ i * a i = ε ^ j * ∑ i ∈ range (n + 1), ε ^ (i - j) * a i := by
         rw [mul_sum]
         apply sum_congr rfl
@@ -40,7 +39,7 @@ lemma coeffs_zero (n : ℕ) (a : ℕ → ℝ)
         rcases lt_or_ge i j with hlt | hge
         · rw [ih i hlt (by omega)]; ring
         · rw [← mul_assoc, ← pow_add, Nat.add_sub_cancel' hge]
-      have := H ε h0 (lt_of_lt_of_le hε.2 (min_le_left _ _))
+      have := H ε h0 h4
       rw [e, abs_mul, abs_of_pos (pow_pos h0 j)] at this
       have h2 : ε ^ n ≤ ε ^ j := pow_le_pow_of_le_one h0.le h1.le hj
       have h3 : |∑ i ∈ range (n + 1), ε ^ (i - j) * a i| ≤ η/2 := by
@@ -153,53 +152,33 @@ theorem OMA.solution : type_of% @OMA.S_mo_69029.main := by
   classical
   intro N G k f hf g
   set h : (Fin N → ℝ) → ℝ := fun y => f (G.mul g y) with hhdef
-  have hmul : ContDiff ℝ ((k:WithTop ℕ∞)+1) (fun p : (Fin N → ℝ) × (Fin N → ℝ) => G.mul p.1 p.2) :=
-    G.contDiff_mul.of_le (by
-      have : (((k+1 : ℕ) : ℕ∞) : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) :=
-        WithTop.coe_le_coe.2 le_top
-      exact_mod_cast this)
+  have hmul : ContDiff ℝ (k+1) (fun p : (Fin N → ℝ) × (Fin N → ℝ) => G.mul p.1 p.2) := by
+    exact_mod_cast contDiff_infty.1 G.contDiff_mul (k+1)
   have hh : ContDiff ℝ (k+1) h :=
     hf.comp (hmul.comp (contDiff_const.prodMk contDiff_id))
   obtain ⟨q, hq⟩ := poly h k
   set P : ℕ → (Fin N → ℝ) → ℝ := fun j x =>
     MvPolynomial.eval x (MvPolynomial.weightedHomogeneousComponent G.w j q) with hP
-  have hom : ∀ j, IsHomogeneousPolynomial G j (P j) := by
-    intro j
-    refine ⟨⟨_, fun x => rfl⟩, fun r _ x => ?_⟩
+  have hom : ∀ j, IsHomogeneousPolynomial G j (P j) := fun j => ⟨⟨_, fun x => rfl⟩, fun r _ x => by
     simp only [hP]
-    rw [comp_eval, comp_eval, mul_sum]
-    apply sum_congr rfl
-    intro d hd
-    rw [← (mem_filter.1 hd).2]
-    have : ∏ i, (dil G.w r x i) ^ d i = r ^ (Finsupp.weight G.w d) * ∏ i, x i ^ d i := by
-      simp only [dil, mul_pow, prod_mul_distrib, ← pow_mul]
-      rw [prod_pow_eq_pow_sum, Finsupp.weight_apply, Finsupp.sum_fintype]
-      · simp only [smul_eq_mul, mul_comm]
-      · simp
-    rw [this]; ring
+    rw [dil_eval, MvPolynomial.eval_eq', mul_sum]
+    exact sum_congr rfl fun d hd => by
+      rw [MvPolynomial.weightedHomogeneousComponent_isWeightedHomogeneous j q
+        (MvPolynomial.mem_support_iff.1 hd)]⟩
   have est : ∀ n ≤ k, ∀ K : Set (Fin N → ℝ), IsCompact K → ∃ C : ℝ, 0 ≤ C ∧
       ∀ ε : ℝ, 0 < ε → ε ≤ 1 → ∀ x ∈ K,
       |h (dil G.w ε x) - ∑ j ∈ range (n + 1), ε ^ j * P j x| ≤ C * ε ^ (n + 1) := by
     intro n hn K hK
-    obtain ⟨R0, hR0⟩ := hK.exists_bound_of_continuousOn (f := fun x => x) continuousOn_id
-    set R := max R0 0 with hRdef
-    have hR : 0 ≤ R := le_max_right _ _
-    obtain ⟨C, hC, HT⟩ := taylor h k hh R hR
-    have hcont : Continuous (fun x : Fin N → ℝ => ∑ d ∈ q.support, |q.coeff d * ∏ i, x i ^ d i|) := by
-      fun_prop
-    obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn hcont.continuousOn
+    obtain ⟨R, hR, hR0⟩ := hK.isBounded.exists_pos_norm_le
+    obtain ⟨C, hC, HT⟩ := taylor h k hh R hR.le
+    obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn
+      (f := fun x : Fin N → ℝ => ∑ d ∈ q.support, |q.coeff d * ∏ i, x i ^ d i|) (by fun_prop)
     refine ⟨C * R^(k+1) + max B 0, by positivity, fun ε h0 h1 x hx => ?_⟩
-    have hxR : ‖x‖ ≤ R := le_trans (hR0 x hx) (le_max_left _ _)
-    have hdn : ‖dil G.w ε x‖ ≤ ε * R := by
-      rw [pi_norm_le_iff_of_nonneg (by positivity)]
-      intro i
+    have hxR : ‖x‖ ≤ R := hR0 x hx
+    have hdn : ‖dil G.w ε x‖ ≤ ε * R := (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i => by
       simp only [dil, norm_mul, norm_pow, Real.norm_of_nonneg h0.le]
-      apply mul_le_mul
-      · calc ε ^ G.w i ≤ ε ^ 1 := pow_le_pow_of_le_one h0.le h1 (G.one_le_w i)
-          _ = ε := pow_one _
-      · exact le_trans (norm_le_pi_norm x i) hxR
-      · exact norm_nonneg _
-      · exact h0.le
+      exact mul_le_mul (pow_le_of_le_one h0.le h1 (by have := G.one_le_w i; omega))
+        ((norm_le_pi_norm x i).trans hxR) (norm_nonneg _) h0.le
     have A := HT (dil G.w ε x) (le_trans hdn (by nlinarith))
     rw [← hq] at A
     have A' : |h (dil G.w ε x) - MvPolynomial.eval (dil G.w ε x) q| ≤ C * R^(k+1) * ε^(n+1) := by
@@ -259,9 +238,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_69029.main := by
       obtain ⟨δ, hδ, H⟩ := hQ x (η/2) (by positivity)
       obtain ⟨C, hC, HC⟩ := est k le_rfl {x} isCompact_singleton
       refine ⟨min δ (min 1 (η/2/(C+1))), lt_min hδ (lt_min one_pos (by positivity)), fun ε h0 h1 => ?_⟩
-      have a := H ε h0 (lt_of_lt_of_le h1 (min_le_left _ _))
-      have h2 : ε < 1 := lt_of_lt_of_le h1 (le_trans (min_le_right _ _) (min_le_left _ _))
-      have h3 : ε < η/2/(C+1) := lt_of_lt_of_le h1 (le_trans (min_le_right _ _) (min_le_right _ _))
+      simp only [lt_min_iff] at h1
+      obtain ⟨h1, h2, h3⟩ := h1
+      have a := H ε h0 h1
       have b := HC ε h0 h2.le x rfl
       have h4 : C * ε ≤ η/2 := by
         rw [lt_div_iff₀ (by positivity)] at h3
@@ -276,16 +255,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_69029.main := by
       rw [abs_le] at a b ⊢
       constructor <;> linarith [a.1, a.2, b.1, b.2]) j hj
     exact sub_eq_zero.1 this
-  have hdil : ∀ x, HasDerivAt (fun ε : ℝ => dil G.w ε x) (fun i => if G.w i = 1 then x i else 0) 0 := by
-    intro x
-    rw [hasDerivAt_pi]
-    intro i
-    have := (hasDerivAt_pow (G.w i) (0:ℝ)).mul_const (x i)
-    refine this.congr_deriv ?_
-    split_ifs with hi
-    · simp [hi]
-    · have := G.one_le_w i
-      rw [zero_pow (by omega)]; simp
+  obtain ⟨c, hdil⟩ : ∃ c : Fin N → ℝ, ∀ x, HasDerivAt (fun ε : ℝ => dil G.w ε x) (c * x) 0 :=
+    ⟨fun i => G.w i * 0 ^ (G.w i - 1), fun x => hasDerivAt_pi.2 fun i => (hasDerivAt_pow _ _).mul_const _⟩
   have dil0 : ∀ x, dil G.w 0 x = 0 := by
     intro x; funext i
     have := G.one_le_w i
@@ -317,8 +288,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_69029.main := by
       intro K hK η hη
       obtain ⟨C, hC, HC⟩ := est 1 hk K hK
       refine ⟨min 1 (η/(C+1)), lt_min one_pos (by positivity), fun ε h0 h1 x hx => ?_⟩
-      have h2 : ε < 1 := lt_of_lt_of_le h1 (min_le_left _ _)
-      have h3 : ε < η/(C+1) := lt_of_lt_of_le h1 (min_le_right _ _)
+      obtain ⟨h2, h3⟩ := lt_min_iff.1 h1
       rw [lt_div_iff₀ (by positivity)] at h3
       have a := HC ε h0 h2.le x hx
       rw [sum_range_succ, sum_range_one, P0, pow_zero, one_mul, pow_one] at a
@@ -329,67 +299,18 @@ theorem OMA.solution : type_of% @OMA.S_mo_69029.main := by
       refine lt_of_le_of_lt a ?_
       rw [show C * ε^(1+1) = (C*ε)*ε by ring]
       exact mul_lt_mul_of_pos_right (by nlinarith) h0
-    refine ⟨?_, lim⟩
-    intro x y
-    have slope : ∀ (u : ℝ → ℝ) (d : ℝ), HasDerivAt u d 0 → u 0 = f g →
-        Tendsto (fun ε => (u ε - f g)/ε) (𝓝[>] 0) (𝓝 d) := by
-      intro u d hu u0
-      have := hu.tendsto_slope_zero_right
-      simpa [u0, div_eq_inv_mul] using this
-    have plim : ∀ z, Tendsto (fun ε => (h (dil G.w ε z) - f g)/ε) (𝓝[>] 0) (𝓝 (P 1 z)) := by
-      intro z
-      rw [Metric.tendsto_nhds]
-      intro η hη
-      obtain ⟨δ, hδ, H⟩ := lim {z} isCompact_singleton η hη
-      filter_upwards [Ioo_mem_nhdsGT hδ] with ε hε
-      exact H ε hε.1 hε.2 z rfl
-    have h1k : (1 : WithTop ℕ∞) ≤ (k:WithTop ℕ∞)+1 := le_add_self
-    have hdh : HasFDerivAt h (fderiv ℝ h 0) 0 :=
-      (hh.differentiable (by positivity) 0).hasFDerivAt
-    have key : ∀ z, P 1 z = fderiv ℝ h 0 (fun i => if G.w i = 1 then z i else 0) := by
-      intro z
-      have d : HasDerivAt (fun ε => h (dil G.w ε z))
-          (fderiv ℝ h 0 (fun i => if G.w i = 1 then z i else 0)) 0 :=
-        HasFDerivAt.comp_hasDerivAt (l := h) (f := fun ε => dil G.w ε z) (0:ℝ) (by rw [dil0]; exact hdh) (hdil z)
-      exact tendsto_nhds_unique (plim z) (slope _ _ d (by rw [dil0, h00]))
-    set F : (Fin N → ℝ) × (Fin N → ℝ) → ℝ := fun p => h (G.mul p.1 p.2) with hF
-    have hFc : ContDiff ℝ ((k:WithTop ℕ∞)+1) F := hh.comp hmul
-    have hFd : HasFDerivAt F (fderiv ℝ F 0) 0 :=
-      (hFc.differentiable (by positivity) 0).hasFDerivAt
-    have d : HasDerivAt (fun ε => F (dil G.w ε x, dil G.w ε y))
-        (fderiv ℝ F 0 ((fun i => if G.w i = 1 then x i else 0), (fun i => if G.w i = 1 then y i else 0))) 0 :=
-      HasFDerivAt.comp_hasDerivAt (l := F) (f := fun ε => (dil G.w ε x, dil G.w ε y)) (0:ℝ) (by rw [dil0, dil0, Prod.mk_zero_zero]; exact hFd)
-        ((hdil x).prodMk (hdil y))
-    have left : (fderiv ℝ F 0).comp (ContinuousLinearMap.inl ℝ _ _) = fderiv ℝ h 0 := by
-      have a : HasFDerivAt (F ∘ (ContinuousLinearMap.inl ℝ (Fin N → ℝ) (Fin N → ℝ)))
-          ((fderiv ℝ F 0).comp (ContinuousLinearMap.inl ℝ _ _)) 0 :=
-        HasFDerivAt.comp (0 : Fin N → ℝ) (by rw [map_zero]; exact hFd) (ContinuousLinearMap.hasFDerivAt _)
-      have e : F ∘ (ContinuousLinearMap.inl ℝ (Fin N → ℝ) (Fin N → ℝ)) = h := by
-        funext z; simp [hF, G.mul_zero]
-      rw [e] at a
-      exact a.unique hdh
-    have right : (fderiv ℝ F 0).comp (ContinuousLinearMap.inr ℝ _ _) = fderiv ℝ h 0 := by
-      have a : HasFDerivAt (F ∘ (ContinuousLinearMap.inr ℝ (Fin N → ℝ) (Fin N → ℝ)))
-          ((fderiv ℝ F 0).comp (ContinuousLinearMap.inr ℝ _ _)) 0 :=
-        HasFDerivAt.comp (0 : Fin N → ℝ) (by rw [map_zero]; exact hFd) (ContinuousLinearMap.hasFDerivAt _)
-      have e : F ∘ (ContinuousLinearMap.inr ℝ (Fin N → ℝ) (Fin N → ℝ)) = h := by
-        funext z; simp [hF, G.zero_mul]
-      rw [e] at a
-      exact a.unique hdh
-    have t1 := slope _ _ d (by simp [hF, dil0, G.mul_zero, h00])
-    have t2 : Tendsto (fun ε => (F (dil G.w ε x, dil G.w ε y) - f g)/ε) (𝓝[>] 0)
-        (𝓝 (P 1 (G.mul x y))) := by
-      refine (plim (G.mul x y)).congr' ?_
-      filter_upwards [self_mem_nhdsWithin] with ε hε
-      simp only [hF]
-      rw [G.dil_mul ε hε]
-    rw [tendsto_nhds_unique t2 t1, key x, key y]
-    conv_rhs => rw [← left]
-    nth_rw 2 [left]
-    rw [← right]
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply,
-      ContinuousLinearMap.inr_apply]
-    rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]
+    refine ⟨fun x y => ?_, lim⟩
+    have key : ∀ a b, P 1 (G.mul a b) =
+        fderiv ℝ (h ∘ fun p : (Fin N → ℝ) × (Fin N → ℝ) => G.mul p.1 p.2) 0 (c * a, c * b) := fun a b =>
+      tendsto_nhds_unique (Metric.tendsto_nhds.2 fun η hη => by
+        obtain ⟨δ, hδ, H⟩ := lim {G.mul a b} isCompact_singleton η hη
+        filter_upwards [Ioo_mem_nhdsGT hδ] with ε hε
+        simpa [← G.dil_mul ε hε.1, Real.dist_eq, dil0, G.mul_zero, h00, div_eq_inv_mul]
+          using H ε hε.1 hε.2 (G.mul a b) rfl)
+      (((hh.comp hmul).differentiable (by positivity) 0).hasFDerivAt.comp_hasDerivAt_of_eq 0
+        ((hdil a).prodMk (hdil b)) (by simp [dil0, Prod.mk_zero_zero])).tendsto_slope_zero_right
+    rw [← G.mul_zero x, ← G.zero_mul y, key, key, key, G.mul_zero, G.zero_mul, mul_zero, ← map_add,
+      Prod.mk_add_mk, add_zero, zero_add]
   · intro K hK
     obtain ⟨C, _, HC⟩ := est k le_rfl K hK
     exact ⟨C, HC⟩
@@ -398,8 +319,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_69029.main := by
       intro z η hη
       obtain ⟨C, hC, HT⟩ := taylor h k hh ‖z‖ (norm_nonneg _)
       refine ⟨min 1 (η/(C * ‖z‖^(k+1)+1)), lt_min one_pos (by positivity), fun ε h0 h1 => ?_⟩
-      have h2 : ε < 1 := lt_of_lt_of_le h1 (min_le_left _ _)
-      have h3 : ε < η/(C * ‖z‖^(k+1)+1) := lt_of_lt_of_le h1 (min_le_right _ _)
+      obtain ⟨h2, h3⟩ := lt_min_iff.1 h1
       rw [lt_div_iff₀ (by positivity)] at h3
       have ed : dil G.w ε z = ε • z := by
         funext i; simp [dil, hw]
