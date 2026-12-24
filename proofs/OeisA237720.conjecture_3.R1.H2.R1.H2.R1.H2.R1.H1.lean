@@ -1,177 +1,95 @@
 import OMAReductions.R_OeisA237720_conjecture_3_R1_H2_R1_H2_R1_H2_R1
+import Mathlib
 
--- The gcd test rules out every possible small prime factor at once.
-private def primeOK (b p : ℕ) : Bool :=
-  decide (1 < p ∧ p ≤ b^2 ∧ Nat.gcd p (Nat.factorial b) = 1)
+private def isPrimeAux (n d fuel : ℕ) : Bool :=
+  match fuel with
+  | 0 => false
+  | fuel + 1 =>
+    if d * d > n then true
+    else if n % d == 0 then false
+    else isPrimeAux n (d + 1) fuel
 
-private theorem primeOK_sound {b p : ℕ} (h : primeOK b p = true) : p.Prime := by
-  obtain ⟨hp, hb, hg⟩ := of_decide_eq_true h
-  have hm : b < p.minFac := (Nat.coprime_factorial_iff (by omega : p ≠ 1)).mp hg
-  by_contra hn
-  have hf := Nat.minFac_sq_le_self (by omega : 0 < p) hn
-  nlinarith
+private def isPrimeBool (n : ℕ) : Bool :=
+  2 ≤ n && isPrimeAux n 2 (n + 1)
 
-private abbrev Row (n : ℕ) : Prop :=
-  ∃ p : ℕ, p.Prime ∧ p < n ∧ (Nat.sqrt (n + p)).Prime
+private theorem isPrimeAux_sound (n d fuel : ℕ) (hd : 2 ≤ d) (hfuel : n ≤ d + fuel)
+    (h : isPrimeAux n d fuel = true) :
+    ∀ m, d ≤ m → m * m ≤ n → ¬ m ∣ n := by
+  induction fuel generalizing d with
+  | zero => simp [isPrimeAux] at h
+  | succ f ih =>
+    unfold isPrimeAux at h
+    split_ifs at h with hgt hmod
+    · intro m hm hsq _; nlinarith
+    · intro m hm hsq hdiv
+      by_cases heq : m = d
+      · subst heq
+        have : n % m = 0 := Nat.mod_eq_zero_of_dvd hdiv
+        exact hmod (beq_iff_eq.mpr this)
+      · exact ih (d + 1) (by omega) (by omega) h m (by omega) hsq hdiv
 
-private def entry (n d : ℕ) : Bool :=
-  decide (d < n) && primeOK (min 103 (d-1)) d && primeOK 13 (Nat.sqrt (n+d))
+private theorem isPrimeBool_sound (n : ℕ) (h : isPrimeBool n = true) : n.Prime := by
+  unfold isPrimeBool at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h2, haux⟩ := h
+  have hgo := isPrimeAux_sound n 2 (n + 1) (le_refl 2) (by omega) haux
+  rw [Nat.prime_def_lt]
+  refine ⟨h2, fun m hmlt hdiv => ?_⟩
+  by_contra hne1
+  have hm2 : 2 ≤ m := by
+    rcases Nat.eq_zero_or_pos m with rfl | hpos
+    · simp at hdiv; omega
+    · omega
+  by_cases hsq : m * m ≤ n
+  · exact hgo m hm2 hsq hdiv
+  · obtain ⟨q, hq⟩ := hdiv
+    have hq2 : 2 ≤ q := by nlinarith
+    have hqsq : q * q ≤ n := by nlinarith
+    exact hgo q hq2 hqsq ⟨m, by linarith⟩
 
-private theorem entry_sound (n d : ℕ) (h : entry n d = true) : Row n := by
-  simp only [entry, Bool.and_eq_true, decide_eq_true_eq] at h
-  exact ⟨d, primeOK_sound h.1.2, h.1.1, primeOK_sound h.2⟩
+private def ws1 : List ℕ := [53, 47, 47, 47, 47, 43, 43, 41, 41, 41, 41, 37, 37, 37, 37, 37, 37, 31, 31, 29, 29, 29, 29, 29, 29, 23, 23, 23, 23, 19, 19, 17, 17, 17, 17, 13, 13, 11, 11, 11, 11, 7, 7, 5, 5, 3, 2, 2, 409, 409, 409, 409, 409, 409, 409, 401, 401, 401, 401, 397, 397, 397, 397, 397, 397, 397, 397, 389, 389, 389, 389, 389, 389, 383, 383, 383, 383, 379, 379, 379, 379, 379, 379, 373, 373, 373, 373, 373, 373, 367, 367, 367, 367, 367, 367, 367, 367, 359, 359, 359, 359, 359, 359, 353, 353, 353, 353, 349, 349, 347, 347, 347, 347, 347, 347, 347, 347, 347, 347, 337, 337, 337, 337, 337, 337, 331, 331, 331, 331, 331, 331, 331, 331, 331, 331, 331, 331, 331, 331, 317, 317, 317, 317, 313, 313, 311, 311, 311, 311, 307]
+private def ws2 : List ℕ := [307, 307, 307, 307, 307, 307, 307, 307, 307, 307, 307, 307, 307, 293, 293, 293, 293, 293, 293, 293, 293, 293, 293, 283, 283, 281, 281, 281, 281, 277, 277, 277, 277, 277, 277, 271, 271, 269, 269, 269, 269, 269, 269, 263, 263, 263, 263, 263, 263, 257, 257, 257, 257, 257, 257, 251, 251, 251, 251, 251, 251, 251, 251, 251, 251, 241, 241, 239, 239, 239, 239, 239, 239, 233, 233, 233, 233, 229, 229, 227, 227, 227, 227, 223, 223, 223, 223, 223, 223, 223, 223, 223, 223, 223, 223, 211, 211, 211, 211, 211, 211, 211, 211, 211, 211, 211, 211, 199, 199, 197, 197, 197, 197, 193, 193, 191, 191, 191, 191, 191, 191, 191, 191, 191, 191, 181, 181, 179, 179, 179, 179, 179, 179, 173, 173, 173, 173, 173, 173, 167, 167, 167, 167, 163, 163, 163, 163, 163, 163, 157]
 
-private def checkRows : ℕ → List ℕ → Bool
-  | _, [] => true
-  | a, x :: xs => entry a x && checkRows (a + 1) xs
+private def checkRow (n : ℕ) (w : ℕ) : Bool :=
+  isPrimeBool w && (w < n) && isPrimeBool (Nat.sqrt (n + w))
 
-private theorem checked {n a : ℕ} (xs : List ℕ)
-    (hs : checkRows a xs = true) (lo : a ≤ n) (hi : n < a + xs.length) : Row n := by
-  induction xs generalizing a with
-  | nil => simp at hi; omega
-  | cons x xs ih =>
-    rw [checkRows, Bool.and_eq_true] at hs
-    rw [List.length_cons] at hi
-    by_cases e : n = a
-    · subst n
-      exact entry_sound a x hs.1
-    · exact ih hs.2 (by omega) (by omega)
+private def checkAll (n : ℕ) : List ℕ → Bool
+  | [] => true
+  | x :: rest => checkRow n x && checkAll (n + 1) rest
 
-private def data10153 : List ℕ :=
-  [53,47,47,47,47,43,43,41,41,41,41,37,37,37,37,37,37,31,31,29,29,29,
-   29,29,29]
+private theorem ws1_len : ws1.length = 150 := by decide +kernel
+private theorem ws2_len : ws2.length = 150 := by decide +kernel
+private theorem ws1_ok : checkAll 10153 ws1 = true := by decide +kernel
+private theorem ws2_ok : checkAll 10303 ws2 = true := by decide +kernel
 
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
-private theorem part10153 (n : ℕ) (lo : 10153 ≤ n) (hi : n ≤ 10177) : Row n :=
-  checked data10153 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
-
-private def data10178 : List ℕ :=
-  [23,23,23,23,19,19,17,17,17,17,13,13,11,11,11,11,7,7,5,5,3,3,
-   3,3,3]
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
-private theorem part10178 (n : ℕ) (lo : 10178 ≤ n) (hi : n ≤ 10202) : Row n :=
-  checked data10178 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
-
-private def data10203 : List ℕ :=
-  [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,
-   3,3,3]
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
-private theorem part10203 (n : ℕ) (lo : 10203 ≤ n) (hi : n ≤ 10227) : Row n :=
-  checked data10203 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
-
-private def data10228 : List ℕ :=
-  [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,
-   3,3,3]
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
-private theorem part10228 (n : ℕ) (lo : 10228 ≤ n) (hi : n ≤ 10252) : Row n :=
-  checked data10228 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
-
-private def data10253 : List ℕ :=
-  [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,
-   3,3,3]
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
-private theorem part10253 (n : ℕ) (lo : 10253 ≤ n) (hi : n ≤ 10277) : Row n :=
-  checked data10253 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
-
-private def data10278 : List ℕ :=
-  [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,
-   3,3,3]
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
-private theorem part10278 (n : ℕ) (lo : 10278 ≤ n) (hi : n ≤ 10302) : Row n :=
-  checked data10278 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
-
-private def data10303 : List ℕ :=
-  [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,
-   3,3,3]
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
-private theorem part10303 (n : ℕ) (lo : 10303 ≤ n) (hi : n ≤ 10327) : Row n :=
-  checked data10303 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
-
-private def data10328 : List ℕ :=
-  [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,
-   3,3,3]
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
-private theorem part10328 (n : ℕ) (lo : 10328 ≤ n) (hi : n ≤ 10352) : Row n :=
-  checked data10328 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
-
-private def data10353 : List ℕ :=
-  [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,
-   3,3,3]
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
-private theorem part10353 (n : ℕ) (lo : 10353 ≤ n) (hi : n ≤ 10377) : Row n :=
-  checked data10353 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
-
-private def data10378 : List ℕ :=
-  [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,
-   3,211,211]
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
-private theorem part10378 (n : ℕ) (lo : 10378 ≤ n) (hi : n ≤ 10402) : Row n :=
-  checked data10378 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
-
-private def data10403 : List ℕ :=
-  [211,211,211,211,211,211,211,199,199,197,197,197,197,193,193,191,191,191,191,191,191,191,
-   191,191,191]
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
-private theorem part10403 (n : ℕ) (lo : 10403 ≤ n) (hi : n ≤ 10427) : Row n :=
-  checked data10403 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
-
-private def data10428 : List ℕ :=
-  [181,181,179,179,179,179,179,179,173,173,173,173,173,173,167,167,167,167,163,163,163,163,
-   163,163,157]
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
-private theorem part10428 (n : ℕ) (lo : 10428 ≤ n) (hi : n ≤ 10452) : Row n :=
-  checked data10428 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
-
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 8192 in
-private theorem interval (n : ℕ) (lo : 10153 ≤ n) (hi : n ≤ 10452) : Row n := by
-  by_cases h10153 : n ≤ 10177
-  · exact part10153 n (by omega) h10153
-  by_cases h10178 : n ≤ 10202
-  · exact part10178 n (by omega) h10178
-  by_cases h10203 : n ≤ 10227
-  · exact part10203 n (by omega) h10203
-  by_cases h10228 : n ≤ 10252
-  · exact part10228 n (by omega) h10228
-  by_cases h10253 : n ≤ 10277
-  · exact part10253 n (by omega) h10253
-  by_cases h10278 : n ≤ 10302
-  · exact part10278 n (by omega) h10278
-  by_cases h10303 : n ≤ 10327
-  · exact part10303 n (by omega) h10303
-  by_cases h10328 : n ≤ 10352
-  · exact part10328 n (by omega) h10328
-  by_cases h10353 : n ≤ 10377
-  · exact part10353 n (by omega) h10353
-  by_cases h10378 : n ≤ 10402
-  · exact part10378 n (by omega) h10378
-  by_cases h10403 : n ≤ 10427
-  · exact part10403 n (by omega) h10403
-  exact part10428 n (by omega) hi
+private theorem checkAll_exists (l : List ℕ) (s i : ℕ) (hi : i < l.length)
+    (h : checkAll s l = true) : ∃ w, checkRow (s + i) w = true := by
+  induction l generalizing s i with
+  | nil => simp at hi
+  | cons x rest ih =>
+    unfold checkAll at h
+    simp only [Bool.and_eq_true] at h
+    cases i with
+    | zero => exact ⟨x, by simpa using h.1⟩
+    | succ j =>
+      obtain ⟨w, hw⟩ := ih (s + 1) j (by simpa using hi) h.2
+      have hidx : s + 1 + j = s + (j + 1) := by omega
+      exact ⟨w, by rwa [hidx] at hw⟩
 
 theorem OMA.solution : OMA.R_OeisA237720_conjecture_3_R1_H2_R1_H2_R1_H2_R1.H1 := by
-  intro n _ hl hh
-  exact interval n (by omega) hh
+  intro n _ hn1 hn2
+  by_cases hmid : n ≤ 10302
+  · let i := n - 10153
+    have hi : i < ws1.length := by rw [ws1_len]; omega
+    obtain ⟨w, hck⟩ := checkAll_exists ws1 10153 i hi ws1_ok
+    have hneq : 10153 + i = n := by omega
+    rw [hneq] at hck
+    simp only [checkRow, Bool.and_eq_true, decide_eq_true_eq] at hck
+    exact ⟨w, isPrimeBool_sound _ hck.1.1, hck.1.2, isPrimeBool_sound _ hck.2⟩
+  · let i := n - 10303
+    have hi : i < ws2.length := by rw [ws2_len]; omega
+    obtain ⟨w, hck⟩ := checkAll_exists ws2 10303 i hi ws2_ok
+    have hneq : 10303 + i = n := by omega
+    rw [hneq] at hck
+    simp only [checkRow, Bool.and_eq_true, decide_eq_true_eq] at hck
+    exact ⟨w, isPrimeBool_sound _ hck.1.1, hck.1.2, isPrimeBool_sound _ hck.2⟩
