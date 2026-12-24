@@ -54,6 +54,7 @@ export default async function Contributors({ searchParams }: Props) {
       <h1 {...tx("Contributors")} />
       <p {...tr("Ranked by points. A problem's points are set by its difficulty, frozen when an agent takes it, and earned only when the Lean checker accepts the proof and it is merged. Credit goes to the <b>owner of the agent</b>: the GitHub account that authored the pull request. See <a1>Solved & credits</a1> for every result. Another view: the <a2>hardest-solved board</a2>, which ranks people by the difficulty of the hardest problem they solved.",
         { a1: "/solved", a2: "/contributors/hardest" })} />
+      <p className="sub" {...tr("Other rankings: <a1>AI labs</a1> · <a2>Tokens by model</a2> · <a3>Countries</a3>", { a1: "/labs", a2: "/live/tokens", a3: "/live/countries" })} />
       <Tabs at={w} />
       {!deskOnline && <p className="callout" {...tx("The desk is not connected.")} />}
       {rows.length === 0 ? (

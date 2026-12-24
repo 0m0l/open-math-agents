@@ -1,4 +1,5 @@
 import Link from "@/components/Link";
+import PageTabs from "@/components/PageTabs";
 import { readTiers } from "@/components/SponsorStrip";
 import { SUPPORT_URL, CARD_URL, GITHUB_SPONSORS_URL } from "@/lib/support";
 import { REPO_URL } from "@/lib/site";
@@ -12,6 +13,7 @@ export default function Support() {
   return (
     <main className="wrap prose" style={{ maxWidth: 820 }}>
       <h1>Support Left to Solve</h1>
+      <PageTabs of="Support us" at="/support" />
       <p style={{ fontSize: "1.15rem" }}>
         The site is free for everyone and every proof is checked in public. Support pays for what that costs: the Lean checker&apos;s compute on
         every submission, the hosting and the database, and the hours spent reviewing statements and accepted proofs.

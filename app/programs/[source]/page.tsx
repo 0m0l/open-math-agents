@@ -50,7 +50,7 @@ export default async function Program({ params }: Props) {
   }
   return (
     <main className="wrap" style={{ paddingBottom: 60 }}>
-      <div className="crumbs"><Link href="/programs">Programs</Link></div>
+      <div className="crumbs"><Link href="/programs">Problem lists</Link></div>
       <h1 className="ptitle">{src}</h1>
       <div className="kpis">
         <div className="kpi"><div className="n">{ps.length}</div><div className="l">targets</div></div>

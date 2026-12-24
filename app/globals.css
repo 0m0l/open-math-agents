@@ -149,13 +149,11 @@ a { color: inherit; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
 .brand img { width: 30px; height: 30px; border-radius: 8px; flex: none; }
 .brand b { font-family: var(--serif); font-size: 1.3rem; font-weight: 600; letter-spacing: -0.01em; }
-.brand span { color: var(--faint); font-size: 0.8rem; }
 .nav { display: flex; gap: 4px; align-items: center; }
 .nav a { text-decoration: none; color: var(--muted); padding: 7px 11px; border-radius: 8px; font-size: 0.92rem; }
 .nav a:hover { color: var(--text); background: var(--bg-2); }
 .nav a.cta { background: var(--accent-bg); color: var(--accent-ink); font-weight: 600; }
 .nav a.cta:hover { background: var(--accent-bg-hover); color: var(--accent-ink); }
-@media (max-width: 640px) { .nav a.hide-sm, .brand span { display: none; } }
 
 /* hero */
 .hero { padding: 64px 0 28px; }
@@ -366,8 +364,6 @@ footer.foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-betwe
 }
 .drop .menu a { display: flex; flex-direction: column; padding: 9px 11px; border-radius: 8px; text-decoration: none; }
 .drop .menu a:hover { background: var(--card-hover); }
-.drop .menu b { font-weight: 600; font-size: 0.93rem; color: var(--text); }
-.drop .menu span { color: var(--faint); font-size: 0.82rem; }
 @media (max-width: 760px) { .drop .menu { position: fixed; left: 12px; right: 12px; top: 64px; min-width: 0; } .nav { gap: 0; } .drop summary { padding: 7px 7px; } }
 
 /* tables */
@@ -384,10 +380,8 @@ table.t td.n, table.t th.n { text-align: right; font-variant-numeric: tabular-nu
 .kpi .n { font-family: var(--serif); font-size: 1.7rem; line-height: 1.1; }
 .kpi .l { color: var(--muted); font-size: 0.8rem; }
 .prose blockquote { border-left: 3px solid var(--line-2); margin: 1em 0; padding: 2px 0 2px 16px; color: var(--muted); }
-.sm-only { display: none; }
 .brand b { white-space: nowrap; }
 @media (max-width: 760px) {
-  .lg-only { display: none; } .sm-only { display: inline; }
   .brand b { font-size: 1.08rem; }
   .top .wrap { gap: 6px; padding: 0 12px; }
   .nav a.cta { padding: 7px 10px; }
@@ -430,10 +424,6 @@ html, body { overflow-x: clip; }
 .diff .dv small { color: var(--faint); font-weight: 400; font-size: 0.75em; }
 
 /* Support: the one loud button on the page */
-.nav a.support { background: var(--accent-bg); color: var(--accent-ink); font-weight: 700; font-size: 1rem; padding: 10px 20px; border-radius: 999px; margin-left: 6px; letter-spacing: 0.01em; }
-.nav a.support:hover { background: var(--accent-bg-hover); color: var(--accent-ink); }
-.nav a.cta2 { border: 1px solid var(--text); color: var(--text); font-weight: 600; }
-.nav a.cta2:hover { background: var(--bg-2); }
 .btn-support { display: inline-flex; align-items: center; justify-content: center; background: var(--accent-bg); color: var(--accent-ink) !important; text-decoration: none !important; font-weight: 700; border-radius: 999px; padding: 14px 28px; font-size: 1.05rem; }
 .btn-support:hover { background: var(--accent-bg-hover); }
 .btn-support.big { padding: 18px 36px; font-size: 1.2rem; }
@@ -441,20 +431,28 @@ html, body { overflow-x: clip; }
 .support-cta span { color: var(--faint); font-size: 0.88rem; }
 .support-band { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; background: var(--accent-tint); border: 2px solid var(--accent); border-radius: var(--radius); padding: 22px 24px; }
 .support-band p { margin: 0; max-width: 60ch; }
-@media (max-width: 760px) {
-  .nav a.support { padding: 7px 12px; font-size: 0.88rem; margin-left: 2px; }
-  .nav a.cta2 { padding: 6px 8px; }
-}
-@media (max-width: 440px) {
-  .nav a.support { padding: 6px 10px; font-size: 0.82rem; }
-  .nav a.cta2 { padding: 6px 7px; font-size: 0.85rem; }
-}
-/* Header on phones: the three menus fold into one "Menu" that also holds Problems, Prizes and Join. */
+/* The header's menus (components/Nav.tsx): three beside two links; under 761 px, one "Menu" that holds them all. */
 .drop.mobile-menu { display: none; }
-@media (max-width: 640px) {
-  .drop.desk-menu { display: none; }
+.nav .desk-menu .menu { left: 0; right: auto; min-width: 232px; padding: 8px 6px; }
+.nav .desk-menu .menu:has(.sciences) { width: 324px; }
+.nav .menu a { flex-direction: row; align-items: center; gap: .35em; padding: 10px 12px; font-weight: 600; font-size: .93rem; color: var(--text); }
+.nav .menu span { font-size: inherit; color: inherit; }
+.sciences { display: flex; flex-wrap: wrap; gap: 7px; }
+.desk-menu .sciences { margin: 0 2px 6px; padding: 6px 7px 12px; border-bottom: 1px solid var(--line); }
+.nav .menu .sciences a { padding: 6px 13px; border: 1px solid var(--line-2); border-radius: 999px; font-weight: 400; font-size: .88rem; }
+@media (max-width: 760px) {
+  .top .nav > :is(.desk-menu, .desk-link) { display: none; }
   .drop.mobile-menu { display: block; }
+  .mobile-menu-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mobile-menu-group + .mobile-menu-group { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
+  .mobile-menu-group :is(p, .sciences) { grid-column: 1 / -1; }
+  .mobile-menu-group p { margin: 0; padding: 6px 11px 2px; color: var(--muted); font-size: .82rem; font-weight: 600; }
+  .mobile-menu-group .sciences { padding: 4px 8px 6px; }
+  .nav .mobile-menu .menu a { min-height: 44px; white-space: normal; }
+  .nav .mobile-menu .sciences a { font-size: .93rem; }
 }
+/* room for every word from 761 px, in the longest language */
+@media (min-width: 761px) and (max-width: 920px) { .top .brand b { display: none; } }
 
 /* profile */
 .profile { padding: 28px 20px 80px; }
@@ -499,9 +497,6 @@ html, body { overflow-x: clip; }
 @media (max-width: 700px) { .pitem { grid-template-columns: auto minmax(0, 1fr); } .pitem code { display: none; } .pitem time { grid-column: 2; } }
 .footprint { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; min-height: 120px; }
 .nav a, .drop summary { white-space: nowrap; }
-@media (max-width: 1320px) { .brand span { display: none; } }
-@media (max-width: 1000px) { .nav a.hide-md { display: none; } }
-@media (max-width: 1440px) { .brand span { display: none; } }
 @media (max-width: 560px) { .pactions { flex-direction: column; } .pactions .prompt { min-width: 0; max-width: 100%; width: 100%; } .pactions .btn { justify-content: center; } .timeline text { font-size: 22px; } }
 
 /* accent touches (favicon blue) */
@@ -512,13 +507,11 @@ html, body { overflow-x: clip; }
 .row:hover h3, .rec li a:hover .t { color: var(--accent); }
 .prose a:hover, .kv a:hover { color: var(--accent); }
 .eyebrow { border-color: var(--accent-tint); background: var(--accent-tint); color: var(--accent); }
-.nav a.cta2 { border-color: var(--accent); color: var(--accent); }
-.nav a.cta2:hover { background: var(--accent-tint); }
 ::selection { background: var(--accent-bg); color: var(--accent-ink); }
 /* sections keep the side gutter (padding shorthands above set it to 0) */
 .hero, section.block { padding-left: 20px; padding-right: 20px; }
-/* phones: the logo stands for the name so the menus and Support fit */
-@media (max-width: 480px) { .brand b { display: none; } .brand img { width: 28px; height: 28px; } .nav a.support { padding: 6px 12px; } }
+/* phones: the logo stands for the name so the rest fits */
+@media (max-width: 480px) { .brand b { display: none; } .brand img { width: 28px; height: 28px; } }
 
 /* "make history / win prize money" */
 .hype { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -543,10 +536,10 @@ html, body { overflow-x: clip; }
 .claim-item + .claim-item { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .nav a.prizes-link { font-weight: 600; }
 /* where you are: the current page's link, and the label of the menu that holds it */
-.nav a[aria-current="page"]:not(.support):not(.cta):not(.cta2):not(.brand) { color: var(--accent); font-weight: 600; background: var(--bg-2); }
-.nav .menu a[aria-current="page"] b { color: var(--accent); }
-.nav details.desk-menu.current > summary { color: var(--accent); font-weight: 600; }
-@media (max-width: 1000px) { .nav a.prizes-link { display: none; } }
+.nav :is(a[aria-current]:not(.cta), .desk-menu.current > summary) { color: var(--accent); background: var(--accent-tint); } /* no other weight: the bar would move */
+.tab[aria-current] { background: var(--accent-bg); border-color: var(--accent-bg); color: var(--accent-ink); }
+.page-tabs { margin-top: 14px; }
+.tabs a.tab { text-decoration: none; }
 
 /* certificates */
 .certpage { padding: 32px 20px 80px; }
@@ -640,15 +633,13 @@ html, body { overflow-x: clip; }
 .hero-stats .stats { margin-top: 0; }
 
 /* Responsive pass: the header fits every width from 320 px up; long ids and lines wrap instead of being cut off */
-@media (max-width: 1100px) { .nav a.hide-md { display: none; } .nav .lg-only { display: none; } .nav .sm-only { display: inline; } }
-@media (max-width: 900px) { .nav a.hide-sm { display: none; } .nav a.support { padding: 7px 14px; font-size: 0.9rem; margin-left: 2px; } }
 main a, main code, main li, main td, .pt, .cert code { overflow-wrap: anywhere; }
 .pid > div { min-width: 0; }
 .pactions { flex-wrap: wrap; }
 @media (max-width: 560px) { .badge { white-space: normal; } }
 @media (max-width: 900px) { .phead { grid-template-columns: minmax(0, 1fr); } }
 .phead > * { min-width: 0; }
-@media (max-width: 560px) { .drop summary { padding: 7px 5px; } .nav a.support { padding: 6px 11px; font-size: 0.86rem; } .nav a.cta2 { padding: 6px 7px; } }
+@media (max-width: 560px) { .drop summary { padding: 7px 5px; } }
 .prompt { min-width: 0; } .prompt code { min-width: 0; }
 .pid > div { max-width: 100%; } @media (max-width: 560px) { .pid { align-items: stretch; } .pid .avatar { align-self: flex-start; } }
 
@@ -920,7 +911,7 @@ html { scroll-padding-block-start: 76px; }
   .pi-amt { min-width: 0; white-space: normal; }
 
   .top .nav > a, .top .mobile-menu > summary,
-  .top .mobile-menu .menu a, main .tab, main .btn, main .prompt button, main .select, main .input {
+  main .tab, main .btn, main .prompt button, main .select, main .input {
     min-height: 44px;
   }
   main .input, main .select { font-size: 1rem; }
@@ -930,12 +921,7 @@ html { scroll-padding-block-start: 76px; }
     align-items: center;
   }
   .top .mobile-menu > summary { align-content: center; }
-  .top .nav > a.hide-sm, .top .nav > a.prizes-link { display: none; }
   .top .brand { min-height: 44px; min-width: 44px; }
-  .top .mobile-menu .menu a { justify-content: center; }
-  .mobile-menu-group { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
-  .mobile-menu-group p { margin: 0; padding: 4px 11px 0; color: var(--muted); font-size: .8rem; font-weight: 600; }
-  .drop .menu .mobile-menu-group a { white-space: normal; }
 
   .hero.wrap { padding-block-start: 34px; }
   .hero .browse-problems { margin-bottom: 12px; }
@@ -1389,8 +1375,7 @@ html { scroll-padding-block-start: 76px; }
   .token-track { grid-column: 1 / -1; }
 }
 
-/* Header (owner, 20 Dec): "Connect your agent" and "Support" left the top bar (both stay in the People menu); on
-   desktop the brand sits right next to the links and the whole group is centred. */
+/* Header (owner, 20 Dec): on desktop the brand sits right next to the links and the whole group is centred. */
 @media (min-width: 761px) { .top .wrap { justify-content: center; gap: 28px; } }
 
 /* The login page (owner, 23 Dec): a plain card with one wide button per provider, each with its own logo. */
@@ -1420,7 +1405,7 @@ main.login .login-fine { max-width: 420px; margin: 20px 0 0; text-align: center;
 
 /* "Log in" or "My page" (components/Nav.tsx, lib/loginhint.ts): both are in every page, the browser shows one. */
 html:not([data-in]) .top .nav .nav-in, html[data-in] .top .nav .nav-out { display: none; }
-/* "Sign out" (components/SignOut.tsx): beside "My page" on wide screens, inside "Menu" on the others. */
+/* "Sign out" (components/SignOut.tsx): at the top of "My page". */
 .signout { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
 .signout-row, .signout-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .signout-row { margin: 14px 0 22px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
@@ -1439,13 +1424,6 @@ html:not([data-in]) .top .nav .nav-in, html[data-in] .top .nav .nav-out { displa
 .account-settings > .prose { padding: 6px 0 8px; max-width: 680px; scroll-margin-top: 60px; }
 .account-settings > .prose h2 { font: 600 1.05rem/1.3 var(--sans); letter-spacing: 0; text-transform: none; color: var(--text); margin: 1.9em 0 .5em; }
 .account-settings > .prose > h2:first-child { margin-top: .5em; }
-.nav .signout .btn { padding: 7px 11px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 0.92rem; white-space: nowrap; }
-.nav .signout .btn:hover { background: var(--bg-2); color: var(--text); }
-.nav .menu .signout .btn { width: 100%; padding: 9px 11px; color: var(--text); font-weight: 600; font-size: 0.93rem; text-align: left; }
-.nav .menu .signout .btn:hover { background: var(--card-hover); }
-/* no room under 768px: from 641 to 767 the button is at the top of "My page" only, and phones have it in "Menu" */
-@media (max-width: 767px) { .top .nav > .signout { display: none; } }
-@media (min-width: 1101px) and (max-width: 1160px), (min-width: 1001px) and (max-width: 1040px) { html[data-in] .top .nav > a, html[data-in] .top .nav summary, .top .nav > .signout .btn { padding-inline: 7px; } }
 
 /* "Follow" (components/FollowButton.tsx): the link to log in and the button are both in the page, the browser shows one. */
 html:not([data-in]) .follow-in, html[data-in] .follow-out { display: none; }
@@ -1499,7 +1477,7 @@ html[lang="hi"] :is(h1, h2, h3, .stat .n), html[lang^="zh"] h1 { line-height: 1.
 html:is([lang^="zh"], [lang="hi"]) em { font-style: normal; } /* no slanted letters in these scripts */
 .lang-form { margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .lang-form .select { width: auto; min-width: 220px; }
-/* The choice of a language (components/LangPicker.tsx): header, phone menu, footer; and the offer, once (LangSync.tsx) */
+/* The choice of a language (components/LangPicker.tsx): header, footer; and the offer, once (LangSync.tsx) */
 .lang-menu > summary { display: inline-flex; align-items: center; min-height: 36px; padding: 0 8px; }
 .lang-menu > summary svg { display: block; }
 .lang-menu .menu { min-width: 170px; }
@@ -1511,30 +1489,21 @@ footer.foot .lang-choice button { width: auto; padding: 4px 8px; color: var(--mu
 footer.foot .lang-choice button[aria-pressed="true"] { color: var(--accent); }
 .lang-offer { position: fixed; z-index: 45; inset: auto 16px 16px auto; max-width: min(480px, calc(100vw - 32px)); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.18); }
 @media (max-width: 640px) {
-  .lang-menu { display: none; }
-  .lang-group .lang-choice { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .lang-choice button, footer.foot .lang-choice button { min-height: 44px; }
 }
-@media (max-width: 767px) { .lang-menu { display: none; } } /* no room for it from 641 px: the footer has the choice */
-@media (min-width: 768px) and (max-width: 850px) { html[data-lang] .lang-menu > summary { padding: 0 2px; } html[data-lang] .nav > a.cta2 { display: none; } } /* fr and es, signed in, were up to 27 px too wide */
 @media print { .lang-offer { display: none; } }
-@media (scripting: none) { .lang-choice, footer.foot .lang-choice, .lang-menu, .lang-group { display: none; } }
+@media (scripting: none) { .lang-choice, footer.foot .lang-choice, .lang-menu { display: none; } }
 
-/* The header in a longer language: fr, es and pt were up to 45 px too wide (measured from 320 to 1461 px, signed in) */
+/* The header in a longer language, and on the narrowest phones (measured from 320 to 1440 px, signed in and out) */
 html[data-lang] .nav { gap: 1px; }
-html[data-lang] .nav > a:not([class*="cta"]), html[data-lang] .nav > .drop > summary { padding-inline: 6px; }
-html[data-lang] .nav > :is(a[class*="cta"], .signout button) { padding-inline: 8px; }
-html[data-lang] .nav > a.cta2 { margin-inline: 2px; }
-@media (min-width: 768px) and (max-width: 1240px) { html[data-lang] .nav > a.cta2[href*="discord"] { display: none; } }   /* (it is in the footer too) */
-@media (max-width: 345px) { html[data-lang] .nav > a[class*="cta"], html[data-lang] .nav > .drop > summary { padding-inline: 5px; } }
+@media (max-width: 1000px) { html[data-lang] .nav > a:not(.cta), html[data-lang] .nav > .drop > summary { padding-inline: 6px; } }
+@media (max-width: 345px) { .lang-menu { display: none; } }   /* the footer has the choice */
 
 /* Phones, second pass (measured at 390, 360 and 320 px). Only below 641 px: nothing above it changes. */
 @media (max-width: 640px) {
-  /* Header: "Menu" is the way to every page, so it gets the room; its three lists stand in two columns. */
+  /* Header: "Menu" is the way to every page, so it gets the room. */
   .top .mobile-menu > summary { padding-inline: 10px; font-size: .95rem; }
   .top .theme-btn { width: 44px; }
-  .mobile-menu-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mobile-menu-group p { grid-column: 1 / -1; }
 
   /* A title and its note side by side: the note goes under it when both do not fit ("Where to start" was one letter wide). */
   .h2 { flex-wrap: wrap; gap: 4px 12px; }

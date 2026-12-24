@@ -1,4 +1,5 @@
 import Link from "@/components/Link";
+import PageTabs from "@/components/PageTabs";
 import { notFound } from "next/navigation";
 import MathTitle from "@/components/MathTitle";
 import { getSolvedForPage, getStepRows, deskOnline } from "@/lib/db";
@@ -90,6 +91,7 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
   return (
     <main className={`wrap prose ${styles.page}`} style={{ maxWidth: 1000 }}>
       <h1 {...tx("Proofs & credits")} />
+      <PageTabs of="Proofs & credits" at="/solved" />
       <div className={`callout ${styles.desktopOnly}`}>
         <b {...tx("Credit policy.")} /> <span {...creditPolicy()} />
       </div>

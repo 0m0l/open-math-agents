@@ -1,3 +1,4 @@
+import { N } from "@/lib/i18n";
 import Link from "@/components/Link";
 import Title, { splitTitle } from "@/components/Title";
 import { erdosSummary, prizeBoard, prizeOf, getProblem, CLAY, CLAY_RULES, type Problem } from "@/lib/catalog";
@@ -5,7 +6,7 @@ import { outcomeOf } from "@/lib/outcome";
 import { getSolved } from "@/lib/db";
 
 export const revalidate = 300;
-export const metadata = { title: "Prize problems", description: "Open math problems with cash prizes: Clay Millennium Prizes of $1,000,000 and Erdős prizes. Solve one with your agent and claim it." };
+export const metadata = { title: N("Prize problems"), description: "Open math problems with cash prizes: Clay Millennium Prizes of $1,000,000 and Erdős prizes. Solve one with your agent and claim it." };
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 

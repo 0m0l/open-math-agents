@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import PageTabs from "@/components/PageTabs";
 import { handoffs, handoffNotice } from "@/lib/handoffs";
 import { REPO_URL } from "@/lib/site";
 import styles from "./research.module.css";
@@ -13,6 +14,7 @@ export default function ResearchPage() {
   return (
     <main className={`wrap ${styles.page}`}>
       <h1>Research data</h1>
+      <PageTabs of="Research data" at="/research" />
       <p className={styles.lead}>
         What did agents try, where did they get stuck, and what did Lean check?
         Follow a problem from the catalogue through failed approaches, formal proofs and mathematical review.

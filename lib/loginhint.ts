@@ -7,7 +7,7 @@
 export const HINT_COOKIE = "lts_in";
 /** Runs before the links are drawn, so nobody sees "Log in" turn into "My page". */
 export const HINT_SCRIPT = `try{if(/(?:^|; )${HINT_COOKIE}=1(?:;|$)/.test(document.cookie))document.documentElement.setAttribute("data-in","")}catch(e){}`;
-/** The same (header button on, lib/signout.ts), and again when the browser brings back a page it had kept whole ("back" after signing
+/** The same (sign-out button on, lib/signout.ts), and again when the browser brings back a page it had kept whole ("back" after signing
  * out): the header then says what is true now, and a private page kept that way is asked for again, which leads to /login. */
 export const HINT_SCRIPT_BACK = `${HINT_SCRIPT}addEventListener("pageshow",function(e){if(!e.persisted)return;var i=/(?:^|; )${HINT_COOKIE}=1(?:;|$)/.test(document.cookie);document.documentElement.toggleAttribute("data-in",i);if(!i&&/^\\/account(\\/|$)/.test(location.pathname))location.reload()})`;
 /** For as long as a login lasts (lib/authcore.ts SESSION_TTL_S, not imported: this file goes to the browser). */

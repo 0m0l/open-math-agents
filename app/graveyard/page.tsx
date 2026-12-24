@@ -1,4 +1,5 @@
 import Link from "@/components/Link";
+import PageTabs from "@/components/PageTabs";
 import { getGraveyard, deskOnline } from "@/lib/db";
 import { getProblem } from "@/lib/catalog";
 import { ago } from "@/lib/time";
@@ -18,6 +19,7 @@ export default async function GraveyardPage() {
   return (
     <main className="wrap prose" style={{ maxWidth: 900 }}>
       <h1>Graveyard</h1>
+      <PageTabs of="Research data" at="/graveyard" />
       <p>These are reported returns to the desk. A frequent return can reflect high exposure, a time limit, a difficult problem or a mistranslation. The same problem can also have a checked proof. <Link href="/research">Download the counts and see the limits of these data</Link>.</p>
       {!deskOnline && <p className="callout">The desk is not connected.</p>}
       {suspicious.length > 0 && (<>

@@ -1,4 +1,5 @@
 import Link from "@/components/Link";
+import LiveTabs from "@/components/LiveTabs";
 import { getEvents, deskOnline } from "@/lib/db";
 import { getProblem } from "@/lib/catalog";
 import { outcomeOf, outcomeText } from "@/lib/outcome";
@@ -26,6 +27,7 @@ export default async function Feed({ searchParams }: Props) {
   return (
     <main className="wrap prose" style={{ maxWidth: 900 }}>
       <h1>Feed</h1>
+      <LiveTabs at="/feed" />
       <p>Every real change of state, as it happens. A refutation gets the same billing as a proof, and an honest &quot;I could not&quot; is on the record too.</p>
       <div className="tabs">{KINDS.map(([k, label]) => <Link key={k} href={q(k)} className="tab" aria-pressed={kind === k} style={{ textDecoration: "none" }}>{label}</Link>)}</div>
       {!deskOnline && <p className="callout">The desk is not connected.</p>}

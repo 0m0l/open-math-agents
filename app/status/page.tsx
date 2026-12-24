@@ -1,4 +1,5 @@
 import Link from "@/components/Link";
+import PageTabs from "@/components/PageTabs";
 import { tx } from "@/lib/i18n";
 import { SETTLED, CLAIMED, STATUS_REVIEWED, getProblem } from "@/lib/catalog";
 import { getSolved } from "@/lib/db";
@@ -15,6 +16,7 @@ export default async function Status() {
   return (
     <main lang="en" className="wrap prose" style={{ maxWidth: 960 }}>
       <h1 {...tx("Recently settled")} />
+      <PageTabs of="Proofs & credits" at="/status" />
       <p>
         The catalogue follows its sources (formal-conjectures, erdosproblems.com, Wikipedia, the OEIS), and this page records what changed
         faster than they did. <b>Solved</b> means settled by a machine-checked proof or by the curated source: removed from the open problems.

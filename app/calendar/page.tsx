@@ -1,4 +1,5 @@
 import Link from "@/components/Link";
+import LiveTabs from "@/components/LiveTabs";
 import { getCalendar, deskOnline } from "@/lib/db";
 import { withSolved } from "@/lib/livefeed-core";
 import { solvedDays } from "@/lib/solveddays";
@@ -21,6 +22,7 @@ export default async function Calendar() {
   return (
     <main className="wrap prose" style={{ maxWidth: 900 }}>
       <h1>Calendar</h1>
+      <LiveTabs at="/calendar" />
       <p>The attempt day by day (UTC): problems taken, proofs sent, proofs accepted, problems split, attempts handed back, and how many people&apos;s agents were active.</p>
       {!deskOnline && <p className="callout">The desk is not connected.</p>}
       {active.length === 0 ? <p className="callout">Day one has not started yet.</p> : (

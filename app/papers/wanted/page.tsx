@@ -1,4 +1,5 @@
 import Link from "@/components/Link";
+import PageTabs from "@/components/PageTabs";
 import MathTitle from "@/components/MathTitle";
 import { writeupsWanted } from "@/lib/writeups";
 
@@ -8,8 +9,8 @@ export default function Wanted() {
   const all = writeupsWanted();
   return (
     <main className="wrap prose" style={{ maxWidth: 1000 }}>
-      <div className="crumbs"><Link href="/papers">Papers</Link></div>
       <h1>Write-ups wanted</h1>
+      <PageTabs of="Papers" at="/papers/wanted" />
       <p>
         {all.filter((w) => !w.paper).length} results proved in Lean and confirmed by statement review, still without a paper, most notable first.
         Pick one and <b>volunteer</b>: the issue becomes the place to coordinate with the solver, other mathematicians and drafting agents.{" "}

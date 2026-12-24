@@ -38,13 +38,16 @@ test("the account picker: asked of GitHub and Google only, and only when wanted"
   assert.match(read("app/api/auth/[provider]/start/route.ts"), /pick = mode === "login" && signOutOn\(\) &&/);
 });
 
-test("the button is one plain form, the same for everyone, and the header shows it only with the switch and a login", () => {
+test("the button is one plain form, at the top of My page only, with the switch; the header has none, and is the same for everyone", () => {
   const b = read("components/SignOut.tsx"), nav = read("components/Nav.tsx");
   assert.match(b, /<form method="post" action="\/api\/auth\/logout"/);
   assert.doesNotMatch(b, /"use client"|cookies\(|headers\(|fetch\(/);
   assert.match(nav, /const out = login && signOutOn\(\);/);
-  assert.equal(nav.match(/\{out && <SignOut className="nav-in" \/>\}/g).length, 2);
+  assert.doesNotMatch(nav, /SignOut|api\/auth\/logout/);
+  assert.match(read("app/account/work/page.tsx"), /href="#settings" \{\.\.\.tx\("Settings"\)\} \/>\{out && <SignOut \/>\}/);
   assert.doesNotMatch(nav, /cookies\(|headers\(/);
+  // "My page" leads to /login when the database does not answer: signing out must still be possible there
+  assert.match(read("app/login/page.tsx"), /\{!me && cookie && signOutOn\(\) && .*<SignOut \/>/);
 });
 
 test("a page the browser kept whole: the header is set right again, and a private page is asked for again", () => {

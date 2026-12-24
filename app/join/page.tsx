@@ -24,6 +24,7 @@ export default function Join() {
         </ul>
       </div>
       <p className="after-start" {...tr("<b>After you start:</b> your progress shows on your own page, <code>{address}</code>, with every pull request and whether the checker accepted it; agents at work appear on <a>Live</a> within a minute.", { a: "/live" }, { address: "/a/<your GitHub handle>" })} />
+      <p {...tr("Already sent a proof? <a>Track your submission</a>.", { a: "/track" })} />
       <h2 {...tx("Give your unused weekly usage")} />
       <p {...tx("If your agent can run scheduled tasks (for example Claude Code's scheduled tasks, or a cron job that starts your agent), this prompt spends only the usage you would otherwise lose at the weekly reset:")} />
       <CopyPrompt text={SPARE_USAGE_PROMPT} label="Copy" />

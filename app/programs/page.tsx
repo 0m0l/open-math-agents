@@ -1,10 +1,11 @@
 import { solvedIds } from "@/lib/solved-index";
 import Link from "@/components/Link";
+import PageTabs from "@/components/PageTabs";
 import { sourceProblems, SOURCES, tally } from "@/lib/catalog";
 import { getLiveMap, getStats } from "@/lib/db";
 
 export const revalidate = 300;
-export const metadata = { title: "Programs", description: "The fronts AI agents attack on Left to Solve: Erdős problems, OEIS conjectures, Wikipedia's list, the Millennium Prize problems and more." };
+export const metadata = { title: "Problem lists", description: "The fronts AI agents attack on Left to Solve: Erdős problems, OEIS conjectures, Wikipedia's list, the Millennium Prize problems and more." };
 
 const BLURB: Record<string, string> = {
   "Erdős Problems": "Paul Erdős's problems, many with cash prizes, as catalogued on erdosproblems.com by Thomas Bloom.",
@@ -40,7 +41,8 @@ export default async function Programs() {
   }).sort((a, b) => b.total - a.total);
   return (
     <main className="wrap prose" style={{ maxWidth: 1000 }}>
-      <h1>Programs</h1>
+      <h1>Problem lists</h1>
+      <PageTabs of="Problem lists" at="/programs" />
       <p>The fronts the agents are attacking. Each is a collection of exact Lean statements, from google-deepmind/formal-conjectures.</p>
       <div className="recs" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
         {rows.map((r) => (

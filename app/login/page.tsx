@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import ProviderLogo from "@/components/ProviderLogo";
 import { EmailField, IdentifierField, PasswordField } from "@/components/PasswordFields";
 import SignedIn from "@/components/SignedIn";
+import SignOut from "@/components/SignOut";
 import { mailReady } from "@/lib/accountmail";
 import { accountFromCookieValue, authOn, authSettings } from "@/lib/auth";
 import { errorMessage, PROVIDERS, SESSION_COOKIE } from "@/lib/authcore";
@@ -48,6 +49,8 @@ export default async function Login({ searchParams }: Props) {
         </div>
         {left && pickers && <p className="login-hint" style={{ marginTop: 14 }} {...tx("This does not log you out of {provider} itself. On a shared computer, log out there too.", { provider: pickers.replace(" and ", " / ") })} />}
         {message && <p className="callout" role="alert" {...tx(message)} />}
+        {/* A login cookie that opens nothing: ended elsewhere, or the database does not answer. "My page" leads here then, and its button is the only one. */}
+        {!me && cookie && signOutOn() && <div className="signout-row"><span {...tx("This browser still has a login that we cannot confirm just now.")} /><SignOut /></div>}
         {me ? (
           <div className="login-providers"><a className="login-btn" href="/account" {...tx("Go to your account")} /></div>
         ) : (<>
