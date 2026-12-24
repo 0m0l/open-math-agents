@@ -1,34 +1,35 @@
 import OMAStatements.S_arxiv_2512_03250
 import Mathlib
 
+namespace OMA_Helpers
+
 open OMA.S_arxiv_2512_03250
 
-private lemma negChi_ge_neg_bdry (k : ℕ) (g b : Fin k → ℕ)
-    (hnosphere : ∀ i : Fin k, b i = 0 → 1 ≤ g i) :
+lemma neg_sum_le (k : ℕ) (g b : Fin k → ℕ) (h : ∀ i : Fin k, b i = 0 → 1 ≤ g i) :
     -(∑ i : Fin k, (b i : ℤ)) ≤ ∑ i : Fin k, negChiComponent (g i) (b i) := by
   rw [← Finset.sum_neg_distrib]
   refine Finset.sum_le_sum fun i _ => ?_
+  have hi := h i
   unfold negChiComponent
-  by_cases hb : b i = 0
-  · have hg := hnosphere i hb
-    omega
-  · omega
+  omega
+
+end OMA_Helpers
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2512_03250.main := by
-  refine ⟨?_, ?_, ?_, ?_, negChi_ge_neg_bdry, ?_, ?_, ?_⟩
-  · intro c1W c1TSig c1Nu chiSig selfInt c1PS selflink hw ht hn hs
-    exact ⟨by linarith, by linarith⟩
-  · intro c1SigmaS selfInt selflink c1PSdiff
+  refine ⟨?_, ?_, ?_, ?_, OMA_Helpers.neg_sum_le, ?_, ⟨0, 0, ?_⟩, ?_, ?_, ?_⟩
+  · intros
+    constructor <;> linarith
+  · intros
     ring
-  · intro tb rot tbR rotR tauXi tauXiBar numComp selflink hsl htb hrot htau hben
-    exact ⟨by linarith, by linarith⟩
-  · intro negChiSig negChiSig' c1SigmaS selfInt selflinkPJ selflinkXi tauXiBar numComp
-      hgen heq hben hadj
+  · intros
+    constructor <;> linarith
+  · intros
     linarith
-  · intro k g b c1Sigma sigmaSq selflink tauXiBar hnosphere hgen hben
-    have hlow := negChi_ge_neg_bdry k g b hnosphere
+  · intro k g b c1Sigma sigmaSq selflink tauXiBar h h1 h2
+    have h3 := OMA_Helpers.neg_sum_le k g b h
     linarith
-  · exact ⟨0, 0, by unfold negChiComponent; norm_num⟩
-  · refine ⟨by unfold negChiComponent; norm_num, by unfold negChiComponent; norm_num, ?_⟩
-    intro k g b tauXiBar hsharp negChi' hbound
-    linarith
+  · norm_num [OMA.S_arxiv_2512_03250.negChiComponent]
+  · norm_num [OMA.S_arxiv_2512_03250.negChiComponent]
+  · norm_num [OMA.S_arxiv_2512_03250.negChiComponent]
+  · intro k g b tauXiBar h negChi' h'
+    exact h.le.trans h'
