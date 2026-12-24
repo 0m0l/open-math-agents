@@ -87,6 +87,19 @@ def pull(n, path=None, **over):
             "files": [[path or f"proofs/P{n}.lean", "added"]], **over}
 
 
+# Runs credit_retries.py and writes down every change of the environment, with the number of threads alive then.
+WATCH = r'''
+import os, runpy, sys, threading
+log = open(os.environ["WORLD"] + "/env_changes.log", "a", buffering=1)
+def hook(event, args):
+    if event in ("os.putenv", "os.unsetenv"):
+        log.write(f"{event} {os.fsdecode(args[0])} {threading.active_count()}\n")
+sys.addaudithook(hook)
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name="__main__")
+'''
+
+
 class Drain(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -153,6 +166,20 @@ class Drain(unittest.TestCase):
         self.assertEqual(sorted(json.loads(l)["pr"] for l in self.lines("ledger.jsonl")), list(range(1, 601)))
         journal = self.lines("credit_attempts.log")
         self.assertLess(journal.index("try 5"), journal.index("done 5"))
+
+    def test_the_environment_never_changes_while_requests_are_starting(self):
+        # A change while another thread starts curl can make that start fail (EFAULT): the chunk is then unconfirmed and
+        # the pass ends with most of the list still owed.
+        prs = {n: pull(n) for n in range(1, 91)}
+        (self.root / "world.json").write_text(json.dumps({"prs": {str(n): p for n, p in prs.items()}}))
+        self.inbox.write_text("".join(f"{n}\n" for n in prs))
+        subprocess.run([sys.executable, "-I", "-c", WATCH, str(self.tools / "credit_retries.py"), "retry"], env=self.env,
+                       cwd=self.root, check=True, timeout=120)
+        changes = [line.split() for line in self.lines("env_changes.log")]
+        self.assertIn(["os.putenv", "LEDGER_SOURCE", "1"], changes)
+        self.assertEqual([change for change in changes if change[2] != "1"], [])
+        self.assertEqual(self.left(), [])
+        self.assertEqual(len(self.lines("ledger.jsonl")), 90)
 
     def test_payload_and_ledger_line_are_the_ones_of_credit_sh(self):
         prs = {1: pull(1), 2: pull(2, "reductions/X.R1.lean", text="def H1 : Prop := True\ndef H2 : Prop := True\n"),
