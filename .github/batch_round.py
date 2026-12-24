@@ -49,6 +49,7 @@ import random
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from urllib.parse import quote
 
@@ -56,6 +57,7 @@ SHARDS = 32         # jobs at most (tools/batch_check_yml.py SHARDS)
 MOST = 480          # pull requests in one round at most, whatever the control file says
 BACKFILL = 8        # merge-commit fetches per round at most, including listing retries (24 Dec: with 3, a stretch of old
                     # pull requests with stale merge commits left a round of 240 with 87)
+SCREEN = 2000       # candidates whose merge commits are first read alone, in one read (none in a list of 500 or fewer)
 NAMED = 1000        # those left out that the run's page names: it takes 1 MB; deferred.tsv has them all
 PENDING = 6 * 3600  # an unreported answer reserves its path for at most the census recovery window
 TIMES = 3           # rounds that may take a pull request without a verdict before it is taken once a day only
@@ -69,6 +71,7 @@ ROUND_BYTES = 80_000_000   # and those of one round together: above it, the larg
 ALONE = 6           # pull requests that one check alone counts for when a round is shared out: up to 30 of a job's 45 minutes
 ASK = 6             # REST API calls at once
 SPARE = 6000        # calls that the REST API must have left this hour before the contents of files are asked of it
+OTHER_HEAD = "its merge commit is of another head"
 STALE = "checker inputs differ between the census snapshot and current main"   # (the next round reads the new main)
 PATIENCE = 720      # seconds this script may spend in pauses and in reads that timed out, in all
 CATALOGUE = "data/catalog.json"
@@ -109,22 +112,23 @@ def local(*args, **more):
                           errors="surrogateescape", check=True, **more).stdout
 
 
-def remote(*args, lines=(), program="git", tries=None):
-    """One Git read (or API call: gh), asked again with growing pauses and jitter while GitHub refuses it (`tries` at most)."""
+def remote(*args, lines=(), program="git", tries=None, limit=300):
+    """One Git read (or API call: gh), asked again with growing pauses and jitter while GitHub refuses it (`tries` at most),
+    each try given up after `limit` seconds."""
     global waited, reads, refused
     pause = 15
     while True:
         reads += program == "git"
         try:
             done = subprocess.run([program, *args], input="".join(f"{line}\n" for line in lines), stdout=subprocess.PIPE,
-                                  stderr=subprocess.PIPE, encoding="utf-8", errors="replace", timeout=300)
+                                  stderr=subprocess.PIPE, encoding="utf-8", errors="replace", timeout=limit)
             if done.returncode == 0:
                 return done.stdout
             error = done.stderr.strip()[-300:]
             MET.write(done.stderr.encode())
         except subprocess.TimeoutExpired:
             error = "timed out"
-            waited += 300
+            waited += limit
         if not REFUSED.search(error):
             raise Failed(error)
         refused += 1
@@ -425,7 +429,7 @@ def files(taken, merges, seen, unreported, module, changed, used_before=(), byte
     for key in taken:
         merge = merges[key]
         if len(parents[merge]) != 2 or parents[merge][1] != key[1]:
-            leave(key, "its merge commit is of another head")
+            leave(key, OTHER_HEAD)
             continue
         try:
             change = local("diff-tree", "-r", "--no-renames", "--name-status", "-z", parents[merge][0], merge)
@@ -534,6 +538,41 @@ def files(taken, merges, seen, unreported, module, changed, used_before=(), byte
             return path, sorted(set().union(*used.values())), left, sum(sizes.values()), budget_full
 
 
+def screen(candidates, merges, enough):
+    """The first of `candidates` whose merge commit GitHub made for an earlier head: up to where `enough` others are found.
+
+    A round read the trees of all of them to find that out, and half of its places went to them (24 Dec). The commits
+    alone are 1 KB each. They are read in a repository of their own: this one's reads would take a commit it already has
+    for a whole one. A refused read only means that the round finds them itself, as before."""
+    if len(candidates) <= 500:
+        return []
+    asked = candidates[:SCREEN]
+    try:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as alone_there:
+            local("init", "-q", "--bare", alone_there)
+            # (no maintenance: Git would still write there, in the background, while it is removed)
+            remote("-C", alone_there, "-c", "maintenance.auto=false", "fetch", "-q", "--no-tags", "--no-write-fetch-head",
+                   "--depth", "1", "--filter=tree:0", "--stdin", local("remote", "get-url", "origin").strip(), tries=2, limit=90,
+                   lines=[f"+{merges[key]}:refs/m/{key[0]}" for key in asked])
+            (Path(alone_there) / "shallow").unlink(missing_ok=True)     # (it hides the parents)
+            rows = local("-C", alone_there, "rev-list", "--no-walk=unsorted", "--parents", "--stdin",
+                         input="".join(f"{merges[key]}\n" for key in asked)).splitlines()
+    except (Failed, OSError, subprocess.SubprocessError) as error:
+        log(f"merge commits not read first ({str(error)[-200:]})")
+        return []
+    parents = {commit: more for commit, *more in map(str.split, rows)}
+    stale = []
+    for key in asked:
+        if not enough:
+            break
+        if len(parents.get(merges[key], ())) == 2 and parents[merges[key]][1] != key[1]:
+            stale.append(key)
+        else:
+            enough -= 1
+    log(f"{len(stale)} of the next {len(asked)} have a merge commit of another head, left out of this round")
+    return stale
+
+
 def read_round(out, count, first, hints, hold, now):
     """([(number, head, merge commit, file)] of this round, the merged files their checks read, {key: why left out})."""
     compared_main = None
@@ -571,6 +610,9 @@ def read_round(out, count, first, hints, hold, now):
         # issuing a verdict, or consuming retries. In particular an open head-only PR must never disappear silently.
         left = {(number, head): "no merge ref; deferred (open state not verified)"
                 for number, head in refs["head"].items() if number not in refs["merge"]}
+        old = dict.fromkeys(screen(candidates, merges, 3 * count), OTHER_HEAD)
+        candidates = [key for key in candidates if key not in old]
+        left.update(old)
         reviewed = heads(out / "reviewed.tsv")
         unreported = {}
         for key, value in heads(out / "done.tsv").items():
