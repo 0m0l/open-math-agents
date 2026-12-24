@@ -1,53 +1,53 @@
 import OMAStatements.S_mo_93517
-import Mathlib
-namespace OMA_H_O
+
 open OMA.S_mo_93517
-theorem castcast {T : Type} (F : T → Type) {a b : T} (h : a = b) (x : F b) :
-    (h ▸ (h.symm ▸ x : F a) : F b) = x := by subst h; rfl
-theorem trcast {L T : Type} {p : L → T} (D : Action p) (s : T → L) (i : L) (x : D.E i)
-    {t t' : T} (h : t = t') (a : p i = p (s t)) (b : p i = p (s t')) :
-    D.tr i (s t') b x = (Eq.rec (motive := fun r _ => D.E (s r)) (D.tr i (s t) a x) h) := by
-  subst h; rfl
-theorem constcast {T : Type} {a b : T} (h : a = b) (x : Bool) :
-    (Eq.rec (motive := fun _ _ => Bool) x h) = x := by subst h; rfl
-end OMA_H_O
+
 theorem OMA.solution : type_of% @OMA.S_mo_93517.main := by
-  intro X Y f
+  classical
+  intro L T p
   constructor
-  · rintro ⟨-, H⟩ t
-    by_contra hn
-    obtain ⟨v, hv, huv⟩ := H (fun _ => Unit) (fun _ => Bool) (fun _ _ => true)
-      (fun i j h x => (OMA_H_O.constcast h true).symm)
-    classical
-    have h1 := huv (fun _ _ => true) (fun i => rfl)
-    have h2 := huv (fun r _ => if r = t then false else true) (fun i => by
-      funext x
-      have : f i ≠ t := fun h => hn ⟨i, h⟩
-      simp [this])
-    have h3 := congrFun (congrFun (h1.trans h2.symm) t) ()
-    simp at h3
-  · intro hf
-    choose s hs using hf
+  · intro d t
+    by_contra miss
+    obtain ⟨v, _, uniq⟩ := d.2 (fun _ => Unit) (fun _ => Bool) (fun _ _ => false)
+      (by intros; simp)
+    have a := uniq (fun _ _ => false) (fun _ => rfl)
+    have b := uniq (fun s _ => decide (s = t)) (by
+      intro i
+      have ne : p i ≠ t := fun e => miss ⟨i, e⟩
+      simp [ne])
+    have eq := congrFun (congrFun (a.trans b.symm) t) ()
+    simp at eq
+  · intro surj
+    choose r hr using surj
     constructor
     · intro D
-      refine ⟨fun t => D.E (s t), fun i =>
-        ⟨D.tr i (s (f i)) (hs (f i)).symm, D.tr (s (f i)) i (hs (f i)), ?_, ?_⟩, ?_⟩
-      · intro x
-        rw [D.comp]; exact D.unit _ _
-      · intro x
-        rw [D.comp]; exact D.unit _ _
-      · intro i j h x
-        change D.tr j (s (f j)) _ (D.tr i j h x) = _
-        rw [D.comp]
-        exact OMA_H_O.trcast D s i x h _ _
-    · intro F G u hu
-      have key : ∀ i, (fun x => (hs (f i)) ▸ u (s (f i)) ((hs (f i)).symm ▸ x)) = u i := by
-        intro i
-        funext x
-        exact (hu _ i (hs (f i)) ((hs (f i)).symm ▸ x)).symm.trans
-          (congrArg (u i) (OMA_H_O.castcast F (hs (f i)) x))
-      refine ⟨fun t x => (hs t) ▸ u (s t) ((hs t).symm ▸ x), key, ?_⟩
+      let e (i : L) : D.E i ≃ D.E (r (p i)) :=
+        { toFun := D.tr i _ (hr _).symm
+          invFun := D.tr _ i (hr _)
+          left_inv := fun x => (D.comp _ _ _ _ _ x).trans (D.unit i x)
+          right_inv := fun x => (D.comp _ _ _ _ _ x).trans (D.unit _ x) }
+      refine ⟨fun t => D.E (r t), e, ?_⟩
+      intro i j h x
+      change D.tr j _ (hr _).symm (D.tr i j h x) = _
+      rw [D.comp]
+      have move (a b : T) (g : a = b) (k : p i = a) :
+          D.tr i (r b) (k.trans (g.trans (hr b).symm)) x =
+          g ▸ D.tr i (r a) (k.trans (hr a).symm) x := by
+        cases g
+        rfl
+      exact move _ _ h rfl
+    · intro F G u nat
+      let push (a b : T) (h : a = b) (w : F a → G a) : F b → G b := h ▸ w
+      have law (i j : L) (h : p i = p j) : push _ _ h (u i) = u j := by
+        have aux (a b : T) (g : a = b) (v : F a → G a) (w : F b → G b)
+            (H : ∀ x : F a, w (g ▸ x) = g ▸ v x) : push _ _ g v = w := by
+          cases g
+          exact (funext H).symm
+        exact aux _ _ h _ _ (nat i j h)
+      refine ⟨fun t => push _ _ (hr t) (u (r t)), fun i => law _ _ (hr _), ?_⟩
       intro w hw
       funext t
-      obtain ⟨i, rfl⟩ : ∃ i, f i = t := ⟨s t, hs t⟩
-      exact (hw i).trans (key i).symm
+      change w t = push _ _ (hr t) (u (r t))
+      rw [← hw]
+      exact (show ∀ a b (g : a = b), w b = push a b g (w a) from
+        fun a b g => by cases g; rfl) _ _ _

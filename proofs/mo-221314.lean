@@ -1,83 +1,60 @@
 import OMAStatements.S_mo_221314
-import Mathlib
+
+open OMA.S_mo_221314
 
 theorem OMA.solution : type_of% @OMA.S_mo_221314.main := by
   classical
-  refine ⟨?_, ?_⟩
-  · intro A _ B f p hc hdet
-    have mono : ∀ x y n m, n ≤ m → f n x ≠ f n y → f m x ≠ f m y := by
-      intro x y n m h hne
-      induction h with
-      | refl => exact hne
-      | step _ ih =>
+  constructor
+  · intro A _ B f p compat sep
+    have bound (x y : A) : ∃ k : ℕ, ∀ n ≥ k, f n x = f n y → x = y := by
+      by_cases h : x = y
+      · exact ⟨0, fun _ _ _ => h⟩
+      obtain ⟨k, hk⟩ := not_forall.mp (fun e => h (sep x y e))
+      refine ⟨k, fun n hn => ?_⟩
+      induction n, hn using Nat.le_induction with
+      | base => exact fun e => (hk e).elim
+      | succ n _ ih =>
         intro e
         apply ih
-        rw [← hc _ x, ← hc _ y, e]
-    have h : ∀ z : A × A, ∃ n, z.1 ≠ z.2 → f n z.1 ≠ f n z.2 := by
-      intro z
-      by_cases hz : z.1 = z.2
-      · exact ⟨0, fun h => absurd hz h⟩
-      · by_contra hh
-        apply hz
-        apply hdet
-        intro n
-        by_contra hn
-        exact hh ⟨n, fun _ => hn⟩
-    choose g hg using h
-    refine ⟨Finset.univ.sup g, fun n hn x y e => ?_⟩
-    by_contra hxy
-    exact mono x y (g (x, y)) n (le_trans (Finset.le_sup (Finset.mem_univ (x, y))) hn) (hg (x, y) hxy) e
+        rw [← compat n x, ← compat n y, e]
+    choose k hk using bound
+    refine ⟨Finset.univ.sup (fun x => Finset.univ.sup (k x)), ?_⟩
+    intro n hn x y e
+    apply hk x y n _ e
+    exact le_trans (Finset.le_sup (f := k x) (Finset.mem_univ y))
+      (le_trans (Finset.le_sup (f := fun z => Finset.univ.sup (k z)) (Finset.mem_univ x)) hn)
   · intro A _ _ _ N
-    refine ⟨fun n z => (if N ≤ n then z.1 else 0, 0), fun n a => (if N ≤ n then a else 0, 0), ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro n x y
-      by_cases h : N ≤ n <;> simp [h]
-    · intro n x y
-      by_cases h : N ≤ n <;> simp [h]
+    let f : ℕ → A → A × A := fun n a => if N ≤ n then (a, 0) else (0, 0)
+    let p : ℕ → A × A → A × A := fun n x => f n x.1
+    have add (n : ℕ) (x y : A) : f n (x + y) = f n x + f n y := by
+      by_cases h : N ≤ n <;> simp [f, h]
+    refine ⟨p, f, fun n x y => add n x.1 y.1, add, ?_, ?_, ?_, ?_⟩
     · intro a n
       by_cases h : N ≤ n
-      · have h' : N ≤ n + 1 := by omega
-        simp [h, h']
-      · simp [h]
+      · simp [p, f, h, Nat.le_succ_of_le h]
+      · simp [p, f, h]
     · intro x hx
-      have step : ∀ n, N ≤ n → x n = ((x (n+1)).1, 0) := by
-        intro n h
-        have := hx n
-        simp only [h, if_true] at this
-        exact this.symm
-      have h2 : ∀ n, N ≤ n → (x n).2 = 0 := fun n h => by rw [step n h]
-      have const : ∀ n, N ≤ n → (x n).1 = (x N).1 := by
-        intro n h
-        induction h with
-        | refl => rfl
-        | step h ih =>
-          rw [← ih]
-          exact (congrArg Prod.fst (step _ h)).symm
-      have key : ∀ n, x n = (if N ≤ n then (x N).1 else 0, 0) := by
-        intro n
+      have stable (n : ℕ) (h : N ≤ n) : (x n).1 = (x N).1 := by
+        induction n, h using Nat.le_induction with
+        | base => rfl
+        | succ n hn ih =>
+          exact (show (x (n+1)).1 = (x n).1 by
+            simpa [p, f, hn] using congrArg Prod.fst (hx n)).trans ih
+      refine ⟨(x N).1, ?_, ?_⟩
+      · intro n
+        refine Eq.trans ?_ (hx n)
         by_cases h : N ≤ n
-        · rw [if_pos h]
-          exact Prod.ext (const n h) (h2 n h)
-        · have := hx n
-          simp only [h, if_false] at this
-          rw [if_neg h]
-          exact this.symm
-      refine ⟨(x N).1, fun n => (key n).symm, ?_⟩
-      intro b hb
-      have := congrArg Prod.fst (hb N)
-      simpa using this
+        · simp [p, stable _ (Nat.le_succ_of_le h)]
+        · simp [p, f, h]
+      · intro a ha
+        simpa [f] using congrArg Prod.fst (ha N)
     · intro n
-      constructor
-      · intro hi
-        by_contra h
-        obtain ⟨a, b, hab⟩ := exists_pair_ne A
-        exact hab (hi (by simp [h]))
-      · intro h a b e
-        simpa [h] using congrArg Prod.fst e
-    · intro n hs
-      obtain ⟨a, b, hab⟩ := exists_pair_ne A
-      obtain ⟨u, hu⟩ := hs (0, a)
-      obtain ⟨v, hv⟩ := hs (0, b)
-      have h1 := congrArg Prod.snd hu
-      have h2 := congrArg Prod.snd hv
-      simp at h1 h2
-      exact hab (h1.symm.trans h2)
+      by_cases h : N ≤ n
+      · exact ⟨fun _ => h, fun _ a b e => by simpa [f, h] using e⟩
+      · obtain ⟨a, b, hab⟩ := exists_pair_ne A
+        exact ⟨fun inj => (hab (inj (by simp [f, h]))).elim, fun e => (h e).elim⟩
+    · intro n surj
+      obtain ⟨a, ha⟩ := exists_ne (0 : A)
+      obtain ⟨b, hb⟩ := surj (0, a)
+      apply ha
+      by_cases h : N ≤ n <;> simpa [f, h] using congrArg Prod.snd hb.symm

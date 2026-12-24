@@ -1,38 +1,35 @@
 import OMAStatements.S_mo_264672
-import Mathlib
+
+open OMA.S_mo_264672
 
 theorem OMA.solution : type_of% @OMA.S_mo_264672.main := by
-  intro R S _ _ q a b hq hk ha hb
-  dsimp only
-  have inj : Function.Injective (fun t : R => ((-b*t, a*t) : R × R)) := by
-    intro s t h
-    have h2 : a*s = a*t := congrArg Prod.snd h
-    have := ha (s - t) (by rw [mul_sub, h2, sub_self])
-    exact sub_eq_zero.mp this
-  refine ⟨inj, ?_, ?_, hq⟩
-  · rintro ⟨x, y⟩
+  intro R S _ _ q a b sur ker reg₁ reg₂ d₂ d₁
+  have inj : Function.Injective d₂ := by
+    intro x y e
+    have h : a*x = a*y := congrArg Prod.snd e
+    apply sub_eq_zero.mp
+    apply reg₁
+    rw [mul_sub, h, sub_self]
+  refine ⟨inj, ?_, ?_, sur⟩
+  · rintro ⟨u,v⟩
+    change a*u + b*v = 0 ↔ _
     constructor
     · intro h
-      simp only at h
-      have h1 : b*y = a*(-x) := by linear_combination h
-      obtain ⟨t, ht⟩ := hb y (-x) h1
-      have hx : -b*t = x := by
-        have : a*(-b*t - x) = 0 := by
-          rw [ht] at h
-          linear_combination -h
-        exact sub_eq_zero.mp (ha _ this)
-      have e : ((-b*t, a*t) : R × R) = (x, y) := by rw [hx, ← ht]
-      exact ⟨t, e, fun s hs => inj (hs.trans e.symm)⟩
-    · rintro ⟨t, ht, -⟩
-      simp only [Prod.mk.injEq] at ht
-      obtain ⟨h1, h2⟩ := ht
-      subst h1 h2
-      simp only
-      ring
+      obtain ⟨t, rfl⟩ := reg₂ v (-u) (by
+        rw [mul_neg, ← add_eq_zero_iff_eq_neg, add_comm]
+        exact h)
+      have hu : -b*t = u := by
+        apply sub_eq_zero.mp
+        apply reg₁
+        calc
+          _ = -(a*u + b*(a*t)) := by ring
+          _ = 0 := by rw [h, neg_zero]
+      have eq : d₂ t = (u,a*t) := Prod.ext hu rfl
+      exact ⟨t, eq, fun _ e => inj (e.trans eq.symm)⟩
+    · rintro ⟨t,e,_⟩
+      have h : d₁ (d₂ t) = 0 := by dsimp [d₁,d₂]; ring
+      rw [e] at h
+      exact h
   · intro x
-    rw [hk]
-    constructor
-    · rintro ⟨u, v, h⟩
-      exact ⟨(u, v), h.symm⟩
-    · rintro ⟨⟨u, v⟩, h⟩
-      exact ⟨u, v, h.symm⟩
+    rw [ker]
+    exact ⟨fun ⟨u,v,e⟩ => ⟨(u,v),e.symm⟩, fun ⟨p,e⟩ => ⟨p.1,p.2,e.symm⟩⟩
