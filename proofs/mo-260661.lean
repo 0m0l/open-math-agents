@@ -1,92 +1,86 @@
 import OMAStatements.S_mo_260661
+import Mathlib
+-- Credit: @pankajarm
 
+namespace OMA.W260
 open OMA.S_mo_260661
 
-namespace OMA.P_mo_260661
+noncomputable section
 
-lemma frob_inj (n : ℕ) {a b : L} (h : a ^ 2 ^ n = b ^ 2 ^ n) : a = b :=
-  iterateFrobenius_inj L 2 n h
-
-lemma deg_pow (k : K) (hk : k ≠ 0) (n : ℕ) :
-    RatFunc.intDegree (k ^ n) = (n : ℤ) * RatFunc.intDegree k := by
+theorem degpow (x : K) (hx : x ≠ 0) (n : ℕ) :
+    RatFunc.intDegree (x ^ n) = (n : ℤ) * RatFunc.intDegree x := by
   induction n with
-  | zero => simp [RatFunc.intDegree_one]
+  | zero => simp
   | succ n ih =>
-    rw [pow_succ, RatFunc.intDegree_mul (pow_ne_zero _ hk) hk, ih]
+    rw [pow_succ, RatFunc.intDegree_mul (pow_ne_zero _ hx) hx, ih]
     push_cast; ring
 
-lemma root (n : ℕ) : ∃ z : L, z ^ 2 ^ n = algebraMap K L RatFunc.X :=
+theorem tne : (RatFunc.X : K) ≠ 0 := RatFunc.X_ne_zero
+
+theorem exr (k : ℕ) : ∃ r : L, r ^ (2 ^ k) = algebraMap K L RatFunc.X :=
   IsAlgClosed.exists_pow_nat_eq _ (by positivity)
 
-noncomputable def x (n : ℕ) : L := (root n).choose
+def r (k : ℕ) : L := Classical.choose (exr k)
 
-lemma x_spec (n : ℕ) : x n ^ 2 ^ n = algebraMap K L RatFunc.X := (root n).choose_spec
+theorem r_spec (k : ℕ) : r k ^ (2 ^ k) = algebraMap K L RatFunc.X :=
+  Classical.choose_spec (exr k)
 
-lemma X_ne : (RatFunc.X : K) ≠ 0 := RatFunc.X_ne_zero
-
-lemma x_ne (n : ℕ) : x n ≠ 0 := by
+theorem r_ne (k : ℕ) : r k ≠ 0 := by
   intro h
-  have := x_spec n
+  have := r_spec k
   rw [h, zero_pow (by positivity)] at this
-  exact X_ne ((map_eq_zero (algebraMap K L)).mp this.symm)
+  exact tne ((map_eq_zero_iff _ (algebraMap K L).injective).1 this.symm)
 
-lemma x_fixed (n : ℕ) (σ : L ≃ₐ[K] L) : σ (x n) = x n := by
-  apply frob_inj n
-  rw [← map_pow, x_spec, σ.commutes]
+theorem r_fixed (k : ℕ) (σ : L ≃ₐ[K] L) : σ (r k) = r k := by
+  have h : (σ (r k) - r k) ^ (2 ^ k) = 0 := by
+    rw [sub_pow_char_pow, ← map_pow, r_spec, AlgEquiv.commutes, sub_self]
+  exact sub_eq_zero.1 (pow_eq_zero_iff (by positivity) |>.1 h)
 
-noncomputable def u (n : ℕ) : fixedUnits :=
-  ⟨Units.mk0 (x n) (x_ne n), fun σ => x_fixed n σ⟩
+def elt (k : ℕ) : fixedUnits :=
+  ⟨Units.mk0 (r k) (r_ne k), fun σ => r_fixed k σ⟩
 
-lemma core (m j : ℕ) (k : K) (hk : k ≠ 0)
-    (h : algebraMap K L k * x (m + j + 1) = x m) : False := by
-  have h2 := congrArg (fun z => z ^ 2 ^ (m + j + 1)) h
-  simp only [mul_pow, x_spec] at h2
-  have e : x m ^ 2 ^ (m + j + 1) = (x m ^ 2 ^ m) ^ 2 ^ (j + 1) := by
-    rw [← pow_mul, ← pow_add]; ring_nf
-  rw [e, x_spec, ← map_pow, ← map_pow, ← map_mul] at h2
-  have h3 := (algebraMap K L).injective h2
-  have h4 := congrArg RatFunc.intDegree h3
-  rw [RatFunc.intDegree_mul (pow_ne_zero _ hk) X_ne, deg_pow _ hk, deg_pow _ X_ne,
-    RatFunc.intDegree_X] at h4
-  have p1 : ((2 ^ (m + j + 1) : ℕ) : ℤ) = 2 * (2 ^ (m + j) : ℕ) := by
-    rw [pow_succ]; push_cast; ring
-  have p2 : ((2 ^ (j + 1) : ℕ) : ℤ) = 2 * (2 ^ j : ℕ) := by
-    rw [pow_succ]; push_cast; ring
-  rw [p1, p2] at h4
-  have h5 : (1 : ℤ) = 2 * (((2 ^ j : ℕ) : ℤ) - ((2 ^ (m + j) : ℕ) : ℤ) * RatFunc.intDegree k) := by
-    linear_combination h4
-  generalize ((2 ^ j : ℕ) : ℤ) - ((2 ^ (m + j) : ℕ) : ℤ) * RatFunc.intDegree k = c at h5
-  omega
-
-lemma val (a : K) (k : Kˣ) (hk : (k : K) = a) :
-    (((restriction k : fixedUnits) : Lˣ) : L) = algebraMap K L a := by
-  rw [← hk]; rfl
-
-lemma ne_lt (m n : ℕ) (hmn : m < n) :
-    (QuotientGroup.mk (u m) : fixedUnits ⧸ restriction.range) ≠ QuotientGroup.mk (u n) := by
+theorem key (j k : ℕ) (hjk : j < k) :
+    (QuotientGroup.mk (elt j) : fixedUnits ⧸ restriction.range) ≠ QuotientGroup.mk (elt k) := by
   intro h
   rw [QuotientGroup.eq] at h
-  obtain ⟨k, hk⟩ := MonoidHom.mem_range.mp h
-  obtain ⟨j, rfl⟩ : ∃ j, n = m + j + 1 := ⟨n - m - 1, by omega⟩
-  have e := congrArg (fun v : fixedUnits => ((v : Lˣ) : L)) hk
-  rw [val _ k rfl] at e
-  -- e : algebraMap k = (u m)⁻¹ * u n  as elements of L
-  have e2 : algebraMap K L ((k⁻¹ : Kˣ) : K) * x (m + j + 1) = x m := by
-    have : (((u m)⁻¹ * u (m + j + 1) : fixedUnits) : Lˣ) = (Units.mk0 (x m) (x_ne m))⁻¹ *
-        Units.mk0 (x (m + j + 1)) (x_ne _) := rfl
-    rw [this] at e
-    simp only [Units.val_mul, Units.val_inv_eq_inv_val, Units.val_mk0] at e
-    rw [Units.val_inv_eq_inv_val, map_inv₀, e]
-    field_simp [x_ne m, x_ne (m + j + 1)]
-  exact core m j _ (Units.ne_zero _) e2
+  obtain ⟨u, hu⟩ := h
+  have hv : algebraMap K L (u : K) = (r j)⁻¹ * r k := by
+    have := congrArg (fun z : fixedUnits => ((z : Lˣ) : L)) hu
+    simpa [restriction, elt] using this
+  have hpow : algebraMap K L ((u : K) ^ (2 ^ k) * RatFunc.X ^ (2 ^ (k - j))) =
+      algebraMap K L RatFunc.X := by
+    have e1 : r j ^ (2 ^ k) = (algebraMap K L RatFunc.X) ^ (2 ^ (k - j)) := by
+      rw [← r_spec j, ← pow_mul, ← pow_add, Nat.add_sub_cancel' hjk.le]
+    rw [map_mul, map_pow, map_pow, hv, mul_pow, inv_pow, e1, r_spec k]
+    have : (algebraMap K L RatFunc.X) ^ (2 ^ (k - j)) ≠ 0 :=
+      pow_ne_zero _ (by rw [← r_spec 0]; exact pow_ne_zero _ (r_ne 0))
+    field_simp
+  have hK := (algebraMap K L).injective hpow
+  have hu0 : (u : K) ≠ 0 := u.ne_zero
+  have hd := congrArg RatFunc.intDegree hK
+  rw [RatFunc.intDegree_mul (pow_ne_zero _ hu0) (pow_ne_zero _ tne), degpow _ hu0,
+    degpow _ tne, RatFunc.intDegree_X] at hd
+  have e2 : (2 : ℤ) ^ k = 2 * 2 ^ (k - 1) := by
+    rw [← pow_succ']; congr 1; omega
+  have e3 : (2 : ℤ) ^ (k - j) = 2 * 2 ^ (k - j - 1) := by
+    rw [← pow_succ']; congr 1; omega
+  push_cast at hd
+  rw [e2, e3] at hd
+  have : 2 * ((2 : ℤ) ^ (k - 1) * RatFunc.intDegree (u : K) + 2 ^ (k - j - 1)) = 1 := by
+    linarith
+  omega
 
-end OMA.P_mo_260661
+theorem inj : Function.Injective
+    (fun k => (QuotientGroup.mk (elt k) : fixedUnits ⧸ restriction.range)) := by
+  intro j k h
+  rcases lt_trichotomy j k with hl | he | hg
+  · exact absurd h (key j k hl)
+  · exact he
+  · exact absurd h.symm (key k j hg)
 
-open OMA.P_mo_260661 in
-theorem OMA.solution : type_of% @OMA.S_mo_260661.main := by
-  apply Infinite.of_injective (fun n : ℕ => (QuotientGroup.mk (u n) : fixedUnits ⧸ restriction.range))
-  intro m n h
-  rcases lt_trichotomy m n with hmn | hmn | hmn
-  · exact absurd h (ne_lt m n hmn)
-  · exact hmn
-  · exact absurd h.symm (ne_lt n m hmn)
+end
+
+end OMA.W260
+
+theorem OMA.solution : type_of% @OMA.S_mo_260661.main :=
+  Infinite.of_injective _ OMA.W260.inj

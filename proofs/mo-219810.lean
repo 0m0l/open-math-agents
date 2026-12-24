@@ -1,44 +1,24 @@
 import OMAStatements.S_mo_219810
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_219810
 open MeasureTheory
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_219810.main) := by
   intro h
-  let Ω : Set ℝ := Set.Ioo (0 : ℝ) 1
-  have hopen : IsOpen Ω := by
-    change IsOpen (Set.Ioo (0 : ℝ) 1)
-    exact isOpen_Ioo
-  have hconn : IsConnected Ω := by
-    change IsConnected (Set.Ioo (0 : ℝ) 1)
-    exact isConnected_Ioo zero_lt_one
-  have hbdd : Bornology.IsBounded Ω := by
-    change Bornology.IsBounded (Set.Ioo (0 : ℝ) 1)
-    exact Metric.isBounded_Ioo (0 : ℝ) 1
-  have hconv : Convex ℝ Ω := by
-    change Convex ℝ (Set.Ioo (0 : ℝ) 1)
-    exact convex_Ioo (0 : ℝ) 1
-  have hvol : volume Ω = 1 := by
-    change volume (Set.Ioo (0 : ℝ) 1) = 1
-    rw [Real.volume_Ioo]
-    norm_num
-  have hu : Integrable (fun _ : Unit => (0 : ℝ)) (Measure.dirac ()) := by
-    exact integrable_const (0 : ℝ)
-  have hmain := h Unit (Measure.dirac ()) ℝ Ω hopen hconn hbdd hconv hvol
-    (fun _ : Unit => (0 : ℝ)) hu
-  obtain ⟨s, _φ, _hmem, hmp, _hconv, _hgrad⟩ := hmain
-  have hmap0 : Measure.map s (Measure.dirac ()) = Measure.dirac (s ()) := by
-    simp
-  have hmap : Measure.dirac (s ()) = volume.restrict Ω := by
-    rw [← hmap0]
-    exact hmp.map_eq
-  have hsingle := congrArg (fun ν : Measure ℝ => ν {s ()}) hmap
-  have hright : (volume.restrict Ω) {s ()} = 0 := by
-    rw [Measure.restrict_apply (measurableSet_singleton (s ()))]
-    exact measure_mono_null (by intro x hx; exact hx.1) (by simp)
-  have hone : (1 : ENNReal) = 0 := by
-    calc
-      (1 : ENNReal) = Measure.dirac (s ()) {s ()} := by simp
-      _ = (volume.restrict Ω) {s ()} := hsingle
-      _ = 0 := hright
-  exact one_ne_zero hone
+  have hvol : (volume : Measure ℝ) (Set.Ioo 0 1) = 1 := by simp
+  obtain ⟨s, φ, -, hs, -, -⟩ := h Unit (Measure.dirac ()) ℝ (Set.Ioo 0 1) isOpen_Ioo
+    (isConnected_Ioo (by norm_num)) (Metric.isBounded_Ioo 0 1) (convex_Ioo 0 1) hvol (fun _ => 0)
+    (integrable_const _)
+  have h1 := hs.map_eq
+  have h2 := congrArg (fun m : Measure ℝ => m {s ()}) h1
+  rw [Measure.map_apply hs.measurable (measurableSet_singleton _)] at h2
+  have hpre : s ⁻¹' {s ()} = Set.univ := by
+    ext x; cases x; simp
+  rw [hpre, measure_univ] at h2
+  have h3 : (volume.restrict (Set.Ioo (0:ℝ) 1)) {s ()} = 0 := by
+    apply le_antisymm _ zero_le
+    calc _ ≤ (volume : Measure ℝ) {s ()} := Measure.restrict_apply_le _ _
+      _ = 0 := by simp
+  rw [h3] at h2
+  exact one_ne_zero h2

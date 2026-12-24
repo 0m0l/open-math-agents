@@ -1,534 +1,309 @@
 import OMAStatements.S_mo_455130
+import Mathlib
+-- Credit: @pankajarm
 
+namespace OMA.W8_455130
 open OMA.S_mo_455130
+open scoped lp
 
-namespace OMA.P_mo_455130
+noncomputable def dseq (k : ℕ) : ℝ := 1 / ((k : ℝ) + 1)
 
-open scoped lp unitInterval
-open Topology Filter Set ContinuousMap
+lemma dseq_nonneg (k : ℕ) : 0 ≤ dseq k := by unfold dseq; positivity
 
-private lemma width_pos (n : ℕ) : 0 < width n := by
-  unfold width
-  positivity
-
-private lemma width_sq_eq (n : ℕ) : (width n) ^ 2 = 1 / ((n + 1 : ℕ) : ℝ) ^ 4 := by
-  unfold width
-  push_cast
-  rw [div_pow, one_pow, ← pow_mul]
-
-private lemma summable_width_sq : Summable (fun n : ℕ => (width n) ^ 2) := by
-  have h1 : Summable (fun n : ℕ => 1 / (n : ℝ) ^ 4) :=
-    Real.summable_one_div_nat_pow.mpr (by norm_num)
-  have h2 : Summable (fun n : ℕ => 1 / ((n + 1 : ℕ) : ℝ) ^ 4) :=
-    h1.comp_injective Nat.succ_injective
-  simpa only [width_sq_eq] using h2
-
-private lemma memℓp_of_bounds {f : ℕ → ℝ} (hf : ∀ n, 0 ≤ f n ∧ f n ≤ width n) :
-    Memℓp f 2 := by
-  apply memℓp_gen
-  have h2 : (2 : ENNReal).toReal = 2 := by norm_num
-  rw [h2]
-  refine Summable.of_nonneg_of_le (fun n => by positivity) (fun n => ?_) summable_width_sq
-  rw [Real.rpow_two, Real.norm_eq_abs, sq_abs]
-  exact pow_le_pow_left₀ (hf n).1 (hf n).2 2
-
-private noncomputable def mkQ (f : ℕ → ℝ) (hf : ∀ n, 0 ≤ f n ∧ f n ≤ width n) : ℓ²(ℕ, ℝ) :=
-  ⟨f, memℓp_of_bounds hf⟩
-
-private lemma norm_sq_eq_tsum (u : ℓ²(ℕ, ℝ)) : ‖u‖ ^ 2 = ∑' n : ℕ, (u n) ^ 2 := by
-  have h2 : (2 : ENNReal).toReal = 2 := by norm_num
+lemma memℓp_dseq : Memℓp dseq 2 := by
   have hp : 0 < (2 : ENNReal).toReal := by norm_num
-  have h := lp.norm_rpow_eq_tsum hp u
-  rw [h2] at h
-  simpa only [Real.rpow_two, Real.norm_eq_abs, sq_abs] using h
-
-private lemma summable_sq (u : ℓ²(ℕ, ℝ)) : Summable (fun n : ℕ => (u n) ^ 2) := by
-  have hp : 0 < (2 : ENNReal).toReal := by norm_num
-  have h := (lp.memℓp u).summable hp
-  have h2 : (2 : ENNReal).toReal = 2 := by norm_num
-  rw [h2] at h
-  simpa only [Real.rpow_two, Real.norm_eq_abs, sq_abs] using h
-
-private lemma exists_tail_lt {ε : ℝ} (hε : 0 < ε) :
-    ∃ N : ℕ, ∑' k : ℕ, (width (k + N)) ^ 2 < ε := by
-  have ht := summable_width_sq.hasSum.tendsto_sum_nat
-  rw [Metric.tendsto_atTop] at ht
-  obtain ⟨N, hN⟩ := ht ε hε
-  refine ⟨N, ?_⟩
-  have hsplit := summable_width_sq.sum_add_tsum_nat_add N
-  have hdist := hN N le_rfl
-  rw [Real.dist_eq, abs_lt] at hdist
-  linarith
-
-private lemma dist_sq_le_finset_add_tail {x y : ℓ²(ℕ, ℝ)}
-    (hx : ∀ n, 0 ≤ x n ∧ x n ≤ width n) (hy : ∀ n, 0 ≤ y n ∧ y n ≤ width n) (N : ℕ) :
-    (dist x y) ^ 2 ≤ (∑ n ∈ Finset.range N, (x n - y n) ^ 2) + ∑' k : ℕ, (width (k + N)) ^ 2 := by
-  rw [dist_eq_norm, norm_sq_eq_tsum]
-  have hs : Summable (fun n : ℕ => ((x - y) n) ^ 2) := summable_sq (x - y)
-  rw [← hs.sum_add_tsum_nat_add N]
-  have hfin : ∑ n ∈ Finset.range N, ((x - y) n) ^ 2 = ∑ n ∈ Finset.range N, (x n - y n) ^ 2 := by
-    rfl
-  rw [hfin]
-  have htail : ∑' k : ℕ, ((x - y) (k + N)) ^ 2 ≤ ∑' k : ℕ, (width (k + N)) ^ 2 := by
-    refine Summable.tsum_le_tsum (fun k => ?_) (hs.comp_injective (add_left_injective N))
-      (summable_width_sq.comp_injective (add_left_injective N))
-    have hdiff : |x (k + N) - y (k + N)| ≤ width (k + N) := by
-      rw [abs_le]
-      constructor <;> linarith [(hx (k + N)).1, (hx (k + N)).2, (hy (k + N)).1, (hy (k + N)).2]
-    have hsq : (x (k + N) - y (k + N)) ^ 2 ≤ (width (k + N)) ^ 2 := by
-      rw [← sq_abs (x (k + N) - y (k + N))]
-      exact pow_le_pow_left₀ (abs_nonneg _) hdiff 2
-    exact hsq
-  linarith
-
-private lemma continuous_mkQ {X : Type*} [TopologicalSpace X]
-    (f : X → ℕ → ℝ) (hf : ∀ x n, 0 ≤ f x n ∧ f x n ≤ width n)
-    (hcont : ∀ n, Continuous (fun x => f x n)) :
-    Continuous (fun x => mkQ (f x) (hf x)) := by
-  rw [continuous_iff_continuousAt]
-  intro x₀
-  rw [Metric.continuousAt_iff']
-  intro ε hε
-  obtain ⟨N, hN⟩ := exists_tail_lt (by positivity : 0 < ε ^ 2 / 2)
-  have hfin_cont : Continuous (fun x => ∑ n ∈ Finset.range N, (f x n - f x₀ n) ^ 2) := by
-    refine continuous_finsetSum _ fun n _ => ?_
-    exact ((hcont n).sub continuous_const).pow 2
-  have h0 : (∑ n ∈ Finset.range N, (f x₀ n - f x₀ n) ^ 2) < ε ^ 2 / 2 := by
-    simp [hε]
-  have hmem : {x | (∑ n ∈ Finset.range N, (f x n - f x₀ n) ^ 2) < ε ^ 2 / 2} ∈ 𝓝 x₀ :=
-    (isOpen_lt hfin_cont continuous_const).mem_nhds h0
-  filter_upwards [hmem] with x hx
-  have hdsq := dist_sq_le_finset_add_tail (x := mkQ (f x) (hf x)) (y := mkQ (f x₀) (hf x₀))
-    (hf x) (hf x₀) N
-  have hlt : (dist (mkQ (f x) (hf x)) (mkQ (f x₀) (hf x₀))) ^ 2 < ε ^ 2 := by
-    have : (∑ n ∈ Finset.range N, ((mkQ (f x) (hf x)) n - (mkQ (f x₀) (hf x₀)) n) ^ 2) =
-        ∑ n ∈ Finset.range N, (f x n - f x₀ n) ^ 2 := rfl
-    linarith
-  nlinarith [dist_nonneg (x := mkQ (f x) (hf x)) (y := mkQ (f x₀) (hf x₀))]
-
-private noncomputable def coeffA (k : ℕ) (t : ℝ) : ℝ :=
-  min 1 (max 0 (3 - (2 : ℝ) ^ (k + 2) * t))
-
-private noncomputable def coeffB (k : ℕ) (t : ℝ) : ℝ :=
-  min 1 (max 0 ((2 : ℝ) ^ (k + 1) * t - 3))
-
-private lemma coeffA_nonneg (k : ℕ) (t : ℝ) : 0 ≤ coeffA k t := by
-  unfold coeffA
-  exact le_min zero_le_one (le_max_left _ _)
-
-private lemma coeffA_le_one (k : ℕ) (t : ℝ) : coeffA k t ≤ 1 :=
-  min_le_left _ _
-
-private lemma coeffB_nonneg (k : ℕ) (t : ℝ) : 0 ≤ coeffB k t := by
-  unfold coeffB
-  exact le_min zero_le_one (le_max_left _ _)
-
-private lemma coeffB_le_one (k : ℕ) (t : ℝ) : coeffB k t ≤ 1 :=
-  min_le_left _ _
-
-private lemma coeffA_add_coeffB_le_one (k : ℕ) (t : ℝ) : coeffA k t + coeffB k t ≤ 1 := by
-  by_cases h : (2 : ℝ) ^ (k + 1) * t ≤ 3
-  · have hb : coeffB k t = 0 := by
-      unfold coeffB
-      have : max 0 ((2 : ℝ) ^ (k + 1) * t - 3) = 0 := max_eq_left (by linarith)
-      rw [this, min_eq_right zero_le_one]
-    rw [hb, add_zero]
-    exact coeffA_le_one k t
-  · push Not at h
-    have ha : coeffA k t = 0 := by
-      unfold coeffA
-      have hpow : (2 : ℝ) ^ (k + 2) * t = 2 * ((2 : ℝ) ^ (k + 1) * t) := by ring
-      have : max 0 (3 - (2 : ℝ) ^ (k + 2) * t) = 0 := max_eq_left (by linarith)
-      rw [this, min_eq_right zero_le_one]
-    rw [ha, zero_add]
-    exact coeffB_le_one k t
-
-private lemma coeffA_zero (k : ℕ) : coeffA k 0 = 1 := by
-  unfold coeffA
+  rw [memℓp_gen_iff hp]
+  have h := (Real.summable_one_div_nat_add_rpow 1 2).2 (by norm_num)
+  refine h.congr fun k => ?_
+  have h1 : (0:ℝ) ≤ (k:ℝ) + 1 := by positivity
+  simp only [dseq, Real.norm_eq_abs, abs_div, abs_one]
   norm_num
 
-private lemma coeffB_zero (k : ℕ) : coeffB k 0 = 0 := by
-  unfold coeffB
-  norm_num
+noncomputable def dl : ℓ²(ℕ, ℝ) := ⟨dseq, memℓp_dseq⟩
 
-private lemma coeffA_zero_one : coeffA 0 1 = 0 := by
-  unfold coeffA
-  norm_num
+lemma width_nonneg (k : ℕ) : 0 ≤ width k := by unfold width; positivity
 
-private noncomputable def shiftCoord (N : ℕ) (t : ℝ) (x : ℓ²(ℕ, ℝ)) (n : ℕ) : ℝ :=
-  if n < N then x n
-  else if n = N then coeffA 0 t * x N
-  else coeffA (n - N) t * x n + coeffB (n - N) t * (x (n - 1) * (width n / width (n - 1)))
+lemma width_le_dseq (k : ℕ) : width k ≤ dseq k := by
+  unfold width dseq
+  have h1 : (1:ℝ) ≤ (k:ℝ) + 1 := by have := Nat.cast_nonneg (α := ℝ) k; linarith
+  rw [div_le_div_iff₀ (by positivity) (by positivity)]
+  nlinarith
 
-private lemma shiftCoord_bounds (N : ℕ) (t : ℝ) {x : ℓ²(ℕ, ℝ)}
-    (hx : ∀ n, 0 ≤ x n ∧ x n ≤ width n) (n : ℕ) :
-    0 ≤ shiftCoord N t x n ∧ shiftCoord N t x n ≤ width n := by
-  unfold shiftCoord
-  split_ifs with hlt heq
-  · exact hx n
-  · rw [heq]
+lemma width_mul (k : ℕ) : width k * ((k:ℝ) + 1) = dseq k := by
+  unfold width dseq
+  have h1 : (0:ℝ) < (k:ℝ) + 1 := by positivity
+  field_simp
+
+lemma mx (a b : ℝ) : |max 0 a - max 0 b| ≤ |a - b| := by
+  rw [max_comm 0 a, max_comm 0 b]; exact abs_max_sub_max_le_abs a b 0
+
+noncomputable def cc (k : ℕ) (t : ℝ) : ℝ := width k * min 1 (((k:ℝ) + 1) * t)
+
+noncomputable def hf (N : ℕ) (x y : ℕ → ℝ) (t : ℝ) (k : ℕ) : ℝ :=
+  if k < N then y k + t * (x k - y k) else max 0 (y k - cc k t)
+
+def InBox (y : ℕ → ℝ) : Prop := ∀ n, 0 ≤ y n ∧ y n ≤ width n
+
+lemma cc_nonneg (k : ℕ) {t : ℝ} (ht : 0 ≤ t) : 0 ≤ cc k t := by
+  unfold cc
+  have : 0 ≤ min 1 (((k:ℝ) + 1) * t) := le_min zero_le_one (by positivity)
+  exact mul_nonneg (width_nonneg k) this
+
+lemma hf_box (N : ℕ) {x y : ℕ → ℝ} (hx : InBox x) (hy : InBox y) {t : ℝ} (ht0 : 0 ≤ t)
+    (ht1 : t ≤ 1) : InBox (hf N x y t) := by
+  intro k
+  unfold hf
+  obtain ⟨hx0, hx1⟩ := hx k
+  obtain ⟨hy0, hy1⟩ := hy k
+  split_ifs
+  · constructor <;> nlinarith
+  · have := cc_nonneg k ht0
+    exact ⟨le_max_left _ _, max_le (width_nonneg k) (by linarith)⟩
+
+lemma hf_zero_time (N : ℕ) (x : ℕ → ℝ) {y : ℕ → ℝ} (hy : InBox y) : hf N x y 0 = y := by
+  funext k
+  unfold hf cc
+  split_ifs
+  · simp
+  · simp [(hy k).1]
+
+lemma hf_one_time (N : ℕ) (x : ℕ → ℝ) {y : ℕ → ℝ} (hy : InBox y) (k : ℕ) :
+    hf N x y 1 k = if k < N then x k else 0 := by
+  unfold hf cc
+  split_ifs
+  · ring
+  · have h1 : (1:ℝ) ≤ ((k:ℝ) + 1) * 1 := by have := Nat.cast_nonneg (α := ℝ) k; linarith
+    rw [min_eq_left h1, mul_one]
+    exact max_eq_left (by linarith [(hy k).2])
+
+lemma hf_has_zero (N : ℕ) (x : ℕ → ℝ) {y : ℕ → ℝ} (hy : InBox y) {t : ℝ} (ht : 0 < t) :
+    ∃ k, hf N x y t k = 0 := by
+  refine ⟨N + ⌈1 / t⌉₊, ?_⟩
+  unfold hf cc
+  rw [if_neg (by omega)]
+  have h1 : (1:ℝ) ≤ (((N + ⌈1 / t⌉₊ : ℕ) : ℝ) + 1) * t := by
+    have h2 : 1 / t ≤ (⌈1 / t⌉₊ : ℝ) := Nat.le_ceil _
+    have h3 : (1 / t) * t = 1 := by field_simp
+    push_cast
+    have : (0:ℝ) ≤ N := Nat.cast_nonneg N
+    nlinarith
+  rw [min_eq_left h1, mul_one]
+  exact max_eq_left (by linarith [(hy (N + ⌈1 / t⌉₊)).2])
+
+lemma hf_lip_y (N : ℕ) (x y z : ℕ → ℝ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (k : ℕ) :
+    |hf N x y t k - hf N x z t k| ≤ |y k - z k| := by
+  unfold hf
+  split_ifs
+  · have : y k + t * (x k - y k) - (z k + t * (x k - z k)) = (1 - t) * (y k - z k) := by ring
+    rw [this, abs_mul, abs_of_nonneg (by linarith)]
+    nlinarith [abs_nonneg (y k - z k)]
+  · refine (mx _ _).trans ?_
+    rw [show y k - cc k t - (z k - cc k t) = y k - z k by ring]
+
+lemma cc_lip (k : ℕ) (t s : ℝ) : |cc k t - cc k s| ≤ |t - s| * dseq k := by
+  unfold cc
+  rw [← mul_sub, abs_mul, abs_of_nonneg (width_nonneg k), ← width_mul k]
+  have h := abs_min_sub_min_le_max 1 (((k:ℝ) + 1) * t) 1 (((k:ℝ) + 1) * s)
+  simp only [sub_self, abs_zero] at h
+  have h2 : |((k:ℝ) + 1) * t - ((k:ℝ) + 1) * s| = ((k:ℝ) + 1) * |t - s| := by
+    rw [← mul_sub, abs_mul, abs_of_nonneg (by positivity)]
+  rw [h2, max_eq_right (by positivity)] at h
+  have := width_nonneg k
+  calc width k * |min 1 (((k:ℝ) + 1) * t) - min 1 (((k:ℝ) + 1) * s)|
+      ≤ width k * (((k:ℝ) + 1) * |t - s|) := mul_le_mul_of_nonneg_left h this
+    _ = |t - s| * (width k * ((k:ℝ) + 1)) := by ring
+
+lemma hf_lip_t (N : ℕ) {x y : ℕ → ℝ} (hx : InBox x) (hy : InBox y) (t s : ℝ) (k : ℕ) :
+    |hf N x y t k - hf N x y s k| ≤ 2 * |t - s| * dseq k := by
+  unfold hf
+  split_ifs
+  · have : y k + t * (x k - y k) - (y k + s * (x k - y k)) = (t - s) * (x k - y k) := by ring
+    rw [this, abs_mul]
+    have h1 : |x k - y k| ≤ 2 * dseq k := by
+      have := width_le_dseq k
+      rw [abs_le]; constructor <;> linarith [(hx k).1, (hx k).2, (hy k).1, (hy k).2]
+    nlinarith [abs_nonneg (t - s)]
+  · refine (mx _ _).trans ?_
+    rw [show y k - cc k t - (y k - cc k s) = -(cc k t - cc k s) by ring, abs_neg]
+    have := cc_lip k t s
+    nlinarith [abs_nonneg (t - s), dseq_nonneg k]
+
+lemma hf_self (N : ℕ) {x : ℕ → ℝ} (hx : InBox x) {t : ℝ} (ht0 : 0 ≤ t) (k : ℕ) :
+    |hf N x x t k - x k| ≤ if k < N then 0 else |x k| := by
+  unfold hf
+  split_ifs
+  · simp
+  · have := cc_nonneg k ht0
+    have h0 := (hx k).1
+    rw [abs_of_nonneg h0, abs_le]
     constructor
-    · exact mul_nonneg (coeffA_nonneg 0 t) (hx N).1
-    · calc coeffA 0 t * x N ≤ 1 * width N :=
-            mul_le_mul (coeffA_le_one 0 t) (hx N).2 (hx N).1 zero_le_one
-        _ = width N := one_mul _
-  · have hwn : 0 < width n := width_pos n
-    have hwp : 0 < width (n - 1) := width_pos (n - 1)
-    have hscaled_nonneg : 0 ≤ x (n - 1) * (width n / width (n - 1)) := by
-      exact mul_nonneg (hx (n - 1)).1 (div_nonneg hwn.le hwp.le)
-    have hscaled_le : x (n - 1) * (width n / width (n - 1)) ≤ width n := by
-      calc x (n - 1) * (width n / width (n - 1))
-          ≤ width (n - 1) * (width n / width (n - 1)) :=
-            mul_le_mul_of_nonneg_right (hx (n - 1)).2 (div_nonneg hwn.le hwp.le)
-        _ = width n := mul_div_cancel₀ _ hwp.ne'
-    constructor
-    · exact add_nonneg (mul_nonneg (coeffA_nonneg _ t) (hx n).1)
-        (mul_nonneg (coeffB_nonneg _ t) hscaled_nonneg)
-    · calc coeffA (n - N) t * x n + coeffB (n - N) t * (x (n - 1) * (width n / width (n - 1)))
-          ≤ coeffA (n - N) t * width n + coeffB (n - N) t * width n := by
-            gcongr
-            · exact coeffA_nonneg _ t
-            · exact (hx n).2
-            · exact coeffB_nonneg _ t
-        _ = (coeffA (n - N) t + coeffB (n - N) t) * width n := by ring
-        _ ≤ 1 * width n := mul_le_mul_of_nonneg_right (coeffA_add_coeffB_le_one _ t) hwn.le
-        _ = width n := one_mul _
+    · linarith [le_max_left 0 (x k - cc k t)]
+    · have : max 0 (x k - cc k t) ≤ x k := max_le h0 (by linarith)
+      linarith [le_max_left 0 (x k - cc k t)]
 
-private lemma shiftCoord_at_zero (N : ℕ) (x : ℓ²(ℕ, ℝ)) (n : ℕ) :
-    shiftCoord N 0 x n = x n := by
-  unfold shiftCoord
-  split_ifs with hlt heq
-  · rfl
-  · subst heq; simp [coeffA_zero]
-  · simp [coeffA_zero, coeffB_zero]
+lemma inBox_of_mem {y : ℓ²(ℕ, ℝ)} (hy : y ∈ pseudoBoundary) : InBox (y : ℕ → ℝ) := hy.1
 
-private lemma shiftCoord_at_one_N (N : ℕ) (x : ℓ²(ℕ, ℝ)) :
-    shiftCoord N 1 x N = 0 := by
-  unfold shiftCoord
-  simp [coeffA_zero_one]
+lemma memℓp_hf (N : ℕ) {x y : ℕ → ℝ} (hx : InBox x) (hy : InBox y) {t : ℝ} (ht0 : 0 ≤ t)
+    (ht1 : t ≤ 1) : Memℓp (hf N x y t) 2 := by
+  refine memℓp_dseq.mono fun k => ?_
+  have h := hf_box N hx hy ht0 ht1 k
+  rw [Real.norm_eq_abs, abs_of_nonneg h.1]
+  exact h.2.trans (width_le_dseq k)
 
-private lemma shiftCoord_exists_zero (N : ℕ) {t : ℝ} (ht : 0 < t) (x : ℓ²(ℕ, ℝ)) :
-    ∃ m : ℕ, shiftCoord N t x m = 0 := by
-  by_cases h34 : (3 : ℝ) / 4 ≤ t
-  · refine ⟨N, ?_⟩
-    unfold shiftCoord
-    rw [if_neg (lt_irrefl N), if_pos rfl]
-    have ha : coeffA 0 t = 0 := by
-      unfold coeffA
-      have : max 0 (3 - (2 : ℝ) ^ (0 + 2) * t) = 0 := max_eq_left (by norm_num; linarith)
-      rw [this, min_eq_right zero_le_one]
-    rw [ha, zero_mul]
-  · push Not at h34
-    have hex : ∃ k : ℕ, 3 / (2 : ℝ) ^ (k + 2) ≤ t := by
-      have htend : Tendsto (fun k : ℕ => 3 / (2 : ℝ) ^ (k + 2)) atTop (𝓝 0) := by
-        have h1 : Tendsto (fun k : ℕ => ((1 / 2 : ℝ) ^ k)) atTop (𝓝 0) :=
-          tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
-        have h2 : Tendsto (fun k : ℕ => (3 / 4 : ℝ) * (1 / 2 : ℝ) ^ k) atTop (𝓝 ((3 / 4 : ℝ) * 0)) :=
-          h1.const_mul _
-        simp only [mul_zero] at h2
-        refine h2.congr fun k => ?_
-        rw [pow_add, one_div, inv_pow]
-        ring
-      have hev := (htend.eventually (gt_mem_nhds ht)).exists
-      obtain ⟨k, hk⟩ := hev
-      exact ⟨k, hk.le⟩
-    classical
-    let k := Nat.find hex
-    have hk_le : 3 / (2 : ℝ) ^ (k + 2) ≤ t := Nat.find_spec hex
-    have hk_pos : 0 < k := by
-      by_contra hk0
-      have hk0' : k = 0 := Nat.eq_zero_of_not_pos hk0
-      rw [hk0'] at hk_le
-      norm_num at hk_le
-      linarith
-    have hk_prev : t < 3 / (2 : ℝ) ^ (k + 1) := by
-      have hnot := Nat.find_min hex (Nat.sub_lt hk_pos Nat.one_pos)
-      push Not at hnot
-      have hsub : k - 1 + 2 = k + 1 := by omega
-      rwa [hsub] at hnot
-    refine ⟨N + k, ?_⟩
-    unfold shiftCoord
-    have hnotlt : ¬ (N + k < N) := by omega
-    have hnoteq : ¬ (N + k = N) := by omega
-    rw [if_neg hnotlt, if_neg hnoteq]
-    have hsub : N + k - N = k := by omega
-    rw [hsub]
-    have ha : coeffA k t = 0 := by
-      unfold coeffA
-      have hpow : (0 : ℝ) < (2 : ℝ) ^ (k + 2) := by positivity
-      have hmul : 3 ≤ (2 : ℝ) ^ (k + 2) * t := by
-        have := (div_le_iff₀ hpow).mp hk_le
-        linarith
-      have : max 0 (3 - (2 : ℝ) ^ (k + 2) * t) = 0 := max_eq_left (by linarith)
-      rw [this, min_eq_right zero_le_one]
-    have hb : coeffB k t = 0 := by
-      unfold coeffB
-      have hpow : (0 : ℝ) < (2 : ℝ) ^ (k + 1) := by positivity
-      have hmul : (2 : ℝ) ^ (k + 1) * t ≤ 3 := by
-        have := (lt_div_iff₀ hpow).mp hk_prev
-        linarith
-      have : max 0 ((2 : ℝ) ^ (k + 1) * t - 3) = 0 := max_eq_left (by linarith)
-      rw [this, min_eq_right zero_le_one]
-    rw [ha, hb]
-    ring
+/-- The homotopy as a map into ℓ². -/
+noncomputable def Hl (N : ℕ) (x : pseudoBoundary) (p : unitInterval × pseudoBoundary) :
+    ℓ²(ℕ, ℝ) :=
+  ⟨hf N (x.1 : ℕ → ℝ) (p.2.1 : ℕ → ℝ) p.1.1,
+    memℓp_hf N x.2.1 p.2.2.1 p.1.2.1 p.1.2.2⟩
 
-private lemma continuous_shiftCoord (N : ℕ) (n : ℕ) :
-    Continuous (fun p : ℝ × ℓ²(ℕ, ℝ) => shiftCoord N p.1 p.2 n) := by
-  unfold shiftCoord
-  split_ifs with hlt heq
-  · exact (lp.lipschitzWith_one_eval 2 n).continuous.comp continuous_snd
-  · unfold coeffA
-    have h1 : Continuous (fun p : ℝ × ℓ²(ℕ, ℝ) =>
-        min (1 : ℝ) (max 0 (3 - (2 : ℝ) ^ (0 + 2) * p.1))) := by fun_prop
-    exact h1.mul ((lp.lipschitzWith_one_eval 2 N).continuous.comp continuous_snd)
-  · unfold coeffA coeffB
-    have h1 : Continuous (fun p : ℝ × ℓ²(ℕ, ℝ) =>
-        min (1 : ℝ) (max 0 (3 - (2 : ℝ) ^ (n - N + 2) * p.1))) := by fun_prop
-    have h2 : Continuous (fun p : ℝ × ℓ²(ℕ, ℝ) =>
-        min (1 : ℝ) (max 0 ((2 : ℝ) ^ (n - N + 1) * p.1 - 3))) := by fun_prop
-    have he1 : Continuous (fun p : ℝ × ℓ²(ℕ, ℝ) => p.2 n) :=
-      (lp.lipschitzWith_one_eval 2 n).continuous.comp continuous_snd
-    have he2 : Continuous (fun p : ℝ × ℓ²(ℕ, ℝ) => p.2 (n - 1)) :=
-      (lp.lipschitzWith_one_eval 2 (n - 1)).continuous.comp continuous_snd
-    exact (h1.mul he1).add (h2.mul (he2.mul continuous_const))
+lemma Hl_apply (N : ℕ) (x : pseudoBoundary) (p : unitInterval × pseudoBoundary) (k : ℕ) :
+    Hl N x p k = hf N (x.1 : ℕ → ℝ) (p.2.1 : ℕ → ℝ) p.1.1 k := rfl
 
-private noncomputable def contractCoord (N : ℕ) (target : ℓ²(ℕ, ℝ)) (t : ℝ)
-    (x : ℓ²(ℕ, ℝ)) (n : ℕ) : ℝ :=
-  if t ≤ 1 / 2 then shiftCoord N (2 * t) x n
-  else (2 - 2 * t) * shiftCoord N 1 x n + (2 * t - 1) * target n
+lemma Hl_mem (N : ℕ) (x : pseudoBoundary) (p : unitInterval × pseudoBoundary) :
+    Hl N x p ∈ pseudoBoundary := by
+  refine ⟨hf_box N x.2.1 p.2.2.1 p.1.2.1 p.1.2.2, ?_⟩
+  rcases eq_or_lt_of_le p.1.2.1 with h | h
+  · have : hf N (x.1 : ℕ → ℝ) (p.2.1 : ℕ → ℝ) p.1.1 = (p.2.1 : ℕ → ℝ) := by
+      rw [← h]; exact hf_zero_time N _ p.2.2.1
+    obtain ⟨n, hn⟩ := p.2.2.2
+    refine ⟨n, ?_⟩
+    change hf N (x.1 : ℕ → ℝ) (p.2.1 : ℕ → ℝ) p.1.1 n = 0 ∨
+      hf N (x.1 : ℕ → ℝ) (p.2.1 : ℕ → ℝ) p.1.1 n = width n
+    rw [this]; exact hn
+  · obtain ⟨k, hk⟩ := hf_has_zero N (x.1 : ℕ → ℝ) p.2.2.1 h
+    exact ⟨k, Or.inl hk⟩
 
-private lemma contractCoord_bounds (N : ℕ) {target x : ℓ²(ℕ, ℝ)}
-    (htarget : ∀ n, 0 ≤ target n ∧ target n ≤ width n)
-    (hx : ∀ n, 0 ≤ x n ∧ x n ≤ width n)
-    {t : ℝ} (_ht0 : 0 ≤ t) (ht1 : t ≤ 1) (n : ℕ) :
-    0 ≤ contractCoord N target t x n ∧ contractCoord N target t x n ≤ width n := by
-  unfold contractCoord
-  split_ifs with hhalf
-  · exact shiftCoord_bounds N (2 * t) hx n
-  · push Not at hhalf
-    have hs := shiftCoord_bounds N 1 hx n
-    have h1 : 0 ≤ 2 - 2 * t := by linarith
-    have h2 : 0 ≤ 2 * t - 1 := by linarith
-    constructor
-    · exact add_nonneg (mul_nonneg h1 hs.1) (mul_nonneg h2 (htarget n).1)
-    · calc (2 - 2 * t) * shiftCoord N 1 x n + (2 * t - 1) * target n
-          ≤ (2 - 2 * t) * width n + (2 * t - 1) * width n := by
-            gcongr
-            · exact hs.2
-            · exact (htarget n).2
-        _ = width n := by ring
+lemma norm_dl_nonneg : 0 ≤ ‖dl‖ := norm_nonneg _
 
-private lemma contractCoord_mem_pseudoBoundary (N : ℕ) {target x : ℓ²(ℕ, ℝ)}
-    (htarget : ∀ n, 0 ≤ target n ∧ target n ≤ width n)
-    (htargetN : target N = 0)
-    (hx : x ∈ pseudoBoundary)
-    {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
-    mkQ (contractCoord N target t x) (contractCoord_bounds N htarget hx.1 ht0 ht1) ∈
-      pseudoBoundary := by
-  refine ⟨contractCoord_bounds N htarget hx.1 ht0 ht1, ?_⟩
-  by_cases ht_eq : t = 0
-  · subst ht_eq
-    obtain ⟨m, hm⟩ := hx.2
-    refine ⟨m, ?_⟩
-    show contractCoord N target 0 x m = 0 ∨ contractCoord N target 0 x m = width m
-    unfold contractCoord
-    rw [if_pos (by norm_num)]
-    simpa [shiftCoord_at_zero] using hm
-  · have ht_pos : 0 < t := lt_of_le_of_ne ht0 (Ne.symm ht_eq)
-    by_cases hhalf : t ≤ 1 / 2
-    · obtain ⟨m, hm⟩ := shiftCoord_exists_zero N (by linarith : 0 < 2 * t) x
-      refine ⟨m, Or.inl ?_⟩
-      show contractCoord N target t x m = 0
-      unfold contractCoord
-      rw [if_pos hhalf]
-      exact hm
-    · refine ⟨N, Or.inl ?_⟩
-      show contractCoord N target t x N = 0
-      unfold contractCoord
-      rw [if_neg hhalf, shiftCoord_at_one_N, htargetN]
-      ring
+lemma Hl_dist (N : ℕ) (x : pseudoBoundary) (p q : unitInterval × pseudoBoundary) :
+    dist (Hl N x p) (Hl N x q) ≤ (1 + 2 * ‖dl‖) * dist p q := by
+  rw [dist_eq_norm]
+  have hp2 : (2 : ENNReal) ≠ 0 := by norm_num
+  let mid : unitInterval × pseudoBoundary := (p.1, q.2)
+  have e1 : ‖Hl N x p - Hl N x mid‖ ≤ ‖p.2.1 - q.2.1‖ := by
+    apply lp.norm_mono hp2
+    intro k
+    simp only [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, Hl_apply, mid]
+    exact hf_lip_y N _ _ _ p.1.2.1 p.1.2.2 k
+  have e2 : ‖Hl N x mid - Hl N x q‖ ≤ ‖(2 * |(p.1.1 : ℝ) - q.1.1|) • dl‖ := by
+    apply lp.norm_mono hp2
+    intro k
+    simp only [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, Hl_apply, mid, lp.coeFn_smul,
+      Pi.smul_apply, smul_eq_mul]
+    refine (hf_lip_t N x.2.1 q.2.2.1 _ _ k).trans (le_of_eq ?_)
+    rw [abs_mul, abs_mul, abs_abs, abs_of_nonneg (by norm_num : (0:ℝ) ≤ 2)]
+    change _ = _ * |dseq k|
+    rw [abs_of_nonneg (dseq_nonneg k)]
+  rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)] at e2
+  have d1 : ‖p.2.1 - q.2.1‖ ≤ dist p q := by
+    rw [← dist_eq_norm]
+    exact (le_max_right _ _).trans_eq rfl
+  have d2 : |(p.1.1 : ℝ) - q.1.1| ≤ dist p q := by
+    rw [← Real.dist_eq]
+    exact (le_max_left _ _).trans_eq rfl
+  calc ‖Hl N x p - Hl N x q‖ ≤ ‖Hl N x p - Hl N x mid‖ + ‖Hl N x mid - Hl N x q‖ :=
+        norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ ≤ dist p q + 2 * |(p.1.1 : ℝ) - q.1.1| * ‖dl‖ := add_le_add (e1.trans d1) e2
+    _ ≤ dist p q + 2 * dist p q * ‖dl‖ := by gcongr
+    _ = (1 + 2 * ‖dl‖) * dist p q := by ring
 
-private lemma continuous_contractCoord (N : ℕ) (target : ℓ²(ℕ, ℝ)) (n : ℕ) :
-    Continuous (fun p : I × ℓ²(ℕ, ℝ) => contractCoord N target p.1 p.2 n) := by
-  have h1 : Continuous (fun p : I × ℓ²(ℕ, ℝ) => shiftCoord N (2 * (p.1 : ℝ)) p.2 n) :=
-    (continuous_shiftCoord N n).comp
-      ((continuous_const.mul (continuous_subtype_val.comp continuous_fst)).prodMk continuous_snd)
-  have h2 : Continuous (fun p : I × ℓ²(ℕ, ℝ) =>
-      (2 - 2 * (p.1 : ℝ)) * shiftCoord N 1 p.2 n + (2 * (p.1 : ℝ) - 1) * target n) := by
-    have ha : Continuous (fun p : I × ℓ²(ℕ, ℝ) => 2 - 2 * (p.1 : ℝ)) :=
-      continuous_const.sub (continuous_const.mul (continuous_subtype_val.comp continuous_fst))
-    have hb : Continuous (fun p : I × ℓ²(ℕ, ℝ) => 2 * (p.1 : ℝ) - 1) :=
-      (continuous_const.mul (continuous_subtype_val.comp continuous_fst)).sub continuous_const
-    have hs : Continuous (fun p : I × ℓ²(ℕ, ℝ) => shiftCoord N 1 p.2 n) :=
-      (continuous_shiftCoord N n).comp (continuous_const.prodMk continuous_snd)
-    exact (ha.mul hs).add (hb.mul continuous_const)
-  refine Continuous.if_le h1 h2 (continuous_subtype_val.comp continuous_fst) continuous_const ?_
-  intro p hp
-  have h2t : 2 * (p.1 : ℝ) = 1 := by linarith
-  rw [h2t]
-  ring
+lemma Hl_cont (N : ℕ) (x : pseudoBoundary) : Continuous (Hl N x) := by
+  have hK : (0:ℝ) ≤ 1 + 2 * ‖dl‖ := by positivity
+  exact (LipschitzWith.of_dist_le_mul (K := ⟨1 + 2 * ‖dl‖, hK⟩)
+    fun p q => Hl_dist N x p q).continuous
 
-private lemma contractible_pseudoBoundary : ContractibleSpace pseudoBoundary := by
-  rw [contractible_iff_id_nullhomotopic]
-  have h0_bounds : ∀ n, 0 ≤ (0 : ℓ²(ℕ, ℝ)) n ∧ (0 : ℓ²(ℕ, ℝ)) n ≤ width n := fun n =>
-    ⟨le_rfl, (width_pos n).le⟩
-  have h0_mem : (0 : ℓ²(ℕ, ℝ)) ∈ pseudoBoundary := ⟨h0_bounds, ⟨0, Or.inl rfl⟩⟩
-  refine ⟨⟨0, h0_mem⟩, ⟨{
-    toFun := fun p =>
-      ⟨mkQ (contractCoord 0 0 p.1 p.2.1)
-          (contractCoord_bounds 0 h0_bounds p.2.2.1 p.1.2.1 p.1.2.2),
-        contractCoord_mem_pseudoBoundary 0 h0_bounds rfl p.2.2 p.1.2.1 p.1.2.2⟩
-    continuous_toFun := by
-      refine Continuous.subtype_mk ?_ _
-      refine continuous_mkQ
-        (fun p : I × pseudoBoundary => contractCoord 0 0 p.1 p.2.1)
-        (fun p => contractCoord_bounds 0 h0_bounds p.2.2.1 p.1.2.1 p.1.2.2)
-        (fun n => ?_)
-      exact (continuous_contractCoord 0 0 n).comp
-        (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
-    map_zero_left := fun x => by
-      apply Subtype.ext
-      ext n
-      show contractCoord 0 0 0 x.1 n = x.1 n
-      unfold contractCoord
-      rw [if_pos (by norm_num)]
-      simpa using shiftCoord_at_zero 0 x.1 n
-    map_one_left := fun x => by
-      apply Subtype.ext
-      ext n
-      show contractCoord 0 0 1 x.1 n = (0 : ℓ²(ℕ, ℝ)) n
-      unfold contractCoord
-      rw [if_neg (by norm_num)]
-      ring
-  }⟩⟩
+noncomputable def F (N : ℕ) (x : pseudoBoundary) : C(unitInterval × pseudoBoundary, pseudoBoundary) :=
+  ⟨fun p => ⟨Hl N x p, Hl_mem N x p⟩, (Hl_cont N x).subtype_mk _⟩
 
-private lemma locallyContractible_pseudoBoundary : LocallyContractibleSpace pseudoBoundary := by
-  intro x U hU
-  rw [Metric.mem_nhds_iff] at hU
-  obtain ⟨r, hr, hball⟩ := hU
-  obtain ⟨N, hN⟩ := exists_tail_lt (by positivity : 0 < r ^ 2 / 2)
-  let δ : ℝ := r / (2 * ((N : ℝ) + 1))
-  have hδ : 0 < δ := by positivity
-  let V : Set pseudoBoundary := {y | ∀ n < N, |y.1 n - x.1 n| < δ}
-  have hV_open : IsOpen V := by
-    have hV_eq : V = ⋂ n ∈ Finset.range N, {y : pseudoBoundary | |y.1 n - x.1 n| < δ} := by
-      ext y
-      simp [V]
-    rw [hV_eq]
-    refine isOpen_biInter_finset fun n _ => ?_
-    have hc : Continuous (fun y : pseudoBoundary => |y.1 n - x.1 n|) :=
-      (((lp.lipschitzWith_one_eval 2 n).continuous.comp continuous_subtype_val).sub
-        continuous_const).abs
-    exact isOpen_lt hc continuous_const
-  have hxV : x ∈ V := by
-    intro n _
-    simpa using hδ
-  have hVU : V ⊆ U := by
-    intro y hy
-    apply hball
-    rw [Metric.mem_ball]
-    show dist y.1 x.1 < r
-    have hdsq := dist_sq_le_finset_add_tail y.2.1 x.2.1 N
-    have hfin : ∑ n ∈ Finset.range N, (y.1 n - x.1 n) ^ 2 ≤ (N : ℝ) * δ ^ 2 := by
-      calc ∑ n ∈ Finset.range N, (y.1 n - x.1 n) ^ 2
-          ≤ ∑ _n ∈ Finset.range N, δ ^ 2 := by
-            refine Finset.sum_le_sum fun n hn => ?_
-            have hn' : n < N := Finset.mem_range.mp hn
-            rw [← sq_abs (y.1 n - x.1 n)]
-            exact pow_le_pow_left₀ (abs_nonneg _) (hy n hn').le 2
-        _ = (N : ℝ) * δ ^ 2 := by simp
-    have hNδ : (N : ℝ) * δ ^ 2 < r ^ 2 / 2 := by
-      dsimp only [δ]
-      have hpos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-      have h1 : (N : ℝ) < 2 * ((N : ℝ) + 1) ^ 2 := by nlinarith
-      rw [div_pow, mul_pow]
-      have hden : (0 : ℝ) < 2 ^ 2 * ((N : ℝ) + 1) ^ 2 := by positivity
-      rw [← mul_div_assoc, div_lt_div_iff₀ hden (by norm_num : (0 : ℝ) < 2)]
-      nlinarith [sq_pos_of_pos hr]
-    have hlt : (dist y.1 x.1) ^ 2 < r ^ 2 := by linarith
-    nlinarith [dist_nonneg (x := y.1) (y := x.1)]
-  refine ⟨V, hVU, hV_open.mem_nhds hxV, ?_⟩
-  let targetFun : ℕ → ℝ := fun n => if n = N then 0 else x.1 n
-  have htarget_bounds : ∀ n, 0 ≤ targetFun n ∧ targetFun n ≤ width n := by
-    intro n
-    dsimp only [targetFun]
-    split_ifs
-    · exact ⟨le_rfl, (width_pos n).le⟩
-    · exact x.2.1 n
-  let target : ℓ²(ℕ, ℝ) := mkQ targetFun htarget_bounds
-  have htargetN : target N = 0 := by
-    show targetFun N = 0
-    simp [targetFun]
-  have htarget_mem : target ∈ pseudoBoundary := ⟨htarget_bounds, ⟨N, Or.inl htargetN⟩⟩
-  have htarget_V : (⟨target, htarget_mem⟩ : pseudoBoundary) ∈ V := by
-    intro n hn
-    have hne : n ≠ N := hn.ne
-    show |targetFun n - x.1 n| < δ
-    simp [targetFun, hne, hδ]
-  have hV_contract : ContractibleSpace V := by
-    rw [contractible_iff_id_nullhomotopic]
-    refine ⟨⟨⟨target, htarget_mem⟩, htarget_V⟩, ⟨{
-      toFun := fun p =>
-        let z : ℓ²(ℕ, ℝ) := mkQ (contractCoord N target p.1 p.2.1.1)
-          (contractCoord_bounds N htarget_bounds p.2.1.2.1 p.1.2.1 p.1.2.2)
-        have hz_pb : z ∈ pseudoBoundary :=
-          contractCoord_mem_pseudoBoundary N htarget_bounds htargetN p.2.1.2 p.1.2.1 p.1.2.2
-        have hz_V : (⟨z, hz_pb⟩ : pseudoBoundary) ∈ V := by
-          intro n hn
-          show |contractCoord N target p.1 p.2.1.1 n - x.1 n| < δ
-          unfold contractCoord
-          split_ifs with hhalf
-          · unfold shiftCoord
-            rw [if_pos hn]
-            exact p.2.2 n hn
-          · push Not at hhalf
-            unfold shiftCoord
-            rw [if_pos hn]
-            have htn : target n = x.1 n := by
-              show targetFun n = x.1 n
-              simp [targetFun, hn.ne]
-            rw [htn]
-            have hrew : (2 - 2 * (p.1 : ℝ)) * p.2.1.1 n + (2 * (p.1 : ℝ) - 1) * x.1 n - x.1 n =
-                (2 - 2 * (p.1 : ℝ)) * (p.2.1.1 n - x.1 n) := by ring
-            rw [hrew, abs_mul, abs_of_nonneg (by linarith [p.1.2.2])]
-            calc (2 - 2 * (p.1 : ℝ)) * |p.2.1.1 n - x.1 n|
-                ≤ 1 * |p.2.1.1 n - x.1 n| :=
-                  mul_le_mul_of_nonneg_right (by linarith) (abs_nonneg _)
-              _ = |p.2.1.1 n - x.1 n| := one_mul _
-              _ < δ := p.2.2 n hn
-        ⟨⟨z, hz_pb⟩, hz_V⟩
-      continuous_toFun := by
-        refine Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _
-        refine continuous_mkQ
-          (fun p : I × V => contractCoord N target p.1 p.2.1.1)
-          (fun p => contractCoord_bounds N htarget_bounds p.2.1.2.1 p.1.2.1 p.1.2.2)
-          (fun n => ?_)
-        exact (continuous_contractCoord N target n).comp
-          (continuous_fst.prodMk
-            (continuous_subtype_val.comp (continuous_subtype_val.comp continuous_snd)))
-      map_zero_left := fun y => by
-        apply Subtype.ext
-        apply Subtype.ext
-        ext n
-        show contractCoord N target 0 y.1.1 n = y.1.1 n
-        unfold contractCoord
-        rw [if_pos (by norm_num)]
-        simpa using shiftCoord_at_zero N y.1.1 n
-      map_one_left := fun y => by
-        apply Subtype.ext
-        apply Subtype.ext
-        ext n
-        show contractCoord N target 1 y.1.1 n = target n
-        unfold contractCoord
-        rw [if_neg (by norm_num)]
-        ring
-    }⟩⟩
-  obtain ⟨p, hp⟩ := id_nullhomotopic V
-  refine ⟨ContinuousMap.inclusion hVU p, ?_⟩
-  simpa using (Homotopic.refl (ContinuousMap.inclusion hVU)).comp hp
+lemma F_zero (N : ℕ) (x y : pseudoBoundary) : F N x (0, y) = y := by
+  apply Subtype.ext; apply lp.ext
+  exact hf_zero_time N _ y.2.1
 
-end OMA.P_mo_455130
+lemma F_one (N : ℕ) (x y z : pseudoBoundary) : F N x (1, y) = F N x (1, z) := by
+  apply Subtype.ext; apply lp.ext
+  funext k
+  change hf N (x.1 : ℕ → ℝ) (y.1 : ℕ → ℝ) 1 k = hf N (x.1 : ℕ → ℝ) (z.1 : ℕ → ℝ) 1 k
+  rw [hf_one_time N _ y.2.1, hf_one_time N _ z.2.1]
 
-theorem OMA.solution : type_of% @OMA.S_mo_455130.main :=
-  ⟨OMA.P_mo_455130.contractible_pseudoBoundary,
-   OMA.P_mo_455130.locallyContractible_pseudoBoundary⟩
+lemma F_near (N : ℕ) (x : pseudoBoundary) (t : unitInterval) :
+    dist (F N x (t, x)) x ≤ ‖(x.1 : ℓ²(ℕ, ℝ)) - ∑ i ∈ Finset.range N, lp.single 2 i (x.1 i)‖ := by
+  rw [Subtype.dist_eq, dist_eq_norm]
+  apply lp.norm_mono (by norm_num)
+  intro k
+  change ‖hf N (x.1 : ℕ → ℝ) (x.1 : ℕ → ℝ) t.1 k - x.1 k‖ ≤ _
+  rw [Real.norm_eq_abs]
+  refine (hf_self N x.2.1 t.2.1 k).trans (le_of_eq ?_)
+  rw [lp.coeFn_sub, lp.coeFn_sum, Pi.sub_apply, Finset.sum_apply]
+  simp only [lp.single_apply, Pi.single_apply, Real.norm_eq_abs]
+  split_ifs with h
+  · rw [Finset.sum_eq_single k]
+    · simp
+    · intro b _ hb; simp [Ne.symm hb]
+    · intro hk; exact absurd (Finset.mem_range.2 h) hk
+  · rw [Finset.sum_eq_zero]
+    · simp
+    · intro i hi
+      have : k ≠ i := by
+        intro e; subst e; exact h (Finset.mem_range.1 hi)
+      simp [this]
+
+lemma zero_mem : (0 : ℓ²(ℕ, ℝ)) ∈ pseudoBoundary :=
+  ⟨fun n => ⟨le_refl _, by simp [width_nonneg]⟩, ⟨0, Or.inl rfl⟩⟩
+
+theorem sol : ContractibleSpace pseudoBoundary ∧ LocallyContractibleSpace pseudoBoundary := by
+  have x0 : pseudoBoundary := ⟨0, zero_mem⟩
+  constructor
+  · rw [contractible_iff_id_nullhomotopic]
+    refine ⟨F 0 x0 (1, x0), ⟨?_⟩⟩
+    exact { toFun := F 0 x0
+            continuous_toFun := (F 0 x0).continuous
+            map_zero_left := fun y => F_zero 0 x0 y
+            map_one_left := fun y => F_one 0 x0 y x0 }
+  · intro x U hU
+    obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 hU
+    have hsum := (lp.hasSum_single (E := fun _ : ℕ => ℝ) (p := 2) (by norm_num) x.1).tendsto_sum_nat
+    have ht : Filter.Tendsto
+        (fun N => ‖(x.1 : ℓ²(ℕ, ℝ)) - ∑ i ∈ Finset.range N, lp.single 2 i (x.1 i)‖)
+        Filter.atTop (nhds 0) := by
+      have := (tendsto_iff_norm_sub_tendsto_zero.1 hsum)
+      simpa [norm_sub_rev] using this
+    obtain ⟨N, hN⟩ := (Metric.tendsto_atTop.1 ht) (ε / 2) (by positivity)
+    specialize hN N le_rfl
+    rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _)] at hN
+    have hVU : Metric.ball x (ε / 2) ⊆ U :=
+      (Metric.ball_subset_ball (by linarith)).trans hball
+    refine ⟨Metric.ball x (ε / 2), hVU, Metric.ball_mem_nhds _ (by positivity), ?_⟩
+    have hin : ∀ (t : unitInterval) (y : pseudoBoundary), y ∈ Metric.ball x (ε / 2) →
+        F N x (t, y) ∈ U := by
+      intro t y hy
+      apply hball
+      rw [Metric.mem_ball] at hy ⊢
+      have h1 : dist (F N x (t, y)) (F N x (t, x)) ≤ dist y x := by
+        rw [Subtype.dist_eq, dist_eq_norm, Subtype.dist_eq, dist_eq_norm]
+        apply lp.norm_mono (by norm_num)
+        intro k
+        change ‖hf N (x.1 : ℕ → ℝ) (y.1 : ℕ → ℝ) t.1 k - hf N (x.1 : ℕ → ℝ) (x.1 : ℕ → ℝ) t.1 k‖
+          ≤ ‖(y.1 : ℕ → ℝ) k - (x.1 : ℕ → ℝ) k‖
+        rw [Real.norm_eq_abs, Real.norm_eq_abs]
+        exact hf_lip_y N _ _ _ t.2.1 t.2.2 k
+      have h2 := F_near N x t
+      calc dist (F N x (t, y)) x ≤ dist (F N x (t, y)) (F N x (t, x)) + dist (F N x (t, x)) x :=
+            dist_triangle _ _ _
+        _ < ε / 2 + ε / 2 := add_lt_add_of_lt_of_le (h1.trans_lt hy) (h2.trans hN.le)
+        _ = ε := by ring
+    refine ⟨⟨F N x (1, x), hin 1 x (Metric.mem_ball_self (by positivity))⟩, ⟨?_⟩⟩
+    exact { toFun := fun p => ⟨F N x (p.1, p.2.1), hin p.1 p.2.1 p.2.2⟩
+            continuous_toFun := by
+              apply Continuous.subtype_mk
+              exact (F N x).continuous.comp (continuous_fst.prodMk
+                (continuous_subtype_val.comp continuous_snd))
+            map_zero_left := fun y => by
+              apply Subtype.ext
+              exact F_zero N x y.1
+            map_one_left := fun y => by
+              apply Subtype.ext
+              exact F_one N x y.1 x }
+
+end OMA.W8_455130
+
+theorem OMA.solution : type_of% @OMA.S_mo_455130.main := OMA.W8_455130.sol
