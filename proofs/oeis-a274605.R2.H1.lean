@@ -94,6 +94,7 @@ private lemma count5 : (P 2 ∪ P 3 ∪ P 5).card = 23245 := by
         size (e:=3*5) (n:=3) (by decide) (by decide) (by decide)]
   exact piece (b:=54) _ (count3) hh (by decide) (by decide) (by decide)
 
+set_option maxRecDepth 4096 in
 private lemma count7 : (P 2 ∪ P 3 ∪ P 5 ∪ P 7).card = 23257 := by
   have hh : ((P 2 ∪ P 3 ∪ P 5) ∩ P 7).card = 4 := by
     simp only [union_inter_distrib_right]
@@ -214,6 +215,7 @@ private lemma in_u {x : ℕ} : x ∈ U ↔ 2 ≤ x ∧ x < 503284375 ∧ IsPerfe
     · exact Or.inl (Or.inr hm)
     · exact Or.inr hm
 
+set_option maxRecDepth 4096 in
 private lemma powerRank : Nat.count IsPerfectPower 503284375 = 23268 := by
   rw [Nat.count_eq_card_filter_range]
   have h : (range 503284375).filter IsPerfectPower = insert 1 U := by
@@ -229,7 +231,8 @@ private lemma powerRank : Nat.count IsPerfectPower 503284375 = 23268 := by
       · exact ⟨by decide,by decide,1,2,le_rfl,by decide⟩
       · exact ⟨u,w⟩
   rw [h,card_insert_of_notMem (by rw [in_u]; omega)]
-  exact congrArg Nat.succ count23
+  have hu : U.card = 23267 := count23
+  rw [hu]
 
 -- Only a lower bound for the predecessor is needed. The square 22434²
 -- lies below the next term, hence is no greater than the predecessor.
