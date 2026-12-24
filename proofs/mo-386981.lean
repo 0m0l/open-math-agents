@@ -1,231 +1,244 @@
 import OMAStatements.S_mo_386981
-
-/-!
-# Proof of OMA.S_mo_386981.main (Birkhoff's HSP Theorem in Categories Other Than Set)
-Purely constructive proof (zero `Classical.choice`, axioms `[propext, Quot.sound]`).
--/
+import Mathlib
 
 open OMA.S_mo_386981
 
 namespace OMA.P_mo_386981
-
-private theorem proj_tuple.{u} (C : FinProdCat.{u}) {X : C.Obj} (A : C.Obj) :
-    ∀ (n : Nat) (fs : Fin n → C.Hom X A) (i : Fin n), C.comp (C.proj A n i) (C.tuple A n fs) = fs i
-  | 0, _, i => Fin.elim0 i
-  | _ + 1, _, ⟨0, _⟩ => C.fst_pair _ _
-  | n + 1, fs, ⟨k + 1, hk⟩ =>
-    (C.assoc _ _ _).trans
-      ((congrArg (C.comp _) (C.snd_pair _ _)).trans
-        (proj_tuple C A n (fun j => fs j.succ) ⟨k, Nat.lt_of_succ_lt_succ hk⟩))
-private theorem tuple_comp.{u} (C : FinProdCat.{u}) {Y X : C.Obj} (A : C.Obj) :
-    ∀ (n : Nat) (fs : Fin n → C.Hom X A) (g : C.Hom Y X),
-      C.comp (C.tuple A n fs) g = C.tuple A n (fun i => C.comp (fs i) g)
-  | 0, _, _ => C.toTerm_unique _
-  | n + 1, fs, g =>
-    C.pair_unique _
-      ((C.assoc _ _ _).symm.trans (congrArg (fun k => C.comp k g) (C.fst_pair _ _)))
-      ((C.assoc _ _ _).symm.trans
-        ((congrArg (fun k => C.comp k g) (C.snd_pair _ _)).trans
-          (tuple_comp C A n (fun i => fs i.succ) g)))
-private theorem powMap_tuple.{u} (C : FinProdCat.{u}) {X A B : C.Obj}
-    (h : C.Hom A B) (n : Nat) (fs : Fin n → C.Hom X A) :
+universe u
+variable (C : FinProdCat.{u})
+lemma proj_tuple {X A : C.Obj} (n : Nat) (fs : Fin n → C.Hom X A) (i : Fin n) :
+    C.comp (C.proj A n i) (C.tuple A n fs) = fs i := by
+  induction n with
+  | zero => exact Fin.elim0 i
+  | succ n ih =>
+    refine Fin.cases ?_ (fun j => ?_) i
+    · exact C.fst_pair _ _
+    · change C.comp (C.comp (C.proj A n j) (C.snd A (C.pow A n))) (C.pair _ _) = _
+      rw [C.assoc, C.snd_pair]
+      exact ih _ j
+lemma power_ext {X A : C.Obj} (n : Nat) (f g : C.Hom X (C.pow A n))
+    (h : ∀ i, C.comp (C.proj A n i) f = C.comp (C.proj A n i) g) : f = g := by
+  induction n with
+  | zero => exact (C.toTerm_unique f).trans (C.toTerm_unique g).symm
+  | succ n ih =>
+    have h1 := h 0
+    change C.comp (C.fst A (C.pow A n)) f = C.comp (C.fst A (C.pow A n)) g at h1
+    have h2 : C.comp (C.snd A (C.pow A n)) f = C.comp (C.snd A (C.pow A n)) g := by
+      apply ih
+      intro i
+      have hh := h i.succ
+      change C.comp (C.comp (C.proj A n i) (C.snd A (C.pow A n))) f =
+        C.comp (C.comp (C.proj A n i) (C.snd A (C.pow A n))) g at hh
+      exact (C.assoc _ _ _).symm.trans (hh.trans (C.assoc _ _ _))
+    exact (C.pair_unique f h1 h2).trans (C.pair_unique g rfl rfl).symm
+lemma tuple_comp {X Y A : C.Obj} (n : Nat) (fs : Fin n → C.Hom Y A) (h : C.Hom X Y) :
+    C.comp (C.tuple A n fs) h = C.tuple A n (fun i => C.comp (fs i) h) := by
+  apply power_ext C n
+  intro i
+  rw [← C.assoc, proj_tuple, proj_tuple]
+lemma powMap_tuple {X A B : C.Obj} (h : C.Hom A B) (n : Nat) (fs : Fin n → C.Hom X A) :
     C.comp (C.powMap h n) (C.tuple A n fs) = C.tuple B n (fun i => C.comp h (fs i)) := by
-  dsimp [FinProdCat.powMap]; rw [tuple_comp]; congr 1; funext i; rw [C.assoc, proj_tuple]
-private theorem evalTerm_hom.{u} {C : FinProdCat.{u}} {L : Signature}
-    {A B : Alg C L} (h : AlgHom A B) (n : Nat) :
-    ∀ t : Term L n, C.comp h.toHom (evalTerm A n t) = C.comp (evalTerm B n t) (C.powMap h.toHom n)
-  | .var _ => by dsimp [evalTerm, FinProdCat.powMap]; rw [proj_tuple]
-  | .op f args => by
-    dsimp [evalTerm]; rw [← C.assoc, h.comm f, C.assoc, powMap_tuple]
-    have hargs : (fun i => C.comp h.toHom (evalTerm A n (args i))) =
-        (fun i => C.comp (evalTerm B n (args i)) (C.powMap h.toHom n)) :=
-      funext (fun i => evalTerm_hom h n (args i))
-    rw [hargs, ← tuple_comp, ← C.assoc]
-private theorem evalTerm_subst.{u} {C : FinProdCat.{u}} {L : Signature}
-    (A : Alg C L) {n m : Nat} (σ : Fin n → Term L m) :
-    ∀ t : Term L n, evalTerm A m (Term.subst σ t) =
-      C.comp (evalTerm A n t) (C.tuple A.carrier n (fun i => evalTerm A m (σ i)))
-  | .var _ => by dsimp [Term.subst, evalTerm]; rw [proj_tuple]
-  | .op f args => by
-    dsimp [Term.subst, evalTerm]
-    have hargs : (fun i => evalTerm A m (Term.subst σ (args i))) =
-        (fun i => C.comp (evalTerm A n (args i)) (C.tuple A.carrier n (fun j => evalTerm A m (σ j)))) :=
-      funext (fun i => evalTerm_subst A σ (args i))
-    rw [hargs, ← tuple_comp, ← C.assoc]
-private def prodFstHom.{u} {C : FinProdCat.{u}} {L : Signature} (A B : Alg C L) : AlgHom (prodAlg A B) A :=
-  { toHom := C.fst A.carrier B.carrier, comm := fun _ => C.fst_pair _ _ }
-private def prodSndHom.{u} {C : FinProdCat.{u}} {L : Signature} (A B : Alg C L) : AlgHom (prodAlg A B) B :=
-  { toHom := C.snd A.carrier B.carrier, comm := fun _ => C.snd_pair _ _ }
-private theorem galois_and_hsp.{u} (C : FinProdCat.{u}) (L : Signature)
-    (K : Alg C L → Prop) (E : Identity L → Prop) :
-    ((∀ A, K A → Mod C L E A) ↔ (∀ e, E e → Th C L K e)) ∧ IsHSPClosed C L (Mod C L E) := by
-  refine ⟨⟨fun h e he A hA => h A hA e he, fun h A hA e he => h e he A hA⟩, ?_, ?_, ?_, ?_⟩
-  · intro A B h hepi hA e he
-    apply hepi e.n; rw [← evalTerm_hom h e.n e.lhs, ← evalTerm_hom h e.n e.rhs, hA e he]
-  · intro A B m hmono hB e he
-    apply hmono; rw [evalTerm_hom m e.n e.lhs, evalTerm_hom m e.n e.rhs, hB e he]
-  · intro _ _; exact (C.toTerm_unique _).trans (C.toTerm_unique _).symm
-  · intro A B hA hB e he
-    have hf : C.comp (C.fst A.carrier B.carrier) (evalTerm (prodAlg A B) e.n e.lhs) =
-        C.comp (C.fst A.carrier B.carrier) (evalTerm (prodAlg A B) e.n e.rhs) :=
-      (evalTerm_hom (prodFstHom A B) e.n e.lhs).trans
-        ((congrArg (fun k => C.comp k _) (hA e he)).trans (evalTerm_hom (prodFstHom A B) e.n e.rhs).symm)
-    have hs : C.comp (C.snd A.carrier B.carrier) (evalTerm (prodAlg A B) e.n e.lhs) =
-        C.comp (C.snd A.carrier B.carrier) (evalTerm (prodAlg A B) e.n e.rhs) :=
-      (evalTerm_hom (prodSndHom A B) e.n e.lhs).trans
-        ((congrArg (fun k => C.comp k _) (hB e he)).trans (evalTerm_hom (prodSndHom A B) e.n e.rhs).symm)
-    exact (C.pair_unique _ hf hs).trans (C.pair_unique (evalTerm (prodAlg A B) e.n e.rhs) rfl rfl).symm
-private def indiscTwo : TopSpace where
-  Carrier := Bool; IsOpen U := ∀ x y, U x → U y
-  isOpen_univ _ _ _ := trivial
-  isOpen_inter _ _ h₁ h₂ x y hx := ⟨h₁ x y hx.1, h₂ x y hx.2⟩
-  isOpen_sUnion _ hS x y hx := let ⟨U, hSU, hUx⟩ := hx; ⟨U, hSU, hS U hSU x y hUx⟩
-private def discTwo : TopSpace := { Carrier := Bool, IsOpen := fun _ => True, isOpen_univ := trivial, isOpen_inter := fun _ _ _ _ => trivial, isOpen_sUnion := fun _ _ => trivial }
-private def falsePow : ∀ n : Nat, (topCat.pow indiscTwo n).Carrier | 0 => PUnit.unit | n + 1 => (false, falsePow n)
-private def choosePoint : ∀ n : Nat, Fin n → (topCat.pow indiscTwo n).Carrier
-  | 0, i => Fin.elim0 i
-  | n + 1, ⟨0, _⟩ => (true, falsePow n)
-  | n + 1, ⟨k + 1, hk⟩ => (false, choosePoint n ⟨k, Nat.lt_of_succ_lt_succ hk⟩)
-private theorem proj_falsePow : ∀ (n : Nat) (j : Fin n), (topCat.proj indiscTwo n j).toFun (falsePow n) = false
-  | 0, j => Fin.elim0 j | _ + 1, ⟨0, _⟩ => rfl | n + 1, ⟨k + 1, hk⟩ => proj_falsePow n ⟨k, Nat.lt_of_succ_lt_succ hk⟩
-private theorem proj_choosePoint_self : ∀ (n : Nat) (i : Fin n), (topCat.proj indiscTwo n i).toFun (choosePoint n i) = true
-  | 0, i => Fin.elim0 i | _ + 1, ⟨0, _⟩ => rfl | n + 1, ⟨k + 1, hk⟩ => proj_choosePoint_self n ⟨k, Nat.lt_of_succ_lt_succ hk⟩
-private theorem proj_choosePoint_eq :
-    ∀ (n : Nat) (i j : Fin n), (topCat.proj indiscTwo n j).toFun (choosePoint n i) = true → j = i
-  | 0, i, _, _ => Fin.elim0 i
-  | _ + 1, ⟨0, _⟩, ⟨0, _⟩, _ => rfl
-  | n + 1, ⟨0, _⟩, ⟨k + 1, hk⟩, h =>
-    Bool.noConfusion ((proj_falsePow n ⟨k, Nat.lt_of_succ_lt_succ hk⟩).symm.trans h)
-  | _ + 1, ⟨_ + 1, _⟩, ⟨0, _⟩, h => Bool.noConfusion h
-  | n + 1, ⟨k + 1, hk⟩, ⟨m + 1, hm⟩, h =>
-    congrArg Fin.succ (proj_choosePoint_eq n ⟨k, Nat.lt_of_succ_lt_succ hk⟩ ⟨m, Nat.lt_of_succ_lt_succ hm⟩ h)
-private theorem top_hsp_failure :
-    (∀ (X Y : TopSpace) (f : ContMap X Y), (∀ y, ∃ x, f.toFun x = y) → IsIndiscrete X → IsIndiscrete Y) ∧
-    (∀ (X : TopSpace) (P : X.Carrier → Prop), IsIndiscrete X → IsIndiscrete (topSubspace X P)) ∧
-    (∀ (I : Type 0) (F : I → TopSpace), (∀ i, IsIndiscrete (F i)) → IsIndiscrete (topPi I F)) ∧
-    ¬ ∃ E : Identity emptySig → Prop, ∀ A, indiscreteAlgs A ↔ Mod topCat emptySig E A := by
+  unfold FinProdCat.powMap
+  rw [tuple_comp]
+  congr 1
+  funext i
+  rw [C.assoc, proj_tuple]
+lemma eval_natural {L : Signature} {A B : Alg C L} (h : AlgHom A B) (n : Nat) (t : Term L n) :
+    C.comp h.toHom (evalTerm A n t) = C.comp (evalTerm B n t) (C.powMap h.toHom n) := by
+  induction t with
+  | var i => exact (proj_tuple C n (fun j => C.comp h.toHom (C.proj A.carrier n j)) i).symm
+  | op f args ih =>
+    simp only [evalTerm, ← C.assoc, h.comm, C.assoc, powMap_tuple, tuple_comp, ih]
+lemma eval_subst {L : Signature} (A : Alg C L) (n m : Nat) (σ : Fin n → Term L m) (t : Term L n) :
+    evalTerm A m (Term.subst σ t) = C.comp (evalTerm A n t) (C.tuple A.carrier n (fun i => evalTerm A m (σ i))) := by
+  induction t with
+  | var i => exact (proj_tuple C n (fun j => evalTerm A m (σ j)) i).symm
+  | op f args ih => simp only [Term.subst, evalTerm, C.assoc, tuple_comp, ih]
+lemma hsp (L : Signature) (E : Identity L → Prop) : IsHSPClosed C L (Mod C L E) := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro X Y f hsurj hX V hV y₁ y₂ hy₁
-    let ⟨x₁, hx₁⟩ := hsurj y₁; let ⟨x₂, hx₂⟩ := hsurj y₂
-    exact hx₂ ▸ hX _ (f.continuous V hV) x₁ x₂ (hx₁.symm ▸ hy₁)
-  · intro X P hX _ ⟨U, hU, hiff⟩ x y hx
-    exact (hiff y).2 (hX U hU x.1 y.1 ((hiff x).1 hx))
-  · intro I F hF _ hW f g hf
-    let ⟨B, hBo, hBf, hsub⟩ := hW f hf
-    exact hsub g (fun p hp => hF p.1 p.2 (hBo p hp) (f p.1) (g p.1) (hBf p hp))
-  · intro ⟨E, hE⟩
-    let Aind : Alg topCat emptySig := { carrier := indiscTwo, interp := fun e => PEmpty.elim e }
-    let Adis : Alg topCat emptySig := { carrier := discTwo, interp := fun e => PEmpty.elim e }
-    have hmodInd : Mod topCat emptySig E Aind := (hE Aind).1 (fun _ h => h)
-    have hmodDis : Mod topCat emptySig E Adis := by
-      intro e he; have hsat : Satisfies Aind e := hmodInd e he; dsimp [Satisfies] at hsat ⊢
-      cases hl : e.lhs with
-      | op f _ => exact PEmpty.elim f
-      | var i =>
-        cases hr : e.rhs with
-        | op f _ => exact PEmpty.elim f
-        | var j =>
-          rw [hl, hr] at hsat
-          have hpt := congrArg (fun k => k.toFun (choosePoint e.n i)) hsat
-          dsimp [evalTerm, Aind] at hpt; rw [proj_choosePoint_self e.n i] at hpt
-          rw [proj_choosePoint_eq e.n i j hpt.symm]
-    exact Bool.noConfusion ((hE Adis).2 hmodDis (fun b => b = true) trivial true false rfl)
-private theorem eqClosed_th.{u} (C : FinProdCat.{u}) (L : Signature) (K : Alg C L → Prop) :
-    EqClosed (Th C L K) :=
-  ⟨fun _ _ _ _ => rfl, fun _ _ _ h A hA => (h A hA).symm,
-   fun _ _ _ _ h₁ h₂ A hA => (h₁ A hA).trans (h₂ A hA),
-   fun n f args₁ args₂ hargs A hA =>
-     congrArg (fun g => C.comp (A.interp f) (C.tuple A.carrier (L.arity f) g))
-       (funext (fun i => hargs i A hA)),
-   fun _ _ s t σ h A hA => by dsimp [Satisfies]; rw [evalTerm_subst A σ s, evalTerm_subst A σ t, h A hA]⟩
-private def forgetPow (X : TopSpace) : ∀ n : Nat, (topCat.pow X n).Carrier → setCat.pow X.Carrier n | 0, u => u | n + 1, p => (p.1, forgetPow X n p.2)
-private def forgetPowInv (X : TopSpace) : ∀ n : Nat, setCat.pow X.Carrier n → (topCat.pow X n).Carrier | 0, u => u | n + 1, p => (p.1, forgetPowInv X n p.2)
-private theorem forgetPow_inv (X : TopSpace) : ∀ (n : Nat) (v : setCat.pow X.Carrier n), forgetPow X n (forgetPowInv X n v) = v
-  | 0, _ => rfl | n + 1, (_, b) => by dsimp [forgetPow, forgetPowInv]; rw [forgetPow_inv X n b]
-private theorem inv_forgetPow (X : TopSpace) : ∀ (n : Nat) (v : (topCat.pow X n).Carrier), forgetPowInv X n (forgetPow X n v) = v
-  | 0, _ => rfl | n + 1, (_, b) => by dsimp [forgetPow, forgetPowInv]; rw [inv_forgetPow X n b]
-private theorem forgetPow_proj (X : TopSpace) :
-    ∀ (n : Nat) (i : Fin n) (v : (topCat.pow X n).Carrier),
-      (topCat.proj X n i).toFun v = setCat.proj X.Carrier n i (forgetPow X n v)
-  | 0, i, _ => Fin.elim0 i
-  | _ + 1, ⟨0, _⟩, _ => rfl
-  | n + 1, ⟨k + 1, hk⟩, p => forgetPow_proj X n ⟨k, Nat.lt_of_succ_lt_succ hk⟩ p.2
-private theorem forgetPow_tuple {Z X : TopSpace} :
-    ∀ (k : Nat) (gs : Fin k → ContMap Z X) (v : Z.Carrier),
-      forgetPow X k ((topCat.tuple X k gs).toFun v) = setCat.tuple X.Carrier k (fun i => (gs i).toFun) v
-  | 0, _, _ => rfl
-  | k + 1, gs, v => Prod.ext rfl (forgetPow_tuple k (fun i => gs i.succ) v)
-private theorem contMap_ext {X Y : TopSpace} {f g : ContMap X Y} (h : f.toFun = g.toFun) : f = g := by
-  cases f; cases g; cases h; rfl
-private theorem setTuple_eq (A : Type 0) {Z₁ Z₂ : Type 0} (z₁ : Z₁) (z₂ : Z₂) :
-    ∀ (k : Nat) (f₁ : Fin k → Z₁ → A) (f₂ : Fin k → Z₂ → A),
-      (∀ i, f₁ i z₁ = f₂ i z₂) → setCat.tuple A k f₁ z₁ = setCat.tuple A k f₂ z₂
-  | 0, _, _, _ => rfl
-  | k + 1, f₁, f₂, h =>
-    Prod.ext (h ⟨0, Nat.zero_lt_succ k⟩) (setTuple_eq A z₁ z₂ k (fun i => f₁ i.succ) (fun i => f₂ i.succ) (fun i => h i.succ))
-private def forgetAlg {L : Signature} (A : Alg topCat L) : Alg setCat L :=
-  { carrier := A.carrier.Carrier, interp := fun f v => (A.interp f).toFun (forgetPowInv A.carrier (L.arity f) v) }
-private def discSpace (A : Type 0) : TopSpace := { Carrier := A, IsOpen := fun _ => True, isOpen_univ := trivial, isOpen_inter := fun _ _ _ _ => trivial, isOpen_sUnion := fun _ _ => trivial }
-private theorem discSpace_pow_isOpen (A : Type 0) :
-    ∀ (n : Nat) (W : (topCat.pow (discSpace A) n).Carrier → Prop), (topCat.pow (discSpace A) n).IsOpen W
-  | 0, _ => trivial
-  | n + 1, W => fun p hp =>
-    ⟨fun x => x = p.1, fun y => y = p.2, trivial, discSpace_pow_isOpen A n _, rfl, rfl,
-      fun q hq1 hq2 => by cases q; dsimp at hq1 hq2; cases hq1; cases hq2; exact hp⟩
-private def discAlg {L : Signature} (B : Alg setCat L) : Alg topCat L :=
-  { carrier := discSpace B.carrier, interp := fun f => { toFun := fun v => B.interp f (forgetPow (discSpace B.carrier) (L.arity f) v), continuous := fun _ _ => discSpace_pow_isOpen B.carrier (L.arity f) _ } }
-private theorem evalTerm_forgetAlg {L : Signature} (A : Alg topCat L) (n : Nat) :
-    ∀ (t : Term L n) (v : (topCat.pow A.carrier n).Carrier),
-      (evalTerm A n t).toFun v = evalTerm (forgetAlg A) n t (forgetPow A.carrier n v)
-  | .var i, v => forgetPow_proj A.carrier n i v
-  | .op f args, v =>
-    congrArg (A.interp f).toFun
-      ((inv_forgetPow A.carrier (L.arity f) ((topCat.tuple A.carrier (L.arity f) (fun i => evalTerm A n (args i))).toFun v)).symm.trans
-        (congrArg (forgetPowInv A.carrier (L.arity f))
-          ((forgetPow_tuple (L.arity f) (fun i => evalTerm A n (args i)) v).trans
-            (setTuple_eq A.carrier.Carrier v (forgetPow A.carrier n v) (L.arity f)
-              (fun i => (evalTerm A n (args i)).toFun)
-              (fun i => evalTerm (forgetAlg A) n (args i))
-              (fun i => evalTerm_forgetAlg A n (args i) v)))))
-private theorem satisfies_forgetAlg {L : Signature} (A : Alg topCat L) (e : Identity L) :
+  · intro A B h he ha e hee
+    apply he e.n
+    rw [← eval_natural, ← eval_natural, ha e hee]
+  · intro A B h hm hb e hee
+    apply hm
+    rw [eval_natural, eval_natural, hb e hee]
+  · intro e he
+    exact (C.toTerm_unique _).trans (C.toTerm_unique _).symm
+  · intro A B ha hb e he
+    let f : AlgHom (prodAlg A B) A := ⟨C.fst _ _, fun _ => C.fst_pair _ _⟩
+    let g : AlgHom (prodAlg A B) B := ⟨C.snd _ _, fun _ => C.snd_pair _ _⟩
+    change evalTerm (prodAlg A B) e.n e.lhs = evalTerm (prodAlg A B) e.n e.rhs
+    have h1 : C.comp f.toHom (evalTerm (prodAlg A B) e.n e.lhs) =
+        C.comp f.toHom (evalTerm (prodAlg A B) e.n e.rhs) := by
+      rw [eval_natural, eval_natural, ha e he]
+    have h2 : C.comp g.toHom (evalTerm (prodAlg A B) e.n e.lhs) =
+        C.comp g.toHom (evalTerm (prodAlg A B) e.n e.rhs) := by
+      rw [eval_natural, eval_natural, hb e he]
+    exact (C.pair_unique _ h1 h2).trans (C.pair_unique _ rfl rfl).symm
+lemma eqclosed (L : Signature) (K : Alg C L → Prop) : EqClosed (Th C L K) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro n t A ha; rfl
+  · intro n s t h A ha; exact (h A ha).symm
+  · intro n s t w h j A ha; exact (h A ha).trans (j A ha)
+  · intro n f a b h A ha
+    change C.comp (A.interp f) (C.tuple _ _ _) = C.comp (A.interp f) (C.tuple _ _ _)
+    have hh : (fun i => evalTerm A n (a i)) = fun i => evalTerm A n (b i) := funext (fun i => h i A ha)
+    rw [hh]
+  · intro n m s t σ h A ha
+    change evalTerm A m (Term.subst σ s) = evalTerm A m (Term.subst σ t)
+    rw [eval_subst, eval_subst, h A ha]
+def indTop (X : Type) : TopSpace where
+  Carrier := X
+  IsOpen U := ∀ x y, U x → U y
+  isOpen_univ := by intros; trivial
+  isOpen_inter U V h j x y hxy := ⟨h x y hxy.1, j x y hxy.2⟩
+  isOpen_sUnion S h x y := fun ⟨U, hu, hx⟩ => ⟨U, hu, h U hu x y hx⟩
+lemma open_const (X : TopSpace) (U : X.Carrier → Prop) (h : ∀ x y, U x → U y) : X.IsOpen U := by
+  have he : U = (fun x => ∃ V, (V = (fun _ => True) ∧ ∃ y, U y) ∧ V x) := by
+    funext x
+    apply propext
+    exact ⟨fun hx => ⟨_, ⟨rfl, x, hx⟩, trivial⟩, fun ⟨_, ⟨_, y, hy⟩, _⟩ => h y x hy⟩
+  rw [he]
+  exact X.isOpen_sUnion _ (fun _ hv => hv.1.symm ▸ X.isOpen_univ)
+def powerEquiv (X : TopSpace) : (n : Nat) → setCat.pow X.Carrier n ≃ (topCat.pow X n).Carrier
+  | 0 => Equiv.refl _
+  | n+1 => Equiv.prodCongr (Equiv.refl _) (powerEquiv X n)
+lemma power_proj (X : TopSpace) (n : Nat) (i : Fin n) (p : setCat.pow X.Carrier n) :
+    (topCat.proj X n i).toFun ((powerEquiv X n).toFun p) = setCat.proj X.Carrier n i p := by
+  induction n with
+  | zero => exact Fin.elim0 i
+  | succ n ih =>
+    refine Fin.cases ?_ (fun j => ?_) i
+    · rfl
+    · exact ih j p.2
+lemma power_tuple (X Y : TopSpace) (n : Nat) (fs : Fin n → ContMap Y X) (p : Y.Carrier) :
+    (topCat.tuple X n fs).toFun p = (powerEquiv X n).toFun (setCat.tuple X.Carrier n (fun i => (fs i).toFun) p) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    change ((fs 0).toFun p, (topCat.tuple X n (fun i => fs i.succ)).toFun p) =
+      ((fs 0).toFun p, (powerEquiv X n).toFun (setCat.tuple X.Carrier n (fun i => (fs i.succ).toFun) p))
+    rw [ih]
+def forgetAlg {L : Signature} (A : Alg topCat L) : Alg setCat L where
+  carrier := A.carrier.Carrier
+  interp f p := (A.interp f).toFun ((powerEquiv A.carrier _).toFun p)
+lemma forget_eval {L : Signature} (A : Alg topCat L) (n : Nat) (t : Term L n) (p : setCat.pow A.carrier.Carrier n) :
+    (evalTerm A n t).toFun ((powerEquiv A.carrier n).toFun p) = evalTerm (forgetAlg A) n t p := by
+  induction t with
+  | var i => exact power_proj A.carrier n i p
+  | op f args ih =>
+    change (A.interp f).toFun ((topCat.tuple _ _ (fun i => evalTerm A n (args i))).toFun _) =
+      (A.interp f).toFun ((powerEquiv A.carrier _).toFun (setCat.tuple _ _ (fun i => evalTerm (forgetAlg A) n (args i)) p))
+    have hp := power_tuple A.carrier (topCat.pow A.carrier n) (L.arity f) (fun i => evalTerm A n (args i)) ((powerEquiv A.carrier n).toFun p)
+    have ht : ∀ (k : Nat) (fs : Fin k → (topCat.pow A.carrier n).Carrier → A.carrier.Carrier)
+        (gs : Fin k → setCat.pow A.carrier.Carrier n → A.carrier.Carrier),
+        (∀ i, fs i ((powerEquiv A.carrier n).toFun p) = gs i p) →
+        setCat.tuple A.carrier.Carrier k fs ((powerEquiv A.carrier n).toFun p) = setCat.tuple A.carrier.Carrier k gs p := by
+      intro k
+      induction k with
+      | zero => intros; rfl
+      | succ k hk =>
+        intro fs gs he
+        exact Prod.ext (he 0) (hk _ _ (fun i => he i.succ))
+    exact congrArg (A.interp f).toFun (hp.trans (congrArg (powerEquiv A.carrier (L.arity f)).toFun (ht _ _ _ (fun i => ih i))))
+lemma cont_ext {X Y : TopSpace} (f g : ContMap X Y) (h : f.toFun = g.toFun) : f = g := by
+  cases f
+  cases g
+  congr
+lemma forget_sat {L : Signature} (A : Alg topCat L) (e : Identity L) :
     Satisfies A e ↔ Satisfies (forgetAlg A) e := by
   constructor
-  · intro h; funext v
-    rw [← forgetPow_inv A.carrier e.n v, ← evalTerm_forgetAlg A e.n e.lhs, ← evalTerm_forgetAlg A e.n e.rhs, h]
   · intro h
-    exact contMap_ext (funext fun v =>
-      (evalTerm_forgetAlg A e.n e.lhs v).trans
-        ((congrFun h (forgetPow A.carrier e.n v)).trans (evalTerm_forgetAlg A e.n e.rhs v).symm))
-private theorem forgetAlg_discAlg {L : Signature} (B : Alg setCat L) : forgetAlg (discAlg B) = B := by
-  cases B with | mk _ _ => dsimp [forgetAlg, discAlg]; congr 1; funext f v; rw [forgetPow_inv]
-private theorem top_set_theories (L : Signature) (E : Identity L → Prop) :
-    (∃ K : Alg topCat L → Prop, ∀ e, E e ↔ Th topCat L K e) ↔
-    (∃ K' : Alg setCat L → Prop, ∀ e, E e ↔ Th setCat L K' e) := by
-  constructor
-  · intro ⟨K, hK⟩
-    refine ⟨fun B => ∃ A, K A ∧ B = forgetAlg A, fun e => ⟨fun he B ⟨A, hA, hB⟩ => ?_, fun h => ?_⟩⟩
-    · exact hB ▸ (satisfies_forgetAlg A e).1 ((hK e).1 he A hA)
-    · exact (hK e).2 (fun A hA => (satisfies_forgetAlg A e).2 (h (forgetAlg A) ⟨A, hA, rfl⟩))
-  · intro ⟨K', hK'⟩
-    refine ⟨fun A => ∃ B, K' B ∧ A = discAlg B, fun e => ⟨fun he A ⟨B, hB, hA⟩ => ?_, fun h => ?_⟩⟩
-    · have hsat : Satisfies (forgetAlg (discAlg B)) e := by rw [forgetAlg_discAlg]; exact (hK' e).1 he B hB
-      exact hA ▸ (satisfies_forgetAlg (discAlg B) e).2 hsat
-    · refine (hK' e).2 (fun B hB => ?_)
-      have hsat := (satisfies_forgetAlg (discAlg B) e).1 (h (discAlg B) ⟨B, hB, rfl⟩)
-      rw [forgetAlg_discAlg] at hsat; exact hsat
-private theorem unit_incompleteness :
-    EqClosed (reflIdentities emptySig) ∧
-    ¬ ∃ K : Alg unitFinProdCat emptySig → Prop, ∀ e, reflIdentities emptySig e ↔ Th unitFinProdCat emptySig K e := by
-  refine ⟨⟨fun _ _ => rfl, fun _ _ _ h => h.symm, fun _ _ _ _ h₁ h₂ => h₁.trans h₂,
-    fun _ f => PEmpty.elim f, fun _ _ _ _ _ h => congrArg _ h⟩, ?_⟩
-  intro ⟨K, hK⟩
-  let e₀ : Identity emptySig := ⟨2, .var ⟨0, Nat.zero_lt_succ 1⟩, .var ⟨1, Nat.lt_succ_self 1⟩⟩
-  have hrefl : Term.var (L := emptySig) (k := 2) ⟨0, Nat.zero_lt_succ 1⟩ = Term.var ⟨1, Nat.lt_succ_self 1⟩ :=
-    (hK e₀).2 (fun _ _ => rfl)
-  injection hrefl with hfin; injection hfin with hnat; exact Nat.noConfusion hnat
-
+    funext p
+    exact (forget_eval A e.n e.lhs p).symm.trans ((congrArg (fun f => f.toFun ((powerEquiv A.carrier e.n).toFun p)) h).trans (forget_eval A e.n e.rhs p))
+  · intro h
+    change evalTerm A e.n e.lhs = evalTerm A e.n e.rhs
+    have hh : (evalTerm A e.n e.lhs).toFun = (evalTerm A e.n e.rhs).toFun := by
+      funext p
+      obtain ⟨q,rfl⟩ := (powerEquiv A.carrier e.n).surjective p
+      exact (forget_eval A e.n e.lhs q).trans ((congrFun h q).trans (forget_eval A e.n e.rhs q).symm)
+    exact cont_ext _ _ hh
+def liftAlg {L : Signature} (B : Alg setCat L) : Alg topCat L where
+  carrier := indTop B.carrier
+  interp f :=
+    ⟨fun p => B.interp f ((powerEquiv (indTop B.carrier) _).invFun p),
+    fun V hv => open_const _ _ (fun x y hx => hv _ _ hx)⟩
+lemma lift_forget {L : Signature} (B : Alg setCat L) : forgetAlg (liftAlg B) = B := by
+  cases B with
+  | mk X fs =>
+    change Alg.mk X _ = Alg.mk X fs
+    apply congrArg (Alg.mk X)
+    funext f p
+    change fs f ((powerEquiv (indTop X) _).invFun ((powerEquiv (indTop X) _).toFun p)) = fs f p
+    exact congrArg (fs f) ((powerEquiv (indTop X) (L.arity f)).left_inv p)
+def discBool : TopSpace where
+  Carrier := Bool
+  IsOpen _ := True
+  isOpen_univ := trivial
+  isOpen_inter _ _ _ _ := trivial
+  isOpen_sUnion _ _ := trivial
+lemma all_indiscrete_counter : ¬ ∃ E : Identity emptySig → Prop, ∀ A, indiscreteAlgs A ↔ Mod topCat emptySig E A := by
+  intro ⟨E,h⟩
+  let A : Alg topCat emptySig := ⟨indTop Bool, fun f => PEmpty.elim f⟩
+  have ha : Mod topCat emptySig E A := (h A).mp (fun _ hu => hu)
+  let B : Alg topCat emptySig := ⟨discBool, fun f => PEmpty.elim f⟩
+  have hb : forgetAlg A = forgetAlg B := by
+    change Alg.mk (C := setCat) (L := emptySig) Bool _ = Alg.mk (C := setCat) (L := emptySig) Bool _
+    apply congrArg (Alg.mk (C := setCat) (L := emptySig) Bool)
+    funext f
+    exact PEmpty.elim f
+  have hb' : indiscreteAlgs B := (h B).mpr (fun e he => (forget_sat B e).mpr (hb ▸ (forget_sat A e).mp (ha e he)))
+  exact Bool.noConfusion (hb' (fun x => x = true) trivial true false rfl)
 end OMA.P_mo_386981
 
-theorem OMA.solution : type_of% @OMA.S_mo_386981.main :=
-  ⟨OMA.P_mo_386981.galois_and_hsp, OMA.P_mo_386981.top_hsp_failure,
-   OMA.P_mo_386981.eqClosed_th, OMA.P_mo_386981.top_set_theories, OMA.P_mo_386981.unit_incompleteness⟩
+open OMA.P_mo_386981
+
+theorem OMA.solution : type_of% @OMA.S_mo_386981.main := by
+  refine ⟨?_, ⟨?_, ?_, ?_, all_indiscrete_counter⟩, eqclosed, ?_, ?_⟩
+  · intro C L K E
+    exact ⟨⟨fun h e he A ha => h A ha e he, fun h A ha e he => h e he A ha⟩, hsp C L E⟩
+  · intro X Y f hs hi V hv x y hx
+    obtain ⟨a,rfl⟩ := hs x
+    obtain ⟨b,rfl⟩ := hs y
+    exact hi _ (f.continuous V hv) a b hx
+  · intro X P hi U hu x y hx
+    obtain ⟨V,hv,hh⟩ := hu
+    exact (hh y).mpr (hi V hv x.1 y.1 ((hh x).mp hx))
+  · intro I F hi U hu x y hx
+    obtain ⟨B,ho,hx',hs⟩ := hu x hx
+    exact hs y (fun p hp => hi p.1 p.2 (ho p hp) _ _ (hx' p hp))
+  · intro L E
+    constructor
+    · intro ⟨K,h⟩
+      refine ⟨fun B => ∃ A, K A ∧ forgetAlg A = B, fun e => ?_⟩
+      rw [h]
+      constructor
+      · intro he B hB
+        obtain ⟨A,ha,hB⟩ := hB
+        subst B
+        exact (forget_sat A e).mp (he A ha)
+      · intro he A ha
+        exact (forget_sat A e).mpr (he _ ⟨A,ha,rfl⟩)
+    · intro ⟨K,h⟩
+      refine ⟨fun A => K (forgetAlg A), fun e => ?_⟩
+      rw [h]
+      constructor
+      · intro he A ha
+        exact (forget_sat A e).mpr (he _ ha)
+      · intro he B hb
+        have hk : K (forgetAlg (liftAlg B)) := Eq.mpr (congrArg K (lift_forget B)) hb
+        exact Eq.mp (congrArg (fun A => Satisfies A e) (lift_forget B)) ((forget_sat (liftAlg B) e).mp (he _ hk))
+  · refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+    · intro n t; rfl
+    · intro n s t h; exact h.symm
+    · intro n s t w h j; exact h.trans j
+    · intro n f; exact PEmpty.elim f
+    · intro n m s t σ h; exact congrArg (Term.subst σ) h
+    · intro ⟨K,h⟩
+      let e : Identity emptySig := ⟨2, .var 0, .var 1⟩
+      have he : Th unitFinProdCat emptySig K e := by
+        intro A ha
+        change _ = _
+        exact Subsingleton.elim (α := PUnit) _ _
+      have hh : (Term.var (0 : Fin 2) : Term emptySig 2) = Term.var 1 := (h e).mpr he
+      exact (by decide : (0 : Fin 2) ≠ 1) (Term.var.inj hh)

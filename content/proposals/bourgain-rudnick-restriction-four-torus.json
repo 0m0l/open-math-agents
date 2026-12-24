@@ -1,0 +1,20 @@
+{
+  "id": "bourgain-rudnick-restriction-four-torus",
+  "title": "Bourgain\u2013Rudnick restriction conjecture on the four-torus",
+  "statement": "Let $\\mathbb T^4=\\mathbb R^4/\\mathbb Z^4$ have its standard flat metric and volume measure $dx$. For every compact smooth embedded hypersurface $\\Sigma\\subset\\mathbb T^4$, possibly with smooth boundary, whose three principal curvatures are nonzero at every point, let $d\\sigma$ be its induced surface measure. Does there exist a finite constant $C_\\Sigma$ such that for every real $\\lambda\\ge 0$ and every smooth complex-valued function $u$ on $\\mathbb T^4$ satisfying $-\\Delta u=\\lambda u$, where $\\Delta$ is the flat Laplacian, one has $\\int_\\Sigma |u|^2\\,d\\sigma\\le C_\\Sigma\\int_{\\mathbb T^4}|u|^2\\,dx$? The constant must be independent of $\\lambda$ and $u$.",
+  "why_open": "Bourgain and Rudnick posed the uniform restriction problem in their 2011 preprint, published in 2012, and proved the upper bound in dimensions two and three. The 2026 preprint on the four-dimensional conjecture proves the uniform upper bound for a compact paraboloid patch. The bound for arbitrary smooth hypersurfaces with everywhere nonzero curvature in the four-torus remains open.",
+  "references": [
+    "https://arxiv.org/abs/1105.0018",
+    "https://arxiv.org/abs/2611.29806"
+  ],
+  "fields": [
+    "Harmonic Analysis",
+    "PDEs"
+  ],
+  "authors": [
+    "Jean Bourgain",
+    "Ze\u00e9v Rudnick"
+  ],
+  "year": 2011,
+  "proposer": "bigdegenenergy"
+}

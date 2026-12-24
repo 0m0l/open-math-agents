@@ -1,590 +1,424 @@
 import OMAStatements.S_mo_56379
-
--- John Bentin, MathOverflow 56379. A universal volume bound.
-open Set Metric MeasureTheory Filter Topology
+import Mathlib
+open Set Metric MeasureTheory Filter Topology OMA.S_mo_56379
 open scoped RealInnerProductSpace Pointwise ENNReal
 noncomputable section
-namespace OMA.S_mo_56379
+namespace Mo
 variable {K : Set Space}
 
-private lemma firstMoment (b : Body K) (f : Space →L[ℝ] ℝ) :
-    (∫ y in K, f y) = 0 := by
-  have hi : IntegrableOn (fun x : Space => x) K volume :=
-    ContinuousOn.integrableOn_compact b.compact continuous_id.continuousOn
-  rw [f.integral_comp_comm hi, b.centered, map_zero]
+lemma bound (h : Body K) (f : Space →L[ℝ] ℝ) (b : ℝ)
+    (hf : ∀ x ∈ K, 0 ≤ f x + b) {D : Set Space} (hd : MeasurableSet D)
+    (L : Space →ₗ[ℝ] Space) (p : Space) (hn : L.det ≠ 0)
+    (hi : ∀ x ∈ D, L x + p ∈ K) :
+    |L.det| * (∫ x in D, (f (L x + p) + b)) ≤ volume.real K * b := by
+  let A := L.toContinuousLinearMap
+  have inj : Function.Injective L := LinearMap.ker_eq_bot.mp
+    (by by_contra e; exact hn (LinearMap.det_eq_zero_iff_ker_ne_bot.mpr e))
+  have sub : (fun x => L x + p) '' D ⊆ K := image_subset_iff.mpr hi
+  have eq := integral_image_eq_integral_abs_det_fderiv_smul
+    (f := fun x => L x + p) (f' := fun _ => A) volume hd
+    (fun x _ => (A.hasFDerivAt.add_const p).hasFDerivWithinAt)
+    (fun x _ y _ e => inj (add_right_cancel e)) (fun x => f x + b)
+  simp only [smul_eq_mul, integral_const_mul] at eq
+  have i : IntegrableOn (fun x => f x) K := f.continuous.continuousOn.integrableOn_compact h.compact
+  have j : IntegrableOn (fun _ : Space => b) K :=
+    continuous_const.continuousOn.integrableOn_compact h.compact
+  have m := setIntegral_mono_set (i.add j)
+    (ae_restrict_of_forall_mem h.compact.measurableSet hf) (ae_of_all _ sub)
+  change (∫ x in (fun x => L x + p) '' D, f x + b) ≤ ∫ x in K, f x + b at m
+  rw [eq, integral_add i j, f.integral_comp_comm (φ := fun x => x)
+    (continuous_id.continuousOn.integrableOn_compact h.compact), h.centered, map_zero,
+    zero_add, setIntegral_const, smul_eq_mul] at m
+  exact m
 
-private lemma posVol (b : Body K) : 0 < volume.real K :=
-  ENNReal.toReal_pos (ne_of_gt ((isOpen_interior.measure_pos volume ⟨0, b.inside⟩).trans_le
-    (measure_mono interior_subset))) b.compact.measure_lt_top.ne
-
--- Integrate a nonnegative affine function after contraction towards p.
-private lemma contract (b : Body K) {p : Space} (hp : p ∈ K) (f : Space →L[ℝ] ℝ)
-    {h : ℝ} (hh : ∀ x ∈ K, f x ≤ h) {t : ℝ} (ht : 0 < t) (ht' : t < 1) :
-    -(t^3) * f p ≤ (1+t+t^2)*h := by
-  let a := (1-t) • p
-  let g : Space → ℝ := fun y => h - f y
-  have hk : (fun y => a + y) '' (t • K) ⊆ K := by
-    rintro _ ⟨_,⟨y,hy,rfl⟩,rfl⟩
-    exact b.convex hp hy (by linarith : 0 ≤ 1-t) ht.le (by ring)
-  have ih : IntegrableOn f K volume :=
-    ContinuousOn.integrableOn_compact b.compact f.continuous.continuousOn
-  have hc : ∀ r : ℝ, IntegrableOn (fun _ => r) K volume :=
-    fun r => ContinuousOn.integrableOn_compact b.compact continuous_const.continuousOn
-  have ig : IntegrableOn g K volume := (hc h).sub ih
-  have ip : 0 ≤ᵐ[volume.restrict K] g := by
-    filter_upwards [ae_restrict_mem b.compact.measurableSet] with x hx
-    exact sub_nonneg.mpr (hh x hx)
-  have le := setIntegral_mono_set (s := (fun y => a + y) '' (t • K)) ig ip (Filter.Eventually.of_forall hk)
-  rw [(measurePreserving_add_left volume a).setIntegral_image_emb
-    (MeasurableEquiv.addLeft a).measurableEmbedding] at le
-  have eq := Measure.setIntegral_comp_smul_of_pos volume (fun y => g (a + y)) K ht
-  have val : (∫ y in K, g (a + t • y)) = volume.real K * (h - (1-t)*f p) := by
-    have e : (fun y => g (a + t • y)) =
-        fun y => (h - (1-t) * f p) - t * f y := by
-      ext y
-      simp only [g,a,map_add,map_smul,smul_eq_mul]
-      ring
-    rw [e, integral_sub (hc _) (ih.const_mul t), setIntegral_const, integral_const_mul,
-      firstMoment b f, smul_eq_mul, mul_zero, sub_zero]
-  have val' : (∫ y in K, g y) = volume.real K * h := by
-    dsimp [g]
-    rw [integral_sub (hc _) ih, setIntegral_const, firstMoment b f, smul_eq_mul, sub_zero]
-  rw [val, finrank_euclideanSpace_fin, smul_eq_mul, ← div_eq_inv_mul] at eq
-  rw [val', ← (eq_div_iff (by positivity : t^3 ≠ 0)).mp eq] at le
-  have l : (h - (1-t)*f p)*t^3 ≤ h :=
-    le_of_mul_le_mul_left (by rw [← mul_assoc]; exact le) (posVol b)
-  apply le_of_mul_le_mul_left _ (sub_pos.mpr ht')
-  linarith
-
-private lemma opposite (b : Body K) {p : Space} (hp : p ∈ K) :
-    (-(1/3 : ℝ)) • p ∈ K := by
+lemma opp (h : Body K) {x : Space} (hx : x ∈ K) : (-1/3 : ℝ) • x ∈ K := by
   by_contra hn
-  obtain ⟨f,h,hf,hp'⟩ := geometric_hahn_banach_closed_point b.convex b.compact.isClosed hn
-  rw [map_smul, smul_eq_mul] at hp'
-  have lim : -(1:ℝ)^3 * f p ≤ (1+1+1^2)*h := by
-    have H : ∀ᶠ t : ℝ in 𝓝[<] (1:ℝ), -(t^3)*f p ≤ (1+t+t^2)*h := by
-      filter_upwards [Ioo_mem_nhdsLT (by norm_num : (0:ℝ) < 1)] with t ht
-      exact contract b hp f (fun y hy => (hf y hy).le) ht.1 ht.2
-    exact le_of_tendsto_of_tendsto (f := fun t : ℝ => -(t^3)*f p) (g := fun t : ℝ => (1+t+t^2)*h) (Continuous.continuousWithinAt (by fun_prop :
-      Continuous (fun t : ℝ => -(t^3)*f p))) (Continuous.continuousWithinAt (by fun_prop :
-      Continuous (fun t : ℝ => (1+t+t^2)*h))) H
+  obtain ⟨f,u,a,c⟩ := geometric_hahn_banach_point_closed h.convex h.compact.isClosed hn
+  rw [map_smul, smul_eq_mul] at a
+  have hu := c 0 (interior_subset h.inside)
+  rw [map_zero] at hu
+  have hv : 0 < volume.real K := ENNReal.toReal_pos
+    (volume.measure_pos_of_mem_nhds (mem_interior_iff_mem_nhds.mp h.inside)).ne'
+    h.compact.measure_lt_top.ne
+  have aux (t : ℝ) (ht : 0 < t) (ht' : t < 1) :
+      t^3 * f x ≤ (-u) * (1+t+t^2 ) := by
+    let L : Space →ₗ[ℝ] Space := t • LinearMap.id
+    have d : L.det = t^3 := by simp [L,LinearMap.det_smul,Space]
+    have m := bound h f (-u) (fun y hy => by linarith [c y hy])
+      h.compact.measurableSet L ((1-t) • x) (by rw [d]; positivity)
+      (fun y hy => h.convex hy hx ht.le (by linarith) (by ring))
+    have i : IntegrableOn (fun y => t * f y) K :=
+      (continuous_const.mul f.continuous).continuousOn.integrableOn_compact h.compact
+    have j : IntegrableOn (fun _ : Space => (1-t)*f x + -u) K :=
+      continuous_const.continuousOn.integrableOn_compact h.compact
+    rw [d, abs_of_pos (by positivity)] at m
+    simp only [L,LinearMap.smul_apply,LinearMap.id_apply,map_add,map_smul,smul_eq_mul,
+      add_assoc,integral_add i j, integral_const_mul] at m
+    rw [f.integral_comp_comm (φ := fun y => y) (continuous_id.continuousOn.integrableOn_compact h.compact),
+      h.centered,map_zero,mul_zero,zero_add,setIntegral_const,smul_eq_mul] at m
+    apply le_of_mul_le_mul_left _ (mul_pos hv (sub_pos.mpr ht'))
+    linarith
+  have z : (1:ℝ)^3 * f x ≤ (-u)*(1+1+1^2 ) :=
+    le_of_tendsto_of_tendsto (f := fun t : ℝ => t^3*f x)
+      (g := fun t : ℝ => (-u)*(1+t+t^2 ))
+      (Continuous.continuousWithinAt (by fun_prop))
+      (Continuous.continuousWithinAt (by fun_prop))
+      (show ∀ᶠ t in 𝓝[<] (1:ℝ), _ from
+        by
+        filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds (show (0:ℝ) < 1 by norm_num))] with t ht ht'
+        exact aux t ht' ht)
   linarith
 
-private lemma bdy (b : Body K) : frontier K ⊆ K :=
-  fun _ h => b.compact.isClosed.closure_eq.subset (frontier_subset_closure h)
+lemma grow {x : Space} (hx : x ∈ interior K) : ∃ t : ℝ, 1 < t ∧ t • x ∈ K := by
+  have e : ∀ᶠ t : ℝ in 𝓝[>] 1, t • x ∈ K :=
+    (continuousWithinAt_id.smul continuousWithinAt_const).eventually
+      (show K ∈ 𝓝 ((1:ℝ) • x) by simpa using mem_interior_iff_mem_nhds.mp hx)
+  exact (eventually_mem_nhdsWithin.and e).exists
 
-private lemma bcompact (b : Body K) : IsCompact (frontier K) :=
-  b.compact.of_isClosed_subset isClosed_frontier (bdy b)
-
-private lemma ray (b : Body K) {u : Space} (hu : ‖u‖ = 1) :
-    ∃ r : ℝ, 0 < r ∧ r • u ∈ frontier K ∧ ∀ t : ℝ, 0 ≤ t → t • u ∈ K → t ≤ r := by
-  have hn := mem_interior_iff_mem_nhds.mp b.inside
-  have hg : 0 < gauge K u :=
-    (gauge_pos (absorbent_nhds_zero hn) (b.compact.isVonNBounded ℝ)).mpr
-      (norm_pos_iff.mp (by rw [hu]; norm_num))
-  refine ⟨_, inv_pos.mpr hg, ?_, ?_⟩
-  · rw [← gauge_eq_one_iff_mem_frontier b.convex hn, gauge_smul_of_nonneg
-      (inv_nonneg.mpr hg.le), smul_eq_mul, inv_mul_cancel₀ hg.ne']
-  · intro t ht htK
-    have hh := gauge_le_one_of_mem htK
-    rw [gauge_smul_of_nonneg ht, smul_eq_mul] at hh
-    rwa [← one_div, le_div_iff₀ hg]
-
-private lemma crossMax (b : Body K) {u : Space} (hu : ‖u‖ = 1)
-    {R : ℝ} (hR : 0 < R) (hx : R • u ∈ frontier K)
-    (hupp : ∀ p ∈ frontier K, ‖p‖ ≤ R) :
-    ∃ y ∈ frontier K, ⟪u,y⟫ = 0 ∧ R/3 ≤ ‖y‖ := by
-  obtain ⟨d,hd,hf,he⟩ := ray b (u := -u) (by rwa [norm_neg])
-  have hd' : R/3 ≤ d := by
-    apply he _ (by positivity)
-    convert opposite b (bdy b hx) using 1
-    module
-  have hu' : ⟪u,u⟫ = 1 := by rw [real_inner_self_eq_norm_sq,hu,one_pow]
-  obtain ⟨y,⟨hy,huy⟩,hm⟩ := ((bcompact b).inter_right
-    (isClosed_le (show Continuous (fun p : Space => ⟪u,p⟫) by fun_prop)
-      (continuous_const (y := (0:ℝ))))).exists_isMaxOn
-        ⟨_,hf,show ⟪u,d • -u⟫ ≤ 0 by rw [real_inner_smul_right,inner_neg_right,hu']; linarith⟩
-        continuous_norm.continuousOn
-  have low := hm (a := d • -u)
-    ⟨hf,show ⟪u,d • -u⟫ ≤ 0 by rw [real_inner_smul_right,inner_neg_right,hu']; linarith⟩
-  change ‖d • -u‖ ≤ ‖y‖ at low
-  rw [norm_smul,Real.norm_eq_abs,abs_of_pos hd,norm_neg,hu,mul_one] at low
-  refine ⟨y,hy,le_antisymm huy ?_,hd'.trans low⟩
-  change ⟪u,y⟫ ≤ 0 at huy
-  by_contra! h
-  have hl : IsLocalMaxOn norm (frontier K) y := by
-    have ho : {p : Space | ⟪u,p⟫ < 0} ∈ 𝓝 y :=
-      (isOpen_lt (by fun_prop : Continuous (fun p : Space => ⟪u,p⟫)) continuous_const).mem_nhds h
-    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds ho] with p hp hp'
-    exact hm ⟨hp,le_of_lt (show ⟪u,p⟫ < 0 from hp')⟩
-  have hl' : IsLocalMaxOn norm (frontier K) (R • u) := by
-    filter_upwards [self_mem_nhdsWithin] with p hp
-    change ‖p‖ ≤ ‖R • u‖
-    rw [norm_smul,Real.norm_eq_abs,abs_of_pos hR,hu,mul_one]
-    exact hupp p hp
-  rw [b.unstable _ hy _ hx hl hl',real_inner_smul_right,hu'] at h
-  linarith
-
-private lemma smallSide (b : Body K) {n : Space} {a : ℝ}
-    (cut : ∀ p ∈ frontier K, ⟪n,p⟫ = 0 → a ≤ ‖p‖)
-    {p : Space} (hp : p ∈ frontier K) (hp' : 0 < ⟪n,p⟫) (hs : ‖p‖ < a) :
-    ∃ y ∈ frontier K, 0 < ⟪n,y⟫ ∧ IsLocalMinOn norm (frontier K) y := by
-  obtain ⟨y,⟨hy,hny⟩,hm⟩ := ((bcompact b).inter_right
-    (isClosed_le (continuous_const (y := (0:ℝ)))
-      (show Continuous (fun q : Space => ⟪n,q⟫) by fun_prop))).exists_isMinOn
-        ⟨_,hp,hp'.le⟩ continuous_norm.continuousOn
-  have hh : 0 < ⟪n,y⟫ := lt_of_le_of_ne hny fun he =>
-    (not_lt.mpr (cut y hy he.symm)) (lt_of_le_of_lt (hm ⟨hp,hp'.le⟩) hs)
-  refine ⟨y,hy,hh,?_⟩
-  have ho : {q : Space | 0 < ⟪n,q⟫} ∈ 𝓝 y :=
-    (isOpen_lt continuous_const (by fun_prop : Continuous (fun q : Space => ⟪n,q⟫))).mem_nhds hh
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds ho] with q hq hq'
-  exact hm ⟨hq,le_of_lt (show 0 < ⟪n,q⟫ from hq')⟩
-
-private lemma pole (b : Body K) {n : Space} (hn : ‖n‖ = 1) {a : ℝ}
-    (cut : ∀ p ∈ frontier K, ⟪n,p⟫ = 0 → a ≤ ‖p‖) :
-    ∃ z : Space, ‖z‖ = 1 ∧ (z = n ∨ z = -n) ∧ ∃ c : ℝ, a ≤ c ∧ c • z ∈ K := by
-  obtain ⟨e,he,hp,_⟩ := ray b hn
-  obtain ⟨d,hd,hq,_⟩ := ray b (u := -n) (by rwa [norm_neg])
-  by_cases h : a ≤ e
-  · exact ⟨n,hn,.inl rfl,e,h,bdy b hp⟩
-  by_cases h' : a ≤ d
-  · exact ⟨-n,by rwa [norm_neg],.inr rfl,d,h',bdy b hq⟩
-  have ho : ⟪n,n⟫ = 1 := by rw [real_inner_self_eq_norm_sq,hn,one_pow]
-  obtain ⟨x,hx,hx',hmx⟩ := smallSide b cut hp
-    (by rw [real_inner_smul_right,ho,mul_one]; exact he)
-    (by rw [norm_smul,Real.norm_eq_abs,abs_of_pos he,hn,mul_one]; exact lt_of_not_ge h)
-  have cut' : ∀ p ∈ frontier K, ⟪-n,p⟫ = 0 → a ≤ ‖p‖ := by
-    simpa only [inner_neg_left,neg_eq_zero] using cut
-  obtain ⟨y,hy,hy',hmy⟩ := smallSide b cut' hq
-    (by rw [real_inner_smul_right,inner_neg_left,inner_neg_right,neg_neg,ho,mul_one]; exact hd)
-    (by rw [norm_smul,Real.norm_eq_abs,abs_of_pos hd,norm_neg,hn,mul_one]; exact lt_of_not_ge h')
-  rw [← b.stable _ hx _ hy hmx hmy,inner_neg_left] at hy'
-  linarith
-
-private lemma unitDir {x : Space} (hx : x ≠ 0) : ∃ u : Space, ‖u‖ = 1 ∧ ‖x‖ • u = x := by
-  have h := norm_pos_iff.mpr hx
-  exact ⟨‖x‖⁻¹ • x,by rw [norm_smul,Real.norm_eq_abs,abs_of_pos (inv_pos.mpr h),
-    inv_mul_cancel₀ h.ne'],smul_inv_smul₀ h.ne' x⟩
-
-private lemma perp (u v : Space) :
-    ∃ n : Space, ‖n‖ = 1 ∧ ⟪u,n⟫ = 0 ∧ ⟪v,n⟫ = 0 := by
-  let L := Submodule.span ℝ ({u,v} : Set Space)
-  have hn : L ≠ ⊤ := by
-    have hc : Module.finrank ℝ L ≤ 2 := by
-      classical
-      refine (finrank_span_le_card _).trans ?_
-      simpa using (Finset.card_insert_le u ({v} : Finset Space))
-    intro he
-    rw [he] at hc
-    simp [Space] at hc
-  obtain ⟨x,hx,hne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-    (show Lᗮ ≠ ⊥ from mt Submodule.orthogonal_eq_bot_iff.mp hn)
-  obtain ⟨n,hno,he⟩ := unitDir hne
-  have hy : ∀ w ∈ L, ⟪w,n⟫ = 0 := by
-    intro w hw
-    have ho := (Submodule.mem_orthogonal L x).mp hx w hw
-    nth_rw 1 [← he] at ho
-    rw [real_inner_smul_right] at ho
-    exact (mul_eq_zero.mp ho).resolve_left (norm_ne_zero_iff.mpr hne)
-  exact ⟨n,hno,hy u (Submodule.subset_span (by simp)),hy v (Submodule.subset_span (by simp))⟩
-
-private lemma frame {u v n : Space} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (hn : ‖n‖ = 1)
-    (huv : ⟪u,v⟫ = 0) (hun : ⟪u,n⟫ = 0) (hvn : ⟪v,n⟫ = 0) :
-    ∃ B : OrthonormalBasis (Fin 3) ℝ Space, B 0 = u ∧ B 1 = v ∧ B 2 = n := by
-  let w : Fin 3 → Space := ![u,v,n]
-  have hvu : ⟪v,u⟫ = 0 := (real_inner_comm _ _).trans huv
-  have hnu : ⟪n,u⟫ = 0 := (real_inner_comm _ _).trans hun
-  have hnv : ⟪n,v⟫ = 0 := (real_inner_comm _ _).trans hvn
-  have ho : Orthonormal ℝ w := by
-    rw [orthonormal_iff_ite]
-    intro i j
-    fin_cases i <;> fin_cases j <;>
-      simp [w,huv,hun,hvn,hvu,hnu,hnv,hu,hv,hn]
-  have ht := ho.linearIndependent.span_eq_top_of_card_eq_finrank (by simp [Space])
-  refine ⟨OrthonormalBasis.mk ho ht.ge, ?_⟩
-  rw [OrthonormalBasis.coe_mk]
-  exact ⟨rfl,rfl,rfl⟩
-
-private lemma axisGauge (b : Body K) {u : Space} {r : ℝ} (hr : 0 < r)
-    (hp : r • u ∈ K) (a : ℝ) : r * gauge K (a • u) ≤ 3 * |a| := by
-  have h : (r/3) • u ∈ K := by
-    have H := b.convex (interior_subset b.inside) hp
-      (show 0 ≤ (2/3:ℝ) by norm_num) (show 0 ≤ (1/3:ℝ) by norm_num) (by norm_num)
-    convert H using 1
-    module
-  have h' : (r/3) • -u ∈ K := by
-    convert opposite b hp using 1
-    module
-  have ht (w : Space) (hw : (r/3) • w ∈ K) (t : ℝ) (hp' : 0 ≤ t) :
-      r * gauge K (t • w) ≤ 3 * t := by
-    have hh := gauge_le_one_of_mem hw
-    rw [gauge_smul_of_nonneg (by positivity : 0 ≤ r/3),smul_eq_mul] at hh
-    rw [gauge_smul_of_nonneg hp',smul_eq_mul]
-    linarith [mul_le_mul_of_nonneg_left hh hp']
-  rcases le_total 0 a with ha|ha
-  · rw [abs_of_nonneg ha]
-    exact ht u h a ha
-  · simpa only [abs_of_nonpos ha,neg_smul,smul_neg,neg_neg] using ht (-u) h' (-a) (by linarith)
-
-private lemma equator (b : Body K) {R S : ℝ} (hr : 0 < R) (hs : R/3 ≤ S)
-    (B : OrthonormalBasis (Fin 3) ℝ Space) (hx : R • B 0 ∈ K) (hy : S • B 1 ∈ K)
-    (p : Space) (hp : p ∈ frontier K) (hz : ⟪B 2,p⟫ = 0) : R / (3*Real.sqrt 10) ≤ ‖p‖ := by
-  let a := ⟪B 0,p⟫
-  let c := ⟪B 1,p⟫
-  have eq : a • B 0 + c • B 1 = p := by
-    simpa only [Fin.sum_univ_three,OrthonormalBasis.repr_apply_apply,hz,zero_smul,add_zero]
-      using B.sum_repr p
-  have sq : |a|^2 + |c|^2 = ‖p‖^2 := by
-    simpa only [Fin.sum_univ_three,Real.norm_eq_abs,hz,abs_zero,zero_pow (by decide : 2 ≠ 0),
-      add_zero] using B.sum_sq_norm_inner_right p
-  have ha := axisGauge b hr hx a
-  have hc := axisGauge b (show 0 < S by linarith) hy c
-  have hc' := mul_le_mul_of_nonneg_right hs (gauge_nonneg (s := K) (x := c • B 1))
-  have hg := gauge_add_le b.convex
-    (absorbent_nhds_zero (mem_interior_iff_mem_nhds.mp b.inside)) (a • B 0) (c • B 1)
-  rw [eq, (gauge_eq_one_iff_mem_frontier b.convex
-    (mem_interior_iff_mem_nhds.mp b.inside)).mpr hp] at hg
-  have h : R ≤ 3 * (|a| + 3*|c|) := by linarith [mul_le_mul_of_nonneg_left hg hr.le]
-  have hq : |a| + 3*|c| ≤ ‖p‖ * Real.sqrt 10 := by
-    have aux : (‖p‖ * Real.sqrt 10)^2 = ‖p‖^2 * 10 := by
-      rw [mul_pow,Real.sq_sqrt (by norm_num)]
-    apply le_of_sq_le_sq _ (by positivity)
-    nlinarith only [sq,aux,sq_nonneg (3*|a| - |c|)]
-  rw [div_le_iff₀ (by positivity)]
-  linarith
-
--- A right-angled frame rooted at the center of mass.
-private lemma spikes (b : Body K) :
-    ∃ (B : OrthonormalBasis (Fin 3) ℝ Space) (R S T : ℝ),
-      0 < R ∧ K ⊆ closedBall 0 R ∧ R/3 ≤ S ∧ R/(3*Real.sqrt 10) ≤ T ∧
-      R • B 0 ∈ K ∧ S • B 1 ∈ K ∧ T • B 2 ∈ K := by
-  obtain ⟨x,hx,hxm⟩ := b.compact.exists_isMaxOn
-    ⟨_,interior_subset b.inside⟩ continuous_norm.continuousOn
-  have h0 : 0 < ‖x‖ := by
-    obtain ⟨d,hd,hf,_⟩ := ray b (u := EuclideanSpace.single (0 : Fin 3) (1 : ℝ))
-      (by simp)
-    exact lt_of_lt_of_le (by simpa [norm_smul,abs_of_pos hd] using hd :
-      0 < ‖d • (EuclideanSpace.single (0 : Fin 3) (1 : ℝ) : Space)‖) (hxm (bdy b hf))
-  obtain ⟨u,hu,hu'⟩ := unitDir (norm_pos_iff.mp h0)
-  have f : ‖x‖ • u ∈ frontier K := by
-    obtain ⟨r,hr,hf,he⟩ := ray b hu
-    have hh : ‖r • u‖ ≤ ‖x‖ := hxm (bdy b hf)
-    rw [norm_smul,Real.norm_eq_abs,abs_of_pos hr,hu,mul_one] at hh
-    rwa [le_antisymm (he _ h0.le (hu'.symm ▸ hx)) hh]
-  obtain ⟨y,hy,huv',hs⟩ := crossMax b hu h0 f (fun p hp => hxm (bdy b hp))
-  have hs' : 0 < ‖y‖ := by linarith
-  obtain ⟨v,hv,hv'⟩ := unitDir (norm_pos_iff.mp hs')
-  have huv : ⟪u,v⟫ = 0 := by
-    have hh : ⟪u,‖y‖ • v⟫ = 0 := by rwa [hv']
-    rw [real_inner_smul_right] at hh
-    exact (mul_eq_zero.mp hh).resolve_left hs'.ne'
-  obtain ⟨n,hn,hun,hvn⟩ := perp u v
-  obtain ⟨B,hBu,hBv,hBn⟩ := frame hu hv hn huv hun hvn
-  have hcut := equator b h0 hs B (by rwa [hBu,hu']) (by rw [hBv,hv']; exact bdy b hy)
-  rw [hBn] at hcut
-  obtain ⟨z,hz,hz',c,hc,hcz⟩ := pole b hn hcut
-  have huz : ⟪u,z⟫ = 0 := by rcases hz' with rfl|rfl <;> simp [hun]
-  have hvz : ⟪v,z⟫ = 0 := by rcases hz' with rfl|rfl <;> simp [hvn]
-  obtain ⟨C,hCu,hCv,hCz⟩ := frame hu hv hz huv huz hvz
-  refine ⟨C,‖x‖,‖y‖,c,h0,?_,hs,hc,?_,?_,?_⟩
-  · intro p hp
-    rw [mem_closedBall,dist_zero_right]
-    exact hxm hp
-  · rwa [hCu,hu']
-  · rw [hCv,hv']
-    exact bdy b hy
-  · rwa [hCz]
-private abbrev X := Fin 3 → ℝ
-private def mass (v : X) := v 0 + v 1 + v 2
-private def simplex : Set X := {v | (∀ i, 0 ≤ v i) ∧ mass v ≤ 1}
-
-private lemma simplexCompact : IsCompact simplex := by
-  have he : simplex = Icc (0:X) 1 ∩ {v | mass v ≤ 1} := by
-    ext x
-    refine ⟨fun h => ⟨⟨h.1,?_⟩,h.2⟩,fun h => ⟨h.1.1,h.2⟩⟩
-    change x ≤ (1:X)
-    have hh : x 0 + x 1 + x 2 ≤ 1 := h.2
-    have h' : ∀ i, 0 ≤ x i := h.1
-    intro i
-    change x i ≤ 1
-    fin_cases i <;> simp <;> linarith [h' 0,h' 1,h' 2]
-  rw [he]
-  exact isCompact_Icc.inter_right (isClosed_le (by unfold mass; fun_prop) continuous_const)
-
--- The eight sign images of the positive simplex cover the unit cross-polytope.
-private lemma simplexVol : 1/6 ≤ volume.real simplex := by
-  let L : Set X := {x | ∑ i, |x i| < 1}
-  have vl : volume L = ENNReal.ofReal (4/3) := by
-    have hh := volume_sum_rpow_lt_one (Fin 3) (le_refl (1:ℝ))
-    have hg := Real.Gamma_nat_eq_factorial 3
-    have hg' := Real.Gamma_nat_eq_factorial 1
-    norm_num [Nat.factorial] at hg hg'
-    norm_num [hg,hg'] at hh
-    exact hh
-  let M (s : Fin 3 → Bool) : X →ₗ[ℝ] X :=
-    Matrix.toLin' (Matrix.diagonal (fun i => if s i then (1:ℝ) else -1))
-  have vm (s : Fin 3 → Bool) : volume (M s '' simplex) = volume simplex := by
-    rw [Measure.addHaar_image_linearMap]
-    have det : |LinearMap.det (M s)| = 1 := by
-      unfold M
-      rw [LinearMap.det_toLin', Matrix.det_diagonal, Fin.prod_univ_three,abs_mul,abs_mul]
-      simp only [apply_ite abs, abs_neg, abs_one, ite_self, one_mul]
-    rw [det, ENNReal.ofReal_one,one_mul]
-  have sub : L ⊆ ⋃ s, M s '' simplex := by
-    intro x hx
-    classical
-    refine mem_iUnion.mpr ⟨fun i => decide (0 ≤ x i),fun i => |x i|,⟨fun i => abs_nonneg _,?_⟩,?_⟩
-    · change ∑ i, |x i| < 1 at hx
-      rw [Fin.sum_univ_three] at hx
-      exact hx.le
-    · ext i
-      simp only [M,Matrix.toLin'_apply,Matrix.mulVec_diagonal,decide_eq_true_eq]
-      split
-      · next h => simp [abs_of_nonneg h]
-      · next h => simp [abs_of_neg (not_le.mp h)]
-  have vv := (measure_mono (μ := volume) sub).trans
-    (measure_iUnion_fintype_le volume (fun s => M s '' simplex))
-  rw [vl] at vv
-  simp only [vm,Finset.sum_const,Finset.card_univ,Fintype.card_fun,
-    Fintype.card_fin,Fintype.card_bool,nsmul_eq_mul] at vv
-  norm_num at vv
-  have q := ENNReal.toReal_mono (by have hv : volume simplex ≠ ∞ := simplexCompact.measure_ne_top; finiteness) vv
-  norm_num [ENNReal.toReal_ofReal,← measureReal_def] at q
-  linarith
-
--- A shell of the tetrahedron. Its relative volume is 1-t^3.
-private lemma layer {t : ℝ} (ht : 0 < t) (ht' : t < 1) :
-    t*(1+t+t^2)*volume.real simplex ≤ (1+t+t^2+t^3)*(∫ v in simplex, mass v) := by
-  have inc : t • simplex ⊆ simplex := by
-    rintro _ ⟨v,hv,rfl⟩
-    refine ⟨fun i => mul_nonneg ht.le (hv.1 i), ?_⟩
-    change t*v 0 + t*v 1 + t*v 2 ≤ 1
-    have hv' : v 0 + v 1 + v 2 ≤ 1 := hv.2
+lemma axes (h : Body K) :
+    ∃ x ∈ K, ∃ y ∈ K, 0 < ‖x‖ ∧ K ⊆ closedBall 0 ‖x‖ ∧
+      ‖x‖ / 3 ≤ ‖y‖ ∧ ⟪x,y⟫ = 0 := by
+  obtain ⟨x,hx,m⟩ := h.compact.exists_isMaxOn ⟨0,interior_subset h.inside⟩ continuous_norm.continuousOn
+  have p : 0 < ‖x‖ := by
+    obtain ⟨r,hr,sub⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp h.inside)
+    obtain ⟨v,hv⟩ := exists_norm_eq (E := Space) (show 0 ≤ r/2 by linarith)
+    exact lt_of_lt_of_le (by rw [hv]; positivity : 0 < ‖v‖)
+      (m (sub (by simpa [mem_ball,hv] using (show r/2 < r by linarith))))
+  have xf : x ∈ frontier K := by
+    refine ⟨subset_closure hx, fun hi => ?_⟩
+    obtain ⟨t,ht,htx⟩ := grow hi
+    have e : ‖t • x‖ ≤ ‖x‖ := m htx
+    rw [norm_smul,Real.norm_of_nonneg (by linarith : 0 ≤ t)] at e
     nlinarith
-  have hi : IntegrableOn mass simplex volume :=
-    ContinuousOn.integrableOn_compact simplexCompact (by unfold mass; fun_prop)
-  have hc := (simplexCompact.smul t).measurableSet
-  have ine : (∫ _ : X in simplex \ (t • simplex), t) ≤
-      ∫ v in simplex \ (t • simplex), mass v := by
-    apply setIntegral_mono_on _ (hi.mono_set sdiff_subset) (simplexCompact.measurableSet.diff hc)
-    · intro v hv
-      by_contra! h
-      apply hv.2
-      refine ⟨t⁻¹ • v,⟨fun i => mul_nonneg (by positivity) (hv.1.1 i),?_⟩,smul_inv_smul₀ ht.ne' v⟩
-      change mass v < t at h
-      change t⁻¹*v 0 + t⁻¹*v 1 + t⁻¹*v 2 ≤ 1
-      rw [← mul_add,← mul_add,inv_mul_le_iff₀ ht,mul_one]
-      exact h.le
-    · exact (ContinuousOn.integrableOn_compact (μ := volume) (f := fun _ => t)
-        simplexCompact continuous_const.continuousOn).mono_set sdiff_subset
-  have vs : volume.real (t • simplex) = t^3 * volume.real simplex := by
-    rw [measureReal_def,Measure.addHaar_smul,show Module.finrank ℝ X = 3 by simp [X],
-      abs_of_pos (by positivity : 0 < t^3), ENNReal.toReal_mul,ENNReal.toReal_ofReal (by positivity)]
-    rfl
-  have eq := Measure.setIntegral_comp_smul_of_pos volume mass simplex ht
-  have lin : (fun v => mass (t • v)) = (fun v => t * mass v) := by
-    ext v
-    simp [mass,mul_add]
-  rw [lin,integral_const_mul,show Module.finrank ℝ X = 3 by simp [X],
-    smul_eq_mul,← div_eq_inv_mul] at eq
-  rw [setIntegral_const,smul_eq_mul,measureReal_sdiff inc hc simplexCompact.measure_ne_top,
-    vs,setIntegral_sdiff hc hi inc,← (eq_div_iff (by positivity : t^3 ≠ 0)).mp eq] at ine
-  apply le_of_mul_le_mul_left _ (sub_pos.mpr ht')
-  linarith only [ine]
+  let D := K ∩ {y | ⟪x,y⟫ ≤ 0}
+  have neg : (-1/3 : ℝ) • x ∈ D := ⟨opp h hx, by
+    simp only [mem_ofPred_eq,real_inner_smul_right,real_inner_self_eq_norm_sq]; nlinarith⟩
+  obtain ⟨y,hy,n⟩ := (h.compact.inter_right
+    (isClosed_le (continuous_const.inner continuous_id) continuous_const)).exists_isMaxOn
+      ⟨_,neg⟩ continuous_norm.continuousOn
+  have q : ‖x‖ / 3 ≤ ‖y‖ := by
+    have e : ‖(-1/3 : ℝ) • x‖ ≤ ‖y‖ := n neg
+    rw [norm_smul,Real.norm_eq_abs,abs_of_neg (by norm_num : (-1/3:ℝ)<0)] at e
+    linarith
+  refine ⟨x,hx,y,hy.1,p,fun z hz => by simpa [mem_closedBall] using (show ‖z‖ ≤ ‖x‖ from m hz),q,?_⟩
+  by_contra hn
+  have lt := lt_of_le_of_ne (show ⟪x,y⟫ ≤ 0 from hy.2) hn
+  have yf : y ∈ frontier K := by
+    refine ⟨subset_closure hy.1, fun hi => ?_⟩
+    obtain ⟨t,ht,hty⟩ := grow hi
+    have e : ‖t • y‖ ≤ ‖y‖ := n ⟨hty, by
+      change ⟪x,t • y⟫ ≤ 0
+      rw [real_inner_smul_right]; exact mul_nonpos_of_nonneg_of_nonpos (by linarith) lt.le⟩
+    rw [norm_smul,Real.norm_of_nonneg (by linarith : 0 ≤ t)] at e
+    nlinarith
+  have eq := h.unstable x xf y yf
+    (IsMaxOn.localize (fun z hz => m (h.compact.isClosed.frontier_subset hz))) (by
+      filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds
+        ((isOpen_lt (show Continuous (fun z => ⟪x,z⟫) by fun_prop) (continuous_const (y := (0:ℝ)))).mem_nhds lt)]
+        with z hz hz'
+      exact n ⟨h.compact.isClosed.frontier_subset hz, le_of_lt hz'⟩)
+  rw [← eq, real_inner_self_eq_norm_sq] at lt
+  nlinarith
 
-private lemma moment : 1/8 ≤ ∫ v in simplex, mass v := by
-  let m := ∫ v in simplex, mass v
-  have lim : (1:ℝ)*(1+1+1^2)*volume.real simplex ≤ (1+1+1^2+1^3)*m := by
-    apply le_of_tendsto_of_tendsto (b := 𝓝[<] (1:ℝ))
-      (f := fun t : ℝ => t*(1+t+t^2)*volume.real simplex)
-      (g := fun t : ℝ => (1+t+t^2+t^3)*m)
-    · exact Continuous.continuousWithinAt (by fun_prop)
-    · exact Continuous.continuousWithinAt (by fun_prop)
-    filter_upwards [Ioo_mem_nhdsLT (by norm_num : (0:ℝ) < 1)] with t ht
-    exact layer ht.1 ht.2
-  change 1/8 ≤ m
-  linarith [simplexVol]
+lemma low (h : Body K) (v : Space) (hv : ‖v‖ = 1) (d : ℝ) (hd : 0 < d)
+    (out : d • v ∉ K) (plane : ∀ x ∈ frontier K, ⟪v,x⟫ = 0 → d ≤ ‖x‖) :
+    ∃ x ∈ frontier K, 0 < ⟪v,x⟫ ∧ IsLocalMinOn norm (frontier K) x := by
+  obtain ⟨t,⟨⟨ht,le⟩,htv⟩,m⟩ := (isCompact_Icc.inter_right
+    (h.compact.isClosed.preimage (show Continuous (fun t : ℝ => t • v) by fun_prop))).exists_isMaxOn
+      (show (Icc 0 d ∩ _).Nonempty from ⟨0,⟨le_rfl,hd.le⟩,by simpa using interior_subset h.inside⟩)
+      continuous_id.continuousOn
+  have lt : t < d := lt_of_le_of_ne le (by rintro rfl; exact out htv)
+  have tf : t • v ∈ frontier K := by
+    refine ⟨subset_closure htv,fun hi => ?_⟩
+    have e : ∀ᶠ s in 𝓝[>] t, s • v ∈ K ∧ s < d :=
+      ((show Continuous (fun s : ℝ => s • v) by fun_prop).continuousWithinAt.eventually
+        (mem_interior_iff_mem_nhds.mp hi)).and
+          (mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds lt))
+    obtain ⟨s,hs,hk,hl⟩ := (eventually_mem_nhdsWithin.and e).exists
+    exact (show t < s from hs).not_ge (m ⟨⟨ht.trans (le_of_lt hs),hl.le⟩,hk⟩)
+  have fc := h.compact.of_isClosed_subset isClosed_frontier h.compact.isClosed.frontier_subset
+  obtain ⟨x,hx,n⟩ := (fc.inter_right (isClosed_le continuous_const
+    (continuous_const.inner continuous_id))).exists_isMinOn
+      (show (frontier K ∩ {x | 0 ≤ ⟪v,x⟫}).Nonempty from ⟨_,tf,by
+        simpa [real_inner_smul_right,real_inner_self_eq_norm_sq,hv] using ht⟩)
+      continuous_norm.continuousOn
+  have pos : 0 < ⟪v,x⟫ := lt_of_le_of_ne hx.2 (by
+    intro he
+    have l : ‖x‖ ≤ ‖t • v‖ := n ⟨tf,by simpa [real_inner_smul_right,real_inner_self_eq_norm_sq,hv] using ht⟩
+    rw [norm_smul,hv,mul_one,Real.norm_of_nonneg ht] at l
+    exact lt.not_ge ((plane x hx.1 he.symm).trans l))
+  refine ⟨x,hx.1,pos,?_⟩
+  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds
+    ((isOpen_lt (continuous_const (y := (0:ℝ))) (show Continuous (fun z => ⟪v,z⟫) by fun_prop)).mem_nhds pos)] with z hz hz'
+  exact n ⟨hz,le_of_lt hz'⟩
 
--- Linear change of variables, then an orthogonal change of coordinates.
-private def back (B : OrthonormalBasis (Fin 3) ℝ Space) (v : X) : Space :=
-  B.repr.symm (WithLp.toLp 2 v)
+abbrev Basis3 := OrthonormalBasis (Fin 3) ℝ Space
 
-private lemma coord (B : OrthonormalBasis (Fin 3) ℝ Space) (v : X) (i : Fin 3) :
-    ⟪B i,back B v⟫ = v i := by
-  rw [← B.repr_apply_apply, back, LinearIsometryEquiv.apply_symm_apply]
+lemma planeDist (h : Body K) (B : Basis3) {R S : ℝ} (p : 0 < R) (q : R/3 ≤ S)
+    (a : R • B 0 ∈ K) (b : S • B 1 ∈ K)
+    (x : Space) (hx : x ∈ frontier K) (e : ⟪B 2,x⟫ = 0) :
+    R/(3*Real.sqrt 10) ≤ ‖x‖ := by
+  obtain ⟨f,hf⟩ := geometric_hahn_banach_open_point h.convex.interior isOpen_interior hx.2
+  have pos := hf 0 h.inside
+  rw [map_zero] at pos
+  have m : ∀ y ∈ K, f y ≤ f x := by
+    have sub : interior K ⊆ {y | f y ≤ f x} := fun y hy => (hf y hy).le
+    have t := closure_minimal sub (isClosed_le f.continuous continuous_const)
+    rw [h.convex.closure_interior_eq_closure_of_nonempty_interior ⟨0,h.inside⟩,
+      h.compact.isClosed.closure_eq] at t
+    exact fun _ hy => t hy
+  have aux {r : ℝ} {y : Space} (pr : 0 < r) (hy : r • y ∈ K) :
+      r * |f y| ≤ 3 * f x := by
+    have i := m _ hy
+    have j := m _ (opp h hy)
+    simp only [map_smul,smul_eq_mul] at i j
+    rw [← abs_of_pos pr, ← abs_mul, abs_le]
+    constructor <;> linarith
+  have i := aux p a
+  have j : R * |f (B 1)| ≤ 9 * f x := by
+    nlinarith [aux (by linarith : 0 < S) b, mul_le_mul_of_nonneg_right q (abs_nonneg (f (B 1)))]
+  have sum := congrArg f (B.sum_repr x)
+  simp only [Fin.sum_univ_three,OrthonormalBasis.repr_apply_apply,e,zero_smul,add_zero,
+    map_add,map_smul,smul_eq_mul] at sum
+  let u := ⟪B 0,x⟫
+  let v := ⟪B 1,x⟫
+  have l : R ≤ 3*|u| + 9*|v| := by
+    apply le_of_mul_le_mul_right _ pos
+    calc
+      R * f x = R * |u * f (B 0) + v * f (B 1)| := by
+        unfold u v; rw [sum,abs_of_pos pos]
+      _ ≤ R * (|u * f (B 0)| + |v * f (B 1)|) :=
+        mul_le_mul_of_nonneg_left (abs_add_le _ _) p.le
+      _ ≤ _ := by
+        rw [abs_mul,abs_mul]
+        linarith [mul_le_mul_of_nonneg_left i (abs_nonneg u),
+          mul_le_mul_of_nonneg_left j (abs_nonneg v)]
+  have s := B.sum_sq_norm_inner_right x
+  simp only [Fin.sum_univ_three,e,Real.norm_eq_abs] at s
+  have ss : |u|^2 + |v|^2 = ‖x‖^2 := by simpa [u,v] using s
+  rw [div_le_iff₀ (by positivity)]
+  have sq : (‖x‖ * (3 * Real.sqrt 10))^2 = 90 * ‖x‖^2 := by
+    rw [mul_pow,mul_pow,Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 10)]; ring
+  apply le_of_sq_le_sq _ (by positivity)
+  rw [sq]
+  nlinarith [sq_nonneg (9*|u|-3*|v|)]
 
-private lemma backRep (B : OrthonormalBasis (Fin 3) ℝ Space) (v : X) :
-    back B v = v 0 • B 0 + v 1 • B 1 + v 2 • B 2 := by
-  simpa only [Fin.sum_univ_three,OrthonormalBasis.repr_apply_apply,coord]
-    using (B.sum_repr (back B v)).symm
+lemma frame (h : Body K) :
+    ∃ (B : Basis3) (R S T : ℝ), 0 < R ∧ K ⊆ closedBall 0 R ∧ R/3 ≤ S ∧
+      R/(3*Real.sqrt 10) ≤ T ∧ R • B 0 ∈ K ∧ S • B 1 ∈ K ∧ T • B 2 ∈ K := by
+  obtain ⟨x,hx,y,hy,p,m,q,e⟩ := axes h
+  have py : 0 < ‖y‖ := by linarith
+  let u := ‖x‖⁻¹ • x
+  let v := ‖y‖⁻¹ • y
+  have hu : ‖u‖ = 1 := by simp [u,norm_smul,p.ne']
+  have hv : ‖v‖ = 1 := by simp [v,norm_smul,py.ne']
+  have uv : ⟪u,v⟫ = 0 := by simp [u,v,real_inner_smul_left,real_inner_smul_right,e]
+  have vu : ⟪v,u⟫ = 0 := by rw [real_inner_comm,uv]
+  have dim : Module.finrank ℝ Space = Fintype.card (Fin 3) := by simp [Space]
+  let w : Fin 3 → Space := ![u,v,0]
+  have on : Orthonormal ℝ (({0,1} : Set (Fin 3)).domRestrict w) := by
+    rw [orthonormal_iff_ite]
+    rintro ⟨i,hi⟩ ⟨j,hj⟩
+    fin_cases i <;> fin_cases j <;>
+      simp [w,hu,hv,uv,vu] at hi hj ⊢
+  obtain ⟨B,hB⟩ := on.exists_orthonormalBasis_extension_of_card_eq dim
+  have a : ‖x‖ • B 0 ∈ K := by
+    rw [show B 0 = u from hB 0 (by simp)]
+    simpa [u,smul_smul,p.ne'] using hx
+  have b : ‖y‖ • B 1 ∈ K := by
+    rw [show B 1 = v from hB 1 (by simp)]
+    simpa [v,smul_smul,py.ne'] using hy
+  let d := ‖x‖/(3*Real.sqrt 10)
+  have pd : 0 < d := by unfold d; positivity
+  by_cases c : d • B 2 ∈ K
+  · exact ⟨B,_,_,d,p,m,q,le_rfl,a,b,c⟩
+  have nc : d • (-B 2) ∈ K := by
+    by_contra hn
+    obtain ⟨z,hz,l,r⟩ := low h (B 2) (B.orthonormal.1 _) d pd c (planeDist h B p q a b)
+    obtain ⟨z',hz',l',r'⟩ := low h (-B 2) (by rw [norm_neg,B.orthonormal.1]) d pd hn
+      (fun t ht et => planeDist h B p q a b t ht (by simpa using et))
+    rw [h.stable z hz z' hz' r r'] at l
+    rw [inner_neg_left] at l'
+    linarith
+  let W : Fin 3 → Space := ![B 0,B 1,-B 2]
+  have ow : Orthonormal ℝ ((univ : Set (Fin 3)).domRestrict W) := by
+    rw [orthonormal_iff_ite]
+    rintro ⟨i,hi⟩ ⟨j,hj⟩
+    fin_cases i <;> fin_cases j <;>
+      simp [W,orthonormal_iff_ite.mp B.orthonormal]
+  obtain ⟨C,hC⟩ := ow.exists_orthonormalBasis_extension_of_card_eq dim
+  exact ⟨C,_,_,d,p,m,q,le_rfl,by rw [hC 0 (mem_univ _)]; exact a,
+    by rw [hC 1 (mem_univ _)]; exact b,by rw [hC 2 (mem_univ _)]; exact nc⟩
 
-private lemma linInt (g : X → ℝ) (M : Matrix (Fin 3) (Fin 3) ℝ) (h : 0 < M.det) :
-    (∫ x in Matrix.toLin' M '' simplex, g x) =
-    M.det * (∫ v in simplex, g ((Matrix.toLin' M) v)) := by
-  let L := Matrix.toLin' M
-  have hd : LinearMap.det L = M.det := LinearMap.det_toLin' M
-  have hn : LinearMap.det L ≠ 0 := by rw [hd]; exact h.ne'
-  have he : MeasurableEmbedding L :=
-    L.continuous_of_finiteDimensional.measurableEmbedding (L.equivOfDetNeZero hn).injective
-  have eq := he.setIntegral_map (μ := volume) g (L '' simplex)
-  rw [Set.preimage_image_eq _ he.injective, Measure.map_linearMap_addHaar_eq_smul_addHaar volume hn,
-    hd, abs_of_pos (inv_pos.mpr h),Measure.restrict_smul,integral_smul_measure,
-    ENNReal.toReal_ofReal (by positivity),smul_eq_mul] at eq
-  change (∫ x in L '' simplex, g x) = M.det * (∫ v in simplex, g (L v))
-  rw [← eq, mul_inv_cancel_left₀ h.ne']
+variable (B : Basis3)
 
-private lemma transfer (g : Space → ℝ) (B : OrthonormalBasis (Fin 3) ℝ Space)
-    (p : Space) (M : Matrix (Fin 3) (Fin 3) ℝ) (h : 0 < M.det) :
-    (∫ y in (fun v => p + back B (M.mulVec v)) '' simplex, g y) =
-      M.det * (∫ v in simplex, g (p + back B (M.mulVec v))) := by
-  have hm : MeasurePreserving (back B) volume volume :=
-    B.repr.symm.measurePreserving.comp (PiLp.volume_preserving_toLp (Fin 3))
-  have he : MeasurableEmbedding (back B) :=
-    B.repr.symm.toMeasurableEquiv.measurableEmbedding.comp
-      (MeasurableEquiv.toLp 2 X).measurableEmbedding
-  have eq : (fun v => p + back B (M.mulVec v)) '' simplex =
-      (fun z => p + z) '' (back B '' (Matrix.toLin' M '' simplex)) := by
-    rw [Set.image_image,Set.image_image]
-    simp only [Matrix.toLin'_apply]
-  rw [eq,(measurePreserving_add_left volume p).setIntegral_image_emb
-    (MeasurableEquiv.addLeft p).measurableEmbedding,hm.setIntegral_image_emb he,linInt _ M h]
-  simp only [Matrix.toLin'_apply]
+def cell : Set Space := {x | 0 ≤ ⟪B 0,x⟫ ∧ ⟪B 0,x⟫ ≤ ⟪B 1,x⟫ ∧
+    ⟪B 1,x⟫ ≤ ⟪B 2,x⟫ ∧ ⟪B 2,x⟫ ≤ 1}
 
-private def weight (B : OrthonormalBasis (Fin 3) ℝ Space) (r s t : ℝ) : Space →L[ℝ] ℝ :=
-  r⁻¹ • innerSL ℝ (B 0) + s⁻¹ • innerSL ℝ (B 1) + t⁻¹ • innerSL ℝ (B 2)
+lemma compactCell : IsCompact (cell B) := by
+  have cl : IsClosed (cell B) := by
+    unfold cell
+    simp only [ofPred_and]
+    repeat' first | apply IsClosed.inter | apply isClosed_le <;> fun_prop
+  apply (show IsCompact (parallelepiped B) from B.toBasis.parallelepiped.isCompact).of_isClosed_subset cl
+  intro x hx
+  obtain ⟨a,b,c,d⟩ := hx
+  refine (mem_parallelepiped_iff B x).mpr ⟨fun i => ⟪B i,x⟫,?_,?_⟩
+  · constructor <;> intro i <;> fin_cases i <;> simp <;> linarith
+  · simpa only [OrthonormalBasis.repr_apply_apply] using (B.sum_repr x).symm
 
-private lemma weightEq (B : OrthonormalBasis (Fin 3) ℝ Space) (r s t : ℝ) (p : Space) :
-    weight B r s t p = ⟪B 0,p⟫ / r + ⟪B 1,p⟫ / s + ⟪B 2,p⟫ / t := by
-  simp only [weight,add_apply,smul_apply,
-    innerSL_apply_apply,smul_eq_mul,div_eq_inv_mul]
+lemma cellVol : 1 ≤ 6 * volume.real (cell B) := by
+  let D := fun e : Equiv.Perm (Fin 3) => (B.equiv B e).symm ⁻¹' cell B
+  have cover : parallelepiped B ⊆ ⋃ e, D e := by
+    intro x hx
+    obtain ⟨t,ht,eq⟩ := (mem_parallelepiped_iff B x).mp hx
+    let e := Tuple.sort t
+    have val (i : Fin 3) : ⟪B i,(B.equiv B e).symm x⟫ = t (e i) := by
+      rw [← (B.equiv B e).inner_map_map,LinearIsometryEquiv.apply_symm_apply,
+        OrthonormalBasis.equiv_apply_basis,eq,B.orthonormal.inner_right_fintype]
+    apply mem_iUnion.mpr
+    refine ⟨e,?_⟩
+    change (B.equiv B e).symm x ∈ cell B
+    simp only [cell,mem_ofPred_eq,val]
+    exact ⟨ht.1 _,Tuple.monotone_sort t (show (0:Fin 3) ≤ 1 by decide),
+      Tuple.monotone_sort t (show (1:Fin 3) ≤ 2 by decide),ht.2 _⟩
+  have m := (measure_mono (μ := volume) cover).trans (measure_iUnion_fintype_le volume D)
+  have v (e) : volume (D e) = volume (cell B) :=
+    (B.equiv B e).symm.measurePreserving.measure_preimage (compactCell B).measurableSet.nullMeasurableSet
+  simp only [B.volume_parallelepiped,v,Finset.sum_const,Finset.card_univ,Fintype.card_perm,
+    Fintype.card_fin,nsmul_eq_mul] at m
+  have l := ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _)
+    (compactCell B).measure_lt_top.ne) m
+  norm_num [ENNReal.toReal_mul, Nat.factorial,Measure.real] at l ⊢
+  exact l
 
-private def mat (r s t a b c : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
-  !![r-a,-a,-a; -b,s-b,-b; -c,-c,t-c]
+def chain (a b c d : Space) : Space →ₗ[ℝ] Space :=
+  (innerₗ Space (B 0)).smulRight (a-b) +
+  (innerₗ Space (B 1)).smulRight (b-c) +
+  (innerₗ Space (B 2)).smulRight (c-d)
 
-private lemma matDet {r s t : ℝ} (hr : 0 < r) (hs : 0 < s) (ht : 0 < t)
-    (a b c : ℝ) :
-    (mat r s t a b c).det = r*s*t*(1-(a/r+b/s+c/t)) := by
-  simp [mat,Matrix.det_fin_three]
-  field_simp
-  ring
+lemma chain_eval (a b c d x : Space) :
+    chain B a b c d x = ⟪B 0,x⟫ • (a-b) + ⟪B 1,x⟫ • (b-c) + ⟪B 2,x⟫ • (c-d) := rfl
 
-private lemma matMap (r s t a b c : ℝ) (v : X) :
-    (mat r s t a b c).mulVec v = ![r*v 0-a*mass v,s*v 1-b*mass v,t*v 2-c*mass v] := by
-  ext i
-  fin_cases i <;> simp [Matrix.mulVec,dotProduct,Fin.sum_univ_three,mat,mass] <;> ring
+lemma chain_mem (h : Body K) {a b c d : Space} (ha : a ∈ K) (hb : b ∈ K)
+    (hc : c ∈ K) (hd : d ∈ K) (x : Space) (hx : x ∈ cell B) :
+    chain B a b c d x + d ∈ K := by
+  obtain ⟨i,j,k,l⟩ := hx
+  let w : Fin 4 → ℝ := ![⟪B 0,x⟫,⟪B 1,x⟫-⟪B 0,x⟫,⟪B 2,x⟫-⟪B 1,x⟫,1-⟪B 2,x⟫]
+  have m := h.convex.sum_mem (t := Finset.univ) (w := w) (z := ![a,b,c,d])
+    (by intro r _; fin_cases r <;> simp [w] <;> linarith)
+    (by simp [Fin.sum_univ_succ,w])
+    (by intro r _; fin_cases r <;> simp [ha,hb,hc,hd])
+  convert m using 1
+  simp [Fin.sum_univ_succ,w,chain_eval]
+  module
 
-private lemma tetInside (b : Body K) (B : OrthonormalBasis (Fin 3) ℝ Space)
-    {r s t : ℝ} (hx : r • B 0 ∈ K) (hy : s • B 1 ∈ K) (hz : t • B 2 ∈ K)
-    {p : Space} (hp : p ∈ K) :
-    (fun v => p + back B ((mat r s t ⟪B 0,p⟫ ⟪B 1,p⟫ ⟪B 2,p⟫).mulVec v)) '' simplex ⊆ K := by
-  rintro _ ⟨v,hv,rfl⟩
-  let w : Fin 4 → ℝ := ![v 0,v 1,v 2,1-mass v]
-  let P : Fin 4 → Space := ![r • B 0,s • B 1,t • B 2,p]
-  have hw : ∀ i ∈ Finset.univ, 0 ≤ w i := by
-    intro i _
-    fin_cases i
-    · exact hv.1 0
-    · exact hv.1 1
-    · exact hv.1 2
-    · exact sub_nonneg.mpr hv.2
-  have he : ∑ i, w i = 1 := by simp [Fin.sum_univ_four,w,mass]
-  have hP : ∀ i ∈ Finset.univ, P i ∈ K := by
-    intro i _
-    fin_cases i
-    · exact hx
-    · exact hy
-    · exact hz
-    · exact hp
-  have h := b.convex.sum_mem hw he hP
-  rw [Fin.sum_univ_four] at h
-  have hp' : ⟪B 0,p⟫ • B 0 + ⟪B 1,p⟫ • B 1 + ⟪B 2,p⟫ • B 2 = p := by
-    simpa only [Fin.sum_univ_three,OrthonormalBasis.repr_apply_apply] using B.sum_repr p
-  convert h using 1
-  simp [w,P,matMap,backRep]
-  linear_combination (norm := module) -mass v • hp'
+def jac (a b c d : Space) : ℝ :=
+  ⟪B 0,a-b⟫ * ⟪B 1,b-c⟫ * ⟪B 2,c-d⟫ -
+  ⟪B 0,a-b⟫ * ⟪B 1,c-d⟫ * ⟪B 2,b-c⟫ -
+  ⟪B 0,b-c⟫ * ⟪B 1,a-b⟫ * ⟪B 2,c-d⟫ +
+  ⟪B 0,b-c⟫ * ⟪B 1,c-d⟫ * ⟪B 2,a-b⟫ +
+  ⟪B 0,c-d⟫ * ⟪B 1,a-b⟫ * ⟪B 2,b-c⟫ -
+  ⟪B 0,c-d⟫ * ⟪B 1,b-c⟫ * ⟪B 2,a-b⟫
 
-private lemma tetValue (B : OrthonormalBasis (Fin 3) ℝ Space)
-    {r s t : ℝ} (hr : 0 < r) (hs : 0 < s) (ht : 0 < t) (p : Space) (v : X) :
-    weight B r s t (back B ((mat r s t ⟪B 0,p⟫ ⟪B 1,p⟫ ⟪B 2,p⟫).mulVec v)) =
-    (1-weight B r s t p)*mass v := by
-  simp [weightEq,coord,matMap]
-  unfold mass
-  field_simp
-  ring
+lemma det_chain (a b c d : Space) : (chain B a b c d).det = jac B a b c d := by
+  rw [← LinearMap.det_toMatrix B.toBasis,Matrix.det_fin_three]
+  simp [LinearMap.toMatrix_apply,OrthonormalBasis.coe_toBasis_repr_apply,
+    OrthonormalBasis.repr_apply_apply,chain_eval,orthonormal_iff_ite.mp B.orthonormal,jac,inner_sub_right]
 
--- Integrating height from a supporting plane gives more than the
--- volume of the tetrahedron spanned by the three tips and the origin.
-private lemma volumeFrame (b : Body K) (B : OrthonormalBasis (Fin 3) ℝ Space)
-    {r s t : ℝ} (hr : 0 < r) (hs : 0 < s) (ht : 0 < t)
-    (hx : r • B 0 ∈ K) (hy : s • B 1 ∈ K) (hz : t • B 2 ∈ K) :
-    r*s*t ≤ 2 * volume.real K := by
-  let f := weight B r s t
-  obtain ⟨p,hp,hmin⟩ := b.compact.exists_isMinOn
-    ⟨_, interior_subset b.inside⟩ f.continuous.continuousOn
-  let l := -f p
-  have hl : 0 ≤ l := neg_nonneg.mpr (le_trans (hmin (a := 0)
-    (interior_subset b.inside)) (map_zero f).le)
-  let g : Space → ℝ := fun x => f x + l
-  let M := mat r s t ⟪B 0,p⟫ ⟪B 1,p⟫ ⟪B 2,p⟫
-  have hd : M.det = r*s*t*(1+l) := by
-    unfold M l f
-    rw [matDet hr hs ht,weightEq,sub_eq_add_neg]
-  have hpos : 0 < M.det := by rw [hd]; positivity
-  have sub : (fun v => p + back B (M.mulVec v)) '' simplex ⊆ K :=
-    tetInside b B hx hy hz hp
-  have hf : IntegrableOn f K volume :=
-    ContinuousOn.integrableOn_compact b.compact f.continuous.continuousOn
-  have hc : IntegrableOn (fun _ => l) K volume :=
-    ContinuousOn.integrableOn_compact b.compact continuous_const.continuousOn
-  have hh : 0 ≤ᵐ[volume.restrict K] g := by
-    filter_upwards [ae_restrict_mem b.compact.measurableSet] with x hx'
-    exact sub_nonneg.mpr (show f p ≤ f x from hmin hx')
-  have hi : IntegrableOn g K volume := hf.add hc
-  have ine := setIntegral_mono_set (s := (fun v => p + back B (M.mulVec v)) '' simplex)
-    hi hh (Filter.Eventually.of_forall sub)
-  have eg : (∫ y in K, g y) = volume.real K*l := by
-    unfold g
-    rw [integral_add hf hc, firstMoment b, setIntegral_const,zero_add,smul_eq_mul]
-  have es : (fun v => g (p + back B (M.mulVec v))) = (fun v => (1+l)*mass v) := by
-    ext v
-    unfold g l f M
-    rw [map_add, tetValue B hr hs ht]
+lemma rotate (a b c d : Space) : |jac B b c d a| = |jac B a b c d| := by
+  rw [show jac B b c d a = -jac B a b c d by
+    simp only [jac,inner_sub_right]; ring,abs_neg]
+
+lemma quad (h : Body K) (f : Space →L[ℝ] ℝ) (u : ℝ)
+    (hf : ∀ x ∈ K, 0 ≤ f x + u) {a b c d : Space}
+    (ha : a ∈ K) (hb : b ∈ K) (hc : c ∈ K) (hd : d ∈ K)
+    {J : ℝ} (pos : 0 < J) (eq : |jac B a b c d| = J) :
+    J * (volume.real (cell B) * (f a + f b + f c + f d + 4*u)) ≤
+      4 * (volume.real K * u) := by
+  let g := fun a b c d x => f (chain B a b c d x + d) + u
+  have int (a b c d : Space) : IntegrableOn (g a b c d) (cell B) :=
+    (show Continuous (g a b c d) by
+      unfold g
+      exact (f.continuous.comp ((chain B a b c d).continuous_of_finiteDimensional.add
+        continuous_const)).add continuous_const).continuousOn.integrableOn_compact (compactCell B)
+  have aux {w x y z : Space} (i : w ∈ K) (j : x ∈ K) (k : y ∈ K) (l : z ∈ K)
+      (e : |jac B w x y z| = J) :
+      J * (∫ t in cell B, g w x y z t) ≤ volume.real K * u := by
+    have ne : (chain B w x y z).det ≠ 0 := by
+      rw [det_chain]; exact abs_pos.mp (e.symm ▸ pos : 0 < |jac B w x y z|)
+    have m := bound h f u hf (compactCell B).measurableSet _ _ ne (chain_mem B h i j k l)
+    rw [det_chain,e] at m
+    exact m
+  have e₂ := (rotate B a b c d).trans eq
+  have e₃ := (rotate B b c d a).trans e₂
+  have e₄ := (rotate B c d a b).trans e₃
+  have s : (∫ t in cell B, g a b c d t + g b c d a t + g c d a b t + g d a b c t) =
+      volume.real (cell B) * (f a + f b + f c + f d + 4*u) := by
+    have pt (t) : g a b c d t + g b c d a t + g c d a b t + g d a b c t =
+        f a + f b + f c + f d + 4*u := by
+      simp only [g,chain_eval,map_add,map_smul,map_sub,smul_eq_mul]; ring
+    simp_rw [pt]
+    rw [setIntegral_const,smul_eq_mul]
+  erw [← s,integral_add (((int a b c d).add (int b c d a)).add (int c d a b)) (int d a b c),
+    integral_add ((int a b c d).add (int b c d a)) (int c d a b),
+    integral_add (int a b c d) (int b c d a)]
+  linarith only [aux ha hb hc hd eq,aux hb hc hd ha e₂,aux hc hd ha hb e₃,aux hd ha hb hc e₄]
+
+lemma pyramid (h : Body K) {R S T : ℝ} (p : 0 < R) (q : 0 < S) (r : 0 < T)
+    (a : R • B 0 ∈ K) (b : S • B 1 ∈ K) (c : T • B 2 ∈ K) :
+    R*S*T ≤ 2 * volume.real K := by
+  let f : Space →L[ℝ] ℝ := (S*T) • innerSL ℝ (B 0) +
+    (R*T) • innerSL ℝ (B 1) + (R*S) • innerSL ℝ (B 2)
+  obtain ⟨z,hz,m⟩ := h.compact.exists_isMinOn ⟨_,a⟩ f.continuous.continuousOn
+  let u := -f z
+  have hf (x) (hx : x ∈ K) : 0 ≤ f x + u := by
+    unfold u; linarith [show f z ≤ f x from m hx]
+  have fa : f (R • B 0) = R*S*T := by
+    simp [f,orthonormal_iff_ite.mp B.orthonormal]; ring
+  have fb : f (S • B 1) = R*S*T := by
+    simp [f,orthonormal_iff_ite.mp B.orthonormal]; ring
+  have fc : f (T • B 2) = R*S*T := by
+    simp [f,orthonormal_iff_ite.mp B.orthonormal]; ring
+  have pu : 0 < u := by
+    have l := hf _ (opp h a)
+    rw [map_smul,smul_eq_mul,fa] at l
+    linarith [show 0 < R*S*T by positivity]
+  have pj : 0 < R*S*T + u := by positivity
+  have j : jac B (R • B 0) (S • B 1) (T • B 2) z = R*S*T + u := by
+    simp [jac,u,f,inner_sub_right,real_inner_smul_right,orthonormal_iff_ite.mp B.orthonormal]
     ring
-  rw [eg,transfer g B p M hpos,es,integral_const_mul,hd] at ine
-  have hmul := mul_le_mul_of_nonneg_left moment
-    (show 0 ≤ r*s*t*(1+l)*(1+l) by positivity)
-  have h1 : r*s*t*(1+l)^2 ≤ 8*volume.real K*l := by linarith only [hmul,ine]
-  have h2 := mul_nonneg (show 0 ≤ r*s*t by positivity) (sq_nonneg (1-l))
-  have hl' : 0 < l := lt_of_le_of_ne hl fun h => by
-    rw [← h] at h1
-    nlinarith only [h1,show 0 < r*s*t by positivity]
-  apply le_of_mul_le_mul_left _ hl'
-  linarith only [h1,h2]
-end OMA.S_mo_56379
+  have l := quad B h f u hf a b c hz pj (by rw [j,abs_of_pos pj])
+  rw [fa,fb,fc,show f z = -u by simp [u]] at l
+  apply le_of_mul_le_mul_right _ pu
+  linarith only [l,sq_nonneg (R*S*T-u),
+    mul_le_mul_of_nonneg_right (cellVol B) (sq_nonneg (R*S*T+u))]
 
-open OMA.S_mo_56379
+end Mo
 
 theorem OMA.solution : type_of% @OMA.S_mo_56379.main := by
-  intro K b
-  obtain ⟨B,R,S,T,hR,sub,hS,hT,hx,hy,hz⟩ := spikes b
-  have hs : 0 < S := by linarith
-  have ht : 0 < T := lt_of_lt_of_le (by positivity) hT
-  have vol := volumeFrame b B hR hs ht hx hy hz
-  have est : R*(R/3)*(R/(3*Real.sqrt 10)) ≤ 2*volume.real K :=
-    (mul_le_mul (mul_le_mul_of_nonneg_left hS hR.le) hT (by positivity)
-      (by positivity)).trans vol
-  have aux : R^3 ≤ 18*Real.sqrt 10*volume.real K := by
-    have hh : 0 < Real.sqrt 10 := by positivity
-    field_simp at est
-    linarith only [est]
-  have bd (p : Space) (r : ℝ) (hr : 0 ≤ r) (hle : r ≤ R) :
-      volume.real (closedBall p r) ≤ 24*Real.pi*Real.sqrt 10*volume.real K := by
-    rw [measureReal_def,EuclideanSpace.volume_closedBall_fin_three,ENNReal.toReal_mul,
-      ENNReal.toReal_pow,ENNReal.toReal_ofReal hr,ENNReal.toReal_ofReal (by positivity)]
-    have cub := (pow_le_pow_left₀ hr hle 3).trans aux
-    linarith only [mul_le_mul_of_nonneg_right cub Real.pi_pos.le]
-  refine ⟨⟨B,R,S,T,hR,sub,hS,hT,hx,hy,hz,bd 0 R hR.le le_rfl⟩,?_⟩
-  intro c r hK hr
-  exact bd c r (dist_nonneg.trans (mem_closedBall.mp (hK (interior_subset b.inside))))
-    (hr 0 R sub)
+  intro K h
+  obtain ⟨B,R,S,T,p,sub,q,r,a,b,c⟩ := Mo.frame h
+  have ps : 0 < S := by linarith
+  have pt : 0 < T := lt_of_lt_of_le (by positivity) r
+  have m := Mo.pyramid B h p ps pt a b c
+  have rt := r
+  rw [div_le_iff₀ (by positivity : 0 < 3*Real.sqrt 10)] at r
+  have l : R^3 ≤ 18 * Real.sqrt 10 * volume.real K := by
+    linarith only [mul_le_mul_of_nonneg_left r (sq_nonneg R),
+      mul_le_mul_of_nonneg_right q (show 0 ≤ R*T*Real.sqrt 10 by positivity),
+      mul_le_mul_of_nonneg_left m (Real.sqrt_nonneg 10)]
+  have v : volume.real (closedBall (0 : Space) R) ≤
+      24 * Real.pi * Real.sqrt 10 * volume.real K := by
+    rw [Measure.real,EuclideanSpace.volume_closedBall_fin_three,ENNReal.toReal_mul,
+      ENNReal.toReal_pow,ENNReal.toReal_ofReal p.le,ENNReal.toReal_ofReal (by positivity)]
+    linarith only [mul_le_mul_of_nonneg_left l Real.pi_pos.le]
+  refine ⟨⟨B,R,S,T,p,sub,q,rt,a,b,c,v⟩,?_⟩
+  intro x t _ minimal
+  apply le_trans _ v
+  have le := minimal 0 R sub
+  rw [Measure.real,Measure.real,EuclideanSpace.volume_closedBall_fin_three,
+    EuclideanSpace.volume_closedBall_fin_three]
+  apply ENNReal.toReal_mono
+  · finiteness
+  gcongr

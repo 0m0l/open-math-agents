@@ -1,850 +1,656 @@
 import OMAReductions.R_opg_a_nowhere_zero_point_in_a_linear_mapping_R1_H1_R1_H2_R1_H2_R1_H3_R1_H2_R1
 import Mathlib
 
-/-!
-# Rebalancing Weight-7 Graph Directions over `ZMod 5`
+namespace WeightSevenRebalance
 
-Proves `OMA.R_opg_a_nowhere_zero_point_in_a_linear_mapping_R1_H1_R1_H2_R1_H2_R1_H3_R1_H2_R1.H1`:
-for every invertible `n × n` matrix `A` over `ZMod 5` and every vector `v` with
-`|supp(v)| + |supp(A v)| = 7`, there exists an invertible `n × n` matrix `B` and vector `u`
-with `|supp(u)| = 3`, `|supp(B u)| = 4`, such that any nowhere-zero witness for `B` lifts
-back to `A`.
+open Finset Matrix Module
 
-Method:
-1. Define the elementary complementary-basis pivot `pivotB A i₀ j₀` (for `A j₀ i₀ ≠ 0` and
-   `A⁻¹ i₀ j₀ ≠ 0`), prove its exact inverse is `pivotB A⁻¹ j₀ i₀`, derive its closed-form
-   entries, and prove nowhere-zero lifting.
-2. By inversion `(A, v) ↦ (A⁻¹, A v)`, reduce to `|supp(v)| ∈ {1, 2, 3}`.
-3. For `(|S|, |T|) = (1, 6)`, at most two pivots reach `(2, 5)`.
-4. For `(|S|, |T|) = (2, 5)`, if no single pivot in `Sᶜ × T` works and no pivot in `S × T`
-   unlocks a pivot in `Sᶜ × T`, the 2×2-minor identity forces either a pigeonhole collision
-   among 5 slopes in `(ZMod 5)ˣ` (size 4) or a pigeonhole collision among 3 zero-entries in
-   `Bool` (size 2), yielding a contradiction.
--/
+abbrev F := ZMod 5
 
-namespace OMA.P_opg_a_nowhere_zero_point_in_a_linear_mapping_rebalance
+local instance : Fact (Nat.Prime 5) := ⟨by decide⟩
 
-section LinearAlgebra
+def nzSet {I : Type*} [Fintype I] (x : I → F) : Finset I :=
+  univ.filter fun i => x i ≠ 0
 
-variable {n : ℕ}
+def values {n : ℕ} (A : Matrix (Fin n) (Fin n) F) (x : Fin n → F) : (Fin n ⊕ Fin n) → F :=
+  Sum.elim x (A.mulVec x)
 
-private lemma fact_prime_five : Fact (Nat.Prime 5) := ⟨by decide⟩
+def leftRows {n : ℕ} (A : Matrix (Fin n) (Fin n) F) :
+    Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) F :=
+  fromBlocks 1 0 A 0
 
-private lemma z5_mul_inv {a : ZMod 5} (ha : a ≠ 0) : a * a⁻¹ = 1 := by
-  have := fact_prime_five; exact mul_inv_cancel₀ ha
+def rightRows {n : ℕ} (A : Matrix (Fin n) (Fin n) F) :
+    Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) F :=
+  fromBlocks 0 1 0 A
 
-private lemma z5_mul_eq_zero {a b : ZMod 5} (h : a * b = 0) : a = 0 ∨ b = 0 := by
-  have := fact_prime_five; exact mul_eq_zero.mp h
+def mask {n : ℕ} (A : Matrix (Fin n) (Fin n) F) (K : Finset (Fin n ⊕ Fin n)) :
+    Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) F :=
+  K.piecewise (rightRows A) (leftRows A)
 
-private lemma z5_mul_ne_zero {a b : ZMod 5} (ha : a ≠ 0) (hb : b ≠ 0) : a * b ≠ 0 := by
-  have := fact_prime_five; exact mul_ne_zero ha hb
+def projection {n : ℕ} (A : Matrix (Fin n) (Fin n) F) (K : Finset (Fin n ⊕ Fin n)) :
+    (Fin n → F) →ₗ[F] (K → F) where
+  toFun x k := values A x k.val
+  map_add' x y := by
+    funext k
+    obtain ⟨i, _⟩ := k
+    cases i <;> simp [values, Matrix.mulVec_add]
+  map_smul' c x := by
+    funext k
+    obtain ⟨i, _⟩ := k
+    cases i <;> simp [values, Matrix.mulVec_smul]
 
-private lemma z5_inv_ne_zero {a : ZMod 5} (ha : a ≠ 0) : a⁻¹ ≠ 0 := by
-  have := fact_prime_five; exact inv_ne_zero ha
+private theorem mask_val {n : ℕ} (A : Matrix (Fin n) (Fin n) F) (K : Finset (Fin n ⊕ Fin n))
+    (u : (Fin n ⊕ Fin n) → F) (j : Fin n ⊕ Fin n) :
+    (mask A K).mulVec u j =
+      if j ∈ K then values A (u ∘ Sum.inr) j else values A (u ∘ Sum.inl) j := by
+  classical
+  by_cases hj : j ∈ K
+  · rw [if_pos hj]
+    change dotProduct (if j ∈ K then (rightRows A) j else (leftRows A) j) u = _
+    rw [if_pos hj]
+    change (rightRows A).mulVec u j = _
+    rw [rightRows, fromBlocks_mulVec]
+    simp [values]
+  · rw [if_neg hj]
+    change dotProduct (if j ∈ K then (rightRows A) j else (leftRows A) j) u = _
+    rw [if_neg hj]
+    change (leftRows A).mulVec u j = _
+    rw [leftRows, fromBlocks_mulVec]
+    simp [values]
 
-private lemma z5_mul_inv_rev (a b : ZMod 5) : (a * b)⁻¹ = b⁻¹ * a⁻¹ := by
-  have := fact_prime_five; exact mul_inv_rev a b
-
-private lemma z5_inv_one : (1 : ZMod 5)⁻¹ = 1 := by
-  have := fact_prime_five; exact inv_one
-
-private def HasNZ (A : Matrix (Fin n) (Fin n) (ZMod 5)) : Prop :=
-  ∃ x y : Fin n → ZMod 5, (∀ i, x i ≠ 0) ∧ (∀ i, y i ≠ 0) ∧ A.mulVec x = y
-
-private def supp (v : Fin n → ZMod 5) : Finset (Fin n) :=
-  Finset.univ.filter (fun i => v i ≠ 0)
-
-private lemma mem_supp {v : Fin n → ZMod 5} {i : Fin n} :
-    i ∈ supp v ↔ v i ≠ 0 := by
-  simp [supp]
-
-private lemma invert_step (A : Matrix (Fin n) (Fin n) (ZMod 5)) (hA : IsUnit A.det)
-    (v : Fin n → ZMod 5) :
-    IsUnit A⁻¹.det ∧
-    A⁻¹.mulVec (A.mulVec v) = v ∧
-    (HasNZ A⁻¹ → HasNZ A) := by
-  have hAA : A * A⁻¹ = 1 := Matrix.mul_nonsing_inv A hA
-  have hA'A : A⁻¹ * A = 1 := Matrix.nonsing_inv_mul A hA
-  have hdet : IsUnit A⁻¹.det := by
-    rw [isUnit_iff_exists_inv]
-    refine ⟨A.det, ?_⟩
-    rw [← Matrix.det_mul, hA'A, Matrix.det_one]
-  refine ⟨hdet, ?_, ?_⟩
-  · rw [Matrix.mulVec_mulVec, hA'A, Matrix.one_mulVec]
-  · rintro ⟨x, y, hx, hy, hxy⟩
-    refine ⟨y, x, hy, hx, ?_⟩
-    rw [← hxy, Matrix.mulVec_mulVec, hAA, Matrix.one_mulVec]
-
-private def pivotPhi (A : Matrix (Fin n) (Fin n) (ZMod 5)) (i₀ j₀ : Fin n) :
-    Matrix (Fin n) (Fin n) (ZMod 5) :=
-  fun r c => if r = i₀ then A j₀ c else if r = c then 1 else 0
-
-private def pivotPhiInv (A : Matrix (Fin n) (Fin n) (ZMod 5)) (i₀ j₀ : Fin n) :
-    Matrix (Fin n) (Fin n) (ZMod 5) :=
-  fun r c =>
-    if r = i₀ then (if c = i₀ then (A j₀ i₀)⁻¹ else -(A j₀ i₀)⁻¹ * A j₀ c)
-    else if r = c then 1 else 0
-
-private def pivotPsi (A : Matrix (Fin n) (Fin n) (ZMod 5)) (i₀ j₀ : Fin n) :
-    Matrix (Fin n) (Fin n) (ZMod 5) :=
-  fun r c => if r = j₀ then (if c = i₀ then 1 else 0) else A r c
-
-private def pivotB (A : Matrix (Fin n) (Fin n) (ZMod 5)) (i₀ j₀ : Fin n) :
-    Matrix (Fin n) (Fin n) (ZMod 5) :=
-  pivotPsi A i₀ j₀ * pivotPhiInv A i₀ j₀
-
-private lemma pivotPhi_mul_pivotPhiInv (A : Matrix (Fin n) (Fin n) (ZMod 5)) (i₀ j₀ : Fin n)
-    (ha : A j₀ i₀ ≠ 0) :
-    pivotPhi A i₀ j₀ * pivotPhiInv A i₀ j₀ = 1 := by
-  ext r c
-  simp only [Matrix.mul_apply, Matrix.one_apply, pivotPhi, pivotPhiInv]
-  by_cases hr : r = i₀
-  · subst hr
-    simp only [↓reduceIte]
-    rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ r)]
-    simp only [↓reduceIte]
-    by_cases hc : c = r
-    · subst c
-      simp only [↓reduceIte]
-      have h0 : ∑ x ∈ Finset.univ.erase r,
-          A j₀ x * (if x = r then (A j₀ r)⁻¹ else if x = r then 1 else 0) = 0 := by
-        apply Finset.sum_eq_zero
-        intro x hx
-        have hxr : x ≠ r := (Finset.mem_erase.mp hx).1
-        simp [hxr]
-      rw [h0, add_zero, z5_mul_inv ha]
-    · simp only [hc, ↓reduceIte]
-      have hsub : ∑ x ∈ Finset.univ.erase r,
-          A j₀ x * (if x = r then -(A j₀ r)⁻¹ * A j₀ c else if x = c then 1 else 0) =
-          A j₀ c := by
-        rw [Finset.sum_eq_single c]
-        · simp [hc]
-        · intro x hx hxc
-          have hxr : x ≠ r := (Finset.mem_erase.mp hx).1
-          simp [hxr, hxc]
-        · intro hc_not
-          exact absurd (Finset.mem_erase.mpr ⟨hc, Finset.mem_univ _⟩) hc_not
-      rw [hsub, if_neg (Ne.symm hc)]
-      have h1 : A j₀ r * (-(A j₀ r)⁻¹ * A j₀ c) = -(A j₀ r * (A j₀ r)⁻¹) * A j₀ c := by ring
-      rw [h1, z5_mul_inv ha]
-      ring
-  · simp only [hr, ↓reduceIte]
-    rw [Finset.sum_eq_single r]
-    · simp [hr]
-    · intro x _ hxr
-      have : (if r = x then (1 : ZMod 5) else 0) = 0 := if_neg (Ne.symm hxr)
-      simp [this]
-    · intro hr_not; exact absurd (Finset.mem_univ r) hr_not
-
-private lemma pivotPhiInv_mul_pivotPhi (A : Matrix (Fin n) (Fin n) (ZMod 5)) (i₀ j₀ : Fin n)
-    (ha : A j₀ i₀ ≠ 0) :
-    pivotPhiInv A i₀ j₀ * pivotPhi A i₀ j₀ = 1 := by
-  have h1 := pivotPhi_mul_pivotPhiInv A i₀ j₀ ha
-  have hdet : IsUnit (pivotPhi A i₀ j₀).det := by
-    rw [isUnit_iff_exists_inv]
-    refine ⟨(pivotPhiInv A i₀ j₀).det, ?_⟩
-    rw [← Matrix.det_mul, h1, Matrix.det_one]
-  have hinv : (pivotPhi A i₀ j₀)⁻¹ = pivotPhiInv A i₀ j₀ := Matrix.inv_eq_right_inv h1
-  rw [← hinv]
-  exact Matrix.nonsing_inv_mul _ hdet
-
-private lemma pivotPsi_inv_mul (A : Matrix (Fin n) (Fin n) (ZMod 5)) (hA : IsUnit A.det)
-    (i₀ j₀ : Fin n) :
-    pivotPsi A⁻¹ j₀ i₀ * A = pivotPhi A i₀ j₀ := by
-  have hA'A : A⁻¹ * A = 1 := Matrix.nonsing_inv_mul A hA
-  ext r c
-  simp only [Matrix.mul_apply, pivotPsi, pivotPhi]
-  by_cases hr : r = i₀
-  · subst hr
-    simp only [↓reduceIte]
-    rw [Finset.sum_eq_single j₀]
-    · simp
-    · intro x _ hxj; simp [hxj]
-    · intro h; exact absurd (Finset.mem_univ j₀) h
-  · simp only [hr, ↓reduceIte]
-    have h := congrFun (congrFun hA'A r) c
-    simpa [Matrix.mul_apply, Matrix.one_apply] using h
-
-private lemma pivotPhi_inv_mul (A : Matrix (Fin n) (Fin n) (ZMod 5)) (hA : IsUnit A.det)
-    (i₀ j₀ : Fin n) :
-    pivotPhi A⁻¹ j₀ i₀ * A = pivotPsi A i₀ j₀ := by
-  have hA'A : A⁻¹ * A = 1 := Matrix.nonsing_inv_mul A hA
-  ext r c
-  simp only [Matrix.mul_apply, pivotPhi, pivotPsi]
-  by_cases hr : r = j₀
-  · subst hr
-    simp only [↓reduceIte]
-    have h := congrFun (congrFun hA'A i₀) c
-    simpa [Matrix.mul_apply, Matrix.one_apply, eq_comm] using h
-  · simp only [hr, ↓reduceIte]
-    rw [Finset.sum_eq_single r]
-    · simp
-    · intro x _ hxr
-      have : (if r = x then (1 : ZMod 5) else 0) = 0 := if_neg (Ne.symm hxr)
-      simp [this]
-    · intro h; exact absurd (Finset.mem_univ r) h
-
-private lemma pivotB_mul_inv (A : Matrix (Fin n) (Fin n) (ZMod 5)) (hA : IsUnit A.det)
-    (i₀ j₀ : Fin n) (ha : A j₀ i₀ ≠ 0) (hα : A⁻¹ i₀ j₀ ≠ 0) :
-    pivotB A i₀ j₀ * pivotB A⁻¹ j₀ i₀ = 1 := by
-  have hAA : A * A⁻¹ = 1 := Matrix.mul_nonsing_inv A hA
-  have h1 := pivotPhi_inv_mul A hA i₀ j₀
-  have h2 := pivotPsi_inv_mul A hA i₀ j₀
-  have h3 := pivotPhi_mul_pivotPhiInv A i₀ j₀ ha
-  have h4 := pivotPhi_mul_pivotPhiInv A⁻¹ j₀ i₀ hα
-  calc pivotB A i₀ j₀ * pivotB A⁻¹ j₀ i₀
-      = pivotPsi A i₀ j₀ * pivotPhiInv A i₀ j₀ * (pivotPsi A⁻¹ j₀ i₀ * pivotPhiInv A⁻¹ j₀ i₀) := rfl
-    _ = (pivotPhi A⁻¹ j₀ i₀ * A) * pivotPhiInv A i₀ j₀ *
-          (pivotPsi A⁻¹ j₀ i₀ * pivotPhiInv A⁻¹ j₀ i₀) := by rw [h1]
-    _ = pivotPhi A⁻¹ j₀ i₀ * (A * (pivotPhiInv A i₀ j₀ * (pivotPsi A⁻¹ j₀ i₀ * A)) * A⁻¹) *
-          pivotPhiInv A⁻¹ j₀ i₀ := by
-        simp only [Matrix.mul_assoc]
-        rw [← Matrix.mul_assoc A A⁻¹, hAA, Matrix.one_mul]
-    _ = pivotPhi A⁻¹ j₀ i₀ * (A * (pivotPhiInv A i₀ j₀ * pivotPhi A i₀ j₀) * A⁻¹) *
-          pivotPhiInv A⁻¹ j₀ i₀ := by rw [h2]
-    _ = pivotPhi A⁻¹ j₀ i₀ * (A * 1 * A⁻¹) * pivotPhiInv A⁻¹ j₀ i₀ := by
-        rw [pivotPhiInv_mul_pivotPhi A i₀ j₀ ha]
-    _ = pivotPhi A⁻¹ j₀ i₀ * pivotPhiInv A⁻¹ j₀ i₀ := by rw [Matrix.mul_one, hAA, Matrix.mul_one]
-    _ = 1 := h4
-
-private lemma pivotB_inv_eq (A : Matrix (Fin n) (Fin n) (ZMod 5)) (hA : IsUnit A.det)
-    (i₀ j₀ : Fin n) (ha : A j₀ i₀ ≠ 0) (hα : A⁻¹ i₀ j₀ ≠ 0) :
-    (pivotB A i₀ j₀)⁻¹ = pivotB A⁻¹ j₀ i₀ :=
-  Matrix.inv_eq_right_inv (pivotB_mul_inv A hA i₀ j₀ ha hα)
-
-private lemma pivotB_isUnit_det (A : Matrix (Fin n) (Fin n) (ZMod 5)) (hA : IsUnit A.det)
-    (i₀ j₀ : Fin n) (ha : A j₀ i₀ ≠ 0) (hα : A⁻¹ i₀ j₀ ≠ 0) :
-    IsUnit (pivotB A i₀ j₀).det := by
-  rw [isUnit_iff_exists_inv]
-  refine ⟨(pivotB A⁻¹ j₀ i₀).det, ?_⟩
-  rw [← Matrix.det_mul, pivotB_mul_inv A hA i₀ j₀ ha hα, Matrix.det_one]
-
-private lemma pivotPhi_mulVec (A : Matrix (Fin n) (Fin n) (ZMod 5)) (i₀ j₀ : Fin n)
-    (v : Fin n → ZMod 5) (k : Fin n) :
-    (pivotPhi A i₀ j₀).mulVec v k = if k = i₀ then A.mulVec v j₀ else v k := by
-  simp only [Matrix.mulVec, dotProduct, pivotPhi]
-  by_cases hk : k = i₀
-  · subst hk; simp
-  · simp only [hk, ↓reduceIte]
-    rw [Finset.sum_eq_single k]
-    · simp
-    · intro x _ hxk
-      have : (if k = x then (1 : ZMod 5) else 0) = 0 := if_neg (Ne.symm hxk)
-      simp [this]
-    · intro h; exact absurd (Finset.mem_univ k) h
-
-private lemma pivotPsi_mulVec (A : Matrix (Fin n) (Fin n) (ZMod 5)) (i₀ j₀ : Fin n)
-    (v : Fin n → ZMod 5) (k : Fin n) :
-    (pivotPsi A i₀ j₀).mulVec v k = if k = j₀ then v i₀ else A.mulVec v k := by
-  simp only [Matrix.mulVec, dotProduct, pivotPsi]
-  by_cases hk : k = j₀
-  · subst hk
-    simp only [↓reduceIte]
-    rw [Finset.sum_eq_single i₀]
-    · simp
-    · intro x _ hxi; simp [hxi]
-    · intro h; exact absurd (Finset.mem_univ i₀) h
-  · simp [hk]
-
-private lemma pivotB_mulVec_u (A : Matrix (Fin n) (Fin n) (ZMod 5)) (i₀ j₀ : Fin n)
-    (ha : A j₀ i₀ ≠ 0) (v : Fin n → ZMod 5) :
-    (pivotB A i₀ j₀).mulVec ((pivotPhi A i₀ j₀).mulVec v) = (pivotPsi A i₀ j₀).mulVec v := by
-  rw [pivotB, Matrix.mulVec_mulVec, Matrix.mul_assoc, pivotPhiInv_mul_pivotPhi A i₀ j₀ ha,
-    Matrix.mul_one]
-
-private lemma pivotB_lift (A : Matrix (Fin n) (Fin n) (ZMod 5)) (i₀ j₀ : Fin n)
-    (ha : A j₀ i₀ ≠ 0) :
-    HasNZ (pivotB A i₀ j₀) → HasNZ A := by
-  rintro ⟨x', y', hx', hy', hxy⟩
-  let x := (pivotPhiInv A i₀ j₀).mulVec x'
-  let y := A.mulVec x
-  have hphix : (pivotPhi A i₀ j₀).mulVec x = x' := by
-    dsimp only [x]
-    rw [Matrix.mulVec_mulVec, pivotPhi_mul_pivotPhiInv A i₀ j₀ ha, Matrix.one_mulVec]
-  have hpsix : (pivotPsi A i₀ j₀).mulVec x = y' := by
-    rw [← hxy, ← hphix, pivotB_mulVec_u A i₀ j₀ ha x]
-  refine ⟨x, y, ?_, ?_, rfl⟩
-  · intro k
-    by_cases hk : k = i₀
-    · subst hk
-      have := congrFun hpsix j₀
-      rw [pivotPsi_mulVec] at this
-      simp only [↓reduceIte] at this
-      rw [this]; exact hy' j₀
-    · have := congrFun hphix k
-      rw [pivotPhi_mulVec] at this
-      simp only [hk, ↓reduceIte] at this
-      rw [this]; exact hx' k
-  · intro k
-    by_cases hk : k = j₀
-    · subst hk
-      have := congrFun hphix i₀
-      rw [pivotPhi_mulVec] at this
-      simp only [↓reduceIte] at this
-      dsimp only [y]
-      rw [this]; exact hx' i₀
-    · have := congrFun hpsix k
-      rw [pivotPsi_mulVec] at this
-      simp only [hk, ↓reduceIte] at this
-      dsimp only [y]
-      rw [this]; exact hy' k
-
-private lemma pivotB_apply_ne_row (A : Matrix (Fin n) (Fin n) (ZMod 5)) (i₀ j₀ r c : Fin n)
-    (hr : r ≠ j₀) :
-    pivotB A i₀ j₀ r c =
-      if c = i₀ then (A j₀ i₀)⁻¹ * A r i₀ else A r c - (A j₀ i₀)⁻¹ * A r i₀ * A j₀ c := by
-  simp only [pivotB, Matrix.mul_apply, pivotPsi, pivotPhiInv, hr, ↓reduceIte]
-  rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i₀)]
-  simp only [↓reduceIte]
-  by_cases hc : c = i₀
-  · subst hc
-    simp only [↓reduceIte]
-    have h0 : ∑ x ∈ Finset.univ.erase c,
-        A r x * (if x = c then (A j₀ c)⁻¹ else if x = c then 1 else 0) = 0 := by
-      apply Finset.sum_eq_zero
-      intro x hx
-      have hxc : x ≠ c := (Finset.mem_erase.mp hx).1
-      simp [hxc]
-    rw [h0, add_zero, mul_comm]
-  · simp only [hc, ↓reduceIte]
-    have hsub : ∑ x ∈ Finset.univ.erase i₀,
-        A r x * (if x = i₀ then -(A j₀ i₀)⁻¹ * A j₀ c else if x = c then 1 else 0) =
-        A r c := by
-      rw [Finset.sum_eq_single c]
-      · simp [hc]
-      · intro x hx hxc
-        have hxi : x ≠ i₀ := (Finset.mem_erase.mp hx).1
-        simp [hxi, hxc]
-      · intro hc_not
-        exact absurd (Finset.mem_erase.mpr ⟨hc, Finset.mem_univ _⟩) hc_not
-    rw [hsub]
-    ring
-
-private lemma pivotB_apply_row_j₀ (A : Matrix (Fin n) (Fin n) (ZMod 5)) (i₀ j₀ c : Fin n) :
-    pivotB A i₀ j₀ j₀ c =
-      if c = i₀ then (A j₀ i₀)⁻¹ else -(A j₀ i₀)⁻¹ * A j₀ c := by
-  simp only [pivotB, Matrix.mul_apply, pivotPsi, pivotPhiInv, ↓reduceIte]
-  rw [Finset.sum_eq_single i₀]
-  · simp
-  · intro x _ hxi; simp [hxi]
-  · intro h; exact absurd (Finset.mem_univ i₀) h
-
-private lemma supp_pivot_u (A : Matrix (Fin n) (Fin n) (ZMod 5)) (i₀ j₀ : Fin n)
-    (v : Fin n → ZMod 5) (hi : v i₀ = 0) (hj : A.mulVec v j₀ ≠ 0) :
-    (supp ((pivotPhi A i₀ j₀).mulVec v)).card = (supp v).card + 1 := by
-  have heq : supp ((pivotPhi A i₀ j₀).mulVec v) = insert i₀ (supp v) := by
-    ext k
-    simp only [mem_supp, Finset.mem_insert, pivotPhi_mulVec]
-    by_cases hk : k = i₀
-    · subst hk; simp [hj]
-    · simp [hk]
-  have hnot : i₀ ∉ supp v := by simp [mem_supp, hi]
-  rw [heq, Finset.card_insert_of_notMem hnot]
-
-private lemma supp_pivot_Bu (A : Matrix (Fin n) (Fin n) (ZMod 5)) (i₀ j₀ : Fin n)
-    (ha : A j₀ i₀ ≠ 0) (v : Fin n → ZMod 5) (hi : v i₀ = 0) (hj : A.mulVec v j₀ ≠ 0) :
-    (supp ((pivotB A i₀ j₀).mulVec ((pivotPhi A i₀ j₀).mulVec v))).card =
-      (supp (A.mulVec v)).card - 1 := by
-  rw [pivotB_mulVec_u A i₀ j₀ ha v]
-  have heq : supp ((pivotPsi A i₀ j₀).mulVec v) = (supp (A.mulVec v)).erase j₀ := by
-    ext k
-    simp only [mem_supp, Finset.mem_erase, pivotPsi_mulVec]
-    by_cases hk : k = j₀
-    · subst hk; simp [hi]
-    · simp [hk]
-  have hmem : j₀ ∈ supp (A.mulVec v) := mem_supp.mpr hj
-  rw [heq, Finset.card_erase_of_mem hmem]
-
-private lemma supp_pivot_same (A : Matrix (Fin n) (Fin n) (ZMod 5)) (i₀ j₀ : Fin n)
-    (ha : A j₀ i₀ ≠ 0) (v : Fin n → ZMod 5) (hi : v i₀ ≠ 0) (hj : A.mulVec v j₀ ≠ 0) :
-    supp ((pivotPhi A i₀ j₀).mulVec v) = supp v ∧
-    supp ((pivotB A i₀ j₀).mulVec ((pivotPhi A i₀ j₀).mulVec v)) = supp (A.mulVec v) := by
-  rw [pivotB_mulVec_u A i₀ j₀ ha v]
+private theorem projection_bijective {n : ℕ} (A : Matrix (Fin n) (Fin n) F)
+    (K : Finset (Fin n ⊕ Fin n)) (h : (mask A K).det ≠ 0) :
+    Function.Bijective (projection A K) ∧ Function.Bijective (projection A Kᶜ) := by
+  classical
+  let M := mask A K
+  have unit : IsUnit M.det := isUnit_iff_ne_zero.mpr h
+  have inj : Function.Injective M.mulVec := by
+    intro x y eqn
+    have hh := congrArg M⁻¹.mulVec eqn
+    rwa [mulVec_mulVec, mulVec_mulVec, M.nonsing_inv_mul unit, one_mulVec, one_mulVec] at hh
+  have onto : Function.Surjective M.mulVec := fun y =>
+    ⟨M⁻¹.mulVec y, by rw [mulVec_mulVec, M.mul_nonsing_inv unit, one_mulVec]⟩
+  have rightEq (x : Fin n → F) (i : Fin n ⊕ Fin n) :
+      M.mulVec (Sum.elim 0 x) i = if i ∈ K then values A x i else 0 := by
+    rw [mask_val]
+    simp [values]
+  have leftEq (x : Fin n → F) (i : Fin n ⊕ Fin n) :
+      M.mulVec (Sum.elim x 0) i = if i ∈ K then 0 else values A x i := by
+    rw [mask_val]
+    simp [values]
   constructor
-  · ext k
-    simp only [mem_supp, pivotPhi_mulVec]
-    by_cases hk : k = i₀
-    · subst hk; simp [hi, hj]
-    · simp [hk]
-  · ext k
-    simp only [mem_supp, pivotPsi_mulVec]
-    by_cases hk : k = j₀
-    · subst hk; simp [hi, hj]
-    · simp [hk]
+  · constructor
+    · intro x y eqn
+      have e : M.mulVec (Sum.elim 0 x) = M.mulVec (Sum.elim 0 y) := by
+        funext i
+        rw [rightEq, rightEq]
+        split_ifs with hi
+        · exact congrFun eqn ⟨i, hi⟩
+        · rfl
+      exact funext fun i => congrFun (inj e) (.inr i)
+    · intro y
+      obtain ⟨w, hw⟩ := onto (fun i => if hi : i ∈ K then y ⟨i, hi⟩ else 0)
+      refine ⟨w ∘ Sum.inr, funext fun i => ?_⟩
+      have eqn := congrFun hw i.val
+      simpa [M, mask_val, i.property, projection] using eqn
+  · constructor
+    · intro x y eqn
+      have e : M.mulVec (Sum.elim x 0) = M.mulVec (Sum.elim y 0) := by
+        funext i
+        rw [leftEq, leftEq]
+        split_ifs with hi
+        · rfl
+        · exact congrFun eqn ⟨i, mem_compl.mpr hi⟩
+      exact funext fun i => congrFun (inj e) (.inl i)
+    · intro y
+      obtain ⟨w, hw⟩ := onto (fun i => if hi : i ∈ Kᶜ then y ⟨i, hi⟩ else 0)
+      refine ⟨w ∘ Sum.inl, funext fun i => ?_⟩
+      have eqn := congrFun hw i.val
+      simpa [M, mask_val, i.property, mem_compl.mp i.property, projection] using eqn
 
-/-! ### Case (2, 5) → (3, 4) -/
+private theorem marked {n : ℕ} (A : Matrix (Fin n) (Fin n) F) (v : Fin n → F)
+    (i : Fin n ⊕ Fin n) :
+    i ∈ (nzSet v).disjSum (nzSet (A.mulVec v)) ↔ values A v i ≠ 0 := by
+  cases i <;> simp [values, nzSet]
 
-private lemma exists_outside_pivot_of_sum_ne_one (A : Matrix (Fin n) (Fin n) (ZMod 5))
-    (hA : IsUnit A.det) (S : Finset (Fin n)) (j : Fin n)
-    (hne : ∑ i ∈ S, A j i * A⁻¹ i j ≠ 1) :
-    ∃ i : Fin n, i ∉ S ∧ A j i ≠ 0 ∧ A⁻¹ i j ≠ 0 := by
-  have h1 : ∑ i : Fin n, A j i * A⁻¹ i j = 1 := by
-    have h := congrFun (congrFun (Matrix.mul_nonsing_inv A hA) j) j
-    simpa [Matrix.mul_apply, Matrix.one_apply] using h
-  have hsplit := Finset.sum_add_sum_compl S (fun i => A j i * A⁻¹ i j)
-  rw [h1] at hsplit
-  have hcompl : ∑ i ∈ Sᶜ, A j i * A⁻¹ i j ≠ 0 := by
-    intro h0
-    rw [h0, add_zero] at hsplit
-    exact hne hsplit
-  obtain ⟨i, hi, hiz⟩ := Finset.exists_ne_zero_of_sum_ne_zero hcompl
-  exact ⟨i, Finset.mem_compl.mp hi, left_ne_zero_of_mul hiz, right_ne_zero_of_mul hiz⟩
+private theorem nzSet_reindex {n : ℕ} (A : Matrix (Fin n) (Fin n) F) (v : Fin n → F)
+    (K : Finset (Fin n ⊕ Fin n)) (e : Fin n ≃ K) :
+    (nzSet (fun i => values A v (e i).val)).card =
+      (K ∩ (nzSet v).disjSum (nzSet (A.mulVec v))).card := by
+  classical
+  let red := (nzSet v).disjSum (nzSet (A.mulVec v))
+  let eqv : {i : Fin n // values A v (e i).val ≠ 0} ≃ (K ∩ red : Finset (Fin n ⊕ Fin n)) :=
+    { toFun := fun i => ⟨(e i.val).val, mem_inter.mpr ⟨(e i.val).property, (marked A v _).mpr i.property⟩⟩
+      invFun := fun j => ⟨e.symm ⟨j.val, (mem_inter.mp j.property).1⟩, by
+        simpa using (marked A v _).mp (mem_inter.mp j.property).2⟩
+      left_inv := fun i => Subtype.ext (e.symm_apply_apply _)
+      right_inv := fun j => Subtype.ext (by simp) }
+  calc
+    (nzSet (fun i => values A v (e i).val)).card
+      = Fintype.card {i : Fin n // values A v (e i).val ≠ 0} := by
+        simp [nzSet, Fintype.card_subtype]
+    _ = Fintype.card (K ∩ red : Finset (Fin n ⊕ Fin n)) := Fintype.card_congr eqv
+    _ = (K ∩ red).card := Fintype.card_coe _
 
-private lemma two_five_minor_identity {p0 q0 r0 t0 p1 q1 r1 t1 : ZMod 5}
-    (h0 : p0 * r0 + q0 * t0 = 1) (h1 : p1 * r1 + q1 * t1 = 1)
-    (hp0 : p0 ≠ 0) (hr0 : r0 ≠ 0) :
-    let x0 := p0 * r0
-    let x1 := p1 * r1
-    let B1s1 := p0⁻¹ * p1
-    let Bi1s1 := -r0⁻¹ * r1
-    let B1s2 := q1 - p0⁻¹ * p1 * q0
-    let Bi1s2 := t1 - r0⁻¹ * t0 * r1
-    x0 * (1 - (B1s1 * Bi1s1 + B1s2 * Bi1s2)) =
-      x0 + x1 - (p0 * q1 - p1 * q0) * (r0 * t1 - r1 * t0) := by
-  dsimp only
-  have hy0 : q0 * t0 = 1 - p0 * r0 := by linear_combination h0
-  have hy1 : q1 * t1 = 1 - p1 * r1 := by linear_combination h1
-  have hinv : p0 * p0⁻¹ = 1 := z5_mul_inv hp0
-  have hinv' : r0 * r0⁻¹ = 1 := z5_mul_inv hr0
-  calc (p0 * r0) * (1 - ((p0⁻¹ * p1) * (-r0⁻¹ * r1) +
-        (q1 - p0⁻¹ * p1 * q0) * (t1 - r0⁻¹ * t0 * r1)))
-      = p0 * r0 + (p0 * p0⁻¹) * (r0 * r0⁻¹) * (p1 * r1)
-        - (p0 * r0) * (q1 * t1)
-        + (r0 * r0⁻¹) * (p0 * q1 * t0 * r1)
-        + (p0 * p0⁻¹) * (r0 * p1 * q0 * t1)
-        - (p0 * p0⁻¹) * (r0 * r0⁻¹) * (p1 * r1) * (q0 * t0) := by ring
-    _ = p0 * r0 + p1 * r1 - (p0 * r0) * (1 - p1 * r1)
-        + p0 * q1 * t0 * r1 + r0 * p1 * q0 * t1
-        - (p1 * r1) * (1 - p0 * r0) := by rw [hinv, hinv', hy0, hy1]; ring
-    _ = p0 * r0 + p1 * r1 - (p0 * q1 - p1 * q0) * (r0 * t1 - r1 * t0) := by
-        linear_combination p0 * r0 * hy1 + p1 * r1 * hy0
+private theorem split_card {I : Type*} [Fintype I] [DecidableEq I] (K R : Finset I) :
+    (K ∩ R).card + (Kᶜ ∩ R).card = R.card := by
+  have sub : Kᶜ ∩ R = R \ K := by
+    ext
+    simp
+    tauto
+  rw [sub, inter_comm, card_inter_add_card_sdiff]
 
-private lemma case_two_five (A : Matrix (Fin n) (Fin n) (ZMod 5)) (hA : IsUnit A.det)
-    (v : Fin n → ZMod 5) (hS : (supp v).card = 2) (hT : (supp (A.mulVec v)).card = 5) :
-    ∃ B : Matrix (Fin n) (Fin n) (ZMod 5), IsUnit B.det ∧ ∃ u : Fin n → ZMod 5,
-      (supp u).card = 3 ∧ (supp (B.mulVec u)).card = 4 ∧ (HasNZ B → HasNZ A) := by
-  set S := supp v
-  set T := supp (A.mulVec v)
-  by_cases hdir : ∃ i : Fin n, i ∉ S ∧ ∃ j ∈ T, A j i ≠ 0 ∧ A⁻¹ i j ≠ 0
-  · obtain ⟨i, hi, j, hj, ha, hα⟩ := hdir
-    have hvi : v i = 0 := by by_contra h; exact hi (mem_supp.mpr h)
-    have hAvj : A.mulVec v j ≠ 0 := mem_supp.mp hj
-    refine ⟨pivotB A i j, pivotB_isUnit_det A hA i j ha hα, (pivotPhi A i j).mulVec v, ?_, ?_,
-      pivotB_lift A i j ha⟩
-    · rw [supp_pivot_u A i j v hvi hAvj]; dsimp only [S] at hS; omega
-    · rw [supp_pivot_Bu A i j ha v hvi hAvj]; dsimp only [T] at hT; omega
-  push Not at hdir
-  obtain ⟨s₁, s₂, hs_ne, hS_eq⟩ := Finset.card_eq_two.mp hS
-  have hs₁ : s₁ ∈ S := hS_eq ▸ Finset.mem_insert_self s₁ {s₂}
-  have hs₂ : s₂ ∈ S := hS_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self s₂)
-  have hsum1 : ∀ j ∈ T, A j s₁ * A⁻¹ s₁ j + A j s₂ * A⁻¹ s₂ j = 1 := by
-    intro j hj
-    have hall : ∑ i : Fin n, A j i * A⁻¹ i j = 1 := by
-      have h := congrFun (congrFun (Matrix.mul_nonsing_inv A hA) j) j
-      simpa [Matrix.mul_apply, Matrix.one_apply] using h
-    have hsplit := Finset.sum_add_sum_compl S (fun i => A j i * A⁻¹ i j)
-    have hzero : ∑ i ∈ Sᶜ, A j i * A⁻¹ i j = 0 := by
-      apply Finset.sum_eq_zero
-      intro i hi
-      by_cases ha : A j i = 0
-      · simp [ha]
-      · simp [hdir i (Finset.mem_compl.mp hi) j hj ha]
-    rw [hzero, add_zero, hall] at hsplit
-    rw [hS_eq, Finset.sum_pair hs_ne] at hsplit
-    exact hsplit
-  let x : Fin n → ZMod 5 := fun j => A j s₁ * A⁻¹ s₁ j
-  let y : Fin n → ZMod 5 := fun j => A j s₂ * A⁻¹ s₂ j
-  let Δ : Fin n → Fin n → ZMod 5 := fun j₀ j =>
-    (A j₀ s₁ * A j s₂ - A j s₁ * A j₀ s₂) * (A⁻¹ s₁ j₀ * A⁻¹ s₂ j - A⁻¹ s₁ j * A⁻¹ s₂ j₀)
-  -- Helper: if pivoting on (s, j₀) unlocks a pivot in Sᶜ × T, we are done
-  have htry : ∀ (s : Fin n) (hs : s ∈ S) (j₀ : Fin n) (hj₀ : j₀ ∈ T),
-      A j₀ s ≠ 0 → A⁻¹ s j₀ ≠ 0 →
-      (∃ j ∈ T, ∑ i ∈ S, pivotB A s j₀ j i * (pivotB A s j₀)⁻¹ i j ≠ 1) →
-      ∃ B : Matrix (Fin n) (Fin n) (ZMod 5), IsUnit B.det ∧ ∃ u : Fin n → ZMod 5,
-        (supp u).card = 3 ∧ (supp (B.mulVec u)).card = 4 ∧ (HasNZ B → HasNZ A) := by
-    intro s hs j₀ hj₀ ha hα ⟨j, hj, hne⟩
-    set B₀ := pivotB A s j₀
-    set u₀ := (pivotPhi A s j₀).mulVec v
-    have hB₀ : IsUnit B₀.det := pivotB_isUnit_det A hA s j₀ ha hα
-    have hsame := supp_pivot_same A s j₀ ha v (mem_supp.mp hs) (mem_supp.mp hj₀)
-    obtain ⟨i, hiS, hBji, hBij⟩ := exists_outside_pivot_of_sum_ne_one B₀ hB₀ S j hne
-    have hui : u₀ i = 0 := by
-      by_contra h
-      have hm : i ∈ supp u₀ := mem_supp.mpr h
-      rw [hsame.1] at hm
-      exact hiS hm
-    have hBuj : B₀.mulVec u₀ j ≠ 0 := by
-      have hm : j ∈ supp (B₀.mulVec u₀) := by rw [hsame.2]; exact hj
-      exact mem_supp.mp hm
-    refine ⟨pivotB B₀ i j, pivotB_isUnit_det B₀ hB₀ i j hBji hBij,
-      (pivotPhi B₀ i j).mulVec u₀, ?_, ?_, fun h => pivotB_lift A s j₀ ha (pivotB_lift B₀ i j hBji h)⟩
-    · rw [supp_pivot_u B₀ i j u₀ hui hBuj, hsame.1]; dsimp only [S] at hS; omega
-    · rw [supp_pivot_Bu B₀ i j hBji u₀ hui hBuj, hsame.2]; dsimp only [T] at hT; omega
-  by_cases hwin1 : ∃ j₀ ∈ T, A j₀ s₁ ≠ 0 ∧ A⁻¹ s₁ j₀ ≠ 0 ∧
-      ∃ j ∈ T, ∑ i ∈ S, pivotB A s₁ j₀ j i * (pivotB A s₁ j₀)⁻¹ i j ≠ 1
-  · obtain ⟨j₀, hj₀, ha, hα, hex⟩ := hwin1
-    exact htry s₁ hs₁ j₀ hj₀ ha hα hex
-  by_cases hwin2 : ∃ j₀ ∈ T, A j₀ s₂ ≠ 0 ∧ A⁻¹ s₂ j₀ ≠ 0 ∧
-      ∃ j ∈ T, ∑ i ∈ S, pivotB A s₂ j₀ j i * (pivotB A s₂ j₀)⁻¹ i j ≠ 1
-  · obtain ⟨j₀, hj₀, ha, hα, hex⟩ := hwin2
-    exact htry s₂ hs₂ j₀ hj₀ ha hα hex
-  exfalso
-  push Not at hwin1 hwin2
-  have hΔ1 : ∀ j₀ ∈ T, ∀ j ∈ T, j ≠ j₀ → x j₀ ≠ 0 → Δ j₀ j = x j₀ + x j := by
-    intro j₀ hj₀ j hj hjne hx0
-    have ha : A j₀ s₁ ≠ 0 := left_ne_zero_of_mul hx0
-    have hα : A⁻¹ s₁ j₀ ≠ 0 := right_ne_zero_of_mul hx0
-    have heq1 := hwin1 j₀ hj₀ ha hα j hj
-    rw [hS_eq, Finset.sum_pair hs_ne, pivotB_inv_eq A hA s₁ j₀ ha hα] at heq1
-    rw [pivotB_apply_ne_row A s₁ j₀ j s₁ hjne, pivotB_apply_ne_row A s₁ j₀ j s₂ hjne,
-      pivotB_apply_row_j₀ A⁻¹ j₀ s₁ j, pivotB_apply_ne_row A⁻¹ j₀ s₁ s₂ j hs_ne.symm] at heq1
-    simp only [↓reduceIte, hs_ne.symm, hjne] at heq1
-    have hid := two_five_minor_identity (hsum1 j₀ hj₀) (hsum1 j hj) ha hα
-    dsimp only at hid
-    have hzero : x j₀ * (1 - (A j₀ s₁)⁻¹ * A j s₁ * (-(A⁻¹ s₁ j₀)⁻¹ * A⁻¹ s₁ j) -
-        (A j s₂ - (A j₀ s₁)⁻¹ * A j s₁ * A j₀ s₂) *
-          (A⁻¹ s₂ j - (A⁻¹ s₁ j₀)⁻¹ * A⁻¹ s₂ j₀ * A⁻¹ s₁ j)) = 0 := by
-      have : (A j₀ s₁)⁻¹ * A j s₁ * (-(A⁻¹ s₁ j₀)⁻¹ * A⁻¹ s₁ j) +
-          (A j s₂ - (A j₀ s₁)⁻¹ * A j s₁ * A j₀ s₂) *
-            (A⁻¹ s₂ j - (A⁻¹ s₁ j₀)⁻¹ * A⁻¹ s₂ j₀ * A⁻¹ s₁ j) = 1 := by
-        convert heq1 using 1
-      linear_combination -x j₀ * this
-    have : x j₀ + x j - Δ j₀ j = 0 := by
-      dsimp only [x, Δ]
-      rw [← hid]
-      linear_combination hzero
-    linear_combination -this
-  have hΔ2 : ∀ j₀ ∈ T, ∀ j ∈ T, j ≠ j₀ → y j₀ ≠ 0 → Δ j₀ j = y j₀ + y j := by
-    intro j₀ hj₀ j hj hjne hy0
-    have ha : A j₀ s₂ ≠ 0 := left_ne_zero_of_mul hy0
-    have hα : A⁻¹ s₂ j₀ ≠ 0 := right_ne_zero_of_mul hy0
-    have heq1 := hwin2 j₀ hj₀ ha hα j hj
-    rw [hS_eq, Finset.sum_pair hs_ne, pivotB_inv_eq A hA s₂ j₀ ha hα] at heq1
-    rw [pivotB_apply_ne_row A s₂ j₀ j s₁ hjne, pivotB_apply_ne_row A s₂ j₀ j s₂ hjne,
-      pivotB_apply_ne_row A⁻¹ j₀ s₂ s₁ j hs_ne, pivotB_apply_row_j₀ A⁻¹ j₀ s₂ j] at heq1
-    simp only [↓reduceIte, hs_ne, hjne] at heq1
-    have h0' : A j₀ s₂ * A⁻¹ s₂ j₀ + A j₀ s₁ * A⁻¹ s₁ j₀ = 1 := by
-      linear_combination hsum1 j₀ hj₀
-    have h1' : A j s₂ * A⁻¹ s₂ j + A j s₁ * A⁻¹ s₁ j = 1 := by
-      linear_combination hsum1 j hj
-    have hid := two_five_minor_identity h0' h1' ha hα
-    dsimp only at hid
-    have hzero : y j₀ * (1 - ((A j₀ s₂)⁻¹ * A j s₂ * (-(A⁻¹ s₂ j₀)⁻¹ * A⁻¹ s₂ j) +
-        (A j s₁ - (A j₀ s₂)⁻¹ * A j s₂ * A j₀ s₁) *
-          (A⁻¹ s₁ j - (A⁻¹ s₂ j₀)⁻¹ * A⁻¹ s₁ j₀ * A⁻¹ s₂ j))) = 0 := by
-      have : (A j₀ s₂)⁻¹ * A j s₂ * (-(A⁻¹ s₂ j₀)⁻¹ * A⁻¹ s₂ j) +
-          (A j s₁ - (A j₀ s₂)⁻¹ * A j s₂ * A j₀ s₁) *
-            (A⁻¹ s₁ j - (A⁻¹ s₂ j₀)⁻¹ * A⁻¹ s₁ j₀ * A⁻¹ s₂ j) = 1 := by
-        linear_combination heq1
-      linear_combination -y j₀ * this
-    have hΔ_eq : (A j₀ s₂ * A j s₁ - A j s₂ * A j₀ s₁) *
-        (A⁻¹ s₂ j₀ * A⁻¹ s₁ j - A⁻¹ s₂ j * A⁻¹ s₁ j₀) = Δ j₀ j := by
-      dsimp only [Δ]; ring
-    rw [hΔ_eq] at hid
-    have : y j₀ + y j - Δ j₀ j = 0 := by
-      dsimp only [y]
-      rw [← hid]
-      exact hzero
-    linear_combination -this
-  -- Case split: either some j₀ ∈ T has x j₀ ∉ {0, 1}, or all j ∈ T have x j ∈ {0, 1}
-  by_cases hmid : ∃ j₀ ∈ T, x j₀ ≠ 0 ∧ x j₀ ≠ 1
-  · obtain ⟨j₀, hj₀, hx0, hx1⟩ := hmid
-    have hy0 : y j₀ ≠ 0 := by
-      intro hyz
-      have hxy := hsum1 j₀ hj₀
-      change x j₀ + y j₀ = 1 at hxy
-      rw [hyz, add_zero] at hxy
-      exact hx1 hxy
-    have hall_other : ∀ j ∈ T, j ≠ j₀ → x j = 1 - x j₀ := by
-      intro j hj hjne
-      have h1 := hΔ1 j₀ hj₀ j hj hjne hx0
-      have h2 := hΔ2 j₀ hj₀ j hj hjne hy0
-      have hxy0 : x j₀ + y j₀ = 1 := hsum1 j₀ hj₀
-      have hxyj : x j + y j = 1 := hsum1 j hj
-      have h2x : (2 : ZMod 5) * (x j₀ + x j) = 2 := by
-        linear_combination h1.symm + h2 + hxy0 + hxyj
-      have hinv2 : (3 : ZMod 5) * 2 = 1 := by decide
-      have hsum : x j₀ + x j = 1 := by
-        have := congrArg ((3 : ZMod 5) * ·) h2x
-        linear_combination this - (x j₀ + x j - 1) * hinv2
-      linear_combination hsum
-    have hT_er : 2 ≤ (T.erase j₀).card := by
-      rw [Finset.card_erase_of_mem hj₀, hT]; omega
-    obtain ⟨j₁, hj₁_er, j₂, hj₂_er, hj12⟩ := Finset.one_lt_card.mp (by omega : 1 < (T.erase j₀).card)
-    have hj₁ : j₁ ∈ T := Finset.mem_of_mem_erase hj₁_er
-    have hj₂ : j₂ ∈ T := Finset.mem_of_mem_erase hj₂_er
-    have hj₁0 : j₁ ≠ j₀ := (Finset.mem_erase.mp hj₁_er).1
-    have hj₂0 : j₂ ≠ j₀ := (Finset.mem_erase.mp hj₂_er).1
-    have hx_j1 : x j₁ = 1 - x j₀ := hall_other j₁ hj₁ hj₁0
-    have hx_j2 : x j₂ = 1 - x j₀ := hall_other j₂ hj₂ hj₂0
-    have hx_j1_0 : x j₁ ≠ 0 := by rw [hx_j1]; intro h; exact hx1 (by linear_combination -h)
-    have hy_j1_0 : y j₁ ≠ 0 := by
-      intro h
-      have hxy := hsum1 j₁ hj₁
-      change x j₁ + y j₁ = 1 at hxy
-      rw [h, add_zero, hx_j1] at hxy
-      exact hx0 (by linear_combination -hxy)
-    have h12_1 := hΔ1 j₁ hj₁ j₂ hj₂ hj12.symm hx_j1_0
-    have h12_2 := hΔ2 j₁ hj₁ j₂ hj₂ hj12.symm hy_j1_0
-    have hxy1 : x j₁ + y j₁ = 1 := hsum1 j₁ hj₁
-    have hxy2 : x j₂ + y j₂ = 1 := hsum1 j₂ hj₂
-    have h2x12 : (2 : ZMod 5) * (x j₁ + x j₂) = 2 := by
-      linear_combination h12_1.symm + h12_2 + hxy1 + hxy2
-    have hinv2 : (3 : ZMod 5) * 2 = 1 := by decide
-    have hx12 : x j₁ + x j₂ = 1 := by
-      have := congrArg ((3 : ZMod 5) * ·) h2x12
-      linear_combination this - (x j₁ + x j₂ - 1) * hinv2
-    have hx0_eq : x j₀ = 3 := by
-      have h4 : (2 : ZMod 5) * x j₀ = 1 := by linear_combination -hx12 + hx_j1 + hx_j2
-      have := congrArg ((3 : ZMod 5) * ·) h4
-      linear_combination this - x j₀ * hinv2
-    have hall_3 : ∀ j ∈ T, x j = 3 ∧ y j = 3 := by
-      have h5 : (5 : ZMod 5) = 0 := by decide
-      intro j hj
-      by_cases hj0 : j = j₀
-      · subst hj0
-        have hxy := hsum1 j hj; change x j + y j = 1 at hxy
-        exact ⟨hx0_eq, by linear_combination hxy - hx0_eq - h5⟩
-      · have hxj : x j = 3 := by
-          have := hall_other j hj hj0
-          rw [hx0_eq] at this; exact this.trans (by decide)
-        have hxy := hsum1 j hj; change x j + y j = 1 at hxy
-        exact ⟨hxj, by linear_combination hxy - hxj - h5⟩
-    -- Pigeonhole: 5 elements of T map to 4 nonzero slopes A j s₂ * (A j s₁)⁻¹ ∈ (ZMod 5)ˣ
-    let slope : {j // j ∈ T} → {z : ZMod 5 // z ≠ 0} := fun j =>
-      ⟨A j.1 s₂ * (A j.1 s₁)⁻¹, z5_mul_ne_zero
-        (left_ne_zero_of_mul (show A j.1 s₂ * A⁻¹ s₂ j.1 ≠ 0 by
-          rw [show A j.1 s₂ * A⁻¹ s₂ j.1 = y j.1 from rfl, (hall_3 j.1 j.2).2]; decide))
-        (z5_inv_ne_zero (left_ne_zero_of_mul (show A j.1 s₁ * A⁻¹ s₁ j.1 ≠ 0 by
-          rw [show A j.1 s₁ * A⁻¹ s₁ j.1 = x j.1 from rfl, (hall_3 j.1 j.2).1]; decide)))⟩
-    have hcard_lt : Fintype.card {z : ZMod 5 // z ≠ 0} < Fintype.card {j // j ∈ T} := by
-      rw [Fintype.card_coe, hT]
-      have h4 : Fintype.card {z : ZMod 5 // z ≠ 0} = 4 := by decide
-      omega
-    obtain ⟨a, b, hab, hslope⟩ := Fintype.exists_ne_map_eq_of_card_lt slope hcard_lt
-    have hab_val : a.1 ≠ b.1 := fun h => hab (Subtype.ext h)
-    have hpa : A a.1 s₁ ≠ 0 := left_ne_zero_of_mul (by
-      rw [show A a.1 s₁ * A⁻¹ s₁ a.1 = x a.1 from rfl, (hall_3 a.1 a.2).1]; decide)
-    have hpb : A b.1 s₁ ≠ 0 := left_ne_zero_of_mul (by
-      rw [show A b.1 s₁ * A⁻¹ s₁ b.1 = x b.1 from rfl, (hall_3 b.1 b.2).1]; decide)
-    have hseq : A a.1 s₂ * (A a.1 s₁)⁻¹ = A b.1 s₂ * (A b.1 s₁)⁻¹ := congrArg Subtype.val hslope
-    have hdet0 : A a.1 s₁ * A b.1 s₂ - A b.1 s₁ * A a.1 s₂ = 0 := by
-      have h1 := congrArg (fun z => A a.1 s₁ * A b.1 s₁ * z) hseq
-      have hia : A a.1 s₁ * (A a.1 s₁)⁻¹ = 1 := z5_mul_inv hpa
-      have hib : A b.1 s₁ * (A b.1 s₁)⁻¹ = 1 := z5_mul_inv hpb
-      have hL : A a.1 s₁ * A b.1 s₁ * (A a.1 s₂ * (A a.1 s₁)⁻¹) = A b.1 s₁ * A a.1 s₂ := by
-        calc A a.1 s₁ * A b.1 s₁ * (A a.1 s₂ * (A a.1 s₁)⁻¹)
-            = (A a.1 s₁ * (A a.1 s₁)⁻¹) * (A b.1 s₁ * A a.1 s₂) := by ring
-          _ = A b.1 s₁ * A a.1 s₂ := by rw [hia, one_mul]
-      have hR : A a.1 s₁ * A b.1 s₁ * (A b.1 s₂ * (A b.1 s₁)⁻¹) = A a.1 s₁ * A b.1 s₂ := by
-        calc A a.1 s₁ * A b.1 s₁ * (A b.1 s₂ * (A b.1 s₁)⁻¹)
-            = (A b.1 s₁ * (A b.1 s₁)⁻¹) * (A a.1 s₁ * A b.1 s₂) := by ring
-          _ = A a.1 s₁ * A b.1 s₂ := by rw [hib, one_mul]
-      rw [hL, hR] at h1
-      linear_combination -h1
-    have hΔ0 : Δ a.1 b.1 = 0 := by dsimp only [Δ]; rw [hdet0, zero_mul]
-    have hΔ1' := hΔ1 a.1 a.2 b.1 b.2 hab_val.symm (by rw [(hall_3 a.1 a.2).1]; decide)
-    rw [hΔ0, (hall_3 a.1 a.2).1, (hall_3 b.1 b.2).1] at hΔ1'
-    exact absurd hΔ1' (by decide)
-  · -- Case B: every j ∈ T has x j = 0 ∨ x j = 1
-    push Not at hmid
-    set T1 := T.filter (fun j => x j = 1)
-    set T0 := T.filter (fun j => x j = 0)
-    have hT_sub : T ⊆ T1 ∪ T0 := by
-      intro j hj
-      by_cases hx0 : x j = 0
-      · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hj, hx0⟩)
-      · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hj, hmid j hj hx0⟩)
-    have hcard_sum : 5 ≤ T1.card + T0.card := by
-      have h1 := Finset.card_le_card hT_sub
-      have h2 := Finset.card_union_le T1 T0
-      omega
-    by_cases hT1 : 3 ≤ T1.card
-    · let tag : {j // j ∈ T1} → Bool := fun j => decide (A j.1 s₂ = 0)
-      have hlt : Fintype.card Bool < Fintype.card {j // j ∈ T1} := by
-        rw [Fintype.card_coe, Fintype.card_bool]; omega
-      obtain ⟨a, b, hab, htag⟩ := Fintype.exists_ne_map_eq_of_card_lt tag hlt
-      have hab_val : a.1 ≠ b.1 := fun h => hab (Subtype.ext h)
-      have haT : a.1 ∈ T := (Finset.mem_filter.mp a.2).1
-      have hbT : b.1 ∈ T := (Finset.mem_filter.mp b.2).1
-      have hxa : x a.1 = 1 := (Finset.mem_filter.mp a.2).2
-      have hxb : x b.1 = 1 := (Finset.mem_filter.mp b.2).2
-      have hya : y a.1 = 0 := by
-        have hxy := hsum1 a.1 haT; change x a.1 + y a.1 = 1 at hxy
-        linear_combination hxy - hxa
-      have hyb : y b.1 = 0 := by
-        have hxy := hsum1 b.1 hbT; change x b.1 + y b.1 = 1 at hxy
-        linear_combination hxy - hxb
-      have hΔ0 : Δ a.1 b.1 = 0 := by
-        dsimp only [tag] at htag
-        by_cases hqa : A a.1 s₂ = 0
-        · have hqb : A b.1 s₂ = 0 := by
-            have : decide (A b.1 s₂ = 0) = true := htag.symm.trans (decide_eq_true hqa)
-            exact of_decide_eq_true this
-          dsimp only [Δ]; rw [hqa, hqb]; ring
-        · have hqb : A b.1 s₂ ≠ 0 := by
-            intro h
-            have : decide (A a.1 s₂ = 0) = true := htag.trans (decide_eq_true h)
-            exact hqa (of_decide_eq_true this)
-          have hta : A⁻¹ s₂ a.1 = 0 := (z5_mul_eq_zero hya).resolve_left hqa
-          have htb : A⁻¹ s₂ b.1 = 0 := (z5_mul_eq_zero hyb).resolve_left hqb
-          dsimp only [Δ]; rw [hta, htb]; ring
-      have hΔ2' := hΔ1 a.1 haT b.1 hbT hab_val.symm (by rw [hxa]; decide)
-      rw [hΔ0, hxa, hxb] at hΔ2'
-      exact absurd hΔ2' (by decide)
-    · have hT0 : 3 ≤ T0.card := by omega
-      let tag : {j // j ∈ T0} → Bool := fun j => decide (A j.1 s₁ = 0)
-      have hlt : Fintype.card Bool < Fintype.card {j // j ∈ T0} := by
-        rw [Fintype.card_coe, Fintype.card_bool]; omega
-      obtain ⟨a, b, hab, htag⟩ := Fintype.exists_ne_map_eq_of_card_lt tag hlt
-      have hab_val : a.1 ≠ b.1 := fun h => hab (Subtype.ext h)
-      have haT : a.1 ∈ T := (Finset.mem_filter.mp a.2).1
-      have hbT : b.1 ∈ T := (Finset.mem_filter.mp b.2).1
-      have hxa : x a.1 = 0 := (Finset.mem_filter.mp a.2).2
-      have hxb : x b.1 = 0 := (Finset.mem_filter.mp b.2).2
-      have hya : y a.1 = 1 := by
-        have hxy := hsum1 a.1 haT; change x a.1 + y a.1 = 1 at hxy
-        linear_combination hxy - hxa
-      have hyb : y b.1 = 1 := by
-        have hxy := hsum1 b.1 hbT; change x b.1 + y b.1 = 1 at hxy
-        linear_combination hxy - hxb
-      have hΔ0 : Δ a.1 b.1 = 0 := by
-        dsimp only [tag] at htag
-        by_cases hpa : A a.1 s₁ = 0
-        · have hpb : A b.1 s₁ = 0 := by
-            have : decide (A b.1 s₁ = 0) = true := htag.symm.trans (decide_eq_true hpa)
-            exact of_decide_eq_true this
-          dsimp only [Δ]; rw [hpa, hpb]; ring
-        · have hpb : A b.1 s₁ ≠ 0 := by
-            intro h
-            have : decide (A a.1 s₁ = 0) = true := htag.trans (decide_eq_true h)
-            exact hpa (of_decide_eq_true this)
-          have hra : A⁻¹ s₁ a.1 = 0 := (z5_mul_eq_zero hxa).resolve_left hpa
-          have hrb : A⁻¹ s₁ b.1 = 0 := (z5_mul_eq_zero hxb).resolve_left hpb
-          dsimp only [Δ]; rw [hra, hrb]; ring
-      have hΔ2' := hΔ2 a.1 haT b.1 hbT hab_val.symm (by rw [hya]; decide)
-      rw [hΔ0, hya, hyb] at hΔ2'
-      exact absurd hΔ2' (by decide)
-
-/-! ### Case (1, 6) → (2, 5) -/
-
-private lemma case_one_six (A : Matrix (Fin n) (Fin n) (ZMod 5)) (hA : IsUnit A.det)
-    (v : Fin n → ZMod 5) (hS : (supp v).card = 1) (hT : (supp (A.mulVec v)).card = 6) :
-    ∃ B : Matrix (Fin n) (Fin n) (ZMod 5), IsUnit B.det ∧ ∃ u : Fin n → ZMod 5,
-      (supp u).card = 3 ∧ (supp (B.mulVec u)).card = 4 ∧ (HasNZ B → HasNZ A) := by
-  set S := supp v
-  set T := supp (A.mulVec v)
-  by_cases hdir : ∃ i : Fin n, i ∉ S ∧ ∃ j ∈ T, A j i ≠ 0 ∧ A⁻¹ i j ≠ 0
-  · obtain ⟨i, hi, j, hj, ha, hα⟩ := hdir
-    have hvi : v i = 0 := by by_contra h; exact hi (mem_supp.mpr h)
-    have hAvj : A.mulVec v j ≠ 0 := mem_supp.mp hj
-    obtain ⟨B, hB, u, hSu, hTu, hlift⟩ :=
-      case_two_five (pivotB A i j) (pivotB_isUnit_det A hA i j ha hα) ((pivotPhi A i j).mulVec v)
-        (by rw [supp_pivot_u A i j v hvi hAvj]; dsimp only [S] at hS; omega)
-        (by rw [supp_pivot_Bu A i j ha v hvi hAvj]; dsimp only [T] at hT; omega)
-    exact ⟨B, hB, u, hSu, hTu, fun h => pivotB_lift A i j ha (hlift h)⟩
-  push Not at hdir
-  obtain ⟨s, hS_eq⟩ := Finset.card_eq_one.mp hS
-  have hs : s ∈ S := hS_eq ▸ Finset.mem_singleton_self s
-  have hprod1 : ∀ j ∈ T, A j s * A⁻¹ s j = 1 := by
-    intro j hj
-    have hall : ∑ i : Fin n, A j i * A⁻¹ i j = 1 := by
-      have h := congrFun (congrFun (Matrix.mul_nonsing_inv A hA) j) j
-      simpa [Matrix.mul_apply, Matrix.one_apply] using h
-    have hsplit := Finset.sum_add_sum_compl S (fun i => A j i * A⁻¹ i j)
-    have hzero : ∑ i ∈ Sᶜ, A j i * A⁻¹ i j = 0 := by
-      apply Finset.sum_eq_zero
-      intro i hi
-      by_cases ha : A j i = 0
-      · simp [ha]
-      · simp [hdir i (Finset.mem_compl.mp hi) j hj ha]
-    rw [hzero, add_zero, hall, hS_eq, Finset.sum_singleton] at hsplit
-    exact hsplit
-  obtain ⟨j₀, hj₀, j₁, hj₁, hj01⟩ := Finset.one_lt_card.mp (by omega : 1 < T.card)
-  have h01 := hprod1 j₀ hj₀
-  have h11 := hprod1 j₁ hj₁
-  have ha : A j₀ s ≠ 0 := left_ne_zero_of_mul (by rw [h01]; decide)
-  have hα : A⁻¹ s j₀ ≠ 0 := right_ne_zero_of_mul (by rw [h01]; decide)
-  set B₀ := pivotB A s j₀
-  set u₀ := (pivotPhi A s j₀).mulVec v
-  have hB₀ : IsUnit B₀.det := pivotB_isUnit_det A hA s j₀ ha hα
-  have hsame := supp_pivot_same A s j₀ ha v (mem_supp.mp hs) (mem_supp.mp hj₀)
-  have hne1 : ∑ i ∈ S, B₀ j₁ i * B₀⁻¹ i j₁ ≠ 1 := by
-    rw [hS_eq, Finset.sum_singleton]
-    dsimp only [B₀]
-    rw [pivotB_inv_eq A hA s j₀ ha hα,
-      pivotB_apply_ne_row A s j₀ j₁ s hj01.symm, pivotB_apply_row_j₀ A⁻¹ j₀ s j₁]
-    simp only [↓reduceIte, hj01.symm]
-    have hval : (A j₀ s)⁻¹ * A j₁ s * (-(A⁻¹ s j₀)⁻¹ * A⁻¹ s j₁) = -1 := by
-      have h1 : (A j₀ s)⁻¹ * A j₁ s * (-(A⁻¹ s j₀)⁻¹ * A⁻¹ s j₁) =
-          -((A j₀ s * A⁻¹ s j₀)⁻¹ * (A j₁ s * A⁻¹ s j₁)) := by
-        rw [z5_mul_inv_rev]; ring
-      rw [h1, h01, h11, z5_inv_one, mul_one]
-    rw [hval]
-    decide
-  obtain ⟨i, hiS, hBji, hBij⟩ := exists_outside_pivot_of_sum_ne_one B₀ hB₀ S j₁ hne1
-  have hui : u₀ i = 0 := by
-    by_contra h
-    have hm : i ∈ supp u₀ := mem_supp.mpr h
-    rw [hsame.1] at hm
-    exact hiS hm
-  have hBuj : B₀.mulVec u₀ j₁ ≠ 0 := by
-    have hm : j₁ ∈ supp (B₀.mulVec u₀) := by rw [hsame.2]; exact hj₁
-    exact mem_supp.mp hm
-  obtain ⟨B, hB, u, hSu, hTu, hlift⟩ :=
-    case_two_five (pivotB B₀ i j₁) (pivotB_isUnit_det B₀ hB₀ i j₁ hBji hBij)
-      ((pivotPhi B₀ i j₁).mulVec u₀)
-      (by rw [supp_pivot_u B₀ i j₁ u₀ hui hBuj, hsame.1]; dsimp only [S] at hS; omega)
-      (by rw [supp_pivot_Bu B₀ i j₁ hBji u₀ hui hBuj, hsame.2]; dsimp only [T] at hT; omega)
-  exact ⟨B, hB, u, hSu, hTu, fun h => pivotB_lift A s j₀ ha (pivotB_lift B₀ i j₁ hBji (hlift h))⟩
-
-private lemma rebalance_le_three (A : Matrix (Fin n) (Fin n) (ZMod 5)) (hA : IsUnit A.det)
-    (v : Fin n → ZMod 5) (hsum : (supp v).card + (supp (A.mulVec v)).card = 7)
-    (hle : (supp v).card ≤ 3) :
-    ∃ B : Matrix (Fin n) (Fin n) (ZMod 5), IsUnit B.det ∧ ∃ u : Fin n → ZMod 5,
-      (supp u).card = 3 ∧ (supp (B.mulVec u)).card = 4 ∧ (HasNZ B → HasNZ A) := by
-  have hS_pos : 1 ≤ (supp v).card := by
-    by_contra h0
-    have hcard0 : (supp v).card = 0 := by omega
-    have hv0 : v = 0 := by
-      funext i
-      by_contra hvi
-      have : i ∈ supp v := mem_supp.mpr hvi
-      rw [Finset.card_eq_zero.mp hcard0] at this
-      exact Finset.notMem_empty i this
-    have hAv0 : (supp (A.mulVec v)).card = 0 := by
-      rw [hv0, Matrix.mulVec_zero]
-      simp [supp]
+private theorem rebalance_of_bijective {n : ℕ} (A : Matrix (Fin n) (Fin n) F) (v : Fin n → F)
+    (h7 : (nzSet v).card + (nzSet (A.mulVec v)).card = 7)
+    (K : Finset (Fin n ⊕ Fin n))
+    (bijK : Function.Bijective (projection A K))
+    (bijC : Function.Bijective (projection A Kᶜ))
+    (h3 : (K ∩ (nzSet v).disjSum (nzSet (A.mulVec v))).card = 3) :
+    ∃ B : Matrix (Fin n) (Fin n) F, IsUnit B.det ∧ ∃ u : Fin n → F,
+      (nzSet u).card = 3 ∧ (nzSet (B.mulVec u)).card = 4 ∧
+      ((∃ x y : Fin n → F, (∀ i, x i ≠ 0) ∧ (∀ i, y i ≠ 0) ∧ B.mulVec x = y) →
+       (∃ x y : Fin n → F, (∀ i, x i ≠ 0) ∧ (∀ i, y i ≠ 0) ∧ A.mulVec x = y)) := by
+  classical
+  let S := nzSet v
+  let T := nzSet (A.mulVec v)
+  let RX := LinearEquiv.ofBijective (projection A K) bijK
+  let RY := LinearEquiv.ofBijective (projection A Kᶜ) bijC
+  let e : Fin n ≃ K := Fintype.equivOfCardEq (by
+    simpa only [finrank_fintype_fun_eq_card] using RX.finrank_eq)
+  let f : Fin n ≃ (Kᶜ : Finset (Fin n ⊕ Fin n)) := Fintype.equivOfCardEq (by
+    simpa only [finrank_fintype_fun_eq_card] using RY.finrank_eq)
+  let X := RX.trans (LinearEquiv.funCongrLeft F F e)
+  let Y := RY.trans (LinearEquiv.funCongrLeft F F f)
+  let L := X.symm.trans Y
+  let B := L.toLinearMap.toMatrix'
+  have bval (x : Fin n → F) : B.mulVec x = L x := L.toLinearMap.toMatrix'_mulVec x
+  have bu : IsUnit B.det :=
+    (Matrix.isUnit_iff_isUnit_det B).mp
+      (Matrix.mulVec_injective_iff_isUnit.mp fun x y h =>
+        L.injective (by simpa only [bval] using h))
+  have link (x : Fin n → F) : B.mulVec (X x) = Y x := by
+    rw [bval]
+    simp [L]
+  have hu3 : (nzSet (X v)).card = 3 := (nzSet_reindex A v K e).trans h3
+  have hparts : (K ∩ S.disjSum T).card + (Kᶜ ∩ S.disjSum T).card = 7 := by
+    rw [split_card K (S.disjSum T), card_disjSum]
+    exact h7
+  have hBu4 : (nzSet (B.mulVec (X v))).card = 4 := by
+    rw [link]
+    have hY : (nzSet (Y v)).card = (Kᶜ ∩ S.disjSum T).card := nzSet_reindex A v Kᶜ f
+    have h3' : (K ∩ S.disjSum T).card = 3 := h3
     omega
-  have hcases : (supp v).card = 1 ∨ (supp v).card = 2 ∨ (supp v).card = 3 := by omega
-  rcases hcases with h1 | h2 | h3
-  · exact case_one_six A hA v h1 (by omega)
-  · exact case_two_five A hA v h2 (by omega)
-  · exact ⟨A, hA, v, h3, by omega, id⟩
+  refine ⟨B, bu, X v, hu3, hBu4, ?_⟩
+  rintro ⟨x, y, hx, hy, hxy⟩
+  let w := X.symm x
+  have xw : X w = x := X.apply_symm_apply x
+  have yw : Y w = y := by rw [← link, xw, hxy]
+  have allnz (j : Fin n ⊕ Fin n) : values A w j ≠ 0 := by
+    by_cases hj : j ∈ K
+    · obtain ⟨i, hi⟩ := e.surjective ⟨j, hj⟩
+      have eqn := congrFun xw i
+      change values A w (e i).val = x i at eqn
+      rw [hi] at eqn
+      exact fun hz => hx i (eqn.symm.trans hz)
+    · obtain ⟨i, hi⟩ := f.surjective ⟨j, mem_compl.mpr hj⟩
+      have eqn := congrFun yw i
+      change values A w (f i).val = y i at eqn
+      rw [hi] at eqn
+      exact fun hz => hy i (eqn.symm.trans hz)
+  exact ⟨w, A.mulVec w, fun i => allnz (.inl i), fun i => allnz (.inr i), rfl⟩
 
-end LinearAlgebra
+private theorem rebalance_of_mask {n : ℕ} (A : Matrix (Fin n) (Fin n) F) (v : Fin n → F)
+    (h7 : (nzSet v).card + (nzSet (A.mulVec v)).card = 7)
+    (K : Finset (Fin n ⊕ Fin n)) (hdet : (mask A K).det ≠ 0)
+    (h34 : (K ∩ (nzSet v).disjSum (nzSet (A.mulVec v))).card = 3 ∨
+           (K ∩ (nzSet v).disjSum (nzSet (A.mulVec v))).card = 4) :
+    ∃ B : Matrix (Fin n) (Fin n) F, IsUnit B.det ∧ ∃ u : Fin n → F,
+      (nzSet u).card = 3 ∧ (nzSet (B.mulVec u)).card = 4 ∧
+      ((∃ x y : Fin n → F, (∀ i, x i ≠ 0) ∧ (∀ i, y i ≠ 0) ∧ B.mulVec x = y) →
+       (∃ x y : Fin n → F, (∀ i, x i ≠ 0) ∧ (∀ i, y i ≠ 0) ∧ A.mulVec x = y)) := by
+  obtain ⟨bijK, bijC⟩ := projection_bijective A K hdet
+  rcases h34 with h3 | h4
+  · exact rebalance_of_bijective A v h7 K bijK bijC h3
+  · have h3' : (Kᶜ ∩ (nzSet v).disjSum (nzSet (A.mulVec v))).card = 3 := by
+      have hparts := (split_card K ((nzSet v).disjSum (nzSet (A.mulVec v)))).trans
+        (card_disjSum (nzSet v) (nzSet (A.mulVec v)))
+      omega
+    exact rebalance_of_bijective A v h7 Kᶜ bijC (by rwa [compl_compl]) h3'
 
-end OMA.P_opg_a_nowhere_zero_point_in_a_linear_mapping_rebalance
+private theorem exists_balanced_mask_16 {n : ℕ} (A : Matrix (Fin n) (Fin n) F) (ha : IsUnit A.det)
+    (S T : Finset (Fin n)) (hS : S.card = 1) (hT : T.card = 6) :
+    ∃ K : Finset (Fin n ⊕ Fin n),
+      ((K ∩ S.disjSum T).card = 3 ∨ (K ∩ S.disjSum T).card = 4) ∧ (mask A K).det ≠ 0 := by
+  classical
+  obtain ⟨Y, hYT, hYcard⟩ := Finset.exists_subset_card_eq (by omega : 3 ≤ T.card)
+  let U : (Fin n ⊕ Fin n) → (Fin n ⊕ Fin n → F) := fun i =>
+    match i with
+    | .inl j => (-1 : F) • rightRows A (.inl j)
+    | .inr k => if k ∈ Y then rightRows A (.inr k) else 0
+  let V : (Fin n ⊕ Fin n) → (Fin n ⊕ Fin n → F) := fun i =>
+    match i with
+    | .inl j => leftRows A (.inl j)
+    | .inr k => if k ∈ Y then 0 else leftRows A (.inr k)
+  have hUV : Matrix.of (U + V) =
+      fromBlocks (1 : Matrix (Fin n) (Fin n) F) (-1)
+        (Matrix.of fun k j => if k ∈ Y then 0 else A k j)
+        (Matrix.of fun k j => if k ∈ Y then A k j else 0) := by
+    ext i j
+    cases i with
+    | inl i =>
+      cases j with
+      | inl j => simp [U, V, leftRows, rightRows]
+      | inr j => simp [U, V, leftRows, rightRows]
+    | inr i =>
+      cases j with
+      | inl j => by_cases hi : i ∈ Y <;> simp [U, V, leftRows, rightRows, hi]
+      | inr j => by_cases hi : i ∈ Y <;> simp [U, V, leftRows, rightRows, hi]
+  have hdetUV : (Matrix.of (U + V)).det = A.det := by
+    rw [hUV, det_fromBlocks_one₁₁]
+    congr 1
+    ext k j
+    by_cases hk : k ∈ Y <;> simp [hk]
+  let D := (Matrix.detRowAlternating : ((Fin n ⊕ Fin n) → F) [⋀^Fin n ⊕ Fin n]→ₗ[F] F)
+  have hsum : ∑ K : Finset (Fin n ⊕ Fin n), D (K.piecewise U V) = A.det := by
+    rw [← D.map_add_univ U V]
+    exact hdetUV
+  have hex : ∃ K : Finset (Fin n ⊕ Fin n), D (K.piecewise U V) ≠ 0 := by
+    by_contra! hall
+    have hzero : A.det = 0 := by
+      rw [← hsum]
+      exact sum_eq_zero fun K _ => hall K
+    exact ha.ne_zero hzero
+  obtain ⟨K, hK⟩ := hex
+  have hinr : ∀ k : Fin n, Sum.inr k ∈ K ↔ k ∈ Y := by
+    intro k
+    constructor
+    · intro hk
+      by_contra hnot
+      have hrow : K.piecewise U V (.inr k) = 0 := by
+        simp [Finset.piecewise, hk, U, hnot]
+      exact hK (Matrix.det_eq_zero_of_row_eq_zero (.inr k) (fun j => congrFun hrow j))
+    · intro hk
+      by_contra hnot
+      have hrow : K.piecewise U V (.inr k) = 0 := by
+        simp [Finset.piecewise, hnot, V, hk]
+      exact hK (Matrix.det_eq_zero_of_row_eq_zero (.inr k) (fun j => congrFun hrow j))
+  let r : (Fin n ⊕ Fin n) → F := fun i =>
+    match i with
+    | .inl _ => if i ∈ K then -1 else 1
+    | .inr _ => 1
+  have hpiece : K.piecewise U V = fun i => r i • fun j => mask A K i j := by
+    funext i
+    cases i with
+    | inl j =>
+      by_cases hi : Sum.inl j ∈ K <;> simp [Finset.piecewise, hi, U, V, r, mask]
+    | inr k =>
+      by_cases hi : Sum.inr k ∈ K
+      · have hk : k ∈ Y := (hinr k).mp hi
+        simp [Finset.piecewise, hi, U, r, mask, hk]
+      · have hk : k ∉ Y := fun h => hi ((hinr k).mpr h)
+        simp [Finset.piecewise, hi, V, r, mask, hk]
+  have hmask : (mask A K).det ≠ 0 := by
+    intro hz
+    apply hK
+    rw [hpiece, D.map_smul_univ]
+    change (∏ i, r i) * (mask A K).det = 0
+    rw [hz, mul_zero]
+  have hinter : K ∩ S.disjSum T = (S.filter fun j => Sum.inl j ∈ K).disjSum Y := by
+    ext i
+    cases i with
+    | inl j => simp [and_comm]
+    | inr k =>
+      simp [hinr]
+      exact fun h => hYT h
+  have hcard : (K ∩ S.disjSum T).card = (S.filter fun j => Sum.inl j ∈ K).card + 3 := by
+    rw [hinter, card_disjSum, hYcard]
+  have hle : (S.filter fun j => Sum.inl j ∈ K).card ≤ 1 :=
+    (card_filter_le S _).trans_eq hS
+  exact ⟨K, by omega, hmask⟩
+
+def factor25 (h : ℕ) (z t : F) : F :=
+  (z * (1 + t)) ^ h * (z + t) ^ (2 - h) * (1 + t * z) ^ (5 - h) * (1 + t) ^ (12 - (7 - h))
+
+def factorIn (m a b h : ℕ) (z t : F) : F :=
+  (z * (1 + t)) ^ h * (z + t) ^ (a - h) * (1 + t * z) ^ (b - h) * (1 + t) ^ (m - (a + b - h))
+
+def normalize (m : ℕ) (t : F) : F :=
+  (1 + t) ^ 12 / (1 + t) ^ m
+
+def extract (k : ℕ) (f : F → F → F) (t : F) : F :=
+  ∑ z : F, z ^ (4 - k) * f z t
+
+def score25 (f : F → F → F) : F :=
+  2 * extract 3 f 3 + 2 * extract 4 f 2
+
+private theorem table25 : ∀ h : Fin 3, score25 (factor25 h.val) = 1 := by decide
+
+private theorem factor_score25 (h : ℕ) (hh : h ≤ 2) : score25 (factor25 h) = 1 :=
+  table25 ⟨h, by omega⟩
+
+private theorem orth3_table :
+    ∀ d : Fin 8, d.val ≠ 3 → d.val ≠ 7 → (∑ z : F, z ^ (4 - 3) * z ^ d.val) = 0 := by decide
+
+private theorem orth4_table :
+    ∀ d : Fin 8, d.val ≠ 4 → (∑ z : F, z ^ (4 - 4) * z ^ d.val) = 0 := by decide
+
+private theorem normalize_factor25 (m h : ℕ) (hh : h ≤ 2) (hm : 7 - h ≤ m) (z t : F) :
+    normalize m t * factorIn m 2 5 h z t = factor25 h z t := by
+  let c := 1 + t
+  have tail : c ^ 12 / c ^ m * c ^ (m - (7 - h)) = c ^ (12 - (7 - h)) := by
+    by_cases hc : c = 0
+    · simp [hc, zero_pow (by omega : 12 - (7 - h) ≠ 0)]
+    · rw [div_mul_eq_mul_div, div_eq_iff (pow_ne_zero _ hc), ← pow_add, ← pow_add]
+      congr 1
+      omega
+  unfold normalize factorIn factor25
+  change c ^ 12 / c ^ m * (_ * c ^ (m - (7 - h))) = _ * c ^ (12 - (7 - h))
+  rw [← tail]
+  ring
+
+def mark {I : Type*} [DecidableEq I] (S : Finset I) (z : F) (i : I) : F :=
+  if i ∈ S then z else 1
+
+def pencil {N : Type*} [Fintype N] [DecidableEq N]
+    (A : Matrix N N F) (S T : Finset N) (z t : F) : Matrix N N F :=
+  Matrix.of fun i j => A i j * (mark S z j + t * mark T z i)
+
+private theorem product_factor {N : Type*} [Fintype N] [DecidableEq N]
+    (S Q : Finset N) (z t : F) :
+    (∏ i, (mark S z i + t * mark Q z i)) =
+      factorIn (Fintype.card N) S.card Q.card (S ∩ Q).card z t := by
+  classical
+  have form (i : N) : mark S z i + t * mark Q z i =
+      if i ∈ S then (if i ∈ Q then z * (1 + t) else z + t)
+      else (if i ∈ Q then 1 + t * z else 1 + t) := by
+    unfold mark
+    split_ifs <;> ring
+  simp_rw [form]
+  rw [Finset.prod_ite, Finset.prod_ite, Finset.prod_ite]
+  have e1 : (univ.filter fun i : N => i ∈ S) = S := by ext; simp
+  have e2 : (univ.filter fun i : N => i ∉ S) = Sᶜ := by ext; simp
+  have inter : Sᶜ ∩ Q = Q \ S := by ext; simp; tauto
+  have complement : Sᶜ \ Q = (S ∪ Q)ᶜ := by ext; simp
+  have count := card_inter_add_card_union S Q
+  have h1 := card_le_card (inter_subset_left (s₁ := S) (s₂ := Q))
+  have other : Fintype.card N - (S ∪ Q).card = Fintype.card N - (S.card + Q.card - (S ∩ Q).card) := by
+    omega
+  rw [e1, e2]
+  simp only [Finset.filter_mem_eq_inter, ← Finset.sdiff_eq_filter, prod_const,
+    inter, complement, card_compl, card_sdiff, other, factorIn, Finset.inter_comm Q S]
+  ring
+
+private theorem extract_sum {ι : Type*} [Fintype ι] (k : ℕ) (g : ι → F → F → F) (t : F) :
+    extract k (fun z t => ∑ i, g i z t) t = ∑ i, extract k (g i) t := by
+  unfold extract
+  simp_rw [mul_sum]
+  rw [sum_comm]
+
+private theorem score25_sum {ι : Type*} [Fintype ι] (g : ι → F → F → F) :
+    score25 (fun z t => ∑ i, g i z t) = ∑ i, score25 (g i) := by
+  simp only [score25, extract_sum, mul_sum, sum_add_distrib]
+
+private theorem score25_mul (c : F) (g : F → F → F) :
+    score25 (fun z t => c * g z t) = c * score25 g := by
+  have extc (k : ℕ) (t : F) :
+      extract k (fun z t => c * g z t) t = c * extract k g t := by
+    unfold extract
+    rw [mul_sum]
+    apply sum_congr rfl
+    intro i _
+    ring
+  simp only [score25, extc]
+  ring
+
+private theorem pencil_score25 {n : ℕ} (A : Matrix (Fin n) (Fin n) F)
+    (S T : Finset (Fin n)) (hS : S.card = 2) (hT : T.card = 5) :
+    score25 (fun z t => normalize n t * (pencil A S T z t).det) = A.det := by
+  classical
+  let Q (s : Equiv.Perm (Fin n)) := T.map s.symm.toEmbedding
+  let h (s : Equiv.Perm (Fin n)) := (S ∩ Q s).card
+  let c (s : Equiv.Perm (Fin n)) := ((Equiv.Perm.sign s : ℤ) : F) * ∏ i, A (s i) i
+  have hc (s) : (Q s).card = 5 := (Finset.card_map _).trans hT
+  have hle (s) : h s ≤ 2 := (card_le_card inter_subset_left).trans_eq hS
+  have hdim (s) : 7 - h s ≤ n := by
+    have hu : (S ∪ Q s).card ≤ n := by simpa using card_le_univ (S ∪ Q s)
+    have hi := card_inter_add_card_union S (Q s)
+    have hq := hc s
+    change 7 - (S ∩ Q s).card ≤ n
+    omega
+  have expan (z t : F) :
+      normalize n t * (pencil A S T z t).det =
+        ∑ s : Equiv.Perm (Fin n), c s * factor25 (h s) z t := by
+    rw [Matrix.det_apply', mul_sum]
+    apply sum_congr rfl
+    intro s _
+    have meq (i : Fin n) : mark T z (s i) = mark (Q s) z i := by simp [Q, mark]
+    simp only [pencil, Matrix.of_apply, prod_mul_distrib, meq, c, mul_assoc]
+    rw [product_factor S (Q s) z t, Fintype.card_fin, hS, hc s]
+    have nf := normalize_factor25 n (h s) (hle s) (hdim s) z t
+    change _ * (_ * (_ * factorIn n 2 5 (h s) z t)) = _ * (_ * factor25 (h s) z t)
+    rw [← nf]
+    ring
+  simp_rw [expan]
+  rw [score25_sum, Matrix.det_apply']
+  apply sum_congr rfl
+  intro s _
+  rw [score25_mul, factor_score25 (h s) (hle s), mul_one]
+
+private theorem expand_det {I R : Type*} [Fintype I] [DecidableEq I] [CommRing R]
+    (L B : Matrix I I R) (c : I → R) (T : Finset I) (z : R) :
+    (L + Matrix.of fun i j => (c i * (if i ∈ T then z else 1)) * B i j).det =
+      ∑ K : Finset I, z ^ (K ∩ T).card * ((∏ i ∈ K, c i) *
+        (Matrix.of (K.piecewise (fun i => B i) (fun i => L i))).det) := by
+  classical
+  let D := (Matrix.detRowAlternating : (I → R) [⋀^I]→ₗ[R] R)
+  let u (i : I) := c i * (if i ∈ T then z else 1)
+  let U := fun i : I => u i • B i
+  let V := fun i : I => L i
+  have eqn : L + (Matrix.of fun i j => (c i * (if i ∈ T then z else 1)) * B i j) =
+      Matrix.of (U + V) := by
+    ext i j
+    exact add_comm _ _
+  have split : (Matrix.of (U + V)).det = ∑ K : Finset I, D (K.piecewise U V) :=
+    D.map_add_univ U V
+  rw [eqn, split]
+  apply sum_congr rfl
+  intro K _
+  let v := K.piecewise (fun i => B i) (fun i => L i)
+  let r (i : I) := if i ∈ K then u i else 1
+  have piece : K.piecewise U V = fun i => r i • v i := by
+    funext i
+    by_cases hi : i ∈ K <;> simp [U, V, v, r, Finset.piecewise, hi]
+  rw [piece, D.map_smul_univ]
+  have weight : (∏ i, r i) = (∏ i ∈ K, c i) * z ^ (K ∩ T).card := by
+    simp only [r, u, prod_ite_mem, univ_inter, prod_mul_distrib, prod_const]
+  rw [weight, smul_eq_mul]
+  change ((∏ i ∈ K, c i) * z ^ (K ∩ T).card) * (Matrix.of v).det =
+    z ^ (K ∩ T).card * ((∏ i ∈ K, c i) * (Matrix.of v).det)
+  ring
+
+private def rowCoeff {n : ℕ} (t : F) : (Fin n ⊕ Fin n) → F :=
+  Sum.elim (fun _ => -1) (fun _ => t)
+
+private def amplitude {n : ℕ} (K : Finset (Fin n ⊕ Fin n)) (t : F) : F :=
+  ∏ i ∈ K, rowCoeff t i
+
+private theorem block_pencil {n : ℕ} (A : Matrix (Fin n) (Fin n) F)
+    (S T : Finset (Fin n)) (z t : F) :
+    (pencil A S T z t).det =
+      (leftRows A + (Matrix.of fun i j => rowCoeff t i * mark (S.disjSum T) z i *
+        rightRows A i j)).det := by
+  have mat : leftRows A + (Matrix.of fun i j => rowCoeff t i * mark (S.disjSum T) z i *
+      rightRows A i j) = fromBlocks 1 (-diagonal (mark S z)) A
+        (diagonal (fun i => t * mark T z i) * A) := by
+    ext i j
+    cases i with
+    | inl i =>
+      cases j with
+      | inl j => simp [leftRows, rightRows, rowCoeff]
+      | inr j =>
+        by_cases eqn : i = j
+        · simp [leftRows, rightRows, rowCoeff, mark, eqn]
+          split <;> rfl
+        · simp [leftRows, rightRows, rowCoeff, mark, eqn]
+    | inr i =>
+      cases j <;> simp [leftRows, rightRows, rowCoeff, mark, diagonal_mul, mul_assoc]
+  rw [mat, det_fromBlocks_one₁₁]
+  congr 1
+  ext i j
+  simp [pencil, diagonal_mul, mul_diagonal]
+  ring
+
+private theorem mask_expansion {n : ℕ} (A : Matrix (Fin n) (Fin n) F)
+    (S T : Finset (Fin n)) (z t : F) :
+    (pencil A S T z t).det = ∑ K : Finset (Fin n ⊕ Fin n),
+      z ^ (K ∩ S.disjSum T).card * (amplitude K t * (mask A K).det) := by
+  rw [block_pencil]
+  exact expand_det (leftRows A) (rightRows A) (rowCoeff t) (S.disjSum T) z
+
+private theorem mask_det_zero_of_full {n : ℕ} (A : Matrix (Fin n) (Fin n) F) (v : Fin n → F)
+    (hv : v ≠ 0) (K : Finset (Fin n ⊕ Fin n))
+    (hfull : (K ∩ (nzSet v).disjSum (nzSet (A.mulVec v))).card =
+      ((nzSet v).disjSum (nzSet (A.mulVec v))).card) :
+    (mask A K).det = 0 := by
+  classical
+  by_contra hne
+  have bijC := (projection_bijective A K hne).2
+  let R := (nzSet v).disjSum (nzSet (A.mulVec v))
+  have hsub : K ∩ R = R := eq_of_subset_of_card_le inter_subset_right hfull.ge
+  have hRK : R ⊆ K := by
+    intro i hi
+    exact (mem_inter.mp (hsub.symm ▸ hi)).1
+  have hproj : projection A Kᶜ v = projection A Kᶜ 0 := by
+    funext k
+    have hnot : k.val ∉ R := fun hr => (mem_compl.mp k.property) (hRK hr)
+    have hval : values A v k.val = 0 := by
+      by_contra hnz
+      exact hnot ((marked A v k.val).mpr hnz)
+    change values A v k.val = values A 0 k.val
+    cases hk : k.val <;> simp [hk, values] at hval ⊢ <;> exact hval
+  exact hv (bijC.1 hproj)
+
+private theorem exists_balanced_mask_25 {n : ℕ} (A : Matrix (Fin n) (Fin n) F) (ha : IsUnit A.det)
+    (v : Fin n → F) (hS : (nzSet v).card = 2) (hT : (nzSet (A.mulVec v)).card = 5) :
+    ∃ K : Finset (Fin n ⊕ Fin n),
+      ((K ∩ (nzSet v).disjSum (nzSet (A.mulVec v))).card = 3 ∨
+       (K ∩ (nzSet v).disjSum (nzSet (A.mulVec v))).card = 4) ∧ (mask A K).det ≠ 0 := by
+  classical
+  let S := nzSet v
+  let T := nzSet (A.mulVec v)
+  have hv : v ≠ 0 := by
+    intro h0
+    have hS0 : (nzSet v).card = 0 := by simp [nzSet, h0]
+    omega
+  by_contra! bad
+  have hcardST : (S.disjSum T).card = 7 := by
+    rw [card_disjSum]
+    change (nzSet v).card + (nzSet (A.mulVec v)).card = 7
+    omega
+  have ext3 : extract 3 (fun z t => (pencil A S T z t).det) 3 = 0 := by
+    unfold extract
+    simp_rw [mask_expansion, mul_sum]
+    rw [sum_comm]
+    apply sum_eq_zero
+    intro K _
+    by_cases h3 : (K ∩ S.disjSum T).card = 3
+    · simp [bad K (Or.inl h3)]
+    · by_cases h7 : (K ∩ S.disjSum T).card = 7
+      · have hz := mask_det_zero_of_full A v hv K (h7.trans hcardST.symm)
+        simp [hz]
+      · simp_rw [← mul_assoc, ← Finset.sum_mul]
+        have hle : (K ∩ S.disjSum T).card ≤ 7 :=
+          (card_le_card inter_subset_right).trans_eq hcardST
+        have horth := orth3_table ⟨(K ∩ S.disjSum T).card, by omega⟩ h3 h7
+        simp only [horth, zero_mul]
+  have ext4 : extract 4 (fun z t => (pencil A S T z t).det) 2 = 0 := by
+    unfold extract
+    simp_rw [mask_expansion, mul_sum]
+    rw [sum_comm]
+    apply sum_eq_zero
+    intro K _
+    by_cases h4 : (K ∩ S.disjSum T).card = 4
+    · simp [bad K (Or.inr h4)]
+    · simp_rw [← mul_assoc, ← Finset.sum_mul]
+      have hle : (K ∩ S.disjSum T).card ≤ 7 :=
+        (card_le_card inter_subset_right).trans_eq hcardST
+      have horth := orth4_table ⟨(K ∩ S.disjSum T).card, by omega⟩ h4
+      simp only [horth, zero_mul]
+  have ext_scale (k : ℕ) (t : F) (h0 : extract k (fun z t => (pencil A S T z t).det) t = 0) :
+      extract k (fun z t => normalize n t * (pencil A S T z t).det) t = 0 := by
+    calc
+      _ = normalize n t * extract k (fun z t => (pencil A S T z t).det) t := by
+        unfold extract
+        rw [mul_sum]
+        apply sum_congr rfl
+        intro z _
+        ring
+      _ = 0 := by rw [h0, mul_zero]
+  have hscore := pencil_score25 A S T hS hT
+  simp only [score25, ext_scale 3 3 ext3, ext_scale 4 2 ext4, mul_zero, add_zero] at hscore
+  exact ha.ne_zero hscore.symm
+
+private theorem pos_weight {I : Type*} [Fintype I] (v : I → F) (hv : v ≠ 0) :
+    0 < (nzSet v).card := by
+  classical
+  apply card_pos.mpr
+  obtain ⟨i, hi⟩ : ∃ i, v i ≠ 0 := by
+    by_contra! h
+    exact hv (funext h)
+  exact ⟨i, mem_filter.mpr ⟨mem_univ _, hi⟩⟩
+
+private theorem rebalance_le {n : ℕ} (A : Matrix (Fin n) (Fin n) F) (ha : IsUnit A.det)
+    (v : Fin n → F) (h7 : (nzSet v).card + (nzSet (A.mulVec v)).card = 7)
+    (hle : (nzSet v).card ≤ (nzSet (A.mulVec v)).card) :
+    ∃ B : Matrix (Fin n) (Fin n) F, IsUnit B.det ∧ ∃ u : Fin n → F,
+      (nzSet u).card = 3 ∧ (nzSet (B.mulVec u)).card = 4 ∧
+      ((∃ x y : Fin n → F, (∀ i, x i ≠ 0) ∧ (∀ i, y i ≠ 0) ∧ B.mulVec x = y) →
+       (∃ x y : Fin n → F, (∀ i, x i ≠ 0) ∧ (∀ i, y i ≠ 0) ∧ A.mulVec x = y)) := by
+  have hv : v ≠ 0 := by
+    intro h0
+    have h1 : (nzSet v).card = 0 := by simp [nzSet, h0]
+    have h2 : (nzSet (A.mulVec v)).card = 0 := by simp [nzSet, h0]
+    omega
+  have ha_pos : 0 < (nzSet v).card := pos_weight v hv
+  have hcases :
+      ((nzSet v).card = 1 ∧ (nzSet (A.mulVec v)).card = 6) ∨
+      ((nzSet v).card = 2 ∧ (nzSet (A.mulVec v)).card = 5) ∨
+      ((nzSet v).card = 3 ∧ (nzSet (A.mulVec v)).card = 4) := by
+    omega
+  rcases hcases with ⟨h1, h6⟩ | ⟨h2, h5⟩ | ⟨h3, h4⟩
+  · obtain ⟨K, h34, hdet⟩ := exists_balanced_mask_16 A ha (nzSet v) (nzSet (A.mulVec v)) h1 h6
+    exact rebalance_of_mask A v h7 K hdet h34
+  · obtain ⟨K, h34, hdet⟩ := exists_balanced_mask_25 A ha v h2 h5
+    exact rebalance_of_mask A v h7 K hdet h34
+  · exact ⟨A, ha, v, h3, h4, id⟩
+
+end WeightSevenRebalance
 
 theorem OMA.solution :
     OMA.R_opg_a_nowhere_zero_point_in_a_linear_mapping_R1_H1_R1_H2_R1_H2_R1_H3_R1_H2_R1.H1 := by
-  intro n A hA v hsum
-  change (OMA.P_opg_a_nowhere_zero_point_in_a_linear_mapping_rebalance.supp v).card +
-    (OMA.P_opg_a_nowhere_zero_point_in_a_linear_mapping_rebalance.supp (A.mulVec v)).card = 7 at hsum
-  by_cases hle : (OMA.P_opg_a_nowhere_zero_point_in_a_linear_mapping_rebalance.supp v).card ≤ 3
-  · exact OMA.P_opg_a_nowhere_zero_point_in_a_linear_mapping_rebalance.rebalance_le_three
-      A hA v hsum hle
-  · obtain ⟨hAinv, hmul, hlift⟩ :=
-      OMA.P_opg_a_nowhere_zero_point_in_a_linear_mapping_rebalance.invert_step A hA v
-    have hsum' :
-        (OMA.P_opg_a_nowhere_zero_point_in_a_linear_mapping_rebalance.supp (A.mulVec v)).card +
-        (OMA.P_opg_a_nowhere_zero_point_in_a_linear_mapping_rebalance.supp
-          (A⁻¹.mulVec (A.mulVec v))).card = 7 := by
-      rw [hmul]; omega
-    have hle' :
-        (OMA.P_opg_a_nowhere_zero_point_in_a_linear_mapping_rebalance.supp (A.mulVec v)).card ≤ 3 := by
+  intro n A ha v h7
+  change (WeightSevenRebalance.nzSet v).card + (WeightSevenRebalance.nzSet (A.mulVec v)).card = 7 at h7
+  by_cases hle : (WeightSevenRebalance.nzSet v).card ≤ (WeightSevenRebalance.nzSet (A.mulVec v)).card
+  · exact WeightSevenRebalance.rebalance_le A ha v h7 hle
+  · have hinv_mul : A⁻¹ * A = 1 := A.nonsing_inv_mul ha
+    have hmul_inv : A * A⁻¹ = 1 := A.mul_nonsing_inv ha
+    have ha' : IsUnit (A⁻¹).det := by
+      have hdet : A.det * (A⁻¹).det = 1 := by rw [← Matrix.det_mul, hmul_inv, Matrix.det_one]
+      exact isUnit_iff_exists_inv'.mpr ⟨A.det, hdet⟩
+    have hAv : A⁻¹.mulVec (A.mulVec v) = v := by
+      rw [Matrix.mulVec_mulVec, hinv_mul, Matrix.one_mulVec]
+    have h7' : (WeightSevenRebalance.nzSet (A.mulVec v)).card +
+        (WeightSevenRebalance.nzSet (A⁻¹.mulVec (A.mulVec v))).card = 7 := by
+      rw [hAv]
       omega
-    obtain ⟨B, hB, u, hSu, hTu, hBlift⟩ :=
-      OMA.P_opg_a_nowhere_zero_point_in_a_linear_mapping_rebalance.rebalance_le_three
-        A⁻¹ hAinv (A.mulVec v) hsum' hle'
-    exact ⟨B, hB, u, hSu, hTu, fun h => hlift (hBlift h)⟩
+    have hle' : (WeightSevenRebalance.nzSet (A.mulVec v)).card ≤
+        (WeightSevenRebalance.nzSet (A⁻¹.mulVec (A.mulVec v))).card := by
+      rw [hAv]
+      omega
+    obtain ⟨B, hB, u, hu3, hBu4, hlift⟩ :=
+      WeightSevenRebalance.rebalance_le A⁻¹ ha' (A.mulVec v) h7' hle'
+    refine ⟨B, hB, u, hu3, hBu4, ?_⟩
+    intro hw
+    obtain ⟨x, y, hx, hy, hxy⟩ := hlift hw
+    refine ⟨y, x, hy, hx, ?_⟩
+    rw [← hxy, Matrix.mulVec_mulVec, hmul_inv, Matrix.one_mulVec]

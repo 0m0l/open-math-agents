@@ -1,0 +1,24 @@
+{
+  "id": "ripley-statistic-for-lattice-points-on-the-sphere-p-0094",
+  "title": "Ripley statistic for lattice points on the sphere",
+  "statement": "For every positive integer $n$ with $n$ square-free and $n\\bmod 8\\ne 7$, put\n$$E_n=\\{x\\in\\mathbb Z^3 : x_1^2+x_2^2+x_3^2=n\\},\\qquad N_n=|E_n|.$$\nCount all signed, ordered triples, including nonprimitive ones, and let $\\hat E_n=\\{x/\\sqrt n:x\\in E_n\\}\\subset S^2$. For $r\\ge0$, let $K_r(\\hat E_n)$ be the number of ordered pairs $(x,y)\\in E_n\\times E_n$ with $x\\ne y$ and $\\|x-y\\|_2/\\sqrt n\\lt r$. Thus the inequalities are strict in the chord distance.\n\nIs it true that for every real $\\varepsilon>0$ and every real $\\delta>0$ there is an integer $n_0$ such that every $n\\ge n_0$ satisfying the two conditions above obeys\n$$\\left|\\frac{K_r(\\hat E_n)}{N_n^2r^2/4}-1\\right|<\\delta$$\nfor every real $r$ with $N_n^{-1+\\varepsilon}\\le r\\le2$?",
+  "why_open": "Bourgain, Sarnak and Rudnick pose this as equation (1.10), and again as Conjecture 1.2 in the companion paper, for square-free $n\\not\\equiv7\\pmod8$ and scales $N_n^{-1+\\varepsilon}\\le r\\le2$. Under GRH they prove the upper bound $K_r\\ll_\\varepsilon N_n^2r^2$ on this range, which has the conjectured order but not the constant. They also obtain the asymptotic for almost all $n$ at the scales $r=n^{-1/2+\\delta}$ with small fixed $\\delta>0$. They state that they have not succeeded in giving lower bounds for individual $n$. Later work on these points concerns cap variances and other statistics (for example Lutsko, 2024), not this pair-count asymptotic. A literature search in December 2026 found no proof of the asserted uniform relative asymptotic.\n\nThe final two links give the Lean draft and the index of related drafts.",
+  "references": [
+    "https://arxiv.org/abs/1204.0134",
+    "https://arxiv.org/abs/1606.05880",
+    "https://arxiv.org/abs/2402.12822",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p286-ripley-statistic-lattice-points-sphere/problem.pdf",
+    "https://github.com/artnoage/open-math-agents/blob/c33cdfd00721aa90d33a6f058d37cb455c345b80/drafts/bourgain/statements/bourgain-p286.lean",
+    "https://github.com/artnoage/open-math-agents/tree/c33cdfd00721aa90d33a6f058d37cb455c345b80/drafts/bourgain"
+  ],
+  "fields": [
+    "Number Theory",
+    "Convex & Discrete Geometry"
+  ],
+  "authors": [
+    "Jean Bourgain",
+    "Peter Sarnak",
+    "Zeév Rudnick"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

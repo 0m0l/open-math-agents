@@ -1,0 +1,18 @@
+{
+  "id": "ramsey-vertex-deletion-ratio-log-bound",
+  "title": "Is the Ramsey-number drop from deleting one vertex always only logarithmic?",
+  "statement": "For a finite simple graph $G$, let $r(G)$ denote its two-colour Ramsey number, i.e. the least integer $N$ such that every red-blue colouring of the edges of the complete graph $K_N$ contains a monochromatic copy of $G$. For each integer $n\\ge 1$, define\n$$\nf(n):=\\max\\left\\{\\frac{r(G)}{r(G-v)}:\\ |V(G)|=n+1,\\ v\\in V(G)\\right\\}.\n$$\nHere $G-v$ is the graph obtained from $G$ by deleting the vertex $v$ and all edges incident to $v$.\n\nProblem: determine the correct asymptotic growth of $f(n)$. In particular, is there an absolute constant $C\\gt 0$ such that\n$$\nf(n)\\le C\\log n\\qquad\\text{for all sufficiently large }n?\n$$\nEquivalently, does deleting a single vertex from an $(n+1)$-vertex graph decrease its Ramsey number by at most a multiplicative factor of order $\\log n$ in the worst case?",
+  "why_open": "The 2026 paper proves the general upper bound $f(n)=O(\\log n\\,\\log\\log n)$ and records Wigderson's lower bound $f(n)=\\Omega(\\log n)$. Thus the true order of $f(n)$ is known only up to a factor of $O(\\log\\log n)$. After disproving Wigderson's stronger polynomial lower-bound conjecture, the natural remaining open problem is whether the extra $\\log\\log n$ factor in the upper bound is unnecessary, i.e. whether $f(n)=\\Theta(\\log n)$.",
+  "references": [
+    "https://arxiv.org/abs/2612.21986"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Jiali Liu"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

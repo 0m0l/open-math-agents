@@ -1,10 +1,12 @@
 import OMAStatements.S_mo_186038
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_186038
+open Set
 
 theorem OMA.solution : type_of% @OMA.S_mo_186038.main := by
   refine ⟨fun x => x.Finite, ?_, ?_⟩
-  · intro block x y hxy hagree
+  · intro block x y hxy hout
     apply propext
     constructor
     · intro hx
@@ -12,15 +14,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_186038.main := by
       intro n hn
       by_cases hb : n ∈ block
       · exact Or.inr hb
-      · exact Or.inl ((hagree n hb).mpr hn)
+      · exact Or.inl ((hout n hb).2 hn)
     · intro hy
       exact hy.subset hxy
   · intro h
-    have h1 := h ∅ Set.univ (Set.empty_subset _)
-    have h2 : (∅ : Set ℕ).Finite := Set.finite_empty
-    have h3 : (Set.univ : Set ℕ).Finite := by
-      have : (fun x : Set ℕ => x.Finite) ∅ = (fun x : Set ℕ => x.Finite) Set.univ := h1
-      simp only at this
-      rw [← this]
-      exact h2
-    exact Set.infinite_univ h3
+    have := h ∅ univ (empty_subset _)
+    have h2 : (univ : Set ℕ).Finite := by
+      have h3 : (∅ : Set ℕ).Finite = (univ : Set ℕ).Finite := this
+      rw [← h3]; exact finite_empty
+    exact infinite_univ h2

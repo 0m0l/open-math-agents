@@ -41,13 +41,17 @@ case $url in
     elif [[ -n ${EARLY_FIXTURE:-} ]]; then
       body='{"artifacts":[{"id":9,"expired":false,"workflow_run":{"id":9}},{"id":8,"expired":false,"workflow_run":{"id":8}},{"id":1,"expired":false,"workflow_run":{"id":7}}]}'
     else body='{"artifacts":[{"id":1,"expired":false,"workflow_run":{"id":7}}]}'; fi ;;
+  *actions/artifacts\?name=bv-[0-6]\&*)
+    [[ -z ${SHARD_ZIPS:-} ]] || { k=${url#*name=bv-}; jq -r "$jq" <<< "{\"artifacts\":[{\"id\":10${k%%&*},\"expired\":false,\"workflow_run\":{\"id\":17}}]}"; exit 0; } ;;&
   *actions/artifacts\?name=bv-0*)
     if [[ ${EARLY_FIXTURE:-} == yes ]]; then body='{"artifacts":[{"id":2,"expired":false,"workflow_run":{"id":7}}]}'
     else body='{"artifacts":[]}'; fi ;;
   *actions/artifacts\?name=*) body='{"artifacts":[]}' ;;
   */actions/runs/7) body='{"id":7,"path":".github/workflows/batch-check.yml","head_branch":"main","event":"schedule","repository":{"full_name":"o/r"},"head_repository":{"full_name":"o/r"}}' ;;
+  */actions/runs/17) body='{"id":17,"path":".github/workflows/batch-check.yml","head_branch":"main","event":"schedule","repository":{"full_name":"o/r"},"head_repository":{"full_name":"o/r"}}' ;;
   */actions/runs/8) body='{"id":8,"path":".github/workflows/batch-check.yml","head_branch":"main","event":"pull_request","repository":{"full_name":"o/r"},"head_repository":{"full_name":"o/r"}}' ;;
   */actions/artifacts/1/zip) cat "${CHECKPOINT_ZIP:-$FAKE/prev/prev.zip}"; exit 0 ;;
+  */actions/artifacts/10[0-6]/zip) k=${url%/zip}; k=${k##*/10}; sleep "0.$(( 6 - k ))"; cat "$SHARD_ZIPS/$k.zip"; exit 0 ;;
   */actions/artifacts/2/zip) cat "$FAKE/prev/prev.zip"; exit 0 ;;
   *check-proof.yml/runs\?status=*)
     # FAIL_FIRST: the first attempt of every slice of that status fails; FAIL_ALWAYS: every attempt does
@@ -122,6 +126,8 @@ grep 'status=success' "$T/calls" | tail -n 1 | grep -q "created=$(iso $((cursor 
 [[ $(grep -c 'status=failure' "$T/calls") -ge 28 && $(grep -c 'status=success' "$T/calls") -ge 8 ]]
 [[ $(cat "$T/out/cursor") == "$(iso "$now")" ]]
 cp "$rej" "$T/control-rej"; cp "$T/out/cursor" "$T/control-cursor"
+# no run from before REJ_FROM was listed: the search for commented pull requests is not made (one is: it is, below)
+if grep -q '^search/issues' "$T/calls"; then echo 'searched for nothing'; exit 1; fi
 # the first census (no previous one) keeps 6-hour slices and lists no green runs
 rm -rf "$T/out"; : > "$T/calls"
 NO_CHECKPOINT=1 PATH="$T/bin:$PATH" FAKE=$T GH_TOKEN=x REPO=o/r OUT="$T/out" MAX_SHARDS=2 GITHUB_SERVER_URL="$T/nowhere" \
@@ -132,6 +138,24 @@ grep 'status=failure' "$T/calls" | tail -n 1 | grep -q "created=2026-11-24T18:00
 # A slice that fails once is retried. A lasting failure in either scan is recorded.
 run() { rm -rf "$T/out"; : > "$T/calls"; rm -f "$T/failed"; PATH="$T/bin:$PATH" FAKE=$T GH_TOKEN=x REPO=o/r OUT="$T/out" \
   MAX_SHARDS=2 GITHUB_SERVER_URL="$T/nowhere" CENSUS_RETRY_PAUSE=0 "$@" bash "$repo/tools/batch_census.sh" > "$T/log" 2>&1; }
+run env REJ_FROM="$(iso "$now")"; grep -q '^search/issues' "$T/calls"
+# Every shard's artifact is read, several at a time, and the order they answer in changes nothing
+SHARD_ZIPS="$T/zips"; mkdir -p "$SHARD_ZIPS"
+for k in 0 1 2 3 4 5 6; do
+  mkdir -p "$T/shard$k"; : > "$T/shard$k/verdicts.jsonl"
+  printf '%s\t%s\t%s\n' "$(( 50 + k ))" "$H8" "$(( now - 60 ))" > "$T/shard$k/done.tsv"
+  printf 'route %s\n' "$k" > "$T/shard$k/routes.tsv"
+  (cd "$T/shard$k" && zip -q "$SHARD_ZIPS/$k.zip" done.tsv verdicts.jsonl routes.tsv)
+done
+for reads in 1 4; do
+  run env MAX_SHARDS=8 SHARD_ZIPS="$SHARD_ZIPS" CENSUS_ARTIFACT_READS=$reads || { cat "$T/log"; exit 1; }
+  for k in 0 1 2 3 4 5 6; do grep -q "^$(( 50 + k ))	$H8	" "$T/out/done.tsv" || { echo "shard $k lost ($reads reads)"; exit 1; }; done
+  sort "$T/calls" > "$T/calls.$reads"; grep -v "green\$" "$T/out/done.tsv" > "$T/done.$reads"; grep '^route' "$T/out/routes.tsv" > "$T/routes.$reads"
+  # All seven shards refer to the same run, distinct from the checkpoint's run.
+  [[ $(grep -c '/actions/runs/17$' "$T/calls") == 1 ]]
+  [[ $(grep -c 'artifacts?name=bv-' "$T/calls") == 8 ]]
+done
+diff "$T/calls.1" "$T/calls.4"; diff "$T/done.1" "$T/done.4"; cmp "$T/routes.1" "$T/routes.4"
 run env FAIL_FIRST=failure; grep -q "^11	$H1	" "$T/out/rej.tsv" && grep -q "^12	$H2	" "$T/out/rej.tsv"
 run env FAIL_ALWAYS=success CENSUS_SPLIT_BUDGET=-1
 grep -q "^11	$H1	" "$T/out/rej-partial.tsv" && ! grep -q "^12	" "$T/out/rej-partial.tsv"

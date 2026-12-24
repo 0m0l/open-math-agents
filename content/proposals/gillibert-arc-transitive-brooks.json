@@ -1,0 +1,20 @@
+{
+  "id": "gillibert-arc-transitive-brooks",
+  "title": "Brooks minus one conjecture for arc-transitive graphs",
+  "statement": "All graphs are finite and simple. A graph is *arc-transitive* if its automorphism group acts transitively on its arcs, the ordered pairs of adjacent vertices. A connected arc-transitive graph is regular; its degree $d$ is its *valency*.\n\n**Conjecture (Brooks minus one).** Let $G$ be a connected arc-transitive graph of valency $d\\ge 4$. Then $\\chi(G)\\le d-1$, unless $G$ is the complete graph $K_{d+1}$, the line graph $L(P)$ of the Petersen graph, or the circulant graph $C_{13}(1,5)$ (vertex set $\\mathbb Z/13$, with $x$ adjacent to $x\\pm 1$ and $x\\pm 5$).\n\nThe three exceptions do have $\\chi\\ge d$: $\\chi(L(P))=4$ because the Petersen graph is not $3$-edge-colourable, and $C_{13}(1,5)$ has independence number $4$, so $\\chi\\ge 13/4>3$. Equivalently, for $d=4$: every connected arc-transitive graph of valency $4$ is $3$-colourable, except $K_5$, $L(P)$ and $C_{13}(1,5)$.",
+  "why_open": "Brooks' theorem gives $\\chi\\le d$ for connected graphs of maximum degree $d\\ge 3$ other than $K_{d+1}$, and Borodin and Kostochka conjectured $\\chi\\le d-1$ for $d\\ge 9$ when there is no $K_d$. For an arc-transitive graph other than $K_{d+1}$ one has $\\omega(G)\\le d/2+1$, so the clique condition is automatic, and the Cranston-Rabern theorem (maximum degree at least $13$ and $\\omega\\le\\Delta-4$ imply $\\chi\\le\\Delta-1$) proves the conjecture for $d\\ge 13$. It is open for valencies $4\\le d\\le 12$. For circulants of valency $4$ it follows from Heuberger's determination of their chromatic numbers. For $d=4$ it is equivalent to two statements: (a) the Petersen graph is the only $2$-arc-transitive cubic graph that is not $3$-edge-colourable (the $2$-arc-transitive case of the old question whether a Cayley graph can be a snark), and (b) $C_{13}(1,5)$ is the only triangle-free arc-transitive graph of valency $4$ that is not $3$-colourable. Proposed by Luc Gillibert in 2026; the author knows of no earlier statement of (b). Computational evidence: several thousand arc-transitive graphs with $d\\le 12$ (Cayley graphs and orbital graphs), with no further exception.",
+  "references": [
+    "https://github.com/Gillibert/ConjecturesGillibert/blob/main/arc_transitive_brooks_conjecture.tex",
+    "https://arxiv.org/abs/2303.06272",
+    "https://arxiv.org/abs/2511.03028"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Luc Gillibert"
+  ],
+  "year": 2026,
+  "proposer": "Gillibert"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "minc-wang-nonsingular-sign-matrices-per-eq-det",
+  "title": "Existence of nonsingular sign matrices with equal absolute permanent and determinant",
+  "statement": "For an integer $n \\ge 1$ and an $n \\times n$ matrix $A \\in \\{+1, -1\\}^{n \\times n}$, let $S_n$ denote the symmetric group of all permutations of $\\{1, \\dots, n\\}$, write $\\operatorname{per}(A) = \\sum_{\\sigma \\in S_n} \\prod_{i=1}^n A_{i, \\sigma(i)}$ for its permanent, and write $\\det(A) = \\sum_{\\sigma \\in S_n} \\operatorname{sgn}(\\sigma) \\prod_{i=1}^n A_{i, \\sigma(i)}$ (where $\\operatorname{sgn}(\\sigma) \\in \\{+1, -1\\}$ is the permutation sign) for its determinant. Kräuter and Seifter (1983), as reported by Minc (1987), show that no nonsingular matrix $A \\in \\{+1, -1\\}^{n \\times n}$ can satisfy $|\\operatorname{per}(A)| = |\\det(A)|$ when $n \\in \\{2, 3, 4\\}$ or when $n = 2^k - 1$ for an integer $k \\ge 2$.\n\nFor every integer $n \\ge 5$ that is not of the form $2^k - 1$ for any integer $k \\ge 3$, does there exist a nonsingular matrix $A \\in \\{+1, -1\\}^{n \\times n}$ (that is, $\\det(A) \\ne 0$) satisfying $|\\operatorname{per}(A)| = |\\det(A)|$?\n\nSource attribution: Posed by Edward T. H. Wang (1974) and reformulated in Henryk Minc's 1987 permanent survey as Problem 7 (which asks for which orders $n$ such matrices exist; this yes/no formulation asks whether the known exclusions are the only excluded orders, as verified through $n \\le 31$); reviewed by Gi-Sang Cheon and Ian M. Wanless (2005) and Ian M. Wanless (2005), and tracked by Yair Lavi on *Minc's list* (2026).",
+  "why_open": "Catalogued as open Problem 7 in Henryk Minc (Linear and Multilinear Algebra 21, 1987, 109-148), Gi-Sang Cheon and Ian M. Wanless (2005), and Yair Lavi's Minc's list tracker (2026). Arnold R. Kräuter and Norbert Seifter (1983) resolved $n \\le 7$, Ian M. Wanless (2005) constructed explicit nonsingular $(\\pm 1)$-matrices with $|\\operatorname{per}(A)| = |\\det(A)|$ for all $8 \\le n \\le 20$ except $n = 15 = 2^4 - 1$, and Lavi (2026) extended explicit constructions through $21 \\le n \\le 30$ (with $n = 31 = 2^5 - 1$ excluded); $n = 32$ and infinitely many orders $n \\ge 32$ remain open.",
+  "references": [
+    "https://yair-lavi.com/mincs-list/problem-7/",
+    "https://doi.org/10.1007/BF02760844",
+    "https://doi.org/10.1007/BF02760670",
+    "https://doi.org/10.1080/03081088708817786",
+    "https://doi.org/10.1080/03081080500093990",
+    "https://doi.org/10.1016/j.laa.2005.02.030"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Linear Algebra"
+  ],
+  "authors": [
+    "Edward T. H. Wang",
+    "Henryk Minc"
+  ],
+  "year": 1974,
+  "proposer": "rpinho"
+}

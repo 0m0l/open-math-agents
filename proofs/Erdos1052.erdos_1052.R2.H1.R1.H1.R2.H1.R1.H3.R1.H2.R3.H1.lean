@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R2_H1_R1_H3_R1_H2_R3
-import Mathlib.NumberTheory.Fermat
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R2_H1_R1_H3_R1_H2_R3.H1 := by
   intro s p hp hd

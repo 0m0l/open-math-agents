@@ -1,19 +1,6 @@
 import OMAStatements.S_mo_194242
-import Mathlib
-
--- MathOverflow 194242, abx's comment for f(x) = x². F(e1, e2) = (2a², a⁴) forces e2² = a⁴, so
--- e2 = ±a²; then e1² = 2a² + 2e2 is 4a² (e1 = ±2a) or 0 (e1 = 0). Distinctness uses 2a ≠ 0.
-
-namespace OMA.Proof_mo_194242
-
 open OMA.S_mo_194242
-
-theorem main_proof : ∀ (k : Type) [Field k], (2 : k) ≠ 0 →
-    (∀ x1 x2 : k, F (x1 + x2, x1 * x2) = (x1 ^ 2 + x2 ^ 2, x1 ^ 2 * x2 ^ 2)) ∧
-    ∀ a : k, a ≠ 0 →
-      {e : k × k | F e = (2 * a ^ 2, a ^ 4)} = {(2 * a, a ^ 2), (-2 * a, a ^ 2), (0, -a ^ 2)} ∧
-      (2 * a, a ^ 2) ≠ (-2 * a, a ^ 2) ∧ (2 * a, a ^ 2) ≠ (0, -a ^ 2) ∧
-      (-2 * a, a ^ 2) ≠ (0, -a ^ 2) := by
+theorem OMA.solution : type_of% @OMA.S_mo_194242.main := by
   intro k _ h2
   refine ⟨fun x1 x2 => ?_, fun a ha => ?_⟩
   · simp only [F, Prod.mk.injEq]
@@ -49,8 +36,3 @@ theorem main_proof : ∀ (k : Type) [Field k], (2 : k) ≠ 0 →
     have h1 := congrArg Prod.fst h
     simp only at h1
     linear_combination -h1
-
-end OMA.Proof_mo_194242
-
-open OMA.Proof_mo_194242 in
-theorem OMA.solution : type_of% @OMA.S_mo_194242.main := main_proof

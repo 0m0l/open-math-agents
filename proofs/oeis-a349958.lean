@@ -13,112 +13,44 @@ import Mathlib
 
 namespace A349958
 
-lemma no_small_row (p k : ℕ) (hp : p.Prime) (hk : 0 < k) (m j : ℕ) (hj : j ≤ m)
-    (hm : m < p ^ k) : ¬ p ^ k ∣ m.choose j := by
-  intro hd
-  have hpos : m.choose j ≠ 0 := (Nat.choose_pos hj).ne'
-  have h1 : k ≤ (m.choose j).factorization p := (hp.pow_dvd_iff_le_factorization hpos).mp hd
-  have h2 : (m.choose j).factorization p ≤ Nat.log p m := Nat.factorization_choose_le_log
-  have h3 : Nat.log p m < k := by
-    rcases Nat.eq_zero_or_pos m with h0 | h0
-    · rw [h0, Nat.log_zero_right]; exact hk
-    · exact Nat.log_lt_of_lt_pow h0.ne' hm
-  omega
-
-lemma row_ok (n m : ℕ) (hd : 2 * n ∣ m * (m - 1)) : n ∣ m.choose 2 := by
-  obtain ⟨c, hc⟩ := hd
-  rw [Nat.choose_two_right, hc, mul_assoc, Nat.mul_div_cancel_left _ (by norm_num)]
-  exact dvd_mul_right n c
-
 /-- For `n > 1` that is not a prime power there is a row `m < n` containing a multiple. -/
 lemma small_row (n : ℕ) (hn : 2 ≤ n) (hnp : ¬ IsPrimePow n) :
     ∃ m, 2 ≤ m ∧ m < n ∧ 2 * n ∣ m * (m - 1) := by
   have hn0 : n ≠ 0 := by omega
-  obtain ⟨p, hpdef⟩ : ∃ p, p = n.minFac := ⟨_, rfl⟩
-  have hp : p.Prime := by rw [hpdef]; exact Nat.minFac_prime (by omega)
-  have hpn : p ∣ n := by rw [hpdef]; exact Nat.minFac_dvd n
-  obtain ⟨a, hadef⟩ : ∃ a, a = n.factorization p := ⟨_, rfl⟩
-  have ha : 0 < a := by rw [hadef]; exact hp.factorization_pos_of_dvd hn0 hpn
-  obtain ⟨u, hudef⟩ : ∃ u, u = p ^ a := ⟨_, rfl⟩
-  obtain ⟨W, hWdef⟩ : ∃ W, W = n / p ^ a := ⟨_, rfl⟩
-  have huW : u * W = n := by
-    rw [hudef, hWdef, hadef]; exact Nat.ordProj_mul_ordCompl_eq_self n p
-  have hcopW : Nat.Coprime p W := by
-    rw [hWdef, hadef]; exact Nat.coprime_ordCompl hp hn0
-  have hu0 : 0 < u := by rw [hudef]; exact pow_pos hp.pos a
-  have hpu : p ∣ u := by rw [hudef]; exact dvd_pow_self p ha.ne'
-  have hW0 : 0 < W := by
-    rcases Nat.eq_zero_or_pos W with h | h
-    · rw [h, mul_zero] at huW; omega
-    · exact h
-  have hW1 : W ≠ 1 := by
-    intro h
-    apply hnp
-    rw [isPrimePow_nat_iff]
-    exact ⟨p, a, hp, ha, by rw [← huW, h, mul_one, hudef]⟩
-  have hWodd : ¬ 2 ∣ W := by
-    intro h2
-    have h2n : 2 ∣ n := by rw [← huW]; exact Dvd.dvd.mul_left h2 u
-    have hp2 : p = 2 := by
-      rw [hpdef]; exact (Nat.minFac_eq_two_iff n).mpr h2n
-    rw [hp2] at hcopW
-    exact (Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mp hcopW h2
-  have hco : Nat.Coprime (2 * u) W := by
-    apply Nat.Coprime.mul_left
-    · exact (Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr hWodd
-    · rw [hudef]; exact Nat.Coprime.pow_left a hcopW
+  set p := n.minFac
+  have hp : p.Prime := Nat.minFac_prime (by omega)
+  have hpn : p ∣ n := Nat.minFac_dvd n
+  set a := n.factorization p
+  have ha : 0 < a := hp.factorization_pos_of_dvd hn0 hpn
+  set u := p ^ a
+  set W := n / u
+  have huW : u * W = n := Nat.ordProj_mul_ordCompl_eq_self n p
+  have hcopW : Nat.Coprime p W := Nat.coprime_ordCompl hp hn0
+  have hu0 : 0 < u := pow_pos hp.pos a
+  have hW1 : W ≠ 1 := fun h => hnp ((isPrimePow_nat_iff _).2 ⟨p, a, hp, ha, by rw [← huW, h, mul_one]⟩)
+  have hWodd : ¬ 2 ∣ W := fun h2 => (Nat.prime_two.coprime_iff_not_dvd).1
+    ((Nat.minFac_eq_two_iff n).2 (huW ▸ Dvd.dvd.mul_left h2 u) ▸ hcopW) h2
+  have hco : Nat.Coprime (2 * u) W :=
+    Nat.Coprime.mul_left (Nat.prime_two.coprime_iff_not_dvd.2 hWodd) (hcopW.pow_left a)
   have hUW : 2 * u * W = 2 * n := by rw [mul_assoc, huW]
-  obtain ⟨m1, hm1def⟩ : ∃ m1, m1 = (Nat.chineseRemainder hco 0 1 : ℕ) := ⟨_, rfl⟩
+  set m1 := (Nat.chineseRemainder hco 0 1 : ℕ)
   have hmod := (Nat.chineseRemainder hco 0 1).2
-  rw [← hm1def] at hmod
-  have hlt : m1 < 2 * n := by
-    rw [hm1def, ← hUW]
-    exact Nat.chineseRemainder_lt_mul hco 0 1 (by omega) (by omega)
-  have hU1 : 2 * u ∣ m1 := (Nat.modEq_zero_iff_dvd).mp hmod.1
-  have hm1pos : 1 ≤ m1 := by
-    rcases Nat.eq_zero_or_pos m1 with h | h
-    · exfalso
-      have h1 := hmod.2
-      rw [h] at h1
-      have h2 : W ∣ 1 := by
-        have h3 := (Nat.modEq_iff_dvd' (Nat.zero_le 1)).mp h1
-        simpa using h3
-      exact hW1 (Nat.dvd_one.mp h2)
-    · exact h
-  have hW1' : W ∣ m1 - 1 := (Nat.modEq_iff_dvd' hm1pos).mp hmod.2.symm
-  have hm1ne1 : m1 ≠ 1 := by
-    intro h
-    rw [h] at hU1
-    have := Nat.le_of_dvd (by norm_num) hU1
-    omega
-  have hm1nen : m1 ≠ n := by
-    intro h
-    rw [h, ← huW] at hU1
-    have h2 : u * 2 ∣ u * W := by rw [mul_comm u 2]; exact hU1
-    exact hWodd (Nat.dvd_of_mul_dvd_mul_left hu0 h2)
-  have hm1nen1 : m1 ≠ n + 1 := by
-    intro h
-    rw [h] at hU1
-    have hp1 : p ∣ n + 1 := (hpu.trans (Dvd.intro_left 2 rfl)).trans hU1
-    have hp2 : p ∣ 1 := (Nat.dvd_add_right hpn).mp hp1
-    exact hp.one_lt.ne' (Nat.dvd_one.mp hp2)
-  have hd1 : 2 * n ∣ m1 * (m1 - 1) := by
-    rw [← hUW]; exact mul_dvd_mul hU1 hW1'
+  have hlt : m1 < 2 * n := hUW ▸ Nat.chineseRemainder_lt_mul hco 0 1 (by omega) (by rintro h; simp [h] at huW; omega)
+  have hU1 : 2 * u ∣ m1 := Nat.modEq_zero_iff_dvd.1 hmod.1
+  have hm1pos : 1 ≤ m1 := Nat.pos_of_ne_zero fun h =>
+    hW1 (Nat.dvd_one.1 ((Nat.modEq_iff_dvd' (Nat.zero_le 1)).1 (h ▸ hmod.2)))
+  have hW1' : W ∣ m1 - 1 := (Nat.modEq_iff_dvd' hm1pos).1 hmod.2.symm
+  have hm1ne1 : m1 ≠ 1 := fun h => by have := Nat.le_of_dvd (by omega) hU1; omega
+  have hm1nen : m1 ≠ n := fun h => hWodd (Nat.dvd_of_mul_dvd_mul_left hu0
+    (by rw [mul_comm u 2, huW, ← h]; exact hU1))
+  have hm1nen1 : m1 ≠ n + 1 := fun h => hp.one_lt.ne' (Nat.dvd_one.1
+    ((Nat.dvd_add_right hpn).1 (h ▸ (dvd_pow_self p ha.ne').trans ((Dvd.intro_left 2 rfl).trans hU1))))
   rcases Nat.lt_or_ge m1 n with hcase | hcase
-  · exact ⟨m1, by omega, hcase, hd1⟩
+  · exact ⟨m1, by omega, hcase, hUW ▸ mul_dvd_mul hU1 hW1'⟩
   · refine ⟨2 * n + 1 - m1, by omega, by omega, ?_⟩
-    have hU2n : 2 * u ∣ 2 * n := ⟨W, hUW.symm⟩
-    have hW2n : W ∣ 2 * n := ⟨2 * u, by rw [← hUW, mul_comm]⟩
-    have h1 : 2 * u ∣ 2 * n + 1 - m1 - 1 := by
-      have h2 : 2 * n + 1 - m1 - 1 = 2 * n - m1 := by omega
-      rw [h2]; exact Nat.dvd_sub hU2n hU1
-    have h3 : W ∣ 2 * n + 1 - m1 := by
-      have h4 : 2 * n + 1 - m1 = 2 * n - (m1 - 1) := by omega
-      rw [h4]; exact Nat.dvd_sub hW2n hW1'
-    have h5 : 2 * u * W ∣ (2 * n + 1 - m1 - 1) * (2 * n + 1 - m1) := mul_dvd_mul h1 h3
-    rw [hUW] at h5
-    rw [mul_comm (2 * n + 1 - m1) (2 * n + 1 - m1 - 1)]
-    exact h5
+    exact (hUW.symm.trans (mul_comm _ _)).dvd.trans (mul_dvd_mul
+      (by rw [show 2 * n + 1 - m1 = 2 * n - (m1 - 1) by omega]; exact Nat.dvd_sub (Dvd.intro_left _ hUW) hW1')
+      (by rw [show 2 * n + 1 - m1 - 1 = 2 * n - m1 by omega]; exact Nat.dvd_sub ⟨W, hUW.symm⟩ hU1))
 
 end A349958
 
@@ -129,22 +61,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a349958.main := by
   · intro h
     by_contra hnp
     rcases Nat.lt_or_ge n 2 with h1 | h2
-    · have hn1 : n = 1 := by omega
-      have hmem : (0 : ℕ) ∈ {row : ℕ | containsMultiple n row} :=
-        ⟨0, le_rfl, by rw [hn1]; exact one_dvd _⟩
-      have := h.2 hmem
+    · have := h.2 (show 0 ∈ {row : ℕ | containsMultiple n row} from ⟨0, le_rfl, by simp [show n = 1 by omega]⟩)
       omega
-    · obtain ⟨m, hm2, hmn, hd⟩ := A349958.small_row n h2 hnp
-      have hmem : m ∈ {row : ℕ | containsMultiple n row} :=
-        ⟨2, hm2, A349958.row_ok n m hd⟩
-      have := h.2 hmem
+    · obtain ⟨m, hm2, hmn, c, hc⟩ := A349958.small_row n h2 hnp
+      have := h.2 (show m ∈ {row : ℕ | containsMultiple n row} from ⟨2, hm2, ⟨c, by
+        rw [Nat.choose_two_right, hc, mul_assoc, Nat.mul_div_cancel_left _ (by norm_num)]⟩⟩)
       omega
   · intro h
     obtain ⟨p, k, hp, hk, rfl⟩ := (isPrimePow_nat_iff n).mp h
-    constructor
-    · exact ⟨1, Nat.one_le_pow _ _ hp.pos, by rw [Nat.choose_one_right]⟩
-    · intro m hm
-      obtain ⟨j, hj, hd⟩ := hm
-      by_contra hlt
-      rw [not_le] at hlt
-      exact A349958.no_small_row p k hp hk m j hj hlt hd
+    refine ⟨⟨1, Nat.one_le_pow _ _ hp.pos, by rw [Nat.choose_one_right]⟩, fun m ⟨j, hj, hd⟩ => ?_⟩
+    by_contra hlt
+    have := (hp.pow_dvd_iff_le_factorization (Nat.choose_pos hj).ne').1 hd
+    have := @Nat.factorization_choose_le_log p m j
+    have := Nat.log_lt_of_lt_pow' hk.ne' (not_le.1 hlt)
+    omega

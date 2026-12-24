@@ -1,0 +1,21 @@
+{
+ "beat_text": "length 100 or less",
+ "direction": "below",
+ "format": "one line: the sequence, symbols 1..11 separated by spaces",
+ "id": "perm-supersequence-11",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 65536,
+  "memory_mb": 512
+ },
+ "max_length": 1000,
+ "measure": "length",
+ "not_checked": "the lower-bound side (a proof of optimality) is not checked here; n = 12..15 (the page gives no bound for them) are not offered",
+ "program": "sequences",
+ "record": 101,
+ "statement_from": "site",
+ "statement_sha256": "4598535e14efe1be5ed9865e7c1a9f4a925e18dea8ab3a529538ea92f554f4fb",
+ "symbols": 11,
+ "test": "supersequence",
+ "title": "Shortest sequence containing all permutations of 11 symbols as subsequences: beat 101"
+}

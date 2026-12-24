@@ -1,0 +1,22 @@
+{
+  "id": "kahn-neiman-normalized-matching-interval-urns",
+  "title": "Normalized matching property for competing urns conditioned on interval occupancies",
+  "statement": "Drop $m$ balls independently into $n$ urns, ball $i$ landing in urn $j$ with probability $p_{ij}\\ge0$ ($\\sum_jp_{ij}=1$; the balls need not be identically distributed), and let $B_j$ be the number of balls in urn $j$. Fix $d\\lt n$ and integers $0\\le\\ell_j\\le h_j$ for $j\\le d$, and let $Q=\\{\\ell_j\\le B_j\\le h_j\\ \\text{for all}\\ j\\le d\\}$, with $\\mathbb P(Q)>0$. Let $\\nu$ be the law of the set $X=\\sigma^{-1}(n)\\subseteq[m]$ of balls in urn $n$, given $Q$.\n\nA measure $\\nu$ on $2^{[m]}$ has the *normalized matching property* if $\\nu(\\,\\cdot\\mid|X|=k)$ is stochastically increasing in $k$: for every increasing family $\\mathcal F\\subseteq 2^{[m]}$ and all $l\\lt k$ with $\\nu(|X|=l),\\nu(|X|=k)>0$, $\\nu(X\\in\\mathcal F\\mid|X|=l)\\le\\nu(X\\in\\mathcal F\\mid|X|=k)$.\n\n**Question (Kahn–Neiman).** Does $\\nu$ always have the normalized matching property?\n\n(The urns $d+1,\\dots,n-1$ are unconstrained; merging them changes nothing.)",
+  "why_open": "Kahn and Neiman, *Conditional negative association for competing urns* (arXiv:1001.0610; Random Structures Algorithms 2012), Question 17, noted that a positive answer gives conditional negative association of generalized interval urn measures. Chan (arXiv:2509.06273, 2025) proved the normalized matching property in two cases: conditioning on $\\{B_j\\ge1\\ \\forall j\\le d\\}$ and on exact counts $\\{B_j=a_j\\ \\forall j\\le d\\}$. General intervals are open. A 2026 unrefereed manuscript (linked) claims CNA of interval urn measures by another route that does not go through normalized matching; either way, this question remains open on its own.",
+  "references": [
+    "https://arxiv.org/abs/1001.0610",
+    "https://arxiv.org/abs/2509.06273",
+    "https://github.com/aviadr1/game-theory-lean/blob/main/docs/research/IntervalUrns/paper.pdf"
+  ],
+  "fields": [
+    "Probability",
+    "Combinatorics",
+    "Order & Lattices"
+  ],
+  "authors": [
+    "Jeff Kahn",
+    "Michael Neiman"
+  ],
+  "year": 2010,
+  "proposer": "aviadr1"
+}

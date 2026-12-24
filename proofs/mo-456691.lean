@@ -1,48 +1,49 @@
 import OMAStatements.S_mo_456691
-import Mathlib
 
-open Filter Topology
+open OMA.S_mo_456691
+open Set
 
 theorem OMA.solution : type_of% @OMA.S_mo_456691.main := by
-  have hS : Set.range (fun p : ℝ × ℝ => (p.1, p.1 * p.2)) =
+  have he : Set.range (fun p : ℝ × ℝ => (p.1, p.1 * p.2)) =
       {q : ℝ × ℝ | q.1 ≠ 0} ∪ {((0 : ℝ), (0 : ℝ))} := by
-    ext ⟨a, b⟩
-    simp only [Set.mem_range, Set.mem_union, Set.mem_setOf_eq, Set.mem_singleton_iff,
-      Prod.mk.injEq, Prod.exists]
+    ext q
     constructor
-    · rintro ⟨x, y, rfl, rfl⟩
+    · rintro ⟨⟨x, y⟩, rfl⟩
       by_cases hx : x = 0
-      · right; simp [hx]
-      · left; exact hx
-    · rintro (ha | ⟨rfl, rfl⟩)
-      · exact ⟨a, b / a, rfl, by field_simp⟩
-      · exact ⟨0, 0, rfl, by simp⟩
-  refine ⟨hS, ?_⟩
-  rintro ⟨U, Z, hU, hZ, hSUZ⟩
-  rw [hS] at hSUZ
-  have hseq : Tendsto (fun n : ℕ => (1 / ((n : ℝ) + 1))) atTop (𝓝 0) :=
-    tendsto_one_div_add_atTop_nhds_zero_nat
-  -- every point of the line `x = 0` lies in `Z`
-  have hZline : ∀ t : ℝ, ((0 : ℝ), t) ∈ Z := by
-    intro t
-    have ht : Tendsto (fun n : ℕ => (1 / ((n : ℝ) + 1), t)) atTop (𝓝 (0, t)) :=
-      hseq.prodMk_nhds tendsto_const_nhds
-    refine hZ.mem_of_tendsto ht (Eventually.of_forall fun n => ?_)
-    have : (1 / ((n : ℝ) + 1), t) ∈ {q : ℝ × ℝ | q.1 ≠ 0} ∪ {((0 : ℝ), (0 : ℝ))} :=
-      Or.inl (by simp only [Set.mem_setOf_eq]; positivity)
-    rw [hSUZ] at this
-    exact this.2
-  have h0 : ((0 : ℝ), (0 : ℝ)) ∈ U := by
-    have : ((0 : ℝ), (0 : ℝ)) ∈ {q : ℝ × ℝ | q.1 ≠ 0} ∪ {((0 : ℝ), (0 : ℝ))} := Or.inr rfl
-    rw [hSUZ] at this
-    exact this.1
-  have ht : Tendsto (fun n : ℕ => ((0 : ℝ), 1 / ((n : ℝ) + 1))) atTop (𝓝 (0, 0)) :=
-    tendsto_const_nhds.prodMk_nhds hseq
-  obtain ⟨n, hn⟩ := (ht.eventually (hU.mem_nhds h0)).exists
-  have hmem : ((0 : ℝ), 1 / ((n : ℝ) + 1)) ∈ U ∩ Z := ⟨hn, hZline _⟩
-  rw [← hSUZ] at hmem
-  rcases hmem with h | h
-  · exact h rfl
-  · have : (1 / ((n : ℝ) + 1)) = 0 := (Prod.mk.inj h).2
-    have : 0 < 1 / ((n : ℝ) + 1) := by positivity
-    linarith
+      · right
+        simp [hx]
+      · exact Or.inl hx
+    · rintro (hq | hq)
+      · change q.1 ≠ 0 at hq
+        exact ⟨(q.1, q.2 / q.1), Prod.ext rfl (mul_div_cancel₀ q.2 hq)⟩
+      · rw [Set.mem_singleton_iff] at hq
+        subst q
+        exact ⟨(0, 0), by simp⟩
+  refine ⟨he, ?_⟩
+  rw [he]
+  let S : Set (ℝ × ℝ) := {q : ℝ × ℝ | q.1 ≠ 0} ∪ {((0 : ℝ), (0 : ℝ))}
+  change ¬ IsLocallyClosed S
+  have hd : Dense S := by
+    apply Dense.mono (s₁ := ({(0 : ℝ)}ᶜ : Set ℝ) ×ˢ (Set.univ : Set ℝ))
+    · intro q hq
+      exact Or.inl (by simpa using hq.1)
+    · exact (dense_compl_singleton (0 : ℝ)).prod dense_univ
+  rintro ⟨U, Z, hU, hZ, hEZ⟩
+  have hsub : S ⊆ Z := by
+    rw [hEZ]
+    exact inter_subset_right
+  have htop : Z = univ := by
+    have hh := closure_minimal hsub hZ
+    rw [hd.closure_eq] at hh
+    exact univ_subset_iff.mp hh
+  have hs : IsOpen S := by
+    rw [hEZ, htop, inter_univ]
+    exact hU
+  have hc : Continuous (fun y : ℝ => ((0 : ℝ), y)) :=
+    continuous_const.prodMk continuous_id
+  have hop := hs.preimage hc
+  have hp : (fun y : ℝ => ((0 : ℝ), y)) ⁻¹' S = {(0 : ℝ)} := by
+    ext y
+    simp [S]
+  rw [hp] at hop
+  exact (dense_compl_singleton_iff_not_open.mp (dense_compl_singleton (0 : ℝ))) hop

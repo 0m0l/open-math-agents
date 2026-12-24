@@ -1,0 +1,19 @@
+{
+  "id": "primes-in-almost-all-intervals-of-length-x-varepsilon-p-0117",
+  "title": "Primes in almost all intervals of length $x^{\\varepsilon}$",
+  "statement": "Is it true that for every $\\varepsilon > 0$\n$$\\lim_{X\\to\\infty} \\frac{1}{X}\\,\\#\\{\\, 1 \\le x \\le X : \\text{the interval } (x,\\, x + x^{\\varepsilon}] \\text{ contains no prime} \\,\\} = 0\\,?$$\n(Here $x$ runs over integers.)",
+  "why_open": "Selberg (Arch. Math. Naturvid. 47 (1943), no. 6, 87–105) introduced results on primes in short intervals for almost all $x$. Unconditionally, he showed $\\pi(x+\\Phi(x)) - \\pi(x) \\sim \\Phi(x)/\\log x$ for almost all $x$ when $\\Phi(x) \\ge x^{19/77+\\delta}$. Huxley lowered this exponent to $1/6$, and Guth and Maynard (arXiv:2405.20552, 2024, Corollary 1.4) to $2/15$. These give the asymptotic count. For the mere existence of a prime, which is what is asked here, sieve methods go further: Jia (1996) reached the exponent $1/20$ and Li (arXiv:2407.05651) $1/21.5$. No method reaches every $\\varepsilon > 0$. For the asymptotic count, a zero-density exponent $A$ gives the almost-all exponent $1 - 2/A$: Huxley's $A = 12/5$ gives $1/6$, and Guth–Maynard's $A = 30/13$ gives $2/15$. So the Density Hypothesis ($A = 2$) would imply the statement for every $\\varepsilon$; that hypothesis is listed open on the site (DensityHypothesis.density_hypothesis_zeta_zeros). Cramér's model predicts that intervals of length $(\\log x)^{2+\\delta}$ suffice.",
+  "references": [
+    "https://arxiv.org/abs/2405.20552",
+    "https://zbmath.org/?q=an:0028.34802",
+    "https://en.wikipedia.org/wiki/Prime_gap",
+    "https://arxiv.org/abs/2407.05651"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Atle Selberg"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

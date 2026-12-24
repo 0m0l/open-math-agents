@@ -1,0 +1,21 @@
+{
+ "beat_text": "a shortest plan of 51 actions or more",
+ "direction": "above",
+ "format": "`vars 7`, then lines `action P E` (literals +i or -i, i in 1..7), then `start s` and `goal g` (7 characters 0/1)",
+ "id": "g-strips11-longest-plan-7",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 65536,
+  "memory_mb": 512
+ },
+ "max_actions": 1000,
+ "measure": "length of the shortest plan",
+ "not_checked": "the larger question (superpolynomial plans, NP membership) is not checked here",
+ "program": "chains",
+ "record": 50,
+ "statement_from": "site",
+ "statement_sha256": "57d3b254ca3dec384645008866ad9ea2ccdd77623cec4ce977ac364ce05acedf",
+ "test": "plan",
+ "title": "Longest shortest plan in one-precondition, one-effect planning",
+ "vars": 7
+}

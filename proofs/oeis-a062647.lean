@@ -1,129 +1,114 @@
 import OMAStatements.S_oeis_a062647
 import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA_Helpers
-
+namespace OMA.A062647Aux
 open OMA.S_oeis_a062647
 
-lemma gap_strictMono : StrictMono gap := by
-  apply strictMono_nat_of_lt_succ
-  intro n
-  have h1 : 80^n ≤ 81^n := Nat.pow_le_pow_left (by norm_num) n
-  have h2 : 0 < 80^n := by positivity
+lemma pow_le (k : ℕ) : 80 ^ k ≤ 81 ^ k := Nat.pow_le_pow_left (by norm_num) k
+
+lemma gap_succ (k : ℕ) : gap k < gap (k + 1) := by
   unfold gap
+  have h := pow_le k
+  have : 0 < 80 ^ k := by positivity
   rw [pow_succ, pow_succ]
-  generalize 81^n = a at *
-  generalize 80^n = b at *
-  omega
+  zify [h, Nat.mul_le_mul h (by norm_num : 80 ≤ 81)]
+  nlinarith
 
-lemma gap_zero : gap 0 = 0 := by simp [gap]
-lemma gap_one : gap 1 = 1 := by simp [gap]
+lemma gap_mono {a b : ℕ} (h : a < b) : gap a < gap b := by
+  induction b with
+  | zero => omega
+  | succ b ih =>
+    rcases Nat.lt_succ_iff_lt_or_eq.mp h with h | h
+    · exact (ih h).trans (gap_succ b)
+    · subst h; exact gap_succ a
 
-lemma even_case (m : ℕ) (hq : (gap (2*m)).Prime) : False := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp [gap] at hq
-    exact Nat.not_prime_zero hq
-  have hab : 80^m ≤ 81^m := Nat.pow_le_pow_left (by norm_num) m
-  have h1 : 0 < 80^m := by positivity
-  have h2 : 0 < 81^m := by positivity
-  have hfac : gap (2*m) = (81^m + 80^m) * (81^m - 80^m) := by
-    unfold gap
-    rw [pow_mul', pow_mul', sq, sq]
-    exact Nat.mul_self_sub_mul_self_eq _ _
-  have hdvd : (81^m + 80^m) ∣ gap (2*m) := ⟨_, hfac⟩
-  rcases (Nat.dvd_prime hq).mp hdvd with h | h
-  · omega
-  · rw [hfac] at h
-    have h3 : 81^m - 80^m = 1 := by
-      apply Nat.eq_of_mul_eq_mul_left (show 0 < 81^m + 80^m by omega)
-      rw [mul_one]
-      exact h.symm
-    have h4 : gap m = gap 1 := by rw [gap_one]; exact h3
-    have h5 : m = 1 := gap_strictMono.injective h4
-    subst h5
-    norm_num [gap] at hq
+lemma gap_one : gap 1 = 1 := by norm_num [gap]
 
-lemma odd_case (k q : ℕ) (hq : q.Prime) (hqd : q = gap k) (hk : Odd k) :
-    2 * k ∣ q - 1 := by
-  have hk0 : 0 < k := hk.pos
-  have hqd' : q = 81^k - 80^k := hqd
-  have : Fact q.Prime := ⟨hq⟩
-  have hle : ∀ n, 80^n ≤ 81^n := fun n => Nat.pow_le_pow_left (by norm_num) n
-  have hcast : (81 : ZMod q)^k = 80^k := by
-    have h1 : ((81^k - 80^k : ℕ) : ZMod q) = 0 := by
-      rw [← hqd']; exact ZMod.natCast_self q
-    rw [Nat.cast_sub (hle k)] at h1
-    push_cast at h1
-    exact sub_eq_zero.mp h1
-  have h80 : (80 : ZMod q) ≠ 0 := by
-    intro h
-    rw [h, zero_pow hk0.ne'] at hcast
-    have h81 : (81 : ZMod q) = 0 := (pow_eq_zero_iff hk0.ne').mp hcast
-    have h' : (81 : ZMod q) - 80 = 1 := by norm_num
-    rw [h81, h] at h'
-    simp at h'
-  have hu : ((81 : ZMod q) / 80)^k = 1 := by
-    rw [div_pow, hcast]; exact div_self (pow_ne_zero _ h80)
-  have hd : orderOf ((81 : ZMod q) / 80) ∣ k := orderOf_dvd_of_pow_eq_one hu
-  have hu0 : ((81 : ZMod q) / 80) ≠ 0 := by
-    intro h; rw [h, zero_pow hk0.ne'] at hu; exact zero_ne_one hu
-  have hdpos : 0 < orderOf ((81 : ZMod q) / 80) :=
-    (isOfFinOrder_iff_pow_eq_one.mpr ⟨k, hk0, hu⟩).orderOf_pos
-  have hdk : orderOf ((81 : ZMod q) / 80) = k := by
-    by_contra hne
-    have hlt : orderOf ((81 : ZMod q) / 80) < k := lt_of_le_of_ne (Nat.le_of_dvd hk0 hd) hne
-    generalize hdd : orderOf ((81 : ZMod q) / 80) = d at *
-    have hud : ((81 : ZMod q) / 80)^d = 1 := by rw [← hdd]; exact pow_orderOf_eq_one _
-    rw [div_pow] at hud
-    have hud2 : (81 : ZMod q)^d = 80^d := (div_eq_one_iff_eq (pow_ne_zero _ h80)).mp hud
-    have h1 : ((81^d - 80^d : ℕ) : ZMod q) = 0 := by
-      rw [Nat.cast_sub (hle d)]
-      push_cast
-      exact sub_eq_zero.mpr hud2
-    have h2 : q ∣ gap d := (ZMod.natCast_eq_zero_iff _ _).mp h1
-    have h3 : 0 < gap d := by
-      have := gap_strictMono hdpos
-      rw [gap_zero] at this
-      exact this
-    have h4 := Nat.le_of_dvd h3 h2
-    have h5 := gap_strictMono hlt
+lemma gap_dvd (d e : ℕ) : gap d ∣ gap (d * e) := by
+  unfold gap
+  rw [pow_mul, pow_mul]
+  exact Nat.sub_dvd_pow_sub_pow _ _ _
+
+lemma k_prime (k : ℕ) (hk : (gap k).Prime) : k.Prime := by
+  have hk2 : 2 ≤ k := by
+    by_contra h
+    interval_cases k
+    · simp [gap] at hk; exact Nat.not_prime_zero hk
+    · rw [gap_one] at hk; exact Nat.not_prime_one hk
+  refine Nat.prime_def.mpr ⟨hk2, fun m hm => ?_⟩
+  obtain ⟨e, rfl⟩ := hm
+  have hdvd := gap_dvd m e
+  rcases (Nat.dvd_prime hk).mp hdvd with h | h
+  · rcases Nat.lt_or_ge m 2 with hm | hm
+    · interval_cases m
+      · simp at hk2
+      · left; rfl
+    · have := gap_mono (show 1 < m by omega); rw [gap_one] at this; omega
+  · by_contra hne
+    push Not at hne
+    have he : e ≠ 0 := by rintro rfl; simp at hk2
+    have hlt : m < m * e := by
+      rcases hne with ⟨h1, h2⟩
+      have : 2 ≤ e := by
+        by_contra hc
+        interval_cases e <;> simp_all
+      have : 0 < m := by
+        rcases Nat.eq_zero_or_pos m with h0 | h0
+        · subst h0; simp at hk2
+        · exact h0
+      nlinarith
+    have := gap_mono hlt
     omega
-  have hdvd : k ∣ q - 1 := by
-    rw [← hdk]; exact ZMod.orderOf_dvd_card_sub_one hu0
-  have hqodd : ¬ Even q := by
-    rw [hqd']
-    intro he
-    rw [Nat.even_sub (hle k), Nat.even_pow, Nat.even_pow] at he
-    have h80e : Even 80 := by decide
-    have h81 : ¬ Even 81 := by decide
-    have := he.mpr ⟨h80e, hk0.ne'⟩
-    exact h81 this.1
-  have hq2 : Odd q := by
-    rcases hq.eq_two_or_odd' with h | h
-    · exact absurd (by rw [h]; decide) hqodd
-    · exact h
-  have h2d : 2 ∣ q - 1 := by
-    obtain ⟨t, ht⟩ := hq2
-    exact ⟨t, by omega⟩
-  exact Nat.Coprime.mul_dvd_of_dvd_of_dvd (Nat.coprime_comm.mp hk.coprime_two_right) h2d hdvd
 
-end OMA_Helpers
+end OMA.A062647Aux
 
+open OMA.A062647Aux in
 theorem OMA.solution : type_of% @OMA.S_oeis_a062647.main := by
-  intro k p hq hp hd
-  have hpq : p = OMA.S_oeis_a062647.gap k := (Nat.prime_dvd_prime_iff_eq hp hq).mp hd
-  rcases Nat.even_or_odd k with ⟨m, hm⟩ | hk
-  · exfalso
-    have : k = 2 * m := by omega
-    subst this
-    exact OMA_Helpers.even_case m hq
-  · have h := OMA_Helpers.odd_case k p hp hpq hk
-    obtain ⟨n, hn⟩ := h
-    have hp2 := hp.two_le
-    refine ⟨n, ?_, ?_⟩
-    · rcases Nat.eq_zero_or_pos n with h0 | h0
-      · subst h0; omega
-      · exact h0
-    · have : p - 1 = 2 * k * n := hn
-      have : p = 2 * k * n + 1 := by omega
-      rw [this]; ring
+  intro k p hg hp hpd
+  have hpk : p = OMA.S_oeis_a062647.gap k := (Nat.prime_dvd_prime_iff_eq hp hg).mp hpd
+  subst hpk
+  have hk := k_prime k hg
+  have hk2 : k ≠ 2 := by
+    rintro rfl
+    norm_num [OMA.S_oeis_a062647.gap] at hg
+  have hodd : Odd k := hk.odd_of_ne_two hk2
+  have h1 : 1 < OMA.S_oeis_a062647.gap k := hg.one_lt
+  -- modular facts
+  have hle := pow_le k
+  have hmodk : (k : ℤ) ∣ (OMA.S_oeis_a062647.gap k : ℤ) - 1 := by
+    have : Fact k.Prime := ⟨hk⟩
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+    unfold OMA.S_oeis_a062647.gap
+    push_cast [hle]
+    rw [ZMod.pow_card, ZMod.pow_card]
+    norm_num
+  have hmod2 : (2 : ℤ) ∣ (OMA.S_oeis_a062647.gap k : ℤ) - 1 := by
+    unfold OMA.S_oeis_a062647.gap
+    push_cast [hle]
+    have hk0 : k ≠ 0 := hk.ne_zero
+    have : Even ((80 : ℤ) ^ k) := (by decide : Even (80 : ℤ)).pow_of_ne_zero hk0
+    have : Odd ((81 : ℤ) ^ k) := (by decide : Odd (81 : ℤ)).pow
+    rw [← even_iff_two_dvd]
+    obtain ⟨a, ha⟩ := ‹Even ((80 : ℤ) ^ k)›
+    obtain ⟨b, hb⟩ := ‹Odd ((81 : ℤ) ^ k)›
+    rw [ha, hb]; exact ⟨b - a, by ring⟩
+  have hcop : IsCoprime (2 : ℤ) k := by
+    rw [Int.isCoprime_iff_gcd_eq_one]
+    have : Nat.Coprime 2 k := (Nat.coprime_primes Nat.prime_two hk).mpr (Ne.symm hk2)
+    simpa [Int.gcd] using this
+  obtain ⟨n, hn⟩ := hcop.mul_dvd hmod2 hmodk
+  have hn' : (0 : ℤ) ≤ n := by
+    have hkpos : (0 : ℤ) < k := by exact_mod_cast hk.pos
+    have : (0 : ℤ) < (OMA.S_oeis_a062647.gap k : ℤ) - 1 := by omega
+    rw [hn] at this
+    by_contra h; push Not at h; nlinarith
+  refine ⟨n.toNat, ?_, ?_⟩
+  · have hkpos : (0 : ℤ) < k := by exact_mod_cast hk.pos
+    have : (0 : ℤ) < (OMA.S_oeis_a062647.gap k : ℤ) - 1 := by omega
+    rw [hn] at this
+    have : (0 : ℤ) < n := by nlinarith
+    omega
+  · zify
+    rw [Int.toNat_of_nonneg hn']
+    linarith

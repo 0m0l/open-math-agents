@@ -1,0 +1,20 @@
+{
+  "id": "truncated-trihexagonal-identifying-code-density",
+  "title": "Minimum identifying-code density of the truncated trihexagonal grid",
+  "statement": "Let $G$ be the vertex-edge graph of the infinite Archimedean tiling with vertex figure $4.6.12$, i.e. a regular square, hexagon and dodecagon meet at each vertex. It is the truncated trihexagonal grid, not the $3.12.12$ truncated hexagonal grid. For a graph $G$, write $N[v]=\\{v\\}\\cup\\{u:u\\sim v\\}$. A set $C\\subseteq V(G)$ is an identifying code if $C\\cap N[v]$ is nonempty for every vertex $v$, and $C\\cap N[v]\\ne C\\cap N[w]$ whenever $v\\ne w$. For each vertex $o$, let $B_r(o)$ be the graph-distance ball. Define $\\rho^*(G)=\\inf_{C\\text{ identifying}}\\inf_{o\\in V(G)}\\limsup_{r\\to\\infty}|C\\cap B_r(o)|/|B_r(o)|$. Determine $\\rho^*(G)$.",
+  "why_open": "Sampaio (arXiv:2610.32192v4, November 2026) leaves this density open. Tsujimura (DOI 10.5281/zenodo.24136377) gives the bounds 1829/4263 and 45/104. The linked AI-assisted computer-assisted preprint reports lower bound 3560438128069/8276688000000, still strictly below 45/104. It has not undergone peer review. The unrestricted exact density is not determined by these results.",
+  "references": [
+    "https://arxiv.org/abs/2610.32192v4",
+    "https://github.com/TimurAutomation/identifying-codes-archimedean/releases/tag/v1.0.0",
+    "https://doi.org/10.5281/zenodo.24136377"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Rudini Sampaio"
+  ],
+  "year": 2026,
+  "proposer": "TimurAutomation"
+}

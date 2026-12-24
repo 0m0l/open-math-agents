@@ -43,7 +43,7 @@ lemma sum_char (t : ZMod p) :
   rw [ZMod.card] at h
   have h' : ∑ ξ : ZMod p, (ZMod.stdAddChar (t * ξ) : ℂ)
       = ∑ x : ZMod p, (ZMod.stdAddChar (x * t) : ℂ) :=
-    Finset.sum_congr rfl (fun ξ _ => by rw [mul_comm])
+    sum_congr rfl (fun ξ _ => by rw [mul_comm])
   rw [h', h]
   split_ifs
   · rfl
@@ -54,15 +54,15 @@ over all frequencies `(r, s)`, count the coincidences of the points. -/
 lemma double_orth {ι : Type*} [Fintype ι] [DecidableEq ι] (u v : ι → ZMod p) :
     ∑ r : ZMod p, ∑ s : ZMod p, ‖∑ i : ι, (ZMod.stdAddChar (r * u i + s * v i) : ℂ)‖ ^ 2
       = (p : ℝ) ^ 2 *
-        (((Finset.univ : Finset (ι × ι)).filter
+        (((univ : Finset (ι × ι)).filter
           (fun q => u q.1 = u q.2 ∧ v q.1 = v q.2)).card : ℝ) := by
   have key : ∀ r s : ZMod p,
       ((‖∑ i : ι, (ZMod.stdAddChar (r * u i + s * v i) : ℂ)‖ ^ 2 : ℝ) : ℂ)
       = ∑ i : ι, ∑ j : ι, (ZMod.stdAddChar ((u i - u j) * r) : ℂ) *
           ZMod.stdAddChar ((v i - v j) * s) := by
     intro r s
-    rw [Complex.ofReal_pow, ← Complex.mul_conj', map_sum, Finset.sum_mul_sum]
-    refine Finset.sum_congr rfl (fun i _ => Finset.sum_congr rfl (fun j _ => ?_))
+    rw [Complex.ofReal_pow, ← Complex.mul_conj', map_sum, sum_mul_sum]
+    refine sum_congr rfl (fun i _ => sum_congr rfl (fun j _ => ?_))
     rw [conj_char, ← AddChar.map_add_eq_mul, ← AddChar.map_add_eq_mul]
     congr 1
     ring
@@ -77,13 +77,13 @@ lemma double_orth {ι : Type*} [Fintype ι] [DecidableEq ι] (u v : ι → ZMod 
           ZMod.stdAddChar ((v q.1 - v q.2) * s)
         = if u q.1 = u q.2 ∧ v q.1 = v q.2 then (p : ℂ) ^ 2 else 0 := by
     intro q
-    refine (Finset.sum_mul_sum _ _ _ _).symm.trans ?_
+    refine (sum_mul_sum _ _ _ _).symm.trans ?_
     rw [sum_char, sum_char]
     by_cases h1 : u q.1 = u q.2 <;> by_cases h2 : v q.1 = v q.2 <;>
       simp [h1, h2, sub_eq_zero, sq]
   have h : ((∑ r : ZMod p, ∑ s : ZMod p,
         ‖∑ i : ι, (ZMod.stdAddChar (r * u i + s * v i) : ℂ)‖ ^ 2 : ℝ) : ℂ)
-      = (((p : ℝ) ^ 2 * (((Finset.univ : Finset (ι × ι)).filter
+      = (((p : ℝ) ^ 2 * (((univ : Finset (ι × ι)).filter
           (fun q => u q.1 = u q.2 ∧ v q.1 = v q.2)).card : ℝ) : ℝ) : ℂ) := by
     rw [Complex.ofReal_sum]
     simp_rw [Complex.ofReal_sum, key']
@@ -91,13 +91,13 @@ lemma double_orth {ι : Type*} [Fintype ι] [DecidableEq ι] (u v : ι → ZMod 
             ZMod.stdAddChar ((v q.1 - v q.2) * s)
         = ∑ r : ZMod p, ∑ q : ι × ι, ∑ s : ZMod p, (ZMod.stdAddChar ((u q.1 - u q.2) * r) : ℂ) *
             ZMod.stdAddChar ((v q.1 - v q.2) * s) :=
-          Finset.sum_congr rfl (fun r _ => Finset.sum_comm)
+          sum_congr rfl (fun r _ => sum_comm)
       _ = ∑ q : ι × ι, ∑ r : ZMod p, ∑ s : ZMod p, (ZMod.stdAddChar ((u q.1 - u q.2) * r) : ℂ) *
-            ZMod.stdAddChar ((v q.1 - v q.2) * s) := Finset.sum_comm
+            ZMod.stdAddChar ((v q.1 - v q.2) * s) := sum_comm
       _ = ∑ q : ι × ι, (if u q.1 = u q.2 ∧ v q.1 = v q.2 then (p : ℂ) ^ 2 else 0) :=
-          Finset.sum_congr rfl (fun q _ => step q)
+          sum_congr rfl (fun q _ => step q)
       _ = _ := by
-          rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+          rw [← sum_filter, sum_const, nsmul_eq_mul]
           push_cast
           ring
   exact_mod_cast h
@@ -111,19 +111,19 @@ lemma Fc_nonneg (ξ : ZMod p → ZMod p) (r s : ZMod p) : 0 ≤ Fc ξ r s := sq_
 /-- Parseval for the graph: `∑_{r, s} |Ĝ(r, s)|^2 = p^3`. -/
 lemma sum_Fc (ξ : ZMod p → ZMod p) : ∑ r : ZMod p, ∑ s : ZMod p, Fc ξ r s = (p : ℝ) ^ 3 := by
   have h := double_orth (p := p) (fun h : ZMod p => h) ξ
-  have hc : ((Finset.univ : Finset (ZMod p × ZMod p)).filter
+  have hc : ((univ : Finset (ZMod p × ZMod p)).filter
       (fun q => q.1 = q.2 ∧ ξ q.1 = ξ q.2)).card = p := by
-    have e : (Finset.univ : Finset (ZMod p × ZMod p)).filter (fun q => q.1 = q.2 ∧ ξ q.1 = ξ q.2)
-        = (Finset.univ : Finset (ZMod p)).image (fun h => (h, h)) := by
+    have e : (univ : Finset (ZMod p × ZMod p)).filter (fun q => q.1 = q.2 ∧ ξ q.1 = ξ q.2)
+        = (univ : Finset (ZMod p)).image (fun h => (h, h)) := by
       ext q
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+      simp only [mem_filter, mem_univ, true_and, mem_image]
       constructor
       · rintro ⟨h1, -⟩
         exact ⟨q.1, Prod.ext rfl h1⟩
       · rintro ⟨h, rfl⟩
         exact ⟨rfl, rfl⟩
-    rw [e, Finset.card_image_of_injective _ (fun a b hab => (Prod.ext_iff.1 hab).1),
-      Finset.card_univ, ZMod.card]
+    rw [e, card_image_of_injective _ (fun a b hab => (Prod.ext_iff.1 hab).1),
+      card_univ, ZMod.card]
   rw [hc] at h
   unfold Fc
   rw [h]
@@ -132,7 +132,7 @@ lemma sum_Fc (ξ : ZMod p → ZMod p) : ∑ r : ZMod p, ∑ s : ZMod p, Fc ξ r 
 /-- The fourth moment counts additive quadruples: `∑_{r, s} |Ĝ(r, s)|^4 = p^2 E(G)`. -/
 lemma sum_Fc_sq (ξ : ZMod p → ZMod p) :
     ∑ r : ZMod p, ∑ s : ZMod p, Fc ξ r s ^ 2 = (p : ℝ) ^ 2 *
-      ((((Finset.univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
+      ((((univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
         (fun r => r.1 + r.2.1 = r.2.2.1 + r.2.2.2 ∧
           ξ r.1 + ξ r.2.1 = ξ r.2.2.1 + ξ r.2.2.2)).card : ℕ) : ℝ) := by
   have h := double_orth (p := p) (fun q : ZMod p × ZMod p => q.1 + q.2) (fun q => ξ q.1 + ξ q.2)
@@ -140,21 +140,21 @@ lemma sum_Fc_sq (ξ : ZMod p → ZMod p) :
       ∑ q : ZMod p × ZMod p, (ZMod.stdAddChar (r * (q.1 + q.2) + s * (ξ q.1 + ξ q.2)) : ℂ)
         = (∑ h : ZMod p, (ZMod.stdAddChar (r * h + s * ξ h) : ℂ)) ^ 2 := by
     intro r s
-    rw [sq, Finset.sum_mul_sum, Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl (fun a _ => Finset.sum_congr rfl (fun b _ => ?_))
+    rw [sq, sum_mul_sum, Fintype.sum_prod_type]
+    refine sum_congr rfl (fun a _ => sum_congr rfl (fun b _ => ?_))
     rw [← AddChar.map_add_eq_mul]
     congr 1
     ring
-  have hc : ((Finset.univ : Finset ((ZMod p × ZMod p) × (ZMod p × ZMod p))).filter
+  have hc : ((univ : Finset ((ZMod p × ZMod p) × (ZMod p × ZMod p))).filter
         (fun q => q.1.1 + q.1.2 = q.2.1 + q.2.2 ∧ ξ q.1.1 + ξ q.1.2 = ξ q.2.1 + ξ q.2.2)).card
-      = ((Finset.univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
+      = ((univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
         (fun r => r.1 + r.2.1 = r.2.2.1 + r.2.2.2 ∧
           ξ r.1 + ξ r.2.1 = ξ r.2.2.1 + ξ r.2.2.2)).card := by
-    refine Finset.card_equiv (Equiv.prodAssoc _ _ _) (fun q => ?_)
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Equiv.prodAssoc_apply]
+    refine card_equiv (Equiv.prodAssoc _ _ _) (fun q => ?_)
+    simp only [mem_filter, mem_univ, true_and, Equiv.prodAssoc_apply]
   rw [hc] at h
   rw [← h]
-  refine Finset.sum_congr rfl (fun r _ => Finset.sum_congr rfl (fun s _ => ?_))
+  refine sum_congr rfl (fun r _ => sum_congr rfl (fun s _ => ?_))
   unfold Fc
   rw [hsq, norm_pow]
 
@@ -163,7 +163,7 @@ lemma Fc_zero (ξ : ZMod p → ZMod p) (r : ZMod p) :
   unfold Fc
   have h : ∑ h : ZMod p, (ZMod.stdAddChar (r * h + 0 * ξ h) : ℂ) = if r = 0 then (p : ℂ) else 0 := by
     rw [← sum_char r]
-    refine Finset.sum_congr rfl (fun h _ => ?_)
+    refine sum_congr rfl (fun h _ => ?_)
     rw [zero_mul, add_zero]
   rw [h]
   split_ifs
@@ -179,9 +179,9 @@ end Char
 
 /-- The additive energy of the graph of `ξ` exceeds `p^2` by at most `p` times the largest squared Fourier
 coefficient at a frequency `(r₀, s₀)` with `s₀ ≠ 0`. -/
-theorem energy_fourier : ∀ (p : ℕ) [Fact p.Prime] (ξ : ZMod p → ZMod p),
+lemma energy_fourier : ∀ (p : ℕ) [Fact p.Prime] (ξ : ZMod p → ZMod p),
     ∃ r₀ s₀ : ZMod p, s₀ ≠ 0 ∧
-      ((((Finset.univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
+      ((((univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
         (fun r => r.1 + r.2.1 = r.2.2.1 + r.2.2.2 ∧
           ξ r.1 + ξ r.2.1 = ξ r.2.2.1 + ξ r.2.2.2)).card : ℕ) : ℝ) - (p : ℝ) ^ 2 ≤
       (p : ℝ) * ‖∑ h : ZMod p, Complex.exp (2 * Real.pi * Complex.I *
@@ -189,45 +189,45 @@ theorem energy_fourier : ∀ (p : ℕ) [Fact p.Prime] (ξ : ZMod p → ZMod p),
   intro p _ ξ
   simp_rw [exp_eq_stdAddChar]
   have hp0 : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
-  have hne : ((Finset.univ : Finset (ZMod p × ZMod p)).filter (fun q => q.2 ≠ 0)).Nonempty :=
-    ⟨(0, 1), Finset.mem_filter.2 ⟨Finset.mem_univ _, one_ne_zero⟩⟩
+  have hne : ((univ : Finset (ZMod p × ZMod p)).filter (fun q => q.2 ≠ 0)).Nonempty :=
+    ⟨(0, 1), mem_filter.2 ⟨mem_univ _, one_ne_zero⟩⟩
   obtain ⟨q₀, hq₀, hmax⟩ :=
-    Finset.exists_max_image _ (fun q : ZMod p × ZMod p => Fc ξ q.1 q.2) hne
-  refine ⟨q₀.1, q₀.2, (Finset.mem_filter.1 hq₀).2, ?_⟩
+    exists_max_image _ (fun q : ZMod p × ZMod p => Fc ξ q.1 q.2) hne
+  refine ⟨q₀.1, q₀.2, (mem_filter.1 hq₀).2, ?_⟩
   have I1 := sum_Fc_sq ξ
   have I2 := sum_Fc ξ
   have I3 : ∑ r : ZMod p, Fc ξ r 0 ^ 2 = (p : ℝ) ^ 4 := by
     simp_rw [Fc_zero]
-    rw [Finset.sum_eq_single 0]
+    rw [sum_eq_single 0]
     · rw [if_pos rfl]
       ring
     · intro r _ hr
       rw [if_neg hr]
       ring
     · intro h
-      exact absurd (Finset.mem_univ _) h
+      exact absurd (mem_univ _) h
   have hM : ∀ r s : ZMod p, s ≠ 0 → Fc ξ r s ≤ Fc ξ q₀.1 q₀.2 := fun r s hs =>
-    hmax (r, s) (Finset.mem_filter.2 ⟨Finset.mem_univ _, hs⟩)
-  have hA : ∑ r : ZMod p, ∑ s ∈ (Finset.univ : Finset (ZMod p)).erase 0, Fc ξ r s ^ 2
+    hmax (r, s) (mem_filter.2 ⟨mem_univ _, hs⟩)
+  have hA : ∑ r : ZMod p, ∑ s ∈ (univ : Finset (ZMod p)).erase 0, Fc ξ r s ^ 2
       ≤ Fc ξ q₀.1 q₀.2 * (p : ℝ) ^ 3 := by
-    calc ∑ r : ZMod p, ∑ s ∈ (Finset.univ : Finset (ZMod p)).erase 0, Fc ξ r s ^ 2
-        ≤ ∑ r : ZMod p, ∑ s ∈ (Finset.univ : Finset (ZMod p)).erase 0,
+    calc ∑ r : ZMod p, ∑ s ∈ (univ : Finset (ZMod p)).erase 0, Fc ξ r s ^ 2
+        ≤ ∑ r : ZMod p, ∑ s ∈ (univ : Finset (ZMod p)).erase 0,
             Fc ξ q₀.1 q₀.2 * Fc ξ r s := by
-          refine Finset.sum_le_sum (fun r _ => Finset.sum_le_sum (fun s hs => ?_))
+          refine sum_le_sum (fun r _ => sum_le_sum (fun s hs => ?_))
           rw [sq]
-          exact mul_le_mul_of_nonneg_right (hM r s (Finset.ne_of_mem_erase hs)) (Fc_nonneg ξ r s)
+          exact mul_le_mul_of_nonneg_right (hM r s (ne_of_mem_erase hs)) (Fc_nonneg ξ r s)
       _ ≤ ∑ r : ZMod p, ∑ s : ZMod p, Fc ξ q₀.1 q₀.2 * Fc ξ r s :=
-          Finset.sum_le_sum (fun r _ => Finset.sum_le_sum_of_subset_of_nonneg
-            (Finset.erase_subset _ _)
+          sum_le_sum (fun r _ => sum_le_sum_of_subset_of_nonneg
+            (erase_subset _ _)
             (fun s _ _ => mul_nonneg (Fc_nonneg ξ _ _) (Fc_nonneg ξ r s)))
       _ = Fc ξ q₀.1 q₀.2 * (p : ℝ) ^ 3 := by
-          simp_rw [← Finset.mul_sum]
+          simp_rw [← mul_sum]
           rw [I2]
   have hB : ∑ r : ZMod p, ∑ s : ZMod p, Fc ξ r s ^ 2
-      = (p : ℝ) ^ 4 + ∑ r : ZMod p, ∑ s ∈ (Finset.univ : Finset (ZMod p)).erase 0, Fc ξ r s ^ 2 := by
-    rw [← I3, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl (fun r _ =>
-      (Finset.add_sum_erase _ (fun s => Fc ξ r s ^ 2) (Finset.mem_univ 0)).symm)
+      = (p : ℝ) ^ 4 + ∑ r : ZMod p, ∑ s ∈ (univ : Finset (ZMod p)).erase 0, Fc ξ r s ^ 2 := by
+    rw [← I3, ← sum_add_distrib]
+    exact sum_congr rfl (fun r _ =>
+      (add_sum_erase _ (fun s => Fc ξ r s ^ 2) (mem_univ 0)).symm)
   rw [hB] at I1
   exact final_arith hp0 I1 hA
 

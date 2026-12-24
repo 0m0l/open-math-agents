@@ -1,0 +1,20 @@
+{
+  "id": "gal-gamma-positivity-flag-homology-spheres",
+  "title": "Gal's gamma-positivity conjecture for flag rational homology spheres",
+  "statement": "Let $d\\ge 1$ and let $\\Delta$ be a finite simplicial complex of dimension $d-1$. Say that $\\Delta$ is flag if every set of vertices whose distinct pairs are edges is a face. Assume that for every face $\\sigma\\in\\Delta$, including the empty face, the link $\\operatorname{lk}_{\\Delta}(\\sigma)=\\{\\tau\\in\\Delta:\\tau\\cap\\sigma=\\varnothing,\\ \\tau\\cup\\sigma\\in\\Delta\\}$ has the reduced rational homology of $S^{d-1-|\\sigma|}$, where $S^{-1}$ denotes the complex consisting only of the empty face. Let $f_{i-1}$ count the faces with $i$ vertices, so $f_{-1}=1$, and put $h_{\\Delta}(t)=\\sum_{i=0}^{d} f_{i-1}t^i(1-t)^{d-i}$. The Dehn–Sommerville relations give $t^d h_{\\Delta}(1/t)=h_{\\Delta}(t)$, so there are unique coefficients $\\gamma_i$ such that $h_{\\Delta}(t)=\\sum_{i=0}^{\\lfloor d/2\\rfloor}\\gamma_i t^i(1+t)^{d-2i}$. Must $\\gamma_i\\ge 0$ for every $0\\le i\\le\\lfloor d/2\\rfloor$ whenever $\\Delta$ is flag?",
+  "why_open": "Gal posed this conjecture in 2005. The 2026 preprint by Choi (arXiv:2612.19833) proves gamma-positivity for all flag $\\mathbb{F}_2$-homology spheres, which includes all flag integral homology spheres and all flag simplicial spheres. However, the conjecture for flag rational homology spheres (as stated here) remains open, since a rational homology sphere need not be an $\\mathbb{F}_2$-homology sphere.",
+  "references": [
+    "https://arxiv.org/abs/math/0501046",
+    "https://arxiv.org/abs/2604.04550",
+    "https://arxiv.org/abs/2612.19833"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Algebraic Topology"
+  ],
+  "authors": [
+    "Światosław R. Gal"
+  ],
+  "year": 2005,
+  "proposer": "bigdegenenergy"
+}

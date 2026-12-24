@@ -15,6 +15,8 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 FAILS=0
 fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 export REPO=o/r GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null BATCH_MAP_RETRY_SLEEP=0 BATCH_LIST_SHARE_LS_BACKOFF=0
+export BATCH_MAP_SHARE=0   # (the finished map is not published here: tests/test_open_heads.sh 19)
+export BATCH_MAP_REST=0   # (what Git alone does: the second road, over REST, is tests/test_open_map_rest.sh)
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 unset GH_TOKEN BATCH_HEADS_SHARE BATCH_MAP_MAIN_TRIES GIT_NO_LAZY_FETCH BATCH_MAP_NAMED_MAX BATCH_MAP_NAMED_SECONDS
 REALGIT=$(command -v git)

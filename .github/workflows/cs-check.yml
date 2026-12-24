@@ -1,0 +1,62 @@
+# The check of a "CS result: <id>" pull request: an answer to a computer-science problem that is answered by a file
+# (evidence/cs/<id>/<login>-<n>/ with answer.txt, claim.json and README.md). One program of main does all of it,
+# tools/cs_check.py: which files the pull request adds, their format, then our own fixed checker (tools/cs/*.py) with our
+# own record (tools/cs/records/<id>.json), which reads answer.txt as data. Nothing of the contribution is ever run.
+# No secret, a read-only token. The verdict is the last line of the step "The check", public on the "Checks" tab.
+#
+# A green run is a help to the contributor and to the reviewer, never a proof: this file comes from the pull request's own
+# merge commit, so a pull request that changes it could show anything. Nothing is merged or recorded from here. The
+# reviewer runs `python3 -I tools/cs_record.py --pr <number>` from main: it reads the pull request again from GitHub and
+# repeats this whole check with main's tools before it records anything in content/cs/results.json.
+#
+# The repository variable CS_CHECKS="off" switches it off ("off", not "0": see physics-check.yml).
+name: cs-check
+run-name: "cs-check #${{ github.event.pull_request.number }}"
+# pull_request (never pull_request_target). "edited" checks again a pull request whose title was fixed.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    paths: ["evidence/cs/**"]
+permissions:
+  contents: read
+concurrency:
+  group: cs-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  check:
+    if: vars.CS_CHECKS != 'off' && startsWith(github.event.pull_request.title, 'CS result:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      # The checks come from main, never from the pull request; so does the script that reads both (physics-check.yml).
+      - name: Main's checks (base) and the pull request's files (pr), read as many times as GitHub refuses
+        env:
+          GH_TOKEN: ${{ github.token }}
+          READ_PATIENCE: 600
+          READ_MAX: 300
+          GIT_LFS_SKIP_SMUDGE: 1
+        run: |
+          set -euo pipefail
+          api() { curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - "$@" <<< "header = \"Authorization: Bearer $GH_TOKEN\""; }
+          main=$(api -H "Accept: application/vnd.github.sha" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/main")
+          [[ $main =~ ^[0-9a-f]{40}$ ]] || { echo "::error::main's commit not read"; exit 1; }
+          api -H "Accept: application/vnd.github.raw+json" -o "$RUNNER_TEMP/read_tree.sh" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$main"
+          mkdir base pr
+          (cd base && PATTERNS=$'/*\n!/*/\n/tools/\n/content/\n!/content/*/\n/content/cs/' bash "$RUNNER_TEMP/read_tree.sh" sparse "$main")
+          (cd pr && PATTERNS=$'/*\n!/*/\n/evidence/\n!/evidence/*/\n/evidence/cs/' bash "$RUNNER_TEMP/read_tree.sh" sparse "$GITHUB_SHA" 2)
+      # Everything printed here may quote the contribution (file names, words of its files): workflow commands are stopped.
+      - name: The check
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+          # HEAD is the merge of the pull request into its base: this diff is exactly the pull request's change.
+          git -C pr diff --raw -z --no-renames --no-abbrev HEAD^1 HEAD > "$RUNNER_TEMP/diff"
+          echo "::stop-commands::$(openssl rand -hex 16)"
+          rc=0
+          python3 -I base/tools/cs_check.py --author "$AUTHOR" --title "$TITLE" --diff "$RUNNER_TEMP/diff" --root pr > "$RUNNER_TEMP/verdict" || rc=$?
+          cat "$RUNNER_TEMP/verdict"
+          { echo "### Computer-science check"; echo; sed 's/^/    /' "$RUNNER_TEMP/verdict"; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"

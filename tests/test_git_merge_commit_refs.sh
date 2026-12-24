@@ -87,7 +87,21 @@ merge() {  # slot pr [env...]
 }
 
 main_has() { git --git-dir="$fixture/origin.git" cat-file -e "main:$1" 2>/dev/null; }
-two_parents() { [[ $(git --git-dir="$fixture/origin.git" rev-list --parents -n1 "$1" | wc -w) == 3 ]]; }
+merged_heads() {  # Each merge has two parents, with the checked heads second in either worker order.
+  local actual expected
+  actual=$(git --git-dir="$fixture/origin.git" log --first-parent -n "$#" --format=%P main |
+    awk 'NF == 2 { print $2 }' | sort)
+  expected=$(git -C "$fixture/seed" rev-parse "$@" | sort)
+  [[ $actual == "$expected" ]] || { echo "wrong merge parents for $*" >&2; exit 1; }
+}
+
+# Only grep status 1 means no match. A bare ! does not stop the script under set -e.
+expect_absent() {
+  local pattern=$1 rc=0
+  shift
+  grep -e "$pattern" "$@" >/dev/null || rc=$?
+  [[ $rc == 1 ]] || { echo "expected no '$pattern' in $*, grep returned $rc" >&2; exit 1; }
+}
 
 # 1. A group whose first push is refused by the failed ref update is retried as a group, not handed back.
 setup
@@ -98,11 +112,13 @@ merge 2 12 & b=$!
 for _ in $(seq 100); do [[ $(ls "$Q/req" 2>/dev/null | grep -vc '^\.') == 2 ]] && break; command sleep 0.1; done
 flock -u 8
 wait "$a"; wait "$b"
-main_has proofs/p11.lean && main_has proofs/p12.lean
-cat "$fixture"/work_*/gm.log | grep -q 'group commit: 2 merges in one push'
-cat "$fixture"/work_*/gm.log | grep -q 'GitHub ref update failed (try 1)'
-! cat "$fixture"/work_*/gm.log | grep -q 'group push refused'
-two_parents main && two_parents main~1
+[[ $(wc -l < "$fixture/attempts") -eq 2 ]]
+main_has proofs/p11.lean
+main_has proofs/p12.lean
+grep -q 'group commit: 2 merges in one push' "$fixture"/work_{1,2}/gm.log
+grep -q 'GitHub ref update failed (try 1)' "$fixture"/work_{1,2}/gm.log
+expect_absent 'group push refused' "$fixture"/work_{1,2}/gm.log
+merged_heads pr11 pr12
 
 # 2. The update landed although the answer was the error: confirmed, not pushed again, not handed back.
 setup
@@ -114,19 +130,23 @@ merge 2 12 & b=$!
 for _ in $(seq 100); do [[ $(ls "$Q/req" 2>/dev/null | grep -vc '^\.') == 2 ]] && break; command sleep 0.1; done
 flock -u 8
 wait "$a"; wait "$b"
-main_has proofs/p11.lean && main_has proofs/p12.lean
-cat "$fixture"/work_*/gm.log | grep -q 'group commit: 2 merges in one push.*refs-confirmed'
-! cat "$fixture"/work_*/gm.log | grep -q 'retrying'
+[[ $(wc -l < "$fixture/attempts") -eq 1 ]]
+main_has proofs/p11.lean
+main_has proofs/p12.lean
+grep -q 'group commit: 2 merges in one push.*refs-confirmed' "$fixture"/work_{1,2}/gm.log
+expect_absent 'retrying' "$fixture"/work_{1,2}/gm.log
+merged_heads pr11 pr12
 [[ $(git --git-dir="$fixture/origin.git" rev-list --first-parent --count main) == 3 ]]
 unset FAIL_MODE
 
 # 3. One-by-one merge: retried as a two-parent merge, never the single-parent fallback that closes the pull request.
 setup
 merge 1 11 OMA_MERGE_ALONE=1
+[[ $(wc -l < "$fixture/attempts") -eq 2 ]]
 main_has proofs/p11.lean
-two_parents main
+merged_heads pr11
 grep -q 'GitHub ref update failed, retrying' "$fixture/work_1/gm.log"
-! grep -q 'two-parent push refused' "$fixture/work_1/gm.log"
+expect_absent 'two-parent push refused' "$fixture/work_1/gm.log"
 
 # 3b. The sole publisher switched on while a one-by-one merge waits for the main lock: read again under the lock, the
 # merge pushes nothing (exit 3, as before the lock) and main stays the publisher's.
@@ -178,6 +198,7 @@ wait "$a"; wait "$b"
 [[ -e $fixture/stale-read && $(wc -l < "$fixture/attempts") -eq 1 ]]
 [[ $(cat "$fixture/result12") == "$(git --git-dir="$fixture/origin.git" rev-parse main)" ||
    $(cat "$fixture/result11") == "$(git --git-dir="$fixture/origin.git" rev-parse main)" ]]
+merged_heads pr11 pr12
 grep -q 'shared-refs-confirmed' "$fixture"/work_*/gm.log
 (( $(cat "$OMA_WRITER_CLOCK") > $(date +%s) + 80 ))
 
@@ -188,6 +209,7 @@ wait "$a"; wait "$b"
 main_has outside
 main_has proofs/p11.lean
 main_has proofs/p12.lean
+merged_heads pr11 pr12
 grep -q 'refreshed-main' "$fixture"/work_*/gm.log
 
 # git refuses the push itself when main moved underneath it: nothing was
@@ -196,16 +218,19 @@ export FAIL_MODE=during-push
 start_shared_group
 wait "$a"; wait "$b"
 [[ $(wc -l < "$fixture/attempts") -eq 2 ]]
-main_has outside && main_has proofs/p11.lean && main_has proofs/p12.lean
-two_parents main && two_parents main~1
+main_has outside
+main_has proofs/p11.lean
+main_has proofs/p12.lean
+merged_heads pr11 pr12
 grep -q 'writer race: main moved under the push, rebuilding at once (try 1).*requests=2' "$fixture/merger_out.txt"
-! grep -q 'kept.*main-moved' "$fixture/merger_out.txt"
+expect_absent 'kept.*main-moved' "$fixture/merger_out.txt"
 (( $(cat "$OMA_WRITER_CLOCK") <= $(date +%s) ))
 
 # With immediate retries off, the refusal keeps the old paced requeue.
 export MERGER_RACE_RETRIES=0
 start_shared_group
-for _ in $(seq 100); do compgen -G "$Q/req/.rq.*" >/dev/null && break; command sleep 0.1; done
+# The leader writes one marker per request. Wait for both before inspecting the group.
+for _ in $(seq 100); do [[ $(find "$Q/req" -name '.rq.*' | wc -l) -eq 2 ]] && break; command sleep 0.1; done
 [[ $(find "$Q/req" -name '.rq.*' | wc -l) -eq 2 && $(wc -l < "$fixture/attempts") -eq 1 ]]
 if main_has proofs/p11.lean || main_has proofs/p12.lean; then exit 1; fi
 # One contributor changed their head during the gap. Only the other checked
@@ -217,7 +242,7 @@ wait "$b"
 if main_has proofs/p11.lean; then exit 1; fi
 main_has proofs/p12.lean
 main_has outside
-two_parents main
+merged_heads pr12
 [[ $(wc -l < "$fixture/attempts") -eq 2 ]]
 grep -q '2/2 kept.*main-moved' "$fixture/merger_out.txt"
 unset MERGER_RACE_RETRIES
@@ -241,8 +266,9 @@ echo 0 > "$OMA_WRITER_CLOCK"
 wait "$a"; wait "$b"
 [[ $(wc -l < "$fixture/attempts") -eq 2 ]]
 grep -q '2/2 kept.*transport-base-confirmed' "$fixture/merger_out.txt"
-main_has proofs/p11.lean && main_has proofs/p12.lean
-two_parents main && two_parents main~1
+main_has proofs/p11.lean
+main_has proofs/p12.lean
+merged_heads pr11 pr12
 [[ $(git --git-dir="$fixture/origin.git" rev-list --first-parent --count main) == 3 ]]
 
 # An exhausted review gets its own deferral; its peer still gets its turn.
@@ -253,6 +279,7 @@ echo 0 > "$OMA_WRITER_CLOCK"
 wait "$b"
 main_has proofs/p12.lean
 if main_has proofs/p11.lean; then exit 1; fi
+merged_heads pr12
 grep -q '1/2 kept.*transport-base-confirmed' "$fixture/merger_out.txt"
 [[ $(wc -l < "$fixture/attempts") -eq 2 ]]
 
@@ -285,21 +312,23 @@ for _ in $(seq 150); do compgen -G "$Q/req/.rq.*.13.*" >/dev/null && break; comm
 compgen -G "$Q/req/.rq.*.13.*" >/dev/null
 for _ in $(seq 150); do grep -q 'kept for the next paced group' "$fixture/merger_out.txt" && break; command sleep 0.1; done
 grep -q '1/2 kept for the next paced group.*reason=unbuilt-request' "$fixture/merger_out.txt"
-! grep -q 'writer fallback' "$fixture/merger_out.txt"
+# Check the full fallback log after releasing and waiting for both workers.
 rm -f "$fixture/hide13"; echo 0 > "$OMA_WRITER_CLOCK"
 wait "$a"; wait "$b"
-main_has proofs/p11.lean && main_has proofs/p13.lean
-two_parents main && two_parents main~1
-! grep -q 'writer fallback' "$fixture/merger_out.txt"
+main_has proofs/p11.lean
+main_has proofs/p13.lean
+merged_heads pr11 pr13
+expect_absent 'writer fallback' "$fixture/merger_out.txt"
 start_unbuilt_group MERGER_ALONE_REQUEUE=0
 rc=0; wait "$b" || rc=$?
 wait "$a"
 [[ $rc == 3 ]]
 if main_has proofs/p13.lean; then exit 1; fi
 main_has proofs/p11.lean
-! compgen -G "$Q/req/.rq.*" >/dev/null
+merged_heads pr11
+if compgen -G "$Q/req/.rq.*"; then echo "unexpected request kept for retry" >&2; exit 1; fi
 grep -q 'writer fallback: 1/2 individual' "$fixture/merger_out.txt"
-! grep -q 'kept for the next paced group' "$fixture/merger_out.txt"
+expect_absent 'kept for the next paced group' "$fixture/merger_out.txt"
 rm -f "$fixture/hide13"
 
 # A second outage releases the original workers. A policy refusal or an

@@ -53,38 +53,6 @@ def nonterminalSet (n : ℕ) := (ordinarySet n).filter (fun p => ∃ q∈(p+1).p
 
 noncomputable def coarse (p : ℕ) : ℝ := ((p:ℝ)+1)/(p-1)
 
-theorem budget_from_finite {B : ℕ} (Bpos : 0<B) (weight : ℕ→ℝ)
-    (cap : ∀ p, p.Prime → 3<p → weight p≤potential p)
-    (outside : ∀ p, B<p → weight p=potential p)
-    (small : ∀ q, q.Prime → 3<q → q≤B → ∀ p, p.Prime → q<p → p≤B → q∣p+1 →
-      gain p * weight p ≤ weight q)
-    (across : ∀ q, q.Prime → 3<q → q≤B → min (potential q) (coarse (B+1)) ≤ weight q)
-    {p q : ℕ} (pp : p.Prime) (qq : q.Prime) (large : 3<q) (edge : q∣p+1)
-    (order : 2*q≤p+1) : gain p*weight p≤weight q := by
-  have lp : 3<p := by omega
-  have posp : 1<(p:ℝ) := by exact_mod_cast (show 1<p by omega)
-  have posq : 1<(q:ℝ) := by exact_mod_cast (show 1<q by omega)
-  have nonneg : 0≤gain p := by unfold gain; positivity
-  have bound : gain p * weight p ≤ coarse p := by
-    have h := mul_le_mul_of_nonneg_left (cap p pp lp) nonneg
-    simpa only [gain,potential,coarse,div_mul_div_cancel₀ (by linarith : (p:ℝ)≠0)] using h
-  have base : coarse p ≤ potential q := by
-    apply (div_le_div_iff₀ (by linarith) (by linarith)).mpr
-    have ord : (2:ℝ)*q≤p+1 := by exact_mod_cast order
-    nlinarith
-  by_cases sq : q≤B
-  · by_cases sp : p≤B
-    · exact small q qq large sq p pp (by omega) sp edge
-    · apply le_trans bound ((le_min base ?_).trans (across q qq large sq))
-      have bo : 0<(B:ℝ) := by exact_mod_cast Bpos
-      have bigger : (B:ℝ)+1≤p := by exact_mod_cast (show B+1≤p by omega)
-      unfold coarse
-      push_cast
-      apply (div_le_div_iff₀ (by linarith) (by linarith)).mpr
-      nlinarith
-  · rw [outside q (by omega)]
-    exact bound.trans base
-
 def exceptions : Finset ℕ := {7,11,13,17,23,31,43,47,53,61,67,71}
 
 def rationalPotential (q : ℕ) : ℚ :=
@@ -111,46 +79,37 @@ theorem fiveWeight_bounds {p : ℕ} (large : 3<p) : 1≤fiveWeight p ∧ fiveWei
     apply (le_div_iff₀ (by linarith)).mpr
     linarith
 
-private theorem outside {p : ℕ} (big : 256<p) : fiveWeight p = potential p := by
-  apply usual
-  simp only [exceptions,mem_insert,mem_singleton]
-  omega
-
 private theorem finite_edges : ∀ q∈exceptions, ∀ p∈range 257, q∣p+1 → q<p → p.Prime →
     (((p:ℚ)+1)/p)*rationalPotential p ≤ rationalPotential q := by
   decide +kernel
 
 theorem five_budget {p q : ℕ} (pp : p.Prime) (qq : q.Prime) (large : 3<q)
     (edge : q∣p+1) (ord : 2*q≤p+1) : gain p * fiveWeight p≤fiveWeight q := by
-  apply budget_from_finite (B:=256) (by decide) fiveWeight (fun _ _ h => (fiveWeight_bounds h).2)
-    (fun _ h => outside h) _ _ pp qq large edge ord
-  · intro q primeq big _ p primep ltq bound div
-    by_cases exc : q∈exceptions
-    · have rat := finite_edges q exc p (mem_range.mpr (by omega)) div ltq primep
-      have h := (Rat.cast_le (K:=ℝ)).mpr rat
+  have posp : 1<(p:ℝ) := by exact_mod_cast (show 1<p by omega)
+  have posq : 1<(q:ℝ) := by exact_mod_cast (show 1<q by omega)
+  have o : (2:ℝ)*q≤p+1 := by exact_mod_cast ord
+  have bound : gain p * fiveWeight p ≤ coarse p := by
+    have h := mul_le_mul_of_nonneg_left (fiveWeight_bounds (show 3<p by omega)).2
+      (show 0≤gain p by unfold gain; positivity)
+    simpa only [gain,potential,coarse,div_mul_div_cancel₀ (by linarith : (p:ℝ)≠0)] using h
+  by_cases exc : q∈exceptions
+  · by_cases sp : p≤256
+    · have h := (Rat.cast_le (K:=ℝ)).mpr (finite_edges q exc p (mem_range.mpr (by omega)) edge (by omega) pp)
       push_cast at h
       exact h
-    · rw [usual exc]
-      obtain ⟨k,eq⟩ := div
-      have two : 2≤k := by
-        by_contra! small
-        interval_cases k <;> simp only [Nat.mul_zero,Nat.mul_one] at eq <;> omega
-      have cmp : 2*q≤p+1 := by simpa [eq,Nat.mul_comm] using Nat.mul_le_mul_left q two
-      have ordR : 2*(q:ℝ) ≤ p+1 := by exact_mod_cast cmp
-      have a : 1<(p:ℝ) := by exact_mod_cast (show 1<p by omega)
-      have b : 1<(q:ℝ) := by exact_mod_cast (show 1<q by omega)
-      have mono := mul_le_mul_of_nonneg_left (fiveWeight_bounds (by omega : 3<p)).2
-        (show 0≤gain p by unfold gain; positivity)
-      apply mono.trans
-      unfold gain potential
-      rw [div_mul_div_cancel₀ (by linarith : (p:ℝ)≠0)]
-      apply (div_le_div_iff₀ (by linarith) (by linarith)).mpr
-      nlinarith
-  · intro q _ _ _
-    by_cases exc : q∈exceptions
-    · unfold exceptions at exc
-      fin_cases exc <;> norm_num [min_def,fiveWeight,rationalPotential,potential,coarse]
-    · rw [usual exc]; exact min_le_left ..
+    · refine bound.trans ?_
+      have : (257:ℝ) ≤ p := by exact_mod_cast (show 257≤p by omega)
+      have : coarse p ≤ 129/128 := by
+        unfold coarse
+        rw [div_le_div_iff₀ (by linarith) (by norm_num)]
+        linarith
+      unfold exceptions at exc
+      fin_cases exc <;> norm_num [fiveWeight,rationalPotential] <;> linarith
+  · rw [usual exc]
+    refine bound.trans ?_
+    unfold coarse potential
+    rw [div_le_div_iff₀ (by linarith) (by linarith)]
+    nlinarith
 
 theorem abundance_weighted (P : ℕ→ℝ) (S : Finset ℕ)
     (I : Finset ℕ) (sub : I⊆S) (child : ℕ→ℕ)
@@ -257,57 +216,6 @@ theorem grid_sum (s : Finset Index) : ∑ x∈s,tailWeight x ≤ 6 := by
   calc
     _ ≤ 2*2*(3/2:ℝ) := by gcongr
     _ = _ := by norm_num
-
-private theorem shift_first (s : Finset Index) (high : ∀ x∈s,10≤x.1) :
-    ∑ x∈s,tailWeight x ≤ 6/2^10 := by
-  let f (x : Index) : Index := (x.1-10,x.2)
-  have inj : Set.InjOn f s := by
-    intro x hx y hy eq
-    have a := congrArg Prod.fst eq
-    have b := congrArg Prod.snd eq
-    dsimp [f] at a b
-    exact Prod.ext (by have := high x hx; have := high y hy; omega) b
-  have h := grid_sum (s.image f)
-  rw [sum_image inj] at h
-  have same (x : Index) (mem : x∈s) : tailWeight x = (1/2:ℝ)^10*tailWeight (f x) := by
-    have eq : x.1=10+(x.1-10) := by have := high x mem; omega
-    dsimp [tailWeight,f]; nth_rw 1 [eq]; rw [pow_add]; ring
-  rw [sum_congr rfl same,←mul_sum]
-  norm_num
-  linarith
-
-private theorem shift_second (s : Finset Index) (high : ∀ x∈s,7≤x.2) :
-    ∑ x∈s,tailWeight x ≤ 6/3^7 := by
-  let f (x : Index) : Index := (x.1,x.2-7)
-  have inj : Set.InjOn f s := by
-    intro x hx y hy eq
-    have a := congrArg Prod.fst eq
-    have b := congrArg Prod.snd eq
-    dsimp [f] at a b
-    exact Prod.ext a (by have := high x hx; have := high y hy; omega)
-  have h := grid_sum (s.image f)
-  rw [sum_image inj] at h
-  have same (x : Index) (mem : x∈s) : tailWeight x = (1/3:ℝ)^7*tailWeight (f x) := by
-    have eq : x.2=7+(x.2-7) := by have := high x mem; omega
-    dsimp [tailWeight,f]; nth_rw 1 [eq]; rw [pow_add]; ring
-  rw [sum_congr rfl same,←mul_sum]
-  norm_num
-  linarith
-
-theorem tail_sum (s : Finset Index) (out : ∀ x∈s,x∉box) :
-    ∑ x∈s,tailWeight x < 9/1000 := by
-  let t := s.filter (fun x => 10≤x.1)
-  have sub : t⊆s := filter_subset ..
-  have first := shift_first t (fun x h => (mem_filter.mp h).2)
-  have second := shift_second (s\t) (by
-    intro x hx
-    obtain ⟨ms,mt⟩ := mem_sdiff.mp hx
-    have low : x.1<10 := by by_contra! no; exact mt (mem_filter.mpr ⟨ms,no⟩)
-    have outside := out x ms
-    simp [box,low] at outside
-    exact outside)
-  rw [←sum_sdiff sub]
-  linarith
 
 def encode (p : ℕ) : Index := ((p+1).factorization 2-1,(p+1).factorization 3)
 
@@ -427,47 +335,29 @@ theorem five_box : (∏ x∈box,fiveGrid x)<1978/1000 := by
   change (∏ i∈range 10,row i) < _
   norm_num [prod_range_succ,row0,row1,row2,row3,row4,row5,row6,row7,row8,row9]
 
-private theorem product_aux {α : Type*} (s : Finset α) (f : α→ℝ) (pos : ∀ x,0≤f x) :
-    (∏ x∈s,(1+f x)) * (1-∑ x∈s,f x) ≤ 1 := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert x s hx ih =>
-    rw [prod_insert hx,sum_insert hx]
-    have ps : 0 ≤ ∏ y∈s,(1+f y) := prod_nonneg (fun y _ => by linarith [pos y])
-    have ss : 0 ≤ ∑ y∈s,f y := sum_nonneg (fun y _ => pos y)
-    have step : (1+f x)*(1-(f x+∑ y∈s,f y))≤1-∑ y∈s,f y := by
-      nlinarith [mul_nonneg ss (pos x),sq_nonneg (f x)]
-    calc
-      _ = (∏ y∈s,(1+f y)) * ((1+f x)*(1-(f x+∑ y∈s,f y))) := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left step ps
-      _ ≤ 1 := ih
-
-theorem five_grid_bound (cert : (∏ x∈box,fiveGrid x) < 1978/1000)
-    (s : Finset Index) : ∏ x∈s,(fiveGrid x:ℝ) < 1997/1000 := by
-  let t := s ∩ box
-  have st : t⊆s := inter_subset_left
-  have tb : t⊆box := inter_subset_right
-  have tail := tail_sum (s\t) (by intro x hx b; exact (mem_sdiff.mp hx).2 (mem_inter.mpr ⟨(mem_sdiff.mp hx).1,b⟩))
+theorem five_grid_bound (s : Finset Index) : ∏ x∈s,(fiveGrid x:ℝ) < 1997/1000 := by
   have pos (x : Index) : 0≤tailWeight x := by unfold tailWeight; positivity
   have fpos (x : Index) : 0 ≤ (fiveGrid x : ℝ) := zero_le_one.trans (five_grid_ge x)
-  have boxprod : ∏ x∈t,(fiveGrid x : ℝ) < 1978/1000 := by
-    have lim : ∏ x∈box,(fiveGrid x:ℝ) < 1978/1000 := by
-      have c := (Rat.cast_lt (K:=ℝ)).mpr cert
-      push_cast at c
-      exact c
-    apply lt_of_le_of_lt _ lim
-    exact prod_le_prod_of_subset_of_one_le tb (fun x _ => fpos x)
-      (fun x _ _ => five_grid_ge x)
-  have prelim := product_aux (s\t) tailWeight pos
-  have pp : 0 ≤ ∏ x∈s\t,(1+tailWeight x) := prod_nonneg (fun y _ => by linarith [pos y])
-  have rem : ∏ x∈s\t,(1+tailWeight x) ≤ 1000/991 := by
-    nlinarith [mul_nonneg pp (show 0≤9/1000-∑ x∈s\t,tailWeight x by linarith)]
-  have tailprod : ∏ x∈s\t,(fiveGrid x:ℝ) ≤ 1000/991 :=
+  have h := grid_sum (s ∪ box)
+  have b : 5991/1000 < ∑ x∈box,tailWeight x := by
+    norm_num [box,sum_product,sum_range_succ,tailWeight]
+  rw [←sum_sdiff subset_union_right] at h
+  have lim : ∏ x∈box,(fiveGrid x:ℝ) < 1978/1000 := by
+    have c := (Rat.cast_lt (K:=ℝ)).mpr five_box
+    push_cast at c
+    exact c
+  have rem : ∏ x∈(s ∪ box)\box,(1+tailWeight x) ≤ 1000/991 := by
+    refine (Real.prod_one_add_le_exp_sum _ pos).trans ((Real.exp_bound_div_one_sub_of_interval
+      (sum_nonneg fun x _ => pos x) (by linarith)).trans ?_)
+    rw [div_le_div_iff₀ (by linarith) (by norm_num)]
+    linarith
+  have tailprod : ∏ x∈(s ∪ box)\box,(fiveGrid x:ℝ) ≤ 1000/991 :=
     (prod_le_prod (fun x _ => fpos x) (fun x _ => five_grid_upper x)).trans rem
-  rw [←prod_sdiff st]
   calc
-    _ ≤ (1000/991)*(1978/1000:ℝ) := mul_le_mul tailprod boxprod.le (prod_nonneg (fun x _ => fpos x)) (by norm_num)
+    _ ≤ ∏ x∈s ∪ box,(fiveGrid x:ℝ) :=
+      prod_le_prod_of_subset_of_one_le subset_union_left (fun x _ => fpos x) (fun x _ _ => five_grid_ge x)
+    _ = _ := (prod_sdiff subset_union_right).symm
+    _ ≤ (1000/991)*(1978/1000:ℝ) := mul_le_mul tailprod lim.le (prod_nonneg (fun x _ => fpos x)) (by norm_num)
     _ < _ := by norm_num
 
 noncomputable def component (p k : ℕ) : ℝ := (1+(p:ℝ)^k)/(p:ℝ)^k
@@ -517,7 +407,7 @@ theorem five_forced {n : ℕ} (unit : Erdos1052.IsUnitaryPerfect n)
     (a : 10≤n.factorization 2) (b : 10≤n.factorization 3) : 5∣n := by
   by_contra no5
   let T := ordinarySet n\nonterminalSet n
-  have h := five_grid_bound five_box (T.image encode)
+  have h := five_grid_bound (T.image encode)
   rw [prod_image (terminal_inj n)] at h
   have diff (r : ℕ) (m : r∈T) : (fiveGrid (encode r) : ℝ)=gain r*fiveWeight r := by
     obtain ⟨pf,gt⟩ := mem_filter.mp (mem_sdiff.mp m).1
@@ -533,7 +423,7 @@ theorem five_forced {n : ℕ} (unit : Erdos1052.IsUnitaryPerfect n)
   change (∏ r∈T,(fiveGrid (encode r):ℝ))<_ at h
   rw [prod_congr rfl diff] at h
   have lb := unitary_weighted fiveWeight (fun _ hp => (fiveWeight_bounds hp).1)
-    (fun pp qq gt div ord => five_budget pp qq gt div ord) unit rep
+    five_budget unit rep
   have upper := lb.trans_lt h
   have ratio := unitary_ratio unit rep (by omega) (by omega)
   have cap (p k : ℕ) (prime : p.Prime) (hk : 10≤k) : component p k≤component p 10 := by
@@ -556,106 +446,11 @@ theorem five_forced {n : ℕ} (unit : Erdos1052.IsUnitaryPerfect n)
   norm_num at total
 
 
-private theorem ordinary_small (S : Finset ℕ) (pr : ∀p∈S,p.Prime ∧ 3<p)
-    (missing : 5∉S ∨ 7∉S) : ∏p∈S,gain p ≤ (20/19:ℝ)^S.card * (61/50) := by
-  classical
-  let t : Finset ℕ := if 5∈S then {5,11,13,17} else {7,11,13,17}
-  let w (p : ℕ) : ℝ := max 1 (gain p/(20/19))
-  have one (p : ℕ) : 1 ≤ w p := le_max_left ..
-  have big (p : ℕ) (m : p∈S) (out : p∉t) : 19≤p := by
-    by_contra! h
-    have ⟨prime,gt⟩ := pr p m
-    by_cases f : 5 ∈ S <;> simp [t,f] at out <;> interval_cases p <;> norm_num at * <;> tauto
-  have trimmed : (∏p∈S∩t,w p) = ∏p∈S,w p := by
-    apply prod_subset inter_subset_left
-    intro p m nm
-    have hp := big p m (fun z => nm (mem_inter.mpr ⟨m,z⟩))
-    have qr : (19:ℝ) ≤ p := by exact_mod_cast hp
-    apply max_eq_left
-    apply (div_le_one (by norm_num : (0:ℝ)<20/19)).mpr
-    unfold gain
-    apply (div_le_iff₀ (by linarith)).mpr
-    linarith
-  have sub : (∏p∈S,w p) ≤ ∏p∈t,w p := by
-    rw [←trimmed]
-    exact prod_le_prod_of_subset_of_one_le inter_subset_right
-      (fun p _ => zero_le_one.trans (one p)) (fun p _ _ => one p)
-  have lim : (∏p∈t,w p) ≤ 61/50 := by
-    dsimp [t]
-    split_ifs <;> norm_num [w,gain,Finset.prod_insert]
-  have each (p : ℕ) (_ : p∈S) : gain p ≤ (20/19)*w p := by
-    have h := le_max_right (1:ℝ) (gain p/(20/19))
-    dsimp [w]
-    linarith
-  have h := prod_le_prod (fun p _ => (show 0≤gain p by unfold gain; positivity)) each
-  rw [prod_mul_distrib,prod_const] at h
-  exact h.trans (mul_le_mul_of_nonneg_left (sub.trans lim) (by positivity))
-
-theorem five_forced_of_large_three {n : ℕ} (unit : Erdos1052.IsUnitaryPerfect n)
-    (rep : ∀ p, p.Prime ∧ p≠2 ∧ p^2∣n ↔ p=3)
-    (b : 10 ≤ n.factorization 3) : 5∣n := by
-  by_cases large : 10 ≤ n.factorization 2
-  · exact five_forced unit rep large b
-  have nz := unit.2.ne'
-  have m3 : 3∈n.primeFactors := by rw [←Nat.support_factorization,Finsupp.mem_support_iff]; omega
-  let A := n.primeFactors.filter (fun p => p≠2)
-  have size : A.card ≤ n.factorization 2+1 := by
-    have h := OMA.R_Erdos1052_erdos_1052_R1.card_odd_primeFactors_le unit
-    simpa [A,Nat.factorization_def n Nat.prime_two] using h
-  have three : 3∈A := mem_filter.mpr ⟨m3,by decide⟩
-  have apos : 0 < n.factorization 2 := by
-    by_contra! bad
-    have singleton : A = {3} := by
-      symm
-      apply eq_of_subset_of_card_le
-      · exact singleton_subset_iff.mpr three
-      · simpa using (show A.card≤1 by omega)
-    have no2 : 2∉n.primeFactors := by rw [←Nat.support_factorization,Finsupp.mem_support_iff]; omega
-    have all : n.primeFactors = {3} := by
-      rw [←singleton]
-      ext p
-      simp only [A,mem_filter,iff_self_and]
-      intro m e; exact no2 (e ▸ m)
-    have first := prod_eq_two_mul unit
-    have second := prod_primeFactors_pow_self nz
-    rw [all,prod_singleton] at first second
-    have h : 3^10 ≤ 3^n.factorization 3 := Nat.pow_le_pow_right (by decide) b
-    omega
-  have card : (ordinarySet n).card ≤ n.factorization 2 := by
-    have sub : insert 3 (ordinarySet n) ⊆ A := by
-      intro p hp
-      rcases mem_insert.mp hp with rfl|m
-      · exact three
-      · have ⟨pf,gt⟩ := mem_filter.mp m
-        exact mem_filter.mpr ⟨pf,by omega⟩
-    have z := card_le_card sub
-    rw [card_insert_of_notMem (by simp [ordinarySet] : 3∉ordinarySet n)] at z
-    omega
-  by_contra missing
-  have absent : 5∉ordinarySet n ∨ 7∉ordinarySet n :=
-    Or.inl (fun m => missing (Nat.dvd_of_mem_primeFactors (mem_filter.mp m).1))
-  have pr (p : ℕ) (m : p∈ordinarySet n) : p.Prime ∧ 3<p :=
-    ⟨Nat.prime_of_mem_primeFactors (mem_filter.mp m).1,(mem_filter.mp m).2⟩
-  have up := (ordinary_small _ pr absent).trans
-    (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num : (1:ℝ)≤20/19) card) (by norm_num))
-  have bcap : component 3 (n.factorization 3) ≤ 59050/59049 := by
-    have h := pow_le_pow_right₀ (by norm_num : (1:ℝ)≤3) b
-    unfold component
-    apply (div_le_iff₀ (by positivity)).mpr
-    norm_num at h
-    linarith
-  have two := unitary_ratio unit rep apos (by omega)
-  have pos2 : 0≤component 2 (n.factorization 2) := by unfold component; positivity
-  have pos3 : 0≤component 3 (n.factorization 3) := by unfold component; positivity
-  have v := mul_le_mul (mul_le_mul_of_nonneg_left bcap pos2) up
-    (prod_nonneg (fun p _ => (show 0≤gain p by unfold gain; positivity))) (by positivity)
-  rw [two] at v
-  generalize e : n.factorization 2 = a at v large apos
-  interval_cases a <;> norm_num [component] at v
 
 end UnitaryFive
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_R1_H1_R2.H2 := by
-  refine ⟨0,?_⟩
-  intro n unit rep small b _ _
-  exact (small.1 (UnitaryFive.five_forced_of_large_three unit rep (by omega))).elim
+  refine ⟨9,fun n unit rep small b _ _=>?_⟩
+  rw [←Nat.factorization_def n Nat.prime_two]
+  by_contra
+  exact small.1 (UnitaryFive.five_forced unit rep (by omega) (by omega))

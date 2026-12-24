@@ -1,3036 +1,2395 @@
 import OMAStatements.S_mo_419145
-import Mathlib
 
-open CategoryTheory
-open CategoryTheory.Limits
 open OMA.S_mo_419145
+open CategoryTheory
 
 namespace OMA.P_mo_419145
 
-/-- A nontrivial ring whose only two-sided ideals are `⊥` and `⊤`. -/
-def SimpleTwoSidedRing (R : Type*) [Ring R] : Prop :=
-  Nontrivial R ∧ ∀ I : TwoSidedIdeal R, I = ⊥ ∨ I = ⊤
+/-! ## Section 1: Categorical Morita invariant -/
 
-/-- If `R₁` is simple (no nontrivial two-sided ideals) and `R₂` admits a proper nonzero
-two-sided ideal, then `ModuleCat.{0} R₁` and `ModuleCat.{0} R₂` are not equivalent. -/
-lemma empty_equiv_of_simple_and_non_simple (R₁ R₂ : Type) [Ring R₁] [Ring R₂]
-    (h1 : SimpleTwoSidedRing R₁) (J : TwoSidedIdeal R₂) (hJ_bot : J ≠ ⊥) (hJ_top : J ≠ ⊤) :
-    IsEmpty (ModuleCat.{0} R₁ ≌ ModuleCat.{0} R₂) := by
-  refine ⟨fun F => ?_⟩
-  let Jleft : Submodule R₂ R₂ :=
-    { carrier := J
-      zero_mem' := J.zero_mem
-      add_mem' := fun hx hy => J.add_mem hx hy
-      smul_mem' := fun r x hx => J.mul_mem_left r x hx }
-  let Q₂ : ModuleCat.{0} R₂ := ModuleCat.of R₂ (R₂ ⧸ Jleft)
-  have hQ2_nontriv : Nontrivial Q₂ := by
-    refine ⟨⟨Submodule.Quotient.mk 0, Submodule.Quotient.mk 1, fun heq => hJ_top ?_⟩⟩
-    rw [Submodule.Quotient.eq] at heq
-    have h1J : (1 : R₂) ∈ J := by
-      have : (0 : R₂) - 1 ∈ J := heq
-      simpa using J.neg_mem this
-    ext x
-    simp only [TwoSidedIdeal.mem_top, iff_true]
-    simpa using J.mul_mem_left x 1 h1J
-  have hJ_Q2 : ∀ j ∈ J, ∀ q : Q₂, j • q = 0 := by
-    intro j hj q
-    induction q using Submodule.Quotient.induction_on with
-    | _ r =>
-      change Submodule.Quotient.mk (j * r) = 0
-      rw [Submodule.Quotient.mk_eq_zero]
-      exact J.mul_mem_right j r hj
-  let M₀ : ModuleCat.{0} R₁ := F.inverse.obj Q₂
-  have hM0_nontriv : Nontrivial M₀ := by
-    by_contra hsub
-    rw [not_nontrivial_iff_subsingleton] at hsub
-    have hid : (𝟙 M₀ : M₀ ⟶ M₀) = 0 := by
-      ext x
-      exact Subsingleton.elim _ _
-    have hFid : (𝟙 (F.functor.obj M₀) : F.functor.obj M₀ ⟶ F.functor.obj M₀) = 0 := by
-      simpa [Functor.map_id] using congrArg F.functor.map hid
-    let e : F.functor.obj M₀ ≅ Q₂ := F.counitIso.app Q₂
-    have heq0 : (𝟙 Q₂ : Q₂ ⟶ Q₂) = 0 := by
-      have hcomp := congrArg (fun g => e.inv ≫ g ≫ e.hom) hFid
-      simpa [e] using hcomp
-    obtain ⟨a, b, hab⟩ := hQ2_nontriv
-    have ha : a = 0 := by
-      have := congrArg (fun g : Q₂ ⟶ Q₂ => g a) heq0
-      simpa using this
-    have hb : b = 0 := by
-      have := congrArg (fun g : Q₂ ⟶ Q₂ => g b) heq0
-      simpa using this
-    exact hab (ha.trans hb.symm)
-  let annM0 : TwoSidedIdeal R₁ :=
-    TwoSidedIdeal.mk'
-      { x : R₁ | ∀ m : M₀, x • m = 0 }
-      (fun m => zero_smul R₁ m)
-      (fun hx hy m => by rw [add_smul, hx m, hy m, add_zero])
-      (fun hx m => by rw [neg_smul, hx m, neg_zero])
-      (by intro r y hy m; rw [mul_smul, hy m, smul_zero])
-      (by intro x s hx m; rw [mul_smul]; exact hx (s • m))
-  have hann_top : annM0 ≠ ⊤ := by
-    intro htop
-    have h1ann : (1 : R₁) ∈ annM0 := htop.symm ▸ Submodule.mem_top (R := R₁)
-    have h1m : ∀ m : M₀, (1 : R₁) • m = 0 := by
-      simpa [annM0, TwoSidedIdeal.mem_mk'] using h1ann
-    obtain ⟨a, b, hab⟩ := hM0_nontriv
-    have ha : a = 0 := by simpa using h1m a
-    have hb : b = 0 := by simpa using h1m b
-    exact hab (ha.trans hb.symm)
-  have hann_bot : annM0 = ⊥ := (h1.2 annM0).resolve_right hann_top
-  let famPi : M₀ → ModuleCat.{0} R₁ := fun _ => M₀
-  let objR1 : ModuleCat.{0} R₁ := ModuleCat.of R₁ R₁
-  let phi : objR1 ⟶ ∏ᶜ famPi :=
-    Pi.lift fun m => ModuleCat.ofHom (LinearMap.toSpanSingleton R₁ M₀ m)
-  have hphi_inj : Function.Injective phi := by
-    intro x y hxy
-    have hmem : x - y ∈ annM0 := by
-      rw [TwoSidedIdeal.mem_mk']
-      intro m
-      have h1 := congrArg (fun z => (Pi.π famPi m).hom z) hxy
-      have hL := ConcreteCategory.congr_hom (Pi.lift_π (fun m => ModuleCat.ofHom (LinearMap.toSpanSingleton R₁ M₀ m)) m) x
-      have hR := ConcreteCategory.congr_hom (Pi.lift_π (fun m => ModuleCat.ofHom (LinearMap.toSpanSingleton R₁ M₀ m)) m) y
-      have heq : x • m = y • m := by
-        simpa [phi, LinearMap.toSpanSingleton_apply] using hL.symm.trans (h1.trans hR)
-      rw [sub_smul]
-      exact sub_eq_zero.mpr heq
-    rw [hann_bot, TwoSidedIdeal.mem_bot] at hmem
-    exact sub_eq_zero.mp hmem
-  have hphi_mono : Mono phi := (ModuleCat.mono_iff_injective phi).mpr hphi_inj
-  have hJ_FM0 : ∀ j ∈ J, ∀ y : F.functor.obj M₀, j • y = 0 := by
-    intro j hj y
-    let e : F.functor.obj M₀ ≅ Q₂ := F.counitIso.app Q₂
-    have hy : j • (e.hom y) = 0 := hJ_Q2 j hj (e.hom y)
-    have hhom : e.hom (j • y) = 0 := by simpa [map_smul] using hy
-    exact (ModuleCat.mono_iff_injective e.hom).mp inferInstance (by simpa using hhom)
-  have hJ_Fpi : ∀ j ∈ J, ∀ z : F.functor.obj (∏ᶜ famPi), j • z = 0 := by
-    intro j hj z
-    let g : ModuleCat.of R₂ R₂ ⟶ F.functor.obj (∏ᶜ famPi) :=
-      ModuleCat.ofHom (LinearMap.toSpanSingleton R₂ _ (j • z))
-    have hc : IsLimit (F.functor.mapCone (limit.cone (Discrete.functor famPi))) :=
-      isLimitOfPreserves F.functor (limit.isLimit _)
-    have hg0 : g = 0 := by
-      apply hc.hom_ext
-      rintro ⟨m⟩
-      refine ModuleCat.hom_ext (LinearMap.ext fun r => ?_)
-      have hz0 : j • (F.functor.map (Pi.π famPi m)).hom z = 0 := hJ_FM0 j hj _
-      have h0L :
-          (g ≫ (F.functor.mapCone (limit.cone (Discrete.functor famPi))).π.app ⟨m⟩).hom r =
-            r • (j • (F.functor.map (Pi.π famPi m)).hom z) := by
-        change (F.functor.map (Pi.π famPi m)).hom (g.hom r) = _
-        have hgr : g.hom r = r • (j • z) := rfl
-        rw [hgr, map_smul, map_smul]
-      have h0R :
-          ((0 : ModuleCat.of R₂ R₂ ⟶ F.functor.obj (∏ᶜ famPi)) ≫
-            (F.functor.mapCone (limit.cone (Discrete.functor famPi))).π.app ⟨m⟩).hom r = 0 := by
-        simp
-      rw [h0L, h0R, hz0, smul_zero]
-    have h1 := congrArg (fun h : ModuleCat.of R₂ R₂ ⟶ F.functor.obj (∏ᶜ famPi) => h (1 : R₂)) hg0
-    simpa [g] using h1
-  have hJ_FR1 : ∀ j ∈ J, ∀ x : F.functor.obj objR1, j • x = 0 := by
-    intro j hj x
-    have hmono : Mono (F.functor.map phi) := inferInstance
-    have hinj := (ModuleCat.mono_iff_injective (F.functor.map phi)).mp hmono
-    apply hinj
-    rw [map_smul, map_zero]
-    exact hJ_Fpi j hj _
-  let objR2 : ModuleCat.{0} R₂ := ModuleCat.of R₂ R₂
-  let N : ModuleCat.{0} R₁ := F.inverse.obj objR2
-  let famSig : N → ModuleCat.{0} R₁ := fun _ => objR1
-  let psi : (∐ famSig) ⟶ N :=
-    Sigma.desc fun n => ModuleCat.ofHom (LinearMap.toSpanSingleton R₁ N n)
-  have hpsi_surj : Function.Surjective psi := by
-    intro n
-    refine ⟨Sigma.ι famSig n (1 : R₁), ?_⟩
-    have h1 := ConcreteCategory.congr_hom
-      (Sigma.ι_desc (fun n => ModuleCat.ofHom (LinearMap.toSpanSingleton R₁ N n)) n) (1 : R₁)
-    change ((Sigma.ι famSig n ≫ psi).hom) 1 = n
-    rw [h1]
+def HasUniversalSubquotientProduct (C : Type*) [Category C] : Prop :=
+  ∀ (X Y : C), ¬ Limits.IsZero X →
+    ∃ (J : Type 0) (P : C) (π : J → (P ⟶ X)),
+      Nonempty (Limits.IsLimit (Limits.Fan.mk P π)) ∧
+      ∃ (W : C) (m : W ⟶ P) (e : W ⟶ Y), Mono m ∧ Epi e
+
+lemma hasUniversalSubquotientProduct_of_equivalence
+    {C D : Type*} [Category C] [Category D] (E : C ≌ D)
+    (hC : HasUniversalSubquotientProduct C) :
+    HasUniversalSubquotientProduct D := by
+  intro X Y hX
+  have hX' : ¬ Limits.IsZero (E.inverse.obj X) := by
+    intro hz
+    apply hX
+    refine ⟨fun Z => ?_, fun Z => ?_⟩
+    · obtain ⟨h1⟩ := hz.unique_to (E.inverse.obj Z)
+      letI : Unique (E.inverse.obj X ⟶ E.inverse.obj Z) := h1
+      let e1 : (X ⟶ Z) ≃ (E.inverse.obj X ⟶ E.inverse.obj Z) :=
+        { toFun := fun f => E.inverse.map f
+          invFun := fun g => (E.counitIso.app X).inv ≫ E.functor.map g ≫ (E.counitIso.app Z).hom
+          left_inv := fun f => by simp
+          right_inv := fun g => by
+            apply E.functor.map_injective
+            simp [Category.assoc, E.functor_unit_comp] }
+      exact ⟨e1.unique⟩
+    · obtain ⟨h1⟩ := hz.unique_from (E.inverse.obj Z)
+      letI : Unique (E.inverse.obj Z ⟶ E.inverse.obj X) := h1
+      let e1 : (Z ⟶ X) ≃ (E.inverse.obj Z ⟶ E.inverse.obj X) :=
+        { toFun := fun f => E.inverse.map f
+          invFun := fun g => (E.counitIso.app Z).inv ≫ E.functor.map g ≫ (E.counitIso.app X).hom
+          left_inv := fun f => by simp
+          right_inv := fun g => by
+            apply E.functor.map_injective
+            simp [Category.assoc, E.functor_unit_comp] }
+      exact ⟨e1.unique⟩
+  obtain ⟨J, P, π, ⟨hlim⟩, W, m, e, hm, he⟩ := hC (E.inverse.obj X) (E.inverse.obj Y) hX'
+  refine ⟨J, E.functor.obj P, fun j => E.functor.map (π j) ≫ (E.counitIso.app X).hom, ?_,
+    E.functor.obj W, E.functor.map m, E.functor.map e ≫ (E.counitIso.app Y).hom, ?_, ?_⟩
+  · refine ⟨Limits.mkFanLimit (Limits.Fan.mk (E.functor.obj P)
+      (fun j => E.functor.map (π j) ≫ (E.counitIso.app X).hom))
+      (fun s => (E.counitIso.app s.pt).inv ≫
+        E.functor.map (hlim.lift (Limits.Fan.mk (E.inverse.obj s.pt)
+          (fun j => E.inverse.map (s.proj j)))))
+      (fun s j => by
+        rw [Category.assoc]
+        change (E.counitIso.app s.pt).inv ≫
+          E.functor.map (hlim.lift (Limits.Fan.mk (E.inverse.obj s.pt)
+            (fun j => E.inverse.map (s.proj j)))) ≫
+          E.functor.map (π j) ≫ (E.counitIso.app X).hom = s.proj j
+        rw [← E.functor.map_comp_assoc]
+        have hfac := hlim.fac (Limits.Fan.mk (E.inverse.obj s.pt)
+          (fun j => E.inverse.map (s.proj j))) ⟨j⟩
+        simp only [Limits.Fan.mk_π_app] at hfac
+        rw [hfac]
+        change (E.counitIso.app s.pt).inv ≫
+          (E.inverse ⋙ E.functor).map (s.proj j) ≫ E.counit.app X = s.proj j
+        have hnat : (E.inverse ⋙ E.functor).map (s.proj j) ≫ E.counit.app X =
+            E.counit.app s.pt ≫ s.proj j := E.counit.naturality (s.proj j)
+        rw [hnat]
+        simp)
+      (fun s g hg => by
+        rw [Iso.eq_inv_comp]
+        apply E.inverse.map_injective
+        rw [← cancel_epi (E.unitIso.app (E.inverse.obj s.pt)).hom,
+          ← cancel_mono (E.unitIso.app P).inv]
+        apply hlim.hom_ext
+        rintro ⟨j⟩
+        simp only [Limits.Fan.mk_π_app, Category.assoc]
+        have hfac := hlim.fac (Limits.Fan.mk (E.inverse.obj s.pt)
+          (fun j => E.inverse.map (s.proj j))) ⟨j⟩
+        simp only [Limits.Fan.mk_π_app] at hfac
+        have hgj : g ≫ E.functor.map (π j) ≫ (E.counitIso.app X).hom = s.proj j := hg j
+        have htri : (E.unitIso.app (E.inverse.obj s.pt)).hom ≫
+            E.inverse.map (E.counitIso.app s.pt).hom = 𝟙 (E.inverse.obj s.pt) := by
+          change E.unit.app (E.inverse.obj s.pt) ≫ E.inverse.map (E.counit.app s.pt) = _
+          rw [E.unit_app_inverse, ← E.inverse.map_comp]
+          simp
+        have htriX : E.inverse.map (E.counitIso.app X).inv ≫
+            (E.unitIso.app (E.inverse.obj X)).inv = 𝟙 (E.inverse.obj X) := by
+          change E.inverse.map (E.counitInv.app X) ≫ E.unitInv.app (E.inverse.obj X) = _
+          rw [← E.unit_app_inverse]
+          simp
+        calc (E.unitIso.app (E.inverse.obj s.pt)).hom ≫
+              E.inverse.map ((E.counitIso.app s.pt).hom ≫ g) ≫ (E.unitIso.app P).inv ≫ π j
+            = ((E.unitIso.app (E.inverse.obj s.pt)).hom ≫
+              E.inverse.map (E.counitIso.app s.pt).hom) ≫
+              E.inverse.map g ≫ (E.unitIso.app P).inv ≫ π j := by
+                simp [Category.assoc]
+          _ = E.inverse.map g ≫ (E.unitIso.app P).inv ≫ π j := by rw [htri]; simp
+          _ = E.inverse.map g ≫ E.inverse.map (E.functor.map (π j)) ≫
+              (E.unitIso.app (E.inverse.obj X)).inv := by
+                simp [Category.assoc]
+          _ = E.inverse.map (g ≫ E.functor.map (π j)) ≫
+              (E.unitIso.app (E.inverse.obj X)).inv := by
+                simp [Category.assoc]
+          _ = E.inverse.map (g ≫ E.functor.map (π j) ≫ (E.counitIso.app X).hom) ≫
+              E.inverse.map (E.counitIso.app X).inv ≫ (E.unitIso.app (E.inverse.obj X)).inv := by
+                simp [Category.assoc]
+          _ = E.inverse.map (s.proj j) ≫
+              (E.inverse.map (E.counitIso.app X).inv ≫ (E.unitIso.app (E.inverse.obj X)).inv) := by
+                rw [hgj]
+          _ = E.inverse.map (s.proj j) := by rw [htriX]; simp
+          _ = hlim.lift (Limits.Fan.mk (E.inverse.obj s.pt)
+                (fun j => E.inverse.map (s.proj j))) ≫ π j := hfac.symm
+          _ = (E.unitIso.app (E.inverse.obj s.pt)).hom ≫
+              E.inverse.map (E.functor.map (hlim.lift (Limits.Fan.mk (E.inverse.obj s.pt)
+                (fun j => E.inverse.map (s.proj j))))) ≫ (E.unitIso.app P).inv ≫ π j := by
+                simp [Category.assoc])⟩
+  · infer_instance
+  · infer_instance
+
+lemma hasUniversalSubquotientProduct_of_simple_ring (R : Type 0) [Ring R]
+    (hsimple : ∀ (I : TwoSidedIdeal R), I = ⊥ ∨ I = ⊤) :
+    HasUniversalSubquotientProduct (ModuleCat.{0} R) := by
+  intro X Y hX
+  have hXne : ∃ x₀ : X, x₀ ≠ 0 := by
+    by_contra h
+    push_neg at h
+    apply hX
+    exact (Limits.IsZero.iff_id_eq_zero X).mpr (by ext x; exact h x)
+  obtain ⟨x₀, hx₀⟩ := hXne
+  have hAnn : ∀ a : R, (∀ x : X, a • x = 0) → a = 0 := by
+    intro a ha
+    let I : TwoSidedIdeal R := TwoSidedIdeal.mk'
+      { r : R | ∀ x : X, r • x = 0 }
+      (fun x => zero_smul R x)
+      (fun hr hs x => by rw [add_smul, hr x, hs x, add_zero])
+      (fun hr x => by rw [neg_smul, hr x, neg_zero])
+      (fun {r s} hs x => by rw [mul_smul, hs x, smul_zero])
+      (fun {r s} hr x => by rw [mul_smul, hr (s • x)])
+    have hmemI : ∀ r : R, r ∈ I ↔ ∀ x : X, r • x = 0 := fun r => by
+      simp [I, TwoSidedIdeal.mem_iff, TwoSidedIdeal.mk']
+    have hI : I = ⊥ ∨ I = ⊤ := hsimple I
+    rcases hI with hbot | htop
+    · have : a ∈ I := (hmemI a).mpr ha
+      rw [hbot] at this
+      exact this
+    · have h1 : (1 : R) ∈ I := htop.symm ▸ trivial
+      have : (1 : R) • x₀ = 0 := (hmemI 1).mp h1 x₀
+      rw [one_smul] at this
+      exact False.elim (hx₀ this)
+  let J : Type 0 := Y × X
+  let P : ModuleCat.{0} R := ModuleCat.of R (J → X)
+  let π : J → (P ⟶ X) := fun j => ModuleCat.ofHom (LinearMap.proj j)
+  refine ⟨J, P, π, ?_, ModuleCat.of R (Y →₀ R), ?_, ?_, ?_, ?_⟩
+  · refine ⟨Limits.mkFanLimit (Limits.Fan.mk P π)
+      (fun s => ModuleCat.ofHom
+        { toFun := fun z j => s.proj j z
+          map_add' := fun z₁ z₂ => by ext j; exact map_add (s.proj j).hom z₁ z₂
+          map_smul' := fun r z => by ext j; exact map_smul (s.proj j).hom r z })
+      (fun s j => by ext z; rfl)
+      (fun s g hg => by
+        apply ModuleCat.hom_ext
+        apply LinearMap.ext
+        intro z
+        funext j
+        have hgj := hg j
+        exact congr_arg (fun f : s.pt ⟶ X => f z) hgj)⟩
+  · exact ModuleCat.ofHom
+      { toFun := fun f j => f j.1 • j.2
+        map_add' := fun f₁ f₂ => by ext j; simp [add_smul]
+        map_smul' := fun r f => by ext j; simp [mul_smul] }
+  · exact ModuleCat.ofHom (Finsupp.linearCombination R (fun y : Y => y))
+  · rw [ModuleCat.mono_iff_injective]
+    intro f₁ f₂ h
+    ext y
+    apply sub_eq_zero.mp
+    apply hAnn (f₁ y - f₂ y)
+    intro x
+    rw [sub_smul, sub_eq_zero]
+    exact congr_fun h (y, x)
+  · rw [ModuleCat.epi_iff_surjective]
+    intro y
+    refine ⟨Finsupp.single y 1, ?_⟩
     simp
-  have hpsi_epi : Epi psi := (ModuleCat.epi_iff_surjective psi).mpr hpsi_surj
-  let X := F.functor.obj (∐ famSig)
-  let subAnn : Submodule R₂ X :=
-    { carrier := { x : X | ∀ j ∈ J, j • x = 0 }
-      zero_mem' := fun _ _ => smul_zero _
-      add_mem' := fun hx hy j hj => by rw [smul_add, hx j hj, hy j hj, add_zero]
-      smul_mem' := fun r x hx j hj => by
-        rw [smul_smul]
-        exact hx (j * r) (J.mul_mem_right j r hj) }
-  let subObj : ModuleCat.{0} R₂ := ModuleCat.of R₂ subAnn
-  let incl : subObj ⟶ X := ModuleCat.ofHom subAnn.subtype
-  have hcol : IsColimit (F.functor.mapCocone (colimit.cocone (Discrete.functor famSig))) :=
-    isColimitOfPreserves F.functor (colimit.isColimit _)
-  let liftCocone : Cocone (Discrete.functor famSig ⋙ F.functor) :=
-    { pt := subObj
-      ι :=
-        { app := fun ⟨n⟩ =>
-            ModuleCat.ofHom
-              { toFun := fun x => ⟨F.functor.map (Sigma.ι famSig n) x, fun j hj => by
-                  rw [← map_smul, hJ_FR1 j hj x, map_zero]⟩
-                map_add' := fun x y => Subtype.ext (by simp)
-                map_smul' := fun r x => Subtype.ext (by simp) }
-          naturality := fun ⟨_⟩ ⟨_⟩ f => by
-            cases Discrete.eq_of_hom f
-            refine ModuleCat.hom_ext (LinearMap.ext fun x => ?_)
-            simp } }
-  let rMap : X ⟶ subObj := hcol.desc liftCocone
-  have hcomp_id : rMap ≫ incl = 𝟙 X := by
-    apply hcol.hom_ext
-    rintro ⟨n⟩
-    refine ModuleCat.hom_ext (LinearMap.ext fun x => ?_)
-    have hfac := ConcreteCategory.congr_hom (hcol.fac liftCocone ⟨n⟩) x
-    exact (congrArg Subtype.val hfac).symm.symm
-  have hJ_X : ∀ j ∈ J, ∀ x : X, j • x = 0 := by
-    intro j hj x
-    have hx : incl (rMap x) = x := congrArg (fun g : X ⟶ X => g x) hcomp_id
-    rw [← hx]
-    exact (rMap x).2 j hj
-  have hJ_FN : ∀ j ∈ J, ∀ y : F.functor.obj N, j • y = 0 := by
-    intro j hj y
-    have hepi : Epi (F.functor.map psi) := inferInstance
-    obtain ⟨x, rfl⟩ := (ModuleCat.epi_iff_surjective (F.functor.map psi)).mp hepi y
-    rw [← map_smul, hJ_X j hj x, map_zero]
-  have hJ_R2 : ∀ j ∈ J, j = 0 := by
-    intro j hj
-    let eHom : F.functor.obj N ⟶ objR2 := (F.counitIso.app objR2).hom
-    obtain ⟨y, hy⟩ := (ModuleCat.epi_iff_surjective eHom).mp inferInstance (1 : R₂)
-    have h0 := hJ_FN j hj y
-    have h1 : j • (1 : R₂) = 0 := by
-      calc
-        j • (1 : R₂) = j • eHom.hom y := by rw [hy]
-        _ = eHom.hom (j • y) := (map_smul eHom.hom j y).symm
-        _ = 0 := by rw [h0, map_zero]
-    simpa using h1
-  apply hJ_bot
-  ext j
-  simp only [TwoSidedIdeal.mem_bot]
-  exact ⟨hJ_R2 j, fun hj => hj ▸ J.zero_mem⟩
 
-section Sl2Check
+lemma not_hasUniversalSubquotientProduct_of_annihilator (R : Type 0) [Ring R]
+    (X : ModuleCat.{0} R) (hX : ¬ Limits.IsZero X)
+    (a : R) (ha : a ≠ 0) (hann : ∀ x : X, a • x = 0) :
+    ¬ HasUniversalSubquotientProduct (ModuleCat.{0} R) := by
+  intro hU
+  obtain ⟨J, P, π, ⟨hlim⟩, W, m, e, hm, he⟩ := hU X (ModuleCat.of R R) hX
+  have hP : ∀ p : P, a • p = 0 := by
+    intro p
+    let f₁ : ModuleCat.of R R ⟶ P := ModuleCat.ofHom
+      { toFun := fun r => r • (a • p)
+        map_add' := fun r₁ r₂ => add_smul r₁ r₂ (a • p)
+        map_smul' := fun r₁ r₂ => mul_smul r₁ r₂ (a • p) }
+    let f₂ : ModuleCat.of R R ⟶ P := 0
+    have heq : f₁ = f₂ := by
+      apply hlim.hom_ext
+      rintro ⟨j⟩
+      apply ModuleCat.hom_ext
+      apply LinearMap.ext
+      intro r
+      simp [f₁, f₂, hann]
+    have h1 := congr_arg (fun f : ModuleCat.of R R ⟶ P => f (1 : R)) heq
+    simpa [f₁, f₂] using h1
+  have hm_inj : Function.Injective m := (ModuleCat.mono_iff_injective m).mp hm
+  have hW : ∀ w : W, a • w = 0 := by
+    intro w
+    apply hm_inj
+    rw [map_smul, hP, map_zero]
+  have he_surj : Function.Surjective e := (ModuleCat.epi_iff_surjective e).mp he
+  obtain ⟨w, hw⟩ := he_surj (1 : R)
+  have : a = 0 := by
+    calc a = a • (1 : R) := by simp
+      _ = a • e w := by rw [hw]
+      _ = e (a • w) := (map_smul e.hom a w).symm
+      _ = e 0 := by rw [hW w]
+      _ = 0 := map_zero e.hom
+  exact ha this
 
-abbrev M2 := Matrix (Fin 2) (Fin 2) ℂ
+/-! ## Section 2: Concrete sl2(C), Cartan subalgebra, root system, base, rho, lam -/
 
-local instance : LieRing M2 := LieRing.ofAssociativeRing
-local instance : LieAlgebra ℂ M2 := LieAlgebra.ofAssociativeAlgebra
+structure SL2 where
+  e : ℂ
+  h : ℂ
+  f : ℂ
 
-def Sl2Sub : LieSubalgebra ℂ M2 where
-  carrier := { M : M2 | M 0 0 + M 1 1 = 0 }
-  zero_mem' := by simp
-  add_mem' {A B} hA hB := by
-    have hA' : A 0 0 + A 1 1 = 0 := hA
-    have hB' : B 0 0 + B 1 1 = 0 := hB
-    change (A + B) 0 0 + (A + B) 1 1 = 0
-    simp only [Matrix.add_apply]
-    linear_combination hA' + hB'
-  smul_mem' c {A} hA := by
-    have hA' : A 0 0 + A 1 1 = 0 := hA
-    change (c • A) 0 0 + (c • A) 1 1 = 0
-    simp only [Matrix.smul_apply, smul_eq_mul]
-    linear_combination c * hA'
-  lie_mem' {A B} _ _ := by
-    change (A * B - B * A) 0 0 + (A * B - B * A) 1 1 = 0
-    simp [Matrix.mul_apply, Fin.sum_univ_two]
-    ring
+lemma SL2.ext {x y : SL2} (he : x.e = y.e) (hh : x.h = y.h) (hf : x.f = y.f) : x = y := by
+  cases x; cases y; simp_all
 
-abbrev Sl2 : Type := Sl2Sub
+instance : Zero SL2 := ⟨⟨0, 0, 0⟩⟩
+instance : Add SL2 := ⟨fun x y => ⟨x.e + y.e, x.h + y.h, x.f + y.f⟩⟩
+instance : Neg SL2 := ⟨fun x => ⟨-x.e, -x.h, -x.f⟩⟩
+instance : Sub SL2 := ⟨fun x y => ⟨x.e - y.e, x.h - y.h, x.f - y.f⟩⟩
+instance : SMul ℂ SL2 := ⟨fun c x => ⟨c * x.e, c * x.h, c * x.f⟩⟩
+instance : SMul ℕ SL2 := ⟨fun n x => ⟨n • x.e, n • x.h, n • x.f⟩⟩
+instance : SMul ℤ SL2 := ⟨fun n x => ⟨n • x.e, n • x.h, n • x.f⟩⟩
+instance : Bracket SL2 SL2 :=
+  ⟨fun x y => ⟨2 * (x.h * y.e - x.e * y.h), x.e * y.f - x.f * y.e, -2 * (x.h * y.f - x.f * y.h)⟩⟩
 
-def h0 : Sl2 := ⟨!![1, 0; 0, -1], by show (!![1, 0; 0, (-1 : ℂ)] : M2) 0 0 + !![1, 0; 0, -1] 1 1 = 0; norm_num⟩
-def e0 : Sl2 := ⟨!![0, 1; 0, 0], by show (!![0, 1; 0, (0 : ℂ)] : M2) 0 0 + !![0, 1; 0, 0] 1 1 = 0; norm_num⟩
-def f0 : Sl2 := ⟨!![0, 0; 1, 0], by show (!![0, 0; 1, (0 : ℂ)] : M2) 0 0 + !![0, 0; 1, 0] 1 1 = 0; norm_num⟩
+@[simp] lemma SL2.zero_e : (0 : SL2).e = 0 := rfl
+@[simp] lemma SL2.zero_h : (0 : SL2).h = 0 := rfl
+@[simp] lemma SL2.zero_f : (0 : SL2).f = 0 := rfl
+@[simp] lemma SL2.add_e (x y : SL2) : (x + y).e = x.e + y.e := rfl
+@[simp] lemma SL2.add_h (x y : SL2) : (x + y).h = x.h + y.h := rfl
+@[simp] lemma SL2.add_f (x y : SL2) : (x + y).f = x.f + y.f := rfl
+@[simp] lemma SL2.neg_e (x : SL2) : (-x).e = -x.e := rfl
+@[simp] lemma SL2.neg_h (x : SL2) : (-x).h = -x.h := rfl
+@[simp] lemma SL2.neg_f (x : SL2) : (-x).f = -x.f := rfl
+@[simp] lemma SL2.sub_e (x y : SL2) : (x - y).e = x.e - y.e := rfl
+@[simp] lemma SL2.sub_h (x y : SL2) : (x - y).h = x.h - y.h := rfl
+@[simp] lemma SL2.sub_f (x y : SL2) : (x - y).f = x.f - y.f := rfl
+@[simp] lemma SL2.smul_e (c : ℂ) (x : SL2) : (c • x).e = c * x.e := rfl
+@[simp] lemma SL2.smul_h (c : ℂ) (x : SL2) : (c • x).h = c * x.h := rfl
+@[simp] lemma SL2.smul_f (c : ℂ) (x : SL2) : (c • x).f = c * x.f := rfl
+@[simp] lemma SL2.lie_e (x y : SL2) : ⁅x, y⁆.e = 2 * (x.h * y.e - x.e * y.h) := rfl
+@[simp] lemma SL2.lie_h (x y : SL2) : ⁅x, y⁆.h = x.e * y.f - x.f * y.e := rfl
+@[simp] lemma SL2.lie_f (x y : SL2) : ⁅x, y⁆.f = -2 * (x.h * y.f - x.f * y.h) := rfl
 
-lemma h0_triple : IsSl2Triple h0 e0 f0 where
-  h_ne_zero := by
-    intro h
-    have := congrArg (fun x : Sl2 => x.1 0 0) h
-    norm_num [h0] at this
-  lie_e_f := by
-    ext i j
-    change (e0.1 * f0.1 - f0.1 * e0.1) i j = h0.1 i j
-    fin_cases i <;> fin_cases j <;> norm_num [h0, e0, f0, Matrix.mul_apply, Fin.sum_univ_two]
-  lie_h_e_nsmul := by
-    ext i j
-    change (h0.1 * e0.1 - e0.1 * h0.1) i j = ((2 : ℕ) • e0.1) i j
-    fin_cases i <;> fin_cases j <;> norm_num [h0, e0, Matrix.mul_apply, Fin.sum_univ_two]
-  lie_h_f_nsmul := by
-    ext i j
-    change (h0.1 * f0.1 - f0.1 * h0.1) i j = (-((2 : ℕ) • f0.1)) i j
-    fin_cases i <;> fin_cases j <;> norm_num [h0, f0, Matrix.mul_apply, Fin.sum_univ_two]
+instance : AddCommGroup SL2 where
+  add_assoc x y z := by apply SL2.ext <;> simp [add_assoc]
+  zero_add x := by apply SL2.ext <;> simp
+  add_zero x := by apply SL2.ext <;> simp
+  nsmul := (· • ·)
+  nsmul_zero x := by apply SL2.ext <;> change (0 : ℕ) • _ = 0 <;> simp
+  nsmul_succ n x := by apply SL2.ext <;> change (n + 1 : ℕ) • _ = n • _ + _ <;> simp [add_nsmul] <;> ring
+  zsmul := (· • ·)
+  zsmul_zero' x := by apply SL2.ext <;> change (0 : ℤ) • _ = 0 <;> simp
+  zsmul_succ' n x := by apply SL2.ext <;> change (Int.ofNat n.succ) • _ = (n : ℤ) • _ + _ <;> simp [add_zsmul] <;> ring
+  zsmul_neg' n x := by apply SL2.ext <;> change (Int.negSucc n) • _ = -((n + 1 : ℤ) • _) <;> simp [negSucc_zsmul] <;> ring
+  neg_add_cancel x := by apply SL2.ext <;> simp
+  add_comm x y := by apply SL2.ext <;> simp [add_comm]
+  sub_eq_add_neg x y := by apply SL2.ext <;> simp [sub_eq_add_neg]
 
-lemma sl2_lie_h_e : ⁅h0, e0⁆ = (2 : ℂ) • e0 := by
-  ext i j
-  change (h0.1 * e0.1 - e0.1 * h0.1) i j = ((2 : ℂ) • e0.1) i j
-  fin_cases i <;> fin_cases j <;> norm_num [h0, e0, Matrix.mul_apply, Fin.sum_univ_two]
+instance : Module ℂ SL2 where
+  one_smul x := by apply SL2.ext <;> simp
+  mul_smul c₁ c₂ x := by apply SL2.ext <;> simp [mul_assoc]
+  smul_zero c := by apply SL2.ext <;> simp
+  smul_add c x y := by apply SL2.ext <;> simp [mul_add]
+  add_smul c₁ c₂ x := by apply SL2.ext <;> simp [add_mul]
+  zero_smul x := by apply SL2.ext <;> simp
 
-lemma sl2_lie_h_f : ⁅h0, f0⁆ = (-2 : ℂ) • f0 := by
-  ext i j
-  change (h0.1 * f0.1 - f0.1 * h0.1) i j = ((-2 : ℂ) • f0.1) i j
-  fin_cases i <;> fin_cases j <;> norm_num [h0, f0, Matrix.mul_apply, Fin.sum_univ_two]
+instance : LieRing SL2 where
+  add_lie x y z := by apply SL2.ext <;> simp <;> ring
+  lie_add x y z := by apply SL2.ext <;> simp <;> ring
+  lie_self x := by apply SL2.ext <;> simp <;> ring
+  leibniz_lie x y z := by apply SL2.ext <;> simp <;> ring
 
-lemma sl2_lie_e_f : ⁅e0, f0⁆ = h0 := h0_triple.lie_e_f
+instance : LieAlgebra ℂ SL2 where
+  lie_smul c x y := by apply SL2.ext <;> simp <;> ring
 
-def slH (x : Sl2) : ℂ := x.1 0 0
-def slE (x : Sl2) : ℂ := x.1 0 1
-def slF (x : Sl2) : ℂ := x.1 1 0
+def sl2Equiv : SL2 ≃ₗ[ℂ] (Fin 3 → ℂ) where
+  toFun x := ![x.e, x.h, x.f]
+  map_add' x y := by ext i; fin_cases i <;> rfl
+  map_smul' c x := by ext i; fin_cases i <;> rfl
+  invFun v := ⟨v 0, v 1, v 2⟩
+  left_inv x := rfl
+  right_inv v := by ext i; fin_cases i <;> rfl
 
-lemma slH_add (x y : Sl2) : slH (x + y) = slH x + slH y := rfl
-lemma slE_add (x y : Sl2) : slE (x + y) = slE x + slE y := rfl
-lemma slF_add (x y : Sl2) : slF (x + y) = slF x + slF y := rfl
-lemma slH_smul (c : ℂ) (x : Sl2) : slH (c • x) = c * slH x := rfl
-lemma slE_smul (c : ℂ) (x : Sl2) : slE (c • x) = c * slE x := rfl
-lemma slF_smul (c : ℂ) (x : Sl2) : slF (c • x) = c * slF x := rfl
+instance : FiniteDimensional ℂ SL2 :=
+  Module.Finite.equiv sl2Equiv.symm
 
-lemma sl2_decomp (x : Sl2) : x = slH x • h0 + slE x • e0 + slF x • f0 := by
-  ext i j
-  have htr : x.1 0 0 + x.1 1 1 = 0 := x.2
-  fin_cases i <;> fin_cases j <;> simp [slH, slE, slF, h0, e0, f0]
-  linear_combination htr
+def E₀ : SL2 := ⟨1, 0, 0⟩
+def H₀ : SL2 := ⟨0, 1, 0⟩
+def F₀ : SL2 := ⟨0, 0, 1⟩
 
-noncomputable def sl2Basis : Module.Basis (Fin 3) ℂ Sl2 :=
-  Module.Basis.mk
-    (v := ![h0, e0, f0])
-    (by
-      rw [Fintype.linearIndependent_iff]
-      intro c hc
-      have h00 := congrArg (fun x : Sl2 => x.1 0 0) hc
-      have h01 := congrArg (fun x : Sl2 => x.1 0 1) hc
-      have h10 := congrArg (fun x : Sl2 => x.1 1 0) hc
-      simp only [Fin.sum_univ_three, Fin.isValue] at h00 h01 h10
-      have hc0 : c 0 = 0 := by simpa [h0, e0, f0] using h00
-      have hc1 : c 1 = 0 := by simpa [h0, e0, f0] using h01
-      have hc2 : c 2 = 0 := by simpa [h0, e0, f0] using h10
-      intro i
-      fin_cases i <;> assumption)
-    (by
-      intro x _
-      rw [sl2_decomp x]
-      refine Submodule.add_mem _ (Submodule.add_mem _ ?_ ?_) ?_
-      · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, rfl⟩)
-      · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨1, rfl⟩)
-      · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨2, rfl⟩))
+lemma sl2_decomp (x : SL2) : x = x.e • E₀ + x.h • H₀ + x.f • F₀ := by
+  apply SL2.ext <;> simp [E₀, H₀, F₀]
 
-instance : FiniteDimensional ℂ Sl2 := Module.Finite.of_basis sl2Basis
-instance : Nontrivial Sl2 := ⟨⟨h0, 0, fun h => h0_triple.h_ne_zero h⟩⟩
+@[simp] lemma lie_E₀_F₀ : ⁅E₀, F₀⁆ = H₀ := by apply SL2.ext <;> simp [E₀, H₀, F₀]
+@[simp] lemma lie_H₀_E₀ : ⁅H₀, E₀⁆ = (2 : ℂ) • E₀ := by apply SL2.ext <;> simp [E₀, H₀, F₀]
+@[simp] lemma lie_H₀_F₀ : ⁅H₀, F₀⁆ = (-2 : ℂ) • F₀ := by apply SL2.ext <;> simp [E₀, H₀, F₀]
 
-lemma sl2_ideal_eq_bot_or_top (I : LieIdeal ℂ Sl2) : I = ⊥ ∨ I = ⊤ := by
-  by_cases hbot : I = ⊥
-  · exact Or.inl hbot
-  · right
-    have hx : ∃ x ∈ I, x ≠ 0 := by
-      by_contra h
-      push Not at h
-      apply hbot
-      rw [eq_bot_iff]
-      intro x hx
-      rw [h x hx]
-      exact (⊥ : LieIdeal ℂ Sl2).zero_mem
-    rcases hx with ⟨x, hxI, hx0⟩
-    set a := x.1 0 0
-    set b := x.1 0 1
-    set c := x.1 1 0
-    have hxd : x = a • h0 + b • e0 + c • f0 := sl2_decomp x
-    have hy1 : (2 * b) • e0 + (-2 * c) • f0 ∈ I := by
-      have h := I.lie_mem (x := h0) hxI
-      have heq : ⁅h0, x⁆ = (2 * b) • e0 + (-2 * c) • f0 := by
-        conv_lhs => rw [hxd]
-        simp only [lie_add, lie_smul, sl2_lie_h_e, sl2_lie_h_f, lie_self, smul_zero, zero_add,
-          smul_smul]
-        module
-      rwa [heq] at h
-    have hy2 : (4 * b) • e0 + (4 * c) • f0 ∈ I := by
-      have h := I.lie_mem (x := h0) hy1
-      have heq : ⁅h0, (2 * b) • e0 + (-2 * c) • f0⁆ = (4 * b) • e0 + (4 * c) • f0 := by
-        simp only [lie_add, lie_smul, sl2_lie_h_e, sl2_lie_h_f, smul_smul]
-        module
-      rwa [heq] at h
-    have he_mem : b ≠ 0 → e0 ∈ I := by
-      intro hb
-      have hsum := I.add_mem (I.smul_mem 2 hy1) hy2
-      have heq : (2 : ℂ) • ((2 * b) • e0 + (-2 * c) • f0) + ((4 * b) • e0 + (4 * c) • f0) = (8 * b) • e0 := by
-        module
-      rw [heq] at hsum
-      have h8 : (8 * b) ≠ 0 := mul_ne_zero (by norm_num) hb
-      have hsm : (8 * b)⁻¹ • ((8 * b) • e0) = e0 := by rw [smul_smul, inv_mul_cancel₀ h8, one_smul]
-      exact hsm ▸ I.smul_mem (8 * b)⁻¹ hsum
-    have hf_mem : c ≠ 0 → f0 ∈ I := by
-      intro hc
-      have hdiff := I.sub_mem hy2 (I.smul_mem 2 hy1)
-      have heq : ((4 * b) • e0 + (4 * c) • f0) - (2 : ℂ) • ((2 * b) • e0 + (-2 * c) • f0) = (8 * c) • f0 := by
-        module
-      rw [heq] at hdiff
-      have h8 : (8 * c) ≠ 0 := mul_ne_zero (by norm_num) hc
-      have hsm : (8 * c)⁻¹ • ((8 * c) • f0) = f0 := by rw [smul_smul, inv_mul_cancel₀ h8, one_smul]
-      exact hsm ▸ I.smul_mem (8 * c)⁻¹ hdiff
-    have all_of_h : h0 ∈ I → I = ⊤ := by
-      intro hh
-      have heI : e0 ∈ I := by
-        have he2 : ⁅e0, h0⁆ = (-2 : ℂ) • e0 := by rw [← lie_skew, sl2_lie_h_e]; module
-        have heh := I.lie_mem (x := e0) hh
-        rw [he2] at heh
-        have hsm : (-2 : ℂ)⁻¹ • ((-2 : ℂ) • e0) = e0 := by rw [smul_smul]; norm_num
-        exact hsm ▸ I.smul_mem (-2 : ℂ)⁻¹ heh
-      have hfI : f0 ∈ I := by
-        have h := I.lie_mem (x := f0) hh
-        have heq : ⁅f0, h0⁆ = (2 : ℂ) • f0 := by rw [← lie_skew, sl2_lie_h_f]; module
-        rw [heq] at h
-        have hsm : (2 : ℂ)⁻¹ • ((2 : ℂ) • f0) = f0 := by rw [smul_smul]; norm_num
-        exact hsm ▸ I.smul_mem (2 : ℂ)⁻¹ h
+instance : Nontrivial SL2 := ⟨⟨E₀, 0, fun h => by have := congr_arg SL2.e h; simp [E₀] at this⟩⟩
+
+instance : LieAlgebra.IsSimple ℂ SL2 where
+  non_abelian := by
+    intro hab
+    have h1 : ⁅E₀, F₀⁆ = 0 := hab.trivial E₀ F₀
+    rw [lie_E₀_F₀] at h1
+    have h2 := congr_arg SL2.h h1
+    simp [H₀] at h2
+  eq_bot_or_eq_top := by
+    intro I
+    by_cases hbot : I = ⊥
+    · exact Or.inl hbot
+    · right
+      have hne : ∃ x ∈ I, x ≠ 0 := by
+        by_contra h
+        push_neg at h
+        apply hbot
+        ext x
+        simp only [LieSubmodule.mem_bot]
+        exact ⟨h x, fun hx => hx ▸ I.zero_mem⟩
+      obtain ⟨x, hxI, hx0⟩ := hne
+      have hE : E₀ ∈ I := by
+        by_cases hf : x.f ≠ 0
+        · have h1 : ⁅E₀, ⁅E₀, x⁆⁆ ∈ I := I.lie_mem (I.lie_mem hxI)
+          have h2 : ⁅E₀, ⁅E₀, x⁆⁆ = (-2 * x.f) • E₀ := by
+            apply SL2.ext <;> simp [E₀] <;> ring
+          rw [h2] at h1
+          have hsmul : ((-2 * x.f)⁻¹) • ((-2 * x.f) • E₀) ∈ I := I.smul_mem _ h1
+          rwa [smul_smul, inv_mul_cancel₀ (mul_ne_zero (by norm_num) hf), one_smul] at hsmul
+        · push_neg at hf
+          by_cases hh : x.h ≠ 0
+          · have h1 : ⁅E₀, x⁆ ∈ I := I.lie_mem hxI
+            have h2 : ⁅E₀, x⁆ = (-2 * x.h) • E₀ := by
+              apply SL2.ext <;> simp [E₀, hf] <;> ring
+            rw [h2] at h1
+            have hsmul : ((-2 * x.h)⁻¹) • ((-2 * x.h) • E₀) ∈ I := I.smul_mem _ h1
+            rwa [smul_smul, inv_mul_cancel₀ (mul_ne_zero (by norm_num) hh), one_smul] at hsmul
+          · push_neg at hh
+            have he : x.e ≠ 0 := by
+              intro he0
+              exact hx0 (SL2.ext he0 hh hf)
+            have h2 : x = x.e • E₀ := by apply SL2.ext <;> simp [E₀, hh, hf]
+            rw [h2] at hxI
+            have hsmul : (x.e⁻¹) • (x.e • E₀) ∈ I := I.smul_mem _ hxI
+            rwa [smul_smul, inv_mul_cancel₀ he, one_smul] at hsmul
+      have hH : H₀ ∈ I := by
+        have h1 : ⁅F₀, E₀⁆ ∈ I := I.lie_mem hE
+        rw [← lie_E₀_F₀, ← lie_skew]
+        exact I.neg_mem h1
+      have hF : F₀ ∈ I := by
+        have h1 : ⁅F₀, H₀⁆ ∈ I := I.lie_mem hH
+        have h2 : ⁅H₀, F₀⁆ ∈ I := by rw [← lie_skew]; exact I.neg_mem h1
+        rw [lie_H₀_F₀] at h2
+        have hsmul : ((-2 : ℂ)⁻¹) • ((-2 : ℂ) • F₀) ∈ I := I.smul_mem _ h2
+        rwa [smul_smul, inv_mul_cancel₀ (by norm_num), one_smul] at hsmul
       rw [eq_top_iff]
       intro y _
       rw [sl2_decomp y]
-      exact I.add_mem (I.add_mem (I.smul_mem _ hh) (I.smul_mem _ heI)) (I.smul_mem _ hfI)
-    by_cases hb : b ≠ 0
-    · have heI := he_mem hb
-      have hhI : h0 ∈ I := by
-        have h := I.lie_mem (x := f0) heI
-        have heq : ⁅f0, e0⁆ = -h0 := by rw [← lie_skew, sl2_lie_e_f]
-        rw [heq] at h
-        simpa using I.neg_mem h
-      exact all_of_h hhI
-    · push Not at hb
-      by_cases hc : c ≠ 0
-      · exact all_of_h (by
-          have hfI := hf_mem hc
-          have := I.lie_mem (x := e0) hfI
-          rwa [sl2_lie_e_f] at this)
-      · push Not at hc
-        have ha : a ≠ 0 := by
-          intro ha0
-          apply hx0
-          rw [hxd, ha0, hb, hc]
-          simp
-        have hhI : h0 ∈ I := by
-          have : x = a • h0 := by rw [hxd, hb, hc]; simp
-          rw [this] at hxI
-          have hsm : a⁻¹ • (a • h0) = h0 := by rw [smul_smul, inv_mul_cancel₀ ha, one_smul]
-          exact hsm ▸ I.smul_mem a⁻¹ hxI
-        exact all_of_h hhI
+      exact I.add_mem (I.add_mem (I.smul_mem _ hE) (I.smul_mem _ hH)) (I.smul_mem _ hF)
 
-lemma sl2_top_ne_bot : (⊤ : LieIdeal ℂ Sl2) ≠ ⊥ := by
-  intro h
-  have : h0 ∈ (⊥ : LieIdeal ℂ Sl2) := h ▸ LieSubmodule.mem_top h0
-  exact h0_triple.h_ne_zero ((LieSubmodule.eq_bot_iff _).mp rfl h0 this)
+def cartanH : LieSubalgebra ℂ SL2 where
+  carrier := { x : SL2 | x.e = 0 ∧ x.f = 0 }
+  add_mem' hx hy := ⟨by simp [hx.1, hy.1], by simp [hx.2, hy.2]⟩
+  zero_mem' := ⟨rfl, rfl⟩
+  smul_mem' c x hx := ⟨by simp [hx.1], by simp [hx.2]⟩
+  lie_mem' hx hy := ⟨by simp [hx.1, hy.1], by simp [hx.2, hy.2]⟩
 
-lemma sl2_atoms_eq_singleton : {I : LieIdeal ℂ Sl2 | IsAtom I} = {⊤} := by
-  ext I
-  simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
-  constructor
-  · intro hI
-    exact (sl2_ideal_eq_bot_or_top I).resolve_left hI.1
-  · intro hI
-    subst hI
-    refine ⟨sl2_top_ne_bot, fun J hJ => (sl2_ideal_eq_bot_or_top J).resolve_right hJ.ne⟩
+def H₀_mem : cartanH := ⟨H₀, rfl, rfl⟩
 
-instance : LieAlgebra.IsSemisimple ℂ Sl2 where
-  sSup_atoms_eq_top := by rw [sl2_atoms_eq_singleton, sSup_singleton]
-  sSupIndep_isAtom := by
-    rw [sl2_atoms_eq_singleton]
-    exact sSupIndep_singleton _
-  non_abelian_of_isAtom := by
-    intro I hI hab
-    have htop : I = ⊤ := by
-      have : I ∈ ({I : LieIdeal ℂ Sl2 | IsAtom I} : Set _) := hI
-      rw [sl2_atoms_eq_singleton] at this
-      exact this
-    subst htop
-    have h00 : ⁅(⟨h0, LieSubmodule.mem_top h0⟩ : ↥(⊤ : LieIdeal ℂ Sl2)),
-        (⟨e0, LieSubmodule.mem_top e0⟩ : ↥(⊤ : LieIdeal ℂ Sl2))⁆ = 0 := by
-      have := hab
-      exact LieModule.IsTrivial.trivial _ _
-    have h01 : ⁅h0, e0⁆ = 0 := congrArg Subtype.val h00
-    rw [sl2_lie_h_e] at h01
-    have h02 := congrArg (fun x : Sl2 => x.1 0 1) h01
-    norm_num [e0] at h02
+lemma cartanH_eq_smul (h : cartanH) : h = h.1.h • H₀_mem := by
+  ext
+  apply SL2.ext
+  · simp [h.2.1, H₀_mem, H₀]
+  · simp [H₀_mem, H₀]
+  · simp [h.2.2, H₀_mem, H₀]
 
-def H0 : LieSubalgebra ℂ Sl2 where
-  carrier := Set.range (fun c : ℂ => c • h0)
-  zero_mem' := ⟨0, zero_smul _ _⟩
-  add_mem' := by
-    rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩
-    exact ⟨a + b, add_smul a b h0⟩
-  smul_mem' := by
-    rintro c _ ⟨a, rfl⟩
-    exact ⟨c * a, mul_smul c a h0⟩
-  lie_mem' := by
-    intro x y hx hy
-    rcases hx with ⟨a, rfl⟩
-    rcases hy with ⟨b, rfl⟩
-    exact ⟨0, by simp [lie_smul, smul_lie, lie_self]⟩
+instance : IsLieAbelian cartanH where
+  trivial x y := by
+    ext
+    apply SL2.ext
+    · simp [x.2.1, y.2.1]
+    · simp [x.2.1, x.2.2, y.2.1, y.2.2]
+    · simp [x.2.2, y.2.2]
 
-lemma mem_H0_iff (x : Sl2) : x ∈ H0 ↔ ∃ c : ℂ, x = c • h0 := by
-  change x ∈ Set.range (fun c : ℂ => c • h0) ↔ _
-  simp only [Set.mem_range]
-  exact ⟨fun ⟨c, hc⟩ => ⟨c, hc.symm⟩, fun ⟨c, hc⟩ => ⟨c, hc.symm⟩⟩
-
-def h0H : ↥H0 := ⟨h0, ⟨1, one_smul _ _⟩⟩
-
-instance : IsLieAbelian ↥H0 := by
-  constructor
-  intro x y
-  rcases (mem_H0_iff x.1).mp x.2 with ⟨a, ha⟩
-  rcases (mem_H0_iff y.1).mp y.2 with ⟨b, hb⟩
-  ext i j
-  have hbracket : ⁅x.1, y.1⁆ = 0 := by rw [ha, hb]; simp [lie_smul, smul_lie, lie_self]
-  change (⁅x.1, y.1⁆).1 i j = 0
-  rw [hbracket]
-  rfl
-
-instance : H0.IsCartanSubalgebra where
+instance : cartanH.IsCartanSubalgebra where
   nilpotent := inferInstance
   self_normalizing := by
-    apply le_antisymm _ H0.le_normalizer
-    intro x hx
-    rw [LieSubalgebra.mem_normalizer_iff] at hx
-    have hmem : ⁅x, h0⁆ ∈ H0 := hx h0 h0H.2
-    rcases (mem_H0_iff _).mp hmem with ⟨d, hd⟩
-    set a := x.1 0 0
-    set b := x.1 0 1
-    set c := x.1 1 0
-    have hxd : x = a • h0 + b • e0 + c • f0 := sl2_decomp x
-    have hcalc : ⁅x, h0⁆ = (-2 * b) • e0 + (2 * c) • f0 := by
-      conv_lhs => rw [hxd]
-      simp only [add_lie, smul_lie, lie_self, smul_zero, zero_add]
-      have he : ⁅e0, h0⁆ = (-2 : ℂ) • e0 := by rw [← lie_skew, sl2_lie_h_e]; module
-      have hf : ⁅f0, h0⁆ = (2 : ℂ) • f0 := by rw [← lie_skew, sl2_lie_h_f]; module
-      rw [he, hf]
-      module
-    rw [hcalc] at hd
-    have h01 := congrArg (fun m : Sl2 => m.1 0 1) hd
-    have h10 := congrArg (fun m : Sl2 => m.1 1 0) hd
-    norm_num [h0, e0, f0] at h01 h10
-    rw [mem_H0_iff]
-    exact ⟨a, by rw [hxd, h01, h10]; simp⟩
+    apply le_antisymm
+    · intro x hx
+      have h1 : ⁅H₀, x⁆ ∈ cartanH := hx H₀_mem
+      have he : x.e = 0 := by
+        have := h1.1
+        simp [H₀] at this
+        exact this
+      have hf : x.f = 0 := by
+        have := h1.2
+        simp [H₀] at this
+        exact this
+      exact ⟨he, hf⟩
+    · exact LieSubalgebra.le_normalizer cartanH
 
-def alpha0 : Module.Dual ℂ ↥H0 where
-  toFun x := 2 * (x.1.1 0 0)
-  map_add' x y := by simp [mul_add]
-  map_smul' c x := by simp [mul_left_comm]
+def alphaFun : cartanH → ℂ := fun h => 2 * h.1.h
 
-lemma alpha0_h0H : alpha0 h0H = 2 := by
-  simp [alpha0, h0H, h0]
+lemma mem_rootSpace_alphaFun : E₀ ∈ LieAlgebra.rootSpace cartanH alphaFun := by
+  rw [LieModule.mem_genWeightSpace]
+  intro h
+  refine ⟨1, ?_⟩
+  simp only [pow_one, LinearMap.sub_apply, LinearMap.smul_apply, Module.End.one_apply,
+    LieModule.toEnd_apply_apply]
+  apply SL2.ext
+  · simp [E₀, alphaFun, h.2.1]
+  · simp [E₀, alphaFun, h.2.1, h.2.2]
+  · simp [E₀, alphaFun, h.2.2]
 
-lemma mem_H0_eq_smul (x : ↥H0) : x = (x.1.1 0 0) • h0H := by
-  rcases (mem_H0_iff x.1).mp x.2 with ⟨c, hc⟩
-  have hcc : x.1.1 0 0 = c := by
-    have := congrArg (fun m : Sl2 => m.1 0 0) hc
-    simpa [h0] using this
-  apply Subtype.ext
-  change (x : Sl2) = (x.1.1 0 0) • h0
-  rw [hcc, hc]
+lemma mem_rootSpace_neg_alphaFun : F₀ ∈ LieAlgebra.rootSpace cartanH (-alphaFun) := by
+  rw [LieModule.mem_genWeightSpace]
+  intro h
+  refine ⟨1, ?_⟩
+  simp only [pow_one, LinearMap.sub_apply, LinearMap.smul_apply, Module.End.one_apply,
+    LieModule.toEnd_apply_apply, Pi.neg_apply]
+  apply SL2.ext
+  · simp [F₀, alphaFun, h.2.1]
+  · simp [F₀, alphaFun, h.2.1, h.2.2]
+  · simp [F₀, alphaFun, h.2.2]
 
+lemma rootSpace_alphaFun_ne_bot : LieAlgebra.rootSpace cartanH alphaFun ≠ ⊥ := by
+  intro hbot
+  have h1 : E₀ ∈ (⊥ : LieSubmodule ℂ cartanH SL2) := hbot ▸ mem_rootSpace_alphaFun
+  simp only [LieSubmodule.mem_bot] at h1
+  have := congr_arg SL2.e h1
+  simp [E₀] at this
 
-def Verma (_μ : ℂ) : Type := ℕ →₀ ℂ
+lemma rootSpace_neg_alphaFun_ne_bot : LieAlgebra.rootSpace cartanH (-alphaFun) ≠ ⊥ := by
+  intro hbot
+  have h1 : F₀ ∈ (⊥ : LieSubmodule ℂ cartanH SL2) := hbot ▸ mem_rootSpace_neg_alphaFun
+  simp only [LieSubmodule.mem_bot] at h1
+  have := congr_arg SL2.f h1
+  simp [F₀] at this
 
-noncomputable instance (μ : ℂ) : AddCommGroup (Verma μ) :=
-  inferInstanceAs (AddCommGroup (ℕ →₀ ℂ))
+def alphaRoot : cartanH.root :=
+  ⟨⟨alphaFun, rootSpace_alphaFun_ne_bot⟩, by
+    have hnz : (⟨alphaFun, rootSpace_alphaFun_ne_bot⟩ : LieModule.Weight ℂ cartanH SL2).IsNonZero := by
+      intro h0
+      have : alphaFun H₀_mem = 0 := congr_fun h0 H₀_mem
+      simp [alphaFun, H₀_mem, H₀] at this
+    simpa using hnz⟩
 
-noncomputable instance (μ : ℂ) : Module ℂ (Verma μ) :=
-  inferInstanceAs (Module ℂ (ℕ →₀ ℂ))
+def negAlphaRoot : cartanH.root :=
+  ⟨⟨-alphaFun, rootSpace_neg_alphaFun_ne_bot⟩, by
+    have hnz : (⟨-alphaFun, rootSpace_neg_alphaFun_ne_bot⟩ : LieModule.Weight ℂ cartanH SL2).IsNonZero := by
+      intro h0
+      have : (-alphaFun) H₀_mem = 0 := congr_fun h0 H₀_mem
+      simp [alphaFun, H₀_mem, H₀] at this
+    simpa using hnz⟩
 
-noncomputable def vermaEquiv (μ : ℂ) : Verma μ ≃ₗ[ℂ] (ℕ →₀ ℂ) where
-  toFun := id
-  invFun := id
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-noncomputable def vermaSingle (μ : ℂ) (n : ℕ) (c : ℂ) : Verma μ :=
-  (vermaEquiv μ).symm (Finsupp.single n c)
-
-noncomputable def vermaCoeff {μ : ℂ} (v : Verma μ) (n : ℕ) : ℂ :=
-  (vermaEquiv μ v) n
-
-lemma verma_ext {μ : ℂ} {u v : Verma μ} (h : ∀ n : ℕ, vermaCoeff u n = vermaCoeff v n) :
-    u = v :=
-  (vermaEquiv μ).injective (Finsupp.ext h)
-
-lemma vermaCoeff_zero {μ : ℂ} (n : ℕ) : vermaCoeff (0 : Verma μ) n = 0 := rfl
-lemma vermaCoeff_add {μ : ℂ} (u v : Verma μ) (n : ℕ) :
-    vermaCoeff (u + v) n = vermaCoeff u n + vermaCoeff v n := rfl
-lemma vermaCoeff_smul {μ : ℂ} (c : ℂ) (u : Verma μ) (n : ℕ) :
-    vermaCoeff (c • u) n = c * vermaCoeff u n := rfl
-lemma vermaCoeff_single {μ : ℂ} (n k : ℕ) (c : ℂ) :
-    vermaCoeff (vermaSingle μ n c) k = if n = k then c else 0 := Finsupp.single_apply
-
-noncomputable def vh0 (μ : ℂ) : Module.End ℂ (ℕ →₀ ℂ) :=
-  Finsupp.lsum ℂ fun n : ℕ =>
-    LinearMap.toSpanSingleton ℂ (ℕ →₀ ℂ) ((μ - 2 * (n : ℂ)) • Finsupp.single n (1 : ℂ))
-
-noncomputable def vf0 : Module.End ℂ (ℕ →₀ ℂ) :=
-  Finsupp.lsum ℂ fun n : ℕ =>
-    LinearMap.toSpanSingleton ℂ (ℕ →₀ ℂ) (Finsupp.single (n + 1) (1 : ℂ))
-
-noncomputable def ve0 (μ : ℂ) : Module.End ℂ (ℕ →₀ ℂ) :=
-  Finsupp.lsum ℂ fun n : ℕ =>
-    LinearMap.toSpanSingleton ℂ (ℕ →₀ ℂ)
-      (if n = 0 then 0 else ((n : ℂ) * (μ - (n : ℂ) + 1)) • Finsupp.single (n - 1) (1 : ℂ))
-
-lemma vh0_single (μ : ℂ) (n : ℕ) :
-    vh0 μ (Finsupp.single n (1 : ℂ)) = (μ - 2 * (n : ℂ)) • Finsupp.single n (1 : ℂ) := by
-  simp [vh0]
-
-lemma vf0_single (n : ℕ) :
-    vf0 (Finsupp.single n (1 : ℂ)) = Finsupp.single (n + 1) (1 : ℂ) := by
-  simp [vf0]
-
-lemma ve0_single_zero (μ : ℂ) : ve0 μ (Finsupp.single 0 (1 : ℂ)) = 0 := by
-  simp [ve0]
-
-lemma ve0_single_succ (μ : ℂ) (n : ℕ) :
-    ve0 μ (Finsupp.single (n + 1) (1 : ℂ)) =
-      (((n + 1 : ℕ) : ℂ) * (μ - (n : ℂ))) • Finsupp.single n (1 : ℂ) := by
-  simp only [ve0, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul,
-    Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
-  push_cast
-  ring_nf
-
-lemma single_eq_smul_single_one (n : ℕ) (b : ℂ) :
-    Finsupp.single n b = b • Finsupp.single n (1 : ℂ) := by
-  ext k
-  simp only [Finsupp.single_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
-  split_ifs <;> simp
-
-lemma finsupp_end_ext (A B : Module.End ℂ (ℕ →₀ ℂ))
-    (h : ∀ n : ℕ, A (Finsupp.single n (1 : ℂ)) = B (Finsupp.single n (1 : ℂ))) : A = B := by
-  refine LinearMap.ext fun v => ?_
-  induction v using Finsupp.induction with
-  | zero => simp
-  | single_add a b f _ _ ih =>
-    rw [single_eq_smul_single_one a b, map_add, map_add, map_smul, map_smul, h a, ih]
-
-lemma vh0_apply (μ : ℂ) (u : ℕ →₀ ℂ) (n : ℕ) :
-    (vh0 μ u) n = (μ - 2 * (n : ℂ)) * u n := by
-  induction u using Finsupp.induction with
-  | zero => simp
-  | single_add a b f _ _ ih =>
-    rw [single_eq_smul_single_one a b, map_add, map_smul, vh0_single,
-      Finsupp.coe_add, Pi.add_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, ih,
-      Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Finsupp.single_apply]
-    split_ifs with h
-    · subst h; simp; ring
-    · simp [h]
-
-lemma vh0_ve0_comm (μ : ℂ) : vh0 μ * ve0 μ = ve0 μ * vh0 μ + (2 : ℂ) • ve0 μ := by
-  apply finsupp_end_ext
-  intro n
-  cases n with
-  | zero =>
-    simp only [Module.End.mul_apply, LinearMap.add_apply, LinearMap.smul_apply,
-      ve0_single_zero, map_zero, vh0_single, map_smul, smul_zero, add_zero]
-  | succ k =>
-    simp only [Module.End.mul_apply, LinearMap.add_apply, LinearMap.smul_apply,
-      ve0_single_succ, map_smul, vh0_single]
-    module
-
-lemma vh0_vf0_comm (μ : ℂ) : vh0 μ * vf0 = vf0 * vh0 μ + (-2 : ℂ) • vf0 := by
-  apply finsupp_end_ext
-  intro n
-  simp only [Module.End.mul_apply, LinearMap.add_apply, LinearMap.smul_apply,
-    vf0_single, map_smul, vh0_single]
-  push_cast
-  module
-
-lemma ve0_vf0_comm (μ : ℂ) : ve0 μ * vf0 = vf0 * ve0 μ + vh0 μ := by
-  apply finsupp_end_ext
-  intro n
-  cases n with
-  | zero =>
-    simp only [Module.End.mul_apply, LinearMap.add_apply, vf0_single, ve0_single_succ,
-      ve0_single_zero, map_zero, vh0_single]
-    push_cast
-    ring_nf
-    module
-  | succ k =>
-    simp only [Module.End.mul_apply, LinearMap.add_apply, vf0_single, ve0_single_succ,
-      map_smul, vh0_single]
-    push_cast
-    module
-
-lemma sl2_bracket_formula (a₁ b₁ c₁ a₂ b₂ c₂ : ℂ) :
-    ⁅a₁ • h0 + b₁ • e0 + c₁ • f0, a₂ • h0 + b₂ • e0 + c₂ • f0⁆ =
-      (b₁ * c₂ - c₁ * b₂) • h0 + (2 * (a₁ * b₂ - b₁ * a₂)) • e0 +
-        (2 * (c₁ * a₂ - a₁ * c₂)) • f0 := by
-  simp only [add_lie, lie_add, smul_lie, lie_smul, lie_self, smul_zero, zero_add, add_zero,
-    sl2_lie_h_e, sl2_lie_h_f, sl2_lie_e_f]
-  have heh : ⁅e0, h0⁆ = (-2 : ℂ) • e0 := by rw [← lie_skew, sl2_lie_h_e]; module
-  have hfh : ⁅f0, h0⁆ = (2 : ℂ) • f0 := by rw [← lie_skew, sl2_lie_h_f]; module
-  have hfe : ⁅f0, e0⁆ = -h0 := by rw [← lie_skew, sl2_lie_e_f]
-  rw [heh, hfh, hfe]
-  module
-
-lemma slH_lie (x y : Sl2) : slH ⁅x, y⁆ = slE x * slF y - slF x * slE y := by
-  have hx : x = slH x • h0 + slE x • e0 + slF x • f0 := sl2_decomp x
-  have hy : y = slH y • h0 + slE y • e0 + slF y • f0 := sl2_decomp y
-  have hcoeff : ⁅x, y⁆ = (slE x * slF y - slF x * slE y) • h0 +
-      (2 * (slH x * slE y - slE x * slH y)) • e0 +
-      (2 * (slF x * slH y - slH x * slF y)) • f0 := by
-    conv_lhs => rw [hx, hy]
-    exact sl2_bracket_formula _ _ _ _ _ _
-  have := congrArg slH hcoeff
-  simpa [slH, h0, e0, f0] using this
-
-lemma slE_lie (x y : Sl2) : slE ⁅x, y⁆ = 2 * (slH x * slE y - slE x * slH y) := by
-  have hx : x = slH x • h0 + slE x • e0 + slF x • f0 := sl2_decomp x
-  have hy : y = slH y • h0 + slE y • e0 + slF y • f0 := sl2_decomp y
-  have hcoeff : ⁅x, y⁆ = (slE x * slF y - slF x * slE y) • h0 +
-      (2 * (slH x * slE y - slE x * slH y)) • e0 +
-      (2 * (slF x * slH y - slH x * slF y)) • f0 := by
-    conv_lhs => rw [hx, hy]
-    exact sl2_bracket_formula _ _ _ _ _ _
-  have := congrArg slE hcoeff
-  simpa [slE, h0, e0, f0] using this
-
-lemma slF_lie (x y : Sl2) : slF ⁅x, y⁆ = 2 * (slF x * slH y - slH x * slF y) := by
-  have hx : x = slH x • h0 + slE x • e0 + slF x • f0 := sl2_decomp x
-  have hy : y = slH y • h0 + slE y • e0 + slF y • f0 := sl2_decomp y
-  have hcoeff : ⁅x, y⁆ = (slE x * slF y - slF x * slE y) • h0 +
-      (2 * (slH x * slE y - slE x * slH y)) • e0 +
-      (2 * (slF x * slH y - slH x * slF y)) • f0 := by
-    conv_lhs => rw [hx, hy]
-    exact sl2_bracket_formula _ _ _ _ _ _
-  have := congrArg slF hcoeff
-  simpa [slF, h0, e0, f0] using this
-
-noncomputable def vermaEnd (μ : ℂ) (x : Sl2) : Module.End ℂ (Verma μ) :=
-  let op : Module.End ℂ (ℕ →₀ ℂ) := slH x • vh0 μ + slE x • ve0 μ + slF x • vf0
-  (vermaEquiv μ).symm.toLinearMap ∘ₗ op ∘ₗ (vermaEquiv μ).toLinearMap
-
-lemma vermaEnd_apply (μ : ℂ) (x : Sl2) (v : Verma μ) :
-    vermaEnd μ x v =
-      (vermaEquiv μ).symm ((slH x • vh0 μ + slE x • ve0 μ + slF x • vf0) (vermaEquiv μ v)) :=
-  rfl
-
-lemma vermaEnd_add (μ : ℂ) (x y : Sl2) : vermaEnd μ (x + y) = vermaEnd μ x + vermaEnd μ y := by
-  refine LinearMap.ext fun v => (vermaEquiv μ).injective ?_
-  simp only [vermaEnd_apply, LinearEquiv.apply_symm_apply, LinearMap.add_apply, map_add,
-    slH_add, slE_add, slF_add, add_smul]
-  module
-
-lemma vermaEnd_smul (μ : ℂ) (c : ℂ) (x : Sl2) : vermaEnd μ (c • x) = c • vermaEnd μ x := by
-  refine LinearMap.ext fun v => (vermaEquiv μ).injective ?_
-  simp only [vermaEnd_apply, LinearEquiv.apply_symm_apply, LinearMap.smul_apply,
-    LinearMap.add_apply, map_smul, slH_smul, slE_smul, slF_smul]
-  simp only [mul_smul]
-  module
-
-lemma vermaEnd_lie (μ : ℂ) (x y : Sl2) :
-    vermaEnd μ ⁅x, y⁆ = vermaEnd μ x * vermaEnd μ y - vermaEnd μ y * vermaEnd μ x := by
-  refine LinearMap.ext fun v => (vermaEquiv μ).injective ?_
-  simp only [vermaEnd_apply, LinearEquiv.apply_symm_apply, LinearMap.sub_apply,
-    Module.End.mul_apply, map_sub, slH_lie, slE_lie, slF_lie]
-  set X := slH x • vh0 μ + slE x • ve0 μ + slF x • vf0
-  set Y := slH y • vh0 μ + slE y • ve0 μ + slF y • vf0
-  have hXY : (slE x * slF y - slF x * slE y) • vh0 μ +
-      (2 * (slH x * slE y - slE x * slH y)) • ve0 μ +
-      (2 * (slF x * slH y - slH x * slF y)) • vf0 = X * Y - Y * X := by
-    dsimp [X, Y]
-    simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm]
-    rw [vh0_ve0_comm μ, vh0_vf0_comm μ, ve0_vf0_comm μ]
-    module
-  change ((slE x * slF y - slF x * slE y) • vh0 μ +
-      (2 * (slH x * slE y - slE x * slH y)) • ve0 μ +
-      (2 * (slF x * slH y - slH x * slF y)) • vf0) (vermaEquiv μ v) =
-    X (Y (vermaEquiv μ v)) - Y (X (vermaEquiv μ v))
-  rw [← Module.End.mul_apply, ← Module.End.mul_apply, ← LinearMap.sub_apply, ← hXY]
-
-noncomputable instance (μ : ℂ) : Bracket Sl2 (Verma μ) := ⟨fun x m => vermaEnd μ x m⟩
-
-noncomputable instance (μ : ℂ) : LieRingModule Sl2 (Verma μ) where
-  add_lie x y m := by
-    change vermaEnd μ (x + y) m = vermaEnd μ x m + vermaEnd μ y m
-    rw [vermaEnd_add]
-    rfl
-  lie_add x m n := by
-    change vermaEnd μ x (m + n) = vermaEnd μ x m + vermaEnd μ x n
-    exact map_add _ m n
-  leibniz_lie x y m := by
-    change vermaEnd μ x (vermaEnd μ y m) =
-      vermaEnd μ ⁅x, y⁆ m + vermaEnd μ y (vermaEnd μ x m)
-    rw [vermaEnd_lie]
-    simp only [LinearMap.sub_apply, Module.End.mul_apply]
-    abel
-
-noncomputable instance (μ : ℂ) : LieModule ℂ Sl2 (Verma μ) where
-  smul_lie c x m := by
-    change vermaEnd μ (c • x) m = c • vermaEnd μ x m
-    rw [vermaEnd_smul]
-    rfl
-  lie_smul c x m := by
-    change vermaEnd μ x (c • m) = c • vermaEnd μ x m
-    exact map_smul _ c m
-
-lemma slH_h0 : slH h0 = 1 := by simp [slH, h0]
-lemma slE_h0 : slE h0 = 0 := by simp [slE, h0]
-lemma slF_h0 : slF h0 = 0 := by simp [slF, h0]
-lemma slH_e0 : slH e0 = 0 := by simp [slH, e0]
-lemma slE_e0 : slE e0 = 1 := by simp [slE, e0]
-lemma slF_e0 : slF e0 = 0 := by simp [slF, e0]
-lemma slH_f0 : slH f0 = 0 := by simp [slH, f0]
-lemma slE_f0 : slE f0 = 0 := by simp [slE, f0]
-lemma slF_f0 : slF f0 = 1 := by simp [slF, f0]
-
-lemma verma_h0_single (μ : ℂ) (n : ℕ) :
-    ⁅h0, vermaSingle μ n 1⁆ = (μ - 2 * (n : ℂ)) • vermaSingle μ n 1 := by
-  apply (vermaEquiv μ).injective
-  change vermaEquiv μ (vermaEnd μ h0 (vermaSingle μ n 1)) = _
-  rw [vermaEnd_apply, LinearEquiv.apply_symm_apply]
-  simp only [slH_h0, slE_h0, slF_h0, one_smul, zero_smul, add_zero, vermaSingle,
-    LinearEquiv.apply_symm_apply, vh0_single, map_smul]
-
-lemma verma_f0_single (μ : ℂ) (n : ℕ) :
-    ⁅f0, vermaSingle μ n 1⁆ = vermaSingle μ (n + 1) 1 := by
-  apply (vermaEquiv μ).injective
-  change vermaEquiv μ (vermaEnd μ f0 (vermaSingle μ n 1)) = _
-  rw [vermaEnd_apply, LinearEquiv.apply_symm_apply]
-  simp only [slH_f0, slE_f0, slF_f0, zero_smul, add_zero, zero_add, one_smul, vermaSingle,
-    LinearEquiv.apply_symm_apply, vf0_single]
-
-lemma verma_e0_single_zero (μ : ℂ) : ⁅e0, vermaSingle μ 0 1⁆ = 0 := by
-  apply (vermaEquiv μ).injective
-  change vermaEquiv μ (vermaEnd μ e0 (vermaSingle μ 0 1)) = _
-  rw [vermaEnd_apply, LinearEquiv.apply_symm_apply]
-  simp only [slH_e0, slE_e0, slF_e0, zero_smul, zero_add, add_zero, one_smul, vermaSingle,
-    LinearEquiv.apply_symm_apply, ve0_single_zero, map_zero]
-
-lemma verma_e0_single_succ (μ : ℂ) (n : ℕ) :
-    ⁅e0, vermaSingle μ (n + 1) 1⁆ =
-      (((n + 1 : ℕ) : ℂ) * (μ - (n : ℂ))) • vermaSingle μ n 1 := by
-  apply (vermaEquiv μ).injective
-  change vermaEquiv μ (vermaEnd μ e0 (vermaSingle μ (n + 1) 1)) = _
-  rw [vermaEnd_apply, LinearEquiv.apply_symm_apply]
-  simp only [slH_e0, slE_e0, slF_e0, zero_smul, zero_add, add_zero, one_smul, vermaSingle,
-    LinearEquiv.apply_symm_apply, ve0_single_succ, map_smul]
-
-noncomputable def vermaV0 (μ : ℂ) : Verma μ := vermaSingle μ 0 1
-
-lemma ueaAction_iota {V : Type*} [AddCommGroup V] [Module ℂ V]
-    [LieRingModule Sl2 V] [LieModule ℂ Sl2 V] (x : Sl2) (v : V) :
-    OMA.S_mo_419145.ueaAction Sl2 V (UniversalEnvelopingAlgebra.ι ℂ x) v = ⁅x, v⁆ := by
-  simp [OMA.S_mo_419145.ueaAction]
-
-lemma verma_f0_pow_v0 (μ : ℂ) (n : ℕ) :
-    ((OMA.S_mo_419145.ueaAction Sl2 (Verma μ) (UniversalEnvelopingAlgebra.ι ℂ f0)) ^ n)
-        (vermaV0 μ) = vermaSingle μ n 1 := by
-  induction n with
-  | zero => rfl
-  | succ k ih =>
-    rw [pow_succ', Module.End.mul_apply, ih, ueaAction_iota, verma_f0_single]
-
-lemma verma_lmap_ext {μ : ℂ} {M : Type*} [AddCommGroup M] [Module ℂ M]
-    (A B : Verma μ →ₗ[ℂ] M)
-    (h : ∀ n : ℕ, A (vermaSingle μ n 1) = B (vermaSingle μ n 1)) : A = B := by
-  refine LinearMap.ext fun v => ?_
-  rw [← (vermaEquiv μ).symm_apply_apply v]
-  generalize vermaEquiv μ v = u
-  induction u using Finsupp.induction with
-  | zero => simp
-  | single_add a b f _ _ ih =>
-    have hs : (vermaEquiv μ).symm (Finsupp.single a b + f) =
-        b • vermaSingle μ a 1 + (vermaEquiv μ).symm f := by
-      apply (vermaEquiv μ).injective
-      have hs1 : vermaEquiv μ (vermaSingle μ a 1) = Finsupp.single a 1 := by simp [vermaSingle]
-      rw [LinearEquiv.apply_symm_apply, map_add, map_smul, hs1, LinearEquiv.apply_symm_apply,
-        Finsupp.smul_single, smul_eq_mul, mul_one]
-    rw [hs, map_add, map_add, map_smul, map_smul, h a, ih]
-
-lemma verma_center_act (μ : ℂ)
-    (z : Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ Sl2)) :
-    ∀ w : Verma μ,
-      OMA.S_mo_419145.ueaAction Sl2 (Verma μ) z.1 w =
-        vermaCoeff (OMA.S_mo_419145.ueaAction Sl2 (Verma μ) z.1 (vermaV0 μ)) 0 • w := by
-  set act := OMA.S_mo_419145.ueaAction Sl2 (Verma μ)
-  set u : Verma μ := act z.1 (vermaV0 μ)
-  have hu_eig : ⁅h0, u⁆ = μ • u := by
-    have hcomm : z.1 * UniversalEnvelopingAlgebra.ι ℂ h0 =
-        UniversalEnvelopingAlgebra.ι ℂ h0 * z.1 :=
-      (Subalgebra.mem_center_iff.mp z.2 _).symm
-    have heq := congrArg (fun a => act a (vermaV0 μ)) hcomm
-    simp only [map_mul, Module.End.mul_apply] at heq
-    have h1 : (act (UniversalEnvelopingAlgebra.ι ℂ h0)) (vermaV0 μ) = μ • vermaV0 μ := by
-      rw [ueaAction_iota]
-      simpa [vermaV0] using verma_h0_single μ 0
-    have h2 : (act (UniversalEnvelopingAlgebra.ι ℂ h0)) u = ⁅h0, u⁆ := ueaAction_iota h0 u
-    rw [h1, h2, map_smul] at heq
-    exact heq.symm
-  have hu_basis : u = vermaCoeff u 0 • vermaV0 μ := by
-    apply verma_ext
-    intro n
-    by_cases hn : n = 0
-    · subst hn; simp [vermaV0, vermaCoeff_smul, vermaCoeff_single]
-    · have h1 := congrArg (fun v : Verma μ => vermaCoeff v n) hu_eig
-      have h2 : vermaCoeff ⁅h0, u⁆ n = (vh0 μ (vermaEquiv μ u)) n := by
-        change vermaEquiv μ (vermaEnd μ h0 u) n = _
-        rw [vermaEnd_apply, LinearEquiv.apply_symm_apply]
-        simp [slH_h0, slE_h0, slF_h0]
-      rw [h2, vh0_apply, vermaCoeff_smul] at h1
-      change (μ - 2 * (n : ℂ)) * vermaCoeff u n = μ * vermaCoeff u n at h1
-      have h3 : (2 * (n : ℂ)) * vermaCoeff u n = 0 := by linear_combination -h1
-      have h2n : (2 * (n : ℂ)) ≠ 0 := mul_ne_zero (by norm_num) (Nat.cast_ne_zero.mpr hn)
-      have hun : vermaCoeff u n = 0 := (mul_eq_zero.mp h3).resolve_left h2n
-      rw [hun, vermaCoeff_smul]
-      simp [vermaV0, vermaCoeff_single, Ne.symm hn]
-  have hsingle : ∀ n : ℕ, act z.1 (vermaSingle μ n 1) =
-      vermaCoeff u 0 • vermaSingle μ n 1 := by
-    intro n
-    rw [← verma_f0_pow_v0 μ n]
-    have hcomm_f : z.1 * UniversalEnvelopingAlgebra.ι ℂ f0 =
-        UniversalEnvelopingAlgebra.ι ℂ f0 * z.1 :=
-      (Subalgebra.mem_center_iff.mp z.2 _).symm
-    have hcomm_act : act z.1 * act (UniversalEnvelopingAlgebra.ι ℂ f0) =
-        act (UniversalEnvelopingAlgebra.ι ℂ f0) * act z.1 := by
-      rw [← map_mul, ← map_mul, hcomm_f]
-    have hcomm_pow : act z.1 * (act (UniversalEnvelopingAlgebra.ι ℂ f0)) ^ n =
-        (act (UniversalEnvelopingAlgebra.ι ℂ f0)) ^ n * act z.1 :=
-      Commute.pow_right hcomm_act n
-    have h4 := congrArg (fun f : Module.End ℂ (Verma μ) => f (vermaV0 μ)) hcomm_pow
-    simp only [Module.End.mul_apply] at h4
-    rw [h4]
-    change ((act (UniversalEnvelopingAlgebra.ι ℂ f0)) ^ n) u = _
-    rw [hu_basis, map_smul]
-    simp only [act, vermaV0, vermaCoeff_smul, vermaCoeff_single]
-    norm_num
-  intro w
-  change act z.1 w = (vermaCoeff u 0 • (1 : Module.End ℂ (Verma μ))) w
-  refine LinearMap.congr_fun ?_ w
-  let e := (vermaEquiv μ).toLinearMap
-  let ei := (vermaEquiv μ).symm.toLinearMap
-  have h0 : e ∘ₗ act z.1 ∘ₗ ei = e ∘ₗ (vermaCoeff u 0 • (1 : Module.End ℂ (Verma μ))) ∘ₗ ei := by
-    apply finsupp_end_ext
-    intro n
-    change vermaEquiv μ (act z.1 (vermaSingle μ n 1)) =
-      vermaEquiv μ ((vermaCoeff u 0 • (1 : Module.End ℂ (Verma μ))) (vermaSingle μ n 1))
-    rw [hsingle n]
-    rfl
-  refine LinearMap.ext fun v => (vermaEquiv μ).injective ?_
-  have hv := LinearMap.congr_fun h0 (vermaEquiv μ v)
-  simpa [e, ei] using hv
-
-noncomputable def chiVerma (μ : ℂ) :
-    Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ Sl2) →ₐ[ℂ] ℂ where
-  toFun z := vermaCoeff (OMA.S_mo_419145.ueaAction Sl2 (Verma μ) z.1 (vermaV0 μ)) 0
-  map_one' := by simp [vermaV0, vermaCoeff_single]
-  map_mul' z₁ z₂ := by
-    simp only [Subalgebra.coe_mul, map_mul, Module.End.mul_apply]
-    have h2 := verma_center_act μ z₂ (vermaV0 μ)
-    rw [h2, map_smul]
-    simp only [vermaCoeff_smul, vermaV0, vermaCoeff_single]
-    norm_num [mul_comm]
-  map_zero' := by simp [vermaCoeff_zero]
-  map_add' z₁ z₂ := by simp [vermaCoeff_add]
-  commutes' r := by
-    simp only [Algebra.algebraMap_eq_smul_one, Subalgebra.coe_smul, OneMemClass.coe_one,
-      map_smul, map_one, LinearMap.smul_apply, Module.End.one_apply, vermaCoeff_smul,
-      vermaV0, vermaCoeff_single, Algebra.algebraMap_self, RingHom.id_apply]
-    norm_num
-
-noncomputable def wPos : LieModule.Weight ℂ (↥H0) Sl2 where
-  toFun := alpha0
-  genWeightSpace_ne_bot' := by
-    intro hbot
-    have he_ws : e0 ∈ LieModule.weightSpace Sl2 alpha0 := by
-      rw [LieModule.mem_weightSpace]
-      intro x
-      rcases (mem_H0_iff x.1).mp x.2 with ⟨c, hc⟩
-      have hx0 : x.1.1 0 0 = c := by
-        have := congrArg (fun m : Sl2 => m.1 0 0) hc
-        simpa [h0] using this
-      change ⁅x.1, e0⁆ = alpha0 x • e0
-      rw [hc]
-      simp only [smul_lie, sl2_lie_h_e, alpha0, LinearMap.coe_mk, AddHom.coe_mk, hx0,
-        smul_smul]
-      ring_nf
-    have he_gws := LieModule.weightSpace_le_genWeightSpace Sl2 alpha0 he_ws
-    rw [hbot] at he_gws
-    have he0 : e0 = 0 := he_gws
-    have h01 := congrArg (fun m : Sl2 => m.1 0 1) he0
-    norm_num [e0] at h01
-
-lemma wPos_isNonZero : wPos.IsNonZero := by
-  intro hz
-  have h1 : (wPos : ↥H0 → ℂ) h0H = 0 := congrFun hz h0H
-  change alpha0 h0H = 0 at h1
-  rw [alpha0_h0H] at h1
-  norm_num at h1
-
-noncomputable def alphaPosRoot : ↥H0.root :=
-  ⟨wPos, Finset.mem_filter.mpr ⟨Finset.mem_univ wPos, wPos_isNonZero⟩⟩
-
-lemma root_h0H_cases (i : ↥H0.root) :
-    LieModule.Weight.toLinear ℂ (↥H0) Sl2 i.1 h0H = 2 ∨
-      LieModule.Weight.toLinear ℂ (↥H0) Sl2 i.1 h0H = -2 := by
-  set μ : ℂ := i.1 h0H
-  have hne : LieModule.genWeightSpace Sl2 i.1 ≠ ⊥ := i.1.genWeightSpace_ne_bot'
-  have hv_ex : ∃ v ∈ LieModule.genWeightSpace Sl2 i.1, v ≠ 0 := by
+lemma root_eq_alpha_or_neg (β : cartanH.root) : β = alphaRoot ∨ β = negAlphaRoot := by
+  have hne : LieAlgebra.rootSpace cartanH (β.1 : cartanH → ℂ) ≠ ⊥ := β.1.2
+  have hex : ∃ x ∈ LieAlgebra.rootSpace cartanH (β.1 : cartanH → ℂ), x ≠ 0 := by
     by_contra h
-    push Not at h
+    push_neg at h
     apply hne
-    rw [eq_bot_iff]
-    intro v hv
-    rw [h v hv]
-    exact (⊥ : LieSubmodule ℂ (↥H0) Sl2).zero_mem
-  rcases hv_ex with ⟨v, hv_gws, hv0⟩
-  rw [LieModule.mem_genWeightSpace] at hv_gws
-  rcases hv_gws h0H with ⟨k, hk⟩
-  set T : Module.End ℂ Sl2 := LieModule.toEnd ℂ (↥H0) Sl2 h0H - μ • 1
-  have hT_pow : ∀ n : ℕ, ∀ a b c : ℂ,
-      (T ^ n) (a • h0 + b • e0 + c • f0) =
-        (a * (-μ) ^ n) • h0 + (b * (2 - μ) ^ n) • e0 + (c * (-2 - μ) ^ n) • f0 := by
-    intro n
-    induction n with
-    | zero =>
-      intro a b c
-      simp
-    | succ m ih =>
-      intro a b c
+    ext x
+    simp only [LieSubmodule.mem_bot]
+    exact ⟨h x, fun hx => hx ▸ (LieAlgebra.rootSpace cartanH (β.1 : cartanH → ℂ)).zero_mem⟩
+  obtain ⟨x, hx, hx0⟩ := hex
+  rw [LieModule.mem_genWeightSpace] at hx
+  obtain ⟨n, hn⟩ := hx H₀_mem
+  have hpow : ∀ (k : ℕ) (y : SL2),
+      ((LieModule.toEnd ℂ cartanH SL2 H₀_mem - (β.1 H₀_mem) • (1 : Module.End ℂ SL2)) ^ k) y =
+      ⟨(2 - β.1 H₀_mem) ^ k * y.e, (0 - β.1 H₀_mem) ^ k * y.h, (-2 - β.1 H₀_mem) ^ k * y.f⟩ := by
+    intro k
+    induction k with
+    | zero => intro y; apply SL2.ext <;> simp
+    | succ k ih =>
+      intro y
       rw [pow_succ', Module.End.mul_apply, ih]
-      have hTh : T h0 = (-μ) • h0 := by
-        simp [T, h0H, lie_self]
-      have hTe : T e0 = (2 - μ) • e0 := by
-        simp [T, h0H, sl2_lie_h_e, sub_smul]
-      have hTf : T f0 = (-2 - μ) • f0 := by
-        simp [T, h0H, sl2_lie_h_f, sub_smul, neg_smul]
-      simp only [map_add, map_smul, hTh, hTe, hTf, smul_smul, pow_succ]
-      congr 1
-      · congr 1
-        · congr 1; ring
-        · congr 1; ring
-      · congr 1; ring
-  set a := v.1 0 0
-  set b := v.1 0 1
-  set c := v.1 1 0
-  have hv_eq : v = a • h0 + b • e0 + c • f0 := sl2_decomp v
-  rw [hv_eq, hT_pow] at hk
-  have h00 := congrArg (fun m : Sl2 => m.1 0 0) hk
-  have h01 := congrArg (fun m : Sl2 => m.1 0 1) hk
-  have h10 := congrArg (fun m : Sl2 => m.1 1 0) hk
-  norm_num [h0, e0, f0] at h00 h01 h10
-  by_cases hm0 : μ = 0
-  · exfalso
-    have hnz : i.1.IsNonZero := (Finset.mem_filter.mp i.2).2
-    apply hnz
-    funext x
-    have hx : x = (x.1.1 0 0) • h0H := mem_H0_eq_smul x
-    have hl : i.1 x = LieModule.Weight.toLinear ℂ (↥H0) Sl2 i.1 x := rfl
-    rw [hl, hx, map_smul, smul_eq_mul]
-    change (x.1.1 0 0) * μ = 0
-    rw [hm0, mul_zero]
-  · by_cases hm2 : μ = 2
-    · exact Or.inl hm2
-    · by_cases hm2n : μ = -2
-      · exact Or.inr hm2n
-      · exfalso
-        have ha : a = 0 := by
-          rcases h00 with ha0 | ⟨hμ, _⟩
-          · exact ha0
-          · exact absurd hμ hm0
-        have hb : b = 0 := by
-          rcases h01 with hb0 | ⟨hμ, _⟩
-          · exact hb0
-          · exact absurd (by linear_combination -hμ) hm2
-        have hc : c = 0 := by
-          rcases h10 with hc0 | ⟨hμ, _⟩
-          · exact hc0
-          · exact absurd (by linear_combination -hμ) hm2n
-        apply hv0
-        rw [hv_eq, ha, hb, hc]
-        simp
-
-lemma root_eq_pos_or_neg (i : ↥H0.root) :
-    (LieAlgebra.IsKilling.rootSystem H0).root i = (LieAlgebra.IsKilling.rootSystem H0).root alphaPosRoot ∨
-      -(LieAlgebra.IsKilling.rootSystem H0).root i = (LieAlgebra.IsKilling.rootSystem H0).root alphaPosRoot := by
-  change LieModule.Weight.toLinear ℂ (↥H0) Sl2 i.1 = alpha0 ∨
-    -LieModule.Weight.toLinear ℂ (↥H0) Sl2 i.1 = alpha0
-  rcases root_h0H_cases i with h2 | hm2
+      simp only [LinearMap.sub_apply, LinearMap.smul_apply, Module.End.one_apply,
+        LieModule.toEnd_apply_apply]
+      apply SL2.ext <;> simp [H₀_mem, H₀] <;> ring
+  rw [hpow n x] at hn
+  have hβnz : β.1.IsNonZero :=
+    LieModule.Weight.coe_toLinear_ne_zero_iff.mp ((LieAlgebra.IsKilling.rootSystem cartanH).ne_zero β)
+  have hβ0 : β.1 H₀_mem ≠ 0 := by
+    intro h0
+    apply hβnz
+    ext h
+    rw [cartanH_eq_smul h]
+    have hlin := β.1.toLinear.map_smul h.1.h H₀_mem
+    simp only [LieModule.Weight.toLinear_apply] at hlin
+    rw [hlin, h0, smul_zero]
+    rfl
+  have hh0 : x.h = 0 := by
+    have := congr_arg SL2.h hn
+    simp only [SL2.zero_h, zero_sub] at this
+    have hpow0 : (-β.1 H₀_mem) ^ n ≠ 0 := pow_ne_zero n (neg_ne_zero.mpr hβ0)
+    exact (mul_eq_zero.mp this).resolve_left hpow0
+  by_cases he : x.e ≠ 0
   · left
-    ext x
-    rw [mem_H0_eq_smul x, map_smul, map_smul, h2, alpha0_h0H]
-  · right
-    ext x
-    simp only [LinearMap.neg_apply]
-    rw [mem_H0_eq_smul x, map_smul, map_smul, hm2, alpha0_h0H]
+    have h2 : β.1 H₀_mem = 2 := by
+      have := congr_arg SL2.e hn
+      simp only [SL2.zero_e] at this
+      have hpow0 : (2 - β.1 H₀_mem) ^ n = 0 := (mul_eq_zero.mp this).resolve_right he
+      exact (sub_eq_zero.mp (eq_zero_of_pow_eq_zero hpow0)).symm
+    apply Subtype.ext
+    ext h
+    rw [cartanH_eq_smul h]
+    have hlin := β.1.toLinear.map_smul h.1.h H₀_mem
+    simp only [LieModule.Weight.toLinear_apply] at hlin
+    rw [hlin, h2]
+    simp [alphaRoot, alphaFun, H₀_mem, H₀, smul_eq_mul, mul_comm]
+  · push_neg at he
+    right
+    have hf : x.f ≠ 0 := by
+      intro hf0
+      exact hx0 (SL2.ext he hh0 hf0)
+    have h2 : β.1 H₀_mem = -2 := by
+      have := congr_arg SL2.f hn
+      simp only [SL2.zero_f] at this
+      have hpow0 : (-2 - β.1 H₀_mem) ^ n = 0 := (mul_eq_zero.mp this).resolve_right hf
+      exact (sub_eq_zero.mp (eq_zero_of_pow_eq_zero hpow0)).symm
+    apply Subtype.ext
+    ext h
+    rw [cartanH_eq_smul h]
+    have hlin := β.1.toLinear.map_smul h.1.h H₀_mem
+    simp only [LieModule.Weight.toLinear_apply] at hlin
+    rw [hlin, h2]
+    simp [negAlphaRoot, alphaFun, H₀_mem, H₀, smul_eq_mul]
     ring
 
-noncomputable def b0 : (LieAlgebra.IsKilling.rootSystem H0).Base where
-  support := {alphaPosRoot}
+lemma coroot_alphaRoot : LieAlgebra.IsKilling.coroot alphaRoot.1 = H₀_mem := by
+  have h1 := cartanH_eq_smul (LieAlgebra.IsKilling.coroot alphaRoot.1)
+  have hαnz : alphaRoot.1.IsNonZero :=
+    LieModule.Weight.coe_toLinear_ne_zero_iff.mp ((LieAlgebra.IsKilling.rootSystem cartanH).ne_zero alphaRoot)
+  have h2 := LieAlgebra.IsKilling.root_apply_coroot hαnz
+  rw [h1] at h2
+  have h3 : (alphaRoot.1 : cartanH → ℂ) ((LieAlgebra.IsKilling.coroot alphaRoot.1).1.h • H₀_mem) =
+      2 * (LieAlgebra.IsKilling.coroot alphaRoot.1).1.h := by
+    simp [alphaRoot, alphaFun, H₀_mem, H₀]
+  rw [h3] at h2
+  have hh : (LieAlgebra.IsKilling.coroot alphaRoot.1).1.h = 1 := by
+    linear_combination h2 / 2
+  rw [h1, hh, one_smul]
+
+lemma rootSpace_alphaRoot_eq (e : SL2) (he : e ∈ LieAlgebra.rootSpace cartanH (alphaRoot : cartanH → ℂ)) :
+    e = e.e • E₀ := by
+  rw [LieModule.mem_genWeightSpace] at he
+  obtain ⟨n, hn⟩ := he H₀_mem
+  have hpow : ∀ (k : ℕ) (y : SL2),
+      ((LieModule.toEnd ℂ cartanH SL2 H₀_mem - (2 : ℂ) • (1 : Module.End ℂ SL2)) ^ k) y =
+      ⟨0 ^ k * y.e, (-2 : ℂ) ^ k * y.h, (-4 : ℂ) ^ k * y.f⟩ := by
+    intro k
+    induction k with
+    | zero => intro y; apply SL2.ext <;> simp
+    | succ k ih =>
+      intro y
+      rw [pow_succ', Module.End.mul_apply, ih]
+      simp only [LinearMap.sub_apply, LinearMap.smul_apply, Module.End.one_apply,
+        LieModule.toEnd_apply_apply]
+      apply SL2.ext <;> simp [H₀_mem, H₀] <;> ring
+  have hval : (alphaRoot : cartanH → ℂ) H₀_mem = 2 := by simp [alphaRoot, alphaFun, H₀_mem, H₀]
+  rw [hval, hpow n e] at hn
+  have hh0 : e.h = 0 := by
+    have := congr_arg SL2.h hn
+    simp only [SL2.zero_h] at this
+    exact (mul_eq_zero.mp this).resolve_left (pow_ne_zero n (by norm_num))
+  have hf0 : e.f = 0 := by
+    have := congr_arg SL2.f hn
+    simp only [SL2.zero_f] at this
+    exact (mul_eq_zero.mp this).resolve_left (pow_ne_zero n (by norm_num))
+  apply SL2.ext <;> simp [E₀, hh0, hf0]
+
+lemma rootSystem_negAlphaRoot :
+    (LieAlgebra.IsKilling.rootSystem cartanH).root negAlphaRoot =
+      -(LieAlgebra.IsKilling.rootSystem cartanH).root alphaRoot := by
+  ext h
+  simp [negAlphaRoot, alphaRoot, alphaFun]
+
+lemma rootSystem_coroot_negAlphaRoot :
+    (LieAlgebra.IsKilling.rootSystem cartanH).coroot negAlphaRoot =
+      -(LieAlgebra.IsKilling.rootSystem cartanH).coroot alphaRoot := by
+  have h1 : negAlphaRoot.1 = -alphaRoot.1 := by ext h; rfl
+  simp only [LieAlgebra.IsKilling.rootSystem_coroot_apply, h1, LieAlgebra.IsKilling.coroot_neg]
+
+noncomputable def sl2Base : (LieAlgebra.IsKilling.rootSystem cartanH).Base where
+  support := {alphaRoot}
   linearIndepOn_root := by
-    rw [Finset.coe_singleton, linearIndepOn_iff]
-    intro l hl hsum
-    have hsupp : (l.support : Set _) ⊆ ({alphaPosRoot} : Set _) := hl
-    have hl0 : Finsupp.linearCombination ℂ (LieAlgebra.IsKilling.rootSystem H0).root l =
-        l alphaPosRoot • (LieAlgebra.IsKilling.rootSystem H0).root alphaPosRoot := by
-      rw [Finsupp.linearCombination_apply, Finsupp.sum]
-      refine Finset.sum_eq_single alphaPosRoot ?_ ?_
-      · intro b hb hba; exfalso; exact hba (Set.mem_singleton_iff.mp (hsupp hb))
-      · intro hnot; simp [Finsupp.notMem_support_iff.mp hnot]
-    rw [hl0] at hsum
-    have hval := LinearMap.congr_fun hsum h0H
-    simp only [LinearMap.smul_apply, smul_eq_mul, LinearMap.zero_apply] at hval
-    have hr : (LieAlgebra.IsKilling.rootSystem H0).root alphaPosRoot h0H = 2 := by
-      change alpha0 h0H = 2; exact alpha0_h0H
-    rw [hr] at hval
-    have hla : l alphaPosRoot = 0 := (mul_eq_zero.mp hval).resolve_right (by norm_num)
-    ext x
-    by_cases hx : x = alphaPosRoot
-    · subst hx; exact hla
-    · exact Finsupp.notMem_support_iff.mp fun hmem => hx (Set.mem_singleton_iff.mp (hsupp hmem))
+    rw [Finset.coe_singleton, linearIndepOn_singleton_iff]
+    exact (LieAlgebra.IsKilling.rootSystem cartanH).ne_zero alphaRoot
   linearIndepOn_coroot := by
-    set P := LieAlgebra.IsKilling.rootSystem H0
-    rw [Finset.coe_singleton, linearIndepOn_iff]
-    intro l hl hsum
-    have hsupp : (l.support : Set _) ⊆ ({alphaPosRoot} : Set _) := hl
-    have hl0 : Finsupp.linearCombination ℂ P.coroot l = l alphaPosRoot • P.coroot alphaPosRoot := by
-      rw [Finsupp.linearCombination_apply, Finsupp.sum]
-      refine Finset.sum_eq_single alphaPosRoot ?_ ?_
-      · intro b hb hba; exfalso; exact hba (Set.mem_singleton_iff.mp (hsupp hb))
-      · intro hnot; simp [Finsupp.notMem_support_iff.mp hnot]
-    rw [hl0] at hsum
-    have hc_ne : P.coroot alphaPosRoot ≠ 0 := by
-      intro hc0
-      have hpair := P.root_coroot_two alphaPosRoot
-      rw [hc0, map_zero] at hpair
-      norm_num at hpair
-    have hla : l alphaPosRoot = 0 := (smul_eq_zero.mp hsum).resolve_right hc_ne
-    ext x
-    by_cases hx : x = alphaPosRoot
-    · subst hx; exact hla
-    · exact Finsupp.notMem_support_iff.mp fun hmem => hx (Set.mem_singleton_iff.mp (hsupp hmem))
-  root_mem_or_neg_mem i := by
-    rcases root_eq_pos_or_neg i with h | h
-    · left; rw [h]; exact AddSubmonoid.subset_closure (Set.mem_image_of_mem _ (Finset.mem_singleton_self alphaPosRoot))
-    · right; rw [h]; exact AddSubmonoid.subset_closure (Set.mem_image_of_mem _ (Finset.mem_singleton_self alphaPosRoot))
-  coroot_mem_or_neg_mem i := by
-    set P := LieAlgebra.IsKilling.rootSystem H0
-    set r0 := (P.coroot alphaPosRoot).1.1 0 0
-    set r := (P.coroot i).1.1 0 0
-    have hc0 : P.coroot alphaPosRoot = r0 • h0H := mem_H0_eq_smul _
-    have hci : P.coroot i = r • h0H := mem_H0_eq_smul _
-    have hp0 : r0 * (P.toLinearMap (P.root alphaPosRoot)) h0H = 2 := by
-      have hpair := P.root_coroot_two alphaPosRoot
-      rw [hc0, map_smul, smul_eq_mul] at hpair
-      exact hpair
-    have hv_ne : (P.toLinearMap (P.root alphaPosRoot)) h0H ≠ 0 := by
-      intro hv0; rw [hv0, mul_zero] at hp0; norm_num at hp0
-    have hpi : r * (P.toLinearMap (P.root i)) h0H = 2 := by
-      have hpair := P.root_coroot_two i
-      rw [hci, map_smul, smul_eq_mul] at hpair
-      exact hpair
-    rcases root_eq_pos_or_neg i with h | h
+    rw [Finset.coe_singleton, linearIndepOn_singleton_iff]
+    exact (LieAlgebra.IsKilling.rootSystem cartanH).flip.ne_zero alphaRoot
+  root_mem_or_neg_mem β := by
+    rcases root_eq_alpha_or_neg β with rfl | rfl
     · left
-      rw [h] at hpi
-      have hr : r = r0 := by
-        apply mul_right_cancel₀ hv_ne
-        rw [hpi, hp0]
-      have hceq : P.coroot i = P.coroot alphaPosRoot := by rw [hci, hc0, hr]
-      rw [hceq]
-      exact AddSubmonoid.subset_closure (Set.mem_image_of_mem _ (Finset.mem_singleton_self alphaPosRoot))
+      exact AddSubmonoid.subset_closure (by simp)
     · right
-      have hneg : P.root i = -P.root alphaPosRoot := neg_eq_iff_eq_neg.mp h
-      rw [hneg, map_neg, LinearMap.neg_apply, mul_neg] at hpi
-      have hr : -r = r0 := by
-        apply mul_right_cancel₀ hv_ne
-        rw [neg_mul, hpi, hp0]
-      have hceq : -P.coroot i = P.coroot alphaPosRoot := by
-        rw [hci, hc0, ← neg_smul, hr]
-      rw [hceq]
-      exact AddSubmonoid.subset_closure (Set.mem_image_of_mem _ (Finset.mem_singleton_self alphaPosRoot))
+      rw [rootSystem_negAlphaRoot, neg_neg]
+      exact AddSubmonoid.subset_closure (by simp)
+  coroot_mem_or_neg_mem β := by
+    rcases root_eq_alpha_or_neg β with rfl | rfl
+    · left
+      exact AddSubmonoid.subset_closure (by simp)
+    · right
+      rw [rootSystem_coroot_negAlphaRoot, neg_neg]
+      exact AddSubmonoid.subset_closure (by simp)
 
-local instance : LieRing (UniversalEnvelopingAlgebra ℂ Sl2) := LieRing.ofAssociativeRing
-local instance : LieAlgebra ℂ (UniversalEnvelopingAlgebra ℂ Sl2) := LieAlgebra.ofAssociativeAlgebra
-local instance (S : Subalgebra ℂ (UniversalEnvelopingAlgebra ℂ Sl2)) : LieRing ↥S :=
-  LieRing.ofAssociativeRing
-local instance (S : Subalgebra ℂ (UniversalEnvelopingAlgebra ℂ Sl2)) : LieAlgebra ℂ ↥S :=
-  LieAlgebra.ofAssociativeAlgebra
+lemma sl2Base_isPos_iff (β : cartanH.root) : sl2Base.IsPos β ↔ β = alphaRoot := by
+  constructor
+  · intro hpos
+    rcases root_eq_alpha_or_neg β with rfl | rfl
+    · rfl
+    · exfalso
+      have hα : sl2Base.IsPos alphaRoot :=
+        RootPairing.Base.isPos_of_mem_support (by simp [sl2Base])
+      have hne : sl2Base.height negAlphaRoot = -1 := by
+        have h1 : (LieAlgebra.IsKilling.rootSystem cartanH).root negAlphaRoot =
+            ∑ l ∈ sl2Base.support, (fun _ => (-1 : ℤ)) l • (LieAlgebra.IsKilling.rootSystem cartanH).root l := by
+          simpa [sl2Base] using rootSystem_negAlphaRoot
+        rw [sl2Base.height_eq_sum h1]
+        simp [sl2Base]
+      rw [RootPairing.Base.isPos_iff, hne] at hpos
+      omega
+  · rintro rfl
+    exact RootPairing.Base.isPos_of_mem_support (by simp [sl2Base])
 
-lemma uea_iota_lie (x y : Sl2) :
-    UniversalEnvelopingAlgebra.ι ℂ ⁅x, y⁆ =
-      UniversalEnvelopingAlgebra.ι ℂ x * UniversalEnvelopingAlgebra.ι ℂ y -
-        UniversalEnvelopingAlgebra.ι ℂ y * UniversalEnvelopingAlgebra.ι ℂ x := by
-  exact LieHom.map_lie (UniversalEnvelopingAlgebra.ι ℂ) x y
+lemma rho_sl2Base_apply_H₀ : rho cartanH sl2Base H₀_mem = 1 := by
+  classical
+  have hfilt : Finset.univ.filter (fun β : cartanH.root => sl2Base.IsPos β) = {alphaRoot} := by
+    ext β
+    simp [sl2Base_isPos_iff]
+  unfold rho
+  simp only [LinearMap.smul_apply, LinearMap.coe_sum, Finset.sum_apply, smul_eq_mul]
+  have hfilt' : Finset.filter (fun α : cartanH.root => sl2Base.IsPos α) Finset.univ = {alphaRoot} := hfilt
+  rw [hfilt', Finset.sum_singleton]
+  change (1 / 2 : ℂ) * (2 * H₀.h) = 1
+  simp [H₀]
 
-lemma uea_subalgebra_eq_top (S : Subalgebra ℂ (UniversalEnvelopingAlgebra ℂ Sl2))
-    (hh : UniversalEnvelopingAlgebra.ι ℂ h0 ∈ S)
-    (he : UniversalEnvelopingAlgebra.ι ℂ e0 ∈ S)
-    (hf : UniversalEnvelopingAlgebra.ι ℂ f0 ∈ S) : S = ⊤ := by
-  have hmem : ∀ x : Sl2, UniversalEnvelopingAlgebra.ι ℂ x ∈ S := by
+noncomputable def lamSL2 : Module.Dual ℂ cartanH := (-2 : ℂ) • rho cartanH sl2Base
+
+lemma isAntidominantRegular_lamSL2 : IsAntidominantRegular cartanH sl2Base lamSL2 := by
+  intro β hβ
+  rw [sl2Base_isPos_iff] at hβ
+  subst hβ
+  refine ⟨(-2 : ℝ), by norm_num, ?_⟩
+  rw [coroot_alphaRoot]
+  simp [lamSL2, rho_sl2Base_apply_H₀]
+
+lemma lam_add_rho_apply_H₀ : (lamSL2 + rho cartanH sl2Base) H₀_mem = -1 := by
+  simp [lamSL2, rho_sl2Base_apply_H₀]
+  ring
+
+lemma lam_sub_rho_apply_H₀ : (lamSL2 - rho cartanH sl2Base) H₀_mem = -3 := by
+  simp [lamSL2, rho_sl2Base_apply_H₀]
+  ring
+
+/-! ## Section 3: Verma modules, central characters, and the 2-dimensional quotient -/
+
+abbrev Verma (μ : ℂ) : Type := ℕ →₀ ℂ
+
+noncomputable def hOp (μ : ℂ) : Module.End ℂ (Verma μ) :=
+  Finsupp.lsum ℂ (fun n : ℕ => (μ - 2 * (n : ℂ)) • Finsupp.lsingle n)
+
+noncomputable def fOp (μ : ℂ) : Module.End ℂ (Verma μ) :=
+  Finsupp.lsum ℂ (fun n : ℕ => Finsupp.lsingle (n + 1))
+
+noncomputable def eOp (μ : ℂ) : Module.End ℂ (Verma μ) :=
+  Finsupp.lsum ℂ (fun n : ℕ =>
+    match n with
+    | 0 => 0
+    | k + 1 => ((k + 1 : ℂ) * (μ - (k : ℂ))) • Finsupp.lsingle k)
+
+@[simp] lemma hOp_single (μ : ℂ) (n : ℕ) (c : ℂ) :
+    hOp μ (Finsupp.single n c) = (μ - 2 * (n : ℂ)) • Finsupp.single n c := by
+  simp [hOp]
+
+@[simp] lemma fOp_single (μ : ℂ) (n : ℕ) (c : ℂ) :
+    fOp μ (Finsupp.single n c) = Finsupp.single (n + 1) c := by
+  simp [fOp]
+
+@[simp] lemma eOp_single_zero (μ : ℂ) (c : ℂ) :
+    eOp μ (Finsupp.single 0 c) = 0 := by
+  simp [eOp]
+
+@[simp] lemma eOp_single_succ (μ : ℂ) (k : ℕ) (c : ℂ) :
+    eOp μ (Finsupp.single (k + 1) c) = ((k + 1 : ℂ) * (μ - (k : ℂ))) • Finsupp.single k c := by
+  simp [eOp]
+
+lemma hOp_comp_fOp (μ : ℂ) : hOp μ ∘ₗ fOp μ - fOp μ ∘ₗ hOp μ = (-2 : ℂ) • fOp μ := by
+  apply Finsupp.lhom_ext'
+  intro n
+  ext
+  simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.smul_apply,
+    Finsupp.lsingle_apply, hOp_single, fOp_single, map_smul, Nat.cast_add, Nat.cast_one]
+  rw [← sub_smul]
+  congr 1
+  ring
+
+lemma hOp_comp_eOp (μ : ℂ) : hOp μ ∘ₗ eOp μ - eOp μ ∘ₗ hOp μ = (2 : ℂ) • eOp μ := by
+  apply Finsupp.lhom_ext'
+  intro n
+  ext
+  cases n with
+  | zero => simp
+  | succ k =>
+    simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.smul_apply,
+      Finsupp.lsingle_apply, hOp_single, eOp_single_succ, map_smul, Nat.cast_add, Nat.cast_one]
+    rw [smul_smul, smul_smul, ← sub_smul, smul_smul]
+    congr 1
+    ring
+
+lemma eOp_comp_fOp (μ : ℂ) : eOp μ ∘ₗ fOp μ - fOp μ ∘ₗ eOp μ = hOp μ := by
+  apply Finsupp.lhom_ext'
+  intro n
+  ext
+  cases n with
+  | zero =>
+    simp only [LinearMap.sub_apply, LinearMap.comp_apply, Finsupp.lsingle_apply,
+      fOp_single, eOp_single_succ, eOp_single_zero, hOp_single, map_zero, sub_zero,
+      Nat.cast_zero, zero_add, sub_zero, one_mul, mul_zero]
+  | succ k =>
+    simp only [LinearMap.sub_apply, LinearMap.comp_apply, Finsupp.lsingle_apply,
+      fOp_single, eOp_single_succ, hOp_single, map_smul, Nat.cast_add, Nat.cast_one]
+    rw [← sub_smul]
+    congr 1
+    ring
+
+noncomputable def vermaLieHom (μ : ℂ) :
+    letI : LieRing (Module.End ℂ (Verma μ)) := LieRing.ofAssociativeRing
+    letI : LieAlgebra ℂ (Module.End ℂ (Verma μ)) := LieAlgebra.ofAssociativeAlgebra
+    SL2 →ₗ⁅ℂ⁆ Module.End ℂ (Verma μ) :=
+  letI : LieRing (Module.End ℂ (Verma μ)) := LieRing.ofAssociativeRing
+  letI : LieAlgebra ℂ (Module.End ℂ (Verma μ)) := LieAlgebra.ofAssociativeAlgebra
+  { toFun := fun x => x.e • eOp μ + x.h • hOp μ + x.f • fOp μ
+    map_add' := fun x y => by simp [add_smul]; abel
+    map_smul' := fun c x => by simp [smul_add, smul_smul]
+    map_lie' := fun {x y} => by
+      change (2 * (x.h * y.e - x.e * y.h)) • eOp μ + (x.e * y.f - x.f * y.e) • hOp μ +
+          (-2 * (x.h * y.f - x.f * y.h)) • fOp μ =
+        (x.e • eOp μ + x.h • hOp μ + x.f • fOp μ) * (y.e • eOp μ + y.h • hOp μ + y.f • fOp μ) -
+        (y.e • eOp μ + y.h • hOp μ + y.f • fOp μ) * (x.e • eOp μ + x.h • hOp μ + x.f • fOp μ)
+      have hhe : hOp μ * eOp μ - eOp μ * hOp μ = (2 : ℂ) • eOp μ := hOp_comp_eOp μ
+      have hhf : hOp μ * fOp μ - fOp μ * hOp μ = (-2 : ℂ) • fOp μ := hOp_comp_fOp μ
+      have hef : eOp μ * fOp μ - fOp μ * eOp μ = hOp μ := eOp_comp_fOp μ
+      have h1 : hOp μ * eOp μ = eOp μ * hOp μ + (2 : ℂ) • eOp μ := sub_eq_iff_eq_add'.mp hhe
+      have h2 : hOp μ * fOp μ = fOp μ * hOp μ + (-2 : ℂ) • fOp μ := sub_eq_iff_eq_add'.mp hhf
+      have h3 : eOp μ * fOp μ = fOp μ * eOp μ + hOp μ := sub_eq_iff_eq_add'.mp hef
+      simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, smul_smul, h1, h2, h3,
+        smul_add, smul_sub]
+      module }
+
+structure VermaMod (μ : ℂ) where
+  val : Verma μ
+
+noncomputable instance (μ : ℂ) : AddCommGroup (VermaMod μ) :=
+  Equiv.addCommGroup { toFun := VermaMod.val, invFun := VermaMod.mk, left_inv := fun _ => rfl, right_inv := fun _ => rfl }
+
+noncomputable instance (μ : ℂ) : Module ℂ (VermaMod μ) :=
+  { smul := fun c v => ⟨c • v.val⟩
+    one_smul := fun v => by cases v; change VermaMod.mk ((1 : ℂ) • _) = _; simp
+    mul_smul := fun a b v => by cases v; change VermaMod.mk ((a * b) • _) = VermaMod.mk (a • (b • _)); simp [mul_smul]
+    smul_zero := fun a => by change VermaMod.mk (a • (0 : Verma μ)) = VermaMod.mk 0; simp
+    smul_add := fun a v w => by cases v; cases w; change VermaMod.mk (a • (_ + _)) = VermaMod.mk (a • _ + a • _); simp [smul_add]
+    add_smul := fun a b v => by cases v; change VermaMod.mk ((a + b) • _) = VermaMod.mk (a • _ + b • _); simp [add_smul]
+    zero_smul := fun v => by cases v; change VermaMod.mk ((0 : ℂ) • _) = VermaMod.mk 0; simp }
+
+@[simp] lemma VermaMod.val_zero (μ : ℂ) : (0 : VermaMod μ).val = 0 := rfl
+@[simp] lemma VermaMod.val_add (μ : ℂ) (a b : VermaMod μ) : (a + b).val = a.val + b.val := rfl
+@[simp] lemma VermaMod.val_smul (μ : ℂ) (c : ℂ) (a : VermaMod μ) : (c • a).val = c • a.val := rfl
+
+noncomputable instance (μ : ℂ) : Bracket SL2 (VermaMod μ) :=
+  ⟨fun x v => ⟨vermaLieHom μ x v.val⟩⟩
+
+noncomputable instance (μ : ℂ) : LieRingModule SL2 (VermaMod μ) where
+  add_lie x y v := by
+    change VermaMod.mk (vermaLieHom μ (x + y) v.val) =
+      VermaMod.mk (vermaLieHom μ x v.val + vermaLieHom μ y v.val)
+    rw [map_add, LinearMap.add_apply]
+  lie_add x v w := by
+    change VermaMod.mk (vermaLieHom μ x (v.val + w.val)) =
+      VermaMod.mk (vermaLieHom μ x v.val + vermaLieHom μ x w.val)
+    rw [map_add]
+  leibniz_lie x y v := by
+    letI : LieRing (Module.End ℂ (Verma μ)) := LieRing.ofAssociativeRing
+    letI : LieAlgebra ℂ (Module.End ℂ (Verma μ)) := LieAlgebra.ofAssociativeAlgebra
+    have hlie := (vermaLieHom μ).map_lie (x := x) (y := y)
+    change VermaMod.mk (vermaLieHom μ x (vermaLieHom μ y v.val)) =
+      VermaMod.mk (vermaLieHom μ ⁅x, y⁆ v.val + vermaLieHom μ y (vermaLieHom μ x v.val))
+    rw [hlie]
+    change VermaMod.mk ((vermaLieHom μ x * vermaLieHom μ y) v.val) =
+      VermaMod.mk ((vermaLieHom μ x * vermaLieHom μ y - vermaLieHom μ y * vermaLieHom μ x) v.val +
+        (vermaLieHom μ y * vermaLieHom μ x) v.val)
+    simp
+
+noncomputable instance (μ : ℂ) : LieModule ℂ SL2 (VermaMod μ) where
+  smul_lie c x v := by
+    change VermaMod.mk (vermaLieHom μ (c • x) v.val) = VermaMod.mk (c • vermaLieHom μ x v.val)
+    rw [map_smul, LinearMap.smul_apply]
+  lie_smul c x v := by
+    change VermaMod.mk (vermaLieHom μ x (c • v.val)) = VermaMod.mk (c • vermaLieHom μ x v.val)
+    rw [map_smul]
+
+noncomputable def vermaVec (μ : ℂ) (n : ℕ) : VermaMod μ := ⟨Finsupp.single n 1⟩
+
+lemma verma_lie_H₀ (μ : ℂ) (n : ℕ) : ⁅H₀, vermaVec μ n⁆ = (μ - 2 * (n : ℂ)) • vermaVec μ n := by
+  change VermaMod.mk (vermaLieHom μ H₀ (Finsupp.single n 1)) =
+    VermaMod.mk ((μ - 2 * (n : ℂ)) • Finsupp.single n 1)
+  simp [vermaLieHom, H₀]
+
+lemma verma_lie_F₀ (μ : ℂ) (n : ℕ) : ⁅F₀, vermaVec μ n⁆ = vermaVec μ (n + 1) := by
+  change VermaMod.mk (vermaLieHom μ F₀ (Finsupp.single n 1)) = VermaMod.mk (Finsupp.single (n + 1) 1)
+  simp [vermaLieHom, F₀]
+
+lemma verma_lie_E₀_zero (μ : ℂ) : ⁅E₀, vermaVec μ 0⁆ = 0 := by
+  change VermaMod.mk (vermaLieHom μ E₀ (Finsupp.single 0 1)) = VermaMod.mk 0
+  simp [vermaLieHom, E₀]
+
+lemma verma_lie_E₀_succ (μ : ℂ) (k : ℕ) :
+    ⁅E₀, vermaVec μ (k + 1)⁆ = ((k + 1 : ℂ) * (μ - (k : ℂ))) • vermaVec μ k := by
+  change VermaMod.mk (vermaLieHom μ E₀ (Finsupp.single (k + 1) 1)) =
+    VermaMod.mk (((k + 1 : ℂ) * (μ - (k : ℂ))) • Finsupp.single k 1)
+  simp [vermaLieHom, E₀]
+
+lemma verma_H₀_eigenspace (μ : ℂ) (v : VermaMod μ) (hv : ⁅H₀, v⁆ = μ • v) :
+    v = (v.val 0) • vermaVec μ 0 := by
+  cases v with | mk f =>
+  change VermaMod.mk f = VermaMod.mk (f 0 • Finsupp.single 0 1)
+  congr 1
+  ext n
+  have h1 : hOp μ f = μ • f := by
+    have := congr_arg VermaMod.val hv
+    change vermaLieHom μ H₀ f = μ • f at this
+    simpa [vermaLieHom, H₀] using this
+  have hcoeff : ∀ g : Verma μ, (hOp μ g) n = (μ - 2 * (n : ℂ)) * g n := by
+    intro g
+    induction g using Finsupp.induction_linear with
+    | zero => simp
+    | add a b ha hb => simp [map_add, ha, hb, mul_add]
+    | single k c =>
+      simp only [hOp_single, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
+      split_ifs with hkn
+      · subst hkn; rfl
+      · simp
+  have h2 := congr_arg (fun g : Verma μ => g n) h1
+  rw [hcoeff f, Finsupp.smul_apply, smul_eq_mul] at h2
+  cases n with
+  | zero => simp [vermaVec]
+  | succ k =>
+    rw [Finsupp.smul_apply, Finsupp.single_apply]
+    simp only [Nat.zero_ne_add_one, ↓reduceIte, smul_zero]
+    have hdiff : (μ - 2 * ((k + 1 : ℕ) : ℂ) - μ) * f (k + 1) = 0 := by
+      linear_combination h2
+    have hne : μ - 2 * ((k + 1 : ℕ) : ℂ) - μ ≠ 0 := by
+      have : μ - 2 * ((k + 1 : ℕ) : ℂ) - μ = -(2 * ((k + 1 : ℕ) : ℂ)) := by ring
+      rw [this]
+      exact neg_ne_zero.mpr (mul_ne_zero (by norm_num) (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)))
+    exact (mul_eq_zero.mp hdiff).resolve_left hne
+
+lemma ueaAction_ι (V : Type*) [AddCommGroup V] [Module ℂ V] [LieRingModule SL2 V]
+    [LieModule ℂ SL2 V] (x : SL2) (v : V) :
+    ueaAction SL2 V (UniversalEnvelopingAlgebra.ι ℂ x) v = ⁅x, v⁆ := by
+  unfold ueaAction
+  rw [UniversalEnvelopingAlgebra.lift_ι_apply]
+  rfl
+
+lemma verma_center_scalar (μ : ℂ) (z : Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ SL2)) :
+    ∀ w : VermaMod μ, ueaAction SL2 (VermaMod μ) z.1 w =
+      ((ueaAction SL2 (VermaMod μ) z.1 (vermaVec μ 0)).val 0) • w := by
+  set c : ℂ := (ueaAction SL2 (VermaMod μ) z.1 (vermaVec μ 0)).val 0
+  have hzH : ⁅H₀, ueaAction SL2 (VermaMod μ) z.1 (vermaVec μ 0)⁆ =
+      μ • ueaAction SL2 (VermaMod μ) z.1 (vermaVec μ 0) := by
+    rw [← ueaAction_ι (VermaMod μ) H₀]
+    have hcomm : UniversalEnvelopingAlgebra.ι ℂ H₀ * z.1 = z.1 * UniversalEnvelopingAlgebra.ι ℂ H₀ :=
+      Subalgebra.mem_center_iff.mp z.2 (UniversalEnvelopingAlgebra.ι ℂ H₀)
+    change (ueaAction SL2 (VermaMod μ) (UniversalEnvelopingAlgebra.ι ℂ H₀) *
+      ueaAction SL2 (VermaMod μ) z.1) (vermaVec μ 0) = _
+    rw [← map_mul, hcomm, map_mul, Module.End.mul_apply, ueaAction_ι, verma_lie_H₀]
+    simp [map_smul]
+  have hv0 : ueaAction SL2 (VermaMod μ) z.1 (vermaVec μ 0) = c • vermaVec μ 0 :=
+    verma_H₀_eigenspace μ _ hzH
+  have hvn : ∀ n : ℕ, ueaAction SL2 (VermaMod μ) z.1 (vermaVec μ n) = c • vermaVec μ n := by
+    intro n
+    induction n with
+    | zero => exact hv0
+    | succ k ih =>
+      rw [← verma_lie_F₀, ← ueaAction_ι (VermaMod μ) F₀]
+      have hcomm : z.1 * UniversalEnvelopingAlgebra.ι ℂ F₀ = UniversalEnvelopingAlgebra.ι ℂ F₀ * z.1 :=
+        (Subalgebra.mem_center_iff.mp z.2 (UniversalEnvelopingAlgebra.ι ℂ F₀)).symm
+      change (ueaAction SL2 (VermaMod μ) z.1 *
+        ueaAction SL2 (VermaMod μ) (UniversalEnvelopingAlgebra.ι ℂ F₀)) (vermaVec μ k) = _
+      rw [← map_mul, hcomm, map_mul, Module.End.mul_apply, ih, map_smul, ueaAction_ι, verma_lie_F₀]
+  intro w
+  cases w with | mk f =>
+  induction f using Finsupp.induction_linear with
+  | zero =>
+    change ueaAction SL2 (VermaMod μ) z.1 0 = c • (0 : VermaMod μ)
+    simp
+  | add a b ha hb =>
+    change ueaAction SL2 (VermaMod μ) z.1 (VermaMod.mk a + VermaMod.mk b) =
+      c • (VermaMod.mk a + VermaMod.mk b)
+    rw [map_add, ha, hb, smul_add]
+  | single k a =>
+    have hsmul : VermaMod.mk (Finsupp.single k a) = a • vermaVec μ k := by
+      change VermaMod.mk (Finsupp.single k a) = VermaMod.mk (a • Finsupp.single k 1)
+      simp
+    rw [hsmul, map_smul, hvn k, smul_comm]
+
+noncomputable def vermaChar (μ : ℂ) :
+    Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ SL2) →ₐ[ℂ] ℂ where
+  toFun z := (ueaAction SL2 (VermaMod μ) z.1 (vermaVec μ 0)).val 0
+  map_one' := by simp [vermaVec]
+  map_mul' z₁ z₂ := by
+    have h1 := verma_center_scalar μ z₁ (ueaAction SL2 (VermaMod μ) z₂.1 (vermaVec μ 0))
+    have h2 := verma_center_scalar μ z₂ (vermaVec μ 0)
+    change (ueaAction SL2 (VermaMod μ) (z₁.1 * z₂.1) (vermaVec μ 0)).val 0 = _
+    rw [map_mul, Module.End.mul_apply, h1, h2]
+    change (((ueaAction SL2 (VermaMod μ) z₁.1 (vermaVec μ 0)).val 0 •
+      ((ueaAction SL2 (VermaMod μ) z₂.1 (vermaVec μ 0)).val 0 • vermaVec μ 0)).val 0) = _
+    simp [vermaVec, smul_eq_mul]
+  map_zero' := by simp
+  map_add' z₁ z₂ := by
+    change (ueaAction SL2 (VermaMod μ) (z₁.1 + z₂.1) (vermaVec μ 0)).val 0 = _
+    rw [map_add, LinearMap.add_apply]
+    rfl
+  commutes' c := by
+    change (ueaAction SL2 (VermaMod μ) (algebraMap ℂ _ c) (vermaVec μ 0)).val 0 = c
+    rw [AlgHom.commutes]
+    change (c • vermaVec μ 0).val 0 = c
+    simp [vermaVec]
+
+lemma verma_lieSpan_eq_top (μ : ℂ) :
+    LieSubmodule.lieSpan ℂ SL2 ({vermaVec μ 0} : Set (VermaMod μ)) = ⊤ := by
+  rw [eq_top_iff]
+  intro w _
+  have hvn : ∀ n : ℕ, vermaVec μ n ∈ LieSubmodule.lieSpan ℂ SL2 ({vermaVec μ 0} : Set (VermaMod μ)) := by
+    intro n
+    induction n with
+    | zero => exact LieSubmodule.subset_lieSpan (by simp)
+    | succ k ih =>
+      rw [← verma_lie_F₀]
+      exact LieSubmodule.lie_mem _ ih
+  cases w with | mk f =>
+  induction f using Finsupp.induction_linear with
+  | zero => exact (LieSubmodule.lieSpan ℂ SL2 _).zero_mem
+  | add a b ha hb => exact (LieSubmodule.lieSpan ℂ SL2 _).add_mem (ha trivial) (hb trivial)
+  | single k a =>
+    have hsmul : VermaMod.mk (Finsupp.single k a) = a • vermaVec μ k := by
+      change VermaMod.mk (Finsupp.single k a) = VermaMod.mk (a • Finsupp.single k 1)
+      simp
+    rw [hsmul]
+    exact (LieSubmodule.lieSpan ℂ SL2 _).smul_mem a (hvn k)
+
+lemma isCentralCharacter_chi1 :
+    IsCentralCharacter SL2 cartanH sl2Base (lamSL2 + rho cartanH sl2Base) (vermaChar (-1)) := by
+  refine ⟨VermaMod (-1), inferInstance, inferInstance, inferInstance, inferInstance,
+    vermaVec (-1) 0, ?_, verma_lieSpan_eq_top (-1), ?_⟩
+  · refine ⟨?_, ?_, ?_⟩
+    · intro h
+      have := congr_arg (fun v : VermaMod (-1) => v.val 0) h
+      simp [vermaVec] at this
+    · intro h
+      rw [cartanH_eq_smul h]
+      have h1 : ((h.1.h • H₀_mem : cartanH) : SL2) = h.1.h • H₀ := rfl
+      rw [h1, smul_lie, verma_lie_H₀, map_smul, lam_add_rho_apply_H₀]
+      simp [smul_smul]
+    · intro β hβ e he
+      rw [sl2Base_isPos_iff] at hβ
+      subst hβ
+      rw [rootSpace_alphaRoot_eq e he, smul_lie, verma_lie_E₀_zero, smul_zero]
+  · intro z w
+    exact verma_center_scalar (-1) z w
+
+def verma1Sub : LieSubmodule ℂ SL2 (VermaMod 1) where
+  carrier := { v : VermaMod 1 | v.val 0 = 0 ∧ v.val 1 = 0 }
+  add_mem' hx hy := ⟨by rw [VermaMod.val_add]; simp [hx.1, hy.1], by rw [VermaMod.val_add]; simp [hx.2, hy.2]⟩
+  zero_mem' := ⟨rfl, rfl⟩
+  smul_mem' c v hv := ⟨by change c * _ = 0; simp [hv.1], by change c * _ = 0; simp [hv.2]⟩
+  lie_mem {x v} hv := by
+    have hcoeff : ∀ (f : Verma 1), f 0 = 0 → f 1 = 0 →
+        (vermaLieHom 1 x f) 0 = 0 ∧ (vermaLieHom 1 x f) 1 = 0 := by
+      intro f hf0 hf1
+      have hdecomp : f = f.sum (fun n c => Finsupp.single n c) := (Finsupp.sum_single f).symm
+      have hsum : ∀ (S : Finset ℕ), (∀ n ∈ S, 2 ≤ n) →
+          (vermaLieHom 1 x (S.sum fun n => Finsupp.single n (f n))) 0 = 0 ∧
+          (vermaLieHom 1 x (S.sum fun n => Finsupp.single n (f n))) 1 = 0 := by
+        intro S hS
+        induction S using Finset.induction_on with
+        | empty => simp
+        | insert a s has ih =>
+          rw [Finset.sum_insert has, map_add, Finsupp.add_apply, Finsupp.add_apply]
+          have ha2 : 2 ≤ a := hS a (Finset.mem_insert_self a s)
+          have ih' := ih (fun n hn => hS n (Finset.mem_insert_of_mem hn))
+          rw [ih'.1, ih'.2, add_zero, add_zero]
+          obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le ha2
+          cases k with
+          | zero =>
+            simp [vermaLieHom, hOp_single, fOp_single, eOp_single_succ]
+          | succ m =>
+            have h2m : 2 + (m + 1) = (m + 2) + 1 := by omega
+            rw [h2m]
+            simp [vermaLieHom, hOp_single, fOp_single, eOp_single_succ]
+      rw [hdecomp, Finsupp.sum]
+      apply hsum
+      intro n hn
+      have hfn : f n ≠ 0 := Finsupp.mem_support_iff.mp hn
+      by_contra hlt
+      have : n = 0 ∨ n = 1 := by omega
+      rcases this with rfl | rfl
+      · exact hfn hf0
+      · exact hfn hf1
+    exact hcoeff v.val hv.1 hv.2
+
+lemma ueaAction_submodule_coe (N : LieSubmodule ℂ SL2 (VermaMod 1))
+    (u : UniversalEnvelopingAlgebra ℂ SL2) (v : N) :
+    ((ueaAction SL2 N u v : N) : VermaMod 1) = ueaAction SL2 (VermaMod 1) u (v : VermaMod 1) := by
+  let incl : N →ₗ[ℂ] VermaMod 1 := N.toSubmodule.subtype
+  have hcompat : ∀ x : SL2, ∀ w : N,
+      incl (ueaAction SL2 N (UniversalEnvelopingAlgebra.ι ℂ x) w) =
+      ueaAction SL2 (VermaMod 1) (UniversalEnvelopingAlgebra.ι ℂ x) (incl w) := by
+    intro x w
+    rw [ueaAction_ι, ueaAction_ι]
+    rfl
+  let S : Subalgebra ℂ (UniversalEnvelopingAlgebra ℂ SL2) :=
+    { carrier := { u | ∀ w : N, incl (ueaAction SL2 N u w) = ueaAction SL2 (VermaMod 1) u (incl w) }
+      mul_mem' := fun {a b} ha hb w => by
+        rw [map_mul, Module.End.mul_apply, ha, hb, map_mul, Module.End.mul_apply]
+      one_mem' := fun w => by simp
+      add_mem' := fun {a b} ha hb w => by
+        rw [map_add, LinearMap.add_apply, map_add, ha, hb, map_add, LinearMap.add_apply]
+      zero_mem' := fun w => by simp
+      algebraMap_mem' := fun c w => by
+        rw [AlgHom.commutes, AlgHom.commutes]
+        simp }
+  have hS : S = ⊤ := by
+    rw [eq_top_iff]
+    intro u _
+    letI : LieRing S := LieRing.ofAssociativeRing
+    letI : LieAlgebra ℂ S := LieAlgebra.ofAssociativeAlgebra
+    let fLie : SL2 →ₗ⁅ℂ⁆ S :=
+      { toFun := fun x => ⟨UniversalEnvelopingAlgebra.ι ℂ x, hcompat x⟩
+        map_add' := fun x y => Subtype.ext (map_add _ x y)
+        map_smul' := fun c x => Subtype.ext (map_smul _ c x)
+        map_lie' := fun {x y} => by
+          letI : LieRing (UniversalEnvelopingAlgebra ℂ SL2) := LieRing.ofAssociativeRing
+          letI : LieAlgebra ℂ (UniversalEnvelopingAlgebra ℂ SL2) := LieAlgebra.ofAssociativeAlgebra
+          exact Subtype.ext ((UniversalEnvelopingAlgebra.ι ℂ).map_lie (x := x) (y := y)) }
+    have hid : S.val.comp (UniversalEnvelopingAlgebra.lift ℂ fLie) =
+        AlgHom.id ℂ (UniversalEnvelopingAlgebra ℂ SL2) := by
+      apply UniversalEnvelopingAlgebra.hom_ext
+      letI : LieRing (UniversalEnvelopingAlgebra ℂ SL2) := LieRing.ofAssociativeRing
+      letI : LieAlgebra ℂ (UniversalEnvelopingAlgebra ℂ SL2) := LieAlgebra.ofAssociativeAlgebra
+      apply LieHom.ext
+      intro x
+      simp [UniversalEnvelopingAlgebra.lift_ι_apply, fLie]
+    have hu : ((UniversalEnvelopingAlgebra.lift ℂ fLie u : S) : UniversalEnvelopingAlgebra ℂ SL2) = u :=
+      congr_arg (fun f : UniversalEnvelopingAlgebra ℂ SL2 →ₐ[ℂ] UniversalEnvelopingAlgebra ℂ SL2 => f u) hid
+    rw [← hu]
+    exact (UniversalEnvelopingAlgebra.lift ℂ fLie u).2
+  exact (hS ▸ trivial : u ∈ S) v
+
+lemma isCentralCharacter_chi2 :
+    IsCentralCharacter SL2 cartanH sl2Base (lamSL2 - rho cartanH sl2Base) (vermaChar 1) := by
+  let v2 : verma1Sub := ⟨vermaVec 1 2, by simp [vermaVec], by simp [vermaVec]⟩
+  refine ⟨verma1Sub, inferInstance, inferInstance, inferInstance, inferInstance, v2, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_⟩
+    · intro h
+      have := congr_arg (fun v : verma1Sub => (v : VermaMod 1).val 2) h
+      simp [v2, vermaVec] at this
+    · intro h
+      apply Subtype.ext
+      change ⁅(h : SL2), vermaVec 1 2⁆ = (lamSL2 - rho cartanH sl2Base) h • vermaVec 1 2
+      rw [cartanH_eq_smul h]
+      have h1 : ((h.1.h • H₀_mem : cartanH) : SL2) = h.1.h • H₀ := rfl
+      rw [h1, smul_lie, verma_lie_H₀, map_smul, lam_sub_rho_apply_H₀]
+      simp [smul_smul]
+      ring_nf
+      rw [neg_smul]
+    · intro β hβ e he
+      rw [sl2Base_isPos_iff] at hβ
+      subst hβ
+      apply Subtype.ext
+      change ⁅e, vermaVec 1 2⁆ = 0
+      rw [rootSpace_alphaRoot_eq e he, smul_lie, verma_lie_E₀_succ]
+      simp
+  · rw [eq_top_iff]
+    intro w _
+    have hvn : ∀ k : ℕ, (⟨vermaVec 1 (k + 2), by simp [vermaVec], by simp [vermaVec]⟩ : verma1Sub) ∈
+        LieSubmodule.lieSpan ℂ SL2 ({v2} : Set verma1Sub) := by
+      intro k
+      induction k with
+      | zero => exact LieSubmodule.subset_lieSpan (by simp [v2])
+      | succ m ih =>
+        have hstep : ⁅F₀, (⟨vermaVec 1 (m + 2), by simp [vermaVec], by simp [vermaVec]⟩ : verma1Sub)⁆ =
+            ⟨vermaVec 1 (m + 3), by simp [vermaVec], by simp [vermaVec]⟩ := by
+          apply Subtype.ext
+          exact verma_lie_F₀ 1 (m + 2)
+        rw [← hstep]
+        exact LieSubmodule.lie_mem _ ih
+    cases w with | mk v hv =>
+    cases v with | mk f =>
+    have hdecomp : f = f.sum (fun n c => Finsupp.single n c) := (Finsupp.sum_single f).symm
+    have hmem : ∀ (S : Finset ℕ), (∀ n ∈ S, 2 ≤ n) →
+        ∀ hS : (VermaMod.mk (S.sum fun n => Finsupp.single n (f n))) ∈ verma1Sub,
+        (⟨VermaMod.mk (S.sum fun n => Finsupp.single n (f n)), hS⟩ : verma1Sub) ∈
+          LieSubmodule.lieSpan ℂ SL2 ({v2} : Set verma1Sub) := by
+      intro S hS hmemS
+      induction S using Finset.induction_on with
+      | empty =>
+        have h0 : (⟨VermaMod.mk ((∅ : Finset ℕ).sum fun n => Finsupp.single n (f n)), hmemS⟩ : verma1Sub) = 0 := by
+          apply Subtype.ext
+          simp
+          rfl
+        rw [h0]
+        exact (LieSubmodule.lieSpan ℂ SL2 _).zero_mem
+      | insert a s has ih =>
+        have ha2 : 2 ≤ a := hS a (Finset.mem_insert_self a s)
+        obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le ha2
+        have hs_mem : (VermaMod.mk (s.sum fun n => Finsupp.single n (f n))) ∈ verma1Sub := by
+          constructor <;> {
+            change (s.sum fun n => Finsupp.single n (f n)) _ = 0
+            rw [Finsupp.finset_sum_apply]
+            apply Finset.sum_eq_zero
+            intro n hn
+            have hn2 := hS n (Finset.mem_insert_of_mem hn)
+            rw [Finsupp.single_apply]
+            split_ifs with h
+            · omega
+            · rfl }
+        have hsplit : (⟨VermaMod.mk ((insert (2 + k) s).sum fun n => Finsupp.single n (f n)), hmemS⟩ : verma1Sub) =
+            (f (2 + k)) • (⟨vermaVec 1 (k + 2), by simp [vermaVec], by simp [vermaVec]⟩ : verma1Sub) +
+            ⟨VermaMod.mk (s.sum fun n => Finsupp.single n (f n)), hs_mem⟩ := by
+          apply Subtype.ext
+          change VermaMod.mk ((insert (2 + k) s).sum fun n => Finsupp.single n (f n)) =
+            VermaMod.mk (f (2 + k) • Finsupp.single (k + 2) 1 + s.sum fun n => Finsupp.single n (f n))
+          rw [Finset.sum_insert has, add_comm 2 k]
+          simp
+        rw [hsplit]
+        exact (LieSubmodule.lieSpan ℂ SL2 _).add_mem
+          ((LieSubmodule.lieSpan ℂ SL2 _).smul_mem _ (hvn k))
+          (ih (fun n hn => hS n (Finset.mem_insert_of_mem hn)) hs_mem)
+    have hsup : ∀ n ∈ f.support, 2 ≤ n := by
+      intro n hn
+      have hfn : f n ≠ 0 := Finsupp.mem_support_iff.mp hn
+      by_contra hlt
+      have : n = 0 ∨ n = 1 := by omega
+      rcases this with rfl | rfl
+      · exact hfn hv.1
+      · exact hfn hv.2
+    have hmem' := hmem f.support hsup (by rw [← Finsupp.sum, ← hdecomp]; exact hv)
+    convert hmem' using 1
+    apply Subtype.ext
+    change VermaMod.mk f = VermaMod.mk (f.sum (fun n c => Finsupp.single n c))
+    rw [← hdecomp]
+  · intro z w
+    apply Subtype.ext
+    rw [ueaAction_submodule_coe]
+    exact verma_center_scalar 1 z (w : VermaMod 1)
+
+lemma ueaAction_quotient_mk (N : LieSubmodule ℂ SL2 (VermaMod 1))
+    (u : UniversalEnvelopingAlgebra ℂ SL2) (v : VermaMod 1) :
+    ueaAction SL2 ((VermaMod 1) ⧸ N) u (LieSubmodule.Quotient.mk v) =
+      LieSubmodule.Quotient.mk (ueaAction SL2 (VermaMod 1) u v) := by
+  let q : VermaMod 1 →ₗ[ℂ] (VermaMod 1) ⧸ N := N.toSubmodule.mkQ
+  have hcompat : ∀ x : SL2, ∀ w : VermaMod 1,
+      ueaAction SL2 ((VermaMod 1) ⧸ N) (UniversalEnvelopingAlgebra.ι ℂ x) (q w) =
+      q (ueaAction SL2 (VermaMod 1) (UniversalEnvelopingAlgebra.ι ℂ x) w) := by
+    intro x w
+    rw [ueaAction_ι, ueaAction_ι]
+    rfl
+  let S : Subalgebra ℂ (UniversalEnvelopingAlgebra ℂ SL2) :=
+    { carrier := { u | ∀ w : VermaMod 1,
+        ueaAction SL2 ((VermaMod 1) ⧸ N) u (q w) = q (ueaAction SL2 (VermaMod 1) u w) }
+      mul_mem' := fun {a b} ha hb w => by
+        rw [map_mul, Module.End.mul_apply, hb, ha, map_mul, Module.End.mul_apply]
+      one_mem' := fun w => by simp
+      add_mem' := fun {a b} ha hb w => by
+        rw [map_add, LinearMap.add_apply, ha, hb, map_add, LinearMap.add_apply, map_add]
+      zero_mem' := fun w => by simp
+      algebraMap_mem' := fun c w => by
+        rw [AlgHom.commutes, AlgHom.commutes]
+        simp }
+  have hS : S = ⊤ := by
+    rw [eq_top_iff]
+    intro u _
+    letI : LieRing S := LieRing.ofAssociativeRing
+    letI : LieAlgebra ℂ S := LieAlgebra.ofAssociativeAlgebra
+    let fLie : SL2 →ₗ⁅ℂ⁆ S :=
+      { toFun := fun x => ⟨UniversalEnvelopingAlgebra.ι ℂ x, hcompat x⟩
+        map_add' := fun x y => Subtype.ext (map_add _ x y)
+        map_smul' := fun c x => Subtype.ext (map_smul _ c x)
+        map_lie' := fun {x y} => by
+          letI : LieRing (UniversalEnvelopingAlgebra ℂ SL2) := LieRing.ofAssociativeRing
+          letI : LieAlgebra ℂ (UniversalEnvelopingAlgebra ℂ SL2) := LieAlgebra.ofAssociativeAlgebra
+          exact Subtype.ext ((UniversalEnvelopingAlgebra.ι ℂ).map_lie (x := x) (y := y)) }
+    have hid : S.val.comp (UniversalEnvelopingAlgebra.lift ℂ fLie) =
+        AlgHom.id ℂ (UniversalEnvelopingAlgebra ℂ SL2) := by
+      apply UniversalEnvelopingAlgebra.hom_ext
+      letI : LieRing (UniversalEnvelopingAlgebra ℂ SL2) := LieRing.ofAssociativeRing
+      letI : LieAlgebra ℂ (UniversalEnvelopingAlgebra ℂ SL2) := LieAlgebra.ofAssociativeAlgebra
+      apply LieHom.ext
+      intro x
+      simp [UniversalEnvelopingAlgebra.lift_ι_apply, fLie]
+    have hu : ((UniversalEnvelopingAlgebra.lift ℂ fLie u : S) : UniversalEnvelopingAlgebra ℂ SL2) = u :=
+      congr_arg (fun f : UniversalEnvelopingAlgebra ℂ SL2 →ₐ[ℂ] UniversalEnvelopingAlgebra ℂ SL2 => f u) hid
+    rw [← hu]
+    exact (UniversalEnvelopingAlgebra.lift ℂ fLie u).2
+  exact (hS ▸ trivial : u ∈ S) v
+
+/-! ## Section 4: Simplicity of centralQuotient SL2 (vermaChar (-1)) -/
+
+abbrev U := UniversalEnvelopingAlgebra ℂ SL2
+noncomputable def uE : U := UniversalEnvelopingAlgebra.ι ℂ E₀
+noncomputable def uH : U := UniversalEnvelopingAlgebra.ι ℂ H₀
+noncomputable def uF : U := UniversalEnvelopingAlgebra.ι ℂ F₀
+noncomputable def casimir : U := uH * uH + (2 : ℂ) • uH + (4 : ℂ) • (uF * uE)
+
+lemma uE_mul_uF : uE * uF = uF * uE + uH := by
+  letI : LieRing U := LieRing.ofAssociativeRing
+  have h := (UniversalEnvelopingAlgebra.ι ℂ (L := SL2)).map_lie (x := E₀) (y := F₀)
+  rw [lie_E₀_F₀] at h
+  change uH = uE * uF - uF * uE at h
+  exact sub_eq_iff_eq_add'.mp h.symm
+
+lemma uH_mul_uE : uH * uE = uE * uH + (2 : ℂ) • uE := by
+  letI : LieRing U := LieRing.ofAssociativeRing
+  have h := (UniversalEnvelopingAlgebra.ι ℂ (L := SL2)).map_lie (x := H₀) (y := E₀)
+  rw [lie_H₀_E₀, map_smul] at h
+  change (2 : ℂ) • uE = uH * uE - uE * uH at h
+  exact sub_eq_iff_eq_add'.mp h.symm
+
+lemma uH_mul_uF : uH * uF = uF * uH - (2 : ℂ) • uF := by
+  letI : LieRing U := LieRing.ofAssociativeRing
+  have h := (UniversalEnvelopingAlgebra.ι ℂ (L := SL2)).map_lie (x := H₀) (y := F₀)
+  rw [lie_H₀_F₀, map_smul] at h
+  change (-2 : ℂ) • uF = uH * uF - uF * uH at h
+  have h1 : uH * uF = uF * uH + (-2 : ℂ) • uF := sub_eq_iff_eq_add'.mp h.symm
+  rw [h1, neg_smul, sub_eq_add_neg]
+
+lemma uE_mul_uH : uE * uH = uH * uE - (2 : ℂ) • uE := by
+  rw [uH_mul_uE]; abel
+
+lemma uF_mul_uH : uF * uH = uH * uF + (2 : ℂ) • uF := by
+  rw [uH_mul_uF]; abel
+
+lemma uea_adjoin_eq_top : Algebra.adjoin ℂ ({uE, uH, uF} : Set U) = ⊤ := by
+  let S := Algebra.adjoin ℂ ({uE, uH, uF} : Set U)
+  have hmem : ∀ x : SL2, UniversalEnvelopingAlgebra.ι ℂ x ∈ S := by
     intro x
-    rw [sl2_decomp x]
-    simp only [map_add, map_smul]
-    exact S.add_mem (S.add_mem (S.smul_mem hh _) (S.smul_mem he _)) (S.smul_mem hf _)
-  let f : Sl2 →ₗ⁅ℂ⁆ S :=
+    rw [sl2_decomp x, map_add, map_add, map_smul, map_smul, map_smul]
+    exact S.add_mem (S.add_mem (S.smul_mem (Algebra.subset_adjoin (Or.inl rfl)) _)
+      (S.smul_mem (Algebra.subset_adjoin (Or.inr (Or.inl rfl))) _))
+      (S.smul_mem (Algebra.subset_adjoin (Or.inr (Or.inr rfl))) _)
+  letI : LieRing S := LieRing.ofAssociativeRing
+  letI : LieAlgebra ℂ S := LieAlgebra.ofAssociativeAlgebra
+  let fLie : SL2 →ₗ⁅ℂ⁆ S :=
     { toFun := fun x => ⟨UniversalEnvelopingAlgebra.ι ℂ x, hmem x⟩
       map_add' := fun x y => Subtype.ext (map_add _ x y)
       map_smul' := fun c x => Subtype.ext (map_smul _ c x)
-      map_lie' := fun {x y} => Subtype.ext (uea_iota_lie x y) }
-  let F := UniversalEnvelopingAlgebra.lift ℂ f
-  have hcomp : S.val.comp F = AlgHom.id ℂ (UniversalEnvelopingAlgebra ℂ Sl2) := by
+      map_lie' := fun {x y} => by
+        letI : LieRing U := LieRing.ofAssociativeRing
+        letI : LieAlgebra ℂ U := LieAlgebra.ofAssociativeAlgebra
+        exact Subtype.ext ((UniversalEnvelopingAlgebra.ι ℂ).map_lie (x := x) (y := y)) }
+  have hid : S.val.comp (UniversalEnvelopingAlgebra.lift ℂ fLie) = AlgHom.id ℂ U := by
     apply UniversalEnvelopingAlgebra.hom_ext
-    ext x
-    simp [F, f]
-  rw [eq_top_iff]
-  intro a _
-  have ha := AlgHom.congr_fun hcomp a
-  simp only [AlgHom.comp_apply, AlgHom.id_apply, Subalgebra.coe_val] at ha
-  rw [← ha]
-  exact (F a).2
-
-noncomputable def uh0 : UniversalEnvelopingAlgebra ℂ Sl2 := UniversalEnvelopingAlgebra.ι ℂ h0
-noncomputable def ue0 : UniversalEnvelopingAlgebra ℂ Sl2 := UniversalEnvelopingAlgebra.ι ℂ e0
-noncomputable def uf0 : UniversalEnvelopingAlgebra ℂ Sl2 := UniversalEnvelopingAlgebra.ι ℂ f0
-
-lemma ue_uf_comm : ue0 * uf0 = uf0 * ue0 + uh0 := by
-  have h := uea_iota_lie e0 f0
-  rw [sl2_lie_e_f] at h
-  change uh0 = ue0 * uf0 - uf0 * ue0 at h
-  calc
-    ue0 * uf0 = (ue0 * uf0 - uf0 * ue0) + uf0 * ue0 := by abel
-    _ = uh0 + uf0 * ue0 := by rw [← h]
-    _ = uf0 * ue0 + uh0 := by abel
-
-lemma uh_ue_comm : uh0 * ue0 = ue0 * uh0 + (2 : ℂ) • ue0 := by
-  have h := uea_iota_lie h0 e0
-  rw [sl2_lie_h_e, map_smul] at h
-  change (2 : ℂ) • ue0 = uh0 * ue0 - ue0 * uh0 at h
-  calc
-    uh0 * ue0 = (uh0 * ue0 - ue0 * uh0) + ue0 * uh0 := by abel
-    _ = (2 : ℂ) • ue0 + ue0 * uh0 := by rw [← h]
-    _ = ue0 * uh0 + (2 : ℂ) • ue0 := by abel
-
-lemma uh_uf_comm : uh0 * uf0 = uf0 * uh0 + (-2 : ℂ) • uf0 := by
-  have h := uea_iota_lie h0 f0
-  rw [sl2_lie_h_f, map_smul] at h
-  change (-2 : ℂ) • uf0 = uh0 * uf0 - uf0 * uh0 at h
-  calc
-    uh0 * uf0 = (uh0 * uf0 - uf0 * uh0) + uf0 * uh0 := by abel
-    _ = (-2 : ℂ) • uf0 + uf0 * uh0 := by rw [← h]
-    _ = uf0 * uh0 + (-2 : ℂ) • uf0 := by abel
-
-lemma ue_uh_comm : ue0 * uh0 = uh0 * ue0 - (2 : ℂ) • ue0 :=
-  eq_sub_of_add_eq uh_ue_comm.symm
-
-lemma uf_uh_comm : uf0 * uh0 = uh0 * uf0 + (2 : ℂ) • uf0 := by
-  have h := uh_uf_comm
-  calc
-    uf0 * uh0 = uf0 * uh0 + (-2 : ℂ) • uf0 + (2 : ℂ) • uf0 := by module
-    _ = uh0 * uf0 + (2 : ℂ) • uf0 := by rw [← h]
-
-noncomputable def casimirU : UniversalEnvelopingAlgebra ℂ Sl2 :=
-  uh0 ^ 2 + (2 : ℂ) • uh0 + (4 : ℂ) • (uf0 * ue0)
-
-lemma casimirU_comm_h : uh0 * casimirU = casimirU * uh0 := by
-  dsimp [casimirU]
-  simp only [mul_add, add_mul, sq, mul_smul_comm, smul_mul_assoc, mul_assoc]
-  have h1 : uh0 * (uf0 * ue0) = uf0 * (ue0 * uh0) := by
-    calc
-      uh0 * (uf0 * ue0) = (uh0 * uf0) * ue0 := (mul_assoc _ _ _).symm
-      _ = (uf0 * uh0 + (-2 : ℂ) • uf0) * ue0 := by rw [uh_uf_comm]
-      _ = uf0 * (uh0 * ue0) + (-2 : ℂ) • (uf0 * ue0) := by
-          simp only [add_mul, smul_mul_assoc, mul_assoc]
-      _ = uf0 * (ue0 * uh0 + (2 : ℂ) • ue0) + (-2 : ℂ) • (uf0 * ue0) := by rw [uh_ue_comm]
-      _ = uf0 * (ue0 * uh0) + (2 : ℂ) • (uf0 * ue0) + (-2 : ℂ) • (uf0 * ue0) := by
-          simp only [mul_add, mul_smul_comm]
-      _ = uf0 * (ue0 * uh0) := by module
-  rw [h1]
-
-lemma casimirU_comm_e : ue0 * casimirU = casimirU * ue0 := by
-  dsimp [casimirU]
-  have hsq : ue0 * (uh0 ^ 2) = uh0 ^ 2 * ue0 - (4 : ℂ) • (uh0 * ue0) + (4 : ℂ) • ue0 := by
-    calc
-      ue0 * (uh0 ^ 2) = (ue0 * uh0) * uh0 := by rw [sq, mul_assoc]
-      _ = (uh0 * ue0 - (2 : ℂ) • ue0) * uh0 := by rw [ue_uh_comm]
-      _ = uh0 * (ue0 * uh0) - (2 : ℂ) • (ue0 * uh0) := by
-          simp only [sub_mul, smul_mul_assoc, mul_assoc]
-      _ = uh0 * (uh0 * ue0 - (2 : ℂ) • ue0) - (2 : ℂ) • (uh0 * ue0 - (2 : ℂ) • ue0) := by
-          rw [ue_uh_comm]
-      _ = uh0 ^ 2 * ue0 - (4 : ℂ) • (uh0 * ue0) + (4 : ℂ) • ue0 := by
-          simp only [mul_sub, mul_smul_comm, smul_sub, smul_smul, sq, mul_assoc]
-          module
-  have hlin : ue0 * ((2 : ℂ) • uh0) = (2 : ℂ) • (uh0 * ue0) - (4 : ℂ) • ue0 := by
-    rw [mul_smul_comm, ue_uh_comm, smul_sub, smul_smul]
-    norm_num
-  have hfe : ue0 * ((4 : ℂ) • (uf0 * ue0)) = (4 : ℂ) • ((uf0 * ue0) * ue0) + (4 : ℂ) • (uh0 * ue0) := by
-    calc
-      ue0 * ((4 : ℂ) • (uf0 * ue0)) = (4 : ℂ) • ((ue0 * uf0) * ue0) := by
-          rw [mul_smul_comm, mul_assoc]
-      _ = (4 : ℂ) • ((uf0 * ue0 + uh0) * ue0) := by rw [ue_uf_comm]
-      _ = (4 : ℂ) • ((uf0 * ue0) * ue0) + (4 : ℂ) • (uh0 * ue0) := by
-          simp only [add_mul, smul_add]
-  simp only [mul_add, add_mul, smul_mul_assoc]
-  rw [hsq, hlin, hfe]
-  module
-
-lemma casimirU_comm_f : uf0 * casimirU = casimirU * uf0 := by
-  dsimp [casimirU]
-  have hsq : uf0 * (uh0 ^ 2) = uh0 ^ 2 * uf0 + (4 : ℂ) • (uh0 * uf0) + (4 : ℂ) • uf0 := by
-    calc
-      uf0 * (uh0 ^ 2) = (uf0 * uh0) * uh0 := by rw [sq, mul_assoc]
-      _ = (uh0 * uf0 + (2 : ℂ) • uf0) * uh0 := by rw [uf_uh_comm]
-      _ = uh0 * (uf0 * uh0) + (2 : ℂ) • (uf0 * uh0) := by
-          simp only [add_mul, smul_mul_assoc, mul_assoc]
-      _ = uh0 * (uh0 * uf0 + (2 : ℂ) • uf0) + (2 : ℂ) • (uh0 * uf0 + (2 : ℂ) • uf0) := by
-          rw [uf_uh_comm]
-      _ = uh0 ^ 2 * uf0 + (4 : ℂ) • (uh0 * uf0) + (4 : ℂ) • uf0 := by
-          simp only [mul_add, mul_smul_comm, smul_add, smul_smul, sq, mul_assoc]
-          module
-  have hlin : (2 : ℂ) • (uf0 * uh0) = (2 : ℂ) • (uh0 * uf0) + (4 : ℂ) • uf0 := by
-    rw [uf_uh_comm, smul_add, smul_smul]
-    norm_num
-  have hfe : (4 : ℂ) • ((uf0 * ue0) * uf0) =
-      (4 : ℂ) • (uf0 * (uf0 * ue0)) + (4 : ℂ) • (uh0 * uf0) + (8 : ℂ) • uf0 := by
-    calc
-      (4 : ℂ) • ((uf0 * ue0) * uf0) = (4 : ℂ) • (uf0 * (ue0 * uf0)) := by rw [mul_assoc]
-      _ = (4 : ℂ) • (uf0 * (uf0 * ue0 + uh0)) := by rw [ue_uf_comm]
-      _ = (4 : ℂ) • (uf0 * (uf0 * ue0)) + (4 : ℂ) • (uf0 * uh0) := by
-          simp only [mul_add, smul_add]
-      _ = (4 : ℂ) • (uf0 * (uf0 * ue0)) + (4 : ℂ) • (uh0 * uf0 + (2 : ℂ) • uf0) := by
-          rw [uf_uh_comm]
-      _ = (4 : ℂ) • (uf0 * (uf0 * ue0)) + (4 : ℂ) • (uh0 * uf0) + (8 : ℂ) • uf0 := by
-          simp only [smul_add, smul_smul, add_assoc]
-          norm_num
-  simp only [mul_add, add_mul, mul_smul_comm, smul_mul_assoc]
-  rw [hsq, hlin, hfe]
-  module
-
-lemma casimirU_mem_center :
-    casimirU ∈ Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ Sl2) := by
-  rw [Subalgebra.mem_center_iff]
-  let cent : Subalgebra ℂ (UniversalEnvelopingAlgebra ℂ Sl2) :=
-    { carrier := { a | a * casimirU = casimirU * a }
-      mul_mem' := fun {a b} ha hb => by
-        change a * casimirU = casimirU * a at ha
-        change b * casimirU = casimirU * b at hb
-        change (a * b) * casimirU = casimirU * (a * b)
-        calc
-          (a * b) * casimirU = a * (b * casimirU) := mul_assoc _ _ _
-          _ = a * (casimirU * b) := by rw [hb]
-          _ = (a * casimirU) * b := (mul_assoc _ _ _).symm
-          _ = (casimirU * a) * b := by rw [ha]
-          _ = casimirU * (a * b) := mul_assoc _ _ _
-      one_mem' := by change 1 * casimirU = casimirU * 1; simp
-      add_mem' := fun {a b} ha hb => by
-        change (a + b) * casimirU = casimirU * (a + b)
-        rw [add_mul, mul_add, ha, hb]
-      zero_mem' := by change 0 * casimirU = casimirU * 0; simp
-      algebraMap_mem' := fun r => by
-        change algebraMap ℂ _ r * casimirU = casimirU * algebraMap ℂ _ r
-        rw [Algebra.commutes] }
-  have htop : cent = ⊤ := uea_subalgebra_eq_top cent casimirU_comm_h casimirU_comm_e casimirU_comm_f
-  intro g
-  have hg : g ∈ cent := htop ▸ trivial
-  exact hg
-
-noncomputable def casimirZ : Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ Sl2) :=
-  ⟨casimirU, casimirU_mem_center⟩
-
-lemma chiVerma_casimirZ (μ : ℂ) : chiVerma μ casimirZ = μ ^ 2 + 2 * μ := by
-  dsimp [chiVerma, casimirZ, casimirU]
-  simp only [map_add, map_pow, map_smul, map_mul, LinearMap.add_apply, LinearMap.smul_apply,
-    Module.End.pow_apply, Module.End.mul_apply, uh0, ue0, uf0,
-    Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq, ueaAction_iota]
-  have he0 : ⁅e0, vermaV0 μ⁆ = 0 := verma_e0_single_zero μ
-  have hh0 : ⁅h0, vermaV0 μ⁆ = μ • vermaV0 μ := by
-    simpa [vermaV0] using verma_h0_single μ 0
-  rw [he0, lie_zero, smul_zero, add_zero, hh0, lie_smul, hh0, smul_smul]
-  simp only [vermaCoeff_add, vermaCoeff_smul, vermaV0, vermaCoeff_single, ite_true]
-  ring
-
-lemma uea_equivariant {V₁ V₂ : Type*} [AddCommGroup V₁] [Module ℂ V₁]
-    [LieRingModule Sl2 V₁] [LieModule ℂ Sl2 V₁]
-    [AddCommGroup V₂] [Module ℂ V₂] [LieRingModule Sl2 V₂] [LieModule ℂ Sl2 V₂]
-    (T : V₁ →ₗ[ℂ] V₂)
-    (hh : ∀ v, T ⁅h0, v⁆ = ⁅h0, T v⁆)
-    (he : ∀ v, T ⁅e0, v⁆ = ⁅e0, T v⁆)
-    (hf : ∀ v, T ⁅f0, v⁆ = ⁅f0, T v⁆)
-    (a : UniversalEnvelopingAlgebra ℂ Sl2) (v : V₁) :
-    T (OMA.S_mo_419145.ueaAction Sl2 V₁ a v) = OMA.S_mo_419145.ueaAction Sl2 V₂ a (T v) := by
-  let S : Subalgebra ℂ (UniversalEnvelopingAlgebra ℂ Sl2) :=
-    { carrier := { b | ∀ w, T (OMA.S_mo_419145.ueaAction Sl2 V₁ b w) =
-        OMA.S_mo_419145.ueaAction Sl2 V₂ b (T w) }
-      mul_mem' := fun {b₁ b₂} hb₁ hb₂ w => by
-        change ∀ u, T _ = _ at hb₁ hb₂
-        change T (OMA.S_mo_419145.ueaAction Sl2 V₁ (b₁ * b₂) w) =
-          OMA.S_mo_419145.ueaAction Sl2 V₂ (b₁ * b₂) (T w)
-        simp only [map_mul, Module.End.mul_apply]
-        rw [hb₁, hb₂ w]
-      one_mem' := fun w => by simp
-      add_mem' := fun {b₁ b₂} hb₁ hb₂ w => by
-        change ∀ u, T _ = _ at hb₁ hb₂
-        change T (OMA.S_mo_419145.ueaAction Sl2 V₁ (b₁ + b₂) w) =
-          OMA.S_mo_419145.ueaAction Sl2 V₂ (b₁ + b₂) (T w)
-        simp only [map_add, LinearMap.add_apply]
-        rw [hb₁ w, hb₂ w]
-      zero_mem' := fun w => by simp
-      algebraMap_mem' := fun r w => by
-        simp only [Algebra.algebraMap_eq_smul_one, map_smul, map_one,
-          LinearMap.smul_apply, Module.End.one_apply] }
-  have htop : S = ⊤ := uea_subalgebra_eq_top S
-    (fun w => by
-      rw [ueaAction_iota, ueaAction_iota, hh])
-    (fun w => by
-      rw [ueaAction_iota, ueaAction_iota, he])
-    (fun w => by
-      rw [ueaAction_iota, ueaAction_iota, hf])
-  have ha : a ∈ S := htop ▸ trivial
-  exact ha v
-
-abbrev Vec2 : Type := Fin 2 → ℂ
-instance : Bracket Sl2 Vec2 := ⟨fun x v => Matrix.mulVec x.1 v⟩
-instance : LieRingModule Sl2 Vec2 where
-  add_lie x y v := by change Matrix.mulVec (x.1 + y.1) v = _; exact Matrix.add_mulVec x.1 y.1 v
-  lie_add x v w := by change Matrix.mulVec x.1 (v + w) = _; exact Matrix.mulVec_add x.1 v w
-  leibniz_lie x y v := by
-    change Matrix.mulVec x.1 (Matrix.mulVec y.1 v) =
-      Matrix.mulVec (x.1 * y.1 - y.1 * x.1) v + Matrix.mulVec y.1 (Matrix.mulVec x.1 v)
-    rw [Matrix.sub_mulVec, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
-    abel
-instance : LieModule ℂ Sl2 Vec2 where
-  smul_lie c x v := by change Matrix.mulVec (c • x.1) v = _; exact Matrix.smul_mulVec c x.1 v
-  lie_smul c x v := by change Matrix.mulVec x.1 (c • v) = _; exact Matrix.mulVec_smul x.1 c v
-
-noncomputable def shiftMap : Verma (-3) →ₗ[ℂ] Verma 1 :=
-  let f : Module.End ℂ (ℕ →₀ ℂ) :=
-    Finsupp.lsum ℂ fun n : ℕ => LinearMap.toSpanSingleton ℂ (ℕ →₀ ℂ) (Finsupp.single (n + 2) (1 : ℂ))
-  (vermaEquiv 1).symm.toLinearMap ∘ₗ f ∘ₗ (vermaEquiv (-3)).toLinearMap
-
-lemma shiftMap_single (n : ℕ) : shiftMap (vermaSingle (-3) n 1) = vermaSingle 1 (n + 2) 1 := by
-  dsimp [shiftMap, vermaSingle]
-  change (vermaEquiv 1).symm ((Finsupp.lsum ℂ _) (Finsupp.single n (1 : ℂ))) = _
-  simp only [Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul]
-
-lemma shiftMap_h0 (v : Verma (-3)) : shiftMap ⁅h0, v⁆ = ⁅h0, shiftMap v⁆ := by
-  suffices h : shiftMap ∘ₗ vermaEnd (-3) h0 = vermaEnd 1 h0 ∘ₗ shiftMap from
-    LinearMap.congr_fun h v
-  apply verma_lmap_ext
-  intro n
-  simp only [LinearMap.comp_apply]
-  change shiftMap ⁅h0, vermaSingle (-3) n 1⁆ = ⁅h0, shiftMap (vermaSingle (-3) n 1)⁆
-  rw [verma_h0_single, map_smul, shiftMap_single, verma_h0_single]
-  push_cast
-  congr 1
-  ring
-
-lemma shiftMap_f0 (v : Verma (-3)) : shiftMap ⁅f0, v⁆ = ⁅f0, shiftMap v⁆ := by
-  suffices h : shiftMap ∘ₗ vermaEnd (-3) f0 = vermaEnd 1 f0 ∘ₗ shiftMap from
-    LinearMap.congr_fun h v
-  apply verma_lmap_ext
-  intro n
-  change shiftMap ⁅f0, vermaSingle (-3) n 1⁆ = ⁅f0, shiftMap (vermaSingle (-3) n 1)⁆
-  rw [verma_f0_single, shiftMap_single, shiftMap_single, verma_f0_single]
-
-lemma shiftMap_e0 (v : Verma (-3)) : shiftMap ⁅e0, v⁆ = ⁅e0, shiftMap v⁆ := by
-  suffices h : shiftMap ∘ₗ vermaEnd (-3) e0 = vermaEnd 1 e0 ∘ₗ shiftMap from
-    LinearMap.congr_fun h v
-  apply verma_lmap_ext
-  intro n
-  change shiftMap ⁅e0, vermaSingle (-3) n 1⁆ = ⁅e0, shiftMap (vermaSingle (-3) n 1)⁆
-  cases n with
-  | zero =>
-    rw [verma_e0_single_zero, map_zero, shiftMap_single, verma_e0_single_succ]
-    simp
-  | succ k =>
-    rw [verma_e0_single_succ, map_smul, shiftMap_single, shiftMap_single, verma_e0_single_succ]
-    push_cast
-    congr 1
-    ring
-
-lemma chiVerma_neg3_eq_one : chiVerma (-3) = chiVerma 1 := by
-  ext z
-  have heq := uea_equivariant shiftMap shiftMap_h0 shiftMap_e0 shiftMap_f0 z.1 (vermaV0 (-3))
-  have hl : shiftMap (OMA.S_mo_419145.ueaAction Sl2 (Verma (-3)) z.1 (vermaV0 (-3))) =
-      chiVerma (-3) z • vermaSingle 1 2 1 := by
-    rw [verma_center_act (-3) z (vermaV0 (-3)), map_smul]
-    congr 1
-    exact shiftMap_single 0
-  have hr : OMA.S_mo_419145.ueaAction Sl2 (Verma 1) z.1 (shiftMap (vermaV0 (-3))) =
-      chiVerma 1 z • vermaSingle 1 2 1 := by
-    rw [verma_center_act 1 z (shiftMap (vermaV0 (-3)))]
-    congr 1
-    exact shiftMap_single 0
-  rw [hl, hr] at heq
-  have h2 := congrArg (fun u : Verma 1 => vermaCoeff u 2) heq
-  simpa [vermaCoeff_smul, vermaCoeff_single] using h2
-
-noncomputable def vecE0 : Vec2 := ![1, 0]
-noncomputable def vecE1 : Vec2 := ![0, 1]
-
-lemma vec2_decomp (w : Vec2) : w = w 0 • vecE0 + w 1 • vecE1 := by
-  funext i
-  change w i = w 0 * vecE0 i + w 1 * vecE1 i
-  fin_cases i <;> simp [vecE0, vecE1]
-
-lemma vec2_h0_e0 : ⁅h0, vecE0⁆ = vecE0 := by
-  funext i
-  change Matrix.mulVec h0.1 vecE0 i = vecE0 i
-  fin_cases i <;> norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_two, h0, vecE0]
-lemma vec2_h0_e1 : ⁅h0, vecE1⁆ = -vecE1 := by
-  funext i
-  change Matrix.mulVec h0.1 vecE1 i = (-vecE1) i
-  fin_cases i <;> norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_two, h0, vecE1]
-lemma vec2_e0_e0 : ⁅e0, vecE0⁆ = 0 := by
-  funext i
-  change Matrix.mulVec e0.1 vecE0 i = (0 : Vec2) i
-  fin_cases i <;> norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_two, e0, vecE0]
-lemma vec2_e0_e1 : ⁅e0, vecE1⁆ = vecE0 := by
-  funext i
-  change Matrix.mulVec e0.1 vecE1 i = vecE0 i
-  fin_cases i <;> norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_two, e0, vecE0, vecE1]
-lemma vec2_f0_e0 : ⁅f0, vecE0⁆ = vecE1 := by
-  funext i
-  change Matrix.mulVec f0.1 vecE0 i = vecE1 i
-  fin_cases i <;> norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_two, f0, vecE0, vecE1]
-lemma vec2_f0_e1 : ⁅f0, vecE1⁆ = 0 := by
-  funext i
-  change Matrix.mulVec f0.1 vecE1 i = (0 : Vec2) i
-  fin_cases i <;> norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_two, f0, vecE1]
-
-noncomputable def projMap : Verma 1 →ₗ[ℂ] Vec2 :=
-  let f : (ℕ →₀ ℂ) →ₗ[ℂ] Vec2 :=
-    Finsupp.lsum ℂ fun n : ℕ =>
-      LinearMap.toSpanSingleton ℂ Vec2 (if n = 0 then vecE0 else if n = 1 then vecE1 else 0)
-  f ∘ₗ (vermaEquiv 1).toLinearMap
-
-lemma projMap_single_zero : projMap (vermaSingle 1 0 1) = vecE0 := by
-  dsimp [projMap, vermaSingle]; simp
-lemma projMap_single_one : projMap (vermaSingle 1 1 1) = vecE1 := by
-  dsimp [projMap, vermaSingle]; simp
-lemma projMap_single_ge_two (n : ℕ) : projMap (vermaSingle 1 (n + 2) 1) = 0 := by
-  dsimp [projMap, vermaSingle]; simp
-
-lemma projMap_h0 (v : Verma 1) : projMap ⁅h0, v⁆ = ⁅h0, projMap v⁆ := by
-  suffices h : projMap ∘ₗ vermaEnd 1 h0 = (LieModule.toEnd ℂ Sl2 Vec2 h0) ∘ₗ projMap from
-    LinearMap.congr_fun h v
-  apply verma_lmap_ext
-  intro n
-  change projMap ⁅h0, vermaSingle 1 n 1⁆ = ⁅h0, projMap (vermaSingle 1 n 1)⁆
-  rcases n with _ | _ | k
-  · rw [verma_h0_single, map_smul, projMap_single_zero, vec2_h0_e0]; norm_num
-  · rw [verma_h0_single, map_smul, projMap_single_one, vec2_h0_e1]; norm_num
-  · rw [verma_h0_single, map_smul, projMap_single_ge_two, lie_zero, smul_zero]
-
-lemma projMap_f0 (v : Verma 1) : projMap ⁅f0, v⁆ = ⁅f0, projMap v⁆ := by
-  suffices h : projMap ∘ₗ vermaEnd 1 f0 = (LieModule.toEnd ℂ Sl2 Vec2 f0) ∘ₗ projMap from
-    LinearMap.congr_fun h v
-  apply verma_lmap_ext
-  intro n
-  change projMap ⁅f0, vermaSingle 1 n 1⁆ = ⁅f0, projMap (vermaSingle 1 n 1)⁆
-  rcases n with _ | _ | k
-  · rw [verma_f0_single, projMap_single_zero, projMap_single_one, vec2_f0_e0]
-  · rw [verma_f0_single, projMap_single_one, projMap_single_ge_two 0, vec2_f0_e1]
-  · rw [verma_f0_single, projMap_single_ge_two k, projMap_single_ge_two (k + 1), lie_zero]
-
-lemma projMap_e0 (v : Verma 1) : projMap ⁅e0, v⁆ = ⁅e0, projMap v⁆ := by
-  suffices h : projMap ∘ₗ vermaEnd 1 e0 = (LieModule.toEnd ℂ Sl2 Vec2 e0) ∘ₗ projMap from
-    LinearMap.congr_fun h v
-  apply verma_lmap_ext
-  intro n
-  change projMap ⁅e0, vermaSingle 1 n 1⁆ = ⁅e0, projMap (vermaSingle 1 n 1)⁆
-  rcases n with _ | _ | _ | k
-  · rw [verma_e0_single_zero, map_zero, projMap_single_zero, vec2_e0_e0]
-  · rw [verma_e0_single_succ, map_smul, projMap_single_one, projMap_single_zero, vec2_e0_e1]
-    norm_num
-  · rw [verma_e0_single_succ, map_smul, projMap_single_ge_two 0, lie_zero]
-    norm_num
-  · rw [verma_e0_single_succ, map_smul, projMap_single_ge_two k, projMap_single_ge_two (k + 1),
-      lie_zero, smul_zero]
-
-lemma vec2_center_act (z : Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ Sl2)) (w : Vec2) :
-    OMA.S_mo_419145.ueaAction Sl2 Vec2 z.1 w = chiVerma (-3) z • w := by
-  have heq (n : ℕ) : OMA.S_mo_419145.ueaAction Sl2 Vec2 z.1 (projMap (vermaSingle 1 n 1)) =
-      chiVerma (-3) z • projMap (vermaSingle 1 n 1) := by
-    rw [← uea_equivariant projMap projMap_h0 projMap_e0 projMap_f0 z.1 (vermaSingle 1 n 1)]
-    rw [verma_center_act 1 z (vermaSingle 1 n 1), map_smul, chiVerma_neg3_eq_one]
-    rfl
-  have h0_e := heq 0
-  have h1_e := heq 1
-  rw [projMap_single_zero] at h0_e
-  rw [projMap_single_one] at h1_e
-  have hw : w = w 0 • vecE0 + w 1 • vecE1 := vec2_decomp w
-  rw [hw, map_add, map_smul, map_smul, h0_e, h1_e]
-  module
-
-lemma ringCon_ker_of_eq_zero {R S : Type*} [Ring R] [Ring S] (f : R →+* S)
-    {s : Set R} (hs : ∀ g ∈ s, f g = 0) :
-    (TwoSidedIdeal.span s).ringCon ≤ RingCon.ker f := by
-  let K : TwoSidedIdeal R := ⟨RingCon.ker f⟩
-  have hle : TwoSidedIdeal.span s ≤ K := by
-    rw [TwoSidedIdeal.span_le]
-    intro g hg
-    change f g = f 0
-    rw [hs g hg, map_zero]
-  intro x y hxy
-  have hsub0 : (TwoSidedIdeal.span s).ringCon (x - y) 0 := by
-    simpa using (TwoSidedIdeal.span s).ringCon.sub hxy ((TwoSidedIdeal.span s).ringCon.refl y)
-  have hmem : x - y ∈ K := hle ((TwoSidedIdeal.mem_iff _ _).mpr hsub0)
-  have hker : RingCon.ker f (x - y) 0 := hmem
-  change f (x - y) = f 0 at hker
-  rw [map_sub, map_zero, sub_eq_zero] at hker
-  exact hker
-
-noncomputable def q1Act :
-    OMA.S_mo_419145.centralQuotient Sl2 (chiVerma (-1)) →+* Module.End ℂ (Verma (-1)) :=
-  RingCon.lift _ (OMA.S_mo_419145.ueaAction Sl2 (Verma (-1))).toRingHom
-    (ringCon_ker_of_eq_zero _ fun g ⟨z, hz⟩ => by
-      subst hz
-      rw [map_sub, sub_eq_zero]
-      ext w
-      change OMA.S_mo_419145.ueaAction Sl2 (Verma (-1)) z.1 w =
-        OMA.S_mo_419145.ueaAction Sl2 (Verma (-1))
-          (algebraMap ℂ (UniversalEnvelopingAlgebra ℂ Sl2) (chiVerma (-1) z)) w
-      rw [verma_center_act (-1) z w]
-      simp only [Algebra.algebraMap_eq_smul_one, map_smul, map_one, LinearMap.smul_apply,
-        Module.End.one_apply]
-      rfl)
-
-noncomputable def q2VermaAct :
-    OMA.S_mo_419145.centralQuotient Sl2 (chiVerma (-3)) →+* Module.End ℂ (Verma (-3)) :=
-  RingCon.lift _ (OMA.S_mo_419145.ueaAction Sl2 (Verma (-3))).toRingHom
-    (ringCon_ker_of_eq_zero _ fun g ⟨z, hz⟩ => by
-      subst hz
-      rw [map_sub, sub_eq_zero]
-      ext w
-      change OMA.S_mo_419145.ueaAction Sl2 (Verma (-3)) z.1 w =
-        OMA.S_mo_419145.ueaAction Sl2 (Verma (-3))
-          (algebraMap ℂ (UniversalEnvelopingAlgebra ℂ Sl2) (chiVerma (-3) z)) w
-      rw [verma_center_act (-3) z w]
-      simp only [Algebra.algebraMap_eq_smul_one, map_smul, map_one, LinearMap.smul_apply,
-        Module.End.one_apply]
-      rfl)
-
-noncomputable def q2Vec2Act :
-    OMA.S_mo_419145.centralQuotient Sl2 (chiVerma (-3)) →+* Module.End ℂ Vec2 :=
-  RingCon.lift _ (OMA.S_mo_419145.ueaAction Sl2 Vec2).toRingHom
-    (ringCon_ker_of_eq_zero _ fun g ⟨z, hz⟩ => by
-      subst hz
-      rw [map_sub, sub_eq_zero]
-      refine LinearMap.ext fun w => ?_
-      change OMA.S_mo_419145.ueaAction Sl2 Vec2 z.1 w =
-        OMA.S_mo_419145.ueaAction Sl2 Vec2
-          (algebraMap ℂ (UniversalEnvelopingAlgebra ℂ Sl2) (chiVerma (-3) z)) w
-      rw [vec2_center_act z w]
-      simp only [Algebra.algebraMap_eq_smul_one, map_smul, map_one, LinearMap.smul_apply,
-        Module.End.one_apply])
-
-lemma q2_non_simple :
-    ∃ J : TwoSidedIdeal (OMA.S_mo_419145.centralQuotient Sl2 (chiVerma (-3))),
-      J ≠ ⊥ ∧ J ≠ ⊤ := by
-  let π₂ : UniversalEnvelopingAlgebra ℂ Sl2 →+* OMA.S_mo_419145.centralQuotient Sl2 (chiVerma (-3)) :=
-    RingCon.mk' _
-  let J : TwoSidedIdeal (OMA.S_mo_419145.centralQuotient Sl2 (chiVerma (-3))) :=
-    ⟨RingCon.ker q2Vec2Act⟩
-  refine ⟨J, ?_, ?_⟩
-  · intro hbot
-    let elem := π₂ (uh0 ^ 2 - 1)
-    have helem_mem : elem ∈ J := by
-      change q2Vec2Act (π₂ (uh0 ^ 2 - 1)) = q2Vec2Act 0
-      rw [map_zero]
-      have hact : q2Vec2Act (π₂ (uh0 ^ 2 - 1)) =
-          (OMA.S_mo_419145.ueaAction Sl2 Vec2) (uh0 ^ 2 - 1) := rfl
-      rw [hact]
-      refine LinearMap.ext fun w => ?_
-      have hw : w = w 0 • vecE0 + w 1 • vecE1 := vec2_decomp w
-      simp only [map_sub, map_pow, map_one, LinearMap.sub_apply, Module.End.pow_apply,
-        Module.End.one_apply, LinearMap.zero_apply, uh0, Function.iterate_succ,
-        Function.iterate_zero, Function.comp_apply, id_eq, ueaAction_iota]
-      rw [hw]
-      simp only [lie_add, lie_smul, vec2_h0_e0, vec2_h0_e1, lie_neg, neg_neg]
-      module
-    have helem_bot : elem ∈ (⊥ : TwoSidedIdeal _) := hbot ▸ helem_mem
-    have helem0 : elem = 0 := (TwoSidedIdeal.mem_bot (x := elem)).mp helem_bot
-    have hactV : q2VermaAct elem (vermaV0 (-3)) = 0 := by rw [helem0, map_zero, LinearMap.zero_apply]
-    have hactV2 : q2VermaAct elem (vermaV0 (-3)) = (8 : ℂ) • vermaV0 (-3) := by
-      change OMA.S_mo_419145.ueaAction Sl2 (Verma (-3)) (uh0 ^ 2 - 1) (vermaV0 (-3)) = _
-      simp only [map_sub, map_pow, map_one, LinearMap.sub_apply, Module.End.pow_apply,
-        Module.End.one_apply, uh0, Function.iterate_succ, Function.iterate_zero,
-        Function.comp_apply, id_eq, ueaAction_iota]
-      have hh0 : ⁅h0, vermaV0 (-3)⁆ = (-3 : ℂ) • vermaV0 (-3) := by
-        simpa [vermaV0] using verma_h0_single (-3) 0
-      rw [hh0, lie_smul, hh0, smul_smul]
-      module
-    rw [hactV2] at hactV
-    have h8 := congrArg (fun u : Verma (-3) => vermaCoeff u 0) hactV
-    simp [vermaCoeff_smul, vermaV0, vermaCoeff_single, vermaCoeff_zero] at h8
-  · intro htop
-    have h1 : (1 : OMA.S_mo_419145.centralQuotient Sl2 (chiVerma (-3))) ∈ J := htop ▸ trivial
-    change q2Vec2Act 1 = q2Vec2Act 0 at h1
-    have hv := LinearMap.congr_fun h1 vecE0
-    simp only [map_one, map_zero, Module.End.one_apply, LinearMap.zero_apply] at hv
-    have hv0 := congrFun hv 0
-    change vecE0 0 = 0 at hv0
-    norm_num [vecE0] at hv0
-
-section Q1Simple
-
-noncomputable abbrev Q1 := OMA.S_mo_419145.centralQuotient Sl2 (chiVerma (-1))
-
-noncomputable def pi1 : UniversalEnvelopingAlgebra ℂ Sl2 →+* Q1 :=
-  RingCon.mk' _
-
-lemma pi1_surjective : Function.Surjective pi1 := Quot.exists_rep
-
-noncomputable def ofC1 : ℂ →+* Q1 :=
-  pi1.comp (algebraMap ℂ (UniversalEnvelopingAlgebra ℂ Sl2))
-
-lemma ofC1_commutes (r : ℂ) (q : Q1) : ofC1 r * q = q * ofC1 r := by
-  obtain ⟨a, rfl⟩ := pi1_surjective q
-  change pi1 (algebraMap ℂ _ r) * pi1 a = pi1 a * pi1 (algebraMap ℂ _ r)
-  rw [← map_mul, ← map_mul, Algebra.commutes]
-
-noncomputable local instance : Algebra ℂ Q1 := RingHom.toAlgebra' ofC1 ofC1_commutes
-
-noncomputable def pi1Alg : UniversalEnvelopingAlgebra ℂ Sl2 →ₐ[ℂ] Q1 :=
-  { pi1 with commutes' := fun _ => rfl }
-
-noncomputable def H1 : Q1 := pi1 uh0
-noncomputable def E1 : Q1 := pi1 ue0
-noncomputable def F1 : Q1 := pi1 uf0
-
-lemma q1_nontrivial : Nontrivial Q1 := by
-  refine ⟨⟨1, 0, fun h10 => ?_⟩⟩
-  have hv := LinearMap.congr_fun (congrArg q1Act h10) (vermaV0 (-1))
-  simp only [map_one, map_zero, Module.End.one_apply, LinearMap.zero_apply] at hv
-  have hv0 := congrArg (fun u : Verma (-1) => vermaCoeff u 0) hv
-  simp [vermaV0, vermaCoeff_single, vermaCoeff_zero] at hv0
-
-lemma E1_F1_comm : E1 * F1 = F1 * E1 + H1 := by
-  dsimp [E1, F1, H1]
-  rw [← map_mul, ue_uf_comm, map_add, map_mul]
-
-lemma H1_E1_comm : H1 * E1 = E1 * H1 + (2 : ℂ) • E1 := by
-  change pi1Alg uh0 * pi1Alg ue0 = pi1Alg ue0 * pi1Alg uh0 + (2 : ℂ) • pi1Alg ue0
-  rw [← map_mul, uh_ue_comm, map_add, map_smul, map_mul]
-
-lemma E1_H1_comm : E1 * H1 = H1 * E1 - (2 : ℂ) • E1 := by
-  change pi1Alg ue0 * pi1Alg uh0 = pi1Alg uh0 * pi1Alg ue0 - (2 : ℂ) • pi1Alg ue0
-  rw [← map_mul, ue_uh_comm, map_sub, map_smul, map_mul]
-
-lemma F1_H1_comm : F1 * H1 = H1 * F1 + (2 : ℂ) • F1 := by
-  change pi1Alg uf0 * pi1Alg uh0 = pi1Alg uh0 * pi1Alg uf0 + (2 : ℂ) • pi1Alg uf0
-  rw [← map_mul, uf_uh_comm, map_add, map_smul, map_mul]
-
-lemma q1_casimir_eq_zero : H1 ^ 2 + (2 : ℂ) • H1 + (4 : ℂ) • (F1 * E1) + 1 = 0 := by
-  have hchi : chiVerma (-1) casimirZ = -1 := by
-    rw [chiVerma_casimirZ]
-    norm_num
-  have hgen : casimirU + 1 = casimirZ.1 -
-      algebraMap ℂ (UniversalEnvelopingAlgebra ℂ Sl2) (chiVerma (-1) casimirZ) := by
-    rw [hchi, map_neg, map_one, sub_neg_eq_add]
-    rfl
-  have hmem : casimirU + 1 ∈ TwoSidedIdeal.span
-      { x | ∃ z, x = z.1 - algebraMap ℂ (UniversalEnvelopingAlgebra ℂ Sl2) (chiVerma (-1) z) } :=
-    TwoSidedIdeal.subset_span ⟨casimirZ, hgen⟩
-  have hrel := (TwoSidedIdeal.mem_iff _ _).mp hmem
-  have hp0 : pi1 (casimirU + 1) = 0 := by
-    have hq : pi1 (casimirU + 1) = pi1 0 := Quot.sound hrel
-    simpa using hq
-  have hp0Alg : pi1Alg (uh0 ^ 2 + (2 : ℂ) • uh0 + (4 : ℂ) • (uf0 * ue0) + 1) = 0 := hp0
-  change H1 ^ 2 + (2 : ℂ) • H1 + (4 : ℂ) • (F1 * E1) + 1 = 0
-  rw [show H1 = pi1Alg uh0 from rfl, show E1 = pi1Alg ue0 from rfl, show F1 = pi1Alg uf0 from rfl]
-  rw [map_add, map_add, map_add, map_pow, map_smul, map_smul, map_mul, map_one] at hp0Alg
-  exact hp0Alg
-
-lemma F1_E1_eq :
-    F1 * E1 = Polynomial.aeval H1 (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X + 1) ^ 2) := by
-  have hcas := q1_casimir_eq_zero
-  have h4 : (4 : ℂ) • (F1 * E1) = -(H1 ^ 2 + (2 : ℂ) • H1 + 1) := by
-    calc
-      (4 : ℂ) • (F1 * E1) = (H1 ^ 2 + (2 : ℂ) • H1 + (4 : ℂ) • (F1 * E1) + 1) -
-          (H1 ^ 2 + (2 : ℂ) • H1 + 1) := by module
-      _ = -(H1 ^ 2 + (2 : ℂ) • H1 + 1) := by rw [hcas, zero_sub]
-  have hfe : F1 * E1 = (-1 / 4 : ℂ) • (H1 ^ 2 + (2 : ℂ) • H1 + 1) := by
-    calc
-      F1 * E1 = (-1 / 4 : ℂ) • (-((4 : ℂ) • (F1 * E1))) := by
-        rw [smul_neg, smul_smul, show (-1 / 4 : ℂ) * 4 = -1 by norm_num, neg_smul, one_smul, neg_neg]
-      _ = (-1 / 4 : ℂ) • (H1 ^ 2 + (2 : ℂ) • H1 + 1) := by rw [h4, neg_neg]
-  have hsq : (H1 + 1) ^ 2 = H1 ^ 2 + (2 : ℂ) • H1 + 1 := by
-    rw [sq, add_mul, mul_add, mul_add, one_mul, mul_one, mul_one, sq]
-    have h2 : (2 : ℂ) • H1 = H1 + H1 := by
-      rw [show (2 : ℂ) = 1 + 1 by norm_num, add_smul, one_smul]
-    rw [h2]
-    abel
-  rw [hfe]
-  simp only [map_mul, map_pow, map_add, map_one, Polynomial.aeval_C, Polynomial.aeval_X,
-    ← Algebra.smul_def]
-  rw [hsq]
-
-lemma E1_F1_eq :
-    E1 * F1 = Polynomial.aeval H1 (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X - 1) ^ 2) := by
-  rw [E1_F1_comm, F1_E1_eq]
-  have hsq_add : (H1 + 1) ^ 2 = H1 ^ 2 + (2 : ℂ) • H1 + 1 := by
-    rw [sq, add_mul, mul_add, mul_add, one_mul, mul_one, mul_one, sq]
-    have h2 : (2 : ℂ) • H1 = H1 + H1 := by
-      rw [show (2 : ℂ) = 1 + 1 by norm_num, add_smul, one_smul]
-    rw [h2]
-    abel
-  have hsq_sub : (H1 - 1) ^ 2 = H1 ^ 2 - (2 : ℂ) • H1 + 1 := by
-    rw [sq, sub_mul, mul_sub, mul_sub, one_mul, mul_one, mul_one, sq]
-    have h2 : (2 : ℂ) • H1 = H1 + H1 := by
-      rw [show (2 : ℂ) = 1 + 1 by norm_num, add_smul, one_smul]
-    rw [h2]
-    abel
-  simp only [map_mul, map_pow, map_add, map_sub, map_one, Polynomial.aeval_C, Polynomial.aeval_X,
-    ← Algebra.smul_def]
-  rw [hsq_add, hsq_sub]
-  module
-
-lemma poly_alg_eq_top (S : Subalgebra ℂ (Polynomial ℂ)) (hX : Polynomial.X ∈ S) : S = ⊤ := by
-  let f : Polynomial ℂ →ₐ[ℂ] S := Polynomial.aeval ⟨Polynomial.X, hX⟩
-  have hcomp : S.val.comp f = AlgHom.id ℂ (Polynomial ℂ) := by
-    apply Polynomial.algHom_ext
-    simp [f]
-  rw [eq_top_iff]
-  intro p _
-  have hp := AlgHom.congr_fun hcomp p
-  simp only [AlgHom.comp_apply, AlgHom.id_apply, Subalgebra.coe_val] at hp
-  rw [← hp]
-  exact (f p).2
-
-lemma E1_mul_aeval (p : Polynomial ℂ) :
-    E1 * Polynomial.aeval H1 p = Polynomial.aeval H1 (p.comp (Polynomial.X - Polynomial.C 2)) * E1 := by
-  let S : Subalgebra ℂ (Polynomial ℂ) :=
-    { carrier := { q | E1 * Polynomial.aeval H1 q = Polynomial.aeval H1 (q.comp (Polynomial.X - Polynomial.C 2)) * E1 }
-      mul_mem' := fun {a b} ha hb => by
-        change E1 * Polynomial.aeval H1 a = _ at ha
-        change E1 * Polynomial.aeval H1 b = _ at hb
-        change E1 * Polynomial.aeval H1 (a * b) =
-          Polynomial.aeval H1 ((a * b).comp (Polynomial.X - Polynomial.C 2)) * E1
-        rw [map_mul, Polynomial.mul_comp, map_mul, ← mul_assoc, ha, mul_assoc, hb, mul_assoc]
-      one_mem' := by simp
-      add_mem' := fun {a b} ha hb => by
-        change E1 * Polynomial.aeval H1 a = _ at ha
-        change E1 * Polynomial.aeval H1 b = _ at hb
-        change E1 * Polynomial.aeval H1 (a + b) =
-          Polynomial.aeval H1 ((a + b).comp (Polynomial.X - Polynomial.C 2)) * E1
-        rw [map_add, Polynomial.add_comp, map_add, mul_add, add_mul, ha, hb]
-      zero_mem' := by simp
-      algebraMap_mem' := fun r => by
-        change E1 * Polynomial.aeval H1 (Polynomial.C r) =
-          Polynomial.aeval H1 ((Polynomial.C r).comp (Polynomial.X - Polynomial.C 2)) * E1
-        simp [Algebra.commutes] }
-  have hX : Polynomial.X ∈ S := by
-    change E1 * Polynomial.aeval H1 Polynomial.X =
-      Polynomial.aeval H1 (Polynomial.X.comp (Polynomial.X - Polynomial.C 2)) * E1
-    simp only [Polynomial.aeval_X, Polynomial.X_comp, map_sub, Polynomial.aeval_C, sub_mul]
-    rw [E1_H1_comm, Algebra.smul_def]
-  exact (poly_alg_eq_top S hX ▸ trivial : p ∈ S)
-
-lemma F1_mul_aeval (p : Polynomial ℂ) :
-    F1 * Polynomial.aeval H1 p = Polynomial.aeval H1 (p.comp (Polynomial.X + Polynomial.C 2)) * F1 := by
-  let S : Subalgebra ℂ (Polynomial ℂ) :=
-    { carrier := { q | F1 * Polynomial.aeval H1 q = Polynomial.aeval H1 (q.comp (Polynomial.X + Polynomial.C 2)) * F1 }
-      mul_mem' := fun {a b} ha hb => by
-        change F1 * Polynomial.aeval H1 a = _ at ha
-        change F1 * Polynomial.aeval H1 b = _ at hb
-        change F1 * Polynomial.aeval H1 (a * b) =
-          Polynomial.aeval H1 ((a * b).comp (Polynomial.X + Polynomial.C 2)) * F1
-        rw [map_mul, Polynomial.mul_comp, map_mul, ← mul_assoc, ha, mul_assoc, hb, mul_assoc]
-      one_mem' := by simp
-      add_mem' := fun {a b} ha hb => by
-        change F1 * Polynomial.aeval H1 a = _ at ha
-        change F1 * Polynomial.aeval H1 b = _ at hb
-        change F1 * Polynomial.aeval H1 (a + b) =
-          Polynomial.aeval H1 ((a + b).comp (Polynomial.X + Polynomial.C 2)) * F1
-        rw [map_add, Polynomial.add_comp, map_add, mul_add, add_mul, ha, hb]
-      zero_mem' := by simp
-      algebraMap_mem' := fun r => by
-        change F1 * Polynomial.aeval H1 (Polynomial.C r) =
-          Polynomial.aeval H1 ((Polynomial.C r).comp (Polynomial.X + Polynomial.C 2)) * F1
-        simp [Algebra.commutes] }
-  have hX : Polynomial.X ∈ S := by
-    change F1 * Polynomial.aeval H1 Polynomial.X =
-      Polynomial.aeval H1 (Polynomial.X.comp (Polynomial.X + Polynomial.C 2)) * F1
-    simp only [Polynomial.aeval_X, Polynomial.X_comp, map_add, Polynomial.aeval_C, add_mul]
-    rw [F1_H1_comm, Algebra.smul_def]
-  exact (poly_alg_eq_top S hX ▸ trivial : p ∈ S)
-
-lemma E1_pow_mul_aeval (m : ℕ) (p : Polynomial ℂ) :
-    E1 ^ m * Polynomial.aeval H1 p =
-      Polynomial.aeval H1 (p.comp (Polynomial.X - Polynomial.C (2 * (m : ℂ)))) * E1 ^ m := by
-  induction m generalizing p with
-  | zero => simp
-  | succ k ih =>
-    have hpoly : (Polynomial.X - Polynomial.C (2 * (k : ℂ))) - Polynomial.C 2 =
-        Polynomial.X - Polynomial.C (2 * ((k + 1 : ℕ) : ℂ)) := by
-      have hc : (2 * (k : ℂ) + 2) = 2 * ((k + 1 : ℕ) : ℂ) := by push_cast; ring
-      rw [sub_sub, ← Polynomial.C_add, hc]
-    rw [pow_succ, mul_assoc, E1_mul_aeval, ← mul_assoc, ih, mul_assoc, Polynomial.comp_assoc]
-    simp only [Polynomial.sub_comp, Polynomial.X_comp, Polynomial.C_comp, hpoly]
-
-lemma F1_pow_mul_aeval (m : ℕ) (p : Polynomial ℂ) :
-    F1 ^ m * Polynomial.aeval H1 p =
-      Polynomial.aeval H1 (p.comp (Polynomial.X + Polynomial.C (2 * (m : ℂ)))) * F1 ^ m := by
-  induction m generalizing p with
-  | zero => simp
-  | succ k ih =>
-    have hpoly : (Polynomial.X + Polynomial.C (2 * (k : ℂ))) + Polynomial.C 2 =
-        Polynomial.X + Polynomial.C (2 * ((k + 1 : ℕ) : ℂ)) := by
-      have hc : (2 * (k : ℂ) + 2) = 2 * ((k + 1 : ℕ) : ℂ) := by push_cast; ring
-      rw [add_assoc, ← Polynomial.C_add, hc]
-    rw [pow_succ, mul_assoc, F1_mul_aeval, ← mul_assoc, ih, mul_assoc, Polynomial.comp_assoc]
-    simp only [Polynomial.add_comp, Polynomial.X_comp, Polynomial.C_comp, hpoly]
-
-noncomputable def nfEval (q0 : Polynomial ℂ) (P R : ℕ →₀ Polynomial ℂ) : Q1 :=
-  Polynomial.aeval H1 q0 +
-    P.sum (fun m p => Polynomial.aeval H1 p * E1 ^ (m + 1)) +
-    R.sum (fun m r => Polynomial.aeval H1 r * F1 ^ (m + 1))
-
-lemma nfEval_add (q0 q0' : Polynomial ℂ) (P P' R R' : ℕ →₀ Polynomial ℂ) :
-    nfEval q0 P R + nfEval q0' P' R' = nfEval (q0 + q0') (P + P') (R + R') := by
-  dsimp [nfEval]
-  rw [map_add]
-  rw [Finsupp.sum_add_index' (fun _ => by simp) (fun _ _ _ => by simp [map_add, add_mul])]
-  rw [Finsupp.sum_add_index' (fun _ => by simp) (fun _ _ _ => by simp [map_add, add_mul])]
-  abel
-
-noncomputable def nfRange : Set Q1 :=
-  { x | ∃ q0 P R, x = nfEval q0 P R }
-
-lemma nfRange_zero : (0 : Q1) ∈ nfRange := ⟨0, 0, 0, by simp [nfEval]⟩
-lemma nfRange_one : (1 : Q1) ∈ nfRange := ⟨1, 0, 0, by simp [nfEval]⟩
-lemma nfRange_add {x y : Q1} (hx : x ∈ nfRange) (hy : y ∈ nfRange) : x + y ∈ nfRange := by
-  rcases hx with ⟨q0, P, R, rfl⟩
-  rcases hy with ⟨q0', P', R', rfl⟩
-  exact ⟨q0 + q0', P + P', R + R', nfEval_add q0 q0' P P' R R'⟩
-
-lemma nfRange_aeval (q0 : Polynomial ℂ) : Polynomial.aeval H1 q0 ∈ nfRange :=
-  ⟨q0, 0, 0, by simp [nfEval]⟩
-lemma nfRange_termE (m : ℕ) (p : Polynomial ℂ) :
-    Polynomial.aeval H1 p * E1 ^ (m + 1) ∈ nfRange :=
-  ⟨0, Finsupp.single m p, 0, by simp [nfEval]⟩
-lemma nfRange_termF (m : ℕ) (r : Polynomial ℂ) :
-    Polynomial.aeval H1 r * F1 ^ (m + 1) ∈ nfRange :=
-  ⟨0, 0, Finsupp.single m r, by simp [nfEval]⟩
-
-lemma aeval_H1_mul (p q : Polynomial ℂ) :
-    Polynomial.aeval H1 p * Polynomial.aeval H1 q = Polynomial.aeval H1 (p * q) :=
-  (map_mul (Polynomial.aeval H1) p q).symm
-
-lemma H1_mul_aeval (p : Polynomial ℂ) :
-    H1 * Polynomial.aeval H1 p = Polynomial.aeval H1 (Polynomial.X * p) := by
-  rw [map_mul, Polynomial.aeval_X]
-
-lemma H1_mul_nfRange {y : Q1} (hy : y ∈ nfRange) : H1 * y ∈ nfRange := by
-  rcases hy with ⟨q0, P, R, rfl⟩
-  dsimp [nfEval]
-  simp only [mul_add]
-  refine nfRange_add (nfRange_add ?_ ?_) ?_
-  · rw [H1_mul_aeval]; exact nfRange_aeval _
-  · rw [Finsupp.mul_sum]
-    induction P using Finsupp.induction with
-    | zero => simpa using nfRange_zero
-    | single_add a b f ha hb ih =>
-      rw [Finsupp.sum_add_index' (fun _ => by simp) (fun _ _ _ => by simp [map_add, mul_add, add_mul])]
-      refine nfRange_add ?_ ih
-      rw [Finsupp.sum_single_index (by simp), ← mul_assoc, H1_mul_aeval]
-      exact nfRange_termE a (Polynomial.X * b)
-  · rw [Finsupp.mul_sum]
-    induction R using Finsupp.induction with
-    | zero => simpa using nfRange_zero
-    | single_add a b f ha hb ih =>
-      rw [Finsupp.sum_add_index' (fun _ => by simp) (fun _ _ _ => by simp [map_add, mul_add, add_mul])]
-      refine nfRange_add ?_ ih
-      rw [Finsupp.sum_single_index (by simp), ← mul_assoc, H1_mul_aeval]
-      exact nfRange_termF a (Polynomial.X * b)
-
-lemma E1_mul_nfRange {y : Q1} (hy : y ∈ nfRange) : E1 * y ∈ nfRange := by
-  rcases hy with ⟨q0, P, R, rfl⟩
-  dsimp [nfEval]
-  simp only [mul_add]
-  refine nfRange_add (nfRange_add ?_ ?_) ?_
-  · rw [E1_mul_aeval, ← pow_one E1]
-    exact nfRange_termE 0 _
-  · rw [Finsupp.mul_sum]
-    induction P using Finsupp.induction with
-    | zero => simpa using nfRange_zero
-    | single_add a b f ha hb ih =>
-      rw [Finsupp.sum_add_index' (fun _ => by simp) (fun _ _ _ => by simp [map_add, mul_add, add_mul])]
-      refine nfRange_add ?_ ih
-      rw [Finsupp.sum_single_index (by simp), ← mul_assoc, E1_mul_aeval, mul_assoc, ← pow_succ']
-      exact nfRange_termE (a + 1) _
-  · rw [Finsupp.mul_sum]
-    induction R using Finsupp.induction with
-    | zero => simpa using nfRange_zero
-    | single_add a b f ha hb ih =>
-      rw [Finsupp.sum_add_index' (fun _ => by simp) (fun _ _ _ => by simp [map_add, mul_add, add_mul])]
-      refine nfRange_add ?_ ih
-      rw [Finsupp.sum_single_index (by simp), ← mul_assoc, E1_mul_aeval, mul_assoc]
-      cases a with
-      | zero =>
-        rw [pow_one, E1_F1_eq, aeval_H1_mul]
-        exact nfRange_aeval _
-      | succ k =>
-        rw [pow_succ', ← mul_assoc E1 F1 (F1 ^ (k + 1)), E1_F1_eq, ← mul_assoc, aeval_H1_mul]
-        exact nfRange_termF k _
-
-lemma F1_mul_nfRange {y : Q1} (hy : y ∈ nfRange) : F1 * y ∈ nfRange := by
-  rcases hy with ⟨q0, P, R, rfl⟩
-  dsimp [nfEval]
-  simp only [mul_add]
-  refine nfRange_add (nfRange_add ?_ ?_) ?_
-  · rw [F1_mul_aeval, ← pow_one F1]
-    exact nfRange_termF 0 _
-  · rw [Finsupp.mul_sum]
-    induction P using Finsupp.induction with
-    | zero => simpa using nfRange_zero
-    | single_add a b f ha hb ih =>
-      rw [Finsupp.sum_add_index' (fun _ => by simp) (fun _ _ _ => by simp [map_add, mul_add, add_mul])]
-      refine nfRange_add ?_ ih
-      rw [Finsupp.sum_single_index (by simp), ← mul_assoc, F1_mul_aeval, mul_assoc]
-      cases a with
-      | zero =>
-        rw [pow_one, F1_E1_eq, aeval_H1_mul]
-        exact nfRange_aeval _
-      | succ k =>
-        rw [pow_succ', ← mul_assoc F1 E1 (E1 ^ (k + 1)), F1_E1_eq, ← mul_assoc, aeval_H1_mul]
-        exact nfRange_termE k _
-  · rw [Finsupp.mul_sum]
-    induction R using Finsupp.induction with
-    | zero => simpa using nfRange_zero
-    | single_add a b f ha hb ih =>
-      rw [Finsupp.sum_add_index' (fun _ => by simp) (fun _ _ _ => by simp [map_add, mul_add, add_mul])]
-      refine nfRange_add ?_ ih
-      rw [Finsupp.sum_single_index (by simp), ← mul_assoc, F1_mul_aeval, mul_assoc, ← pow_succ']
-      exact nfRange_termF (a + 1) _
-
-lemma nfEval_surj (x : Q1) : x ∈ nfRange := by
-  let S : Subalgebra ℂ (UniversalEnvelopingAlgebra ℂ Sl2) :=
-    { carrier := { a | ∀ y ∈ nfRange, pi1 a * y ∈ nfRange }
-      mul_mem' := fun {a b} ha hb y hy => by
-        change ∀ z ∈ nfRange, pi1 a * z ∈ nfRange at ha
-        change ∀ z ∈ nfRange, pi1 b * z ∈ nfRange at hb
-        change pi1 (a * b) * y ∈ nfRange
-        rw [map_mul, mul_assoc]
-        exact ha _ (hb y hy)
-      one_mem' := fun y hy => by simpa using hy
-      add_mem' := fun {a b} ha hb y hy => by
-        change ∀ z ∈ nfRange, pi1 a * z ∈ nfRange at ha
-        change ∀ z ∈ nfRange, pi1 b * z ∈ nfRange at hb
-        change pi1 (a + b) * y ∈ nfRange
-        rw [map_add, add_mul]
-        exact nfRange_add (ha y hy) (hb y hy)
-      zero_mem' := fun _ _ => by simpa using nfRange_zero
-      algebraMap_mem' := fun r y hy => by
-        rcases hy with ⟨q0, P, R, rfl⟩
-        change algebraMap ℂ Q1 r * nfEval q0 P R ∈ nfRange
-        have hm (p : Polynomial ℂ) : algebraMap ℂ Q1 r * Polynomial.aeval H1 p =
-            Polynomial.aeval H1 (Polynomial.C r * p) := by
-          rw [← Polynomial.aeval_C H1 r, aeval_H1_mul]
-        dsimp [nfEval]
-        simp only [mul_add]
-        refine nfRange_add (nfRange_add ?_ ?_) ?_
-        · rw [hm]; exact nfRange_aeval _
-        · rw [Finsupp.mul_sum]
-          induction P using Finsupp.induction with
-          | zero => simpa using nfRange_zero
-          | single_add a b f _ _ ih =>
-            rw [Finsupp.sum_add_index' (fun _ => by simp) (fun _ _ _ => by simp [map_add, mul_add, add_mul])]
-            refine nfRange_add ?_ ih
-            rw [Finsupp.sum_single_index (by simp), ← mul_assoc, hm]
-            exact nfRange_termE a _
-        · rw [Finsupp.mul_sum]
-          induction R using Finsupp.induction with
-          | zero => simpa using nfRange_zero
-          | single_add a b f _ _ ih =>
-            rw [Finsupp.sum_add_index' (fun _ => by simp) (fun _ _ _ => by simp [map_add, mul_add, add_mul])]
-            refine nfRange_add ?_ ih
-            rw [Finsupp.sum_single_index (by simp), ← mul_assoc, hm]
-            exact nfRange_termF a _ }
-  have htop : S = ⊤ := uea_subalgebra_eq_top S
-    (fun y hy => H1_mul_nfRange hy)
-    (fun y hy => E1_mul_nfRange hy)
-    (fun y hy => F1_mul_nfRange hy)
-  obtain ⟨a, rfl⟩ := pi1_surjective x
-  have ha : a ∈ S := htop ▸ trivial
-  simpa using ha 1 nfRange_one
-
-lemma q1Act_smul (c : ℂ) (q : Q1) (v : Verma (-1)) :
-    q1Act (c • q) v = c • q1Act q v := by
-  rw [Algebra.smul_def, map_mul, Module.End.mul_apply]
-  change q1Act (pi1 (algebraMap ℂ _ c)) (q1Act q v) = c • q1Act q v
-  have h : q1Act (pi1 (algebraMap ℂ (UniversalEnvelopingAlgebra ℂ Sl2) c)) =
-      OMA.S_mo_419145.ueaAction Sl2 (Verma (-1)) (algebraMap ℂ _ c) := rfl
-  rw [h, Algebra.algebraMap_eq_smul_one, map_smul, map_one, LinearMap.smul_apply, Module.End.one_apply]
-
-lemma q1Act_H1 (k : ℕ) : q1Act H1 (vermaSingle (-1) k 1) = (-1 - 2 * (k : ℂ)) • vermaSingle (-1) k 1 := by
-  change OMA.S_mo_419145.ueaAction Sl2 (Verma (-1)) uh0 (vermaSingle (-1) k 1) = _
-  rw [uh0, ueaAction_iota, verma_h0_single]
-
-lemma q1Act_F1 (k : ℕ) : q1Act F1 (vermaSingle (-1) k 1) = vermaSingle (-1) (k + 1) 1 := by
-  change OMA.S_mo_419145.ueaAction Sl2 (Verma (-1)) uf0 (vermaSingle (-1) k 1) = _
-  rw [uf0, ueaAction_iota, verma_f0_single]
-
-lemma q1Act_E1_zero : q1Act E1 (vermaSingle (-1) 0 1) = 0 := by
-  change OMA.S_mo_419145.ueaAction Sl2 (Verma (-1)) ue0 (vermaSingle (-1) 0 1) = 0
-  rw [ue0, ueaAction_iota, verma_e0_single_zero]
-
-lemma q1Act_E1_succ (k : ℕ) :
-    q1Act E1 (vermaSingle (-1) (k + 1) 1) = (-((k + 1 : ℕ) : ℂ) ^ 2) • vermaSingle (-1) k 1 := by
-  change OMA.S_mo_419145.ueaAction Sl2 (Verma (-1)) ue0 (vermaSingle (-1) (k + 1) 1) = _
-  rw [ue0, ueaAction_iota, verma_e0_single_succ]
-  congr 1
-  push_cast
-  ring
-
-lemma q1Act_aeval (p : Polynomial ℂ) (k : ℕ) :
-    q1Act (Polynomial.aeval H1 p) (vermaSingle (-1) k 1) =
-      p.eval (-1 - 2 * (k : ℂ)) • vermaSingle (-1) k 1 := by
-  let S : Subalgebra ℂ (Polynomial ℂ) :=
-    { carrier := { q | ∀ k : ℕ, q1Act (Polynomial.aeval H1 q) (vermaSingle (-1) k 1) =
-        q.eval (-1 - 2 * (k : ℂ)) • vermaSingle (-1) k 1 }
-      mul_mem' := fun {a b} ha hb k => by
-        change ∀ n, q1Act (Polynomial.aeval H1 a) _ = _ at ha
-        change ∀ n, q1Act (Polynomial.aeval H1 b) _ = _ at hb
-        change q1Act (Polynomial.aeval H1 (a * b)) (vermaSingle (-1) k 1) = _
-        rw [map_mul, map_mul, Module.End.mul_apply, hb k, map_smul, ha k, smul_smul, Polynomial.eval_mul]
-        ring_nf
-      one_mem' := fun k => by simp
-      add_mem' := fun {a b} ha hb k => by
-        change ∀ n, q1Act (Polynomial.aeval H1 a) _ = _ at ha
-        change ∀ n, q1Act (Polynomial.aeval H1 b) _ = _ at hb
-        change q1Act (Polynomial.aeval H1 (a + b)) (vermaSingle (-1) k 1) = _
-        rw [map_add, map_add, LinearMap.add_apply, ha k, hb k, Polynomial.eval_add, add_smul]
-      zero_mem' := fun k => by simp
-      algebraMap_mem' := fun r k => by
-        rw [AlgHom.commutes, Algebra.algebraMap_eq_smul_one, q1Act_smul, map_one,
-          Module.End.one_apply]
-        change r • vermaSingle (-1) k 1 = (Polynomial.C r).eval (-1 - 2 * (k : ℂ)) • _
-        rw [Polynomial.eval_C] }
-  have hX : Polynomial.X ∈ S := fun k => by
-    change q1Act (Polynomial.aeval H1 Polynomial.X) (vermaSingle (-1) k 1) = _
-    rw [Polynomial.aeval_X, Polynomial.eval_X, q1Act_H1]
-  exact (poly_alg_eq_top S hX ▸ trivial : p ∈ S) k
-
-lemma q1Act_F1_pow (m k : ℕ) :
-    q1Act (F1 ^ m) (vermaSingle (-1) k 1) = vermaSingle (-1) (k + m) 1 := by
-  induction m generalizing k with
-  | zero => simp
-  | succ m ih =>
-    rw [pow_succ', map_mul, Module.End.mul_apply, ih, q1Act_F1, add_assoc]
-
-def cE : ℕ → ℕ → ℂ
-  | 0, _ => 1
-  | m + 1, k => if k = 0 then 0 else -((k : ℂ) ^ 2) * cE m (k - 1)
-
-lemma cE_ne_zero {m k : ℕ} (hm : m ≤ k) : cE m k ≠ 0 := by
-  induction m generalizing k with
-  | zero => simp [cE]
-  | succ m ih =>
-    have hk0 : k ≠ 0 := by omega
-    rw [cE, if_neg hk0]
-    refine mul_ne_zero (neg_ne_zero.mpr (pow_ne_zero 2 (Nat.cast_ne_zero.mpr hk0))) ?_
-    exact ih (by omega)
-
-lemma q1Act_E1_pow_lt {m k : ℕ} (hk : k < m) :
-    q1Act (E1 ^ m) (vermaSingle (-1) k 1) = 0 := by
-  induction m generalizing k with
-  | zero => omega
-  | succ m ih =>
-    rw [pow_succ, map_mul, Module.End.mul_apply]
-    cases k with
-    | zero => rw [q1Act_E1_zero, map_zero]
-    | succ j =>
-      rw [q1Act_E1_succ, map_smul, ih (by omega), smul_zero]
-
-lemma q1Act_E1_pow_ge {m k : ℕ} (hm : m ≤ k) :
-    q1Act (E1 ^ m) (vermaSingle (-1) k 1) = cE m k • vermaSingle (-1) (k - m) 1 := by
-  induction m generalizing k with
-  | zero => simp [cE]
-  | succ m ih =>
-    have hk0 : k ≠ 0 := by omega
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk0
-    rw [pow_succ, map_mul, Module.End.mul_apply, q1Act_E1_succ, map_smul, ih (by omega)]
-    rw [cE, if_neg hk0, smul_smul]
-    have hsub : j + 1 - (m + 1) = j - m := by omega
-    rw [hsub]
-    congr 1
-
-lemma poly_eval_neg_two_eq_zero {p : Polynomial ℂ} {N : ℕ}
-    (h : ∀ k : ℕ, N ≤ k → p.eval (-1 - 2 * (k : ℂ)) = 0) : p = 0 := by
-  by_contra hp
-  let f : ℕ → ℂ := fun n => -1 - 2 * (n : ℂ)
-  have hf : Function.Injective f := by
-    intro a b hab
-    dsimp [f] at hab
-    have hc : (a : ℂ) = (b : ℂ) := by linear_combination -hab / 2
-    exact Nat.cast_injective hc
-  let S : Finset ℕ := p.roots.toFinset.preimage f (Set.injOn_of_injective hf)
-  obtain ⟨k, hk_not⟩ := Infinite.exists_notMem_finset (S ∪ Finset.range N)
-  have hkN : N ≤ k := by
-    by_contra hlt
-    exact hk_not (Finset.mem_union_right _ (Finset.mem_range.mpr (Nat.lt_of_not_ge hlt)))
-  have hk_not_S : k ∉ S := fun hkS => hk_not (Finset.mem_union_left _ hkS)
-  have hroot : f k ∈ p.roots := (Polynomial.mem_roots hp).mpr (h k hkN)
-  apply hk_not_S
-  rw [Finset.mem_preimage, Multiset.mem_toFinset]
-  exact hroot
-
-lemma nfEval_eq_zero {q0 : Polynomial ℂ} {P R : ℕ →₀ Polynomial ℂ}
-    (h : nfEval q0 P R = 0) : q0 = 0 ∧ P = 0 ∧ R = 0 := by
-  have hR : R = 0 := by
-    refine Finsupp.ext fun m => ?_
-    rw [Finsupp.coe_zero, Pi.zero_apply]
-    apply poly_eval_neg_two_eq_zero (N := P.support.sup id + m + 2)
-    intro n hn
-    set k := n - (m + 1)
-    have hkn : n = k + (m + 1) := by omega
-    have hkP : P.support.sup id < k := by omega
-    have hcoeff := congrArg (fun x => vermaCoeff (q1Act x (vermaSingle (-1) k 1)) n) h
-    rw [map_zero, LinearMap.zero_apply, vermaCoeff_zero] at hcoeff
-    dsimp [nfEval] at hcoeff
-    simp only [map_add, LinearMap.add_apply, Finsupp.sum, map_sum, LinearMap.sum_apply,
-      vermaCoeff_add] at hcoeff
-    have hsum_coeff : ∀ (s : Finset ℕ) (g : ℕ → Verma (-1)),
-        vermaCoeff (∑ x ∈ s, g x) n = ∑ x ∈ s, vermaCoeff (g x) n := by
-      intro s g
-      induction s using Finset.induction_on with
-      | empty => simp [vermaCoeff_zero]
-      | insert a t ha ihs => rw [Finset.sum_insert ha, Finset.sum_insert ha, vermaCoeff_add, ihs]
-    rw [hsum_coeff, hsum_coeff] at hcoeff
-    have hq0_term : vermaCoeff (q1Act (Polynomial.aeval H1 q0) (vermaSingle (-1) k 1)) n = 0 := by
-      rw [q1Act_aeval, vermaCoeff_smul, vermaCoeff_single, if_neg (by omega), mul_zero]
-    have hP_sum : (∑ x ∈ P.support, vermaCoeff (q1Act (Polynomial.aeval H1 (P x) * E1 ^ (x + 1))
-        (vermaSingle (-1) k 1)) n) = 0 := by
-      refine Finset.sum_eq_zero fun x hx => ?_
-      have hx_le : x ≤ P.support.sup id := Finset.le_sup (f := id) hx
-      rw [map_mul, Module.End.mul_apply, q1Act_E1_pow_ge (by omega), map_smul, q1Act_aeval,
-        smul_smul, vermaCoeff_smul, vermaCoeff_single, if_neg (by omega), mul_zero]
-    have hR_sum : (∑ x ∈ R.support, vermaCoeff (q1Act (Polynomial.aeval H1 (R x) * F1 ^ (x + 1))
-        (vermaSingle (-1) k 1)) n) = (R m).eval (-1 - 2 * (n : ℂ)) := by
-      by_cases hmR : m ∈ R.support
-      · rw [Finset.sum_eq_single m]
-        · rw [map_mul, Module.End.mul_apply, q1Act_F1_pow, q1Act_aeval, vermaCoeff_smul,
-            vermaCoeff_single, if_pos hkn.symm, mul_one, hkn]
-        · intro x _ hxm
-          rw [map_mul, Module.End.mul_apply, q1Act_F1_pow, q1Act_aeval, vermaCoeff_smul,
-            vermaCoeff_single, if_neg (by omega), mul_zero]
-        · intro hm'; exact absurd hmR hm'
-      · have hRm : R m = 0 := Finsupp.notMem_support_iff.mp hmR
-        rw [hRm, Polynomial.eval_zero]
-        refine Finset.sum_eq_zero fun x hx => ?_
-        have hxm : x ≠ m := fun h => hmR (h ▸ hx)
-        rw [map_mul, Module.End.mul_apply, q1Act_F1_pow, q1Act_aeval, vermaCoeff_smul,
-          vermaCoeff_single, if_neg (by omega), mul_zero]
-    rw [hq0_term, hP_sum, hR_sum, add_zero, zero_add] at hcoeff
-    exact hcoeff
-  subst hR
-  have hq0 : q0 = 0 := by
-    apply poly_eval_neg_two_eq_zero (N := P.support.sup id + 1)
-    intro k hk
-    have hcoeff := congrArg (fun x => vermaCoeff (q1Act x (vermaSingle (-1) k 1)) k) h
-    rw [map_zero, LinearMap.zero_apply, vermaCoeff_zero] at hcoeff
-    dsimp [nfEval] at hcoeff
-    simp only [add_zero, map_add, LinearMap.add_apply, Finsupp.sum, map_sum,
-      LinearMap.sum_apply, vermaCoeff_add] at hcoeff
-    have hsum_coeff : vermaCoeff (∑ x ∈ P.support, q1Act (Polynomial.aeval H1 (P x) * E1 ^ (x + 1))
-        (vermaSingle (-1) k 1)) k =
-        ∑ x ∈ P.support, vermaCoeff (q1Act (Polynomial.aeval H1 (P x) * E1 ^ (x + 1))
-          (vermaSingle (-1) k 1)) k := by
-      induction P.support using Finset.induction_on with
-      | empty => simp [vermaCoeff_zero]
-      | insert a s ha ihs =>
-        rw [Finset.sum_insert ha, Finset.sum_insert ha, vermaCoeff_add, ihs]
-    rw [hsum_coeff] at hcoeff
-    have hP_sum : (∑ x ∈ P.support, vermaCoeff (q1Act (Polynomial.aeval H1 (P x) * E1 ^ (x + 1))
-        (vermaSingle (-1) k 1)) k) = 0 := by
-      refine Finset.sum_eq_zero fun x hx => ?_
-      have hx_le : x ≤ P.support.sup id := Finset.le_sup (f := id) hx
-      rw [map_mul, Module.End.mul_apply, q1Act_E1_pow_ge (by omega), map_smul, q1Act_aeval,
-        smul_smul, vermaCoeff_smul, vermaCoeff_single, if_neg (by omega), mul_zero]
-    rw [q1Act_aeval, vermaCoeff_smul, vermaCoeff_single, if_pos rfl, mul_one, hP_sum, add_zero] at hcoeff
-    exact hcoeff
-  subst hq0
-  refine ⟨rfl, ?_, rfl⟩
-  refine Finsupp.ext fun m => ?_
-  rw [Finsupp.coe_zero, Pi.zero_apply]
-  apply poly_eval_neg_two_eq_zero (N := 0)
-  intro n _
-  set k := n + (m + 1)
-  have hcoeff := congrArg (fun x => vermaCoeff (q1Act x (vermaSingle (-1) k 1)) n) h
-  rw [map_zero, LinearMap.zero_apply, vermaCoeff_zero] at hcoeff
-  dsimp [nfEval] at hcoeff
-  simp only [map_zero, zero_add, add_zero, Finsupp.sum, map_sum, LinearMap.sum_apply] at hcoeff
-  have hsum_coeff : vermaCoeff (∑ x ∈ P.support, q1Act (Polynomial.aeval H1 (P x) * E1 ^ (x + 1))
-      (vermaSingle (-1) k 1)) n =
-      ∑ x ∈ P.support, vermaCoeff (q1Act (Polynomial.aeval H1 (P x) * E1 ^ (x + 1))
-        (vermaSingle (-1) k 1)) n := by
-    induction P.support using Finset.induction_on with
-    | empty => simp [vermaCoeff_zero]
-    | insert a s ha ihs =>
-      rw [Finset.sum_insert ha, Finset.sum_insert ha, vermaCoeff_add, ihs]
-  rw [hsum_coeff] at hcoeff
-  have hP_sum : (∑ x ∈ P.support, vermaCoeff (q1Act (Polynomial.aeval H1 (P x) * E1 ^ (x + 1))
-      (vermaSingle (-1) k 1)) n) = cE (m + 1) k * (P m).eval (-1 - 2 * (n : ℂ)) := by
-    by_cases hmP : m ∈ P.support
-    · rw [Finset.sum_eq_single m]
-      · rw [map_mul, Module.End.mul_apply, q1Act_E1_pow_ge (by omega), map_smul, q1Act_aeval,
-          smul_smul, vermaCoeff_smul, vermaCoeff_single, if_pos (by omega), mul_one,
-          show k - (m + 1) = n by omega, mul_comm]
-      · intro x _ hxm
-        by_cases hle : x + 1 ≤ k
-        · rw [map_mul, Module.End.mul_apply, q1Act_E1_pow_ge hle, map_smul, q1Act_aeval,
-            smul_smul, vermaCoeff_smul, vermaCoeff_single, if_neg (by omega), mul_zero]
-        · rw [map_mul, Module.End.mul_apply, q1Act_E1_pow_lt (by omega), map_zero, vermaCoeff_zero]
-      · intro hm'; exact absurd hmP hm'
-    · have hPm : P m = 0 := Finsupp.notMem_support_iff.mp hmP
-      rw [hPm, Polynomial.eval_zero, mul_zero]
-      refine Finset.sum_eq_zero fun x hx => ?_
-      have hxm : x ≠ m := fun h => hmP (h ▸ hx)
-      by_cases hle : x + 1 ≤ k
-      · rw [map_mul, Module.End.mul_apply, q1Act_E1_pow_ge hle, map_smul, q1Act_aeval,
-          smul_smul, vermaCoeff_smul, vermaCoeff_single, if_neg (by omega), mul_zero]
-      · rw [map_mul, Module.End.mul_apply, q1Act_E1_pow_lt (by omega), map_zero, vermaCoeff_zero]
-  rw [hP_sum] at hcoeff
-  exact (mul_eq_zero.mp hcoeff).resolve_left (cE_ne_zero (by omega))
-
-noncomputable def adH (x : Q1) : Q1 := H1 * x - x * H1
-
-lemma adH_add (x y : Q1) : adH (x + y) = adH x + adH y := by
-  dsimp [adH]
-  rw [mul_add, add_mul]
-  abel
-
-lemma adH_sub (x y : Q1) : adH (x - y) = adH x - adH y := by
-  dsimp [adH]
-  rw [mul_sub, sub_mul]
-  abel
-
-lemma adH_zero : adH 0 = 0 := by simp [adH]
-
-lemma adH_smul (c : ℂ) (x : Q1) : adH (c • x) = c • adH x := by
-  dsimp [adH]
-  rw [mul_smul_comm, smul_mul_assoc, ← smul_sub]
-
-lemma adH_mul (x y : Q1) : adH (x * y) = adH x * y + x * adH y := by
-  dsimp [adH]
-  simp only [sub_mul, mul_sub, mul_assoc]
-  abel
-
-lemma H1_comm_aeval (p : Polynomial ℂ) : H1 * Polynomial.aeval H1 p = Polynomial.aeval H1 p * H1 := by
-  calc
-    H1 * Polynomial.aeval H1 p = Polynomial.aeval H1 (Polynomial.X * p) := H1_mul_aeval p
-    _ = Polynomial.aeval H1 (p * Polynomial.X) := by rw [mul_comm]
-    _ = Polynomial.aeval H1 p * Polynomial.aeval H1 (Polynomial.X : Polynomial ℂ) := map_mul _ p _
-    _ = Polynomial.aeval H1 p * H1 := by rw [Polynomial.aeval_X]
-
-lemma adH_aeval (p : Polynomial ℂ) : adH (Polynomial.aeval H1 p) = 0 := by
-  rw [adH, H1_comm_aeval, sub_self]
-
-lemma adH_E1 : adH E1 = (2 : ℂ) • E1 := by
-  dsimp [adH]
-  rw [H1_E1_comm, add_sub_cancel_left]
-
-lemma adH_F1 : adH F1 = (-2 : ℂ) • F1 := by
-  dsimp [adH]
-  rw [F1_H1_comm, neg_smul]
-  abel
-
-lemma adH_E1_pow (m : ℕ) : adH (E1 ^ m) = (2 * (m : ℂ)) • E1 ^ m := by
-  induction m with
-  | zero => simp [adH]
-  | succ k ih =>
-    rw [pow_succ, adH_mul, ih, adH_E1, smul_mul_assoc, mul_smul_comm, ← add_smul]
-    congr 1
-    push_cast
-    ring
-
-lemma adH_F1_pow (m : ℕ) : adH (F1 ^ m) = (-(2 * (m : ℂ))) • F1 ^ m := by
-  induction m with
-  | zero => simp [adH]
-  | succ k ih =>
-    rw [pow_succ, adH_mul, ih, adH_F1, smul_mul_assoc, mul_smul_comm, ← add_smul]
-    congr 1
-    push_cast
-    ring
-
-lemma adH_aeval_E1_pow (p : Polynomial ℂ) (m : ℕ) :
-    adH (Polynomial.aeval H1 p * E1 ^ m) = (2 * (m : ℂ)) • (Polynomial.aeval H1 p * E1 ^ m) := by
-  rw [adH_mul, adH_aeval, zero_mul, zero_add, adH_E1_pow, mul_smul_comm]
-
-lemma adH_aeval_F1_pow (p : Polynomial ℂ) (m : ℕ) :
-    adH (Polynomial.aeval H1 p * F1 ^ m) = (-(2 * (m : ℂ))) • (Polynomial.aeval H1 p * F1 ^ m) := by
-  rw [adH_mul, adH_aeval, zero_mul, zero_add, adH_F1_pow, mul_smul_comm]
-
-lemma adH_finset_sum {ι : Type*} [DecidableEq ι] (s : Finset ι) (g : ι → Q1) :
-    adH (∑ i ∈ s, g i) = ∑ i ∈ s, adH (g i) := by
-  induction s using Finset.induction_on with
-  | empty => simp [adH_zero]
-  | insert a t ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, adH_add, ih]
-
-noncomputable def scaleKeys (f : ℕ → ℂ) (F : ℕ →₀ Polynomial ℂ) : ℕ →₀ Polynomial ℂ :=
-  { support := F.support.filter fun m => f m ≠ 0
-    toFun := fun m => f m • F m
-    mem_support_toFun := fun m => by
-      simp only [Finset.mem_filter, Finsupp.mem_support_iff, ne_eq, smul_eq_zero, not_or]
-      tauto }
-
-@[simp]
-lemma scaleKeys_apply (f : ℕ → ℂ) (F : ℕ →₀ Polynomial ℂ) (m : ℕ) :
-    scaleKeys f F m = f m • F m := rfl
-
-@[simp]
-lemma scaleKeys_zero (f : ℕ → ℂ) : scaleKeys f 0 = 0 := by
-  ext m
-  simp
-
-lemma scaleKeys_support_subset (f : ℕ → ℂ) (F : ℕ →₀ Polynomial ℂ) :
-    (scaleKeys f F).support ⊆ F.support :=
-  fun _ hm => (Finset.mem_filter.mp hm).1
-
-lemma sum_scaleKeys_E (f : ℕ → ℂ) (P : ℕ →₀ Polynomial ℂ) :
-    (scaleKeys f P).sum (fun m p => Polynomial.aeval H1 p * E1 ^ (m + 1)) =
-      P.sum (fun m p => f m • (Polynomial.aeval H1 p * E1 ^ (m + 1))) := by
-  dsimp [Finsupp.sum]
-  rw [Finset.sum_subset (scaleKeys_support_subset f P)]
-  · refine Finset.sum_congr rfl fun m _ => ?_
-    rw [map_smul, smul_mul_assoc]
-  · intro m _ hm
-    have h0 : f m • P m = 0 := Finsupp.notMem_support_iff.mp hm
-    change Polynomial.aeval H1 (f m • P m) * E1 ^ (m + 1) = 0
-    rw [h0, map_zero, zero_mul]
-
-lemma sum_scaleKeys_F (f : ℕ → ℂ) (R : ℕ →₀ Polynomial ℂ) :
-    (scaleKeys f R).sum (fun m r => Polynomial.aeval H1 r * F1 ^ (m + 1)) =
-      R.sum (fun m r => f m • (Polynomial.aeval H1 r * F1 ^ (m + 1))) := by
-  dsimp [Finsupp.sum]
-  rw [Finset.sum_subset (scaleKeys_support_subset f R)]
-  · refine Finset.sum_congr rfl fun m _ => ?_
-    rw [map_smul, smul_mul_assoc]
-  · intro m _ hm
-    have h0 : f m • R m = 0 := Finsupp.notMem_support_iff.mp hm
-    change Polynomial.aeval H1 (f m • R m) * F1 ^ (m + 1) = 0
-    rw [h0, map_zero, zero_mul]
-
-lemma adH_sub_smul_nfEval (c : ℂ) (q0 : Polynomial ℂ) (P R : ℕ →₀ Polynomial ℂ) :
-    adH (nfEval q0 P R) - c • nfEval q0 P R =
-      nfEval (-c • q0)
-        (scaleKeys (fun m => 2 * ((m + 1 : ℕ) : ℂ) - c) P)
-        (scaleKeys (fun m => -(2 * ((m + 1 : ℕ) : ℂ)) - c) R) := by
-  dsimp [nfEval]
-  rw [adH_add, adH_add, adH_aeval, zero_add, smul_add, smul_add]
-  have hq : -c • Polynomial.aeval H1 q0 = Polynomial.aeval H1 (-c • q0) := by
-    rw [map_smul, neg_smul]
-  have hP : adH (P.sum fun m p => Polynomial.aeval H1 p * E1 ^ (m + 1)) -
-      c • (P.sum fun m p => Polynomial.aeval H1 p * E1 ^ (m + 1)) =
-      (scaleKeys (fun m => 2 * ((m + 1 : ℕ) : ℂ) - c) P).sum
-        fun m p => Polynomial.aeval H1 p * E1 ^ (m + 1) := by
-    rw [sum_scaleKeys_E]
-    dsimp [Finsupp.sum]
-    rw [adH_finset_sum, Finset.smul_sum, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    rw [adH_aeval_E1_pow, ← sub_smul]
-  have hR : adH (R.sum fun m r => Polynomial.aeval H1 r * F1 ^ (m + 1)) -
-      c • (R.sum fun m r => Polynomial.aeval H1 r * F1 ^ (m + 1)) =
-      (scaleKeys (fun m => -(2 * ((m + 1 : ℕ) : ℂ)) - c) R).sum
-        fun m r => Polynomial.aeval H1 r * F1 ^ (m + 1) := by
-    rw [sum_scaleKeys_F]
-    dsimp [Finsupp.sum]
-    rw [adH_finset_sum, Finset.smul_sum, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    rw [adH_aeval_F1_pow, ← sub_smul]
-  rw [← hP, ← hR, ← hq]
-  rw [neg_smul]
-  abel
-
-noncomputable def prodE : ℕ → Polynomial ℂ
-  | 0 => 1
-  | k + 1 => (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X - 1) ^ 2).comp
-      (Polynomial.X - Polynomial.C (2 * (k : ℂ))) * prodE k
-
-noncomputable def prodF : ℕ → Polynomial ℂ
-  | 0 => 1
-  | k + 1 => (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X + 1) ^ 2).comp
-      (Polynomial.X + Polynomial.C (2 * (k : ℂ))) * prodF k
-
-lemma E1_pow_mul_F1_pow (k : ℕ) : E1 ^ k * F1 ^ k = Polynomial.aeval H1 (prodE k) := by
-  induction k with
-  | zero => simp [prodE]
-  | succ k ih =>
-    rw [prodE, pow_succ, pow_succ', mul_assoc (E1 ^ k) E1 (F1 * F1 ^ k), ← mul_assoc E1 F1 (F1 ^ k),
-      E1_F1_eq, ← mul_assoc, E1_pow_mul_aeval, mul_assoc, ih, aeval_H1_mul]
-
-lemma F1_pow_mul_E1_pow (k : ℕ) : F1 ^ k * E1 ^ k = Polynomial.aeval H1 (prodF k) := by
-  induction k with
-  | zero => simp [prodF]
-  | succ k ih =>
-    rw [prodF, pow_succ, pow_succ', mul_assoc (F1 ^ k) F1 (E1 * E1 ^ k), ← mul_assoc F1 E1 (E1 ^ k),
-      F1_E1_eq, ← mul_assoc, F1_pow_mul_aeval, mul_assoc, ih, aeval_H1_mul]
-
-lemma prodE_ne_zero (k : ℕ) : prodE k ≠ 0 := by
-  induction k with
-  | zero => simp [prodE]
-  | succ k ih =>
-    rw [prodE]
-    refine mul_ne_zero (fun h0 => ?_) ih
-    have hev := congrArg (fun p : Polynomial ℂ => p.eval (2 * (k : ℂ))) h0
-    simp only [Polynomial.eval_comp, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C,
-      sub_self, Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_one, zero_sub, neg_sq,
-      Polynomial.eval_zero] at hev
-    norm_num at hev
-
-lemma prodF_ne_zero (k : ℕ) : prodF k ≠ 0 := by
-  induction k with
-  | zero => simp [prodF]
-  | succ k ih =>
-    rw [prodF]
-    refine mul_ne_zero (fun h0 => ?_) ih
-    have hev := congrArg (fun p : Polynomial ℂ => p.eval (-2 * (k : ℂ))) h0
-    simp only [Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C,
-      neg_mul, neg_add_cancel, Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_one,
-      zero_add, one_pow, mul_one, Polynomial.eval_zero] at hev
-    norm_num at hev
-
-lemma ideal_mem_smul {I : TwoSidedIdeal Q1} (c : ℂ) {x : Q1} (hx : x ∈ I) : c • x ∈ I := by
-  rw [Algebra.smul_def]
-  exact I.mul_mem_left (algebraMap ℂ Q1 c) x hx
-
-lemma adH_mem {I : TwoSidedIdeal Q1} {x : Q1} (hx : x ∈ I) : adH x ∈ I :=
-  I.sub_mem (I.mul_mem_left H1 x hx) (I.mul_mem_right x H1 hx)
-
-lemma ideal_has_nonzero_poly (I : TwoSidedIdeal Q1) (hI : I ≠ ⊥) :
-    ∃ q : Polynomial ℂ, q ≠ 0 ∧ Polynomial.aeval H1 q ∈ I := by
-  have hx_ex : ∃ x ∈ I, x ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hI (le_antisymm (fun x hx => (TwoSidedIdeal.mem_bot (x := x)).mpr (h x hx)) bot_le)
-  rcases hx_ex with ⟨x₀, hx₀I, hx₀ne⟩
-  obtain ⟨q0₀, P₀, R₀, rfl⟩ := nfEval_surj x₀
-  have hstrong : ∀ n : ℕ, ∀ x ∈ I, x ≠ 0 → ∀ q0 P R, x = nfEval q0 P R →
-      P.support.card + R.support.card = n →
-      ∃ q : Polynomial ℂ, q ≠ 0 ∧ Polynomial.aeval H1 q ∈ I := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      rintro x hxI hxne q0 P R rfl hn
-      by_cases hn0 : n = 0
-      · have hPc : P.support.card = 0 := by omega
-        have hRc : R.support.card = 0 := by omega
-        have hP : P = 0 := Finsupp.support_eq_empty.mp (Finset.card_eq_zero.mp hPc)
-        have hR : R = 0 := Finsupp.support_eq_empty.mp (Finset.card_eq_zero.mp hRc)
-        subst hP hR
-        refine ⟨q0, fun hq0 => hxne ?_, ?_⟩
-        · simp [nfEval, hq0]
-        · simpa [nfEval] using hxI
-      · by_cases hn1 : n = 1
-        · by_cases hPc : P.support.card = 1
-          · have hRc : R.support.card = 0 := by omega
-            have hR : R = 0 := Finsupp.support_eq_empty.mp (Finset.card_eq_zero.mp hRc)
-            obtain ⟨m, hm⟩ := Finset.card_eq_one.mp hPc
-            have hm_mem : m ∈ P.support := hm ▸ Finset.mem_singleton_self m
-            have hPm : P m ≠ 0 := Finsupp.mem_support_iff.mp hm_mem
-            have had : adH (nfEval q0 P R) ∈ I := adH_mem hxI
-            have had_eq := adH_sub_smul_nfEval 0 q0 P R
-            rw [zero_smul, sub_zero, neg_zero, zero_smul] at had_eq
-            have had2 : adH (nfEval q0 P R) =
-                (2 * ((m + 1 : ℕ) : ℂ)) • (Polynomial.aeval H1 (P m) * E1 ^ (m + 1)) := by
-              rw [had_eq, hR, scaleKeys_zero]
-              dsimp [nfEval]
-              rw [map_zero, zero_add, add_zero, sum_scaleKeys_E]
-              dsimp [Finsupp.sum]
-              rw [hm, Finset.sum_singleton, sub_zero]
-            have hc0 : (2 * ((m + 1 : ℕ) : ℂ)) ≠ 0 := by
-              have hcast : ((m + 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero m)
-              exact mul_ne_zero two_ne_zero hcast
-            have hy1 : Polynomial.aeval H1 (P m) * E1 ^ (m + 1) ∈ I := by
-              have hs := ideal_mem_smul (2 * ((m + 1 : ℕ) : ℂ))⁻¹ had
-              rw [had2, smul_smul, inv_mul_cancel₀ hc0, one_smul] at hs
-              exact hs
-            have hy2 : (Polynomial.aeval H1 (P m) * E1 ^ (m + 1)) * F1 ^ (m + 1) ∈ I :=
-              I.mul_mem_right _ (F1 ^ (m + 1)) hy1
-            rw [mul_assoc, E1_pow_mul_F1_pow, aeval_H1_mul] at hy2
-            exact ⟨P m * prodE (m + 1), mul_ne_zero hPm (prodE_ne_zero (m + 1)), hy2⟩
-          · have hRc : R.support.card = 1 := by omega
-            have hPc0 : P.support.card = 0 := by omega
-            have hP : P = 0 := Finsupp.support_eq_empty.mp (Finset.card_eq_zero.mp hPc0)
-            obtain ⟨m, hm⟩ := Finset.card_eq_one.mp hRc
-            have hm_mem : m ∈ R.support := hm ▸ Finset.mem_singleton_self m
-            have hRm : R m ≠ 0 := Finsupp.mem_support_iff.mp hm_mem
-            have had : adH (nfEval q0 P R) ∈ I := adH_mem hxI
-            have had_eq := adH_sub_smul_nfEval 0 q0 P R
-            rw [zero_smul, sub_zero, neg_zero, zero_smul] at had_eq
-            have had2 : adH (nfEval q0 P R) =
-                (-(2 * ((m + 1 : ℕ) : ℂ))) • (Polynomial.aeval H1 (R m) * F1 ^ (m + 1)) := by
-              rw [had_eq, hP, scaleKeys_zero]
-              dsimp [nfEval]
-              rw [map_zero, zero_add, zero_add, sum_scaleKeys_F]
-              dsimp [Finsupp.sum]
-              rw [hm, Finset.sum_singleton, sub_zero]
-            have hc0 : -(2 * ((m + 1 : ℕ) : ℂ)) ≠ 0 := by
-              have hcast : ((m + 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero m)
-              exact neg_ne_zero.mpr (mul_ne_zero two_ne_zero hcast)
-            have hy1 : Polynomial.aeval H1 (R m) * F1 ^ (m + 1) ∈ I := by
-              have hs := ideal_mem_smul (-(2 * ((m + 1 : ℕ) : ℂ)))⁻¹ had
-              rw [had2, smul_smul, inv_mul_cancel₀ hc0, one_smul] at hs
-              exact hs
-            have hy2 : (Polynomial.aeval H1 (R m) * F1 ^ (m + 1)) * E1 ^ (m + 1) ∈ I :=
-              I.mul_mem_right _ (E1 ^ (m + 1)) hy1
-            rw [mul_assoc, F1_pow_mul_E1_pow, aeval_H1_mul] at hy2
-            exact ⟨R m * prodF (m + 1), mul_ne_zero hRm (prodF_ne_zero (m + 1)), hy2⟩
-        · have hn2 : 2 ≤ n := by omega
-          by_cases hPne : P.support.Nonempty
-          · obtain ⟨a, ha⟩ := hPne
-            let c : ℂ := 2 * ((a + 1 : ℕ) : ℂ)
-            let P' := scaleKeys (fun m => 2 * ((m + 1 : ℕ) : ℂ) - c) P
-            let R' := scaleKeys (fun m => -(2 * ((m + 1 : ℕ) : ℂ)) - c) R
-            have hyI : adH (nfEval q0 P R) - c • nfEval q0 P R ∈ I :=
-              I.sub_mem (adH_mem hxI) (ideal_mem_smul c hxI)
-            have hPsup : P'.support = P.support.erase a := by
-              ext m
-              simp only [P', Finset.mem_erase, ne_eq, Finsupp.mem_support_iff, scaleKeys_apply,
-                smul_eq_zero, not_or]
-              constructor
-              · rintro ⟨hmf, hmP⟩
-                refine ⟨fun hma => hmf ?_, hmP⟩
-                subst hma; simp [c]
-              · rintro ⟨hma, hmP⟩
-                refine ⟨fun hsub => hma ?_, hmP⟩
-                have hc_eq : 2 * ((m + 1 : ℕ) : ℂ) = 2 * ((a + 1 : ℕ) : ℂ) := sub_eq_zero.mp hsub
-                have hcast : ((m + 1 : ℕ) : ℂ) = ((a + 1 : ℕ) : ℂ) := by linear_combination hc_eq / 2
-                exact Nat.succ.inj (Nat.cast_injective hcast)
-            have hRsup : R'.support = R.support := by
-              ext m
-              simp only [R', Finsupp.mem_support_iff, scaleKeys_apply, ne_eq, smul_eq_zero, not_or]
-              constructor
-              · rintro ⟨_, hmR⟩; exact hmR
-              · intro hmR
-                refine ⟨fun hsub => ?_, hmR⟩
-                have hsub' : -(2 * ((m : ℂ) + 1)) - 2 * ((a : ℂ) + 1) = 0 := by
-                  simpa [c, Nat.cast_add, Nat.cast_one] using hsub
-                have heq : ((m + 1 : ℕ) + (a + 1) : ℕ) = 0 := by
-                  apply Nat.cast_injective (R := ℂ)
-                  push_cast
-                  linear_combination -hsub' / 2
-                omega
-            have hPcard : P'.support.card = P.support.card - 1 := by
-              rw [hPsup, Finset.card_erase_of_mem ha]
-            have hRcard : R'.support.card = R.support.card := by rw [hRsup]
-            have hsum_card : P'.support.card + R'.support.card < n := by
-              have h1 : 1 ≤ P.support.card := Finset.card_pos.mpr ⟨a, ha⟩
-              omega
-            have hyne : nfEval (-c • q0) P' R' ≠ 0 := by
-              intro h0
-              have htriple := nfEval_eq_zero h0
-              have hP0 : P' = 0 := htriple.2.1
-              have hR0 : R' = 0 := htriple.2.2
-              have hPc0 : P'.support.card = 0 := by rw [hP0, Finsupp.support_zero, Finset.card_empty]
-              have hRc0 : R'.support.card = 0 := by rw [hR0, Finsupp.support_zero, Finset.card_empty]
-              have h1 : 1 ≤ P.support.card := Finset.card_pos.mpr ⟨a, ha⟩
-              omega
-            rw [adH_sub_smul_nfEval] at hyI
-            exact ih (P'.support.card + R'.support.card) hsum_card _ hyI hyne (-c • q0) P' R' rfl rfl
-          · rw [Finset.not_nonempty_iff_eq_empty] at hPne
-            have hRc : 2 ≤ R.support.card := by rw [hPne, Finset.card_empty, zero_add] at hn; omega
-            have hRne : R.support.Nonempty := Finset.card_pos.mp (by omega)
-            obtain ⟨a, ha⟩ := hRne
-            let c : ℂ := -(2 * ((a + 1 : ℕ) : ℂ))
-            let P' := scaleKeys (fun m => 2 * ((m + 1 : ℕ) : ℂ) - c) P
-            let R' := scaleKeys (fun m => -(2 * ((m + 1 : ℕ) : ℂ)) - c) R
-            have hyI : adH (nfEval q0 P R) - c • nfEval q0 P R ∈ I :=
-              I.sub_mem (adH_mem hxI) (ideal_mem_smul c hxI)
-            have hP0 : P = 0 := Finsupp.support_eq_empty.mp hPne
-            have hP'0 : P' = 0 := by simp [P', hP0]
-            have hRsup : R'.support = R.support.erase a := by
-              ext m
-              simp only [R', Finset.mem_erase, ne_eq, Finsupp.mem_support_iff, scaleKeys_apply,
-                smul_eq_zero, not_or]
-              constructor
-              · rintro ⟨hmf, hmR⟩
-                refine ⟨fun hma => hmf ?_, hmR⟩
-                subst hma; simp [c]
-              · rintro ⟨hma, hmR⟩
-                refine ⟨fun hsub => hma ?_, hmR⟩
-                have hc_eq : -(2 * ((m + 1 : ℕ) : ℂ)) = -(2 * ((a + 1 : ℕ) : ℂ)) := sub_eq_zero.mp hsub
-                have hcast : ((m + 1 : ℕ) : ℂ) = ((a + 1 : ℕ) : ℂ) := by linear_combination -hc_eq / 2
-                exact Nat.succ.inj (Nat.cast_injective hcast)
-            have hsum_card : P'.support.card + R'.support.card < n := by
-              rw [hP'0, Finsupp.support_zero, Finset.card_empty, zero_add, hRsup,
-                Finset.card_erase_of_mem ha]
-              omega
-            have hyne : nfEval (-c • q0) P' R' ≠ 0 := by
-              intro h0
-              have htriple := nfEval_eq_zero h0
-              have hR0 : R' = 0 := htriple.2.2
-              have hRc0 : R'.support.card = 0 := by rw [hR0, Finsupp.support_zero, Finset.card_empty]
-              rw [hRsup, Finset.card_erase_of_mem ha] at hRc0
-              omega
-            rw [adH_sub_smul_nfEval] at hyI
-            exact ih (P'.support.card + R'.support.card) hsum_card _ hyI hyne (-c • q0) P' R' rfl rfl
-  exact hstrong (P₀.support.card + R₀.support.card) _ hx₀I hx₀ne q0₀ P₀ R₀ rfl rfl
-
-lemma q1_ideal_mul_E_F {I : TwoSidedIdeal Q1} {q : Polynomial ℂ}
-    (hq : Polynomial.aeval H1 q ∈ I) :
-    Polynomial.aeval H1 (q.comp (Polynomial.X - Polynomial.C 2) * (Polynomial.X - 1) ^ 2) ∈ I := by
-  have h1 : E1 * Polynomial.aeval H1 q * F1 ∈ I :=
-    I.mul_mem_right _ F1 (I.mul_mem_left E1 _ hq)
-  rw [E1_mul_aeval, mul_assoc, E1_F1_eq, aeval_H1_mul] at h1
-  have h2 := I.mul_mem_left (algebraMap ℂ Q1 (-4)) _ h1
-  rw [← Polynomial.aeval_C H1 (-4), aeval_H1_mul] at h2
-  have h4 : Polynomial.C (-4 : ℂ) * (q.comp (Polynomial.X - Polynomial.C 2) *
-      (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X - 1) ^ 2)) =
-      q.comp (Polynomial.X - Polynomial.C 2) * (Polynomial.X - 1) ^ 2 := by
-    calc
-      Polynomial.C (-4 : ℂ) * (q.comp (Polynomial.X - Polynomial.C 2) *
-          (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X - 1) ^ 2)) =
-          q.comp (Polynomial.X - Polynomial.C 2) *
-            ((Polynomial.C (-4 : ℂ) * Polynomial.C (-1 / 4 : ℂ)) * (Polynomial.X - 1) ^ 2) := by ring
-      _ = q.comp (Polynomial.X - Polynomial.C 2) * (Polynomial.X - 1) ^ 2 := by
-        rw [← Polynomial.C_mul]; norm_num
-  rwa [h4] at h2
-
-lemma q1_ideal_mul_F_E {I : TwoSidedIdeal Q1} {q : Polynomial ℂ}
-    (hq : Polynomial.aeval H1 q ∈ I) :
-    Polynomial.aeval H1 (q.comp (Polynomial.X + Polynomial.C 2) * (Polynomial.X + 1) ^ 2) ∈ I := by
-  have h1 : F1 * Polynomial.aeval H1 q * E1 ∈ I :=
-    I.mul_mem_right _ E1 (I.mul_mem_left F1 _ hq)
-  rw [F1_mul_aeval, mul_assoc, F1_E1_eq, aeval_H1_mul] at h1
-  have h2 := I.mul_mem_left (algebraMap ℂ Q1 (-4)) _ h1
-  rw [← Polynomial.aeval_C H1 (-4), aeval_H1_mul] at h2
-  have h4 : Polynomial.C (-4 : ℂ) * (q.comp (Polynomial.X + Polynomial.C 2) *
-      (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X + 1) ^ 2)) =
-      q.comp (Polynomial.X + Polynomial.C 2) * (Polynomial.X + 1) ^ 2 := by
-    calc
-      Polynomial.C (-4 : ℂ) * (q.comp (Polynomial.X + Polynomial.C 2) *
-          (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X + 1) ^ 2)) =
-          q.comp (Polynomial.X + Polynomial.C 2) *
-            ((Polynomial.C (-4 : ℂ) * Polynomial.C (-1 / 4 : ℂ)) * (Polynomial.X + 1) ^ 2) := by ring
-      _ = q.comp (Polynomial.X + Polynomial.C 2) * (Polynomial.X + 1) ^ 2 := by
-        rw [← Polynomial.C_mul]; norm_num
-  rwa [h4] at h2
-
-lemma q1_ideal_eq_bot_or_top (I : TwoSidedIdeal Q1) : I = ⊥ ∨ I = ⊤ := by
-  by_cases hI : I = ⊥
-  · exact Or.inl hI
-  · right
-    obtain ⟨q₀, hq₀ne, hq₀mem⟩ := ideal_has_nonzero_poly I hI
-    have h1 : (1 : Q1) ∈ I := by
-      have hdeg : ∀ d : ℕ, ∀ q : Polynomial ℂ, q.natDegree = d → q ≠ 0 →
-          Polynomial.aeval H1 q ∈ I → (1 : Q1) ∈ I := by
-        intro d
-        induction d using Nat.strong_induction_on with
-        | h d ih =>
-          intro q hd hqne hqI
-          by_cases hd0 : d = 0
-          · have hqC : q = Polynomial.C (q.coeff 0) :=
-              Polynomial.eq_C_of_natDegree_eq_zero (hd.trans hd0)
-            have hc0 : q.coeff 0 ≠ 0 := fun hc => hqne (by rw [hqC, hc, map_zero])
-            rw [hqC, Polynomial.aeval_C] at hqI
-            have hinv := I.mul_mem_left (algebraMap ℂ Q1 (q.coeff 0)⁻¹) _ hqI
-            rw [← map_mul, inv_mul_cancel₀ hc0, map_one] at hinv
-            exact hinv
-          · have hdpos : 0 < q.natDegree := by omega
-            have hdeg0 : q.degree ≠ 0 := by
-              intro h0
-              have hle : q.natDegree = 0 :=
-                Polynomial.natDegree_eq_zero_iff_degree_le_zero.mpr (le_of_eq h0)
-              omega
-            obtain ⟨r₀, hr₀⟩ := IsAlgClosed.exists_root q hdeg0
-            let Rset : Finset ℂ := q.roots.toFinset
-            have hRne : Rset.Nonempty := ⟨r₀, Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hqne).mpr hr₀)⟩
-            let pE : Polynomial ℂ := q.comp (Polynomial.X - Polynomial.C 2) * (Polynomial.X - 1) ^ 2
-            let pF : Polynomial ℂ := q.comp (Polynomial.X + Polynomial.C 2) * (Polynomial.X + 1) ^ 2
-            have hpEI : Polynomial.aeval H1 pE ∈ I := q1_ideal_mul_E_F hqI
-            have hpFI : Polynomial.aeval H1 pF ∈ I := q1_ideal_mul_F_E hqI
-            by_cases hmodE : pE % q = 0
-            · by_cases hmodF : pF % q = 0
-              · have hdvdE : q ∣ pE :=
-                  ⟨pE / q, by rw [← add_zero (q * (pE / q)), ← hmodE, EuclideanDomain.div_add_mod]⟩
-                have hdvdF : q ∣ pF :=
-                  ⟨pF / q, by rw [← add_zero (q * (pF / q)), ← hmodF, EuclideanDomain.div_add_mod]⟩
-                obtain ⟨zmax, hzmax_mem, hzmax_max⟩ := Finset.exists_max_image Rset (fun w : ℂ => w.re) hRne
-                obtain ⟨zmin, hzmin_mem, hzmin_min⟩ := Finset.exists_min_image Rset (fun w : ℂ => w.re) hRne
-                have hzmax_root : q.eval zmax = 0 :=
-                  (Polynomial.mem_roots hqne).mp (Multiset.mem_toFinset.mp hzmax_mem)
-                have hzmin_root : q.eval zmin = 0 :=
-                  (Polynomial.mem_roots hqne).mp (Multiset.mem_toFinset.mp hzmin_mem)
-                have hzmax_eq : zmax = -1 := by
-                  rcases hdvdF with ⟨g, hg⟩
-                  have hev := congrArg (fun p : Polynomial ℂ => p.eval zmax) hg
-                  have hev2 : Polynomial.eval zmax (q * g) = 0 := by
-                    rw [Polynomial.eval_mul, hzmax_root, zero_mul]
-                  rw [hev2] at hev
-                  simp only [pF, Polynomial.eval_mul, Polynomial.eval_comp, Polynomial.eval_add,
-                    Polynomial.eval_X, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_one] at hev
-                  rcases mul_eq_zero.mp hev with hq2 | hsq
-                  · have hmem2 : zmax + 2 ∈ Rset :=
-                      Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hqne).mpr hq2)
-                    have hle := hzmax_max (zmax + 2) hmem2
-                    have hre : (zmax + 2).re = zmax.re + 2 := by simp
-                    linarith
-                  · have hz1 : zmax + 1 = 0 := mul_self_eq_zero.mp (by simpa [sq] using hsq)
-                    linear_combination hz1
-                have hzmin_eq : zmin = 1 := by
-                  rcases hdvdE with ⟨g, hg⟩
-                  have hev := congrArg (fun p : Polynomial ℂ => p.eval zmin) hg
-                  have hev2 : Polynomial.eval zmin (q * g) = 0 := by
-                    rw [Polynomial.eval_mul, hzmin_root, zero_mul]
-                  rw [hev2] at hev
-                  simp only [pE, Polynomial.eval_mul, Polynomial.eval_comp, Polynomial.eval_sub,
-                    Polynomial.eval_X, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_one] at hev
-                  rcases mul_eq_zero.mp hev with hq2 | hsq
-                  · have hmem2 : zmin - 2 ∈ Rset :=
-                      Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hqne).mpr hq2)
-                    have hle := hzmin_min (zmin - 2) hmem2
-                    have hre : (zmin - 2).re = zmin.re - 2 := by simp
-                    linarith
-                  · have hz1 : zmin - 1 = 0 := mul_self_eq_zero.mp (by simpa [sq] using hsq)
-                    linear_combination hz1
-                have hle := hzmax_max zmin hzmin_mem
-                rw [hzmin_eq, hzmax_eq] at hle
-                norm_num at hle
-              · have hremI : Polynomial.aeval H1 (pF % q) ∈ I := by
-                  have hrem : pF % q = pF - q * (pF / q) :=
-                    eq_sub_of_add_eq' (EuclideanDomain.div_add_mod pF q)
-                  rw [hrem, map_sub, map_mul (Polynomial.aeval H1) q (pF / q)]
-                  exact I.sub_mem hpFI (I.mul_mem_right _ _ hqI)
-                have hdeglt : (pF % q).degree < q.degree := Polynomial.degree_mod_lt pF hqne
-                rw [Polynomial.degree_eq_natDegree hmodF, Polynomial.degree_eq_natDegree hqne] at hdeglt
-                exact ih (pF % q).natDegree (hd ▸ WithBot.coe_lt_coe.mp hdeglt) (pF % q) rfl hmodF hremI
-            · have hremI : Polynomial.aeval H1 (pE % q) ∈ I := by
-                have hrem : pE % q = pE - q * (pE / q) :=
-                  eq_sub_of_add_eq' (EuclideanDomain.div_add_mod pE q)
-                rw [hrem, map_sub, map_mul (Polynomial.aeval H1) q (pE / q)]
-                exact I.sub_mem hpEI (I.mul_mem_right _ _ hqI)
-              have hdeglt : (pE % q).degree < q.degree := Polynomial.degree_mod_lt pE hqne
-              rw [Polynomial.degree_eq_natDegree hmodE, Polynomial.degree_eq_natDegree hqne] at hdeglt
-              exact ih (pE % q).natDegree (hd ▸ WithBot.coe_lt_coe.mp hdeglt) (pE % q) rfl hmodE hremI
-      exact hdeg q₀.natDegree q₀ rfl hq₀ne hq₀mem
-    rw [eq_top_iff]
-    intro x _
-    simpa using I.mul_mem_left x 1 h1
-
-lemma q1_simple : SimpleTwoSidedRing Q1 :=
-  ⟨q1_nontrivial, q1_ideal_eq_bot_or_top⟩
-
-end Q1Simple
-
-lemma b0_isPos_iff (i : _) : b0.IsPos i ↔ i = alphaPosRoot := by
-  constructor
-  · intro hi
-    have hpos : 0 < b0.height i := (RootPairing.Base.isPos_iff b0).mp hi
-    obtain ⟨f, _, _, hsum⟩ := RootPairing.Base.exists_root_eq_sum_int b0 i
-    have hht : b0.height i = ∑ j ∈ b0.support, f j := RootPairing.Base.height_eq_sum hsum
-    have hsup : b0.support = {alphaPosRoot} := rfl
-    rw [hsup, Finset.sum_singleton] at hht hsum
-    have hf_pos : 0 < f alphaPosRoot := hht ▸ hpos
-    have hev := LinearMap.congr_fun hsum h0H
-    change (LieModule.Weight.toLinear ℂ (↥H0) Sl2 ↑i) h0H =
-        f alphaPosRoot • (LieModule.Weight.toLinear ℂ (↥H0) Sl2 ↑alphaPosRoot) h0H at hev
-    have hα2 : (LieModule.Weight.toLinear ℂ (↥H0) Sl2 ↑alphaPosRoot) h0H = 2 := alpha0_h0H
-    rw [hα2, zsmul_eq_mul] at hev
-    have hne_neg2 : (LieModule.Weight.toLinear ℂ (↥H0) Sl2 ↑i) h0H ≠ -2 := by
-      intro hm2
-      rw [hm2] at hev
-      have hcast : (-1 : ℤ) = f alphaPosRoot := by
-        apply Int.cast_injective (α := ℂ)
-        push_cast
-        linear_combination hev / 2
-      omega
-    rcases root_h0H_cases i with h2 | hm2
-    · have heq2 : (f alphaPosRoot : ℂ) * 2 = 2 := hev.symm.trans h2
-      have hf1 : f alphaPosRoot = 1 := by
-        apply Int.cast_injective (α := ℂ)
-        push_cast
-        linear_combination heq2 / 2
-      rw [hf1, one_zsmul] at hsum
-      exact (LieAlgebra.IsKilling.rootSystem H0).root.injective hsum
-    · exact absurd hm2 hne_neg2
-  · rintro rfl
-    exact RootPairing.Base.isPos_of_mem_support (by change alphaPosRoot ∈ ({alphaPosRoot} : Finset _); simp)
-
-lemma coroot_alphaPosRoot :
-    LieAlgebra.IsKilling.coroot (alphaPosRoot : LieModule.Weight ℂ (↥H0) Sl2) = h0H := by
-  let α : LieModule.Weight ℂ (↥H0) Sl2 := alphaPosRoot
-  let x : ↥H0 := (LieAlgebra.IsKilling.cartanEquivDual H0).symm
-    (LieModule.Weight.toLinear ℂ (↥H0) Sl2 α)
-  let c : ℂ := x.1.1 0 0
-  have hx : x = c • h0H := mem_H0_eq_smul x
-  have hαx : α x = c * 2 := by
-    change alpha0 x = c * 2
-    rw [hx, map_smul, alpha0_h0H, smul_eq_mul]
-  have hc0 : c ≠ 0 := by
-    intro hc
-    have hx0 : x = 0 := by rw [hx, hc, zero_smul]
-    have hlin0 : LieModule.Weight.toLinear ℂ (↥H0) Sl2 α = 0 := by
-      have := congrArg (LieAlgebra.IsKilling.cartanEquivDual H0) hx0
-      simpa [x] using this
-    have h2 : alpha0 h0H = 0 := by
-      change (LieModule.Weight.toLinear ℂ (↥H0) Sl2 α) h0H = 0
-      rw [hlin0, LinearMap.zero_apply]
-    rw [alpha0_h0H] at h2
-    norm_num at h2
-  change 2 • (α x)⁻¹ • x = h0H
-  have h2_eq : (2 : ℕ) • ((c * 2)⁻¹ • (c • h0H)) =
-      (c * 2)⁻¹ • (c • h0H) + (c * 2)⁻¹ • (c • h0H) := by simp [two_nsmul]
-  rw [hαx, hx, h2_eq, smul_smul, ← add_smul]
-  have h1 : (c * 2)⁻¹ * c + (c * 2)⁻¹ * c = 1 := by field_simp; norm_num
-  rw [h1, one_smul]
-
-lemma rho0_eq : OMA.S_mo_419145.rho H0 b0 = (1 / 2 : ℂ) • alpha0 := by
-  classical
-  dsimp [OMA.S_mo_419145.rho]
-  congr 1
-  rw [Finset.sum_eq_single alphaPosRoot]
-  · rfl
-  · intro α hα hne
-    have hmem : α ∈ (LieSubalgebra.root.attach.filter fun α => b0.IsPos α) := by convert hα
-    rw [Finset.mem_filter] at hmem
-    exact absurd ((b0_isPos_iff α).mp hmem.2) hne
-  · intro hnot
-    have hmem : alphaPosRoot ∈ (LieSubalgebra.root.attach.filter fun α => b0.IsPos α) :=
-      Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, (b0_isPos_iff _).mpr rfl⟩
-    exact False.elim (hnot (by convert hmem))
-
-noncomputable def lam0 : Module.Dual ℂ ↥H0 := (-1 : ℂ) • alpha0
-
-lemma lam0_antidominant : OMA.S_mo_419145.IsAntidominantRegular H0 b0 lam0 := by
-  intro α hα
-  have hα_eq : α = alphaPosRoot := (b0_isPos_iff α).mp hα
-  subst hα_eq
-  refine ⟨-2, by norm_num, ?_⟩
-  rw [coroot_alphaPosRoot]
-  change (-1 : ℂ) • alpha0 h0H = ((-2 : ℝ) : ℂ)
-  rw [alpha0_h0H]
-  norm_num
-
-lemma lam0_add_rho0_h0H : (lam0 + OMA.S_mo_419145.rho H0 b0) h0H = -1 := by
-  rw [LinearMap.add_apply, rho0_eq]
-  change (-1 : ℂ) • alpha0 h0H + (1 / 2 : ℂ) • alpha0 h0H = -1
-  rw [alpha0_h0H]
-  norm_num
-
-lemma lam0_sub_rho0_h0H : (lam0 - OMA.S_mo_419145.rho H0 b0) h0H = -3 := by
-  rw [LinearMap.sub_apply, rho0_eq]
-  change (-1 : ℂ) • alpha0 h0H - (1 / 2 : ℂ) • alpha0 h0H = -3
-  rw [alpha0_h0H]
-  norm_num
-
-lemma rootSpace_alpha0_eq_span_e0 (e : Sl2)
-    (he : e ∈ LieAlgebra.rootSpace H0 ⇑(LieModule.Weight.toLinear ℂ (↥H0) Sl2 ↑alphaPosRoot)) :
-    e = (e.1 0 1) • e0 := by
-  obtain ⟨k, hk⟩ := (LieModule.mem_genWeightSpace Sl2 _ e).mp he h0H
-  change ((LieModule.toEnd ℂ (↥H0) Sl2 h0H -
-      ((LieModule.Weight.toLinear ℂ (↥H0) Sl2 ↑alphaPosRoot) h0H) • 1) ^ k) e = 0 at hk
-  have hα2 : (LieModule.Weight.toLinear ℂ (↥H0) Sl2 ↑alphaPosRoot) h0H = 2 := alpha0_h0H
-  rw [hα2] at hk
-  set T : Module.End ℂ Sl2 := LieModule.toEnd ℂ (↥H0) Sl2 h0H - (2 : ℂ) • 1
-  have hT_entries : ∀ (x : Sl2),
-      ((T x).1 0 0 = (-2 : ℂ) * (x.1 0 0)) ∧
-      ((T x).1 1 0 = (-4 : ℂ) * (x.1 1 0)) ∧
-      ((T x).1 1 1 = (-2 : ℂ) * (x.1 1 1)) := by
+    letI : LieRing U := LieRing.ofAssociativeRing
+    letI : LieAlgebra ℂ U := LieAlgebra.ofAssociativeAlgebra
+    apply LieHom.ext
     intro x
-    have hbr : (⁅(h0H : Sl2), x⁆ : Sl2).1 = h0.1 * x.1 - x.1 * h0.1 := rfl
-    have hTx : (T x).1 = (h0.1 * x.1 - x.1 * h0.1) - (2 : ℂ) • x.1 := by
-      change (LieModule.toEnd ℂ (↥H0) Sl2 h0H x - (2 : ℂ) • x).1 = _
-      rw [LieModule.toEnd_apply_apply]
-      change (⁅(h0H : Sl2), x⁆ : Sl2).1 - ((2 : ℂ) • x).1 = _
-      rw [hbr]
-      rfl
-    have h00 : h0.1 0 0 = 1 := by norm_num [h0]
-    have h01 : h0.1 0 1 = 0 := by norm_num [h0]
-    have h10 : h0.1 1 0 = 0 := by norm_num [h0]
-    have h11 : h0.1 1 1 = -1 := by norm_num [h0]
-    refine ⟨?_, ?_, ?_⟩ <;>
-    · rw [hTx]
-      simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.mul_apply, Fin.sum_univ_two,
-        smul_eq_mul, h00, h01, h10, h11]
-      ring
-  have hpow : ∀ n : ℕ,
-      (((T ^ n) e).1 0 0 = (-2 : ℂ) ^ n * (e.1 0 0)) ∧
-      (((T ^ n) e).1 1 0 = (-4 : ℂ) ^ n * (e.1 1 0)) ∧
-      (((T ^ n) e).1 1 1 = (-2 : ℂ) ^ n * (e.1 1 1)) := by
+    simp [UniversalEnvelopingAlgebra.lift_ι_apply, fLie]
+  rw [eq_top_iff]
+  intro u _
+  have hu : ((UniversalEnvelopingAlgebra.lift ℂ fLie u : S) : U) = u :=
+    congr_arg (fun f : U →ₐ[ℂ] U => f u) hid
+  rw [← hu]
+  exact (UniversalEnvelopingAlgebra.lift ℂ fLie u).2
+
+lemma casimir_comm_uH : casimir * uH = uH * casimir := by
+  unfold casimir
+  simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm]
+  have h1 : uF * uE * uH = uH * (uF * uE) := by
+    calc uF * uE * uH = uF * (uE * uH) := by rw [mul_assoc]
+      _ = uF * (uH * uE - (2 : ℂ) • uE) := by rw [uE_mul_uH]
+      _ = (uF * uH) * uE - (2 : ℂ) • (uF * uE) := by rw [mul_sub, mul_smul_comm, mul_assoc]
+      _ = (uH * uF + (2 : ℂ) • uF) * uE - (2 : ℂ) • (uF * uE) := by rw [uF_mul_uH]
+      _ = uH * (uF * uE) := by rw [add_mul, smul_mul_assoc, mul_assoc]; abel
+  rw [h1, mul_assoc]
+
+lemma casimir_comm_uE : casimir * uE = uE * casimir := by
+  unfold casimir
+  simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm]
+  have h1 : uH * uH * uE = uE * (uH * uH) + (4 : ℂ) • (uE * uH) + (4 : ℂ) • uE := by
+    calc uH * uH * uE = uH * (uH * uE) := by rw [mul_assoc]
+      _ = uH * (uE * uH + (2 : ℂ) • uE) := by rw [uH_mul_uE]
+      _ = (uH * uE) * uH + (2 : ℂ) • (uH * uE) := by rw [mul_add, mul_smul_comm, mul_assoc]
+      _ = (uE * uH + (2 : ℂ) • uE) * uH + (2 : ℂ) • (uE * uH + (2 : ℂ) • uE) := by rw [uH_mul_uE]
+      _ = uE * (uH * uH) + (4 : ℂ) • (uE * uH) + (4 : ℂ) • uE := by
+        simp only [add_mul, mul_add, smul_mul_assoc, smul_add, smul_smul, mul_assoc]
+        module
+  have h2 : (4 : ℂ) • (uF * uE * uE) = (4 : ℂ) • (uE * (uF * uE)) - (4 : ℂ) • (uH * uE) := by
+    have hfe : uF * uE = uE * uF - uH := eq_sub_of_add_eq uE_mul_uF.symm
+    calc (4 : ℂ) • (uF * uE * uE) = (4 : ℂ) • ((uE * uF - uH) * uE) := by rw [hfe]
+      _ = (4 : ℂ) • (uE * (uF * uE)) - (4 : ℂ) • (uH * uE) := by
+        rw [sub_mul, mul_assoc, smul_sub]
+  rw [h1, h2, uH_mul_uE]
+  simp only [smul_add, smul_smul]
+  module
+
+lemma casimir_comm_uF : casimir * uF = uF * casimir := by
+  unfold casimir
+  simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm]
+  have h1 : uH * uH * uF = uF * (uH * uH) - (4 : ℂ) • (uF * uH) + (4 : ℂ) • uF := by
+    calc uH * uH * uF = uH * (uH * uF) := by rw [mul_assoc]
+      _ = uH * (uF * uH - (2 : ℂ) • uF) := by rw [uH_mul_uF]
+      _ = (uH * uF) * uH - (2 : ℂ) • (uH * uF) := by rw [mul_sub, mul_smul_comm, mul_assoc]
+      _ = (uF * uH - (2 : ℂ) • uF) * uH - (2 : ℂ) • (uF * uH - (2 : ℂ) • uF) := by rw [uH_mul_uF]
+      _ = uF * (uH * uH) - (4 : ℂ) • (uF * uH) + (4 : ℂ) • uF := by
+        simp only [sub_mul, mul_sub, smul_mul_assoc, smul_sub, smul_smul, mul_assoc]
+        module
+  have h2 : (4 : ℂ) • (uF * uE * uF) = (4 : ℂ) • (uF * (uF * uE)) + (4 : ℂ) • (uF * uH) := by
+    calc (4 : ℂ) • (uF * uE * uF) = (4 : ℂ) • (uF * (uE * uF)) := by rw [mul_assoc]
+      _ = (4 : ℂ) • (uF * (uF * uE + uH)) := by rw [uE_mul_uF]
+      _ = (4 : ℂ) • (uF * (uF * uE)) + (4 : ℂ) • (uF * uH) := by rw [mul_add, smul_add]
+  rw [h1, h2, uH_mul_uF]
+  simp only [smul_sub, smul_smul]
+  module
+
+lemma casimir_mem_center : casimir ∈ Subalgebra.center ℂ U := by
+  rw [Subalgebra.mem_center_iff]
+  intro y
+  have hy : y ∈ Algebra.adjoin ℂ ({uE, uH, uF} : Set U) := uea_adjoin_eq_top ▸ trivial
+  induction hy using Algebra.adjoin_induction with
+  | mem x hx =>
+    rcases hx with rfl | rfl | rfl
+    · exact casimir_comm_uE.symm
+    · exact casimir_comm_uH.symm
+    · exact casimir_comm_uF.symm
+  | algebraMap c => exact Algebra.commutes c casimir
+  | add a b _ _ ha hb => rw [add_mul, mul_add, ha, hb]
+  | mul a b _ _ ha hb => rw [mul_assoc, hb, ← mul_assoc, ha, mul_assoc]
+
+lemma vermaChar_neg_one_casimir : vermaChar (-1) ⟨casimir, casimir_mem_center⟩ = -1 := by
+  change (ueaAction SL2 (VermaMod (-1)) casimir (vermaVec (-1) 0)).val 0 = -1
+  unfold casimir
+  simp only [map_add, map_mul, map_smul, LinearMap.add_apply, Module.End.mul_apply,
+    LinearMap.smul_apply, uE, uH, uF, ueaAction_ι, verma_lie_E₀_zero, map_zero,
+    verma_lie_H₀, Nat.cast_zero, mul_zero, sub_zero, map_smul, smul_smul, smul_zero, add_zero]
+  rw [VermaMod.val_add, Finsupp.add_apply, VermaMod.val_smul, VermaMod.val_smul]
+  simp [vermaVec]
+  norm_num
+
+noncomputable def Jchi (χ : Subalgebra.center ℂ U →ₐ[ℂ] ℂ) : TwoSidedIdeal U :=
+  TwoSidedIdeal.span
+    { x : U | ∃ z : Subalgebra.center ℂ U, x = z.1 - algebraMap ℂ U (χ z) }
+
+lemma casimir_add_one_mem_Jchi1 : casimir + 1 ∈ Jchi (vermaChar (-1)) := by
+  have h1 : casimir + 1 = casimir - algebraMap ℂ U (vermaChar (-1) ⟨casimir, casimir_mem_center⟩) := by
+    rw [vermaChar_neg_one_casimir, map_neg, map_one, sub_neg_eq_add]
+  rw [h1]
+  exact TwoSidedIdeal.subset_span ⟨⟨casimir, casimir_mem_center⟩, rfl⟩
+
+section Simplicity
+
+noncomputable def pEval (p : Polynomial ℂ) : U := Polynomial.aeval uH p
+
+lemma uE_mul_pEval (p : Polynomial ℂ) :
+    uE * pEval p = pEval (p.comp (Polynomial.X - Polynomial.C 2)) * uE := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq =>
+    simp only [pEval, map_add, Polynomial.add_comp, mul_add, add_mul] at *
+    rw [hp, hq]
+  | monomial n a =>
+    simp only [pEval, Polynomial.monomial_comp, Polynomial.aeval_monomial, Polynomial.aeval_mul,
+      Polynomial.aeval_C, map_pow, Polynomial.aeval_sub, Polynomial.aeval_X]
+    rw [← mul_assoc, ← Algebra.commutes a uE, mul_assoc, mul_assoc]
+    congr 1
+    induction n with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ', pow_succ', ← mul_assoc, uE_mul_uH, sub_mul, mul_assoc, ih,
+        smul_mul_assoc, ih, Algebra.smul_def]
+      simp only [sub_mul, mul_assoc]
+
+lemma uF_mul_pEval (p : Polynomial ℂ) :
+    uF * pEval p = pEval (p.comp (Polynomial.X + Polynomial.C 2)) * uF := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq =>
+    simp only [pEval, map_add, Polynomial.add_comp, mul_add, add_mul] at *
+    rw [hp, hq]
+  | monomial n a =>
+    simp only [pEval, Polynomial.monomial_comp, Polynomial.aeval_monomial, Polynomial.aeval_mul,
+      Polynomial.aeval_C, map_pow, Polynomial.aeval_add, Polynomial.aeval_X]
+    rw [← mul_assoc, ← Algebra.commutes a uF, mul_assoc, mul_assoc]
+    congr 1
+    induction n with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ', pow_succ', ← mul_assoc, uF_mul_uH, add_mul, mul_assoc, ih,
+        smul_mul_assoc, ih, Algebra.smul_def]
+      simp only [add_mul, mul_assoc]
+
+lemma pEval_mul_uE (p : Polynomial ℂ) :
+    pEval p * uE = uE * pEval (p.comp (Polynomial.X + Polynomial.C 2)) := by
+  rw [uE_mul_pEval]
+  congr 2
+  rw [Polynomial.comp_assoc]
+  simp [Polynomial.add_comp, Polynomial.sub_comp]
+
+lemma pEval_mul_uF (p : Polynomial ℂ) :
+    pEval p * uF = uF * pEval (p.comp (Polynomial.X - Polynomial.C 2)) := by
+  rw [uF_mul_pEval]
+  congr 2
+  rw [Polynomial.comp_assoc]
+  simp [Polynomial.add_comp, Polynomial.sub_comp]
+
+lemma uF_mul_uE_sub_pEval_mem (I : TwoSidedIdeal U) (hC : casimir + 1 ∈ I) :
+    uF * uE - pEval (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X + 1) ^ 2) ∈ I := by
+  have h1 : (1 / 4 : ℂ) • (casimir + 1) ∈ I := by
+    rw [Algebra.smul_def]
+    exact I.mul_mem_left _ _ hC
+  have heq : (1 / 4 : ℂ) • (casimir + 1) =
+      uF * uE - pEval (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X + 1) ^ 2) := by
+    unfold casimir pEval
+    simp only [map_mul, map_pow, map_add, map_one, Polynomial.aeval_C, Polynomial.aeval_X,
+      smul_add, smul_smul, sq, Algebra.smul_def, map_div₀, map_neg, map_ofNat]
+    have hmul : algebraMap ℂ U (1 / 4) * algebraMap ℂ U 4 = 1 := by
+      rw [← map_mul]; norm_num
+    have hmul2 : algebraMap ℂ U (1 / 4) * algebraMap ℂ U 2 = algebraMap ℂ U (1 / 2) := by
+      rw [← map_mul]; norm_num
+    have hneg : algebraMap ℂ U (-1 / 4) = -algebraMap ℂ U (1 / 4) := by
+      rw [← map_neg]; congr 1; ring
+    rw [hneg]
+    simp only [mul_add, add_mul, mul_one, one_mul, neg_mul, sub_neg_eq_add]
+    have hcomm : ∀ x : U, algebraMap ℂ U (1 / 4) * x = x * algebraMap ℂ U (1 / 4) :=
+      fun x => Algebra.commutes _ x
+    calc algebraMap ℂ U (1 / 4) * (uH * uH) +
+          algebraMap ℂ U (1 / 4) * (2 * uH) +
+          algebraMap ℂ U (1 / 4) * (4 * (uF * uE)) +
+          algebraMap ℂ U (1 / 4)
+        = algebraMap ℂ U (1 / 4) * (uH * uH) +
+          (algebraMap ℂ U (1 / 4) * algebraMap ℂ U 2) * uH +
+          (algebraMap ℂ U (1 / 4) * algebraMap ℂ U 4) * (uF * uE) +
+          algebraMap ℂ U (1 / 4) := by
+          rw [← map_ofNat (algebraMap ℂ U) 2, ← map_ofNat (algebraMap ℂ U) 4]
+          simp only [mul_assoc]
+      _ = uF * uE + algebraMap ℂ U (1 / 4) * (uH * uH + uH + (uH + 1)) := by
+          rw [hmul, one_mul, mul_add, mul_add, mul_add, mul_one]
+          have h2 : algebraMap ℂ U (1 / 4) * algebraMap ℂ U 2 =
+              algebraMap ℂ U (1 / 4) + algebraMap ℂ U (1 / 4) := by
+            rw [← map_mul, ← map_add]; congr 1; norm_num
+          rw [h2, add_mul]
+          abel
+      _ = _ := by
+          simp only [mul_add, mul_one]
+          abel
+  rw [← heq]
+  exact h1
+
+lemma uE_mul_uF_sub_pEval_mem (I : TwoSidedIdeal U) (hC : casimir + 1 ∈ I) :
+    uE * uF - pEval (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X - 1) ^ 2) ∈ I := by
+  have h1 := uF_mul_uE_sub_pEval_mem I hC
+  have heq : uE * uF - pEval (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X - 1) ^ 2) =
+      uF * uE - pEval (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X + 1) ^ 2) := by
+    rw [uE_mul_uF]
+    unfold pEval
+    simp only [map_mul, map_pow, map_add, map_sub, map_one, Polynomial.aeval_C, Polynomial.aeval_X,
+      sq]
+    have h4 : algebraMap ℂ U (-1 / 4) * (4 : U) = -1 := by
+      have : (4 : U) = algebraMap ℂ U 4 := (map_ofNat (algebraMap ℂ U) 4).symm
+      rw [this, ← map_mul]
+      norm_num
+    have hcomm : ∀ x : U, algebraMap ℂ U (-1 / 4) * x = x * algebraMap ℂ U (-1 / 4) :=
+      fun x => Algebra.commutes _ x
+    have hsub : (uH - 1) * (uH - 1) - (uH + 1) * (uH + 1) = -((4 : U) * uH) := by
+      noncomm_ring
+    have hdiff : algebraMap ℂ U (-1 / 4) * ((uH - 1) * (uH - 1)) -
+        algebraMap ℂ U (-1 / 4) * ((uH + 1) * (uH + 1)) = uH := by
+      rw [← mul_sub, hsub, mul_neg, ← mul_assoc, h4, neg_mul, one_mul, neg_neg]
+    calc uF * uE + uH - algebraMap ℂ U (-1 / 4) * ((uH - 1) * (uH - 1))
+        = uF * uE + (algebraMap ℂ U (-1 / 4) * ((uH - 1) * (uH - 1)) -
+          algebraMap ℂ U (-1 / 4) * ((uH + 1) * (uH + 1))) -
+          algebraMap ℂ U (-1 / 4) * ((uH - 1) * (uH - 1)) := by rw [hdiff]
+      _ = uF * uE - algebraMap ℂ U (-1 / 4) * ((uH + 1) * (uH + 1)) := by abel
+  rw [heq]
+  exact h1
+
+lemma uF_pow_mul_uE_pow_mod (I : TwoSidedIdeal U) (hC : casimir + 1 ∈ I) (k : ℕ) :
+    ∃ r : Polynomial ℂ, r ≠ 0 ∧ uF ^ k * uE ^ k - pEval r ∈ I := by
+  induction k with
+  | zero =>
+    refine ⟨1, one_ne_zero, ?_⟩
+    simp [pEval, I.zero_mem]
+  | succ k ih =>
+    obtain ⟨r, hr0, hrmem⟩ := ih
+    let q : Polynomial ℂ :=
+      r.comp (Polynomial.X + Polynomial.C 2) * (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X + 1) ^ 2)
+    refine ⟨q, ?_, ?_⟩
+    · apply mul_ne_zero
+      · intro hcomp
+        have h1 : (r.comp (Polynomial.X + Polynomial.C 2)).comp (Polynomial.X - Polynomial.C 2) = 0 := by
+          rw [hcomp, Polynomial.zero_comp]
+        rw [Polynomial.comp_assoc] at h1
+        simp only [Polynomial.add_comp, Polynomial.X_comp, Polynomial.C_comp, sub_add_cancel,
+          Polynomial.comp_X] at h1
+        exact hr0 h1
+      · apply mul_ne_zero
+        · simp
+        · exact pow_ne_zero 2 (Polynomial.X_add_C_ne_zero 1)
+    · have h1 : uF * (uF ^ k * uE ^ k - pEval r) * uE ∈ I :=
+        I.mul_mem_right _ _ (I.mul_mem_left _ _ hrmem)
+      have h2 : pEval (r.comp (Polynomial.X + Polynomial.C 2)) *
+          (uF * uE - pEval (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X + 1) ^ 2)) ∈ I :=
+        I.mul_mem_left _ _ (uF_mul_uE_sub_pEval_mem I hC)
+      have hsum := I.add_mem h1 h2
+      have heq : uF ^ (k + 1) * uE ^ (k + 1) - pEval q =
+          uF * (uF ^ k * uE ^ k - pEval r) * uE +
+          pEval (r.comp (Polynomial.X + Polynomial.C 2)) *
+            (uF * uE - pEval (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X + 1) ^ 2)) := by
+        rw [pow_succ', pow_succ]
+        simp only [mul_sub, sub_mul, mul_assoc]
+        rw [← mul_assoc uF (pEval r) uE, uF_mul_pEval]
+        simp only [q, pEval, map_mul, mul_assoc]
+        abel
+      rw [heq]
+      exact hsum
+
+lemma one_mem_of_pEval_mem (I : TwoSidedIdeal U) (hC : casimir + 1 ∈ I)
+    (p : Polynomial ℂ) (hp0 : p ≠ 0) (hpI : pEval p ∈ I) :
+    (1 : U) ∈ I := by
+  let J : Ideal (Polynomial ℂ) :=
+    { carrier := { q : Polynomial ℂ | pEval q ∈ I }
+      add_mem' := fun ha hb => by simp only [Set.mem_setOf_eq, pEval, map_add] at *; exact I.add_mem ha hb
+      zero_mem' := by simp [pEval, I.zero_mem]
+      smul_mem' := fun r q hq => by
+        simp only [Set.mem_setOf_eq, smul_eq_mul, pEval, map_mul] at *
+        exact I.mul_mem_left _ _ hq }
+  have hJne : J ≠ ⊥ := by
+    intro hbot
+    have : p ∈ (⊥ : Ideal (Polynomial ℂ)) := hbot ▸ hpI
+    exact hp0 (Ideal.mem_bot.mp this)
+  obtain ⟨g, hJeq⟩ := IsPrincipalIdealRing.principal J
+  have hg0 : g ≠ 0 := by
+    intro h0
+    apply hJne
+    rw [hJeq, h0, Ideal.span_singleton_eq_bot]
+  have hgI : pEval g ∈ I := by
+    have : g ∈ J := hJeq ▸ Ideal.subset_span (Set.mem_singleton g)
+    exact this
+  have hdiv_plus : g ∣ g.comp (Polynomial.X + Polynomial.C 2) * (Polynomial.X + 1) ^ 2 := by
+    have hmem1 : uF * pEval g * uE ∈ I := I.mul_mem_right _ _ (I.mul_mem_left _ _ hgI)
+    rw [uF_mul_pEval, mul_assoc] at hmem1
+    have hmem2 : pEval (g.comp (Polynomial.X + Polynomial.C 2)) *
+        (uF * uE - pEval (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X + 1) ^ 2)) ∈ I :=
+      I.mul_mem_left _ _ (uF_mul_uE_sub_pEval_mem I hC)
+    have hmem3 : pEval (Polynomial.C (-1 / 4 : ℂ) *
+        (g.comp (Polynomial.X + Polynomial.C 2) * (Polynomial.X + 1) ^ 2)) ∈ I := by
+      have heq : pEval (Polynomial.C (-1 / 4 : ℂ) *
+          (g.comp (Polynomial.X + Polynomial.C 2) * (Polynomial.X + 1) ^ 2)) =
+          pEval (g.comp (Polynomial.X + Polynomial.C 2)) * (uF * uE) -
+          pEval (g.comp (Polynomial.X + Polynomial.C 2)) *
+            (uF * uE - pEval (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X + 1) ^ 2)) := by
+        simp only [pEval, map_mul, mul_sub, Polynomial.aeval_C]
+        have hcomm : algebraMap ℂ U (-1 / 4) * Polynomial.aeval uH (g.comp (Polynomial.X + Polynomial.C 2)) =
+            Polynomial.aeval uH (g.comp (Polynomial.X + Polynomial.C 2)) * algebraMap ℂ U (-1 / 4) :=
+          Algebra.commutes _ _
+        rw [← mul_assoc, hcomm, mul_assoc]
+        abel
+      rw [heq]
+      exact I.sub_mem hmem1 hmem2
+    have hmem4 : g.comp (Polynomial.X + Polynomial.C 2) * (Polynomial.X + 1) ^ 2 ∈ J := by
+      have hsc := J.smul_mem (Polynomial.C (-4 : ℂ)) hmem3
+      have hsimp : Polynomial.C (-4 : ℂ) * (Polynomial.C (-1 / 4 : ℂ) *
+          (g.comp (Polynomial.X + Polynomial.C 2) * (Polynomial.X + 1) ^ 2)) =
+          g.comp (Polynomial.X + Polynomial.C 2) * (Polynomial.X + 1) ^ 2 := by
+        rw [← mul_assoc, ← map_mul]; norm_num
+      simpa [smul_eq_mul, hsimp] using hsc
+    rw [hJeq, Ideal.mem_span_singleton] at hmem4
+    exact hmem4
+  have hdiv_minus : g ∣ g.comp (Polynomial.X - Polynomial.C 2) * (Polynomial.X - 1) ^ 2 := by
+    have hmem1 : uE * pEval g * uF ∈ I := I.mul_mem_right _ _ (I.mul_mem_left _ _ hgI)
+    rw [uE_mul_pEval, mul_assoc] at hmem1
+    have hmem2 : pEval (g.comp (Polynomial.X - Polynomial.C 2)) *
+        (uE * uF - pEval (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X - 1) ^ 2)) ∈ I :=
+      I.mul_mem_left _ _ (uE_mul_uF_sub_pEval_mem I hC)
+    have hmem3 : pEval (Polynomial.C (-1 / 4 : ℂ) *
+        (g.comp (Polynomial.X - Polynomial.C 2) * (Polynomial.X - 1) ^ 2)) ∈ I := by
+      have heq : pEval (Polynomial.C (-1 / 4 : ℂ) *
+          (g.comp (Polynomial.X - Polynomial.C 2) * (Polynomial.X - 1) ^ 2)) =
+          pEval (g.comp (Polynomial.X - Polynomial.C 2)) * (uE * uF) -
+          pEval (g.comp (Polynomial.X - Polynomial.C 2)) *
+            (uE * uF - pEval (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X - 1) ^ 2)) := by
+        simp only [pEval, map_mul, mul_sub, Polynomial.aeval_C]
+        have hcomm : algebraMap ℂ U (-1 / 4) * Polynomial.aeval uH (g.comp (Polynomial.X - Polynomial.C 2)) =
+            Polynomial.aeval uH (g.comp (Polynomial.X - Polynomial.C 2)) * algebraMap ℂ U (-1 / 4) :=
+          Algebra.commutes _ _
+        rw [← mul_assoc, hcomm, mul_assoc]
+        abel
+      rw [heq]
+      exact I.sub_mem hmem1 hmem2
+    have hmem4 : g.comp (Polynomial.X - Polynomial.C 2) * (Polynomial.X - 1) ^ 2 ∈ J := by
+      have hsc := J.smul_mem (Polynomial.C (-4 : ℂ)) hmem3
+      have hsimp : Polynomial.C (-4 : ℂ) * (Polynomial.C (-1 / 4 : ℂ) *
+          (g.comp (Polynomial.X - Polynomial.C 2) * (Polynomial.X - 1) ^ 2)) =
+          g.comp (Polynomial.X - Polynomial.C 2) * (Polynomial.X - 1) ^ 2 := by
+        rw [← mul_assoc, ← map_mul]; norm_num
+      simpa [smul_eq_mul, hsimp] using hsc
+    rw [hJeq, Ideal.mem_span_singleton] at hmem4
+    exact hmem4
+  have hdeg0 : g.natDegree = 0 := by
+    by_contra hpos
+    have hdeg_pos : 0 < g.degree := by
+      rw [Polynomial.degree_eq_natDegree hg0]
+      exact WithBot.coe_pos.mpr (Nat.pos_of_ne_zero hpos)
+    obtain ⟨r₀, hr₀⟩ := Complex.exists_root hdeg_pos
+    have hne : g.roots.toFinset.Nonempty := by
+      refine ⟨r₀, Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hg0).mpr hr₀)⟩
+    obtain ⟨z, hzmem, hzmax⟩ := Finset.exists_max_image g.roots.toFinset Complex.re hne
+    obtain ⟨w, hwmem, hwmin⟩ := Finset.exists_min_image g.roots.toFinset Complex.re hne
+    have hzroot : g.IsRoot z := (Polynomial.mem_roots hg0).mp (Multiset.mem_toFinset.mp hzmem)
+    have hwroot : g.IsRoot w := (Polynomial.mem_roots hg0).mp (Multiset.mem_toFinset.mp hwmem)
+    have hz1 : z = -1 := by
+      obtain ⟨q, hq⟩ := hdiv_plus
+      have hev := congr_arg (Polynomial.eval z) hq
+      simp only [Polynomial.eval_mul, Polynomial.eval_comp, Polynomial.eval_add,
+        Polynomial.eval_X, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_one,
+        hzroot.eq_zero, zero_mul] at hev
+      rcases mul_eq_zero.mp hev with hgz2 | hz1sq
+      · exfalso
+        have hmem2 : z + 2 ∈ g.roots.toFinset :=
+          Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hg0).mpr hgz2)
+        have hle := hzmax (z + 2) hmem2
+        simp at hle
+        linarith
+      · exact eq_neg_of_add_eq_zero_left (eq_zero_of_pow_eq_zero hz1sq)
+    have hw1 : w = 1 := by
+      obtain ⟨q, hq⟩ := hdiv_minus
+      have hev := congr_arg (Polynomial.eval w) hq
+      simp only [Polynomial.eval_mul, Polynomial.eval_comp, Polynomial.eval_sub,
+        Polynomial.eval_X, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_one,
+        hwroot.eq_zero, zero_mul] at hev
+      rcases mul_eq_zero.mp hev with hgw2 | hw1sq
+      · exfalso
+        have hmem2 : w - 2 ∈ g.roots.toFinset :=
+          Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hg0).mpr hgw2)
+        have hle := hwmin (w - 2) hmem2
+        simp at hle
+        linarith
+      · exact sub_eq_zero.mp (eq_zero_of_pow_eq_zero hw1sq)
+    have hle := hzmax w hwmem
+    rw [hz1, hw1] at hle
+    norm_num at hle
+  set c0 : ℂ := g.coeff 0
+  have hgC : g = Polynomial.C c0 := Polynomial.eq_C_of_natDegree_eq_zero hdeg0
+  have hc0 : c0 ≠ 0 := by
+    intro h0
+    rw [h0, map_zero] at hgC
+    exact hg0 hgC
+  have h1mem : (1 : Polynomial ℂ) ∈ J := by
+    have hsc := J.smul_mem (Polynomial.C c0⁻¹) (show g ∈ J from hgI)
+    rw [hgC, smul_eq_mul, ← map_mul, inv_mul_cancel₀ hc0, map_one] at hsc
+    exact hsc
+  simpa [J, pEval] using h1mem
+
+noncomputable def wtTerm (k : ℤ) (p : Polynomial ℂ) : U :=
+  match k with
+  | Int.ofNat 0 => pEval p
+  | Int.ofNat (n + 1) => pEval p * uE ^ (n + 1)
+  | Int.negSucc n => uF ^ (n + 1) * pEval p
+
+lemma adH_wtTerm (k : ℤ) (p : Polynomial ℂ) :
+    uH * wtTerm k p - wtTerm k p * uH = ((2 * k : ℤ) : ℂ) • wtTerm k p := by
+  have hE : ∀ n : ℕ, uH * uE ^ n - uE ^ n * uH = (2 * (n : ℂ)) • uE ^ n := by
     intro n
     induction n with
     | zero => simp
     | succ m ih =>
-      rw [pow_succ', Module.End.mul_apply]
-      rcases hT_entries ((T ^ m) e) with ⟨h00, h10, h11⟩
-      refine ⟨?_, ?_, ?_⟩
-      · rw [h00, ih.1, pow_succ']; ring
-      · rw [h10, ih.2.1, pow_succ']; ring
-      · rw [h11, ih.2.2, pow_succ']; ring
-  have hk_pow := hpow k
-  rw [hk] at hk_pow
-  have he00 : e.1 0 0 = 0 := by
-    have hpow2 : (-2 : ℂ) ^ k ≠ 0 := pow_ne_zero k (by norm_num)
-    have h00 : (-2 : ℂ) ^ k * e.1 0 0 = 0 := hk_pow.1.symm
-    exact (mul_eq_zero.mp h00).resolve_left hpow2
-  have he10 : e.1 1 0 = 0 := by
-    have hpow4 : (-4 : ℂ) ^ k ≠ 0 := pow_ne_zero k (by norm_num)
-    have h10 : (-4 : ℂ) ^ k * e.1 1 0 = 0 := hk_pow.2.1.symm
-    exact (mul_eq_zero.mp h10).resolve_left hpow4
-  have he11 : e.1 1 1 = 0 := by
-    have hpow2 : (-2 : ℂ) ^ k ≠ 0 := pow_ne_zero k (by norm_num)
-    have h11 : (-2 : ℂ) ^ k * e.1 1 1 = 0 := hk_pow.2.2.symm
-    exact (mul_eq_zero.mp h11).resolve_left hpow2
-  apply Subtype.ext
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [e0, he00, he10, he11]
+      rw [pow_succ', ← mul_assoc, uH_mul_uE, add_mul, smul_mul_assoc, mul_assoc,
+        eq_add_of_sub_eq ih, mul_add, mul_smul_comm]
+      simp only [Nat.cast_add, Nat.cast_one, mul_assoc]
+      module
+  have hF : ∀ n : ℕ, uH * uF ^ n - uF ^ n * uH = (-2 * (n : ℂ)) • uF ^ n := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ m ih =>
+      rw [pow_succ', ← mul_assoc, uH_mul_uF, sub_mul, smul_mul_assoc, mul_assoc,
+        eq_add_of_sub_eq ih, mul_add, mul_smul_comm]
+      simp only [Nat.cast_add, Nat.cast_one, mul_assoc]
+      module
+  have hHp : uH * pEval p = pEval p * uH := by
+    unfold pEval
+    induction p using Polynomial.induction_on' with
+    | add a b ha hb => simp only [map_add, mul_add, add_mul, ha, hb]
+    | monomial m c =>
+      simp only [Polynomial.aeval_monomial]
+      rw [← mul_assoc, ← Algebra.commutes c uH, mul_assoc, (Commute.refl uH).pow_right m, ← mul_assoc]
+  cases k with
+  | ofNat n =>
+    cases n with
+    | zero => simp [wtTerm, hHp]
+    | succ m =>
+      simp only [wtTerm, Int.ofNat_eq_coe, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast]
+      calc uH * (pEval p * uE ^ (m + 1)) - pEval p * uE ^ (m + 1) * uH
+          = pEval p * (uH * uE ^ (m + 1) - uE ^ (m + 1) * uH) := by
+            rw [← mul_assoc, hHp, mul_assoc, mul_assoc, ← mul_sub]
+        _ = (2 * ((m + 1 : ℕ) : ℂ)) • (pEval p * uE ^ (m + 1)) := by
+            rw [hE (m + 1), mul_smul_comm]
+  | negSucc m =>
+    simp only [wtTerm, Int.cast_mul, Int.cast_ofNat, Int.cast_negSucc]
+    calc uH * (uF ^ (m + 1) * pEval p) - uF ^ (m + 1) * pEval p * uH
+        = (uH * uF ^ (m + 1) - uF ^ (m + 1) * uH) * pEval p := by
+          rw [mul_assoc, ← hHp, ← mul_assoc, ← mul_assoc, ← sub_mul]
+      _ = (-2 * ((m + 1 : ℕ) : ℂ)) • (uF ^ (m + 1) * pEval p) := by
+          rw [hF (m + 1), smul_mul_assoc]
+      _ = (2 * -((m + 1 : ℕ) : ℂ)) • (uF ^ (m + 1) * pEval p) := by
+          congr 1; ring
 
-lemma verma_isCentralCharacter (μ : ℂ) (μₗ : Module.Dual ℂ ↥H0) (hμ : μₗ h0H = μ) :
-    OMA.S_mo_419145.IsCentralCharacter Sl2 H0 b0 μₗ (chiVerma μ) := by
-  refine ⟨Verma μ, inferInstance, inferInstance, inferInstance, inferInstance, vermaV0 μ, ⟨?_, ?_, ?_⟩, ?_, ?_⟩
-  · intro h0
-    have hc := congrArg (fun v : Verma μ => vermaCoeff v 0) h0
-    simp [vermaV0, vermaCoeff_single, vermaCoeff_zero] at hc
-  · intro h
-    have hh : h = (h.1.1 0 0) • h0H := mem_H0_eq_smul h
-    have hh_val : (h : Sl2) = (h.1.1 0 0) • h0 := congrArg Subtype.val hh
-    rw [hh_val, smul_lie]
-    have hv := verma_h0_single μ 0
-    simp only [Nat.cast_zero, mul_zero, sub_zero] at hv
-    change ⁅h0, vermaV0 μ⁆ = μ • vermaV0 μ at hv
-    rw [hv, smul_smul]
-    conv_rhs => rw [hh, map_smul, hμ, smul_eq_mul]
-  · intro α hα e he
-    have hα_eq : α = alphaPosRoot := (b0_isPos_iff α).mp hα
-    subst hα_eq
-    rw [rootSpace_alpha0_eq_span_e0 e he, smul_lie]
-    have hv := verma_e0_single_zero μ
-    change ⁅e0, vermaV0 μ⁆ = 0 at hv
-    rw [hv, smul_zero]
-  · let L := LieSubmodule.lieSpan ℂ Sl2 ({vermaV0 μ} : Set (Verma μ))
-    have hsingle : ∀ k : ℕ, vermaSingle μ k 1 ∈ L := by
-      intro k
-      induction k with
-      | zero =>
-        change vermaV0 μ ∈ L
-        exact LieSubmodule.subset_lieSpan (Set.mem_singleton (vermaV0 μ))
-      | succ k ih =>
-        rw [← verma_f0_single μ k]
-        exact L.lie_mem ih
-    rw [eq_top_iff]
-    intro v _
-    rw [← (vermaEquiv μ).symm_apply_apply v]
-    generalize vermaEquiv μ v = u
-    induction u using Finsupp.induction with
+def WtSpan (I : TwoSidedIdeal U) : Submodule ℂ U :=
+  Submodule.span ℂ ({ x : U | x ∈ I } ∪ { x : U | ∃ (k : ℤ) (p : Polynomial ℂ), x = wtTerm k p })
+
+lemma wtTerm_mul_uH_mem (I : TwoSidedIdeal U) (k : ℤ) (p : Polynomial ℂ) :
+    wtTerm k p * uH ∈ WtSpan I := by
+  have h1 : wtTerm k p * uH =
+      match k with
+      | Int.ofNat 0 => wtTerm 0 (p * Polynomial.X)
+      | Int.ofNat (n + 1) => wtTerm (Int.ofNat (n + 1)) (p * (Polynomial.X - Polynomial.C (2 * (n + 1 : ℂ))))
+      | Int.negSucc n => wtTerm (Int.negSucc n) (p * Polynomial.X) := by
+    cases k with
+    | ofNat n =>
+      cases n with
+      | zero => simp [wtTerm, pEval]
+      | succ m =>
+        simp only [wtTerm, pEval, map_mul, map_sub, Polynomial.aeval_X, Polynomial.aeval_C]
+        have hE : uE ^ (m + 1) * uH = (uH - algebraMap ℂ U (2 * ((m + 1 : ℕ) : ℂ))) * uE ^ (m + 1) := by
+          have h := adH_wtTerm (Int.ofNat (m + 1)) 1
+          simp only [wtTerm, pEval, map_one, one_mul, Int.ofNat_eq_coe, Int.cast_mul,
+            Int.cast_ofNat, Int.cast_natCast, Algebra.smul_def] at h
+          rw [sub_mul]
+          exact eq_sub_of_add_eq' (by rw [← h]; abel)
+        rw [mul_assoc, hE, ← mul_assoc]
+        simp [Nat.cast_add, Nat.cast_one]
+    | negSucc m =>
+      simp [wtTerm, pEval, mul_assoc]
+  rw [h1]
+  cases k with
+  | ofNat n =>
+    cases n with
+    | zero => exact Submodule.subset_span (Or.inr ⟨0, _, rfl⟩)
+    | succ m => exact Submodule.subset_span (Or.inr ⟨Int.ofNat (m + 1), _, rfl⟩)
+  | negSucc m => exact Submodule.subset_span (Or.inr ⟨Int.negSucc m, _, rfl⟩)
+
+lemma wtTerm_mul_uE_mem (I : TwoSidedIdeal U) (hC : casimir + 1 ∈ I) (k : ℤ) (p : Polynomial ℂ) :
+    wtTerm k p * uE ∈ WtSpan I := by
+  cases k with
+  | ofNat n =>
+    cases n with
     | zero =>
-      simp only [map_zero]
-      exact L.zero_mem
-    | single_add a b f _ _ ih =>
-      have hs : (vermaEquiv μ).symm (Finsupp.single a b + f) =
-          b • vermaSingle μ a 1 + (vermaEquiv μ).symm f := by
-        apply (vermaEquiv μ).injective
-        have hs1 : vermaEquiv μ (vermaSingle μ a 1) = Finsupp.single a 1 := by simp [vermaSingle]
-        rw [LinearEquiv.apply_symm_apply, map_add, map_smul, hs1, LinearEquiv.apply_symm_apply,
-          Finsupp.smul_single, smul_eq_mul, mul_one]
-      rw [hs]
-      exact L.add_mem (L.smul_mem b (hsingle a)) ih
-  · exact verma_center_act μ
+      change wtTerm 0 p * uE ∈ WtSpan I
+      have : wtTerm 0 p * uE = wtTerm 1 p := by simp [wtTerm]
+      rw [this]
+      exact Submodule.subset_span (Or.inr ⟨1, p, rfl⟩)
+    | succ m =>
+      have : wtTerm (Int.ofNat (m + 1)) p * uE = wtTerm (Int.ofNat (m + 2)) p := by
+        simp [wtTerm, pow_succ, mul_assoc]
+      rw [this]
+      exact Submodule.subset_span (Or.inr ⟨Int.ofNat (m + 2), p, rfl⟩)
+  | negSucc m =>
+    cases m with
+    | zero =>
+      have h1 : wtTerm (Int.negSucc 0) p * uE =
+          pEval (p.comp (Polynomial.X + Polynomial.C 2)) *
+            (uF * uE - pEval (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X + 1) ^ 2)) +
+          wtTerm 0 (p.comp (Polynomial.X + Polynomial.C 2) *
+            (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X + 1) ^ 2)) := by
+        simp only [wtTerm, zero_add, pow_one, mul_assoc]
+        rw [← mul_assoc uF, uF_mul_pEval, mul_assoc, mul_sub]
+        simp only [pEval, map_mul]
+        abel
+      rw [h1]
+      exact (WtSpan I).add_mem
+        (Submodule.subset_span (Or.inl (I.mul_mem_left _ _ (uF_mul_uE_sub_pEval_mem I hC))))
+        (Submodule.subset_span (Or.inr ⟨0, _, rfl⟩))
+    | succ r =>
+      have h1 : wtTerm (Int.negSucc (r + 1)) p * uE =
+          uF ^ (r + 1) * pEval (p.comp (Polynomial.X + Polynomial.C 2)) *
+            (uF * uE - pEval (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X + 1) ^ 2)) +
+          wtTerm (Int.negSucc r) (p.comp (Polynomial.X + Polynomial.C 2) *
+            (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X + 1) ^ 2)) := by
+        simp only [wtTerm, pow_succ, mul_assoc]
+        rw [← mul_assoc uF (pEval p), uF_mul_pEval]
+        simp only [pEval, map_mul, mul_sub, mul_assoc]
+        abel
+      rw [h1]
+      exact (WtSpan I).add_mem
+        (Submodule.subset_span (Or.inl (I.mul_mem_left _ _ (uF_mul_uE_sub_pEval_mem I hC))))
+        (Submodule.subset_span (Or.inr ⟨Int.negSucc r, _, rfl⟩))
 
-theorem disproof_aux : ¬ (type_of% @OMA.S_mo_419145.main) := by
-  intro Hmain
-  have hcc1 : OMA.S_mo_419145.IsCentralCharacter Sl2 H0 b0
-      (lam0 + OMA.S_mo_419145.rho H0 b0) (chiVerma (-1)) :=
-    verma_isCentralCharacter (-1) _ lam0_add_rho0_h0H
-  have hcc2 : OMA.S_mo_419145.IsCentralCharacter Sl2 H0 b0
-      (lam0 - OMA.S_mo_419145.rho H0 b0) (chiVerma (-3)) :=
-    verma_isCentralCharacter (-3) _ lam0_sub_rho0_h0H
-  have hequiv := Hmain Sl2 H0 b0 lam0 lam0_antidominant (chiVerma (-1)) (chiVerma (-3)) hcc1 hcc2
-  rcases hequiv with ⟨E⟩
-  change ModuleCat Q1 ≌ ModuleCat (OMA.S_mo_419145.centralQuotient Sl2 (chiVerma (-3))) at E
-  obtain ⟨J, hJ_bot, hJ_top⟩ := q2_non_simple
-  exact (empty_equiv_of_simple_and_non_simple Q1 _ q1_simple J hJ_bot hJ_top).false E
+lemma wtTerm_mul_uF_mem (I : TwoSidedIdeal U) (hC : casimir + 1 ∈ I) (k : ℤ) (p : Polynomial ℂ) :
+    wtTerm k p * uF ∈ WtSpan I := by
+  cases k with
+  | ofNat n =>
+    cases n with
+    | zero =>
+      change wtTerm 0 p * uF ∈ WtSpan I
+      have : wtTerm 0 p * uF = wtTerm (Int.negSucc 0) (p.comp (Polynomial.X - Polynomial.C 2)) := by
+        simp only [wtTerm, zero_add, pow_one]
+        exact pEval_mul_uF p
+      rw [this]
+      exact Submodule.subset_span (Or.inr ⟨Int.negSucc 0, _, rfl⟩)
+    | succ m =>
+      cases m with
+      | zero =>
+        have h1 : wtTerm (Int.ofNat 1) p * uF =
+            pEval p * (uE * uF - pEval (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X - 1) ^ 2)) +
+            wtTerm 0 (p * (Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X - 1) ^ 2)) := by
+          simp only [wtTerm, zero_add, pow_one, mul_assoc, mul_sub, pEval, map_mul]
+          abel
+        rw [h1]
+        exact (WtSpan I).add_mem
+          (Submodule.subset_span (Or.inl (I.mul_mem_left _ _ (uE_mul_uF_sub_pEval_mem I hC))))
+          (Submodule.subset_span (Or.inr ⟨0, _, rfl⟩))
+      | succ r =>
+        set q₀ : Polynomial ℂ := Polynomial.C (-1 / 4 : ℂ) * (Polynomial.X - 1) ^ 2
+        have h1 : wtTerm (Int.ofNat (r + 2)) p * uF =
+            pEval p * uE ^ (r + 1) * (uE * uF - pEval q₀) +
+            wtTerm (Int.ofNat (r + 1)) (p *
+              q₀.comp (Polynomial.X - Polynomial.C (2 * ((r + 1 : ℕ) : ℂ)))) := by
+          have hcomm : ∀ (n : ℕ) (q : Polynomial ℂ),
+              uE ^ n * pEval q = pEval (q.comp (Polynomial.X - Polynomial.C (2 * (n : ℂ)))) * uE ^ n := by
+            intro n
+            induction n with
+            | zero => intro q; simp
+            | succ t iht =>
+              intro q
+              rw [pow_succ', mul_assoc, iht, ← mul_assoc, uE_mul_pEval, mul_assoc]
+              congr 2
+              rw [Polynomial.comp_assoc]
+              congr 1
+              simp only [Polynomial.sub_comp, Polynomial.X_comp, Polynomial.C_comp, Nat.cast_add,
+                Nat.cast_one]
+              rw [sub_sub, ← map_add]
+              congr 2
+              ring
+          simp only [wtTerm]
+          rw [pow_succ uE (r + 1), mul_sub, mul_assoc (pEval p) (uE ^ (r + 1)) (pEval q₀),
+            hcomm (r + 1) q₀, ← mul_assoc (pEval p) (pEval _)]
+          have hpq : pEval p * pEval (q₀.comp (Polynomial.X - Polynomial.C (2 * ((r + 1 : ℕ) : ℂ)))) =
+              pEval (p * q₀.comp (Polynomial.X - Polynomial.C (2 * ((r + 1 : ℕ) : ℂ)))) := by
+            simp [pEval]
+          rw [hpq, ← mul_assoc (pEval p) (uE ^ (r + 1)) uE,
+            mul_assoc (pEval p * uE ^ (r + 1)) uE uF]
+          abel
+        rw [h1]
+        exact (WtSpan I).add_mem
+          (Submodule.subset_span (Or.inl (I.mul_mem_left _ _ (uE_mul_uF_sub_pEval_mem I hC))))
+          (Submodule.subset_span (Or.inr ⟨Int.ofNat (r + 1), _, rfl⟩))
+  | negSucc m =>
+    have : wtTerm (Int.negSucc m) p * uF =
+        wtTerm (Int.negSucc (m + 1)) (p.comp (Polynomial.X - Polynomial.C 2)) := by
+      simp only [wtTerm, pow_succ, mul_assoc]
+      rw [pEval_mul_uF]
+    rw [this]
+    exact Submodule.subset_span (Or.inr ⟨Int.negSucc (m + 1), _, rfl⟩)
 
-end Sl2Check
+lemma wtSpan_eq_top (I : TwoSidedIdeal U) (hC : casimir + 1 ∈ I) : WtSpan I = ⊤ := by
+  have hmul : ∀ g ∈ ({uE, uH, uF} : Set U), ∀ x ∈ WtSpan I, x * g ∈ WtSpan I := by
+    intro g hg x hx
+    induction hx using Submodule.span_induction with
+    | mem y hy =>
+      rcases hy with hyI | ⟨k, p, rfl⟩
+      · exact Submodule.subset_span (Or.inl (I.mul_mem_right _ _ hyI))
+      · rcases hg with rfl | rfl | rfl
+        · exact wtTerm_mul_uE_mem I hC k p
+        · exact wtTerm_mul_uH_mem I k p
+        · exact wtTerm_mul_uF_mem I hC k p
+    | zero => simp
+    | add a b _ _ ha hb => rw [add_mul]; exact (WtSpan I).add_mem ha hb
+    | smul c a _ ha => rw [smul_mul_assoc]; exact (WtSpan I).smul_mem c ha
+  have hmul_all : ∀ y : U, ∀ x ∈ WtSpan I, x * y ∈ WtSpan I := by
+    intro y
+    have hy : y ∈ Algebra.adjoin ℂ ({uE, uH, uF} : Set U) := uea_adjoin_eq_top ▸ trivial
+    induction hy using Algebra.adjoin_induction with
+    | mem g hg => exact hmul g hg
+    | algebraMap c =>
+      intro x hx
+      rw [← Algebra.commutes c x, ← Algebra.smul_def]
+      exact (WtSpan I).smul_mem c hx
+    | add a b _ _ ha hb =>
+      intro x hx
+      rw [mul_add]
+      exact (WtSpan I).add_mem (ha x hx) (hb x hx)
+    | mul a b _ _ ha hb =>
+      intro x hx
+      rw [← mul_assoc]
+      exact hb (x * a) (ha x hx)
+  rw [eq_top_iff]
+  intro y _
+  have h1 : (1 : U) ∈ WtSpan I := Submodule.subset_span (Or.inr ⟨0, 1, by simp [wtTerm, pEval]⟩)
+  simpa using hmul_all y 1 h1
+
+lemma twoSidedIdeal_eq_or_top_of_casimir_add_one
+    (I₁ I₂ : TwoSidedIdeal U) (hC : casimir + 1 ∈ I₁) (hle : I₁ ≤ I₂) (hneq : I₁ ≠ I₂) :
+    (1 : U) ∈ I₂ := by
+  have hex : ∃ x ∈ I₂, x ∉ I₁ := by
+    by_contra h
+    push_neg at h
+    exact hneq (le_antisymm hle h)
+  obtain ⟨x, hx2, hx1⟩ := hex
+  have hxSpan : x ∈ WtSpan I₁ := wtSpan_eq_top I₁ hC ▸ trivial
+  have hdecomp : ∃ (S : Finset ℤ) (P : ℤ → Polynomial ℂ) (y : U),
+      y ∈ I₁ ∧ x = y + S.sum (fun k => wtTerm k (P k)) := by
+    clear hx2 hx1
+    induction hxSpan using Submodule.span_induction with
+    | mem z hz =>
+      rcases hz with hz1 | ⟨k, p, rfl⟩
+      · exact ⟨∅, fun _ => 0, z, hz1, by simp⟩
+      · exact ⟨{k}, fun j => if j = k then p else 0, 0, I₁.zero_mem, by simp⟩
+    | zero => exact ⟨∅, fun _ => 0, 0, I₁.zero_mem, by simp⟩
+    | add a b _ _ ha hb =>
+      obtain ⟨Sa, Pa, ya, hya, rfl⟩ := ha
+      obtain ⟨Sb, Pb, yb, hyb, rfl⟩ := hb
+      classical
+      refine ⟨Sa ∪ Sb, fun k => (if k ∈ Sa then Pa k else 0) + (if k ∈ Sb then Pb k else 0),
+        ya + yb, I₁.add_mem hya hyb, ?_⟩
+      have hwt_add : ∀ k p q, wtTerm k (p + q) = wtTerm k p + wtTerm k q := by
+        intro k p q
+        cases k with
+        | ofNat n =>
+          cases n with
+          | zero => simp [wtTerm, pEval]
+          | succ m => simp [wtTerm, pEval, add_mul]
+        | negSucc m => simp [wtTerm, pEval, mul_add]
+      have hwt_zero : ∀ k, wtTerm k 0 = 0 := by
+        intro k
+        cases k with
+        | ofNat n =>
+          cases n with
+          | zero => simp [wtTerm, pEval]
+          | succ m => simp [wtTerm, pEval]
+        | negSucc m => simp [wtTerm, pEval]
+      simp_rw [hwt_add, Finset.sum_add_distrib]
+      have hSa : (Sa ∪ Sb).sum (fun k => wtTerm k (if k ∈ Sa then Pa k else 0)) =
+          Sa.sum (fun k => wtTerm k (Pa k)) := by
+        rw [← Finset.sum_subset Finset.subset_union_left]
+        · apply Finset.sum_congr rfl; intro k hk; simp [hk]
+        · intro k _ hk; simp [hk, hwt_zero]
+      have hSb : (Sa ∪ Sb).sum (fun k => wtTerm k (if k ∈ Sb then Pb k else 0)) =
+          Sb.sum (fun k => wtTerm k (Pb k)) := by
+        rw [← Finset.sum_subset Finset.subset_union_right]
+        · apply Finset.sum_congr rfl; intro k hk; simp [hk]
+        · intro k _ hk; simp [hk, hwt_zero]
+      rw [hSa, hSb]
+      abel
+    | smul c a _ ha =>
+      obtain ⟨Sa, Pa, ya, hya, rfl⟩ := ha
+      refine ⟨Sa, fun k => Polynomial.C c * Pa k, c • ya, ?_, ?_⟩
+      · rw [Algebra.smul_def]; exact I₁.mul_mem_left _ _ hya
+      · rw [smul_add, Finset.smul_sum]
+        congr 1
+        apply Finset.sum_congr rfl
+        intro k _
+        cases k with
+        | ofNat n =>
+          cases n with
+          | zero => simp [wtTerm, pEval, Algebra.smul_def]
+          | succ m => simp [wtTerm, pEval, Algebra.smul_def, mul_assoc]
+        | negSucc m => simp [wtTerm, pEval, Algebra.smul_def, mul_smul_comm, Algebra.commutes, mul_assoc]
+  obtain ⟨S, P, y, hy1, rfl⟩ := hdecomp
+  have hsum2 : S.sum (fun k => wtTerm k (P k)) ∈ I₂ := by
+    have : S.sum (fun k => wtTerm k (P k)) = (y + S.sum (fun k => wtTerm k (P k))) - y := by abel
+    rw [this]
+    exact I₂.sub_mem hx2 (hle hy1)
+  have hsum1 : S.sum (fun k => wtTerm k (P k)) ∉ I₁ := by
+    intro hmem
+    exact hx1 (I₁.add_mem hy1 hmem)
+  have hexk : ∃ k ∈ S, wtTerm k (P k) ∉ I₁ := by
+    by_contra h
+    push_neg at h
+    apply hsum1
+    exact Finset.sum_induction (fun k => wtTerm k (P k)) (fun z => z ∈ I₁)
+      (fun _ _ => I₁.add_mem) I₁.zero_mem h
+  obtain ⟨k₀, hk₀S, hk₀not1⟩ := hexk
+  have hterm2 : wtTerm k₀ (P k₀) ∈ I₂ := by
+    let adH : Module.End ℂ U :=
+      { toFun := fun z => uH * z - z * uH
+        map_add' := fun a b => by simp [mul_add, add_mul]; abel
+        map_smul' := fun c a => by simp [mul_smul_comm, smul_mul_assoc, smul_sub] }
+    have had_mem : ∀ z ∈ I₂, adH z ∈ I₂ := fun z hz =>
+      I₂.sub_mem (I₂.mul_mem_left _ _ hz) (I₂.mul_mem_right _ _ hz)
+    have had_wt : ∀ k p, adH (wtTerm k p) = ((2 * k : ℤ) : ℂ) • wtTerm k p := adH_wtTerm
+    have hproj : ∀ (T : Finset ℤ), k₀ ∉ T →
+        ∃ (c : ℂ), c ≠ 0 ∧ c • wtTerm k₀ (P k₀) +
+          (S \ T).sum (fun k => if k = k₀ then 0 else ((T.prod fun j => ((2 * k : ℤ) : ℂ) - ((2 * j : ℤ) : ℂ)) • wtTerm k (P k))) ∈ I₂ := by
+      intro T
+      induction T using Finset.induction_on with
+      | empty =>
+        intro _
+        refine ⟨1, one_ne_zero, ?_⟩
+        simp only [Finset.sdiff_empty, Finset.prod_empty, one_smul]
+        have heq : wtTerm k₀ (P k₀) + S.sum (fun k => if k = k₀ then 0 else wtTerm k (P k)) =
+            S.sum (fun k => wtTerm k (P k)) := by
+          rw [← Finset.add_sum_erase _ (fun k => if k = k₀ then 0 else wtTerm k (P k)) hk₀S,
+            ← Finset.add_sum_erase _ (fun k => wtTerm k (P k)) hk₀S]
+          simp only [↓reduceIte, zero_add]
+          congr 1
+          apply Finset.sum_congr rfl
+          intro k hk
+          have hne : k ≠ k₀ := (Finset.mem_erase.mp hk).1
+          simp [hne]
+        rw [heq]
+        exact hsum2
+      | insert j T hjT ih =>
+        intro hk₀'
+        have hk₀T : k₀ ∉ T := fun h => hk₀' (Finset.mem_insert_of_mem h)
+        have hjk₀ : k₀ ≠ j := fun h => hk₀' (h ▸ Finset.mem_insert_self j T)
+        obtain ⟨c, hc0, hmem⟩ := ih hk₀T
+        let c' : ℂ := (((2 * k₀ : ℤ) : ℂ) - ((2 * j : ℤ) : ℂ)) * c
+        refine ⟨c', ?_, ?_⟩
+        · apply mul_ne_zero _ hc0
+          intro h0
+          have h2 : (2 * k₀ : ℤ) = 2 * j := by
+            exact_mod_cast sub_eq_zero.mp h0
+          exact hjk₀ (by omega)
+        · have hstep : adH (c • wtTerm k₀ (P k₀) +
+              (S \ T).sum (fun k => if k = k₀ then 0 else
+                (T.prod fun i => ((2 * k : ℤ) : ℂ) - ((2 * i : ℤ) : ℂ)) • wtTerm k (P k))) -
+              ((2 * j : ℤ) : ℂ) • (c • wtTerm k₀ (P k₀) +
+              (S \ T).sum (fun k => if k = k₀ then 0 else
+                (T.prod fun i => ((2 * k : ℤ) : ℂ) - ((2 * i : ℤ) : ℂ)) • wtTerm k (P k))) ∈ I₂ := by
+            apply I₂.sub_mem (had_mem _ hmem)
+            rw [Algebra.smul_def]
+            exact I₂.mul_mem_left _ _ hmem
+          have hstep_eq : adH (c • wtTerm k₀ (P k₀) +
+              (S \ T).sum (fun k => if k = k₀ then 0 else
+                (T.prod fun i => ((2 * k : ℤ) : ℂ) - ((2 * i : ℤ) : ℂ)) • wtTerm k (P k))) -
+              ((2 * j : ℤ) : ℂ) • (c • wtTerm k₀ (P k₀) +
+              (S \ T).sum (fun k => if k = k₀ then 0 else
+                (T.prod fun i => ((2 * k : ℤ) : ℂ) - ((2 * i : ℤ) : ℂ)) • wtTerm k (P k))) =
+              c' • wtTerm k₀ (P k₀) +
+              (S \ insert j T).sum (fun k => if k = k₀ then 0 else
+                ((insert j T).prod fun i => ((2 * k : ℤ) : ℂ) - ((2 * i : ℤ) : ℂ)) • wtTerm k (P k)) := by
+            rw [map_add, map_smul, map_sum, smul_add, Finset.smul_sum]
+            have h0 : adH (wtTerm k₀ (P k₀)) = ((2 * k₀ : ℤ) : ℂ) • wtTerm k₀ (P k₀) := adH_wtTerm k₀ (P k₀)
+            rw [h0]
+            have hleft : c • (((2 * k₀ : ℤ) : ℂ) • wtTerm k₀ (P k₀)) -
+                ((2 * j : ℤ) : ℂ) • (c • wtTerm k₀ (P k₀)) = c' • wtTerm k₀ (P k₀) := by
+              rw [smul_smul, smul_smul, ← sub_smul]
+              congr 1
+              simp only [c']
+              ring
+            have hright : (S \ T).sum (fun k => adH (if k = k₀ then 0 else
+                  (T.prod fun i => ((2 * k : ℤ) : ℂ) - ((2 * i : ℤ) : ℂ)) • wtTerm k (P k))) -
+                (S \ T).sum (fun k => ((2 * j : ℤ) : ℂ) • (if k = k₀ then 0 else
+                  (T.prod fun i => ((2 * k : ℤ) : ℂ) - ((2 * i : ℤ) : ℂ)) • wtTerm k (P k))) =
+                (S \ insert j T).sum (fun k => if k = k₀ then 0 else
+                  ((insert j T).prod fun i => ((2 * k : ℤ) : ℂ) - ((2 * i : ℤ) : ℂ)) • wtTerm k (P k)) := by
+              rw [← Finset.sum_sub_distrib]
+              have hterm : ∀ k ∈ S \ T,
+                  adH (if k = k₀ then 0 else
+                    (T.prod fun i => ((2 * k : ℤ) : ℂ) - ((2 * i : ℤ) : ℂ)) • wtTerm k (P k)) -
+                  ((2 * j : ℤ) : ℂ) • (if k = k₀ then 0 else
+                    (T.prod fun i => ((2 * k : ℤ) : ℂ) - ((2 * i : ℤ) : ℂ)) • wtTerm k (P k)) =
+                  if k = k₀ then 0 else
+                    ((insert j T).prod fun i => ((2 * k : ℤ) : ℂ) - ((2 * i : ℤ) : ℂ)) • wtTerm k (P k) := by
+                intro k _
+                split_ifs with hk
+                · simp
+                · rw [map_smul, had_wt, smul_smul, smul_smul, ← sub_smul, Finset.prod_insert hjT]
+                  congr 1
+                  ring
+              rw [Finset.sum_congr rfl hterm]
+              symm
+              apply Finset.sum_subset (Finset.sdiff_subset_sdiff (Finset.Subset.refl S) (Finset.subset_insert j T))
+              intro k hk1 hk2
+              have hkj : k = j := by
+                simp only [Finset.mem_sdiff, Finset.mem_insert, not_or] at hk1 hk2
+                by_contra hne
+                exact hk2 ⟨hk1.1, hne, hk1.2⟩
+              subst hkj
+              split_ifs with h
+              · rfl
+              · rw [Finset.prod_insert hjT, sub_self, zero_mul, zero_smul]
+            calc c • (((2 * k₀ : ℤ) : ℂ) • wtTerm k₀ (P k₀)) +
+                  (S \ T).sum (fun k => adH (if k = k₀ then 0 else
+                    (T.prod fun i => ((2 * k : ℤ) : ℂ) - ((2 * i : ℤ) : ℂ)) • wtTerm k (P k))) -
+                  (((2 * j : ℤ) : ℂ) • (c • wtTerm k₀ (P k₀)) +
+                  (S \ T).sum (fun k => ((2 * j : ℤ) : ℂ) • (if k = k₀ then 0 else
+                    (T.prod fun i => ((2 * k : ℤ) : ℂ) - ((2 * i : ℤ) : ℂ)) • wtTerm k (P k))))
+                = (c • (((2 * k₀ : ℤ) : ℂ) • wtTerm k₀ (P k₀)) -
+                    ((2 * j : ℤ) : ℂ) • (c • wtTerm k₀ (P k₀))) +
+                  ((S \ T).sum (fun k => adH (if k = k₀ then 0 else
+                    (T.prod fun i => ((2 * k : ℤ) : ℂ) - ((2 * i : ℤ) : ℂ)) • wtTerm k (P k))) -
+                  (S \ T).sum (fun k => ((2 * j : ℤ) : ℂ) • (if k = k₀ then 0 else
+                    (T.prod fun i => ((2 * k : ℤ) : ℂ) - ((2 * i : ℤ) : ℂ)) • wtTerm k (P k)))) := by abel
+              _ = _ := by rw [hleft, hright]
+          rw [← hstep_eq]
+          exact hstep
+    obtain ⟨c, hc0, hmem⟩ := hproj (S.erase k₀) (Finset.notMem_erase k₀ S)
+    have hzero : (S \ S.erase k₀).sum (fun k => if k = k₀ then 0 else
+        ((S.erase k₀).prod fun j => ((2 * k : ℤ) : ℂ) - ((2 * j : ℤ) : ℂ)) • wtTerm k (P k)) = 0 := by
+      apply Finset.sum_eq_zero
+      intro k hk
+      have hkk₀ : k = k₀ := by
+        simp only [Finset.mem_sdiff, Finset.mem_erase, not_and] at hk
+        by_contra hne
+        exact hk.2 hne hk.1
+      simp [hkk₀]
+    rw [hzero, add_zero] at hmem
+    have hsc : c⁻¹ • (c • wtTerm k₀ (P k₀)) ∈ I₂ := by
+      rw [Algebra.smul_def]
+      exact I₂.mul_mem_left _ _ hmem
+    rwa [smul_smul, inv_mul_cancel₀ hc0, one_smul] at hsc
+  have hP0 : P k₀ ≠ 0 := by
+    intro h0
+    apply hk₀not1
+    have : wtTerm k₀ (P k₀) = 0 := by
+      rw [h0]
+      cases k₀ with
+      | ofNat n => cases n <;> simp [wtTerm, pEval]
+      | negSucc m => simp [wtTerm, pEval]
+    rw [this]
+    exact I₁.zero_mem
+  have hC2 : casimir + 1 ∈ I₂ := hle hC
+  cases hk₀ : k₀ with
+  | ofNat n =>
+    cases n with
+    | zero =>
+      rw [hk₀] at hterm2 hP0
+      exact one_mem_of_pEval_mem I₂ hC2 (P 0) hP0 hterm2
+    | succ m =>
+      rw [hk₀] at hterm2 hP0
+      obtain ⟨r, hr0, hrmem⟩ := uF_pow_mul_uE_pow_mod I₂ hC2 (m + 1)
+      have hmul : uF ^ (m + 1) * wtTerm (Int.ofNat (m + 1)) (P (Int.ofNat (m + 1))) ∈ I₂ :=
+        I₂.mul_mem_left _ _ hterm2
+      have hcomm : ∀ (t : ℕ) (q : Polynomial ℂ),
+          uF ^ t * pEval q = pEval (q.comp (Polynomial.X + Polynomial.C (2 * (t : ℂ)))) * uF ^ t := by
+        intro t
+        induction t with
+        | zero => intro q; simp
+        | succ s ihs =>
+          intro q
+          rw [pow_succ', mul_assoc, ihs, ← mul_assoc, uF_mul_pEval, mul_assoc]
+          congr 2
+          rw [Polynomial.comp_assoc]
+          congr 1
+          simp only [Polynomial.add_comp, Polynomial.X_comp, Polynomial.C_comp, Nat.cast_add,
+            Nat.cast_one]
+          rw [add_assoc, ← map_add]
+          congr 2
+          ring
+      simp only [wtTerm] at hmul
+      rw [← mul_assoc, hcomm (m + 1), mul_assoc] at hmul
+      have hp_mem : pEval ((P (Int.ofNat (m + 1))).comp
+          (Polynomial.X + Polynomial.C (2 * ((m + 1 : ℕ) : ℂ))) * r) ∈ I₂ := by
+        have hsub := I₂.sub_mem hmul
+          (I₂.mul_mem_left (pEval ((P (Int.ofNat (m + 1))).comp
+            (Polynomial.X + Polynomial.C (2 * ((m + 1 : ℕ) : ℂ))))) _ hrmem)
+        simpa [pEval, map_mul, mul_sub] using hsub
+      have hp_ne : (P (Int.ofNat (m + 1))).comp
+          (Polynomial.X + Polynomial.C (2 * ((m + 1 : ℕ) : ℂ))) * r ≠ 0 := by
+        apply mul_ne_zero _ hr0
+        intro hcomp
+        have h1 := congr_arg (fun q => q.comp (Polynomial.X - Polynomial.C (2 * ((m + 1 : ℕ) : ℂ)))) hcomp
+        rw [Polynomial.comp_assoc, Polynomial.zero_comp] at h1
+        simp only [Polynomial.add_comp, Polynomial.X_comp, Polynomial.C_comp, sub_add_cancel,
+          Polynomial.comp_X] at h1
+        exact hP0 h1
+      exact one_mem_of_pEval_mem I₂ hC2 _ hp_ne hp_mem
+  | negSucc m =>
+    rw [hk₀] at hterm2 hP0
+    obtain ⟨r, hr0, hrmem⟩ := uF_pow_mul_uE_pow_mod I₂ hC2 (m + 1)
+    have hmul : wtTerm (Int.negSucc m) (P (Int.negSucc m)) * uE ^ (m + 1) ∈ I₂ :=
+      I₂.mul_mem_right _ _ hterm2
+    have hcomm : ∀ (t : ℕ) (q : Polynomial ℂ),
+        uF ^ t * pEval q = pEval (q.comp (Polynomial.X + Polynomial.C (2 * (t : ℂ)))) * uF ^ t := by
+      intro t
+      induction t with
+      | zero => intro q; simp
+      | succ s ihs =>
+        intro q
+        rw [pow_succ', mul_assoc, ihs, ← mul_assoc, uF_mul_pEval, mul_assoc]
+        congr 2
+        rw [Polynomial.comp_assoc]
+        congr 1
+        simp only [Polynomial.add_comp, Polynomial.X_comp, Polynomial.C_comp, Nat.cast_add,
+          Nat.cast_one]
+        rw [add_assoc, ← map_add]
+        congr 2
+        ring
+    simp only [wtTerm] at hmul
+    rw [hcomm (m + 1), mul_assoc] at hmul
+    have hp_mem : pEval ((P (Int.negSucc m)).comp
+        (Polynomial.X + Polynomial.C (2 * ((m + 1 : ℕ) : ℂ))) * r) ∈ I₂ := by
+      have hsub := I₂.sub_mem hmul
+        (I₂.mul_mem_left (pEval ((P (Int.negSucc m)).comp
+          (Polynomial.X + Polynomial.C (2 * ((m + 1 : ℕ) : ℂ))))) _ hrmem)
+      simpa [pEval, map_mul, mul_sub] using hsub
+    have hp_ne : (P (Int.negSucc m)).comp
+        (Polynomial.X + Polynomial.C (2 * ((m + 1 : ℕ) : ℂ))) * r ≠ 0 := by
+      apply mul_ne_zero _ hr0
+      intro hcomp
+      have h1 := congr_arg (fun q => q.comp (Polynomial.X - Polynomial.C (2 * ((m + 1 : ℕ) : ℂ)))) hcomp
+      rw [Polynomial.comp_assoc, Polynomial.zero_comp] at h1
+      simp only [Polynomial.add_comp, Polynomial.X_comp, Polynomial.C_comp, sub_add_cancel,
+        Polynomial.comp_X] at h1
+      exact hP0 h1
+    exact one_mem_of_pEval_mem I₂ hC2 _ hp_ne hp_mem
+
+end Simplicity
+
+lemma centralQuotient_chi1_simple :
+    ∀ (I : TwoSidedIdeal (centralQuotient SL2 (vermaChar (-1)))), I = ⊥ ∨ I = ⊤ := by
+  intro I
+  let q : U →+* centralQuotient SL2 (vermaChar (-1)) := (Jchi (vermaChar (-1))).ringCon.mk'
+  let I' : TwoSidedIdeal U := TwoSidedIdeal.mk'
+    { x : U | q x ∈ I }
+    (by simp [I.zero_mem])
+    (fun ha hb => by simp only [Set.mem_setOf_eq, map_add] at *; exact I.add_mem ha hb)
+    (fun ha => by simp only [Set.mem_setOf_eq, map_neg] at *; exact I.neg_mem ha)
+    (fun {r s} hs => by simp only [Set.mem_setOf_eq, map_mul] at *; exact I.mul_mem_left _ _ hs)
+    (fun {r s} hr => by simp only [Set.mem_setOf_eq, map_mul] at *; exact I.mul_mem_right _ _ hr)
+  have hmemI' : ∀ x : U, x ∈ I' ↔ q x ∈ I := fun x => by
+    simp [I', TwoSidedIdeal.mem_iff, TwoSidedIdeal.mk']
+  have hle : Jchi (vermaChar (-1)) ≤ I' := by
+    intro x hx
+    rw [hmemI']
+    have hq0 : q x = 0 := Quotient.sound hx
+    rw [hq0]
+    exact I.zero_mem
+  by_cases heq : Jchi (vermaChar (-1)) = I'
+  · left
+    ext y
+    obtain ⟨x, rfl⟩ : ∃ x : U, q x = y := Quotient.exists_rep y
+    simp only [TwoSidedIdeal.mem_bot]
+    constructor
+    · intro hy
+      have hx : x ∈ I' := (hmemI' x).mpr hy
+      rw [← heq] at hx
+      exact Quotient.sound hx
+    · intro h0
+      rw [h0]
+      exact I.zero_mem
+  · right
+    have h1 : (1 : U) ∈ I' :=
+      twoSidedIdeal_eq_or_top_of_casimir_add_one (Jchi (vermaChar (-1))) I'
+        casimir_add_one_mem_Jchi1 hle heq
+    rw [eq_top_iff]
+    intro y _
+    have h1I : (1 : centralQuotient SL2 (vermaChar (-1))) ∈ I := by
+      rw [← map_one q]
+      exact (hmemI' 1).mp h1
+    simpa using I.mul_mem_left y 1 h1I
+
+/-! ## Section 5: Non-simplicity of centralQuotient SL2 (vermaChar 1) and final disproof -/
+
+lemma centralQuotient_chi2_not_universal :
+    ¬ HasUniversalSubquotientProduct (ModuleCat.{0} (centralQuotient SL2 (vermaChar 1))) := by
+  let Q : Type := (VermaMod 1) ⧸ verma1Sub
+  let qHom : U →+* centralQuotient SL2 (vermaChar 1) := (Jchi (vermaChar 1)).ringCon.mk'
+  have hkerQ : (Jchi (vermaChar 1)).ringCon ≤ RingCon.ker (ueaAction SL2 Q).toRingHom := by
+    intro x y hxy
+    rw [TwoSidedIdeal.rel_iff] at hxy
+    change ueaAction SL2 Q x = ueaAction SL2 Q y
+    rw [← sub_eq_zero, ← map_sub]
+    have hle : Jchi (vermaChar 1) ≤ TwoSidedIdeal.ker (ueaAction SL2 Q).toRingHom := by
+      rw [Jchi, TwoSidedIdeal.span_le]
+      rintro u ⟨z, rfl⟩
+      change z.1 - algebraMap ℂ U (vermaChar 1 z) ∈ TwoSidedIdeal.ker (ueaAction SL2 Q).toRingHom
+      rw [TwoSidedIdeal.mem_ker]
+      ext w
+      refine Quotient.inductionOn' w fun v => ?_
+      change ueaAction SL2 Q (z.1 - algebraMap ℂ U (vermaChar 1 z)) (LieSubmodule.Quotient.mk v) = 0
+      rw [map_sub, LinearMap.sub_apply, AlgHom.commutes, Algebra.algebraMap_eq_smul_one,
+        LinearMap.smul_apply, Module.End.one_apply, ueaAction_quotient_mk, verma_center_scalar 1 z v]
+      change verma1Sub.toSubmodule.mkQ (vermaChar 1 z • v) -
+        vermaChar 1 z • verma1Sub.toSubmodule.mkQ v = 0
+      rw [map_smul, sub_self]
+    exact (TwoSidedIdeal.mem_ker _).mp (hle hxy)
+  let actQ : centralQuotient SL2 (vermaChar 1) →+* Module.End ℂ Q :=
+    RingCon.lift (Jchi (vermaChar 1)).ringCon (ueaAction SL2 Q).toRingHom hkerQ
+  letI : Module (centralQuotient SL2 (vermaChar 1)) Q :=
+    { smul := fun r q => actQ r q
+      one_smul := fun q => by show actQ 1 q = q; rw [map_one]; rfl
+      mul_smul := fun r s q => by show actQ (r * s) q = actQ r (actQ s q); rw [map_mul]; rfl
+      smul_zero := fun r => map_zero (actQ r)
+      smul_add := fun r q₁ q₂ => map_add (actQ r) q₁ q₂
+      add_smul := fun r s q => by show actQ (r + s) q = actQ r q + actQ s q; rw [map_add]; rfl
+      zero_smul := fun q => by show actQ 0 q = 0; rw [map_zero]; rfl }
+  let X : ModuleCat.{0} (centralQuotient SL2 (vermaChar 1)) := ModuleCat.of _ Q
+  have hXne : ¬ Limits.IsZero X := by
+    intro hz
+    have h0 : (LieSubmodule.Quotient.mk (vermaVec 1 0) : Q) = 0 := by
+      have := congr_arg (fun f : X ⟶ X => f (LieSubmodule.Quotient.mk (vermaVec 1 0)))
+        ((Limits.IsZero.iff_id_eq_zero X).mp hz)
+      exact this
+    have hmem : vermaVec 1 0 ∈ verma1Sub := (Submodule.Quotient.mk_eq_zero _).mp h0
+    have := hmem.1
+    simp [vermaVec] at this
+  let a : centralQuotient SL2 (vermaChar 1) := qHom (uE * uE)
+  have ha_ne : a ≠ 0 := by
+    intro ha0
+    have hmem : uE * uE ∈ Jchi (vermaChar 1) := Quotient.exact ha0
+    have hle : Jchi (vermaChar 1) ≤ TwoSidedIdeal.ker (ueaAction SL2 (VermaMod 1)).toRingHom := by
+      rw [Jchi, TwoSidedIdeal.span_le]
+      rintro u ⟨z, rfl⟩
+      change z.1 - algebraMap ℂ U (vermaChar 1 z) ∈ TwoSidedIdeal.ker (ueaAction SL2 (VermaMod 1)).toRingHom
+      rw [TwoSidedIdeal.mem_ker]
+      ext w
+      simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_sub, LinearMap.sub_apply,
+        LinearMap.zero_apply]
+      rw [AlgHom.commutes, Algebra.algebraMap_eq_smul_one, LinearMap.smul_apply,
+        Module.End.one_apply, verma_center_scalar 1 z w]
+      change vermaChar 1 z • w - vermaChar 1 z • w = 0
+      simp
+    have h0 := (TwoSidedIdeal.mem_ker _).mp (hle hmem)
+    have hval := congr_arg (fun f : Module.End ℂ (VermaMod 1) => (f (vermaVec 1 4)).val 2) h0
+    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_mul, Module.End.mul_apply,
+      uE, ueaAction_ι, verma_lie_E₀_succ, map_smul, LinearMap.zero_apply] at hval
+    have hsmul_val : ∀ (c : ℂ) (v : VermaMod 1), (c • v).val 2 = c * v.val 2 := fun _ _ => rfl
+    rw [hsmul_val, hsmul_val] at hval
+    have hzero : (VermaMod.val (0 : VermaMod 1)) 2 = 0 := rfl
+    have hv2 : (vermaVec 1 2).val 2 = 1 := by simp [vermaVec]
+    rw [hv2, hzero] at hval
+    norm_num at hval
+  have hann : ∀ x : X, a • x = 0 := by
+    intro x
+    refine Quotient.inductionOn' x fun v => ?_
+    change ueaAction SL2 Q (uE * uE) (LieSubmodule.Quotient.mk v) = 0
+    rw [ueaAction_quotient_mk]
+    rw [Submodule.Quotient.mk_eq_zero]
+    cases v with | mk f =>
+    have hdecomp : f = f.sum (fun n c => Finsupp.single n c) := (Finsupp.sum_single f).symm
+    have hsum : ∀ (S : Finset ℕ),
+        ueaAction SL2 (VermaMod 1) (uE * uE) (VermaMod.mk (S.sum fun n => Finsupp.single n (f n))) ∈ verma1Sub := by
+      intro S
+      induction S using Finset.induction_on with
+      | empty =>
+        rw [Finset.sum_empty]
+        change ueaAction SL2 (VermaMod 1) (uE * uE) 0 ∈ verma1Sub
+        rw [map_zero]
+        exact verma1Sub.zero_mem
+      | insert k s hks ih =>
+        rw [Finset.sum_insert hks]
+        have hadd : VermaMod.mk (Finsupp.single k (f k) + s.sum fun n => Finsupp.single n (f n)) =
+            f k • vermaVec 1 k + VermaMod.mk (s.sum fun n => Finsupp.single n (f n)) := by
+          change VermaMod.mk _ = VermaMod.mk (f k • Finsupp.single k 1 + _)
+          simp
+        rw [hadd, map_add, map_smul]
+        apply verma1Sub.add_mem _ ih
+        apply verma1Sub.smul_mem
+        rw [map_mul, Module.End.mul_apply, uE, ueaAction_ι, ueaAction_ι]
+        cases k with
+        | zero =>
+          rw [verma_lie_E₀_zero, lie_zero]
+          exact verma1Sub.zero_mem
+        | succ m =>
+          cases m with
+          | zero =>
+            rw [verma_lie_E₀_succ, lie_smul, verma_lie_E₀_zero, smul_zero]
+            exact verma1Sub.zero_mem
+          | succ r =>
+            have hmem : vermaVec 1 (r + 2) ∈ verma1Sub := ⟨by simp [vermaVec], by simp [vermaVec]⟩
+            exact verma1Sub.lie_mem (verma1Sub.lie_mem hmem)
+    have hmem := hsum f.support
+    rwa [← Finsupp.sum, ← hdecomp] at hmem
+  exact not_hasUniversalSubquotientProduct_of_annihilator
+    (centralQuotient SL2 (vermaChar 1)) X hXne a ha_ne hann
 
 end OMA.P_mo_419145
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_419145.main) :=
-  OMA.P_mo_419145.disproof_aux
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_419145.main) := by
+  intro hmain
+  obtain ⟨E⟩ := hmain OMA.P_mo_419145.SL2 OMA.P_mo_419145.cartanH OMA.P_mo_419145.sl2Base
+    OMA.P_mo_419145.lamSL2 OMA.P_mo_419145.isAntidominantRegular_lamSL2
+    (OMA.P_mo_419145.vermaChar (-1)) (OMA.P_mo_419145.vermaChar 1)
+    OMA.P_mo_419145.isCentralCharacter_chi1 OMA.P_mo_419145.isCentralCharacter_chi2
+  have h1 := OMA.P_mo_419145.hasUniversalSubquotientProduct_of_simple_ring
+    (centralQuotient OMA.P_mo_419145.SL2 (OMA.P_mo_419145.vermaChar (-1)))
+    OMA.P_mo_419145.centralQuotient_chi1_simple
+  have h2 := OMA.P_mo_419145.hasUniversalSubquotientProduct_of_equivalence E h1
+  exact OMA.P_mo_419145.centralQuotient_chi2_not_universal h2

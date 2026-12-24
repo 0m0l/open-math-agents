@@ -1,55 +1,50 @@
 import OMAStatements.S_mo_347262
 import Mathlib
 
-open OMA.S_mo_347262 in
 theorem OMA.solution : type_of% @OMA.S_mo_347262.main := by
   intro M
-  refine ⟨fun x => ?_, ?_⟩
-  · obtain ⟨a, b, c⟩ := x
+  have hinj : Function.Injective
+      (fun i : ℕ => ((i, M - i, 1) : OMA.S_mo_347262.Triple)) := by
+    intro i j h
+    simp only [Prod.mk.injEq] at h
+    exact h.1
+  refine ⟨?_, ?_⟩
+  · rintro ⟨a, b, c⟩
     simp only [OMA.S_mo_347262.generators, Finset.mem_image, Finset.mem_range]
     constructor
     · rintro ⟨hbal, hne, hat⟩
       simp only [OMA.S_mo_347262.Balanced] at hbal
-      rcases Nat.lt_or_ge c 2 with hc | hc
-      · interval_cases c
-        · exfalso; apply hne
-          have : a = 0 := by omega
-          have : b = 0 := by omega
-          subst_vars; rfl
-        · have hb : b = M - a := by simp at hbal; omega
-          refine ⟨a, by simp at hbal; omega, ?_⟩
-          rw [hb]
-      · exfalso
-        set a' := min a M with ha'
-        have h := hat (a', M - a', 1) (a - a', b - (M - a'), c - 1)
+      rcases c with _ | _ | c'
+      · have ha : a = 0 := by simp at hbal; omega
+        have hb : b = 0 := by simp at hbal; omega
+        subst ha hb
+        exact absurd rfl hne
+      · have h1 : a + b = M := by simpa using hbal
+        refine ⟨a, by omega, ?_⟩
+        simp only [Prod.mk.injEq, and_true, true_and]
+        omega
+      · have hk : M * (c' + 1 + 1) = M * c' + 2 * M := by ring
+        have hk1 : M * (c' + 1) = M * c' + M := by ring
+        have h := hat (min a M, M - min a M, 1) (a - min a M, b - (M - min a M), c' + 1)
           (by simp only [OMA.S_mo_347262.Balanced]; omega)
-          (by simp only [OMA.S_mo_347262.Balanced]
-              have : M * (c - 1) = M * c - M := by rw [Nat.mul_sub, mul_one]
-              have : M ≤ M * c := Nat.le_mul_of_pos_right M (by omega)
-              omega)
-          (by simp only [Prod.mk_add_mk, Prod.mk.injEq]
-              have : M ≤ M * c := Nat.le_mul_of_pos_right M (by omega)
-              omega)
+          (by simp only [OMA.S_mo_347262.Balanced]; omega)
+          (by simp only [Prod.mk_add_mk, Prod.mk.injEq]; omega)
         rcases h with h | h
         · simp [Prod.ext_iff] at h
-        · simp only [Prod.ext_iff] at h
-          simp at h
-          omega
-    · rintro ⟨i, hi, he⟩
-      simp only [Prod.mk.injEq] at he
-      obtain ⟨rfl, rfl, rfl⟩ := he
+        · simp [Prod.ext_iff] at h
+    · rintro ⟨i, hi, h⟩
+      simp only [Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl, rfl⟩ := h
       refine ⟨by simp only [OMA.S_mo_347262.Balanced]; omega, by simp [Prod.ext_iff], ?_⟩
       rintro ⟨u1, u2, u3⟩ ⟨v1, v2, v3⟩ hu hv huv
       simp only [OMA.S_mo_347262.Balanced] at hu hv
       simp only [Prod.mk_add_mk, Prod.mk.injEq] at huv
-      obtain ⟨h1, h2, h3⟩ := huv
-      rcases Nat.eq_zero_or_pos u3 with hu3 | hu3
+      have : u3 = 0 ∨ v3 = 0 := by omega
+      rcases this with rfl | rfl
       · left
-        subst hu3
-        refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> simp <;> omega
+        simp at hu ⊢
+        omega
       · right
-        have hv3 : v3 = 0 := by omega
-        subst hv3
-        refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> simp <;> omega
-  · rw [OMA.S_mo_347262.generators, Finset.card_image_of_injective _ (fun i j h => by
-      simp only [Prod.mk.injEq] at h; exact h.1), Finset.card_range]
+        simp at hv ⊢
+        omega
+  · rw [OMA.S_mo_347262.generators, Finset.card_image_of_injective _ hinj, Finset.card_range]

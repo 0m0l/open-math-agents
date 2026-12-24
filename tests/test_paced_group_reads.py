@@ -28,8 +28,16 @@ SLOTS = "".join(f"{oid} refs/oma/paced/{i}\n" for i, oid in enumerate((MAIN, FIR
 CURL = """#!/bin/sh
 if [ -e request1 ]; then n=2; else n=1; fi
 cat > "request$n"
-while [ "$1" != --max-time ]; do shift || exit 1; done
-echo "curl $2" >> log
+v2=no
+while [ "$#" -gt 1 ]; do
+    case "$1" in
+        --max-time) seconds=$2 ;;
+        -H) [ "$2" != "Git-Protocol: version=2" ] || v2=yes ;;
+    esac
+    shift
+done
+[ "$v2" = yes ] && [ "$1" = https://github.com/o/r.git/git-upload-pack ] || exit 1
+echo "curl $seconds" >> log
 cat "reply$n"
 exit "$(cat rc$n)"
 """
@@ -40,22 +48,28 @@ G=local_read; Q=$PWD; FETCH_TIMEOUT=90
 REQS=(r1 r2); group_refs=(refs/heads/main refs/pull/1/head refs/pull/2/head)
 timeout() {
     echo legacy >> log
-    [[ "$*" == "-k 1 12 local_read ls-remote --refs origin ${group_refs[*]}" ]] || exit 1
+    [[ $# == 10 && "$*" == "-k 1 12 local_read ls-remote --refs origin ${group_refs[*]}" ]] || exit 1
     return 1
 }
 fetch_paced_refs() { echo atomic >> log; return "$FETCH_RC"; }
 confirm_oldest_paced_refs() { echo oldest >> log; return 1; }
 local_read() {
-    [[ "$*" == "--no-lazy-fetch show-ref --verify refs/oma/paced/0 refs/oma/paced/1 refs/oma/paced/2" ]] || return 1
+    [[ $# == 6 && "$*" == "--no-lazy-fetch show-ref --verify refs/oma/paced/0 refs/oma/paced/1 refs/oma/paced/2" ]] || return 1
     echo slots >> log
     cat slots
 }
-finish_group() { echo "$*" >> log; }
+api_refs_on() { return 1; }
+late_refs() {
+    echo "late $*" >> log
+    [[ -n $LATE ]] || return 1
+    printf '%s\trefs/pull/2/head\n' "$LATE"
+}
+finish_group() { echo "$* $GROUP_NOTE" >> log; }
 """
 
 
 class PacedReads(unittest.TestCase):
-    def run_group(self, first, second=(0, FULL), slots=SLOTS, fetch_rc=0, success=True, kept="r1 r2"):
+    def run_group(self, first, second=(0, FULL), slots=SLOTS, fetch_rc=0, success=True, kept="r1 r2", late=""):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             (root / "base").mkdir()
@@ -73,11 +87,19 @@ class PacedReads(unittest.TestCase):
                 (root / name).chmod(0o755)
             merge = (TOOLS / "git_merge.sh").read_text()
             selector = merge[merge.index("confirm_paced_refs() {"):merge.index("confirm_oldest_paced_refs() {")]
-            command = DRIVER + selector + '\nconfirm_paced_refs || exit 1\necho "$MAIN" "${REQS[@]}"\n'
-            env = dict(PATH=str(root) + ":" + os.environ["PATH"], REPO="o/r", FETCH_RC=str(fetch_rc))
+            command = DRIVER + selector + r"""
+confirm_paced_refs || exit 1
+(( ${#confirmed[@]} == ${#REQS[@]} )) || exit 1
+echo "$MAIN" "${REQS[@]}"
+for req in "${REQS[@]}"; do echo "${confirmed[$req]}"; done
+"""
+            env = dict(PATH=str(root) + ":" + os.environ["PATH"], REPO="o/r", FETCH_RC=str(fetch_rc), LATE=late)
             run = subprocess.run(["bash", "-c", command], cwd=d, capture_output=True, text=True, env=env)
             self.assertEqual(run.returncode, int(not success), run.stderr)
-            self.assertEqual(run.stdout, f"{MAIN} {kept}\n" if success else "")
+            self.assertEqual(run.stderr, "")
+            heads = {"r1": FIRST, "r2": SECOND}
+            confirmed = "".join(heads[req] + "\n" for req in kept.split())
+            self.assertEqual(run.stdout, f"{MAIN} {kept}\n{confirmed}" if success else "")
             expected = packet("command=ls-refs\n") + b"0001" + b"".join(
                 packet(f"ref-prefix {ref}\n") for ref in REFS) + b"0000"
             for request in root.glob("request*"):
@@ -109,14 +131,20 @@ class PacedReads(unittest.TestCase):
 
     def test_only_unanswered_timeout_substitutes_second_read(self):
         self.assertEqual(self.run_group((0, FULL)), ["curl 8"])
+        sibling = packet(f"{FIRST} refs/heads/main-old\n")
+        self.assertEqual(self.run_group((0, sibling + FULL)), ["curl 8"])
         self.assertEqual(self.run_group(TIMEOUT), ["curl 8", "curl 12"])
-        for error in ((28, FULL), (22, b"\n429 text/plain"), (0, FULL[:-4]), (0, rows(FIRST) * 2 + END)):
+        for error in ((28, FULL), (22, b"\n429 text/plain"), (0, FULL[:-4]),
+                      (0, b"0001" + FULL[4:]), (0, rows(FIRST) * 2 + END)):
             self.assertEqual(self.run_group(error), ["curl 8", "legacy", "atomic", "slots"])
 
     def test_missing_and_moved_heads_are_deferred(self):
-        for body in (rows(MAIN, FIRST), rows(MAIN, FIRST, "d" * 40)):
+        moved = "d" * 40
+        for body, seen in ((rows(MAIN, FIRST), "-"), (rows(MAIN, FIRST, moved), moved)):
             self.assertEqual(self.run_group(TIMEOUT, (0, body + END), kept="r1"),
-                             ["curl 8", "curl 12", "DEFER r2"])
+                             ["curl 8", "curl 12", f"late 2:{SECOND}:{seen}", "DEFER r2 head"])
+        self.assertEqual(self.run_group((0, rows(MAIN, FIRST, moved) + END), late=SECOND),
+                         ["curl 8", f"late 2:{SECOND}:{moved}"])
 
     def test_second_failure_requires_successful_atomic_fetch(self):
         for failure in (TIMEOUT, (0, FULL[:-1]), (0, END), (0, rows("0" * 40) + END), (0, rows(MAIN) * 2 + END)):

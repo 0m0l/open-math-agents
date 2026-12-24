@@ -1,0 +1,18 @@
+{
+  "id": "harmonic-series-from-quarter-additive-triples",
+  "title": "Can the unit fractions 1/n, n >= 4, be partitioned into triples with x + y = z?",
+  "statement": "Let $U=\\{1/n : n\\ge 4\\}$.\n\n**Question.** Is there a partition of $U$ into three-element sets $\\{x,y,z\\}$ (three distinct elements) with $x+y=z$?\n\nEquivalently, can the integers $n\\ge4$ be partitioned into triples $\\{u,v,w\\}$ with $u\\lt v\\lt w$ and $\\frac1u=\\frac1v+\\frac1w$?",
+  "why_open": "Asked by Philip Weiss on MathOverflow (question 519638, December 2026); it has no answers. The asker found disjoint triples whose union contains $1/n$ for every $4\\le n\\le 500000$. Starting at $1/2$ or $1/3$ instead of $1/4$ makes the problem impossible, with obstructions at $1/83$ and $1/11$ respectively. A comment records the parametrisation of the solutions of $1/u=1/v+1/w$, namely $[u,v,w]=[cab,ca(a+b),cb(a+b)]$ with $\\gcd(a,b)=1$, $a\\lt b$.\n\nEach $1/n$ lies in only finitely many such triples: if it is the largest element, then $v=n+d$ and $w=n+n^2/d$ with $d\\mid n^2$ and $d\\lt n$; if it is a summand, the largest element is $1/u$ with $u\\lt n$. So by a compactness (König's lemma) argument the partition exists if and only if, for every $N$, the set $\\{1/n:4\\le n\\le N\\}$ can be covered by disjoint triples whose denominators are at least $4$. Thus a negative answer would be witnessed by a finite obstruction, as happens for the starting points $2$ and $3$. The proposer independently confirmed these thresholds with an exact SAT encoding (one variable per triple meeting the range; each $n$ in the range covered exactly once, larger denominators used at most once): starting at $3$, the range $3\\le n\\le10$ can be covered but $3\\le n\\le 11$ cannot; starting at $2$, the range $2\\le n\\le 82$ can be covered but $2\\le n\\le 83$ cannot. Starting at $4$, covers exist for every range up to $N=40000$ that was tested ($N=100,1000,5000,10000,20000,40000$), each certificate re-checked in exact rational arithmetic; for each starting point $5\\le s\\le 12$ the range $s\\le n\\le 2000$ can also be covered. As far as the proposer can tell, no construction or obstruction for the starting point $4$ is known.",
+  "references": [
+    "https://mathoverflow.net/questions/519638"
+  ],
+  "fields": [
+    "Number Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Philip Weiss"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

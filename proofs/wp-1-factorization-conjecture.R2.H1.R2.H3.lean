@@ -1,45 +1,74 @@
 import OMAReductions.R_wp_1_factorization_conjecture_R2_H1_R2
 import Mathlib
-/-
-Proof of step `wp-1-factorization-conjecture.R2.H1.R2.H3`: for odd `n` with `2n ≥ 2^94`, the
-step follows from Cao–Chen with error `1/k` (H1) and the dense critical-graph statement (H2).
-Vizing's theorem, vendored below, gives the colourings used in the assembly.
 
-The statement proved is `OMA.solution`, the last theorem in this file.
+-- Credit: @mjkang-estrella
+/-!
+Take a smallest counterexample inside the regular graph, among subgraphs
+that still require too many colours. Removing its isolated vertices
+gives a graph to which the two critical graph hypotheses apply. We use
+the odd cut bound on the original graph, including complements of small
+sets, to verify the required inequalities on this subgraph.
 
-Vizing's theorem (upper bound), vendored into the h25 clean-room project.
-
-Attribution. This file is copied from Apache-2.0 licensed code by Juan Pablo Traverso Gianini
-(Copyright (c) 2026), adapted to Lean v4.33.1 (module system headers removed, imports reduced to
-`import Mathlib`, files concatenated, `vizing_site` added):
-* github.com/jtraverso/vizing, commit 33b2de836095cf92bc1dec33b6f8787e4036bbc6,
-  files LeanPool/Vizing/Basic, Endpoints, Kempe, Fan, Step, Main.
-Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0).
-Modifications (c) 2026 the h25 clean-room project, also under Apache-2.0.
-
-Port changes: `module` / `public import` / `@[expose] public section` lines replaced by plain
-`section`; quotes in comments replaced by backticks; `ite_eq_left`/`ite_eq_right` replaced by
-`if_pos`/`if_neg` (15 uses); eight `omit ... in` lines dropped (v4.33 rejects them).
+The Vizing argument used to ensure that the maximum degree has not
+dropped is adapted from Juan Pablo Traverso Gianini's Lean proof,
+https://github.com/jtraverso/vizing at 33b2de836095cf92bc1dec33b6f8787e4036bbc6,
+LeanPool/Vizing/{Basic, Endpoints, Kempe, Fan, Step, Main}.lean.
+These modules are combined and adapted here for Lean 4.33.1.
+Copyright (c) 2026 Juan Pablo Traverso Gianini. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
 -/
+
+-- Credit: @jtraverso, LeanPool/Vizing/Basic.lean
 section
 section
-section
+/-!
+# Partial edge colourings
+
+Basic framework for Vizing's theorem: a *partial proper edge colouring* of a simple graph `G`
+is a symmetric partial function on pairs of vertices, defined only on edges, such that two
+distinct edges sharing a vertex never receive the same colour.
+-/
+
 open SimpleGraph Finset
+
 namespace LeanPool.Vizing
+
 variable {V : Type*} [DecidableEq V] {C : Type*}
+
+/-- A partial proper edge colouring of `G` with colours in `C`. -/
 structure PEC (G : SimpleGraph V) (C : Type*) where
+  /-- The colour of the edge `u v`, if it is coloured. -/
   col : V → V → Option C
   col_symm : ∀ u v, col u v = col v u
   col_adj : ∀ {u v γ}, col u v = some γ → G.Adj u v
   col_proper : ∀ {u v w γ}, col u v = some γ → col u w = some γ → v = w
+
 namespace PEC
+
 variable {G : SimpleGraph V}
+
+/-- A colour is free at a vertex if no edge at that vertex carries it. -/
 def IsFree (c : PEC G C) (v : V) (γ : C) : Prop := ∀ u, c.col v u ≠ some γ
+
+/-- `c'` colours at least the edges that `c` colours. -/
 def Extends (c c' : PEC G C) : Prop := ∀ u v, c.col u v ≠ none → c'.col u v ≠ none
-omit [DecidableEq V] in
+
+
+lemma Extends.rfl' (c : PEC G C) : Extends c c := fun _ _ h => h
+
+
 lemma Extends.trans {c₁ c₂ c₃ : PEC G C} (h₁ : Extends c₁ c₂) (h₂ : Extends c₂ c₃) :
     Extends c₁ c₃ := fun u v h => h₂ u v (h₁ u v h)
-omit [DecidableEq V] in
+
+
+lemma col_self (c : PEC G C) (u : V) : c.col u u = none := by
+  cases h : c.col u u with
+  | none => rfl
+  | some γ => exact absurd (c.col_adj h) (G.irrefl)
+
+
+/-- At every vertex there is a free colour, provided there are more colours than the maximum
+degree. -/
 lemma exists_free [Fintype V] [Fintype C] [DecidableRel G.Adj] (c : PEC G C)
     (hcard : G.maxDegree < Fintype.card C)
     (v : V) : ∃ γ, c.IsFree v γ := by
@@ -57,12 +86,23 @@ lemma exists_free [Fintype V] [Fintype C] [DecidableRel G.Adj] (c : PEC G C)
   have hcards := Finset.card_le_card_of_injOn g hmem hginj
   simp only [card_univ, card_neighborFinset_eq_degree] at hcards
   exact absurd (hcards.trans (G.degree_le_maxDegree v)) (by omega)
+
+/-! ### Updating a single edge -/
+
+/-- Change the colour of the edge `x y` (in both directions) to `o`. -/
 def updFun (f : V → V → Option C) (x y : V) (o : Option C) : V → V → Option C :=
   fun u v => if (u = x ∧ v = y) ∨ (u = y ∧ v = x) then o else f u v
+
 lemma updFun_of_ne {f : V → V → Option C} {x y u v : V} (o : Option C)
     (h : ¬((u = x ∧ v = y) ∨ (u = y ∧ v = x))) : updFun f x y o u v = f u v := if_neg h
+
 @[simp] lemma updFun_left {f : V → V → Option C} {x y : V} (o : Option C) :
     updFun f x y o x y = o := if_pos (Or.inl ⟨rfl, rfl⟩)
+
+@[simp] lemma updFun_right {f : V → V → Option C} {x y : V} (o : Option C) :
+    updFun f x y o y x = o := if_pos (Or.inr ⟨rfl, rfl⟩)
+
+/-- Colour the (possibly already coloured) edge `x y` with a colour free at both endpoints. -/
 def setEdge (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
     (hx : c.IsFree x γ) (hy : c.IsFree y γ) : PEC G C where
   col := updFun c.col x y (some γ)
@@ -112,13 +152,16 @@ def setEdge (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
       · exact absurd hc1 (hx v)
       · exact absurd hc1 (hy v)
     · exact c.col_proper hc1 hc2
+
 @[simp] lemma setEdge_col (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
     (hx : c.IsFree x γ) (hy : c.IsFree y γ) :
     (c.setEdge γ hadj hx hy).col = updFun c.col x y (some γ) := rfl
+
 lemma setEdge_col_of_ne_left (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
     (hx : c.IsFree x γ) (hy : c.IsFree y γ) {w : V} (hwx : w ≠ x) (hwy : w ≠ y) (u : V) :
     (c.setEdge γ hadj hx hy).col w u = c.col w u :=
   updFun_of_ne _ (by tauto)
+
 lemma isFree_setEdge_of_ne (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
     (hx : c.IsFree x γ) (hy : c.IsFree y γ) {w : V} (hwx : w ≠ x) (hwy : w ≠ y) (δ : C) :
     (c.setEdge γ hadj hx hy).IsFree w δ ↔ c.IsFree w δ := by
@@ -126,6 +169,7 @@ lemma isFree_setEdge_of_ne (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
   · exact h u (by rw [c.setEdge_col_of_ne_left γ hadj hx hy hwx hwy u]; exact hu)
   · rw [c.setEdge_col_of_ne_left γ hadj hx hy hwx hwy u] at hu
     exact h u hu
+
 lemma extends_setEdge (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
     (hx : c.IsFree x γ) (hy : c.IsFree y γ) : Extends c (c.setEdge γ hadj hx hy) := by
   intro u v h
@@ -133,14 +177,23 @@ lemma extends_setEdge (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
   split
   · exact Option.some_ne_none _
   · exact h
+
 end PEC
+
 end LeanPool.Vizing
 end
+end
+
+-- Credit: @jtraverso, LeanPool/Vizing/Endpoints.lean
 section
 open SimpleGraph Finset
+
 namespace LeanPool.Vizing
+
 variable {V : Type*} [Fintype V] [DecidableEq V]
-omit [DecidableEq V] in
+
+
+/-- Degrees can only drop when passing to the induced graph on a connected component. -/
 lemma degree_toSimpleGraph_le {H : SimpleGraph V} [DecidableRel H.Adj]
     (Cp : H.ConnectedComponent)
     [∀ z : ↥Cp, Fintype (Cp.toSimpleGraph.neighborSet z)] (z : ↥Cp) :
@@ -153,7 +206,10 @@ lemma degree_toSimpleGraph_le {H : SimpleGraph V} [DecidableRel H.Adj]
     exact ht
   · intro t _ s _ h
     exact Subtype.ext h
-omit [DecidableEq V] in
+
+
+/-- In a graph of maximum degree at most `2`, no connected component contains three distinct
+vertices of degree at most `1`. -/
 theorem no_three_endpoints {H : SimpleGraph V} [DecidableRel H.Adj]
     (hdeg : ∀ z, H.degree z ≤ 2) {u v w : V} (huv : u ≠ v) (huw : u ≠ w) (hvw : v ≠ w)
     (hu : H.degree u ≤ 1) (hv : H.degree v ≤ 1) (hw : H.degree w ≤ 1)
@@ -207,13 +263,22 @@ theorem no_three_endpoints {H : SimpleGraph V} [DecidableRel H.Adj]
     rwa [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← hN,
       ← Set.toFinset_card, ← edgeFinset] at hc
   omega
+
 end LeanPool.Vizing
+end
+
+-- Credit: @jtraverso, LeanPool/Vizing/Kempe.lean
 section
 open SimpleGraph Finset
+
 namespace LeanPool.Vizing
+
 namespace PEC
+
 variable {V : Type*} [Fintype V] [DecidableEq V] {C : Type*} [DecidableEq C]
   {G : SimpleGraph V}
+
+/-- The subgraph consisting of the edges coloured `a` or `b`. -/
 def kempeGraph (c : PEC G C) (a b : C) : SimpleGraph V where
   Adj u v := u ≠ v ∧ (c.col u v = some a ∨ c.col u v = some b)
   symm.symm := by
@@ -221,23 +286,31 @@ def kempeGraph (c : PEC G C) (a b : C) : SimpleGraph V where
     refine ⟨h1.symm, ?_⟩
     rwa [c.col_symm v u]
   loopless := ⟨fun v h => h.1 rfl⟩
-omit [Fintype V] [DecidableEq V] [DecidableEq C] in
+
+
 lemma kempeGraph_adj {c : PEC G C} {a b : C} {u v : V} :
     (c.kempeGraph a b).Adj u v ↔ u ≠ v ∧ (c.col u v = some a ∨ c.col u v = some b) := Iff.rfl
-omit [Fintype V] [DecidableEq V] [DecidableEq C] in
+
+
 lemma kempeGraph_adj_of_col {c : PEC G C} {a b : C} {u v : V}
     (h : c.col u v = some a ∨ c.col u v = some b) : (c.kempeGraph a b).Adj u v := by
   refine ⟨?_, h⟩
   rcases h with h | h <;> exact (c.col_adj h).ne
-omit [Fintype V] [DecidableEq V] [DecidableEq C] in
+
+
+/-- Reachability in the Kempe graph propagates along edges coloured `a` or `b`. -/
 lemma reachable_of_col {c : PEC G C} {a b : C} {x u v : V}
     (hu : (c.kempeGraph a b).Reachable x u)
     (h : c.col u v = some a ∨ c.col u v = some b) : (c.kempeGraph a b).Reachable x v :=
   hu.trans (kempeGraph_adj_of_col h).reachable
+
 open Classical in
+/-- The colour function after swapping `a` and `b` on the Kempe component of `x`. -/
 noncomputable def kempeSwapFun (c : PEC G C) (a b : C) (x : V) : V → V → Option C :=
   fun u v => if (c.kempeGraph a b).Reachable x u ∧ (c.kempeGraph a b).Reachable x v
     then (c.col u v).map (Equiv.swap a b) else c.col u v
+
+
 lemma kempeSwapFun_of_reachable (c : PEC G C) (a b : C) {x u : V}
     (hu : (c.kempeGraph a b).Reachable x u) (v : V) :
     c.kempeSwapFun a b x u v = (c.col u v).map (Equiv.swap a b) := by
@@ -256,12 +329,16 @@ lemma kempeSwapFun_of_reachable (c : PEC G C) (a b : C) {x u : V}
         rintro rfl
         exact hv (reachable_of_col hu (Or.inr h))
       simp [Equiv.swap_apply_of_ne_of_ne hγa hγb]
+
+
 lemma kempeSwapFun_of_not_reachable (c : PEC G C) (a b : C) {x u : V}
     (hu : ¬ (c.kempeGraph a b).Reachable x u) (v : V) :
     c.kempeSwapFun a b x u v = c.col u v := by
   classical
   unfold kempeSwapFun
   rw [if_neg (by tauto)]
+
+
 lemma kempeSwapFun_isSome (c : PEC G C) (a b : C) (x u v : V) :
     (c.kempeSwapFun a b x u v = none) ↔ (c.col u v = none) := by
   classical
@@ -269,6 +346,8 @@ lemma kempeSwapFun_isSome (c : PEC G C) (a b : C) (x u v : V) :
   · rw [kempeSwapFun_of_reachable c a b hu v]
     cases c.col u v <;> simp
   · rw [kempeSwapFun_of_not_reachable c a b hu v]
+
+/-- Swapping the colours `a` and `b` on the Kempe component of `x`. -/
 noncomputable def kempeSwap (c : PEC G C) (a b : C) (x : V) : PEC G C where
   col := c.kempeSwapFun a b x
   col_symm := by
@@ -307,12 +386,19 @@ noncomputable def kempeSwap (c : PEC G C) (a b : C) (x : V) : PEC G C where
     · rw [kempeSwapFun_of_not_reachable c a b hu v] at h1
       rw [kempeSwapFun_of_not_reachable c a b hu w] at h2
       exact c.col_proper h1 h2
+
+
 @[simp] lemma kempeSwap_col (c : PEC G C) (a b : C) (x : V) :
     (c.kempeSwap a b x).col = c.kempeSwapFun a b x := rfl
+
+
 lemma extends_kempeSwap (c : PEC G C) (a b : C) (x : V) : Extends c (c.kempeSwap a b x) := by
   intro u v h
   rw [kempeSwap_col, ne_eq, kempeSwapFun_isSome]
   exact h
+
+
+/-- On the Kempe component the free colours get swapped. -/
 lemma isFree_kempeSwap_of_reachable (c : PEC G C) (a b : C) {x v : V}
     (hv : (c.kempeGraph a b).Reachable x v) (γ : C) :
     (c.kempeSwap a b x).IsFree v γ ↔ c.IsFree v (Equiv.swap a b γ) := by
@@ -331,6 +417,9 @@ lemma isFree_kempeSwap_of_reachable (c : PEC G C) (a b : C) {x v : V}
       refine h u ?_
       rw [hc, ← hu]
       simp
+
+
+/-- Off the Kempe component the free colours are unchanged. -/
 lemma isFree_kempeSwap_of_not_reachable (c : PEC G C) (a b : C) {x v : V}
     (hv : ¬ (c.kempeGraph a b).Reachable x v) (γ : C) :
     (c.kempeSwap a b x).IsFree v γ ↔ c.IsFree v γ := by
@@ -340,7 +429,10 @@ lemma isFree_kempeSwap_of_not_reachable (c : PEC G C) (a b : C) {x v : V}
   · intro h u hu
     rw [kempeSwap_col, kempeSwapFun_of_not_reachable c a b hv u] at hu
     exact h u hu
-omit [DecidableEq V] [DecidableEq C] in
+
+/-! ### Degrees in the Kempe graph -/
+
+
 lemma kempe_degree_le_two (c : PEC G C) (a b : C) [DecidableRel (c.kempeGraph a b).Adj] (v : V) :
     (c.kempeGraph a b).degree v ≤ 2 := by
   classical
@@ -371,7 +463,8 @@ lemma kempe_degree_le_two (c : PEC G C) (a b : C) [DecidableRel (c.kempeGraph a 
       ≤ _ := Finset.card_le_card hsub
     _ ≤ _ := Finset.card_union_le _ _
     _ ≤ 2 := by omega
-omit [DecidableEq V] [DecidableEq C] in
+
+
 lemma kempe_degree_le_one_of_isFree (c : PEC G C) {a b : C} [DecidableRel (c.kempeGraph a b).Adj]
     {v : V} {γ : C} (hγ : γ = a ∨ γ = b) (hfree : c.IsFree v γ) :
     (c.kempeGraph a b).degree v ≤ 1 := by
@@ -390,21 +483,33 @@ lemma kempe_degree_le_one_of_isFree (c : PEC G C) {a b : C} [DecidableRel (c.kem
       · exact c.col_proper h h'
       · exact absurd h' (hfree q)
     · exact absurd h (hfree p)
+
 end PEC
+
 end LeanPool.Vizing
+end
+
+-- Credit: @jtraverso, LeanPool/Vizing/Fan.lean
 section
 open SimpleGraph Finset
+
 namespace LeanPool.Vizing
+
 namespace PEC
+
 variable {V : Type*} [Fintype V] [DecidableEq V] {C : Type*} [DecidableEq C]
   {G : SimpleGraph V}
+
+/-- `f 0, …, f n` is a fan at `x` for the uncoloured edge `x y`. -/
 structure IsFan (c : PEC G C) (x y : V) (n : ℕ) (f : ℕ → V) : Prop where
   start : f 0 = y
   uncoloured : c.col x y = none
   adj : ∀ i ≤ n, G.Adj x (f i)
   inj : ∀ i ≤ n, ∀ j ≤ n, f i = f j → i = j
   step : ∀ i < n, ∃ γ, c.col x (f (i + 1)) = some γ ∧ c.IsFree (f i) γ
-omit [DecidableEq V] [DecidableEq C] in
+
+
+/-- A fan has at most `Fintype.card V` vertices. -/
 lemma IsFan.length_le {c : PEC G C} {x y : V} {n : ℕ} {f : ℕ → V} (h : c.IsFan x y n f) :
     n ≤ Fintype.card V := by
   classical
@@ -415,7 +520,10 @@ lemma IsFan.length_le {c : PEC G C} {x y : V} {n : ℕ} {f : ℕ → V} (h : c.I
     exact h.inj i (by omega) j (by omega) hij
   simp only [Finset.card_range, Finset.card_univ] at hcard
   omega
-omit [Fintype V] [DecidableEq V] [DecidableEq C] in
+
+
+/-- Rotating a fan: if some colour `b` is free both at `x` and at the last vertex of the fan,
+then the uncoloured edge `x y` can be coloured (after recolouring the fan edges). -/
 lemma fan_rotate (x y : V) (f : ℕ → V) : ∀ (n : ℕ) (c : PEC G C) (b : C), c.IsFan x y n f →
     c.IsFree x b → c.IsFree (f n) b → ∃ c' : PEC G C, Extends c c' ∧ c'.col x y ≠ none := by
   classical
@@ -451,6 +559,7 @@ lemma fan_rotate (x y : V) (f : ℕ → V) : ∀ (n : ℕ) (c : PEC G C) (b : C)
     have hbγ : b ≠ γ := by
       rintro rfl
       exact hbx _ hγ
+    -- the fan of length `n` survives the recolouring of the last fan edge
     have hfan1 : c1.IsFan x y n f := by
       refine ⟨hf.start, ?_, fun i hi => hf.adj i (by omega),
         fun i hi j hj hij => hf.inj i (by omega) j (by omega) hij, ?_⟩
@@ -479,7 +588,9 @@ lemma fan_rotate (x y : V) (f : ℕ → V) : ∀ (n : ℕ) (c : PEC G C) (b : C)
       exact hγfree
     obtain ⟨c', hext, hcol'⟩ := ih c1 γ hfan1 hγx hγn
     exact ⟨c', (c.extends_setEdge b hadj hbx hbn).trans hext, hcol'⟩
-omit [Fintype V] [DecidableEq V] [DecidableEq C] in
+
+
+/-- Existence of a maximal fan. -/
 lemma exists_maximal_fan [Finite V] (c : PEC G C) {x y : V}
     (hadj : G.Adj x y) (hnone : c.col x y = none) :
     ∃ (n : ℕ) (f : ℕ → V), c.IsFan x y n f ∧
@@ -500,14 +611,26 @@ lemma exists_maximal_fan [Finite V] (c : PEC G C) {x y : V}
   by_contra hcon
   push Not at hcon
   exact Nat.findGreatest_is_greatest hcon hg.length_le ⟨g, hg⟩
+
 end PEC
+
 end LeanPool.Vizing
+end
+
+-- Credit: @jtraverso, LeanPool/Vizing/Step.lean
 section
 open SimpleGraph Finset
+
 namespace LeanPool.Vizing
+
 namespace PEC
+
 variable {V : Type*} [Fintype V] [DecidableEq V] {C : Type*} [Fintype C] [DecidableEq C]
   {G : SimpleGraph V}
+
+
+/-- A fan survives a Kempe interchange of `a` and `b` (where `a` is free at `x`) up to the first
+index at which the fan edge is coloured `b` and the interchange separates `f i` from `x`. -/
 lemma isFan_kempeSwap (c : PEC G C) {x y : V} {n : ℕ} {f : ℕ → V} (hfan : c.IsFan x y n f)
     {a b : C} (ha : c.IsFree x a) (w : V) {m : ℕ} (hm : m ≤ n)
     (hbreak : ∀ i < m, c.col x (f (i + 1)) = some b →
@@ -551,7 +674,9 @@ lemma isFan_kempeSwap (c : PEC G C) {x y : V} {n : ℕ} {f : ℕ → V} (hfan : 
           exact hγfree
         · rw [isFree_kempeSwap_of_not_reachable c a b hiw]
           exact hγfree
-omit [DecidableEq V] [DecidableEq C] in
+
+
+/-- **Vizing's extension step.** -/
 theorem vizing_step [DecidableRel G.Adj] (c : PEC G C) (hcard : G.maxDegree < Fintype.card C)
     {x y : V} (hadj : G.Adj x y) (hnone : c.col x y = none) :
     ∃ c' : PEC G C, Extends c c' ∧ c'.col x y ≠ none := by
@@ -563,6 +688,7 @@ theorem vizing_step [DecidableRel G.Adj] (c : PEC G C) (hcard : G.maxDegree < Fi
   · exact fan_rotate x y f n c a hfan ha han
   by_cases hbx : c.IsFree x b
   · exact fan_rotate x y f n c b hfan hbx hb
+  -- `b` is used at `x`, on an edge of the fan
   obtain ⟨z, hz⟩ : ∃ z, c.col x z = some b := by
     by_contra hcon
     push Not at hcon
@@ -637,7 +763,7 @@ theorem vizing_step [DecidableRel G.Adj] (c : PEC G C) (hcard : G.maxDegree < Fi
   have hdegj : (c.kempeGraph a b).degree (f j) ≤ 1 :=
     c.kempe_degree_le_one_of_isFree (Or.inr rfl) hbj
   by_cases hRn : (c.kempeGraph a b).Reachable x (f n)
-  ·
+  · -- the Kempe chain from `x` ends at `f n`; interchange on the component of `f j` instead
     have hRj : ¬ (c.kempeGraph a b).Reachable x (f j) := fun hRj =>
       no_three_endpoints hdeg2 hxfn hxfj hfnfj hdegx hdegn hdegj hRn hRj
     have hxnotR : ¬ (c.kempeGraph a b).Reachable (f j) x := fun h => hRj h.symm
@@ -654,7 +780,7 @@ theorem vizing_step [DecidableRel G.Adj] (c : PEC G C) (hcard : G.maxDegree < Fi
       (isFree_kempeSwap_of_reachable c a b (Reachable.refl _) a).2 (by simpa using hbj)
     obtain ⟨c', hext, hcol'⟩ := fan_rotate x y f j _ a hfan2 hax hajfree
     exact ⟨c', (c.extends_kempeSwap a b (f j)).trans hext, hcol'⟩
-  ·
+  · -- interchange on the component of `x`
     have hxR : (c.kempeGraph a b).Reachable x x := Reachable.refl x
     have hbx1 : (c.kempeSwap a b x).IsFree x b :=
       (isFree_kempeSwap_of_reachable c a b hxR b).2 (by simpa using ha)
@@ -682,27 +808,42 @@ theorem vizing_step [DecidableRel G.Adj] (c : PEC G C) (hcard : G.maxDegree < Fi
         (isFree_kempeSwap_of_not_reachable c a b hRj b).2 hbj
       obtain ⟨c', hext, hcol'⟩ := fan_rotate x y f j _ b hfan2 hbx1 hbj1
       exact ⟨c', (c.extends_kempeSwap a b x).trans hext, hcol'⟩
+
 end PEC
+
 end LeanPool.Vizing
+end
+
+-- Credit: @jtraverso, LeanPool/Vizing/Main.lean
 section
 open SimpleGraph Finset
+
 namespace LeanPool.Vizing
+
 namespace PEC
+
 variable {V : Type*} [Fintype V] [DecidableEq V] {C : Type*} [Fintype C] [DecidableEq C]
   {G : SimpleGraph V}
+
+/-- The colouring that colours nothing. -/
 def empty (G : SimpleGraph V) (C : Type*) : PEC G C where
   col := fun _ _ => none
   col_symm := fun _ _ => rfl
   col_adj := by intro u v γ h; exact absurd h (by simp)
   col_proper := by intro u v w γ h; exact absurd h (by simp)
+
+/-- The set of (ordered) uncoloured edges. -/
 noncomputable def uncoloured [DecidableRel G.Adj] (c : PEC G C) : Finset (V × V) :=
   {p ∈ (Finset.univ : Finset (V × V)) | G.Adj p.1 p.2 ∧ c.col p.1 p.2 = none}
-omit [DecidableEq V] [Fintype C] [DecidableEq C] in
+
+
 lemma mem_uncoloured [DecidableRel G.Adj] (c : PEC G C) (p : V × V) :
     p ∈ c.uncoloured ↔ G.Adj p.1 p.2 ∧ c.col p.1 p.2 = none := by
   classical
   simp [uncoloured]
-omit [DecidableEq V] [DecidableEq C] in
+
+
+/-- Every graph has a proper edge colouring with more than `Δ` colours. -/
 theorem exists_total [DecidableRel G.Adj] (hcard : G.maxDegree < Fintype.card C) :
     ∃ c : PEC G C, ∀ u v, G.Adj u v → c.col u v ≠ none := by
   classical
@@ -739,12 +880,19 @@ theorem exists_total [DecidableRel G.Adj] (hcard : G.maxDegree < Fintype.card C)
       have hlt : c1.uncoloured.card < c.uncoloured.card :=
         Finset.card_lt_card ⟨hsub, fun hcon => hxy' (hcon hxy)⟩
       omega
+
+/-! ### From total colourings to colourings of the line graph -/
+
+/-- The optional colour on an unordered pair. -/
 def edgeOption (c : PEC G C) (e : Sym2 V) : Option C :=
   Sym2.lift ⟨c.col, c.col_symm⟩ e
-omit [Fintype V] [DecidableEq V] [Fintype C] [DecidableEq C] in
+
+
 @[simp] lemma edgeOption_mk (c : PEC G C) (u v : V) :
     c.edgeOption s(u, v) = c.col u v := rfl
-omit [Fintype V] [DecidableEq V] [Fintype C] [DecidableEq C] in
+
+
+/-- Totality supplies a colour on every actual edge, even for an empty palette. -/
 lemma edgeOption_ne_none (c : PEC G C)
     (htot : ∀ u v, G.Adj u v → c.col u v ≠ none) (e : G.edgeSet) :
     c.edgeOption e.1 ≠ none := by
@@ -753,14 +901,19 @@ lemma edgeOption_ne_none (c : PEC G C)
   | hf u v =>
     rw [SimpleGraph.mem_edgeSet] at he
     exact htot u v he
+
+/-- The colour of an actual edge, extracted from totality without a default colour. -/
 noncomputable def edgeColor (c : PEC G C)
     (htot : ∀ u v, G.Adj u v → c.col u v ≠ none) (e : G.edgeSet) : C :=
   Classical.choose (Option.ne_none_iff_exists'.mp (c.edgeOption_ne_none htot e))
-omit [Fintype V] [DecidableEq V] [Fintype C] [DecidableEq C] in
+
+
 lemma edgeOption_eq_some_edgeColor (c : PEC G C)
     (htot : ∀ u v, G.Adj u v → c.col u v ≠ none) (e : G.edgeSet) :
     c.edgeOption e.1 = some (c.edgeColor htot e) :=
   Classical.choose_spec (Option.ne_none_iff_exists'.mp (c.edgeOption_ne_none htot e))
+
+/-- A total proper partial colouring gives a colouring of the line graph. -/
 noncomputable def lineGraphColoring (c : PEC G C)
     (htot : ∀ u v, G.Adj u v → c.col u v ≠ none) : (G.lineGraph).Coloring C :=
   Coloring.mk (c.edgeColor htot) (by
@@ -777,518 +930,299 @@ noncomputable def lineGraphColoring (c : PEC G C)
     have huw : u = w := c.col_proper hγ hδ
     subst huw
     exact hne (Subtype.ext rfl))
+
 end PEC
+
+/-- **Vizing's theorem (upper bound)**: the line graph of a finite simple graph `G` is
+`(Δ(G) + 1)`-colourable, i.e. `G` has a proper edge colouring with `Δ(G) + 1` colours. -/
 theorem lineGraph_colorable {V : Type*} [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] : (G.lineGraph).Colorable (G.maxDegree + 1) := by
   classical
   obtain ⟨c, hc⟩ := PEC.exists_total (G := G) (C := Fin (G.maxDegree + 1))
     (by simp)
   exact ⟨c.lineGraphColoring hc⟩
+
 end LeanPool.Vizing
-namespace SimpleGraph
-end SimpleGraph
-theorem vizing_site :
-    ∀ (V : Type) [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj],
-      Nonempty (G.lineGraph.Coloring (Fin (G.maxDegree + 1))) := by
-  intro V _ G _
-  exact LeanPool.Vizing.lineGraph_colorable G
 end
-end
-end
-end
-end
-end
-end
-section
-namespace OverfullExplicit.AsmWrap
-namespace Assembly
-open SimpleGraph
-def VizingThm : Prop :=
-  ∀ (V : Type) [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj],
-    Nonempty (G.lineGraph.Coloring (Fin (G.maxDegree + 1)))
-def PCol {V : Type} (G : SimpleGraph V) {Δ : ℕ} (f : V → V → Fin Δ) : Prop :=
-  (∀ v w, G.Adj v w → f v w = f w v) ∧
-    ∀ v w w', G.Adj v w → G.Adj v w' → f v w = f v w' → w = w'
-def Colourable {V : Type} (G : SimpleGraph V) (Δ : ℕ) : Prop := ∃ f : V → V → Fin Δ, PCol G f
-lemma colourable_of_lineGraph {V : Type} (G : SimpleGraph V) {Δ : ℕ}
-    (c : G.lineGraph.Coloring (Fin Δ)) (hV : Nonempty (Fin Δ)) : Colourable G Δ := by
+open SimpleGraph Finset
+
+namespace CriticalCuts
+
+variable {V W : Type} {d : ℕ}
+
+private def Col (H : SimpleGraph V) (f : V → V → Fin d) : Prop :=
+  (∀ x y, H.Adj x y → f x y = f y x) ∧
+  ∀ v w u, H.Adj v w → H.Adj v u → f v w = f v u → w = u
+
+private theorem fromLine {H : SimpleGraph V} (hd : 0 < d)
+    (hh : H.lineGraph.Colorable d) : ∃ f : V → V → Fin d, Col H f := by
   classical
-  refine ⟨fun v w => if h : G.Adj v w then c ⟨s(v, w), h⟩ else hV.some, ?_, ?_⟩
+  obtain ⟨c⟩ := hh
+  let f (v w : V) := if h : H.Adj v w then c ⟨s(v,w),h⟩ else ⟨0,hd⟩
+  have hv {v w} (h : H.Adj v w) : f v w = c ⟨s(v,w),h⟩ := dif_pos h
+  refine ⟨f, ?_, ?_⟩
   · intro v w h
-    simp [h, h.symm, Sym2.eq_swap]
-  · intro v w w' h h' e
-    simp only [h, h', dif_pos] at e
+    rw [hv h,hv h.symm]
+    exact congrArg c (Subtype.ext (Sym2.eq_swap))
+  · intro v w u h₁ h₂ hc
+    rw [hv h₁,hv h₂] at hc
     by_contra hne
-    have hadj : G.lineGraph.Adj ⟨s(v, w), h⟩ ⟨s(v, w'), h'⟩ := by
-      rw [lineGraph_adj_iff_exists]
-      refine ⟨?_, v, Sym2.mem_mk_left _ _, Sym2.mem_mk_left _ _⟩
-      intro heq
-      have := congrArg Subtype.val heq
-      simp only [Sym2.eq, Sym2.rel_iff', Prod.mk.injEq, Prod.swap_prod_mk] at this
-      rcases this with ⟨-, h2⟩ | ⟨h1, h2⟩
-      · exact hne h2
-      · exact hne (h2.trans h1)
-    exact c.valid hadj e
-lemma lineGraph_of_colourable {V : Type} (G : SimpleGraph V) {Δ : ℕ} (h : Colourable G Δ) :
-    Nonempty (G.lineGraph.Coloring (Fin Δ)) := by
-  obtain ⟨f, hs, hc⟩ := h
-  have key : ∀ (e : Sym2 V) v y, e = s(v, y) → G.Adj v y → f e.out.1 e.out.2 = f v y := by
-    intro e v y he hvy
-    have h2 : s(e.out.1, e.out.2) = s(v, y) := by
-      rw [← he]; exact Quot.out_eq e
-    rw [Sym2.eq_iff] at h2
-    rcases h2 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · rw [h1, h2]
-    · rw [h1, h2]; exact (hs v y hvy).symm
-  refine ⟨Coloring.mk (fun e => f e.val.out.1 e.val.out.2) ?_⟩
-  rintro ⟨e1, h1⟩ ⟨e2, h2⟩ hadj heq
-  rw [lineGraph_adj_iff_exists] at hadj
-  obtain ⟨hne, v, hv1, hv2⟩ := hadj
-  obtain ⟨y, rfl⟩ := Sym2.mem_iff_exists.1 hv1
-  obtain ⟨z, rfl⟩ := Sym2.mem_iff_exists.1 hv2
-  simp only [mem_edgeSet] at h1 h2
-  simp only at heq
-  rw [key _ v y rfl h1, key _ v z rfl h2] at heq
-  obtain rfl := hc v y z h1 h2 heq
-  exact hne rfl
-def StepG1At (N0 : ℕ) : Prop :=
-  ∀ (V : Type) [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj],
-    N0 ≤ Fintype.card V → Fintype.card V < 3 * G.maxDegree →
-    (∀ X : Finset V, Odd X.card →
-      ((X ×ˢ X).filter (fun p => G.Adj p.1 p.2)).card ≤ G.maxDegree * (X.card - 1)) →
-    ¬ Colourable G G.maxDegree →
-    ∃ (W : Type) (_ : Fintype W) (_ : DecidableEq W) (H : SimpleGraph W) (_ : DecidableRel H.Adj),
-      H.maxDegree = G.maxDegree ∧ Fintype.card W ≤ Fintype.card V ∧
-      (∀ v, 0 < H.degree v) ∧ ¬ Colourable H H.maxDegree ∧
-      (∀ e ∈ H.edgeSet, Colourable (H.deleteEdges {e}) H.maxDegree) ∧
-      (∀ X : Finset W, Odd X.card →
-        ((X ×ˢ X).filter (fun p => H.Adj p.1 p.2)).card ≤ H.maxDegree * (X.card - 1))
-lemma colourable_mono_colours {V : Type} (G : SimpleGraph V) {a b : ℕ} (hab : a ≤ b)
-    (h : Colourable G a) : Colourable G b := by
-  obtain ⟨f, hs, hc⟩ := h
-  refine ⟨fun v w => Fin.castLE hab (f v w), fun v w h => congrArg _ (hs v w h), ?_⟩
-  intro v w w' h h' e
-  exact hc v w w' h h' (Fin.castLE_injective hab e)
-lemma colourable_induce {V : Type} (K : SimpleGraph V) (S : Set V) {Δ : ℕ} (hΔ : 0 < Δ)
-    (hS : ∀ v w, K.Adj v w → v ∈ S ∧ w ∈ S) :
-    Colourable K Δ ↔ Colourable (K.induce S) Δ := by
+    apply c.valid _ hc
+    rw [lineGraph_adj_iff_exists]
+    refine ⟨?_,v,by simp,by simp⟩
+    intro he
+    have ho : w = u ∨ v = u ∧ w = v := by simpa using congrArg Subtype.val he
+    exact hne (ho.elim id fun h => h.2.trans h.1)
+
+-- The symmetric-pair construction follows @PandaWill's coloring_of_pair
+-- in the parent reduction wp-1-factorization-conjecture.R2.
+private theorem toLine {H : SimpleGraph V} {f : V → V → Fin d}
+    (hf : Col H f) : H.lineGraph.Colorable d := by
   classical
-  constructor
-  · rintro ⟨f, hs, hc⟩
-    exact ⟨fun v w => f v.1 w.1, fun v w h => hs _ _ h, fun v w w' h h' e => Subtype.ext (hc _ _ _ h h' e)⟩
-  · rintro ⟨g, hs, hc⟩
-    refine ⟨fun v w => if h : v ∈ S ∧ w ∈ S then g ⟨v, h.1⟩ ⟨w, h.2⟩ else ⟨0, hΔ⟩, ?_, ?_⟩
-    · intro v w h
-      have h1 := hS v w h
-      have h2 := hS w v h.symm
-      simp only [h1, h2, and_self, dif_pos]
-      exact hs _ _ h
-    · intro v w w' h h' e
-      have h1 := hS v w h
-      have h2 := hS v w' h'
-      simp only [h1, h2, and_self, dif_pos] at e
-      exact congrArg Subtype.val (hc ⟨v, h1.1⟩ ⟨w, h1.2⟩ ⟨w', h2.2⟩ h h' e)
-theorem stepG1At_of_vizing {N0 : ℕ} (hN0 : 65536 ≤ N0) (hV : VizingThm) : StepG1At N0 := by
-  classical
-  intro V _ G _ hn hlt hfeas hnc
-  have hN0 : 0 < N0 := by have := hN0; omega
-  have hΔ : 0 < G.maxDegree := by
-    have : N0 ≤ Fintype.card V := hn
-    omega
-  set Δ := G.maxDegree with hΔdef
-  have hex : ∃ n, ∃ H : SimpleGraph V, H ≤ G ∧ ¬ Colourable H Δ ∧ H.edgeSet.ncard = n :=
-    ⟨_, G, le_rfl, hnc, rfl⟩
-  obtain ⟨H0, hle, hbad, hcard⟩ := Nat.find_spec hex
-  have hmin : ∀ e ∈ H0.edgeSet, Colourable (H0.deleteEdges {e}) Δ := by
-    intro e he
-    by_contra hcon
-    have hlt' : (H0.deleteEdges {e}).edgeSet.ncard < Nat.find hex := by
-      rw [← hcard, edgeSet_deleteEdges]
-      apply Set.ncard_lt_ncard _ (Set.toFinite _)
-      refine ⟨Set.sdiff_subset, fun hsub => ?_⟩
-      exact (hsub he).2 rfl
-    exact Nat.find_min hex hlt' ⟨_, (deleteEdges_le _).trans hle, hcon, rfl⟩
-  have hdeg_le : ∀ v, H0.degree v ≤ Δ := by
-    intro v
-    refine (Finset.card_le_card (fun w hw => ?_)).trans (G.degree_le_maxDegree v)
-    simp only [mem_neighborFinset] at hw ⊢
-    exact hle hw
-  haveI : Nonempty V := Fintype.card_pos_iff.1 (by have : N0 ≤ Fintype.card V := hn; omega)
-  have hmaxeq : H0.maxDegree = Δ := by
-    apply le_antisymm
-    · exact SimpleGraph.maxDegree_le_of_forall_degree_le _ _ hdeg_le
-    · by_contra hlt2
-      push Not at hlt2
-      apply hbad
-      obtain ⟨c⟩ := hV V H0
-      exact colourable_mono_colours H0 hlt2 (colourable_of_lineGraph H0 c ⟨0, by omega⟩)
-  let S : Set V := {v | 0 < H0.degree v}
-  have hS : ∀ v w, H0.Adj v w → v ∈ S ∧ w ∈ S := by
-    intro v w h
-    exact ⟨(H0.degree_pos_iff_exists_adj v).2 ⟨w, h⟩, (H0.degree_pos_iff_exists_adj w).2 ⟨v, h.symm⟩⟩
-  have hdegS : ∀ v : S, (H0.induce S).degree v = H0.degree v.1 := by
-    intro v
-    rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
-    refine Finset.card_bij (fun w _ => w.1) (fun w hw => ?_) (fun a _ b _ h => Subtype.ext h) ?_
-    · simpa using hw
-    · intro w hw
-      have hw' : H0.Adj v.1 w := by simpa using hw
-      exact ⟨⟨w, (hS _ _ hw').2⟩, by simpa using hw', rfl⟩
-  have hmaxH : (H0.induce S).maxDegree = Δ := by
-    apply le_antisymm
-    · exact SimpleGraph.maxDegree_le_of_forall_degree_le _ _ (fun v => by rw [hdegS]; exact hdeg_le _)
-    · rw [← hmaxeq]
-      obtain ⟨v, hv⟩ := H0.exists_maximal_degree_vertex
-      have hpos : 0 < H0.degree v := by
-        rw [← hv, hmaxeq]; omega
-      refine le_trans ?_ (le_of_eq_of_le (hdegS ⟨v, hpos⟩).symm (degree_le_maxDegree _ _))
-      rw [hv]
-  refine ⟨S, inferInstance, inferInstance, H0.induce S, inferInstance, hmaxH, ?_, ?_, ?_, ?_, ?_⟩
-  · exact Fintype.card_subtype_le _
-  · intro v; rw [hdegS]; exact v.2
-  · rw [hmaxH]; exact fun h => hbad ((colourable_induce H0 S hΔ hS).2 h)
-  · intro e he
-    rw [hmaxH]
+  let sfun (x y : V) : Option (Fin d) := if H.Adj x y then some (f x y) else none
+  have symm (x y : V) : sfun x y = sfun y x := by
+    by_cases h : H.Adj x y
+    · simp [sfun,h,h.symm,hf.1 _ _ h]
+    · have h' : ¬H.Adj y x := mt Adj.symm h
+      simp only [sfun, if_neg h, if_neg h']
+  let op := Sym2.lift ⟨sfun,symm⟩
+  have hv (e : H.edgeSet) : (op e.val).isSome := by
+    rcases e with ⟨e,he⟩
     induction e using Sym2.ind with
-    | _ a b =>
-      have hab : (H0.induce S).Adj a b := he
-      have hge : (H0.induce S).deleteEdges {s(a, b)} = (H0.deleteEdges {s(a.1, b.1)}).induce S := by
-        ext x y
-        simp only [deleteEdges_adj, comap_adj, Function.Embedding.coe_subtype, Set.mem_singleton_iff,
-          Sym2.eq_iff, Subtype.ext_iff]
-      rw [hge]
-      have hm : s(a.1, b.1) ∈ H0.edgeSet := hab
-      refine (colourable_induce _ S hΔ ?_).1 (hmin _ hm)
-      intro v w h
-      exact hS v w (deleteEdges_le _ h)
-  · intro X hX
-    have h1 := hfeas (X.map (Function.Embedding.subtype _)) (by simpa using hX)
-    rw [hmaxH]
-    simp only [Finset.card_map] at h1
-    refine le_trans (Finset.card_le_card_of_injOn (fun p => (p.1.1, p.2.1)) ?_ ?_) h1
-    · intro p hp
-      simp only [Finset.coe_filter, Finset.mem_product, Set.mem_setOf_eq] at hp ⊢
-      refine ⟨⟨Finset.mem_map_of_mem _ hp.1.1, Finset.mem_map_of_mem _ hp.1.2⟩, hle hp.2⟩
-    · intro p _ q _ hpq
-      simp only [Prod.mk.injEq] at hpq
-      exact Prod.ext (Subtype.ext hpq.1) (Subtype.ext hpq.2)
-noncomputable def AM {W : Type} [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj]
-    (part : W → Option (Fin 5)) (bip : Fin 5 → Bool) (side : W → Bool) : Matrix W W ℝ :=
-  fun x y => if H.Adj x y ∧ part x = part y ∧ part x ≠ none ∧
-    (∀ i, part x = some i → bip i → side x ≠ side y) then 1 else 0
-structure GoodPart {W : Type} [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj] where
-  part : W → Option (Fin 5)
-  bip : Fin 5 → Bool
-  side : W → Bool
-  hv : ℝ
-  hu : ℝ
-  hE : ℝ
-  hv0 : 0 ≤ hv
-  hU : ({v | part v = none} : Set W).ncard ≤ hu
-  hne : ∃ v, part v ≠ none
-  hdeg : ∀ v, part v ≠ none → (H.maxDegree : ℝ) - hv ≤ ∑ w, AM H part bip side v w
-  hdef : (∑ v ∈ Finset.univ.filter (fun v => part v ≠ none),
-      ((H.maxDegree : ℝ) - ∑ w, AM H part bip side v w)) +
-      ∑ v, ((H.maxDegree : ℝ) - H.degree v) ≤ hE
-  h6 : (Fintype.card W : ℝ) / 6 < H.maxDegree - hv
-  hΔ0 : 0 < H.maxDegree
-  hm3 : Fintype.card W < 3 * H.maxDegree
-  hsmall : 4 * hv ≤ (H.maxDegree : ℝ)
-section BdryGen
-variable {W : Type} [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj] (Δ : ℕ)
-  (A : W → W → Prop) [∀ a b, Decidable (A a b)]
-end BdryGen
-section Cuts
-variable {X : Type} [Fintype X] [DecidableEq X] (D : SimpleGraph X) [DecidableRel D.Adj]
-def cutN (S : Finset X) : ℕ := ∑ a, ∑ b, if a ∈ S ∧ b ∉ S ∧ D.Adj a b then 1 else 0
-def pN (S : Finset X) : ℕ := ∑ a, ∑ b, if a ∈ S ∧ b ∈ S ∧ D.Adj a b then 1 else 0
-lemma cutN_compl (S : Finset X) : cutN D Sᶜ = cutN D S := by
-  unfold cutN
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl (fun a _ => Finset.sum_congr rfl (fun b _ => ?_))
-  have : D.Adj b a ↔ D.Adj a b := ⟨fun h => h.symm, fun h => h.symm⟩
-  simp only [Finset.mem_compl, not_not, this]
-  by_cases h : D.Adj a b <;> by_cases h1 : a ∈ S <;> by_cases h2 : b ∈ S <;> simp [h, h1, h2]
-lemma deg_sum (S : Finset X) : ∑ a ∈ S, D.degree a = pN D S + cutN D S := by
-  unfold pN cutN
-  rw [← Finset.sum_add_distrib]
-  have : ∀ a, (∑ b, (if a ∈ S ∧ b ∈ S ∧ D.Adj a b then 1 else 0) +
-      ∑ b, (if a ∈ S ∧ b ∉ S ∧ D.Adj a b then 1 else 0)) = if a ∈ S then D.degree a else 0 := by
-    intro a
-    rw [← Finset.sum_add_distrib]
-    by_cases ha : a ∈ S
-    · simp only [ha, true_and, if_true]
-      rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter, Finset.card_filter]
-      refine Finset.sum_congr rfl (fun b _ => ?_)
-      by_cases hb : b ∈ S <;> by_cases h : D.Adj a b <;> simp [hb, h]
-    · simp [ha]
-  simp only [this]
-  rw [Finset.sum_ite_mem]; simp
-end Cuts
-section CovGen
-variable {X : Type} [Fintype X] [DecidableEq X]
-end CovGen
-section FiltLemmas
-variable {W : Type} [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj]
-end FiltLemmas
-section PairsEarly
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-lemma pN_eq_card (S : Finset V) :
-    pN G S = ((S ×ˢ S).filter (fun p => G.Adj p.1 p.2)).card := by
-  unfold pN
-  rw [Finset.card_filter, Finset.sum_product]
-  have h : ∀ a, (∑ b, if a ∈ S ∧ b ∈ S ∧ G.Adj a b then 1 else 0) =
-      if a ∈ S then ∑ b ∈ S, (if G.Adj a b then 1 else 0) else 0 := by
-    intro a
-    by_cases ha : a ∈ S
-    · simp only [ha, true_and, if_true]
-      simp only [ite_and]
-      rw [Finset.sum_ite_mem]; simp
-    · simp [ha]
-  simp only [h]
-  rw [Finset.sum_ite_mem]; simp
-end PairsEarly
-section BoundaryData
-variable {W : Type} [Fintype W] [DecidableEq W] {H : SimpleGraph W} [DecidableRel H.Adj]
-  (gp : GoodPart H)
-end BoundaryData
-section Labels
-variable {W : Type} [Fintype W] [DecidableEq W] {H : SimpleGraph W} [DecidableRel H.Adj]
-  (gp : GoodPart H) (lab : Fin 5 → Fin 4)
-variable {gp lab}
-end Labels
-section E7
-variable {W : Type} [Fintype W] [DecidableEq W] {H : SimpleGraph W} [DecidableRel H.Adj]
-  (gp : GoodPart H) (lab : Fin 5 → Fin 4)
-variable {gp lab}
-end E7
-section Dcut
-variable {W : Type} [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj]
-end Dcut
-section CutTransfer
-variable {W : Type} [Fintype W] [DecidableEq W] {H : SimpleGraph W} [DecidableRel H.Adj]
-  {gp : GoodPart H} {lab : Fin 5 → Fin 4}
-end CutTransfer
-section Post
-variable {W : Type} [Fintype W] [DecidableEq W] {H : SimpleGraph W} [DecidableRel H.Adj]
-  {gp : GoodPart H} {lab : Fin 5 → Fin 4}
-end Post
-section SignedSum
-variable {W : Type} [Fintype W] [DecidableEq W] {H : SimpleGraph W} [DecidableRel H.Adj]
-  {gp : GoodPart H}
-end SignedSum
-section Balance
-variable {W : Type} [Fintype W] [DecidableEq W] {H : SimpleGraph W} [DecidableRel H.Adj]
-  {gp : GoodPart H} {lab : Fin 5 → Fin 4}
-end Balance
-section Ready
-variable {W : Type} [Fintype W] [DecidableEq W] {H : SimpleGraph W} [DecidableRel H.Adj]
-  {gp : GoodPart H} {lab : Fin 5 → Fin 4}
-end Ready
-section OneFactor
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-lemma pN_le (S : Finset V) : pN G S ≤ S.card * (S.card - 1) := by
-  unfold pN
-  have h : ∀ a, (∑ b, if a ∈ S ∧ b ∈ S ∧ G.Adj a b then 1 else 0) ≤
-      if a ∈ S then S.card - 1 else 0 := by
-    intro a
-    by_cases ha : a ∈ S
-    · simp only [ha, true_and, if_true]
-      calc (∑ b, if b ∈ S ∧ G.Adj a b then 1 else 0) ≤ ∑ b, if b ∈ S.erase a then 1 else 0 := by
-            apply Finset.sum_le_sum
-            intro b _
-            by_cases hb : b ∈ S <;> by_cases hab : G.Adj a b
-            · have : b ≠ a := fun e => G.loopless.irrefl a (e ▸ hab)
-              simp [hb, hab, this]
-            · simp [hb, hab]
-            · simp [hb]
-            · simp [hb]
-        _ = S.card - 1 := by
-          rw [← Finset.card_erase_of_mem ha, Finset.sum_boole]
-          simp only [Nat.cast_id]
-          congr 1
-          ext x; simp [Finset.mem_erase]
-    · simp [ha]
-  calc _ ≤ ∑ a, (if a ∈ S then S.card - 1 else 0) := Finset.sum_le_sum (fun a _ => h a)
-    _ = S.card * (S.card - 1) := by
-        rw [Finset.sum_ite_mem]; simp
-lemma cut_ge {r : ℕ} (hG : G.IsRegularOfDegree r) (Z : Finset V) (hZ1 : 1 ≤ Z.card) (hZr : Z.card ≤ r) :
-    r ≤ cutN G Z := by
-  have h1 := deg_sum G Z
-  have h2 : ∑ a ∈ Z, G.degree a = Z.card * r := by
-    rw [Finset.sum_congr rfl (fun a _ => hG a)]; simp
-  have h3 := pN_le G Z
-  obtain ⟨z, hz⟩ : ∃ z, Z.card = z + 1 := ⟨Z.card - 1, by omega⟩
-  obtain ⟨t, ht⟩ : ∃ t, r = z + 1 + t := ⟨r - (z + 1), by omega⟩
-  rw [hz] at h2 h3
-  simp only [Nat.add_sub_cancel] at h3
-  rw [ht] at h2 ⊢
-  nlinarith
-lemma reg_feasible {r : ℕ} (hG : G.IsRegularOfDegree r) (hev : Even (Fintype.card V))
-    (hmin : ∀ X : Finset V, Odd X.card → min X.card (Fintype.card V - X.card) ≤ r) :
-    ∀ X : Finset V, Odd X.card → ((X ×ˢ X).filter (fun p => G.Adj p.1 p.2)).card ≤ r * (X.card - 1) := by
-  intro X hX
-  rw [← pN_eq_card]
-  have h1 := deg_sum G X
-  have h2 : ∑ a ∈ X, G.degree a = X.card * r := by
-    rw [Finset.sum_congr rfl (fun a _ => hG a)]; simp
-  have hk1 : 1 ≤ X.card := hX.pos
-  have hcut : r ≤ cutN G X := by
-    have hm := hmin X hX
-    rcases le_total X.card (Fintype.card V - X.card) with hle | hle
-    · rw [min_eq_left hle] at hm
-      exact cut_ge G hG X hk1 hm
-    · rw [min_eq_right hle] at hm
-      have hY : Odd (Xᶜ).card := by
-        rw [Finset.card_compl]
-        obtain ⟨a, ha⟩ := hX
-        obtain ⟨b, hb⟩ := hev
-        have : X.card ≤ Fintype.card V := Finset.card_le_univ _
-        exact ⟨b - a - 1, by omega⟩
-      have := cut_ge G hG Xᶜ hY.pos (by rwa [Finset.card_compl])
-      rwa [cutN_compl] at this
-  obtain ⟨z, hz⟩ : ∃ z, X.card = z + 1 := ⟨X.card - 1, by omega⟩
-  rw [hz] at h2 ⊢
-  simp only [Nat.add_sub_cancel]
-  rw [h2] at h1
-  nlinarith
-end OneFactor
-lemma maxDegree_of_regular {V : Type} [Fintype V] [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    {r : ℕ} (hG : G.IsRegularOfDegree r) : G.maxDegree = r := by
-  apply le_antisymm
-  · exact G.maxDegree_le_of_forall_degree_le r (fun v => (hG v).le)
-  · obtain ⟨v, hv⟩ := G.exists_maximal_degree_vertex
-    rw [hv]; exact (hG v).ge
-end Assembly
-end OverfullExplicit.AsmWrap
-end
+    | _ x y =>
+      change H.Adj x y at he
+      simp [op,sfun,he]
+  let cc (e : H.edgeSet) := (op e.val).get (hv e)
+  have val (v y : V) (hy : H.Adj v y) : cc ⟨s(v,y),hy⟩ = f v y := by
+    simp [cc,op,sfun,hy]
+  refine ⟨Coloring.mk cc ?_⟩
+  rintro ⟨a,ha⟩ ⟨b,hb⟩ hab he
+  rw [lineGraph_adj_iff_exists] at hab
+  obtain ⟨hne,v,hv₁,hv₂⟩ := hab
+  obtain ⟨y,rfl⟩ := Sym2.mem_iff_exists.mp hv₁
+  obtain ⟨z,rfl⟩ := Sym2.mem_iff_exists.mp hv₂
+  rw [val v y ha,val v z hb] at he
+  obtain rfl := hf.2 v y z ha hb he
+  exact hne rfl
+
+private theorem minimal_subgraph [Fintype V] (G : SimpleGraph V)
+    (hd : 0 < d) (h : ¬ G.lineGraph.Colorable d) :
+    ∃ H : SimpleGraph V, H ≤ G ∧ ¬ H.lineGraph.Colorable d ∧
+      ∀ e ∈ H.edgeSet, ∃ f : V → V → Fin d, Col (H.deleteEdges {e}) f := by
+  classical
+  let S := {H : SimpleGraph V | H ≤ G ∧ ¬ H.lineGraph.Colorable d}
+  obtain ⟨H,hH,hm⟩ := Set.exists_min_image S (fun H => H.edgeSet.ncard)
+    (Set.toFinite S) ⟨G, le_rfl,h⟩
+  refine ⟨H,hH.1,hH.2,?_⟩
+  intro e he
+  apply fromLine hd
+  by_contra hn
+  have hle := hm _ ⟨(H.deleteEdges_le {e}).trans hH.1,hn⟩
+  apply (Nat.not_le_of_gt _ hle)
+  refine Set.ncard_lt_ncard ?_ (Set.toFinite _)
+  rw [edgeSet_deleteEdges]
+  exact ⟨Set.sdiff_subset,fun hu => (hu he).2 (by simp)⟩
+
+private theorem restrict_bad (H : SimpleGraph V) (hd : 0 < d)
+    (h : ¬ H.lineGraph.Colorable d) : ¬ (H.induce H.support).lineGraph.Colorable d := by
+  classical
+  intro hn
+  obtain ⟨f,hf⟩ := fromLine hd hn
+  let g (v w : V) := if a : v ∈ H.support then
+      if b : w ∈ H.support then f ⟨v,a⟩ ⟨w,b⟩ else ⟨0,hd⟩
+    else ⟨0,hd⟩
+  have eg {v w : V} (h : H.Adj v w) :
+      g v w = f ⟨v,h.mem_support_left⟩ ⟨w,h.mem_support_right⟩ := by
+    simp [g,h.mem_support_left,h.mem_support_right]
+  apply h
+  apply toLine (f := g)
+  constructor
+  · intro x y hxy
+    rw [eg hxy,eg hxy.symm]
+    exact hf.1 _ _ hxy
+  · intro v w u hw hu he
+    rw [eg hw,eg hu] at he
+    exact congrArg Subtype.val (hf.2 ⟨v,hw.mem_support_left⟩ ⟨w,hw.mem_support_right⟩ ⟨u,hu.mem_support_right⟩ hw hu he)
+
+private theorem restrict_del (H : SimpleGraph V)
+    (hc : ∀ e ∈ H.edgeSet, ∃ f : V → V → Fin d, Col (H.deleteEdges {e}) f) :
+    ∀ e ∈ (H.induce H.support).edgeSet,
+      ∃ f : H.support → H.support → Fin d, Col ((H.induce H.support).deleteEdges {e}) f := by
+  intro e
+  induction e using Sym2.ind with
+  | _ x y =>
+    intro he
+    obtain ⟨f,hf⟩ := hc s(x.val,y.val) he
+    have lift (a b : H.support) (h : ((H.induce H.support).deleteEdges {s(x,y)}).Adj a b) :
+        (H.deleteEdges {s(x.val,y.val)}).Adj a.val b.val := by
+      rw [deleteEdges_adj] at h ⊢
+      refine ⟨h.1,?_⟩
+      simpa only [Set.mem_singleton_iff, Sym2.eq_iff, Subtype.ext_iff] using h.2
+    refine ⟨fun a b => f a.val b.val, fun a b h => hf.1 _ _ (lift a b h),?_⟩
+    intro a b c hb hc eq
+    exact Subtype.ext (hf.2 _ _ _ (lift _ _ hb) (lift _ _ hc) eq)
+
+/- Count directed incidences. The complement of a large odd set is
+itself odd, so in a graph of order at most 2d+2 it suffices to bound
+the cut out of a small odd set. -/
 section
-namespace OverfullExplicit.AsmWrap.Assembly
-open SimpleGraph
-def DefThmK (N0 k : ℕ) : Prop :=
-  ∀ (W : Type) [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj],
-    N0 < 3 * H.maxDegree → Fintype.card W < 3 * H.maxDegree →
-    (∀ v, 0 < H.degree v) → ¬ Colourable H H.maxDegree →
-    (∀ e ∈ H.edgeSet, Colourable (H.deleteEdges {e}) H.maxDegree) →
-    (k : ℝ) * ∑ v, ((H.maxDegree : ℝ) - H.degree v) ≤ (Fintype.card W : ℝ) * H.maxDegree ∧
-    (((Finset.univ.filter fun v => (H.degree v : ℝ) < (1 - 1 / (8 * (k : ℝ))) * H.maxDegree).card : ℕ) : ℝ) ≤
-      13 / (15 * (k : ℝ)) * Fintype.card W
-end OverfullExplicit.AsmWrap.Assembly
-end
-section
-namespace OverfullExplicit.AsmWrap.Assembly
-open SimpleGraph
-section RepR
-variable {W : Type} [Fintype W] [DecidableEq W] {H : SimpleGraph W} [DecidableRel H.Adj]
-  {gp : GoodPart H} {lab : Fin 5 → Fin 4}
-end RepR
-section CellSize
-variable {W : Type} [Fintype W] [DecidableEq W] {H : SimpleGraph W} [DecidableRel H.Adj]
-end CellSize
-def LargeBDAt (N0 : ℕ) : Prop :=
-  ∀ (V : Type) [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj],
-    N0 ≤ Fintype.card V → Fintype.card V ≤ 2 * G.maxDegree + 2 →
-    Fintype.card V < 3 * G.maxDegree →
-    (∀ X : Finset V, Odd X.card →
-      ((X ×ˢ X).filter (fun p => G.Adj p.1 p.2)).card ≤ G.maxDegree * (X.card - 1)) →
-    Nonempty (G.lineGraph.Coloring (Fin G.maxDegree))
-def StepG23DAt (N0 : ℕ) : Prop :=
-  ∀ (W : Type) [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj],
-    N0 < 3 * H.maxDegree → Fintype.card W < 3 * H.maxDegree → Fintype.card W ≤ 2 * H.maxDegree + 2 →
-    (∀ v, 0 < H.degree v) → ¬ Colourable H H.maxDegree →
-    (∀ e ∈ H.edgeSet, Colourable (H.deleteEdges {e}) H.maxDegree) →
-    (∀ X : Finset W, Odd X.card →
-      ((X ×ˢ X).filter (fun p => H.Adj p.1 p.2)).card ≤ H.maxDegree * (X.card - 1)) →
-    False
-theorem oneFactor_generalD {N0 : ℕ} (hN65 : 65536 ≤ N0) (hL : LargeBDAt N0) (n d : ℕ)
-    (hd : 2 * ((n + 1) / 2) - 1 ≤ d) (hN : N0 ≤ 2 * n)
-    (G : SimpleGraph (Fin (2 * n))) [DecidableRel G.Adj] (hG : G.IsRegularOfDegree d) :
-    Nonempty (G.lineGraph.Coloring (Fin d)) := by
-  have h65 := hN65
-  have hn : 0 < n := by omega
-  haveI : Nonempty (Fin (2 * n)) := ⟨⟨0, by omega⟩⟩
-  have hmax := maxDegree_of_regular G hG
-  have hcard : Fintype.card (Fin (2 * n)) = 2 * n := Fintype.card_fin _
-  have hfe := reg_feasible G hG (by rw [hcard]; exact even_two_mul n)
-    (fun X hX => by
-      rw [hcard]
-      obtain ⟨a, ha⟩ := hX
-      omega)
-  have := hL (Fin (2 * n)) G (by rw [hcard]; exact hN) (by rw [hcard, hmax]; omega)
-    (by rw [hcard, hmax]; omega) (by intro X hX; rw [hmax]; exact hfe X hX)
-  rw [hmax] at this
-  exact this
-end OverfullExplicit.AsmWrap.Assembly
-end
-section
-namespace OverfullExplicit.AsmWrap.Assembly
-open SimpleGraph
-theorem largeBDAt_of_stepsA {N0 A : ℕ} (hN65 : 65536 ≤ N0) (h1 : StepG1At N0)
-    (h23 : StepG23DAt (3 * A)) (hA : 2 * A + 3 ≤ N0) : LargeBDAt N0 := by
-  intro V _ G _ hn hd hlt hfeas
-  have hN0 : 0 < N0 := by omega
-  have hΔ : 0 < G.maxDegree := by
-    have : N0 ≤ Fintype.card V := hn
+variable [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
+
+private def arcs (X Y : Finset V) : ℕ :=
+  ((X ×ˢ Y).filter fun p => G.Adj p.1 p.2).card
+
+private theorem rows (X Y : Finset V) :
+    arcs G X Y = ∑ x ∈ X, (Y.filter (G.Adj x)).card := by
+  simp only [arcs,Finset.card_filter,Finset.sum_product]
+
+private theorem swap (X Y : Finset V) : arcs G X Y = arcs G Y X := by
+  simp only [arcs,Finset.card_filter,Finset.sum_product]
+  rw [sum_comm]
+  refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
+  simp [G.adj_comm]
+
+private theorem simple [DecidableEq V] (X : Finset V) : arcs G X X ≤ X.card * (X.card-1) := by
+  rw [rows]
+  calc
+    _ ≤ ∑ _x ∈ X, (X.card-1) := by
+      apply sum_le_sum
+      intro x hx
+      rw [← card_erase_of_mem hx]
+      apply card_le_card
+      intro y hy
+      obtain ⟨hy,he⟩ := mem_filter.mp hy
+      exact mem_erase.mpr ⟨he.ne.symm,hy⟩
+    _ = _ := by simp
+
+private theorem count_reg [DecidableEq V] (h : G.IsRegularOfDegree d) (X : Finset V) :
+    arcs G X X + arcs G X Xᶜ = X.card * d := by
+  rw [rows,rows,← sum_add_distrib]
+  calc
+    _ = ∑ _x ∈ X, d := by
+      apply sum_congr rfl
+      intro x _
+      rw [← Finset.card_union_of_disjoint]
+      · have hh : X.filter (G.Adj x) ∪ Xᶜ.filter (G.Adj x) = G.neighborFinset x := by
+          ext y
+          simp only [mem_union,mem_filter,mem_compl,mem_neighborFinset]
+          tauto
+        rw [hh,card_neighborFinset_eq_degree,h x]
+      · rw [Finset.disjoint_left]
+        intro y hy hz
+        exact mem_compl.mp (mem_filter.mp hz).1 (mem_filter.mp hy).1
+    _ = _ := by simp
+
+private theorem odd_bound [DecidableEq V] (h : G.IsRegularOfDegree d) (hne : Even (Fintype.card V)) (hod : Odd d)
+    (hv : Fintype.card V ≤ 2*d+2) (X : Finset V) (ho : Odd X.card) :
+    arcs G X X ≤ d * (X.card-1) := by
+  by_cases hx : X.card ≤ d
+  · exact (simple G X).trans (Nat.mul_le_mul_right _ hx)
+  have he : Xᶜ.card + X.card = Fintype.card V := by
+    rw [card_compl]
+    have := card_le_univ X
     omega
-  by_contra hno
-  have hnc : ¬ Colourable G G.maxDegree := fun hc => hno (lineGraph_of_colourable G hc)
-  obtain ⟨W, _, _, H, _, hmax, hcard, hnoiso, hnc', hmin, hfe⟩ := h1 V G hn hlt hfeas hnc
-  have hAΔ : A < G.maxDegree := by
-    have : N0 ≤ Fintype.card V := hn
+  have hxs : 1 ≤ Xᶜ.card ∧ Xᶜ.card ≤ d := by
+    obtain ⟨j,hj⟩ := hne
+    obtain ⟨k,hk⟩ := ho
+    obtain ⟨b,hb⟩ := hod
     omega
-  exact h23 W H (by rw [hmax]; omega) (by rw [hmax]; omega) (by rw [hmax]; omega) hnoiso hnc' hmin hfe
-end OverfullExplicit.AsmWrap.Assembly
+  have hX := count_reg G h X
+  have hY := count_reg G h Xᶜ
+  rw [compl_compl,swap G Xᶜ X] at hY
+  have hbd := (simple G Xᶜ).trans (Nat.mul_le_mul_right (Xᶜ.card-1) hxs.2)
+  have hpc : d*(Xᶜ.card-1)+d = Xᶜ.card*d := by
+    rw [← Nat.mul_succ,Nat.succ_eq_add_one,Nat.sub_add_cancel hxs.1,mul_comm]
+  have hpx : d*(X.card-1)+d = X.card*d := by
+    rw [← Nat.mul_succ,Nat.succ_eq_add_one,Nat.sub_add_cancel (by omega : 1 ≤ X.card),mul_comm]
+  omega
+
+private theorem transported [DecidableEq V] (h : G.IsRegularOfDegree d) (hne : Even (Fintype.card V)) (hod : Odd d)
+    (hv : Fintype.card V ≤ 2*d+2) (H : SimpleGraph W) [DecidableRel H.Adj]
+    (f : W ↪ V) (hs : ∀ {u v}, H.Adj u v → G.Adj (f u) (f v))
+    (X : Finset W) (ho : Odd X.card) :
+    ((X ×ˢ X).filter fun p => H.Adj p.1 p.2).card ≤ d*(X.card-1) := by
+  have hb := odd_bound G h hne hod hv (X.map f) (by simpa using ho)
+  rw [Finset.card_map] at hb
+  refine le_trans ?_ hb
+  unfold arcs
+  apply Finset.card_le_card_of_injOn (fun p : W × W => (f p.1, f p.2))
+  · rintro ⟨x,y⟩ hm
+    obtain ⟨hu,hx⟩ := mem_filter.mp hm
+    obtain ⟨ha,hb⟩ := mem_product.mp hu
+    exact mem_filter.mpr ⟨mem_product.mpr ⟨mem_map.mpr ⟨x,ha,rfl⟩,
+      mem_map.mpr ⟨y,hb,rfl⟩⟩, hs hx⟩
+  · rintro ⟨a,b⟩ _ ⟨c,e⟩ _ hej
+    exact Prod.ext (f.injective (congrArg Prod.fst hej)) (f.injective (congrArg Prod.snd hej))
+
+private theorem degree_bound (h : G.IsRegularOfDegree d)
+    [Fintype W] (H : SimpleGraph W) [DecidableRel H.Adj] (f : W ↪ V)
+    (hs : ∀ {u v}, H.Adj u v → G.Adj (f u) (f v)) : H.maxDegree ≤ d := by
+  apply H.maxDegree_le_of_forall_degree_le
+  intro w
+  rw [← h (f w), ← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
+  apply Finset.card_le_card_of_injOn f
+  · intro a ha
+    exact (mem_neighborFinset _ _ _).mpr (hs ((mem_neighborFinset _ _ _).mp ha))
+  · exact f.injective.injOn
 end
-section
-open OverfullExplicit
-namespace OverfullExplicit.Final
-open OverfullExplicit.AsmWrap in
-theorem hV : Assembly.VizingThm := vizing_site
-end OverfullExplicit.Final
-end
 
-namespace OMATail
-open OverfullExplicit.AsmWrap.Assembly
+private theorem dense (cc : OMA.R_wp_1_factorization_conjecture_R2_H1_R2.H1) (classOne : OMA.R_wp_1_factorization_conjecture_R2_H1_R2.H2)
+    [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (h : G.IsRegularOfDegree d) (hne : Even (Fintype.card V)) (hod : Odd d)
+    (hv : Fintype.card V ≤ 2*d+2) (hb : 7200000 * 2 ^ 70 < d)
+    (ht : 10240 * 524288^4 ≤ d) : G.lineGraph.Colorable d := by
+  classical
+  by_contra bad
+  have hd : 0 < d := by omega
+  obtain ⟨H,hs,hh,hm⟩ := minimal_subgraph G hd bad
+  let J := H.induce H.support
+  let _ : Fintype H.support := Fintype.ofFinite _
+  let _ : DecidableRel J.Adj := Classical.decRel _
+  let f : H.support ↪ V := ⟨Subtype.val,Subtype.val_injective⟩
+  have hJ : ∀ {u v : H.support}, J.Adj u v → G.Adj (f u) (f v) :=
+    fun {u v} he => hs (show H.Adj u.val v.val from he)
+  have badJ : ¬ J.lineGraph.Colorable d := restrict_bad H hd hh
+  have hdeg : J.maxDegree = d := by
+    refine le_antisymm (degree_bound G h J f hJ) ?_
+    by_contra! hlt
+    exact badJ ((LeanPool.Vizing.lineGraph_colorable J).mono hlt)
+  have hcard : Fintype.card H.support ≤ 2*d+2 := (Fintype.card_le_of_injective f f.injective).trans hv
+  have hpos (x : H.support) : 0 < J.degree x := by
+    obtain ⟨y,hy⟩ := (H.mem_support).mp x.property
+    exact (J.degree_pos_iff_exists_adj x).mpr ⟨⟨y,hy.mem_support_right⟩,hy⟩
+  have hdel : ∀ e ∈ J.edgeSet, ∃ g : H.support → H.support → Fin d, Col (J.deleteEdges {e}) g :=
+    restrict_del H hm
+  have hcut := transported G h hne hod hv J f hJ
+  subst d
+  have hline : ∀ e ∈ J.edgeSet, Nonempty ((J.deleteEdges {e}).lineGraph.Coloring (Fin J.maxDegree)) := by
+    intro e he
+    obtain ⟨g,hg⟩ := hdel e he
+    exact toLine hg
+  have hi : IsEmpty (J.lineGraph.Coloring (Fin J.maxDegree)) :=
+    ⟨fun c => badJ ⟨c⟩⟩
+  obtain ⟨havg,hfew⟩ := cc 524288 (by decide) _ J ht hpos hi hline
+  have havg' : 524288 * ∑ v, ((J.maxDegree : ℝ) - J.degree v) ≤
+      (Fintype.card H.support : ℝ) * J.maxDegree := by
+    have he : (524287 : ℝ) * Fintype.card H.support * J.maxDegree ≤
+        524288 * (∑ v, J.degree v : ℕ) := by
+      change 524287 * Fintype.card H.support * J.maxDegree ≤ 524288 * ∑ v, J.degree v at havg
+      exact_mod_cast havg
+    rw [sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul]
+    push_cast at he
+    linarith only [he]
+  have hfew' : ((Finset.univ.filter fun v => (J.degree v : ℝ) <
+      (1 - 1 / 4194304) * J.maxDegree).card : ℝ) ≤
+      13 / 7864320 * (Fintype.card H.support : ℝ) := by
+    norm_num at hfew ⊢
+    exact hfew
+  obtain ⟨g,hg⟩ := classOne _ J hb hcard hdel hcut havg' hfew'
+  exact badJ (toLine (H := J) (f := g) hg)
 
-/-- `DefThmK` (Cao–Chen at `k = 2^19`) from the step's Cao–Chen hypothesis, at the dense threshold `3A`. -/
-theorem defK (hQ : OMA.R_wp_1_factorization_conjecture_R2_H1_R2.H1) : DefThmK (3 * (7200000 * 2 ^ 70)) 524288 := by
-  intro W _ _ H _ hN3 hm hnoiso hnc hmin
-  have hΔpos : 0 < H.maxDegree := by omega
-  have hkΔ : 10240 * 524288 ^ 4 ≤ H.maxDegree := by omega
-  obtain ⟨h1, h2⟩ := hQ 524288 (by norm_num) W H hkΔ hnoiso
-    (⟨fun c => hnc (colourable_of_lineGraph H c ⟨0, hΔpos⟩)⟩)
-    (fun e he => lineGraph_of_colourable _ (hmin e he))
-  refine ⟨?_, h2⟩
-  have hcast : ((524288 - 1 : ℕ) : ℝ) * Fintype.card W * H.maxDegree ≤
-      (524288 : ℕ) * ((∑ v, H.degree v : ℕ) : ℝ) := by exact_mod_cast h1
-  have hsum : ∑ v, ((H.maxDegree : ℝ) - H.degree v) =
-      Fintype.card W * H.maxDegree - ∑ v, (H.degree v : ℝ) := by
-    rw [Finset.sum_sub_distrib]; simp
-  rw [hsum]
-  push_cast at hcast ⊢
-  nlinarith
-
-theorem stepG23D (hQ : OMA.R_wp_1_factorization_conjecture_R2_H1_R2.H1) (hT : OMA.R_wp_1_factorization_conjecture_R2_H1_R2.H2) : StepG23DAt (3 * (7200000 * 2 ^ 70)) := by
-  intro W _ _ H _ hN hm hd hnoiso hnc hmin hfeas
-  obtain ⟨hS, hX⟩ := defK hQ W H hN hm hnoiso hnc hmin
-  apply hnc
-  have hS' : 524288 * ∑ v, ((H.maxDegree : ℝ) - H.degree v) ≤ (Fintype.card W : ℝ) * H.maxDegree := by
-    have := hS; push_cast at this; exact this
-  have hX' : ((Finset.univ.filter fun v => (H.degree v : ℝ) < (1 - 1 / 4194304) * H.maxDegree).card : ℝ) ≤
-      13 / 7864320 * Fintype.card W := by
-    have e1 : (1 : ℝ) - 1 / (8 * ((524288 : ℕ) : ℝ)) = 1 - 1 / 4194304 := by norm_num
-    have e2 : (13 : ℝ) / (15 * ((524288 : ℕ) : ℝ)) = 13 / 7864320 := by norm_num
-    rw [e1, e2] at hX; exact hX
-  exact hT W H (by omega) hd (fun e he => hmin e he) hfeas hS' hX'
-
-end OMATail
+end CriticalCuts
 
 theorem OMA.solution : OMA.R_wp_1_factorization_conjecture_R2_H1_R2.H3 := by
-  intro hQ hT n hn hN G _ hG
-  have hL : OverfullExplicit.AsmWrap.Assembly.LargeBDAt (2 ^ 94) :=
-    OverfullExplicit.AsmWrap.Assembly.largeBDAt_of_stepsA (A := 7200000 * 2 ^ 70) (by norm_num)
-      (OverfullExplicit.AsmWrap.Assembly.stepG1At_of_vizing (by norm_num) OverfullExplicit.Final.hV)
-      (OMATail.stepG23D hQ hT) (by norm_num)
-  obtain ⟨m, rfl⟩ := hn
-  exact OverfullExplicit.AsmWrap.Assembly.oneFactor_generalD (N0 := 2 ^ 94) (by norm_num) hL
-    (2 * m + 1) (2 * m + 1) (by omega) hN G hG
+  intro cc hcrit n hn hbig G _ hreg
+  exact CriticalCuts.dense cc hcrit G hreg
+    (by rw [Fintype.card_fin]; exact even_two_mul _)
+    hn (by rw [Fintype.card_fin]; omega) (by omega) (by omega)
+

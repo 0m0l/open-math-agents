@@ -1,171 +1,181 @@
 import OMAStatements.S_mo_162383
 import Mathlib
 
-namespace OMA.P_mo_162383
+-- Problem: mo-162383
+-- Upstream: https://mathoverflow.net/questions/162383
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
+namespace OMA.Aux_mo_162383
 open OMA.S_mo_162383
 
-def toHom {A B : Type} [AddCommGroup A] [AddCommGroup B] (φ : AbHom A B) : A →+ B :=
-  AddMonoidHom.mk' φ.toFun φ.map_add
+lemma negMap {A B : Type} [AddCommGroup A] [AddCommGroup B] (f : AbHom A B) (a : A) :
+    f.toFun (-a) = -f.toFun a := by
+  apply eq_neg_of_add_eq_zero_left
+  rw [← f.map_add, neg_add_cancel, f.map_zero]
 
-lemma hom_neg {A B : Type} [AddCommGroup A] [AddCommGroup B] (φ : AbHom A B) (a : A) :
-    φ.toFun (-a) = -φ.toFun a := (toHom φ).map_neg a
+lemma closed {G A : Type} [Group G] [AddCommGroup A] (β : G → G → A) :
+    IsThreeCocycle (d2 β) := by
+  intro w x y z
+  simp only [d3, d2, mul_assoc]
+  abel
 
-lemma d3d2 {G A : Type} [Group G] [AddCommGroup A] (β : G → G → A) (w x y z : G) :
-    d3 (d2 β) w x y z = 0 := by
-  simp only [d3, d2, mul_assoc]; abel
+lemma decomp {m : ℕ} (hm : 0 < m) (x y : Fin m) :
+    ((addMod m hm x y).val : ℤ) + m * carryBit m x y = x.val + (y.val : ℤ) := by
+  unfold addMod carryBit
+  exact_mod_cast Nat.mod_add_div (x.val + y.val) m
 
-lemma d3_hom {G A B : Type} [Group G] [AddCommGroup A] [AddCommGroup B] (φ : AbHom A B)
-    (ω : G → G → G → A) (w x y z : G) :
-    d3 (fun a b c => φ.toFun (ω a b c)) w x y z = φ.toFun (d3 ω w x y z) := by
-  simp only [d3, φ.map_add, hom_neg]
+lemma cyclic (m : ℕ) (hm : 0 < m) (w x y z : Fin m) :
+    d3Cyc m hm (cyclicCocycle m) w x y z % (m : ℤ) = 0 := by
+  have assoc : addMod m hm (addMod m hm x y) z = addMod m hm x (addMod m hm y z) := by
+    apply Fin.ext
+    simp [addMod, Nat.add_mod_mod, Nat.mod_add_mod, Nat.add_assoc]
+  have h := decomp hm (addMod m hm x y) z
+  rw [assoc] at h
+  have hc : carryBit m (addMod m hm x y) z + carryBit m x y =
+      carryBit m x (addMod m hm y z) + carryBit m y z := by
+    apply mul_left_cancel₀ (show (m : ℤ) ≠ 0 by omega)
+    linear_combination h + decomp hm x y - decomp hm x (addMod m hm y z) - decomp hm y z
+  apply Int.emod_eq_zero_of_dvd
+  refine ⟨carryBit m w x * carryBit m y z, ?_⟩
+  unfold d3Cyc cyclicCocycle
+  linear_combination (w.val : ℤ) * hc - carryBit m y z * decomp hm w x
 
-lemma d2_hom {G A B : Type} [Group G] [AddCommGroup A] [AddCommGroup B] (φ : AbHom A B)
-    (β : G → G → A) (x y z : G) :
-    d2 (fun a b => φ.toFun (β a b)) x y z = φ.toFun (d2 β x y z) := by
-  simp only [d2, φ.map_add, hom_neg]
+lemma telescope (m : ℕ) (hm : 2 ≤ m) (β : Fin m → Fin m → ℤ) :
+    intSum (fun k => if hk : k < m then
+      d2Cyc m (by omega) β ⟨1, by omega⟩ ⟨k, hk⟩ ⟨1, by omega⟩ else 0) m = 0 := by
+  let i : Fin m := ⟨1, by omega⟩
+  let t (k : ℕ) : Fin m := ⟨k % m, Nat.mod_lt _ (by omega)⟩
+  let F (k : ℕ) := β (t k) i - β i (t k)
+  have aux (n : ℕ) (hn : n ≤ m) :
+      intSum (fun k => if hk : k < m then d2Cyc m (by omega) β i ⟨k, hk⟩ i else 0) n =
+        F 0 - F n := by
+    induction n with
+    | zero => simp [intSum]
+    | succ n ih =>
+      rw [intSum, ih (by omega), dif_pos (show n < m by omega)]
+      have e : t n = ⟨n, by omega⟩ := Fin.ext (Nat.mod_eq_of_lt (by omega))
+      have a : addMod m (by omega) i ⟨n, by omega⟩ = t (n+1) := by
+        simp [addMod, i, t, Nat.add_comm]
+      unfold F d2Cyc
+      rw [e, a, show addMod m (by omega) ⟨n, by omega⟩ i = t (n+1) from rfl]
+      ring
+  have h := aux m le_rfl
+  have e : t m = t 0 := by simp [t]
+  unfold F at h
+  rw [e, sub_self] at h
+  exact h
 
-lemma nsR_eq {A : Type} [AddCommGroup A] (n : Nat) (a : A) :
+lemma orderProof (m : ℕ) (hm : 2 ≤ m) (r : ℤ) (hr : 1 ≤ r) (hlt : r < (m : ℤ)) :
+    ¬ ∃ β : Fin m → Fin m → ℤ, ∀ x y z : Fin m,
+      (r * cyclicCocycle m x y z - d2Cyc m (by omega) β x y z) % (m : ℤ) = 0 := by
+  rintro ⟨β, hβ⟩
+  let i : Fin m := ⟨1, by omega⟩
+  let f (k : ℕ) := if hk : k < m then d2Cyc m (by omega) β i ⟨k, hk⟩ i else 0
+  have aux (n : ℕ) (hn : n < m) : (m : ℤ) ∣ intSum f n := by
+    induction n with
+    | zero => simp [intSum]
+    | succ n ih =>
+      rw [intSum]
+      apply dvd_add (ih (by omega))
+      have h := Int.dvd_of_emod_eq_zero (hβ i ⟨n, by omega⟩ i)
+      have e : cyclicCocycle m i ⟨n, by omega⟩ i = 0 := by
+        simp [cyclicCocycle, carryBit, i, Nat.div_eq_of_lt hn]
+      rw [e, mul_zero, zero_sub, dvd_neg] at h
+      simpa only [f, dif_pos (show n < m by omega)] using h
+  have hz : intSum f m = 0 := telescope m hm β
+  have he : intSum f (m-1) + f (m-1) = 0 := by
+    change intSum f (m-1+1) = 0
+    rw [Nat.sub_add_cancel (by omega : 1 ≤ m), hz]
+  have hd := dvd_sub (dvd_zero (m : ℤ)) (aux (m-1) (by omega))
+  rw [show (0 : ℤ) - intSum f (m-1) = f (m-1) by linarith] at hd
+  have h := Int.dvd_of_emod_eq_zero (hβ i ⟨m-1, by omega⟩ i)
+  have e : cyclicCocycle m i ⟨m-1, by omega⟩ i = 1 := by
+    simp [cyclicCocycle, carryBit, i, Nat.sub_add_cancel (by omega : 1 ≤ m),
+      Nat.div_self (by omega : 0 < m)]
+  rw [e, mul_one] at h
+  simp only [f, dif_pos (show m-1 < m by omega)] at hd
+  have hd' := dvd_add h hd
+  rw [sub_add_cancel] at hd'
+  exact (not_le.mpr hlt) (Int.le_of_dvd (by omega) hd')
+
+lemma scale {A : Type} [AddCommGroup A] (n : ℕ) (a : A) :
     OMA.S_mo_162383.nsmulRec n a = n • a := by
   induction n with
   | zero => simp [OMA.S_mo_162383.nsmulRec]
-  | succ n ih => simp [OMA.S_mo_162383.nsmulRec, ih, succ_nsmul]
+  | succ n ih => rw [OMA.S_mo_162383.nsmulRec, ih, succ_nsmul]
 
-lemma addMod_eq (m : Nat) (hm : 0 < m) (x y : Fin m) :
-    haveI : NeZero m := ⟨by omega⟩
-    addMod m hm x y = x + y := by
-  apply Fin.ext; simp [addMod, Fin.val_add]
+end OMA.Aux_mo_162383
 
-lemma diag (m : Nat) (hm : 2 ≤ m) (β : Fin m → Fin m → Int) :
-    ∑ k : Fin m, d2Cyc m (by omega) β ⟨1, by omega⟩ k ⟨1, by omega⟩ = 0 := by
-  haveI : NeZero m := ⟨by omega⟩
-  simp only [d2Cyc, addMod_eq, Finset.sum_add_distrib, Finset.sum_sub_distrib]
-  have e1 : ∑ k : Fin m, β (⟨1, by omega⟩ + k) ⟨1, by omega⟩ = ∑ k : Fin m, β k ⟨1, by omega⟩ :=
-    Fintype.sum_equiv (Equiv.addLeft (⟨1, by omega⟩ : Fin m)) _ _ (fun _ => rfl)
-  have e2 : ∑ k : Fin m, β ⟨1, by omega⟩ (k + ⟨1, by omega⟩) = ∑ k : Fin m, β ⟨1, by omega⟩ k :=
-    Fintype.sum_equiv (Equiv.addRight (⟨1, by omega⟩ : Fin m)) _ _ (fun _ => rfl)
-  rw [e1, e2]; ring
+open OMA.S_mo_162383 OMA.Aux_mo_162383
 
-lemma intSum_eq (f : Nat → Int) (n : Nat) : intSum f n = ∑ k ∈ Finset.range n, f k := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [intSum, ih, Finset.sum_range_succ]
-
-lemma carry_sum (m : Nat) (hm : 2 ≤ m) :
-    ∑ k : Fin m, cyclicCocycle m ⟨1, by omega⟩ k ⟨1, by omega⟩ = 1 := by
-  rw [Finset.sum_eq_single (⟨m - 1, by omega⟩ : Fin m)]
-  · simp only [cyclicCocycle, carryBit]
-    have : (m - 1 + 1) / m = 1 := by rw [Nat.sub_add_cancel (by omega), Nat.div_self (by omega)]
-    simp [this]
-  · intro k _ hk
-    have hk' : k.val ≠ m - 1 := fun h => hk (Fin.ext h)
-    have : (k.val + 1) / m = 0 := Nat.div_eq_of_lt (by omega)
-    simp [cyclicCocycle, carryBit, this]
-  · simp
-
-end OMA.P_mo_162383
-
-open OMA.S_mo_162383 OMA.P_mo_162383 in
-/-- Bar-complex algebra (d3∘d2 = 0 via abel, additive maps commute with d2,d3); Bockstein via
-η = s∘d2β - d2(s∘β); explicit mod arithmetic for the Mayer–Vietoris map; n•a torsion duality;
-carry cocycle d3 ω = m·c(w,x)c(y,z); the diagonal sum of any coboundary telescopes to 0 while
-r·ω sums to r. -/
 theorem OMA.solution : type_of% @OMA.S_mo_162383.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ⟨?_, ?_, ?_, ?_⟩, cyclic, telescope, orderProof, orderProof 12 (by decide)⟩
   · intro G A B _ _ _ φ
-    refine ⟨fun β => d3d2 β, fun ω => ⟨fun _ _ => 0, fun x y z => by simp [d2]⟩,
-      fun ω1 ω2 ⟨β, hβ⟩ => ⟨fun a b => -β a b, fun x y z => ?_⟩,
-      fun ω1 ω2 ω3 ⟨β1, h1⟩ ⟨β2, h2⟩ => ⟨fun a b => β1 a b + β2 a b, fun x y z => ?_⟩,
-      fun ω hω w x y z => ?_, fun ω ⟨β, hβ⟩ => ⟨fun a b => φ.toFun (β a b), fun x y z => ?_⟩⟩
-    · have := hβ x y z
-      simp only [d2] at this ⊢
-      rw [show ω2 x y z + -ω1 x y z = -(ω1 x y z + -ω2 x y z) by abel, this]
+    refine ⟨closed, ?_, ?_, ?_, ?_, ?_⟩
+    · intro ω
+      exact ⟨fun _ _ => 0, by intros; simp [d2]⟩
+    · rintro a b ⟨f, hf⟩
+      refine ⟨fun x y => -f x y, ?_⟩
+      intro x y z
+      have h := hf x y z
+      unfold d2 at h ⊢
+      rw [show b x y z + -a x y z = -(a x y z + -b x y z) by abel, h]
+      dsimp only
       abel
-    · have e1 := h1 x y z
-      have e2 := h2 x y z
-      simp only [d2] at e1 e2 ⊢
-      rw [show ω1 x y z + -ω3 x y z = (ω1 x y z + -ω2 x y z) + (ω2 x y z + -ω3 x y z) by abel,
-        e1, e2]
+    · rintro a b c ⟨f, hf⟩ ⟨g, hg⟩
+      refine ⟨fun x y => f x y + g x y, ?_⟩
+      intro x y z
+      rw [show a x y z + -c x y z =
+        (a x y z + -b x y z) + (b x y z + -c x y z) by abel, hf, hg]
+      unfold d2
+      dsimp only
       abel
-    · rw [d3_hom, hω, φ.map_zero]
-    · rw [d2_hom, hβ]
+    · intro ω h w x y z
+      simpa only [d3, φ.map_add, negMap, φ.map_zero] using congrArg φ.toFun (h w x y z)
+    · rintro ω ⟨f, hf⟩
+      refine ⟨fun x y => φ.toFun (f x y), ?_⟩
+      intro x y z
+      dsimp only
+      rw [← hf]
+      simp only [d2, φ.map_add, negMap]
   · intro G E Q _ _ _ π s hs
-    refine ⟨fun ω hω w x y z => ?_, fun β => ?_⟩
-    · rw [← d3_hom, show (fun a b c => π.toFun (s (ω a b c))) = ω from by funext a b c; exact hs _]
-      exact hω w x y z
-    · refine ⟨fun a b c => s (d2 β a b c) + -(d2 (fun a b => s (β a b)) a b c), fun x y z => ?_,
-        fun w x y z => ?_⟩
-      · rw [π.map_add, hom_neg, ← d2_hom π (fun a b => s (β a b)), hs]
-        have : (fun a b => π.toFun (s (β a b))) = β := by funext a b; exact hs _
-        rw [this]; abel
-      · have := d3d2 (fun a b => s (β a b)) w x y z
-        simp only [d3] at this ⊢
-        rw [← sub_eq_zero]
-        rw [← this]
-        abel
-  · refine ⟨fun a1 a2 b1 b2 => ?_, by decide, by decide, fun A _ m hm => ⟨?_, ?_⟩⟩
-    · apply Fin.ext; simp only [mvMap]; omega
+    constructor
+    · intro ω h w x y z
+      simpa only [d3, π.map_add, negMap, hs] using h w x y z
+    · intro β
+      let f := fun x y => s (β x y)
+      refine ⟨fun x y z => s (d2 β x y z) + -d2 f x y z, ?_, ?_⟩
+      · intro x y z
+        simp only [π.map_add, negMap, hs, d2, f, add_neg_cancel]
+      · intro w x y z
+        calc
+          _ = d3 (fun a b c => s (d2 β a b c)) w x y z + -d3 (d2 f) w x y z := by
+            rw [closed f w x y z, neg_zero, add_zero]
+          _ = _ := by simp only [d3]; abel
+  · intro a b c d
+    apply Fin.ext
+    simp only [mvMap]
+    omega
+  · decide
+  · decide
+  · intro A _ m hm
+    constructor
     · intro a ha
-      rw [nsR_eq] at ha
-      refine ⟨fun k => (k.val : Nat) • a, by simp, fun x y => ?_, fun h1 => by simp⟩
-      simp only [addMod]
-      rw [← add_nsmul]
-      conv_rhs => rw [← Nat.mod_add_div (x.val + y.val) m]
-      rw [add_nsmul, mul_nsmul, ha, nsmul_zero, add_zero]
+      rw [scale] at ha
+      refine ⟨fun x => x.val • a, zero_smul ℕ a, ?_, fun _ => one_smul ℕ a⟩
+      intro x y
+      change ((x.val + y.val) % m) • a = x.val • a + y.val • a
+      rw [← add_smul]
+      have h := congrArg (fun n : ℕ => n • a) (Nat.mod_add_div (x.val + y.val) m)
+      simpa only [add_smul, mul_comm m, mul_smul, ha, smul_zero, add_zero] using h
     · intro f h0 hadd h1
-      rw [nsR_eq]
-      have key : ∀ k : Nat, f ⟨k % m, Nat.mod_lt _ hm⟩ = k • f ⟨1, h1⟩ := by
-        intro k
-        induction k with
-        | zero => simp [h0]
-        | succ k ih =>
-          have : (⟨(k + 1) % m, Nat.mod_lt _ hm⟩ : Fin m) =
-              addMod m hm ⟨k % m, Nat.mod_lt _ hm⟩ ⟨1, h1⟩ := by
-            apply Fin.ext; simp [addMod, Nat.mod_add_mod]
-          rw [this, hadd, ih, succ_nsmul]
-      rw [← key m]
-      simp [h0]
-  · have part_a : ∀ (m : Nat) (hm : 0 < m) (w x y z : Fin m),
-        d3Cyc m hm (cyclicCocycle m) w x y z % (m : Int) = 0 := by
-      intro m hm w x y z
-      apply Int.emod_eq_zero_of_dvd
-      simp only [d3Cyc, cyclicCocycle, carryBit, addMod]
-      have h1 : (((w.val + x.val) % m : Nat) : Int) =
-          w.val + x.val - m * (((w.val + x.val) / m : Nat) : Int) := by
-        have := Nat.mod_add_div (w.val + x.val) m
-        have : (((w.val + x.val) % m : Nat) : Int) + m * (((w.val + x.val) / m : Nat) : Int) =
-            w.val + x.val := by exact_mod_cast this
-        linarith
-      have hK : ∀ a b c : Nat, (a + b) / m + ((a + b) % m + c) / m = (a + b + c) / m := by
-        intro a b c
-        rw [show a + b + c = ((a + b) % m + c) + m * ((a + b) / m) by
-          have := Nat.mod_add_div (a + b) m; omega]
-        rw [Nat.add_mul_div_left _ _ hm]; ring
-      have hK' : ∀ a b c : Nat, (b + c) / m + (a + (b + c) % m) / m = (a + b + c) / m := by
-        intro a b c
-        rw [show a + b + c = (a + (b + c) % m) + m * ((b + c) / m) by
-          have := Nat.mod_add_div (b + c) m; omega]
-        rw [Nat.add_mul_div_left _ _ hm]; ring
-      have h2 : ((((x.val + y.val) / m : Nat) : Int) +
-          ((((x.val + y.val) % m + z.val) / m : Nat) : Int)) =
-          ((((y.val + z.val) / m : Nat) : Int) +
-          (((x.val + (y.val + z.val) % m) / m : Nat) : Int)) := by
-        have := (hK x.val y.val z.val).trans (hK' x.val y.val z.val).symm
-        exact_mod_cast this
-      refine ⟨(((w.val + x.val) / m : Nat) : Int) * (((y.val + z.val) / m : Nat) : Int), ?_⟩
-      linear_combination (-((((y.val + z.val) / m : Nat) : Int))) * h1 + (w.val : Int) * h2
-    have part_c : ∀ (m : Nat) (hm : 2 ≤ m) (r : Int), 1 ≤ r → r < (m : Int) →
-        ¬ ∃ β : Fin m → Fin m → Int, ∀ x y z : Fin m,
-          (r * cyclicCocycle m x y z - d2Cyc m (by omega) β x y z) % (m : Int) = 0 := by
-      rintro m hm r hr1 hr2 ⟨β, hβ⟩
-      have hd : (m : Int) ∣ ∑ k : Fin m, (r * cyclicCocycle m ⟨1, by omega⟩ k ⟨1, by omega⟩ -
-          d2Cyc m (by omega) β ⟨1, by omega⟩ k ⟨1, by omega⟩) :=
-        Finset.dvd_sum fun k _ => Int.dvd_of_emod_eq_zero (hβ _ _ _)
-      rw [Finset.sum_sub_distrib, ← Finset.mul_sum, carry_sum m hm, diag m hm β] at hd
-      have hd' : (m : Int) ∣ r := by simpa using hd
-      have := Int.le_of_dvd (by omega : 0 < r) hd'
-      omega
-    refine ⟨part_a, fun m hm β => ?_, part_c, fun r h1 h2 => part_c 12 (by norm_num) r h1 h2⟩
-    rw [intSum_eq, Finset.sum_range (fun k => if hk : k < m then
-      d2Cyc m (by omega) β ⟨1, by omega⟩ ⟨k, hk⟩ ⟨1, by omega⟩ else 0)]
-    simp only [Fin.is_lt, dite_true]
-    exact diag m hm β
+      have aux (n : ℕ) : OMA.S_mo_162383.nsmulRec n (f ⟨1, h1⟩) =
+          f ⟨n % m, Nat.mod_lt _ hm⟩ := by
+        induction n with
+        | zero => simpa [OMA.S_mo_162383.nsmulRec] using h0.symm
+        | succ n ih =>
+          rw [OMA.S_mo_162383.nsmulRec, ih, ← hadd]
+          simp [addMod, Nat.mod_add_mod]
+      simpa using (aux m).trans (by simpa using h0)

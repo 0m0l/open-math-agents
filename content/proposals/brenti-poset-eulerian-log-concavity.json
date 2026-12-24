@@ -1,0 +1,18 @@
+{
+  "id": "brenti-poset-eulerian-log-concavity",
+  "title": "Brenti\u2019s log-concavity conjecture for poset Eulerian polynomials",
+  "statement": "Let $n\\ge 1$, and let $P$ be any partial order on $\\{1,\\ldots,n\\}$ that is naturally labeled: if $i\\lt_P j$ in the strict order of $P$, then $i\\lt j$ as integers. A linear extension of $P$ is a permutation $\\pi=(\\pi_1,\\ldots,\\pi_n)$ in which $i$ occurs before $j$ whenever $i\\lt_P j$. For $0\\le k\\le n-1$, let $a_k(P)$ count the linear extensions with exactly $k$ descents, where a descent is an index $r\\in\\{1,\\ldots,n-1\\}$ such that $\\pi_{r+1}\\lt\\pi_r$. Prove or disprove that the coefficient sequence of the poset Eulerian polynomial $W_P(t)=\\sum_{k=0}^{n-1}a_k(P)t^k$ is log-concave for every such $P$. That is, does $a_k(P)^2\\ge a_{k-1}(P)a_{k+1}(P)$ hold for every $1\\le k\\le n-2$?",
+  "why_open": "Francesco Brenti posed the log-concavity conjecture in 1989. Alexandersson and Jal discuss it in their 2024 preprint and prove the stronger property of ultra-log-concavity for naturally labeled posets of width two, meaning that their largest pairwise incomparable subsets have size two. The conjecture remains open for naturally labeled posets of arbitrary width.",
+  "references": [
+    "https://arxiv.org/abs/2410.00127"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Order & Lattices"
+  ],
+  "authors": [
+    "Francesco Brenti"
+  ],
+  "year": 1989,
+  "proposer": "bigdegenenergy"
+}

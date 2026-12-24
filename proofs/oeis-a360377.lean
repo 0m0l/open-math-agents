@@ -1,6 +1,9 @@
 import OMAStatements.S_oeis_a360377
 import Mathlib
 
+-- Vsemirnov's Fibonacci sequence and the Wythoff-row witness are retained
+-- from the upstream disproof. A single table certifies the covering system.
+
 def vsem (k : ℕ) : ℕ := Nat.fib k * 106276436867 + Nat.fib (k + 1) * 35256392432
 
 lemma vsem_step (p j r q : ℕ) (h1 : p ∣ vsem r) (h2 : p ∣ Nat.fib (j + 1)) :
@@ -17,39 +20,35 @@ lemma vsem_step (p j r q : ℕ) (h1 : p ∣ vsem r) (h2 : p ∣ Nat.fib (j + 1))
     rw [e]
     exact dvd_add (ih.mul_left _) (h2.mul_right _)
 
-lemma vsem_use (k p m r : ℕ) (hk : k % m = r)
-    (h : 1 < p ∧ p ≤ 2521 ∧ 0 < m ∧ p ∣ vsem r ∧ p ∣ Nat.fib m) :
-    ∃ p, 1 < p ∧ p ≤ 2521 ∧ p ∣ vsem k := by
-  obtain ⟨h1, h2, h3, h4, h5⟩ := h
-  obtain ⟨j, rfl⟩ : ∃ j, m = j + 1 := ⟨m - 1, by omega⟩
-  have := vsem_step p j r (k / (j + 1)) h4 h5
-  rw [← hk, Nat.mod_add_div] at this
-  exact ⟨p, h1, h2, this⟩
+private def classes : Fin 17 → ℕ × ℕ × ℕ :=
+  ![(2, 3, 0), (3, 4, 2), (5, 5, 3), (7, 8, 4), (17, 9, 1),
+    (11, 10, 5), (47, 16, 8), (19, 18, 13), (61, 15, 11), (23, 24, 16),
+    (41, 20, 17), (31, 30, 29), (1103, 48, 32), (107, 36, 7),
+    (181, 90, 79), (541, 90, 61), (2521, 60, 47)]
+
+private lemma class_valid (i : Fin 17) :
+    let (p, m, r) := classes i
+    1 < p ∧ p ≤ 2521 ∧ 0 < m ∧ m ∣ 720 ∧ p ∣ vsem r ∧ p ∣ Nat.fib m := by
+  fin_cases i <;> norm_num [classes, vsem, Nat.dvd_iff_mod_eq_zero]
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+private lemma class_complete :
+    ∀ x : Fin 720, ∃ i : Fin 17, x.val % (classes i).2.1 = (classes i).2.2 := by
+  decide +kernel
 
 lemma vsem_cover (k : ℕ) : ∃ p, 1 < p ∧ p ≤ 2521 ∧ p ∣ vsem k := by
-  have h : ∀ r < 720, r % 3 = 0 ∨ r % 4 = 2 ∨ r % 5 = 3 ∨ r % 8 = 4 ∨ r % 9 = 1 ∨
-      r % 10 = 5 ∨ r % 16 = 8 ∨ r % 18 = 13 ∨ r % 15 = 11 ∨ r % 24 = 16 ∨ r % 20 = 17 ∨
-      r % 30 = 29 ∨ r % 48 = 32 ∨ r % 36 = 7 ∨ r % 90 = 79 ∨ r % 90 = 61 ∨ r % 60 = 47 := by
-    decide +kernel
-  rcases h (k % 720) (Nat.mod_lt _ (by norm_num)) with
-    h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h
-  · exact vsem_use k 2 3 0 (by omega) (by norm_num [vsem, Nat.dvd_iff_mod_eq_zero])
-  · exact vsem_use k 3 4 2 (by omega) (by norm_num [vsem, Nat.dvd_iff_mod_eq_zero])
-  · exact vsem_use k 5 5 3 (by omega) (by norm_num [vsem, Nat.dvd_iff_mod_eq_zero])
-  · exact vsem_use k 7 8 4 (by omega) (by norm_num [vsem, Nat.dvd_iff_mod_eq_zero])
-  · exact vsem_use k 17 9 1 (by omega) (by norm_num [vsem, Nat.dvd_iff_mod_eq_zero])
-  · exact vsem_use k 11 10 5 (by omega) (by norm_num [vsem, Nat.dvd_iff_mod_eq_zero])
-  · exact vsem_use k 47 16 8 (by omega) (by norm_num [vsem, Nat.dvd_iff_mod_eq_zero])
-  · exact vsem_use k 19 18 13 (by omega) (by norm_num [vsem, Nat.dvd_iff_mod_eq_zero])
-  · exact vsem_use k 61 15 11 (by omega) (by norm_num [vsem, Nat.dvd_iff_mod_eq_zero])
-  · exact vsem_use k 23 24 16 (by omega) (by norm_num [vsem, Nat.dvd_iff_mod_eq_zero])
-  · exact vsem_use k 41 20 17 (by omega) (by norm_num [vsem, Nat.dvd_iff_mod_eq_zero])
-  · exact vsem_use k 31 30 29 (by omega) (by norm_num [vsem, Nat.dvd_iff_mod_eq_zero])
-  · exact vsem_use k 1103 48 32 (by omega) (by norm_num [vsem, Nat.dvd_iff_mod_eq_zero])
-  · exact vsem_use k 107 36 7 (by omega) (by norm_num [vsem, Nat.dvd_iff_mod_eq_zero])
-  · exact vsem_use k 181 90 79 (by omega) (by norm_num [vsem, Nat.dvd_iff_mod_eq_zero])
-  · exact vsem_use k 541 90 61 (by omega) (by norm_num [vsem, Nat.dvd_iff_mod_eq_zero])
-  · exact vsem_use k 2521 60 47 (by omega) (by norm_num [vsem, Nat.dvd_iff_mod_eq_zero])
+  obtain ⟨i, hi⟩ := class_complete ⟨k % 720, Nat.mod_lt _ (by decide)⟩
+  have hv := class_valid i
+  generalize classes i = triple at hi hv
+  obtain ⟨p, m, r⟩ := triple
+  change (k % 720) % m = r at hi
+  obtain ⟨hp, hbound, hm, hdiv, hr, hf⟩ := hv
+  rw [Nat.mod_mod_of_dvd _ hdiv] at hi
+  obtain ⟨j, rfl⟩ : ∃ j, m = j + 1 := ⟨m - 1, by omega⟩
+  have h := vsem_step p j r (k / (j + 1)) hr hf
+  rw [← hi, Nat.mod_add_div] at h
+  exact ⟨p, hp, hbound, h⟩
 
 lemma vsem_coprime (k : ℕ) : Nat.Coprime (vsem k) (vsem (k + 1)) := by
   induction k with

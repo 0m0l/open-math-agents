@@ -3,46 +3,35 @@ import Mathlib.GroupTheory.GroupAction.ConjAct
 
 open OMA.S_mo_404215
 
-namespace OMA.P_mo_404215
-
-theorem inn_normal (K : Type) [Group K] : (innSubgroup K).Normal where
-  conj_mem f hf a := by
-    obtain ⟨k, rfl⟩ := MonoidHom.mem_range.mp hf
-    apply MonoidHom.mem_range.mpr
-    refine ⟨a k, MulEquiv.ext fun x => ?_⟩
-    simp only [MulAut.mul_apply, MulAut.conj_apply, MulEquiv.map_mul,
-      map_inv, MulAut.apply_inv_self]
-
-theorem conjOn_eq {G : Type} [Group G] (N : Subgroup G) [N.Normal] (g : G) :
-    conjOn N g = MulAut.conjNormal g := by
-  exact MulEquiv.ext fun x => Subtype.ext (MulAut.conjNormal_apply g x).symm
-
-end OMA.P_mo_404215
-
-open OMA.P_mo_404215
-
 theorem OMA.solution : type_of% @OMA.S_mo_404215.main := by
   intro G _ N _ h
-  letI : (innSubgroup N).Normal := inn_normal N
-  refine ⟨inferInstance, ?_⟩
-  intro g₁ g₂ h₁ h₂
-  have hs := Subgroup.sq_mem_of_index_two h g₁
-  have hd : g₁⁻¹ * g₂ ∈ N := by
-    rw [Subgroup.mul_mem_iff_of_index_two h, Subgroup.inv_mem_iff]
-    exact ⟨fun hx => (h₁ hx).elim, fun hx => (h₂ hx).elim⟩
-  let f : G →* MulAut N ⧸ innSubgroup N :=
+  have hn : (innSubgroup N).Normal := by
+    constructor
+    rintro _ ⟨x, rfl⟩ f
+    refine ⟨f x, ?_⟩
+    ext y
+    simp [MulAut.mul_apply, MulAut.conj_apply]
+  refine ⟨hn, ?_⟩
+  intro a b ha hb
+  have hs := Subgroup.sq_mem_of_index_two h a
+  have hd : a⁻¹ * b ∈ N := by
+    simp [Subgroup.mul_mem_iff_of_index_two h, ha, hb]
+  let F : G →* MulAut N ⧸ innSubgroup N :=
     (QuotientGroup.mk' (innSubgroup N)).comp MulAut.conjNormal
-  have trivial_on_N (g : G) (hg : g ∈ N) : f g = 1 := by
-    change QuotientGroup.mk (MulAut.conjNormal g : MulAut N) = 1
-    apply (QuotientGroup.eq_one_iff _).mpr
-    exact MonoidHom.mem_range.mpr ⟨⟨g, hg⟩, MulAut.conjNormal_val.symm⟩
-  refine ⟨hs, hd, ?_, ?_⟩ <;> simp only [conjOn_eq]
-  · change f g₁ = f g₂
-    have he := trivial_on_N _ hd
-    rw [map_mul, map_inv] at he
-    calc
-      f g₁ = f g₁ * ((f g₁)⁻¹ * f g₂) := by rw [he, mul_one]
-      _ = f g₂ := by rw [← mul_assoc, mul_inv_cancel, one_mul]
-  · change f g₁ ^ 2 = 1
+  have ker : ∀ x ∈ N, F x = 1 := by
+    intro x hx
+    apply (QuotientGroup.eq_one_iff (N := innSubgroup N) (MulAut.conjNormal x)).2
+    refine ⟨⟨x, hx⟩, ?_⟩
+    ext y
+    simp [MulAut.conj_apply, MulAut.conjNormal_apply]
+  have eq (x : G) : conjOn N x = MulAut.conjNormal x := by
+    ext y
+    exact (MulAut.conjNormal_apply x y).symm
+  rw [eq a, eq b]
+  refine ⟨hs, hd, ?_, ?_⟩
+  · change F a = F b
+    have e := ker _ hd
+    rwa [map_mul, map_inv, inv_mul_eq_one] at e
+  · change F a ^ 2 = 1
     rw [← map_pow]
-    exact trivial_on_N _ hs
+    exact ker _ hs

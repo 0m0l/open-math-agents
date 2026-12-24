@@ -4,7 +4,7 @@
 # file $T/fail says ("<count or always> <exit code>", the message in $T/msg; then they reach the local origin), every
 # other git call is the real one, never over the network (GIT_ALLOW_PROTOCOL=file), and its sleep takes no time.
 # Checks: the first fetch through: ok=1, main at origin's tip, ws-cache=fetch-ok; refused with a 429, a 5xx, cut off:
-# tried again after 60, 120, 240 s (+-25%), each with --negotiation-tip, then through: ws-cache=fetch-retried-ok; never
+# tried again after 60, 120, 240 s (up to half more), each with --negotiation-tip, then through: ws-cache=fetch-retried-ok; never
 # through (whatever the error, a bad object's included): the clone KEPT, stale=1 then ok=1, main where the cache left it,
 # ws-cache=stale-kept, never a clone, within the budget; a clone that is not intact (its tip missing or not a commit,
 # a tree or subtree or its history unreadable) or not the job's (another origin, an index): ws-cache=damaged, no
@@ -14,7 +14,8 @@
 # Run: bash tests/test_ws_cache_fetch.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
-T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+T=$(mktemp -d) || exit 1
+trap 'rm -rf "$T"' EXIT
 FAILS=0
 fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 REAL=$(command -v git)
@@ -76,11 +77,11 @@ echo "0 0" > "$T/fail"; run
   fail "1: rc $RC, $(fetches) fetches, '$(gh)' ($(cat "$T/out"))"
 grep -q -- '-c protocol.version=2 fetch -q --no-tags --negotiation-tip=refs/remotes/origin/main origin +refs/heads/main:refs/remotes/origin/main' "$T/fetch.args" &&
   ! grep -qE -- '--depth|--unshallow|--refetch' "$T/fetch.args" || fail "1: the fetch: $(cat "$T/fetch.args")"
-# 2. refused 3 times with a 429, then through: 4 fetches, each the same light one, after 60, 120, 240 s +-25%
+# 2. refused 3 times with a 429, then through: 4 fetches, each the same light one, after 60, 120, 240 s and up to half more
 echo "3 128" > "$T/fail"; printf '%s\n' "$M429" > "$T/msg"; run
 read -r s1 s2 s3 s4 <<< "$(sleeps)"
 (( RC == 0 )) && [[ $(gh) == ok=1 && $(main_at) == "$TIP" && $(fetches) == 4 && -z ${s4:-} && $(grep -c -- '--negotiation-tip=refs/remotes/origin/main' "$T/fetch.args") == 4 ]] &&
-  (( s1 >= 45 && s1 <= 75 && s2 >= 90 && s2 <= 150 && s3 >= 180 && s3 <= 300 )) && case_is 'fetch-retried-ok (4 tries)' ||
+  (( s1 >= 60 && s1 <= 90 && s2 >= 120 && s2 <= 180 && s3 >= 240 && s3 <= 360 )) && case_is 'fetch-retried-ok (4 tries)' ||
   fail "2: rc $RC, $(fetches) fetches, slept '$(sleeps)', '$(gh)' ($(cat "$T/out"))"
 grep -q 'fetch try 1 failed (exit 128: fatal: expected flush after ref listing); try 2 in' "$T/out" && ! grep -q '::warning' "$T/out" || fail "2: the log: $(cat "$T/out")"
 # (the jitter: 20 runs do not all wait the same)
@@ -101,10 +102,15 @@ for m in "128|$M429" "124|" "128|fatal: bad object refs/remotes/origin/main" "12
     grep -q "::warning title=batch-pr::main's cached clone (oma-ws-v1-$TODAY) kept STALE at $OLD (3 first-parent commits): main could not be fetched in 4 tries" "$T/out" &&
     case_is 'stale-kept (4 tries)' || fail "3 '${m:0:40}': rc $RC, $(fetches) fetches, slept '$(sleeps)', '$(gh)' ($(cat "$T/out"))"
 done
-# 3b. within the budget: 110 s leave room for the first wait (60 s +-25%, and 30 s for a try) only
-echo "always 128" > "$T/fail"; printf '%s\n' "$M429" > "$T/msg"; run WS_FETCH_BUDGET=110
+# 3b. within the budget: 125 s leave room for the first wait (60 to 90 s, and 30 s for a try) only
+echo "always 128" > "$T/fail"; printf '%s\n' "$M429" > "$T/msg"; run WS_FETCH_BUDGET=125
 [[ $(gh) == "stale=1 ok=1" && $(fetches) == 2 && $(sleeps | wc -w) == 1 ]] && case_is 'stale-kept (2 tries)' || fail "3b: $(fetches) fetches, slept '$(sleeps)' ($(cat "$T/out"))"
 run WS_FETCH_BUDGET=10; [[ $(gh) == "stale=1 ok=1" && $(fetches) == 1 && -z $(sleeps) ]] || fail "3c: $(fetches) fetches ($(cat "$T/out"))"
+# 3d. GitHub says how long (its Retry-After, as git 2.54 and later tells it): never sooner; longer than the budget: no other try
+echo "1 128" > "$T/fail"; echo "fatal: rate limited by 'https://github.com/o/r/', please try again in 100 seconds" > "$T/msg"; run
+[[ $(gh) == ok=1 && $(fetches) == 2 ]] && (( $(sleeps) >= 100 && $(sleeps) < 130 )) || fail "3d: slept '$(sleeps)' ($(cat "$T/out"))"
+echo "1 128" > "$T/fail"; run WS_FETCH_BUDGET=120
+[[ $(gh) == "stale=1 ok=1" && $(fetches) == 1 && -z $(sleeps) ]] || fail "3d: past the budget: $(fetches) fetches, slept '$(sleeps)'"
 # 4. not intact: no output (the next step clones afresh), no fetch, ws-cache=damaged
 echo "0 0" > "$T/fail"
 PREP='mkdir -p "$T/ws/.git/refs/remotes/origin"; printf "3333333333333333333333333333333333333333\n" > "$T/ws/.git/refs/remotes/origin/main"; rm -f "$T/ws/.git/packed-refs"' run
@@ -135,16 +141,28 @@ PREP='for i in $(seq 31); do : > "$T/ws/.git/objects/pack/x$i.pack"; done' run
 # 6. the workflow: the cache step runs the tool within its 17 minutes; the cache save skips a clone kept stale; the
 #    clone step clones only when the cache step's ok is not 1
 python3 -I - "$here/.github/workflows/batch-pr.yml" "$T" <<'PY' || fail "6: batch-pr.yml"
-import sys, yaml
-steps = {s.get("name"): s for s in yaml.safe_load(open(sys.argv[1]))["jobs"]["batch"]["steps"]}
+import re, sys
+text = open(sys.argv[1]).read().split("  batch:\n", 1)[1].split("  setup_retry:\n", 1)[0]
+# Inspect only this workflow's fixed indentation, as test_batch_setup.sh does; no YAML dependency.
+steps = {}
+for block in re.split(r"^      - ", text, flags=re.M)[1:]:
+    if block.startswith("name: "):
+        name, _, rest = block.partition("\n")
+        steps[name[6:]] = rest
 reuse, clone = steps["Main's clone from the cache"], steps["Main with history, for the checks and the batch commit"]
 names = list(steps)
 assert names.index("Main's clone from the cache") + 1 == names.index("Main with history, for the checks and the batch commit"), names
-assert reuse["id"] == "ws_reuse" and reuse["continue-on-error"] is True and reuse["timeout-minutes"] == 17, reuse
-assert reuse["env"]["URL"] == "https://github.com/${{ github.repository }}" and reuse["run"].strip() == "bash tools/ws_cache_fetch.sh", reuse
-assert clone["env"] == {"REUSED": "${{ steps.ws_reuse.outputs.ok }}"} and 'if [[ $REUSED != 1 ]]' in clone["run"], clone
-assert "steps.ws_reuse.outputs.stale != '1'" in steps["Room for main's cached clone"]["if"], steps["Room for main's cached clone"]["if"]
-open(f"{sys.argv[2]}/clone.sh", "w").write(clone["run"].replace("${{ github.repository }}", "o/r"))
+for line in ("id: ws_reuse", "continue-on-error: true", "timeout-minutes: 17", "URL: https://github.com/${{ github.repository }}", "run: bash tools/ws_cache_fetch.sh"):
+    assert line in reuse, reuse
+assert "REUSED: ${{ (steps.mirror.outcome == 'success' && steps.mirror.outputs.ok) || steps.mirror_cache_use.outputs.ws_ok || steps.ws_reuse.outputs.ok }}" in clone
+for line in ("SHARD: ${{ matrix.shard }}", "STEP: ${{ vars.BATCH_STAGGER_SECONDS || '60' }}"):
+    assert "          " + line + "\n" in clone, line
+assert 'if [[ $REUSED != 1 ]]' in clone
+assert "steps.ws_reuse.outputs.stale != '1'" in steps["Room for main's cached clone"]
+assert "steps.mirror_cache_use.outputs.stale != '1'" in steps["Room for main's cached clone"]
+run = clone.split("        run: |\n", 1)[1]
+run = "\n".join(line[10:] for line in run.splitlines() if line.startswith("          "))
+open(f"{sys.argv[2]}/clone.sh", "w").write(run.replace("${{ github.repository }}", "o/r"))
 PY
 # (the tool's budget and its reads fit the step's 17 minutes: 90 + 150 s of reads before the fetches, each cut off with
 #  10 s more to die; the fetches within 540 s, no try starting with under 30 s left and none cut off past the budget's

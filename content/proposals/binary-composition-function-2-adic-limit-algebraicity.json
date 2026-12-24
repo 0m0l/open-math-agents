@@ -1,0 +1,15 @@
+{
+  "id": "binary-composition-function-2-adic-limit-algebraicity",
+  "title": "Is the 2-adic limit of the binary composition function at powers of 2 algebraic?",
+  "statement": "Let $\\vartheta(n)$ be the number of compositions (ordered partitions) of $n$ into powers of $2$ (OEIS A023359), i.e. $\\sum_{n\\ge 0}\\vartheta(n)x^n = 1/\\big(1-\\sum_{k\\ge 0}x^{2^k}\\big)$. Alkauskas proved that for every integer $a$ the limit $\\Theta(a) = \\lim_{k\\to\\infty}\\vartheta(2^k+a)$ exists in the $2$-adic integers $\\mathbb{Z}_2$; for example $\\Theta(0) = 2^3+2^8+2^9+\\cdots$. Is $\\Theta(0)$ algebraic over $\\mathbb{Q}$? In particular, is $\\Theta(0)$ a rational number?",
+  "why_open": "The existence of the 2-adic limits Theta(a) was proved by Giedrius Alkauskas in Congruence properties of the function that counts compositions into powers of 2 (J. Integer Seq. 13 (2010), Article 10.5.3; arXiv:1003.1064). In his 2016 problem collection Algebraic functions with Fermat property, eigenvalues of transfer operator and Riemann zeros, and other open problems (arXiv:1609.09842, section Binary composition function) he poses: Describe arithmetic properties of numbers Theta(a). Is it rational or algebraic over Q? An arXiv search found no later work on these 2-adic limits. As a check, the proposer computed theta(2^k) modulo 2^64 for k <= 27: the values for k = 25, 26, 27 agree modulo 2^22, giving Theta(0) = 2^3+2^8+2^9+2^13+2^14+2^20+2^21 (mod 2^22), consistent with the expansion stated by Alkauskas.",
+  "references": [
+    "https://arxiv.org/abs/1003.1064",
+    "https://arxiv.org/abs/1609.09842",
+    "https://oeis.org/A023359"
+  ],
+  "fields": ["Number Theory", "Combinatorics"],
+  "authors": ["Giedrius Alkauskas"],
+  "year": 2016,
+  "proposer": "jswiergo"
+}

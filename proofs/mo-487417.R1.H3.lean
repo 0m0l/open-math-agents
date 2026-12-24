@@ -1,6 +1,7 @@
 import OMAReductions.R_mo_487417_R1
 
 -- Credit: @vavo
+section
 open OMA.S_mo_487417 OMA.R_mo_487417.R1
 
 variable {k : Type} [Field k] {n : ℕ}
@@ -23,14 +24,12 @@ private theorem assoc (A B C : Mat k n) :
   rw [product A (matMul B C),product (matMul A B) C,product B C,product A B]
   exact (Matrix.mul_assoc (Matrix.of A) (Matrix.of B) (Matrix.of C)).symm
 
-private theorem triangular {R : Type} [CommRing R] (f : ∀ {n}, GLMat k n → R)
-    (hf : IsTraceInvariant @f) (g : k → R) (hg : ∀ S : GLMat k 1, f S = g (S.val 0 0))
-    (T : GLMat k n) (ht : IsUpperTri T.val) :
-    f T = ∑ i, g (T.val i i) := by
+theorem OMA.solution : OMA.R_mo_487417_R1.H3 := by
+  intro k _ R _ f hf g hg n M T P ht he
+  rw [← hf.1 P M T (by rw [← he,assoc,P.inv_mul,one_mul_val]), sumR_eq]
+  clear he M P
   induction n with
-  | zero =>
-    have e := hf.2.1 T (fun _ _ => 0) T T (by funext i; exact Fin.elim0 i)
-    simpa using (add_left_cancel (show f T + f T = f T + 0 from e.symm.trans (add_zero _).symm))
+  | zero => simpa using hf.2.1 T (fun _ _ => 0) T T (funext (·.elim0))
   | succ n ih =>
     let A : Mat k n := fun i j => T.val i.castSucc j.castSucc
     let B : Mat k n := fun i j => T.inv i.castSucc j.castSucc
@@ -59,10 +58,4 @@ private theorem triangular {R : Type} [CommRing R] (f : ∀ {n}, GLMat k n → R
         simp [matBlockUpper,U,A,S,x,C,last]
     rw [hf.2.1 U C S T block,ih U (fun i j h => ht _ _ h),hg,Fin.sum_univ_castSucc]
 
-theorem OMA.solution : OMA.R_mo_487417_R1.H3 := by
-  intro k _ R _ f hf g hg n M T P ht he
-  have conj : f T = f M := by
-    apply hf.1 P M T
-    rw [← he,assoc,P.inv_mul,one_mul_val]
-  rw [← conj,sumR_eq]
-  exact triangular @f hf g hg T ht
+end

@@ -5,7 +5,7 @@ script="$(cd "$(dirname "$0")/.." && pwd)/tools/git_merge.sh"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
-sed -n '/^read_build_request() {/,/^}/p; /^build_group() {/,/^}/p; /^fetch_group() {/,/^}/p' "$script" > functions.sh
+sed -n '/^read_build_request() {/,/^}/p; /^main_blob() {/,/^}/p; /^may_replace() {/,/^}/p; /^build_group() {/,/^}/p; /^fetch_group() {/,/^}/p' "$script" > functions.sh
 source functions.sh
 Q="$PWD/spool"
 mkdir -p "$Q/req"

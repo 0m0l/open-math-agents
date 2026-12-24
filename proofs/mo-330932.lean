@@ -1,83 +1,54 @@
 import OMAStatements.S_mo_330932
-import Mathlib
+import Mathlib.Algebra.Polynomial.Div
+import Mathlib.Algebra.Polynomial.BigOperators
+import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.Data.ZMod.Basic
 
-open Polynomial in
-theorem OMA.W2686.c0 {R : Type*} [CommRing R] (q : R[X]) :
-    ((1 + X) * q - 1).coeff 0 = q.coeff 0 - 1 := by
-  simp [add_mul, coeff_one_zero]
+open Polynomial
 
-open Polynomial in
-theorem OMA.W2686.cs {R : Type*} [CommRing R] (q : R[X]) (n : ℕ) :
-    ((1 + X) * q - 1).coeff (n + 1) = q.coeff (n + 1) + q.coeff n := by
-  rw [coeff_sub, add_mul, one_mul, coeff_add, coeff_X_mul, coeff_one]
-  simp
+namespace InverseBounds
 
-open Polynomial in
-theorem OMA.W2686.A {R : Type*} [CommRing R] (m : ℕ) (q : R[X]) :
-    X ^ (m + 1) ∣ (1 + X) * q - 1 ↔ ∀ j ≤ m, q.coeff j = (-1) ^ j := by
-  rw [X_pow_dvd_iff]
-  constructor
-  · intro h j hj
+variable {R : Type*} [CommRing R] [Nontrivial R]
+
+lemma lower (m : ℕ) (q : R[X]) (h : X ^ (m + 1) ∣ (1 + X) * q - 1) :
+    (∀ j : ℕ, j ≤ m → q.coeff j = (-1 : R) ^ j) ∧ m ≤ q.natDegree := by
+  rw [add_mul, one_mul, X_pow_dvd_iff] at h
+  have hc : ∀ j : ℕ, j ≤ m → q.coeff j = (-1 : R) ^ j := by
+    simp only [coeff_sub, coeff_add, sub_eq_zero] at h
+    intro j hj
     induction j with
-    | zero =>
-      have := h 0 (by omega)
-      rw [OMA.W2686.c0] at this
-      simp only [pow_zero]
-      linear_combination this
+    | zero => simpa using h 0 (Nat.succ_pos m)
     | succ j ih =>
-      have := h (j + 1) (by omega)
-      rw [OMA.W2686.cs] at this
-      rw [pow_succ, ← ih (by omega)]
-      linear_combination this
-  · intro h d hd
-    cases d with
-    | zero => rw [OMA.W2686.c0, h 0 (by omega)]; simp
-    | succ j => rw [OMA.W2686.cs, h (j + 1) (by omega), h j (by omega)]; ring
+      have e := h (j + 1) (Nat.lt_succ_of_le hj)
+      rw [coeff_X_mul, coeff_one, if_neg (Nat.succ_ne_zero j)] at e
+      rw [eq_neg_of_add_eq_zero_left e, ih (Nat.le_of_succ_le hj), pow_succ, mul_neg_one]
+  refine ⟨hc, le_natDegree_of_ne_zero ?_⟩
+  rw [hc m le_rfl]
+  exact (isUnit_one.neg.pow m).ne_zero
 
-open Polynomial in
-theorem OMA.W2686.B {R : Type*} [CommRing R] [Nontrivial R] (m : ℕ) (q : R[X])
-    (h : X ^ (m + 1) ∣ (1 + X) * q - 1) : m ≤ q.natDegree := by
-  apply le_natDegree_of_ne_zero
-  rw [(OMA.W2686.A m q).mp h m le_rfl]
-  exact ((isUnit_one.neg).pow m).ne_zero
+lemma attain (R : Type*) [CommRing R] [Nontrivial R] (m : ℕ) :
+    let q : R[X] := ∑ j ∈ Finset.range (m + 1), C ((-1 : R) ^ j) * X ^ j
+    X ^ (m + 1) ∣ (1 + X) * q - 1 ∧ q.natDegree = m := by
+  intro q
+  have hd : X ^ (m + 1) ∣ (1 + X) * q - 1 := by
+    have he : q = ∑ j ∈ Finset.range (m + 1), (-X : R[X]) ^ j := by
+      apply Finset.sum_congr rfl
+      intro j _
+      rw [map_pow, map_neg, map_one, ← mul_pow, neg_one_mul]
+    rw [he, ← sub_neg_eq_add, mul_comm, geom_sum_mul_neg, sub_right_comm,
+      sub_self, zero_sub, neg_pow]
+    exact dvd_neg.mpr (dvd_mul_left _ _)
+  refine ⟨hd, le_antisymm ?_ (lower m q hd).2⟩
+  apply natDegree_sum_le_of_forall_le
+  intro i hi
+  exact (natDegree_C_mul_X_pow_le _ _).trans (Nat.le_of_lt_succ (Finset.mem_range.mp hi))
 
-theorem OMA.W2686.z2 (j : ℕ) : ((-1 : ZMod 2)) ^ j = 1 := by
-  have : (-1 : ZMod 2) = 1 := by decide
-  rw [this, one_pow]
+end InverseBounds
 
-open Polynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_330932.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro m q h
-    exact ⟨(OMA.W2686.A m q).mp h, OMA.W2686.B m q h⟩
-  · intro m
-    intro q₀
-    have hc : ∀ n, q₀.coeff n = if n ≤ m then (-1 : ℤ) ^ n else 0 := by
-      intro n
-      simp only [q₀, finsetSum_coeff, coeff_C_mul_X_pow]
-      rw [Finset.sum_ite_eq]
-      simp [Finset.mem_range, Nat.lt_succ_iff]
-    have hd : X ^ (m + 1) ∣ (1 + X) * q₀ - 1 :=
-      (OMA.W2686.A m q₀).mpr fun j hj => by rw [hc, if_pos hj]
-    refine ⟨hd, le_antisymm ?_ (OMA.W2686.B m q₀ hd)⟩
-    rw [natDegree_le_iff_coeff_eq_zero]
-    intro n hn
-    rw [hc, if_neg]
-    exact not_le.mpr (by exact_mod_cast hn)
+  refine ⟨InverseBounds.lower, InverseBounds.attain ℤ, ?_, ?_⟩
   · intro n q h
-    refine ⟨fun j hj => ?_, OMA.W2686.B n q h⟩
-    rw [(OMA.W2686.A n q).mp h j hj, OMA.W2686.z2]
-  · intro m
-    intro q₀
-    have hc : ∀ n, q₀.coeff n = if n ≤ m then (1 : ZMod 2) else 0 := by
-      intro n
-      simp only [q₀, finsetSum_coeff, coeff_X_pow]
-      rw [Finset.sum_ite_eq]
-      simp [Finset.mem_range, Nat.lt_succ_iff]
-    have hd : X ^ (m + 1) ∣ (1 + X) * q₀ - 1 :=
-      (OMA.W2686.A m q₀).mpr fun j hj => by rw [hc, if_pos hj, OMA.W2686.z2]
-    refine ⟨hd, le_antisymm ?_ (OMA.W2686.B m q₀ hd)⟩
-    rw [natDegree_le_iff_coeff_eq_zero]
-    intro n hn
-    rw [hc, if_neg]
-    exact not_le.mpr (by exact_mod_cast hn)
+    simpa only [ZMod.neg_eq_self_mod_two, one_pow] using InverseBounds.lower n q h
+  · intro n
+    simpa only [ZMod.neg_eq_self_mod_two, one_pow, map_one, one_mul] using
+      InverseBounds.attain (ZMod 2) n

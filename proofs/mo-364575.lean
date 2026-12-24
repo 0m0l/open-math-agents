@@ -1,66 +1,29 @@
 import OMAStatements.S_mo_364575
-import Mathlib
-
-namespace OMA.Sol364575
 
 open OMA.S_mo_364575
+
 open scoped Pointwise
 
-def G0 : Fam := fun n => {n}
-def H0 : Fam := fun m => if m = 0 then Set.univ else ∅
-
-theorem strongG : Strong G0 := by
-  refine ⟨rfl, fun a b => ?_⟩
-  change ({a} : Set ℤ) + {b} = {a + b}
-  exact Set.singleton_add_singleton
-
-theorem laxH : Lax H0 := by
-  refine ⟨?_, fun a b => ?_⟩
-  · change (0 : ℤ) ∈ (if (0 : ℤ) = 0 then Set.univ else ∅)
-    rw [if_pos rfl]
-    exact Set.mem_univ _
-  · intro x hx
-    obtain ⟨y, hy, z, hz, rfl⟩ := Set.mem_add.mp hx
-    by_cases ha : a = 0
-    · by_cases hb : b = 0
-      · change y + z ∈ (if a + b = 0 then Set.univ else ∅)
-        rw [if_pos (by omega)]
-        exact Set.mem_univ _
-      · change z ∈ (if b = 0 then Set.univ else ∅) at hz
-        rw [if_neg hb] at hz
-        exact absurd hz (Set.notMem_empty _)
-    · change y ∈ (if a = 0 then Set.univ else ∅) at hy
-      rw [if_neg ha] at hy
-      exact absurd hy (Set.notMem_empty _)
-
-theorem sol : ∃ (f : ℤ →+ ℤ) (G H : Fam),
-    Strong G ∧ Lan Lax f G H ∧ ¬ Strong H ∧ ¬ ∃ K, Lan Strong f G K := by
-  refine ⟨0, G0, H0, strongG, ⟨laxH, ?_, ?_⟩, ?_, ?_⟩
-  · intro n x _
-    change x ∈ (if (0 : ℤ) = 0 then Set.univ else ∅)
-    rw [if_pos rfl]
-    exact Set.mem_univ _
-  · intro K _ hK m x hx
-    by_cases hm : m = 0
-    · subst hm
-      have : x ∈ K ((0 : ℤ →+ ℤ) x) := hK x (Set.mem_singleton x)
-      exact this
-    · change x ∈ (if m = 0 then Set.univ else ∅) at hx
-      rw [if_neg hm] at hx
-      exact absurd hx (Set.notMem_empty _)
+theorem OMA.solution : type_of% @OMA.S_mo_364575.main := by
+  refine ⟨0, fun n => {n}, fun m => if m = 0 then Set.univ else ∅, ?_, ?_, ?_, ?_⟩
+  · refine ⟨rfl, fun a b => ?_⟩
+    simp [Set.singleton_add_singleton]
+  · refine ⟨⟨by simp, fun a b => ?_⟩, fun n => by simp, fun K _ hG m => ?_⟩
+    · by_cases ha : a = 0
+      · by_cases hb : b = 0
+        · subst ha; subst hb; simp
+        · simp [hb]
+      · simp [ha]
+    · by_cases hm : m = 0
+      · subst hm
+        intro x _
+        have := hG x (Set.mem_singleton x)
+        simpa using this
+      · simp [hm]
   · rintro ⟨h0, -⟩
-    have h1 : (1 : ℤ) ∈ H0 0 := by
-      change (1 : ℤ) ∈ (if (0 : ℤ) = 0 then Set.univ else ∅)
-      rw [if_pos rfl]
-      exact Set.mem_univ _
-    rw [h0] at h1
-    exact absurd (Set.mem_singleton_iff.mp h1) (by decide)
-  · rintro ⟨K, ⟨h0, -⟩, hK, -⟩
-    have h1 : (1 : ℤ) ∈ K ((0 : ℤ →+ ℤ) 1) := hK 1 (Set.mem_singleton 1)
-    change (1 : ℤ) ∈ K 0 at h1
-    rw [h0] at h1
-    exact absurd (Set.mem_singleton_iff.mp h1) (by decide)
-
-end OMA.Sol364575
-
-theorem OMA.solution : type_of% @OMA.S_mo_364575.main := OMA.Sol364575.sol
+    have h1 : (1:ℤ) ∈ ({0} : Set ℤ) := by
+      rw [← h0]; simp
+    simp at h1
+  · rintro ⟨K, ⟨h0, -⟩, hG, -⟩
+    have := hG 1 (Set.mem_singleton 1)
+    simp [h0] at this

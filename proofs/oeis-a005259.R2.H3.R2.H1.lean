@@ -298,9 +298,7 @@ namespace AperyExtra
 noncomputable def recip (n : ℕ) : ℤ[X] := (AperyPolynomial.ap ℤ n).reverse
 
 theorem recip_monic (n : ℕ) : (recip n).Monic := by
-  rw [Monic, recip, reverse_leadingCoeff, trailingCoeff_eq_coeff_zero]
-  · simp [AperyPolynomial.ap_coeff]
-  · simp [AperyPolynomial.ap_coeff]
+  rw [Monic, recip, reverse_leadingCoeff, trailingCoeff_eq_coeff_zero] <;> simp [AperyPolynomial.ap_coeff]
 
 theorem recip_degree (n : ℕ) : (recip n).natDegree = n := by
   have hc : (AperyPolynomial.ap ℤ n).coeff 0 ≠ 0 := by simp [AperyPolynomial.ap_coeff]
@@ -570,9 +568,8 @@ private theorem lower_dvd (n : ℕ) : n ! * (n / 30)! ∣ lcmUpto n * ((n / 2)! 
   · have hb : Nat.log p n < Nat.log p n + 1 := Nat.lt_succ_self _
     simp only [Nat.factorization_mul, ne_eq, mul_eq_zero, Nat.factorial_ne_zero, lcmUpto_ne_zero,
       or_self, not_false_eq_true, Finsupp.add_apply]
-    rw [factorization_factorial hp hb, lcm_val1 hp hb, fact_val hp hb, fact_val hp hb,
-      fact_val hp hb, fact_val hp hb, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib,
-      ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    rw [factorization_factorial hp hb, lcm_val1 hp hb]
+    simp only [fact_val hp hb, ← Finset.sum_add_distrib]
     refine Finset.sum_le_sum fun i _ => ?_
     have := cL (n / p ^ i)
     omega
@@ -588,10 +585,8 @@ private theorem upper_dvd (n : ℕ) :
   · have hb : Nat.log p n < Nat.log p n + 1 := Nat.lt_succ_self _
     simp only [Nat.factorization_mul, ne_eq, mul_eq_zero, Nat.factorial_ne_zero, lcmUpto_ne_zero,
       or_self, not_false_eq_true, Finsupp.add_apply]
-    rw [factorization_factorial hp hb, lcm_val1 hp hb, lcm_val hp hb 6 (by norm_num),
-      fact_val hp hb, fact_val hp hb, fact_val hp hb, fact_val hp hb, fact_val hp hb, fact_val hp hb,
-      fact_val hp hb, fact_val hp hb, fact_val hp hb]
-    simp only [← Finset.sum_add_distrib]
+    rw [factorization_factorial hp hb, lcm_val1 hp hb, lcm_val hp hb 6 (by norm_num)]
+    simp only [fact_val hp hb, ← Finset.sum_add_distrib]
     refine Finset.sum_le_sum fun i _ => ?_
     have := cU (n / p ^ i)
     omega
@@ -996,78 +991,73 @@ private theorem large (x : ℕ) (hx : 10 ^ 8 ≤ x) : ∃ p, p.Prime ∧ x < p �
 private def Covers (m : ℕ) : Prop :=
   ∀ k : ℕ, m ≤ k → ∃ q : ℕ, q.Prime ∧ 3*k < q ∧ q < 4*k
 
-private theorem step {m b q : ℕ} (hp : q.Prime) (hu : q < 4*m)
-    (hl : 3*(b-1) < q) (next : Covers b) : Covers m := by
-  intro k hk
-  by_cases h : b ≤ k
-  · exact next k h
-  · exact ⟨q, hp, by omega, by omega⟩
+private theorem step {m q : ℕ} (hp : q.Prime) (hu : q < 4*m)
+    (next : Covers ((q+2)/3)) : Covers m :=
+  fun k hk => if h : (q+2)/3 ≤ k then next k h else ⟨q, hp, by omega, by omega⟩
 
 /-- A prime strictly between three and four times any integer m at least two. -/
-theorem window : ∀ m : ℕ, 2 ≤ m → ∃ q : ℕ, q.Prime ∧ 3*m < q ∧ q < 4*m := by
-  change Covers 2
-  apply step (b := 3) (q := 7) (by norm_num1) (by decide) (by decide)
-  apply step (b := 4) (q := 11) (by norm_num1) (by decide) (by decide)
-  apply step (b := 5) (q := 13) (by norm_num1) (by decide) (by decide)
-  apply step (b := 7) (q := 19) (by norm_num1) (by decide) (by decide)
-  apply step (b := 8) (q := 23) (by norm_num1) (by decide) (by decide)
-  apply step (b := 11) (q := 31) (by norm_num1) (by decide) (by decide)
-  apply step (b := 15) (q := 43) (by norm_num1) (by decide) (by decide)
-  apply step (b := 20) (q := 59) (by norm_num1) (by decide) (by decide)
-  apply step (b := 27) (q := 79) (by norm_num1) (by decide) (by decide)
-  apply step (b := 36) (q := 107) (by norm_num1) (by decide) (by decide)
-  apply step (b := 47) (q := 139) (by norm_num1) (by decide) (by decide)
-  apply step (b := 61) (q := 181) (by norm_num1) (by decide) (by decide)
-  apply step (b := 81) (q := 241) (by norm_num1) (by decide) (by decide)
-  apply step (b := 106) (q := 317) (by norm_num1) (by decide) (by decide)
-  apply step (b := 141) (q := 421) (by norm_num1) (by decide) (by decide)
-  apply step (b := 188) (q := 563) (by norm_num1) (by decide) (by decide)
-  apply step (b := 251) (q := 751) (by norm_num1) (by decide) (by decide)
-  apply step (b := 333) (q := 997) (by norm_num1) (by decide) (by decide)
-  apply step (b := 443) (q := 1327) (by norm_num1) (by decide) (by decide)
-  apply step (b := 587) (q := 1759) (by norm_num1) (by decide) (by decide)
-  apply step (b := 783) (q := 2347) (by norm_num1) (by decide) (by decide)
-  apply step (b := 1041) (q := 3121) (by norm_num1) (by decide) (by decide)
-  apply step (b := 1387) (q := 4159) (by norm_num1) (by decide) (by decide)
-  apply step (b := 1844) (q := 5531) (by norm_num1) (by decide) (by decide)
-  apply step (b := 2457) (q := 7369) (by norm_num1) (by decide) (by decide)
-  apply step (b := 3273) (q := 9817) (by norm_num1) (by decide) (by decide)
-  apply step (b := 4355) (q := 13063) (by norm_num1) (by decide) (by decide)
-  apply step (b := 5807) (q := 17419) (by norm_num1) (by decide) (by decide)
-  apply step (b := 7743) (q := 23227) (by norm_num1) (by decide) (by decide)
-  apply step (b := 10324) (q := 30971) (by norm_num1) (by decide) (by decide)
-  apply step (b := 13761) (q := 41281) (by norm_num1) (by decide) (by decide)
-  apply step (b := 18341) (q := 55021) (by norm_num1) (by decide) (by decide)
-  apply step (b := 24455) (q := 73363) (by norm_num1) (by decide) (by decide)
-  apply step (b := 32605) (q := 97813) (by norm_num1) (by decide) (by decide)
-  apply step (b := 43471) (q := 130411) (by norm_num1) (by decide) (by decide)
-  apply step (b := 57956) (q := 173867) (by norm_num1) (by decide) (by decide)
-  apply step (b := 77275) (q := 231823) (by norm_num1) (by decide) (by decide)
-  apply step (b := 103031) (q := 309091) (by norm_num1) (by decide) (by decide)
-  apply step (b := 137375) (q := 412123) (by norm_num1) (by decide) (by decide)
-  apply step (b := 183161) (q := 549481) (by norm_num1) (by decide) (by decide)
-  apply step (b := 244211) (q := 732631) (by norm_num1) (by decide) (by decide)
-  apply step (b := 325608) (q := 976823) (by norm_num1) (by decide) (by decide)
-  apply step (b := 434133) (q := 1302397) (by norm_num1) (by decide) (by decide)
-  apply step (b := 578844) (q := 1736531) (by norm_num1) (by decide) (by decide)
-  apply step (b := 771791) (q := 2315371) (by norm_num1) (by decide) (by decide)
-  apply step (b := 1029038) (q := 3087113) (by norm_num1) (by decide) (by decide)
-  apply step (b := 1372048) (q := 4116143) (by norm_num1) (by decide) (by decide)
-  apply step (b := 1829394) (q := 5488181) (by norm_num1) (by decide) (by decide)
-  apply step (b := 2439185) (q := 7317553) (by norm_num1) (by decide) (by decide)
-  apply step (b := 3252243) (q := 9756727) (by norm_num1) (by decide) (by decide)
-  apply step (b := 4336324) (q := 13008971) (by norm_num1) (by decide) (by decide)
-  apply step (b := 5781764) (q := 17345291) (by norm_num1) (by decide) (by decide)
-  apply step (b := 7709018) (q := 23127053) (by norm_num1) (by decide) (by decide)
-  apply step (b := 10278688) (q := 30836063) (by norm_num1) (by decide) (by decide)
-  apply step (b := 13704913) (q := 41114737) (by norm_num1) (by decide) (by decide)
-  apply step (b := 18273215) (q := 54819643) (by norm_num1) (by decide) (by decide)
-  apply step (b := 24364286) (q := 73092857) (by norm_num1) (by decide) (by decide)
-  apply step (b := 32485711) (q := 97457131) (by norm_num1) (by decide) (by decide)
-  apply step (b := 43314255) (q := 129942763) (by norm_num1) (by decide) (by decide)
-  intro k hk
-  obtain ⟨q, hq, hlo, hhi⟩ := large (3*k) (by omega)
-  exact ⟨q, hq, hlo, by omega⟩
+theorem window : Covers 2 := by
+  refine step (q := 7) ?_ ?_ <|
+    step (q := 11) ?_ ?_ <|
+    step (q := 13) ?_ ?_ <|
+    step (q := 19) ?_ ?_ <|
+    step (q := 23) ?_ ?_ <|
+    step (q := 31) ?_ ?_ <|
+    step (q := 43) ?_ ?_ <|
+    step (q := 59) ?_ ?_ <|
+    step (q := 79) ?_ ?_ <|
+    step (q := 107) ?_ ?_ <|
+    step (q := 139) ?_ ?_ <|
+    step (q := 181) ?_ ?_ <|
+    step (q := 241) ?_ ?_ <|
+    step (q := 317) ?_ ?_ <|
+    step (q := 421) ?_ ?_ <|
+    step (q := 563) ?_ ?_ <|
+    step (q := 751) ?_ ?_ <|
+    step (q := 997) ?_ ?_ <|
+    step (q := 1327) ?_ ?_ <|
+    step (q := 1759) ?_ ?_ <|
+    step (q := 2347) ?_ ?_ <|
+    step (q := 3121) ?_ ?_ <|
+    step (q := 4159) ?_ ?_ <|
+    step (q := 5531) ?_ ?_ <|
+    step (q := 7369) ?_ ?_ <|
+    step (q := 9817) ?_ ?_ <|
+    step (q := 13063) ?_ ?_ <|
+    step (q := 17419) ?_ ?_ <|
+    step (q := 23227) ?_ ?_ <|
+    step (q := 30971) ?_ ?_ <|
+    step (q := 41281) ?_ ?_ <|
+    step (q := 55021) ?_ ?_ <|
+    step (q := 73363) ?_ ?_ <|
+    step (q := 97813) ?_ ?_ <|
+    step (q := 130411) ?_ ?_ <|
+    step (q := 173867) ?_ ?_ <|
+    step (q := 231823) ?_ ?_ <|
+    step (q := 309091) ?_ ?_ <|
+    step (q := 412123) ?_ ?_ <|
+    step (q := 549481) ?_ ?_ <|
+    step (q := 732631) ?_ ?_ <|
+    step (q := 976823) ?_ ?_ <|
+    step (q := 1302397) ?_ ?_ <|
+    step (q := 1736531) ?_ ?_ <|
+    step (q := 2315371) ?_ ?_ <|
+    step (q := 3087113) ?_ ?_ <|
+    step (q := 4116143) ?_ ?_ <|
+    step (q := 5488181) ?_ ?_ <|
+    step (q := 7317553) ?_ ?_ <|
+    step (q := 9756727) ?_ ?_ <|
+    step (q := 13008971) ?_ ?_ <|
+    step (q := 17345291) ?_ ?_ <|
+    step (q := 23127053) ?_ ?_ <|
+    step (q := 30836063) ?_ ?_ <|
+    step (q := 41114737) ?_ ?_ <|
+    step (q := 54819643) ?_ ?_ <|
+    step (q := 73092857) ?_ ?_ <|
+    step (q := 97457131) ?_ ?_ <|
+    step (q := 129942763) ?_ ?_ fun k hk =>
+    (large (3*k) (by omega)).imp fun _ ⟨hq, hlo, hhi⟩ => ⟨hq, hlo, by omega⟩
+  all_goals norm_num
 
 end AperyInterval
 
@@ -1538,27 +1528,18 @@ open AperyPolynomial
 
 private def value (R : Type*) [CommRing R] (t : R) : R := 1+144*t+900*t^2+400*t^3
 
-private def liftTest (p : ℕ) (x : ZMod p) : Prop :=
+private abbrev liftTest (p : ℕ) (x : ZMod p) : Prop :=
   value (ZMod (p^2)) ((x.val : ZMod (p^2))^p) ≠ 0
 
-private def row (p u v w : ℕ) : Prop :=
-  let x : ZMod p := u
-  let y : ZMod p := v
-  let z : ZMod p := w
+private abbrev row (p : ℕ) (x y z : ZMod p) : Prop :=
   p.Prime ∧ (400 : ZMod p) ≠ 0 ∧ -400*x*y*z = 1 ∧
     400*(x*y+x*z+y*z) = 144 ∧ -400*(x+y+z) = 900 ∧
     liftTest p x ∧ liftTest p y ∧ liftTest p z
 
-private instance (p u v w : ℕ) : Decidable (row p u v w) := by
-  unfold row liftTest; infer_instance
-
-private theorem row_family {p u v w : ℕ} (check : row p u v w) (a : ℕ) :
+private theorem row_family {p : ℕ} {x y z : ZMod p} (check : row p x y z) (a : ℕ) :
     Irreducible (OMA.S_oeis_a005259.aperyPoly (3*p^(a+1))) := by
   obtain ⟨hp,hc,h0,h1,h2,hu,hv,hw⟩ := check
   let : Fact p.Prime := ⟨hp⟩
-  let x : ZMod p := u
-  let y : ZMod p := v
-  let z : ZMod p := w
   have F : ap (ZMod p) 3 = C 400 * (X-C x) * (X-C y) * (X-C z) := by
     rw [ap_three]
     calc
@@ -1576,121 +1557,12 @@ private theorem row_family {p u v w : ℕ} (check : row p u v w) (a : ℕ) :
   intro t h
   rw [F] at h
   simp only [eval_mul,eval_sub,eval_X,eval_C,mul_eq_zero, hc, false_or, sub_eq_zero] at h
-  have ht : liftTest p t := by
-    rcases h with ((rfl | rfl) | rfl)
-    · exact hu
-    · exact hv
-    · exact hw
+  have ht : liftTest p t := by rcases h with (rfl | rfl) | rfl <;> assumption
   simpa only [liftTest,value,ap_three,eval_add,eval_pow,eval_mul,eval_one,eval_X,eval_ofNat] using ht
 
-
-def splitPrimes : List ℕ := [23,109,149,199,241,263,271,353,379,431,449,487,499,521,571,577,587,613,631,647,661,761,769,787,887]
-
-set_option maxRecDepth 6000 in
-private theorem row23 : row 23 10 14 14 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row109 : row 109 74 79 90 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row149 : row 149 84 122 127 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row199 : row 199 50 144 152 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row241 : row 241 33 87 179 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row263 : row 263 6 22 167 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row271 : row 271 35 50 116 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row353 : row 353 51 74 314 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row379 : row 379 66 236 359 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row431 : row 431 165 238 349 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row449 : row 449 226 350 432 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row487 : row 487 200 208 442 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row499 : row 499 114 309 448 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row521 : row 521 97 215 337 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row571 : row 571 119 361 517 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row577 : row 577 25 137 557 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row587 : row 587 32 184 222 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row613 : row 613 32 294 438 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row631 : row 631 186 458 458 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row647 : row 647 66 489 575 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row661 : row 661 230 600 655 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row761 : row 761 243 250 456 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row769 : row 769 95 144 720 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row787 : row 787 28 86 474 := of_decide_eq_true rfl
-
-set_option maxRecDepth 6000 in
-private theorem row887 : row 887 98 258 307 := of_decide_eq_true rfl
-
-/-- Each listed prime gives irreducibility for the entire positive-exponent family. -/
-theorem certified_split (p : ℕ) (hp : p ∈ splitPrimes) (a : ℕ) :
-    Irreducible (OMA.S_oeis_a005259.aperyPoly (3*p^(a+1))) := by
-  simp only [splitPrimes,List.mem_cons,List.not_mem_nil,or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact row_family row23 a
-  · exact row_family row109 a
-  · exact row_family row149 a
-  · exact row_family row199 a
-  · exact row_family row241 a
-  · exact row_family row263 a
-  · exact row_family row271 a
-  · exact row_family row353 a
-  · exact row_family row379 a
-  · exact row_family row431 a
-  · exact row_family row449 a
-  · exact row_family row487 a
-  · exact row_family row499 a
-  · exact row_family row521 a
-  · exact row_family row571 a
-  · exact row_family row577 a
-  · exact row_family row587 a
-  · exact row_family row613 a
-  · exact row_family row631 a
-  · exact row_family row647 a
-  · exact row_family row661 a
-  · exact row_family row761 a
-  · exact row_family row769 a
-  · exact row_family row787 a
-  · exact row_family row887 a
+private def cubicRoots (p k : ℕ) : ZMod p :=
+  let l := (List.range p).filter fun x => (1+144*x+900*x^2+400*x^3) % p = 0
+  l.getD k (l.getD 1 0)
 
 end AperyExtra
 
@@ -1698,8 +1570,7 @@ end
 
 theorem OMA.solution : OMA.R_oeis_a005259_R2_H3_R2.H1 := by
   intro p a hp
-  change p ∈ 5 :: AperyExtra.splitPrimes at hp
-  rcases List.mem_cons.mp hp with h | h
-  · subst p
-    exact AperyExtra.five_all (a+1)
-  · exact AperyExtra.certified_split p h a
+  rcases hp with _ | ⟨_, h⟩
+  · exact AperyExtra.five_all (a+1)
+  · exact AperyExtra.row_family (x := AperyExtra.cubicRoots p 0) (y := AperyExtra.cubicRoots p 1)
+      (z := AperyExtra.cubicRoots p 2) (by revert p; decide +kernel) a

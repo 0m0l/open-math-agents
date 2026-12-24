@@ -1,114 +1,103 @@
 import OMAStatements.S_mo_245309
 
-/-
-Crux. For every universe u and every commutative ring K : Type u,
-there exists P : GL (Fin 4) K[X] such that evaluation at zero gives the
-identity, and B := GeneralLinearGroup.map (Polynomial.aeval (1 : K)).toRingHom P
-satisfies PreservesStandardFlag (n := 3) B and
-quotientBasisMultiplier (n := 3) (by decide) B *
-  determinantBasisMultiplier (n := 3) (by decide) B = -1.
--/
+open OMA.S_mo_245309 Matrix Polynomial
 
-open Matrix Polynomial OMA.S_mo_245309
+universe u
 
-private def framePathMatrix {R : Type*} [CommRing R] (t : R) :
-    Matrix (Fin 4) (Fin 4) R :=
-  (transvection 2 3 t * transvection 3 2 (-t) * transvection 2 3 t)^2
+private def shear {R : Type*} [CommRing R] (i j : Fin 4) (h : i ≠ j)
+    (a : R) : GL (Fin 4) R :=
+  SpecialLinearGroup.toGL (SpecialLinearGroup.transvection h a)
 
-private lemma framePathMatrix_det {R : Type*} [CommRing R] (t : R) :
-    (framePathMatrix t).det = 1 := by
-  simp [framePathMatrix, Matrix.det_pow, Matrix.det_mul,
-    show (2 : Fin 4) ≠ 3 by decide, show (3 : Fin 4) ≠ 2 by decide]
+private theorem shear_coe {R : Type*} [CommRing R] (i j : Fin 4) (h : i ≠ j)
+    (a : R) : (shear i j h a : Matrix (Fin 4) (Fin 4) R) =
+    Matrix.transvection i j a := rfl
 
-private lemma framePathMatrix_map {R S : Type*} [CommRing R] [CommRing S]
-    (f : R →+* S) (t : R) : (framePathMatrix t).map f = framePathMatrix (f t) := by
-  have mapTransvection (i j : Fin 4) (r : R) :
-      (transvection i j r).map f = transvection i j (f r) := by
-    ext a b
-    simp only [Matrix.transvection, Matrix.map_apply, Matrix.add_apply, map_add,
-      Matrix.one_apply, Matrix.single_apply]
-    split_ifs <;> simp
-  simp [framePathMatrix, Matrix.map_pow, Matrix.map_mul, mapTransvection]
+private theorem shear_map {R S : Type*} [CommRing R] [CommRing S]
+    (f : R →+* S) (i j : Fin 4) (h : i ≠ j) (a : R) :
+    GeneralLinearGroup.map f (shear i j h a) = shear i j h (f a) := by
+  apply GeneralLinearGroup.ext
+  intro x y
+  change f ((shear i j h a : Matrix (Fin 4) (Fin 4) R) x y) =
+    (shear i j h (f a) : Matrix (Fin 4) (Fin 4) S) x y
+  rw [shear_coe, shear_coe]
+  simp only [Matrix.transvection, Matrix.add_apply, Matrix.one_apply, Matrix.single_apply, map_add]
+  split_ifs <;> simp
 
-private lemma framePathMatrix_zero {R : Type*} [CommRing R] :
-    framePathMatrix (0 : R) = 1 := by
-  simp [framePathMatrix]
+private def path {R : Type*} [CommRing R] (a : R) : GL (Fin 4) R :=
+  let w := shear 2 3 (by decide) a * shear 3 2 (by decide) (-a) *
+    shear 2 3 (by decide) a
+  w * w
 
-private lemma framePathMatrix_one {R : Type*} [CommRing R] :
-    framePathMatrix (1 : R) = diagonal (fun i : Fin 4 => if i.val < 2 then 1 else -1) := by
-  have applyTransvection (i j a b : Fin 4) (r : R) (M : Matrix (Fin 4) (Fin 4) R) :
-      (transvection i j r * M) a b = M a b + (if a = i then r * M j b else 0) := by
-    by_cases h : a = i
-    · subst a
-      simp
-    · simp [h]
-  ext i j
+private theorem path_map {R S : Type*} [CommRing R] [CommRing S]
+    (f : R →+* S) (a : R) :
+    GeneralLinearGroup.map f (path a) = path (f a) := by
+  simp [path, shear_map]
+
+private theorem path_zero {R : Type*} [CommRing R] : path (0 : R) = 1 := by
+  apply GeneralLinearGroup.ext
+  intro i j
+  simp [path, GeneralLinearGroup.coe_mul, shear_coe]
+
+private theorem path_one_apply {R : Type*} [CommRing R] (i j : Fin 4) :
+    (path (1 : R) : Matrix (Fin 4) (Fin 4) R) i j =
+      if i = j then (if i.val < 2 then 1 else -1) else 0 := by
   fin_cases i <;> fin_cases j <;>
-    simp (disch := decide) only [framePathMatrix, pow_two, mul_assoc,
-      applyTransvection, if_pos, if_neg] <;>
-    simp (disch := decide) only [Matrix.diagonal_apply, Matrix.transvection, Matrix.add_apply,
-      Matrix.one_apply, Matrix.single_apply, if_pos, if_neg] <;> ring
-
-private lemma flagPath {K : Type*} [CommRing K] :
-    ∃ P : GL (Fin 4) K[X],
-      GeneralLinearGroup.map (Polynomial.aeval (0 : K)).toRingHom P = 1 ∧
-      PreservesStandardFlag (n := 3)
-        (GeneralLinearGroup.map (Polynomial.aeval (1 : K)).toRingHom P) ∧
-      quotientBasisMultiplier (n := 3) (by decide)
-          (GeneralLinearGroup.map (Polynomial.aeval (1 : K)).toRingHom P) *
-        determinantBasisMultiplier (n := 3) (by decide)
-          (GeneralLinearGroup.map (Polynomial.aeval (1 : K)).toRingHom P) = -1 := by
-  let P : GL (Fin 4) K[X] := GeneralLinearGroup.mk'' (framePathMatrix X)
-    (by rw [framePathMatrix_det]; exact isUnit_one)
-  have hmap (t : K) :
-      (GeneralLinearGroup.map (Polynomial.aeval t).toRingHom P).val = framePathMatrix t := by
-    change (framePathMatrix X).map (Polynomial.aeval t).toRingHom = framePathMatrix t
-    rw [framePathMatrix_map]
-    simp
-  let B := GeneralLinearGroup.map (Polynomial.aeval (1 : K)).toRingHom P
-  have hB (i j : Fin 4) : B i j = if i = j then (if i.val < 2 then 1 else -1) else 0 := by
-    change B.val i j = _
-    rw [show B.val = _ from (hmap 1).trans framePathMatrix_one, Matrix.diagonal_apply]
-  refine ⟨P, Units.ext ((hmap 0).trans framePathMatrix_zero), ?_, ?_⟩
-  · change PreservesStandardFlag (n := 3) B
-    constructor <;> intro i j hi hj <;>
-      exact (hB i j).trans (if_neg (by rintro rfl; omega))
-  · change quotientBasisMultiplier (n := 3) (by decide) B *
-      determinantBasisMultiplier (n := 3) (by decide) B = _
-    have hQuotient : quotientBasisMultiplier (n := 3) (by decide) B = -1 := by
-      change B 2 2 = _
-      simp (disch := decide) only [hB, if_pos, if_neg]
-    have hDet : determinantBasisMultiplier (n := 3) (by decide) B = 1 := by
-      let leading : Matrix (Fin 2) (Fin 2) K :=
-        fun i j => B (Fin.castLE (by decide) i) (Fin.castLE (by decide) j)
-      change leading.det = 1
-      refine (Matrix.det_fin_two leading).trans ?_
-      dsimp only [leading]
-      simp (disch := decide) only [hB, if_pos, if_neg, mul_one, mul_zero, sub_zero]
-    rw [hQuotient, hDet, mul_one]
+    simp [path, GeneralLinearGroup.coe_mul, shear_coe, Matrix.transvection,
+      Matrix.mul_apply, Fin.sum_univ_four, Matrix.one_apply, Matrix.single_apply]
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_245309.main) := by
-  intro asserted
+  intro h
   let K := ULift ℚ
-  obtain ⟨coefficient, hNatural, hFlag⟩ := asserted K 3 (by decide)
-  obtain ⟨P, hP0, hFlagP1, hP1⟩ := flagPath (K := K)
-  let B := GeneralLinearGroup.map (Polynomial.aeval (1 : K)).toRingHom P
-  obtain ⟨c, _, hc⟩ := Polynomial.isUnit_iff.mp (coefficient K[X] P).isUnit
-  have hconst (t : K) :
-      (coefficient K (GeneralLinearGroup.map (Polynomial.aeval t).toRingHom P) : K) = c := by
-    refine (congrArg Units.val (hNatural K[X] K (Polynomial.aeval t) P)).trans ?_
-    change Polynomial.aeval t (coefficient K[X] P : K[X]) = c
-    rw [← hc]
-    simp
-  have hzero : (coefficient K 1 : K) = c := by
-    simpa only [hP0] using hconst 0
-  have hEq : (coefficient K B : K) = coefficient K 1 := (hconst 1).trans hzero.symm
-  have h := hFlag K 1 B hFlagP1
-  rw [one_mul, hP1] at h
-  have hSign : (1 : K) = -1 := mul_right_cancel₀ (Units.ne_zero (coefficient K 1)) <|
-    calc
-      1 * (coefficient K 1 : K) = coefficient K 1 := one_mul _
-      _ = coefficient K B := hEq.symm
-      _ = -1 * (coefficient K 1 : K) := h
-  have hRat : (1 : ℚ) = -1 := congrArg ULift.down hSign
-  norm_num at hRat
+  obtain ⟨c, hn, he⟩ := h K 3 (by decide)
+  let e0 : K[X] →ₐ[K] K := aeval (0 : K)
+  let e1 : K[X] →ₐ[K] K := aeval (1 : K)
+  let A : GL (Fin 4) K[X] := path X
+  obtain ⟨r, hr, hconst⟩ := Polynomial.isUnit_iff.mp (c K[X] A).isUnit
+  have H0 := congrArg Units.val (hn K[X] K e0 A)
+  have H1 := congrArg Units.val (hn K[X] K e1 A)
+  change (c K (GeneralLinearGroup.map e0.toRingHom A) : K) =
+    e0 (c K[X] A : K[X]) at H0
+  change (c K (GeneralLinearGroup.map e1.toRingHom A) : K) =
+    e1 (c K[X] A : K[X]) at H1
+  have he0 : GeneralLinearGroup.map e0.toRingHom A = 1 := by
+    simp [A, path_map, e0, path_zero]
+  have he1 : GeneralLinearGroup.map e1.toRingHom A = path (1 : K) := by
+    simp [A, path_map, e1]
+  rw [he0, ← hconst] at H0
+  rw [he1, ← hconst] at H1
+  simp [e0, e1] at H0 H1
+  have hh : (c K (path (1 : K)) : K) = (c K 1 : K) := H1.trans H0.symm
+  have hf : PreservesStandardFlag (path (1 : K)) := by
+    constructor <;> intro i j hi hj
+    all_goals
+      have hne : i ≠ j := by
+        intro eq
+        subst j
+        omega
+      change (path (1 : K) : Matrix (Fin 4) (Fin 4) K) i j = 0
+      exact (path_one_apply i j).trans (if_neg hne)
+  have hq : quotientBasisMultiplier (n := 3) (by decide) (path (1 : K)) = -1 := by
+    change (path (1 : K) : Matrix (Fin 4) (Fin 4) K) 2 2 = -1
+    rw [path_one_apply]
+    rfl
+  have hd : determinantBasisMultiplier (n := 3) (by decide) (path (1 : K)) = 1 := by
+    let M : Matrix (Fin 2) (Fin 2) K := fun i j =>
+      (path (1 : K) : Matrix (Fin 4) (Fin 4) K)
+        (Fin.castLE (by decide : 2 ≤ 4) i)
+        (Fin.castLE (by decide : 2 ≤ 4) j)
+    change M.det = 1
+    refine (Matrix.det_fin_two M).trans ?_
+    change (path (1 : K) : Matrix (Fin 4) (Fin 4) K) 0 0 *
+      (path (1 : K) : Matrix (Fin 4) (Fin 4) K) 1 1 -
+      (path (1 : K) : Matrix (Fin 4) (Fin 4) K) 0 1 *
+      (path (1 : K) : Matrix (Fin 4) (Fin 4) K) 1 0 = 1
+    simp [path_one_apply]
+  have hh' := he K 1 (path (1 : K)) hf
+  rw [one_mul, hq, hd, mul_one, neg_one_mul, hh] at hh'
+  have hnz := (c K 1).ne_zero
+  have hc : (2 : K) * (c K 1 : K) = 0 := by linear_combination hh'
+  have ht : (2 : K) ≠ 0 := by
+    intro hz
+    have hz' : (2 : ℚ) = 0 := congrArg ULift.down hz
+    norm_num at hz'
+  exact hnz ((mul_eq_zero.mp hc).resolve_left ht)

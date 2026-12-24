@@ -1,0 +1,26 @@
+{
+  "id": "no-influential-coalitions-of-size-n-10-p-0103",
+  "title": "No influential coalitions of size n/10",
+  "statement": "For a Boolean function $f:\\{0,1\\}^n\\to\\{0,1\\}$ for $S\\subseteq[n]$ write $\\Omega(S)=\\{0,1\\}^S$, let $\\mu$ and $\\mu_{[n]\\setminus S}$ be the uniform measures on $\\{0,1\\}^n$ and $\\Omega([n]\\setminus S)$, and let $E f=\\mu\\{x:f(x)=1\\}$ and\n$$I^+_S(f)=\\mu_{[n]\\setminus S}(\\{u:\\exists v\\in\\Omega(S),\\ f(u,v)=1\\})-E f.$$\nIs it true that there is a fixed $\\beta>0$ and a family of Boolean functions $f_n:\\{0,1\\}^n\\to\\{0,1\\}$ such that\n$$n^{-\\beta}\\lt E f_n\\le 1/2$$\nfor all sufficiently large $n$, and for every $c>0$ and all sufficiently large $n$,\n$$I^+_S(f_n)\\lt c$$\nfor every $S\\subseteq[n]$ of size $n/10$ (floor signs suppressed)?",
+  "why_open": "Bourgain, Kahn and Kalai ask the page-3 question after Theorem 1.3 of arXiv:1409.3033v1 (2014): could there be a fixed $\\beta$ with functions of density $E f>n^{-\\beta}$ for which no coalition of size $0.1n$ has influence $\\Omega(1)$? As the authors note in Section 1, the Kahn–Kalai–Linial theorem already gives influential coalitions of size $0.1n$ for all densities above $n^{-\\beta_0}$ for some fixed $\\beta_0>0$, so a positive answer needs a larger $\\beta$. The statement formalizes the natural asymptotic family interpretation. The density bound $E f_n\\le1/2$ is included because the constant function $1$ would otherwise satisfy the statement trivially. The 2024 journal version, Theory of Computing 20 (2024), still poses the question (p. 3); recent 2026 papers on Friedgut's small-coalition conjecture (arXiv:2609.16401, arXiv:2610.03086) concern a different question. A literature check through December 2026 found no solution and no duplicate on Left to Solve or in public proposals.\n\nThe final two links give the Lean draft and the index of related drafts.",
+  "references": [
+    "https://arxiv.org/abs/1409.3033",
+    "https://arxiv.org/pdf/1409.3033v1#page=3",
+    "https://theoryofcomputing.org/articles/v020a004/v020a004.pdf#page=3",
+    "https://github.com/paatai/bourgain-problems/pull/4",
+    "https://github.com/artnoage/bourgain-problems/blob/docs/scope-clarifications/notes/scope-clarifications.md",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p358-influential-coalitions-largest-density-t-influen/problem.pdf",
+    "https://github.com/artnoage/open-math-agents/blob/e7e68ec1977b5d70f97b0d7096c543da2ff6f3fe/drafts/bourgain/statements/bourgain-p358-coalition.lean",
+    "https://github.com/artnoage/open-math-agents/tree/e7e68ec1977b5d70f97b0d7096c543da2ff6f3fe/drafts/bourgain"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Probability"
+  ],
+  "authors": [
+    "Jean Bourgain",
+    "Jeff Kahn",
+    "Gil Kalai"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

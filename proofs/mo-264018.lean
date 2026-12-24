@@ -2,107 +2,79 @@ import OMAStatements.S_mo_264018
 
 open OMA.S_mo_264018
 
-theorem W15fk_nonneg_iff {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [CompleteSpace H] (M : VonNeumannAlgebra H) (x : M.toStarSubalgebra) :
-    0 ≤ x ↔ ∃ s : M.toStarSubalgebra, x = star s * s := by
-  constructor
-  · intro hx
-    have hx' : (0 : H →L[ℂ] H) ≤ (x : H →L[ℂ] H) := hx
-    have hsa : IsSelfAdjoint x := by
-      have h0 : IsSelfAdjoint (x : H →L[ℂ] H) := IsSelfAdjoint.of_nonneg hx'
-      exact Subtype.ext h0
-    have hspec : QuasispectrumRestricts x ContinuousMap.realToNNReal := by
-      rw [quasispectrumRestricts_iff_spectrumRestricts, SpectrumRestricts.nnreal_iff]
-      intro r hr
-      have hr' : r ∈ spectrum ℝ (x : H →L[ℂ] H) := by
-        rw [← spectrum.preimage_algebraMap ℂ] at hr ⊢
-        simp only [Set.mem_preimage] at hr ⊢
-        rwa [StarSubalgebra.spectrum_eq] at hr
-      exact spectrum_nonneg_of_nonneg hx' hr'
-    obtain ⟨s, hs₁, _, hs₂⟩ := CFC.exists_sqrt_of_isSelfAdjoint_of_quasispectrumRestricts hsa hspec
-    exact ⟨s, by rw [hs₁.star_eq]; exact hs₂.symm⟩
-  · rintro ⟨s, rfl⟩
-    show (0 : H →L[ℂ] H) ≤ star (s : H →L[ℂ] H) * (s : H →L[ℂ] H)
-    exact star_mul_self_nonneg _
+namespace DetBound
 
-theorem W15fk_sor {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [CompleteSpace H] (M : VonNeumannAlgebra H) : StarOrderedRing M.toStarSubalgebra :=
-  StarOrderedRing.of_nonneg_iff' (fun {x y} h z => by
-      show (z : H →L[ℂ] H) + (x : H →L[ℂ] H) ≤ (z : H →L[ℂ] H) + (y : H →L[ℂ] H)
-      have h' : (x : H →L[ℂ] H) ≤ (y : H →L[ℂ] H) := h
-      gcongr)
-    (W15fk_nonneg_iff M)
+variable {E : Type*} [CStarAlgebra E] [PartialOrder E] [StarOrderedRing E]
 
-theorem W15fk_key {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-    (τ : A →ₗ[ℂ] ℂ) (h1 : τ 1 = 1) (hpos : ∀ x : A, 0 ≤ x → 0 ≤ (τ x).re)
-    (X Y : A) (hX : IsStrictlyPositive X) (hY : IsStrictlyPositive Y) :
-    Real.exp (τ (CFC.log X)).re + Real.exp (τ (CFC.log Y)).re ≤
-      Real.exp (τ (CFC.log (X + Y))).re := by
-  set a := Real.exp (τ (CFC.log X)).re with ha_def
-  set b := Real.exp (τ (CFC.log Y)).re with hb_def
-  have ha : 0 < a := Real.exp_pos _
-  have hb : 0 < b := Real.exp_pos _
-  have hlogA : Real.log a = (τ (CFC.log X)).re := Real.log_exp _
-  have hlogB : Real.log b = (τ (CFC.log Y)).re := Real.log_exp _
-  have hsmul : ∀ (r : ℝ) (x : A), (τ (r • x)).re = r * (τ x).re := by
-    intro r x
-    rw [τ.map_smul_of_tower r x, Complex.smul_re, smul_eq_mul]
-  have halg : ∀ c : ℝ, (τ (algebraMap ℝ A c)).re = c := by
-    intro c
-    rw [Algebra.algebraMap_eq_smul_one, hsmul, h1]
-    simp
-  have hmono : ∀ x y : A, x ≤ y → (τ x).re ≤ (τ y).re := by
-    intro x y hxy
-    have := hpos (y - x) (sub_nonneg.mpr hxy)
-    rw [map_sub, Complex.sub_re] at this
-    linarith
-  have hX' : IsStrictlyPositive (a⁻¹ • X) := hX.smul (inv_pos.mpr ha)
-  have hY' : IsStrictlyPositive (b⁻¹ • Y) := hY.smul (inv_pos.mpr hb)
-  have hXY : IsStrictlyPositive (X + Y) := hX.add_nonneg hY.nonneg
-  have hab : 0 < a + b := by linarith
-  have hconc := CFC.concaveOn_log.2 hX' hY' (div_pos ha hab).le (div_pos hb hab).le
-    (by field_simp)
-  have e : (a / (a + b)) • (a⁻¹ • X) + (b / (a + b)) • (b⁻¹ • Y) = (a + b)⁻¹ • (X + Y) := by
-    rw [smul_smul, smul_smul, smul_add]
-    congr 2
-    · field_simp
-    · field_simp
-  rw [e] at hconc
-  have hm := hmono _ _ hconc
-  rw [map_add, Complex.add_re, hsmul, hsmul, CFC.log_smul' _ (inv_pos.mpr ha) hX,
-    CFC.log_smul' _ (inv_pos.mpr hb) hY, CFC.log_smul' _ (inv_pos.mpr hab) hXY] at hm
-  simp only [map_add, Complex.add_re, halg, Real.log_inv] at hm
-  rw [← hlogA, ← hlogB] at hm
-  have hle : Real.log (a + b) ≤ (τ (CFC.log (X + Y))).re := by linarith
-  calc a + b = Real.exp (Real.log (a + b)) := (Real.exp_log hab).symm
-    _ ≤ _ := Real.exp_le_exp.mpr hle
+lemma rescale (f : E →ₗ[ℝ] ℝ) (hf : f 1 = 1) (a : E) (ha : IsStrictlyPositive a)
+    {s : ℝ} (hs : 0 < s) :
+    f (CFC.log ((Real.exp (f (CFC.log a)) / s)⁻¹ • a)) = Real.log s := by
+  rw [CFC.log_smul' a (by positivity) ha, map_add, Algebra.algebraMap_eq_smul_one,
+    map_smul, hf, smul_eq_mul, mul_one, Real.log_inv,
+    Real.log_div (Real.exp_pos _).ne' hs.ne', Real.log_exp]
+  ring
+
+lemma bound (f : E →ₗ[ℝ] ℝ) (hf : f 1 = 1) (hm : Monotone f)
+    (a b : E) (ha : IsStrictlyPositive a) (hb : IsStrictlyPositive b) :
+    Real.exp (f (CFC.log a)) + Real.exp (f (CFC.log b)) ≤ Real.exp (f (CFC.log (a + b))) := by
+  let s := Real.exp (f (CFC.log a)) + Real.exp (f (CFC.log b))
+  have hs : 0 < s := by unfold s; positivity
+  let p := Real.exp (f (CFC.log a)) / s
+  let q := Real.exp (f (CFC.log b)) / s
+  have hp : 0 < p := div_pos (Real.exp_pos _) hs
+  have hq : 0 < q := div_pos (Real.exp_pos _) hs
+  have h : p + q = 1 := by
+    unfold p q
+    rw [← add_div, div_self hs.ne']
+  have hc := (CFC.concaveOn_log (A := E)).2
+    (show IsStrictlyPositive (p⁻¹ • a) from ha.smul (inv_pos.mpr hp))
+    (show IsStrictlyPositive (q⁻¹ • b) from hb.smul (inv_pos.mpr hq))
+    hp.le hq.le h
+  have t := hm hc
+  rw [smul_inv_smul₀ hp.ne', smul_inv_smul₀ hq.ne', map_add, map_smul, map_smul,
+    rescale f hf a ha hs, rescale f hf b hb hs, ← add_smul, h, one_smul] at t
+  exact (Real.log_le_iff_le_exp hs).mp t
+
+end DetBound
 
 theorem OMA.solution : type_of% @OMA.S_mo_264018.main := by
   intro H _ _ _ M _ _ τ A B hA hB
-  let _ := W15fk_sor M
-  have key := W15fk_key τ.toLinearMap τ.normalized (fun x hx => (τ.positive x hx).1)
+  letI : StarOrderedRing M.toStarSubalgebra := by
+    refine StarOrderedRing.of_le_iff fun x y => ?_
+    change (x : H →L[ℂ] H) ≤ (y : H →L[ℂ] H) ↔ _
+    constructor
+    · intro h
+      have hpos := sub_nonneg.mpr h
+      have hmem : CFC.sqrt (y.val - x.val) ∈ M.toStarSubalgebra := by
+        rw [CFC.sqrt_eq_real_sqrt _ hpos]
+        exact cfcₙ_mem (𝕜' := ℂ) Real.sqrt (M.toStarSubalgebra.sub_mem y.property x.property)
+      refine ⟨⟨_, hmem⟩, Subtype.ext ?_⟩
+      change y.val = x.val + star (CFC.sqrt (y.val - x.val)) * CFC.sqrt (y.val - x.val)
+      rw [(CFC.sqrt_nonneg _).isSelfAdjoint.star_eq, CFC.sqrt_mul_sqrt_self _ hpos,
+        add_sub_cancel]
+    · rintro ⟨z, rfl⟩
+      exact le_add_of_nonneg_right (star_mul_self_nonneg z.val)
+  let f := Complex.reCLM.toLinearMap.comp (τ.toLinearMap.restrictScalars ℝ)
+  have hf : f 1 = 1 := by
+    change (τ.toLinearMap 1).re = 1
+    rw [τ.normalized, Complex.one_re]
+  have hm : Monotone f := by
+    intro x y h
+    have t := (τ.positive (y - x) (sub_nonneg.mpr h)).1
+    rw [map_sub, Complex.sub_re, sub_nonneg] at t
+    exact t
   unfold fugledeKadisonDet
-  have hbdd : ∀ Z : M.toStarSubalgebra, BddBelow ((fun ε : ℝ =>
-      Real.exp (τ.toLinearMap (CFC.log (Z + ε • 1))).re) '' Set.Ioi 0) :=
-    fun Z => ⟨0, by rintro _ ⟨ε, _, rfl⟩; exact (Real.exp_pos _).le⟩
-  apply le_csInf (Set.Nonempty.image _ ⟨1, by norm_num⟩)
+  refine le_csInf (Set.nonempty_Ioi.image _) ?_
   rintro _ ⟨ε, hε, rfl⟩
-  have hε' : 0 < ε := hε
-  have hε2 : 0 < ε / 2 := by linarith
-  have h1 := csInf_le (hbdd A) ⟨ε / 2, hε2, rfl⟩
-  have h2 := csInf_le (hbdd B) ⟨ε / 2, hε2, rfl⟩
-  have hsum : A + B + ε • (1 : M.toStarSubalgebra) =
-      (A + (ε / 2) • 1) + (B + (ε / 2) • 1) := by
-    rw [show ε = ε / 2 + ε / 2 by ring, add_smul]
-    simp only [add_halves]
-    abel
-  have hone : IsStrictlyPositive ((ε / 2) • (1 : M.toStarSubalgebra)) :=
-    isStrictlyPositive_one.smul hε2
-  have hp1 : IsStrictlyPositive (A + (ε / 2) • (1 : M.toStarSubalgebra)) :=
-    IsStrictlyPositive.nonneg_add hA hone
-  have hp2 : IsStrictlyPositive (B + (ε / 2) • (1 : M.toStarSubalgebra)) :=
-    IsStrictlyPositive.nonneg_add hB hone
-  have := key _ _ hp1 hp2
-  simp only at h1 h2 ⊢
-  rw [hsum]
-  linarith
+  have he : 0 < ε / 2 := half_pos hε
+  have hu : IsStrictlyPositive ((ε / 2) • (1 : M.toStarSubalgebra)) :=
+    IsStrictlyPositive.smul he isStrictlyPositive_one
+  have t := DetBound.bound f hf hm _ _ (IsStrictlyPositive.nonneg_add hA hu)
+    (IsStrictlyPositive.nonneg_add hB hu)
+  rw [add_add_add_comm, ← add_smul, add_halves] at t
+  refine le_trans (add_le_add ?_ ?_) t
+  all_goals
+    refine csInf_le ?_ ⟨ε / 2, he, rfl⟩
+    refine ⟨0, ?_⟩
+    rintro _ ⟨r, _, rfl⟩
+    exact (Real.exp_pos _).le

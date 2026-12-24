@@ -1,14 +1,11 @@
 import OMAStatements.S_mo_298142
-import Mathlib
 
-open Polynomial
+open OMA.S_mo_298142 Polynomial
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_298142.main) := by
   intro h
-  have h1 := h 1 (fun _ => 0) one_pos (fun a b _ => Subsingleton.elim a b) 1
-  simp only [OMA.S_mo_298142.g, OMA.S_mo_298142.formula, OMA.S_mo_298142.partialG,
-    OMA.S_mo_298142.G, Fin.prod_univ_one, Fin.sum_univ_one, map_sub, MvPolynomial.pderiv_X,
-    map_zero, sub_zero, modByMonic_X, eval_one, derivative_X] at h1
-  have h2 := congrArg (fun p : ℚ[X] => p.eval 0) h1
-  simp at h2
-  norm_num at h2
+  have he := h 1 (fun _ => 0) (by decide) (fun a b _ => Subsingleton.elim a b) 1
+  simp [g, formula, partialG, G, Fin.prod_univ_succ, Fin.sum_univ_succ] at he
+  rw [modByMonic_X] at he
+  have hh := congrArg (Polynomial.eval (0 : ℚ)) he
+  norm_num at hh

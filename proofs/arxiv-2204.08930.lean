@@ -1,435 +1,251 @@
 import OMAStatements.S_arxiv_2204_08930
-import Mathlib
-
-namespace OMA.arxiv_2204_08930_proof
 
 open OMA.S_arxiv_2204_08930
 
-abbrev K := ZMod 2
-abbrev V (r : ℕ) := Fin r → ZMod 2
+-- A family of r-sets on which phi is linearly independent over ZMod 2 has no 2-daisy:
+-- modulo the span of the kernel the quotient is 2-dimensional, so it has 3 nonzero classes,
+-- while the 4 petals would need 4 distinct nonzero classes.
+private lemma no_daisy {n r : ℕ} (φ : Fin n → (Fin r → ZMod 2)) (F : Finset (Finset (Fin n)))
+    (hF : ∀ A ∈ F, LinearIndepOn (ZMod 2) φ (A : Set (Fin n))) : ¬ HasDaisy 2 r F := by
+  rintro ⟨s, u, hs, hu, hp⟩
+  set W := Submodule.span (ZMod 2) (φ '' (s : Set (Fin n))) with hW
+  have key : ∀ i j : Fin (2 * 2), i ≠ j →
+      LinearIndepOn (ZMod 2) φ (s : Set (Fin n)) ∧
+      LinearIndepOn (ZMod 2) (W.mkQ ∘ φ) ({u i, u j} : Set (Fin n)) := by
+    intro i j hij
+    have hmem := hF _ (hp {i, j} (Finset.card_pair hij))
+    have hset : ((s ∪ ({i, j} : Finset (Fin (2 * 2))).map u : Finset (Fin n)) : Set (Fin n)) =
+        (s : Set (Fin n)) ∪ {u i, u j} := by
+      simp only [Finset.coe_union, Finset.coe_map, Finset.coe_insert, Finset.coe_singleton,
+        Set.image_insert_eq, Set.image_singleton]
+    rw [hset] at hmem
+    have hdisj : Disjoint (s : Set (Fin n)) {u i, u j} := by
+      rw [Set.disjoint_right]
+      intro x hx
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
+      rcases hx with rfl | rfl
+      · exact hu i
+      · exact hu j
+    exact (linearIndepOn_union_iff_quotient hdisj).mp hmem
+  have hsLI : LinearIndepOn (ZMod 2) φ (s : Set (Fin n)) := (key 0 1 (by decide)).1
+  have hWr : Module.finrank (ZMod 2) W = s.card := by
+    rw [hW, Set.image_eq_range, finrank_span_eq_card hsLI]
+    simp
+  have hQ : Module.finrank (ZMod 2) ((Fin r → ZMod 2) ⧸ W) = 2 := by
+    have h1 := Submodule.finrank_quotient_add_finrank W
+    rw [Module.finrank_fin_fun, hWr] at h1
+    omega
+  have hcard : Nat.card ((Fin r → ZMod 2) ⧸ W) = 4 := by
+    rw [Module.natCard_eq_pow_finrank (K := ZMod 2), hQ, Nat.card_zmod]
+    norm_num
+  have hex : ∀ i : Fin (2 * 2), ∃ j : Fin (2 * 2), j ≠ i := by decide
+  have hne : ∀ i : Fin (2 * 2), W.mkQ (φ (u i)) ≠ 0 := by
+    intro i
+    obtain ⟨j, hj⟩ := hex i
+    exact (key i j (Ne.symm hj)).2.ne_zero (Set.mem_insert _ _)
+  have hinj : ∀ i j : Fin (2 * 2), W.mkQ (φ (u i)) = W.mkQ (φ (u j)) → i = j := by
+    intro i j h
+    by_contra hij
+    have := (key i j hij).2.injOn (Set.mem_insert _ _)
+      (Set.mem_insert_of_mem _ (Set.mem_singleton _)) h
+    exact hij (u.injective this)
+  let g : Option (Fin (2 * 2)) → (Fin r → ZMod 2) ⧸ W :=
+    fun o => o.elim 0 (fun i => W.mkQ (φ (u i)))
+  have hg : Function.Injective g := by
+    rintro (_ | i) (_ | j) h
+    · rfl
+    · exact absurd h.symm (hne j)
+    · exact absurd h (hne i)
+    · rw [hinj i j h]
+  have := Nat.card_le_card_of_injective g hg
+  rw [hcard] at this
+  simp [Nat.card_eq_fintype_card] at this
 
-lemma vadd_self {r : ℕ} (x : V r) : x + x = 0 := by
-  funext i
-  exact CharTwo.add_self_eq_zero (x i)
-
-lemma zmod2_cases (a : ZMod 2) : a = 0 ∨ a = 1 := by
-  revert a; decide
-
-lemma key {r : ℕ} (S : Set (V r)) (v1 v2 v3 : V r)
-    (h : v3 ∈ Submodule.span K (insert v1 (insert v2 S)))
-    (h0 : v3 ∉ Submodule.span K S) (h1 : v3 + v1 ∉ Submodule.span K S)
-    (h2 : v3 + v2 ∉ Submodule.span K S) :
-    v3 + v1 + v2 ∈ Submodule.span K S := by
-  obtain ⟨a, z, hz, rfl⟩ := Submodule.mem_span_insert.1 h
-  obtain ⟨b, w, hw, rfl⟩ := Submodule.mem_span_insert.1 hz
-  rcases zmod2_cases a with rfl | rfl <;> rcases zmod2_cases b with rfl | rfl
-  · simp only [zero_smul, zero_add] at h0
-    exact absurd hw h0
-  · have e : (0 : K) • v1 + ((1 : K) • v2 + w) + v2 = w + (v2 + v2) := by
-      simp only [zero_smul, one_smul, zero_add]; abel
-    rw [e, vadd_self, add_zero] at h2
-    exact absurd hw h2
-  · have e : (1 : K) • v1 + ((0 : K) • v2 + w) + v1 = w + (v1 + v1) := by
-      simp only [zero_smul, one_smul, zero_add]; abel
-    rw [e, vadd_self, add_zero] at h1
-    exact absurd hw h1
-  · have e : (1 : K) • v1 + ((1 : K) • v2 + w) + v1 + v2 = w + (v1 + v1) + (v2 + v2) := by
-      simp only [one_smul]; abel
-    rw [e, vadd_self, vadd_self, add_zero, add_zero]
-    exact hw
-
-noncomputable def Fam (r N : ℕ) (φ : Fin N → V r) : Finset (Finset (Fin N)) := by
+-- independent r-tuples times maps on the complement inject into maps independent on A
+private lemma fiber_ge {n r : ℕ} (A : Finset (Fin n)) (hA : A.card = r) :
+    Nat.card {v : Fin r → (Fin r → ZMod 2) // LinearIndependent (ZMod 2) v} * 2 ^ (r * (n - r)) ≤
+      Nat.card {φ : Fin n → (Fin r → ZMod 2) // LinearIndepOn (ZMod 2) φ (A : Set (Fin n))} := by
   classical
-  exact Finset.univ.filter (fun A => A.card = r ∧ LinearIndepOn K φ (A : Set (Fin N)))
-
-lemma mem_Fam {r N : ℕ} {φ : Fin N → V r} {A : Finset (Fin N)} :
-    A ∈ Fam r N φ ↔ A.card = r ∧ LinearIndepOn K φ (A : Set (Fin N)) := by
-  unfold Fam
-  simp
-
-lemma span_top {r N : ℕ} {φ : Fin N → V r} {T : Finset (Fin N)} (hc : T.card = r)
-    (hT : LinearIndepOn K φ (T : Set (Fin N))) :
-    Submodule.span K (φ '' (T : Set (Fin N))) = ⊤ := by
-  have h := LinearIndependent.span_eq_top_of_card_eq_finrank' (K := K) hT
-    (by rw [Module.finrank_fin_fun]; simp [hc])
-  rw [Set.image_eq_range]
-  exact h
-
-lemma daisy_free {r N : ℕ} (φ : Fin N → V r) : ¬ HasDaisy 2 r (Fam r N φ) := by
-  classical
-  rintro ⟨s, u, hs, hus, hF⟩
-  have hpair : ∀ a b : Fin (2 * 2), a ≠ b →
-      (insert (u a) (insert (u b) s)).card = r ∧
-      LinearIndepOn K φ (insert (u a) (insert (u b) (s : Set (Fin N)))) := by
-    intro a b hab
-    have h := mem_Fam.1 (hF {a, b} (Finset.card_pair hab))
-    have e : s ∪ Finset.map u {a, b} = insert (u a) (insert (u b) s) := by
-      ext x
-      simp only [Finset.mem_union, Finset.mem_map, Finset.mem_insert, Finset.mem_singleton]
-      constructor
-      · rintro (h | ⟨y, (rfl | rfl), rfl⟩)
-        · exact Or.inr (Or.inr h)
-        · exact Or.inl rfl
-        · exact Or.inr (Or.inl rfl)
-      · rintro (rfl | rfl | h)
-        · exact Or.inr ⟨a, Or.inl rfl, rfl⟩
-        · exact Or.inr ⟨b, Or.inr rfl, rfl⟩
-        · exact Or.inl h
-    rw [e] at h
-    refine ⟨h.1, ?_⟩
-    have h2 := h.2
-    simpa only [Finset.coe_insert] using h2
-  set S : Set (V r) := φ '' (s : Set (Fin N)) with hS
-  have F1 : ∀ a b : Fin (2 * 2), a ≠ b →
-      φ (u a) ∉ Submodule.span K (insert (φ (u b)) S) := by
-    intro a b hab
-    have hb := (hpair a b hab).2
-    have h' : LinearIndepOn K φ (insert (u b) (s : Set (Fin N))) :=
-      hb.mono (Set.subset_insert _ _)
-    have hnot : u a ∉ insert (u b) (s : Set (Fin N)) := by
-      rw [Set.mem_insert_iff, not_or]
-      exact ⟨fun h => hab (u.injective h), by simpa using hus a⟩
-    have := (h'.notMem_span_iff).2 ⟨hb, hnot⟩
-    rwa [Set.image_insert_eq] at this
-  have G0 : ∀ a b : Fin (2 * 2), a ≠ b → φ (u a) ∉ Submodule.span K S := by
-    intro a b hab h
-    exact F1 a b hab (Submodule.span_mono (Set.subset_insert _ _) h)
-  have G1 : ∀ a b : Fin (2 * 2), a ≠ b →
-      φ (u a) + φ (u b) ∉ Submodule.span K S := by
-    intro a b hab h
-    apply F1 a b hab
-    have e : φ (u a) = (φ (u a) + φ (u b)) + φ (u b) := by
-      rw [add_assoc, vadd_self, add_zero]
-    rw [e]
-    exact Submodule.add_mem _ (Submodule.span_mono (Set.subset_insert _ _) h)
-      (Submodule.subset_span (Set.mem_insert _ _))
-  let i0 : Fin (2 * 2) := ⟨0, by norm_num⟩
-  let i1 : Fin (2 * 2) := ⟨1, by norm_num⟩
-  let i2 : Fin (2 * 2) := ⟨2, by norm_num⟩
-  let i3 : Fin (2 * 2) := ⟨3, by norm_num⟩
-  have h01 : i0 ≠ i1 := by simp [i0, i1]
-  have h20 : i2 ≠ i0 := by simp [i0, i2]
-  have h21 : i2 ≠ i1 := by simp [i1, i2]
-  have h30 : i3 ≠ i0 := by simp [i0, i3]
-  have h31 : i3 ≠ i1 := by simp [i1, i3]
-  have h23 : i2 ≠ i3 := by simp [i2, i3]
-  obtain ⟨hc01, hl01⟩ := hpair i0 i1 h01
-  have top := span_top hc01 (by simpa only [Finset.coe_insert] using hl01)
-  rw [Finset.coe_insert, Finset.coe_insert, Set.image_insert_eq, Set.image_insert_eq] at top
-  have m2 : φ (u i2) ∈ Submodule.span K (insert (φ (u i0)) (insert (φ (u i1)) S)) := by
-    rw [top]; exact Submodule.mem_top
-  have m3 : φ (u i3) ∈ Submodule.span K (insert (φ (u i0)) (insert (φ (u i1)) S)) := by
-    rw [top]; exact Submodule.mem_top
-  have k2 := key S _ _ _ m2 (G0 i2 i0 h20) (G1 i2 i0 h20) (G1 i2 i1 h21)
-  have k3 := key S _ _ _ m3 (G0 i3 i0 h30) (G1 i3 i0 h30) (G1 i3 i1 h31)
-  apply G1 i2 i3 h23
-  have e : φ (u i2) + φ (u i3) =
-      (φ (u i2) + φ (u i0) + φ (u i1)) + (φ (u i3) + φ (u i0) + φ (u i1)) := by
-    have a0 := vadd_self (φ (u i0))
-    have a1 := vadd_self (φ (u i1))
-    calc φ (u i2) + φ (u i3)
-        = φ (u i2) + φ (u i3) + (φ (u i0) + φ (u i0)) + (φ (u i1) + φ (u i1)) := by
-          rw [a0, a1, add_zero, add_zero]
-      _ = _ := by abel
-  rw [e]
-  exact Submodule.add_mem _ k2 k3
-
-
-noncomputable def P (r : ℕ) : ℝ := ∏ i : Fin r, (1 - (1 / 2 : ℝ) ^ (i.val + 1))
-
-lemma P_bound (r : ℕ) (hr : 1 ≤ r) : 1 / 4 + (1 / 2 : ℝ) ^ (r + 1) ≤ P r := by
-  induction r, hr using Nat.le_induction with
-  | base => simp [P]; norm_num
-  | succ m hm ih =>
-    have hstep : P (m + 1) = P m * (1 - (1 / 2 : ℝ) ^ (m + 1)) := by
-      unfold P
-      rw [Fin.prod_univ_castSucc]
-      simp
-    rw [hstep]
-    have hy : (1 / 2 : ℝ) ^ (m + 1) ≤ 1 / 4 := by
-      calc (1 / 2 : ℝ) ^ (m + 1) ≤ (1 / 2) ^ 2 :=
-            pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
-        _ = 1 / 4 := by norm_num
-    have hy0 : 0 ≤ (1 / 2 : ℝ) ^ (m + 1) := by positivity
-    have e : (1 / 2 : ℝ) ^ (m + 1 + 1) = (1 / 2) ^ (m + 1) / 2 := by
-      rw [pow_succ]; ring
-    rw [e]
-    have h1 : 0 ≤ 1 - (1 / 2 : ℝ) ^ (m + 1) := by linarith
-    nlinarith [mul_le_mul_of_nonneg_right ih h1]
-
-lemma prod_bound (r : ℕ) :
-    (2 ^ r) ^ r ≤ 4 * ∏ i : Fin r, (2 ^ r - 2 ^ (i : ℕ)) := by
-  rcases Nat.eq_zero_or_pos r with rfl | hr
-  · simp
-  have hcast : ((∏ i : Fin r, (2 ^ r - 2 ^ (i : ℕ)) : ℕ) : ℝ) =
-      ((2 : ℝ) ^ r) ^ r * P r := by
-    rw [Nat.cast_prod]
-    have : ∀ i : Fin r, (((2 ^ r - 2 ^ (i : ℕ) : ℕ)) : ℝ) =
-        (2 : ℝ) ^ r * (1 - (1 / 2 : ℝ) ^ ((Fin.rev i).val + 1)) := by
-      intro i
-      have hi : (i : ℕ) < r := i.isLt
-      rw [Nat.cast_sub (Nat.pow_le_pow_right (by norm_num) hi.le)]
-      push_cast
-      have hrev : (Fin.rev i).val + 1 = r - i := by rw [Fin.val_rev]; omega
-      rw [hrev]
-      have h2 : (2 : ℝ) ^ r = 2 ^ (i : ℕ) * 2 ^ (r - i) := by
-        rw [← pow_add, Nat.add_sub_cancel' hi.le]
-      rw [h2, one_div_pow]
-      have : (2 : ℝ) ^ (r - (i : ℕ)) ≠ 0 := by positivity
-      field_simp
-    rw [Finset.prod_congr rfl (fun i _ => this i), Finset.prod_mul_distrib,
-      Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-    congr 1
-    unfold P
-    exact Equiv.prod_comp Fin.revPerm (fun i : Fin r => (1 - (1 / 2 : ℝ) ^ (i.val + 1)))
-  have hP := P_bound r hr
-  have hq : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ (r + 1) := by positivity
-  have hpos : (0 : ℝ) ≤ ((2 : ℝ) ^ r) ^ r := by positivity
-  have : (((2 ^ r) ^ r : ℕ) : ℝ) ≤ ((4 * ∏ i : Fin r, (2 ^ r - 2 ^ (i : ℕ)) : ℕ) : ℝ) := by
-    rw [Nat.cast_mul, hcast]
-    push_cast
-    nlinarith [mul_le_mul_of_nonneg_left hP hpos]
-  exact_mod_cast this
-
-lemma count_bound (r L N : ℕ) (e : V r × Fin L ≃ Fin N) :
-    N.choose r ≤ 4 * (Fam r N (fun i => (e.symm i).1)).card := by
-  classical
-  set φ : Fin N → V r := fun i => (e.symm i).1 with hφ
-  have hN : N = 2 ^ r * L := by
-    have := Fintype.card_congr e
-    simp at this
-    linarith
-  set S : Finset ((Fin r → V r) × (Fin r → Fin L)) :=
-    (Finset.univ.filter (fun b => LinearIndependent K b)) ×ˢ Finset.univ with hSdef
-  have hS : S.card = (∏ i : Fin r, (2 ^ r - 2 ^ (i : ℕ))) * L ^ r := by
-    rw [hSdef, Finset.card_product, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
-      Fintype.card_fin]
-    congr 1
-    have := card_linearIndependent (K := K) (V := V r) (k := r) (by simp)
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype] at this
-    simpa using this
-  let Ψ : (Fin r → V r) × (Fin r → Fin L) → Finset (Fin N) :=
-    fun bc => Finset.univ.image (fun k => e (bc.1 k, bc.2 k))
-  have hb : ∀ bc ∈ S, LinearIndependent K bc.1 := by
-    intro bc hbc
-    exact (Finset.mem_filter.1 (Finset.mem_product.1 hbc).1).2
-  have hg_inj : ∀ bc ∈ S, Function.Injective (fun k => e (bc.1 k, bc.2 k)) := by
-    intro bc hbc k l hkl
-    have := congrArg Prod.fst (e.injective hkl)
-    exact (hb bc hbc).injective this
-  have hmaps : ∀ bc ∈ S, Ψ bc ∈ Fam r N φ := by
-    intro bc hbc
-    rw [mem_Fam]
-    refine ⟨?_, ?_⟩
-    · simp only [Ψ]
-      rw [Finset.card_image_of_injective _ (hg_inj bc hbc)]
-      simp
-    · have hc : ((Ψ bc : Finset (Fin N)) : Set (Fin N)) =
-          Set.range (fun k => e (bc.1 k, bc.2 k)) := by
-        simp [Ψ]
-      rw [hc, linearIndepOn_range_iff (hg_inj bc hbc)]
-      have : φ ∘ (fun k => e (bc.1 k, bc.2 k)) = bc.1 := by
-        funext k; simp [φ]
-      rw [this]
-      exact hb bc hbc
-  have hfib : ∀ A ∈ Fam r N φ, (S.filter (fun bc => Ψ bc = A)).card ≤ r.factorial := by
-    intro A hA
-    have hAc : A.card = r := (mem_Fam.1 hA).1
-    calc (S.filter (fun bc => Ψ bc = A)).card
-        ≤ (Finset.univ : Finset (Fin r ↪ A)).card := by
-          apply Finset.card_le_card_of_surjOn
-            (fun f : Fin r ↪ A => ((fun k => (e.symm (f k)).1), (fun k => (e.symm (f k)).2)))
-          intro bc hbc
-          rw [Finset.mem_coe, Finset.mem_filter] at hbc
-          obtain ⟨hbcS, hΨ⟩ := hbc
-          have hmem : ∀ k, e (bc.1 k, bc.2 k) ∈ A := by
-            intro k
-            rw [← hΨ]
-            exact Finset.mem_image_of_mem _ (Finset.mem_univ k)
-          refine ⟨⟨fun k => ⟨e (bc.1 k, bc.2 k), hmem k⟩, ?_⟩,
-            Finset.mem_coe.2 (Finset.mem_univ _), ?_⟩
-          · intro k l hkl
-            exact hg_inj bc hbcS (congrArg Subtype.val hkl)
-          · show ((fun k => (e.symm (e (bc.1 k, bc.2 k))).1), (fun k => (e.symm (e (bc.1 k, bc.2 k))).2)) = bc
-            simp
-      _ = r.factorial := by
-          rw [Finset.card_univ, Fintype.card_embedding_eq, Fintype.card_fin, Fintype.card_coe,
-            hAc, Nat.descFactorial_self]
-  have hSle : S.card ≤ r.factorial * (Fam r N φ).card :=
-    Finset.card_le_mul_card_image_of_maps_to hmaps _ hfib
-  have h1 : N.choose r * r.factorial ≤ 4 * (Fam r N φ).card * r.factorial := by
-    calc N.choose r * r.factorial = N.descFactorial r := by
-          rw [Nat.descFactorial_eq_factorial_mul_choose, mul_comm]
-      _ ≤ N ^ r := Nat.descFactorial_le_pow N r
-      _ = (2 ^ r) ^ r * L ^ r := by rw [hN, mul_pow]
-      _ ≤ (4 * ∏ i : Fin r, (2 ^ r - 2 ^ (i : ℕ))) * L ^ r :=
-          Nat.mul_le_mul_right _ (prod_bound r)
-      _ = 4 * S.card := by rw [hS]; ring
-      _ ≤ 4 * (r.factorial * (Fam r N φ).card) := Nat.mul_le_mul_left _ hSle
-      _ = 4 * (Fam r N φ).card * r.factorial := by ring
-  exact Nat.le_of_mul_le_mul_right h1 (Nat.factorial_pos r)
-
-lemma le_extremal {r n : ℕ} (F : Finset (Finset (Fin n))) (h1 : ∀ s ∈ F, s.card = r)
-    (h2 : ¬ HasDaisy 2 r F) : F.card ≤ extremal 2 r n := by
-  classical
-  unfold extremal
-  exact Finset.le_sup (f := Finset.card) (Finset.mem_filter.2 ⟨Finset.mem_univ _, h1, h2⟩)
-
-lemma ext_spec (r n : ℕ) : ∃ F : Finset (Finset (Fin n)), (∀ s ∈ F, s.card = r) ∧
-    ¬ HasDaisy 2 r F ∧ extremal 2 r n = F.card := by
-  classical
-  have hne : ¬ HasDaisy 2 r (∅ : Finset (Finset (Fin n))) := by
-    rintro ⟨s, u, -, -, hp⟩
-    have := hp ({(⟨0, by norm_num⟩ : Fin (2 * 2)), ⟨1, by norm_num⟩} : Finset (Fin (2 * 2))) (Finset.card_pair (by simp))
-    simp at this
-  have key : ∀ T : Finset (Finset (Finset (Fin n))), ∅ ∈ T →
-      (∀ F ∈ T, (∀ s ∈ F, s.card = r) ∧ ¬ HasDaisy 2 r F) →
-      ∃ F : Finset (Finset (Fin n)), (∀ s ∈ F, s.card = r) ∧
-        ¬ HasDaisy 2 r F ∧ T.sup Finset.card = F.card := by
-    intro T h0 hT
-    obtain ⟨F, hF, hEq⟩ := Finset.exists_mem_eq_sup T ⟨∅, h0⟩ Finset.card
-    exact ⟨F, (hT F hF).1, (hT F hF).2, hEq⟩
-  unfold extremal
-  exact key _ (by simp [hne]) (fun F hF => by simpa using hF)
-
-lemma map_filter_succAbove {n : ℕ} (v : Fin (n + 1)) (B : Finset (Fin (n + 1)))
-    (hv : v ∉ B) :
-    (Finset.univ.filter (fun i => v.succAbove i ∈ B)).map v.succAboveEmb = B := by
-  ext x
-  simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and]
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    simpa using hi
-  · intro hx
-    have hxv : x ≠ v := fun h => hv (h ▸ hx)
-    obtain ⟨i, rfl⟩ := Fin.exists_succAbove_eq hxv
-    exact ⟨i, hx, by simp⟩
-
-lemma restrict_free {r n : ℕ} (v : Fin (n + 1)) (F : Finset (Finset (Fin (n + 1))))
-    (hD : ¬ HasDaisy 2 r F) :
-    ¬ HasDaisy 2 r (Finset.univ.filter (fun A : Finset (Fin n) => A.map v.succAboveEmb ∈ F)) := by
-  rintro ⟨s, u, hs, hus, hp⟩
-  apply hD
-  refine ⟨s.map v.succAboveEmb, u.trans v.succAboveEmb, by simpa using hs, ?_, ?_⟩
-  · intro i
-    rw [Function.Embedding.trans_apply, Finset.mem_map']
-    exact hus i
-  · intro p hp'
-    have := (Finset.mem_filter.1 (hp p hp')).2
-    rw [Finset.map_union, Finset.map_map] at this
-    exact this
-
-lemma ext_mono (r n : ℕ) :
-    extremal 2 r (n + 1) * (n + 1 - r) ≤ extremal 2 r n * (n + 1) := by
-  classical
-  obtain ⟨F, hFr, hFd, hE⟩ := ext_spec r (n + 1)
-  rw [hE]
-  have hsum : ∑ v : Fin (n + 1), (F.filter (fun A => v ∉ A)).card = F.card * (n + 1 - r) := by
-    have h1 : ∀ v : Fin (n + 1),
-        (F.filter (fun A => v ∉ A)).card = ∑ A ∈ F, if v ∉ A then 1 else 0 := by
-      intro v
-      rw [Finset.card_eq_sum_ones, Finset.sum_filter]
-    have h2 : ∀ A ∈ F, (∑ v : Fin (n + 1), if v ∉ A then 1 else 0) = n + 1 - r := by
-      intro A hA
-      rw [← Finset.sum_filter, ← Finset.card_eq_sum_ones]
-      have : (Finset.univ.filter (fun v => v ∉ A)) = Aᶜ := by
-        ext x; simp
-      rw [this, Finset.card_compl, Fintype.card_fin, hFr A hA]
-    rw [Finset.sum_congr rfl (fun v _ => h1 v), Finset.sum_comm, Finset.sum_congr rfl h2,
-      Finset.sum_const, smul_eq_mul]
-  by_contra hlt
-  push_neg at hlt
-  have hall : ∀ v : Fin (n + 1),
-      (n + 1) * (F.filter (fun A => v ∉ A)).card < F.card * (n + 1 - r) := by
-    intro v
-    let G := Finset.univ.filter (fun A : Finset (Fin n) => A.map v.succAboveEmb ∈ F)
-    have hG : G.card ≤ extremal 2 r n := by
-      apply le_extremal G _ (restrict_free v F hFd)
-      intro A hA
-      have := hFr _ (Finset.mem_filter.1 hA).2
+  have hcA : Fintype.card (A : Set (Fin n)) = r := by
+    simp [hA]
+  let e : (A : Set (Fin n)) ≃ Fin r := Fintype.equivFinOfCardEq hcA
+  let G : {v : Fin r → (Fin r → ZMod 2) // LinearIndependent (ZMod 2) v} ×
+      ({i : Fin n // i ∉ A} → (Fin r → ZMod 2)) →
+      {φ : Fin n → (Fin r → ZMod 2) // LinearIndepOn (ZMod 2) φ (A : Set (Fin n))} :=
+    fun p => ⟨fun i => if h : i ∈ A then p.1.1 (e ⟨i, h⟩) else p.2 ⟨i, h⟩, by
+      have hfun : (fun x : (A : Set (Fin n)) =>
+          (fun i => if h : i ∈ A then p.1.1 (e ⟨i, h⟩) else p.2 ⟨i, h⟩) (x : Fin n)) =
+          p.1.1 ∘ e := by
+        funext x
+        have hx : (x : Fin n) ∈ A := x.2
+        simp only [dif_pos hx, Function.comp]
+      show LinearIndependent (ZMod 2) (fun x : (A : Set (Fin n)) =>
+          (fun i => if h : i ∈ A then p.1.1 (e ⟨i, h⟩) else p.2 ⟨i, h⟩) (x : Fin n))
+      rw [hfun]
+      exact (linearIndependent_equiv e).mpr p.1.2⟩
+  have hG : Function.Injective G := by
+    rintro ⟨⟨v, hv⟩, w⟩ ⟨⟨v', hv'⟩, w'⟩ h
+    have h' := congrArg Subtype.val h
+    have h1 : v = v' := by
+      funext j
+      have hm : ((e.symm j : (A : Set (Fin n))) : Fin n) ∈ A := (e.symm j).2
+      have := congrFun h' (e.symm j : Fin n)
+      simp only [G, dif_pos hm] at this
       simpa using this
-    have hGc : (F.filter (fun A => v ∉ A)).card ≤ G.card := by
-      apply Finset.card_le_card_of_injOn
-        (fun B => Finset.univ.filter (fun i => v.succAbove i ∈ B))
-      · intro B hB
-        rw [Finset.mem_coe, Finset.mem_filter] at hB
-        simp only [Finset.mem_coe, G, Finset.mem_filter, Finset.mem_univ, true_and]
-        rw [map_filter_succAbove v B hB.2]
-        exact hB.1
-      · intro B1 hB1 B2 hB2 h
-        rw [Finset.mem_coe, Finset.mem_filter] at hB1 hB2
-        rw [← map_filter_succAbove v B1 hB1.2, ← map_filter_succAbove v B2 hB2.2]
-        exact congrArg (fun X => Finset.map v.succAboveEmb X) h
-    calc (n + 1) * (F.filter (fun A => v ∉ A)).card ≤ (n + 1) * extremal 2 r n :=
-          Nat.mul_le_mul_left _ (hGc.trans hG)
-      _ = extremal 2 r n * (n + 1) := mul_comm _ _
-      _ < F.card * (n + 1 - r) := hlt
-  have := Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty (fun v _ => hall v)
-  rw [← Finset.mul_sum, hsum, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    smul_eq_mul] at this
-  exact lt_irrefl _ this
+    have h2 : w = w' := by
+      funext i
+      have := congrFun h' (i : Fin n)
+      simp only [G, dif_neg i.2] at this
+      simpa using this
+    subst h1
+    subst h2
+    rfl
+  have hle := Nat.card_le_card_of_injective G hG
+  rw [Nat.card_prod, Nat.card_fun] at hle
+  have hc1 : Nat.card (Fin r → ZMod 2) = 2 ^ r := by
+    rw [Nat.card_fun, Nat.card_zmod, Nat.card_eq_fintype_card, Fintype.card_fin]
+  have hc2 : Nat.card {i : Fin n // i ∉ A} = n - r := by
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe, hA]
+  rw [hc1, hc2, ← pow_mul] at hle
+  exact hle
 
-noncomputable def ratio (r n : ℕ) : ℝ := (extremal 2 r n : ℝ) / (n.choose r : ℕ)
+private lemma prodZ_succ (r : ℕ) :
+    ∏ i ∈ Finset.range (r + 1), ((2:ℤ) ^ (r + 1) - 2 ^ i) =
+      (2 ^ (r + 1) - 1) * 2 ^ r * ∏ i ∈ Finset.range r, ((2:ℤ) ^ r - 2 ^ i) := by
+  rw [Finset.prod_range_succ']
+  have : ∀ i ∈ Finset.range r, ((2:ℤ) ^ (r + 1) - 2 ^ (i + 1)) = 2 * ((2:ℤ) ^ r - 2 ^ i) := by
+    intro i _; ring
+  rw [Finset.prod_congr rfl this, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
+  ring
 
-lemma ratio_succ {r n : ℕ} (h : r ≤ n) : ratio r (n + 1) ≤ ratio r n := by
-  unfold ratio
-  have hc0 : 0 < n.choose r := Nat.choose_pos h
-  have hc1 : 0 < (n + 1).choose r := Nat.choose_pos (by omega)
-  rw [div_le_div_iff₀ (by exact_mod_cast hc1) (by exact_mod_cast hc0)]
-  have hpos : 0 < n + 1 - r := by omega
-  have key : extremal 2 r (n + 1) * n.choose r * (n + 1 - r) ≤
-      extremal 2 r n * (n + 1).choose r * (n + 1 - r) := by
-    calc extremal 2 r (n + 1) * n.choose r * (n + 1 - r)
-        = extremal 2 r (n + 1) * (n + 1 - r) * n.choose r := by ring
-      _ ≤ extremal 2 r n * (n + 1) * n.choose r := Nat.mul_le_mul_right _ (ext_mono r n)
-      _ = extremal 2 r n * (n.choose r * (n + 1)) := by ring
-      _ = extremal 2 r n * ((n + 1).choose r * (n + 1 - r)) := by rw [Nat.choose_mul_succ_eq]
-      _ = extremal 2 r n * (n + 1).choose r * (n + 1 - r) := by ring
-  have := Nat.le_of_mul_le_mul_right key hpos
-  exact_mod_cast this
+private lemma prodZ_bound (r : ℕ) (hr : 1 ≤ r) :
+    ((2:ℤ) ^ (r + 1) + 4) * 2 ^ (r * r) ≤
+      2 ^ (r + 3) * ∏ i ∈ Finset.range r, ((2:ℤ) ^ r - 2 ^ i) := by
+  induction r, hr using Nat.le_induction with
+  | base => norm_num
+  | succ r hr ih =>
+    rw [prodZ_succ]
+    have hy : (2:ℤ) ≤ 2 ^ r := by
+      calc (2:ℤ) = 2 ^ 1 := by norm_num
+        _ ≤ 2 ^ r := pow_le_pow_right₀ (by norm_num) hr
+    have hz : (0:ℤ) ≤ 2 ^ (r * r) := by positivity
+    have e1 : (2:ℤ) ^ (r + 1 + 1) = 4 * 2 ^ r := by ring
+    have e2 : (2:ℤ) ^ ((r + 1) * (r + 1)) = 2 * 2 ^ (r * r) * (2 ^ r) ^ 2 := by
+      rw [show (r + 1) * (r + 1) = r * r + r * 2 + 1 by ring, pow_add, pow_add, pow_mul]
+      ring
+    have e3 : (2:ℤ) ^ (r + 1 + 3) = 16 * 2 ^ r := by ring
+    have e4 : (2:ℤ) ^ (r + 1) = 2 * 2 ^ r := by ring
+    have e5 : (2:ℤ) ^ (r + 3) = 8 * 2 ^ r := by ring
+    rw [e1, e2, e3, e4]
+    rw [e4, e5] at ih
+    set y : ℤ := 2 ^ r
+    set z : ℤ := 2 ^ (r * r)
+    set P : ℤ := ∏ i ∈ Finset.range r, ((2:ℤ) ^ r - 2 ^ i)
+    have hc : 0 ≤ 2 * y * (2 * y - 1) := by nlinarith
+    have := mul_le_mul_of_nonneg_left ih hc
+    have h5 : 0 ≤ z * y * (y - 2) :=
+      mul_nonneg (mul_nonneg hz (by linarith)) (by linarith)
+    nlinarith [this, h5]
 
-lemma ratio_le {r n : ℕ} (h : r ≤ n) (k : ℕ) : ratio r (n + k) ≤ ratio r n := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    calc ratio r (n + (k + 1)) = ratio r (n + k + 1) := by rw [Nat.add_succ]
-      _ ≤ ratio r (n + k) := ratio_succ (by omega)
-      _ ≤ ratio r n := ih
+private lemma card_li_bound (r : ℕ) (hr : 1 ≤ r) :
+    2 ^ (r * r) ≤ 4 * Nat.card {v : Fin r → (Fin r → ZMod 2) // LinearIndependent (ZMod 2) v} := by
+  have h := card_linearIndependent (K := ZMod 2) (V := Fin r → ZMod 2) (k := r)
+    (by rw [Module.finrank_fin_fun])
+  rw [ZMod.card, Module.finrank_fin_fun] at h
+  rw [h, Fin.prod_univ_eq_prod_range (fun i => 2 ^ r - 2 ^ i) r]
+  have hcast : ((∏ i ∈ Finset.range r, (2 ^ r - 2 ^ i) : ℕ) : ℤ) =
+      ∏ i ∈ Finset.range r, ((2:ℤ) ^ r - 2 ^ i) := by
+    rw [Nat.cast_prod]
+    refine Finset.prod_congr rfl (fun i hi => ?_)
+    have : 2 ^ i ≤ 2 ^ r := Nat.pow_le_pow_right (by norm_num) (Finset.mem_range.mp hi).le
+    push_cast [this]
+    ring
+  have hb := prodZ_bound r hr
+  rw [← hcast] at hb
+  have h8 : (0:ℤ) < 2 ^ (r + 1) := by positivity
+  have key : (2:ℤ) ^ (r * r) ≤ 4 * ((∏ i ∈ Finset.range r, (2 ^ r - 2 ^ i) : ℕ) : ℤ) := by
+    have e5 : (2:ℤ) ^ (r + 3) = 4 * 2 ^ (r + 1) := by ring
+    rw [e5] at hb
+    nlinarith
+  exact_mod_cast key
 
-lemma density_ge (r : ℕ) (hr : 2 ≤ r) : (1 / 4 : ℝ) ≤ density 2 r := by
+private lemma exists_fam {n r : ℕ} (hr : 1 ≤ r) (hn : r ≤ n) :
+    ∃ F : Finset (Finset (Fin n)), (∀ A ∈ F, A.card = r) ∧ ¬ HasDaisy 2 r F ∧
+      n.choose r ≤ 4 * F.card := by
+  classical
+  let fam : (Fin n → (Fin r → ZMod 2)) → Finset (Finset (Fin n)) := fun φ =>
+    (Finset.univ.powersetCard r).filter (fun A => LinearIndepOn (ZMod 2) φ (A : Set (Fin n)))
+  set N := Nat.card {v : Fin r → (Fin r → ZMod 2) // LinearIndependent (ZMod 2) v}
+  have hsum : n.choose r * (N * 2 ^ (r * (n - r))) ≤ ∑ φ, (fam φ).card := by
+    have h1 : ∑ φ, (fam φ).card = ∑ A ∈ (Finset.univ : Finset (Fin n)).powersetCard r,
+        (Finset.univ.filter (fun φ : Fin n → (Fin r → ZMod 2) =>
+          LinearIndepOn (ZMod 2) φ (A : Set (Fin n)))).card := by
+      simp only [fam, Finset.card_filter]
+      rw [Finset.sum_comm]
+    rw [h1]
+    have h2 : ∀ A ∈ (Finset.univ : Finset (Fin n)).powersetCard r, N * 2 ^ (r * (n - r)) ≤
+        (Finset.univ.filter (fun φ : Fin n → (Fin r → ZMod 2) =>
+          LinearIndepOn (ZMod 2) φ (A : Set (Fin n)))).card := by
+      intro A hA
+      have hAc : A.card = r := (Finset.mem_powersetCard.mp hA).2
+      have := fiber_ge A hAc
+      have e : Nat.card {φ : Fin n → (Fin r → ZMod 2) //
+          LinearIndepOn (ZMod 2) φ (A : Set (Fin n))} =
+          (Finset.univ.filter (fun φ : Fin n → (Fin r → ZMod 2) =>
+            LinearIndepOn (ZMod 2) φ (A : Set (Fin n)))).card := by
+        rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+      rw [e] at this
+      exact this
+    calc n.choose r * (N * 2 ^ (r * (n - r)))
+        = ∑ A ∈ (Finset.univ : Finset (Fin n)).powersetCard r, N * 2 ^ (r * (n - r)) := by
+          rw [Finset.sum_const, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin,
+            smul_eq_mul]
+      _ ≤ _ := Finset.sum_le_sum h2
+  obtain ⟨φ0, -, hφ0⟩ := Finset.exists_max_image Finset.univ (fun φ => (fam φ).card)
+    Finset.univ_nonempty
+  have hmax : ∑ φ, (fam φ).card ≤ 2 ^ (r * n) * (fam φ0).card := by
+    have := Finset.sum_le_card_nsmul Finset.univ (fun φ => (fam φ).card) (fam φ0).card
+      (fun φ hφ => hφ0 φ hφ)
+    rw [Finset.card_univ, Fintype.card_fun, Fintype.card_fun, ZMod.card, Fintype.card_fin,
+      Fintype.card_fin, smul_eq_mul, ← pow_mul] at this
+    exact this
+  have hN := card_li_bound r hr
+  refine ⟨fam φ0, fun A hA => (Finset.mem_powersetCard.mp (Finset.mem_filter.mp hA).1).2,
+    no_daisy φ0 _ (fun A hA => (Finset.mem_filter.mp hA).2), ?_⟩
+  have hpow : 2 ^ (r * r) * 2 ^ (r * (n - r)) = 2 ^ (r * n) := by
+    rw [← pow_add, ← Nat.mul_add, Nat.add_sub_cancel' hn]
+  have hpos : 0 < 2 ^ (r * n) := by positivity
+  have hfin : n.choose r * 2 ^ (r * n) ≤ 4 * (fam φ0).card * 2 ^ (r * n) := by
+    calc n.choose r * 2 ^ (r * n) = n.choose r * (2 ^ (r * r) * 2 ^ (r * (n - r))) := by
+          rw [hpow]
+      _ ≤ n.choose r * (4 * N * 2 ^ (r * (n - r))) := by
+          gcongr
+      _ = 4 * (n.choose r * (N * 2 ^ (r * (n - r)))) := by ring
+      _ ≤ 4 * (2 ^ (r * n) * (fam φ0).card) := Nat.mul_le_mul_left 4 (hsum.trans hmax)
+      _ = 4 * (fam φ0).card * 2 ^ (r * n) := by ring
+  exact Nat.le_of_mul_le_mul_right hfin hpos
+
+private lemma density_ge {r : ℕ} (hr : 1 ≤ r) : (1:ℝ) / 4 ≤ density 2 r := by
+  classical
   unfold density
   have : Nonempty {k : ℕ // r ≤ k} := ⟨⟨r, le_rfl⟩⟩
   apply le_ciInf
   rintro ⟨n, hn⟩
-  show (1 / 4 : ℝ) ≤ ratio r n
-  have hcard : Fintype.card (V r × Fin n) = 2 ^ r * n := by simp
-  let e : V r × Fin n ≃ Fin (2 ^ r * n) := Fintype.equivFinOfCardEq hcard
-  have hc := count_bound r n (2 ^ r * n) e
-  have hx := le_extremal (Fam r (2 ^ r * n) (fun i => (e.symm i).1))
-    (fun s hs => (mem_Fam.1 hs).1) (daisy_free _)
-  have hNn : n ≤ 2 ^ r * n := Nat.le_mul_of_pos_left n (by positivity)
-  have hN : (1 / 4 : ℝ) ≤ ratio r (2 ^ r * n) := by
-    unfold ratio
-    have hpos : (0 : ℝ) < ((2 ^ r * n).choose r : ℕ) := by
-      exact_mod_cast Nat.choose_pos (le_trans hn hNn)
-    rw [le_div_iff₀ hpos]
-    have : (2 ^ r * n).choose r ≤ 4 * extremal 2 r (2 ^ r * n) :=
-      hc.trans (Nat.mul_le_mul_left _ hx)
-    have : (((2 ^ r * n).choose r : ℕ) : ℝ) ≤ 4 * (extremal 2 r (2 ^ r * n) : ℝ) := by
-      exact_mod_cast this
-    linarith
-  have := ratio_le hn (2 ^ r * n - n)
-  rw [Nat.add_sub_cancel' hNn] at this
+  show (1:ℝ) / 4 ≤ (extremal 2 r n : ℝ) / (n.choose r)
+  obtain ⟨F, hF1, hF2, hF3⟩ := exists_fam hr hn
+  have hle : F.card ≤ extremal 2 r n := by
+    unfold extremal
+    exact Finset.le_sup (f := Finset.card) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hF1, hF2⟩)
+  have hpos : (0:ℝ) < n.choose r := by exact_mod_cast Nat.choose_pos hn
+  rw [le_div_iff₀ hpos]
+  have h4 : n.choose r ≤ 4 * extremal 2 r n := hF3.trans (by omega)
+  have h4' : (n.choose r : ℝ) ≤ 4 * (extremal 2 r n : ℝ) := by exact_mod_cast h4
   linarith
-
-end OMA.arxiv_2204_08930_proof
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2204_08930.main) := by
   intro h
-  have ht := h 2 le_rfl
-  have hev : ∀ᶠ r in Filter.atTop, OMA.S_arxiv_2204_08930.density 2 r < 1 / 4 :=
-    ht.eventually (eventually_lt_nhds (by norm_num))
-  obtain ⟨R, hR⟩ := Filter.eventually_atTop.1 hev
-  have h1 := hR (max R 2) (le_max_left _ _)
-  have h2 := OMA.arxiv_2204_08930_proof.density_ge (max R 2) (le_max_right _ _)
-  linarith
+  have h2 := h 2 le_rfl
+  have hev : ∀ᶠ r in Filter.atTop, density 2 r < 1 / 4 :=
+    h2.eventually (gt_mem_nhds (by norm_num))
+  obtain ⟨r, hr1, hr2⟩ := (hev.and (Filter.eventually_ge_atTop 1)).exists
+  linarith [density_ge hr2]

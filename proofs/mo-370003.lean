@@ -3,81 +3,79 @@ import Mathlib.Algebra.Group.Basic
 
 open OMA.S_mo_370003
 
-private lemma normCocycle_ext {G A : Type*} [Group G] [CommGroup A]
-    {σ τ : NormCocycle G A} (h : ∀ x, σ.toFun x = τ.toFun x) : σ = τ := by
-  cases σ; cases τ; congr; funext x; exact h x
+namespace CocycleProof
 
-private lemma cocycle_inv_eq {G A : Type*} [Group G] [CommGroup A]
-    (σ : NormCocycle G A) (g : G) : σ.toFun (g⁻¹, g) = σ.toFun (g, g⁻¹) := by
-  have h := σ.cocycle g⁻¹ g g⁻¹
-  rw [inv_mul_cancel, mul_inv_cancel, σ.one_left, σ.one_right, mul_one, mul_one] at h
-  exact h
+variable {G A : Type*} [Group G] [CommGroup A]
+
+private lemma extFun {s t : NormCocycle G A} (h : ∀ p, s.toFun p = t.toFun p) :
+    s = t := by
+  cases s
+  cases t
+  have e := funext h
+  dsimp at e
+  cases e
+  rfl
+
+private def unitC : NormCocycle G A where
+  toFun _ := 1
+  cocycle _ _ _ := rfl
+  one_left _ := rfl
+  one_right _ := rfl
+
+private def prodC (s t : NormCocycle G A) : NormCocycle G A where
+  toFun p := s.toFun p * t.toFun p
+  cocycle g h k := by
+    rw [mul_mul_mul_comm, s.cocycle, t.cocycle, mul_mul_mul_comm]
+  one_left g := by rw [s.one_left, t.one_left, one_mul]
+  one_right g := by rw [s.one_right, t.one_right, one_mul]
+
+private def invC (s : NormCocycle G A) : NormCocycle G A where
+  toFun p := (s.toFun p)⁻¹
+  cocycle g h k := by rw [← mul_inv, s.cocycle, mul_inv]
+  one_left g := by rw [s.one_left, inv_one]
+  one_right g := by rw [s.one_right, inv_one]
+
+private def pointwise (G A : Type*) [Group G] [CommGroup A] :
+    CommGroup (NormCocycle G A) where
+  one := unitC
+  mul := prodC
+  inv := invC
+  mul_assoc s t u := extFun fun p => mul_assoc (s.toFun p) (t.toFun p) (u.toFun p)
+  one_mul s := extFun fun p => one_mul (s.toFun p)
+  mul_one s := extFun fun p => mul_one (s.toFun p)
+  inv_mul_cancel s := extFun fun p => inv_mul_cancel (s.toFun p)
+  mul_comm s t := extFun fun p => mul_comm (s.toFun p) (t.toFun p)
+
+private def twisted (s : NormCocycle G A) : Group (A × G) where
+  one := (1, 1)
+  mul x y := (x.1 * y.1 * s.toFun (x.2, y.2), x.2 * y.2)
+  inv x := ((x.1 * s.toFun (x.2⁻¹, x.2))⁻¹, x.2⁻¹)
+  one_mul := by
+    intro x
+    change (1 * x.1 * s.toFun (1, x.2), 1 * x.2) = x
+    rw [s.one_left, one_mul, mul_one, one_mul]
+  mul_one := by
+    intro x
+    change (x.1 * 1 * s.toFun (x.2, 1), x.2 * 1) = x
+    rw [s.one_right, mul_one, mul_one, mul_one]
+  inv_mul_cancel := by
+    intro x
+    change ((x.1 * s.toFun (x.2⁻¹, x.2))⁻¹ * x.1 * s.toFun (x.2⁻¹, x.2),
+      x.2⁻¹ * x.2) = (1, 1)
+    rw [mul_assoc, inv_mul_cancel, inv_mul_cancel]
+  mul_assoc := by
+    rintro ⟨a, g⟩ ⟨b, h⟩ ⟨c, k⟩
+    change (a * b * s.toFun (g, h) * c * s.toFun (g * h, k), g * h * k) =
+      (a * (b * c * s.toFun (h, k)) * s.toFun (g, h * k), g * (h * k))
+    rw [mul_assoc g, mul_right_comm (a * b) (s.toFun (g, h)) c,
+      mul_assoc (a * b * c), s.cocycle]
+    simp only [mul_assoc]
+
+end CocycleProof
+
+open CocycleProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_370003.main := by
   intro G A _ _
-  constructor
-  · let oneC : NormCocycle G A :=
-      ⟨fun _ => 1, fun _ _ _ => by simp, fun _ => rfl, fun _ => rfl⟩
-    let mulC (σ τ : NormCocycle G A) : NormCocycle G A :=
-      ⟨fun x => σ.toFun x * τ.toFun x,
-       fun g h k => by
-         calc σ.toFun (g, h) * τ.toFun (g, h) * (σ.toFun (g * h, k) * τ.toFun (g * h, k))
-             = (σ.toFun (g, h) * σ.toFun (g * h, k)) * (τ.toFun (g, h) * τ.toFun (g * h, k)) := by
-               simp only [mul_assoc, mul_left_comm]
-           _ = (σ.toFun (h, k) * σ.toFun (g, h * k)) * (τ.toFun (h, k) * τ.toFun (g, h * k)) := by
-               rw [σ.cocycle, τ.cocycle]
-           _ = σ.toFun (h, k) * τ.toFun (h, k) * (σ.toFun (g, h * k) * τ.toFun (g, h * k)) := by
-               simp only [mul_assoc, mul_left_comm],
-       fun g => by simp [σ.one_left, τ.one_left],
-       fun g => by simp [σ.one_right, τ.one_right]⟩
-    let invC (σ : NormCocycle G A) : NormCocycle G A :=
-      ⟨fun x => (σ.toFun x)⁻¹,
-       fun g h k => by rw [← mul_inv, ← mul_inv, σ.cocycle],
-       fun g => by simp [σ.one_left],
-       fun g => by simp [σ.one_right]⟩
-    let instC : CommGroup (NormCocycle G A) :=
-      { mul := mulC
-        one := oneC
-        inv := invC
-        mul_assoc := fun a b c => normCocycle_ext fun x => mul_assoc _ _ _
-        one_mul := fun a => normCocycle_ext fun x => one_mul _
-        mul_one := fun a => normCocycle_ext fun x => mul_one _
-        inv_mul_cancel := fun a => normCocycle_ext fun x => inv_mul_cancel _
-        mul_comm := fun a b => normCocycle_ext fun x => mul_comm _ _ }
-    exact ⟨instC, fun _ _ => rfl, fun _ _ _ _ => rfl⟩
-  · intro σ
-    let instG : Group (A × G) :=
-      { mul := fun p q => (p.1 * q.1 * σ.toFun (p.2, q.2), p.2 * q.2)
-        one := (1, 1)
-        inv := fun p => (p.1⁻¹ * (σ.toFun (p.2, p.2⁻¹))⁻¹, p.2⁻¹)
-        mul_assoc := fun ⟨a, g⟩ ⟨b, h⟩ ⟨c, k⟩ => by
-          apply Prod.ext
-          · change a * b * σ.toFun (g, h) * c * σ.toFun (g * h, k) =
-              a * (b * c * σ.toFun (h, k)) * σ.toFun (g, h * k)
-            calc a * b * σ.toFun (g, h) * c * σ.toFun (g * h, k)
-                = a * b * c * (σ.toFun (g, h) * σ.toFun (g * h, k)) := by
-                  simp only [mul_assoc, mul_left_comm]
-              _ = a * b * c * (σ.toFun (h, k) * σ.toFun (g, h * k)) := by rw [σ.cocycle]
-              _ = a * (b * c * σ.toFun (h, k)) * σ.toFun (g, h * k) := by
-                  simp only [mul_assoc, mul_left_comm]
-          · exact mul_assoc g h k
-        one_mul := fun ⟨a, g⟩ => by
-          apply Prod.ext
-          · change 1 * a * σ.toFun (1, g) = a
-            rw [σ.one_left, one_mul, mul_one]
-          · exact one_mul g
-        mul_one := fun ⟨a, g⟩ => by
-          apply Prod.ext
-          · change a * 1 * σ.toFun (g, 1) = a
-            rw [σ.one_right, mul_one, mul_one]
-          · exact mul_one g
-        inv_mul_cancel := fun ⟨a, g⟩ => by
-          apply Prod.ext
-          · change a⁻¹ * (σ.toFun (g, g⁻¹))⁻¹ * a * σ.toFun (g⁻¹, g) = 1
-            rw [cocycle_inv_eq σ g]
-            calc a⁻¹ * (σ.toFun (g, g⁻¹))⁻¹ * a * σ.toFun (g, g⁻¹)
-                = (a⁻¹ * a) * ((σ.toFun (g, g⁻¹))⁻¹ * σ.toFun (g, g⁻¹)) := by
-                  simp only [mul_assoc, mul_left_comm]
-              _ = 1 := by simp
-          · exact inv_mul_cancel g }
-    exact ⟨instG, rfl, fun _ _ _ _ => rfl⟩
+  exact ⟨⟨pointwise G A, fun _ _ => rfl, fun _ _ _ _ => rfl⟩,
+    fun s => ⟨twisted s, rfl, fun _ _ _ _ => rfl⟩⟩

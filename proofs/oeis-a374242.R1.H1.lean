@@ -868,21 +868,23 @@ private theorem abs_signed (h : ℕ) (b : ℤ) : (((-1:ℤ)^h)*b).natAbs = b.nat
   rw [Int.natAbs_mul, Int.natAbs_pow]
   simp
 
+private def tableBase (bs : List ℤ) (j : ℤ) : ℤ :=
+  bs[(j-1).toNat]?.getD 0
+
 /-- A finite border certificate consists of the coefficient permutation and a sparse
 last basis row. Its pairings and squared norm are checked by integer arithmetic. -/
-private theorem finite_border (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d)
-    (cs : List ℤ) (ys : List (ℕ × ℤ)) (b : ℤ)
-    (hlen : cs.length = 4*d+2*h)
-    (hperm : cs.Nodup)
-    (hb : ∀ k : Fin cs.length, 1 ≤ cs[k.val] ∧ cs[k.val] < (cs.length : ℤ)+1)
-    (ha : ∀ k : Fin (4*d+h), listed cs k = predicted d B k)
-    (hδ : let δ := listed cs (4*d+h)-predicted d B (4*d+h : ℕ); δ = 1 ∨ δ = -1)
-    (hys : ys.all (fun p => p.1 ≤ 4*d+2*h) = true)
-    (hyt : valueTerms ys (4*d+2*h) = 1)
-    (hy : ∀ j : Fin (2*d+h), termPair (toeplitz (listed cs)) ys (isotropicTerms d j) = 0)
-    (hnorm : termPair (toeplitz (listed cs)) ys ys = b)
-    (habs : b.natAbs = 1 ∨ b.natAbs = 3) :
+private theorem finite_border (d h : ℕ) (cs : List ℤ) (ys : List (ℕ × ℤ))
+    (hc : 0 < d ∧ cs.length = 4*d+2*h ∧ cs.Nodup ∧
+      (∀ k : Fin cs.length, 1 ≤ cs[k.val] ∧ cs[k.val] < (cs.length : ℤ)+1) ∧
+      (∀ k : Fin (4*d+h), listed cs k = predicted d (tableBase (cs.take (d-1))) k) ∧
+      (let δ := listed cs (4*d+h)-predicted d (tableBase (cs.take (d-1))) (4*d+h : ℕ); δ = 1 ∨ δ = -1) ∧
+      ys.all (fun p => p.1 ≤ 4*d+2*h) = true ∧
+      valueTerms ys (4*d+2*h) = 1 ∧
+      (∀ j : Fin (2*d+h), termPair (toeplitz (listed cs)) ys (isotropicTerms d j) = 0) ∧
+      ((termPair (toeplitz (listed cs)) ys ys).natAbs = 1 ∨
+        (termPair (toeplitz (listed cs)) ys ys).natAbs = 3)) :
     smallWitness (4*d+2*h+1) := by
+  obtain ⟨hd, hlen, hperm, hb, ha, hδ, hys, hyt, hy, habs⟩ := hc
   let a := listed cs
   have hv (k : ℕ) (hk : 0 < k) (hk' : k < 4*d+2*h+1) :
       a k = cs[k-1]'(by omega) := by simp [a, listed, if_neg (by omega : k ≠ 0),
@@ -896,16 +898,13 @@ private theorem finite_border (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d)
       have := hperm.getElem_inj_iff.mp he
       omega)
   refine ⟨σ, ?_⟩
-  have hd' := odd_border d h B hd a (fun k hk => ha ⟨k,hk⟩) hδ (ofTerms ys)
+  have hd' := odd_border d h _ hd a (fun k hk => ha ⟨k,hk⟩) hδ (ofTerms ys)
     (ofTerms_support (fun p hp => of_decide_eq_true (List.all_eq_true.mp hys p hp)))
     (by rw [ofTerms_apply, hyt]) (fun j hj => by
       rw [← isotropicTerms_eq, pair_ofTerms]
       exact hy ⟨j,hj⟩)
-  rw [hσ, hd', abs_signed, pair_ofTerms, hnorm]
+  rw [hσ, hd', abs_signed, pair_ofTerms]
   exact habs
-
-private def tableBase (bs : List ℤ) (j : ℤ) : ℤ :=
-  bs[(j-1).toNat]?.getD 0
 
 private def borderError (d h : ℕ) (J : ℤ) (k : ℕ) : ℤ :=
   if k = 4*d+h then -1 else if k = 4*d+2*h then -J else 0
@@ -1481,11 +1480,11 @@ private theorem tile_tail_facts (r : ℕ) (h l p : ℤ) (hh : 1 ≤ h) (hr : 2*h
         omega
 
 set_option maxHeartbeats 3000000 in
-private theorem tile_witness (r h l p : ℕ) (hh : 1 ≤ h) (hr : 2*h ≤ r)
-    (hl : l ≤ r-2*h) (hp : p ≤ 2*h-2) (up : Bool)
-    (hJ : let J : ℤ := 8*(l:ℤ)+9*((p:ℤ)+if up then 1 else 0)
-      (2*(period r:ℤ)-1-2*J).natAbs = 1 ∨ (2*(period r:ℤ)-1-2*J).natAbs = 3) :
+private theorem tile_witness (r h l p : ℕ) (up : Bool) (hc : 1 ≤ h ∧ 2*h ≤ r ∧
+    l ≤ r-2*h ∧ p ≤ 2*h-2 ∧ (let J : ℤ := 8*(l:ℤ)+9*((p:ℤ)+if up then 1 else 0)
+      (2*(period r:ℤ)-1-2*J).natAbs = 1 ∨ (2*(period r:ℤ)-1-2*J).natAbs = 3)) :
     smallWitness (4*period r+2*h+1) := by
+  obtain ⟨hh, hr, hl, hp, hJ⟩ := hc
   classical
   let d := period r
   let base := tileBase r h l p
@@ -1647,8 +1646,8 @@ private theorem infinite_coverage (n : ℕ) (hn : 121 ≤ n) (ho : Odd n) : smal
       (hJ : let J : ℤ := 8*(l:ℤ)+9*((p:ℤ)+if up then 1 else 0)
         (2*(d:ℤ)-1-2*J).natAbs = 1 ∨ (2*(d:ℤ)-1-2*J).natAbs = 3) :
       smallWitness n := by
-    have w := tile_witness r h l p (by omega) hr (hl.trans hlmax) hp up
-      (by simpa only [hper] using hJ)
+    have w := tile_witness r h l p up ⟨by omega, hr, hl.trans hlmax, hp,
+      by simpa only [hper] using hJ⟩
     rwa [hper, ← hdim] at w
   have hmod : d%8=1 ∨ d%8=3 ∨ d%8=5 ∨ d%8=7 := by omega
   rcases hmod with hm₁|hm₃|hm₅|hm₇
@@ -1673,420 +1672,83 @@ private theorem infinite_coverage (n : ℕ) (hn : 121 ≤ n) (ho : Odd n) : smal
 /-! The finite witnesses use the tile construction for Table A and sparse
 last-row certificates for Table B and the two exceptional dimensions. -/
 
+
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem finite17 : smallWitness 17 := by
-  exact finite_border 3 2 (tableBase [12, 11]) (by decide)
-    [12, 11, 1, 13, 10, 2, 14, 9, 3, 15, 8, 5, 16, 6, 4, 7]
-    [(2, 2), (3, 2), (5, -3), (6, -5), (7, 1), (8, 1), (11, 2), (12, 6), (13, -2), (14, -1), (15, -3),
-      (16, 1)] (3)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite21 : smallWitness 21 := by
-  exact finite_border 3 4 (tableBase [14, 13]) (by decide)
-    [14, 13, 1, 15, 12, 2, 16, 11, 3, 17, 10, 5, 18, 9, 7, 20, 8, 6, 4, 19]
-    [(0, 13), (1, 5), (2, 11), (3, -14), (4, -9), (5, -30), (6, -17), (7, 3), (8, 28), (9, 22), (10, 4),
-      (11, 12), (13, -8), (14, -40), (15, -8), (16, 4), (17, 18), (18, 4), (20, 1)] (-3)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite23 : smallWitness 23 := by
-  exact finite_border 5 1 (tableBase [15, 14, 12, 13]) (by decide)
-    [15, 14, 12, 13, 1, 17, 16, 10, 11, 2, 19, 18, 8, 9, 3, 21, 20, 6, 7, 5, 22, 4]
-    [(1, 19), (2, -1), (5, 2), (6, -37), (8, -2), (9, 2), (10, -2), (11, 1), (12, 2), (13, 2), (14, -2),
-      (16, 36), (17, -2), (21, -18), (22, 1)] (-3)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite25 : smallWitness 25 := by
-  exact finite_border 3 6 (tableBase [16, 15]) (by decide)
-    [16, 15, 1, 17, 14, 2, 18, 13, 3, 19, 12, 5, 20, 11, 7, 21, 10, 9, 22, 6, 8, 23, 4, 24]
-    [(0, -4), (1, -12), (2, -15), (3, 3), (4, 11), (5, 16), (6, 8), (7, -2), (8, 6), (9, -8), (10, 20),
-      (11, 2), (12, -3), (13, -6), (15, 8), (16, -28), (17, -18), (18, -1), (19, 20), (20, 9), (21, -3),
-      (22, -3), (24, 1)] (-1)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite27 : smallWitness 27 := by
-  exact finite_border 5 3 (tableBase [11, 20, 21, 10]) (by decide)
-    [11, 20, 21, 10, 1, 12, 19, 22, 9, 2, 13, 18, 23, 8, 3, 14, 17, 24, 7, 5, 15, 16, 26, 4, 6, 25]
-    [(3, -4), (4, -5), (5, -3), (7, -1), (8, 7), (9, 11), (10, 5), (11, 1), (12, 1), (13, -1), (14, -1),
-      (18, -6), (19, -10), (20, -4), (21, -2), (23, 3), (24, 5), (25, 2), (26, 1)] (3)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite29 : smallWitness 29 := by
-  exact finite_border 5 4 (tableBase [22, 11, 10, 23]) (by decide)
-    [22, 11, 10, 23, 1, 21, 12, 9, 24, 2, 20, 13, 8, 25, 3, 19, 14, 7, 26, 5, 18, 15, 6, 28, 4, 17, 27, 16]
-    [(4, -5), (5, -17), (6, -8), (7, -4), (9, 9), (10, 33), (11, 17), (12, 7), (13, 1), (14, -1), (19,
-      -8), (20, -32), (21, -18), (22, -6), (23, -2), (24, 4), (25, 16), (26, 9), (27, 3), (28, 1)] (1)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-private theorem finite31 : smallWitness 31 :=
-  tile_witness 3 1 1 0 (by decide) (by decide) (by decide) (by decide)
-    false (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite33 : smallWitness 33 := by
-  exact finite_border 7 2 (tableBase [28, 9, 19, 20, 10, 29]) (by decide)
-    [28, 9, 19, 20, 10, 29, 1, 27, 8, 18, 21, 11, 30, 2, 26, 7, 17, 22, 12, 31, 3, 25, 6, 16, 23, 13,
-      32, 5, 24, 4, 14, 15]
-    [(2, 9), (3, 1), (4, -1), (7, -1), (8, -1), (9, -17), (10, -1), (11, 3), (12, 1), (13, -1), (14, 1),
-      (15, 1), (16, 1), (17, -1), (18, -1), (19, -1), (20, 1), (23, 16), (24, 2), (25, -2), (30, -8),
-      (31, -1), (32, 1)] (-3)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite37 : smallWitness 37 := by
-  exact finite_border 7 4 (tableBase [21, 32, 12, 11, 31, 22]) (by decide)
-    [21, 32, 12, 11, 31, 22, 1, 20, 33, 13, 10, 30, 23, 2, 19, 34, 14, 9, 29, 24, 3, 18, 35, 15, 8, 28,
-      25, 5, 17, 36, 16, 6, 26, 27, 7, 4]
-    [(4, 8), (5, 3), (6, -2), (9, 1), (10, -1), (11, -15), (12, -5), (13, 3), (14, -1), (15, 1), (16,
-      -1), (17, 1), (18, 1), (19, -1), (20, 1), (25, 14), (26, 6), (27, -4), (28, 2), (29, -2), (32,
-      -7), (33, -3), (34, 2), (35, -1), (36, 1)] (-1)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-private theorem finite39 : smallWitness 39 :=
-  tile_witness 4 1 0 0 (by decide) (by decide) (by decide) (by decide)
-    true (by decide)
-
-private theorem finite41 : smallWitness 41 :=
-  tile_witness 4 2 0 0 (by decide) (by decide) (by decide) (by decide)
-    true (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite43 : smallWitness 43 := by
-  exact finite_border 9 3 (tableBase [10, 38, 19, 29, 28, 18, 39, 11]) (by decide)
-    [10, 38, 19, 29, 28, 18, 39, 11, 1, 9, 37, 20, 30, 27, 17, 40, 12, 2, 8, 36, 21, 31, 26, 16, 41, 13,
-      3, 7, 35, 22, 32, 25, 15, 42, 14, 5, 6, 34, 24, 33, 23, 4]
-    [(3, -11), (4, -1), (6, -1), (9, -1), (10, 1), (11, 1), (12, 21), (13, 1), (14, -1), (15, 3), (16,
-      1), (17, -1), (18, 1), (19, -1), (20, -1), (21, -1), (22, 1), (23, 1), (24, -1), (25, -1), (26,
-      1), (30, -20), (31, -2), (33, -2), (39, 10), (40, 1), (42, 1)] (-3)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite45 : smallWitness 45 := by
-  exact finite_border 9 4 (tableBase [20, 29, 39, 9, 10, 40, 30, 21]) (by decide)
-    [20, 29, 39, 9, 10, 40, 30, 21, 1, 19, 28, 38, 8, 11, 41, 31, 22, 2, 18, 27, 37, 7, 12, 42, 32, 23,
-      3, 17, 26, 36, 6, 13, 43, 33, 24, 5, 16, 25, 35, 4, 14, 44, 34, 15]
-    [(4, 11), (8, -1), (9, -1), (10, -1), (11, -1), (12, -1), (13, -21), (14, 1), (15, 1), (16, 1), (17,
-      3), (18, 1), (19, 1), (20, 1), (21, 1), (22, 1), (23, -1), (24, -1), (25, -1), (26, -1), (31, 20),
-      (35, -2), (40, -10), (44, 1)] (-3)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-private theorem finite47 : smallWitness 47 :=
-  tile_witness 5 1 0 0 (by decide) (by decide) (by decide) (by decide)
-    true (by decide)
-
-private theorem finite49 : smallWitness 49 :=
-  tile_witness 5 2 0 0 (by decide) (by decide) (by decide) (by decide)
-    true (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite51 : smallWitness 51 := by
-  exact finite_border 11 3 (tableBase [28, 37, 9, 46, 19, 20, 47, 10, 38, 29]) (by decide)
-    [28, 37, 9, 46, 19, 20, 47, 10, 38, 29, 1, 27, 36, 8, 45, 18, 21, 48, 11, 39, 30, 2, 26, 35, 7, 44,
-      17, 22, 49, 12, 40, 31, 3, 25, 34, 6, 43, 16, 23, 50, 13, 41, 32, 5, 24, 33, 4, 42, 15, 14]
-    [(3, 11), (6, -1), (11, -1), (12, -1), (13, -1), (14, -21), (15, 1), (16, 1), (17, 3), (18, 1), (19,
-      1), (20, -1), (21, -1), (22, 1), (23, 1), (24, 1), (25, 1), (26, -1), (27, -1), (28, -1), (29,
-      -1), (30, -1), (31, 1), (32, 1), (36, 20), (39, -2), (47, -10), (50, 1)] (1)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite53 : smallWitness 53 := by
-  exact finite_border 11 4 (tableBase [29, 38, 20, 9, 47, 48, 10, 21, 39, 30]) (by decide)
-    [29, 38, 20, 9, 47, 48, 10, 21, 39, 30, 1, 28, 37, 19, 8, 46, 49, 11, 22, 40, 31, 2, 27, 36, 18, 7,
-      45, 50, 12, 23, 41, 32, 3, 26, 35, 17, 6, 44, 51, 13, 24, 42, 33, 5, 25, 34, 16, 4, 43, 52, 14,
-      15]
-    [(4, 11), (8, -1), (11, -1), (12, -1), (13, -1), (14, -1), (15, -21), (16, 1), (17, 1), (18, 1),
-      (19, 3), (20, 1), (21, -1), (22, 1), (23, 1), (24, 1), (25, 1), (26, 1), (27, -1), (28, -1), (29,
-      -1), (30, -1), (31, -1), (32, 1), (37, 20), (41, -2), (48, -10), (52, 1)] (1)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite55 : smallWitness 55 := by
-  exact finite_border 11 5 (tableBase [20, 29, 39, 49, 9, 10, 50, 40, 30, 21]) (by decide)
-    [20, 29, 39, 49, 9, 10, 50, 40, 30, 21, 1, 19, 28, 38, 48, 8, 11, 51, 41, 31, 22, 2, 18, 27, 37, 47,
-      7, 12, 52, 42, 32, 23, 3, 17, 26, 36, 46, 6, 13, 53, 43, 33, 24, 5, 16, 25, 35, 45, 4, 14, 54, 44,
-      34, 15]
-    [(5, 11), (10, -1), (11, -1), (12, -1), (13, -1), (14, -1), (15, -1), (16, -21), (17, 1), (18, 1),
-      (19, 1), (20, 1), (21, 3), (22, 1), (23, 1), (24, 1), (25, 1), (26, 1), (27, 1), (28, -1), (29,
-      -1), (30, -1), (31, -1), (32, -1), (38, 20), (43, -2), (49, -10), (54, 1)] (1)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite57 : smallWitness 57 := by
-  exact finite_border 13 2 (tableBase [36, 18, 27, 10, 44, 52, 53, 45, 9, 28, 17, 37]) (by decide)
-    [36, 18, 27, 10, 44, 52, 53, 45, 9, 28, 17, 37, 1, 35, 19, 26, 11, 43, 51, 54, 46, 8, 29, 16, 38, 2,
-      34, 20, 25, 12, 42, 50, 55, 47, 7, 30, 15, 39, 3, 33, 21, 24, 13, 41, 49, 56, 48, 6, 31, 14, 40,
-      5, 32, 23, 22, 4]
-    [(2, -12), (3, -1), (4, -1), (13, -1), (14, 1), (15, 23), (16, 1), (17, 3), (18, -1), (19, 1), (20,
-      -1), (21, -1), (22, 1), (23, 1), (24, -1), (25, 1), (26, 1), (27, -1), (28, -1), (29, 1), (30,
-      -1), (31, 1), (32, -1), (33, 1), (34, 1), (35, -1), (36, -1), (37, 1), (38, -1), (41, -22), (42,
-      -2), (43, -2), (54, 11), (55, 1), (56, 1)] (3)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite61 : smallWitness 61 := by
-  exact finite_border 13 4 (tableBase [38, 47, 56, 19, 10, 28, 29, 11, 18, 57, 48, 39]) (by decide)
-    [38, 47, 56, 19, 10, 28, 29, 11, 18, 57, 48, 39, 1, 37, 46, 55, 20, 9, 27, 30, 12, 17, 58, 49, 40,
-      2, 36, 45, 54, 21, 8, 26, 31, 13, 16, 59, 50, 41, 3, 35, 44, 53, 22, 7, 25, 32, 14, 15, 60, 51,
-      42, 5, 34, 43, 52, 24, 6, 23, 33, 4]
-    [(4, -13), (6, -1), (8, -1), (13, -1), (14, 1), (15, 1), (16, 1), (17, 25), (18, -1), (19, 1), (20,
-      -1), (21, 3), (22, -1), (23, -1), (24, 1), (25, 1), (26, 1), (27, -1), (28, -1), (29, -1), (30,
-      -1), (31, 1), (32, 1), (33, 1), (34, -1), (35, 1), (36, 1), (37, -1), (38, -1), (43, -24), (45,
-      -2), (47, -2), (56, 12), (58, 1), (60, 1)] (1)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-private theorem finite63 : smallWitness 63 :=
-  tile_witness 7 1 2 0 (by decide) (by decide) (by decide) (by decide)
-    false (by decide)
-
-private theorem finite65 : smallWitness 65 :=
-  tile_witness 7 2 2 0 (by decide) (by decide) (by decide) (by decide)
-    false (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite67 : smallWitness 67 := by
-  exact finite_border 15 3 (tableBase [44, 53, 9, 62, 19, 35, 27, 28, 36, 20, 63, 10, 54, 45]) (by decide)
-    [44, 53, 9, 62, 19, 35, 27, 28, 36, 20, 63, 10, 54, 45, 1, 43, 52, 8, 61, 18, 34, 26, 29, 37, 21,
-      64, 11, 55, 46, 2, 42, 51, 7, 60, 17, 33, 25, 30, 38, 22, 65, 12, 56, 47, 3, 41, 50, 6, 59, 16,
-      32, 24, 31, 39, 23, 66, 13, 57, 48, 5, 40, 49, 4, 58, 14, 15]
-    [(3, 17), (4, 1), (6, -1), (15, -1), (16, -1), (17, -1), (18, -33), (19, -1), (20, 1), (21, 3), (22,
-      1), (23, 1), (24, 1), (25, 1), (26, -1), (27, -1), (28, -1), (29, -1), (30, 1), (31, 1), (32, 1),
-      (33, 1), (34, -1), (35, -1), (36, -1), (37, -1), (38, -1), (39, -1), (40, -1), (41, 1), (42, 1),
-      (43, 1), (44, 1), (48, 32), (49, 2), (51, -2), (63, -16), (64, -1), (66, 1)] (-3)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite69 : smallWitness 69 := by
-  exact finite_border 15 4 (tableBase [46, 55, 64, 19, 28, 37, 10, 11, 38, 29, 18, 65, 56, 47]) (by decide)
-    [46, 55, 64, 19, 28, 37, 10, 11, 38, 29, 18, 65, 56, 47, 1, 45, 54, 63, 20, 27, 36, 9, 12, 39, 30,
-      17, 66, 57, 48, 2, 44, 53, 62, 21, 26, 35, 8, 13, 40, 31, 16, 67, 58, 49, 3, 43, 52, 61, 22, 25,
-      34, 7, 14, 41, 32, 15, 68, 59, 50, 5, 42, 51, 60, 24, 23, 33, 4, 6]
-    [(4, -15), (5, -3), (6, -1), (7, -1), (8, -1), (15, -1), (16, 1), (17, 1), (18, 1), (19, 29), (20,
-      5), (21, 1), (22, 1), (23, 3), (24, -1), (25, -1), (26, -1), (27, 1), (28, 1), (29, 1), (30, 1),
-      (31, -1), (32, -1), (33, -1), (34, -1), (35, 1), (36, 1), (37, 1), (38, -1), (39, 1), (40, 1),
-      (41, 1), (42, -1), (43, -1), (44, -1), (49, -28), (50, -6), (51, -2), (52, -2), (53, -2), (64,
-      14), (65, 3), (66, 1), (67, 1), (68, 1)] (1)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-private theorem finite71 : smallWitness 71 :=
-  tile_witness 8 1 1 0 (by decide) (by decide) (by decide) (by decide)
-    true (by decide)
-
-private theorem finite73 : smallWitness 73 :=
-  tile_witness 8 2 0 1 (by decide) (by decide) (by decide) (by decide)
-    true (by decide)
-
-private theorem finite75 : smallWitness 75 :=
-  tile_witness 8 3 0 1 (by decide) (by decide) (by decide) (by decide)
-    true (by decide)
-
-private theorem finite77 : smallWitness 77 :=
-  tile_witness 8 4 0 1 (by decide) (by decide) (by decide) (by decide)
-    true (by decide)
-
-private theorem finite79 : smallWitness 79 :=
-  tile_witness 9 1 1 0 (by decide) (by decide) (by decide) (by decide)
-    true (by decide)
-
-private theorem finite81 : smallWitness 81 :=
-  tile_witness 9 2 0 1 (by decide) (by decide) (by decide) (by decide)
-    true (by decide)
-
-private theorem finite85 : smallWitness 85 :=
-  tile_witness 9 4 0 1 (by decide) (by decide) (by decide) (by decide)
-    true (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite87 : smallWitness 87 := by
-  exact finite_border 19 5 (tableBase [19, 28, 46, 55, 9, 64, 73, 82, 37, 36, 83, 74, 65, 10, 56, 47, 29, 20]) (by decide)
-    [19, 28, 46, 55, 9, 64, 73, 82, 37, 36, 83, 74, 65, 10, 56, 47, 29, 20, 1, 18, 27, 45, 54, 8, 63,
-      72, 81, 38, 35, 84, 75, 66, 11, 57, 48, 30, 21, 2, 17, 26, 44, 53, 7, 62, 71, 80, 39, 34, 85, 76,
-      67, 12, 58, 49, 31, 22, 3, 16, 25, 43, 52, 6, 61, 70, 79, 40, 33, 86, 77, 68, 13, 59, 50, 32, 23,
-      5, 15, 24, 42, 51, 4, 60, 69, 78, 41, 14]
-    [(5, 19), (10, -1), (19, -1), (20, -1), (21, -1), (22, -1), (23, -1), (24, -37), (25, 1), (26, 1),
-      (27, 1), (28, 1), (29, 3), (30, 1), (31, 1), (32, 1), (33, -1), (34, 1), (35, -1), (36, -1), (37,
-      -1), (38, 1), (39, 1), (40, 1), (41, 1), (42, 1), (43, 1), (44, -1), (45, -1), (46, -1), (47, -1),
-      (48, -1), (49, -1), (50, -1), (51, -1), (52, 1), (53, -1), (54, 1), (55, 1), (56, 1), (62, 36),
-      (67, -2), (81, -18), (86, 1)] (1)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite89 : smallWitness 89 := by
-  exact finite_border 19 6 (tableBase [19, 28, 46, 55, 64, 9, 37, 73, 83, 84, 74, 36, 10, 65, 56, 47, 29, 20]) (by decide)
-    [19, 28, 46, 55, 64, 9, 37, 73, 83, 84, 74, 36, 10, 65, 56, 47, 29, 20, 1, 18, 27, 45, 54, 63, 8,
-      38, 72, 82, 85, 75, 35, 11, 66, 57, 48, 30, 21, 2, 17, 26, 44, 53, 62, 7, 39, 71, 81, 86, 76, 34,
-      12, 67, 58, 49, 31, 22, 3, 16, 25, 43, 52, 61, 6, 40, 70, 80, 87, 77, 33, 13, 68, 59, 50, 32, 23,
-      5, 15, 24, 42, 51, 60, 4, 41, 69, 79, 88, 78, 14]
-    [(6, 19), (12, -1), (19, -1), (20, -1), (21, -1), (22, -1), (23, -1), (24, -1), (25, -37), (26, 1),
-      (27, 1), (28, 1), (29, 1), (30, 1), (31, 3), (32, -1), (33, 1), (34, 1), (35, -1), (36, -1), (37,
-      1), (38, 1), (39, 1), (40, 1), (41, 1), (42, 1), (43, 1), (44, 1), (45, -1), (46, -1), (47, -1),
-      (48, -1), (49, -1), (50, -1), (51, 1), (52, -1), (53, -1), (54, 1), (55, 1), (56, -1), (63, 36),
-      (69, -2), (82, -18), (88, 1)] (1)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite91 : smallWitness 91 := by
-  exact finite_border 19 7 (tableBase [20, 29, 47, 56, 38, 65, 9, 75, 85, 86, 76, 10, 66, 37, 57, 48, 30, 21]) (by decide)
-    [20, 29, 47, 56, 38, 65, 9, 75, 85, 86, 76, 10, 66, 37, 57, 48, 30, 21, 1, 19, 28, 46, 55, 39, 64,
-      8, 74, 84, 87, 77, 11, 67, 36, 58, 49, 31, 22, 2, 18, 27, 45, 54, 40, 63, 7, 73, 83, 88, 78, 12,
-      68, 35, 59, 50, 32, 23, 3, 17, 26, 44, 53, 41, 62, 6, 72, 82, 89, 79, 13, 69, 34, 60, 51, 33, 24,
-      5, 16, 25, 43, 52, 42, 61, 4, 71, 81, 90, 80, 14, 70, 15]
-    [(7, 19), (14, -1), (19, -1), (20, -1), (21, 1), (22, -1), (23, -1), (24, -1), (25, -1), (26, -37),
-      (27, 1), (28, 1), (29, 1), (30, 1), (31, -1), (32, 1), (33, 3), (34, 1), (35, 1), (36, -1), (37,
-      -1), (38, 1), (39, 1), (40, -1), (41, 1), (42, 1), (43, 1), (44, 1), (45, 1), (46, -1), (47, -1),
-      (48, -1), (49, -1), (50, 1), (51, -1), (52, -1), (53, -1), (54, -1), (55, 1), (56, 1), (64, 36),
-      (71, -2), (83, -18), (90, 1)] (1)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-set_option maxRecDepth 4096 in
-private theorem finite93 : smallWitness 93 := by
-  exact finite_border 19 8 (tableBase [20, 29, 38, 47, 57, 67, 77, 9, 87, 88, 10, 78, 68, 58, 48, 37, 30, 21]) (by decide)
-    [20, 29, 38, 47, 57, 67, 77, 9, 87, 88, 10, 78, 68, 58, 48, 37, 30, 21, 1, 19, 28, 39, 46, 56, 66,
-      76, 8, 86, 89, 11, 79, 69, 59, 49, 36, 31, 22, 2, 18, 27, 40, 45, 55, 65, 75, 7, 85, 90, 12, 80,
-      70, 60, 50, 35, 32, 23, 3, 17, 26, 41, 44, 54, 64, 74, 6, 84, 91, 13, 81, 71, 61, 51, 34, 33, 24,
-      5, 16, 25, 42, 43, 53, 63, 73, 4, 83, 92, 14, 82, 72, 62, 52, 15]
-    [(8, 19), (16, -1), (19, -1), (20, -1), (21, -1), (22, -1), (23, -1), (24, 1), (25, -1), (26, -1),
-      (27, -37), (28, 1), (29, 1), (30, -1), (31, 1), (32, 1), (33, 1), (34, 1), (35, 3), (36, 1), (37,
-      -1), (38, 1), (39, 1), (40, 1), (41, 1), (42, 1), (43, -1), (44, 1), (45, 1), (46, 1), (47, -1),
-      (48, -1), (49, 1), (50, -1), (51, -1), (52, -1), (53, -1), (54, -1), (55, -1), (56, 1), (65, 36),
-      (73, -2), (84, -18), (92, 1)] (1)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by decide)
-
-private theorem finite95 : smallWitness 95 :=
-  tile_witness 11 1 3 0 (by decide) (by decide) (by decide) (by decide)
-    false (by decide)
-
-private theorem finite97 : smallWitness 97 :=
-  tile_witness 11 2 3 0 (by decide) (by decide) (by decide) (by decide)
-    false (by decide)
-
-private theorem finite99 : smallWitness 99 :=
-  tile_witness 11 3 3 0 (by decide) (by decide) (by decide) (by decide)
-    false (by decide)
-
-private theorem finite101 : smallWitness 101 :=
-  tile_witness 11 4 3 0 (by decide) (by decide) (by decide) (by decide)
-    false (by decide)
-
-private theorem finite103 : smallWitness 103 :=
-  tile_witness 12 1 2 0 (by decide) (by decide) (by decide) (by decide)
-    true (by decide)
-
-private theorem finite105 : smallWitness 105 :=
-  tile_witness 12 2 1 1 (by decide) (by decide) (by decide) (by decide)
-    true (by decide)
-
-private theorem finite109 : smallWitness 109 :=
-  tile_witness 12 4 1 1 (by decide) (by decide) (by decide) (by decide)
-    true (by decide)
-
-private theorem finite111 : smallWitness 111 :=
-  tile_witness 13 1 2 0 (by decide) (by decide) (by decide) (by decide)
-    true (by decide)
-
-private theorem finite113 : smallWitness 113 :=
-  tile_witness 13 2 0 2 (by decide) (by decide) (by decide) (by decide)
-    true (by decide)
-
-private theorem finite115 : smallWitness 115 :=
-  tile_witness 13 3 0 2 (by decide) (by decide) (by decide) (by decide)
-    true (by decide)
-
-private theorem finite117 : smallWitness 117 :=
-  tile_witness 13 4 0 2 (by decide) (by decide) (by decide) (by decide)
-    true (by decide)
-
-private theorem finite119 : smallWitness 119 :=
-  tile_witness 13 5 0 2 (by decide) (by decide) (by decide) (by decide)
-    true (by decide)
-
-
-private theorem finite_coverage (n : ℕ) (hn : 17 ≤ n) (hn' : n < 121)
-    (ho : Odd n) (h19 : n ≠ 19) (h24 : n % 24 ≠ 11) : smallWitness n := by
-  obtain ⟨m, hm⟩ := ho
-  have casesN : n = 17 ∨ n = 21 ∨ n = 23 ∨ n = 25 ∨ n = 27 ∨ n = 29 ∨ n = 31 ∨ n = 33 ∨ n = 37 ∨ n =
-    39 ∨ n = 41 ∨ n = 43 ∨ n = 45 ∨ n = 47 ∨ n = 49 ∨ n = 51 ∨ n = 53 ∨ n = 55 ∨ n = 57 ∨ n = 61 ∨ n
-    = 63 ∨ n = 65 ∨ n = 67 ∨ n = 69 ∨ n = 71 ∨ n = 73 ∨ n = 75 ∨ n = 77 ∨ n = 79 ∨ n = 81 ∨ n = 85 ∨
-    n = 87 ∨ n = 89 ∨ n = 91 ∨ n = 93 ∨ n = 95 ∨ n = 97 ∨ n = 99 ∨ n = 101 ∨ n = 103 ∨ n = 105 ∨ n =
-    109 ∨ n = 111 ∨ n = 113 ∨ n = 115 ∨ n = 117 ∨ n = 119 := by omega
-  rcases casesN with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  · exact finite17
-  · exact finite21
-  · exact finite23
-  · exact finite25
-  · exact finite27
-  · exact finite29
-  · exact finite31
-  · exact finite33
-  · exact finite37
-  · exact finite39
-  · exact finite41
-  · exact finite43
-  · exact finite45
-  · exact finite47
-  · exact finite49
-  · exact finite51
-  · exact finite53
-  · exact finite55
-  · exact finite57
-  · exact finite61
-  · exact finite63
-  · exact finite65
-  · exact finite67
-  · exact finite69
-  · exact finite71
-  · exact finite73
-  · exact finite75
-  · exact finite77
-  · exact finite79
-  · exact finite81
-  · exact finite85
-  · exact finite87
-  · exact finite89
-  · exact finite91
-  · exact finite93
-  · exact finite95
-  · exact finite97
-  · exact finite99
-  · exact finite101
-  · exact finite103
-  · exact finite105
-  · exact finite109
-  · exact finite111
-  · exact finite113
-  · exact finite115
-  · exact finite117
-  · exact finite119
-
 theorem witness (n : ℕ) (hn : 17 ≤ n) (ho : Odd n) (h₁ : n ≠ 19) (h₂ : n%24 ≠ 11) :
     smallWitness n := by
-  by_cases h : 121 ≤ n
+  rcases Nat.lt_or_ge n 121 with h | h
+  · obtain ⟨m, hm⟩ := ho
+    interval_cases n <;> try omega
+    exacts [finite_border 3 2 [12, 11, 1, 13, 10, 2, 14, 9, 3, 15, 8, 5, 16, 6, 4, 7]
+      [(2, 2), (3, 2), (5, -3), (6, -5), (7, 1), (8, 1), (11, 2), (12, 6), (13, -2), (14, -1), (15, -3), (16, 1)] (by decide +kernel),
+      finite_border 3 4 [14, 13, 1, 15, 12, 2, 16, 11, 3, 17, 10, 5, 18, 9, 7, 20, 8, 6, 4, 19]
+      [(0, 13), (1, 5), (2, 11), (3, -14), (4, -9), (5, -30), (6, -17), (7, 3), (8, 28), (9, 22), (10, 4), (11, 12), (13, -8), (14, -40), (15, -8), (16, 4), (17, 18), (18, 4), (20, 1)] (by decide +kernel),
+      finite_border 5 1 [15, 14, 12, 13, 1, 17, 16, 10, 11, 2, 19, 18, 8, 9, 3, 21, 20, 6, 7, 5, 22, 4]
+      [(1, 19), (2, -1), (5, 2), (6, -37), (8, -2), (9, 2), (10, -2), (11, 1), (12, 2), (13, 2), (14, -2), (16, 36), (17, -2), (21, -18), (22, 1)] (by decide +kernel),
+      finite_border 3 6 [16, 15, 1, 17, 14, 2, 18, 13, 3, 19, 12, 5, 20, 11, 7, 21, 10, 9, 22, 6, 8, 23, 4, 24]
+      [(0, -4), (1, -12), (2, -15), (3, 3), (4, 11), (5, 16), (6, 8), (7, -2), (8, 6), (9, -8), (10, 20), (11, 2), (12, -3), (13, -6), (15, 8), (16, -28), (17, -18), (18, -1), (19, 20), (20, 9), (21, -3), (22, -3), (24, 1)] (by decide +kernel),
+      finite_border 5 3 [11, 20, 21, 10, 1, 12, 19, 22, 9, 2, 13, 18, 23, 8, 3, 14, 17, 24, 7, 5, 15, 16, 26, 4, 6, 25]
+      [(3, -4), (4, -5), (5, -3), (7, -1), (8, 7), (9, 11), (10, 5), (11, 1), (12, 1), (13, -1), (14, -1), (18, -6), (19, -10), (20, -4), (21, -2), (23, 3), (24, 5), (25, 2), (26, 1)] (by decide +kernel),
+      finite_border 5 4 [22, 11, 10, 23, 1, 21, 12, 9, 24, 2, 20, 13, 8, 25, 3, 19, 14, 7, 26, 5, 18, 15, 6, 28, 4, 17, 27, 16]
+      [(4, -5), (5, -17), (6, -8), (7, -4), (9, 9), (10, 33), (11, 17), (12, 7), (13, 1), (14, -1), (19, -8), (20, -32), (21, -18), (22, -6), (23, -2), (24, 4), (25, 16), (26, 9), (27, 3), (28, 1)] (by decide +kernel),
+      tile_witness 3 1 1 0 false (by decide),
+      finite_border 7 2 [28, 9, 19, 20, 10, 29, 1, 27, 8, 18, 21, 11, 30, 2, 26, 7, 17, 22, 12, 31, 3, 25, 6, 16, 23, 13, 32, 5, 24, 4, 14, 15]
+      [(2, 9), (3, 1), (4, -1), (7, -1), (8, -1), (9, -17), (10, -1), (11, 3), (12, 1), (13, -1), (14, 1), (15, 1), (16, 1), (17, -1), (18, -1), (19, -1), (20, 1), (23, 16), (24, 2), (25, -2), (30, -8), (31, -1), (32, 1)] (by decide +kernel),
+      finite_border 7 4 [21, 32, 12, 11, 31, 22, 1, 20, 33, 13, 10, 30, 23, 2, 19, 34, 14, 9, 29, 24, 3, 18, 35, 15, 8, 28, 25, 5, 17, 36, 16, 6, 26, 27, 7, 4]
+      [(4, 8), (5, 3), (6, -2), (9, 1), (10, -1), (11, -15), (12, -5), (13, 3), (14, -1), (15, 1), (16, -1), (17, 1), (18, 1), (19, -1), (20, 1), (25, 14), (26, 6), (27, -4), (28, 2), (29, -2), (32, -7), (33, -3), (34, 2), (35, -1), (36, 1)] (by decide +kernel),
+      tile_witness 4 1 0 0 true (by decide),
+      tile_witness 4 2 0 0 true (by decide),
+      finite_border 9 3 [10, 38, 19, 29, 28, 18, 39, 11, 1, 9, 37, 20, 30, 27, 17, 40, 12, 2, 8, 36, 21, 31, 26, 16, 41, 13, 3, 7, 35, 22, 32, 25, 15, 42, 14, 5, 6, 34, 24, 33, 23, 4]
+      [(3, -11), (4, -1), (6, -1), (9, -1), (10, 1), (11, 1), (12, 21), (13, 1), (14, -1), (15, 3), (16, 1), (17, -1), (18, 1), (19, -1), (20, -1), (21, -1), (22, 1), (23, 1), (24, -1), (25, -1), (26, 1), (30, -20), (31, -2), (33, -2), (39, 10), (40, 1), (42, 1)] (by decide +kernel),
+      finite_border 9 4 [20, 29, 39, 9, 10, 40, 30, 21, 1, 19, 28, 38, 8, 11, 41, 31, 22, 2, 18, 27, 37, 7, 12, 42, 32, 23, 3, 17, 26, 36, 6, 13, 43, 33, 24, 5, 16, 25, 35, 4, 14, 44, 34, 15]
+      [(4, 11), (8, -1), (9, -1), (10, -1), (11, -1), (12, -1), (13, -21), (14, 1), (15, 1), (16, 1), (17, 3), (18, 1), (19, 1), (20, 1), (21, 1), (22, 1), (23, -1), (24, -1), (25, -1), (26, -1), (31, 20), (35, -2), (40, -10), (44, 1)] (by decide +kernel),
+      tile_witness 5 1 0 0 true (by decide),
+      tile_witness 5 2 0 0 true (by decide),
+      finite_border 11 3 [28, 37, 9, 46, 19, 20, 47, 10, 38, 29, 1, 27, 36, 8, 45, 18, 21, 48, 11, 39, 30, 2, 26, 35, 7, 44, 17, 22, 49, 12, 40, 31, 3, 25, 34, 6, 43, 16, 23, 50, 13, 41, 32, 5, 24, 33, 4, 42, 15, 14]
+      [(3, 11), (6, -1), (11, -1), (12, -1), (13, -1), (14, -21), (15, 1), (16, 1), (17, 3), (18, 1), (19, 1), (20, -1), (21, -1), (22, 1), (23, 1), (24, 1), (25, 1), (26, -1), (27, -1), (28, -1), (29, -1), (30, -1), (31, 1), (32, 1), (36, 20), (39, -2), (47, -10), (50, 1)] (by decide +kernel),
+      finite_border 11 4 [29, 38, 20, 9, 47, 48, 10, 21, 39, 30, 1, 28, 37, 19, 8, 46, 49, 11, 22, 40, 31, 2, 27, 36, 18, 7, 45, 50, 12, 23, 41, 32, 3, 26, 35, 17, 6, 44, 51, 13, 24, 42, 33, 5, 25, 34, 16, 4, 43, 52, 14, 15]
+      [(4, 11), (8, -1), (11, -1), (12, -1), (13, -1), (14, -1), (15, -21), (16, 1), (17, 1), (18, 1), (19, 3), (20, 1), (21, -1), (22, 1), (23, 1), (24, 1), (25, 1), (26, 1), (27, -1), (28, -1), (29, -1), (30, -1), (31, -1), (32, 1), (37, 20), (41, -2), (48, -10), (52, 1)] (by decide +kernel),
+      finite_border 11 5 [20, 29, 39, 49, 9, 10, 50, 40, 30, 21, 1, 19, 28, 38, 48, 8, 11, 51, 41, 31, 22, 2, 18, 27, 37, 47, 7, 12, 52, 42, 32, 23, 3, 17, 26, 36, 46, 6, 13, 53, 43, 33, 24, 5, 16, 25, 35, 45, 4, 14, 54, 44, 34, 15]
+      [(5, 11), (10, -1), (11, -1), (12, -1), (13, -1), (14, -1), (15, -1), (16, -21), (17, 1), (18, 1), (19, 1), (20, 1), (21, 3), (22, 1), (23, 1), (24, 1), (25, 1), (26, 1), (27, 1), (28, -1), (29, -1), (30, -1), (31, -1), (32, -1), (38, 20), (43, -2), (49, -10), (54, 1)] (by decide +kernel),
+      finite_border 13 2 [36, 18, 27, 10, 44, 52, 53, 45, 9, 28, 17, 37, 1, 35, 19, 26, 11, 43, 51, 54, 46, 8, 29, 16, 38, 2, 34, 20, 25, 12, 42, 50, 55, 47, 7, 30, 15, 39, 3, 33, 21, 24, 13, 41, 49, 56, 48, 6, 31, 14, 40, 5, 32, 23, 22, 4]
+      [(2, -12), (3, -1), (4, -1), (13, -1), (14, 1), (15, 23), (16, 1), (17, 3), (18, -1), (19, 1), (20, -1), (21, -1), (22, 1), (23, 1), (24, -1), (25, 1), (26, 1), (27, -1), (28, -1), (29, 1), (30, -1), (31, 1), (32, -1), (33, 1), (34, 1), (35, -1), (36, -1), (37, 1), (38, -1), (41, -22), (42, -2), (43, -2), (54, 11), (55, 1), (56, 1)] (by decide +kernel),
+      finite_border 13 4 [38, 47, 56, 19, 10, 28, 29, 11, 18, 57, 48, 39, 1, 37, 46, 55, 20, 9, 27, 30, 12, 17, 58, 49, 40, 2, 36, 45, 54, 21, 8, 26, 31, 13, 16, 59, 50, 41, 3, 35, 44, 53, 22, 7, 25, 32, 14, 15, 60, 51, 42, 5, 34, 43, 52, 24, 6, 23, 33, 4]
+      [(4, -13), (6, -1), (8, -1), (13, -1), (14, 1), (15, 1), (16, 1), (17, 25), (18, -1), (19, 1), (20, -1), (21, 3), (22, -1), (23, -1), (24, 1), (25, 1), (26, 1), (27, -1), (28, -1), (29, -1), (30, -1), (31, 1), (32, 1), (33, 1), (34, -1), (35, 1), (36, 1), (37, -1), (38, -1), (43, -24), (45, -2), (47, -2), (56, 12), (58, 1), (60, 1)] (by decide +kernel),
+      tile_witness 7 1 2 0 false (by decide),
+      tile_witness 7 2 2 0 false (by decide),
+      finite_border 15 3 [44, 53, 9, 62, 19, 35, 27, 28, 36, 20, 63, 10, 54, 45, 1, 43, 52, 8, 61, 18, 34, 26, 29, 37, 21, 64, 11, 55, 46, 2, 42, 51, 7, 60, 17, 33, 25, 30, 38, 22, 65, 12, 56, 47, 3, 41, 50, 6, 59, 16, 32, 24, 31, 39, 23, 66, 13, 57, 48, 5, 40, 49, 4, 58, 14, 15]
+      [(3, 17), (4, 1), (6, -1), (15, -1), (16, -1), (17, -1), (18, -33), (19, -1), (20, 1), (21, 3), (22, 1), (23, 1), (24, 1), (25, 1), (26, -1), (27, -1), (28, -1), (29, -1), (30, 1), (31, 1), (32, 1), (33, 1), (34, -1), (35, -1), (36, -1), (37, -1), (38, -1), (39, -1), (40, -1), (41, 1), (42, 1), (43, 1), (44, 1), (48, 32), (49, 2), (51, -2), (63, -16), (64, -1), (66, 1)] (by decide +kernel),
+      finite_border 15 4 [46, 55, 64, 19, 28, 37, 10, 11, 38, 29, 18, 65, 56, 47, 1, 45, 54, 63, 20, 27, 36, 9, 12, 39, 30, 17, 66, 57, 48, 2, 44, 53, 62, 21, 26, 35, 8, 13, 40, 31, 16, 67, 58, 49, 3, 43, 52, 61, 22, 25, 34, 7, 14, 41, 32, 15, 68, 59, 50, 5, 42, 51, 60, 24, 23, 33, 4, 6]
+      [(4, -15), (5, -3), (6, -1), (7, -1), (8, -1), (15, -1), (16, 1), (17, 1), (18, 1), (19, 29), (20, 5), (21, 1), (22, 1), (23, 3), (24, -1), (25, -1), (26, -1), (27, 1), (28, 1), (29, 1), (30, 1), (31, -1), (32, -1), (33, -1), (34, -1), (35, 1), (36, 1), (37, 1), (38, -1), (39, 1), (40, 1), (41, 1), (42, -1), (43, -1), (44, -1), (49, -28), (50, -6), (51, -2), (52, -2), (53, -2), (64, 14), (65, 3), (66, 1), (67, 1), (68, 1)] (by decide +kernel),
+      tile_witness 8 1 1 0 true (by decide),
+      tile_witness 8 2 0 1 true (by decide),
+      tile_witness 8 3 0 1 true (by decide),
+      tile_witness 8 4 0 1 true (by decide),
+      tile_witness 9 1 1 0 true (by decide),
+      tile_witness 9 2 0 1 true (by decide),
+      tile_witness 9 4 0 1 true (by decide),
+      finite_border 19 5 [19, 28, 46, 55, 9, 64, 73, 82, 37, 36, 83, 74, 65, 10, 56, 47, 29, 20, 1, 18, 27, 45, 54, 8, 63, 72, 81, 38, 35, 84, 75, 66, 11, 57, 48, 30, 21, 2, 17, 26, 44, 53, 7, 62, 71, 80, 39, 34, 85, 76, 67, 12, 58, 49, 31, 22, 3, 16, 25, 43, 52, 6, 61, 70, 79, 40, 33, 86, 77, 68, 13, 59, 50, 32, 23, 5, 15, 24, 42, 51, 4, 60, 69, 78, 41, 14]
+      [(5, 19), (10, -1), (19, -1), (20, -1), (21, -1), (22, -1), (23, -1), (24, -37), (25, 1), (26, 1), (27, 1), (28, 1), (29, 3), (30, 1), (31, 1), (32, 1), (33, -1), (34, 1), (35, -1), (36, -1), (37, -1), (38, 1), (39, 1), (40, 1), (41, 1), (42, 1), (43, 1), (44, -1), (45, -1), (46, -1), (47, -1), (48, -1), (49, -1), (50, -1), (51, -1), (52, 1), (53, -1), (54, 1), (55, 1), (56, 1), (62, 36), (67, -2), (81, -18), (86, 1)] (by decide +kernel),
+      finite_border 19 6 [19, 28, 46, 55, 64, 9, 37, 73, 83, 84, 74, 36, 10, 65, 56, 47, 29, 20, 1, 18, 27, 45, 54, 63, 8, 38, 72, 82, 85, 75, 35, 11, 66, 57, 48, 30, 21, 2, 17, 26, 44, 53, 62, 7, 39, 71, 81, 86, 76, 34, 12, 67, 58, 49, 31, 22, 3, 16, 25, 43, 52, 61, 6, 40, 70, 80, 87, 77, 33, 13, 68, 59, 50, 32, 23, 5, 15, 24, 42, 51, 60, 4, 41, 69, 79, 88, 78, 14]
+      [(6, 19), (12, -1), (19, -1), (20, -1), (21, -1), (22, -1), (23, -1), (24, -1), (25, -37), (26, 1), (27, 1), (28, 1), (29, 1), (30, 1), (31, 3), (32, -1), (33, 1), (34, 1), (35, -1), (36, -1), (37, 1), (38, 1), (39, 1), (40, 1), (41, 1), (42, 1), (43, 1), (44, 1), (45, -1), (46, -1), (47, -1), (48, -1), (49, -1), (50, -1), (51, 1), (52, -1), (53, -1), (54, 1), (55, 1), (56, -1), (63, 36), (69, -2), (82, -18), (88, 1)] (by decide +kernel),
+      finite_border 19 7 [20, 29, 47, 56, 38, 65, 9, 75, 85, 86, 76, 10, 66, 37, 57, 48, 30, 21, 1, 19, 28, 46, 55, 39, 64, 8, 74, 84, 87, 77, 11, 67, 36, 58, 49, 31, 22, 2, 18, 27, 45, 54, 40, 63, 7, 73, 83, 88, 78, 12, 68, 35, 59, 50, 32, 23, 3, 17, 26, 44, 53, 41, 62, 6, 72, 82, 89, 79, 13, 69, 34, 60, 51, 33, 24, 5, 16, 25, 43, 52, 42, 61, 4, 71, 81, 90, 80, 14, 70, 15]
+      [(7, 19), (14, -1), (19, -1), (20, -1), (21, 1), (22, -1), (23, -1), (24, -1), (25, -1), (26, -37), (27, 1), (28, 1), (29, 1), (30, 1), (31, -1), (32, 1), (33, 3), (34, 1), (35, 1), (36, -1), (37, -1), (38, 1), (39, 1), (40, -1), (41, 1), (42, 1), (43, 1), (44, 1), (45, 1), (46, -1), (47, -1), (48, -1), (49, -1), (50, 1), (51, -1), (52, -1), (53, -1), (54, -1), (55, 1), (56, 1), (64, 36), (71, -2), (83, -18), (90, 1)] (by decide +kernel),
+      finite_border 19 8 [20, 29, 38, 47, 57, 67, 77, 9, 87, 88, 10, 78, 68, 58, 48, 37, 30, 21, 1, 19, 28, 39, 46, 56, 66, 76, 8, 86, 89, 11, 79, 69, 59, 49, 36, 31, 22, 2, 18, 27, 40, 45, 55, 65, 75, 7, 85, 90, 12, 80, 70, 60, 50, 35, 32, 23, 3, 17, 26, 41, 44, 54, 64, 74, 6, 84, 91, 13, 81, 71, 61, 51, 34, 33, 24, 5, 16, 25, 42, 43, 53, 63, 73, 4, 83, 92, 14, 82, 72, 62, 52, 15]
+      [(8, 19), (16, -1), (19, -1), (20, -1), (21, -1), (22, -1), (23, -1), (24, 1), (25, -1), (26, -1), (27, -37), (28, 1), (29, 1), (30, -1), (31, 1), (32, 1), (33, 1), (34, 1), (35, 3), (36, 1), (37, -1), (38, 1), (39, 1), (40, 1), (41, 1), (42, 1), (43, -1), (44, 1), (45, 1), (46, 1), (47, -1), (48, -1), (49, 1), (50, -1), (51, -1), (52, -1), (53, -1), (54, -1), (55, -1), (56, 1), (65, 36), (73, -2), (84, -18), (92, 1)] (by decide +kernel),
+      tile_witness 11 1 3 0 false (by decide),
+      tile_witness 11 2 3 0 false (by decide),
+      tile_witness 11 3 3 0 false (by decide),
+      tile_witness 11 4 3 0 false (by decide),
+      tile_witness 12 1 2 0 true (by decide),
+      tile_witness 12 2 1 1 true (by decide),
+      tile_witness 12 4 1 1 true (by decide),
+      tile_witness 13 1 2 0 true (by decide),
+      tile_witness 13 2 0 2 true (by decide),
+      tile_witness 13 3 0 2 true (by decide),
+      tile_witness 13 4 0 2 true (by decide),
+      tile_witness 13 5 0 2 true (by decide)]
   · exact infinite_coverage n h ho
-  · exact finite_coverage n hn (by omega) ho h₁ h₂
 
 end A374242H1
 

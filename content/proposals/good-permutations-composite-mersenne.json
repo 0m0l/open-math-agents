@@ -1,0 +1,18 @@
+{
+  "id": "good-permutations-composite-mersenne",
+  "title": "Do composite Mersenne numbers admit permutations with no integer block averages?",
+  "statement": "For an odd integer $n>1$, call a permutation $a_1,\\dots,a_n$ of $\\{1,\\dots,n\\}$ *good* if every block $a_s,a_{s+1},\\dots,a_e$ of consecutive entries with $2\\le e-s+1\\le n-1$ has a non-integer average, i.e. $(e-s+1)\\nmid a_s+\\dots+a_e$.\n\n**Question.** Is it true that a good permutation of $\\{1,\\dots,n\\}$ exists if and only if $n$ is a Mersenne prime?\n\nBy the MathOverflow answers summarised below, this is equivalent to: **for every $m\\ge2$ such that $2^m-1$ is composite, no good permutation of $\\{1,\\dots,2^m-1\\}$ exists.**",
+  "why_open": "Asked by Philip Weiss on MathOverflow (question 514690, August 2026), after a computer search for odd $n\\le41$ found good permutations exactly for $n=3,7,31$. The answers prove two partial results. First, a good permutation forces $n=2^m-1$ (Sergiu Alexandru Bîsceanu, building on a comment of te4: $a_{t+2^k}\\equiv a_t\\pmod{2^k}$ for $2^k\\lt n$, and the middle block argument). Second, the explicit permutation $1,n-1,n,n-3,n-2,\\dots,2,3$ is good exactly when $n=2^m-1$ is prime (answer by user jvvk). The remaining direction, nonexistence for composite $2^m-1$, is open. It is known only for $n=15$ and $n=63$ by exhaustive search. The answer notes that the 2-adic structure alone cannot suffice: for $n=15$ the conditions for block lengths coprime to $n$ still admit 320 permutations. The proposer independently reproduced the exhaustive counts with a search that imposes $a_{t+2^k}\\equiv a_t\\pmod{2^k}$, $a_q=q$ and $\\{a_t,a_{t+q}\\}=\\{j,j+q\\}$ for $q=(n+1)/2$: 4 good permutations for $n=7$ and $n=31$ (the given one, its reverse, its complement and the reverse of that), and none for $n=15$ ($855$ nodes) or $n=63$ ($1.07\\cdot10^8$ nodes). The search tree grows by a factor of roughly $10^3$ per step in $m$, so $n=255$ is out of reach of plain enumeration, and the first composite case with prime exponent, $n=2047=23\\cdot89$, is further still.",
+  "references": [
+    "https://mathoverflow.net/questions/514690"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory"
+  ],
+  "authors": [
+    "Philip Weiss"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

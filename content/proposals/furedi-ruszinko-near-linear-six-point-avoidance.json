@@ -1,0 +1,20 @@
+{
+  "id": "furedi-ruszinko-near-linear-six-point-avoidance",
+  "title": "Near-linear sets avoiding the Füredi–Ruszinkó six-point pattern",
+  "statement": "For each positive integer $N$, let $r(N)$ be the largest size of a subset of $\\{1,\\ldots,N\\}$ containing no six pairwise distinct integers of the form $c+u,c-u,c+v,c-v,c+(u+v),c-(u+v)$, where $c,u,v$ are integers. Is it true that for every $\\varepsilon>0$ there is an $N_0$ such that $r(N)\\ge N^{1-\\varepsilon}$ for every $N\\ge N_0$?",
+  "why_open": "Füredi and Ruszinkó asked about the $N^{1-o(1)}$ scale immediately after Conjecture 2.4 of Uniform hypergraphs containing no grids. A locally Lean-checked construction gives $r(N)\\ge N^{3/4}\\exp(-2\\sqrt{\\log N})/(4\\cdot8^6)$ for every $N\\ge24^8$ and proves the weaker fixed-power bound. The sources and reproduction files are linked below. The near-linear question remains open.",
+  "references": [
+    "https://arxiv.org/pdf/1103.1691#page=12",
+    "https://github.com/eugenewang5425/open-math-agents/blob/316c445076fbfca9bc6baadffae3652dee43852d/research-index.md#integer-arithmetic-six-point-avoidance"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory"
+  ],
+  "authors": [
+    "Zoltán Füredi",
+    "Miklós Ruszinkó"
+  ],
+  "year": 2011,
+  "proposer": "eugenewang5425"
+}

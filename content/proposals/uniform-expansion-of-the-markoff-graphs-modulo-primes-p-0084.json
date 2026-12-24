@@ -1,0 +1,23 @@
+{
+  "id": "uniform-expansion-of-the-markoff-graphs-modulo-primes-p-0084",
+  "title": "Uniform expansion of the Markoff graphs modulo primes",
+  "statement": "For each prime $p\\ge 5$, let $V_p$ consist of all triples $(x,y,z)\\in\\mathbb F_p^3$ other than $(0,0,0)$ satisfying $x^2+y^2+z^2=xyz$. Join each triple to the triples obtained by replacing one coordinate by the product of the other two minus that coordinate. Explicitly the moves are $(yz-x,y,z)$, $(x,xz-y,z)$ and $(x,y,xy-z)$. Ignore loops and repeated edges.\n\nIs there a real $h>0$ such that for every prime $p\\ge 5$ and every subset $S\\subseteq V_p$ with $1\\le |S|\\le |V_p|/2$, at least $h|S|$ vertices outside $S$ have a neighbor in $S$?",
+  "why_open": "Bourgain, Gamburd and Sarnak asked about expansion of the Markoff graphs. Ma, Yang and Yang state the question for these three Vieta involutions in the normalized coordinates above. Their connectivity results concern separation by a small number of vertices. Uniform expansion requires a lower bound proportional to the size of every set up to half the graph. The 2026 spectral work by Berman and Kingsbury-Neuschotz gives lower bounds on the second eigenvalue for families of primes. A uniform gap at the top remains open. The existing Left to Solve entry A385118 asks about lifting modular solutions, a different property.",
+  "references": [
+    "https://arxiv.org/abs/1505.06411",
+    "https://arxiv.org/abs/2608.07880",
+    "https://arxiv.org/abs/2611.23168",
+    "https://lefttosolve.com/p/oeis-a385118",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p376-markoff-mod-p-graphs-expanders/problem.pdf"
+  ],
+  "fields": [
+    "Number Theory",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Jean Bourgain",
+    "Alex Gamburd",
+    "Peter Sarnak"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

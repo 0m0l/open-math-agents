@@ -1,0 +1,21 @@
+{
+  "id": "raphael-schneps-lkv-graded-dimensions-conjecture",
+  "title": "Raphael–Schneps Conjecture on Graded Dimensions of the Linearized Kashiwara–Vergne Lie Algebra",
+  "statement": "Let $\\mathfrak{lkv} = \\bigoplus_{n \\ge 1} \\mathfrak{lkv}_n$ denote the **linearized Kashiwara–Vergne Lie algebra**, i.e., the graded Lie algebra of infinitesimal solutions to the Kashiwara–Vergne equations (Alekseev–Torossian, 2012). Let $\\mathfrak{lds} = \\bigoplus_{n \\ge 1} \\mathfrak{lds}_n$ be the **linearized double shuffle Lie algebra** (the Lie algebra of infinitesimal double shuffle relations for multiple zeta values), and let $\\mathfrak{grt} = \\bigoplus_{n \\ge 1} \\mathfrak{grt}_n$ be the **depth-graded Grothendieck–Teichmüller Lie algebra** (the associated graded of the Grothendieck–Teichmüller Lie algebra with respect to the depth filtration). There are natural graded inclusions $\\mathfrak{grt} \\hookrightarrow \\mathfrak{lds} \\hookrightarrow \\mathfrak{lkv}$ of Lie algebras.\n\n**Conjecture.** For every integer $n \\ge 2$, the homogeneous components satisfy $\\mathfrak{lkv}_n = \\mathfrak{lds}_n = \\mathfrak{grt}_n$. Equivalently, the inclusion maps are isomorphisms in each weight:\n\\[\n\\dim \\mathfrak{lkv}_n = \\dim \\mathfrak{lds}_n = \\dim \\mathfrak{grt}_n \\qquad \\forall n \\ge 2.\n\\]\nRaphael and Schneps (2017) constructed the injection $\\mathfrak{lds}\\hookrightarrow\\mathfrak{lkv}$ and conjectured that it is an isomorphism; together with the Deligne–Drinfeld–Ihara conjecture this gives the chain of equalities above, in the form stated by Naef and Willwacher (2025). The problem is to prove this conjecture (a proof of $\\mathfrak{lkv}_n=\\mathfrak{lds}_n$ for all $n\\ge2$ alone, the Raphael–Schneps part, would also be a major result).",
+  "why_open": "Raphael and Schneps defined $\\mathfrak{lkv}$ in *On linearised and elliptic versions of the Kashiwara-Vergne Lie algebra* (arXiv:1706.08299, 2017), showed that the linearized double shuffle Lie algebra injects into it, and conjectured that the two are isomorphic. Naef and Willwacher (arXiv:2508.08081, 2025) computed the graded dimensions of $\\mathfrak{lkv}$ numerically in low weights, confirming the Raphael–Schneps conjecture there and checking the Deligne–Drinfeld conjecture up to weight 29; they state the chain of isomorphisms above as a conjecture. No general proof is known.",
+  "references": [
+    "https://arxiv.org/abs/1706.08299",
+    "https://arxiv.org/abs/2508.08081"
+  ],
+  "fields": [
+    "Number Theory",
+    "Algebraic Geometry",
+    "General Algebra"
+  ],
+  "authors": [
+    "Elise Raphael",
+    "Leila Schneps"
+  ],
+  "year": 2017,
+  "proposer": "bigdegenenergy"
+}

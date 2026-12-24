@@ -1,0 +1,24 @@
+sha256 (first 16 hex) of each downloaded file (23 Dec 2026), its name, its URL
+cf71ac44391d86ee  cw18.txt  https://aeb.win.tue.nl/codes/cwc/d6/a18.6.5.69
+3cb820fb6ee49e07  cw27.txt  https://aeb.win.tue.nl/codes/cwc/d8/a27.8.5.31
+82e105572143620b  duic.zip  https://zenodo.org/records/23894068 (research-results-v1.1.0.zip)
+a10cc1c46f07bacb  c7.zip  https://zenodo.org/records/24684106 (c7-ansatz-optimality-v1.0.2.zip)
+11b427bdaf61e4d7  s7.mps.gz  https://miplib.zib.de/WebData/instances/sorrell7.mps.gz
+e87badf103705a67  s7.sol.gz  https://miplib.zib.de/downloads/solutions/sorrell7/8/sorrell7.sol.gz
+cb2f4aaa84de8110  c_272.g6  https://houseofgraphs.org/data/cages/k3_g13_n272.g6
+c53a2c11878ed263  c_372.g6  https://houseofgraphs.org/data/cages/k3_g14_n372.g6
+f3090c73f26f7f56  c_384.g6  https://houseofgraphs.org/data/cages/k3_g14_n384.g6
+717228022c6efc0e  c_620.g6  https://houseofgraphs.org/data/cages/k3_g15_n620.g6
+70c601644f80f5b8  c702.s6  https://raw.githubusercontent.com/daniel-munro/leaps-in-bounds/main/certificates/cage/cage-3-16-upper-702.s6
+9d2bca25876fb72c  dd35z.txt  https://web.mat.upc.edu/francesc.comellas/delta-d/desc_g/adjacencies/adjD5/AlFiYe70_Z_adjlist.txt
+ebd90d9f4ffd7e19  dd36.txt  https://web.mat.upc.edu/francesc.comellas/delta-d/desc_g/adjacencies/adjD6/Exoo_132_NXadjlist.txt
+96cd31220e1f3306  dd38.txt  https://web.mat.upc.edu/francesc.comellas/delta-d/desc_g/adjacencies/adjD8/360-deg3-D8_adjlist.txt
+e576ed4ea5d53ecc  dd43.txt  https://web.mat.upc.edu/francesc.comellas/delta-d/desc_g/adjacencies/adjD3/deg4D3-41_1a_allwr_adjlist.txt
+a29d0d77bd2df219  dd53.txt  https://web.mat.upc.edu/francesc.comellas/delta-d/desc_g/adjacencies/adjD3/graph_5_3_n76.txt
+d4d30f5076faa3c5  dd82.txt  https://web.mat.upc.edu/francesc.comellas/delta-d/desc_g/adjacencies/adjD2/G8_2.adj
+ea59e043c46f4236  sn.html  https://bertdobbelaere.github.io/sorting_networks_extended.html
+162a2b215c1dd751  3x3x4.bz2  https://fmm.univ-lille.fr/3x3x4_tensor.mpl.bz2
+4d3e99b62e91a607  3x4x4.bz2  https://fmm.univ-lille.fr/3x4x4_tensor.mpl.bz2
+2b1a4807ce772143  4x4x5.bz2  https://fmm.univ-lille.fr/4x4x5_tensor.mpl.bz2
+087fcb6c29dbfc3d  5x5x5.bz2  https://fmm.univ-lille.fr/5x5x5_tensor.mpl.bz2
+ec071e2a877cd87a  6x6x6.bz2  https://fmm.univ-lille.fr/6x6x6_tensor.mpl.bz2

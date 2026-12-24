@@ -1,0 +1,19 @@
+{
+  "id": "longest-strictly-decreasing-walk-planar-points",
+  "title": "Can strictly decreasing walks on n points in the plane have almost all n(n-1)/2 possible steps?",
+  "statement": "For a finite set $S$ of $n\\ge 3$ distinct points in the Euclidean plane, a *strictly decreasing walk* is a sequence $p_0,p_1,\\dots,p_k$ of points of $S$ with $p_{i-1}\\ne p_i$ for every $i$ and\n$$|p_0p_1|>|p_1p_2|>\\dots>|p_{k-1}p_k|.$$\nPoints may be revisited. Its length is $k$. Let $L(n)$ be the maximum length of a strictly decreasing walk, over all $n$-point sets $S\\subset\\mathbb R^2$.\n\nThe step lengths are distinct, so a decreasing walk never repeats a pair of points and is a trail in the complete graph $K_n$. Hence $L(n)\\le T(n)$, where $T(n)=\\binom n2$ for odd $n$ and $T(n)=\\binom n2-\\frac n2+1$ for even $n$ is the maximum length of a trail in $K_n$.\n\n**Question.** Is $\\displaystyle\\lim_{n\\to\\infty}\\frac{L(n)}{\\binom n2}=1$?",
+  "why_open": "The walk problem was asked on Mathematics Stack Exchange (question 3514621, January 2020); the asker gave a $3n/2$ construction and conjectured $L(n)\\le 2n$, and the only answer improves the construction to $2n-3$. Exact computations with explicit rational point sets (re-verified in exact arithmetic) refute the $2n$ conjecture and give $L(n)=T(n)$ for $n=3,\\dots,8$ and $n=10$, while the best walks found for $n=9,11$ have lengths $34$ and $49$ against $T(n)=36,55$; the question above extrapolates from these small cases. In dimension $n-1$ the analogue is trivial (perturb a regular simplex), so $L(n)=T(n)$ there. No literature on the Euclidean version is known; for abstract edge orderings of $K_n$ the longest monotone trail problem is classical (Graham and Kleitman 1973), but there the adversary chooses the ordering.",
+  "references": [
+    "https://math.stackexchange.com/questions/3514621",
+    "https://doi.org/10.1007/BF02018659"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Geometry"
+  ],
+  "authors": [
+    "Mathematics Stack Exchange user (question 3514621)"
+  ],
+  "year": 2020,
+  "proposer": "jswiergo"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "positive-density-mean-free-powers",
+  "title": "Positive-density sets of powers avoiding nontrivial arithmetic means",
+  "statement": "Is it true that for every integer $k\\ge 3$ there exists a real constant $\\delta_k>0$ such that, for arbitrarily large positive integers $n$, there is a set $A\\subseteq\\{1^k,2^k,\\ldots,n^k\\}$ with $|A|\\ge\\delta_k n$ and the following property? For all $x_1,\\ldots,x_k,y\\in A$, with repetitions allowed, the equation $x_1+\\cdots+x_k=ky$ implies $x_1=\\cdots=x_k=y$.",
+  "why_open": "Hisatsuga, Miyazaki, Pohoata, and Yang conjecture in their 2026 paper that forbidding nontrivial arithmetic means does not force a subset of the first $n$ powers to have size $o(n)$. They prove the conjecture for squares, answering a question of Gyarmati and Ruzsa, but leave the higher exponents open, starting with cubes. Their upper bound for sets in which every $k$-term sum determines its summands does not settle the conjecture: the mean condition only tests sums equal to $ky$ for an element $y$ of the set.",
+  "references": [
+    "https://arxiv.org/abs/2612.29376"
+  ],
+  "fields": [
+    "Number Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Andr\u00e9 Hisatsuga",
+    "Rafael Miyazaki",
+    "Cosmin Pohoata",
+    "Channing Yang"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

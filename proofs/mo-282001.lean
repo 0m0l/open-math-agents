@@ -1,135 +1,125 @@
 import OMAStatements.S_mo_282001
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import Mathlib.Tactic
+
+open MeasureTheory
 
 theorem OMA.solution : type_of% @OMA.S_mo_282001.main := by
-  intro u f a b c g₀ g₁ ha hb hc hu hf hpde hbc0 hbc1
-  have hu1 : ContDiff ℝ 1 u := hu.of_le (by norm_num)
-  have hdu1 : ContDiff ℝ 1 (deriv u) := (contDiff_succ_iff_deriv.mp hu).2.2
-  have hu_cont : Continuous u := hu.continuous
-  have hdu_cont : Continuous (deriv u) := hu1.continuous_deriv le_rfl
-  have hddu_cont : Continuous (deriv (deriv u)) := hdu1.continuous_deriv le_rfl
-  have hibp :
-      ∫ x in (0 : ℝ)..1, (deriv (deriv u) x * u x + (deriv u x) ^ 2) =
-        deriv u 1 * u 1 - deriv u 0 * u 0 := by
-    have hderiv : ∀ x ∈ Set.uIcc (0 : ℝ) 1,
-        HasDerivAt (fun t : ℝ => deriv u t * u t) (deriv (deriv u) x * u x + (deriv u x) ^ 2) x := by
-      intro x _
-      have h1 := (hdu1.differentiable one_ne_zero x).hasDerivAt
-      have h2 := (hu1.differentiable one_ne_zero x).hasDerivAt
-      exact (h1.mul h2).congr_deriv (by ring)
-    have hcont : Continuous (fun x : ℝ => deriv (deriv u) x * u x + (deriv u x) ^ 2) :=
-      (hddu_cont.mul hu_cont).add (hdu_cont.pow 2)
-    exact intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv (hcont.intervalIntegrable 0 1)
-  have hint_ddu : IntervalIntegrable (fun x => deriv (deriv u) x * u x) MeasureTheory.volume 0 1 :=
-    (hddu_cont.mul hu_cont).intervalIntegrable 0 1
-  have hint_du2 : IntervalIntegrable (fun x => (deriv u x) ^ 2) MeasureTheory.volume 0 1 :=
-    (hdu_cont.pow 2).intervalIntegrable 0 1
-  have hint_u2 : IntervalIntegrable (fun x => (u x) ^ 2) MeasureTheory.volume 0 1 :=
-    (hu_cont.pow 2).intervalIntegrable 0 1
-  rw [intervalIntegral.integral_add hint_ddu hint_du2] at hibp
-  have hfu_eq : ∫ x in (0 : ℝ)..1, f x * u x =
-      -(∫ x in (0 : ℝ)..1, deriv (deriv u) x * u x) + c * (∫ x in (0 : ℝ)..1, (u x) ^ 2) := by
-    have hcongr : ∫ x in (0 : ℝ)..1, f x * u x =
-        ∫ x in (0 : ℝ)..1, (-(deriv (deriv u) x * u x) + c * (u x) ^ 2) := by
-      apply intervalIntegral.integral_congr
-      intro x hx
-      rw [Set.uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at hx
-      dsimp only
-      rw [← hpde x hx]
-      ring
-    have hint_nddu : IntervalIntegrable (fun x => -(deriv (deriv u) x * u x)) MeasureTheory.volume 0 1 :=
-      hint_ddu.neg
-    have hint_cu2 : IntervalIntegrable (fun x => c * (u x) ^ 2) MeasureTheory.volume 0 1 :=
-      hint_u2.const_mul c
-    rw [hcongr, intervalIntegral.integral_add hint_nddu hint_cu2,
-      intervalIntegral.integral_neg, intervalIntegral.integral_const_mul]
-  have hdu0 : deriv u 0 = (b * u 0 - g₀) / a := by
-    have ha0 : a ≠ 0 := ha.ne'
-    field_simp [ha0]
-    linarith
-  have hdu1' : deriv u 1 = (g₁ - b * u 1) / a := by
-    have ha0 : a ≠ 0 := ha.ne'
-    field_simp [ha0]
-    linarith
+  intro u f a b c g₀ g₁ ha hb hc hu _hf hode h₀ h₁
+  have h01 : (0 : ℝ) ≤ 1 := by norm_num
+  have h01' : (0 : ℝ) ≠ 1 := by norm_num
+  have hdu : Differentiable ℝ u := hu.differentiable (by norm_num)
+  have hcu := hu.continuous
+  have hu' : ContDiff ℝ 1 (deriv u) := hu.deriv'
+  have hcu' := hu'.continuous
+  have hcu'' : Continuous (deriv (deriv u)) := by
+    have h : ContDiff ℝ 0 (deriv (deriv u)) := hu'.deriv'
+    exact h.continuous
+  have hD : Continuous (fun x => (deriv u x) ^ 2) := hcu'.pow 2
+  have hU : Continuous (fun x => (u x) ^ 2) := hcu.pow 2
+  have hM : Continuous (fun x => u x * deriv (deriv u) x) := hcu.mul hcu''
+  have hparts :
+      (∫ x in (0 : ℝ)..1, (deriv u x) ^ 2) +
+        (∫ x in (0 : ℝ)..1, u x * deriv (deriv u) x) =
+        u 1 * deriv u 1 - u 0 * deriv u 0 := by
+    rw [← intervalIntegral.integral_add (hD.intervalIntegrable 0 1)
+      (hM.intervalIntegrable 0 1)]
+    simpa only [pow_two] using
+      (intervalIntegral.integral_deriv_mul_eq_sub
+        (fun x _ => (hdu x).hasDerivAt)
+        (fun x _ => (hu'.differentiable_one x).hasDerivAt)
+        (hcu'.intervalIntegrable 0 1) (hcu''.intervalIntegrable 0 1))
+  have hforce :
+      (∫ x in (0 : ℝ)..1, f x * u x) =
+        c * (∫ x in (0 : ℝ)..1, (u x) ^ 2) -
+        (∫ x in (0 : ℝ)..1, u x * deriv (deriv u) x) := by
+    calc
+      _ = ∫ x in (0 : ℝ)..1, c * (u x) ^ 2 - u x * deriv (deriv u) x := by
+        apply intervalIntegral.integral_congr
+        rw [Set.uIcc_of_le h01]
+        intro x hx
+        linear_combination -(u x) * hode x hx
+      _ = _ := by
+        have h : Continuous (fun x => c * (u x) ^ 2) := continuous_const.mul hU
+        rw [intervalIntegral.integral_sub (h.intervalIntegrable 0 1)
+          (hM.intervalIntegrable 0 1), intervalIntegral.integral_const_mul]
+  have hboundary :
+      u 1 * deriv u 1 - u 0 * deriv u 0 =
+        (g₀ * u 0 + g₁ * u 1 - b * ((u 0) ^ 2 + (u 1) ^ 2)) / a := by
+    apply (eq_div_iff ha.ne').2
+    linear_combination u 0 * h₀ + u 1 * h₁
   have henergy :
       (∫ x in (0 : ℝ)..1, (deriv u x) ^ 2) +
         c * (∫ x in (0 : ℝ)..1, (u x) ^ 2) +
         (b / a) * ((u 0) ^ 2 + (u 1) ^ 2) =
-      (∫ x in (0 : ℝ)..1, f x * u x) + (1 / a) * (g₀ * u 0 + g₁ * u 1) := by
-    rw [hfu_eq]
-    have ha0 : a ≠ 0 := ha.ne'
-    have hcomb : (deriv u 1 * u 1 - deriv u 0 * u 0) + (b / a) * ((u 0) ^ 2 + (u 1) ^ 2) =
-        (1 / a) * (g₀ * u 0 + g₁ * u 1) := by
-      rw [hdu0, hdu1']
-      field_simp [ha0]
-      ring
-    linarith
+        (∫ x in (0 : ℝ)..1, f x * u x) + (1 / a) * (g₀ * u 0 + g₁ * u 1) := by
+    linear_combination hparts - hforce + hboundary
   refine ⟨henergy, ?_, ?_, ?_⟩
-  · intro hf0 hg0 hg1 x hx
-    have hfu0 : ∫ t in (0 : ℝ)..1, f t * u t = 0 := by
-      have : ∫ t in (0 : ℝ)..1, f t * u t = ∫ _ in (0 : ℝ)..1, (0 : ℝ) := by
-        apply intervalIntegral.integral_congr
-        intro t ht
-        rw [Set.uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
-        simp [hf0 t ht]
-      rw [this, intervalIntegral.integral_zero]
-    rw [hfu0, hg0, hg1] at henergy
-    have h1_nn : 0 ≤ ∫ t in (0 : ℝ)..1, (deriv u t) ^ 2 :=
-      intervalIntegral.integral_nonneg (by norm_num) fun t _ => sq_nonneg _
-    have h2_nn : 0 ≤ c * (∫ t in (0 : ℝ)..1, (u t) ^ 2) :=
-      mul_nonneg hc (intervalIntegral.integral_nonneg (by norm_num) fun t _ => sq_nonneg _)
-    have h3_nn : 0 ≤ (b / a) * ((u 0) ^ 2 + (u 1) ^ 2) := by positivity
-    have hdu_int0 : ∫ t in (0 : ℝ)..1, (deriv u t) ^ 2 = 0 := by linarith
-    have hu0_sq : (u 0) ^ 2 = 0 := by
-      have hba : 0 < b / a := div_pos hb ha
-      nlinarith [sq_nonneg (u 0), sq_nonneg (u 1)]
-    have hu0 : u 0 = 0 := sq_eq_zero_iff.mp hu0_sq
-    have hdu_zero : ∀ t ∈ Set.Icc (0 : ℝ) 1, deriv u t = 0 := by
-      intro t ht
-      by_contra hne
-      have hpos : 0 < ∫ s in (0 : ℝ)..1, (deriv u s) ^ 2 :=
-        intervalIntegral.integral_pos (by norm_num : (0 : ℝ) < 1)
-          (hdu_cont.pow 2).continuousOn (fun s _ => sq_nonneg _) ⟨t, ht, sq_pos_of_ne_zero hne⟩
-      linarith
-    have hftc : ∫ t in (0 : ℝ)..x, deriv u t = u x - u 0 :=
-      intervalIntegral.integral_eq_sub_of_hasDerivAt
-        (fun t _ => (hu1.differentiable one_ne_zero t).hasDerivAt)
-        (hdu_cont.intervalIntegrable 0 x)
-    have hint0 : ∫ t in (0 : ℝ)..x, deriv u t = 0 := by
-      have : ∫ t in (0 : ℝ)..x, deriv u t = ∫ _ in (0 : ℝ)..x, (0 : ℝ) := by
-        apply intervalIntegral.integral_congr
-        intro t ht
-        rw [Set.uIcc_of_le hx.1] at ht
-        exact hdu_zero t ⟨ht.1, le_trans ht.2 hx.2⟩
-      rw [this, intervalIntegral.integral_zero]
-    linarith
-  · have hyoung0 : (1 / a) * (g₀ * u 0) ≤ (b / (2 * a)) * (u 0) ^ 2 + (1 / (2 * a * b)) * g₀ ^ 2 := by
-      have hsq : 0 ≤ (b * u 0 - g₀) ^ 2 := sq_nonneg _
-      have hab_pos : 0 < 2 * a * b := by positivity
-      have hdiff : (b / (2 * a)) * (u 0) ^ 2 + (1 / (2 * a * b)) * g₀ ^ 2 - (1 / a) * (g₀ * u 0) =
-          (b * u 0 - g₀) ^ 2 / (2 * a * b) := by
-        field_simp [ha.ne', hb.ne']
-        ring
-      have hnn : 0 ≤ (b * u 0 - g₀) ^ 2 / (2 * a * b) := div_nonneg hsq hab_pos.le
-      linarith
-    have hyoung1 : (1 / a) * (g₁ * u 1) ≤ (b / (2 * a)) * (u 1) ^ 2 + (1 / (2 * a * b)) * g₁ ^ 2 := by
-      have hsq : 0 ≤ (b * u 1 - g₁) ^ 2 := sq_nonneg _
-      have hab_pos : 0 < 2 * a * b := by positivity
-      have hdiff : (b / (2 * a)) * (u 1) ^ 2 + (1 / (2 * a * b)) * g₁ ^ 2 - (1 / a) * (g₁ * u 1) =
-          (b * u 1 - g₁) ^ 2 / (2 * a * b) := by
-        field_simp [ha.ne', hb.ne']
-        ring
-      have hnn : 0 ≤ (b * u 1 - g₁) ^ 2 / (2 * a * b) := div_nonneg hsq hab_pos.le
-      linarith
-    have hsplit : (b / a) * ((u 0) ^ 2 + (u 1) ^ 2) =
-        (b / (2 * a)) * ((u 0) ^ 2 + (u 1) ^ 2) + (b / (2 * a)) * (u 0) ^ 2 + (b / (2 * a)) * (u 1) ^ 2 := by
-      ring
-    linarith
+  · intro hfzero hg₀ hg₁
+    have hF : (∫ x in (0 : ℝ)..1, f x * u x) = 0 := by
+      calc
+        _ = ∫ _ in (0 : ℝ)..1, (0 : ℝ) := by
+          apply intervalIntegral.integral_congr
+          rw [Set.uIcc_of_le h01]
+          intro x hx
+          change f x * u x = 0
+          rw [hfzero x hx, zero_mul]
+        _ = 0 := by simp
+    rw [hF, hg₀, hg₁] at henergy
+    simp only [zero_mul, add_zero, mul_zero] at henergy
+    have hnD : 0 ≤ ∫ x in (0 : ℝ)..1, (deriv u x) ^ 2 :=
+      intervalIntegral.integral_nonneg_of_forall h01 (fun x => sq_nonneg _)
+    have hnC : 0 ≤ c * (∫ x in (0 : ℝ)..1, (u x) ^ 2) :=
+      mul_nonneg hc (intervalIntegral.integral_nonneg_of_forall h01 (fun x => sq_nonneg _))
+    have hnB : 0 ≤ (b / a) * ((u 0) ^ 2 + (u 1) ^ 2) :=
+      mul_nonneg (div_nonneg hb.le ha.le) (add_nonneg (sq_nonneg _) (sq_nonneg _))
+    have hDzero : (∫ x in (0 : ℝ)..1, (deriv u x) ^ 2) = 0 := by linarith
+    have hBzero : (b / a) * ((u 0) ^ 2 + (u 1) ^ 2) = 0 := by linarith
+    have hends := (mul_eq_zero.mp hBzero).resolve_left (div_pos hb ha).ne'
+    have hzero : u 0 = 0 := by
+      apply sq_eq_zero_iff.mp
+      linarith only [hends, sq_nonneg (u 0), sq_nonneg (u 1)]
+    have hae :
+        (fun x => (deriv u x) ^ 2) =ᵐ[volume.restrict (Set.Ioc (0 : ℝ) 1)] 0 :=
+      (intervalIntegral.integral_eq_zero_iff_of_le_of_nonneg_ae h01
+        (Filter.Eventually.of_forall (fun x => sq_nonneg (deriv u x)))
+        (hD.intervalIntegrable 0 1)).1 hDzero
+    rw [restrict_Ioc_eq_restrict_Icc] at hae
+    have heq := Measure.eqOn_Icc_of_ae_eq volume h01' hae
+      hD.continuousOn (continuous_const.continuousOn : ContinuousOn (fun _ : ℝ => (0 : ℝ)) _)
+    intro x hx
+    have hx0 : 0 ≤ x := hx.1
+    have hx1 : x ≤ 1 := hx.2
+    have hFTC := intervalIntegral.integral_deriv_eq_sub
+      (fun y _ => hdu y) (hcu'.intervalIntegrable 0 x)
+    have hxint : (∫ y in (0 : ℝ)..x, deriv u y) = 0 := by
+      calc
+        _ = ∫ _ in (0 : ℝ)..x, (0 : ℝ) := by
+          apply intervalIntegral.integral_congr
+          rw [Set.uIcc_of_le hx0]
+          intro y hy
+          exact sq_eq_zero_iff.mp (heq ⟨hy.1, hy.2.trans hx1⟩)
+        _ = 0 := by simp
+    linarith only [hFTC, hxint, hzero]
+  · have hyoung :
+        (1 / a) * (g₀ * u 0 + g₁ * u 1) ≤
+          (b / (2 * a)) * ((u 0) ^ 2 + (u 1) ^ 2) +
+          (1 / (2 * a * b)) * (g₀ ^ 2 + g₁ ^ 2) := by
+      rw [← sub_nonneg]
+      calc
+        0 ≤ ((g₀ - b * u 0) ^ 2 + (g₁ - b * u 1) ^ 2) / (2 * a * b) :=
+          div_nonneg (add_nonneg (sq_nonneg _) (sq_nonneg _)) (by positivity)
+        _ = _ := by
+          field_simp [ha.ne', hb.ne']
+          <;> ring
+    have hcoef : b / a = b / (2 * a) + b / (2 * a) := by
+      field_simp
+      <;> ring
+    rw [hcoef, add_mul] at henergy
+    linarith only [henergy, hyoung]
   · intro x hx
-    have heq : deriv (deriv u) x = c * u x - f x := by linarith [hpde x hx]
-    rw [heq]
-    calc |c * u x - f x|
-        ≤ |c * u x| + |f x| := abs_sub _ _
-      _ = c * |u x| + |f x| := by rw [abs_mul, abs_of_nonneg hc]
-      _ = |f x| + c * |u x| := by ring
+    have h : deriv (deriv u) x = -f x + c * u x := by
+      linarith only [hode x hx]
+    rw [h]
+    simpa only [abs_neg, abs_mul, abs_of_nonneg hc] using abs_add_le (-f x) (c * u x)

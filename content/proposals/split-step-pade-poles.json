@@ -1,0 +1,20 @@
+{
+  "id": "split-step-pade-poles",
+  "title": "Poles of diagonal Padé approximants for the split-step propagator",
+  "statement": "For every $t>0$ and every $n\\ge0$, let $p,q$ be complex polynomials of degree at most $n$ with $q(0)=1$ and $q(z)e^{it(\\sqrt{1+z}-1)}-p(z)=O(z^{2n+1})$ at zero. Then every zero of $q$ has strictly negative imaginary part. The square root is the branch equal to $1$ at zero.",
+  "why_open": "Walsken, Ehrhardt and Petrov pose this as Conjecture 3.1. They establish it for orders at most four and give numerical evidence at higher orders. The positive parameter is the marching parameter $t=k_0h$ in their equation (4).",
+  "references": [
+    "https://arxiv.org/html/2607.03521",
+    "https://arxiv.org/abs/2607.03521"
+  ],
+  "fields": [
+    "Analysis"
+  ],
+  "authors": [
+    "Daniel Walsken",
+    "Matthias Ehrhardt",
+    "Pavel Petrov"
+  ],
+  "year": 2026,
+  "proposer": "JJYYY-JJY"
+}

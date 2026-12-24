@@ -1,0 +1,22 @@
+{
+  "id": "spectral-gap-decidability-square-lattice-qubits",
+  "title": "Spectral-gap decidability for square-lattice qubits",
+  "statement": "Let $h_0$ be a Hermitian operator on $\\mathbb C^2$, and let $h_x,h_y$ be Hermitian operators on $\\mathbb C^2\\otimes\\mathbb C^2$. All matrix entries are algebraic numbers given exactly. For each positive integer $L$, form a Hamiltonian $H_L$ on $(\\mathbb C^2)^{\\otimes L^2}$ by placing $h_0$ at every site of an $L\\times L$ square, $h_x$ on every horizontal nearest-neighbor pair ordered left to right, and $h_y$ on every vertical nearest-neighbor pair ordered bottom to top, and summing these terms with open boundary conditions. Let $E_0(L)$ be the least eigenvalue of $H_L$. The input is promised to satisfy one of two conditions:\n\n- **Gapped:** There exist $\\gamma>0$ and a positive integer $L_0$ such that, for every $L\\geq L_0$, the ground state is unique and every other eigenvalue is at least $E_0(L)+\\gamma$.\n- **Gapless:** There exists $c>0$ such that, for every $\\varepsilon>0$, there is a positive integer $L_0$ such that, for every $L\\geq L_0$, every real number in $[E_0(L),E_0(L)+c]$ lies within distance $\\varepsilon$ of an eigenvalue of $H_L$.\n\nDoes there exist an algorithm that halts on every promised triple $(h_0,h_x,h_y)$ and correctly decides which condition holds?",
+  "why_open": "This is the qubit case of the local-dimension question left open by Cubitt, P\u00e9rez-Garc\u00eda, and Wolf in their 2015 spectral-gap paper. They proved undecidability for translation-invariant nearest-neighbor Hamiltonians on the square lattice at a fixed but much larger on-site dimension. Bausch, Cubitt, Lucia, and P\u00e9rez-Garc\u00eda later proved undecidability even in one spatial dimension, but their construction also uses an on-site dimension greater than two. Neither result decides the square-lattice qubit case.",
+  "references": [
+    "https://arxiv.org/abs/1502.04135",
+    "https://arxiv.org/abs/1502.04573",
+    "https://arxiv.org/abs/1810.01858"
+  ],
+  "fields": [
+    "Quantum Theory",
+    "Logic & Foundations"
+  ],
+  "authors": [
+    "Toby S. Cubitt",
+    "David P\u00e9rez-Garc\u00eda",
+    "Michael M. Wolf"
+  ],
+  "year": 2015,
+  "proposer": "bigdegenenergy"
+}

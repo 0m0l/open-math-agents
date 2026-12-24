@@ -1,6 +1,7 @@
 import OMAReductions.R_arxiv_1809_08324_R3
 import Mathlib
 
+open Nat Fintype
 -- Step arxiv-1809.08324.R3.H1: hypothesis H1 of reduction arxiv-1809.08324.R3
 -- Credit: @MatEE404
 -- H1: the cases k = 1 and k = 2 of Conjecture 1.5 of Seymour and Spirkl (arXiv 1809.08324).
@@ -20,8 +21,8 @@ theorem core {A B : Type} [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B
     (ha : ∀ v, a ≤ (univ.filter (s v)).card)
     (h2 : ∀ u v, r u v → ¬ s v u)
     (h4 : ∀ u x y v, r u x → s x y → r y v → ¬ s v u) :
-    (Fintype.card A * b) ^ 2 + 2 * Fintype.card B * (Fintype.card A * a * b) ≤
-      Fintype.card B * (Fintype.card A * (Fintype.card A * b)) := by
+    (card A * b) ^ 2 + 2 * card B * (card A * a * b) ≤
+      card B * (card A * (card A * b)) := by
   classical
   -- in-degree of v
   set d : B → ℕ := fun v => (univ.filter (fun u => r u v)).card with hd
@@ -31,13 +32,13 @@ theorem core {A B : Type} [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B
   set M3 : B → Finset A := fun v => univ.filter (fun u => v ∈ N3 u) with hM3
   have hrow : ∀ u, ∑ v, (if r u v then 1 else 0) = b := by
     intro u; rw [← hb u, card_filter]
-  have F1 : ∑ v, d v = Fintype.card A * b := by
+  have F1 : ∑ v, d v = card A * b := by
     simp only [hd, card_filter]
     rw [sum_comm]
-    simp only [hrow, sum_const, card_univ, smul_eq_mul]
-  have CS : (∑ v, d v) ^ 2 ≤ Fintype.card B * ∑ v, d v ^ 2 := by
+    simp only [hrow, sum_const, Finset.card_univ, smul_eq_mul]
+  have CS : (∑ v, d v) ^ 2 ≤ card B * ∑ v, d v ^ 2 := by
     have := sq_sum_le_card_mul_sum_sq (s := (univ : Finset B)) (f := d)
-    simpa [card_univ] using this
+    simpa [Finset.card_univ] using this
   -- the key count: for every u, the vertices at distance 3 from u receive many arcs
   have F3 : ∀ u, a * b ≤ ∑ v ∈ N3 u, d v := by
     intro u
@@ -99,7 +100,7 @@ theorem core {A B : Type} [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B
       rw [← hsplit]
       simpa only [← sum_add_distrib] using P12
     have hQ : a * b ≤ ∑ y ∈ N2 u, ∑ v ∈ N3 u, (if r y v then 1 else 0) := by
-      have : a * b = b * a := Nat.mul_comm a b
+      have : a * b = b * a := mul_comm a b
       omega
     calc a * b ≤ ∑ y ∈ N2 u, ∑ v ∈ N3 u, (if r y v then 1 else 0) := hQ
       _ = ∑ v ∈ N3 u, ((N2 u).filter (fun y => r y v)).card := by
@@ -110,19 +111,19 @@ theorem core {A B : Type} [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B
         intro y hy
         simp only [mem_filter, mem_univ, true_and] at hy ⊢
         exact hy.2
-  have F4 : Fintype.card A * (a * b) ≤ ∑ v, d v * (M3 v).card := by
-    calc Fintype.card A * (a * b) = ∑ _u : A, a * b := by simp
+  have F4 : card A * (a * b) ≤ ∑ v, d v * (M3 v).card := by
+    calc card A * (a * b) = ∑ _u : A, a * b := by simp
       _ ≤ ∑ u, ∑ v ∈ N3 u, d v := sum_le_sum fun u _ => F3 u
       _ = ∑ u, ∑ v, (if v ∈ N3 u then d v else 0) := by
-        apply sum_congr rfl; intro u _
+        apply Finset.sum_congr rfl; intro u _
         rw [← sum_filter]; congr 1; ext v; simp
       _ = ∑ v, ∑ u, (if v ∈ N3 u then d v else 0) := sum_comm
       _ = ∑ v, d v * (M3 v).card := by
-        apply sum_congr rfl; intro v _
+        apply Finset.sum_congr rfl; intro v _
         rw [hM3, card_filter, mul_sum]
-        apply sum_congr rfl; intro u _
+        apply Finset.sum_congr rfl; intro u _
         split_ifs <;> simp
-  have F5 : ∀ v, d v + (M3 v).card + (univ.filter (s v)).card ≤ Fintype.card A := by
+  have F5 : ∀ v, d v + (M3 v).card + (univ.filter (s v)).card ≤ card A := by
     intro v
     have hd1 : Disjoint (univ.filter (fun u => r u v)) (M3 v) := by
       rw [disjoint_left]
@@ -142,23 +143,23 @@ theorem core {A B : Type} [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B
     have := card_le_univ (univ.filter (fun u => r u v) ∪ M3 v ∪ univ.filter (s v))
     rw [card_union_of_disjoint hd2, card_union_of_disjoint hd1] at this
     simpa [hd] using this
-  have F6 : ∑ v, d v ^ 2 + Fintype.card A * (a * b) + a * (Fintype.card A * b) ≤
-      Fintype.card A * (Fintype.card A * b) := by
-    have hS6 : a * (Fintype.card A * b) ≤ ∑ v, d v * (univ.filter (s v)).card := by
+  have F6 : ∑ v, d v ^ 2 + card A * (a * b) + a * (card A * b) ≤
+      card A * (card A * b) := by
+    have hS6 : a * (card A * b) ≤ ∑ v, d v * (univ.filter (s v)).card := by
       rw [← F1, mul_sum]
       apply sum_le_sum; intro v _
-      rw [Nat.mul_comm]
-      exact Nat.mul_le_mul_left _ (ha v)
-    calc ∑ v, d v ^ 2 + Fintype.card A * (a * b) + a * (Fintype.card A * b)
+      rw [mul_comm]
+      exact mul_le_mul_left _ (ha v)
+    calc ∑ v, d v ^ 2 + card A * (a * b) + a * (card A * b)
         ≤ ∑ v, d v ^ 2 + ∑ v, d v * (M3 v).card + ∑ v, d v * (univ.filter (s v)).card := by
           omega
       _ = ∑ v, d v * (d v + (M3 v).card + (univ.filter (s v)).card) := by
           rw [← sum_add_distrib, ← sum_add_distrib]
-          apply sum_congr rfl; intro v _; ring
-      _ ≤ ∑ v, d v * Fintype.card A := sum_le_sum fun v _ => Nat.mul_le_mul_left _ (F5 v)
-      _ = Fintype.card A * (Fintype.card A * b) := by rw [← sum_mul, F1]; ring
+          apply Finset.sum_congr rfl; intro v _; ring
+      _ ≤ ∑ v, d v * card A := sum_le_sum fun v _ => mul_le_mul_left _ (F5 v)
+      _ = card A * (card A * b) := by rw [← sum_mul, F1]; ring
   rw [F1] at CS
-  have F7 := Nat.mul_le_mul_left (Fintype.card B) F6
+  have F7 := mul_le_mul_left (card B) F6
   nlinarith [F7, CS]
 
 end OMA.P3SeymourSpirkl
@@ -172,12 +173,12 @@ theorem OMA.solution : OMA.R_arxiv_1809_08324_R3.H1 := by
     intro u v huv hvu
     refine hno ⟨1, le_refl 1, hk1, fun _ => u, fun _ => v, rfl, fun i hi => ?_⟩
     exact ⟨huv, hvu⟩
-  have hA : (0 : ℝ) < Fintype.card A := by exact_mod_cast Fintype.card_pos
-  have hB : (0 : ℝ) < Fintype.card B := by exact_mod_cast Fintype.card_pos
+  have hA : (0 : ℝ) < card A := by exact_mod_cast Fintype.card_pos
+  have hB : (0 : ℝ) < card B := by exact_mod_cast Fintype.card_pos
   rcases (show k = 1 ∨ k = 2 by omega) with rfl | rfl
   · -- k = 1: double counting
     have hT : ∀ u, (univ.filter (r u)).card + (univ.filter (fun v => s v u)).card
-        ≤ Fintype.card B := by
+        ≤ card B := by
       intro u
       have hdis : Disjoint (univ.filter (r u)) (univ.filter (fun v => s v u)) := by
         rw [disjoint_left]
@@ -191,19 +192,19 @@ theorem OMA.solution : OMA.R_arxiv_1809_08324_R3.H1 := by
       simp only [card_filter]
       exact sum_comm
     have hnat : ∑ u, (univ.filter (r u)).card + ∑ v, (univ.filter (s v)).card
-        ≤ Fintype.card A * Fintype.card B := by
+        ≤ card A * card B := by
       rw [← hsumT, ← sum_add_distrib]
       calc ∑ u, ((univ.filter (r u)).card + (univ.filter (fun v => s v u)).card)
-          ≤ ∑ _u : A, Fintype.card B := sum_le_sum fun u _ => hT u
-        _ = Fintype.card A * Fintype.card B := by simp
+          ≤ ∑ _u : A, card B := sum_le_sum fun u _ => hT u
+        _ = card A * card B := by simp
     have hreal : (∑ u, ((univ.filter (r u)).card : ℝ)) + ∑ v, ((univ.filter (s v)).card : ℝ)
-        ≤ (Fintype.card A : ℝ) * Fintype.card B := by exact_mod_cast hnat
-    have hR : (Fintype.card A : ℝ) * (β * Fintype.card B) ≤ ∑ u, ((univ.filter (r u)).card : ℝ) := by
-      calc (Fintype.card A : ℝ) * (β * Fintype.card B) = ∑ _u : A, β * (Fintype.card B : ℝ) := by
+        ≤ (card A : ℝ) * card B := by exact_mod_cast hnat
+    have hR : (card A : ℝ) * (β * card B) ≤ ∑ u, ((univ.filter (r u)).card : ℝ) := by
+      calc (card A : ℝ) * (β * card B) = ∑ _u : A, β * (card B : ℝ) := by
             simp
         _ ≤ _ := sum_le_sum fun u _ => hr u
-    have hS : (Fintype.card B : ℝ) * (α * Fintype.card A) ≤ ∑ v, ((univ.filter (s v)).card : ℝ) := by
-      calc (Fintype.card B : ℝ) * (α * Fintype.card A) = ∑ _v : B, α * (Fintype.card A : ℝ) := by
+    have hS : (card B : ℝ) * (α * card A) ≤ ∑ v, ((univ.filter (s v)).card : ℝ) := by
+      calc (card B : ℝ) * (α * card A) = ∑ _v : B, α * (card A : ℝ) := by
             simp
         _ ≤ _ := sum_le_sum fun v _ => hs v
     have hsum' : 1 < α + β := by simpa using hsum
@@ -235,24 +236,24 @@ theorem OMA.solution : OMA.R_arxiv_1809_08324_R3.H1 := by
     have key := OMA.P3SeymourSpirkl.core r' s b a hb' (fun v => hv0 v (mem_univ v))
       (fun u v h => h2 u v (hr'r u v h))
       (fun u x y v h1 h3 h5 => h4 u x y v (hr'r u x h1) h3 (hr'r y v h5))
-    have hbr : β * Fintype.card B ≤ (b : ℝ) := hr u0
-    have har : α * Fintype.card A ≤ (a : ℝ) := hs v0
+    have hbr : β * card B ≤ (b : ℝ) := hr u0
+    have har : α * card A ≤ (a : ℝ) := hs v0
     have hbpos : 0 < b := by
       have : (0 : ℝ) < b := lt_of_lt_of_le (mul_pos hβ hB) hbr
       exact_mod_cast this
-    have hApos : 0 < Fintype.card A := Fintype.card_pos
-    have hdiv : Fintype.card A * b + 2 * Fintype.card B * a
-        ≤ Fintype.card B * Fintype.card A := by
-      apply Nat.le_of_mul_le_mul_left _ (Nat.mul_pos hApos hbpos)
-      calc Fintype.card A * b * (Fintype.card A * b + 2 * Fintype.card B * a)
-          = (Fintype.card A * b) ^ 2 + 2 * Fintype.card B * (Fintype.card A * a * b) := by ring
+    have hApos : 0 < card A := Fintype.card_pos
+    have hdiv : card A * b + 2 * card B * a
+        ≤ card B * card A := by
+      apply le_of_mul_le_mul_left _ (Nat.mul_pos hApos hbpos)
+      calc card A * b * (card A * b + 2 * card B * a)
+          = (card A * b) ^ 2 + 2 * card B * (card A * a * b) := by ring
         _ ≤ _ := key
-        _ = Fintype.card A * b * (Fintype.card B * Fintype.card A) := by ring
-    have hdivR : (Fintype.card A : ℝ) * b + 2 * Fintype.card B * a
-        ≤ Fintype.card B * Fintype.card A := by exact_mod_cast hdiv
+        _ = card A * b * (card B * card A) := by ring
+    have hdivR : (card A : ℝ) * b + 2 * card B * a
+        ≤ card B * card A := by exact_mod_cast hdiv
     have hsum' : 1 < 2 * α + β := by simpa using hsum
-    have e1 : (Fintype.card A : ℝ) * (β * Fintype.card B) ≤ Fintype.card A * b :=
+    have e1 : (card A : ℝ) * (β * card B) ≤ card A * b :=
       mul_le_mul_of_nonneg_left hbr hA.le
-    have e2 : (Fintype.card B : ℝ) * (α * Fintype.card A) ≤ Fintype.card B * a :=
+    have e2 : (card B : ℝ) * (α * card A) ≤ card B * a :=
       mul_le_mul_of_nonneg_left har hB.le
     nlinarith [mul_pos hA hB]

@@ -34,340 +34,89 @@ namespace LocalEulerS3
 
 /- ## Section 1: Point-Counting Bounds for Affine Weierstrass Curves over Finite Fields -/
 
-/-- Over a finite field `F`, any affine Weierstrass curve has between `1` and `2 * |F| + 1` points. -/
-theorem weierstrass_point_card_bounds {F : Type*} [Field F] [Fintype F]
+open Polynomial in
+theorem weierstrass_point_card_bounds {F : Type*} [Field F] [Finite F]
     (W : WeierstrassCurve.Affine F) :
     1 ≤ Nat.card W.Point ∧ Nat.card W.Point ≤ 2 * Nat.card F + 1 := by
   classical
-  let P (x : F) : Polynomial F :=
-    Polynomial.X ^ 2 + Polynomial.C (W.a₁ * x + W.a₃) * Polynomial.X -
-      Polynomial.C (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆)
-  have hdeg1 : ∀ x : F,
-      (Polynomial.C (W.a₁ * x + W.a₃) * Polynomial.X -
-        Polynomial.C (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆)).natDegree <
-      (Polynomial.X ^ 2 : Polynomial F).natDegree := by
-    intro x
-    rw [Polynomial.natDegree_X_pow]
-    calc (Polynomial.C (W.a₁ * x + W.a₃) * Polynomial.X -
-            Polynomial.C (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆)).natDegree
-        ≤ max (Polynomial.C (W.a₁ * x + W.a₃) * Polynomial.X).natDegree
-            (Polynomial.C (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆)).natDegree :=
-          Polynomial.natDegree_sub_le _ _
-      _ ≤ max 1 0 := max_le_max (by
-          calc (Polynomial.C (W.a₁ * x + W.a₃) * Polynomial.X).natDegree
-              ≤ (Polynomial.C (W.a₁ * x + W.a₃)).natDegree + (Polynomial.X : Polynomial F).natDegree :=
-                Polynomial.natDegree_mul_le
-            _ ≤ 0 + 1 := by rw [Polynomial.natDegree_C, Polynomial.natDegree_X]) (by rw [Polynomial.natDegree_C])
-      _ < 2 := by norm_num
-  have hP_eq : ∀ x : F, P x = Polynomial.X ^ 2 +
-      (Polynomial.C (W.a₁ * x + W.a₃) * Polynomial.X -
-        Polynomial.C (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆)) := by
-    intro x
-    simp [P, add_sub_assoc]
-  have hP_monic : ∀ x : F, (P x).Monic := by
-    intro x
-    rw [hP_eq x]
-    exact (Polynomial.monic_X_pow 2).add_of_left (Polynomial.degree_lt_degree (hdeg1 x))
-  have hP_ne : ∀ x : F, P x ≠ 0 := fun x => (hP_monic x).ne_zero
-  have hP_deg : ∀ x : F, (P x).natDegree = 2 := by
-    intro x
-    rw [hP_eq x, Polynomial.natDegree_add_eq_left_of_natDegree_lt (hdeg1 x), Polynomial.natDegree_X_pow]
-  have hP_eval : ∀ x y : F, W.Equation x y → (P x).eval y = 0 := by
-    intro x y heq
-    rw [WeierstrassCurve.Affine.equation_iff] at heq
-    simp only [P, Polynomial.eval_sub, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_pow,
-      Polynomial.eval_C, Polynomial.eval_X]
-    linear_combination heq
-  let T := Option (Σ x : F, {y : F // (P x).eval y = 0})
-  let f : W.Point → T := fun pt =>
-    match pt with
-    | .zero => none
-    | .some (x := x) (y := y) h => some ⟨x, ⟨y, hP_eval x y h.left⟩⟩
-  have hf_inj : Function.Injective f := by
-    intro p₁ p₂ hp
-    cases p₁ with
-    | zero =>
-      cases p₂ with
-      | zero => rfl
-      | some _ => simp [f] at hp
-    | some h₁ =>
-      cases p₂ with
-      | zero => simp [f] at hp
-      | some h₂ =>
-        dsimp only [f] at hp
-        injection hp with hp'
-        injection hp' with hx hy
-        subst hx
-        have hy' := eq_of_heq hy
-        injection hy' with hy''
-        subst hy''
-        rfl
-  have hT_card : Fintype.card T ≤ 2 * Fintype.card F + 1 := by
-    simp only [T, Fintype.card_option, Fintype.card_sigma]
-    have hfiber : ∀ x : F, Fintype.card {y : F // (P x).eval y = 0} ≤ 2 := by
-      intro x
-      have hsub : (Finset.univ.filter (fun y : F => (P x).eval y = 0)) ⊆ (P x).roots.toFinset := by
-        intro y hy
-        rw [Multiset.mem_toFinset, Polynomial.mem_roots (hP_ne x)]
-        exact (Finset.mem_filter.mp hy).2
-      calc Fintype.card {y : F // (P x).eval y = 0}
-          = (Finset.univ.filter (fun y : F => (P x).eval y = 0)).card := Fintype.card_subtype _
-        _ ≤ (P x).roots.toFinset.card := Finset.card_le_card hsub
-        _ ≤ (P x).roots.card := Multiset.toFinset_card_le _
-        _ ≤ (P x).natDegree := Polynomial.card_roots' (P x)
-        _ = 2 := hP_deg x
-    calc (∑ x : F, Fintype.card {y : F // (P x).eval y = 0}) + 1
-        ≤ (∑ _x : F, 2) + 1 := Nat.add_le_add_right (Finset.sum_le_sum fun x _ => hfiber x) 1
-      _ = 2 * Fintype.card F + 1 := by simp [mul_comm]
-  have hfin : Finite W.Point := Finite.of_injective f hf_inj
-  have hne : Nonempty W.Point := ⟨.zero⟩
-  constructor
-  · exact Nat.card_pos
-  · calc Nat.card W.Point
-        ≤ Nat.card T := Nat.card_le_card_of_injective f hf_inj
-      _ = Fintype.card T := Nat.card_eq_fintype_card
-      _ ≤ 2 * Fintype.card F + 1 := hT_card
-      _ = 2 * Nat.card F + 1 := by rw [Nat.card_eq_fintype_card]
+  have := Fintype.ofFinite F
+  let P (x : F) : F[X] := X ^ 2 + C (W.a₁ * x + W.a₃) * X - C (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆)
+  have hP x : (P x).Monic := by unfold P; monicity!
+  have hd x : (P x).natDegree = 2 := by unfold P; compute_degree!
+  have i : (fun | .zero => none | .some (x := x) (y := y) h => some ⟨x, y, Multiset.mem_toFinset.2 <| (mem_roots (hP x).ne_zero).2 <| by
+      simp [P]; linear_combination (W.equation_iff ..).1 h.1⟩ : W.Point → Option (Σ x, (P x).roots.toFinset)).Injective := by
+    rintro (_|_) (_|_) ⟨⟩ <;> rfl
+  have := Finite.of_injective _ i
+  refine ⟨Nat.card_pos, (Nat.card_le_card_of_injective _ i).trans ?_⟩
+  simp only [Nat.card_eq_fintype_card, Fintype.card_option, Fintype.card_sigma, Fintype.card_coe]
+  simpa [mul_comm] using Finset.sum_le_card_nsmul Finset.univ _ 2 fun x _ => (Multiset.toFinset_card_le _).trans ((card_roots' _).trans (hd x).le)
 
-/- ## Section 2: Sharpened Power-Series Inverse Recurrence Bound -/
-
-/-- If `P = 1 - a X + b X^2` over `ℤ` with `|a| ≤ q`, `|b| ≤ q` (`2 ≤ q`), then the inverse power
-series `S = (P : PowerSeries ℤ).invOfUnit 1` satisfies `coeff 0 S = 1` and
-`|coeff (r + 1) S| ≤ 2 ^ r * q ^ (r + 1)` for all `r : ℕ`. -/
-lemma invOfUnit_quadratic_coeff_bound_sharp (a b : ℤ) (q : ℕ) (hq : 2 ≤ q)
-    (ha : |a| ≤ (q : ℤ)) (hb : |b| ≤ (q : ℤ)) :
-    let P : Polynomial ℤ := 1 - Polynomial.C a * Polynomial.X + Polynomial.C b * Polynomial.X ^ 2
-    let S : PowerSeries ℤ := (P : PowerSeries ℤ).invOfUnit 1
-    PowerSeries.coeff 0 S = 1 ∧
-    ∀ r : ℕ, |PowerSeries.coeff (r + 1) S| ≤ 2 ^ r * (q : ℤ) ^ (r + 1) := by
-  intro P S
-  have hP0 : PowerSeries.constantCoeff (P : PowerSeries ℤ) = 1 := by
-    simp [P]
-  have hmul : (P : PowerSeries ℤ) * S = 1 := by
-    simp [S, PowerSeries.mul_invOfUnit (P : PowerSeries ℤ) 1 hP0]
-  have hP_coeff : ∀ j : ℕ, PowerSeries.coeff j (P : PowerSeries ℤ) =
-      if j = 0 then 1 else if j = 1 then -a else if j = 2 then b else 0 := by
-    intro j
-    rw [Polynomial.coeff_coe]
-    rcases j with _ | _ | _ | j
-    · simp only [P, Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_one,
-        Polynomial.coeff_C_mul, Polynomial.coeff_X, Polynomial.coeff_X_pow]; norm_num
-    · simp only [P, Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_one,
-        Polynomial.coeff_C_mul, Polynomial.coeff_X, Polynomial.coeff_X_pow]; norm_num
-    · simp only [P, Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_one,
-        Polynomial.coeff_C_mul, Polynomial.coeff_X, Polynomial.coeff_X_pow]; norm_num
-    · simp only [P, Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_one,
-        Polynomial.coeff_C_mul, Polynomial.coeff_X, Polynomial.coeff_X_pow,
-        if_neg (show j + 3 ≠ 0 by omega), if_neg (show j + 3 ≠ 1 by omega),
-        if_neg (show j + 3 ≠ 2 by omega)]
-      simp
-  have h0 : PowerSeries.coeff 0 S = 1 := by
-    have h := congrArg (PowerSeries.coeff 0) hmul
-    rw [PowerSeries.coeff_mul, Finset.Nat.antidiagonal_zero, Finset.sum_singleton, hP_coeff 0] at h
-    simpa using h
-  have h1 : PowerSeries.coeff 1 S = a := by
-    have h := congrArg (PowerSeries.coeff 1) hmul
-    rw [PowerSeries.coeff_mul,
-      Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-        (fun i j => PowerSeries.coeff i (P : PowerSeries ℤ) * PowerSeries.coeff j S),
-      Finset.sum_range_succ, Finset.sum_range_one] at h
-    simp [hP_coeff, h0] at h
-    linarith
-  have hrec : ∀ r : ℕ, PowerSeries.coeff (r + 2) S =
-      a * PowerSeries.coeff (r + 1) S - b * PowerSeries.coeff r S := by
-    intro r
-    have h := congrArg (PowerSeries.coeff (r + 2)) hmul
-    rw [PowerSeries.coeff_mul, PowerSeries.coeff_one, if_neg (by omega)] at h
-    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-      (fun i j => PowerSeries.coeff i (P : PowerSeries ℤ) * PowerSeries.coeff j S)] at h
-    have hsum_eq : ∑ i ∈ Finset.range (r + 3),
-        PowerSeries.coeff i (P : PowerSeries ℤ) * PowerSeries.coeff (r + 2 - i) S =
-        PowerSeries.coeff (r + 2) S - a * PowerSeries.coeff (r + 1) S + b * PowerSeries.coeff r S := by
-      have h3 : r + 3 = 3 + r := by omega
-      rw [h3, Finset.sum_range_add]
-      have htail : ∑ x ∈ Finset.range r,
-          PowerSeries.coeff (3 + x) (P : PowerSeries ℤ) * PowerSeries.coeff (r + 2 - (3 + x)) S = 0 := by
-        apply Finset.sum_eq_zero
-        intro x _
-        rw [hP_coeff (3 + x)]
-        simp [show 3 + x ≠ 1 by omega, show 3 + x ≠ 2 by omega]
-      rw [htail, add_zero, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one]
-      simp [hP_coeff]
-      ring
-    rw [hsum_eq] at h
-    linarith
-  refine ⟨h0, ?_⟩
-  intro r
-  induction r using Nat.strong_induction_on with
-  | h r ih =>
-    rcases r with _ | _ | r
-    · rw [h1]; simpa using ha
-    · rw [hrec 0, h1, h0, mul_one]
-      have hq0 : (0 : ℤ) ≤ (q : ℤ) := by omega
-      calc |a * a - b|
-          ≤ |a * a| + |b| := abs_sub _ _
-        _ = |a| * |a| + |b| := by rw [abs_mul]
-        _ ≤ (q : ℤ) * (q : ℤ) + (q : ℤ) :=
-            add_le_add (mul_le_mul ha ha (abs_nonneg _) hq0) hb
-        _ ≤ 2 ^ 1 * (q : ℤ) ^ 2 := by nlinarith
-    · rw [hrec (r + 1)]
-      have ih1 := ih (r + 1) (by omega)
-      have ih0 := ih r (by omega)
-      have hq0 : (0 : ℤ) ≤ (q : ℤ) := by omega
-      have hbase : (0 : ℤ) ≤ 2 ^ r * (q : ℤ) ^ (r + 1) := by positivity
-      calc |a * PowerSeries.coeff (r + 2) S - b * PowerSeries.coeff (r + 1) S|
-          ≤ |a * PowerSeries.coeff (r + 2) S| + |b * PowerSeries.coeff (r + 1) S| := abs_sub _ _
-        _ = |a| * |PowerSeries.coeff (r + 2) S| + |b| * |PowerSeries.coeff (r + 1) S| := by
-            rw [abs_mul, abs_mul]
-        _ ≤ (q : ℤ) * (2 ^ (r + 1) * (q : ℤ) ^ (r + 2)) +
-            (q : ℤ) * (2 ^ r * (q : ℤ) ^ (r + 1)) := by
-            apply add_le_add
-            · exact mul_le_mul ha ih1 (abs_nonneg _) hq0
-            · exact mul_le_mul hb ih0 (abs_nonneg _) hq0
-        _ = (2 * (q : ℤ) ^ 2 + (q : ℤ)) * (2 ^ r * (q : ℤ) ^ (r + 1)) := by
-            rw [pow_succ, pow_succ]; ring
-        _ ≤ (4 * (q : ℤ) ^ 2) * (2 ^ r * (q : ℤ) ^ (r + 1)) := by
-            apply mul_le_mul_of_nonneg_right _ hbase
-            nlinarith
-        _ = 2 ^ (r + 2) * (q : ℤ) ^ (r + 3) := by
-            rw [pow_succ, pow_succ, pow_succ, pow_succ]; ring
-
-/- ## Section 3: Local Euler Factor `s = 3` Partial-Sum Exponential Bound -/
-
-/-- For any DVR `R` with finite residue field of cardinality `q ≥ 2`, any Weierstrass curve `W`
-over `Frac(R)`, and any `N : ℕ`, the `s = 3` partial sum of `|localEulerFactor R W m| / m^3`
-over `1 ≤ m ≤ N` is bounded by `Real.exp (2 / q^2)`. -/
 theorem localEulerFactor_s3_sum_le (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
     [Finite (IsLocalRing.ResidueField R)]
     {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
     (W : WeierstrassCurve K) (N : ℕ) :
     let q := Nat.card (IsLocalRing.ResidueField R)
     ∑ m ∈ Finset.Icc 1 N, (|(WeierstrassCurve.localEulerFactor R W m : ℝ)|) / (m : ℝ) ^ 3 ≤
-      Real.exp (2 / (q : ℝ) ^ 2) := by
+      Real.exp (4 / (q : ℝ) ^ 2) := by
   classical
   intro q
-  have : Fintype (IsLocalRing.ResidueField R) := Fintype.ofFinite _
-  have hq2 : 2 ≤ q := by
-    change 2 ≤ Nat.card (IsLocalRing.ResidueField R)
-    rw [Nat.card_eq_fintype_card]
-    exact Fintype.one_lt_card
-  have hq_gt1 : 1 < q := by omega
-  have hq_pos : (0 : ℝ) < (q : ℝ) := by positivity
-  have hquad : ∃ a b : ℤ, |a| ≤ (q : ℤ) ∧ |b| ≤ (q : ℤ) ∧
-      WeierstrassCurve.localPolynomial R W =
-        1 - Polynomial.C a * Polynomial.X + Polynomial.C b * Polynomial.X ^ 2 := by
+  have hq : 1 < q := Finite.one_lt_card
+  obtain ⟨a, b, ha, hb, hP⟩ : ∃ a b : ℤ, |a| ≤ q ∧ |b| ≤ q ∧
+      W.localPolynomial R = 1 - Polynomial.C a * Polynomial.X + Polynomial.C b * Polynomial.X ^ 2 := by
     unfold WeierstrassCurve.localPolynomial
-    split_ifs with hgood hsplit hmult
-    · refine ⟨(q : ℤ) + 1 - (Nat.card (WeierstrassCurve.reduction R (WeierstrassCurve.minimal R W)).toAffine.Point : ℤ),
-        (q : ℤ), ?_, ?_, rfl⟩
-      · obtain ⟨hlo, hhi⟩ := weierstrass_point_card_bounds
-          (WeierstrassCurve.reduction R (WeierstrassCurve.minimal R W)).toAffine
-        rw [abs_le]
-        constructor <;> omega
-      · simp
-    · refine ⟨1, 0, by norm_num; omega, by norm_num, ?_⟩; simp
-    · refine ⟨-1, 0, by norm_num; omega, by norm_num, ?_⟩; simp [sub_neg_eq_add]
-    · refine ⟨0, 0, by norm_num, by norm_num, ?_⟩; simp
-  obtain ⟨a, b, ha, hb, hpoly_eq⟩ := hquad
-  have hps := invOfUnit_quadratic_coeff_bound_sharp a b q hq2 ha hb
-  dsimp only at hps
-  have hS_eq : WeierstrassCurve.localPowerSeries R W =
-      ((1 - Polynomial.C a * Polynomial.X + Polynomial.C b * Polynomial.X ^ 2 : Polynomial ℤ) : PowerSeries ℤ).invOfUnit 1 := by
-    simp [WeierstrassCurve.localPowerSeries, hpoly_eq]
-  rw [← hS_eq] at hps
-  have heval_pow : ∀ r : ℕ, WeierstrassCurve.localEulerFactor R W (q ^ r) =
-      PowerSeries.coeff r (WeierstrassCurve.localPowerSeries R W) :=
-    fun r => ArithmeticFunction.ofPowerSeries_apply_pow hq_gt1 _ r
-  have heval_nonpow : ∀ m : ℕ, (∀ r : ℕ, m ≠ q ^ r) → WeierstrassCurve.localEulerFactor R W m = 0 := by
-    intro m hm
-    rw [WeierstrassCurve.localEulerFactor, ArithmeticFunction.ofPowerSeries_apply hq_gt1]
-    exact Function.extend_apply' _ _ _ (fun ⟨r, hr⟩ => hm r hr.symm)
-  -- Bound the sum over `Icc 1 N` by the sum over `r ∈ range (N + 1)` of terms at `q ^ r`.
-  have hsub : Finset.Icc 1 N ∩ (Finset.range (N + 1)).image (fun r => q ^ r) ⊆
-      (Finset.range (N + 1)).image (fun r => q ^ r) := Finset.inter_subset_right
-  have hsum_le_pow :
-      ∑ m ∈ Finset.Icc 1 N, |(WeierstrassCurve.localEulerFactor R W m : ℝ)| / (m : ℝ) ^ 3 ≤
-        ∑ r ∈ Finset.range (N + 1),
-          |(WeierstrassCurve.localEulerFactor R W (q ^ r) : ℝ)| / ((q ^ r : ℕ) : ℝ) ^ 3 := by
-    have h1 :
-        ∑ m ∈ Finset.Icc 1 N, |(WeierstrassCurve.localEulerFactor R W m : ℝ)| / (m : ℝ) ^ 3 =
-          ∑ m ∈ Finset.Icc 1 N ∩ (Finset.range (N + 1)).image (fun r => q ^ r),
-            |(WeierstrassCurve.localEulerFactor R W m : ℝ)| / (m : ℝ) ^ 3 := by
-      symm
-      apply Finset.sum_subset Finset.inter_subset_left
-      intro m hm hnot
-      have hno : ∀ r : ℕ, m ≠ q ^ r := by
-        intro r hr
-        apply hnot
-        rw [Finset.mem_inter]
-        refine ⟨hm, Finset.mem_image.mpr ⟨r, ?_, hr.symm⟩⟩
-        rw [Finset.mem_range]
-        have hmle : m ≤ N := (Finset.mem_Icc.mp hm).2
-        have hrle : r < q ^ r := Nat.lt_pow_self hq_gt1
-        omega
-      rw [heval_nonpow m hno]; simp
-    rw [h1]
-    calc ∑ m ∈ Finset.Icc 1 N ∩ (Finset.range (N + 1)).image (fun r => q ^ r),
-            |(WeierstrassCurve.localEulerFactor R W m : ℝ)| / (m : ℝ) ^ 3
-        ≤ ∑ m ∈ (Finset.range (N + 1)).image (fun r => q ^ r),
-            |(WeierstrassCurve.localEulerFactor R W m : ℝ)| / (m : ℝ) ^ 3 :=
-          Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
-      _ = ∑ r ∈ Finset.range (N + 1),
-            |(WeierstrassCurve.localEulerFactor R W (q ^ r) : ℝ)| / ((q ^ r : ℕ) : ℝ) ^ 3 :=
-          Finset.sum_image (fun a _ b _ hab => Nat.pow_right_injective hq_gt1 hab)
-  -- Now bound `∑ r ∈ range (N + 1)` by `1 + 2 / q^2 ≤ exp (2 / q^2)`.
-  have hgeom : ∑ r ∈ Finset.range (N + 1),
-      |(WeierstrassCurve.localEulerFactor R W (q ^ r) : ℝ)| / ((q ^ r : ℕ) : ℝ) ^ 3 ≤
-      1 + 2 / (q : ℝ) ^ 2 := by
-    rw [Finset.sum_range_succ']
-    have h0 : |(WeierstrassCurve.localEulerFactor R W (q ^ 0) : ℝ)| / ((q ^ 0 : ℕ) : ℝ) ^ 3 = 1 := by
-      rw [heval_pow 0, hps.1]; simp
-    rw [h0, add_comm]
-    apply add_le_add_right
-    have hterm : ∀ r : ℕ,
-        |(WeierstrassCurve.localEulerFactor R W (q ^ (r + 1)) : ℝ)| / ((q ^ (r + 1) : ℕ) : ℝ) ^ 3 ≤
-          (1 / (q : ℝ) ^ 2) * (1 / 2 : ℝ) ^ r := by
-      intro r
-      rw [heval_pow (r + 1)]
-      have hbd : |((PowerSeries.coeff (r + 1) (WeierstrassCurve.localPowerSeries R W) : ℤ) : ℝ)| ≤
-          2 ^ r * (q : ℝ) ^ (r + 1) := by
-        exact_mod_cast hps.2 r
-      have hq2r : (2 : ℝ) / (q : ℝ) ^ 2 ≤ 1 / 2 := by
-        have hqR : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq2
-        rw [div_le_div_iff₀ (by positivity) (by norm_num)]
-        nlinarith
-      calc |((PowerSeries.coeff (r + 1) (WeierstrassCurve.localPowerSeries R W) : ℤ) : ℝ)| /
-              ((q ^ (r + 1) : ℕ) : ℝ) ^ 3
-          ≤ (2 ^ r * (q : ℝ) ^ (r + 1)) / ((q : ℝ) ^ (r + 1)) ^ 3 := by
-            push_cast
-            exact div_le_div_of_nonneg_right hbd (by positivity)
-        _ = (1 / (q : ℝ) ^ 2) * ((2 : ℝ) / (q : ℝ) ^ 2) ^ r := by
-            have hqne : (q : ℝ) ≠ 0 := hq_pos.ne'
-            rw [div_pow, ← pow_mul, ← pow_mul]
-            field_simp [hqne]
-            rw [← pow_add, ← pow_add]
-            congr 1
-            ring
-        _ ≤ (1 / (q : ℝ) ^ 2) * (1 / 2 : ℝ) ^ r := by
-            apply mul_le_mul_of_nonneg_left _ (by positivity)
-            exact pow_le_pow_left₀ (by positivity) hq2r r
-    have hsum_half : ∑ r ∈ Finset.range N, (1 / 2 : ℝ) ^ r ≤ 2 := by
-      rw [geom_sum_eq (by norm_num : (1 / 2 : ℝ) ≠ 1)]
-      have hnonneg : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ N := by positivity
-      have hden : (1 / 2 : ℝ) - 1 = -(1 / 2 : ℝ) := by norm_num
-      rw [hden, div_neg]
-      linarith
-    calc ∑ r ∈ Finset.range N,
-            |(WeierstrassCurve.localEulerFactor R W (q ^ (r + 1)) : ℝ)| /
-              ((q ^ (r + 1) : ℕ) : ℝ) ^ 3
-        ≤ ∑ r ∈ Finset.range N, (1 / (q : ℝ) ^ 2) * (1 / 2 : ℝ) ^ r :=
-          Finset.sum_le_sum fun r _ => hterm r
-      _ = (1 / (q : ℝ) ^ 2) * ∑ r ∈ Finset.range N, (1 / 2 : ℝ) ^ r := by
-          rw [← Finset.mul_sum]
-      _ ≤ (1 / (q : ℝ) ^ 2) * 2 :=
-          mul_le_mul_of_nonneg_left hsum_half (by positivity)
-      _ = 2 / (q : ℝ) ^ 2 := by ring
-  exact hsum_le_pow.trans (hgeom.trans (Real.add_one_le_exp (2 / (q : ℝ) ^ 2) |> fun h => by linarith))
+    split_ifs
+    · have := weierstrass_point_card_bounds ((W.minimal R).reduction R).toAffine
+      exact ⟨_, _, abs_le.2 ⟨by omega, by omega⟩, by simp [q], rfl⟩
+    · exact ⟨1, 0, by simp; omega, by simp, by simp⟩
+    · exact ⟨-1, 0, by simp; omega, by simp, by simp⟩
+    · exact ⟨0, 0, by simp, by simp, by simp⟩
+  have e n : PowerSeries.coeff n ((W.localPolynomial R : PowerSeries ℤ) * W.localPowerSeries R) = PowerSeries.coeff n 1 :=
+    congr_arg _ (PowerSeries.mul_invOfUnit _ 1 (by simp [hP]))
+  have hf : W.localEulerFactor R = ArithmeticFunction.ofPowerSeries q (W.localPowerSeries R) := rfl
+  generalize W.localPowerSeries R = S at e hf
+  push_cast [hP, sub_mul, add_mul, mul_assoc, map_add, map_sub, one_mul, PowerSeries.coeff_C_mul,
+    PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_one] at e
+  have e0 := e 0
+  have e1 := e 1
+  have e2 r := e (r + 2)
+  simp at e0 e1 e2
+  simp [e0] at e1
+  have key n : |PowerSeries.coeff n S| ≤ (2 * q) ^ n := by
+    induction n using Nat.twoStepInduction with
+    | zero => simp [e0]
+    | one => simp [sub_eq_zero.1 e1]; linarith
+    | more n h1 h2 =>
+      rw [show PowerSeries.coeff (n + 2) S = a * PowerSeries.coeff (n + 1) S - b * PowerSeries.coeff n S by linarith [e2 n]]
+      calc _ ≤ |a| * |PowerSeries.coeff (n + 1) S| + |b| * |PowerSeries.coeff n S| := by rw [← abs_mul, ← abs_mul]; apply abs_sub
+        _ ≤ q * (2 * q) ^ (n + 1) + q * (2 * q) ^ n := by gcongr
+        _ ≤ _ := by simp only [pow_succ]; nlinarith [mul_nonneg (pow_nonneg (by positivity : (0:ℤ) ≤ 2 * q) n) (by nlinarith : (0:ℤ) ≤ 2 * q * q - q)]
+  have hz m (hm : m ∈ Finset.Icc 1 N) (h : m ∉ (Finset.range (N + 1)).image (q ^ ·)) :
+      ArithmeticFunction.ofPowerSeries q S m = 0 := by
+    rw [ArithmeticFunction.ofPowerSeries_apply hq, Function.extend_apply']
+    · rfl
+    rintro ⟨r, rfl⟩
+    have := Nat.lt_pow_self hq (n := r)
+    simp at hm h
+    exact h r (by omega) rfl
+  rw [hf, ← Finset.sum_filter_of_ne (p := (· ∈ (Finset.range (N + 1)).image (q ^ ·)))
+    fun m hm h => by_contra fun h' => h (by simp [hz m hm h'])]
+  refine (Finset.sum_le_sum_of_subset_of_nonneg (fun m hm => (Finset.mem_filter.1 hm).2)
+    fun _ _ _ => by positivity).trans ?_
+  rw [Finset.sum_image fun _ _ _ _ h => Nat.pow_right_injective hq h, Finset.sum_range_succ']
+  simp only [ArithmeticFunction.ofPowerSeries_apply_pow hq]
+  have hq2 : (2:ℝ) ≤ q := by exact_mod_cast hq
+  have hq0 : (q:ℝ) ≠ 0 := by positivity
+  have ht : (2:ℝ) / q ^ 2 ≤ 1 / 2 := by rw [div_le_iff₀ (by positivity)]; nlinarith
+  calc _ ≤ ∑ r ∈ Finset.range N, 2 / (q:ℝ) ^ 2 * (1 / 2) ^ r + (1:ℝ) := by
+        gcongr with r
+        · calc _ ≤ (2 * q : ℝ) ^ (r + 1) / ((q:ℝ) ^ (r + 1)) ^ 3 := by
+                push_cast; gcongr; exact_mod_cast key (r + 1)
+            _ = (2 / q ^ 2) ^ (r + 1) := by
+                rw [div_pow, mul_pow, ← pow_mul, ← pow_mul]; field_simp; ring
+            _ ≤ _ := by rw [pow_succ']; gcongr
+        · simp [e0]
+    _ ≤ 2 / (q:ℝ) ^ 2 * 2 + 1 := by rw [← Finset.mul_sum]; gcongr; exact sum_geometric_two_le N
+    _ ≤ _ := (Real.add_one_le_exp _).trans_eq' (by ring)
 
 /- ## Section 4: Dirichlet Convolution Partial-Sum Product Inequality -/
 
@@ -777,7 +526,7 @@ theorem abscissa_le_three_of_local_s3
       ∑ m ∈ Finset.Icc 1 N,
         (|((E.baseChange (v.adicCompletion K)).localEulerFactor (v.adicCompletionIntegers K)) m| : ℝ) /
           (m : ℝ) ^ 3 ≤
-        Real.exp (2 / (Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) : ℝ) ^ 2))
+        Real.exp (4 / (Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) : ℝ) ^ 2))
     (hprod_bd : ∀ (T : Finset (HeightOneSpectrum (𝓞 K))) (N : ℕ),
       ∑ n ∈ Finset.Icc 1 N,
         (|(∏ v ∈ T, (E.baseChange (v.adicCompletion K)).localEulerFactor
@@ -857,7 +606,7 @@ theorem abscissa_le_three_of_local_s3
       have hx2 : x.2 ∣ n := ⟨x.1, by linarith [hx.1]⟩
       rw [finset_prod_eq_one_on_divisors (s \ S_N) f hrest_one x.2 hx2]
     rw [Finset.sum_congr rfl hterm, ← ArithmeticFunction.mul_apply, mul_one]
-  set C : ℝ := Real.exp (2 * (Module.finrank ℤ (𝓞 K) : ℝ) * ∑' n : ℕ, (1 : ℝ) / (n : ℝ) ^ 2)
+  set C : ℝ := Real.exp (4 * (Module.finrank ℤ (𝓞 K) : ℝ) * ∑' n : ℕ, (1 : ℝ) / (n : ℝ) ^ 2)
   have hsum_range : ∀ M : ℕ,
       ∑ n ∈ Finset.range M, ‖LSeries.term (fun n ↦ (E.LFunction n : ℂ)) (3 : ℂ) n‖ ≤ C := by
     intro M
@@ -890,16 +639,16 @@ theorem abscissa_le_three_of_local_s3
           refine Finset.sum_congr rfl fun n hn => ?_
           rw [hL_eq_prod M n hn]
       _ ≤ ∏ v ∈ S_M, ∑ m ∈ Finset.Icc 1 M, (|f v m| : ℝ) / (m : ℝ) ^ 3 := hprod_bd S_M M
-      _ ≤ ∏ v ∈ S_M, Real.exp (2 / (Ideal.absNorm v.asIdeal : ℝ) ^ 2) := by
+      _ ≤ ∏ v ∈ S_M, Real.exp (4 / (Ideal.absNorm v.asIdeal : ℝ) ^ 2) := by
           refine Finset.prod_le_prod (fun v _ => Finset.sum_nonneg fun m _ => by positivity)
             fun v _ => ?_
           simpa [card_residueField_adicCompletionIntegers v] using hs3 v M
-      _ = Real.exp (∑ v ∈ S_M, 2 / (Ideal.absNorm v.asIdeal : ℝ) ^ 2) :=
+      _ = Real.exp (∑ v ∈ S_M, 4 / (Ideal.absNorm v.asIdeal : ℝ) ^ 2) :=
           (Real.exp_sum S_M _).symm
       _ ≤ C := by
           apply Real.exp_le_exp.mpr
-          have hmul : ∑ v ∈ S_M, 2 / (Ideal.absNorm v.asIdeal : ℝ) ^ 2 =
-              2 * ∑ v ∈ S_M, (1 : ℝ) / (Ideal.absNorm v.asIdeal : ℝ) ^ 2 := by
+          have hmul : ∑ v ∈ S_M, 4 / (Ideal.absNorm v.asIdeal : ℝ) ^ 2 =
+              4 * ∑ v ∈ S_M, (1 : ℝ) / (Ideal.absNorm v.asIdeal : ℝ) ^ 2 := by
             rw [Finset.mul_sum]
             refine Finset.sum_congr rfl fun v _ => by ring
           rw [hmul, mul_assoc]
@@ -935,15 +684,4 @@ theorem OMA.solution :
     rw [WeierstrassCurve.localEulerFactor, ArithmeticFunction.ofPowerSeries_apply hq_gt1]
     exact Function.extend_apply' _ _ _ (fun ⟨r, hr⟩ => h r hr.symm)
   · intro v
-    rw [WeierstrassCurve.localEulerFactor, ArithmeticFunction.ofPowerSeries_apply_one,
-      WeierstrassCurve.localPowerSeries]
-    have hconst : ((E.baseChange (v.adicCompletion K)).localPolynomial
-        (v.adicCompletionIntegers K) : PowerSeries ℤ).constantCoeff = 1 := by
-      unfold WeierstrassCurve.localPolynomial
-      split_ifs <;> simp
-    have hmul := PowerSeries.mul_invOfUnit (R := ℤ)
-      ((E.baseChange (v.adicCompletion K)).localPolynomial (v.adicCompletionIntegers K))
-      (1 : ℤˣ) (by simpa using hconst)
-    have hc := congrArg PowerSeries.constantCoeff hmul
-    simp only [map_mul, hconst, one_mul, map_one] at hc
-    exact hc
+    simp [WeierstrassCurve.localEulerFactor, WeierstrassCurve.localPowerSeries]

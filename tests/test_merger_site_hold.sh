@@ -4,6 +4,7 @@
 # each hold of the same head, 3600 s at most. Not marked done while held. Any other outcome forgets the wait, and the
 # switch turned off on main (.github/merger-site-yield) ends every wait at once.
 set -eu -o pipefail
+unset OMA_SITE_YIELD_RECHECK OMA_SITE_YIELD_RECHECK_MAX OMA_SITE_YIELD_BUSY_RECHECK
 root=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 source "$root/tools/site_receipt.sh"
@@ -31,14 +32,22 @@ case_run() {  # $1 batch row id
   touch "$ROOT/done/$1.3"
   verdict "$1" "$sha" 3 "https://example.invalid/run" 0 1 success "batch #7" batch > /dev/null
 }
-wait_of() { local p n t; read -r p n t < "$ROOT/sitehold/$sha"; echo "$n $(( t - $(date -u +%s) ))"; }
-near() { (( $1 - 5 <= $2 && $2 <= $1 )); }   # a wait of $1 seconds, read a moment later
+expect_hold() {  # count, minimum wait and optional maximum (429 jitter)
+  local pr count until remaining
+  read -r pr count until < "$ROOT/sitehold/$sha"
+  remaining=$(( until - $(date -u +%s) ))
+  # Allow up to five seconds to read the saved timestamp.
+  if [[ $pr != 7 || $count != "$1" ]] || (( remaining < $2 - 5 || remaining > ${3:-$2} )); then
+    echo "expected PR 7 hold $1 for $2..${3:-$2}s, got PR $pr hold $count with ${remaining}s left" >&2
+    exit 1
+  fi
+}
 switch on
 # first hold: worker runs (with the shared cache directory), the wait is saved for this head, not done
 HOLD=site case_run r1
-[[ $(runs) == 1 ]] && grep -qx "run $ROOT/siteyield" "$MARK"
-read -r n w < <(wait_of); [[ $n == 1 ]] && near 600 "$w"
-[[ $(cut -d' ' -f1 "$ROOT/sitehold/$sha") == 7 ]]
+[[ $(runs) == 1 ]]
+grep -qx "run $ROOT/siteyield" "$MARK"
+expect_hold 1 600
 [[ ! -e "$ROOT/done/r1.3" && ! -e "$ROOT/done/pr.7.$sha" ]]
 grep -q '#7: held for an earlier site receipt (hold 1), asked again in 600s' "$ROOT/vlog.txt"
 # next scans within the wait: no worker, not done
@@ -50,12 +59,13 @@ grep -q '#7 run r2.3: held for an earlier site receipt (hold 1), asked again in 
 expire() { local p n t; read -r p n t < "$ROOT/sitehold/$sha"; echo "$p $n $(( $(date -u +%s) - 1 ))" > "$ROOT/sitehold/$sha"; }
 for want in "2 1200" "3 2400" "4 3600" "5 3600"; do
   expire; HOLD=site case_run "x${want% *}"
-  read -r n w < <(wait_of); [[ $n == "${want% *}" ]] && near "${want#* }" "$w"
+  expect_hold "${want% *}" "${want#* }"
 done
 [[ $(runs) == 5 ]]
 # a site that answers nothing trusted while live is held the same way
 expire; HOLD=down case_run r6
-read -r n w < <(wait_of); [[ $(runs) == 6 && $n == 6 ]] && near 3600 "$w"
+[[ $(runs) == 6 ]]
+expect_hold 6 3600
 # the receipt was rejected meanwhile: once asked again the head gets its verdict and its wait is forgotten
 expire; case_run r7
 [[ $(runs) == 7 && ! -e "$ROOT/sitehold/$sha" && -e "$ROOT/done/pr.7.$sha" ]]
@@ -77,22 +87,22 @@ printf '../7;rm 1 9999999999\n' > "$ROOT/sitehold/$sha"; case_run r14
 # the configured wait and maximum
 rm -f "$ROOT/done/pr.7.$sha" "$ROOT/sitehold/$sha"
 OMA_SITE_YIELD_RECHECK=100 OMA_SITE_YIELD_RECHECK_MAX=150 HOLD=site case_run r15
-read -r n w < <(wait_of); [[ $n == 1 ]] && near 100 "$w"
+expect_hold 1 100
 expire; OMA_SITE_YIELD_RECHECK=100 OMA_SITE_YIELD_RECHECK_MAX=150 HOLD=site case_run r16
-read -r n w < <(wait_of); [[ $n == 2 ]] && near 150 "$w"
+expect_hold 2 150
 # the site's rate limit (429): asked again soon (60 s and up to 30 more), and the count of holds does not grow
 rm -f "$ROOT/done/pr.7.$sha" "$ROOT/sitehold/$sha"
 HOLD=busy case_run r17
-read -r n w < <(wait_of); [[ $n == 0 ]] && (( 55 <= w && w <= 90 ))
+expect_hold 0 60 90
 HOLD=busy case_run r18
 [[ $(runs) == 17 && ! -e "$ROOT/done/r18.3" ]]   # within that wait: no worker
 grep -q '#7: the site answered 429 (rate limited), asked again in [0-9]*s' "$ROOT/vlog.txt"
 expire; HOLD=site case_run r19
-read -r n w < <(wait_of); [[ $n == 1 ]] && near 600 "$w"   # the first real hold: still the first wait
+expect_hold 1 600   # the first real hold: still the first wait
 expire; HOLD=busy case_run r20
-read -r n w < <(wait_of); [[ $n == 1 ]] && (( 55 <= w && w <= 90 ))
+expect_hold 1 60 90
 expire; HOLD=site case_run r21
-read -r n w < <(wait_of); [[ $n == 2 ]] && near 1200 "$w"
+expect_hold 2 1200
 echo 'Verified site-receipt holds in the merger loop: waits saved per head, doubled, capped, released by an answer or the switch.'
 
 # A worker can report a third infrastructure fault successfully. Its run is

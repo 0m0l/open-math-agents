@@ -1,80 +1,110 @@
 import OMAStatements.S_mo_404944
-import Mathlib
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Tactic
 
-namespace OMA.W2687
+namespace OMA.Mo404944
 
 open Matrix
+open scoped BigOperators
 
-lemma part1_404944 (n : ℕ) (h : Fin n → ℝ) (i j : Fin n) (hij : i ≠ j) :
-    let P : Matrix (Fin n) (Fin n) ℝ := diagonal (fun k => Real.exp (h k))
-    let Pinv : Matrix (Fin n) (Fin n) ℝ := diagonal (fun k => Real.exp (-(h k)))
-    let K : Matrix (Fin n) (Fin n) ℝ :=
-      Matrix.of fun a b => if a = i ∧ b = j then 1 else if a = j ∧ b = i then -1 else 0
-    let U : Matrix (Fin n) (Fin n) ℝ := K * P - P * K
-    trace (Pinv * U * Pinv * U) = 8 * (Real.sinh ((h i - h j) / 2)) ^ 2 := by
-  intro P Pinv K U
-  have hU : ∀ a b, U a b = K a b * Real.exp (h b) - Real.exp (h a) * K a b := by
-    intro a b
-    simp [U, P, Matrix.sub_apply, Matrix.mul_diagonal, Matrix.diagonal_mul]
-  have h1 : Pinv * U * Pinv = Matrix.of fun a b => Real.exp (-(h a)) * U a b * Real.exp (-(h b)) := by
-    ext a b; simp [Pinv, Matrix.mul_diagonal, Matrix.diagonal_mul]
-  have hT : trace (Pinv * U * Pinv * U) =
-      ∑ a, ∑ b, Real.exp (-(h a)) * U a b * Real.exp (-(h b)) * U b a := by
-    rw [h1]; simp [trace, Matrix.mul_apply]
-  rw [hT]
-  have hji : j ≠ i := fun e => hij e.symm
-  have hK0 : ∀ a b, ¬ (a = i ∧ b = j) → ¬ (a = j ∧ b = i) → K a b = 0 := by
-    intro a b h1 h2; simp [K, h1, h2]
-  have hKij : K i j = 1 := by simp [K]
-  have hKji : K j i = -1 := by simp [K, hji]
-  have si : ∑ b, Real.exp (-(h i)) * U i b * Real.exp (-(h b)) * U b i =
-      Real.exp (-(h i)) * U i j * Real.exp (-(h j)) * U j i := by
-    apply Fintype.sum_eq_single j
-    intro b hb
-    rw [hU i b, hK0 i b (by tauto) (by tauto)]; ring
-  have sj : ∑ b, Real.exp (-(h j)) * U j b * Real.exp (-(h b)) * U b j =
-      Real.exp (-(h j)) * U j i * Real.exp (-(h i)) * U i j := by
-    apply Fintype.sum_eq_single i
-    intro b hb
-    rw [hU j b, hK0 j b (by tauto) (by tauto)]; ring
-  rw [Fintype.sum_eq_add i j hij, si, sj]
-  · rw [hU, hU, hKij, hKji, Real.sinh_eq]
-    have e1 : Real.exp ((h i - h j) / 2) ^ 2 = Real.exp (h i) * Real.exp (-(h j)) := by
-      rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; push_cast; ring
-    have e2 : Real.exp (-((h i - h j) / 2)) ^ 2 = Real.exp (h j) * Real.exp (-(h i)) := by
-      rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; push_cast; ring
-    have e3 : Real.exp ((h i - h j) / 2) * Real.exp (-((h i - h j) / 2)) = 1 := by
-      rw [← Real.exp_add]; simp
-    have e4 : Real.exp (h i) * Real.exp (-(h i)) = 1 := by rw [← Real.exp_add]; simp
-    have e5 : Real.exp (h j) * Real.exp (-(h j)) = 1 := by rw [← Real.exp_add]; simp
-    have : 8 * ((Real.exp ((h i - h j) / 2) - Real.exp (-((h i - h j) / 2))) / 2) ^ 2
-        = 2 * (Real.exp ((h i - h j) / 2) ^ 2 + Real.exp (-((h i - h j) / 2)) ^ 2
-            - 2 * (Real.exp ((h i - h j) / 2) * Real.exp (-((h i - h j) / 2)))) := by ring
-    rw [this, e1, e2, e3]
-    linear_combination (2 * Real.exp (h i) * Real.exp (-(h j)) - 4 * Real.exp (-(h j)) * Real.exp (h j)) * e4
-      + (2 * Real.exp (h j) * Real.exp (-(h i)) - 4) * e5
-  · intro a ha
-    apply Finset.sum_eq_zero; intro b _
-    rw [hU a b, hK0 a b (by tauto) (by tauto)]; ring
+private theorem trace_sparse {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (A : Matrix ι ι ℝ) (i j : ι) (hij : i ≠ j) (x y : ℝ)
+    (hA : ∀ a b, A a b =
+      if a = i ∧ b = j then x else if a = j ∧ b = i then y else 0) :
+    trace (A * A) = 2 * x * y := by
+  have hd (a : ι) : (A * A) a a =
+      (if a = i then x * y else 0) + (if a = j then y * x else 0) := by
+    by_cases hai : a = i
+    · subst a
+      rw [Matrix.mul_apply, Finset.sum_eq_single j]
+      · simp [hA, hij, hij.symm]
+      · intro b _ hbj
+        simp [hA, hij, hbj]
+      · simp
+    · by_cases haj : a = j
+      · subst a
+        rw [Matrix.mul_apply, Finset.sum_eq_single i]
+        · simp [hA, hij, hij.symm]
+        · intro b _ hbi
+          simp [hA, hai, hbi]
+        · simp
+      · simp [Matrix.mul_apply, hA, hai, haj]
+  simp only [Matrix.trace, Matrix.diag, hd, Finset.sum_add_distrib]
+  simp
+  ring
 
-lemma part2_404944 (r : ℝ) :
+private theorem exp_identity (a b : ℝ) :
+    2 * (Real.exp (-a) * (Real.exp b - Real.exp a)) *
+        (Real.exp (-b) * (Real.exp b - Real.exp a)) =
+      8 * Real.sinh ((a - b) / 2) ^ 2 := by
+  let t := (a - b) / 2
+  have hp : Real.exp (a - b) = Real.exp t ^ 2 := by
+    rw [pow_two, ← Real.exp_add]
+    congr 1
+    dsimp [t]
+    ring
+  have hn : Real.exp (b - a) = Real.exp (-t) ^ 2 := by
+    rw [pow_two, ← Real.exp_add]
+    congr 1
+    dsimp [t]
+    ring
+  have hm : Real.exp t * Real.exp (-t) = 1 := by
+    rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
+  calc
+    _ = 2 * (Real.exp (a - b) + Real.exp (b - a) - 2) := by
+      rw [Real.exp_neg, Real.exp_neg, Real.exp_sub, Real.exp_sub]
+      field_simp [Real.exp_ne_zero]
+      ring
+    _ = _ := by
+      change _ = 8 * Real.sinh t ^ 2
+      rw [hp, hn, Real.sinh_eq]
+      linear_combination 4 * hm
+
+private theorem volume (r : ℝ) :
     (∫ t in (0 : ℝ)..r, 2 * Real.pi * Real.sqrt 2 * Real.sinh (t / Real.sqrt 2)) =
       4 * Real.pi * (Real.cosh (r / Real.sqrt 2) - 1) := by
   have hs : Real.sqrt 2 ≠ 0 := by positivity
-  have hss : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
-  have hd : ∀ t ∈ Set.uIcc (0:ℝ) r, HasDerivAt (fun t => 2 * Real.pi * Real.sqrt 2 * (Real.sqrt 2 * Real.cosh (t / Real.sqrt 2)))
-      (2 * Real.pi * Real.sqrt 2 * Real.sinh (t / Real.sqrt 2)) t := by
-    intro t _
-    have := ((Real.hasDerivAt_cosh (t / Real.sqrt 2)).comp t ((hasDerivAt_id t).div_const (Real.sqrt 2)))
-    have := (this.const_mul (Real.sqrt 2)).const_mul (2 * Real.pi * Real.sqrt 2)
-    convert this using 1
-    all_goals first | rfl | field_simp
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd]
-  · simp only [zero_div, Real.cosh_zero]
-    linear_combination (2 * Real.pi * (Real.cosh (r / Real.sqrt 2) - 1)) * hss
-  · apply Continuous.intervalIntegrable; fun_prop
+  have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hc : 4 * Real.pi / Real.sqrt 2 = 2 * Real.pi * Real.sqrt 2 := by
+    apply (div_eq_iff hs).2
+    rw [mul_assoc, ← pow_two, hsq]
+    ring
+  have hd (x : ℝ) : HasDerivAt (fun t : ℝ => 4 * Real.pi * Real.cosh (t / Real.sqrt 2))
+      (2 * Real.pi * Real.sqrt 2 * Real.sinh (x / Real.sqrt 2)) x := by
+    have he : 2 * Real.pi * Real.sqrt 2 * Real.sinh (x / Real.sqrt 2) =
+        4 * Real.pi * (Real.sinh (x / Real.sqrt 2) * (1 / Real.sqrt 2)) := by
+      rw [← hc]
+      ring
+    rw [he]
+    exact ((Real.hasDerivAt_cosh (x / Real.sqrt 2)).comp x
+      ((hasDerivAt_id x).div_const (Real.sqrt 2))).const_mul (4 * Real.pi)
+  have hi : Continuous (fun t : ℝ => 2 * Real.pi * Real.sqrt 2 * Real.sinh (t / Real.sqrt 2)) :=
+    continuous_const.mul (Real.continuous_sinh.comp (continuous_id.div_const _))
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x)
+    (hi.intervalIntegrable 0 r), zero_div, Real.cosh_zero]
+  ring
 
-end OMA.W2687
+end OMA.Mo404944
 
-theorem OMA.solution : type_of% @OMA.S_mo_404944.main :=
-  ⟨fun n h i j hij => OMA.W2687.part1_404944 n h i j hij, OMA.W2687.part2_404944⟩
+open Matrix
+
+theorem OMA.solution : type_of% @OMA.S_mo_404944.main := by
+  refine ⟨?_, OMA.Mo404944.volume⟩
+  intro n h i j hij P Pinv K U
+  rw [mul_assoc (Pinv * U) Pinv U]
+  rw [OMA.Mo404944.trace_sparse (Pinv * U) i j hij
+    (Real.exp (-(h i)) * (Real.exp (h j) - Real.exp (h i)))
+    (Real.exp (-(h j)) * (Real.exp (h j) - Real.exp (h i)))]
+  · exact OMA.Mo404944.exp_identity (h i) (h j)
+  · intro a b
+    simp only [Pinv, U, P, Matrix.diagonal_mul, Matrix.mul_diagonal, Matrix.sub_apply,
+      K, Matrix.of_apply]
+    by_cases hab : a = i ∧ b = j
+    · rcases hab with ⟨rfl, rfl⟩
+      simp
+    · by_cases hba : a = j ∧ b = i
+      · rcases hba with ⟨rfl, rfl⟩
+        simp [hab]
+        ring
+      · simp [hab, hba]

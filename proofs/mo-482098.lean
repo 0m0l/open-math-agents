@@ -1,17 +1,14 @@
 import OMAStatements.S_mo_482098
-import Mathlib.RingTheory.Kaehler.Basic
 
+/-- The universal property of Kähler differentials and their finiteness for essentially finite type algebras, both from Mathlib. -/
 theorem OMA.solution : type_of% @OMA.S_mo_482098.main := by
   refine ⟨?_, ?_⟩
   · intro R S M _ _ _ _ _ _ _
-    let e := KaehlerDifferential.linearMapEquivDerivation (R := R) (S := S) (M := M)
-    refine ⟨⟨e⟩, ?_⟩
-    intro d
-    refine ⟨e.symm d, ?_, ?_⟩
-    · intro x
-      exact congrArg (fun g : Derivation R S M => g x) (e.apply_symm_apply d)
-    · intro f hf
-      have hfe : e f = d := Derivation.ext hf
-      exact e.injective (hfe.trans (e.apply_symm_apply d).symm)
+    refine ⟨⟨KaehlerDifferential.linearMapEquivDerivation R S⟩, fun d => ?_⟩
+    refine ⟨d.liftKaehlerDifferential, fun x => d.liftKaehlerDifferential_comp_D x, ?_⟩
+    intro f hf
+    apply Derivation.liftKaehlerDifferential_unique
+    ext x
+    simp [hf x]
   · intro R S _ _ _ _
     infer_instance

@@ -56,7 +56,7 @@ theorem bounded_moments : IntervalPacking → IntervalCount → BoundedMoments :
   have block (k : ℕ) :
       (∑ n ∈ (A x).filter (fun n => bin n=k), (g n:ℝ)^q) ≤ (4*C*x*2^q)*d^k := by
     let S := (A x).filter (fun n => bin n=k)
-    have pack : (2:ℝ)^k * S.card ≤ 4*(bad x k).card := by exact_mod_cast packing x xpos k
+    have pack : (2:ℝ)^k * S.card ≤ 4*(bad x k).card := mod_cast packing x xpos k
     have cnt : ((2:ℝ)^r)^k*((bad x k).card:ℝ) ≤ C*x := hx k
     have scaled : (2*(2:ℝ)^r)^k * S.card ≤ 4*C*x := by
       rw [mul_pow]
@@ -67,7 +67,7 @@ theorem bounded_moments : IntervalPacking → IntervalCount → BoundedMoments :
       have e : Nat.log 2 (g n)=k := (mem_filter.mp hn).2
       have upper := Nat.lt_pow_succ_log_self (by decide : 1<2) (g n)
       rw [e,pow_succ] at upper
-      have hu : (g n:ℝ) ≤ (2:ℝ)^k*2 := by exact_mod_cast upper.le
+      have hu : (g n:ℝ) ≤ (2:ℝ)^k*2 := mod_cast upper.le
       apply (Real.rpow_le_rpow (by positivity) hu hq.le).trans_eq
       rw [Real.mul_rpow (by positivity) (by norm_num),← Real.rpow_natCast_mul (by norm_num : (0:ℝ)≤2),mul_comm (k:ℝ) q,Real.rpow_mul_natCast (by norm_num)]
       ring
@@ -179,8 +179,20 @@ end SquarefreeIntervalMoment
 namespace Erdos145H2Proof
 open Finset Filter Set
 open scoped Topology
-open Real (rpow_add rpow_mul rpow_natCast rpow_neg rpow_one one_le_rpow rpow_le_rpow rpow_le_rpow_of_exponent_le rpow_pos_of_pos rpow_nonneg mul_rpow div_rpow log_le_log log_pow log_rpow log_le_sub_one_of_pos log_two_gt_d9)
+open Real (rpow_add rpow_mul rpow_natCast rpow_natCast_mul rpow_mul_natCast rpow_neg rpow_one one_le_rpow rpow_le_rpow rpow_le_rpow_of_exponent_le rpow_pos_of_pos rpow_nonneg mul_rpow div_rpow log_le_log log_pow log_rpow log_le_sub_one_of_pos log_two_gt_d9)
 private abbrev E := ℝ
+lemma rq {a b:E} (m n:ℕ) (h:a^m<=b^n) (ha:0<=a:=by positivity) (hb:0<=b:=by positivity) (hn:n≠0:=by norm_num):a^((m:E)/n)<=b:=by
+ rw [div_eq_mul_inv,rpow_mul ha,rpow_natCast];exact (rpow_le_rpow (by positivity) h (by positivity)).trans_eq (Real.pow_rpow_inv_natCast hb hn)
+lemma rl {a b:E} (m n:ℕ) (h:b^n<=a^m) (ha:0<=a:=by positivity) (hb:0<=b:=by positivity) (hn:n≠0:=by norm_num):b<=a^((m:E)/n):=by
+ rw [div_eq_mul_inv,rpow_mul ha,rpow_natCast];exact (Real.pow_rpow_inv_natCast hb hn).symm.trans_le (rpow_le_rpow (by positivity) h (by positivity))
+lemma rc {a b:E} (n:ℕ) (h:a<=b^n) (ha:0<=a:=by positivity) (hb:0<=b:=by positivity) (hn:n≠0:=by norm_num):a^(1/(n:E))<=b:=by
+ simpa using rq (a:=a) (b:=b) 1 n (by simpa using h) ha hb hn
+lemma rc' {a b:E} (n:ℕ) (h:b^n<=a) (ha:0<=a:=by positivity) (hb:0<=b:=by positivity) (hn:n≠0:=by norm_num):b<=a^(1/(n:E)):=by
+ simpa using rl (a:=a) (b:=b) 1 n (by simpa using h) ha hb hn
+lemma gq {c:E} (m n:ℕ) (hc:1<c) (h:(c/(c-1))^n<=2^m) (hn:n≠0:=by norm_num):1/(1-(2:E)^(-((m:E)/n)))<=c:=by
+ have:=(div_le_iff₀ (by linarith:(0:E)<c-1)).1 (rl m n h (by norm_num) (div_nonneg (by linarith) (by linarith)) hn)
+ have h2:(0:E)<2^((m:E)/n):=by positivity
+ rw [rpow_neg zero_le_two,div_le_iff₀] <;> field_simp <;> nlinarith
 lemma poly_contDiff (P:Polynomial E) (n:ℕ):ContDiff E n (fun t=>P.eval t):=by
  induction P using Polynomial.induction_on' with
  | add p q hp hq =>
@@ -493,7 +505,7 @@ lemma vandermondeInt_mul_dividedDiff_int {k:ℕ} (xs ms:Fin (k+1)->ℤ)
  have hterm:∀ j:Fin (k+1),∃ t:ℤ,(t:E)=(vandermondeInt xs:E) * ((ms j:E)/∏ i∈Finset.univ.erase j,((xs j:E)-(xs i:E))):=by
   intro j;obtain ⟨s,_,hs⟩:=vandermondeInt_eq_mul_erase xs j;refine ⟨s*ms j*vandermondeErase xs j,?_⟩
   have hne:(∏ i∈Finset.univ.erase j,((xs j:E)-(xs i:E)))≠0:=by
-   apply Finset.prod_ne_zero_iff.mpr;intro i hi;have hne_i:xs j≠xs i:=fun h=>(Finset.ne_of_mem_erase hi) (hmono.injective h).symm;exact sub_ne_zero.mpr (by exact_mod_cast hne_i)
+   apply Finset.prod_ne_zero_iff.mpr;intro i hi;have hne_i:xs j≠xs i:=fun h=>(Finset.ne_of_mem_erase hi) (hmono.injective h).symm;exact sub_ne_zero.mpr (mod_cast hne_i)
   have hcast:(vandermondeInt xs:E) = (s:E)*(∏ i∈Finset.univ.erase j,((xs j:E)-(xs i:E))) * (vandermondeErase xs j:E):=by rw [hs];push_cast;rfl
   rw [hcast];field_simp [hne];push_cast;ring
  choose t ht using hterm
@@ -504,7 +516,7 @@ lemma vandermondeInt_mul_lagrangePoly_int {k:ℕ} (xs ms:Fin (k+1)->ℤ)
  have hterm:∀ j:Fin (k+1),∃ Qj:Polynomial ℤ,Polynomial.C (vandermondeInt xs:E) * (Polynomial.C ((ms j:E)/∏ i∈Finset.univ.erase j,((xs j:E)-(xs i:E))) * ∏ i∈Finset.univ.erase j,(Polynomial.X-Polynomial.C (xs i:E))) = Qj.map (Int.castRingHom E):=by
   intro j;obtain ⟨s,_,hs⟩:=vandermondeInt_eq_mul_erase xs j;refine ⟨Polynomial.C (s*ms j*vandermondeErase xs j) * ∏ i∈Finset.univ.erase j,(Polynomial.X-Polynomial.C (xs i)),?_⟩
   have hne:(∏ i∈Finset.univ.erase j,((xs j:E)-(xs i:E)))≠0:=by
-   apply Finset.prod_ne_zero_iff.mpr;intro i hi;have hne_i:xs j≠xs i:=fun h=>(Finset.ne_of_mem_erase hi) (hmono.injective h).symm;exact sub_ne_zero.mpr (by exact_mod_cast hne_i)
+   apply Finset.prod_ne_zero_iff.mpr;intro i hi;have hne_i:xs j≠xs i:=fun h=>(Finset.ne_of_mem_erase hi) (hmono.injective h).symm;exact sub_ne_zero.mpr (mod_cast hne_i)
   have hcast:(vandermondeInt xs:E) * ((ms j:E)/∏ i∈Finset.univ.erase j,((xs j:E)-(xs i:E))) = ((s*ms j*vandermondeErase xs j:ℤ):E):=by
    have hc:(vandermondeInt xs:E) = (s:E)*(∏ i∈Finset.univ.erase j,((xs j:E)-(xs i:E))) * (vandermondeErase xs j:E):=by rw [hs];push_cast;rfl
    rw [hc];field_simp [hne];push_cast;ring
@@ -757,17 +769,7 @@ noncomputable def nearCurveSet (f:E->E) (M:ℕ) (δ:E):Finset ℤ := (Finset.Icc
   (fun n=>|f (n:E)-(round (f (n:E)):E)| < δ)
 lemma round_eq_of_abs_sub_lt_half {x:E} {m:ℤ} (h:|x-(m:E)| < 1/2) :
   round x=m:=by
- have h1:=abs_sub_round x
- have hdiff:|(round x:E)-(m:E)| < 1:=by
-  calc
-   |(round x:E)-(m:E)| = |(round x:E)-x+(x-(m:E))|:=by ring_nf
-   _ <= |(round x:E)-x| + |x-(m:E)|:=abs_add_le _ _
-   _ = |x-(round x:E)| + |x-(m:E)|:=by rw [abs_sub_comm]
-   _ < 1/2+1/2:=by linarith
-   _ = 1:=by norm_num
- have hint:|(round x-m:ℤ)| < 1:=by exact_mod_cast hdiff
- have:=abs_lt.mp hint
- omega
+ rw [round_eq,Int.floor_eq_iff];constructor<;>linarith [abs_lt.1 h]
 def HasIntDenom (P:Polynomial E):Prop :=∃ q:ℕ,0 < q/\∃ Q:Polynomial ℤ,Polynomial.C (q:E)*P=Q.map (Int.castRingHom E)
 noncomputable def polyDenom (P:Polynomial E):ℕ:=by
  classical
@@ -787,7 +789,7 @@ lemma polyDenom_le {P:Polynomial E} {q:ℕ} (hq:0 < q)
 lemma abs_eval_sub_int_ge_inv_polyDenom {P:Polynomial E} (h:HasIntDenom P)
   (n m:ℤ) (hne:P.eval (n:E)≠(m:E)) :
   1/(polyDenom P:E) ≤ |P.eval (n:E)-(m:E)|:=by
- obtain ⟨Q,hQ⟩:=polyDenom_spec h;have hq_pos:(0:E) < (polyDenom P:E):=by exact_mod_cast polyDenom_pos h
+ obtain ⟨Q,hQ⟩:=polyDenom_spec h;have hq_pos:(0:E) < (polyDenom P:E):=mod_cast polyDenom_pos h
  have heval:(polyDenom P:E)*P.eval (n:E)=((Q.eval n:ℤ):E):=by
   have h1:=congrArg (Polynomial.eval (Int.castRingHom E n)) hQ;rw [Polynomial.eval_mul,Polynomial.eval_C,Polynomial.eval_map_apply] at h1;simpa using h1
  have hdiff_int:(polyDenom P:E)*(P.eval (n:E)-(m:E)) = ((Q.eval n-(polyDenom P:ℤ)*m:ℤ):E):=by push_cast;linarith
@@ -807,10 +809,10 @@ lemma hasIntDenom_and_le_of_interp4 {P:Polynomial E} (hdeg:P.natDegree<=3)
   intro i j h;exact hmono.injective (Int.cast_injective h)
  have hP:P=lagrangePoly (fun i=>(xs i:E)) (fun i=>(ms i:E)) :=eq_lagrangePoly_of_eval _ _ hinj P hdeg heval;obtain ⟨Q,hQ⟩:=vandermondeInt_mul_lagrangePoly_int xs ms hmono;have hv_pos:0 < vandermondeInt xs:=vandermondeInt_pos xs hmono
  let q:ℕ:=(vandermondeInt xs).toNat;have hq_eq:(q:ℤ)=vandermondeInt xs:=Int.toNat_of_nonneg hv_pos.le;have hq_pos:0 < q:=by omega
- have hqR:(q:E)=(vandermondeInt xs:E):=by exact_mod_cast hq_eq
+ have hqR:(q:E)=(vandermondeInt xs:E):=mod_cast hq_eq
  have hQ':Polynomial.C (q:E)*P=Q.map (Int.castRingHom E):=by rw [hqR,hP];exact hQ
  have hhas:HasIntDenom P:=⟨q,hq_pos,Q,hQ'⟩;have hle:polyDenom P<=q:=polyDenom_le hq_pos ⟨Q,hQ'⟩;have hv_le:vandermondeInt xs<=(xs 3-xs 0)^6:=by simpa using vandermondeInt_le_pow xs hmono
- refine ⟨hhas,?_⟩;have h1:(polyDenom P:E)<=(q:E):=by exact_mod_cast hle
+ refine ⟨hhas,?_⟩;have h1:(polyDenom P:E)<=(q:E):=mod_cast hle
  have h2:(q:E)<=((xs 3-xs 0:ℤ):E)^6:=by rw [hqR];exact_mod_cast hv_le
  exact h1.trans h2
 lemma minor_arc_sep_4 {f:E->E} {M:ℕ} {δ lam c:E}
@@ -821,7 +823,7 @@ lemma minor_arc_sep_4 {f:E->E} {M:ℕ} {δ lam c:E}
   (hmem:∀ i,xs i∈nearCurveSet f M δ)
   (hnotcubic:dividedDiff (fun i=>(xs i:E)) (fun i=>(round (f (xs i:E)):E))≠0) :
   min ((c*lam)^(-(1/10:E))) (δ^(-(1/6:E))/2)<=((xs 4-xs 0:ℤ):E):=by
- let ms:Fin 5->ℤ:=fun i=>round (f (xs i:E));let D:ℤ:=vandermondeInt xs;have hD_pos:0 < D:=vandermondeInt_pos xs hmono;have hDR_pos:(0:E) < (D:E):=by exact_mod_cast hD_pos
+ let ms:Fin 5->ℤ:=fun i=>round (f (xs i:E));let D:ℤ:=vandermondeInt xs;have hD_pos:0 < D:=vandermondeInt_pos xs hmono;have hDR_pos:(0:E) < (D:E):=mod_cast hD_pos
  obtain ⟨A,hA⟩:=vandermondeInt_mul_dividedDiff_int xs ms hmono
  have hA_ne:A≠0:=by
   intro h0;rw [h0,Int.cast_zero] at hA;exact hnotcubic ((mul_eq_zero.mp hA.symm).resolve_left hDR_pos.ne')
@@ -830,7 +832,7 @@ lemma minor_arc_sep_4 {f:E->E} {M:ℕ} {δ lam c:E}
   exact_mod_cast this
  have hmonoR:StrictMono (fun i=>(xs i:E)):=fun i j h=>Int.cast_lt.mpr (hmono h)
  have hsub_M:Icc (xs 0:E) (xs 4:E)⊆Icc (M:E) (2*(M:E)):=by
-  intro t ht;have h0:=Finset.mem_Icc.mp (mem_filter.mp (hmem 0)).1;have h4:=Finset.mem_Icc.mp (mem_filter.mp (hmem 4)).1;exact ⟨le_trans (by exact_mod_cast h0.1) ht.1,le_trans ht.2 (by exact_mod_cast h4.2)⟩
+  intro t ht;have h0:=Finset.mem_Icc.mp (mem_filter.mp (hmem 0)).1;have h4:=Finset.mem_Icc.mp (mem_filter.mp (hmem 4)).1;exact ⟨le_trans (mod_cast h0.1) ht.1,le_trans ht.2 (mod_cast h4.2)⟩
  have hcd_xs:ContDiffOn E 4 f (Icc (xs 0:E) (xs 4:E)) := fun t ht=>(hcd t (hsub_M ht)).contDiffWithinAt;obtain ⟨ξ,hξ_ioo,hξ_eq⟩ :=exists_dividedDiff_eq_iteratedDeriv (by decide:1<=4) (fun i=>(xs i:E)) f hmonoR hcd_xs
  have hξ_M:ξ∈Icc (M:E) (2*(M:E)):=hsub_M (Ioo_subset_Icc_self hξ_ioo);let err:Fin 5->E:=fun i=>f (xs i:E)-(ms i:E);have herr_lt:∀ i,|err i| < δ:=fun i=>(mem_filter.mp (hmem i)).2
  have hdd_split:dividedDiff (fun i=>(xs i:E)) (fun i=>(ms i:E)) = dividedDiff (fun i=>(xs i:E)) (f ∘ (fun i=>(xs i:E))) -
@@ -858,11 +860,11 @@ lemma minor_arc_sep_4 {f:E->E} {M:ℕ} {δ lam c:E}
     have hne:(∏ i∈Finset.univ.erase j,((xs j:E)-(xs i:E)))≠0:=by
      apply Finset.prod_ne_zero_iff.mpr;intro i hi
      have:xs j≠xs i:=fun h=>(Finset.ne_of_mem_erase hi) (hmono.injective h).symm
-     exact sub_ne_zero.mpr (by exact_mod_cast this)
+     exact sub_ne_zero.mpr (mod_cast this)
     have hcast:(D:E)=(s:E)*(∏ i∈Finset.univ.erase j,((xs j:E)-(xs i:E))) * (vandermondeErase xs j:E):=by dsimp [D];rw [hs_eq];push_cast;rfl
     have hterm_eq:(D:E)*(err j/∏ i∈Finset.univ.erase j,((xs j:E)-(xs i:E))) = (s:E)*err j*(vandermondeErase xs j:E):=by rw [hcast];field_simp [hne]
     rw [hterm_eq,abs_mul,abs_mul];have hs1:|(s:E)| = 1:=by rcases hs_or with rfl | rfl <;> norm_num
-    have he_pos:(0:E)<=(vandermondeErase xs j:E):=by exact_mod_cast (vandermondeErase_pos xs hmono j).le
+    have he_pos:(0:E)<=(vandermondeErase xs j:E):=mod_cast (vandermondeErase_pos xs hmono j).le
     have he_le:(vandermondeErase xs j:E)<=L^6:=by
      have:=vandermondeErase_le_pow xs hmono j
      dsimp [L];exact_mod_cast this
@@ -885,7 +887,7 @@ lemma minor_arc_sep_4 {f:E->E} {M:ℕ} {δ lam c:E}
  by_cases hcase:(12:E)<=c*lam*L^10
  ·
   apply le_trans (min_le_left _ _);have hpow:(c*lam)⁻¹<=L^10:=by rw [inv_le_iff_one_le_mul₀' hcl_pos];linarith
-  have hrp:=rpow_le_rpow (by positivity) hpow (by norm_num:(0:E)<=1/10);rw [Real.inv_rpow hcl_pos.le,← rpow_neg hcl_pos.le] at hrp;rw [← rpow_natCast L 10,← rpow_mul hL_pos.le] at hrp;norm_num at hrp;exact hrp
+  have hrp:=rpow_le_rpow (by positivity) hpow (by norm_num:(0:E)<=1/10);rw [Real.inv_rpow hcl_pos.le,← rpow_neg hcl_pos.le] at hrp;rw [← rpow_natCast_mul hL_pos.le] at hrp;norm_num at hrp;exact hrp
  ·
   push Not at hcase
   apply le_trans (min_le_right _ _);have h12:(12:E)<=120*δ*L^6:=by linarith
@@ -897,7 +899,7 @@ lemma minor_arc_sep_4 {f:E->E} {M:ℕ} {δ lam c:E}
     have h64_eq:(64:E)=(2:E)^(6:E):=by norm_num
     rw [h64_eq,← rpow_mul (by norm_num:(0:E)<=2)];norm_num
    rw [h26];ring
-  rw [h64,← rpow_natCast L 6,← rpow_mul hL_pos.le] at hrp;norm_num at hrp;exact hrp
+  rw [h64,← rpow_natCast_mul hL_pos.le] at hrp;norm_num at hrp;exact hrp
 lemma cubic_breaks_card_le_three {f:E->E} {M:ℕ} {δ lam:E}
   (hlam:0 < lam)
   (hcd:∀ t∈Icc (M:E) (2*(M:E)),ContDiffAt E 4 f t)
@@ -919,9 +921,9 @@ lemma cubic_breaks_card_le_three {f:E->E} {M:ℕ} {δ lam:E}
  have hcd_g:∀ t∈Icc (M:E) (2*(M:E)),ContDiffAt E 4 g t:=fun t ht =>
   (hcd t ht).sub (poly_contDiff P 4).contDiffAt
  have hex_stat:∀ m:Fin 4,∃ y∈Ioo (b ⟨(idx m).1,by omega⟩:E) (b ⟨(idx m).1+1,by omega⟩:E),deriv g y=0:=by
-  intro m;let i0:Fin r:=⟨(idx m).1,by omega⟩;let i1:Fin r:=⟨(idx m).1+1,by omega⟩;have hlt:(b i0:E) < (b i1:E):=by exact_mod_cast hb_mono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self (idx m).1))
+  intro m;let i0:Fin r:=⟨(idx m).1,by omega⟩;let i1:Fin r:=⟨(idx m).1+1,by omega⟩;have hlt:(b i0:E) < (b i1:E):=mod_cast hb_mono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self (idx m).1))
   have hsub:Icc (b i0:E) (b i1:E)⊆Icc (M:E) (2*(M:E)):=by
-   intro t ht;have h0:=Finset.mem_Icc.mp (mem_filter.mp (hb_mem i0)).1;have h1:=Finset.mem_Icc.mp (mem_filter.mp (hb_mem i1)).1;exact ⟨le_trans (by exact_mod_cast h0.1) ht.1,le_trans ht.2 (by exact_mod_cast h1.2)⟩
+   intro t ht;have h0:=Finset.mem_Icc.mp (mem_filter.mp (hb_mem i0)).1;have h1:=Finset.mem_Icc.mp (mem_filter.mp (hb_mem i1)).1;exact ⟨le_trans (mod_cast h0.1) ht.1,le_trans ht.2 (mod_cast h1.2)⟩
   have hcont:ContinuousOn g (Icc (b i0:E) (b i1:E)) := fun t ht=>(hcd_g t (hsub ht)).continuousAt.continuousWithinAt;have hg0:|g (b i0:E)| < δ:=by dsimp [g];rw [hb_P i0];exact (mem_filter.mp (hb_mem i0)).2
   have hg1:|g (b i1:E)| < δ:=by dsimp [g];rw [hb_P i1];exact (mem_filter.mp (hb_mem i1)).2
   obtain ⟨x0,hx0_ioo,hx0_gt⟩:=(mem_filter.mp (hidx_mem m)).2;rcases lt_or_ge (g x0) 0 with hneg | hnn
@@ -949,8 +951,8 @@ lemma cubic_breaks_card_le_three {f:E->E} {M:ℕ} {δ lam:E}
    exact_mod_cast hb_mono.monotone hf
   linarith
  have hsub_y:Icc (ys 0) (ys 3)⊆Icc (M:E) (2*(M:E)):=by
-  intro t ht;have hlo1:(M:E)<=(b ⟨(idx 0).1,by omega⟩:E):=by exact_mod_cast (Finset.mem_Icc.mp (mem_filter.mp (hb_mem _)).1).1
-  have hhi1:(b ⟨(idx 3).1+1,by omega⟩:E)<=2*(M:E):=by exact_mod_cast (Finset.mem_Icc.mp (mem_filter.mp (hb_mem _)).1).2
+  intro t ht;have hlo1:(M:E)<=(b ⟨(idx 0).1,by omega⟩:E):=mod_cast (Finset.mem_Icc.mp (mem_filter.mp (hb_mem _)).1).1
+  have hhi1:(b ⟨(idx 3).1+1,by omega⟩:E)<=2*(M:E):=mod_cast (Finset.mem_Icc.mp (mem_filter.mp (hb_mem _)).1).2
   exact ⟨le_trans (hlo1.trans (hys_ioo 0).1.le) ht.1,le_trans ht.2 ((hys_ioo 3).2.le.trans hhi1)⟩
  have hcd_dg:ContDiffOn E 3 (deriv g) (Icc (ys 0) (ys 3)):=by
   intro t ht;have h4:ContDiffAt E 4 g t:=hcd_g t (hsub_y ht);exact (contDiffAt_deriv_of_succ h4).contDiffWithinAt
@@ -996,7 +998,7 @@ lemma ProperArc.len_le {f:E->E} {M:ℕ} {δ lam:E}
   A.len<=8*(δ/lam)^(1/4:E):=by
  have hL_pos:0 < A.len:=lt_of_lt_of_le (by norm_num) A.len_ge_four;let α:Fin 5->E:=fun j=>(A.lo:E)+(j:E)*(A.len/4)
  have hα_mono:StrictMono α:=by
-  intro i j hij;dsimp [α];have hijR:(i:E) < (j:E):=by exact_mod_cast hij
+  intro i j hij;dsimp [α];have hijR:(i:E) < (j:E):=mod_cast hij
   nlinarith
  have hα_0:α 0=(A.lo:E):=by simp [α]
  have hα_4:α 4=(A.hi:E):=by dsimp [α,ProperArc.len];push_cast;ring
@@ -1004,7 +1006,7 @@ lemma ProperArc.len_le {f:E->E} {M:ℕ} {δ lam:E}
   intro j;rw [← hα_0,← hα_4];exact ⟨hα_mono.monotone (Fin.zero_le j),hα_mono.monotone (Fin.le_last j)⟩
  have hsub_M:Icc (α 0) (α 4)⊆Icc (M:E) (2*(M:E)):=by
   rw [hα_0,hα_4];intro t ht;have hlo_m:=Finset.mem_Icc.mp (mem_filter.mp (A.hsub (Finset.min'_mem A.pts A.nonempty))).1;have hhi_m:=Finset.mem_Icc.mp (mem_filter.mp (A.hsub (Finset.max'_mem A.pts A.nonempty))).1
-  exact ⟨le_trans (by exact_mod_cast hlo_m.1) ht.1,le_trans ht.2 (by exact_mod_cast hhi_m.2)⟩
+  exact ⟨le_trans (mod_cast hlo_m.1) ht.1,le_trans ht.2 (mod_cast hhi_m.2)⟩
  let g:E->E:=fun t=>f t-A.poly.eval t
  have hcd_g:ContDiffOn E 4 g (Icc (α 0) (α 4)):=fun t ht =>
   ((hcd t (hsub_M ht)).sub (poly_contDiff A.poly 4).contDiffAt).contDiffWithinAt
@@ -1021,38 +1023,7 @@ lemma ProperArc.len_le {f:E->E} {M:ℕ} {δ lam:E}
   unfold dividedDiff
   have hprod_eq:∀ j:Fin 5,
     |∏ i∈Finset.univ.erase j,(α j-α i)| = (A.len/4)^4*((j.1.factorial*(4-j.1).factorial:ℕ):E):=by
-   intro j
-   fin_cases j
-   ·
-    change |∏ i∈(Finset.univ:Finset (Fin 5)).erase 0,(α 0-α i)| = _;have he:(Finset.univ:Finset (Fin 5)).erase 0=({1,2,3,4}:Finset (Fin 5)):=by decide
-    rw [he];simp only [Finset.prod_insert,Finset.prod_singleton,Finset.mem_insert,Finset.mem_singleton,Fin.reduceEq,or_self,not_false_eq_true,α,Nat.factorial]
-    have:|((A.lo:E)+↑(0:Fin 5)*(A.len/4)-((A.lo:E)+↑(1:Fin 5)*(A.len/4))) * (((A.lo:E)+↑(0:Fin 5)*(A.len/4)-((A.lo:E)+↑(2:Fin 5)*(A.len/4))) * (((A.lo:E)+↑(0:Fin 5)*(A.len/4)-((A.lo:E)+↑(3:Fin 5)*(A.len/4))) * ((A.lo:E)+↑(0:Fin 5)*(A.len/4)-((A.lo:E)+↑(4:Fin 5)*(A.len/4)))))| =
-      |24*(A.len/4)^4|:=by congr 1;norm_num;ring
-    rw [this,abs_of_pos (by positivity)];push_cast;ring
-   ·
-    change |∏ i∈(Finset.univ:Finset (Fin 5)).erase 1,(α 1-α i)| = _;have he:(Finset.univ:Finset (Fin 5)).erase 1=({0,2,3,4}:Finset (Fin 5)):=by decide
-    rw [he];simp only [Finset.prod_insert,Finset.prod_singleton,Finset.mem_insert,Finset.mem_singleton,Fin.reduceEq,or_self,not_false_eq_true,α,Nat.factorial]
-    have:|((A.lo:E)+↑(1:Fin 5)*(A.len/4)-((A.lo:E)+↑(0:Fin 5)*(A.len/4))) * (((A.lo:E)+↑(1:Fin 5)*(A.len/4)-((A.lo:E)+↑(2:Fin 5)*(A.len/4))) * (((A.lo:E)+↑(1:Fin 5)*(A.len/4)-((A.lo:E)+↑(3:Fin 5)*(A.len/4))) * ((A.lo:E)+↑(1:Fin 5)*(A.len/4)-((A.lo:E)+↑(4:Fin 5)*(A.len/4)))))| =
-      |-(6*(A.len/4)^4)|:=by congr 1;norm_num;ring
-    rw [this,abs_neg,abs_of_pos (by positivity)];push_cast;ring
-   ·
-    change |∏ i∈(Finset.univ:Finset (Fin 5)).erase 2,(α 2-α i)| = _;have he:(Finset.univ:Finset (Fin 5)).erase 2=({0,1,3,4}:Finset (Fin 5)):=by decide
-    rw [he];simp only [Finset.prod_insert,Finset.prod_singleton,Finset.mem_insert,Finset.mem_singleton,Fin.reduceEq,or_self,not_false_eq_true,α,Nat.factorial]
-    have:|((A.lo:E)+↑(2:Fin 5)*(A.len/4)-((A.lo:E)+↑(0:Fin 5)*(A.len/4))) * (((A.lo:E)+↑(2:Fin 5)*(A.len/4)-((A.lo:E)+↑(1:Fin 5)*(A.len/4))) * (((A.lo:E)+↑(2:Fin 5)*(A.len/4)-((A.lo:E)+↑(3:Fin 5)*(A.len/4))) * ((A.lo:E)+↑(2:Fin 5)*(A.len/4)-((A.lo:E)+↑(4:Fin 5)*(A.len/4)))))| =
-      |4*(A.len/4)^4|:=by congr 1;norm_num;ring
-    rw [this,abs_of_pos (by positivity)];push_cast;ring
-   ·
-    change |∏ i∈(Finset.univ:Finset (Fin 5)).erase 3,(α 3-α i)| = _;have he:(Finset.univ:Finset (Fin 5)).erase 3=({0,1,2,4}:Finset (Fin 5)):=by decide
-    rw [he];simp only [Finset.prod_insert,Finset.prod_singleton,Finset.mem_insert,Finset.mem_singleton,Fin.reduceEq,or_self,not_false_eq_true,α,Nat.factorial]
-    have:|((A.lo:E)+↑(3:Fin 5)*(A.len/4)-((A.lo:E)+↑(0:Fin 5)*(A.len/4))) * (((A.lo:E)+↑(3:Fin 5)*(A.len/4)-((A.lo:E)+↑(1:Fin 5)*(A.len/4))) * (((A.lo:E)+↑(3:Fin 5)*(A.len/4)-((A.lo:E)+↑(2:Fin 5)*(A.len/4))) * ((A.lo:E)+↑(3:Fin 5)*(A.len/4)-((A.lo:E)+↑(4:Fin 5)*(A.len/4)))))| =
-      |-(6*(A.len/4)^4)|:=by congr 1;norm_num;ring
-    rw [this,abs_neg,abs_of_pos (by positivity)];push_cast;ring
-   ·
-    change |∏ i∈(Finset.univ:Finset (Fin 5)).erase 4,(α 4-α i)| = _;have he:(Finset.univ:Finset (Fin 5)).erase 4=({0,1,2,3}:Finset (Fin 5)):=by decide
-    rw [he];simp only [Finset.prod_insert,Finset.prod_singleton,Finset.mem_insert,Finset.mem_singleton,Fin.reduceEq,or_self,not_false_eq_true,α,Nat.factorial]
-    have:|((A.lo:E)+↑(4:Fin 5)*(A.len/4)-((A.lo:E)+↑(0:Fin 5)*(A.len/4))) * (((A.lo:E)+↑(4:Fin 5)*(A.len/4)-((A.lo:E)+↑(1:Fin 5)*(A.len/4))) * (((A.lo:E)+↑(4:Fin 5)*(A.len/4)-((A.lo:E)+↑(2:Fin 5)*(A.len/4))) * ((A.lo:E)+↑(4:Fin 5)*(A.len/4)-((A.lo:E)+↑(3:Fin 5)*(A.len/4)))))| =
-      |24*(A.len/4)^4|:=by congr 1;norm_num;ring
-    rw [this,abs_of_pos (by positivity)];push_cast;ring
+   intro j;rw [← Finset.filter_ne',Finset.prod_filter,Fin.prod_univ_five,abs_eq (by positivity)];fin_cases j<;>norm_num [α,Nat.factorial]<;>ring_nf<;>simp
   calc
    |∑ j:Fin 5,g (α j)/∏ i∈Finset.univ.erase j,(α j-α i)|
      ≤ ∑ j:Fin 5,|g (α j)/∏ i∈Finset.univ.erase j,(α j-α i)| :=
@@ -1067,13 +1038,13 @@ lemma ProperArc.len_le {f:E->E} {M:ℕ} {δ lam:E}
    have:(8/A.len)^4*δ=8^4*δ/A.len^4:=by ring
    linarith
   rw [le_div_iff₀ (pow_pos hL_pos 4)] at h2;rw [← mul_div_assoc,le_div_iff₀ hlam];linarith
- have hrp:=rpow_le_rpow (pow_nonneg hL_pos.le 4) hpow4 (by norm_num:(0:E)<=1/4);rw [← rpow_natCast A.len 4,← rpow_mul hL_pos.le] at hrp;rw [mul_rpow (by positivity) (by positivity)] at hrp
+ have hrp:=rpow_le_rpow (pow_nonneg hL_pos.le 4) hpow4 (by norm_num:(0:E)<=1/4);rw [← rpow_natCast_mul hL_pos.le] at hrp;rw [mul_rpow (by positivity) (by positivity)] at hrp
  have h8:((8:E)^4)^(1/4:E)=8:=by
   rw [← rpow_natCast (8:E) 4,← rpow_mul (by norm_num:(0:E)<=8)];norm_num
  rw [h8] at hrp;norm_num at hrp;exact hrp
 lemma ProperArc.card_le {f:E->E} {M:ℕ} {δ:E} (A:ProperArc f M δ) :
   (A.pts.card:E)<=8*A.len*(A.denom:E)^(-(1/6:E)):=by
- let emb:=A.pts.orderEmbOfFin rfl;let k:=A.pts.card;have hq_pos:(0:E) < (A.denom:E):=by exact_mod_cast A.denom_pos
+ let emb:=A.pts.orderEmbOfFin rfl;let k:=A.pts.card;have hq_pos:(0:E) < (A.denom:E):=mod_cast A.denom_pos
  have hstep:∀ i:ℕ,(hi:i+3 < k) → (A.denom:E)^(1/6:E)<=((emb ⟨i+3,hi⟩-emb ⟨i,by omega⟩:ℤ):E):=by
   intro i hi;let xs:Fin 4->ℤ:=fun j=>emb ⟨i+j.1,by omega⟩;have hmono:StrictMono xs:=fun a b hab=>emb.strictMono (by show i+a.1 < i+b.1;omega);let ms:Fin 4->ℤ:=fun j=>round (f (xs j:E))
   have hev:∀ j,A.poly.eval (xs j:E)=(ms j:E):=fun j =>
@@ -1129,7 +1100,7 @@ lemma ProperArc.dist_gt_of_not_on_poly {f:E->E} {M:ℕ} {δ lam c:E}
   {n n0:ℤ} (hn:n∈nearCurveSet f M δ) (hn0:n0∈A.pts)
   (hnot:A.poly.eval (n:E)≠(round (f (n:E)):E)) :
   A.len*((10^9*c)*(A.denom:E)*δ)^(-(1/4:E)) < |(n:E)-(n0:E)|:=by
- have hL_pos:0 < A.len:=lt_of_lt_of_le (by norm_num) A.len_ge_four;have hq_pos:(0:E) < (A.denom:E):=by exact_mod_cast A.denom_pos
+ have hL_pos:0 < A.len:=lt_of_lt_of_le (by norm_num) A.len_ge_four;have hq_pos:(0:E) < (A.denom:E):=mod_cast A.denom_pos
  have ha4_pos:(0:E) < 10^9*c:=by positivity
  let g:E->E:=fun t=>f t-A.poly.eval t
  have hcd_g:∀ t∈Icc (M:E) (2*(M:E)),ContDiffAt E 4 g t:=fun t ht =>
@@ -1165,16 +1136,16 @@ lemma ProperArc.dist_gt_of_not_on_poly {f:E->E} {M:ℕ} {δ lam c:E}
  have hhi_eq:(A.lo:E)+A.len=(A.hi:E):=by dsimp [ProperArc.len];push_cast;ring
  have hsub_A:Icc (A.lo:E) ((A.lo:E)+A.len)⊆Icc (M:E) (2*(M:E)):=by
   rw [hhi_eq];intro t ht;have hlo_m:=Finset.mem_Icc.mp (mem_filter.mp (A.hsub (Finset.min'_mem A.pts A.nonempty))).1;have hhi_m:=Finset.mem_Icc.mp (mem_filter.mp (A.hsub (Finset.max'_mem A.pts A.nonempty))).1
-  exact ⟨le_trans (by exact_mod_cast hlo_m.1) ht.1,le_trans ht.2 (by exact_mod_cast hhi_m.2)⟩
+  exact ⟨le_trans (mod_cast hlo_m.1) ht.1,le_trans ht.2 (mod_cast hhi_m.2)⟩
  have hn0_A:(n0:E)∈Icc (A.lo:E) ((A.lo:E)+A.len):=by
-  rw [hhi_eq];exact ⟨by exact_mod_cast Finset.min'_le A.pts n0 hn0,by exact_mod_cast Finset.le_max' A.pts n0 hn0⟩
+  rw [hhi_eq];exact ⟨mod_cast Finset.min'_le A.pts n0 hn0,mod_cast Finset.le_max' A.pts n0 hn0⟩
  have hM0_A:∀ t∈Icc (A.lo:E) ((A.lo:E)+A.len),|g t| ≤ δ:=by
   intro t ht;rw [hhi_eq] at ht;exact A.hclose t ht
  obtain ⟨hd1,hd2,hd3⟩:=neder_order_four hL_pos
   (fun t ht=>hcd_g t (hsub_A ht)) hM0_A (fun t ht=>hder4_g t (hsub_A ht))
   hδ.le (by positivity) hn0_A
  have hn_M:(n:E)∈Icc (M:E) (2*(M:E)):=by
-  have h:=Finset.mem_Icc.mp (mem_filter.mp hn).1;exact ⟨by exact_mod_cast h.1,by exact_mod_cast h.2⟩
+  have h:=Finset.mem_Icc.mp (mem_filter.mp hn).1;exact ⟨mod_cast h.1,mod_cast h.2⟩
  have hn0_M:(n0:E)∈Icc (M:E) (2*(M:E)):=hsub_A hn0_A;have htay:=taylor_order_four_bound hcd_g hder4_g (by positivity) hn0_M hn_M;let d:E:=|(n:E)-(n0:E)|;let u:E:=d/A.len;have hu_nn:0<=u:=by positivity
  have hd_eq:d=u*A.len:=by dsimp [u];field_simp [hL_pos.ne']
  have hgn_up:|g (n:E)-g (n0:E)| ≤ 2*10^7*c*δ*(u+u^2+u^3+u^4):=by
@@ -1270,7 +1241,7 @@ lemma ProperArc.dist_gt_of_not_on_poly {f:E->E} {M:ℕ} {δ lam c:E}
   linarith
  rw [hmax_eq] at hu_comb;have hprod_pos:0 < (10^9*c)*(A.denom:E)*δ:=by positivity
  have hinv_lt:((10^9*c)*(A.denom:E)*δ)⁻¹ < u^4:=by rw [inv_lt_iff_one_lt_mul₀' hprod_pos];exact hu_comb
- have hrp:=Real.rpow_lt_rpow (by positivity) hinv_lt (by norm_num:(0:E) < 1/4);rw [Real.inv_rpow hprod_pos.le,← rpow_neg hprod_pos.le] at hrp;rw [← rpow_natCast u 4,← rpow_mul hu_nn] at hrp;norm_num at hrp;change A.len*((10^9*c)*(A.denom:E)*δ)^(-(1/4:E)) < d
+ have hrp:=Real.rpow_lt_rpow (by positivity) hinv_lt (by norm_num:(0:E) < 1/4);rw [Real.inv_rpow hprod_pos.le,← rpow_neg hprod_pos.le] at hrp;rw [← rpow_natCast_mul hu_nn] at hrp;norm_num at hrp;change A.len*((10^9*c)*(A.denom:E)*δ)^(-(1/4:E)) < d
  rw [hd_eq];nlinarith
 lemma card_filter_poly_eq_le_three {P Q:Polynomial E} (hP:P.natDegree<=3)
   (hQ:Q.natDegree<=3) (hne:P≠Q) (S:Finset ℤ) :
@@ -1311,25 +1282,13 @@ lemma ProperArc.order_and_sep {f:E->E} {M:ℕ} {δ lam c:E}
   have:=B.hcard;omega
  obtain ⟨nA,hnA_mem,hnA_not⟩:=hexA;obtain ⟨nB,hnB_mem,hnB_not⟩:=hexB
  have hprodA_pos:0 < (10^9*c)*(A.denom:E)*δ:=by
-  have:(0:E) < (A.denom:E):=by exact_mod_cast A.denom_pos
+  have:(0:E) < (A.denom:E):=mod_cast A.denom_pos
   positivity
  have hprodB_pos:0 < (10^9*c)*(B.denom:E)*δ:=by
-  have:(0:E) < (B.denom:E):=by exact_mod_cast B.denom_pos
+  have:(0:E) < (B.denom:E):=mod_cast B.denom_pos
   positivity
- have hge1_A:(1:E)<=((10^9*c)*(A.denom:E)*δ)^(-(1/4:E)):=by
-  rw [rpow_neg hprodA_pos.le]
-  have hle1:((10^9*c)*(A.denom:E)*δ)^(1/4:E)<=1:=by
-   calc
-    ((10^9*c)*(A.denom:E)*δ)^(1/4:E)<=(1:E)^(1/4:E) :=rpow_le_rpow hprodA_pos.le hAq (by norm_num)
-    _ = 1:=Real.one_rpow _
-  exact one_le_inv₀ (rpow_pos_of_pos hprodA_pos _) |>.mpr hle1
- have hge1_B:(1:E)<=((10^9*c)*(B.denom:E)*δ)^(-(1/4:E)):=by
-  rw [rpow_neg hprodB_pos.le]
-  have hle1:((10^9*c)*(B.denom:E)*δ)^(1/4:E)<=1:=by
-   calc
-    ((10^9*c)*(B.denom:E)*δ)^(1/4:E)<=(1:E)^(1/4:E) :=rpow_le_rpow hprodB_pos.le hBq (by norm_num)
-    _ = 1:=Real.one_rpow _
-  exact one_le_inv₀ (rpow_pos_of_pos hprodB_pos _) |>.mpr hle1
+ have hge1_A:(1:E)<=((10^9*c)*(A.denom:E)*δ)^(-(1/4:E)):=Real.one_le_rpow_of_pos_of_le_one_of_nonpos hprodA_pos hAq (by norm_num)
+ have hge1_B:(1:E)<=((10^9*c)*(B.denom:E)*δ)^(-(1/4:E)):=Real.one_le_rpow_of_pos_of_le_one_of_nonpos hprodB_pos hBq (by norm_num)
  have hLA_pos:0 < A.len:=lt_of_lt_of_le (by norm_num) A.len_ge_four;have hLB_pos:0 < B.len:=lt_of_lt_of_le (by norm_num) B.len_ge_four
  have hB_out:nB < A.lo\/A.hi < nB:=by
   by_contra hmid
@@ -1337,7 +1296,7 @@ lemma ProperArc.order_and_sep {f:E->E} {M:ℕ} {δ lam c:E}
   have hd:A.len*((10^9*c)*(A.denom:E)*δ)^(-(1/4:E)) < |(nB:E)-(A.lo:E)| := A.dist_gt_of_not_on_poly hδ hlam hc hcd hder_lo hder_hi hAq
     (B.hsub hnB_mem) (Finset.min'_mem A.pts A.nonempty) hnB_not
   have hle_len:|(nB:E)-(A.lo:E)| ≤ A.len:=by
-   rw [abs_of_nonneg (by exact_mod_cast sub_nonneg.mpr hmid.1)];dsimp [ProperArc.len];exact_mod_cast (sub_le_sub_right hmid.2 A.lo)
+   rw [abs_of_nonneg (mod_cast sub_nonneg.mpr hmid.1)];dsimp [ProperArc.len];exact_mod_cast (sub_le_sub_right hmid.2 A.lo)
   have:A.len<=A.len*((10^9*c)*(A.denom:E)*δ)^(-(1/4:E)) :=le_mul_of_one_le_right hLA_pos.le hge1_A
   linarith
  have hA_out:nA < B.lo\/B.hi < nA:=by
@@ -1346,7 +1305,7 @@ lemma ProperArc.order_and_sep {f:E->E} {M:ℕ} {δ lam c:E}
   have hd:B.len*((10^9*c)*(B.denom:E)*δ)^(-(1/4:E)) < |(nA:E)-(B.lo:E)| := B.dist_gt_of_not_on_poly hδ hlam hc hcd hder_lo hder_hi hBq
     (A.hsub hnA_mem) (Finset.min'_mem B.pts B.nonempty) hnA_not
   have hle_len:|(nA:E)-(B.lo:E)| ≤ B.len:=by
-   rw [abs_of_nonneg (by exact_mod_cast sub_nonneg.mpr hmid.1)];dsimp [ProperArc.len];exact_mod_cast (sub_le_sub_right hmid.2 B.lo)
+   rw [abs_of_nonneg (mod_cast sub_nonneg.mpr hmid.1)];dsimp [ProperArc.len];exact_mod_cast (sub_le_sub_right hmid.2 B.lo)
   have:B.len<=B.len*((10^9*c)*(B.denom:E)*δ)^(-(1/4:E)) :=le_mul_of_one_le_right hLB_pos.le hge1_B
   linarith
  have hnA_lo:A.lo<=nA:=Finset.min'_le _ _ hnA_mem;have hnA_hi:nA<=A.hi:=Finset.le_max' _ _ hnA_mem;have hnB_lo:B.lo<=nB:=Finset.min'_le _ _ hnB_mem;have hnB_hi:nB<=B.hi:=Finset.le_max' _ _ hnB_mem;rcases hB_out with hBn_lt | hBn_gt
@@ -1360,7 +1319,7 @@ lemma ProperArc.order_and_sep {f:E->E} {M:ℕ} {δ lam c:E}
   have hd:B.len*((10^9*c)*(B.denom:E)*δ)^(-(1/4:E)) < |(nA:E)-(B.hi:E)| := B.dist_gt_of_not_on_poly hδ hlam hc hcd hder_lo hder_hi hBq
     (A.hsub hnA_mem) (Finset.max'_mem B.pts B.nonempty) hnA_not
   have hdiff:|(nA:E)-(B.hi:E)| ≤ ((A.hi-B.hi:ℤ):E):=by
-   rw [abs_of_pos (by exact_mod_cast sub_pos.mpr hAn_gt)];exact_mod_cast sub_le_sub_right hnA_hi B.hi
+   rw [abs_of_pos (mod_cast sub_pos.mpr hAn_gt)];exact_mod_cast sub_le_sub_right hnA_hi B.hi
   linarith
  ·
   have hAhi_lt:A.hi < B.hi:=lt_of_lt_of_le hBn_gt hnB_hi
@@ -1372,7 +1331,7 @@ lemma ProperArc.order_and_sep {f:E->E} {M:ℕ} {δ lam c:E}
   have hd:A.len*((10^9*c)*(A.denom:E)*δ)^(-(1/4:E)) < |(nB:E)-(A.hi:E)| := A.dist_gt_of_not_on_poly hδ hlam hc hcd hder_lo hder_hi hAq
     (B.hsub hnB_mem) (Finset.max'_mem A.pts A.nonempty) hnB_not
   have hdiff:|(nB:E)-(A.hi:E)| ≤ ((B.hi-A.hi:ℤ):E):=by
-   rw [abs_of_pos (by exact_mod_cast sub_pos.mpr hBn_gt)];exact_mod_cast sub_le_sub_right hnB_hi A.hi
+   rw [abs_of_pos (mod_cast sub_pos.mpr hBn_gt)];exact_mod_cast sub_le_sub_right hnB_hi A.hi
   linarith
 lemma exists_properArc_of_card_ge_17 {f:E->E} {M:ℕ} {δ lam:E}
   (hlam:0 < lam)
@@ -1551,22 +1510,11 @@ theorem huxley_sargos_4 {f:E->E} {M:ℕ} {δ lam c:E}
  have ha4_rpow:a4^(1/6:E)<=32*c:=by
   have h1:a4^(1/6:E)=(10^9:E)^(1/6:E)*c^(1/6:E):=by dsimp [a4];exact mul_rpow (by positivity) (by linarith)
   rw [h1]
-  have h10:(10^9:E)^(1/6:E)<=32:=by
-   have hle:(10^9:E)<=(32:E)^(6:ℕ):=by norm_num
-   have hrp:=rpow_le_rpow (by positivity) hle (by norm_num:(0:E)<=1/6);rw [← rpow_natCast (32:E) 6,← rpow_mul (by norm_num)] at hrp;have h6:((6:ℕ):E)*(1/6:E)=1:=by norm_num
-   rw [h6,rpow_one] at hrp;exact hrp
-  have hc16:c^(1/6:E)<=c:=by
-   calc
-    c^(1/6:E)<=c^(1:E):=rpow_le_rpow_of_exponent_le hc (by norm_num)
-    _ = c:=rpow_one c
-  exact mul_le_mul h10 hc16 (rpow_nonneg (by linarith) _) (by norm_num)
+  have h10:(10^9:E)^(1/6:E)<=32:=rc 6 (by norm_num)
+  exact mul_le_mul h10 (Real.rpow_le_self_of_one_le hc (by norm_num)) (rpow_nonneg (by linarith) _) (by norm_num)
  have hcl_rpow:(c*lam)^(1/10:E)<=c*lam^(1/10:E):=by
   rw [mul_rpow (by linarith) hlam.le]
-  have hc10:c^(1/10:E)<=c:=by
-   calc
-    c^(1/10:E)<=c^(1:E):=rpow_le_rpow_of_exponent_le hc (by norm_num)
-    _ = c:=rpow_one c
-  exact mul_le_mul_of_nonneg_right hc10 (rpow_nonneg hlam.le _)
+  exact mul_le_mul_of_nonneg_right (Real.rpow_le_self_of_one_le hc (by norm_num)) (rpow_nonneg hlam.le _)
  have hS0_bound:(S0.card:E)<=32*a4^(1/6:E)*(M:E)*δ^(1/6:E) + 256*(δ/lam)^(1/4:E):=by
   have hex_arc:∀ P:Polynomial E,P∈goodPolys → ∃ A:ProperArc f M δ,A.poly=P ∧ (S.filter (fun (n:ℤ)=>P.eval (n:E)=(round (f (n:E)):E))).card<=4*A.pts.card:=by
    intro P hP;have hfl:=(mem_filter.mp hP).2;exact exists_properArc_of_card_ge_17 hlam hcd hder_lo hfl.1 hfl.2.1
@@ -1574,10 +1522,8 @@ theorem huxley_sargos_4 {f:E->E} {M:ℕ} {δ lam c:E}
   have hS0_sum:(S0.card:E)<=4*∑ P∈goodPolys.attach,((arc P.1 P.2).pts.card:E):=by
    have hsub:S0⊆goodPolys.biUnion (fun P=>S.filter (fun (n:ℤ)=>P.eval (n:E)=(round (f (n:E)):E))):=by
     intro n hn;rcases mem_filter.mp hn with ⟨hnS,P,hP,hev⟩;exact Finset.mem_biUnion.mpr ⟨P,hP,mem_filter.mpr ⟨hnS,hev⟩⟩
-   have h1:S0.card<=∑ P∈goodPolys,(S.filter (fun (n:ℤ)=>P.eval (n:E)=(round (f (n:E)):E))).card :=(Finset.card_le_card hsub).trans Finset.card_biUnion_le
-   have h2:∑ P∈goodPolys,(S.filter (fun (n:ℤ)=>P.eval (n:E)=(round (f (n:E)):E))).card = ∑ P∈goodPolys.attach,(S.filter (fun (n:ℤ)=>P.1.eval (n:E)=(round (f (n:E)):E))).card :=(Finset.sum_attach goodPolys _).symm
-   have h3:∑ P∈goodPolys.attach,(S.filter (fun (n:ℤ)=>P.1.eval (n:E)=(round (f (n:E)):E))).card ≤ ∑ P∈goodPolys.attach,4*(arc P.1 P.2).pts.card :=sum_le_sum (fun P _=>harc_card P.1 P.2);rw [← Finset.mul_sum] at h3
-   have hnat:S0.card<=4*∑ P∈goodPolys.attach,(arc P.1 P.2).pts.card:=h1.trans (h2 ▸ h3);exact_mod_cast hnat
+   have h3:∑ P∈goodPolys.attach,(S.filter (fun (n:ℤ)=>P.1.eval (n:E)=(round (f (n:E)):E))).card ≤ ∑ P∈goodPolys.attach,4*(arc P.1 P.2).pts.card :=sum_le_sum (fun P _=>harc_card P.1 P.2);rw [← Finset.mul_sum,Finset.sum_attach goodPolys fun P=>(S.filter (fun (n:ℤ)=>P.eval (n:E)=(round (f (n:E)):E))).card] at h3
+   exact_mod_cast ((Finset.card_le_card hsub).trans card_biUnion_le).trans h3
   let loMap:{P // P∈goodPolys}->ℤ:=fun P=>(arc P.1 P.2).lo
   have hlo_inj:Function.Injective loMap:=by
    intro P1 P2 heq
@@ -1628,7 +1574,7 @@ theorem huxley_sargos_4 {f:E->E} {M:ℕ} {δ lam c:E}
        ⟨_,_,h⟩ | ⟨hcontra,_,_⟩
       · exact h
       · omega
-    have hcardA:=A.card_le;have hqA_pos:(0:E) < (A.denom:E):=by exact_mod_cast A.denom_pos
+    have hcardA:=A.card_le;have hqA_pos:(0:E) < (A.denom:E):=mod_cast A.denom_pos
     have hLA_pos:0 < A.len:=lt_of_lt_of_le (by norm_num) A.len_ge_four
     have hq_exp:(A.denom:E)^(-(1/6:E)) ≤ a4^(1/6:E)*δ^(1/6:E)*(a4*(A.denom:E)*δ)^(-(1/4:E)):=by
       have haδ_pos:0 < a4*δ:=by positivity
@@ -1693,7 +1639,7 @@ theorem huxley_sargos_4 {f:E->E} {M:ℕ} {δ lam c:E}
       _ <= 8*a4^(1/6:E)*δ^(1/6:E)*(M:E) :=mul_le_mul_of_nonneg_left hspan (by positivity)
       _ = 8*a4^(1/6:E)*(M:E)*δ^(1/6:E):=by ring
    have hlast_arc:∀ (A:ProperArc f M δ),(A.pts.card:E)<=64*(δ/lam)^(1/4:E):=by
-    intro A;have hcA:=A.card_le;have hlenA:=A.len_le hδ hlam hcd hder_lo;have hq_ge1:(1:E)<=(A.denom:E):=by exact_mod_cast A.denom_pos
+    intro A;have hcA:=A.card_le;have hlenA:=A.len_le hδ hlam hcd hder_lo;have hq_ge1:(1:E)<=(A.denom:E):=mod_cast A.denom_pos
     have hq_le1:(A.denom:E)^(-(1/6:E))<=1:=by
       rw [rpow_neg (by linarith)];exact inv_le_one_of_one_le₀ (one_le_rpow hq_ge1 (by norm_num))
     have hLA_pos:0 < A.len:=lt_of_lt_of_le (by norm_num) A.len_ge_four
@@ -1858,7 +1804,7 @@ theorem huxley_sargos_4 {f:E->E} {M:ℕ} {δ lam c:E}
     have:t<=16*q16+16:=by dsimp [q16,t];omega
     exact_mod_cast this
    linarith
- have hS_cast:(S.card:E)=(S0.card:E)+(T0.card:E):=by exact_mod_cast hS_split
+ have hS_cast:(S.card:E)=(S0.card:E)+(T0.card:E):=mod_cast hS_split
  have hM_nn:(0:E)<=(M:E):=Nat.cast_nonneg M;have hδ16_nn:0<=δ^(1/6:E):=rpow_nonneg hδ.le _;have hlam10_nn:0<=lam^(1/10:E):=rpow_nonneg hlam.le _;have hdl_nn:0<=(δ/lam)^(1/4:E):=rpow_nonneg (by positivity) _
  have ht1:16*(M:E)*(c*lam)^(1/10:E)<=16*c*((M:E)*lam^(1/10:E)):=by
   have:=mul_le_mul_of_nonneg_left hcl_rpow (mul_nonneg (by norm_num:(0:E)<=16) hM_nn)
@@ -1875,13 +1821,13 @@ theorem nearCurve_inv_sq_card_le {v D H:ℕ} (hv:1<=v) (hD:1<=D) (hH:1<=H)
     ∃ m:ℤ,|((v:E)-(m:E)*(d:E)^2)| < (H:E))).card:E) ≤
    3*10^5 * ((v:E)^(1/10:E)*(D:E)^(2/5:E) + (D:E)^(2/3:E)*(H:E)^(1/6:E) + (H:E)^(1/4:E)*(D:E)/(v:E)^(1/4:E)+1):=by
  classical
- let f:E->E:=fun u=>(v:E)/u^2;let δ:E:=(H:E)/(D:E)^2;let lam:E:=120*(v:E)/(2*(D:E))^6;let c:E:=64;have hvR:(0:E) < (v:E):=by exact_mod_cast hv
- have hDR:(0:E) < (D:E):=by exact_mod_cast hD
- have hHR:(0:E) < (H:E):=by exact_mod_cast hH
+ let f:E->E:=fun u=>(v:E)/u^2;let δ:E:=(H:E)/(D:E)^2;let lam:E:=120*(v:E)/(2*(D:E))^6;let c:E:=64;have hvR:(0:E) < (v:E):=mod_cast hv
+ have hDR:(0:E) < (D:E):=mod_cast hD
+ have hHR:(0:E) < (H:E):=mod_cast hH
  have hδ:0 < δ:=by positivity
  have hδ_le:δ<=1/4:=by
   dsimp [δ];rw [div_le_div_iff₀ (sq_pos_of_pos hDR) (by norm_num)]
-  have:4*(H:E)<=(D:E)^2:=by exact_mod_cast hH_le
+  have:4*(H:E)<=(D:E)^2:=mod_cast hH_le
   linarith
  have hlam:0 < lam:=by positivity
  have hcd:∀ t∈Icc (D:E) (2*(D:E)),ContDiffAt E 4 f t:=by
@@ -1894,7 +1840,7 @@ theorem nearCurve_inv_sq_card_le {v D H:ℕ} (hv:1<=v) (hD:1<=D) (hH:1<=H)
   rw [hcl];exact div_le_div_of_nonneg_left (by positivity) (pow_pos hDR 6) (pow_le_pow_left₀ hDR.le ht.1 6)
  have hsub:(Finset.Icc (D:ℤ) (2*(D:ℤ))).filter (fun (d:ℤ) =>
     ∃ m:ℤ,|((v:E)-(m:E)*(d:E)^2)| < (H:E))⊆nearCurveSet f D δ:=by
-  intro d hd;rcases mem_filter.mp hd with ⟨hd_icc,m,hm⟩;refine mem_filter.mpr ⟨hd_icc,?_⟩;have hd_ge:(D:E)<=(d:E):=by exact_mod_cast (Finset.mem_Icc.mp hd_icc).1
+  intro d hd;rcases mem_filter.mp hd with ⟨hd_icc,m,hm⟩;refine mem_filter.mpr ⟨hd_icc,?_⟩;have hd_ge:(D:E)<=(d:E):=mod_cast (Finset.mem_Icc.mp hd_icc).1
   have hd_pos:(0:E) < (d:E):=lt_of_lt_of_le hDR hd_ge
   have hdiff:|f (d:E)-(m:E)| < δ:=by
    have heq:f (d:E)-(m:E)=((v:E)-(m:E)*(d:E)^2)/(d:E)^2:=by dsimp [f];field_simp [hd_pos.ne']
@@ -1911,12 +1857,8 @@ theorem nearCurve_inv_sq_card_le {v D H:ℕ} (hv:1<=v) (hD:1<=D) (hH:1<=H)
  have hHS:=huxley_sargos_4 hD hδ hδ_le hlam (by norm_num:(1:E)<=c) hcd hder_lo hder_hi
  have ht1:(D:E)*lam^(1/10:E)<=2*(v:E)^(1/10:E)*(D:E)^(2/5:E):=by
   have hlam_eq:lam=(120/64:E)*((v:E)/(D:E)^6):=by dsimp [lam];ring
-  rw [hlam_eq,mul_rpow (by positivity) (by positivity),div_rpow hvR.le (by positivity),← rpow_natCast (D:E) 6,← rpow_mul hDR.le]
-  have hconst:(120/64:E)^(1/10:E)<=2:=by
-   calc
-    (120/64:E)^(1/10:E)<=(2:E)^(1/10:E) :=rpow_le_rpow (by norm_num) (by norm_num) (by norm_num)
-    _ <= (2:E)^(1:E):=rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
-    _ = 2:=rpow_one 2
+  rw [hlam_eq,mul_rpow (by positivity) (by positivity),div_rpow hvR.le (by positivity),← rpow_natCast_mul hDR.le]
+  have hconst:(120/64:E)^(1/10:E)<=2:=rc 10 (by norm_num)
   have hDpow:(D:E)*((v:E)^(1/10:E)/(D:E)^((6:E)*(1/10:E))) = (v:E)^(1/10:E)*(D:E)^(2/5:E):=by
    have h1:(D:E)/(D:E)^((6:E)*(1/10:E))=(D:E)^(2/5:E):=by
     rw [div_eq_mul_inv,← rpow_neg hDR.le]
@@ -1933,7 +1875,7 @@ theorem nearCurve_inv_sq_card_le {v D H:ℕ} (hv:1<=v) (hD:1<=D) (hH:1<=H)
    _ <= 2*((v:E)^(1/10:E)*(D:E)^(2/5:E)) :=mul_le_mul_of_nonneg_right hconst (by positivity)
    _ = 2*(v:E)^(1/10:E)*(D:E)^(2/5:E):=by ring
  have ht2:(D:E)*δ^(1/6:E)=(D:E)^(2/3:E)*(H:E)^(1/6:E):=by
-  dsimp [δ];rw [div_rpow hHR.le (by positivity),← rpow_natCast (D:E) 2,← rpow_mul hDR.le]
+  dsimp [δ];rw [div_rpow hHR.le (by positivity),← rpow_natCast_mul hDR.le]
   have h1:(D:E)/(D:E)^((2:E)*(1/6:E))=(D:E)^(2/3:E):=by
    rw [div_eq_mul_inv,← rpow_neg hDR.le]
    conv_lhs=>arg 1;rw [← rpow_one (D:E)]
@@ -1944,11 +1886,8 @@ theorem nearCurve_inv_sq_card_le {v D H:ℕ} (hv:1<=v) (hD:1<=D) (hH:1<=H)
    _ = (D:E)^(2/3:E)*(H:E)^(1/6:E):=by rw [h1]
  have ht3:(δ/lam)^(1/4:E)<=(H:E)^(1/4:E)*(D:E)/(v:E)^(1/4:E):=by
   have hdl:δ/lam=(64/120:E)*((H:E)*(D:E)^4/(v:E)):=by dsimp [δ,lam];field_simp [hDR.ne',hvR.ne'];ring
-  rw [hdl,mul_rpow (by positivity) (by positivity),div_rpow (by positivity) hvR.le,mul_rpow hHR.le (by positivity),← rpow_natCast (D:E) 4,← rpow_mul hDR.le];norm_num
-  have hconst:(8/15:E)^(1/4:E)<=1:=by
-   calc
-    (8/15:E)^(1/4:E)<=(1:E)^(1/4:E) :=rpow_le_rpow (by norm_num) (by norm_num) (by norm_num)
-    _ = 1:=Real.one_rpow _
+  rw [hdl,mul_rpow (by positivity) (by positivity),div_rpow (by positivity) hvR.le,mul_rpow hHR.le (by positivity),← rpow_natCast_mul hDR.le];norm_num
+  have hconst:(8/15:E)^(1/4:E)<=1:=Real.rpow_le_one (by norm_num) (by norm_num) (by norm_num)
   have hterm_nn:0<=(H:E)^(1/4:E)*(D:E)/(v:E)^(1/4:E):=by positivity
   calc
    (8/15:E)^(1/4:E)*((H:E)^(1/4:E)*(D:E)/(v:E)^(1/4:E))
@@ -1990,7 +1929,7 @@ lemma sum_inv_prime_sq_lt_half (S:Finset ℕ) (hS:∀ p∈S,Nat.Prime p) :
    have hsum1:∑ p∈S_big,(1:E)/(p:E)^2<=∑ p∈odds,(1:E)/(p:E)^2 :=Finset.sum_le_sum_of_subset_of_nonneg hbig_sub (fun _ _ _=>by positivity);have hinj:Function.Injective (fun k:ℕ=>2*k+1):=fun a b h=>by dsimp only at h;omega
    have hsum2:∑ p∈odds,(1:E)/(p:E)^2 = ∑ k∈Finset.Icc 4 (N/2),(1:E)/((2*k+1:ℕ):E)^2 :=Finset.sum_image (fun a _ b _ h=>hinj h)
    have htele_step:∀ k∈Finset.Icc 4 (N/2),(1:E)/((2*k+1:ℕ):E)^2 ≤ (1/2:E)*(1/(2*(k:E)-1)-1/(2*(k:E)+1)):=by
-    intro k hk;have hk4:(4:E)<=(k:E):=by exact_mod_cast (Finset.mem_Icc.mp hk).1
+    intro k hk;have hk4:(4:E)<=(k:E):=mod_cast (Finset.mem_Icc.mp hk).1
     have h1:(0:E) < 2*(k:E)-1:=by linarith
     have h2:(0:E) < 2*(k:E)+1:=by linarith
     have hrhs:(1/2:E)*(1/(2*(k:E)-1)-1/(2*(k:E)+1)) = 1/((2*(k:E)-1)*(2*(k:E)+1)):=by field_simp [h1.ne',h2.ne'];ring
@@ -2039,10 +1978,10 @@ lemma card_dvd_in_Ioo_le (v H d:ℕ) (hd:0 < d) :
     S.card=(S.image f).card:=(Finset.card_image_iff.mpr hf_inj).symm
     _ <= (Finset.range (H/d+1)).card:=Finset.card_le_card hf_sub
     _ = H/d+1:=card_range _
-  have hdR:(0:E) < (d:E):=by exact_mod_cast hd
+  have hdR:(0:E) < (d:E):=mod_cast hd
   have hdiv:((H/d:ℕ):E)<=(H:E)/(d:E):=by
    rw [le_div_iff₀ hdR];exact_mod_cast Nat.div_mul_le_self H d
-  have hcast:(S.card:E)<=((H/d:ℕ):E)+1:=by exact_mod_cast hcard
+  have hcast:(S.card:E)<=((H/d:ℕ):E)+1:=mod_cast hcard
   linarith
  ·
   change (S.card:E)<=(H:E)/(d:E)+1;rw [Finset.not_nonempty_iff_eq_empty.mp hne,Finset.card_empty,Nat.cast_zero];positivity
@@ -2067,8 +2006,8 @@ lemma card_small_prime_sq_lt (v H:ℕ) (hH:16<=H) :
     _ = H/4:=card_range _
   have hdiv:((H/4:ℕ):E)<=(H:E)/4:=by
    rw [le_div_iff₀ (by norm_num:(0:E) < 4)];exact_mod_cast Nat.div_mul_le_self H 4
-  exact (by exact_mod_cast hnat:(P.card:E)<=((H/4:ℕ):E)).trans hdiv
- have hH_pos:(0:E) < (H:E):=by exact_mod_cast (show 0 < H by omega)
+  exact (mod_cast hnat:(P.card:E)<=((H/4:ℕ):E)).trans hdiv
+ have hH_pos:(0:E) < (H:E):=mod_cast (show 0 < H by omega)
  have hmul:(H:E)*(∑ p∈P,(1:E)/(p:E)^2) < (H:E)*(1/2) :=mul_lt_mul_of_pos_left hsum_half hH_pos;linarith
 lemma exists_squarefree_of_small_v (v H:ℕ) (hH:16<=H) (hvH:v+H<=(H/4)^2) :
   ∃ j∈Finset.Ioo 0 H,Squarefree (v+j):=by
@@ -2085,12 +2024,12 @@ lemma exists_squarefree_of_small_v (v H:ℕ) (hH:16<=H) (hvH:v+H<=(H/4)^2) :
    have:(H/4)^2<=p^2:=Nat.pow_le_pow_left (by omega) 2
    omega
   exact ⟨p,hp_lt,hp_pr,hp_sq_dvd⟩
- have hcard_le:((Finset.Ioo 0 H).card:E) ≤ (((Finset.Ioo 0 H).filter (fun j=>∃ p,p < H/4/\Nat.Prime p/\p^2∣v+j)).card:E):=by exact_mod_cast Finset.card_le_card hcover
+ have hcard_le:((Finset.Ioo 0 H).card:E) ≤ (((Finset.Ioo 0 H).filter (fun j=>∃ p,p < H/4/\Nat.Prime p/\p^2∣v+j)).card:E):=mod_cast Finset.card_le_card hcover
  have hIoo_card:((Finset.Ioo 0 H).card:E)=(H:E)-1:=by
   rw [Nat.card_Ioo,Nat.sub_zero]
   have:(1:ℕ)<=H:=by omega
   rw [Nat.cast_sub this,Nat.cast_one]
- have hlt:=card_small_prime_sq_lt v H hH;have hHR:(16:E)<=(H:E):=by exact_mod_cast hH
+ have hlt:=card_small_prime_sq_lt v H hH;have hHR:(16:E)<=(H:E):=mod_cast hH
  linarith
 def dyadicPrimeSet (v H D:ℕ):Finset ℕ :=(Finset.Ico D (2*D)).filter (fun p=>Nat.Prime p/\∃ j∈Finset.Ioo 0 H,p^2∣v+j)
 lemma card_dyadic_covered_le (v H D:ℕ) (hDH:H<=D^2) :
@@ -2099,11 +2038,7 @@ lemma card_dyadic_covered_le (v H D:ℕ) (hDH:H<=D^2) :
  let J:=(Finset.Ioo 0 H).filter (fun j=>∃ p∈Finset.Ico D (2*D),Nat.Prime p/\p^2∣v+j)
  have hex:∀ j∈J,∃ p∈dyadicPrimeSet v H D,p^2∣v+j:=by
   intro j hj;rcases mem_filter.mp hj with ⟨hjIoo,p,hpIco,hpPr,hpDvd⟩;exact ⟨p,mem_filter.mpr ⟨hpIco,hpPr,j,hjIoo,hpDvd⟩,hpDvd⟩
- let g:ℕ->ℕ:=fun j=>if h:j∈J then Classical.choose (hex j h) else 0
- have hg_mem:∀ j∈J,g j∈dyadicPrimeSet v H D:=by
-  intro j hj;simp only [g,hj,↓reduceDIte];exact (Classical.choose_spec (hex j hj)).1
- have hg_dvd:∀ j∈J,(g j)^2∣v+j:=by
-  intro j hj;simp only [g,hj,↓reduceDIte];exact (Classical.choose_spec (hex j hj)).2
+ choose! g hg_mem hg_dvd using hex
  have hg_inj:Set.InjOn g J:=by
   intro a ha b hb heq;set p:=g a;have hp_mem:p∈dyadicPrimeSet v H D:=hg_mem a ha;have hp_ge:D<=p:=(Finset.mem_Ico.mp (mem_filter.mp hp_mem).1).1;have hp_sq_ge:H<=p^2:=hDH.trans (Nat.pow_le_pow_left hp_ge 2);have ha_dvd:p^2∣v+a:=hg_dvd a ha
   have hb_dvd:p^2∣v+b:=heq ▸ hg_dvd b hb;have ha_Ioo:=Finset.mem_Ioo.mp (mem_filter.mp ha).1;have hb_Ioo:=Finset.mem_Ioo.mp (mem_filter.mp hb).1;rcases le_total a b with hab | hba
@@ -2138,9 +2073,9 @@ lemma dyadicPrimeSet_rangeA_le {v H D:ℕ} (hv:1<=v) (hD:1<=D) (hH:1<=H)
   intro d hd;rcases Finset.mem_image.mp hd with ⟨p,hp,rfl⟩;rcases mem_filter.mp hp with ⟨hpIco,_,j,hjIoo,m,hm⟩;have hp_bounds:=Finset.mem_Ico.mp hpIco;have hj_bounds:=Finset.mem_Ioo.mp hjIoo
   refine mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨by omega,by omega⟩,(m:ℤ),?_⟩
   have heq:(v:E)-(m:E)*(p:E)^2=-(j:E):=by
-   have:(v:E)+(j:E)=(p:E)^2*(m:E):=by exact_mod_cast hm
+   have:(v:E)+(j:E)=(p:E)^2*(m:E):=mod_cast hm
    linarith
-  push_cast;rw [heq,abs_neg,abs_of_pos (by exact_mod_cast hj_bounds.1)];exact_mod_cast hj_bounds.2
+  push_cast;rw [heq,abs_neg,abs_of_pos (mod_cast hj_bounds.1)];exact_mod_cast hj_bounds.2
  have hcard:((dyadicPrimeSet v H D).card:E)<=(target.card:E):=by
   have h1:(dyadicPrimeSet v H D).card=((dyadicPrimeSet v H D).image (fun p:ℕ=>(p:ℤ))).card :=(Finset.card_image_of_injective _ Nat.cast_injective).symm;exact_mod_cast h1 ▸ Finset.card_le_card hsub
  exact hcard.trans (nearCurve_inv_sq_card_le hv hD hH hH_le)
@@ -2153,11 +2088,11 @@ lemma dyadicPrimeSet_rangeC_le {v H D:ℕ} (hv:1<=v) (hD:1<=D) (hH:1<=H)
  let S:=dyadicPrimeSet v H D;let t:=S.card
  by_cases ht:t<=1
  ·
-  have:(S.card:E)<=1:=by exact_mod_cast ht
+  have:(S.card:E)<=1:=mod_cast ht
   linarith [rpow_nonneg (by positivity:(0:E)<=2*(v:E)/(D:E)) (1/3:E)]
  ·
-  let emb:=S.orderEmbOfFin rfl;have hvR:(0:E) < (v:E):=by exact_mod_cast hv
-  have hDR:(0:E) < (D:E):=by exact_mod_cast hD
+  let emb:=S.orderEmbOfFin rfl;have hvR:(0:E) < (v:E):=mod_cast hv
+  have hDR:(0:E) < (D:E):=mod_cast hD
   have hgap:∀ i:ℕ,(hi:i+1 < t) → ((D:E)^4/(2*(v:E)))^(1/3:E) ≤ ((emb ⟨i+1,hi⟩:E)-(emb ⟨i,by omega⟩:E)):=by
    intro i hi;set p1:ℕ:=emb ⟨i,by omega⟩;set p2:ℕ:=emb ⟨i+1,hi⟩;have hp1_mem:p1∈S:=Finset.orderEmbOfFin_mem S rfl ⟨i,by omega⟩;have hp2_mem:p2∈S:=Finset.orderEmbOfFin_mem S rfl ⟨i+1,hi⟩;have hp1_lt:p1 < p2:=emb.strictMono (by show i < i+1;omega);set a:ℕ:=p2-p1
    have ha_pos:0 < a:=by omega
@@ -2202,11 +2137,11 @@ lemma dyadicPrimeSet_rangeC_le {v H D:ℕ} (hv:1<=v) (hD:1<=D) (hH:1<=H)
    have hI_ge1:(1:E) ≤ |(I:E)|:=by
     have:(1:ℤ) ≤ |I|:=Int.one_le_abs hI_ne
     exact_mod_cast this
-   have hp1R_pos:(0:E) < (p1:E):=by exact_mod_cast (show 0 < p1 by omega)
-   have hp2R_pos:(0:E) < (p2:E):=by exact_mod_cast (show 0 < p2 by omega)
-   have hp2R_eq:(p2:E)=(p1:E)+(a:E):=by exact_mod_cast hp2_eq
+   have hp1R_pos:(0:E) < (p1:E):=mod_cast (show 0 < p1 by omega)
+   have hp2R_pos:(0:E) < (p2:E):=mod_cast (show 0 < p2 by omega)
+   have hp2R_eq:(p2:E)=(p1:E)+(a:E):=mod_cast hp2_eq
    have hm1R:(m1:E)=((v:E)+(j1:E))/(p1:E)^2:=by
-    have h:(v:E)+(j1:E)=(p1:E)^2*(m1:E):=by exact_mod_cast hm1
+    have h:(v:E)+(j1:E)=(p1:E)^2*(m1:E):=mod_cast hm1
     field_simp [hp1R_pos.ne'];linarith
    have hm2R:(m2:E)=((v:E)+(j2:E))/((p1:E)+(a:E))^2:=by
     have h:(v:E)+(j2:E)=((p1:E)+(a:E))^2*(m2:E):=by rw [← hp2R_eq];exact_mod_cast hm2
@@ -2215,7 +2150,7 @@ lemma dyadicPrimeSet_rangeC_le {v H D:ℕ} (hv:1<=v) (hD:1<=D) (hH:1<=H)
     have hcastI:(I:E)=-(2*(p1:E)-(a:E))*(m1:E) + (2*(p1:E)+3*(a:E))*(m2:E):=by dsimp [I];push_cast;ring
     rw [hcastI,hm1R,hm2R];have hid:=inv_sq_cubic_diff_id (p1:E) (a:E) hp1R_pos.ne' (hp2R_eq ▸ hp2R_pos).ne';have hmul:=congrArg (fun z=>(v:E)*z) hid;ring_nf at hmul ⊢;linarith
    have hmain_le:|(v:E)*(a:E)^3/((p1:E)^2*((p1:E)+(a:E))^2)| ≤ (v:E)*(a:E)^3/(D:E)^4:=by
-    rw [abs_of_nonneg (by positivity)];have hp1D:(D:E)<=(p1:E):=by exact_mod_cast hp1_ge
+    rw [abs_of_nonneg (by positivity)];have hp1D:(D:E)<=(p1:E):=mod_cast hp1_ge
     have hp2D:(D:E)<=(p1:E)+(a:E):=by rw [← hp2R_eq];exact_mod_cast (show D<=p2 by omega)
     have hden:(D:E)^4<=(p1:E)^2*((p1:E)+(a:E))^2:=by
      calc
@@ -2223,10 +2158,10 @@ lemma dyadicPrimeSet_rangeC_le {v H D:ℕ} (hv:1<=v) (hD:1<=D) (hH:1<=H)
       _ <= (p1:E)^2*((p1:E)+(a:E))^2 :=mul_le_mul (pow_le_pow_left₀ hDR.le hp1D 2) (pow_le_pow_left₀ hDR.le hp2D 2) (by positivity) (by positivity)
     exact div_le_div_of_nonneg_left (by positivity) (pow_pos hDR 4) hden
    have herr_lt:|-(2*(p1:E)-(a:E))*(j1:E)/(p1:E)^2 + (2*(p1:E)+3*(a:E))*(j2:E)/((p1:E)+(a:E))^2| < 1/2:=by
-    have hp1D:(D:E)<=(p1:E):=by exact_mod_cast hp1_ge
-    have ha_le:(a:E)<=(p1:E):=by exact_mod_cast ha_lt_p1.le
-    have hj1_le:(j1:E)<=(H:E):=by exact_mod_cast (Finset.mem_Ioo.mp hj1_ioo).2.le
-    have hj2_le:(j2:E)<=(H:E):=by exact_mod_cast (Finset.mem_Ioo.mp hj2_ioo).2.le
+    have hp1D:(D:E)<=(p1:E):=mod_cast hp1_ge
+    have ha_le:(a:E)<=(p1:E):=mod_cast ha_lt_p1.le
+    have hj1_le:(j1:E)<=(H:E):=mod_cast (Finset.mem_Ioo.mp hj1_ioo).2.le
+    have hj2_le:(j2:E)<=(H:E):=mod_cast (Finset.mem_Ioo.mp hj2_ioo).2.le
     have ht1:|-(2*(p1:E)-(a:E))*(j1:E)/(p1:E)^2| ≤ 2*(H:E)/(D:E):=by
      rw [abs_div,abs_mul,abs_neg,abs_of_nonneg (by linarith),abs_of_nonneg (Nat.cast_nonneg j1),abs_of_pos (sq_pos_of_pos hp1R_pos)]
      calc
@@ -2250,7 +2185,7 @@ lemma dyadicPrimeSet_rangeC_le {v H D:ℕ} (hv:1<=v) (hD:1<=D) (hH:1<=H)
       _ <= 5*(H:E)/(D:E):=div_le_div_of_nonneg_left (by positivity) hDR hp1D
     have h7HD:7*(H:E)/(D:E) < 1/2:=by
      rw [div_lt_div_iff₀ hDR (by norm_num)]
-     have:14*(H:E) < (D:E):=by exact_mod_cast hHD
+     have:14*(H:E) < (D:E):=mod_cast hHD
      linarith
     calc
      _ <= |-(2*(p1:E)-(a:E))*(j1:E)/(p1:E)^2| +
@@ -2265,8 +2200,7 @@ lemma dyadicPrimeSet_rangeC_le {v H D:ℕ} (hv:1<=v) (hD:1<=D) (hH:1<=H)
     linarith
    have ha3:(D:E)^4/(2*(v:E))<=(a:E)^3:=by
     rw [div_le_iff₀ (by positivity)];have h1:=(le_div_iff₀ (pow_pos hDR 4)).mp hmain_ge;linarith
-   have hrp:=rpow_le_rpow (by positivity) ha3 (by norm_num:(0:E)<=1/3);rw [← rpow_natCast (a:E) 3,← rpow_mul (Nat.cast_nonneg a)] at hrp;norm_num at hrp;have hdiff:(p2:E)-(p1:E)=(a:E):=by rw [hp2R_eq];ring
-   rwa [hdiff]
+   rw [show (p2:E)-(p1:E)=(a:E) by rw [hp2R_eq];ring];exact rc 3 ha3
   let eAt:ℕ->E:=fun i=>if hi:i < t then (emb ⟨i,hi⟩:E) else 0
   have htele:∑ i∈Finset.range (t-1),(eAt (i+1)-eAt i)=eAt (t-1)-eAt 0:=by
    have hgen:∀ k:ℕ,∑ i∈Finset.range k,(eAt (i+1)-eAt i)=eAt k-eAt 0:=by
@@ -2278,8 +2212,8 @@ lemma dyadicPrimeSet_rangeC_le {v H D:ℕ} (hv:1<=v) (hD:1<=D) (hH:1<=H)
   have hspan:eAt (t-1)-eAt 0<=(D:E):=by
    have h1:t-1 < t:=by omega
    have h0:0 < t:=by omega
-   have hhi:=(Finset.mem_Ico.mp (mem_filter.mp (Finset.orderEmbOfFin_mem S rfl ⟨t-1,h1⟩)).1).2;have hlo:=(Finset.mem_Ico.mp (mem_filter.mp (Finset.orderEmbOfFin_mem S rfl ⟨0,h0⟩)).1).1;have hhiR:(emb ⟨t-1,h1⟩:E)<=2*(D:E):=by exact_mod_cast hhi.le
-   have hloR:(D:E)<=(emb ⟨0,h0⟩:E):=by exact_mod_cast hlo
+   have hhi:=(Finset.mem_Ico.mp (mem_filter.mp (Finset.orderEmbOfFin_mem S rfl ⟨t-1,h1⟩)).1).2;have hlo:=(Finset.mem_Ico.mp (mem_filter.mp (Finset.orderEmbOfFin_mem S rfl ⟨0,h0⟩)).1).1;have hhiR:(emb ⟨t-1,h1⟩:E)<=2*(D:E):=mod_cast hhi.le
+   have hloR:(D:E)<=(emb ⟨0,h0⟩:E):=mod_cast hlo
    rw [show eAt (t-1)=(emb ⟨t-1,h1⟩:E) from dif_pos h1,show eAt 0=(emb ⟨0,h0⟩:E) from dif_pos h0];linarith
   have hprod:((t-1:ℕ):E)*((D:E)^4/(2*(v:E)))^(1/3:E)<=(D:E):=by
    calc
@@ -2293,7 +2227,7 @@ lemma dyadicPrimeSet_rangeC_le {v H D:ℕ} (hv:1<=v) (hD:1<=D) (hH:1<=H)
     _ <= (D:E):=hspan
   have hstep_pos:0 < ((D:E)^4/(2*(v:E)))^(1/3:E):=rpow_pos_of_pos (by positivity) _;have ht1_le:((t-1:ℕ):E)<=(D:E)/((D:E)^4/(2*(v:E)))^(1/3:E) :=(le_div_iff₀ hstep_pos).mpr hprod
   have hsimp:(D:E)/((D:E)^4/(2*(v:E)))^(1/3:E) = (2*(v:E)/(D:E))^(1/3:E):=by
-   rw [div_rpow (by positivity) (by positivity),div_rpow (by positivity) hDR.le,← rpow_natCast (D:E) 4,← rpow_mul hDR.le]
+   rw [div_rpow (by positivity) (by positivity),div_rpow (by positivity) hDR.le,← rpow_natCast_mul hDR.le]
    have hD_pow:(D:E)^(1/3:E)*(D:E)=(D:E)^(((4:ℕ):E)*(1/3:E)):=by
     conv_lhs=>arg 2;rw [← rpow_one (D:E)]
     rw [← rpow_add hDR];push_cast;norm_num
@@ -2340,27 +2274,27 @@ lemma dyadicPrimeSet_second_diff_gap {v H D:ℕ} (d0 d1 d2:ℕ)
   (hd0:d0∈dyadicPrimeSet v H D) (hd1:d1∈dyadicPrimeSet v H D)
   (hd2:d2∈dyadicPrimeSet v H D) (h01:d0 < d1) (h12:d1 < d2) :
   ((D:E)^4/(22*(v:E)))^(1/3:E)<=(d2:E)-(d0:E):=by
- have hvR:(0:E) < (v:E):=by exact_mod_cast hv
- have hDR:(0:E) < (D:E):=by exact_mod_cast hD
- have hHR:(0:E) < (H:E):=by exact_mod_cast hH
+ have hvR:(0:E) < (v:E):=mod_cast hv
+ have hDR:(0:E) < (D:E):=mod_cast hD
+ have hHR:(0:E) < (H:E):=mod_cast hH
  rcases (mem_filter.mp hd0).2.2 with ⟨j0,hj0_ioo,m0,hm0⟩;rcases (mem_filter.mp hd1).2.2 with ⟨j1,hj1_ioo,m1,hm1⟩;rcases (mem_filter.mp hd2).2.2 with ⟨j2,hj2_ioo,m2,hm2⟩;set a:ℕ:=d1-d0;set b:ℕ:=d2-d0;have ha_pos:1<=a:=by omega
  have hba_pos:1<=b-a:=by omega
  have hd1_eq:d1=d0+a:=by omega
  have hd2_eq:d2=d0+b:=by omega
- have hd0_lo:D<=d0:=(Finset.mem_Ico.mp (mem_filter.mp hd0).1).1;have hd2_hi:d2 < 2*D:=(Finset.mem_Ico.mp (mem_filter.mp hd2).1).2;let A2:ℤ:=((b-a:ℕ):ℤ)*(m0:ℤ)-(b:ℤ)*(m1:ℤ)+(a:ℤ)*(m2:ℤ);have hd0R:(0:E) < (d0:E):=by exact_mod_cast (show 0 < d0 by omega)
- have hd1R:(0:E) < (d1:E):=by exact_mod_cast (show 0 < d1 by omega)
- have hd2R:(0:E) < (d2:E):=by exact_mod_cast (show 0 < d2 by omega)
+ have hd0_lo:D<=d0:=(Finset.mem_Ico.mp (mem_filter.mp hd0).1).1;have hd2_hi:d2 < 2*D:=(Finset.mem_Ico.mp (mem_filter.mp hd2).1).2;let A2:ℤ:=((b-a:ℕ):ℤ)*(m0:ℤ)-(b:ℤ)*(m1:ℤ)+(a:ℤ)*(m2:ℤ);have hd0R:(0:E) < (d0:E):=mod_cast (show 0 < d0 by omega)
+ have hd1R:(0:E) < (d1:E):=mod_cast (show 0 < d1 by omega)
+ have hd2R:(0:E) < (d2:E):=mod_cast (show 0 < d2 by omega)
  have hm0_eq:(m0:E)=((v:E)+(j0:E))/(d0:E)^2:=by
-  have h:(v:E)+(j0:E)=(d0:E)^2*(m0:E):=by exact_mod_cast hm0
+  have h:(v:E)+(j0:E)=(d0:E)^2*(m0:E):=mod_cast hm0
   field_simp [hd0R.ne'];linarith
  have hm1_eq:(m1:E)=((v:E)+(j1:E))/(d1:E)^2:=by
-  have h:(v:E)+(j1:E)=(d1:E)^2*(m1:E):=by exact_mod_cast hm1
+  have h:(v:E)+(j1:E)=(d1:E)^2*(m1:E):=mod_cast hm1
   field_simp [hd1R.ne'];linarith
  have hm2_eq:(m2:E)=((v:E)+(j2:E))/(d2:E)^2:=by
-  have h:(v:E)+(j2:E)=(d2:E)^2*(m2:E):=by exact_mod_cast hm2
+  have h:(v:E)+(j2:E)=(d2:E)^2*(m2:E):=mod_cast hm2
   field_simp [hd2R.ne'];linarith
- have hd1R_eq:(d1:E)=(d0:E)+(a:E):=by exact_mod_cast hd1_eq
- have hd2R_eq:(d2:E)=(d0:E)+(b:E):=by exact_mod_cast hd2_eq
+ have hd1R_eq:(d1:E)=(d0:E)+(a:E):=mod_cast hd1_eq
+ have hd2R_eq:(d2:E)=(d0:E)+(b:E):=mod_cast hd2_eq
  have hbaR_eq:((b-a:ℕ):E)=(b:E)-(a:E):=by rw [Nat.cast_sub (by omega)]
  let main2:E:=(v:E)*((a:E)*(b:E)*((b:E)-(a:E)) * (3*(d0:E)^2+2*(d0:E)*((a:E)+(b:E))+(a:E)*(b:E)) / ((d0:E)^2*(d1:E)^2*(d2:E)^2))
  let err2:E:=((b:E)-(a:E))*(j0:E)/(d0:E)^2 -
@@ -2374,15 +2308,15 @@ lemma dyadicPrimeSet_second_diff_gap {v H D:ℕ} (d0 d1 d2:ℕ)
     (v:E)*(((b:E)-(a:E))/(d0:E)^2-(b:E)/(d1:E)^2+(a:E)/(d2:E)^2)+err2:=by
    dsimp [err2];ring
   rw [hsplit,hid]
- have hd0_ge:(D:E)<=(d0:E):=by exact_mod_cast hd0_lo
- have hd1_ge:(D:E)<=(d1:E):=by exact_mod_cast (show D<=d1 by omega)
- have hd2_ge:(D:E)<=(d2:E):=by exact_mod_cast (show D<=d2 by omega)
- have hd0_le:(d0:E)<=2*(D:E):=by exact_mod_cast (show d0<=2*D by omega)
- have hd1_le:(d1:E)<=2*(D:E):=by exact_mod_cast (show d1<=2*D by omega)
- have hd2_le:(d2:E)<=2*(D:E):=by exact_mod_cast hd2_hi.le
- have ha_le:(a:E)<=(D:E):=by exact_mod_cast (show a<=D by omega)
- have hb_le:(b:E)<=(D:E):=by exact_mod_cast (show b<=D by omega)
- have ha_ge1:(1:E)<=(a:E):=by exact_mod_cast ha_pos
+ have hd0_ge:(D:E)<=(d0:E):=mod_cast hd0_lo
+ have hd1_ge:(D:E)<=(d1:E):=mod_cast (show D<=d1 by omega)
+ have hd2_ge:(D:E)<=(d2:E):=mod_cast (show D<=d2 by omega)
+ have hd0_le:(d0:E)<=2*(D:E):=mod_cast (show d0<=2*D by omega)
+ have hd1_le:(d1:E)<=2*(D:E):=mod_cast (show d1<=2*D by omega)
+ have hd2_le:(d2:E)<=2*(D:E):=mod_cast hd2_hi.le
+ have ha_le:(a:E)<=(D:E):=mod_cast (show a<=D by omega)
+ have hb_le:(b:E)<=(D:E):=mod_cast (show b<=D by omega)
+ have ha_ge1:(1:E)<=(a:E):=mod_cast ha_pos
  have hba_ge1:(1:E)<=(b:E)-(a:E):=by rw [← hbaR_eq];exact_mod_cast hba_pos
  have hba_nn:(0:E)<=(b:E)-(a:E):=by linarith
  have hmain_lo:3*(v:E)*(a:E)*(b:E)*((b:E)-(a:E))/(64*(D:E)^4)<=main2:=by
@@ -2437,9 +2371,9 @@ lemma dyadicPrimeSet_second_diff_gap {v H D:ℕ} (d0 d1 d2:ℕ)
     exact mul_le_mul_of_nonneg_left hdiv hvR.le
    _ = 21*(v:E)*(a:E)*(b:E)*((b:E)-(a:E))/(D:E)^4:=by field_simp [hDR.ne']
  have herr_le:|err2| ≤ 2*(b:E)*(H:E)/(D:E)^2:=by
-  dsimp [err2];have hj0:(j0:E)<=(H:E):=by exact_mod_cast (Finset.mem_Ioo.mp hj0_ioo).2.le
-  have hj1:(j1:E)<=(H:E):=by exact_mod_cast (Finset.mem_Ioo.mp hj1_ioo).2.le
-  have hj2:(j2:E)<=(H:E):=by exact_mod_cast (Finset.mem_Ioo.mp hj2_ioo).2.le
+  dsimp [err2];have hj0:(j0:E)<=(H:E):=mod_cast (Finset.mem_Ioo.mp hj0_ioo).2.le
+  have hj1:(j1:E)<=(H:E):=mod_cast (Finset.mem_Ioo.mp hj1_ioo).2.le
+  have hj2:(j2:E)<=(H:E):=mod_cast (Finset.mem_Ioo.mp hj2_ioo).2.le
   have ht0:|((b:E)-(a:E))*(j0:E)/(d0:E)^2| ≤ ((b:E)-(a:E))*(H:E)/(D:E)^2:=by
    rw [abs_of_nonneg (by positivity)]
    exact div_le_div₀ (by positivity)
@@ -2460,10 +2394,10 @@ lemma dyadicPrimeSet_second_diff_gap {v H D:ℕ} (d0 d1 d2:ℕ)
   linarith
  have herr_lt_half:2*(b:E)*(H:E)/(D:E)^2 <
    (1/2:E)*(3*(v:E)*(a:E)*(b:E)*((b:E)-(a:E))/(64*(D:E)^4)):=by
-  have h1:256*(H:E)*(D:E)^2 < 3*(v:E):=by exact_mod_cast hHD2
+  have h1:256*(H:E)*(D:E)^2 < 3*(v:E):=mod_cast hHD2
   have h2:1<=(a:E)*((b:E)-(a:E)):=by nlinarith
   have h3:256*(H:E)*(D:E)^2 < 3*(v:E)*(a:E)*((b:E)-(a:E)):=by nlinarith
-  have hb_pos:(0:E) < (b:E):=by exact_mod_cast (show 0 < b by omega)
+  have hb_pos:(0:E) < (b:E):=mod_cast (show 0 < b by omega)
   rw [div_lt_iff₀ (sq_pos_of_pos hDR)];have hrhs:(1/2:E)*(3*(v:E)*(a:E)*(b:E)*((b:E)-(a:E))/(64*(D:E)^4))*(D:E)^2 = 3*(v:E)*(a:E)*(b:E)*((b:E)-(a:E))/(128*(D:E)^2):=by field_simp [hDR.ne'];ring
   rw [hrhs,lt_div_iff₀ (by positivity)];have h4:=mul_lt_mul_of_pos_right h3 hb_pos;linarith
  have hA2_pos:(0:E) < (A2:E):=by
@@ -2471,7 +2405,7 @@ lemma dyadicPrimeSet_second_diff_gap {v H D:ℕ} (d0 d1 d2:ℕ)
   have hM_nn:(0:E)<=3*(v:E)*(a:E)*(b:E)*((b:E)-(a:E))/(64*(D:E)^4):=by positivity
   linarith
  have hA2_ge1:(1:E)<=(A2:E):=by
-  have:(0:ℤ) < A2:=by exact_mod_cast hA2_pos
+  have:(0:ℤ) < A2:=mod_cast hA2_pos
   exact_mod_cast (show (1:ℤ)<=A2 by omega)
  have hA2_up:(A2:E)<=22*(v:E)*(b:E)^3/(D:E)^4:=by
   have herr_le_main:|err2| ≤ (v:E)*(a:E)*(b:E)*((b:E)-(a:E))/(D:E)^4:=by
@@ -2484,7 +2418,7 @@ lemma dyadicPrimeSet_second_diff_gap {v H D:ℕ} (d0 d1 d2:ℕ)
    have:=(abs_le.mp herr_le_main).2
    linarith
   have hab_le:(a:E)*(b:E)*((b:E)-(a:E))<=(b:E)^3:=by
-   have ha_lt_b:(a:E)<=(b:E):=by exact_mod_cast (show a<=b by omega)
+   have ha_lt_b:(a:E)<=(b:E):=mod_cast (show a<=b by omega)
    have hba_le_b:(b:E)-(a:E)<=(b:E):=by linarith [(Nat.cast_nonneg a:(0:E)<=(a:E))]
    calc
     (a:E)*(b:E)*((b:E)-(a:E))
@@ -2500,8 +2434,7 @@ lemma dyadicPrimeSet_second_diff_gap {v H D:ℕ} (d0 d1 d2:ℕ)
   rw [div_le_iff₀ (by positivity)]
   have:=(le_div_iff₀ (pow_pos hDR 4)).mp (hA2_ge1.trans hA2_up)
   linarith
- have hrp:=rpow_le_rpow (by positivity) hb3 (by norm_num:(0:E)<=1/3);rw [← rpow_natCast (b:E) 3,← rpow_mul (Nat.cast_nonneg b)] at hrp;norm_num at hrp;have hdiff:(d2:E)-(d0:E)=(b:E):=by rw [hd2R_eq];ring
- rwa [hdiff]
+ rw [show (d2:E)-(d0:E)=(b:E) by rw [hd2R_eq];ring];exact rc 3 hb3
 set_option maxHeartbeats 800000 in
 lemma dyadicPrimeSet_third_diff_step {v H D d0 a b:ℕ}
   (hv:1<=v) (hD:1<=D) (hH:1<=H) (hHD:704*H < D)
@@ -2510,10 +2443,10 @@ lemma dyadicPrimeSet_third_diff_step {v H D d0 a b:ℕ}
   (hd0_S:d0∈dyadicPrimeSet v H D) (hd0a_S:d0+a∈dyadicPrimeSet v H D)
   (hd2_S:d0+b∈dyadicPrimeSet v H D) (hd2a_S:d0+b+a∈dyadicPrimeSet v H D) :
   ((D:E)^5/(9*(v:E)*(a:E)))^(1/3:E)<=(b:E):=by
- have hvR:(0:E) < (v:E):=by exact_mod_cast hv
- have hDR:(0:E) < (D:E):=by exact_mod_cast hD
- have hHR:(0:E) < (H:E):=by exact_mod_cast hH
- have haR_pos:(0:E) < (a:E):=by exact_mod_cast ha_pos
+ have hvR:(0:E) < (v:E):=mod_cast hv
+ have hDR:(0:E) < (D:E):=mod_cast hD
+ have hHR:(0:E) < (H:E):=mod_cast hH
+ have haR_pos:(0:E) < (a:E):=mod_cast ha_pos
  rcases (mem_filter.mp hd0_S).2.2 with ⟨j0,hj0_ioo,m0,hm0⟩;rcases (mem_filter.mp hd0a_S).2.2 with ⟨j1,hj1_ioo,m1,hm1⟩;rcases (mem_filter.mp hd2_S).2.2 with ⟨j2,hj2_ioo,m2,hm2⟩;rcases (mem_filter.mp hd2a_S).2.2 with ⟨j3,hj3_ioo,m3,hm3⟩
  let xs:Fin 4->E:=![((d0:ℕ):E),((d0+a:ℕ):E),((d0+b:ℕ):E),((d0+b+a:ℕ):E)]
  have hxs_mono:StrictMono xs:=by
@@ -2527,17 +2460,17 @@ lemma dyadicPrimeSet_third_diff_step {v H D d0 a b:ℕ}
  have hdd_val:dividedDiff xs (f ∘ xs)=-4*(v:E)/ξ^5:=by
   rw [hξ_eq,hder3];have hfac:((3:ℕ).factorial:E)=6:=by norm_num [Nat.factorial]
   rw [hfac];ring
- have haR_ne:(a:E)≠0:=haR_pos.ne';have hbR_pos:(0:E) < (b:E):=by exact_mod_cast (show 0 < b by omega)
+ have haR_ne:(a:E)≠0:=haR_pos.ne';have hbR_pos:(0:E) < (b:E):=mod_cast (show 0 < b by omega)
  have hbaR_pos:(0:E) < (b:E)-(a:E):=by
-  have:(2:E)*(a:E)<=(b:E):=by exact_mod_cast hb_ge2a
+  have:(2:E)*(a:E)<=(b:E):=mod_cast hb_ge2a
   linarith
  have hbpaR_pos:(0:E) < (b:E)+(a:E):=by positivity
  let A3:ℤ:=-(((b-a:ℕ):ℤ)*(m0:ℤ)) + ((b+a:ℕ):ℤ)*(m1:ℤ) -
    ((b+a:ℕ):ℤ)*(m2:ℤ) +
    ((b-a:ℕ):ℤ)*(m3:ℤ)
  have hm_eq:∀ d j m:ℕ,D<=d->v+j=d^2*m->(m:E)=f (d:E)+(j:E)/(d:E)^2:=by
-  intro d j m hd hvm;have hd_pos:(0:E) < (d:E):=by exact_mod_cast (show 0 < d by omega)
-  have h:(v:E)+(j:E)=(d:E)^2*(m:E):=by exact_mod_cast hvm
+  intro d j m hd hvm;have hd_pos:(0:E) < (d:E):=mod_cast (show 0 < d by omega)
+  have h:(v:E)+(j:E)=(d:E)^2*(m:E):=mod_cast hvm
   dsimp [f];field_simp [hd_pos.ne'];linarith
  have hdd_expand:(a:E)*(b:E)*((b:E)-(a:E))*((b:E)+(a:E)) * dividedDiff xs (f ∘ xs) = -((b:E)-(a:E))*f (d0:E)+((b:E)+(a:E))*f ((d0+a:ℕ):E) -
    ((b:E)+(a:E))*f ((d0+b:ℕ):E)+((b:E)-(a:E))*f ((d0+b+a:ℕ):E):=by
@@ -2563,8 +2496,8 @@ lemma dyadicPrimeSet_third_diff_step {v H D d0 a b:ℕ}
   rw [h_alg,hmul];ring
  have herr3_le:|err3| ≤ 4*(b:E)*(H:E)/(D:E)^2:=by
   have hterm:∀ d j:ℕ,D<=d->j∈Finset.Ioo 0 H->(j:E)/(d:E)^2<=(H:E)/(D:E)^2:=by
-   intro d j hd hj;have hjR:(j:E)<=(H:E):=by exact_mod_cast (Finset.mem_Ioo.mp hj).2.le
-   have hdg:(D:E)<=(d:E):=by exact_mod_cast hd
+   intro d j hd hj;have hjR:(j:E)<=(H:E):=mod_cast (Finset.mem_Ioo.mp hj).2.le
+   have hdg:(D:E)<=(d:E):=mod_cast hd
    exact div_le_div₀ hHR.le hjR (sq_pos_of_pos hDR) (pow_le_pow_left₀ hDR.le hdg 2)
   dsimp [err3]
   have e1:=abs_add_le
@@ -2590,7 +2523,7 @@ lemma dyadicPrimeSet_third_diff_step {v H D d0 a b:ℕ}
  let main3:E:=4*(v:E)*(a:E)*(b:E)*((b:E)-(a:E))*((b:E)+(a:E))/ξ^5
  have hmain3_lo:(v:E)*(a:E)*(b:E)^3/(16*(D:E)^5)<=main3:=by
   have hba_half:(b:E)/2<=(b:E)-(a:E):=by
-   have:2*(a:E)<=(b:E):=by exact_mod_cast hb_ge2a
+   have:2*(a:E)<=(b:E):=mod_cast hb_ge2a
    linarith
   have hnum:2*(v:E)*(a:E)*(b:E)^3 ≤ 4*(v:E)*(a:E)*(b:E)*((b:E)-(a:E))*((b:E)+(a:E)):=by
    have h1:(b:E)^2/2<=((b:E)-(a:E))*((b:E)+(a:E)):=by
@@ -2612,7 +2545,7 @@ lemma dyadicPrimeSet_third_diff_step {v H D d0 a b:ℕ}
  have hmain3_hi:main3<=8*(v:E)*(a:E)*(b:E)^3/(D:E)^5:=by
   have hnum:4*(v:E)*(a:E)*(b:E)*((b:E)-(a:E))*((b:E)+(a:E)) ≤ 8*(v:E)*(a:E)*(b:E)^3:=by
    have h1:((b:E)-(a:E))*((b:E)+(a:E))<=2*(b:E)^2:=by
-     have:(a:E)<=(b:E):=by exact_mod_cast (show a<=b by omega)
+     have:(a:E)<=(b:E):=mod_cast (show a<=b by omega)
      nlinarith
    have h2:=mul_le_mul_of_nonneg_left h1 (by positivity:(0:E)<=4*(v:E)*(a:E)*(b:E));have hL:4*(v:E)*(a:E)*(b:E)*((b:E)-(a:E))*((b:E)+(a:E)) = 4*(v:E)*(a:E)*(b:E)*(((b:E)-(a:E))*((b:E)+(a:E))):=by ring
    have hR:4*(v:E)*(a:E)*(b:E)*(2*(b:E)^2)=8*(v:E)*(a:E)*(b:E)^3:=by ring
@@ -2624,7 +2557,7 @@ lemma dyadicPrimeSet_third_diff_step {v H D d0 a b:ℕ}
  have herr3_lt_half:4*(b:E)*(H:E)/(D:E)^2 <
    (1/2:E)*((v:E)*(a:E)*(b:E)^3/(16*(D:E)^5)):=by
   have h1:4*(a:E)^3<=(a:E)*(b:E)^2:=by
-   have h2a:2*(a:E)<=(b:E):=by exact_mod_cast hb_ge2a
+   have h2a:2*(a:E)<=(b:E):=mod_cast hb_ge2a
    have hsq:4*(a:E)^2<=(b:E)^2:=by nlinarith
    calc
      4*(a:E)^3=(a:E)*(4*(a:E)^2):=by ring
@@ -2633,7 +2566,7 @@ lemma dyadicPrimeSet_third_diff_step {v H D d0 a b:ℕ}
    have:=(div_le_div_iff₀ (by norm_num) (pow_pos hDR 4)).mp ha_lb
    linarith
   have h3:2*(D:E)^4<=11*(v:E)*(a:E)*(b:E)^2:=by nlinarith
-  have h4:704*(H:E) < (D:E):=by exact_mod_cast hHD
+  have h4:704*(H:E) < (D:E):=mod_cast hHD
   have h5:1408*(H:E)*(D:E)^4 < 11*(v:E)*(a:E)*(b:E)^2*(D:E):=by
    have:1408*(H:E)*(D:E)^4 < 2*(D:E)^4*(D:E):=by nlinarith [pow_pos hDR 4]
    nlinarith
@@ -2669,7 +2602,7 @@ lemma dyadicPrimeSet_third_diff_step {v H D d0 a b:ℕ}
   rw [div_le_iff₀ (by positivity)]
   have:=(le_div_iff₀ (pow_pos hDR 5)).mp (hA3_ge1.trans hA3_up)
   linarith
- have hrp:=rpow_le_rpow (by positivity) hb3 (by norm_num:(0:E)<=1/3);rw [← rpow_natCast (b:E) 3,← rpow_mul (Nat.cast_nonneg b)] at hrp;norm_num at hrp;exact hrp
+ exact rc 3 hb3
 set_option maxHeartbeats 1200000 in
 lemma dyadicPrimeSet_Ga_bound {v H D a:ℕ} {S' Ga:Finset ℕ}
   (hv:1<=v) (hD:1<=D) (hH:1<=H) (hHD:704*H < D) (ha_pos:0 < a)
@@ -2678,18 +2611,16 @@ lemma dyadicPrimeSet_Ga_bound {v H D a:ℕ} {S' Ga:Finset ℕ}
   (hGa_mem:∀ d∈Ga,d∈S'/\d+a∈S'/\∀ d'∈S',d < d'->d+a<=d') :
   (Ga.card:E) ≤ 90*(v:E)*(a:E)^3/(D:E)^4 + 180000*(H:E)*(v:E)^(1/3:E)*(a:E)^(1/3:E)/(D:E)^(5/3:E):=by
  classical
- have hvR:(0:E) < (v:E):=by exact_mod_cast hv
- have hDR:(0:E) < (D:E):=by exact_mod_cast hD
- have hHR:(0:E) < (H:E):=by exact_mod_cast hH
- have haR_pos:(0:E) < (a:E):=by exact_mod_cast ha_pos
+ have hvR:(0:E) < (v:E):=mod_cast hv
+ have hDR:(0:E) < (D:E):=mod_cast hD
+ have hHR:(0:E) < (H:E):=mod_cast hH
+ have haR_pos:(0:E) < (a:E):=mod_cast ha_pos
  by_cases hGa:Ga.Nonempty
  ·
   let S:=dyadicPrimeSet v H D
   have hex_jm:∀ d∈S,∃ j m:ℕ,j∈Finset.Ioo 0 H/\v+j=d^2*m:=by
    intro d hd;rcases (mem_filter.mp hd).2.2 with ⟨j,hj,m,hm⟩;exact ⟨j,m,hj,hm⟩
-  let jOf:ℕ->ℕ:=fun d=>if h:d∈S then Classical.choose (hex_jm d h) else 0;let mOf:ℕ->ℕ:=fun d=>if h:d∈S then Classical.choose (Classical.choose_spec (hex_jm d h)) else 0
-  have hjm_spec:∀ d∈S,jOf d∈Finset.Ioo 0 H/\v+jOf d=d^2*mOf d:=by
-   intro d hd;simp only [jOf,mOf,hd,↓reduceDIte];exact Classical.choose_spec (Classical.choose_spec (hex_jm d hd))
+  choose! jOf mOf hjm_spec using hex_jm
   have ha_lb:(1/22:E)<=(v:E)*(a:E)^3/(D:E)^4:=by
    rcases hGa with ⟨d0,hd0⟩;have hspec:=hGa_mem d0 hd0;have hg:=hS'_gap d0 (d0+a) hspec.1 hspec.2.1 (by omega);have hdiff:((d0+a:ℕ):E)-(d0:E)=(a:E):=by push_cast;ring
    rw [hdiff] at hg;have hpow:=pow_le_pow_left₀ (by positivity) hg 3;rw [← rpow_natCast _ 3,← rpow_mul (by positivity)] at hpow;norm_num at hpow;rw [div_le_iff₀ (by positivity)] at hpow;rw [div_le_div_iff₀ (by norm_num) (pow_pos hDR 4)];linarith
@@ -2698,10 +2629,10 @@ lemma dyadicPrimeSet_Ga_bound {v H D a:ℕ} {S' Ga:Finset ℕ}
   have hIa_decomp:∀ d∈Ga,
     |(Ia d:E)-(v:E)*(a:E)^3/((d:E)^2*((d:E)+(a:E))^2)| ≤ 7*(H:E)/(D:E):=by
    intro d hd;have hsp:=hGa_mem d hd;have hdS:d∈S:=hS'_sub hsp.1;have hdaS:d+a∈S:=hS'_sub hsp.2.1;have hd_lo:D<=d:=(Finset.mem_Ico.mp (mem_filter.mp hdS).1).1;have hda_hi:d+a < 2*D:=(Finset.mem_Ico.mp (mem_filter.mp hdaS).1).2
-   have hd_pos:(0:E) < (d:E):=by exact_mod_cast (show 0 < d by omega)
+   have hd_pos:(0:E) < (d:E):=mod_cast (show 0 < d by omega)
    have hda_pos:(0:E) < (d:E)+(a:E):=by positivity
    have hm1:(mOf d:E)=((v:E)+(jOf d:E))/(d:E)^2:=by
-    have h:(v:E)+(jOf d:E)=(d:E)^2*(mOf d:E):=by exact_mod_cast (hjm_spec d hdS).2
+    have h:(v:E)+(jOf d:E)=(d:E)^2*(mOf d:E):=mod_cast (hjm_spec d hdS).2
     field_simp [hd_pos.ne'];linarith
    have hm2:(mOf (d+a):E)=((v:E)+(jOf (d+a):E))/((d:E)+(a:E))^2:=by
     have h:(v:E)+(jOf (d+a):E)=((d:E)+(a:E))^2*(mOf (d+a):E):=by
@@ -2713,10 +2644,10 @@ lemma dyadicPrimeSet_Ga_bound {v H D a:ℕ} {S' Ga:Finset ℕ}
     rw [hcast,hm1,hm2];have hid:=inv_sq_cubic_diff_id (d:E) (a:E) hd_pos.ne' hda_pos.ne'
     have hsplit:-(2*(d:E)-(a:E))*(((v:E)+(jOf d:E))/(d:E)^2) + (2*(d:E)+3*(a:E))*(((v:E)+(jOf (d+a):E))/((d:E)+(a:E))^2) = (v:E)*(-(2*(d:E)-(a:E))/(d:E)^2 + (2*(d:E)+3*(a:E))/((d:E)+(a:E))^2) + (-(2*(d:E)-(a:E))*(jOf d:E)/(d:E)^2 + (2*(d:E)+3*(a:E))*(jOf (d+a):E)/((d:E)+(a:E))^2):=by ring
     rw [hsplit,hid];ring
-   rw [hdiff_eq];have hdD:(D:E)<=(d:E):=by exact_mod_cast hd_lo
-   have ha_le:(a:E)<=(d:E):=by exact_mod_cast (show a<=d by omega)
-   have hj1:(jOf d:E)<=(H:E):=by exact_mod_cast (Finset.mem_Ioo.mp (hjm_spec d hdS).1).2.le
-   have hj2:(jOf (d+a):E)<=(H:E):=by exact_mod_cast (Finset.mem_Ioo.mp (hjm_spec (d+a) hdaS).1).2.le
+   rw [hdiff_eq];have hdD:(D:E)<=(d:E):=mod_cast hd_lo
+   have ha_le:(a:E)<=(d:E):=mod_cast (show a<=d by omega)
+   have hj1:(jOf d:E)<=(H:E):=mod_cast (Finset.mem_Ioo.mp (hjm_spec d hdS).1).2.le
+   have hj2:(jOf (d+a):E)<=(H:E):=mod_cast (Finset.mem_Ioo.mp (hjm_spec (d+a) hdaS).1).2.le
    have ht1:|-(2*(d:E)-(a:E))*(jOf d:E)/(d:E)^2| ≤ 2*(H:E)/(D:E):=by
     rw [abs_div,abs_mul,abs_neg,abs_of_nonneg (by linarith),abs_of_nonneg (Nat.cast_nonneg _),abs_of_pos (sq_pos_of_pos hd_pos)]
     calc
@@ -2745,7 +2676,7 @@ lemma dyadicPrimeSet_Ga_bound {v H D a:ℕ} {S' Ga:Finset ℕ}
   have hR_card:(R_set.card:E)<=45*(v:E)*(a:E)^3/(D:E)^4:=by
    have hsub:R_set⊆Finset.Icc 0 (⌊(v:E)*(a:E)^3/(D:E)^4⌋+1):=by
     intro r hr;rcases Finset.mem_image.mp hr with ⟨d,hd,rfl⟩;have hdec:=hIa_decomp d hd;have h7HD:7*(H:E)/(D:E) < 1:=by rw [div_lt_one hDR];exact_mod_cast (show 7*H < D by omega)
-    have hdS:d∈S:=hS'_sub (hGa_mem d hd).1;have hd_lo:(D:E)<=(d:E):=by exact_mod_cast (Finset.mem_Ico.mp (mem_filter.mp hdS).1).1
+    have hdS:d∈S:=hS'_sub (hGa_mem d hd).1;have hd_lo:(D:E)<=(d:E):=mod_cast (Finset.mem_Ico.mp (mem_filter.mp hdS).1).1
     have hmain_nn:0<=(v:E)*(a:E)^3/((d:E)^2*((d:E)+(a:E))^2):=by positivity
     have hmain_le:(v:E)*(a:E)^3/((d:E)^2*((d:E)+(a:E))^2) ≤ (v:E)*(a:E)^3/(D:E)^4:=by
      have hden:(D:E)^4<=(d:E)^2*((d:E)+(a:E))^2:=by
@@ -2758,11 +2689,11 @@ lemma dyadicPrimeSet_Ga_bound {v H D a:ℕ} {S' Ga:Finset ℕ}
     have hhi_R:(Ia d:E) < (v:E)*(a:E)^3/(D:E)^4+1:=by linarith [(abs_le.mp hdec).2]
     refine Finset.mem_Icc.mpr ⟨?_,?_⟩
     ·
-     have:(-1:ℤ) < Ia d:=by exact_mod_cast hlo_R
+     have:(-1:ℤ) < Ia d:=mod_cast hlo_R
      omega
     ·
      have hfl:=Int.lt_floor_add_one ((v:E)*(a:E)^3/(D:E)^4);have hlt:(Ia d:E) < ((⌊(v:E)*(a:E)^3/(D:E)^4⌋+2:ℤ):E):=by push_cast;linarith
-     have:Ia d < ⌊(v:E)*(a:E)^3/(D:E)^4⌋+2:=by exact_mod_cast hlt
+     have:Ia d < ⌊(v:E)*(a:E)^3/(D:E)^4⌋+2:=mod_cast hlt
      omega
    have h1:R_set.card<=(Finset.Icc (0:ℤ) (⌊(v:E)*(a:E)^3/(D:E)^4⌋+1)).card :=Finset.card_le_card hsub;rw [Int.card_Icc] at h1;have hfl_nn:(0:ℤ)<=⌊(v:E)*(a:E)^3/(D:E)^4⌋ :=Int.floor_nonneg.mpr (by positivity)
    have hcast:(R_set.card:E)<=(⌊(v:E)*(a:E)^3/(D:E)^4⌋:E)+2:=by
@@ -2774,7 +2705,7 @@ lemma dyadicPrimeSet_Ga_bound {v H D a:ℕ} {S' Ga:Finset ℕ}
    intro r0 _;let F:=Ga.filter (fun d=>Ia d=r0);let k:=F.card
    by_cases hk:k<=2
    ·
-    have:(F.card:E)<=2:=by exact_mod_cast hk
+    have:(F.card:E)<=2:=mod_cast hk
     linarith [show (0:E)<=4000*(H:E)*(D:E)^(7/3:E) / ((v:E)^(2/3:E)*(a:E)^(8/3:E)) by positivity]
    ·
     let fEmb:=F.orderEmbOfFin rfl
@@ -2791,13 +2722,13 @@ lemma dyadicPrimeSet_Ga_bound {v H D a:ℕ} {S' Ga:Finset ℕ}
           (v:E)*(a:E)^3/((d2:E)^2*((d2:E)+(a:E))^2):=by ring
       have h14:14*(H:E)/(D:E)=2*(7*(H:E)/(D:E)):=by ring
       linarith
-     have hd1_lo:(D:E)<=(d1:E):=by exact_mod_cast (Finset.mem_Ico.mp (mem_filter.mp (hS'_sub (hGa_mem d1 hd1_G).1)).1).1
-     have hd2_lo:(D:E)<=(d2:E):=by exact_mod_cast (Finset.mem_Ico.mp (mem_filter.mp (hS'_sub (hGa_mem d2 hd2_G).1)).1).1
-     have hd1_pos:(0:E) < (d1:E):=lt_of_lt_of_le hDR hd1_lo;have hd2_pos:(0:E) < (d2:E):=lt_of_lt_of_le hDR hd2_lo;have hd1a_hi:(d1:E)+(a:E)<=2*(D:E):=by exact_mod_cast (Finset.mem_Ico.mp (mem_filter.mp (hS'_sub (hGa_mem d1 hd1_G).2.1)).1).2.le
-     have hd2a_hi:(d2:E)+(a:E)<=2*(D:E):=by exact_mod_cast (Finset.mem_Ico.mp (mem_filter.mp (hS'_sub (hGa_mem d2 hd2_G).2.1)).1).2.le
+     have hd1_lo:(D:E)<=(d1:E):=mod_cast (Finset.mem_Ico.mp (mem_filter.mp (hS'_sub (hGa_mem d1 hd1_G).1)).1).1
+     have hd2_lo:(D:E)<=(d2:E):=mod_cast (Finset.mem_Ico.mp (mem_filter.mp (hS'_sub (hGa_mem d2 hd2_G).1)).1).1
+     have hd1_pos:(0:E) < (d1:E):=lt_of_lt_of_le hDR hd1_lo;have hd2_pos:(0:E) < (d2:E):=lt_of_lt_of_le hDR hd2_lo;have hd1a_hi:(d1:E)+(a:E)<=2*(D:E):=mod_cast (Finset.mem_Ico.mp (mem_filter.mp (hS'_sub (hGa_mem d1 hd1_G).2.1)).1).2.le
+     have hd2a_hi:(d2:E)+(a:E)<=2*(D:E):=mod_cast (Finset.mem_Ico.mp (mem_filter.mp (hS'_sub (hGa_mem d2 hd2_G).2.1)).1).2.le
      have hd1_hi:(d1:E)<=2*(D:E):=by linarith
      have hd2_hi:(d2:E)<=2*(D:E):=by linarith
-     have hdiff_pos:0 < (d2:E)-(d1:E):=sub_pos.mpr (by exact_mod_cast hd1_lt)
+     have hdiff_pos:0 < (d2:E)-(d1:E):=sub_pos.mpr (mod_cast hd1_lt)
      have hinv_lb:((d2:E)-(d1:E))/(64*(D:E)^5) ≤ 1/((d1:E)^2*((d1:E)+(a:E))^2) -
         1/((d2:E)^2*((d2:E)+(a:E))^2):=by
       have hrw:1/((d1:E)^2*((d1:E)+(a:E))^2) -
@@ -2882,10 +2813,8 @@ lemma dyadicPrimeSet_Ga_bound {v H D a:ℕ} {S' Ga:Finset ℕ}
       _ <= 896*(H:E)*(D:E)^4/((v:E)*(a:E)^3):=hspan_F
     have hstep_pos:0 < ((D:E)^5/(9*(v:E)*(a:E)))^(1/3:E) :=rpow_pos_of_pos (by positivity) _;have hq2_le:(q2:E)<=(896*(H:E)*(D:E)^4/((v:E)*(a:E)^3)) / ((D:E)^5/(9*(v:E)*(a:E)))^(1/3:E) :=(le_div_iff₀ hstep_pos).mpr hq2_sep
     have hsimp:(896*(H:E)*(D:E)^4/((v:E)*(a:E)^3)) / ((D:E)^5/(9*(v:E)*(a:E)))^(1/3:E) ≤ 2000*(H:E)*(D:E)^(7/3:E)/((v:E)^(2/3:E)*(a:E)^(8/3:E)):=by
-     rw [div_rpow (by positivity) (by positivity),mul_rpow (by positivity) haR_pos.le,mul_rpow (by norm_num) hvR.le,← rpow_natCast (D:E) 5,← rpow_mul hDR.le,Nat.cast_ofNat]
-     have h9:(9:E)^(1/3:E)<=2000/896:=by
-      have hle:(9:E)<=(2000/896:E)^3:=by norm_num
-      have hrp:=rpow_le_rpow (by norm_num) hle (by norm_num:(0:E)<=1/3);rw [← rpow_natCast (2000/896:E) 3,← rpow_mul (by norm_num)] at hrp;norm_num at hrp ⊢;exact hrp
+     rw [div_rpow (by positivity) (by positivity),mul_rpow (by positivity) haR_pos.le,mul_rpow (by norm_num) hvR.le,← rpow_natCast_mul hDR.le,Nat.cast_ofNat]
+     have h9:(9:E)^(1/3:E)<=2000/896:=rc 3 (by norm_num)
      have hD_id:(D:E)^4/(D:E)^((5:E)*(1/3:E))=(D:E)^(7/3:E):=by
       rw [div_eq_mul_inv,← rpow_natCast (D:E) 4,← rpow_neg hDR.le,← rpow_add hDR];norm_num
      have hv_id:(v:E)^(1/3:E)/(v:E)=1/(v:E)^(2/3:E):=by
@@ -2912,19 +2841,9 @@ lemma dyadicPrimeSet_Ga_bound {v H D a:ℕ} {S' Ga:Finset ℕ}
      exact_mod_cast this
     have h2k:2*(2000*(H:E)*(D:E)^(7/3:E)/((v:E)^(2/3:E)*(a:E)^(8/3:E))) = 4000*(H:E)*(D:E)^(7/3:E)/((v:E)^(2/3:E)*(a:E)^(8/3:E)):=by ring
     linarith
-  have hGa_part:Ga.card=∑ r0∈R_set,(Ga.filter (fun d=>Ia d=r0)).card:=by
-   rw [← card_biUnion]
-   ·
-    congr 1;ext d;simp only [Finset.mem_biUnion,mem_filter,R_set,Finset.mem_image];constructor
-    · intro hd;exact ⟨Ia d,⟨d,hd,rfl⟩,hd,rfl⟩
-    · rintro ⟨_,_,hd,_⟩;exact hd
-   ·
-    intro r1 _ r2 _ hne;dsimp only [Function.onFun];rw [Finset.disjoint_left];intro d h1 h2;exact hne ((mem_filter.mp h1).2.symm.trans (mem_filter.mp h2).2)
+  have hGa_part:Ga.card=∑ r0∈R_set,(Ga.filter (fun d=>Ia d=r0)).card:=card_eq_sum_card_fiberwise fun d hd=>Finset.mem_image_of_mem _ hd
   have hGa_cast:(Ga.card:E)<=(R_set.card:E) * (2+4000*(H:E)*(D:E)^(7/3:E)/((v:E)^(2/3:E)*(a:E)^(8/3:E))):=by
-   rw [hGa_part,Nat.cast_sum]
-   calc
-    _ <= ∑ _r0∈R_set,(2+4000*(H:E)*(D:E)^(7/3:E) / ((v:E)^(2/3:E)*(a:E)^(8/3:E))):=sum_le_sum hfib_le
-    _ = _:=by simp only [sum_const,nsmul_eq_mul]
+   rw [hGa_part,Nat.cast_sum];exact (sum_le_card_nsmul _ _ _ hfib_le).trans_eq (nsmul_eq_mul _ _)
   have hprod_le:(R_set.card:E) * (2+4000*(H:E)*(D:E)^(7/3:E)/((v:E)^(2/3:E)*(a:E)^(8/3:E))) ≤ (45*(v:E)*(a:E)^3/(D:E)^4) * (2+4000*(H:E)*(D:E)^(7/3:E)/((v:E)^(2/3:E)*(a:E)^(8/3:E))) :=mul_le_mul_of_nonneg_right hR_card (by positivity)
   have hprod_eq:(45*(v:E)*(a:E)^3/(D:E)^4) * (2+4000*(H:E)*(D:E)^(7/3:E)/((v:E)^(2/3:E)*(a:E)^(8/3:E))) = 90*(v:E)*(a:E)^3/(D:E)^4 + 180000*(H:E)*(v:E)^(1/3:E)*(a:E)^(1/3:E)/(D:E)^(5/3:E):=by
    have hv13:(v:E)/(v:E)^(2/3:E)=(v:E)^(1/3:E):=by
@@ -2947,12 +2866,12 @@ lemma dyadicPrimeSet_rangeB_le {v H D:ℕ} {U:E} (hv:1<=v) (hD:1<=D) (hH:1<=H)
   (hU:1<=U) (hHD:704*H < D) (hHD2:256*H*D^2 < 3*v) :
   ((dyadicPrimeSet v H D).card:E) ≤ 2*(H:E)/U + 4000*(v:E)*U^4/(H:E)^4 + 4*10^5*(v:E)^(1/3:E)*U^(4/3:E)/((H:E)^(1/3:E)*(D:E)^(1/3:E))+4:=by
  classical
- let S:=dyadicPrimeSet v H D;let t:=S.card;have hvR:(0:E) < (v:E):=by exact_mod_cast hv
- have hDR:(0:E) < (D:E):=by exact_mod_cast hD
- have hHR:(0:E) < (H:E):=by exact_mod_cast hH
+ let S:=dyadicPrimeSet v H D;let t:=S.card;have hvR:(0:E) < (v:E):=mod_cast hv
+ have hDR:(0:E) < (D:E):=mod_cast hD
+ have hHR:(0:E) < (H:E):=mod_cast hH
  by_cases ht:t<=4
  ·
-  have:(S.card:E)<=4:=by exact_mod_cast ht
+  have:(S.card:E)<=4:=mod_cast ht
   linarith [show (0:E)<=2*(H:E)/U+4000*(v:E)*U^4/(H:E)^4 + 4*10^5*(v:E)^(1/3:E)*U^(4/3:E) / ((H:E)^(1/3:E)*(D:E)^(1/3:E)) by positivity]
  ·
   let emb:=S.orderEmbOfFin rfl;let t':ℕ:=(t+1)/2;let S':Finset ℕ:=(Finset.range t').image (fun k=>if h:2*k < t then emb ⟨2*k,h⟩ else 0)
@@ -3008,8 +2927,8 @@ lemma dyadicPrimeSet_rangeB_le {v H D:ℕ} {U:E} (hv:1<=v) (hD:1<=D) (hH:1<=H)
      exact hgen (t'-1) le_rfl
     have hspan:(emb' ⟨t'-1,by omega⟩:E)-(emb' ⟨0,by omega⟩:E)<=(D:E):=by
      have hhi:=(Finset.mem_Ico.mp (mem_filter.mp (hS'_sub (Finset.orderEmbOfFin_mem S' ht'_card ⟨t'-1,by omega⟩))).1).2;have hlo:=(Finset.mem_Ico.mp (mem_filter.mp (hS'_sub (Finset.orderEmbOfFin_mem S' ht'_card ⟨0,by omega⟩))).1).1
-     have hhiR:(emb' ⟨t'-1,by omega⟩:E)<=2*(D:E):=by exact_mod_cast hhi.le
-     have hloR:(D:E)<=(emb' ⟨0,by omega⟩:E):=by exact_mod_cast hlo
+     have hhiR:(emb' ⟨t'-1,by omega⟩:E)<=2*(D:E):=mod_cast hhi.le
+     have hloR:(D:E)<=(emb' ⟨0,by omega⟩:E):=mod_cast hlo
      linarith
     calc
      (bigIdx.card:E)*A_max=∑ _i∈bigIdx,A_max:=by simp
@@ -3076,7 +2995,7 @@ lemma dyadicPrimeSet_rangeB_le {v H D:ℕ} {U:E} (hv:1<=v) (hD:1<=D) (hH:1<=H)
    have hsum1:∑ a∈Finset.Icc 1 A_nat,(90*(v:E)*(a:E)^3/(D:E)^4) ≤ 2000*(v:E)*U^4/(H:E)^4:=by
     calc
      _ <= ∑ _a∈Finset.Icc 1 A_nat,(90*(v:E)*A_max^3/(D:E)^4):=by
-      apply sum_le_sum;intro a ha;have ha_le:(a:E)<=A_max:=le_trans (by exact_mod_cast (Finset.mem_Icc.mp ha).2) hA_nat_le;gcongr
+      apply sum_le_sum;intro a ha;have ha_le:(a:E)<=A_max:=le_trans (mod_cast (Finset.mem_Icc.mp ha).2) hA_nat_le;gcongr
      _ = ((Finset.Icc 1 A_nat).card:E)*(90*(v:E)*A_max^3/(D:E)^4):=by simp
      _ <= A_max*(90*(v:E)*A_max^3/(D:E)^4):=by
       rw [Nat.card_Icc];simp only [Nat.add_sub_cancel];exact mul_le_mul_of_nonneg_right hA_nat_le (by positivity)
@@ -3089,7 +3008,7 @@ lemma dyadicPrimeSet_rangeB_le {v H D:ℕ} {U:E} (hv:1<=v) (hD:1<=D) (hH:1<=H)
    have hsum2:∑ a∈Finset.Icc 1 A_nat,(180000*(H:E)*(v:E)^(1/3:E)*(a:E)^(1/3:E)/(D:E)^(5/3:E)) ≤ 2*10^5*(v:E)^(1/3:E)*U^(4/3:E)/((H:E)^(1/3:E)*(D:E)^(1/3:E)):=by
     calc
      _ <= ∑ _a∈Finset.Icc 1 A_nat,(180000*(H:E)*(v:E)^(1/3:E)*A_max^(1/3:E)/(D:E)^(5/3:E)):=by
-      apply sum_le_sum;intro a ha;have ha_le:(a:E)<=A_max:=le_trans (by exact_mod_cast (Finset.mem_Icc.mp ha).2) hA_nat_le;have hrp:(a:E)^(1/3:E)<=A_max^(1/3:E) :=rpow_le_rpow (Nat.cast_nonneg a) ha_le (by norm_num);gcongr
+      apply sum_le_sum;intro a ha;have ha_le:(a:E)<=A_max:=le_trans (mod_cast (Finset.mem_Icc.mp ha).2) hA_nat_le;have hrp:(a:E)^(1/3:E)<=A_max^(1/3:E) :=rpow_le_rpow (Nat.cast_nonneg a) ha_le (by norm_num);gcongr
      _ = ((Finset.Icc 1 A_nat).card:E) * (180000*(H:E)*(v:E)^(1/3:E)*A_max^(1/3:E)/(D:E)^(5/3:E)):=by simp
      _ <= A_max*(180000*(H:E)*(v:E)^(1/3:E)*A_max^(1/3:E)/(D:E)^(5/3:E)):=by
       rw [Nat.card_Icc];simp only [Nat.add_sub_cancel];exact mul_le_mul_of_nonneg_right hA_nat_le (by positivity)
@@ -3131,21 +3050,21 @@ lemma exists_nat_rpow_ge (C δ:E) (hδ:0 < δ) :
   ∃ N₀:ℕ,1<=N₀/\∀ n:ℕ,N₀<=n->C<=(n:E)^δ:=by
  let M:E:=max C 1;have hM:1<=M:=le_max_right _ _;let N₀:ℕ:=⌈M^(1/δ)⌉₊+1;refine ⟨N₀,by omega,?_⟩;intro n hn
  have hnM:M^(1/δ)<=(n:E):=by
-  have h1:M^(1/δ)<=(⌈M^(1/δ)⌉₊:E):=Nat.le_ceil _;have h2:(⌈M^(1/δ)⌉₊:E)<=(n:E):=by exact_mod_cast (show ⌈M^(1/δ)⌉₊<=n by omega)
+  have h1:M^(1/δ)<=(⌈M^(1/δ)⌉₊:E):=Nat.le_ceil _;have h2:(⌈M^(1/δ)⌉₊:E)<=(n:E):=mod_cast (show ⌈M^(1/δ)⌉₊<=n by omega)
   exact h1.trans h2
  have hrp:=rpow_le_rpow (by positivity) hnM hδ.le;rw [← rpow_mul (by linarith),one_div_mul_cancel hδ.ne',rpow_one] at hrp;exact (le_max_left C 1).trans hrp
 lemma exists_nat_log_le_rpow (δ:E) (hδ:0 < δ) :
   ∃ N₀:ℕ,2<=N₀/\∀ n:ℕ,N₀<=n->((Nat.log 2 (2*n)+2:ℕ):E)<=(n:E)^δ:=by
  have hc_pos:0 < δ/2*Real.log 2:=mul_pos (half_pos hδ) (Real.log_pos (by norm_num));obtain ⟨N1,_,hN1⟩:=exists_nat_rpow_ge (2^(δ/2)/(δ/2*Real.log 2)+2) (δ/2) (half_pos hδ);refine ⟨max N1 2,le_max_right _ _,?_⟩;intro n hn
- have hn1:N1<=n:=le_trans (le_max_left _ _) hn;have hn_pos:(0:E) < (n:E):=by exact_mod_cast (show 0 < n by omega)
- have h2k:(2:E)^(Nat.log 2 (2*n))<=2*(n:E):=by exact_mod_cast Nat.pow_log_le_self 2 (by omega:2*n≠0)
+ have hn1:N1<=n:=le_trans (le_max_left _ _) hn;have hn_pos:(0:E) < (n:E):=mod_cast (show 0 < n by omega)
+ have h2k:(2:E)^(Nat.log 2 (2*n))<=2*(n:E):=mod_cast Nat.pow_log_le_self 2 (by omega:2*n≠0)
  have hlog_le:(Nat.log 2 (2*n):E)*(δ/2*Real.log 2)<=(2*(n:E))^(δ/2):=by
   have h1:(Nat.log 2 (2*n):E)*(δ/2*Real.log 2) ≤ Real.exp ((Nat.log 2 (2*n):E)*(δ/2*Real.log 2)):=by linarith [Real.add_one_le_exp ((Nat.log 2 (2*n):E)*(δ/2*Real.log 2))]
   have h2:Real.exp ((Nat.log 2 (2*n):E)*(δ/2*Real.log 2)) = ((2:E)^(Nat.log 2 (2*n)))^(δ/2):=by rw [Real.rpow_def_of_pos (by positivity),log_pow];congr 1;ring
   have h3:((2:E)^(Nat.log 2 (2*n)))^(δ/2)<=(2*(n:E))^(δ/2) :=rpow_le_rpow (by positivity) h2k (half_pos hδ).le;exact h1.trans (h2 ▸ h3)
  have hdiv:(Nat.log 2 (2*n):E)<=(2^(δ/2)/(δ/2*Real.log 2))*(n:E)^(δ/2):=by
   rw [mul_rpow (by norm_num) hn_pos.le] at hlog_le;rw [div_mul_eq_mul_div,le_div_iff₀ hc_pos];linarith
- have hn_half_ge1:(1:E)<=(n:E)^(δ/2) :=one_le_rpow (by exact_mod_cast (show 1<=n by omega)) (half_pos hδ).le;have hN1_bd:=hN1 n hn1;have hsplit:(n:E)^δ=(n:E)^(δ/2)*(n:E)^(δ/2):=by rw [← rpow_add hn_pos];congr 1;ring
+ have hn_half_ge1:(1:E)<=(n:E)^(δ/2) :=one_le_rpow (mod_cast (show 1<=n by omega)) (half_pos hδ).le;have hN1_bd:=hN1 n hn1;have hsplit:(n:E)^δ=(n:E)^(δ/2)*(n:E)^(δ/2):=by rw [← rpow_add hn_pos];congr 1;ring
  push_cast
  calc
   (Nat.log 2 (2*n):E)+2
@@ -3157,30 +3076,29 @@ set_option maxHeartbeats 1600000 in
 theorem exists_squarefree_near {ε:E} (hε:0 < ε) (hε_le:ε<=1/1000) :
   ∃ V₀:ℕ,1000<=V₀/\∀ v:ℕ,V₀<=v → ∃ j∈Finset.Ioo 0 ⌈(v:E)^(1/5+ε)⌉₊,Squarefree (v+j):=by
  obtain ⟨N_log,_,hN_log⟩:=exists_nat_log_le_rpow (ε/10) (by linarith);obtain ⟨N_c1,_,hN_c1⟩:=exists_nat_rpow_ge (10^8:E) (ε/10) (by linarith);obtain ⟨N_c2,_,hN_c2⟩:=exists_nat_rpow_ge (10^8:E) (1/100:E) (by norm_num)
- let V₀:ℕ:=max 1000 (max N_log (max N_c1 N_c2));refine ⟨V₀,le_max_left _ _,?_⟩;intro v hv;have hv_1000:1000<=v:=le_trans (le_max_left _ _) hv;have hv_log:N_log<=v:=le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hv
- have hv_c1:N_c1<=v:=le_trans (le_trans (le_max_left _ _) (le_trans (le_max_right _ _) (le_max_right _ _))) hv;have hv_c2:N_c2<=v:=le_trans (le_trans (le_max_right _ _) (le_trans (le_max_right _ _) (le_max_right _ _))) hv
- have hvR:(0:E) < (v:E):=by exact_mod_cast (show 0 < v by omega)
- have hv_ge1:(1:E)<=(v:E):=by exact_mod_cast (show 1<=v by omega)
+ let V₀:ℕ:=max 1000 (max N_log (max N_c1 N_c2));refine ⟨V₀,le_max_left _ _,?_⟩;intro v hv;simp only [V₀,max_le_iff] at hv;obtain ⟨hv_1000,hv_log,hv_c1,hv_c2⟩:=hv
+ have hvR:(0:E) < (v:E):=mod_cast (show 0 < v by omega)
+ have hv_ge1:(1:E)<=(v:E):=mod_cast (show 1<=v by omega)
  have hv_c1_bd:(10^8:E)<=(v:E)^(ε/10):=hN_c1 v hv_c1;have hv_c2_bd:(10^8:E)<=(v:E)^(1/100:E):=hN_c2 v hv_c2;set H:ℕ:=⌈(v:E)^(1/5+ε)⌉₊;have hH_lo:(v:E)^(1/5+ε)<=(H:E):=Nat.le_ceil _
  have hH_ge_100:(10^8:E)<=(H:E):=by
   have h1:(v:E)^(1/100:E)<=(v:E)^(1/5+ε) :=rpow_le_rpow_of_exponent_le hv_ge1 (by linarith);linarith
- have hH_100:10^8<=H:=by exact_mod_cast hH_ge_100
+ have hH_100:10^8<=H:=mod_cast hH_ge_100
  have hH_hi:(H:E)<=2*(v:E)^(1/5+ε):=by
   have h1:(H:E) < (v:E)^(1/5+ε)+1:=Nat.ceil_lt_add_one (by positivity);have h2:(1:E)<=(v:E)^(1/5+ε):=one_le_rpow hv_ge1 (by linarith);linarith
- let K:ℕ:=Nat.log 2 (2*v)+2;have hK_le:(K:E)<=(v:E)^(ε/10):=hN_log v hv_log;have hK_pos:(0:E) < (K:E):=by exact_mod_cast (show 0 < K by dsimp [K];omega)
+ let K:ℕ:=Nat.log 2 (2*v)+2;have hK_le:(K:E)<=(v:E)^(ε/10):=hN_log v hv_log;have hK_pos:(0:E) < (K:E):=mod_cast (show 0 < K by dsimp [K];omega)
  let D_of:ℕ->ℕ:=fun t=>(H/4)*2^t
  have hdyad_bound:∀ D:ℕ,H/4<=D->D^2 < 2*v → ((dyadicPrimeSet v H D).card:E)<=(H:E)/(8*(K:E)):=by
   intro D hD_lo hD_hi;have hD_ge1:1<=D:=by omega
-  have hDR:(0:E) < (D:E):=by exact_mod_cast hD_ge1
+  have hDR:(0:E) < (D:E):=mod_cast hD_ge1
   have hDR_lo:(H:E)/8<=(D:E):=by
    have:H<=4*D+3:=by omega
-   have h1:(H:E)<=4*(D:E)+3:=by exact_mod_cast this
+   have h1:(H:E)<=4*(D:E)+3:=mod_cast this
    linarith
   have hDR_hi:(D:E)<=2*(v:E)^(1/2:E):=by
    have h1:(D:E)^2<=4*(v:E):=by
-    have:(D:E)^2 < 2*(v:E):=by exact_mod_cast hD_hi
+    have:(D:E)^2 < 2*(v:E):=mod_cast hD_hi
     linarith
-   have hrp:=rpow_le_rpow (sq_nonneg _) h1 (by norm_num:(0:E)<=1/2);rw [← rpow_natCast (D:E) 2,← rpow_mul hDR.le,mul_rpow (by norm_num) hvR.le] at hrp;norm_num at hrp;exact hrp
+   have hrp:=rpow_le_rpow (sq_nonneg _) h1 (by norm_num:(0:E)<=1/2);rw [← rpow_natCast_mul hDR.le,mul_rpow (by norm_num) hvR.le] at hrp;norm_num at hrp;exact hrp
   have hTarget_lb:(v:E)^(1/5+9*ε/10)/8<=(H:E)/(8*(K:E)):=by
    have h1:(v:E)^(1/5+ε)/(v:E)^(ε/10)=(v:E)^(1/5+9*ε/10):=by rw [div_eq_mul_inv,← rpow_neg hvR.le,← rpow_add hvR];congr 1;ring
    rw [← h1];have h2:(v:E)^(1/5+ε)/(v:E)^(ε/10)<=(H:E)/(K:E) :=div_le_div₀ (by positivity) hH_lo hK_pos hK_le;have h3:(H:E)/(8*(K:E))=((H:E)/(K:E))/8:=by ring
@@ -3207,10 +3125,7 @@ theorem exists_squarefree_near {ε:E} (hε:0 < ε) (hε_le:ε<=1/1000) :
      have h:=rpow_le_rpow hDR.le hA (by norm_num:(0:E)<=2/3);rw [← rpow_mul hvR.le] at h;norm_num at h;exact h
     have h2:(H:E)^(1/6:E)<=2*(v:E)^((1/5+ε)/6):=by
      have h:=rpow_le_rpow (Nat.cast_nonneg H) hH_hi (by norm_num:(0:E)<=1/6);rw [mul_rpow (by norm_num) (by positivity),← rpow_mul hvR.le] at h
-     have h216:(2:E)^(1/6:E)<=2:=by
-      calc
-       (2:E)^(1/6:E)<=(2:E)^(1:E):=rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
-       _ = 2:=rpow_one 2
+     have h216:(2:E)^(1/6:E)<=2:=Real.rpow_le_self_of_one_le (by norm_num) (by norm_num)
      calc
       (H:E)^(1/6:E)<=(2:E)^(1/6:E)*(v:E)^((1/5+ε)*(1/6:E)):=h
       _ <= 2*(v:E)^((1/5+ε)/6):=by
@@ -3225,10 +3140,7 @@ theorem exists_squarefree_near {ε:E} (hε:0 < ε) (hε_le:ε<=1/1000) :
     have h1:(D:E)/(v:E)^(1/4:E)<=1:=(div_le_one (by positivity)).mpr hA
     have h2:(H:E)^(1/4:E)<=2*(v:E)^((1/5+ε)/4):=by
      have h:=rpow_le_rpow (Nat.cast_nonneg H) hH_hi (by norm_num:(0:E)<=1/4);rw [mul_rpow (by norm_num) (by positivity),← rpow_mul hvR.le] at h
-     have h214:(2:E)^(1/4:E)<=2:=by
-      calc
-       (2:E)^(1/4:E)<=(2:E)^(1:E):=rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
-       _ = 2:=rpow_one 2
+     have h214:(2:E)^(1/4:E)<=2:=Real.rpow_le_self_of_one_le (by norm_num) (by norm_num)
      calc
       (H:E)^(1/4:E)<=(2:E)^(1/4:E)*(v:E)^((1/5+ε)*(1/4:E)):=h
       _ <= 2*(v:E)^((1/5+ε)/4):=by
@@ -3270,7 +3182,7 @@ theorem exists_squarefree_near {ε:E} (hε:0 < ε) (hε_le:ε<=1/1000) :
     have hHD2:256*H*D^2 < 3*v:=by
      have h1:256*(H:E)*(D:E)^2<=512*(v:E)^(1-ε):=by
       have hD2:(D:E)^2<=(v:E)^(4/5-2*ε):=by
-       have h:=pow_le_pow_left₀ hDR.le hB 2;rw [← rpow_natCast ((v:E)^(2/5-ε)) 2,← rpow_mul hvR.le] at h;exact h.trans_eq (by congr 1;push_cast;ring)
+       have h:=pow_le_pow_left₀ hDR.le hB 2;rw [← rpow_mul_natCast hvR.le] at h;exact h.trans_eq (by congr 1;push_cast;ring)
       calc
        256*(H:E)*(D:E)^2<=256*(2*(v:E)^(1/5+ε))*(v:E)^(4/5-2*ε):=by
         have:=mul_le_mul hH_hi hD2 (sq_nonneg _) (by positivity)
@@ -3298,7 +3210,7 @@ theorem exists_squarefree_near {ε:E} (hε:0 < ε) (hε_le:ε<=1/1000) :
     have hterm2:4000*(v:E)*U^4/(H:E)^4<=(H:E)/(32*(K:E)):=by
      have hU4:U^4=(v:E)^(2*ε):=by dsimp [U];rw [← rpow_natCast _ 4,← rpow_mul hvR.le];congr 1;ring
      have hH4:(v:E)^(4/5+4*ε)<=(H:E)^4:=by
-      have h:=pow_le_pow_left₀ (by positivity) hH_lo 4;rw [← rpow_natCast ((v:E)^(1/5+ε)) 4,← rpow_mul hvR.le] at h;exact (by congr 1;push_cast;ring:(v:E)^(4/5+4*ε)=_).trans_le h
+      have h:=pow_le_pow_left₀ (by positivity) hH_lo 4;rw [← rpow_mul_natCast hvR.le] at h;exact (by congr 1;push_cast;ring:(v:E)^(4/5+4*ε)=_).trans_le h
      have hle1:4000*(v:E)*U^4/(H:E)^4<=4000*(v:E)^(1/5-2*ε):=by
       rw [hU4]
       calc
@@ -3389,10 +3301,7 @@ theorem exists_squarefree_near {ε:E} (hε:0 < ε) (hε_le:ε<=1/1000) :
        _ = 2*((v:E)^(1:E)*((v:E)^(2/5-ε))⁻¹):=by rw [rpow_one];ring
        _ = 2*(v:E)^(3/5+ε):=by rw [← rpow_neg hvR.le,← rpow_add hvR];congr 2;ring
      have hrp:=rpow_le_rpow (by positivity) h1 (by norm_num:(0:E)<=1/3);rw [mul_rpow (by norm_num) (by positivity),← rpow_mul hvR.le] at hrp
-     have h213:(2:E)^(1/3:E)<=2:=by
-      calc
-       (2:E)^(1/3:E)<=(2:E)^(1:E):=rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
-       _ = 2:=rpow_one 2
+     have h213:(2:E)^(1/3:E)<=2:=Real.rpow_le_self_of_one_le (by norm_num) (by norm_num)
      calc
       (2*(v:E)/(D:E))^(1/3:E)<=(2:E)^(1/3:E)*(v:E)^((3/5+ε)*(1/3:E)):=hrp
       _ <= 2*(v:E)^(1/5+ε/3):=by
@@ -3472,7 +3381,7 @@ theorem exists_squarefree_near {ε:E} (hε:0 < ε) (hε_le:ε<=1/1000) :
     exact hdyad_bound (D_of t) hD_lo (mem_filter.mp ht).2
    _ = (Tgood.card:E)*((H:E)/(8*(K:E))):=by simp
    _ <= (K:E)*((H:E)/(8*(K:E))):=by
-    have hle:Tgood.card<=K:=(Finset.card_filter_le _ _).trans (card_range K).le;exact mul_le_mul_of_nonneg_right (by exact_mod_cast hle) (by positivity)
+    have hle:Tgood.card<=K:=(Finset.card_filter_le _ _).trans (card_range K).le;exact mul_le_mul_of_nonneg_right (mod_cast hle) (by positivity)
    _ = (H:E)/8:=by field_simp [hK_pos.ne']
  have hIoo:((Finset.Ioo 0 H).card:E)=(H:E)-1:=by rw [Nat.card_Ioo,Nat.sub_zero,Nat.cast_sub (by omega:1<=H),Nat.cast_one]
  linarith
@@ -3482,21 +3391,21 @@ theorem exists_squarefree_in_interval_of_large {ε:E} (hε:0 < ε) (hε_le:ε<=1
  refine ⟨N₀,by
   dsimp [N₀]
   exact le_trans hV₀_ge (le_trans (by omega:V₀<=16*V₀) (Nat.le_self_pow (by norm_num) _)),?_⟩
- intro N hN v H hvN hH_ge;have hN_pos:(0:E) < (N:E):=by exact_mod_cast (show 0 < N by dsimp [N₀] at hN;nlinarith)
+ intro N hN v H hvN hH_ge;have hN_pos:(0:E) < (N:E):=mod_cast (show 0 < N by dsimp [N₀] at hN;nlinarith)
  by_cases hv:V₀<=v
  ·
   obtain ⟨j,hj,hsq⟩:=hnear v hv
   have hceil_le:⌈(v:E)^(1/5+ε)⌉₊<=H:=by
-   apply Nat.ceil_le.mpr;have h1:(v:E)^(1/5+ε)<=(N:E)^(1/5+ε) :=rpow_le_rpow (Nat.cast_nonneg v) (by exact_mod_cast hvN.le) (by linarith);exact h1.trans hH_ge
+   apply Nat.ceil_le.mpr;have h1:(v:E)^(1/5+ε)<=(N:E)^(1/5+ε) :=rpow_le_rpow (Nat.cast_nonneg v) (mod_cast hvN.le) (by linarith);exact h1.trans hH_ge
   have hj_H:j∈Finset.Ioo 0 H:=by
    rcases Finset.mem_Ioo.mp hj with ⟨h1,h2⟩;exact Finset.mem_Ioo.mpr ⟨h1,lt_of_lt_of_le h2 hceil_le⟩
   exact ⟨j,hj_H,hsq⟩
  ·
   let M:ℕ:=16*V₀
   have hM_le_H:M<=H:=by
-   have h1:(M:E)^5<=(N:E):=by exact_mod_cast hN
+   have h1:(M:E)^5<=(N:E):=mod_cast hN
    have hrp:=rpow_le_rpow (by positivity) h1 (by norm_num:(0:E)<=1/5);rw [← rpow_natCast (M:E) 5,← rpow_mul (Nat.cast_nonneg M)] at hrp;norm_num at hrp
-   have h2:(N:E)^(1/5:E)<=(N:E)^(1/5+ε) := rpow_le_rpow_of_exponent_le (by exact_mod_cast (show 1<=N by dsimp [N₀] at hN;nlinarith))
+   have h2:(N:E)^(1/5:E)<=(N:E)^(1/5+ε) := rpow_le_rpow_of_exponent_le (mod_cast (show 1<=N by dsimp [N₀] at hN;nlinarith))
      (by linarith)
    have:(M:E)<=(H:E):=hrp.trans (h2.trans hH_ge)
    exact_mod_cast this
@@ -3514,17 +3423,17 @@ lemma exists_round_int_div (a b:ℤ) (hb:0 < b) :
  ·
   refine ⟨d,?_⟩
   have heq:(d:E)*(b:E)-(a:E)=-(r:E):=by
-   have:(b:E)*(d:E)+(r:E)=(a:E):=by exact_mod_cast hdiv
+   have:(b:E)*(d:E)+(r:E)=(a:E):=mod_cast hdiv
    linarith
-  rw [heq,abs_neg,abs_of_nonneg (by exact_mod_cast hr0)];have h2:2*(r:E)<=(b:E):=by exact_mod_cast hhalf
+  rw [heq,abs_neg,abs_of_nonneg (mod_cast hr0)];have h2:2*(r:E)<=(b:E):=mod_cast hhalf
   linarith
  ·
   refine ⟨d+1,?_⟩
   have heq:((d+1:ℤ):E)*(b:E)-(a:E)=(b:E)-(r:E):=by
-   have:(b:E)*(d:E)+(r:E)=(a:E):=by exact_mod_cast hdiv
+   have:(b:E)*(d:E)+(r:E)=(a:E):=mod_cast hdiv
    push_cast;linarith
-  have hrbR:(r:E) < (b:E):=by exact_mod_cast hrb
-  rw [heq,abs_of_nonneg (by linarith)];have h2:(b:E) < 2*(r:E):=by exact_mod_cast (lt_of_not_ge hhalf)
+  have hrbR:(r:E) < (b:E):=mod_cast hrb
+  rw [heq,abs_of_nonneg (by linarith)];have h2:(b:E) < 2*(r:E):=mod_cast (lt_of_not_ge hhalf)
   linarith
 lemma eq_of_nat_lt_of_dvd_sub {M i i':ℕ} (hi:i < M) (hi':i' < M)
   (hdvd:(M:ℤ)∣((i:ℤ)-(i':ℤ))):i=i':=by
@@ -3576,16 +3485,16 @@ lemma card_int_congr_interval (c r m:ℤ) (hm:0 < m) (hcop:IsCoprime c m)
     rw [this];exact dvd_sub (hstep z hz) (hstep zmin hzmin_mem)
    obtain ⟨k,hk⟩:=hdx;have hk0:0<=k:=by nlinarith
    have hgz:g z=k.toNat:=by dsimp [g];rw [hk,Int.mul_ediv_cancel_left _ (ne_of_gt hm)]
-   rw [hgz];have hkR:((k.toNat:ℕ):E)=(k:E):=by exact_mod_cast Int.toNat_of_nonneg hk0
-   rw [hkR];have hmR:(0:E) < (m:E):=by exact_mod_cast hm
+   rw [hgz];have hkR:((k.toNat:ℕ):E)=(k:E):=mod_cast Int.toNat_of_nonneg hk0
+   rw [hkR];have hmR:(0:E) < (m:E):=mod_cast hm
    have h1:(z:E)<=hi+1:=by
-    have:(z:E)<=(⌈hi⌉:E):=by exact_mod_cast hzhi
+    have:(z:E)<=(⌈hi⌉:E):=mod_cast hzhi
     linarith [Int.ceil_lt_add_one hi]
    have h2:lo-1 < (zmin:E):=by
-    have:(⌊lo⌋:E)<=(zmin:E):=by exact_mod_cast hlo_min
+    have:(⌊lo⌋:E)<=(zmin:E):=mod_cast hlo_min
     linarith [Int.sub_one_lt_floor lo]
-   have hmk:(m:E)*(k:E)=(z:E)-(zmin:E):=by exact_mod_cast hk.symm
-   have hm1:(1:E)<=(m:E):=by exact_mod_cast hm
+   have hmk:(m:E)*(k:E)=(z:E)-(zmin:E):=mod_cast hk.symm
+   have hm1:(1:E)<=(m:E):=mod_cast hm
    have hle_m:(k:E)*(m:E)<=(hi-lo)+2*(m:E):=by nlinarith
    have hdiv_le:(k:E)<=((hi-lo)+2*(m:E))/(m:E):=(le_div_iff₀ hmR).mpr hle_m;have hsimp:((hi-lo)+2*(m:E))/(m:E)=(hi-lo)/(m:E)+2:=by field_simp [hmR.ne']
    linarith
@@ -3603,13 +3512,13 @@ lemma card_int_congr_interval (c r m:ℤ) (hm:0 < m) (hcop:IsCoprime c m)
   have hN:(N:E)<=(hi-lo)/(m:E)+3:=by
    dsimp [N];push_cast
    have hnn:0<=(hi-lo)/(m:E)+2:=by
-    have hmR:(0:E) < (m:E):=by exact_mod_cast hm
+    have hmR:(0:E) < (m:E):=mod_cast hm
     have:0<=(hi-lo)/(m:E):=div_nonneg (sub_nonneg.mpr hlo) hmR.le
     linarith
    linarith [Nat.floor_le hnn]
-  exact (by exact_mod_cast hcard:(S.card:E)<=(N:E)).trans hN
+  exact (mod_cast hcard:(S.card:E)<=(N:E)).trans hN
  ·
-  rw [Finset.not_nonempty_iff_eq_empty.mp hne,Finset.card_empty,Nat.cast_zero];have hmR:(0:E) < (m:E):=by exact_mod_cast hm
+  rw [Finset.not_nonempty_iff_eq_empty.mp hne,Finset.card_empty,Nat.cast_zero];have hmR:(0:E) < (m:E):=mod_cast hm
   have:0<=(hi-lo)/(m:E):=div_nonneg (sub_nonneg.mpr hlo) hmR.le
   linarith
 lemma card_int_interval (lo hi:E) (hlo:lo<=hi) :
@@ -3662,20 +3571,20 @@ lemma exists_unimodular_basis_2d (N:E × E->E)
   intro p;have h0:=hsmul 0 p;have hneg:=hadd p (-p.1,-p.2);have hneg2:=hsmul (-1) p;simp only [zero_mul,abs_zero,neg_one_mul,abs_neg,abs_one,one_mul] at h0 hneg2;have hzero:(p.1+-p.1,p.2+-p.2)=(0,0):=by simp
   rw [hzero,hneg2] at hneg;linarith
  have hNe1:N (e1.1,e1.2)<=1:=by
-  have hgR:(0:E) < (g:E):=by exact_mod_cast hg_pos
-  have hg1:(1:E)<=(g:E):=by exact_mod_cast hg_pos
+  have hgR:(0:E) < (g:E):=mod_cast hg_pos
+  have hg1:(1:E)<=(g:E):=mod_cast hg_pos
   have h1:N (w1.1,w1.2)=(g:E)*N (e1.1,e1.2):=by
-   have hm1:(w1.1:E)=(g:E)*(e1.1:E):=by exact_mod_cast he1_mul1.symm
-   have hm2:(w1.2:E)=(g:E)*(e1.2:E):=by exact_mod_cast he1_mul2.symm
+   have hm1:(w1.1:E)=(g:E)*(e1.1:E):=mod_cast he1_mul1.symm
+   have hm2:(w1.2:E)=(g:E)*(e1.2:E):=mod_cast he1_mul2.symm
    rw [hm1,hm2,hsmul (g:E) (e1.1,e1.2),abs_of_pos hgR]
   nlinarith [hN_nn (e1.1,e1.2)]
  have hNe2:N (e2.1,e2.2)<=3/2:=by
-  have hbR:(0:E) < (b':E):=by exact_mod_cast hb'_pos
-  have hb1:(1:E)<=(b':E):=by exact_mod_cast hb'_pos
+  have hbR:(0:E) < (b':E):=mod_cast hb'_pos
+  have hb1:(1:E)<=(b':E):=mod_cast hb'_pos
   let t1:E:=((q:E)*(b':E)-(a:E))/(b':E);let t2:E:=1/(b':E)
   have he2_eq:((e2.1:E),(e2.2:E)) = (t1*(e1.1:E)+t2*(w2.1:E),t1*(e1.2:E)+t2*(w2.2:E)):=by
-   have h1:(w2.1:E)=(a:E)*(e1.1:E)+(b':E)*(f2'.1:E):=by exact_mod_cast hw2_1'
-   have h2:(w2.2:E)=(a:E)*(e1.2:E)+(b':E)*(f2'.2:E):=by exact_mod_cast hw2_2'
+   have h1:(w2.1:E)=(a:E)*(e1.1:E)+(b':E)*(f2'.1:E):=mod_cast hw2_1'
+   have h2:(w2.2:E)=(a:E)*(e1.2:E)+(b':E)*(f2'.2:E):=mod_cast hw2_2'
    ext <;> dsimp [e2,t1,t2] <;> push_cast <;> field_simp [hbR.ne'] <;> linarith
   rw [he2_eq];have htri:=hadd (t1*(e1.1:E),t1*(e1.2:E)) (t2*(w2.1:E),t2*(w2.2:E));have hs1:=hsmul t1 (e1.1,e1.2);have hs2:=hsmul t2 (w2.1,w2.2);have ht1:|t1| ≤ 1/2:=by dsimp [t1];rw [abs_div,abs_of_pos hbR,div_le_iff₀ hbR];linarith
   have ht2:|t2| ≤ 1:=by dsimp [t2];rw [abs_of_pos (by positivity),div_le_one hbR];exact hb1
@@ -3712,7 +3621,7 @@ theorem card_rank2_box_le {p1 p2 A B:E} (hp1:0 < p1) (hp2:0 < p2)
  have hNS:∀ v∈S,N (v.1,v.2)<=1:=by
   intro v hv;dsimp [N];exact max_le ((div_le_one hA).mpr (hS v hv).1) ((div_le_one hB).mpr (hS v hv).2)
  obtain ⟨w1,hw1,w2,hw2,hdet⟩:=hrank;obtain ⟨e1,e2,hedet,hNe1,hNe2⟩ :=exists_unimodular_basis_2d N hadd hsmul w1 w2 hdet (hNS w1 hw1) (hNS w2 hw2);let M:ℕ:=⌈max (2*p1/A) (2*p2/B)⌉₊+10;have hM_pos:0 < M:=by dsimp [M];omega
- have hMR:(0:E) < (M:E):=by exact_mod_cast hM_pos
+ have hMR:(0:E) < (M:E):=mod_cast hM_pos
  have hM1:2*p1/A<=(M:E):=by
   have h1:2*p1/A<=max (2*p1/A) (2*p2/B):=le_max_left _ _;have h2:=Nat.le_ceil (max (2*p1/A) (2*p2/B));dsimp [M];push_cast;linarith
  have hM2:2*p2/B<=(M:E):=by
@@ -3736,13 +3645,13 @@ theorem card_rank2_box_le {p1 p2 A B:E} (hp1:0 < p1) (hp2:0 < p2)
     ·
      rw [hd,neg_one_mul] at hlin
      exact ⟨-(e1.1*(v'.2-v.2)-e1.2*(v'.1-v.1)),by linarith⟩
-  have hi_eq:i=i':=eq_of_nat_lt_of_dvd_sub h1.2.1 h2.2.1 hdi;have hj_eq:j=j':=eq_of_nat_lt_of_dvd_sub h1.2.2 h2.2.2 hdj;subst hi_eq;subst hj_eq;have hv1:v.1=v'.1:=mul_left_cancel₀ (by exact_mod_cast hM_pos.ne') (by linarith:(M:ℤ)*v.1=(M:ℤ)*v'.1)
-  have hv2:v.2=v'.2:=mul_left_cancel₀ (by exact_mod_cast hM_pos.ne') (by linarith:(M:ℤ)*v.2=(M:ℤ)*v'.2);exact Prod.ext (Prod.ext hv1 hv2) rfl
+  have hi_eq:i=i':=eq_of_nat_lt_of_dvd_sub h1.2.1 h2.2.1 hdi;have hj_eq:j=j':=eq_of_nat_lt_of_dvd_sub h1.2.2 h2.2.2 hdj;subst hi_eq;subst hj_eq;have hv1:v.1=v'.1:=mul_left_cancel₀ (mod_cast hM_pos.ne') (by linarith:(M:ℤ)*v.1=(M:ℤ)*v'.1)
+  have hv2:v.2=v'.2:=mul_left_cancel₀ (mod_cast hM_pos.ne') (by linarith:(M:ℤ)*v.2=(M:ℤ)*v'.2);exact Prod.ext (Prod.ext hv1 hv2) rfl
  have hφ_bd:∀ t∈dom,
     |p1*((φ t).1:E)| ≤ 4*(M:E)*A ∧
     |p1*((φ t).1:E)-p2*((φ t).2:E)| ≤ 4*(M:E)*B:=by
-  rintro ⟨v,i,j⟩ ht;simp only [dom,mem_product,Finset.mem_range] at ht;have hiM:(i:E)<=(M:E):=by exact_mod_cast ht.2.1.le
-  have hjM:(j:E)<=(M:E):=by exact_mod_cast ht.2.2.le
+  rintro ⟨v,i,j⟩ ht;simp only [dom,mem_product,Finset.mem_range] at ht;have hiM:(i:E)<=(M:E):=mod_cast ht.2.1.le
+  have hjM:(j:E)<=(M:E):=mod_cast ht.2.2.le
   have hNφ:N ((φ (v,i,j)).1,(φ (v,i,j)).2)<=4*(M:E):=by
     have heq:(((φ (v,i,j)).1:E),((φ (v,i,j)).2:E)) = (((M:E)*(v.1:E)+(i:E)*(e1.1:E))+(j:E)*(e2.1:E),((M:E)*(v.2:E)+(i:E)*(e1.2:E))+(j:E)*(e2.2:E)):=by ext <;> dsimp [φ] <;> push_cast <;> ring
     rw [heq]
@@ -3811,9 +3720,9 @@ theorem card_rank2_box_le {p1 p2 A B:E} (hp1:0 < p1) (hp2:0 < p2)
  have hle:(S.card:E)*(M:E)^2<=(100*A*B/(p1*p2))*(M:E)^2:=by
   calc
     (S.card:E)*(M:E)^2=(dom.card:E):=hcard_dom.symm
-    _ = ((dom.image φ).card:E):=by exact_mod_cast (Finset.card_image_iff.mpr hφ_inj).symm
-    _ <= ((box.image (fun p=>(p.1,p.2))).card:E):=by exact_mod_cast Finset.card_le_card himg_sub
-    _ <= (box.card:E):=by exact_mod_cast card_image_le
+    _ = ((dom.image φ).card:E):=mod_cast (Finset.card_image_iff.mpr hφ_inj).symm
+    _ <= ((box.image (fun p=>(p.1,p.2))).card:E):=mod_cast Finset.card_le_card himg_sub
+    _ <= (box.card:E):=mod_cast card_image_le
     _ <= 100*(M:E)^2*A*B/(p1*p2):=hcard_box
     _ = (100*A*B/(p1*p2))*(M:E)^2:=by ring
  exact le_of_mul_le_mul_right hle (pow_pos hMR 2)
@@ -3866,10 +3775,10 @@ lemma exists_unimodular_basis_3d_rank2 (N:E × E × E->E)
  have hg_pos_nat:0 < g:=by
   dsimp [g,g12];rcases hw1_ne with h1 | h2 | h3
   ·
-   have:(Int.gcd w1.1 w1.2.1:ℤ)≠0:=by exact_mod_cast (Int.gcd_pos_of_ne_zero_left w1.2.1 h1).ne'
+   have:(Int.gcd w1.1 w1.2.1:ℤ)≠0:=mod_cast (Int.gcd_pos_of_ne_zero_left w1.2.1 h1).ne'
    exact Int.gcd_pos_of_ne_zero_left w1.2.2 this
   ·
-   have:(Int.gcd w1.1 w1.2.1:ℤ)≠0:=by exact_mod_cast (Int.gcd_pos_of_ne_zero_right w1.1 h2).ne'
+   have:(Int.gcd w1.1 w1.2.1:ℤ)≠0:=mod_cast (Int.gcd_pos_of_ne_zero_right w1.1 h2).ne'
    exact Int.gcd_pos_of_ne_zero_left w1.2.2 this
   · exact Int.gcd_pos_of_ne_zero_right _ h3
  let gZ:ℤ:=(g:ℤ);have hgZ_pos:0 < gZ:=by dsimp [gZ];exact_mod_cast hg_pos_nat
@@ -3931,22 +3840,22 @@ lemma exists_unimodular_basis_3d_rank2 (N:E × E × E->E)
   intro u;have h0:=hsmul 0 u;have hneg:=hadd u (-u.1,-u.2.1,-u.2.2);have hneg2:=hsmul (-1) u;simp only [zero_mul,abs_zero,neg_one_mul,abs_neg,abs_one,one_mul] at h0 hneg2;have hzero:(u.1+-u.1,u.2.1+-u.2.1,u.2.2+-u.2.2)=(0,0,0):=by simp
   rw [hzero,hneg2] at hneg;linarith
  have hNe1:N (e1.1,e1.2.1,e1.2.2)<=1:=by
-  have hgR:(0:E) < (gZ:E):=by exact_mod_cast hgZ_pos
-  have hg1:(1:E)<=(gZ:E):=by exact_mod_cast hgZ_pos
+  have hgR:(0:E) < (gZ:E):=mod_cast hgZ_pos
+  have hg1:(1:E)<=(gZ:E):=mod_cast hgZ_pos
   have h1:N (w1.1,w1.2.1,w1.2.2)=(gZ:E)*N (e1.1,e1.2.1,e1.2.2):=by
-   have hm1:(w1.1:E)=(gZ:E)*(e1.1:E):=by exact_mod_cast he1_1.symm
-   have hm2:(w1.2.1:E)=(gZ:E)*(e1.2.1:E):=by exact_mod_cast he1_2.symm
-   have hm3:(w1.2.2:E)=(gZ:E)*(e1.2.2:E):=by exact_mod_cast he1_3.symm
+   have hm1:(w1.1:E)=(gZ:E)*(e1.1:E):=mod_cast he1_1.symm
+   have hm2:(w1.2.1:E)=(gZ:E)*(e1.2.1:E):=mod_cast he1_2.symm
+   have hm3:(w1.2.2:E)=(gZ:E)*(e1.2.2:E):=mod_cast he1_3.symm
    rw [hm1,hm2,hm3,hsmul (gZ:E) (e1.1,e1.2.1,e1.2.2),abs_of_pos hgR]
   nlinarith [hN_nn (e1.1,e1.2.1,e1.2.2)]
  have hNe2:N (e2.1,e2.2.1,e2.2.2)<=3/2:=by
-  have hbR:(0:E) < (b:E):=by exact_mod_cast hb_pos
-  have hb1:(1:E)<=(b:E):=by exact_mod_cast hb_pos
+  have hbR:(0:E) < (b:E):=mod_cast hb_pos
+  have hb1:(1:E)<=(b:E):=mod_cast hb_pos
   let t1:E:=((q:E)*(b:E)-(c1:E))/(b:E);let t2:E:=1/(b:E)
   have he2_eq:((e2.1:E),(e2.2.1:E),(e2.2.2:E)) = (t1*(e1.1:E)+t2*(w2.1:E),t1*(e1.2.1:E)+t2*(w2.2.1:E),t1*(e1.2.2:E)+t2*(w2.2.2:E)):=by
-   have h1:(w2.1:E)=(c1:E)*(e1.1:E)+(b:E)*(f2.1:E):=by exact_mod_cast hw2_f2_1
-   have h2:(w2.2.1:E)=(c1:E)*(e1.2.1:E)+(b:E)*(f2.2.1:E):=by exact_mod_cast hw2_f2_2
-   have h3:(w2.2.2:E)=(c1:E)*(e1.2.2:E)+(b:E)*(f2.2.2:E):=by exact_mod_cast hw2_f2_3
+   have h1:(w2.1:E)=(c1:E)*(e1.1:E)+(b:E)*(f2.1:E):=mod_cast hw2_f2_1
+   have h2:(w2.2.1:E)=(c1:E)*(e1.2.1:E)+(b:E)*(f2.2.1:E):=mod_cast hw2_f2_2
+   have h3:(w2.2.2:E)=(c1:E)*(e1.2.2:E)+(b:E)*(f2.2.2:E):=mod_cast hw2_f2_3
    refine Prod.ext ?_ (Prod.ext ?_ ?_) <;>
     dsimp [e2,t1,t2] <;> push_cast <;> field_simp [hbR.ne'] <;> linarith
   rw [he2_eq]
@@ -4005,13 +3914,13 @@ lemma exists_unimodular_basis_3d (N:E × E × E->E)
   intro u;have h0:=hsmul 0 u;have hneg:=hadd u (-u.1,-u.2.1,-u.2.2);have hneg2:=hsmul (-1) u;simp only [zero_mul,abs_zero,neg_one_mul,abs_neg,abs_one,one_mul] at h0 hneg2;have hzero:(u.1+-u.1,u.2.1+-u.2.1,u.2.2+-u.2.2)=(0,0,0):=by simp
   rw [hzero,hneg2] at hneg;linarith
  have hNe3:N (e3.1,e3.2.1,e3.2.2)<=9/4:=by
-  have hcR:(0:E) < (c:E):=by exact_mod_cast hc_pos
-  have hc1:(1:E)<=(c:E):=by exact_mod_cast hc_pos
+  have hcR:(0:E) < (c:E):=mod_cast hc_pos
+  have hc1:(1:E)<=(c:E):=mod_cast hc_pos
   let t1:E:=((k1:E)*(c:E)-(d1:E))/(c:E);let t2:E:=((k2:E)*(c:E)-(d2:E))/(c:E);let t3:E:=1/(c:E)
   have he3_eq:((e3.1:E),(e3.2.1:E),(e3.2.2:E)) = ((t1*(e1.1:E)+t2*(e2.1:E))+t3*(w3.1:E),(t1*(e1.2.1:E)+t2*(e2.2.1:E))+t3*(w3.2.1:E),(t1*(e1.2.2:E)+t2*(e2.2.2:E))+t3*(w3.2.2:E)):=by
-    have h1:(w3.1:E)=(d1:E)*(e1.1:E)+(d2:E)*(e2.1:E)+(c:E)*(f3'.1:E):=by exact_mod_cast hw3_1'
-    have h2:(w3.2.1:E)=(d1:E)*(e1.2.1:E)+(d2:E)*(e2.2.1:E)+(c:E)*(f3'.2.1:E):=by exact_mod_cast hw3_2'
-    have h3:(w3.2.2:E)=(d1:E)*(e1.2.2:E)+(d2:E)*(e2.2.2:E)+(c:E)*(f3'.2.2:E):=by exact_mod_cast hw3_3'
+    have h1:(w3.1:E)=(d1:E)*(e1.1:E)+(d2:E)*(e2.1:E)+(c:E)*(f3'.1:E):=mod_cast hw3_1'
+    have h2:(w3.2.1:E)=(d1:E)*(e1.2.1:E)+(d2:E)*(e2.2.1:E)+(c:E)*(f3'.2.1:E):=mod_cast hw3_2'
+    have h3:(w3.2.2:E)=(d1:E)*(e1.2.2:E)+(d2:E)*(e2.2.2:E)+(c:E)*(f3'.2.2:E):=mod_cast hw3_3'
     refine Prod.ext ?_ (Prod.ext ?_ ?_) <;>
      dsimp [e3,t1,t2,t3] <;> push_cast <;> field_simp [hcR.ne'] <;> linarith
   rw [he3_eq]
@@ -4082,7 +3991,7 @@ theorem card_rank3_box_le {p1 p2 p3 A B:E}
     (max_le ((div_le_one hB).mpr (hS v hv).2.1) ((div_le_one hB).mpr (hS v hv).2.2))
  obtain ⟨w1,hw1,w2,hw2,w3,hw3,hdet⟩:=hrank;obtain ⟨e1,e2,e3,hedet,hNe1,hNe2,hNe3⟩ :=exists_unimodular_basis_3d N hadd hsmul w1 w2 w3 hdet (hNS w1 hw1) (hNS w2 hw2) (hNS w3 hw3);let M:ℕ:=⌈max (2*p3/A) (max (2*p2/B) (2*p1/B))⌉₊+10
  have hM_pos:0 < M:=by dsimp [M];omega
- have hMR:(0:E) < (M:E):=by exact_mod_cast hM_pos
+ have hMR:(0:E) < (M:E):=mod_cast hM_pos
  have hM3:2*p3/A<=(M:E):=by
   have h1:=le_max_left (2*p3/A) (max (2*p2/B) (2*p1/B));have h2:=Nat.le_ceil (max (2*p3/A) (max (2*p2/B) (2*p1/B)));dsimp [M];push_cast;linarith
  have hM2:2*p2/B<=(M:E):=by
@@ -4119,15 +4028,15 @@ theorem card_rank3_box_le {p1 p2 p3 A B:E}
     · rw [hd,one_mul] at hlin;exact ⟨_,hlin⟩
     · rw [hd,neg_one_mul] at hlin;exact ⟨-det3 e1 e2 dv,by linarith⟩
   have hi_eq:i=i':=eq_of_nat_lt_of_dvd_sub h1.2.1 h2.2.1 hdi;have hj_eq:j=j':=eq_of_nat_lt_of_dvd_sub h1.2.2.1 h2.2.2.1 hdj;have hk_eq:k=k':=eq_of_nat_lt_of_dvd_sub h1.2.2.2 h2.2.2.2 hdk;subst hi_eq;subst hj_eq;subst hk_eq
-  have hv1:v.1=v'.1:=mul_left_cancel₀ (by exact_mod_cast hM_pos.ne') (by linarith:(M:ℤ)*v.1=(M:ℤ)*v'.1);have hv2:v.2.1=v'.2.1:=mul_left_cancel₀ (by exact_mod_cast hM_pos.ne') (by linarith:(M:ℤ)*v.2.1=(M:ℤ)*v'.2.1)
-  have hv3:v.2.2=v'.2.2:=mul_left_cancel₀ (by exact_mod_cast hM_pos.ne') (by linarith:(M:ℤ)*v.2.2=(M:ℤ)*v'.2.2);exact Prod.ext (Prod.ext hv1 (Prod.ext hv2 hv3)) rfl
+  have hv1:v.1=v'.1:=mul_left_cancel₀ (mod_cast hM_pos.ne') (by linarith:(M:ℤ)*v.1=(M:ℤ)*v'.1);have hv2:v.2.1=v'.2.1:=mul_left_cancel₀ (mod_cast hM_pos.ne') (by linarith:(M:ℤ)*v.2.1=(M:ℤ)*v'.2.1)
+  have hv3:v.2.2=v'.2.2:=mul_left_cancel₀ (mod_cast hM_pos.ne') (by linarith:(M:ℤ)*v.2.2=(M:ℤ)*v'.2.2);exact Prod.ext (Prod.ext hv1 (Prod.ext hv2 hv3)) rfl
  have hφ_bd:∀ t∈dom,
     |p3*((φ t).2.2:E)| ≤ 6*(M:E)*A ∧
     |p2*((φ t).2.1:E)-p3*((φ t).2.2:E)| ≤ 6*(M:E)*B ∧
     |p1*((φ t).1:E)-p3*((φ t).2.2:E)| ≤ 6*(M:E)*B:=by
-  rintro ⟨v,i,j,k⟩ ht;simp only [dom,mem_product,Finset.mem_range] at ht;have hiM:(i:E)<=(M:E):=by exact_mod_cast ht.2.1.le
-  have hjM:(j:E)<=(M:E):=by exact_mod_cast ht.2.2.1.le
-  have hkM:(k:E)<=(M:E):=by exact_mod_cast ht.2.2.2.le
+  rintro ⟨v,i,j,k⟩ ht;simp only [dom,mem_product,Finset.mem_range] at ht;have hiM:(i:E)<=(M:E):=mod_cast ht.2.1.le
+  have hjM:(j:E)<=(M:E):=mod_cast ht.2.2.1.le
+  have hkM:(k:E)<=(M:E):=mod_cast ht.2.2.2.le
   have hNφ:N ((φ (v,i,j,k)).1,(φ (v,i,j,k)).2.1,(φ (v,i,j,k)).2.2)<=6*(M:E):=by
     have heq:(((φ (v,i,j,k)).1:E),((φ (v,i,j,k)).2.1:E),((φ (v,i,j,k)).2.2:E)) = ((((M:E)*(v.1:E)+(i:E)*(e1.1:E))+(j:E)*(e2.1:E))+(k:E)*(e3.1:E),(((M:E)*(v.2.1:E)+(i:E)*(e1.2.1:E))+(j:E)*(e2.2.1:E))+(k:E)*(e3.2.1:E),(((M:E)*(v.2.2:E)+(i:E)*(e1.2.2:E))+(j:E)*(e2.2.2:E))+(k:E)*(e3.2.2:E)):=by
      refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> dsimp [φ] <;> push_cast <;> ring
@@ -4216,9 +4125,9 @@ theorem card_rank3_box_le {p1 p2 p3 A B:E}
  have hle:(S.card:E)*(M:E)^3<=(3000*A*B^2/(p1*p2*p3))*(M:E)^3:=by
   calc
     (S.card:E)*(M:E)^3=(dom.card:E):=hcard_dom.symm
-    _ = ((dom.image φ).card:E):=by exact_mod_cast (Finset.card_image_iff.mpr hφ_inj).symm
-    _ <= ((box.image (fun p=>(p.2.1,p.2.2,p.1))).card:E) := by exact_mod_cast Finset.card_le_card himg_sub
-    _ <= (box.card:E):=by exact_mod_cast card_image_le
+    _ = ((dom.image φ).card:E):=mod_cast (Finset.card_image_iff.mpr hφ_inj).symm
+    _ <= ((box.image (fun p=>(p.2.1,p.2.2,p.1))).card:E) := mod_cast Finset.card_le_card himg_sub
+    _ <= (box.card:E):=mod_cast card_image_le
     _ <= 3000*(M:E)^3*A*B^2/(p1*p2*p3):=hcard_box
     _ = (3000*A*B^2/(p1*p2*p3))*(M:E)^3:=by ring
  exact le_of_mul_le_mul_right hle (pow_pos hMR 3)
@@ -4278,7 +4187,7 @@ theorem card_rank2_plane_le {p1 p2 p3 A B:E}
       = g12*Int.gcdA g12 a3+a3*Int.gcdB g12 a3:=by ring
     _ = 1:=by simpa using hbez.symm
  let M:ℕ:=⌈max (2*p3*(g12:E)/A) (2*p2*(m2:E)/B)⌉₊+10;have hM_pos:0 < M:=by dsimp [M];omega
- have hMR:(0:E) < (M:E):=by exact_mod_cast hM_pos
+ have hMR:(0:E) < (M:E):=mod_cast hM_pos
  have hM3:2*p3*(g12:E)/A<=(M:E):=by
   have h1:=le_max_left (2*p3*(g12:E)/A) (2*p2*(m2:E)/B);have h2:=Nat.le_ceil (max (2*p3*(g12:E)/A) (2*p2*(m2:E)/B));dsimp [M];push_cast;linarith
  have hM2:2*p2*(m2:E)/B<=(M:E):=by
@@ -4312,15 +4221,15 @@ theorem card_rank2_plane_le {p1 p2 p3 A B:E}
     rcases hdet_f with hd | hd
     · rw [hd,one_mul] at hlin;exact ⟨_,hlin⟩
     · rw [hd,neg_one_mul] at hlin;exact ⟨-det3 e1 dv f3,by linarith⟩
-  have hi_eq:i=i':=eq_of_nat_lt_of_dvd_sub h1.2.1 h2.2.1 hdi;have hj_eq:j=j':=eq_of_nat_lt_of_dvd_sub h1.2.2 h2.2.2 hdj;subst hi_eq;subst hj_eq;have hv1:v.1=v'.1:=mul_left_cancel₀ (by exact_mod_cast hM_pos.ne') (by linarith:(M:ℤ)*v.1=(M:ℤ)*v'.1)
-  have hv2:v.2.1=v'.2.1:=mul_left_cancel₀ (by exact_mod_cast hM_pos.ne') (by linarith:(M:ℤ)*v.2.1=(M:ℤ)*v'.2.1);have hv3:v.2.2=v'.2.2:=mul_left_cancel₀ (by exact_mod_cast hM_pos.ne') (by linarith:(M:ℤ)*v.2.2=(M:ℤ)*v'.2.2)
+  have hi_eq:i=i':=eq_of_nat_lt_of_dvd_sub h1.2.1 h2.2.1 hdi;have hj_eq:j=j':=eq_of_nat_lt_of_dvd_sub h1.2.2 h2.2.2 hdj;subst hi_eq;subst hj_eq;have hv1:v.1=v'.1:=mul_left_cancel₀ (mod_cast hM_pos.ne') (by linarith:(M:ℤ)*v.1=(M:ℤ)*v'.1)
+  have hv2:v.2.1=v'.2.1:=mul_left_cancel₀ (mod_cast hM_pos.ne') (by linarith:(M:ℤ)*v.2.1=(M:ℤ)*v'.2.1);have hv3:v.2.2=v'.2.2:=mul_left_cancel₀ (mod_cast hM_pos.ne') (by linarith:(M:ℤ)*v.2.2=(M:ℤ)*v'.2.2)
   exact Prod.ext (Prod.ext hv1 (Prod.ext hv2 hv3)) rfl
  have hφ_bd:∀ t∈dom,
     |p3*((φ t).2:E)| ≤ 4*(M:E)*A ∧
     |p2*((φ t).1:E)-p3*((φ t).2:E)| ≤ 4*(M:E)*B ∧
     g12∣(φ t).2/\m2∣a2'*(φ t).1+a3*((φ t).2/g12):=by
-  rintro ⟨v,i,j⟩ ht;have hpl:=hφ3_plane (v,i,j) ht;simp only [dom,mem_product,Finset.mem_range] at ht;have hiM:(i:E)<=(M:E):=by exact_mod_cast ht.2.1.le
-  have hjM:(j:E)<=(M:E):=by exact_mod_cast ht.2.2.le
+  rintro ⟨v,i,j⟩ ht;have hpl:=hφ3_plane (v,i,j) ht;simp only [dom,mem_product,Finset.mem_range] at ht;have hiM:(i:E)<=(M:E):=mod_cast ht.2.1.le
+  have hjM:(j:E)<=(M:E):=mod_cast ht.2.2.le
   have hNφ:N ((φ3 (v,i,j)).1,(φ3 (v,i,j)).2.1,(φ3 (v,i,j)).2.2)<=4*(M:E):=by
     have heq:(((φ3 (v,i,j)).1:E),((φ3 (v,i,j)).2.1:E),((φ3 (v,i,j)).2.2:E)) = (((M:E)*(v.1:E)+(i:E)*(e1.1:E))+(j:E)*(e2.1:E),((M:E)*(v.2.1:E)+(i:E)*(e1.2.1:E))+(j:E)*(e2.2.1:E),((M:E)*(v.2.2:E)+(i:E)*(e1.2.2:E))+(j:E)*(e2.2.2:E)):=by
      refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> dsimp [φ3] <;> push_cast <;> ring
@@ -4376,8 +4285,8 @@ theorem card_rank2_plane_le {p1 p2 p3 A B:E}
      have:=(abs_le.mp hbd.2.1).2;rw [le_div_iff₀ hp2];linarith
     exact_mod_cast hle.trans (Int.le_ceil _)
   · simpa [sub_neg_eq_add] using hbd.2.2.2
- have hg12R:(0:E) < (g12:E):=by exact_mod_cast hg12_pos
- have hm2R:(0:E) < (m2:E):=by exact_mod_cast hm2_pos
+ have hg12R:(0:E) < (g12:E):=mod_cast hg12_pos
+ have hm2R:(0:E) < (m2:E):=mod_cast hm2_pos
  have hcard_I3:(I3.card:E)<=10*(M:E)*A/(p3*(g12:E)):=by
   have hlo:-(4*(M:E)*A/p3)<=4*(M:E)*A/p3:=by
     have:0<=4*(M:E)*A/p3:=by positivity
@@ -4405,7 +4314,7 @@ theorem card_rank2_plane_le {p1 p2 p3 A B:E}
           ⌈(p3*(z3:E)+4*(M:E)*B)/p2⌉).filter _).card:E)<=_
   linarith
  have hprod_a1:(g12:E)*(m2:E) = |(a1:E)|:=by
-  have:(g12:E)*(m2:E)=(a1abs:E):=by exact_mod_cast hm2_mul
+  have:(g12:E)*(m2:E)=(a1abs:E):=mod_cast hm2_mul
   rw [this];dsimp [a1abs];exact Int.cast_abs
  have hcard_box:(box.card:E)<=100*(M:E)^2*A*B/(p2*p3 * |(a1:E)|):=by
   rw [Finset.card_sigma,Nat.cast_sum]
@@ -4422,39 +4331,27 @@ theorem card_rank2_plane_le {p1 p2 p3 A B:E}
  have hle:(S.card:E)*(M:E)^2 ≤ (100*A*B/(p2*p3 * |(a1:E)|))*(M:E)^2:=by
   calc
     (S.card:E)*(M:E)^2=(dom.card:E):=hcard_dom.symm
-    _ = ((dom.image φ).card:E):=by exact_mod_cast (Finset.card_image_iff.mpr hφ_inj).symm
-    _ <= ((box.image (fun p=>(p.2,p.1))).card:E) := by exact_mod_cast Finset.card_le_card himg_sub
-    _ <= (box.card:E):=by exact_mod_cast card_image_le
+    _ = ((dom.image φ).card:E):=mod_cast (Finset.card_image_iff.mpr hφ_inj).symm
+    _ <= ((box.image (fun p=>(p.2,p.1))).card:E) := mod_cast Finset.card_le_card himg_sub
+    _ <= (box.card:E):=mod_cast card_image_le
     _ <= 100*(M:E)^2*A*B/(p2*p3 * |(a1:E)|):=hcard_box
     _ = (100*A*B/(p2*p3 * |(a1:E)|))*(M:E)^2:=by ring
  exact le_of_mul_le_mul_right hle (pow_pos hMR 2)
-lemma int_dvd_abs {a b:ℤ} (h:a∣b):a∣|b|:=by
- rcases le_or_gt 0 b with hb | hb
- · rwa [abs_of_nonneg hb]
- · rw [abs_of_neg hb];exact h.neg_right
+lemma int_dvd_abs {a b:ℤ} (h:a∣b):a∣|b|:=(dvd_abs _ _).2 h
+lemma dl {α:Type*} (S:Finset α) (f:α->ℕ) (B:ℕ) (h:∀ x∈S,0<f x∧f x<2^B):∑ x∈S,(f x:E) ≤ ∑ k∈Finset.range B,2*(2:E)^k*((S.filter fun x=>2^k<=f x∧f x<2^(k+1)).card:E):=by
+ classical
+ nth_rw 1 [show S=(Finset.range B).biUnion fun k=>S.filter fun x=>2^k<=f x∧f x<2^(k+1) by
+  ext x;simp only [Finset.mem_biUnion,Finset.mem_range,mem_filter];exact ⟨fun hx=>⟨_,Nat.log_lt_of_lt_pow (h x hx).1.ne' (h x hx).2,hx,Nat.pow_log_le_self 2 (h x hx).1.ne',Nat.lt_pow_succ_log_self (by norm_num) _⟩,fun ⟨_,_,hx,_⟩=>hx⟩]
+ rw [Finset.sum_biUnion fun k1 _ k2 _ hne=>by simp only [Function.onFun,Finset.disjoint_left,mem_filter];exact fun x h1 h2=>hne ((Nat.log_eq_of_pow_le_of_lt_pow h1.2.1 h1.2.2).symm.trans (Nat.log_eq_of_pow_le_of_lt_pow h2.2.1 h2.2.2))]
+ gcongr with k
+ refine (sum_le_card_nsmul _ _ (2*(2:E)^k) fun x hx=>?_).trans_eq (by rw [nsmul_eq_mul];ring)
+ have:(f x:E)<2^(k+1):=mod_cast (mem_filter.1 hx).2.2
+ rw [pow_succ] at this;linarith
 lemma min_le_weighted_rpow {A B θ:E} (hA:0<=A) (hB:0<=B) (hθ0:0<=θ) (hθ1:θ<=1) :
   min A B<=A^θ*B^(1-θ):=by
- by_cases hA0:A=0
- ·
-  subst hA0;have hmin:min 0 B<=0:=min_le_left 0 B;exact hmin.trans (by positivity)
- ·
-  by_cases hB0:B=0
-  ·
-   subst hB0;have hmin:min A 0<=0:=min_le_right A 0;exact hmin.trans (by positivity)
-  ·
-   have hAp:0 < A:=lt_of_le_of_ne hA (Ne.symm hA0);have hBp:0 < B:=lt_of_le_of_ne hB (Ne.symm hB0);rcases le_total A B with hAB | hBA
-   ·
-    rw [min_eq_left hAB];have h1:A^(1-θ)<=B^(1-θ):=rpow_le_rpow hA hAB (by linarith)
-    calc
-     A=A^(θ+(1-θ)):=by simp
-     _ = A^θ*A^(1-θ):=rpow_add hAp θ (1-θ)
-     _ <= A^θ*B^(1-θ):=mul_le_mul_of_nonneg_left h1 (rpow_nonneg hA θ)
-   ·
-    rw [min_eq_right hBA];have h1:B^θ<=A^θ:=rpow_le_rpow hB hBA hθ0
-    calc
-     B=B^(θ+(1-θ)):=by simp
-     _ = B^θ*B^(1-θ):=rpow_add hBp θ (1-θ)
-     _ <= A^θ*B^(1-θ):=mul_le_mul_of_nonneg_right h1 (rpow_nonneg hB (1-θ))
+ have:=min_le_left A B;have:=min_le_right A B;have:=le_min hA hB
+ calc min A B=(min A B)^θ*(min A B)^(1-θ):=by rw [← Real.rpow_add' this (by simp)];simp
+  _<=_:=by gcongr
 lemma sum_dyadic_min_le (T:ℕ) {U V:E} (hU:0<=U) (hV:0<=V) :
   ∑ t∈Finset.range T,min ((2:E)^t*U) (V/(2:E)^t) ≤ 4*(U*V)^(1/2:E):=by
  classical
@@ -4581,7 +4478,7 @@ lemma card_separated_interval_le {ι:Type*} (S:Finset ι) (f:ι->E) {α0 R s:E}
  classical
  by_cases hcard:S.card<=1
  ·
-  have:(S.card:E)<=1:=by exact_mod_cast hcard
+  have:(S.card:E)<=1:=mod_cast hcard
   linarith [show 0<=2*R/s by positivity]
  ·
   have hf_inj:Set.InjOn f S:=by
@@ -4651,7 +4548,7 @@ lemma card_filter_sq_congr_prime_sq_le_two {P p1 p2:ℕ} {a1 A:ℤ}
      intro h;rcases h with ⟨k,rfl⟩;exact hnot_p1sq_a1 ⟨k,by rw [ha1'];ring⟩
     have hd2:(p1:ℤ)∣a1'*((v:ℤ)^2-(u:ℤ)^2):=by
      rcases hdiv1 with ⟨k,hk⟩;refine ⟨k,?_⟩;have hmul:(p1:ℤ)*(a1'*((v:ℤ)^2-(u:ℤ)^2))=(p1:ℤ)*((p1:ℤ)*k):=by rw [ha1'] at hk;linarith
-     exact mul_left_cancel₀ (by exact_mod_cast hp1.ne_zero) hmul
+     exact mul_left_cancel₀ (mod_cast hp1.ne_zero) hmul
     exact (hp1_int.dvd_or_dvd hd2).resolve_left hnot_p1_a1'
    ·
     have h1:(p1:ℤ)∣a1*((v:ℤ)^2-(u:ℤ)^2) :=(dvd_pow_self (p1:ℤ) (by norm_num:2≠0)).trans hdiv1;exact (hp1_int.dvd_or_dvd h1).resolve_left hpa
@@ -4678,7 +4575,7 @@ def PrimeTriples (P:ℕ):Finset (ℕ × ℕ × ℕ) := ((Finset.Ico P (2*P))×ˢ
   t.1≠t.2.1/\t.1≠t.2.2/\t.2.1≠t.2.2)
 lemma card_primeTriples_le (P:ℕ):((PrimeTriples P).card:E)<=(P:E)^3:=by
  have h1:(PrimeTriples P).card ≤ ((Finset.Ico P (2*P))×ˢ(Finset.Ico P (2*P))×ˢ(Finset.Ico P (2*P))).card :=Finset.card_filter_le _ _;simp only [Finset.card_product,Nat.card_Ico] at h1;have h2:2*P-P=P:=by omega
- rw [h2] at h1;have hcast:((PrimeTriples P).card:E)<=(P:E)*((P:E)*(P:E)):=by exact_mod_cast h1
+ rw [h2] at h1;have hcast:((PrimeTriples P).card:E)<=(P:E)*((P:E)*(P:E)):=mod_cast h1
  linarith
 noncomputable def sextupleFiber (N H P D D':ℕ) (t:ℕ × ℕ × ℕ):Finset (ℕ × ℕ × ℕ):=by
  classical
@@ -4708,11 +4605,11 @@ section
 open Classical
 lemma sum_rank3_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:1<=P) :
   (∑ t∈(PrimeTriples P).filter (fun t=>FiberRank3 (sextupleFiber N H P D D' t)),((sextupleFiber N H P D D' t).card:E)) ≤ 6000*(N:E)*(H:E)^2/(P:E)^3:=by
- have hP_pos:(0:E) < (P:E):=by exact_mod_cast hP
+ have hP_pos:(0:E) < (P:E):=mod_cast hP
  have hfib:∀ t∈(PrimeTriples P).filter (fun t=>FiberRank3 (sextupleFiber N H P D D' t)),((sextupleFiber N H P D D' t).card:E)<=6000*(N:E)*(H:E)^2/(P:E)^6:=by
   intro t ht;rcases mem_filter.mp ht with ⟨ht_pr,w1,hw1,w2,hw2,w3,hw3,hdet⟩;have ht_fl:=mem_filter.mp ht_pr;have ht_prod:=mem_product.mp ht_fl.1;have ht_prod2:=mem_product.mp ht_prod.2;have hp1_ge:P<=t.1:=(Finset.mem_Ico.mp ht_prod.1).1
   have hp2_ge:P<=t.2.1:=(Finset.mem_Ico.mp ht_prod2.1).1;have hp3_ge:P<=t.2.2:=(Finset.mem_Ico.mp ht_prod2.2).1;let Q:=sextupleFiber N H P D D' t;let S:Finset (ℤ × ℤ × ℤ):=Q.image toIntTriple
-  have hcard_eq:(Q.card:E)=(S.card:E):=by exact_mod_cast (Finset.card_image_of_injective Q toIntTriple_injective).symm
+  have hcard_eq:(Q.card:E)=(S.card:E):=mod_cast (Finset.card_image_of_injective Q toIntTriple_injective).symm
   have hS_bd:∀ v∈S,
      |((t.2.2:E)^2)*(v.2.2:E)| ≤ 2*(N:E) ∧
      |((t.2.1:E)^2)*(v.2.1:E)-((t.2.2:E)^2)*(v.2.2:E)| ≤ (H:E) ∧
@@ -4726,14 +4623,14 @@ lemma sum_rank3_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:1<=P) :
      dsimp [toIntTriple];have h:|((t.1:ℤ)^2*(q.1:ℤ)-(t.2.2:ℤ)^2*(q.2.2:ℤ))| ≤ (H:ℤ):=hfl.2.2.2.1.le;exact_mod_cast h
   have h3:=card_rank3_box_le (p1:=(t.1:E)^2) (p2:=(t.2.1:E)^2) (p3:=(t.2.2:E)^2)
    (A:=2*(N:E)) (B:=(H:E))
-   (pow_pos (by exact_mod_cast (show 0 < t.1 by omega)) 2)
-   (pow_pos (by exact_mod_cast (show 0 < t.2.1 by omega)) 2)
-   (pow_pos (by exact_mod_cast (show 0 < t.2.2 by omega)) 2)
+   (pow_pos (mod_cast (show 0 < t.1 by omega)) 2)
+   (pow_pos (mod_cast (show 0 < t.2.1 by omega)) 2)
+   (pow_pos (mod_cast (show 0 < t.2.2 by omega)) 2)
    (by positivity) (by positivity) S hS_bd
    ⟨toIntTriple w1,Finset.mem_image_of_mem _ hw1,toIntTriple w2,Finset.mem_image_of_mem _ hw2,toIntTriple w3,Finset.mem_image_of_mem _ hw3,hdet⟩
   rw [hcard_eq]
   have hden:(P:E)^6<=(t.1:E)^2*(t.2.1:E)^2*(t.2.2:E)^2:=by
-   have h1:(P:E)^2<=(t.1:E)^2:=pow_le_pow_left₀ hP_pos.le (by exact_mod_cast hp1_ge) 2;have h2:(P:E)^2<=(t.2.1:E)^2:=pow_le_pow_left₀ hP_pos.le (by exact_mod_cast hp2_ge) 2;have h3':(P:E)^2<=(t.2.2:E)^2:=pow_le_pow_left₀ hP_pos.le (by exact_mod_cast hp3_ge) 2
+   have h1:(P:E)^2<=(t.1:E)^2:=pow_le_pow_left₀ hP_pos.le (mod_cast hp1_ge) 2;have h2:(P:E)^2<=(t.2.1:E)^2:=pow_le_pow_left₀ hP_pos.le (mod_cast hp2_ge) 2;have h3':(P:E)^2<=(t.2.2:E)^2:=pow_le_pow_left₀ hP_pos.le (mod_cast hp3_ge) 2
    have h12:(P:E)^4<=(t.1:E)^2*(t.2.1:E)^2:=by
      calc
       (P:E)^4=(P:E)^2*(P:E)^2:=by ring
@@ -4746,10 +4643,9 @@ lemma sum_rank3_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:1<=P) :
    _ = 6000*(N:E)*(H:E)^2/((t.1:E)^2*(t.2.1:E)^2*(t.2.2:E)^2):=by ring
    _ <= 6000*(N:E)*(H:E)^2/(P:E)^6 :=div_le_div_of_nonneg_left (by positivity) (pow_pos hP_pos 6) hden
  calc
-  _ <= ∑ _t∈(PrimeTriples P).filter (fun t=>FiberRank3 (sextupleFiber N H P D D' t)),(6000*(N:E)*(H:E)^2/(P:E)^6):=sum_le_sum hfib
-  _ = (((PrimeTriples P).filter (fun t=>FiberRank3 (sextupleFiber N H P D D' t))).card:E) * (6000*(N:E)*(H:E)^2/(P:E)^6):=by simp
+  _ <= (((PrimeTriples P).filter (fun t=>FiberRank3 (sextupleFiber N H P D D' t))).card:E) * (6000*(N:E)*(H:E)^2/(P:E)^6):=(sum_le_card_nsmul _ _ _ hfib).trans_eq (nsmul_eq_mul _ _)
   _ <= (P:E)^3*(6000*(N:E)*(H:E)^2/(P:E)^6):=by
-   have h1:(((PrimeTriples P).filter (fun t=>FiberRank3 (sextupleFiber N H P D D' t))).card:E) ≤ ((PrimeTriples P).card:E):=by exact_mod_cast Finset.card_filter_le _ _
+   have h1:(((PrimeTriples P).filter (fun t=>FiberRank3 (sextupleFiber N H P D D' t))).card:E) ≤ ((PrimeTriples P).card:E):=mod_cast Finset.card_filter_le _ _
    exact mul_le_mul_of_nonneg_right (h1.trans (card_primeTriples_le P)) (by positivity)
   _ = 6000*(N:E)*(H:E)^2/(P:E)^3:=by field_simp [hP_pos.ne']
 set_option maxHeartbeats 800000 in
@@ -4768,17 +4664,9 @@ lemma rank2_fiber_normal_and_bounds {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:1<=
  have hg_dvd1:g∣c1:=(Int.gcd_dvd_left (g12:ℤ) c3).trans (Int.gcd_dvd_left c1 c2);have hg_dvd2:g∣c2:=(Int.gcd_dvd_left (g12:ℤ) c3).trans (Int.gcd_dvd_right c1 c2);have hg_dvd3:g∣c3:=Int.gcd_dvd_right (g12:ℤ) c3;let a1:ℤ:=c1/g;let a2:ℤ:=c2/g;let a3:ℤ:=c3/g
  have ha1_mul:g*a1=c1:=Int.mul_ediv_cancel' hg_dvd1;have ha2_mul:g*a2=c2:=Int.mul_ediv_cancel' hg_dvd2;have ha3_mul:g*a3=c3:=Int.mul_ediv_cancel' hg_dvd3
  have hprim:Int.gcd (Int.gcd a1 a2:ℤ) a3=1:=by
-  set d:=Int.gcd (Int.gcd a1 a2:ℤ) a3
-  have hd_pos:0 < d:=by
-   apply Nat.pos_of_ne_zero;intro h0;have h3:a3=0:=(Int.gcd_eq_zero_iff.mp h0).2;have h12Z:(Int.gcd a1 a2:ℤ)=0:=(Int.gcd_eq_zero_iff.mp h0).1;have h12N:Int.gcd a1 a2=0:=by exact_mod_cast h12Z
-   have h1:a1=0:=(Int.gcd_eq_zero_iff.mp h12N).1;have h2:a2=0:=(Int.gcd_eq_zero_iff.mp h12N).2;rw [h1,mul_zero] at ha1_mul;rw [h2,mul_zero] at ha2_mul;rw [h3,mul_zero] at ha3_mul;rcases hc_ne with h | h | h <;> exact h (by omega)
-  have hd_dvd_a1:(d:ℤ)∣a1:=(Int.gcd_dvd_left _ _).trans (Int.gcd_dvd_left a1 a2);have hd_dvd_a2:(d:ℤ)∣a2:=(Int.gcd_dvd_left _ _).trans (Int.gcd_dvd_right a1 a2);have hd_dvd_a3:(d:ℤ)∣a3:=Int.gcd_dvd_right _ _
-  have hgd_dvd_c1:((gN*d:ℕ):ℤ)∣c1:=by push_cast;exact ha1_mul ▸ mul_dvd_mul_left g hd_dvd_a1
-  have hgd_dvd_c2:((gN*d:ℕ):ℤ)∣c2:=by push_cast;exact ha2_mul ▸ mul_dvd_mul_left g hd_dvd_a2
-  have hgd_dvd_c3:((gN*d:ℕ):ℤ)∣c3:=by push_cast;exact ha3_mul ▸ mul_dvd_mul_left g hd_dvd_a3
-  have hgd_dvd_g12:((gN*d:ℕ):ℤ)∣(g12:ℤ):=Int.ofNat_dvd.mpr (Int.dvd_gcd hgd_dvd_c1 hgd_dvd_c2);have hgd_dvd_gN:gN*d∣gN:=Int.dvd_gcd hgd_dvd_g12 hgd_dvd_c3;have hle:gN*d<=gN:=Nat.le_of_dvd (by dsimp [g] at hg_pos;omega) hgd_dvd_gN
-  have hgN_pos:0 < gN:=by dsimp [g] at hg_pos;omega
-  nlinarith
+  have:0<gN:=by dsimp [g] at hg_pos;omega
+  simp only [a1,a2,a3,g,gN,g12] at hg_dvd1 hg_dvd2 hg_dvd3 this ⊢
+  rw [Int.gcd_ediv hg_dvd1 hg_dvd2,Int.natAbs_cast,Int.natCast_ediv,Int.gcd_ediv (Int.gcd_dvd_left _ _) hg_dvd3,Int.natAbs_cast,Nat.div_self this]
  have hplane:∀ q∈Q,a1*(q.1:ℤ)+a2*(q.2.1:ℤ)+a3*(q.2.2:ℤ)=0:=by
   intro q hq
   have hdet0:det3 u v (toIntTriple q)=0:=by
@@ -4787,7 +4675,7 @@ lemma rank2_fiber_normal_and_bounds {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:1<=
   have hmul:g*(a1*(q.1:ℤ)+a2*(q.2.1:ℤ)+a3*(q.2.2:ℤ))=0:=by linear_combination (q.1:ℤ)*ha1_mul+(q.2.1:ℤ)*ha2_mul+(q.2.2:ℤ)*ha3_mul+hdot
   exact (mul_eq_zero.mp hmul).resolve_left hg_pos.ne'
  have ht_fl:=mem_filter.mp ht;have ht_prod:=mem_product.mp ht_fl.1;have ht_prod2:=mem_product.mp ht_prod.2;have hp1_ico:=Finset.mem_Ico.mp ht_prod.1;have hp2_ico:=Finset.mem_Ico.mp ht_prod2.1;have hp3_ico:=Finset.mem_Ico.mp ht_prod2.2
- have hP_pos:(0:E) < (P:E):=by exact_mod_cast hP
+ have hP_pos:(0:E) < (P:E):=mod_cast hP
  let Ma:E:=max |(a1:E)| (max |(a2:E)| |(a3:E)|)
  have hsym_bound:∀ A_bd:E,0 < A_bd → (∀ q∈Q,((t.1:E)^2*(q.1:E)<=A_bd) ∧ ((t.2.1:E)^2*(q.2.1:E)<=A_bd) ∧ ((t.2.2:E)^2*(q.2.2:E)<=A_bd)) → (Q.card:E)<=100*A_bd*(H:E)/((P:E)^4*Ma):=by
   intro A_bd hAbd hQbd
@@ -4804,24 +4692,24 @@ lemma rank2_fiber_normal_and_bounds {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:1<=
       pu.2.2*pv.1-pu.1*pv.2.2≠0 ∨
       pu.1*pv.2.1-pu.2.1*pv.1≠0) →
      (Q.card:E)<=100*A_bd*(H:E)/((P:E)^4*Ma):=by
-   intro p1 p2 p3 b1 b2 b3 perm hp1 hp2 hp3 hinj hb1 hMa hpr hpl hbox hli;let S:=Q.image perm;have hcard:(Q.card:E)=(S.card:E):=by exact_mod_cast (Finset.card_image_of_injective Q hinj).symm
+   intro p1 p2 p3 b1 b2 b3 perm hp1 hp2 hp3 hinj hb1 hMa hpr hpl hbox hli;let S:=Q.image perm;have hcard:(Q.card:E)=(S.card:E):=mod_cast (Finset.card_image_of_injective Q hinj).symm
    have hres:=card_rank2_plane_le
      (p1:=(p1:E)^2) (p2:=(p2:E)^2) (p3:=(p3:E)^2)
      (A:=A_bd) (B:=(H:E))
-     (pow_pos (by exact_mod_cast (show 0 < p1 by omega)) 2)
-     (pow_pos (by exact_mod_cast (show 0 < p2 by omega)) 2)
-     (pow_pos (by exact_mod_cast (show 0 < p3 by omega)) 2)
+     (pow_pos (mod_cast (show 0 < p1 by omega)) 2)
+     (pow_pos (mod_cast (show 0 < p2 by omega)) 2)
+     (pow_pos (mod_cast (show 0 < p3 by omega)) 2)
      hAbd (by positivity) b1 b2 b3 hb1 hpr S
      (by intro z hz;rcases Finset.mem_image.mp hz with ⟨q,hq,rfl⟩;exact hpl q hq)
      (by intro z hz;rcases Finset.mem_image.mp hz with ⟨q,hq,rfl⟩;exact hbox q hq)
      ⟨perm w1,Finset.mem_image_of_mem _ hw1,perm w2,Finset.mem_image_of_mem _ hw2,hli⟩
    rw [hMa] at hres;rw [hcard]
    have hden:(P:E)^4<=(p2:E)^2*(p3:E)^2:=by
-     have h2:(P:E)^2<=(p2:E)^2:=pow_le_pow_left₀ hP_pos.le (by exact_mod_cast hp2) 2;have h3:(P:E)^2<=(p3:E)^2:=pow_le_pow_left₀ hP_pos.le (by exact_mod_cast hp3) 2
+     have h2:(P:E)^2<=(p2:E)^2:=pow_le_pow_left₀ hP_pos.le (mod_cast hp2) 2;have h3:(P:E)^2<=(p3:E)^2:=pow_le_pow_left₀ hP_pos.le (mod_cast hp3) 2
      calc
        (P:E)^4=(P:E)^2*(P:E)^2:=by ring
        _ <= (p2:E)^2*(p3:E)^2:=mul_le_mul h2 h3 (by positivity) (by positivity)
-   have hMa_pos:0 < Ma:=by rw [← hMa];exact abs_pos.mpr (by exact_mod_cast hb1)
+   have hMa_pos:0 < Ma:=by rw [← hMa];exact abs_pos.mpr (mod_cast hb1)
    have hden2:(P:E)^4*Ma<=(p2:E)^2*(p3:E)^2*Ma :=mul_le_mul_of_nonneg_right hden hMa_pos.le
    calc
      (S.card:E)<=100*A_bd*(H:E)/((p2:E)^2*(p3:E)^2*Ma):=hres
@@ -4835,9 +4723,9 @@ lemma rank2_fiber_normal_and_bounds {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:1<=
    exact Nat.eq_one_of_dvd_one hd_dvd_1
   have hMa_pos:0 < Ma:=by
    dsimp [Ma];rcases ha_ne with h | h | h
-   · exact lt_of_lt_of_le (abs_pos.mpr (by exact_mod_cast h)) (le_max_left _ _)
-   · exact lt_of_lt_of_le (abs_pos.mpr (by exact_mod_cast h)) (le_trans (le_max_left _ _) (le_max_right _ _))
-   · exact lt_of_lt_of_le (abs_pos.mpr (by exact_mod_cast h)) (le_trans (le_max_right _ _) (le_max_right _ _))
+   · exact lt_of_lt_of_le (abs_pos.mpr (mod_cast h)) (le_max_left _ _)
+   · exact lt_of_lt_of_le (abs_pos.mpr (mod_cast h)) (le_trans (le_max_left _ _) (le_max_right _ _))
+   · exact lt_of_lt_of_le (abs_pos.mpr (mod_cast h)) (le_trans (le_max_right _ _) (le_max_right _ _))
   rcases le_total |(a1:E)| (max |(a2:E)| |(a3:E)|) with h1_le | h1_ge
   ·
    rcases le_total |(a2:E)| |(a3:E)| with h2_le | h2_ge
@@ -4895,10 +4783,10 @@ lemma rank2_fiber_normal_and_bounds {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:1<=
  have hbd1:(Q.card:E)<=200*(N:E)*(H:E)/((P:E)^4*Ma):=by
   have h:=hsym_bound (2*(N:E)) (by positivity) (by
    intro q hq;have hfl:=(mem_filter.mp hq).2
-   exact ⟨by exact_mod_cast hfl.1,by exact_mod_cast hfl.2.1,by exact_mod_cast hfl.2.2.1⟩)
+   exact ⟨mod_cast hfl.1,mod_cast hfl.2.1,mod_cast hfl.2.2.1⟩)
   have hrew:100*(2*(N:E))*(H:E)/((P:E)^4*Ma) = 200*(N:E)*(H:E)/((P:E)^4*Ma):=by ring
   linarith
- refine ⟨a1,a2,a3,hprim,hplane,hbd1,?_⟩;dsimp only;intro hAne;set A:ℤ:=a1*(t.2.1:ℤ)^2*(t.2.2:ℤ)^2 + a2*(t.1:ℤ)^2*(t.2.2:ℤ)^2 + a3*(t.1:ℤ)^2*(t.2.1:ℤ)^2;have hAR_pos:0 < |(A:E)|:=abs_pos.mpr (by exact_mod_cast hAne)
+ refine ⟨a1,a2,a3,hprim,hplane,hbd1,?_⟩;dsimp only;intro hAne;set A:ℤ:=a1*(t.2.1:ℤ)^2*(t.2.2:ℤ)^2 + a2*(t.1:ℤ)^2*(t.2.2:ℤ)^2 + a3*(t.1:ℤ)^2*(t.2.1:ℤ)^2;have hAR_pos:0 < |(A:E)|:=abs_pos.mpr (mod_cast hAne)
  have hMa_pos:0 < Ma:=by
   dsimp [Ma]
   have ha_ne:a1≠0\/a2≠0\/a3≠0:=by
@@ -4906,24 +4794,24 @@ lemma rank2_fiber_normal_and_bounds {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:1<=
    have h0:A=0:=by dsimp [A];rw [hall.1,hall.2.1,hall.2.2];ring
    exact hAne h0
   rcases ha_ne with h | h | h
-  · exact lt_of_lt_of_le (abs_pos.mpr (by exact_mod_cast h)) (le_max_left _ _)
-  · exact lt_of_lt_of_le (abs_pos.mpr (by exact_mod_cast h)) (le_trans (le_max_left _ _) (le_max_right _ _))
-  · exact lt_of_lt_of_le (abs_pos.mpr (by exact_mod_cast h)) (le_trans (le_max_right _ _) (le_max_right _ _))
+  · exact lt_of_lt_of_le (abs_pos.mpr (mod_cast h)) (le_max_left _ _)
+  · exact lt_of_lt_of_le (abs_pos.mpr (mod_cast h)) (le_trans (le_max_left _ _) (le_max_right _ _))
+  · exact lt_of_lt_of_le (abs_pos.mpr (mod_cast h)) (le_trans (le_max_right _ _) (le_max_right _ _))
  have ha1_le:|(a1:E)| ≤ Ma:=le_max_left _ _;have ha2_le:|(a2:E)| ≤ Ma:=le_trans (le_max_left _ _) (le_max_right _ _);have ha3_le:|(a3:E)| ≤ Ma:=le_trans (le_max_right _ _) (le_max_right _ _)
  have hp1_sq:(t.1:E)^2<=4*(P:E)^2:=by
-  have:(t.1:E)<=2*(P:E):=by exact_mod_cast hp1_ico.2.le
+  have:(t.1:E)<=2*(P:E):=mod_cast hp1_ico.2.le
   nlinarith
  have hp2_sq:(t.2.1:E)^2<=4*(P:E)^2:=by
-  have:(t.2.1:E)<=2*(P:E):=by exact_mod_cast hp2_ico.2.le
+  have:(t.2.1:E)<=2*(P:E):=mod_cast hp2_ico.2.le
   nlinarith
  have hp3_sq:(t.2.2:E)^2<=4*(P:E)^2:=by
-  have:(t.2.2:E)<=2*(P:E):=by exact_mod_cast hp3_ico.2.le
+  have:(t.2.2:E)<=2*(P:E):=mod_cast hp3_ico.2.le
   nlinarith
  have hQ_Abd:∀ q∈Q,((t.1:E)^2*(q.1:E)<=32*(P:E)^4*Ma*(H:E) / |(A:E)|) ∧ ((t.2.1:E)^2*(q.2.1:E)<=32*(P:E)^4*Ma*(H:E) / |(A:E)|) ∧ ((t.2.2:E)^2*(q.2.2:E)<=32*(P:E)^4*Ma*(H:E) / |(A:E)|):=by
-  intro q hq;have hfl:=(mem_filter.mp hq).2;have hplR:(a1:E)*(q.1:E)+(a2:E)*(q.2.1:E)+(a3:E)*(q.2.2:E)=0:=by exact_mod_cast hplane q hq
-  have hd13:|(t.1:E)^2*(q.1:E)-(t.2.2:E)^2*(q.2.2:E)| ≤ (H:E):=by exact_mod_cast hfl.2.2.2.1.le
-  have hd23:|(t.2.1:E)^2*(q.2.1:E)-(t.2.2:E)^2*(q.2.2:E)| ≤ (H:E):=by exact_mod_cast hfl.2.2.2.2.1.le
-  have hd12:|(t.1:E)^2*(q.1:E)-(t.2.1:E)^2*(q.2.1:E)| ≤ (H:E):=by exact_mod_cast hfl.2.2.2.2.2.1.le
+  intro q hq;have hfl:=(mem_filter.mp hq).2;have hplR:(a1:E)*(q.1:E)+(a2:E)*(q.2.1:E)+(a3:E)*(q.2.2:E)=0:=mod_cast hplane q hq
+  have hd13:|(t.1:E)^2*(q.1:E)-(t.2.2:E)^2*(q.2.2:E)| ≤ (H:E):=mod_cast hfl.2.2.2.1.le
+  have hd23:|(t.2.1:E)^2*(q.2.1:E)-(t.2.2:E)^2*(q.2.2:E)| ≤ (H:E):=mod_cast hfl.2.2.2.2.1.le
+  have hd12:|(t.1:E)^2*(q.1:E)-(t.2.1:E)^2*(q.2.1:E)| ≤ (H:E):=mod_cast hfl.2.2.2.2.2.1.le
   have hA_cast:(A:E)=(a1:E)*(t.2.1:E)^2*(t.2.2:E)^2 + (a2:E)*(t.1:E)^2*(t.2.2:E)^2+(a3:E)*(t.1:E)^2*(t.2.1:E)^2:=by dsimp [A];push_cast;ring
   have hstep_coord:∀ (p_k q_k:E),0<=q_k->p_k^2<=4*(P:E)^2 →
      |(A:E)*q_k| ≤ 8*(P:E)^2*Ma*(H:E) →
@@ -4974,21 +4862,13 @@ lemma sum_rank2_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P) (hHP:H<
   (∑ t∈(PrimeTriples P).filter (fun t=>FiberRank2 (sextupleFiber N H P D D' t)),((sextupleFiber N H P D D' t).card:E)) ≤ 200*(N:E)*(H:E)/(P:E)^3 + 200000*(H:E)^3 + min (10^7*(N:E)*(H:E)/(P:E)^(3/2:E))
       (4*10^4*(N:E)^(1/2:E)*(H:E)^(3/2:E)*(P:E)^(1/2:E)):=by
  classical
- let R2:=(PrimeTriples P).filter (fun t=>FiberRank2 (sextupleFiber N H P D D' t));have hP_pos:(0:E) < (P:E):=by exact_mod_cast (show 0 < P by omega)
- have hN_pos:(0:E) < (N:E):=by exact_mod_cast hN
- have hH_pos:(0:E) < (H:E):=by exact_mod_cast hH
+ let R2:=(PrimeTriples P).filter (fun t=>FiberRank2 (sextupleFiber N H P D D' t));have hP_pos:(0:E) < (P:E):=mod_cast (show 0 < P by omega)
+ have hN_pos:(0:E) < (N:E):=mod_cast hN
+ have hH_pos:(0:E) < (H:E):=mod_cast hH
  have hex:∀ t∈R2,∃ a:ℤ × ℤ × ℤ,Int.gcd (Int.gcd a.1 a.2.1:ℤ) a.2.2=1 ∧ (∀ q∈sextupleFiber N H P D D' t,a.1*(q.1:ℤ)+a.2.1*(q.2.1:ℤ)+a.2.2*(q.2.2:ℤ)=0) ∧ ((sextupleFiber N H P D D' t).card:E) ≤ 200*(N:E)*(H:E)/((P:E)^4*max |(a.1:E)| (max |(a.2.1:E)| |(a.2.2:E)|)) ∧ (let A:ℤ:=a.1*(t.2.1:ℤ)^2*(t.2.2:ℤ)^2 + a.2.1*(t.1:ℤ)^2*(t.2.2:ℤ)^2 + a.2.2*(t.1:ℤ)^2*(t.2.1:ℤ)^2
     A≠0->((sextupleFiber N H P D D' t).card:E)<=3200*(H:E)^2 / |(A:E)|):=by
   intro t ht;rcases mem_filter.mp ht with ⟨ht_pr,hrk2⟩;obtain ⟨a1,a2,a3,h1,h2,h3,h4⟩:=rank2_fiber_normal_and_bounds hN hH (by omega) ht_pr hrk2;exact ⟨(a1,a2,a3),h1,h2,h3,h4⟩
- let normOf:(ℕ × ℕ × ℕ)->ℤ × ℤ × ℤ:=fun t=>if h:t∈R2 then Classical.choose (hex t h) else (0,0,0)
- have hnorm_spec:∀ t∈R2,
-   let a:=normOf t
-   Int.gcd (Int.gcd a.1 a.2.1:ℤ) a.2.2=1 ∧
-   (∀ q∈sextupleFiber N H P D D' t,a.1*(q.1:ℤ)+a.2.1*(q.2.1:ℤ)+a.2.2*(q.2.2:ℤ)=0) ∧
-   ((sextupleFiber N H P D D' t).card:E) ≤ 200*(N:E)*(H:E)/((P:E)^4*max |(a.1:E)| (max |(a.2.1:E)| |(a.2.2:E)|)) ∧
-   (let A:ℤ:=a.1*(t.2.1:ℤ)^2*(t.2.2:ℤ)^2 + a.2.1*(t.1:ℤ)^2*(t.2.2:ℤ)^2 + a.2.2*(t.1:ℤ)^2*(t.2.1:ℤ)^2
-    A≠0->((sextupleFiber N H P D D' t).card:E)<=3200*(H:E)^2 / |(A:E)|):=by
-  intro t ht;simp only [normOf,ht,↓reduceDIte];exact Classical.choose_spec (hex t ht)
+ choose! normOf hnorm_spec using hex
  let A_of:(ℕ × ℕ × ℕ)->ℤ:=fun t =>
   let a:=normOf t
   a.1*(t.2.1:ℤ)^2*(t.2.2:ℤ)^2 +
@@ -5032,7 +4912,7 @@ lemma sum_rank2_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P) (hHP:H<
   have hterm:∀ t∈R2_big,((sextupleFiber N H P D D' t).card:E) ≤ 200*(N:E)*(H:E)/(P:E)^6:=by
    intro t ht;rcases mem_filter.mp ht with ⟨htR2,hMge⟩;have hsp:=hnorm_spec t htR2
    have hMR:(P:E)^2<=max |((normOf t).1:E)| (max |((normOf t).2.1:E)| |((normOf t).2.2:E)|):=by
-     have h1:(P:E)^2<=(M_of t:E):=by exact_mod_cast hMge
+     have h1:(P:E)^2<=(M_of t:E):=mod_cast hMge
      have h2:(M_of t:E)=max |((normOf t).1:E)| (max |((normOf t).2.1:E)| |((normOf t).2.2:E)|):=by dsimp [M_of];push_cast;rfl
      linarith
    have hden:(P:E)^6<=(P:E)^4*max |((normOf t).1:E)| (max |((normOf t).2.1:E)| |((normOf t).2.2:E)|):=by
@@ -5041,10 +4921,9 @@ lemma sum_rank2_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P) (hHP:H<
       _ <= _:=mul_le_mul_of_nonneg_left hMR (by positivity)
    exact hsp.2.2.1.trans (div_le_div_of_nonneg_left (by positivity) (pow_pos hP_pos 6) hden)
   calc
-   _ <= ∑ _t∈R2_big,(200*(N:E)*(H:E)/(P:E)^6):=sum_le_sum hterm
-   _ = (R2_big.card:E)*(200*(N:E)*(H:E)/(P:E)^6):=by simp
+   _ <= (R2_big.card:E)*(200*(N:E)*(H:E)/(P:E)^6):=(sum_le_card_nsmul _ _ _ hterm).trans_eq (nsmul_eq_mul _ _)
    _ <= (P:E)^3*(200*(N:E)*(H:E)/(P:E)^6):=by
-     have h1:(R2_big.card:E)<=((PrimeTriples P).card:E):=by exact_mod_cast (Finset.card_filter_le _ _).trans (Finset.card_filter_le _ _)
+     have h1:(R2_big.card:E)<=((PrimeTriples P).card:E):=mod_cast (Finset.card_filter_le _ _).trans (Finset.card_filter_le _ _)
      exact mul_le_mul_of_nonneg_right (h1.trans (card_primeTriples_le P)) (by positivity)
    _ = 200*(N:E)*(H:E)/(P:E)^3:=by field_simp [hP_pos.ne']
  have hzero:∑ t∈R2_zero,((sextupleFiber N H P D D' t).card:E)<=200000*(H:E)^3:=by
@@ -5071,15 +4950,14 @@ lemma sum_rank2_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P) (hHP:H<
        exact_mod_cast this
      exact (hsp.2.2.2 hAne).trans (div_le_div_of_nonneg_left (by positivity) (sq_pos_of_pos hP_pos) hA_ge)
    have hP_le:(P:E)<=60*(H:E):=by
-     rcases hne with ⟨t0,ht0⟩;have h1:=hterm t0 ht0;have hrk2:=(mem_filter.mp (mem_filter.mp (mem_filter.mp ht0).1).1).2;rcases hrk2 with ⟨_,w1,hw1,_⟩;have hge1:(1:E)<=((sextupleFiber N H P D D' t0).card:E):=by exact_mod_cast Finset.card_pos.mpr ⟨w1,hw1⟩
+     rcases hne with ⟨t0,ht0⟩;have h1:=hterm t0 ht0;have hrk2:=(mem_filter.mp (mem_filter.mp (mem_filter.mp ht0).1).1).2;rcases hrk2 with ⟨_,w1,hw1,_⟩;have hge1:(1:E)<=((sextupleFiber N H P D D' t0).card:E):=mod_cast Finset.card_pos.mpr ⟨w1,hw1⟩
      have hsq:(P:E)^2<=3200*(H:E)^2:=by
       have:=(le_div_iff₀ (sq_pos_of_pos hP_pos)).mp (hge1.trans h1);linarith
      nlinarith [sq_nonneg ((P:E)-60*(H:E))]
    calc
-     _ <= ∑ _t∈R2_zero,(3200*(H:E)^2/(P:E)^2):=sum_le_sum hterm
-     _ = (R2_zero.card:E)*(3200*(H:E)^2/(P:E)^2):=by simp
+     _ <= (R2_zero.card:E)*(3200*(H:E)^2/(P:E)^2):=(sum_le_card_nsmul _ _ _ hterm).trans_eq (nsmul_eq_mul _ _)
      _ <= (P:E)^3*(3200*(H:E)^2/(P:E)^2):=by
-      have h1:(R2_zero.card:E)<=((PrimeTriples P).card:E):=by exact_mod_cast ((Finset.card_filter_le _ _).trans (Finset.card_filter_le _ _)).trans (Finset.card_filter_le _ _)
+      have h1:(R2_zero.card:E)<=((PrimeTriples P).card:E):=mod_cast ((Finset.card_filter_le _ _).trans (Finset.card_filter_le _ _)).trans (Finset.card_filter_le _ _)
       exact mul_le_mul_of_nonneg_right (h1.trans (card_primeTriples_le P)) (by positivity)
      _ = 3200*(H:E)^2*(P:E):=by field_simp [hP_pos.ne']
      _ <= 3200*(H:E)^2*(60*(H:E)):=mul_le_mul_of_nonneg_left hP_le (by positivity)
@@ -5088,49 +4966,24 @@ lemma sum_rank2_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P) (hHP:H<
  let Kmax:ℕ:=3200*H^2+1;let B_log:ℕ:=Nat.log 2 Kmax+2
  let layer:ℕ->Finset (ℕ × ℕ × ℕ):=fun k =>
   R2_main.filter (fun t=>2^k<=(sextupleFiber N H P D D' t).card ∧ (sextupleFiber N H P D D' t).card < 2^(k+1))
- have hmain_layers:∑ t∈R2_main,((sextupleFiber N H P D D' t).card:E) ≤ ∑ k∈Finset.range B_log,(2*(2:E)^k*((layer k).card:E)):=by
-  have hcov:R2_main=(Finset.range B_log).biUnion layer:=by
-   ext t;simp only [Finset.mem_biUnion,Finset.mem_range,layer,mem_filter];constructor
-   ·
-     intro ht;have hrk2:=(mem_filter.mp (mem_filter.mp (mem_filter.mp ht).1).1).2;rcases hrk2 with ⟨_,w1,hw1,_⟩;have hpos:1<=(sextupleFiber N H P D D' t).card:=Finset.card_pos.mpr ⟨w1,hw1⟩;have hA_ne:A_of t≠0:=hA_ne_of_small t (mem_filter.mp ht).1
-     have hA_ge1:(1:E) ≤ |(A_of t:E)|:=by exact_mod_cast Int.one_le_abs hA_ne
-     have hsp:=hnorm_spec t (mem_filter.mp (mem_filter.mp ht).1).1;have hcard_le:((sextupleFiber N H P D D' t).card:E)<=3200*(H:E)^2 :=(hsp.2.2.2 hA_ne).trans (div_le_self (by positivity) hA_ge1)
-     have hcard_nat:(sextupleFiber N H P D D' t).card<=Kmax:=by
-      have:(sextupleFiber N H P D D' t).card<=3200*H^2:=by exact_mod_cast hcard_le
-      dsimp [Kmax];omega
-     let k:=Nat.log 2 (sextupleFiber N H P D D' t).card;refine ⟨k,?_,ht,Nat.pow_log_le_self 2 (by omega),Nat.lt_pow_succ_log_self (by norm_num) _⟩
-     have:=Nat.log_mono_right (b:=2) hcard_nat
-     dsimp [B_log];omega
-   · rintro ⟨_,_,ht,_,_⟩;exact ht
-  have hdisj:Set.PairwiseDisjoint (↑(Finset.range B_log):Set ℕ) layer:=by
-   intro k1 _ k2 _ hne;dsimp only [Function.onFun];rw [Finset.disjoint_left];intro t ht1 ht2;have h1:=(mem_filter.mp ht1).2;have h2:=(mem_filter.mp ht2).2;rcases lt_or_gt_of_ne hne with hlt | hgt
-   ·
-     have:2^(k1+1)<=2^k2:=Nat.pow_le_pow_right (by norm_num) (by omega)
-     omega
-   ·
-     have:2^(k2+1)<=2^k1:=Nat.pow_le_pow_right (by norm_num) (by omega)
-     omega
-  rw [hcov,Finset.sum_biUnion hdisj];apply sum_le_sum;intro k _
-  calc
-   ∑ t∈layer k,((sextupleFiber N H P D D' t).card:E)
-      ≤ ∑ _t∈layer k,(2*(2:E)^k):=by
-     apply sum_le_sum;intro t ht;have hlt:(sextupleFiber N H P D D' t).card<=2^(k+1):=(mem_filter.mp ht).2.2.le
-     have:((sextupleFiber N H P D D' t).card:E)<=(2:E)^(k+1):=by exact_mod_cast hlt
-     rw [pow_succ'] at this;linarith
-   _ = 2*(2:E)^k*((layer k).card:E):=by simp;ring
+ have hmain_layers:∑ t∈R2_main,((sextupleFiber N H P D D' t).card:E) ≤ ∑ k∈Finset.range B_log,(2*(2:E)^k*((layer k).card:E)):=dl _ _ _ fun t ht=>by
+  rcases (mem_filter.mp (mem_filter.mp (mem_filter.mp ht).1).1).2 with ⟨_,w1,hw1,_⟩;have hA_ne:A_of t≠0:=hA_ne_of_small t (mem_filter.mp ht).1
+  have:((sextupleFiber N H P D D' t).card:E)<=3200*(H:E)^2 :=((hnorm_spec t (mem_filter.mp (mem_filter.mp ht).1).1).2.2.2 hA_ne).trans (div_le_self (by positivity) (mod_cast Int.one_le_abs hA_ne))
+  have:(sextupleFiber N H P D D' t).card<=3200*H^2:=mod_cast this
+  exact ⟨Finset.card_pos.mpr ⟨w1,hw1⟩,((show _<Kmax by dsimp [Kmax];omega).trans (Nat.lt_pow_succ_log_self (by norm_num) _)).trans_le (Nat.pow_le_pow_right (by norm_num) (by dsimp [B_log];omega))⟩
  have hlayer_triv:∀ k,((layer k).card:E)<=(P:E)^3:=fun k =>
-  (by exact_mod_cast (((Finset.card_filter_le _ _).trans (Finset.card_filter_le _ _)).trans
+  (mod_cast (((Finset.card_filter_le _ _).trans (Finset.card_filter_le _ _)).trans
    (Finset.card_filter_le _ _)).trans (Finset.card_filter_le _ _):((layer k).card:E)<=((PrimeTriples P).card:E)).trans
    (card_primeTriples_le P)
  have hlayer_MA:∀ k,∀ t∈layer k,(M_of t:E)<=200*(N:E)*(H:E)/((P:E)^4*(2:E)^k) ∧
    |(A_of t:E)| ≤ 3200*(H:E)^2/(2:E)^k:=by
-  intro k t ht;rcases mem_filter.mp ht with ⟨ht_m,hge,_⟩;have ht_sm:t∈R2_small:=(mem_filter.mp ht_m).1;have htR2:t∈R2:=(mem_filter.mp ht_sm).1;have hsp:=hnorm_spec t htR2;have hK_le:(2:E)^k<=((sextupleFiber N H P D D' t).card:E):=by exact_mod_cast hge
-  have hAne:A_of t≠0:=hA_ne_of_small t ht_sm;have hAR_pos:0 < |(A_of t:E)|:=abs_pos.mpr (by exact_mod_cast hAne);have hMR_eq:(M_of t:E)=max |((normOf t).1:E)| (max |((normOf t).2.1:E)| |((normOf t).2.2:E)|):=by dsimp [M_of];push_cast;rfl
+  intro k t ht;rcases mem_filter.mp ht with ⟨ht_m,hge,_⟩;have ht_sm:t∈R2_small:=(mem_filter.mp ht_m).1;have htR2:t∈R2:=(mem_filter.mp ht_sm).1;have hsp:=hnorm_spec t htR2;have hK_le:(2:E)^k<=((sextupleFiber N H P D D' t).card:E):=mod_cast hge
+  have hAne:A_of t≠0:=hA_ne_of_small t ht_sm;have hAR_pos:0 < |(A_of t:E)|:=abs_pos.mpr (mod_cast hAne);have hMR_eq:(M_of t:E)=max |((normOf t).1:E)| (max |((normOf t).2.1:E)| |((normOf t).2.2:E)|):=by dsimp [M_of];push_cast;rfl
   have hMR_pos:0 < (M_of t:E):=by
    have h1:(normOf t).1≠0:=by
      have:=(mem_filter.mp ht_m).2
      intro h0;exact this (by rw [h0];simp)
-   rw [hMR_eq];exact lt_of_lt_of_le (abs_pos.mpr (by exact_mod_cast h1)) (le_max_left _ _)
+   rw [hMR_eq];exact lt_of_lt_of_le (abs_pos.mpr (mod_cast h1)) (le_max_left _ _)
   refine ⟨?_,?_⟩
   ·
    have h1:=hK_le.trans hsp.2.2.1;rw [← hMR_eq,le_div_iff₀ (by positivity)] at h1;rw [le_div_iff₀ (by positivity)];linarith
@@ -5160,7 +5013,7 @@ lemma sum_rank2_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P) (hHP:H<
    have hkey_in:∀ t∈layer k,key t∈Kset:=by
      intro t ht;have ht_pr:=(mem_filter.mp (mem_filter.mp (mem_filter.mp (mem_filter.mp ht).1).1).1).1;have ht_prod:=mem_product.mp (mem_filter.mp ht_pr).1;have ht_prod2:=mem_product.mp ht_prod.2;have hM:=(hlayer_MA k t ht).1
      have hM_nat:M_of t<=(Mmax:ℤ):=by
-      have h1:(M_of t:E)<=200*(N:E)*(H:E)/((P:E)^4*K):=hM;have hnn:(0:ℤ)<=M_of t:=le_trans (abs_nonneg _) (le_max_left _ _);have hcast_tn:((M_of t).toNat:E)=(M_of t:E):=by exact_mod_cast Int.toNat_of_nonneg hnn
+      have h1:(M_of t:E)<=200*(N:E)*(H:E)/((P:E)^4*K):=hM;have hnn:(0:ℤ)<=M_of t:=le_trans (abs_nonneg _) (le_max_left _ _);have hcast_tn:((M_of t).toNat:E)=(M_of t:E):=mod_cast Int.toNat_of_nonneg hnn
       have h2:(M_of t).toNat<=Mmax:=Nat.le_floor (by rw [hcast_tn];exact h1);omega
      have ha1_bd:|(normOf t).1| ≤ (Mmax:ℤ):=le_trans (le_max_left _ _) hM_nat;have ha2_bd:|(normOf t).2.1| ≤ (Mmax:ℤ):=le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hM_nat
      have ha1_ne:(normOf t).1≠0:=by
@@ -5174,9 +5027,9 @@ lemma sum_rank2_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P) (hHP:H<
      intro w _;let F:=(layer k).filter (fun t=>key t=w);let α0:E:=-((w.2.2.1:E)/(w.1:E)^2+(w.2.2.2:E)/(w.2.1:E)^2)
      have hF_bd:∀ t∈F,|((normOf t).2.2:E)/(t.2.2:E)^2-α0| ≤ 3200*(H:E)^2/(K*(P:E)^6):=by
       intro t ht;rcases mem_filter.mp ht with ⟨ht_lk,hkw⟩;have ht_pr:=(mem_filter.mp (mem_filter.mp (mem_filter.mp (mem_filter.mp ht_lk).1).1).1).1;have ht_prod:=mem_product.mp (mem_filter.mp ht_pr).1;have ht_prod2:=mem_product.mp ht_prod.2
-      have hp1:(P:E)<=(t.1:E):=by exact_mod_cast (Finset.mem_Ico.mp ht_prod.1).1
-      have hp2:(P:E)<=(t.2.1:E):=by exact_mod_cast (Finset.mem_Ico.mp ht_prod2.1).1
-      have hp3:(P:E)<=(t.2.2:E):=by exact_mod_cast (Finset.mem_Ico.mp ht_prod2.2).1
+      have hp1:(P:E)<=(t.1:E):=mod_cast (Finset.mem_Ico.mp ht_prod.1).1
+      have hp2:(P:E)<=(t.2.1:E):=mod_cast (Finset.mem_Ico.mp ht_prod2.1).1
+      have hp3:(P:E)<=(t.2.2:E):=mod_cast (Finset.mem_Ico.mp ht_prod2.2).1
       have hp1_pos:(0:E) < (t.1:E):=lt_of_lt_of_le hP_pos hp1;have hp2_pos:(0:E) < (t.2.1:E):=lt_of_lt_of_le hP_pos hp2;have hp3_pos:(0:E) < (t.2.2:E):=lt_of_lt_of_le hP_pos hp3
       have heq:((normOf t).2.2:E)/(t.2.2:E)^2-α0 = (A_of t:E)/((t.1:E)^2*(t.2.1:E)^2*(t.2.2:E)^2):=by
        have hw1:w.1=t.1:=congrArg Prod.fst hkw.symm;have hw2:w.2.1=t.2.1:=congrArg (fun x=>x.2.1) hkw.symm;have hw3:w.2.2.1=(normOf t).1:=congrArg (fun x=>x.2.2.1) hkw.symm;have hw4:w.2.2.2=(normOf t).2.1:=congrArg (fun x=>x.2.2.2) hkw.symm
@@ -5217,16 +5070,16 @@ lemma sum_rank2_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P) (hHP:H<
       have hnum_ge1:(1:E) ≤ |((normOf t1).2.2:E)*(t2.2.2:E)^2-((normOf t2).2.2:E)*(t1.2.2:E)^2|:=by
        have:(1:ℤ) ≤ |(normOf t1).2.2*(t2.2.2:ℤ)^2-(normOf t2).2.2*(t1.2.2:ℤ)^2| :=Int.one_le_abs hnum_ne
        exact_mod_cast this
-      have hp3_1_pos:(0:E) < (t1.2.2:E):=by exact_mod_cast (show 0 < t1.2.2 by have:=hp3_1_ico.1;omega)
-      have hp3_2_pos:(0:E) < (t2.2.2:E):=by exact_mod_cast (show 0 < t2.2.2 by have:=hp3_2_ico.1;omega)
+      have hp3_1_pos:(0:E) < (t1.2.2:E):=mod_cast (show 0 < t1.2.2 by have:=hp3_1_ico.1;omega)
+      have hp3_2_pos:(0:E) < (t2.2.2:E):=mod_cast (show 0 < t2.2.2 by have:=hp3_2_ico.1;omega)
       have hdiff_eq:((normOf t1).2.2:E)/(t1.2.2:E)^2-((normOf t2).2.2:E)/(t2.2.2:E)^2 = (((normOf t1).2.2:E)*(t2.2.2:E)^2-((normOf t2).2.2:E)*(t1.2.2:E)^2) / ((t1.2.2:E)^2*(t2.2.2:E)^2):=by field_simp [hp3_1_pos.ne',hp3_2_pos.ne']
       have hden2_pos:0 < (t1.2.2:E)^2*(t2.2.2:E)^2 :=mul_pos (sq_pos_of_pos hp3_1_pos) (sq_pos_of_pos hp3_2_pos);rw [hdiff_eq,abs_div,abs_of_pos hden2_pos]
       have hden:(t1.2.2:E)^2*(t2.2.2:E)^2<=16*(P:E)^4:=by
        have h1:(t1.2.2:E)^2<=4*(P:E)^2:=by
-        have:(t1.2.2:E)<=2*(P:E):=by exact_mod_cast hp3_1_ico.2.le
+        have:(t1.2.2:E)<=2*(P:E):=mod_cast hp3_1_ico.2.le
         nlinarith
        have h2:(t2.2.2:E)^2<=4*(P:E)^2:=by
-        have:(t2.2.2:E)<=2*(P:E):=by exact_mod_cast hp3_2_ico.2.le
+        have:(t2.2.2:E)<=2*(P:E):=mod_cast hp3_2_ico.2.le
         nlinarith
        calc
         _ <= (4*(P:E)^2)*(4*(P:E)^2):=mul_le_mul h1 h2 (by positivity) (by positivity)
@@ -5235,7 +5088,7 @@ lemma sum_rank2_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P) (hHP:H<
      have hsep_res:=card_separated_interval_le F (fun t=>((normOf t).2.2:E)/(t.2.2:E)^2)
       (by positivity) (by positivity) hF_bd hF_sep
      have hbound:1+2*(3200*(H:E)^2/(K*(P:E)^6))/(1/(16*(P:E)^4))<=2*10^6:=by
-      have hK_ge1:(1:E)<=K:=one_le_pow₀ (by norm_num:(1:E)<=2);have hHP_R:(H:E)<=4*(P:E):=by exact_mod_cast hHP
+      have hK_ge1:(1:E)<=K:=one_le_pow₀ (by norm_num:(1:E)<=2);have hHP_R:(H:E)<=4*(P:E):=mod_cast hHP
       have hHP2:(H:E)^2/(P:E)^2<=16:=by rw [div_le_iff₀ (sq_pos_of_pos hP_pos)];nlinarith
       have hrew:2*(3200*(H:E)^2/(K*(P:E)^6))/(1/(16*(P:E)^4)) = 102400*((H:E)^2/(P:E)^2)/K:=by field_simp [hP_pos.ne',(by positivity:K≠0)];ring
       rw [hrew]
@@ -5245,14 +5098,7 @@ lemma sum_rank2_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P) (hHP:H<
         _ <= 102400*16:=by linarith
       linarith
      have hF_le:(F.card:E)<=2*10^6:=hsep_res.trans hbound;exact_mod_cast hF_le
-   have hpart:(layer k).card=∑ w∈Kset,((layer k).filter (fun t=>key t=w)).card:=by
-     rw [← card_biUnion]
-     ·
-      congr 1;ext t;simp only [Finset.mem_biUnion,mem_filter];constructor
-      · intro ht;exact ⟨key t,hkey_in t ht,ht,rfl⟩
-      · rintro ⟨_,_,ht,_⟩;exact ht
-     ·
-      intro w1 _ w2 _ hne;dsimp only [Function.onFun];rw [Finset.disjoint_left];intro t h1 h2;exact hne ((mem_filter.mp h1).2.symm.trans (mem_filter.mp h2).2)
+   have hpart:(layer k).card=∑ w∈Kset,((layer k).filter (fun t=>key t=w)).card:=card_eq_sum_card_fiberwise hkey_in
    have hKset_card:(Kset.card:E)<=4*(P:E)^2*(Mmax:E)^2:=by
      have herase:((Finset.Icc (-(Mmax:ℤ)) (Mmax:ℤ)).erase 0).card=2*Mmax:=by
       rw [card_erase_of_mem (Finset.mem_Icc.mpr ⟨by omega,by omega⟩),Int.card_Icc];omega
@@ -5264,7 +5110,7 @@ lemma sum_rank2_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P) (hHP:H<
    have htot:((layer k).card:E)<=(Kset.card:E)*(2*10^6:E):=by
      rw [hpart,Nat.cast_sum]
      calc
-      _ <= ∑ _w∈Kset,(2*10^6:E):=sum_le_sum (fun w hw=>by exact_mod_cast hfib_2A w hw)
+      _ <= ∑ _w∈Kset,(2*10^6:E):=sum_le_sum (fun w hw=>mod_cast hfib_2A w hw)
       _ = _:=by simp
    calc
      ((layer k).card:E)<=4*(P:E)^2*(Mmax:E)^2*(2*10^6):=by
@@ -5292,7 +5138,7 @@ lemma sum_rank2_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P) (hHP:H<
        exact_mod_cast this
       linarith
      ·
-      have hlt1:3200*(H:E)^2/K < 1:=Nat.floor_eq_zero.mp hA0;have hAne:A_of t≠0:=hA_ne_of_small t (mem_filter.mp (mem_filter.mp ht).1).1;have hge1:(1:E) ≤ |(A_of t:E)|:=by exact_mod_cast Int.one_le_abs hAne
+      have hlt1:3200*(H:E)^2/K < 1:=Nat.floor_eq_zero.mp hA0;have hAne:A_of t≠0:=hA_ne_of_small t (mem_filter.mp (mem_filter.mp ht).1).1;have hge1:(1:E) ≤ |(A_of t:E)|:=mod_cast Int.one_le_abs hAne
       linarith
    rw [hemp,Finset.card_empty,Nat.cast_zero];positivity
   ·
@@ -5305,12 +5151,12 @@ lemma sum_rank2_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P) (hHP:H<
    have hkey_in:∀ t∈layer k,key t∈Kset:=by
      intro t ht;have ht_pr:=(mem_filter.mp (mem_filter.mp (mem_filter.mp (mem_filter.mp ht).1).1).1).1;have ht_prod:=mem_product.mp (mem_filter.mp ht_pr).1;have ht_prod2:=mem_product.mp ht_prod.2;have hMA:=hlayer_MA k t ht
      have hM_nat:M_of t<=(Mmax:ℤ):=by
-      have hnn:(0:ℤ)<=M_of t:=le_trans (abs_nonneg _) (le_max_left _ _);have hcast_tn:((M_of t).toNat:E)=(M_of t:E):=by exact_mod_cast Int.toNat_of_nonneg hnn
+      have hnn:(0:ℤ)<=M_of t:=le_trans (abs_nonneg _) (le_max_left _ _);have hcast_tn:((M_of t).toNat:E)=(M_of t:E):=mod_cast Int.toNat_of_nonneg hnn
       have h2:(M_of t).toNat<=Mmax:=Nat.le_floor (by rw [hcast_tn];exact hMA.1);omega
      have hA_nat:|A_of t| ≤ (Amax:ℤ):=by
       have hnn:(0:ℤ) ≤ |A_of t|:=abs_nonneg _
       have hcast_tn:((|A_of t|).toNat:E) = |(A_of t:E)|:=by
-       have h1:((|A_of t|).toNat:E)=((|A_of t|:ℤ):E):=by exact_mod_cast Int.toNat_of_nonneg hnn
+       have h1:((|A_of t|).toNat:E)=((|A_of t|:ℤ):E):=mod_cast Int.toNat_of_nonneg hnn
        rw [h1];exact Int.cast_abs
       have h2:(|A_of t|).toNat<=Amax:=Nat.le_floor (by rw [hcast_tn];exact hMA.2);omega
      have ha1_ne:(normOf t).1≠0:=by
@@ -5340,14 +5186,7 @@ lemma sum_rank2_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P) (hHP:H<
        _ <= _:=Finset.card_le_card hsub
        _ <= 2:=card_filter_sq_congr_prime_sq_le_two (by omega) hp1_ico hp1_pr hp2_pr h12 ha1_ne ha1_lt
      · change F.card<=2;rw [Finset.not_nonempty_iff_eq_empty.mp hne,Finset.card_empty];omega
-   have hpart:(layer k).card=∑ w∈Kset,((layer k).filter (fun t=>key t=w)).card:=by
-     rw [← card_biUnion]
-     ·
-      congr 1;ext t;simp only [Finset.mem_biUnion,mem_filter];constructor
-      · intro ht;exact ⟨key t,hkey_in t ht,ht,rfl⟩
-      · rintro ⟨_,_,ht,_⟩;exact ht
-     ·
-      intro w1 _ w2 _ hne;dsimp only [Function.onFun];rw [Finset.disjoint_left];intro t h1 h2;exact hne ((mem_filter.mp h1).2.symm.trans (mem_filter.mp h2).2)
+   have hpart:(layer k).card=∑ w∈Kset,((layer k).filter (fun t=>key t=w)).card:=card_eq_sum_card_fiberwise hkey_in
    have hKset_card:(Kset.card:E)<=4*(P:E)^2*(Mmax:E)*(Amax:E):=by
      have herase:∀ m:ℕ,((Finset.Icc (-(m:ℤ)) (m:ℤ)).erase 0).card=2*m:=by
       intro m;rw [card_erase_of_mem (Finset.mem_Icc.mpr ⟨by omega,by omega⟩),Int.card_Icc];omega
@@ -5359,7 +5198,7 @@ lemma sum_rank2_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P) (hHP:H<
    have htot:((layer k).card:E)<=(Kset.card:E)*2:=by
      rw [hpart,Nat.cast_sum]
      calc
-      _ <= ∑ _w∈Kset,(2:E):=sum_le_sum (fun w hw=>by exact_mod_cast hfib_2B w hw)
+      _ <= ∑ _w∈Kset,(2:E):=sum_le_sum (fun w hw=>mod_cast hfib_2B w hw)
       _ = _:=by simp
    calc
      ((layer k).card:E)<=8*(P:E)^2*(Mmax:E)*(Amax:E):=by linarith
@@ -5388,7 +5227,7 @@ lemma sum_rank2_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P) (hHP:H<
      _ = _:=by ring
   have hsimp:((P:E)^3*(4*10^11*(N:E)^2*(H:E)^2/(P:E)^6))^(1/2:E) ≤ 10^6*((N:E)*(H:E)/(P:E)^(3/2:E)):=by
    have hrew:(P:E)^3*(4*10^11*(N:E)^2*(H:E)^2/(P:E)^6) = (4*10^11:E)*(((N:E)*(H:E))^2/(P:E)^3):=by field_simp [hP_pos.ne']
-   rw [hrew,mul_rpow (by positivity) (by positivity),div_rpow (by positivity) (by positivity),← rpow_natCast ((N:E)*(H:E)) 2,← rpow_mul (by positivity),← rpow_natCast (P:E) 3,← rpow_mul hP_pos.le];have h2half:(2:E)*(1/2:E)=1:=by norm_num
+   rw [hrew,mul_rpow (by positivity) (by positivity),div_rpow (by positivity) (by positivity),← rpow_natCast ((N:E)*(H:E)) 2,← rpow_mul (by positivity),← rpow_natCast_mul hP_pos.le];have h2half:(2:E)*(1/2:E)=1:=by norm_num
    have h3half:(3:E)*(1/2:E)=3/2:=by norm_num
    push_cast;rw [h2half,rpow_one,h3half]
    have hc:(4*10^11:E)^(1/2:E)<=10^6:=by
@@ -5423,7 +5262,7 @@ lemma sum_rank2_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P) (hHP:H<
      _ = _:=by ring
   have hsimp:((P:E)^3*(2*10^7*(N:E)*(H:E)^3/(P:E)^2))^(1/2:E) ≤ 5000*((N:E)^(1/2:E)*((H:E)^(3/2:E)*(P:E)^(1/2:E))):=by
    have hrew:(P:E)^3*(2*10^7*(N:E)*(H:E)^3/(P:E)^2) = (2*10^7:E)*((N:E)*((H:E)^3*(P:E))):=by field_simp [hP_pos.ne']
-   rw [hrew,mul_rpow (by positivity) (by positivity),mul_rpow hN_pos.le (by positivity),mul_rpow (by positivity) hP_pos.le,← rpow_natCast (H:E) 3,← rpow_mul hH_pos.le];have h2half:(2:E)*(1/2:E)=1:=by norm_num
+   rw [hrew,mul_rpow (by positivity) (by positivity),mul_rpow hN_pos.le (by positivity),mul_rpow (by positivity) hP_pos.le,← rpow_natCast_mul hH_pos.le];have h2half:(2:E)*(1/2:E)=1:=by norm_num
    have h3half:(3:E)*(1/2:E)=3/2:=by norm_num
    push_cast;rw [h3half]
    have hc:(2*10^7:E)^(1/2:E)<=5000:=by
@@ -5451,11 +5290,7 @@ lemma rank1_fiber_primitive {N H P D D':ℕ} {t:ℕ × ℕ × ℕ}
   have hprod:=mem_product.mp (mem_filter.mp hq0).1;have hprod2:=mem_product.mp hprod.2;exact ⟨(Finset.mem_Icc.mp hprod.1).1,(Finset.mem_Icc.mp hprod2.1).1,(Finset.mem_Icc.mp hprod2.2).1⟩
  have hg0_pos:0 < g0:=Nat.gcd_pos_of_pos_right _ (by omega);let r1:=q0.1/g0;let r2:=q0.2.1/g0;let r3:=q0.2.2/g0;have hr1_mul:g0*r1=q0.1:=Nat.mul_div_cancel' ((Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_left _ _))
  have hr2_mul:g0*r2=q0.2.1:=Nat.mul_div_cancel' ((Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_right _ _));have hr3_mul:g0*r3=q0.2.2:=Nat.mul_div_cancel' (Nat.gcd_dvd_right _ _)
- have hr_pos:1<=r1/\1<=r2/\1<=r3:=by
-  refine ⟨?_,?_,?_⟩
-  · by_contra h;push Not at h;have h0:r1=0:=Nat.lt_one_iff.mp h;rw [h0,mul_zero] at hr1_mul;omega
-  · by_contra h;push Not at h;have h0:r2=0:=Nat.lt_one_iff.mp h;rw [h0,mul_zero] at hr2_mul;omega
-  · by_contra h;push Not at h;have h0:r3=0:=Nat.lt_one_iff.mp h;rw [h0,mul_zero] at hr3_mul;omega
+ have hr_pos:1<=r1/\1<=r2/\1<=r3:=⟨Nat.pos_of_ne_zero fun h=>by rw [h,mul_zero] at hr1_mul;omega,Nat.pos_of_ne_zero fun h=>by rw [h,mul_zero] at hr2_mul;omega,Nat.pos_of_ne_zero fun h=>by rw [h,mul_zero] at hr3_mul;omega⟩
  have hmul_all:∀ q∈Q,
    let d:=Nat.gcd (Nat.gcd q.1 q.2.1) q.2.2
    q=(d*r1,d*r2,d*r3)/\1<=d/\d<=D:=by
@@ -5466,46 +5301,14 @@ lemma rank1_fiber_primitive {N H P D D':ℕ} {t:ℕ × ℕ × ℕ}
   have hs1_mul:d*s1=q.1:=Nat.mul_div_cancel' ((Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_left _ _));have hs2_mul:d*s2=q.2.1:=Nat.mul_div_cancel' ((Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_right _ _))
   have hs3_mul:d*s3=q.2.2:=Nat.mul_div_cancel' (Nat.gcd_dvd_right _ _)
   have hprim_r:Nat.gcd (Nat.gcd r1 r2) r3=1:=by
-   set k:=Nat.gcd (Nat.gcd r1 r2) r3;have hk1:g0*k∣q0.1:=hr1_mul ▸ mul_dvd_mul_left g0 ((Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_left _ _));have hk2:g0*k∣q0.2.1:=hr2_mul ▸ mul_dvd_mul_left g0 ((Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_right _ _))
-   have hk3:g0*k∣q0.2.2:=hr3_mul ▸ mul_dvd_mul_left g0 (Nat.gcd_dvd_right _ _);have hkg:g0*k∣g0:=Nat.dvd_gcd (Nat.dvd_gcd hk1 hk2) hk3;have hle:g0*k<=g0:=Nat.le_of_dvd hg0_pos hkg;have hk_pos:0 < k:=Nat.gcd_pos_of_pos_right _ (by omega);nlinarith
+   show Nat.gcd (Nat.gcd (q0.1/g0) (q0.2.1/g0)) (q0.2.2/g0)=1;rw [Nat.gcd_div ((Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_left _ _)) ((Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_right _ _)),Nat.gcd_div (Nat.gcd_dvd_left _ _) (Nat.gcd_dvd_right _ _),Nat.div_self hg0_pos]
   have hprim_s:Nat.gcd (Nat.gcd s1 s2) s3=1:=by
-   set k:=Nat.gcd (Nat.gcd s1 s2) s3;have hk1:d*k∣q.1:=hs1_mul ▸ mul_dvd_mul_left d ((Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_left _ _));have hk2:d*k∣q.2.1:=hs2_mul ▸ mul_dvd_mul_left d ((Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_right _ _))
-   have hk3:d*k∣q.2.2:=hs3_mul ▸ mul_dvd_mul_left d (Nat.gcd_dvd_right _ _);have hkd:d*k∣d:=Nat.dvd_gcd (Nat.dvd_gcd hk1 hk2) hk3;have hle:d*k<=d:=Nat.le_of_dvd (by omega) hkd
-   have hs3_pos:1<=s3:=by
-    by_contra h;push Not at h
-    have hs0:s3=0:=Nat.lt_one_iff.mp h;rw [hs0,mul_zero] at hs3_mul;omega
-   have hk_pos:0 < k:=Nat.gcd_pos_of_pos_right _ (by omega);nlinarith
-  have hsr12:r1*s2=r2*s1:=by
-   have:(g0*d)*(r1*s2)=(g0*d)*(r2*s1):=by
-    calc
-     (g0*d)*(r1*s2)=(g0*r1)*(d*s2):=by ring
-     _ = q0.1*q.2.1:=by rw [hr1_mul,hs2_mul]
-     _ = q0.2.1*q.1:=hp.2.2
-     _ = (g0*r2)*(d*s1):=by rw [hr2_mul,hs1_mul]
-     _ = (g0*d)*(r2*s1):=by ring
-   exact mul_left_cancel₀ (by positivity) this
-  have hsr13:r1*s3=r3*s1:=by
-   have:(g0*d)*(r1*s3)=(g0*d)*(r3*s1):=by
-    calc
-     (g0*d)*(r1*s3)=(g0*r1)*(d*s3):=by ring
-     _ = q0.1*q.2.2:=by rw [hr1_mul,hs3_mul]
-     _ = q0.2.2*q.1:=hp.2.1.symm
-     _ = (g0*r3)*(d*s1):=by rw [hr3_mul,hs1_mul]
-     _ = (g0*d)*(r3*s1):=by ring
-   exact mul_left_cancel₀ (by positivity) this
-  have hr1_eq_s1:r1=s1:=by
-   have h1:Nat.gcd (Nat.gcd (r1*s1) (r1*s2)) (r1*s3)=r1:=by rw [Nat.gcd_mul_left,Nat.gcd_mul_left,hprim_s,mul_one]
-   have h2:Nat.gcd (Nat.gcd (s1*r1) (s1*r2)) (s1*r3)=s1:=by rw [Nat.gcd_mul_left,Nat.gcd_mul_left,hprim_r,mul_one]
-   calc
-    r1=Nat.gcd (Nat.gcd (r1*s1) (r1*s2)) (r1*s3):=h1.symm
-    _ = Nat.gcd (Nat.gcd (s1*r1) (s1*r2)) (s1*r3):=by rw [mul_comm r1 s1,hsr12,hsr13,mul_comm r2 s1,mul_comm r3 s1]
-    _ = s1:=h2
-  have hr2_eq_s2:r2=s2:=by
-   have:r1*s2=r1*r2:=by rw [hsr12,← hr1_eq_s1,mul_comm]
-   exact (mul_left_cancel₀ (by omega) this).symm
-  have hr3_eq_s3:r3=s3:=by
-   have:r1*s3=r1*r3:=by rw [hsr13,← hr1_eq_s1,mul_comm]
-   exact (mul_left_cancel₀ (by omega) this).symm
+   show Nat.gcd (Nat.gcd (q.1/d) (q.2.1/d)) (q.2.2/d)=1;rw [Nat.gcd_div ((Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_left _ _)) ((Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_right _ _)),Nat.gcd_div (Nat.gcd_dvd_left _ _) (Nat.gcd_dvd_right _ _),Nat.div_self hd_pos]
+  have hsr12:r1*s2=r2*s1:=Nat.eq_of_mul_eq_mul_left (by positivity:0<g0*d) (by have:=hp.2.2;rw [← hr1_mul,← hs2_mul,← hr2_mul,← hs1_mul] at this;linarith)
+  have hsr13:r1*s3=r3*s1:=Nat.eq_of_mul_eq_mul_left (by positivity:0<g0*d) (by have:=hp.2.1;rw [← hr1_mul,← hs3_mul,← hr3_mul,← hs1_mul] at this;linarith)
+  have hr1_eq_s1:r1=s1:=by rw [← mul_one r1,← hprim_s,← Nat.gcd_mul_left,← Nat.gcd_mul_left,hsr12,hsr13,mul_comm r1 s1,mul_comm r2 s1,mul_comm r3 s1,Nat.gcd_mul_left,Nat.gcd_mul_left,hprim_r,mul_one]
+  have hr2_eq_s2:r2=s2:=(Nat.eq_of_mul_eq_mul_left (by omega:0<r1) (by rw [hsr12,← hr1_eq_s1,mul_comm]:r1*s2=r1*r2)).symm
+  have hr3_eq_s3:r3=s3:=(Nat.eq_of_mul_eq_mul_left (by omega:0<r1) (by rw [hsr13,← hr1_eq_s1,mul_comm]:r1*s3=r1*r3)).symm
   refine ⟨?_,hd_pos,hd_le⟩;rcases q with ⟨q1,q2,q3⟩;simp only [Prod.mk.injEq];exact ⟨by rw [hr1_eq_s1,hs1_mul],by rw [hr2_eq_s2,hs2_mul],by rw [hr3_eq_s3,hs3_mul]⟩
  let dSet:=Q.image (fun q=>Nat.gcd (Nat.gcd q.1 q.2.1) q.2.2);have hdSet_ne:dSet.Nonempty:=⟨_,Finset.mem_image_of_mem _ hq0⟩;let d0:=dSet.max' hdSet_ne;rcases Finset.mem_image.mp (Finset.max'_mem dSet hdSet_ne) with ⟨qm,hqm,hd0_eq⟩
  have hd0_eq':Nat.gcd (Nat.gcd qm.1 qm.2.1) qm.2.2=d0:=hd0_eq;have hqm_spec:=hmul_all qm hqm
@@ -5514,50 +5317,27 @@ lemma rank1_fiber_primitive {N H P D D':ℕ} {t:ℕ × ℕ × ℕ}
    intro a ha b hb heq;dsimp only at heq;rw [(hmul_all a ha).1,(hmul_all b hb).1,heq]
   have hsub:dSet⊆Finset.Icc 1 d0:=by
    intro d hd;rcases Finset.mem_image.mp hd with ⟨q,hq,rfl⟩;exact Finset.mem_Icc.mpr ⟨(hmul_all q hq).2.1,Finset.le_max' dSet _ hd⟩
-  calc
-   Q.card=dSet.card:=(Finset.card_image_iff.mpr hinj).symm
-   _ <= (Finset.Icc 1 d0).card:=Finset.card_le_card hsub
-   _ = d0:=by rw [Nat.card_Icc];omega
+  exact (Finset.card_image_iff.mpr hinj).symm.trans_le ((Finset.card_le_card hsub).trans_eq (by simp))
  refine ⟨r1,r2,r3,d0,hr_pos.1,hr_pos.2.1,hr_pos.2.2,hcard_le_d0,hd0_eq' ▸ hqm_spec.2.2,?_⟩;rw [← hd0_eq',← hqm_spec.1];exact hqm
 set_option maxHeartbeats 2000000 in
 lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
   (hHP:H<=4*P) (hD:1<=D) (hDH:D<=H) (hD':1<=D') :
   (∑ t∈(PrimeTriples P).filter (fun t=>FiberRank1 (sextupleFiber N H P D D' t)),((sextupleFiber N H P D D' t).card:E)) ≤ 300*(N:E)^(3/5:E)*(H:E)^(6/5:E) + 800*(D':E)^(1/3:E)*(H:E)*(N:E)^(2/3:E) + 2000*(D':E)^(1/3:E)*(H:E)^(3/2:E)*(N:E)^(1/2:E):=by
  classical
- let R1:=(PrimeTriples P).filter (fun t=>FiberRank1 (sextupleFiber N H P D D' t));have hP_pos:(0:E) < (P:E):=by exact_mod_cast (show 0 < P by omega)
- have hN_pos:(0:E) < (N:E):=by exact_mod_cast hN
- have hH_pos:(0:E) < (H:E):=by exact_mod_cast hH
- have hD'_pos:(0:E) < (D':E):=by exact_mod_cast hD'
+ let R1:=(PrimeTriples P).filter (fun t=>FiberRank1 (sextupleFiber N H P D D' t));have hP_pos:(0:E) < (P:E):=mod_cast (show 0 < P by omega)
+ have hN_pos:(0:E) < (N:E):=mod_cast hN
+ have hH_pos:(0:E) < (H:E):=mod_cast hH
+ have hD'_pos:(0:E) < (D':E):=mod_cast hD'
  let B1:ℕ:=Nat.log 2 D+2
  let T1:ℕ->Finset (ℕ × ℕ × ℕ):=fun k =>
   R1.filter (fun t=>2^k<=(sextupleFiber N H P D D' t).card ∧ (sextupleFiber N H P D D' t).card < 2^(k+1))
- have hR1_layers:∑ t∈R1,((sextupleFiber N H P D D' t).card:E) ≤ ∑ k∈Finset.range B1,(2*(2:E)^k*((T1 k).card:E)):=by
-  have hcov:R1=(Finset.range B1).biUnion T1:=by
-   ext t;simp only [Finset.mem_biUnion,Finset.mem_range,T1,mem_filter];constructor
-   ·
-    intro ht;have hrk1:=(mem_filter.mp ht).2;obtain ⟨_,_,_,d0,_,_,_,hcd0,hd0D,_⟩:=rank1_fiber_primitive hrk1;have hpos:1<=(sextupleFiber N H P D D' t).card:=Finset.card_pos.mpr hrk1.1;have hleD:(sextupleFiber N H P D D' t).card<=D:=hcd0.trans hd0D
-    let k:=Nat.log 2 (sextupleFiber N H P D D' t).card;refine ⟨k,?_,ht,Nat.pow_log_le_self 2 (by omega),Nat.lt_pow_succ_log_self (by norm_num) _⟩
-    have:=Nat.log_mono_right (b:=2) hleD;dsimp [B1];omega
-   · rintro ⟨_,_,ht,_,_⟩;exact ht
-  have hdisj:Set.PairwiseDisjoint (↑(Finset.range B1):Set ℕ) T1:=by
-   intro k1 _ k2 _ hne;dsimp only [Function.onFun];rw [Finset.disjoint_left];intro t ht1 ht2;have h1:=(mem_filter.mp ht1).2;have h2:=(mem_filter.mp ht2).2;rcases lt_or_gt_of_ne hne with hlt | hgt
-   · have:2^(k1+1)<=2^k2:=Nat.pow_le_pow_right (by norm_num) (by omega);omega
-   · have:2^(k2+1)<=2^k1:=Nat.pow_le_pow_right (by norm_num) (by omega);omega
-  rw [hcov,Finset.sum_biUnion hdisj];apply sum_le_sum;intro k _
-  calc
-   ∑ t∈T1 k,((sextupleFiber N H P D D' t).card:E)
-      ≤ ∑ _t∈T1 k,(2*(2:E)^k):=by
-    apply sum_le_sum;intro t ht
-    have:((sextupleFiber N H P D D' t).card:E)<=(2:E)^(k+1):=by exact_mod_cast (mem_filter.mp ht).2.2.le
-    rw [pow_succ'] at this;linarith
-   _ = 2*(2:E)^k*((T1 k).card:E):=by simp;ring
+ have hR1_layers:∑ t∈R1,((sextupleFiber N H P D D' t).card:E) ≤ ∑ k∈Finset.range B1,(2*(2:E)^k*((T1 k).card:E)):=dl _ _ _ fun t ht=>by
+  obtain ⟨_,_,_,d0,_,_,_,hcd0,hd0D,_⟩:=rank1_fiber_primitive (mem_filter.mp ht).2;exact ⟨Finset.card_pos.mpr (mem_filter.mp ht).2.1,(hcd0.trans hd0D).trans_lt ((Nat.lt_pow_succ_log_self (by norm_num) D).trans_le (Nat.pow_le_pow_right (by norm_num) (by dsimp [B1];omega)))⟩
  let PrimePairs:Finset (ℕ × ℕ) := ((Finset.Ico P (2*P))×ˢ(Finset.Ico P (2*P))).filter (fun p =>
    Nat.Prime p.1/\Nat.Prime p.2/\p.1≠p.2)
  have hPP_card:(PrimePairs.card:E)<=(P:E)^2:=by
-  have h1:PrimePairs.card<=((Finset.Ico P (2*P))×ˢ(Finset.Ico P (2*P))).card :=Finset.card_filter_le _ _;simp only [Finset.card_product,Nat.card_Ico] at h1;have h2P:2*P-P=P:=by omega
-  rw [h2P] at h1
-  have:(PrimePairs.card:E)<=(P:E)*(P:E):=by exact_mod_cast h1
-  linarith
+  have h1:PrimePairs.card<=((Finset.Ico P (2*P))×ˢ(Finset.Ico P (2*P))).card :=Finset.card_filter_le _ _;simp only [Finset.card_product,Nat.card_Ico,show 2*P-P=P by omega] at h1
+  rw [sq];exact_mod_cast h1
  let pairFiber:ℕ->(ℕ × ℕ)->Finset (ℕ × ℕ):=fun k p =>
   let K:=2^k;let Rmax:=2*N/(K*P^2)
   ((Finset.Icc 1 Rmax)×ˢ(Finset.Icc 1 Rmax)).filter (fun r =>
@@ -5579,28 +5359,10 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
    have hex_prim:∀ t∈T1 k,∃ r:ℕ × ℕ × ℕ,(r.1,r.2.1)∈pairFiber k (t.1,t.2.1) ∧ (K:ℤ) * |((t.1:ℤ)^2*(r.1:ℤ)-(t.2.2:ℤ)^2*(r.2.2:ℤ))| < (H:ℤ) ∧ IsMinPrimeSqDiv P t.2.2 (t.2.2^2*r.2.2):=by
     intro t ht;rcases mem_filter.mp ht with ⟨ht_R1,hge,_⟩;have ht_pr:=(mem_filter.mp ht_R1).1;have hfl_pr:=mem_filter.mp ht_pr;obtain ⟨r1,r2,r3,d0,hr1,hr2,hr3,hcd0,_,hmem⟩ :=rank1_fiber_primitive (mem_filter.mp ht_R1).2;have hK_le_d0:K<=d0:=hge.trans hcd0
     have hfl:=(mem_filter.mp hmem).2;have hp1_ge:P<=t.1:=(Finset.mem_Ico.mp (mem_product.mp hfl_pr.1).1).1;have hp2_ge:P<=t.2.1:=(Finset.mem_Ico.mp (mem_product.mp (mem_product.mp hfl_pr.1).2).1).1
-    have h1_le:K*(t.1^2*r1)<=2*N:=by
-      calc
-        K*(t.1^2*r1)<=d0*(t.1^2*r1):=Nat.mul_le_mul_right _ hK_le_d0
-        _ = t.1^2*(d0*r1):=by ring
-        _ <= 2*N:=hfl.1
-    have h2_le:K*(t.2.1^2*r2)<=2*N:=by
-      calc
-        K*(t.2.1^2*r2)<=d0*(t.2.1^2*r2):=Nat.mul_le_mul_right _ hK_le_d0
-        _ = t.2.1^2*(d0*r2):=by ring
-        _ <= 2*N:=hfl.2.1
-    have hr1_le:r1<=2*N/(K*P^2):=by
-      apply Nat.le_div_iff_mul_le (by positivity) |>.mpr
-      calc
-        r1*(K*P^2)=K*(P^2*r1):=by ring
-        _ <= K*(t.1^2*r1):=Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hp1_ge 2))
-        _ <= 2*N:=h1_le
-    have hr2_le:r2<=2*N/(K*P^2):=by
-      apply Nat.le_div_iff_mul_le (by positivity) |>.mpr
-      calc
-        r2*(K*P^2)=K*(P^2*r2):=by ring
-        _ <= K*(t.2.1^2*r2):=Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hp2_ge 2))
-        _ <= 2*N:=h2_le
+    have h1_le:K*(t.1^2*r1)<=2*N:=by nlinarith [hfl.1,Nat.mul_le_mul_right (t.1^2*r1) hK_le_d0]
+    have h2_le:K*(t.2.1^2*r2)<=2*N:=by nlinarith [hfl.2.1,Nat.mul_le_mul_right (t.2.1^2*r2) hK_le_d0]
+    have hr1_le:r1<=2*N/(K*P^2):=(Nat.le_div_iff_mul_le (by positivity)).2 (by nlinarith [Nat.mul_le_mul_left K (Nat.mul_le_mul_right r1 (Nat.pow_le_pow_left hp1_ge 2))])
+    have hr2_le:r2<=2*N/(K*P^2):=(Nat.le_div_iff_mul_le (by positivity)).2 (by nlinarith [Nat.mul_le_mul_left K (Nat.mul_le_mul_right r2 (Nat.pow_le_pow_left hp2_ge 2))])
     have h12_ne:(t.1:ℤ)^2*(r1:ℤ)-(t.2.1:ℤ)^2*(r2:ℤ)≠0:=by
       intro h0
       have heqN:t.1^2*(d0*r1)=t.2.1^2*(d0*r2):=by
@@ -5609,19 +5371,17 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
       have hmin1:=hfl.2.2.2.2.2.2.1;have hmin2:=hfl.2.2.2.2.2.2.2.1;rw [heqN] at hmin1;exact hfl_pr.2.2.2.2.1 (isMinPrimeSqDiv_unique hmin1 hmin2)
     have h12_lt:(K:ℤ) * |((t.1:ℤ)^2*(r1:ℤ)-(t.2.1:ℤ)^2*(r2:ℤ))| < (H:ℤ):=by
       have h:=hfl.2.2.2.2.2.1;have hrew:(t.1:ℤ)^2*((d0*r1:ℕ):ℤ)-(t.2.1:ℤ)^2*((d0*r2:ℕ):ℤ) = (d0:ℤ)*((t.1:ℤ)^2*(r1:ℤ)-(t.2.1:ℤ)^2*(r2:ℤ)):=by push_cast;ring
-      rw [hrew,abs_mul,abs_of_nonneg (Nat.cast_nonneg d0)] at h;have hKd:(K:ℤ)<=(d0:ℤ):=by exact_mod_cast hK_le_d0
+      rw [hrew,abs_mul,abs_of_nonneg (Nat.cast_nonneg d0)] at h;have hKd:(K:ℤ)<=(d0:ℤ):=mod_cast hK_le_d0
       nlinarith [abs_nonneg ((t.1:ℤ)^2*(r1:ℤ)-(t.2.1:ℤ)^2*(r2:ℤ))]
     have h13_lt:(K:ℤ) * |((t.1:ℤ)^2*(r1:ℤ)-(t.2.2:ℤ)^2*(r3:ℤ))| < (H:ℤ):=by
       have h:=hfl.2.2.2.1;have hrew:(t.1:ℤ)^2*((d0*r1:ℕ):ℤ)-(t.2.2:ℤ)^2*((d0*r3:ℕ):ℤ) = (d0:ℤ)*((t.1:ℤ)^2*(r1:ℤ)-(t.2.2:ℤ)^2*(r3:ℤ)):=by push_cast;ring
-      rw [hrew,abs_mul,abs_of_nonneg (Nat.cast_nonneg d0)] at h;have hKd:(K:ℤ)<=(d0:ℤ):=by exact_mod_cast hK_le_d0
+      rw [hrew,abs_mul,abs_of_nonneg (Nat.cast_nonneg d0)] at h;have hKd:(K:ℤ)<=(d0:ℤ):=mod_cast hK_le_d0
       nlinarith [abs_nonneg ((t.1:ℤ)^2*(r1:ℤ)-(t.2.2:ℤ)^2*(r3:ℤ))]
     have hgcd12:Nat.gcd r1 r2<=D':=by
       have h:=hfl.2.2.2.2.2.2.2.2.2.2;rw [Nat.gcd_mul_left] at h;have hd0_pos:1<=d0:=by omega
       nlinarith
     refine ⟨(r1,r2,r3),?_,h13_lt,isMinPrimeSqDiv_of_mul_dvd hfl.2.2.2.2.2.2.2.2.1⟩;simp only [pairFiber,mem_filter,mem_product,Finset.mem_Icc];exact ⟨⟨⟨hr1,hr1_le⟩,⟨hr2,hr2_le⟩⟩,h1_le,h2_le,Int.one_le_abs h12_ne,h12_lt,hgcd12⟩
-   let rOf:(ℕ × ℕ × ℕ)->ℕ × ℕ × ℕ:=fun t=>if h:t∈T1 k then Classical.choose (hex_prim t h) else (0,0,0)
-   have hrOf_spec:∀ t∈T1 k,((rOf t).1,(rOf t).2.1)∈pairFiber k (t.1,t.2.1) ∧ (K:ℤ) * |((t.1:ℤ)^2*((rOf t).1:ℤ)-(t.2.2:ℤ)^2*((rOf t).2.2:ℤ))| < (H:ℤ) ∧ IsMinPrimeSqDiv P t.2.2 (t.2.2^2*(rOf t).2.2):=by
-    intro t ht;simp only [rOf,ht,↓reduceDIte];exact Classical.choose_spec (hex_prim t ht)
+   choose! rOf hrOf_spec using hex_prim
    let T1_rk2:=(T1 k).filter (fun t=>pairRank2 k (t.1,t.2.1));let T1_rk1:=(T1 k).filter (fun t=>¬ pairRank2 k (t.1,t.2.1));have hT1_split:(T1 k).card=T1_rk2.card+T1_rk1.card :=(Finset.card_filter_add_card_filter_not _).symm
    have hproj:∀ (U:Finset (ℕ × ℕ × ℕ)) (PP_sub:Finset (ℕ × ℕ)),U⊆T1 k->(∀ t∈U,(t.1,t.2.1)∈PP_sub) → (U.card:E)<=(3*(H:E)/(K:E))*∑ p∈PP_sub,((pairFiber k p).card:E):=by
     intro U PP_sub hU_sub hU_pp;let proj:(ℕ × ℕ × ℕ)->(ℕ × ℕ) × (ℕ × ℕ):=fun t=>((t.1,t.2.1),((rOf t).1,(rOf t).2.1));let target:Finset ((ℕ × ℕ) × (ℕ × ℕ)) :=PP_sub.biUnion (fun p=>(pairFiber k p).image (fun r=>(p,r)))
@@ -5639,7 +5399,7 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
         rw [hp1,hr1] at hlt
         have habs_le:|(center-mOf t)| ≤ rad:=by
           have h1:(K:ℤ) * |center-mOf t| < (H:ℤ):=by dsimp [center,mOf];exact hlt
-          have hdiv:|center-mOf t| ≤ (H:ℤ)/(K:ℤ) :=Int.le_ediv_of_mul_le (by exact_mod_cast (show 0 < K by positivity)) (by linarith);dsimp [rad];exact_mod_cast hdiv
+          have hdiv:|center-mOf t| ≤ (H:ℤ)/(K:ℤ) :=Int.le_ediv_of_mul_le (mod_cast (show 0 < K by positivity)) (by linarith);dsimp [rad];exact_mod_cast hdiv
         have hbd:=abs_le.mp habs_le;exact Finset.mem_Icc.mpr ⟨by omega,by omega⟩
       have hcard:F.card<=2*(H/K)+1:=by
         calc
@@ -5647,29 +5407,15 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
           _ <= (Finset.Icc (center-rad) (center+rad)).card:=Finset.card_le_card hm_sub
           _ = 2*(H/K)+1:=by rw [Int.card_Icc];dsimp [rad];omega
       have hdiv_le:((H/K:ℕ):E)<=(H:E)/(K:E):=by rw [le_div_iff₀ hKR_pos];exact_mod_cast Nat.div_mul_le_self H K
-      have h1_le:(1:E)<=(H:E)/(K:E):=(one_le_div hKR_pos).mpr (by exact_mod_cast hK_le_H);have hcast:(F.card:E)<=2*((H/K:ℕ):E)+1:=by exact_mod_cast hcard
+      have h1_le:(1:E)<=(H:E)/(K:E):=(one_le_div hKR_pos).mpr (mod_cast hK_le_H);have hcast:(F.card:E)<=2*((H/K:ℕ):E)+1:=mod_cast hcard
       change (F.card:E)<=3*(H:E)/(K:E);have h3:3*(H:E)/(K:E)=3*((H:E)/(K:E)):=by ring
       linarith
-    have hpart:U.card=∑ w∈target,(U.filter (fun t=>proj t=w)).card:=by
-      rw [← card_biUnion]
-      ·
-        congr 1;ext t;simp only [Finset.mem_biUnion,mem_filter];constructor
-        · intro ht;exact ⟨proj t,hproj_mem t ht,ht,rfl⟩
-        · rintro ⟨_,_,ht,_⟩;exact ht
-      ·
-        intro w1 _ w2 _ hne;dsimp only [Function.onFun];rw [Finset.disjoint_left];intro t h1 h2;exact hne ((mem_filter.mp h1).2.symm.trans (mem_filter.mp h2).2)
+    have hpart:U.card=∑ w∈target,(U.filter (fun t=>proj t=w)).card:=card_eq_sum_card_fiberwise hproj_mem
     have htarget_card:(target.card:E)<=∑ p∈PP_sub,((pairFiber k p).card:E):=by
-      have h1:target.card<=∑ p∈PP_sub,((pairFiber k p).image (fun r=>(p,r))).card :=Finset.card_biUnion_le
-      have h2:∑ p∈PP_sub,((pairFiber k p).image (fun r=>(p,r))).card = ∑ p∈PP_sub,(pairFiber k p).card:=by
-        apply sum_congr rfl;intro p _;exact Finset.card_image_of_injective _ (fun a b h=>(Prod.mk.inj h).2)
-      exact_mod_cast (h2 ▸ h1)
-    rw [hpart,Nat.cast_sum]
-    calc
-      _ <= ∑ _w∈target,(3*(H:E)/(K:E)):=sum_le_sum hfib_proj
-      _ = (3*(H:E)/(K:E))*(target.card:E):=by simp;ring
-      _ <= (3*(H:E)/(K:E))*∑ p∈PP_sub,((pairFiber k p).card:E) :=mul_le_mul_of_nonneg_left htarget_card (by positivity)
+      exact_mod_cast card_biUnion_le.trans (sum_le_sum fun p _=>card_image_le)
+    rw [hpart,Nat.cast_sum];exact (sum_le_card_nsmul _ _ _ hfib_proj).trans (by rw [nsmul_eq_mul,mul_comm];exact mul_le_mul_of_nonneg_left htarget_card (by positivity))
    have hT1_rk2_triv:(T1_rk2.card:E)<=(P:E)^3:=by
-    have hnat:T1_rk2.card<=(PrimeTriples P).card :=((Finset.card_filter_le _ _).trans (Finset.card_filter_le _ _)).trans (Finset.card_filter_le _ _);exact (by exact_mod_cast hnat:(T1_rk2.card:E)<=((PrimeTriples P).card:E)).trans (card_primeTriples_le P)
+    have hnat:T1_rk2.card<=(PrimeTriples P).card :=((Finset.card_filter_le _ _).trans (Finset.card_filter_le _ _)).trans (Finset.card_filter_le _ _);exact (mod_cast hnat:(T1_rk2.card:E)<=((PrimeTriples P).card:E)).trans (card_primeTriples_le P)
    have hT1_rk2_lat:(T1_rk2.card:E)<=600*(N:E)*(H:E)^2/((K:E)^3*(P:E)^2):=by
     let PP2:=PrimePairs.filter (fun p=>pairRank2 k p)
     have h1:=hproj T1_rk2 PP2 (Finset.filter_subset _ _) (by
@@ -5680,44 +5426,37 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
       let S2:Finset (ℤ × ℤ):=(pairFiber k p).image (fun r=>((r.1:ℤ),(r.2:ℤ)))
       have hinj2:Function.Injective (fun r:ℕ × ℕ=>((r.1:ℤ),(r.2:ℤ))):=by
         intro a b h;simp only [Prod.mk.injEq,Nat.cast_inj] at h;ext <;> [exact h.1;exact h.2]
-      have hcard2:((pairFiber k p).card:E)=(S2.card:E):=by exact_mod_cast (Finset.card_image_of_injective _ hinj2).symm
+      have hcard2:((pairFiber k p).card:E)=(S2.card:E):=mod_cast (Finset.card_image_of_injective _ hinj2).symm
       have hS2_bd:∀ z∈S2,
           |((p.1:E)^2)*(z.1:E)| ≤ 2*(N:E)/(K:E) ∧
           |((p.1:E)^2)*(z.1:E)-((p.2:E)^2)*(z.2:E)| ≤ (H:E)/(K:E):=by
         intro z hz;rcases Finset.mem_image.mp hz with ⟨r,hr,rfl⟩;have hfl:=(mem_filter.mp hr).2;refine ⟨?_,?_⟩
         ·
           dsimp only;rw [abs_of_nonneg (by positivity),le_div_iff₀ hKR_pos]
-          have:(K:E)*((p.1:E)^2*(r.1:E))<=2*(N:E):=by exact_mod_cast hfl.1
+          have:(K:E)*((p.1:E)^2*(r.1:E))<=2*(N:E):=mod_cast hfl.1
           push_cast;linarith
         ·
           dsimp only;rw [le_div_iff₀ hKR_pos]
-          have:(K:E) * |((p.1:E)^2*(r.1:E)-(p.2:E)^2*(r.2:E))| ≤ (H:E):=by exact_mod_cast hfl.2.2.2.1.le
+          have:(K:E) * |((p.1:E)^2*(r.1:E)-(p.2:E)^2*(r.2:E))| ≤ (H:E):=mod_cast hfl.2.2.2.1.le
           push_cast;linarith
       have hbox2:=card_rank2_box_le (p1:=(p.1:E)^2) (p2:=(p.2:E)^2)
         (A:=2*(N:E)/(K:E)) (B:=(H:E)/(K:E))
-        (pow_pos (by exact_mod_cast (show 0 < p.1 by omega)) 2)
-        (pow_pos (by exact_mod_cast (show 0 < p.2 by omega)) 2)
+        (pow_pos (mod_cast (show 0 < p.1 by omega)) 2)
+        (pow_pos (mod_cast (show 0 < p.2 by omega)) 2)
         (by positivity) (by positivity) S2 hS2_bd
         ⟨((u.1:ℤ),(u.2:ℤ)),Finset.mem_image_of_mem _ hu,((v.1:ℤ),(v.2:ℤ)),Finset.mem_image_of_mem _ hv,hdet2⟩
       rw [hcard2]
-      have hden:(P:E)^4<=(p.1:E)^2*(p.2:E)^2:=by
-        calc
-          (P:E)^4=(P:E)^2*(P:E)^2:=by ring
-          _ <= (p.1:E)^2*(p.2:E)^2 := mul_le_mul (pow_le_pow_left₀ hP_pos.le (by exact_mod_cast hp1_ge) 2)
-            (pow_le_pow_left₀ hP_pos.le (by exact_mod_cast hp2_ge) 2) (by positivity) (by positivity)
+      have hden:(P:E)^4<=(p.1:E)^2*(p.2:E)^2:=by rw [show (P:E)^4=P^2*P^2 by ring];gcongr<;>assumption_mod_cast
       calc
-        (S2.card:E)<=100*(2*(N:E)/(K:E))*((H:E)/(K:E))/((p.1:E)^2*(p.2:E)^2):=hbox2
+        (S2.card:E)<=_:=hbox2
         _ = (200*(N:E)*(H:E)/(K:E)^2)/((p.1:E)^2*(p.2:E)^2):=by ring
-        _ <= (200*(N:E)*(H:E)/(K:E)^2)/(P:E)^4 :=div_le_div_of_nonneg_left (by positivity) (pow_pos hP_pos 4) hden
-        _ = 200*(N:E)*(H:E)/((K:E)^2*(P:E)^4):=by ring
+        _ <= (200*(N:E)*(H:E)/(K:E)^2)/(P:E)^4 :=div_le_div_of_nonneg_left (by positivity) (by positivity) hden
+        _ = _:=by ring
     have hsum2:∑ p∈PP2,((pairFiber k p).card:E)<=200*(N:E)*(H:E)/((K:E)^2*(P:E)^2):=by
       calc
-        _ <= ∑ _p∈PP2,(200*(N:E)*(H:E)/((K:E)^2*(P:E)^4)):=sum_le_sum hfib2
-        _ = (PP2.card:E)*(200*(N:E)*(H:E)/((K:E)^2*(P:E)^4)):=by simp
-        _ <= (P:E)^2*(200*(N:E)*(H:E)/((K:E)^2*(P:E)^4)):=by
-          have hle:(PP2.card:E)<=(PrimePairs.card:E):=by exact_mod_cast Finset.card_filter_le _ _
-          exact mul_le_mul_of_nonneg_right (hle.trans hPP_card) (by positivity)
-        _ = 200*(N:E)*(H:E)/((K:E)^2*(P:E)^2):=by field_simp [hP_pos.ne']
+        _ <= (PP2.card:E)*(200*(N:E)*(H:E)/((K:E)^2*(P:E)^4)):=(sum_le_card_nsmul _ _ _ hfib2).trans_eq (nsmul_eq_mul _ _)
+        _ <= (P:E)^2*(200*(N:E)*(H:E)/((K:E)^2*(P:E)^4)):=by gcongr;exact (mod_cast card_filter_le _ _:(PP2.card:E)<=PrimePairs.card).trans hPP_card
+        _ = _:=by field_simp
     calc
       (T1_rk2.card:E)<=(3*(H:E)/(K:E))*(200*(N:E)*(H:E)/((K:E)^2*(P:E)^2)) :=h1.trans (mul_le_mul_of_nonneg_left hsum2 (by positivity))
       _ = 600*(N:E)*(H:E)^2/((K:E)^3*(P:E)^2):=by ring
@@ -5740,14 +5479,10 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
       generalize ∑ p∈PP1,((pairFiber k p).card:E)=S
       field_simp [pow_ne_zero k (by norm_num:(2:E)≠0)];ring
     linarith
-   have hsplitR:((T1 k).card:E)=(T1_rk2.card:E)+(T1_rk1.card:E):=by exact_mod_cast hT1_split
+   have hsplitR:((T1 k).card:E)=(T1_rk2.card:E)+(T1_rk1.card:E):=mod_cast hT1_split
    dsimp only [PP1] at h2K_rk1;rw [hsplitR];linarith
   ·
-   rw [Finset.not_nonempty_iff_eq_empty.mp hne,Finset.card_empty,Nat.cast_zero,mul_zero]
-   have hmin_nn:0<=min ((2:E)^k*(P:E)^3)
-      (600*(N:E)*(H:E)^2/(((2:E)^k)^2*(P:E)^2)) :=
-    le_min (by positivity) (by positivity)
-   have hsum_nn:0<=∑ p∈PrimePairs.filter (fun p=>(pairFiber k p).Nonempty/\¬ pairRank2 k p),((pairFiber k p).card:E):=Finset.sum_nonneg (fun _ _=>Nat.cast_nonneg _);exact add_nonneg (mul_nonneg (by norm_num) hmin_nn) (mul_nonneg (by positivity) hsum_nn)
+   rw [Finset.not_nonempty_iff_eq_empty.mp hne,Finset.card_empty,Nat.cast_zero,mul_zero];positivity
  have hS1b:∑ k∈Finset.range B1,2*min ((2:E)^k*(P:E)^3)
           (600*(N:E)*(H:E)^2/(((2:E)^k)^2*(P:E)^2)) ≤
    300*(N:E)^(3/5:E)*(H:E)^(6/5:E):=by
@@ -5760,10 +5495,10 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
     (θ:=2/5) (by positivity) (by positivity) (by norm_num) (by norm_num)
    have hK_pos:(0:E) < (2:E)^k:=by positivity
    have hA_exp:((2:E)^k*(P:E)^3)^(2/5:E) = ((2:E)^k)^(2/5:E)*(P:E)^(6/5:E):=by
-    rw [mul_rpow hK_pos.le (by positivity),← rpow_natCast (P:E) 3,← rpow_mul hP_pos.le];norm_num
+    rw [mul_rpow hK_pos.le (by positivity),← rpow_natCast_mul hP_pos.le];norm_num
    have hB_exp:(600*(N:E)*(H:E)^2/(((2:E)^k)^2*(P:E)^2))^(1-2/5:E) = (600:E)^(3/5:E)*(N:E)^(3/5:E)*(H:E)^(6/5:E) * ((2:E)^k)^(-(6/5:E))*(P:E)^(-(6/5:E)):=by
     norm_num
-    rw [div_rpow (by positivity) (by positivity),mul_rpow (by positivity) (by positivity),mul_rpow (by norm_num) hN_pos.le,mul_rpow (by positivity) (by positivity),← rpow_natCast (H:E) 2,← rpow_mul hH_pos.le,← rpow_natCast ((2:E)^k) 2,← rpow_mul hK_pos.le,← rpow_natCast (P:E) 2,← rpow_mul hP_pos.le]
+    rw [div_rpow (by positivity) (by positivity),mul_rpow (by positivity) (by positivity),mul_rpow (by norm_num) hN_pos.le,mul_rpow (by positivity) (by positivity),← rpow_natCast_mul hH_pos.le,← rpow_natCast_mul hK_pos.le,← rpow_natCast_mul hP_pos.le]
     norm_num;rw [div_eq_mul_inv,mul_inv,← rpow_neg hK_pos.le,← rpow_neg hP_pos.le];ring
    rw [hA_exp,hB_exp] at hm;have hP_cancel:(P:E)^(6/5:E)*(P:E)^(-(6/5:E))=1:=by rw [← rpow_add hP_pos];simp
    have hK_comb:((2:E)^k)^(2/5:E)*((2:E)^k)^(-(6/5:E)) = ((2:E)^k)^(-(4/5:E)):=by rw [← rpow_add hK_pos];norm_num
@@ -5773,18 +5508,8 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
       _ = _:=by rw [hK_comb,hP_cancel,mul_one]
    rw [hprod_eq] at hm;linarith
   have hgeom:=sum_dyadic_inv_rpow_le B1 (α:=4/5) (by norm_num)
-  have hgeom_le:1/(1-(2:E)^(-(4/5:E)))<=3:=by
-   have h2:(2:E)^(-(4/5:E))<=2/3:=by
-    rw [rpow_neg (by norm_num)]
-    have hle:(3/2:E)<=(2:E)^(4/5:E):=by
-      have h5:(3/2:E)^5<=(2:E)^4:=by norm_num
-      have hrp:=rpow_le_rpow (by positivity) h5 (by norm_num:(0:E)<=1/5);rw [← rpow_natCast (3/2:E) 5,← rpow_mul (by norm_num),← rpow_natCast (2:E) 4,← rpow_mul (by norm_num)] at hrp;norm_num at hrp;exact hrp
-    have hinv:=inv_anti₀ (by norm_num:(0:E) < 3/2) hle;norm_num at hinv;exact hinv
-   have hpos:0 < 1-(2:E)^(-(4/5:E)):=by linarith
-   rw [div_le_iff₀ hpos];linarith
-  have h600:(600:E)^(3/5:E)<=50:=by
-   have hle:(600:E)^3<=(50:E)^5:=by norm_num
-   have hrp:=rpow_le_rpow (by positivity) hle (by norm_num:(0:E)<=1/5);rw [← rpow_natCast (600:E) 3,← rpow_mul (by norm_num),← rpow_natCast (50:E) 5,← rpow_mul (by norm_num)] at hrp;norm_num at hrp;exact hrp
+  have hgeom_le:1/(1-(2:E)^(-(4/5:E)))<=3:=gq 4 5 (by norm_num) (by norm_num)
+  have h600:(600:E)^(3/5:E)<=50:=rq 3 5 (by norm_num)
   calc
    _ <= ∑ k∈Finset.range B1,(2*(600:E)^(3/5:E)*(N:E)^(3/5:E)*(H:E)^(6/5:E) * ((2:E)^k)^(-(4/5:E))):=sum_le_sum hterm
    _ = (2*(600:E)^(3/5:E)*(N:E)^(3/5:E)*(H:E)^(6/5:E)) * ∑ k∈Finset.range B1,((2:E)^k)^(-(4/5:E)):=(Finset.mul_sum _ _ _).symm
@@ -5804,10 +5529,8 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
    have hr0_pos:1<=r0.1/\1<=r0.2:=by
     have h:=mem_product.mp (mem_filter.mp hr0).1;exact ⟨(Finset.mem_Icc.mp h.1).1,(Finset.mem_Icc.mp h.2).1⟩
    let g0:=Nat.gcd r0.1 r0.2;have hg0_pos:0 < g0:=Nat.gcd_pos_of_pos_left _ (by omega);let t:=r0.1/g0;let u:=r0.2/g0;have ht_mul:g0*t=r0.1:=Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _);have hu_mul:g0*u=r0.2:=Nat.mul_div_cancel' (Nat.gcd_dvd_right _ _)
-   have htu_pos:1<=t/\1<=u := ⟨by by_contra h;push Not at h;have h0:t=0:=Nat.lt_one_iff.mp h;rw [h0,mul_zero] at ht_mul;omega,by by_contra h;push Not at h;have h0:u=0:=Nat.lt_one_iff.mp h;rw [h0,mul_zero] at hu_mul;omega⟩
-   have hprim_tu:Nat.gcd t u=1:=by
-    set d:=Nat.gcd t u;have h1:g0*d∣r0.1:=ht_mul ▸ mul_dvd_mul_left g0 (Nat.gcd_dvd_left _ _);have h2:g0*d∣r0.2:=hu_mul ▸ mul_dvd_mul_left g0 (Nat.gcd_dvd_right _ _);have hle:g0*d<=g0:=Nat.le_of_dvd hg0_pos (Nat.dvd_gcd h1 h2)
-    have hd_pos:0 < d:=Nat.gcd_pos_of_pos_left _ (by omega);nlinarith
+   have htu_pos:1<=t/\1<=u := ⟨Nat.pos_of_ne_zero fun h=>by rw [h,mul_zero] at ht_mul;omega,Nat.pos_of_ne_zero fun h=>by rw [h,mul_zero] at hu_mul;omega⟩
+   have hprim_tu:Nat.Coprime t u:=Nat.coprime_div_gcd_div_gcd hg0_pos
    have hmul_all:∀ r∈pairFiber k p,
       let e:=Nat.gcd r.1 r.2
       r=(e*t,e*u)/\1<=e/\e<=D':=by
@@ -5816,29 +5539,11 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
       have h:=mem_product.mp (mem_filter.mp hr).1;exact ⟨(Finset.mem_Icc.mp h.1).1,(Finset.mem_Icc.mp h.2).1⟩
     set e:=Nat.gcd r.1 r.2;have he_pos:1<=e:=Nat.gcd_pos_of_pos_left _ (by omega);have he_le:e<=D':=(mem_filter.mp hr).2.2.2.2.2;let s1:=r.1/e;let s2:=r.2/e;have hs1:e*s1=r.1:=Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _)
     have hs2:e*s2=r.2:=Nat.mul_div_cancel' (Nat.gcd_dvd_right _ _)
-    have hs_pos:1<=s1/\1<=s2 := ⟨by by_contra h;push Not at h;have h0:s1=0:=Nat.lt_one_iff.mp h;rw [h0,mul_zero] at hs1;omega,by by_contra h;push Not at h;have h0:s2=0:=Nat.lt_one_iff.mp h;rw [h0,mul_zero] at hs2;omega⟩
-    have hprim_s:Nat.gcd s1 s2=1:=by
-      set d:=Nat.gcd s1 s2;have h1:e*d∣r.1:=hs1 ▸ mul_dvd_mul_left e (Nat.gcd_dvd_left _ _);have h2:e*d∣r.2:=hs2 ▸ mul_dvd_mul_left e (Nat.gcd_dvd_right _ _);have hle:e*d<=e:=Nat.le_of_dvd (by omega) (Nat.dvd_gcd h1 h2)
-      have hd_pos:0 < d:=Nat.gcd_pos_of_pos_left _ (by omega);nlinarith
-    have hts:t*s2=u*s1:=by
-      have:(g0*e)*(t*s2)=(g0*e)*(u*s1):=by
-        calc
-          (g0*e)*(t*s2)=(g0*t)*(e*s2):=by ring
-          _ = r0.1*r.2:=by rw [ht_mul,hs2]
-          _ = r0.2*r.1:=hprop r0 hr0 r hr
-          _ = (g0*u)*(e*s1):=by rw [hu_mul,hs1]
-          _ = (g0*e)*(u*s1):=by ring
-      exact mul_left_cancel₀ (by positivity) this
-    have ht_eq:t=s1:=by
-      have h1:Nat.gcd (t*s1) (t*s2)=t:=by rw [Nat.gcd_mul_left,hprim_s,mul_one]
-      have h2:Nat.gcd (s1*t) (s1*u)=s1:=by rw [Nat.gcd_mul_left,hprim_tu,mul_one]
-      calc
-        t=Nat.gcd (t*s1) (t*s2):=h1.symm
-        _ = Nat.gcd (s1*t) (s1*u):=by rw [mul_comm t s1,hts,mul_comm u s1]
-        _ = s1:=h2
-    have hu_eq:u=s2:=by
-      have:t*s2=t*u:=by rw [hts,← ht_eq,mul_comm]
-      exact (mul_left_cancel₀ (by omega) this).symm
+    have hs_pos:1<=s1/\1<=s2 := ⟨Nat.pos_of_ne_zero fun h=>by rw [h,mul_zero] at hs1;omega,Nat.pos_of_ne_zero fun h=>by rw [h,mul_zero] at hs2;omega⟩
+    have hprim_s:Nat.Coprime s1 s2:=Nat.coprime_div_gcd_div_gcd he_pos
+    have hts:t*s2=u*s1:=Nat.eq_of_mul_eq_mul_left (by positivity:0<g0*e) (by have:=hprop r0 hr0 r hr;rw [← ht_mul,← hs2,← hu_mul,← hs1] at this;linarith)
+    have ht_eq:t=s1:=Nat.dvd_antisymm (hprim_tu.dvd_of_dvd_mul_left ⟨s2,hts.symm⟩) (hprim_s.dvd_of_dvd_mul_right ⟨u,hts.trans (mul_comm _ _)⟩)
+    have hu_eq:u=s2:=(Nat.eq_of_mul_eq_mul_left (by omega:0<t) (by rw [hts,← ht_eq,mul_comm]:t*s2=t*u)).symm
     refine ⟨?_,he_pos,he_le⟩;rcases r with ⟨a,b⟩;simp only [Prod.mk.injEq];exact ⟨by rw [ht_eq,hs1],by rw [hu_eq,hs2]⟩
    let eSet:=(pairFiber k p).image (fun r=>Nat.gcd r.1 r.2);have heSet_ne:eSet.Nonempty:=⟨_,Finset.mem_image_of_mem _ hr0⟩;let e0:=eSet.max' heSet_ne;rcases Finset.mem_image.mp (Finset.max'_mem eSet heSet_ne) with ⟨rm,hrm,he0_eq⟩
    have he0_eq':Nat.gcd rm.1 rm.2=e0:=he0_eq;have hrm_spec:=hmul_all rm hrm
@@ -5847,33 +5552,13 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
       intro a ha b hb heq;dsimp only at heq;rw [(hmul_all a ha).1,(hmul_all b hb).1,heq]
     have hsub:eSet⊆Finset.Icc 1 e0:=by
       intro e he;rcases Finset.mem_image.mp he with ⟨r,hr,rfl⟩;exact Finset.mem_Icc.mpr ⟨(hmul_all r hr).2.1,Finset.le_max' eSet _ he⟩
-    calc
-      (pairFiber k p).card=eSet.card:=(Finset.card_image_iff.mpr hinj).symm
-      _ <= (Finset.Icc 1 e0).card:=Finset.card_le_card hsub
-      _ = e0:=by rw [Nat.card_Icc];omega
+    exact (Finset.card_image_iff.mpr hinj).symm.trans_le ((Finset.card_le_card hsub).trans_eq (by simp))
    refine ⟨t,u,e0,htu_pos.1,htu_pos.2,hcard_le,he0_eq' ▸ hrm_spec.2.2,?_⟩;rw [← he0_eq',← hrm_spec.1];exact hrm
   let B2:ℕ:=Nat.log 2 D'+1
   let Llay:ℕ->Finset (ℕ × ℕ):=fun s =>
    PP1.filter (fun p=>2^s<=(pairFiber k p).card/\(pairFiber k p).card < 2^(s+1))
-  have hPP1_layers:∑ p∈PP1,((pairFiber k p).card:E) ≤ ∑ s∈Finset.range B2,(2*(2:E)^s*((Llay s).card:E)):=by
-   have hcov:PP1=(Finset.range B2).biUnion Llay:=by
-    ext p;simp only [Finset.mem_biUnion,Finset.mem_range,Llay,mem_filter];constructor
-    ·
-      intro hp;obtain ⟨_,_,e0,_,_,hce,heD',_⟩:=hpair_prim p hp;have hpos:1<=(pairFiber k p).card:=Finset.card_pos.mpr (mem_filter.mp hp).2.1;have hleD':(pairFiber k p).card<=D':=hce.trans heD';let s:=Nat.log 2 (pairFiber k p).card
-      refine ⟨s,?_,hp,Nat.pow_log_le_self 2 (by omega),Nat.lt_pow_succ_log_self (by norm_num) _⟩
-      have:=Nat.log_mono_right (b:=2) hleD';dsimp [B2];omega
-    · rintro ⟨_,_,hp,_,_⟩;exact hp
-   have hdisj:Set.PairwiseDisjoint (↑(Finset.range B2):Set ℕ) Llay:=by
-    intro s1 _ s2 _ hne;dsimp only [Function.onFun];rw [Finset.disjoint_left];intro p hp1 hp2;have h1:=(mem_filter.mp hp1).2;have h2:=(mem_filter.mp hp2).2;rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have:2^(s1+1)<=2^s2:=Nat.pow_le_pow_right (by norm_num) (by omega);omega
-    · have:2^(s2+1)<=2^s1:=Nat.pow_le_pow_right (by norm_num) (by omega);omega
-   rw [hcov,Finset.sum_biUnion hdisj];apply sum_le_sum;intro s _
-   calc
-    ∑ p∈Llay s,((pairFiber k p).card:E)<=∑ _p∈Llay s,(2*(2:E)^s):=by
-      apply sum_le_sum;intro p hp
-      have:((pairFiber k p).card:E)<=(2:E)^(s+1):=by exact_mod_cast (mem_filter.mp hp).2.2.le
-      rw [pow_succ'] at this;linarith
-    _ = 2*(2:E)^s*((Llay s).card:E):=by simp;ring
+  have hPP1_layers:∑ p∈PP1,((pairFiber k p).card:E) ≤ ∑ s∈Finset.range B2,(2*(2:E)^s*((Llay s).card:E)):=dl _ _ _ fun p hp=>by
+   obtain ⟨_,_,e0,_,_,hce,heD',_⟩:=hpair_prim p hp;exact ⟨Finset.card_pos.mpr (mem_filter.mp hp).2.1,(hce.trans heD').trans_lt (Nat.lt_pow_succ_log_self (by norm_num) _)⟩
   have hLlay_bound:∀ s∈Finset.range B2,((Llay s).card:E) ≤ 80*(N:E)^2/(((2:E)^k)^2*((2:E)^s)^2*(P:E)^4) + 640*(N:E)*(H:E)/(((2:E)^k)^2*((2:E)^s)^2*(P:E)^2):=by
    intro s _;let L:ℕ:=2^s;have hLR_pos:(0:E) < (L:E):=by positivity
    let Tmax:ℕ:=2*N/(K*L*P^2);let Δ:E:=(H:E)/((K:E)*(L:E))
@@ -5889,46 +5574,43 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
         _ <= 2*N:=hfl.1
     have hdiff_lt:|((p.1:E)^2*(t:E)-(p.2:E)^2*(u:E))| < Δ:=by
       have h1:(K:ℤ) * |((p.1:ℤ)^2*((e0*t:ℕ):ℤ)-(p.2:ℤ)^2*((e0*u:ℕ):ℤ))| < (H:ℤ) :=hfl.2.2.2.1;have hrew:(p.1:ℤ)^2*((e0*t:ℕ):ℤ)-(p.2:ℤ)^2*((e0*u:ℕ):ℤ) = (e0:ℤ)*((p.1:ℤ)^2*(t:ℤ)-(p.2:ℤ)^2*(u:ℤ)):=by push_cast;ring
-      rw [hrew,abs_mul,abs_of_nonneg (Nat.cast_nonneg e0)] at h1;have h1R:(K:E)*((e0:E) * |((p.1:E)^2*(t:E)-(p.2:E)^2*(u:E))|) < (H:E):=by exact_mod_cast h1
-      have hKL:(K:E)*(L:E)<=(K:E)*(e0:E) :=mul_le_mul_of_nonneg_left (by exact_mod_cast hL_le_e0) hKR_pos.le;have h2:(K:E)*(L:E) * |((p.1:E)^2*(t:E)-(p.2:E)^2*(u:E))| < (H:E):=by nlinarith [abs_nonneg ((p.1:E)^2*(t:E)-(p.2:E)^2*(u:E))]
+      rw [hrew,abs_mul,abs_of_nonneg (Nat.cast_nonneg e0)] at h1;have h1R:(K:E)*((e0:E) * |((p.1:E)^2*(t:E)-(p.2:E)^2*(u:E))|) < (H:E):=mod_cast h1
+      have hKL:(K:E)*(L:E)<=(K:E)*(e0:E) :=mul_le_mul_of_nonneg_left (mod_cast hL_le_e0) hKR_pos.le;have h2:(K:E)*(L:E) * |((p.1:E)^2*(t:E)-(p.2:E)^2*(u:E))| < (H:E):=by nlinarith [abs_nonneg ((p.1:E)^2*(t:E)-(p.2:E)^2*(u:E))]
       dsimp [Δ];rw [lt_div_iff₀ (by positivity)];linarith
     have hu_le:u<=20*t:=by
       have h1:(p.2:E)^2*(u:E)<=(p.1:E)^2*(t:E)+Δ:=by linarith [(abs_le.mp hdiff_lt.le).1]
-      have hP2u:(P:E)^2*(u:E)<=(p.2:E)^2*(u:E) :=mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hP_pos.le (by exact_mod_cast hp2_ico.1) 2) (Nat.cast_nonneg u)
+      have hP2u:(P:E)^2*(u:E)<=(p.2:E)^2*(u:E) :=mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hP_pos.le (mod_cast hp2_ico.1) 2) (Nat.cast_nonneg u)
       have hp1t:(p.1:E)^2*(t:E)<=4*(P:E)^2*(t:E):=by
-        have h1p:(p.1:E)<=2*(P:E):=by exact_mod_cast hp1_ico.2.le
+        have h1p:(p.1:E)<=2*(P:E):=mod_cast hp1_ico.2.le
         have hsq:(p.1:E)^2<=4*(P:E)^2:=by nlinarith [(Nat.cast_nonneg p.1:(0:E)<=p.1)]
         exact mul_le_mul_of_nonneg_right hsq (Nat.cast_nonneg t)
       have hΔ_le:Δ<=(P:E)^2*(t:E):=by
         have hKL_ge1:(1:E)<=(K:E)*(L:E):=by
           have:1<=K*L:=Nat.mul_pos (pow_pos (by norm_num:0 < 2) k) (pow_pos (by norm_num:0 < 2) s)
           exact_mod_cast this
-        have hΔH:Δ<=(H:E):=div_le_self hH_pos.le hKL_ge1;have hHP_R:(H:E)<=4*(P:E):=by exact_mod_cast hHP
+        have hΔH:Δ<=(H:E):=div_le_self hH_pos.le hKL_ge1;have hHP_R:(H:E)<=4*(P:E):=mod_cast hHP
         have h4P:4*(P:E)<=(P:E)^2:=by
-          have:(4:E)<=(P:E):=by exact_mod_cast hP
+          have:(4:E)<=(P:E):=mod_cast hP
           nlinarith
-        have htR:(1:E)<=(t:E):=by exact_mod_cast ht1
+        have htR:(1:E)<=(t:E):=mod_cast ht1
         nlinarith [sq_nonneg (P:E)]
       have:(P:E)^2*(u:E)<=20*(P:E)^2*(t:E):=by linarith [mul_nonneg (sq_nonneg (P:E)) (Nat.cast_nonneg t)]
       have huR:(u:E)<=20*(t:E):=by nlinarith [sq_pos_of_pos hP_pos]
       exact_mod_cast huR
     exact ⟨(t,u),ht1,ht_le,hu1,hu_le,hdiff_lt⟩
-   let tuOf:(ℕ × ℕ)->ℕ × ℕ:=fun p=>if h:p∈Llay s then Classical.choose (hex_tu p h) else (1,1)
-   have htu_spec:∀ p∈Llay s,1<=(tuOf p).1/\(tuOf p).1<=Tmax/\1<=(tuOf p).2/\(tuOf p).2<=20*(tuOf p).1 ∧
-      |((p.1:E)^2*((tuOf p).1:E)-(p.2:E)^2*((tuOf p).2:E))| < Δ:=by
-    intro p hp;simp only [tuOf,hp,↓reduceDIte];exact Classical.choose_spec (hex_tu p hp)
+   choose! tuOf htu_spec using hex_tu
    let TUset:Finset (ℕ × ℕ) :=(Finset.Icc 1 Tmax).biUnion (fun t=>(Finset.Icc 1 (20*t)).image (fun u=>(t,u)))
    have hfib_tu:∀ tu∈TUset,(((Llay s).filter (fun p=>tuOf p=tu)).card:E)<=1+16*Δ/(tu.1:E):=by
-    intro tu htu;rcases Finset.mem_biUnion.mp htu with ⟨t0,ht0,htu_img⟩;rcases Finset.mem_image.mp htu_img with ⟨u0,hu0,rfl⟩;dsimp only;have ht0_pos:(0:E) < (t0:E):=by exact_mod_cast (Finset.mem_Icc.mp ht0).1
+    intro tu htu;rcases Finset.mem_biUnion.mp htu with ⟨t0,ht0,htu_img⟩;rcases Finset.mem_image.mp htu_img with ⟨u0,hu0,rfl⟩;dsimp only;have ht0_pos:(0:E) < (t0:E):=mod_cast (Finset.mem_Icc.mp ht0).1
     let F:=(Llay s).filter (fun p=>tuOf p=(t0,u0));let α0:E:=Real.sqrt ((u0:E)/(t0:E))
     have hF_bd:∀ p∈F,|(p.1:E)/(p.2:E)-α0| ≤ 2*Δ/((P:E)^2*(t0:E)):=by
       intro p hp;rcases mem_filter.mp hp with ⟨hp_L,htu_eq⟩;have hsp:=htu_spec p hp_L;rw [htu_eq] at hsp;have hp_PP:=(mem_filter.mp (mem_filter.mp hp_L).1).1;have hp_prod:=mem_product.mp (mem_filter.mp hp_PP).1;have hp1_ico:=Finset.mem_Ico.mp hp_prod.1
-      have hp2_ico:=Finset.mem_Ico.mp hp_prod.2;have hp1_pos:(0:E) < (p.1:E):=by exact_mod_cast (show 0 < p.1 by omega)
-      have hp2_pos:(0:E) < (p.2:E):=by exact_mod_cast (show 0 < p.2 by omega)
+      have hp2_ico:=Finset.mem_Ico.mp hp_prod.2;have hp1_pos:(0:E) < (p.1:E):=mod_cast (show 0 < p.1 by omega)
+      have hp2_pos:(0:E) < (p.2:E):=mod_cast (show 0 < p.2 by omega)
       have hsum_ge:(1/2:E)<=(p.1:E)/(p.2:E)+α0:=by
         have h1:(1/2:E)<=(p.1:E)/(p.2:E):=by
-          rw [div_le_div_iff₀ (by norm_num) hp2_pos];have h1':(P:E)<=(p.1:E):=by exact_mod_cast hp1_ico.1
-          have h2':(p.2:E)<=2*(P:E):=by exact_mod_cast hp2_ico.2.le
+          rw [div_le_div_iff₀ (by norm_num) hp2_pos];have h1':(P:E)<=(p.1:E):=mod_cast hp1_ico.1
+          have h2':(p.2:E)<=2*(P:E):=mod_cast hp2_ico.2.le
           linarith
         linarith [Real.sqrt_nonneg ((u0:E)/(t0:E))]
       have hdiff_sq:((p.1:E)/(p.2:E)-α0)*((p.1:E)/(p.2:E)+α0) = ((p.1:E)^2*(t0:E)-(p.2:E)^2*(u0:E))/((p.2:E)^2*(t0:E)):=by
@@ -5936,7 +5618,7 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
         rw [h1,hsq];field_simp [hp2_pos.ne',ht0_pos.ne']
       have hmul_abs:|(p.1:E)/(p.2:E)-α0| * ((p.1:E)/(p.2:E)+α0) ≤ Δ/((P:E)^2*(t0:E)):=by
         dsimp only at hsp;rw [← abs_of_pos (by linarith:0 < (p.1:E)/(p.2:E)+α0),← abs_mul,hdiff_sq,abs_div,abs_of_pos (mul_pos (sq_pos_of_pos hp2_pos) ht0_pos)]
-        have hden:(P:E)^2*(t0:E)<=(p.2:E)^2*(t0:E) :=mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hP_pos.le (by exact_mod_cast hp2_ico.1) 2) ht0_pos.le;exact div_le_div₀ (by positivity) hsp.2.2.2.2.le (by positivity) hden
+        have hden:(P:E)^2*(t0:E)<=(p.2:E)^2*(t0:E) :=mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hP_pos.le (mod_cast hp2_ico.1) 2) ht0_pos.le;exact div_le_div₀ (by positivity) hsp.2.2.2.2.le (by positivity) hden
       have hhalf:(1/2:E) * |(p.1:E)/(p.2:E)-α0| ≤ Δ/((P:E)^2*(t0:E)):=by
         calc
           (1/2:E) * |(p.1:E)/(p.2:E)-α0|
@@ -5958,13 +5640,13 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
           exact hne (Prod.ext hp1_eq hp2_eq)
         · exact hfl1.2.2.2 ((Nat.prime_dvd_prime_iff_eq hfl1.2.1 hfl1.2.2.1).mp h12)
       have hnum_ge1:(1:E) ≤ |(p1.1:E)*(p2.2:E)-(p2.1:E)*(p1.2:E)|:=by exact_mod_cast Int.one_le_abs hnum_ne
-      have hp12_pos:(0:E) < (p1.2:E):=by exact_mod_cast hfl1.2.2.1.pos
-      have hp22_pos:(0:E) < (p2.2:E):=by exact_mod_cast hfl2.2.2.1.pos
+      have hp12_pos:(0:E) < (p1.2:E):=mod_cast hfl1.2.2.1.pos
+      have hp22_pos:(0:E) < (p2.2:E):=mod_cast hfl2.2.2.1.pos
       have heq:(p1.1:E)/(p1.2:E)-(p2.1:E)/(p2.2:E) = ((p1.1:E)*(p2.2:E)-(p2.1:E)*(p1.2:E))/((p1.2:E)*(p2.2:E)):=by field_simp [hp12_pos.ne',hp22_pos.ne']
       rw [heq,abs_div,abs_of_pos (mul_pos hp12_pos hp22_pos)]
       have hden:(p1.2:E)*(p2.2:E)<=4*(P:E)^2:=by
-        have h1:(p1.2:E)<=2*(P:E):=by exact_mod_cast hp12_ico.2.le
-        have h2:(p2.2:E)<=2*(P:E):=by exact_mod_cast hp22_ico.2.le
+        have h1:(p1.2:E)<=2*(P:E):=mod_cast hp12_ico.2.le
+        have h2:(p2.2:E)<=2*(P:E):=mod_cast hp22_ico.2.le
         calc
           _ <= (2*(P:E))*(2*(P:E)):=mul_le_mul h1 h2 hp22_pos.le (by positivity)
           _ = 4*(P:E)^2:=by ring
@@ -5973,29 +5655,22 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
       (by positivity) (by positivity) hF_bd hF_sep
     have hrew:1+2*(2*Δ/((P:E)^2*(t0:E)))/(1/(4*(P:E)^2)) = 1+16*Δ/(t0:E):=by field_simp [hP_pos.ne',ht0_pos.ne'];ring
     linarith
-   have hpart:(Llay s).card=∑ tu∈TUset,((Llay s).filter (fun p=>tuOf p=tu)).card:=by
-    rw [← card_biUnion]
-    ·
-      congr 1;ext p;simp only [Finset.mem_biUnion,mem_filter];constructor
-      ·
-        intro hp;have hsp:=htu_spec p hp;refine ⟨tuOf p,?_,hp,rfl⟩;exact Finset.mem_biUnion.mpr ⟨(tuOf p).1,Finset.mem_Icc.mpr ⟨hsp.1,hsp.2.1⟩,Finset.mem_image.mpr ⟨(tuOf p).2,Finset.mem_Icc.mpr ⟨hsp.2.2.1,hsp.2.2.2.1⟩,Prod.mk.eta⟩⟩
-      · rintro ⟨_,_,hp,_⟩;exact hp
-    ·
-      intro a _ b _ hne;dsimp only [Function.onFun];rw [Finset.disjoint_left];intro p h1 h2;exact hne ((mem_filter.mp h1).2.symm.trans (mem_filter.mp h2).2)
+   have hpart:(Llay s).card=∑ tu∈TUset,((Llay s).filter (fun p=>tuOf p=tu)).card:=card_eq_sum_card_fiberwise fun p hp=>by
+    have hsp:=htu_spec p hp;exact Finset.mem_biUnion.mpr ⟨(tuOf p).1,Finset.mem_Icc.mpr ⟨hsp.1,hsp.2.1⟩,Finset.mem_image.mpr ⟨(tuOf p).2,Finset.mem_Icc.mpr ⟨hsp.2.2.1,hsp.2.2.2.1⟩,Prod.mk.eta⟩⟩
    have hsum_TU:∑ tu∈TUset,(1+16*Δ/(tu.1:E)) ≤ 20*(Tmax:E)^2+320*(Tmax:E)*Δ:=by
     have hdisj:Set.PairwiseDisjoint (↑(Finset.Icc 1 Tmax):Set ℕ)
         (fun t=>(Finset.Icc 1 (20*t)).image (fun u=>(t,u))):=by
       intro t1 _ t2 _ hne;dsimp only [Function.onFun];rw [Finset.disjoint_left];intro x hx1 hx2;rcases Finset.mem_image.mp hx1 with ⟨u1,_,rfl⟩;rcases Finset.mem_image.mp hx2 with ⟨u2,_,heq⟩;exact hne (congrArg Prod.fst heq).symm
     rw [Finset.sum_biUnion hdisj]
     have hinner:∀ t∈Finset.Icc 1 Tmax,∑ tu∈(Finset.Icc 1 (20*t)).image (fun u=>(t,u)),(1+16*Δ/(tu.1:E)) = 20*(t:E)+320*Δ:=by
-      intro t ht;have ht_pos:(0:E) < (t:E):=by exact_mod_cast (Finset.mem_Icc.mp ht).1
+      intro t ht;have ht_pos:(0:E) < (t:E):=mod_cast (Finset.mem_Icc.mp ht).1
       rw [Finset.sum_image (fun a _ b _ h=>(Prod.mk.inj h).2)];simp only [sum_const,Nat.card_Icc,Nat.add_sub_cancel,nsmul_eq_mul];push_cast;field_simp [ht_pos.ne'];ring
     rw [sum_congr rfl hinner,sum_add_distrib]
     have hs1:∑ t∈Finset.Icc 1 Tmax,(20*(t:E))<=20*(Tmax:E)^2:=by
       calc
         _ <= ∑ _t∈Finset.Icc 1 Tmax,(20*(Tmax:E)):=by
           apply sum_le_sum;intro t ht
-          have:(t:E)<=(Tmax:E):=by exact_mod_cast (Finset.mem_Icc.mp ht).2
+          have:(t:E)<=(Tmax:E):=mod_cast (Finset.mem_Icc.mp ht).2
           linarith
         _ = ((Finset.Icc 1 Tmax).card:E)*(20*(Tmax:E)):=by simp
         _ = 20*(Tmax:E)^2:=by rw [Nat.card_Icc];simp only [Nat.add_sub_cancel];ring
@@ -6016,26 +5691,24 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
     _ = 80*(N:E)^2/(((2:E)^k)^2*((2:E)^s)^2*(P:E)^4) + 640*(N:E)*(H:E)/(((2:E)^k)^2*((2:E)^s)^2*(P:E)^2):=by rw [hKL_cast];ring
   have hLlay_bal:∀ s∈Finset.range B2,12*(H:E)*(2:E)^s*((Llay s).card:E) ≤ 52*(H:E)*(N:E)^(2/3:E)*((2:E)^k)^(-(2/3:E))*((2:E)^s)^(1/3:E) + 310*(H:E)^(3/2:E)*(N:E)^(1/2:E)*((2:E)^k)^(-(1:E)):=by
    intro s hs
-   have htriv:((Llay s).card:E)<=(P:E)^2 := (by exact_mod_cast ((Finset.card_filter_le _ _).trans (Finset.card_filter_le _ _)) :
+   have htriv:((Llay s).card:E)<=(P:E)^2 := (mod_cast ((Finset.card_filter_le _ _).trans (Finset.card_filter_le _ _)) :
       ((Llay s).card:E)<=(PrimePairs.card:E)).trans hPP_card
    have hbd:=hLlay_bound s hs;let X1:E:=80*(N:E)^2/(((2:E)^k)^2*((2:E)^s)^2*(P:E)^4);let X2:E:=640*(N:E)*(H:E)/(((2:E)^k)^2*((2:E)^s)^2*(P:E)^2)
    have hmin_sum:((Llay s).card:E)<=min ((P:E)^2) X1+min ((P:E)^2) X2:=by
     have h1:min ((P:E)^2) (X1+X2)<=min ((P:E)^2) X1+min ((P:E)^2) X2:=by
-      rcases le_total ((P:E)^2) X1 with h1 | h1 <;> rcases le_total ((P:E)^2) X2 with h2 | h2
-      · rw [min_eq_left h1,min_eq_left h2];linarith [min_le_left ((P:E)^2) (X1+X2),sq_nonneg (P:E)]
-      · rw [min_eq_left h1,min_eq_right h2];linarith [min_le_left ((P:E)^2) (X1+X2),show 0<=X2 by positivity]
-      · rw [min_eq_right h1,min_eq_left h2];linarith [min_le_left ((P:E)^2) (X1+X2),show 0<=X1 by positivity]
-      · rw [min_eq_right h1,min_eq_right h2];exact min_le_right _ _
+      have:0<=X1:=by positivity
+      have:0<=X2:=by positivity
+      have:=sq_nonneg (P:E);simp only [min_def];split_ifs<;>linarith
     exact (le_min htriv hbd).trans h1
    have hK_pos:(0:E) < (2:E)^k:=by positivity
    have hL_pos:(0:E) < (2:E)^s:=by positivity
    have hm1:min ((P:E)^2) X1<=(80:E)^(1/3:E)*(N:E)^(2/3:E) * ((2:E)^k)^(-(2/3:E))*((2:E)^s)^(-(2/3:E)):=by
     have h:=min_le_weighted_rpow (A:=(P:E)^2) (B:=X1) (θ:=2/3)
       (by positivity) (by positivity) (by norm_num) (by norm_num)
-    have hA:((P:E)^2)^(2/3:E)=(P:E)^(4/3:E):=by rw [← rpow_natCast (P:E) 2,← rpow_mul hP_pos.le];norm_num
+    have hA:((P:E)^2)^(2/3:E)=(P:E)^(4/3:E):=by rw [← rpow_natCast_mul hP_pos.le];norm_num
     have hB:X1^(1-2/3:E)=(80:E)^(1/3:E)*(N:E)^(2/3:E) * ((2:E)^k)^(-(2/3:E))*((2:E)^s)^(-(2/3:E))*(P:E)^(-(4/3:E)):=by
       dsimp [X1];norm_num
-      rw [div_rpow (by positivity) (by positivity),mul_rpow (by norm_num) (by positivity),mul_rpow (by positivity) (by positivity),mul_rpow (by positivity) (by positivity),← rpow_natCast (N:E) 2,← rpow_mul hN_pos.le,← rpow_natCast ((2:E)^k) 2,← rpow_mul hK_pos.le,← rpow_natCast ((2:E)^s) 2,← rpow_mul hL_pos.le,← rpow_natCast (P:E) 4,← rpow_mul hP_pos.le]
+      rw [div_rpow (by positivity) (by positivity),mul_rpow (by norm_num) (by positivity),mul_rpow (by positivity) (by positivity),mul_rpow (by positivity) (by positivity),← rpow_natCast_mul hN_pos.le,← rpow_natCast_mul hK_pos.le,← rpow_natCast_mul hL_pos.le,← rpow_natCast_mul hP_pos.le]
       norm_num;rw [div_eq_mul_inv,mul_inv,mul_inv,← rpow_neg hK_pos.le,← rpow_neg hL_pos.le,← rpow_neg hP_pos.le];ring
     rw [hA,hB] at h;have hPc:(P:E)^(4/3:E)*(P:E)^(-(4/3:E))=1:=by rw [← rpow_add hP_pos];simp
     have hre:(P:E)^(4/3:E)*((80:E)^(1/3:E)*(N:E)^(2/3:E) * ((2:E)^k)^(-(2/3:E))*((2:E)^s)^(-(2/3:E))*(P:E)^(-(4/3:E))) = (80:E)^(1/3:E)*(N:E)^(2/3:E) * ((2:E)^k)^(-(2/3:E))*((2:E)^s)^(-(2/3:E)):=by
@@ -6046,10 +5719,10 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
    have hm2:min ((P:E)^2) X2<=(640:E)^(1/2:E)*(N:E)^(1/2:E)*(H:E)^(1/2:E) * ((2:E)^k)^(-(1:E))*((2:E)^s)^(-(1:E)):=by
     have h:=min_le_weighted_rpow (A:=(P:E)^2) (B:=X2) (θ:=1/2)
       (by positivity) (by positivity) (by norm_num) (by norm_num)
-    have hA:((P:E)^2)^(1/2:E)=(P:E):=by rw [← rpow_natCast (P:E) 2,← rpow_mul hP_pos.le];norm_num
+    have hA:((P:E)^2)^(1/2:E)=(P:E):=by rw [← rpow_natCast_mul hP_pos.le];norm_num
     have hB:X2^(1-1/2:E)=(640:E)^(1/2:E)*(N:E)^(1/2:E)*(H:E)^(1/2:E) * ((2:E)^k)^(-(1:E))*((2:E)^s)^(-(1:E))*(P:E)⁻¹:=by
       dsimp [X2];norm_num
-      rw [div_rpow (by positivity) (by positivity),mul_rpow (by positivity) hH_pos.le,mul_rpow (by norm_num) hN_pos.le,mul_rpow (by positivity) (by positivity),mul_rpow (by positivity) (by positivity),← rpow_natCast ((2:E)^k) 2,← rpow_mul hK_pos.le,← rpow_natCast ((2:E)^s) 2,← rpow_mul hL_pos.le,← rpow_natCast (P:E) 2,← rpow_mul hP_pos.le]
+      rw [div_rpow (by positivity) (by positivity),mul_rpow (by positivity) hH_pos.le,mul_rpow (by norm_num) hN_pos.le,mul_rpow (by positivity) (by positivity),mul_rpow (by positivity) (by positivity),← rpow_natCast_mul hK_pos.le,← rpow_natCast_mul hL_pos.le,← rpow_natCast_mul hP_pos.le]
       norm_num;rw [div_eq_mul_inv,mul_inv,mul_inv,Real.rpow_neg_one,Real.rpow_neg_one];ring
     rw [hA,hB] at h;have hPc:(P:E)*(P:E)⁻¹=1:=mul_inv_cancel₀ hP_pos.ne'
     have hre:(P:E)*((640:E)^(1/2:E)*(N:E)^(1/2:E)*(H:E)^(1/2:E) * ((2:E)^k)^(-(1:E))*((2:E)^s)^(-(1:E))*(P:E)⁻¹) = (640:E)^(1/2:E)*(N:E)^(1/2:E)*(H:E)^(1/2:E) * ((2:E)^k)^(-(1:E))*((2:E)^s)^(-(1:E)):=by
@@ -6057,12 +5730,8 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
         _ = (640:E)^(1/2:E)*(N:E)^(1/2:E)*(H:E)^(1/2:E) * ((2:E)^k)^(-(1:E))*((2:E)^s)^(-(1:E))*((P:E)*(P:E)⁻¹):=by ring
         _ = _:=by rw [hPc,mul_one]
     rwa [hre] at h
-   have h80:12*(80:E)^(1/3:E)<=52:=by
-    have hle:(80:E)<=(52/12:E)^3:=by norm_num
-    have hrp:=rpow_le_rpow (by norm_num) hle (by norm_num:(0:E)<=1/3);rw [← rpow_natCast (52/12:E) 3,← rpow_mul (by norm_num)] at hrp;norm_num at hrp;linarith
-   have h640:12*(640:E)^(1/2:E)<=310:=by
-    have hle:(640:E)<=(310/12:E)^2:=by norm_num
-    have hrp:=rpow_le_rpow (by norm_num) hle (by norm_num:(0:E)<=1/2);rw [← rpow_natCast (310/12:E) 2,← rpow_mul (by norm_num)] at hrp;norm_num at hrp;linarith
+   have h80:12*(80:E)^(1/3:E)<=52:=by linarith [(rc 3 (by norm_num):(80:E)^(1/3:E)<=52/12)]
+   have h640:12*(640:E)^(1/2:E)<=310:=by linarith [(rc 2 (by norm_num):(640:E)^(1/2:E)<=310/12)]
    have hL13:(2:E)^s*((2:E)^s)^(-(2/3:E))=((2:E)^s)^(1/3:E):=by
     conv_lhs=>arg 1;rw [← rpow_one ((2:E)^s)]
     rw [← rpow_add hL_pos];norm_num
@@ -6090,16 +5759,7 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
    have h1:2^s<=2^(Nat.log 2 D'):=Nat.pow_le_pow_right (by norm_num) hs';have h2:2^(Nat.log 2 D')<=D':=Nat.pow_log_le_self 2 (by omega);exact_mod_cast h1.trans h2
   have hsum_L13:∑ s∈Finset.range B2,((2:E)^s)^(1/3:E)<=5*(D':E)^(1/3:E):=by
    have h:=sum_dyadic_rpow_le hD'_pos (by norm_num:(0:E) < 1/3) h2s_le
-   have hc:1/(1-(2:E)^(-(1/3:E)))<=5:=by
-    have h2:(2:E)^(-(1/3:E))<=4/5:=by
-      rw [rpow_neg (by norm_num)]
-      have hle:(5/4:E)<=(2:E)^(1/3:E):=by
-        have h3:(5/4:E)^3<=(2:E):=by norm_num
-        have hrp:=rpow_le_rpow (by positivity) h3 (by norm_num:(0:E)<=1/3);rw [← rpow_natCast (5/4:E) 3,← rpow_mul (by norm_num)] at hrp;norm_num at hrp;exact hrp
-      have hinv:=inv_anti₀ (by norm_num:(0:E) < 5/4) hle;norm_num at hinv;exact hinv
-    have hpos:0 < 1-(2:E)^(-(1/3:E)):=by linarith
-    rw [div_le_iff₀ hpos];linarith
-   exact h.trans (mul_le_mul_of_nonneg_right hc (by positivity))
+   exact h.trans (mul_le_mul_of_nonneg_right (by simpa using gq (c:=5) 1 3 (by norm_num) (by norm_num)) (by positivity))
   have hB2_le:(B2:E)<=3*(D':E)^(1/3:E):=by
    have h1:∀ m:ℕ,(m+1:E)<=3*((2:E)^m)^(1/3:E):=by
     intro m
@@ -6108,23 +5768,12 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
         induction m with
         | zero=>norm_num
         | succ n ih =>
-          by_cases hn:n<=2
+          rcases (by omega:n<=2∨3<=n) with hn|hn
           · interval_cases n <;> norm_num
-          ·
-           have hn3:3<=n:=by omega
-           have hstep:(n+2)^3<=2*(n+1)^3:=by
-            have h1:(n+1)^3=n^3+3*n^2+3*n+1:=by ring
-            have h2:(n+2)^3=n^3+6*n^2+12*n+8:=by ring
-            have h3:3*n^2<=n^3:=by nlinarith
-            have h4:9*n+7<=3*n^2+3*n+1:=by nlinarith
-            omega
-           calc
-            (n+2)^3<=2*(n+1)^3:=hstep
-            _ <= 2*(27*2^n):=Nat.mul_le_mul_left 2 ih
-            _ = 27*2^(n+1):=by rw [pow_succ];ring
+          · nlinarith [show (n+2)^3<=2*(n+1)^3 by nlinarith [Nat.mul_le_mul_right n (Nat.mul_le_mul hn hn)],pow_succ 2 n]
       exact_mod_cast hnat
     have hrp:=rpow_le_rpow (by positivity) hpow (by norm_num:(0:E)<=1/3);rw [← rpow_natCast _ 3,← rpow_mul (by positivity),mul_rpow (by norm_num) (by positivity)] at hrp;norm_num at hrp;exact hrp
-   have h2:=h1 (Nat.log 2 D');have h3:((2:E)^(Nat.log 2 D'))^(1/3:E)<=(D':E)^(1/3:E) :=rpow_le_rpow (by positivity) (by exact_mod_cast Nat.pow_log_le_self 2 (by omega)) (by norm_num);have hB2_eq:(B2:E)=(Nat.log 2 D':E)+1:=by dsimp [B2];push_cast;rfl
+   have h2:=h1 (Nat.log 2 D');have h3:((2:E)^(Nat.log 2 D'))^(1/3:E)<=(D':E)^(1/3:E) :=rpow_le_rpow (by positivity) (mod_cast Nat.pow_log_le_self 2 (by omega)) (by norm_num);have hB2_eq:(B2:E)=(Nat.log 2 D':E)+1:=by dsimp [B2];push_cast;rfl
    linarith
   calc
    6*(H:E)*∑ p∈PP1,((pairFiber k p).card:E)
@@ -6141,16 +5790,7 @@ lemma sum_rank1_fibers_le {N H P D D':ℕ} (hN:1<=N) (hH:1<=H) (hP:4<=P)
  have hS1a:∑ k∈Finset.range B1,6*(H:E)*(∑ p∈PrimePairs.filter (fun p=>(pairFiber k p).Nonempty/\¬ pairRank2 k p),((pairFiber k p).card:E)) ≤ 800*(D':E)^(1/3:E)*(H:E)*(N:E)^(2/3:E) + 2000*(D':E)^(1/3:E)*(H:E)^(3/2:E)*(N:E)^(1/2:E):=by
   have hgeom23:∑ k∈Finset.range B1,((2:E)^k)^(-(2/3:E))<=3:=by
    have h:=sum_dyadic_inv_rpow_le B1 (α:=2/3) (by norm_num)
-   have hc:1/(1-(2:E)^(-(2/3:E)))<=3:=by
-    have h2:(2:E)^(-(2/3:E))<=2/3:=by
-      rw [rpow_neg (by norm_num)]
-      have hle:(3/2:E)<=(2:E)^(2/3:E):=by
-        have h3:(3/2:E)^3<=(2:E)^2:=by norm_num
-        have hrp:=rpow_le_rpow (by positivity) h3 (by norm_num:(0:E)<=1/3);rw [← rpow_natCast (3/2:E) 3,← rpow_mul (by norm_num),← rpow_natCast (2:E) 2,← rpow_mul (by norm_num)] at hrp;norm_num at hrp;exact hrp
-      have hinv:=inv_anti₀ (by norm_num:(0:E) < 3/2) hle;norm_num at hinv;exact hinv
-    have hpos:0 < 1-(2:E)^(-(2/3:E)):=by linarith
-    rw [div_le_iff₀ hpos];linarith
-   exact h.trans hc
+   exact h.trans (gq (c:=3) 2 3 (by norm_num) (by norm_num))
   have hgeom1:∑ k∈Finset.range B1,((2:E)^k)^(-(1:E))<=2:=by
    have h:=sum_dyadic_inv_rpow_le B1 (α:=1) (by norm_num);norm_num at h;exact h
   calc
@@ -6207,9 +5847,9 @@ section
 open Classical
 lemma natLog2_add_one_le_rpow {H:ℕ} (hH:1<=H) {β:E} (hβ:0 < β) :
   ((Nat.log 2 H+1:ℕ):E)<=(2/β+1)*(H:E)^β:=by
- have hHR:(1:E)<=(H:E):=by exact_mod_cast hH
+ have hHR:(1:E)<=(H:E):=mod_cast hH
  have hH_pos:(0:E) < (H:E):=by linarith
- have hpow:((2:E)^(Nat.log 2 H))<=(H:E):=by exact_mod_cast Nat.pow_log_le_self 2 (by omega)
+ have hpow:((2:E)^(Nat.log 2 H))<=(H:E):=mod_cast Nat.pow_log_le_self 2 (by omega)
  have hlog_pow:((Nat.log 2 H:ℕ):E)*Real.log 2<=Real.log (H:E):=by
   have h1:=log_le_log (by positivity) hpow;rwa [log_pow] at h1
  have hlog2_gt:(1/2:E) < Real.log 2:=by linarith [log_two_gt_d9]
@@ -6228,10 +5868,10 @@ lemma exists_threshold_log_pow_le {C α:E} (hC:0 < C) (hα:0 < α) (m:ℕ) :
  let β:E:=α/(2*((m:E)+1));have hβ_pos:0 < β:=by positivity
  let K:E:=C*(2/β+1)^m;have hK_pos:0 < K:=by positivity
  let H₀:ℕ:=max 1000 (⌈K^(2/α)⌉₊+1);refine ⟨H₀,le_max_left _ _,?_⟩;intro H hH;have hH_ge1:1<=H:=by omega
- have hHR_ge1:(1:E)<=(H:E):=by exact_mod_cast hH_ge1
+ have hHR_ge1:(1:E)<=(H:E):=mod_cast hH_ge1
  have hH_pos:(0:E) < (H:E):=by linarith
  have hH_ge_K:K^(2/α)<=(H:E):=by
-  have h1:(⌈K^(2/α)⌉₊:E)<=(H:E):=by exact_mod_cast (le_trans (by omega) hH)
+  have h1:(⌈K^(2/α)⌉₊:E)<=(H:E):=mod_cast (le_trans (by omega) hH)
   exact (Nat.le_ceil _).trans h1
  have hK_le_Hhalf:K<=(H:E)^(α/2):=by
   have hrp:=rpow_le_rpow (by positivity) hH_ge_K (by positivity:(0:E)<=α/2);rw [← rpow_mul hK_pos.le] at hrp;have hmul:(2/α)*(α/2)=1:=by field_simp [hα.ne']
@@ -6250,12 +5890,12 @@ lemma exists_threshold_log_pow_le {C α:E} (hC:0 < C) (hα:0 < α) (m:ℕ) :
 lemma sum_inv_sq_Icc_le (a b:ℕ) (ha:2<=a) :
   ∑ n∈Finset.Icc a b,(1:E)/(n:E)^2<=1/((a:E)-1):=by
  have ha1_pos:(0:E) < (a:E)-1:=by
-  have:(2:E)<=(a:E):=by exact_mod_cast ha
+  have:(2:E)<=(a:E):=mod_cast ha
   linarith
  by_cases hab:a<=b
  ·
   have hstep:∀ n∈Finset.Icc a b,(1:E)/(n:E)^2<=1/((n:E)-1)-1/(n:E):=by
-   intro n hn;have hn_ge:a<=n:=(Finset.mem_Icc.mp hn).1;have hn2:(2:E)<=(n:E):=by exact_mod_cast (le_trans ha hn_ge)
+   intro n hn;have hn_ge:a<=n:=(Finset.mem_Icc.mp hn).1;have hn2:(2:E)<=(n:E):=mod_cast (le_trans ha hn_ge)
    have hn_pos:(0:E) < (n:E):=by linarith
    have hn1_pos:(0:E) < (n:E)-1:=by linarith
    have hrhs:1/((n:E)-1)-1/(n:E)=1/(((n:E)-1)*(n:E)):=by field_simp [hn1_pos.ne',hn_pos.ne'];ring
@@ -6277,12 +5917,12 @@ lemma sum_inv_sq_Icc_le (a b:ℕ) (ha:2<=a) :
 lemma sum_inv_cube_Icc_le (a b:ℕ) (ha:2<=a) :
   ∑ n∈Finset.Icc a b,(1:E)/(n:E)^3<=1/((a:E)-1)^2:=by
  have ha1_pos:(0:E) < (a:E)-1:=by
-  have:(2:E)<=(a:E):=by exact_mod_cast ha
+  have:(2:E)<=(a:E):=mod_cast ha
   linarith
  calc
   ∑ n∈Finset.Icc a b,(1:E)/(n:E)^3
     ≤ ∑ n∈Finset.Icc a b,(1/((a:E)-1))*((1:E)/(n:E)^2):=by
-   apply sum_le_sum;intro n hn;have hn_ge:(a:E)<=(n:E):=by exact_mod_cast (Finset.mem_Icc.mp hn).1
+   apply sum_le_sum;intro n hn;have hn_ge:(a:E)<=(n:E):=mod_cast (Finset.mem_Icc.mp hn).1
    have hn_pos:(0:E) < (n:E):=by linarith
    have h1:(1:E)/(n:E)<=1/((a:E)-1) :=div_le_div_of_nonneg_left (by norm_num) ha1_pos (by linarith);have h2:(1:E)/(n:E)^3=(1/(n:E))*(1/(n:E)^2):=by ring
    rw [h2];exact mul_le_mul_of_nonneg_right h1 (by positivity)
@@ -6328,15 +5968,15 @@ lemma card_badLargePrimes_le {N H P₁:ℕ} (hP₁:2<=P₁) (hHN:H<=N) :
        _ <= H:=Nat.sub_le H 1
      _ = (2*N/p^2)*H:=by rw [sum_const,smul_eq_mul,Nat.card_Icc,Nat.add_sub_cancel]
  have hcast:((badLargePrimes N H P₁).card:E) ≤ ∑ p∈Finset.Icc P₁ (2*N),(((2*N/p^2:ℕ):E)*(H:E)):=by
-  have:((badLargePrimes N H P₁).card:E) ≤ ((∑ p∈Finset.Icc P₁ (2*N),(2*N/p^2)*H:ℕ):E):=by exact_mod_cast hcard_nat
+  have:((badLargePrimes N H P₁).card:E) ≤ ((∑ p∈Finset.Icc P₁ (2*N),(2*N/p^2)*H:ℕ):E):=mod_cast hcard_nat
   simpa [Nat.cast_sum,Nat.cast_mul] using this
- have hP₁R:(2:E)<=(P₁:E):=by exact_mod_cast hP₁
+ have hP₁R:(2:E)<=(P₁:E):=mod_cast hP₁
  have hP₁_pos:(0:E) < (P₁:E):=by linarith
  have hinv_le:1/((P₁:E)-1)<=2/(P₁:E):=by rw [div_le_div_iff₀ (by linarith) hP₁_pos];linarith
  calc
   ((badLargePrimes N H P₁).card:E)
     ≤ ∑ p∈Finset.Icc P₁ (2*N),(2*(N:E)*(H:E)*((1:E)/(p:E)^2)):=by
-   refine hcast.trans (sum_le_sum (fun p hp=>?_));have hp_pos:(0:E) < (p:E):=by exact_mod_cast (show 0 < p by have:=(Finset.mem_Icc.mp hp).1;omega)
+   refine hcast.trans (sum_le_sum (fun p hp=>?_));have hp_pos:(0:E) < (p:E):=mod_cast (show 0 < p by have:=(Finset.mem_Icc.mp hp).1;omega)
    have hdiv:((2*N/p^2:ℕ):E)<=(2*(N:E))/(p:E)^2:=by
     rw [le_div_iff₀ (pow_pos hp_pos 2)];exact_mod_cast Nat.div_mul_le_self (2*N) (p^2)
    calc
@@ -6363,8 +6003,7 @@ lemma card_badDyadicPrime_le_sextupleCount {N H P L₀ D D':ℕ}
   (Finset.Ioo 0 H).filter (fun j=>∃ p∈Finset.Ico P (2*P),Nat.Prime p/\p^2∣v+j)
  have hexA:∀ v∈B,∃ A⊆Jv v,A.card=L₀:=fun v hv =>
   Finset.exists_subset_card_eq (mem_filter.mp hv).2
- let Av:ℕ->Finset ℕ:=fun v=>if h:v∈B then Classical.choose (hexA v h) else ∅;have hAv_sub:∀ v∈B,Av v⊆Jv v:=fun v hv=>by simp only [Av,hv,↓reduceDIte];exact (Classical.choose_spec (hexA v hv)).1
- have hAv_card:∀ v∈B,(Av v).card=L₀:=fun v hv=>by simp only [Av,hv,↓reduceDIte];exact (Classical.choose_spec (hexA v hv)).2
+ choose! Av hAv_sub hAv_card using hexA
  let minP:ℕ->ℕ:=fun n =>
   let S:=(Finset.Ico P (2*P)).filter (fun p=>Nat.Prime p/\p^2∣n)
   if h:S.Nonempty then S.min' h else 0
@@ -6396,40 +6035,18 @@ lemma card_badDyadicPrime_le_sextupleCount {N H P L₀ D D':ℕ}
     Nat.gcd (qOf (v+x.1)) (qOf (v+x.2.1))<=D')
  have hGood_lb:∀ v∈B,(L₀:E)^3/4<=((Good v).card:E):=by
   intro v hv
-  have hTriples_card:(Triples v).card=L₀*(L₀-1)*(L₀-2):=by
-    have h1:(Triples v).card=∑ a∈Av v,∑ b∈(Av v).erase a,(((Av v).erase a).erase b).card:=by
-     let F1:ℕ->Finset (ℕ × ℕ × ℕ):=fun a =>
-      ((Av v).erase a).biUnion (fun b=>(((Av v).erase a).erase b).image (fun c=>(a,b,c)))
-     have heq:Triples v=(Av v).biUnion F1:=by
-      ext ⟨a,b,c⟩;simp only [Triples,F1,mem_filter,mem_product,Finset.mem_biUnion,mem_erase,Finset.mem_image,Prod.mk.injEq];constructor
-      ·
-       rintro ⟨⟨ha,hb,hc⟩,hab,hac,hbc⟩;exact ⟨a,ha,b,⟨hab.symm,hb⟩,c,⟨hbc.symm,hac.symm,hc⟩,rfl,rfl,rfl⟩
-      ·
-       rintro ⟨a',ha',b',⟨hba',hb'⟩,c',⟨hcb',hca',hc'⟩,rfl,rfl,rfl⟩;exact ⟨⟨ha',hb',hc'⟩,hba'.symm,hca'.symm,hcb'.symm⟩
-     rw [heq,card_biUnion]
-     ·
-      apply sum_congr rfl;intro a _;rw [card_biUnion]
-      ·
-       apply sum_congr rfl;intro b _;exact Finset.card_image_of_injective _ (fun c1 c2 h=>by simpa using h)
-      ·
-       intro b1 _ b2 _ hne;dsimp only [Function.onFun];rw [Finset.disjoint_left];intro x hx1 hx2;rcases Finset.mem_image.mp hx1 with ⟨c1,_,rfl⟩;rcases Finset.mem_image.mp hx2 with ⟨c2,_,h⟩;exact hne (congrArg (fun p=>p.2.1) h).symm
-     ·
-      intro a1 _ a2 _ hne;dsimp only [Function.onFun];rw [Finset.disjoint_left];intro x hx1 hx2;rcases Finset.mem_biUnion.mp hx1 with ⟨b1,_,h1⟩;rcases Finset.mem_image.mp h1 with ⟨c1,_,rfl⟩;rcases Finset.mem_biUnion.mp hx2 with ⟨b2,_,h2⟩
-      rcases Finset.mem_image.mp h2 with ⟨c2,_,h⟩;exact hne (congrArg Prod.fst h).symm
-    rw [h1];have hcardA:=hAv_card v hv
-    calc
-     ∑ a∈Av v,∑ b∈(Av v).erase a,(((Av v).erase a).erase b).card
-       = ∑ a∈Av v,∑ _b∈(Av v).erase a,(L₀-2):=by
-      apply sum_congr rfl;intro a ha;apply sum_congr rfl;intro b hb;rw [card_erase_of_mem hb,card_erase_of_mem ha,hcardA];omega
-     _ = ∑ a∈Av v,(L₀-1)*(L₀-2):=by
-      apply sum_congr rfl;intro a ha;rw [sum_const,smul_eq_mul,card_erase_of_mem ha,hcardA]
-     _ = L₀*((L₀-1)*(L₀-2)):=by rw [sum_const,smul_eq_mul,hcardA]
-     _ = L₀*(L₀-1)*(L₀-2):=by ring
   have hTriples_ge:(L₀:E)^3/2<=((Triples v).card:E):=by
-    have hL₀R:(10:E)<=(L₀:E):=by exact_mod_cast hL₀
-    have hcast:((Triples v).card:E)=(L₀:E)*((L₀:E)-1)*((L₀:E)-2):=by
-     rw [hTriples_card];push_cast [Nat.cast_sub (by omega:1<=L₀),Nat.cast_sub (by omega:2<=L₀)];ring
-    rw [hcast];nlinarith [sq_nonneg ((L₀:E)-5)]
+    have hsub:Av v×ˢAv v×ˢAv v⊆Triples v∪((Av v×ˢAv v).image (fun p=>(p.1,p.1,p.2))∪(Av v×ˢAv v).image (fun p=>(p.1,p.2,p.1))∪(Av v×ˢAv v).image (fun p=>(p.1,p.2,p.2))):=by
+      rintro ⟨a,b,c⟩ h;simp only [mem_product] at h;simp only [Triples,Finset.mem_union,mem_filter,mem_product,Finset.mem_image,Prod.exists,Prod.mk.injEq]
+      by_cases hab:a=b;· subst hab;exact Or.inr (Or.inl (Or.inl ⟨a,c,⟨h.1,h.2.2⟩,rfl,rfl,rfl⟩))
+      by_cases hac:a=c;· subst hac;exact Or.inr (Or.inl (Or.inr ⟨a,b,⟨h.1,h.2.1⟩,rfl,rfl,rfl⟩))
+      by_cases hbc:b=c;· subst hbc;exact Or.inr (Or.inr ⟨a,b,⟨h.1,h.2.1⟩,rfl,rfl,rfl⟩)
+      exact Or.inl ⟨h,hab,hac,hbc⟩
+    have h3:=(Finset.card_le_card hsub).trans ((Finset.card_union_le _ _).trans (add_le_add le_rfl ((Finset.card_union_le _ _).trans (add_le_add ((Finset.card_union_le _ _).trans (add_le_add Finset.card_image_le Finset.card_image_le)) Finset.card_image_le))))
+    simp only [card_product,hAv_card v hv] at h3
+    have h4:L₀^3<=2*(Triples v).card:=by nlinarith [Nat.mul_le_mul_left (L₀*L₀) hL₀]
+    have h5:((L₀^3:ℕ):E)<=((2*(Triples v).card:ℕ):E):=mod_cast h4
+    push_cast at h5;linarith
   let Bad1:=(Triples v).filter (fun x =>
     D < Nat.gcd (Nat.gcd (qOf (v+x.1)) (qOf (v+x.2.1))) (qOf (v+x.2.2)))
   have hBad1_le:(Bad1.card:E)<=(L₀:E)^3/8:=by
@@ -6461,13 +6078,13 @@ lemma card_badDyadicPrime_le_sextupleCount {N H P L₀ D D':ℕ}
        _ <= ∑ d∈Finset.Icc (D+1) H,(Md d×ˢMd d×ˢMd d).card:=Finset.card_biUnion_le
        _ = ∑ d∈Finset.Icc (D+1) H,(Md d).card^3:=by
          apply sum_congr rfl;intro d _;simp only [Finset.card_product];ring
-     have:(Bad1.card:E)<=((∑ d∈Finset.Icc (D+1) H,(Md d).card^3:ℕ):E):=by exact_mod_cast hnat
+     have:(Bad1.card:E)<=((∑ d∈Finset.Icc (D+1) H,(Md d).card^3:ℕ):E):=mod_cast hnat
      simpa [Nat.cast_sum,Nat.cast_pow] using this
     calc
      (Bad1.card:E)<=∑ d∈Finset.Icc (D+1) H,(8*(H:E)^3*((1:E)/(d:E)^3)):=by
       refine hcard1.trans (sum_le_sum (fun d hd=>?_));have hd_bounds:=Finset.mem_Icc.mp hd;have hd_pos:0 < d:=by omega
-      have hMd:=card_dvd_in_Ioo_le v H d hd_pos;have hdR_pos:(0:E) < (d:E):=by exact_mod_cast hd_pos
-      have h1_le:(1:E)<=(H:E)/(d:E):=(one_le_div hdR_pos).mpr (by exact_mod_cast hd_bounds.2)
+      have hMd:=card_dvd_in_Ioo_le v H d hd_pos;have hdR_pos:(0:E) < (d:E):=mod_cast hd_pos
+      have h1_le:(1:E)<=(H:E)/(d:E):=(one_le_div hdR_pos).mpr (mod_cast hd_bounds.2)
       have hMd2:((Md d).card:E)<=2*(H:E)/(d:E):=by
        have:2*(H:E)/(d:E)=2*((H:E)/(d:E)):=by ring
        linarith
@@ -6507,13 +6124,13 @@ lemma card_badDyadicPrime_le_sextupleCount {N H P L₀ D D':ℕ}
        _ <= ∑ d∈Finset.Icc (D'+1) H,(Md d×ˢMd d×ˢAv v).card:=Finset.card_biUnion_le
        _ = ∑ d∈Finset.Icc (D'+1) H,(Md d).card^2*L₀:=by
          apply sum_congr rfl;intro d _;simp only [Finset.card_product,hAv_card v hv];ring
-     have:(Bad2.card:E)<=((∑ d∈Finset.Icc (D'+1) H,(Md d).card^2*L₀:ℕ):E):=by exact_mod_cast hnat
+     have:(Bad2.card:E)<=((∑ d∈Finset.Icc (D'+1) H,(Md d).card^2*L₀:ℕ):E):=mod_cast hnat
      simpa [Nat.cast_sum,Nat.cast_mul,Nat.cast_pow] using this
     calc
      (Bad2.card:E)<=∑ d∈Finset.Icc (D'+1) H,(4*(L₀:E)*(H:E)^2*((1:E)/(d:E)^2)):=by
       refine hcard2.trans (sum_le_sum (fun d hd=>?_));have hd_bounds:=Finset.mem_Icc.mp hd;have hd_pos:0 < d:=by omega
-      have hMd:=card_dvd_in_Ioo_le v H d hd_pos;have hdR_pos:(0:E) < (d:E):=by exact_mod_cast hd_pos
-      have h1_le:(1:E)<=(H:E)/(d:E):=(one_le_div hdR_pos).mpr (by exact_mod_cast hd_bounds.2)
+      have hMd:=card_dvd_in_Ioo_le v H d hd_pos;have hdR_pos:(0:E) < (d:E):=mod_cast hd_pos
+      have h1_le:(1:E)<=(H:E)/(d:E):=(one_le_div hdR_pos).mpr (mod_cast hd_bounds.2)
       have hMd2:((Md d).card:E)<=2*(H:E)/(d:E):=by
        have:2*(H:E)/(d:E)=2*((H:E)/(d:E)):=by ring
        linarith
@@ -6538,7 +6155,7 @@ lemma card_badDyadicPrime_le_sextupleCount {N H P L₀ D D':ℕ}
      _ <= (Good v).card+(Bad1∪Bad2).card:=Finset.card_union_le _ _
      _ <= (Good v).card+(Bad1.card+Bad2.card):=Nat.add_le_add_left (Finset.card_union_le _ _) _
      _ = (Good v).card+Bad1.card+Bad2.card:=by omega
-  have hcast_cov:((Triples v).card:E)<=((Good v).card:E)+(Bad1.card:E)+(Bad2.card:E):=by exact_mod_cast hcard_cov
+  have hcast_cov:((Triples v).card:E)<=((Good v).card:E)+(Bad1.card:E)+(Bad2.card:E):=mod_cast hcard_cov
   linarith
  let Pairs:Finset (ℕ × (ℕ × ℕ × ℕ)):=B.biUnion (fun v=>(Good v).image (fun x=>(v,x)))
  have hPairs_lb:(B.card:E)*((L₀:E)^3/4)<=(Pairs.card:E):=by
@@ -6582,16 +6199,16 @@ lemma card_badDyadicPrime_le_sextupleCount {N H P L₀ D D':ℕ}
   unfold sextupleFiber;simp only [mem_filter,mem_product]
   refine ⟨⟨hq_range _ _ _ (Finset.mem_Ico.mp hm1.1).1 hj1.1 hj1.2 heq1,hq_range _ _ _ (Finset.mem_Ico.mp hm2.1).1 hj2.1 hj2.2 heq2,hq_range _ _ _ (Finset.mem_Ico.mp hm3.1).1 hj3.1 hj3.2 heq3⟩,by omega,by omega,by omega,?_,?_,?_,?_,?_,?_,hgcd3,hgcd2⟩
   ·
-    have h1:((minP (v+x.1):ℤ)^2*(qOf (v+x.1):ℤ))=(v:ℤ)+(x.1:ℤ):=by exact_mod_cast heq1
-    have h3:((minP (v+x.2.2):ℤ)^2*(qOf (v+x.2.2):ℤ))=(v:ℤ)+(x.2.2:ℤ):=by exact_mod_cast heq3
+    have h1:((minP (v+x.1):ℤ)^2*(qOf (v+x.1):ℤ))=(v:ℤ)+(x.1:ℤ):=mod_cast heq1
+    have h3:((minP (v+x.2.2):ℤ)^2*(qOf (v+x.2.2):ℤ))=(v:ℤ)+(x.2.2:ℤ):=mod_cast heq3
     rw [h1,h3,abs_lt];omega
   ·
-    have h2:((minP (v+x.2.1):ℤ)^2*(qOf (v+x.2.1):ℤ))=(v:ℤ)+(x.2.1:ℤ):=by exact_mod_cast heq2
-    have h3:((minP (v+x.2.2):ℤ)^2*(qOf (v+x.2.2):ℤ))=(v:ℤ)+(x.2.2:ℤ):=by exact_mod_cast heq3
+    have h2:((minP (v+x.2.1):ℤ)^2*(qOf (v+x.2.1):ℤ))=(v:ℤ)+(x.2.1:ℤ):=mod_cast heq2
+    have h3:((minP (v+x.2.2):ℤ)^2*(qOf (v+x.2.2):ℤ))=(v:ℤ)+(x.2.2:ℤ):=mod_cast heq3
     rw [h2,h3,abs_lt];omega
   ·
-    have h1:((minP (v+x.1):ℤ)^2*(qOf (v+x.1):ℤ))=(v:ℤ)+(x.1:ℤ):=by exact_mod_cast heq1
-    have h2:((minP (v+x.2.1):ℤ)^2*(qOf (v+x.2.1):ℤ))=(v:ℤ)+(x.2.1:ℤ):=by exact_mod_cast heq2
+    have h1:((minP (v+x.1):ℤ)^2*(qOf (v+x.1):ℤ))=(v:ℤ)+(x.1:ℤ):=mod_cast heq1
+    have h2:((minP (v+x.2.1):ℤ)^2*(qOf (v+x.2.1):ℤ))=(v:ℤ)+(x.2.1:ℤ):=mod_cast heq2
     rw [h1,h2,abs_lt];omega
   · rwa [heq1]
   · rwa [heq2]
@@ -6617,21 +6234,11 @@ lemma card_badDyadicPrime_le_sextupleCount {N H P L₀ D D':ℕ}
     _ = H-1:=Nat.card_Ioo 0 H
     _ <= H:=Nat.sub_le H 1
  have hPairs_ub:(Pairs.card:E)<=(sextupleCount N H P D D':E)*(H:E):=by
-  have hpart:Pairs.card=∑ w∈AllSext,(Pairs.filter (fun vx=>Φ vx=w)).card:=by
-    rw [← card_biUnion]
-    ·
-     congr 1;ext vx;simp only [Finset.mem_biUnion,mem_filter];constructor
-     · intro h;exact ⟨Φ vx,hΦ_mem vx h,h,rfl⟩
-     · rintro ⟨_,_,h,_⟩;exact h
-    ·
-     intro w1 _ w2 _ hne;dsimp only [Function.onFun];rw [Finset.disjoint_left];intro vx h1 h2;exact hne ((mem_filter.mp h1).2.symm.trans (mem_filter.mp h2).2)
+  have hpart:Pairs.card=∑ w∈AllSext,(Pairs.filter (fun vx=>Φ vx=w)).card:=card_eq_sum_card_fiberwise hΦ_mem
   have hnat:Pairs.card<=AllSext.card*H:=by
-    rw [hpart]
-    calc
-     _ <= ∑ _w∈AllSext,H:=sum_le_sum hfib_le
-     _ = AllSext.card*H:=by simp
+    rw [hpart];exact sum_le_card_nsmul _ _ _ hfib_le
   rw [hAllSext_card] at hnat;exact_mod_cast hnat
- have hcomb:(B.card:E)*((L₀:E)^3/4)<=(sextupleCount N H P D D':E)*(H:E) :=hPairs_lb.trans hPairs_ub;have hL₀_pos:(0:E) < (L₀:E):=by exact_mod_cast (show 0 < L₀ by omega)
+ have hcomb:(B.card:E)*((L₀:E)^3/4)<=(sextupleCount N H P D D':E)*(H:E) :=hPairs_lb.trans hPairs_ub;have hL₀_pos:(0:E) < (L₀:E):=mod_cast (show 0 < L₀ by omega)
  have h4:(B.card:E)*(L₀:E)^3<=4*(H:E)*(sextupleCount N H P D D':E):=by linarith
  have hdiv:(B.card:E)<=(4*(H:E)*(sextupleCount N H P D D':E))/(L₀:E)^3 :=(le_div_iff₀ (pow_pos hL₀_pos 3)).mpr h4;have hrew:(4*(H:E)*(sextupleCount N H P D D':E))/(L₀:E)^3 = 4*(H:E)/(L₀:E)^3*(sextupleCount N H P D D':E):=by ring
  linarith
@@ -6642,63 +6249,26 @@ lemma card_badDyadic_le {r:E} (hr_lo:5/2<=r) (hr_hi:r < 8/3) :
  have hε_le:ε<=1/600:=by dsimp [ε];linarith
  obtain ⟨H₁,hH₁_ge,hH₁_spec⟩ :=exists_threshold_log_pow_le (C:=10^17) (α:=10*ε) (by positivity) (by positivity) 5;obtain ⟨H₂,hH₂_ge,hH₂_spec⟩ :=exists_threshold_log_pow_le (C:=10^10) (α:=1/100) (by positivity) (by norm_num) 2;let H₀:ℕ:=max H₁ H₂
  refine ⟨H₀,by dsimp [H₀];omega,?_⟩;intro N H hH_ge h4H hH_lt_N;have hH_ge1000:1000<=H:=by dsimp [H₀] at hH_ge;omega
- have hHR_pos:(0:E) < (H:E):=by exact_mod_cast (show 0 < H by omega)
- have hHR_ge1:(1:E)<=(H:E):=by exact_mod_cast (show 1<=H by omega)
+ have hHR_pos:(0:E) < (H:E):=mod_cast (show 0 < H by omega)
+ have hHR_ge1:(1:E)<=(H:E):=mod_cast (show 1<=H by omega)
  have h10ε_le:10*ε<=1/60:=by linarith
  let LogH:E:=((Nat.log 2 H+1:ℕ):E);have hLogH_ge1:(1:E)<=LogH:=by dsimp [LogH];exact_mod_cast (Nat.succ_pos _)
  have hTh1:10^17*LogH^5<=(H:E)^(10*ε) :=hH₁_spec H (le_trans (le_max_left _ _) hH_ge);have hTh2:10^10*LogH^2<=(H:E)^(1/100:E) :=hH₂_spec H (le_trans (le_max_right _ _) hH_ge)
- have hN_pos:(0:E) < (N:E):=by
-  by_contra hle;push Not at hle
-  have hN0:N=0:=by
-   have:(N:E)<=0:=hle
-   have:N<=0:=by exact_mod_cast this
-   omega
-  rw [hN0,Nat.cast_zero,Real.zero_rpow (by positivity)] at hH_lt_N;linarith
  have hN_ge1:(1:E)<=(N:E):=by
-  have:1<=N:=by
-   by_contra h0;push Not at h0
-   have hN0:N=0:=Nat.lt_one_iff.mp h0;rw [hN0,Nat.cast_zero] at hN_pos;linarith
-  exact_mod_cast this
+  rcases N with _|N
+  · rw [Nat.cast_zero,Real.zero_rpow (by positivity)] at hH_lt_N;linarith
+  · simp
+ have hN_pos:(0:E) < (N:E):=by linarith
  have hN_lb:(H:E)^(5-25*ε)<=(N:E):=by
   have hrp:=rpow_le_rpow hHR_pos.le hH_lt_N.le (by linarith:(0:E)<=5-25*ε);rw [← rpow_mul hN_pos.le] at hrp;have hexp_le:(1/5+ε)*(5-25*ε)<=1:=by nlinarith
-  calc
-   (H:E)^(5-25*ε)<=(N:E)^((1/5+ε)*(5-25*ε)):=hrp
-   _ <= (N:E)^(1:E):=rpow_le_rpow_of_exponent_le hN_ge1 hexp_le
-   _ = (N:E):=rpow_one _
- have hN_ge_H4:(H:E)^4<=(N:E):=by
-  calc
-   (H:E)^4=(H:E)^(4:E):=(rpow_natCast _ 4).symm
-   _ <= (H:E)^(5-25*ε):=rpow_le_rpow_of_exponent_le hHR_ge1 (by linarith)
-   _ <= (N:E):=hN_lb
- have hHN:H<=N:=by
-  have h1:(H:E)<=(H:E)^4:=by
-   have:(H:E)^(1:E)<=(H:E)^((4:ℕ):E):=rpow_le_rpow_of_exponent_le hHR_ge1 (by norm_num)
-   rwa [rpow_one,rpow_natCast] at this
-  exact_mod_cast (h1.trans hN_ge_H4)
+  exact hrp.trans ((rpow_le_rpow_of_exponent_le hN_ge1 hexp_le).trans_eq (rpow_one _))
+ have hN_ge_H4:(H:E)^4<=(N:E):=by rw [← rpow_natCast];exact (rpow_le_rpow_of_exponent_le hHR_ge1 (by norm_num;linarith)).trans hN_lb
+ have hHN:H<=N:=mod_cast (le_self_pow₀ hHR_ge1 (by norm_num:4≠0)).trans hN_ge_H4
  let P₁:ℕ:=⌈(H:E)^(r+1)⌉₊;have hP₁_lb:(H:E)^(r+1)<=(P₁:E):=Nat.le_ceil _
  have hP₁_ge2:2<=P₁:=by
-  have h1:(2:E)<=(H:E)^(r+1):=by
-   calc
-    (2:E)<=(H:E):=by exact_mod_cast (show 2<=H by omega)
-    _ = (H:E)^(1:E):=(rpow_one _).symm
-    _ <= (H:E)^(r+1):=rpow_le_rpow_of_exponent_le hHR_ge1 (by linarith)
-  have:(2:E)<=(P₁:E):=h1.trans hP₁_lb
-  exact_mod_cast this
- have hP₁_le_H4:P₁<=H^4:=by
-  have h1:(H:E)^(r+1)<=(H:E)^4-1:=by
-   have hH4:(H:E)^(r+1)<=(H:E)^(11/3:E) :=rpow_le_rpow_of_exponent_le hHR_ge1 (by linarith)
-   have hgap:(2:E)<=(H:E)^(1/3:E):=by
-    have:(2:E)^3<=(H:E):=by exact_mod_cast (show 8<=H by omega)
-    have hrp:=rpow_le_rpow (by norm_num) this (by norm_num:(0:E)<=1/3);rw [← rpow_natCast (2:E) 3,← rpow_mul (by norm_num)] at hrp;norm_num at hrp;exact hrp
-   have hmul:2*(H:E)^(11/3:E)<=(H:E)^4:=by
-    calc
-     2*(H:E)^(11/3:E)<=(H:E)^(1/3:E)*(H:E)^(11/3:E) :=mul_le_mul_of_nonneg_right hgap (by positivity)
-     _ = (H:E)^(4:E):=by rw [← rpow_add hHR_pos];norm_num
-     _ = (H:E)^4:=rpow_natCast _ 4
-   have hge1:(1:E)<=(H:E)^(11/3:E):=one_le_rpow hHR_ge1 (by norm_num);linarith
-  have hlt:(P₁:E) < (H:E)^(r+1)+1:=Nat.ceil_lt_add_one (by positivity)
-  have:(P₁:E)<=(H:E)^4:=by linarith
-  exact_mod_cast this
+  have:(2:E)<=(H:E)^(1:E):=by rw [rpow_one];exact_mod_cast (show 2<=H by omega)
+  exact_mod_cast this.trans ((rpow_le_rpow_of_exponent_le hHR_ge1 (by linarith)).trans hP₁_lb)
+ have hP₁_le_H4:P₁<=H^4:=Nat.ceil_le.mpr (by push_cast;exact (rpow_le_rpow_of_exponent_le hHR_ge1 (by linarith:r+1<=4)).trans_eq (rpow_natCast _ 4))
  have hLarge_bd:((badLargePrimes N H P₁).card:E)<=4*(N:E)/(H:E)^r:=by
   have h1:=card_badLargePrimes_le hP₁_ge2 hHN
   calc
@@ -6716,14 +6286,7 @@ lemma card_badDyadic_le {r:E} (hr_lo:5/2<=r) (hr_hi:r < 8/3) :
     nlinarith [show H^4=H^3*H by ring]
    exact (Nat.div_le_div_right h1).trans h2
   have hlog_le:Nat.log 2 (4*P₁/H)<=Nat.log 2 (H^4):=Nat.log_mono_right h4P₁
-  have hlog_pow:Nat.log 2 (H^4)<=4*(Nat.log 2 H+1):=by
-   have hlt:H < 2^(Nat.log 2 H+1):=Nat.lt_pow_succ_log_self (by norm_num) H
-   have hlt4:H^4 < 2^(4*(Nat.log 2 H+1)):=by
-    calc
-     H^4 < (2^(Nat.log 2 H+1))^4:=Nat.pow_lt_pow_left hlt (by norm_num)
-     _ = 2^((Nat.log 2 H+1)*4):=(pow_mul 2 _ 4).symm
-     _ = 2^(4*(Nat.log 2 H+1)):=by ring_nf
-   exact (Nat.log_lt_of_lt_pow (by positivity) hlt4).le
+  have hlog_pow:Nat.log 2 (H^4)<=4*(Nat.log 2 H+1):=(Nat.log_lt_of_lt_pow (by positivity) ((Nat.pow_lt_pow_left (Nat.lt_pow_succ_log_self (by norm_num:1<2) H) (by norm_num:4≠0)).trans_eq (by rw [Nat.succ_eq_add_one];ring))).le
   have hnat:K_P<=6*(Nat.log 2 H+1):=by dsimp [K_P];omega
   dsimp [LogH];exact_mod_cast hnat
  let L₀:ℕ:=H/(16*K_P)
@@ -6731,12 +6294,7 @@ lemma card_badDyadic_le {r:E} (hr_lo:5/2<=r) (hr_hi:r < 8/3) :
   have h1:32*(K_P:E)<=192*LogH:=by linarith
   have h2:192*LogH<=10^10*LogH^2:=by nlinarith
   have h3:(H:E)^(1/100:E)<=(H:E)/10:=by
-   have h10:(10:E)<=(H:E)^(99/100:E):=by
-    have h1000:(1000:E)<=(H:E):=by exact_mod_cast hH_ge1000
-    have:(10:E)^(1:E)<=(1000:E)^(99/100:E):=by
-     have h10_3:(10:E)^3=1000:=by norm_num
-     rw [← h10_3,← rpow_natCast (10:E) 3,← rpow_mul (by norm_num)];exact rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
-    rw [rpow_one] at this;exact this.trans (rpow_le_rpow (by norm_num) h1000 (by norm_num))
+   have h10:(10:E)<=(H:E)^(99/100:E):=rl 99 100 ((pow_le_pow_left₀ (by norm_num) (mod_cast hH_ge1000:(1000:E)<=H) 99).trans' (by norm_num))
    rw [le_div_iff₀ (by norm_num)]
    calc
     (H:E)^(1/100:E)*10<=(H:E)^(1/100:E)*(H:E)^(99/100:E) :=mul_le_mul_of_nonneg_left h10 (by positivity)
@@ -6745,7 +6303,7 @@ lemma card_badDyadic_le {r:E} (hr_lo:5/2<=r) (hr_hi:r < 8/3) :
  have hL₀_ge10:10<=L₀:=by
   have h1:10*(16*K_P)<=H:=by
    have:(160:E)*(K_P:E)<=(H:E):=by linarith
-   have h160:160*K_P<=H:=by exact_mod_cast this
+   have h160:160*K_P<=H:=mod_cast this
    omega
   exact (Nat.le_div_iff_mul_le (by dsimp [K_P];omega)).mpr h1
  have hL₀_lb:(H:E)/(32*(K_P:E))<=(L₀:E):=by
@@ -6754,7 +6312,7 @@ lemma card_badDyadic_le {r:E} (hr_lo:5/2<=r) (hr_hi:r < 8/3) :
     have:=Nat.div_add_mod H (16*K_P)
     have:=Nat.mod_lt H (show 0 < 16*K_P by dsimp [K_P];omega)
     dsimp [L₀];nlinarith
-   have hltR:(H:E) < (16*(K_P:E))*((L₀:E)+1):=by exact_mod_cast hlt
+   have hltR:(H:E) < (16*(K_P:E))*((L₀:E)+1):=mod_cast hlt
    have hdiv:(H:E)/(16*(K_P:E)) < (L₀:E)+1 :=(div_lt_iff₀ (by positivity)).mpr (by linarith);linarith
   have h2:(1:E)<=(H:E)/(32*(K_P:E)) :=(one_le_div (by positivity)).mpr (by linarith);have h3:(H:E)/(16*(K_P:E))=2*((H:E)/(32*(K_P:E))):=by ring
   linarith
@@ -6818,14 +6376,14 @@ lemma card_badDyadic_le {r:E} (hr_lo:5/2<=r) (hr_hi:r < 8/3) :
      have:(16*K_P)*L₀<=H:=Nat.mul_div_le H (16*K_P)
      exact (Nat.le_div_iff_mul_le (by norm_num)).mpr (by linarith)
     have h3:((H/16:ℕ):E)<=(H:E)/16:=by rw [le_div_iff₀ (by norm_num)];exact_mod_cast Nat.div_mul_le_self H 16
-    exact (by exact_mod_cast (h1.trans h2):_ <= ((H/16:ℕ):E)).trans h3
+    exact (mod_cast (h1.trans h2):_ <= ((H/16:ℕ):E)).trans h3
    have hIoo_eq:((Finset.Ioo 0 H).card:E)=(H:E)-1:=by rw [Nat.card_Ioo,Nat.sub_zero,Nat.cast_sub (by omega:1<=H),Nat.cast_one]
-   have hHR1000:(1000:E)<=(H:E):=by exact_mod_cast hH_ge1000
+   have hHR1000:(1000:E)<=(H:E):=mod_cast hH_ge1000
    linarith
  have hP_bound:∀ t∈Finset.range K_P,((badDyadicPrime N H (P_of t) L₀).card:E)<=(N:E)/((K_P:E)*(H:E)^r):=by
   intro t _;set P:=P_of t;have hH4_eq:4*(H/4)=H:=Nat.mul_div_cancel' h4H;have hP_ge_H4:H/4<=P:=Nat.le_mul_of_pos_right _ (pow_pos (by norm_num) t);have h4P_ge_H:H<=4*P:=by omega
   have hP_ge4:4<=P:=by omega
-  have hP_pos:(0:E) < (P:E):=by exact_mod_cast (show 0 < P by omega)
+  have hP_pos:(0:E) < (P:E):=mod_cast (show 0 < P by omega)
   have h4H_le_P2:4*H<=P^2:=by
    have h1:(H/4)^2<=P^2:=Nat.pow_le_pow_left hP_ge_H4 2;have h2:4*H<=(H/4)^2:=by nlinarith
    omega
@@ -6837,8 +6395,8 @@ lemma card_badDyadic_le {r:E} (hr_lo:5/2<=r) (hr_hi:r < 8/3) :
     have hv_ge1:1<=v:=by
      have hN2:2<=N:=by omega
      omega
-    have hvR_le_N:(v:E)<=(N:E):=by exact_mod_cast hv_lt.le
-    have hcov_dyad:=card_dyadic_covered_le v H P (by omega);have hRA:=dyadicPrimeSet_rangeA_le hv_ge1 (by omega) (by omega) h4H_le_P2;have hL₀_le_dyad:(L₀:E)<=((dyadicPrimeSet v H P).card:E):=by exact_mod_cast hcard_ge.trans hcov_dyad
+    have hvR_le_N:(v:E)<=(N:E):=mod_cast hv_lt.le
+    have hcov_dyad:=card_dyadic_covered_le v H P (by omega);have hRA:=dyadicPrimeSet_rangeA_le hv_ge1 (by omega) (by omega) h4H_le_P2;have hL₀_le_dyad:(L₀:E)<=((dyadicPrimeSet v H P).card:E):=mod_cast hcard_ge.trans hcov_dyad
     have ht1:(v:E)^(1/10:E)*(P:E)^(2/5:E)<=(H:E)^(99/100:E):=by
      have h1:(v:E)^(1/10:E)<=(H:E)^((49/9-240*ε)*(1/10:E)):=by
       calc
@@ -6865,8 +6423,8 @@ lemma card_badDyadic_le {r:E} (hr_lo:5/2<=r) (hr_hi:r < 8/3) :
     have ht3:(H:E)^(1/4:E)*(P:E)/(v:E)^(1/4:E)<=2*(H:E)^(99/100:E):=by
      have hv_lb4:(H:E)^4/16<=(v:E):=by
       have h1:N<=2*v+1:=by omega
-      have h1R:(N:E)<=2*(v:E)+1:=by exact_mod_cast h1
-      have h1000:(1000:E)<=(H:E):=by exact_mod_cast hH_ge1000
+      have h1R:(N:E)<=2*(v:E)+1:=mod_cast h1
+      have h1000:(1000:E)<=(H:E):=mod_cast hH_ge1000
       have hH4_big:(16:E)<=(H:E)^4:=by
        have hsq:(100:E)<=(H:E)^2:=by nlinarith
        nlinarith
@@ -6875,7 +6433,7 @@ lemma card_badDyadic_le {r:E} (hr_lo:5/2<=r) (hr_hi:r < 8/3) :
       have h1:((H:E)/2)^4<=(v:E):=by
        have:((H:E)/2)^4=(H:E)^4/16:=by ring
        linarith
-      have hrp:=rpow_le_rpow (by positivity) h1 (by norm_num:(0:E)<=1/4);rw [← rpow_natCast ((H:E)/2) 4,← rpow_mul (by positivity)] at hrp;norm_num at hrp;exact hrp
+      exact rc' 4 h1
      calc
       (H:E)^(1/4:E)*(P:E)/(v:E)^(1/4:E)
         ≤ (H:E)^(1/4:E)*(H:E)^(10/9-60*ε)/((H:E)/2) :=
@@ -6905,7 +6463,7 @@ lemma card_badDyadic_le {r:E} (hr_lo:5/2<=r) (hr_hi:r < 8/3) :
   ·
    let D:ℕ:=⌈8*((H:E)/(L₀:E))^(3/2:E)⌉₊+2;let D':ℕ:=⌈32*((H:E)/(L₀:E))^2⌉₊+2
    have hHL₀_le:(H:E)/(L₀:E)<=192*LogH:=by
-    have hL₀_pos:(0:E) < (L₀:E):=by exact_mod_cast (show 0 < L₀ by omega)
+    have hL₀_pos:(0:E) < (L₀:E):=mod_cast (show 0 < L₀ by omega)
     calc
      (H:E)/(L₀:E)<=(H:E)/((H:E)/(32*(K_P:E))) :=div_le_div_of_nonneg_left hHR_pos.le (by positivity) hL₀_lb
      _ = 32*(K_P:E):=by field_simp [hHR_pos.ne',hK_P_pos.ne']
@@ -6918,7 +6476,7 @@ lemma card_badDyadic_le {r:E} (hr_lo:5/2<=r) (hr_hi:r < 8/3) :
     have hsq:64*((H:E)/(L₀:E))^3<=(D:E)^2:=by
      have hp:=pow_le_pow_left₀ (by positivity) h1 2;rw [mul_pow,← rpow_natCast (((H:E)/(L₀:E))^(3/2:E)) 2,← rpow_mul (by positivity)] at hp;have h32:(3/2:E)*((2:ℕ):E)=(3:ℕ):=by norm_num
      rw [h32,rpow_natCast] at hp;linarith
-    have hL₀_pos:(0:E) < (L₀:E):=by exact_mod_cast (show 0 < L₀ by omega)
+    have hL₀_pos:(0:E) < (L₀:E):=mod_cast (show 0 < L₀ by omega)
     have hD_pos:(0:E) < (D:E):=by dsimp [D];positivity
     rw [div_le_div_iff₀ (pow_pos hD_pos 2) (by norm_num)];have hmul:=mul_le_mul_of_nonneg_left hsq (pow_nonneg hL₀_pos.le 3);have hrew:(L₀:E)^3*(64*((H:E)/(L₀:E))^3)=64*(H:E)^3:=by field_simp [hL₀_pos.ne']
     linarith
@@ -6927,7 +6485,7 @@ lemma card_badDyadic_le {r:E} (hr_lo:5/2<=r) (hr_hi:r < 8/3) :
      have:=Nat.le_ceil (32*((H:E)/(L₀:E))^2)
      have h2:((⌈32*((H:E)/(L₀:E))^2⌉₊:ℕ):E)<=(D':E):=by dsimp [D'];push_cast;linarith
      exact this.trans h2
-    have hL₀_pos:(0:E) < (L₀:E):=by exact_mod_cast (show 0 < L₀ by omega)
+    have hL₀_pos:(0:E) < (L₀:E):=mod_cast (show 0 < L₀ by omega)
     have hD'_pos:(0:E) < (D':E):=by dsimp [D'];positivity
     rw [div_le_div_iff₀ hD'_pos (by norm_num)];have hmul:=mul_le_mul_of_nonneg_left h1 (pow_nonneg hL₀_pos.le 3);have hrew:(L₀:E)^3*(32*((H:E)/(L₀:E))^2)=32*(L₀:E)*(H:E)^2:=by field_simp [hL₀_pos.ne']
     linarith
@@ -6942,24 +6500,21 @@ lemma card_badDyadic_le {r:E} (hr_lo:5/2<=r) (hr_hi:r < 8/3) :
       _ <= (192*LogH)^(2:E):=rpow_le_rpow_of_exponent_le hge1 (by norm_num)
       _ = (192*LogH)^2:=rpow_natCast _ 2
     have h3:(D:E)<=10^10*LogH^2:=by nlinarith
-    have h4:(H:E)^(1/100:E)<=(H:E):=by
-     calc
-      _ <= (H:E)^(1:E):=rpow_le_rpow_of_exponent_le hHR_ge1 (by norm_num)
-      _ = (H:E):=rpow_one _
+    have h4:(H:E)^(1/100:E)<=(H:E):=Real.rpow_le_self_of_one_le hHR_ge1 (by norm_num)
     exact_mod_cast (h3.trans (hTh2.trans h4))
    have hD'_13:(D':E)^(1/3:E)<=200*LogH:=by
     have h1:(D':E)<=32*(192*LogH)^2+3:=by
      have hlt:=Nat.ceil_lt_add_one (by positivity:(0:E)<=32*((H:E)/(L₀:E))^2);have hsq:=pow_le_pow_left₀ (by positivity) hHL₀_le 2;have hcast:(D':E)=(⌈32*((H:E)/(L₀:E))^2⌉₊:E)+2:=by dsimp [D'];push_cast;ring
      linarith
     have h2:(D':E)<=(200*LogH)^3:=by nlinarith [sq_nonneg LogH]
-    have hrp:=rpow_le_rpow (Nat.cast_nonneg D') h2 (by norm_num:(0:E)<=1/3);rw [← rpow_natCast (200*LogH) 3,← rpow_mul (by positivity)] at hrp;norm_num at hrp;exact hrp
+    exact rc 3 h2
    have hdc:=card_badDyadicPrime_le_sextupleCount (P:=P) (show 1<=N by omega) (show 1<=H by omega)
     hHN (by omega) hL₀_ge10 (show 2<=D by dsimp [D];omega) (show 2<=D' by dsimp [D'];omega) hD_big hD'_big
    have hsex:=sextupleCount_le (show 1<=N by omega) (show 1<=H by omega) hP_ge4 h4P_ge_H
     (show 1<=D by dsimp [D];omega) hD_le_H (show 1<=D' by dsimp [D'];omega)
    have hpref:4*(H:E)/(L₀:E)^3*((K_P:E)*(H:E)^r) ≤ 2*10^8*LogH^4*(H:E)^(r-2):=by
     have h1:4*(H:E)/(L₀:E)^3<=4*(192*LogH)^3/(H:E)^2:=by
-     have hL₀_pos:(0:E) < (L₀:E):=by exact_mod_cast (show 0 < L₀ by omega)
+     have hL₀_pos:(0:E) < (L₀:E):=mod_cast (show 0 < L₀ by omega)
      have hcub:=pow_le_pow_left₀ (by positivity) hHL₀_le 3;have hrew:4*(H:E)/(L₀:E)^3=4*((H:E)/(L₀:E))^3/(H:E)^2:=by field_simp [hHR_pos.ne',hL₀_pos.ne']
      rw [hrew];exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hcub (by norm_num)) (by positivity)
     have h2:(4*(192*LogH)^3/(H:E)^2)*((6*LogH)*(H:E)^r) = (4*192^3*6:E)*LogH^4*(H:E)^(r-2):=by
@@ -6986,7 +6541,7 @@ lemma card_badDyadic_le {r:E} (hr_lo:5/2<=r) (hr_hi:r < 8/3) :
    have hT1:W*(6000*(N:E)*(H:E)^2/(P:E)^3)<=(N:E):=by
     have hP3:(H:E)^3/64<=(P:E)^3:=by
      have h1:(H:E)/4<=(P:E):=by
-      have:(H:E)<=4*(P:E):=by exact_mod_cast h4P_ge_H
+      have:(H:E)<=4*(P:E):=mod_cast h4P_ge_H
       linarith
      have hp:=pow_le_pow_left₀ (by positivity) h1 3
      have:((H:E)/4)^3=(H:E)^3/64:=by ring
@@ -7133,8 +6688,7 @@ lemma card_badDyadic_le {r:E} (hr_lo:5/2<=r) (hr_hi:r < 8/3) :
   have h2:((Finset.range K_P).biUnion (fun t=>badDyadicPrime N H (P_of t) L₀)).card ≤ ∑ t∈Finset.range K_P,(badDyadicPrime N H (P_of t) L₀).card:=Finset.card_biUnion_le;exact_mod_cast h1.trans (Nat.add_le_add_left h2 _)
  have hdyad_sum:∑ t∈Finset.range K_P,((badDyadicPrime N H (P_of t) L₀).card:E) ≤ (N:E)/(H:E)^r:=by
   calc
-   _ <= ∑ _t∈Finset.range K_P,((N:E)/((K_P:E)*(H:E)^r)):=sum_le_sum hP_bound
-   _ = (K_P:E)*((N:E)/((K_P:E)*(H:E)^r)):=by simp
+   _ <= (K_P:E)*((N:E)/((K_P:E)*(H:E)^r)):=(sum_le_card_nsmul _ _ _ hP_bound).trans_eq (by simp)
    _ = (N:E)/(H:E)^r:=by field_simp [hK_P_pos.ne']
  have h5:4*(N:E)/(H:E)^r+(N:E)/(H:E)^r=5*(N:E)/(H:E)^r:=by ring
  linarith
@@ -7166,7 +6720,7 @@ theorem erdos_145_H2 :
   have hcard:(badX.card:E)<=3*x:=by
    have h1:badX.card<=X := (Finset.card_le_card (fun v hv=>Finset.mem_range.mpr ((hbad_mem v).mp hv).1)).trans
      (card_range X).le
-   exact (by exact_mod_cast h1:(badX.card:E)<=(X:E)).trans hX_le_3x
+   exact (mod_cast h1:(badX.card:E)<=(X:E)).trans hX_le_3x
   have h2pow:((2:E)^r')^k<=((2:E)^r')^K₀:=by
    have hbase:(1:E)<=(2:E)^r':=one_le_rpow (by norm_num) (by linarith);exact pow_le_pow_right₀ hbase hk.le
   calc
@@ -7189,7 +6743,7 @@ theorem erdos_145_H2 :
   have hH_ge_H₀:H₀<=H:=by
    rw [hH_eq];have hlt:2*H₀ < 2^(Nat.log 2 (2*H₀)+1):=Nat.lt_pow_succ_log_self (by norm_num) _;have hpow:2^(Nat.log 2 (2*H₀)+1)<=2^(k-1) :=Nat.pow_le_pow_right (by norm_num) (by dsimp [K₀] at hk;omega);omega
   have h2r'k:((2:E)^r')^k=(2:E)^r'*(H:E)^r':=by
-   have hH_pos:(0:E) < (H:E):=by exact_mod_cast (show 0 < H by omega)
+   have hH_pos:(0:E) < (H:E):=mod_cast (show 0 < H by omega)
    have h2k:(2:E)^k=2*(H:E):=by
     rw [hH_eq];push_cast;have hk1:k=(k-1)+1:=by omega
     conv_lhs=>rw [hk1,pow_succ]
@@ -7241,7 +6795,7 @@ theorem erdos_145_H2 :
      | zero=>norm_num
      | succ n ih =>
       rw [sum_range_succ,ih,pow_succ];ring
-    have hpow_le:(2:E)^M_hi<=(X:E):=by exact_mod_cast Nat.pow_log_le_self 2 (by omega)
+    have hpow_le:(2:E)^M_hi<=(X:E):=mod_cast Nat.pow_log_le_self 2 (by omega)
     calc
      ∑ m∈Finset.Icc M_lo M_hi,((2^(m+1):ℕ):E)
        ≤ ∑ m∈Finset.range (M_hi+1),((2^(m+1):ℕ):E) :=
@@ -7251,8 +6805,8 @@ theorem erdos_145_H2 :
      _ <= 4*(2:E)^M_hi:=by rw [pow_succ];linarith
      _ <= 4*(X:E):=by linarith
    have hsmall_term:(H:E)^r'*(N_gap:E)<=(X:E):=by
-    have hX_pos:(0:E) < (X:E):=by exact_mod_cast (show 0 < X by omega)
-    have hX_ge1:(1:E)<=(X:E):=by exact_mod_cast (show 1<=X by omega)
+    have hX_pos:(0:E) < (X:E):=mod_cast (show 0 < X by omega)
+    have hX_ge1:(1:E)<=(X:E):=mod_cast (show 1<=X by omega)
     have hHr':(H:E)^r'<=(X:E)^(2/3:E):=by
      calc
       (H:E)^r'<=((X:E)^(1/5+ε))^r' :=rpow_le_rpow (Nat.cast_nonneg H) hH_big.le (by linarith)
@@ -7261,11 +6815,11 @@ theorem erdos_145_H2 :
     have hNgap_le:(N_gap:E)<=(X:E)^(1/3:E):=by
      have h1:(N_gap:E)^3<=(X:E):=by
       have hfl:x-1 < (⌊x⌋₊:E):=Nat.sub_one_lt_floor x;dsimp [X];push_cast;linarith
-     have hrp:=rpow_le_rpow (by positivity) h1 (by norm_num:(0:E)<=1/3);rw [← rpow_natCast (N_gap:E) 3,← rpow_mul (Nat.cast_nonneg _)] at hrp;norm_num at hrp;exact hrp
+     exact rc' 3 h1
     calc
      (H:E)^r'*(N_gap:E)<=(X:E)^(2/3:E)*(X:E)^(1/3:E) :=mul_le_mul hHr' hNgap_le (Nat.cast_nonneg _) (by positivity)
      _ = (X:E):=by rw [← rpow_add hX_pos];norm_num
-   have hH_pos:(0:E) < (H:E):=by exact_mod_cast (show 0 < H by omega)
+   have hH_pos:(0:E) < (H:E):=mod_cast (show 0 < H by omega)
    have hHr'_pos:0 < (H:E)^r':=rpow_pos_of_pos hH_pos r'
    have hdyad_tot:(H:E)^r'*∑ m∈Finset.Icc M_lo M_hi,((badDyadic (2^(m+1)) H).card:E) ≤ 20*(X:E):=by
     calc

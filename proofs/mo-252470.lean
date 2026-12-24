@@ -3,43 +3,37 @@ import OMAStatements.S_mo_252470
 open OMA.S_mo_252470
 
 theorem OMA.solution : type_of% @OMA.S_mo_252470.main := by
-  intro X T instAdd instModule J g F hJ hg hiso hpos halt htype a
+  intro X T _ _ J g F hJ hg hiso pos halt htype a
   constructor
   · intro h x u hu
-    have hne : g x u u ≠ 0 := ne_of_gt (hpos x u hu)
-    rw [h x u (J x u), hiso x u u]
-    field_simp [hne]
+    have hp := pos x u hu
+    rw [h x u (J x u), hiso]
+    field_simp
   · intro h x u v
-    have key : ∀ w : T x, F x w (J x w) = a * g x w w := by
+    have P : ∀ w, F x w (J x w) = a * g x w w := by
       intro w
       by_cases hw : w = 0
-      · subst w
+      · subst hw
         simp
-      · exact (div_eq_iff (ne_of_gt (hpos x w hw))).mp (h x w hw)
-    have hFJ (w z : T x) :
-        F x (J x w) z = -F x w (J x z) := by
-      have hh := htype x w (J x z)
-      rw [hJ] at hh
-      simp only [map_neg] at hh
+      · have h1 := h x w hw
+        have hp := pos x w hw
+        rw [div_eq_iff hp.ne'] at h1
+        exact h1
+    have key : ∀ w, F x u (J x w) = a * g x u w := by
+      intro w
+      have e1 := P (u + w)
+      have e2 := P u
+      have e3 := P w
+      simp only [map_add, LinearMap.add_apply] at e1
+      have a1 : F x w (J x u) = - F x (J x u) w := halt x w (J x u)
+      have t1 : F x (J x (J x u)) (J x w) = F x (J x u) w := htype x (J x u) w
+      rw [hJ] at t1
+      simp only [map_neg, LinearMap.neg_apply] at t1
+      have s1 : a * g x w u = a * g x u w := by rw [hg x w u]
       linarith
-    have hgJ (w z : T x) :
-        g x w (J x z) = -g x (J x w) z := by
-      have hh := hiso x w (J x z)
-      rw [hJ] at hh
-      simp only [map_neg] at hh
-      linarith
-    have hpol : ∀ w z : T x, F x w (J x z) = a * g x w z := by
-      intro w z
-      have hp := key (w + z)
-      simp only [map_add, LinearMap.add_apply] at hp
-      rw [key w, key z] at hp
-      have hswap : F x z (J x w) = F x w (J x z) := by
-        calc
-          F x z (J x w) = -F x (J x w) z := halt x z (J x w)
-          _ = F x w (J x z) := by rw [hFJ]; simp
-      rw [hswap, hg x z w] at hp
-      linear_combination hp / 2
-    calc
-      F x u v = -F x u (J x (J x v)) := by rw [hJ]; simp
-      _ = -(a * g x u (J x v)) := by rw [hpol]
-      _ = a * g x (J x u) v := by rw [hgJ]; ring
+    have k := key (-(J x v))
+    simp only [map_neg, hJ, neg_neg] at k
+    have g1 : g x (J x (J x u)) (J x v) = g x (J x u) v := hiso x (J x u) v
+    rw [hJ] at g1
+    simp only [map_neg, LinearMap.neg_apply] at g1
+    rw [k, ← g1]

@@ -55,10 +55,19 @@ merger_hz1_setup() {
   MERGER_HZ1_ON=1
   merger_hz1_say "merger hz1: MERGER_CHECK=$MERGER_CHECK_MODE (gateway key $(head -n 1 "$ROOT/hz1/key_id"), batches of at most ${MERGER_HZ1_BATCH:-20} files, one in flight)"
 }
-merger_hz1_env() {  # the environment of tools/merger_hz1.py: the gateway's settings, the key read from its file
+# The receipt keys tools/merger_hz1.py pins: MERGER_HZ1_RECEIPT_KEYS when set, else the committed list of every checking
+# box's public receipt key (tools/receipt_keys.json on the merger's main, base/: hz1's, and any box's added next to it);
+# empty when neither can be read: tools/merger_hz1.py's own default, hz1's production key alone.
+merger_hz1_receipt_keys() {
+  if [[ -n ${MERGER_HZ1_RECEIPT_KEYS:-} ]]; then printf '%s' "$MERGER_HZ1_RECEIPT_KEYS"; return 0; fi
+  jq -c 'select(type == "object")' "$ROOT/base/tools/receipt_keys.json" 2>/dev/null || :
+}
+# The environment of tools/merger_hz1.py: the gateway's settings (MERGER_HZ1_URL: the workflow's LEANFAST_MERGER_URL, else
+# LEANFAST_URL; the key lts-merger-1 must be that box's own), the key read from its file, the pinned receipt keys
+merger_hz1_env() {
   printf '%s\0' "ROOT=$ROOT" "MERGER_CHECK_MODE=$MERGER_CHECK_MODE" "LEANFAST_URL=${MERGER_HZ1_URL:-https://157-180-12-53.sslip.io}" \
     "LEANFAST_KEY_ID=$(head -n 1 "$ROOT/hz1/key_id" 2>/dev/null)" LEANFAST_SECRET= "LEANFAST_SECRET_FILE=$ROOT/hz1/key" \
-    "MERGER_HZ1_DEADLINE=$(( ${END:-0} > 0 ? END - 120 : 0 ))"
+    "MERGER_HZ1_DEADLINE=$(( ${END:-0} > 0 ? END - 120 : 0 ))" "MERGER_HZ1_RECEIPT_KEYS=$(merger_hz1_receipt_keys)"
 }
 merger_hz1_py() {  # $@ subcommand (exec'd by env: a signal to its pid reaches Python itself)
   local -a e; mapfile -d '' -t e < <(merger_hz1_env)

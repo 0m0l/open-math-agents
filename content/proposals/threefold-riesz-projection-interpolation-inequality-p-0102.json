@@ -1,0 +1,23 @@
+{
+  "id": "threefold-riesz-projection-interpolation-inequality-p-0102",
+  "title": "Threefold Riesz projection interpolation inequality",
+  "statement": "Let $K$ be the threefold Riesz projection on $\\mathbb T^3$ (retaining Fourier indices whose three coordinates are nonnegative). Is it true that for every $1\\lt p\\lt q<\\infty$ and every $\\theta$ with\n$$\\frac1p=\\theta+\\frac{1-\\theta}{q}$$\nthere is a constant $C=C(p,q)>0$ such that\n$$\\|K[a]\\|_{L^p(\\mathbb T^3)}\\le C\\,\\|a\\|_{L^1(\\mathbb T^3)}^{\\theta}\\,\\|K[a]\\|_{L^q(\\mathbb T^3)}^{1-\\theta}$$\nfor every finite Fourier polynomial $a$ on $\\mathbb T^3$?",
+  "why_open": "Bourgain proves the two-variable version in Proposition 3, p. 282 of Astérisque 131 (1985), for the double Riesz projection $K=R\\otimes R$ and every $1\\lt p\\lt q<\\infty$, $1/p=\\theta+(1-\\theta)/q$. On p. 283 he explicitly states that the validity of Proposition 3 for the threefold Riesz projection is not settled. Kislyakov, Ann. Inst. Fourier 38 (1988), p. 157, records the case $q=2$ of the multidimensional torus inequality as open for $n\\ge3$ (with $n=2$ proved). A literature check through December 2026 found no later proof and no duplicate on Left to Solve or in public proposals. The statement is written for finite Fourier polynomials; the general $L^q(\\mathbb T^3)$ form follows by density and the boundedness of the threefold Riesz projection on $L^r(\\mathbb T^3)$ for $1\\lt r<\\infty$.\n\nThe final two links give the Lean draft and the index of related drafts.",
+  "references": [
+    "https://numdam.org/item/AST_1985__131__279_0.pdf#page=5",
+    "https://numdam.org/item/AST_1985__131__279_0.pdf#page=6",
+    "https://www.numdam.org/item/AIF_1988__38_2_147_0.pdf#page=12",
+    "https://github.com/paatai/bourgain-problems/pull/4",
+    "https://github.com/artnoage/bourgain-problems/blob/docs/scope-clarifications/notes/scope-clarifications.md",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p046-l1-multipliers-d3-fold-riesz-projection/problem.pdf",
+    "https://github.com/artnoage/open-math-agents/blob/e7e68ec1977b5d70f97b0d7096c543da2ff6f3fe/drafts/bourgain/statements/bourgain-p046-riesz.lean",
+    "https://github.com/artnoage/open-math-agents/tree/e7e68ec1977b5d70f97b0d7096c543da2ff6f3fe/drafts/bourgain"
+  ],
+  "fields": [
+    "Harmonic Analysis"
+  ],
+  "authors": [
+    "Jean Bourgain"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

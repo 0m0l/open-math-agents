@@ -1,4086 +1,3622 @@
 import OMAStatements.S_mo_110925
-
 -- Credit: @samuelkahessay
+import Mathlib
 
-namespace OMA.Mo110925Proof
+namespace MO110925
 
-open CategoryTheory Limits AlgebraicTopology
+noncomputable section
 
-/-! ## Part 1: Affine chains and barycentric subdivision -/
+open CategoryTheory AlgebraicTopology Topology Filter
+open scoped Classical
 
-abbrev Δ (m : ℕ) := stdSimplex ℝ (Fin (m + 1))
+-- From MO110925/WedgeGeometry.lean
 
-abbrev AffSimplex (m k : ℕ) := Fin (k + 1) → Δ m
 
-abbrev AffChain (m k : ℕ) := AffSimplex m k →₀ ℤ
 
-noncomputable def affFace {m k : ℕ} (i : Fin (k + 2)) (v : AffSimplex m (k + 1)) :
-    AffSimplex m k :=
-  v ∘ i.succAbove
 
-noncomputable def affBd (m k : ℕ) : AffChain m (k + 1) →ₗ[ℤ] AffChain m k :=
-  Finsupp.lsum ℤ fun v =>
-    ∑ i : Fin (k + 2), ((-1 : ℤ) ^ i.val) • (Finsupp.lsingle (affFace i v))
 
-@[simp]
-lemma affBd_single {m k : ℕ} (v : AffSimplex m (k + 1)) (r : ℤ) :
-    affBd m k (Finsupp.single v r) =
-      ∑ i : Fin (k + 2), ((-1 : ℤ) ^ i.val) • Finsupp.single (affFace i v) r := by
-  simp [affBd]
+/-- Concrete alias for `TopCat.sphere.{0} n`. -/
+abbrev Sph (n : ℕ) : TopCat.{0} := TopCat.sphere.{0} n
 
-lemma affFace_affFace {m k : ℕ} (i : Fin (k + 2)) (j : Fin (k + 3))
-    (h : i.castSucc < j) (v : AffSimplex m (k + 2)) :
-    affFace i (affFace j v) = affFace (j.pred (Fin.ne_zero_of_lt h)) (affFace i.castSucc v) := by
-  funext x
-  simp only [affFace, Function.comp_apply]
+/-- Construct a point of `Sph n` from a unit vector in `EuclideanSpace ℝ (Fin (n + 1))`. -/
+def mkSph {n : ℕ} (v : EuclideanSpace ℝ (Fin (n + 1))) (hv : ‖v‖ = 1) : Sph n :=
+  ULift.up ⟨v, mem_sphere_zero_iff_norm.mpr hv⟩
+
+/-- Underlying vector in `EuclideanSpace ℝ (Fin (n + 1))` of a point of `Sph n`. -/
+def sphVec {n : ℕ} (x : Sph n) : EuclideanSpace ℝ (Fin (n + 1)) := x.down.1
+
+lemma norm_sphVec {n : ℕ} (x : Sph n) : ‖sphVec x‖ = 1 :=
+  mem_sphere_zero_iff_norm.mp x.down.2
+
+lemma sph_ext {n : ℕ} {x y : Sph n} (h : sphVec x = sphVec y) : x = y := by
+  cases x with | up xv =>
+  cases y with | up yv =>
   congr 1
-  apply Fin.ext
-  simp only [Fin.succAbove, Fin.lt_def, Fin.val_castSucc, Fin.val_pred]
-  have hlt : i.val < j.val := h
-  split_ifs with h1 h2 h3 h4 <;>
-    simp_all [Fin.lt_def, Fin.val_castSucc, Fin.val_succ] <;> omega
+  exact Subtype.ext h
 
-lemma affBd_comp_affBd (m k : ℕ) : (affBd m k).comp (affBd m (k + 1)) = 0 := by
-  refine Finsupp.lhom_ext' fun v => LinearMap.ext_ring ?_
-  simp only [LinearMap.comp_apply, LinearMap.zero_apply, Finsupp.lsingle_apply, affBd_single,
-    map_sum, map_zsmul]
-  simp_rw [Finset.smul_sum]
-  rw [Finset.sum_comm]
-  let s : Fin (k + 3) × Fin (k + 2) → AffChain m k := fun p =>
-    ((-1 : ℤ) ^ p.1.val * (-1 : ℤ) ^ p.2.val) • Finsupp.single (affFace p.2 (affFace p.1 v)) 1
-  have hsum : (∑ i : Fin (k + 2), ∑ j : Fin (k + 3),
-      ((-1 : ℤ) ^ j.val) • ((-1 : ℤ) ^ i.val) • Finsupp.single (affFace i (affFace j v)) 1) =
-      ∑ p : Fin (k + 3) × Fin (k + 2), s p := by
-    rw [Fintype.sum_prod_type_right]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-    simp [s, mul_smul]
-  rw [hsum]
-  classical
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
-    (fun p : Fin (k + 3) × Fin (k + 2) => p.2.castSucc < p.1)]
-  have hbij : ∑ p ∈ Finset.univ.filter (fun p : Fin (k + 3) × Fin (k + 2) => p.2.castSucc < p.1), s p =
-      - ∑ p ∈ Finset.univ.filter (fun p : Fin (k + 3) × Fin (k + 2) => ¬ p.2.castSucc < p.1), s p := by
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_bij (fun p hp =>
-        (p.2.castSucc, p.1.pred (Fin.ne_zero_of_lt (Finset.mem_filter.mp hp).2))) ?_ ?_ ?_ ?_
-    · intro p hp
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hp ⊢
-      have : p.1.pred (Fin.ne_zero_of_lt hp) ≥ p.2 := (Fin.le_pred_iff _).mpr hp
-      change p.2.val ≤ (p.1.pred (Fin.ne_zero_of_lt hp)).val
-      exact this
-    · intro p₁ hp₁ p₂ hp₂ h
-      simp only [Prod.mk.injEq] at h
-      ext
-      · have h1 := congr_arg Fin.val h.2
-        simp only [Fin.val_pred] at h1
-        have hp₁' := (Finset.mem_filter.mp hp₁).2
-        have hp₂' := (Finset.mem_filter.mp hp₂).2
-        have : 0 < p₁.1.val := Nat.lt_of_le_of_lt (Nat.zero_le _) hp₁'
-        have : 0 < p₂.1.val := Nat.lt_of_le_of_lt (Nat.zero_le _) hp₂'
-        omega
-      · have h1 := congr_arg Fin.val h.1
-        simpa [Fin.val_castSucc] using h1
-    · intro q hq
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hq
-      refine ⟨(q.2.succ, q.1.castPred ?_), ?_, ?_⟩
-      · intro hlast
-        have hq' : q.1.val ≤ q.2.val := hq
-        have : q.1.val = k + 2 := by simpa [Fin.ext_iff] using hlast
-        omega
-      · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        change q.1.val < q.2.val + 1
-        have : q.1.val ≤ q.2.val := hq
-        omega
-      · ext <;> simp
-    · intro p hp
-      have hlt : p.2.castSucc < p.1 := (Finset.mem_filter.mp hp).2
-      simp only [s, affFace_affFace p.2 p.1 hlt v, ← neg_smul]
-      congr 1
-      have hpos : 0 < p.1.val := Nat.lt_of_le_of_lt (Nat.zero_le _) hlt
-      have hpred : (p.1.pred (Fin.ne_zero_of_lt hlt)).val = p.1.val - 1 := Fin.val_pred _ _
-      rw [Fin.val_castSucc, hpred]
-      rcases Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hpos) with ⟨a, ha⟩
-      rw [ha]
-      simp [pow_succ]
-      ring
-  rw [hbij, neg_add_cancel]
+lemma continuous_sphVec {n : ℕ} : Continuous (@sphVec n) :=
+  continuous_subtype_val.comp continuous_uliftDown
 
-noncomputable def affCone {m : ℕ} (b : Δ m) (k : ℕ) : AffChain m k →ₗ[ℤ] AffChain m (k + 1) :=
-  Finsupp.lsum ℤ fun v => Finsupp.lsingle (Fin.cons b v)
+/-- Initial `n` coordinates of a vector in `ℝ^{n+1}`. -/
+def initVec {n : ℕ} (v : EuclideanSpace ℝ (Fin (n + 1))) : EuclideanSpace ℝ (Fin n) :=
+  WithLp.toLp 2 (fun i : Fin n => v i.castSucc)
 
-@[simp]
-lemma affCone_single {m : ℕ} (b : Δ m) {k : ℕ} (v : AffSimplex m k) (r : ℤ) :
-    affCone b k (Finsupp.single v r) = Finsupp.single (Fin.cons b v) r := by
-  simp [affCone]
+/-- Last coordinate of a vector in `ℝ^{n+1}`. -/
+def lastCoord {n : ℕ} (v : EuclideanSpace ℝ (Fin (n + 1))) : ℝ :=
+  v (Fin.last n)
 
-lemma affFace_zero_cons {m k : ℕ} (b : Δ m) (v : AffSimplex m k) :
-    affFace 0 (Fin.cons b v) = v := by
-  funext x
-  simp [affFace]
+/-- Glue `(y, t) ∈ ℝ^n × ℝ` into `ℝ^{n+1}`. -/
+def glueVec {n : ℕ} (y : EuclideanSpace ℝ (Fin n)) (t : ℝ) : EuclideanSpace ℝ (Fin (n + 1)) :=
+  WithLp.toLp 2 (Fin.snoc (α := fun _ => ℝ) (fun i : Fin n => y i) t)
 
-lemma affFace_succ_cons {m k : ℕ} (b : Δ m) (i : Fin (k + 2)) (v : AffSimplex m (k + 1)) :
-    affFace i.succ (Fin.cons b v) = Fin.cons b (affFace i v) := by
-  funext x
-  refine Fin.cases ?_ ?_ x
-  · simp [affFace]
-  · intro y
-    simp [affFace, Fin.succ_succAbove_succ]
+lemma initVec_apply {n : ℕ} (v : EuclideanSpace ℝ (Fin (n + 1))) (i : Fin n) :
+    initVec v i = v i.castSucc := rfl
 
-lemma affBd_affCone_zero {m : ℕ} (b : Δ m) (v : AffSimplex m 0) :
-    affBd m 0 (affCone b 0 (Finsupp.single v 1)) =
-      Finsupp.single v 1 - Finsupp.single (fun _ => b) 1 := by
-  rw [affCone_single, affBd_single, Fin.sum_univ_two]
-  simp only [Fin.val_zero, pow_zero, one_smul, Fin.val_one, pow_one, neg_smul, affFace_zero_cons]
-  rw [sub_eq_add_neg]
+lemma glueVec_castSucc {n : ℕ} (y : EuclideanSpace ℝ (Fin n)) (t : ℝ) (i : Fin n) :
+    glueVec y t i.castSucc = y i := by
+  simp [glueVec]
+
+lemma glueVec_last {n : ℕ} (y : EuclideanSpace ℝ (Fin n)) (t : ℝ) :
+    glueVec y t (Fin.last n) = t := by
+  simp [glueVec]
+
+lemma glueVec_init_last {n : ℕ} (v : EuclideanSpace ℝ (Fin (n + 1))) :
+    glueVec (initVec v) (lastCoord v) = v := by
+  ext i
+  refine Fin.lastCases ?_ ?_ i
+  · exact glueVec_last _ _
+  · intro j; exact glueVec_castSucc _ _ j
+
+lemma norm_sq_split {n : ℕ} (v : EuclideanSpace ℝ (Fin (n + 1))) :
+    ‖v‖ ^ 2 = ‖initVec v‖ ^ 2 + (lastCoord v) ^ 2 := by
+  rw [EuclideanSpace.norm_sq_eq v, EuclideanSpace.norm_sq_eq (initVec v), Fin.sum_univ_castSucc]
+  simp [initVec_apply, lastCoord, Real.norm_eq_abs]
+
+lemma norm_sq_glueVec {n : ℕ} (y : EuclideanSpace ℝ (Fin n)) (t : ℝ) :
+    ‖glueVec y t‖ ^ 2 = ‖y‖ ^ 2 + t ^ 2 := by
+  rw [EuclideanSpace.norm_sq_eq (glueVec y t), EuclideanSpace.norm_sq_eq y, Fin.sum_univ_castSucc]
+  simp [glueVec_castSucc, glueVec_last, Real.norm_eq_abs]
+
+lemma continuous_initVec {n : ℕ} : Continuous (@initVec n) :=
+  (PiLp.continuous_toLp 2 (fun _ : Fin n => ℝ)).comp
+    (continuous_pi fun i => PiLp.continuous_apply 2 (fun _ : Fin (n + 1) => ℝ) i.castSucc)
+
+lemma continuous_lastCoord {n : ℕ} : Continuous (@lastCoord n) :=
+  PiLp.continuous_apply 2 (fun _ : Fin (n + 1) => ℝ) (Fin.last n)
+
+lemma continuous_glueVec {n : ℕ} :
+    Continuous (fun p : EuclideanSpace ℝ (Fin n) × ℝ => glueVec p.1 p.2) := by
+  refine (PiLp.continuous_toLp 2 (fun _ : Fin (n + 1) => ℝ)).comp (continuous_pi fun i => ?_)
+  refine Fin.lastCases ?_ ?_ i
+  · simp only [Fin.snoc_last]; exact continuous_snd
+  · intro j
+    simp only [Fin.snoc_castSucc]
+    exact (PiLp.continuous_apply 2 (fun _ : Fin n => ℝ) j).comp continuous_fst
+
+/-- The south pole `(0, ..., 0, -1)` of `Sph n`. -/
+def basePt (n : ℕ) : Sph n :=
+  mkSph (glueVec 0 (-1)) (by
+    have h : ‖glueVec (0 : EuclideanSpace ℝ (Fin n)) (-1)‖ ^ 2 = 1 := by
+      rw [norm_sq_glueVec]; simp
+    nlinarith [norm_nonneg (glueVec (0 : EuclideanSpace ℝ (Fin n)) (-1))])
+
+lemma sphVec_basePt {n : ℕ} : sphVec (basePt n) = glueVec 0 (-1) := rfl
+
+lemma lastCoord_basePt {n : ℕ} : lastCoord (sphVec (basePt n)) = -1 :=
+  glueVec_last _ _
+
+lemma eq_basePt_iff_lastCoord {n : ℕ} (x : Sph n) :
+    x = basePt n ↔ lastCoord (sphVec x) = -1 := by
+  constructor
+  · rintro rfl; exact lastCoord_basePt
+  · intro h
+    apply sph_ext
+    have hsplit := norm_sq_split (sphVec x)
+    rw [norm_sphVec, h] at hsplit
+    have hinit : ‖initVec (sphVec x)‖ = 0 := by
+      have : ‖initVec (sphVec x)‖ ^ 2 = 0 := by linarith
+      nlinarith [norm_nonneg (initVec (sphVec x))]
+    have h0 : initVec (sphVec x) = 0 := norm_eq_zero.mp hinit
+    rw [← glueVec_init_last (sphVec x), h0, h]
+    rfl
+
+lemma lastCoord_mem_Icc {n : ℕ} (x : Sph n) :
+    lastCoord (sphVec x) ∈ Set.Icc (-1 : ℝ) 1 := by
+  have hsplit := norm_sq_split (sphVec x)
+  rw [norm_sphVec] at hsplit
+  have hsq : (lastCoord (sphVec x)) ^ 2 ≤ 1 := by nlinarith [sq_nonneg ‖initVec (sphVec x)‖]
+  constructor <;> nlinarith
+
+lemma norm_initVec_sq {n : ℕ} (x : Sph n) :
+    ‖initVec (sphVec x)‖ ^ 2 = 1 - (lastCoord (sphVec x)) ^ 2 := by
+  have hsplit := norm_sq_split (sphVec x)
+  rw [norm_sphVec] at hsplit
+  linarith
+
+lemma norm_initVec_eq_sqrt {n : ℕ} (x : Sph n) :
+    ‖initVec (sphVec x)‖ = Real.sqrt (1 - (lastCoord (sphVec x)) ^ 2) := by
+  rw [← Real.sqrt_sq (norm_nonneg _), norm_initVec_sq]
+
+
+/-- Initial-coordinate part of the ball-to-sphere collapse map on `ℝ^n`. -/
+def ballToSphInit {n : ℕ} (v : EuclideanSpace ℝ (Fin n)) : EuclideanSpace ℝ (Fin n) :=
+  if ‖v‖ = 0 then 0 else (Real.sin (Real.pi * min ‖v‖ 1) / ‖v‖) • v
+
+/-- Vector part of the ball-to-sphere collapse map on `ℝ^n`. -/
+def ballToSphVec {n : ℕ} (v : EuclideanSpace ℝ (Fin n)) :
+    EuclideanSpace ℝ (Fin (n + 1)) :=
+  glueVec (ballToSphInit v) (Real.cos (Real.pi * min ‖v‖ 1))
+
+lemma norm_ballToSphVec {n : ℕ} (v : EuclideanSpace ℝ (Fin n)) :
+    ‖ballToSphVec v‖ = 1 := by
+  have hsq : ‖ballToSphVec v‖ ^ 2 = 1 := by
+    unfold ballToSphVec ballToSphInit
+    rw [norm_sq_glueVec]
+    by_cases hv : ‖v‖ = 0
+    · simp [hv]
+    · rw [if_neg hv, norm_smul, Real.norm_eq_abs, abs_div,
+        abs_of_pos (lt_of_le_of_ne (norm_nonneg v) (Ne.symm hv))]
+      have hmul : |Real.sin (Real.pi * min ‖v‖ 1)| / ‖v‖ * ‖v‖ =
+          |Real.sin (Real.pi * min ‖v‖ 1)| := div_mul_cancel₀ _ hv
+      rw [hmul, sq_abs]
+      exact Real.sin_sq_add_cos_sq _
+  nlinarith [norm_nonneg (ballToSphVec v)]
+
+/-- Continuous ball-to-sphere collapse map `ℝ^n → Sph n`, sending `{‖v‖ ≥ 1}` to `basePt n`. -/
+def ballToSph (n : ℕ) (v : EuclideanSpace ℝ (Fin n)) : Sph n :=
+  mkSph (ballToSphVec v) (norm_ballToSphVec v)
+
+lemma ballToSph_of_norm_ge_one {n : ℕ} {v : EuclideanSpace ℝ (Fin n)} (hv : 1 ≤ ‖v‖) :
+    ballToSph n v = basePt n := by
+  apply sph_ext
+  change ballToSphVec v = glueVec 0 (-1)
+  unfold ballToSphVec ballToSphInit
+  have hmin : min ‖v‖ 1 = 1 := min_eq_right hv
+  have hne : ‖v‖ ≠ 0 := by linarith
+  rw [if_neg hne, hmin, mul_one, Real.sin_pi, zero_div, zero_smul, Real.cos_pi]
+
+lemma norm_sub_basePt_ballToSphVec_sq {n : ℕ} (v : EuclideanSpace ℝ (Fin n)) :
+    ‖ballToSphVec v - sphVec (basePt n)‖ ^ 2 = 2 * (1 + Real.cos (Real.pi * min ‖v‖ 1)) := by
+  rw [norm_sq_split (ballToSphVec v - sphVec (basePt n))]
+  have hinit : initVec (ballToSphVec v - sphVec (basePt n)) = initVec (ballToSphVec v) := by
+    ext i
+    change ballToSphVec v i.castSucc - glueVec (0 : EuclideanSpace ℝ (Fin n)) (-1) i.castSucc =
+      ballToSphVec v i.castSucc
+    rw [glueVec_castSucc]; simp
+  have hlast : lastCoord (ballToSphVec v - sphVec (basePt n)) =
+      Real.cos (Real.pi * min ‖v‖ 1) + 1 := by
+    change ballToSphVec v (Fin.last n) - glueVec (0 : EuclideanSpace ℝ (Fin n)) (-1) (Fin.last n) = _
+    unfold ballToSphVec
+    rw [glueVec_last, glueVec_last]; ring
+  rw [hinit, hlast]
+  have hns : ‖initVec (ballToSphVec v)‖ ^ 2 = 1 - (Real.cos (Real.pi * min ‖v‖ 1)) ^ 2 := by
+    have hsp := norm_sq_split (ballToSphVec v)
+    rw [norm_ballToSphVec] at hsp
+    have hl : lastCoord (ballToSphVec v) = Real.cos (Real.pi * min ‖v‖ 1) := glueVec_last _ _
+    rw [hl] at hsp
+    linarith
+  linarith
+
+lemma continuous_ballToSphInit {n : ℕ} : Continuous (@ballToSphInit n) := by
+  rw [continuous_iff_continuousAt]
+  intro v
+  by_cases hv : ‖v‖ = 0
+  · have hv0 : v = 0 := norm_eq_zero.mp hv
+    subst hv0
+    rw [Metric.continuousAt_iff]
+    intro ε hε
+    refine ⟨ε / Real.pi, div_pos hε Real.pi_pos, fun u hu => ?_⟩
+    have h0val : ballToSphInit (0 : EuclideanSpace ℝ (Fin n)) = 0 := by
+      unfold ballToSphInit; simp
+    rw [h0val]
+    rw [dist_zero_right] at hu ⊢
+    unfold ballToSphInit
+    by_cases hu0 : ‖u‖ = 0
+    · rw [if_pos hu0, norm_zero]; exact hε
+    · rw [if_neg hu0, norm_smul, Real.norm_eq_abs, abs_div,
+        abs_of_pos (lt_of_le_of_ne (norm_nonneg u) (Ne.symm hu0)),
+        div_mul_cancel₀ _ hu0]
+      have hsin : |Real.sin (Real.pi * min ‖u‖ 1)| ≤ |Real.pi * min ‖u‖ 1| :=
+        Real.abs_sin_le_abs
+      have hmin_nonneg : 0 ≤ min ‖u‖ 1 := le_min (norm_nonneg u) (by norm_num)
+      have hprod : |Real.pi * min ‖u‖ 1| = Real.pi * min ‖u‖ 1 :=
+        abs_of_nonneg (mul_nonneg Real.pi_pos.le hmin_nonneg)
+      have hlt : Real.pi * min ‖u‖ 1 < ε := by
+        have h1 : min ‖u‖ 1 ≤ ‖u‖ := min_le_left _ _
+        have h2 : Real.pi * ‖u‖ < ε := by
+          have := (lt_div_iff₀ Real.pi_pos).mp hu
+          linarith
+        nlinarith [Real.pi_pos]
+      exact lt_of_le_of_lt (hsin.trans_eq hprod) hlt
+  · have hne : ∀ᶠ u in 𝓝 v, ‖u‖ ≠ 0 :=
+      continuous_norm.continuousAt.eventually_ne hv
+    have hcont : ContinuousAt
+        (fun u : EuclideanSpace ℝ (Fin n) => (Real.sin (Real.pi * min ‖u‖ 1) / ‖u‖) • u) v := by
+      refine ContinuousAt.smul (ContinuousAt.div ?_ continuous_norm.continuousAt hv) continuousAt_id
+      exact Real.continuous_sin.continuousAt.comp
+        (continuousAt_const.mul (continuous_norm.continuousAt.min continuousAt_const))
+    exact hcont.congr (hne.mono fun u hu => by unfold ballToSphInit; rw [if_neg hu])
+
+lemma continuous_ballToSphVec {n : ℕ} : Continuous (@ballToSphVec n) :=
+  continuous_glueVec.comp
+    (continuous_ballToSphInit.prodMk
+      (Real.continuous_cos.comp (continuous_const.mul (continuous_norm.min continuous_const))))
+
+lemma continuous_ballToSph (n : ℕ) : Continuous (ballToSph n) := by
+  change Continuous (fun v => ULift.up
+    (⟨ballToSphVec v, mem_sphere_zero_iff_norm.mpr (norm_ballToSphVec v)⟩ :
+      Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1))
+  exact continuous_uliftUp.comp (continuous_ballToSphVec.subtype_mk _)
+
+/-- Inverse of `ballToSph n` on `Sph n \ {basePt n}`. -/
+noncomputable def sphToBall (n : ℕ) (x : Sph n) : EuclideanSpace ℝ (Fin n) :=
+  let y := initVec (sphVec x)
+  if ‖y‖ = 0 then 0 else (Real.arccos (lastCoord (sphVec x)) / (Real.pi * ‖y‖)) • y
+
+lemma norm_sphToBall {n : ℕ} {x : Sph n} (hx : x ≠ basePt n) :
+    ‖sphToBall n x‖ = Real.arccos (lastCoord (sphVec x)) / Real.pi := by
+  unfold sphToBall
+  dsimp only
+  set y := initVec (sphVec x)
+  set t := lastCoord (sphVec x)
+  by_cases hy : ‖y‖ = 0
+  · rw [if_pos hy, norm_zero]
+    have hsq := norm_initVec_sq x
+    change ‖y‖ ^ 2 = 1 - t ^ 2 at hsq
+    rw [hy] at hsq
+    have ht : t = 1 ∨ t = -1 := by
+      have : t ^ 2 = 1 := by linarith
+      exact sq_eq_one_iff.mp this
+    rcases ht with ht1 | htm1
+    · rw [ht1, Real.arccos_one, zero_div]
+    · exact absurd ((eq_basePt_iff_lastCoord x).mpr htm1) hx
+  · rw [if_neg hy, norm_smul, Real.norm_eq_abs, abs_div,
+      abs_of_nonneg (Real.arccos_nonneg _),
+      abs_of_pos (mul_pos Real.pi_pos (lt_of_le_of_ne (norm_nonneg y) (Ne.symm hy)))]
+    field_simp [Real.pi_ne_zero, hy]
+
+lemma norm_sphToBall_lt_one {n : ℕ} {x : Sph n} (hx : x ≠ basePt n) :
+    ‖sphToBall n x‖ < 1 := by
+  rw [norm_sphToBall hx, div_lt_one Real.pi_pos]
+  have hmem := lastCoord_mem_Icc x
+  have hne : lastCoord (sphVec x) ≠ -1 := fun h => hx ((eq_basePt_iff_lastCoord x).mpr h)
+  have hgt : -1 < lastCoord (sphVec x) := lt_of_le_of_ne hmem.1 (Ne.symm hne)
+  rw [← Real.arccos_neg_one]
+  exact Real.strictAntiOn_arccos ⟨le_refl _, by norm_num⟩ hmem hgt
+
+lemma continuousAt_sphToBall {n : ℕ} {x : Sph n} (hx : x ≠ basePt n) :
+    ContinuousAt (sphToBall n) x := by
+  set y := initVec (sphVec x)
+  by_cases hy : ‖y‖ = 0
+  · have hval : sphToBall n x = 0 := by unfold sphToBall; simp [y, hy]
+    have hsq := norm_initVec_sq x
+    change ‖y‖ ^ 2 = 1 - (lastCoord (sphVec x)) ^ 2 at hsq
+    rw [hy] at hsq
+    have ht1 : lastCoord (sphVec x) = 1 := by
+      have : (lastCoord (sphVec x)) ^ 2 = 1 := by linarith
+      rcases sq_eq_one_iff.mp this with h1 | hm1
+      · exact h1
+      · exact absurd ((eq_basePt_iff_lastCoord x).mpr hm1) hx
+    rw [ContinuousAt, hval, Metric.tendsto_nhds]
+    intro ε hε
+    have hcont : ContinuousAt (fun z : Sph n => Real.arccos (lastCoord (sphVec z)) / Real.pi) x :=
+      (Real.continuous_arccos.continuousAt.comp
+        (continuous_lastCoord.continuousAt.comp continuous_sphVec.continuousAt)).div_const Real.pi
+    have hlim : Tendsto (fun z : Sph n => Real.arccos (lastCoord (sphVec z)) / Real.pi) (𝓝 x) (𝓝 0) := by
+      simpa [ht1, Real.arccos_one] using hcont.tendsto
+    have hne : ∀ᶠ z in 𝓝 x, z ≠ basePt n := by
+      have hopen : IsOpen {z : Sph n | sphVec z ≠ sphVec (basePt n)} :=
+        isOpen_ne.preimage continuous_sphVec
+      exact Filter.Eventually.mono (hopen.mem_nhds (fun h => hx (sph_ext h)))
+        (fun z hz h => hz (congrArg sphVec h))
+    filter_upwards [hlim.eventually (gt_mem_nhds hε), hne] with z hz hzne
+    rw [dist_zero_right, norm_sphToBall hzne]
+    exact hz
+  · have hne : ∀ᶠ z in 𝓝 x, ‖initVec (sphVec z)‖ ≠ 0 :=
+      (continuous_norm.comp (continuous_initVec.comp continuous_sphVec)).continuousAt.eventually_ne hy
+    have hcont : ContinuousAt
+        (fun z : Sph n =>
+          (Real.arccos (lastCoord (sphVec z)) / (Real.pi * ‖initVec (sphVec z)‖)) •
+            initVec (sphVec z)) x := by
+      refine ContinuousAt.smul
+        (f := fun z : Sph n => Real.arccos (lastCoord (sphVec z)) / (Real.pi * ‖initVec (sphVec z)‖))
+        (g := fun z : Sph n => initVec (sphVec z)) ?_
+        (continuous_initVec.comp continuous_sphVec).continuousAt
+      refine ContinuousAt.div ?_ ?_ (mul_ne_zero Real.pi_ne_zero hy)
+      · exact Real.continuous_arccos.continuousAt.comp
+          (continuous_lastCoord.comp continuous_sphVec).continuousAt
+      · exact continuousAt_const.mul
+          (continuous_norm.comp (continuous_initVec.comp continuous_sphVec)).continuousAt
+    exact hcont.congr (hne.mono fun z hz => by unfold sphToBall; simp [hz])
+
+lemma ballToSph_ne_basePt {n : ℕ} {v : EuclideanSpace ℝ (Fin n)} (hv : ‖v‖ < 1) :
+    ballToSph n v ≠ basePt n := by
+  intro h
+  rw [eq_basePt_iff_lastCoord] at h
+  have hl : lastCoord (sphVec (ballToSph n v)) = Real.cos (Real.pi * min ‖v‖ 1) :=
+    glueVec_last _ _
+  rw [hl, min_eq_left hv.le] at h
+  have h0 : 0 ≤ Real.pi * ‖v‖ := mul_nonneg Real.pi_pos.le (norm_nonneg v)
+  have hlt : Real.pi * ‖v‖ < Real.pi := by nlinarith [Real.pi_pos]
+  have hlt2 : Real.cos Real.pi < Real.cos (Real.pi * ‖v‖) :=
+    Real.strictAntiOn_cos ⟨h0, hlt.le⟩ ⟨Real.pi_pos.le, le_refl _⟩ hlt
+  rw [Real.cos_pi, h] at hlt2
+  exact lt_irrefl _ hlt2
+
+lemma sphToBall_ballToSph {n : ℕ} {v : EuclideanSpace ℝ (Fin n)} (hv : ‖v‖ < 1) :
+    sphToBall n (ballToSph n v) = v := by
+  by_cases hv0 : ‖v‖ = 0
+  · have hveq : v = 0 := norm_eq_zero.mp hv0
+    subst hveq
+    have hy0 : initVec (sphVec (ballToSph n 0)) = 0 := by
+      ext i
+      change glueVec _ _ i.castSucc = (0 : EuclideanSpace ℝ (Fin n)) i
+      rw [glueVec_castSucc]; unfold ballToSphInit; simp
+    unfold sphToBall
+    dsimp only
+    rw [hy0, norm_zero, if_pos rfl]
+  · have hvpos : 0 < ‖v‖ := lt_of_le_of_ne (norm_nonneg v) (Ne.symm hv0)
+    have hmin : min ‖v‖ 1 = ‖v‖ := min_eq_left hv.le
+    have hsin_pos : 0 < Real.sin (Real.pi * ‖v‖) :=
+      Real.sin_pos_of_pos_of_lt_pi (mul_pos Real.pi_pos hvpos) (by nlinarith [Real.pi_pos])
+    have hy : initVec (sphVec (ballToSph n v)) = (Real.sin (Real.pi * ‖v‖) / ‖v‖) • v := by
+      ext i
+      change glueVec _ _ i.castSucc = _
+      rw [glueVec_castSucc]; unfold ballToSphInit; rw [if_neg hv0, hmin]
+    have hnormy : ‖initVec (sphVec (ballToSph n v))‖ = Real.sin (Real.pi * ‖v‖) := by
+      rw [hy, norm_smul, Real.norm_eq_abs, abs_div, abs_of_pos hsin_pos, abs_of_pos hvpos,
+        div_mul_cancel₀ _ hv0]
+    have ht : lastCoord (sphVec (ballToSph n v)) = Real.cos (Real.pi * ‖v‖) := by
+      change glueVec _ _ (Fin.last n) = _
+      rw [glueVec_last, hmin]
+    have harccos : Real.arccos (Real.cos (Real.pi * ‖v‖)) = Real.pi * ‖v‖ :=
+      Real.arccos_cos (mul_nonneg Real.pi_pos.le (norm_nonneg v)) (by nlinarith [Real.pi_pos])
+    unfold sphToBall
+    dsimp only
+    rw [hnormy, if_neg hsin_pos.ne', ht, harccos, hy, smul_smul]
+    have hcoeff : Real.pi * ‖v‖ / (Real.pi * Real.sin (Real.pi * ‖v‖)) *
+        (Real.sin (Real.pi * ‖v‖) / ‖v‖) = 1 := by
+      field_simp [Real.pi_ne_zero, hsin_pos.ne', hv0]
+    rw [hcoeff, one_smul]
+
+lemma ballToSph_sphToBall {n : ℕ} {x : Sph n} (hx : x ≠ basePt n) :
+    ballToSph n (sphToBall n x) = x := by
+  set y := initVec (sphVec x)
+  set t := lastCoord (sphVec x)
+  have hmem := lastCoord_mem_Icc x
+  have hlt1 : ‖sphToBall n x‖ < 1 := norm_sphToBall_lt_one hx
+  have hnorm_eq : ‖sphToBall n x‖ = Real.arccos t / Real.pi := norm_sphToBall hx
+  have hmin : min ‖sphToBall n x‖ 1 = Real.arccos t / Real.pi := by
+    rw [min_eq_left hlt1.le, hnorm_eq]
+  have hpi_min : Real.pi * min ‖sphToBall n x‖ 1 = Real.arccos t := by
+    rw [hmin]; field_simp [Real.pi_ne_zero]
+  apply sph_ext
+  change ballToSphVec (sphToBall n x) = sphVec x
+  rw [← glueVec_init_last (sphVec x)]
+  unfold ballToSphVec ballToSphInit
+  rw [hpi_min, Real.cos_arccos hmem.1 hmem.2]
   congr 1
-  congr 1
-  congr 1
-  funext x
-  fin_cases x
-  simp [affFace]
+  by_cases hy : ‖y‖ = 0
+  · have hy0 : y = 0 := norm_eq_zero.mp hy
+    have hsb0 : sphToBall n x = 0 := by unfold sphToBall; simp [y, hy]
+    rw [if_pos (by simp [hsb0])]
+    exact hy0.symm
+  · have hsb_ne : ‖sphToBall n x‖ ≠ 0 := by
+      rw [hnorm_eq]
+      have ht_lt1 : t < 1 := by
+        have hsq := norm_initVec_sq x
+        change ‖y‖ ^ 2 = 1 - t ^ 2 at hsq
+        have hpos : 0 < ‖y‖ ^ 2 := sq_pos_of_ne_zero hy
+        nlinarith
+      have harc_pos : 0 < Real.arccos t := by
+        rw [← Real.arccos_one]
+        exact Real.strictAntiOn_arccos hmem ⟨by norm_num, le_refl _⟩ ht_lt1
+      exact (div_pos harc_pos Real.pi_pos).ne'
+    rw [if_neg hsb_ne]
+    have hsin : Real.sin (Real.arccos t) = ‖y‖ := by
+      rw [Real.sin_arccos, norm_initVec_eq_sqrt]
+    rw [hsin, hnorm_eq]
+    change (‖y‖ / (Real.arccos t / Real.pi)) •
+      (if ‖y‖ = 0 then (0 : EuclideanSpace ℝ (Fin n)) else
+        (Real.arccos t / (Real.pi * ‖y‖)) • y) = y
+    rw [if_neg hy, smul_smul]
+    have harc_ne : Real.arccos t ≠ 0 := by
+      intro h; apply hsb_ne; rw [hnorm_eq, h, zero_div]
+    have hcoeff : ‖y‖ / (Real.arccos t / Real.pi) * (Real.arccos t / (Real.pi * ‖y‖)) = 1 := by
+      field_simp [Real.pi_ne_zero, hy, harc_ne]
+    rw [hcoeff, one_smul]
 
-lemma affBd_affCone_succ {m : ℕ} (b : Δ m) (k : ℕ) (c : AffChain m (k + 1)) :
-    affBd m (k + 1) (affCone b (k + 1) c) = c - affCone b k (affBd m k c) := by
+
+/-- The `d`-fold wedge of `Sph n` embedded as a subspace of `Fin d → Sph n`. -/
+def wedgeSet (n d : ℕ) : Set (Fin d → Sph n) :=
+  {w | ∀ i j : Fin d, w i ≠ basePt n → w j ≠ basePt n → i = j}
+
+/-- `Wedge n d` as an object of `TopCat.{0}`. -/
+abbrev Wedge (n d : ℕ) : TopCat.{0} := TopCat.of (wedgeSet n d)
+
+/-- Basepoint of `Wedge n d`. -/
+def wedgeBase (n d : ℕ) : Wedge n d :=
+  ⟨fun _ => basePt n, fun _ _ h => (h rfl).elim⟩
+
+/-- Canonical `k`-th inclusion `Sph n ⟶ Wedge n d`. -/
+def wedgeIota (n d : ℕ) (k : Fin d) : Sph n ⟶ Wedge n d :=
+  TopCat.ofHom
+    { toFun := fun x =>
+        ⟨Function.update (fun _ : Fin d => basePt n) k x, by
+          intro i j hi hj
+          have hik : i = k := by
+            by_contra hne
+            exact hi (Function.update_of_ne hne x (fun _ : Fin d => basePt n))
+          have hjk : j = k := by
+            by_contra hne
+            exact hj (Function.update_of_ne hne x (fun _ : Fin d => basePt n))
+          exact hik.trans hjk.symm⟩
+      continuous_toFun := by
+        refine Continuous.subtype_mk ?_ _
+        refine continuous_pi fun j => ?_
+        by_cases hjk : j = k
+        · subst hjk
+          exact continuous_id.congr (fun a : Sph n =>
+            (Function.update_self j a (fun _ : Fin d => basePt n)).symm)
+        · exact continuous_const.congr (fun a : Sph n =>
+            (Function.update_of_ne hjk a (fun _ : Fin d => basePt n)).symm) }
+
+/-- Canonical `k`-th projection `Wedge n d ⟶ Sph n`. -/
+def wedgeProj (n d : ℕ) (k : Fin d) : Wedge n d ⟶ Sph n :=
+  TopCat.ofHom
+    { toFun := fun w => w.1 k
+      continuous_toFun := (continuous_apply k).comp continuous_subtype_val }
+
+lemma wedgeIota_comp_proj_self (n d : ℕ) (k : Fin d) :
+    wedgeIota n d k ≫ wedgeProj n d k = 𝟙 (Sph n) := by
+  ext x
+  change Function.update (fun _ => basePt n) k x k = x
+  simp
+
+lemma wedgeIota_comp_proj_ne (n d : ℕ) {j k : Fin d} (h : j ≠ k) :
+    ∀ x : Sph n, wedgeProj n d k (wedgeIota n d j x) = basePt n := by
+  intro x
+  change Function.update (fun _ => basePt n) j x k = basePt n
+  exact Function.update_of_ne h.symm _ _
+
+/-- The fold map `Wedge n d ⟶ Sph n`. -/
+def wedgeFold (n d : ℕ) : Wedge n d ⟶ Sph n :=
+  TopCat.ofHom
+    { toFun := fun w =>
+        if h : ∃ k : Fin d, w.1 k ≠ basePt n then w.1 (Classical.choose h) else basePt n
+      continuous_toFun := by
+        by_cases hd : d = 0
+        · subst hd
+          exact (continuous_const (y := basePt n)).congr (fun w : Wedge n 0 => by simp)
+        · have hdpos : 0 < d := Nat.pos_of_ne_zero hd
+          let g : Wedge n d → Sph n := fun w =>
+            if h : ∃ k : Fin d, w.1 k ≠ basePt n then w.1 (Classical.choose h) else basePt n
+          have hg_eq : ∀ k : Fin d, ∀ w : Wedge n d,
+              (∀ j : Fin d, j ≠ k → w.1 j = basePt n) → g w = w.1 k := by
+            intro k w hw
+            dsimp only [g]
+            by_cases h : ∃ i : Fin d, w.1 i ≠ basePt n
+            · rw [dif_pos h]
+              have hchoose := Classical.choose_spec h
+              have heq : Classical.choose h = k := by
+                by_contra hne; exact hchoose (hw _ hne)
+              rw [heq]
+            · rw [dif_neg h]
+              push Not at h
+              exact (h k).symm
+          let C : Fin d → Set (Wedge n d) := fun k => {w | ∀ j : Fin d, j ≠ k → w.1 j = basePt n}
+          have hC_closed : ∀ k : Fin d, IsClosed (C k) := by
+            intro k
+            have hC_eq : C k = ⋂ j : {j : Fin d // j ≠ k},
+                {w : Wedge n d | sphVec (w.1 j.1) = sphVec (basePt n)} := by
+              ext w
+              simp only [C, Set.mem_iInter, Subtype.forall]
+              exact ⟨fun h j hj => congrArg sphVec (h j hj), fun h j hj => sph_ext (h j hj)⟩
+            rw [hC_eq]
+            refine isClosed_iInter fun j => ?_
+            exact isClosed_eq
+              (continuous_sphVec.comp ((continuous_apply j.1).comp continuous_subtype_val))
+              continuous_const
+          have hcover : (⋃ k : Fin d, C k) = Set.univ := by
+            ext w
+            simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
+            by_cases h : ∃ k : Fin d, w.1 k ≠ basePt n
+            · rcases h with ⟨k, hk⟩
+              refine ⟨k, fun j hjk => ?_⟩
+              by_contra hj
+              exact hjk (w.2 j k hj hk)
+            · push Not at h
+              exact ⟨⟨0, hdpos⟩, fun j _ => h j⟩
+          change Continuous g
+          rw [continuous_iff_isClosed]
+          intro s hs
+          have hpre : g ⁻¹' s = ⋃ k : Fin d, (C k ∩ (fun w : Wedge n d => w.1 k) ⁻¹' s) := by
+            ext w
+            simp only [Set.mem_iUnion, Set.mem_inter_iff]
+            constructor
+            · intro hgw
+              have hmem : w ∈ ⋃ k : Fin d, C k := by rw [hcover]; trivial
+              rcases Set.mem_iUnion.mp hmem with ⟨k, hk⟩
+              refine ⟨k, hk, ?_⟩
+              change w.1 k ∈ s
+              rw [← hg_eq k w hk]
+              exact hgw
+            · rintro ⟨k, hk, hwk⟩
+              change g w ∈ s
+              rw [hg_eq k w hk]
+              exact hwk
+          rw [hpre]
+          refine isClosed_iUnion_of_finite fun k => (hC_closed k).inter ?_
+          exact hs.preimage ((continuous_apply k).comp continuous_subtype_val) }
+
+lemma wedgeFold_apply_of_eq {n d : ℕ} (w : Wedge n d) (k : Fin d)
+    (hw : ∀ j : Fin d, j ≠ k → w.1 j = basePt n) :
+    wedgeFold n d w = w.1 k := by
+  change (if h : ∃ i : Fin d, w.1 i ≠ basePt n then w.1 (Classical.choose h) else basePt n) = w.1 k
+  by_cases h : ∃ i : Fin d, w.1 i ≠ basePt n
+  · rw [dif_pos h]
+    have heq : Classical.choose h = k := by
+      by_contra hne; exact Classical.choose_spec h (hw _ hne)
+    rw [heq]
+  · rw [dif_neg h]; push Not at h; exact (h k).symm
+
+lemma wedgeIota_comp_fold (n d : ℕ) (k : Fin d) :
+    wedgeIota n d k ≫ wedgeFold n d = 𝟙 (Sph n) := by
+  ext x
+  change wedgeFold n d (wedgeIota n d k x) = x
+  rw [wedgeFold_apply_of_eq _ k (fun j hj => wedgeIota_comp_proj_ne n d hj.symm x)]
+  change Function.update (fun _ : Fin d => basePt n) k x k = x
+  exact Function.update_self k x (fun _ : Fin d => basePt n)
+
+
+/-- Center of the `k`-th disjoint open ball inside `B^n(0, 1)`. -/
+noncomputable def pinchCenter (n d : ℕ) (hn : 0 < n) (k : Fin d) : EuclideanSpace ℝ (Fin n) :=
+  WithLp.toLp 2 (fun i : Fin n => if i = ⟨0, hn⟩ then -(1 / 2 : ℝ) + (k.1 : ℝ) / (d : ℝ) else 0)
+
+/-- Common radius `1 / (4 * d)` of the `d` disjoint open balls. -/
+noncomputable def pinchRadius (d : ℕ) : ℝ := 1 / (4 * (d : ℝ))
+
+lemma pinchRadius_pos {d : ℕ} (hd : 0 < d) : 0 < pinchRadius d := by
+  unfold pinchRadius
+  have hd' : (0 : ℝ) < d := Nat.cast_pos.mpr hd
+  positivity
+
+lemma pinchRadius_le_quarter {d : ℕ} (hd : 0 < d) : pinchRadius d ≤ 1 / 4 := by
+  unfold pinchRadius
+  have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+  linarith
+
+lemma norm_pinchCenter_le_half (n d : ℕ) (hn : 0 < n) (hd : 0 < d) (k : Fin d) :
+    ‖pinchCenter n d hn k‖ ≤ 1 / 2 := by
+  have hsq : ‖pinchCenter n d hn k‖ ^ 2 = (-(1 / 2 : ℝ) + (k.1 : ℝ) / (d : ℝ)) ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq (pinchCenter n d hn k)]
+    have hsum : (∑ i : Fin n, ‖pinchCenter n d hn k i‖ ^ 2) =
+        ‖-(1 / 2 : ℝ) + (k.1 : ℝ) / (d : ℝ)‖ ^ 2 := by
+      rw [Finset.sum_eq_single ⟨0, hn⟩]
+      · change ‖if (⟨0, hn⟩ : Fin n) = ⟨0, hn⟩ then -(1 / 2 : ℝ) + (k.1 : ℝ) / (d : ℝ) else 0‖ ^ 2 = _
+        simp
+      · intro i _ hi
+        change ‖if i = ⟨0, hn⟩ then -(1 / 2 : ℝ) + (k.1 : ℝ) / (d : ℝ) else (0 : ℝ)‖ ^ 2 = 0
+        simp [hi]
+      · intro h; exact (h (Finset.mem_univ _)).elim
+    rw [hsum, Real.norm_eq_abs, sq_abs]
+  have hd' : (0 : ℝ) < d := Nat.cast_pos.mpr hd
+  have hk0 : (0 : ℝ) ≤ (k.1 : ℝ) / d := div_nonneg (Nat.cast_nonneg _) hd'.le
+  have hk1 : (k.1 : ℝ) / d < 1 := (div_lt_one hd').mpr (by exact_mod_cast k.2)
+  have habs : |-(1 / 2 : ℝ) + (k.1 : ℝ) / d| ≤ 1 / 2 := by
+    rw [abs_le]; constructor <;> linarith
+  have hle : (-(1 / 2 : ℝ) + (k.1 : ℝ) / d) ^ 2 ≤ (1 / 2 : ℝ) ^ 2 := by
+    rw [← sq_abs]; nlinarith [abs_nonneg (-(1 / 2 : ℝ) + (k.1 : ℝ) / d)]
+  nlinarith [norm_nonneg (pinchCenter n d hn k)]
+
+lemma dist_pinchCenter_ge {n d : ℕ} (hn : 0 < n) (hd : 0 < d) {j k : Fin d} (hjk : j ≠ k) :
+    1 / (d : ℝ) ≤ ‖pinchCenter n d hn j - pinchCenter n d hn k‖ := by
+  have hd' : (0 : ℝ) < d := Nat.cast_pos.mpr hd
+  have hcoord : (pinchCenter n d hn j - pinchCenter n d hn k) ⟨0, hn⟩ =
+      ((j.1 : ℝ) - (k.1 : ℝ)) / (d : ℝ) := by
+    change (-(1 / 2 : ℝ) + (j.1 : ℝ) / d) - (-(1 / 2 : ℝ) + (k.1 : ℝ) / d) = _
+    ring
+  have hle : |((j.1 : ℝ) - (k.1 : ℝ)) / d| ≤ ‖pinchCenter n d hn j - pinchCenter n d hn k‖ := by
+    rw [← hcoord, ← Real.norm_eq_abs]
+    exact PiLp.norm_apply_le (pinchCenter n d hn j - pinchCenter n d hn k) ⟨0, hn⟩
+  have hne : j.1 ≠ k.1 := fun h => hjk (Fin.ext h)
+  have habs_int : (1 : ℝ) ≤ |(j.1 : ℝ) - (k.1 : ℝ)| := by
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · have h1 : (j.1 : ℝ) + 1 ≤ (k.1 : ℝ) := by exact_mod_cast hlt
+      rw [abs_of_neg (by linarith)]; linarith
+    · have h1 : (k.1 : ℝ) + 1 ≤ (j.1 : ℝ) := by exact_mod_cast hgt
+      rw [abs_of_pos (by linarith)]; linarith
+  have hdiv : 1 / (d : ℝ) ≤ |((j.1 : ℝ) - (k.1 : ℝ)) / d| := by
+    rw [abs_div, abs_of_pos hd']
+    exact div_le_div_of_nonneg_right habs_int hd'.le
+  exact hdiv.trans hle
+
+/-- The `k`-th coordinate homotopy `I × Sph n → Sph n` from `pinchCoord k` to `id`. -/
+noncomputable def pinchHomotopyFun (n d : ℕ) (hn : 0 < n) (k : Fin d)
+    (p : unitInterval × Sph n) : Sph n :=
+  let s : ℝ := p.1.1
+  let cs := (1 - s) • pinchCenter n d hn k
+  let rs := (1 - s) * pinchRadius d + s
+  if p.2 = basePt n then basePt n else ballToSph n (rs⁻¹ • (sphToBall n p.2 - cs))
+
+lemma pinchHomotopy_rs_ge {d : ℕ} (hd : 0 < d) (s : unitInterval) :
+    pinchRadius d ≤ (1 - (s : ℝ)) * pinchRadius d + (s : ℝ) := by
+  have hs0 : (0 : ℝ) ≤ s := s.2.1
+  have hr : pinchRadius d ≤ 1 := (pinchRadius_le_quarter hd).trans (by norm_num)
+  nlinarith
+
+lemma pinchHomotopy_rs_le {d : ℕ} (hd : 0 < d) (s : unitInterval) :
+    (1 - (s : ℝ)) * pinchRadius d + (s : ℝ) ≤ (1 + 3 * (s : ℝ)) / 4 := by
+  have h1s : 0 ≤ 1 - (s : ℝ) := sub_nonneg.mpr s.2.2
+  have hr : pinchRadius d ≤ 1 / 4 := pinchRadius_le_quarter hd
+  nlinarith
+
+lemma continuous_pinchHomotopyFun (n d : ℕ) (hn : 0 < n) (hd : 0 < d) (k : Fin d) :
+    Continuous (pinchHomotopyFun n d hn k) := by
+  rw [continuous_iff_continuousAt]
+  rintro ⟨s₀, x₀⟩
+  by_cases hx0 : x₀ = basePt n
+  · subst hx0
+    have hval : pinchHomotopyFun n d hn k (s₀, basePt n) = basePt n := by
+      unfold pinchHomotopyFun; simp
+    rw [ContinuousAt, hval]
+    have hvec : Tendsto (fun p : unitInterval × Sph n => sphVec (pinchHomotopyFun n d hn k p))
+        (𝓝 (s₀, basePt n)) (𝓝 (sphVec (basePt n))) := by
+      rw [Metric.tendsto_nhds]
+      intro ε hε
+      -- Near `basePt n`, `1 - ‖sphToBall x‖` is arbitrarily small, forcing `min ‖...‖ 1` near `1`
+      -- uniformly in `s ∈ [0, 1]`.
+      have hcos_lim : Tendsto (fun r : ℝ => 2 * (1 + Real.cos (Real.pi * min r 1)))
+          (𝓝 1) (𝓝 0) := by
+        have hc : Continuous (fun r : ℝ => 2 * (1 + Real.cos (Real.pi * min r 1))) :=
+          continuous_const.mul (continuous_const.add
+            (Real.continuous_cos.comp (continuous_const.mul (continuous_id.min continuous_const))))
+        simpa [Real.cos_pi] using hc.tendsto 1
+      rcases Metric.tendsto_nhds.mp hcos_lim (ε ^ 2) (sq_pos_of_pos hε) |>
+          Metric.eventually_nhds_iff.mp with ⟨δ, hδ, hδ_prop⟩
+      have harc_lim : Tendsto (fun x : Sph n => 1 - Real.arccos (lastCoord (sphVec x)) / Real.pi)
+          (𝓝 (basePt n)) (𝓝 0) := by
+        have hc : Continuous (fun x : Sph n => 1 - Real.arccos (lastCoord (sphVec x)) / Real.pi) :=
+          continuous_const.sub ((Real.continuous_arccos.comp
+            (continuous_lastCoord.comp continuous_sphVec)).div_const Real.pi)
+        have h0 : 1 - Real.arccos (lastCoord (sphVec (basePt n))) / Real.pi = 0 := by
+          rw [lastCoord_basePt, Real.arccos_neg_one, div_self Real.pi_ne_zero, sub_self]
+        simpa [h0] using hc.tendsto (basePt n)
+      have hr0 : 0 < pinchRadius d := pinchRadius_pos hd
+      have hsmall : ∀ᶠ p : unitInterval × Sph n in 𝓝 (s₀, basePt n),
+          1 - Real.arccos (lastCoord (sphVec p.2)) / Real.pi < δ * pinchRadius d :=
+        (harc_lim.comp (continuous_snd.continuousAt (x := (s₀, basePt n)))).eventually
+          (gt_mem_nhds (mul_pos hδ hr0))
+      filter_upwards [hsmall] with p hp
+      rw [dist_eq_norm]
+      by_cases hpx : p.2 = basePt n
+      · unfold pinchHomotopyFun; dsimp only; rw [if_pos hpx, sub_self, norm_zero]; exact hε
+      · unfold pinchHomotopyFun
+        dsimp only
+        rw [if_neg hpx]
+        set s : ℝ := p.1.1
+        set cs := (1 - s) • pinchCenter n d hn k
+        set rs := (1 - s) * pinchRadius d + s
+        set w := rs⁻¹ • (sphToBall n p.2 - cs)
+        have hrs_ge : pinchRadius d ≤ rs := pinchHomotopy_rs_ge hd p.1
+        have hrs_pos : 0 < rs := lt_of_lt_of_le hr0 hrs_ge
+        have hrs_le : rs ≤ (1 + 3 * s) / 4 := pinchHomotopy_rs_le hd p.1
+        have hcs_le : ‖cs‖ ≤ (1 - s) / 2 := by
+          rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr p.1.2.2)]
+          have hc := norm_pinchCenter_le_half n d hn hd k
+          nlinarith [sub_nonneg.mpr p.1.2.2]
+        have hnorm_v : ‖sphToBall n p.2‖ = Real.arccos (lastCoord (sphVec p.2)) / Real.pi :=
+          norm_sphToBall hpx
+        have hw_lb : 1 - δ < ‖w‖ := by
+          have h1 : ‖sphToBall n p.2‖ - ‖cs‖ ≤ ‖sphToBall n p.2 - cs‖ :=
+            norm_sub_norm_le _ _
+          have h2 : rs - (1 - ‖sphToBall n p.2‖) ≤ ‖sphToBall n p.2 - cs‖ := by
+            have hs1 : s ≤ 1 := p.1.2.2
+            linarith
+          have hw_eq : ‖w‖ = ‖sphToBall n p.2 - cs‖ / rs := by
+            rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hrs_pos, inv_mul_eq_div]
+          rw [hw_eq]
+          have hdiv : (rs - (1 - ‖sphToBall n p.2‖)) / rs ≤ ‖sphToBall n p.2 - cs‖ / rs :=
+            div_le_div_of_nonneg_right h2 hrs_pos.le
+          have hgap : (1 - ‖sphToBall n p.2‖) / rs < δ := by
+            rw [div_lt_iff₀ hrs_pos]
+            have hnonneg : 0 ≤ 1 - ‖sphToBall n p.2‖ :=
+              sub_nonneg.mpr (norm_sphToBall_lt_one hpx).le
+            rw [hnorm_v] at hnonneg ⊢
+            nlinarith
+          have hrew : (rs - (1 - ‖sphToBall n p.2‖)) / rs = 1 - (1 - ‖sphToBall n p.2‖) / rs := by
+            rw [sub_div, div_self hrs_pos.ne']
+          linarith
+        have hsq_eq : ‖ballToSphVec w - sphVec (basePt n)‖ ^ 2 =
+            2 * (1 + Real.cos (Real.pi * min ‖w‖ 1)) := norm_sub_basePt_ballToSphVec_sq w
+        have hsq_lt : ‖ballToSphVec w - sphVec (basePt n)‖ ^ 2 < ε ^ 2 := by
+          rw [hsq_eq]
+          by_cases hw1 : 1 ≤ ‖w‖
+          · rw [min_eq_right hw1, mul_one, Real.cos_pi]; nlinarith [sq_pos_of_pos hε]
+          · push Not at hw1
+            have hdist : dist ‖w‖ 1 < δ := by
+              rw [Real.dist_eq, abs_of_neg (by linarith)]; linarith
+            have hres := hδ_prop hdist
+            rw [Real.dist_eq, sub_zero, abs_of_nonneg (by
+              have := Real.neg_one_le_cos (Real.pi * min ‖w‖ 1); linarith)] at hres
+            exact hres
+        have hnn : 0 ≤ ‖ballToSphVec w - sphVec (basePt n)‖ := norm_nonneg _
+        change ‖ballToSphVec w - sphVec (basePt n)‖ < ε
+        nlinarith
+    -- Lift convergence in `ℝ^{n+1}` back to `Sph n` (subtype + ULift).
+    have hsub : Tendsto (fun p => (pinchHomotopyFun n d hn k p).down)
+        (𝓝 (s₀, basePt n)) (𝓝 (basePt n).down) :=
+      tendsto_subtype_rng.mpr hvec
+    exact continuous_uliftUp.continuousAt.tendsto.comp hsub
+  · have hopen : IsOpen {p : unitInterval × Sph n | sphVec p.2 ≠ sphVec (basePt n)} :=
+      isOpen_ne.preimage (continuous_sphVec.comp continuous_snd)
+    have hne : ∀ᶠ p : unitInterval × Sph n in 𝓝 (s₀, x₀), p.2 ≠ basePt n :=
+      Filter.Eventually.mono (hopen.mem_nhds (fun h => hx0 (sph_ext h)))
+        (fun p hp h => hp (congrArg sphVec h))
+    have hrs_pos : 0 < (1 - (s₀ : ℝ)) * pinchRadius d + (s₀ : ℝ) :=
+      lt_of_lt_of_le (pinchRadius_pos hd) (pinchHomotopy_rs_ge hd s₀)
+    have hcont : ContinuousAt (fun p : unitInterval × Sph n =>
+        ballToSph n (((1 - (p.1 : ℝ)) * pinchRadius d + (p.1 : ℝ))⁻¹ •
+          (sphToBall n p.2 - (1 - (p.1 : ℝ)) • pinchCenter n d hn k))) (s₀, x₀) := by
+      refine (continuous_ballToSph n).continuousAt.comp ?_
+      refine ContinuousAt.smul
+        (f := fun p : unitInterval × Sph n => ((1 - (p.1 : ℝ)) * pinchRadius d + (p.1 : ℝ))⁻¹)
+        (g := fun p : unitInterval × Sph n =>
+          sphToBall n p.2 - (1 - (p.1 : ℝ)) • pinchCenter n d hn k) ?_ ?_
+      · refine ContinuousAt.inv₀ ?_ hrs_pos.ne'
+        exact ((continuousAt_const.sub (continuous_subtype_val.comp continuous_fst).continuousAt).mul
+          continuousAt_const).add (continuous_subtype_val.comp continuous_fst).continuousAt
+      · refine ((continuousAt_sphToBall hx0).comp
+          (continuous_snd.continuousAt (x := (s₀, x₀)))).sub ?_
+        exact (continuousAt_const.sub (continuous_subtype_val.comp continuous_fst).continuousAt).smul
+          continuousAt_const
+    exact hcont.congr (hne.mono fun p hp => by unfold pinchHomotopyFun; dsimp only; rw [if_neg hp])
+
+/-- The `k`-th pinch coordinate map `Sph n → Sph n`. -/
+def pinchCoord (n d : ℕ) (hn : 0 < n) (k : Fin d) (x : Sph n) : Sph n :=
+  pinchHomotopyFun n d hn k (0, x)
+
+lemma continuous_pinchCoord (n d : ℕ) (hn : 0 < n) (hd : 0 < d) (k : Fin d) :
+    Continuous (pinchCoord n d hn k) :=
+  (continuous_pinchHomotopyFun n d hn hd k).comp (continuous_const.prodMk continuous_id)
+
+lemma pinchCoord_mem_wedge (n d : ℕ) (hn : 0 < n) (hd : 0 < d) (x : Sph n) :
+    (fun k : Fin d => pinchCoord n d hn k x) ∈ wedgeSet n d := by
+  intro i j hi hj
+  by_contra hij
+  by_cases hx : x = basePt n
+  · apply hi; unfold pinchCoord pinchHomotopyFun; dsimp only; rw [if_pos hx]
+  · have hi_lt : ‖(pinchRadius d)⁻¹ • (sphToBall n x - pinchCenter n d hn i)‖ < 1 := by
+      by_contra hge
+      push Not at hge
+      apply hi
+      unfold pinchCoord pinchHomotopyFun
+      dsimp only
+      simp only [Set.Icc.coe_zero, sub_zero, one_smul, one_mul, add_zero, if_neg hx]
+      exact ballToSph_of_norm_ge_one hge
+    have hj_lt : ‖(pinchRadius d)⁻¹ • (sphToBall n x - pinchCenter n d hn j)‖ < 1 := by
+      by_contra hge
+      push Not at hge
+      apply hj
+      unfold pinchCoord pinchHomotopyFun
+      dsimp only
+      simp only [Set.Icc.coe_zero, sub_zero, one_smul, one_mul, add_zero, if_neg hx]
+      exact ballToSph_of_norm_ge_one hge
+    have hrpos : 0 < pinchRadius d := pinchRadius_pos hd
+    have hi_ball : ‖sphToBall n x - pinchCenter n d hn i‖ < pinchRadius d := by
+      rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hrpos, inv_mul_eq_div,
+        div_lt_one hrpos] at hi_lt
+      exact hi_lt
+    have hj_ball : ‖sphToBall n x - pinchCenter n d hn j‖ < pinchRadius d := by
+      rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hrpos, inv_mul_eq_div,
+        div_lt_one hrpos] at hj_lt
+      exact hj_lt
+    have htri : ‖pinchCenter n d hn i - pinchCenter n d hn j‖ ≤
+        ‖sphToBall n x - pinchCenter n d hn i‖ + ‖sphToBall n x - pinchCenter n d hn j‖ := by
+      have h1 : pinchCenter n d hn i - pinchCenter n d hn j =
+          (sphToBall n x - pinchCenter n d hn j) - (sphToBall n x - pinchCenter n d hn i) := by abel
+      rw [h1]
+      linarith [norm_sub_le (sphToBall n x - pinchCenter n d hn j) (sphToBall n x - pinchCenter n d hn i)]
+    have hsep := dist_pinchCenter_ge hn hd hij
+    have h2r : 2 * pinchRadius d < 1 / (d : ℝ) := by
+      unfold pinchRadius
+      have hd' : (0 : ℝ) < d := Nat.cast_pos.mpr hd
+      have : 2 * (1 / (4 * (d : ℝ))) = 1 / (2 * (d : ℝ)) := by ring
+      rw [this]
+      rw [div_lt_div_iff₀ (by positivity) hd']
+      linarith
+    linarith
+
+/-- The `d`-fold pinch morphism `Sph n ⟶ Wedge n d`. -/
+noncomputable def wedgePinch (n d : ℕ) (hn : 0 < n) (hd : 0 < d) : Sph n ⟶ Wedge n d :=
+  TopCat.ofHom
+    { toFun := fun x => ⟨fun k => pinchCoord n d hn k x, pinchCoord_mem_wedge n d hn hd x⟩
+      continuous_toFun := Continuous.subtype_mk
+        (continuous_pi fun k => continuous_pinchCoord n d hn hd k) _ }
+
+/-- Explicit homotopy `wedgePinch ≫ wedgeProj k ≃ 𝟙 (Sph n)`. -/
+def proj_comp_pinch_homotopy (n d : ℕ) (hn : 0 < n) (hd : 0 < d) (k : Fin d) :
+    TopCat.Homotopy (wedgePinch n d hn hd ≫ wedgeProj n d k) (𝟙 (Sph n)) where
+  toFun := pinchHomotopyFun n d hn k
+  continuous_toFun := continuous_pinchHomotopyFun n d hn hd k
+  map_zero_left := fun _ => rfl
+  map_one_left := fun x => by
+    unfold pinchHomotopyFun
+    dsimp only
+    simp only [Set.Icc.coe_one, sub_self, zero_smul, zero_mul, zero_add, inv_one, one_smul, sub_zero]
+    by_cases hx : x = basePt n
+    · rw [if_pos hx, hx]; rfl
+    · rw [if_neg hx]; exact ballToSph_sphToBall hx
+
+/-- The degree-`d` pinch-and-fold self-map `Sph n ⟶ Sph n`. -/
+def pinchFold (n d : ℕ) (hn : 0 < n) (hd : 0 < d) : Sph n ⟶ Sph n :=
+  wedgePinch n d hn hd ≫ wedgeFold n d
+
+lemma surjective_pinchFold (n d : ℕ) (hn : 0 < n) (hd : 0 < d) :
+    Function.Surjective (pinchFold n d hn hd) := by
+  intro y
+  by_cases hy : y = basePt n
+  · refine ⟨basePt n, ?_⟩
+    subst hy
+    change wedgeFold n d (wedgePinch n d hn hd (basePt n)) = basePt n
+    have h0 : wedgePinch n d hn hd (basePt n) = wedgeBase n d := by
+      apply Subtype.ext; funext k
+      change pinchCoord n d hn k (basePt n) = basePt n
+      unfold pinchCoord pinchHomotopyFun; dsimp only; rw [if_pos rfl]
+    rw [h0]
+    exact wedgeFold_apply_of_eq (wedgeBase n d) ⟨0, hd⟩ (fun _ _ => rfl)
+  · set k0 : Fin d := ⟨0, hd⟩
+    set u := sphToBall n y
+    have hu : ‖u‖ < 1 := norm_sphToBall_lt_one hy
+    set v := pinchCenter n d hn k0 + pinchRadius d • u
+    have hv_lt : ‖v‖ < 1 := by
+      have hc := norm_pinchCenter_le_half n d hn hd k0
+      have hr := pinchRadius_le_quarter hd
+      have hrpos := pinchRadius_pos hd
+      have hnorm_ru : ‖pinchRadius d • u‖ < pinchRadius d := by
+        rw [norm_smul, Real.norm_eq_abs, abs_of_pos hrpos]
+        nlinarith
+      calc ‖v‖ ≤ ‖pinchCenter n d hn k0‖ + ‖pinchRadius d • u‖ := norm_add_le _ _
+        _ < 1 / 2 + pinchRadius d := by linarith
+        _ ≤ 1 := by linarith
+    set x := ballToSph n v
+    have hx_ne : x ≠ basePt n := ballToSph_ne_basePt hv_lt
+    have hsb_x : sphToBall n x = v := sphToBall_ballToSph hv_lt
+    have hcoord0 : pinchCoord n d hn k0 x = y := by
+      unfold pinchCoord pinchHomotopyFun
+      dsimp only
+      simp only [Set.Icc.coe_zero, sub_zero, one_smul, one_mul, add_zero, if_neg hx_ne, hsb_x]
+      have hsub : v - pinchCenter n d hn k0 = pinchRadius d • u := by simp [v]
+      rw [hsub, smul_smul, inv_mul_cancel₀ (pinchRadius_pos hd).ne', one_smul]
+      exact ballToSph_sphToBall hy
+    refine ⟨x, ?_⟩
+    change wedgeFold n d (wedgePinch n d hn hd x) = y
+    have hother : ∀ j : Fin d, j ≠ k0 → (wedgePinch n d hn hd x).1 j = basePt n := by
+      intro j hjk
+      by_contra hj
+      have h0ne : (wedgePinch n d hn hd x).1 k0 ≠ basePt n := by
+        change pinchCoord n d hn k0 x ≠ basePt n; rwa [hcoord0]
+      exact hjk ((wedgePinch n d hn hd x).2 j k0 hj h0ne)
+    rw [wedgeFold_apply_of_eq _ k0 hother]
+    exact hcoord0
+
+
+/-- Open southern hemisphere `{x ∈ Sph n | x_n < 0}`, a contractible open neighborhood of `basePt n`. -/
+def southOpen (n : ℕ) : Set (Sph n) := {x | lastCoord (sphVec x) < 0}
+
+lemma isOpen_southOpen (n : ℕ) : IsOpen (southOpen n) :=
+  isOpen_lt (continuous_lastCoord.comp continuous_sphVec) continuous_const
+
+lemma basePt_mem_southOpen (n : ℕ) : basePt n ∈ southOpen n := by
+  change lastCoord (sphVec (basePt n)) < 0
+  rw [lastCoord_basePt]; norm_num
+
+/-- Radial straight-line retraction of `southOpen n` onto `basePt n`. -/
+noncomputable def southRetractVec {n : ℕ} (s : unitInterval) (x : Sph n) :
+    EuclideanSpace ℝ (Fin (n + 1)) :=
+  (1 - (s : ℝ)) • sphVec x + (s : ℝ) • sphVec (basePt n)
+
+lemma lastCoord_southRetractVec_neg {n : ℕ} (s : unitInterval) {x : Sph n}
+    (hx : x ∈ southOpen n) :
+    lastCoord (southRetractVec s x) < 0 := by
+  change (1 - (s : ℝ)) * lastCoord (sphVec x) + (s : ℝ) * lastCoord (sphVec (basePt n)) < 0
+  rw [lastCoord_basePt]
+  have hs0 : (0 : ℝ) ≤ s := s.2.1
+  have hs1 : (s : ℝ) ≤ 1 := s.2.2
+  have hlt : lastCoord (sphVec x) < 0 := hx
+  rcases eq_or_lt_of_le hs0 with h0 | hpos
+  · rw [← h0]; linarith
+  · nlinarith
+
+lemma southRetractVec_ne_zero {n : ℕ} (s : unitInterval) {x : Sph n} (hx : x ∈ southOpen n) :
+    southRetractVec s x ≠ 0 := by
+  intro h
+  have hlt := lastCoord_southRetractVec_neg s hx
+  have h0 : lastCoord (southRetractVec s x) = 0 := by rw [h]; rfl
+  linarith
+
+/-- Normalized contraction `I × southOpen n → Sph n` staying inside `southOpen n`. -/
+noncomputable def southContract (n : ℕ) (s : unitInterval) (x : Sph n) : Sph n :=
+  if h : southRetractVec s x = 0 then basePt n
+  else mkSph (‖southRetractVec s x‖⁻¹ • southRetractVec s x) (by
+    rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos (norm_pos_iff.mpr h),
+      inv_mul_cancel₀ (norm_ne_zero_iff.mpr h)])
+
+lemma southContract_mem_southOpen {n : ℕ} (s : unitInterval) {x : Sph n}
+    (hx : x ∈ southOpen n) :
+    southContract n s x ∈ southOpen n := by
+  have hne := southRetractVec_ne_zero s hx
+  unfold southContract
+  rw [dif_neg hne]
+  change ‖southRetractVec s x‖⁻¹ * lastCoord (southRetractVec s x) < 0
+  exact mul_neg_of_pos_of_neg (inv_pos.mpr (norm_pos_iff.mpr hne)) (lastCoord_southRetractVec_neg s hx)
+
+lemma southContract_zero {n : ℕ} {x : Sph n} (hx : x ∈ southOpen n) :
+    southContract n 0 x = x := by
+  have hvec : southRetractVec 0 x = sphVec x := by
+    unfold southRetractVec; simp
+  have hne := southRetractVec_ne_zero 0 hx
+  unfold southContract
+  rw [dif_neg hne]
+  apply sph_ext
+  change ‖southRetractVec 0 x‖⁻¹ • southRetractVec 0 x = sphVec x
+  rw [hvec, norm_sphVec, inv_one, one_smul]
+
+lemma southContract_one {n : ℕ} {x : Sph n} (hx : x ∈ southOpen n) :
+    southContract n 1 x = basePt n := by
+  have hvec : southRetractVec 1 x = sphVec (basePt n) := by
+    unfold southRetractVec; simp
+  have hne := southRetractVec_ne_zero 1 hx
+  unfold southContract
+  rw [dif_neg hne]
+  apply sph_ext
+  change ‖southRetractVec 1 x‖⁻¹ • southRetractVec 1 x = sphVec (basePt n)
+  rw [hvec, norm_sphVec, inv_one, one_smul]
+
+lemma southContract_basePt {n : ℕ} (s : unitInterval) :
+    southContract n s (basePt n) = basePt n := by
+  have hvec : southRetractVec s (basePt n) = sphVec (basePt n) := by
+    unfold southRetractVec
+    rw [← add_smul, sub_add_cancel, one_smul]
+  have hne := southRetractVec_ne_zero s (basePt_mem_southOpen n)
+  unfold southContract
+  rw [dif_neg hne]
+  apply sph_ext
+  change ‖southRetractVec s (basePt n)‖⁻¹ • southRetractVec s (basePt n) = sphVec (basePt n)
+  rw [hvec, norm_sphVec, inv_one, one_smul]
+
+lemma continuousAt_southContract {n : ℕ} (s : unitInterval) {x : Sph n} (hx : x ∈ southOpen n) :
+    ContinuousAt (fun p : unitInterval × Sph n => southContract n p.1 p.2) (s, x) := by
+  have hopen : IsOpen ((Set.univ : Set unitInterval) ×ˢ southOpen n) :=
+    isOpen_univ.prod (isOpen_southOpen n)
+  have hmem : (s, x) ∈ (Set.univ : Set unitInterval) ×ˢ southOpen n := ⟨trivial, hx⟩
+  have hne : ∀ᶠ p : unitInterval × Sph n in 𝓝 (s, x), southRetractVec p.1 p.2 ≠ 0 :=
+    Filter.Eventually.mono (hopen.mem_nhds hmem) fun p hp => southRetractVec_ne_zero p.1 hp.2
+  have hcont_rv : Continuous (fun p : unitInterval × Sph n => southRetractVec p.1 p.2) := by
+    unfold southRetractVec
+    exact ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
+      (continuous_sphVec.comp continuous_snd)).add
+      ((continuous_subtype_val.comp continuous_fst).smul continuous_const)
+  have hcont_normed : ContinuousAt
+      (fun p : unitInterval × Sph n => ‖southRetractVec p.1 p.2‖⁻¹ • southRetractVec p.1 p.2) (s, x) :=
+    ((continuous_norm.comp hcont_rv).continuousAt.inv₀
+      (norm_ne_zero_iff.mpr (southRetractVec_ne_zero s hx))).smul hcont_rv.continuousAt
+  have hcont_vec : ContinuousAt
+      (fun p : unitInterval × Sph n => sphVec (southContract n p.1 p.2)) (s, x) :=
+    hcont_normed.congr (hne.mono fun p hp => by dsimp only; unfold southContract; rw [dif_neg hp]; rfl)
+  have hsub : Tendsto (fun p : unitInterval × Sph n => (southContract n p.1 p.2).down)
+      (𝓝 (s, x)) (𝓝 (southContract n s x).down) :=
+    tendsto_subtype_rng.mpr hcont_vec.tendsto
+  exact continuous_uliftUp.continuousAt.tendsto.comp hsub
+
+/-- Open neighborhood `U_k ⊆ Wedge n d` of the `k`-th sphere. -/
+def wedgeOpen (n d : ℕ) (k : Fin d) : Set (Wedge n d) :=
+  {w | ∀ j : Fin d, j ≠ k → w.1 j ∈ southOpen n}
+
+/-- Common pairwise intersection `V = ⋂_k U_k ⊆ Wedge n d`. -/
+def wedgeInter (n d : ℕ) : Set (Wedge n d) :=
+  {w | ∀ j : Fin d, w.1 j ∈ southOpen n}
+
+lemma isOpen_wedgeOpen (n d : ℕ) (k : Fin d) : IsOpen (wedgeOpen n d k) := by
+  have heq : wedgeOpen n d k = ⋂ j : {j : Fin d // j ≠ k},
+      (fun w : Wedge n d => w.1 j.1) ⁻¹' southOpen n := by
+    ext w; simp [wedgeOpen]
+  rw [heq]
+  exact isOpen_iInter_of_finite fun j =>
+    (isOpen_southOpen n).preimage ((continuous_apply j.1).comp continuous_subtype_val)
+
+lemma isOpen_wedgeInter (n d : ℕ) : IsOpen (wedgeInter n d) := by
+  have heq : wedgeInter n d = ⋂ j : Fin d, (fun w : Wedge n d => w.1 j) ⁻¹' southOpen n := by
+    ext w; simp [wedgeInter]
+  rw [heq]
+  exact isOpen_iInter_of_finite fun j =>
+    (isOpen_southOpen n).preimage ((continuous_apply j).comp continuous_subtype_val)
+
+lemma wedgeInter_subset_wedgeOpen (n d : ℕ) (k : Fin d) :
+    wedgeInter n d ⊆ wedgeOpen n d k := fun _ hw j _ => hw j
+
+lemma wedgeOpen_inter_eq (n d : ℕ) {j k : Fin d} (hjk : j ≠ k) :
+    wedgeOpen n d j ∩ wedgeOpen n d k = wedgeInter n d := by
+  ext w
+  constructor
+  · rintro ⟨hj, hk⟩ i
+    by_cases hij : i = j
+    · subst hij; exact hk i hjk
+    · exact hj i hij
+  · intro hw; exact ⟨fun i _ => hw i, fun i _ => hw i⟩
+
+lemma wedgeOpen_cover (n d : ℕ) (hd : 0 < d) :
+    (⋃ k : Fin d, wedgeOpen n d k) = Set.univ := by
+  ext w
+  simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
+  by_cases h : ∃ k : Fin d, w.1 k ≠ basePt n
+  · rcases h with ⟨k, hk⟩
+    refine ⟨k, fun j hjk => ?_⟩
+    have hj : w.1 j = basePt n := by by_contra hne; exact hjk (w.2 j k hne hk)
+    rw [hj]; exact basePt_mem_southOpen n
+  · push Not at h
+    exact ⟨⟨0, hd⟩, fun j _ => by rw [h j]; exact basePt_mem_southOpen n⟩
+
+lemma wedgeBase_mem_wedgeInter (n d : ℕ) : wedgeBase n d ∈ wedgeInter n d :=
+  fun _ => basePt_mem_southOpen n
+
+/-- Subspace `V` as an object of `TopCat.{0}`. -/
+abbrev WedgeInterObj (n d : ℕ) : TopCat.{0} := TopCat.of (wedgeInter n d)
+
+/-- Subspace `U_k` as an object of `TopCat.{0}`. -/
+abbrev WedgeOpenObj (n d : ℕ) (k : Fin d) : TopCat.{0} := TopCat.of (wedgeOpen n d k)
+
+/-- Inclusion `V ⟶ Wedge n d`. -/
+def wedgeInterIncl (n d : ℕ) : WedgeInterObj n d ⟶ Wedge n d :=
+  TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
+
+/-- Inclusion `U_k ⟶ Wedge n d`. -/
+def wedgeOpenIncl (n d : ℕ) (k : Fin d) : WedgeOpenObj n d k ⟶ Wedge n d :=
+  TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
+
+/-- Constant map `WedgeInterObj n d ⟶ WedgeInterObj n d` to `wedgeBase n d`. -/
+def wedgeInterConst (n d : ℕ) : WedgeInterObj n d ⟶ WedgeInterObj n d :=
+  TopCat.ofHom ⟨fun _ => ⟨wedgeBase n d, wedgeBase_mem_wedgeInter n d⟩, continuous_const⟩
+
+lemma continuous_wedgeInter_coord (n d : ℕ) (j : Fin d) :
+    Continuous (fun w : WedgeInterObj n d => w.1.1 j) :=
+  (continuous_apply j).comp (continuous_subtype_val.comp continuous_subtype_val)
+
+lemma continuous_wedgeOpen_coord (n d : ℕ) (k j : Fin d) :
+    Continuous (fun w : WedgeOpenObj n d k => w.1.1 j) :=
+  (continuous_apply j).comp (continuous_subtype_val.comp continuous_subtype_val)
+
+def wedgeInterContractFun (n d : ℕ) (p : unitInterval × WedgeInterObj n d) : WedgeInterObj n d :=
+  ⟨⟨fun j => southContract n p.1 (p.2.1.1 j), by
+    intro i j hi hj
+    dsimp only at hi hj
+    have hi' : p.2.1.1 i ≠ basePt n := fun h => hi (by rw [h, southContract_basePt])
+    have hj' : p.2.1.1 j ≠ basePt n := fun h => hj (by rw [h, southContract_basePt])
+    exact p.2.1.2 i j hi' hj'⟩,
+    fun j => southContract_mem_southOpen p.1 (p.2.2 j)⟩
+
+lemma continuous_southContract_comp {α : Type*} [TopologicalSpace α] {n : ℕ}
+    {f : α → unitInterval} {g : α → Sph n}
+    (hf : Continuous f) (hg : Continuous g) (hmem : ∀ a, g a ∈ southOpen n) :
+    Continuous (fun a => southContract n (f a) (g a)) := by
+  rw [continuous_iff_continuousAt]
+  intro a
+  exact (continuousAt_southContract (f a) (hmem a)).comp
+    (f := fun x => (f x, g x)) (hf.continuousAt.prodMk hg.continuousAt)
+
+lemma continuous_wedgeInterContractFun (n d : ℕ) : Continuous (wedgeInterContractFun n d) := by
+  refine Continuous.subtype_mk (Continuous.subtype_mk (continuous_pi fun j => ?_) _) _
+  exact continuous_southContract_comp continuous_fst
+    ((continuous_wedgeInter_coord n d j).comp continuous_snd) (fun p => p.2.2 j)
+
+/-- Explicit contraction of `WedgeInterObj n d` onto `wedgeBase n d`. -/
+def wedgeInter_contract_homotopy (n d : ℕ) :
+    TopCat.Homotopy (𝟙 (WedgeInterObj n d)) (wedgeInterConst n d) where
+  toFun := wedgeInterContractFun n d
+  continuous_toFun := continuous_wedgeInterContractFun n d
+  map_zero_left := fun w => by
+    apply Subtype.ext; apply Subtype.ext; funext j
+    exact southContract_zero (w.2 j)
+  map_one_left := fun w => by
+    apply Subtype.ext; apply Subtype.ext; funext j
+    exact southContract_one (w.2 j)
+
+lemma pathConnectedSpace_wedgeInter (n d : ℕ) : PathConnectedSpace (WedgeInterObj n d) := by
+  refine ⟨⟨⟨wedgeBase n d, wedgeBase_mem_wedgeInter n d⟩⟩, fun x y => ?_⟩
+  have h1 : Joined x ⟨wedgeBase n d, wedgeBase_mem_wedgeInter n d⟩ :=
+    ⟨{ toFun := fun s => wedgeInterContractFun n d (s, x)
+       continuous_toFun := (continuous_wedgeInterContractFun n d).comp
+         (continuous_id.prodMk continuous_const)
+       source' := (wedgeInter_contract_homotopy n d).map_zero_left x
+       target' := (wedgeInter_contract_homotopy n d).map_one_left x }⟩
+  have h2 : Joined y ⟨wedgeBase n d, wedgeBase_mem_wedgeInter n d⟩ :=
+    ⟨{ toFun := fun s => wedgeInterContractFun n d (s, y)
+       continuous_toFun := (continuous_wedgeInterContractFun n d).comp
+         (continuous_id.prodMk continuous_const)
+       source' := (wedgeInter_contract_homotopy n d).map_zero_left y
+       target' := (wedgeInter_contract_homotopy n d).map_one_left y }⟩
+  exact h1.trans h2.symm
+
+def wedgeOpenSelfFun (n d : ℕ) (k : Fin d) (p : unitInterval × WedgeOpenObj n d k) : Wedge n d :=
+  ⟨fun j => if j = k then p.2.1.1 k else southContract n p.1 (p.2.1.1 j), by
+    intro i j hi hj
+    dsimp only at hi hj
+    have hi' : p.2.1.1 i ≠ basePt n := by
+      by_cases hik : i = k
+      · subst hik; simpa using hi
+      · rw [if_neg hik] at hi; exact fun h => hi (by rw [h, southContract_basePt])
+    have hj' : p.2.1.1 j ≠ basePt n := by
+      by_cases hjk : j = k
+      · subst hjk; simpa using hj
+      · rw [if_neg hjk] at hj; exact fun h => hj (by rw [h, southContract_basePt])
+    exact p.2.1.2 i j hi' hj'⟩
+
+lemma continuous_wedgeOpenSelfFun (n d : ℕ) (k : Fin d) : Continuous (wedgeOpenSelfFun n d k) := by
+  refine Continuous.subtype_mk (continuous_pi fun j => ?_) _
+  by_cases hjk : j = k
+  · subst hjk
+    simp only [ite_true]
+    exact (continuous_wedgeOpen_coord n d j j).comp continuous_snd
+  · simp only [if_neg hjk]
+    exact continuous_southContract_comp continuous_fst
+      ((continuous_wedgeOpen_coord n d k j).comp continuous_snd) (fun p => p.2.2 j hjk)
+
+/-- Homotopy on `U_k`: `incl_k ≃ incl_k ≫ proj k ≫ iota k`. -/
+def wedgeOpen_self_homotopy (n d : ℕ) (k : Fin d) :
+    TopCat.Homotopy (wedgeOpenIncl n d k)
+      (wedgeOpenIncl n d k ≫ wedgeProj n d k ≫ wedgeIota n d k) where
+  toFun := wedgeOpenSelfFun n d k
+  continuous_toFun := continuous_wedgeOpenSelfFun n d k
+  map_zero_left := fun w => by
+    apply Subtype.ext; funext j
+    change (if j = k then w.1.1 k else southContract n 0 (w.1.1 j)) = w.1.1 j
+    by_cases hjk : j = k
+    · subst hjk; simp
+    · simp [hjk, southContract_zero (w.2 j hjk)]
+  map_one_left := fun w => by
+    apply Subtype.ext; funext j
+    change (if j = k then w.1.1 k else southContract n 1 (w.1.1 j)) =
+      Function.update (fun _ => basePt n) k (w.1.1 k) j
+    by_cases hjk : j = k
+    · subst hjk; simp
+    · simp [hjk, southContract_one (w.2 j hjk)]
+
+/-- Constant map `WedgeOpenObj n d k ⟶ Wedge n d` to `wedgeBase n d`. -/
+def wedgeOpenConstBase (n d : ℕ) (k : Fin d) : WedgeOpenObj n d k ⟶ Wedge n d :=
+  TopCat.ofHom ⟨fun _ => wedgeBase n d, continuous_const⟩
+
+def wedgeOpenOtherFun (n d : ℕ) (j k : Fin d) (p : unitInterval × WedgeOpenObj n d k) : Wedge n d :=
+  wedgeIota n d j (southContract n p.1 (p.2.1.1 j))
+
+lemma continuous_wedgeOpenOtherFun (n d : ℕ) {j k : Fin d} (hjk : j ≠ k) :
+    Continuous (wedgeOpenOtherFun n d j k) :=
+  (wedgeIota n d j).hom.continuous.comp
+    (continuous_southContract_comp continuous_fst
+      ((continuous_wedgeOpen_coord n d k j).comp continuous_snd) (fun p => p.2.2 j hjk))
+
+/-- Homotopy on `U_k` for `j ≠ k`: `incl_k ≫ proj j ≫ iota j ≃ const wedgeBase`. -/
+def wedgeOpen_other_homotopy (n d : ℕ) {j k : Fin d} (hjk : j ≠ k) :
+    TopCat.Homotopy (wedgeOpenIncl n d k ≫ wedgeProj n d j ≫ wedgeIota n d j)
+      (wedgeOpenConstBase n d k) where
+  toFun := wedgeOpenOtherFun n d j k
+  continuous_toFun := continuous_wedgeOpenOtherFun n d hjk
+  map_zero_left := fun w => by
+    change wedgeIota n d j (southContract n 0 (w.1.1 j)) = wedgeIota n d j (w.1.1 j)
+    rw [southContract_zero (w.2 j hjk)]
+  map_one_left := fun w => by
+    change wedgeIota n d j (southContract n 1 (w.1.1 j)) = wedgeBase n d
+    rw [southContract_one (w.2 j hjk)]
+    apply Subtype.ext; funext i
+    change Function.update (fun _ : Fin d => basePt n) j (basePt n) i = basePt n
+    simp
+
+
+
+-- From MO110925/BarycentricSubdiv.lean
+
+
+
+
+
+
+/-- Standard topological `k`-simplex `SimplexCategory.toTop.obj [k]`. -/
+abbrev ΔTop (k : ℕ) : TopCat.{0} :=
+  SimplexCategory.toTop.{0}.obj (SimplexCategory.mk k)
+
+/-- Type of singular `k`-simplices in `X : TopCat.{0}`. -/
+abbrev SingSimp (X : TopCat.{0}) (k : ℕ) : Type 0 :=
+  (TopCat.toSSet.{0}.obj X).obj (Opposite.op (SimplexCategory.mk k))
+
+/-- Extract the underlying morphism `ΔTop k ⟶ X` of a singular `k`-simplex. -/
+def singHom {X : TopCat.{0}} {k : ℕ} (σ : SingSimp X k) : ΔTop k ⟶ X :=
+  σ.down
+
+/-- Construct a singular `k`-simplex from a morphism `ΔTop k ⟶ X`. -/
+def mkSingSimp {X : TopCat.{0}} {k : ℕ} (f : ΔTop k ⟶ X) : SingSimp X k :=
+  ULift.up f
+
+lemma singHom_mkSingSimp {X : TopCat.{0}} {k : ℕ} (f : ΔTop k ⟶ X) :
+    singHom (mkSingSimp f) = f := rfl
+
+lemma singSimp_ext {X : TopCat.{0}} {k : ℕ} {σ τ : SingSimp X k}
+    (h : singHom σ = singHom τ) : σ = τ :=
+  ULift.ext _ _ h
+
+/-- Underlying point evaluation of a singular `k`-simplex on `stdSimplex ℝ (Fin (k + 1))`. -/
+def singEval {X : TopCat.{0}} {k : ℕ} (σ : SingSimp X k)
+    (t : stdSimplex ℝ (Fin (k + 1))) : X :=
+  singHom σ (ULift.up t)
+
+lemma continuous_singEval {X : TopCat.{0}} {k : ℕ} (σ : SingSimp X k) :
+    Continuous (singEval σ) :=
+  (singHom σ).hom.continuous.comp continuous_uliftUp
+
+/-- Concrete `ℤ`-module of singular `k`-chains in `X`. -/
+abbrev SChain (X : TopCat.{0}) (k : ℕ) : Type 0 :=
+  SingSimp X k →₀ ℤ
+
+/-- Mathlib's singular chain complex with `ℤ` coefficients. -/
+abbrev singChain (X : TopCat.{0}) : ChainComplex (ModuleCat.{0} ℤ) ℕ :=
+  ((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{0} ℤ)).obj (ModuleCat.of ℤ ℤ)).obj X
+
+/-- Morphism of singular chain complexes induced by `f : X ⟶ Y`. -/
+abbrev singChainMap {X Y : TopCat.{0}} (f : X ⟶ Y) : singChain X ⟶ singChain Y :=
+  ((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{0} ℤ)).obj (ModuleCat.of ℤ ℤ)).map f
+
+/-- `i`-th face of a singular `(k + 1)`-simplex. -/
+def singFace {X : TopCat.{0}} {k : ℕ} (i : Fin (k + 2)) (σ : SingSimp X (k + 1)) :
+    SingSimp X k :=
+  (TopCat.toSSet.{0}.obj X).δ i σ
+
+/-- Pushforward of a singular `k`-simplex along `f : X ⟶ Y`. -/
+def singSimpMap {X Y : TopCat.{0}} (f : X ⟶ Y) {k : ℕ} (σ : SingSimp X k) :
+    SingSimp Y k :=
+  (TopCat.toSSet.{0}.map f).app (Opposite.op (SimplexCategory.mk k)) σ
+
+lemma singHom_singSimpMap {X Y : TopCat.{0}} (f : X ⟶ Y) {k : ℕ} (σ : SingSimp X k) :
+    singHom (singSimpMap f σ) = singHom σ ≫ f := rfl
+
+lemma singHom_singFace {X : TopCat.{0}} {k : ℕ} (i : Fin (k + 2)) (σ : SingSimp X (k + 1)) :
+    singHom (singFace i σ) = SimplexCategory.toTop.{0}.map (SimplexCategory.δ i) ≫ singHom σ := rfl
+
+lemma singSimpMap_comp {X Y Z : TopCat.{0}} (f : X ⟶ Y) (g : Y ⟶ Z) {k : ℕ} (σ : SingSimp X k) :
+    singSimpMap (f ≫ g) σ = singSimpMap g (singSimpMap f σ) := by
+  apply singSimp_ext
+  exact (Category.assoc (singHom σ) f g).symm
+
+lemma singSimpMap_id {X : TopCat.{0}} {k : ℕ} (σ : SingSimp X k) :
+    singSimpMap (𝟙 X) σ = σ := by
+  apply singSimp_ext
+  exact Category.comp_id (singHom σ)
+
+lemma singSimpMap_face {X Y : TopCat.{0}} (f : X ⟶ Y) {k : ℕ} (i : Fin (k + 2))
+    (σ : SingSimp X (k + 1)) :
+    singFace i (singSimpMap f σ) = singSimpMap f (singFace i σ) := by
+  apply singSimp_ext
+  rw [singHom_singFace, singHom_singSimpMap, singHom_singSimpMap, singHom_singFace, Category.assoc]
+
+/-- Pushforward of concrete singular chains along `f : X ⟶ Y`. -/
+def sChainMap {X Y : TopCat.{0}} (f : X ⟶ Y) (k : ℕ) : SChain X k →ₗ[ℤ] SChain Y k :=
+  Finsupp.lmapDomain ℤ ℤ (singSimpMap f)
+
+lemma sChainMap_single {X Y : TopCat.{0}} (f : X ⟶ Y) (k : ℕ) (σ : SingSimp X k) (a : ℤ) :
+    sChainMap f k (Finsupp.single σ a) = Finsupp.single (singSimpMap f σ) a := by
+  rw [sChainMap, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
+
+lemma sChainMap_comp {X Y Z : TopCat.{0}} (f : X ⟶ Y) (g : Y ⟶ Z) (k : ℕ) (c : SChain X k) :
+    sChainMap (f ≫ g) k c = sChainMap g k (sChainMap f k c) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single σ a => simp [sChainMap_single, singSimpMap_comp]
+
+lemma sChainMap_id {X : TopCat.{0}} (k : ℕ) (c : SChain X k) :
+    sChainMap (𝟙 X) k c = c := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single σ a => simp [sChainMap_single, singSimpMap_id]
+
+/-- Boundary map on concrete singular chains `SChain X (k + 1) →ₗ[ℤ] SChain X k`. -/
+def sChainBdry (X : TopCat.{0}) (k : ℕ) : SChain X (k + 1) →ₗ[ℤ] SChain X k :=
+  Finsupp.linearCombination ℤ fun σ : SingSimp X (k + 1) =>
+    ∑ i : Fin (k + 2), (-1 : ℤ) ^ (i : ℕ) • Finsupp.single (singFace i σ) (1 : ℤ)
+
+lemma sChainBdry_single (X : TopCat.{0}) (k : ℕ) (σ : SingSimp X (k + 1)) :
+    sChainBdry X k (Finsupp.single σ 1) =
+      ∑ i : Fin (k + 2), (-1 : ℤ) ^ (i : ℕ) • Finsupp.single (singFace i σ) (1 : ℤ) := by
+  simp [sChainBdry]
+
+lemma sChainMap_bdry {X Y : TopCat.{0}} (f : X ⟶ Y) (k : ℕ) (c : SChain X (k + 1)) :
+    sChainBdry Y k (sChainMap f (k + 1) c) = sChainMap f k (sChainBdry X k c) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single σ a =>
+    have h1 : Finsupp.single σ a = a • Finsupp.single σ 1 := by simp [Finsupp.smul_single]
+    rw [h1, map_zsmul, map_zsmul, map_zsmul, map_zsmul]
+    congr 1
+    rw [sChainMap_single, sChainBdry_single, sChainBdry_single, map_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [map_zsmul, sChainMap_single, singSimpMap_face]
+
+/-- Augmentation `ε : SChain X 0 →ₗ[ℤ] ℤ` summing coefficients. -/
+def sChainAug (X : TopCat.{0}) : SChain X 0 →ₗ[ℤ] ℤ :=
+  Finsupp.linearCombination ℤ (fun _ : SingSimp X 0 => (1 : ℤ))
+
+lemma sChainAug_single (X : TopCat.{0}) (σ : SingSimp X 0) :
+    sChainAug X (Finsupp.single σ 1) = 1 := by
+  simp [sChainAug]
+
+lemma sChainAug_bdry (X : TopCat.{0}) (c : SChain X 1) :
+    sChainAug X (sChainBdry X 0 c) = 0 := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single σ a =>
+    have h1 : Finsupp.single σ a = a • Finsupp.single σ 1 := by simp [Finsupp.smul_single]
+    rw [h1, map_zsmul, map_zsmul]
+    have h0 : sChainAug X (sChainBdry X 0 (Finsupp.single σ 1)) = 0 := by
+      rw [sChainBdry_single, Fin.sum_univ_two]
+      simp [sChainAug_single]
+    rw [h0, smul_zero]
+
+/-- Generator `ι σ 1` inside `↥((singChain X).X k)`. -/
+def singIota (X : TopCat.{0}) (k : ℕ) (σ : SingSimp X k) : ↥((singChain X).X k) :=
+  (Limits.Sigma.ι (fun _ : SingSimp X k => ModuleCat.of ℤ ℤ) σ) (1 : ℤ)
+
+/-- Linear map `SChain X k →ₗ[ℤ] ↥((singChain X).X k)` sending `single σ 1 ↦ singIota X k σ`. -/
+def chainToObj (X : TopCat.{0}) (k : ℕ) : SChain X k →ₗ[ℤ] ↥((singChain X).X k) :=
+  Finsupp.linearCombination ℤ (singIota X k)
+
+/-- Categorical inverse `(singChain X).X k ⟶ ModuleCat.of ℤ (SChain X k)`. -/
+def objToChainHom (X : TopCat.{0}) (k : ℕ) :
+    (singChain X).X k ⟶ ModuleCat.of ℤ (SChain X k) :=
+  Limits.Sigma.desc fun σ : SingSimp X k =>
+    ModuleCat.ofHom (LinearMap.toSpanSingleton ℤ (SChain X k) (Finsupp.single σ (1 : ℤ)))
+
+lemma objToChain_chainToObj (X : TopCat.{0}) (k : ℕ) (c : SChain X k) :
+    objToChainHom X k (chainToObj X k c) = c := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single σ a =>
+    have h1 : Finsupp.single σ a = a • Finsupp.single σ 1 := by simp [Finsupp.smul_single]
+    rw [h1, LinearMap.map_smul, (objToChainHom X k).hom.map_smul]
+    congr 1
+    have hval : chainToObj X k (Finsupp.single σ 1) = singIota X k σ := by
+      unfold chainToObj
+      rw [Finsupp.linearCombination_single]
+      exact @MulAction.one_smul ℤ ↥((singChain X).X k) _ ((singChain X).X k).isModule.toMulAction _
+    rw [hval]
+    have hcomp : Limits.Sigma.ι (fun _ : SingSimp X k => ModuleCat.of ℤ ℤ) σ ≫ objToChainHom X k =
+        ModuleCat.ofHom (LinearMap.toSpanSingleton ℤ (SChain X k) (Finsupp.single σ (1 : ℤ))) :=
+      Limits.Sigma.ι_desc _ σ
+    have hev := congrArg (fun f : ModuleCat.of ℤ ℤ ⟶ ModuleCat.of ℤ (SChain X k) => f.hom (1 : ℤ)) hcomp
+    simp only [ModuleCat.hom_ofHom, LinearMap.toSpanSingleton_apply, one_smul] at hev
+    exact hev
+
+lemma chainToObj_objToChain (X : TopCat.{0}) (k : ℕ) (x : ↥((singChain X).X k)) :
+    chainToObj X k (objToChainHom X k x) = x := by
+  let g : (∐ fun _ : SingSimp X k => ModuleCat.of ℤ ℤ) ⟶
+      (∐ fun _ : SingSimp X k => ModuleCat.of ℤ ℤ) :=
+    objToChainHom X k ≫ ModuleCat.ofHom (chainToObj X k)
+  have hcomp : g = 𝟙 (∐ fun _ : SingSimp X k => ModuleCat.of ℤ ℤ) := by
+    apply Limits.Sigma.hom_ext
+    intro σ
+    rw [Category.comp_id]
+    change (Limits.Sigma.ι (fun _ : SingSimp X k => ModuleCat.of ℤ ℤ) σ ≫ objToChainHom X k) ≫
+        ModuleCat.ofHom (chainToObj X k) =
+      Limits.Sigma.ι (fun _ : SingSimp X k => ModuleCat.of ℤ ℤ) σ
+    have h1 : Limits.Sigma.ι (fun _ : SingSimp X k => ModuleCat.of ℤ ℤ) σ ≫ objToChainHom X k =
+        ModuleCat.ofHom (LinearMap.toSpanSingleton ℤ (SChain X k) (Finsupp.single σ (1 : ℤ))) :=
+      Limits.Sigma.ι_desc _ σ
+    rw [h1]
+    ext
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
+      LinearMap.toSpanSingleton_apply, one_smul]
+    unfold chainToObj
+    rw [Finsupp.linearCombination_single]
+    exact @MulAction.one_smul ℤ ↥((singChain X).X k) _ ((singChain X).X k).isModule.toMulAction _
+  have hev := congrArg
+    (fun f : (∐ fun _ : SingSimp X k => ModuleCat.of ℤ ℤ) ⟶
+        (∐ fun _ : SingSimp X k => ModuleCat.of ℤ ℤ) => f.hom x) hcomp
+  simp only [g, ModuleCat.hom_id] at hev
+  exact hev
+
+/-- Canonical `LinearEquiv` between `SChain X k` and `↥((singChain X).X k)`. -/
+def chainIso (X : TopCat.{0}) (k : ℕ) : SChain X k ≃ₗ[ℤ] ↥((singChain X).X k) :=
+  LinearEquiv.ofLinearMap (chainToObj X k) (objToChainHom X k).hom
+    (LinearMap.ext (chainToObj_objToChain X k))
+    (LinearMap.ext (objToChain_chainToObj X k))
+
+lemma chainIso_apply_single (X : TopCat.{0}) (k : ℕ) (σ : SingSimp X k) :
+    chainIso X k (Finsupp.single σ 1) = singIota X k σ := by
+  change chainToObj X k (Finsupp.single σ 1) = singIota X k σ
+  unfold chainToObj
+  rw [Finsupp.linearCombination_single]
+  exact @MulAction.one_smul ℤ ↥((singChain X).X k) _ ((singChain X).X k).isModule.toMulAction _
+
+lemma singChain_d_comp_iota (X : TopCat.{0}) (k : ℕ) (σ : SingSimp X (k + 1)) :
+    ((singChain X).d (k + 1) k) (singIota X (k + 1) σ) =
+      ∑ i : Fin (k + 2), (-1 : ℤ) ^ (i : ℕ) • singIota X k (singFace i σ) := by
+  let d' : (∐ fun _ : SingSimp X (k + 1) => ModuleCat.of ℤ ℤ) ⟶
+      (∐ fun _ : SingSimp X k => ModuleCat.of ℤ ℤ) :=
+    ∑ i : Fin (k + 2), (-1 : ℤ) ^ (i : ℕ) •
+      Limits.Sigma.map' (f := fun _ : SingSimp X (k + 1) => ModuleCat.of ℤ ℤ)
+        (g := fun _ : SingSimp X k => ModuleCat.of ℤ ℤ)
+        (singFace i) (fun _ => 𝟙 (ModuleCat.of ℤ ℤ))
+  have hd : ((singChain X).d (k + 1) k :
+      (∐ fun _ : SingSimp X (k + 1) => ModuleCat.of ℤ ℤ) ⟶
+      (∐ fun _ : SingSimp X k => ModuleCat.of ℤ ℤ)) = d' := by
+    simp [d', singChain, singularChainComplexFunctor, SSet.chainComplexFunctor,
+      alternatingFaceMapComplex]; rfl
+  have hcomp : Limits.Sigma.ι (fun _ : SingSimp X (k + 1) => ModuleCat.of ℤ ℤ) σ ≫ d' =
+      ∑ i : Fin (k + 2), (-1 : ℤ) ^ (i : ℕ) •
+        Limits.Sigma.ι (fun _ : SingSimp X k => ModuleCat.of ℤ ℤ) (singFace i σ) := by
+    dsimp only [d']
+    rw [Preadditive.comp_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Preadditive.comp_zsmul, Limits.Sigma.ι_comp_map', Category.id_comp]
+  have hcomp' : Limits.Sigma.ι (fun _ : SingSimp X (k + 1) => ModuleCat.of ℤ ℤ) σ ≫
+      (singChain X).d (k + 1) k =
+      ∑ i : Fin (k + 2), (-1 : ℤ) ^ (i : ℕ) •
+        Limits.Sigma.ι (fun _ : SingSimp X k => ModuleCat.of ℤ ℤ) (singFace i σ) := by
+    change Limits.Sigma.ι (fun _ : SingSimp X (k + 1) => ModuleCat.of ℤ ℤ) σ ≫
+      ((singChain X).d (k + 1) k :
+        (∐ fun _ : SingSimp X (k + 1) => ModuleCat.of ℤ ℤ) ⟶
+        (∐ fun _ : SingSimp X k => ModuleCat.of ℤ ℤ)) = _
+    rw [hd]; exact hcomp
+  have hev := congrArg (fun f : ModuleCat.of ℤ ℤ ⟶ (singChain X).X k => f.hom (1 : ℤ)) hcomp'
+  have hrhs : (∑ i : Fin (k + 2), (-1 : ℤ) ^ (i : ℕ) •
+      Limits.Sigma.ι (fun _ : SingSimp X k => ModuleCat.of ℤ ℤ) (singFace i σ)).hom (1 : ℤ) =
+      ∑ i : Fin (k + 2), (-1 : ℤ) ^ (i : ℕ) • singIota X k (singFace i σ) := by
+    rw [ModuleCat.hom_sum, LinearMap.sum_apply]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [ModuleCat.hom_zsmul]
+    rfl
+  exact hev.trans hrhs
+
+lemma chainIso_bdry (X : TopCat.{0}) (k : ℕ) (c : SChain X (k + 1)) :
+    ((singChain X).d (k + 1) k) (chainIso X (k + 1) c) = chainIso X k (sChainBdry X k c) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single σ a =>
+    have h1 : Finsupp.single σ a = a • Finsupp.single σ 1 := by simp [Finsupp.smul_single]
+    rw [h1, LinearEquiv.map_smul, ((singChain X).d (k + 1) k).hom.map_smul,
+      LinearMap.map_smul, LinearEquiv.map_smul]
+    congr 1
+    rw [chainIso_apply_single, singChain_d_comp_iota, sChainBdry_single, map_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [map_zsmul, chainIso_apply_single]
+
+lemma chainIso_map {X Y : TopCat.{0}} (f : X ⟶ Y) (k : ℕ) (c : SChain X k) :
+    ((singChainMap f).f k) (chainIso X k c) = chainIso Y k (sChainMap f k c) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single σ a =>
+    have h1 : Finsupp.single σ a = a • Finsupp.single σ 1 := by simp [Finsupp.smul_single]
+    rw [h1, LinearEquiv.map_smul, ((singChainMap f).f k).hom.map_smul,
+      LinearMap.map_smul, LinearEquiv.map_smul]
+    congr 1
+    rw [chainIso_apply_single, sChainMap_single, chainIso_apply_single]
+    have hcomp : Limits.Sigma.ι (fun _ : SingSimp X k => ModuleCat.of ℤ ℤ) σ ≫ (singChainMap f).f k =
+        Limits.Sigma.ι (fun _ : SingSimp Y k => ModuleCat.of ℤ ℤ) (singSimpMap f σ) :=
+      Limits.colimit.ι_desc _ _
+    have hev := congrArg (fun g : ModuleCat.of ℤ ℤ ⟶ (singChain Y).X k => g.hom (1 : ℤ)) hcomp
+    exact hev
+
+lemma sChainBdry_comp_bdry (X : TopCat.{0}) (k : ℕ) (c : SChain X (k + 2)) :
+    sChainBdry X k (sChainBdry X (k + 1) c) = 0 := by
+  apply (chainIso X k).injective
+  rw [map_zero, ← chainIso_bdry, ← chainIso_bdry]
+  have hd2 := HomologicalComplex.d_comp_d (singChain X) (k + 2) (k + 1) k
+  have hev := congrArg (fun f : (singChain X).X (k + 2) ⟶ (singChain X).X k =>
+    f.hom (chainIso X (k + 2) c)) hd2
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_zero, LinearMap.zero_apply] at hev
+  exact hev
+
+
+/-- Type of vertices of an affine `k`-simplex in `stdSimplex ℝ (Fin (m + 1))`. -/
+abbrev AffVert (m k : ℕ) : Type 0 := Fin (k + 1) → stdSimplex ℝ (Fin (m + 1))
+
+/-- Free `ℤ`-module of formal affine `k`-chains in `Δ^m`. -/
+abbrev AffChain (m k : ℕ) : Type 0 := AffVert m k →₀ ℤ
+
+/-- Affine map `Δ^k → Δ^m` spanned by vertices `v : AffVert m k`. -/
+def affFun {m k : ℕ} (v : AffVert m k) (t : stdSimplex ℝ (Fin (k + 1))) :
+    stdSimplex ℝ (Fin (m + 1)) :=
+  ⟨∑ r : Fin (k + 1), t.1 r • (v r).1, by
+    refine ⟨fun j => ?_, ?_⟩
+    · simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+      exact Finset.sum_nonneg fun r _ => mul_nonneg (t.2.1 r) ((v r).2.1 j)
+    · simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+      rw [Finset.sum_comm]
+      have hterm : ∀ r : Fin (k + 1), ∑ j : Fin (m + 1), t.1 r * (v r).1 j = t.1 r := fun r => by
+        rw [← Finset.mul_sum, (v r).2.2, mul_one]
+      simp_rw [hterm]
+      exact t.2.2⟩
+
+lemma continuous_affFun {m k : ℕ} (v : AffVert m k) : Continuous (affFun v) := by
+  refine Continuous.subtype_mk ?_ _
+  refine continuous_finsetSum Finset.univ fun r _ => ?_
+  exact ((continuous_apply r).comp continuous_subtype_val).smul continuous_const
+
+/-- Singular `k`-simplex in `ΔTop m` associated with vertices `v : AffVert m k`. -/
+def affSimp {m k : ℕ} (v : AffVert m k) : SingSimp (ΔTop m) k :=
+  mkSingSimp (TopCat.ofHom
+    { toFun := fun t => ULift.up (affFun v t.down)
+      continuous_toFun := continuous_uliftUp.comp ((continuous_affFun v).comp continuous_uliftDown) })
+
+/-- Standard basis vertices of `Δ^m`. -/
+def stdVert (m : ℕ) : AffVert m m := fun r =>
+  ⟨Pi.single (M := fun _ => ℝ) r (1 : ℝ), by
+    refine ⟨fun j => ?_, ?_⟩
+    · by_cases h : j = r
+      · subst h; simp
+      · simp [Pi.single_eq_of_ne h]
+    · simp⟩
+
+lemma affFun_stdVert {m : ℕ} (t : stdSimplex ℝ (Fin (m + 1))) :
+    affFun (stdVert m) t = t := by
+  apply Subtype.ext
+  funext j
+  simp only [affFun, stdVert, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  rw [Finset.sum_eq_single j]
+  · simp
+  · intro r _ hr; simp [Pi.single_eq_of_ne (Ne.symm hr)]
+  · intro h; exact (h (Finset.mem_univ j)).elim
+
+lemma affFun_apply_stdVert {m k : ℕ} (v : AffVert m k) (r : Fin (k + 1)) :
+    affFun v (stdVert k r) = v r := by
+  apply Subtype.ext
+  funext c
+  simp only [affFun, stdVert, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  rw [Finset.sum_eq_single r]
+  · simp
+  · intro s _ hs; simp [Pi.single_eq_of_ne hs]
+  · intro h; exact (h (Finset.mem_univ r)).elim
+
+lemma affSimp_injective {m k : ℕ} : Function.Injective (@affSimp m k) := by
+  intro u v h
+  funext r
+  have hr := congrArg (fun σ : SingSimp (ΔTop m) k => (singEval σ (stdVert k r)).down) h
+  change affFun u (stdVert k r) = affFun v (stdVert k r) at hr
+  rwa [affFun_apply_stdVert, affFun_apply_stdVert] at hr
+
+lemma affSimp_stdVert (m : ℕ) : affSimp (stdVert m) = mkSingSimp (𝟙 (ΔTop m)) := by
+  apply singSimp_ext
+  ext t
+  cases t with | up s =>
+  change ULift.up (affFun (stdVert m) s) = ULift.up s
+  exact congrArg ULift.up (affFun_stdVert s)
+
+lemma singSimpMap_affSimp_id {X : TopCat.{0}} {k : ℕ} (σ : SingSimp X k) :
+    singSimpMap (singHom σ) (affSimp (stdVert k)) = σ := by
+  apply singSimp_ext
+  rw [singHom_singSimpMap, affSimp_stdVert, singHom_mkSingSimp, Category.id_comp]
+
+lemma stdSimplex_map_sum {m p q : ℕ} (f : Fin (p + 1) → Fin (q + 1))
+    (t : stdSimplex ℝ (Fin (p + 1))) (g : Fin (q + 1) → Fin (m + 1) → ℝ) :
+    ∑ j : Fin (q + 1), (stdSimplex.map f t).1 j • g j = ∑ r : Fin (p + 1), t.1 r • g (f r) := by
+  have h1 : (stdSimplex.map f t).1 =
+      ⇑(Finsupp.mapDomain f (Finsupp.equivFunOnFinite.symm t.1)) := rfl
+  rw [h1]
+  have hL : ∑ j : Fin (q + 1),
+      (Finsupp.mapDomain f (Finsupp.equivFunOnFinite.symm t.1) j) • g j =
+      (Finsupp.mapDomain f (Finsupp.equivFunOnFinite.symm t.1)).sum (fun j a => a • g j) :=
+    (Finsupp.sum_fintype (Finsupp.mapDomain f (Finsupp.equivFunOnFinite.symm t.1))
+      (fun j a => a • g j) (fun j => zero_smul ℝ (g j))).symm
+  have hR : ∑ r : Fin (p + 1), t.1 r • g (f r) =
+      (Finsupp.equivFunOnFinite.symm t.1).sum (fun r a => a • g (f r)) :=
+    (Finsupp.sum_fintype (Finsupp.equivFunOnFinite.symm t.1)
+      (fun r a => a • g (f r)) (fun r => zero_smul ℝ (g (f r)))).symm
+  rw [hL, hR]
+  exact Finsupp.sum_mapDomain_index (h := fun j a => a • g j)
+    (fun j => zero_smul ℝ (g j)) (fun j a b => add_smul a b (g j))
+
+lemma affFun_stdSimplex_map {m p q : ℕ} (v : AffVert m q) (f : Fin (p + 1) → Fin (q + 1))
+    (t : stdSimplex ℝ (Fin (p + 1))) :
+    affFun v (stdSimplex.map f t) = affFun (v ∘ f) t := by
+  apply Subtype.ext
+  exact stdSimplex_map_sum f t (fun j => (v j).1)
+
+lemma singFace_affSimp {m k : ℕ} (i : Fin (k + 2)) (v : AffVert m (k + 1)) :
+    singFace i (affSimp v) = affSimp (v ∘ Fin.succAbove i) := by
+  apply singSimp_ext
+  ext t
+  cases t with | up s =>
+  change ULift.up (affFun v (stdSimplex.map (Fin.succAbove i) s)) =
+    ULift.up (affFun (v ∘ Fin.succAbove i) s)
+  exact congrArg ULift.up (affFun_stdSimplex_map v (Fin.succAbove i) s)
+
+lemma affFun_comp_affFun {m p k : ℕ} (u : AffVert m p) (v : AffVert p k)
+    (t : stdSimplex ℝ (Fin (k + 1))) :
+    affFun u (affFun v t) = affFun (fun r => affFun u (v r)) t := by
+  apply Subtype.ext
+  funext c
+  simp only [affFun, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  simp_rw [Finset.sum_mul, Finset.mul_sum, mul_assoc]
+  exact Finset.sum_comm
+
+lemma singSimpMap_affSimp {m p k : ℕ} (u : AffVert m p) (v : AffVert p k) :
+    singSimpMap (singHom (affSimp u)) (affSimp v) = affSimp (fun r => affFun u (v r)) := by
+  apply singSimp_ext
+  ext t
+  cases t with | up s =>
+  change ULift.up (affFun u (affFun v s)) = ULift.up (affFun (fun r => affFun u (v r)) s)
+  exact congrArg ULift.up (affFun_comp_affFun u v s)
+
+/-- Realization `AffChain m k →ₗ[ℤ] SChain (ΔTop m) k`. -/
+def affToSing (m k : ℕ) : AffChain m k →ₗ[ℤ] SChain (ΔTop m) k :=
+  Finsupp.lmapDomain ℤ ℤ (@affSimp m k)
+
+lemma affToSing_single (m k : ℕ) (v : AffVert m k) (a : ℤ) :
+    affToSing m k (Finsupp.single v a) = Finsupp.single (affSimp v) a := by
+  rw [affToSing, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
+
+lemma affToSing_injective (m k : ℕ) : Function.Injective (affToSing m k) :=
+  Finsupp.mapDomain_injective affSimp_injective
+
+/-- Affine boundary map `AffChain m (k + 1) →ₗ[ℤ] AffChain m k`. -/
+def affBdry (m k : ℕ) : AffChain m (k + 1) →ₗ[ℤ] AffChain m k :=
+  Finsupp.linearCombination ℤ fun v : AffVert m (k + 1) =>
+    ∑ i : Fin (k + 2), (-1 : ℤ) ^ (i : ℕ) • Finsupp.single (v ∘ Fin.succAbove i) (1 : ℤ)
+
+lemma affBdry_single (m k : ℕ) (v : AffVert m (k + 1)) :
+    affBdry m k (Finsupp.single v 1) =
+      ∑ i : Fin (k + 2), (-1 : ℤ) ^ (i : ℕ) • Finsupp.single (v ∘ Fin.succAbove i) (1 : ℤ) := by
+  simp [affBdry]
+
+lemma affToSing_bdry (m k : ℕ) (c : AffChain m (k + 1)) :
+    sChainBdry (ΔTop m) k (affToSing m (k + 1) c) = affToSing m k (affBdry m k c) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single v a =>
+    have h1 : Finsupp.single v a = a • Finsupp.single v 1 := by simp [Finsupp.smul_single]
+    rw [h1, map_zsmul, map_zsmul, map_zsmul, map_zsmul]
+    congr 1
+    rw [affToSing_single, sChainBdry_single, affBdry_single, map_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [map_zsmul, affToSing_single, singFace_affSimp]
+
+/-- Affine augmentation `AffChain m 0 →ₗ[ℤ] ℤ`. -/
+def affAug (m : ℕ) : AffChain m 0 →ₗ[ℤ] ℤ :=
+  Finsupp.linearCombination ℤ (fun _ : AffVert m 0 => (1 : ℤ))
+
+lemma affAug_single (m : ℕ) (v : AffVert m 0) : affAug m (Finsupp.single v 1) = 1 := by
+  simp [affAug]
+
+lemma affAug_bdry (m : ℕ) (c : AffChain m 1) : affAug m (affBdry m 0 c) = 0 := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single v a =>
+    have h1 : Finsupp.single v a = a • Finsupp.single v 1 := by simp [Finsupp.smul_single]
+    rw [h1, map_zsmul, map_zsmul]
+    have h0 : affAug m (affBdry m 0 (Finsupp.single v 1)) = 0 := by
+      rw [affBdry_single, Fin.sum_univ_two]
+      simp [affAug_single]
+    rw [h0, smul_zero]
+
+lemma affBdry_comp_bdry (m k : ℕ) (c : AffChain m (k + 2)) :
+    affBdry m k (affBdry m (k + 1) c) = 0 := by
+  apply affToSing_injective m k
+  rw [map_zero, ← affToSing_bdry, ← affToSing_bdry]
+  exact sChainBdry_comp_bdry (ΔTop m) k (affToSing m (k + 2) c)
+
+/-- Cone operator `AffChain m k →ₗ[ℤ] AffChain m (k + 1)` from a vertex `w ∈ Δ^m`. -/
+def affCone {m k : ℕ} (w : stdSimplex ℝ (Fin (m + 1))) :
+    AffChain m k →ₗ[ℤ] AffChain m (k + 1) :=
+  Finsupp.lmapDomain ℤ ℤ (fun v : AffVert m k => Fin.cons w v)
+
+lemma affCone_single {m k : ℕ} (w : stdSimplex ℝ (Fin (m + 1))) (v : AffVert m k) (a : ℤ) :
+    affCone w (Finsupp.single v a) = Finsupp.single (Fin.cons w v) a := by
+  rw [affCone, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
+
+lemma affBdry_affCone_zero {m : ℕ} (w : stdSimplex ℝ (Fin (m + 1))) (c : AffChain m 0) :
+    affBdry m 0 (affCone w c) = c - affAug m c • Finsupp.single (fun _ : Fin 1 => w) (1 : ℤ) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy, add_smul]; abel
+  | single v a =>
+    have h1 : Finsupp.single v a = a • Finsupp.single v 1 := by simp [Finsupp.smul_single]
+    rw [h1, map_zsmul, map_zsmul, map_zsmul, smul_assoc, ← smul_sub]
+    congr 1
+    rw [affCone_single, affBdry_single, affAug_single, one_smul, Fin.sum_univ_two]
+    have h0 : Fin.cons w v ∘ Fin.succAbove (0 : Fin 2) = v := by
+      funext r; fin_cases r; rfl
+    have h1' : Fin.cons w v ∘ Fin.succAbove (1 : Fin 2) = fun _ : Fin 1 => w := by
+      funext r; fin_cases r; rfl
+    rw [h0, h1']
+    simp [sub_eq_add_neg]
+
+lemma affBdry_affCone_succ {m k : ℕ} (w : stdSimplex ℝ (Fin (m + 1))) (c : AffChain m (k + 1)) :
+    affBdry m (k + 1) (affCone w c) = c - affCone w (affBdry m k c) := by
   induction c using Finsupp.induction_linear with
   | zero => simp
   | add x y hx hy => simp [hx, hy]; abel
-  | single v r =>
-    have h1 : Finsupp.single v r = r • Finsupp.single v 1 := by simp
+  | single v a =>
+    have h1 : Finsupp.single v a = a • Finsupp.single v 1 := by simp [Finsupp.smul_single]
     rw [h1, map_zsmul, map_zsmul, map_zsmul, map_zsmul, ← smul_sub]
     congr 1
-    rw [affCone_single, affBd_single, Fin.sum_univ_succ]
-    simp only [Fin.val_zero, pow_zero, one_smul, affFace_zero_cons, Fin.val_succ, pow_succ,
-      mul_neg_one, neg_smul, affFace_succ_cons, Finset.sum_neg_distrib]
-    rw [sub_eq_add_neg]
+    rw [affCone_single, affBdry_single, Fin.sum_univ_succ, affBdry_single, map_sum]
+    have h0 : Fin.cons w v ∘ Fin.succAbove (0 : Fin (k + 3)) = v := by
+      funext r; simp [Fin.succAbove_zero]
+    rw [h0]
+    simp only [Fin.val_zero, pow_zero, one_smul, Fin.val_succ, pow_succ', neg_one_mul, neg_smul,
+      Finset.sum_neg_distrib, sub_eq_add_neg]
     congr 1
-    simp [affBd_single, map_sum]
+    congr 1
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [map_zsmul, affCone_single]
+    congr 2
+    funext r
+    refine Fin.cases ?_ ?_ r
+    · simp only [Function.comp_apply, Fin.succ_succAbove_zero, Fin.cons_zero]
+    · intro s
+      simp only [Function.comp_apply, Fin.succ_succAbove_succ, Fin.cons_succ]
 
-noncomputable def bary {m k : ℕ} (v : AffSimplex m k) : Δ m :=
-  ⟨fun j => ((k + 1 : ℝ)⁻¹) * ∑ i : Fin (k + 1), (v i).1 j,
-    ⟨fun j => mul_nonneg (inv_nonneg.mpr (by positivity))
-      (Finset.sum_nonneg fun i _ => (v i).2.1 j),
-     by
+/-- Pushforward of affine chains along any map `g : Δ^p → Δ^m`. -/
+def affMap {p m : ℕ} (g : stdSimplex ℝ (Fin (p + 1)) → stdSimplex ℝ (Fin (m + 1))) (k : ℕ) :
+    AffChain p k →ₗ[ℤ] AffChain m k :=
+  Finsupp.lmapDomain ℤ ℤ (fun v : AffVert p k => g ∘ v)
+
+lemma affMap_single {p m : ℕ} (g : stdSimplex ℝ (Fin (p + 1)) → stdSimplex ℝ (Fin (m + 1)))
+    (k : ℕ) (v : AffVert p k) (a : ℤ) :
+    affMap g k (Finsupp.single v a) = Finsupp.single (g ∘ v) a := by
+  rw [affMap, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
+
+lemma affMap_bdry {p m : ℕ} (g : stdSimplex ℝ (Fin (p + 1)) → stdSimplex ℝ (Fin (m + 1)))
+    (k : ℕ) (c : AffChain p (k + 1)) :
+    affBdry m k (affMap g (k + 1) c) = affMap g k (affBdry p k c) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single v a =>
+    have h1 : Finsupp.single v a = a • Finsupp.single v 1 := by simp [Finsupp.smul_single]
+    rw [h1, map_zsmul, map_zsmul, map_zsmul, map_zsmul]
+    congr 1
+    rw [affMap_single, affBdry_single, affBdry_single, map_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [map_zsmul, affMap_single]; rfl
+
+lemma affMap_cone {p m : ℕ} (g : stdSimplex ℝ (Fin (p + 1)) → stdSimplex ℝ (Fin (m + 1)))
+    (k : ℕ) (w : stdSimplex ℝ (Fin (p + 1))) (c : AffChain p k) :
+    affMap g (k + 1) (affCone w c) = affCone (g w) (affMap g k c) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single v a =>
+    rw [affCone_single, affMap_single, affMap_single, affCone_single]
+    congr 1
+    funext r
+    refine Fin.cases rfl (fun _ => rfl) r
+
+/-- Barycenter of vertices `v : AffVert m k` in `Δ^m`. -/
+def affBary {m k : ℕ} (v : AffVert m k) : stdSimplex ℝ (Fin (m + 1)) :=
+  ⟨((k + 1 : ℝ)⁻¹) • ∑ r : Fin (k + 1), (v r).1, by
+    have hk : (0 : ℝ) < (k + 1 : ℝ) := by positivity
+    refine ⟨fun j => ?_, ?_⟩
+    · simp only [Pi.smul_apply, Finset.sum_apply, smul_eq_mul]
+      exact mul_nonneg (inv_nonneg.mpr hk.le) (Finset.sum_nonneg fun r _ => (v r).2.1 j)
+    · simp only [Pi.smul_apply, Finset.sum_apply, smul_eq_mul]
       rw [← Finset.mul_sum, Finset.sum_comm]
-      have h1 : ∑ i : Fin (k + 1), ∑ j : Fin (m + 1), (v i).1 j = (k + 1 : ℝ) := by
-        have hv : ∀ i : Fin (k + 1), ∑ j : Fin (m + 1), (v i).1 j = 1 := fun i => (v i).2.2
-        simp [hv]
-      rw [h1, inv_mul_cancel₀ (by positivity)]⟩⟩
+      have h1 : ∀ r : Fin (k + 1), ∑ j : Fin (m + 1), (v r).1 j = 1 := fun r => (v r).2.2
+      simp_rw [h1]
+      simp [hk.ne']⟩
 
-noncomputable def affSd (m : ℕ) : ∀ k, AffChain m k →ₗ[ℤ] AffChain m k
+/-- Predicate that a map `g : Δ^p → Δ^m` preserves barycenters (satisfied by all affine maps). -/
+def PreservesBary {p m : ℕ} (g : stdSimplex ℝ (Fin (p + 1)) → stdSimplex ℝ (Fin (m + 1))) : Prop :=
+  ∀ (k : ℕ) (v : AffVert p k), g (affBary v) = affBary (g ∘ v)
+
+lemma preservesBary_affFun {m p : ℕ} (u : AffVert m p) : PreservesBary (affFun u) := by
+  intro k v
+  apply Subtype.ext
+  funext c
+  simp only [affFun, affBary, Function.comp_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  simp_rw [mul_assoc, ← Finset.mul_sum, Finset.sum_mul]
+  rw [Finset.sum_comm]
+
+/-- Barycentric subdivision `affSd m k : AffChain m k →ₗ[ℤ] AffChain m k`. -/
+def affSd (m : ℕ) : ∀ k : ℕ, AffChain m k →ₗ[ℤ] AffChain m k
   | 0 => LinearMap.id
   | k + 1 =>
-      Finsupp.lsum ℤ fun v =>
-        LinearMap.toSpanSingleton ℤ _ (affCone (bary v) k (affSd m k (affBd m k (Finsupp.single v 1))))
+    Finsupp.linearCombination ℤ fun v : AffVert m (k + 1) =>
+      affCone (affBary v) (affSd m k (affBdry m k (Finsupp.single v 1)))
 
-@[simp]
-lemma affSd_zero {m : ℕ} (c : AffChain m 0) : affSd m 0 c = c := rfl
+lemma affSd_zero (m : ℕ) (c : AffChain m 0) : affSd m 0 c = c := rfl
 
-lemma affSd_succ_single {m k : ℕ} (v : AffSimplex m (k + 1)) :
+lemma affSd_succ_single (m k : ℕ) (v : AffVert m (k + 1)) :
     affSd m (k + 1) (Finsupp.single v 1) =
-      affCone (bary v) k (affSd m k (affBd m k (Finsupp.single v 1))) := by
+      affCone (affBary v) (affSd m k (affBdry m k (Finsupp.single v 1))) := by
   simp [affSd]
 
-lemma affBd_affSd (m : ℕ) : ∀ k (c : AffChain m (k + 1)),
-    affBd m k (affSd m (k + 1) c) = affSd m k (affBd m k c) := by
-  intro k
-  induction k with
-  | zero =>
-    intro c
+lemma affMap_affSd {p m : ℕ} {g : stdSimplex ℝ (Fin (p + 1)) → stdSimplex ℝ (Fin (m + 1))}
+    (hg : PreservesBary g) : ∀ (k : ℕ) (c : AffChain p k),
+    affMap g k (affSd p k c) = affSd m k (affMap g k c)
+  | 0, _ => rfl
+  | k + 1, c => by
     induction c using Finsupp.induction_linear with
     | zero => simp
     | add x y hx hy => simp [hx, hy]
-    | single v r =>
-      have h1 : Finsupp.single v r = r • Finsupp.single v 1 := by simp
+    | single v a =>
+      have h1 : Finsupp.single v a = a • Finsupp.single v 1 := by simp [Finsupp.smul_single]
       rw [h1, map_zsmul, map_zsmul, map_zsmul, map_zsmul]
       congr 1
-      rw [affSd_succ_single, affSd_zero, affBd_single, Fin.sum_univ_two]
-      simp only [Fin.val_zero, pow_zero, one_smul, Fin.val_one, pow_one, neg_smul,
-        map_add, map_neg, affBd_affCone_zero]
-      abel
-  | succ k ih =>
-    intro c
-    induction c using Finsupp.induction_linear with
-    | zero => simp
-    | add x y hx hy => simp [hx, hy]
-    | single v r =>
-      have h1 : Finsupp.single v r = r • Finsupp.single v 1 := by simp
-      rw [h1, map_zsmul, map_zsmul, map_zsmul, map_zsmul]
-      congr 1
-      rw [affSd_succ_single, affBd_affCone_succ, ih]
-      have h0 : affBd m k (affBd m (k + 1) (Finsupp.single v 1)) = 0 :=
-        LinearMap.congr_fun (affBd_comp_affBd m k) (Finsupp.single v 1)
-      rw [h0, map_zero, map_zero, sub_zero]
+      rw [affMap_single, affSd_succ_single, affSd_succ_single, affMap_cone, hg (k + 1) v,
+        affMap_affSd hg k, ← affMap_bdry, affMap_single]
 
-noncomputable def affH (m : ℕ) : ∀ k, AffChain m k →ₗ[ℤ] AffChain m (k + 1)
+lemma affBdry_affSd (m : ℕ) : ∀ (k : ℕ) (c : AffChain m (k + 1)),
+    affBdry m k (affSd m (k + 1) c) = affSd m k (affBdry m k c)
+  | 0, c => by
+    induction c using Finsupp.induction_linear with
+    | zero => simp
+    | add x y hx hy => simp [hx, hy]
+    | single v a =>
+      have h1 : Finsupp.single v a = a • Finsupp.single v 1 := by simp [Finsupp.smul_single]
+      rw [h1, map_zsmul, map_zsmul, map_zsmul, map_zsmul]
+      congr 1
+      rw [affSd_succ_single, affSd_zero, affBdry_affCone_zero, affAug_bdry, zero_smul, sub_zero]
+  | k + 1, c => by
+    induction c using Finsupp.induction_linear with
+    | zero => simp
+    | add x y hx hy => simp [hx, hy]
+    | single v a =>
+      have h1 : Finsupp.single v a = a • Finsupp.single v 1 := by simp [Finsupp.smul_single]
+      rw [h1, map_zsmul, map_zsmul, map_zsmul, map_zsmul]
+      congr 1
+      rw [affSd_succ_single, affBdry_affCone_succ, affBdry_affSd m k, affBdry_comp_bdry,
+        map_zero, map_zero, sub_zero]
+
+/-- Chain homotopy `affHomotopy m k : AffChain m k →ₗ[ℤ] AffChain m (k + 1)` from `id` to `affSd`. -/
+def affHomotopy (m : ℕ) : ∀ k : ℕ, AffChain m k →ₗ[ℤ] AffChain m (k + 1)
   | 0 => 0
   | k + 1 =>
-      Finsupp.lsum ℤ fun v =>
-        LinearMap.toSpanSingleton ℤ _
-          (affCone (bary v) (k + 1)
-            (Finsupp.single v 1 - affSd m (k + 1) (Finsupp.single v 1) -
-              affH m k (affBd m k (Finsupp.single v 1))))
-
-@[simp]
-lemma affH_zero {m : ℕ} (c : AffChain m 0) : affH m 0 c = 0 := rfl
-
-lemma affH_succ_single {m k : ℕ} (v : AffSimplex m (k + 1)) :
-    affH m (k + 1) (Finsupp.single v 1) =
-      affCone (bary v) (k + 1)
+    Finsupp.linearCombination ℤ fun v : AffVert m (k + 1) =>
+      affCone (affBary v)
         (Finsupp.single v 1 - affSd m (k + 1) (Finsupp.single v 1) -
-          affH m k (affBd m k (Finsupp.single v 1))) := by
-  simp [affH]
+          affHomotopy m k (affBdry m k (Finsupp.single v 1)))
 
-lemma affBd_affH_succ (m : ℕ) : ∀ k (c : AffChain m (k + 1)),
-    affBd m (k + 1) (affH m (k + 1) c) + affH m k (affBd m k c) =
-      c - affSd m (k + 1) c := by
-  intro k
-  induction k with
-  | zero =>
-    intro c
+lemma affHomotopy_zero (m : ℕ) (c : AffChain m 0) : affHomotopy m 0 c = 0 := rfl
+
+lemma affHomotopy_succ_single (m k : ℕ) (v : AffVert m (k + 1)) :
+    affHomotopy m (k + 1) (Finsupp.single v 1) =
+      affCone (affBary v)
+        (Finsupp.single v 1 - affSd m (k + 1) (Finsupp.single v 1) -
+          affHomotopy m k (affBdry m k (Finsupp.single v 1))) := by
+  simp [affHomotopy]
+
+lemma affMap_affHomotopy {p m : ℕ} {g : stdSimplex ℝ (Fin (p + 1)) → stdSimplex ℝ (Fin (m + 1))}
+    (hg : PreservesBary g) : ∀ (k : ℕ) (c : AffChain p k),
+    affMap g (k + 1) (affHomotopy p k c) = affHomotopy m k (affMap g k c)
+  | 0, _ => by simp [affHomotopy]
+  | k + 1, c => by
+    induction c using Finsupp.induction_linear with
+    | zero => simp
+    | add x y hx hy => simp [hx, hy]
+    | single v a =>
+      have h1 : Finsupp.single v a = a • Finsupp.single v 1 := by simp [Finsupp.smul_single]
+      rw [h1, map_zsmul, map_zsmul, map_zsmul, map_zsmul]
+      congr 1
+      rw [affMap_single, affHomotopy_succ_single, affHomotopy_succ_single, affMap_cone,
+        hg (k + 1) v]
+      congr 1
+      rw [map_sub, map_sub, affMap_single, affMap_affSd hg (k + 1), affMap_single,
+        affMap_affHomotopy hg k, ← affMap_bdry, affMap_single]
+
+lemma affBdry_affHomotopy (m : ℕ) : ∀ (k : ℕ) (c : AffChain m (k + 1)),
+    affBdry m (k + 1) (affHomotopy m (k + 1) c) + affHomotopy m k (affBdry m k c) =
+      c - affSd m (k + 1) c
+  | 0, c => by
     induction c using Finsupp.induction_linear with
     | zero => simp
     | add x y hx hy =>
       simp only [map_add] at hx hy ⊢
-      calc (affBd m 1 (affH m 1 x) + affBd m 1 (affH m 1 y)) +
-            (affH m 0 (affBd m 0 x) + affH m 0 (affBd m 0 y))
-          = (affBd m 1 (affH m 1 x) + affH m 0 (affBd m 0 x)) +
-            (affBd m 1 (affH m 1 y) + affH m 0 (affBd m 0 y)) := by abel
-        _ = (x - affSd m 1 x) + (y - affSd m 1 y) := by rw [hx, hy]
-        _ = (x + y) - (affSd m 1 x + affSd m 1 y) := by abel
-    | single v r =>
-      have h1 : Finsupp.single v r = r • Finsupp.single v 1 := by simp
-      rw [h1]
-      simp only [map_zsmul, ← smul_add, ← smul_sub]
+      rw [add_add_add_comm, hx, hy]; abel
+    | single v a =>
+      have h1 : Finsupp.single v a = a • Finsupp.single v 1 := by simp [Finsupp.smul_single]
+      rw [h1, map_zsmul, map_zsmul, map_zsmul, map_zsmul, map_zsmul, ← smul_add, ← smul_sub]
       congr 1
-      rw [affH_succ_single, affH_zero, sub_zero, add_zero, affBd_affCone_succ,
-        map_sub, affBd_affSd, affSd_zero, sub_self, map_zero, sub_zero]
-  | succ k ih =>
-    intro c
+      rw [affHomotopy_succ_single, affHomotopy_zero, sub_zero, add_zero, affBdry_affCone_succ,
+        map_sub, affBdry_affSd m 0, affSd_zero, sub_self, map_zero, sub_zero]
+  | k + 1, c => by
     induction c using Finsupp.induction_linear with
     | zero => simp
     | add x y hx hy =>
       simp only [map_add] at hx hy ⊢
-      calc (affBd m (k + 2) (affH m (k + 2) x) + affBd m (k + 2) (affH m (k + 2) y)) +
-            (affH m (k + 1) (affBd m (k + 1) x) + affH m (k + 1) (affBd m (k + 1) y))
-          = (affBd m (k + 2) (affH m (k + 2) x) + affH m (k + 1) (affBd m (k + 1) x)) +
-            (affBd m (k + 2) (affH m (k + 2) y) + affH m (k + 1) (affBd m (k + 1) y)) := by abel
-        _ = (x - affSd m (k + 2) x) + (y - affSd m (k + 2) y) := by rw [hx, hy]
-        _ = (x + y) - (affSd m (k + 2) x + affSd m (k + 2) y) := by abel
-    | single v r =>
-      have h1 : Finsupp.single v r = r • Finsupp.single v 1 := by simp
-      rw [h1]
-      simp only [map_zsmul, ← smul_add, ← smul_sub]
+      rw [add_add_add_comm, hx, hy]; abel
+    | single v a =>
+      have h1 : Finsupp.single v a = a • Finsupp.single v 1 := by simp [Finsupp.smul_single]
+      rw [h1, map_zsmul, map_zsmul, map_zsmul, map_zsmul, map_zsmul, ← smul_add, ← smul_sub]
       congr 1
-      rw [affH_succ_single, affBd_affCone_succ]
-      have hbd0 : affBd m k (affBd m (k + 1) (Finsupp.single v 1)) = 0 :=
-        LinearMap.congr_fun (affBd_comp_affBd m k) (Finsupp.single v 1)
-      have hih := ih (affBd m (k + 1) (Finsupp.single v 1))
-      rw [hbd0, map_zero, add_zero] at hih
-      have hinner : affBd m (k + 1)
+      rw [affHomotopy_succ_single, affBdry_affCone_succ]
+      have hinner : affBdry m (k + 1)
           (Finsupp.single v 1 - affSd m (k + 2) (Finsupp.single v 1) -
-            affH m (k + 1) (affBd m (k + 1) (Finsupp.single v 1))) = 0 := by
-        rw [map_sub, map_sub, affBd_affSd, hih]
-        abel
-      rw [hinner, map_zero, sub_zero]
-      abel
+            affHomotopy m (k + 1) (affBdry m (k + 1) (Finsupp.single v 1))) = 0 := by
+        rw [map_sub, map_sub, affBdry_affSd m (k + 1)]
+        have hIH := affBdry_affHomotopy m k (affBdry m (k + 1) (Finsupp.single v 1))
+        rw [affBdry_comp_bdry, map_zero, add_zero] at hIH
+        rw [hIH, sub_self]
+      rw [hinner, map_zero, sub_zero, sub_add_cancel]
 
-/-! ### Affine evaluation and naturality -/
 
-noncomputable def affEval {m k : ℕ} (v : AffSimplex m k) (t : Δ k) : Δ m :=
-  ⟨fun j => ∑ i : Fin (k + 1), t.1 i * (v i).1 j,
-    ⟨fun j => Finset.sum_nonneg fun i _ => mul_nonneg (t.2.1 i) ((v i).2.1 j),
-     by
-      rw [Finset.sum_comm]
-      have : ∀ i : Fin (k + 1), ∑ j : Fin (m + 1), t.1 i * (v i).1 j = t.1 i := fun i => by
-        rw [← Finset.mul_sum, (v i).2.2, mul_one]
-      simp [this, t.2.2]⟩⟩
+lemma mem_support_linearMap {α β : Type*} (L : (α →₀ ℤ) →ₗ[ℤ] (β →₀ ℤ)) (c : α →₀ ℤ) {b : β}
+    (hb : b ∈ (L c).support) :
+    ∃ a ∈ c.support, b ∈ (L (Finsupp.single a 1)).support := by
+  have hexp : c = ∑ a ∈ c.support, (c a) • Finsupp.single a (1 : ℤ) := by
+    conv_lhs => rw [← Finsupp.sum_single c]
+    rw [Finsupp.sum]
+    refine Finset.sum_congr rfl fun a _ => by simp [Finsupp.smul_single]
+  rw [hexp, map_sum] at hb
+  rcases Finset.mem_biUnion.mp (Finsupp.support_finsetSum hb) with ⟨a, ha, hba⟩
+  rw [map_zsmul] at hba
+  exact ⟨a, ha, Finsupp.support_smul hba⟩
 
-lemma continuous_affEval {m k : ℕ} (v : AffSimplex m k) : Continuous (affEval v) := by
-  refine Continuous.subtype_mk (continuous_pi fun j => ?_) _
-  exact continuous_finsetSum _ fun i _ =>
-    ((continuous_apply i).comp continuous_subtype_val).mul continuous_const
-
-noncomputable def affEvalHom {m k : ℕ} (v : AffSimplex m k) : C(Δ k, Δ m) :=
-  ⟨affEval v, continuous_affEval v⟩
-
-lemma affEval_comp {m k l : ℕ} (v : AffSimplex m k) (w : AffSimplex k l) (t : Δ l) :
-    affEval v (affEval w t) = affEval (fun r => affEval v (w r)) t := by
-  apply Subtype.ext
-  funext j
-  change ∑ i : Fin (k + 1), (∑ r : Fin (l + 1), t.1 r * (w r).1 i) * (v i).1 j =
-      ∑ r : Fin (l + 1), t.1 r * (∑ i : Fin (k + 1), (w r).1 i * (v i).1 j)
-  simp_rw [Finset.sum_mul, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun i _ => by ring
-
-lemma affEval_bary {m k l : ℕ} (v : AffSimplex m k) (w : AffSimplex k l) :
-    affEval v (bary w) = bary (fun r => affEval v (w r)) := by
-  apply Subtype.ext
-  funext j
-  change ∑ i : Fin (k + 1), (((l + 1 : ℝ)⁻¹) * ∑ r : Fin (l + 1), (w r).1 i) * (v i).1 j =
-      ((l + 1 : ℝ)⁻¹) * ∑ r : Fin (l + 1), ∑ i : Fin (k + 1), (w r).1 i * (v i).1 j
-  simp_rw [Finset.mul_sum, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun i _ => by ring
-
-noncomputable def affMapChain {m k : ℕ} (v : AffSimplex m k) (l : ℕ) :
-    AffChain k l →ₗ[ℤ] AffChain m l :=
-  Finsupp.lmapDomain ℤ ℤ (fun w : AffSimplex k l => fun r => affEval v (w r))
-
-@[simp]
-lemma affMapChain_single {m k l : ℕ} (v : AffSimplex m k) (w : AffSimplex k l) (r : ℤ) :
-    affMapChain v l (Finsupp.single w r) = Finsupp.single (fun x => affEval v (w x)) r := by
-  simp [affMapChain]
-
-lemma affMapChain_affBd {m k l : ℕ} (v : AffSimplex m k) (c : AffChain k (l + 1)) :
-    affMapChain v l (affBd k l c) = affBd m l (affMapChain v (l + 1) c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single w r =>
-    have h1 : Finsupp.single w r = r • Finsupp.single w 1 := by simp
-    rw [h1]
-    simp only [map_zsmul]
+lemma dist_affBary_le {m k : ℕ} {D : ℝ} (v : AffVert m k)
+    (hv : ∀ i j : Fin (k + 1), dist (v i) (v j) ≤ D) (i : Fin (k + 1)) :
+    dist (v i) (affBary v) ≤ (k : ℝ) / (k + 1 : ℝ) * D := by
+  have hkpos : (0 : ℝ) < (k + 1 : ℝ) := by positivity
+  rw [Subtype.dist_eq, dist_eq_norm]
+  have hdiff : (v i).1 - (affBary v).1 =
+      ((k + 1 : ℝ)⁻¹) • ∑ j ∈ Finset.univ.erase i, ((v i).1 - (v j).1) := by
+    have hsum : (v i).1 - (affBary v).1 = ((k + 1 : ℝ)⁻¹) • ∑ j : Fin (k + 1), ((v i).1 - (v j).1) := by
+      rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+        smul_sub, ← Nat.cast_smul_eq_nsmul ℝ (k + 1), smul_smul]
+      have hcast : ((k + 1 : ℕ) : ℝ) = (k : ℝ) + 1 := by push_cast; rfl
+      rw [hcast, inv_mul_cancel₀ hkpos.ne', one_smul]
+      rfl
+    rw [hsum]
     congr 1
-    simp [affBd_single, map_sum, affFace, Function.comp_def]
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), sub_self, zero_add]
+  rw [hdiff, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hkpos]
+  have hnorm_sum : ‖∑ j ∈ Finset.univ.erase i, ((v i).1 - (v j).1)‖ ≤ (k : ℝ) * D := by
+    calc ‖∑ j ∈ Finset.univ.erase i, ((v i).1 - (v j).1)‖
+        ≤ ∑ j ∈ Finset.univ.erase i, ‖(v i).1 - (v j).1‖ := norm_sum_le _ _
+      _ ≤ ∑ _j ∈ Finset.univ.erase i, D :=
+          Finset.sum_le_sum fun j _ => by
+            simpa [Subtype.dist_eq, dist_eq_norm] using hv i j
+      _ = (k : ℝ) * D := by
+          rw [Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ,
+            Fintype.card_fin, Nat.add_sub_cancel, nsmul_eq_mul]
+  calc (k + 1 : ℝ)⁻¹ * ‖∑ j ∈ Finset.univ.erase i, ((v i).1 - (v j).1)‖
+      ≤ (k + 1 : ℝ)⁻¹ * ((k : ℝ) * D) := mul_le_mul_of_nonneg_left hnorm_sum (inv_nonneg.mpr hkpos.le)
+    _ = (k : ℝ) / (k + 1 : ℝ) * D := by ring
 
-lemma affMapChain_affCone {m k l : ℕ} (v : AffSimplex m k) (b : Δ k) (c : AffChain k l) :
-    affMapChain v (l + 1) (affCone b l c) = affCone (affEval v b) l (affMapChain v l c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single w r =>
-    have h1 : Finsupp.single w r = r • Finsupp.single w 1 := by simp
-    rw [h1]
-    simp only [map_zsmul]
-    congr 1
-    rw [affCone_single, affMapChain_single, affMapChain_single, affCone_single]
-    congr 1
-    funext x
-    refine Fin.cases ?_ ?_ x <;> simp
+lemma affSd_mem_convex {m : ℕ} (S : Set (Fin (m + 1) → ℝ)) (hS : Convex ℝ S) :
+    ∀ (k : ℕ) (v : AffVert m k), (∀ i, (v i).1 ∈ S) →
+      ∀ w ∈ (affSd m k (Finsupp.single v 1)).support, ∀ i, (w i).1 ∈ S
+  | 0, v, hv, w, hw, i => by
+    rw [affSd_zero] at hw
+    have hweq : w = v := Finset.mem_singleton.mp (Finsupp.support_single_subset hw)
+    subst hweq
+    exact hv i
+  | k + 1, v, hv, w, hw, i => by
+    rw [affSd_succ_single, affCone, Finsupp.lmapDomain_apply] at hw
+    have hmem : ∃ u ∈ (affSd m k (affBdry m k (Finsupp.single v 1))).support, Fin.cons (affBary v) u = w := by
+      rcases Finset.mem_image.mp (Finsupp.mapDomain_support hw) with ⟨u, hu, rfl⟩
+      exact ⟨u, hu, rfl⟩
+    rcases hmem with ⟨u, hu, rfl⟩
+    refine Fin.cases ?_ ?_ i
+    · simp only [Fin.cons_zero]
+      have hkpos : (0 : ℝ) < (k + 2 : ℝ) := by positivity
+      have hbary : (affBary v).1 =
+          ∑ r : Fin (k + 2), ((k + 2 : ℝ)⁻¹) • (v r).1 := by
+        simp only [affBary]
+        rw [Finset.smul_sum]
+        have hcast : (((k + 1 : ℕ) : ℝ) + 1) = (k : ℝ) + 2 := by push_cast; ring
+        rw [hcast]
+      rw [hbary]
+      refine hS.sum_mem (fun _ _ => inv_nonneg.mpr hkpos.le) ?_ (fun r _ => hv r)
+      simp [hkpos.ne']
+    · intro r
+      simp only [Fin.cons_succ]
+      rw [affBdry_single, map_sum] at hu
+      rcases Finset.mem_biUnion.mp (Finsupp.support_finsetSum hu) with ⟨j, _, hj⟩
+      rw [map_zsmul] at hj
+      have hj' : u ∈ (affSd m k (Finsupp.single (v ∘ Fin.succAbove j) 1)).support :=
+        Finsupp.support_smul hj
+      exact affSd_mem_convex S hS k (v ∘ Fin.succAbove j) (fun s => hv (j.succAbove s)) u hj' r
 
-lemma affMapChain_affSd {m k : ℕ} (v : AffSimplex m k) :
-    ∀ l (c : AffChain k l), affMapChain v l (affSd k l c) = affSd m l (affMapChain v l c) := by
-  intro l
-  induction l with
-  | zero => intro c; simp
-  | succ l ih =>
-    intro c
-    induction c using Finsupp.induction_linear with
-    | zero => simp
-    | add x y hx hy => simp [hx, hy]
-    | single w r =>
-      have h1 : Finsupp.single w r = r • Finsupp.single w 1 := by simp
-      rw [h1]
-      simp only [map_zsmul]
-      congr 1
-      rw [affSd_succ_single, affMapChain_single, affSd_succ_single,
-        affMapChain_affCone, ih, affMapChain_affBd, affMapChain_single, affEval_bary]
-
-lemma affMapChain_affH {m k : ℕ} (v : AffSimplex m k) :
-    ∀ l (c : AffChain k l), affMapChain v (l + 1) (affH k l c) = affH m l (affMapChain v l c) := by
-  intro l
-  induction l with
-  | zero => intro c; simp
-  | succ l ih =>
-    intro c
-    induction c using Finsupp.induction_linear with
-    | zero => simp
-    | add x y hx hy => simp [hx, hy]
-    | single w r =>
-      have h1 : Finsupp.single w r = r • Finsupp.single w 1 := by simp
-      rw [h1]
-      simp only [map_zsmul]
-      congr 1
-      rw [affH_succ_single, affMapChain_single, affH_succ_single, affMapChain_affCone,
-        affEval_bary]
-      congr 1
-      rw [map_sub, map_sub, affMapChain_single, affMapChain_affSd, ih, affMapChain_affBd,
-        affMapChain_single]
-
-/-! ### Mesh shrinking for barycentric subdivision -/
-
-def affDiam {m k : ℕ} (v : AffSimplex m k) : ℝ :=
-  Finset.univ.sup' Finset.univ_nonempty fun p : Fin (k + 1) × Fin (k + 1) => dist (v p.1) (v p.2)
-
-lemma dist_le_affDiam {m k : ℕ} (v : AffSimplex m k) (i j : Fin (k + 1)) :
-    dist (v i) (v j) ≤ affDiam v :=
-  Finset.le_sup' (f := fun p : Fin (k + 1) × Fin (k + 1) => dist (v p.1) (v p.2))
-    (Finset.mem_univ (i, j))
-
-lemma affDiam_nonneg {m k : ℕ} (v : AffSimplex m k) : 0 ≤ affDiam v :=
-  le_trans dist_nonneg (dist_le_affDiam v 0 0)
-
-lemma affDiam_le_iff {m k : ℕ} (v : AffSimplex m k) {r : ℝ} :
-    affDiam v ≤ r ↔ ∀ i j : Fin (k + 1), dist (v i) (v j) ≤ r := by
-  simp [affDiam, Finset.sup'_le_iff]
-
-lemma affDiam_affFace_le {m k : ℕ} (i : Fin (k + 2)) (v : AffSimplex m (k + 1)) :
-    affDiam (affFace i v) ≤ affDiam v := by
-  rw [affDiam_le_iff]
-  intro a b
-  exact dist_le_affDiam v _ _
-
-lemma dist_bary_vertex_le {m k : ℕ} (v : AffSimplex m (k + 1)) (s : Fin (k + 2)) :
-    dist (bary v) (v s) ≤ ((k + 1 : ℝ) / (k + 2 : ℝ)) * affDiam v := by
-  have hnonneg : 0 ≤ ((k + 1 : ℝ) / (k + 2 : ℝ)) * affDiam v :=
-    mul_nonneg (by positivity) (affDiam_nonneg v)
-  rw [Subtype.dist_eq, dist_pi_le_iff hnonneg]
-  intro a
-  rw [Real.dist_eq]
-  have hdiff : (bary v).1 a - (v s).1 a =
-      ((k + 2 : ℝ)⁻¹) * ∑ t : Fin (k + 2), ((v t).1 a - (v s).1 a) := by
-    simp only [bary, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      nsmul_eq_mul, mul_sub]
-    have hpos : (k + 2 : ℝ) ≠ 0 := by positivity
-    push_cast
-    field_simp
-    ring
-  rw [hdiff, abs_mul, abs_of_nonneg (inv_nonneg.mpr (by positivity))]
-  have hsum_le : |∑ t : Fin (k + 2), ((v t).1 a - (v s).1 a)| ≤ (k + 1 : ℝ) * affDiam v := by
-    calc |∑ t : Fin (k + 2), ((v t).1 a - (v s).1 a)|
-        = |∑ t ∈ Finset.univ.erase s, ((v t).1 a - (v s).1 a)| := by
-          rw [← Finset.add_sum_erase _ _ (Finset.mem_univ s), sub_self, zero_add]
-      _ ≤ ∑ t ∈ Finset.univ.erase s, |(v t).1 a - (v s).1 a| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _t ∈ Finset.univ.erase s, affDiam v := by
-          refine Finset.sum_le_sum fun t _ => ?_
-          have hd := dist_le_affDiam v t s
-          rw [Subtype.dist_eq, dist_pi_le_iff (affDiam_nonneg v)] at hd
-          simpa [Real.dist_eq] using hd a
-      _ = (k + 1 : ℝ) * affDiam v := by
-          simp [Finset.card_erase_of_mem (Finset.mem_univ s)]
-  calc ((k + 2 : ℝ)⁻¹) * |∑ t : Fin (k + 2), ((v t).1 a - (v s).1 a)|
-      ≤ ((k + 2 : ℝ)⁻¹) * ((k + 1 : ℝ) * affDiam v) :=
-        mul_le_mul_of_nonneg_left hsum_le (inv_nonneg.mpr (by positivity))
-    _ = ((k + 1 : ℝ) / (k + 2 : ℝ)) * affDiam v := by ring
-
-lemma dist_le_of_mem_convexHull {m k : ℕ} (v : AffSimplex m k) (x : Δ m) {r : ℝ}
-    (hvert : ∀ i : Fin (k + 1), dist x (v i) ≤ r) {y : Δ m}
-    (hy : y.1 ∈ convexHull ℝ (Set.range fun i => (v i).1)) :
-    dist x y ≤ r := by
-  have hball : convexHull ℝ (Set.range fun i => (v i).1) ⊆ Metric.closedBall x.1 r := by
-    refine convexHull_min ?_ (convex_closedBall x.1 r)
-    rintro _ ⟨i, rfl⟩
-    rw [Metric.mem_closedBall, dist_comm]
-    simpa [Subtype.dist_eq] using hvert i
-  rw [Subtype.dist_eq, dist_comm]
-  exact Metric.mem_closedBall.mp (hball hy)
-
-lemma bary_mem_convexHull {m k : ℕ} (v : AffSimplex m k) :
-    (bary v).1 ∈ convexHull ℝ (Set.range fun i => (v i).1) := by
-  have hpos : (0 : ℝ) < ∑ _i : Fin (k + 1), (1 : ℝ) := by
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
-    positivity
-  have hcm := Finset.univ.centerMass_mem_convexHull (R := ℝ)
-    (w := fun _ : Fin (k + 1) => (1 : ℝ)) (z := fun i => (v i).1)
-    (fun _ _ => zero_le_one) hpos (fun i _ => Set.mem_range_self i)
-  convert hcm using 1
-  funext a
-  simp [bary, Finset.centerMass, Finset.sum_apply]
-
-lemma support_finset_sum_subset {α β : Type*} [AddCommMonoid β] {ι : Type*}
-    (s : Finset ι) (f : ι → α →₀ β) [DecidableEq α] :
-    (∑ i ∈ s, f i).support ⊆ s.biUnion (fun i => (f i).support) := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.biUnion_insert]
-    exact Finset.Subset.trans Finsupp.support_add (Finset.union_subset_union_right ih)
-
-lemma affSd_support_mesh (m : ℕ) :
-    ∀ k (v : AffSimplex m k) (w : AffSimplex m k),
-      w ∈ (affSd m k (Finsupp.single v 1)).support →
-        (∀ i : Fin (k + 1), (w i).1 ∈ convexHull ℝ (Set.range fun j => (v j).1)) ∧
-        affDiam w ≤ ((k : ℝ) / (k + 1 : ℝ)) * affDiam v := by
-  classical
-  intro k
-  induction k with
-  | zero =>
-    intro v w hw
-    rw [affSd_zero, Finsupp.support_single_ne_zero _ one_ne_zero, Finset.mem_singleton] at hw
-    subst hw
-    refine ⟨fun i => subset_convexHull _ _ (Set.mem_range_self i), ?_⟩
-    rw [affDiam_le_iff]
-    intro i j
-    fin_cases i; fin_cases j
+lemma affSd_mesh (m : ℕ) : ∀ (k : ℕ) {D : ℝ}, 0 ≤ D → ∀ (v : AffVert m k),
+    (∀ i j, dist (v i) (v j) ≤ D) →
+      ∀ w ∈ (affSd m k (Finsupp.single v 1)).support,
+        ∀ i j, dist (w i) (w j) ≤ (k : ℝ) / (k + 1 : ℝ) * D
+  | 0, _, _, _, _, _, _, i, j => by
+    rw [Fin.eq_zero i, Fin.eq_zero j]
     simp
-  | succ k ih =>
-    intro v w hw
-    rw [affSd_succ_single, affBd_single, map_sum, map_sum] at hw
-    have hmem := Finset.mem_biUnion.mp (support_finset_sum_subset _ _ hw)
-    rcases hmem with ⟨r, _, hwr⟩
-    simp only [map_zsmul] at hwr
-    have hwr' := Finsupp.support_smul hwr
-    have hcone_supp : ∀ c : AffChain m k, w ∈ (affCone (bary v) k c).support →
-        ∃ w' ∈ c.support, w = Fin.cons (bary v) w' := by
-      intro c hc
-      have hc' : c = ∑ x ∈ c.support, Finsupp.single x (c x) := (Finsupp.sum_single c).symm
-      rw [hc', map_sum] at hc
-      rcases Finset.mem_biUnion.mp (support_finset_sum_subset _ _ hc) with ⟨w', hw', hww'⟩
-      rw [affCone_single] at hww'
-      have hcw' : c w' ≠ 0 := Finsupp.mem_support_iff.mp hw'
-      rw [Finsupp.support_single_ne_zero _ hcw', Finset.mem_singleton] at hww'
-      exact ⟨w', hw', hww'⟩
-    rcases hcone_supp _ hwr' with ⟨w', hw', rfl⟩
-    rcases ih (affFace r v) w' hw' with ⟨hconv', hdiam'⟩
-    have hsub : convexHull ℝ (Set.range fun j => (affFace r v j).1) ⊆
-        convexHull ℝ (Set.range fun j => (v j).1) :=
-      convexHull_mono (by rintro _ ⟨j, rfl⟩; exact Set.mem_range_self (r.succAbove j))
-    refine ⟨fun i => ?_, ?_⟩
-    · refine Fin.cases ?_ ?_ i
-      · exact bary_mem_convexHull v
-      · intro i'
-        exact hsub (hconv' i')
-    · rw [affDiam_le_iff]
-      intro i j
-      have hnonneg : 0 ≤ ((k + 1 : ℝ) / (k + 2 : ℝ)) * affDiam v :=
-        mul_nonneg (by positivity) (affDiam_nonneg v)
-      have hratio : ((k : ℝ) / (k + 1 : ℝ)) ≤ ((k + 1 : ℝ) / (k + 2 : ℝ)) := by
-        rw [div_le_div_iff₀ (by positivity) (by positivity)]
-        nlinarith
-      have hcast : ((k + 1 : ℕ) : ℝ) / (((k + 1 : ℕ) : ℝ) + 1) = (k + 1 : ℝ) / (k + 2 : ℝ) := by
-        push_cast; ring
-      rw [hcast]
-      refine Fin.cases ?_ ?_ i <;> refine Fin.cases ?_ ?_ j
-      · simpa using hnonneg
-      · intro j'
-        simp only [Fin.cons_zero, Fin.cons_succ]
-        exact dist_le_of_mem_convexHull v (bary v)
-          (fun s => dist_bary_vertex_le v s) (hsub (hconv' j'))
-      · intro i'
+  | k + 1, D, hD, v, hv, w, hw, i, j => by
+    rw [affSd_succ_single, affCone, Finsupp.lmapDomain_apply] at hw
+    have hmem : ∃ u ∈ (affSd m k (affBdry m k (Finsupp.single v 1))).support, Fin.cons (affBary v) u = w := by
+      rcases Finset.mem_image.mp (Finsupp.mapDomain_support hw) with ⟨u, hu, rfl⟩
+      exact ⟨u, hu, rfl⟩
+    rcases hmem with ⟨u, hu, rfl⟩
+    rw [affBdry_single, map_sum] at hu
+    rcases Finset.mem_biUnion.mp (Finsupp.support_finsetSum hu) with ⟨p, _, hp⟩
+    rw [map_zsmul] at hp
+    have hu_face : u ∈ (affSd m k (Finsupp.single (v ∘ Fin.succAbove p) 1)).support :=
+      Finsupp.support_smul hp
+    set R : ℝ := ((k + 1 : ℕ) : ℝ) / ((k + 1 : ℕ) + 1 : ℝ) * D
+    have hball : ∀ r : Fin (k + 1), dist (u r) (affBary v) ≤ R := by
+      have hconv : Convex ℝ (Metric.closedBall (affBary v).1 R) := convex_closedBall _ _
+      have hv_in : ∀ s : Fin (k + 1), ((v ∘ Fin.succAbove p) s).1 ∈ Metric.closedBall (affBary v).1 R := by
+        intro s
+        rw [Metric.mem_closedBall]
+        exact dist_affBary_le v hv (p.succAbove s)
+      intro r
+      have hr := affSd_mem_convex (Metric.closedBall (affBary v).1 R) hconv k
+        (v ∘ Fin.succAbove p) hv_in u hu_face r
+      simpa [Metric.mem_closedBall, Subtype.dist_eq] using hr
+    refine Fin.cases ?_ ?_ i
+    · refine Fin.cases ?_ ?_ j
+      · simp only [Fin.cons_zero, dist_self]
+        positivity
+      · intro s
         simp only [Fin.cons_zero, Fin.cons_succ]
         rw [dist_comm]
-        exact dist_le_of_mem_convexHull v (bary v)
-          (fun s => dist_bary_vertex_le v s) (hsub (hconv' i'))
-      · intro i' j'
+        exact hball s
+    · intro r
+      refine Fin.cases ?_ ?_ j
+      · simp only [Fin.cons_zero, Fin.cons_succ]
+        exact hball r
+      · intro s
         simp only [Fin.cons_succ]
-        calc dist (w' j') (w' i') ≤ affDiam w' := dist_le_affDiam w' j' i'
-          _ ≤ ((k : ℝ) / (k + 1 : ℝ)) * affDiam (affFace r v) := hdiam'
-          _ ≤ ((k + 1 : ℝ) / (k + 2 : ℝ)) * affDiam v :=
-            mul_le_mul hratio (affDiam_affFace_le r v) (affDiam_nonneg _) (by positivity)
+        have hIH := affSd_mesh m k hD (v ∘ Fin.succAbove p)
+          (fun a b => hv (p.succAbove a) (p.succAbove b)) u hu_face r s
+        have hfrac : (k : ℝ) / (k + 1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) / ((k + 1 : ℕ) + 1 : ℝ) := by
+          push_cast
+          rw [div_le_div_iff₀ (by positivity) (by positivity)]
+          nlinarith
+        exact hIH.trans (mul_le_mul_of_nonneg_right hfrac hD)
 
-lemma affSd_iter_diam (m k : ℕ) :
-    ∀ M (v : AffSimplex m k) (w : AffSimplex m k),
-      w ∈ ((affSd m k)^[M] (Finsupp.single v 1)).support →
-        affDiam w ≤ ((k : ℝ) / (k + 1 : ℝ)) ^ M * affDiam v := by
-  classical
-  intro M
-  induction M with
-  | zero =>
-    intro v w hw
-    simp only [Function.iterate_zero, id_eq, Finsupp.support_single_ne_zero _ one_ne_zero,
-      Finset.mem_singleton] at hw
-    subst hw
-    simp
-  | succ M ih =>
-    intro v w hw
-    rw [Function.iterate_succ_apply'] at hw
-    set c := (affSd m k)^[M] (Finsupp.single v 1)
-    have hc : c = ∑ u ∈ c.support, (c u) • Finsupp.single u 1 := by
-      conv_lhs => rw [← Finsupp.sum_single c]
-      refine Finset.sum_congr rfl fun u _ => by simp
-    rw [hc, map_sum] at hw
-    rcases Finset.mem_biUnion.mp (support_finset_sum_subset _ _ hw) with ⟨u, hu, hwu⟩
-    rw [map_zsmul] at hwu
-    have hwu' := Finsupp.support_smul hwu
-    have hstep := (affSd_support_mesh m k u w hwu').2
-    have hprev := ih v u hu
-    calc affDiam w ≤ ((k : ℝ) / (k + 1 : ℝ)) * affDiam u := hstep
-      _ ≤ ((k : ℝ) / (k + 1 : ℝ)) * (((k : ℝ) / (k + 1 : ℝ)) ^ M * affDiam v) :=
-        mul_le_mul_of_nonneg_left hprev (by positivity)
-      _ = ((k : ℝ) / (k + 1 : ℝ)) ^ (M + 1) * affDiam v := by ring
+/-- Iterated affine barycentric subdivision `(affSd m k)^r`. -/
+def affSdIter (m k : ℕ) : ℕ → AffChain m k →ₗ[ℤ] AffChain m k
+  | 0 => LinearMap.id
+  | r + 1 => (affSd m k).comp (affSdIter m k r)
 
-lemma affEval_dist_le_affDiam {m k : ℕ} (v : AffSimplex m k) (t₁ t₂ : Δ k) :
-    dist (affEval v t₁) (affEval v t₂) ≤ affDiam v := by
-  have h1 : (affEval v t₁).1 ∈ convexHull ℝ (Set.range fun i => (v i).1) := by
-    have hcm := Finset.univ.centerMass_mem_convexHull (R := ℝ)
-      (w := fun i : Fin (k + 1) => t₁.1 i) (z := fun i => (v i).1)
-      (fun i _ => t₁.2.1 i) (by rw [t₁.2.2]; exact zero_lt_one)
-      (fun i _ => Set.mem_range_self i)
-    convert hcm using 1
-    funext a
-    simp [affEval, Finset.centerMass, t₁.2.2, Finset.sum_apply]
-  have h2 : (affEval v t₂).1 ∈ convexHull ℝ (Set.range fun i => (v i).1) := by
-    have hcm := Finset.univ.centerMass_mem_convexHull (R := ℝ)
-      (w := fun i : Fin (k + 1) => t₂.1 i) (z := fun i => (v i).1)
-      (fun i _ => t₂.2.1 i) (by rw [t₂.2.2]; exact zero_lt_one)
-      (fun i _ => Set.mem_range_self i)
-    convert hcm using 1
-    funext a
-    simp [affEval, Finset.centerMass, t₂.2.2, Finset.sum_apply]
-  refine dist_le_of_mem_convexHull v (affEval v t₁) (fun j => ?_) h2
-  rw [dist_comm]
-  exact dist_le_of_mem_convexHull v (v j) (fun i => dist_le_affDiam v j i) h1
+lemma affSdIter_mesh (m k : ℕ) : ∀ (r : ℕ) {D : ℝ}, 0 ≤ D → ∀ (v : AffVert m k),
+    (∀ i j, dist (v i) (v j) ≤ D) →
+      ∀ w ∈ (affSdIter m k r (Finsupp.single v 1)).support,
+        ∀ i j, dist (w i) (w j) ≤ ((k : ℝ) / (k + 1 : ℝ)) ^ r * D
+  | 0, _, _, v, hv, w, hw, i, j => by
+    have hweq : w = v := Finset.mem_singleton.mp (Finsupp.support_single_subset hw)
+    subst hweq
+    simpa using hv i j
+  | r + 1, D, hD, v, hv, w, hw, i, j => by
+    change w ∈ (affSd m k (affSdIter m k r (Finsupp.single v 1))).support at hw
+    rcases mem_support_linearMap (affSd m k) _ hw with ⟨u, hu, hwu⟩
+    have hD' : 0 ≤ ((k : ℝ) / (k + 1 : ℝ)) ^ r * D := by positivity
+    have hu_mesh := affSdIter_mesh m k r hD v hv u hu
+    have hstep := affSd_mesh m k hD' u hu_mesh w hwu i j
+    rw [pow_succ']
+    linarith [hstep, show ((k : ℝ) / (k + 1 : ℝ)) * (((k : ℝ) / (k + 1 : ℝ)) ^ r * D) =
+      (((k : ℝ) / (k + 1 : ℝ)) * ((k : ℝ) / (k + 1 : ℝ)) ^ r) * D by ring]
 
-/-! ## Part 2: Singular chain subdivision and open-cover splitting -/
+lemma dist_affFun_le {m k : ℕ} {D : ℝ} (v : AffVert m k)
+    (hv : ∀ i j, dist (v i) (v j) ≤ D) (t : stdSimplex ℝ (Fin (k + 1))) :
+    dist (affFun v t) (v 0) ≤ D := by
+  rw [Subtype.dist_eq, dist_eq_norm]
+  have hdiff : (affFun v t).1 - (v 0).1 = ∑ r : Fin (k + 1), t.1 r • ((v r).1 - (v 0).1) := by
+    rw [Finset.sum_congr rfl fun r _ => smul_sub (t.1 r) (v r).1 (v 0).1,
+      Finset.sum_sub_distrib, ← Finset.sum_smul, t.2.2, one_smul]
+    rfl
+  rw [hdiff]
+  calc ‖∑ r : Fin (k + 1), t.1 r • ((v r).1 - (v 0).1)‖
+      ≤ ∑ r : Fin (k + 1), ‖t.1 r • ((v r).1 - (v 0).1)‖ := norm_sum_le _ _
+    _ = ∑ r : Fin (k + 1), t.1 r * ‖(v r).1 - (v 0).1‖ := by
+        refine Finset.sum_congr rfl fun r _ => ?_
+        rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (t.2.1 r)]
+    _ ≤ ∑ r : Fin (k + 1), t.1 r * D :=
+        Finset.sum_le_sum fun r _ => mul_le_mul_of_nonneg_left
+          (by simpa [Subtype.dist_eq, dist_eq_norm] using hv r 0) (t.2.1 r)
+    _ = D := by rw [← Finset.sum_mul, t.2.2, one_mul]
 
-abbrev ZModCat : ModuleCat.{0} ℤ := ModuleCat.of ℤ ℤ
+lemma stdVert_mesh (k : ℕ) (i j : Fin (k + 1)) :
+    dist (stdVert k i) (stdVert k j) ≤ 1 := by
+  rw [Subtype.dist_eq, dist_eq_norm, pi_norm_le_iff_of_nonneg (by norm_num)]
+  intro r
+  rw [Pi.sub_apply, Real.norm_eq_abs]
+  dsimp only [stdVert]
+  by_cases hi : r = i <;> by_cases hj : r = j
+  · subst hi; subst hj; simp
+  · subst hi; simp [Pi.single_eq_of_ne hj]
+  · subst hj; simp [Pi.single_eq_of_ne hi]
+  · simp [Pi.single_eq_of_ne hi, Pi.single_eq_of_ne hj]
 
-noncomputable abbrev singC (X : TopCat.{0}) : ChainComplex (ModuleCat.{0} ℤ) ℕ :=
-  (TopCat.toSSet.obj X).chainComplex ZModCat
 
-noncomputable abbrev singCMap {X Y : TopCat.{0}} (f : X ⟶ Y) : singC X ⟶ singC Y :=
-  SSet.chainComplexMap (TopCat.toSSet.map f) ZModCat
+/-- Singular barycentric subdivision `singSd X k : SChain X k →ₗ[ℤ] SChain X k`. -/
+def singSd (X : TopCat.{0}) (k : ℕ) : SChain X k →ₗ[ℤ] SChain X k :=
+  Finsupp.linearCombination ℤ fun σ : SingSimp X k =>
+    sChainMap (singHom σ) k (affToSing k k (affSd k k (Finsupp.single (stdVert k) 1)))
 
-noncomputable abbrev singH (n : ℕ) : TopCat.{0} ⥤ ModuleCat.{0} ℤ :=
-  (singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj ZModCat
+/-- Singular chain homotopy `singHomotopy X k : SChain X k →ₗ[ℤ] SChain X (k + 1)`. -/
+def singHomotopy (X : TopCat.{0}) (k : ℕ) : SChain X k →ₗ[ℤ] SChain X (k + 1) :=
+  Finsupp.linearCombination ℤ fun σ : SingSimp X k =>
+    sChainMap (singHom σ) (k + 1) (affToSing k (k + 1) (affHomotopy k k (Finsupp.single (stdVert k) 1)))
 
-noncomputable def simpEquiv (X : TopCat.{0}) (k : ℕ) :
-    (TopCat.toSSet.obj X).obj (.op (SimplexCategory.mk k)) ≃ C(Δ k, X) :=
-  TopCat.toSSetObjEquiv X (.op (SimplexCategory.mk k))
+lemma singSd_single (X : TopCat.{0}) (k : ℕ) (σ : SingSimp X k) :
+    singSd X k (Finsupp.single σ 1) =
+      sChainMap (singHom σ) k (affToSing k k (affSd k k (Finsupp.single (stdVert k) 1))) := by
+  simp [singSd]
 
-noncomputable def iotaAff (k : ℕ) : AffSimplex k k :=
-  fun i => stdSimplex.vertex i
+lemma singHomotopy_single (X : TopCat.{0}) (k : ℕ) (σ : SingSimp X k) :
+    singHomotopy X k (Finsupp.single σ 1) =
+      sChainMap (singHom σ) (k + 1)
+        (affToSing k (k + 1) (affHomotopy k k (Finsupp.single (stdVert k) 1))) := by
+  simp [singHomotopy]
 
-lemma affEval_iotaAff {k : ℕ} (t : Δ k) : affEval (iotaAff k) t = t := by
-  apply Subtype.ext
-  funext j
-  change ∑ i : Fin (k + 1), t.1 i * ((Pi.single i (1 : ℝ) : Fin (k + 1) → ℝ) j) = t.1 j
-  rw [Finset.sum_eq_single j]
-  · simp
-  · intro i _ hij
-    simp [Pi.single_eq_of_ne (Ne.symm hij)]
-  · intro hj; exact (hj (Finset.mem_univ j)).elim
-
-lemma affEval_affFace_iotaAff {k : ℕ} (i : Fin (k + 2)) (t : Δ k) :
-    affEval (affFace i (iotaAff (k + 1))) t = stdSimplex.map i.succAbove t := by
-  apply Subtype.ext
-  funext a
-  change ∑ j : Fin (k + 1), t.1 j * ((Pi.single (i.succAbove j) (1 : ℝ) : Fin (k + 2) → ℝ) a) =
-      (FunOnFinite.linearMap ℝ ℝ i.succAbove t.1) a
-  rw [FunOnFinite.linearMap_apply_apply, Finset.sum_filter]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  by_cases h : i.succAbove j = a
-  · simp [h]
-  · simp [Pi.single_eq_of_ne (Ne.symm h), h]
-
-lemma simpEquiv_delta (X : TopCat.{0}) (k : ℕ) (i : Fin (k + 2))
-    (σ : (TopCat.toSSet.obj X).obj (.op (SimplexCategory.mk (k + 1)))) :
-    simpEquiv X k ((TopCat.toSSet.obj X).δ i σ) =
-      (simpEquiv X (k + 1) σ).comp (affEvalHom (affFace i (iotaAff (k + 1)))) := by
-  ext t
-  let f : SimplexCategory.toTop.{0}.obj (SimplexCategory.mk (k + 1)) ⟶ X := σ.down
-  change (SimplexCategory.toTop.{0}.map (SimplexCategory.δ i) ≫ f) (ULift.up t) =
-      f (ULift.up (affEval (affFace i (iotaAff (k + 1))) t))
-  change f (SimplexCategory.toTop.{0}.map (SimplexCategory.δ i) (ULift.up t)) = _
-  congr 1
-  apply ULift.ext
-  rw [affEval_affFace_iotaAff]
-  rfl
-
-lemma simpEquiv_map {X Y : TopCat.{0}} (f : X ⟶ Y) (k : ℕ)
-    (σ : (TopCat.toSSet.obj X).obj (.op (SimplexCategory.mk k))) :
-    simpEquiv Y k ((TopCat.toSSet.map f).app (.op (SimplexCategory.mk k)) σ) =
-      f.hom.comp (simpEquiv X k σ) := by
-  ext t
-  rfl
-
-/-- Concrete Finsupp representation of the singular k-chains of X. -/
-noncomputable def chainIso (X : TopCat.{0}) (k : ℕ) :
-    (singC X).X k ≅ ModuleCat.of ℤ (C(Δ k, X) →₀ ℤ) where
-  hom := ((TopCat.toSSet.obj X).isColimitChainComplexXCofan ZModCat k).desc
-    (Cofan.mk (ModuleCat.of ℤ (C(Δ k, X) →₀ ℤ)) fun σ =>
-      ModuleCat.ofHom (Finsupp.lsingle (simpEquiv X k σ)))
-  inv := ModuleCat.ofHom (Finsupp.linearCombination ℤ fun σ : C(Δ k, X) =>
-    ((TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) ((simpEquiv X k).symm σ)) (1 : ℤ))
-  hom_inv_id := by
-    apply SSet.chainComplex_hom_ext
-    intro σ
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext_ring
-    have hfac : (TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) σ ≫
-        ((TopCat.toSSet.obj X).isColimitChainComplexXCofan ZModCat k).desc
-          (Cofan.mk (ModuleCat.of ℤ (C(Δ k, X) →₀ ℤ)) fun τ =>
-            ModuleCat.ofHom (Finsupp.lsingle (simpEquiv X k τ))) =
-        ModuleCat.ofHom (Finsupp.lsingle (simpEquiv X k σ)) :=
-      ((TopCat.toSSet.obj X).isColimitChainComplexXCofan ZModCat k).fac _ ⟨σ⟩
-    have happ := ConcreteCategory.congr_hom hfac (1 : ℤ)
-    change (Finsupp.linearCombination ℤ fun τ : C(Δ k, X) =>
-        ((TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) ((simpEquiv X k).symm τ)) (1 : ℤ))
-      ((((TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) σ) ≫
-        ((TopCat.toSSet.obj X).isColimitChainComplexXCofan ZModCat k).desc
-          (Cofan.mk (ModuleCat.of ℤ (C(Δ k, X) →₀ ℤ)) fun τ =>
-            ModuleCat.ofHom (Finsupp.lsingle (simpEquiv X k τ)))) (1 : ℤ)) =
-      ((TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) σ) (1 : ℤ)
-    rw [happ]
-    change (Finsupp.linearCombination ℤ fun τ : C(Δ k, X) =>
-        ((TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) ((simpEquiv X k).symm τ)) (1 : ℤ))
-      (Finsupp.single (simpEquiv X k σ) (1 : ℤ)) = _
-    rw [Finsupp.linearCombination_single]
-    exact (@one_smul ℤ _ _ (((TopCat.toSSet.obj X).chainComplex ZModCat).X k).isModule.toMulAction _).trans
-      (by simp)
-  inv_hom_id := by
-    apply ModuleCat.hom_ext
-    refine Finsupp.lhom_ext' fun σ => LinearMap.ext_ring ?_
-    let descHom : (singC X).X k ⟶ ModuleCat.of ℤ (C(Δ k, X) →₀ ℤ) :=
-      ((TopCat.toSSet.obj X).isColimitChainComplexXCofan ZModCat k).desc
-        (Cofan.mk (ModuleCat.of ℤ (C(Δ k, X) →₀ ℤ)) fun τ =>
-          ModuleCat.ofHom (Finsupp.lsingle (simpEquiv X k τ)))
-    change descHom
-      ((Finsupp.linearCombination ℤ fun τ : C(Δ k, X) =>
-        ((TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) ((simpEquiv X k).symm τ)) (1 : ℤ))
-        (Finsupp.single σ (1 : ℤ))) = Finsupp.single σ (1 : ℤ)
-    rw [Finsupp.linearCombination_single]
-    have hfac : (TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) ((simpEquiv X k).symm σ) ≫
-        descHom = ModuleCat.ofHom (Finsupp.lsingle (simpEquiv X k ((simpEquiv X k).symm σ))) :=
-      ((TopCat.toSSet.obj X).isColimitChainComplexXCofan ZModCat k).fac _ ⟨(simpEquiv X k).symm σ⟩
-    have happ := ConcreteCategory.congr_hom hfac (1 : ℤ)
-    exact (congr_arg descHom
-      (@one_smul ℤ _ _ (((TopCat.toSSet.obj X).chainComplex ZModCat).X k).isModule.toMulAction _)).trans
-      (by simpa using happ)
-
-lemma chainIso_hom_ι (X : TopCat.{0}) (k : ℕ)
-    (σ : (TopCat.toSSet.obj X).obj (.op (SimplexCategory.mk k))) :
-    (TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) σ ≫ (chainIso X k).hom =
-      ModuleCat.ofHom (Finsupp.lsingle (simpEquiv X k σ)) :=
-  ((TopCat.toSSet.obj X).isColimitChainComplexXCofan ZModCat k).fac _ ⟨σ⟩
-
-lemma chainIso_inv_single (X : TopCat.{0}) (k : ℕ) (σ : C(Δ k, X)) :
-    (chainIso X k).inv (Finsupp.single σ 1) =
-      ((TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) ((simpEquiv X k).symm σ)) 1 := by
-  change (Finsupp.linearCombination ℤ fun τ : C(Δ k, X) =>
-      ((TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) ((simpEquiv X k).symm τ)) (1 : ℤ))
-    (Finsupp.single σ (1 : ℤ)) = _
-  rw [Finsupp.linearCombination_single]
-  exact @one_smul ℤ _ _ (((TopCat.toSSet.obj X).chainComplex ZModCat).X k).isModule.toMulAction _
-
-noncomputable def singBdF (X : TopCat.{0}) (k : ℕ) :
-    (C(Δ (k + 1), X) →₀ ℤ) →ₗ[ℤ] (C(Δ k, X) →₀ ℤ) :=
-  Finsupp.lsum ℤ fun σ =>
-    ∑ i : Fin (k + 2), ((-1 : ℤ) ^ i.val) •
-      Finsupp.lsingle (σ.comp (affEvalHom (affFace i (iotaAff (k + 1)))))
-
-lemma singBdF_lmapDomain {X Y : TopCat.{0}} (f : X ⟶ Y) (k : ℕ)
-    (c : C(Δ (k + 1), X) →₀ ℤ) :
-    singBdF Y k (Finsupp.lmapDomain ℤ ℤ (fun τ : C(Δ (k + 1), X) => f.hom.comp τ) c) =
-      Finsupp.lmapDomain ℤ ℤ (fun τ : C(Δ k, X) => f.hom.comp τ) (singBdF X k c) := by
+lemma sChainMap_affToSing_affFun {m p k : ℕ} (u : AffVert m p) (c : AffChain p k) :
+    sChainMap (singHom (affSimp u)) k (affToSing p k c) = affToSing m k (affMap (affFun u) k c) := by
   induction c using Finsupp.induction_linear with
   | zero => simp
-  | add x y hx hy => rw [map_add, map_add, map_add, map_add, hx, hy]
-  | single τ r =>
-    simp only [Finsupp.lmapDomain_apply, Finsupp.mapDomain_single, singBdF, Finsupp.lsum_single,
-      LinearMap.sum_apply, LinearMap.smul_apply, Finsupp.lsingle_apply, map_sum, map_zsmul]
+  | add x y hx hy => simp [hx, hy]
+  | single v a =>
+    rw [affToSing_single, sChainMap_single, singSimpMap_affSimp, affMap_single, affToSing_single]
+    rfl
+
+lemma singSd_affSimp {m k : ℕ} (v : AffVert m k) :
+    singSd (ΔTop m) k (Finsupp.single (affSimp v) 1) =
+      affToSing m k (affSd m k (Finsupp.single v 1)) := by
+  rw [singSd_single, sChainMap_affToSing_affFun, affMap_affSd (preservesBary_affFun v), affMap_single]
+  have hv : affFun v ∘ stdVert k = v := by
+    funext r; exact affFun_apply_stdVert v r
+  rw [hv]
+
+lemma singHomotopy_affSimp {m k : ℕ} (v : AffVert m k) :
+    singHomotopy (ΔTop m) k (Finsupp.single (affSimp v) 1) =
+      affToSing m (k + 1) (affHomotopy m k (Finsupp.single v 1)) := by
+  rw [singHomotopy_single, sChainMap_affToSing_affFun, affMap_affHomotopy (preservesBary_affFun v),
+    affMap_single]
+  have hv : affFun v ∘ stdVert k = v := by
+    funext r; exact affFun_apply_stdVert v r
+  rw [hv]
+
+lemma sChainMap_singSd {X Y : TopCat.{0}} (f : X ⟶ Y) (k : ℕ) (c : SChain X k) :
+    sChainMap f k (singSd X k c) = singSd Y k (sChainMap f k c) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single σ a =>
+    have h1 : Finsupp.single σ a = a • Finsupp.single σ 1 := by simp [Finsupp.smul_single]
+    rw [h1, map_zsmul, map_zsmul, map_zsmul, map_zsmul]
+    congr 1
+    rw [singSd_single, sChainMap_single, singSd_single, ← sChainMap_comp, singHom_singSimpMap]
+
+lemma sChainMap_singHomotopy {X Y : TopCat.{0}} (f : X ⟶ Y) (k : ℕ) (c : SChain X k) :
+    sChainMap f (k + 1) (singHomotopy X k c) = singHomotopy Y k (sChainMap f k c) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single σ a =>
+    have h1 : Finsupp.single σ a = a • Finsupp.single σ 1 := by simp [Finsupp.smul_single]
+    rw [h1, map_zsmul, map_zsmul, map_zsmul, map_zsmul]
+    congr 1
+    rw [singHomotopy_single, sChainMap_single, singHomotopy_single, ← sChainMap_comp,
+      singHom_singSimpMap]
+
+lemma sChainBdry_singSd (X : TopCat.{0}) (k : ℕ) (c : SChain X (k + 1)) :
+    sChainBdry X k (singSd X (k + 1) c) = singSd X k (sChainBdry X k c) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single σ a =>
+    have h1 : Finsupp.single σ a = a • Finsupp.single σ 1 := by simp [Finsupp.smul_single]
+    rw [h1, map_zsmul, map_zsmul, map_zsmul, map_zsmul]
+    congr 1
+    rw [singSd_single, sChainMap_bdry, affToSing_bdry, affBdry_affSd]
+    rw [affBdry_single, map_sum, map_sum, map_sum, sChainBdry_single, map_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
-    simp [ContinuousMap.comp_assoc]
-
-lemma chainIso_d (X : TopCat.{0}) (k : ℕ) :
-    (singC X).d (k + 1) k ≫ (chainIso X k).hom =
-      (chainIso X (k + 1)).hom ≫ ModuleCat.ofHom (singBdF X k) := by
-  apply SSet.chainComplex_hom_ext
-  intro σ
-  have hd : (TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) σ ≫ (singC X).d (k + 1) k =
-      ∑ i : Fin (k + 2), (-1 : ℤ) ^ i.val •
-        (TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) ((TopCat.toSSet.obj X).δ i σ) :=
-    SSet.ιChainComplex_d (X := TopCat.toSSet.obj X) (R := ZModCat) σ
-  calc (TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) σ ≫
-        ((singC X).d (k + 1) k ≫ (chainIso X k).hom)
-      = ((TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) σ ≫ (singC X).d (k + 1) k) ≫
-          (chainIso X k).hom := (Category.assoc _ _ _).symm
-    _ = (∑ i : Fin (k + 2), (-1 : ℤ) ^ i.val •
-          (TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) ((TopCat.toSSet.obj X).δ i σ)) ≫
-          (chainIso X k).hom := by rw [hd]
-    _ = ∑ i : Fin (k + 2), ((-1 : ℤ) ^ i.val) •
-          ModuleCat.ofHom (Finsupp.lsingle ((simpEquiv X (k + 1) σ).comp
-            (affEvalHom (affFace i (iotaAff (k + 1)))))) := by
-        rw [Preadditive.sum_comp]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [Preadditive.zsmul_comp, chainIso_hom_ι, simpEquiv_delta]
-    _ = ModuleCat.ofHom (Finsupp.lsingle (simpEquiv X (k + 1) σ)) ≫ ModuleCat.ofHom (singBdF X k) := by
-        apply ModuleCat.hom_ext
-        apply LinearMap.ext_ring
-        simp [singBdF]
-    _ = ((TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) σ ≫ (chainIso X (k + 1)).hom) ≫
-          ModuleCat.ofHom (singBdF X k) := by rw [chainIso_hom_ι]
-    _ = (TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) σ ≫
-          ((chainIso X (k + 1)).hom ≫ ModuleCat.ofHom (singBdF X k)) := Category.assoc _ _ _
-
-lemma chainIso_map {X Y : TopCat.{0}} (f : X ⟶ Y) (k : ℕ) :
-    (singCMap f).f k ≫ (chainIso Y k).hom =
-      (chainIso X k).hom ≫ ModuleCat.ofHom (Finsupp.lmapDomain ℤ ℤ (fun σ : C(Δ k, X) => f.hom.comp σ)) := by
-  apply SSet.chainComplex_hom_ext
-  intro σ
-  have hm : (TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) σ ≫ (singCMap f).f k =
-      (TopCat.toSSet.obj Y).ιChainComplex (R := ZModCat)
-        ((TopCat.toSSet.map f).app (.op (SimplexCategory.mk k)) σ) :=
-    SSet.ι_chainComplexMap_f (X := TopCat.toSSet.obj X) (Y := TopCat.toSSet.obj Y)
-      (f := TopCat.toSSet.map f) (R := ZModCat) (n := k) σ
-  calc (TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) σ ≫
-        ((singCMap f).f k ≫ (chainIso Y k).hom)
-      = ((TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) σ ≫ (singCMap f).f k) ≫
-          (chainIso Y k).hom := (Category.assoc _ _ _).symm
-    _ = (TopCat.toSSet.obj Y).ιChainComplex (R := ZModCat)
-          ((TopCat.toSSet.map f).app (.op (SimplexCategory.mk k)) σ) ≫
-          (chainIso Y k).hom := by rw [hm]
-    _ = ModuleCat.ofHom (Finsupp.lsingle (f.hom.comp (simpEquiv X k σ))) := by
-        rw [chainIso_hom_ι, simpEquiv_map]
-    _ = ModuleCat.ofHom (Finsupp.lsingle (simpEquiv X k σ)) ≫
-          ModuleCat.ofHom (Finsupp.lmapDomain ℤ ℤ (fun σ : C(Δ k, X) => f.hom.comp σ)) := by
-        apply ModuleCat.hom_ext
-        apply LinearMap.ext_ring
-        simp
-    _ = ((TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) σ ≫ (chainIso X k).hom) ≫
-          ModuleCat.ofHom (Finsupp.lmapDomain ℤ ℤ (fun σ : C(Δ k, X) => f.hom.comp σ)) := by
-        rw [chainIso_hom_ι]
-    _ = (TopCat.toSSet.obj X).ιChainComplex (R := ZModCat) σ ≫
-          ((chainIso X k).hom ≫ ModuleCat.ofHom (Finsupp.lmapDomain ℤ ℤ (fun σ : C(Δ k, X) => f.hom.comp σ))) :=
-        Category.assoc _ _ _
-
-/-- Push forward an affine chain in Δ m along a singular m-simplex σ : Δ m → X. -/
-noncomputable def pushAff {X : TopCat.{0}} {m k : ℕ} (σ : C(Δ m, X)) :
-    AffChain m k →ₗ[ℤ] (C(Δ k, X) →₀ ℤ) :=
-  Finsupp.lmapDomain ℤ ℤ (fun v : AffSimplex m k => σ.comp (affEvalHom v))
-
-@[simp]
-lemma pushAff_single {X : TopCat.{0}} {m k : ℕ} (σ : C(Δ m, X)) (v : AffSimplex m k) (r : ℤ) :
-    pushAff σ (Finsupp.single v r) = Finsupp.single (σ.comp (affEvalHom v)) r := by
-  simp [pushAff]
-
-lemma pushAff_affMapChain {X : TopCat.{0}} {m k l : ℕ} (σ : C(Δ m, X))
-    (v : AffSimplex m k) (c : AffChain k l) :
-    pushAff (σ.comp (affEvalHom v)) c = pushAff σ (affMapChain v l c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single w r =>
-    simp only [pushAff_single, affMapChain_single]
+    rw [map_zsmul, map_zsmul, map_zsmul, map_zsmul]
     congr 1
-    ext t
-    simp [affEvalHom, affEval_comp]
+    rw [← singSd_affSimp, sChainMap_singSd, sChainMap_single]
+    have hface : singSimpMap (singHom σ) (affSimp (stdVert (k + 1) ∘ Fin.succAbove i)) = singFace i σ := by
+      rw [← singFace_affSimp, ← singSimpMap_face, singSimpMap_affSimp_id]
+    rw [hface]
 
-lemma pushAff_affBd {X : TopCat.{0}} {m k : ℕ} (σ : C(Δ m, X)) (c : AffChain m (k + 1)) :
-    pushAff σ (affBd m k c) = singBdF X k (pushAff σ c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single v r =>
-    have h1 : Finsupp.single v r = r • Finsupp.single v 1 := by simp
-    rw [h1]
-    simp only [map_zsmul]
-    congr 1
-    rw [affBd_single, map_sum, pushAff_single]
-    simp only [singBdF, Finsupp.lsum_single, LinearMap.sum_apply, LinearMap.smul_apply,
-      Finsupp.lsingle_apply, map_zsmul, pushAff_single]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    congr 2
-    ext t
-    change σ (affEval (affFace i v) t) =
-      σ (affEval v (affEval (affFace i (iotaAff (k + 1))) t))
-    congr 1
-    rw [affEval_comp]
-    congr 1
-    funext j
-    simp [affFace, affEval_iotaAff, iotaAff, affEval]
-    apply Subtype.ext
-    funext a
-    change (v (i.succAbove j)).1 a =
-      ∑ r : Fin (k + 2), ((Pi.single (i.succAbove j) (1 : ℝ) : Fin (k + 2) → ℝ) r) * (v r).1 a
-    rw [Finset.sum_eq_single (i.succAbove j)]
-    · simp
-    · intro r _ hr; simp [Pi.single_eq_of_ne hr]
-    · intro h; exact (h (Finset.mem_univ _)).elim
-
-/-- Barycentric subdivision on Finsupp singular chains. -/
-noncomputable def sdF (X : TopCat.{0}) (k : ℕ) :
-    (C(Δ k, X) →₀ ℤ) →ₗ[ℤ] (C(Δ k, X) →₀ ℤ) :=
-  Finsupp.lsum ℤ fun σ =>
-    LinearMap.toSpanSingleton ℤ _ (pushAff σ (affSd k k (Finsupp.single (iotaAff k) 1)))
-
-@[simp]
-lemma sdF_single (X : TopCat.{0}) (k : ℕ) (σ : C(Δ k, X)) :
-    sdF X k (Finsupp.single σ 1) = pushAff σ (affSd k k (Finsupp.single (iotaAff k) 1)) := by
-  simp [sdF]
-
-lemma sdF_pushAff {X : TopCat.{0}} {m k : ℕ} (σ : C(Δ m, X)) (c : AffChain m k) :
-    sdF X k (pushAff σ c) = pushAff σ (affSd m k c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single v r =>
-    have h1 : Finsupp.single v r = r • Finsupp.single v 1 := by simp
-    rw [h1]
-    simp only [map_zsmul]
-    congr 1
-    rw [pushAff_single, sdF_single, pushAff_affMapChain, affMapChain_affSd, affMapChain_single]
-    congr 1
-    congr 1
-    congr 1
-    funext j
-    apply Subtype.ext
-    funext a
-    change ∑ i : Fin (k + 1), ((Pi.single j (1 : ℝ) : Fin (k + 1) → ℝ) i) * (v i).1 a = (v j).1 a
-    rw [Finset.sum_eq_single j]
-    · simp
-    · intro i _ hi; simp [Pi.single_eq_of_ne hi]
-    · intro h; exact (h (Finset.mem_univ _)).elim
-
-lemma sdF_iter_single (X : TopCat.{0}) (k : ℕ) :
-    ∀ M (σ : C(Δ k, X)),
-      (sdF X k)^[M] (Finsupp.single σ 1) =
-        pushAff σ ((affSd k k)^[M] (Finsupp.single (iotaAff k) 1)) := by
-  intro M
-  induction M with
-  | zero =>
-    intro σ
-    simp only [Function.iterate_zero, id_eq, pushAff_single]
-    congr 1
-    ext t
-    simp [affEvalHom, affEval_iotaAff]
-  | succ M ih =>
-    intro σ
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, sdF_pushAff]
-
-lemma singBdF_sdF (X : TopCat.{0}) (k : ℕ) (c : C(Δ (k + 1), X) →₀ ℤ) :
-    singBdF X k (sdF X (k + 1) c) = sdF X k (singBdF X k c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single σ r =>
-    have h1 : Finsupp.single σ r = r • Finsupp.single σ 1 := by simp
-    rw [h1]
-    simp only [map_zsmul]
-    congr 1
-    have hσ : Finsupp.single σ 1 = pushAff σ (Finsupp.single (iotaAff (k + 1)) 1) := by
-      rw [pushAff_single]
-      congr 1
-      ext t
-      simp [affEvalHom, affEval_iotaAff]
-    conv_lhs => rw [hσ]
-    conv_rhs => rw [hσ]
-    rw [sdF_pushAff, ← pushAff_affBd, affBd_affSd, ← pushAff_affBd, sdF_pushAff]
-
-/-- Chain homotopy operator T on Finsupp singular chains. -/
-noncomputable def hF (X : TopCat.{0}) (k : ℕ) :
-    (C(Δ k, X) →₀ ℤ) →ₗ[ℤ] (C(Δ (k + 1), X) →₀ ℤ) :=
-  Finsupp.lsum ℤ fun σ =>
-    LinearMap.toSpanSingleton ℤ _ (pushAff σ (affH k k (Finsupp.single (iotaAff k) 1)))
-
-@[simp]
-lemma hF_single (X : TopCat.{0}) (k : ℕ) (σ : C(Δ k, X)) :
-    hF X k (Finsupp.single σ 1) = pushAff σ (affH k k (Finsupp.single (iotaAff k) 1)) := by
-  simp [hF]
-
-lemma hF_pushAff {X : TopCat.{0}} {m k : ℕ} (σ : C(Δ m, X)) (c : AffChain m k) :
-    hF X k (pushAff σ c) = pushAff σ (affH m k c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single v r =>
-    have h1 : Finsupp.single v r = r • Finsupp.single v 1 := by simp
-    rw [h1]
-    simp only [map_zsmul]
-    congr 1
-    rw [pushAff_single, hF_single, pushAff_affMapChain, affMapChain_affH, affMapChain_single]
-    congr 1
-    congr 1
-    congr 1
-    funext j
-    apply Subtype.ext
-    funext a
-    change ∑ i : Fin (k + 1), ((Pi.single j (1 : ℝ) : Fin (k + 1) → ℝ) i) * (v i).1 a = (v j).1 a
-    rw [Finset.sum_eq_single j]
-    · simp
-    · intro i _ hi; simp [Pi.single_eq_of_ne hi]
-    · intro h; exact (h (Finset.mem_univ _)).elim
-
-lemma singBdF_hF_succ (X : TopCat.{0}) (k : ℕ) (c : C(Δ (k + 1), X) →₀ ℤ) :
-    singBdF X (k + 1) (hF X (k + 1) c) + hF X k (singBdF X k c) = c - sdF X (k + 1) c := by
+lemma sChainBdry_singHomotopy (X : TopCat.{0}) (k : ℕ) (c : SChain X (k + 1)) :
+    sChainBdry X (k + 1) (singHomotopy X (k + 1) c) + singHomotopy X k (sChainBdry X k c) =
+      c - singSd X (k + 1) c := by
   induction c using Finsupp.induction_linear with
   | zero => simp
   | add x y hx hy =>
     simp only [map_add] at hx hy ⊢
-    calc (singBdF X (k + 1) (hF X (k + 1) x) + singBdF X (k + 1) (hF X (k + 1) y)) +
-          (hF X k (singBdF X k x) + hF X k (singBdF X k y))
-        = (singBdF X (k + 1) (hF X (k + 1) x) + hF X k (singBdF X k x)) +
-          (singBdF X (k + 1) (hF X (k + 1) y) + hF X k (singBdF X k y)) := by abel
-      _ = (x - sdF X (k + 1) x) + (y - sdF X (k + 1) y) := by rw [hx, hy]
-      _ = (x + y) - (sdF X (k + 1) x + sdF X (k + 1) y) := by abel
-  | single σ r =>
-    have h1 : Finsupp.single σ r = r • Finsupp.single σ 1 := by simp
-    rw [h1]
-    simp only [map_zsmul, ← smul_add, ← smul_sub]
+    rw [add_add_add_comm, hx, hy]; abel
+  | single σ a =>
+    have h1 : Finsupp.single σ a = a • Finsupp.single σ 1 := by simp [Finsupp.smul_single]
+    rw [h1, map_zsmul, map_zsmul, map_zsmul, map_zsmul, map_zsmul, ← smul_add, ← smul_sub]
     congr 1
-    have hσ : Finsupp.single σ 1 = pushAff σ (Finsupp.single (iotaAff (k + 1)) 1) := by
-      rw [pushAff_single]
-      congr 1
-      ext t
-      simp [affEvalHom, affEval_iotaAff]
-    conv_lhs => rw [hσ]
-    conv_rhs => rw [hσ]
-    rw [hF_pushAff, ← pushAff_affBd, ← pushAff_affBd, hF_pushAff, sdF_pushAff,
-      ← map_add, affBd_affH_succ, map_sub]
-
-/-- Barycentric subdivision as a chain map on singC X. -/
-noncomputable def sdChainMap (X : TopCat.{0}) : singC X ⟶ singC X where
-  f k := (chainIso X k).hom ≫ ModuleCat.ofHom (sdF X k) ≫ (chainIso X k).inv
-  comm' i j hij := by
-    change j + 1 = i at hij
-    subst hij
-    simp only [Category.assoc]
-    apply (cancel_mono (chainIso X j).hom).mp
-    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
-    rw [chainIso_d, ← Category.assoc (chainIso X (j + 1)).inv, Iso.inv_hom_id, Category.id_comp]
-    rw [← Category.assoc ((singC X).d (j + 1) j), chainIso_d]
-    simp only [Category.assoc]
+    have haff := affBdry_affHomotopy (k + 1) k (Finsupp.single (stdVert (k + 1)) 1)
+    have hmap := congrArg (fun x => sChainMap (singHom σ) (k + 1) (affToSing (k + 1) (k + 1) x)) haff
+    rw [map_add, map_add, map_sub, map_sub, ← affToSing_bdry, ← sChainMap_bdry,
+      affToSing_single, sChainMap_single, singSimpMap_affSimp_id] at hmap
+    rw [singHomotopy_single, singSd_single, ← hmap]
     congr 1
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro c
-    exact singBdF_sdF X j c
+    rw [affBdry_single, map_sum, map_sum, map_sum, sChainBdry_single, map_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [map_zsmul, map_zsmul, map_zsmul, map_zsmul]
+    congr 1
+    rw [← singHomotopy_affSimp, sChainMap_singHomotopy, sChainMap_single]
+    have hface : singSimpMap (singHom σ) (affSimp (stdVert (k + 1) ∘ Fin.succAbove i)) = singFace i σ := by
+      rw [← singFace_affSimp, ← singSimpMap_face, singSimpMap_affSimp_id]
+    rw [hface]
 
-/-- Chain homotopy from 𝟙 (singC X) to sdChainMap X. -/
-noncomputable def sdHomotopy (X : TopCat.{0}) : Homotopy (𝟙 (singC X)) (sdChainMap X) where
-  hom i j :=
-    if h : i + 1 = j then
-      (chainIso X i).hom ≫ ModuleCat.ofHom (hF X i) ≫ (chainIso X (i + 1)).inv ≫ eqToHom (by rw [h])
-    else 0
-  zero i j hij := by
-    have h : ¬ (i + 1 = j) := by
-      intro heq
-      exact hij (by change i + 1 = j; exact heq)
-    simp [h]
-  comm i := by
-    cases i with
-    | zero =>
-      rw [dNext_eq_zero _ 0 (by simp), prevD_eq _ (j' := 1) (by simp)]
-      have h0 : hF X 0 = 0 := by
-        refine Finsupp.lhom_ext' fun σ => LinearMap.ext_ring ?_
-        simp [hF]
-      simp only [HomologicalComplex.id_f, sdChainMap, zero_add, ↓reduceDIte, eqToHom_refl,
-        Category.comp_id, h0, ModuleCat.ofHom_zero, comp_zero, zero_comp]
-      have hsd0 : sdF X 0 = LinearMap.id := by
-        refine Finsupp.lhom_ext' fun σ => LinearMap.ext_ring ?_
-        simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, sdF, Finsupp.lsum_single,
-          LinearMap.toSpanSingleton_apply, one_smul, affSd_zero, pushAff_single,
-          LinearMap.id_apply]
-        congr 1
-        ext t
-        simp [affEvalHom, affEval_iotaAff]
-      rw [hsd0]
-      change 𝟙 ((singC X).X 0) = (chainIso X 0).hom ≫ 𝟙 _ ≫ (chainIso X 0).inv
-      simp
-    | succ k =>
-      rw [dNext_eq _ (i' := k) (by simp), prevD_eq _ (j' := k + 2) (by simp)]
-      simp only [HomologicalComplex.id_f, sdChainMap, ↓reduceDIte, eqToHom_refl, Category.comp_id]
-      apply (cancel_mono (chainIso X (k + 1)).hom).mp
-      apply (cancel_epi (chainIso X (k + 1)).inv).mp
-      simp only [Preadditive.comp_add, Preadditive.add_comp, Category.assoc, Iso.inv_hom_id,
-        Category.comp_id, Iso.inv_hom_id_assoc]
-      have h1 : (chainIso X (k + 1)).inv ≫ (singC X).d (k + 1) k ≫ (chainIso X k).hom =
-          ModuleCat.ofHom (singBdF X k) := by
-        rw [chainIso_d, Iso.inv_hom_id_assoc]
-      have h2 : (chainIso X (k + 1 + 1)).inv ≫ (singC X).d (k + 2) (k + 1) ≫ (chainIso X (k + 1)).hom =
-          ModuleCat.ofHom (singBdF X (k + 1)) := by
-        rw [chainIso_d, Iso.inv_hom_id_assoc]
-      have h1' : (chainIso X (k + 1)).inv ≫ (singC X).d (k + 1) k ≫ (chainIso X k).hom ≫
-          ModuleCat.ofHom (hF X k) = ModuleCat.ofHom (singBdF X k) ≫ ModuleCat.ofHom (hF X k) := by
-        rw [← Category.assoc, ← Category.assoc, Category.assoc (chainIso X (k + 1)).inv, h1]
-      rw [h1', h2, Category.id_comp, Iso.inv_hom_id]
-      apply ModuleCat.hom_ext
-      apply LinearMap.ext
-      intro c
-      simp only [ModuleCat.hom_comp, ModuleCat.hom_add, ModuleCat.hom_ofHom, ModuleCat.hom_id,
-        LinearMap.comp_apply, LinearMap.add_apply, LinearMap.id_apply]
-      have h := singBdF_hF_succ X k c
-      have h' : c = hF X k (singBdF X k c) + singBdF X (k + 1) (hF X (k + 1) c) + sdF X (k + 1) c := by
-        rw [add_comm (hF X k _), h]; abel
-      exact h'
+/-- Iterated singular barycentric subdivision `(singSd X k)^r`. -/
+def singSdIter (X : TopCat.{0}) (k : ℕ) : ℕ → SChain X k →ₗ[ℤ] SChain X k
+  | 0 => LinearMap.id
+  | r + 1 => (singSd X k).comp (singSdIter X k r)
 
-def iterEnd {C : Type*} [Category C] {X : C} (f : X ⟶ X) : ℕ → (X ⟶ X)
-  | 0 => 𝟙 X
-  | M + 1 => f ≫ iterEnd f M
+lemma singSdIter_affToSing (m k : ℕ) : ∀ (r : ℕ) (c : AffChain m k),
+    singSdIter (ΔTop m) k r (affToSing m k c) = affToSing m k (affSdIter m k r c)
+  | 0, _ => rfl
+  | r + 1, c => by
+    change singSd (ΔTop m) k (singSdIter (ΔTop m) k r (affToSing m k c)) =
+      affToSing m k (affSd m k (affSdIter m k r c))
+    rw [singSdIter_affToSing m k r c]
+    set a := affSdIter m k r c
+    induction a using Finsupp.induction_linear with
+    | zero => simp
+    | add x y hx hy => simp [hx, hy]
+    | single v n =>
+      have h1 : Finsupp.single v n = n • Finsupp.single v 1 := by simp [Finsupp.smul_single]
+      rw [h1, map_zsmul, map_zsmul, map_zsmul, map_zsmul, affToSing_single, singSd_affSimp]
 
-lemma homologyMap_sdChainMap (X : TopCat.{0}) (n : ℕ) :
-    HomologicalComplex.homologyMap (sdChainMap X) n = 𝟙 _ :=
-  ((sdHomotopy X).homologyMap_eq n).symm.trans (HomologicalComplex.homologyMap_id _ _)
+lemma sChainMap_singSdIter {X Y : TopCat.{0}} (f : X ⟶ Y) (k : ℕ) :
+    ∀ (r : ℕ) (c : SChain X k), sChainMap f k (singSdIter X k r c) = singSdIter Y k r (sChainMap f k c)
+  | 0, _ => rfl
+  | r + 1, c => by
+    change sChainMap f k (singSd X k (singSdIter X k r c)) =
+      singSd Y k (singSdIter Y k r (sChainMap f k c))
+    rw [sChainMap_singSd, sChainMap_singSdIter f k r c]
 
-lemma homologyMap_sdChainMap_pow (X : TopCat.{0}) (n : ℕ) :
-    ∀ M : ℕ, HomologicalComplex.homologyMap (iterEnd (sdChainMap X) M) n = 𝟙 _ := by
-  intro M
-  induction M with
-  | zero =>
-    exact HomologicalComplex.homologyMap_id (singC X) n
-  | succ M ih =>
-    change HomologicalComplex.homologyMap (sdChainMap X ≫ iterEnd (sdChainMap X) M) n = 𝟙 _
-    rw [HomologicalComplex.homologyMap_comp, homologyMap_sdChainMap, ih, Category.id_comp]
+lemma singSdIter_single (X : TopCat.{0}) (k r : ℕ) (σ : SingSimp X k) :
+    singSdIter X k r (Finsupp.single σ 1) =
+      sChainMap (singHom σ) k (affToSing k k (affSdIter k k r (Finsupp.single (stdVert k) 1))) := by
+  rw [← singSdIter_affToSing, sChainMap_singSdIter, affToSing_single, sChainMap_single,
+    singSimpMap_affSimp_id]
 
-lemma chainIso_sdChainMap_pow (X : TopCat.{0}) (k : ℕ) :
-    ∀ M (c : C(Δ k, X) →₀ ℤ),
-      (chainIso X k).hom ((iterEnd (sdChainMap X) M).f k ((chainIso X k).inv c)) =
-        (sdF X k)^[M] c := by
-  intro M
-  induction M with
-  | zero =>
-    intro c
-    change (chainIso X k).hom ((chainIso X k).inv c) = c
-    exact ConcreteCategory.congr_hom (chainIso X k).inv_hom_id c
-  | succ M ih =>
-    intro c
-    change (chainIso X k).hom
-      ((iterEnd (sdChainMap X) M).f k ((sdChainMap X).f k ((chainIso X k).inv c))) =
-      (sdF X k)^[M + 1] c
-    rw [Function.iterate_succ_apply]
-    have h1 : (sdChainMap X).f k ((chainIso X k).inv c) = (chainIso X k).inv (sdF X k c) := by
-      have h := ConcreteCategory.congr_hom (chainIso X k).inv_hom_id c
-      simp [sdChainMap, h]
-    rw [h1, ih]
+lemma sChainBdry_singSdIter (X : TopCat.{0}) (k : ℕ) :
+    ∀ (r : ℕ) (c : SChain X (k + 1)),
+      sChainBdry X k (singSdIter X (k + 1) r c) = singSdIter X k r (sChainBdry X k c)
+  | 0, _ => rfl
+  | r + 1, c => by
+    change sChainBdry X k (singSd X (k + 1) (singSdIter X (k + 1) r c)) =
+      singSd X k (singSdIter X k r (sChainBdry X k c))
+    rw [sChainBdry_singSd, sChainBdry_singSdIter X k r c]
 
-/-- Open-cover smallness: for any finite linear combination of simplices in X covered by open U, V,
-sufficiently many barycentric subdivisions land every simplex in U or in V. -/
-lemma exists_iter_sdF_small {X : TopCat.{0}} {U V : Set X} (hU : IsOpen U) (hV : IsOpen V)
-    (hUV : U ∪ V = Set.univ) (k : ℕ) (c : C(Δ k, X) →₀ ℤ) :
-    ∃ M : ℕ, ∀ τ ∈ ((sdF X k)^[M] c).support,
-      Set.range τ ⊆ U ∨ Set.range τ ⊆ V := by
-  classical
-  -- For each σ in c.support, get a Lebesgue number δ_σ > 0
-  have hleb : ∀ σ : C(Δ k, X), ∃ δ : ℝ, 0 < δ ∧
-      ∀ s : Set (Δ k), (∀ x ∈ s, ∀ y ∈ s, dist x y < δ) →
-        σ '' s ⊆ U ∨ σ '' s ⊆ V := by
-    intro σ
-    let cov : Bool → Set (Δ k) := fun b => if b then σ ⁻¹' U else σ ⁻¹' V
-    have hopen : ∀ b : Bool, IsOpen (cov b) := fun b => by
-      cases b
-      · exact hV.preimage σ.continuous
-      · exact hU.preimage σ.continuous
-    have hcover : (Set.univ : Set (Δ k)) ⊆ ⋃ b : Bool, cov b := by
-      intro x _
-      have hx : σ x ∈ U ∪ V := by rw [hUV]; trivial
-      rcases hx with hxU | hxV
-      · exact Set.mem_iUnion.mpr ⟨true, hxU⟩
-      · exact Set.mem_iUnion.mpr ⟨false, hxV⟩
-    rcases lebesgue_number_lemma_of_metric isCompact_univ hopen hcover with ⟨δ, hδpos, hδ⟩
-    refine ⟨δ, hδpos, fun s hs => ?_⟩
-    by_cases hne : s.Nonempty
-    · rcases hne with ⟨x₀, hx₀⟩
-      rcases hδ x₀ (Set.mem_univ x₀) with ⟨b, hb⟩
-      have hsball : s ⊆ Metric.ball x₀ δ := fun y hy => by
-        rw [Metric.mem_ball, dist_comm]
-        exact hs x₀ hx₀ y hy
-      cases b
-      · right
-        rintro _ ⟨y, hy, rfl⟩
-        exact hb (hsball hy)
-      · left
-        rintro _ ⟨y, hy, rfl⟩
-        exact hb (hsball hy)
-    · rw [Set.not_nonempty_iff_eq_empty] at hne
-      left
-      simp [hne]
-  choose δ hδpos hδ using hleb
-  have hM_each : ∀ σ : C(Δ k, X), ∃ M : ℕ, ∀ m ≥ M,
-      ((k : ℝ) / (k + 1 : ℝ)) ^ m < δ σ := by
-    intro σ
-    have hlt1 : (k : ℝ) / (k + 1 : ℝ) < 1 := by
-      rw [div_lt_one (by positivity)]
-      linarith
-    have hnn : 0 ≤ (k : ℝ) / (k + 1 : ℝ) := by positivity
-    have htend := tendsto_pow_atTop_nhds_zero_of_lt_one hnn hlt1
-    rw [Metric.tendsto_atTop] at htend
-    rcases htend (δ σ) (hδpos σ) with ⟨M, hM⟩
-    refine ⟨M, fun m hm => ?_⟩
-    have := hM m hm
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg (pow_nonneg hnn m)] at this
-    exact this
-  choose Mσ hMσ using hM_each
-  let M : ℕ := c.support.sup Mσ
-  refine ⟨M, fun τ hτ => ?_⟩
-  have hc : c = ∑ σ ∈ c.support, (c σ) • Finsupp.single σ 1 := by
-    conv_lhs => rw [← Finsupp.sum_single c]
-    refine Finset.sum_congr rfl fun σ _ => by simp
-  have hlin : (sdF X k)^[M] c = ∑ σ ∈ c.support, (c σ) • (sdF X k)^[M] (Finsupp.single σ 1) := by
-    have hiter_map : ∀ N (a b : C(Δ k, X) →₀ ℤ), (sdF X k)^[N] (a + b) = (sdF X k)^[N] a + (sdF X k)^[N] b := by
-      intro N; induction N with
-      | zero => intro a b; rfl
-      | succ N ih => intro a b; simp [Function.iterate_succ_apply', ih]
-    have hiter_smul : ∀ N (r : ℤ) (a : C(Δ k, X) →₀ ℤ), (sdF X k)^[N] (r • a) = r • (sdF X k)^[N] a := by
-      intro N; induction N with
-      | zero => intro r a; rfl
-      | succ N ih => intro r a; simp [Function.iterate_succ_apply', ih]
-    have hiter_zero : ∀ N, (sdF X k)^[N] (0 : C(Δ k, X) →₀ ℤ) = 0 := by
-      intro N; induction N with
-      | zero => rfl
-      | succ N ih => simp [Function.iterate_succ_apply', ih]
-    conv_lhs => rw [hc]
-    induction c.support using Finset.induction with
-    | empty => simp [hiter_zero]
-    | insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finset.sum_insert ha, hiter_map, hiter_smul, ih]
-  rw [hlin] at hτ
-  rcases Finset.mem_biUnion.mp (support_finset_sum_subset _ _ hτ) with ⟨σ, hσ, hτσ⟩
-  have hτσ' := Finsupp.support_smul hτσ
-  rw [sdF_iter_single] at hτσ'
-  -- τ is in support of pushAff σ ((affSd k k)^[M] (single (iotaAff k) 1))
-  set a := (affSd k k)^[M] (Finsupp.single (iotaAff k) 1)
-  have ha_eq : a = ∑ w ∈ a.support, (a w) • Finsupp.single w 1 := by
-    conv_lhs => rw [← Finsupp.sum_single a]
-    refine Finset.sum_congr rfl fun w _ => by simp
-  rw [ha_eq, map_sum] at hτσ'
-  rcases Finset.mem_biUnion.mp (support_finset_sum_subset _ _ hτσ') with ⟨w, hw, hτw⟩
-  rw [map_zsmul, pushAff_single] at hτw
-  have hτw' := Finsupp.support_smul hτw
-  rw [Finsupp.support_single_ne_zero _ one_ne_zero, Finset.mem_singleton] at hτw'
-  subst hτw'
-  have hdiam_iota : affDiam (iotaAff k) ≤ 1 := by
-    rw [affDiam_le_iff]
-    intro i j
-    have hi : (iotaAff k i).1 ∈ stdSimplex ℝ (Fin (k + 1)) := (iotaAff k i).2
-    have hj : (iotaAff k j).1 ∈ stdSimplex ℝ (Fin (k + 1)) := (iotaAff k j).2
-    calc dist (iotaAff k i) (iotaAff k j)
-        ≤ Metric.diam (stdSimplex ℝ (Fin (k + 1))) :=
-          Metric.dist_le_diam_of_mem (bounded_stdSimplex _) hi hj
-      _ ≤ 1 := diam_stdSimplex_le
-  have hdiam_w : affDiam w < δ σ := by
-    calc affDiam w ≤ ((k : ℝ) / (k + 1 : ℝ)) ^ M * affDiam (iotaAff k) :=
-          affSd_iter_diam k k M (iotaAff k) w hw
-      _ ≤ ((k : ℝ) / (k + 1 : ℝ)) ^ M * 1 :=
-          mul_le_mul_of_nonneg_left hdiam_iota (by positivity)
-      _ = ((k : ℝ) / (k + 1 : ℝ)) ^ M := mul_one _
-      _ < δ σ := hMσ σ M (Finset.le_sup (f := Mσ) hσ)
-  have hrange : Set.range (σ.comp (affEvalHom w)) = σ '' (Set.range (affEval w)) := by
-    ext y
-    simp only [Set.mem_range, ContinuousMap.comp_apply, affEvalHom, ContinuousMap.coe_mk,
-      Set.mem_image]
-    constructor
-    · rintro ⟨t, rfl⟩; exact ⟨affEval w t, ⟨t, rfl⟩, rfl⟩
-    · rintro ⟨_, ⟨t, rfl⟩, rfl⟩; exact ⟨t, rfl⟩
-  rw [hrange]
-  refine hδ σ (Set.range (affEval w)) ?_
-  rintro _ ⟨t₁, rfl⟩ _ ⟨t₂, rfl⟩
-  exact lt_of_le_of_lt (affEval_dist_le_affDiam w t₁ t₂) hdiam_w
-
-/-- Any constant map induces zero on H_n for n > 0. -/
-lemma singH_map_const_eq_zero {X Y : TopCat.{0}} {n : ℕ} (hn : 0 < n) (y₀ : Y) :
-    (singH n).map (TopCat.ofHom (ContinuousMap.const X y₀)) = 0 := by
-  let p : TopCat.{0} := TopCat.of PUnit.{1}
-  let f₁ : X ⟶ p := TopCat.ofHom (ContinuousMap.const X PUnit.unit)
-  let f₂ : p ⟶ Y := TopCat.ofHom (ContinuousMap.const p y₀)
-  have hfac : TopCat.ofHom (ContinuousMap.const X y₀) = f₁ ≫ f₂ := by
-    ext x; rfl
-  rw [hfac, Functor.map_comp]
-  have hzero : IsZero ((singH n).obj p) :=
-    isZero_singularHomologyFunctor_of_totallyDisconnectedSpace (ModuleCat.{0} ℤ) n ZModCat p
-      (Nat.ne_of_gt hn)
-  rw [hzero.eq_of_tgt ((singH n).map f₁) 0, zero_comp]
-
-lemma singH_map_eq_of_homotopy {X Y : TopCat.{0}} {f g : X ⟶ Y} (n : ℕ)
-    (H : TopCat.Homotopy f g) :
-    (singH n).map f = (singH n).map g :=
-  H.congr_homologyMap_singularChainComplexFunctor ZModCat n
-
-lemma singH_map_eq_zero_of_nullhomotopic {X Y : TopCat.{0}} {f : X ⟶ Y} {n : ℕ} (hn : 0 < n)
-    (y₀ : Y) (H : TopCat.Homotopy f (TopCat.ofHom (ContinuousMap.const X y₀))) :
-    (singH n).map f = 0 := by
-  rw [singH_map_eq_of_homotopy n H, singH_map_const_eq_zero hn y₀]
-
-def IsAugCycle (Z : TopCat.{0}) : (m : ℕ) → (C(Δ m, Z) →₀ ℤ) → Prop
-  | 0, b => b.sum (fun _ r => r) = 0
-  | k + 1, b => singBdF Z k b = 0
-
-/-- For a contractible space Z, every m-cycle (with augmentation 0 when m = 0) is a boundary. -/
-lemma exists_boundary_of_contractible {Z : TopCat.{0}} (z₀ : Z)
-    (H : TopCat.Homotopy (𝟙 Z) (TopCat.ofHom (ContinuousMap.const Z z₀)))
-    (m : ℕ) (b : C(Δ m, Z) →₀ ℤ) (hcyc : IsAugCycle Z m b) :
-    ∃ w : C(Δ (m + 1), Z) →₀ ℤ, singBdF Z m w = b := by
-  let c₀ : Z ⟶ Z := TopCat.ofHom (ContinuousMap.const Z z₀)
-  cases m with
-  | zero =>
-    -- Use the chain homotopy K : Homotopy (singCMap (𝟙 Z)) (singCMap c₀)
-    let K : Homotopy (singCMap (𝟙 Z)) (singCMap c₀) := H.singularChainComplexFunctorObjMap ZModCat
-    have hcomm := K.comm 0
-    rw [dNext_eq_zero _ 0 (by simp), prevD_eq _ (j' := 1) (by simp), zero_add] at hcomm
-    have hid_f : (singCMap (𝟙 Z)).f 0 = 𝟙 ((singC Z).X 0) := by
-      simp [singCMap]
-    rw [hid_f] at hcomm
-    have happ := ConcreteCategory.congr_hom hcomm ((chainIso Z 0).inv b)
-    have hconst0 : (chainIso Z 0).hom ((singCMap c₀).f 0 ((chainIso Z 0).inv b)) = 0 := by
-      have hm := ConcreteCategory.congr_hom (chainIso_map c₀ 0) ((chainIso Z 0).inv b)
-      simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom] at hm
-      rw [hm]
-      have hinv : (chainIso Z 0).hom ((chainIso Z 0).inv b) = b :=
-        ConcreteCategory.congr_hom (chainIso Z 0).inv_hom_id b
-      rw [hinv]
-      let σ₀ : C(Δ 0, Z) := ContinuousMap.const (Δ 0) z₀
-      have hmap : ∀ c : C(Δ 0, Z) →₀ ℤ,
-          Finsupp.lmapDomain ℤ ℤ (fun σ : C(Δ 0, Z) => c₀.hom.comp σ) c =
-            Finsupp.single σ₀ (c.sum fun _ r => r) := by
-        intro c
-        induction c using Finsupp.induction_linear with
-        | zero => simp
-        | add x y hx hy =>
-          rw [map_add, hx, hy, Finsupp.sum_add_index' (by simp) (by intros; rfl), Finsupp.single_add]
-        | single σ r =>
-          simp only [Finsupp.lmapDomain_apply, Finsupp.mapDomain_single,
-            Finsupp.sum_single_index]
-          congr 1
-      rw [hmap b, hcyc, Finsupp.single_zero]
-    let w : C(Δ 1, Z) →₀ ℤ := (chainIso Z 1).hom (K.hom 0 1 ((chainIso Z 0).inv b))
-    refine ⟨w, ?_⟩
-    have hd := ConcreteCategory.congr_hom (chainIso_d Z 0) (K.hom 0 1 ((chainIso Z 0).inv b))
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom] at hd
-    rw [← hd]
-    have h2 : (chainIso Z 0).hom ((chainIso Z 0).inv b) =
-        (chainIso Z 0).hom ((singC Z).d 1 0 (K.hom 0 1 ((chainIso Z 0).inv b))) +
-        (chainIso Z 0).hom ((singCMap c₀).f 0 ((chainIso Z 0).inv b)) := by
-      have h1 := congr_arg (chainIso Z 0).hom happ
-      simpa [map_add] using h1
-    rw [hconst0, add_zero] at h2
-    have hinv : (chainIso Z 0).hom ((chainIso Z 0).inv b) = b :=
-      ConcreteCategory.congr_hom (chainIso Z 0).inv_hom_id b
-    rw [hinv] at h2
-    exact h2.symm
-  | succ k =>
-    have hH_zero : IsZero ((singH (k + 1)).obj Z) := by
-      rw [IsZero.iff_id_eq_zero]
-      have h1 : 𝟙 ((singH (k + 1)).obj Z) = (singH (k + 1)).map (𝟙 Z) := by simp
-      rw [h1, singH_map_eq_zero_of_nullhomotopic (Nat.succ_pos k) z₀ H]
-    let S := (singC Z).sc' (k + 2) (k + 1) k
-    have hS_iso : (singH (k + 1)).obj Z ≅ S.homology :=
-      (singC Z).homologyIsoSc' (k + 2) (k + 1) k (by simp) (by simp)
-    have hS_zero : IsZero S.homology := IsZero.of_iso hH_zero hS_iso.symm
-    have hS_exact : S.Exact := (ShortComplex.exact_iff_isZero_homology S).mpr hS_zero
-    have hsurj := (ShortComplex.exact_iff_surjective_moduleCatToCycles S).mp hS_exact
-    let bz : (singC Z).X (k + 1) := (chainIso Z (k + 1)).inv b
-    have hker : S.g bz = 0 := by
-      change (singC Z).d (k + 1) k bz = 0
-      apply (ModuleCat.mono_iff_injective (chainIso Z k).hom).mp inferInstance
-      rw [map_zero]
-      have hd := ConcreteCategory.congr_hom (chainIso_d Z k) bz
-      simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom] at hd
-      rw [hd]
-      have hinv : (chainIso Z (k + 1)).hom bz = b :=
-        ConcreteCategory.congr_hom (chainIso Z (k + 1)).inv_hom_id b
-      rw [hinv, hcyc]
-    rcases hsurj ⟨bz, hker⟩ with ⟨wz, hwz⟩
-    refine ⟨(chainIso Z (k + 2)).hom wz, ?_⟩
-    have hwz' : (singC Z).d (k + 2) (k + 1) wz = bz := congr_arg Subtype.val hwz
-    have hd := ConcreteCategory.congr_hom (chainIso_d Z (k + 1)) wz
-    change (chainIso Z (k + 1)).hom ((singC Z).d (k + 2) (k + 1) wz) =
-      singBdF Z (k + 1) ((chainIso Z (k + 2)).hom wz) at hd
-    rw [← hd, hwz']
-    exact ConcreteCategory.congr_hom (chainIso Z (k + 1)).inv_hom_id b
-
-/-- Helper: lifting a Finsupp of simplices whose ranges lie in a subtype S. -/
-lemma exists_lift_finsupp {X : TopCat.{0}} {S : Set X} (k : ℕ)
-    (c : C(Δ k, X) →₀ ℤ) (hc : ∀ σ ∈ c.support, Set.range σ ⊆ S) :
-    ∃ cS : C(Δ k, TopCat.of S) →₀ ℤ,
-      Finsupp.lmapDomain ℤ ℤ (fun σ : C(Δ k, TopCat.of S) => (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩).hom.comp σ) cS = c := by
-  classical
-  let ι : C(Δ k, TopCat.of S) → C(Δ k, X) :=
-    fun σ => (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩).hom.comp σ
-  have hinj : Function.Injective ι := by
-    intro σ₁ σ₂ h
-    ext t
-    exact congr_fun (congr_arg DFunLike.coe h) t
-  have hlift : ∀ σ : C(Δ k, X), Set.range σ ⊆ S → ∃ σS : C(Δ k, TopCat.of S), ι σS = σ := by
-    intro σ hσ
-    refine ⟨⟨fun t => ⟨σ t, hσ (Set.mem_range_self t)⟩,
-      Continuous.subtype_mk σ.continuous _⟩, ?_⟩
-    ext t; rfl
-  induction c using Finsupp.induction with
-  | zero => exact ⟨0, by simp⟩
-  | single_add σ r c hσ hr ih =>
-    have hsupp_eq : (Finsupp.single σ r + c).support = insert σ c.support := by
-      ext x
-      simp only [Finsupp.mem_support_iff, Finsupp.add_apply, Finset.mem_insert]
-      by_cases hx : x = σ
-      · subst hx
-        have hzero : c x = 0 := Finsupp.notMem_support_iff.mp hσ
-        simp [hzero, hr]
-      · simp [Finsupp.single_eq_of_ne (Ne.symm hx), hx]
-    have hσS : Set.range σ ⊆ S := hc σ (by rw [hsupp_eq]; exact Finset.mem_insert_self _ _)
-    have hcS : ∀ τ ∈ c.support, Set.range τ ⊆ S := fun τ hτ =>
-      hc τ (by rw [hsupp_eq]; exact Finset.mem_insert_of_mem hτ)
-    rcases hlift σ hσS with ⟨σS, hσS_eq⟩
-    rcases ih hcS with ⟨cS, hcS_eq⟩
-    refine ⟨Finsupp.single σS r + cS, ?_⟩
-    rw [map_add, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
-    change Finsupp.single (ι σS) r + _ = _
-    rw [hσS_eq, hcS_eq]
-
-/-- Pushing along an injective map preserves support ranges. -/
-lemma support_mapDomain_subtype_range {X : TopCat.{0}} {S : Set X} (k : ℕ)
-    (cS : C(Δ k, TopCat.of S) →₀ ℤ) :
-    ∀ σ ∈ (Finsupp.lmapDomain ℤ ℤ
-      (fun τ : C(Δ k, TopCat.of S) => (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩).hom.comp τ) cS).support,
-      Set.range σ ⊆ S := by
-  classical
-  intro σ hσ
-  have hmem := Finsupp.mapDomain_support hσ
-  rcases Finset.mem_image.mp hmem with ⟨τ, _, rfl⟩
-  rintro _ ⟨t, rfl⟩
-  exact (τ t).2
-
-lemma mapDomain_subtype_injective {X : TopCat.{0}} {S : Set X} (k : ℕ) :
-    Function.Injective (Finsupp.lmapDomain ℤ ℤ
-      (fun τ : C(Δ k, TopCat.of S) => (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩).hom.comp τ)) := by
-  refine Finsupp.mapDomain_injective ?_
-  intro τ₁ τ₂ h
-  ext t
-  exact congr_fun (congr_arg DFunLike.coe h) t
-
-lemma singBdF_zero_sum {X : TopCat.{0}} (c : C(Δ 1, X) →₀ ℤ) :
-    (singBdF X 0 c).sum (fun _ r => r) = 0 := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy =>
-    rw [map_add, Finsupp.sum_add_index' (by simp) (by intros; rfl), hx, hy, add_zero]
-  | single σ r =>
-    simp only [singBdF, Finsupp.lsum_single, LinearMap.sum_apply, LinearMap.smul_apply,
-      Finsupp.lsingle_apply]
-    rw [Fin.sum_univ_two]
-    simp only [Fin.val_zero, pow_zero, one_smul, Fin.val_one, pow_one, neg_smul]
-    rw [Finsupp.sum_add_index' (by simp) (by intros; rfl), Finsupp.sum_neg_index (by simp)]
-    simp
-
-lemma singBdF_comp_singBdF (X : TopCat.{0}) (k : ℕ) (c : C(Δ (k + 2), X) →₀ ℤ) :
-    singBdF X k (singBdF X (k + 1) c) = 0 := by
-  have h4 : (chainIso X (k + 2)).hom ≫ ModuleCat.ofHom (singBdF X (k + 1)) ≫
-      ModuleCat.ofHom (singBdF X k) = 0 := by
-    rw [← Category.assoc, ← chainIso_d X (k + 1), Category.assoc, ← chainIso_d X k,
-      ← Category.assoc, (singC X).d_comp_d (k + 2) (k + 1) k, zero_comp]
-  have hdd := ConcreteCategory.congr_hom h4 ((chainIso X (k + 2)).inv c)
-  have hinv := ConcreteCategory.congr_hom (chainIso X (k + 2)).inv_hom_id c
-  simpa [hinv] using hdd
-
-lemma lmapDomain_sum_eq {X Y : TopCat.{0}} (f : X ⟶ Y) (c : C(Δ 0, X) →₀ ℤ) :
-    (Finsupp.lmapDomain ℤ ℤ (fun τ : C(Δ 0, X) => f.hom.comp τ) c).sum (fun _ r => r) =
-      c.sum (fun _ r => r) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy =>
-    rw [map_add, Finsupp.sum_add_index' (by simp) (by intros; rfl),
-      Finsupp.sum_add_index' (by simp) (by intros; rfl), hx, hy]
-  | single τ r => simp
-
-lemma lifted_boundary_is_cycle {X : TopCat.{0}} {S : Set X} (m : ℕ)
-    (zU : C(Δ (m + 1), X) →₀ ℤ) (b : C(Δ m, TopCat.of S) →₀ ℤ)
-    (hb : Finsupp.lmapDomain ℤ ℤ
-      (fun τ : C(Δ m, TopCat.of S) =>
-        (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩ : TopCat.of S ⟶ X).hom.comp τ) b =
-      singBdF X m zU) :
-    IsAugCycle (TopCat.of S) m b := by
-  let iS : TopCat.of S ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
-  cases m with
-  | zero =>
-    change b.sum (fun _ r => r) = 0
-    rw [← lmapDomain_sum_eq iS b, hb]
-    exact singBdF_zero_sum zU
-  | succ k =>
-    change singBdF (TopCat.of S) k b = 0
-    apply mapDomain_subtype_injective (S := S) k
-    rw [map_zero, ← singBdF_lmapDomain iS k b, hb]
-    exact singBdF_comp_singBdF X k zU
-
-/-- Open-cover homology splitting theorem: if X = U ∪ V with U, V open, U ∩ V contractible,
-and e₁, e₂ : X ⟶ X act as (id, const) on U and (const, id) on V up to homotopy,
-then H_n(e₁) + H_n(e₂) = 𝟙 on H_n(X; ℤ) for every n > 0. -/
-theorem singH_split_of_open_cover {X : TopCat.{0}} {U V : Set X}
-    (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = Set.univ)
-    (n : ℕ) (hn : 0 < n)
-    (x₀ : TopCat.of (U ∩ V : Set X))
-    (hUV_contr : TopCat.Homotopy (𝟙 (TopCat.of (U ∩ V : Set X)))
-      (TopCat.ofHom (ContinuousMap.const _ x₀)))
-    (e₁ e₂ : X ⟶ X)
-    (iU : TopCat.of U ⟶ X) (hiU : iU = TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩)
-    (iV : TopCat.of V ⟶ X) (hiV : iV = TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩)
-    (hU1 : TopCat.Homotopy (iU ≫ e₁) iU)
-    (y₁ : X) (hU2 : TopCat.Homotopy (iU ≫ e₂) (TopCat.ofHom (ContinuousMap.const _ y₁)))
-    (y₂ : X) (hV1 : TopCat.Homotopy (iV ≫ e₁) (TopCat.ofHom (ContinuousMap.const _ y₂)))
-    (hV2 : TopCat.Homotopy (iV ≫ e₂) iV) :
-    (singH n).map e₁ + (singH n).map e₂ = 𝟙 ((singH n).obj X) := by
-  classical
-  subst hiU; subst hiV
-  rcases Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hn) with ⟨m, rfl⟩
-  let UTop : TopCat.{0} := TopCat.of U
-  let VTop : TopCat.{0} := TopCat.of V
-  let UVTop : TopCat.{0} := TopCat.of (U ∩ V : Set X)
-  let iU : UTop ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
-  let iV : VTop ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
-  let jU : UVTop ⟶ UTop := TopCat.ofHom ⟨fun x => ⟨x.1, x.2.1⟩,
-    Continuous.subtype_mk continuous_subtype_val _⟩
-  let jV : UVTop ⟶ VTop := TopCat.ofHom ⟨fun x => ⟨x.1, x.2.2⟩,
-    Continuous.subtype_mk continuous_subtype_val _⟩
-  let iUV : UVTop ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
-  have hjUiU : jU ≫ iU = iUV := by ext x; rfl
-  have hjViV : jV ≫ iV = iUV := by ext x; rfl
-  -- To prove equality of morphisms out of homology, test after homologyπ
-  apply (cancel_epi ((singC X).homologyπ (m + 1))).mp
-  ext c
-  -- c : (singC X).cycles (m + 1)
-  let zC : (singC X).X (m + 1) := (singC X).iCycles (m + 1) c
-  let zF : C(Δ (m + 1), X) →₀ ℤ := (chainIso X (m + 1)).hom zC
-  -- Subdivide zF until every simplex maps into U or V
-  rcases exists_iter_sdF_small hU hV hUV (m + 1) zF with ⟨M, hM⟩
-  let sdM : singC X ⟶ singC X := iterEnd (sdChainMap X) M
-  let c' : (singC X).cycles (m + 1) := HomologicalComplex.cyclesMap sdM (m + 1) c
-  have hpi_eq : (singC X).homologyπ (m + 1) c' = (singC X).homologyπ (m + 1) c := by
-    have hnat := ConcreteCategory.congr_hom
-      (HomologicalComplex.homologyπ_naturality sdM (m + 1)).symm c
-    change (singC X).homologyπ (m + 1) c' =
-      (HomologicalComplex.homologyMap sdM (m + 1)) ((singC X).homologyπ (m + 1) c) at hnat
-    rw [hnat, homologyMap_sdChainMap_pow X (m + 1) M]
-    rfl
-  let z'C : (singC X).X (m + 1) := (singC X).iCycles (m + 1) c'
-  let z'F : C(Δ (m + 1), X) →₀ ℤ := (chainIso X (m + 1)).hom z'C
-  have hz'F_eq : z'F = (sdF X (m + 1))^[M] zF := by
-    have hi : z'C = sdM.f (m + 1) zC :=
-      ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i sdM (m + 1)) c
-    have hzC_eq : (chainIso X (m + 1)).inv zF = zC :=
-      ConcreteCategory.congr_hom (chainIso X (m + 1)).hom_inv_id zC
-    rw [show z'F = (chainIso X (m + 1)).hom (sdM.f (m + 1) ((chainIso X (m + 1)).inv zF)) by
-      rw [hzC_eq, ← hi]]
-    exact chainIso_sdChainMap_pow X (m + 1) M zF
-  have hz'F_cyc : singBdF X m z'F = 0 := by
-    have hd := ConcreteCategory.congr_hom (chainIso_d X m) z'C
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom] at hd
-    rw [← hd]
-    have h0 : (singC X).d (m + 1) m z'C = 0 :=
-      ConcreteCategory.congr_hom ((singC X).iCycles_d (m + 1) m) c'
-    rw [h0, map_zero]
-  -- Split z'F into simplices inside U and the rest (inside V)
-  let pU : C(Δ (m + 1), X) → Prop := fun τ => Set.range τ ⊆ U
-  let zUF_X : C(Δ (m + 1), X) →₀ ℤ := z'F.filter pU
-  let zVF_X : C(Δ (m + 1), X) →₀ ℤ := z'F.filter (fun τ => ¬ pU τ)
-  have hsplit : zUF_X + zVF_X = z'F := Finsupp.filter_pos_add_filter_neg z'F pU
-  have hzUF_supp : ∀ τ ∈ zUF_X.support, Set.range τ ⊆ U := fun τ hτ => by
-    have hne : zUF_X τ ≠ 0 := Finsupp.mem_support_iff.mp hτ
-    rw [Finsupp.filter_apply] at hne
-    by_cases h : pU τ
-    · exact h
-    · rw [if_neg h] at hne; exact (hne rfl).elim
-  have hzVF_supp : ∀ τ ∈ zVF_X.support, Set.range τ ⊆ V := fun τ hτ => by
-    have hne : zVF_X τ ≠ 0 := Finsupp.mem_support_iff.mp hτ
-    rw [Finsupp.filter_apply] at hne
-    by_cases h : ¬ pU τ
-    · rw [if_pos h] at hne
-      have hsmall := hM τ (hz'F_eq ▸ Finsupp.mem_support_iff.mpr hne)
-      exact hsmall.resolve_left h
-    · rw [if_neg h] at hne; exact (hne rfl).elim
-  rcases exists_lift_finsupp (S := U) (m + 1) zUF_X hzUF_supp with ⟨zUF, hzUF_eq⟩
-  rcases exists_lift_finsupp (S := V) (m + 1) zVF_X hzVF_supp with ⟨zVF, hzVF_eq⟩
-  -- Compute boundary in U ∩ V
-  have hbd_eq : singBdF X m zUF_X = - singBdF X m zVF_X := by
-    have h0 : singBdF X m zUF_X + singBdF X m zVF_X = 0 := by
-      rw [← map_add, hsplit, hz'F_cyc]
-    exact eq_neg_of_add_eq_zero_left h0
-  have hbd_mapU : singBdF X m zUF_X =
-      Finsupp.lmapDomain ℤ ℤ (fun τ : C(Δ m, UTop) => iU.hom.comp τ) (singBdF UTop m zUF) := by
-    rw [← hzUF_eq]
-    exact singBdF_lmapDomain iU m zUF
-  have hbd_mapV : singBdF X m zVF_X =
-      Finsupp.lmapDomain ℤ ℤ (fun τ : C(Δ m, VTop) => iV.hom.comp τ) (singBdF VTop m zVF) := by
-    rw [← hzVF_eq]
-    exact singBdF_lmapDomain iV m zVF
-  have hbd_UV_supp : ∀ ρ ∈ (singBdF X m zUF_X).support, Set.range ρ ⊆ U ∩ V := by
-    intro ρ hρ
-    have hU' : Set.range ρ ⊆ U := by
-      rw [hbd_mapU] at hρ
-      exact support_mapDomain_subtype_range m (singBdF UTop m zUF) ρ hρ
-    have hV' : Set.range ρ ⊆ V := by
-      rw [hbd_eq, Finsupp.support_neg, hbd_mapV] at hρ
-      exact support_mapDomain_subtype_range m (singBdF VTop m zVF) ρ hρ
-    exact Set.subset_inter hU' hV'
-  rcases exists_lift_finsupp (S := U ∩ V) m (singBdF X m zUF_X) hbd_UV_supp with ⟨bUV, hbUV_eq⟩
-  have hbUV_cyc := lifted_boundary_is_cycle (S := U ∩ V) m zUF_X bUV hbUV_eq
-  -- Get w in UVTop with ∂w = bUV
-  rcases exists_boundary_of_contractible x₀ hUV_contr m bUV hbUV_cyc with ⟨wF, hwF⟩
-  -- Form cycles in UTop and VTop
-  let wC : (singC UVTop).X (m + 1) := (chainIso UVTop (m + 1)).inv wF
-  let uC : (singC UTop).X (m + 1) := (chainIso UTop (m + 1)).inv zUF - (singCMap jU).f (m + 1) wC
-  let vC : (singC VTop).X (m + 1) := (chainIso VTop (m + 1)).inv zVF + (singCMap jV).f (m + 1) wC
-  have huC_cyc : (singC UTop).d (m + 1) m uC = 0 := by
-    apply (ModuleCat.mono_iff_injective (chainIso UTop m).hom).mp inferInstance
-    rw [map_zero]
-    apply mapDomain_subtype_injective (S := U) m
-    rw [map_zero]
-    have hdU := ConcreteCategory.congr_hom (chainIso_d UTop m) uC
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom] at hdU
-    rw [hdU]
-    have hmap_jU : (chainIso UTop (m + 1)).hom ((singCMap jU).f (m + 1) wC) =
-        Finsupp.lmapDomain ℤ ℤ (fun τ : C(Δ (m + 1), UVTop) => jU.hom.comp τ) wF := by
-      have hm := ConcreteCategory.congr_hom (chainIso_map jU (m + 1)) wC
-      simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom] at hm
-      rw [hm]
-      congr 1
-      exact ConcreteCategory.congr_hom (chainIso UVTop (m + 1)).inv_hom_id wF
-    have huF : (chainIso UTop (m + 1)).hom uC =
-        zUF - Finsupp.lmapDomain ℤ ℤ (fun τ : C(Δ (m + 1), UVTop) => jU.hom.comp τ) wF := by
-      rw [map_sub, hmap_jU]
-      congr 1
-      exact ConcreteCategory.congr_hom (chainIso UTop (m + 1)).inv_hom_id zUF
-    rw [huF, map_sub, map_sub, ← hbd_mapU]
-    have hpush_w : Finsupp.lmapDomain ℤ ℤ (fun τ : C(Δ m, UTop) => iU.hom.comp τ)
-        (singBdF UTop m (Finsupp.lmapDomain ℤ ℤ (fun τ : C(Δ (m + 1), UVTop) => jU.hom.comp τ) wF)) =
-        Finsupp.lmapDomain ℤ ℤ (fun τ : C(Δ m, UVTop) => iUV.hom.comp τ) (singBdF UVTop m wF) := by
-      rw [singBdF_lmapDomain jU m wF]
-      change (Finsupp.lmapDomain ℤ ℤ (fun τ => iU.hom.comp τ)).comp
-          (Finsupp.lmapDomain ℤ ℤ (fun τ => jU.hom.comp τ)) (singBdF UVTop m wF) = _
-      rw [← Finsupp.lmapDomain_comp]
-      rfl
-    rw [hpush_w, hwF, hbUV_eq, sub_self]
-  have hvC_cyc : (singC VTop).d (m + 1) m vC = 0 := by
-    apply (ModuleCat.mono_iff_injective (chainIso VTop m).hom).mp inferInstance
-    rw [map_zero]
-    apply mapDomain_subtype_injective (S := V) m
-    rw [map_zero]
-    have hdV := ConcreteCategory.congr_hom (chainIso_d VTop m) vC
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom] at hdV
-    rw [hdV]
-    have hmap_jV : (chainIso VTop (m + 1)).hom ((singCMap jV).f (m + 1) wC) =
-        Finsupp.lmapDomain ℤ ℤ (fun τ : C(Δ (m + 1), UVTop) => jV.hom.comp τ) wF := by
-      have hm := ConcreteCategory.congr_hom (chainIso_map jV (m + 1)) wC
-      simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom] at hm
-      rw [hm]
-      congr 1
-      exact ConcreteCategory.congr_hom (chainIso UVTop (m + 1)).inv_hom_id wF
-    have hvF : (chainIso VTop (m + 1)).hom vC =
-        zVF + Finsupp.lmapDomain ℤ ℤ (fun τ : C(Δ (m + 1), UVTop) => jV.hom.comp τ) wF := by
-      rw [map_add, hmap_jV]
-      congr 1
-      exact ConcreteCategory.congr_hom (chainIso VTop (m + 1)).inv_hom_id zVF
-    rw [hvF, map_add, map_add, ← hbd_mapV]
-    have hpush_w : Finsupp.lmapDomain ℤ ℤ (fun τ : C(Δ m, VTop) => iV.hom.comp τ)
-        (singBdF VTop m (Finsupp.lmapDomain ℤ ℤ (fun τ : C(Δ (m + 1), UVTop) => jV.hom.comp τ) wF)) =
-        Finsupp.lmapDomain ℤ ℤ (fun τ : C(Δ m, UVTop) => iUV.hom.comp τ) (singBdF UVTop m wF) := by
-      rw [singBdF_lmapDomain jV m wF]
-      change (Finsupp.lmapDomain ℤ ℤ (fun τ => iV.hom.comp τ)).comp
-          (Finsupp.lmapDomain ℤ ℤ (fun τ => jV.hom.comp τ)) (singBdF UVTop m wF) = _
-      rw [← Finsupp.lmapDomain_comp]
-      rfl
-    rw [hpush_w, hwF, hbUV_eq, hbd_eq, add_neg_cancel]
-  -- Lift uC and vC to cycles via sc' (m + 2) (m + 1) m
-  let SU := (singC UTop).sc' (m + 2) (m + 1) m
-  let SV := (singC VTop).sc' (m + 2) (m + 1) m
-  let cu : (singC UTop).cycles (m + 1) :=
-    ((singC UTop).cyclesIsoSc' (m + 2) (m + 1) m (by simp) (by simp)).inv
-      (SU.moduleCatCyclesIso.inv ⟨uC, huC_cyc⟩)
-  let cv : (singC VTop).cycles (m + 1) :=
-    ((singC VTop).cyclesIsoSc' (m + 2) (m + 1) m (by simp) (by simp)).inv
-      (SV.moduleCatCyclesIso.inv ⟨vC, hvC_cyc⟩)
-  have hicu : (singC UTop).iCycles (m + 1) cu = uC := by
-    have h1 := ConcreteCategory.congr_hom
-      ((singC UTop).cyclesIsoSc'_inv_iCycles (m + 2) (m + 1) m (by simp) (by simp))
-      (SU.moduleCatCyclesIso.inv ⟨uC, huC_cyc⟩)
-    have h2 := ConcreteCategory.congr_hom SU.moduleCatCyclesIso_inv_iCycles
-      (⟨uC, huC_cyc⟩ : SU.moduleCatLeftHomologyData.K)
-    exact h1.trans h2
-  have hicv : (singC VTop).iCycles (m + 1) cv = vC := by
-    have h1 := ConcreteCategory.congr_hom
-      ((singC VTop).cyclesIsoSc'_inv_iCycles (m + 2) (m + 1) m (by simp) (by simp))
-      (SV.moduleCatCyclesIso.inv ⟨vC, hvC_cyc⟩)
-    have h2 := ConcreteCategory.congr_hom SV.moduleCatCyclesIso_inv_iCycles
-      (⟨vC, hvC_cyc⟩ : SV.moduleCatLeftHomologyData.K)
-    exact h1.trans h2
-  -- Check that cyclesMap iU cu + cyclesMap iV cv = c'
-  have hc'_eq : HomologicalComplex.cyclesMap (singCMap iU) (m + 1) cu +
-      HomologicalComplex.cyclesMap (singCMap iV) (m + 1) cv = c' := by
-    apply (ModuleCat.mono_iff_injective ((singC X).iCycles (m + 1))).mp inferInstance
-    rw [map_add]
-    have h1 : (singC X).iCycles (m + 1) (HomologicalComplex.cyclesMap (singCMap iU) (m + 1) cu) =
-        (singCMap iU).f (m + 1) ((singC UTop).iCycles (m + 1) cu) :=
-      ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i (singCMap iU) (m + 1)) cu
-    have h2 : (singC X).iCycles (m + 1) (HomologicalComplex.cyclesMap (singCMap iV) (m + 1) cv) =
-        (singCMap iV).f (m + 1) ((singC VTop).iCycles (m + 1) cv) :=
-      ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i (singCMap iV) (m + 1)) cv
-    rw [h1, h2, hicu, hicv]
-    apply (ModuleCat.mono_iff_injective (chainIso X (m + 1)).hom).mp inferInstance
-    rw [map_add]
-    change (chainIso X (m + 1)).hom ((singCMap iU).f (m + 1) uC) +
-        (chainIso X (m + 1)).hom ((singCMap iV).f (m + 1) vC) = z'F
-    have hcompU : (singCMap iU).f (m + 1) ((singCMap jU).f (m + 1) wC) =
-        (singCMap iUV).f (m + 1) wC := by
-      have h := congr_arg (fun g : UVTop ⟶ X => ((singCMap g).f (m + 1)) wC) hjUiU
-      simpa [singCMap] using h
-    have hcompV : (singCMap iV).f (m + 1) ((singCMap jV).f (m + 1) wC) =
-        (singCMap iUV).f (m + 1) wC := by
-      have h := congr_arg (fun g : UVTop ⟶ X => ((singCMap g).f (m + 1)) wC) hjViV
-      simpa [singCMap] using h
-    have hmapU : (chainIso X (m + 1)).hom ((singCMap iU).f (m + 1) ((chainIso UTop (m + 1)).inv zUF)) =
-        zUF_X := by
-      have hm := ConcreteCategory.congr_hom (chainIso_map iU (m + 1)) ((chainIso UTop (m + 1)).inv zUF)
-      change (chainIso X (m + 1)).hom ((singCMap iU).f (m + 1) ((chainIso UTop (m + 1)).inv zUF)) =
-        Finsupp.lmapDomain ℤ ℤ (fun σ : C(Δ (m + 1), UTop) => iU.hom.comp σ)
-          ((chainIso UTop (m + 1)).hom ((chainIso UTop (m + 1)).inv zUF)) at hm
-      rw [hm]
-      have hinv : (chainIso UTop (m + 1)).hom ((chainIso UTop (m + 1)).inv zUF) = zUF :=
-        ConcreteCategory.congr_hom (chainIso UTop (m + 1)).inv_hom_id zUF
-      rw [hinv, hzUF_eq]
-    have hmapV : (chainIso X (m + 1)).hom ((singCMap iV).f (m + 1) ((chainIso VTop (m + 1)).inv zVF)) =
-        zVF_X := by
-      have hm := ConcreteCategory.congr_hom (chainIso_map iV (m + 1)) ((chainIso VTop (m + 1)).inv zVF)
-      change (chainIso X (m + 1)).hom ((singCMap iV).f (m + 1) ((chainIso VTop (m + 1)).inv zVF)) =
-        Finsupp.lmapDomain ℤ ℤ (fun σ : C(Δ (m + 1), VTop) => iV.hom.comp σ)
-          ((chainIso VTop (m + 1)).hom ((chainIso VTop (m + 1)).inv zVF)) at hm
-      rw [hm]
-      have hinv : (chainIso VTop (m + 1)).hom ((chainIso VTop (m + 1)).inv zVF) = zVF :=
-        ConcreteCategory.congr_hom (chainIso VTop (m + 1)).inv_hom_id zVF
-      rw [hinv, hzVF_eq]
-    simp only [uC, vC, map_sub, map_add, hcompU, hcompV, hmapU, hmapV]
-    rw [← hsplit]
+lemma exists_bdry_sub_singSdIter (X : TopCat.{0}) (k : ℕ) (z : SChain X (k + 1))
+    (hz : sChainBdry X k z = 0) :
+    ∀ r : ℕ, ∃ b : SChain X (k + 2), sChainBdry X (k + 1) b = z - singSdIter X (k + 1) r z
+  | 0 => ⟨0, by simp [singSdIter]⟩
+  | r + 1 => by
+    rcases exists_bdry_sub_singSdIter X k z hz r with ⟨b, hb⟩
+    set z' := singSdIter X (k + 1) r z
+    have hz' : sChainBdry X k z' = 0 := by rw [sChainBdry_singSdIter, hz, map_zero]
+    have hstep := sChainBdry_singHomotopy X k z'
+    rw [hz', map_zero, add_zero] at hstep
+    refine ⟨b + singHomotopy X (k + 1) z', ?_⟩
+    rw [map_add, hb, hstep]
+    change (z - z') + (z' - singSd X (k + 1) z') = z - singSd X (k + 1) z'
     abel
-  -- Therefore homology class decomposes!
-  let α : (singH (m + 1)).obj UTop := (singC UTop).homologyπ (m + 1) cu
-  let β : (singH (m + 1)).obj VTop := (singC VTop).homologyπ (m + 1) cv
-  have hclass : (singC X).homologyπ (m + 1) c =
-      (singH (m + 1)).map iU α + (singH (m + 1)).map iV β := by
-    rw [← hpi_eq, ← hc'_eq, map_add]
-    have hnatU : (singC X).homologyπ (m + 1) (HomologicalComplex.cyclesMap (singCMap iU) (m + 1) cu) =
-        (singH (m + 1)).map iU α :=
-      ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_naturality (singCMap iU) (m + 1)).symm cu
-    have hnatV : (singC X).homologyπ (m + 1) (HomologicalComplex.cyclesMap (singCMap iV) (m + 1) cv) =
-        (singH (m + 1)).map iV β :=
-      ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_naturality (singCMap iV) (m + 1)).symm cv
-    rw [hnatU, hnatV]
-    rfl
-  -- Now evaluate (singH (m+1)).map e₁ + (singH (m+1)).map e₂ on homologyπ c
-  change ((singH (m + 1)).map e₁ + (singH (m + 1)).map e₂) ((singC X).homologyπ (m + 1) c) =
-      (singC X).homologyπ (m + 1) c
-  rw [hclass]
-  simp only [ModuleCat.hom_add, LinearMap.add_apply, map_add]
-  have he1U : (singH (m + 1)).map e₁ ((singH (m + 1)).map iU α) = (singH (m + 1)).map iU α := by
-    have h : (singH (m + 1)).map iU ≫ (singH (m + 1)).map e₁ = (singH (m + 1)).map iU := by
-      rw [← Functor.map_comp]
-      exact singH_map_eq_of_homotopy (m + 1) hU1
-    exact ConcreteCategory.congr_hom h α
-  have he2U : (singH (m + 1)).map e₂ ((singH (m + 1)).map iU α) = 0 := by
-    have h : (singH (m + 1)).map iU ≫ (singH (m + 1)).map e₂ = 0 := by
-      rw [← Functor.map_comp]
-      exact singH_map_eq_zero_of_nullhomotopic (Nat.succ_pos m) y₁ hU2
-    exact ConcreteCategory.congr_hom h α
-  have he1V : (singH (m + 1)).map e₁ ((singH (m + 1)).map iV β) = 0 := by
-    have h : (singH (m + 1)).map iV ≫ (singH (m + 1)).map e₁ = 0 := by
-      rw [← Functor.map_comp]
-      exact singH_map_eq_zero_of_nullhomotopic (Nat.succ_pos m) y₂ hV1
-    exact ConcreteCategory.congr_hom h β
-  have he2V : (singH (m + 1)).map e₂ ((singH (m + 1)).map iV β) = (singH (m + 1)).map iV β := by
-    have h : (singH (m + 1)).map iV ≫ (singH (m + 1)).map e₂ = (singH (m + 1)).map iV := by
-      rw [← Functor.map_comp]
-      exact singH_map_eq_of_homotopy (m + 1) hV2
-    exact ConcreteCategory.congr_hom h β
-  rw [he1U, he2U, he1V, he2V]
-  abel
 
-/-! ## Part 3: Euclidean spheres, slide maps, and pearl necklaces -/
+/-- Main Lebesgue-number subdivision theorem: every `(k + 1)`-cycle `z` in `X` is homologous
+to a cycle `z'` all of whose simplices map entirely into some open set `U j` of a finite cover. -/
+theorem exists_small_homologous_cycle {X : TopCat.{0}} {d : ℕ}
+    (U : Fin d → Set X) (hUopen : ∀ j, IsOpen (U j)) (hUcov : (⋃ j, U j) = Set.univ)
+    (k : ℕ) (z : SChain X (k + 1)) (hz : sChainBdry X k z = 0) :
+    ∃ (z' : SChain X (k + 1)) (b : SChain X (k + 2)),
+      sChainBdry X k z' = 0 ∧
+      sChainBdry X (k + 1) b = z - z' ∧
+      ∀ τ ∈ z'.support, ∃ j : Fin d, ∀ t : stdSimplex ℝ (Fin (k + 2)), singEval τ t ∈ U j := by
+  have hsingle : ∀ σ : SingSimp X (k + 1), ∃ r : ℕ, ∀ r' ≥ r,
+      ∀ τ ∈ (singSdIter X (k + 1) r' (Finsupp.single σ 1)).support,
+        ∃ j : Fin d, ∀ t : stdSimplex ℝ (Fin (k + 2)), singEval τ t ∈ U j := by
+    intro σ
+    let c : Fin d → Set (stdSimplex ℝ (Fin (k + 2))) :=
+      fun j => singEval σ ⁻¹' U j
+    have hc_open : ∀ j, IsOpen (c j) := fun j =>
+      (hUopen j).preimage (continuous_singEval σ)
+    have hc_cov : (Set.univ : Set (stdSimplex ℝ (Fin (k + 2)))) ⊆ ⋃ j, c j := by
+      intro t _
+      have ht : singEval σ t ∈ ⋃ j, U j := by rw [hUcov]; trivial
+      rcases Set.mem_iUnion.mp ht with ⟨j, hj⟩
+      exact Set.mem_iUnion.mpr ⟨j, hj⟩
+    have hcomp : IsCompact (Set.univ : Set (stdSimplex ℝ (Fin (k + 2)))) :=
+      isCompact_iff_isCompact_univ.mp (isCompact_stdSimplex ℝ (Fin (k + 2)))
+    rcases lebesgue_number_lemma_of_metric hcomp hc_open hc_cov with ⟨δ, hδ, hleb⟩
+    have hratio_lt : ((k + 1 : ℕ) : ℝ) / ((k + 1 : ℕ) + 1 : ℝ) < 1 := by
+      rw [div_lt_one (by positivity)]; push_cast; linarith
+    have hratio_nn : 0 ≤ ((k + 1 : ℕ) : ℝ) / ((k + 1 : ℕ) + 1 : ℝ) := by positivity
+    rcases exists_pow_lt_of_lt_one hδ hratio_lt with ⟨r, hr⟩
+    refine ⟨r, fun r' hr' τ hτ => ?_⟩
+    rw [singSdIter_single, sChainMap, affToSing, Finsupp.lmapDomain_apply, Finsupp.lmapDomain_apply] at hτ
+    have hmem : ∃ w ∈ (affSdIter (k + 1) (k + 1) r' (Finsupp.single (stdVert (k + 1)) 1)).support,
+        singSimpMap (singHom σ) (affSimp w) = τ := by
+      rcases Finset.mem_image.mp (Finsupp.mapDomain_support hτ) with ⟨ρ, hρ, rfl⟩
+      rcases Finset.mem_image.mp (Finsupp.mapDomain_support hρ) with ⟨w, hw, rfl⟩
+      exact ⟨w, hw, rfl⟩
+    rcases hmem with ⟨w, hw, rfl⟩
+    have hw_mesh := affSdIter_mesh (k + 1) (k + 1) r' (by norm_num) (stdVert (k + 1))
+      (stdVert_mesh (k + 1)) w hw
+    rcases hleb (w 0) (Set.mem_univ _) with ⟨j, hj⟩
+    refine ⟨j, fun t => ?_⟩
+    have hdist : dist (affFun w t) (w 0) < δ := by
+      have h1 := dist_affFun_le w hw_mesh t
+      have hpow : (((k + 1 : ℕ) : ℝ) / ((k + 1 : ℕ) + 1 : ℝ)) ^ r' ≤
+          (((k + 1 : ℕ) : ℝ) / ((k + 1 : ℕ) + 1 : ℝ)) ^ r :=
+        pow_le_pow_of_le_one hratio_nn hratio_lt.le hr'
+      have h2 : (((k + 1 : ℕ) : ℝ) / ((k + 1 : ℕ) + 1 : ℝ)) ^ r' * 1 < δ := by linarith
+      exact lt_of_le_of_lt h1 h2
+    exact hj (Metric.mem_ball.mpr hdist)
+  choose rFun hrFun using hsingle
+  let R : ℕ := z.support.sup rFun
+  set z' := singSdIter X (k + 1) R z
+  rcases exists_bdry_sub_singSdIter X k z hz R with ⟨b, hb⟩
+  refine ⟨z', b, ?_, hb, ?_⟩
+  · rw [sChainBdry_singSdIter, hz, map_zero]
+  · intro τ hτ
+    rcases mem_support_linearMap (singSdIter X (k + 1) R) z hτ with ⟨σ, hσ, hτσ⟩
+    exact hrFun σ R (Finset.le_sup hσ) τ hτσ
 
-abbrev Euc (n : ℕ) := EuclideanSpace ℝ (Fin (n + 1))
 
-abbrev Sph (n : ℕ) : TopCat.{0} := TopCat.of (Metric.sphere (0 : Euc n) 1)
 
-noncomputable def eLast (n : ℕ) : Euc n := EuclideanSpace.single (Fin.last n) 1
+-- From MO110925/WedgeSplitting.lean
 
-noncomputable def eZero (n : ℕ) : Euc n := EuclideanSpace.single (0 : Fin (n + 1)) 1
 
-lemma norm_eLast (n : ℕ) : ‖eLast n‖ = 1 := by
-  simp [eLast]
 
-lemma norm_eZero (n : ℕ) : ‖eZero n‖ = 1 := by
-  simp [eZero]
 
-lemma eLast_apply (n : ℕ) (i : Fin (n + 1)) :
-    eLast n i = if i = Fin.last n then 1 else 0 := by
-  simp [eLast, EuclideanSpace.single_apply, eq_comm]
 
-lemma eZero_apply (n : ℕ) (i : Fin (n + 1)) :
-    eZero n i = if i = 0 then 1 else 0 := by
-  simp [eZero, EuclideanSpace.single_apply, eq_comm]
 
-lemma euc_norm_sq {n : ℕ} (x : Euc n) : ‖x‖ ^ 2 = ∑ i : Fin (n + 1), (x i) ^ 2 := by
-  rw [EuclideanSpace.norm_eq, Real.sq_sqrt (Finset.sum_nonneg fun i _ => sq_nonneg _)]
-  simp [Real.norm_eq_abs, sq_abs]
+/-- Singular homology `H_n(X; ℤ)` as an object of `ModuleCat.{0} ℤ`. -/
+abbrev H (n : ℕ) (X : TopCat.{0}) : ModuleCat.{0} ℤ :=
+  ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ ℤ)).obj X
 
-lemma mem_sphere_iff_sum_sq {n : ℕ} (x : Euc n) :
-    x ∈ Metric.sphere (0 : Euc n) 1 ↔ ∑ i : Fin (n + 1), (x i) ^ 2 = 1 := by
-  rw [Metric.mem_sphere, dist_zero_right]
+/-- Induced map `H_n(f)` on `ℤ`-singular homology. -/
+abbrev Hmap (n : ℕ) {X Y : TopCat.{0}} (f : X ⟶ Y) : H n X ⟶ H n Y :=
+  ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ ℤ)).map f
+
+lemma Hmap_id (n : ℕ) (X : TopCat.{0}) : Hmap n (𝟙 X) = 𝟙 (H n X) :=
+  ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ ℤ)).map_id X
+
+lemma Hmap_comp (n : ℕ) {X Y Z : TopCat.{0}} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    Hmap n (f ≫ g) = Hmap n f ≫ Hmap n g :=
+  ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ ℤ)).map_comp f g
+
+lemma Hmap_congr_homotopy (n : ℕ) {X Y : TopCat.{0}} {f g : X ⟶ Y} (h : TopCat.Homotopy f g) :
+    Hmap n f = Hmap n g :=
+  h.congr_homologyMap_singularChainComplexFunctor (ModuleCat.of ℤ ℤ) n
+
+lemma prev_down_nat (n : ℕ) : (ComplexShape.down ℕ).prev n = n + 1 :=
+  (ComplexShape.down ℕ).prev_eq' (show (ComplexShape.down ℕ).Rel (n + 1) n by rfl)
+
+lemma next_down_nat (k : ℕ) : (ComplexShape.down ℕ).next (k + 1) = k :=
+  (ComplexShape.down ℕ).next_eq' (show (ComplexShape.down ℕ).Rel (k + 1) k by rfl)
+
+/-- Cycle element in `(singChain X).cycles (k + 1)` attached to a concrete cycle `z : SChain X (k + 1)`. -/
+def toCycle (X : TopCat.{0}) (k : ℕ) (z : SChain X (k + 1)) (hz : sChainBdry X k z = 0) :
+    ↥((singChain X).cycles (k + 1)) :=
+  (((singChain X).sc (k + 1)).moduleCatCyclesIso.inv)
+    ⟨chainIso X (k + 1) z, by
+      change (((singChain X).d (k + 1) ((ComplexShape.down ℕ).next (k + 1))).hom) (chainIso X (k + 1) z) = 0
+      rw [next_down_nat k]
+      change ((singChain X).d (k + 1) k) (chainIso X (k + 1) z) = 0
+      rw [chainIso_bdry, hz, map_zero]⟩
+
+/-- Homology class in `H (k + 1) X` represented by a concrete cycle `z : SChain X (k + 1)`. -/
+def toHomology (X : TopCat.{0}) (k : ℕ) (z : SChain X (k + 1)) (hz : sChainBdry X k z = 0) :
+    ↥(H (k + 1) X) :=
+  ((singChain X).homologyπ (k + 1)) (toCycle X k z hz)
+
+lemma iCycles_toCycle (X : TopCat.{0}) (k : ℕ) (z : SChain X (k + 1)) (hz : sChainBdry X k z = 0) :
+    ((singChain X).iCycles (k + 1)) (toCycle X k z hz) = chainIso X (k + 1) z := by
+  let S := (singChain X).sc (k + 1)
+  have hcomp := S.moduleCatLeftHomologyData.cyclesIso_hom_comp_i
+  have hinv : S.moduleCatCyclesIso.inv ≫ S.iCycles = S.moduleCatLeftHomologyData.i := by
+    rw [← hcomp]
+    exact Iso.inv_hom_id_assoc S.moduleCatLeftHomologyData.cyclesIso S.moduleCatLeftHomologyData.i
+  let elem : ↥S.moduleCatLeftHomologyData.K :=
+    ⟨chainIso X (k + 1) z, by
+      change (((singChain X).d (k + 1) ((ComplexShape.down ℕ).next (k + 1))).hom) (chainIso X (k + 1) z) = 0
+      rw [next_down_nat k]
+      change ((singChain X).d (k + 1) k) (chainIso X (k + 1) z) = 0
+      rw [chainIso_bdry, hz, map_zero]⟩
+  have h3 := congrArg (fun g : S.moduleCatLeftHomologyData.K ⟶ S.X₂ => g.hom elem) hinv
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply] at h3
+  exact h3
+
+lemma toHomology_surjective (X : TopCat.{0}) (k : ℕ) (h : ↥(H (k + 1) X)) :
+    ∃ (z : SChain X (k + 1)) (hz : sChainBdry X k z = 0), toHomology X k z hz = h := by
+  let S := (singChain X).sc (k + 1)
+  have hsurj : Function.Surjective (S.homologyπ : ↥S.cycles → ↥S.homology) := by
+    have hepi : Epi S.homologyπ := inferInstance
+    exact (ModuleCat.epi_iff_surjective S.homologyπ).mp hepi
+  rcases hsurj h with ⟨c, rfl⟩
+  let u := S.moduleCatCyclesIso.hom c
+  let z : SChain X (k + 1) := (chainIso X (k + 1)).symm u.1
+  have hz_iso : chainIso X (k + 1) z = u.1 := LinearEquiv.apply_symm_apply (chainIso X (k + 1)) u.1
+  have hz : sChainBdry X k z = 0 := by
+    apply (chainIso X k).injective
+    rw [map_zero, ← chainIso_bdry, hz_iso]
+    have h0 := u.2
+    change (((singChain X).d (k + 1) ((ComplexShape.down ℕ).next (k + 1))).hom) u.1 = 0 at h0
+    rwa [next_down_nat k] at h0
+  refine ⟨z, hz, ?_⟩
+  unfold toHomology toCycle
+  congr 1
+  have heq : (⟨chainIso X (k + 1) z, by
+      change (((singChain X).d (k + 1) ((ComplexShape.down ℕ).next (k + 1))).hom) (chainIso X (k + 1) z) = 0
+      rw [next_down_nat k]
+      change ((singChain X).d (k + 1) k) (chainIso X (k + 1) z) = 0
+      rw [chainIso_bdry, hz, map_zero]⟩ : ↥S.moduleCatLeftHomologyData.K) = u :=
+    Subtype.ext hz_iso
+  change S.moduleCatCyclesIso.inv _ = c
+  rw [heq]
+  have hinv := congrArg (fun f : S.cycles ⟶ S.cycles => f.hom c) S.moduleCatCyclesIso.hom_inv_id
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_id, LinearMap.id_apply] at hinv
+  exact hinv
+
+lemma toCycle_eq_of_iCycles (X : TopCat.{0}) (k : ℕ) {c₁ c₂ : ↥((singChain X).cycles (k + 1))}
+    (h : ((singChain X).iCycles (k + 1)) c₁ = ((singChain X).iCycles (k + 1)) c₂) :
+    c₁ = c₂ := by
+  have hmono : Mono ((singChain X).iCycles (k + 1)) := inferInstance
+  exact (ModuleCat.mono_iff_injective ((singChain X).iCycles (k + 1))).mp hmono h
+
+lemma toHomology_zero (X : TopCat.{0}) (k : ℕ) :
+    toHomology X k 0 (map_zero _) = 0 := by
+  have hc : toCycle X k 0 (map_zero _) = 0 := by
+    apply toCycle_eq_of_iCycles
+    rw [iCycles_toCycle, map_zero, map_zero]
+  unfold toHomology
+  rw [hc, map_zero]
+  rfl
+
+lemma toHomology_add (X : TopCat.{0}) (k : ℕ) {z₁ z₂ : SChain X (k + 1)}
+    (h₁ : sChainBdry X k z₁ = 0) (h₂ : sChainBdry X k z₂ = 0) :
+    toHomology X k (z₁ + z₂) (by rw [map_add, h₁, h₂, add_zero]) =
+      toHomology X k z₁ h₁ + toHomology X k z₂ h₂ := by
+  have hc : toCycle X k (z₁ + z₂) (by rw [map_add, h₁, h₂, add_zero]) =
+      toCycle X k z₁ h₁ + toCycle X k z₂ h₂ := by
+    apply toCycle_eq_of_iCycles
+    rw [iCycles_toCycle, map_add, map_add, iCycles_toCycle, iCycles_toCycle]
+  unfold toHomology
+  rw [hc, map_add]
+  rfl
+
+lemma toHomology_sub (X : TopCat.{0}) (k : ℕ) {z₁ z₂ : SChain X (k + 1)}
+    (h₁ : sChainBdry X k z₁ = 0) (h₂ : sChainBdry X k z₂ = 0) :
+    toHomology X k (z₁ - z₂) (by rw [map_sub, h₁, h₂, sub_self]) =
+      toHomology X k z₁ h₁ - toHomology X k z₂ h₂ := by
+  have hc : toCycle X k (z₁ - z₂) (by rw [map_sub, h₁, h₂, sub_self]) =
+      toCycle X k z₁ h₁ - toCycle X k z₂ h₂ := by
+    apply toCycle_eq_of_iCycles
+    rw [iCycles_toCycle, map_sub, map_sub, iCycles_toCycle, iCycles_toCycle]
+  unfold toHomology
+  rw [hc, map_sub]
+  rfl
+
+lemma toHomology_sum {ι : Type*} (s : Finset ι) (X : TopCat.{0}) (k : ℕ)
+    (z : ι → SChain X (k + 1)) (hz : ∀ i, sChainBdry X k (z i) = 0) :
+    toHomology X k (∑ i ∈ s, z i) (by rw [map_sum]; exact Finset.sum_eq_zero fun i _ => hz i) =
+      ∑ i ∈ s, toHomology X k (z i) (hz i) := by
+  induction s using Finset.induction_on with
+  | empty => simp [toHomology_zero]
+  | @insert a t ha ih =>
+    simp only [Finset.sum_insert ha]
+    rw [toHomology_add X k (hz a) (by rw [map_sum]; exact Finset.sum_eq_zero fun i _ => hz i), ih]
+
+lemma toHomology_natural {X Y : TopCat.{0}} (f : X ⟶ Y) (k : ℕ)
+    (z : SChain X (k + 1)) (hz : sChainBdry X k z = 0) :
+    (Hmap (k + 1) f) (toHomology X k z hz) =
+      toHomology Y k (sChainMap f (k + 1) z) (by rw [sChainMap_bdry, hz, map_zero]) := by
+  unfold toHomology
+  have hnat := HomologicalComplex.homologyπ_naturality (singChainMap f) (k + 1)
+  have hev := congrArg (fun g : (singChain X).cycles (k + 1) ⟶ (singChain Y).homology (k + 1) =>
+    g.hom (toCycle X k z hz)) hnat
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_comp, LinearMap.comp_apply] at hev
+  change (HomologicalComplex.homologyMap (singChainMap f) (k + 1)).hom
+    (((singChain X).homologyπ (k + 1)).hom (toCycle X k z hz)) = _
+  rw [hev]
+  congr 1
+  have hmono : Mono ((singChain Y).iCycles (k + 1)) := inferInstance
+  apply (ModuleCat.mono_iff_injective ((singChain Y).iCycles (k + 1))).mp hmono
+  have hi := HomologicalComplex.cyclesMap_i (singChainMap f) (k + 1)
+  have hev2 := congrArg (fun g : (singChain X).cycles (k + 1) ⟶ (singChain Y).X (k + 1) =>
+    g.hom (toCycle X k z hz)) hi
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_comp, LinearMap.comp_apply] at hev2
+  change ((singChain Y).iCycles (k + 1)).hom
+    ((HomologicalComplex.cyclesMap (singChainMap f) (k + 1)).hom (toCycle X k z hz)) = _
+  rw [hev2]
+  change ((singChainMap f).f (k + 1)) (((singChain X).iCycles (k + 1)) (toCycle X k z hz)) =
+    ((singChain Y).iCycles (k + 1)) (toCycle Y k (sChainMap f (k + 1) z) _)
+  rw [iCycles_toCycle, iCycles_toCycle, chainIso_map]
+
+lemma moduleCat_shortComplex_pi_eq_zero_iff {R : Type*} [Ring R]
+    (S : ShortComplex (ModuleCat R)) (x : ↥(S.g.hom.ker)) :
+    S.moduleCatLeftHomologyData.π.hom x = 0 ↔ ∃ y : ↥S.X₁, S.f.hom y = x.1 := by
+  change S.moduleCatToCycles.range.mkQ x = 0 ↔ _
+  rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
   constructor
-  · intro h
-    rw [← euc_norm_sq, h, one_pow]
-  · intro h
-    have hsq : ‖x‖ ^ 2 = 1 ^ 2 := by rw [euc_norm_sq, h, one_pow]
-    exact (sq_eq_sq₀ (norm_nonneg x) zero_le_one).mp hsq
+  · rintro ⟨y, hy⟩; exact ⟨y, congrArg Subtype.val hy⟩
+  · rintro ⟨y, hy⟩; exact ⟨y, Subtype.ext hy⟩
 
-lemma last_sq_le_one {n : ℕ} {x : Euc n} (hx : x ∈ Metric.sphere (0 : Euc n) 1) :
-    (x (Fin.last n)) ^ 2 ≤ 1 := by
-  rw [mem_sphere_iff_sum_sq] at hx
-  rw [← hx]
-  exact Finset.single_le_sum (f := fun i : Fin (n + 1) => (x i) ^ 2)
-    (fun i _ => sq_nonneg _) (Finset.mem_univ (Fin.last n))
+lemma toHomology_eq_zero_iff (X : TopCat.{0}) (k : ℕ) (z : SChain X (k + 1))
+    (hz : sChainBdry X k z = 0) :
+    toHomology X k z hz = 0 ↔ ∃ b : SChain X (k + 2), sChainBdry X (k + 1) b = z := by
+  let S := (singChain X).sc (k + 1)
+  let elem : ↥(S.g.hom.ker) :=
+    ⟨chainIso X (k + 1) z, by
+      change (((singChain X).d (k + 1) ((ComplexShape.down ℕ).next (k + 1))).hom)
+        (chainIso X (k + 1) z) = 0
+      rw [next_down_nat k]
+      change ((singChain X).d (k + 1) k) (chainIso X (k + 1) z) = 0
+      rw [chainIso_bdry, hz, map_zero]⟩
+  let cyc : ↥S.cycles := S.moduleCatLeftHomologyData.cyclesIso.inv elem
+  have hpi := S.moduleCatLeftHomologyData.homologyπ_comp_homologyIso_hom
+  have heq_img : S.moduleCatLeftHomologyData.homologyIso.hom.hom (S.homologyπ.hom cyc) =
+      S.moduleCatLeftHomologyData.π.hom elem := by
+    have h1 := congrArg (fun g : S.cycles ⟶ S.moduleCatLeftHomologyData.H => g.hom cyc) hpi
+    rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_comp, LinearMap.comp_apply] at h1
+    rw [h1]
+    congr 1
+    let elemK : ↥S.moduleCatLeftHomologyData.K := elem
+    have h2 := congrArg (fun g : S.moduleCatLeftHomologyData.K ⟶ S.moduleCatLeftHomologyData.K =>
+      g.hom elemK) S.moduleCatLeftHomologyData.cyclesIso.inv_hom_id
+    rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_id, LinearMap.id_apply] at h2
+    exact h2
+  have hinj : Function.Injective S.moduleCatLeftHomologyData.homologyIso.hom.hom :=
+    (ModuleCat.mono_iff_injective S.moduleCatLeftHomologyData.homologyIso.hom).mp inferInstance
+  have hiff0 : S.homologyπ.hom cyc = 0 ↔
+      S.moduleCatLeftHomologyData.homologyIso.hom.hom (S.homologyπ.hom cyc) = 0 :=
+    ⟨fun h => by rw [h, map_zero], fun h => hinj (by rw [h, map_zero])⟩
+  change S.homologyπ.hom cyc = 0 ↔ _
+  rw [hiff0, heq_img, moduleCat_shortComplex_pi_eq_zero_iff S elem]
+  constructor
+  · rintro ⟨y, hy⟩
+    change ((singChain X).d ((ComplexShape.down ℕ).prev (k + 1)) (k + 1)).hom y =
+      chainIso X (k + 1) z at hy
+    have hprev : (ComplexShape.down ℕ).prev (k + 1) = k + 2 := prev_down_nat (k + 1)
+    have haux : ∀ p : ℕ, p = k + 2 → ∀ u : ↥((singChain X).X p),
+        ((singChain X).d p (k + 1)).hom u = chainIso X (k + 1) z →
+        ∃ b : SChain X (k + 2), sChainBdry X (k + 1) b = z := by
+      rintro _ rfl u hu
+      refine ⟨(chainIso X (k + 2)).symm u, ?_⟩
+      apply (chainIso X (k + 1)).injective
+      rw [← chainIso_bdry, LinearEquiv.apply_symm_apply]
+      exact hu
+    exact haux _ hprev y hy
+  · rintro ⟨b, rfl⟩
+    have haux : ∀ p : ℕ, p = k + 2 →
+        ∃ u : ↥((singChain X).X p),
+          ((singChain X).d p (k + 1)).hom u = chainIso X (k + 1) (sChainBdry X (k + 1) b) := by
+      rintro _ rfl
+      exact ⟨chainIso X (k + 2) b, chainIso_bdry X (k + 1) b⟩
+    exact haux _ (prev_down_nat (k + 1))
 
-lemma last_mem_Icc {n : ℕ} {x : Euc n} (hx : x ∈ Metric.sphere (0 : Euc n) 1) :
-    -1 ≤ x (Fin.last n) ∧ x (Fin.last n) ≤ 1 := by
-  have h := last_sq_le_one hx
-  have habs : |x (Fin.last n)| ≤ 1 := by
-    have : |x (Fin.last n)| ^ 2 ≤ 1 ^ 2 := by simpa [sq_abs] using h
-    nlinarith [abs_nonneg (x (Fin.last n))]
-  exact abs_le.mp habs
-
-noncomputable def horiz (n : ℕ) (x : Euc n) : Euc n :=
-  x - (x (Fin.last n)) • eLast n
-
-lemma horiz_apply {n : ℕ} (x : Euc n) (i : Fin (n + 1)) :
-    horiz n x i = if i = Fin.last n then 0 else x i := by
-  simp only [horiz, PiLp.sub_apply, PiLp.smul_apply, eLast_apply, smul_eq_mul]
-  split_ifs with h
-  · rw [h]; ring
-  · ring
-
-lemma horiz_norm_sq {n : ℕ} (x : Euc n) :
-    ‖horiz n x‖ ^ 2 = ‖x‖ ^ 2 - (x (Fin.last n)) ^ 2 := by
-  rw [euc_norm_sq, euc_norm_sq]
-  have h1 : ∑ i : Fin (n + 1), (horiz n x i) ^ 2 =
-      ∑ i ∈ Finset.univ.erase (Fin.last n), (x i) ^ 2 := by
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (Fin.last n))]
-    simp only [horiz_apply, ↓reduceIte, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-      zero_add]
-    refine Finset.sum_congr rfl fun i hi => ?_
-    simp [(Finset.mem_erase.mp hi).1]
-  rw [h1]
-  have h2 := Finset.add_sum_erase Finset.univ (fun i : Fin (n + 1) => (x i) ^ 2)
-    (Finset.mem_univ (Fin.last n))
-  linarith
-
-lemma horiz_norm_eq_sqrt {n : ℕ} {x : Euc n} (hx : x ∈ Metric.sphere (0 : Euc n) 1) :
-    ‖horiz n x‖ = Real.sqrt (1 - (x (Fin.last n)) ^ 2) := by
-  have hnorm : ‖x‖ = 1 := by simpa [Metric.mem_sphere, dist_zero_right] using hx
-  have hsq : ‖horiz n x‖ ^ 2 = 1 - (x (Fin.last n)) ^ 2 := by
-    rw [horiz_norm_sq, hnorm, one_pow]
-  rw [← hsq, Real.sqrt_sq (norm_nonneg _)]
-
-lemma horiz_eq_zero_of_abs_last_eq_one {n : ℕ} {x : Euc n} (hx : x ∈ Metric.sphere (0 : Euc n) 1)
-    (h1 : |x (Fin.last n)| = 1) : horiz n x = 0 := by
-  rw [← norm_eq_zero, horiz_norm_eq_sqrt hx]
-  have hsq : (x (Fin.last n)) ^ 2 = 1 := by
-    rw [← sq_abs, h1, one_pow]
-  rw [hsq, sub_self, Real.sqrt_zero]
-
-lemma eq_smul_eLast_of_last_eq {n : ℕ} {x : Euc n} (hx : x ∈ Metric.sphere (0 : Euc n) 1)
-    {c : ℝ} (hc : |c| = 1) (hlast : x (Fin.last n) = c) :
-    x = c • eLast n := by
-  have h0 : horiz n x = 0 := horiz_eq_zero_of_abs_last_eq_one hx (by rw [hlast, hc])
-  unfold horiz at h0
-  rw [hlast] at h0
+lemma toHomology_eq_of_bdry (X : TopCat.{0}) (k : ℕ) {z z' : SChain X (k + 1)}
+    (hz : sChainBdry X k z = 0) (hz' : sChainBdry X k z' = 0)
+    (b : SChain X (k + 2)) (hb : sChainBdry X (k + 1) b = z - z') :
+    toHomology X k z hz = toHomology X k z' hz' := by
+  have h0 : toHomology X k (z - z') (by rw [map_sub, hz, hz', sub_self]) = 0 :=
+    (toHomology_eq_zero_iff X k (z - z') _).mpr ⟨b, hb⟩
+  rw [toHomology_sub X k hz hz'] at h0
   exact sub_eq_zero.mp h0
 
-/-- General scaling vector: scales horizontal part of x by a / √(1 - x_last²) and sets height to b. -/
-noncomputable def scaleVec (n : ℕ) (x : Euc n) (a b : ℝ) : Euc n :=
-  (a / Real.sqrt (1 - (x (Fin.last n)) ^ 2)) • horiz n x + b • eLast n
+lemma const_Hmap_eq_zero (k : ℕ) {X Y : TopCat.{0}} (y₀ : Y)
+    (f : X ⟶ Y) (hf : ∀ x : X, f x = y₀) :
+    Hmap (k + 1) f = 0 := by
+  let P : TopCat.{0} := TopCat.of PUnit.{1}
+  let toP : X ⟶ P := TopCat.ofHom ⟨fun _ => PUnit.unit, continuous_const⟩
+  let fromP : P ⟶ Y := TopCat.ofHom ⟨fun _ => y₀, continuous_const⟩
+  have hfac : f = toP ≫ fromP := by
+    ext x; exact hf x
+  rw [hfac, Hmap_comp]
+  have hzero : Limits.IsZero (H (k + 1) P) :=
+    AlgebraicTopology.isZero_singularHomologyFunctor_of_totallyDisconnectedSpace
+      (ModuleCat.{0} ℤ) (k + 1) (ModuleCat.of ℤ ℤ) P (Nat.succ_ne_zero k)
+  rw [hzero.eq_of_tgt (Hmap (k + 1) toP) 0, Limits.zero_comp]
 
-lemma scaleVec_apply {n : ℕ} (x : Euc n) (a b : ℝ) (i : Fin (n + 1)) :
-    scaleVec n x a b i =
-      if i = Fin.last n then b else (a / Real.sqrt (1 - (x (Fin.last n)) ^ 2)) * x i := by
-  simp only [scaleVec, PiLp.add_apply, PiLp.smul_apply, horiz_apply, eLast_apply, smul_eq_mul]
-  split_ifs <;> ring
 
-lemma scaleVec_last {n : ℕ} (x : Euc n) (a b : ℝ) :
-    scaleVec n x a b (Fin.last n) = b := by
-  simp [scaleVec_apply]
+lemma wedgeInter_cycle_eq_bdry_succ (n d k : ℕ)
+    (z : SChain (WedgeInterObj n d) (k + 1)) (hz : sChainBdry _ k z = 0) :
+    ∃ b : SChain (WedgeInterObj n d) (k + 2), sChainBdry _ (k + 1) b = z := by
+  rw [← toHomology_eq_zero_iff _ k z hz]
+  have hhtpy : Hmap (k + 1) (𝟙 (WedgeInterObj n d)) = Hmap (k + 1) (wedgeInterConst n d) :=
+    Hmap_congr_homotopy (k + 1) (wedgeInter_contract_homotopy n d)
+  have hconst : Hmap (k + 1) (wedgeInterConst n d) = 0 :=
+    const_Hmap_eq_zero k (⟨wedgeBase n d, wedgeBase_mem_wedgeInter n d⟩ : WedgeInterObj n d)
+      (wedgeInterConst n d) (fun _ => rfl)
+  rw [Hmap_id, hconst] at hhtpy
+  have hev := congrArg (fun g : H (k + 1) (WedgeInterObj n d) ⟶ H (k + 1) (WedgeInterObj n d) =>
+    g.hom (toHomology _ k z hz)) hhtpy
+  simpa using hev
 
-lemma scaleVec_sub_vert_norm_le {n : ℕ} {x : Euc n} (hx : x ∈ Metric.sphere (0 : Euc n) 1)
-    {a : ℝ} (ha : 0 ≤ a) (b : ℝ) :
-    ‖scaleVec n x a b - b • eLast n‖ ≤ a := by
-  have hsub : scaleVec n x a b - b • eLast n =
-      (a / Real.sqrt (1 - (x (Fin.last n)) ^ 2)) • horiz n x := by
-    simp [scaleVec]
-  rw [hsub, norm_smul, Real.norm_eq_abs, horiz_norm_eq_sqrt hx]
-  by_cases hs : Real.sqrt (1 - (x (Fin.last n)) ^ 2) = 0
-  · simp [hs, ha]
-  · have hpos : 0 < Real.sqrt (1 - (x (Fin.last n)) ^ 2) :=
-      lt_of_le_of_ne (Real.sqrt_nonneg _) (Ne.symm hs)
-    rw [abs_of_nonneg (div_nonneg ha hpos.le), div_mul_cancel₀ _ hs]
+/-- Constant 0-simplex at `wedgeBase n d` inside `WedgeInterObj n d`. -/
+def wedgeInterBaseSimp0 (n d : ℕ) : SingSimp (WedgeInterObj n d) 0 :=
+  mkSingSimp (TopCat.ofHom ⟨fun _ => ⟨wedgeBase n d, wedgeBase_mem_wedgeInter n d⟩, continuous_const⟩)
 
-lemma scaleVec_mem_sphere {n : ℕ} {x : Euc n} (hx : x ∈ Metric.sphere (0 : Euc n) 1)
-    {u : ℝ} (hu : u ^ 2 ≤ 1) (hpole : |x (Fin.last n)| = 1 → |u| = 1) :
-    scaleVec n x (Real.sqrt (1 - u ^ 2)) u ∈ Metric.sphere (0 : Euc n) 1 := by
-  rw [mem_sphere_iff_sum_sq]
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (Fin.last n))]
-  have hrest : ∑ i ∈ Finset.univ.erase (Fin.last n), (scaleVec n x (Real.sqrt (1 - u ^ 2)) u i) ^ 2 =
-      (Real.sqrt (1 - u ^ 2) / Real.sqrt (1 - (x (Fin.last n)) ^ 2)) ^ 2 *
-        (1 - (x (Fin.last n)) ^ 2) := by
-    have hsum : ∑ i ∈ Finset.univ.erase (Fin.last n), (x i) ^ 2 = 1 - (x (Fin.last n)) ^ 2 := by
-      have htot := (mem_sphere_iff_sum_sq x).mp hx
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (Fin.last n))] at htot
-      linarith
-    have hmul : (Real.sqrt (1 - u ^ 2) / Real.sqrt (1 - (x (Fin.last n)) ^ 2)) ^ 2 *
-        (1 - (x (Fin.last n)) ^ 2) =
-        (Real.sqrt (1 - u ^ 2) / Real.sqrt (1 - (x (Fin.last n)) ^ 2)) ^ 2 *
-        ∑ i ∈ Finset.univ.erase (Fin.last n), (x i) ^ 2 := by rw [hsum]
-    rw [hmul, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i hi => ?_
-    simp only [scaleVec_apply, (Finset.mem_erase.mp hi).1, ↓reduceIte, mul_pow]
-  rw [hrest, scaleVec_last]
-  by_cases h1 : (x (Fin.last n)) ^ 2 = 1
-  · have habs : |x (Fin.last n)| = 1 := by
-      have : |x (Fin.last n)| ^ 2 = 1 ^ 2 := by simpa [sq_abs] using h1
-      nlinarith [abs_nonneg (x (Fin.last n))]
-    have hu1 : u ^ 2 = 1 := by rw [← sq_abs, hpole habs, one_pow]
-    simp [h1, hu1]
-  · have hlt : (x (Fin.last n)) ^ 2 < 1 := lt_of_le_of_ne (last_sq_le_one hx) h1
-    have hpos : 0 < 1 - (x (Fin.last n)) ^ 2 := sub_pos.mpr hlt
-    rw [div_pow, Real.sq_sqrt (sub_nonneg.mpr hu), Real.sq_sqrt hpos.le,
-      div_mul_cancel₀ _ hpos.ne']
-    ring
+/-- Contraction 1-simplex from a 0-simplex `σ` in `WedgeInterObj n d` to `wedgeBase n d`. -/
+def wedgeInterContractSimp1 (n d : ℕ) (σ : SingSimp (WedgeInterObj n d) 0) :
+    SingSimp (WedgeInterObj n d) 1 :=
+  let x₀ : WedgeInterObj n d := singEval σ (stdVert 0 0)
+  mkSingSimp (TopCat.ofHom
+    { toFun := fun u =>
+        wedgeInterContractFun n d
+          (⟨u.down.1 0, u.down.2.1 0, by
+            have hsum := u.down.2.2
+            rw [Fin.sum_univ_two] at hsum
+            linarith [u.down.2.1 1]⟩, x₀)
+      continuous_toFun :=
+        (continuous_wedgeInterContractFun n d).comp
+          ((Continuous.subtype_mk
+            ((continuous_apply (0 : Fin 2)).comp (continuous_subtype_val.comp continuous_uliftDown)) _).prodMk
+            continuous_const) })
 
-/-- Universal continuity lemma for scaleVec when a vanishes at poles. -/
-lemma continuous_scaleVec {n : ℕ} {P : Type*} [TopologicalSpace P]
-    (x : P → Euc n) (hx_cont : Continuous x) (hx_sph : ∀ p, x p ∈ Metric.sphere (0 : Euc n) 1)
-    (a b : P → ℝ) (ha_cont : Continuous a) (hb_cont : Continuous b)
-    (ha_nn : ∀ p, 0 ≤ a p) (ha_pole : ∀ p, |x p (Fin.last n)| = 1 → a p = 0) :
-    Continuous (fun p => scaleVec n (x p) (a p) (b p)) := by
-  rw [continuous_iff_continuousAt]
-  intro p
-  by_cases hp : |x p (Fin.last n)| = 1
-  · have hap : a p = 0 := ha_pole p hp
-    have hval : scaleVec n (x p) (a p) (b p) = b p • eLast n := by
-      simp [scaleVec, hap]
-    have htend_a : Filter.Tendsto a (nhds p) (nhds 0) := by
-      rw [← hap]; exact ha_cont.continuousAt
-    have htend_b : Filter.Tendsto b (nhds p) (nhds (b p)) := hb_cont.continuousAt
-    change Filter.Tendsto (fun q => scaleVec n (x q) (a q) (b q)) (nhds p)
-      (nhds (scaleVec n (x p) (a p) (b p)))
-    rw [hval, Metric.tendsto_nhds]
-    intro δ hδ
-    have h1 : ∀ᶠ q in nhds p, a q < δ / 2 := by
-      have := (Metric.tendsto_nhds.mp htend_a) (δ / 2) (half_pos hδ)
-      filter_upwards [this] with q hq
-      rw [Real.dist_eq, sub_zero, abs_of_nonneg (ha_nn q)] at hq
-      exact hq
-    have h2 : ∀ᶠ q in nhds p, |b q - b p| < δ / 2 := by
-      have := (Metric.tendsto_nhds.mp htend_b) (δ / 2) (half_pos hδ)
-      filter_upwards [this] with q hq
-      simpa [Real.dist_eq] using hq
-    filter_upwards [h1, h2] with q hq1 hq2
-    rw [dist_eq_norm]
-    calc ‖scaleVec n (x q) (a q) (b q) - b p • eLast n‖
-        = ‖(scaleVec n (x q) (a q) (b q) - b q • eLast n) + (b q - b p) • eLast n‖ := by
-          congr 1; rw [sub_smul]; abel
-      _ ≤ ‖scaleVec n (x q) (a q) (b q) - b q • eLast n‖ + ‖(b q - b p) • eLast n‖ :=
-          norm_add_le _ _
-      _ ≤ a q + |b q - b p| := by
-          have hle := scaleVec_sub_vert_norm_le (hx_sph q) (ha_nn q) (b q)
-          rw [norm_smul, Real.norm_eq_abs, norm_eLast, mul_one]
-          linarith
-      _ < δ / 2 + δ / 2 := add_lt_add hq1 hq2
-      _ = δ := add_halves δ
-  · -- Away from poles, √(1 - (x p last)²) ≠ 0
-    have hlt : (x p (Fin.last n)) ^ 2 < 1 := by
-      have hle := last_sq_le_one (hx_sph p)
-      refine lt_of_le_of_ne hle fun heq => hp ?_
-      have : |x p (Fin.last n)| ^ 2 = 1 ^ 2 := by simpa [sq_abs] using heq
-      nlinarith [abs_nonneg (x p (Fin.last n))]
-    have hdenom : Real.sqrt (1 - (x p (Fin.last n)) ^ 2) ≠ 0 :=
-      (Real.sqrt_pos.mpr (sub_pos.mpr hlt)).ne'
-    have hx_last : Continuous (fun q => x q (Fin.last n)) :=
-      (EuclideanSpace.proj (Fin.last n)).continuous.comp hx_cont
-    have hhoriz : Continuous (fun q => horiz n (x q)) :=
-      hx_cont.sub (hx_last.smul continuous_const)
-    have hsqrt : Continuous (fun q => Real.sqrt (1 - (x q (Fin.last n)) ^ 2)) :=
-      Real.continuous_sqrt.comp (continuous_const.sub (hx_last.pow 2))
-    exact ((ha_cont.continuousAt.div hsqrt.continuousAt hdenom).smul hhoriz.continuousAt).add
-      (hb_cont.continuousAt.smul continuousAt_const)
+lemma wedgeInterContractSimp1_face0 (n d : ℕ) (σ : SingSimp (WedgeInterObj n d) 0) :
+    singFace (0 : Fin 2) (wedgeInterContractSimp1 n d σ) = σ := by
+  apply singSimp_ext
+  apply ConcreteCategory.hom_ext
+  intro u
+  cases u with | up s =>
+  have hs : s = stdVert 0 0 := by
+    apply Subtype.ext; funext i
+    rw [Fin.eq_zero i]
+    have h1 := s.2.2
+    rw [Fin.sum_univ_one] at h1
+    simpa [stdVert] using h1
+  subst hs
+  have hmap0 : (stdSimplex.map (S := ℝ) (Fin.succAbove (0 : Fin 2)) (stdVert 0 0)).1 0 = 0 := by
+    have hsum := stdSimplex_map_sum (m := 0) (Fin.succAbove (0 : Fin 2)) (stdVert 0 0)
+      (fun j => fun _ : Fin 1 => if j = (0 : Fin 2) then (1 : ℝ) else 0)
+    have h0 := congrFun hsum 0
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at h0
+    rw [Fin.sum_univ_two, Fin.sum_univ_one] at h0
+    have hval1 : (stdVert 0 0).1 0 = 1 := by simp [stdVert]
+    have hsuc : Fin.succAbove (0 : Fin 2) (0 : Fin 1) = (1 : Fin 2) := rfl
+    rw [hval1, hsuc] at h0
+    have hne : (1 : Fin 2) ≠ (0 : Fin 2) := by decide
+    simp only [ite_true, if_neg hne, mul_one, mul_zero, add_zero] at h0
+    exact h0
+  change wedgeInterContractFun n d (⟨(stdSimplex.map (S := ℝ) (Fin.succAbove (0 : Fin 2))
+      (stdVert 0 0)).1 0, by rw [hmap0], by rw [hmap0]; norm_num⟩,
+      singEval σ (stdVert 0 0)) = singEval σ (stdVert 0 0)
+  have hzero : (⟨(stdSimplex.map (S := ℝ) (Fin.succAbove (0 : Fin 2))
+      (stdVert 0 0)).1 0, by rw [hmap0], by rw [hmap0]; norm_num⟩ : unitInterval) = 0 :=
+    Subtype.ext hmap0
+  rw [hzero]
+  exact (wedgeInter_contract_homotopy n d).map_zero_left _
 
-lemma scaleVec_id {n : ℕ} {x : Euc n} (hx : x ∈ Metric.sphere (0 : Euc n) 1) :
-    scaleVec n x (Real.sqrt (1 - (x (Fin.last n)) ^ 2)) (x (Fin.last n)) = x := by
-  by_cases h1 : (x (Fin.last n)) ^ 2 = 1
-  · have habs : |x (Fin.last n)| = 1 := by
-      have : |x (Fin.last n)| ^ 2 = 1 ^ 2 := by simpa [sq_abs] using h1
-      nlinarith [abs_nonneg (x (Fin.last n))]
-    have hxeq := eq_smul_eLast_of_last_eq hx habs rfl
-    simp [scaleVec, h1, ← hxeq]
-  · have hpos : 0 < 1 - (x (Fin.last n)) ^ 2 := sub_pos.mpr (lt_of_le_of_ne (last_sq_le_one hx) h1)
-    have hne : Real.sqrt (1 - (x (Fin.last n)) ^ 2) ≠ 0 := (Real.sqrt_pos.mpr hpos).ne'
-    simp [scaleVec, div_self hne, horiz]
+lemma wedgeInterContractSimp1_face1 (n d : ℕ) (σ : SingSimp (WedgeInterObj n d) 0) :
+    singFace (1 : Fin 2) (wedgeInterContractSimp1 n d σ) = wedgeInterBaseSimp0 n d := by
+  apply singSimp_ext
+  apply ConcreteCategory.hom_ext
+  intro u
+  cases u with | up s =>
+  have hs : s = stdVert 0 0 := by
+    apply Subtype.ext; funext i
+    rw [Fin.eq_zero i]
+    have h1 := s.2.2
+    rw [Fin.sum_univ_one] at h1
+    simpa [stdVert] using h1
+  subst hs
+  have hmap1 : (stdSimplex.map (S := ℝ) (Fin.succAbove (1 : Fin 2)) (stdVert 0 0)).1 0 = 1 := by
+    have hsum := stdSimplex_map_sum (m := 0) (Fin.succAbove (1 : Fin 2)) (stdVert 0 0)
+      (fun j => fun _ : Fin 1 => if j = (0 : Fin 2) then (1 : ℝ) else 0)
+    have h0 := congrFun hsum 0
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at h0
+    rw [Fin.sum_univ_two, Fin.sum_univ_one] at h0
+    have hval1 : (stdVert 0 0).1 0 = 1 := by simp [stdVert]
+    have hsuc : Fin.succAbove (1 : Fin 2) (0 : Fin 1) = (0 : Fin 2) := rfl
+    rw [hval1, hsuc] at h0
+    have hne : (1 : Fin 2) ≠ (0 : Fin 2) := by decide
+    simp only [ite_true, if_neg hne, mul_one, mul_zero, add_zero] at h0
+    exact h0
+  change wedgeInterContractFun n d (⟨(stdSimplex.map (S := ℝ) (Fin.succAbove (1 : Fin 2))
+      (stdVert 0 0)).1 0, by rw [hmap1]; norm_num, by rw [hmap1]⟩,
+      singEval σ (stdVert 0 0)) =
+    ⟨wedgeBase n d, wedgeBase_mem_wedgeInter n d⟩
+  have hone : (⟨(stdSimplex.map (S := ℝ) (Fin.succAbove (1 : Fin 2))
+      (stdVert 0 0)).1 0, by rw [hmap1]; norm_num, by rw [hmap1]⟩ : unitInterval) = 1 :=
+    Subtype.ext hmap1
+  rw [hone]
+  exact (wedgeInter_contract_homotopy n d).map_one_left _
 
-/-- Suspension self-map of S^n induced by α : ℝ → ℝ fixing ±1 and mapping [-1, 1] → [-1, 1]. -/
-noncomputable def suspMap (n : ℕ) (α : ℝ → ℝ) (hcont : Continuous α)
-    (hbound : ∀ t ∈ Set.Icc (-1 : ℝ) 1, α t ∈ Set.Icc (-1 : ℝ) 1)
-    (hpole : α (-1) = -1 ∧ α 1 = 1) : Sph n ⟶ Sph n :=
+lemma wedgeInter_aug_zero_eq_bdry (n d : ℕ)
+    (c : SChain (WedgeInterObj n d) 0) (haug : sChainAug _ c = 0) :
+    ∃ b : SChain (WedgeInterObj n d) 1, sChainBdry _ 0 b = c := by
+  let lift : SChain (WedgeInterObj n d) 0 →ₗ[ℤ] SChain (WedgeInterObj n d) 1 :=
+    Finsupp.linearCombination ℤ fun σ => Finsupp.single (wedgeInterContractSimp1 n d σ) (1 : ℤ)
+  have hbdry : ∀ x : SChain (WedgeInterObj n d) 0,
+      sChainBdry _ 0 (lift x) = x - sChainAug _ x • Finsupp.single (wedgeInterBaseSimp0 n d) (1 : ℤ) := by
+    intro x
+    induction x using Finsupp.induction_linear with
+    | zero => simp
+    | add u v hu hv => simp [hu, hv, add_smul]; abel
+    | single σ a =>
+      have h1 : Finsupp.single σ a = a • Finsupp.single σ 1 := by simp [Finsupp.smul_single]
+      rw [h1, map_zsmul, map_zsmul, map_zsmul, smul_assoc, ← smul_sub]
+      congr 1
+      have hlift : lift (Finsupp.single σ 1) = Finsupp.single (wedgeInterContractSimp1 n d σ) 1 := by
+        simp [lift]
+      rw [hlift, sChainBdry_single, sChainAug_single, one_smul, Fin.sum_univ_two,
+        wedgeInterContractSimp1_face0, wedgeInterContractSimp1_face1]
+      simp [sub_eq_add_neg]
+  refine ⟨lift c, ?_⟩
+  rw [hbdry c, haug, zero_smul, sub_zero]
+
+
+lemma singSimpMap_subtype_injective {X : TopCat.{0}} (S : Set X) (k : ℕ) :
+    Function.Injective (singSimpMap (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩ :
+      TopCat.of S ⟶ X) (k := k)) := by
+  intro σ τ h
+  apply singSimp_ext
+  ext u
+  exact congrArg (fun ρ : SingSimp X k => singHom ρ u) h
+
+lemma sChainMap_subtype_injective {X : TopCat.{0}} (S : Set X) (k : ℕ) :
+    Function.Injective (sChainMap (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩ :
+      TopCat.of S ⟶ X) k) := by
+  intro c₁ c₂ h
+  rw [sChainMap, Finsupp.lmapDomain_apply, Finsupp.lmapDomain_apply] at h
+  exact Finsupp.mapDomain_injective (singSimpMap_subtype_injective S k) h
+
+lemma lift_chain_to_subtype {X : TopCat.{0}} (S : Set X) (k : ℕ) (c : SChain X k)
+    (hc : ∀ σ ∈ c.support, ∀ t : stdSimplex ℝ (Fin (k + 1)), singEval σ t ∈ S) :
+    ∃ c' : SChain (TopCat.of S) k,
+      sChainMap (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩ : TopCat.of S ⟶ X) k c' = c := by
+  let incl : TopCat.of S ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
+  have hsingle : ∀ σ : SingSimp X k,
+      (∀ t : stdSimplex ℝ (Fin (k + 1)), singEval σ t ∈ S) →
+      ∃ σ' : SingSimp (TopCat.of S) k, singSimpMap incl σ' = σ := by
+    intro σ hσ
+    let σ' : SingSimp (TopCat.of S) k :=
+      mkSingSimp (TopCat.ofHom
+        { toFun := fun u => ⟨singHom σ u, hσ u.down⟩
+          continuous_toFun := Continuous.subtype_mk (singHom σ).hom.continuous _ })
+    refine ⟨σ', ?_⟩
+    apply singSimp_ext
+    ext u; rfl
+  let liftF : SingSimp X k → SChain (TopCat.of S) k := fun σ =>
+    if h : ∀ t : stdSimplex ℝ (Fin (k + 1)), singEval σ t ∈ S then
+      Finsupp.single (Classical.choose (hsingle σ h)) 1
+    else 0
+  refine ⟨∑ σ ∈ c.support, (c σ) • liftF σ, ?_⟩
+  rw [map_sum]
+  have hterm : ∀ σ ∈ c.support,
+      sChainMap incl k ((c σ) • liftF σ) = Finsupp.single σ (c σ) := by
+    intro σ hσ
+    rw [map_zsmul]
+    dsimp only [liftF]
+    rw [dif_pos (hc σ hσ), sChainMap_single, Classical.choose_spec (hsingle σ (hc σ hσ))]
+    simp [Finsupp.smul_single]
+  rw [Finset.sum_congr rfl hterm]
+  exact Finsupp.sum_single c
+
+lemma support_bdry_subset_image {X : TopCat.{0}} (S : Set X) (k : ℕ) (c : SChain X (k + 1))
+    (hc : ∀ σ ∈ c.support, ∀ t : stdSimplex ℝ (Fin (k + 2)), singEval σ t ∈ S) :
+    ∀ ρ ∈ (sChainBdry X k c).support, ∀ t : stdSimplex ℝ (Fin (k + 1)), singEval ρ t ∈ S := by
+  intro ρ hρ t
+  rcases mem_support_linearMap (sChainBdry X k) c hρ with ⟨σ, hσ, hρσ⟩
+  rw [sChainBdry_single] at hρσ
+  rcases Finset.mem_biUnion.mp (Finsupp.support_finsetSum hρσ) with ⟨i, _, hi⟩
+  have hρ_eq : ρ = singFace i σ :=
+    Finset.mem_singleton.mp (Finsupp.support_single_subset (Finsupp.support_smul hi))
+  subst hρ_eq
+  exact hc σ hσ (stdSimplex.map (S := ℝ) (Fin.succAbove i) t)
+
+lemma sChainAug_map {X Y : TopCat.{0}} (f : X ⟶ Y) (c : SChain X 0) :
+    sChainAug Y (sChainMap f 0 c) = sChainAug X c := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single σ a =>
+    have h1 : Finsupp.single σ a = a • Finsupp.single σ 1 := by simp [Finsupp.smul_single]
+    rw [h1, map_zsmul, map_zsmul, map_zsmul, sChainMap_single, sChainAug_single, sChainAug_single]
+
+
+/-- Canonical inclusion `V ⟶ U_m` inside `Wedge n d`. -/
+def wedgeInterToOpen (n d : ℕ) (m : Fin d) : WedgeInterObj n d ⟶ WedgeOpenObj n d m :=
   TopCat.ofHom
-    { toFun := fun x =>
-        ⟨scaleVec n x.1 (Real.sqrt (1 - (α (x.1 (Fin.last n))) ^ 2)) (α (x.1 (Fin.last n))),
-          scaleVec_mem_sphere x.2
-            (by
-              have hb := hbound _ (last_mem_Icc x.2)
-              nlinarith [hb.1, hb.2])
-            (fun h => by
-              rcases abs_eq zero_le_one |>.mp h with h1 | hm1
-              · rw [h1, hpole.2]; simp
-              · rw [hm1, hpole.1]; simp)⟩
-      continuous_toFun := by
-        refine Continuous.subtype_mk ?_ _
-        have hx_last : Continuous (fun x : Sph n => x.1 (Fin.last n)) :=
-          (EuclideanSpace.proj (Fin.last n)).continuous.comp continuous_subtype_val
-        refine continuous_scaleVec Subtype.val continuous_subtype_val (fun x => x.2)
-          (fun x => Real.sqrt (1 - (α (x.1 (Fin.last n))) ^ 2))
-          (fun x => α (x.1 (Fin.last n)))
-          (Real.continuous_sqrt.comp (continuous_const.sub ((hcont.comp hx_last).pow 2)))
-          (hcont.comp hx_last) (fun _ => Real.sqrt_nonneg _) ?_
-        intro x h
-        rcases abs_eq zero_le_one |>.mp h with h1 | hm1
-        · rw [h1, hpole.2]; simp
-        · rw [hm1, hpole.1]; simp }
-
-/-- Any suspension map fixing ±1 is homotopic to 𝟙 (Sph n). -/
-noncomputable def suspMapHomotopyId (n : ℕ) (α : ℝ → ℝ) (hcont : Continuous α)
-    (hbound : ∀ t ∈ Set.Icc (-1 : ℝ) 1, α t ∈ Set.Icc (-1 : ℝ) 1)
-    (hpole : α (-1) = -1 ∧ α 1 = 1) :
-    TopCat.Homotopy (suspMap n α hcont hbound hpole) (𝟙 (Sph n)) where
-  toFun := fun p =>
-    let s : ℝ := p.1.1
-    let x := p.2
-    let t := x.1 (Fin.last n)
-    let u := (1 - s) * α t + s * t
-    ⟨scaleVec n x.1 (Real.sqrt (1 - u ^ 2)) u,
-      scaleVec_mem_sphere x.2
-        (by
-          have ht := last_mem_Icc x.2
-          have ha := hbound t ht
-          have hs0 : 0 ≤ s := p.1.2.1
-          have hs1 : s ≤ 1 := p.1.2.2
-          have hu1 : -1 ≤ u := by nlinarith [ht.1, ha.1]
-          have hu2 : u ≤ 1 := by nlinarith [ht.2, ha.2]
-          nlinarith)
-        (fun h => by
-          rcases abs_eq zero_le_one |>.mp h with h1 | hm1
-          · have : u = 1 := by simp only [u, t, h1, hpole.2]; ring
-            rw [this]; simp
-          · have : u = -1 := by simp only [u, t, hm1, hpole.1]; ring
-            rw [this]; simp)⟩
-  continuous_toFun := by
-    refine Continuous.subtype_mk ?_ _
-    have hx_cont : Continuous (fun p : unitInterval × Sph n => p.2.1) :=
-      continuous_subtype_val.comp continuous_snd
-    have hs_cont : Continuous (fun p : unitInterval × Sph n => p.1.1) :=
-      continuous_subtype_val.comp continuous_fst
-    have ht_cont : Continuous (fun p : unitInterval × Sph n => p.2.1 (Fin.last n)) :=
-      (EuclideanSpace.proj (Fin.last n)).continuous.comp hx_cont
-    have hu_cont : Continuous (fun p : unitInterval × Sph n =>
-        (1 - p.1.1) * α (p.2.1 (Fin.last n)) + p.1.1 * p.2.1 (Fin.last n)) :=
-      ((continuous_const.sub hs_cont).mul (hcont.comp ht_cont)).add (hs_cont.mul ht_cont)
-    refine continuous_scaleVec _ hx_cont (fun p => p.2.2)
-      (fun p => Real.sqrt (1 - ((1 - p.1.1) * α (p.2.1 (Fin.last n)) + p.1.1 * p.2.1 (Fin.last n)) ^ 2))
-      _ (Real.continuous_sqrt.comp (continuous_const.sub (hu_cont.pow 2))) hu_cont
-      (fun _ => Real.sqrt_nonneg _) ?_
-    intro p h
-    rcases abs_eq zero_le_one |>.mp h with h1 | hm1
-    · have : (1 - p.1.1) * α (p.2.1 (Fin.last n)) + p.1.1 * p.2.1 (Fin.last n) = 1 := by
-        rw [h1, hpole.2]; ring
-      rw [this]; simp
-    · have : (1 - p.1.1) * α (p.2.1 (Fin.last n)) + p.1.1 * p.2.1 (Fin.last n) = -1 := by
-        rw [hm1, hpole.1]; ring
-      rw [this]; simp
-  map_zero_left := fun x => by
-    apply Subtype.ext
-    simp [suspMap]
-  map_one_left := fun x => by
-    apply Subtype.ext
-    simpa using scaleVec_id x.2
-
-/-- Rotation by θ in the (0, last) plane (for n > 0). -/
-noncomputable def rotVec (n : ℕ) (θ : ℝ) (x : Euc n) : Euc n :=
-  WithLp.toLp 2 fun i : Fin (n + 1) =>
-    if i = 0 then Real.cos θ * x 0 - Real.sin θ * x (Fin.last n)
-    else if i = Fin.last n then Real.sin θ * x 0 + Real.cos θ * x (Fin.last n)
-    else x i
-
-lemma rotVec_apply (n : ℕ) (θ : ℝ) (x : Euc n) (i : Fin (n + 1)) :
-    rotVec n θ x i =
-      if i = 0 then Real.cos θ * x 0 - Real.sin θ * x (Fin.last n)
-      else if i = Fin.last n then Real.sin θ * x 0 + Real.cos θ * x (Fin.last n)
-      else x i := rfl
-
-lemma rotVec_mem_sphere {n : ℕ} (hn : 0 < n) (θ : ℝ) {x : Euc n}
-    (hx : x ∈ Metric.sphere (0 : Euc n) 1) :
-    rotVec n θ x ∈ Metric.sphere (0 : Euc n) 1 := by
-  have hne : (0 : Fin (n + 1)) ≠ Fin.last n := by
-    intro h
-    have := congr_arg Fin.val h
-    simp at this
-    omega
-  rw [mem_sphere_iff_sum_sq] at hx ⊢
-  rw [← hx]
-  have hsplit : ∀ f : Fin (n + 1) → ℝ,
-      ∑ i : Fin (n + 1), f i =
-        f 0 + f (Fin.last n) + ∑ i ∈ (Finset.univ.erase (0 : Fin (n + 1))).erase (Fin.last n), f i := by
-    intro f
-    rw [← Finset.add_sum_erase Finset.univ f (Finset.mem_univ (0 : Fin (n + 1)))]
-    rw [← Finset.add_sum_erase (Finset.univ.erase 0) f (Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_univ _⟩)]
-    ring
-  rw [hsplit, hsplit]
-  have h0 : rotVec n θ x 0 = Real.cos θ * x 0 - Real.sin θ * x (Fin.last n) := by
-    simp [rotVec]
-  have hlast : rotVec n θ x (Fin.last n) = Real.sin θ * x 0 + Real.cos θ * x (Fin.last n) := by
-    simp [rotVec, hne.symm]
-  have hrest : ∑ i ∈ (Finset.univ.erase (0 : Fin (n + 1))).erase (Fin.last n), (rotVec n θ x i) ^ 2 =
-      ∑ i ∈ (Finset.univ.erase (0 : Fin (n + 1))).erase (Fin.last n), (x i) ^ 2 := by
-    refine Finset.sum_congr rfl fun i hi => ?_
-    have hi1 : i ≠ Fin.last n := (Finset.mem_erase.mp hi).1
-    have hi2 : i ≠ 0 := (Finset.mem_erase.mp (Finset.mem_erase.mp hi).2).1
-    simp [rotVec, hi1, hi2]
-  rw [h0, hlast, hrest]
-  have hcs := Real.sin_sq_add_cos_sq θ
-  nlinarith
-
-lemma continuous_rotVec (n : ℕ) : Continuous (fun p : ℝ × Euc n => rotVec n p.1 p.2) := by
-  have h1 : Continuous (fun p : ℝ × Euc n => fun i : Fin (n + 1) =>
-      if i = 0 then Real.cos p.1 * p.2 0 - Real.sin p.1 * p.2 (Fin.last n)
-      else if i = Fin.last n then Real.sin p.1 * p.2 0 + Real.cos p.1 * p.2 (Fin.last n)
-      else p.2 i) := by
-    refine continuous_pi fun i => ?_
-    split_ifs
-    · exact ((Real.continuous_cos.comp continuous_fst).mul
-        ((EuclideanSpace.proj 0).continuous.comp continuous_snd)).sub
-        ((Real.continuous_sin.comp continuous_fst).mul
-        ((EuclideanSpace.proj (Fin.last n)).continuous.comp continuous_snd))
-    · exact ((Real.continuous_sin.comp continuous_fst).mul
-        ((EuclideanSpace.proj 0).continuous.comp continuous_snd)).add
-        ((Real.continuous_cos.comp continuous_fst).mul
-        ((EuclideanSpace.proj (Fin.last n)).continuous.comp continuous_snd))
-    · exact (EuclideanSpace.proj i).continuous.comp continuous_snd
-  exact (EuclideanSpace.equiv (Fin (n + 1)) ℝ).symm.continuous.comp h1
-
-lemma continuous_rotVec_comp {P : Type} [TopologicalSpace P] (n : ℕ)
-    {θ : P → ℝ} {x : P → Euc n} (hθ : Continuous θ) (hx : Continuous x) :
-    Continuous (fun p => rotVec n (θ p) (x p)) := by
-  have h1 : Continuous (fun p : P => fun i : Fin (n + 1) =>
-      if i = 0 then Real.cos (θ p) * x p 0 - Real.sin (θ p) * x p (Fin.last n)
-      else if i = Fin.last n then Real.sin (θ p) * x p 0 + Real.cos (θ p) * x p (Fin.last n)
-      else x p i) := by
-    refine continuous_pi fun i => ?_
-    split_ifs
-    · exact ((Real.continuous_cos.comp hθ).mul ((EuclideanSpace.proj 0).continuous.comp hx)).sub
-        ((Real.continuous_sin.comp hθ).mul ((EuclideanSpace.proj (Fin.last n)).continuous.comp hx))
-    · exact ((Real.continuous_sin.comp hθ).mul ((EuclideanSpace.proj 0).continuous.comp hx)).add
-        ((Real.continuous_cos.comp hθ).mul ((EuclideanSpace.proj (Fin.last n)).continuous.comp hx))
-    · exact (EuclideanSpace.proj i).continuous.comp hx
-  exact (EuclideanSpace.equiv (Fin (n + 1)) ℝ).symm.continuous.comp h1
-
-noncomputable def rotPiHom {n : ℕ} (hn : 0 < n) : Sph n ⟶ Sph n :=
-  TopCat.ofHom
-    { toFun := fun x => ⟨rotVec n Real.pi x.1, rotVec_mem_sphere hn Real.pi x.2⟩
-      continuous_toFun := Continuous.subtype_mk
-        (continuous_rotVec_comp n continuous_const continuous_subtype_val) _ }
-
-noncomputable def rotPiHomotopyId {n : ℕ} (hn : 0 < n) :
-    TopCat.Homotopy (rotPiHom hn) (𝟙 (Sph n)) where
-  toFun := fun p =>
-    ⟨rotVec n ((1 - p.1.1) * Real.pi) p.2.1, rotVec_mem_sphere hn _ p.2.2⟩
-  continuous_toFun := by
-    refine Continuous.subtype_mk ?_ _
-    exact continuous_rotVec_comp n
-      ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul continuous_const)
-      (continuous_subtype_val.comp continuous_snd)
-  map_zero_left := fun x => by
-    apply Subtype.ext
-    ext i
-    have h0 : (1 - (0 : unitInterval).1) * Real.pi = Real.pi := by simp
-    change rotVec n ((1 - (0 : unitInterval).1) * Real.pi) x.1 i = rotVec n Real.pi x.1 i
-    rw [h0]
-  map_one_left := fun x => by
-    apply Subtype.ext
-    ext i
-    have h0 : (1 - (1 : unitInterval).1) * Real.pi = 0 := by simp
-    change rotVec n ((1 - (1 : unitInterval).1) * Real.pi) x.1 i = x.1 i
-    rw [h0, rotVec_apply, Real.cos_zero, Real.sin_zero]
-    split_ifs with h0' hl
-    · rw [h0']; ring
-    · rw [hl]; ring
-    · rfl
-
-lemma rotVec_pi_eLast {n : ℕ} (hn : 0 < n) :
-    rotVec n Real.pi (eLast n) = - eLast n := by
-  have hne : (0 : Fin (n + 1)) ≠ Fin.last n := by
-    intro h; have := congr_arg Fin.val h; simp at this; omega
-  ext i
-  rw [rotVec_apply, PiLp.neg_apply, Real.cos_pi, Real.sin_pi]
-  by_cases h0 : i = 0
-  · subst h0; simp [eLast_apply, hne]
-  · by_cases hl : i = Fin.last n
-    · subst hl; simp [eLast_apply, hne.symm]
-    · simp [eLast_apply, h0, hl]
-
-lemma rotVec_pi_neg_eLast {n : ℕ} (hn : 0 < n) :
-    rotVec n Real.pi (- eLast n) = eLast n := by
-  have hne : (0 : Fin (n + 1)) ≠ Fin.last n := by
-    intro h; have := congr_arg Fin.val h; simp at this; omega
-  ext i
-  rw [rotVec_apply, Real.cos_pi, Real.sin_pi]
-  by_cases h0 : i = 0
-  · subst h0; simp [eLast_apply, hne]
-  · by_cases hl : i = Fin.last n
-    · subst hl; simp [eLast_apply, hne.symm]
-    · simp [eLast_apply, h0, hl]
-
-/-! ### Pearl necklace of Euclidean n-spheres -/
-
-noncomputable def pearlCenter (n k : ℕ) : Euc n := (2 * (k : ℝ)) • eLast n
-
-def PearlSet (n m : ℕ) : Set (Euc n) :=
-  {v | ∃ k < m, v - pearlCenter n k ∈ Metric.sphere (0 : Euc n) 1}
-
-abbrev Pearl (n m : ℕ) : TopCat.{0} := TopCat.of (PearlSet n m)
-
-lemma pearl_last_bounds {n k : ℕ} {v : Euc n}
-    (hv : v - pearlCenter n k ∈ Metric.sphere (0 : Euc n) 1) :
-    2 * (k : ℝ) - 1 ≤ v (Fin.last n) ∧ v (Fin.last n) ≤ 2 * (k : ℝ) + 1 := by
-  have h := last_mem_Icc hv
-  simp only [PiLp.sub_apply, pearlCenter, PiLp.smul_apply, eLast_apply, ↓reduceIte,
-    smul_eq_mul, mul_one] at h
-  constructor <;> linarith
-
-lemma pearl_eq_pole_of_last {n k : ℕ} {v : Euc n}
-    (hv : v - pearlCenter n k ∈ Metric.sphere (0 : Euc n) 1)
-    {s : ℝ} (hs : |s| = 1) (hlast : v (Fin.last n) = 2 * (k : ℝ) + s) :
-    v = (2 * (k : ℝ) + s) • eLast n := by
-  have h1 : (v - pearlCenter n k) (Fin.last n) = s := by
-    simp only [PiLp.sub_apply, pearlCenter, PiLp.smul_apply, eLast_apply, ↓reduceIte,
-      smul_eq_mul, mul_one, hlast]
-    ring
-  have h2 := eq_smul_eLast_of_last_eq hv hs h1
-  have h3 : v = pearlCenter n k + s • eLast n := eq_add_of_sub_eq' h2
-  rw [h3, pearlCenter, ← add_smul]
-
-lemma pearl_unique_sphere {n m k : ℕ} {v : Euc n} (hv : v ∈ PearlSet n m)
-    (hlo : 2 * (k : ℝ) - 1 < v (Fin.last n)) (hhi : v (Fin.last n) < 2 * (k : ℝ) + 1) :
-    v - pearlCenter n k ∈ Metric.sphere (0 : Euc n) 1 := by
-  rcases hv with ⟨j, _, hj⟩
-  have hb := pearl_last_bounds hj
-  have hjk : j = k := by
-    have h1 : (j : ℝ) < (k : ℝ) + 1 := by linarith
-    have h2 : (k : ℝ) < (j : ℝ) + 1 := by linarith
-    have h1' : j < k + 1 := by exact_mod_cast h1
-    have h2' : k < j + 1 := by exact_mod_cast h2
-    omega
-  rwa [hjk] at hj
-
-lemma pole_mem_pearl {n m k : ℕ} (hk : k < m) {s : ℝ} (hs : |s| = 1) :
-    (2 * (k : ℝ) + s) • eLast n ∈ PearlSet n m := by
-  refine ⟨k, hk, ?_⟩
-  have hsub : (2 * (k : ℝ) + s) • eLast n - pearlCenter n k = s • eLast n := by
-    rw [pearlCenter, add_smul, add_sub_cancel_left]
-  rw [hsub, Metric.mem_sphere, dist_zero_right, norm_smul, Real.norm_eq_abs, hs, norm_eLast, mul_one]
-
-/-- Inclusion of the k-th sphere into Pearl n m. -/
-noncomputable def ιPearl (n m k : ℕ) (hk : k < m) : Sph n ⟶ Pearl n m :=
-  TopCat.ofHom
-    { toFun := fun x => ⟨x.1 + pearlCenter n k, ⟨k, hk, by simpa using x.2⟩⟩
-      continuous_toFun := Continuous.subtype_mk (continuous_subtype_val.add continuous_const) _ }
-
-/-- Projection of Pearl n m onto the k-th sphere (collapsing earlier pearls to -eLast, later to +eLast). -/
-noncomputable def pPearl (n m k : ℕ) : Pearl n m ⟶ Sph n :=
-  TopCat.ofHom
-    { toFun := fun v =>
-        if hlo : v.1 (Fin.last n) ≤ 2 * (k : ℝ) - 1 then
-          ⟨- eLast n, by rw [Metric.mem_sphere, dist_zero_right, norm_neg, norm_eLast]⟩
-        else if hhi : 2 * (k : ℝ) + 1 ≤ v.1 (Fin.last n) then
-          ⟨eLast n, by rw [Metric.mem_sphere, dist_zero_right, norm_eLast]⟩
-        else
-          ⟨v.1 - pearlCenter n k, pearl_unique_sphere v.2 (lt_of_not_ge hlo) (lt_of_not_ge hhi)⟩
-      continuous_toFun := by
-        refine Continuous.subtype_mk ?_ _
-        have hlast : Continuous (fun v : Pearl n m => v.1 (Fin.last n)) :=
-          (EuclideanSpace.proj (Fin.last n)).continuous.comp continuous_subtype_val
-        have hmid : Continuous (fun v : Pearl n m =>
-            if 2 * (k : ℝ) + 1 ≤ v.1 (Fin.last n) then eLast n else v.1 - pearlCenter n k) := by
-          refine Continuous.if_le continuous_const (continuous_subtype_val.sub continuous_const)
-            continuous_const hlast ?_
-          intro v hv
-          -- hv : 2 * k + 1 = v.1 (Fin.last n)
-          by_cases hmem : v.1 - pearlCenter n k ∈ Metric.sphere (0 : Euc n) 1
-          · have hveq := pearl_eq_pole_of_last hmem (s := 1) (by simp) hv.symm
-            rw [hveq, pearlCenter, add_smul, one_smul, add_sub_cancel_left]
-          · rcases v.2 with ⟨j, _, hj⟩
-            have hb := pearl_last_bounds hj
-            have hcases : j = k ∨ j = k + 1 := by
-              have h1 : (j : ℝ) ≤ (k : ℝ) + 1 := by linarith
-              have h2 : (k : ℝ) ≤ (j : ℝ) := by linarith
-              have h1' : j ≤ k + 1 := by exact_mod_cast h1
-              have h2' : k ≤ j := by exact_mod_cast h2
-              omega
-            rcases hcases with rfl | rfl
-            · exact (hmem hj).elim
-            · have hveq := pearl_eq_pole_of_last hj (s := -1) (by simp) (by push_cast; linarith)
-              have hveq' : v.1 = (2 * (k : ℝ) + 1) • eLast n := by
-                convert hveq using 2; push_cast; ring
-              rw [hveq', pearlCenter, add_smul, one_smul, add_sub_cancel_left]
-        have hcont_if : Continuous (fun v : Pearl n m =>
-            if v.1 (Fin.last n) ≤ 2 * (k : ℝ) - 1 then - eLast n
-            else if 2 * (k : ℝ) + 1 ≤ v.1 (Fin.last n) then eLast n
-            else v.1 - pearlCenter n k) := by
-          refine Continuous.if_le continuous_const hmid hlast continuous_const ?_
-          intro v hv
-          have hnot : ¬ (2 * (k : ℝ) + 1 ≤ v.1 (Fin.last n)) := by linarith
-          rw [if_neg hnot]
-          rcases v.2 with ⟨j, _, hj⟩
-          have hb := pearl_last_bounds hj
-          have hcases : j = k ∨ j + 1 = k := by
-            have h1 : (j : ℝ) ≤ (k : ℝ) := by linarith
-            have h2 : (k : ℝ) ≤ (j : ℝ) + 1 := by linarith
-            have h1' : j ≤ k := by exact_mod_cast h1
-            have h2' : k ≤ j + 1 := by exact_mod_cast h2
-            omega
-          rcases hcases with rfl | hjk
-          · have hveq := pearl_eq_pole_of_last hj (s := -1) (by simp) (by linarith)
-            rw [hveq, pearlCenter, add_smul, neg_one_smul, add_sub_cancel_left]
-          · subst hjk
-            have hveq := pearl_eq_pole_of_last hj (s := 1) (by simp) (by push_cast at hv ⊢; linarith)
-            have hveq' : v.1 = (2 * ((j + 1 : ℕ) : ℝ) + (-1)) • eLast n := by
-              convert hveq using 2; push_cast; ring
-            rw [hveq', pearlCenter, add_smul, neg_one_smul, add_sub_cancel_left]
-        refine hcont_if.congr fun v => ?_
-        dsimp only
-        cases Real.decidableLE (v.1 (Fin.last n)) (2 * (k : ℝ) - 1) with
-        | isTrue h1 => simp [h1]
-        | isFalse h1 =>
-          cases Real.decidableLE (2 * (k : ℝ) + 1) (v.1 (Fin.last n)) with
-          | isTrue h2 => simp [h1, h2]
-          | isFalse h2 => simp [h1, h2] }
-
-lemma pPearl_val (n m k : ℕ) (v : Pearl n m) :
-    (pPearl n m k v).1 =
-      if v.1 (Fin.last n) ≤ 2 * (k : ℝ) - 1 then - eLast n
-      else if 2 * (k : ℝ) + 1 ≤ v.1 (Fin.last n) then eLast n
-      else v.1 - pearlCenter n k := by
-  change (if hlo : v.1 (Fin.last n) ≤ 2 * (k : ℝ) - 1 then
-      (⟨- eLast n, _⟩ : Sph n)
-    else if hhi : 2 * (k : ℝ) + 1 ≤ v.1 (Fin.last n) then
-      ⟨eLast n, _⟩
-    else ⟨v.1 - pearlCenter n k, _⟩).1 = _
-  by_cases h1 : v.1 (Fin.last n) ≤ 2 * (k : ℝ) - 1
-  · simp [h1]
-  · by_cases h2 : 2 * (k : ℝ) + 1 ≤ v.1 (Fin.last n)
-    · simp [h1, h2]
-    · simp [h1, h2]
-
-/-- Inclusion Pearl n m ⟶ Pearl n (m + 1). -/
-noncomputable def jLeft (n m : ℕ) : Pearl n m ⟶ Pearl n (m + 1) :=
-  TopCat.ofHom
-    { toFun := fun v => ⟨v.1, by rcases v.2 with ⟨k, hk, h⟩; exact ⟨k, Nat.lt_succ_of_lt hk, h⟩⟩
+    { toFun := fun w => ⟨w.1, wedgeInter_subset_wedgeOpen n d m w.2⟩
       continuous_toFun := Continuous.subtype_mk continuous_subtype_val _ }
 
-/-- Retraction Pearl n (m + 1) ⟶ Pearl n m collapsing the last pearl C m to P_m (for m > 0). -/
-noncomputable def rLeft (n m : ℕ) (hm : 0 < m) : Pearl n (m + 1) ⟶ Pearl n m :=
-  TopCat.ofHom
-    { toFun := fun v =>
-        if h : v.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then
-          ⟨v.1, by
-            rcases v.2 with ⟨k, hk, hkv⟩
-            by_cases hkm : k < m
-            · exact ⟨k, hkm, hkv⟩
-            · have hk_eq : k = m := by omega
-              rw [hk_eq] at hkv
-              have hb := pearl_last_bounds hkv
-              have hlast : v.1 (Fin.last n) = 2 * (m : ℝ) + (-1) := by linarith
-              have hveq := pearl_eq_pole_of_last hkv (s := -1) (by simp) hlast
-              have hveq' : v.1 = (2 * ((m - 1 : ℕ) : ℝ) + 1) • eLast n := by
-                rw [hveq]; congr 1
-                have hm1 : ((m - 1 : ℕ) : ℝ) = (m : ℝ) - 1 := by
-                  rw [Nat.cast_sub (Nat.succ_le_of_lt hm)]; simp
-                rw [hm1]; ring
-              rw [hveq']
-              exact pole_mem_pearl (Nat.sub_lt hm Nat.zero_lt_one) (by simp)⟩
-        else
-          ⟨(2 * ((m - 1 : ℕ) : ℝ) + 1) • eLast n,
-            pole_mem_pearl (Nat.sub_lt hm Nat.zero_lt_one) (by simp)⟩
-      continuous_toFun := by
-        refine Continuous.subtype_mk ?_ _
-        have hlast : Continuous (fun v : Pearl n (m + 1) => v.1 (Fin.last n)) :=
-          (EuclideanSpace.proj (Fin.last n)).continuous.comp continuous_subtype_val
-        have hcont_if : Continuous (fun v : Pearl n (m + 1) =>
-            if v.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then v.1
-            else (2 * ((m - 1 : ℕ) : ℝ) + 1) • eLast n) := by
-          refine Continuous.if_le continuous_subtype_val continuous_const hlast continuous_const ?_
-          intro v hv
-          rcases v.2 with ⟨k, hk, hkv⟩
-          have hb := pearl_last_bounds hkv
-          have hcases : k = m ∨ k = m - 1 := by
-            have h1 : (m : ℝ) - 1 ≤ (k : ℝ) := by linarith
-            have h2 : (k : ℝ) ≤ (m : ℝ) := by linarith
-            have h1' : m - 1 ≤ k := by
-              have : m ≤ k + 1 := by exact_mod_cast (show (m : ℝ) ≤ (k : ℝ) + 1 by linarith)
-              omega
-            have h2' : k ≤ m := by exact_mod_cast h2
-            omega
-          have hm1 : ((m - 1 : ℕ) : ℝ) = (m : ℝ) - 1 := by
-            rw [Nat.cast_sub (Nat.succ_le_of_lt hm)]; simp
-          rcases hcases with hk_eq | hk_eq
-          · rw [hk_eq] at hkv
-            have hveq := pearl_eq_pole_of_last hkv (s := -1) (by simp) (by linarith)
-            rw [hveq, hm1]; congr 1; ring
-          · rw [hk_eq] at hkv
-            have hveq := pearl_eq_pole_of_last hkv (s := 1) (by simp) (by rw [hm1]; linarith)
-            exact hveq
-        refine hcont_if.congr fun v => ?_
-        dsimp only
-        cases Real.decidableLE (v.1 (Fin.last n)) (2 * (m : ℝ) - 1) with
-        | isTrue h1 => simp [h1]
-        | isFalse h1 => simp [h1] }
+lemma wedgeInterToOpen_comp_incl (n d : ℕ) (m : Fin d) :
+    wedgeInterToOpen n d m ≫ wedgeOpenIncl n d m = wedgeInterIncl n d := by
+  ext w; rfl
 
-lemma rLeft_val (n m : ℕ) (hm : 0 < m) (v : Pearl n (m + 1)) :
-    (rLeft n m hm v).1 =
-      if v.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then v.1
-      else (2 * ((m - 1 : ℕ) : ℝ) + 1) • eLast n := by
-  change (if h : v.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then (⟨v.1, _⟩ : Pearl n m)
-    else ⟨(2 * ((m - 1 : ℕ) : ℝ) + 1) • eLast n, _⟩).1 = _
-  by_cases h1 : v.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 <;> simp [h1]
-
-lemma ιPearl_comp_jLeft (n m k : ℕ) (hk : k < m) :
-    ιPearl n m k hk ≫ jLeft n m = ιPearl n (m + 1) k (Nat.lt_succ_of_lt hk) := by
-  ext x; rfl
-
-lemma rLeft_comp_pPearl (n m k : ℕ) (hm : 0 < m) (hk : k < m) :
-    rLeft n m hm ≫ pPearl n m k = pPearl n (m + 1) k := by
-  apply TopCat.hom_ext
-  ext1 v
-  apply Subtype.ext
-  change (pPearl n m k (rLeft n m hm v)).1 = (pPearl n (m + 1) k v).1
-  simp only [rLeft, pPearl, TopCat.ofHom, ConcreteCategory.hom_ofHom, ContinuousMap.coe_mk]
-  by_cases h : v.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1
-  · simp [h]
-  · simp only [h, ↓reduceDIte]
-    have hm1 : ((m - 1 : ℕ) : ℝ) = (m : ℝ) - 1 := by
-      rw [Nat.cast_sub (Nat.succ_le_of_lt hm)]; simp
-    have hkm : (k : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast hk
-    have hP_last : ((2 * ((m - 1 : ℕ) : ℝ) + 1) • eLast n) (Fin.last n) = 2 * (m : ℝ) - 1 := by
-      simp [eLast_apply, hm1]; ring
-    have h1 : ¬ (2 * (m : ℝ) - 1 ≤ 2 * (k : ℝ) - 1) := by linarith
-    have h2 : 2 * (k : ℝ) + 1 ≤ 2 * (m : ℝ) - 1 := by linarith
-    have h3 : ¬ (v.1 (Fin.last n) ≤ 2 * (k : ℝ) - 1) := by linarith
-    have h4 : 2 * (k : ℝ) + 1 ≤ v.1 (Fin.last n) := by linarith
-    simp [hP_last, h1, h2, h3, h4]
-
-/-- Slide a point on C m with height < 2m down to P_m (s ∈ [0, 1]). -/
-noncomputable def slideDownPearl (n m : ℕ) (s : ℝ) (v : Euc n) : Euc n :=
-  let x := v - pearlCenter n m
-  let t := x (Fin.last n)
-  let u := (1 - s) * t + s * (-1)
-  pearlCenter n m + scaleVec n x (Real.sqrt (1 - u ^ 2)) u
-
-/-- Slide a point on C (m - 1) with height > 2m - 2 up to P_m (s ∈ [0, 1]). -/
-noncomputable def slideUpPearl (n m : ℕ) (s : ℝ) (v : Euc n) : Euc n :=
-  let x := v - pearlCenter n (m - 1)
-  let t := x (Fin.last n)
-  let u := (1 - s) * t + s * 1
-  pearlCenter n (m - 1) + scaleVec n x (Real.sqrt (1 - u ^ 2)) u
-
-/-- Restrict slideDownPearl to v last < 2m (so t ∈ [-1, 0), hence t = -1 if |t| = 1). -/
-lemma slideDownPearl_mem_of_lt {n m : ℕ} {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1) {v : Euc n}
-    (hv : v - pearlCenter n m ∈ Metric.sphere (0 : Euc n) 1)
-    (hlt : v (Fin.last n) < 2 * (m : ℝ)) :
-    slideDownPearl n m s v - pearlCenter n m ∈ Metric.sphere (0 : Euc n) 1 ∧
-      slideDownPearl n m s v (Fin.last n) < 2 * (m : ℝ) := by
-  have ht := last_mem_Icc hv
-  have htneg : (v - pearlCenter n m) (Fin.last n) < 0 := by
-    simp only [PiLp.sub_apply, pearlCenter, PiLp.smul_apply, eLast_apply, ↓reduceIte,
-      smul_eq_mul, mul_one]
-    linarith
-  set u := (1 - s) * (v - pearlCenter n m) (Fin.last n) + s * (-1)
-  have hu1 : -1 ≤ u := by nlinarith [ht.1]
-  have hu2 : u < 0 := by nlinarith
-  constructor
-  · simp only [slideDownPearl, add_sub_cancel_left]
-    refine scaleVec_mem_sphere hv (by nlinarith) ?_
-    intro h
-    rcases abs_eq zero_le_one |>.mp h with h1 | hm1
-    · linarith
-    · change |u| = 1
-      have : u = -1 := by simp only [u, hm1]; ring
-      rw [this]; simp
-  · have hu_eq : (1 - s) * (v - pearlCenter n m) (Fin.last n) + s * (-1) = u := rfl
-    change (pearlCenter n m + scaleVec n (v - pearlCenter n m) (Real.sqrt (1 - u ^ 2)) u) (Fin.last n) <
-      2 * (m : ℝ)
-    simp only [PiLp.add_apply, pearlCenter, PiLp.smul_apply, eLast_apply, ↓reduceIte,
-      smul_eq_mul, mul_one, scaleVec_last]
-    linarith
-
-lemma slideUpPearl_mem_of_gt {n m : ℕ} (hm : 0 < m) {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1) {v : Euc n}
-    (hv : v - pearlCenter n (m - 1) ∈ Metric.sphere (0 : Euc n) 1)
-    (hgt : 2 * (m : ℝ) - 2 < v (Fin.last n)) :
-    slideUpPearl n m s v - pearlCenter n (m - 1) ∈ Metric.sphere (0 : Euc n) 1 ∧
-      2 * (m : ℝ) - 2 < slideUpPearl n m s v (Fin.last n) := by
-  have hm1 : ((m - 1 : ℕ) : ℝ) = (m : ℝ) - 1 := by
-    rw [Nat.cast_sub (Nat.succ_le_of_lt hm)]; simp
-  have ht := last_mem_Icc hv
-  have htpos : 0 < (v - pearlCenter n (m - 1)) (Fin.last n) := by
-    simp only [PiLp.sub_apply, pearlCenter, PiLp.smul_apply, eLast_apply, ↓reduceIte,
-      smul_eq_mul, mul_one, hm1]
-    linarith
-  set u := (1 - s) * (v - pearlCenter n (m - 1)) (Fin.last n) + s * 1
-  have hu1 : 0 < u := by nlinarith
-  have hu2 : u ≤ 1 := by nlinarith [ht.2]
-  constructor
-  · simp only [slideUpPearl, add_sub_cancel_left]
-    refine scaleVec_mem_sphere hv (by nlinarith) ?_
-    intro h
-    rcases abs_eq zero_le_one |>.mp h with h1 | hm1'
-    · change |u| = 1
-      have : u = 1 := by simp only [u, h1]; ring
-      rw [this]; simp
-    · linarith
-  · change 2 * (m : ℝ) - 2 <
-      (pearlCenter n (m - 1) + scaleVec n (v - pearlCenter n (m - 1)) (Real.sqrt (1 - u ^ 2)) u) (Fin.last n)
-    simp only [PiLp.add_apply, pearlCenter, PiLp.smul_apply, eLast_apply, ↓reduceIte,
-      smul_eq_mul, mul_one, scaleVec_last, hm1]
-    linarith
-
-lemma slideDownPearl_at_pole {n m : ℕ} (s : ℝ) :
-    slideDownPearl n m s ((2 * (m : ℝ) - 1) • eLast n) = (2 * (m : ℝ) - 1) • eLast n := by
-  have hsub : (2 * (m : ℝ) - 1) • eLast n - pearlCenter n m = (-1 : ℝ) • eLast n := by
-    rw [pearlCenter]; module
-  have hlast : ((-1 : ℝ) • eLast n) (Fin.last n) = -1 := by simp [eLast_apply]
-  have hu : (1 - s) * (-1 : ℝ) + s * (-1) = -1 := by ring
-  unfold slideDownPearl
-  dsimp only
-  rw [hsub, hlast, hu]
-  simp only [neg_sq, one_pow, sub_self, Real.sqrt_zero, zero_div, zero_smul, zero_add, scaleVec,
-    pearlCenter]
-  module
-
-lemma slideUpPearl_at_pole {n m : ℕ} (hm : 0 < m) (s : ℝ) :
-    slideUpPearl n m s ((2 * (m : ℝ) - 1) • eLast n) = (2 * (m : ℝ) - 1) • eLast n := by
-  have hm1 : ((m - 1 : ℕ) : ℝ) = (m : ℝ) - 1 := by
-    rw [Nat.cast_sub (Nat.succ_le_of_lt hm)]; simp
-  have hsub : (2 * (m : ℝ) - 1) • eLast n - pearlCenter n (m - 1) = (1 : ℝ) • eLast n := by
-    rw [pearlCenter, hm1]; module
-  have hlast : ((1 : ℝ) • eLast n) (Fin.last n) = 1 := by simp [eLast_apply]
-  have hu : (1 - s) * (1 : ℝ) + s * 1 = 1 := by ring
-  unfold slideUpPearl
-  dsimp only
-  rw [hsub, hlast, hu]
-  simp only [one_pow, sub_self, Real.sqrt_zero, zero_div, zero_smul, zero_add, scaleVec,
-    pearlCenter, hm1]
-  module
-
-lemma slideDownPearl_zero {n m : ℕ} {v : Euc n}
-    (hv : v - pearlCenter n m ∈ Metric.sphere (0 : Euc n) 1) :
-    slideDownPearl n m 0 v = v := by
-  simp only [slideDownPearl, sub_zero, one_mul, zero_mul, add_zero, scaleVec_id hv,
-    add_sub_cancel]
-
-lemma slideDownPearl_one {n m : ℕ} (v : Euc n) :
-    slideDownPearl n m 1 v = (2 * (m : ℝ) - 1) • eLast n := by
-  simp only [slideDownPearl, sub_self, zero_mul, one_mul, zero_add, neg_sq, one_pow, sub_self,
-    Real.sqrt_zero, zero_div, zero_smul, zero_add, scaleVec, pearlCenter]
-  module
-
-lemma slideUpPearl_zero {n m : ℕ} {v : Euc n}
-    (hv : v - pearlCenter n (m - 1) ∈ Metric.sphere (0 : Euc n) 1) :
-    slideUpPearl n m 0 v = v := by
-  simp only [slideUpPearl, sub_zero, one_mul, zero_mul, add_zero, scaleVec_id hv,
-    add_sub_cancel]
-
-lemma slideUpPearl_one {n m : ℕ} (hm : 0 < m) (v : Euc n) :
-    slideUpPearl n m 1 v = (2 * (m : ℝ) - 1) • eLast n := by
-  have hm1 : ((m - 1 : ℕ) : ℝ) = (m : ℝ) - 1 := by
-    rw [Nat.cast_sub (Nat.succ_le_of_lt hm)]; simp
-  simp only [slideUpPearl, sub_self, zero_mul, one_mul, zero_add, one_pow, sub_self,
-    Real.sqrt_zero, zero_div, zero_smul, zero_add, scaleVec, pearlCenter, hm1]
-  module
-
-/-- Key homology splitting on Pearl n m: ∑_{k < m} H_n(p_k ≫ ι_k) = 𝟙. -/
-theorem singH_pearl_split {n : ℕ} (hn : 0 < n) :
-    ∀ m : ℕ, 0 < m →
-      ∑ k : Fin m, (singH n).map (pPearl n m k.val ≫ ιPearl n m k.val k.isLt) =
-        𝟙 ((singH n).obj (Pearl n m)) := by
-  intro m hm
-  induction m with
-  | zero => exact (Nat.lt_irrefl 0 hm).elim
-  | succ m ih =>
-    cases m with
+/-- Fundamental wedge splitting on `H_{k+1}(Wedge n d)`:
+`∑ j : Fin d, Hmap (k + 1) (wedgeProj j ≫ wedgeIota j) = 𝟙 _`. -/
+theorem sum_proj_iota_homology_eq_id (n d k : ℕ) (hd : 0 < d) :
+    ∑ j : Fin d, Hmap (k + 1) (wedgeProj n d j ≫ wedgeIota n d j) =
+      𝟙 (H (k + 1) (Wedge n d)) := by
+  let W : TopCat.{0} := Wedge n d
+  let F : H (k + 1) W ⟶ H (k + 1) W :=
+    ∑ j : Fin d, Hmap (k + 1) (wedgeProj n d j ≫ wedgeIota n d j)
+  -- First show `Hmap (k + 1) (wedgeOpenIncl m) ≫ F = Hmap (k + 1) (wedgeOpenIncl m)` for every `m`.
+  have hF_open : ∀ m : Fin d,
+      Hmap (k + 1) (wedgeOpenIncl n d m) ≫ F = Hmap (k + 1) (wedgeOpenIncl n d m) := by
+    intro m
+    dsimp only [F]
+    rw [Preadditive.comp_sum, Finset.sum_eq_single m]
+    · rw [← Hmap_comp]
+      exact (Hmap_congr_homotopy (k + 1) (wedgeOpen_self_homotopy n d m)).symm
+    · intro j _ hjm
+      rw [← Hmap_comp]
+      rw [Hmap_congr_homotopy (k + 1) (wedgeOpen_other_homotopy n d hjm)]
+      exact const_Hmap_eq_zero k (wedgeBase n d) (wedgeOpenConstBase n d m) (fun _ => rfl)
+    · intro h; exact (h (Finset.mem_univ m)).elim
+  -- Now verify `F = 𝟙` on every element of `H (k + 1) W`.
+  apply ModuleCat.hom_ext
+  ext h
+  rw [ModuleCat.hom_id, LinearMap.id_apply]
+  rcases toHomology_surjective W k h with ⟨z, hz, rfl⟩
+  rcases exists_small_homologous_cycle (wedgeOpen n d) (isOpen_wedgeOpen n d)
+      (wedgeOpen_cover n d hd) k z hz with ⟨z', b₀, hz', hb₀, hsmall⟩
+  rw [toHomology_eq_of_bdry W k hz hz' b₀ hb₀]
+  -- Decompose `z' = ∑ m : Fin d, c m` with `c m` supported in `wedgeOpen n d m`.
+  let idx : SingSimp W (k + 1) → Fin d := fun τ =>
+    if h : ∃ j : Fin d, ∀ t : stdSimplex ℝ (Fin (k + 2)), singEval τ t ∈ wedgeOpen n d j then
+      Classical.choose h
+    else ⟨0, hd⟩
+  let c : Fin d → SChain W (k + 1) := fun m =>
+    ∑ τ ∈ z'.support.filter (fun τ => idx τ = m), (z' τ) • Finsupp.single τ (1 : ℤ)
+  have hsum_c : ∑ m : Fin d, c m = z' := by
+    have hfib := Finset.sum_fiberwise_of_maps_to (s := z'.support) (t := (Finset.univ : Finset (Fin d)))
+      (g := idx) (fun _ _ => Finset.mem_univ _)
+      (f := fun τ => (z' τ) • Finsupp.single τ (1 : ℤ))
+    rw [hfib]
+    have hexp : ∑ τ ∈ z'.support, (z' τ) • Finsupp.single τ (1 : ℤ) =
+        ∑ τ ∈ z'.support, Finsupp.single τ (z' τ) :=
+      Finset.sum_congr rfl fun τ _ => by simp [Finsupp.smul_single]
+    rw [hexp]
+    exact Finsupp.sum_single z'
+  have hc_supp : ∀ m : Fin d, ∀ τ ∈ (c m).support,
+      ∀ t : stdSimplex ℝ (Fin (k + 2)), singEval τ t ∈ wedgeOpen n d m := by
+    intro m τ hτ t
+    rcases Finset.mem_biUnion.mp (Finsupp.support_finsetSum hτ) with ⟨σ, hσ, hτσ⟩
+    have hτ_eq : τ = σ := Finset.mem_singleton.mp (Finsupp.support_single_subset (Finsupp.support_smul hτσ))
+    subst hτ_eq
+    rcases Finset.mem_filter.mp hσ with ⟨hσz, hidx⟩
+    have hex := hsmall τ hσz
+    have hspec := Classical.choose_spec hex
+    have hidx' : Classical.choose hex = m := by
+      dsimp only [idx] at hidx
+      rwa [dif_pos hex] at hidx
+    rw [← hidx']
+    exact hspec t
+  -- Each `∂ (c m)` is supported in `wedgeInter n d = ⋂_j U_j`!
+  have hbdry_inter : ∀ m : Fin d, ∀ ρ ∈ (sChainBdry W k (c m)).support,
+      ∀ t : stdSimplex ℝ (Fin (k + 1)), singEval ρ t ∈ wedgeInter n d := by
+    intro m ρ hρ t
+    have hmem_m : singEval ρ t ∈ wedgeOpen n d m :=
+      support_bdry_subset_image (wedgeOpen n d m) k (c m) (hc_supp m) ρ hρ t
+    have hsum_bdry : ∑ j : Fin d, sChainBdry W k (c j) = 0 := by
+      rw [← map_sum, hsum_c, hz']
+    have hcm_eq : sChainBdry W k (c m) = - ∑ j ∈ Finset.univ.erase m, sChainBdry W k (c j) := by
+      have hsplit := Finset.add_sum_erase Finset.univ (fun j => sChainBdry W k (c j)) (Finset.mem_univ m)
+      rw [hsum_bdry] at hsplit
+      exact eq_neg_of_add_eq_zero_left hsplit
+    rw [hcm_eq, Finsupp.support_neg] at hρ
+    rcases Finset.mem_biUnion.mp (Finsupp.support_finsetSum hρ) with ⟨j, hj, hρj⟩
+    have hjm : j ≠ m := Finset.ne_of_mem_erase hj
+    have hmem_j : singEval ρ t ∈ wedgeOpen n d j :=
+      support_bdry_subset_image (wedgeOpen n d j) k (c j) (hc_supp j) ρ hρj t
+    rw [← wedgeOpen_inter_eq n d hjm]
+    exact ⟨hmem_j, hmem_m⟩
+  -- For each `m`, lift `c m` to `U_m` and fill `∂ (c m)` inside contractible `V`.
+  have hfill : ∀ m : Fin d, ∃ w : SChain (WedgeInterObj n d) (k + 1),
+      sChainMap (wedgeInterIncl n d) k (sChainBdry _ k w) = sChainBdry W k (c m) := by
+    intro m
+    rcases lift_chain_to_subtype (wedgeInter n d) k (sChainBdry W k (c m)) (hbdry_inter m) with ⟨v, hv⟩
+    have hv' : sChainMap (wedgeInterIncl n d) k v = sChainBdry W k (c m) := hv
+    cases k with
     | zero =>
-      rw [Fin.sum_univ_one]
-      have hid : pPearl n 1 0 ≫ ιPearl n 1 0 (by omega) = 𝟙 (Pearl n 1) := by
-        apply TopCat.hom_ext
-        ext1 v
-        apply Subtype.ext
-        change (pPearl n 1 0 v).1 + pearlCenter n 0 = v.1
-        rcases v.2 with ⟨k, hk, hkv⟩
-        have rfl_k : k = 0 := by omega
-        subst rfl_k
-        have hb := pearl_last_bounds hkv
-        simp only [Nat.cast_zero, mul_zero, zero_sub, zero_add] at hb
-        have h0 : pearlCenter n 0 = 0 := by simp [pearlCenter]
-        rw [h0, add_zero]
-        simp only [pPearl, TopCat.ofHom, ConcreteCategory.hom_ofHom, ContinuousMap.coe_mk,
-          Nat.cast_zero, mul_zero, zero_sub, zero_add]
-        split_ifs with hlo hhi
-        · have hveq := pearl_eq_pole_of_last hkv (s := -1) (by simp) (by simp; linarith)
-          rw [hveq]; simp
-        · have hveq := pearl_eq_pole_of_last hkv (s := 1) (by simp) (by simp; linarith)
-          rw [hveq]; simp
-        · change v.1 - pearlCenter n 0 = v.1
-          rw [h0, sub_zero]
-      change (singH n).map (pPearl n 1 0 ≫ ιPearl n 1 0 (by omega)) = 𝟙 ((singH n).obj (Pearl n 1))
-      rw [hid, CategoryTheory.Functor.map_id]
-    | succ m' =>
-      set m := m' + 1
-      have hm_pos : 0 < m := Nat.succ_pos m'
-      have hm1 : ((m - 1 : ℕ) : ℝ) = (m : ℝ) - 1 := by
-        rw [Nat.cast_sub (Nat.succ_le_of_lt hm_pos)]; simp
-      let X : TopCat.{0} := Pearl n (m + 1)
-      let U : Set X := {v | v.1 (Fin.last n) < 2 * (m : ℝ)}
-      let V : Set X := {v | 2 * (m : ℝ) - 2 < v.1 (Fin.last n)}
-      have hlast_cont : Continuous (fun v : X => v.1 (Fin.last n)) :=
-        (EuclideanSpace.proj (Fin.last n)).continuous.comp continuous_subtype_val
-      have hU : IsOpen U := isOpen_lt hlast_cont continuous_const
-      have hV : IsOpen V := isOpen_lt continuous_const hlast_cont
-      have hUV : U ∪ V = Set.univ := by
-        ext v
-        simp only [Set.mem_union, Set.mem_setOf_eq, Set.mem_univ, iff_true, U, V]
-        by_cases h : v.1 (Fin.last n) < 2 * (m : ℝ)
-        · left; exact h
-        · right; linarith
-      let Pm_vec : Euc n := (2 * (m : ℝ) - 1) • eLast n
-      have hPm_mem : Pm_vec ∈ PearlSet n (m + 1) := by
-        have h : Pm_vec = (2 * (m : ℝ) + (-1)) • eLast n := by simp [Pm_vec, sub_eq_add_neg]
-        rw [h]
-        exact pole_mem_pearl (Nat.lt_succ_self m) (by simp)
-      let Pm : X := ⟨Pm_vec, hPm_mem⟩
-      have hPm_last : Pm.1 (Fin.last n) = 2 * (m : ℝ) - 1 := by
-        simp [Pm, Pm_vec, eLast_apply]
-      have hPm_UV : Pm ∈ U ∩ V := ⟨by simp [U, hPm_last], by simp [V, hPm_last]⟩
-      let x₀ : TopCat.of (U ∩ V : Set X) := ⟨Pm, hPm_UV⟩
-      -- Helper: any v ∈ X with 2m - 2 < v last ≤ 2m - 1 lies in C (m - 1)
-      have hmem_Cm1 : ∀ v : X, 2 * (m : ℝ) - 2 < v.1 (Fin.last n) →
-          v.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 →
-          v.1 - pearlCenter n (m - 1) ∈ Metric.sphere (0 : Euc n) 1 := by
-        intro v hgt hle
-        rcases v.2 with ⟨k, hk, hkv⟩
-        have hb := pearl_last_bounds hkv
-        by_cases hkm : k = m - 1
-        · rwa [hkm] at hkv
-        · by_cases hkm' : k = m
-          · subst hkm'
-            have hlast : v.1 (Fin.last n) = 2 * (m : ℝ) + (-1) := by linarith
-            have hveq := pearl_eq_pole_of_last hkv (s := -1) (by simp) hlast
-            have hsub : v.1 - pearlCenter n (m - 1) = eLast n := by
-              rw [hveq, pearlCenter, hm1, ← sub_smul]
-              convert one_smul ℝ (eLast n) using 2; ring
-            rw [hsub, Metric.mem_sphere, dist_zero_right, norm_eLast]
-          · have hklt : k + 1 ≤ m - 1 := by omega
-            have hkr : (k : ℝ) + 1 ≤ (m : ℝ) - 1 := by rw [← hm1]; exact_mod_cast hklt
-            linarith
-      -- Helper: any v ∈ X with 2m - 1 ≤ v last < 2m lies in C m
-      have hmem_Cm : ∀ v : X, 2 * (m : ℝ) - 1 ≤ v.1 (Fin.last n) →
-          v.1 (Fin.last n) < 2 * (m : ℝ) →
-          v.1 - pearlCenter n m ∈ Metric.sphere (0 : Euc n) 1 := by
-        intro v hge hlt
-        rcases v.2 with ⟨k, hk, hkv⟩
-        have hb := pearl_last_bounds hkv
-        by_cases hkm : k = m
-        · rwa [hkm] at hkv
-        · have hklt : k ≤ m - 1 := by omega
-          have hkr : (k : ℝ) ≤ (m : ℝ) - 1 := by rw [← hm1]; exact_mod_cast hklt
-          have hlast : v.1 (Fin.last n) = 2 * (k : ℝ) + 1 := by linarith
-          have hkeq : (k : ℝ) = (m : ℝ) - 1 := by linarith
-          have hveq := pearl_eq_pole_of_last hkv (s := 1) (by simp) hlast
-          have hsub : v.1 - pearlCenter n m = - eLast n := by
-            rw [hveq, hkeq, pearlCenter, ← sub_smul]
-            convert neg_one_smul ℝ (eLast n) using 2; ring
-          rw [hsub, Metric.mem_sphere, dist_zero_right, norm_neg, norm_eLast]
-      -- Helper: any v ∈ X with v last = 2m - 1 equals Pm_vec
-      have heq_Pm_of_last : ∀ v : X, v.1 (Fin.last n) = 2 * (m : ℝ) - 1 → v.1 = Pm_vec := by
-        intro v hv
-        have hcm := hmem_Cm v (le_of_eq hv.symm) (by linarith)
-        have hveq := pearl_eq_pole_of_last hcm (s := -1) (by simp) (by linarith)
-        simpa [Pm_vec, sub_eq_add_neg] using hveq
-      -- Continuity of slideDownPearl on {p | p.2.1 last ≥ 2m - 1 ∧ p.2.1 last < 2m}
-      have hcont_down_on : ∀ {P : Type} [TopologicalSpace P] (s : P → ℝ) (v : P → X)
-          (hs : Continuous s) (hv : Continuous v)
-          (hs0 : ∀ p, 0 ≤ s p) (hs1 : ∀ p, s p ≤ 1)
-          (hge : ∀ p, 2 * (m : ℝ) - 1 ≤ (v p).1 (Fin.last n))
-          (hlt : ∀ p, (v p).1 (Fin.last n) < 2 * (m : ℝ)),
-          Continuous (fun p => slideDownPearl n m (s p) (v p).1) := by
-        intro P _ s v hs hv _ _ hge hlt
-        have hx_cont : Continuous (fun p => (v p).1 - pearlCenter n m) :=
-          (continuous_subtype_val.comp hv).sub continuous_const
-        have ht_cont : Continuous (fun p => ((v p).1 - pearlCenter n m) (Fin.last n)) :=
-          (EuclideanSpace.proj (Fin.last n)).continuous.comp hx_cont
-        have hu_cont : Continuous (fun p =>
-            (1 - s p) * ((v p).1 - pearlCenter n m) (Fin.last n) + s p * (-1)) :=
-          ((continuous_const.sub hs).mul ht_cont).add (hs.mul continuous_const)
-        refine continuous_const.add (continuous_scaleVec _ hx_cont
-          (fun p => hmem_Cm (v p) (hge p) (hlt p))
-          (fun p => Real.sqrt (1 - ((1 - s p) * ((v p).1 - pearlCenter n m) (Fin.last n) + s p * (-1)) ^ 2))
-          _ (Real.continuous_sqrt.comp (continuous_const.sub (hu_cont.pow 2))) hu_cont
-          (fun _ => Real.sqrt_nonneg _) ?_)
-        intro p hp
-        have htneg : ((v p).1 - pearlCenter n m) (Fin.last n) < 0 := by
-          simp only [PiLp.sub_apply, pearlCenter, PiLp.smul_apply, eLast_apply, ↓reduceIte,
-            smul_eq_mul, mul_one]
-          linarith [hlt p]
-        rcases abs_eq zero_le_one |>.mp hp with h1 | hm1'
-        · linarith
-        · have : (1 - s p) * ((v p).1 - pearlCenter n m) (Fin.last n) + s p * (-1) = -1 := by
-            rw [hm1']; ring
-          rw [this]; simp
-      -- Continuity of slideUpPearl on {p | 2m - 2 < p.2.1 last ∧ p.2.1 last ≤ 2m - 1}
-      have hcont_up_on : ∀ {P : Type} [TopologicalSpace P] (s : P → ℝ) (v : P → X)
-          (hs : Continuous s) (hv : Continuous v)
-          (hs0 : ∀ p, 0 ≤ s p) (hs1 : ∀ p, s p ≤ 1)
-          (hgt : ∀ p, 2 * (m : ℝ) - 2 < (v p).1 (Fin.last n))
-          (hle : ∀ p, (v p).1 (Fin.last n) ≤ 2 * (m : ℝ) - 1),
-          Continuous (fun p => slideUpPearl n m (s p) (v p).1) := by
-        intro P _ s v hs hv _ _ hgt hle
-        have hx_cont : Continuous (fun p => (v p).1 - pearlCenter n (m - 1)) :=
-          (continuous_subtype_val.comp hv).sub continuous_const
-        have ht_cont : Continuous (fun p => ((v p).1 - pearlCenter n (m - 1)) (Fin.last n)) :=
-          (EuclideanSpace.proj (Fin.last n)).continuous.comp hx_cont
-        have hu_cont : Continuous (fun p =>
-            (1 - s p) * ((v p).1 - pearlCenter n (m - 1)) (Fin.last n) + s p * 1) :=
-          ((continuous_const.sub hs).mul ht_cont).add (hs.mul continuous_const)
-        refine continuous_const.add (continuous_scaleVec _ hx_cont
-          (fun p => hmem_Cm1 (v p) (hgt p) (hle p))
-          (fun p => Real.sqrt (1 - ((1 - s p) * ((v p).1 - pearlCenter n (m - 1)) (Fin.last n) + s p * 1) ^ 2))
-          _ (Real.continuous_sqrt.comp (continuous_const.sub (hu_cont.pow 2))) hu_cont
-          (fun _ => Real.sqrt_nonneg _) ?_)
-        intro p hp
-        have htpos : 0 < ((v p).1 - pearlCenter n (m - 1)) (Fin.last n) := by
-          simp only [PiLp.sub_apply, pearlCenter, PiLp.smul_apply, eLast_apply, ↓reduceIte,
-            smul_eq_mul, mul_one, hm1]
-          linarith [hgt p]
-        rcases abs_eq zero_le_one |>.mp hp with h1 | hm1'
-        · have : (1 - s p) * ((v p).1 - pearlCenter n (m - 1)) (Fin.last n) + s p * 1 = 1 := by
-            rw [h1]; ring
-          rw [this]; simp
-        · linarith
-      -- Helper to clamp a point in U to the closed region {v last ≥ 2m - 1}
-      let clampUpU : (TopCat.of U) → X := fun u =>
-        if u.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then Pm else u.1
-      have hclampUpU_cont : Continuous clampUpU := by
-        refine Continuous.if_le continuous_const continuous_subtype_val
-          (hlast_cont.comp continuous_subtype_val) continuous_const ?_
-        intro u hu
-        apply Subtype.ext
-        exact (heq_Pm_of_last u.1 hu).symm
-      -- Helper to clamp a point in V to the closed region {v last ≤ 2m - 1}
-      let clampDownV : (TopCat.of V) → X := fun v =>
-        if v.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then v.1 else Pm
-      have hclampDownV_cont : Continuous clampDownV := by
-        refine Continuous.if_le continuous_subtype_val continuous_const
-          (hlast_cont.comp continuous_subtype_val) continuous_const ?_
-        intro v hv
-        apply Subtype.ext
-        exact heq_Pm_of_last v.1 hv
-      -- 1. Contraction of U ∩ V to x₀
-      have hUV_contr : TopCat.Homotopy (𝟙 (TopCat.of (U ∩ V : Set X)))
-          (TopCat.ofHom (ContinuousMap.const _ x₀)) :=
-        { toFun := fun p =>
-            let s := p.1.1
-            let v := p.2.1
-            if h : v.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then
-              have hup := slideUpPearl_mem_of_gt hm_pos p.1.2.1 p.1.2.2
-                (hmem_Cm1 v p.2.2.2 h) p.2.2.2
-              have hle_Pm : slideUpPearl n m s v.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 := by
-                have hb := pearl_last_bounds hup.1
-                rw [hm1] at hb; linarith
-              ⟨⟨slideUpPearl n m s v.1, ⟨m - 1, by omega, hup.1⟩⟩,
-                ⟨by change slideUpPearl n m s v.1 (Fin.last n) < 2 * (m : ℝ); linarith, hup.2⟩⟩
-            else
-              have hdn := slideDownPearl_mem_of_lt p.1.2.1 p.1.2.2
-                (hmem_Cm v (le_of_not_ge h) p.2.2.1) p.2.2.1
-              have hge_Pm : 2 * (m : ℝ) - 1 ≤ slideDownPearl n m s v.1 (Fin.last n) := by
-                have hb := pearl_last_bounds hdn.1; linarith
-              ⟨⟨slideDownPearl n m s v.1, ⟨m, Nat.lt_succ_self m, hdn.1⟩⟩,
-                ⟨hdn.2, by change 2 * (m : ℝ) - 2 < slideDownPearl n m s v.1 (Fin.last n); linarith⟩⟩
-          continuous_toFun := by
-            refine Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _
-            have hf1 : Continuous (fun p : unitInterval × TopCat.of (U ∩ V : Set X) =>
-                slideUpPearl n m p.1.1 (clampDownV ⟨p.2.1, p.2.2.2⟩).1) :=
-              hcont_up_on (P := unitInterval × TopCat.of (U ∩ V : Set X))
-                (fun p => p.1.1) (fun p => clampDownV ⟨p.2.1, p.2.2.2⟩)
-                (continuous_subtype_val.comp continuous_fst)
-                (hclampDownV_cont.comp (Continuous.subtype_mk (continuous_subtype_val.comp continuous_snd) _))
-                (fun p => p.1.2.1) (fun p => p.1.2.2)
-                (fun p => by
-                  dsimp only [clampDownV]
-                  split_ifs
-                  · exact p.2.2.2
-                  · simp [hPm_last])
-                (fun p => by
-                  dsimp only [clampDownV]
-                  split_ifs with h
-                  · exact h
-                  · simp [hPm_last])
-            have hf2 : Continuous (fun p : unitInterval × TopCat.of (U ∩ V : Set X) =>
-                slideDownPearl n m p.1.1 (clampUpU ⟨p.2.1, p.2.2.1⟩).1) :=
-              hcont_down_on (P := unitInterval × TopCat.of (U ∩ V : Set X))
-                (fun p => p.1.1) (fun p => clampUpU ⟨p.2.1, p.2.2.1⟩)
-                (continuous_subtype_val.comp continuous_fst)
-                (hclampUpU_cont.comp (Continuous.subtype_mk (continuous_subtype_val.comp continuous_snd) _))
-                (fun p => p.1.2.1) (fun p => p.1.2.2)
-                (fun p => by
-                  dsimp only [clampUpU]
-                  split_ifs with h
-                  · simp [hPm_last]
-                  · exact le_of_not_ge h)
-                (fun p => by
-                  dsimp only [clampUpU]
-                  split_ifs
-                  · simp [hPm_last]
-                  · exact p.2.2.1)
-            have heq : (fun p : unitInterval × TopCat.of (U ∩ V : Set X) =>
-                if p.2.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then
-                  slideUpPearl n m p.1.1 p.2.1.1
-                else slideDownPearl n m p.1.1 p.2.1.1) =
-                (fun p : unitInterval × TopCat.of (U ∩ V : Set X) =>
-                if p.2.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then
-                  slideUpPearl n m p.1.1 (clampDownV ⟨p.2.1, p.2.2.2⟩).1
-                else slideDownPearl n m p.1.1 (clampUpU ⟨p.2.1, p.2.2.1⟩).1) := by
-              funext p
-              dsimp only [clampDownV, clampUpU]
-              split_ifs <;> rfl
-            have hcont_if : Continuous (fun p : unitInterval × TopCat.of (U ∩ V : Set X) =>
-                if p.2.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then
-                  slideUpPearl n m p.1.1 p.2.1.1
-                else slideDownPearl n m p.1.1 p.2.1.1) := by
-              rw [heq]
-              refine Continuous.if_le hf1 hf2
-                (hlast_cont.comp (continuous_subtype_val.comp continuous_snd)) continuous_const ?_
-              intro p hp
-              have hpm := heq_Pm_of_last p.2.1 hp
-              dsimp only [clampDownV, clampUpU]
-              rw [if_pos hp.le, if_pos hp.le, hpm, slideUpPearl_at_pole hm_pos, slideDownPearl_at_pole]
-            refine hcont_if.congr fun p => ?_
-            dsimp only
-            cases Real.decidableLE (p.2.1.1 (Fin.last n)) (2 * (m : ℝ) - 1) with
-            | isTrue h => simp [h]
-            | isFalse h => simp [h]
-          map_zero_left := fun v => by
-            apply Subtype.ext; apply Subtype.ext
-            dsimp only
-            split_ifs with h
-            · exact slideUpPearl_zero (hmem_Cm1 v.1 v.2.2 h)
-            · exact slideDownPearl_zero (hmem_Cm v.1 (le_of_not_ge h) v.2.1)
-          map_one_left := fun v => by
-            apply Subtype.ext; apply Subtype.ext
-            dsimp only
-            split_ifs with h
-            · exact slideUpPearl_one hm_pos v.1.1
-            · exact slideDownPearl_one v.1.1 }
-      -- Endomorphisms e₁ = rLeft ≫ jLeft, e₂ = pPearl m ≫ ιPearl m
-      let e₁ : X ⟶ X := rLeft n m hm_pos ≫ jLeft n m
-      let e₂ : X ⟶ X := pPearl n (m + 1) m ≫ ιPearl n (m + 1) m (Nat.lt_succ_self m)
-      let iU : TopCat.of U ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
-      let iV : TopCat.of V ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
-      -- 2. Homotopy iU ≫ e₁ ≃ iU
-      have hU1 : TopCat.Homotopy (iU ≫ e₁) iU :=
-        { toFun := fun p =>
-            if h : p.2.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then p.2.1
-            else
-              have hdn := slideDownPearl_mem_of_lt (s := 1 - p.1.1)
-                (sub_nonneg.mpr p.1.2.2) (by linarith [p.1.2.1])
-                (hmem_Cm p.2.1 (le_of_not_ge h) p.2.2) p.2.2
-              ⟨slideDownPearl n m (1 - p.1.1) p.2.1.1, ⟨m, Nat.lt_succ_self m, hdn.1⟩⟩
-          continuous_toFun := by
-            refine Continuous.subtype_mk ?_ _
-            have hf2 : Continuous (fun p : unitInterval × TopCat.of U =>
-                slideDownPearl n m (1 - p.1.1) (clampUpU p.2).1) :=
-              hcont_down_on (P := unitInterval × TopCat.of U)
-                (fun p => 1 - p.1.1) (fun p => clampUpU p.2)
-                (continuous_const.sub (continuous_subtype_val.comp continuous_fst))
-                (hclampUpU_cont.comp continuous_snd)
-                (fun p => sub_nonneg.mpr p.1.2.2) (fun p => by linarith [p.1.2.1])
-                (fun p => by dsimp only [clampUpU]; split_ifs with h; simp [hPm_last]; exact le_of_not_ge h)
-                (fun p => by dsimp only [clampUpU]; split_ifs; simp [hPm_last]; exact p.2.2)
-            have heq : (fun p : unitInterval × TopCat.of U =>
-                if p.2.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then p.2.1.1
-                else slideDownPearl n m (1 - p.1.1) p.2.1.1) =
-                (fun p : unitInterval × TopCat.of U =>
-                if p.2.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then p.2.1.1
-                else slideDownPearl n m (1 - p.1.1) (clampUpU p.2).1) := by
-              funext p; dsimp only [clampUpU]; split_ifs <;> rfl
-            have hcont_if : Continuous (fun p : unitInterval × TopCat.of U =>
-                if p.2.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then p.2.1.1
-                else slideDownPearl n m (1 - p.1.1) p.2.1.1) := by
-              rw [heq]
-              refine Continuous.if_le
-                (continuous_subtype_val.comp (continuous_subtype_val.comp continuous_snd)) hf2
-                (hlast_cont.comp (continuous_subtype_val.comp continuous_snd)) continuous_const ?_
-              intro p hp
-              have hpm := heq_Pm_of_last p.2.1 hp
-              dsimp only [clampUpU]
-              rw [if_pos hp.le, hpm]
-              exact (slideDownPearl_at_pole (1 - p.1.1)).symm
-            refine hcont_if.congr fun p => ?_
-            dsimp only
-            cases Real.decidableLE (p.2.1.1 (Fin.last n)) (2 * (m : ℝ) - 1) with
-            | isTrue h => simp [h]
-            | isFalse h => simp [h]
-          map_zero_left := fun u => by
-            apply Subtype.ext
-            dsimp only
-            split_ifs with h
-            · change u.1.1 = (rLeft n m hm_pos u.1).1
-              simp [rLeft, h]
-            · simp only [Set.Icc.coe_zero, sub_zero, slideDownPearl_one]
-              change (2 * (m : ℝ) - 1) • eLast n = (rLeft n m hm_pos u.1).1
-              simp only [rLeft, TopCat.ofHom, ConcreteCategory.hom_ofHom, ContinuousMap.coe_mk,
-                h, ↓reduceDIte, hm1]
-              module
-          map_one_left := fun u => by
-            apply Subtype.ext
-            dsimp only
-            split_ifs with h
-            · rfl
-            · simp only [Set.Icc.coe_one, sub_self]
-              exact slideDownPearl_zero (hmem_Cm u.1 (le_of_not_ge h) u.2) }
-      -- 3. Homotopy iU ≫ e₂ ≃ const Pm
-      have hU2 : TopCat.Homotopy (iU ≫ e₂) (TopCat.ofHom (ContinuousMap.const _ Pm)) :=
-        { toFun := fun p =>
-            if h : p.2.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then Pm
-            else
-              have hdn := slideDownPearl_mem_of_lt p.1.2.1 p.1.2.2
-                (hmem_Cm p.2.1 (le_of_not_ge h) p.2.2) p.2.2
-              ⟨slideDownPearl n m p.1.1 p.2.1.1, ⟨m, Nat.lt_succ_self m, hdn.1⟩⟩
-          continuous_toFun := by
-            refine Continuous.subtype_mk ?_ _
-            have hf2 : Continuous (fun p : unitInterval × TopCat.of U =>
-                slideDownPearl n m p.1.1 (clampUpU p.2).1) :=
-              hcont_down_on (P := unitInterval × TopCat.of U)
-                (fun p => p.1.1) (fun p => clampUpU p.2)
-                (continuous_subtype_val.comp continuous_fst)
-                (hclampUpU_cont.comp continuous_snd)
-                (fun p => p.1.2.1) (fun p => p.1.2.2)
-                (fun p => by dsimp only [clampUpU]; split_ifs with h; simp [hPm_last]; exact le_of_not_ge h)
-                (fun p => by dsimp only [clampUpU]; split_ifs; simp [hPm_last]; exact p.2.2)
-            have heq : (fun p : unitInterval × TopCat.of U =>
-                if p.2.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then Pm.1
-                else slideDownPearl n m p.1.1 p.2.1.1) =
-                (fun p : unitInterval × TopCat.of U =>
-                if p.2.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then Pm.1
-                else slideDownPearl n m p.1.1 (clampUpU p.2).1) := by
-              funext p; dsimp only [clampUpU]; split_ifs <;> rfl
-            have hcont_if : Continuous (fun p : unitInterval × TopCat.of U =>
-                if p.2.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then Pm.1
-                else slideDownPearl n m p.1.1 p.2.1.1) := by
-              rw [heq]
-              refine Continuous.if_le continuous_const hf2
-                (hlast_cont.comp (continuous_subtype_val.comp continuous_snd)) continuous_const ?_
-              intro p hp
-              dsimp only [clampUpU]
-              rw [if_pos hp.le]
-              exact (slideDownPearl_at_pole p.1.1).symm
-            refine hcont_if.congr fun p => ?_
-            dsimp only
-            cases Real.decidableLE (p.2.1.1 (Fin.last n)) (2 * (m : ℝ) - 1) with
-            | isTrue h => simp [h]
-            | isFalse h => simp [h]
-          map_zero_left := fun u => by
-            apply Subtype.ext
-            dsimp only
-            split_ifs with h
-            · change Pm.1 = (pPearl n (m + 1) m u.1).1 + pearlCenter n m
-              simp only [pPearl, TopCat.ofHom, ConcreteCategory.hom_ofHom, ContinuousMap.coe_mk,
-                h, ↓reduceDIte, Pm, Pm_vec, pearlCenter]
-              module
-            · change slideDownPearl n m 0 u.1.1 = (pPearl n (m + 1) m u.1).1 + pearlCenter n m
-              rw [slideDownPearl_zero (hmem_Cm u.1 (le_of_not_ge h) u.2)]
-              have hu_lt : u.1.1 (Fin.last n) < 2 * (m : ℝ) := u.2
-              have hlt1 : ¬ (2 * (m : ℝ) + 1 ≤ u.1.1 (Fin.last n)) := by linarith
-              simp [pPearl, h, hlt1]
-          map_one_left := fun u => by
-            apply Subtype.ext
-            dsimp only
-            split_ifs with h
-            · rfl
-            · exact slideDownPearl_one u.1.1 }
-      -- 4. Homotopy iV ≫ e₁ ≃ const Pm
-      have hV1 : TopCat.Homotopy (iV ≫ e₁) (TopCat.ofHom (ContinuousMap.const _ Pm)) :=
-        { toFun := fun p =>
-            if h : p.2.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then
-              have hup := slideUpPearl_mem_of_gt hm_pos p.1.2.1 p.1.2.2
-                (hmem_Cm1 p.2.1 p.2.2 h) p.2.2
-              ⟨slideUpPearl n m p.1.1 p.2.1.1, ⟨m - 1, by omega, hup.1⟩⟩
-            else Pm
-          continuous_toFun := by
-            refine Continuous.subtype_mk ?_ _
-            have hf1 : Continuous (fun p : unitInterval × TopCat.of V =>
-                slideUpPearl n m p.1.1 (clampDownV p.2).1) :=
-              hcont_up_on (P := unitInterval × TopCat.of V)
-                (fun p => p.1.1) (fun p => clampDownV p.2)
-                (continuous_subtype_val.comp continuous_fst)
-                (hclampDownV_cont.comp continuous_snd)
-                (fun p => p.1.2.1) (fun p => p.1.2.2)
-                (fun p => by dsimp only [clampDownV]; split_ifs; exact p.2.2; simp [hPm_last])
-                (fun p => by dsimp only [clampDownV]; split_ifs with h; exact h; simp [hPm_last])
-            have heq : (fun p : unitInterval × TopCat.of V =>
-                if p.2.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then slideUpPearl n m p.1.1 p.2.1.1
-                else Pm.1) =
-                (fun p : unitInterval × TopCat.of V =>
-                if p.2.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then slideUpPearl n m p.1.1 (clampDownV p.2).1
-                else Pm.1) := by
-              funext p; dsimp only [clampDownV]; split_ifs <;> rfl
-            have hcont_if : Continuous (fun p : unitInterval × TopCat.of V =>
-                if p.2.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then slideUpPearl n m p.1.1 p.2.1.1
-                else Pm.1) := by
-              rw [heq]
-              refine Continuous.if_le hf1 continuous_const
-                (hlast_cont.comp (continuous_subtype_val.comp continuous_snd)) continuous_const ?_
-              intro p hp
-              have hpm := heq_Pm_of_last p.2.1 hp
-              dsimp only [clampDownV]
-              rw [if_pos hp.le, hpm]
-              exact slideUpPearl_at_pole hm_pos p.1.1
-            refine hcont_if.congr fun p => ?_
-            dsimp only
-            cases Real.decidableLE (p.2.1.1 (Fin.last n)) (2 * (m : ℝ) - 1) with
-            | isTrue h => simp [h]
-            | isFalse h => simp [h]
-          map_zero_left := fun v => by
-            apply Subtype.ext
-            dsimp only
-            split_ifs with h
-            · change slideUpPearl n m 0 v.1.1 = (rLeft n m hm_pos v.1).1
-              rw [slideUpPearl_zero (hmem_Cm1 v.1 v.2 h)]
-              simp [rLeft, h]
-            · change Pm.1 = (rLeft n m hm_pos v.1).1
-              simp only [rLeft, TopCat.ofHom, ConcreteCategory.hom_ofHom, ContinuousMap.coe_mk,
-                h, ↓reduceDIte, Pm, Pm_vec, hm1]
-              module
-          map_one_left := fun v => by
-            apply Subtype.ext
-            dsimp only
-            split_ifs with h
-            · exact slideUpPearl_one hm_pos v.1.1
-            · rfl }
-      -- 5. Homotopy iV ≫ e₂ ≃ iV
-      have hV2 : TopCat.Homotopy (iV ≫ e₂) iV :=
-        { toFun := fun p =>
-            if h : p.2.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then
-              have hup := slideUpPearl_mem_of_gt hm_pos (s := 1 - p.1.1)
-                (sub_nonneg.mpr p.1.2.2) (by linarith [p.1.2.1])
-                (hmem_Cm1 p.2.1 p.2.2 h) p.2.2
-              ⟨slideUpPearl n m (1 - p.1.1) p.2.1.1, ⟨m - 1, by omega, hup.1⟩⟩
-            else p.2.1
-          continuous_toFun := by
-            refine Continuous.subtype_mk ?_ _
-            have hf1 : Continuous (fun p : unitInterval × TopCat.of V =>
-                slideUpPearl n m (1 - p.1.1) (clampDownV p.2).1) :=
-              hcont_up_on (P := unitInterval × TopCat.of V)
-                (fun p => 1 - p.1.1) (fun p => clampDownV p.2)
-                (continuous_const.sub (continuous_subtype_val.comp continuous_fst))
-                (hclampDownV_cont.comp continuous_snd)
-                (fun p => sub_nonneg.mpr p.1.2.2) (fun p => by linarith [p.1.2.1])
-                (fun p => by dsimp only [clampDownV]; split_ifs; exact p.2.2; simp [hPm_last])
-                (fun p => by dsimp only [clampDownV]; split_ifs with h; exact h; simp [hPm_last])
-            have heq : (fun p : unitInterval × TopCat.of V =>
-                if p.2.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then slideUpPearl n m (1 - p.1.1) p.2.1.1
-                else p.2.1.1) =
-                (fun p : unitInterval × TopCat.of V =>
-                if p.2.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then slideUpPearl n m (1 - p.1.1) (clampDownV p.2).1
-                else p.2.1.1) := by
-              funext p; dsimp only [clampDownV]; split_ifs <;> rfl
-            have hcont_if : Continuous (fun p : unitInterval × TopCat.of V =>
-                if p.2.1.1 (Fin.last n) ≤ 2 * (m : ℝ) - 1 then slideUpPearl n m (1 - p.1.1) p.2.1.1
-                else p.2.1.1) := by
-              rw [heq]
-              refine Continuous.if_le hf1
-                (continuous_subtype_val.comp (continuous_subtype_val.comp continuous_snd))
-                (hlast_cont.comp (continuous_subtype_val.comp continuous_snd)) continuous_const ?_
-              intro p hp
-              have hpm := heq_Pm_of_last p.2.1 hp
-              dsimp only [clampDownV]
-              rw [if_pos hp.le, hpm]
-              exact slideUpPearl_at_pole hm_pos (1 - p.1.1)
-            refine hcont_if.congr fun p => ?_
-            dsimp only
-            cases Real.decidableLE (p.2.1.1 (Fin.last n)) (2 * (m : ℝ) - 1) with
-            | isTrue h => simp [h]
-            | isFalse h => simp [h]
-          map_zero_left := fun v => by
-            apply Subtype.ext
-            dsimp only
-            split_ifs with h
-            · simp only [Set.Icc.coe_zero, sub_zero, slideUpPearl_one hm_pos]
-              change (2 * (m : ℝ) - 1) • eLast n = (pPearl n (m + 1) m v.1).1 + pearlCenter n m
-              simp only [pPearl, TopCat.ofHom, ConcreteCategory.hom_ofHom, ContinuousMap.coe_mk,
-                h, ↓reduceDIte, pearlCenter]
-              module
-            · change v.1.1 = (pPearl n (m + 1) m v.1).1 + pearlCenter n m
-              simp only [pPearl, TopCat.ofHom, ConcreteCategory.hom_ofHom, ContinuousMap.coe_mk,
-                h, ↓reduceDIte]
-              split_ifs with hhi
-              · rcases v.1.2 with ⟨k, hk, hkv⟩
-                have hb := pearl_last_bounds hkv
-                have rfl_k : k = m := by
-                  have h1 : (m : ℝ) ≤ (k : ℝ) := by linarith
-                  have h1' : m ≤ k := by exact_mod_cast h1
-                  omega
-                subst rfl_k
-                have hveq := pearl_eq_pole_of_last hkv (s := 1) (by simp) (by linarith)
-                rw [hveq, pearlCenter]
-                module
-              · simp
-          map_one_left := fun v => by
-            apply Subtype.ext
-            dsimp only
-            split_ifs with h
-            · simp only [Set.Icc.coe_one, sub_self]
-              exact slideUpPearl_zero (hmem_Cm1 v.1 v.2 h)
-            · rfl }
-      -- Apply open-cover splitting theorem!
-      have hsplit := singH_split_of_open_cover hU hV hUV n hn x₀ hUV_contr e₁ e₂ iU rfl iV rfl
-        hU1 Pm hU2 Pm hV1 hV2
-      -- Substitute IH into H_n(e₁) = H_n(rLeft) ≫ 𝟙 ≫ H_n(jLeft)
-      rw [Fin.sum_univ_castSucc]
-      rw [← hsplit]
-      congr 1
-      have hIH := ih hm_pos
-      calc ∑ k : Fin m, (singH n).map (pPearl n (m + 1) k.val ≫ ιPearl n (m + 1) k.val (Nat.lt_succ_of_lt k.isLt))
-          = ∑ k : Fin m, (singH n).map ((rLeft n m hm_pos ≫ pPearl n m k.val) ≫
-              (ιPearl n m k.val k.isLt ≫ jLeft n m)) := by
-            refine Finset.sum_congr rfl fun k _ => ?_
-            rw [rLeft_comp_pPearl n m k.val hm_pos k.isLt, ιPearl_comp_jLeft n m k.val k.isLt]
-        _ = ∑ k : Fin m, (singH n).map (rLeft n m hm_pos) ≫
-              (singH n).map (pPearl n m k.val ≫ ιPearl n m k.val k.isLt) ≫
-              (singH n).map (jLeft n m) := by
-            refine Finset.sum_congr rfl fun k _ => ?_
-            simp only [Category.assoc, Functor.map_comp]
-        _ = (singH n).map (rLeft n m hm_pos) ≫
-              (∑ k : Fin m, (singH n).map (pPearl n m k.val ≫ ιPearl n m k.val k.isLt)) ≫
-              (singH n).map (jLeft n m) := by
-            rw [Preadditive.sum_comp, Preadditive.comp_sum]
-        _ = (singH n).map (rLeft n m hm_pos) ≫ 𝟙 _ ≫ (singH n).map (jLeft n m) := by rw [hIH]
-        _ = (singH n).map e₁ := by simp [e₁]
+      have haug : sChainAug (WedgeInterObj n d) v = 0 := by
+        rw [← sChainAug_map (wedgeInterIncl n d) v, hv', sChainAug_bdry]
+      rcases wedgeInter_aug_zero_eq_bdry n d v haug with ⟨w, hw⟩
+      exact ⟨w, by rw [hw, hv']⟩
+    | succ k' =>
+      have hv_cyc : sChainBdry (WedgeInterObj n d) k' v = 0 := by
+        apply sChainMap_subtype_injective (wedgeInter n d) k'
+        change sChainMap (wedgeInterIncl n d) k' (sChainBdry (WedgeInterObj n d) k' v) =
+          sChainMap (wedgeInterIncl n d) k' 0
+        rw [map_zero, ← sChainMap_bdry, hv', sChainBdry_comp_bdry]
+      rcases wedgeInter_cycle_eq_bdry_succ n d k' v hv_cyc with ⟨w, hw⟩
+      exact ⟨w, by rw [hw, hv']⟩
+  choose w hw using hfill
+  choose u hu_raw using fun m : Fin d =>
+    lift_chain_to_subtype (wedgeOpen n d m) (k + 1) (c m) (hc_supp m)
+  have hu : ∀ m : Fin d, sChainMap (wedgeOpenIncl n d m) (k + 1) (u m) = c m := hu_raw
+  -- Adjusted cycles `u' m = u m - (V → U_m)_* (w m)` inside `U_m`.
+  let u' : ∀ m : Fin d, SChain (WedgeOpenObj n d m) (k + 1) :=
+    fun m => u m - sChainMap (wedgeInterToOpen n d m) (k + 1) (w m)
+  have hu'_cyc : ∀ m : Fin d, sChainBdry (WedgeOpenObj n d m) k (u' m) = 0 := by
+    intro m
+    apply sChainMap_subtype_injective (wedgeOpen n d m) k
+    change sChainMap (wedgeOpenIncl n d m) k (sChainBdry (WedgeOpenObj n d m) k (u' m)) =
+      sChainMap (wedgeOpenIncl n d m) k 0
+    rw [map_zero, ← sChainMap_bdry]
+    dsimp only [u']
+    rw [map_sub, map_sub, hu m, ← sChainMap_comp, wedgeInterToOpen_comp_incl, sChainMap_bdry,
+      hw m, sub_self]
+  -- `w_sum = ∑ m, w m` is a `(k + 1)`-cycle in contractible `V`, hence a boundary `∂ B`!
+  let wSum : SChain (WedgeInterObj n d) (k + 1) := ∑ m : Fin d, w m
+  have hwSum_cyc : sChainBdry (WedgeInterObj n d) k wSum = 0 := by
+    apply sChainMap_subtype_injective (wedgeInter n d) k
+    change sChainMap (wedgeInterIncl n d) k (sChainBdry (WedgeInterObj n d) k wSum) =
+      sChainMap (wedgeInterIncl n d) k 0
+    rw [map_zero]
+    dsimp only [wSum]
+    rw [map_sum, map_sum]
+    simp_rw [hw]
+    rw [← map_sum, hsum_c, hz']
+  rcases wedgeInter_cycle_eq_bdry_succ n d k wSum hwSum_cyc with ⟨B, hB⟩
+  -- Therefore `[z'] = ∑ m, Hmap (k + 1) (wedgeOpenIncl m) ([u' m])`!
+  have hz'_decomp : toHomology W k z' hz' =
+      ∑ m : Fin d, (Hmap (k + 1) (wedgeOpenIncl n d m))
+        (toHomology (WedgeOpenObj n d m) k (u' m) (hu'_cyc m)) := by
+    have hsum_push : ∑ m : Fin d, sChainMap (wedgeOpenIncl n d m) (k + 1) (u' m) =
+        z' - sChainBdry W (k + 1) (sChainMap (wedgeInterIncl n d) (k + 2) B) := by
+      have hlhs : ∀ m : Fin d, sChainMap (wedgeOpenIncl n d m) (k + 1) (u' m) =
+          c m - sChainMap (wedgeInterIncl n d) (k + 1) (w m) := fun m => by
+        dsimp only [u']
+        rw [map_sub, hu m, ← sChainMap_comp, wedgeInterToOpen_comp_incl]
+      simp_rw [hlhs]
+      rw [Finset.sum_sub_distrib, hsum_c, ← map_sum, sChainMap_bdry, hB]
+    have hterm_cyc : ∀ m : Fin d,
+        sChainBdry W k (sChainMap (wedgeOpenIncl n d m) (k + 1) (u' m)) = 0 := fun m => by
+      rw [sChainMap_bdry, hu'_cyc m, map_zero]
+    have hsum_cyc : sChainBdry W k (∑ m : Fin d, sChainMap (wedgeOpenIncl n d m) (k + 1) (u' m)) = 0 := by
+      rw [map_sum]; exact Finset.sum_eq_zero fun m _ => hterm_cyc m
+    have hbdry_diff : sChainBdry W (k + 1) (sChainMap (wedgeInterIncl n d) (k + 2) B) =
+        z' - ∑ m : Fin d, sChainMap (wedgeOpenIncl n d m) (k + 1) (u' m) := by
+      rw [hsum_push]; abel
+    rw [toHomology_eq_of_bdry W k hz' hsum_cyc _ hbdry_diff, toHomology_sum Finset.univ W k _ hterm_cyc]
+    refine Finset.sum_congr rfl fun m _ => ?_
+    exact (toHomology_natural (wedgeOpenIncl n d m) k (u' m) (hu'_cyc m)).symm
+  -- Apply `F` term-by-term using `hF_open`!
+  rw [hz'_decomp, map_sum]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  have hev := congrArg (fun g : H (k + 1) (WedgeOpenObj n d m) ⟶ H (k + 1) W =>
+    g.hom (toHomology (WedgeOpenObj n d m) k (u' m) (hu'_cyc m))) (hF_open m)
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply] at hev
+  exact hev
 
-/-! ### Pinch map q_d : S^n ⟶ W_d and fold map F_d : W_d ⟶ S^n -/
+/-- The pinch-and-fold map `pinchFold (k + 1) d` acts as multiplication by `d` on `H_{k+1}(S^{k+1})`. -/
+theorem homology_pinchFold_eq_nsmul (k d : ℕ) (hd : 0 < d) :
+    Hmap (k + 1) (pinchFold (k + 1) d (Nat.succ_pos k) hd) =
+      d • 𝟙 (H (k + 1) (Sph (k + 1))) := by
+  unfold pinchFold
+  rw [Hmap_comp, ← Category.id_comp (Hmap (k + 1) (wedgeFold (k + 1) d)),
+    ← sum_proj_iota_homology_eq_id (k + 1) d k hd, Preadditive.sum_comp, Preadditive.comp_sum]
+  have hterm : ∀ j : Fin d,
+      Hmap (k + 1) (wedgePinch (k + 1) d (Nat.succ_pos k) hd) ≫
+        Hmap (k + 1) (wedgeProj (k + 1) d j ≫ wedgeIota (k + 1) d j) ≫
+        Hmap (k + 1) (wedgeFold (k + 1) d) =
+      𝟙 (H (k + 1) (Sph (k + 1))) := by
+    intro j
+    rw [Hmap_comp (k + 1) (wedgeProj (k + 1) d j) (wedgeIota (k + 1) d j),
+      ← Category.assoc, ← Category.assoc, ← Hmap_comp,
+      Hmap_congr_homotopy (k + 1) (proj_comp_pinch_homotopy (k + 1) d (Nat.succ_pos k) hd j),
+      Hmap_id, Category.id_comp, ← Hmap_comp, wedgeIota_comp_fold, Hmap_id]
+  simp_rw [hterm]
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin]
 
-noncomputable def clampUnit (t : ℝ) : ℝ := max (-1) (min 1 t)
 
-lemma clampUnit_mem_Icc (t : ℝ) : clampUnit t ∈ Set.Icc (-1 : ℝ) 1 :=
-  ⟨le_max_left _ _, max_le (by norm_num) (min_le_left _ _)⟩
 
-lemma clampUnit_eq_self {t : ℝ} (h1 : -1 ≤ t) (h2 : t ≤ 1) : clampUnit t = t := by
-  simp [clampUnit, min_eq_right h2, max_eq_right h1]
+-- From MO110925/InfiniteFiber.lean
 
-lemma clampUnit_eq_neg_one {t : ℝ} (h : t ≤ -1) : clampUnit t = -1 := by
-  have h1 : min 1 t = t := min_eq_right (by linarith)
-  simp [clampUnit, h1, h]
 
-lemma clampUnit_eq_one {t : ℝ} (h : 1 ≤ t) : clampUnit t = 1 := by
-  have h1 : min 1 t = 1 := min_eq_left h
-  simp [clampUnit, h1]
 
-noncomputable def pinchRadius (d : ℕ) (t : ℝ) : ℝ :=
-  ∑ k : Fin d, Real.sqrt (1 - (clampUnit ((d : ℝ) * (t + 1) - 1 - 2 * (k : ℝ))) ^ 2)
 
-lemma continuous_pinchRadius (d : ℕ) : Continuous (pinchRadius d) := by
-  unfold pinchRadius clampUnit
-  exact continuous_finsetSum _ fun k _ =>
-    Real.continuous_sqrt.comp (continuous_const.sub
-      ((continuous_const.max (continuous_const.min
-        (((continuous_const.mul (continuous_id.add continuous_const)).sub continuous_const).sub
-          continuous_const))).pow 2))
 
-lemma pinchRadius_nonneg (d : ℕ) (t : ℝ) : 0 ≤ pinchRadius d t :=
-  Finset.sum_nonneg fun _ _ => Real.sqrt_nonneg _
 
-lemma pinchRadius_eq_at_slice {d k : ℕ} (hk : k < d) {t : ℝ}
-    (hlo : 2 * (k : ℝ) - 1 ≤ (d : ℝ) * (t + 1) - 1)
-    (hhi : (d : ℝ) * (t + 1) - 1 ≤ 2 * (k : ℝ) + 1) :
-    pinchRadius d t = Real.sqrt (1 - ((d : ℝ) * (t + 1) - 1 - 2 * (k : ℝ)) ^ 2) := by
-  unfold pinchRadius
-  rw [Finset.sum_eq_single ⟨k, hk⟩]
-  · rw [clampUnit_eq_self (by linarith) (by linarith)]
-  · intro j _ hjk
-    have hjne : j.val ≠ k := fun h => hjk (Fin.ext h)
-    by_cases hlt : j.val < k
-    · have hjr : (j.val : ℝ) + 1 ≤ (k : ℝ) := by exact_mod_cast hlt
-      rw [clampUnit_eq_one (by linarith)]; simp
-    · have hgt : k < j.val := by omega
-      have hkr : (k : ℝ) + 1 ≤ (j.val : ℝ) := by exact_mod_cast hgt
-      rw [clampUnit_eq_neg_one (by linarith)]; simp
-  · intro h; exact (h (Finset.mem_univ _)).elim
+/-- Countable sequence of odd dyadic rationals in `(0, 1)`, dense in `(0, 1)`. -/
+def qSeq (m : ℕ) : ℝ :=
+  let p := Nat.unpair m
+  ((2 * (p.1 % 2 ^ p.2) + 1 : ℕ) : ℝ) / ((2 ^ (p.2 + 1) : ℕ) : ℝ)
 
-lemma exists_pearl_slice {d : ℕ} (hd : 0 < d) {t : ℝ} (ht : t ∈ Set.Icc (-1 : ℝ) 1) :
-    ∃ k < d, 2 * (k : ℝ) - 1 ≤ (d : ℝ) * (t + 1) - 1 ∧
-      (d : ℝ) * (t + 1) - 1 ≤ 2 * (k : ℝ) + 1 := by
-  set y := (d : ℝ) * (t + 1) / 2
-  have hy0 : 0 ≤ y := by
-    have : 0 ≤ (d : ℝ) := by positivity
-    have : 0 ≤ t + 1 := by linarith [ht.1]
-    positivity
-  have hyd : y ≤ (d : ℝ) := by
-    have : t + 1 ≤ 2 := by linarith [ht.2]
-    have hd0 : (0 : ℝ) ≤ (d : ℝ) := by positivity
-    simp only [y]
+lemma qSeq_pos (m : ℕ) : 0 < qSeq m := by
+  unfold qSeq
+  dsimp only
+  positivity
+
+lemma qSeq_lt_one (m : ℕ) : qSeq m < 1 := by
+  unfold qSeq
+  dsimp only
+  have hden : (0 : ℝ) < ((2 ^ ((Nat.unpair m).2 + 1) : ℕ) : ℝ) := by positivity
+  rw [div_lt_one hden]
+  have hmod : (Nat.unpair m).1 % 2 ^ (Nat.unpair m).2 < 2 ^ (Nat.unpair m).2 :=
+    Nat.mod_lt _ (by positivity)
+  have hnat : 2 * ((Nat.unpair m).1 % 2 ^ (Nat.unpair m).2) + 1 < 2 ^ ((Nat.unpair m).2 + 1) := by
+    rw [pow_succ]; omega
+  exact_mod_cast hnat
+
+lemma exists_qSeq_mem_Ioo {a b : ℝ} (ha : 0 ≤ a) (hb : b ≤ 1) (hab : a < b) :
+    ∃ m : ℕ, a < qSeq m ∧ qSeq m < b := by
+  have hhalf : 0 < (b - a) / 2 := by linarith
+  rcases exists_pow_lt_of_lt_one hhalf (by norm_num : (1 / 2 : ℝ) < 1) with ⟨N, hN⟩
+  have h2Npos : (0 : ℝ) < (2 ^ N : ℝ) := by positivity
+  have hinv : (1 : ℝ) / (2 ^ N : ℝ) < (b - a) / 2 := by
+    simpa [one_div, inv_pow] using hN
+  set mid : ℝ := (a + b) / 2
+  have hmid0 : 0 ≤ mid := by dsimp only [mid]; linarith
+  have hmid1 : mid < 1 := by dsimp only [mid]; linarith
+  set j : ℕ := ⌊mid * (2 ^ N : ℝ)⌋₊
+  have hj_le : (j : ℝ) ≤ mid * (2 ^ N : ℝ) := Nat.floor_le (mul_nonneg hmid0 h2Npos.le)
+  have hj_lt : mid * (2 ^ N : ℝ) < (j : ℝ) + 1 := Nat.lt_floor_add_one _
+  have hj_lt_pow : j < 2 ^ N := by
+    have hlt_r : (j : ℝ) < (2 ^ N : ℝ) := by nlinarith
+    exact_mod_cast hlt_r
+  refine ⟨Nat.pair j N, ?_⟩
+  have hval : qSeq (Nat.pair j N) = ((j : ℝ) + 1 / 2) / (2 ^ N : ℝ) := by
+    unfold qSeq
+    rw [Nat.unpair_pair]
+    dsimp only
+    rw [Nat.mod_eq_of_lt hj_lt_pow]
+    push_cast
+    rw [pow_succ]
+    field_simp [h2Npos.ne']
+  rw [hval]
+  constructor
+  · rw [lt_div_iff₀ h2Npos]
+    have h1 : (1 : ℝ) < (b - a) / 2 * (2 ^ N : ℝ) := by
+      rwa [div_lt_iff₀ h2Npos] at hinv
+    dsimp only [mid] at hj_le hj_lt
     nlinarith
-  let k := min (d - 1) (Nat.floor y)
-  refine ⟨k, by omega, ?_, ?_⟩
-  · have hkf : (k : ℝ) ≤ y := by
-      calc (k : ℝ) ≤ (Nat.floor y : ℝ) := by exact_mod_cast Nat.min_le_right _ _
-        _ ≤ y := Nat.floor_le hy0
-    simp only [y] at hkf
-    linarith
-  · by_cases hfl : Nat.floor y ≤ d - 1
-    · have hkeq : k = Nat.floor y := min_eq_right hfl
-      rw [hkeq]
-      have hlt := Nat.lt_floor_add_one y
-      simp only [y] at hlt
-      linarith
-    · have hkeq : k = d - 1 := min_eq_left (by omega)
-      rw [hkeq]
-      have hd1 : ((d - 1 : ℕ) : ℝ) = (d : ℝ) - 1 := by
-        rw [Nat.cast_sub (Nat.succ_le_of_lt hd)]; simp
-      rw [hd1]
-      simp only [y] at hyd
-      linarith
+  · rw [div_lt_iff₀ h2Npos]
+    have h1 : (1 : ℝ) < (b - a) / 2 * (2 ^ N : ℝ) := by
+      rwa [div_lt_iff₀ h2Npos] at hinv
+    dsimp only [mid] at hj_le hj_lt
+    nlinarith
 
-/-- Pinch map q_d : Sph n ⟶ Pearl n d (for d > 0). -/
-noncomputable def pinchMap (n d : ℕ) (hd : 0 < d) : Sph n ⟶ Pearl n d :=
-  TopCat.ofHom
-    { toFun := fun x =>
-        ⟨scaleVec n x.1 (pinchRadius d (x.1 (Fin.last n)))
-            ((d : ℝ) * (x.1 (Fin.last n) + 1) - 1),
-          by
-            rcases exists_pearl_slice hd (last_mem_Icc x.2) with ⟨k, hk, hlo, hhi⟩
-            refine ⟨k, hk, ?_⟩
-            set u := (d : ℝ) * (x.1 (Fin.last n) + 1) - 1 - 2 * (k : ℝ)
-            have hpr := pinchRadius_eq_at_slice hk hlo hhi
-            have hsub : scaleVec n x.1 (pinchRadius d (x.1 (Fin.last n)))
-                ((d : ℝ) * (x.1 (Fin.last n) + 1) - 1) - pearlCenter n k =
-                scaleVec n x.1 (Real.sqrt (1 - u ^ 2)) u := by
-              rw [hpr]
-              simp only [scaleVec, pearlCenter, u]
-              module
-            rw [hsub]
-            refine scaleVec_mem_sphere x.2 (by nlinarith) ?_
-            intro h
-            rcases abs_eq zero_le_one |>.mp h with h1 | hm1
-            · have hk1 : (k : ℝ) = (d : ℝ) - 1 := by
-                have hk_le : (k : ℝ) ≤ (d : ℝ) - 1 := by
-                  have : k + 1 ≤ d := hk
-                  have : (k : ℝ) + 1 ≤ (d : ℝ) := by exact_mod_cast this
-                  linarith
-                rw [h1] at hhi
-                linarith
-              have hu1 : u = 1 := by simp only [u, h1, hk1]; ring
-              rw [hu1]; simp
-            · have hk0 : (k : ℝ) = 0 := by
-                have hk_ge : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
-                rw [hm1] at hlo
-                linarith
-              have hum1 : u = -1 := by simp only [u, hm1, hk0]; ring
-              rw [hum1]; simp⟩
-      continuous_toFun := by
-        refine Continuous.subtype_mk ?_ _
-        have hx_last : Continuous (fun x : Sph n => x.1 (Fin.last n)) :=
-          (EuclideanSpace.proj (Fin.last n)).continuous.comp continuous_subtype_val
-        refine continuous_scaleVec Subtype.val continuous_subtype_val (fun x => x.2)
-          (fun x => pinchRadius d (x.1 (Fin.last n)))
-          (fun x => (d : ℝ) * (x.1 (Fin.last n) + 1) - 1)
-          ((continuous_pinchRadius d).comp hx_last)
-          ((continuous_const.mul (hx_last.add continuous_const)).sub continuous_const)
-          (fun x => pinchRadius_nonneg d _) ?_
-        intro x h
-        rcases abs_eq zero_le_one |>.mp h with h1 | hm1
-        · rw [h1]
-          have hpr := pinchRadius_eq_at_slice (d := d) (k := d - 1) (Nat.sub_lt hd Nat.zero_lt_one)
-            (t := 1) (by rw [Nat.cast_sub (Nat.succ_le_of_lt hd)]; simp; linarith)
-            (by rw [Nat.cast_sub (Nat.succ_le_of_lt hd)]; simp; linarith)
-          rw [hpr, Nat.cast_sub (Nat.succ_le_of_lt hd)]
-          have : (d : ℝ) * (1 + 1) - 1 - 2 * ((d : ℝ) - (1 : ℕ)) = 1 := by simp; ring
-          rw [this]; simp
-        · rw [hm1]
-          have hpr := pinchRadius_eq_at_slice (d := d) (k := 0) hd (t := -1) (by simp) (by simp)
-          rw [hpr]; simp }
+/-- Strictly expanding jump function `J : ℝ → ℝ` mapping `[0, 1]` into `[0, 2]` with a jump of
+size `≥ 2^{-(k+1)}` at every `qSeq k`. -/
+def jumpFun (u : ℝ) : ℝ :=
+  u + ∑' k : ℕ, if qSeq k < u then (1 / 2 : ℝ) ^ (k + 1) else 0
 
-lemma pinchMap_comp_pPearl {n d k : ℕ} (hd : 0 < d) (hk : k < d) :
-    pinchMap n d hd ≫ pPearl n d k =
-      suspMap n (fun t => clampUnit ((d : ℝ) * (t + 1) - 1 - 2 * (k : ℝ)))
-        (continuous_const.max (continuous_const.min
-          (((continuous_const.mul (continuous_id.add continuous_const)).sub continuous_const).sub
-            continuous_const)))
-        (fun t _ => clampUnit_mem_Icc _)
-        ⟨clampUnit_eq_neg_one (by have : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k; linarith),
-         clampUnit_eq_one (by
-           have : (k : ℝ) + 1 ≤ (d : ℝ) := by exact_mod_cast hk
-           linarith)⟩ := by
-  apply TopCat.hom_ext
-  ext1 x
-  apply Subtype.ext
-  change (pPearl n d k (pinchMap n d hd x)).1 = _
-  simp only [pinchMap, pPearl, suspMap, TopCat.ofHom, ConcreteCategory.hom_ofHom,
-    ContinuousMap.coe_mk, scaleVec_last]
-  set y := (d : ℝ) * (x.1 (Fin.last n) + 1) - 1
-  by_cases hlo : y ≤ 2 * (k : ℝ) - 1
-  · rw [dif_pos hlo, clampUnit_eq_neg_one (by linarith)]
-    simp [scaleVec]
-  · rw [dif_neg hlo]
-    by_cases hhi : 2 * (k : ℝ) + 1 ≤ y
-    · rw [dif_pos hhi, clampUnit_eq_one (by linarith)]
-      simp [scaleVec]
-    · rw [dif_neg hhi]
-      change scaleVec n x.1 (pinchRadius d (x.1 (Fin.last n)))
-          ((d : ℝ) * (x.1 (Fin.last n) + 1) - 1) - pearlCenter n k = _
-      have hpr := pinchRadius_eq_at_slice hk (le_of_not_ge hlo) (le_of_not_ge hhi)
-      rw [hpr, clampUnit_eq_self (by linarith) (by linarith)]
-      simp only [scaleVec, pearlCenter]
-      module
+lemma summable_geom_half_succ : Summable (fun k : ℕ => (1 / 2 : ℝ) ^ (k + 1)) := by
+  simpa [pow_succ'] using (summable_geometric_two.mul_left (1 / 2 : ℝ))
 
-/-- Bundled fold map F_m : Pearl n m ⟶ Sph n together with its restriction to each pearl. -/
-structure FoldBundle {n : ℕ} (hn : 0 < n) (m : ℕ) where
-  map : Pearl n m ⟶ Sph n
-  comp_iota : ∀ k (hk : k < m), ιPearl n m k hk ≫ map = if Even k then 𝟙 (Sph n) else rotPiHom hn
-
-noncomputable def mkFoldBundleAux {n : ℕ} (hn : 0 < n) : (m : ℕ) → FoldBundle hn (m + 1)
-  | 0 =>
-      { map := pPearl n 1 0
-        comp_iota := fun k hk => by
-          have rfl_k : k = 0 := by omega
-          subst rfl_k
-          have hev0 : Even (0 : ℕ) := Nat.even_iff.mpr rfl
-          rw [if_pos hev0]
-          apply TopCat.hom_ext
-          ext1 x
-          apply Subtype.ext
-          change (pPearl n 1 0 (ιPearl n 1 0 (by omega) x)).1 = x.1
-          rw [pPearl_val]
-          have hb := last_mem_Icc x.2
-          simp only [ιPearl, pearlCenter, Nat.cast_zero, mul_zero, zero_smul, add_zero,
-            sub_zero, TopCat.ofHom, ConcreteCategory.hom_ofHom, ContinuousMap.coe_mk, zero_sub,
-            zero_add]
-          split_ifs with hlo hhi
-          · rw [eq_smul_eLast_of_last_eq x.2 (c := -1) (by simp) (by linarith)]; simp
-          · rw [eq_smul_eLast_of_last_eq x.2 (c := 1) (by simp) (by linarith)]; simp
-          · rfl }
-  | m + 1 =>
-      let prev := mkFoldBundleAux hn m
-      let topMap : Sph n ⟶ Sph n := if Even (m + 1) then 𝟙 (Sph n) else rotPiHom hn
-      let f : Pearl n (m + 2) ⟶ Sph n :=
-        TopCat.ofHom
-          { toFun := fun v =>
-              if v.1 (Fin.last n) ≤ 2 * ((m + 1 : ℕ) : ℝ) - 1 then
-                prev.map (rLeft n (m + 1) (Nat.succ_pos m) v)
-              else
-                topMap (pPearl n (m + 2) (m + 1) v)
-            continuous_toFun := by
-              have hlast : Continuous (fun v : Pearl n (m + 2) => v.1 (Fin.last n)) :=
-                (EuclideanSpace.proj (Fin.last n)).continuous.comp continuous_subtype_val
-              refine Continuous.if_le
-                (prev.map.hom.continuous.comp (rLeft n (m + 1) (Nat.succ_pos m)).hom.continuous)
-                (topMap.hom.continuous.comp (pPearl n (m + 2) (m + 1)).hom.continuous)
-                hlast continuous_const ?_
-              intro v hv
-              have hveq : v.1 = (2 * (m : ℝ) + 1) • eLast n := by
-                rcases v.2 with ⟨j, hj, hjv⟩
-                have hb := pearl_last_bounds hjv
-                have hcases : j = m ∨ j = m + 1 := by
-                  have h1 : (m : ℝ) ≤ (j : ℝ) := by push_cast at hv; linarith
-                  have h2 : (j : ℝ) ≤ (m : ℝ) + 1 := by push_cast at hv; linarith
-                  have h1' : m ≤ j := by exact_mod_cast h1
-                  have h2' : j ≤ m + 1 := by exact_mod_cast h2
-                  omega
-                rcases hcases with hj_eq | hj_eq
-                · rw [hj_eq] at hjv
-                  exact pearl_eq_pole_of_last hjv (s := 1) (by simp) (by push_cast at hv; linarith)
-                · rw [hj_eq] at hjv
-                  have hlast' : v.1 (Fin.last n) = 2 * ((m + 1 : ℕ) : ℝ) + (-1) := by
-                    push_cast at hv ⊢; linarith
-                  have := pearl_eq_pole_of_last hjv (s := -1) (by simp) hlast'
-                  rw [this]; congr 1; push_cast; ring
-              let north : Sph n := ⟨eLast n, by rw [Metric.mem_sphere, dist_zero_right, norm_eLast]⟩
-              let south : Sph n := ⟨- eLast n, by rw [Metric.mem_sphere, dist_zero_right, norm_neg, norm_eLast]⟩
-              have hr : rLeft n (m + 1) (Nat.succ_pos m) v = ιPearl n (m + 1) m (Nat.lt_succ_self m) north := by
-                apply Subtype.ext
-                rw [rLeft_val, if_pos hv.le, hveq]
-                change (2 * (m : ℝ) + 1) • eLast n = eLast n + pearlCenter n m
-                rw [pearlCenter]; module
-              have hp : pPearl n (m + 2) (m + 1) v = south := by
-                apply Subtype.ext
-                rw [pPearl_val, if_pos hv.le]
-              rw [hr, hp]
-              have hprev := ConcreteCategory.congr_hom (prev.comp_iota m (Nat.lt_succ_self m)) north
-              change prev.map (ιPearl n (m + 1) m (Nat.lt_succ_self m) north) =
-                (if Even m then 𝟙 (Sph n) else rotPiHom hn) north at hprev
-              rw [hprev]
-              apply Subtype.ext
-              by_cases hev : Even m
-              · have hodd : ¬ Even (m + 1) := by
-                  rw [Nat.even_add_one]; exact not_not.mpr hev
-                simp only [hev, ↓reduceIte, hodd, topMap, TopCat.hom_id, ContinuousMap.id_apply,
-                  rotPiHom, TopCat.ofHom, ConcreteCategory.hom_ofHom, north, south]
-                exact (rotVec_pi_neg_eLast hn).symm
-              · have hev1 : Even (m + 1) := by
-                  rw [Nat.even_add_one]; exact hev
-                simp only [hev, ↓reduceIte, hev1, topMap, TopCat.hom_id, ContinuousMap.id_apply,
-                  rotPiHom, TopCat.ofHom, ConcreteCategory.hom_ofHom, north, south]
-                exact rotVec_pi_eLast hn }
-      { map := f
-        comp_iota := fun k hk => by
-          apply TopCat.hom_ext
-          ext1 x
-          apply Subtype.ext
-          change (f (ιPearl n (m + 2) k hk x)).1 =
-            ((if Even k then 𝟙 (Sph n) else rotPiHom hn) x).1
-          by_cases hkm : k < m + 1
-          · have hlast : (ιPearl n (m + 2) k hk x).1 (Fin.last n) ≤ 2 * ((m + 1 : ℕ) : ℝ) - 1 := by
-              have hb := last_mem_Icc x.2
-              have hkr : (k : ℝ) + 1 ≤ (m + 1 : ℕ) := by exact_mod_cast hkm
-              simp only [ιPearl, TopCat.ofHom, ConcreteCategory.hom_ofHom, ContinuousMap.coe_mk,
-                PiLp.add_apply, pearlCenter, PiLp.smul_apply, eLast_apply, ↓reduceIte,
-                smul_eq_mul, mul_one]
-              linarith
-            have hr : rLeft n (m + 1) (Nat.succ_pos m) (ιPearl n (m + 2) k hk x) =
-                ιPearl n (m + 1) k hkm x := by
-              apply Subtype.ext
-              rw [rLeft_val, if_pos hlast]; rfl
-            simp only [f, TopCat.ofHom, ConcreteCategory.hom_ofHom, ContinuousMap.coe_mk,
-              hlast, ↓reduceIte, hr]
-            have hprev := ConcreteCategory.congr_hom (prev.comp_iota k hkm) x
-            exact congr_arg Subtype.val hprev
-          · have rfl_k : k = m + 1 := by omega
-            subst rfl_k
-            have hb := last_mem_Icc x.2
-            have hlast_eq : (ιPearl n (m + 2) (m + 1) hk x).1 (Fin.last n) =
-                x.1 (Fin.last n) + 2 * ((m + 1 : ℕ) : ℝ) := by
-              simp [ιPearl, pearlCenter, eLast_apply]
-            by_cases hle : (ιPearl n (m + 2) (m + 1) hk x).1 (Fin.last n) ≤ 2 * ((m + 1 : ℕ) : ℝ) - 1
-            · have hxlast : x.1 (Fin.last n) = -1 := by linarith
-              have hxeq := eq_smul_eLast_of_last_eq x.2 (c := -1) (by simp) hxlast
-              let north : Sph n := ⟨eLast n, by rw [Metric.mem_sphere, dist_zero_right, norm_eLast]⟩
-              have hr : rLeft n (m + 1) (Nat.succ_pos m) (ιPearl n (m + 2) (m + 1) hk x) =
-                  ιPearl n (m + 1) m (Nat.lt_succ_self m) north := by
-                apply Subtype.ext
-                rw [rLeft_val, if_pos hle]
-                change x.1 + pearlCenter n (m + 1) = eLast n + pearlCenter n m
-                rw [hxeq, pearlCenter, pearlCenter]
-                push_cast; module
-              simp only [f, TopCat.ofHom, ConcreteCategory.hom_ofHom, ContinuousMap.coe_mk,
-                hle, ↓reduceIte, hr]
-              have hprev := ConcreteCategory.congr_hom (prev.comp_iota m (Nat.lt_succ_self m)) north
-              change prev.map (ιPearl n (m + 1) m (Nat.lt_succ_self m) north) =
-                (if Even m then 𝟙 (Sph n) else rotPiHom hn) north at hprev
-              rw [hprev]
-              by_cases hev : Even m
-              · have hodd : ¬ Even (m + 1) := by rw [Nat.even_add_one]; exact not_not.mpr hev
-                rw [if_pos hev, if_neg hodd]
-                change eLast n = rotVec n Real.pi x.1
-                rw [hxeq, neg_one_smul]
-                exact (rotVec_pi_neg_eLast hn).symm
-              · have hev1 : Even (m + 1) := by rw [Nat.even_add_one]; exact hev
-                rw [if_neg hev, if_pos hev1]
-                change rotVec n Real.pi (eLast n) = x.1
-                rw [hxeq, neg_one_smul]
-                exact rotVec_pi_eLast hn
-            · simp only [f, TopCat.ofHom, ConcreteCategory.hom_ofHom, ContinuousMap.coe_mk,
-                hle, ↓reduceIte]
-              have hp : pPearl n (m + 2) (m + 1) (ιPearl n (m + 2) (m + 1) hk x) = x := by
-                apply Subtype.ext
-                rw [pPearl_val, if_neg hle]
-                split_ifs with hhi
-                · have hxlast : x.1 (Fin.last n) = 1 := by linarith
-                  have hxeq := eq_smul_eLast_of_last_eq x.2 (c := 1) (by simp) hxlast
-                  simpa using hxeq.symm
-                · simp [ιPearl]
-              rw [hp] }
-
-noncomputable def mkFoldBundle {n : ℕ} (hn : 0 < n) (d : ℕ) (hd : 0 < d) : FoldBundle hn d :=
-  match d, hd with
-  | m + 1, _ => mkFoldBundleAux hn m
-
-/-- Degree-d map on Sph n: pinchMap ≫ foldMap has H_n = d • 𝟙! -/
-noncomputable def degMap {n : ℕ} (hn : 0 < n) (d : ℕ) (hd : 0 < d) : Sph n ⟶ Sph n :=
-  pinchMap n d hd ≫ (mkFoldBundle hn d hd).map
-
-theorem singH_degMap {n : ℕ} (hn : 0 < n) (d : ℕ) (hd : 0 < d) :
-    (singH n).map (degMap hn d hd) = d • 𝟙 ((singH n).obj (Sph n)) := by
-  let F := (mkFoldBundle hn d hd).map
-  calc (singH n).map (degMap hn d hd)
-      = (singH n).map (pinchMap n d hd) ≫ 𝟙 _ ≫ (singH n).map F := by
-        simp [degMap, F]
-    _ = (singH n).map (pinchMap n d hd) ≫
-          (∑ k : Fin d, (singH n).map (pPearl n d k.val ≫ ιPearl n d k.val k.isLt)) ≫
-          (singH n).map F := by rw [singH_pearl_split hn d hd]
-    _ = ∑ k : Fin d, (singH n).map (pinchMap n d hd ≫ pPearl n d k.val) ≫
-          (singH n).map (ιPearl n d k.val k.isLt ≫ F) := by
-        rw [Preadditive.sum_comp, Preadditive.comp_sum]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        simp only [CategoryTheory.Functor.map_comp, Category.assoc]
-    _ = ∑ _k : Fin d, 𝟙 ((singH n).obj (Sph n)) := by
-        refine Finset.sum_congr rfl fun k _ => ?_
-        have h1 : (singH n).map (pinchMap n d hd ≫ pPearl n d k.val) = 𝟙 _ := by
-          rw [pinchMap_comp_pPearl hd k.isLt]
-          exact (singH_map_eq_of_homotopy n (suspMapHomotopyId n _ _ _ _)).trans
-            (CategoryTheory.Functor.map_id _ _)
-        have h2 : (singH n).map (ιPearl n d k.val k.isLt ≫ F) = 𝟙 _ := by
-          rw [(mkFoldBundle hn d hd).comp_iota k.val k.isLt]
-          split_ifs
-          · exact CategoryTheory.Functor.map_id _ _
-          · exact (singH_map_eq_of_homotopy n (rotPiHomotopyId hn)).trans
-              (CategoryTheory.Functor.map_id _ _)
-        rw [h1, h2, Category.id_comp]
-    _ = d • 𝟙 ((singH n).obj (Sph n)) := by
-        simp
-
-/-- On the open slice -1 < x last < -1 + 2/d, degMap acts on the 0-th pearl (where F is id). -/
-lemma degMap_on_first_slice {n : ℕ} (hn : 0 < n) {d : ℕ} (hd : 0 < d) {z : Sph n}
-    (hlo : -1 < z.1 (Fin.last n)) (hhi : (d : ℝ) * (z.1 (Fin.last n) + 1) - 1 < 1) :
-    (degMap hn d hd z).1 =
-      scaleVec n z.1 (Real.sqrt (1 - ((d : ℝ) * (z.1 (Fin.last n) + 1) - 1) ^ 2))
-        ((d : ℝ) * (z.1 (Fin.last n) + 1) - 1) := by
-  have hd_pos : (0 : ℝ) < (d : ℝ) := by positivity
-  have h1 : -1 < (d : ℝ) * (z.1 (Fin.last n) + 1) - 1 := by nlinarith
-  have hpr := pinchRadius_eq_at_slice (d := d) (k := 0) hd (t := z.1 (Fin.last n))
-    (by simp; linarith) (by simp; linarith)
-  simp only [Nat.cast_zero, mul_zero, sub_zero] at hpr
-  let u := (d : ℝ) * (z.1 (Fin.last n) + 1) - 1
-  have hu_mem : scaleVec n z.1 (Real.sqrt (1 - u ^ 2)) u ∈ Metric.sphere (0 : Euc n) 1 := by
-    refine scaleVec_mem_sphere z.2 (by nlinarith) ?_
-    intro h
-    rcases abs_eq zero_le_one |>.mp h with h1' | hm1'
-    · have : (d : ℝ) ≥ 1 := by exact_mod_cast hd
-      nlinarith
-    · linarith
-  let y : Sph n := ⟨scaleVec n z.1 (Real.sqrt (1 - u ^ 2)) u, hu_mem⟩
-  have hpinch : pinchMap n d hd z = ιPearl n d 0 hd y := by
-    apply Subtype.ext
-    simp only [pinchMap, ιPearl, pearlCenter, Nat.cast_zero, mul_zero, zero_smul, add_zero,
-      TopCat.ofHom, ConcreteCategory.hom_ofHom, ContinuousMap.coe_mk, y, u, hpr]
-  change ((mkFoldBundle hn d hd).map (pinchMap n d hd z)).1 = _
-  rw [hpinch]
-  have hcomp := ConcreteCategory.congr_hom ((mkFoldBundle hn d hd).comp_iota 0 hd) y
-  have hev0 : Even (0 : ℕ) := Nat.even_iff.mpr rfl
-  rw [if_pos hev0] at hcomp
-  exact congr_arg Subtype.val hcomp
-
-/-! ## Part 4: Schoenberg's 1938 space-filling curve and infinite fibers -/
-
-noncomputable def trap (x : ℝ) : ℝ := max 0 (min 1 ((1 / 2 : ℝ) - Real.cos (Real.pi * x)))
-
-lemma continuous_trap : Continuous trap := by
-  unfold trap
-  exact continuous_const.max (continuous_const.min
-    (continuous_const.sub (Real.continuous_cos.comp (continuous_const.mul continuous_id))))
-
-lemma trap_nonneg (x : ℝ) : 0 ≤ trap x := le_max_left _ _
-
-lemma trap_le_one (x : ℝ) : trap x ≤ 1 := max_le zero_le_one (min_le_left _ _)
-
-lemma trap_add_two_mul_nat (x : ℝ) (N : ℕ) : trap (x + 2 * (N : ℝ)) = trap x := by
-  unfold trap
-  congr 2
-  congr 1
-  have h : Real.pi * (x + 2 * (N : ℝ)) = Real.pi * x + (N : ℕ) * (2 * Real.pi) := by ring
-  rw [h, Real.cos_add_nat_mul_two_pi]
-
-lemma trap_eq_zero_of_mem {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1 / 3) : trap x = 0 := by
-  unfold trap
-  have hcos : (1 / 2 : ℝ) ≤ Real.cos (Real.pi * x) := by
-    rw [← Real.cos_pi_div_three]
-    refine Real.strictAntiOn_cos.antitoneOn ?_ ?_ ?_
-    · exact ⟨by positivity, by nlinarith [Real.pi_pos]⟩
-    · exact ⟨by positivity, by nlinarith [Real.pi_pos]⟩
-    · nlinarith [Real.pi_pos]
-  have hle : (1 / 2 : ℝ) - Real.cos (Real.pi * x) ≤ 0 := by linarith
-  have hmin : min 1 ((1 / 2 : ℝ) - Real.cos (Real.pi * x)) ≤ 0 := le_trans (min_le_right _ _) hle
-  exact max_eq_left hmin
-
-lemma trap_eq_one_of_mem {x : ℝ} (h0 : 2 / 3 ≤ x) (h1 : x ≤ 1) : trap x = 1 := by
-  unfold trap
-  have hcos : Real.cos (Real.pi * x) ≤ -(1 / 2 : ℝ) := by
-    have h2pi3 : Real.cos (2 * Real.pi / 3) = -(1 / 2 : ℝ) := by
-      have : 2 * Real.pi / 3 = Real.pi - Real.pi / 3 := by ring
-      rw [this, Real.cos_pi_sub, Real.cos_pi_div_three]
-    rw [← h2pi3]
-    refine Real.strictAntiOn_cos.antitoneOn ?_ ?_ ?_
-    · exact ⟨by positivity, by nlinarith [Real.pi_pos]⟩
-    · exact ⟨by positivity, by nlinarith [Real.pi_pos]⟩
-    · nlinarith [Real.pi_pos]
-  have hge : 1 ≤ (1 / 2 : ℝ) - Real.cos (Real.pi * x) := by linarith
-  rw [min_eq_left hge, max_eq_right zero_le_one]
-
-lemma trap_zero : trap 0 = 0 := trap_eq_zero_of_mem le_rfl (by norm_num)
-
-lemma trap_odd_nat (k : ℕ) : trap ((2 * k + 1 : ℕ) : ℝ) = 1 := by
-  have h : ((2 * k + 1 : ℕ) : ℝ) = 1 + 2 * (k : ℝ) := by push_cast; ring
-  rw [h, trap_add_two_mul_nat]
-  exact trap_eq_one_of_mem (by norm_num) le_rfl
-
-noncomputable def schoen₁ (t : ℝ) : ℝ :=
-  ∑' k : ℕ, ((1 / 2 : ℝ) ^ (k + 1)) * trap ((3 : ℝ) ^ (2 * k) * t)
-
-noncomputable def schoen₂ (t : ℝ) : ℝ :=
-  ∑' k : ℕ, ((1 / 2 : ℝ) ^ (k + 1)) * trap ((3 : ℝ) ^ (2 * k + 1) * t)
-
-lemma summable_half_pow : Summable (fun k : ℕ => (1 / 2 : ℝ) ^ (k + 1)) := by
-  have h := summable_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (1 / 2 : ℝ) < 1)
-  simpa [pow_succ'] using h.mul_left (1 / 2 : ℝ)
-
-lemma tsum_half_pow : ∑' k : ℕ, (1 / 2 : ℝ) ^ (k + 1) = 1 := by
-  have h := tsum_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (1 / 2 : ℝ) < 1)
-  have h1 : (∑' k : ℕ, (1 / 2 : ℝ) ^ (k + 1)) = (1 / 2 : ℝ) * ∑' k : ℕ, (1 / 2 : ℝ) ^ k := by
-    simp_rw [pow_succ']
-    exact tsum_mul_left
-  rw [h1, h]
+lemma tsum_geom_half_succ : (∑' k : ℕ, (1 / 2 : ℝ) ^ (k + 1)) = 1 := by
+  have h1 : (fun k : ℕ => (1 / 2 : ℝ) ^ (k + 1)) = fun k => (1 / 2 : ℝ) * (1 / 2 : ℝ) ^ k := by
+    funext k; rw [pow_succ']
+  rw [h1, tsum_mul_left, tsum_geometric_two]
   norm_num
 
-lemma continuous_schoen₁ : Continuous schoen₁ := by
-  refine continuous_tsum (fun k => continuous_const.mul
-    (continuous_trap.comp (continuous_const.mul continuous_id))) summable_half_pow ?_
-  intro k t
-  rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (by positivity) (trap_nonneg _))]
-  exact mul_le_of_le_one_right (by positivity) (trap_le_one _)
+lemma summable_jumpTerm (u : ℝ) :
+    Summable (fun k : ℕ => if qSeq k < u then (1 / 2 : ℝ) ^ (k + 1) else 0) :=
+  Summable.of_nonneg_of_le
+    (fun k => by split_ifs <;> positivity)
+    (fun k => by split_ifs <;> [exact le_refl _; positivity])
+    summable_geom_half_succ
 
-lemma schoen₁_mem_Icc (t : ℝ) : schoen₁ t ∈ Set.Icc (0 : ℝ) 1 := by
+lemma jumpFun_zero : jumpFun 0 = 0 := by
+  unfold jumpFun
+  have h0 : (fun k : ℕ => if qSeq k < (0 : ℝ) then (1 / 2 : ℝ) ^ (k + 1) else 0) = fun _ => 0 := by
+    funext k
+    rw [if_neg (not_lt.mpr (qSeq_pos k).le)]
+  rw [h0, tsum_zero, add_zero]
+
+lemma jumpFun_one : jumpFun 1 = 2 := by
+  unfold jumpFun
+  have h1 : (fun k : ℕ => if qSeq k < (1 : ℝ) then (1 / 2 : ℝ) ^ (k + 1) else 0) =
+      fun k => (1 / 2 : ℝ) ^ (k + 1) := by
+    funext k
+    rw [if_pos (qSeq_lt_one k)]
+  rw [h1, tsum_geom_half_succ]
+  norm_num
+
+lemma jumpFun_sub_ge {u v : ℝ} (huv : u ≤ v) : v - u ≤ jumpFun v - jumpFun u := by
+  unfold jumpFun
+  have htsum : (∑' k : ℕ, if qSeq k < u then (1 / 2 : ℝ) ^ (k + 1) else 0) ≤
+      (∑' k : ℕ, if qSeq k < v then (1 / 2 : ℝ) ^ (k + 1) else 0) := by
+    refine (summable_jumpTerm u).tsum_le_tsum (fun k => ?_) (summable_jumpTerm v)
+    by_cases hku : qSeq k < u
+    · rw [if_pos hku, if_pos (lt_of_lt_of_le hku huv)]
+    · rw [if_neg hku]; split_ifs <;> positivity
+  linarith
+
+lemma jumpFun_mono : Monotone jumpFun := by
+  intro u v huv
+  linarith [jumpFun_sub_ge huv]
+
+lemma jumpFun_jump_at (k : ℕ) {u : ℝ} (hu : qSeq k < u) :
+    jumpFun (qSeq k) + (1 / 2 : ℝ) ^ (k + 1) < jumpFun u := by
+  unfold jumpFun
+  have hdiff : (∑' m : ℕ, if qSeq m < u then (1 / 2 : ℝ) ^ (m + 1) else 0) -
+      (∑' m : ℕ, if qSeq m < qSeq k then (1 / 2 : ℝ) ^ (m + 1) else 0) ≥
+      (1 / 2 : ℝ) ^ (k + 1) := by
+    rw [← (summable_jumpTerm u).tsum_sub (summable_jumpTerm (qSeq k))]
+    have hnn : ∀ m : ℕ, 0 ≤ (if qSeq m < u then (1 / 2 : ℝ) ^ (m + 1) else 0) -
+        (if qSeq m < qSeq k then (1 / 2 : ℝ) ^ (m + 1) else 0) := by
+      intro m
+      by_cases hmk : qSeq m < qSeq k
+      · rw [if_pos (lt_trans hmk hu), if_pos hmk, sub_self]
+      · rw [if_neg hmk, sub_zero]; split_ifs <;> positivity
+    have hle := Summable.le_tsum ((summable_jumpTerm u).sub (summable_jumpTerm (qSeq k))) k
+      (fun m _ => hnn m)
+    simpa [hu, lt_irrefl] using hle
+  linarith
+
+/-- Generalized inverse `phi : ℝ → ℝ` of `jumpFun` on `[0, 2]`. -/
+def phi (s : ℝ) : ℝ :=
+  sSup {u : ℝ | u ∈ Set.Icc (0 : ℝ) 1 ∧ jumpFun u ≤ max 0 (min s 2)}
+
+lemma phi_set_nonempty (s : ℝ) :
+    ({u : ℝ | u ∈ Set.Icc (0 : ℝ) 1 ∧ jumpFun u ≤ max 0 (min s 2)}).Nonempty :=
+  ⟨0, ⟨⟨le_refl _, by norm_num⟩, by rw [jumpFun_zero]; exact le_max_left _ _⟩⟩
+
+lemma phi_set_bddAbove (s : ℝ) :
+    BddAbove {u : ℝ | u ∈ Set.Icc (0 : ℝ) 1 ∧ jumpFun u ≤ max 0 (min s 2)} :=
+  ⟨1, fun _ hu => hu.1.2⟩
+
+lemma phi_mem_Icc (s : ℝ) : phi s ∈ Set.Icc (0 : ℝ) 1 := by
   constructor
-  · exact tsum_nonneg fun k => mul_nonneg (by positivity) (trap_nonneg _)
-  · rw [← tsum_half_pow]
-    refine Summable.tsum_le_tsum (fun k => mul_le_of_le_one_right (by positivity) (trap_le_one _))
-      ?_ summable_half_pow
-    refine Summable.of_nonneg_of_le (fun k => mul_nonneg (by positivity) (trap_nonneg _))
-      (fun k => mul_le_of_le_one_right (by positivity) (trap_le_one _)) summable_half_pow
+  · exact le_csSup (phi_set_bddAbove s) ⟨⟨le_refl _, by norm_num⟩, by rw [jumpFun_zero]; exact le_max_left _ _⟩
+  · exact csSup_le (phi_set_nonempty s) fun _ hu => hu.1.2
 
-lemma schoen₁_zero : schoen₁ 0 = 0 := by
-  simp [schoen₁, trap_zero]
+lemma phi_zero : phi 0 = 0 := by
+  apply le_antisymm
+  · refine csSup_le (phi_set_nonempty 0) fun u hu => ?_
+    have hmax : max (0 : ℝ) (min 0 2) = 0 := by norm_num
+    have hle := hu.2
+    rw [hmax] at hle
+    have hsub := jumpFun_sub_ge hu.1.1
+    rw [jumpFun_zero] at hsub
+    linarith
+  · exact (phi_mem_Icc 0).1
 
-lemma schoen₁_one : schoen₁ 1 = 1 := by
-  have hodd : ∀ k : ℕ, trap ((3 : ℝ) ^ (2 * k) * 1) = 1 := by
-    intro k
-    rw [mul_one]
-    have h : Odd (3 ^ (2 * k)) := Odd.pow (by decide : Odd 3)
-    rcases h with ⟨m, hm⟩
-    have hr : (3 : ℝ) ^ (2 * k) = ((2 * m + 1 : ℕ) : ℝ) := by exact_mod_cast hm
-    rw [hr]
-    exact trap_odd_nat m
-  unfold schoen₁
-  simp_rw [hodd, mul_one]
-  exact tsum_half_pow
+lemma phi_two : phi 2 = 1 := by
+  apply le_antisymm
+  · exact (phi_mem_Icc 2).2
+  · refine le_csSup (phi_set_bddAbove 2) ⟨⟨by norm_num, le_refl _⟩, ?_⟩
+    rw [jumpFun_one]; norm_num
 
-/-- Greedy binary expansion of x ∈ [0, 1]. -/
-noncomputable def binRem (x : ℝ) : ℕ → ℝ
-  | 0 => x
-  | k + 1 => if (1 / 2 : ℝ) ^ (k + 1) ≤ binRem x k then binRem x k - (1 / 2 : ℝ) ^ (k + 1) else binRem x k
+lemma phi_mono : Monotone phi := by
+  intro s₁ s₂ h12
+  refine csSup_le_csSup (phi_set_bddAbove s₂) (phi_set_nonempty s₁) ?_
+  intro u hu
+  refine ⟨hu.1, hu.2.trans ?_⟩
+  exact max_le_max_left 0 (min_le_min_right 2 h12)
 
-noncomputable def binBit (x : ℝ) (k : ℕ) : Bool :=
-  decide ((1 / 2 : ℝ) ^ (k + 1) ≤ binRem x k)
-
-lemma binRem_bounds {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
-    ∀ k : ℕ, 0 ≤ binRem x k ∧ binRem x k ≤ (1 / 2 : ℝ) ^ k ∧
-      x - ∑ j ∈ Finset.range k, (if binBit x j then (1 / 2 : ℝ) ^ (j + 1) else 0) = binRem x k := by
-  intro k
-  induction k with
-  | zero => simp [binRem, hx0, hx1]
-  | succ k ih =>
-    rcases ih with ⟨h0, h1, hsum⟩
-    rw [Finset.sum_range_succ]
-    by_cases h : (1 / 2 : ℝ) ^ (k + 1) ≤ binRem x k
-    · have hrem : binRem x (k + 1) = binRem x k - (1 / 2 : ℝ) ^ (k + 1) := by
-        simp only [binRem, if_pos h]
-      have hbit : binBit x k = true := by simp only [binBit, decide_eq_true_eq]; exact h
-      rw [hrem, hbit]
-      simp only [↓reduceIte]
-      refine ⟨by linarith, ?_, by linarith⟩
-      have hp : (1 / 2 : ℝ) ^ k = (1 / 2 : ℝ) ^ (k + 1) + (1 / 2 : ℝ) ^ (k + 1) := by
-        rw [pow_succ]; ring
+lemma phi_lipschitz : LipschitzWith 1 phi := by
+  rw [lipschitzWith_iff_dist_le_mul]
+  intro s₁ s₂
+  rw [NNReal.coe_one, one_mul, Real.dist_eq, Real.dist_eq]
+  suffices hstep : ∀ a b : ℝ, a ≤ b → phi b - phi a ≤ b - a by
+    rcases le_total s₁ s₂ with h12 | h21
+    · rw [abs_of_nonpos (sub_nonpos.mpr (phi_mono h12)), abs_of_nonpos (sub_nonpos.mpr h12)]
+      linarith [hstep s₁ s₂ h12]
+    · rw [abs_of_nonneg (sub_nonneg.mpr (phi_mono h21)), abs_of_nonneg (sub_nonneg.mpr h21)]
+      exact hstep s₂ s₁ h21
+  intro a b hab
+  set a' : ℝ := max 0 (min a 2)
+  set b' : ℝ := max 0 (min b 2)
+  have hab' : a' ≤ b' := max_le_max_left 0 (min_le_min_right 2 hab)
+  have hdiff_le : b' - a' ≤ b - a := by
+    dsimp only [a', b']
+    rcases le_total a 0 with ha0 | ha0 <;> rcases le_total a 2 with ha2 | ha2 <;>
+      rcases le_total b 0 with hb0 | hb0 <;> rcases le_total b 2 with hb2 | hb2 <;>
+      simp [*] <;> linarith
+  have hphi_le : phi b ≤ phi a + (b' - a') := by
+    refine csSup_le (phi_set_nonempty b) fun u hu => ?_
+    set v : ℝ := u - (b' - a')
+    by_cases hv0 : v ≤ 0
+    · have h0 : 0 ≤ phi a := (phi_mem_Icc a).1
       linarith
-    · have hrem : binRem x (k + 1) = binRem x k := by simp only [binRem, if_neg h]
-      have hbit : binBit x k = false := by simp only [binBit, decide_eq_false_iff_not]; exact h
-      rw [hrem, hbit]
-      simp only [Bool.false_eq_true, ↓reduceIte, add_zero]
-      exact ⟨h0, (not_le.mp h).le, hsum⟩
-
-lemma exists_binary_expansion {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
-    ∃ a : ℕ → Bool, ∑' k : ℕ, (if a k then (1 / 2 : ℝ) ^ (k + 1) else 0) = x := by
-  refine ⟨binBit x, ?_⟩
-  have hsum : HasSum (fun k : ℕ => if binBit x k then (1 / 2 : ℝ) ^ (k + 1) else 0) x := by
-    rw [hasSum_iff_tendsto_nat_of_nonneg (fun k => by split_ifs <;> positivity)]
-    have hrem : (fun n => ∑ j ∈ Finset.range n, if binBit x j then (1 / 2 : ℝ) ^ (j + 1) else 0) =
-        fun n => x - binRem x n := by
-      funext n
-      linarith [(binRem_bounds hx0 hx1 n).2.2]
-    rw [hrem]
-    have ht0 : Filter.Tendsto (binRem x) Filter.atTop (nhds 0) := by
-      refine squeeze_zero (fun k => (binRem_bounds hx0 hx1 k).1)
-        (fun k => (binRem_bounds hx0 hx1 k).2.1) ?_
-      exact tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
-    simpa using tendsto_const_nhds.sub ht0
-  exact hsum.tsum_eq
-
-/-- Evaluation of trap (3^m * t) for a Cantor-set point t = ∑ 2 * b_j / 3^(j+1). -/
-lemma trap_three_pow_mul_cantor (b : ℕ → Bool) (m : ℕ) :
-    trap ((3 : ℝ) ^ m * ∑' j : ℕ, (if b j then (2 : ℝ) * (1 / 3 : ℝ) ^ (j + 1) else 0)) =
-      if b m then 1 else 0 := by
-  have hsumm : Summable (fun j : ℕ => if b j then (2 : ℝ) * (1 / 3 : ℝ) ^ (j + 1) else 0) := by
-    have hg := (summable_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 3) (by norm_num)).mul_left (2 / 3 : ℝ)
-    refine Summable.of_nonneg_of_le (fun j => by split_ifs <;> positivity) (fun j => ?_) hg
-    split_ifs
-    · rw [pow_succ']; ring_nf; rfl
-    · positivity
-  let f : ℕ → ℝ := fun j => if b j then (2 : ℝ) * (1 / 3 : ℝ) ^ (j + 1) else 0
-  have hsplit := hsumm.sum_add_tsum_nat_add (m + 1)
-  rw [← hsplit, Finset.sum_range_succ, mul_add, mul_add]
-  -- First part: (3^m) * ∑_{j < m} f j = 2 * N for a natural N
-  let N : ℕ := ∑ j ∈ Finset.range m, if b j then 3 ^ (m - 1 - j) else 0
-  have hhead : (3 : ℝ) ^ m * ∑ j ∈ Finset.range m, f j = 2 * (N : ℝ) := by
-    rw [Finset.mul_sum]
-    simp only [N, Nat.cast_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j hj => ?_
-    have hjm : j < m := Finset.mem_range.mp hj
-    simp only [f]
-    split_ifs
-    · have hexp : m = (m - 1 - j) + (j + 1) := by omega
-      conv_lhs => rw [hexp, pow_add]
-      have hinv : (3 : ℝ) ^ (j + 1) * (1 / 3 : ℝ) ^ (j + 1) = 1 := by
-        rw [← mul_pow]; norm_num
-      push_cast
-      calc (3 : ℝ) ^ (m - 1 - j) * (3 : ℝ) ^ (j + 1) * (2 * (1 / 3 : ℝ) ^ (j + 1))
-          = 2 * (3 : ℝ) ^ (m - 1 - j) * ((3 : ℝ) ^ (j + 1) * (1 / 3 : ℝ) ^ (j + 1)) := by ring
-        _ = 2 * (3 : ℝ) ^ (m - 1 - j) := by rw [hinv, mul_one]
-    · simp
-  -- Middle part: 3^m * f m = if b m then 2/3 else 0
-  have hmid : (3 : ℝ) ^ m * f m = if b m then (2 / 3 : ℝ) else 0 := by
-    simp only [f]
-    split_ifs
-    · rw [pow_succ']
-      have hinv : (3 : ℝ) ^ m * (1 / 3 : ℝ) ^ m = 1 := by rw [← mul_pow]; norm_num
-      calc (3 : ℝ) ^ m * (2 * (1 / 3 * (1 / 3 : ℝ) ^ m))
-          = (2 / 3 : ℝ) * ((3 : ℝ) ^ m * (1 / 3 : ℝ) ^ m) := by ring
-        _ = 2 / 3 := by rw [hinv, mul_one]
-    · ring
-  -- Tail part: 0 ≤ 3^m * ∑' j, f (j + m + 1) ≤ 1/3
-  set tail := (3 : ℝ) ^ m * ∑' j : ℕ, f (j + (m + 1))
-  have htail0 : 0 ≤ tail := mul_nonneg (by positivity) (tsum_nonneg fun j => by
-    simp only [f]; split_ifs <;> positivity)
-  have htail1 : tail ≤ 1 / 3 := by
-    have hg3 : Summable (fun j : ℕ => (2 : ℝ) * (1 / 3 : ℝ) ^ (j + 1)) := by
-      have h := (summable_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 3) (by norm_num)).mul_left (2 / 3 : ℝ)
-      exact h.congr fun j => by rw [pow_succ']; ring
-    have hsum_g3 : ∑' j : ℕ, (2 : ℝ) * (1 / 3 : ℝ) ^ (j + 1) = 1 := by
-      have h := tsum_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 3) (by norm_num)
-      have h1 : (∑' j : ℕ, (2 : ℝ) * (1 / 3 : ℝ) ^ (j + 1)) =
-          (2 / 3 : ℝ) * ∑' j : ℕ, (1 / 3 : ℝ) ^ j := by
-        rw [← tsum_mul_left]
-        congr 1; funext j; rw [pow_succ']; ring
-      rw [h1, h]; norm_num
-    have hle : ∑' j : ℕ, f (j + (m + 1)) ≤ (1 / 3 : ℝ) ^ (m + 1) * ∑' j : ℕ, (2 : ℝ) * (1 / 3 : ℝ) ^ (j + 1) := by
-      rw [← tsum_mul_left]
-      refine Summable.tsum_le_tsum (fun j => ?_) ((summable_nat_add_iff (m + 1)).mpr hsumm)
-        (hg3.mul_left _)
-      simp only [f]
-      split_ifs
-      · have : j + (m + 1) + 1 = (m + 1) + (j + 1) := by omega
-        rw [this, pow_add]; ring_nf; rfl
-      · positivity
-    rw [hsum_g3, mul_one] at hle
-    have hinv : (3 : ℝ) ^ m * (1 / 3 : ℝ) ^ m = 1 := by rw [← mul_pow]; norm_num
-    calc tail ≤ (3 : ℝ) ^ m * (1 / 3 : ℝ) ^ (m + 1) := mul_le_mul_of_nonneg_left hle (by positivity)
-      _ = (1 / 3 : ℝ) * ((3 : ℝ) ^ m * (1 / 3 : ℝ) ^ m) := by rw [pow_succ']; ring
-      _ = 1 / 3 := by rw [hinv, mul_one]
-  rw [hhead, hmid, add_assoc, add_comm (2 * (N : ℝ)), trap_add_two_mul_nat]
-  by_cases hbm : b m
-  · simp only [hbm, ↓reduceIte]
-    exact trap_eq_one_of_mem (by linarith) (by linarith)
-  · have hbm' : b m = false := Bool.eq_false_iff.mpr hbm
-    simp only [hbm', Bool.false_eq_true, ↓reduceIte, zero_add]
-    exact trap_eq_zero_of_mem htail0 htail1
-
-/-- Every x ∈ (0, 1) has infinitely many preimages in (0, 1) under schoen₁! -/
-theorem schoen₁_infinite_fibers {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
-    Set.Infinite {t : ℝ | t ∈ Set.Ioo (0 : ℝ) 1 ∧ schoen₁ t = x} := by
-  rcases exists_binary_expansion hx0.le hx1.le with ⟨a, ha⟩
-  let b : ℕ → ℕ → Bool := fun r j =>
-    if j % 2 = 0 then a (j / 2) else decide (j / 2 = r)
-  let t : ℕ → ℝ := fun r => ∑' j : ℕ, (if b r j then (2 : ℝ) * (1 / 3 : ℝ) ^ (j + 1) else 0)
-  have ht1 : ∀ r, schoen₁ (t r) = x := fun r => by
-    unfold schoen₁
-    have hterm : ∀ k : ℕ, ((1 / 2 : ℝ) ^ (k + 1)) * trap ((3 : ℝ) ^ (2 * k) * t r) =
-        if a k then (1 / 2 : ℝ) ^ (k + 1) else 0 := fun k => by
-      rw [trap_three_pow_mul_cantor (b r) (2 * k)]
-      simp only [b, Nat.mul_mod_right, ↓reduceIte, Nat.mul_div_cancel_left _ (by omega : 0 < 2)]
-      split_ifs <;> ring
-    simp_rw [hterm]
-    exact ha
-  have ht2 : ∀ r, schoen₂ (t r) = (1 / 2 : ℝ) ^ (r + 1) := fun r => by
-    unfold schoen₂
-    have hterm : ∀ k : ℕ, ((1 / 2 : ℝ) ^ (k + 1)) * trap ((3 : ℝ) ^ (2 * k + 1) * t r) =
-        if k = r then (1 / 2 : ℝ) ^ (k + 1) else 0 := fun k => by
-      rw [trap_three_pow_mul_cantor (b r) (2 * k + 1)]
-      have hmod : (2 * k + 1) % 2 ≠ 0 := by omega
-      have hdiv : (2 * k + 1) / 2 = k := by omega
-      simp only [b, hmod, ↓reduceIte, hdiv]
-      by_cases hkr : k = r
-      · simp [hkr]
-      · simp [hkr]
-    simp_rw [hterm]
-    exact tsum_ite_eq r _
-  have ht_Icc : ∀ r, t r ∈ Set.Icc (0 : ℝ) 1 := fun r => by
-    constructor
-    · exact tsum_nonneg fun j => by split_ifs <;> positivity
-    · have hg3 : Summable (fun j : ℕ => (2 : ℝ) * (1 / 3 : ℝ) ^ (j + 1)) := by
-        have h := (summable_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 3) (by norm_num)).mul_left (2 / 3 : ℝ)
-        exact h.congr fun j => by rw [pow_succ']; ring
-      have hsum_g3 : ∑' j : ℕ, (2 : ℝ) * (1 / 3 : ℝ) ^ (j + 1) = 1 := by
-        have h := tsum_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 3) (by norm_num)
-        have h1 : (∑' j : ℕ, (2 : ℝ) * (1 / 3 : ℝ) ^ (j + 1)) =
-            (2 / 3 : ℝ) * ∑' j : ℕ, (1 / 3 : ℝ) ^ j := by
-          rw [← tsum_mul_left]; congr 1; funext j; rw [pow_succ']; ring
-        rw [h1, h]; norm_num
-      rw [← hsum_g3]
-      refine Summable.tsum_le_tsum (fun j => by split_ifs; exact le_rfl; positivity) ?_ hg3
-      refine Summable.of_nonneg_of_le (fun j => by split_ifs <;> positivity)
-        (fun j => by split_ifs; exact le_rfl; positivity) hg3
-  have ht_mem : ∀ r, t r ∈ {s : ℝ | s ∈ Set.Ioo (0 : ℝ) 1 ∧ schoen₁ s = x} := fun r => by
-    refine ⟨⟨?_, ?_⟩, ht1 r⟩
-    · refine lt_of_le_of_ne (ht_Icc r).1 fun h0 => ?_
-      have := ht1 r
-      rw [← h0, schoen₁_zero] at this
+    · push Not at hv0
+      have hv_mem : v ∈ Set.Icc (0 : ℝ) 1 := ⟨hv0.le, by linarith [hu.1.2]⟩
+      have hJv : jumpFun v ≤ a' := by
+        have hsub := jumpFun_sub_ge (show v ≤ u by linarith)
+        have hJu : jumpFun u ≤ b' := hu.2
+        linarith
+      have hv_le : v ≤ phi a := le_csSup (phi_set_bddAbove a) ⟨hv_mem, hJv⟩
       linarith
-    · refine lt_of_le_of_ne (ht_Icc r).2 fun h1 => ?_
-      have := ht1 r
-      rw [h1, schoen₁_one] at this
-      linarith
-  have ht_inj : Function.Injective t := fun r₁ r₂ h => by
-    have h2 : schoen₂ (t r₁) = schoen₂ (t r₂) := congr_arg schoen₂ h
-    rw [ht2 r₁, ht2 r₂] at h2
-    have hinj : StrictAnti (fun r : ℕ => (1 / 2 : ℝ) ^ (r + 1)) := fun a b hab =>
-      pow_lt_pow_right_of_lt_one₀ (by norm_num) (by norm_num) (Nat.succ_lt_succ hab)
-    exact hinj.injective h2
-  exact Set.infinite_of_injective_forall_mem ht_inj ht_mem
+  linarith
 
-/-- Rescaled Schoenberg function ψ : ℝ → ℝ on [-1, 1] fixing ±1 with infinite fibers on (-1, 1). -/
-noncomputable def psi (s : ℝ) : ℝ := 2 * schoen₁ ((s + 1) / 2) - 1
+lemma phi_eq_qSeq_on_gap (k : ℕ) {s : ℝ}
+    (hs1 : jumpFun (qSeq k) < s) (hs2 : s < jumpFun (qSeq k) + (1 / 2 : ℝ) ^ (k + 1)) :
+    phi s = qSeq k := by
+  have hs0 : 0 ≤ s := by
+    have h1 := jumpFun_sub_ge (qSeq_pos k).le
+    rw [jumpFun_zero] at h1
+    linarith [qSeq_pos k]
+  have hs_le2 : s ≤ 2 := by
+    have h1 := jumpFun_jump_at k (qSeq_lt_one k)
+    rw [jumpFun_one] at h1
+    linarith
+  have hclamp : max 0 (min s 2) = s := by
+    rw [min_eq_left hs_le2, max_eq_right hs0]
+  apply le_antisymm
+  · refine csSup_le (phi_set_nonempty s) fun u hu => ?_
+    by_contra hgt
+    push Not at hgt
+    have hJu := jumpFun_jump_at k hgt
+    have hle := hu.2
+    rw [hclamp] at hle
+    linarith
+  · refine le_csSup (phi_set_bddAbove s) ⟨⟨(qSeq_pos k).le, (qSeq_lt_one k).le⟩, ?_⟩
+    rw [hclamp]
+    exact hs1.le
+
+/-- Rescaled latitude function `psi : ℝ → ℝ` mapping `[-1, 1]` to `[-1, 1]` with `psi (-1) = -1`,
+`psi 1 = 1`, and constant value `2 * qSeq k - 1` on a nonempty open subinterval of `(-1, 1)`. -/
+def psi (t : ℝ) : ℝ := 2 * phi (t + 1) - 1
 
 lemma continuous_psi : Continuous psi :=
-  (continuous_const.mul (continuous_schoen₁.comp ((continuous_id.add continuous_const).div_const 2))).sub
+  (continuous_const.mul (phi_lipschitz.continuous.comp (continuous_id.add continuous_const))).sub
     continuous_const
 
-lemma psi_mem_Icc (s : ℝ) : psi s ∈ Set.Icc (-1 : ℝ) 1 := by
-  have h := schoen₁_mem_Icc ((s + 1) / 2)
+lemma psi_neg_one : psi (-1) = -1 := by
+  unfold psi; norm_num [phi_zero]
+
+lemma psi_one : psi 1 = 1 := by
+  unfold psi; norm_num [phi_two]
+
+lemma psi_mem_Icc (t : ℝ) : psi t ∈ Set.Icc (-1 : ℝ) 1 := by
+  have h := phi_mem_Icc (t + 1)
   unfold psi
-  exact ⟨by linarith [h.1], by linarith [h.2]⟩
+  constructor <;> linarith [h.1, h.2]
 
-lemma psi_poles : psi (-1) = -1 ∧ psi 1 = 1 := by
-  constructor
-  · simp [psi, schoen₁_zero]
-  · simp only [psi, show (1 + 1 : ℝ) / 2 = 1 by norm_num, schoen₁_one]
-    norm_num
 
-lemma psi_infinite_fibers {y : ℝ} (hy0 : -1 < y) (hy1 : y < 1) :
-    Set.Infinite {s : ℝ | s ∈ Set.Ioo (-1 : ℝ) 1 ∧ psi s = y} := by
-  have hx := schoen₁_infinite_fibers (x := (y + 1) / 2) (by linarith) (by linarith)
-  have himg := hx.image (f := fun t : ℝ => 2 * t - 1)
-    (fun a _ b _ h => by linarith)
-  refine himg.mono ?_
-  rintro _ ⟨t, ⟨⟨ht0, ht1⟩, hst⟩, rfl⟩
-  refine ⟨⟨by linarith, by linarith⟩, ?_⟩
-  simp only [psi, show (2 * t - 1 + 1) / 2 = t by ring, hst]
-  ring
+/-- Linear homotopy between `id` and `psi` on `[-1, 1]`. -/
+def psiHom (s : unitInterval) (t : ℝ) : ℝ :=
+  (1 - (s : ℝ)) * t + (s : ℝ) * psi t
 
-/-- Canonical isomorphism TopCat.sphere.{0} n ≅ Sph n (unwrapping ULift). -/
-noncomputable def sphereIso (n : ℕ) : TopCat.sphere.{0} n ≅ Sph n where
-  hom := TopCat.ofHom ⟨ULift.down, continuous_uliftDown⟩
-  inv := TopCat.ofHom ⟨ULift.up, continuous_uliftUp⟩
-  hom_inv_id := by ext x; rfl
-  inv_hom_id := by ext x; rfl
+lemma continuous_psiHom : Continuous (fun p : unitInterval × ℝ => psiHom p.1 p.2) := by
+  unfold psiHom
+  exact ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul continuous_snd).add
+    ((continuous_subtype_val.comp continuous_fst).mul (continuous_psi.comp continuous_snd))
 
-/-- Open equatorial belt {x : Sph n | |x last| < 1} is dense in Sph n for n > 0. -/
-lemma dense_open_belt {n : ℕ} (hn : 0 < n) :
-    Dense {x : Sph n | -1 < x.1 (Fin.last n) ∧ x.1 (Fin.last n) < 1} := by
-  have hne : (0 : Fin (n + 1)) ≠ Fin.last n := by
-    intro h; have := congr_arg Fin.val h; simp at this; omega
-  rw [Metric.dense_iff]
-  intro x r hr
-  by_cases hbelt : -1 < x.1 (Fin.last n) ∧ x.1 (Fin.last n) < 1
-  · exact ⟨x, Metric.mem_ball_self hr, hbelt⟩
-  · -- x is a pole (± eLast), perturb slightly by rotating in the (0, last) plane
-    have hlast_abs : |x.1 (Fin.last n)| = 1 := by
-      have hb := last_mem_Icc x.2
-      by_cases h1 : x.1 (Fin.last n) = 1
-      · simp [h1]
-      · by_cases hm1 : x.1 (Fin.last n) = -1
-        · simp [hm1]
-        · exact (hbelt ⟨lt_of_le_of_ne hb.1 (Ne.symm hm1), lt_of_le_of_ne hb.2 h1⟩).elim
-    have hxeq := eq_smul_eLast_of_last_eq x.2 hlast_abs rfl
-    set c := x.1 (Fin.last n)
-    -- Pick θ > 0 small enough: θ = min (r / 4) (1 / 2)
-    let θ : ℝ := min (r / 4) (1 / 2)
-    have hθ0 : 0 < θ := lt_min (by linarith) (by norm_num)
-    have hθ1 : θ ≤ 1 / 2 := min_le_right _ _
-    have hθr : θ ≤ r / 4 := min_le_left _ _
-    let y : Sph n := ⟨rotVec n θ x.1, rotVec_mem_sphere hn θ x.2⟩
-    refine ⟨y, ?_, ?_⟩
-    · rw [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm]
-      have hx0 : x.1 0 = 0 := by rw [hxeq]; simp [eLast_apply, hne]
-      have hy_eq : y.1 = (- Real.sin θ * c) • eZero n + (Real.cos θ * c) • eLast n := by
-        ext i
-        rw [PiLp.add_apply, PiLp.smul_apply, PiLp.smul_apply, smul_eq_mul, smul_eq_mul]
-        change rotVec n θ x.1 i = _
-        rw [rotVec_apply, hx0, eZero_apply, eLast_apply]
-        by_cases h0 : i = 0
-        · subst h0; simp [hne, c]
-        · by_cases hl : i = Fin.last n
-          · subst hl; simp [hne.symm, c]
-          · simp [h0, hl, hxeq, eLast_apply]
-      have hdiff : y.1 - x.1 = (- Real.sin θ * c) • eZero n + ((Real.cos θ - 1) * c) • eLast n := by
-        rw [hy_eq, hxeq]
-        ext i
-        simp only [PiLp.sub_apply, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-        ring
-      rw [hdiff]
-      have hsin_le : |Real.sin θ| ≤ θ := Real.abs_sin_le_abs.trans (by rw [abs_of_pos hθ0])
-      have hcos_le : |Real.cos θ - 1| ≤ θ := by
-        have h1 : 0 ≤ 1 - Real.cos θ := sub_nonneg.mpr (Real.cos_le_one θ)
-        have h2 : 1 - Real.cos θ ≤ θ := by
-          have := Real.one_sub_sq_div_two_le_cos (x := θ)
-          nlinarith
-        rw [abs_sub_comm, abs_of_nonneg h1]
-        exact h2
-      calc ‖(- Real.sin θ * c) • eZero n + ((Real.cos θ - 1) * c) • eLast n‖
-          ≤ ‖(- Real.sin θ * c) • eZero n‖ + ‖((Real.cos θ - 1) * c) • eLast n‖ := norm_add_le _ _
-        _ = |Real.sin θ| + |Real.cos θ - 1| := by
-            simp only [norm_smul, Real.norm_eq_abs, norm_eZero, norm_eLast, mul_one,
-              abs_mul, abs_neg, hlast_abs]
-        _ ≤ θ + θ := add_le_add hsin_le hcos_le
-        _ < r := by linarith
-    · have hx0 : x.1 0 = 0 := by rw [hxeq]; simp [eLast_apply, hne]
-      have hylast : y.1 (Fin.last n) = Real.cos θ * c := by
-        change rotVec n θ x.1 (Fin.last n) = Real.cos θ * c
-        rw [rotVec_apply, if_neg hne.symm, if_pos rfl, hx0]
-        ring
-      have hcos_lt : Real.cos θ < 1 := by
-        have hlt : 0 < θ := hθ0
-        have hpi : θ < Real.pi := lt_of_le_of_lt hθ1 (by linarith [Real.pi_gt_three])
-        have := Real.strictAntiOn_cos (⟨le_rfl, Real.pi_pos.le⟩ : (0 : ℝ) ∈ Set.Icc 0 Real.pi)
-          ⟨hlt.le, hpi.le⟩ hlt
-        simpa using this
-      have hcos_pos : 0 < Real.cos θ :=
-        Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_gt_three], by linarith [Real.pi_gt_three]⟩
-      change -1 < y.1 (Fin.last n) ∧ y.1 (Fin.last n) < 1
-      rw [hylast]
-      rcases abs_eq zero_le_one |>.mp hlast_abs with h1 | hm1
-      · rw [h1, mul_one]; exact ⟨by linarith, hcos_lt⟩
-      · rw [hm1, mul_neg_one]; exact ⟨by linarith, by linarith⟩
+lemma psiHom_mem_Icc (s : unitInterval) {t : ℝ} (ht : t ∈ Set.Icc (-1 : ℝ) 1) :
+    psiHom s t ∈ Set.Icc (-1 : ℝ) 1 := by
+  have hpsi := psi_mem_Icc t
+  have hs0 : (0 : ℝ) ≤ s := s.2.1
+  have hs1 : (s : ℝ) ≤ 1 := s.2.2
+  unfold psiHom
+  constructor <;> nlinarith [ht.1, ht.2, hpsi.1, hpsi.2]
 
-/-- Main theorem on Sph n: construct f with H_n(f) = d • 𝟙 and infinite fibers on a dense set. -/
-theorem main_on_Sph {n : ℕ} (hn : 0 < n) {d : ℕ} (hd : 2 ≤ d) :
-    ∃ f : Sph n ⟶ Sph n,
-      (singH n).map f = d • 𝟙 ((singH n).obj (Sph n)) ∧
-      ∃ X : Set (Sph n), Dense X ∧ ∀ x ∈ X, Set.Infinite {y : Sph n | f y = x} := by
-  have hd_pos : 0 < d := by omega
-  let hpsi : Sph n ⟶ Sph n := suspMap n psi continuous_psi (fun s _ => psi_mem_Icc s) psi_poles
-  let f : Sph n ⟶ Sph n := hpsi ≫ degMap hn d hd_pos
-  refine ⟨f, ?_, {x : Sph n | -1 < x.1 (Fin.last n) ∧ x.1 (Fin.last n) < 1},
-    dense_open_belt hn, ?_⟩
-  · rw [CategoryTheory.Functor.map_comp]
-    have h1 : (singH n).map hpsi = 𝟙 _ :=
-      (singH_map_eq_of_homotopy n (suspMapHomotopyId n psi continuous_psi
-        (fun s _ => psi_mem_Icc s) psi_poles)).trans (CategoryTheory.Functor.map_id _ _)
-    rw [h1, Category.id_comp, singH_degMap hn d hd_pos]
-  · intro x ⟨hxlo, hxhi⟩
-    set t := x.1 (Fin.last n)
-    have hd_pos_r : (0 : ℝ) < (d : ℝ) := by positivity
-    have hd_ge2 : (2 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd
-    -- Invert degMap on the first pearl slice
-    set s₀ := (t + 1) / (d : ℝ) - 1
-    have hs₀_lo : -1 < s₀ := by
-      have : 0 < (t + 1) / (d : ℝ) := div_pos (by linarith) hd_pos_r
-      linarith
-    have hs₀_hi : s₀ < 1 := by
-      have : (t + 1) / (d : ℝ) < 2 / (d : ℝ) := div_lt_div_of_pos_right (by linarith) hd_pos_r
-      have : 2 / (d : ℝ) ≤ 1 := (div_le_one hd_pos_r).mpr hd_ge2
-      linarith
-    have hds₀ : (d : ℝ) * (s₀ + 1) - 1 = t := by
-      simp only [s₀]
-      field_simp
+lemma psiHom_neg_one (s : unitInterval) : psiHom s (-1) = -1 := by
+  unfold psiHom; rw [psi_neg_one]; ring
+
+lemma psiHom_one (s : unitInterval) : psiHom s 1 = 1 := by
+  unfold psiHom; rw [psi_one]; ring
+
+/-- Initial-coordinate vector of the latitude homotopy on `I × Sph n`. -/
+def latHomInit {n : ℕ} (p : unitInterval × Sph n) : EuclideanSpace ℝ (Fin n) :=
+  let y := initVec (sphVec p.2)
+  let t := lastCoord (sphVec p.2)
+  if ‖y‖ = 0 then 0 else (Real.sqrt (1 - (psiHom p.1 t) ^ 2) / ‖y‖) • y
+
+/-- Full vector of the latitude homotopy on `I × Sph n`. -/
+def latHomVec {n : ℕ} (p : unitInterval × Sph n) : EuclideanSpace ℝ (Fin (n + 1)) :=
+  glueVec (latHomInit p) (psiHom p.1 (lastCoord (sphVec p.2)))
+
+lemma norm_latHomVec {n : ℕ} (p : unitInterval × Sph n) : ‖latHomVec p‖ = 1 := by
+  have hmem := psiHom_mem_Icc p.1 (lastCoord_mem_Icc p.2)
+  have h1sq : 0 ≤ 1 - (psiHom p.1 (lastCoord (sphVec p.2))) ^ 2 := by
+    nlinarith [hmem.1, hmem.2]
+  have hsq : ‖latHomVec p‖ ^ 2 = 1 := by
+    unfold latHomVec latHomInit
+    rw [norm_sq_glueVec]
+    dsimp only
+    by_cases hy : ‖initVec (sphVec p.2)‖ = 0
+    · rw [if_pos hy, norm_zero, zero_pow (by norm_num), zero_add]
+      have htsq : (lastCoord (sphVec p.2)) ^ 2 = 1 := by
+        have hsp := norm_initVec_sq p.2; rw [hy] at hsp; linarith
+      rcases sq_eq_one_iff.mp htsq with h1 | hm1
+      · rw [h1, psiHom_one]; norm_num
+      · rw [hm1, psiHom_neg_one]; norm_num
+    · rw [if_neg hy, norm_smul, Real.norm_eq_abs, abs_div,
+        abs_of_nonneg (Real.sqrt_nonneg _),
+        abs_of_pos (lt_of_le_of_ne (norm_nonneg _) (Ne.symm hy)),
+        div_mul_cancel₀ _ hy, Real.sq_sqrt h1sq]
       ring
-    -- Construct preimage z of x under degMap with height s₀
-    have hz_mem : scaleVec n x.1 (Real.sqrt (1 - s₀ ^ 2)) s₀ ∈ Metric.sphere (0 : Euc n) 1 := by
-      refine scaleVec_mem_sphere x.2 (by nlinarith) ?_
-      intro h
-      rcases abs_eq zero_le_one |>.mp h with h1 | hm1 <;> linarith
-    let z : Sph n := ⟨scaleVec n x.1 (Real.sqrt (1 - s₀ ^ 2)) s₀, hz_mem⟩
-    have hz_last : z.1 (Fin.last n) = s₀ := scaleVec_last _ _ _
-    have hdeg_z : degMap hn d hd_pos z = x := by
-      apply Subtype.ext
-      rw [degMap_on_first_slice hn hd_pos (by rw [hz_last]; exact hs₀_lo)
-        (by rw [hz_last, hds₀]; exact hxhi)]
-      rw [hz_last, hds₀]
-      have h1s₀ : 0 < 1 - s₀ ^ 2 := by nlinarith
-      have h1t : 0 < 1 - t ^ 2 := by nlinarith
-      ext i
-      simp only [scaleVec_apply]
-      split_ifs with hi
-      · rw [hi]
-      · simp only [z, scaleVec_apply, hi, ↓reduceIte]
-        have hxlast : x.1 (Fin.last n) = t := rfl
-        rw [hxlast]
-        have hs1 : Real.sqrt (1 - s₀ ^ 2) ≠ 0 := (Real.sqrt_pos.mpr h1s₀).ne'
-        have ht1 : Real.sqrt (1 - t ^ 2) ≠ 0 := (Real.sqrt_pos.mpr h1t).ne'
-        field_simp
-    -- Now lift every r ∈ (-1, 1) with psi r = s₀ to y_r ∈ Sph n with hpsi y_r = z!
-    have hinf := psi_infinite_fibers hs₀_lo hs₀_hi
-    let mkY : {r : ℝ // r ∈ Set.Ioo (-1 : ℝ) 1 ∧ psi r = s₀} → Sph n := fun r =>
-      ⟨scaleVec n z.1 (Real.sqrt (1 - r.1 ^ 2)) r.1,
-        scaleVec_mem_sphere z.2 (by nlinarith [r.2.1.1, r.2.1.2]) (fun h => by
-          rw [hz_last] at h
-          rcases abs_eq zero_le_one |>.mp h with h1 | hm1 <;> linarith)⟩
-    have hmkY_inj : Function.Injective mkY := fun r₁ r₂ h => by
-      apply Subtype.ext
-      have := congr_arg (fun p : Sph n => p.1 (Fin.last n)) h
-      simpa [mkY, scaleVec_last] using this
-    have hmkY_mem : ∀ r, mkY r ∈ {y : Sph n | f y = x} := fun r => by
-      change degMap hn d hd_pos (hpsi (mkY r)) = x
-      suffices h : hpsi (mkY r) = z by rw [h, hdeg_z]
-      apply Subtype.ext
-      simp only [hpsi, suspMap, TopCat.ofHom, ConcreteCategory.hom_ofHom, ContinuousMap.coe_mk,
-        mkY, scaleVec_last, r.2.2]
-      have h1r : 0 < 1 - r.1 ^ 2 := by nlinarith [r.2.1.1, r.2.1.2]
-      have h1s₀ : 0 < 1 - s₀ ^ 2 := by nlinarith
-      ext i
-      simp only [scaleVec_apply, hz_last]
-      split_ifs with hi
-      · rw [hi, hz_last]
-      · have hr1 : Real.sqrt (1 - r.1 ^ 2) ≠ 0 := (Real.sqrt_pos.mpr h1r).ne'
-        have hs1 : Real.sqrt (1 - s₀ ^ 2) ≠ 0 := (Real.sqrt_pos.mpr h1s₀).ne'
-        field_simp
-    have : Infinite {r : ℝ // r ∈ Set.Ioo (-1 : ℝ) 1 ∧ psi r = s₀} := hinf.to_subtype
-    exact Set.infinite_of_injective_forall_mem hmkY_inj hmkY_mem
+  nlinarith [norm_nonneg (latHomVec p)]
 
-theorem main_solution : type_of% @OMA.S_mo_110925.main := by
-  intro n hn d hd
-  rcases main_on_Sph hn hd with ⟨f, hfH, X, hXdense, hXinf⟩
-  let e := sphereIso n
-  let f' : TopCat.sphere.{0} n ⟶ TopCat.sphere.{0} n := e.hom ≫ f ≫ e.inv
-  refine ⟨f', ?_, (e.hom : TopCat.sphere.{0} n → Sph n) ⁻¹' X, ?_, ?_⟩
-  · change (singH n).map (e.hom ≫ f ≫ e.inv) = d • 𝟙 ((singH n).obj (TopCat.sphere.{0} n))
-    calc (singH n).map (e.hom ≫ f ≫ e.inv)
-        = (singH n).map e.hom ≫ (singH n).map f ≫ (singH n).map e.inv := by
-          rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp]
-      _ = (singH n).map e.hom ≫ (d • 𝟙 _) ≫ (singH n).map e.inv := by rw [hfH]
-      _ = d • ((singH n).map e.hom ≫ (singH n).map e.inv) := by
-          rw [Preadditive.nsmul_comp, Preadditive.comp_nsmul, Category.id_comp]
-      _ = d • 𝟙 _ := by
-          rw [← CategoryTheory.Functor.map_comp, Iso.hom_inv_id, CategoryTheory.Functor.map_id]
-  · let hhomeo : TopCat.sphere.{0} n ≃ₜ Sph n := TopCat.homeoOfIso e
-    have hpre : (e.hom : TopCat.sphere.{0} n → Sph n) ⁻¹' X = hhomeo.symm '' X := by
-      ext x
-      simp only [Set.mem_preimage, Set.mem_image]
-      constructor
-      · intro hx
-        exact ⟨e.hom x, hx, ConcreteCategory.congr_hom e.hom_inv_id x⟩
-      · rintro ⟨y, hy, rfl⟩
-        have h : e.hom (e.inv y) = y := ConcreteCategory.congr_hom e.inv_hom_id y
-        simpa [hhomeo, TopCat.homeoOfIso, h] using hy
-    rw [hpre]
-    exact hhomeo.symm.surjective.denseRange.dense_image hhomeo.symm.continuous hXdense
-  · intro x hx
-    have hinf := hXinf (e.hom x) hx
-    have himg := hinf.image (f := (e.inv : Sph n → TopCat.sphere.{0} n))
-      (fun a _ b _ hab => by
-        have := congr_arg e.hom hab
-        have ha : e.hom (e.inv a) = a := ConcreteCategory.congr_hom e.inv_hom_id a
-        have hb : e.hom (e.inv b) = b := ConcreteCategory.congr_hom e.inv_hom_id b
-        rwa [ha, hb] at this)
-    refine himg.mono ?_
-    rintro _ ⟨y, hy, rfl⟩
-    change e.inv (f (e.hom (e.inv y))) = x
-    have hy' : e.hom (e.inv y) = y := ConcreteCategory.congr_hom e.inv_hom_id y
-    rw [hy', hy]
-    exact ConcreteCategory.congr_hom e.hom_inv_id x
+lemma continuous_latHomInit {n : ℕ} : Continuous (@latHomInit n) := by
+  rw [continuous_iff_continuousAt]
+  rintro ⟨s₀, x₀⟩
+  by_cases hy0 : ‖initVec (sphVec x₀)‖ = 0
+  · have hval : latHomInit (s₀, x₀) = 0 := by unfold latHomInit; simp [hy0]
+    have htsq : (lastCoord (sphVec x₀)) ^ 2 = 1 := by
+      have hsp := norm_initVec_sq x₀; rw [hy0] at hsp; linarith
+    have hpsi_sq : (psiHom s₀ (lastCoord (sphVec x₀))) ^ 2 = 1 := by
+      rcases sq_eq_one_iff.mp htsq with h1 | hm1
+      · rw [h1, psiHom_one]; norm_num
+      · rw [hm1, psiHom_neg_one]; norm_num
+    rw [ContinuousAt, hval, Metric.tendsto_nhds]
+    intro ε hε
+    have hrad : Continuous (fun p : unitInterval × Sph n =>
+        Real.sqrt (1 - (psiHom p.1 (lastCoord (sphVec p.2))) ^ 2)) :=
+      Real.continuous_sqrt.comp (continuous_const.sub
+        ((continuous_psiHom.comp
+          (continuous_fst.prodMk (continuous_lastCoord.comp (continuous_sphVec.comp continuous_snd)))).pow 2))
+    have hlim : Tendsto (fun p : unitInterval × Sph n =>
+        Real.sqrt (1 - (psiHom p.1 (lastCoord (sphVec p.2))) ^ 2)) (𝓝 (s₀, x₀)) (𝓝 0) := by
+      simpa [hpsi_sq] using hrad.tendsto (s₀, x₀)
+    filter_upwards [hlim.eventually (gt_mem_nhds hε)] with p hp
+    rw [dist_zero_right]
+    unfold latHomInit
+    dsimp only
+    by_cases hyp : ‖initVec (sphVec p.2)‖ = 0
+    · rw [if_pos hyp, norm_zero]; exact hε
+    · rw [if_neg hyp, norm_smul, Real.norm_eq_abs, abs_div,
+        abs_of_nonneg (Real.sqrt_nonneg _),
+        abs_of_pos (lt_of_le_of_ne (norm_nonneg _) (Ne.symm hyp)),
+        div_mul_cancel₀ _ hyp]
+      exact hp
+  · have hne : ∀ᶠ p : unitInterval × Sph n in 𝓝 (s₀, x₀), ‖initVec (sphVec p.2)‖ ≠ 0 :=
+      (continuous_norm.comp (continuous_initVec.comp (continuous_sphVec.comp continuous_snd))).continuousAt.eventually_ne hy0
+    have hcont : ContinuousAt (fun p : unitInterval × Sph n =>
+        (Real.sqrt (1 - (psiHom p.1 (lastCoord (sphVec p.2))) ^ 2) / ‖initVec (sphVec p.2)‖) •
+          initVec (sphVec p.2)) (s₀, x₀) := by
+      refine ContinuousAt.smul
+        (f := fun p : unitInterval × Sph n =>
+          Real.sqrt (1 - (psiHom p.1 (lastCoord (sphVec p.2))) ^ 2) / ‖initVec (sphVec p.2)‖)
+        (g := fun p : unitInterval × Sph n => initVec (sphVec p.2)) ?_
+        (continuous_initVec.comp (continuous_sphVec.comp continuous_snd)).continuousAt
+      refine ContinuousAt.div ?_
+        (continuous_norm.comp (continuous_initVec.comp (continuous_sphVec.comp continuous_snd))).continuousAt hy0
+      exact (Real.continuous_sqrt.comp (continuous_const.sub
+        ((continuous_psiHom.comp
+          (continuous_fst.prodMk (continuous_lastCoord.comp (continuous_sphVec.comp continuous_snd)))).pow 2))).continuousAt
+    exact hcont.congr (hne.mono fun p hp => by unfold latHomInit; dsimp only; rw [if_neg hp])
 
-end OMA.Mo110925Proof
+lemma continuous_latHomVec {n : ℕ} : Continuous (@latHomVec n) :=
+  continuous_glueVec.comp (continuous_latHomInit.prodMk
+    (continuous_psiHom.comp
+      (continuous_fst.prodMk (continuous_lastCoord.comp (continuous_sphVec.comp continuous_snd)))))
+
+/-- Latitude self-map `latMap n : Sph n ⟶ Sph n`. -/
+def latMap (n : ℕ) : Sph n ⟶ Sph n :=
+  TopCat.ofHom
+    { toFun := fun x => mkSph (latHomVec (1, x)) (norm_latHomVec (1, x))
+      continuous_toFun := continuous_uliftUp.comp
+        ((continuous_latHomVec.comp (continuous_const.prodMk continuous_id)).subtype_mk _) }
+
+/-- Explicit homotopy `𝟙 (Sph n) ≃ latMap n`. -/
+def latMap_homotopy (n : ℕ) : TopCat.Homotopy (𝟙 (Sph n)) (latMap n) where
+  toFun := fun p => mkSph (latHomVec p) (norm_latHomVec p)
+  continuous_toFun := continuous_uliftUp.comp (continuous_latHomVec.subtype_mk _)
+  map_zero_left := fun x => by
+    apply sph_ext
+    change latHomVec (0, x) = sphVec x
+    rw [← glueVec_init_last (sphVec x)]
+    unfold latHomVec latHomInit
+    dsimp only
+    have hpsi0 : psiHom 0 (lastCoord (sphVec x)) = lastCoord (sphVec x) := by
+      unfold psiHom; simp
+    rw [hpsi0]
+    congr 1
+    by_cases hy : ‖initVec (sphVec x)‖ = 0
+    · rw [if_pos hy]; exact (norm_eq_zero.mp hy).symm
+    · rw [if_neg hy, ← norm_initVec_eq_sqrt x, div_self hy, one_smul]
+  map_one_left := fun _ => rfl
 
 
+/-- Dense latitude set on `Sph n` over which `latMap n` has infinite fibers. -/
+def denseLatSet (n : ℕ) : Set (Sph n) :=
+  {x | ∃ k : ℕ, lastCoord (sphVec x) = 2 * qSeq k - 1}
+
+lemma dense_denseLatSet {n : ℕ} (hn : 0 < n) : Dense (denseLatSet n) := by
+  rw [dense_iff_inter_open]
+  intro U hU hUne
+  rcases hUne with ⟨x, hx⟩
+  set y := initVec (sphVec x)
+  set t₀ := lastCoord (sphVec x)
+  have ht₀ : t₀ ∈ Set.Icc (-1 : ℝ) 1 := lastCoord_mem_Icc x
+  let e : EuclideanSpace ℝ (Fin n) :=
+    if ‖y‖ = 0 then WithLp.toLp 2 (fun i : Fin n => if i = ⟨0, hn⟩ then (1 : ℝ) else 0)
+    else ‖y‖⁻¹ • y
+  have he_norm : ‖e‖ = 1 := by
+    dsimp only [e]
+    by_cases hy : ‖y‖ = 0
+    · rw [if_pos hy]
+      have hsq : ‖WithLp.toLp 2 (fun i : Fin n => if i = ⟨0, hn⟩ then (1 : ℝ) else 0)‖ ^ 2 = 1 := by
+        rw [EuclideanSpace.norm_sq_eq]
+        rw [Finset.sum_eq_single ⟨0, hn⟩]
+        · change ‖if (⟨0, hn⟩ : Fin n) = ⟨0, hn⟩ then (1 : ℝ) else 0‖ ^ 2 = 1; simp
+        · intro i _ hi; change ‖if i = ⟨0, hn⟩ then (1 : ℝ) else 0‖ ^ 2 = 0; simp [hi]
+        · intro h; exact (h (Finset.mem_univ _)).elim
+      nlinarith [norm_nonneg (WithLp.toLp 2 (fun i : Fin n => if i = ⟨0, hn⟩ then (1 : ℝ) else 0))]
+    · rw [if_neg hy, norm_smul, Real.norm_eq_abs, abs_inv,
+        abs_of_pos (lt_of_le_of_ne (norm_nonneg y) (Ne.symm hy)), inv_mul_cancel₀ hy]
+  have he_scale : ‖y‖ • e = y := by
+    dsimp only [e]
+    by_cases hy : ‖y‖ = 0
+    · rw [if_pos hy, hy, zero_smul]; exact (norm_eq_zero.mp hy).symm
+    · rw [if_neg hy, smul_smul, mul_inv_cancel₀ hy, one_smul]
+  -- Continuous meridian curve `γ : [-1, 1] → Sph n` passing through `x` at `t₀`.
+  let γVec : ℝ → EuclideanSpace ℝ (Fin (n + 1)) := fun r =>
+    glueVec (Real.sqrt (max 0 (1 - r ^ 2)) • e) (max (-1) (min r 1))
+  have hγ_norm : ∀ r ∈ Set.Icc (-1 : ℝ) 1, ‖γVec r‖ = 1 := by
+    intro r hr
+    have h1r : 0 ≤ 1 - r ^ 2 := by nlinarith [hr.1, hr.2]
+    have hsq : ‖γVec r‖ ^ 2 = 1 := by
+      dsimp only [γVec]
+      rw [norm_sq_glueVec, max_eq_right h1r, min_eq_left hr.2, max_eq_right hr.1,
+        norm_smul, Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _), he_norm, mul_one,
+        Real.sq_sqrt h1r]
+      ring
+    nlinarith [norm_nonneg (γVec r)]
+  let γ : Set.Icc (-1 : ℝ) 1 → Sph n := fun r => mkSph (γVec r.1) (hγ_norm r.1 r.2)
+  have hγ_cont : Continuous γ := by
+    refine continuous_uliftUp.comp (Continuous.subtype_mk ?_ _)
+    refine continuous_glueVec.comp (Continuous.prodMk ?_ ?_)
+    · exact (Real.continuous_sqrt.comp (continuous_const.max
+        (continuous_const.sub (continuous_subtype_val.pow 2)))).smul continuous_const
+    · exact continuous_const.max (continuous_subtype_val.min continuous_const)
+  have hγ_at : γ ⟨t₀, ht₀⟩ = x := by
+    apply sph_ext
+    change γVec t₀ = sphVec x
+    rw [← glueVec_init_last (sphVec x)]
+    dsimp only [γVec]
+    have h1t : 0 ≤ 1 - t₀ ^ 2 := by nlinarith [ht₀.1, ht₀.2]
+    rw [max_eq_right h1t, min_eq_left ht₀.2, max_eq_right ht₀.1, ← norm_initVec_eq_sqrt x, he_scale]
+  have hopen_pre : IsOpen (γ ⁻¹' U) := hU.preimage hγ_cont
+  have hmem_pre : (⟨t₀, ht₀⟩ : Set.Icc (-1 : ℝ) 1) ∈ γ ⁻¹' U := by
+    change γ ⟨t₀, ht₀⟩ ∈ U; rwa [hγ_at]
+  rcases Metric.isOpen_iff.mp hopen_pre ⟨t₀, ht₀⟩ hmem_pre with ⟨δ, hδ, hball⟩
+  set lo : ℝ := max (-1) (t₀ - δ / 2)
+  set hi : ℝ := min 1 (t₀ + δ / 2)
+  have hlohi : lo < hi := by
+    dsimp only [lo, hi]
+    rcases le_total (-1) (t₀ - δ / 2) with h1 | h1 <;> rcases le_total 1 (t₀ + δ / 2) with h2 | h2
+    · rw [max_eq_right h1, min_eq_left h2]; linarith [ht₀.1, ht₀.2]
+    · rw [max_eq_right h1, min_eq_right h2]; linarith
+    · rw [max_eq_left h1, min_eq_left h2]; norm_num
+    · rw [max_eq_left h1, min_eq_right h2]; linarith [ht₀.1, ht₀.2]
+  have hlo_ge : -1 ≤ lo := le_max_left _ _
+  have hhi_le : hi ≤ 1 := min_le_left _ _
+  rcases exists_qSeq_mem_Ioo (a := (lo + 1) / 2) (b := (hi + 1) / 2)
+      (by linarith) (by linarith) (by linarith) with ⟨k, hk1, hk2⟩
+  set r : ℝ := 2 * qSeq k - 1
+  have hr_mem : r ∈ Set.Icc (-1 : ℝ) 1 := ⟨by linarith [qSeq_pos k], by linarith [qSeq_lt_one k]⟩
+  have hr_in_ball : (⟨r, hr_mem⟩ : Set.Icc (-1 : ℝ) 1) ∈ Metric.ball ⟨t₀, ht₀⟩ δ := by
+    rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, abs_lt]
+    have hlo_lt : lo < r := by linarith
+    have hr_lt_hi : r < hi := by linarith
+    have hlo2 : t₀ - δ / 2 ≤ lo := le_max_right _ _
+    have hhi2 : hi ≤ t₀ + δ / 2 := min_le_right _ _
+    constructor <;> linarith
+  refine ⟨γ ⟨r, hr_mem⟩, hball hr_in_ball, ⟨k, ?_⟩⟩
+  change lastCoord (γVec r) = r
+  dsimp only [γVec]
+  unfold lastCoord
+  rw [glueVec_last, min_eq_left hr_mem.2, max_eq_right hr_mem.1]
+
+lemma infinite_fiber_latMap {n : ℕ} {x₀ : Sph n} (hx₀ : x₀ ∈ denseLatSet n) :
+    (latMap n ⁻¹' {x₀}).Infinite := by
+  rcases hx₀ with ⟨k, hk⟩
+  set y₀ := initVec (sphVec x₀)
+  set t₀ := lastCoord (sphVec x₀)
+  have ht₀_lt : -1 < t₀ ∧ t₀ < 1 := by
+    constructor <;> linarith [qSeq_pos k, qSeq_lt_one k]
+  have hy₀_pos : 0 < ‖y₀‖ := by
+    rw [norm_initVec_eq_sqrt x₀]
+    apply Real.sqrt_pos.mpr
+    have h1 : t₀ ^ 2 < 1 := by nlinarith [ht₀_lt.1, ht₀_lt.2]
+    linarith
+  set a : ℝ := jumpFun (qSeq k) - 1
+  set b : ℝ := jumpFun (qSeq k) + (1 / 2 : ℝ) ^ (k + 1) - 1
+  have hab : a < b := by dsimp only [a, b]; linarith [show (0 : ℝ) < (1 / 2 : ℝ) ^ (k + 1) by positivity]
+  have ha_ge : -1 < a := by
+    have h1 := jumpFun_sub_ge (qSeq_pos k).le
+    rw [jumpFun_zero] at h1
+    dsimp only [a]
+    linarith [qSeq_pos k]
+  have hb_le : b < 1 := by
+    have h1 := jumpFun_jump_at k (qSeq_lt_one k)
+    rw [jumpFun_one] at h1
+    dsimp only [b]
+    linarith
+  -- Construct an injection `(a, b) ↪ latMap n ⁻¹' {x₀}`.
+  let pre : Set.Ioo a b → Sph n := fun t =>
+    let v : EuclideanSpace ℝ (Fin (n + 1)) :=
+      glueVec ((Real.sqrt (1 - t.1 ^ 2) / ‖y₀‖) • y₀) t.1
+    mkSph v (by
+      have ht1 : 0 ≤ 1 - t.1 ^ 2 := by
+        have ht_neg : -1 < t.1 := lt_trans ha_ge t.2.1
+        have ht_pos : t.1 < 1 := lt_trans t.2.2 hb_le
+        nlinarith
+      have hsq : ‖v‖ ^ 2 = 1 := by
+        dsimp only [v]
+        rw [norm_sq_glueVec, norm_smul, Real.norm_eq_abs, abs_div,
+          abs_of_nonneg (Real.sqrt_nonneg _), abs_of_pos hy₀_pos,
+          div_mul_cancel₀ _ hy₀_pos.ne', Real.sq_sqrt ht1]
+        ring
+      nlinarith [norm_nonneg v])
+  have hpre_inj : Function.Injective pre := by
+    intro t₁ t₂ h
+    apply Subtype.ext
+    have hl := congrArg (fun z : Sph n => lastCoord (sphVec z)) h
+    change glueVec _ t₁.1 (Fin.last n) = glueVec _ t₂.1 (Fin.last n) at hl
+    rwa [glueVec_last, glueVec_last] at hl
+  have hpre_maps : ∀ t : Set.Ioo a b, pre t ∈ latMap n ⁻¹' {x₀} := by
+    intro t
+    change latMap n (pre t) = x₀
+    apply sph_ext
+    change latHomVec (1, pre t) = sphVec x₀
+    rw [← glueVec_init_last (sphVec x₀)]
+    have hlast_pre : lastCoord (sphVec (pre t)) = t.1 := glueVec_last _ _
+    have hinit_pre : initVec (sphVec (pre t)) = (Real.sqrt (1 - t.1 ^ 2) / ‖y₀‖) • y₀ := by
+      ext i; exact glueVec_castSucc _ _ i
+    have ht1_pos : 0 < 1 - t.1 ^ 2 := by
+      have ht_neg : -1 < t.1 := lt_trans ha_ge t.2.1
+      have ht_pos : t.1 < 1 := lt_trans t.2.2 hb_le
+      nlinarith
+    have hnorm_pre : ‖initVec (sphVec (pre t))‖ = Real.sqrt (1 - t.1 ^ 2) := by
+      rw [hinit_pre, norm_smul, Real.norm_eq_abs, abs_div, abs_of_nonneg (Real.sqrt_nonneg _),
+        abs_of_pos hy₀_pos, div_mul_cancel₀ _ hy₀_pos.ne']
+    have hnorm_pos : 0 < ‖initVec (sphVec (pre t))‖ := by
+      rw [hnorm_pre]; exact Real.sqrt_pos.mpr ht1_pos
+    have hpsi_t : psi t.1 = t₀ := by
+      unfold psi
+      rw [phi_eq_qSeq_on_gap k (by dsimp only [a] at t; linarith [t.2.1])
+        (by dsimp only [b] at t; linarith [t.2.2]), hk]
+    have hpsiHom_t : psiHom 1 t.1 = t₀ := by
+      unfold psiHom; simp [hpsi_t]
+    unfold latHomVec latHomInit
+    dsimp only
+    rw [hlast_pre, hpsiHom_t, if_neg hnorm_pos.ne', hnorm_pre, hinit_pre, smul_smul]
+    congr 1
+    have hsqrt_t0 : Real.sqrt (1 - t₀ ^ 2) = ‖y₀‖ := (norm_initVec_eq_sqrt x₀).symm
+    rw [hsqrt_t0]
+    have hcoeff : ‖y₀‖ / Real.sqrt (1 - t.1 ^ 2) * (Real.sqrt (1 - t.1 ^ 2) / ‖y₀‖) = 1 := by
+      field_simp [hy₀_pos.ne', (Real.sqrt_pos.mpr ht1_pos).ne']
+    rw [hcoeff, one_smul]
+  have : Infinite (Set.Ioo a b) := (Set.Ioo_infinite hab).to_subtype
+  have himg_inf : (Set.range pre).Infinite :=
+    Set.infinite_range_of_injective (α := Set.Ioo a b) hpre_inj
+  refine himg_inf.mono ?_
+  rintro _ ⟨t, rfl⟩
+  exact hpre_maps t
+
+
+
+-- From MO110925/Main.lean
+
+
+
+
+
+theorem main_proof :
+    ∀ n : ℕ, 0 < n → ∀ d : ℕ, 2 ≤ d →
+      ∃ f : TopCat.sphere.{0} n ⟶ TopCat.sphere.{0} n,
+        ((AlgebraicTopology.singularHomologyFunctor (ModuleCat ℤ) n).obj
+          (ModuleCat.of ℤ ℤ)).map f =
+            d • 𝟙 (((AlgebraicTopology.singularHomologyFunctor (ModuleCat ℤ) n).obj
+              (ModuleCat.of ℤ ℤ)).obj (TopCat.sphere.{0} n)) ∧
+        ∃ X : Set (TopCat.sphere.{0} n), Dense X ∧
+          ∀ x ∈ X, Set.Infinite {y : TopCat.sphere.{0} n | f y = x} := by
+  intro n hn d hd2
+  cases n with
+  | zero => exact (Nat.lt_irrefl 0 hn).elim
+  | succ k =>
+    have hd : 0 < d := lt_of_lt_of_le (by norm_num) hd2
+    let p : Sph (k + 1) ⟶ Sph (k + 1) := pinchFold (k + 1) d (Nat.succ_pos k) hd
+    let f : Sph (k + 1) ⟶ Sph (k + 1) := p ≫ latMap (k + 1)
+    refine ⟨f, ?_, denseLatSet (k + 1), dense_denseLatSet (Nat.succ_pos k), ?_⟩
+    · change Hmap (k + 1) (p ≫ latMap (k + 1)) = d • 𝟙 (H (k + 1) (Sph (k + 1)))
+      rw [Hmap_comp, homology_pinchFold_eq_nsmul k d hd,
+        ← Hmap_congr_homotopy (k + 1) (latMap_homotopy (k + 1)), Hmap_id, Category.comp_id]
+    · intro x hx
+      have hlat_inf : (latMap (k + 1) ⁻¹' {x}).Infinite := infinite_fiber_latMap hx
+      have hsurj : Function.Surjective p := surjective_pinchFold (k + 1) d (Nat.succ_pos k) hd
+      have hpre_eq : {y : Sph (k + 1) | f y = x} = p ⁻¹' (latMap (k + 1) ⁻¹' {x}) := by
+        ext y; rfl
+      rw [hpre_eq]
+      exact hlat_inf.preimage (fun z _ => hsurj z)
+
+
+
+end
+
+end MO110925
 
 theorem OMA.solution : type_of% @OMA.S_mo_110925.main :=
-  OMA.Mo110925Proof.main_solution
+  MO110925.main_proof

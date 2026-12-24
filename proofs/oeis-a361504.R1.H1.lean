@@ -1,88 +1,74 @@
 import OMAReductions.R_oeis_a361504_R1
-import Mathlib
 
--- Step oeis-a361504.R1.H1: hypothesis H1 of reduction oeis-a361504.R1
+-- The least prime not dividing a positive product exists, so p * (sum + 1) shows each
+-- candidate set is nonempty: terms stay positive and duplicate free, and the list only grows.
 
-/-!
-A359804 is positive and injective. By induction the list `terms k` has length `k + 2`, has
-no duplicates and only positive entries: the two newest terms are positive, so a prime above
-their product does not divide it and `leastNonDivPrime` is a prime `q`; then `q * (sum + 1)` is
-a positive multiple of `q` not in the list, so the `sInf` defining `next` is attained, positive
-and new. Reversed, `terms (k + 1)` extends `terms k`, so `A359804 i` and `A359804 j` are the
-entries at positions `i - 1` and `j - 1` of one duplicate-free list.
--/
-
-namespace O10A361504
+namespace OMAHelp_a361504
 open OMA.S_oeis_a361504
 
-lemma len (k : ℕ) : (terms k).length = k + 2 := by
+theorem lndp_pos (x : ℕ) (hx : 0 < x) : 0 < leastNonDivPrime x := by
+  obtain ⟨p, hp1, hp2⟩ := Nat.exists_infinite_primes (x + 1)
+  have hmem : p ∈ {p : ℕ | p.Prime ∧ ¬ p ∣ x} :=
+    ⟨hp2, fun hd => absurd (Nat.le_of_dvd hx hd) (by omega)⟩
+  exact (Nat.sInf_mem ⟨p, hmem⟩).1.pos
+
+theorem fresh (l : List ℕ) (hl : ∀ y ∈ l, 0 < y) (h0 : l.getD 0 0 ≠ 0) (h1 : l.getD 1 0 ≠ 0) :
+    0 < next l ∧ next l ∉ l := by
+  have hp := lndp_pos (l.getD 1 0 * l.getD 0 0) (by positivity)
+  set p := leastNonDivPrime (l.getD 1 0 * l.getD 0 0)
+  have hne : p * (l.sum + 1) ∈ {m : ℕ | 0 < m ∧ p ∣ m ∧ m ∉ l} := by
+    refine ⟨by positivity, Dvd.intro _ rfl, fun hm => ?_⟩
+    have h1 := List.le_sum_of_mem hm
+    have h2 : l.sum + 1 ≤ p * (l.sum + 1) := Nat.le_mul_of_pos_left _ hp
+    omega
+  have := Nat.sInf_mem ⟨_, hne⟩
+  exact ⟨this.1, this.2.2⟩
+
+theorem inv (k : ℕ) : (∀ y ∈ terms k, 0 < y) ∧ 2 ≤ (terms k).length ∧ (terms k).Nodup := by
+  induction k with
+  | zero => exact ⟨by decide, by decide, by decide⟩
+  | succ k ih =>
+    obtain ⟨hpos, hlen, hnd⟩ := ih
+    have h0 : (terms k).getD 0 0 ≠ 0 := by
+      rw [List.getD_eq_getElem _ _ (by omega)]; exact (hpos _ (List.getElem_mem _)).ne'
+    have h1 : (terms k).getD 1 0 ≠ 0 := by
+      rw [List.getD_eq_getElem _ _ (by omega)]; exact (hpos _ (List.getElem_mem _)).ne'
+    obtain ⟨f1, f2⟩ := fresh _ hpos h0 h1
+    refine ⟨?_, ?_, ?_⟩
+    · intro y hy
+      rw [terms, List.mem_cons] at hy
+      rcases hy with rfl | hy
+      · exact f1
+      · exact hpos y hy
+    · simp only [terms, List.length_cons]; omega
+    · rw [terms]; exact List.nodup_cons.2 ⟨f2, hnd⟩
+
+theorem len (k : ℕ) : (terms k).length = k + 2 := by
   induction k with
   | zero => rfl
   | succ k ih => simp [terms, ih]
 
-lemma next_spec (l : List ℕ) (h2 : 2 ≤ l.length) (hpos : ∀ x ∈ l, 0 < x) :
-    0 < next l ∧ next l ∉ l := by
-  have hx0 : 0 < l.getD 0 0 := hpos _ (by rw [List.getD_eq_getElem _ _ (by omega)]; exact List.getElem_mem _)
-  have hx1 : 0 < l.getD 1 0 := hpos _ (by rw [List.getD_eq_getElem _ _ (by omega)]; exact List.getElem_mem _)
-  set x := l.getD 1 0 * l.getD 0 0 with hx
-  have hxpos : 0 < x := Nat.mul_pos hx1 hx0
-  obtain ⟨p, hpx, hp⟩ := Nat.exists_infinite_primes (x + 1)
-  have hpS : p ∈ {p : ℕ | p.Prime ∧ ¬ p ∣ x} :=
-    ⟨hp, fun h => by have := Nat.le_of_dvd hxpos h; omega⟩
-  have hq : (leastNonDivPrime x).Prime := (Nat.sInf_mem ⟨p, hpS⟩).1
-  set q := leastNonDivPrime x with hqdef
-  have hq0 : 0 < q := hq.pos
-  set M := l.sum + 1 with hM
-  have hmS : q * M ∈ {m : ℕ | 0 < m ∧ leastNonDivPrime (l.getD 1 0 * l.getD 0 0) ∣ m ∧ m ∉ l} := by
-    refine ⟨Nat.mul_pos hq0 (by omega), Dvd.intro M rfl, fun hm => ?_⟩
-    have h1 := List.le_sum_of_mem hm
-    have h2 : M ≤ q * M := Nat.le_mul_of_pos_left M hq0
-    omega
-  have hmem := Nat.sInf_mem ⟨q * M, hmS⟩
-  exact ⟨hmem.1, hmem.2.2⟩
+theorem stable (N d i : ℕ) (hi : i < N + 2) :
+    (terms (N + d)).reverse.getD i 0 = (terms N).reverse.getD i 0 := by
+  induction d with
+  | zero => rfl
+  | succ d ih =>
+    rw [← Nat.add_assoc, terms, List.reverse_cons,
+      List.getD_append _ _ _ _ (by rw [List.length_reverse, len]; omega), ih]
+end OMAHelp_a361504
 
-theorem inv (k : ℕ) : (terms k).Nodup ∧ ∀ x ∈ terms k, 0 < x := by
-  induction k with
-  | zero => simp [terms]
-  | succ k ih =>
-    obtain ⟨hnd, hpos⟩ := ih
-    have hs := next_spec (terms k) (by rw [len]; omega) hpos
-    simp only [terms, List.nodup_cons, List.mem_cons, forall_eq_or_imp]
-    exact ⟨⟨hs.2, hnd⟩, hs.1, hpos⟩
-
-lemma rev_ext (k i : ℕ) (hi : i < k + 2) :
-    (terms (k + 1)).reverse.getD i 0 = (terms k).reverse.getD i 0 := by
-  simp only [terms, List.reverse_cons]
-  rw [List.getD_append _ _ _ _ (by rw [List.length_reverse, len]; exact hi)]
-
-lemma rev_stable (k : ℕ) : ∀ m, k ≤ m → ∀ i, i < k + 2 →
-    (terms m).reverse.getD i 0 = (terms k).reverse.getD i 0 := by
-  intro m hm
-  induction m, hm using Nat.le_induction with
-  | base => intro i _; rfl
-  | succ m hkm ih =>
-    intro i hi
-    rw [rev_ext m i (by omega), ih i hi]
-
-end O10A361504
-
+open OMA.S_oeis_a361504 OMAHelp_a361504 in
 theorem OMA.solution : OMA.R_oeis_a361504_R1.H1 := by
-  unfold OMA.R_oeis_a361504_R1.H1
-  have hA : ∀ n, 1 ≤ n → ∀ m, n ≤ m → OMA.S_oeis_a361504.A359804 n =
-      (OMA.S_oeis_a361504.terms m).reverse.getD (n - 1) 0 := by
-    intro n hn m hm
-    unfold OMA.S_oeis_a361504.A359804
-    rw [if_neg (by omega), O10A361504.rev_stable n m hm (n - 1) (by omega)]
-  have hget : ∀ m i (hi : i < m + 2), (OMA.S_oeis_a361504.terms m).reverse.getD i 0 =
-      (OMA.S_oeis_a361504.terms m).reverse[i]'(by rw [List.length_reverse, O10A361504.len]; exact hi) := by
-    intro m i hi
-    rw [List.getD_eq_getElem]
-  refine ⟨fun k hk => ?_, fun i j hi hj hij => ?_⟩
-  · rw [hA k hk k le_rfl, hget k (k - 1) (by omega)]
-    exact (O10A361504.inv k).2 _ (List.mem_reverse.mp (List.getElem_mem _))
-  · rw [hA i hi (max i j) (le_max_left _ _), hA j hj (max i j) (le_max_right _ _),
-      hget _ _ (by omega), hget _ _ (by omega)] at hij
-    have hnd := (O10A361504.inv (max i j)).1
-    rw [← List.nodup_reverse] at hnd
-    have := (List.Nodup.getElem_inj_iff hnd).mp hij
+  have key : ∀ n N, 1 ≤ n → n ≤ N → A359804 n = (terms N).reverse.getD (n - 1) 0 := by
+    intro n N hn hN
+    unfold A359804
+    rw [if_neg (by omega), show N = n + (N - n) by omega, stable n (N - n) (n - 1) (by omega)]
+  refine ⟨fun k hk => ?_, fun i j hi hj he => ?_⟩
+  · rw [key k k hk le_rfl, List.getD_eq_getElem _ _ (by rw [List.length_reverse, len]; omega)]
+    exact (inv k).1 _ (List.mem_reverse.1 (List.getElem_mem _))
+  · set N := max i j
+    rw [key i N hi (le_max_left _ _), key j N hj (le_max_right _ _)] at he
+    have hl : (terms N).reverse.length = N + 2 := by rw [List.length_reverse, len]
+    rw [List.getD_eq_getElem _ _ (by omega), List.getD_eq_getElem _ _ (by omega)] at he
+    have := (List.nodup_reverse.2 (inv N).2.2).getElem_inj_iff.1 he
     omega

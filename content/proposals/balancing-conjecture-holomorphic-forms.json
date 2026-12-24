@@ -1,0 +1,17 @@
+{
+  "id": "balancing-conjecture-holomorphic-forms",
+  "title": "Balancing Conjecture: motives of weight ≤ w characterized by vanishing of holomorphic q-forms",
+  "statement": "Let $X$ be a smooth connected projective complex manifold of dimension $n \\ge 1$, and let $\\Delta_X \\in \\mathrm{CH}_n(X \\times X)$ be its diagonal cycle. For an integer $w$ with $0 \\le w \\lt n$, we say that $X$ is *balanced of weight at most $w$* if there exist proper closed subschemes $Z_1, Z_2 \\subsetneq X$ with $\\min\\{\\dim Z_1, \\dim Z_2\\} \\le w$, cycles $\\Gamma_1, \\Gamma_2 \\in \\mathrm{CH}_n(X \\times X)$ supported on $Z_1 \\times X$ and $X \\times Z_2$ respectively, and an integer $N > 0$ such that\n$$N \\Delta_X = \\Gamma_1 + \\Gamma_2 \\quad \\text{in } \\mathrm{CH}_n(X \\times X).$$\n\nConjecture (Balancing Conjecture, arXiv:2612.31454): For every smooth connected projective complex manifold $X$ of dimension $n \\ge 1$ and every integer $0 \\le w \\lt n$,\n$$X \\text{ is balanced of weight } \\le w \\quad \\Longleftrightarrow \\quad H^0(X, \\Omega_X^q) = 0 \\text{ for all } q > w.$$",
+  "why_open": "Stated in Luca Barbieri-Viale, \"Balanced varieties via the Lefschetz Standard Conjecture\" (arXiv:2612.31454, December 2026). The forward implication holds unconditionally, as recalled in that paper. Barbieri-Viale shows that Grothendieck's Lefschetz Standard Conjecture $B$, the generalized Hodge conjecture in coniveau $1$, and Voevodsky's nilpotence conjecture together imply the converse for all weights, and establishes unconditional cases for various finite quotients of abelian varieties and certain Borcea–Voisin Calabi–Yau threefolds. The unconditional equivalence remains open in general.",
+  "references": [
+    "https://arxiv.org/abs/2612.31454"
+  ],
+  "fields": [
+    "Algebraic Geometry"
+  ],
+  "authors": [
+    "Luca Barbieri-Viale"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

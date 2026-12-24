@@ -1,0 +1,19 @@
+{
+  "id": "sharp-one-mode-wigner-husimi-inequality-at-renyi-order-one-h-p-0005",
+  "title": "Sharp one-mode Wigner–Husimi inequality at Rényi order one half",
+  "statement": "Let $\\rho$ be an arbitrary density operator on the one-mode bosonic Fock space. Use $[\\hat x,\\hat p]=i$ and $z=(x+ip)/\\sqrt2$. Write $D(z)$ for Weyl displacement, $|z\\rangle=D(z)|0\\rangle$ for a coherent state, and $\\Pi=(-1)^{\\hat n}$ for parity. Define the phase-space densities $W_\\rho(x,p)=\\pi^{-1}\\operatorname{tr}(\\rho D(z)\\Pi D(z)^*)$ and $Q_\\rho(x,p)=(2\\pi)^{-1}\\langle z|\\rho|z\\rangle$.\n\nProve or disprove the following: whenever $\\sqrt{Q_\\rho}$ is integrable, $W_\\rho$ is absolutely integrable and\n$$\\int_{\\mathbb R^2}|W_\\rho|\\,dx\\,dp\\le \\frac1{8\\pi}\\left(\\int_{\\mathbb R^2}\\sqrt{Q_\\rho}\\,dx\\,dp\\right)^2,$$\nwith equality exactly for coherent states.",
+  "why_open": "This is Gagatsos’s Conjecture 1 and Open Quantum Problems F19. The original paper proves the weaker inequality with 4π in the denominator. The linked repository gives a proof candidate for the phase-invariant single-mode sector; the unrestricted inequality, including coherent superpositions, is still listed as open.",
+  "references": [
+    "https://openquantumproblems.com/p/F19",
+    "https://arxiv.org/abs/2611.30969",
+    "https://github.com/vexpaer/justsomepaper/tree/main/papers/f19"
+  ],
+  "fields": [
+    "Quantum Theory",
+    "Analysis"
+  ],
+  "authors": [
+    "Christos N. Gagatsos"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

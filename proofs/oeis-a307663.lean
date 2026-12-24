@@ -78,11 +78,10 @@ lemma a_eq (n : ℕ) :
   unfold a
   rw [outer n, closed n]
 
-theorem recur_thm : ∀ n : ℕ, 1 ≤ n →
-    2 * ((n : ℚ) + 3) * ((n : ℚ) + 2) * (n : ℚ) * ((n : ℚ) - 2) * a n
-      - ((n : ℚ) + 3) * (5 * (n : ℚ) ^ 2 - 6 * (n : ℚ) - 17) * a (n + 1)
-      + (4 * (n : ℚ) ^ 2 - (n : ℚ) - 29) * a (n + 2)
-      - ((n : ℚ) - 3) * a (n + 3) = 0 := by
+end OMA.S_oeis_a307663
+
+open OMA.S_oeis_a307663 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a307663.main := by
   intro n _
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   rw [show m + 1 + 2 = m + 1 + 1 + 1 by omega, show m + 1 + 3 = m + 1 + 1 + 1 + 1 by omega]
@@ -92,7 +91,3 @@ theorem recur_thm : ∀ n : ℕ, 1 ≤ n →
   push_cast
   field_simp (disch := positivity)
   ring
-
-end OMA.S_oeis_a307663
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a307663.main := OMA.S_oeis_a307663.recur_thm

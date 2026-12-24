@@ -1,211 +1,181 @@
 import OMAStatements.S_mo_291175
 import Mathlib
 
+namespace OMA.P_mo_291175
 open OMA.S_mo_291175
 
-namespace OMA.P_mo_291175
-
-lemma natChoose_eq : ∀ n k : Nat, natChoose n k = Nat.choose n k
+theorem natChoose_eq : ∀ n k, natChoose n k = Nat.choose n k
   | _, 0 => by simp [natChoose]
-  | 0, _ + 1 => by simp [natChoose]
-  | n + 1, k + 1 => by
-    simp only [natChoose, Nat.choose_succ_succ]
-    rw [natChoose_eq n k, natChoose_eq n (k + 1)]
+  | 0, k+1 => by simp [natChoose]
+  | n+1, k+1 => by
+    simp [natChoose, natChoose_eq n k, natChoose_eq n (k+1), Nat.choose_succ_succ]
 
-lemma toPrime {p : Nat} (h : IsPrimeNat p) : Nat.Prime p := Nat.prime_def.mpr h
+theorem isPrime_iff (p : ℕ) : IsPrimeNat p ↔ Nat.Prime p := by
+  rw [Nat.prime_def]; rfl
 
-lemma toPrimeInt {p : Nat} (h : IsPrimeNat p) : Prime (p : Int) :=
-  Nat.prime_iff_prime_int.mp (toPrime h)
+theorem key (p : ℕ) (a b : ℤ) : a % (p : ℤ) = b % (p : ℤ) ↔ (a : ZMod p) = (b : ZMod p) :=
+  (ZMod.intCast_eq_intCast_iff a b p).symm
 
-lemma neg_one_ne {m : Int} (hm : 3 ≤ m) : (-1 : Int) % m ≠ 1 % m := by
-  intro h
-  have h2 : m ∣ 1 - (-1) := Int.ModEq.dvd h
-  have : m ≤ 2 := Int.le_of_dvd (by norm_num) (by simpa using h2)
-  omega
+theorem dkey (p : ℕ) (a : ℤ) : (p : ℤ) ∣ a ↔ (a : ZMod p) = 0 :=
+  (ZMod.intCast_zmod_eq_zero_iff_dvd a p).symm
 
-lemma mtrans {n a b c : Int} (h : a ≡ b [ZMOD n]) (e : b = c) : a % n = c % n := e ▸ h
+theorem part1a (p : ℕ) (hp : Nat.Prime p) :
+      cyclotomicShiftCoeff p (p - 1) = 1 ∧
+      (∀ j : Nat, j + 1 < p → p ∣ cyclotomicShiftCoeff p j) ∧
+      cyclotomicShiftCoeff p 0 = p ∧
+      ¬ (p * p ∣ cyclotomicShiftCoeff p 0) := by
+  have h2 := hp.two_le
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simp [cyclotomicShiftCoeff, natChoose_eq, Nat.sub_add_cancel (by omega : 1 ≤ p)]
+  · intro j hj
+    simp only [cyclotomicShiftCoeff, natChoose_eq]
+    exact hp.dvd_choose_self (by omega) hj
+  · simp [cyclotomicShiftCoeff, natChoose_eq]
+  · simp only [cyclotomicShiftCoeff, natChoose_eq, zero_add, Nat.choose_one_right]
+    intro h
+    have := Nat.le_of_dvd (by omega) h
+    nlinarith
+
+theorem part1b (p l : ℕ) (hp : Nat.Prime p) (hl : Nat.Prime l) (hpl : p ≠ l) :
+    ¬ (p ∣ l) ∧ ∃ u : Int, ((l : Int) * u) % (p : Int) = (1 : Int) % (p : Int) := by
+  refine ⟨fun h => ?_, ?_⟩
+  · rcases (Nat.dvd_prime hl).mp h with h | h
+    · exact hp.one_lt.ne' h
+    · exact hpl h
+  · have hc : Nat.Coprime l p := (Nat.coprime_primes hl hp).mpr (Ne.symm hpl)
+    obtain ⟨y, hy⟩ := Int.mod_coprime hc
+    exact ⟨y, hy⟩
+
+theorem part2 (p n : ℕ) (h3 : 3 ≤ p ^ n) :
+      ((-1 : Int) * (-1 : Int)) % ((p ^ n : Nat) : Int) = (1 : Int) % ((p ^ n : Nat) : Int) ∧
+      (-1 : Int) % ((p ^ n : Nat) : Int) ≠ (1 : Int) % ((p ^ n : Nat) : Int) ∧
+      ∀ M : Mat2,
+        mat2Det (p ^ n) M = (-1 : Int) % ((p ^ n : Nat) : Int) →
+        mat2Mod (p ^ n) M ≠ mat2Id (p ^ n) := by
+  have hne : ¬ Int.ModEq ((p ^ n : Nat) : Int) (-1) 1 := by
+    intro h
+    have hd := Int.ModEq.dvd h
+    have := Int.le_of_dvd (by norm_num) hd
+    omega
+  refine ⟨by norm_num, hne, ?_⟩
+  intro M hdet hmod
+  obtain ⟨a, b, c, d⟩ := M
+  simp only [mat2Mod, mat2Id, Prod.mk.injEq] at hmod
+  obtain ⟨ha, hb, hc, hd⟩ := hmod
+  apply hne
+  have ha' : Int.ModEq ((p ^ n : Nat) : Int) a 1 := ha
+  have hb' : Int.ModEq ((p ^ n : Nat) : Int) b 0 := hb
+  have hc' : Int.ModEq ((p ^ n : Nat) : Int) c 0 := hc
+  have hd' : Int.ModEq ((p ^ n : Nat) : Int) d 1 := hd
+  have h1 : Int.ModEq ((p ^ n : Nat) : Int) (a * d - b * c) (1 * 1 - 0 * 0) :=
+    (ha'.mul hd').sub (hb'.mul hc')
+  have h2 : Int.ModEq ((p ^ n : Nat) : Int) (a * d - b * c) (-1) := hdet
+  norm_num at h1
+  exact h2.symm.trans h1
+
+theorem part3a (p : ℕ) (hp : Nat.Prime p) (h3 : 3 ≤ p) (u : ℤ)
+    (hu : u % (p : Int) ≠ (1 : Int) % (p : Int)) :
+      mat2Det p (ordInertiaMat p u) = u % (p : Int) ∧
+      (∀ x y : Int,
+        mat2Act p (ordInertiaMat p u) (x, y) = (x % (p : Int), y % (p : Int)) ↔
+        (p : Int) ∣ x) ∧
+      mat2Act p (ordInertiaMat p u) (0, 1) = ((0 : Int) % (p : Int), (1 : Int) % (p : Int)) ∧
+      mat2Act p (ordInertiaMat p u) (1, 0) ≠ ((1 : Int) % (p : Int), (0 : Int) % (p : Int)) := by
+  have := Fact.mk hp
+  rw [Ne, key] at hu
+  simp only [ZMod.intCast_mod, Int.cast_one] at hu
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simp only [mat2Det, ordInertiaMat, mat2Mod]
+    rw [key]; push_cast [ZMod.intCast_mod]; ring
+  · intro x y
+    simp only [mat2Act, ordInertiaMat, mat2Mod, Prod.mk.injEq]
+    rw [key, key, dkey]; push_cast [ZMod.intCast_mod]
+    simp only [zero_mul, add_zero, one_mul, zero_add, and_true]
+    constructor
+    · intro h
+      have : ((u : ZMod p) - 1) * x = 0 := by linear_combination h
+      rcases mul_eq_zero.mp this with h' | h'
+      · exact absurd (sub_eq_zero.mp h') hu
+      · exact h'
+    · intro h; rw [h]; ring
+  · simp only [mat2Act, ordInertiaMat, mat2Mod, Prod.mk.injEq]
+    rw [key, key]; push_cast [ZMod.intCast_mod]; simp
+  · simp only [mat2Act, ordInertiaMat, mat2Mod]
+    intro h
+    rw [Prod.mk.injEq] at h
+    have h := h.1
+    rw [key] at h; push_cast [ZMod.intCast_mod] at h
+    exact absurd (by simpa using h) hu
+
+theorem part3b (p : ℕ) (hp : Nat.Prime p) (a b : ℤ)
+    (hab : ∀ t : Int, ¬ ((p : Int) ∣ t * t - a * t + b)) :
+      mat2Det p (ssInertiaMat p a b) = b % (p : Int) ∧
+      ∀ x y : Int,
+        mat2Act p (ssInertiaMat p a b) (x, y) = (x % (p : Int), y % (p : Int)) ↔
+        ((p : Int) ∣ x ∧ (p : Int) ∣ y) := by
+  have := Fact.mk hp
+  have h1 := hab 1
+  rw [dkey] at h1; push_cast at h1
+  refine ⟨?_, ?_⟩
+  · simp only [mat2Det, ssInertiaMat, mat2Mod]
+    rw [key]; push_cast [ZMod.intCast_mod]; ring
+  · intro x y
+    simp only [mat2Act, ssInertiaMat, mat2Mod, Prod.mk.injEq]
+    rw [key, key, dkey, dkey]; push_cast [ZMod.intCast_mod]
+    constructor
+    · rintro ⟨e1, e2⟩
+      have hy : (y : ZMod p) * (1 - a * 1 + b) = 0 := by linear_combination -e2 - e1
+      rcases mul_eq_zero.mp hy with h | h
+      · refine ⟨?_, h⟩
+        rw [h] at e1; linear_combination -e1
+      · exact absurd h h1
+    · rintro ⟨hx, hy⟩; rw [hx, hy]; simp
+
+theorem part4 (p : ℕ) (hp : Nat.Prime p) (a : ℤ) :
+      (∀ x : Int, frobPoly p a x % (p : Int) = (x * (x - a)) % (p : Int)) ∧
+      (¬ ((p : Int) ∣ a) →
+        (p : Int) ∣ frobPoly p a 0 ∧ (p : Int) ∣ frobPoly p a a ∧
+        a % (p : Int) ≠ (0 : Int) % (p : Int) ∧
+        ∀ x : Int, (p : Int) ∣ frobPoly p a x →
+          (p : Int) ∣ x ∨ (p : Int) ∣ (x - a)) ∧
+      ((p : Int) ∣ a →
+        ∀ x : Int, (p : Int) ∣ frobPoly p a x ↔ (p : Int) ∣ x) := by
+  have := Fact.mk hp
+  refine ⟨?_, ?_, ?_⟩
+  · intro x; rw [key]; simp only [frobPoly]; push_cast; simp; ring
+  · intro ha
+    rw [dkey] at ha
+    refine ⟨⟨1, by simp [frobPoly]⟩, ⟨1, by simp [frobPoly]⟩, ?_, ?_⟩
+    · rw [Ne, key]; simpa using ha
+    · intro x hx
+      rw [dkey] at hx; rw [dkey, dkey]
+      simp only [frobPoly] at hx; push_cast at hx; simp at hx
+      have : (x : ZMod p) * (x - a) = 0 := by linear_combination hx
+      push_cast
+      exact mul_eq_zero.mp this
+  · intro ha x
+    rw [dkey] at ha; rw [dkey, dkey]
+    simp only [frobPoly]; push_cast; simp [ha]
+
+theorem zmod_aux (q : ℕ) (c : ℤ) (h : ∀ s : ZMod q, s * s + (c : ZMod q) ≠ 0) :
+    ∀ t : Int, ¬ ((q : Int) ∣ t * t - 0 * t + c) := by
+  intro t ht
+  rw [dkey] at ht; push_cast at ht
+  exact h t (by simpa using ht)
 
 end OMA.P_mo_291175
 
 open OMA.P_mo_291175 in
+/-- Elementary modular arithmetic: Nat.choose / prime divisibility, ZMod p computations, and kernel decides for the concrete curves. -/
 theorem OMA.solution : type_of% @OMA.S_mo_291175.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro p hp
-    have pp := toPrime hp
-    have h2 := pp.two_le
-    simp only [cyclotomicShiftCoeff, natChoose_eq]
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · rw [Nat.sub_add_cancel (by omega), Nat.choose_self]
-    · intro j hj
-      exact pp.dvd_choose_self (by omega) hj
-    · simp
-    · simp only [zero_add, Nat.choose_one_right]
-      intro h
-      have := Nat.le_of_dvd (by omega) h
-      have : p * 1 < p * p := Nat.mul_lt_mul_of_pos_left (by omega) (by omega)
-      omega
-  · intro p l hp hl hpl
-    have pp := toPrime hp
-    have pl := toPrime hl
-    have hcop : Nat.Coprime p l := (Nat.coprime_primes pp pl).mpr hpl
-    refine ⟨?_, ?_⟩
-    · intro h
-      rcases hl.2 p h with h1 | h1
-      · have := pp.two_le; omega
-      · exact hpl h1
-    · have hg : Int.gcd (l : Int) (p : Int) = 1 := by
-        rw [Int.gcd_natCast_natCast]; exact hcop.symm
-      have he := Int.gcd_eq_gcd_ab (l : Int) (p : Int)
-      rw [hg] at he
-      refine ⟨Int.gcdA (l : Int) (p : Int), ?_⟩
-      apply Int.ModEq.symm
-      apply (Int.modEq_iff_dvd).mpr
-      exact ⟨-(Int.gcdB (l : Int) (p : Int)), by push_cast at he; linarith⟩
-  · intro p n hp hn h3
-    have hm : (3 : Int) ≤ ((p ^ n : Nat) : Int) := by exact_mod_cast h3
-    refine ⟨by norm_num, neg_one_ne hm, ?_⟩
-    intro M hdet hM
-    obtain ⟨a, b, c, d⟩ := M
-    simp only [mat2Mod, mat2Id, Prod.mk.injEq] at hM
-    obtain ⟨ha, hb, hc, hd⟩ := hM
-    simp only [mat2Det] at hdet
-    have e1 : (a * d - b * c) ≡ 1 * 1 - 0 * 0 [ZMOD ((p ^ n : Nat) : Int)] :=
-      Int.ModEq.sub (Int.ModEq.mul ha hd) (Int.ModEq.mul hb hc)
-    apply neg_one_ne hm
-    rw [← hdet]
-    exact mtrans e1 (by ring)
-  · intro p hp h3 u hu
-    have pi := toPrimeInt hp
-    have hpos : (0 : Int) < p := by exact_mod_cast (by omega : 0 < p)
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · simp only [mat2Det, ordInertiaMat, mat2Mod]
-      have : (u % (p:Int) * (1 % (p:Int)) - 0 % (p:Int) * (0 % (p:Int))) ≡ u * 1 - 0 * 0 [ZMOD p] :=
-        Int.ModEq.sub (Int.ModEq.mul (Int.mod_modEq _ _) (Int.mod_modEq _ _))
-          (Int.ModEq.mul (Int.mod_modEq _ _) (Int.mod_modEq _ _))
-      exact mtrans this (by ring)
-    · intro x y
-      simp only [mat2Act, ordInertiaMat, mat2Mod, Prod.mk.injEq]
-      have e2 : (0 % (p:Int) * x + 1 % (p:Int) * y) % p = y % p := by
-        have : (0 % (p:Int) * x + 1 % (p:Int) * y) ≡ 0 * x + 1 * y [ZMOD p] :=
-          Int.ModEq.add (Int.ModEq.mul_right _ (Int.mod_modEq _ _))
-            (Int.ModEq.mul_right _ (Int.mod_modEq _ _))
-        exact mtrans this (by ring)
-      have e1 : (u % (p:Int) * x + 0 % (p:Int) * y) % p = (u * x) % p := by
-        have : (u % (p:Int) * x + 0 % (p:Int) * y) ≡ u * x + 0 * y [ZMOD p] :=
-          Int.ModEq.add (Int.ModEq.mul_right _ (Int.mod_modEq _ _))
-            (Int.ModEq.mul_right _ (Int.mod_modEq _ _))
-        exact mtrans this (by ring)
-      rw [e1, e2]
-      have hu' : ¬ (p : Int) ∣ (u - 1) := by
-        intro h
-        exact hu (Int.ModEq.symm ((Int.modEq_iff_dvd).mpr (by simpa using h)))
-      constructor
-      · rintro ⟨h, -⟩
-        have : (p:Int) ∣ x - u * x := (Int.modEq_iff_dvd).mp h
-        have : (p:Int) ∣ (u - 1) * x := by
-          have e : (u - 1) * x = -(x - u * x) := by ring
-          rw [e]; exact dvd_neg.mpr this
-        rcases pi.dvd_or_dvd this with h' | h'
-        · exact absurd h' hu'
-        · exact h'
-      · intro h
-        refine ⟨?_, rfl⟩
-        apply (Int.modEq_iff_dvd).mpr
-        have : x - u * x = (1 - u) * x := by ring
-        rw [this]
-        exact Dvd.dvd.mul_left h _
-    · simp [mat2Act, ordInertiaMat, mat2Mod]
-    · simp only [mat2Act, ordInertiaMat, mat2Mod, Prod.mk.injEq, not_and]
-      intro h
-      apply hu
-      simpa using h
-  · intro p hp a b hirr
-    have pi := toPrimeInt hp
-    refine ⟨?_, ?_⟩
-    · simp only [mat2Det, ssInertiaMat, mat2Mod]
-      have : (0 % (p:Int) * (a % (p:Int)) - (-b) % (p:Int) * (1 % (p:Int))) ≡ 0 * a - (-b) * 1 [ZMOD p] :=
-        Int.ModEq.sub (Int.ModEq.mul (Int.mod_modEq _ _) (Int.mod_modEq _ _))
-          (Int.ModEq.mul (Int.mod_modEq _ _) (Int.mod_modEq _ _))
-      exact mtrans this (by ring)
-    · intro x y
-      simp only [mat2Act, ssInertiaMat, mat2Mod, Prod.mk.injEq]
-      have e1 : (0 % (p:Int) * x + (-b) % (p:Int) * y) % p = (-b * y) % p := by
-        have : (0 % (p:Int) * x + (-b) % (p:Int) * y) ≡ 0 * x + (-b) * y [ZMOD p] :=
-          Int.ModEq.add (Int.ModEq.mul_right _ (Int.mod_modEq _ _))
-            (Int.ModEq.mul_right _ (Int.mod_modEq _ _))
-        exact mtrans this (by ring)
-      have e2 : (1 % (p:Int) * x + a % (p:Int) * y) % p = (x + a * y) % p := by
-        have : (1 % (p:Int) * x + a % (p:Int) * y) ≡ 1 * x + a * y [ZMOD p] :=
-          Int.ModEq.add (Int.ModEq.mul_right _ (Int.mod_modEq _ _))
-            (Int.ModEq.mul_right _ (Int.mod_modEq _ _))
-        exact mtrans this (by ring)
-      rw [e1, e2]
-      constructor
-      · rintro ⟨h1, h2⟩
-        have d1 : (p:Int) ∣ x - (-b * y) := (Int.modEq_iff_dvd).mp h1
-        have d2 : (p:Int) ∣ y - (x + a * y) := (Int.modEq_iff_dvd).mp h2
-        have d3 : (p:Int) ∣ y * (1 * 1 - a * 1 + b) := by
-          have e : y * (1 * 1 - a * 1 + b) = (x - (-b * y)) + (y - (x + a * y)) := by ring
-          rw [e]; exact dvd_add d1 d2
-        rcases pi.dvd_or_dvd d3 with hy | hy
-        · refine ⟨?_, hy⟩
-          have : x = (x - (-b * y)) + (-b) * y := by ring
-          rw [this]
-          exact dvd_add d1 (Dvd.dvd.mul_left hy _)
-        · exact absurd hy (hirr 1)
-      · rintro ⟨hx, hy⟩
-        constructor
-        · apply (Int.modEq_iff_dvd).mpr
-          exact dvd_sub hx (Dvd.dvd.mul_left hy _)
-        · apply (Int.modEq_iff_dvd).mpr
-          exact dvd_sub hy (dvd_add hx (Dvd.dvd.mul_left hy _))
-  · refine ⟨?_, ?_, ?_⟩
-    · intro t h
-      have h' := Int.emod_emod_of_dvd t (dvd_refl (3:Int))
-      have : (t * t - 0 * t + 1) % 3 = 0 := Int.emod_eq_zero_of_dvd h
-      have hr : t % 3 = 0 ∨ t % 3 = 1 ∨ t % 3 = 2 := by omega
-      rcases hr with hr | hr | hr <;>
-        simp [Int.add_emod, Int.sub_emod, Int.mul_emod, hr] at this
-    · intro t h
-      have : (t * t - 0 * t + 2) % 5 = 0 := Int.emod_eq_zero_of_dvd h
-      have hr : t % 5 = 0 ∨ t % 5 = 1 ∨ t % 5 = 2 ∨ t % 5 = 3 ∨ t % 5 = 4 := by omega
-      rcases hr with hr | hr | hr | hr | hr <;>
-        simp [Int.add_emod, Int.sub_emod, Int.mul_emod, hr] at this
-    · intro t h
-      have : (t * t - 0 * t + 1) % 7 = 0 := Int.emod_eq_zero_of_dvd h
-      have hr : t % 7 = 0 ∨ t % 7 = 1 ∨ t % 7 = 2 ∨ t % 7 = 3 ∨ t % 7 = 4 ∨ t % 7 = 5 ∨
-          t % 7 = 6 := by omega
-      rcases hr with hr | hr | hr | hr | hr | hr | hr <;>
-        simp [Int.add_emod, Int.sub_emod, Int.mul_emod, hr] at this
-  · intro p hp a
-    have pi := toPrimeInt hp
-    have key : ∀ x : Int, frobPoly p a x = x * (x - a) + p := by
-      intro x; simp only [frobPoly]; ring
-    refine ⟨?_, ?_, ?_⟩
-    · intro x
-      rw [key]
-      simp
-    · intro ha
-      refine ⟨by rw [key]; simp, by rw [key]; simp, ?_, ?_⟩
-      · intro h
-        apply ha
-        exact Int.dvd_of_emod_eq_zero (by simpa using h)
-      · intro x hx
-        rw [key] at hx
-        have : (p:Int) ∣ x * (x - a) := (dvd_add_left (dvd_refl _)).mp hx
-        exact pi.dvd_or_dvd this
-    · intro ha x
-      rw [key]
-      constructor
-      · intro hx
-        have : (p:Int) ∣ x * (x - a) := (dvd_add_left (dvd_refl _)).mp hx
-        rcases pi.dvd_or_dvd this with h | h
-        · exact h
-        · have : x = (x - a) + a := by ring
-          rw [this]; exact dvd_add h ha
-      · intro hx
-        exact dvd_add (Dvd.dvd.mul_right hx _) (dvd_refl _)
-  · refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;>
-      first
-      | decide
-      | (simp only [weierstrassD]; norm_num)
+  refine ⟨fun p hp => part1a p ((isPrime_iff p).mp hp),
+    fun p l hp hl hpl => part1b p l ((isPrime_iff p).mp hp) ((isPrime_iff l).mp hl) hpl,
+    fun p n _ _ h3 => part2 p n h3,
+    fun p hp h3 u hu => part3a p ((isPrime_iff p).mp hp) h3 u hu,
+    fun p hp a b hab => part3b p ((isPrime_iff p).mp hp) a b hab,
+    ⟨?_, ?_, ?_⟩,
+    fun p hp a => part4 p ((isPrime_iff p).mp hp) a, ?_⟩
+  · exact_mod_cast zmod_aux 3 1 (by decide)
+  · exact_mod_cast zmod_aux 5 2 (by decide)
+  · exact_mod_cast zmod_aux 7 1 (by decide)
+  · decide +kernel

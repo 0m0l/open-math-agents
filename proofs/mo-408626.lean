@@ -1,162 +1,87 @@
 import OMAStatements.S_mo_408626
+import Mathlib
 
-namespace OMA.S_mo_408626
+-- Problem: mo-408626
+-- Upstream: https://mathoverflow.net/questions/408626
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-private lemma part1 (q X : ℝ) (hq : 0 < q) (hX : |X| < 1) :
+
+
+open OMA.S_mo_408626
+
+namespace OMA.Aux_mo_408626
+
+lemma shells (b s : ℕ → ℝ) (r a : ℝ) (h0 : s 0 = b 0)
+    (hs : ∀ n, s (n+1) = b (n+1) - b n)
+    (h : HasSum (fun n => b n * r ^ n) a) :
+    HasSum (fun n => s n * r ^ n) ((1-r)*a) := by
+  apply (hasSum_nat_add_iff' 1).mp
+  have ht := ((hasSum_nat_add_iff' 1).mpr h).sub (h.mul_right r)
+  simp only [Finset.sum_range_one, pow_zero, mul_one, h0] at ht ⊢
+  rw [show (1-r)*a - b 0 = a - b 0 - a*r by ring]
+  exact ht.congr_fun fun n => by rw [hs, pow_succ]; ring
+
+lemma splitSum (q X : ℝ) (hq : 0 < q) (hx : |X| < 1) :
     HasSum (fun m => splitShellVol q m * (X / q) ^ m) ((1 - X / q) / (1 - X)) := by
-  have hq0 : q ≠ 0 := ne_of_gt hq
-  have h1X : 1 - X ≠ 0 := by
-    have := (abs_lt.mp hX).2
-    linarith
-  rw [← hasSum_nat_add_iff' 1]
-  have h0 : splitShellVol q 0 * (X / q) ^ 0 = 1 := by simp [splitShellVol]
-  rw [Finset.sum_range_one, h0]
-  have hterm : (fun m => splitShellVol q (m + 1) * (X / q) ^ (m + 1)) =
-      fun m => ((1 - 1 / q) * X) * X ^ m := by
-    funext m
-    simp only [splitShellVol, div_pow, pow_succ]
-    field_simp [hq0]
-  rw [hterm]
-  have hgeom : HasSum (fun m => ((1 - 1 / q) * X) * X ^ m)
-      (((1 - 1 / q) * X) * (1 - X)⁻¹) :=
-    (hasSum_geometric_of_abs_lt_one hX).mul_left _
-  have heq : ((1 - 1 / q) * X) * (1 - X)⁻¹ = (1 - X / q) / (1 - X) - 1 := by
-    field_simp [hq0, h1X]
-    ring
-  rwa [heq] at hgeom
+  rw [div_eq_mul_inv (1 - X / q)]
+  apply shells (fun n => q ^ n) _ _ _ (by simp [splitShellVol]) (by intro n; rfl)
+  exact (hasSum_geometric_of_abs_lt_one hx).congr_fun fun n => by
+    rw [← mul_pow, mul_div_cancel₀ _ hq.ne']
 
-private lemma su3_term_decomp (q X : ℝ) (hq : q ≠ 0) (m : ℕ) :
-    su3ShellVol q (m + 1) * (X / q ^ 2) ^ (m + 1) =
-      ((1 + 1 / q - 1 / q ^ 2 - 1 / q ^ 3) / 2 * X) * X ^ m +
-      ((1 - 1 / q + 1 / q ^ 2 - 1 / q ^ 3) / 2 * (-X)) * (-X) ^ m := by
-  rcases Nat.even_or_odd m with ⟨k, hk⟩ | ⟨k, hk⟩
-  · subst hk
-    have h1 : (k + k + 1) % 2 = 1 := by omega
-    have h2 : (k + k) % 2 = 0 := by omega
-    have hpow : (-X) ^ (k + k) = X ^ (k + k) := by
-      have : k + k = 2 * k := by omega
-      rw [this, pow_mul, neg_sq, ← pow_mul]
-    simp only [su3ShellVol, su3BallVol, h1, h2]
-    have he1 : 2 * (k + k + 1) - 1 = 4 * k + 1 := by omega
-    have he2 : 2 * (k + k) - 0 = 4 * k := by omega
-    have he3 : 2 * (k + k + 1) = 4 * k + 2 := by omega
-    rw [he1, he2, div_pow, ← pow_mul, he3, hpow]
-    have hqpow : q ^ (4 * k + 2) = q ^ (4 * k) * q ^ 2 := by rw [← pow_add]
-    have hqpow1 : q ^ (4 * k + 1) = q ^ (4 * k) * q := by rw [pow_succ]
-    rw [hqpow, hqpow1, pow_succ]
-    have hq4 : q ^ (4 * k) ≠ 0 := pow_ne_zero _ hq
-    field_simp [hq, hq4]
-    ring
-  · subst hk
-    have h1 : (2 * k + 1 + 1) % 2 = 0 := by omega
-    have h2 : (2 * k + 1) % 2 = 1 := by omega
-    have hpow : (-X) ^ (2 * k + 1) = -(X ^ (2 * k + 1)) := by
-      rw [pow_succ, pow_mul, neg_sq, ← pow_mul]
-      ring
-    simp only [su3ShellVol, su3BallVol, h1, h2]
-    have he1 : 2 * (2 * k + 1 + 1) - 0 = 4 * k + 4 := by omega
-    have he2 : 2 * (2 * k + 1) - 1 = 4 * k + 1 := by omega
-    have he3 : 2 * (2 * k + 1 + 1) = 4 * k + 4 := by omega
-    rw [he1, he2, div_pow, ← pow_mul, he3, hpow]
-    have hqpow : q ^ (4 * k + 4) = q ^ (4 * k + 1) * q ^ 3 := by rw [← pow_add]
-    rw [hqpow, pow_succ]
-    have hq4 : q ^ (4 * k + 1) ≠ 0 := pow_ne_zero _ hq
-    field_simp [hq, hq4]
-    ring
-
-private lemma part2 (q X : ℝ) (hq : 0 < q) (hX : |X| < 1) :
+lemma unitarySum (q X : ℝ) (hq : 0 < q) (hx : |X| < 1) :
     HasSum (fun m => su3ShellVol q m * (X / q ^ 2) ^ m)
       (((1 - X / q ^ 2) / (1 - X)) * ((1 + X / q) / (1 + X))) := by
-  have hq0 : q ≠ 0 := ne_of_gt hq
-  have h1X : 1 - X ≠ 0 := by
-    have := (abs_lt.mp hX).2
-    linarith
-  have h1pX : 1 + X ≠ 0 := by
-    have := (abs_lt.mp hX).1
-    linarith
-  have hnegX : |-X| < 1 := by rwa [abs_neg]
-  rw [← hasSum_nat_add_iff' 1]
-  have h0 : su3ShellVol q 0 * (X / q ^ 2) ^ 0 = 1 := by simp [su3ShellVol]
-  rw [Finset.sum_range_one, h0]
-  have hterm : (fun m => su3ShellVol q (m + 1) * (X / q ^ 2) ^ (m + 1)) =
-      fun m =>
-        ((1 + 1 / q - 1 / q ^ 2 - 1 / q ^ 3) / 2 * X) * X ^ m +
-        ((1 - 1 / q + 1 / q ^ 2 - 1 / q ^ 3) / 2 * (-X)) * (-X) ^ m := by
-    funext m
-    exact su3_term_decomp q X hq0 m
-  rw [hterm]
-  have hs1 := (hasSum_geometric_of_abs_lt_one hX).mul_left
-    ((1 + 1 / q - 1 / q ^ 2 - 1 / q ^ 3) / 2 * X)
-  have hs2 := (hasSum_geometric_of_abs_lt_one hnegX).mul_left
-    ((1 - 1 / q + 1 / q ^ 2 - 1 / q ^ 3) / 2 * (-X))
-  have hsum := hs1.add hs2
-  have heq :
-      ((1 + 1 / q - 1 / q ^ 2 - 1 / q ^ 3) / 2 * X) * (1 - X)⁻¹ +
-      ((1 - 1 / q + 1 / q ^ 2 - 1 / q ^ 3) / 2 * (-X)) * (1 - -X)⁻¹ =
-      ((1 - X / q ^ 2) / (1 - X)) * ((1 + X / q) / (1 + X)) - 1 := by
-    have h1pX' : 1 - -X = 1 + X := by ring
-    rw [h1pX']
-    field_simp [hq0, h1X, h1pX]
-    ring
-  rwa [heq] at hsum
+  have hg := hasSum_geometric_of_abs_lt_one (r := X^2) (by
+    rw [abs_pow]
+    nlinarith [abs_nonneg X])
+  have ha : 1-X ≠ 0 := by linarith [(abs_lt.mp hx).2]
+  have hb : 1+X ≠ 0 := by linarith [(abs_lt.mp hx).1]
+  rw [show ((1-X/q^2)/(1-X))*((1+X/q)/(1+X)) =
+      (1-X/q^2)*((1-X^2)⁻¹ + (1-X^2)⁻¹*(X/q)) by
+        rw [show 1-X^2 = (1-X)*(1+X) by ring]
+        field_simp]
+  apply shells (su3BallVol q) _ _ _ (by simp [su3ShellVol, su3BallVol]) (by intro n; rfl)
+  apply HasSum.even_add_odd
+  · apply hg.congr_fun
+    intro n
+    unfold su3BallVol
+    rw [show 2*(2*n) - (2*n)%2 = 2*(2*n) by omega, pow_mul q, ← mul_pow,
+      mul_div_cancel₀ _ (pow_ne_zero 2 hq.ne'), pow_mul]
+  · apply (hg.mul_right (X/q)).congr_fun
+    intro n
+    unfold su3BallVol
+    rw [show 2*(2*n+1) - (2*n+1)%2 = 2*(2*n)+1 by omega, pow_succ q,
+      pow_mul q, pow_succ (X/q^2), div_pow, pow_mul X 2 n]
+    field_simp
 
-private lemma part3 (K k : Type) [AddCommGroup K] [AddCommGroup k]
-    [Fintype K] [Fintype k] [DecidableEq k]
-    (Tr : K →+ k) (Nm : K → k) (hTr : Function.Surjective Tr) :
-    Fintype.card { p : K × K // Nm p.1 + Tr p.2 = 0 } * Fintype.card k =
-      Fintype.card K * Fintype.card K := by
-  classical
-  obtain ⟨s, hs⟩ := hTr.hasRightInverse
-  let e1 : { p : K × K // Nm p.1 + Tr p.2 = 0 } ≃ K × Tr.ker := {
-    toFun := fun p =>
-      (p.1.1, ⟨p.1.2 + s (Nm p.1.1), by
-        change Tr (p.1.2 + s (Nm p.1.1)) = 0
-        rw [map_add, hs (Nm p.1.1), add_comm, p.2]⟩)
-    invFun := fun q =>
-      ⟨(q.1, q.2.1 - s (Nm q.1)), by
-        rw [map_sub, hs (Nm q.1), q.2.2, zero_sub, add_neg_cancel]⟩
-    left_inv := fun ⟨⟨u, v⟩, hp⟩ => by
-      ext <;> simp
-    right_inv := fun ⟨u, ⟨w, hw⟩⟩ => by
-      ext <;> simp
-  }
-  let e2 : K ≃ Tr.ker × k := {
-    toFun := fun x =>
-      (⟨x - s (Tr x), by
-        change Tr (x - s (Tr x)) = 0
-        rw [map_sub, hs (Tr x), sub_self]⟩, Tr x)
-    invFun := fun q => q.1.1 + s q.2
-    left_inv := fun x => by simp
-    right_inv := fun ⟨⟨w, hw⟩, y⟩ => by
-      ext
-      · change (w + s y) - s (Tr (w + s y)) = w
-        rw [map_add, hw, zero_add, hs y, add_sub_cancel_right]
-      · change Tr (w + s y) = y
-        rw [map_add, hw, zero_add, hs y]
-  }
-  have h1 : Fintype.card { p : K × K // Nm p.1 + Tr p.2 = 0 } =
-      Fintype.card K * Fintype.card Tr.ker := by
-    rw [Fintype.card_congr e1, Fintype.card_prod]
-  have h2 : Fintype.card K = Fintype.card Tr.ker * Fintype.card k := by
-    rw [Fintype.card_congr e2, Fintype.card_prod]
-  rw [h1, mul_assoc, ← h2]
+end OMA.Aux_mo_408626
 
-private lemma part4 (ι : Type) [Fintype ι] (spec : ι → RootFactor)
-    (hspec : ∀ i, 0 < (spec i).q ∧ |(spec i).X| < 1) :
-    (∏ i : ι, ∑' m : ℕ, rootShellTerm (spec i) m) = ∏ i : ι, gkFactor (spec i) := by
-  refine Finset.prod_congr rfl (fun i _ => ?_)
-  rcases hspec i with ⟨hq, hX⟩
-  cases hk : (spec i).kind with
-  | splitA1 =>
-    simp only [rootShellTerm, gkFactor, hk]
-    exact (part1 (spec i).q (spec i).X hq hX).tsum_eq
-  | quasiSplit2A2 =>
-    simp only [rootShellTerm, gkFactor, hk]
-    exact (part2 (spec i).q (spec i).X hq hX).tsum_eq
+open OMA.Aux_mo_408626
 
-end OMA.S_mo_408626
-
-theorem OMA.solution : type_of% @OMA.S_mo_408626.main :=
-  ⟨OMA.S_mo_408626.part1, OMA.S_mo_408626.part2,
-   fun K k _ _ _ _ _ Tr Nm hTr => OMA.S_mo_408626.part3 K k Tr Nm hTr,
-   fun ι _ spec hspec => OMA.S_mo_408626.part4 ι spec hspec⟩
+theorem OMA.solution : type_of% @OMA.S_mo_408626.main := by
+  refine ⟨splitSum, unitarySum, ?_, ?_⟩
+  · intro K k _ _ _ _ _ Tr Nm h
+    choose s hs using h
+    rw [← Fintype.card_prod, ← Fintype.card_prod]
+    apply Fintype.card_congr
+    let t := fun p : K × K => Nm p.1 + Tr p.2
+    refine {
+      toFun := fun p => (p.1.val.1, p.1.val.2 + s p.2)
+      invFun := fun p => (⟨(p.1, p.2 - s (t p)), by
+        simp only [map_sub, hs, t]
+        abel⟩, t p)
+      left_inv := ?_
+      right_inv := ?_ }
+    · rintro ⟨⟨⟨u,v⟩, hv⟩, y⟩
+      change Nm u + Tr v = 0 at hv
+      simp [t, map_add, ← add_assoc, hs, hv]
+    · intro p
+      simp
+  · intro ι _ spec h
+    apply Finset.prod_congr rfl
+    intro i _
+    obtain ⟨hq,hx⟩ := h i
+    unfold rootShellTerm gkFactor
+    cases (spec i).kind
+    · exact (splitSum _ _ hq hx).tsum_eq
+    · exact (unitarySum _ _ hq hx).tsum_eq

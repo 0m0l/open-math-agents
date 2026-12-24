@@ -1,0 +1,19 @@
+{
+  "id": "farhi-three-sums-floor-squares",
+  "title": "Farhi's three-sums conjecture for floor-square sequences",
+  "statement": "For each integer $a \\ge 3$, define the integer sequence\n$$u_a(n)=\\left\\lfloor \\frac{n^2}{a}\\right\\rfloor \\qquad (n\\in \\mathbb Z_{\\ge 0}).$$\nFarhi's conjecture asks whether, for every integer $a \\ge 3$ and every positive integer $N$, there exist nonnegative integers $x,y,z$ such that\n$$N=\\left\\lfloor \\frac{x^2}{a}\\right\\rfloor+\\left\\lfloor \\frac{y^2}{a}\\right\\rfloor+\\left\\lfloor \\frac{z^2}{a}\\right\\rfloor.$$\nEquivalently: is every positive integer a sum of three terms of the sequence $\\bigl(\\lfloor n^2/a\\rfloor\\bigr)_{n\\ge 0}$ for every fixed integer parameter $a \\ge 3$?",
+  "why_open": "This conjecture was posed by Bakir Farhi. Wu, Ni, and Pan (arXiv:1806.10136, Theorem 1.1) proved that for every integer $a \\ge 3$, all sufficiently large positive integers $N$ can be expressed as a sum of three terms $\\lfloor x^2/a\\rfloor + \\lfloor y^2/a\\rfloor + \\lfloor z^2/a\\rfloor$. Thus the conjecture reduces to showing that there are no exceptional integers at all; i.e., for each $a \\ge 3$ one must rule out the finitely many remaining smaller $N$. Earlier work by Holdum, Klausen, and Rasmussen (arXiv:1507.00369) verified the conjecture for certain individual values or classes of $a$, but the general uniform statement remains open.",
+  "references": [
+    "https://arxiv.org/abs/1507.00369",
+    "https://arxiv.org/abs/1806.10136"
+  ],
+  "fields": [
+    "Number Theory",
+    "Sequences & Series"
+  ],
+  "authors": [
+    "Bakir Farhi"
+  ],
+  "year": 2013,
+  "proposer": "bigdegenenergy"
+}

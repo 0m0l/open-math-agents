@@ -10,104 +10,60 @@ section
 variable {G H I : Type*} [Group G] [Group H] [TopologicalSpace G] [TopologicalSpace H]
   [IsTopologicalGroup G] [IsTopologicalGroup H] [T2Space H]
 
+lemma graph_eq {s : I → G} (hs : (Subgroup.closure (range s)).topologicalClosure = ⊤)
+    (ρ : G →* H) (hρ : Continuous ρ) :
+    closedGraph s (fun i => ρ (s i)) = ((MonoidHom.id G).prod ρ).range := by
+  have hφ : Topology.IsClosedEmbedding ((MonoidHom.id G).prod ρ) :=
+    ⟨isEmbedding_graph hρ, by
+      convert isClosed_eq (hρ.comp continuous_fst) (continuous_snd (X := G))
+      aesop⟩
+  apply SetLike.coe_injective
+  show closure (Subgroup.closure (range ((MonoidHom.id G).prod ρ ∘ s)) : Set (G × H)) = _
+  rw [range_comp, ← MonoidHom.map_closure, Subgroup.coe_map, hφ.closure_image_eq,
+    ← Subgroup.topologicalClosure_coe, hs]
+  simp
+
 lemma uniq {s : I → G} (hs : (Subgroup.closure (range s)).topologicalClosure = ⊤)
     (ρ τ : G →* H) (hρ : Continuous ρ) (hτ : Continuous τ) (h : ∀ i, ρ (s i) = τ (s i)) :
     ρ = τ := by
-  have hE : (Subgroup.closure (range s)).topologicalClosure ≤ MonoidHom.eqLocus ρ τ := by
-    apply Subgroup.topologicalClosure_minimal
-    · rw [Subgroup.closure_le]
-      rintro _ ⟨i, rfl⟩
-      exact h i
-    · exact isClosed_eq hρ hτ
   ext g
-  exact hE (hs ▸ Subgroup.mem_top g)
-
-lemma graph_mem {s : I → G} (hs : (Subgroup.closure (range s)).topologicalClosure = ⊤)
-    (ρ : G →* H) (hρ : Continuous ρ) (g : G) :
-    (g, ρ g) ∈ closedGraph s (fun i => ρ (s i)) := by
-  let φ : G →* G × H := (MonoidHom.id G).prod ρ
-  have hφ : Continuous φ := continuous_id.prodMk hρ
-  have hE : (Subgroup.closure (range s)).topologicalClosure ≤
-      (closedGraph s (fun i => ρ (s i))).comap φ := by
-    apply Subgroup.topologicalClosure_minimal
-    · rw [Subgroup.closure_le]
-      rintro _ ⟨i, rfl⟩
-      exact Subgroup.le_topologicalClosure _ (Subgroup.subset_closure ⟨i, rfl⟩)
-    · exact (Subgroup.isClosed_topologicalClosure _).preimage hφ
-  exact hE (hs ▸ Subgroup.mem_top g)
-
-lemma graph_sub {s : I → G} (ρ : G →* H) (hρ : Continuous ρ) (x : G × H)
-    (hx : x ∈ closedGraph s (fun i => ρ (s i))) : x.2 = ρ x.1 := by
-  have hE : closedGraph s (fun i => ρ (s i)) ≤
-      MonoidHom.eqLocus (MonoidHom.snd G H) (ρ.comp (MonoidHom.fst G H)) := by
-    apply Subgroup.topologicalClosure_minimal
-    · rw [Subgroup.closure_le]
-      rintro _ ⟨i, rfl⟩
-      exact (rfl : ρ (s i) = ρ (s i))
-    · exact isClosed_eq continuous_snd (hρ.comp continuous_fst)
-  exact hE hx
+  have : (g, ρ g) ∈ ((MonoidHom.id G).prod τ).range := by
+    rw [← graph_eq hs τ hτ, ← funext h, graph_eq hs ρ hρ]
+    exact ⟨g, rfl⟩
+  obtain ⟨a, ha⟩ := this
+  simp [Prod.ext_iff] at ha
+  obtain ⟨rfl, ha⟩ := ha
+  exact ha.symm
 
 lemma graph_homeo {s : I → G} (hs : (Subgroup.closure (range s)).topologicalClosure = ⊤)
     (ρ : G →* H) (hρ : Continuous ρ) :
-    IsHomeomorph (first s (fun i => ρ (s i))) := by
-  let e : closedGraph s (fun i => ρ (s i)) ≃ₜ G :=
-    { toFun := fun x => x.1.1
-      invFun := fun g => ⟨(g, ρ g), graph_mem hs ρ hρ g⟩
-      left_inv := fun x => by
-        obtain ⟨⟨a, b⟩, hx⟩ := x
-        have := graph_sub ρ hρ (a, b) hx
-        simp only at this
-        subst this
-        rfl
-      right_inv := fun g => rfl
-      continuous_toFun := continuous_fst.comp continuous_subtype_val
-      continuous_invFun := (continuous_id.prodMk hρ).subtype_mk _ }
-  have : ⇑(first s (fun i => ρ (s i))) = ⇑e := rfl
-  rw [this]
-  exact e.isHomeomorph
+    IsHomeomorph (first s (fun i => ρ (s i))) :=
+  isHomeomorph_iff_exists_inverse.2 ⟨continuous_fst.comp continuous_subtype_val,
+    fun g => ⟨(g, ρ g), graph_eq hs ρ hρ ▸ ⟨g, rfl⟩⟩,
+    fun ⟨x, hx⟩ => by
+      rw [graph_eq hs ρ hρ] at hx
+      obtain ⟨a, rfl⟩ := hx
+      rfl,
+    fun _ => rfl, (continuous_id.prodMk hρ).subtype_mk _⟩
 
 noncomputable def toRep {s : I → G} {A : I → H} (h : IsHomeomorph (first s A)) : G →* H :=
   (second s A).comp (MulEquiv.ofBijective (first s A) h.bijective).symm.toMonoidHom
 
 lemma toRep_cont {s : I → G} {A : I → H} (h : IsHomeomorph (first s A)) :
-    Continuous (toRep h) := by
-  have : ⇑(toRep h) = (fun x : closedGraph s A => x.1.2) ∘ (h.homeomorph _).symm := by
-    funext g
-    rfl
-  rw [this]
-  exact (continuous_snd.comp continuous_subtype_val).comp (h.homeomorph _).symm.continuous
+    Continuous (toRep h) :=
+  (continuous_snd.comp continuous_subtype_val).comp (h.homeomorph _).symm.continuous
 
 lemma toRep_s {s : I → G} {A : I → H} (h : IsHomeomorph (first s A)) (i : I) :
-    toRep h (s i) = A i := by
-  have hx : ((s i, A i) : G × H) ∈ closedGraph s A :=
-    Subgroup.le_topologicalClosure _ (Subgroup.subset_closure ⟨i, rfl⟩)
-  have : (MulEquiv.ofBijective (first s A) h.bijective).symm (s i) = ⟨_, hx⟩ := by
-    rw [MulEquiv.symm_apply_eq]
-    rfl
-  show second s A ((MulEquiv.ofBijective (first s A) h.bijective).symm (s i)) = A i
-  rw [this]
-  rfl
+    toRep h (s i) = A i :=
+  congrArg (second s A) ((MulEquiv.ofBijective (first s A) h.bijective).symm_apply_apply
+    ⟨(s i, A i), Subgroup.le_topologicalClosure _ (Subgroup.subset_closure ⟨i, rfl⟩)⟩)
 
 end
 
-def Am : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, -1]
-def Bm (t : ℂ) : Matrix (Fin 2) (Fin 2) ℂ := !![t, 1 - t ^ 2; 1, -t]
-
-lemma Am_sq : Am * Am = 1 := by
-  rw [Am, Matrix.mul_fin_two, Matrix.one_fin_two]
-  congr 1 <;> simp
-
-lemma Bm_sq (t : ℂ) : Bm t * Bm t = 1 := by
-  rw [Bm, Matrix.mul_fin_two, Matrix.one_fin_two]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp <;> ring
-
-noncomputable def invol (M : Matrix (Fin 2) (Fin 2) ℂ) (h : M * M = 1) : MatrixUnits 2 ℂ := ⟨M, M, h, h⟩
-
-noncomputable def gens (t : ℂ) (b : Bool) : MatrixUnits 2 ℂ :=
-  if b then invol (Bm t) (Bm_sq t) else invol Am Am_sq
-
-noncomputable def fam (t : ℂ) : FreeGroup Bool →* MatrixUnits 2 ℂ := FreeGroup.lift (gens t)
+noncomputable def fam (t : ℂ) : FreeGroup Bool →* MatrixUnits 2 ℂ :=
+  FreeGroup.lift fun b => Matrix.GeneralLinearGroup.mkOfDetNeZero
+    (if b then !![t, 1 - t ^ 2; 1, -t] else !![1, 0; 0, -1])
+    (by cases b <;> simp [Matrix.det_fin_two_of]; ring_nf; norm_num)
 
 end OMA.P_mo_368654
 
@@ -131,11 +87,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_368654.main := by
     · intro h i
       exact h _
     · intro h g
-      have hc : Continuous ((MulAut.conj U).toMonoidHom.comp ρ.1) := by
-        show Continuous fun g => U * ρ.1 g * U⁻¹
-        exact (continuous_const.mul ρ.2.1).mul continuous_const
-      have := uniq hs ((MulAut.conj U).toMonoidHom.comp ρ.1) τ.1 hc τ.2.1 (fun i => h i)
-      exact DFunLike.congr_fun this g
+      exact DFunLike.congr_fun (uniq hs ((MulAut.conj U).toMonoidHom.comp ρ.1) τ.1
+        ((continuous_const.mul ρ.2.1).mul continuous_const) τ.2.1 h) g
   · intro k _ d r n R p
     constructor
     · rintro ⟨ρ, hρ⟩
@@ -154,8 +107,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_368654.main := by
       · simp [generator, QuotientGroup.lift_mk, hA]
   · refine ⟨fam, fun t i => ?_, fun s t U h => ?_⟩
     · cases i <;>
-        simp [fam, gens, invol, Am, Bm, Matrix.charpoly_fin_two, Matrix.trace_fin_two,
-          Matrix.det_fin_two_of] <;> ring
+        simp [fam, Matrix.GeneralLinearGroup.mkOfDetNeZero, Matrix.charpoly_fin_two,
+          Matrix.trace_fin_two, Matrix.det_fin_two_of] <;> ring
     · have key : U * (fam s (FreeGroup.of false) * fam s (FreeGroup.of true)) * U⁻¹ =
           fam t (FreeGroup.of false) * fam t (FreeGroup.of true) := by
         rw [← h false, ← h true]
@@ -163,5 +116,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_368654.main := by
       have := congrArg (fun V : MatrixUnits 2 ℂ => Matrix.trace V.val) key
       simp only [Units.val_mul] at this
       rw [Matrix.trace_units_conj] at this
-      simp [fam, gens, invol, Am, Bm, Matrix.trace_fin_two] at this
+      simp [fam, Matrix.GeneralLinearGroup.mkOfDetNeZero, Matrix.trace_fin_two] at this
       linear_combination this / 2

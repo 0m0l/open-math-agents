@@ -1,127 +1,87 @@
 import OMAStatements.S_mo_372927
-import Mathlib
-open MeasureTheory OMA.S_mo_372927
 
-namespace OMA.P
-noncomputable def nu : Measure ℕ := Measure.sum (fun n => ENNReal.ofReal ((4:ℝ)^n) • Measure.dirac n)
-noncomputable def ff (n : ℕ) : ℝ := (1/8:ℝ)^n
+/- References:
+Daniel Kawai, How to define Lebesgue Integrability of functions assuming values in an arbitrary topological vector space over an arbitrary topological field?, 2020, https://mathoverflow.net/questions/372927
+-/
 
-lemma nu_apply (S : Set ℕ) : nu S = ∑' n, ENNReal.ofReal ((4:ℝ)^n) * S.indicator 1 n := by
-  unfold nu
-  rw [Measure.sum_apply _ (MeasurableSet.of_discrete)]
-  congr 1; ext n
-  simp [Measure.dirac_apply' _ (MeasurableSet.of_discrete)]
+-- Problem: mo-372927 (statement written in this run, statements/mo-372927.lean)
+-- Credit: @julianibarz
 
-lemma nu_single (n : ℕ) : nu {n} = ENNReal.ofReal ((4:ℝ)^n) := by
-  rw [nu_apply, tsum_eq_single n]
-  · simp
-  · intro m hm; simp [hm]
+open MeasureTheory Set
+open OMA.S_mo_372927
 
-lemma nu_le (S : Set ℕ) (n : ℕ) (h : n ∈ S) : ENNReal.ofReal ((4:ℝ)^n) ≤ nu S := by
-  rw [← nu_single]; exact measure_mono (by simpa using h)
+private theorem finMeas_count_of_finite {A : Set ℕ} (hA : A.Finite) :
+    FinMeas Measure.count A := by
+  refine ⟨hA.measurableSet, ?_⟩
+  rw [Measure.count_apply_finite A hA]
+  simp
 
-lemma nu_pair (m : ℕ) : nu {m, 2*m} ≠ ⊤ := by
-  have : ({m, 2*m} : Set ℕ) = {m} ∪ {2*m} := by ext; simp; tauto
-  rw [this]
-  refine ne_top_of_le_ne_top ?_ (measure_union_le _ _)
-  rw [nu_single, nu_single]; simp
-
-lemma ff_int : Integrable ff nu := by
-  refine ⟨(Measurable.of_discrete).aestronglyMeasurable, ?_⟩
-  have hs : Summable (fun n : ℕ => (1/2:ℝ)^n) := summable_geometric_of_lt_one (by norm_num) (by norm_num)
-  have this : ∀ n : ℕ, ENNReal.ofReal ((4:ℝ)^n) * ‖ff n‖ₑ = ENNReal.ofReal ((1/2:ℝ)^n) := by
-    intro n
-    rw [← ofReal_norm_eq_enorm, ← ENNReal.ofReal_mul (by positivity)]
-    congr 1
-    unfold ff
-    rw [Real.norm_of_nonneg (by positivity), ← mul_pow]; norm_num
-  have key : ∫⁻ a, ‖ff a‖ₑ ∂nu = ∑' n : ℕ, ENNReal.ofReal ((1/2:ℝ)^n) := by
-    unfold nu
-    rw [lintegral_sum_measure]
-    congr 1; ext n
-    rw [lintegral_smul_measure, lintegral_dirac]
-    exact this n
-  unfold HasFiniteIntegral
-  rw [key, ← ENNReal.ofReal_tsum_of_nonneg (fun n => by positivity) hs]
-  exact ENNReal.ofReal_lt_top
-end OMA.P
-
-open OMA.P in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_372927.main) := by
-  intro h
-  obtain ⟨s, hs⟩ := (h ℕ nu ff (Measurable.of_discrete) (fun n => by unfold ff; positivity)).1 ff_int
-  obtain ⟨𝒜, hΩ, hall⟩ := hs (Set.Ioo (s-1) (s+1)) (Ioo_mem_nhds (by linarith) (by linarith))
-  obtain ⟨hc, hne, hdisj, hfin⟩ := hΩ
-  set c := (nu (⋃₀ 𝒜)).toReal with hcdef
-  have hlt : ∀ n ∈ ⋃₀ 𝒜, n < ⌈c⌉₊ + 1 := by
-    intro n hn
-    have h1 := nu_le _ n hn
-    have h2 := ENNReal.toReal_mono hfin.2 h1
-    rw [ENNReal.toReal_ofReal (by positivity)] at h2
-    have h3 : n < 4^n := Nat.lt_pow_self (by norm_num)
-    have h4 : (n:ℝ) < c := by
-      have : (n:ℝ) < (4:ℝ)^n := by exact_mod_cast h3
-      linarith
-    have := Nat.le_ceil c
-    have h5 : n < ⌈c⌉₊ := by exact_mod_cast lt_of_lt_of_le h4 this
-    omega
-  set m := max (⌈c⌉₊ + 1) (⌈s⌉₊ + 2) with hm
-  have hmc : ⌈c⌉₊ + 1 ≤ m := le_max_left _ _
-  have hms : ⌈s⌉₊ + 2 ≤ m := le_max_right _ _
-  set B : Set ℕ := {m, 2*m} with hB
-  have hBfin : nu B ≠ ⊤ := nu_pair m
-  have hΩ' : Omega nu (insert B 𝒜) := by
-    refine ⟨hc.insert _, ?_, ?_, ?_⟩
-    · intro C hC
-      rcases hC with rfl | hC
-      · exact ⟨⟨MeasurableSet.of_discrete, hBfin⟩, ⟨m, by simp [hB]⟩⟩
-      · exact hne C hC
-    · refine Set.PairwiseDisjoint.insert hdisj ?_
-      intro j hj _
-      rw [Set.disjoint_left]
-      intro x hx hxj
-      have := hlt x ⟨j, hj, hxj⟩
-      have hx' : x = m ∨ x = 2*m := by simpa [hB] using hx
-      omega
-    · refine ⟨MeasurableSet.of_discrete, ?_⟩
-      rw [Set.sUnion_insert]
-      exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hBfin, hfin.2⟩) (measure_union_le _ _)
-  have href : Refines 𝒜 (insert B 𝒜) := by
-    intro A hA
-    exact ⟨{A}, by simp [Set.singleton_subset_iff, hA], by simp⟩
   classical
-  let b : ↥(insert B 𝒜) → ℕ := fun C =>
-    if C.1 = B then m else if hC : C.1 ∈ 𝒜 then (hne C.1 hC).2.some else m
-  have hb : ∀ C : ↥(insert B 𝒜), b C ∈ (C : Set ℕ) := by
-    intro C
-    by_cases h1 : C.1 = B
-    · simp only [b, if_pos h1]; rw [h1]; simp [hB]
-    · have hC : C.1 ∈ 𝒜 := by
-        rcases C.2 with h2 | h2
-        · exact absurd h2 h1
-        · exact h2
-      simp only [b, if_neg h1, dif_pos hC]
-      exact (hne C.1 hC).2.some_mem
-  obtain ⟨t, htU, hts⟩ := hall _ hΩ' href b hb
-  have hnn : ∀ C ∉ ({⟨B, Set.mem_insert _ _⟩} : Finset ↥(insert B 𝒜)),
-      0 ≤ ff (b C) * (nu (C : Set ℕ)).toReal := fun C _ => by
-    unfold ff; positivity
-  have hle := sum_le_hasSum _ hnn hts
-  simp only [Finset.sum_singleton] at hle
-  have hbB : b ⟨B, Set.mem_insert _ _⟩ = m := by simp [b]
-  rw [hbB] at hle
-  have h2 : ENNReal.ofReal ((4:ℝ)^(2*m)) ≤ nu B := nu_le _ _ (by simp [hB])
-  have h3 := ENNReal.toReal_mono hBfin h2
-  rw [ENNReal.toReal_ofReal (by positivity)] at h3
-  have h4 : ff m * (nu B).toReal ≥ ff m * (4:ℝ)^(2*m) :=
-    mul_le_mul_of_nonneg_left h3 (by unfold ff; positivity)
-  have h5 : ff m * (4:ℝ)^(2*m) = 2^m := by
-    unfold ff
-    rw [pow_mul, one_div, inv_pow, show ((4:ℝ)^2) = 16 by norm_num]
-    rw [show (16:ℝ) = 8 * 2 by norm_num, mul_pow]
-    field_simp
-  have h6 : (m:ℝ) < 2^m := by exact_mod_cast Nat.lt_two_pow_self
-  have h7 : (⌈s⌉₊:ℝ) + 2 ≤ m := by exact_mod_cast hms
-  have h8 := Nat.le_ceil s
-  have := htU.2
-  linarith
+  intro h
+  let f : ℕ → ℝ := fun n => (1 / 2) ^ n
+  have hf (n : ℕ) : 0 < f n := by dsimp [f]; positivity
+  have hfI : Integrable f Measure.count := by
+    apply integrable_count_iff.mpr
+    simpa only [Real.norm_eq_abs, abs_of_pos (hf _)] using
+      (summable_geometric_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num) (by norm_num))
+  obtain ⟨s, hs⟩ := (h ℕ Measure.count f Measurable.of_discrete
+    (fun n => (hf n).le)).mp hfI
+  obtain ⟨A, hA, href⟩ := hs (Iio (s + 1)) (Iio_mem_nhds (by linarith))
+  have hUnion : (⋃₀ A).Finite := by
+    by_contra hi
+    exact hA.2.2.2.2 (Measure.count_apply_infinite hi)
+  obtain ⟨m, hm⟩ := hUnion.bddAbove
+  let n := m + 1
+  obtain ⟨k, hk⟩ := exists_nat_gt ((s + 1) / f n)
+  let S := Finset.Ico n (n + k + 1)
+  let C : Set ℕ := S
+  have hnC : n ∈ C := Finset.mem_Ico.mpr ⟨le_rfl, by omega⟩
+  have hCA (D : Set ℕ) (hD : D ∈ A) : Disjoint C D := by
+    apply Set.disjoint_left.mpr
+    intro j hjC hjD
+    have hjn := (Finset.mem_Ico.mp hjC).1
+    have hjm : j ≤ m := hm (Set.mem_sUnion_of_mem hjD hD)
+    dsimp [n] at hjn
+    omega
+  let B := insert C A
+  have hB : Omega Measure.count B := by
+    refine ⟨hA.1.insert C, ?_, ?_, ?_⟩
+    · intro D hD
+      rcases Set.mem_insert_iff.mp hD with rfl | hD
+      · exact ⟨finMeas_count_of_finite S.finite_toSet, ⟨n, hnC⟩⟩
+      · exact hA.2.1 D hD
+    · change (insert C A).Pairwise (fun D E => Disjoint D E)
+      exact Set.pairwise_insert.mpr ⟨hA.2.2.1, fun D hD _ =>
+        ⟨hCA D hD, (hCA D hD).symm⟩⟩
+    · change FinMeas Measure.count (⋃₀ insert C A)
+      rw [Set.sUnion_insert]
+      exact finMeas_count_of_finite (S.finite_toSet.union hUnion)
+  have hAB : Refines A B := by
+    intro D hD
+    refine ⟨{D}, ?_, (Set.sUnion_singleton D).symm⟩
+    exact Set.singleton_subset_iff.mpr (Set.mem_insert_of_mem C hD)
+  let b (D : B) : ℕ :=
+    if (D : Set ℕ) = C then n else (hB.2.1 D D.property).2.choose
+  have hb (D : B) : b D ∈ (D : Set ℕ) := by
+    by_cases hDC : (D : Set ℕ) = C
+    · simpa [b, hDC] using hnC
+    · simpa [b, hDC] using (hB.2.1 D D.property).2.choose_spec
+  obtain ⟨t, ht, hsum⟩ := href B hB hAB b hb
+  let D : B := ⟨C, Set.mem_insert C A⟩
+  have hterm := le_hasSum hsum D (fun E _ =>
+    mul_nonneg (hf (b E)).le ENNReal.toReal_nonneg)
+  have hbD : b D = n := if_pos rfl
+  change f (b D) * (Measure.count (↑S : Set ℕ)).toReal ≤ t at hterm
+  rw [hbD, Measure.count_apply_finset, ENNReal.toReal_natCast] at hterm
+  have hcard : S.card = k + 1 := by
+    dsimp [S]
+    rw [Nat.card_Ico]
+    omega
+  rw [hcard] at hterm
+  have hlarge : s + 1 < (k : ℝ) * f n := (div_lt_iff₀ (hf n)).mp hk
+  have hmono : (k : ℝ) * f n ≤ f n * ((k + 1 : ℕ) : ℝ) := by
+    rw [mul_comm (k : ℝ)]
+    gcongr
+    omega
+  exact (not_lt_of_ge ((hmono.trans hterm).trans (le_of_lt ht))) hlarge

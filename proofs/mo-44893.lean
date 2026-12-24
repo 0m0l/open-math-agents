@@ -1,31 +1,25 @@
 import OMAStatements.S_mo_44893
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_44893
-
-open CategoryTheory CategoryTheory.Limits
-
+open CategoryTheory CategoryTheory.Limits in
 theorem OMA.solution : type_of% @OMA.S_mo_44893.main := by
   intro h
-  have h1 := isColimitOfPreserves yoneda (colimit.isColimit (pair (PUnit : Type) (PUnit : Type)))
-  have h2 := isColimitOfPreserves ((evaluation Typeᵒᵖ Type).obj (Opposite.op (PEmpty : Type))) h1
-  let s : Cocone (pair (PUnit : Type) (PUnit : Type) ⋙ yoneda ⋙
-      (evaluation Typeᵒᵖ Type).obj (Opposite.op (PEmpty : Type))) :=
-    { pt := Bool
-      ι :=
-        { app := fun j => TypeCat.ofHom (fun _ => decide (j.as = WalkingPair.right))
-          naturality := by
-            rintro ⟨i⟩ ⟨j⟩ f
-            have hij : i = j := Discrete.eq_of_hom f
-            subst hij
-            rfl } }
-  let c := ((evaluation Typeᵒᵖ Type).obj (Opposite.op (PEmpty : Type))).mapCocone
-    (yoneda.mapCocone (colimit.cocone (pair (PUnit : Type) (PUnit : Type))))
-  let x0 : (PEmpty : Type) ⟶ (PUnit : Type) := TypeCat.ofHom (fun e => PEmpty.elim e)
-  have e1 : h2.desc s (c.ι.app ⟨WalkingPair.left⟩ x0) = false :=
-    ConcreteCategory.congr_hom (h2.fac s ⟨WalkingPair.left⟩) x0
-  have e2 : h2.desc s (c.ι.app ⟨WalkingPair.right⟩ x0) = true :=
-    ConcreteCategory.congr_hom (h2.fac s ⟨WalkingPair.right⟩) x0
-  have heq : ∀ (a b : (PEmpty : Type) ⟶ colimit (pair (PUnit : Type) (PUnit : Type))), a = b :=
-    fun a b => ConcreteCategory.hom_ext a b (fun e => PEmpty.elim e)
-  have e3 : c.ι.app ⟨WalkingPair.left⟩ x0 = c.ι.app ⟨WalkingPair.right⟩ x0 := heq _ _
-  exact Bool.false_ne_true (e1.symm.trans ((congrArg (fun y => h2.desc s y) e3).trans e2))
+  have hc := isColimitOfPreserves (yoneda (C := Type)) (Types.binaryCoproductColimit PUnit PUnit)
+  have he := isColimitOfPreserves ((evaluation _ _).obj (Opposite.op (PUnit ⊕ PUnit : Type))) hc
+  obtain ⟨j, x, hx⟩ := Types.jointly_surjective_of_isColimit he (𝟙 (PUnit ⊕ PUnit : Type))
+  rcases j with ⟨_ | _⟩
+  · simp only [Types.binaryCoproductCocone] at hx
+    erw [yoneda_map_app] at hx
+    simp only [BinaryCofan.mk] at hx
+    have := ConcreteCategory.congr_hom hx (Sum.inr PUnit.unit : (PUnit ⊕ PUnit : Type))
+    simp at this
+    change Sum.inl _ = Sum.inr _ at this
+    cases this
+  · simp only [Types.binaryCoproductCocone] at hx
+    erw [yoneda_map_app] at hx
+    simp only [BinaryCofan.mk] at hx
+    have := ConcreteCategory.congr_hom hx (Sum.inl PUnit.unit : (PUnit ⊕ PUnit : Type))
+    simp at this
+    change Sum.inr _ = Sum.inl _ at this
+    cases this

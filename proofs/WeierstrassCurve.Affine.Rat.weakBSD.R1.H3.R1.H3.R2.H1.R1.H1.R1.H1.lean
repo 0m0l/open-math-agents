@@ -1,6 +1,4 @@
 import OMAReductions.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R1_H3_R2_H1_R1_H1_R1
-import Mathlib.GroupTheory.FiniteAbelian.Basic
-import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 
 /-! The finitely generated abelian unit group has finite quotient by squares. -/
 

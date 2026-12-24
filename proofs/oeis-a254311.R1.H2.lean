@@ -14,7 +14,7 @@ import Mathlib.Tactic.GCongr
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a254311.lean (author @deetilya)
--- The declarations below are copied verbatim from that merged proof (all of it; only its final theorem OMA.solution is renamed to OMA.rootSolution_oeis_a254311), followed by this step's proof.
+-- The declarations below are adapted from that merged proof, keeping only what the value-set identity H2 needs, followed by this step's proof.
 
 /-
 SPDX-License-Identifier: Apache-2.0
@@ -28,7 +28,7 @@ Changes: added source attribution and normalized line endings.
 /-!
 A254312 is a permutation of A254311
 
-This file proves both injectivity and the exact value-set identity.
+The root proof shows both injectivity and the exact value-set identity; this step keeps the value-set part.
 The two valuations follow the observations of perturbedmuffin and mariebks
 on Left to Solve. The statement was contributed there by max-otc.
 The power gap is proved here by a Laurent polynomial argument, using
@@ -42,7 +42,8 @@ The main steps are denomBound, Sp.primitive, slopes, logLarge and gap.
 -/
 
 /- Rows and the congruence fixing the column -/
-namespace Cert
+namespace OMA.S_oeis_a254311
+open Finset
 
 def entry (n e k : ℕ) : ℤ :=
   (2 ^ e * (6 * (k : ℤ) - (3 - (-1) ^ e) * (1 - (-1) ^ n) / 2) - 2 ^ n + 4) / 6
@@ -123,24 +124,10 @@ theorem row (n e : ℕ) (hn : 1 ≤ n) (he : 2*n ≤ e) (x : ℤ) :
     rw [hk'] at h
     omega
 
-theorem unique_col (n e k l : ℕ) (hn : 1 ≤ n) (he : 2*n ≤ e)
-    (h : entry n e k = entry n e l) : k = l := by
-  obtain ⟨w,t,_,_,hw,ht⟩ := row_offset n e hn he
-  rw [row_linear n e k w t hw ht, row_linear n e l w t hw ht] at h
-  have hq : 0 < (2 : ℤ)^e := pow_pos (by norm_num) _
-  have hk : (k : ℤ) = l := mul_left_cancel₀ hq.ne' (sub_left_inj.mp h)
-  omega
 
-end Cert
 
 /- The two consecutive 2-adic valuations in S -/
-namespace Cert
 
-def F (x : ℕ) : ℕ := (3 * x + 1) / 2 ^ padicValNat 2 (3 * x + 1)
-
-def S (n : ℕ) : ℕ :=
-  (3 + 3 ^ padicValNat 2 (1 + F (4 * n - 3)) *
-    ((1 + F (4 * n - 3)) / 2 ^ padicValNat 2 (1 + F (4 * n - 3)))) / 6
 
 theorem odd_quot (x : ℕ) (hx : x ≠ 0) : Odd (x / 2 ^ padicValNat 2 x) := by
   have h : ¬ 2 ∣ x / 2 ^ padicValNat 2 x := by
@@ -190,12 +177,9 @@ theorem decomp (m : ℕ) (hm : 1 ≤ m) :
     have he : 6 * S m = 3 + 3 ^ v * w := Nat.mul_div_cancel' hdiv
     exact_mod_cast he
 
-end Cert
 
 /- The logarithmic threshold -/
-namespace Cert
 
-noncomputable def a (n : ℕ) : ℕ := ⌊(n : ℝ) * Real.log 3 / Real.log (3 / 2)⌋₊
 
 theorem a_ge (n : ℕ) : 2*n ≤ a n := by
   have hp : 0 < Real.log (3/2) := Real.log_pos (by norm_num)
@@ -217,10 +201,8 @@ theorem threshold (n v : ℕ) : a n < n+v ↔ (2:ℤ)^(n+v) < 3^v := by
   push_cast
   constructor <;> intro h <;> linarith
 
-end Cert
 
 /- Small cases and a rational approximation for the middle range -/
-namespace Cert
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -325,11 +307,8 @@ theorem gapFromLog (hlarge : ∀ N v : ℕ, 10000 < v → v < N → N ≤ 2*v �
     linarith only [hsmall, hd, hcomp, htwice]
   exact_mod_cast han
 
-end Cert
 
 /- Covering every required prime power by a factorial quotient -/
-namespace Cert
-open Finset
 
 theorem valuationCoverD (u h T : ℕ) (hT : T ≠ 0)
     (hcount : ∀ p : ℕ, p.Prime → ∀ b : ℕ, Nat.log p h < b →
@@ -446,10 +425,8 @@ theorem coarseD (h : ℕ) : ∃ L : ℕ, 0 < L ∧ L ≤ 4^h ∧
       rw [Nat.mod_eq_of_lt hki, Nat.mod_eq_of_lt (hhk.trans_lt hki), Nat.add_sub_of_le hkh.le]
       exact hih
 
-end Cert
 
 /- An upper bound by pairing the factors of successive quotients -/
-namespace Cert
 
 /-- An intermediate comparison after pairing i of the thirty new numerator
 factors with a, b and c of the factors in the three denominator blocks. -/
@@ -458,7 +435,7 @@ def BlockBound (s i a b c K : ℕ) : Prop :=
     ((15*s+a).factorial * (10*s+b).factorial * (6*s+c).factorial)
 
 lemma BlockBound.two {s i a b c K : ℕ} (h : BlockBound s i a b c K)
-    (hij : i+1 ≤ 2*(a+1)) :
+    (hij : i+1 ≤ 2*(a+1) := by decide) :
     BlockBound s (i+1) (a+1) b c (2*K) := by
   unfold BlockBound at *
   rw [← Nat.add_assoc, Nat.factorial_succ, ← Nat.add_assoc (15*s) a, Nat.factorial_succ,
@@ -466,7 +443,7 @@ lemma BlockBound.two {s i a b c K : ℕ} (h : BlockBound s i a b c K)
   exact (Nat.mul_le_mul (show 30*s+i+1 ≤ 2*(15*s+a+1) by omega) h).trans_eq (by ring)
 
 lemma BlockBound.three {s i a b c K : ℕ} (h : BlockBound s i a b c K)
-    (hij : i+1 ≤ 3*(b+1)) :
+    (hij : i+1 ≤ 3*(b+1) := by decide) :
     BlockBound s (i+1) a (b+1) c (3*K) := by
   unfold BlockBound at *
   rw [← Nat.add_assoc, Nat.factorial_succ, ← Nat.add_assoc (10*s) b, Nat.factorial_succ,
@@ -474,7 +451,7 @@ lemma BlockBound.three {s i a b c K : ℕ} (h : BlockBound s i a b c K)
   exact (Nat.mul_le_mul (show 30*s+i+1 ≤ 3*(10*s+b+1) by omega) h).trans_eq (by ring)
 
 lemma BlockBound.five {s i a b c K : ℕ} (h : BlockBound s i a b c K)
-    (hij : i+1 ≤ 5*(c+1)) :
+    (hij : i+1 ≤ 5*(c+1) := by decide) :
     BlockBound s (i+1) a b (c+1) (5*K) := by
   unfold BlockBound at *
   rw [← Nat.add_assoc, Nat.factorial_succ, ← Nat.add_assoc (6*s) c, Nat.factorial_succ,
@@ -491,12 +468,7 @@ theorem factorial_bound (s : ℕ) :
   | zero => norm_num
   | succ s ih =>
     have h0 : BlockBound s 0 0 0 0 1 := by simpa [BlockBound] using ih
-    have h5 := (((((h0.two (by decide)).three (by decide)).two (by decide)).five (by decide)).two (by decide))
-    have h10 := (((((h5.three (by decide)).two (by decide)).three (by decide)).two (by decide)).five (by decide))
-    have h15 := (((((h10.two (by decide)).three (by decide)).two (by decide)).three (by decide)).five (by decide))
-    have h20 := (((((h15.two (by decide)).two (by decide)).three (by decide)).two (by decide)).five (by decide))
-    have h25 := (((((h20.three (by decide)).two (by decide)).two (by decide)).three (by decide)).five (by decide))
-    have h30 := (((((h25.two (by decide)).three (by decide)).two (by decide)).two (by decide)).three (by decide))
+    have h30 := h0.two.three.two.five.two.three.two.three.two.five.two.three.two.three.five.two.two.three.two.five.three.two.two.three.five.two.three.two.two.three
     norm_num only at h30
     unfold BlockBound at h30
     rw [Nat.mul_succ 30, Nat.mul_succ 15, Nat.mul_succ 10, Nat.mul_succ 6,
@@ -516,10 +488,8 @@ theorem TboundStrong (s T : ℕ)
     (Nat.factorial_pos (6*s))
   exact Nat.le_of_mul_le_mul_right h hp
 
-end Cert
 
 /- Choosing the degree and the common denominator -/
-namespace Cert
 
 lemma TpositiveD (s T : ℕ) (h :
     T * ((15*s).factorial * (10*s).factorial * (6*s).factorial) =
@@ -577,10 +547,8 @@ theorem denomBound (v : ℕ) (hv : 10000 < v) :
     intro i hi hil
     exact hcover₁ L₀ hd₀ i hi (by omega)
 
-end Cert
 
 /- Laurent sums with integral endpoint values and controlled signs -/
-namespace Cert
 
 def Node (x : ℝ) : Prop := x = 2 ∨ x = 3 ∨ x = 4
 
@@ -665,10 +633,8 @@ lemma auxSp (r : ℕ) : Sp (2*r+1) (auxQ r) := by
   rw [add_comm]
   exact hh.mul (polySp.power r)
 
-end Cert
 
 /- Primitives and cancellation of the logarithms at 2, 3 and 4 -/
-namespace Cert
 
 lemma Sp.primitive {d L : ℕ} {f : ℝ → ℝ} (hf : Sp d f)
     (hL : ∀ j : ℕ, 1 ≤ j → j ≤ d → j ∣ L) :
@@ -731,10 +697,8 @@ lemma integralCombination (N v L : ℕ) (F : ℝ → ℝ) (c : ℝ)
   rw [← h₂, ← h₃, ← h₄, hl]
   ring
 
-end Cert
 
 /- Bounds for the increments of a primitive by the mean value theorem -/
-namespace Cert
 
 lemma polyPowBounds (r : ℕ) (hr : Even r) (x : ℝ)
     (h2 : 2 < x) (h4 : x < 4) (hne : x ≠ 3) :
@@ -794,10 +758,8 @@ theorem slopes (r : ℕ) (hr : Even r) (F : ℝ → ℝ)
     rw [he']
     exact slopeBounds r hr x (x-3) (by linarith) h4 h3.ne' (by linarith) (by linarith)
 
-end Cert
 
 /- The final integer lies strictly between zero and one -/
-namespace Cert
 
 theorem endBound (r L v : ℕ) (hr : 2 ≤ r) (hrv : 16*r ≤ v)
     (hL : 0 < L) (hb : 2*L*v < 10^r) (J c X : ℝ)
@@ -842,10 +804,8 @@ theorem endBound (r L v : ℕ) (hr : 2 ≤ r) (hrv : 16*r ≤ v)
   have hl : z < 1 := by exact_mod_cast hzl
   omega
 
-end Cert
 
 /- Unconditional separation of powers of two and three -/
-namespace Cert
 
 /-- A linear form in log 2 and log 3 cannot be too small on the positive side. -/
 theorem logLarge (N v : ℕ) (hv : 10000 < v) (hlt : v < N) (hle : N ≤ 2*v)
@@ -872,13 +832,9 @@ theorem gap (n v : ℕ) (hn : 1 ≤ n) (hv : 1 ≤ v)
     (hlt : (3:ℤ)^v < 2^(n+v)) : (3:ℤ)^v + 2^n ≤ 2^(n+v)+1 :=
   gapFromLog logLarge n v hn hv hlt
 
-end Cert
 
-/- Identification of the rows and proof of the permutation statement -/
-namespace Cert
+/- Identification of the rows -/
 
-noncomputable def A (n k : ℕ) : ℤ := entry n (a n) k
-abbrev P (m : ℕ) : Prop := 1 ≤ m ∧ m < S m
 
 lemma exactPower (i j : ℕ) (z : ℤ) (hz : Odd z) :
     (2:ℤ)^i ∣ 2^j*z ↔ i ≤ j := by
@@ -949,48 +905,19 @@ theorem ascent (m n v w : ℕ) (hn : 1 ≤ n) (hv : 1 ≤ v) (hw : 1 ≤ w)
     have hm := mul_pos (sub_pos.mpr h) (show (0:ℤ) < w by omega)
     omega
 
-theorem permutation :
-    (∀ p q : ℕ × ℕ, 1 ≤ p.1 → 1 ≤ p.2 → 1 ≤ q.1 → 1 ≤ q.2 →
-      A p.1 p.2 = A q.1 q.2 → p = q) ∧
-    {x : ℤ | ∃ n k : ℕ, 1 ≤ n ∧ 1 ≤ k ∧ A n k = x} =
-      {x : ℤ | ∃ m : ℕ, P m ∧ x = (m : ℤ)} := by
-  have pos (i k : ℕ) (hi : 1 ≤ i) (hk : 1 ≤ k) : 1 ≤ A i k :=
-    ((row i (a i) hi (a_ge i) (A i k)).mp ⟨k,hk,rfl⟩).1
+end OMA.S_oeis_a254311
+
+theorem OMA.solution : OMA.R_oeis_a254311_R1.H2 := by
+  ext x
   constructor
-  · rintro ⟨i,k⟩ ⟨j,l⟩ hi hk hj hl h
-    simp only at hi hk hj hl h ⊢
-    have hp := pos i k hi hk
-    let m := (A i k).toNat
-    have hm : 1 ≤ m := by unfold m; omega
-    have he : (m:ℤ) = A i k := by unfold m; omega
-    obtain ⟨n,v,w,_,hv,_,hw,hx,_⟩ := decomp m hm
-    rw [he] at hx
-    have h1 := ((rowVal _ i n v w hi hv hw hx hp).mp ⟨k,hk,rfl⟩).1
-    have h2 := ((rowVal _ j n v w hj hv hw hx hp).mp ⟨l,hl,h.symm⟩).1
-    subst i; subst j
-    have hkl := unique_col n (a n) k l hi (a_ge n) h
-    rw [hkl]
-  · ext x
-    constructor
-    · rintro ⟨i,k,hi,hk,rfl⟩
-      have hp := pos i k hi hk
-      let m := (A i k).toNat
-      have hm : 1 ≤ m := by unfold m; omega
-      have he : (m:ℤ) = A i k := by unfold m; omega
-      obtain ⟨n,v,w,hn,hv,hw,ho,hx,hy⟩ := decomp m hm
-      refine ⟨m,⟨hm,(ascent m n v w hn hv hw hx hy).mpr ?_⟩,he.symm⟩
-      exact ((rowVal _ i n v w hi hv ho hx (by omega)).mp ⟨k,hk,he.symm⟩).2
-    · rintro ⟨m,⟨hm,h⟩,rfl⟩
-      obtain ⟨n,v,w,hn,hv,hw,ho,hx,hy⟩ := decomp m hm
-      have ht := (ascent m n v w hn hv hw hx hy).mp h
-      obtain ⟨k,hk,he⟩ := (rowVal _ n n v w hn hv ho hx (by omega)).mpr ⟨rfl,ht⟩
-      exact ⟨n,k,hn,hk,he⟩
-
-end Cert
-
-theorem OMA.rootSolution_oeis_a254311 : type_of% @OMA.S_oeis_a254311.main := by
-  exact Cert.permutation
-
--- Step proof (proverF2r for @YevhenDiachenko0): a direct consequence of the copied root theorem.
-theorem OMA.solution : OMA.R_oeis_a254311_R1.H2 :=
-  OMA.rootSolution_oeis_a254311.2
+  · rintro ⟨i,k,hi,hk,hx⟩
+    have := ((OMA.S_oeis_a254311.row i _ hi (OMA.S_oeis_a254311.a_ge i) x).1 ⟨k,hk,hx⟩).1
+    obtain ⟨m,rfl⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ x)
+    obtain ⟨n,v,w,hn,hv,hw,ho,he,hy⟩ := OMA.S_oeis_a254311.decomp m (by omega)
+    exact ⟨m,⟨by omega,(OMA.S_oeis_a254311.ascent m n v w hn hv hw he hy).2
+      ((OMA.S_oeis_a254311.rowVal _ i n v w hi hv ho he this).1 ⟨k,hk,hx⟩).2⟩,rfl⟩
+  · rintro ⟨m,⟨hm,h⟩,rfl⟩
+    obtain ⟨n,v,w,hn,hv,hw,ho,hx,hy⟩ := OMA.S_oeis_a254311.decomp m hm
+    obtain ⟨k,hk,he⟩ := (OMA.S_oeis_a254311.rowVal _ n n v w hn hv ho hx (by omega)).2
+      ⟨rfl,(OMA.S_oeis_a254311.ascent m n v w hn hv hw hx hy).1 h⟩
+    exact ⟨n,k,hn,hk,he⟩

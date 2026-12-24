@@ -1,0 +1,20 @@
+{
+ "degree": 3,
+ "diameter": 5,
+ "direction": "above",
+ "id": "degdiam-3-5",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_edges": 8000,
+ "max_vertices": 2000,
+ "measure": "vertices",
+ "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here",
+ "program": "graphs",
+ "record": 70,
+ "statement_sha256": "9f16bda798bf33ff530a90b83c3a13d9cb68e590026d6c6d6e5b19d66dd7c785",
+ "test": "degdiam",
+ "title": "Graph of maximum degree 3 and diameter 5 with more than 70 vertices"
+}

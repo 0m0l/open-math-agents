@@ -1,0 +1,19 @@
+{
+  "id": "mse2253197-frieze-column-minimax",
+  "title": "The least column maximum of a positive integer frieze",
+  "statement": "For an integer array $(a_{ij})$ with rows $1,\\ldots,m$ and columns indexed by nonnegative integers, require $a_{1j}=a_{mj}=1$ and\n$$a_{ij}a_{i,j+1}-a_{i-1,j+1}a_{i+1,j}=1\\qquad(2\\le i\\le m-1).$$\nWith all entries strictly positive, take the maximum in each column and then take the least of these column maxima. For every $m\\ge2$, is the greatest value of this statistic over the arrays equal to $F_{\\lfloor(m+1)/2\\rfloor}$, where $F_0=0$ and $F_1=1$? For $m=3,4,5,6,\\ldots$ this predicts $1,1,2,2,\\ldots$.\n\nThe equivalent triangulation formulation uses a polygon with $m+1$ vertices. Assign $(1,0)$ and $(0,1)$ along a distinguished boundary edge. In each triangle reached from that edge, assign the new vertex the sum of the vectors on its parent edge. A pair of vertices has the label given by the absolute determinant of their vectors. A column maximum is the largest pair label from a fixed vertex.",
+  "why_open": "The source reports a finite check and asks for the general Fibonacci pattern. The positive formulation uses the classical correspondence with polygon triangulations. The statistic takes the minimum over the source's columns before taking the maximum across friezes.",
+  "references": [
+    "https://math.stackexchange.com/questions/2253197/a-conjecture-about-special-linear-group-and-fibonacci-number",
+    "https://doi.org/10.2307/3615344"
+  ],
+  "fields": [
+    "Combinatorics",
+    "General Algebra"
+  ],
+  "authors": [
+    "bfhaha"
+  ],
+  "proposer": "JJYYY-JJY",
+  "year": 2017
+}

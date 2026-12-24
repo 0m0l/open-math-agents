@@ -1,0 +1,19 @@
+{
+  "id": "discrete-lane-emden-critical-exponent-zd",
+  "title": "Critical exponent for positive entire solutions of the discrete Lane--Emden equation on $\\mathbb Z^d$",
+  "statement": "For an integer $d\\ge 3$, let $e_1,\\dots,e_d$ be the standard basis of $\\mathbb Z^d$, and define the discrete Laplacian by\n$$\n(\\Delta_{\\mathbb Z^d}u)(n)=\\sum_{i=1}^d\\bigl(u(n+e_i)+u(n-e_i)-2u(n)\\bigr),\\qquad n\\in\\mathbb Z^d.\n$$\nA positive entire solution of the discrete Lane--Emden equation is a function $u:\\mathbb Z^d\\to(0,\\infty)$ satisfying\n$$\n-\\Delta_{\\mathbb Z^d}u(n)=u(n)^p\\qquad\\text{for every }n\\in\\mathbb Z^d,\n$$\nfor some exponent $p\\gt 1$.\n\nLet $\\mathcal E_d=\\{p\\gt 1:\\text{ there exists a positive entire solution of }-\\Delta_{\\mathbb Z^d}u=u^p\\}$, and let $p_S=d/(d-2)$ and $p_c=(d+2)/(d-2)$ be the Serrin and Sobolev exponents.\n\n**Question.** Is it true that for every $d\\ge3$ the set $\\mathcal E_d$ is upward closed, that is, $p\\in\\mathcal E_d$ and $q\\gt p$ imply $q\\in\\mathcal E_d$ (so that $\\mathcal E_d$ is an interval $(p_*(d),\\infty)$ or $[p_*(d),\\infty)$)?",
+  "why_open": "In arXiv:2612.03397 (2026), Garay and Novoa disprove the earlier Hua--Li conjectural picture by showing that the classical subcritical Liouville theorem fails on $\\mathbb Z^d$. Specifically, they prove nonexistence for all $1\\lt p\\lt p_S+\\delta_d$ and existence for all $p_c-\\varepsilon_d\\le p\\lt p_c$, for some $\\delta_d,\\varepsilon_d\\gt 0$, and construct solutions with $u(n)\\asymp (1+|n|)^{2-d}$. Thus the exact exponent range $\\mathcal E_d$ remains unknown, especially throughout the unresolved window between these two regimes.",
+  "references": [
+    "https://arxiv.org/abs/2612.03397"
+  ],
+  "fields": [
+    "PDEs",
+    "Analysis"
+  ],
+  "authors": [
+    "Nicolas Garay",
+    "Jorge Novoa"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

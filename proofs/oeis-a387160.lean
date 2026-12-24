@@ -3,30 +3,21 @@ import OMAStatements.S_oeis_a387160
 
 open OMA.S_oeis_a387160
 
+-- Previous proof credited @gblacher2 (#118473); shortened by @cgaray using Claude Code.
+
 lemma np_of (p q : ℕ) (hq : q.Prime)
     (h : Nat.count Nat.Prime (p + 1) = Nat.count Nat.Prime q) : nextPrime p = q := by
   show Nat.nth Nat.Prime (Nat.count Nat.Prime (p + 1)) = q
   rw [h, Nat.nth_count hq]
 
-lemma cs (n : ℕ) (h : ¬ Nat.Prime n) : Nat.count Nat.Prime (n + 1) = Nat.count Nat.Prime n := by
-  rw [Nat.count_succ, if_neg h, add_zero]
-
 lemma np5 : nextPrime 5 = 7 :=
-  np_of 5 7 (by norm_num) (cs 6 (by norm_num)).symm
+  np_of 5 7 (by norm_num) (by decide)
 
 lemma np29 : nextPrime 29 = 31 :=
-  np_of 29 31 (by norm_num) (cs 30 (by norm_num)).symm
+  np_of 29 31 (by norm_num) (by decide)
 
-lemma np61 : nextPrime 61 = 67 := by
-  apply np_of 61 67 (by norm_num)
-  show Nat.count Nat.Prime 62 = Nat.count Nat.Prime 67
-  have a1 : Nat.count Nat.Prime 63 = Nat.count Nat.Prime 62 := cs 62 (by norm_num)
-  have a2 : Nat.count Nat.Prime 64 = Nat.count Nat.Prime 63 := cs 63 (by norm_num)
-  have a3 : Nat.count Nat.Prime 65 = Nat.count Nat.Prime 64 := cs 64 (by norm_num)
-  have a4 : Nat.count Nat.Prime 66 = Nat.count Nat.Prime 65 := cs 65 (by norm_num)
-  have a5 : Nat.count Nat.Prime 67 = Nat.count Nat.Prime 66 := cs 66 (by norm_num)
-  rw [a5, a4, a3, a2, a1]
-
+lemma np61 : nextPrime 61 = 67 :=
+  np_of 61 67 (by norm_num) (by decide)
 lemma dvdA (n p q : ℕ) (hp : p.Prime) (hd : p ∣ n) (hn : n ≠ 0) (hq : nextPrime p = q) :
     q ∣ A003961 n := by
   have hmem : p ∈ n.factorization.support := by

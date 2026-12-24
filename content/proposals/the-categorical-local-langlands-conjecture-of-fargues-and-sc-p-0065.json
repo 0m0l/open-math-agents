@@ -1,0 +1,21 @@
+{
+  "id": "the-categorical-local-langlands-conjecture-of-fargues-and-sc-p-0065",
+  "title": "The categorical local Langlands conjecture of Fargues and Scholze",
+  "statement": "**Setting.** Let $E$ be a nonarchimedean local field with residue field $\\mathbb F_q$ of characteristic $p$, and let $\\ell\\ne p$ be a prime. Let $G$ be a quasisplit reductive group over $E$. Fix a Whittaker datum: a Borel subgroup $B\\subset G$ with unipotent radical $U$ and a generic character $\\psi\\colon U(E)\\to\\mathcal O_L^\\times$, for some algebraic extension $L/\\mathbb Q_\\ell$. Fix $\\sqrt q\\in\\mathcal O_L$. Put $n=|\\pi_0 Z(G)|$ and $\\Lambda=\\mathcal O_L[1/n]$.\n\n- $\\hat G$ is the Langlands dual group of $G$ with its action of the Weil group $W_E$, and $Z^1(W_E,\\hat G)_\\Lambda$ is the scheme over $\\Lambda$ of continuous 1-cocycles $W_E\\to\\hat G$.\n- $\\mathcal D_{\\mathrm{lis}}(\\mathrm{Bun}_G,\\Lambda)$ is the category of lisse-étale sheaves on the stack $\\mathrm{Bun}_G$ of $G$-bundles on the Fargues–Fontaine curve, and $(-)^\\omega$ denotes compact objects.\n- $\\mathrm{Perf}(Z^1(W_E,\\hat G)_\\Lambda/\\hat G)$ acts on $\\mathcal D_{\\mathrm{lis}}(\\mathrm{Bun}_G,\\Lambda)^\\omega$ by the spectral action constructed by Fargues and Scholze.\n- $\\mathcal W_\\psi\\in\\mathcal D_{\\mathrm{lis}}(\\mathrm{Bun}_G,\\Lambda)$ is the Whittaker sheaf: it is concentrated on $\\mathrm{Bun}_G^1$, where it corresponds to the smooth representation $\\mathrm{c\\text{-}Ind}_{U(E)}^{G(E)}\\psi$.\n\nActing on $\\mathcal W_\\psi$ and extending by colimits gives the functor\n$$\\mathrm{Ind}\\,\\mathrm{Perf}^{\\mathrm{qc}}(Z^1(W_E,\\hat G)_\\Lambda/\\hat G)\\to\\mathcal D_{\\mathrm{lis}}(\\mathrm{Bun}_G,\\Lambda),\\qquad M\\mapsto M*\\mathcal W_\\psi .$$\nLet $R$ be its right adjoint.\n\n**Conjecture (Fargues–Scholze, Conjecture I.10.2 = Conjecture X.3.5).**\n\n1. $R$ is fully faithful when restricted to compact objects.\n2. $R$ induces an equivalence of $\\mathrm{Perf}(Z^1(W_E,\\hat G)_\\Lambda/\\hat G)$-linear small stable $\\infty$-categories\n$$\\mathcal D_{\\mathrm{lis}}(\\mathrm{Bun}_G,\\Lambda)^\\omega\\simeq\\mathcal D^{b,\\mathrm{qc}}_{\\mathrm{coh},\\mathrm{Nilp}}(Z^1(W_E,\\hat G)_\\Lambda/\\hat G),$$\nwhere the right-hand side is the $\\infty$-category of bounded complexes with quasicompact support, coherent cohomology and nilpotent singular support.\n\nProve or disprove the conjecture.",
+  "why_open": "The conjecture is stated in Fargues and Scholze, *Geometrization of the local Langlands correspondence* (arXiv:2102.13459, February 2021). The proposer reports the following progress, as of late 2026.\n\n- Tori: proved by Zou (arXiv:2202.13238).\n- Split groups with $\\overline{\\mathbb Q}_\\ell$-coefficients, the Iwahori-fixed part: partial results by Ben-Zvi, Chen, Helm and Nadler (arXiv:2010.02321).\n- Hansen and Mann (arXiv:2606.00983) reduce the conjecture, for the quasisplit groups where the Fargues–Scholze parameters are compatible with a known parametrization, to a compatibility of the enhanced Whittaker coefficient functor with Eisenstein series; for $\\mathrm{GL}_n$ this hypothesis alone suffices.\n- Helm, Solleveld and Xu (arXiv:2606.10149) prove a generic form for a large class of quasisplit groups.\n\nDifficulties named by the proposer: the automorphic side must be controlled on all strata of $\\mathrm{Bun}_G$ at once, the compatibility between Whittaker coefficients and parabolic induction is not proved in general, and nilpotent singular support is delicate at small primes $\\ell$. No proof for a general quasisplit group without additional hypotheses is known to the proposer.",
+  "references": [
+    "https://arxiv.org/abs/2606.00983",
+    "https://arxiv.org/abs/2102.13459",
+    "https://arxiv.org/abs/2408.16571"
+  ],
+  "fields": [
+    "Number Theory",
+    "Representation Theory",
+    "Algebraic Geometry"
+  ],
+  "authors": [
+    "Laurent Fargues",
+    "Peter Scholze"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

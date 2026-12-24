@@ -1,0 +1,19 @@
+{
+  "id": "matsuzawa-height-decay-on-dense-orbits",
+  "title": "Matsuzawa\u2019s height-decay conjecture for Zariski-dense orbits",
+  "statement": "Let $K$ be a number field, $X$ a smooth geometrically integral projective variety over $K$, $f\\colon X\\to X$ a surjective morphism, and $Y\\subset X$ a nonempty closed subscheme of codimension at least two. Let $H$ be an ample Cartier divisor on $X$ and choose an associated logarithmic Weil height $h_H\\ge 1$. For $x\\in X(K)$, define its arithmetic degree by $\\alpha_f(x)=\\lim_{n\\to\\infty}h_H(f^n(x))^{1/n}$, where $f^n$ denotes the $n$-fold iterate.\n\nFor $y\\in X(\\overline K)$ and $z\\in(f^n)^{-1}(y)(\\overline K)$, let $m_n(z)$ be the length of the local ring at $z$ of the scheme-theoretic fiber of $f^n$ over $y$, after base change to $\\overline K$. Define $e_{f,-}(y)=\\limsup_{n\\to\\infty}(\\max_{z\\in(f^n)^{-1}(y)(\\overline K)}m_n(z))^{1/n}$ and $e_f(Y)=\\sup_{y\\in Y(\\overline K)}e_{f,-}(y)$. Let $h_Y$ be the height on $X\\setminus Y$ obtained by lifting points to the blow-up of $X$ along $Y$ and evaluating a logarithmic Weil height for the exceptional divisor.\n\nThe conjecture is that if the forward orbit $\\{f^n(x):n\\ge 0\\}$ is Zariski dense in $X$ and $e_f(Y)\\lt\\alpha_f(x)$, then $h_Y(f^n(x))/h_H(f^n(x))\\to 0$ as $n\\to\\infty$ along the iterates with $f^n(x)\\notin Y$.",
+  "why_open": "Matsuzawa posed this conjecture in the December 2020 preprint cited below. Under Vojta\u2019s conjecture, the paper proves a height estimate outside a proper Zariski-closed exceptional set. This gives the limit for orbits that meet every proper closed subset only finitely often, but Zariski density alone does not give that avoidance. The general unconditional conjecture remains open; Matsuzawa shows that it would imply dynamical Mordell\u2013Lang for endomorphisms of the projective plane.",
+  "references": [
+    "https://arxiv.org/abs/2012.04693"
+  ],
+  "fields": [
+    "Number Theory",
+    "Dynamical Systems",
+    "Algebraic Geometry"
+  ],
+  "authors": [
+    "Yohsuke Matsuzawa"
+  ],
+  "year": 2020,
+  "proposer": "bigdegenenergy"
+}

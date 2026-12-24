@@ -44,9 +44,7 @@ private theorem sum_coefficient (a k : ℕ) (ha : 2 ≤ a) (hb : a ≤ 9) (hk : 
   induction k, hk using Nat.le_induction with
   | base => exact (seed a ha hb).2
   | succ k hk ih =>
-    have hg : a ≤ 10^k := hb.trans (by
-      have hp : 10^1 ≤ 10^k := Nat.pow_le_pow_right (by decide) (by omega)
-      omega)
+    have hg : a ≤ 10^k := hb.trans (by have := Nat.le_self_pow (n := k) (by omega) 10; omega)
     rw [sum_range_succ, ih, steady a k ha hb hk, pow_succ]
     have sub_eq : 10^k * 10 - a = (10^k-a) + 9 * 10^k := by omega
     rw [sub_eq]
@@ -77,17 +75,13 @@ private theorem of_binary (l : List ℕ) (h : ∀ x ∈ l, x ≤ 1) :
   | cons x xs ih =>
     intro d hd
     have hx : x ≤ 1 := h x (by simp)
-    have hxs : ∀ t ∈ xs, t ≤ 1 := fun t ht => h t (by simp [ht])
     rw [Nat.ofDigits_cons] at hd
-    by_cases hzero : x + 10 * Nat.ofDigits 10 xs = 0
-    · simp [hzero] at hd
-    · rw [Nat.digits_def' (by decide) (Nat.pos_of_ne_zero hzero)] at hd
-      have hm : (x + 10 * Nat.ofDigits 10 xs) % 10 = x := by omega
-      have hd' : (x + 10 * Nat.ofDigits 10 xs) / 10 = Nat.ofDigits 10 xs := by omega
-      rw [hm,hd'] at hd
-      rcases List.mem_cons.mp hd with rfl | ht
+    by_cases hz : x ≠ 0 ∨ Nat.ofDigits 10 xs ≠ 0
+    · rw [Nat.digits_add 10 (by norm_num) _ _ (by omega) hz] at hd
+      rcases List.mem_cons.1 hd with rfl | ht
       · omega
-      · exact ih hxs d ht
+      · exact ih (fun t ht => h t (by simp [ht])) d ht
+    · push_neg at hz; simp [hz] at hd
 
 private theorem eval_mono {b c : ℕ} (h : b ≤ c) (l : List ℕ) :
     Nat.ofDigits b l ≤ Nat.ofDigits c l := by
@@ -119,26 +113,17 @@ theorem witness (a k : ℕ) (ha : 2 ≤ a) (hb : a ≤ 9) (hk : 5 ≤ k) :
     apply sum_congr rfl
     intro j _
     ring
-  have large : a < 10^k := by
-    have hp : 10^1 ≤ 10^k := Nat.pow_le_pow_right (by decide) (by omega)
-    omega
+  have large : a < 10^k := by have := Nat.le_self_pow (n := k) (by omega) 10; omega
   have hpositive : 0 < m := by
     rw [w]
     have hpos : 0 < multiplier a * (10^k-a) :=
       Nat.mul_pos (seed a ha hb).1 (by omega)
     rw [← hw] at hpos
     exact hpos.trans_le (eval_mono large.le blocks)
-  have hmod : 10^k ≡ a [MOD (10^k-a)] := by
-    have eq : 10^k = a + (10^k-a) := by omega
-    unfold Nat.ModEq
-    conv_lhs => rw [eq]
-    simp
-  have eq_mod := Nat.ofDigits_modEq' _ _ _ hmod blocks
+  have eq_mod := Nat.ofDigits_modEq' _ _ _ ((Nat.modEq_iff_dvd' large.le).2 dvd_rfl).symm blocks
   rw [← w, hw] at eq_mod
-  have hdvd : (10^k-a) ∣ m := by
-    have hprod : (10^k-a) ∣ multiplier a * (10^k-a) := dvd_mul_left _ _
-    have hzero := Nat.mod_eq_zero_of_dvd hprod
-    exact Nat.dvd_of_mod_eq_zero (Eq.trans eq_mod hzero)
+  have hdvd : (10^k-a) ∣ m :=
+    Nat.modEq_zero_iff_dvd.1 (eq_mod.trans (Nat.modEq_zero_iff_dvd.2 (dvd_mul_left _ _)))
   have small : ∀ d ∈ raw.flatten, d ≤ 1 := by
     intro d hd
     obtain ⟨l, hl, hmem⟩ := List.mem_flatten.mp hd

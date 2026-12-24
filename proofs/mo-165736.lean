@@ -1,186 +1,166 @@
 import OMAStatements.S_mo_165736
 
+namespace OMA.P_mo_165736
 open OMA.S_mo_165736
 
-namespace OMA.P_mo_165736
+lemma mem_cut (g : Vec ≃ₗ[ℂ] Vec) (d : Fin 4) (x : Vec) :
+    x ∈ cut g d ↔ ∀ i : Fin 3, d.val ≤ i.val → g.symm x i = 0 := by
+  unfold cut
+  constructor
+  · rintro ⟨v, hv, rfl⟩
+    simpa using hv
+  · intro h
+    exact ⟨g.symm x, h, by simp⟩
 
-noncomputable def e0 : Vec := ![1, 0, 0]
-noncomputable def e1 : Vec := ![0, 1, 0]
-noncomputable def e2 : Vec := ![0, 0, 1]
+noncomputable def shear (i j : Fin 3) (hij : i ≠ j) (t : ℂ) : Vec ≃ₗ[ℂ] Vec where
+  toFun v := v + (t * v i) • Pi.single j 1
+  invFun v := v - (t * v i) • Pi.single j 1
+  map_add' u v := by
+    ext k
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  map_smul' c v := by
+    ext k
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+    ring
+  left_inv v := by
+    ext k
+    simp [Pi.single_apply, hij.symm]
+  right_inv v := by
+    ext k
+    simp [Pi.single_apply, hij.symm]
 
-lemma e0_ne : e0 ≠ 0 := by
-  intro h
-  have h0 := congrFun h (0 : Fin 3)
-  exact one_ne_zero h0
+lemma shear_symm_apply (i j : Fin 3) (hij : i ≠ j) (t : ℂ) (x : Vec) :
+    (shear i j hij t).symm x = x - (t * x i) • Pi.single j 1 := rfl
 
-lemma e2_ne : e2 ≠ 0 := by
-  intro h
-  have h2 := congrFun h (2 : Fin 3)
-  exact one_ne_zero h2
+lemma pairing_single (j : Fin 3) (x : Vec) : pairing (Pi.single j 1) x = x j := by
+  simp [pairing, Pi.single_apply]
 
-lemma pairing_e0 (x : Vec) : pairing e0 x = x 0 := by
-  simp [pairing, e0, Fin.sum_univ_three]
-
-lemma pairing_e2 (x : Vec) : pairing e2 x = x 2 := by
-  simp [pairing, e2, Fin.sum_univ_three]
-
-noncomputable def shear01 (t : ℂ) : Vec ≃ₗ[ℂ] Vec where
-  toFun x := ![x 0, x 1 + t * x 0, x 2]
-  invFun x := ![x 0, x 1 - t * x 0, x 2]
-  left_inv x := by
+lemma dp_ne_zero (D : Finset (Fin 4)) (p q : D) (hM : MapsOnto D p q) :
+    p.val.val ≠ 0 := by
+  intro h0
+  obtain ⟨⟨F, ⟨g, hg⟩, ha, -⟩⟩ := (hM (Pi.single 0 1) 0).mpr (by simp [pairing])
+  rw [hg, mem_cut] at ha
+  have : g.symm (Pi.single 0 1) = 0 := by
     ext i
-    fin_cases i <;> simp
-  right_inv x := by
-    ext i
-    fin_cases i <;> simp
-  map_add' x y := by
-    ext i
-    fin_cases i <;> simp [mul_add, add_assoc, add_left_comm, add_comm]
-  map_smul' c x := by
-    ext i
-    fin_cases i <;> simp [mul_add, mul_left_comm]
+    exact ha i (by omega)
+  have h2 : (Pi.single 0 1 : Vec) = 0 := by
+    simpa using congrArg g this
+  have := congrFun h2 0
+  simp at this
 
-noncomputable def shear12 (t : ℂ) : Vec ≃ₗ[ℂ] Vec where
-  toFun x := ![x 0, x 1, x 2 + t * x 1]
-  invFun x := ![x 0, x 1, x 2 - t * x 1]
-  left_inv x := by
-    ext i
-    fin_cases i <;> simp
-  right_inv x := by
-    ext i
-    fin_cases i <;> simp
-  map_add' x y := by
-    ext i
-    fin_cases i <;> simp [mul_add, add_assoc, add_left_comm, add_comm]
-  map_smul' c x := by
-    ext i
-    fin_cases i <;> simp [mul_add, mul_left_comm]
+lemma dq_ne_three (D : Finset (Fin 4)) (p q : D) (hM : MapsOnto D p q) :
+    q.val.val ≠ 3 := by
+  intro h3
+  obtain ⟨⟨F, ⟨g, hg⟩, -, hb⟩⟩ := (hM 0 (Pi.single 0 1)).mpr (by simp [pairing])
+  have hx : (Pi.single 0 1 : Vec) ∈ F q := by
+    rw [hg, mem_cut]
+    intro i hi
+    omega
+  have := hb _ hx
+  rw [pairing_single] at this
+  simp at this
 
-lemma cut_zero (g : Vec ≃ₗ[ℂ] Vec) (d : Fin 4) (hd : d.val = 0)
-    {x : Vec} (hx : x ∈ cut g d) : x = 0 := by
-  obtain ⟨v, hv, rfl⟩ := hx
-  have hv0 : v = 0 := by
-    ext i
-    exact hv i (by omega)
-  rw [hv0, map_zero]
+lemma dq_lt_dp (D : Finset (Fin 4)) (p q : D) (hM : MapsOnto D p q)
+    (j : Fin 3) (hj : q.val.val = j.val) (hjp : j.val < p.val.val) : False := by
+  have hne : Nonempty (Fiber D p q (Pi.single j 1) (Pi.single j 1)) := by
+    refine ⟨⟨fun k => cut (LinearEquiv.refl ℂ Vec) k.val, ⟨_, fun _ => rfl⟩, ?_, ?_⟩⟩
+    · rw [mem_cut]
+      intro i hi
+      have : i ≠ j := by
+        intro h; subst h; omega
+      simp [Pi.single_apply, this]
+    · intro x hx
+      rw [mem_cut] at hx
+      rw [pairing_single]
+      exact hx j (by omega)
+  have := (hM _ _).mp hne
+  rw [pairing_single] at this
+  simp at this
 
-lemma mem_cut_full (g : Vec ≃ₗ[ℂ] Vec) (d : Fin 4) (hd : d.val = 3)
-    (x : Vec) : x ∈ cut g d := by
-  refine ⟨g.symm x, ?_, g.apply_symm_apply x⟩
-  intro i hi
-  omega
+lemma case_q2 (D : Finset (Fin 4)) (p q : D) (hp : p.val.val ≠ 0) (hq : q.val.val = 2) :
+    ¬ Finite (Fiber D p q (Pi.single 0 1) 0) := by
+  intro hfin
+  let f : ℂ → Fiber D p q (Pi.single 0 1) 0 := fun t =>
+    ⟨fun k => cut (shear 1 2 (by decide) t) k.val, ⟨_, fun _ => rfl⟩, by
+      rw [mem_cut]
+      intro i hi
+      rw [shear_symm_apply]
+      have : i ≠ 0 := by
+        intro h; subst h; simp at hi; omega
+      simp [Pi.single_apply, this], by
+      intro x _
+      simp [pairing]⟩
+  have hinj : Function.Injective f := by
+    intro s t hst
+    have h1 := congrArg (fun F => F.1 q) hst
+    simp only [f] at h1
+    have hw : (![0, 1, s] : Vec) ∈ cut (shear 1 2 (by decide) s) q.val := by
+      rw [mem_cut]
+      intro i hi
+      rw [shear_symm_apply]
+      have : i = 2 := by
+        ext; have := i.isLt; omega
+      subst this
+      simp [Pi.single_apply]
+    rw [h1, mem_cut] at hw
+    have := hw 2 (by simp [hq])
+    rw [shear_symm_apply] at this
+    simp [Pi.single_apply] at this
+    exact (sub_eq_zero.mp this)
+  have : Finite ℂ := Finite.of_injective f hinj
+  exact not_finite ℂ
 
-lemma mem_cut_e0 (g : Vec ≃ₗ[ℂ] Vec) (d : Fin 4) (hd : 1 ≤ d.val) :
-    g e0 ∈ cut g d := by
-  refine ⟨e0, ?_, rfl⟩
-  intro i hi
-  fin_cases i <;> simp [e0] at hi ⊢ <;> omega
-
-lemma mem_cut_e1 (g : Vec ≃ₗ[ℂ] Vec) :
-    g e1 ∈ cut g 2 := by
-  refine ⟨e1, ?_, rfl⟩
-  intro i hi
-  fin_cases i <;> simp [e1] at hi ⊢
-
-lemma bounds {D : Finset (Fin 4)} {p q : D} (h : MapsOnto D p q) :
-    1 ≤ p.val.val ∧ q.val.val ≤ 2 ∧ ¬ (p.val.val = 3 ∧ q.val.val = 0) := by
-  have hInc : pairing e2 e0 = 0 := by simp [pairing_e2, e0]
-  obtain ⟨F, ⟨g, hg⟩, ha, hb⟩ := (h e0 e2).mpr hInc
-  refine ⟨?_, ?_, ?_⟩
-  · by_contra! hp
-    rw [hg p] at ha
-    exact e0_ne (cut_zero g p.val (by omega) ha)
-  · by_contra! hq
-    have he : e2 ∈ F q := by
-      rw [hg q]
-      exact mem_cut_full g q.val (by omega) e2
-    have hz := hb e2 he
-    rw [pairing_e2] at hz
-    exact one_ne_zero hz
-  · rintro ⟨hp, hq⟩
-    let g := LinearEquiv.refl ℂ Vec
-    have hF : Nonempty (Fiber D p q e0 e0) := by
-      refine ⟨⟨fun k => cut g k.val, ⟨g, fun _ => rfl⟩, ?_, ?_⟩⟩
-      · exact mem_cut_full g p.val hp e0
-      · intro x hx
-        rw [cut_zero g q.val hq hx]
-        simp [pairing_e0]
-    have hz := (h e0 e0).mp hF
-    rw [pairing_e0] at hz
-    exact one_ne_zero hz
-
-noncomputable def lineFamily (D : Finset (Fin 4)) (p q : D)
-    (hq : q.val.val ≤ 2) (t : ℂ) : Fiber D p q 0 e2 := by
-  refine ⟨fun k => cut (shear01 t) k.val, ⟨shear01 t, fun _ => rfl⟩, ?_, ?_⟩
-  · exact ⟨0, by simp, map_zero _⟩
-  · rintro x ⟨v, hv, rfl⟩
-    rw [pairing_e2]
-    change v 2 = 0
-    exact hv 2 hq
-
-noncomputable def planeFamily (D : Finset (Fin 4)) (p q : D)
-    (hp : 1 ≤ p.val.val) (t : ℂ) : Fiber D p q e0 0 := by
-  refine ⟨fun k => cut (shear12 t) k.val, ⟨shear12 t, fun _ => rfl⟩, ?_, ?_⟩
-  · have he : shear12 t e0 = e0 := by
-      ext i
-      fin_cases i <;> simp [shear12, e0]
-    rw [← he]
-    exact mem_cut_e0 _ _ hp
-  · intro x _
-    simp [pairing]
-
-lemma lineFamily_injective {D : Finset (Fin 4)} {p q : D}
-    (hq : q.val.val ≤ 2) (h1 : 1 ∈ D) :
-    Function.Injective (lineFamily D p q hq) := by
-  intro s t h
-  have hs : shear01 s e0 ∈ cut (shear01 s) 1 :=
-    mem_cut_e0 _ _ (by decide)
-  have he : cut (shear01 s) 1 = cut (shear01 t) 1 :=
-    congrArg (fun F : Fiber D p q 0 e2 => F.val ⟨1, h1⟩) h
-  rw [he] at hs
-  obtain ⟨v, hv, heq⟩ := hs
-  have hv0 : v 0 = 1 := congrFun heq (0 : Fin 3)
-  have hv1 : v 1 = 0 := hv 1 (by decide)
-  have ht : v 1 + t * v 0 = 0 + s * 1 := congrFun heq (1 : Fin 3)
-  simpa [hv0, hv1, eq_comm] using ht
-
-lemma planeFamily_injective {D : Finset (Fin 4)} {p q : D}
-    (hp : 1 ≤ p.val.val) (h2 : 2 ∈ D) :
-    Function.Injective (planeFamily D p q hp) := by
-  intro s t h
-  have hs : shear12 s e1 ∈ cut (shear12 s) 2 := mem_cut_e1 _
-  have he : cut (shear12 s) 2 = cut (shear12 t) 2 :=
-    congrArg (fun F : Fiber D p q e0 0 => F.val ⟨2, h2⟩) h
-  rw [he] at hs
-  obtain ⟨v, hv, heq⟩ := hs
-  have hv1 : v 1 = 1 := congrFun heq (1 : Fin 3)
-  have hv2 : v 2 = 0 := hv 2 (by decide)
-  have ht : v 2 + t * v 1 = 0 + s * 1 := congrFun heq (2 : Fin 3)
-  simpa [hv1, hv2, eq_comm] using ht
-
-lemma middle_cut {D : Finset (Fin 4)} {p q : D}
-    (hp : 1 ≤ p.val.val) (hq : q.val.val ≤ 2)
-    (h : ¬ (p.val.val = 3 ∧ q.val.val = 0)) : 1 ∈ D ∨ 2 ∈ D := by
-  by_contra! hnone
-  have hne (k : D) (d : Fin 4) (hd : d ∉ D) : k.val.val ≠ d.val := by
-    intro he
-    exact hd (Fin.ext he ▸ k.property)
-  have hp1 := hne p 1 hnone.1
-  have hp2 := hne p 2 hnone.2
-  have hq1 := hne q 1 hnone.1
-  have hq2 := hne q 2 hnone.2
-  exact h ⟨by omega, by omega⟩
+lemma case_11 (D : Finset (Fin 4)) (p q : D) (hp : p.val.val = 1) (hq : q.val.val = 1) :
+    ¬ Finite (Fiber D p q 0 (Pi.single 2 1)) := by
+  intro hfin
+  let f : ℂ → Fiber D p q 0 (Pi.single 2 1) := fun t =>
+    ⟨fun k => cut (shear 0 1 (by decide) t) k.val, ⟨_, fun _ => rfl⟩, by
+      rw [mem_cut]
+      intro i _
+      simp, by
+      intro x hx
+      rw [mem_cut] at hx
+      have := hx 2 (by simp [hq])
+      rw [shear_symm_apply] at this
+      rw [pairing_single]
+      simpa [Pi.single_apply] using this⟩
+  have hinj : Function.Injective f := by
+    intro s t hst
+    have h1 := congrArg (fun F => F.1 p) hst
+    simp only [f] at h1
+    have hw : (![1, s, 0] : Vec) ∈ cut (shear 0 1 (by decide) s) p.val := by
+      rw [mem_cut]
+      intro i hi
+      rw [shear_symm_apply]
+      fin_cases i
+      · simp at hi; omega
+      · simp [Pi.single_apply]
+      · simp [Pi.single_apply]
+    rw [h1, mem_cut] at hw
+    have := hw 1 (by simp [hp])
+    rw [shear_symm_apply] at this
+    simp [Pi.single_apply] at this
+    exact (sub_eq_zero.mp this)
+  have : Finite ℂ := Finite.of_injective f hinj
+  exact not_finite ℂ
 
 end OMA.P_mo_165736
 
 open OMA.P_mo_165736 in
+/-- MapsOnto forces 1 ≤ dim p ≤ dim q ≤ 2; then a shear family gives an infinite fiber over an orbit of codimension 2. -/
 theorem OMA.solution : type_of% @OMA.S_mo_165736.main := by
-  intro D _ _ p q himage hsmall
-  obtain ⟨hp, hq, he⟩ := bounds himage
-  rcases middle_cut hp hq he with h1 | h2
-  · let _ : Finite (Fiber D p q 0 e2) := hsmall 0 e2 (by simp [pairing_e2]) (by simp [orbitCodim, e2_ne])
-    exact (not_finite_iff_infinite.mpr (inferInstance : Infinite ℂ))
-      (Finite.of_injective (lineFamily D p q hq) (lineFamily_injective hq h1))
-  · let _ : Finite (Fiber D p q e0 0) := hsmall e0 0 (by simp [pairing]) (by simp [orbitCodim, e0_ne])
-    exact (not_finite_iff_infinite.mpr (inferInstance : Infinite ℂ))
-      (Finite.of_injective (planeFamily D p q hp) (planeFamily_injective hp h2))
+  intro D _ _ p q hM hS
+  have h0 := dp_ne_zero D p q hM
+  have h3 := dq_ne_three D p q hM
+  have hpl := p.val.isLt
+  have hql := q.val.isLt
+  by_cases hq2 : q.val.val = 2
+  · exact case_q2 D p q h0 hq2
+      (hS _ _ (by simp [OMA.S_mo_165736.pairing]) (by simp [OMA.S_mo_165736.orbitCodim]))
+  · by_cases hlt : q.val.val < p.val.val
+    · exact dq_lt_dp D p q hM ⟨q.val.val, by omega⟩ rfl hlt
+    · have hp1 : p.val.val = 1 := by omega
+      have hq1 : q.val.val = 1 := by omega
+      exact case_11 D p q hp1 hq1
+        (hS _ _ (by simp [OMA.S_mo_165736.pairing]) (by simp [OMA.S_mo_165736.orbitCodim]))

@@ -1,375 +1,222 @@
 import OMAStatements.S_mo_422001
+import Mathlib.Tactic
+import Mathlib.Algebra.Order.Field.Basic
 
-namespace OMA.P_mo_422001
+namespace OMA.S_mo_422001.Helper
 
-open OMA.S_mo_422001
+private lemma e00 {K : Type*} (a b c d : K) : mat2 a b c d 0 0 = a := rfl
+private lemma e01 {K : Type*} (a b c d : K) : mat2 a b c d 0 1 = b := rfl
+private lemma e10 {K : Type*} (a b c d : K) : mat2 a b c d 1 0 = c := rfl
+private lemma e11 {K : Type*} (a b c d : K) : mat2 a b c d 1 1 = d := rfl
 
-private lemma fin2_univ : (Finset.univ : Finset (Fin 2)) = {0, 1} := by
-  decide
-
-private lemma sum_fin2 {M : Type*} [AddCommMonoid M] (f : Fin 2 → M) :
-    ∑ i : Fin 2, f i = f 0 + f 1 := by
-  rw [fin2_univ, Finset.sum_pair (by decide : (0 : Fin 2) ≠ 1)]
-
-private lemma mat2_ext {K : Type*} {A B : Matrix (Fin 2) (Fin 2) K}
-    (h00 : A 0 0 = B 0 0) (h01 : A 0 1 = B 0 1)
-    (h10 : A 1 0 = B 1 0) (h11 : A 1 1 = B 1 1) : A = B := by
+private lemma entries {K : Type*} {M N : Matrix (Fin 2) (Fin 2) K}
+    (h00 : M 0 0 = N 0 0) (h01 : M 0 1 = N 0 1)
+    (h10 : M 1 0 = N 1 0) (h11 : M 1 1 = N 1 1) : M = N := by
   ext i j
-  match i, j with
-  | 0, 0 => exact h00
-  | 0, 1 => exact h01
-  | 1, 0 => exact h10
-  | 1, 1 => exact h11
+  fin_cases i <;> fin_cases j
+  · exact h00
+  · exact h01
+  · exact h10
+  · exact h11
 
-private lemma matrix_eq_mat2 {K : Type*} (M : Matrix (Fin 2) (Fin 2) K) :
-    M = mat2 (M 0 0) (M 0 1) (M 1 0) (M 1 1) :=
-  mat2_ext rfl rfl rfl rfl
+private lemma matrix_mul {K : Type*} [Ring K] (a b c d e f g h : K) :
+    mat2 a b c d * mat2 e f g h =
+      mat2 (a * e + b * g) (a * f + b * h) (c * e + d * g) (c * f + d * h) := by
+  apply entries <;> simp only [Matrix.mul_apply, Fin.sum_univ_two, e00, e01, e10, e11]
 
-private lemma mat2_mul {K : Type*} [Ring K] (a₁ b₁ c₁ d₁ a₂ b₂ c₂ d₂ : K) :
-    mat2 a₁ b₁ c₁ d₁ * mat2 a₂ b₂ c₂ d₂ =
-      mat2 (a₁ * a₂ + b₁ * c₂) (a₁ * b₂ + b₁ * d₂)
-        (c₁ * a₂ + d₁ * c₂) (c₁ * b₂ + d₁ * d₂) := by
-  apply mat2_ext <;> simp [Matrix.mul_apply, sum_fin2, mat2]
-
-private lemma mat2_neg {K : Type*} [Ring K] (a b c d : K) :
-    -mat2 a b c d = mat2 (-a) (-b) (-c) (-d) := by
-  apply mat2_ext <;> rfl
-
-private lemma mat2_one {K : Type*} [Ring K] :
+private lemma matrix_one {K : Type*} [Ring K] :
     (1 : Matrix (Fin 2) (Fin 2) K) = mat2 1 0 0 1 := by
-  apply mat2_ext <;> simp [mat2]
+  apply entries <;> norm_num [Matrix.one_apply, e00, e01, e10, e11]
 
-private lemma mat2_det2 {K : Type*} [Ring K] (a b c d : K) :
-    det2 (mat2 a b c d) = a * d - b * c := rfl
+private lemma matrix_neg {K : Type*} [Ring K] (a b c d : K) :
+    -mat2 a b c d = mat2 (-a) (-b) (-c) (-d) := by
+  apply entries <;> rfl
 
-private lemma mat2_tr2 {K : Type*} [Add K] (a b c d : K) :
-    tr2 (mat2 a b c d) = a + d := rfl
-
-private lemma mat2_inv2 {K : Type*} [Ring K] (a b c d : K) :
+private lemma matrix_inv {K : Type*} [Ring K] (a b c d : K) :
     inv2 (mat2 a b c d) = mat2 d (-b) (-c) a := rfl
 
-private lemma sub_inv_ne_zero {K : Type*} [Field K] {Λ : K}
-    (hΛ : Λ ≠ 0) (hΛ2 : Λ ^ 2 ≠ 1) : Λ - Λ⁻¹ ≠ 0 := by
+private lemma matrix_det {K : Type*} [Ring K] (a b c d : K) :
+    det2 (mat2 a b c d) = a * d - b * c := rfl
+
+private lemma matrix_tr {K : Type*} [Add K] (a b c d : K) :
+    tr2 (mat2 a b c d) = a + d := rfl
+
+private lemma inv_product {K : Type*} [Field K] (x y : K) :
+    (x * y)⁻¹ = x⁻¹ * y⁻¹ := by
+  by_cases hx : x = 0
+  · simp [hx]
+  by_cases hy : y = 0
+  · simp [hy]
+  field_simp [hx, hy]
+
+private lemma stepL {K : Type*} [Field K] (t : K) :
+    fgStepLeft t = mat2 t t 0 t⁻¹ := by
+  simp [fgStepLeft, fgEdge, fgLeft, matrix_mul]
+
+private lemma cuff_entries {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    (ts : List K) (hp : ∀ t ∈ ts, 0 < t) :
+    ∃ x : K, 0 ≤ x ∧ (ts ≠ [] → 0 < x) ∧ 0 < ts.prod ∧
+      cuffMonodromy ts = mat2 ts.prod x 0 ts.prod⁻¹ := by
+  induction ts with
+  | nil => exact ⟨0, le_rfl, fun h => (h rfl).elim, by simp,
+      by simp [cuffMonodromy, matrix_one]⟩
+  | cons t ts ih =>
+    have ht := hp t (List.mem_cons_self ..)
+    obtain ⟨x, hx, _, hprod, hM⟩ := ih (fun y hy => hp y (List.mem_cons_of_mem _ hy))
+    have hpos : 0 < t * x + t * ts.prod⁻¹ :=
+      add_pos_of_nonneg_of_pos (mul_nonneg ht.le hx) (mul_pos ht (inv_pos.mpr hprod))
+    refine ⟨_, hpos.le, fun _ => hpos, mul_pos ht hprod, ?_⟩
+    simp [cuffMonodromy, stepL, hM, matrix_mul, inv_product, mul_comm]
+
+private lemma gap_ne_zero {K : Type*} [Field K] {x : K} (hx : x ≠ 0)
+    (hx2 : x ^ 2 ≠ 1) : x - x⁻¹ ≠ 0 := by
   intro h
-  apply hΛ2
-  have h1 : Λ * (Λ - Λ⁻¹) = 0 := by rw [h, mul_zero]
-  have h2 : Λ ^ 2 - 1 = 0 := by
-    calc Λ ^ 2 - 1 = Λ * (Λ - Λ⁻¹) := by field_simp
-    _ = 0 := h1
-  exact sub_eq_zero.mp h2
+  apply hx2
+  calc
+    x ^ 2 = x * x := sq x
+    _ = x * x⁻¹ := congrArg (x * ·) (sub_eq_zero.mp h)
+    _ = 1 := mul_inv_cancel₀ hx
 
-private lemma part1 {K : Type*} [Field K] (t u a z : K)
-    (ht : t ≠ 0) (hu : u ≠ 0) (ha : a ≠ 0) (hz : z ≠ 0)
-    (hu2 : u ^ 2 = 1 + t ^ 2) :
-    det2 (fgEdge t) = 1 ∧
-    fgEdge t * fgEdge t = -1 ∧
-    det2 (fgRight : Matrix (Fin 2) (Fin 2) K) = 1 ∧
-    det2 (fgLeft : Matrix (Fin 2) (Fin 2) K) = 1 ∧
-    (fgLeft : Matrix (Fin 2) (Fin 2) K) * fgRight = 1 ∧
-    (fgRight : Matrix (Fin 2) (Fin 2) K) * fgLeft = 1 ∧
-    (fgRight : Matrix (Fin 2) (Fin 2) K) * fgRight * fgRight = -1 ∧
-    (fgLeft : Matrix (Fin 2) (Fin 2) K) * fgLeft * fgLeft = -1 ∧
-    fgStepLeft t = mat2 t t 0 t⁻¹ ∧
-    fgStepRight t = mat2 t 0 t⁻¹ t⁻¹ ∧
-    fgDiag u⁻¹ * fgRight * fgEdge t⁻¹ * fgRight * fgDiag (t / u) = -fgRight ∧
-    fgDiag (u / t) * fgLeft * fgEdge t⁻¹ * fgLeft * fgDiag u = fgLeft ∧
-    fgEdge (a * z) = fgDiag z * fgEdge a ∧
-    fgEdge (a * z) = fgEdge a * fgDiag z⁻¹ := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [fgEdge, mat2_det2]
-    field_simp; ring
-  · simp only [fgEdge, mat2_mul, mat2_one, mat2_neg]
-    apply mat2_ext <;> dsimp [mat2] <;> field_simp <;> ring
-  · simp only [fgRight, mat2_det2]; ring
-  · simp only [fgLeft, mat2_det2]; ring
-  · simp only [fgLeft, fgRight, mat2_mul, mat2_one]
-    apply mat2_ext <;> dsimp [mat2] <;> ring
-  · simp only [fgLeft, fgRight, mat2_mul, mat2_one]
-    apply mat2_ext <;> dsimp [mat2] <;> ring
-  · simp only [fgRight, mat2_mul, mat2_one, mat2_neg]
-    apply mat2_ext <;> dsimp [mat2] <;> ring
-  · simp only [fgLeft, mat2_mul, mat2_one, mat2_neg]
-    apply mat2_ext <;> dsimp [mat2] <;> ring
-  · simp only [fgStepLeft, fgEdge, fgLeft, mat2_mul]
-    apply mat2_ext <;> dsimp [mat2] <;> ring
-  · simp only [fgStepRight, fgEdge, fgRight, mat2_mul, mat2_neg]
-    apply mat2_ext <;> dsimp [mat2] <;> ring
-  · simp only [fgDiag, fgRight, fgEdge, mat2_mul, mat2_neg]
-    apply mat2_ext <;> dsimp [mat2]
-    · field_simp; rw [hu2]; ring
-    · field_simp; ring
-    · field_simp; ring
-    · field_simp; ring
-  · simp only [fgDiag, fgLeft, fgEdge, mat2_mul]
-    apply mat2_ext <;> dsimp [mat2]
-    · field_simp; ring
-    · field_simp; ring
-    · field_simp; ring
-    · field_simp; rw [hu2]; ring
-  · simp only [fgEdge, fgDiag, mat2_mul]
-    apply mat2_ext <;> dsimp [mat2] <;> field_simp <;> ring
-  · simp only [fgEdge, fgDiag, mat2_mul]
-    apply mat2_ext <;> dsimp [mat2] <;> field_simp <;> ring
+private lemma torusA_entries {K : Type*} [Field K] (a b : K) :
+    fgTorusA a b = mat2 (a⁻¹ * b⁻¹ + a * b⁻¹) (-(a * b)) (-(a * b⁻¹)) (a * b) := by
+  simp [fgTorusA, fgRight, fgEdge, fgLeft, matrix_mul, matrix_neg]
+  apply entries <;> simp only [e00, e01, e10, e11] <;> ring
 
-private lemma cuffMonodromy_pos_aux {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] :
-    ∀ ts : List K, ts ≠ [] → (∀ t ∈ ts, 0 < t) →
-      let M := cuffMonodromy ts
-      let Λ := ts.prod
-      0 < Λ ∧ M 0 0 = Λ ∧ M 1 1 = Λ⁻¹ ∧ M 1 0 = 0 ∧ 0 < M 0 1
-  | [], hne, _ => absurd rfl hne
-  | [t], _, hpos => by
-    have ht : 0 < t := hpos t (List.mem_cons_self ..)
-    have hstep : cuffMonodromy [t] = mat2 t t 0 t⁻¹ := by
-      simp only [cuffMonodromy, mul_one, fgStepLeft, fgEdge, fgLeft, mat2_mul]
-      apply mat2_ext <;> dsimp [mat2] <;> ring
-    simp only [hstep, List.prod_cons, List.prod_nil, mul_one]
-    exact ⟨ht, rfl, rfl, rfl, ht⟩
-  | t :: t' :: rest, _, hpos => by
-    have ht : 0 < t := hpos t (List.mem_cons_self ..)
-    have hpos' : ∀ x ∈ t' :: rest, 0 < x := fun x hx =>
-      hpos x (List.mem_cons_of_mem t hx)
-    obtain ⟨hΛ', h00', h11', h10', h01'⟩ :=
-      cuffMonodromy_pos_aux (t' :: rest) (List.cons_ne_nil t' rest) hpos'
-    set M' := cuffMonodromy (t' :: rest)
-    set Λ' := (t' :: rest).prod
-    have hM' : M' = mat2 Λ' (M' 0 1) 0 Λ'⁻¹ := mat2_ext h00' rfl h10' h11'
-    have hstep : fgStepLeft t = mat2 t t 0 t⁻¹ := by
-      simp only [fgStepLeft, fgEdge, fgLeft, mat2_mul]
-      apply mat2_ext <;> dsimp [mat2] <;> ring
-    have hM : cuffMonodromy (t :: t' :: rest) =
-        mat2 (t * Λ') (t * M' 0 1 + t * Λ'⁻¹) 0 (t⁻¹ * Λ'⁻¹) := by
-      show fgStepLeft t * M' = _
-      rw [hstep, hM', mat2_mul]
-      apply mat2_ext <;> dsimp [mat2] <;> ring
-    have hΛ : (t :: t' :: rest).prod = t * Λ' := rfl
-    rw [hM, hΛ]
-    refine ⟨mul_pos ht hΛ', rfl, ?_, rfl, ?_⟩
-    · dsimp [mat2]
-      rw [mul_inv_rev, mul_comm]
-    · dsimp [mat2]
-      exact add_pos (mul_pos ht h01') (mul_pos ht (inv_pos.mpr hΛ'))
+private lemma torusB_entries {K : Type*} [Field K] (b c : K) :
+    fgTorusB b c = mat2 (b⁻¹ * c⁻¹) (-(b * c⁻¹)) (-(b⁻¹ * c⁻¹)) (b * c⁻¹ + b * c) := by
+  simp [fgTorusB, fgLeft, fgEdge, fgRight, matrix_mul, matrix_neg]
+  apply entries <;> simp only [e00, e01, e10, e11] <;> ring
 
-private lemma part2 {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-    (ts : List K) (hne : ts ≠ []) (hpos : ∀ t ∈ ts, 0 < t) :
-    let M := cuffMonodromy ts
-    let Λ := ts.prod
-    det2 M = 1 ∧
-    M 0 0 = Λ ∧
-    M 1 1 = Λ⁻¹ ∧
-    M 1 0 = 0 ∧
-    0 < M 0 1 ∧
-    tr2 M = Λ + Λ⁻¹ ∧
-    (Λ ≠ 1 → 2 < tr2 M) := by
-  obtain ⟨hΛ, h00, h11, h10, h01⟩ := cuffMonodromy_pos_aux ts hne hpos
-  have hΛ0 : ts.prod ≠ 0 := ne_of_gt hΛ
-  have htr : tr2 (cuffMonodromy ts) = ts.prod + ts.prod⁻¹ := by
-    simp only [tr2, h00, h11]
-  refine ⟨?_, h00, h11, h10, h01, htr, ?_⟩
-  · simp only [det2, h00, h11, h10]
-    field_simp; ring
-  · intro hne1
-    rw [htr]
-    have hsq : 0 < (ts.prod - 1) ^ 2 := sq_pos_of_ne_zero (sub_ne_zero.mpr hne1)
-    have hdiv : 0 < (ts.prod - 1) ^ 2 / ts.prod := div_pos hsq hΛ
-    have heq : ts.prod + ts.prod⁻¹ - 2 = (ts.prod - 1) ^ 2 / ts.prod := by
-      field_simp; ring
-    exact sub_pos.mp (heq.symm ▸ hdiv)
+private lemma diag_comm_trace {K : Type*} [Field K] (x p q r : K) (hx : x ≠ 0)
+    (hd : p * r - q * q = 1) :
+    tr2 (fgDiag x * mat2 p q q r * inv2 (fgDiag x) * inv2 (mat2 p q q r)) =
+      2 - (x - x⁻¹)^2 * q^2 := by
+  calc
+    _ = 2 * (p * r - q * q) - (x - x⁻¹)^2 * q^2 := by
+      simp [fgDiag, matrix_inv, matrix_mul, matrix_tr]
+      field_simp [hx] <;> ring
+    _ = _ := by rw [hd, mul_one]
 
-private lemma part3 {K : Type*} [Field K] (Λ : K) (hΛ : Λ ≠ 0) (hΛ2 : Λ ^ 2 ≠ 1) :
-    (∀ C : Matrix (Fin 2) (Fin 2) K,
-      (det2 C = 1 ∧ C * fgDiag Λ = fgDiag Λ * C) ↔
-      ∃ s : K, s ≠ 0 ∧ C = fgDiag s) ∧
-    (∀ u₁ u₂ s s₁ s₂ : K, s ≠ 0 → s₁ ≠ 0 → s₂ ≠ 0 →
-      let M₁ := mat2 Λ u₁ 0 Λ⁻¹
-      let M₂ := mat2 Λ u₂ 0 Λ⁻¹
-      let U₁ := cuffDiag Λ u₁
-      let G := cuffGlue Λ u₁ u₂ s
-      det2 U₁ = 1 ∧
-      inv2 U₁ * M₁ * U₁ = fgDiag Λ ∧
-      det2 G = 1 ∧
-      inv2 G * M₁ * G = M₂ ∧
-      cuffGlue Λ u₁ u₂ (s₁ * s₂) =
-        (U₁ * fgDiag s₁ * inv2 U₁) * cuffGlue Λ u₁ u₂ s₂) := by
-  have hΔ : Λ - Λ⁻¹ ≠ 0 := sub_inv_ne_zero hΛ hΛ2
-  have hΛ2_sub : Λ ^ 2 - 1 ≠ 0 := sub_ne_zero.mpr hΛ2
-  have hΛ2_neg : -1 + Λ ^ 2 ≠ 0 := by
-    intro h
-    apply hΛ2_sub
-    calc Λ ^ 2 - 1 = -1 + Λ ^ 2 := by ring
-    _ = 0 := h
-  constructor
-  · intro C
+end OMA.S_mo_422001.Helper
+
+open OMA.S_mo_422001 OMA.S_mo_422001.Helper in
+theorem OMA.solution : type_of% @OMA.S_mo_422001.main := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro K _ t u a z ht hu ha hz hu2
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, stepL t, ?_, ?_, ?_, ?_, ?_⟩
+    · simp [fgEdge, matrix_det, ht]
+    · simp [fgEdge, matrix_mul, matrix_one, matrix_neg, ht]
+    · simp [fgRight, matrix_det]
+    · simp [fgLeft, matrix_det]
+    · simp [fgLeft, fgRight, matrix_mul, matrix_one]
+    · simp [fgLeft, fgRight, matrix_mul, matrix_one]
+    · simp [fgRight, matrix_mul, matrix_one, matrix_neg]
+    · simp [fgLeft, matrix_mul, matrix_one, matrix_neg]
+    · simp [fgStepRight, fgRight, fgEdge, matrix_mul, matrix_neg]
+    · simp [fgDiag, fgRight, fgEdge, matrix_mul, matrix_neg]
+      apply entries <;> simp [e00, e01, e10, e11] <;> field_simp [ht, hu] <;>
+        simp only [hu2] <;> ring
+    · simp [fgDiag, fgLeft, fgEdge, matrix_mul]
+      apply entries <;> simp [e00, e01, e10, e11] <;> field_simp [ht, hu] <;>
+        simp only [hu2] <;> ring
+    · simp [fgEdge, fgDiag, matrix_mul, inv_product, mul_comm, mul_neg]
+    · simp [fgEdge, fgDiag, matrix_mul, inv_product, mul_comm, mul_neg]
+  · intro K _ _ _ ts hts hp
+    obtain ⟨x, _, hx, hp', hM⟩ := cuff_entries ts hp
+    dsimp only
+    rw [hM]
+    simp only [matrix_det, matrix_tr, e00, e01, e10, e11, mul_zero, sub_zero,
+      mul_inv_cancel₀ hp'.ne', true_and]
+    refine ⟨hx hts, ?_⟩
+    intro hn
+    have hid : ts.prod + ts.prod⁻¹ - 2 = (ts.prod - 1)^2 / ts.prod := by
+      field_simp [hp'.ne'] <;> ring
+    rw [← sub_pos, hid]
+    exact div_pos (sq_pos_of_ne_zero (sub_ne_zero.mpr hn)) hp'
+  · intro K _ l hl hl2
+    have hd := gap_ne_zero hl hl2
     constructor
-    · rintro ⟨hdet, hcomm⟩
-      set a := C 0 0
-      set b := C 0 1
-      set c := C 1 0
-      set d := C 1 1
-      have hC : C = mat2 a b c d := matrix_eq_mat2 C
-      rw [hC] at hdet hcomm
-      simp only [fgDiag, mat2_mul] at hcomm
-      have h01 : b * Λ⁻¹ = Λ * b := by
-        have := congr_fun (congr_fun hcomm 0) 1
-        simpa [mat2] using this
-      have h10 : c * Λ = Λ⁻¹ * c := by
-        have := congr_fun (congr_fun hcomm 1) 0
-        simpa [mat2] using this
-      have hb : b = 0 := by
-        have : b * (Λ - Λ⁻¹) = 0 := by
-          calc b * (Λ - Λ⁻¹) = Λ * b - b * Λ⁻¹ := by ring
-          _ = 0 := sub_eq_zero.mpr h01.symm
-        exact (mul_eq_zero.mp this).resolve_right hΔ
-      have hc : c = 0 := by
-        have : c * (Λ - Λ⁻¹) = 0 := by
-          calc c * (Λ - Λ⁻¹) = c * Λ - Λ⁻¹ * c := by ring
-          _ = 0 := sub_eq_zero.mpr h10
-        exact (mul_eq_zero.mp this).resolve_right hΔ
-      have had : a * d = 1 := by
-        simp only [mat2_det2, hb, hc, mul_zero, sub_zero] at hdet
-        exact hdet
-      have ha : a ≠ 0 := by
-        intro ha0
-        rw [ha0, zero_mul] at had
-        exact zero_ne_one had
-      have hd : d = a⁻¹ := by
-        calc d = a⁻¹ * (a * d) := by field_simp
-        _ = a⁻¹ * 1 := by rw [had]
-        _ = a⁻¹ := mul_one _
-      exact ⟨a, ha, by rw [hC, hb, hc, hd]; rfl⟩
-    · rintro ⟨s, hs, rfl⟩
-      refine ⟨?_, ?_⟩
-      · simp only [fgDiag, mat2_det2]; field_simp; ring
-      · simp only [fgDiag, mat2_mul]
-        apply mat2_ext <;> dsimp [mat2] <;> ring
-  · intro u₁ u₂ s s₁ s₂ hs hs₁ hs₂
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · simp only [cuffDiag, mat2_det2]; ring
-    · simp only [cuffDiag, fgDiag, mat2_inv2, mat2_mul]
-      apply mat2_ext <;> dsimp [mat2] <;> field_simp <;> ring
-    · simp only [cuffGlue, cuffDiag, fgDiag, mat2_inv2, mat2_mul, mat2_det2]
-      field_simp; ring
-    · simp only [cuffGlue, cuffDiag, fgDiag, mat2_inv2, mat2_mul]
-      apply mat2_ext <;> dsimp [mat2] <;> field_simp <;> ring
-    · simp only [cuffGlue, cuffDiag, fgDiag, mat2_inv2, mat2_mul]
-      apply mat2_ext <;> dsimp [mat2] <;> field_simp <;> ring
-
-private lemma fgTorusA_eq {K : Type*} [Field K] (a b : K) :
-    fgTorusA a b = mat2 (a * b⁻¹ + a⁻¹ * b⁻¹) (-(a * b)) (-(a * b⁻¹)) (a * b) := by
-  simp only [fgTorusA, fgRight, fgLeft, fgEdge, mat2_mul, mat2_neg]
-  apply mat2_ext <;> dsimp [mat2] <;> ring
-
-private lemma fgTorusB_eq {K : Type*} [Field K] (b c : K) :
-    fgTorusB b c = mat2 (c⁻¹ * b⁻¹) (-(c⁻¹ * b)) (-(c⁻¹ * b⁻¹)) (c * b + c⁻¹ * b) := by
-  simp only [fgTorusB, fgRight, fgLeft, fgEdge, mat2_mul, mat2_neg]
-  apply mat2_ext <;> dsimp [mat2] <;> ring
-
-private lemma diag_comm_tr2 {K : Type*} [Field K] (Λ p q r : K) (hΛ : Λ ≠ 0) :
-    tr2 (fgDiag Λ * mat2 p q q r * inv2 (fgDiag Λ) * inv2 (mat2 p q q r)) =
-      2 * (p * r) - q ^ 2 * (Λ ^ 2 + Λ⁻¹ ^ 2) := by
-  simp only [fgDiag, mat2_inv2, mat2_mul, mat2_tr2]
-  field_simp; ring
-
-private lemma part4 {K : Type*} [Field K] (a b c : K)
-    (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0) :
-    let A := fgTorusA a b
-    let B := fgTorusB b c
-    let C := A * inv2 B
-    let Kcomm := A * B * inv2 A * inv2 B
-    det2 A = 1 ∧
-    det2 B = 1 ∧
-    tr2 A = a * b + a * b⁻¹ + a⁻¹ * b⁻¹ ∧
-    tr2 B = b * c + b * c⁻¹ + b⁻¹ * c⁻¹ ∧
-    tr2 C = a * c + c * a⁻¹ + c⁻¹ * a⁻¹ ∧
-    tr2 Kcomm = -((a * b * c) ^ 2 + ((a * b * c) ^ 2)⁻¹) ∧
-    tr2 A ^ 2 + tr2 B ^ 2 + tr2 C ^ 2 - tr2 A * tr2 B * tr2 C = 2 + tr2 Kcomm ∧
-    (∀ Λ Lb κ s : K, Λ ≠ 0 → Λ ^ 2 ≠ 1 → Lb ≠ 0 → s ≠ 0 →
-      κ ^ 2 = (Λ - Λ⁻¹) ^ 2 + (Lb + Lb⁻¹) ^ 2 →
-      let Afn := fgDiag Λ
-      let Bfn := fnTorusB Λ Lb κ s
-      let Kfn := Afn * Bfn * inv2 Afn * inv2 Bfn
-      det2 Afn = 1 ∧
-      det2 Bfn = 1 ∧
-      tr2 Afn = Λ + Λ⁻¹ ∧
-      tr2 Bfn = κ / (Λ - Λ⁻¹) * (s + s⁻¹) ∧
-      tr2 Kfn = -(Lb ^ 2 + (Lb ^ 2)⁻¹) ∧
-      (Lb = a * b * c →
-        Λ + Λ⁻¹ = a * b + a * b⁻¹ + a⁻¹ * b⁻¹ →
-        κ / (Λ - Λ⁻¹) * (s + s⁻¹) = b * c + b * c⁻¹ + b⁻¹ * c⁻¹ →
-        tr2 Afn = tr2 A ∧ tr2 Bfn = tr2 B ∧ tr2 Kfn = tr2 Kcomm)) := by
-  have hA : fgTorusA a b = mat2 (a * b⁻¹ + a⁻¹ * b⁻¹) (-(a * b)) (-(a * b⁻¹)) (a * b) :=
-    fgTorusA_eq a b
-  have hB : fgTorusB b c =
-      mat2 (c⁻¹ * b⁻¹) (-(c⁻¹ * b)) (-(c⁻¹ * b⁻¹)) (c * b + c⁻¹ * b) :=
-    fgTorusB_eq b c
-  have hdetA : det2 (fgTorusA a b) = 1 := by
-    rw [hA, mat2_det2]; field_simp; ring
-  have hdetB : det2 (fgTorusB b c) = 1 := by
-    rw [hB, mat2_det2]; field_simp; ring
-  have htrA : tr2 (fgTorusA a b) = a * b + a * b⁻¹ + a⁻¹ * b⁻¹ := by
-    rw [hA, mat2_tr2]; ring
-  have htrB : tr2 (fgTorusB b c) = b * c + b * c⁻¹ + b⁻¹ * c⁻¹ := by
-    rw [hB, mat2_tr2]; ring
-  have htrC : tr2 (fgTorusA a b * inv2 (fgTorusB b c)) = a * c + c * a⁻¹ + c⁻¹ * a⁻¹ := by
-    rw [hA, hB, mat2_inv2, mat2_mul, mat2_tr2]; field_simp; ring
-  have htrK : tr2 (fgTorusA a b * fgTorusB b c * inv2 (fgTorusA a b) * inv2 (fgTorusB b c)) =
-      -((a * b * c) ^ 2 + ((a * b * c) ^ 2)⁻¹) := by
-    rw [hA, hB]
-    simp only [mat2_inv2, mat2_mul, mat2_tr2]
-    field_simp; ring
-  have hfricke :
-      tr2 (fgTorusA a b) ^ 2 + tr2 (fgTorusB b c) ^ 2 +
-        tr2 (fgTorusA a b * inv2 (fgTorusB b c)) ^ 2 -
-        tr2 (fgTorusA a b) * tr2 (fgTorusB b c) * tr2 (fgTorusA a b * inv2 (fgTorusB b c)) =
-      2 + tr2 (fgTorusA a b * fgTorusB b c * inv2 (fgTorusA a b) * inv2 (fgTorusB b c)) := by
-    rw [htrA, htrB, htrC, htrK]
-    field_simp; ring
-  refine ⟨hdetA, hdetB, htrA, htrB, htrC, htrK, hfricke, ?_⟩
-  intro Λ Lb κ s hΛ hΛ2 hLb hs hκ2
-  have hΔ : Λ - Λ⁻¹ ≠ 0 := sub_inv_ne_zero hΛ hΛ2
-  have hdetAfn : det2 (fgDiag Λ) = 1 := by
-    simp only [fgDiag, mat2_det2]; field_simp; ring
-  set p := κ * s / (Λ - Λ⁻¹)
-  set q := (Lb + Lb⁻¹) / (Λ - Λ⁻¹)
-  set r := κ / (s * (Λ - Λ⁻¹))
-  have hpr : p * r = 1 + q ^ 2 := by
-    have h1 : p * r = κ ^ 2 / (Λ - Λ⁻¹) ^ 2 := by
-      simp only [p, r]; field_simp
-    have h2 : q ^ 2 = (Lb + Lb⁻¹) ^ 2 / (Λ - Λ⁻¹) ^ 2 := by
-      simp only [q]; field_simp
-    rw [h1, h2, hκ2, add_div, div_self (pow_ne_zero 2 hΔ)]
-  have hdetBfn : det2 (fnTorusB Λ Lb κ s) = 1 := by
-    show p * r - q * q = 1
-    rw [hpr]; ring
-  have htrAfn : tr2 (fgDiag Λ) = Λ + Λ⁻¹ := rfl
-  have htrBfn : tr2 (fnTorusB Λ Lb κ s) = κ / (Λ - Λ⁻¹) * (s + s⁻¹) := by
-    show p + r = κ / (Λ - Λ⁻¹) * (s + s⁻¹)
-    simp only [p, r]; field_simp
-  have htrKfn :
-      tr2 (fgDiag Λ * fnTorusB Λ Lb κ s * inv2 (fgDiag Λ) * inv2 (fnTorusB Λ Lb κ s)) =
-      -(Lb ^ 2 + (Lb ^ 2)⁻¹) := by
-    have htr1 :
-        tr2 (fgDiag Λ * mat2 p q q r * inv2 (fgDiag Λ) * inv2 (mat2 p q q r)) =
-          2 * (p * r) - q ^ 2 * (Λ ^ 2 + Λ⁻¹ ^ 2) :=
-      diag_comm_tr2 Λ p q r hΛ
-    change tr2 (fgDiag Λ * mat2 p q q r * inv2 (fgDiag Λ) * inv2 (mat2 p q q r)) = _
-    rw [htr1, hpr]
-    have hqΔ : q ^ 2 * (Λ - Λ⁻¹) ^ 2 = (Lb + Lb⁻¹) ^ 2 := by
-      simp only [q, div_pow, div_mul_cancel₀ _ (pow_ne_zero 2 hΔ)]
-    calc 2 * (1 + q ^ 2) - q ^ 2 * (Λ ^ 2 + Λ⁻¹ ^ 2)
-        = 2 - q ^ 2 * (Λ - Λ⁻¹) ^ 2 := by field_simp; ring
-      _ = 2 - (Lb + Lb⁻¹) ^ 2 := by rw [hqΔ]
-      _ = -(Lb ^ 2 + (Lb ^ 2)⁻¹) := by field_simp; ring
-  refine ⟨hdetAfn, hdetBfn, htrAfn, htrBfn, htrKfn, ?_⟩
-  intro hLmatch hAmatch hBmatch
-  refine ⟨?_, ?_, ?_⟩
-  · rw [htrAfn, htrA, hAmatch]
-  · rw [htrBfn, htrB, hBmatch]
-  · rw [htrKfn, htrK, hLmatch]
-
-end OMA.P_mo_422001
-
-theorem OMA.solution : type_of% @OMA.S_mo_422001.main :=
-  ⟨fun t u a z ht hu ha hz hu2 => OMA.P_mo_422001.part1 t u a z ht hu ha hz hu2,
-   fun ts hne hpos => OMA.P_mo_422001.part2 ts hne hpos,
-   fun Λ hΛ hΛ2 => OMA.P_mo_422001.part3 Λ hΛ hΛ2,
-   fun a b c ha hb hc => OMA.P_mo_422001.part4 a b c ha hb hc⟩
+    · intro C
+      constructor
+      · rintro ⟨hdet, hcomm⟩
+        have h01 : C 0 1 * l⁻¹ = l * C 0 1 := by
+          simpa [fgDiag, Matrix.mul_apply, Fin.sum_univ_two, e00, e01, e10, e11] using
+            congrArg (fun M : Matrix (Fin 2) (Fin 2) K => M 0 1) hcomm
+        have h10 : C 1 0 * l = l⁻¹ * C 1 0 := by
+          simpa [fgDiag, Matrix.mul_apply, Fin.sum_univ_two, e00, e01, e10, e11] using
+            congrArg (fun M : Matrix (Fin 2) (Fin 2) K => M 1 0) hcomm
+        have z01 : C 0 1 = 0 := by
+          have h : C 0 1 * (l - l⁻¹) = 0 := by linear_combination -h01
+          exact (mul_eq_zero.mp h).resolve_right hd
+        have z10 : C 1 0 = 0 := by
+          have h : C 1 0 * (l - l⁻¹) = 0 := by linear_combination h10
+          exact (mul_eq_zero.mp h).resolve_right hd
+        have hprod : C 0 0 * C 1 1 = 1 := by simpa [det2, z01] using hdet
+        have hs := left_ne_zero_of_mul_eq_one hprod
+        refine ⟨C 0 0, hs, entries rfl z01 z10 ?_⟩
+        change C 1 1 = (C 0 0)⁻¹
+        calc
+          C 1 1 = (C 0 0)⁻¹ * (C 0 0 * C 1 1) := by
+            rw [← mul_assoc, inv_mul_cancel₀ hs, one_mul]
+          _ = (C 0 0)⁻¹ := by rw [hprod, mul_one]
+      · rintro ⟨s, hs, rfl⟩
+        exact ⟨by simp [fgDiag, matrix_det, hs],
+          by simp [fgDiag, matrix_mul, mul_comm]⟩
+    · intro u v s s₁ s₂ hs hs₁ hs₂
+      dsimp only
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      · simp [cuffDiag, matrix_det]
+      · simp [cuffDiag, fgDiag, matrix_inv, matrix_mul]
+        apply entries <;> simp [e00, e01, e10, e11] <;> field_simp [hd, hl] <;> ring
+      · simp [cuffGlue, cuffDiag, fgDiag, matrix_inv, matrix_mul, matrix_det, hs]
+      · simp [cuffGlue, cuffDiag, fgDiag, matrix_inv, matrix_mul]
+        apply entries <;> simp [e00, e01, e10, e11] <;> field_simp [hd, hl, hs] <;> ring
+      · simp [cuffGlue, cuffDiag, fgDiag, matrix_inv, matrix_mul, inv_product]
+        apply entries <;> simp [e00, e01, e10, e11] <;> ring
+  · intro K _ a b c ha hb hc
+    dsimp only
+    have hdA : det2 (fgTorusA a b) = 1 := by
+      rw [torusA_entries, matrix_det]
+      field_simp [ha, hb] <;> ring
+    have hdB : det2 (fgTorusB b c) = 1 := by
+      rw [torusB_entries, matrix_det]
+      field_simp [hb, hc] <;> ring
+    have hA : tr2 (fgTorusA a b) = a * b + a * b⁻¹ + a⁻¹ * b⁻¹ := by
+      rw [torusA_entries, matrix_tr]
+      ring
+    have hB : tr2 (fgTorusB b c) = b * c + b * c⁻¹ + b⁻¹ * c⁻¹ := by
+      rw [torusB_entries, matrix_tr]
+      ring
+    have hC : tr2 (fgTorusA a b * inv2 (fgTorusB b c)) =
+        a * c + c * a⁻¹ + c⁻¹ * a⁻¹ := by
+      simp only [torusA_entries, torusB_entries, matrix_inv, matrix_mul, matrix_tr]
+      field_simp [ha, hb, hc] <;> ring
+    have hK : tr2 (fgTorusA a b * fgTorusB b c * inv2 (fgTorusA a b) * inv2 (fgTorusB b c)) =
+        -((a * b * c)^2 + ((a * b * c)^2)⁻¹) := by
+      simp only [torusA_entries, torusB_entries, matrix_inv, matrix_mul, matrix_tr]
+      field_simp [ha, hb, hc] <;> ring
+    refine ⟨hdA, hdB, hA, hB, hC, hK, ?_, ?_⟩
+    · rw [hA, hB, hC, hK]
+      field_simp [ha, hb, hc] <;> ring
+    · intro l L k s hl hl2 hL hs hk
+      have hd := gap_ne_zero hl hl2
+      have hdet : det2 (fnTorusB l L k s) = 1 := by
+        simp only [fnTorusB, matrix_det]
+        calc
+          _ = (k^2 - (L + L⁻¹)^2) / (l - l⁻¹)^2 := by
+            field_simp [hd, hs] <;> ring
+          _ = 1 := by rw [hk, add_sub_cancel_right, div_self (pow_ne_zero _ hd)]
+      have htB : tr2 (fnTorusB l L k s) = k / (l - l⁻¹) * (s + s⁻¹) := by
+        simp only [fnTorusB, matrix_tr]
+        field_simp [hd, hs] <;> ring
+      have htK : tr2 (fgDiag l * fnTorusB l L k s * inv2 (fgDiag l) * inv2 (fnTorusB l L k s)) =
+          -(L^2 + (L^2)⁻¹) := by
+        simp only [fnTorusB]
+        rw [diag_comm_trace _ _ _ _ hl (by simpa only [fnTorusB, matrix_det] using hdet)]
+        calc
+          _ = 2 - (L + L⁻¹)^2 := by field_simp [hd] <;> ring
+          _ = _ := by field_simp [hL] <;> ring
+      refine ⟨by simp [fgDiag, matrix_det, hl], hdet, rfl, htB, htK, ?_⟩
+      intro hL' hA' hB'
+      refine ⟨hA'.trans hA.symm, htB.trans (hB'.trans hB.symm), ?_⟩
+      rw [htK, hK, hL']

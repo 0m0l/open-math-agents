@@ -770,22 +770,6 @@ lemma form_exists {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) {z : ZMod p}
     (by exact_mod_cast hp.pos) hc.symm ?_ ⟨1,0,by ring⟩
   exact_mod_cast hp.odd_of_ne_two hp2
 
-lemma square_five_of_rep {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hp5 : p ≠ 5)
-    {x y : ℤ} (h : (p:ℤ)=x^2+55*y^2) : IsSquare (5:ZMod p) := by
-  have hP : (p:ZMod 5) ≠ 0 := small_cast_ne_zero Nat.prime_five hp (Ne.symm hp5)
-  have h5 : (5:ZMod p) ≠ 0 := small_cast_ne_zero hp Nat.prime_five hp5
-  have e : (p:ZMod 5) = (x:ZMod 5)^2 := by
-    have hh := congrArg (fun z : ℤ => (z:ZMod 5)) h
-    push_cast at hh
-    rw [show (55:ZMod 5)=0 by decide,zero_mul,add_zero] at hh
-    exact hh
-  have hj : jacobiSym (p:ℤ) 5 = 1 := by
-    apply (jacobi_prime_square Nat.prime_five (by simpa using hP)).mpr
-    push_cast
-    exact ⟨(x:ZMod 5),by rw [e,pow_two]⟩
-  have hf : jacobiSym 5 p = 1 := (jacobi_five (hp.odd_of_ne_two hp2)).trans hj
-  simpa using (jacobi_prime_square hp (a := 5) (by simpa using h5)).mp hf
-
 lemma norm5_of_square_five {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
     (ht : IsSquare (5:ZMod p)) :
     ∃ a b : ℤ, norm5 a b=p ∧ 0 < a ∧ 0 < b ∧ Odd b := by
@@ -908,50 +892,29 @@ lemma switch_square {F : Type*} [Field F] {r t u : F} (hr : r^2= -11)
     linear_combination hp - (3-2*t)*hz
 
 lemma rep_iff_criterion {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hp5 : p ≠ 5) (hp11 : p ≠ 11) :
-    (∃ x y : ℤ, (p:ℤ)=x^2+55*y^2) ↔ criterion p := by
+    criterion p → ∃ x y : ℤ, (p:ℤ)=x^2+55*y^2 := by
   letI : Fact p.Prime := ⟨hp⟩
   have hP5 : (p:ZMod 5) ≠ 0 := small_cast_ne_zero Nat.prime_five hp (Ne.symm hp5)
   have h11 : (11:ZMod p) ≠ 0 := small_cast_ne_zero hp (by decide) hp11
   have h5 : (5:ZMod p) ≠ 0 := small_cast_ne_zero hp Nat.prime_five hp5
-  have hnat : ¬11 ∣ p := fun h => (hp.eq_one_or_self_of_dvd 11 h).elim (by decide) (fun h => hp11 h.symm)
-  have hf := nat_prime_squarefree p hp
-  constructor
-  · rintro ⟨x,y,hRep⟩
-    obtain ⟨a,b,hn,ha,hb,ho⟩ := norm5_of_square_five hp hp2 (square_five_of_rep hp hp2 hp5 hRep)
-    obtain ⟨t,ht,hT⟩ := norm5_character hp hp2 hp11 hn ha hb ho
-    have hJ := rep_marker hf hp.pos hnat hn ha ho hRep
-    have ht0 : t ≠ 0 := fun e => h5 (by simpa [e] using ht.symm)
-    have hxy : (x:ZMod p)^2+55*(y:ZMod p)^2=0 := by
-      have H := congrArg (fun z : ℤ => (z:ZMod p)) hRep
-      simpa using H.symm
-    have hy0 : (y:ZMod p) ≠ 0 := by
-      intro hY
-      have hX : (x:ZMod p)=0 := by simpa [hY] using hxy
-      exact squarefree_rep_no_both hf hp hRep
-        ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hX)
-        ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hY)
-    refine ⟨(x:ZMod p)/((y:ZMod p)*t),t,?_,ht,hT.mpr hJ⟩
-    have hYt : (y:ZMod p)*t ≠ 0 := mul_ne_zero hy0 ht0
-    field_simp
-    linear_combination hxy+11*(y:ZMod p)^2*ht
-  · rintro ⟨r,t,hr,ht,hS⟩
-    obtain ⟨a,b,hn,ha,hb,ho⟩ := norm5_of_square_five hp hp2 ⟨t,by rw [← pow_two,ht]⟩
-    obtain ⟨u,hu,hU⟩ := norm5_character hp hp2 hp11 hn ha hb ho
-    have hJ := hU.mp (switch_square hr ht hu h11 hS)
-    have hsp : IsSquare (p:ZMod 5) := by
-      have hj : jacobiSym 5 p = 1 := by
-        apply (jacobi_prime_square hp (a := 5) (by simpa using h5)).mpr
-        exact ⟨t,by simpa [pow_two] using ht.symm⟩
-      rw [jacobi_five (hp.odd_of_ne_two hp2)] at hj
-      simpa using (jacobi_prime_square Nat.prime_five (a := (p:ℤ)) (by simpa using hP5)).mp hj
-    have hrt : (r*t)^2 = (-55:ZMod p) := by rw [mul_pow,hr,ht]; ring
-    rcases form_exists hp hp2 hrt with h|h|h|h
-    · obtain ⟨x,y,h⟩ := h
-      exact ⟨x,y,by simpa using h⟩
-    · exact False.elim (marker_excludes_five hp hp2 hp5 hp11 hn ha hb hJ h)
-    · exact False.elim (exclude_seven hP5 hsp h)
-    · obtain ⟨x,y,h⟩ := h
-      exact False.elim (exclude_seven hP5 hsp ⟨x,-y,by linear_combination h⟩)
+  rintro ⟨r,t,hr,ht,hS⟩
+  obtain ⟨a,b,hn,ha,hb,ho⟩ := norm5_of_square_five hp hp2 ⟨t,by rw [← pow_two,ht]⟩
+  obtain ⟨u,hu,hU⟩ := norm5_character hp hp2 hp11 hn ha hb ho
+  have hJ := hU.mp (switch_square hr ht hu h11 hS)
+  have hsp : IsSquare (p:ZMod 5) := by
+    have hj : jacobiSym 5 p = 1 := by
+      apply (jacobi_prime_square hp (a := 5) (by simpa using h5)).mpr
+      exact ⟨t,by simpa [pow_two] using ht.symm⟩
+    rw [jacobi_five (hp.odd_of_ne_two hp2)] at hj
+    simpa using (jacobi_prime_square Nat.prime_five (a := (p:ℤ)) (by simpa using hP5)).mp hj
+  have hrt : (r*t)^2 = (-55:ZMod p) := by rw [mul_pow,hr,ht]; ring
+  rcases form_exists hp hp2 hrt with h|h|h|h
+  · obtain ⟨x,y,h⟩ := h
+    exact ⟨x,y,by simpa using h⟩
+  · exact False.elim (marker_excludes_five hp hp2 hp5 hp11 hn ha hb hJ h)
+  · exact False.elim (exclude_seven hP5 hsp h)
+  · obtain ⟨x,y,h⟩ := h
+    exact False.elim (exclude_seven hP5 hsp ⟨x,-y,by linear_combination h⟩)
 
 end A033235
 
@@ -1100,7 +1063,7 @@ lemma same_sq (x y : K) (h : x^2=y^2) : x=y ∨ x= -y := by
 lemma frob_cases (h3 : (3 : K) ≠ 0) (h5 : (5 : K) ≠ 0)
     (h11 : (11 : K) ≠ 0) (h31 : (31 : K) ≠ 0)
     (r s v : K) (hr : r^2 = -11) (hs : s^2=(3+r)/2) (hv : v^2=(3-r)/2) :
-    (b p : K) = 1 ↔ r^p=r ∧ s^p=s ∧ v^p=v := by
+    (b p : K) = 1 → r^p=r ∧ s^p=s ∧ v^p=v := by
   have hr0 : r ≠ 0 := by intro h; rw [h,zero_pow (by decide)] at hr; exact h11 (zero_eq_neg.mp hr)
   let t := s*v
   have ht : t^2=5 := by
@@ -1165,79 +1128,70 @@ lemma frob_cases (h3 : (3 : K) ≠ 0) (h5 : (5 : K) ≠ 0)
     change pairPowers k s d p + pairPowers l v e p = _
     rw [pair_prime,pair_prime]
     linear_combination -hklp/2
-  have hbp' : (b p : K)=1 ↔ d/s*s^p+e/v*v^p=3 := by
-    rw [hbp]
-    constructor <;> intro h
-    · field_simp at h
-      field_simp
-      linear_combination h
-    · field_simp at h ⊢
-      linear_combination h
-  rw [hbp']
-  constructor
-  · intro h
-    rcases same_sq _ _ hRp with hR|hR
-    · have hS : s^p=s ∨ s^p= -s := same_sq _ _ (by rw [hSp,hR,hs])
-      have hV : v^p=v ∨ v^p= -v := same_sq _ _ (by rw [hVp,hR,hv])
-      rcases hS with hS|hS <;> rcases hV with hV|hV
-      · exact ⟨hR,hS,hV⟩
-      · rw [hS,hV] at h
-        field_simp at h
-        exact False.elim (hE0 (by linear_combination (norm := (field_simp; ring)) (hde-h)/2))
-      · rw [hS,hV] at h
-        field_simp at h
-        exact False.elim (hD0 (by linear_combination (norm := (field_simp; ring)) (hde-h)/2))
-      · rw [hS,hV] at h
-        field_simp at h
-        exact False.elim (h3 (by linear_combination (norm := (field_simp; ring)) -(hde+h)/2))
-    · have hS : s^p=v ∨ s^p= -v := same_sq _ _ (by rw [hSp,hR,hv,sub_eq_add_neg])
-      have hV : v^p=s ∨ v^p= -s := same_sq _ _ (by rw [hVp,hR,hs,sub_neg_eq_add])
-      have hmul : d*v*s^p + e*s*v^p = 3*t := by
-        dsimp [t]
-        field_simp at h
-        linear_combination h
-      exfalso
-      have noS (H : (3*t)^2=7^2) : False := by
-        rw [mul_pow,ht] at H
-        exact (NeZero.ne (2 : K)) (by linear_combination (norm := (field_simp; ring)) -H/2)
-      have noO (H : (3*t*r)^2=9^2) : False := by
-        have hp : (2 : K)^6*(3 : K)^2 ≠ 0 :=
-          mul_ne_zero (pow_ne_zero _ (NeZero.ne _)) (pow_ne_zero _ h3)
-        apply hp
-        rw [mul_pow,mul_pow,hr,ht] at H
-        linear_combination -H
-      rcases hS with hS|hS <;> rcases hV with hV|hV <;>
-        rw [hS,hV] at hmul
-      · have heq : 3*t=7 := by
-          have h' : d*v^2+e*s^2=3*t := by linear_combination hmul
-          rw [hD,hE] at h'
-          field_simp at h'
-          apply mul_left_cancel₀ (mul_ne_zero (NeZero.ne (2:K)) hr0)
-          linear_combination -h' 
-        exact noS (by rw [heq])
-      · have heq : 3*t*r=9 := by
-          have h' : d*v^2-e*s^2=3*t := by linear_combination hmul
-          rw [hD,hE] at h'
-          field_simp at h'
-          linear_combination (norm := (field_simp; ring)) -h'/2
-        exact noO (by rw [heq])
-      · have heq : 3*t*r= -9 := by
-          have h' : - (d*v^2)+e*s^2=3*t := by linear_combination hmul
-          rw [hD,hE] at h'
-          field_simp at h'
-          linear_combination (norm := (field_simp; ring)) -h'/2
-        exact noO (by rw [heq,neg_sq])
-      · have heq : 3*t= -7 := by
-          have h' : - (d*v^2)-e*s^2=3*t := by linear_combination hmul
-          rw [hD,hE] at h'
-          field_simp at h'
-          apply mul_left_cancel₀ (mul_ne_zero (NeZero.ne (2:K)) hr0)
-          linear_combination -h'
-        exact noS (by rw [heq,neg_sq])
-  · rintro ⟨_,hS,hV⟩
-    rw [hS,hV]
+  intro h
+  rw [hbp] at h
+  replace h : d/s*s^p+e/v*v^p=3 := by
+    field_simp at h
     field_simp
-    exact hde
+    linear_combination h
+  rcases same_sq _ _ hRp with hR|hR
+  · have hS : s^p=s ∨ s^p= -s := same_sq _ _ (by rw [hSp,hR,hs])
+    have hV : v^p=v ∨ v^p= -v := same_sq _ _ (by rw [hVp,hR,hv])
+    rcases hS with hS|hS <;> rcases hV with hV|hV
+    · exact ⟨hR,hS,hV⟩
+    · rw [hS,hV] at h
+      field_simp at h
+      exact False.elim (hE0 (by linear_combination (norm := (field_simp; ring)) (hde-h)/2))
+    · rw [hS,hV] at h
+      field_simp at h
+      exact False.elim (hD0 (by linear_combination (norm := (field_simp; ring)) (hde-h)/2))
+    · rw [hS,hV] at h
+      field_simp at h
+      exact False.elim (h3 (by linear_combination (norm := (field_simp; ring)) -(hde+h)/2))
+  · have hS : s^p=v ∨ s^p= -v := same_sq _ _ (by rw [hSp,hR,hv,sub_eq_add_neg])
+    have hV : v^p=s ∨ v^p= -s := same_sq _ _ (by rw [hVp,hR,hs,sub_neg_eq_add])
+    have hmul : d*v*s^p + e*s*v^p = 3*t := by
+      dsimp [t]
+      field_simp at h
+      linear_combination h
+    exfalso
+    have noS (H : (3*t)^2=7^2) : False := by
+      rw [mul_pow,ht] at H
+      exact (NeZero.ne (2 : K)) (by linear_combination (norm := (field_simp; ring)) -H/2)
+    have noO (H : (3*t*r)^2=9^2) : False := by
+      have hp : (2 : K)^6*(3 : K)^2 ≠ 0 :=
+        mul_ne_zero (pow_ne_zero _ (NeZero.ne _)) (pow_ne_zero _ h3)
+      apply hp
+      rw [mul_pow,mul_pow,hr,ht] at H
+      linear_combination -H
+    rcases hS with hS|hS <;> rcases hV with hV|hV <;>
+      rw [hS,hV] at hmul
+    · have heq : 3*t=7 := by
+        have h' : d*v^2+e*s^2=3*t := by linear_combination hmul
+        rw [hD,hE] at h'
+        field_simp at h'
+        apply mul_left_cancel₀ (mul_ne_zero (NeZero.ne (2:K)) hr0)
+        linear_combination -h' 
+      exact noS (by rw [heq])
+    · have heq : 3*t*r=9 := by
+        have h' : d*v^2-e*s^2=3*t := by linear_combination hmul
+        rw [hD,hE] at h'
+        field_simp at h'
+        linear_combination (norm := (field_simp; ring)) -h'/2
+      exact noO (by rw [heq])
+    · have heq : 3*t*r= -9 := by
+        have h' : - (d*v^2)+e*s^2=3*t := by linear_combination hmul
+        rw [hD,hE] at h'
+        field_simp at h'
+        linear_combination (norm := (field_simp; ring)) -h'/2
+      exact noO (by rw [heq,neg_sq])
+    · have heq : 3*t= -7 := by
+        have h' : - (d*v^2)-e*s^2=3*t := by linear_combination hmul
+        rw [hD,hE] at h'
+        field_simp at h'
+        apply mul_left_cancel₀ (mul_ne_zero (NeZero.ne (2:K)) hr0)
+        linear_combination -h'
+      exact noS (by rw [heq,neg_sq])
 
 end
 
@@ -1285,39 +1239,22 @@ namespace A033235
 
 open OMA.S_oeis_a033235
 
-lemma nested_squares {F : Type*} [Field F] [NeZero (2:F)] (h11 : (11:F)≠0) :
-    (∃ r s v : F, r^2= -11 ∧ s^2=(3+r)/2 ∧ v^2=(3-r)/2) ↔
+lemma nested_squares {F : Type*} [Field F] [NeZero (2:F)] :
+    (∃ r s v : F, r^2= -11 ∧ s^2=(3+r)/2 ∧ v^2=(3-r)/2) →
     ∃ r t : F, r^2= -11 ∧ t^2=5 ∧ IsSquare (3+2*t) := by
-  constructor
-  · rintro ⟨r,s,v,hr,hs,hv⟩
-    refine ⟨r,s*v,hr,?_,⟨s+v,?_⟩⟩
-    · rw [mul_pow,hs,hv]
-      field_simp
-      linear_combination -hr
-    · rw [← pow_two]
-      field_simp at hs hv
-      apply mul_left_cancel₀ (NeZero.ne (2:F))
-      linear_combination -hs-hv
-  · rintro ⟨r,t,hr,ht,z,hz⟩
-    have hp : (3+2*t)*(3-2*t) = r^2 := by linear_combination -4*ht-hr
-    have hz0 : z≠0 := by
-      intro he
-      rw [he,mul_zero] at hz
-      rw [hz,zero_mul,hr] at hp
-      exact h11 (zero_eq_neg.mp hp)
-    have h' : (r/z)^2=3-2*t := by
-      field_simp
-      linear_combination -hp+(3-2*t)*hz
-    have ht' : z^2=3+2*t := by rw [pow_two,← hz]
-    have hzr : z*(r/z)=r := by field_simp
-    generalize r/z = w at h' hzr
-    refine ⟨r,(z+w)/2,(z-w)/2,hr,?_,?_⟩ <;> field_simp
-    · linear_combination ht'+h'+2*hzr
-    · linear_combination ht'+h'-2*hzr
+  rintro ⟨r,s,v,hr,hs,hv⟩
+  refine ⟨r,s*v,hr,?_,⟨s+v,?_⟩⟩
+  · rw [mul_pow,hs,hv]
+    field_simp
+    linear_combination -hr
+  · rw [← pow_two]
+    field_simp at hs hv
+    apply mul_left_cancel₀ (NeZero.ne (2:F))
+    linear_combination -hs-hv
 
 lemma congruence_iff_criterion {p : ℕ} (hp : p.Prime) (hp2 : p≠2)
     (hp3 : p≠3) (hp5 : p≠5) (hp11 : p≠11) (hp31 : p≠31) :
-    ((p:ℤ) ∣ b p-1) ↔ criterion p := by
+    ((p:ℤ) ∣ b p-1) → criterion p := by
   letI : Fact p.Prime := ⟨hp⟩
   have h2 : (2:ZMod p)≠0 := small_cast_ne_zero hp Nat.prime_two hp2
   have h3 : (3:ZMod p)≠0 := small_cast_ne_zero hp Nat.prime_three hp3
@@ -1330,35 +1267,30 @@ lemma congruence_iff_criterion {p : ℕ} (hp : p.Prime) (hp2 : p≠2)
     push_cast
     exact sub_eq_zero
   rw [hcast]
-  change _ ↔ ∃ r t : ZMod p, r^2= -11 ∧ t^2=5 ∧ IsSquare (3+2*t)
-  rw [← nested_squares h11]
-  constructor
-  · intro hb
-    let K := AlgebraicClosure (ZMod p)
-    let f := algebraMap (ZMod p) K
-    letI : CharP K p := charP_of_injective_algebraMap f.injective p
-    have small (n : ℕ) (hn : (n:ZMod p)≠0) : (n:K)≠0 := by
-      simpa using (map_ne_zero_iff f f.injective).mpr hn
-    haveI : NeZero (2:K) := ⟨small 2 h2⟩
-    obtain ⟨r,hr⟩ := IsAlgClosed.exists_pow_nat_eq (-11:K) (by decide : 0<2)
-    obtain ⟨s,hs⟩ := IsAlgClosed.exists_pow_nat_eq ((3+r)/2) (by decide : 0<2)
-    obtain ⟨v,hv⟩ := IsAlgClosed.exists_pow_nat_eq ((3-r)/2) (by decide : 0<2)
-    have hb' : (b p:K)=1 := by simpa [f] using congrArg f hb
-    obtain ⟨hR,hS,hV⟩ := (frob_cases p (small 3 h3) (small 5 h5) (small 11 h11) (small 31 h31)
-      r s v hr hs hv).mp hb'
-    have descend (x : K) (hx : x^p=x) : ∃ z : ZMod p, f z=x := by
-      apply mem_range_of_pow_card_eq (F := ZMod p) x
-      simpa [Nat.card_eq_fintype_card, ZMod.card] using hx
-    obtain ⟨R,hR'⟩ := descend r hR
-    obtain ⟨S,hS'⟩ := descend s hS
-    obtain ⟨V,hV'⟩ := descend v hV
-    refine ⟨R,S,V,f.injective ?_,f.injective ?_,f.injective ?_⟩
-    · simpa only [map_pow,map_neg,map_ofNat,hR'] using hr
-    · simpa only [map_pow,map_div₀,map_add,map_ofNat,hR',hS'] using hs
-    · simpa only [map_pow,map_div₀,map_sub,map_ofNat,hR',hV'] using hv
-  · rintro ⟨r,s,v,hr,hs,hv⟩
-    exact (frob_cases p h3 h5 h11 h31 r s v hr hs hv).mpr
-      ⟨ZMod.pow_card _, ZMod.pow_card _, ZMod.pow_card _⟩
+  intro hb
+  apply nested_squares
+  let K := AlgebraicClosure (ZMod p)
+  let f := algebraMap (ZMod p) K
+  letI : CharP K p := charP_of_injective_algebraMap f.injective p
+  have small (n : ℕ) (hn : (n:ZMod p)≠0) : (n:K)≠0 := by
+    simpa using (map_ne_zero_iff f f.injective).mpr hn
+  haveI : NeZero (2:K) := ⟨small 2 h2⟩
+  obtain ⟨r,hr⟩ := IsAlgClosed.exists_pow_nat_eq (-11:K) (by decide : 0<2)
+  obtain ⟨s,hs⟩ := IsAlgClosed.exists_pow_nat_eq ((3+r)/2) (by decide : 0<2)
+  obtain ⟨v,hv⟩ := IsAlgClosed.exists_pow_nat_eq ((3-r)/2) (by decide : 0<2)
+  have hb' : (b p:K)=1 := by simpa [f] using congrArg f hb
+  obtain ⟨hR,hS,hV⟩ := (frob_cases p (small 3 h3) (small 5 h5) (small 11 h11) (small 31 h31)
+    r s v hr hs hv) hb'
+  have descend (x : K) (hx : x^p=x) : ∃ z : ZMod p, f z=x := by
+    apply mem_range_of_pow_card_eq (F := ZMod p) x
+    simpa [Nat.card_eq_fintype_card, ZMod.card] using hx
+  obtain ⟨R,hR'⟩ := descend r hR
+  obtain ⟨S,hS'⟩ := descend s hS
+  obtain ⟨V,hV'⟩ := descend v hV
+  refine ⟨R,S,V,f.injective ?_,f.injective ?_,f.injective ?_⟩
+  · simpa only [map_pow,map_neg,map_ofNat,hR'] using hr
+  · simpa only [map_pow,map_div₀,map_add,map_ofNat,hR',hS'] using hs
+  · simpa only [map_pow,map_div₀,map_sub,map_ofNat,hR',hV'] using hv
 
 def bState : ℕ → ℤ × ℤ × ℤ × ℤ
   | 0 => (2, 1, 0, -1)
@@ -1371,51 +1303,16 @@ lemma bState_eq (n : ℕ) : bState n = (b n,b (n+1),b (n+2),b (n+3)) := by
     rw [bState,ih]
     rfl
 
-lemma small_no_rep (p : ℕ) (hp : p.Prime) (hle : p ≤ 31) :
-    ¬ ∃ x y : ℤ, (p:ℤ)=x^2+55*y^2 := by
-  rintro ⟨x,y,h⟩
-  have hp' : (p:ℤ)≤31 := by exact_mod_cast hle
-  have hy : y=0 := by
-    by_contra hY
-    have hP : (1:ℤ) ≤ y^2 := by
-      have h0 : y^2 ≠ 0 := pow_ne_zero _ hY
-      have hn := sq_nonneg y
-      omega
-    nlinarith [sq_nonneg x]
-  have he : p = x.natAbs^2 := by
-    have h' := congrArg Int.natAbs (by simpa [hy] using h : (p:ℤ)=x^2)
-    simpa [Int.natAbs_pow] using h'
-  have hD : x.natAbs ∣ p := ⟨x.natAbs,by rw [he,pow_two]⟩
-  rcases hp.eq_one_or_self_of_dvd _ hD with he'|he'
-  · simp [he'] at he
-    exact hp.ne_one he
-  · rw [he'] at he
-    have := hp.two_le
-    nlinarith
-
 lemma b_thirty_one : b 31 = -16711 := by
   rw [← show (bState 31).1 = b 31 by rw [bState_eq]]
   norm_num [bState]
 
-lemma exact_result (p : ℕ) (hp : p.Prime) :
-    ((∃ x y : ℤ, (p:ℤ)=x^2+55*y^2) ↔ (p:ℤ) ∣ b p-1) := by
-  by_cases h : p=2 ∨ p=3 ∨ p=5 ∨ p=11 ∨ p=31
-  · have hle : p ≤ 31 := by omega
-    have hN := small_no_rep p hp hle
-    have hD : ¬(p:ℤ) ∣ b p-1 := by
-      rcases h with rfl|rfl|rfl|rfl|rfl
-      all_goals norm_num [b, b_thirty_one]
-    exact ⟨fun h => False.elim (hN h),fun h => False.elim (hD h)⟩
-  · push Not at h
-    obtain ⟨h2,h3,h5,h11,h31⟩ := h
-    exact (rep_iff_criterion hp h2 h5 h11).trans
-      (congruence_iff_criterion hp h2 h3 h5 h11 h31).symm
-
 end A033235
-
-theorem OMA.reusedParent : type_of% @OMA.S_oeis_a033235.main := by
-  exact A033235.exact_result
 
 theorem OMA.solution : OMA.R_oeis_a033235_R1.H2 := by
   intro p hp hd
-  exact (OMA.reusedParent p hp).2 hd
+  by_cases h : p=2 ∨ p=3 ∨ p=5 ∨ p=11 ∨ p=31
+  · rcases h with rfl|rfl|rfl|rfl|rfl <;> norm_num [OMA.S_oeis_a033235.b, A033235.b_thirty_one] at hd
+  · push Not at h
+    obtain ⟨h2,h3,h5,h11,h31⟩ := h
+    exact A033235.rep_iff_criterion hp h2 h5 h11 (A033235.congruence_iff_criterion hp h2 h3 h5 h11 h31 hd)

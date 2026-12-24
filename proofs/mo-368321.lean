@@ -1,9 +1,8 @@
 import OMAStatements.S_mo_368321
-import Mathlib
+
 theorem OMA.solution : type_of% @OMA.S_mo_368321.main := by
-  intro f g T x t b hf hg hT hTd
+  intro f g T x t b hf hg hTf hT
   constructor
-  · have := hTd.exp
-    rw [hT] at this
-    exact this
+  · have h := hT.exp
+    rwa [hTf] at h
   · exact (((hf x).exp).mul hg).congr_deriv (by ring)

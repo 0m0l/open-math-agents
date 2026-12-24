@@ -1,0 +1,17 @@
+{
+  "id": "mo-507850-three",
+  "title": "Equal-diameter dissections of a triangle into convex quadrilaterals",
+  "statement": "Let $n\\ge3$ be an integer. Can every nondegenerate plane triangle be partitioned into exactly $n$ strictly convex quadrilaterals with pairwise disjoint interiors and the same diameter? The question asks whether this holds for every $n\\ge3$; the case $n=3$ is already open.\n\nNo triangle can be cut into two convex quadrilaterals: two convex pieces of a triangle are separated by a line, which leaves at least one triangle. So $n=3$ is the first admissible number of pieces.",
+  "why_open": "Nandakumar asks for dissections of a triangle into a prescribed number of strictly convex quadrilaterals of equal diameter, starting with three pieces and continuing with larger numbers. The source has no posted solution for any number of pieces.",
+  "references": [
+    "https://mathoverflow.net/questions/507850/cutting-triangles-into-convex-quadrilaterals-with-equal-diameter"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry"
+  ],
+  "proposer": "JJYYY-JJY",
+  "authors": [
+    "Nandakumar R"
+  ],
+  "year": 2026
+}

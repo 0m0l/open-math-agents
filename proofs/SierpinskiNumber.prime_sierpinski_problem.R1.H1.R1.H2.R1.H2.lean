@@ -2,136 +2,45 @@ import OMAReductions.R_SierpinskiNumber_prime_sierpinski_problem_R1_H1_R1_H2_R1
 
 namespace ModCertificates
 
-private def modularPower (m a : ℕ) : ℕ → ℕ :=
-  Nat.binaryRec 1 (fun b _ x => (x * x * (if b then a else 1)) % m)
-
-private def squareChain (m : ℕ) : ℕ → ℕ → ℕ
-  | 0, x => x
-  | t + 1, x => squareChain m t ((x * x) % m)
-
-private theorem cast_mod {d m : ℕ} (hd : d ∣ m) (x : ℕ) :
-    ((x % m : ℕ) : ZMod d) = x := by
+theorem cast_mod {d m : ℕ} (hd : d ∣ m) (x : ℕ) :
+    ((x % m) : ZMod d) = x := by
   rw [ZMod.natCast_eq_natCast_iff', Nat.mod_mod_of_dvd _ hd]
 
-private theorem cast_modularPower {d m : ℕ} (hd : d ∣ m) (a k : ℕ) :
-    ((modularPower m a k : ℕ) : ZMod d) = (a : ZMod d) ^ k := by
-  induction k using Nat.binaryRec with
-  | zero => simp [modularPower]
-  | bit b n ih =>
-    by_cases h : n = 0 ∧ b = false
-    · obtain ⟨rfl, rfl⟩ := h
-      simp [modularPower]
-    · rw [modularPower, Nat.binaryRec_eq b n (Or.inr (by
-        intro hn
-        cases b <;> simp_all)), cast_mod hd]
-      push_cast
-      unfold modularPower at ih
-      rw [ih]
-      cases b <;> simp [Nat.bit, two_mul, pow_add, mul_assoc]
+theorem S {d m : ℕ} (hd : d ∣ m) (t x : ℕ) :
+    (((fun y => y * y % m)^[t] x : ℕ) : ZMod d) = (x : ZMod d) ^ 2 ^ t := by
+  induction t with
+  | zero => simp
+  | succ t ih => rw [Function.iterate_succ_apply', cast_mod hd, Nat.cast_mul, ih, ← sq, ← pow_mul, ← pow_succ]
 
-private theorem cast_squareChain {d m : ℕ} (hd : d ∣ m) (t x : ℕ) :
-    ((squareChain m t x : ℕ) : ZMod d) = (x : ZMod d) ^ (2 ^ t) := by
-  induction t generalizing x with
-  | zero => simp [squareChain]
-  | succ t ih =>
-    rw [squareChain, ih, cast_mod hd, Nat.cast_mul, ← pow_two, ← pow_mul,
-      pow_succ']
-
-private theorem prime_of_certificate (k t a : ℕ) (hk : 0 < k) (hsize : k < 2 ^ (t + 1))
-    (hc : let m := k * 2 ^ (t + 1) + 1
-          squareChain m t (modularPower m a k) + 1 = m) :
-    (k * 2 ^ (t + 1) + 1).Prime := by
+abbrev C (k t : ℕ) : Prop :=
   let m := k * 2 ^ (t + 1) + 1
-  change m.Prime
-  change squareChain m t (modularPower m a k) + 1 = m at hc
-  have hm : 0 < m := by dsimp [m]; omega
-  have hm' : 1 < m := by
-    dsimp [m]
-    have hpos : 0 < k * 2 ^ (t + 1) := by positivity
-    omega
+  t < 8192 ∧ k < 2 ^ (t + 1) ∧ m % 2 = 1 ∧ 1 < m ∧ (fun x => x * x % m)^[t] (3 ^ k % m) + 1 = m
+
+theorem P {k t : ℕ} (H : C k t) : ∃ n ≤ 8192, (k * 2 ^ n + 1).Prime := by
+  obtain ⟨b, h, o, l, c⟩ := H
+  refine ⟨t + 1, b, ?_⟩
+  set m := k * 2 ^ (t + 1) + 1 with e
   by_contra hn
-  let d := m.minFac
-  have hd : d.Prime := Nat.minFac_prime hm'.ne'
-  have hdm : d ∣ m := Nat.minFac_dvd m
-  have hmOdd : m % 2 = 1 := by
-    dsimp [m]
-    rw [pow_succ, ← Nat.mul_assoc]
-    omega
-  have hd2 : 2 < d := by
-    refine lt_of_le_of_ne hd.two_le ?_
-    intro h
-    have h2m : 2 ∣ m := h ▸ hdm
-    simp [Nat.dvd_iff_mod_eq_zero, hmOdd] at h2m
-  let : Fact d.Prime := ⟨hd⟩
-  let : Fact (2 < d) := ⟨hd2⟩
-  let x : ZMod d := (a : ZMod d) ^ k
-  have hneg : x ^ (2 ^ t) = -1 := by
-    have h := congrArg (fun j : ℕ => (j : ZMod d)) hc
-    push_cast at h
-    rw [cast_squareChain hdm, cast_modularPower hdm,
-      (ZMod.natCast_eq_zero_iff _ _).mpr hdm] at h
-    exact eq_neg_of_add_eq_zero_left h
-  have hx : x ^ (2 ^ (t + 1)) = 1 := by
-    rw [pow_succ, pow_mul, hneg]
-    norm_num
-  have hx0 : x ≠ 0 := by
-    rintro h
-    simp [h] at hx
-  have ho : orderOf x = 2 ^ (t + 1) := by
-    apply orderOf_eq_of_pow_and_pow_div_prime (by positivity) hx
-    intro p hp hpd
-    have hp2 : p = 2 :=
-      (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow hpd)
-    subst p
-    rw [pow_succ, Nat.mul_div_cancel _ (by decide : 0 < 2), hneg]
-    exact ZMod.neg_one_ne_one
-  have hle : 2 ^ (t + 1) ≤ d - 1 :=
-    Nat.le_of_dvd (by omega) (ho ▸ ZMod.orderOf_dvd_card_sub_one hx0)
-  have hs := Nat.minFac_sq_le_self hm hn
-  change d ^ 2 ≤ m at hs
-  have hstrict : m < d ^ 2 := by
-    have hb : (2 ^ (t + 1) : ℕ) + 1 ≤ d := by omega
-    have hsquare := Nat.mul_le_mul hb hb
-    have hkbound : k * 2 ^ (t + 1) ≤ 2 ^ (t + 1) * 2 ^ (t + 1) :=
-      Nat.mul_le_mul_right _ hsize.le
-    dsimp [m]
-    nlinarith
-  omega
+  have hd := Nat.minFac_dvd m
+  have : Fact m.minFac.Prime := ⟨Nat.minFac_prime l.ne'⟩
+  have : Fact (2 < m.minFac) := ⟨this.1.two_le.lt_of_ne fun h => by rw [← h] at hd; omega⟩
+  have x : ((3 : ZMod m.minFac) ^ k) ^ 2 ^ t = -1 := by
+    have := congrArg (Nat.cast : ℕ → ZMod m.minFac) c
+    push_cast [S hd, cast_mod hd, (ZMod.natCast_eq_zero_iff _ _).2 hd] at this
+    linear_combination this
+  have ho : orderOf ((3 : ZMod m.minFac) ^ k) = 2 ^ (t + 1) :=
+    orderOf_eq_prime_pow (by rw [x]; exact ZMod.neg_one_ne_one) (by rw [pow_succ, pow_mul, x, neg_one_sq])
+  have := ho ▸ orderOf_le_card_univ (x := (3 : ZMod m.minFac) ^ k)
+  rw [ZMod.card] at this
+  nlinarith [Nat.minFac_sq_le_self (by omega) hn, Nat.one_lt_two_pow' t]
 
-private def T : List ℕ := [
-  3074989, 68452309, 203020506, 294694196, 383868500, 460719733, 586394546, 600575782,
-  619067363, 656340630, 661390118, 738062310, 741651867, 810683425, 940301724, 977798804,
-  1024091094, 1059648975, 1224311686, 1270796220, 1327760756, 1407930807, 1469992501, 1483418358,
-  1579308083, 1757043740, 1895975244, 1916883276, 1972298015, 1993253665, 2007019516, 2012452442
-]
-
-private def expW (k : ℕ) : ℕ :=
-  ((T.find? fun t => t / 8012 == k).map (· % 8012)).getD 0
-
-private def certOk (k : ℕ) : Prop :=
-  let t := expW k - 1
-  let m := k * 2 ^ (t + 1) + 1
-  0 < k ∧ 0 < expW k ∧ expW k ≤ 8192 ∧ k < 2 ^ (t + 1) ∧
-    squareChain m t (modularPower m 3 k) + 1 = m
-
-private theorem primeCert (k : ℕ) (h : certOk k) : (k * 2 ^ expW k + 1).Prime := by
-  dsimp [certOk] at h
-  obtain ⟨hk0, hn0, _, hsize, hc⟩ := h
-  have hs : expW k - 1 + 1 = expW k := Nat.sub_add_cancel hn0
-  have hp := prime_of_certificate k (expW k - 1) 3 hk0 hsize hc
-  rwa [hs] at hp
+def E (k : ℕ) : ℕ :=
+  ([345720, 255126, 50556, 108808, 221108, 240666, 26379, 25733, 8411, 226275, 517429, 117487, 144813,
+    169888, 194522, 333441, 175535, 269969, 283122, 118445, 74, 298943, 410879, 70389, 388887, 3673,
+    520672, 24227, 589994, 25001, 211543, 330756].filter (· % 151 == k % 151)).sum / 151 + 4103
 
 end ModCertificates
 
-open ModCertificates
-
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 50000 in
-theorem OMA.solution : OMA.R_SierpinskiNumber_prime_sierpinski_problem_R1_H1_R1_H2_R1.H2 := by
-  intro k hk
-  have hc : certOk k := by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
-    repeat' rcases hk with rfl | hk
-    all_goals dsimp [certOk]
-    all_goals decide +kernel
-  exact ⟨expW k, hc.2.2.1, primeCert k hc⟩
+theorem OMA.solution : OMA.R_SierpinskiNumber_prime_sierpinski_problem_R1_H1_R1_H2_R1.H2 :=
+  fun k hk => ModCertificates.P
+    ((by decide +kernel : ∀ k ∈ _, ModCertificates.C k (ModCertificates.E k)) k hk)

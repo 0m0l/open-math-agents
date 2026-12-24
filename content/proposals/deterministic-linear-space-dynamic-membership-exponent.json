@@ -1,0 +1,21 @@
+{
+  "id": "deterministic-linear-space-dynamic-membership-exponent",
+  "title": "Amortized cell-probe complexity of deterministic linear-space dynamic membership",
+  "statement": "Work in Yao's cell-probe model. For $N \\ge 2$ let $w = 2\\lceil \\log_2 N \\rceil$; keys are $w$-bit words. A *deterministic dynamic membership structure* for $N$ keys uses $S$ cells of $w$ bits, starts from a fixed initial memory, and supports $\\mathrm{insert}(x)$ and $\\mathrm{member}(x)$; each operation is a deterministic adaptive decision tree that reads and writes cells, and its cost is the number of cells it accesses. It must answer every $\\mathrm{member}$ query correctly on every sequence of at most $2N$ operations containing at most $N$ distinct insertions.\n\nFor a constant $C \\ge 1$, let $T_C(N)$ be the least $t$ such that some such structure with $S \\le CN$ cells performs every such sequence with total cost at most $t \\cdot N$ (so $t$ is the amortized number of probes per operation).\n\n**Problem.** Is there a constant $C$ with $T_C(N) = O(\\log\\log N)$?\n\nA positive answer would give the exact order $\\Theta(\\log\\log N)$, since $T_C(N) = \\Omega(\\log\\log N)$ is known for every fixed $C$. A negative answer means that $T_C(N)/\\log\\log N$ is unbounded for every fixed $C$. The best known upper bound, with $L = \\log_2\\log_2 N$, is $T_C(N) = O\\big(L \\cdot 2^{\\sqrt{\\log_2 L\\,(2\\log_2\\log_2 L + c)}}\\big) = L^{1+o(1)}$ for some constants $C$ and $c$.",
+  "why_open": "**Current bounds.** Both come from Hu, Kuszmaul, Kuszmaul and Liang, *Nearly Tight Bounds for Deterministic Dynamic Dictionaries* (arXiv:2612.29784v1, 17 December 2026), whose dictionaries support insertions and membership lookups, as here.\n\n- **Lower bound (Theorem B.1).** For every constant $C \\ge 1$, $w = 2\\lceil\\log_2 n\\rceil$ and keys from $[n^2]$ or $[2^w]$, every deterministic dictionary with at most $Cn$ cells of $w$ bits makes $\\Omega(n\\log\\log n)$ probes on some legal sequence of $2n$ operations with at most $n$ insertions. Theorem 10.5 gives the slightly weaker $\\Omega(n\\log\\log n/\\log\\log\\log n)$ by a different argument. These improve the $\\Omega(n\\log\\log\\log n)$ of Yingchareonthawornchai and Zuzic (arXiv:2612.15100, Theorem 1.1).\n- **Upper bound (Theorem 8.1).** For $2\\lceil\\log_2 n\\rceil \\le w \\le c\\lceil\\log_2 n\\rceil$ and keys from $[2^w]$, a deterministic word-RAM dictionary with $O(n)$ words performs every operation in worst-case time $O(\\mathcal{T}(L))$, where $L = \\log_2\\log_2 n$ and $\\mathcal{T}(x) = x \\cdot 2^{\\sqrt{\\log_2 x\\,(2\\log_2\\log_2 x + C')}} = x^{1+o(1)}$. This carries over to the cell-probe model. It improves the $O((\\log\\log n)^2/\\log\\log\\log n)$ of the exponential search trees of Andersson and Thorup (arXiv:cs/0210006).\n\n**What remains.** The authors state that these results settle the complexity up to a factor of $(\\log\\log n)^{o(1)}$. This problem asks whether that factor can be removed. The paper does not list it as a separate open problem; the question of the true order between the known bounds was raised by Yingchareonthawornchai and Zuzic. The proposer knows of no later result closing the gap as of 23 December 2026. The paper is a recent preprint, and its authors describe Appendix B, which contains Theorem B.1, as less thoroughly edited.",
+  "references": [
+    "https://arxiv.org/abs/2612.29784",
+    "https://arxiv.org/abs/2612.15100",
+    "https://arxiv.org/abs/cs/0210006"
+  ],
+  "fields": [
+    "Computer Science",
+    "Computational Complexity"
+  ],
+  "authors": [
+    "Sorrachai Yingchareonthawornchai",
+    "Goran Zuzic"
+  ],
+  "year": 2026,
+  "proposer": "whiteshade15"
+}

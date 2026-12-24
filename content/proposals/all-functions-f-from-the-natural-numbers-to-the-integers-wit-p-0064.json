@@ -1,0 +1,16 @@
+{
+  "id": "all-functions-f-from-the-natural-numbers-to-the-integers-wit-p-0064",
+  "title": "All functions f from the natural numbers to the integers with f(x+f(y))² = f(x²) + 2f(x|f(y)|) + f(y²)",
+  "statement": "Let $\\mathbb N=\\{0,1,2,\\ldots\\}$. Find all functions $f:\\mathbb N\\to\\mathbb Z$ such that for all $x,y\\in\\mathbb N$ with $x+f(y)\\in\\mathbb N$,\n$$f(x+f(y))^2=f(x^2)+2f(x|f(y)|)+f(y^2).$$\n\nThe functions $f(x)=x$, $f\\equiv0$ and $f\\equiv4$ are solutions. Are there any others? An answer is a complete list of the solutions with a proof.",
+  "why_open": "The equation was posted on 6 May 2024 in the Vietnamese forum Diễn đàn Toán học (VMF). The thread has one reply, of 27 September 2026, with a partial solution: if $f(a)=0$ for some $a\\in\\mathbb N$, then $f$ is the identity or the zero function.\n\nThe case where $f$ vanishes nowhere is not settled there. It is not empty: the constant $f\\equiv4$ is a solution, since $4^2=4+2\\cdot4+4$, which the thread does not mention. The proposer found no other source that treats the equation.\n\nConvention: $\\mathbb N$ contains $0$ here, so that every term of the equation is defined and the identity falls under the partial solution above.",
+  "references": [
+    "https://diendantoanhoc.org/topic/195019-f2xfyfx22fxfyfy2/"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "poset"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

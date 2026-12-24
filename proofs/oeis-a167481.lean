@@ -10,7 +10,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a167481.main := by
     exact sum_congr rfl fun x hx => by
       rw [Nat.succ_sub (mem_range_succ_iff.1 hx), pow_succ]
       ring
-  have c : ((k:ℤ)+2) * (k+2).centralBinom = 2*(2*(k+1)+1) * (k+1).centralBinom :=
-    mod_cast Nat.succ_mul_centralBinom_succ (k+1)
+  have c := congrArg (Nat.cast : ℕ → ℤ) (Nat.succ_mul_centralBinom_succ (k+1))
+  push_cast at c
   simp [s]
   linear_combination c

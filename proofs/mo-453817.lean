@@ -1,158 +1,124 @@
 import OMAStatements.S_mo_453817
-import Mathlib
 
-open scoped InnerProductSpace
-open Filter Topology
+open OMA.S_mo_453817
+open Filter Topology TopologicalSpace
+open scoped InnerProductSpace ENNReal
 
-namespace OMA.Aux453817
+universe v
 
-universe u
+namespace OMA.P_mo_453817
 
-abbrev ι := ULift.{u} ℕ
-noncomputable abbrev H := lp (fun _ : ι => ℂ) 2
+abbrev I := ULift.{v} ℕ
 
-noncomputable def b : HilbertBasis ι ℂ H := HilbertBasis.ofRepr (LinearIsometryEquiv.refl ℂ _)
+noncomputable abbrev X : Type v := lp (fun _ : I.{v} => ℂ) 2
 
-instance sep : TopologicalSpace.SeparableSpace H := by
-  have h1 : TopologicalSpace.IsSeparable (Submodule.span ℂ (Set.range b) : Set H) :=
-    (Set.countable_range b).isSeparable.span
-  have h2 := h1.closure
-  rw [← Submodule.topologicalClosure_coe, b.dense_span] at h2
-  exact TopologicalSpace.isSeparable_univ_iff.mp (by simpa using h2)
+def next (n : I.{v}) : I.{v} := ⟨n.down + 1⟩
 
-def f (n : ℕ) : ℕ := if n % 2 = 0 then n + 1 else n - 1
-
-theorem f_invol : Function.Involutive f := by
-  intro n
-  unfold f
-  by_cases h : n % 2 = 0
-  · have h' : (n + 1) % 2 ≠ 0 := by omega
-    simp [h, h']
-  · have h' : (n - 1) % 2 = 0 := by omega
-    simp only [h, h', if_false, if_true]
-    omega
-
-theorem f_ne (n : ℕ) : f n ≠ n := by
-  unfold f
-  split_ifs <;> omega
-
-def σ : ι ≃ ι :=
-  (Equiv.ulift.trans (Function.Involutive.toPerm f f_invol)).trans Equiv.ulift.symm
-
-theorem σ_ne (n : ι) : σ n ≠ n := by
+lemma next_ne (n : I.{v}) : n ≠ next n := by
   intro h
-  apply f_ne n.down
-  have := congrArg ULift.down h
-  simpa [σ] using this
+  have hh := congrArg ULift.down h
+  simp [next] at hh
 
-noncomputable def b' : HilbertBasis ι ℂ H :=
-  HilbertBasis.mk (v := b ∘ σ) (b.orthonormal.comp σ σ.injective) (by
-    rw [EquivLike.range_comp, b.dense_span])
+noncomputable def b : HilbertBasis I.{v} ℂ X.{v} :=
+  ⟨LinearIsometryEquiv.refl ℂ X.{v}⟩
 
-noncomputable def T : H ≃ₗᵢ[ℂ] H := b'.repr.trans b.repr.symm
+lemma bn (n : I.{v}) : ‖b n‖ = 1 := b.orthonormal.1 n
 
-theorem T_apply (n : ι) : T (b (σ n)) = b n := by
-  have hb : b' n = b (σ n) := by simp [b', HilbertBasis.coe_mk]
-  rw [← hb, T, LinearIsometryEquiv.trans_apply, HilbertBasis.repr_self,
-    HilbertBasis.repr_symm_single]
+lemma bx (n : I.{v}) : b n = lp.single 2 n (1 : ℂ) := by
+  simpa [b] using b.repr_self n
 
-noncomputable def a : H →L[ℂ] H := (T : H →L[ℂ] H)
+lemma sep : SeparableSpace X.{v} := by
+  have h := (Set.countable_range b.{v}).isSeparable.span (R := ℂ)
+  have hc := h.closure
+  change IsSeparable (↑(Submodule.span ℂ (Set.range b.{v})).topologicalClosure : Set X.{v}) at hc
+  rw [b.{v}.dense_span] at hc
+  exact isSeparable_univ_iff.mp hc
 
-noncomputable def R (n : ι) : H ≃ₗᵢ[ℂ] H := (ℂ ∙ b n)ᗮ.reflection
+lemma shiftON : Orthonormal ℂ (fun n : I.{v} => b (next n)) :=
+  b.orthonormal.comp next (by
+    intro a c h
+    have hh := congrArg ULift.down h
+    apply ULift.ext
+    simpa [next] using hh)
 
-noncomputable def W (n : ι) : unitary (H →L[ℂ] H) := Unitary.linearIsometryEquiv.symm (R n)
+noncomputable def A : B X.{v} := shiftON.orthogonalFamily.linearIsometry.toContinuousLinearMap
 
-theorem W_apply (n : ι) (x : H) : (W n : H →L[ℂ] H) x = R n x := rfl
+lemma Ab (n : I.{v}) : A (b n) = b (next n) := by
+  rw [bx]
+  change shiftON.orthogonalFamily.linearIsometry (lp.single 2 n 1) = _
+  rw [OrthogonalFamily.linearIsometry_apply_single, LinearIsometry.toSpanSingleton_apply, one_smul]
 
-theorem a_apply (n : ι) : a (b (σ n)) = b n := T_apply n
+noncomputable def r (n : I.{v}) : X.{v} ≃ₗᵢ[ℂ] X.{v} :=
+  (ℂ ∙ b n)ᗮ.reflection
 
-theorem R_sub (n : ι) (x : H) : R n x - x = -((2:ℂ) * ⟪b n, x⟫_ℂ) • b n := by
-  rw [R, Submodule.reflection_orthogonal_apply, Submodule.reflection_singleton_apply,
-    b.orthonormal.1 n]
-  simp only [RCLike.ofReal_one, one_pow, div_one]
-  have h2 : (2 : ℕ) • (⟪b n, x⟫_ℂ • b n) = ((2 : ℂ) * ⟪b n, x⟫_ℂ) • b n := by
-    rw [← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
-    norm_num
-  rw [h2, neg_smul]
-  abel
-
-theorem inner_tendsto (x : H) : Tendsto (fun m : ℕ => ‖⟪b ⟨m⟩, x⟫_ℂ‖) atTop (𝓝 0) := by
-  have hs := b.orthonormal.inner_products_summable (x := x)
-  have h1 := hs.tendsto_cofinite_zero
-  have h2 : Tendsto (fun m : ℕ => (⟨m⟩ : ι)) atTop cofinite := by
-    rw [← Nat.cofinite_eq_atTop]
-    exact ULift.up_injective.tendsto_cofinite
-  have h3 := h1.comp h2
-  have h4 := (Real.continuous_sqrt.tendsto 0).comp h3
-  simp only [Real.sqrt_zero] at h4
-  refine h4.congr (fun m => ?_)
-  simp [Function.comp, Real.sqrt_sq (norm_nonneg _)]
-
-theorem W_tendsto (x : H) : Tendsto (fun m : ℕ => (W ⟨m⟩ : H →L[ℂ] H) x) atTop (𝓝 x) := by
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have := (inner_tendsto x).const_mul 2
-  simp only [mul_zero] at this
-  refine this.congr (fun m => ?_)
-  rw [W_apply, R_sub, norm_smul, norm_neg, norm_mul, b.orthonormal.1]
+lemma rform (n : I.{v}) (x : X.{v}) : r n x = x - 2 • lp.single 2 n (x n) := by
+  rw [r, Submodule.reflection_orthogonal_apply, Submodule.reflection_singleton_apply, bn]
+  simp only [Complex.ofReal_one, one_pow, div_one, neg_sub]
+  have hi : ⟪b n, x⟫_ℂ = x n := by
+    rw [bx, lp.inner_single_left]
+    simp
+  rw [hi, bx, ← lp.single_smul]
   simp
 
-theorem key (n : ι) : 2 ≤ ‖(W n : H →L[ℂ] H) * a * ((star (W n) : unitary (H →L[ℂ] H)) : H →L[ℂ] H) - a‖ := by
-  have hx : ‖b (σ n)‖ = 1 := b.orthonormal.1 _
-  have hmem : b (σ n) ∈ (ℂ ∙ b n)ᗮ := by
-    rw [Submodule.mem_orthogonal_singleton_iff_inner_right]
-    exact b.orthonormal.2 (σ_ne n).symm
-  have hWx : (W n : H →L[ℂ] H) (b (σ n)) = b (σ n) := by
-    rw [W_apply, R, Submodule.reflection_mem_subspace_eq_self hmem]
-  have hsx : ((star (W n) : unitary (H →L[ℂ] H)) : H →L[ℂ] H) (b (σ n)) = b (σ n) := by
-    have := congrArg (fun T : H →L[ℂ] H => T (b (σ n))) (Unitary.coe_star_mul_self (W n))
-    simp only [ContinuousLinearMap.mul_apply, ContinuousLinearMap.one_apply, hWx] at this
-    exact this
-  have hWb : (W n : H →L[ℂ] H) (b n) = -b n := by
-    rw [W_apply, R, Submodule.reflection_orthogonalComplement_singleton_eq_neg]
-  have hval : ((W n : H →L[ℂ] H) * a * ((star (W n) : unitary (H →L[ℂ] H)) : H →L[ℂ] H) - a)
-      (b (σ n)) = -(2:ℂ) • b n := by
-    simp only [ContinuousLinearMap.sub_apply, ContinuousLinearMap.mul_apply, hsx, a_apply, hWb]
-    module
-  have := ((W n : H →L[ℂ] H) * a * ((star (W n) : unitary (H →L[ℂ] H)) : H →L[ℂ] H) - a).le_opNorm
-    (b (σ n))
-  rw [hval, hx, mul_one, norm_smul, b.orthonormal.1] at this
-  simpa using this
+lemma rself (n : I.{v}) : r n (b n) = -b n := by
+  exact Submodule.reflection_orthogonalComplement_singleton_eq_neg _
 
-end OMA.Aux453817
+lemma rnext (n : I.{v}) : r n (b (next n)) = b (next n) := by
+  rw [rform, bx (next n)]
+  simp [lp.single_apply, next_ne n, Ne.symm (next_ne n)]
+
+noncomputable def u (n : I.{v}) : U X.{v} := Unitary.linearIsometryEquiv.symm (r n)
+
+lemma strongLim : @Tendsto I.{v} (U X.{v}) u cofinite (@nhds _ (strong X.{v}) 1) := by
+  unfold strong
+  rw [nhds_induced, tendsto_comap_iff]
+  apply PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.mpr
+  intro x
+  change Tendsto (fun n => r n x) cofinite (𝓝 x)
+  have h := (lp.hasSum_single (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) x).summable.tendsto_cofinite_zero
+  have h' := (tendsto_const_nhds (x := x)).sub (h.const_smul (2 : ℕ))
+  simpa only [rform, smul_zero, sub_zero] using (h' : Tendsto _ cofinite (𝓝 (x - 2 • (0 : X.{v}))))
+
+lemma evalU (n : I.{v}) : (project X.{v} (u n)).val A (b n) = -b (next n) := by
+  change (Unitary.conjStarAlgAut ℂ _ (u n)) A (b n) = _
+  rw [u, Unitary.conjStarAlgAut_symm_unitaryLinearIsometryEquiv,
+    LinearIsometryEquiv.conjStarAlgEquiv_apply_apply]
+  have hs : (r n).symm = r n := Submodule.reflection_symm
+  rw [hs, rself, map_neg, Ab, map_neg, rnext]
+
+lemma evalOne : (project X.{v} 1).val A = A := by
+  change conjugation X.{v} 1 A = _
+  simp
+
+lemma gap (n : I.{v}) : 2 ≤ dist ((project X.{v} (u n)).val A) A := by
+  rw [dist_eq_norm]
+  have h := (((project X.{v} (u n)).val A) - A).le_opNorm (b n)
+  rw [bn, mul_one, ContinuousLinearMap.sub_apply, evalU, Ab] at h
+  have he : -b (next n) - b (next n) = -((2 : ℂ) • b (next n)) := by rw [two_smul]; abel
+  rw [he, norm_neg, norm_smul, bn, mul_one] at h
+  simpa using h
+
+lemma notEq : pointNorm X.{v} ≠ quotientStrong X.{v} := by
+  intro he
+  letI : TopologicalSpace (U X.{v}) := strong X.{v}
+  letI : TopologicalSpace (PU X.{v}) := pointNorm X.{v}
+  have hp : Continuous[strong X.{v}, pointNorm X.{v}] (project X.{v}) := by
+    rw [he]
+    exact continuous_coinduced_rng
+  have ha : Continuous[pointNorm X.{v}, inferInstance] (fun q : PU X.{v} => q.val A) :=
+    continuous_iInf_dom (i := A) continuous_induced_dom
+  have hc := ha.comp hp
+  have ht := hc.continuousAt.tendsto.comp strongLim
+  change Tendsto (fun n => (project X.{v} (u n)).val A) cofinite (𝓝 ((project X.{v} 1).val A)) at ht
+  rw [evalOne, Metric.tendsto_nhds] at ht
+  have hf := ht 1 (by norm_num)
+  have hg : ∀ᶠ n : I.{v} in cofinite, False := hf.mono fun n hn => by linarith [gap n]
+  exact hg.exists.choose_spec
+
+end OMA.P_mo_453817
+
+open OMA.P_mo_453817
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_453817.main) := by
   intro h
-  have hPS := (h OMA.Aux453817.H).2.1
-  have hU : @Tendsto ℕ (OMA.S_mo_453817.U OMA.Aux453817.H) (fun m => OMA.Aux453817.W ⟨m⟩) atTop
-      (@nhds _ (OMA.S_mo_453817.strong OMA.Aux453817.H) 1) := by
-    rw [nhds_induced, tendsto_comap_iff, PointwiseConvergenceCLM.tendsto_iff_forall_tendsto]
-    intro x
-    convert OMA.Aux453817.W_tendsto x using 2
-    all_goals rfl
-  have hq : @Tendsto ℕ (OMA.S_mo_453817.PU OMA.Aux453817.H)
-      (fun m => OMA.S_mo_453817.project OMA.Aux453817.H (OMA.Aux453817.W ⟨m⟩)) atTop
-      (@nhds _ (OMA.S_mo_453817.quotientStrong OMA.Aux453817.H)
-        (OMA.S_mo_453817.project OMA.Aux453817.H 1)) := by
-    letI : TopologicalSpace (OMA.S_mo_453817.U OMA.Aux453817.H) :=
-      OMA.S_mo_453817.strong OMA.Aux453817.H
-    letI : TopologicalSpace (OMA.S_mo_453817.PU OMA.Aux453817.H) :=
-      OMA.S_mo_453817.quotientStrong OMA.Aux453817.H
-    exact (continuous_coinduced_rng.tendsto 1).comp hU
-  rw [← hPS] at hq
-  have ha : Tendsto (fun m => (OMA.S_mo_453817.project OMA.Aux453817.H
-      (OMA.Aux453817.W ⟨m⟩)).val OMA.Aux453817.a) atTop
-      (𝓝 ((OMA.S_mo_453817.project OMA.Aux453817.H 1).val OMA.Aux453817.a)) := by
-    simp only [nhds_iInf, nhds_induced, tendsto_iInf,
-      tendsto_comap_iff] at hq
-    exact hq OMA.Aux453817.a
-  have h1 : (OMA.S_mo_453817.project OMA.Aux453817.H 1).val OMA.Aux453817.a =
-      OMA.Aux453817.a := by
-    simp [OMA.S_mo_453817.project, OMA.S_mo_453817.conjugation]
-  rw [h1] at ha
-  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp ha 1 one_pos
-  have hd := hN N le_rfl
-  simp only [OMA.S_mo_453817.project, OMA.S_mo_453817.conjugation,
-    Unitary.conjStarAlgAut_apply, dist_eq_norm] at hd
-  have hk := OMA.Aux453817.key ⟨N⟩
-  rw [Unitary.coe_star] at hk
-  linarith
+  exact notEq ((@h X _ _ _ sep).2.1)

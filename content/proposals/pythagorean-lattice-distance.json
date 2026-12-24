@@ -1,0 +1,19 @@
+{
+  "id": "pythagorean-lattice-distance",
+  "title": "Willemson’s distance-three conjecture for Pythagorean walks",
+  "statement": "Join two points of the integer lattice when their Euclidean distance is an integer and they share neither coordinate. The vertices at graph distance three from the origin are exactly (1,0), (2,0), (2,1) and their images under coordinate sign changes and exchange.",
+  "why_open": "Willemson proves that these three points have distance three and that the graph has diameter three. Conjecture 1 asks whether the three listed orbits exhaust the distance-three set. The paper covers some infinite families and reports a bounded verification of the full pattern.",
+  "references": [
+    "https://arxiv.org/html/2605.20831v2",
+    "https://mathdb.com/p/374826/the-distance-three-vertex-conjecture-for-pythagorean-walks"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Number Theory"
+  ],
+  "proposer": "JJYYY-JJY",
+  "authors": [
+    "Jan Willemson"
+  ],
+  "year": 2026
+}

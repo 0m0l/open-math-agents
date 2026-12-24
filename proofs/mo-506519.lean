@@ -1,145 +1,117 @@
 import OMAStatements.S_mo_506519
-import Mathlib
 
 open OMA.S_mo_506519
 
+namespace OMA.P_mo_506519
+
+theorem pd_one {k A : Type*} [CommRing k] [CommRing A] [Algebra k A] {p : A →ₐ[k] k}
+    (d : PointDerivation k A p) : d.toFun 1 = 0 := by
+  have h := d.leibniz' 1 1
+  simp only [mul_one, map_one, one_mul] at h
+  linear_combination -h
+
+theorem pd_zero {k A : Type*} [CommRing k] [CommRing A] [Algebra k A] {p : A →ₐ[k] k}
+    (d : PointDerivation k A p) : d.toFun 0 = 0 := by
+  have h := d.map_add' 0 0
+  simp only [add_zero] at h
+  linear_combination -h
+
+theorem pd_alg {k A : Type*} [CommRing k] [CommRing A] [Algebra k A] {p : A →ₐ[k] k}
+    (d : PointDerivation k A p) (r : k) : d.toFun (algebraMap k A r) = 0 := by
+  rw [Algebra.algebraMap_eq_smul_one, d.map_smul', pd_one, mul_zero]
+
+end OMA.P_mo_506519
+
+open OMA.P_mo_506519 TrivSqZeroExt in
 theorem OMA.solution : type_of% @OMA.S_mo_506519.main := by
   intro k A _ _ _
-  constructor
-  · refine ⟨{
-      toFun := fun D => ⟨{
-        toFun := fun a => { fst := a, snd := D a }
-        map_one' := by
-          apply TrivSqZeroExt.ext
-          · rfl
-          · exact D.map_one_eq_zero
-        map_mul' := by
-          intro a b
-          apply TrivSqZeroExt.ext
-          · rfl
-          · change D (a * b) = a * D b + D a * b
-            simpa [mul_comm] using D.leibniz a b
-        map_zero' := by
-          apply TrivSqZeroExt.ext
-          · rfl
-          · exact D.map_zero
-        map_add' := by
-          intro a b
-          apply TrivSqZeroExt.ext
-          · rfl
-          · exact D.map_add a b
-        commutes' := by
-          intro r
-          apply TrivSqZeroExt.ext
-          · rfl
-          · change D ((algebraMap k A) r) = 0
-            have hr : r • (1 : A) = (algebraMap k A) r := by
-              rw [Algebra.smul_def, mul_one]
-            rw [← hr, D.map_smul, D.map_one_eq_zero, smul_zero]
-      }, fun _ => rfl⟩
-      invFun := fun s => {
-        toLinearMap := {
-          toFun := fun a => (s.1 a).snd
+  refine ⟨⟨?_⟩, fun p => ⟨?_⟩⟩
+  · exact
+    { toFun := fun D =>
+        ⟨{ toFun := fun a => (inl a + inr (D a) : TrivSqZeroExt A A)
+           map_one' := by
+             ext <;> simp [D.map_one_eq_zero]
+           map_mul' := by
+             intro a b
+             ext
+             · simp
+             · simp only [snd_mul, fst_add, snd_add, fst_inl, snd_inl, fst_inr, snd_inr,
+                 D.leibniz, op_smul_eq_mul, smul_eq_mul]
+               ring
+           map_zero' := by
+             ext <;> simp
+           map_add' := by
+             intro a b
+             ext <;> simp only [fst_add, snd_add, fst_inl, snd_inl, fst_inr, snd_inr, map_add]
+               <;> ring
+           commutes' := by
+             intro r
+             ext <;> simp [algebraMap_eq_inl', D.map_algebraMap] }, fun a => by simp⟩
+      invFun := fun s =>
+        { toFun := fun a => (s.1 a).snd
           map_add' := by
             intro a b
-            simpa using congrArg TrivSqZeroExt.snd (s.1.map_add a b)
+            simp only [map_add, snd_add]
           map_smul' := by
             intro r a
-            simpa using congrArg TrivSqZeroExt.snd (s.1.map_smul r a)
-        }
-        leibniz' := by
-          intro a b
-          have h := congrArg TrivSqZeroExt.snd (s.1.map_mul a b)
-          simpa [s.2 a, s.2 b, mul_comm] using h
-        map_one_eq_zero' := by
-          simpa using congrArg TrivSqZeroExt.snd s.1.map_one
-      }
+            simp only [map_smul, snd_smul, RingHom.id_apply]
+          map_one_eq_zero' := by
+            simp only [LinearMap.coe_mk, AddHom.coe_mk, map_one, snd_one]
+          leibniz' := by
+            intro a b
+            simp only [LinearMap.coe_mk, AddHom.coe_mk, map_mul, snd_mul,
+              op_smul_eq_mul, smul_eq_mul, s.2 a, s.2 b]
+            ring }
       left_inv := by
         intro D
-        apply Derivation.ext
-        intro a
-        rfl
+        ext a
+        simp
       right_inv := by
         intro s
         apply Subtype.ext
-        apply AlgHom.ext
-        intro a
-        apply TrivSqZeroExt.ext
-        · exact (s.2 a).symm
-        · rfl
-    }⟩
-  · intro p
-    refine ⟨{
-      toFun := fun D => ⟨{
-        toFun := fun a => { fst := p a, snd := D.toFun a }
-        map_one' := by
-          have h : D.toFun 1 = D.toFun 1 + D.toFun 1 := by
-            simpa using D.leibniz' (1 : A) 1
-          have h1 : D.toFun 1 = 0 := by
-            have h0 : (0 : k) = D.toFun 1 :=
-              add_left_cancel (a := D.toFun (1 : A)) (by simpa using h)
-            exact h0.symm
-          apply TrivSqZeroExt.ext
-          · exact p.map_one
-          · exact h1
-        map_mul' := by
-          intro a b
-          apply TrivSqZeroExt.ext
-          · exact p.map_mul a b
-          · change D.toFun (a * b) = p a * D.toFun b + D.toFun a * p b
-            simpa [mul_comm] using D.leibniz' a b
-        map_zero' := by
-          have h0 : D.toFun (0 : A) = 0 := by
-            simpa using D.map_smul' (0 : k) (0 : A)
-          apply TrivSqZeroExt.ext
-          · exact p.map_zero
-          · exact h0
-        map_add' := by
-          intro a b
-          apply TrivSqZeroExt.ext
-          · exact p.map_add a b
-          · exact D.map_add' a b
-        commutes' := by
-          intro r
-          have h : D.toFun 1 = D.toFun 1 + D.toFun 1 := by
-            simpa using D.leibniz' (1 : A) 1
-          have h1 : D.toFun 1 = 0 := by
-            have h0 : (0 : k) = D.toFun 1 :=
-              add_left_cancel (a := D.toFun (1 : A)) (by simpa using h)
-            exact h0.symm
-          have hr := D.map_smul' r (1 : A)
-          have he : r • (1 : A) = algebraMap k A r := by
-            rw [Algebra.smul_def, mul_one]
-          rw [he] at hr
-          have hr0 : D.toFun (algebraMap k A r) = 0 := by
-            simpa [h1] using hr
-          apply TrivSqZeroExt.ext
-          · exact p.commutes r
-          · exact hr0
-      }, fun _ => rfl⟩
-      invFun := fun s => {
-        toFun := fun a => (s.1 a).snd
-        map_add' := by
-          intro a b
-          simpa using congrArg TrivSqZeroExt.snd (s.1.map_add a b)
-        map_smul' := by
-          intro r a
-          simpa [smul_eq_mul] using congrArg TrivSqZeroExt.snd (s.1.map_smul r a)
-        leibniz' := by
-          intro a b
-          have h := congrArg TrivSqZeroExt.snd (s.1.map_mul a b)
-          simpa [s.2 a, s.2 b, mul_comm] using h
-      }
+        ext a
+        · simp [s.2 a]
+        · simp }
+  · exact
+    { toFun := fun d =>
+        ⟨{ toFun := fun a => (inl (p a) + inr (d.toFun a) : TrivSqZeroExt k k)
+           map_one' := by
+             ext <;> simp [pd_one]
+           map_mul' := by
+             intro a b
+             ext
+             · simp
+             · simp only [snd_mul, fst_add, snd_add, fst_inl, snd_inl, fst_inr, snd_inr,
+                 d.leibniz', op_smul_eq_mul, smul_eq_mul]
+               ring
+           map_zero' := by
+             ext <;> simp [pd_zero]
+           map_add' := by
+             intro a b
+             ext <;> simp only [fst_add, snd_add, fst_inl, snd_inl, fst_inr, snd_inr, map_add,
+               d.map_add'] <;> ring
+           commutes' := by
+             intro r
+             ext <;> simp [algebraMap_eq_inl, pd_alg] }, fun a => by simp⟩
+      invFun := fun s =>
+        { toFun := fun a => (s.1 a).snd
+          map_add' := by
+            intro a b
+            simp only [map_add, snd_add]
+          map_smul' := by
+            intro r a
+            simp only [map_smul, snd_smul, smul_eq_mul]
+          leibniz' := by
+            intro a b
+            simp only [map_mul, snd_mul, op_smul_eq_mul, smul_eq_mul, s.2 a, s.2 b]
+            ring }
       left_inv := by
-        intro D
-        cases D
-        rfl
+        intro d
+        cases d
+        simp
       right_inv := by
         intro s
         apply Subtype.ext
-        apply AlgHom.ext
-        intro a
-        apply TrivSqZeroExt.ext
-        · exact (s.2 a).symm
-        · rfl
-    }⟩
+        ext a
+        · simp [s.2 a]
+        · simp }

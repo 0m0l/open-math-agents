@@ -146,7 +146,7 @@ def checked_request(work, row_file, pr, head, path, mode, lint_file):
             or lint.get('file') != path or int((work / 'artifact/pr.txt').read_text(encoding='utf-8')) != int(pr)):
         raise Refusal('acceptance or trusted lint evidence is missing')
     checked_base = (work / 'writer-lint-base').read_text(encoding='utf-8').strip()
-    lint_inputs = ('data', 'statements', 'reductions', 'content/proposals')
+    lint_inputs = ('data', 'statements', 'reductions', 'content/proposals', 'content/physics/problems')
     if (not OID.fullmatch(checked_base)
             or git(repo, 'diff', '--cached', '--name-only', checked_base, '--', *lint_inputs)
             or git(repo, 'diff', '--name-only', '--', *lint_inputs, f':(exclude,literal){path}')
@@ -550,6 +550,8 @@ def lane_request(lane, ref_key, head, filing_at, request):
 
 
 LANDING_FIELDS = {'commit', 'message', 'objects_ref', 'author', 'claim', 'pr', 'rules'}
+if os.environ.get('OMA_PUBLISHER_MIRROR') == '1':
+    LANDING_FIELDS = LANDING_FIELDS | {'object_pack'}
 # The proof admission rules a [site] lane checks its proofs under (tools/site_batch.sh proof_rules; landing.rules).
 PROOF_RULES = ('tools/lint.py', 'tools/large_proofs.txt')
 
@@ -571,6 +573,8 @@ def landing_fields(lane, ref_key, request):
         return None
     if lane == 'pr':
         raise Refusal('the PR lane carries no landing fields')
+    if 'object_pack' in landing and not re.fullmatch(r'[0-9a-f]{64}', str(landing['object_pack'])):
+        raise Refusal('invalid object pack digest')
     message, commit, ref = landing.get('message'), landing.get('commit'), landing.get('objects_ref')
     if (not isinstance(message, str) or not 1 <= len(message.encode('utf-8')) <= 65536 or '\0' in message
             or commit is not None and not (isinstance(commit, str) and OID.fullmatch(commit))

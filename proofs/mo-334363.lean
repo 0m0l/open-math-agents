@@ -1,143 +1,123 @@
 import OMAStatements.S_mo_334363
-import Mathlib
-
-namespace OMA.MO334363
 
 open OMA.S_mo_334363
 
-noncomputable def G (f : ℝ → ℝ) (η : ℝ) : ℝ := (1 + η ^ 2) ^ 2 * iteratedDeriv 2 f η
+namespace OMA.P_mo_334363
 
-noncomputable def G1 (f : ℝ → ℝ) (η : ℝ) : ℝ :=
-  (1 + η ^ 2) ^ 2 * iteratedDeriv 3 f η + 4 * η * (1 + η ^ 2) * iteratedDeriv 2 f η
+theorem hd (x : ℝ) : HasDerivAt (fun t : ℝ => 1 + t ^ 2) (2 * x) x := by
+  convert! (hasDerivAt_const x (1 : ℝ)).add ((hasDerivAt_id x).pow 2) using 1 <;> try simp [id_eq] <;> ring
 
-theorem hasDerivAt_sq (η : ℝ) : HasDerivAt (fun x : ℝ => 1 + x ^ 2) (2 * η) η := by
-  have h := ((hasDerivAt_id η).pow 2).const_add 1
-  exact h.congr_deriv (by simp)
+theorem hp (x : ℝ) :
+    HasDerivAt (fun t : ℝ => (1 + t ^ 2)^2) (4*x*(1+x^2)) x := by
+  convert! (hd x).pow 2 using 1 <;> try simp [id_eq] <;> ring
 
-theorem hasDerivAt_w (η : ℝ) :
-    HasDerivAt (fun x : ℝ => (1 + x ^ 2) ^ 2) (4 * η * (1 + η ^ 2)) η := by
-  have h := (hasDerivAt_sq η).pow 2
-  exact h.congr_deriv (by simp; ring)
+theorem hq (x : ℝ) :
+    HasDerivAt (fun t : ℝ => 4*t*(1+t^2)) (4*(1+3*x^2)) x := by
+  convert! ((hasDerivAt_id x).const_mul 4).mul (hd x) using 1 <;> try simp [id_eq] <;> ring
 
-theorem hasDerivAt_v (η : ℝ) :
-    HasDerivAt (fun x : ℝ => 4 * x * (1 + x ^ 2)) (4 * (1 + 3 * η ^ 2)) η := by
-  have h := ((hasDerivAt_id η).const_mul 4).mul (hasDerivAt_sq η)
-  exact h.congr_deriv (by simp; ring)
-
-theorem hG (f : ℝ → ℝ) (hf : ContDiff ℝ 4 f) (η : ℝ) : HasDerivAt (G f) (G1 f η) η := by
-  have d2 : Differentiable ℝ (iteratedDeriv 2 f) :=
-    hf.differentiable_iteratedDeriv 2 (by exact_mod_cast (by norm_num : (2 : ℕ) < 4))
-  have h := (hasDerivAt_w η).mul (d2 η).hasDerivAt
-  rw [← iteratedDeriv_succ] at h
-  exact h.congr_deriv (by unfold G1; ring)
-
-theorem hG1 (f : ℝ → ℝ) (hf : ContDiff ℝ 4 f) (η : ℝ) : HasDerivAt (G1 f) (L f η) η := by
-  have d2 : Differentiable ℝ (iteratedDeriv 2 f) :=
-    hf.differentiable_iteratedDeriv 2 (by exact_mod_cast (by norm_num : (2 : ℕ) < 4))
-  have d3 : Differentiable ℝ (iteratedDeriv 3 f) :=
-    hf.differentiable_iteratedDeriv 3 (by exact_mod_cast (by norm_num : (3 : ℕ) < 4))
-  have h := ((hasDerivAt_w η).mul (d3 η).hasDerivAt).add
-    ((hasDerivAt_v η).mul (d2 η).hasDerivAt)
-  rw [← iteratedDeriv_succ, ← iteratedDeriv_succ] at h
-  exact h.congr_deriv (by unfold L; ring)
-
-theorem part1 (f : ℝ → ℝ) (hf : ContDiff ℝ 4 f) :
-    (∀ η, L f η = 0) ↔
-      ∃ A B : ℝ, ∀ η, iteratedDeriv 2 f η = (A * η + B) / (1 + η ^ 2) ^ 2 := by
+theorem affine_aux (g : ℝ → ℝ) (h : Differentiable ℝ g)
+    (h' : Differentiable ℝ (deriv g)) :
+    (∀ x, deriv (deriv g) x = 0) ↔ ∃ A B : ℝ, ∀ x, g x = A*x+B := by
   constructor
-  · intro hL
-    have hc1 : ∀ x y, G1 f x = G1 f y :=
-      is_const_of_deriv_eq_zero (fun η => (hG1 f hf η).differentiableAt)
-        (fun η => by rw [(hG1 f hf η).deriv, hL η])
-    have hH : ∀ η, HasDerivAt (fun x => G f x - G1 f 0 * x) 0 η := by
-      intro η
-      have h := (hG f hf η).sub ((hasDerivAt_id η).const_mul (G1 f 0))
-      exact h.congr_deriv (by rw [hc1 η 0]; simp)
-    have hc0 : ∀ x y, G f x - G1 f 0 * x = G f y - G1 f 0 * y :=
-      is_const_of_deriv_eq_zero (fun η => (hH η).differentiableAt) (fun η => (hH η).deriv)
-    refine ⟨G1 f 0, G f 0, fun η => ?_⟩
-    have hpos : (0 : ℝ) < (1 + η ^ 2) ^ 2 := by positivity
-    rw [eq_div_iff (ne_of_gt hpos)]
-    have h := hc0 η 0
-    unfold G at h ⊢
+  · intro hz
+    have hc (x : ℝ) : deriv g x = deriv g 0 := is_const_of_deriv_eq_zero h' hz x 0
+    have hs (x : ℝ) : HasDerivAt (fun t => g t - deriv g 0 * t) 0 x := by
+      convert! (h x).hasDerivAt.sub ((hasDerivAt_id x).const_mul (deriv g 0)) using 1 <;> simp [hc x]
+    have he (x : ℝ) := is_const_of_deriv_eq_zero
+      (fun x => (hs x).differentiableAt) (fun x => (hs x).deriv) x 0
+    refine ⟨deriv g 0, g 0, fun x => ?_⟩
+    have hx := he x
+    change g x - deriv g 0 * x = g 0 - deriv g 0 * 0 at hx
     linarith
-  · rintro ⟨A, B, h⟩
-    have hGeq : G f = fun η => A * η + B := by
-      funext η
-      have hpos : (0 : ℝ) < (1 + η ^ 2) ^ 2 := by positivity
-      unfold G
-      rw [h η, mul_div_cancel₀ _ (ne_of_gt hpos)]
-    have hlin : ∀ η, HasDerivAt (G f) A η := by
-      intro η
-      rw [hGeq]
-      have h := ((hasDerivAt_id η).const_mul A).add_const B
-      exact h.congr_deriv (by simp)
-    have hG1eq : G1 f = fun _ => A := by
-      funext η
-      exact (hG f hf η).unique (hlin η)
-    intro η
-    have h1 := hG1 f hf η
-    rw [hG1eq] at h1
-    exact h1.unique (hasDerivAt_const η A)
+  · rintro ⟨A,B,hAB⟩ x
+    have he : g = fun t => A*t+B := funext hAB
+    have hh : deriv g = fun _ => A := by
+      rw [he]
+      funext t
+      simpa using (((hasDerivAt_id t).const_mul A).add (hasDerivAt_const t B)).deriv
+    rw [hh]
+    simp
 
-noncomputable def f0 : ℝ → ℝ := fun η => 2 / Real.pi * (Real.arctan η + η / (1 + η ^ 2))
+theorem ode (f : ℝ → ℝ) (hf : ContDiff ℝ 4 f) :
+    (∀ η, L f η = 0) ↔
+      ∃ A B : ℝ, ∀ η, iteratedDeriv 2 f η = (A*η+B)/(1+η^2)^2 := by
+  let g (x : ℝ) := (1+x^2)^2 * iteratedDeriv 2 f x
+  let k (x : ℝ) := 4*x*(1+x^2)*iteratedDeriv 2 f x + (1+x^2)^2*iteratedDeriv 3 f x
+  have h2 := hf.differentiable_iteratedDeriv 2 (by norm_num)
+  have h3 := hf.differentiable_iteratedDeriv 3 (by norm_num)
+  have h2d (x : ℝ) : HasDerivAt (iteratedDeriv 2 f) (iteratedDeriv 3 f x) x := by
+    rw [iteratedDeriv_succ (n := 2)]
+    exact (h2 x).hasDerivAt
+  have h3d (x : ℝ) : HasDerivAt (iteratedDeriv 3 f) (iteratedDeriv 4 f x) x := by
+    rw [iteratedDeriv_succ (n := 3)]
+    exact (h3 x).hasDerivAt
+  have hg (x : ℝ) : HasDerivAt g (k x) x := by
+    convert! (hp x).mul (h2d x) using 1 <;> try rfl <;> try simp [g,k] <;> ring
+  have hk (x : ℝ) : HasDerivAt k (L f x) x := by
+    convert! ((hq x).mul (h2d x)).add ((hp x).mul (h3d x)) using 1
+    unfold L
+    ring
+  have hek : deriv g = k := funext fun x => (hg x).deriv
+  have hgg : Differentiable ℝ g := fun x => (hg x).differentiableAt
+  have hkk : Differentiable ℝ (deriv g) := hek.symm ▸ (fun x => (hk x).differentiableAt)
+  have hL (x : ℝ) : deriv (deriv g) x = L f x := by rw [hek, (hk x).deriv]
+  calc
+    (∀ η, L f η = 0) ↔ (∀ η, deriv (deriv g) η = 0) := by simp [hL]
+    _ ↔ ∃ A B : ℝ, ∀ η, g η = A*η+B := affine_aux g hgg hkk
+    _ ↔ _ := by
+      constructor <;> rintro ⟨A,B,hAB⟩ <;> refine ⟨A,B,fun x => ?_⟩
+      · apply (eq_div_iff (by positivity : (1+x^2)^2 ≠ 0)).2
+        simpa [g, mul_comm] using hAB x
+      · dsimp [g]
+        rw [hAB x]
+        have hn : (1+x^2)^2 ≠ 0 := by positivity
+        field_simp
 
-theorem f0_contDiff : ContDiff ℝ 4 f0 := by
-  unfold f0
-  have hden : ∀ x : ℝ, 1 + x ^ 2 ≠ 0 := fun x => by positivity
-  exact contDiff_const.mul (Real.contDiff_arctan.add
-    (contDiff_id.div (contDiff_const.add (contDiff_id.pow 2)) hden))
+theorem f1d (x : ℝ) : HasDerivAt
+    (fun t : ℝ => 2 / Real.pi * (Real.arctan t + t/(1+t^2)))
+    ((4/Real.pi)/(1+x^2)^2) x := by
+  have hn : (1+x^2) ≠ 0 := by positivity
+  have h := ((Real.hasDerivAt_arctan x).add ((hasDerivAt_id x).div (hd x) hn)).const_mul (2/Real.pi)
+  have hpi := Real.pi_ne_zero
+  convert! h using 1 <;> try rfl
+  simp only [id_eq]
+  field_simp
+  <;> ring
 
-theorem f0_deriv (η : ℝ) : HasDerivAt f0 (4 / Real.pi / (1 + η ^ 2) ^ 2) η := by
-  have hden : 1 + η ^ 2 ≠ 0 := by positivity
-  have hq : HasDerivAt (fun x : ℝ => x / (1 + x ^ 2))
-      ((1 * (1 + η ^ 2) - η * (2 * η)) / (1 + η ^ 2) ^ 2) η :=
-    (hasDerivAt_id η).div (hasDerivAt_sq η) hden
-  have h := ((Real.hasDerivAt_arctan η).add hq).const_mul (2 / Real.pi)
-  have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
-  exact h.congr_deriv (by field_simp; ring)
+theorem f1dd (x : ℝ) :
+    iteratedDeriv 2 (fun t : ℝ => 2/Real.pi * (Real.arctan t + t/(1+t^2))) x =
+      -(16/Real.pi)*x/(1+x^2)^3 := by
+  rw [iteratedDeriv_succ (n := 1)]
+  have h : iteratedDeriv 1 (fun t : ℝ => 2/Real.pi * (Real.arctan t + t/(1+t^2))) =
+      fun t => (4/Real.pi)/(1+t^2)^2 := by
+    funext t
+    simpa using (f1d t).deriv
+  rw [h]
+  have hn : (1+x^2)^2 ≠ 0 := by positivity
+  have hh := ((hasDerivAt_const x (4/Real.pi)).fun_div (hp x) hn).deriv
+  rw [hh]
+  have hpi := Real.pi_ne_zero
+  field_simp
+  <;> ring
 
-theorem f0_deriv2 (η : ℝ) :
-    HasDerivAt (fun x : ℝ => 4 / Real.pi / (1 + x ^ 2) ^ 2)
-      (-(16 / Real.pi) * η / (1 + η ^ 2) ^ 3) η := by
-  have hden : (1 + η ^ 2) ^ 2 ≠ 0 := by positivity
-  have h := (hasDerivAt_const η (4 / Real.pi)).div (hasDerivAt_w η) hden
-  have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
-  have hd : 1 + η ^ 2 ≠ 0 := by positivity
-  exact h.congr_deriv (by field_simp; ring)
+end OMA.P_mo_334363
 
-theorem f0_second (η : ℝ) : iteratedDeriv 2 f0 η = -(16 / Real.pi) * η / (1 + η ^ 2) ^ 3 := by
-  have h1 : deriv f0 = fun x : ℝ => 4 / Real.pi / (1 + x ^ 2) ^ 2 :=
-    funext (fun x => (f0_deriv x).deriv)
-  rw [show (2 : ℕ) = 1 + 1 from rfl, iteratedDeriv_succ, iteratedDeriv_one, h1]
-  exact (f0_deriv2 η).deriv
-
-theorem main' :
-    (∀ f : ℝ → ℝ, ContDiff ℝ 4 f →
-      ((∀ η, L f η = 0) ↔
-        ∃ A B : ℝ, ∀ η, iteratedDeriv 2 f η = (A * η + B) / (1 + η ^ 2) ^ 2)) ∧
-    ¬ (∀ η, L (fun η => 2 / Real.pi * (Real.arctan η + η / (1 + η ^ 2))) η = 0) := by
-  refine ⟨part1, ?_⟩
-  intro hL
-  obtain ⟨A, B, h⟩ := (part1 f0 f0_contDiff).mp hL
-  have k0 := h 0
-  have k1 := h 1
-  have k2 := h 2
-  rw [f0_second] at k0 k1 k2
-  have hc : 0 < 16 / Real.pi := by positivity
-  norm_num at k0 k1 k2
-  have e1 : A + B = -(16 / Real.pi) / 2 := by
-    field_simp at k1 ⊢
-    linarith
-  have e2 : 2 * A + B = -(16 / Real.pi) * 2 / 5 := by
-    field_simp at k2 ⊢
-    linarith
-  have e0 : B = 0 := by
-    exact k0.symm
-  rw [e0] at e1 e2
-  linarith
-
-end OMA.MO334363
+open OMA.P_mo_334363
 
 theorem OMA.solution : type_of% @OMA.S_mo_334363.main := by
-  exact OMA.MO334363.main'
+  constructor
+  · exact ode
+  · intro h
+    have hf : ContDiff ℝ 4 (fun t : ℝ => 2/Real.pi * (Real.arctan t + t/(1+t^2))) := by
+      have hdiv : ContDiff ℝ 4 (fun t : ℝ => t/(1+t^2)) :=
+        contDiff_id.div (by fun_prop) (fun x => by positivity)
+      exact contDiff_const.mul (Real.contDiff_arctan.add hdiv)
+    obtain ⟨A,B,hAB⟩ := (ode _ hf).mp h
+    have h0 := hAB 0
+    have h1 := hAB 1
+    have h2 := hAB 2
+    rw [f1dd] at h0 h1 h2
+    norm_num at h0 h1 h2
+    have hp := Real.pi_pos
+    field_simp at h1 h2
+    nlinarith

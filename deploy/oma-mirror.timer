@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh main's incremental mirror every 15 minutes on hz1
+
+[Timer]
+OnCalendar=*:0/15
+AccuracySec=1s
+Persistent=true
+Unit=oma-mirror.service
+
+[Install]
+WantedBy=timers.target

@@ -200,6 +200,13 @@ claim "406:proofs/f-6.lean:theorem f"
 lane ACCEPT_LANE_RECEIPT_KEYS='{"748a0fabf475b93f":"QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="}'; st=$?
 [[ $st == 0 && ! -e $MOCK_SITE/accepts.log ]] || fail "4: an unpinned key's receipt sent"
 [[ $(jq -r .reason <<< "$(reports 406)") == "accept lane: receipt refused here (unknown_key)" ]] || fail "4: unknown key: $(reports 406)"
+# the variable blank: the committed list tools/receipt_keys.json (every box's key; the mock's is not in it): refused too
+reset
+claim "407:proofs/f-7.lean:theorem f"
+lane ACCEPT_LANE_RECEIPT_KEYS=; st=$?
+[[ $st == 0 && ! -e $MOCK_SITE/accepts.log ]] || fail "4: blank keys: an unlisted key's receipt sent ($st)"
+[[ $(jq -r .reason <<< "$(reports 407)") == "accept lane: receipt refused here (unknown_key)" ]] || fail "4: blank keys: $(reports 407)"
+grep -q 'pinned receipt key(s) (.*748a0fabf475b93f' "$fx/out" || fail "4: blank keys: not the committed list: $(grep pinned "$fx/out")"
 (( FAILS == f0 )) && ok "4 forged, other-seq, expired, unsigned and unpinned receipts never reach accept"
 
 # --- 5 the kill switch; the accept off ---------------------------------------------------------------------------

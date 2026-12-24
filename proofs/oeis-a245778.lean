@@ -1,13 +1,15 @@
 import OMAStatements.S_oeis_a245778
 import Mathlib
 
+-- Previous proof credited @zacb03 (#51160); shortened by @cgaray using Claude Code.
+
 -- The conjecture fails at n = a(19) = 2805112815395742720 = 2^10 3^10 5 11 23 89 107 3851 (Max Alekseyev,
 -- OEIS A245778: A009194(a(19)) < A009194(a(18))): n/tau(n) - sigma(n)/n is an integer, but
 -- m = a(18) = 1377514502970107040 = 2^5 3^4 5 7^2 11^2 19^4 151 911 < n has a larger gcd(m, sigma(m)).
 
 namespace OMA.P21A245778
 
-open ArithmeticFunction
+open ArithmeticFunction OMA.S_oeis_a245778
 
 /-- sigma_k of a product of powers of distinct primes, read off the factorization. -/
 lemma sig (k : ℕ) : ∀ l : List (ℕ × ℕ), (∀ x ∈ l, x.1.Prime) → (l.map Prod.fst).Nodup →
@@ -26,30 +28,30 @@ lemma sig (k : ℕ) : ∀ l : List (ℕ × ℕ), (∀ x ∈ l, x.1.Prime) → (l
       exact Nat.Coprime.pow_right _ ((Nat.coprime_primes hp' (hl _ hq)).2
         fun e => hd.1 (List.mem_map.2 ⟨_, hq, e.symm⟩))
 
-lemma sn : OMA.S_oeis_a245778.divisorSum 2805112815395742720 = 11730471773473105920 := by
-  rw [OMA.S_oeis_a245778.divisorSum, ← sigma_one_apply, show (2805112815395742720 : ℕ) =
+lemma fn : 2805112815395742720 =
     ([(2, 10), (3, 10), (5, 1), (11, 1), (23, 1), (89, 1), (107, 1), (3851, 1)].map
-      fun x : ℕ × ℕ => x.1 ^ x.2).prod by norm_num, sig 1 _ (by norm_num) (by decide)]
+      fun x : ℕ × ℕ => x.1 ^ x.2).prod := by norm_num
+lemma sn : divisorSum 2805112815395742720 = 11730471773473105920 := by
+  rw [divisorSum, ← sigma_one_apply, fn, sig 1 _ (by norm_num) (by decide)]
   simp [Finset.sum_range_succ]
 
 lemma tn : (Nat.divisors 2805112815395742720).card = 7744 := by
-  rw [← sigma_zero_apply, show (2805112815395742720 : ℕ) =
-    ([(2, 10), (3, 10), (5, 1), (11, 1), (23, 1), (89, 1), (107, 1), (3851, 1)].map
-      fun x : ℕ × ℕ => x.1 ^ x.2).prod by norm_num, sig 0 _ (by norm_num) (by decide)]
+  rw [← sigma_zero_apply, fn, sig 0 _ (by norm_num) (by decide)]
   simp
 
-lemma sm : OMA.S_oeis_a245778.divisorSum 1377514502970107040 = 6612069614256513792 := by
-  rw [OMA.S_oeis_a245778.divisorSum, ← sigma_one_apply, show (1377514502970107040 : ℕ) =
+lemma sm : divisorSum 1377514502970107040 = 6612069614256513792 := by
+  rw [divisorSum, ← sigma_one_apply, show (1377514502970107040 : ℕ) =
     ([(2, 5), (3, 4), (5, 1), (7, 2), (11, 2), (19, 4), (151, 1), (911, 1)].map
       fun x : ℕ × ℕ => x.1 ^ x.2).prod by norm_num, sig 1 _ (by norm_num) (by decide)]
   simp [Finset.sum_range_succ]
 
 end OMA.P21A245778
 
+open OMA.P21A245778 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a245778.main) := by
   intro h
   have hterm : OMA.S_oeis_a245778.isTerm 2805112815395742720 :=
-    ⟨362230477194694, by rw [OMA.P21A245778.tn, OMA.P21A245778.sn]; norm_num⟩
+    ⟨362230477194694, by rw [tn, sn]; norm_num⟩
   have hrec := h 2805112815395742720 (by norm_num) hterm 1377514502970107040 (by norm_num) (by norm_num)
-  rw [OMA.P21A245778.sm, OMA.P21A245778.sn] at hrec
+  rw [sm, sn] at hrec
   norm_num at hrec

@@ -27,96 +27,51 @@ namespace FirstTotient
 open Nat Finset OMA.TotientLeft OMA.S_oeis_a219930
 open scoped BigOperators
 
-/- Chebyshev's lower bound forces two primes into a common block of length G above G^T. -/
 set_option maxHeartbeats 1500000 in
 private theorem dense_pair (T L : ℕ) :
     ∃ G u v : ℕ, L < G ∧ G^T ≤ u ∧ u.Prime ∧ v.Prime ∧ u < v ∧ v-u ≤ G := by
-  let t := 16*(T+L+2)
-  let G := 2^t
-  have quad : ∀ j : ℕ, (j+4)^2 ≤ 2^(j+4) := by
-    intro j
-    induction j with
-    | zero => decide
-    | succ j ih =>
-      rw [show j+1+4=j+4+1 by omega, pow_succ 2 (j+4)]
-      exact le_trans (show (j+4+1)^2 ≤ (j+4)^2*2 by nlinarith only [Nat.zero_le j,Nat.zero_le (j^2)]) (Nat.mul_le_mul_right 2 ih)
-  have qt : t^2 ≤ G := by
-    have h := quad (t-4)
-    have E : t-4+4=t := by dsimp [t];omega
-    simpa [E,G] using h
-  have tpos : 0 < t := by dsimp [t];omega
-  have size : 4*(t*(T+2)+1) < G := by
-    dsimp [t] at qt ⊢
-    nlinarith
-  have largeG : L < G := by dsimp [t] at qt; nlinarith
-  have Gpos : 2 ≤ G := by dsimp [G]; exact le_self_pow₀ (by decide) tpos.ne'
+  let m := 8*(T+L+2)
+  let G := 2^(m*2)
   let H := G^T
-  let X := G^(T+2)
-  have XE : X=H*G*G := by dsimp [X,H];ring
+  let s := m*2*(T+2)
+  let X := 2^s
+  have mG : (m+1)^2 ≤ G := (Nat.pow_le_pow_left Nat.lt_two_pow_self 2).trans (pow_mul 2 m 2).ge
+  have size : 4*(s+1)+L < G := by dsimp [s,m] at mG ⊢; nlinarith
+  have XE : X=H*G*G := by rw [← pow_succ, ← pow_succ, ← pow_mul]
   have Hpos : 0 < H := pow_pos (by omega) _
+  have Xp : 0 < X := Nat.two_pow_pos s
   by_contra! bad
   let S := (primesLE X).filter (H ≤ ·)
-  have inj : Set.InjOn (fun n : ℕ => n/G) S := by
-    intro a ha b hb eqn
+  have inj : Set.InjOn (·/G) S := by
+    intro a ha b hb e
     have A := mem_filter.mp ha
     have B := mem_filter.mp hb
-    have gap (a b : ℕ) (e : a/G=b/G) : b-a ≤ G := by
-      have h₁ := Nat.mod_add_div a G
-      have h₂ := Nat.mod_add_div b G
-      have h₃ := Nat.mod_lt b (by omega : 0 < G)
-      rw [e] at h₁
-      omega
-    rcases lt_trichotomy a b with h|h|h
-    · exact False.elim ((not_lt_of_ge (gap a b eqn)) (bad G a b largeG A.2 (prime_of_mem_primesLE A.1) (prime_of_mem_primesLE B.1) h))
-    · exact h
-    · exact False.elim ((not_lt_of_ge (gap b a eqn.symm)) (bad G b a largeG B.2 (prime_of_mem_primesLE B.1) (prime_of_mem_primesLE A.1) h))
-  have sc : S.card ≤ H*G+1 := by
-    rw [← Finset.card_image_of_injOn inj, ← Finset.card_range (H*G+1)]
-    apply card_le_card
-    intro z hz
-    obtain ⟨a,ha,rfl⟩ := mem_image.mp hz
-    have aX := le_of_mem_primesLE (mem_filter.mp ha).1
-    have u := Nat.div_le_div_right (c:=G) aX
-    rw [XE,Nat.mul_div_cancel _ (by omega)] at u
-    exact mem_range.mpr (by omega)
-  have bound : (primesLE X).card ≤ H + (H*G+1) := by
-    have sub : primesLE X ⊆ range H ∪ S := by
-      intro a ha
-      by_cases ah : H ≤ a
-      · exact mem_union_right _ (mem_filter.mpr ⟨ha,ah⟩)
-      · exact mem_union_left _ (mem_range.mpr (by omega))
-    have u := (card_le_card sub).trans (card_union_le _ _)
-    simp only [card_range] at u
+    have := bad G a b (by omega) A.2 (prime_of_mem_primesLE A.1) (prime_of_mem_primesLE B.1)
+    have := bad G b a (by omega) B.2 (prime_of_mem_primesLE B.1) (prime_of_mem_primesLE A.1)
+    have := Nat.lt_div_mul_add (a:=a) (show 0 < G by omega)
+    have := Nat.lt_div_mul_add (a:=b) (show 0 < G by omega)
+    have := Nat.div_mul_le_self a G
+    have := Nat.div_mul_le_self b G
+    simp only at e
+    rw [e] at *
     omega
-  rw [Nat.primesLE_card_eq_primeCounting] at bound
-  have pi := Chebyshev.pi_ge X
-  have Xpos : 1 < X := by rw [XE]; exact one_lt_mul_of_lt_of_le (by nlinarith only [Hpos,Gpos,Nat.mul_le_mul_right G Hpos]) (by omega)
-  have lx := Real.log_pos (show (1:ℝ) < X by exact_mod_cast Xpos)
-  have pi' := (div_le_iff₀ lx).mp pi
-  have l2 := Real.log_pos (show (1:ℝ) < 2 by norm_num)
-  have logX : Real.log X = ((T+2:ℕ):ℝ)*t*Real.log 2 := by
-    dsimp [X,G]
-    push_cast
-    rw [Real.log_pow, Real.log_pow]
-    push_cast
-    ring
-  have up : Real.log ((X:ℝ)+1) ≤ Real.log X + Real.log 2 := by
-    rw [← Real.log_mul (by positivity) (by norm_num)]
-    apply Real.log_le_log (by positivity)
-    have : (1:ℝ) < X := by exact_mod_cast Xpos
-    linarith
-  have bound' : (X.primeCounting:ℝ) ≤ H + (H*G+1 : ℕ) := by exact_mod_cast bound
-  have comb := mul_le_mul_of_nonneg_right bound' lx.le
-  rw [logX] at pi' up comb
-  have c : (X:ℝ)*Real.log 2 ≤ (((H:ℝ)+(H*G+1:ℕ)+1)*((T+2:ℕ):ℝ)*t+1)*Real.log 2 := by
-    linarith only [pi',up,comb]
-  have c' := (mul_le_mul_iff_left₀ l2).mp c
-  have c'' : X ≤ (H+(H*G+1)+1)*(T+2)*t+1 := by exact_mod_cast c'
-  have sm : H+(H*G+1)+1 ≤ 4*(H*G) := by nlinarith only [Nat.mul_le_mul_left H Gpos,Hpos]
-  have est := Nat.mul_le_mul_right ((T+2)*t) sm
-  have big := Nat.mul_lt_mul_of_pos_left size (show 0 < H*G by positivity)
-  rw [XE] at c''
-  nlinarith only [big,est,c'',Nat.mul_pos Hpos (show 0 < G by omega)]
+  have sc : S.card ≤ (range (H*G+1)).card := card_le_card_of_injOn (·/G) (fun a ha => by
+      have u := Nat.div_le_div_right (c:=G) (le_of_mem_primesLE (mem_filter.mp ha).1)
+      rw [XE,Nat.mul_div_cancel _ (by omega)] at u
+      exact mem_range.mpr (Nat.lt_succ_of_le u)) inj
+  have sub : primesLE X ⊆ range H ∪ S := fun a ha => (em (H ≤ a)).elim
+    (fun h => mem_union_right _ (mem_filter.2 ⟨ha,h⟩)) fun h => mem_union_left _ (mem_range.2 (by omega))
+  have bound := (card_le_card sub).trans (card_union_le _ _)
+  simp only [card_range] at sc bound
+  have c : X ≤ s+1+s*#(primesLE X) := (Nat.pow_le_pow_iff_right one_lt_two).1 ((fun k => by
+    rw [pow_add, pow_mul]
+    exact (Chebyshev.two_pow_le_mul_lcmUpto _).trans (Nat.mul_le_mul (Nat.pow_lt_pow_succ one_lt_two)
+      ((lcmUpto_eq_prod_pow_log _).trans_le (prod_le_pow_card _ _ _ fun p _ => pow_log_le_self p (by positivity)))) :
+      ∀ k, 2^(2^k) ≤ 2^(k+1+k*#(primesLE (2^k)))) s)
+  have sm : H+(H*G+1)+1 ≤ 4*(H*G) := by nlinarith only [Nat.mul_le_mul_left H (show 2 ≤ G by omega),Hpos]
+  nlinarith only [c, XE, Nat.mul_le_mul_left s (bound.trans (Nat.add_le_add_left sc H)), Nat.mul_le_mul_left s sm,
+    Nat.mul_lt_mul_of_pos_left (show 4*(s+1) < G by omega) (Nat.mul_pos Hpos (show 0 < G by omega))]
+
 
 /- Minimize the gap g subject to the lower endpoint exceeding A+Cg².
 The buffer permits a smaller gap in the whole window back to p-Cg. -/

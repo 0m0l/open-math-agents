@@ -44,9 +44,6 @@ private theorem coeff_euler (n : ℕ) (F : PowerSeries R) :
   | zero => simp [euler]
   | succ n => rw [euler, coeff_succ_X_mul, coeff_derivative, Nat.cast_succ, mul_comm]
 
-private theorem euler_const (F : PowerSeries R) : constantCoeff (euler F) = 0 := by
-  simp [euler]
-
 private def factor (F G : PowerSeries R) : PowerSeries R :=
   F - euler F - X * (F * G)
 
@@ -75,13 +72,10 @@ private theorem row_eq (F : PowerSeries R) (n : ℕ) :
   rw [coeff_euler, coeff_C_mul] at hr
   have hn : residual F n = row F n -
       coeff n ((F ^ n * G) * (euler F + X * (F * G))) := by
-    have h : (F ^ n * G) * factor F G =
-        F ^ (n + 1) * G - (F ^ n * G) * (euler F + X * (F * G)) := by
-      rw [factor, pow_succ]
-      ring
-    change coeff n ((F ^ n * G) * factor F G) = _
-    rw [h, map_sub]
-    rfl
+    rw [residual, row, ← map_sub]
+    congr 1
+    rw [factor, pow_succ]
+    ring
   change (n : R) * row F n = _ at hr
   rw [hn]
   linear_combination -hr
@@ -101,24 +95,15 @@ private theorem residual_map (f : R →+* S) (F : PowerSeries R) (n : ℕ) :
   simp only [residual, factor, ← geom_map f, ← euler_map f, ← map_X f,
     ← map_pow, ← map_mul, ← map_sub, coeff_map]
 
-private def Agree (n : ℕ) (F H : PowerSeries R) : Prop :=
-  ∀ k < n, coeff k F = coeff k H
+private abbrev Agree (n : ℕ) (F H : PowerSeries R) := X ^ n ∣ F - H
 
-private theorem agree_iff (n : ℕ) (F H : PowerSeries R) :
-    Agree n F H ↔ X ^ n ∣ F - H := by
+private theorem agree_iff {n : ℕ} {F H : PowerSeries R} :
+    Agree n F H ↔ ∀ k < n, coeff k F = coeff k H := by
   simp [Agree, X_pow_dvd_iff, map_sub, sub_eq_zero]
 
 private theorem agree_pow {n : ℕ} {F H : PowerSeries R} (h : Agree n F H) (e : ℕ) :
     Agree n (F ^ e) (H ^ e) :=
-  (agree_iff _ _ _).mpr ((agree_iff _ _ _).mp h |>.trans (sub_dvd_pow_sub_pow F H e))
-
-private theorem agree_mul {n : ℕ} {F H B D : PowerSeries R}
-    (h : Agree n F H) (h' : Agree n B D) : Agree n (F * B) (H * D) := by
-  apply (agree_iff _ _ _).mpr
-  have he : F * B - H * D = (F - H) * B + (B - D) * H := by ring
-  rw [he]
-  exact dvd_add (dvd_mul_of_dvd_left ((agree_iff _ _ _).mp h) _)
-    (dvd_mul_of_dvd_left ((agree_iff _ _ _).mp h') _)
+  h.trans (sub_dvd_pow_sub_pow F H e)
 
 private theorem leading_mul {n : ℕ} {F : PowerSeries R} (h : X ^ n ∣ F)
     (G : PowerSeries R) : coeff n (F * G) = coeff n F * constantCoeff G := by
@@ -133,7 +118,7 @@ private theorem coeff_mul_diff {n : ℕ} {F H B D : PowerSeries R}
       (coeff n F - coeff n H) * constantCoeff B +
       (coeff n B - coeff n D) * constantCoeff H := by
   rw [← map_sub, show F * B - H * D = (F - H) * B + (B - D) * H by ring, map_add,
-    leading_mul ((agree_iff _ _ _).mp h), leading_mul ((agree_iff _ _ _).mp h'), map_sub, map_sub]
+    leading_mul h, leading_mul h', map_sub, map_sub]
 
 private theorem coeff_pow_diff {n : ℕ} {F H : PowerSeries R}
     (h : Agree n F H) (hF : constantCoeff F = 1) (hH : constantCoeff H = 1) (e : ℕ) :
@@ -151,25 +136,24 @@ private theorem residual_diff {n : ℕ} {F H : PowerSeries R}
     residual F n - residual H n = coeff n F - coeff n H := by
   let G : PowerSeries R := geom (n + 1)
   have hG : constantCoeff G = 1 := geom_const _
-  have hGG : Agree n G G := fun _ _ => rfl
+  have hGG : Agree n G G := by simp [Agree]
   have hs (k : ℕ) (hk : k ≤ n) : coeff k (X * (F * G)) = coeff k (X * (H * G)) := by
     cases k with
     | zero => simp
     | succ k =>
-      rw [coeff_succ_X_mul, coeff_succ_X_mul, agree_mul h hGG k (by omega)]
+      rw [coeff_succ_X_mul, coeff_succ_X_mul, agree_iff.mp (dvd_mul_sub_mul h hGG) k (by omega)]
   have hf (k : ℕ) (hk : k ≤ n) :
       coeff k (factor F G) - coeff k (factor H G) =
         (1 - (k : R)) * (coeff k F - coeff k H) := by
     simp only [factor, map_sub, coeff_euler, hs k hk]
     ring
   have ha : Agree n (factor F G) (factor H G) := by
-    intro k hk
-    apply sub_eq_zero.mp
-    rw [hf k hk.le, h k hk, sub_self, mul_zero]
+    refine agree_iff.mpr fun k hk => sub_eq_zero.mp ?_
+    rw [hf k hk.le, agree_iff.mp h k hk, sub_self, mul_zero]
   change coeff n (F ^ n * G * factor F G) - coeff n (H ^ n * G * factor H G) = _
-  rw [coeff_mul_diff (agree_mul (agree_pow h n) hGG) ha,
+  rw [coeff_mul_diff (dvd_mul_sub_mul (agree_pow h n) hGG) ha,
     coeff_mul_diff (agree_pow h n) hGG, coeff_pow_diff h hF hH, hf n le_rfl]
-  simp only [factor, map_sub, euler_const, map_mul, constantCoeff_X, sub_zero,
+  simp only [factor, euler, map_sub, map_mul, constantCoeff_X, zero_mul, sub_zero,
     hF, hH, hG, map_pow, one_pow, mul_one, sub_self]
   ring
 
@@ -182,9 +166,7 @@ private theorem residual_unique {F H : PowerSeries R}
   | h n ih =>
     rcases Nat.eq_zero_or_pos n with rfl | hn
     · simp only [coeff_zero_eq_constantCoeff, hF, hH]
-    · have he := residual_diff ih hF hH
-      rw [h₁ n hn, h₂ n hn, sub_self] at he
-      exact sub_eq_zero.mp he.symm
+    · exact sub_eq_zero.mp (by simpa [h₁ n hn, h₂ n hn] using (residual_diff (agree_iff.mpr ih) hF hH).symm)
 
 private abbrev F₂ := ZMod 2
 
@@ -233,14 +215,11 @@ private theorem U_support (n : ℕ) : coeff n U = 1 ↔ ∃ k : ℕ, n + 1 = 2 ^
     obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' n
     · have hu := congrArg (coeff (2 * m)) U_eq
       simp only [map_add, coeff_one, if_neg hn.ne', X_sq_even, add_zero] at hu
-      rw [hu]
-      constructor
-      · intro he
-        exact (zero_ne_one he).elim
-      · rintro ⟨k, hk⟩
-        cases k with
-        | zero => simp at hk; omega
-        | succ k => rw [pow_succ] at hk; omega
+      simp only [hu, zero_ne_one, false_iff]
+      rintro ⟨k, hk⟩
+      cases k with
+      | zero => simp at hk; omega
+      | succ k => rw [pow_succ] at hk; omega
     · have hu := congrArg (coeff (2 * m + 1)) U_eq
       simp only [map_add, coeff_one, if_neg (by omega : 2 * m + 1 ≠ 0),
         coeff_succ_X_mul, sq_even, zero_add] at hu
@@ -276,24 +255,25 @@ private theorem EU_split : E * U = T ^ 2 + X * (1 + U) ^ 2 := by
   simp only [CharTwo.add_sq, one_pow, mul_pow]
   linear_combination (1 + X) * U_eq
 
+private theorem pow_even (F : PowerSeries F₂) (n : ℕ) : F ^ (2 * n) = (F ^ n) ^ 2 := by
+  rw [← pow_mul, Nat.mul_comm]
+
 -- The even diagonal reduces to the diagonal at half its degree.
 private theorem diagonal (m : ℕ) (hm : 0 < m) : coeff m (B ^ m * T) = 0 := by
   induction m using Nat.strong_induction_on with
   | h m ih =>
     obtain ⟨r, rfl | rfl⟩ := Nat.even_or_odd' m
     · have hT : T ^ 2 * U = T := by
-        calc
-          T ^ 2 * U = T * (U * T) := by ring
-          _ = T := by rw [UT, mul_one]
+        linear_combination T * UT
       have hp : B ^ (2 * r) * T = (B ^ r * T) ^ 2 * U := by
-        rw [mul_pow, mul_assoc, hT, show 2 * r = r * 2 by omega, pow_mul]
+        rw [mul_pow, mul_assoc, hT, pow_even]
       have hs : (B ^ r * T) ^ 2 * U =
           (B ^ r * T) ^ 2 + X * ((B ^ r * T) * U) ^ 2 := by
         linear_combination (B ^ r * T) ^ 2 * U_eq
       rw [hp, hs, map_add, sq_even, X_sq_even, add_zero]
       exact ih r (by omega) (by omega)
     · have hp : B ^ (2 * r + 1) * T = (B ^ r * E) ^ 2 := by
-        rw [pow_succ, mul_assoc, BT, show 2 * r = r * 2 by omega, pow_mul, mul_pow]
+        rw [pow_succ, mul_assoc, BT, pow_even, mul_pow]
       rw [hp, sq_odd]
 
 private theorem geom_congr {e f : ℕ} (h : (e : F₂) = (f : F₂)) :
@@ -315,7 +295,7 @@ private theorem residual_even (m : ℕ) (hm : 0 < m) : residual B (2 * m) = 0 :=
     rw [row, hg, pow_succ, mul_assoc, hB, EU_split]
     have hp : B ^ (2 * m) * (T ^ 2 + X * (1 + U) ^ 2) =
         (B ^ m * T) ^ 2 + X * (B ^ m * (1 + U)) ^ 2 := by
-      rw [show 2 * m = m * 2 by omega, pow_mul]
+      rw [pow_even]
       ring
     rw [hp, map_add, sq_even, X_sq_even, add_zero, diagonal m hm]
   have h := row_eq B (2 * m)
@@ -351,10 +331,8 @@ private theorem B_coeff (n : ℕ) (hn : 3 < n) :
   rw [B, E, CharTwo.add_sq, one_pow, add_mul, one_mul, map_add,
     coeff_X_pow_mul', if_pos (by omega : 2 ≤ n)]
 
-private theorem four_dvd_two_pow {k : ℕ} (hk : 1 < k) : 4 ∣ (2 : ℕ) ^ k := by
-  obtain ⟨j, rfl⟩ : ∃ j, k = j + 2 := ⟨k - 2, by omega⟩
-  rw [pow_add]
-  exact dvd_mul_left 4 (2 ^ j)
+private theorem four_dvd_two_pow {k : ℕ} (hk : 1 < k) : 4 ∣ (2 : ℕ) ^ k :=
+  pow_dvd_pow 2 hk
 
 private theorem large_power {k t : ℕ} (ht : 2 < t) (h : t = 2 ^ k) : 1 < k := by
   by_contra! hk
@@ -385,13 +363,6 @@ private theorem B_support (n : ℕ) (hn : 3 < n) :
     · exact Or.inl ⟨k, hk⟩
     · exact Or.inr ⟨k, by omega⟩
 
-private theorem row_from_source (A : PowerSeries ℤ)
-    (hA : OMA.S_oeis_a397591.IsA397591 A) (n : ℕ) (hn : 0 < n) :
-    row (1 - A) n = 0 := by
-  have h := hA.2 (n + 1) (by omega)
-  rw [row, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  simpa only [geom, coeff_mk, Nat.add_sub_cancel, mul_comm] using h
-
 theorem parity (A : PowerSeries ℤ) (hA : OMA.S_oeis_a397591.IsA397591 A) (n : ℕ)
     (hn : 3 < n) :
     Odd (coeff n A) ↔ ∃ k : ℕ, 1 < k ∧ (n + 1 = 2 ^ k ∨ n = 2 ^ k + 1) := by
@@ -399,8 +370,11 @@ theorem parity (A : PowerSeries ℤ) (hA : OMA.S_oeis_a397591.IsA397591 A) (n : 
   let f := Int.castRingHom F₂
   have hF : constantCoeff F = 1 := by simp [F, hA.1]
   have hres (i : ℕ) (hi : 0 < i) : residual F i = 0 := by
-    have h := (row_eq F i).symm.trans (row_from_source A hA i hi)
-    exact (mul_eq_zero.mp h).resolve_left (by positivity)
+    have hrow : row F i = 0 := by
+      rw [row, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+      simpa only [F, geom, coeff_mk, Nat.add_sub_cancel, mul_comm] using hA.2 (i + 1) (by omega)
+    rw [row_eq] at hrow
+    exact (mul_eq_zero.mp hrow).resolve_left (by positivity)
   have hf : F.map f = B := by
     apply residual_unique _ B_const _ B_residual
     · rw [← coeff_zero_eq_constantCoeff, coeff_map, coeff_zero_eq_constantCoeff, hF, map_one]

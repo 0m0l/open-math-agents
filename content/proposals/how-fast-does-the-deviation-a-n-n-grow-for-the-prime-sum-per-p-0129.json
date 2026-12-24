@@ -1,0 +1,17 @@
+{
+  "id": "how-fast-does-the-deviation-a-n-n-grow-for-the-prime-sum-per-p-0129",
+  "title": "Is a(n) asymptotic to n for the prime-sum permutation OEIS A128280?",
+  "statement": "Let $a$ be OEIS A128280: $a(0)=0$ and, for $n\\ge 1$, $a(n)$ is the least nonnegative integer not yet used such that $a(n-1)+a(n)$ is prime. Let $D(N)=\\max_{n\\le N}|a(n)-n|$.\n\n**Question.** Is $D(N)=o(N)$, that is, is $a(n)\\sim n$?\n\nA positive answer is a proof of this bound; a negative answer is a proof that $\\limsup D(N)/N>0$.",
+  "why_open": "N. J. A. Sloane recorded the \"remarkably small deviations\" of the companion sequence A055265 in OEIS A282695 (2017). A proof that $a$ is a permutation of the nonnegative integers was accepted here on 23 December 2026 (oeis-a128280, statement under review), but to our knowledge no upper bound on $D(N)$ is proved, not even $D(N)=o(N)$.\n\nKnown. $D(N)\\to\\infty$: if $M\\ge 4B+3$, then $|a(n)-n|>B$ for some $n$ near $M!/2$. For fixed $B$, the indices with $|a(n)-n|>B$ have lower density at least $1/2$. Both facts hold for every sequence of nonnegative integers whose consecutive sums are prime, and are formalised in Lean 4. Moreover, near consecutive primes $p\\lt q$ one has $D\\ge (q-p-2)/4$ (elementary, not formalised as such), so the sharper bound $D(N)=O((\\log N)^2)$, which the computation below suggests, would imply prime gaps $O((\\log p)^2)$, as in Cramér's conjecture. The question asked here meets no such obstacle that we know of.\n\nComputation: $D(N)=37, 75, 103, 155, 201, 291$ for $N=10^3,\\dots,10^8$, about $0.8(\\log N)^2$.\n\nDisclosure: the elementary arguments are due to Codex (OpenAI), the Lean formalisation to Claude (Anthropic), under the direction of Valentin Strach.",
+  "references": [
+    "https://oeis.org/A128280",
+    "https://oeis.org/A055265",
+    "https://oeis.org/A282695",
+    "https://oeis.org/A282696",
+    "https://lefttosolve.com/p/oeis-a128280"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

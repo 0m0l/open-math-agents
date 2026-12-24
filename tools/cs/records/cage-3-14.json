@@ -1,0 +1,20 @@
+{
+ "degree": 3,
+ "direction": "below",
+ "girth": 14,
+ "id": "cage-3-14",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_edges": 3000,
+ "max_vertices": 2000,
+ "measure": "vertices",
+ "not_checked": "the lower-bound side (a proof of optimality) is not checked here",
+ "program": "graphs",
+ "record": 372,
+ "statement_sha256": "b3e0635278fcc69d0481b9ed724b4e42b66088e3d0f8f4b6f5ed8fe10d1504e1",
+ "test": "cage",
+ "title": "Cubic graph of girth 14 with fewer than 372 vertices"
+}

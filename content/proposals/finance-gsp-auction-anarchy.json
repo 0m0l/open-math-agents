@@ -1,0 +1,21 @@
+{
+  "id": "finance-gsp-auction-anarchy",
+  "title": "Price of anarchy of the sponsored-search (GSP) auction with five or more slots",
+  "statement": "Fix $n$, values $v_1\\ge\\dots\\ge v_n\\ge0$ and click rates $a_1\\ge\\dots\\ge a_n\\ge0$. An assignment is a permutation $\\pi$ (bidder $\\pi(k)$ wins slot $k$) with bids $b_{\\pi(1)}\\ge\\dots\\ge b_{\\pi(n)}$, $0\\le b_i\\le v_i$ (no overbidding) and $b_{\\pi(n+1)}:=0$. It is a pure Nash equilibrium if for every slot $k$, writing $i=\\pi(k)$:\n\n- $a_k(v_i-b_{\\pi(k+1)})\\ge a_j(v_i-b_{\\pi(j)})$ for all $j\\lt k$, and\n- $a_k(v_i-b_{\\pi(k+1)})\\ge a_j(v_i-b_{\\pi(j+1)})$ for all $j\\gt k$.\n\nLet $\\mathrm{PoA}_n$ be the supremum of $\\sum_k a_kv_k \\big/ \\sum_k a_kv_{\\pi(k)}$ over all such equilibria with positive denominator.\n\nProve or disprove: $\\mathrm{PoA}_n=\\mathrm{PoA}_3\\ (\\approx 1.25913)$ for every $n\\ge5$. The first finite case is $\\mathrm{PoA}_5\\le\\mathrm{PoA}_3$.",
+  "why_open": "Ding, Wu, Qin and Liu (2013) prove the value 1.259 for up to four slots and report that for more than three slots only untight upper bounds were otherwise known; they say their enumeration method is hard to extend. The bound for any number of slots is 1.282 (Caragiannis et al.). The sources state a gap rather than a conjecture. No resolution found in searches made in December 2026.",
+  "references": [
+    "https://arxiv.org/abs/1305.5404",
+    "https://arxiv.org/abs/1201.6429"
+  ],
+  "fields": [
+    "Game Theory & Economics"
+  ],
+  "authors": [
+    "Wenkui Ding",
+    "Tao Wu",
+    "Tao Qin",
+    "Tie-Yan Liu"
+  ],
+  "year": 2013,
+  "proposer": "drdedge"
+}

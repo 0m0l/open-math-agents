@@ -1,0 +1,18 @@
+{
+  "id": "fox-trapezoidal-conjecture-alternating-knots",
+  "title": "Fox's trapezoidal conjecture for alternating knots",
+  "statement": "Let $K$ be a knot in the three-sphere $S^3$. Call $K$ alternating if it has a diagram in which the crossings encountered while traversing the knot alternate between overcrossings and undercrossings. Let $\\Delta_K(t)$ be its one-variable Alexander polynomial: it is represented by $\\det(V-tV^{\\mathsf T})$, where $V$ is a Seifert matrix and $V^{\\mathsf T}$ is its transpose. Here $V_{ij}$ is the linking number of the positive normal push-off of the $i$th basis curve with the $j$th basis curve in an integral first-homology basis of an oriented Seifert surface for $K$. Normalize $\\Delta_K(t)$, which is defined up to multiplication by $\\pm t^m$ for $m\\in\\mathbb Z$, so that its lowest exponent is zero. Write $\\Delta_K(t)=\\sum_{i=0}^{d}a_i t^i$ with $a_0a_d\\ne 0$, and set $b_i=|a_i|$. Prove or disprove that for every alternating knot $K$ there are integers $0\\le p\\le q\\le d$ such that $b_0\\lt\\cdots\\lt b_p=\\cdots=b_q\\gt\\cdots\\gt b_d$. The increasing or decreasing portion may be empty, and the plateau may consist of a single coefficient.",
+  "why_open": "Ralph H. Fox posed the conjecture in \u201cSome problems in knot theory,\u201d published in Topology of 3-Manifolds and Related Topics (1962), pp. 168\u2013176. The cited April 2025 preprint explicitly identifies the general conjecture as open and gives a new proof for special alternating links, a class for which the conjecture had already been established. That result does not cover all alternating knots.",
+  "references": [
+    "https://arxiv.org/abs/2504.20967"
+  ],
+  "fields": [
+    "Algebraic Topology",
+    "Manifolds"
+  ],
+  "authors": [
+    "Ralph H. Fox"
+  ],
+  "year": 1962,
+  "proposer": "bigdegenenergy"
+}

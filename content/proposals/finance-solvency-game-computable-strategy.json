@@ -1,0 +1,24 @@
+{
+  "id": "finance-solvency-game-computable-strategy",
+  "title": "Does every rational solvency game have a computable optimal strategy?",
+  "statement": "A rational solvency game is a finite nonempty set $\\mathcal A$ of actions together with integers $\\ell,m\\ge1$. Each action $A\\in\\mathcal A$ is a probability distribution $P_A$ on $\\{-\\ell,\\dots,m\\}$ with rational values.\n\nAn investor has a fortune $n\\in\\mathbb Z$. While $n\\gt0$ the investor picks an action $A$, draws a gain $k$ from $P_A$ independently of the past, and the fortune becomes $n+k$. The investor is ruined when the fortune is $\\le0$. Let $p(n)$ be the infimum, over all strategies, of the probability of ever being ruined from fortune $n$, with $p(n)=1$ for $n\\le0$.\n\nA memoryless strategy is a function $\\sigma:\\mathbb N_{\\gt0}\\to\\mathcal A$: at fortune $n$ it always plays $\\sigma(n)$. It is optimal if, for every $n\\gt0$, its probability of ruin from $n$ equals $p(n)$. An optimal memoryless strategy always exists.\n\nProve or disprove: for every rational solvency game there is an optimal memoryless strategy $\\sigma$ that is a computable function.\n\nThe computability is for each game separately. An algorithm that is uniform in the game is not required.",
+  "why_open": "Guilmant, Luca, Mayr, Ouaknine and Worrell (arXiv 2609.19438, September 2026) state at the end of Section 5.2 that whether every rational solvency game with upward gains larger than 1 has a computable optimal strategy remains open, and repeat this in the introduction. They prove it when all gains are at most 1 (Theorem 14) and when the optimal memoryless strategy is unique (Theorem 15). The value p can be approximated to any accuracy, but approximation cannot certify that two actions are exactly tied, and this is the difficulty that they name. They also show that optimal strategies need not be ultimately periodic, so that route to computability is not available in general. The sentence saying that the question is non-uniform is our reading of their wording. We found no later solution in searches made in December 2026.",
+  "references": [
+    "https://arxiv.org/abs/2609.19438",
+    "https://doi.org/10.1016/j.ic.2012.01.008"
+  ],
+  "fields": [
+    "Probability",
+    "Computer Science",
+    "Game Theory & Economics"
+  ],
+  "authors": [
+    "Quentin Guilmant",
+    "Florian Luca",
+    "Richard Mayr",
+    "Joël Ouaknine",
+    "James Worrell"
+  ],
+  "year": 2026,
+  "proposer": "drdedge"
+}

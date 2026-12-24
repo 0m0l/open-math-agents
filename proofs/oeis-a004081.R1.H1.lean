@@ -11,38 +11,18 @@ noncomputable def corr (A t : ℝ) : ℝ := 1/(24*t^2)+A/t^4
 noncomputable def seq (A : ℝ) (m : ℕ) : ℝ :=
   harmonicReal m - Real.log (mid m) - corr A (mid m)
 
-private theorem harmonic_cast (m : ℕ) : harmonicReal m = (harmonic m : ℝ) := by
-  simp [harmonicReal, harmonic_eq_sum_Icc, one_div]
-
 private theorem seq_tendsto (A : ℝ) : Tendsto (seq A) atTop (𝓝 eulerGamma) := by
   have upper : Tendsto (fun m : ℕ => harmonicReal m - Real.log (m:ℝ)) atTop
       (𝓝 Real.eulerMascheroniConstant) := by
-    simpa only [harmonic_cast] using Real.tendsto_harmonic_sub_log
-  have lower : Tendsto (fun m : ℕ => harmonicReal m - Real.log ((m:ℝ)+1)) atTop
-      (𝓝 Real.eulerMascheroniConstant) := by
-    simpa only [harmonic_cast] using Real.tendsto_harmonic_sub_log_add_one
-  have cent : Tendsto (fun m : ℕ => harmonicReal m - Real.log (mid m)) atTop
-      (𝓝 Real.eulerMascheroniConstant) := by
-    apply tendsto_of_tendsto_of_tendsto_of_le_of_le' lower upper
-    · filter_upwards with m
-      exact sub_le_sub_left (Real.log_le_log (by dsimp [mid]; positivity)
-        (by dsimp [mid]; linarith)) _
-    · filter_upwards [eventually_ge_atTop (1 : ℕ)] with m hm
-      exact sub_le_sub_left (Real.log_le_log (by exact_mod_cast Nat.zero_lt_of_lt hm)
-        (by dsimp [mid]; linarith)) _
+    simpa [harmonicReal, harmonic_eq_sum_Icc] using Real.tendsto_harmonic_sub_log
   have mt : Tendsto mid atTop atTop :=
     tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds
-  have mi : Tendsto (fun m : ℕ => (mid m)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp mt
-  have ct : Tendsto (fun m : ℕ => corr A (mid m)) atTop (𝓝 0) := by
-    convert (tendsto_const_nhds (x := (24:ℝ)⁻¹)).mul (mi.pow 2) |>.add
-      ((tendsto_const_nhds (x := A)).mul (mi.pow 4)) using 1
-    · ext m
-      simp [corr, div_eq_mul_inv, mul_inv_rev, mul_comm, inv_pow]
-    · simp
   rw [show eulerGamma = Real.eulerMascheroniConstant from upper.limUnder_eq]
   unfold seq
-  simpa only [seq,sub_zero] using cent.sub ct
+  simpa [corr, mid] using (upper.sub ((Real.tendsto_log_comp_add_sub_log (1/2)).comp
+    tendsto_natCast_atTop_atTop)).sub (((tendsto_const_nhds (x := (1:ℝ))).div_atTop
+    (((tendsto_pow_atTop two_ne_zero).comp mt).const_mul_atTop (by norm_num : (0:ℝ) < 24))).add
+    ((tendsto_const_nhds (x := A)).div_atTop ((tendsto_pow_atTop four_ne_zero).comp mt)))
 
 theorem sandwich_of_mono (h : Monotone (seq 0)) (h' : Antitone (seq (-(1/96)))) (m : ℕ) :
     let t := mid m
@@ -57,11 +37,6 @@ theorem sandwich_of_mono (h : Monotone (seq 0)) (h' : Antitone (seq (-(1/96)))) 
     linarith
   · simp only [zero_div, add_zero] at hu
     linarith
-end CantrellMid
-
-
-namespace CantrellMid
-open OMA.S_oeis_a004081
 private noncomputable def q (A x : ℝ) := x^2/24+A*x^4
 private noncomputable def g (A u : ℝ) :=
   2*u-Real.log (1+u)+Real.log (1-u)+q A (2*u/(1-u))-q A (2*u/(1+u))
@@ -163,11 +138,6 @@ theorem seq_signs : Monotone (seq 0) ∧ Antitone (seq (-(1/96))) := by
     rw [← advance_eq] at h
     linarith
 
-end CantrellMid
-
-
-namespace CantrellMid
-open OMA.S_oeis_a004081
 
 private theorem exp_log_split (a t : ℝ) (ht : 0 < t) :
     Real.exp a = Real.exp eulerGamma * t * Real.exp (a - Real.log t - eulerGamma) := by

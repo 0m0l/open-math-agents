@@ -1,4060 +1,3030 @@
 import OMAStatements.S_mo_348345
+import Mathlib
 
-namespace OMA.S_mo_348345
-
-open Filter Topology
+open Filter Topology Set OMA.S_mo_348345
 open scoped Pointwise
 
-abbrev CubeGroup := HilbertCube ≃ₜ HilbertCube
-
-noncomputable def atId : Filter CubeGroup := @nhds CubeGroup compactOpenHomeo 1
-
-def Covering (W : Set CubeGroup) : Prop :=
-  1 ∈ W ∧ (∀ g ∈ W, g⁻¹ ∈ W) ∧
-    ∃ D : Set CubeGroup, D.Countable ∧ ∀ g, ∃ d ∈ D, d⁻¹ * g ∈ W
-
-def PowerForty : Prop :=
-  ∀ W : Set CubeGroup, Covering W → W ^ 40 ∈ atId
-
-def Avoidable (A : Set HilbertCube) : Prop :=
-  IsClosed A ∧ ∀ U ∈ 𝓝 (ContinuousMap.id HilbertCube),
-    ∃ f ∈ U, ∀ x : HilbertCube, f x ∉ A
-
-def CanPosition : Prop :=
-  ∀ (R : Set ℕ), R.Infinite → ∀ (A : Set HilbertCube), Avoidable A →
-    ∀ U ∈ atId, ∃ g ∈ U,
-      (∀ x ∈ A, ∀ i : ℕ, 0 < (g x i : ℝ) ∧ (g x i : ℝ) < 1) ∧
-      Set.InjOn (fun x (i : R) => g x i.val) A
-
-def CanExtend : Prop :=
-  ∀ U ∈ atId, ∃ V : Set (HilbertCube × HilbertCube), IsOpen V ∧
-    (∀ x, (x, x) ∈ V) ∧
-    ∀ (A B : Set HilbertCube), Avoidable A → Avoidable B →
-      ∀ e : A ≃ₜ B, (∀ x : A, (x.val, (e x).val) ∈ V) →
-        ∃ g ∈ U, ∀ x : A, g x.val = (e x).val
-
-def FixedOff (g : CubeGroup) (A : Set HilbertCube) : Prop :=
-  ∀ x, x ∉ A → g x = x
-
-def side (s : ℕ) (right : Bool) : Set HilbertCube :=
-  {x | if right then (1 : ℝ) / 3 ≤ x s else (x s : ℝ) ≤ 2 / 3}
-
-def band (t : ℕ) (c d : ℝ) : Set HilbertCube :=
-  {x | c ≤ (x t : ℝ) ∧ (x t : ℝ) ≤ d}
-
-def strip (t : ℕ) (a b : ℝ) : Set HilbertCube :=
-  {x | a < (x t : ℝ) ∧ (x t : ℝ) < b}
-
-def InteriorPair (c d : ℝ) : Prop := 0 < c ∧ c < d ∧ d < 1
-
-def CanSplit : Prop :=
-  ∀ (s : ℕ) (R : Set HilbertCube),
-    (R = Set.univ ∨ ∃ t c d, s ≠ t ∧ InteriorPair c d ∧ R = band t c d) →
-    ∀ U ∈ atId, ∃ V ∈ atId, ∀ h ∈ V, FixedOff h R →
-      ∃ f ∈ U, ∃ g ∈ U, FixedOff f (R ∩ side s false) ∧
-        FixedOff g (R ∩ side s true) ∧ h = f * g
-
-def bracket (f g : CubeGroup) : CubeGroup := f * g * f⁻¹ * g⁻¹
-
-def CanSelect : Prop :=
-  ∀ W : Set CubeGroup, Covering W →
-    ∃ (t : ℕ) (a b : ℝ), InteriorPair a b ∧
-      (∀ c d, InteriorPair c d → ∀ k : Bool,
-        ∃ w ∈ W ^ 2, Set.MapsTo w (side t k) (band t c d)) ∧
-      ∃ U ∈ atId, ∀ f ∈ U, ∀ g ∈ U,
-        FixedOff f (strip t a b) → FixedOff g (strip t a b) →
-          bracket f g ∈ W ^ 8
-
-def CanShift : Prop :=
-  ∀ (t : ℕ) (a b : ℝ), InteriorPair a b → ∀ U ∈ atId,
-    ∃ (s : ℕ) (c d : ℝ), s ≠ t ∧ InteriorPair c d ∧ a < c ∧ d < b ∧
-      ∃ V ∈ atId, ∀ k : Bool, ∀ h ∈ V, FixedOff h (band t c d ∩ side s k) →
-        ∃ f ∈ U, ∃ g ∈ U, FixedOff f (strip t a b) ∧
-          FixedOff g (strip t a b) ∧ h = bracket f g
-
-private theorem translate_left (g : CubeGroup) :
-    @Continuous _ _ compactOpenHomeo compactOpenHomeo (fun h : CubeGroup => g * h) := by
-  let _ : TopologicalSpace CubeGroup := compactOpenHomeo
-  have hc : Continuous (fun h : CubeGroup => (h : C(HilbertCube, HilbertCube))) :=
-    continuous_induced_dom
-  apply continuous_induced_rng.mpr
-  exact (ContinuousMap.continuous_postcomp (X := HilbertCube)
-    (g : C(HilbertCube, HilbertCube))).comp hc
-
-private theorem translate_right (g : CubeGroup) :
-    @Continuous _ _ compactOpenHomeo compactOpenHomeo (fun h : CubeGroup => h * g) := by
-  let _ : TopologicalSpace CubeGroup := compactOpenHomeo
-  have hc : Continuous (fun h : CubeGroup => (h : C(HilbertCube, HilbertCube))) :=
-    continuous_induced_dom
-  apply continuous_induced_rng.mpr
-  exact (ContinuousMap.continuous_precomp (Z := HilbertCube)
-    (g : C(HilbertCube, HilbertCube))).comp hc
-
-private theorem conj_near (w : CubeGroup) :
-    Tendsto (fun h : CubeGroup => w * h * w⁻¹) atId atId := by
-  let _ : TopologicalSpace CubeGroup := compactOpenHomeo
-  have ht := ((translate_right w⁻¹).comp (translate_left w)).tendsto 1
-  simpa [atId, Function.comp_def] using ht
-
-private theorem small_power {H : Type} [Group H] [TopologicalSpace H]
-    [IsTopologicalGroup H] (f : CubeGroup →* H) (n : ℕ) :
-    ∀ V ∈ 𝓝 (1 : H), ∃ U ∈ 𝓝 (1 : H), ∀ W : Set CubeGroup, W ⊆ f ⁻¹' U →
-      W ^ n ⊆ f ⁻¹' V := by
-  induction n with
-  | zero =>
-    intro V hv
-    refine ⟨Set.univ, univ_mem, ?_⟩
-    intro W _ g hg
-    rw [pow_zero, Set.mem_one] at hg
-    subst g
-    change f 1 ∈ V
-    rw [map_one]
-    exact mem_of_mem_nhds hv
-  | succ n ih =>
-    intro V hv
-    have hm : ContinuousAt (fun x : H × H => x.1 * x.2) (1, 1) :=
-      (continuous_fst.mul continuous_snd).continuousAt
-    have hp : (fun x : H × H => x.1 * x.2) ⁻¹' V ∈ 𝓝 ((1 : H), 1) :=
-      hm.preimage_mem_nhds (by simpa using hv)
-    rw [nhds_prod_eq] at hp
-    obtain ⟨A, ha, B, hb, sub⟩ := mem_prod_iff.mp hp
-    obtain ⟨U, hu, good⟩ := ih A ha
-    refine ⟨U ∩ B, inter_mem hu hb, ?_⟩
-    intro W hw g hg
-    rw [pow_succ] at hg
-    obtain ⟨x, hx, y, hy, rfl⟩ := hg
-    change f (x * y) ∈ V
-    rw [map_mul]
-    exact sub (show (f x, f y) ∈ A ×ˢ B from
-      ⟨good W (fun _ h => (hw h).1) hx, (hw hy).2⟩)
-
-private theorem covering_preimage {H : Type} [Group H] [TopologicalSpace H]
-    [IsTopologicalGroup H] [SecondCountableTopology H]
-    (f : CubeGroup →* H) (U : Set H) (hu : U ∈ 𝓝 (1 : H)) :
-    ∃ W : Set CubeGroup, Covering W ∧ W ⊆ f ⁻¹' U := by
-  let B := {y : H | y ∈ U ∧ y⁻¹ ∈ U}
-  have hb : B ∈ 𝓝 (1 : H) := by
-    have hi : ContinuousAt (fun y : H => y⁻¹) (1 : H) := continuous_inv.continuousAt
-    exact inter_mem hu (hi.preimage_mem_nhds (by simpa using hu))
-  refine ⟨f ⁻¹' B, ⟨?_, ?_, ?_⟩, fun _ h => h.1⟩
-  · change f 1 ∈ B
-    rw [map_one]
-    exact mem_of_mem_nhds hb
-  · intro g hg
-    change f g ∈ U ∧ (f g)⁻¹ ∈ U at hg
-    change f g⁻¹ ∈ U ∧ (f g⁻¹)⁻¹ ∈ U
-    rw [map_inv, inv_inv]
-    exact ⟨hg.2, hg.1⟩
-  · obtain ⟨D, hd, dense⟩ := TopologicalSpace.exists_countable_dense (Set.range f)
-    choose r hr using fun y : Set.range f => y.property
-    refine ⟨r '' D, hd.image r, ?_⟩
-    intro g
-    let x : Set.range f := ⟨f g, ⟨g, rfl⟩⟩
-    have hcont : Continuous (fun y : Set.range f => y.val⁻¹ * f g) :=
-      continuous_subtype_val.inv.mul continuous_const
-    have hnear : (fun y : Set.range f => y.val⁻¹ * f g) ⁻¹' B ∈ 𝓝 x :=
-      hcont.continuousAt.preimage_mem_nhds (by simpa [x] using hb)
-    obtain ⟨y, hy, hyD⟩ := mem_closure_iff_nhds.mp (dense x) _ hnear
-    refine ⟨r y, ⟨y, hyD, rfl⟩, ?_⟩
-    change f ((r y)⁻¹ * g) ∈ B
-    rw [map_mul, map_inv, hr]
-    exact hy
-
-theorem continuous_of_forty (power : PowerForty) :
-    ∀ (H : Type) [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
-      [SecondCountableTopology H] (f : CubeGroup →* H),
-      @Continuous _ _ compactOpenHomeo _ f := by
-  intro H _ _ _ _ f
-  have hf : Tendsto f atId (𝓝 (1 : H)) := by
-    apply tendsto_def.mpr
-    intro V hv
-    obtain ⟨U, hu, small⟩ := small_power f 40 V hv
-    obtain ⟨W, hw, hs⟩ := covering_preimage f U hu
-    exact mem_of_superset (power W hw) (small W hs)
-  let _ : TopologicalSpace CubeGroup := compactOpenHomeo
-  apply continuous_iff_continuousAt.mpr
-  intro g
-  have ht : Tendsto (fun h : CubeGroup => g⁻¹ * h) (𝓝 g) atId := by
-    have hh := (translate_left g⁻¹).tendsto g
-    simpa [atId] using hh
-  have hc : Tendsto (fun _ : CubeGroup => f g) (𝓝 g) (𝓝 (f g)) := tendsto_const_nhds
-  change Tendsto f (𝓝 g) (𝓝 (f g))
-  simpa only [Function.comp_def, map_mul, map_inv, mul_inv_cancel_left, mul_one] using
-    hc.mul (hf.comp ht)
-
+namespace CubeAC
 noncomputable section
-open scoped unitInterval
-open Set
 
--- Clip the target first to keep the endpoints fixed, then to limit displacement.
--- Mixing in a positive multiple of the input makes each fiber strictly increasing.
-private def posClamp (a d t : ℝ) (y x : I) : ℝ :=
-  let l := max 0 (((x : ℝ) - (1-a)) / a)
-  let u := min 1 ((x : ℝ) / a)
-  let z := max l (min u (y : ℝ))
-  (1-t) * max ((x : ℝ)-d) (min ((x : ℝ)+d) z) + t * (x : ℝ)
+abbrev Q := HilbertCube
+abbrev G := Q ≃ₜ Q
+abbrev M := C(Q, Q)
 
-private theorem posClamp_mono {a d t : ℝ} (ha : 0 < a) (ht : 0 < t) (ht' : t < 1)
-    (y : I) : StrictMono (posClamp a d t y) := by
-  intro x x' h
-  have hx : (x : ℝ) < (x' : ℝ) := h
-  unfold posClamp
-  dsimp only
-  apply add_lt_add_of_le_of_lt _ (mul_lt_mul_of_pos_left hx ht)
-  apply mul_le_mul_of_nonneg_left _ (by linarith : 0 ≤ 1 - t)
-  gcongr
+-- Mathlib's capped geometric sum has convex segments of endpoint diameter.
+local instance cubeMetric : MetricSpace Q := PiCountable.metricSpace
+local instance groupTopology : TopologicalSpace G := compactOpenHomeo
 
-private theorem posClamp_zero {a d t : ℝ} (ha : 0 < a) (ha' : a < 1) (hd : 0 < d)
-    (y : I) : posClamp a d t y 0 = 0 := by
-  have h : (0 - (1-a)) / a ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) ha.le
-  simp only [posClamp, show ((0 : I) : ℝ) = 0 from rfl, max_eq_left h, zero_div,
-    min_eq_right (zero_le_one : (0 : ℝ) ≤ 1),
-    min_eq_left y.property.1, max_self, zero_add, min_eq_right hd.le,
-    max_eq_right (show (0 : ℝ) - d ≤ 0 by linarith), mul_zero]
+def fw (g : G) : M := g
 
-private theorem posClamp_one {a d t : ℝ} (ha : 0 < a) (hd : 0 < d) (y : I) :
-    posClamp a d t y 1 = 1 := by
-  have hz : min (min 1 (1 / a)) (y : ℝ) ≤ 1 := (min_le_right _ _).trans y.property.2
-  simp only [posClamp, show ((1 : I) : ℝ) = 1 from rfl, sub_sub_cancel, div_self ha.ne',
-    max_eq_right (zero_le_one : (0 : ℝ) ≤ 1), max_eq_left hz,
-    min_eq_right (show (1 : ℝ) ≤ 1 + d by linarith),
-    max_eq_right (show (1 : ℝ) - d ≤ 1 by linarith)]
-  ring
+lemma emb : IsEmbedding fw :=
+  ⟨⟨rfl⟩, fun _ _ h => Homeomorph.ext fun x => DFunLike.congr_fun h x⟩
 
-private def posSlide {a d t : ℝ} (ha : 0 < a) (ha' : a < 1) (hd : 0 < d)
-    (ht : 0 < t) (ht' : t < 1) (y x : I) : I :=
-  ⟨posClamp a d t y x, by
-    have hm := (posClamp_mono (d := d) ha ht ht' y).monotone
-    exact ⟨(posClamp_zero ha ha' hd y).symm.le.trans (hm (show (0 : I) ≤ x from x.property.1)),
-      (hm (show x ≤ (1 : I) from x.property.2)).trans (posClamp_one ha hd y).le⟩⟩
+lemma cfw : Continuous fw := emb.continuous
 
-private theorem posSlide_cont {a d t : ℝ} (ha : 0 < a) (ha' : a < 1) (hd : 0 < d)
-    (ht : 0 < t) (ht' : t < 1) :
-    Continuous (fun p : I × I => posSlide ha ha' hd ht ht' p.1 p.2) := by
-  unfold posSlide posClamp
-  fun_prop
+local instance topGroup : IsTopologicalGroup G where
+  continuous_mul := emb.continuous_iff.mpr
+    ((cfw.comp continuous_fst).compCM (cfw.comp continuous_snd))
+  continuous_inv := by
+    apply emb.continuous_iff.mpr
+    apply ContinuousMap.continuous_compactOpen.mpr
+    intro K hK U hU
+    have e : {g : G | MapsTo (fw g⁻¹) K U} =
+        fw ⁻¹' {f : M | MapsTo f Uᶜ Kᶜ} := by
+      ext g
+      change MapsTo g.symm K U ↔ MapsTo g Uᶜ Kᶜ
+      constructor
+      · intro h x hx hk
+        exact hx (by simpa using h hk)
+      · intro h x hx
+        by_contra hu
+        exact h hu (by simpa)
+    rw [show {x : G | MapsTo ((fw ∘ Inv.inv) x) K U} = _ from e]
+    exact (ContinuousMap.isOpen_setOfPred_mapsTo hU.isClosed_compl.isCompact
+      hK.isClosed.isOpen_compl).preimage cfw
 
-private theorem posSlide_bij {a d t : ℝ} (ha : 0 < a) (ha' : a < 1) (hd : 0 < d)
-    (ht : 0 < t) (ht' : t < 1) (y : I) :
-    Function.Bijective (posSlide ha ha' hd ht ht' y) := by
-  have hm : StrictMono (posSlide ha ha' hd ht ht' y) := posClamp_mono ha ht ht' y
-  have hc : Continuous (posSlide ha ha' hd ht ht' y) :=
-    (posSlide_cont ha ha' hd ht ht').comp (continuous_const.prodMk continuous_id)
-  refine ⟨hm.injective, fun z => ?_⟩
-  have h0 : posSlide ha ha' hd ht ht' y 0 = 0 := Subtype.ext (posClamp_zero ha ha' hd y)
-  have h1 : posSlide ha ha' hd ht ht' y 1 = 1 := Subtype.ext (posClamp_one ha hd y)
-  have hz : z ∈ Set.Icc (posSlide ha ha' hd ht ht' y 0) (posSlide ha ha' hd ht ht' y 1) := by
-    rw [h0,h1]
-    exact z.property
-  obtain ⟨x, _, hx⟩ := intermediate_value_Icc (show (0 : I) ≤ 1 from zero_le_one)
-    hc.continuousOn hz
-  exact ⟨x, hx⟩
+def both (g : G) := (fw g, fw g⁻¹)
 
-private theorem posSlide_move {a d t : ℝ} (ha : 0 < a) (ha' : a < 1) (hd : 0 < d)
-    (ht : 0 < t) (ht' : t < 1) (y x : I) :
-    |(posSlide ha ha' hd ht ht' y x : ℝ) - x| ≤ d := by
-  let z := max (max 0 (((x : ℝ) - (1-a)) / a)) (min (min 1 ((x : ℝ)/a)) (y : ℝ))
-  let w := max ((x : ℝ)-d) (min ((x : ℝ)+d) z)
-  have h₁ : (x : ℝ) - d ≤ w := le_max_left _ _
-  have h₂ : w ≤ (x : ℝ) + d := max_le (by linarith) (min_le_left _ _)
-  change |(1-t)*w + t*(x : ℝ) - x| ≤ d
-  rw [abs_le]
-  constructor <;> nlinarith
+lemma bothEmb : IsEmbedding both :=
+  IsEmbedding.of_comp (cfw.prodMk (cfw.comp continuous_inv)) continuous_fst emb
 
-private theorem posSlide_hit {a d t : ℝ} (ha : 0 < a) (ha' : a < 1) (hd : 0 < d)
-    (ht : 0 < t) (ht' : t < 1) (y x : I)
-    (hax : a ≤ (x : ℝ) ∨ (y : ℝ) = 0) (hxa : (x : ℝ) ≤ 1 - a)
-    (hxy : |(x : ℝ) - y| ≤ d) :
-    |(posSlide ha ha' hd ht ht' y x : ℝ) - y| ≤ t := by
-  have hl : ((x : ℝ) - (1-a)) / a ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) ha.le
-  have hu : (y : ℝ) ≤ min 1 ((x : ℝ) / a) := by
-    refine le_min y.property.2 ?_
-    rcases hax with h | h
-    · exact y.property.2.trans ((one_le_div ha).mpr h)
-    · rw [h]
-      exact div_nonneg x.property.1 ha.le
-  obtain ⟨hx, hy⟩ := abs_le.mp hxy
-  change |posClamp a d t y x - y| ≤ t
-  simp only [posClamp, max_eq_left hl, min_eq_right hu, max_eq_right y.property.1,
-    min_eq_right (show (y : ℝ) ≤ x + d by linarith),
-    max_eq_right (show (x : ℝ) - d ≤ y by linarith)]
-  rw [abs_le]
-  constructor <;> nlinarith [x.property.1, x.property.2, y.property.1, y.property.2]
-
--- On the square, keep the smaller coordinate m fixed and change the difference z.
-private def posStep (t m z : ℝ) := z + t * (1 - m - |z|)
-
-private theorem posStep_lt {t : ℝ} (ht : 0 < t) (ht' : t < 1) (m : ℝ) :
-    StrictMono (posStep t m) := by
-  intro z w h
-  have hh : |w| - |z| ≤ w - z := by
-    simpa only [abs_of_pos (sub_pos.mpr h)] using abs_sub_abs_le_abs_sub w z
-  unfold posStep
-  nlinarith
-
-private def posPair (m z : ℝ) : ℝ × ℝ :=
-  (m + max z 0, m + max (-z) 0)
-
-private theorem posPair_min (m z : ℝ) :
-    min (posPair m z).1 (posPair m z).2 = m := by
-  simp only [posPair]
-  rcases le_total z 0 with hz | hz
-  · rw [max_eq_right hz, add_zero, min_eq_left (le_add_of_nonneg_right (le_max_right _ _))]
-  · rw [max_eq_right (neg_nonpos.mpr hz), add_zero,
-      min_eq_right (le_add_of_nonneg_right (le_max_right _ _))]
-
-private theorem posPair_sub (m z : ℝ) :
-    (posPair m z).1 - (posPair m z).2 = z := by
-  simp only [posPair]
-  rcases le_total z 0 with hz | hz
-  · rw [max_eq_right hz, max_eq_left (neg_nonneg.mpr hz)]
-    ring
-  · rw [max_eq_left hz, max_eq_right (neg_nonpos.mpr hz)]
-    ring
-
-private theorem posPair_eq (x y : ℝ) :
-    posPair (min x y) (x-y) = (x,y) := by
-  rcases le_total x y with h | h
-  · simp only [posPair, min_eq_left h, max_eq_right (sub_nonpos.mpr h),
-      max_eq_left (neg_nonneg.mpr (sub_nonpos.mpr h))]
-    congr 1 <;> ring
-  · simp only [posPair, min_eq_right h, max_eq_left (sub_nonneg.mpr h),
-      max_eq_right (neg_nonpos.mpr (sub_nonneg.mpr h))]
-    congr 1 <;> ring
-
-private theorem posPair_bounds {m z : ℝ} (hm : 0 ≤ m) (hz : |z| ≤ 1-m) :
-    (posPair m z).1 ∈ I ∧ (posPair m z).2 ∈ I := by
-  obtain ⟨hl, hu⟩ := abs_le.mp hz
-  have h : 0 ≤ 1-m := by linarith
-  exact ⟨⟨add_nonneg hm (le_max_right _ _), by
-    change m + max z 0 ≤ 1
-    linarith [max_le hu h]⟩, ⟨add_nonneg hm (le_max_right _ _), by
-    change m + max (-z) 0 ≤ 1
-    linarith [max_le (show -z ≤ 1-m by linarith) h]⟩⟩
-
-private theorem posGap (x y : I) : |(x : ℝ) - y| ≤ 1 - min (x : ℝ) y := by
-  rw [abs_le]
-  constructor <;> linarith [min_le_left (x : ℝ) y, min_le_right (x : ℝ) y,
-    x.property.2, y.property.2]
-
-private def posSquare {t : ℝ} (ht : 0 < t) (ht' : t < 1) (p : I × I) : I × I :=
-  let m := min (p.1 : ℝ) (p.2 : ℝ)
-  let z := (p.1 : ℝ) - p.2
-  have hm : 0 ≤ m := le_min p.1.property.1 p.2.property.1
-  have hg : |z| ≤ 1-m := posGap p.1 p.2
-  have h : |posStep t m z| ≤ 1-m := by
-    unfold posStep
-    rw [abs_le]
-    constructor <;> nlinarith [le_abs_self z, neg_le_abs z]
-  let w := posPair m (posStep t m z)
-  ⟨⟨w.1, (posPair_bounds hm h).1⟩, ⟨w.2, (posPair_bounds hm h).2⟩⟩
-
-private theorem posSquare_cont {t : ℝ} (ht : 0 < t) (ht' : t < 1) :
-    Continuous (posSquare ht ht') := by
-  let m := fun p : I × I => min (p.1 : ℝ) (p.2 : ℝ)
-  let z := fun p : I × I => (p.1 : ℝ) - p.2
-  let w := fun p : I × I => posPair (m p) (posStep t (m p) (z p))
-  have hw : Continuous w := by
-    unfold w posPair posStep m z
-    fun_prop
-  have hx : Continuous (fun p => (⟨(w p).1, (posSquare ht ht' p).1.property⟩ : I)) := by
-    apply Continuous.subtype_mk
-    exact hw.fst
-  have hy : Continuous (fun p => (⟨(w p).2, (posSquare ht ht' p).2.property⟩ : I)) := by
-    apply Continuous.subtype_mk
-    exact hw.snd
-  exact hx.prodMk hy
-
-private theorem posSquare_bij {t : ℝ} (ht : 0 < t) (ht' : t < 1) :
-    Function.Bijective (posSquare ht ht') := by
-  let m := fun p : I × I => min (p.1 : ℝ) (p.2 : ℝ)
-  let z := fun p : I × I => (p.1 : ℝ) - p.2
-  have hm : ∀ p, m (posSquare ht ht' p) = m p := fun _ => posPair_min _ _
-  have hz : ∀ p, z (posSquare ht ht' p) = posStep t (m p) (z p) := fun _ => posPair_sub _ _
-  have extp : ∀ p q, m p = m q → z p = z q → p = q := by
-    intro p q h h'
-    have he : ((p.1 : ℝ), (p.2 : ℝ)) = ((q.1 : ℝ), (q.2 : ℝ)) := by
-      calc
-        _ = posPair (m p) (z p) := (posPair_eq _ _).symm
-        _ = posPair (m q) (z q) := by rw [h,h']
-        _ = _ := posPair_eq _ _
-    exact Prod.ext (Subtype.ext (congrArg Prod.fst he)) (Subtype.ext (congrArg Prod.snd he))
-  constructor
-  · intro p q h
-    have he := (hm p).symm.trans ((congrArg m h).trans (hm q))
-    have he' := (hz p).symm.trans ((congrArg z h).trans (hz q))
-    rw [he] at he'
-    exact extp p q he ((posStep_lt ht ht' _).injective he')
-  · intro q
-    have hq : |z q| ≤ 1 - m q := posGap _ _
-    have hn : 0 ≤ 1 - m q := (abs_nonneg _).trans hq
-    have hc : Continuous (posStep t (m q)) := by unfold posStep; fun_prop
-    have hl : posStep t (m q) (-(1 - m q)) = -(1 - m q) := by
-      rw [posStep, abs_neg, abs_of_nonneg hn, sub_self, mul_zero, add_zero]
-    have hu : posStep t (m q) (1 - m q) = 1 - m q := by
-      simp [posStep, abs_of_nonneg hn]
-    have hi : z q ∈ Set.Icc (posStep t (m q) (-(1 - m q))) (posStep t (m q) (1 - m q)) := by
-      rw [hl, hu]
-      exact abs_le.mp hq
-    obtain ⟨r, hr, hr'⟩ := intermediate_value_Icc (neg_le_self hn) hc.continuousOn hi
-    have hb := posPair_bounds (show 0 ≤ m q from le_min q.1.property.1 q.2.property.1)
-      (show |r| ≤ 1 - m q from abs_le.mpr hr)
-    let p : I × I := (⟨_, hb.1⟩, ⟨_, hb.2⟩)
-    have hpm : m p = m q := posPair_min _ _
-    have hpz : z p = r := posPair_sub _ _
-    refine ⟨p, extp _ _ ((hm p).trans hpm) ?_⟩
-    rw [hz, hpm, hpz, hr']
-
-private theorem posSquare_move {t : ℝ} (ht : 0 < t) (ht' : t < 1) (x y : I) :
-    |((posSquare ht ht' (x,y)).1 : ℝ) - x| ≤ t ∧
-    |((posSquare ht ht' (x,y)).2 : ℝ) - y| ≤ t := by
-  let m := min (x : ℝ) (y : ℝ)
-  let z := (x : ℝ) - y
-  let r := posStep t m z
-  have hm : 0 ≤ m := le_min x.property.1 y.property.1
-  have hg : |z| ≤ 1 - m := posGap x y
-  have h : z ≤ r := le_add_of_nonneg_right (mul_nonneg ht.le (sub_nonneg.mpr hg))
-  have h' : r ≤ z + t := by
-    dsimp [r, posStep]
-    nlinarith [abs_nonneg z]
-  have hx : (x : ℝ) = m + max z 0 := congrArg Prod.fst (posPair_eq _ _).symm
-  have hy : (y : ℝ) = m + max (-z) 0 := congrArg Prod.snd (posPair_eq _ _).symm
-  change |m + max r 0 - (x : ℝ)| ≤ t ∧ |m + max (-r) 0 - (y : ℝ)| ≤ t
-  rw [hx, hy, abs_le, abs_le]
-  have h1 : max r 0 ≤ max z 0 + t :=
-    max_le (by linarith [le_max_left z 0]) (by linarith [le_max_right z 0])
-  have h2 : max (-z) 0 ≤ max (-r) 0 + t :=
-    max_le (by linarith [le_max_left (-r) 0]) (by linarith [le_max_right (-r) 0])
-  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;> linarith [max_le_max h (le_refl (0:ℝ)),
-    max_le_max (neg_le_neg h) (le_refl (0:ℝ))]
-
-private theorem posSquare_edge {t : ℝ} (ht : 0 < t) (ht' : t < 1) (x : I) :
-    ((posSquare ht ht' (x,0)).1 : ℝ) = x + t * (1-(x : ℝ)) ∧
-    (posSquare ht ht' (x,0)).2 = 0 := by
-  have h : 0 ≤ (x : ℝ) + t * (1-(x : ℝ)) :=
-    add_nonneg x.property.1 (mul_nonneg ht.le (sub_nonneg.mpr x.property.2))
-  constructor
-  · simp [posSquare, posPair, posStep, min_eq_right x.property.1, abs_of_nonneg x.property.1,
-      max_eq_left h]
-  · apply Subtype.ext
-    simp [posSquare, posPair, posStep, min_eq_right x.property.1, abs_of_nonneg x.property.1]
-    linarith
-
-private theorem posSquare_turn {t : ℝ} (ht : 0 < t) (ht' : t < 1) {y : I}
-    (hy : (y : ℝ) ≤ t/2) : (posSquare ht ht' (0,y)).2 = 0 := by
-  have h : 0 ≤ -(y : ℝ) + t * (1-(y : ℝ)) := by nlinarith [y.property.1]
-  apply Subtype.ext
-  simp [posSquare, posPair, posStep, min_eq_left y.property.1, abs_of_nonneg y.property.1]
-  linarith
-
--- Lift the interval and square moves to homeomorphisms of the cube.
-private theorem posHomeo {f : HilbertCube → HilbertCube} (hc : Continuous f)
-    (hb : Function.Bijective f) : ∃ g : CubeGroup, ∀ x, g x = f x := by
-  exact ⟨Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective f hb) hc, fun _ => rfl⟩
-
-private theorem posTwo {i j : ℕ} (hij : i ≠ j) (p : I × I → I × I)
-    (hc : Continuous p) (hb : Function.Bijective p) :
-    ∃ g : CubeGroup, (∀ x, (g x i, g x j) = p (x i, x j)) ∧
-      ∀ k, k ≠ i → k ≠ j → ∀ x, g x k = x k := by
-  let f := fun (x : HilbertCube) (k : ℕ) =>
-    if k = i then (p (x i, x j)).1 else if k = j then (p (x i, x j)).2 else x k
-  have h : ∀ x, (f x i, f x j) = p (x i, x j) := by simp [f, hij.symm]
-  have hf : Continuous f := by
-    apply continuous_pi
-    intro k
-    by_cases hki : k = i
-    · simp only [f, hki, if_true]
-      exact (hc.comp ((continuous_apply i).prodMk (continuous_apply j))).fst
-    by_cases hkj : k = j
-    · subst k
-      simp only [f, hij.symm, if_false, if_true]
-      exact (hc.comp ((continuous_apply i).prodMk (continuous_apply j))).snd
-    simp only [f, hki, hkj, if_false]
-    exact continuous_apply _
-  have hb' : Function.Bijective f := by
+lemma bothClosed : IsClosed (range both) := by
+  have e : range both = {p : M × M | p.1.comp p.2 = ContinuousMap.id Q} ∩
+      {p : M × M | p.2.comp p.1 = ContinuousMap.id Q} := by
+    ext p
     constructor
-    · intro x y hxy
-      have he := hb.1 (show p (x i, x j) = p (y i, y j) by rw [← h, ← h, hxy])
-      funext k
-      by_cases hi : k = i
-      · subst k
-        exact congrArg Prod.fst he
-      by_cases hj : k = j
-      · subst k
-        exact congrArg Prod.snd he
-      simpa [f, hi, hj] using congrFun hxy k
-    · intro y
-      obtain ⟨⟨a,b⟩, he⟩ := hb.2 (y i, y j)
-      let x := fun k => if k = i then a else if k = j then b else y k
-      have hp : p (x i, x j) = (y i, y j) := by simpa [x, hij.symm] using he
-      refine ⟨x, ?_⟩
-      funext k
-      by_cases hi : k = i
-      · subst k
-        exact congrArg Prod.fst ((h x).trans hp)
-      by_cases hj : k = j
-      · subst k
-        exact congrArg Prod.snd ((h x).trans hp)
-      simp [x, f, hi, hj]
-  obtain ⟨g,hg⟩ := posHomeo hf hb'
-  exact ⟨g, fun x => by rw [hg, h], fun k hi hj x => by simp [hg, f, hi, hj]⟩
-
-private theorem posFlip (i : ℕ) :
-    ∃ g : CubeGroup, (∀ x, (g x i : ℝ) = 1 - x i) ∧
-      ∀ k, k ≠ i → ∀ x, g x k = x k := by
-  let f := fun (x : HilbertCube) (k : ℕ) => if k = i then unitInterval.symm (x k) else x k
-  have hf : Continuous f := by
-    apply continuous_pi
-    intro k
-    by_cases h : k = i <;> simp only [f, h, if_true, if_false] <;> fun_prop
-  have hi : Function.Involutive f := by
-    intro x
-    funext k
-    by_cases h : k = i <;> simp [f, h]
-  obtain ⟨g, hg⟩ := posHomeo hf hi.bijective
-  exact ⟨g, fun x => by rw [hg]; simp [f], fun k h x => by simp [hg, f, h]⟩
-
-private theorem posOne (i : ℕ) (y : HilbertCube → I) (hy : Continuous y)
-    (hy' : ∀ x x' : HilbertCube, (∀ k, k ≠ i → x k = x' k) → y x = y x')
-    {a d t : ℝ} (ha : 0 < a) (ha' : a < 1) (hd : 0 < d) (ht : 0 < t) (ht' : t < 1) :
-    ∃ g : CubeGroup, (∀ x, |(g x i : ℝ) - x i| ≤ d) ∧
-      (∀ x, (a ≤ (x i : ℝ) ∨ (y x : ℝ) = 0) → (x i : ℝ) ≤ 1 - a →
-        |(x i : ℝ) - y x| ≤ d → |(g x i : ℝ) - y x| ≤ t) ∧
-      ∀ k, k ≠ i → ∀ x, g x k = x k := by
-  let p := posSlide ha ha' hd ht ht'
-  let f := fun (x : HilbertCube) (k : ℕ) => if k = i then p (y x) (x i) else x k
-  have hf : Continuous f := by
-    apply continuous_pi
-    intro k
-    by_cases h : k = i
-    · simp only [f, h, if_true]
-      exact (posSlide_cont ha ha' hd ht ht').comp (hy.prodMk (continuous_apply i))
-    · simp only [f, h, if_false]
-      exact continuous_apply k
-  have hb : Function.Bijective f := by
-    constructor
-    · intro x z hx
-      have he : ∀ k, k ≠ i → x k = z k := fun k hk => by
-        simpa [f, hk] using congrFun hx k
-      have hyz := hy' x z he
-      funext k
-      by_cases hk : k = i
-      · subst k
-        apply (posSlide_bij ha ha' hd ht ht' (y z)).1
-        simpa [f, hyz, p] using congrFun hx i
-      exact he k hk
-    · intro z
-      obtain ⟨b,hb⟩ := (posSlide_bij ha ha' hd ht ht' (y z)).2 (z i)
-      let x : HilbertCube := fun k => if k = i then b else z k
-      have he : y x = y z := hy' x z (fun k hk => by simp [x, hk])
-      refine ⟨x, ?_⟩
-      funext k
-      by_cases hk : k = i
-      · subst k
-        simp only [f, he, if_true]
-        simpa [x, p] using hb
-      simp [x, f, hk]
-  obtain ⟨g,hg⟩ := posHomeo hf hb
-  refine ⟨g, ?_, ?_, fun k hk x => by simp [hg, f, hk]⟩
-  · intro x
-    rw [hg]
-    simp only [f, if_true]
-    exact posSlide_move ha ha' hd ht ht' _ _
-  · intro x
-    rw [hg]
-    simp only [f, if_true]
-    exact posSlide_hit ha ha' hd ht ht' _ _
-
-private theorem posUnitBound (a b : I) : |(a : ℝ) - b| ≤ 1 := by
-  rw [abs_le]
-  constructor <;> linarith [a.property.1, b.property.1, a.property.2, b.property.2]
-
-private theorem posPush {i j : ℕ} (hij : i ≠ j) {t : ℝ} (ht : 0 < t) (ht' : t < 1) :
-    ∃ g : CubeGroup, (∀ x, |(g x i : ℝ) - x i| ≤ t) ∧
-      (∀ x, |(g x j : ℝ) - x j| ≤ t) ∧
-      (∀ x, x j = 0 → g x j = 0 ∧ (g x i : ℝ) = x i + t * (1 - (x i : ℝ))) ∧
-      (∀ x, x i = 0 → (x j : ℝ) ≤ t / 2 → g x j = 0) ∧
-      ∀ k, k ≠ i → k ≠ j → ∀ x, g x k = x k := by
-  obtain ⟨g,hg,hfix⟩ := posTwo hij _ (posSquare_cont ht ht') (posSquare_bij ht ht')
-  have hi (x) := congrArg Prod.fst (hg x)
-  have hj (x) := congrArg Prod.snd (hg x)
-  dsimp only at hi hj
-  refine ⟨g, fun x => by rw [hi]; exact (posSquare_move ht ht' _ _).1,
-    fun x => by rw [hj]; exact (posSquare_move ht ht' _ _).2, ?_, ?_, hfix⟩
-  · intro x hx
-    rw [hi, hj, hx]
-    exact (posSquare_edge ht ht' _).symm
-  · intro x hx hy
-    rw [hj, hx]
-    exact posSquare_turn ht ht' hy
-
-private theorem posTriangle {a b c u v : ℝ} (h₁ : |a-b| ≤ u) (h₂ : |b-c| ≤ v) :
-    |a-c| ≤ u+v := by
-  rw [abs_le] at *
-  constructor <;> linarith
-
-private theorem posTurn {i j : ℕ} (hij : i ≠ j) {t : ℝ} (ht : 0 < t) (ht' : t < 1) :
-    ∃ g : CubeGroup, (∀ x, |(g x i : ℝ) - x i| ≤ t+t) ∧
-      (∀ x, x i = 0 → g x j = 0) ∧
-      ∀ k, k ≠ i → k ≠ j → ∀ x, g x k = x k := by
-  obtain ⟨f,hf,ff⟩ := posFlip j
-  obtain ⟨a,_,ha,ea,_,fa⟩ := posPush hij.symm ht ht'
-  obtain ⟨b,_,eb,fb⟩ := posOne j (fun _ => 0) continuous_const (by intros; rfl)
-    ht ht' (show (0:ℝ) < 1 by norm_num) (show 0 < t/2 by linarith) (by linarith)
-  obtain ⟨c,hc,_,_,ec,fc⟩ := posPush hij ht ht'
-  refine ⟨c * b * f * a * f, ?_, ?_, ?_⟩
-  · intro x
-    simp only [Homeomorph.mul_apply]
-    apply posTriangle (hc _)
-    rw [fb i hij, ff i hij]
-    simpa only [ff i hij] using ha (f x)
-  · intro x hx
-    have h := ea (f x) (by rw [ff i hij, hx])
-    have hh : (f (a (f x)) j : ℝ) ≤ 1-t := by
-      rw [hf, h.2]
-      nlinarith [(f x j).property.1]
-    have hh' := eb (f (a (f x))) (Or.inr rfl) hh (posUnitBound _ _)
-    simp only [Homeomorph.mul_apply]
-    apply ec
-    · rw [fb i hij, ff i hij, h.1]
-    · simpa [abs_of_nonneg (b (f (a (f x))) j).property.1] using hh'
-  · intro k hki hkj x
-    simp only [Homeomorph.mul_apply, fc k hki hkj, fb k hkj, ff k hkj, fa k hkj hki]
-
-private theorem posTrim {i j : ℕ} (hij : i ≠ j) {t : ℝ} (ht : 0 < t) (ht' : t < 1/2) :
-    ∃ g : CubeGroup, (∀ x, |(g x i : ℝ) - x i| ≤ t+t) ∧
-      (∀ x, x j = 0 → g x j = 0 ∧ t/2 ≤ (g x i : ℝ) ∧ (g x i : ℝ) ≤ 1-t/2) ∧
-      ∀ k, k ≠ i → k ≠ j → ∀ x, g x k = x k := by
-  obtain ⟨f,hf,ff⟩ := posFlip i
-  obtain ⟨a,ha,_,ea,_,fa⟩ := posPush hij ht (by linarith)
-  refine ⟨f * a * f * a, ?_, ?_, ?_⟩
-  · intro x
-    simp only [Homeomorph.mul_apply]
-    apply posTriangle _ (ha x)
-    rw [hf]
-    have hh := ha (f (a x))
-    rw [hf, abs_le] at hh
-    rw [abs_le]
-    constructor <;> linarith
-  · intro x hx
-    have h := ea x hx
-    have h' := ea (f (a x)) (by rw [ff j hij.symm, h.1])
-    simp only [Homeomorph.mul_apply]
-    refine ⟨by rw [ff j hij.symm, h'.1], ?_⟩
-    have hu : t ≤ (a x i : ℝ) := by rw [h.2]; nlinarith [(x i).property.1]
-    rw [hf, h'.2, hf]
-    constructor <;> nlinarith [(a x i).property.2]
-  · intro k hki hkj x
-    simp only [Homeomorph.mul_apply, ff k hki, fa k hki hkj]
-
-private theorem posPrepare (s : Finset ℕ) {j : ℕ} (hj : j ∉ s)
-    {t : ℝ} (ht : 0 < t) (ht' : t < 1/2) :
-    ∃ g : CubeGroup, (∀ i ∈ s, ∀ x, |(g x i : ℝ) - x i| ≤ t+t) ∧
-      (∀ x, x j = 0 → g x j = 0 ∧ ∀ i ∈ s, t/2 ≤ (g x i : ℝ) ∧ (g x i : ℝ) ≤ 1-t/2) ∧
-      ∀ k, k ∉ s → k ≠ j → ∀ x, g x k = x k := by
-  induction s using Finset.induction_on with
-  | empty => exact ⟨1, by simp, by simp, by simp⟩
-  | @insert i s hi ih =>
-    simp only [Finset.mem_insert, not_or] at hj
-    obtain ⟨g,hg,eg,fg⟩ := ih hj.2
-    have hij : i ≠ j := Ne.symm hj.1
-    obtain ⟨a,ha,ea,fa⟩ := posTrim hij ht ht'
-    refine ⟨a * g, ?_, ?_, ?_⟩
-    · intro k hk x
-      rw [Homeomorph.mul_apply]
-      rcases Finset.mem_insert.mp hk with rfl | hk
-      · simpa only [fg _ hi hij] using ha (g x)
-      · rw [fa k (by rintro rfl; contradiction) (by rintro rfl; exact hj.2 hk)]
-        exact hg k hk x
-    · intro x hx
-      have hh := eg x hx
-      have hh' := ea (g x) hh.1
-      simp only [Homeomorph.mul_apply]
-      refine ⟨hh'.1, ?_⟩
-      intro k hk
-      rcases Finset.mem_insert.mp hk with rfl | hk
-      · exact hh'.2
-      · rw [fa k (by rintro rfl; contradiction) (by rintro rfl; exact hj.2 hk)]
-        exact hh.2 k hk
-    · intro k hk hkj x
-      simp only [Finset.mem_insert, not_or] at hk
-      rw [Homeomorph.mul_apply, fa k hk.1 hkj, fg k hk.2 hkj]
-
--- Targets depend only on coordinates outside the finite set being changed.
-private theorem posWrite (s : Finset ℕ) (y : ℕ → HilbertCube → I)
-    (hy : ∀ i ∈ s, Continuous (y i))
-    (hy' : ∀ i ∈ s, ∀ x x' : HilbertCube, (∀ k, k ∉ s → x k = x' k) → y i x = y i x')
-    {a t : ℝ} (ha : 0 < a) (ha' : a < 1) (ht : 0 < t) (ht' : t < 1)
-    (d : ℕ → ℝ) (hd : ∀ i, 0 < d i) :
-    ∃ g : CubeGroup, (∀ i ∈ s, ∀ x, |(g x i : ℝ) - x i| ≤ d i) ∧
-      (∀ i ∈ s, ∀ x, a ≤ (x i : ℝ) → (x i : ℝ) ≤ 1-a →
-        |(x i : ℝ) - y i x| ≤ d i → |(g x i : ℝ) - y i x| ≤ t) ∧
-      ∀ k, k ∉ s → ∀ x, g x k = x k := by
-  induction s using Finset.induction_on with
-  | empty => exact ⟨1, by simp, by simp, by simp⟩
-  | @insert i s hi ih =>
-    obtain ⟨g,hg,eg,fg⟩ := ih (fun k hk => hy k (Finset.mem_insert_of_mem hk))
-      (fun k hk x x' he => hy' k (Finset.mem_insert_of_mem hk) x x'
-        (fun l hl => he l (fun h => hl (Finset.mem_insert_of_mem h))))
-    have yi := hy' i (Finset.mem_insert_self i s)
-    obtain ⟨b,hb,eb,fb⟩ := posOne i (y i) (hy i (Finset.mem_insert_self i s))
-      (fun x x' he => yi x x' (fun l hl => he l (fun h => hl (Finset.mem_insert.mpr (Or.inl h)))))
-      ha ha' (hd i) ht ht'
-    refine ⟨b * g, ?_, ?_, ?_⟩
-    · intro k hk x
-      rw [Homeomorph.mul_apply]
-      rcases Finset.mem_insert.mp hk with rfl | hk
-      · simpa only [fg _ hi] using hb (g x)
-      rw [fb k (by rintro rfl; contradiction)]
-      exact hg k hk x
-    · intro k hk x
-      rw [Homeomorph.mul_apply]
-      rcases Finset.mem_insert.mp hk with hki | hk
-      · subst k
-        have hh := eb (g x)
-        have eq := yi (g x) x (fun l hl =>
-          fg l (fun h => hl (Finset.mem_insert_of_mem h)) x)
-        rw [fg i hi, eq] at hh
-        exact fun h => hh (Or.inl h)
-      rw [fb k (by rintro rfl; contradiction)]
-      exact eg k hk x
-    · intro k hk x
-      simp only [Finset.mem_insert, not_or] at hk
-      rw [Homeomorph.mul_apply, fb k hk.1, fg k hk.2]
-
--- Transfer the zero face to j. Copy the entries in s to spare coordinates z(k),
--- then use those copies as input to f. Only proximity to the range of f is needed.
-private theorem posApprox (s p : Finset ℕ) (hps : p ⊆ s) (i : ℕ) (hi : i ∈ p)
-    (f : C(HilbertCube,HilbertCube)) {t r : ℝ} (ht : 0 < t) (ht' : t < 1/2)
-    (hr : 0 < r) (hr' : r < 1) (hf : ∀ k ∈ p, ∀ x, |(f x k : ℝ) - x k| ≤ t) :
-    ∃ g : CubeGroup, (∀ k ∈ p, ∀ x, |(g x k : ℝ) - x k| ≤ 6*t) ∧
-      ∀ x, x i = 0 → ∃ w, ∀ k ∈ s, |(g x k : ℝ) - f w k| ≤ r := by
-  let j := s.sup id + 1
-  let z := fun n : ℕ => j + 1 + n
-  have hj : ∀ k ∈ s, k < j := by
-    intro k hk
-    exact Nat.lt_succ_of_le (Finset.le_sup (f := id) hk)
-  have hz : ∀ k, z k ∉ s := by
-    intro k hk
-    have h := hj _ hk
-    unfold z at h
-    omega
-  have hinj : Function.Injective z := fun _ _ h => Nat.add_left_cancel h
-  let b := s.image z
-  have hbs : ∀ k ∈ s, k ∉ b := by
-    intro k hk hb
-    obtain ⟨m,_,rfl⟩ := Finset.mem_image.mp hb
-    exact hz _ hk
-  have hjb : j ∉ s ∪ b := by
-    intro h
-    rcases Finset.mem_union.mp h with h|h
-    · exact (lt_irrefl _) (hj j h)
-    obtain ⟨k,_,he⟩ := Finset.mem_image.mp h
-    unfold z at he
-    omega
-  have htu : t < 1 := by linarith
-  have hta : 0 < t / 2 := by linarith
-  have hta' : t / 2 < 1 := by linarith
-  obtain ⟨u,hu,eu,fu⟩ := posTurn (hj i (hps hi)).ne ht htu
-  obtain ⟨v,hv,ev,_⟩ := posPrepare (s ∪ b) hjb ht ht'
-  let a := fun k => Function.invFun z k
-  have haz (k) : a (z k) = k := Function.leftInverse_invFun hinj k
-  let T := fun k (x : HilbertCube) => x (a k)
-  have hT : ∀ k ∈ b, ∀ x x' : HilbertCube, (∀ l, l ∉ b → x l = x' l) → T k x = T k x' := by
-    intro k hk x x' he
-    obtain ⟨l,hl,rfl⟩ := Finset.mem_image.mp hk
-    unfold T
-    rw [haz]
-    exact he _ (hbs _ hl)
-  obtain ⟨c,_,ec,fc⟩ := posWrite b T (fun k _ => continuous_apply _) hT hta hta'
-    ht htu (fun _ => 1) (fun _ => zero_lt_one)
-  let E := fun (x : HilbertCube) (k : ℕ) => x (z k)
-  have he : Continuous E := continuous_pi fun _ => continuous_apply _
-  let Y := fun k (x : HilbertCube) => f (E x) k
-  have hY : ∀ k ∈ s, Continuous (Y k) :=
-    fun k _ => (continuous_apply k).comp (f.continuous.comp he)
-  have hY' : ∀ k ∈ s, ∀ x x' : HilbertCube, (∀ l, l ∉ s → x l = x' l) → Y k x = Y k x' := by
-    intro k _ x x' h
-    have eq : E x = E x' := funext fun l => h _ (hz l)
-    unfold Y
-    rw [eq]
-  let d := fun k => if k ∈ p then 2*t else 1
-  have hd : ∀ k, 0 < d k := by intro k; unfold d; split <;> linarith
-  obtain ⟨w,hw,ew,_⟩ := posWrite s Y hY hY' hta hta' hr hr' d hd
-  refine ⟨w * c * v * u, ?_, ?_⟩
-  · intro k hk x
-    have hs := hps hk
-    have hx : |(u x k : ℝ) - x k| ≤ t+t := by
-      by_cases heq : k = i
-      · subst k
-        exact hu _
-      rw [fu k heq (hj k hs).ne, sub_self, abs_zero]
-      positivity
-    have hh := posTriangle (hv k (Finset.mem_union_left _ hs) (u x)) hx
-    have hh' := hw k hs (c (v (u x)))
-    simp only [d, hk, if_true, fc k (hbs k hs)] at hh'
-    simp only [Homeomorph.mul_apply]
-    exact (posTriangle hh' hh).trans (by linarith)
-  · intro x hx
-    let q := v (u x)
-    have hq := (ev _ (eu x hx)).2
-    refine ⟨E (c q), ?_⟩
-    intro k hk
-    have hk' := hq k (Finset.mem_union_left b hk)
-    have hb : z k ∈ b := Finset.mem_image_of_mem _ hk
-    have hz' := hq (z k) (Finset.mem_union_right s hb)
-    have hcopy := ec (z k) hb q hz'.1 hz'.2 (posUnitBound _ _)
-    have hy : |(c q k : ℝ) - Y k (c q)| ≤ d k := by
-      unfold d
-      split
-      next hkp =>
-        have hc : |(c q k : ℝ) - E (c q) k| ≤ t := by
-          rw [fc k (hbs k hk), abs_sub_comm]
-          simpa only [T, haz, E] using hcopy
-        have hfk := hf k hkp (E (c q))
-        rw [abs_sub_comm] at hfk
-        exact (posTriangle hc hfk).trans (by linarith)
-      next => exact posUnitBound _ _
-    exact ew k hk (c q) (by rw [fc k (hbs k hk)]; exact hk'.1)
-      (by rw [fc k (hbs k hk)]; exact hk'.2) hy
-
-private abbrev PosC := C(HilbertCube,HilbertCube)
-
-private theorem posSeparate {K : Set (HilbertCube × HilbertCube)} (hK : IsCompact K)
-    (hne : ∀ p ∈ K, p.1 ≠ p.2) :
-    ∃ s : Finset ℕ, ∃ t : ℝ, 0 < t ∧ ∀ p ∈ K, ∃ k ∈ s, t < |(p.1 k : ℝ) - p.2 k| := by
-  let V := fun n : ℕ => {p : HilbertCube × HilbertCube |
-    ∃ k ∈ Finset.range (n+1), 1/((n:ℝ)+1) < |(p.1 k : ℝ) - p.2 k|}
-  have ho : ∀ n, IsOpen (V n) := by
-    intro n
-    simp only [V, Set.ofPred_exists, Set.ofPred_and]
-    apply isOpen_iUnion
-    intro k
-    apply IsOpen.inter
-    · by_cases h : k ∈ Finset.range (n+1) <;> simp [h]
-    · exact isOpen_lt continuous_const (by fun_prop)
-  have hd : Monotone V := by
-    intro n m h p hp
-    obtain ⟨k,hk,hp⟩ := hp
-    refine ⟨k, Finset.mem_range.mpr (lt_of_lt_of_le (Finset.mem_range.mp hk)
-      (Nat.succ_le_succ h)), lt_of_le_of_lt ?_ hp⟩
-    exact one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.succ_le_succ h)
-  have hs : K ⊆ ⋃ n, V n := by
-    intro p hp
-    obtain ⟨k,hk⟩ : ∃ k, p.1 k ≠ p.2 k := not_forall.mp (mt funext (hne p hp))
-    have h : 0 < |(p.1 k : ℝ) - p.2 k| :=
-      abs_pos.mpr (sub_ne_zero.mpr (fun e => hk (Subtype.ext e)))
-    obtain ⟨n,hn⟩ := exists_nat_one_div_lt h
-    refine mem_iUnion.mpr ⟨max n k, k, Finset.mem_range.mpr (by omega), ?_⟩
-    exact lt_of_le_of_lt (one_div_le_one_div_of_le (by positivity)
-      (show (n:ℝ)+1 ≤ (max n k:ℕ) + (1:ℝ) by gcongr; exact le_max_left _ _)) hn
-  obtain ⟨n,hn⟩ := hK.elim_directed_cover V ho hs hd.directed_le
-  exact ⟨Finset.range (n+1), 1/((n:ℝ)+1), by positivity, fun p hp => hn hp⟩
-
-private theorem posSmall {U : Set PosC} (hu : U ∈ 𝓝 (ContinuousMap.id HilbertCube)) :
-    ∃ s : Finset ℕ, ∃ d : ℝ, 0 < d ∧ ∀ f : PosC,
-      (∀ k ∈ s, ∀ x, |(f x k : ℝ) - x k| ≤ d) → f ∈ U := by
-  let _ := TopologicalSpace.metrizableSpaceMetric HilbertCube
-  obtain ⟨ε,hε,he⟩ := Metric.mem_nhds_iff.mp hu
-  let K := {p : HilbertCube × HilbertCube | ε/2 ≤ dist p.1 p.2}
-  have hk : IsCompact K :=
-    (isClosed_le continuous_const (continuous_fst.dist continuous_snd)).isCompact
-  obtain ⟨s,t,ht,h⟩ := posSeparate hk (by
-    intro p hp heq
-    change ε/2 ≤ dist p.1 p.2 at hp
-    rw [heq, dist_self] at hp
-    linarith)
-  refine ⟨s,t,ht,fun f hf => he ?_⟩
-  rw [Metric.mem_ball]
-  refine lt_of_le_of_lt ((ContinuousMap.dist_le (by positivity : 0 ≤ ε/2)).mpr ?_) (by linarith)
-  intro x
-  by_contra! hx
-  obtain ⟨k,hk,hk'⟩ := h (f x,x) hx.le
-  exact (hf k hk x).not_gt hk'
-
-private theorem posOpen (s : Finset ℕ) {t : ℝ} (ht : 0 < t) :
-    {f : PosC | ∀ k ∈ s, ∀ x, |(f x k : ℝ) - x k| < t} ∈ 𝓝 (ContinuousMap.id HilbertCube) := by
-  let W := {p : PosC × HilbertCube | ∀ k ∈ s, |(p.1 p.2 k : ℝ) - p.2 k| < t}
-  have ho : IsOpen W := by
-    simp only [W, ofPred_forall]
-    apply isOpen_biInter_finset
-    intro i _
-    exact isOpen_lt (by fun_prop) continuous_const
-  have hs : ({ContinuousMap.id HilbertCube} : Set PosC) ×ˢ Set.univ ⊆ W := by
-    rintro ⟨f,x⟩ ⟨hf,_⟩
-    change f = ContinuousMap.id HilbertCube at hf
-    subst f
-    intro k _
-    simpa using ht
-  obtain ⟨A,B,ha,_,hA,hB,h⟩ :=
-    generalized_tube_lemma isCompact_singleton isCompact_univ ho hs
-  refine mem_of_superset (ha.mem_nhds (hA (mem_singleton _))) ?_
-  exact fun f hf k hk x => h (show (f,x) ∈ A ×ˢ B from ⟨hf,hB (mem_univ _)⟩) k hk
-
--- Work with forward and inverse maps together to obtain a closed Baire space.
-private def posPairs : Set (PosC × PosC) :=
-  {p | (∀ x, p.1 (p.2 x) = x) ∧ (∀ x, p.2 (p.1 x) = x)}
-
-private theorem posClosed : IsClosed posPairs := by
-  simp only [posPairs, ofPred_and, ofPred_forall]
-  exact (isClosed_iInter fun _ => isClosed_eq (by fun_prop) continuous_const).inter
-    (isClosed_iInter fun _ => isClosed_eq (by fun_prop) continuous_const)
-
-private theorem posBaire : BaireSpace posPairs := by
-  let _ : IsClosed posPairs := posClosed
-  let _ : CompleteSpace posPairs := IsClosed.completeSpace_coe
-  infer_instance
-
-private def posRep (g : CubeGroup) : posPairs :=
-  ⟨((g : PosC), (g.symm : PosC)), g.apply_symm_apply, g.symm_apply_apply⟩
-
-private def posGet (p : posPairs) : CubeGroup where
-  toFun := p.val.1
-  invFun := p.val.2
-  left_inv := p.property.2
-  right_inv := p.property.1
-  continuous_toFun := p.val.1.continuous
-  continuous_invFun := p.val.2.continuous
-
-private theorem posGet_rep (g : CubeGroup) : posGet (posRep g) = g := Homeomorph.ext fun _ => rfl
-
-private theorem posRep_get (p : posPairs) : posRep (posGet p) = p := by
-  exact Subtype.ext (Prod.ext (ContinuousMap.ext fun _ => rfl) (ContinuousMap.ext fun _ => rfl))
-
-private theorem posPerturb (g : CubeGroup) {U : Set posPairs} (hu : U ∈ 𝓝 (posRep g)) :
-    ∃ s : Finset ℕ, ∃ d : ℝ, 0 < d ∧ ∀ h : CubeGroup,
-      (∀ k ∈ s, ∀ x, |(h x k : ℝ) - x k| ≤ d) → posRep (h*g) ∈ U := by
-  let L := fun p : PosC × PosC =>
-    (p.1.comp (g : PosC), (g.symm : PosC).comp p.2)
-  have hc : Continuous L :=
-    ((ContinuousMap.continuous_precomp (Z := HilbertCube) (g : PosC)).comp continuous_fst).prodMk
-      ((ContinuousMap.continuous_postcomp (X := HilbertCube) (g.symm : PosC)).comp continuous_snd)
-  rw [nhds_subtype_eq_comap] at hu
-  obtain ⟨V,hv,hsub⟩ := mem_comap.mp hu
-  let e := ContinuousMap.id HilbertCube
-  have hn : L ⁻¹' V ∈ 𝓝 (e,e) := hc.continuousAt.preimage_mem_nhds hv
-  rw [nhds_prod_eq] at hn
-  obtain ⟨A,ha,B,hb,hab⟩ := mem_prod_iff.mp hn
-  obtain ⟨s,d,hd,h⟩ := posSmall (inter_mem ha hb)
-  refine ⟨s,d,hd,fun w hw => hsub ?_⟩
-  have hwi : ∀ k ∈ s, ∀ x, |(w.symm x k : ℝ) - x k| ≤ d := by
-    intro k hk x
-    simpa only [w.apply_symm_apply, abs_sub_comm (x k : ℝ)] using hw k hk (w.symm x)
-  exact hab (show ((w : PosC), (w.symm : PosC)) ∈ A ×ˢ B from
-    ⟨(h _ hw).1, (h _ hwi).2⟩)
-
-private theorem posAvoidImage {A : Set HilbertCube} (ha : Avoidable A) (g : CubeGroup) :
-    Avoidable (g '' A) := by
-  refine ⟨(ha.1.isCompact.image g.continuous).isClosed, ?_⟩
-  intro U hu
-  let c := fun f : PosC => (g : PosC).comp (f.comp (g.symm : PosC))
-  have hc : Continuous c :=
-    (ContinuousMap.continuous_postcomp (X := HilbertCube) (g : PosC)).comp
-      (ContinuousMap.continuous_precomp (Z := HilbertCube) (g.symm : PosC))
-  have he : c (ContinuousMap.id HilbertCube) = ContinuousMap.id HilbertCube := by
-    exact ContinuousMap.ext (fun x => g.apply_symm_apply x)
-  obtain ⟨f,hf,hm⟩ := ha.2 (c ⁻¹' U) (hc.continuousAt.preimage_mem_nhds (by rw [he]; exact hu))
-  refine ⟨c f,hf,?_⟩
-  rintro x ⟨y,hy,eq⟩
-  exact hm (g.symm x) ((g.injective (show g y = g (f (g.symm x)) from eq)) ▸ hy)
-
--- Move the zero face off g(A) using a map that misses g(A), then invert the move.
-private theorem posAvoidZero {A : Set HilbertCube} (ha : Avoidable A) (i : ℕ)
-    (g : CubeGroup) {U : Set posPairs} (hu : U ∈ 𝓝 (posRep g)) :
-    ∃ w : CubeGroup, posRep w ∈ U ∧ ∀ x ∈ A, 0 < (w x i : ℝ) := by
-  obtain ⟨p,d,hd,hp⟩ := posPerturb g hu
-  let P := insert i p
-  let t := min (d/6) (1/4)
-  have ht : 0 < t := lt_min (by positivity) (by norm_num)
-  have ht' : t < 1/2 := lt_of_le_of_lt (min_le_right _ _) (by norm_num)
-  have hA := posAvoidImage ha g
-  obtain ⟨f,hf,hm⟩ := hA.2 _ (posOpen P ht)
-  let K : Set (HilbertCube × HilbertCube) := (g '' A) ×ˢ Set.range f
-  have hK : IsCompact K := hA.1.isCompact.prod (isCompact_range f.continuous)
-  have hne : ∀ q ∈ K, q.1 ≠ q.2 := by
-    rintro ⟨x,y⟩ ⟨hx,⟨z,rfl⟩⟩ he
-    exact hm z ((show x = f z from he) ▸ hx)
-  obtain ⟨s,r,hr,hs⟩ := posSeparate hK hne
-  obtain ⟨h,hh,eh⟩ := posApprox (s ∪ P) P Finset.subset_union_right i
-    (Finset.mem_insert_self _ _) f ht ht' (show 0 < min r (1/2) from lt_min hr (by norm_num))
-    (lt_of_le_of_lt (min_le_right _ _) (by norm_num)) (fun k hk x => (hf k hk x).le)
-  refine ⟨h.symm * g, hp _ ?_, ?_⟩
-  · intro k hk x
-    have hx := hh k (Finset.mem_insert_of_mem hk) (h.symm x)
-    rw [h.apply_symm_apply, abs_sub_comm] at hx
-    exact hx.trans (by linarith [show t ≤ d/6 from min_le_left _ _])
-  · intro x hx
-    change 0 < (h.symm (g x) i : ℝ)
-    by_contra! he
-    have hz : h.symm (g x) i = 0 :=
-      Subtype.ext (le_antisymm he (h.symm (g x) i).property.1)
-    obtain ⟨w,hw⟩ := eh _ hz
-    rw [h.apply_symm_apply] at hw
-    obtain ⟨k,hk,hk'⟩ := hs (g x, f w) ⟨⟨x,hx,rfl⟩,⟨w,rfl⟩⟩
-    exact ((hw k (Finset.mem_union_left _ hk)).trans (min_le_left _ _)).not_gt hk'
-
-private def posLeft (w : CubeGroup) (p : posPairs) := posRep (w * posGet p)
-
-private theorem posLeft_cont (w : CubeGroup) : Continuous (posLeft w) := by
-  have hf : Continuous (fun p : posPairs => p.val.1) := continuous_subtype_val.fst
-  have hg : Continuous (fun p : posPairs => p.val.2) := continuous_subtype_val.snd
-  apply Continuous.subtype_mk
-  exact ((ContinuousMap.continuous_postcomp (X := HilbertCube) (w : PosC)).comp hf).prodMk
-    ((ContinuousMap.continuous_precomp (Z := HilbertCube) (w.symm : PosC)).comp hg)
-
-private theorem posAvoidOne {A : Set HilbertCube} (ha : Avoidable A) (i : ℕ)
-    (g : CubeGroup) {U : Set posPairs} (hu : U ∈ 𝓝 (posRep g)) :
-    ∃ w : CubeGroup, posRep w ∈ U ∧ ∀ x ∈ A, (w x i : ℝ) < 1 := by
-  obtain ⟨b,hb,_⟩ := posFlip i
-  have hn : posLeft b⁻¹ ⁻¹' U ∈ 𝓝 (posRep (b * g)) := by
-    apply (posLeft_cont _).continuousAt.preimage_mem_nhds
-    simpa only [posLeft, posGet_rep, inv_mul_cancel_left] using hu
-  obtain ⟨w,hw,hh⟩ := posAvoidZero ha i (b * g) hn
-  refine ⟨b⁻¹ * w, ?_, ?_⟩
-  · simpa only [mem_preimage, posLeft, posGet_rep] using hw
-  intro x hx
-  change (b.symm (w x) i : ℝ) < 1
-  have h := hb (b.symm (w x))
-  rw [b.apply_symm_apply] at h
-  linarith [hh x hx]
-
-private theorem posTestOpen {A V : Set HilbertCube} (ha : IsClosed A) (hv : IsOpen V) :
-    IsOpen {p : posPairs | ∀ x ∈ A, posGet p x ∈ V} := by
-  have hf : Continuous (fun p : posPairs => p.val.1) := continuous_subtype_val.fst
-  exact (ContinuousMap.isOpen_setOfPred_mapsTo ha.isCompact hv).preimage hf
-
-private def posInside (A : Set HilbertCube) (i : ℕ) : Set posPairs :=
-  {p | ∀ x ∈ A, 0 < (posGet p x i : ℝ) ∧ (posGet p x i : ℝ) < 1}
-
-private theorem posInside_open {A : Set HilbertCube} (ha : Avoidable A) (i : ℕ) :
-    IsOpen (posInside A i) := by
-  exact posTestOpen (V := (fun x : HilbertCube => (x i : ℝ)) ⁻¹' Set.Ioo 0 1) ha.1
-    (isOpen_Ioo.preimage (show Continuous (fun x : HilbertCube => (x i : ℝ)) by fun_prop))
-
-private theorem posInside_dense {A : Set HilbertCube} (ha : Avoidable A) (i : ℕ) :
-    Dense (posInside A i) := by
-  intro p
-  rw [mem_closure_iff_nhds]
-  intro U hu
-  obtain ⟨O,hO,ho,hp⟩ := mem_nhds_iff.mp hu
-  obtain ⟨w,hw,h⟩ := posAvoidZero ha i (posGet p) (U := O)
-    (by rw [posRep_get]; exact ho.mem_nhds hp)
-  let V : Set posPairs := {q | ∀ x ∈ A, 0 < (posGet q x i : ℝ)}
-  have hv : IsOpen V := posTestOpen (V := {x | 0 < (x i : ℝ)}) ha.1
-    (isOpen_lt continuous_const (by fun_prop))
-  have hwv : posRep w ∈ V := by simpa only [V, mem_ofPred, posGet_rep] using h
-  obtain ⟨u,hu',hu''⟩ := posAvoidOne ha i w ((ho.inter hv).mem_nhds ⟨hw,hwv⟩)
-  refine ⟨posRep u,hO hu'.1,?_⟩
-  intro x hx
-  exact ⟨hu'.2 x hx,hu'' x hx⟩
-
--- A coordinate from R should approximate coordinate mn.1 to accuracy 1/(mn.2+1).
-private def posCopies (R : Set ℕ) (A : Set HilbertCube) (mn : ℕ × ℕ) : Set posPairs :=
-  ⋃ j : R, {p | ∀ x ∈ A, |(posGet p x j.val : ℝ) - posGet p x mn.1| < 1/((mn.2 : ℝ)+1)}
-
-private theorem posCopies_open (R : Set ℕ) {A : Set HilbertCube} (ha : Avoidable A)
-    (mn : ℕ × ℕ) : IsOpen (posCopies R A mn) := by
-  apply isOpen_iUnion
-  intro j
-  exact posTestOpen (V := {x | |(x j.val : ℝ) - x mn.1| < 1/((mn.2 : ℝ)+1)}) ha.1
-    (isOpen_lt (by fun_prop) continuous_const)
-
-private theorem posClearance {A : Set HilbertCube} (ha : IsClosed A) (g : CubeGroup)
-    (j : ℕ) (hg : ∀ x ∈ A, 0 < (g x j : ℝ) ∧ (g x j : ℝ) < 1) :
-    ∃ a : ℝ, 0 < a ∧ a < 1 ∧ ∀ x ∈ A, a ≤ (g x j : ℝ) ∧ (g x j : ℝ) ≤ 1 - a := by
-  by_cases h : A.Nonempty
-  · let f := fun x => min (g x j : ℝ) (1-(g x j : ℝ))
-    have hc : Continuous f := by unfold f; fun_prop
-    obtain ⟨x,hx,hx'⟩ := ha.isCompact.exists_isMinOn h hc.continuousOn
-    refine ⟨f x, lt_min (hg x hx).1 (sub_pos.mpr (hg x hx).2),
-      lt_of_le_of_lt (min_le_left _ _) (hg x hx).2, ?_⟩
-    intro z hz
-    have hh := le_min_iff.mp (show f x ≤ min (g z j : ℝ) (1-(g z j : ℝ)) from hx' hz)
-    exact ⟨hh.1, by linarith [hh.2]⟩
-  · exact ⟨1/2, by norm_num, by norm_num, fun x hx => (h ⟨x,hx⟩).elim⟩
-
-private theorem posInside_all {A : Set HilbertCube} (ha : Avoidable A) :
-    Dense (⋂ i, posInside A i) := by
-  let _ : BaireSpace posPairs := posBaire
-  exact dense_iInter_of_isOpen (posInside_open ha) (posInside_dense ha)
-
-private theorem posCopies_dense {R : Set ℕ} (hr : R.Infinite) {A : Set HilbertCube}
-    (ha : Avoidable A) (mn : ℕ × ℕ) : Dense (posCopies R A mn) := by
-  intro p
-  rw [mem_closure_iff_nhds]
-  intro U hu
-  obtain ⟨O,hO,ho,hp⟩ := mem_nhds_iff.mp hu
-  obtain ⟨q,hq,hq'⟩ := mem_closure_iff_nhds.mp (posInside_all ha p) O (ho.mem_nhds hp)
-  let g := posGet q
-  have he : posRep g = q := posRep_get q
-  obtain ⟨s,d,hd,hs⟩ := posPerturb g (U := O) (by rw [he]; exact ho.mem_nhds hq)
-  obtain ⟨j,hj,hj'⟩ := hr.exists_notMem_finset (insert mn.1 s)
-  have hjm : j ≠ mn.1 ∧ j ∉ s := by simpa using hj'
-  obtain ⟨a,ha0,ha1,hga⟩ := posClearance ha.1 g j (mem_iInter.mp hq' j)
-  let r := 1/((mn.2 : ℝ)+1)
-  have hr0 : 0 < r := by unfold r; positivity
-  have hr1 : r ≤ 1 := div_le_one_of_le₀ (by simp) (by positivity)
-  obtain ⟨w,_,ew,fw⟩ := posOne j (fun x => x mn.1) (continuous_apply _)
-    (fun _ _ h => h _ hjm.1.symm) ha0 ha1 zero_lt_one (show 0 < r/2 by linarith) (by linarith)
-  have hw : posRep (w*g) ∈ O := hs w (by
-    intro k hk x
-    rw [fw k (by rintro rfl; exact hjm.2 hk), sub_self, abs_zero]
-    exact hd.le)
-  refine ⟨posRep (w*g), hO hw, mem_iUnion.mpr ⟨⟨j,hj⟩, ?_⟩⟩
-  intro x hx
-  change |(w (g x) j : ℝ) - w (g x) mn.1| < r
-  rw [fw mn.1 hjm.1.symm]
-  exact lt_of_le_of_lt (ew (g x) (Or.inl (hga _ hx).1) (hga _ hx).2 (posUnitBound _ _))
-    (by linarith)
-
-private theorem posFinish : CanPosition := by
-  intro R hr A ha U hu
-  let _ : BaireSpace posPairs := posBaire
-  let V := (⋂ i, posInside A i) ∩ (⋂ mn, posCopies R A mn)
-  have hd : Dense V := by
-    rw [show V = ⋂ mn : ℕ × ℕ, posInside A mn.1 ∩ posCopies R A mn from by
-      ext q
-      simp only [V, mem_inter_iff, mem_iInter]
-      exact ⟨fun h mn => ⟨h.1 _,h.2 _⟩, fun h => ⟨fun i => (h (i,0)).1, fun mn => (h mn).2⟩⟩]
-    apply dense_iInter_of_isOpen
-    · intro mn
-      exact (posInside_open ha mn.1).inter (posCopies_open R ha mn)
-    · intro mn p
-      rw [mem_closure_iff_nhds]
-      intro W hw
-      obtain ⟨O,ho,hopen,hp⟩ := mem_nhds_iff.mp hw
-      obtain ⟨q,hq,h⟩ := mem_closure_iff_nhds.mp (posInside_dense ha mn.1 p) O (hopen.mem_nhds hp)
-      obtain ⟨z,hz,hz'⟩ := mem_closure_iff_nhds.mp (posCopies_dense hr ha mn q) _
-        ((hopen.inter (posInside_open ha mn.1)).mem_nhds ⟨hq,h⟩)
-      exact ⟨z,ho hz.1,hz.2,hz'⟩
-  have hn : posGet ⁻¹' U ∈ 𝓝 (posRep 1) := by
-    let _ : TopologicalSpace CubeGroup := compactOpenHomeo
-    have hc : Continuous posGet := continuous_induced_rng.mpr
-      (show Continuous (fun p : posPairs => p.val.1) from continuous_subtype_val.fst)
-    apply hc.continuousAt.preimage_mem_nhds
-    rw [posGet_rep]
-    exact hu
-  obtain ⟨q,hq,h⟩ := mem_closure_iff_nhds.mp (hd (posRep 1)) _ hn
-  refine ⟨posGet q,hq,fun x hx i => mem_iInter.mp h.1 i x hx,?_⟩
-  intro x hx y hy hxy
-  apply (posGet q).injective
-  funext k
-  apply Subtype.ext
-  by_contra hne
-  have ht := abs_pos.mpr (sub_ne_zero.mpr hne)
-  obtain ⟨n,hn⟩ := exists_nat_one_div_lt (half_pos ht)
-  obtain ⟨j,hj⟩ := mem_iUnion.mp (mem_iInter.mp h.2 (k,n))
-  have h1 := hj x hx
-  have h2 := hj y hy
-  have he : posGet q x j.val = posGet q y j.val := congrFun hxy j
-  rw [he, abs_sub_comm] at h1
-  have hh := posTriangle h1.le h2.le
-  dsimp only at hh
-  linarith
-
-end
-
-theorem position_avoidable : CanPosition := by
-  exact posFinish
-
--- Scale one piece of an interval map. Its displacement is greatest at the knot.
-private theorem cx_scale {a b t : ℝ} (ha : 0 < a) (hb : 0 < b)
-    (ht : 0 ≤ t) (hta : t ≤ a) :
-    0 ≤ t / a * b ∧ t / a * b ≤ b ∧ |t / a * b - t| ≤ |b - a| := by
-  have h0 : 0 ≤ t / a := div_nonneg ht ha.le
-  have h1 : t / a ≤ 1 := (div_le_one ha).mpr hta
-  refine ⟨mul_nonneg h0 hb.le, mul_le_of_le_one_left hb.le h1, ?_⟩
-  rw [show t / a * b - t = t / a * (b - a) by
-    rw [mul_sub, div_mul_cancel₀ _ ha.ne'], abs_mul, abs_of_nonneg h0]
-  exact mul_le_of_le_one_left (abs_nonneg _) h1
-
-private noncomputable def cxSlide (a b t : ℝ) : ℝ :=
-  if t ≤ a then t / a * b else 1 - (1 - t) / (1 - a) * (1 - b)
-
-private theorem cx_slide_bounds {a b : ℝ} (ha : a ∈ Set.Ioo 0 1)
-    (hb : b ∈ Set.Ioo 0 1) (t : unitInterval) :
-    cxSlide a b t ∈ unitInterval ∧ |cxSlide a b t - t| ≤ |b - a| := by
-  unfold cxSlide
-  split
-  next h =>
-    obtain ⟨hl, hu, hd⟩ := cx_scale ha.1 hb.1 t.property.1 h
-    exact ⟨⟨hl, hu.trans hb.2.le⟩, hd⟩
-  next h =>
-    have hta : 1 - (t : ℝ) ≤ 1 - a := sub_le_sub_left (le_of_not_ge h) 1
-    obtain ⟨hl, hu, hd⟩ := cx_scale (sub_pos.mpr ha.2) (sub_pos.mpr hb.2)
-      (sub_nonneg.mpr t.property.2) hta
-    refine ⟨⟨by linarith [hb.1], by linarith⟩, ?_⟩
-    rw [show 1 - (1 - (t : ℝ)) / (1 - a) * (1 - b) - t =
-      (1 - t) - (1 - t) / (1 - a) * (1 - b) by ring, abs_sub_comm]
-    rw [show (1 - b) - (1 - a) = a - b by ring, abs_sub_comm a b] at hd
-    exact hd
-
-private theorem cx_slide_rev {a b : ℝ} (ha : a ∈ Set.Ioo 0 1)
-    (hb : b ∈ Set.Ioo 0 1) (t : ℝ) :
-    cxSlide b a (cxSlide a b t) = t := by
-  by_cases h : t ≤ a
-  · have hu : t / a * b ≤ b :=
-      mul_le_of_le_one_left hb.1.le ((div_le_one ha.1).mpr h)
-    unfold cxSlide
-    rw [if_pos h, if_pos hu,
-      mul_div_cancel_right₀ _ hb.1.ne', div_mul_cancel₀ _ ha.1.ne']
-  · have h1 : (1 - t) / (1 - a) < 1 :=
-      (div_lt_one (sub_pos.mpr ha.2)).mpr (sub_lt_sub_left (lt_of_not_ge h) 1)
-    have hl : ¬1 - (1 - t) / (1 - a) * (1 - b) ≤ b := by
-      linarith [mul_lt_of_lt_one_left (sub_pos.mpr hb.2) h1]
-    unfold cxSlide
-    rw [if_neg h, if_neg hl, sub_sub_cancel,
-      mul_div_cancel_right₀ _ (sub_pos.mpr hb.2).ne',
-      div_mul_cancel₀ _ (sub_pos.mpr ha.2).ne', sub_sub_cancel]
-
-private noncomputable def cxPerm (a b : ℝ) (ha : a ∈ Set.Ioo 0 1)
-    (hb : b ∈ Set.Ioo 0 1) : Equiv.Perm unitInterval where
-  toFun t := ⟨cxSlide a b t, (cx_slide_bounds ha hb t).1⟩
-  invFun t := ⟨cxSlide b a t, (cx_slide_bounds hb ha t).1⟩
-  left_inv t := Subtype.ext (cx_slide_rev ha hb t)
-  right_inv t := Subtype.ext (cx_slide_rev hb ha t)
-
-private theorem cx_slide_knot {a b : ℝ} (ha : a ∈ Set.Ioo 0 1) :
-    cxSlide a b a = b := by
-  rw [cxSlide, if_pos le_rfl, div_self ha.1.ne', one_mul]
-
-private theorem cx_cont_slide {X : Type} [TopologicalSpace X]
-    {a b t : X → ℝ} (ca : Continuous a) (cb : Continuous b) (ct : Continuous t)
-    (ha : ∀ x, a x ∈ Set.Ioo 0 1) :
-    Continuous (fun x => cxSlide (a x) (b x) (t x)) := by
-  have cl : Continuous (fun x => t x / a x * b x) := (ct.div ca (fun x => (ha x).1.ne')).mul cb
-  have cr : Continuous (fun x => 1 - (1 - t x) / (1 - a x) * (1 - b x)) :=
-    continuous_const.sub (((continuous_const.sub ct).div (continuous_const.sub ca)
-      (fun x => (sub_pos.mpr (ha x).2).ne')).mul (continuous_const.sub cb))
-  unfold cxSlide
-  apply Continuous.if_le cl cr ct ca
-  intro x hx
-  simp only [hx, div_self (ha x).1.ne', div_self (sub_pos.mpr (ha x).2).ne',
-    one_mul, sub_sub_cancel]
-
--- Clip the extended target to the allowed displacement from the extended source.
-private noncomputable def cxClip (d a b : ℝ) : ℝ := max (a - d) (min b (a + d))
-
-private theorem cx_clip_mem {d a b : ℝ} (hd : 0 < d) (ha : a ∈ Set.Ioo 0 1)
-    (hb : b ∈ Set.Ioo 0 1) : cxClip d a b ∈ Set.Ioo 0 1 := by
-  exact ⟨lt_of_lt_of_le (lt_min hb.1 (add_pos ha.1 hd)) (le_max_right _ _),
-    max_lt ((sub_lt_self _ hd).trans ha.2) ((min_le_left _ _).trans_lt hb.2)⟩
-
-private theorem cx_clip_bound {d : ℝ} (hd : 0 < d) (a b : ℝ) :
-    |cxClip d a b - a| ≤ d := by
-  rw [abs_le]
-  unfold cxClip
-  constructor
-  · linarith [le_max_left (a - d) (min b (a + d))]
-  · exact sub_le_iff_le_add'.mpr (max_le (by linarith) (min_le_right _ _))
-
-private theorem cx_clip_eq {d a b : ℝ} (h : |b - a| ≤ d) : cxClip d a b = b := by
-  rw [abs_le] at h
-  unfold cxClip
-  rw [min_eq_left (by linarith : b ≤ a + d), max_eq_right (by linarith : a - d ≤ b)]
-
--- Extend interior values along a compact injective projection.
-private theorem cx_extend {X Y : Type} [TopologicalSpace X] [CompactSpace X]
-    [TopologicalSpace Y] [CompactSpace Y] [T2Space Y]
-    {p : X → Y} (cp : Continuous p) (ip : Function.Injective p)
-    {a : X → ℝ} (ca : Continuous a) (ha : ∀ x, a x ∈ Set.Ioo 0 1) :
-    ∃ u : Y → ℝ, Continuous u ∧ (∀ y, u y ∈ Set.Ioo 0 1) ∧ ∀ x, u (p x) = a x := by
-  let f : C(X, ℝ) := ⟨a, ca⟩
-  have hne : (Set.Ioo (0 : ℝ) 1).Nonempty := ⟨1 / 2, by constructor <;> norm_num⟩
-  obtain ⟨g, hg, eq⟩ := f.exists_extension_forall_mem_of_isClosedEmbedding
-    (t := Set.Ioo 0 1) ha hne (cp.isClosedEmbedding ip)
-  exact ⟨g, g.continuous, hg, fun x => congrFun eq x⟩
-
--- Extend two real knot functions independently, then restore the required bound.
-private theorem cx_tune {X Y : Type} [TopologicalSpace X] [CompactSpace X]
-    [TopologicalSpace Y] [CompactSpace Y] [T2Space Y]
-    {p : X → Y} (cp : Continuous p) (ip : Function.Injective p)
-    {a b : X → unitInterval} (ca : Continuous a) (cb : Continuous b)
-    (ha : ∀ x, (a x : ℝ) ∈ Set.Ioo 0 1) (hb : ∀ x, (b x : ℝ) ∈ Set.Ioo 0 1)
-    {d : ℝ} (hd : 0 < d) (hab : ∀ x, |(b x : ℝ) - a x| ≤ d) :
-    ∃ m : Y → Equiv.Perm unitInterval,
-      Continuous (fun q : Y × unitInterval => m q.1 q.2) ∧
-      (∀ y t, |(m y t : ℝ) - t| ≤ d) ∧ ∀ x, m (p x) (a x) = b x := by
-  obtain ⟨u, cu, hu, eu⟩ := cx_extend cp ip (continuous_subtype_val.comp ca) ha
-  obtain ⟨v, cv, hv, ev⟩ := cx_extend cp ip (continuous_subtype_val.comp cb) hb
-  let w : Y → ℝ := fun y => cxClip d (u y) (v y)
-  have cw : Continuous w :=
-    (cu.sub continuous_const).max (cv.min (cu.add continuous_const))
-  have hw : ∀ y, w y ∈ Set.Ioo 0 1 := fun y => cx_clip_mem hd (hu y) (hv y)
-  refine ⟨fun y => cxPerm (u y) (w y) (hu y) (hw y), ?_, ?_, ?_⟩
-  · have hs : Continuous (fun q : Y × unitInterval => cxSlide (u q.1) (w q.1) q.2) :=
-      cx_cont_slide (cu.comp continuous_fst) (cw.comp continuous_fst)
-        (continuous_subtype_val.comp continuous_snd) (fun z => hu z.1)
-    exact hs.subtype_mk (fun q => (cx_slide_bounds (hu q.1) (hw q.1) q.2).1)
-  · intro y t
-    exact (cx_slide_bounds (hu y) (hw y) t).2.trans (cx_clip_bound hd _ _)
-  · intro x
-    apply Subtype.ext
-    change cxSlide (u (p x)) (w (p x)) (a x) = (b x : ℝ)
-    have ew : w (p x) = (b x : ℝ) := by
-      dsimp only [w]
-      rw [eu, ev]
-      exact cx_clip_eq (hab x)
-    rw [ew, eu]
-    exact cx_slide_knot (ha x)
-
-private def cxRead (R : Set ℕ) (x : HilbertCube) : R → unitInterval :=
-  fun i => x i.val
-
-private theorem cx_read_cont (R : Set ℕ) : Continuous (cxRead R) :=
-  continuous_pi (fun i => continuous_apply i.val)
-
--- Disjoint input and output coordinates give a bijection on every fiber.
-private theorem cx_build (R : Set ℕ)
-    (M : ℕ → (R → unitInterval) → Equiv.Perm unitInterval)
-    (hc : ∀ i, Continuous (fun p : (R → unitInterval) × unitInterval => M i p.1 p.2))
-    (hf : ∀ i ∈ R, ∀ y t, M i y t = t) :
-    ∃ g : CubeGroup, ∀ x i, g x i = M i (cxRead R x) (x i) := by
-  let f : HilbertCube → HilbertCube := fun x i => M i (cxRead R x) (x i)
-  have cf : Continuous f := continuous_pi fun i =>
-    (hc i).comp ((cx_read_cont R).prodMk (continuous_apply i))
-  have hr : ∀ x, cxRead R (f x) = cxRead R x := by
-    intro x
-    funext i
-    exact hf i.val i.property _ _
-  have inj : Function.Injective f := by
-    intro x y h
-    have he : cxRead R x = cxRead R y := by rw [← hr x, h, hr]
-    funext i
-    have hi : M i (cxRead R x) (x i) = M i (cxRead R y) (y i) := congrFun h i
-    rw [he] at hi
-    exact (M i _).injective hi
-  have sur : Function.Surjective f := by
-    intro y
-    let x : HilbertCube := fun i => (M i (cxRead R y)).symm (y i)
-    have he : cxRead R x = cxRead R y := by
-      funext i
-      apply (M i.val (cxRead R y)).injective
-      rw [hf i.val i.property (cxRead R y) (cxRead R y i)]
-      exact Equiv.apply_symm_apply _ _
-    refine ⟨x, ?_⟩
-    funext i
-    change M i (cxRead R x) (x i) = y i
-    rw [he]
-    exact Equiv.apply_symm_apply _ _
-  let e := Equiv.ofBijective f ⟨inj, sur⟩
-  exact ⟨Continuous.homeoOfEquivCompactToT2 (f := e) cf, fun _ _ => rfl⟩
-
--- On a compact family F, the coordinates in R determine the parameter.
--- Keep those coordinates, and prescribe the coordinates of G elsewhere.
-private theorem cx_block {X : Type} [TopologicalSpace X] [CompactSpace X]
-    (R : Set ℕ) (F G : X → HilbertCube)
-    (cf : Continuous F) (cg : Continuous G)
-    (inj : Function.Injective (fun x => cxRead R (F x)))
-    (hf : ∀ x i, (F x i : ℝ) ∈ Set.Ioo 0 1)
-    (hg : ∀ x i, (G x i : ℝ) ∈ Set.Ioo 0 1)
-    (d : ℕ → ℝ) (hd : ∀ i, 0 < d i)
-    (hfg : ∀ x i, |(G x i : ℝ) - F x i| ≤ d i) :
-    ∃ g : CubeGroup, (∀ z i, |(g z i : ℝ) - z i| ≤ d i) ∧
-      (∀ x, ∀ i ∈ R, g (F x) i = F x i) ∧
-      (∀ x, ∀ i ∉ R, g (F x) i = G x i) := by
-  have hex : ∀ i : ℕ, ∃ m : (R → unitInterval) → Equiv.Perm unitInterval,
-      Continuous (fun q : (R → unitInterval) × unitInterval => m q.1 q.2) ∧
-      (∀ y t, |(m y t : ℝ) - t| ≤ d i) ∧
-      (i ∈ R → ∀ y t, m y t = t) ∧
-      (i ∉ R → ∀ x, m (cxRead R (F x)) (F x i) = G x i) := by
-    intro i
-    by_cases hi : i ∈ R
-    · refine ⟨fun _ => Equiv.refl _, continuous_snd, ?_, fun _ _ _ => rfl,
-        fun hn => (hn hi).elim⟩
-      intro y t
-      change |(t : ℝ) - t| ≤ d i
-      simpa only [sub_self, abs_zero] using (hd i).le
-    · obtain ⟨m, cm, hm, em⟩ := cx_tune ((cx_read_cont R).comp cf) inj
-        ((continuous_apply i).comp cf) ((continuous_apply i).comp cg)
-        (fun x => hf x i) (fun x => hg x i) (hd i) (fun x => hfg x i)
-      exact ⟨m, cm, hm, fun h => (hi h).elim, fun _ => em⟩
-  choose M hc hm he hr using hex
-  obtain ⟨g, eg⟩ := cx_build R M hc he
-  refine ⟨g, ?_, ?_, ?_⟩
-  · intro z i
-    rw [eg]
-    exact hm i _ _
-  · intro x i hi
-    rw [eg]
-    exact he i hi _ _
-  · intro x i hi
-    rw [eg]
-    exact hr i hi x
-
--- Use complementary projections. Both block changes lead to the same point,
--- with the R coordinates from F and all remaining coordinates from G.
-private theorem cx_match {X : Type} [TopologicalSpace X] [CompactSpace X]
-    (R : Set ℕ) (F G : X → HilbertCube)
-    (cf : Continuous F) (cg : Continuous G)
-    (injF : Function.Injective (fun x => cxRead R (F x)))
-    (injG : Function.Injective (fun x => cxRead Rᶜ (G x)))
-    (hf : ∀ x i, (F x i : ℝ) ∈ Set.Ioo 0 1)
-    (hg : ∀ x i, (G x i : ℝ) ∈ Set.Ioo 0 1)
-    (d : ℕ → ℝ) (hd : ∀ i, 0 < d i)
-    (hfg : ∀ x i, |(G x i : ℝ) - F x i| ≤ d i) :
-    ∃ g : CubeGroup, (∀ z i, |(g z i : ℝ) - z i| ≤ 2 * d i) ∧
-      ∀ x, g (F x) = G x := by
-  obtain ⟨h, bh, lh, rh⟩ := cx_block R F G cf cg injF hf hg d hd hfg
-  obtain ⟨k, bk, lk, rk⟩ := cx_block Rᶜ G F cg cf injG hg hf d hd (by
-    intro x i
-    rw [abs_sub_comm]
-    exact hfg x i)
-  have meet : ∀ x, h (F x) = k (G x) := by
-    intro x
-    funext i
-    by_cases hi : i ∈ R
-    · exact (lh x i hi).trans (rk x i (fun hni => hni hi)).symm
-    · exact (rh x i hi).trans (lk x i hi).symm
-  refine ⟨k⁻¹ * h, ?_, ?_⟩
-  · intro z i
-    change |(k.symm (h z) i : ℝ) - z i| ≤ 2 * d i
-    have b := bk (k.symm (h z)) i
-    rw [k.apply_symm_apply, abs_sub_comm] at b
-    rw [two_mul]
-    exact (abs_sub_le _ (h z i : ℝ) _).trans (add_le_add b (bh z i))
-  · intro x
-    change k.symm (h (F x)) = G x
-    rw [meet, k.symm_apply_apply]
-
-private theorem cx_partition : ∃ R : Set ℕ, R.Infinite ∧ Rᶜ.Infinite := by
-  let R : Set ℕ := {i | i % 2 = 0}
-  refine ⟨R, ?_, ?_⟩
-  · have hi : Function.Injective (fun n : ℕ => 2 * n) := by
-      intro x y h
-      dsimp at h
-      omega
-    apply (Set.infinite_range_of_injective hi).mono
-    rintro _ ⟨n, rfl⟩
-    change 2 * n % 2 = 0
-    omega
-  · have hi : Function.Injective (fun n : ℕ => 2 * n + 1) := by
-      intro x y h
-      dsimp at h
-      omega
-    apply (Set.infinite_range_of_injective hi).mono
-    rintro _ ⟨n, rfl⟩
-    change ¬(2 * n + 1) % 2 = 0
-    omega
-
--- Detect the induced compact-open topology by finitely many coordinates.
-private theorem cx_finite (U : Set CubeGroup) (hu : U ∈ atId) :
-    ∃ n : ℕ, ∃ r : ℝ, 0 < r ∧
-      ∀ g : CubeGroup, (∀ x, ∀ i < n, |(g x i : ℝ) - x i| < r) → g ∈ U := by
-  by_contra hn
-  push Not at hn
-  choose g hg bad using fun n => hn n (1 / ((n : ℝ) + 1)) (by positivity)
-  let f : ℕ → C(HilbertCube, HilbertCube) := fun n => (g n : C(HilbertCube, HilbertCube))
-  have ht : Tendsto (fun p : ℕ × HilbertCube => (p.2, g p.1 p.2))
-      (atTop ×ˢ (⊤ : Filter HilbertCube)) (uniformity HilbertCube) := by
-    rw [Pi.uniformity (fun _ : ℕ => unitInterval)]
-    apply tendsto_iInf.mpr
-    intro i
-    apply tendsto_comap_iff.mpr
-    apply Metric.uniformity_basis_dist.tendsto_right_iff.mpr
-    intro ε hε
-    have hd : ∀ᶠ n : ℕ in atTop, 1 / ((n : ℝ) + 1) < ε :=
-      tendsto_one_div_add_atTop_nhds_zero_nat.eventually (gt_mem_nhds hε)
-    filter_upwards [tendsto_fst.eventually (eventually_gt_atTop i),
-      tendsto_fst.eventually hd] with p hi hδ
-    change dist (p.2 i) (g p.1 p.2 i) < ε
-    rw [dist_comm, Subtype.dist_eq, Real.dist_eq]
-    exact (hg p.1 p.2 i hi).trans hδ
-  have unif : TendstoUniformly (fun n => ⇑(f n)) (ContinuousMap.id HilbertCube) atTop := by
-    intro s hs
-    obtain ⟨a, ha, b, hb, sub⟩ := mem_prod_iff.mp (ht hs)
-    refine mem_of_superset ha ?_
-    intro n h x
-    exact sub (show (n, x) ∈ a ×ˢ b from ⟨h, (show pure x ≤ (⊤ : Filter HilbertCube) from le_top) hb⟩)
-  have tc : Tendsto f atTop (𝓝 (ContinuousMap.id HilbertCube)) :=
-    ContinuousMap.tendsto_iff_tendstoUniformly.mpr unif
-  have tg : Tendsto g atTop atId := by
-    unfold atId compactOpenHomeo
-    rw [nhds_induced]
-    exact tendsto_comap_iff.mpr tc
-  obtain ⟨n, h⟩ := (show ∀ᶠ n in atTop, g n ∈ U from tg hu).exists
-  exact bad n h
-
-private theorem cx_near (V : Set (HilbertCube × HilbertCube)) (vo : IsOpen V)
-    (vd : ∀ x, (x,x) ∈ V) :
-    {g : CubeGroup | ∀ x, (x, g x) ∈ V} ∈ atId := by
-  let _ : TopologicalSpace CubeGroup := compactOpenHomeo
-  have hc : Continuous (fun g : CubeGroup => (g : C(HilbertCube, HilbertCube))) :=
-    continuous_induced_dom
-  have ce : Continuous (fun p : CubeGroup × HilbertCube => (p.2, p.1 p.2)) :=
-    continuous_snd.prodMk ((hc.comp continuous_fst).eval continuous_snd)
-  let O := (fun p : CubeGroup × HilbertCube => (p.2, p.1 p.2)) ⁻¹' V
-  have sub : ({1} : Set CubeGroup) ×ˢ (Set.univ : Set HilbertCube) ⊆ O := by
-    rintro ⟨g,x⟩ ⟨hg, _⟩
-    change g = 1 at hg
-    subst g
-    exact vd x
-  obtain ⟨S, T, so, to', hs, ht, inc⟩ :=
-    generalized_tube_lemma isCompact_singleton isCompact_univ (vo.preimage ce) sub
-  refine mem_of_superset (so.mem_nhds (hs (Set.mem_singleton _))) ?_
-  intro g hg x
-  exact inc (show (g, x) ∈ S ×ˢ T from ⟨hg, ht (Set.mem_univ x)⟩)
-
-private theorem cx_control (U : Set CubeGroup) (hu : U ∈ atId) :
-    ∃ d : ℕ → ℝ, (∀ i, 0 < d i) ∧
-      ∃ V : Set (HilbertCube × HilbertCube), IsOpen V ∧ (∀ x, (x, x) ∈ V) ∧
-        (∀ p ∈ V, ∀ i, |(p.2 i : ℝ) - p.1 i| ≤ d i) ∧
-        ∃ W ∈ atId, (∀ g ∈ W, ∀ x i, |(g x i : ℝ) - x i| ≤ d i) ∧
-          ∀ g : CubeGroup, (∀ x i, |(g x i : ℝ) - x i| ≤ 8 * d i) → g ∈ U := by
-  obtain ⟨n, r, hr, good⟩ := cx_finite U hu
-  let d := fun i : ℕ => if i < n then r / 9 else 1
-  let V : Set (HilbertCube × HilbertCube) :=
-    ⋂ i ∈ Finset.range n, {p | |(p.2 i : ℝ) - p.1 i| < r / 9}
-  have vo : IsOpen V := by
-    apply isOpen_biInter_finset
-    intro i _
-    have c : Continuous (fun x : HilbertCube => (x i : ℝ)) :=
-      continuous_subtype_val.comp (continuous_apply i)
-    exact isOpen_lt (((c.comp continuous_snd).sub (c.comp continuous_fst)).abs)
-      continuous_const
-  have vd : ∀ x, (x, x) ∈ V := by
-    intro x
-    simp only [V, Set.mem_iInter, Set.mem_ofPred_eq, sub_self, abs_zero]
-    intro i _
-    positivity
-  have vb : ∀ p ∈ V, ∀ i, |(p.2 i : ℝ) - p.1 i| ≤ d i := by
-    intro p hp i
-    dsimp only [d]
-    split
-    next hi =>
-      exact le_of_lt (Set.mem_iInter₂.mp hp i (Finset.mem_range.mpr hi))
-    next =>
-      have h := (p.1 i).property
-      have k := (p.2 i).property
-      rw [abs_le]
-      constructor <;> linarith [h.1, h.2, k.1, k.2]
-  refine ⟨d, ?_, V, vo, vd, vb, _, cx_near V vo vd, ?_, ?_⟩
-  · intro i
-    dsimp only [d]
-    split <;> positivity
-  · intro g hg x
-    exact vb _ (hg x)
-  · intro g bg
-    apply good g
-    intro x i hi
-    have b := bg x i
-    rw [show d i = r / 9 from if_pos hi] at b
-    linarith
-
-theorem extend_avoidable (hp : CanPosition) : CanExtend := by
-  intro U hu
-  obtain ⟨d, hd, V, vo, vd, vb, W, hw, wb, small⟩ := cx_control U hu
-  refine ⟨V, vo, vd, ?_⟩
-  intro A B hA hB e he
-  let _ : CompactSpace A := isCompact_iff_compactSpace.mp hA.1.isCompact
-  obtain ⟨R, hR, hT⟩ := cx_partition
-  obtain ⟨g, hg, ag, ig⟩ := hp R hR A hA W hw
-  obtain ⟨k, hk, ak, ik⟩ := hp Rᶜ hT B hB W hw
-  let F : A → HilbertCube := fun x => g x.val
-  let G : A → HilbertCube := fun x => k (e x).val
-  have cf : Continuous F := g.continuous.comp continuous_subtype_val
-  have cg : Continuous G :=
-    k.continuous.comp (continuous_subtype_val.comp e.continuous)
-  have injF : Function.Injective (fun x => cxRead R (F x)) := by
-    intro x y h
-    exact Subtype.ext (ig x.property y.property h)
-  have injG : Function.Injective (fun x => cxRead Rᶜ (G x)) := by
-    intro x y h
-    exact e.injective (Subtype.ext (ik (e x).property (e y).property h))
-  have close : ∀ x i, |(G x i : ℝ) - F x i| ≤ 3 * d i := by
-    intro x i
-    have b₁ := abs_le.mp (wb k hk (e x).val i)
-    have b₂ := abs_le.mp (vb _ (he x) i)
-    have b₃ := abs_le.mp (wb g hg x.val i)
-    change |(k (e x).val i : ℝ) - g x.val i| ≤ 3 * d i
-    change -d i ≤ ((e x).val i : ℝ) - x.val i ∧ ((e x).val i : ℝ) - x.val i ≤ d i at b₂
-    rw [abs_le]
-    constructor <;> linarith only [b₁, b₂, b₃]
-  obtain ⟨m, bm, em⟩ := cx_match R F G cf cg injF injG
-    (fun x i => ag x.val x.property i)
-    (fun x i => ak (e x).val (e x).property i)
-    (fun i => 3 * d i) (fun i => mul_pos (by norm_num) (hd i)) close
-  refine ⟨k⁻¹ * (m * g), small _ ?_, ?_⟩
-  · intro z i
-    change |(k.symm (m (g z)) i : ℝ) - z i| ≤ 8 * d i
-    have bk := wb k hk (k.symm (m (g z))) i
-    rw [k.apply_symm_apply] at bk
-    have b₁ := abs_le.mp bk
-    have b₂ := abs_le.mp (bm (g z) i)
-    have b₃ := abs_le.mp (wb g hg z i)
-    rw [abs_le]
-    constructor <;> linarith only [b₁, b₂, b₃]
-  · intro x
-    change k.symm (m (F x)) = (e x).val
-    rw [em]
-    exact k.symm_apply_apply _
-
-/- A chart identifies the cube with a closed piece K. Its inverse q is
-extended continuously over the whole cube. The second closed piece E is
-where a map extended from K must be the identity. -/
-private structure SpChart where
-  p : HilbertCube → HilbertCube
-  q : HilbertCube → HilbertCube
-  cp : Continuous p
-  cq : Continuous q
-  left : ∀ x, q (p x) = x
-  K : Set HilbertCube
-  E : Set HilbertCube
-  ck : IsClosed K
-  ce : IsClosed E
-  cover : ∀ x, x ∈ K ∨ x ∈ E
-  into : ∀ x, p x ∈ K
-  right : ∀ x ∈ K, p (q x) = x
-
-private def SpLift (r : SpChart) (f F : CubeGroup) : Prop :=
-  (∀ x, F (r.p x) = r.p (f x)) ∧ ∀ x ∈ r.E, F x = x
-
-private theorem sp_glue {A B : Set HilbertCube} (ha : IsClosed A) (hb : IsClosed B)
-    {f g m : HilbertCube → HilbertCube} (hf : Continuous f) (hg : Continuous g)
-    (hfa : ∀ x ∈ A, m x = f x) (hgb : ∀ x ∈ B, m x = g x) :
-    ContinuousOn m (A ∪ B) := by
-  apply ContinuousOn.union_of_isClosed _ _ ha hb
-  · exact hf.continuousOn.congr hfa
-  · exact hg.continuousOn.congr hgb
-
-private theorem sp_push (r : SpChart) (f : CubeGroup)
-    (fix : ∀ x, r.p x ∈ r.E → f x = x) :
-    ∃ F : CubeGroup, SpLift r f F := by
-  classical
-  let m (x : HilbertCube) := if x ∈ r.E then x else r.p (f (r.q x))
-  have hm : ∀ x ∈ r.E, m x = x := fun x hx => if_pos hx
-  have hmK : ∀ x ∈ r.K, m x = r.p (f (r.q x)) := by
-    intro x hx
-    by_cases he : x ∈ r.E
-    · rw [hm x he, fix _ (by rwa [r.right x hx]), r.right x hx]
-    · exact if_neg he
-  have hp (x) : m (r.p x) = r.p (f x) := by rw [hmK _ (r.into x), r.left]
-  have hmc : Continuous m := by
-    have h := sp_glue r.ck r.ce (r.cp.comp (f.continuous.comp r.cq)) continuous_id hmK hm
-    rwa [show r.K ∪ r.E = Set.univ from Set.eq_univ_of_forall r.cover,
-      continuousOn_univ] at h
-  let n (x : HilbertCube) := if x ∈ r.E then x else r.p (f.symm (r.q x))
-  have hn : ∀ x ∈ r.E, n x = x := fun x hx => if_pos hx
-  have hq (x) : n (r.p x) = r.p (f.symm x) := by
-    by_cases he : r.p x ∈ r.E
-    · rw [hn _ he, f.symm_apply_eq.mpr (fix x he).symm]
-    · simp only [n, if_neg he, r.left]
-  have casesK (x) : (∃ y, r.p y = x) ∨ x ∈ r.E := by
-    exact (r.cover x).imp (fun hx => ⟨r.q x, r.right x hx⟩) id
-  have mn : Function.LeftInverse n m := by
-    intro x
-    rcases casesK x with ⟨y, rfl⟩ | he
-    · rw [hp, hq, f.symm_apply_apply]
-    · rw [hm x he, hn x he]
-  have nm : Function.RightInverse n m := by
-    intro x
-    rcases casesK x with ⟨y, rfl⟩ | he
-    · rw [hq, hp, f.apply_symm_apply]
-    · rw [hn x he, hm x he]
-  let e : HilbertCube ≃ HilbertCube := ⟨m, n, mn, nm⟩
-  exact ⟨Continuous.homeoOfEquivCompactToT2 (f := e) hmc, hp, hm⟩
-
-private theorem sp_pull (r : SpChart) (F : CubeGroup)
-    (fix : ∀ x ∈ r.E, F x = x) :
-    ∃ f : CubeGroup, SpLift r f F ∧ ∀ x, r.p x ∈ r.E → f x = x := by
-  let m (x : HilbertCube) := r.q (F (r.p x))
-  let n (x : HilbertCube) := r.q (F.symm (r.p x))
-  have eqK (G : CubeGroup) (fg : ∀ x ∈ r.E, G x = x) (x : HilbertCube) :
-      r.p (r.q (G (r.p x))) = G (r.p x) := by
-    rcases r.cover (G (r.p x)) with hk | he
-    · exact r.right _ hk
-    · have hx := G.injective (fg _ he)
-      rw [hx, r.left]
-  have fsi : ∀ x ∈ r.E, F.symm x = x := by
-    intro x hx
-    exact F.symm_apply_eq.mpr (fix x hx).symm
-  have mn : Function.LeftInverse n m := by
-    intro x
-    simp only [m, n, eqK F fix, F.symm_apply_apply, r.left]
-  have nm : Function.RightInverse n m := by
-    intro x
-    simp only [m, n, eqK F.symm fsi, F.apply_symm_apply, r.left]
-  let e : HilbertCube ≃ HilbertCube := ⟨m, n, mn, nm⟩
-  have hmc : Continuous m := r.cq.comp (F.continuous.comp r.cp)
-  refine ⟨Continuous.homeoOfEquivCompactToT2 (f := e) hmc, ⟨fun x => (eqK F fix x).symm, fix⟩, ?_⟩
-  intro x hx
-  change r.q (F (r.p x)) = x
-  rw [fix _ hx, r.left]
-
-private def SpAlong (r : SpChart) (i : ℕ) : Prop :=
-  ∀ (x : HilbertCube) (j : ℕ), j ≠ i → r.p x j = x j
-
-private def SpValid (p : ℝ → ℝ) : Prop :=
-  ∀ x : ℝ, 0 ≤ x → x ≤ 1 → 0 ≤ p x ∧ p x ≤ 1
-
-private def sp_axis (i : ℕ) (p : ℝ → ℝ) (hp : SpValid p)
-    (x : HilbertCube) : HilbertCube :=
-  fun j => if j = i then ⟨p (x i), hp _ (x i).property.1 (x i).property.2⟩ else x j
-
-private theorem sp_axis_eq (i : ℕ) (p : ℝ → ℝ) (hp : SpValid p)
-    (x : HilbertCube) : (sp_axis i p hp x i : ℝ) = p (x i) := by
-  simp [sp_axis]
-
-private theorem sp_axis_other (i : ℕ) (p : ℝ → ℝ) (hp : SpValid p)
-    (x : HilbertCube) (j : ℕ) (hj : j ≠ i) : sp_axis i p hp x j = x j :=
-  if_neg hj
-
-private theorem sp_cont (i : ℕ) : Continuous (fun x : HilbertCube => (x i : ℝ)) :=
-  continuous_subtype_val.comp (continuous_apply i)
-
-private theorem sp_axis_cont (i : ℕ) (p : ℝ → ℝ) (hp : SpValid p)
-    (cp : Continuous p) : Continuous (sp_axis i p hp) := by
-  apply continuous_pi
-  intro j
-  by_cases hj : j = i
-  · subst j
-    simp only [sp_axis, if_true]
-    exact (cp.comp (sp_cont i)).subtype_mk _
-  · simp only [sp_axis, if_neg hj]
-    exact continuous_apply j
-
-private theorem sp_chart (i : ℕ) (p q : ℝ → ℝ)
-    (cp : Continuous p) (cq : Continuous q) (hp : SpValid p) (hq : SpValid q)
-    (K E : Set HilbertCube) (ck : IsClosed K) (ce : IsClosed E)
-    (cover : ∀ x, x ∈ K ∨ x ∈ E) (into : ∀ x, sp_axis i p hp x ∈ K)
-    (left : ∀ a, 0 ≤ a → a ≤ 1 → q (p a) = a)
-    (right : ∀ x ∈ K, p (q (x i)) = (x i : ℝ)) :
-    ∃ r : SpChart, r.K = K ∧ r.E = E ∧ SpAlong r i ∧
-      (∀ x, (r.p x i : ℝ) = p (x i)) ∧ ∀ x, (r.q x i : ℝ) = q (x i) := by
-  refine ⟨⟨_, _, sp_axis_cont i p hp cp, sp_axis_cont i q hq cq,
-    ?_, K, E, ck, ce, cover, into, ?_⟩, rfl, rfl, sp_axis_other i p hp,
-    sp_axis_eq i p hp, sp_axis_eq i q hq⟩
-  · intro x
-    funext j
-    by_cases hj : j = i
-    · subst j
-      apply Subtype.ext
-      rw [sp_axis_eq, sp_axis_eq, left _ (x i).property.1 (x i).property.2]
-    · rw [sp_axis_other _ _ _ _ _ hj, sp_axis_other _ _ _ _ _ hj]
-  · intro x hx
-    funext j
-    by_cases hj : j = i
-    · subst j
-      apply Subtype.ext
-      rw [sp_axis_eq, sp_axis_eq, right x hx]
-    · rw [sp_axis_other _ _ _ _ _ hj, sp_axis_other _ _ _ _ _ hj]
-
-private def sp_lo (i : ℕ) (a : ℝ) : Set HilbertCube := {x | (x i : ℝ) ≤ a}
-private def sp_hi (i : ℕ) (a : ℝ) : Set HilbertCube := {x | a ≤ (x i : ℝ)}
-private def sp_face (i : ℕ) (a : ℝ) : Set HilbertCube := {x | (x i : ℝ) = a}
-
-private theorem sp_clo (i : ℕ) (a : ℝ) : IsClosed (sp_lo i a) :=
-  isClosed_le (sp_cont i) continuous_const
-
-private theorem sp_chi (i : ℕ) (a : ℝ) : IsClosed (sp_hi i a) :=
-  isClosed_le continuous_const (sp_cont i)
-
-private theorem sp_cf (i : ℕ) (a : ℝ) : IsClosed (sp_face i a) :=
-  isClosed_eq (sp_cont i) continuous_const
-
-private theorem sp_upper (s : ℕ) :
-    ∃ r : SpChart, r.K = sp_hi s (1/2) ∧ r.E = sp_lo s (1/2) ∧ SpAlong r s ∧
-      (∀ x, (r.p x s : ℝ) = ((x s : ℝ) + 1)/2) ∧
-      ∀ x, (r.q x s : ℝ) = max 0 (2*(x s : ℝ) - 1) := by
-  have hp : SpValid (fun a => (a+1)/2) := by
-    intro a ha hb
-    constructor <;> linarith
-  have hq : SpValid (fun a => max 0 (2*a-1)) := by
-    intro a ha hb
-    exact ⟨le_max_left _ _, max_le zero_le_one (by linarith)⟩
-  refine sp_chart s _ _ (by fun_prop) (by fun_prop) hp hq _ _ (sp_chi _ _)
-    (sp_clo _ _) (fun x => le_total ((1 : ℝ)/2) (x s : ℝ)) ?_ ?_ ?_
-  · intro x
-    change (1 : ℝ)/2 ≤ (sp_axis _ _ _ x s : ℝ)
-    rw [sp_axis_eq]
-    linarith [(x s).property.1]
-  · intro a ha hb
-    rw [max_eq_right (by linarith : 0 ≤ 2*((a+1)/2)-1)]
-    ring
-  · intro x hx
-    change (1 : ℝ)/2 ≤ (x s : ℝ) at hx
-    rw [max_eq_right (by linarith : 0 ≤ 2*(x s : ℝ)-1)]
-    ring
-
-private theorem sp_compress (s : ℕ) :
-    ∃ r : SpChart, r.K = sp_lo s (2/3) ∧ r.E = sp_hi s (2/3) ∧ SpAlong r s ∧
-      (∀ x, (r.p x s : ℝ) = min (x s : ℝ) (((x s : ℝ)+1)/3)) ∧
-      ∀ x, (r.q x s : ℝ) = min 1 (max (x s : ℝ) (3*(x s : ℝ)-1)) := by
-  have hp : SpValid (fun a => min a ((a+1)/3)) := by
-    intro a ha hb
-    exact ⟨le_min ha (by linarith), (min_le_left _ _).trans hb⟩
-  have hq : SpValid (fun a => min 1 (max a (3*a-1))) := by
-    intro a ha hb
-    exact ⟨le_min zero_le_one (ha.trans (le_max_left _ _)), min_le_left _ _⟩
-  refine sp_chart s _ _ (by fun_prop) (by fun_prop) hp hq _ _ (sp_clo _ _)
-    (sp_chi _ _) (fun x => le_total (x s : ℝ) (2/3)) ?_ ?_ ?_
-  · intro x
-    change (sp_axis _ _ _ x s : ℝ) ≤ 2/3
-    rw [sp_axis_eq]
-    exact (min_le_right _ _).trans (by linarith [(x s).property.2])
-  · intro a ha hb
-    rcases le_total a (1/2) with h | h
-    · rw [min_eq_left (by linarith : a ≤ (a+1)/3),
-        max_eq_left (by linarith : 3*a-1 ≤ a), min_eq_right hb]
-    · rw [min_eq_right (by linarith : (a+1)/3 ≤ a),
-        max_eq_right (by linarith : (a+1)/3 ≤ 3*((a+1)/3)-1),
-        show 3*((a+1)/3)-1 = a by ring, min_eq_right hb]
-  · intro x hx
-    change (x s : ℝ) ≤ 2/3 at hx
-    generalize (x s : ℝ) = a at *
-    rcases le_total a (1/2) with h | h
-    · rw [max_eq_left (by linarith : 3*a-1 ≤ a), min_eq_right (by linarith : a ≤ 1),
-        min_eq_left (by linarith : a ≤ (a+1)/3)]
-    · rw [max_eq_right (by linarith : a ≤ 3*a-1),
-        min_eq_right (by linarith : 3*a-1 ≤ 1),
-        min_eq_right (by linarith : (3*a-1+1)/3 ≤ 3*a-1)]
-      ring
-
-private theorem sp_band (t : ℕ) (c d : ℝ) (hcd : InteriorPair c d) :
-    ∃ r : SpChart, r.K = band t c d ∧ r.E = sp_lo t c ∪ sp_hi t d ∧ SpAlong r t ∧
-      ∀ x, (r.p x t : ℝ) = c + (d-c)*(x t : ℝ) := by
-  rcases hcd with ⟨hc, h, hd⟩
-  have pos : 0 < d-c := sub_pos.mpr h
-  have bounds (a : ℝ) (ha : 0 ≤ a) (hb : a ≤ 1) :
-      c ≤ c + (d-c)*a ∧ c + (d-c)*a ≤ d := by
-    constructor
-    · exact le_add_of_nonneg_right (mul_nonneg pos.le ha)
-    · linarith [mul_le_mul_of_nonneg_left hb pos.le]
-  have hp : SpValid (fun a => c + (d-c)*a) := by
-    intro a ha hb
-    exact ⟨hc.le.trans (bounds _ ha hb).1, (bounds _ ha hb).2.trans hd.le⟩
-  have hq : SpValid (fun a => min 1 (max 0 ((a-c)/(d-c)))) := by
-    intro a ha hb
-    exact ⟨le_min zero_le_one (le_max_left _ _), min_le_left _ _⟩
-  have ck : IsClosed (band t c d) := (sp_chi t c).inter (sp_clo t d)
-  have cv : ∀ x, x ∈ band t c d ∨ x ∈ sp_lo t c ∪ sp_hi t d := by
-    intro x
-    change (c ≤ (x t : ℝ) ∧ (x t : ℝ) ≤ d) ∨ (x t : ℝ) ≤ c ∨ d ≤ (x t : ℝ)
-    rcases le_total (x t : ℝ) c with h1 | h1
-    · exact Or.inr (Or.inl h1)
-    rcases le_total d (x t : ℝ) with h2 | h2
-    · exact Or.inr (Or.inr h2)
-    exact Or.inl ⟨h1, h2⟩
-  have into : ∀ x, sp_axis t _ hp x ∈ band t c d := by
-    intro x
-    simp only [band, Set.mem_ofPred_eq, sp_axis_eq]
-    exact bounds _ (x t).property.1 (x t).property.2
-  have left (a : ℝ) (ha : 0 ≤ a) (hb : a ≤ 1) :
-      min 1 (max 0 ((c + (d-c)*a-c)/(d-c))) = a := by
-    have e : (c + (d-c)*a-c)/(d-c) = a := (div_eq_iff pos.ne').mpr (by ring)
-    rw [e, max_eq_right ha, min_eq_right hb]
-  have right (x) (hx : x ∈ band t c d) :
-      c + (d-c)*min 1 (max 0 (((x t : ℝ)-c)/(d-c))) = (x t : ℝ) := by
-    rw [max_eq_right (div_nonneg (sub_nonneg.mpr hx.1) pos.le),
-      min_eq_right ((div_le_one pos).mpr (by linarith [hx.2]))]
-    rw [mul_comm (d-c), div_mul_cancel₀ _ pos.ne']
-    ring
-  obtain ⟨r, hk, he, ha, hp', _⟩ := sp_chart t _ _ (by fun_prop) (by fun_prop)
-    hp hq _ _ ck ((sp_clo t c).union (sp_chi t d)) cv into left right
-  exact ⟨r, hk, he, ha, hp'⟩
-
-/- Uniform control on the compact domain, with the topology in the
-statement on the homeomorphism group throughout. -/
-open scoped Uniformity in
-private theorem sp_at (L : Filter CubeGroup) :
-    L ≤ atId ↔ ∀ V ∈ 𝓤 HilbertCube, ∀ᶠ h in L, ∀ x, (x, h x) ∈ V := by
-  unfold atId compactOpenHomeo
-  rw [nhds_induced, ← map_le_iff_le_comap]
-  change Tendsto (fun h : CubeGroup => (h : C(HilbertCube, HilbertCube))) L
-    (𝓝 (ContinuousMap.id HilbertCube)) ↔ _
-  exact ContinuousMap.tendsto_iff_tendstoUniformly
-
-private def sp_test (V : Set (HilbertCube × HilbertCube)) : Set CubeGroup :=
-  {g | ∀ x, (x, g x) ∈ V}
-
-open scoped Uniformity in
-private theorem sp_test_mem {V : Set (HilbertCube × HilbertCube)} (hv : V ∈ 𝓤 HilbertCube) :
-    sp_test V ∈ atId := (sp_at atId).mp le_rfl V hv
-
-open scoped Uniformity in
-private theorem sp_basis (U : Set CubeGroup) (hu : U ∈ atId) :
-    ∃ V ∈ 𝓤 HilbertCube, sp_test V ⊆ U := by
-  let L : Filter CubeGroup := {
-    sets := {A | ∃ V ∈ 𝓤 HilbertCube, sp_test V ⊆ A}
-    univ_sets := ⟨Set.univ, univ_mem, Set.subset_univ _⟩
-    sets_of_superset := by
-      rintro A B ⟨V, hv, h⟩ h'
-      exact ⟨V, hv, h.trans h'⟩
-    inter_sets := by
-      rintro A B ⟨V, hv, h⟩ ⟨W, hw, h'⟩
-      exact ⟨V ∩ W, inter_mem hv hw, fun g hg =>
-        ⟨h (fun x => (hg x).1), h' (fun x => (hg x).2)⟩⟩ }
-  have le : L ≤ atId := (sp_at L).mpr (fun V hv => ⟨V, hv, Set.Subset.rfl⟩)
-  exact le hu
-
-open scoped Uniformity in
-private theorem sp_graph (V : Set (HilbertCube × HilbertCube)) (hv : IsOpen V)
-    (hd : ∀ x, (x,x) ∈ V) : sp_test V ∈ atId := by
-  apply sp_test_mem
-  rw [← nhdsSet_diagonal_eq_uniformity, mem_nhdsSet_iff_forall]
-  rintro ⟨x,y⟩ h
-  change x = y at h
-  subst y
-  exact hv.mem_nhds (hd x)
-
-private theorem sp_s_near (s : ℕ) :
-    {g : CubeGroup | ∀ x, (g x s : ℝ) < (x s : ℝ) + 1/6} ∈ atId :=
-  sp_graph {z | (z.2 s : ℝ) < (z.1 s : ℝ) + 1/6}
-    (isOpen_lt ((sp_cont s).comp continuous_snd)
-      (((sp_cont s).comp continuous_fst).add continuous_const))
-    (fun x => by simp only [Set.mem_ofPred_eq]; linarith)
-
-open scoped Uniformity in
-private theorem sp_mul_near (U : Set CubeGroup) (hu : U ∈ atId) :
-    ∃ T ∈ atId, (∀ f ∈ T, ∀ g ∈ T, f * g ∈ U) ∧
-      ∀ f ∈ T, ∀ g ∈ T, f⁻¹ * g ∈ U := by
-  obtain ⟨V, hv, small⟩ := sp_basis U hu
-  obtain ⟨W, hw, comp⟩ := comp_mem_uniformity_sets hv
-  have hs : Prod.swap ⁻¹' W ∈ 𝓤 HilbertCube := tendsto_swap_uniformity hw
-  refine ⟨_, sp_test_mem (inter_mem hw hs), ?_, ?_⟩
-  · intro f hf g hg
-    apply small
-    intro x
-    exact comp ⟨g x, (hg x).1, (hf (g x)).1⟩
-  · intro f hf g hg
-    apply small
-    intro x
-    refine comp ⟨g x, (hg x).1, ?_⟩
-    have e := (hf (f.symm (g x))).2
-    change (f (f.symm (g x)), f.symm (g x)) ∈ W at e
-    rwa [f.apply_symm_apply] at e
-
-open scoped Uniformity in
-private theorem sp_push_near (r : SpChart) (U : Set CubeGroup) (hu : U ∈ atId) :
-    ∃ T ∈ atId, ∀ f ∈ T, ∀ F, SpLift r f F → F ∈ U := by
-  obtain ⟨V, hv, small⟩ := sp_basis U hu
-  have h : UniformContinuous r.p := CompactSpace.uniformContinuous_of_continuous r.cp
-  refine ⟨_, sp_test_mem (h hv), ?_⟩
-  intro f hf F lift
-  apply small
-  intro x
-  rcases r.cover x with hx | hx
-  · have e := hf (r.q x)
-    change (r.p (r.q x), r.p (f (r.q x))) ∈ V at e
-    rwa [← lift.1, r.right x hx] at e
-  · rw [lift.2 x hx]
-    exact refl_mem_uniformity hv
-
-private theorem sp_pull_near (r : SpChart) (U : Set CubeGroup) (hu : U ∈ atId) :
-    ∃ T ∈ atId, ∀ F ∈ T, ∀ f, SpLift r f F → f ∈ U := by
-  obtain ⟨V, hv, small⟩ := sp_basis U hu
-  have h : UniformContinuous r.q := CompactSpace.uniformContinuous_of_continuous r.cq
-  refine ⟨_, sp_test_mem (h hv), ?_⟩
-  intro F hf f lift
-  apply small
-  intro x
-  have e := hf (r.p x)
-  change (r.q (r.p x), r.q (F (r.p x))) ∈ V at e
-  rwa [lift.1, r.left, r.left] at e
-
-private theorem sp_av_sub {A B : Set HilbertCube} (h : Avoidable A)
-    (hb : IsClosed B) (sub : B ⊆ A) : Avoidable B := by
-  refine ⟨hb, ?_⟩
-  intro U hu
-  obtain ⟨f, hf, miss⟩ := h.2 U hu
-  exact ⟨f, hf, fun x hx => miss x (sub hx)⟩
-
-private theorem sp_av_union {A B : Set HilbertCube} (ha : Avoidable A) (hb : Avoidable B) :
-    Avoidable (A ∪ B) := by
-  refine ⟨ha.1.union hb.1, ?_⟩
-  intro U hu
-  obtain ⟨V, hVU, hV, hi⟩ := mem_nhds_iff.mp hu
-  obtain ⟨f, hf, miss⟩ := ha.2 V (hV.mem_nhds hi)
-  let T : Set C(HilbertCube, HilbertCube) := {g | Set.MapsTo g (Set.range f) Aᶜ}
-  have ht : IsOpen T := ContinuousMap.isOpen_setOfPred_mapsTo
-    (isCompact_range f.continuous) ha.1.isOpen_compl
-  have ht1 : ContinuousMap.id HilbertCube ∈ T := by
-    rintro _ ⟨x, rfl⟩
-    exact miss x
-  have hv : (fun g : C(HilbertCube, HilbertCube) => g.comp f) ⁻¹' V ∈
-      𝓝 (ContinuousMap.id HilbertCube) :=
-    (hV.preimage (ContinuousMap.continuous_precomp (Z := HilbertCube) f)).mem_nhds
-      (by simpa using hf)
-  obtain ⟨g, hg, missB⟩ := hb.2 _ (inter_mem (ht.mem_nhds ht1) hv)
-  refine ⟨g.comp f, hVU hg.2, ?_⟩
-  intro x hx
-  rcases hx with h | h
-  · exact hg.1 (show f x ∈ Set.range f from ⟨x, rfl⟩) h
-  · exact missB _ h
-
-private theorem sp_av_chart {D B : Set HilbertCube} (hd : Avoidable D)
-    (hb : IsClosed B) (p q : HilbertCube → HilbertCube) (hp : Continuous p)
-    (hq : Continuous q) (hl : ∀ x, q (p x) = x)
-    (sub : ∀ z, q z ∈ B → z ∈ D) : Avoidable B := by
-  refine ⟨hb, ?_⟩
-  intro U hu
-  let a : C(HilbertCube, HilbertCube) := ⟨p, hp⟩
-  let b : C(HilbertCube, HilbertCube) := ⟨q, hq⟩
-  let m (f : C(HilbertCube, HilbertCube)) := b.comp (f.comp a)
-  have hm : Continuous m :=
-    (ContinuousMap.continuous_postcomp (X := HilbertCube) b).comp
-      (ContinuousMap.continuous_precomp (Z := HilbertCube) a)
-  have hi : m (ContinuousMap.id HilbertCube) = ContinuousMap.id HilbertCube :=
-    ContinuousMap.ext hl
-  obtain ⟨f, hf, miss⟩ := hd.2 (m ⁻¹' U)
-    (hm.continuousAt.preimage_mem_nhds (by rwa [hi]))
-  exact ⟨m f, hf, fun x hx => miss (p x) (sub _ hx)⟩
-
-private def sp_ends (i : ℕ) := sp_face i 0 ∪ sp_face i 1
-
-private theorem sp_av_ends (i : ℕ) : Avoidable (sp_ends i) := by
-  refine ⟨(sp_cf i 0).union (sp_cf i 1), ?_⟩
-  intro U hu
-  let b (u : unitInterval) (a : ℝ) := (1-(u : ℝ))*a+(u : ℝ)/2
-  have valid (u : unitInterval) : SpValid (b u) := by
-    intro a ha hb
-    have h := sub_nonneg.mpr u.property.2
-    dsimp [b]
-    constructor
-    · exact add_nonneg (mul_nonneg h ha) (div_nonneg u.property.1 (by norm_num))
-    · linarith [mul_le_mul_of_nonneg_left hb h, u.property.1]
-  let m (u : unitInterval) : C(HilbertCube, HilbertCube) :=
-    ⟨sp_axis i _ (valid u), sp_axis_cont _ _ _ (by unfold b; fun_prop)⟩
-  have hm : Continuous m := by
-    apply ContinuousMap.continuous_of_continuous_uncurry
-    apply continuous_pi
-    intro j
-    by_cases hj : j = i
-    · subst j
-      simp only [Function.uncurry, m, ContinuousMap.coe_mk, sp_axis, if_true]
-      apply Continuous.subtype_mk
-      unfold b
-      fun_prop
-    · simp only [Function.uncurry, m, ContinuousMap.coe_mk, sp_axis, if_neg hj]
-      exact (continuous_apply j).comp continuous_snd
-  have hi : m 0 = ContinuousMap.id HilbertCube := by
-    apply ContinuousMap.ext
-    intro x
-    funext j
-    by_cases hj : j = i
-    · subst j
-      apply Subtype.ext
-      change (sp_axis i (b 0) (valid 0) x i : ℝ) = (x i : ℝ)
-      simp [sp_axis_eq, b]
-    · exact sp_axis_other i (b 0) (valid 0) x j hj
-  have hn : m ⁻¹' U ∈ 𝓝 0 := hm.continuousAt.preimage_mem_nhds (by rwa [hi])
-  have hr : (0 : unitInterval) ∈ closure (Set.Ioo (0 : unitInterval) 1) := by
-    have h01 : (0 : unitInterval) < 1 := by norm_num
-    rw [closure_Ioo h01.ne]
-    exact ⟨le_rfl, h01.le⟩
-  obtain ⟨u, hu', hu0⟩ := mem_closure_iff_nhds.mp hr _ hn
-  have hu1 : (0 : ℝ) < u := hu0.1
-  refine ⟨m u, hu', ?_⟩
-  intro x hx
-  have he : (m u x i : ℝ) = (1-(u : ℝ))*(x i : ℝ)+(u : ℝ)/2 :=
-    sp_axis_eq i (b u) (valid u) x
-  have h := sub_nonneg.mpr u.property.2
-  rcases hx with h0 | h1
-  · change (m u x i : ℝ) = 0 at h0
-    linarith only [h0, he, hu1, mul_nonneg h (x i).property.1]
-  · change (m u x i : ℝ) = 1 at h1
-    linarith only [h1, he, hu1, mul_le_mul_of_nonneg_left (x i).property.2 h]
-
-/- Extend a prescription which is the identity on A and m on B. The
-image of B need only be contained in an avoidable closed set D. -/
-private theorem sp_extend_piece (he : CanExtend) (U : Set CubeGroup) (hu : U ∈ atId) :
-    ∃ V : Set (HilbertCube × HilbertCube), IsOpen V ∧ (∀ x, (x,x) ∈ V) ∧
-      ∀ A B D : Set HilbertCube, Avoidable A → Avoidable B → Avoidable D →
-      ∀ m : HilbertCube → HilbertCube, Continuous m → Set.MapsTo m B D →
-        Set.InjOn m B → (∀ x ∈ B, x ∈ A → m x = x) →
-        (∀ x ∈ B, m x ∈ A → m x = x) → (∀ x ∈ B, (x, m x) ∈ V) →
-        ∃ k ∈ U, (∀ x ∈ A, k x = x) ∧ ∀ x ∈ B, k x = m x := by
-  classical
-  obtain ⟨V, hv, diag, ext⟩ := he U hu
-  refine ⟨V, hv, diag, ?_⟩
-  intro A B D ha hb hd m cm maps inj agree back near
-  let w (x : HilbertCube) := if x ∈ B then m x else x
-  have wb : ∀ x ∈ B, w x = m x := fun _ hx => if_pos hx
-  have wa : ∀ x ∈ A, w x = x := by
-    intro x hx
-    by_cases h : x ∈ B
-    · exact (wb x h).trans (agree x h hx)
-    · exact if_neg h
-  have wc : ContinuousOn w (A ∪ B) := sp_glue ha.1 hb.1 continuous_id cm wa wb
-  have wi : Set.InjOn w (A ∪ B) := by
-    intro x hx y hy eq
-    rcases hx with h | h <;> rcases hy with j | j
-    · rwa [wa x h, wa y j] at eq
-    · rw [wa x h, wb y j] at eq
-      exact eq.trans (back y j (by rwa [← eq]))
-    · rw [wb x h, wa y j] at eq
-      exact (back x h (by rwa [eq])).symm.trans eq
-    · rw [wb x h, wb y j] at eq
-      exact inj h j eq
-  have hab := sp_av_union ha hb
-  have hD : Avoidable (w '' (A ∪ B)) := by
-    apply sp_av_sub (sp_av_union ha hd) (hab.1.isCompact.image_of_continuousOn wc).isClosed
-    rintro _ ⟨x, hx, rfl⟩
-    rcases hx with h | h
-    · rw [wa x h]
-      exact Or.inl h
-    · rw [wb x h]
-      exact Or.inr (maps h)
-  let e := Set.BijOn.equiv w wi.bijOn_image
-  have ew (x : ↥(A ∪ B)) : (e x).val = w x.val := rfl
-  have ec : Continuous e := wc.domRestrict.subtype_mk _
-  let : CompactSpace ↥(A ∪ B) := isCompact_iff_compactSpace.mp hab.1.isCompact
-  let l : ↥(A ∪ B) ≃ₜ ↥(w '' (A ∪ B)) := Continuous.homeoOfEquivCompactToT2 (f := e) ec
-  have el (x : ↥(A ∪ B)) : (l x).val = w x.val := ew x
-  have close (x : ↥(A ∪ B)) : (x.val, (l x).val) ∈ V := by
-    rw [el]
-    rcases x.property with h | h
-    · rw [wa _ h]
-      exact diag _
-    · rw [wb _ h]
-      exact near _ h
-  obtain ⟨k, hk, kl⟩ := ext _ _ hab hD l close
-  refine ⟨k, hk, ?_, ?_⟩
-  · intro x hx
-    exact (kl ⟨x, Or.inl hx⟩).trans (wa x hx)
-  · intro x hx
-    exact (kl ⟨x, Or.inr hx⟩).trans (wb x hx)
-
-private def SpStable (S : Set HilbertCube) (s : ℕ) : Prop :=
-  ∀ x y : HilbertCube, (∀ i, i ≠ s → x i = y i) → (x ∈ S ↔ y ∈ S)
-
-private theorem sp_lift_fix (r : SpChart) (s : ℕ) (hr : SpAlong r s)
-    (S : Set HilbertCube) (hs : SpStable S s)
-    (k j : CubeGroup) (lift : SpLift r k j) (fix : ∀ x ∈ S, k x = x) :
-    ∀ x ∈ S, j x = x := by
-  intro x hx
-  rcases r.cover x with hk | he
-  · have hy := (hs _ _ (hr (r.q x))).mp (by rwa [r.right x hk])
-    have e := lift.1 (r.q x)
-    rwa [fix _ hy, r.right x hk] at e
-  · exact lift.2 x he
-
-/- Correct h by a small j above the middle face, so that h * j fixes
-the upper face. All maps on the upper piece use its own cube coordinates. -/
-private theorem sp_correct (he : CanExtend) (s : ℕ) (S : Set HilbertCube)
-    (hs : Avoidable S) (stable : SpStable S s)
-    (U : Set CubeGroup) (hu : U ∈ atId) :
-    ∃ V ∈ atId, ∀ h ∈ V, (∀ x ∈ S, h x = x) →
-      ∃ j ∈ U, (∀ x ∈ S, j x = x) ∧ (∀ x ∈ sp_lo s (1/2), j x = x) ∧
-        ∀ x ∈ sp_face s 1, (h * j) x = x := by
-  obtain ⟨r, hk, hext, ha, p, q⟩ := sp_upper s
-  have ps (x) : r.p x ∈ S ↔ x ∈ S := stable _ _ (ha x)
-  have pt (x) : r.p x ∈ sp_face s 1 ↔ x ∈ sp_face s 1 := by
-    change (r.p x s : ℝ) = 1 ↔ (x s : ℝ) = 1
-    rw [p]
-    constructor <;> intro h <;> linarith
-  obtain ⟨T, ht, push⟩ := sp_push_near r U hu
-  obtain ⟨W, hw, diag, extend⟩ := sp_extend_piece he T ht
-  let Z := (fun z : HilbertCube × HilbertCube => (r.q z.2, r.q z.1)) ⁻¹' W
-  have hz : IsOpen Z :=
-    hw.preimage ((r.cq.comp continuous_snd).prodMk (r.cq.comp continuous_fst))
-  refine ⟨_, inter_mem (sp_graph Z hz (fun x => diag _)) (sp_s_near s), ?_⟩
-  intro h hh fix
-  have high (x) (hx : x ∈ sp_face s 1) : h.symm x ∈ r.K := by
-    rw [hk]
-    change (1 : ℝ)/2 ≤ (h.symm x s : ℝ)
-    have e := hh.2 (h.symm x)
-    rw [h.apply_symm_apply] at e
-    change (x s : ℝ) = 1 at hx
-    linarith
-  let A := sp_face s 0 ∪ S
-  let B := sp_face s 1
-  let D := (fun x => h (r.p x)) ⁻¹' B
-  let m (x) := r.q (h.symm (r.p x))
-  have avA : Avoidable A := sp_av_union
-    (sp_av_sub (sp_av_ends s) (sp_cf s 0) Set.subset_union_left) hs
-  have avB : Avoidable B :=
-    sp_av_sub (sp_av_ends s) (sp_cf s 1) Set.subset_union_right
-  have avD : Avoidable D := by
-    apply sp_av_chart avB (avB.1.preimage (h.continuous.comp r.cp))
-      (fun x => h (r.p x)) (fun z => r.q (h.symm z)) (h.continuous.comp r.cp)
-      (r.cq.comp h.symm.continuous)
-    · intro x
-      rw [h.symm_apply_apply, r.left]
-    · intro z hz'
-      change h (r.p (r.q (h.symm z))) ∈ B at hz'
-      by_cases hy : h.symm z ∈ r.K
-      · rwa [r.right _ hy, h.apply_symm_apply] at hz'
-      · rw [hk] at hy
-        change ¬ (1 : ℝ)/2 ≤ (h.symm z s : ℝ) at hy
-        have eq : (r.q (h.symm z) s : ℝ) = 0 := by
-          rw [q, max_eq_left (by linarith)]
-        have lt := hh.2 (r.p (r.q (h.symm z)))
-        change (h (r.p (r.q (h.symm z))) s : ℝ) = 1 at hz'
-        rw [p, eq] at lt
-        linarith
-  have cm : Continuous m := r.cq.comp (h.symm.continuous.comp r.cp)
-  have pm (x) (hx : x ∈ B) : r.p (m x) = h.symm (r.p x) :=
-    r.right _ (high _ ((pt x).mpr hx))
-  have maps : Set.MapsTo m B D := by
-    intro x hx
-    change h (r.p (m x)) ∈ B
-    rw [pm _ hx, h.apply_symm_apply]
-    exact (pt x).mpr hx
-  have inj : Set.InjOn m B := by
-    intro x hx y hy e
-    have e' := congrArg r.p e
-    rw [pm _ hx, pm _ hy] at e'
-    exact (show Function.LeftInverse r.q r.p from r.left).injective
-      (h.symm.injective e')
-  have agree (x) (hx : x ∈ B) (hy : x ∈ A) : m x = x := by
-    rcases hy with h0 | hS
-    · change (x s : ℝ) = 0 at h0
-      change (x s : ℝ) = 1 at hx
-      linarith
-    · unfold m
-      rw [h.symm_apply_eq.mpr (fix _ ((ps x).mpr hS)).symm, r.left]
-  have back (x) (hx : x ∈ B) (hy : m x ∈ A) : m x = x := by
-    have hm : h (r.p (m x)) = r.p x := by rw [pm _ hx, h.apply_symm_apply]
-    rcases hy with h0 | hS
-    · change (m x s : ℝ) = 0 at h0
-      have lt := hh.2 (r.p (m x))
-      rw [hm, p, p, h0] at lt
-      change (x s : ℝ) = 1 at hx
-      linarith
-    · rw [fix _ ((ps _).mpr hS)] at hm
-      exact (show Function.LeftInverse r.q r.p from r.left).injective hm
-  have near (x) (_ : x ∈ B) : (x, m x) ∈ W := by
-    have e := hh.1 (h.symm (r.p x))
-    change (r.q (h (h.symm (r.p x))), m x) ∈ W at e
-    rwa [h.apply_symm_apply, r.left] at e
-  obtain ⟨k, hkt, ka, kb⟩ := extend A B D avA avB avD m cm maps inj agree back near
-  have kfix (x) (hx : r.p x ∈ r.E) : k x = x := by
-    apply ka x
-    left
-    rw [hext] at hx
-    change (r.p x s : ℝ) ≤ 1/2 at hx
-    rw [p] at hx
-    change (x s : ℝ) = 0
-    linarith [(x s).property.1]
-  obtain ⟨j, lift⟩ := sp_push r k kfix
-  refine ⟨j, push k hkt j lift, sp_lift_fix r s ha S stable k j lift
-    (fun x hx => ka x (Or.inr hx)), ?_, ?_⟩
-  · intro x hx
-    exact lift.2 x (by rwa [hext])
-  · intro x hx
-    have hxK : x ∈ r.K := by
-      rw [hk]
-      change (1 : ℝ)/2 ≤ (x s : ℝ)
-      change (x s : ℝ) = 1 at hx
-      linarith
-    have hxB : r.q x ∈ B := (pt _).mp (by rwa [r.right x hxK])
-    have e := lift.1 (r.q x)
-    rw [kb _ hxB, pm _ hxB, r.right x hxK] at e
-    change h (j x) = x
-    rw [e, h.apply_symm_apply]
-
-private theorem sp_whole (he : CanExtend) (s : ℕ) (S : Set HilbertCube)
-    (hs : Avoidable S) (stable : SpStable S s)
-    (U : Set CubeGroup) (hu : U ∈ atId) :
-    ∃ V ∈ atId, ∀ h ∈ V, (∀ x ∈ S, h x = x) →
-      ∃ f ∈ U, ∃ g ∈ U, (∀ x ∈ S, f x = x) ∧ (∀ x ∈ S, g x = x) ∧
-        FixedOff f (side s false) ∧ FixedOff g (side s true) ∧ h = f * g := by
-  obtain ⟨r, hk, hext, ha, p, _⟩ := sp_compress s
-  have low (x : HilbertCube) (hx : (x s : ℝ) ≤ 1/2) : r.p x = x := by
-    funext i
-    by_cases hi : i = s
-    · subst i
-      apply Subtype.ext
-      rw [p, min_eq_left (by linarith)]
-    · exact ha _ _ hi
-  obtain ⟨T, ht, _, div⟩ := sp_mul_near U hu
-  obtain ⟨N, hn, push⟩ := sp_push_near r (U ∩ T) (inter_mem hu ht)
-  obtain ⟨M, hm, mul, _⟩ := sp_mul_near N hn
-  obtain ⟨L, hl, corr⟩ := sp_correct he s S hs stable M hm
-  refine ⟨_, inter_mem (inter_mem hl hm) (inter_mem ht (sp_s_near s)), ?_⟩
-  intro h hh fix
-  obtain ⟨j, hj, js, jl, jt⟩ := corr h hh.1.1 fix
-  have edge (x) (hx : r.p x ∈ r.E) : (h * j) x = x := by
-    apply jt
-    rw [hext] at hx
-    change (2 : ℝ)/3 ≤ (r.p x s : ℝ) at hx
-    rw [p, le_min_iff] at hx
-    change (x s : ℝ) = 1
-    linarith [hx.2, (x s).property.2]
-  obtain ⟨f, lift⟩ := sp_push r (h * j) edge
-  have hf := push _ (mul h hh.1.2 j hj) f lift
-  have fs := sp_lift_fix r s ha S stable _ f lift (by
-    intro x hx
-    change h (j x) = x
-    rw [js _ hx, fix _ hx])
-  have agree (x : HilbertCube) (hx : (x s : ℝ) ≤ 1/3) : f x = h x := by
-    have small := hh.2.2 x
-    have xlow : (x s : ℝ) ≤ 1/2 := by linarith
-    have hlow : (h x s : ℝ) ≤ 1/2 := by linarith
-    have e := lift.1 x
-    change f (r.p x) = r.p (h (j x)) at e
-    rwa [low x xlow, jl x xlow, low (h x) hlow] at e
-  refine ⟨f, hf.1, f⁻¹ * h, div f hf.2 h hh.2.1, fs, ?_, ?_, ?_, ?_⟩
-  · intro x hx
-    change f.symm (h x) = x
-    exact f.symm_apply_eq.mpr ((fix _ hx).trans (fs _ hx).symm)
-  · intro x hx
-    apply lift.2
-    rw [hext]
-    change ¬ (x s : ℝ) ≤ 2/3 at hx
-    exact (lt_of_not_ge hx).le
-  · intro x hx
-    change ¬ (1 : ℝ)/3 ≤ (x s : ℝ) at hx
-    change f.symm (h x) = x
-    exact f.symm_apply_eq.mpr (agree x (lt_of_not_ge hx).le).symm
-  · simp
-
-/- A homeomorphism supported on the band also fixes the two boundary
-faces, by approaching each face from outside the band in coordinate t. -/
-private theorem sp_wall (t : ℕ) (c d : ℝ) (hcd : InteriorPair c d)
-    (h : CubeGroup) (fix : FixedOff h (band t c d)) :
-    ∀ x ∈ sp_lo t c ∪ sp_hi t d, h x = x := by
-  intro x hx
-  by_cases hb : x ∈ band t c d
-  case neg => exact fix x hb
-  let a := x t
-  let m (u : unitInterval) : HilbertCube := fun i => if i = t then u else x i
-  have cm : Continuous m := by
-    apply continuous_pi
-    intro i
-    by_cases hi : i = t
-    · simp only [m, if_pos hi]
-      exact continuous_id
-    · simp only [m, if_neg hi]
-      exact continuous_const
-  have ma : m a = x := by
-    funext i
-    by_cases hi : i = t
-    · subst i
-      exact if_pos rfl
-    · exact if_neg hi
-  have mc (u) : m u t = u := if_pos rfl
-  let F := {u : unitInterval | h (m u) = m u}
-  have cf : IsClosed F := isClosed_eq (h.continuous.comp cm) cm
-  suffices a ∈ F by
-    change h (m a) = m a at this
-    rwa [ma] at this
-  have ha : (0 : unitInterval) < a := show (0 : ℝ) < x t from hcd.1.trans_le hb.1
-  have ha' : a < (1 : unitInterval) := show (x t : ℝ) < 1 from hb.2.trans_lt hcd.2.2
-  rcases hx with h1 | h1
-  · have sub : Set.Ioo 0 a ⊆ F := by
-      intro u hu
-      apply fix
-      intro hk
-      have hu' : (u : ℝ) < x t := hu.2
-      have h2 := hk.1
-      rw [mc] at h2
-      exact (hu'.trans_le h1).not_ge h2
-    exact closure_minimal sub cf (show a ∈ closure (Set.Ioo 0 a) by
-      rw [closure_Ioo ha.ne]
-      exact ⟨ha.le, le_rfl⟩)
-  · have sub : Set.Ioo a 1 ⊆ F := by
-      intro u hu
-      apply fix
-      intro hk
-      have hu' : (x t : ℝ) < u := hu.1
-      have h2 := hk.2
-      rw [mc] at h2
-      exact (lt_of_le_of_lt h1 hu').not_ge h2
-    exact closure_minimal sub cf (show a ∈ closure (Set.Ioo a 1) by
-      rw [closure_Ioo ha'.ne]
-      exact ⟨le_rfl, ha'.le⟩)
-
-private theorem sp_band_split (he : CanExtend) (s t : ℕ) (c d : ℝ) (hst : s ≠ t)
-    (hcd : InteriorPair c d) (U : Set CubeGroup) (hu : U ∈ atId) :
-    ∃ V ∈ atId, ∀ h ∈ V, FixedOff h (band t c d) →
-      ∃ f ∈ U, ∃ g ∈ U, FixedOff f (band t c d ∩ side s false) ∧
-        FixedOff g (band t c d ∩ side s true) ∧ h = f * g := by
-  obtain ⟨r, hk, hext, ha, p⟩ := sp_band t c d hcd
-  have stable : SpStable (sp_ends t) s := by
-    intro x y e
-    simp only [sp_ends, Set.mem_union, sp_face, Set.mem_ofPred_eq, e t hst.symm]
-  have edge (x) : r.p x ∈ r.E ↔ x ∈ sp_ends t := by
-    rw [hext]
-    change (r.p x t : ℝ) ≤ c ∨ d ≤ (r.p x t : ℝ) ↔
-      (x t : ℝ) = 0 ∨ (x t : ℝ) = 1
-    rw [p]
-    have pos := sub_pos.mpr hcd.2.1
-    constructor
-    · rintro (h|h)
-      · left
-        by_contra hn
-        have lt := lt_of_le_of_ne (x t).property.1 (Ne.symm hn)
-        linarith [mul_pos pos lt]
-      · right
-        by_contra hn
-        have lt := lt_of_le_of_ne (x t).property.2 hn
-        linarith [mul_lt_mul_of_pos_left lt pos]
-    · rintro (h|h)
-      · left
-        rw [h]
-        simp
-      · right
-        rw [h]
-        linarith
-  obtain ⟨T, ht, push⟩ := sp_push_near r U hu
-  obtain ⟨M, hm, cut⟩ := sp_whole he s (sp_ends t) (sp_av_ends t) stable T ht
-  obtain ⟨V, hv, pull⟩ := sp_pull_near r M hm
-  refine ⟨V, hv, ?_⟩
-  intro h hh fix
-  obtain ⟨m, lift, mf⟩ := sp_pull r h (by rw [hext]; exact sp_wall t c d hcd h fix)
-  obtain ⟨f, hf, g, hg, fs, gs, fl, gr, eq⟩ :=
-    cut m (pull h hh m lift) (fun x hx => mf x ((edge x).mpr hx))
-  obtain ⟨F, hF⟩ := sp_push r f (fun x hx => fs x ((edge x).mp hx))
-  obtain ⟨G, hG⟩ := sp_push r g (fun x hx => gs x ((edge x).mp hx))
-  have support (b : Bool) (a A : CubeGroup) (l : SpLift r a A) (fa : FixedOff a (side s b)) :
-      FixedOff A (band t c d ∩ side s b) := by
-    intro x hx
-    rcases r.cover x with hK | hE
-    · have hy : r.q x ∉ side s b := by
-        intro hy
-        apply hx
-        refine ⟨by rwa [← hk], ?_⟩
-        have e := ha (r.q x) s hst
-        rw [r.right x hK] at e
-        simpa only [side, Set.mem_ofPred_eq, e] using hy
-      have e := l.1 (r.q x)
-      rwa [fa _ hy, r.right x hK] at e
-    · exact l.2 _ hE
-  refine ⟨F, push _ hf _ hF, G, push _ hg _ hG,
-    support false _ _ hF fl, support true _ _ hG gr, ?_⟩
-  ext x : 1
-  change h x = F (G x)
-  rcases r.cover x with hK | hE
-  · have e : h (r.p (r.q x)) = F (G (r.p (r.q x))) := by
-      rw [lift.1, hG.1, hF.1, eq]
-      rfl
-    rwa [r.right x hK] at e
-  · rw [lift.2 x hE, hG.2 x hE, hF.2 x hE]
-
-theorem split_small (he : CanExtend) : CanSplit := by
-  intro s R hR U hu
-  rcases hR with rfl | ⟨t, c, d, hst, hcd, rfl⟩
-  · have h0 : Avoidable ∅ :=
-      sp_av_sub (sp_av_ends s) isClosed_empty (Set.empty_subset _)
-    obtain ⟨V, hv, cut⟩ := sp_whole he s ∅ h0 (by intro x y _; rfl) U hu
-    refine ⟨V, hv, ?_⟩
-    intro h hh _
-    obtain ⟨f, hf, g, hg, _, _, fl, gr, eq⟩ := cut h hh (by simp)
-    rw [Set.univ_inter, Set.univ_inter]
-    exact ⟨f, hf, g, hg, fl, gr, eq⟩
-  · exact sp_band_split he s t c d hst hcd U hu
-
-private theorem sel_collision (W : Set CubeGroup) (hw : Covering W)
-    (H : Set ℕ → CubeGroup) :
-    ∃ J K : Set ℕ, ∃ j : ℕ, j ∉ J ∧ j ∈ K ∧ (H J)⁻¹ * H K ∈ W ^ 2 := by
-  classical
-  obtain ⟨D, hD, cov⟩ := hw.2.2
-  have cover : ∀ J : Set ℕ, ∃ d : D, d.val⁻¹ * H J ∈ W := by
-    intro J
-    obtain ⟨d, hd, hg⟩ := cov (H J)
-    exact ⟨⟨d, hd⟩, hg⟩
-  choose r hr using cover
-  have common : ∀ J K, r J = r K → (H J)⁻¹ * H K ∈ W ^ 2 := by
-    intro J K he
-    have h₁ := hr J
-    rw [he] at h₁
-    have h₂ := Set.mul_mem_mul (hw.2.1 _ h₁) (hr K)
-    rw [sq]
-    simpa only [mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel_left] using h₂
-  have : Countable D := hD.to_subtype
-  have hn : ¬ Function.Injective r := by
-    intro hi
-    have hc : Countable (Set ℕ) := Function.Injective.countable hi
-    obtain ⟨⟨e, he⟩⟩ := hc
-    let S : Set ℕ := {n | ∃ B : Set ℕ, e B = n ∧ n ∉ B}
-    have h : e S ∉ S := by
-      rintro ⟨B, hb, hn⟩
-      exact hn (by rw [he hb]; exact ⟨B, hb, hn⟩)
-    exact h ⟨S, rfl, h⟩
-  unfold Function.Injective at hn
-  push Not at hn
-  obtain ⟨J, K, he, hne⟩ := hn
-  by_cases h : K ⊆ J
-  · obtain ⟨j, hj, hk⟩ := Set.not_subset.mp (fun sub => hne (Set.Subset.antisymm sub h))
-    exact ⟨K, J, j, hk, hj, common K J he.symm⟩
-  · obtain ⟨j, hk, hj⟩ := Set.not_subset.mp h
-    exact ⟨J, K, j, hj, hk, common J K he⟩
-
-private theorem sel_maps {f : CubeGroup} {A : Set HilbertCube} (h : FixedOff f A) :
-    Set.MapsTo f A A := by
-  intro x hx
-  by_contra hn
-  have he : f x = x := f.injective (h (f x) hn)
-  exact hn (he.symm ▸ hx)
-
-private theorem sel_inv_fixed {f : CubeGroup} {A : Set HilbertCube} (h : FixedOff f A) :
-    FixedOff f⁻¹ A := by
-  intro x hx
-  change f.symm x = x
-  exact f.symm_apply_eq.mpr (h x hx).symm
-
-private theorem sel_fixed_mono {A B : Set HilbertCube} {f : CubeGroup}
-    (h : FixedOff f A) (sub : A ⊆ B) : FixedOff f B :=
-  fun x hx => h x (fun ha => hx (sub ha))
-
--- On each L-shaped level min(x,y) = s, use t = x - y as parameter.
--- Its endpoints are -L and L for L = 1 - s.
-private noncomputable def selF (L t : ℝ) : ℝ :=
-  min (5 * t + 4 * L) ((2 * L + t) / 3)
-
-private noncomputable def selG (L u : ℝ) : ℝ :=
-  max ((u - 4 * L) / 5) (3 * u - 2 * L)
-
-private theorem selF_bounds (L t : ℝ) (ht : -L ≤ t ∧ t ≤ L) :
-    -L ≤ selF L t ∧ selF L t ≤ L := by
-  unfold selF
-  exact ⟨le_min (by linarith) (by linarith), min_le_of_right_le (by linarith)⟩
-
-private theorem selG_bounds (L t : ℝ) (ht : -L ≤ t ∧ t ≤ L) :
-    -L ≤ selG L t ∧ selG L t ≤ L := by
-  unfold selG
-  exact ⟨le_max_of_le_left (by linarith), max_le (by linarith) (by linarith)⟩
-
-private theorem selGF (L t : ℝ) : selG L (selF L t) = t := by
-  unfold selG selF
-  rw [min_def]
-  split <;> rw [max_def] <;> split <;> linarith
-
-private theorem selFG (L t : ℝ) : selF L (selG L t) = t := by
-  unfold selF selG
-  rw [max_def]
-  split <;> rw [min_def] <;> split <;> linarith
-
-private abbrev SelSquare := unitInterval × unitInterval
-
-private noncomputable def selS (p : SelSquare) : ℝ := min (p.1 : ℝ) (p.2 : ℝ)
-private noncomputable def selT (p : SelSquare) : ℝ := (p.1 : ℝ) - (p.2 : ℝ)
-
-private theorem selST_bounds (p : SelSquare) :
-    0 ≤ selS p ∧ -(1 - selS p) ≤ selT p ∧ selT p ≤ 1 - selS p := by
-  have h₁ := p.1.property
-  have h₂ := p.2.property
-  change 0 ≤ (p.1 : ℝ) ∧ (p.1 : ℝ) ≤ 1 at h₁
-  change 0 ≤ (p.2 : ℝ) ∧ (p.2 : ℝ) ≤ 1 at h₂
-  unfold selS selT
-  rw [min_def]
-  split <;> refine ⟨?_, ?_, ?_⟩ <;> linarith
-
-private noncomputable def selBend (F : ℝ → ℝ → ℝ)
-    (hb : ∀ L t, -L ≤ t ∧ t ≤ L → -L ≤ F L t ∧ F L t ≤ L)
-    (p : SelSquare) : SelSquare :=
-  let s := selS p
-  let u := F (1 - s) (selT p)
-  have hs : 0 ≤ s := (selST_bounds p).1
-  have hu : -(1 - s) ≤ u ∧ u ≤ 1 - s := hb _ _ (selST_bounds p).2
-  (⟨s + max u 0, by
-    change 0 ≤ s + max u 0 ∧ s + max u 0 ≤ 1
-    rw [max_def]
-    split <;> constructor <;> linarith⟩,
-   ⟨s + max (-u) 0, by
-    change 0 ≤ s + max (-u) 0 ∧ s + max (-u) 0 ≤ 1
-    rw [max_def]
-    split <;> constructor <;> linarith⟩)
-
-private theorem selBend_st (F : ℝ → ℝ → ℝ)
-    (hb : ∀ L t, -L ≤ t ∧ t ≤ L → -L ≤ F L t ∧ F L t ≤ L)
-    (p : SelSquare) :
-    selS (selBend F hb p) = selS p ∧
-    selT (selBend F hb p) = F (1 - selS p) (selT p) := by
-  let s := selS p
-  let u := F (1 - s) (selT p)
-  change min (s + max u 0) (s + max (-u) 0) = s ∧
-    (s + max u 0) - (s + max (-u) 0) = u
-  rcases le_total u 0 with h | h
-  · rw [max_eq_right h, max_eq_left (neg_nonneg.mpr h), min_eq_left (by linarith)]
-    constructor <;> linarith
-  · rw [max_eq_left h, max_eq_right (neg_nonpos.mpr h), min_eq_right (by linarith)]
-    constructor <;> linarith
-
-private theorem selST_ext {p q : SelSquare}
-    (hs : selS p = selS q) (ht : selT p = selT q) : p = q := by
-  unfold selS at hs
-  unfold selT at ht
-  apply Prod.ext <;> apply Subtype.ext <;> rw [min_def, min_def] at hs <;>
-    split_ifs at hs <;> linarith
-
-private noncomputable def selTurn : SelSquare ≃ₜ SelSquare where
-  toFun := selBend selF selF_bounds
-  invFun := selBend selG selG_bounds
-  left_inv p := by
-    obtain ⟨h₁, h₂⟩ := selBend_st selF selF_bounds p
-    obtain ⟨h₃, h₄⟩ := selBend_st selG selG_bounds (selBend selF selF_bounds p)
-    apply selST_ext (h₃.trans h₁)
-    rw [h₄, h₁, h₂, selGF]
-  right_inv p := by
-    obtain ⟨h₁, h₂⟩ := selBend_st selG selG_bounds p
-    obtain ⟨h₃, h₄⟩ := selBend_st selF selF_bounds (selBend selG selG_bounds p)
-    apply selST_ext (h₃.trans h₁)
-    rw [h₄, h₁, h₂, selFG]
-  continuous_toFun := by
-    change Continuous (fun p : SelSquare => selBend selF selF_bounds p)
-    dsimp only [selBend, selF, selS, selT]
-    fun_prop
-  continuous_invFun := by
-    change Continuous (fun p : SelSquare => selBend selG selG_bounds p)
-    dsimp only [selBend, selG, selS, selT]
-    fun_prop
-
-private theorem selTurn_bounds (p : SelSquare) (hp : (p.2 : ℝ) ≤ 2 / 3) :
-    1 / 3 ≤ ((selTurn p).1 : ℝ) ∧ ((selTurn p).2 : ℝ) ≤ 2 / 3 ∧
-      ((p.1 : ℝ) ≤ 2 / 3 → ((selTurn p).1 : ℝ) ≤ 8 / 9) := by
-  let x := (p.1 : ℝ)
-  let y := (p.2 : ℝ)
-  let s := selS p
-  have hs : 0 ≤ s := (selST_bounds p).1
-  have hx : s ≤ x := min_le_left _ _
-  have hy : s ≤ y := min_le_right _ _
-  change y ≤ 2 / 3 at hp
-  have hu : selF (1 - s) (selT p) = (2 * (1 - s) + (x - y)) / 3 := by
-    change min (5 * (x - y) + 4 * (1 - s)) _ = _
-    apply min_eq_right
-    change (2 * (1 - s) + (x - y)) / 3 ≤ _
-    linarith
-  let u := selF (1 - s) (selT p)
-  change 1 / 3 ≤ s + max u 0 ∧ s + max (-u) 0 ≤ 2 / 3 ∧
-    (x ≤ 2 / 3 → s + max u 0 ≤ 8 / 9)
-  have h : 0 ≤ u := by unfold u; rw [hu]; linarith
-  rw [max_eq_left h, max_eq_right (neg_nonpos.mpr h)]
-  unfold u
-  rw [hu]
-  refine ⟨by linarith, by linarith, fun _ => by linarith⟩
-
--- An increasing reparametrization with a prescribed middle range.
-private noncomputable def selLine (c d x : ℝ) : ℝ :=
-  max (1 - 10 * (1 - x)) (min (10 * x) (c + (d - c) * x))
-
-private theorem selLine_strict {c d : ℝ} (h : InteriorPair c d) : StrictMono (selLine c d) := by
-  have ha : StrictMono (fun x : ℝ => 1 - 10 * (1 - x)) := by
-    intro x y hxy
-    dsimp
-    linarith
-  have hb : StrictMono (fun x : ℝ => 10 * x) := by
-    intro x y hxy
-    dsimp
-    linarith
-  have hc : StrictMono (fun x : ℝ => c + (d - c) * x) := by
-    intro x y hxy
-    dsimp
-    linarith [mul_lt_mul_of_pos_left hxy (sub_pos.mpr h.2.1)]
-  intro x y hxy
-  unfold selLine
-  exact max_lt (lt_max_of_lt_left (ha hxy)) (lt_max_of_lt_right
-    (lt_min (min_lt_of_left_lt (hb hxy)) (min_lt_of_right_lt (hc hxy))))
-
-private theorem selLine_range {c d : ℝ} (h : InteriorPair c d) :
-    selLine c d 0 = 0 ∧ selLine c d 1 = 1 := by
-  obtain ⟨h₁, h₂, h₃⟩ := h
-  unfold selLine
-  constructor <;> rw [max_def, min_def] <;> split_ifs <;> linarith
-
-private noncomputable def selRow (c d : ℝ) (h : InteriorPair c d) :
-    unitInterval ≃ₜ unitInterval := by
-  have h₀ := (selLine_range h).1
-  have h₁ := (selLine_range h).2
-  have hs := selLine_strict h
-  let f : unitInterval → unitInterval := fun x => ⟨selLine c d x, by
-    exact ⟨h₀.ge.trans (hs.monotone x.property.1), (hs.monotone x.property.2).trans h₁.le⟩⟩
-  have mono : StrictMono f := fun _ _ hxy => hs hxy
-  have surj : Function.Surjective f := by
-    have hc : Continuous (selLine c d) := by unfold selLine; fun_prop
-    intro y
-    have hy : (y : ℝ) ∈ Set.Icc (selLine c d 0) (selLine c d 1) := by
-      rw [h₀, h₁]
-      exact y.property
-    obtain ⟨x, hx, hxy⟩ := intermediate_value_Icc (by norm_num : (0 : ℝ) ≤ 1)
-      hc.continuousOn hy
-    exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
-  exact (mono.orderIsoOfSurjective f surj).toHomeomorph
-
-private theorem selRow_bounds {c d : ℝ} (h : InteriorPair c d) (x : unitInterval)
-    (hx : (1 : ℝ) / 3 ≤ x) (hx' : (x : ℝ) ≤ 8 / 9) :
-    c ≤ (selRow c d h x : ℝ) ∧ (selRow c d h x : ℝ) ≤ d := by
-  change c ≤ selLine c d x ∧ selLine c d x ≤ d
-  obtain ⟨h₁, h₂, h₃⟩ := h
-  have hp := mul_nonneg (sub_nonneg.mpr h₂.le) x.property.1
-  have hq := mul_le_of_le_one_right (sub_nonneg.mpr h₂.le) x.property.2
-  unfold selLine
-  exact ⟨le_max_of_le_right (le_min (by linarith) (by linarith)),
-    max_le (by linarith) (min_le_of_right_le (by linarith))⟩
-
-private theorem selSquare_move (c d : ℝ) (h : InteriorPair c d) (k : Bool) :
-    ∃ e : SelSquare ≃ₜ SelSquare, ∀ p : SelSquare,
-      (if k then (1 : ℝ) / 3 ≤ p.1 else (p.1 : ℝ) ≤ 2 / 3) →
-        c ≤ ((e p).1 : ℝ) ∧ ((e p).1 : ℝ) ≤ d := by
-  let r := unitInterval.symmHomeomorph
-  let z : unitInterval ≃ₜ unitInterval := if k then r else Homeomorph.refl _
-  let a := (Homeomorph.prodComm unitInterval unitInterval).trans
-    (Homeomorph.prodCongr (Homeomorph.refl _) z)
-  let b := selTurn.trans (Homeomorph.prodCongr r (Homeomorph.refl _))
-  let e := selTurn.trans (Homeomorph.prodCongr (selRow c d h) (Homeomorph.refl _))
-  refine ⟨(a.trans b).trans e, ?_⟩
-  intro p hp
-  have ha : ((a p).2 : ℝ) ≤ 2 / 3 := by
-    change (z p.1 : ℝ) ≤ 2 / 3
-    cases k
-    · exact hp
-    · change (1 : ℝ) / 3 ≤ p.1 at hp
-      change 1 - (p.1 : ℝ) ≤ 2 / 3
-      linarith
-  obtain ⟨h₁, h₂, -⟩ := selTurn_bounds (a p) ha
-  have hb : ((b (a p)).1 : ℝ) ≤ 2 / 3 := by
-    change 1 - ((selTurn (a p)).1 : ℝ) ≤ 2 / 3
-    linarith
-  have ht : ((b (a p)).2 : ℝ) ≤ 2 / 3 := h₂
-  obtain ⟨h₃, -, h₄⟩ := selTurn_bounds (b (a p)) ht
-  exact selRow_bounds h _ h₃ (h₄ hb)
-
--- Independent square actions on the coordinate pairs (2*i, 2*i+1).
-private noncomputable def selPairs : HilbertCube ≃ₜ (ℕ → SelSquare) where
-  toFun x i := (x (2*i), x (2*i+1))
-  invFun y n := if n % 2 = 0 then (y (n/2)).1 else (y (n/2)).2
-  left_inv x := by
-    funext n
-    dsimp
-    split
-    · exact congrArg x (show 2 * (n / 2) = n by omega)
-    · exact congrArg x (show 2 * (n / 2) + 1 = n by omega)
-  right_inv y := by
-    funext i
-    change (if (2*i) % 2 = 0 then (y (2*i/2)).1 else (y (2*i/2)).2,
-      if (2*i+1) % 2 = 0 then (y ((2*i+1)/2)).1 else (y ((2*i+1)/2)).2) = y i
-    rw [if_pos (by omega), if_neg (by omega), show 2*i/2 = i by omega,
-      show (2*i+1)/2 = i by omega]
-  continuous_toFun := by fun_prop
-  continuous_invFun := by
-    apply continuous_pi
-    intro n
-    by_cases h : n % 2 = 0
-    · simp only [if_pos h]
-      fun_prop
-    · simp only [if_neg h]
-      fun_prop
-
-private noncomputable def selAction (e : ℕ → SelSquare ≃ₜ SelSquare) : CubeGroup :=
-  (selPairs.trans (Homeomorph.piCongrRight e)).trans selPairs.symm
-
-private theorem selAction_apply (e : ℕ → SelSquare ≃ₜ SelSquare)
-    (x : HilbertCube) (i : ℕ) : selPairs (selAction e x) i = e i (selPairs x i) := by
-  change selPairs (selPairs.symm ((Homeomorph.piCongrRight e) (selPairs x))) i = _
-  exact congrArg (fun z : ℕ → SelSquare => z i) (selPairs.apply_symm_apply ((Homeomorph.piCongrRight e) (selPairs x)))
-
-private theorem selTransport (W : Set CubeGroup) (hw : Covering W) :
-    ∃ t : ℕ, ∀ c d, InteriorPair c d → ∀ k : Bool,
-      ∃ w ∈ W ^ 2, Set.MapsTo w (side t k) (band t c d) := by
-  classical
-  by_contra hn
-  push Not at hn
-  choose c d cd k bad using fun i : ℕ => hn (2*i)
-  choose e he using fun i => selSquare_move (c i) (d i) (cd i) (k i)
-  let E (J : Set ℕ) (i : ℕ) := if i ∈ J then e i else Homeomorph.refl _
-  let H (J : Set ℕ) := selAction (E J)
-  obtain ⟨J, K, j, hj, hk, hW⟩ := sel_collision W hw H
-  apply bad j _ hW
-  intro x hx
-  let y := (H J).symm (H K x)
-  have hp : selPairs y j = e j (selPairs x j) := by
-    have hy : H J y = H K x := (H J).apply_symm_apply _
-    have ht := congrArg (fun z => selPairs z j) hy
-    change selPairs (selAction (E J) y) j = selPairs (selAction (E K) x) j at ht
-    rw [selAction_apply, selAction_apply] at ht
-    simpa only [E, if_neg hj, if_pos hk, Homeomorph.refl_apply, id] using ht
-  change c j ≤ ((selPairs y j).1 : ℝ) ∧ ((selPairs y j).1 : ℝ) ≤ d j
-  rw [hp]
-  exact he j (selPairs x j) hx
-
--- Each point is acted on by at most one member of the family.
-private noncomputable def selPatch (E : ℕ → Set HilbertCube) (g : ℕ → CubeGroup)
-    (x : HilbertCube) : HilbertCube := by
-  classical
-  exact if h : ∃ i, x ∈ E i then g h.choose x else x
-
-private theorem selPatch_on {E : ℕ → Set HilbertCube}
-    (hd : ∀ i j x, x ∈ E i → x ∈ E j → i = j)
-    (g : ℕ → CubeGroup) (i : ℕ) (x : HilbertCube) (hx : x ∈ E i) :
-    selPatch E g x = g i x := by
-  have h : ∃ j, x ∈ E j := ⟨i, hx⟩
-  unfold selPatch
-  rw [dif_pos h, hd _ _ x h.choose_spec hx]
-
-private theorem selPatch_off {E : ℕ → Set HilbertCube} (g : ℕ → CubeGroup)
-    (x : HilbertCube) (hx : ¬ ∃ i, x ∈ E i) : selPatch E g x = x := by
-  unfold selPatch
-  rw [dif_neg hx]
-
-private theorem selPatch_cancel {E : ℕ → Set HilbertCube}
-    (hd : ∀ i j x, x ∈ E i → x ∈ E j → i = j)
-    {g f : ℕ → CubeGroup} (hg : ∀ i, FixedOff (g i) (E i))
-    (hfg : ∀ i x, f i (g i x) = x) :
-    Function.LeftInverse (selPatch E f) (selPatch E g) := by
-  intro x
-  by_cases h : ∃ i, x ∈ E i
-  · obtain ⟨i, hi⟩ := h
-    rw [selPatch_on hd g i x hi, selPatch_on hd f i _ (sel_maps (hg i) hi)]
-    exact hfg i x
-  · rw [selPatch_off g x h, selPatch_off f x h]
-
-private theorem selPatch_cont {E : ℕ → Set HilbertCube} (ho : ∀ i, IsOpen (E i))
-    (hd : ∀ i j x, x ∈ E i → x ∈ E j → i = j)
-    {g : ℕ → CubeGroup} (hg : ∀ i, FixedOff (g i) (E i))
-    (ht : Tendsto (fun i => (g i : C(HilbertCube, HilbertCube))) atTop
-      (𝓝 (ContinuousMap.id HilbertCube))) : Continuous (selPatch E g) := by
-  apply continuous_iff_continuousAt.mpr
-  intro x
-  by_cases h : ∃ i, x ∈ E i
-  · obtain ⟨i, hi⟩ := h
-    apply (g i).continuous.continuousAt.congr
-    filter_upwards [(ho i).mem_nhds hi] with y hy
-    exact (selPatch_on hd g i y hy).symm
-  · change Tendsto (selPatch E g) (𝓝 x) (𝓝 (selPatch E g x))
-    rw [selPatch_off g x h]
-    apply tendsto_def.mpr
-    intro V hv
-    have he : ContinuousAt (fun z : C(HilbertCube, HilbertCube) × HilbertCube => z.1 z.2)
-        (ContinuousMap.id HilbertCube, x) := continuous_eval.continuousAt
-    have hm := he.preimage_mem_nhds hv
-    rw [nhds_prod_eq] at hm
-    obtain ⟨A, ha, B, hb, hsub⟩ := mem_prod_iff.mp hm
-    obtain ⟨N, hN⟩ := eventually_atTop.1 (ht.eventually ha)
-    have hall : ∀ᶠ y in 𝓝 x, ∀ i ∈ Set.Iio N, g i y ∈ V := by
-      apply (eventually_all_finite (Set.finite_Iio N)).mpr
-      intro i _
-      apply (g i).continuous.continuousAt.preimage_mem_nhds
-      rw [hg i x (fun hi => h ⟨i, hi⟩)]
-      exact hv
-    filter_upwards [hv, hb, hall] with y hy hyB hyall
-    change selPatch E g y ∈ V
-    by_cases hh : ∃ i, y ∈ E i
-    · obtain ⟨i, hi⟩ := hh
-      rw [selPatch_on hd g i y hi]
-      rcases lt_or_ge i N with hlt | hge
-      · exact hyall i hlt
-      · exact hsub (show ((g i : C(HilbertCube, HilbertCube)), y) ∈ A ×ˢ B from
-          ⟨hN i hge, hyB⟩)
-    · rwa [selPatch_off g y hh]
-
-private theorem selPatch_homeo {E : ℕ → Set HilbertCube} (ho : ∀ i, IsOpen (E i))
-    (hd : ∀ i j x, x ∈ E i → x ∈ E j → i = j)
-    {g : ℕ → CubeGroup} (hg : ∀ i, FixedOff (g i) (E i))
-    (ht : Tendsto (fun i => (g i : C(HilbertCube, HilbertCube))) atTop
-      (𝓝 (ContinuousMap.id HilbertCube))) :
-    ∃ H : CubeGroup, (∀ i x, x ∈ E i → H x = g i x) ∧
-      (∀ x, (¬ ∃ i, x ∈ E i) → H x = x) := by
-  let e : HilbertCube ≃ HilbertCube := {
-    toFun := selPatch E g
-    invFun := selPatch E (fun i => (g i)⁻¹)
-    left_inv := selPatch_cancel hd hg (fun i => (g i).symm_apply_apply)
-    right_inv := selPatch_cancel hd (fun i => sel_inv_fixed (hg i))
-      (fun i => (g i).apply_symm_apply)
-  }
-  have hc : Continuous e := selPatch_cont ho hd hg ht
-  exact ⟨hc.homeoOfEquivCompactToT2, selPatch_on hd g, selPatch_off g⟩
-
-private theorem selSeq :
-    ∃ U : ℕ → Set CubeGroup, (∀ n, U n ∈ atId) ∧
-      ∀ g : ℕ → CubeGroup, (∀ n, g n ∈ U n) →
-        Tendsto (fun i => (g i : C(HilbertCube, HilbertCube))) atTop
-          (𝓝 (ContinuousMap.id HilbertCube)) := by
-  let r := fun f : CubeGroup => (f : C(HilbertCube, HilbertCube))
-  let m := ContinuousMap.id HilbertCube
-  let _ : MetricSpace C(HilbertCube, HilbertCube) :=
-    TopologicalSpace.metrizableSpaceMetric _
-  obtain ⟨u, -, hu, hlim⟩ := exists_seq_strictMono_tendsto (0 : ℝ)
-  refine ⟨fun i => r ⁻¹' Metric.ball m (-u i), ?_, ?_⟩
-  · intro i
-    have ht : atId = comap r (𝓝 m) := nhds_induced r 1
-    rw [ht]
-    exact preimage_mem_comap (Metric.ball_mem_nhds _ (neg_pos.mpr (hu i)))
-  · intro g hg
-    apply Metric.tendsto_nhds.mpr
-    intro ε hε
-    filter_upwards [hlim.eventually (Ioi_mem_nhds (neg_neg_of_pos hε))] with i hi
-    have h : dist (r (g i)) m < -u i := hg i
-    change -ε < u i at hi
-    exact h.trans (by linarith)
-
-private theorem selRep (W : Set CubeGroup) (hw : Covering W)
-    (R : Set HilbertCube) (E : ℕ → Set HilbertCube) (ho : ∀ i, IsOpen (E i))
-    (hr : ∀ i, E i ⊆ R) (hd : ∀ i j x, x ∈ E i → x ∈ E j → i = j) :
-    ∃ i, ∃ U ∈ atId, ∀ f ∈ U, FixedOff f (E i) →
-      ∃ A ∈ W ^ 2, FixedOff A R ∧ ∀ x ∈ E i, A x = f x := by
-  classical
-  obtain ⟨U, hu, hlim⟩ := selSeq
-  by_contra hn
-  push Not at hn
-  choose g hg fixg bad using fun i => hn i (U i) (hu i)
-  let F (J : Set ℕ) (i : ℕ) : CubeGroup := if i ∈ J then g i else 1
-  have ok (J : Set ℕ) : ∃ H : CubeGroup, (∀ i x, x ∈ E i → H x = F J i x) ∧
-      (∀ x, (¬ ∃ i, x ∈ E i) → H x = x) := by
-    apply selPatch_homeo ho hd
-    · intro i
-      unfold F
-      split
-      · exact fixg i
-      · exact fun _ _ => rfl
-    · apply hlim
-      intro i
-      unfold F
-      split
-      · exact hg i
-      · exact @mem_of_mem_nhds _ compactOpenHomeo _ _ (hu i)
-  choose H hon hoff using ok
-  have hfix (J : Set ℕ) : FixedOff (H J) R :=
-    fun x hx => hoff J x (fun ⟨i, hi⟩ => hx (hr i hi))
-  obtain ⟨J, K, j, hj, hk, hW⟩ := sel_collision W hw H
-  have hR : FixedOff ((H J)⁻¹ * H K) R := by
-    intro x hx
-    change (H J).symm (H K x) = x
-    rw [(hfix K) x hx]
-    exact sel_inv_fixed (hfix J) x hx
-  obtain ⟨x, hx, hne⟩ := bad j _ hW hR
-  apply hne
-  change (H J).symm (H K x) = g j x
-  apply (H J).symm_apply_eq.mpr
-  rw [hon K j x hx, hon J j _ (sel_maps (fixg j) hx)]
-  simp only [F, if_neg hj, if_pos hk, Homeomorph.one_apply, id]
-
-private theorem selStrips {c d : ℝ} (h : InteriorPair c d) :
-    ∃ a : ℕ → ℝ, StrictMono a ∧ ∀ i, c < a i ∧ a i < d := by
-  let a : ℕ → ℝ := Nat.rec ((c+d)/2) (fun _ u => (u+d)/2)
-  have hb : ∀ i, c < a i ∧ a i < d := by
-    intro i
-    induction i with
-    | zero =>
-      change c < (c+d)/2 ∧ (c+d)/2 < d
-      constructor <;> linarith [h.2.1]
-    | succ i ih =>
-      change c < (a i+d)/2 ∧ (a i+d)/2 < d
-      constructor <;> linarith
-  refine ⟨a, strictMono_nat_of_lt_succ ?_, hb⟩
-  intro i
-  change a i < (a i+d)/2
-  linarith [(hb i).2]
-
-private theorem selInside (W : Set CubeGroup) (hw : Covering W)
-    (t : ℕ) {c d : ℝ} (h : InteriorPair c d) :
-    ∃ a b : ℝ, InteriorPair a b ∧ strip t a b ⊆ strip t c d ∧
-      ∃ U ∈ atId, ∀ f ∈ U, FixedOff f (strip t a b) →
-        ∃ A ∈ W ^ 2, FixedOff A (strip t c d) ∧ ∀ x ∈ strip t a b, A x = f x := by
-  obtain ⟨a, ha, hb⟩ := selStrips h
-  let E := fun i : ℕ => strip t (a i) (a (i+1))
-  have ho : ∀ i, IsOpen (E i) := by
-    intro i
-    have hc : Continuous (fun x : HilbertCube => (x t : ℝ)) :=
-      continuous_subtype_val.comp (continuous_apply t)
-    exact (show IsOpen (Set.Ioo (a i) (a (i+1))) from isOpen_Ioo).preimage hc
-  have hr : ∀ i, E i ⊆ strip t c d :=
-    fun i _ hx => ⟨(hb i).1.trans hx.1, hx.2.trans (hb (i+1)).2⟩
-  have hd : ∀ i j x, x ∈ E i → x ∈ E j → i = j := by
-    intro i j x hi hj
-    rcases lt_trichotomy i j with hij | hij | hij
-    · exact False.elim ((ha.monotone (Nat.succ_le_of_lt hij)).not_gt (hj.1.trans hi.2))
-    · exact hij
-    · exact False.elim ((ha.monotone (Nat.succ_le_of_lt hij)).not_gt (hi.1.trans hj.2))
-  obtain ⟨i, hi⟩ := selRep W hw _ E ho hr hd
-  exact ⟨a i, a (i+1), ⟨h.1.trans (hb i).1, ha (Nat.lt_succ_self i),
-    (hb (i+1)).2.trans h.2.2⟩, hr i, hi⟩
-
--- Replacing the conjugator only requires agreement where the conjugated map acts.
-private theorem selConj {A f g : CubeGroup} {S : Set HilbertCube}
-    (hg : FixedOff g S) (ha : ∀ x ∈ S, A x = f x) :
-    A * g * A⁻¹ = f * g * f⁻¹ := by
-  suffices (A * g * A⁻¹) * A = (f * g * f⁻¹) * A from mul_right_cancel this
-  rw [inv_mul_cancel_right]
-  ext x : 1
-  change A (g x) = f (g (f.symm (A x)))
-  by_cases hx : x ∈ S
-  · rw [ha x hx, f.symm_apply_apply, ha _ (sel_maps hg hx)]
-  · have hn : f.symm (A x) ∉ S := by
-      intro hs
-      have he : A (f.symm (A x)) = A x := (ha _ hs).trans (f.apply_symm_apply _)
-      exact hx ((A.injective he) ▸ hs)
-    rw [hg x hx, hg _ hn, f.apply_symm_apply]
-
-private theorem selCommutator (W : Set CubeGroup) (hw : Covering W)
-    (A B : CubeGroup) (hA : A ∈ W ^ 2) (hB : B ∈ W ^ 2) :
-    bracket A B ∈ W ^ 8 := by
-  have hinv : ∀ w ∈ W ^ 2, w⁻¹ ∈ W ^ 2 := by
-    intro w h
-    rw [sq] at h ⊢
-    obtain ⟨x, hx, y, hy, rfl⟩ := h
-    rw [mul_inv_rev]
-    exact Set.mul_mem_mul (hw.2.1 y hy) (hw.2.1 x hx)
-  change A * B * A⁻¹ * B⁻¹ ∈ W ^ (2+2+2+2)
-  rw [pow_add, pow_add, pow_add]
-  exact Set.mul_mem_mul (Set.mul_mem_mul (Set.mul_mem_mul hA hB) (hinv A hA)) (hinv B hB)
-
-
-theorem select_strip : CanSelect := by
-  intro W hw
-  obtain ⟨t, transport⟩ := selTransport W hw
-  have h : InteriorPair (1/4) (3/4) := by unfold InteriorPair; norm_num
-  obtain ⟨l, r, hlr, -, U, hu, outer⟩ := selInside W hw t h
-  obtain ⟨a, b, hab, sub, V, hv, inner⟩ := selInside W hw t hlr
-  refine ⟨t, a, b, hab, transport, U ∩ V, inter_mem hu hv, ?_⟩
-  intro f hf g hg hfs hgs
-  have hfl := sel_fixed_mono hfs sub
-  obtain ⟨A, hA, -, ha⟩ := outer f hf.1 hfl
-  obtain ⟨B, hB, hbl, hb⟩ := inner g hg.2 hgs
-  have he : bracket A B = bracket f g := by
-    unfold bracket
-    rw [selConj hbl ha]
-    calc
-      _ = f * (B * f⁻¹ * B⁻¹) := by simp only [mul_assoc]
-      _ = f * (g * f⁻¹ * g⁻¹) := by rw [selConj (sel_inv_fixed hfs) hb]
-      _ = _ := by simp only [mul_assoc]
-  rw [← he]
-  exact selCommutator W hw A B hA hB
-
-private noncomputable def shStep (r : unitInterval) (l b z : ℝ) : ℝ :=
-  z - (r : ℝ) * max 0 (min (z-l) (b-z)) / 2
-
-private theorem shStep_cont :
-    Continuous (fun x : unitInterval × ℝ × ℝ × ℝ => shStep x.1 x.2.1 x.2.2.1 x.2.2.2) := by
-  unfold shStep
-  fun_prop
-
-private theorem shStep_mono (r : unitInterval) (l b : ℝ) : StrictMono (shStep r l b) := by
-  intro x y hxy
-  have h : max 0 (min (y-l) (b-y)) ≤ max 0 (min (x-l) (b-x)) + (y-x) := by
-    have ho := le_max_left (0 : ℝ) (min (x-l) (b-x))
-    have hp := le_max_right (0 : ℝ) (min (x-l) (b-x))
-    refine max_le (by linarith) ?_
-    rcases le_total (x-l) (b-x) with h|h
-    · rw [min_eq_left h] at hp ⊢
-      linarith [min_le_left (y-l) (b-y)]
-    · rw [min_eq_right h] at hp ⊢
-      linarith [min_le_right (y-l) (b-y)]
-  unfold shStep
-  linarith [mul_le_mul_of_nonneg_left h r.property.1,
-    mul_le_mul_of_nonneg_right r.property.2 (sub_nonneg.mpr hxy.le)]
-
-private theorem shStep_out (r : unitInterval) {l b z : ℝ} (h : z ≤ l ∨ b ≤ z) :
-    shStep r l b z = z := by
-  have h0 : min (z-l) (b-z) ≤ 0 := min_le_iff.mpr
-    (h.imp sub_nonpos.mpr sub_nonpos.mpr)
-  simp [shStep, max_eq_left h0]
-
-private theorem shStep_le (r : unitInterval) (l b z : ℝ) : shStep r l b z ≤ z :=
-  sub_le_self _ (div_nonneg (mul_nonneg r.property.1 (le_max_left _ _)) (by norm_num))
-
-private theorem shStep_lt {r : unitInterval} (hr : 0 < (r : ℝ)) {l b z : ℝ}
-    (hl : l < z) (hb : z < b) : shStep r l b z < z :=
-  sub_lt_self _ (half_pos (mul_pos hr
-    (lt_of_lt_of_le (lt_min (sub_pos.mpr hl) (sub_pos.mpr hb)) (le_max_right _ _))))
-
-private theorem shStep_bounds (r : unitInterval) {l b z : ℝ} (h : z ∈ Set.Icc l b) :
-    shStep r l b z ∈ Set.Icc l b := by
-  have hh := (shStep_mono r l b).monotone h.1
-  rw [shStep_out r (Or.inl le_rfl)] at hh
-  exact ⟨hh, (shStep_le r l b z).trans h.2⟩
-
-private theorem shStep_pre (r : unitInterval) {l b u v z : ℝ} (h : z ∈ Set.Icc u v)
-    (hl : u ≤ l) (hb : b ≤ v) :
-    ∃ w ∈ Set.Icc u v, shStep r l b w = z := by
-  have hc : Continuous (shStep r l b) := by unfold shStep; fun_prop
-  apply intermediate_value_Icc (h.1.trans h.2) hc.continuousOn
-  rw [shStep_out r (Or.inl hl), shStep_out r (Or.inr hb)]
-  exact h
-
-private noncomputable def shLine (l b : ℝ) (hl : 0 ≤ l) (_hb : b ≤ 1)
-    (r x : unitInterval) : unitInterval :=
-  ⟨shStep r l b x, by
-    have h := (shStep_mono r l b).monotone x.property.1
-    rw [shStep_out r (Or.inl hl)] at h
-    exact ⟨h, (shStep_le r l b x).trans x.property.2⟩⟩
-
-private theorem shLine_bij (l b : ℝ) (hl : 0 ≤ l) (hb : b ≤ 1) (r : unitInterval) :
-    Function.Bijective (shLine l b hl hb r) := by
-  constructor
-  · intro x y h
-    exact Subtype.ext ((shStep_mono r l b).injective (congrArg Subtype.val h))
-  · intro y
-    obtain ⟨x, hx, h⟩ := shStep_pre r y.property hl hb
-    exact ⟨⟨x, hx⟩, Subtype.ext h⟩
-
-private theorem shLine_cont (l b : ℝ) (hl : 0 ≤ l) (hb : b ≤ 1) {X : Type}
-    [TopologicalSpace X] {r x : X → unitInterval} (hr : Continuous r) (hx : Continuous x) :
-    Continuous (fun y => shLine l b hl hb (r y) (x y)) := by
-  unfold shLine shStep
-  fun_prop
-
-private theorem shLine_zero (l b : ℝ) (hl : 0 ≤ l) (hb : b ≤ 1) (x : unitInterval) :
-    shLine l b hl hb 0 x = x := by
-  ext
-  simp [shLine, shStep]
-
-private noncomputable def shM (p : unitInterval × unitInterval) : ℝ :=
-  min (p.1 : ℝ) (1 - (p.2 : ℝ))
-
-private noncomputable def shZ (p : unitInterval × unitInterval) : ℝ :=
-  (p.1 : ℝ) + (p.2 : ℝ) - 1
-
-private theorem shM_mem (p : unitInterval × unitInterval) : shM p ∈ Set.Icc (0 : ℝ) 1 :=
-  ⟨le_min p.1.property.1 (sub_nonneg.mpr p.2.property.2),
-    (min_le_left _ _).trans p.1.property.2⟩
-
-private theorem shZ_mem (p : unitInterval × unitInterval) :
-    shZ p ∈ Set.Icc (shM p - 1) (1 - shM p) := by
-  unfold shM shZ
-  constructor
-  · linarith [min_le_left (p.1 : ℝ) (1 - (p.2 : ℝ)), p.2.property.1]
-  · linarith [min_le_right (p.1 : ℝ) (1 - (p.2 : ℝ)), p.1.property.2]
-
-private noncomputable def shDecode (m z : ℝ) (hm : m ∈ Set.Icc (0 : ℝ) 1)
-    (hz : z ∈ Set.Icc (m - 1) (1 - m)) : unitInterval × unitInterval :=
-  (⟨m + max z 0, add_nonneg hm.1 (le_max_right _ _),
-    by linarith [max_le hz.2 (sub_nonneg.mpr hm.2)]⟩,
-   ⟨1 - m + min z 0, by linarith [le_min hz.1 (sub_nonpos.mpr hm.2)],
-    by linarith [hm.1, min_le_right z (0 : ℝ)]⟩)
-
-private theorem shDecode_mz (m z : ℝ) (hm : m ∈ Set.Icc (0 : ℝ) 1)
-    (hz : z ∈ Set.Icc (m - 1) (1 - m)) :
-    shM (shDecode m z hm hz) = m ∧ shZ (shDecode m z hm hz) = z := by
-  change min (m + max z 0) (1 - (1 - m + min z 0)) = m ∧
-    m + max z 0 + (1 - m + min z 0) - 1 = z
-  rcases le_total z 0 with h|h
-  · rw [max_eq_right h, min_eq_left h, min_eq_left (by linarith)]
-    constructor <;> linarith
-  · rw [max_eq_left h, min_eq_right h, min_eq_right (by linarith)]
-    constructor <;> linarith
-
-private theorem shDecode_self (p : unitInterval × unitInterval) :
-    shDecode (shM p) (shZ p) (shM_mem p) (shZ_mem p) = p := by
-  apply Prod.ext <;> apply Subtype.ext
-  · change shM p + max (shZ p) 0 = (p.1 : ℝ)
-    unfold shM shZ
-    rcases le_total (p.1 : ℝ) (1 - (p.2 : ℝ)) with h|h
-    · rw [min_eq_left h, max_eq_right (by linarith)]; ring
-    · rw [min_eq_right h, max_eq_left (by linarith)]; ring
-  · change 1 - shM p + min (shZ p) 0 = (p.2 : ℝ)
-    unfold shM shZ
-    rcases le_total (p.1 : ℝ) (1 - (p.2 : ℝ)) with h|h
-    · rw [min_eq_left h, min_eq_left (by linarith)]; ring
-    · rw [min_eq_right h, min_eq_right (by linarith)]; ring
-
-private theorem shPair_ext {p q : unitInterval × unitInterval}
-    (hm : shM p = shM q) (hz : shZ p = shZ q) : p = q := by
-  calc
-    p = shDecode (shM p) (shZ p) (shM_mem p) (shZ_mem p) := (shDecode_self p).symm
-    _ = shDecode (shM q) (shZ q) (shM_mem q) (shZ_mem q) := by congr 1
-    _ = q := shDecode_self q
-
-private noncomputable def shPair (r : unitInterval) (p : unitInterval × unitInterval) :
-    unitInterval × unitInterval :=
-  shDecode (shM p) (shStep r (shM p - 1) (1 - shM p) (shZ p)) (shM_mem p)
-    (shStep_bounds r (shZ_mem p))
-
-private theorem shPair_mz (r : unitInterval) (p : unitInterval × unitInterval) :
-    shM (shPair r p) = shM p ∧
-    shZ (shPair r p) = shStep r (shM p - 1) (1 - shM p) (shZ p) :=
-  shDecode_mz _ _ _ _
-
-private theorem shPair_zero (p : unitInterval × unitInterval) : shPair 0 p = p := by
-  apply shPair_ext (shPair_mz 0 p).1
-  rw [(shPair_mz 0 p).2]
-  simp [shStep]
-
-private theorem shPair_bij (r : unitInterval) : Function.Bijective (shPair r) := by
-  constructor
-  · intro p q h
-    have hm := congrArg shM h
-    rw [(shPair_mz r p).1, (shPair_mz r q).1] at hm
-    have hz := congrArg shZ h
-    rw [(shPair_mz r p).2, (shPair_mz r q).2, hm] at hz
-    exact shPair_ext hm ((shStep_mono r _ _).injective hz)
-  · intro p
-    obtain ⟨w, hw, hwz⟩ := shStep_pre r (shZ_mem p) le_rfl le_rfl
-    let q := shDecode (shM p) w (shM_mem p) hw
-    obtain ⟨hm, hz⟩ : shM q = shM p ∧ shZ q = w := shDecode_mz _ _ _ _
-    refine ⟨q, shPair_ext ((shPair_mz r q).1.trans hm) ?_⟩
-    rw [(shPair_mz r q).2, hm, hz, hwz]
-
-private theorem shPair_cont {X : Type} [TopologicalSpace X] {r : X → unitInterval}
-    {p : X → unitInterval × unitInterval} (hr : Continuous r) (hp : Continuous p) :
-    Continuous (fun x => shPair (r x) (p x)) := by
-  have hm : Continuous (fun x => shM (p x)) := by unfold shM; fun_prop
-  have hz : Continuous (fun x => shZ (p x)) := by unfold shZ; fun_prop
-  have hs : Continuous (fun x => shStep (r x) (shM (p x) - 1) (1 - shM (p x)) (shZ (p x))) :=
-    shStep_cont.comp (hr.prodMk ((hm.sub continuous_const).prodMk
-      ((continuous_const.sub hm).prodMk hz)))
-  unfold shPair shDecode
-  exact (Continuous.subtype_mk (hm.add (hs.max continuous_const)) _).prodMk
-    (Continuous.subtype_mk ((continuous_const.sub hm).add (hs.min continuous_const)) _)
-
-private theorem shPair_le (r : unitInterval) (p : unitInterval × unitInterval) :
-    ((shPair r p).1 : ℝ) ≤ p.1 ∧ ((shPair r p).2 : ℝ) ≤ p.2 := by
-  have he := shDecode_self p
-  have hf := congrArg (fun q : unitInterval × unitInterval => (q.1 : ℝ)) he
-  have hg := congrArg (fun q : unitInterval × unitInterval => (q.2 : ℝ)) he
-  refine ⟨le_trans ?_ (le_of_eq hf), le_trans ?_ (le_of_eq hg)⟩
-  · exact add_le_add le_rfl (max_le_max (shStep_le _ _ _ _) le_rfl)
-  · exact add_le_add le_rfl (min_le_min (shStep_le _ _ _ _) le_rfl)
-
-private theorem shPair_lt {r : unitInterval} (hr : 0 < (r : ℝ)) {x y : unitInterval}
-    (hx : (x : ℝ) = 0) (hy : 0 < (y : ℝ)) : ((shPair r (x,y)).2 : ℝ) < y := by
-  let p := (x,y)
-  have hm : shM p = 0 := by
-    change min (x : ℝ) (1 - (y : ℝ)) = 0
-    rw [hx, min_eq_left (sub_nonneg.mpr y.property.2)]
-  have hz : shZ p = (y : ℝ) - 1 := by
-    change (x : ℝ) + (y : ℝ) - 1 = _
-    rw [hx, zero_add]
-  change 1 - shM p + min (shStep r (shM p - 1) (1 - shM p) (shZ p)) 0 < (y : ℝ)
-  rw [hm, hz]
-  have h := shStep_lt hr (l := 0 - 1) (b := 1 - 0) (z := (y : ℝ) - 1)
-    (by linarith) (by linarith [y.property.2])
-  linarith [min_le_left (shStep r (0-1) (1-0) ((y : ℝ)-1)) 0]
-
-private noncomputable def shPairs (x : HilbertCube) (i : ℕ) := (x (2*i), x (2*i+1))
-
-private noncomputable def shWeave (y : ℕ → unitInterval × unitInterval) : HilbertCube :=
-  fun j => if j % 2 = 0 then (y (j/2)).1 else (y (j/2)).2
-
-private theorem shPairs_weave (y : ℕ → unitInterval × unitInterval) :
-    shPairs (shWeave y) = y := by
-  funext i
-  unfold shPairs shWeave
-  rw [if_pos (by omega), if_neg (by omega), show 2*i/2 = i by omega,
-    show (2*i+1)/2 = i by omega]
-
-private theorem shPairs_inj : Function.Injective shPairs := by
-  intro x y h
-  funext j
-  have e := congrFun h (j/2)
-  rcases (show j = 2*(j/2) ∨ j = 2*(j/2)+1 by omega) with h|h
-  · exact (congrArg x h).trans ((congrArg Prod.fst e).trans (congrArg y h.symm))
-  · exact (congrArg x h).trans ((congrArg Prod.snd e).trans (congrArg y h.symm))
-
-private noncomputable def shLayer (r : unitInterval) (x : HilbertCube) : HilbertCube :=
-  shWeave (fun i => shPair r (shPairs x i))
-
-private theorem shLayer_eq (r : unitInterval) (x : HilbertCube) (i : ℕ) :
-    (shLayer r x (2*i), shLayer r x (2*i+1)) = shPair r (x (2*i), x (2*i+1)) :=
-  congrFun (shPairs_weave (fun j => shPair r (shPairs x j))) i
-
-private theorem shLayer_zero (x : HilbertCube) : shLayer 0 x = x := by
-  apply shPairs_inj
-  funext i
-  exact (shLayer_eq 0 x i).trans (shPair_zero _)
-
-private theorem shLayer_bij (r : unitInterval) : Function.Bijective (shLayer r) := by
-  constructor
-  · intro x y h
-    apply shPairs_inj
-    funext i
-    apply (shPair_bij r).1
-    exact (shLayer_eq r x i).symm.trans (by rw [h, shLayer_eq]; rfl)
-  · intro y
-    choose p hp using fun i => (shPair_bij r).2 (shPairs y i)
-    refine ⟨shWeave p, shPairs_inj ?_⟩
-    funext i
-    refine (shLayer_eq r (shWeave p) i).trans ?_
-    change shPair r (shPairs (shWeave p) i) = _
-    rw [shPairs_weave, hp]
-
-private theorem shLayer_cont {X : Type} [TopologicalSpace X] {r : X → unitInterval}
-    {p : X → HilbertCube} (hr : Continuous r) (hp : Continuous p) :
-    Continuous (fun y => shLayer (r y) (p y)) := by
-  apply continuous_pi
-  intro j
-  have hh : Continuous (fun y => shPair (r y) (shPairs (p y) (j/2))) :=
-    shPair_cont hr (((continuous_apply _).comp hp).prodMk ((continuous_apply _).comp hp))
-  unfold shLayer shWeave
-  by_cases h : j % 2 = 0
-  · simp only [if_pos h]; exact hh.fst
-  · simp only [if_neg h]; exact hh.snd
-
-private theorem shLayer_le (r : unitInterval) (x : HilbertCube) (j : ℕ) :
-    (shLayer r x j : ℝ) ≤ x j := by
-  have h := shPair_le r (x (2*(j/2)), x (2*(j/2)+1))
-  rw [← shLayer_eq] at h
-  rcases (show j = 2*(j/2) ∨ j = 2*(j/2)+1 by omega) with he|he
-  · rw [he]; exact h.1
-  · rw [he]; exact h.2
-
-private theorem shLayer_lt {r : unitInterval} (hr : 0 < (r : ℝ)) (x : HilbertCube) (i : ℕ)
-    (hx : (x (2*i) : ℝ) = 0) (hy : 0 < (x (2*i+1) : ℝ)) :
-    (shLayer r x (2*i+1) : ℝ) < x (2*i+1) := by
-  have h := shPair_lt hr hx hy
-  rw [← shLayer_eq] at h
-  exact h
-
-private def shTail (x : HilbertCube) : HilbertCube := fun i => x (i+1)
-
-private def shJoin (z : unitInterval) (x : HilbertCube) : HilbertCube
-  | 0 => z
-  | i+1 => x i
-
-private theorem shJoin_self (x : HilbertCube) : shJoin (x 0) (shTail x) = x := by
-  funext j
-  cases j <;> rfl
-
-private theorem shJoin_cont {X : Type} [TopologicalSpace X] {z : X → unitInterval}
-    {x : X → HilbertCube} (hz : Continuous z) (hx : Continuous x) :
-    Continuous (fun y => shJoin (z y) (x y)) := by
-  apply continuous_pi
-  rintro (_|i)
-  · exact hz
-  · exact (continuous_apply i).comp hx
-
-private theorem shTail_cont {X : Type} [TopologicalSpace X] {x : X → HilbertCube}
-    (hx : Continuous x) : Continuous (fun y => shTail (x y)) :=
-  continuous_pi fun i => (continuous_apply (i+1)).comp hx
-
-private theorem shFiber_bij (u : unitInterval → unitInterval)
-    (v : unitInterval → HilbertCube → HilbertCube) (hu : Function.Bijective u)
-    (hv : ∀ z, Function.Bijective (v z)) :
-    Function.Bijective (fun x : HilbertCube => shJoin (u (x 0)) (v (x 0) (shTail x))) := by
-  constructor
-  · intro x y h
-    have h0 : x 0 = y 0 := hu.1 (congrFun h 0)
-    have ht : v (x 0) (shTail x) = v (y 0) (shTail y) := congrArg shTail h
-    rw [h0] at ht
-    have he := (hv _).1 ht
-    exact (shJoin_self x).symm.trans (by rw [h0, he, shJoin_self])
-  · intro y
-    obtain ⟨a, ha⟩ := hu.2 (y 0)
-    obtain ⟨b, hb⟩ := (hv a).2 (shTail y)
-    refine ⟨shJoin a b, ?_⟩
-    change shJoin (u a) (v a b) = y
-    rw [ha, hb, shJoin_self]
-
-private noncomputable def shSecond (r : unitInterval) (x : HilbertCube) : HilbertCube :=
-  shJoin (shLine 0 1 le_rfl le_rfl r (x 0)) (shLayer r (shTail x))
-
-private noncomputable def shShrink (r : unitInterval) (x : HilbertCube) : HilbertCube :=
-  shSecond r (shLayer r x)
-
-private theorem shShrink_zero (x : HilbertCube) : shShrink 0 x = x := by
-  unfold shShrink shSecond
-  rw [shLayer_zero, shLine_zero, shLayer_zero, shJoin_self]
-
-private theorem shShrink_bij (r : unitInterval) : Function.Bijective (shShrink r) :=
-  (shFiber_bij _ (fun _ => shLayer r) (shLine_bij 0 1 le_rfl le_rfl r)
-    (fun _ => shLayer_bij r)).comp (shLayer_bij r)
-
-private theorem shShrink_cont {X : Type} [TopologicalSpace X] {r : X → unitInterval}
-    {x : X → HilbertCube} (hr : Continuous r) (hx : Continuous x) :
-    Continuous (fun y => shShrink (r y) (x y)) := by
-  have h := shLayer_cont hr hx
-  exact shJoin_cont (shLine_cont _ _ _ _ hr ((continuous_apply 0).comp h))
-    (shLayer_cont hr (shTail_cont h))
-
-private theorem shSecond_le (r : unitInterval) (x : HilbertCube) (j : ℕ) :
-    (shSecond r x j : ℝ) ≤ x j := by
-  cases j with
-  | zero => exact shStep_le r 0 1 (x 0)
-  | succ i => exact shLayer_le r (shTail x) i
-
-private theorem shShrink_le (r : unitInterval) (x : HilbertCube) (j : ℕ) :
-    (shShrink r x j : ℝ) ≤ x j :=
-  (shSecond_le r (shLayer r x) j).trans (shLayer_le r x j)
-
-private theorem shShrink_head {r : unitInterval} (hr : 0 < (r : ℝ)) (x : HilbertCube)
-    (hx : 0 < (x 0 : ℝ)) (hx' : (x 0 : ℝ) < 1) : (shShrink r x 0 : ℝ) < x 0 := by
-  exact lt_of_le_of_lt ((shStep_mono r 0 1).monotone (shLayer_le r x 0)) (shStep_lt hr hx hx')
-
-private theorem shShrink_next {r : unitInterval} (hr : 0 < (r : ℝ)) (x : HilbertCube)
-    (j : ℕ) (hx : (x j : ℝ) = 0) (hy : 0 < (x (j+1) : ℝ)) :
-    (shShrink r x (j+1) : ℝ) < x (j+1) := by
-  obtain ⟨i, hi⟩ : ∃ i : ℕ, j = 2*i ∨ j = 2*i+1 := ⟨j/2, by omega⟩
-  rcases hi with rfl|rfl
-  · exact lt_of_le_of_lt (shSecond_le r (shLayer r x) _) (shLayer_lt hr x i hx hy)
-  · let y := shLayer r x
-    rcases (shLayer_le r x (2*i+1+1)).lt_or_eq with h|h
-    · exact lt_of_le_of_lt (shSecond_le r y _) h
-    · have h0 : (y (2*i+1) : ℝ) = 0 :=
-        le_antisymm ((shLayer_le r x _).trans hx.le) (y _).property.1
-      exact lt_of_lt_of_eq (shLayer_lt hr (shTail y) i h0 (hy.trans_eq h.symm)) h
-
-private noncomputable def shCut (a b l d : ℝ) (x : unitInterval) : unitInterval :=
-  ⟨max 0 (min 1 (min (((x : ℝ)-a)/(l-a)) ((b-(x : ℝ))/(b-d)))),
-    le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩
-
-private theorem shCut_cont (a b l d : ℝ) : Continuous (shCut a b l d) := by
-  unfold shCut
-  fun_prop
-
-private theorem shCut_in {a b l d : ℝ} (hal : a < l) (hdb : d < b) {x : unitInterval}
-    (hx : l ≤ (x : ℝ) ∧ (x : ℝ) ≤ d) : shCut a b l d x = 1 := by
-  have hh : (1 : ℝ) ≤ min (((x : ℝ)-a)/(l-a)) ((b-(x : ℝ))/(b-d)) :=
-    le_min ((le_div_iff₀ (sub_pos.mpr hal)).mpr (by linarith [hx.1]))
-      ((le_div_iff₀ (sub_pos.mpr hdb)).mpr (by linarith [hx.2]))
-  apply Subtype.ext
-  change max 0 (min 1 (min (((x : ℝ)-a)/(l-a)) ((b-(x : ℝ))/(b-d)))) = (1 : ℝ)
-  rw [min_eq_left hh, max_eq_right zero_le_one]
-
-private theorem shCut_out {a b l d : ℝ} (hal : a < l) (hdb : d < b) {x : unitInterval}
-    (hx : (x : ℝ) ≤ a ∨ b ≤ (x : ℝ)) : shCut a b l d x = 0 := by
-  have hh : min (((x : ℝ)-a)/(l-a)) ((b-(x : ℝ))/(b-d)) ≤ 0 := by
-    apply min_le_iff.mpr
-    exact hx.imp (fun h => div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr h)
-      (sub_nonneg.mpr hal.le)) (fun h => div_nonpos_of_nonpos_of_nonneg
-        (sub_nonpos.mpr h) (sub_nonneg.mpr hdb.le))
-  apply Subtype.ext
-  change max 0 (min 1 (min (((x : ℝ)-a)/(l-a)) ((b-(x : ℝ))/(b-d)))) = (0 : ℝ)
-  rw [max_eq_left ((min_le_right (1 : ℝ) _).trans hh)]
-
-private noncomputable def shWalkFn (a b l d : ℝ) (hl : 0 ≤ l) (hb : b ≤ 1)
-    (r : unitInterval) (x : HilbertCube) : HilbertCube :=
-  shJoin (shLine l b hl hb r (x 0)) (shShrink (r * shCut a b l d (x 0)) (shTail x))
-
-private theorem shWalk_cont (a b l d : ℝ) (hl : 0 ≤ l) (hb : b ≤ 1) :
-    Continuous (fun p : unitInterval × HilbertCube => shWalkFn a b l d hl hb p.1 p.2) := by
-  have h : Continuous (fun p : unitInterval × HilbertCube => p.2 0) :=
-    (continuous_apply 0).comp continuous_snd
-  exact shJoin_cont (shLine_cont l b hl hb continuous_fst h)
-    (shShrink_cont (continuous_fst.mul ((shCut_cont a b l d).comp h)) (shTail_cont continuous_snd))
-
-private noncomputable def shWalk (a b l d : ℝ) (hl : 0 ≤ l) (hb : b ≤ 1)
-    (r : unitInterval) : CubeGroup :=
-  let e := Equiv.ofBijective (shWalkFn a b l d hl hb r)
-    (shFiber_bij _ (fun z => shShrink (r * shCut a b l d z))
-      (shLine_bij l b hl hb r) (fun _ => shShrink_bij _))
-  Continuous.homeoOfEquivCompactToT2 (f := e)
-    ((shWalk_cont a b l d hl hb).comp ((show Continuous (fun _ : HilbertCube => r) from continuous_const).prodMk continuous_id))
-
-private theorem shWalk_zero (a b l d : ℝ) (hl : 0 ≤ l) (hb : b ≤ 1) :
-    shWalk a b l d hl hb 0 = 1 := by
-  apply Homeomorph.ext
-  intro x
-  change shWalkFn a b l d hl hb 0 x = x
-  unfold shWalkFn
-  rw [shLine_zero, zero_mul, shShrink_zero, shJoin_self]
-
-private theorem shWalk_small (a b l d : ℝ) (hl : 0 ≤ l) (hb : b ≤ 1)
-    (U : Set CubeGroup) (hu : U ∈ atId) :
-    ∃ r : unitInterval, 0 < (r : ℝ) ∧ shWalk a b l d hl hb r ∈ U := by
-  let _ : TopologicalSpace CubeGroup := compactOpenHomeo
-  have hc : Continuous (shWalk a b l d hl hb) := by
-    apply continuous_induced_rng.mpr
-    apply ContinuousMap.continuous_of_continuous_uncurry
-    exact shWalk_cont a b l d hl hb
-  have hn := (hc.tendsto 0)
-  rw [shWalk_zero] at hn
-  have hu' : ∀ᶠ r in 𝓝 (0 : unitInterval), shWalk a b l d hl hb r ∈ U := hn hu
-  let s : ℝ → unitInterval := fun x =>
-    ⟨max 0 (min 1 x), le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩
-  have hsc : Continuous s := by unfold s; fun_prop
-  have hs : s 0 = 0 := by apply Subtype.ext; simp [s]
-  have hm : Tendsto s (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-    rw [← hs]
-    exact hsc.continuousAt.continuousWithinAt
-  have hp : ∀ᶠ x in 𝓝[>] (0 : ℝ), 0 < x := self_mem_nhdsWithin
-  obtain ⟨x, hx, h⟩ := (hp.and (hm.eventually hu')).exists
-  exact ⟨s x, lt_of_lt_of_le (lt_min zero_lt_one hx) (le_max_right _ _), h⟩
-
-private theorem shWalk_fixed {a b l d : ℝ} (hl : 0 ≤ l) (hb : b ≤ 1)
-    (hal : a < l) (hdb : d < b) (r : unitInterval) :
-    FixedOff (shWalk a b l d hl hb r) (strip 0 a b) := by
-  intro x hx
-  have ho : (x 0 : ℝ) ≤ a ∨ b ≤ (x 0 : ℝ) := by
-    change ¬ (a < (x 0 : ℝ) ∧ (x 0 : ℝ) < b) at hx
-    exact or_iff_not_imp_left.mpr (fun h => le_of_not_gt (fun h' => hx ⟨not_le.mp h,h'⟩))
-  have he : shLine l b hl hb r (x 0) = x 0 :=
-    Subtype.ext (shStep_out r (ho.imp_left (fun h => h.trans hal.le)))
-  change shWalkFn a b l d hl hb r x = x
-  unfold shWalkFn
-  rw [he, shCut_out hal hdb ho, mul_zero, shShrink_zero, shJoin_self]
-
-private theorem shWalk_tail {a b l d : ℝ} {hl : 0 ≤ l} {hb : b ≤ 1}
-    (hal : a < l) (hdb : d < b) (r : unitInterval) {x : HilbertCube} (hx : x ∈ band 0 l d) :
-    shTail (shWalk a b l d hl hb r x) = shShrink r (shTail x) := by
-  change shShrink (r * shCut a b l d (x 0)) (shTail x) = _
-  rw [shCut_in hal hdb hx, mul_one]
-
-private def shPieces (T : CubeGroup) (E : Set HilbertCube) (n : ℕ) : Set HilbertCube :=
-  (T ^ n) '' E
-
-private def shDisjoint (T : CubeGroup) (E : Set HilbertCube) : Prop :=
-  ∀ ⦃i j : ℕ⦄ ⦃x : HilbertCube⦄, x ∈ shPieces T E i → x ∈ shPieces T E j → i = j
-
-private def shVanish (T : CubeGroup) (E : Set HilbertCube) : Prop :=
-  ∃ p : HilbertCube, ∀ O ∈ 𝓝 p, ∀ᶠ n in atTop, shPieces T E n ⊆ O
-
-private def shConj (T h : CubeGroup) (i : ℕ) : CubeGroup :=
-  T ^ i * h * (T ^ i)⁻¹
-
-private theorem shFixed_maps {A : Set HilbertCube} {h : CubeGroup} (hh : FixedOff h A) :
-    Set.MapsTo h A A := by
-  intro x hx
-  by_contra hn
-  have he : h x = x := h.injective (hh _ hn)
-  exact hn (he.symm ▸ hx)
-
-private theorem shFixed_inv {A : Set HilbertCube} {h : CubeGroup} (hh : FixedOff h A) :
-    FixedOff h⁻¹ A := by
-  intro x hx
-  change h.symm x = x
-  exact h.symm_apply_eq.mpr (hh x hx).symm
-
-private theorem shConj_fixed (T : CubeGroup) {E : Set HilbertCube}
-    {h : CubeGroup} (hh : FixedOff h E) (i : ℕ) :
-    FixedOff (shConj T h i) (shPieces T E i) := by
-  intro x hx
-  have hn : (T ^ i).symm x ∉ E := fun hy =>
-    hx ⟨_, hy, (T ^ i).apply_symm_apply x⟩
-  change (T ^ i) (h ((T ^ i).symm x)) = x
-  rw [hh _ hn, Homeomorph.apply_symm_apply]
-
-private noncomputable def shGlue (T : CubeGroup) (E : Set HilbertCube) (h : CubeGroup)
-    (x : HilbertCube) : HilbertCube := by
-  classical
-  exact if hx : ∃ i, x ∈ shPieces T E i then shConj T h hx.choose x else x
-
-private theorem shGlue_on {T : CubeGroup} {E : Set HilbertCube} (hd : shDisjoint T E)
-    (h : CubeGroup) {x : HilbertCube} {i : ℕ} (hi : x ∈ shPieces T E i) :
-    shGlue T E h x = shConj T h i x := by
-  classical
-  have hx : ∃ i, x ∈ shPieces T E i := ⟨i, hi⟩
-  unfold shGlue
-  rw [dif_pos hx, hd hx.choose_spec hi]
-
-private theorem shGlue_off {T : CubeGroup} {E : Set HilbertCube}
-    (h : CubeGroup) {x : HilbertCube} (hx : ¬ ∃ i, x ∈ shPieces T E i) :
-    shGlue T E h x = x := by
-  classical
-  unfold shGlue
-  rw [dif_neg hx]
-
-private theorem shGlue_left {T : CubeGroup} {E : Set HilbertCube} (hd : shDisjoint T E)
-    {h : CubeGroup} (hh : FixedOff h E) :
-    Function.LeftInverse (shGlue T E h⁻¹) (shGlue T E h) := by
-  intro x
-  by_cases hx : ∃ i, x ∈ shPieces T E i
-  · obtain ⟨i, hi⟩ := hx
-    rw [shGlue_on hd _ hi, shGlue_on hd _ (shFixed_maps (shConj_fixed T hh i) hi)]
-    have he : shConj T h⁻¹ i = (shConj T h i)⁻¹ := by simp [shConj, mul_assoc]
-    rw [he]
-    exact (shConj T h i).symm_apply_apply x
-  · rw [shGlue_off _ hx, shGlue_off _ hx]
-
-private theorem shGlue_bij {T : CubeGroup} {E : Set HilbertCube} (hd : shDisjoint T E)
-    {h : CubeGroup} (hh : FixedOff h E) : Function.Bijective (shGlue T E h) := by
-  have hr := shGlue_left hd (shFixed_inv hh)
-  rw [inv_inv] at hr
-  exact ⟨(shGlue_left hd hh).injective, hr.surjective⟩
-
-private theorem shGlue_move {T : CubeGroup} {E : Set HilbertCube} (hd : shDisjoint T E)
-    {h : CubeGroup} (hh : FixedOff h E) (x : HilbertCube) (i : ℕ)
-    (hne : shConj T h i x ≠ x) : shGlue T E h x = shConj T h i x :=
-  shGlue_on hd _ (Classical.byContradiction (fun hn => hne (shConj_fixed T hh i x hn)))
-
-private theorem shGlue_cont {T : CubeGroup} {E : Set HilbertCube} (hd : shDisjoint T E)
-    (hv : shVanish T E) {X : Type} [TopologicalSpace X]
-    {x : X → HilbertCube} (hx : Continuous x) {h : X → CubeGroup} (hh : ∀ y, FixedOff (h y) E)
-    (hc : ∀ i, Continuous (fun y => shConj T (h y) i (x y))) :
-    Continuous (fun y => shGlue T E (h y) (x y)) := by
-  apply continuous_iff_continuousAt.mpr
-  intro z
-  by_cases he : ∃ i, shConj T (h z) i (x z) ≠ x z
-  · obtain ⟨i, hi⟩ := he
-    have ho : IsOpen {y | shConj T (h y) i (x y) ≠ x y} := (isClosed_eq (hc i) hx).isOpen_compl
-    apply (hc i).continuousAt.congr_of_eventuallyEq
-    filter_upwards [ho.mem_nhds hi] with y hy
-    exact shGlue_move hd (hh y) (x y) i hy
-  · push Not at he
-    have hs : shGlue T E (h z) (x z) = x z := by
-      by_cases hz : ∃ i, x z ∈ shPieces T E i
-      · obtain ⟨i, hi⟩ := hz
-        exact (shGlue_on hd _ hi).trans (he i)
-      · exact shGlue_off _ hz
-    change Tendsto _ (𝓝 z) (𝓝 (shGlue T E (h z) (x z)))
-    rw [hs]
-    apply tendsto_def.mpr
-    intro O ho
-    obtain ⟨p, hp⟩ := hv
-    have htail : ∃ N : ℕ, ∀ᶠ y in 𝓝 z, ∀ i ≥ N, x y ∈ shPieces T E i →
-        shConj T (h y) i (x y) ∈ O := by
-      by_cases hpz : p = x z
-      · rw [hpz] at hp
-        obtain ⟨N, hN⟩ := eventually_atTop.1 (hp O ho)
-        exact ⟨N, Eventually.of_forall (fun y i hi hmem =>
-          hN i hi (shFixed_maps (shConj_fixed T (hh y) i) hmem))⟩
-      · obtain ⟨P, Q, op, oq, pm, qm, dis⟩ := t2_separation hpz
-        obtain ⟨N, hN⟩ := eventually_atTop.1 (hp P (op.mem_nhds pm))
-        refine ⟨N, ?_⟩
-        filter_upwards [(hx.tendsto z) (oq.mem_nhds qm)] with y hy
-        intro i hi hmem
-        exact (Set.disjoint_left.mp dis (hN i hi hmem) hy).elim
-    obtain ⟨N, hN⟩ := htail
-    have hf : ∀ᶠ y in 𝓝 z, ∀ i ∈ Finset.range N, shConj T (h y) i (x y) ∈ O := by
-      apply (eventually_all_finset _).2
-      intro i _
-      have hi : O ∈ 𝓝 (shConj T (h z) i (x z)) := by rw [he i]; exact ho
-      exact ((hc i).tendsto z) hi
-    filter_upwards [hN, hf, (hx.tendsto z) ho] with y ht hf' hy
-    change shGlue T E (h y) (x y) ∈ O
-    by_cases hm : ∃ i, x y ∈ shPieces T E i
-    · obtain ⟨i, hi⟩ := hm
-      rw [shGlue_on hd _ hi]
-      rcases lt_or_ge i N with h|h
-      · exact hf' i (Finset.mem_range.mpr h)
-      · exact ht i h hi
-    · rw [shGlue_off _ hm]
-      exact hy
-
-private noncomputable def shF {T : CubeGroup} {E : Set HilbertCube}
-    (hd : shDisjoint T E) (hv : shVanish T E) (h : CubeGroup) (hh : FixedOff h E) :
-    CubeGroup :=
-  Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective _ (shGlue_bij hd hh))
-    (shGlue_cont hd hv (x := id) continuous_id (h := fun _ => h) (fun _ => hh)
-      (fun i => (shConj T h i).continuous))
-
-private theorem shF_one {T : CubeGroup} {E : Set HilbertCube}
-    (hd : shDisjoint T E) (hv : shVanish T E) (hh : FixedOff 1 E) :
-    shF hd hv 1 hh = 1 := by
-  apply Homeomorph.ext
-  intro x
-  change shGlue T E 1 x = x
-  by_cases hx : ∃ i, x ∈ shPieces T E i
-  · obtain ⟨i, hi⟩ := hx
-    rw [shGlue_on hd _ hi]
-    simp [shConj]
-  · exact shGlue_off _ hx
-
-private theorem shF_small {T : CubeGroup} {E : Set HilbertCube}
-    (hd : shDisjoint T E) (hv : shVanish T E) (U : Set CubeGroup) (hu : U ∈ atId) :
-    ∃ V ∈ atId, ∀ h ∈ V, ∀ hh : FixedOff h E, shF hd hv h hh ∈ U := by
-  let _ : TopologicalSpace CubeGroup := compactOpenHomeo
-  let A := {h : CubeGroup | FixedOff h E}
-  let z : A := ⟨1, fun _ _ => rfl⟩
-  let f : A → CubeGroup := fun h => shF hd hv h.val h.property
-  have hc : Continuous f := by
-    apply continuous_induced_rng.mpr
-    apply ContinuousMap.continuous_of_continuous_uncurry
-    apply shGlue_cont hd hv (x := Prod.snd) continuous_snd
-      (h := fun y : A × HilbertCube => y.1.val) (fun y => y.1.property)
-    intro i
-    have he : Continuous (fun h : CubeGroup => (h : C(HilbertCube, HilbertCube))) :=
-      continuous_induced_dom
-    have hh : Continuous (fun y : A × HilbertCube => (y.1.val : C(HilbertCube, HilbertCube))) :=
-      he.comp (continuous_subtype_val.comp continuous_fst)
-    exact (T ^ i).continuous.comp
-      (hh.eval ((T ^ i).symm.continuous.comp continuous_snd))
-  have hn : f ⁻¹' U ∈ 𝓝 z := (hc.tendsto z) (by
-    have h1 : f z = 1 := shF_one hd hv z.property
-    rw [h1]
-    exact hu)
-  change f ⁻¹' U ∈ @nhds A
-    (TopologicalSpace.induced (fun h : A => h.val) compactOpenHomeo) z at hn
-  rw [nhds_induced] at hn
-  obtain ⟨V, hV, hsub⟩ := Filter.mem_comap.mp hn
-  exact ⟨V, hV, fun h hh hfix =>
-    hsub (show (⟨h,hfix⟩ : A) ∈ (fun y : A => y.val) ⁻¹' V from hh)⟩
-
-private theorem shF_fixed {T : CubeGroup} {E S : Set HilbertCube}
-    (hd : shDisjoint T E) (hv : shVanish T E) (h : CubeGroup) (hh : FixedOff h E)
-    (hs : ∀ i, shPieces T E i ⊆ S) : FixedOff (shF hd hv h hh) S := by
-  intro x hx
-  exact shGlue_off h (fun ⟨i, hi⟩ => hx (hs i hi))
-
-private theorem shPieces_zero (T : CubeGroup) (E : Set HilbertCube) :
-    shPieces T E 0 = E := by
-  unfold shPieces
-  rw [pow_zero]
-  change id '' E = E
-  simp
-
-private theorem shPieces_succ (T : CubeGroup) (E : Set HilbertCube) (n : ℕ) :
-    shPieces T E (n+1) = T '' shPieces T E n := by
-  unfold shPieces
-  rw [pow_succ', Set.image_image]
+    · rintro ⟨g, rfl⟩
+      exact ⟨ContinuousMap.ext g.apply_symm_apply, ContinuousMap.ext g.symm_apply_apply⟩
+    · rintro ⟨h, k⟩
+      exact ⟨{ toFun := p.1
+               invFun := p.2
+               left_inv := fun x => DFunLike.congr_fun k x
+               right_inv := fun x => DFunLike.congr_fun h x
+               continuous_toFun := p.1.continuous
+               continuous_invFun := p.2.continuous }, rfl⟩
+  rw [e]
+  exact (isClosed_eq (continuous_fst.compCM continuous_snd) continuous_const).inter
+    (isClosed_eq (continuous_snd.compCM continuous_fst) continuous_const)
+
+local instance groupMetric : MetricSpace G := bothEmb.comapMetricSpace both
+local instance groupComplete : CompleteSpace G := by
+  rw [completeSpace_iff_isComplete_range bothEmb.to_isometry.isUniformInducing]
+  exact bothClosed.isComplete
+
+lemma dle {f g : G} {r : ℝ} : dist f g ≤ r ↔
+    (∀ x, dist (f x) (g x) ≤ r) ∧ (∀ x, dist (f.symm x) (g.symm x) ≤ r) := by
+  change max (dist (fw f) (fw g)) (dist (fw f⁻¹) (fw g⁻¹)) ≤ r ↔ _
+  rw [max_le_iff, ContinuousMap.dist_le_iff_of_nonempty, ContinuousMap.dist_le_iff_of_nonempty]
   rfl
 
-private theorem shF_bracket {T : CubeGroup} {E : Set HilbertCube}
-    (hd : shDisjoint T E) (hv : shVanish T E) (h : CubeGroup) (hh : FixedOff h E) :
-    h = bracket (shF hd hv h hh) T := by
-  let f := shF hd hv h hh
-  have he : f * T = h * (T * f) := by
+lemma size_le {f : G} {r : ℝ} : dist f 1 ≤ r ↔ ∀ x, dist (f x) x ≤ r := by
+  rw [dle]
+  refine ⟨And.left, fun h => ⟨h, fun x => ?_⟩⟩
+  change dist (f.symm x) x ≤ r
+  rw [dist_comm]
+  simpa using h (f.symm x)
+
+lemma move_le (f : G) (x : Q) : dist (f x) x ≤ dist f 1 :=
+  size_le.mp le_rfl x
+
+def Supp (s : Set Q) (g : G) := ∀ ⦃x⦄, x ∉ s → g x = x
+
+variable {s t : Set Q} {g h : G}
+
+lemma Supp.mono (hg : Supp s g) (hst : s ⊆ t) : Supp t g :=
+  fun _ hx => hg (mt (@hst _) hx)
+
+lemma Supp.inv (hg : Supp s g) : Supp s g⁻¹ :=
+  fun _ hx => g.symm_apply_eq.mpr (hg hx).symm
+
+lemma Supp.mul (hg : Supp s g) (hh : Supp s h) : Supp s (g * h) := by
+  intro x hx
+  rw [Homeomorph.mul_apply, hh hx, hg hx]
+
+lemma Supp.maps (hg : Supp s g) : MapsTo g s s := by
+  intro x hx
+  by_contra hn
+  have e : g x = x := g.injective (hg hn)
+  exact hn (e.symm ▸ hx)
+
+lemma eq_inv {a b : G} (hb : Supp s b) (he : EqOn a b s) : EqOn (a⁻¹ : G) (b⁻¹ : G) s := by
+  intro x hx
+  apply a.symm_apply_eq.mpr
+  rw [he (hb.inv.maps hx)]
+  exact (b.apply_symm_apply x).symm
+
+def Separated (u : ℕ → Set Q) := ∀ ⦃i j x⦄, x ∈ u i → x ∈ u j → i = j
+
+lemma glue {u : ℕ → Set Q} (hd : Separated u) (a : ℕ → G)
+    (ha : ∀ i, Supp (u i) (a i)) (ht : Tendsto a atTop (𝓝 1)) :
+    ∃ F : G, Supp (⋃ i, u i) F ∧ ∀ i, EqOn F (a i) (u i) := by
+  classical
+  let f : Q → Q := fun x => if h : ∃ i, x ∈ u i then a h.choose x else x
+  have onU (i) {x} (hx : x ∈ u i) : f x = a i x := by
+    have hy : ∃ j, x ∈ u j := ⟨i, hx⟩
+    simp only [f, dif_pos hy, hd hy.choose_spec hx]
+  have offU {x} (hx : ¬∃ i, x ∈ u i) : f x = x := dif_neg hx
+  have left (x y : Q) (e : f x = y) (i) (hy : y ∈ u i) : x = (a i).symm y := by
+    subst y
+    by_cases hx : ∃ j, x ∈ u j
+    · obtain ⟨j,hj⟩ := hx
+      rw [onU j hj] at hy ⊢
+      rw [hd hy ((ha j).maps hj), Homeomorph.symm_apply_apply]
+    · rw [offU hx] at hy
+      exact (hx ⟨i,hy⟩).elim
+  have bij : Function.Bijective f := by
+    constructor
+    · intro x y e
+      by_cases h : ∃ i, f y ∈ u i
+      · obtain ⟨i, hi⟩ := h
+        exact (left x _ e i hi).trans (left y _ rfl i hi).symm
+      have fix (z : Q) (hz : f z = f y) : f z = z := by
+        apply offU
+        rintro ⟨i,hi⟩
+        apply h
+        refine ⟨i, ?_⟩
+        rw [← hz, onU i hi]
+        exact (ha i).maps hi
+      exact (fix x e).symm.trans (e.trans (fix y rfl))
+    · intro y
+      by_cases h : ∃ i, y ∈ u i
+      · obtain ⟨i,hi⟩ := h
+        exact ⟨(a i).symm y, (onU i ((ha i).inv.maps hi)).trans ((a i).apply_symm_apply y)⟩
+      exact ⟨y, offU h⟩
+  let b : ℕ → G := Nat.rec (motive := fun _ => G) 1 (fun i p => a i * p)
+  have spec (n : ℕ) (x : Q) :
+      b n x = if ∃ i < n, x ∈ u i then f x else x := by
+    induction n with
+    | zero => simp [b]
+    | succ n ih =>
+      change a n (b n x) = _
+      rw [ih]
+      by_cases h : ∃ i < n, x ∈ u i
+      · obtain ⟨i, hi, hx⟩ := h
+        rw [if_pos ⟨i, hi, hx⟩, if_pos ⟨i, Nat.lt_succ_of_lt hi, hx⟩, onU i hx]
+        exact ha n (fun hn => hi.ne (hd ((ha i).maps hx) hn))
+      rw [if_neg h]
+      split
+      · next he =>
+          obtain ⟨i, hi, hx⟩ := he
+          have e : i = n := by
+            by_contra hn
+            exact h ⟨i, by omega, hx⟩
+          subst i
+          exact (onU n hx).symm
+      · next he => exact ha n (fun hn => he ⟨n, Nat.lt_succ_self _, hn⟩)
+  have lim : TendstoUniformly (fun n => ⇑(b n)) f atTop := by
+    apply Metric.tendstoUniformly_iff.mpr
+    intro ε hε
+    obtain ⟨N, hN⟩ := eventually_atTop.mp (Metric.tendsto_nhds.mp ht ε hε)
+    filter_upwards [eventually_ge_atTop N] with n hn x
+    rw [spec]
+    split
+    · simpa using hε
+    · next he =>
+        by_cases h : ∃ i, x ∈ u i
+        · obtain ⟨i,hi⟩ := h
+          rw [onU i hi]
+          exact (move_le _ _).trans_lt (hN i (hn.trans (le_of_not_gt fun h => he ⟨i,h,hi⟩)))
+        simpa [offU h] using hε
+  have hc : Continuous (Equiv.ofBijective f bij) :=
+    lim.continuous (Eventually.of_forall fun n => (b n).continuous).frequently
+  exact ⟨hc.homeoOfEquivCompactToT2, fun _ hx => offU (mt mem_iUnion.mpr hx),
+    fun i _ hx => onU i hx⟩
+
+-- A colour class has all its left quotients in A. For a syndetic W use A = W².
+structure Colours (A : Set G) where
+  c : G → ℕ
+  same : ∀ {g h}, c g = c h → g⁻¹ * h ∈ A
+
+variable {A : Set G}
+
+lemma Colours.large (C : Colours A) : closure A ∈ 𝓝 (1 : G) := by
+  let D (i : ℕ) := {g | C.c g = i}
+  obtain ⟨i, x, hx⟩ : ∃ i, (interior (closure (D i))).Nonempty := by
+    apply nonempty_interior_of_iUnion_of_closed (fun _ => isClosed_closure)
+    exact eq_univ_iff_forall.mpr fun g => mem_iUnion.mpr ⟨C.c g, subset_closure rfl⟩
+  obtain ⟨y, hy, hD⟩ := mem_closure_iff.mp (interior_subset hx) _
+    isOpen_interior hx
+  have hh : (fun g : G => y * g) ⁻¹' closure (D i) ∈ 𝓝 (1 : G) :=
+    (continuous_const.mul continuous_id).continuousAt.preimage_mem_nhds
+      (by simpa using mem_interior_iff_mem_nhds.mp hy)
+  refine mem_of_superset hh fun g hg => ?_
+  have hsub : D i ⊆ (fun z => y⁻¹ * z) ⁻¹' closure A :=
+    fun z hz => subset_closure (C.same ((show C.c y = i from hD).trans (show C.c z = i from hz).symm))
+  have hmem := closure_minimal hsub (isClosed_closure.preimage (continuous_const.mul
+    continuous_id)) (show y * g ∈ closure (D i) from hg)
+  simpa only [mem_preimage, inv_mul_cancel_left] using hmem
+
+def Realizes (A : Set G) (s t : Set Q) (d : ℝ) :=
+  ∀ g : G, Supp s g → dist g 1 < d → ∃ a ∈ A, Supp t a ∧ EqOn a g s
+
+lemma extract (C : Colours A) {u : ℕ → Set Q} (hd : Separated u)
+    (hu : ∀ i, u i ⊆ t) : ∃ i, ∃ d > 0, Realizes A (u i) t d := by
+  classical
+  by_contra! bad
+  unfold Realizes at bad
+  push Not at bad
+  choose a ha hs hf using fun i => bad i ((1/2 : ℝ)^i) (by positivity)
+  let b (S : Set ℕ) (i : ℕ) : G := if i ∈ S then a i else 1
+  have hb (S : Set ℕ) (i : ℕ) : Supp (u i) (b S i) := by
+    unfold b
+    split
+    · exact ha i
+    · exact fun _ _ => rfl
+  have ht (S : Set ℕ) : Tendsto (b S) atTop (𝓝 1) := by
+    apply Metric.tendsto_nhds.mpr
+    intro ε hε
+    have h := tendsto_pow_atTop_nhds_zero_of_lt_one (show 0 ≤ (1/2 : ℝ) by norm_num)
+      (by norm_num)
+    filter_upwards [h.eventually (gt_mem_nhds hε)] with i hi
+    unfold b
+    split
+    · exact (hs i).trans hi
+    · simpa using hε
+  choose F hF hres using fun S => glue hd (b S) (hb S) (ht S)
+  have supp (S) : Supp t (F S) := (hF S).mono (iUnion_subset hu)
+  have sub (S T : Set ℕ) (he : C.c (F S) = C.c (F T)) : S ⊆ T := by
+    intro i hi
+    by_contra hn
+    apply hf i ((F T)⁻¹ * F S) (C.same he.symm) ((supp T).inv.mul (supp S))
+    intro x hx
+    have hh : F S x = a i x := by simpa [b, hi] using hres S i hx
+    have hk : F T (a i x) = a i x := by
+      simpa [b, hn] using hres T i ((ha i).maps hx)
+    rw [Homeomorph.mul_apply, hh]
+    exact (F T).symm_apply_eq.mpr hk.symm
+  exact Function.cantor_injective (fun S => C.c (F S)) fun S T he =>
+    Set.Subset.antisymm (sub S T he) (sub T S he.symm)
+
+def bracket (a b : G) := a * b * (b * a)⁻¹
+
+lemma bracket_eq {a b : G} (hg : Supp s g) (hh : Supp s h)
+    (ha : EqOn a g t) (hb : EqOn b h s) (hbt : Supp t b) (hst : s ⊆ t) :
+    bracket a b = bracket g h := by
+  have ha' : EqOn a g s := ha.mono hst
+  have hia := eq_inv hg ha'
+  have hib := eq_inv hh hb
+  have hia' := eq_inv (hg.mono hst) ha
+  have out {x} (hx : x ∉ s) : bracket g h x = x :=
+    ((hg.mul hh).mul (hh.mul hg).inv) hx
+  apply Homeomorph.ext
+  intro x
+  by_cases hx : x ∈ s
+  · have h1 := hh.inv.maps hx
+    have h2 := hg.inv.maps h1
+    have h3 := hh.maps h2
+    unfold bracket
+    rw [mul_inv_rev, mul_inv_rev]
+    simp only [Homeomorph.mul_apply]
+    rw [hib hx, hia h1, hb h2, ha' h3]
+  rw [out hx]
+  by_cases ht : x ∈ t
+  · have hy := hbt.inv.maps ht
+    have hn : b⁻¹ x ∉ s := by
+      intro hmem
+      have he := hb hmem
+      have hm := hh.maps hmem
+      rw [← he] at hm
+      exact hx (by simpa using hm)
+    have e : a⁻¹ (b⁻¹ x) = b⁻¹ x := (hia' hy).trans (hg.inv hn)
+    unfold bracket
+    rw [mul_inv_rev]
+    simp only [Homeomorph.mul_apply]
+    rw [e, Homeomorph.inv_apply, Homeomorph.apply_symm_apply, ha ht, hg hx]
+  · have hn : a⁻¹ x ∉ t := by
+      intro hm
+      have hm' := (hg.mono hst).maps hm
+      rw [← ha hm] at hm'
+      exact ht (by simpa using hm')
+    unfold bracket
+    rw [mul_inv_rev]
+    simp only [Homeomorph.mul_apply]
+    rw [hbt.inv ht, hbt hn, Homeomorph.inv_apply, Homeomorph.apply_symm_apply]
+
+def CommSmall (A : Set G) (s : Set Q) (d : ℝ) :=
+  ∀ g h : G, Supp s g → Supp s h → dist g 1 < d → dist h 1 < d → bracket g h ∈ A ^ 4
+
+lemma nested {s t u : Set Q} {d e : ℝ} (sym : ∀ a ∈ A, a⁻¹ ∈ A)
+    (hst : s ⊆ t) (ht : Realizes A t u d) (hs : Realizes A s t e) :
+    CommSmall A s (min d e) := by
+  intro g h hg hh gd he
+  obtain ⟨a, ha, -, ea⟩ := ht g (hg.mono hst) (lt_min_iff.mp gd).1
+  obtain ⟨b, hb, bt, eb⟩ := hs h hh (lt_min_iff.mp he).2
+  rw [← bracket_eq hg hh ea eb bt hst, bracket, mul_inv_rev,
+    show A ^ 4 = (A * A) * (A * A) by rw [show 4 = 2 + 2 by rfl, pow_add, pow_two]]
+  exact mul_mem_mul (mul_mem_mul ha hb) (mul_mem_mul (sym _ ha) (sym _ hb))
+
+structure Shift (v K : Set Q) (d : ℝ) where
+  S : G
+  supp : Supp v S
+  small : dist S 1 < d
+  u : ℕ → Set Q
+  start : u 0 = K
+  step : ∀ n x, S x ∈ u (n + 1) ↔ x ∈ u n
+  inside : ∀ n, u n ⊆ v
+  sep : Separated u
+  shrink : ∀ r : ℝ, 0 < r → ∀ᶠ n in atTop, ∀ x ∈ u n, ∀ y ∈ u n, dist x y ≤ r
+
+def SmallOn (A : Set G) (K : Set Q) :=
+  ∀ᶠ g in 𝓝 (1 : G), Supp K g → g ∈ A
+
+lemma shift_small {v K : Set Q} {d : ℝ} (B : Shift v K d) (hc : CommSmall A v d) :
+    SmallOn (A ^ 4) K := by
+  let a : ℕ → G → G := Nat.rec (motive := fun _ => G → G) id fun _ b g => B.S * b g * B.S⁻¹
+  have step (n : ℕ) (g : G) (x : Q) :
+      a (n+1) g (B.S x) = B.S (a n g x) := by
+    change B.S (a n g (B.S.symm (B.S x))) = _
+    rw [Homeomorph.symm_apply_apply]
+  have cont (n) : Continuous (a n) := by
+    induction n with
+    | zero => exact continuous_id
+    | succ n ih => exact (continuous_const.mul ih).mul continuous_const
+  have one (n) : a n 1 = 1 := by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      change B.S * a n 1 * B.S⁻¹ = 1
+      rw [ih, mul_one, mul_inv_cancel]
+  have hd := dist_nonneg.trans_lt B.small
+  have h2 := half_pos hd
+  obtain ⟨N, hN⟩ := eventually_atTop.mp (B.shrink _ h2)
+  have front : ∀ᶠ g in 𝓝 (1 : G), ∀ n ∈ Finset.range N, dist (a n g) 1 < d / 2 := by
+    rw [eventually_all_finset]
+    intro n _
+    have ht := (cont n).tendsto 1
+    rw [one] at ht
+    exact Metric.tendsto_nhds.mp ht _ h2
+  filter_upwards [front] with g hg hK
+  have hg0 : Supp (B.u 0) g := by rw [B.start]; exact hK
+  have supp (n) : Supp (B.u n) (a n g) := by
+    induction n with
+    | zero => rw [B.start]; exact hK
+    | succ n ih =>
+      intro x hx
+      obtain ⟨y,rfl⟩ := B.S.surjective x
+      rw [step, ih (mt (B.step n y).mpr hx)]
+  have tail (r : ℝ) (hr : 0 < r) : ∀ᶠ n in atTop, dist (a n g) 1 ≤ r := by
+    filter_upwards [B.shrink r hr] with n hn
+    apply size_le.mpr
+    intro x
+    by_cases hx : x ∈ B.u n
+    · exact hn _ ((supp n).maps hx) x hx
+    · rw [supp n hx, dist_self]
+      exact hr.le
+  have ht : Tendsto (fun n => a n g) atTop (𝓝 1) := by
+    apply Metric.tendsto_nhds.mpr
+    intro ε hε
+    filter_upwards [tail _ (half_pos hε)] with n hn
+    exact hn.trans_lt (half_lt_self hε)
+  obtain ⟨F, hF, eq⟩ := glue B.sep _ supp ht
+  have bound : dist F 1 ≤ d / 2 := by
+    apply size_le.mpr
+    intro x
+    by_cases hx : x ∈ ⋃ i, B.u i
+    · obtain ⟨i, hi⟩ := mem_iUnion.mp hx
+      rw [eq i hi]
+      by_cases lt : i < N
+      · exact (move_le _ _).trans (hg _ (Finset.mem_range.mpr lt)).le
+      exact hN i (le_of_not_gt lt) _ ((supp i).maps hi) _ hi
+    rw [hF hx, dist_self]
+    exact h2.le
+  have e : F * B.S = g * (B.S * F) := by
     apply Homeomorph.ext
     intro x
-    change shGlue T E h (T x) = h (T (shGlue T E h x))
-    by_cases hx : ∃ i, x ∈ shPieces T E i
-    · obtain ⟨i, hi⟩ := hx
-      have ht : T x ∈ shPieces T E (i+1) := by
-        rw [shPieces_succ]
-        exact ⟨x, hi, rfl⟩
-      rw [shGlue_on hd _ ht, shGlue_on hd _ hi]
-      have hn : T (shConj T h i x) ∉ E := by
-        intro hy
-        have hy' : T (shConj T h i x) ∈ shPieces T E 0 := by rw [shPieces_zero]; exact hy
-        have hy'' : T (shConj T h i x) ∈ shPieces T E (i+1) := by
-          rw [shPieces_succ]
-          exact ⟨_, shFixed_maps (shConj_fixed T hh i) hi, rfl⟩
-        exact Nat.succ_ne_zero i (hd hy'' hy')
-      rw [hh _ hn]
-      change (shConj T h (i+1) * T) x = (T * shConj T h i) x
-      rw [show shConj T h (i+1) * T = T * shConj T h i by
-        simp [shConj, pow_succ', mul_assoc]]
-    · rw [shGlue_off _ hx]
-      by_cases hy : T x ∈ E
-      · have h0 : T x ∈ shPieces T E 0 := by rw [shPieces_zero]; exact hy
-        rw [shGlue_on hd _ h0]
-        simp [shConj]
-      · have hn : ¬ ∃ i, T x ∈ shPieces T E i := by
-          rintro ⟨_|i, hi⟩
-          · rw [shPieces_zero] at hi
-            exact hy hi
-          · rw [shPieces_succ] at hi
-            obtain ⟨y, hy, hxy⟩ := hi
-            exact hx ⟨i, T.injective hxy ▸ hy⟩
-        rw [shGlue_off _ hn, hh _ hy]
-  change h = f * T * f⁻¹ * T⁻¹
-  rw [he]
-  simp [mul_assoc]
+    simp only [Homeomorph.mul_apply]
+    by_cases hx : x ∈ ⋃ i, B.u i
+    · obtain ⟨i, hi⟩ := mem_iUnion.mp hx
+      rw [eq (i+1) ((B.step i x).mpr hi), step, eq i hi]
+      symm
+      apply hg0
+      intro hz
+      exact Nat.succ_ne_zero i (B.sep ((B.step i _).mpr ((supp i).maps hi)) hz)
+    rw [hF hx]
+    by_cases hy : B.S x ∈ B.u 0
+    · exact eq 0 hy
+    have hn : B.S x ∉ ⋃ i, B.u i := by
+      intro h
+      obtain ⟨i, hi⟩ := mem_iUnion.mp h
+      cases i with
+      | zero => exact hy hi
+      | succ i => exact hx (mem_iUnion.mpr ⟨i, (B.step i x).mp hi⟩)
+    rw [hF hn, hg0 hy]
+  have hh := hc F B.S (hF.mono (iUnion_subset B.inside)) B.supp
+    (bound.trans_lt (half_lt_self hd)) B.small
+  rwa [bracket, e, mul_inv_cancel_right] at hh
 
-private theorem shPieces_mono {T : CubeGroup} {D : Set HilbertCube} (h : Set.MapsTo T D D) :
-    Antitone (shPieces T D) := by
-  apply antitone_nat_of_succ_le
-  intro n
-  unfold shPieces
-  rw [pow_succ]
-  rintro _ ⟨x, hx, rfl⟩
-  exact ⟨T x, h hx, rfl⟩
+def Frag (s t : Set Q) :=
+  ∀ N ∈ 𝓝 (1 : G), ∀ᶠ g in 𝓝 (1 : G),
+    ∃ l ∈ N, ∃ r ∈ N, Supp s l ∧ Supp t r ∧ g = l * r
 
-private def shCore (T : CubeGroup) (D : Set HilbertCube) : Set HilbertCube :=
-  ⋂ n, shPieces T D n
+def Places (O : Set G) (s K : Set Q) :=
+  ∃ w ∈ O, ∀ᶠ a : G in 𝓝 w, MapsTo a s K
 
-private theorem shCore_sub (T : CubeGroup) (D : Set HilbertCube) : shCore T D ⊆ D := by
-  intro x hx
-  have h := Set.mem_iInter.mp hx 0
-  rw [shPieces_zero] at h
-  exact h
+-- Geometric input. The two strip choices precede the choice of tolerance.
+def Geometry :=
+  ∀ O ∈ 𝓝 (1 : G), ∃ s t, Frag s t ∧
+    ∃ u : ℕ → Set Q, Separated u ∧ ∀ i, ∃ v : ℕ → Set Q, Separated v ∧
+      (∀ j, v j ⊆ u i) ∧ ∀ j, ∀ d > 0, ∃ K, Nonempty (Shift (v j) K d) ∧
+        Places O s K ∧ Places O t K
 
-private theorem shCore_inv {T : CubeGroup} {D : Set HilbertCube} {x : HilbertCube}
-    (hx : x ∈ shCore T D) : T.symm x ∈ shCore T D := by
-  apply Set.mem_iInter.mpr
-  intro n
-  have h := Set.mem_iInter.mp hx (n+1)
-  rw [shPieces_succ] at h
-  obtain ⟨y, hy, rfl⟩ := h
-  rwa [T.symm_apply_apply]
+lemma transfer {K : Set Q} (sym : ∀ a ∈ A, a⁻¹ ∈ A)
+    (h : SmallOn (A ^ 4) K) (p : Places (closure A) s K) : SmallOn (A ^ 6) s := by
+  obtain ⟨w, hw, hp⟩ := p
+  obtain ⟨a, ha, hA⟩ := mem_closure_iff_nhds.mp hw {a : G | MapsTo a s K} hp
+  have lim : Tendsto (fun g : G => a * g * a⁻¹) (𝓝 1) (𝓝 1) := by
+    simpa using! ((continuous_const.mul continuous_id).mul
+      (continuous_const (y := a⁻¹)) : Continuous (fun g : G => a * g * a⁻¹)).tendsto 1
+  unfold SmallOn at *
+  filter_upwards [lim.eventually h] with g hg hs
+  have hi : a * g * a⁻¹ ∈ A ^ 4 := by
+    apply hg
+    intro x hx
+    have hn : a.symm x ∉ s := fun hh => hx (by simpa using (show MapsTo a s K from ha) hh)
+    simp only [Homeomorph.mul_apply, Homeomorph.inv_apply, hs hn, Homeomorph.apply_symm_apply]
+  have hh := Set.mul_mem_mul (Set.mul_mem_mul (sym _ hA) hi) hA
+  rw [show A ^ 6 = A * A ^ 4 * A by rw [← pow_succ' A 4, ← pow_succ A 5]]
+  simpa only [mul_assoc, inv_mul_cancel_left, inv_mul_cancel, mul_one] using hh
 
-private theorem shCore_max {T : CubeGroup} {D : Set HilbertCube} (hc : IsCompact D)
-    (i : ℕ) (l : ℝ) (hl : ∀ x ∈ D, l ≤ (x i : ℝ))
-    (hs : ∀ x ∈ shCore T D, l < (T x i : ℝ) → (T x i : ℝ) < x i) :
-    ∀ x ∈ shCore T D, (x i : ℝ) = l := by
-  intro x hx
-  have hm : IsCompact (shCore T D) :=
-    (isClosed_iInter (fun n : ℕ => (hc.image (T ^ n).continuous).isClosed)).isCompact
-  have hi : Continuous (fun y : HilbertCube => (y i : ℝ)) :=
-    continuous_subtype_val.comp (continuous_apply i)
-  obtain ⟨y, hy, hmax⟩ := hm.exists_isMaxOn ⟨x,hx⟩ hi.continuousOn
-  refine le_antisymm ?_ (hl x (shCore_sub T D hx))
-  by_contra! h
-  have hyx : (x i : ℝ) ≤ y i := hmax hx
-  have hle : (T.symm y i : ℝ) ≤ y i := hmax (shCore_inv hy)
-  have hlt := hs (T.symm y) (shCore_inv hy)
-  rw [T.apply_symm_apply] at hlt
-  exact hle.not_gt (hlt (h.trans_le hyx))
+lemma steinhaus (geo : Geometry) (C : Colours A) (sym : ∀ a ∈ A, a⁻¹ ∈ A) :
+    A ^ 12 ∈ 𝓝 (1 : G) := by
+  obtain ⟨s,t,fr,u,hd,hu⟩ := geo _ C.large
+  obtain ⟨i, d, hd', hi⟩ := extract C hd (fun _ => subset_univ _)
+  obtain ⟨v,hv,hsub,hk⟩ := hu i
+  obtain ⟨j,e,he,hj⟩ := extract C hv hsub
+  obtain ⟨K,⟨B⟩,ps,pt⟩ := hk j _ (lt_min hd' he)
+  have small := shift_small B (nested sym (hsub j) hi hj)
+  have ls := transfer sym small ps
+  have rs := transfer sym small pt
+  unfold SmallOn at ls rs
+  change ∀ᶠ g in 𝓝 (1 : G), g ∈ A ^ 12
+  filter_upwards [fr _ (ls.and rs)] with g hg
+  obtain ⟨l,hl,r,hr,hls,hrt,rfl⟩ := hg
+  rw [show 12 = 6 + 6 by rfl, pow_add]
+  exact mul_mem_mul (hl.1 hls) (hr.2 hrt)
 
-private theorem shCore_vanish {T : CubeGroup} {D E : Set HilbertCube} (hc : IsCompact D)
-    (hm : Set.MapsTo T D D) (he : E ⊆ D) (p : HilbertCube)
-    (hp : ∀ x ∈ shCore T D, x = p) : shVanish T E := by
-  refine ⟨p, ?_⟩
-  intro O ho
-  obtain ⟨P, hpo, hop, hpp⟩ := mem_nhds_iff.mp ho
-  let A : ℕ → Set HilbertCube := fun n => (shPieces T D n)ᶜ ∪ P
-  have hn := shPieces_mono hm
-  have ha : Monotone A := by
-    intro i j hij
-    exact Set.union_subset_union (Set.compl_subset_compl.mpr (hn hij)) (Set.Subset.refl P)
-  have hcover : D ⊆ ⋃ n, A n := by
-    intro x _
-    by_contra h
-    have hh : ∀ n, x ∉ A n := fun n hx => h (Set.mem_iUnion.mpr ⟨n,hx⟩)
-    have hx : x ∈ shCore T D :=
-      Set.mem_iInter.mpr fun n => Classical.byContradiction fun h' => hh n (Or.inl h')
-    exact hh 0 (Or.inr (by rw [hp x hx]; exact hpp))
-  have hopen : ∀ n, IsOpen (A n) := fun n =>
-    (hc.image (T ^ n).continuous).isClosed.isOpen_compl.union hop
-  obtain ⟨N, hN⟩ := hc.elim_directed_cover A hopen hcover
-    (fun i j => ⟨max i j, ha (le_max_left _ _), ha (le_max_right _ _)⟩)
-  filter_upwards [eventually_ge_atTop N] with n hNn
-  intro x hx
-  have hd : x ∈ shPieces T D n := Set.image_mono he hx
-  have h0 := hn (Nat.zero_le n) hd
-  rw [shPieces_zero] at h0
-  rcases hN h0 with h|h
-  · exact (h (hn hNn hd)).elim
-  · exact hpo h
+lemma shrink {H : Type} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+    (n : ℕ) {U : Set H} (hU : U ∈ 𝓝 (1 : H)) : ∃ T ∈ 𝓝 (1 : H), T ^ n ⊆ U := by
+  induction n generalizing U with
+  | zero => exact ⟨univ, univ_mem, by simpa [← Set.singleton_one] using mem_of_mem_nhds hU⟩
+  | succ n ih =>
+    obtain ⟨V,ho,h1,hV⟩ := exists_open_nhds_one_mul_subset hU
+    obtain ⟨T, ht, h⟩ := ih (ho.mem_nhds h1)
+    refine ⟨T ∩ V, inter_mem ht (ho.mem_nhds h1), ?_⟩
+    rw [pow_succ]
+    exact (mul_subset_mul ((pow_subset_pow_left inter_subset_left).trans h)
+      inter_subset_right).trans hV
 
-private theorem shDisjoint_of {T : CubeGroup} {E D : Set HilbertCube} (hE : E ⊆ D)
-    (hm : Set.MapsTo T D D) (hi : ∀ x ∈ D, T x ∉ E) : shDisjoint T E := by
-  have sep : ∀ i j : ℕ, i < j → ∀ x ∈ shPieces T E i, x ∉ shPieces T E j := by
-    intro i j hij x hx hy
-    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le (Nat.succ_le_of_lt hij)
-    have hsub : x ∈ shPieces T D (i+1) :=
-      shPieces_mono hm (Nat.le_add_right _ n) (Set.image_mono hE hy)
-    obtain ⟨y, hyE, rfl⟩ := hx
-    obtain ⟨z, hz, heq⟩ := hsub
-    rw [pow_succ] at heq
-    have he : T z = y := (T ^ i).injective heq
-    exact hi z hz (by rw [he]; exact hyE)
-  intro i j x hi hj
-  exact le_antisymm (le_of_not_gt fun h => sep j i h x hj hi)
-    (le_of_not_gt fun h => sep i j h x hi hj)
+lemma finish (geo : Geometry) : type_of% @OMA.S_mo_348345.main := by
+  intro H _ _ _ _ f
+  change Continuous f
+  apply continuous_of_tendsto_nhds_one f
+  intro U hU
+  change f ⁻¹' U ∈ 𝓝 (1 : G)
+  obtain ⟨T, ht, hT⟩ := shrink 12 hU
+  obtain ⟨V, hv, -, hs, hV⟩ := exists_closed_nhds_one_inv_eq_mul_subset ht
+  let A := f ⁻¹' (V * V)
+  have flip : ∀ x ∈ V, x⁻¹ ∈ V := fun x hx => by
+    have he : x⁻¹ ∈ V⁻¹ := inv_mem_inv.mpr hx
+    rwa [hs] at he
+  have sym : ∀ a ∈ A, a⁻¹ ∈ A := by
+    intro a ha
+    change f a⁻¹ ∈ V * V
+    obtain ⟨x,hx,y,hy,he⟩ := (show f a ∈ V * V from ha)
+    rw [map_inv, ← he, mul_inv_rev]
+    exact mul_mem_mul (flip _ hy) (flip _ hx)
+  obtain ⟨z,hz⟩ := TopologicalSpace.exists_dense_seq H
+  have cover (g : G) : ∃ n, (z n)⁻¹ * f g ∈ V := by
+    apply hz.mem_nhds (x := f g) (s := {a : H | a⁻¹ * f g ∈ V})
+    exact (continuous_id.inv.mul continuous_const).continuousAt.preimage_mem_nhds
+      (by simpa using hv)
+  choose c hc using cover
+  have C : Nonempty (Colours A) := by
+    refine ⟨⟨c, ?_⟩⟩
+    intro g h he
+    change f (g⁻¹ * h) ∈ V * V
+    have hh := Set.mul_mem_mul (flip _ (hc g)) (hc h)
+    rw [he, mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel_left] at hh
+    rwa [map_mul, map_inv]
+  have sub : A ⊆ f ⁻¹' T := preimage_mono hV
+  exact mem_of_superset (steinhaus geo C.some sym)
+    ((pow_subset_pow_left sub).trans ((preimage_pow_subset f T 12).trans (preimage_mono hT)))
 
-private def shBox (l d : ℝ) : Set HilbertCube := band 0 l d ∩ side 1 false
+-- Paths in the cube and the alternating extension construction.
+abbrev I := unitInterval
+def base : Set Q := {x | x 0 = 0}
 
-private theorem shBox_compact (l d : ℝ) : IsCompact (shBox l d) := by
-  have h : ∀ i : ℕ, Continuous (fun y : HilbertCube => (y i : ℝ)) :=
-    fun i => continuous_subtype_val.comp (continuous_apply i)
-  have h1 : IsClosed {x : HilbertCube | l ≤ (x 0 : ℝ)} := isClosed_le continuous_const (h 0)
-  have h2 : IsClosed {x : HilbertCube | (x 0 : ℝ) ≤ d} := isClosed_le (h 0) continuous_const
-  have h3 : IsClosed {x : HilbertCube | (x 1 : ℝ) ≤ 2/3} := isClosed_le (h 1) continuous_const
-  exact ((h1.inter h2).inter h3).isCompact
+def seg (x y : Q) (t : I) : Q := fun i =>
+  ⟨(1 - (t : ℝ)) * x i + (t : ℝ) * y i, by
+    have ht := t.property
+    have hx := (x i).property
+    have hy := (y i).property
+    constructor
+    · exact add_nonneg (mul_nonneg (sub_nonneg.mpr ht.2) hx.1) (mul_nonneg ht.1 hy.1)
+    · exact (add_le_add (mul_le_mul_of_nonneg_left hx.2 (sub_nonneg.mpr ht.2))
+        (mul_le_mul_of_nonneg_left hy.2 ht.1)).trans (by linarith)⟩
 
-private theorem shWalk_box {a b l d : ℝ} {hl : 0 ≤ l} {hb : b ≤ 1}
-    (hal : a < l) (hdb : d < b) (r : unitInterval) :
-    Set.MapsTo (shWalk a b l d hl hb r) (shBox l d) (shBox l d) := by
-  intro x hx
-  have hx0 : l ≤ (x 0 : ℝ) ∧ (x 0 : ℝ) ≤ d := hx.1
-  have hx1 : (x 1 : ℝ) ≤ 2/3 := hx.2
-  constructor
-  · have h := (shStep_mono r l b).monotone hx0.1
-    rw [shStep_out r (Or.inl le_rfl)] at h
-    exact ⟨h, (shStep_le r l b _).trans hx0.2⟩
-  · change (shTail (shWalk a b l d hl hb r x) 0 : ℝ) ≤ 2/3
-    rw [shWalk_tail hal hdb r hx.1]
-    exact (shShrink_le r (shTail x) 0).trans hx1
-
-private theorem shWalk_core {a b l d : ℝ} {hl : 0 ≤ l} {hb : b ≤ 1}
-    (hal : a < l) (hld : l < d) (hdb : d < b) {r : unitInterval} (hr : 0 < (r : ℝ)) :
-    ∃ p : HilbertCube, ∀ x ∈ shCore (shWalk a b l d hl hb r) (shBox l d), x = p := by
-  let T := shWalk a b l d hl hb r
-  let D := shBox l d
-  have h0 : ∀ x ∈ shCore T D, (x 0 : ℝ) = l := by
-    apply shCore_max (shBox_compact l d) 0 l (fun _ h => h.1.1)
-    intro x hx hx'
-    have hd : (x 0 : ℝ) ≤ d := (shCore_sub T D hx).1.2
-    exact shStep_lt hr (hx'.trans_le (shStep_le r l b _)) (hd.trans_lt hdb)
-  have ht : ∀ x ∈ shCore T D, shTail (T x) = shShrink r (shTail x) :=
-    fun _ hx => shWalk_tail hal hdb r (shCore_sub T D hx).1
-  have hnext : ∀ i : ℕ, ∀ x ∈ shCore T D, (x (i+1) : ℝ) = 0 := by
-    intro i
-    induction i with
-    | zero =>
-      apply shCore_max (shBox_compact l d) _ _ (fun x _ => (x _).property.1)
-      intro x hx h
-      have h1 : (x 1 : ℝ) ≤ 2/3 := (shCore_sub T D hx).2
-      change 0 < (shTail (T x) 0 : ℝ) at h
-      change (shTail (T x) 0 : ℝ) < (shTail x 0 : ℝ)
-      rw [ht x hx] at h ⊢
-      exact shShrink_head hr _ (h.trans_le (shShrink_le r _ 0))
-        (h1.trans_lt (by norm_num))
-    | succ i ih =>
-      apply shCore_max (shBox_compact l d) _ _ (fun x _ => (x _).property.1)
-      intro x hx h
-      change 0 < (shTail (T x) (i+1) : ℝ) at h
-      change (shTail (T x) (i+1) : ℝ) < (shTail x (i+1) : ℝ)
-      rw [ht x hx] at h ⊢
-      exact shShrink_next hr _ i (ih x hx) (h.trans_le (shShrink_le r _ _))
-  refine ⟨fun i => if i = 0 then ⟨l, hl, (lt_trans hld hdb).le.trans hb⟩ else 0, ?_⟩
-  intro x hx
+@[simp] lemma seg_zero (x y : Q) : seg x y 0 = x := by
   funext i
-  cases i with
-  | zero => exact Subtype.ext (h0 x hx)
-  | succ i => exact Subtype.ext (hnext i x hx)
+  exact Subtype.ext (by simp [seg])
 
-private theorem shLeft (a b : ℝ) (hab : InteriorPair a b) (U : Set CubeGroup) (hu : U ∈ atId) :
-    ∃ (c d : ℝ), InteriorPair c d ∧ a < c ∧ d < b ∧
-      ∃ V ∈ atId, ∀ h ∈ V, FixedOff h (shBox c d) →
-        ∃ f ∈ U, ∃ g ∈ U, FixedOff f (strip 0 a b) ∧
-          FixedOff g (strip 0 a b) ∧ h = bracket f g := by
-  obtain ⟨l, hal, hlb⟩ := exists_between hab.2.1
-  obtain ⟨d, hld, hdb⟩ := exists_between hlb
-  have hl := (hab.1.trans hal).le
-  have hb := hab.2.2.le
-  obtain ⟨r, hr, hru⟩ := shWalk_small a b l d hl hb U hu
-  let T := shWalk a b l d hl hb r
-  obtain ⟨c, hc, hcd⟩ := exists_between (shStep_lt hr hld hdb)
-  have hlc : l < c := by
-    have h := shStep_mono r l b hld
-    rw [shStep_out r (Or.inl le_rfl)] at h
-    exact h.trans hc
-  have hac := hal.trans hlc
-  have he : shBox c d ⊆ shBox l d :=
-    fun _ h => ⟨⟨hlc.le.trans h.1.1, h.1.2⟩, h.2⟩
-  have hm : Set.MapsTo T (shBox l d) (shBox l d) := shWalk_box hal hdb r
-  have hi : shDisjoint T (shBox c d) := by
-    apply shDisjoint_of he hm
-    intro x hx ht
-    have h : (T x 0 : ℝ) ≤ shStep r l b d := (shStep_mono r l b).monotone hx.1.2
-    exact hc.not_ge (ht.1.1.trans h)
-  have hv : shVanish T (shBox c d) := by
-    obtain ⟨p, hp⟩ := shWalk_core (hl := hl) (hb := hb) hal hld hdb hr
-    exact shCore_vanish (shBox_compact l d) hm he p hp
-  have hfix : FixedOff T (strip 0 a b) := shWalk_fixed hl hb hal hdb r
-  have hs : ∀ i, shPieces T (shBox c d) i ⊆ strip 0 a b := by
-    intro i x hx
-    have h : x ∈ shPieces T (shBox l d) 0 :=
-      shPieces_mono hm (Nat.zero_le i) (Set.image_mono he hx)
-    rw [shPieces_zero] at h
-    exact ⟨hal.trans_le h.1.1, h.1.2.trans_lt hdb⟩
-  obtain ⟨V, hV, hf⟩ := shF_small hi hv U hu
-  refine ⟨c, d, ⟨hab.1.trans hac, hcd, hdb.trans hab.2.2⟩, hac, hdb, V, hV, ?_⟩
-  intro h hh hfix'
-  exact ⟨shF hi hv h hfix', hf h hh hfix', T, hru, shF_fixed hi hv h hfix' hs,
-    hfix, shF_bracket hi hv h hfix'⟩
+@[simp] lemma seg_one (x y : Q) : seg x y 1 = y := by
+  funext i
+  exact Subtype.ext (by simp [seg])
 
-private noncomputable def shFlip (k : Bool) (z : unitInterval) : unitInterval :=
-  if k then ⟨1 - (z : ℝ), sub_nonneg.mpr z.property.2, sub_le_self _ z.property.1⟩ else z
+lemma seg_cont {X : Type} [TopologicalSpace X] {x y : X → Q} {t : X → I}
+    (hx : Continuous x) (hy : Continuous y) (ht : Continuous t) :
+    Continuous (fun p => seg (x p) (y p) (t p)) := by
+  apply continuous_pi
+  intro i
+  unfold seg
+  apply Continuous.subtype_mk
+  exact (continuous_const.sub ht.subtype_val).mul ((continuous_apply i).comp hx).subtype_val
+    |>.add (ht.subtype_val.mul ((continuous_apply i).comp hy).subtype_val)
 
-private theorem shFlip_flip (k : Bool) (z : unitInterval) : shFlip k (shFlip k z) = z := by
-  cases k
-  · rfl
-  · apply Subtype.ext
-    change 1 - (1 - (z : ℝ)) = (z : ℝ)
+lemma seg_dist (x y : Q) (s t : I) : dist (seg x y s) (seg x y t) ≤ dist x y := by
+  rw [PiCountable.dist_eq_tsum, PiCountable.dist_eq_tsum]
+  refine (PiCountable.dist_summable (seg x y s) (seg x y t)).tsum_le_tsum ?_
+    (PiCountable.dist_summable x y)
+  intro i
+  apply min_le_min le_rfl
+  rw [Subtype.dist_eq, Subtype.dist_eq, Real.dist_eq, Real.dist_eq]
+  change |(1 - (s : ℝ)) * x i + (s : ℝ) * y i -
+    ((1 - (t : ℝ)) * x i + (t : ℝ) * y i)| ≤ _
+  have h : |(t : ℝ) - s| ≤ 1 := abs_le.mpr
+    ⟨by linarith [t.property.1, s.property.2], by linarith [t.property.2, s.property.1]⟩
+  rw [show (1 - (s : ℝ)) * x i + (s : ℝ) * y i -
+    ((1 - (t : ℝ)) * x i + (t : ℝ) * y i) =
+    ((t : ℝ) - s) * ((x i : ℝ) - y i) by ring, abs_mul]
+  exact mul_le_of_le_one_left (abs_nonneg _) h
+
+-- It suffices to approximate paths issuing from the standard face.
+def FaceMotion :=
+  ∀ p : Q × I → Q, Continuous p → (∀ x ∈ base, p (x,0) = x) →
+    ∀ ε : ℝ, 0 < ε → ∃ U : G, (∀ x ∈ base, dist (U x) (p (x,1)) < ε) ∧
+      ∀ q, U q ≠ q → ∃ x ∈ base, ∃ s t : I,
+        dist q (p (x,s)) < ε ∧ dist (U q) (p (x,t)) < ε
+
+def Tracks (a b F : G) (d : ℝ) :=
+  ∃ p : Q × I → Q, Continuous p ∧ ∀ x ∈ base,
+    p (x,0) = F (a x) ∧ p (x,1) = b x ∧
+    ∀ s t : I, dist (p (x,s)) (p (x,t)) ≤ 6*d ∧
+      dist (F.symm (p (x,s))) (F.symm (p (x,t))) ≤ d
+
+lemma chart_motion (motion : FaceMotion) (a J : G) (p : Q × I → Q)
+    (hp : Continuous p) (hs : ∀ x ∈ base, p (x,0) = a x) {e : ℝ} (he : 0 < e) :
+    ∃ L : G, (∀ x ∈ base, dist (L (a x)) (p (x,1)) < e) ∧
+      ∀ q, L q ≠ q → ∃ x ∈ base, ∃ s t : I,
+        dist q (p (x,s)) < e ∧ dist (L q) (p (x,t)) < e ∧
+        dist (J q) (J (p (x,s))) < e ∧ dist (J (L q)) (J (p (x,t))) < e := by
+  obtain ⟨r,hr,H⟩ := Metric.uniformContinuous_iff.mp
+    (CompactSpace.uniformContinuous_of_continuous a.continuous) e he
+  obtain ⟨r',hr',H'⟩ := Metric.uniformContinuous_iff.mp
+    (CompactSpace.uniformContinuous_of_continuous (J.continuous.comp a.continuous)) e he
+  obtain ⟨U,hu,hm⟩ := motion (a.symm ∘ p) (a.symm.continuous.comp hp)
+    (fun x hx => by simp [hs x hx]) _ (lt_min hr hr')
+  let L := a * U * a⁻¹
+  have l (q : Q) : L (a q) = a (U q) := by simp [L]
+  refine ⟨L, fun x hx => ?_, fun q hq => ?_⟩
+  · rw [l]
+    simpa using H (lt_min_iff.mp (hu x hx)).1
+  · obtain ⟨z,rfl⟩ := a.surjective q
+    rw [l] at hq ⊢
+    obtain ⟨x,hx,s,t,hs',ht⟩ := hm z (fun h => hq (congrArg a h))
+    refine ⟨x,hx,s,t,?_,?_,?_,?_⟩
+    · simpa using H (lt_min_iff.mp hs').1
+    · simpa using H (lt_min_iff.mp ht).1
+    · simpa using H' (lt_min_iff.mp hs').2
+    · simpa using H' (lt_min_iff.mp ht).2
+
+def Room (E : Set Q) (b : G) (d : ℝ) :=
+  ∀ x ∈ base, ∀ q, dist q (b x) < 7*d → q ∈ E
+
+lemma improve (motion : FaceMotion) {a b F : G} {E : Set Q} {d : ℝ}
+    (hd : 0 < d) (tr : Tracks a b F d) (hf : Supp E F) (room : Room E b d) :
+    ∃ R : G, Tracks b a R (d/2) ∧ Supp E R ∧ dist F R⁻¹ ≤ 7*d := by
+  obtain ⟨p,hp,h⟩ := tr
+  obtain ⟨r,hr,hr'⟩ := Metric.uniformContinuous_iff.mp
+    (CompactSpace.uniformContinuous_of_continuous F.symm.continuous) (d/10) (by positivity)
+  obtain ⟨L,hl,hm⟩ := chart_motion motion (F * a) F.symm p hp
+    (fun x hx => (h x hx).1) (lt_min (show 0 < d/10 by positivity) hr)
+  have bound (q) : dist q (L q) ≤ 7*d ∧
+      dist (F.symm q) (F.symm (L q)) ≤ d + 2*(d/10) ∧ (L q ≠ q → q ∈ E) := by
+    by_cases he : L q = q
+    · rw [he, dist_self, dist_self]
+      exact ⟨by positivity, by positivity, fun hn => (hn rfl).elim⟩
+    obtain ⟨x,hx,s,t,h1,h2,h3,h4⟩ := hm q he
+    have dh := (h x hx).2.2
+    have k1 := (lt_min_iff.mp h1).1
+    have k2 := (lt_min_iff.mp h2).1
+    have k3 := (lt_min_iff.mp h3).1
+    have k4 := (lt_min_iff.mp h4).1
+    rw [dist_comm] at k2 k4
+    refine ⟨(dist_triangle4 _ (p (x,s)) (p (x,t)) _).trans ?_,
+      (dist_triangle4 _ (F.symm (p (x,s))) (F.symm (p (x,t))) _).trans ?_, fun _ => ?_⟩
+    · linarith [(dh s t).1]
+    · linarith [(dh s t).2]
+    · apply room x hx
+      rw [← (h x hx).2.1]
+      exact (dist_triangle _ (p (x,s)) _).trans_lt (by linarith [(dh s 1).1])
+  let M' := L * F
+  have invbd (q : Q) : dist (F.symm q) (M'.symm q) ≤ d + 2*(d/10) := by
+    change dist (F.symm q) (F.symm (L.symm q)) ≤ _
+    rw [dist_comm]
+    simpa using (bound (L.symm q)).2.1
+  have hs : Supp E L := fun q hq => Classical.byContradiction fun hn => hq ((bound q).2.2 hn)
+  refine ⟨M'⁻¹, ?_, (hs.mul hf).inv, ?_⟩
+  · let z (x : Q) (t : I) := seg (b x) (M' (a x)) t
+    refine ⟨fun u => M'.symm (z u.1 u.2), M'.symm.continuous.comp
+      (seg_cont (b.continuous.comp continuous_fst)
+        (M'.continuous.comp (a.continuous.comp continuous_fst)) continuous_snd), ?_⟩
+    intro x hx
+    refine ⟨by simp [z], by simp [z], fun s t => ?_⟩
+    have ep : dist (b x) (M' (a x)) < min (d/10) r := by
+      rw [dist_comm, ← (h x hx).2.1]
+      exact hl x hx
+    have ez := (seg_dist (b x) (M' (a x)) s t).trans_lt ep
+    have ez' : dist (F.symm (z x s)) (F.symm (z x t)) < d/10 :=
+      hr' (lt_min_iff.mp ez).2
+    constructor
+    · change dist (M'.symm (z x s)) (M'.symm (z x t)) ≤ _
+      apply (dist_triangle4 _ (F.symm (z x s)) (F.symm (z x t)) _).trans
+      rw [dist_comm (M'.symm _)]
+      linarith [invbd (z x s), invbd (z x t)]
+    · change dist (M' (M'.symm (z x s))) (M' (M'.symm (z x t))) ≤ _
+      rw [Homeomorph.apply_symm_apply, Homeomorph.apply_symm_apply]
+      exact (lt_min_iff.mp ez).1.le.trans (by linarith)
+  · rw [inv_inv, dle]
+    exact ⟨fun x => (bound (F x)).1, fun x => (invbd x).trans (by linarith)⟩
+
+lemma invDist (f g : G) : dist f⁻¹ g⁻¹ = dist f g := by
+  change max (dist (fw f⁻¹) (fw g⁻¹)) (dist (fw (f⁻¹)⁻¹) (fw (g⁻¹)⁻¹)) =
+    max (dist (fw f) (fw g)) (dist (fw f⁻¹) (fw g⁻¹))
+  rw [inv_inv, inv_inv, max_comm]
+
+lemma two_steps (motion : FaceMotion) {a b F : G} {E : Set Q} {d : ℝ}
+    (hd : 0 < d) (tr : Tracks a b F d) (hf : Supp E F)
+    (ra : Room E a d) (rb : Room E b d) :
+    ∃ R : G, Tracks a b R (d/4) ∧ Supp E R ∧ dist F R ≤ 21*d/2 := by
+  obtain ⟨U,hu,su,du⟩ := improve motion hd tr hf rb
+  have ra' : Room E a (d/2) := fun x hx q hq => ra x hx q (by linarith)
+  obtain ⟨V,hv,sv,dv⟩ := improve motion (half_pos hd) hu su ra'
+  rw [show d/2/2 = d/4 by ring] at hv
+  refine ⟨V, hv, sv, (dist_triangle _ U⁻¹ _).trans ?_⟩
+  rw [← invDist U V⁻¹, inv_inv] at dv
+  linarith
+
+theorem extend (motion : FaceMotion) {a b : G} {E : Set Q} {d : ℝ} (hd : 0 < d)
+    (h : ∀ x ∈ base, dist (a x) (b x) ≤ d) (ra : Room E a d) (rb : Room E b d) :
+    ∃ F : G, Supp E F ∧ dist F 1 ≤ 14*d ∧ ∀ x ∈ base, F (a x) = b x := by
+  let r (n : ℕ) := d * (1/4 : ℝ)^n
+  have pos (n) : 0 < r n := by unfold r; positivity
+  have le (n) : r n ≤ d := mul_le_of_le_one_right hd.le
+    (pow_le_one₀ (by norm_num) (by norm_num))
+  let X (n : ℕ) := {F : G // Tracks a b F (r n) ∧ Supp E F}
+  have init : Tracks a b 1 (r 0) := by
+    refine ⟨fun u => seg (a u.1) (b u.1) u.2,
+      seg_cont (a.continuous.comp continuous_fst) (b.continuous.comp continuous_fst)
+        continuous_snd, fun x hx => ⟨seg_zero _ _, seg_one _ _, fun s t => ?_⟩⟩
+    have hh := (seg_dist (a x) (b x) s t).trans (h x hx)
+    have hz : r 0 = d := by simp [r]
+    rw [hz]
+    exact ⟨hh.trans (by linarith), hh⟩
+  have step (n : ℕ) (f : X n) : ∃ g : X (n+1), dist f.val g.val ≤ 21*r n/2 := by
+    obtain ⟨g,hg,sg,dg⟩ := two_steps motion (pos n) f.property.1 f.property.2
+      (fun x hx q hq => ra x hx q (by linarith [le n]))
+      (fun x hx q hq => rb x hx q (by linarith [le n]))
+    have eq : r (n+1) = r n/4 := by unfold r; rw [pow_succ]; ring
+    exact ⟨⟨g, eq.symm ▸ hg, sg⟩, dg⟩
+  choose nextF hnext using step
+  let z : ∀ n, X n := Nat.rec (motive := X) ⟨1, init, fun _ _ => rfl⟩ nextF
+  let u (n : ℕ) := (z n).val
+  have delta (n) : dist (u n) (u (n+1)) ≤ (21*d/2) * (1/4 : ℝ)^n := by
+    have eq : (21*d/2) * (1/4 : ℝ)^n = 21*r n/2 := by unfold r; ring
+    rw [eq]
+    exact hnext n (z n)
+  obtain ⟨F,hF⟩ := cauchySeq_tendsto_of_complete
+    (cauchySeq_of_le_geometric _ _ (by norm_num) delta)
+  have eval (x : Q) : Tendsto (fun n => u n x) atTop (𝓝 (F x)) :=
+    (((continuous_eval_const x).comp cfw).tendsto F).comp hF
+  refine ⟨F, ?_, ?_, ?_⟩
+  · intro x hx
+    exact tendsto_nhds_unique (eval x) (tendsto_const_nhds.congr'
+      (Eventually.of_forall fun n => ((z n).property.2 hx).symm))
+  · have est := dist_le_of_le_geometric_of_tendsto₀ _ _ (by norm_num) delta hF
+    rw [dist_comm]
+    change dist (u 0) F ≤ _
+    exact est.trans (le_of_eq (by ring))
+  · intro x hx
+    have lim : Tendsto (fun n => 6*r n) atTop (𝓝 0) := by
+      simpa [r] using ((tendsto_pow_atTop_nhds_zero_of_lt_one
+        (show (0 : ℝ) ≤ 1/4 by norm_num) (by norm_num)).const_mul d).const_mul 6
+    apply dist_le_zero.mp
+    apply le_of_tendsto_of_tendsto' ((eval (a x)).dist (tendsto_const_nhds (x := b x))) lim
+    intro n
+    obtain ⟨p, -, hp⟩ := (z n).property.1
+    obtain ⟨h0,h1,ht⟩ := hp x hx
+    have bd := (ht 0 1).1
+    rw [h0,h1] at bd
+    exact bd
+
+structure Slab (s t : Set Q) where
+  e : C(Q,Q)
+  r : C(Q,Q)
+  re : Function.LeftInverse r e
+  sub : range e ⊆ s
+  c : G
+  bd : frontier (range e) ⊆ (e ∘ c) '' base
+  low : Set Q
+  op : IsOpen low
+  eq : ∀ x ∈ low, e x = x
+  near : ∃ d > 0, Room lowᶜ c d
+  bot : closure tᶜ ⊆ low
+
+lemma paste (B : Slab s t) (f : G) (fix : ∀ x ∈ base, f (B.c x) = B.c x) :
+    ∃ l : G, Supp (range B.e) l ∧ ∀ x, l (B.e x) = B.e (f x) := by
+  classical
+  let P (g : G) (x : Q) := if x ∈ range B.e then B.e (g (B.r x)) else x
+  have inside (g : G) (x) : P g (B.e x) = B.e (g x) := by
+    simp only [P, if_pos (mem_range_self x), B.re x]
+  have off (g : G) (x) (hx : x ∉ range B.e) : P g x = x := if_neg hx
+  have cancel (g : G) (x) : P g⁻¹ (P g x) = x := by
+    by_cases hx : x ∈ range B.e
+    · obtain ⟨y,rfl⟩ := hx
+      rw [inside, inside, Homeomorph.inv_apply, Homeomorph.symm_apply_apply]
+    rw [off _ _ hx, off _ _ hx]
+  let e : Q ≃ Q := ⟨P f, P f⁻¹, cancel f, fun x => by simpa using cancel f⁻¹ x⟩
+  have hc : Continuous e := by
+    change Continuous (P f)
+    apply Continuous.if _ (B.e.continuous.comp (f.continuous.comp B.r.continuous)) continuous_id
+    intro x hx
+    obtain ⟨y,hy,rfl⟩ := B.bd hx
+    simp only [Function.comp_apply, id_eq, B.re (B.c y), fix _ hy]
+  exact ⟨hc.homeoOfEquivCompactToT2, fun x hx => off f x hx, inside f⟩
+
+lemma fragment (motion : FaceMotion) (B : Slab s t) : Frag s t := by
+  intro N hN
+  obtain ⟨ε,hε,sub⟩ := Metric.mem_nhds_iff.mp hN
+  obtain ⟨δ,hδ,modu⟩ := Metric.uniformContinuous_iff.mp
+    (CompactSpace.uniformContinuous_of_continuous B.e.continuous) (ε/3) (by positivity)
+  obtain ⟨b,hb,rb⟩ := B.near
+  let d := min (b/2) (δ/16)
+  have hd : 0 < d := lt_min (by positivity) (by positivity)
+  have db : d ≤ b/2 := min_le_left _ _
+  have dδ : d ≤ δ/16 := min_le_right _ _
+  have low : ∀ᶠ g : G in 𝓝 (1 : G), MapsTo g (closure tᶜ) B.low :=
+    (cfw.tendsto 1).eventually (ContinuousMap.eventually_mapsTo
+      isClosed_closure.isCompact B.op (f := fw 1) B.bot)
+  filter_upwards [low, Metric.ball_mem_nhds (1 : G) hd,
+    Metric.ball_mem_nhds (1 : G) (show 0 < ε/3 by positivity)] with g hg gd ge
+  change dist g 1 < d at gd
+  change dist g 1 < ε/3 at ge
+  have err (x : Q) : dist ((g * B.c) x) (B.c x) ≤ d := (move_le g _).trans gd.le
+  have ra : Room B.lowᶜ (g * B.c) d := by
+    intro x hx q hq
+    apply rb x hx q
+    exact (dist_triangle _ ((g * B.c) x) _).trans_lt (by linarith [err x])
+  obtain ⟨F,hF,size,Fg⟩ := extend motion hd (fun x _ => err x) ra
+    (fun x hx q hq => rb x hx q (by linarith))
+  obtain ⟨l,hl,el⟩ := paste B (F * g) Fg
+  have ll : dist l 1 ≤ ε/3 := by
+    apply size_le.mpr
+    intro x
+    by_cases hx : x ∈ range B.e
+    · obtain ⟨y,rfl⟩ := hx
+      rw [el, Homeomorph.mul_apply]
+      exact (modu ((dist_triangle _ (g y) _).trans_lt (by
+        linarith [move_le F (g y), move_le g y]))).le
+    rw [hl hx, dist_self]
+    positivity
+  refine ⟨l, sub (show dist l 1 < ε by linarith), l⁻¹ * g, sub ?_, hl.mono B.sub, ?_,
+    (mul_inv_cancel_left _ _).symm⟩
+  · have est : dist (l⁻¹ * g) 1 ≤ ε/3 + ε/3 := by
+      apply size_le.mpr
+      intro x
+      have inv : dist l⁻¹ 1 ≤ ε/3 := by simpa using (invDist l 1).le.trans ll
+      exact (dist_triangle _ (g x) _).trans (add_le_add
+        ((move_le l⁻¹ _).trans inv) ((move_le g _).trans ge.le))
+    exact est.trans_lt (by linarith)
+  · intro x hx
+    have h0 := B.bot (subset_closure (show x ∈ tᶜ from hx))
+    have h1 := hg (subset_closure (show x ∈ tᶜ from hx))
+    have eq := el x
+    have no : g x ∉ B.lowᶜ := fun hh => hh h1
+    rw [B.eq x h0, Homeomorph.mul_apply, hF no, B.eq _ h1] at eq
+    exact l.symm_apply_eq.mpr eq.symm
+
+def TailOnly (n : ℕ) (g : G) := ∀ x, ∀ i < n, g x i = x i
+
+lemma tail_bound (n : ℕ) (x y : Q) (h : ∀ i < n, x i = y i) :
+    dist x y ≤ ∑' k : ℕ, (1/2 : ℝ) ^ (k+n) := by
+  rw [PiCountable.dist_eq_tsum, ← (PiCountable.dist_summable x y).sum_add_tsum_nat_add n]
+  rw [Finset.sum_eq_zero, zero_add]
+  · refine ((summable_nat_add_iff n).mpr (PiCountable.dist_summable x y)).tsum_le_tsum ?_
+      ((summable_nat_add_iff n).mpr summable_geometric_two)
+    intro i
+    simpa only [one_div, Encodable.encode_nat] using
+      (min_le_left ((2⁻¹ : ℝ) ^ (i+n)) (dist (x (i+n)) (y (i+n))))
+  · intro i hi
+    rw [h i (Finset.mem_range.mp hi), dist_self, min_eq_right (by positivity)]
+
+lemma tail_open {O : Set G} (ho : O ∈ 𝓝 1) :
+    ∃ n, ∀ g : G, TailOnly n g → g ∈ O := by
+  obtain ⟨ε,hε,h⟩ := Metric.mem_nhds_iff.mp ho
+  obtain ⟨n,hn⟩ := ((tendsto_sum_nat_add (fun k => (1/2 : ℝ)^k)).eventually
+    (gt_mem_nhds hε)).exists
+  exact ⟨n, fun g hg => h ((size_le.mpr (fun x => tail_bound n _ _ (hg x))).trans_lt hn)⟩
+
+def Fit (n : ℕ) (s K : Set Q) :=
+  IsCompact s ∧ ∃ g : G, TailOnly n g ∧ MapsTo g s (interior K)
+
+lemma place {O : Set G} {n : ℕ} {K : Set Q} (ho : ∀ g, TailOnly n g → g ∈ O)
+    (h : Fit n s K) : Places O s K := by
+  obtain ⟨hs,g,hg,hk⟩ := h
+  refine ⟨g, ho _ hg, ?_⟩
+  filter_upwards [(cfw.tendsto g).eventually
+    (ContinuousMap.eventually_mapsTo hs isOpen_interior (f := fw g) hk)] with a ha
+  exact ha.mono_right interior_subset
+
+def Layout :=
+  ∀ n : ℕ, ∃ s t, Nonempty (Slab s t) ∧
+    ∃ u : ℕ → Set Q, Separated u ∧ ∀ i, ∃ v : ℕ → Set Q, Separated v ∧
+      (∀ j, v j ⊆ u i) ∧ ∀ j, ∀ d > 0, ∃ K, Nonempty (Shift (v j) K d) ∧
+        Fit n s K ∧ Fit n t K
+
+lemma assemble (motion : FaceMotion) (layout : Layout) : Geometry := by
+  intro O hO
+  obtain ⟨n,hn⟩ := tail_open hO
+  obtain ⟨s,t,⟨sl⟩,u,sep,h⟩ := layout n
+  refine ⟨s,t,fragment motion sl,u,sep,fun i => ?_⟩
+  obtain ⟨v,hv,sub,hk⟩ := h i
+  refine ⟨v,hv,sub,fun j d hd => ?_⟩
+  obtain ⟨K,sh,h1,h2⟩ := hk j d hd
+  exact ⟨K,sh,place hn h1,place hn h2⟩
+
+def coord (n : ℕ) (x : Q) : ℝ := x n
+
+lemma ccoord (n : ℕ) : Continuous (coord n) :=
+  (continuous_apply n).subtype_val
+
+def sideL (n : ℕ) := {x | coord n x ≤ 3/4}
+def sideR (n : ℕ) := {x | 1/4 ≤ coord n x}
+
+def squeeze : C(I,I) where
+  toFun x := ⟨min (x : ℝ) ((x : ℝ)/2 + 1/4), le_min x.property.1 (by linarith [x.property.1]),
+    (min_le_left _ _).trans x.property.2⟩
+  continuous_toFun := by fun_prop
+
+def unsqueeze : C(I,I) where
+  toFun x := ⟨min 1 (max (x : ℝ) (2*(x : ℝ)-1/2)), le_min zero_le_one
+    (x.property.1.trans (le_max_left _ _)), min_le_left _ _⟩
+  continuous_toFun := by fun_prop
+
+lemma unsq_sq (x : I) : unsqueeze (squeeze x) = x := by
+  apply Subtype.ext
+  change min 1 (max (min (x : ℝ) ((x : ℝ)/2+1/4)) (2*min (x : ℝ) ((x : ℝ)/2+1/4)-1/2)) = _
+  rcases le_total (x : ℝ) (1/2) with h|h
+  · rw [min_eq_left (show (x : ℝ) ≤ (x : ℝ)/2 + 1/4 by linarith),
+      max_eq_left (by linarith), min_eq_right x.property.2]
+  rw [min_eq_right (show (x : ℝ)/2 + 1/4 ≤ x by linarith),
+    max_eq_right (by linarith), min_eq_right (by linarith [x.property.2])]
+  ring
+
+lemma sq_unsq (x : I) (h : (x : ℝ) ≤ 3/4) : squeeze (unsqueeze x) = x := by
+  apply Subtype.ext
+  change min (min 1 (max (x : ℝ) (2*(x : ℝ)-1/2))) (min 1 (max (x : ℝ) (2*(x : ℝ)-1/2))/2+1/4) = _
+  rw [min_eq_right (show max (x : ℝ) (2*(x : ℝ)-1/2) ≤ 1 from max_le x.property.2 (by linarith))]
+  rcases le_total (x : ℝ) (1/2) with hx|hx
+  · rw [max_eq_left (by linarith), min_eq_left (by linarith)]
+  rw [max_eq_right (by linarith), min_eq_right (by linarith)]
+  ring
+
+def atCoord (n : ℕ) (f : C(I,I)) : M :=
+  ⟨fun x => Function.update x n (f (x n)), continuous_id.update n
+    (f.continuous.comp (continuous_apply n))⟩
+
+lemma atCoord_at (n : ℕ) (f : C(I,I)) (x : Q) : atCoord n f x n = f (x n) :=
+  Function.update_self ..
+
+lemma atCoord_cancel (n : ℕ) (f g : C(I,I)) (x : Q) (h : f (g (x n)) = x n) :
+    atCoord n f (atCoord n g x) = x := by
+  change Function.update (Function.update x n (g (x n))) n (f (atCoord n g x n)) = x
+  rw [atCoord_at, h, Function.update_idem, Function.update_eq_self]
+
+def turn (n : ℕ) : G :=
+  (Homeomorph.piCongrRight (fun _ : ℕ => unitInterval.symmHomeomorph)).trans
+    (Homeomorph.piCongrLeft (Y := fun _ : ℕ => I) (Equiv.swap 0 n))
+
+lemma turn_at (n : ℕ) (x : Q) : turn n x n = unitInterval.symm (x 0) := by
+  have e := Homeomorph.piCongrLeft_apply_apply (Y := fun _ : ℕ => I) (Equiv.swap 0 n)
+    ((Homeomorph.piCongrRight (fun _ : ℕ => unitInterval.symmHomeomorph)) x) 0
+  rw [Equiv.swap_apply_left] at e
+  exact e
+
+def standardSlab (n : ℕ) : Slab (sideL n) (sideR n) := by
+  have ran : range (atCoord n squeeze) = sideL n := by
+    ext x
+    constructor
+    · rintro ⟨y, rfl⟩
+      change (atCoord n squeeze y n : ℝ) ≤ 3/4
+      rw [atCoord_at]
+      exact (min_le_right (y n : ℝ) ((y n : ℝ)/2 + 1/4)).trans (by linarith [(y n).property.2])
+    · intro h
+      exact ⟨atCoord n unsqueeze x, atCoord_cancel _ _ _ _ (sq_unsq _ h)⟩
+  have top (x) (hx : x ∈ base) : coord n (turn n x) = 1 := by
+    change x 0 = 0 at hx
+    simp [coord,turn_at,hx]
+  refine ⟨atCoord n squeeze, atCoord n unsqueeze, fun x => atCoord_cancel _ _ _ _ (unsq_sq _),
+    ran.subset, turn n, ?_, {x | coord n x < 1/2}, isOpen_lt (ccoord n) continuous_const,
+    ?_, ?_, ?_⟩
+  · intro y hy
+    rw [ran] at hy
+    have he : coord n y = 3/4 := frontier_le_subset_eq (ccoord n) continuous_const hy
+    let z := atCoord n unsqueeze y
+    have hz : z n = 1 := by
+      unfold z
+      rw [atCoord_at]
+      apply Subtype.ext
+      change min 1 (max (coord n y) (2 * coord n y - 1/2)) = 1
+      rw [he]
+      norm_num
+    obtain ⟨x,hx⟩ := (turn n).surjective z
+    refine ⟨x, ?_, ?_⟩
+    · rw [← hx, turn_at] at hz
+      change x 0 = 0
+      simpa using congrArg unitInterval.symm hz
+    · rw [Function.comp_apply, hx]
+      exact atCoord_cancel _ _ _ _ (sq_unsq _ he.le)
+  · intro x hx
+    change coord n x < 1/2 at hx
+    change Function.update x n (squeeze (x n)) = x
+    apply Function.update_eq_self_iff.mpr
+    apply Subtype.ext
+    change min (coord n x) (coord n x/2+1/4) = coord n x
+    exact min_eq_left (by linarith)
+  · obtain ⟨r,hr,hu⟩ := Metric.uniformContinuous_iff.mp
+      (CompactSpace.uniformContinuous_of_continuous (ccoord n)) (1/2) (by norm_num)
+    refine ⟨r/7, by positivity, fun x hx q hq => ?_⟩
+    have h := hu (show dist q (turn n x) < r by linarith)
+    rw [Real.dist_eq, top x hx, abs_lt] at h
+    change ¬ coord n q < 1/2
+    linarith [h.1]
+  · have h : (sideR n)ᶜ ⊆ {x | coord n x ≤ 1/4} := fun x hx =>
+      (lt_of_not_ge (show ¬1/4 ≤ coord n x from hx)).le
+    exact (closure_minimal h (isClosed_le (ccoord n) continuous_const)).trans
+      (fun x hx => lt_of_le_of_lt hx (by norm_num : (1 : ℝ)/4 < 1/2))
+
+def Window (n : ℕ) (a b : ℝ) := {x | a < coord n x ∧ coord n x < b}
+
+def ShiftAndFit :=
+  ∀ n : ℕ, ∀ a b : ℝ, 0 < a → a < b → b < 1 → ∀ d : ℝ, 0 < d →
+    ∃ K, Nonempty (Shift (Window n a b) K d) ∧ Fit n (sideL n) K ∧ Fit n (sideR n) K
+
+lemma windows (n : ℕ) {a b : ℝ} (hab : a < b) :
+    ∃ u : ℕ → Set Q, Separated u ∧ ∀ i, u i ⊆ Window n a b ∧
+      ∃ l r, a < l ∧ l < r ∧ r < b ∧ u i = Window n l r := by
+  let x (i : ℕ) := a + (b-a)*(1/2 : ℝ)^(i+1)
+  have anti : StrictAnti x := by
+    apply strictAnti_nat_of_succ_lt
+    intro i
+    unfold x
+    rw [pow_succ _ (i+1)]
+    have h : 0 < (b-a)*(1/2 : ℝ)^(i+1) := mul_pos (sub_pos.mpr hab) (by positivity)
+    linarith
+  have low (i : ℕ) : a < x i := lt_add_of_pos_right _ (mul_pos (sub_pos.mpr hab) (by positivity))
+  have high (i : ℕ) : x i < b := (anti.antitone (Nat.zero_le i)).trans_lt
+    (by unfold x; norm_num; linarith)
+  refine ⟨fun i => Window n (x (i+1)) (x i), ?_, fun i => ⟨?_,x (i+1),x i,low _,
+    anti (Nat.lt_succ_self i),high _,rfl⟩⟩
+  · intro i j p hi hj
+    change x (i+1) < coord n p ∧ coord n p < x i at hi
+    change x (j+1) < coord n p ∧ coord n p < x j at hj
+    rcases lt_trichotomy i j with h|h|h
+    · exact ((anti.antitone (Nat.succ_le_of_lt h)).not_gt (hi.1.trans hj.2)).elim
+    · exact h
+    · exact ((anti.antitone (Nat.succ_le_of_lt h)).not_gt (hj.1.trans hi.2)).elim
+  · intro p hp
+    exact ⟨(low _).trans hp.1, hp.2.trans (high _)⟩
+
+lemma layout_of_shift (hs : ShiftAndFit) : Layout := by
+  intro n
+  obtain ⟨u,hu,hi⟩ := windows n (show (0 : ℝ) < 1 by norm_num)
+  refine ⟨sideL n,sideR n,⟨standardSlab n⟩,u,hu,fun i => ?_⟩
+  obtain ⟨a,b,ha,hab,hb,e⟩ := (hi i).2
+  obtain ⟨v,hv,hj⟩ := windows n hab
+  rw [e]
+  refine ⟨v,hv,fun j => (hj j).1,fun j d hd => ?_⟩
+  obtain ⟨l,r,hl,hlr,hr,e'⟩ := (hj j).2
+  rw [e']
+  exact hs n l r (ha.trans hl) hlr (hr.trans hb) d hd
+
+lemma prefix_bound (n : ℕ) (x y : Q) {δ : ℝ}
+    (h : ∀ i < n, dist (x i) (y i) ≤ δ) :
+    dist x y ≤ n*δ + ∑' k : ℕ, (1/2 : ℝ) ^ (k+n) := by
+  rw [PiCountable.dist_eq_tsum, ← (PiCountable.dist_summable x y).sum_add_tsum_nat_add n]
+  apply add_le_add
+  · calc
+      _ ≤ ∑ _i ∈ Finset.range n, δ := Finset.sum_le_sum fun i hi =>
+          (min_le_right _ _).trans (h i (Finset.mem_range.mp hi))
+      _ = _ := by simp
+  · refine ((summable_nat_add_iff n).mpr (PiCountable.dist_summable x y)).tsum_le_tsum ?_
+      ((summable_nat_add_iff n).mpr summable_geometric_two)
+    intro i
+    simpa only [one_div, Encodable.encode_nat] using
+      (min_le_left ((2⁻¹ : ℝ) ^ (i+n)) (dist (x (i+n)) (y (i+n))))
+
+lemma prefix_test {r : ℝ} (hr : 0 < r) :
+    ∃ n : ℕ, ∃ δ : ℝ, 0 < δ ∧ ∀ x y : Q,
+      (∀ i < n, dist (x i) (y i) ≤ δ) → dist x y ≤ r := by
+  obtain ⟨n,hn⟩ := ((tendsto_sum_nat_add (fun k => (1/2 : ℝ)^k)).eventually
+    (gt_mem_nhds (half_pos hr))).exists
+  let δ := r/2/(n+1 : ℝ)
+  have hd : 0 < δ := by unfold δ; positivity
+  refine ⟨n,δ,hd,fun x y h => (prefix_bound n x y h).trans ?_⟩
+  have hδ : (n+1 : ℝ) * δ = r/2 := mul_div_cancel₀ _ (by positivity)
+  linarith
+
+lemma shift_of_sets {d : ℝ} {v : Set Q} (S : G) (sv : Supp v S)
+    (small : dist S 1 < d) (u : ℕ → Set Q) (sep : Separated u)
+    (inside : ∀ n, u n ⊆ v) (step : ∀ n, MapsTo S (u n) (u (n+1)))
+    (shrink : ∀ i, ∀ ε : ℝ, 0 < ε → ∀ᶠ n in atTop,
+      ∀ x ∈ u n, ∀ y ∈ u n, dist (x i) (y i) ≤ ε) : Nonempty (Shift v (u 0) d) := by
+  let w : ℕ → Set Q := Nat.rec (motive := fun _ => Set Q) (u 0) (fun _ t => S '' t)
+  have sub (i) : w i ⊆ u i := by
+    induction i with
+    | zero => exact Subset.rfl
+    | succ i ih =>
+      rintro _ ⟨x,hx,rfl⟩
+      exact step i (ih hx)
+  refine ⟨⟨S,sv,small,w,rfl,?_,fun n => (sub n).trans (inside n),
+    fun i j _ hi hj => sep (sub i hi) (sub j hj), ?_⟩⟩
+  · intro i x
+    change S x ∈ S '' w i ↔ _
+    exact S.injective.mem_set_image
+  · intro ε hε
+    obtain ⟨m,δ,hδ,hm⟩ := prefix_test hε
+    have H : ∀ᶠ n in atTop, ∀ i ∈ Finset.range m,
+        ∀ x ∈ u n, ∀ y ∈ u n, dist (x i) (y i) ≤ δ :=
+      (eventually_all_finset _).mpr fun i _ => shrink i δ hδ
+    filter_upwards [H] with n hn x hx y hy
+    exact hm x y fun i hi => hn i (Finset.mem_range.mpr hi) x (sub n hx) y (sub n hy)
+
+namespace Track
+
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+def gate (r : ℝ) (c x : E) : ℝ := max 0 (1 - dist x c / r)
+
+def bump (r : ℝ) (c v x : E) : E := x + gate r c x • v
+
+omit [NormedSpace ℝ E] in
+lemma gate_mem {r : ℝ} (hr : 0 < r) (c x : E) : gate r c x ∈ Icc (0 : ℝ) 1 :=
+  ⟨le_max_left _ _, max_le zero_le_one (sub_le_self _ (div_nonneg dist_nonneg hr.le))⟩
+
+omit [NormedSpace ℝ E] in
+lemma gate_diff {r : ℝ} (hr : 0 < r) (c x y : E) :
+    |gate r c x - gate r c y| * r ≤ dist x y := by
+  rw [← le_div_iff₀ hr]
+  apply (abs_max_sub_max_le_max _ _ _ _).trans
+  rw [sub_self, abs_zero, sub_sub_sub_cancel_left, ← sub_div, abs_div, abs_of_pos hr]
+  exact max_le (div_nonneg dist_nonneg hr.le)
+    (div_le_div_of_nonneg_right (by
+      rw [dist_comm x y]
+      exact abs_dist_sub_le _ _ _) hr.le)
+
+lemma bump_bij {r : ℝ} (c v : E) (hv : ‖v‖ < r) : Function.Bijective (bump r c v) := by
+  have hr := (norm_nonneg v).trans_lt hv
+  constructor
+  · intro x y e
+    have he : x - y = (gate r c y - gate r c x) • v := by
+      rw [sub_smul]
+      unfold bump at e
+      rw [sub_eq_sub_iff_add_eq_add]
+      first | exact e | exact e.trans (add_comm _ _)
+    have d : dist y x = |gate r c y - gate r c x| * ‖v‖ := by
+      rw [dist_comm, dist_eq_norm, he, norm_smul, Real.norm_eq_abs]
+    by_cases h : gate r c y - gate r c x = 0
+    · rw [h, zero_smul] at he
+      exact sub_eq_zero.mp he
+    exact ((gate_diff hr c y x).not_gt
+      (d.trans_lt (mul_lt_mul_of_pos_left hv (abs_pos.mpr h)))).elim
+  · intro y
+    let f (t : ℝ) := gate r c (y - t • v) - t
+    have hc : Continuous f := by unfold f gate; fun_prop
+    have hl : 0 ≤ f 0 := sub_nonneg.mpr (gate_mem hr c _).1
+    have hu : f 1 ≤ 0 := sub_nonpos.mpr (gate_mem hr c _).2
+    obtain ⟨t, -, ht⟩ := intermediate_value_Icc' (zero_le_one : (0 : ℝ) ≤ 1) hc.continuousOn
+      (show (0 : ℝ) ∈ Icc (f 1) (f 0) from ⟨hu,hl⟩)
+    refine ⟨y - t • v, ?_⟩
+    rw [bump, sub_eq_zero.mp ht, sub_add_cancel]
+
+end Track
+
+-- A projection with a continuous replacement operation.
+structure Block (X : Type) [TopologicalSpace X] where
+  get : Q → X
+  put : Q → X → Q
+  cget : Continuous get
+  cput : Continuous (Function.uncurry put)
+  gp : ∀ x v, get (put x v) = v
+  pg : ∀ x, put x (get x) = x
+  pp : ∀ x v w, put (put x v) w = put x w
+
+namespace Block
+
+variable {X : Type} [TopologicalSpace X] (P : Block X)
+
+lemma put_cont {Y : Type} [TopologicalSpace Y] {x : Y → Q} {y : Y → X}
+    (hx : Continuous x) (hy : Continuous y) : Continuous fun z => P.put (x z) (y z) :=
+  P.cput.comp (hx.prodMk hy)
+
+lemma realize (f : Q → X) (hc : Continuous f)
+    (hb : ∀ x, Function.Bijective (fun v => f (P.put x v))) :
+    ∃ g : G, ∀ x, g x = P.put x (f x) := by
+  let F (x : Q) := P.put x (f x)
+  have hF : Function.Bijective F := by
+    constructor
+    · intro x y h
+      have h' : P.put x (P.get y) = y := by
+        rw [← P.pp x (f x), show P.put x (f x) = P.put y (f y) from h, P.pp, P.pg]
+      have e : f x = f y := by
+        have he := congrArg P.get h
+        simpa only [F,P.gp] using he
+      have he : P.get x = P.get y := (hb x).1
+        (show f (P.put x (P.get x)) = f (P.put x (P.get y)) by rw [P.pg, h', e])
+      rw [← P.pg x, he, h']
+    · intro y
+      obtain ⟨v,hv⟩ := (hb y).2 (P.get y)
+      exact ⟨P.put y v, by change f (P.put y v) = _ at hv; unfold F; rw [hv,P.pp,P.pg]⟩
+  have hc' : Continuous (Equiv.ofBijective F hF) := P.put_cont continuous_id hc
+  exact ⟨hc'.homeoOfEquivCompactToT2, fun _ => rfl⟩
+
+end Block
+
+def pair (i j : ℕ) (h : i ≠ j) : Block (I × I) where
+  get x := (x i, x j)
+  put x v := Function.update (Function.update x i v.1) j v.2
+  cget := (continuous_apply _).prodMk (continuous_apply _)
+  cput := (continuous_fst.update i continuous_snd.fst).update j continuous_snd.snd
+  gp := fun x v => by simp [Function.update_of_ne h]
+  pg := fun x => by simp
+  pp := fun x v w => by
+    funext k
+    by_cases hk : k = j
+    · subst k; simp
+    by_cases hi : k = i
+    · subst k; simp [Function.update_of_ne h]
+    simp [Function.update_of_ne hk, Function.update_of_ne hi]
+
+lemma pair_out {i j k : ℕ} (h : i ≠ j) (x : Q) (v : I × I) (hi : k ≠ i) (hj : k ≠ j) :
+    (pair i j h).put x v k = x k := by
+  simp [pair, Function.update_of_ne hi, Function.update_of_ne hj]
+
+def headBlock (n : ℕ) : Block (Fin n → I) where
+  get x i := x i
+  put x v i := if h : i < n then v ⟨i,h⟩ else x i
+  cget := continuous_pi fun _ => continuous_apply _
+  cput := by
+    apply continuous_pi
+    intro i
+    change Continuous (fun p : Q × (Fin n → I) => if h : i < n then p.2 ⟨i,h⟩ else p.1 i)
+    by_cases h : i < n
+    · simpa only [Function.comp_def, dif_pos h] using
+        (continuous_apply (⟨i,h⟩ : Fin n)).comp
+          (continuous_snd : Continuous (Prod.snd : Q × (Fin n → I) → _))
+    · simpa only [Function.comp_def, dif_neg h] using
+        (continuous_apply i).comp (continuous_fst : Continuous (Prod.fst : Q × (Fin n → I) → _))
+  gp := fun _ v => by funext i; simp
+  pg := fun x => by funext i; by_cases h : i < n <;> simp [h]
+  pp := fun x v w => by funext i; by_cases h : i < n <;> simp [h]
+
+lemma headBlock_out {i n : ℕ} (hi : n ≤ i) (x : Q) (v : Fin n → I) :
+    (headBlock n).put x v i = x i := dif_neg (not_lt.mpr hi)
+
+namespace Track
+
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+lemma bump_fix {c v x : E} {r : ℝ} (hr : 0 < r) (h : r ≤ dist x c) :
+    bump r c v x = x := by
+  have h' : 1 - dist x c / r ≤ 0 := sub_nonpos.mpr ((le_div_iff₀ hr).mpr (by simpa))
+  simp [bump,gate,max_eq_left h']
+
+lemma bump_moved {c v x : E} {r : ℝ} (hv : ‖v‖ < r) (h : bump r c v x ≠ x) :
+    dist x c < r ∧ dist (bump r c v x) c < r := by
+  have hr := (norm_nonneg v).trans_lt hv
+  constructor
+  · exact lt_of_not_ge fun hn => h (bump_fix hr hn)
+  · exact lt_of_not_ge fun hn => h ((bump_bij c v hv).1 (bump_fix hr hn))
+
+def Acc (γ : Q × I → E) (r : ℝ) (t : I) :=
+  ∃ R : Q × E → E, Continuous R ∧ ∀ z : Q,
+    Function.Bijective (fun x => R (z,x)) ∧ R (z, γ (z,0)) = γ (z,t) ∧
+    ∀ x, R (z,x) ≠ x → (∃ s, dist x (γ (z,s)) < r) ∧ (∃ u, dist (R (z,x)) (γ (z,u)) < r)
+
+lemma advance {γ : Q × I → E} {r : ℝ} (hc : Continuous γ) {t u : I}
+    (hd : ∀ z, dist (γ (z,u)) (γ (z,t)) < r) (ht : Acc γ r t) : Acc γ r u := by
+  obtain ⟨R,hR,H⟩ := ht
+  let v (z : Q) := γ (z,u) - γ (z,t)
+  let B (z : Q) := bump r (γ (z,t)) (v z)
+  have hv (z) : ‖v z‖ < r := by simpa only [dist_eq_norm, v] using hd z
+  refine ⟨fun p => B p.1 (R p), ?_, fun z => ?_⟩
+  · have hr := (norm_nonneg _).trans_lt (hv 0)
+    unfold B bump gate v
+    fun_prop (disch := positivity)
+  obtain ⟨bij,eq,mov⟩ := H z
+  dsimp only
+  refine ⟨(bump_bij (γ (z,t)) (v z) (hv z)).comp bij, ?_, fun x he => ?_⟩
+  · rw [eq]
+    simp [B,bump,gate,v]
+  by_cases h : B z (R (z,x)) = R (z,x)
+  · rw [h] at he ⊢
+    exact mov x he
+  have near := bump_moved (c := γ (z,t)) (x := R (z,x)) (hv z) h
+  refine ⟨?_,t,near.2⟩
+  by_cases hx : R (z,x) = x
+  · exact ⟨t, by rw [← hx]; exact near.1⟩
+  exact (mov x hx).1
+
+lemma track {γ : Q × I → E} {r : ℝ} (hc : Continuous γ) (hr : 0 < r) : Acc γ r 1 := by
+  obtain ⟨δ,hδ,h⟩ := Metric.uniformContinuous_iff.mp
+    (CompactSpace.uniformContinuous_of_continuous hc) r hr
+  have step (t u : I) (hu : dist u t < δ) (ht : Acc γ r t) : Acc γ r u := by
+    apply advance hc _ ht
+    intro z
+    exact h (by simpa [Prod.dist_eq,max_eq_right dist_nonneg] using hu)
+  have cl : IsClopen {t | Acc γ r t} := by
+    constructor
+    · apply isOpen_compl_iff.mp
+      apply Metric.isOpen_iff.mpr
+      intro t ht
+      exact ⟨δ,hδ,fun u hu h' => ht (step u t ((dist_comm t u).trans_lt hu) h')⟩
+    · apply Metric.isOpen_iff.mpr
+      intro t ht
+      exact ⟨δ,hδ,fun u hu => step t u hu ht⟩
+  have init : Acc γ r 0 :=
+    ⟨Prod.snd, continuous_snd, fun _ => ⟨Function.bijective_id,rfl,fun _ he => (he rfl).elim⟩⟩
+  exact Set.eq_univ_iff_forall.mp (cl.eq_univ ⟨0,init⟩) 1
+
+end Track
+
+namespace Track
+
+abbrev Vec (n : ℕ) := Fin n → ℝ
+abbrev Box (n : ℕ) := Fin n → I
+variable {n : ℕ}
+
+def realVec (x : Box n) : Vec n := fun i => x i
+
+lemma vec_inj : Function.Injective (realVec (n := n)) := fun _ _ h =>
+  funext fun i => Subtype.ext (congrFun h i)
+
+lemma vec_cont : Continuous (realVec (n := n)) :=
+  continuous_pi fun i => (continuous_apply i).subtype_val
+
+lemma vec_dist (x y : Box n) : dist (realVec x) (realVec y) = dist x y := by
+  apply le_antisymm
+  · exact (dist_pi_le_iff dist_nonneg).mpr fun i => dist_le_pi_dist x y i
+  · exact (dist_pi_le_iff dist_nonneg).mpr fun i => dist_le_pi_dist (realVec x) (realVec y) i
+
+def compressed (r : ℝ) (x : Q) : Vec n := fun i => r+(1-2*r)*coord i x
+
+lemma compressed_cont (r : ℝ) : Continuous (compressed (n := n) r) :=
+  continuous_pi fun i => continuous_const.add (continuous_const.mul (ccoord i))
+
+lemma cin {r : ℝ} (hr : r < 1/2) (x : Q) (i : Fin n) :
+    r ≤ compressed r x i ∧ compressed r x i ≤ 1-r ∧
+      |compressed r x i - coord i x| ≤ |r| := by
+  have h : coord i x ∈ Icc (0 : ℝ) 1 := (x i).property
+  have lo := mul_nonneg (show 0 ≤ 1-2*r by linarith) h.1
+  have hi := mul_le_mul_of_nonneg_left h.2 (show 0 ≤ 1-2*r by linarith)
+  unfold compressed
+  refine ⟨by linarith,by linarith,?_⟩
+  rw [show r+(1-2*r)*coord i x - coord i x = r*(1-2*coord i x) by ring, abs_mul]
+  exact mul_le_of_le_one_right (abs_nonneg _) (abs_le.mpr
+    ⟨by linarith [h.2],by linarith [h.1]⟩)
+
+lemma near_mem {r : ℝ} (hr : r < 1/2) {x : Q} {v : Vec n}
+    (h : dist v (compressed r x) < r) : ∃ y : Box n, realVec y = v := by
+  have hi (i : Fin n) : v i ∈ Icc (0 : ℝ) 1 := by
+    have hd := (dist_le_pi_dist _ _ i).trans_lt h
+    rw [Real.dist_eq,abs_lt] at hd
+    obtain ⟨l,u,-⟩ := cin hr x i
+    exact ⟨by linarith [hd.1],by linarith [hd.2]⟩
+  exact ⟨fun i => ⟨_,hi i⟩,rfl⟩
+
+lemma near_point {r ε : ℝ} (hr : r < 1/2) (pos : 0 < r)
+    (bd : ∀ x y : Q, (∀ i < n, dist (x i) (y i) ≤ 2*r) → dist x y ≤ ε)
+    {x y : Q} (h : dist (realVec ((headBlock n).get x)) (compressed r y) < r) :
+    dist x y ≤ ε := by
+  apply bd
+  intro i hi
+  let j : Fin n := ⟨i,hi⟩
+  have h1 := (dist_le_pi_dist _ _ j).trans_lt h
+  have h2 := (cin hr y j).2.2
+  rw [abs_of_pos pos] at h2
+  change dist (coord j x) (coord j y) ≤ _
+  apply (dist_triangle _ (compressed r y j) _).trans
+  exact (add_le_add h1.le (show dist (compressed r y j) (coord j y) ≤ r by
+    rwa [Real.dist_eq])).trans (by linarith)
+
+def flat (x : Q) : Q := Function.update x 0 0
+lemma flat_base (x : Q) : flat x ∈ base := Function.update_self ..
+lemma flat_eq {x : Q} (hx : x ∈ base) : flat x = x :=
+  Function.update_eq_self_iff.mpr (show x 0 = 0 from hx).symm
+
+-- Lift real tracking to cube-valued tracking, by checking both sides of the moved-set bound.
+lemma box_track {r : ℝ} (hr : r < 1/2) (pos : 0 < r) (n : ℕ)
+    {p : Q × I → Q} (hp : Continuous p) :
+    ∃ R : Q × Box n → Box n, Continuous R ∧ ∀ z : Q,
+      Function.Bijective (fun v => R (z,v)) ∧
+      (∀ v, realVec v = compressed r (p (flat z,0)) →
+        realVec (R (z,v)) = compressed r (p (flat z,1))) ∧
+      ∀ v, R (z,v) ≠ v →
+        (∃ s, dist (realVec v) (compressed r (p (flat z,s))) < r) ∧
+        (∃ t, dist (realVec (R (z,v))) (compressed r (p (flat z,t))) < r) := by
+  let γ : Q × I → Vec n := fun a => compressed r (p (flat a.1,a.2))
+  have hc : Continuous γ := (compressed_cont _).comp
+    (hp.comp ((continuous_fst.update 0 continuous_const).prodMk continuous_snd))
+  obtain ⟨F,hF,H⟩ := track hc pos
+  have lands (z : Q) (v : Box n) : ∃ w, realVec w = F (z,realVec v) := by
+    by_cases e : F (z,realVec v) = realVec v
+    · exact ⟨v,e.symm⟩
+    obtain ⟨t,ht⟩ := ((H z).2.2 _ e).2
+    exact near_mem hr ht
+  choose R hR using lands
+  refine ⟨fun a => R a.1 a.2,?_,fun z => ?_⟩
+  · apply continuous_pi
+    intro i
+    apply continuous_induced_rng.mpr
+    change Continuous (fun a : Q × Box n => realVec (R a.1 a.2) i)
+    simp_rw [hR]
+    exact (continuous_apply i).comp (hF.comp
+      (continuous_fst.prodMk (vec_cont.comp continuous_snd)))
+  refine ⟨⟨?_,?_⟩,?_,?_⟩
+  · intro v w e
+    apply vec_inj
+    apply (H z).1.1
+    change F (z, realVec v) = F (z, realVec w)
+    change R z v = R z w at e
+    rw [← hR,← hR,e]
+  · intro w
+    obtain ⟨u,hu⟩ := (H z).1.2 (realVec w)
+    change F (z,u) = realVec w at hu
+    have old : ∃ v, realVec v = u := by
+      by_cases e : F (z,u) = u
+      · exact ⟨w,hu.symm.trans e⟩
+      obtain ⟨s,hs⟩ := ((H z).2.2 _ e).1
+      exact near_mem hr hs
+    obtain ⟨v,rfl⟩ := old
+    exact ⟨v, vec_inj ((hR z v).trans hu)⟩
+  · intro v e
+    rw [hR,e]
+    exact (H z).2.1
+  · intro v e
+    have h := (H z).2.2 (realVec v) (fun h => e (vec_inj ((hR z v).trans h)))
+    rw [hR]
+    exact h
+
+def Encoding :=
+  ∀ (ε : ℝ), 0 < ε → ∀ (n : ℕ), 0 < n → ∀ (r : ℝ), 0 < r → r < 1/4 →
+    (∀ x y : Q, (∀ i < n, dist (x i) (y i) ≤ 3*r) → dist x y ≤ ε) →
+    ∀ δ : ℝ, 0 < δ → ∃ (D : C(Q,Q)) (T : G),
+      (∀ x v, D ((headBlock n).put x v) = D x) ∧
+      (∀ q, dist (T q) q ≤ ε) ∧
+      (∀ q, T q ≠ q → ∃ x ∈ base, dist q x ≤ ε) ∧
+      ∀ x ∈ base, dist (D (T x)) x < δ ∧
+        dist (realVec ((headBlock n).get (T x))) (compressed r x) < δ
+
+lemma motion_of_encoding (enc : Encoding) : FaceMotion := by
+  intro p hp init ε hε
+  have h : 0 < ε/3 := by positivity
+  obtain ⟨m,d,hd,hb⟩ := prefix_test h
+  let n := m+1
+  let r := min (1/8 : ℝ) (d/4)
+  have pos : 0 < r := lt_min (by norm_num) (by positivity)
+  have hr : r < 1/4 := (min_le_left _ _).trans_lt (by norm_num)
+  have dr : r ≤ d/4 := min_le_right _ _
+  have bd (x y : Q) (hh : ∀ i < n, dist (x i) (y i) ≤ 3*r) : dist x y ≤ ε/3 :=
+    hb x y fun i hi => (hh i (Nat.lt_succ_of_lt hi)).trans (by linarith)
+  have hr' : r < 1/2 := by linarith
+  have near {x y : Q} (he : dist (realVec ((headBlock n).get x)) (compressed r y) < r) :
+      dist x y ≤ ε/3 := near_point hr' pos
+        (fun x y hh => bd x y fun i hi => (hh i hi).trans (by linarith)) he
+  obtain ⟨R,hR,H⟩ := box_track hr' pos n hp
+  obtain ⟨δ,hδ,hu⟩ := Metric.uniformContinuous_iff.mp
+    (CompactSpace.uniformContinuous_of_continuous hR) r pos
+  obtain ⟨D,T,inv,small,off,code⟩ := enc _ h n (Nat.succ_pos _) r pos hr bd δ hδ
+  let P := headBlock n
+  obtain ⟨L,hl⟩ := P.realize (fun q => R (D q,P.get q))
+    (hR.comp (D.continuous.prodMk P.cget)) (by
+      intro q
+      change Function.Bijective (fun v => R (D (P.put q v), P.get (P.put q v)))
+      have hD : ∀ v, D (P.put q v) = D q := inv q
+      simp_rw [hD,P.gp]
+      exact (H (D q)).1)
+  have readL (q) : P.get (L q) = R (D q,P.get q) := by rw [hl,P.gp]
+  refine ⟨L*T, fun x hx => ?_, fun q hq => ?_⟩
+  · obtain ⟨v,hv⟩ := near_mem hr' (x := x) (v := compressed (n := n) r x)
+      (by rw [dist_self]; exact pos)
+    have ideal : realVec (R (x,v)) = compressed r (p (x,1)) := by
+      have eq := (H x).2.1 v (by rwa [flat_eq hx,init x hx])
+      rwa [flat_eq hx] at eq
+    obtain ⟨h1,h2⟩ := code x hx
+    rw [← hv,vec_dist] at h2
+    have eq : dist (D (T x),P.get (T x)) (x,v) < δ :=
+      by rw [Prod.dist_eq]; exact max_lt h1 h2
+    have e : dist (realVec (P.get (L (T x)))) (compressed r (p (x,1))) < r := by
+      rw [readL, ← ideal, vec_dist]
+      exact hu eq
+    exact (near e).trans_lt (by linarith)
+  · rw [Homeomorph.mul_apply] at hq ⊢
+    by_cases eq : L (T q) = T q
+    · rw [eq] at hq ⊢
+      obtain ⟨x,hx,he⟩ := off q hq
+      refine ⟨x,hx,0,0,?_,?_⟩
+      · rw [init x hx]; linarith
+      · rw [init x hx]
+        exact (dist_triangle _ q _).trans_lt (by linarith [small q])
+    have moved : R (D (T q),P.get (T q)) ≠ P.get (T q) := by
+      intro he
+      apply eq
+      rw [hl, he, P.pg]
+    obtain ⟨⟨s,hs⟩,⟨t,ht⟩⟩ := (H (D (T q))).2.2 _ moved
+    rw [← readL] at ht
+    refine ⟨flat (D (T q)),flat_base _,s,t,?_,(near ht).trans_lt (by linarith)⟩
+    apply (dist_triangle _ (T q) _).trans_lt
+    rw [dist_comm q]
+    linarith [near hs,small q]
+
+end Track
+
+-- Cone from the top midpoint. Work in coordinates (-1 ≤ X ≤ 1, 0 ≤ Z ≤ 1)
+-- where Z is depth measured from the top. No division by radius is needed.
+namespace Square
+
+def radius (X Z : ℝ) := max (max (-X) X) Z
+def arc (X Z : ℝ) := (X + radius X Z)/2 + max (X-Z) 0 - max (-X-Z) 0
+def mid (r w : ℝ) := min (max w 0) r
+def hor (r w : ℝ) := 2*mid r w - r
+def dep (r w : ℝ) := r - max (-w) 0 - max (w-r) 0
+
+lemma left (r w : ℝ) (hr : 0 ≤ r) (hw : w ≤ 0) :
+    hor r w = -r ∧ dep r w = r+w := by
+  simp only [hor, mid, dep, max_eq_right hw, min_eq_left hr, max_eq_left (neg_nonneg.mpr hw),
+    max_eq_right (sub_nonpos.mpr (hw.trans hr))]
+  constructor <;> ring
+
+lemma bottom (r w : ℝ) (h : 0 ≤ w) (hw : w ≤ r) :
+    hor r w = 2*w-r ∧ dep r w = r := by
+  simp [hor, mid, dep, max_eq_left h, min_eq_left hw, max_eq_right (neg_nonpos.mpr h),
+    max_eq_right (sub_nonpos.mpr hw)]
+
+lemma right (r w : ℝ) (hr : 0 ≤ r) (hw : r ≤ w) :
+    hor r w = r ∧ dep r w = 2*r-w := by
+  simp only [hor, mid, dep, max_eq_left (hr.trans hw), min_eq_right hw,
+    max_eq_right (neg_nonpos.mpr (hr.trans hw)), max_eq_left (sub_nonneg.mpr hw)]
+  constructor <;> ring
+
+lemma readL (r z : ℝ) (hz : 0 ≤ z) (hr : z ≤ r) :
+    radius (-r) z = r ∧ arc (-r) z = z-r := by
+  have h : radius (-r) z = r := by
+    unfold radius
+    rw [neg_neg, max_eq_left (show -r ≤ r by linarith), max_eq_left hr]
+  refine ⟨h, ?_⟩
+  unfold arc
+  rw [h, neg_neg, max_eq_right (show -r-z ≤ 0 by linarith), max_eq_left (sub_nonneg.mpr hr)]
+  ring
+
+lemma readB (X z : ℝ) (hl : -X ≤ z) (hr : X ≤ z) :
+    radius X z = z ∧ arc X z = (X+z)/2 := by
+  have h : radius X z = z := max_eq_right (max_le hl hr)
+  refine ⟨h, ?_⟩
+  simp [arc, h, max_eq_right (sub_nonpos.mpr hl), max_eq_right (sub_nonpos.mpr hr)]
+
+lemma readR (r z : ℝ) (hz : 0 ≤ z) (hr : z ≤ r) :
+    radius r z = r ∧ arc r z = 2*r-z := by
+  have h : radius r z = r := by
+    unfold radius
+    rw [max_eq_right (show -r ≤ r by linarith), max_eq_left hr]
+  refine ⟨h, ?_⟩
+  unfold arc
+  rw [h, max_eq_left (sub_nonneg.mpr hr), max_eq_right (show -r-z ≤ 0 by linarith)]
+  ring
+
+lemma read (X z : ℝ) (hz : 0 ≤ z) :
+    arc X z ∈ Icc (-radius X z) (2*radius X z) ∧
+    hor (radius X z) (arc X z) = X ∧ dep (radius X z) (arc X z) = z := by
+  rcases le_total z (-X) with h|h
+  · have e := readL (-X) z hz h
+    rw [neg_neg] at e
+    rw [e.1,e.2]
+    obtain ⟨a,b⟩ := left (-X) (z - -X) (by linarith) (by linarith)
+    rw [a,b,mem_Icc]
+    refine ⟨⟨?_,?_⟩,?_,?_⟩ <;> linarith
+  rcases le_total X z with k|k
+  · obtain ⟨a,b⟩ := readB X z h k
+    rw [a,b]
+    obtain ⟨c,d⟩ := bottom z ((X+z)/2) (by linarith) (by linarith)
+    rw [c,d,mem_Icc]
+    refine ⟨⟨?_,?_⟩,?_,rfl⟩ <;> linarith
+  obtain ⟨a,b⟩ := readR X z hz k
+  rw [a,b]
+  obtain ⟨c,d⟩ := right X (2*X-z) (by linarith) (by linarith)
+  rw [c,d,mem_Icc]
+  refine ⟨⟨?_,?_⟩,rfl,?_⟩ <;> linarith
+
+lemma write (r w : ℝ) (hr : 0 ≤ r) (hw : w ∈ Icc (-r) (2*r)) :
+    hor r w ∈ Icc (-r) r ∧ dep r w ∈ Icc 0 r ∧
+    radius (hor r w) (dep r w) = r ∧ arc (hor r w) (dep r w) = w := by
+  obtain ⟨h₁,h₂⟩ := hw
+  rcases le_total w 0 with h|h
+  · obtain ⟨a,b⟩ := left r w hr h
+    rw [a,b]
+    obtain ⟨u,v⟩ := readL r (r+w) (by linarith) (by linarith)
+    rw [u,v,mem_Icc,mem_Icc]
+    refine ⟨⟨?_,?_⟩,⟨?_,?_⟩,rfl,?_⟩ <;> linarith
+  rcases le_total w r with k|k
+  · obtain ⟨a,b⟩ := bottom r w h k
+    rw [a,b]
+    obtain ⟨u,v⟩ := readB (2*w-r) r (by linarith) (by linarith)
+    rw [u,v,mem_Icc,mem_Icc]
+    refine ⟨⟨?_,?_⟩,⟨?_,?_⟩,rfl,?_⟩ <;> linarith
+  obtain ⟨a,b⟩ := right r w hr k
+  rw [a,b]
+  obtain ⟨u,v⟩ := readR r (2*r-w) (by linarith) (by linarith)
+  rw [u,v,mem_Icc,mem_Icc]
+  refine ⟨⟨?_,?_⟩,⟨?_,?_⟩,rfl,?_⟩ <;> linarith
+
+def pl (a b r w : ℝ) :=
+  a*r - (a+1)*max (-w) 0 + (b-a)*mid r w + (2-b)*max (w-r) 0
+
+structure Good (a b : ℝ) : Prop where
+  lo : -1 < a
+  lt : a < b
+  hi : b < 2
+
+lemma split_w (r w : ℝ) (hr : 0 ≤ r) :
+    w = mid r w + max (w-r) 0 - max (-w) 0 := by
+  unfold mid
+  rcases le_total w 0 with h|h
+  · rw [max_eq_right h, min_eq_left hr, max_eq_left (neg_nonneg.mpr h),
+      max_eq_right (sub_nonpos.mpr (h.trans hr))]
+    ring
+  rw [max_eq_left h, max_eq_right (neg_nonpos.mpr h)]
+  rcases le_total w r with k|k
+  · rw [min_eq_left k, max_eq_right (sub_nonpos.mpr k)]
+    ring
+  rw [min_eq_right k, max_eq_left (sub_nonneg.mpr k)]
+  ring
+
+lemma mono {a b r : ℝ} (good : Good a b) (hr : 0 ≤ r) : StrictMono (pl a b r) := by
+  intro x y h
+  have h1 : max (-y) 0 ≤ max (-x) 0 := max_le_max (neg_le_neg h.le) le_rfl
+  have h2 : mid r x ≤ mid r y := min_le_min (max_le_max h.le le_rfl) le_rfl
+  have h3 : max (x-r) 0 ≤ max (y-r) 0 := max_le_max (sub_le_sub h.le (le_refl r)) le_rfl
+  have p : 0 < a+1 := by linarith [good.lo]
+  have q := sub_pos.mpr good.lt
+  have u := sub_pos.mpr good.hi
+  have h1' := mul_le_mul_of_nonneg_left h1 p.le
+  have h2' := mul_le_mul_of_nonneg_left h2 q.le
+  have h3' := mul_le_mul_of_nonneg_left h3 u.le
+  unfold pl
+  rcases h1.eq_or_lt with e|e
+  · rcases h2.eq_or_lt with f|f
+    · have k := lt_of_le_of_ne h3 (by
+        intro he
+        linarith [split_w r x hr, split_w r y hr])
+      linarith [mul_lt_mul_of_pos_left k u]
+    · linarith [mul_lt_mul_of_pos_left f q]
+  · linarith [mul_lt_mul_of_pos_left e p]
+
+lemma ends (a b r : ℝ) (hr : 0 ≤ r) :
+    pl a b r (-r) = -r ∧ pl a b r (2*r) = 2*r := by
+  unfold pl mid
+  constructor
+  · rw [neg_neg, max_eq_left hr, max_eq_right (neg_nonpos.mpr hr), min_eq_left hr,
+      max_eq_right (by linarith)]
+    ring
+  · rw [max_eq_right (show -(2*r) ≤ 0 by linarith),
+      max_eq_left (show 0 ≤ 2*r by linarith), min_eq_right (by linarith),
+      max_eq_left (by linarith)]
     ring
 
-private theorem shFlip_cont (k : Bool) : Continuous (shFlip k) := by
-  cases k
-  · exact continuous_id
-  · exact (continuous_const.sub continuous_subtype_val).subtype_mk _
+lemma onto (a b r : ℝ) (hr : 0 ≤ r) :
+    Icc (-r) (2*r) ⊆ pl a b r '' Icc (-r) (2*r) := by
+  have hc : Continuous (pl a b r) := by unfold pl mid; fun_prop
+  have e := intermediate_value_Icc (show -r ≤ 2*r by linarith) hc.continuousOn
+  rwa [(ends a b r hr).1, (ends a b r hr).2] at e
 
-private noncomputable def shOrient (t : ℕ) (k : Bool) : CubeGroup where
-  toFun x i := shFlip (if i = 1 then k else false) (x (Equiv.swap t 0 i))
-  invFun x i := shFlip (if (Equiv.swap t 0).symm i = 1 then k else false)
-    (x ((Equiv.swap t 0).symm i))
-  left_inv x := by
-    funext i
-    simp only [Equiv.apply_symm_apply, shFlip_flip]
-  right_inv x := by
-    funext i
-    simp only [Equiv.symm_apply_apply, shFlip_flip]
-  continuous_toFun := continuous_pi fun _ => (shFlip_cont _).comp (continuous_apply _)
-  continuous_invFun := continuous_pi fun _ => (shFlip_cont _).comp (continuous_apply _)
+def move (a b : ℝ) (p : ℝ × ℝ) : ℝ × ℝ :=
+  let r := radius p.1 p.2
+  let w := pl a b r (arc p.1 p.2)
+  (hor r w, dep r w)
 
-private theorem shOrient_head (t : ℕ) (k : Bool) (x : HilbertCube) :
-    shOrient t k x 0 = x t := by
-  change x (Equiv.swap t 0 0) = x t
-  rw [Equiv.swap_apply_right]
+def box := Icc (-1 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1
 
-private theorem shOrient_box (t : ℕ) (k : Bool) (c d : ℝ) :
-    Set.MapsTo (shOrient t k) (band t c d ∩ side (Equiv.swap t 0 1) k) (shBox c d) := by
-  intro x hx
+lemma bounds {p : ℝ × ℝ} (hp : p ∈ box) : radius p.1 p.2 ∈ Icc (0 : ℝ) 1 :=
+  ⟨hp.2.1.trans (le_max_right _ _),
+   max_le (max_le (by linarith [hp.1.1]) hp.1.2) hp.2.2⟩
+
+lemma info {a b : ℝ} (good : Good a b) {p : ℝ × ℝ} (hp : p ∈ box) :
+    move a b p ∈ box ∧
+    radius (move a b p).1 (move a b p).2 = radius p.1 p.2 ∧
+    arc (move a b p).1 (move a b p).2 = pl a b (radius p.1 p.2) (arc p.1 p.2) := by
+  obtain ⟨hr,h1⟩ := bounds hp
+  obtain ⟨hw,-⟩ := read p.1 p.2 hp.2.1
+  obtain ⟨l,u⟩ := ends a b _ hr
+  have hw' := (mono good hr).monotone
+  obtain ⟨x,z,e⟩ := write _ _ hr (show pl a b (radius p.1 p.2) (arc p.1 p.2) ∈
+      Icc (-radius p.1 p.2) (2*radius p.1 p.2) from
+      ⟨l.ge.trans (hw' hw.1), (hw' hw.2).trans u.le⟩)
+  exact ⟨⟨⟨(neg_le_neg h1).trans x.1, x.2.trans h1⟩, z.1, z.2.trans h1⟩,e⟩
+
+lemma unique {p q : ℝ × ℝ} (hp : p ∈ box) (hq : q ∈ box)
+    (hr : radius p.1 p.2 = radius q.1 q.2) (hw : arc p.1 p.2 = arc q.1 q.2) : p = q := by
+  obtain ⟨-,hx,hz⟩ := read p.1 p.2 hp.2.1
+  obtain ⟨-,hx',hz'⟩ := read q.1 q.2 hq.2.1
+  rw [hr,hw] at hx hz
+  exact Prod.ext (hx.symm.trans hx') (hz.symm.trans hz')
+
+lemma bij {a b : ℝ} (good : Good a b) : BijOn (move a b) box box := by
+  refine ⟨fun p hp => (info good hp).1, ?_, ?_⟩
+  · intro p hp q hq e
+    obtain ⟨-,hr,hw⟩ := info good hp
+    obtain ⟨-,hr',hw'⟩ := info good hq
+    rw [e,hr'] at hr
+    rw [e,hw',hr] at hw
+    exact unique hp hq hr.symm ((mono good (bounds hp).1).injective hw.symm)
+  · intro p hp
+    obtain ⟨h,h'⟩ := bounds hp
+    obtain ⟨w,hw,e⟩ := onto a b _ h (read p.1 p.2 hp.2.1).1
+    obtain ⟨x,z,hr,ha⟩ := write _ w h hw
+    let q := (hor (radius p.1 p.2) w, dep (radius p.1 p.2) w)
+    have hq : q ∈ box := ⟨⟨(neg_le_neg h').trans x.1, x.2.trans h'⟩,z.1,z.2.trans h'⟩
+    obtain ⟨hm,hmr,hma⟩ := info good hq
+    refine ⟨q,hq,unique hm hp (hmr.trans hr) ?_⟩
+    change radius q.1 q.2 = _ at hr
+    change arc q.1 q.2 = _ at ha
+    rw [hma,hr,ha,e]
+
+lemma top (a b X : ℝ) : move a b (X,0) = (X,0) := by
+  rcases le_total X 0 with hx|hx
+  · have h := readL (-X) 0 le_rfl (by linarith)
+    rw [neg_neg,zero_sub] at h
+    have e := ends a b (-X) (by linarith)
+    change (hor (radius X 0) (pl a b (radius X 0) (arc X 0)),
+      dep (radius X 0) (pl a b (radius X 0) (arc X 0))) = _
+    rw [h.1,h.2,e.1]
+    obtain ⟨u,v⟩ := left (-X) (- -X) (by linarith) (by linarith)
+    rw [u,v,neg_neg,neg_add_cancel]
+  obtain ⟨u,v⟩ := readR X 0 le_rfl hx
+  rw [sub_zero] at v
+  change (hor (radius X 0) (pl a b (radius X 0) (arc X 0)),
+    dep (radius X 0) (pl a b (radius X 0) (arc X 0))) = _
+  rw [u,v,(ends a b X hx).2]
+  obtain ⟨i,j⟩ := right X (2*X) hx (by linarith)
+  rw [i,j,sub_self]
+
+lemma edge (a b x : ℝ) (hx : x ∈ Icc (0 : ℝ) 1) :
+    move a b (2*x-1,1) = (hor 1 (a+(b-a)*x), dep 1 (a+(b-a)*x)) := by
+  obtain ⟨hl,hr⟩ := hx
+  obtain ⟨u,v⟩ := readB (2*x-1) 1 (by linarith) (by linarith)
+  have e : pl a b 1 x = a+(b-a)*x := by
+    simp [pl,mid,max_eq_left hl,min_eq_left hr,max_eq_right (neg_nonpos.mpr hl),
+      max_eq_right (sub_nonpos.mpr hr)]
+  simp only [move,u,v,show (2*x-1+1)/2 = x by ring,e]
+
+lemma move_cont {X : Type} [TopologicalSpace X] {a b : X → ℝ} {p : X → ℝ × ℝ}
+    (ha : Continuous a) (hb : Continuous b) (hp : Continuous p) :
+    Continuous (fun x => move (a x) (b x) (p x)) := by
+  have hr : Continuous (fun x => radius (p x).1 (p x).2) := by unfold radius; fun_prop
+  have hw : Continuous (fun x => arc (p x).1 (p x).2) := by unfold arc; fun_prop
+  have hpl : Continuous (fun x => pl (a x) (b x) (radius (p x).1 (p x).2)
+      (arc (p x).1 (p x).2)) := by unfold pl mid; fun_prop
+  exact ((continuous_const.mul ((hpl.max continuous_const).min hr)).sub hr).prodMk
+    ((hr.sub (hpl.neg.max continuous_const)).sub ((hpl.sub hr).max continuous_const))
+
+abbrev clip := projIcc (0 : ℝ) 1 zero_le_one
+
+lemma clip_val {x : ℝ} (h : x ∈ Icc (0 : ℝ) 1) : (clip x : ℝ) = x := by
+  rw [clip, projIcc_of_mem _ h]
+
+def encode (c : ℝ) (x : I × I) : ℝ × ℝ := (2*(x.1 : ℝ)-1, 1-(x.2 : ℝ)/c)
+def decode (c : ℝ) (x : ℝ × ℝ) : I × I := (clip ((x.1+1)/2), clip (c*(1-x.2)))
+
+variable {c a b : ℝ}
+
+lemma encode_mem (hc : 0 < c) {p : I × I} (hp : (p.2 : ℝ) ≤ c) : encode c p ∈ box := by
+  have h := div_le_one_of_le₀ hp hc.le
+  have hn := div_nonneg p.2.property.1 hc.le
+  unfold box encode
+  exact ⟨⟨by dsimp; linarith [p.1.property.1], by dsimp; linarith [p.1.property.2]⟩,
+    sub_nonneg.mpr h, sub_le_self _ hn⟩
+
+lemma decode_info (hc : 0 < c) (hc' : c ≤ 1) {q : ℝ × ℝ} (hq : q ∈ box) :
+    ((decode c q).1 : ℝ) = (q.1+1)/2 ∧ ((decode c q).2 : ℝ) = c*(1-q.2) ∧
+    ((decode c q).2 : ℝ) ≤ c ∧ encode c (decode c q) = q := by
+  have h : c*(1-q.2) ≤ c := mul_le_of_le_one_right hc.le (sub_le_self _ hq.2.1)
+  have hx : ((decode c q).1 : ℝ) = (q.1+1)/2 :=
+    clip_val ⟨by linarith [hq.1.1], by linarith [hq.1.2]⟩
+  have hy : ((decode c q).2 : ℝ) = c*(1-q.2) :=
+    clip_val ⟨mul_nonneg hc.le (sub_nonneg.mpr hq.2.2), h.trans hc'⟩
+  refine ⟨hx, hy, hy.le.trans h, ?_⟩
+  unfold encode
+  rw [hx,hy,mul_div_cancel_left₀ _ hc.ne']
+  exact Prod.ext (by dsimp; ring) (by dsimp; ring)
+
+lemma decode_encode (hc : 0 < c) (p : I × I) : decode c (encode c p) = p := by
+  have e : c*(1-(1-(p.2 : ℝ)/c)) = (p.2 : ℝ) := by field_simp; ring
+  simp only [decode,encode,show (2*(p.1 : ℝ)-1+1)/2 = (p.1 : ℝ) by ring, e]
+  exact Prod.ext (Subtype.ext (clip_val p.1.property)) (Subtype.ext (clip_val p.2.property))
+
+def strip (a b c : ℝ) (p : I × I) :=
+  if (p.2 : ℝ) ≤ c then decode c (move a b (encode c p)) else p
+
+lemma strip_in (good : Good a b) (hc : 0 < c) (hc' : c ≤ 1) {p : I × I}
+    (hp : (p.2 : ℝ) ≤ c) : ((strip a b c p).2 : ℝ) ≤ c ∧
+      encode c (strip a b c p) = move a b (encode c p) := by
+  rw [strip, if_pos hp]
+  exact (decode_info hc hc' (info good (encode_mem hc hp)).1).2.2
+
+lemma strip_bij (good : Good a b) (hc : 0 < c) (hc' : c ≤ 1) :
+    Function.Bijective (strip a b c) := by
   constructor
-  · change c ≤ (shOrient t k x 0 : ℝ) ∧ (shOrient t k x 0 : ℝ) ≤ d
-    rw [shOrient_head]
-    exact hx.1
-  · cases k
-    · exact hx.2
-    · have h : 1/3 ≤ (x (Equiv.swap t 0 1) : ℝ) := hx.2
-      change 1 - (x (Equiv.swap t 0 1) : ℝ) ≤ 2/3
-      linarith
+  · intro p q he
+    by_cases hp : (p.2 : ℝ) ≤ c
+    · have h := strip_in good hc hc' hp
+      rw [he] at h
+      have hq : (q.2 : ℝ) ≤ c := by
+        by_contra hn
+        exact hn (by simpa [strip, hn] using h.1)
+      rw [(strip_in good hc hc' hq).2] at h
+      have e := (bij good).injOn (encode_mem hc hp) (encode_mem hc hq) h.2.symm
+      simpa only [decode_encode hc] using congrArg (decode c) e
+    · rw [strip, if_neg hp] at he
+      by_cases hq : (q.2 : ℝ) ≤ c
+      · exact (hp (by rw [he]; exact (strip_in good hc hc' hq).1)).elim
+      simpa [strip, hq] using he
+  · intro p
+    by_cases hp : (p.2 : ℝ) ≤ c
+    · obtain ⟨q,hq,e⟩ := (bij good).surjOn (encode_mem hc hp)
+      obtain ⟨h1,h2⟩ := (decode_info hc hc' hq).2.2
+      exact ⟨decode c q, by rw [strip, if_pos h1,h2,e,decode_encode hc]⟩
+    exact ⟨p, if_neg hp⟩
 
-private theorem shTransport {w h : CubeGroup} {A B : Set HilbertCube}
-    (hw : Set.MapsTo w A B) (hh : FixedOff h A) : FixedOff (w * h * w⁻¹) B := by
-  intro x hx
-  have hn : w.symm x ∉ A := by
-    intro hy
-    apply hx
-    simpa only [Homeomorph.apply_symm_apply] using hw hy
-  change w (h (w.symm x)) = x
-  rw [hh _ hn, w.apply_symm_apply]
+lemma strip_cont {Y : Type} [TopologicalSpace Y] {a b : Y → ℝ} {p : Y → I × I}
+    (ha : Continuous a) (hb : Continuous b) (hp : Continuous p) (hc : 0 < c) :
+    Continuous (fun y => strip (a y) (b y) c (p y)) := by
+  have he : Continuous (fun y => encode c (p y)) := by unfold encode; fun_prop
+  have hd : Continuous (decode c) := by unfold decode clip; fun_prop
+  apply (hd.comp (move_cont ha hb he)).if_le hp hp.snd.subtype_val continuous_const
+  intro y hy
+  change ((p y).2 : ℝ) = c at hy
+  have e : move (a y) (b y) (encode c (p y)) = encode c (p y) := by
+    unfold encode
+    rw [hy, div_self hc.ne', sub_self, top]
+  exact (congrArg (decode c) e).trans (decode_encode hc _)
 
-private theorem shOrient_strip (t : ℕ) (k : Bool) (a b : ℝ) :
-    Set.MapsTo (shOrient t k).symm (strip 0 a b) (strip t a b) := by
-  intro x hx
-  have he := shOrient_head t k ((shOrient t k).symm x)
-  rw [Homeomorph.apply_symm_apply] at he
-  change a < ((shOrient t k).symm x t : ℝ) ∧ ((shOrient t k).symm x t : ℝ) < b
-  rw [← he]
-  exact hx
+end Square
 
-private theorem shBoth (w : Bool → CubeGroup) {U : Set CubeGroup} (hu : U ∈ atId) :
-    ∃ V ∈ atId, ∀ k : Bool, ∀ h ∈ V, w k * h * (w k)⁻¹ ∈ U := by
-  let B := fun k => (fun h => w k * h * (w k)⁻¹) ⁻¹' U
-  have hb : ∀ k, B k ∈ atId := fun k => conj_near (w k) hu
-  refine ⟨B false ∩ B true, inter_mem (hb false) (hb true), ?_⟩
-  intro k h hh
-  cases k
-  · exact hh.1
-  · exact hh.2
+namespace Square
 
-theorem shift_halves : CanShift := by
-  intro t a b hab U hu
-  obtain ⟨W, hw, hwu⟩ := shBoth (fun k => (shOrient t k)⁻¹) hu
-  obtain ⟨c, d, hcd, hac, hdb, L, hl, hcomm⟩ := shLeft a b hab W hw
-  obtain ⟨V, hv, hvl⟩ := shBoth (shOrient t) hl
-  have hst : Equiv.swap t 0 1 ≠ t := by
-    intro he
-    have h := (Equiv.swap t 0).injective (he.trans (Equiv.swap_apply_right t 0).symm)
-    exact one_ne_zero h
-  refine ⟨Equiv.swap t 0 1, c, d, hst, hcd, hac, hdb, V, hv, ?_⟩
-  intro k h hh hs
-  let w := shOrient t k
-  obtain ⟨f, hf, g, hg, hfs, hgs, he⟩ := hcomm _ (hvl k h hh)
-    (shTransport (shOrient_box t k c d) hs)
-  refine ⟨_, hwu k f hf, _, hwu k g hg,
-    shTransport (shOrient_strip t k a b) hfs, shTransport (shOrient_strip t k a b) hgs, ?_⟩
-  change w * h * w⁻¹ = bracket f g at he
-  change h = bracket (w⁻¹ * f * (w⁻¹)⁻¹) (w⁻¹ * g * (w⁻¹)⁻¹)
+lemma pl_bound {r w a b d : ℝ} (hr : r ∈ Icc (0 : ℝ) 1) (hw : w ∈ Icc (-r) (2*r))
+    (ha : |a| ≤ d) (hb : |b-1| ≤ d) : |pl a b r w - w| ≤ d := by
+  let u := r - max (-w) 0 - mid r w
+  let v := mid r w - max (w-r) 0
+  have hn : 0 ≤ u ∧ 0 ≤ v := by
+    unfold u v mid
+    obtain ⟨l,h⟩ := hw
+    obtain ⟨h₁,h₂⟩ := hr
+    rcases le_total w 0 with e|e
+    · rw [max_eq_right e, min_eq_left h₁, max_eq_left (neg_nonneg.mpr e),
+        max_eq_right (sub_nonpos.mpr (e.trans h₁))]
+      constructor <;> linarith
+    rw [max_eq_left e,max_eq_right (neg_nonpos.mpr e)]
+    rcases le_total w r with f|f
+    · rw [min_eq_left f,max_eq_right (sub_nonpos.mpr f)]
+      constructor <;> linarith
+    rw [min_eq_right f,max_eq_left (sub_nonneg.mpr f)]
+    constructor <;> linarith
+  have huv : u+v ≤ 1 := by
+    unfold u v
+    linarith [hr.2,le_max_right (-w) 0,le_max_right (w-r) 0]
+  have e : pl a b r w - w = a*u+(b-1)*v := by
+    unfold pl u v
+    linear_combination -(split_w r w hr.1)
+  rw [e]
+  apply (abs_add_le _ _).trans
+  rw [abs_mul,abs_mul,abs_of_nonneg hn.1,abs_of_nonneg hn.2]
+  exact (add_le_add (mul_le_mul_of_nonneg_right ha hn.1)
+    (mul_le_mul_of_nonneg_right hb hn.2)).trans
+    (by rw [← mul_add]; exact mul_le_of_le_one_right ((abs_nonneg _).trans ha) huv)
+
+lemma move_diff {a b d : ℝ} (ha : |a| ≤ d) (hb : |b-1| ≤ d)
+    {p : ℝ × ℝ} (hp : p ∈ box) : |(move a b p).1 - p.1| ≤ 2*d := by
+  let r := radius p.1 p.2
+  let w := arc p.1 p.2
+  let w' := pl a b r w
+  obtain ⟨hw,hx,-⟩ := read p.1 p.2 hp.2.1
+  have h : |mid r w' - mid r w| ≤ d :=
+    (abs_min_sub_min_le_max _ _ _ _).trans (max_le
+      ((abs_max_sub_max_le_abs _ _ _).trans (pl_bound (bounds hp) hw ha hb))
+      (by rw [sub_self,abs_zero]; exact (abs_nonneg _).trans ha))
+  change |hor r w' - p.1| ≤ _
+  have e : hor r w' - p.1 = 2*(mid r w'-mid r w) := by
+    change 2*mid r w-r = p.1 at hx
+    unfold hor
+    linarith
+  rw [e,abs_mul,abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+  exact mul_le_mul_of_nonneg_left h (by norm_num)
+
+lemma strip_diff {a b c d : ℝ} (good : Good a b) (hc : 0 < c) (hc' : c ≤ 1)
+    (ha : |a| ≤ d) (hb : |b-1| ≤ d) (p : I × I) :
+    dist (strip a b c p).1 p.1 ≤ d := by
+  by_cases hp : (p.2 : ℝ) ≤ c
+  · have e := (strip_in good hc hc' hp).2
+    have h := move_diff ha hb (encode_mem hc hp)
+    rw [← e] at h
+    change |2*((strip a b c p).1 : ℝ)-1-(2*(p.1 : ℝ)-1)| ≤ _ at h
+    rw [Subtype.dist_eq, Real.dist_eq,abs_le]
+    rw [abs_le] at h
+    constructor <;> linarith [h.1,h.2]
+  rw [strip, if_neg hp, dist_self]
+  exact (abs_nonneg _).trans ha
+
+lemma strip_edge {c : ℝ} (hc : 0 < c) (hc' : c ≤ 1) {a b : ℝ} (good : Good a b)
+    (x : I) :
+    ((strip a b c (x,0)).1 : ℝ) = (hor 1 (a+(b-a)*x)+1)/2 ∧
+    ((strip a b c (x,0)).2 : ℝ) = c*(1-dep 1 (a+(b-a)*x)) := by
+  have h : (((x,(0 : I)) : I × I).2 : ℝ) ≤ c := hc.le
+  obtain ⟨h1,h2,-⟩ := decode_info hc hc' (info good (encode_mem hc h)).1
+  have e : encode c (x,0) = (2*(x : ℝ)-1,1) := by simp [encode]
+  rw [e,edge a b _ x.property] at h1 h2
+  rw [strip,if_pos h,e,edge a b _ x.property]
+  exact ⟨h1,h2⟩
+
+lemma strip_bottom {a b c : ℝ} (good : Good a b) (hc : 0 < c) (hc' : c ≤ 1)
+    (ha : 0 ≤ a) (hb : b ≤ 1) (x : I) :
+    ((strip a b c (x,0)).1 : ℝ) = a+(b-a)*x ∧ (strip a b c (x,0)).2 = 0 := by
+  obtain ⟨u,v⟩ := strip_edge hc hc' good x
+  have h := sub_nonneg.mpr good.lt.le
+  obtain ⟨e,f⟩ := bottom 1 (a+(b-a)*x)
+    (add_nonneg ha (mul_nonneg h x.property.1))
+    (by linarith [mul_le_mul_of_nonneg_left x.property.2 h])
+  rw [e] at u
+  rw [f] at v
+  exact ⟨by linarith, Subtype.ext (by change ((strip a b c (x,0)).2 : ℝ) = 0; linarith)⟩
+
+end Square
+
+def Low (c : ℝ) (g : G) :=
+  (∀ x, c < coord 0 x → g x = x) ∧
+  (∀ x, coord 0 x ≤ c → coord 0 (g x) ≤ c)
+
+lemma Low.mul {c : ℝ} (hf : Low c g) (hg : Low c h) : Low c (g*h) := by
+  constructor
+  · intro x hx
+    rw [Homeomorph.mul_apply,hg.1 x hx,hf.1 x hx]
+  exact fun x hx => hf.2 _ (hg.2 x hx)
+
+lemma tile {i : ℕ} (hi : i ≠ 0) {c : ℝ} (hc : 0 < c) (hc' : c ≤ 1)
+    {a b : Q → ℝ} (ha : Continuous a) (hb : Continuous b)
+    (good : ∀ q, Square.Good (a q) (b q))
+    (indep : ∀ q v, a ((pair i 0 hi).put q v) = a q ∧ b ((pair i 0 hi).put q v) = b q) :
+    ∃ g : G, Low c g ∧ (∀ q j, j ≠ 0 → j ≠ i → g q j = q j) ∧
+      ∀ q, (g q i,g q 0) = Square.strip (a q) (b q) c (q i,q 0) := by
+  let P := pair i 0 hi
+  obtain ⟨g,hg⟩ := P.realize (fun x => Square.strip (a x) (b x) c (P.get x))
+    (Square.strip_cont ha hb P.cget hc) (by
+      intro x
+      have e (v) := (indep x v).1
+      have f (v) := (indep x v).2
+      change ∀ v, a (P.put x v) = a x at e
+      change ∀ v, b (P.put x v) = b x at f
+      simp_rw [e,f,P.gp]
+      exact Square.strip_bij (good x) hc hc')
+  have eq (x) : P.get (g x) = Square.strip (a x) (b x) c (P.get x) := by rw [hg,P.gp]
+  refine ⟨g, ⟨?_,?_⟩, ?_, eq⟩
+  · intro x hx
+    have h : ¬((P.get x).2 : ℝ) ≤ c := not_le.mpr hx
+    rw [hg, Square.strip, if_neg h, P.pg]
+  · intro x hx
+    change ((P.get (g x)).2 : ℝ) ≤ c
+    rw [eq]
+    exact (Square.strip_in (good x) hc hc' (p := P.get x) hx).1
+  · intro x j hj hji
+    rw [hg]
+    exact pair_out hi x _ hji hj
+
+-- Independent horizontal instructions preserve the common bottom.
+lemma tile_many (s : Finset ℕ) (c : ℝ) (R : ℕ → Q → I → Prop)
+    (D : ℕ → I → I → Prop)
+    (stable : ∀ i ∈ s, ∀ x y : Q, (∀ j, j ≠ 0 → j ∉ s → x j = y j) →
+      x i = y i → ∀ v, R i x v → R i y v)
+    (each : ∀ i ∈ s, i ≠ 0 ∧ ∃ g : G, Low c g ∧
+      (∀ x j, j ≠ 0 → j ≠ i → g x j = x j) ∧ (∀ x, D i (x i) (g x i)) ∧
+      ∀ x ∈ base, g x ∈ base ∧ R i x (g x i)) :
+    ∃ g : G, Low c g ∧ (∀ x j, j ≠ 0 → j ∉ s → g x j = x j) ∧
+      (∀ x i, i ∈ s → D i (x i) (g x i)) ∧ (∀ x ∈ base, g x ∈ base ∧
+        ∀ i ∈ s, R i x (g x i)) := by
+  classical
+  suffices H : ∀ t : Finset ℕ, t ⊆ s → ∃ g : G, Low c g ∧
+      (∀ x j, j ≠ 0 → j ∉ t → g x j = x j) ∧
+      (∀ x i, i ∈ t → D i (x i) (g x i)) ∧ (∀ x ∈ base, g x ∈ base ∧
+        ∀ i ∈ t, R i x (g x i)) from H s (Finset.Subset.refl _)
+  intro t
+  induction t using Finset.induction_on with
+  | empty =>
+    intro _
+    refine ⟨1,⟨fun _ _ => rfl, fun _ h => h⟩,fun _ _ _ _ => rfl, ?_, ?_⟩
+    · simp
+    · exact fun _ hx => ⟨hx,by simp⟩
+  | @insert i t hi ih =>
+    intro sub
+    have ins : i ∈ s := sub (Finset.mem_insert_self _ _)
+    have st : t ⊆ s := fun _ h => sub (Finset.mem_insert_of_mem h)
+    obtain ⟨g,hg,off,distg,bot⟩ := ih st
+    obtain ⟨ne,f,hf,out,distf,bf⟩ := each i ins
+    refine ⟨f*g,hf.mul hg,?_,?_,?_⟩
+    · intro x j hj hn
+      simp only [Finset.mem_insert,not_or] at hn
+      rw [Homeomorph.mul_apply,out _ _ hj hn.1,off _ _ hj hn.2]
+    · intro x j hj
+      rw [Homeomorph.mul_apply]
+      by_cases h : j = i
+      · subst j
+        exact (show D i (x i) (f (g x) i) by
+          have hh := distf (g x)
+          rwa [off x i ne hi] at hh)
+      have k := (Finset.mem_insert.mp hj).resolve_left h
+      rw [out _ _ (each j (st k)).1 h]
+      exact distg x j k
+    · intro x hx
+      obtain ⟨hx',gR⟩ := bot x hx
+      obtain ⟨hx'',fR⟩ := bf _ hx'
+      refine ⟨hx'',fun j hj => ?_⟩
+      rw [Homeomorph.mul_apply]
+      by_cases h : j = i
+      · subst j
+        exact stable _ ins (g x) x (fun j hj hn => off _ _ hj (mt (@st j) hn))
+          (off x i ne hi) _ fR
+      have k := (Finset.mem_insert.mp hj).resolve_left h
+      rw [out _ _ (each j (st k)).1 h]
+      exact gR j k
+
+namespace Track
+open Square
+
+def coded (N : ℕ) (q : Q) : Q :=
+  fun i => if i = 0 then 0 else clip (3*coord (N+i) q - 1)
+
+lemma coded_cont (N : ℕ) : Continuous (coded N) := by
+  apply continuous_pi
+  intro i
+  by_cases hi : i = 0
+  · simp only [coded,if_pos hi]
+    exact continuous_const
+  simp only [coded,if_neg hi]
+  unfold clip coord
+  fun_prop
+
+lemma coded_err {x : I} {v η : ℝ} (h : |v-((x : ℝ)+1)/3| ≤ η) :
+    dist (clip (3*v-1)) x ≤ 3*η := by
+  have hx : (x : ℝ) ∈ Icc (0 : ℝ) 1 := x.property
+  have he : |3*v-1-(x : ℝ)| ≤ 3*η := by
+    rw [show 3*v-1-(x : ℝ) = 3*(v-((x : ℝ)+1)/3) by ring, abs_mul,
+      abs_of_pos (by norm_num : (0 : ℝ) < 3)]
+    exact mul_le_mul_of_nonneg_left h (by norm_num)
+  have h0 := (abs_nonneg _).trans he
+  rw [Subtype.dist_eq, Real.dist_eq]
   calc
-    h = w⁻¹ * (w * h * w⁻¹) * w := by group
-    _ = w⁻¹ * bracket f g * w := by rw [he]
-    _ = _ := by unfold bracket; group
+    _ = |(clip (3*v-1) : ℝ) - (clip x : ℝ)| := by rw [clip_val hx]
+    _ ≤ _ := by
+      unfold clip
+      rw [coe_projIcc, coe_projIcc]
+      refine (abs_max_sub_max_le_max _ _ _ _).trans (max_le ?_
+        ((abs_min_sub_min_le_max _ _ _ _).trans (max_le ?_ he))) <;>
+        simpa only [sub_self, abs_zero] using h0
 
-private theorem mul_mem_power {W : Set CubeGroup} {f g : CubeGroup} {m n : ℕ}
-    (hf : f ∈ W ^ m) (hg : g ∈ W ^ n) : f * g ∈ W ^ (m + n) := by
-  rw [pow_add]
-  exact Set.mul_mem_mul hf hg
+lemma memorize {N M : ℕ} (hm : M ≤ N) {c η : ℝ} (hc : 0 < c) (hc' : c ≤ 1)
+    (he : 0 < η) (he' : η < 1/4) :
+    ∃ g : G, Low c g ∧ (∀ x j, j ≠ 0 → j ∉ Finset.Ico (N+1) (N+M+1) → g x j = x j) ∧
+      ∀ x ∈ base, g x ∈ base ∧ ∀ i, 0 < i → i ≤ M →
+        |coord (N+i) (g x) - (coord i x + 1)/3| ≤ η := by
+  let s := Finset.Ico (N+1) (N+M+1)
+  let m (j : ℕ) (x : Q) := (coord (j-N) x + 1)/3
+  let R (j : ℕ) (x : Q) (v : I) := |(v : ℝ) - m j x| ≤ η
+  have idx (j) (hj : j ∈ s) : N < j ∧ j ≤ N+M := by
+    obtain ⟨a,b⟩ := Finset.mem_Ico.mp hj
+    omega
+  have stable : ∀ j ∈ s, ∀ x y : Q, (∀ k, k ≠ 0 → k ∉ s → x k = y k) →
+      x j = y j → ∀ v, R j x v → R j y v := by
+    intro j hj x y same _ v hv
+    obtain ⟨l,u⟩ := idx j hj
+    have h := same (j-N) (by omega) (fun hs => by have := idx _ hs; omega)
+    simpa only [R,m,coord,h] using hv
+  have each (j) (hj : j ∈ s) : j ≠ 0 ∧ ∃ g : G, Low c g ∧
+      (∀ x k, k ≠ 0 → k ≠ j → g x k = x k) ∧
+      (∀ _x : Q, True) ∧ ∀ x ∈ base, g x ∈ base ∧ R j x (g x j) := by
+    obtain ⟨l,u⟩ := idx j hj
+    have hj0 : j ≠ 0 := by omega
+    have cm : Continuous (m j) := ((ccoord _).add continuous_const).div_const _
+    have interval (x) : 1/3 ≤ m j x ∧ m j x ≤ 2/3 := by
+      have hx : coord (j-N) x ∈ Icc (0 : ℝ) 1 := (x (j-N)).property
+      unfold m
+      constructor <;> linarith [hx.1,hx.2]
+    have good (x) : Good (m j x-η) (m j x+η) := by
+      obtain ⟨h1,h2⟩ := interval x
+      constructor <;> linarith
+    have indep (x) (v : I × I) : m j ((pair j 0 hj0).put x v) = m j x := by
+      unfold m coord
+      rw [pair_out hj0 x v (by omega) (by omega)]
+    obtain ⟨g,hg,ho,hb⟩ := tile hj0 hc hc' (cm.sub continuous_const)
+      (cm.add continuous_const) good (fun x v => by simp [indep])
+    refine ⟨hj0,g,hg,ho,fun _ => trivial,fun x hx => ?_⟩
+    have eq := hb x
+    change x 0 = 0 at hx
+    rw [hx] at eq
+    obtain ⟨h1,h2⟩ := interval x
+    have hs := strip_bottom (good x) hc hc' (by linarith) (by linarith) (x j)
+    change (g x j, g x 0) = strip (m j x - η) (m j x + η) c (x j, 0) at eq
+    rw [← eq] at hs
+    refine ⟨hs.2, ?_⟩
+    have hval : coord j (g x) = m j x-η+(m j x+η-(m j x-η))*(x j : ℝ) := hs.1
+    change |coord j (g x) - m j x| ≤ η
+    rw [hval,abs_le]
+    have h3 := mul_nonneg he.le (x j).property.1
+    have h4 := mul_le_mul_of_nonneg_left (x j).property.2 he.le
+    constructor <;> linarith
+  obtain ⟨g,hg,ho,-,hR⟩ := tile_many s c R (fun _ _ _ => True) stable each
+  refine ⟨g,hg,ho,fun x hx => ⟨(hR x hx).1,fun i hi hm' => ?_⟩⟩
+  have hj : N+i ∈ s := Finset.mem_Ico.mpr ⟨by omega,by omega⟩
+  simpa only [R,m,coord,Nat.add_sub_cancel_left] using (hR x hx).2 _ hj
 
-private theorem inv_mem_sq {W : Set CubeGroup} (hw : Covering W)
-    {w : CubeGroup} (h : w ∈ W ^ 2) : w⁻¹ ∈ W ^ 2 := by
-  rw [sq] at h ⊢
-  obtain ⟨x, hx, y, hy, rfl⟩ := h
-  rw [mul_inv_rev]
-  exact Set.mul_mem_mul (hw.2.1 y hy) (hw.2.1 x hx)
+lemma compress_low (n : ℕ) {r : ℝ} (hr : 0 < r) (hr' : r < 1/4) :
+    ∃ g : G, Low (3*r) g ∧ (∀ x j, j ≠ 0 → n ≤ j → g x j = x j) ∧
+      (∀ x j, 0 < j → j < n → dist (g x j) (x j) ≤ r) ∧
+      ∀ x ∈ base, g x ∈ base ∧ ∀ j, 0 < j → j < n →
+        coord j (g x) = r+(1-2*r)*coord j x := by
+  let s := Finset.Ico 1 n
+  let R (j : ℕ) (x : Q) (v : I) := (v : ℝ) = r+(1-2*r)*coord j x
+  have stable : ∀ j ∈ s, ∀ x y : Q, (∀ k, k ≠ 0 → k ∉ s → x k = y k) →
+      x j = y j → ∀ v, R j x v → R j y v := by
+    intro j _ x y _ same v hv
+    simpa only [R,coord,same] using hv
+  have each (j) (hj : j ∈ s) : j ≠ 0 ∧ ∃ g : G, Low (3*r) g ∧
+      (∀ x k, k ≠ 0 → k ≠ j → g x k = x k) ∧
+      (∀ x, dist (g x j) (x j) ≤ r) ∧ ∀ x ∈ base, g x ∈ base ∧ R j x (g x j) := by
+    have hj0 : j ≠ 0 := Nat.ne_of_gt (Finset.mem_Ico.mp hj).1
+    have good : Good r (1-r) := by constructor <;> linarith
+    have hc : 0 < 3*r := by positivity
+    have hc' : 3*r ≤ 1 := by linarith
+    obtain ⟨g,hg,ho,hb⟩ := tile hj0 hc hc' continuous_const continuous_const
+      (fun _ => good) (fun _ _ => ⟨rfl,rfl⟩)
+    refine ⟨hj0,g,hg,ho,fun x => ?_,fun x hx => ?_⟩
+    · have hd := strip_diff good hc hc' (abs_of_pos hr).le
+        (by rw [abs_le]; constructor <;> linarith) (x j,x 0)
+      rwa [← hb x] at hd
+    · have eq := hb x
+      change x 0 = 0 at hx
+      rw [hx] at eq
+      have hs := strip_bottom good hc hc' hr.le (by linarith) (x j)
+      rw [← eq, show 1-r-r = 1-2*r by ring] at hs
+      exact ⟨hs.2,hs.1⟩
+  obtain ⟨g,hg,ho,hd,hR⟩ := tile_many s (3*r) R (fun _ u v => dist v u ≤ r) stable each
+  refine ⟨g,hg,fun x j hj hn => ho x j hj ?_, fun x j hj hn => hd x j
+    (Finset.mem_Ico.mpr ⟨hj,hn⟩),fun x hx =>
+      ⟨(hR x hx).1, fun j hj hn => (hR x hx).2 j (Finset.mem_Ico.mpr ⟨hj,hn⟩)⟩⟩
+  exact fun he => hn.not_gt (Finset.mem_Ico.mp he).2
 
-private theorem move_support {A B : Set HilbertCube} {w h : CubeGroup}
-    (hw : Set.MapsTo w A B) (hh : FixedOff h A) : FixedOff (w * h * w⁻¹) B := by
+lemma lift_low (j : ℕ) (hj : 0 < j) {r δ : ℝ} (hr : 0 < r) (hr' : r < 1/4)
+    (hδ : 0 < δ) :
+    ∃ g : G, Low (3*r) g ∧ (∀ x k, k ≠ 0 → k ≠ j → g x k = x k) ∧
+      ∀ x ∈ base, |coord 0 (g x)-r| < δ := by
+  let η := min (1/6 : ℝ) (δ/2)
+  have hη : 0 < η := lt_min (by norm_num) (half_pos hδ)
+  have hi : η ≤ 1/6 := min_le_left _ _
+  have hηδ : η < δ := (min_le_right _ _).trans_lt (half_lt_self hδ)
+  let a := -1/3-η
+  let b := -1/3+η
+  have good : Good a b := by unfold a b; constructor <;> linarith
+  have hc : 0 < 3*r := by positivity
+  have hc' : 3*r ≤ 1 := by linarith
+  obtain ⟨g,hg,ho,hb⟩ := tile hj.ne' hc hc' continuous_const continuous_const
+    (fun _ => good) (fun _ _ => ⟨rfl,rfl⟩)
+  refine ⟨g,hg,ho,fun x hx => ?_⟩
+  have eq := hb x
+  change x 0 = 0 at hx
+  rw [hx] at eq
+  let w := a+(b-a)*(x j : ℝ)
+  have h1 : a ≤ w := le_add_of_nonneg_right (mul_nonneg
+    (sub_nonneg.mpr good.lt.le) (x j).property.1)
+  have h2 : w ≤ b := by
+    unfold w
+    linarith [mul_le_mul_of_nonneg_left (x j).property.2 (sub_nonneg.mpr good.lt.le)]
+  have h3 : w ≤ 0 := h2.trans (by unfold b; linarith)
+  have e := (strip_edge hc hc' good (x j)).2
+  rw [← eq, (Square.left 1 w zero_le_one h3).2] at e
+  change coord 0 (g x) = 3*r*(1-(1+w)) at e
+  rw [e,show 3*r*(1-(1+w))-r = -(3*r)*(w+1/3) by ring,abs_mul,abs_neg,abs_of_pos hc]
+  have he : |w+1/3| ≤ η := by
+    unfold a at h1
+    unfold b at h2
+    rw [abs_le]
+    constructor <;> linarith
+  exact (mul_le_of_le_one_left (abs_nonneg _) hc').trans_lt (he.trans_lt hηδ)
+
+lemma encoding : Encoding := by
+  intro ε _ n hn r hr hr' bd δ hδ
+  obtain ⟨M,d,hd,H⟩ := prefix_test (half_pos hδ)
+  let N := n+M
+  let j := N+M+1
+  have hN : M ≤ N := by unfold N; omega
+  have hNn : n ≤ N := by unfold N; omega
+  have jn : N < j := by unfold j; omega
+  let η := min (1/8 : ℝ) (d/3)
+  have hη : 0 < η := lt_min (by norm_num) (by positivity)
+  have hη' : η < 1/4 := (min_le_left _ _).trans_lt (by norm_num)
+  have hc : 0 < 3*r := by positivity
+  obtain ⟨A,hA,oa,ba⟩ := memorize hN hc (by linarith) hη hη'
+  obtain ⟨B,hB,ob,db,bb⟩ := compress_low n hr hr'
+  obtain ⟨C,hC,oc,bc⟩ := lift_low j (by omega) hr hr' hδ
+  let T := C*(B*A)
+  have low : Low (3*r) T := hC.mul (hB.mul hA)
+  have eq (x) (i : ℕ) (hi : 0 < i) (hin : i < n) : T x i = B (A x) i := by
+    exact oc _ i hi.ne' (by omega)
+  have sa (x) (i : ℕ) (hi : 0 < i) (hin : i < n) : A x i = x i :=
+    oa x i hi.ne' (fun h => by have := (Finset.mem_Ico.mp h).1; omega)
+  refine ⟨⟨coded N, coded_cont _⟩,T,?_,?_,?_,?_⟩
+  · intro x v
+    funext i
+    change coded N ((headBlock n).put x v) i = coded N x i
+    unfold coded coord
+    rw [headBlock_out (show n ≤ N+i by omega)]
+  · intro x
+    apply bd
+    intro i hi
+    by_cases h : i = 0
+    · subst i
+      rcases lt_or_ge (3*r) (coord 0 x) with h|h
+      · rw [low.1 x h,dist_self]
+        exact hc.le
+      rw [Subtype.dist_eq, Real.dist_eq,abs_le]
+      change -(3*r) ≤ coord 0 (T x) - coord 0 x ∧ coord 0 (T x) - coord 0 x ≤ 3*r
+      have p : 0 ≤ coord 0 x := (x 0).property.1
+      have q : 0 ≤ coord 0 (T x) := (T x 0).property.1
+      constructor <;> linarith [low.2 x h]
+    have ip := Nat.pos_of_ne_zero h
+    rw [eq x i ip hi]
+    have he := db (A x) i ip hi
+    rw [sa x i ip hi] at he
+    exact he.trans (by linarith)
+  · intro x hx
+    refine ⟨flat x,flat_base _,bd x _ (fun i _ => ?_)⟩
+    by_cases h : i = 0
+    · subst i
+      have h0 : coord 0 x ≤ 3*r := le_of_not_gt fun ht => hx (low.1 _ ht)
+      have hf : flat x 0 = 0 := flat_base x
+      rw [hf,Subtype.dist_eq,Real.dist_eq,show ((0 : I) : ℝ) = 0 from rfl,sub_zero,
+        abs_of_nonneg (x 0).property.1]
+      exact h0
+    simp only [flat,Function.update_of_ne h,dist_self]
+    exact hc.le
+  · intro x hx
+    obtain ⟨ax,err⟩ := ba x hx
+    obtain ⟨bx,low_eq⟩ := bb _ ax
+    constructor
+    · apply lt_of_le_of_lt _ (half_lt_self hδ)
+      apply H
+      intro i hi
+      change dist (coded N (T x) i) (x i) ≤ d
+      by_cases zi : i = 0
+      · subst i
+        change x 0 = 0 at hx
+        simpa [coded,hx] using hd.le
+      have hmem : T x (N+i) = A x (N+i) := by
+        change C (B (A x)) (N+i) = _
+        rw [oc _ _ (by omega) (by unfold j; omega),ob _ _ (by omega) (by omega)]
+      rw [coded,if_neg zi,coord,hmem]
+      exact (coded_err (err i (Nat.pos_of_ne_zero zi) hi.le)).trans
+        (by linarith [show η ≤ d/3 from min_le_right _ _])
+    · apply (dist_pi_lt_iff hδ).mpr
+      intro i
+      rw [Real.dist_eq]
+      change |coord i (T x)-(r+(1-2*r)*coord i x)| < δ
+      by_cases hi : (i : ℕ) = 0
+      · have h0 : coord 0 x = 0 := by
+          change x 0 = 0 at hx
+          simp [coord,hx]
+        rw [hi,h0,mul_zero,add_zero]
+        exact bc _ bx
+      have ip := Nat.pos_of_ne_zero hi
+      have he : coord i (T x) = coord i (B (A x)) := congrArg Subtype.val (eq x i ip i.isLt)
+      have ha : coord i (A x) = coord i x := congrArg Subtype.val (sa x i ip i.isLt)
+      rw [he,low_eq i ip i.isLt,ha,sub_self,abs_zero]
+      exact hδ
+
+end Track
+
+namespace Line
+
+lemma mono_max {f g : ℝ → ℝ} (hf : StrictMono f) (hg : StrictMono g) :
+    StrictMono (fun x => max (f x) (g x)) := fun _ _ h =>
+  max_lt ((hf h).trans_le (le_max_left _ _)) ((hg h).trans_le (le_max_right _ _))
+
+lemma mono_min {f g : ℝ → ℝ} (hf : StrictMono f) (hg : StrictMono g) :
+    StrictMono (fun x => min (f x) (g x)) := fun _ _ h =>
+  lt_min ((min_le_left _ _).trans_lt (hf h)) ((min_le_right _ _).trans_lt (hg h))
+
+lemma interval_bij {f : ℝ → ℝ} (hf : Continuous f) (hm : StrictMono f)
+    (h0 : f 0 = 0) (h1 : f 1 = 1) :
+    Function.Bijective (fun t : I => Square.clip (f t)) ∧
+    ∀ t : I, (Square.clip (f t) : ℝ) = f t := by
+  have h (t : I) : (Square.clip (f t) : ℝ) = f t :=
+    Square.clip_val ⟨h0.ge.trans (hm.monotone t.property.1),
+      (hm.monotone t.property.2).trans h1.le⟩
+  refine ⟨⟨fun x y e => ?_,fun y => ?_⟩,h⟩
+  · exact Subtype.ext (hm.injective ((h x).symm.trans ((congrArg Subtype.val e).trans (h y))))
+  · have hy : (y : ℝ) ∈ Icc (f 0) (f 1) := by rw [h0,h1]; exact y.property
+    obtain ⟨t,ht,e⟩ := intermediate_value_Icc zero_le_one hf.continuousOn hy
+    exact ⟨⟨t,ht⟩,Subtype.ext ((h ⟨t,ht⟩).trans e)⟩
+
+def tent (a l r b x : ℝ) := Square.clip (min ((x-a)/(l-a)) ((b-x)/(b-r)))
+
+lemma tent_cont (a l r b : ℝ) : Continuous (tent a l r b) := by
+  unfold tent Square.clip
+  fun_prop
+
+lemma tent_one {a l r b x : ℝ} (ha : a < l) (hb : r < b) (h : x ∈ Icc l r) :
+    tent a l r b x = 1 := by
+  have k : 1 ≤ min ((x-a)/(l-a)) ((b-x)/(b-r)) :=
+    le_min ((le_div_iff₀ (by linarith)).mpr (by linarith [h.1]))
+      ((le_div_iff₀ (by linarith)).mpr (by linarith [h.2]))
+  apply Subtype.ext
+  change max (0 : ℝ) (min 1 _) = 1
+  rw [min_eq_left k,max_eq_right zero_le_one]
+
+lemma tent_zero {a l r b x : ℝ} (ha : a < l) (hb : r < b) (h : x ∉ Ioo a b) :
+    tent a l r b x = 0 := by
+  have k : min ((x-a)/(l-a)) ((b-x)/(b-r)) ≤ 0 := by
+    by_cases e : a < x
+    · exact (min_le_right _ _).trans (div_nonpos_of_nonpos_of_nonneg
+        (sub_nonpos.mpr (le_of_not_gt (fun hx => h ⟨e,hx⟩))) (by linarith))
+    exact (min_le_left _ _).trans (div_nonpos_of_nonpos_of_nonneg
+      (sub_nonpos.mpr (le_of_not_gt e)) (by linarith))
+  apply Subtype.ext
+  change max (0 : ℝ) (min 1 _) = 0
+  rw [max_eq_left ((min_le_right _ _).trans k)]
+
+def slide (p L x : ℝ) := max x (min ((x+p)/2) ((3*x-p+2*L)/2))
+
+lemma slide_strict (p L : ℝ) : StrictMono (slide p L) := by
+  unfold slide
+  apply mono_max strictMono_id
+  apply mono_min
+  · intro x y h; linarith
+  · intro x y h; linarith
+
+lemma slide_off {p L x : ℝ} (hx : x ∉ Ioo (p-2*L) p) : slide p L x = x := by
+  apply max_eq_left
+  by_cases h : x < p
+  · have he : x ≤ p-2*L := le_of_not_gt fun ht => hx ⟨ht,h⟩
+    exact (min_le_right _ _).trans (by linarith)
+  exact (min_le_left _ _).trans (by linarith)
+
+lemma slide_on {p L x : ℝ} (hx : x ∈ Icc (p-L) p) : slide p L x = (x+p)/2 := by
+  unfold slide
+  rw [min_eq_left (show (x+p)/2 ≤ (3*x-p+2*L)/2 by linarith [hx.1]),
+    max_eq_right (by linarith [hx.2])]
+
+def lower (β x : ℝ) := max ((1-β)*x) ((2-β)*x-(1-β))
+
+def damp (β : ℝ) (t : I) (x : ℝ) := (1-(t : ℝ))*x+(t : ℝ)*lower β x
+
+lemma damp_strict {β : ℝ} (h : β < 1) (t : I) : StrictMono (damp β t) := by
+  have hm : StrictMono (lower β) := by
+    unfold lower
+    apply mono_max (strictMono_mul_left_of_pos (show 0 < 1-β by linarith))
+    intro x y e
+    linarith [mul_lt_mul_of_pos_left e (show 0 < 2-β by linarith)]
+  intro x y e
+  unfold damp
+  rcases t.property.1.eq_or_lt with k|k
+  · simp [← k,e]
+  exact add_lt_add_of_le_of_lt (mul_le_mul_of_nonneg_left e.le (sub_nonneg.mpr t.property.2))
+    (mul_lt_mul_of_pos_left (hm e) k)
+
+lemma damp_bij {β : ℝ} (h0 : 0 < β) (h : β < 1) (t : I) :
+    Function.Bijective (fun x : I => Square.clip (damp β t x)) ∧
+    ∀ x : I, (Square.clip (damp β t x) : ℝ) = damp β t x := by
+  apply interval_bij (by unfold damp lower; fun_prop) (damp_strict h t)
+  · unfold damp lower
+    rw [max_eq_left (by linarith)]
+    ring
+  · unfold damp lower
+    rw [max_eq_right (by linarith)]
+    ring
+
+lemma damp_bounds {β : ℝ} (hβ : 0 < β) (h : β < 1) (t x : I) :
+    (x : ℝ) - β ≤ damp β t x ∧ damp β t x ≤ x := by
+  have h1 : (x : ℝ) - β ≤ lower β x :=
+    le_max_of_le_left (by linarith [mul_le_mul_of_nonneg_left x.property.2 hβ.le])
+  have h2 : lower β x ≤ x := max_le (by linarith [mul_nonneg hβ.le x.property.1])
+    (by linarith [mul_le_mul_of_nonneg_left x.property.2 (sub_nonneg.mpr h.le)])
+  unfold damp
+  constructor
+  · linarith [mul_le_mul_of_nonneg_left h1 t.property.1,
+      mul_le_mul_of_nonneg_left t.property.2 hβ.le]
+  · linarith [mul_le_mul_of_nonneg_left h2 t.property.1]
+
+lemma damp_on {β : ℝ} (x : I) (hx : (x : ℝ) ≤ 1-β) :
+    damp β 1 x = (1-β)*(x : ℝ) := by
+  unfold damp lower
+  rw [max_eq_left (by linarith)]
+  simp
+
+end Line
+
+lemma along (n : ℕ) (f : I → I → I) (hf : Continuous (Function.uncurry f))
+    (bij : ∀ t, Function.Bijective (f t)) :
+    ∃ g : G, (∀ x, g x n = x n) ∧ ∀ x i, i ≠ n → g x i = f (x n) (x i) := by
+  let F (x : Q) (i : ℕ) := if i = n then x i else f (x n) (x i)
+  have atn (x) : F x n = x n := if_pos rfl
+  have away (x i) (hi : i ≠ n) : F x i = f (x n) (x i) := if_neg hi
+  have b : Function.Bijective F := by
+    constructor
+    · intro x y e
+      have h := congrFun e n
+      rw [atn,atn] at h
+      funext i
+      by_cases hi : i = n
+      · subst i; exact h
+      have he := congrFun e i
+      rw [away x _ hi,away y _ hi,h] at he
+      exact (bij _).1 he
+    · intro y
+      choose x hx using fun i => (bij (y n)).2 (y i)
+      let z := Function.update x n (y n)
+      have hn : z n = y n := Function.update_self ..
+      refine ⟨z,?_⟩
+      funext i
+      by_cases hi : i = n
+      · rw [hi,atn,hn]
+      rw [away _ _ hi,hn,show z i = x i from Function.update_of_ne hi _ _,hx]
+  have hc : Continuous (Equiv.ofBijective F b) := by
+    change Continuous F
+    apply continuous_pi
+    intro i
+    by_cases h : i = n
+    · subst i
+      simp_rw [atn]
+      exact continuous_apply _
+    simp_rw [away _ _ h]
+    exact hf.comp ((continuous_apply n : Continuous (fun x : Q => x n)).prodMk (continuous_apply i))
+  exact ⟨hc.homeoOfEquivCompactToT2,atn,away⟩
+
+lemma single (n : ℕ) (f : I → I) (hf : Continuous f) (bij : Function.Bijective f) :
+    ∃ g : G, (∀ x, g x n = f (x n)) ∧ ∀ x i, i ≠ n → g x i = x i := by
+  let e := (show Continuous (Equiv.ofBijective f bij) from hf).homeoOfEquivCompactToT2
+  let g : G := Homeomorph.piCongrRight (fun i : ℕ => if i = n then e else Homeomorph.refl I)
+  have applyg (x : Q) (i : ℕ) : g x i = (if i = n then e else Homeomorph.refl I) (x i) := rfl
+  refine ⟨g,fun x => ?_,fun x i h => ?_⟩
+  · exact (applyg x n).trans (congrArg (fun u : I ≃ₜ I => u (x n)) (if_pos rfl))
+  · exact (applyg x i).trans (congrArg (fun u : I ≃ₜ I => u (x i)) (if_neg h))
+
+namespace Square
+
+lemma contract_pl {r w α : ℝ} (hr : r ∈ Icc (0 : ℝ) 1) (hw : w ∈ Icc (-r) (2*r))
+    (hα : 0 ≤ α) (ha : α ≤ 1) :
+    pl 0 (1-α) r w ≤ w ∧ w-pl 0 (1-α) r w ≤ α ∧
+    max (-pl 0 (1-α) r w) 0 = max (-w) 0 := by
+  let v := mid r w - max (w-r) 0
+  have h : 0 ≤ v ∧ v ≤ max w 0 ∧ v ≤ 1 := by
+    unfold v mid
+    refine ⟨?_, (sub_le_self _ (le_max_right _ _)).trans (min_le_left _ _),
+      (sub_le_self _ (le_max_right _ _)).trans ((min_le_right _ _).trans hr.2)⟩
+    rw [sub_nonneg]
+    exact max_le (le_min (by linarith [le_max_left w 0,hr.1]) (by linarith [hw.2]))
+      (le_min (le_max_right _ _) hr.1)
+  have e : pl 0 (1-α) r w = w-α*v := by
+    unfold pl v
+    linear_combination -(split_w r w hr.1)
+  rw [e]
+  refine ⟨sub_le_self _ (mul_nonneg hα h.1), ?_, ?_⟩
+  · rw [sub_sub_cancel]
+    exact mul_le_of_le_one_right hα h.2.2
+  rcases le_total w 0 with hw'|hw'
+  · have hv : v = 0 := le_antisymm (h.2.1.trans (max_eq_right hw').le) h.1
+    rw [hv,mul_zero,sub_zero]
+  have hn : 0 ≤ w-α*v := sub_nonneg.mpr
+    ((mul_le_of_le_one_left h.1 ha).trans (h.2.1.trans (max_eq_left hw').le))
+  rw [max_eq_right (neg_nonpos.mpr hn),max_eq_right (neg_nonpos.mpr hw')]
+
+lemma depth_gain {p : ℝ × ℝ} (hp : p ∈ box) {α : ℝ} (h : 0 ≤ α) (ha : α ≤ 1) :
+    p.2 ≤ (move 0 (1-α) p).2 ∧ (move 0 (1-α) p).2 - p.2 ≤ α := by
+  let r := radius p.1 p.2
+  let w := arc p.1 p.2
+  let w' := pl 0 (1-α) r w
+  obtain ⟨hw,-,hz⟩ := read p.1 p.2 hp.2.1
+  obtain ⟨hl,hu,eq⟩ := contract_pl (bounds hp) hw h ha
+  change dep r w = p.2 at hz
+  change p.2 ≤ dep r w' ∧ dep r w' - p.2 ≤ α
+  change w' ≤ w at hl
+  change w-w' ≤ α at hu
+  change max (-w') 0 = max (-w) 0 at eq
+  unfold dep at hz ⊢
+  rw [eq]
+  constructor
+  · linarith [max_le_max (sub_le_sub hl (le_refl r)) (le_refl (0 : ℝ))]
+  · have k := max_sub_max_le_max (w-r) 0 (w'-r) 0
+    have e : max (w-r-(w'-r)) (0-0) ≤ α := max_le (by linarith) (by linarith)
+    linarith
+
+lemma strip_gain {p : I × I} {β c : ℝ} (hc : 0 < c) (hc' : c ≤ 1)
+    (hβ : 0 < β) (hβ' : β < 1/8) (t : I) :
+    ((strip 0 (1-2*β*t) c p).2 : ℝ) ≤ p.2 ∧
+      (p.2 : ℝ) - (strip 0 (1-2*β*t) c p).2 ≤ 2*β*c := by
+  by_cases hp : (p.2 : ℝ) ≤ c
+  · have h := mul_nonneg (show 0 ≤ 2*β by positivity) t.property.1
+    have k : 2*β*(t : ℝ) ≤ 2*β := mul_le_of_le_one_right (by positivity) t.property.2
+    have good : Good 0 (1-2*β*t) := by constructor <;> linarith
+    have hq := encode_mem hc hp
+    have he := (decode_info hc hc' (info good hq).1).2.1
+    obtain ⟨l,u⟩ := depth_gain hq h (by linarith)
+    change 1-(p.2 : ℝ)/c ≤ _ at l
+    change _ - (1-(p.2 : ℝ)/c) ≤ _ at u
+    rw [strip,if_pos hp,he]
+    have eq : c*((p.2 : ℝ)/c) = (p.2 : ℝ) := mul_div_cancel₀ _ hc.ne'
+    constructor
+    · linarith [mul_le_mul_of_nonneg_left l hc.le]
+    · linarith [mul_le_mul_of_nonneg_left (u.trans k) hc.le]
+  rw [strip,if_neg hp,sub_self]
+  exact ⟨le_rfl, by positivity⟩
+
+lemma inside {p : ℝ × ℝ} (hp : p ∈ box) {β : ℝ} (h : 0 < β) (h' : β < 1/8)
+    (hz : 1-β/2 ≤ p.2) : ((move 0 (1-2*β) p).1 + 1)/2 ≤ 1-β := by
+  let r := radius p.1 p.2
+  let w := arc p.1 p.2
+  have h1 : 1-β/2 ≤ r := hz.trans (le_max_right _ _)
+  have h2 : r ≤ 1 := (bounds hp).2
+  have h3 : max (w-r) 0 ≤ β/2 := by
+    have he := (read p.1 p.2 hp.2.1).2.2
+    change r - max (-w) 0 - max (w-r) 0 = p.2 at he
+    linarith [le_max_right (-w) 0]
+  have h4 : pl 0 (1-2*β) r w ≤ (1-β)*r := by
+    have H : (1-2*β)*mid r w ≤ (1-2*β)*r :=
+      mul_le_mul_of_nonneg_left (min_le_right _ _) (by linarith)
+    unfold pl
+    linarith [le_max_right (-w) (0 : ℝ), mul_le_mul_of_nonneg_left h3 (show 0 ≤ 1+2*β by linarith),
+      mul_le_mul_of_nonneg_left h1 h.le, mul_lt_mul_of_pos_left h' h]
+  have h5 : mid r (pl 0 (1-2*β) r w) ≤ (1-β)*r :=
+    (min_le_left _ _).trans (max_le h4 (mul_nonneg (by linarith) (by linarith)))
+  change (2*mid r (pl 0 (1-2*β) r w)-r+1)/2 ≤ _
+  linarith [mul_le_mul_of_nonneg_left h2 (show 0 ≤ 1-2*β by linarith)]
+
+lemma strip_inside {p : I × I} {β c : ℝ} (hc : 0 < c) (hc' : c ≤ 1)
+    (h : 0 < β) (h' : β < 1/8) (thin : (p.2 : ℝ) ≤ β/2*c) :
+    ((strip 0 (1-2*β) c p).1 : ℝ) ≤ 1-β := by
+  have hp : (p.2 : ℝ) ≤ c := thin.trans (mul_le_of_le_one_left hc.le (by linarith))
+  have good : Good 0 (1-2*β) := by constructor <;> linarith
+  have hq := encode_mem hc hp
+  rw [strip,if_pos hp,(decode_info hc hc' (info good hq).1).1]
+  exact inside hq h h' (sub_le_sub (le_refl _) ((div_le_iff₀ hc).mpr thin))
+
+end Square
+
+def startSet (n : ℕ) (l r d : ℝ) :=
+  {x : Q | coord n x ∈ Icc l r ∧ coord (n+1) x ≤ d}
+
+lemma pair_map {i j : ℕ} (h : i ≠ j) (F : I × I → I × I) (hc : Continuous F)
+    (hb : Function.Bijective F) :
+    ∃ g : G, (∀ x, (g x i,g x j) = F (x i,x j)) ∧
+      ∀ x k, k ≠ i → k ≠ j → g x k = x k := by
+  let P := pair i j h
+  obtain ⟨g,hg⟩ := P.realize (F ∘ P.get) (hc.comp P.cget)
+    (fun x => by simpa only [Function.comp_apply,P.gp] using hb)
+  refine ⟨g,fun x => ?_,fun x k hi hj => ?_⟩
+  · change P.get (g x) = F (P.get x)
+    simp only [hg,P.gp,Function.comp_apply]
+  · rw [hg]
+    exact pair_out h x _ hi hj
+
+lemma fitting_edge {l r d : ℝ} (hl : 0 < l) (hlr : l < r) (hr : r < 1) (hd : 0 < d) :
+    ∃ (F : I × I → I × I), Continuous F ∧ Function.Bijective F ∧
+      ∃ δ : ℝ, 0 < δ ∧ ∀ x y : I, (y : ℝ) < δ →
+        ((F (x,y)).2 : ℝ) ∈ Ioo l r ∧ ((F (x,y)).1 : ℝ) < d := by
+  let a := -(2*r+l)/3
+  let b := -(r+2*l)/3
+  have good : Square.Good a b := by unfold a b; constructor <;> linarith
+  let F := Square.strip a b 1
+  have hc : Continuous F :=
+    Square.strip_cont continuous_const continuous_const continuous_id zero_lt_one
+  let U := {q : I × I | ((F q).2 : ℝ) ∈ Ioo l r ∧ ((F q).1 : ℝ) < d}
+  have ho : IsOpen U := (isOpen_Ioo.preimage hc.snd.subtype_val).inter
+    (isOpen_lt hc.fst.subtype_val continuous_const)
+  have hsub : (univ : Set I) ×ˢ ({0} : Set I) ⊆ U := by
+    rintro ⟨x,y⟩ ⟨-,hy⟩
+    change y = 0 at hy
+    subst y
+    let w := a+(b-a)*(x : ℝ)
+    have low : a ≤ w := le_add_of_nonneg_right
+      (mul_nonneg (sub_nonneg.mpr good.lt.le) x.property.1)
+    have high : w ≤ b := by
+      unfold w
+      linarith [mul_le_mul_of_nonneg_left x.property.2 (sub_nonneg.mpr good.lt.le)]
+    have h : w ≤ 0 := high.trans (by unfold b; linarith)
+    have e := Square.strip_edge zero_lt_one le_rfl good x
+    rw [(Square.left 1 w zero_le_one h).1,(Square.left 1 w zero_le_one h).2] at e
+    change ((F (x,0)).2 : ℝ) ∈ Ioo l r ∧ ((F (x,0)).1 : ℝ) < d
+    change ((F (x,0)).1 : ℝ) = (-1+1)/2 ∧ ((F (x,0)).2 : ℝ) = 1*(1-(1+w)) at e
+    unfold a at low
+    unfold b at high
+    refine ⟨⟨?_,?_⟩,?_⟩ <;> linarith [e.1,e.2]
+  obtain ⟨V,W,-,hw,hV,hW,h⟩ := generalized_tube_lemma isCompact_univ isCompact_singleton ho hsub
+  obtain ⟨δ,hδ,hs⟩ := Metric.mem_nhds_iff.mp (hw.mem_nhds (hW (mem_singleton 0)))
+  refine ⟨F,hc,Square.strip_bij good zero_lt_one le_rfl,δ,hδ,fun x y hy =>
+    h (show (x,y) ∈ V ×ˢ W from ⟨hV (mem_univ x),hs ?_⟩)⟩
+  change |(y : ℝ) - 0| < δ
+  rw [sub_zero,abs_of_nonneg y.property.1]
+  exact hy
+
+lemma shrink_end {δ : ℝ} (hδ : 0 < δ) :
+    ∃ f : I → I, Continuous f ∧ Function.Bijective f ∧ ∀ t : I, (t : ℝ) ≤ 3/4 →
+      (f t : ℝ) < δ := by
+  let b := min (1/2 : ℝ) (δ/2)
+  have hb : 0 < b := lt_min (by norm_num) (half_pos hδ)
+  have hb' : b < 1 := (min_le_left _ _).trans_lt (by norm_num)
+  have bd : b < δ := (min_le_right _ _).trans_lt (half_lt_self hδ)
+  let f (x : ℝ) := max (b*x) ((4-3*b)*x-3*(1-b))
+  have hc : Continuous f := by unfold f; fun_prop
+  have hm : StrictMono f := by
+    unfold f
+    apply Line.mono_max (strictMono_mul_left_of_pos hb)
+    intro x y e
+    linarith [mul_lt_mul_of_pos_left e (show 0 < 4-3*b by linarith)]
+  have h0 : f 0 = 0 := by
+    unfold f
+    rw [max_eq_left (by linarith),mul_zero]
+  have h1 : f 1 = 1 := by
+    unfold f
+    rw [max_eq_right (by linarith)]
+    ring
+  obtain ⟨bij,eq⟩ := Line.interval_bij hc hm h0 h1
+  refine ⟨_,?_,bij,fun t ht => ?_⟩
+  · unfold Square.clip
+    fun_prop
+  rw [eq]
+  unfold f
+  apply max_lt
+  · exact (mul_le_of_le_one_right hb.le t.property.2).trans_lt bd
+  linarith [mul_le_mul_of_nonneg_left ht (show 0 ≤ 4-3*b by linarith)]
+
+lemma fit_strip (n : ℕ) {l r d : ℝ} (hl : 0 < l) (hlr : l < r) (hr : r < 1) (hd : 0 < d) :
+    Fit n (sideL n) (startSet n l r d) ∧ Fit n (sideR n) (startSet n l r d) := by
+  obtain ⟨F,hc,hb,δ,hδ,hf⟩ := fitting_edge hl hlr hr hd
+  obtain ⟨B,eq,off⟩ := pair_map (Nat.succ_ne_self n) F hc hb
+  obtain ⟨f,cf,bf,small⟩ := shrink_end hδ
+  have aux (s : Set Q) (hs : IsCompact s) (u : I → I) (cu : Continuous u)
+      (bu : Function.Bijective u) (low : ∀ x ∈ s, (u (x n) : ℝ) ≤ 3/4) :
+      Fit n s (startSet n l r d) := by
+    obtain ⟨A,hA,oa⟩ := single n (f ∘ u) (cf.comp cu) (bf.comp bu)
+    refine ⟨hs,B*A,fun x i hi => ?_,fun x hx => ?_⟩
+    · rw [Homeomorph.mul_apply,off _ _ (by omega) hi.ne,oa _ _ hi.ne]
+    have ho : IsOpen {q | coord n q ∈ Ioo l r ∧ coord (n+1) q < d} :=
+      (isOpen_Ioo.preimage (ccoord n)).inter (isOpen_lt (ccoord _) continuous_const)
+    have hsub : {q | coord n q ∈ Ioo l r ∧ coord (n+1) q < d} ⊆ startSet n l r d :=
+      fun q h => ⟨Ioo_subset_Icc_self h.1,h.2.le⟩
+    apply interior_maximal hsub ho
+    have e := hf (A x (n+1)) (A x n) (by rw [hA]; exact small _ (low x hx))
+    rw [← eq (A x)] at e
+    exact e
+  refine ⟨aux _ (isClosed_le (ccoord n) continuous_const).isCompact id continuous_id
+    Function.bijective_id (fun _ hx => hx), aux _ (isClosed_le continuous_const
+      (ccoord n)).isCompact unitInterval.symm unitInterval.continuous_symm
+      unitInterval.symm_bijective ?_⟩
   intro x hx
-  have hn : w.symm x ∉ A := by
-    intro hy
-    apply hx
-    simpa only [Homeomorph.apply_symm_apply] using hw hy
-  change w (h (w.symm x)) = x
-  rw [hh _ hn, w.apply_symm_apply]
+  change 1/4 ≤ coord n x at hx
+  change 1-coord n x ≤ 3/4
+  linarith
 
-theorem forty_of_parts (split : CanSplit) (sel : CanSelect) (shift : CanShift) :
-    PowerForty := by
-  intro W hw
-  obtain ⟨t, a, b, hab, push, U, hu, comm⟩ := sel W hw
-  obtain ⟨s, c, d, hst, hcd, _, _, V, hv, move⟩ := shift t a b hab U hu
-  have half : ∀ k : Bool, ∀ h ∈ V, FixedOff h (band t c d ∩ side s k) → h ∈ W ^ 8 := by
-    intro k h hh hs
-    obtain ⟨f, hf, g, hg, hfs, hgs, rfl⟩ := move k h hh hs
-    exact comm f hf g hg hfs hgs
-  obtain ⟨L, hl, dec⟩ := split s (band t c d)
-    (Or.inr ⟨t, c, d, hst, hcd, rfl⟩) V hv
-  have localBand : ∀ h ∈ L, FixedOff h (band t c d) → h ∈ W ^ 16 := by
-    intro h hh hs
-    obtain ⟨f, hf, g, hg, hfs, hgs, rfl⟩ := dec h hh hs
-    exact mul_mem_power (half false f hf hfs) (half true g hg hgs)
-  have large : ∀ k : Bool, ∃ N ∈ atId, ∀ h ∈ N, FixedOff h (side t k) → h ∈ W ^ 20 := by
-    intro k
-    obtain ⟨w, hw2, hmap⟩ := push c d hcd k
-    refine ⟨(fun h => w * h * w⁻¹) ⁻¹' L, (conj_near w) hl, ?_⟩
-    intro h hh hs
-    have h16 := localBand (w * h * w⁻¹) hh (move_support hmap hs)
-    have h20 := mul_mem_power (mul_mem_power (inv_mem_sq hw hw2) h16) hw2
-    simpa only [mul_assoc, inv_mul_cancel, mul_one, inv_mul_cancel_left] using h20
-  obtain ⟨M, hm, left⟩ := large false
-  obtain ⟨N, hn, right⟩ := large true
-  obtain ⟨O, ho, last⟩ := split t Set.univ (Or.inl rfl) (M ∩ N) (inter_mem hm hn)
-  refine mem_of_superset ho ?_
-  intro h hh
-  obtain ⟨f, hf, g, hg, hfs, hgs, rfl⟩ := last h hh (by
+-- A base interval with a moving sequence of disjoint closed subintervals.
+structure Rail (n : ℕ) (a b η : ℝ) where
+  l : ℕ → ℝ
+  r : ℕ → ℝ
+  pos : 0 < l 0
+  len : l 0 < r 0
+  top : r 0 < 1
+  u : ℕ → Set Q
+  sep : Separated u
+  sub : ∀ j, u j ⊆ Window n a b
+  incl : ∀ j x, coord n x ∈ Icc (l j) (r j) → x ∈ u j
+  narrow : ∀ ε : ℝ, 0 < ε → ∀ᶠ j in atTop, r j - l j ≤ ε
+  t : ℕ → I → I
+  ct : ∀ j, Continuous (t j)
+  active : ∀ j x, coord n x ∈ Icc (l j) (r j) → t j (x n) = 1
+  idle : ∀ j x, x ∉ u j → t j (x n) = 0
+  τ : I → I
+  cτ : Continuous τ
+  on_all : ∀ j x, x ∈ u j → τ (x n) = 1
+  off_all : ∀ x, x ∉ Window n a b → τ (x n) = 0
+  B : G
+  sb : Supp (Window n a b) B
+  db : ∀ x, dist (B x n) (x n) ≤ η
+  base : ∀ x y, coord n x = coord n y → coord n (B x) = coord n (B y)
+  same : ∀ x i, i ≠ n → B x i = x i
+  moves : ∀ j x, coord n x ∈ Icc (l j) (r j) → coord n (B x) ∈ Icc (l (j+1)) (r (j+1))
+
+lemma make_rail (n : ℕ) {a b η : ℝ} (ha : 0 < a) (hab : a < b) (hb : b < 1)
+    (hη : 0 < η) : Nonempty (Rail n a b η) := by
+  let p := (a+b)/2
+  let L := min ((b-a)/8) (η/4)
+  have hL : 0 < L := lt_min (by linarith) (by linarith)
+  have la : L ≤ (b-a)/8 := min_le_left _ _
+  have le : L ≤ η/4 := min_le_right _ _
+  have pl : a < p-2*L := by unfold p; linarith
+  have pr : p+L < b := by unfold p; linarith
+  let w (j : ℕ) := L*(1/2 : ℝ)^j
+  have wp (j) : 0 < w j := by unfold w; positivity
+  have step (j) : w (j+1) = w j/2 := by unfold w; rw [pow_succ]; ring
+  have anti : StrictAnti w := strictAnti_nat_of_succ_lt (fun j => by rw [step]; linarith [wp j])
+  have bound (j) : w j ≤ L := by simpa [w] using anti.antitone (Nat.zero_le j)
+  let u (j : ℕ) := Window n (p-w j) (p-w (j+1))
+  let l (j : ℕ) := p - 7/8*w j
+  let r (j : ℕ) := p - 3/4*w j
+  have first (j) : p-w j < l j := by unfold l; linarith [wp j]
+  have last (j) : r j < p-w (j+1) := by unfold r; rw [step]; linarith [wp j]
+  have smaller (j x) (hx : x ∈ u j) : coord n x ∈ Icc (p-L) p := by
+    change p-w j < coord n x ∧ coord n x < p-w (j+1) at hx
+    exact ⟨by linarith [hx.1,bound j],by linarith [hx.2,wp (j+1)]⟩
+  have sub (j) : u j ⊆ Window n a b := by
     intro x hx
-    exact (hx (Set.mem_univ x)).elim)
-  rw [Set.univ_inter] at hfs hgs
-  exact mul_mem_power (left f hf.1 hfs) (right g hg.2 hgs)
+    obtain ⟨hx1,hx2⟩ := smaller j x hx
+    exact ⟨by linarith, by linarith⟩
+  have incl (j x) (hx : coord n x ∈ Icc (l j) (r j)) : x ∈ u j :=
+    ⟨(first j).trans_le hx.1,hx.2.trans_lt (last j)⟩
+  let f := Line.slide p L
+  have fc : Continuous f := by unfold f Line.slide; fun_prop
+  have h0 : f 0 = 0 := Line.slide_off (fun h => by linarith [h.1])
+  have h1 : f 1 = 1 := Line.slide_off (fun h => by linarith [h.2])
+  obtain ⟨bij,eq⟩ := Line.interval_bij fc (Line.slide_strict p L) h0 h1
+  obtain ⟨B,be,bs⟩ := single n (fun x : I => Square.clip (f x)) (by unfold Square.clip; fun_prop) bij
+  have app (x) : coord n (B x) = f (coord n x) := by
+    unfold coord
+    rw [be,eq]
+  have mo : StrictMono f := Line.slide_strict p L
+  let t (j : ℕ) (x : I) := Line.tent (p-w j) (l j) (r j) (p-w (j+1)) x
+  let τ (x : I) := Line.tent a (p-L) p b x
+  have al : a < p-L := by linarith
+  have br : p < b := by linarith
+  refine ⟨⟨l,r,?_,?_,?_,u,?_,sub,incl,?_,t,fun j =>
+    (Line.tent_cont _ _ _ _).comp continuous_subtype_val,
+    fun j x hx => Line.tent_one (first j) (last j) hx,
+    fun j x hx => Line.tent_zero (first j) (last j) hx,τ,
+    (Line.tent_cont _ _ _ _).comp continuous_subtype_val,
+    fun j x hx => Line.tent_one al br (smaller j x hx),
+    fun x hx => Line.tent_zero al br hx,B,?_,?_,?_,bs,?_⟩⟩
+  · linarith [first 0,bound 0]
+  · unfold l r
+    linarith [wp 0]
+  · exact (last 0).trans ((sub_lt_self _ (wp _)).trans (br.trans hb))
+  · intro i j x hi hj
+    change p-w i < coord n x ∧ coord n x < p-w (i+1) at hi
+    change p-w j < coord n x ∧ coord n x < p-w (j+1) at hj
+    rcases lt_trichotomy i j with h|h|h
+    · exact ((sub_le_sub (le_refl p) (anti.antitone (show i+1 ≤ j from h))).not_gt
+        (hj.1.trans hi.2)).elim
+    · exact h
+    · exact ((sub_le_sub (le_refl p) (anti.antitone (show j+1 ≤ i from h))).not_gt
+        (hi.1.trans hj.2)).elim
+  · intro ε hε
+    have hw : Tendsto w atTop (𝓝 0) := by
+      simpa [w] using (tendsto_pow_atTop_nhds_zero_of_lt_one (show (0:ℝ) ≤ 1/2 by norm_num)
+        (by norm_num)).const_mul L
+    filter_upwards [hw.eventually (gt_mem_nhds hε)] with j hj
+    unfold l r
+    linarith [wp j]
+  · intro x hx
+    funext i
+    by_cases h : i = n
+    · subst i
+      have hout : coord n x ∉ Ioo (p-2*L) p := fun hi =>
+        hx ⟨pl.trans hi.1, hi.2.trans br⟩
+      exact Subtype.ext ((app x).trans (Line.slide_off hout))
+    exact bs _ _ h
+  · intro x
+    change dist (coord n (B x)) (coord n x) ≤ _
+    rw [app,Real.dist_eq]
+    by_cases hx : coord n x ∈ Ioo (p-2*L) p
+    · have h₁ : f (p-2*L) = p-2*L := Line.slide_off (fun h => lt_irrefl _ h.1)
+      have h₂ : f p = p := Line.slide_off (fun h => lt_irrefl _ h.2)
+      rw [abs_le]
+      constructor <;> linarith [mo hx.1,mo hx.2,hx.1,hx.2]
+    change |Line.slide p L _ - _| ≤ _
+    rw [Line.slide_off hx,sub_self,abs_zero]
+    exact hη.le
+  · intro x y he
+    rw [app,app,he]
+  · intro j x hx
+    rw [app]
+    unfold f
+    rw [Line.slide_on (smaller j x (incl j x hx))]
+    obtain ⟨hl,hr⟩ := hx
+    unfold l at hl ⊢
+    unfold r at hr ⊢
+    rw [step]
+    constructor <;> linarith
 
-theorem main_proof : ∀ (H : Type) [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
-    [SecondCountableTopology H] (f : (HilbertCube ≃ₜ HilbertCube) →* H),
-    @Continuous _ _ compactOpenHomeo _ f := by
-  exact continuous_of_forty
-    (forty_of_parts (split_small (extend_avoidable position_avoidable)) select_strip shift_halves)
+lemma Square.strip_id {c : ℝ} (hc : 0 < c) (x : I × I) : Square.strip 0 1 c x = x := by
+  by_cases h : (x.2 : ℝ) ≤ c
+  · rw [Square.strip,if_pos h]
+    have hp := Square.encode_mem hc h
+    generalize hy : Square.encode c x = y at hp ⊢
+    have e : Square.move 0 1 y = y := by
+      have hr := (Square.bounds hp).1
+      have hw (w) : Square.pl 0 1 (Square.radius y.1 y.2) w = w := by
+        unfold Square.pl
+        linear_combination -(Square.split_w _ w hr)
+      obtain ⟨-,hx,hz⟩ := Square.read y.1 y.2 hp.2.1
+      simp only [Square.move,hw,hx,hz]
+    rw [e,← hy,Square.decode_encode hc]
+  rw [Square.strip,if_neg h]
 
-end OMA.S_mo_348345
-theorem OMA.solution : type_of% @OMA.S_mo_348345.main := OMA.S_mo_348345.main_proof
+namespace Rail
+
+variable {n : ℕ} {a b η β : ℝ} (D : Rail n a b η)
+
+def panel (j : ℕ) := {x | coord n x ∈ Icc (D.l j) (D.r j)}
+
+def Applies (β : ℝ) (j : ℕ) (g : G) :=
+  Supp (D.u j) g ∧
+  (∀ x i, i ≠ j → i ≠ n+1 → g x i = x i) ∧
+  (∀ x, g x n = x n) ∧
+  (∀ x, coord (n+1) (g x) ≤ coord (n+1) x ∧
+    coord (n+1) x - coord (n+1) (g x) ≤ 2*β*(1-β)^j) ∧
+  (∀ x, dist (g x j) (x j) ≤ 2*β) ∧
+  (j ≠ n → j ≠ n+1 → ∀ x ∈ D.panel j, coord (n+1) x ≤ β/2*(1-β)^j →
+    coord j (g x) ≤ 1-β)
+
+lemma step_map (hβ : 0 < β) (h : β < 1/8) (j : ℕ) : ∃ g : G, D.Applies β j g := by
+  have hc : 0 < (1-β)^j := pow_pos (by linarith) _
+  have hc' : (1-β)^j ≤ 1 := pow_le_one₀ (by linarith) (by linarith)
+  by_cases special : j = n ∨ j = n+1
+  · refine ⟨1,fun _ _ => rfl,fun _ _ _ _ => rfl,fun _ => rfl,
+      fun x => ⟨le_rfl,?_⟩,fun x => ?_,fun h1 h2 => (special.elim h1 h2).elim⟩
+    · rw [Homeomorph.one_apply,sub_self]
+      positivity
+    · rw [Homeomorph.one_apply,dist_self]
+      positivity
+  obtain ⟨hn,hj⟩ := not_or.mp special
+  let c := (1-β)^j
+  let t (x : Q) := D.t j (x n)
+  let f (x : Q) := 1-2*β*(t x : ℝ)
+  let P := pair j (n+1) hj
+  have cf : Continuous f := continuous_const.sub
+    (continuous_const.mul ((D.ct j).comp (continuous_apply n)).subtype_val)
+  have good (x) : Square.Good 0 (f x) := by
+    have hi := mul_le_of_le_one_right (show 0 ≤ 2*β by positivity) (t x).property.2
+    have lo := mul_nonneg (show 0 ≤ 2*β by positivity) (t x).property.1
+    unfold f
+    constructor <;> linarith
+  obtain ⟨g,hg⟩ := P.realize (fun x => Square.strip 0 (f x) c (P.get x))
+    (Square.strip_cont continuous_const cf P.cget hc) (by
+      intro x
+      have e (v) : f (P.put x v) = f x := by
+        unfold f t P
+        rw [pair_out hj x v (Ne.symm hn) (Nat.ne_of_lt (Nat.lt_succ_self _))]
+      simp_rw [e,P.gp]
+      exact Square.strip_bij (good x) hc hc')
+  have eq (x) : (g x j,g x (n+1)) = Square.strip 0 (f x) c (x j,x (n+1)) := by
+    change P.get (g x) = Square.strip 0 (f x) c (P.get x)
+    rw [hg,P.gp]
+  have out (x i) (hi : i ≠ j) (hi' : i ≠ n+1) : g x i = x i := by
+    rw [hg]
+    exact pair_out hj x _ hi hi'
+  refine ⟨g,?_,out,fun x => out x _ (Ne.symm hn) (by omega),?_,?_,?_⟩
+  · intro x hx
+    have ht : t x = 0 := D.idle j x hx
+    have hf : f x = 1 := by simp [f,ht]
+    rw [hg,hf,Square.strip_id hc,P.pg]
+  · intro x
+    have hs := Square.strip_gain (p := (x j,x (n+1))) hc hc' hβ h (t x)
+    rw [← eq x] at hs
+    exact hs
+  · intro x
+    have hb : |f x-1| ≤ 2*β := by
+      rw [abs_le]
+      have hi := mul_le_of_le_one_right (show 0 ≤ 2*β by positivity) (t x).property.2
+      have lo := mul_nonneg (show 0 ≤ 2*β by positivity) (t x).property.1
+      unfold f
+      constructor <;> linarith
+    have hs := Square.strip_diff (good x) hc hc' (by rw [abs_zero]; positivity) hb (x j,x (n+1))
+    rw [← eq x] at hs
+    exact hs
+  · intro _ _ x hx hy
+    have ht : t x = 1 := D.active j x hx
+    have hf : f x = 1-2*β := by simp [f,ht]
+    have e := eq x
+    rw [hf] at e
+    have hs := Square.strip_inside (p := (x j,x (n+1))) hc hc' hβ h hy
+    rw [← e] at hs
+    exact hs
+
+lemma step_dist {g : G} {j : ℕ} (hg : D.Applies β j g) (x : Q) (i : ℕ)
+    (hi : i ≠ j) (hβ : 0 < β) (h : β < 1/8) :
+    dist (g x i) (x i) ≤ 2*β*(1-β)^j := by
+  by_cases k : i = n+1
+  · subst i
+    obtain ⟨hl,hu⟩ := hg.2.2.2.1 x
+    change dist (coord (n+1) (g x)) (coord (n+1) x) ≤ _
+    rwa [Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr hl), neg_sub]
+  rw [hg.2.1 x i hi k,dist_self]
+  exact mul_nonneg (by positivity) (pow_nonneg (by linarith) _)
+
+lemma corrections (hβ : 0 < β) (h : β < 1/8) :
+    ∃ T : G, Supp (Window n a b) T ∧
+      (∀ x, T x n = x n) ∧ (∀ x i, dist (T x i) (x i) ≤ 2*β) ∧
+      ∀ j, ∀ x ∈ D.panel j, (∀ i, i ≠ j → i ≠ n+1 → T x i = x i) ∧
+        coord (n+1) (T x) ≤ coord (n+1) x ∧
+        (j ≠ n → j ≠ n+1 → coord (n+1) x ≤ β/2*(1-β)^j → coord j (T x) ≤ 1-β) := by
+  choose g hg using D.step_map hβ h
+  have ht : Tendsto g atTop (𝓝 1) := by
+    apply Metric.tendsto_nhds.mpr
+    intro ε hε
+    obtain ⟨m,δ,hδ,hd⟩ := prefix_test (half_pos hε)
+    have lim : Tendsto (fun j : ℕ => 2*β*(1-β)^j) atTop (𝓝 0) := by
+      simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (show 0 ≤ 1-β by linarith)
+        (by linarith)).const_mul (2*β)
+    filter_upwards [eventually_ge_atTop m,lim.eventually (gt_mem_nhds hδ)] with j hj he
+    exact (size_le.mpr fun x => hd _ _ fun i hi =>
+      (D.step_dist (hg j) x i (by omega) hβ h).trans he.le).trans_lt (half_lt_self hε)
+  obtain ⟨T,sT,eq⟩ := glue D.sep g (fun i => (hg i).1) ht
+  refine ⟨T,sT.mono (iUnion_subset D.sub),?_,?_,?_⟩
+  · intro x
+    by_cases hx : x ∈ ⋃ j, D.u j
+    · obtain ⟨j,hj⟩ := mem_iUnion.mp hx
+      rw [eq j hj]
+      exact (hg j).2.2.1 x
+    rw [sT hx]
+  · intro x i
+    by_cases hx : x ∈ ⋃ j, D.u j
+    · obtain ⟨j,hj⟩ := mem_iUnion.mp hx
+      rw [eq j hj]
+      by_cases hi : i = j
+      · subst i; exact (hg j).2.2.2.2.1 x
+      exact (D.step_dist (hg j) x i hi hβ h).trans
+        (mul_le_of_le_one_right (by positivity) (pow_le_one₀ (by linarith) (by linarith)))
+    rw [sT hx,dist_self]
+    positivity
+  · intro j x hx
+    rw [eq j (D.incl _ _ hx)]
+    exact ⟨(hg j).2.1 x,((hg j).2.2.2.1 x).1,fun h1 h2 => (hg j).2.2.2.2.2 h1 h2 _ hx⟩
+
+end Rail
+
+namespace Rail
+
+variable {n : ℕ} {a b η β : ℝ} (D : Rail n a b η)
+
+def cell (β : ℝ) (j : ℕ) := {x | x ∈ D.panel j ∧ coord (n+1) x ≤ β/2*(1-β)^j ∧
+  ∀ i < j, i ≠ n → i ≠ n+1 → coord i x ≤ (1-β)^(j-i+1)}
+
+lemma cell_zero : D.cell β 0 = startSet n (D.l 0) (D.r 0) (β/2) := by
+  ext x
+  simp [cell,panel,startSet]
+
+lemma cell_small (hβ : 0 < β) (h : β < 1/8) (i : ℕ) (ε : ℝ) (hε : 0 < ε) :
+    ∀ᶠ j in atTop, ∀ x ∈ D.cell β j, ∀ y ∈ D.cell β j, dist (x i) (y i) ≤ ε := by
+  by_cases hi : i = n
+  · subst i
+    filter_upwards [D.narrow ε hε] with j hj x hx y hy
+    change dist (coord n x) (coord n y) ≤ _
+    rw [Real.dist_eq,abs_le]
+    obtain ⟨l,r⟩ := (show coord n x ∈ Icc (D.l j) (D.r j) from hx.1)
+    obtain ⟨l',r'⟩ := (show coord n y ∈ Icc (D.l j) (D.r j) from hy.1)
+    constructor <;> linarith
+  have lim := tendsto_pow_atTop_nhds_zero_of_lt_one (show 0 ≤ 1-β by linarith) (by linarith)
+  have bd : ∀ᶠ j in atTop, ∀ x ∈ D.cell β j, coord i x ≤ ε := by
+    by_cases him : i = n+1
+    · subst i
+      filter_upwards [lim.eventually (gt_mem_nhds hε)] with j hj x hx
+      exact hx.2.1.trans ((mul_le_of_le_one_left (pow_nonneg (by linarith) _)
+        (by linarith)).trans hj.le)
+    obtain ⟨N,hN⟩ := eventually_atTop.mp (lim.eventually (gt_mem_nhds hε))
+    filter_upwards [eventually_ge_atTop (N+i+1)] with j hj x hx
+    exact (hx.2.2 i (by omega) hi him).trans (hN _ (by omega)).le
+  filter_upwards [bd] with j hj x hx y hy
+  change dist (coord i x) (coord i y) ≤ _
+  rw [Real.dist_eq, abs_le]
+  have x0 : 0 ≤ coord i x := (x i).property.1
+  have y0 : 0 ≤ coord i y := (y i).property.1
+  constructor <;> linarith [hj _ hx,hj _ hy]
+
+lemma install {d : ℝ} (hd : 0 < d) (hβ : 0 < β) (h : β < 1/8) (hb : 3*β ≤ η)
+    (control : ∀ x y : Q, (∀ i, dist (x i) (y i) ≤ η) → dist x y ≤ d/2) :
+    Nonempty (Shift (Window n a b) (D.cell β 0) d) := by
+  obtain ⟨T,st,nt,dt,et⟩ := D.corrections hβ h
+  let f (t z : I) := Square.clip (Line.damp β (D.τ t) z)
+  have hdamp (t) := Line.damp_bij hβ (show β < 1 by linarith) (D.τ t)
+  have cf : Continuous (Function.uncurry f) := by
+    have hc := D.cτ
+    unfold Function.uncurry f Line.damp Line.lower Square.clip
+    fun_prop
+  obtain ⟨A,na,ea⟩ := along n f cf (fun t => (hdamp t).1)
+  have act (x i) (hi : i ≠ n) :
+      coord i (A x) = Line.damp β (D.τ (x n)) (x i) := by
+    unfold coord
+    rw [ea x i hi]
+    exact (hdamp _).2 _
+  have sa : Supp (Window n a b) A := by
+    intro x hx
+    funext i
+    by_cases hi : i = n
+    · subst i; exact na x
+    exact Subtype.ext (by
+      change coord i (A x) = coord i x
+      rw [act _ _ hi,D.off_all _ hx]
+      simp [Line.damp,coord])
+  let S := D.B * (A*T)
+  have alongN (x : Q) : coord n (S x) = coord n (D.B x) := by
+    change coord n (D.B (A (T x))) = _
+    apply D.base
+    simp [coord,na,nt]
+  have other (x i) (hi : i ≠ n) : coord i (S x) = Line.damp β (D.τ (x n)) (T x i) := by
+    change (D.B (A (T x)) i : ℝ) = _
+    rw [D.same _ _ hi,← nt x]
+    exact act _ _ hi
+  have sm : dist S 1 < d := by
+    apply lt_of_le_of_lt _ (half_lt_self hd)
+    apply size_le.mpr
+    intro x
+    apply control
+    intro i
+    by_cases hi : i = n
+    · subst i
+      change dist (coord n (S x)) (coord n x) ≤ _
+      rw [alongN]
+      exact D.db _
+    apply (dist_triangle _ (T x i) _).trans
+    have he : dist (S x i) (T x i) ≤ β := by
+      change dist (coord i (S x)) (T x i : ℝ) ≤ _
+      rw [other _ _ hi,Real.dist_eq,abs_le]
+      obtain ⟨l,r⟩ := Line.damp_bounds hβ (show β < 1 by linarith) (D.τ (x n)) (T x i)
+      constructor <;> linarith
+    linarith [dt x i]
+  refine shift_of_sets S (D.sb.mul (sa.mul st)) sm (D.cell β)
+    (fun i j x hi hj => D.sep (D.incl i x hi.1) (D.incl j x hj.1))
+    (fun j x hx => D.sub j (D.incl j x hx.1)) ?_ (D.cell_small hβ h)
+  intro j x hx
+  obtain ⟨panel,thin,prior⟩ := hx
+  obtain ⟨keep,height,new⟩ := et j x panel
+  have hw : 0 ≤ 1-β := by linarith
+  have hw' : 1-β ≤ 1 := by linarith
+  have active (i) (hi : i ≠ n) (small : coord i (T x) ≤ 1-β) :
+      coord i (S x) = (1-β)*coord i (T x) := by
+    rw [other _ _ hi, D.on_all j x (D.incl j x panel)]
+    exact Line.damp_on _ small
+  refine ⟨?_,?_,?_⟩
+  · change coord n (S x) ∈ Icc (D.l (j+1)) (D.r (j+1))
+    rw [alongN]
+    exact D.moves _ _ panel
+  · have hsmall := height.trans thin
+    have le := hsmall.trans ((mul_le_of_le_one_right (by positivity) (pow_le_one₀ hw hw')).trans
+      (show β/2 ≤ 1-β by linarith))
+    rw [active (n+1) (by omega) le,pow_succ]
+    linarith [mul_le_mul_of_nonneg_left hsmall hw]
+  · intro i ilt hi hm
+    have hh : coord i (T x) ≤ (1-β)^(j-i+1) := by
+      rcases (Nat.le_of_lt_succ ilt).eq_or_lt with e|e
+      · subst i
+        simpa using new hi hm thin
+      unfold coord
+      rw [keep _ e.ne hm]
+      exact prior i e hi hm
+    have hsmall := hh.trans (show (1-β)^(j-i+1) ≤ 1-β by
+      rw [pow_succ]
+      exact mul_le_of_le_one_left hw (pow_le_one₀ hw hw'))
+    rw [active _ hi hsmall,show j+1-i+1 = j-i+1+1 by omega,pow_succ']
+    exact mul_le_mul_of_nonneg_left hh hw
+
+end Rail
+
+lemma shiftAndFit : ShiftAndFit := by
+  intro n a b ha hab hb d hd
+  obtain ⟨m,η,hη,hm⟩ := prefix_test (half_pos hd)
+  obtain ⟨D⟩ := make_rail n ha hab hb hη
+  let β := min (1/16 : ℝ) (η/4)
+  have hp : 0 < β := lt_min (by norm_num) (by positivity)
+  have hi : β < 1/8 := (min_le_left _ _).trans_lt (by norm_num)
+  have he : 3*β ≤ η := by linarith [show β ≤ η/4 from min_le_right _ _]
+  have S := D.install hd hp hi he (fun x y h => hm x y fun i _ => h i)
+  rw [Rail.cell_zero] at S
+  exact ⟨_,S,fit_strip n D.pos D.len D.top (half_pos hp)⟩
+
+end
+end CubeAC
+
+open CubeAC
+
+theorem OMA.solution : type_of% @OMA.S_mo_348345.main := by
+  exact CubeAC.finish (assemble (Track.motion_of_encoding Track.encoding) (layout_of_shift shiftAndFit))

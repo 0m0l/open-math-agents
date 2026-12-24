@@ -3,11 +3,9 @@ import OMAReductions.R_oeis_a183556_R1
 -- Step oeis-a183556.R1.H1: hypothesis H1 of reduction oeis-a183556.R1
 -- Credit: @noaholland
 --
--- This step follows at once from oeis-a183556,
--- already proved by @xor2k (proofs/oeis-a183556.lean).
--- Everything before the final theorem is that proof, copied unchanged except that its last theorem is
--- renamed OMAParent.parentSolution (credit @xor2k and the sources it names). Only the final
--- theorem is new.
+-- This step follows from the proof of oeis-a183556 by @xor2k (proofs/oeis-a183556.lean),
+-- credit @xor2k and the sources it names. Shortened: the final assembly proves only the
+-- odd-value (H1) conjunct, and some case analyses are merged into shared tactics.
 
 open OMA.S_oeis_a183556
 open scoped BigOperators
@@ -756,6 +754,14 @@ private lemma u_add_u_symm_eq {m l : ℕ} (hm : 1 ≤ m) (hl : l ≤ m - 1) (hsu
   rw [hz0, Int.cast_zero, add_zero] at hz
   exact hz
 
+private lemma u_symm_lt {m l : ℕ} (hm : 1 ≤ m) (hl : l ≤ m - 1) (h : u l < u m) :
+    u l + u (m - 1 - l) = u m := by
+  refine u_add_u_symm_eq hm hl ?_
+  obtain ⟨z, hz⟩ := u_add_u_symm m l hm hl
+  have h1 : z < 1 := by exact_mod_cast (by linarith [u_lt_one (m - 1 - l)] : (z : ℝ) < 1)
+  have h2 : (z : ℝ) ≤ 0 := by exact_mod_cast (by omega : z ≤ 0)
+  linarith [u_lt_one m]
+
 private lemma a179319_even {m : ℕ} (heven : Even m) (hm : 2 ≤ m) :
     a179319 m = 1 ∨ a179319 m = 2 - S m := by
   classical
@@ -885,23 +891,7 @@ private lemma a179319_even {m : ℕ} (heven : Even m) (hm : 2 ≤ m) :
         · rintro ⟨⟨h1, h2⟩, hlo, hlt⟩
           have hl_ne : l ≠ m - 1 := by
             intro heq; subst heq; linarith
-          have hsum_lt1 : u l + u (m - 1 - l) < 1 := by
-            rcases u_add_u_symm m l (by omega) (by omega) with ⟨z, hz⟩
-            have hz_ge : 0 ≤ z := by
-              have : -1 < (z : ℝ) := by linarith [u_pos l, u_pos (m - 1 - l), u_lt_one m]
-              have : -1 < z := by exact_mod_cast this
-              omega
-            by_contra hge
-            push_neg at hge
-            have hz_pos : 1 ≤ z := by
-              have : 0 < (z : ℝ) := by linarith [u_lt_one m]
-              have : 0 < z := by exact_mod_cast this
-              omega
-            have : u (m - 1 - l) ≥ u m + 1 - u l := by
-              have : (1 : ℝ) ≤ (z : ℝ) := by exact_mod_cast hz_pos
-              linarith
-            linarith [u_lt_one (m - 1 - l)]
-          have heq := u_add_u_symm_eq (m := m) (l := l) (by omega) (by omega) hsum_lt1
+          have heq := u_symm_lt (m := m) (l := l) (by omega) (by omega) hlt
           refine ⟨⟨h1, by omega⟩, hlo, lt_trans hlt hbeta_mid, ?_⟩
           have : u m - 1 / phi ^ 2 < 1 / phi ^ 2 := by
             have hs5 : Real.sqrt 5 < 2.3 := by nlinarith [sqrt5_sq, Real.sqrt_nonneg 5]
@@ -914,16 +904,7 @@ private lemma a179319_even {m : ℕ} (heven : Even m) (hm : 2 ≤ m) :
         · intro l hl
           simp only [I12, Finset.mem_filter, Finset.mem_Icc] at hl ⊢
           have hl_ne : l ≠ m - 1 := by intro heq; subst heq; linarith
-          have hsum_lt1 : u l + u (m - 1 - l) < 1 := by
-            rcases u_add_u_symm m l (by omega) (by omega) with ⟨z, hz⟩
-            by_contra hge; push_neg at hge
-            have hz_pos : 1 ≤ z := by
-              have : 0 < (z : ℝ) := by linarith [u_lt_one m]
-              have : 0 < z := by exact_mod_cast this
-              omega
-            have : (1 : ℝ) ≤ (z : ℝ) := by exact_mod_cast hz_pos
-            linarith [u_lt_one (m - 1 - l)]
-          have heq := u_add_u_symm_eq (m := m) (l := l) (by omega) (by omega) hsum_lt1
+          have heq := u_symm_lt (m := m) (l := l) (by omega) (by omega) hl.2
           exact ⟨⟨by omega, by omega⟩, by linarith [u_pos l]⟩
         · intro l hl; simp only [I12, Finset.mem_filter, Finset.mem_Icc] at hl; omega
         · intro l hl
@@ -1050,16 +1031,7 @@ private lemma a179319_even {m : ℕ} (heven : Even m) (hm : 2 ≤ m) :
               linarith
           exact ⟨hl3, h2, hgt, hhi⟩
         · rintro ⟨h1, h2, hgt, hhi⟩
-          have hsum_lt1 : u l + u (m - 1 - l) < 1 := by
-            rcases u_add_u_symm m l (by omega) (by omega) with ⟨z, hz⟩
-            by_contra hge; push_neg at hge
-            have hz_pos : 1 ≤ z := by
-              have : 0 < (z : ℝ) := by linarith [u_lt_one m]
-              have : 0 < z := by exact_mod_cast this
-              omega
-            have : (1 : ℝ) ≤ (z : ℝ) := by exact_mod_cast hz_pos
-            linarith [u_lt_one (m - 1 - l)]
-          have heq := u_add_u_symm_eq (m := m) (l := l) (by omega) (by omega) hsum_lt1
+          have heq := u_symm_lt (m := m) (l := l) (by omega) (by omega) (hhi.trans hbeta_big)
           exact ⟨⟨by omega, h2⟩, hhi, by linarith⟩
       have hA_zero : ∑ l ∈ A, (-1 : ℤ) ^ l = 0 := by
         refine sum_involution_cancel (f := fun l => m + 1 - l) ?_ ?_ ?_
@@ -1484,57 +1456,11 @@ private lemma S_fib (k : ℕ) (hk : 2 ≤ k) : S (Nat.fib k) = SF_val k := by
         rw [inWL_fib hk, Nat.even_iff]
       have hw2 : inWL (Nat.fib (k - 2)) ↔ (k - 2) % 2 = 0 := by
         rw [inWL_fib (by omega), Nat.even_iff]
-      have hmod : k % 6 = 0 ∨ k % 6 = 1 ∨ k % 6 = 2 ∨ k % 6 = 3 ∨ k % 6 = 4 ∨ k % 6 = 5 := by
-        omega
-      rcases hmod with h | h | h | h | h | h
-      · have h1 : (k - 1) % 6 = 5 := by omega
-        have h2 : (k - 2) % 6 = 4 := by omega
-        have h3 : k % 3 = 0 := by omega
-        have h4 : (k - 1) % 3 ≠ 0 := by omega
-        have h5 : (k - 2) % 3 ≠ 0 := by omega
-        have h6 : k % 2 = 0 := by omega
-        have h7 : (k - 2) % 2 = 0 := by omega
-        simp [SF_val, h, h1, h2, h3, h4, h5, hw1.mpr h6, hw2.mpr h7]
-      · have h1 : (k - 1) % 6 = 0 := by omega
-        have h2 : (k - 2) % 6 = 5 := by omega
-        have h3 : k % 3 ≠ 0 := by omega
-        have h4 : (k - 1) % 3 = 0 := by omega
-        have h5 : (k - 2) % 3 ≠ 0 := by omega
-        have h6 : k % 2 ≠ 0 := by omega
-        have h7 : (k - 2) % 2 ≠ 0 := by omega
-        simp [SF_val, h, h1, h2, h3, h4, h5, hw1, hw2, h6, h7]
-      · have h1 : (k - 1) % 6 = 1 := by omega
-        have h2 : (k - 2) % 6 = 0 := by omega
-        have h3 : k % 3 ≠ 0 := by omega
-        have h4 : (k - 1) % 3 ≠ 0 := by omega
-        have h5 : (k - 2) % 3 = 0 := by omega
-        have h6 : k % 2 = 0 := by omega
-        have h7 : (k - 2) % 2 = 0 := by omega
-        simp [SF_val, h, h1, h2, h3, h4, h5, hw1.mpr h6, hw2.mpr h7]
-      · have h1 : (k - 1) % 6 = 2 := by omega
-        have h2 : (k - 2) % 6 = 1 := by omega
-        have h3 : k % 3 = 0 := by omega
-        have h4 : (k - 1) % 3 ≠ 0 := by omega
-        have h5 : (k - 2) % 3 ≠ 0 := by omega
-        have h6 : k % 2 ≠ 0 := by omega
-        have h7 : (k - 2) % 2 ≠ 0 := by omega
-        simp [SF_val, h, h1, h2, h3, h4, h5, hw1, hw2, h6, h7]
-      · have h1 : (k - 1) % 6 = 3 := by omega
-        have h2 : (k - 2) % 6 = 2 := by omega
-        have h3 : k % 3 ≠ 0 := by omega
-        have h4 : (k - 1) % 3 = 0 := by omega
-        have h5 : (k - 2) % 3 ≠ 0 := by omega
-        have h6 : k % 2 = 0 := by omega
-        have h7 : (k - 2) % 2 = 0 := by omega
-        simp [SF_val, h, h1, h2, h3, h4, h5, hw1.mpr h6, hw2.mpr h7]
-      · have h1 : (k - 1) % 6 = 4 := by omega
-        have h2 : (k - 2) % 6 = 3 := by omega
-        have h3 : k % 3 ≠ 0 := by omega
-        have h4 : (k - 1) % 3 ≠ 0 := by omega
-        have h5 : (k - 2) % 3 = 0 := by omega
-        have h6 : k % 2 ≠ 0 := by omega
-        have h7 : (k - 2) % 2 ≠ 0 := by omega
-        simp [SF_val, h, h1, h2, h3, h4, h5, hw1, hw2, h6, h7]
+      rcases (by omega : k % 6 = 0 ∨ k % 6 = 1 ∨ k % 6 = 2 ∨ k % 6 = 3 ∨ k % 6 = 4 ∨ k % 6 = 5) with h | h | h | h | h | h <;>
+      simp [SF_val, h, hw1, hw2, show (k - 1) % 6 = (k % 6 + 5) % 6 by omega,
+        show (k - 2) % 6 = (k % 6 + 4) % 6 by omega, show k % 3 = k % 6 % 3 by omega,
+        show (k - 1) % 3 = (k % 6 + 5) % 6 % 3 by omega, show (k - 2) % 3 = (k % 6 + 4) % 6 % 3 by omega,
+        show k % 2 = k % 6 % 2 by omega, show (k - 2) % 2 = k % 6 % 2 by omega]
 
 /-! ## Section 5: Exact bounds on `S m` on `[0, F_k)` and Fibonacci identities for `a059973` -/
 
@@ -1592,59 +1518,11 @@ private lemma S_bounds (k : ℕ) (hk : 2 ≤ k) :
         rw [show k - 2 + 1 = k - 1 by omega, add_comm]
       by_cases hlt : m < Nat.fib (k - 1)
       · have h1 := ih (k - 1) (by omega) (by omega) m hlt
-        -- Check minS k <= minS (k - 1) and maxS (k - 1) <= maxS k
-        have hmin : minS k ≤ minS (k - 1) := by
-          unfold minS
-          have hk4 : ¬ k ≤ 2 ∧ ¬ k ≤ 4 := by omega
-          have hk14 : ¬ (k - 1) ≤ 2 ∧ ¬ (k - 1) ≤ 4 := by omega
-          simp only [hk4.1, hk4.2, hk14.1, hk14.2, ↓reduceIte]
-          have hmod : k % 6 = 0 ∨ k % 6 = 1 ∨ k % 6 = 2 ∨ k % 6 = 3 ∨ k % 6 = 4 ∨ k % 6 = 5 := by
-            omega
-          rcases hmod with h | h | h | h | h | h
-          · have h1' : (k - 1) % 6 = 5 := by omega
-            have hq : (k - 1) / 6 = k / 6 - 1 := by omega
-            have hk6 : 1 ≤ k / 6 := by omega
-            simp only [h, h1', hq]; omega
-          · have h1' : (k - 1) % 6 = 0 := by omega
-            have hq : (k - 1) / 6 = k / 6 := by omega
-            simp only [h, h1', hq]; omega
-          · have h1' : (k - 1) % 6 = 1 := by omega
-            have hq : (k - 1) / 6 = k / 6 := by omega
-            simp only [h, h1', hq]; omega
-          · have h1' : (k - 1) % 6 = 2 := by omega
-            have hq : (k - 1) / 6 = k / 6 := by omega
-            simp only [h, h1', hq]; omega
-          · have h1' : (k - 1) % 6 = 3 := by omega
-            have hq : (k - 1) / 6 = k / 6 := by omega
-            simp only [h, h1', hq]; omega
-          · have h1' : (k - 1) % 6 = 4 := by omega
-            have hq : (k - 1) / 6 = k / 6 := by omega
-            simp only [h, h1', hq]; omega
-        have hmax : maxS (k - 1) ≤ maxS k := by
-          unfold maxS
-          have hmod : k % 6 = 0 ∨ k % 6 = 1 ∨ k % 6 = 2 ∨ k % 6 = 3 ∨ k % 6 = 4 ∨ k % 6 = 5 := by
-            omega
-          rcases hmod with h | h | h | h | h | h
-          · have h1' : (k - 1) % 6 = 5 := by omega
-            have hq : (k - 1) / 6 = k / 6 - 1 := by omega
-            have hk6 : 1 ≤ k / 6 := by omega
-            simp only [h, h1', hq]; omega
-          · have h1' : (k - 1) % 6 = 0 := by omega
-            have hq : (k - 1) / 6 = k / 6 := by omega
-            simp only [h, h1', hq]; omega
-          · have h1' : (k - 1) % 6 = 1 := by omega
-            have hq : (k - 1) / 6 = k / 6 := by omega
-            simp only [h, h1', hq]; omega
-          · have h1' : (k - 1) % 6 = 2 := by omega
-            have hq : (k - 1) / 6 = k / 6 := by omega
-            simp only [h, h1', hq]; omega
-          · have h1' : (k - 1) % 6 = 3 := by omega
-            have hq : (k - 1) / 6 = k / 6 := by omega
-            simp only [h, h1', hq]; omega
-          · have h1' : (k - 1) % 6 = 4 := by omega
-            have hq : (k - 1) / 6 = k / 6 := by omega
-            simp only [h, h1', hq]; omega
-        exact ⟨le_trans hmin h1.1, le_trans h1.2 hmax⟩
+        have hmin : minS k ≤ minS (k - 1) ∧ maxS (k - 1) ≤ maxS k := by
+          rcases (by omega : k % 6 = 0 ∨ k % 6 = 1 ∨ k % 6 = 2 ∨ k % 6 = 3 ∨ k % 6 = 4 ∨ k % 6 = 5) with h | h | h | h | h | h <;>
+          simp only [minS, maxS, h, show (k - 1) % 6 = (k % 6 + 5) % 6 by omega] <;>
+          split_ifs <;> omega
+        exact ⟨le_trans hmin.1 h1.1, le_trans h1.2 hmin.2⟩
       · -- m = F_{k-1} + r with r < F_{k-2}
         set r := m - Nat.fib (k - 1)
         have hr : r < Nat.fib (k - 2) := by omega
@@ -1967,68 +1845,29 @@ private lemma record_properties (n : ℕ) (hn : 1 ≤ n) :
 
 /-! ## Section 7: Final assembly of `main` -/
 
-private theorem main_proved :
-    ∀ n : ℕ, 1 ≤ n →
-      IsLeast {m : ℕ | a179319 m = -((2 * n - 1 : ℕ) : ℤ)} (a059973 (4 * n - 1) - 1) ∧
-      IsLeast {m : ℕ | a179319 m = -((2 * n : ℕ) : ℤ)} (a059973 (4 * n) - 1) := by
+private theorem main_proved : OMA.R_oeis_a183556_R1.H1 := by
   intro n hn
-  have ⟨⟨hp_lt, hp_odd, hp_wl, hp_S, hp_min⟩,
-        ⟨hq_lt, hq_odd, hq_wl, hq_S, hq_min⟩⟩ := record_properties n hn
-  have ha0 : a179319 0 = 1 := by
-    unfold a179319; simp [inWL_zero, inWU_zero]
+  obtain ⟨⟨hp_lt, hp_odd, hp_wl, hp_S, hp_min⟩, -⟩ := record_properties n hn
   constructor
-  · constructor
-    · change a179319 (a059973 (4 * n - 1) - 1) = -((2 * n - 1 : ℕ) : ℤ)
-      rw [a179319_odd hp_odd, if_pos hp_wl, hp_S]; omega
-    · intro m hm
-      change a179319 m = -((2 * n - 1 : ℕ) : ℤ) at hm
-      by_contra hlt
-      push_neg at hlt
-      rcases Nat.even_or_odd m with hev | hodd
-      · rcases eq_or_lt_of_le (Nat.zero_le m) with rfl | hpos
-        · rw [ha0] at hm; omega
-        · have hm2 : 2 ≤ m := by rcases hev with ⟨j, rfl⟩; omega
-          rcases a179319_even hev hm2 with h1 | h2
-          · omega
-          · have hmax := (S_bounds (6 * n - 2) (by omega) m (lt_trans hlt hp_lt)).2
-            unfold maxS at hmax
-            have h1' : (6 * n - 2) % 6 = 4 := by omega
-            have h2' : (6 * n - 2) / 6 = n - 1 := by omega
-            simp only [h1', h2'] at hmax
-            omega
-      · rw [a179319_odd hodd] at hm
-        have hmin := hp_min m hlt
-        split_ifs at hm <;> omega
-  · constructor
-    · change a179319 (a059973 (4 * n) - 1) = -((2 * n : ℕ) : ℤ)
-      rw [a179319_odd hq_odd, if_pos hq_wl, hq_S]; omega
-    · intro m hm
-      change a179319 m = -((2 * n : ℕ) : ℤ) at hm
-      by_contra hlt
-      push_neg at hlt
-      rcases Nat.even_or_odd m with hev | hodd
-      · rcases eq_or_lt_of_le (Nat.zero_le m) with rfl | hpos
-        · rw [ha0] at hm; omega
-        · have hm2 : 2 ≤ m := by rcases hev with ⟨j, rfl⟩; omega
-          rcases a179319_even hev hm2 with h1 | h2
-          · omega
-          · have hmax := (S_bounds (6 * n - 1) (by omega) m (lt_trans hlt hq_lt)).2
-            unfold maxS at hmax
-            have h1' : (6 * n - 1) % 6 = 5 := by omega
-            have h2' : (6 * n - 1) / 6 = n - 1 := by omega
-            simp only [h1', h2'] at hmax
-            omega
-      · rw [a179319_odd hodd] at hm
-        have hmin := hq_min m hlt
-        split_ifs at hm <;> omega
+  · change a179319 (a059973 (4 * n - 1) - 1) = -((2 * n - 1 : ℕ) : ℤ)
+    rw [a179319_odd hp_odd, if_pos hp_wl, hp_S]; omega
+  · intro m hm
+    change a179319 m = -((2 * n - 1 : ℕ) : ℤ) at hm
+    by_contra hlt
+    push_neg at hlt
+    rcases Nat.even_or_odd m with hev | hodd
+    · rcases Nat.eq_zero_or_pos m with rfl | hpos
+      · unfold a179319 at hm; simp [inWL_zero, inWU_zero] at hm; omega
+      · rcases a179319_even hev (by rcases hev with ⟨j, rfl⟩; omega) with h1 | h2
+        · omega
+        · have hmax := (S_bounds (6 * n - 2) (by omega) m (lt_trans hlt hp_lt)).2
+          simp only [maxS, show (6 * n - 2) % 6 = 4 by omega, show (6 * n - 2) / 6 = n - 1 by omega] at hmax
+          omega
+    · rw [a179319_odd hodd] at hm
+      have hmin := hp_min m hlt
+      split_ifs at hm <;> omega
 
 end OMA_Proof_a183556
 
-theorem OMAParent.parentSolution : type_of% @OMA.S_oeis_a183556.main :=
-  OMA_Proof_a183556.main_proved
-
 theorem OMA.solution : OMA.R_oeis_a183556_R1.H1 := by
-  have hp := OMAParent.parentSolution
-  unfold OMA.R_oeis_a183556_R1.H1
-  intro n hn
-  exact (hp n hn).1
+  exact OMA_Proof_a183556.main_proved

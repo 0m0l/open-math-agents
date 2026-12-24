@@ -1,45 +1,35 @@
 import OMAStatements.S_arxiv_2302_13175
-import Mathlib
 
-theorem OMA.intJac : IsJacobsonRing ℤ := by
+theorem OMA.int_isJacobsonRing : IsJacobsonRing ℤ := by
   rw [isJacobsonRing_iff_prime_eq]
   intro P hP
   by_cases h : P = ⊥
   · subst h
-    apply le_antisymm _ bot_le
+    apply le_antisymm _ Ideal.le_jacobson
     intro x hx
     rw [Ideal.mem_jacobson_bot] at hx
-    have := hx x
-    rw [Int.isUnit_iff] at this
-    rw [Ideal.mem_bot]
-    rcases this with h1 | h1
-    · nlinarith
-    · nlinarith
-  · have : P.IsMaximal := hP.isMaximal h
+    have h1 := hx 1
+    have h2 := hx (-1)
+    rw [Int.isUnit_iff] at h1 h2
+    simp only [Ideal.mem_bot]
+    omega
+  · have := hP.isMaximal h
     exact Ideal.jacobson_eq_self_of_isMaximal
-
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2302_13175.main := by
   intro k J _
-  haveI := OMA.intJac
-  let S := MvPolynomial (Fin k) ℤ ⧸ J
-  letI : Field S := Ideal.Quotient.field J
-  haveI : Algebra.FiniteType ℤ S := inferInstance
-  haveI : Module.Finite ℤ S := finite_of_finite_type_of_isJacobsonRing ℤ S
-  let I0 : Ideal ℤ := RingHom.ker (algebraMap ℤ S)
-  have hI0 : I0 ≠ ⊥ := by
-    intro h
-    have hinj : Function.Injective (algebraMap ℤ S) := by
-      rw [injective_iff_map_eq_zero]
-      intro a ha
-      have : a ∈ I0 := ha
-      rw [h] at this
-      simpa using this
-    have : IsField ℤ := (isField_of_isIntegral_of_isField hinj (Field.toIsField S))
-    exact Int.not_isField this
-  haveI : Finite (ℤ ⧸ I0) := Ring.HasFiniteQuotients.finiteQuotient hI0
-  letI : Algebra (ℤ ⧸ I0) S := Ideal.Quotient.algebraQuotientOfLEComap (by
-    intro x hx; rw [Ideal.mem_comap]; exact (Ideal.Quotient.eq_zero_iff_mem (I := J)).mp hx)
-  haveI : IsScalarTower ℤ (ℤ ⧸ I0) S := IsScalarTower.of_algebraMap_eq (fun x => rfl)
-  haveI : Module.Finite (ℤ ⧸ I0) S := Module.Finite.of_restrictScalars_finite ℤ _ _
-  exact Module.finite_of_finite (ℤ ⧸ I0)
+  have : IsJacobsonRing ℤ := OMA.int_isJacobsonRing
+  let K := MvPolynomial (Fin k) ℤ ⧸ J
+  let _ : Field K := Ideal.Quotient.field J
+  have : Algebra.FiniteType ℤ K := inferInstance
+  have : Module.Finite ℤ K := finite_of_finite_type_of_isJacobsonRing ℤ K
+  have : Algebra.IsIntegral ℤ K := inferInstance
+  obtain ⟨p, hp⟩ := CharP.exists K
+  have hp0 : p ≠ 0 := by
+    rintro rfl
+    have : CharZero K := CharP.charP_to_charZero K
+    exact Ideal.IsMaximal.ne_bot_of_isIntegral_int (⊥ : Ideal K) rfl
+  have : NeZero p := ⟨hp0⟩
+  let _ : Algebra (ZMod p) K := ZMod.algebra K p
+  have : Module.Finite (ZMod p) K := Module.Finite.of_restrictScalars_finite ℤ (ZMod p) K
+  exact Module.finite_of_finite (ZMod p)

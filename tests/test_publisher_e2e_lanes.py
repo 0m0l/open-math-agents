@@ -352,8 +352,10 @@ class LaneProducersEndToEnd(fixture.PublisherTest):
             real_step = publisher.step
 
             def step():
+                # No turn before the rules changed: an offer stored between rules_change()'s look and the turn's own
+                # selection would land under the unchanged rules, rightly (admission stays open: its own thread).
                 rules_change()
-                return real_step()
+                return real_step() if changed else 0.2
 
             publisher.step = step
             env = dict(self.env, WS=str(self.workspace('ws-site', sparse=False)), BC=str(self.fx / 'bc-site'),

@@ -1,0 +1,24 @@
+{
+  "id": "optimal-one-planar-stack-number-four",
+  "title": "The four-stack conjecture for optimal 1-planar graphs",
+  "statement": "Call a finite simple graph $G$ on $n\\ge 8$ vertices optimal 1-planar if it has $4n-8$ edges and has a plane drawing in which each edge has at most one crossing. Does every such graph admit a total order of its vertices and a partition of its edges into at most four sets such that no set contains edges $ac$ and $bd$ with $a\\lt b\\lt c\\lt d$ in that order?",
+  "why_open": "This is Hypothesis 7 of Bekos, Kaufmann, and Zielke, catalogued in Sergey Pupyrev's Open Problems in Linear Graph Layouts. The edge count forces at least four stacks, and Brandenburg gives ten stacks for general 1-planar graphs. Four suffice when some 1-planar drawing has a Hamiltonian cycle consisting of uncrossed edges, including extended wheels. The 2026 preprint on restricted edge-cuts still lists the unrestricted optimal case as open.",
+  "references": [
+    "https://spupyrev.github.io/layoutproblems.html#stack-number-of-optimal-1-planar-graphs",
+    "https://doi.org/10.1007/978-3-319-27261-0_11",
+    "https://arxiv.org/abs/1510.05891",
+    "https://arxiv.org/abs/2312.15786",
+    "https://arxiv.org/abs/2608.13015"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "proposer": "rpinho",
+  "authors": [
+    "Michael A. Bekos",
+    "Michael Kaufmann",
+    "Christian Zielke"
+  ],
+  "year": 2015
+}

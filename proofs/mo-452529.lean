@@ -1,639 +1,449 @@
 import OMAStatements.S_mo_452529
+open OMA.S_mo_452529 Nat.Partrec Nat.Partrec.Code 
+namespace Aux
+open Encodable (encode encodek)
 
-/-
-Crux. For every set A of naturals with a computable characteristic function,
-there is a partial recursive function u on pairs of naturals. For every set B
-of naturals, every valid notation α, every A-hierarchy H and B-hierarchy K
-through α, every β ≤ₒ α,
-and every n, u(β,n) terminates and gives an instruction which computes
-characteristic (H β) n, either as a constant bit or by one query to K β.
-At a limit notation the instruction is inherited from its fundamental
-sequence, with its oracle query moved to the corresponding column.
--/
+open Computable
+lemma cp : Computable₂ Nat.pair := Primrec₂.natPair.to_comp
+lemma eqb : Computable₂ (fun x y : ℕ => x == y) := Primrec.beq.to_comp
+def L (n : ℕ) := (Nat.unpair n).1
+def R (n : ℕ) := (Nat.unpair n).2
+lemma cl : Computable L := fst.comp unpair
+lemma cr : Computable R := snd.comp unpair
+@[simp] lemma lp (a b) : L (Nat.pair a b) = a := by simp [L]
+@[simp] lemma rp (a b) : R (Nat.pair a b) = b := by simp [R]
 
-namespace OMA.S_mo_452529
+def readQ (q : ℕ) (f : ℕ → ℕ) := bif L q == 0 then R q else f (R q)
+def fetch (l : List ℕ) (q : ℕ) : Part ℕ :=
+  bif L q == 0 then Part.some (R q) else Part.ofOption l[R q]?
 
-private theorem stepShape {a b : ℕ} (h : NotationStep a b) :
-    (a ≠ 0 ∧ b = 2 ^ a) ∨
-      ∃ (e : Program) (n : ℕ), a ∈ e.eval n ∧ b = 3 * 5 ^ e.encodeCode := by
-  cases h with
-  | succ a ha => exact Or.inl ⟨ha, rfl⟩
-  | limit e n a ha => exact Or.inr ⟨e, n, ha, rfl⟩
+def build (c : Code) (a : ℕ) (l : List ℕ) (n : ℕ) : Part (List ℕ) :=
+  Nat.rec (motive := fun _ => Part (List ℕ)) (Part.some [])
+    (fun i r => r.bind fun t => (c.eval (Nat.pair a i)).bind fun q =>
+      (fetch l q).map fun v => t ++ [v]) n
 
-private theorem succParity {a : ℕ} (ha : a ≠ 0) : 2 ^ a % 2 = 0 := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero ha
-  rw [pow_succ, Nat.mul_mod]
-  simp
+lemma append_comp {X : Type} [Primcodable X] {l t : X → List ℕ} {q : X → ℕ}
+    (hl : Computable l) (ht : Computable t) (hq : Computable q) :
+    Partrec fun x => (fetch (l x) (q x)).map fun v => t x ++ [v] := by
+  have hf : Partrec fun x => fetch (l x) (q x) :=
+    Partrec.cond (eqb.comp (cl.comp hq) (const 0)) (cr.comp hq).partrec
+      (list_getElem?.comp hl (cr.comp hq)).ofOption
+  have hg : Computable₂ (fun x v => t x ++ [v]) :=
+    (Primrec.list_concat.to_comp.comp (ht.comp fst) snd).to₂
+  exact hf.map hg
 
-private theorem limitParity (a : ℕ) : (3 * 5 ^ a) % 2 = 1 := by
-  have hp : 5 ^ a % 2 = 1 := by
-    induction a with
-    | zero => decide
-    | succ a ih => rw [pow_succ, Nat.mul_mod, ih]
-  rw [Nat.mul_mod, hp]
+lemma build_comp {X : Type} [Primcodable X] {c : X → Code} {a n : X → ℕ}
+    {l : X → List ℕ} (hc : Computable c) (ha : Computable a) (hl : Computable l)
+    (hn : Computable n) : Partrec fun x => build (c x) (a x) (l x) (n x) := by
+  unfold build
+  refine Partrec.nat_rec (h := fun x p => ((c x).eval (Nat.pair (a x) p.1)).bind
+    fun q => (fetch (l x) q).map fun v => p.2 ++ [v]) hn (const _).partrec ?_
+  unfold Partrec₂
+  dsimp only
+  refine Partrec.bind (g := fun x q => (fetch (l x.1) q).map fun v => x.2.2 ++ [v])
+    (eval_part.comp (hc.comp fst) (cp.comp (ha.comp fst) (fst.comp snd))) ?_
+  unfold Partrec₂
+  dsimp only
+  exact append_comp (hl.comp (fst.comp fst)) (snd.comp (snd.comp fst)) snd
 
-private theorem succ_ne_limit {a : ℕ} (ha : a ≠ 0) (e : Program) :
-    2 ^ a ≠ 3 * 5 ^ e.encodeCode := by
-  intro h
-  have hm := congrArg (fun n : ℕ => n % 2) h
-  rw [succParity ha, limitParity] at hm
-  omega
-
-private theorem limit_ne_one (e : Program) : 3 * 5 ^ e.encodeCode ≠ 1 := by
-  have h : 0 < 5 ^ e.encodeCode := pow_pos (by decide) _
-  omega
-
-private theorem no_step_one {a : ℕ} (h : NotationStep a 1) : False := by
-  rcases stepShape h with ⟨ha, he⟩ | ⟨e, _, _, he⟩
-  · have hm := congrArg (fun n : ℕ => n % 2) he
-    rw [succParity ha] at hm
-    omega
-  · exact limit_ne_one e he.symm
-
-private theorem step_into_succ {a b : ℕ} (ha : a ≠ 0)
-    (h : NotationStep b (2 ^ a)) : b = a := by
-  rcases stepShape h with ⟨_, he⟩ | ⟨e, _, _, he⟩
-  · exact (Nat.pow_right_injective (by decide : 1 < 2) he).symm
-  · exact (succ_ne_limit ha e he).elim
-
-private theorem step_into_limit {e : Program} {a : ℕ}
-    (h : NotationStep a (3 * 5 ^ e.encodeCode)) : ∃ n, a ∈ e.eval n := by
-  rcases stepShape h with ⟨ha, he⟩ | ⟨d, n, hn, he⟩
-  · exact (succ_ne_limit ha e he.symm).elim
-  · have hp : 5 ^ e.encodeCode = 5 ^ d.encodeCode := by omega
-    have hcode := Nat.pow_right_injective (by decide : 1 < 5) hp
-    have hed : e = d := Encodable.encode_injective (by
-      simpa only [Nat.Partrec.Code.encodeCode_eq] using hcode)
-    exact ⟨n, hed ▸ hn⟩
-
-private theorem valid_ne_zero {a : ℕ} (h : KleeneO a) : a ≠ 0 := by
-  cases h with
-  | zero => decide
-  | succ a _ => exact pow_ne_zero _ (by decide)
-  | limit e _ _ _ _ => exact mul_ne_zero (by decide) (pow_ne_zero _ (by decide))
-
-private theorem valid_acc {a : ℕ} (h : KleeneO a) : Acc NotationStep a := by
-  induction h with
-  | zero => exact ⟨_, fun _ hs => (no_step_one hs).elim⟩
-  | succ a ha ih =>
-      refine ⟨_, fun b hs => ?_⟩
-      rwa [step_into_succ (valid_ne_zero ha) hs]
-  | limit e s evals _ _ ih =>
-      refine ⟨_, fun b hs => ?_⟩
-      obtain ⟨n, hn⟩ := step_into_limit hs
-      rw [Part.mem_unique hn (evals n)]
-      exact ih n
-
-private theorem step_valid {a b : ℕ} (hs : NotationStep a b)
-    (hb : KleeneO b) : KleeneO a := by
-  cases hb with
-  | zero => exact (no_step_one hs).elim
-  | succ b hb => rwa [step_into_succ (valid_ne_zero hb) hs]
-  | limit e s evals valid _ =>
-      obtain ⟨n, hn⟩ := step_into_limit hs
-      rw [Part.mem_unique hn (evals n)]
-      exact valid n
-
-private theorem valid_below {a b : ℕ} (hle : kleeneLE a b)
-    (hb : KleeneO b) : KleeneO a := by
-  rcases hle with rfl | hlt
-  · exact hb
-  · induction hlt with
-    | single h => exact step_valid h hb
-    | tail _ h ih => exact ih (step_valid h hb)
-
-private theorem below_step {a b c : ℕ} (h : NotationStep a b)
-    (hle : kleeneLE b c) : kleeneLE a c := by
-  refine Or.inr ?_
-  rcases hle with rfl | hbc
-  · exact .single h
-  · exact (.single h : Relation.TransGen NotationStep a b).trans hbc
-
-private noncomputable def nextStage (A : Set ℕ) (a : ℕ)
-    (prev : ∀ b, NotationStep b a → Set ℕ) : Set ℕ := by
-  classical
-  exact if hs : ∃ b, b ≠ 0 ∧ a = 2 ^ b then
-    turingJump (prev hs.choose (by
-      have h := NotationStep.succ hs.choose hs.choose_spec.1
-      exact Eq.mp (congrArg (NotationStep hs.choose) hs.choose_spec.2.symm) h))
-  else if hl : ∃ e : Program, a = 3 * 5 ^ e.encodeCode then
-    {p | ∃ (b : ℕ) (hb : b ∈ hl.choose.eval (Nat.unpair p).1),
-      (Nat.unpair p).2 ∈ prev b (by
-        have h := NotationStep.limit hl.choose (Nat.unpair p).1 b hb
-        exact Eq.mp (congrArg (NotationStep b) hl.choose_spec.symm) h)}
-  else A
-
-private noncomputable def stage (A : Set ℕ) (a : ℕ) (h : Acc NotationStep a) : Set ℕ :=
-  h.recOn (motive := fun _ _ => Set ℕ) fun b _ prev => nextStage A b prev
-
-private theorem stage_eq (A : Set ℕ) (a : ℕ) (h : Acc NotationStep a) :
-    stage A a h = nextStage A a (fun b hb => stage A b (h.inv hb)) := by
-  cases h
+lemma seg_succ (f : ℕ → ℕ) (n : ℕ) :
+    initialSegment f (n+1) = initialSegment f n ++ [f n] := by
+  unfold initialSegment
+  rw [List.ofFn_succ', List.concat_eq_append]
   rfl
 
-private noncomputable def allStages (A : Set ℕ) (a : ℕ) : Set ℕ := by
-  classical
-  exact if ha : Acc NotationStep a then stage A a ha else ∅
+def Correct (c : Code) (a : ℕ) (A B : Set ℕ) :=
+  ∀ i, ∃ q, c.eval (Nat.pair a i) = Part.some q ∧
+    readQ q (characteristic B) = characteristic A i
 
-private theorem allStages_eq (A : Set ℕ) (a : ℕ) (h : Acc NotationStep a) :
-    allStages A a = nextStage A a (fun b _ => allStages A b) := by
-  rw [allStages, dif_pos h, stage_eq]
-  congr 1
-  funext b hb
-  rw [allStages, dif_pos (h.inv hb)]
-
-private theorem allStages_hierarchy (A : Set ℕ) {α : ℕ} (ha : KleeneO α) :
-    JumpHierarchy A α (allStages A) := by
-  classical
-  constructor
-  · rw [allStages_eq _ _ (valid_acc KleeneO.zero), nextStage]
-    have nhs : ¬ ∃ b : ℕ, b ≠ 0 ∧ 1 = 2 ^ b := by
-      rintro ⟨b, hb, h⟩
-      exact no_step_one (h.symm ▸ NotationStep.succ b hb)
-    have nhl : ¬ ∃ e : Program, 1 = 3 * 5 ^ e.encodeCode := by
-      rintro ⟨e, he⟩
-      exact limit_ne_one e he.symm
-    rw [dif_neg nhs, dif_neg nhl]
-  · intro a ha0 hle
-    rw [allStages_eq _ _ (valid_acc (valid_below hle ha)), nextStage]
-    have hs : ∃ b : ℕ, b ≠ 0 ∧ 2 ^ a = 2 ^ b := ⟨a, ha0, rfl⟩
-    rw [dif_pos hs]
-    exact congrArg (fun b => turingJump (allStages A b))
-      (Nat.pow_right_injective (by decide : 1 < 2) hs.choose_spec.2).symm
-  · intro e hle
-    rw [allStages_eq _ _ (valid_acc (valid_below hle ha)), nextStage]
-    have nhs : ¬ ∃ b : ℕ, b ≠ 0 ∧ 3 * 5 ^ e.encodeCode = 2 ^ b := by
-      rintro ⟨b, hb, h⟩
-      exact succ_ne_limit hb e h.symm
-    have hl : ∃ d : Program, 3 * 5 ^ e.encodeCode = 3 * 5 ^ d.encodeCode := ⟨e, rfl⟩
-    rw [dif_neg nhs, dif_pos hl]
-    have he := hl.choose_spec
-    have hp : 5 ^ e.encodeCode = 5 ^ hl.choose.encodeCode := by omega
-    have hc := Nat.pow_right_injective (by decide : 1 < 5) hp
-    have hd : hl.choose = e := Encodable.encode_injective (by
-      simpa only [Nat.Partrec.Code.encodeCode_eq] using hc.symm)
-    simp only [hd, exists_prop]
-
-private def zeroTree : Set (List ℕ) := {s | ∀ x ∈ s, x = 0}
-
-private theorem zeroTree_path : IsPath zeroTree (fun _ => 0) := by
-  intro n x hx
-  obtain ⟨i, hi⟩ := List.mem_ofFn.mp hx
-  exact hi.symm
-
-private theorem path_zeroTree {f : ℕ → ℕ} (hf : IsPath zeroTree f) : f = fun _ => 0 := by
-  funext n
-  exact hf (n + 1) (f n) (List.mem_ofFn.mpr ⟨⟨n, Nat.lt_succ_self n⟩, rfl⟩)
-
-private theorem zeroTree_computable : IsComputableTree zeroTree := by
-  refine ⟨?_, fun s => decide (s.map (fun _ => 0) = s), ?_, ?_⟩
-  · intro s t h x hx
-    exact h x (List.mem_append_left _ hx)
-  · exact (Primrec.eq.comp (Primrec.list_map Primrec.id (Primrec.const 0).to₂)
-      Primrec.id).decide.to_comp
-  · intro s
-    change decide (s.map (fun _ => 0) = s) = true ↔ ∀ x ∈ s, x = 0
-    simp only [decide_eq_true_eq]
-    induction s with
-    | nil => simp
-    | cons x s ih =>
-      simp only [List.map_cons, List.cons.injEq]
-      constructor
-      · rintro ⟨hx, hs⟩ y hy
-        rcases List.mem_cons.mp hy with rfl | hy
-        · exact hx.symm
-        · exact ih.mp hs y hy
-      · intro h
-        exact ⟨(h x (List.mem_cons_self ..)).symm,
-          ih.mpr fun y hy => h y (List.mem_cons_of_mem _ hy)⟩
-
-open Nat.Partrec.Code
-
--- Instructions 0 and 1 are constant bits. Instruction q + 2 reads oracle bit q.
-private noncomputable def answer (B : Set ℕ) (q : ℕ) : ℕ :=
-  if q < 2 then q else characteristic B (q - 2)
-
-private def translates (c : Program) (a : ℕ) (A B : Set ℕ) : Prop :=
-  ∀ n, ∃ q ∈ c.eval (Nat.pair a n), answer B q = characteristic A n
-
-private def finiteAnswer (s : List ℕ) (q : ℕ) : Option ℕ :=
-  if q < 2 then some q else s[q - 2]?
-
-private theorem finiteAnswer_comp : Computable₂ finiteAnswer :=
-  (Primrec.ite (Primrec.nat_lt.comp Primrec.snd (Primrec.const 2))
-    (Primrec.option_some.comp Primrec.snd)
-    (Primrec.list_getElem?.comp Primrec.fst
-      (Primrec.nat_sub.comp Primrec.snd (Primrec.const 2)))).to_comp
-
-private theorem finiteAnswer_sound {B : Set ℕ} {m q x : ℕ}
-    (h : x ∈ (finiteAnswer (initialSegment (characteristic B) m) q : Part ℕ)) :
-    x = answer B q := by
-  by_cases hq : q < 2
-  · simpa [finiteAnswer, answer, hq] using h
-  · simp only [finiteAnswer, answer, hq, if_false, initialSegment, List.getElem?_ofFn] at h ⊢
-    split at h <;> simp_all
-
-private theorem finiteAnswer_full {B : Set ℕ} {m q : ℕ} (hm : q < m) :
-    (finiteAnswer (initialSegment (characteristic B) m) q : Part ℕ) =
-      Part.some (answer B q) := by
-  have hsub : q - 2 < m := by omega
-  by_cases hq : q < 2 <;> simp [finiteAnswer, answer, hq, initialSegment, List.getElem?_ofFn, hsub]
-
-private def makePrefix (c : Program) (a : ℕ) (s : List ℕ) (n : ℕ) : Part (List ℕ) :=
-  n.rec (Part.some []) fun i ih => ih.bind fun t =>
-    (c.eval (Nat.pair a i)).bind fun q =>
-    (finiteAnswer s q : Part ℕ).map fun x => t ++ [x]
-
-private theorem makePrefix_partrec :
-    Partrec (fun p : (Program × ℕ) × (List ℕ × ℕ) => makePrefix p.1.1 p.1.2 p.2.1 p.2.2) := by
-  unfold makePrefix
-  refine Partrec.nat_rec (g := fun _ => Part.some []) (h :=
-    fun (p : (Program × ℕ) × (List ℕ × ℕ)) (z : ℕ × List ℕ) =>
-    (p.1.1.eval (Nat.pair p.1.2 z.1)).bind fun q =>
-      (finiteAnswer p.2.1 q : Part ℕ).map fun x => z.2 ++ [x])
-    (Computable.snd.comp Computable.snd) (Computable.const ([] : List ℕ)) ?_
-  let Z := ((Program × ℕ) × (List ℕ × ℕ)) × (ℕ × List ℕ)
-  have hEval : Partrec (fun p : Z => p.1.1.1.eval (Nat.pair p.1.1.2 p.2.1)) :=
-    eval_part.comp (Computable.fst.comp (Computable.fst.comp Computable.fst))
-      (Primrec₂.natPair.to_comp.comp (Computable.snd.comp (Computable.fst.comp Computable.fst))
-        (Computable.fst.comp Computable.snd))
-  have hRead : Partrec (fun p : Z × ℕ => (finiteAnswer p.1.1.2.1 p.2 : Part ℕ)) :=
-    (finiteAnswer_comp.comp (Computable.fst.comp (Computable.snd.comp
-      (Computable.fst.comp Computable.fst))) Computable.snd).ofOption
-  have hAppend : Computable₂ (fun (p : Z × ℕ) (x : ℕ) => p.1.2.2 ++ [x]) :=
-    (Computable.list_concat.comp (Computable.snd.comp (Computable.snd.comp
-      (Computable.fst.comp Computable.fst))) Computable.snd).to₂
-  exact (hEval.bind (hRead.map hAppend).to₂).to₂
-
-private theorem segment_succ (f : ℕ → ℕ) (n : ℕ) :
-    initialSegment f (n + 1) = initialSegment f n ++ [f n] := by
-  simpa [initialSegment, List.concat_eq_append] using
-    (List.ofFn_succ' (fun i : Fin (n + 1) => f i))
-
-private theorem makePrefix_sound {c : Program} {a : ℕ} {A B : Set ℕ}
-    (h : translates c a A B) (m n : ℕ) {t : List ℕ}
-    (ht : t ∈ makePrefix c a (initialSegment (characteristic B) m) n) :
-    t = initialSegment (characteristic A) n := by
-  induction n generalizing t with
-  | zero => simpa [makePrefix, initialSegment] using ht
-  | succ n ih =>
-    obtain ⟨u, hu, ht⟩ := Part.mem_bind_iff.mp ht
-    obtain ⟨q, hq, ht⟩ := Part.mem_bind_iff.mp ht
-    obtain ⟨x, hx, rfl⟩ := (Part.mem_map_iff _).mp ht
-    obtain ⟨q', hq', he⟩ := h n
-    have hqq := Part.mem_unique hq' hq
-    subst q'
-    rw [segment_succ, ih hu, finiteAnswer_sound hx, he]
-
-private theorem makePrefix_full {c : Program} {a : ℕ} {A B : Set ℕ}
-    (h : translates c a A B) (n : ℕ) : ∃ k, ∀ m ≥ k,
-    makePrefix c a (initialSegment (characteristic B) m) n =
-      Part.some (initialSegment (characteristic A) n) := by
+lemma build_spec {c a A B} (h : Correct c a A B) (n : ℕ) :
+    ∃ k, ∀ m, let r := build c a (initialSegment (characteristic B) m) n
+              (r.Dom → r = Part.some (initialSegment (characteristic A) n)) ∧
+              (k ≤ m → r.Dom) := by
   induction n with
-  | zero => exact ⟨0, fun _ _ => rfl⟩
+  | zero => exact ⟨0, fun _ => ⟨fun _ => rfl, fun _ => trivial⟩⟩
   | succ n ih =>
-    obtain ⟨k, hk⟩ := ih
-    obtain ⟨q, hq, he⟩ := h n
-    refine ⟨max k (q + 1), fun m hm => ?_⟩
-    change (makePrefix c a (initialSegment (characteristic B) m) n).bind
-      (fun t => (c.eval (Nat.pair a n)).bind fun q =>
-        (finiteAnswer (initialSegment (characteristic B) m) q : Part ℕ).map
-          fun x => t ++ [x]) = _
-    rw [hk m (by omega), Part.bind_some, Part.eq_some_iff.mpr hq, Part.bind_some,
-      finiteAnswer_full (by omega), Part.map_some, he, segment_succ]
+    obtain ⟨k,hk⟩ := ih
+    obtain ⟨q,hq,he⟩ := h n
+    refine ⟨max k (R q + 1), fun m => ?_⟩
+    have H := hk m
+    dsimp only [build] at H ⊢
+    rw [hq, seg_succ, ← he]
+    have F : let d := fetch (initialSegment (characteristic B) m) q
+             (d.Dom → d = Part.some (readQ q (characteristic B))) ∧ (R q < m → d.Dom) := by
+      by_cases h0 : L q = 0
+      · simp [fetch, readQ, h0]
+      · by_cases hm : R q < m
+        · simp [fetch, readQ, Bool.cond_eq_ite, h0, initialSegment, hm]
+        · simp [fetch, readQ, Bool.cond_eq_ite, h0, initialSegment, hm]
+    simp only [Part.bind_some]
+    constructor
+    · intro hd
+      have u := H.1 hd.1
+      rw [u] at hd ⊢
+      simp only [Part.bind_some] at hd ⊢
+      rw [F.1 hd]
+      rfl
+    · intro hm
+      rw [H.1 (H.2 (le_of_max_le_left hm))]
+      exact ⟨trivial, F.2 (le_of_max_le_right hm)⟩
 
--- A length of Nat.pair n k requests n source bits and allows arbitrary padding k.
-private def liftedRun (p : Program × (ℕ × ℕ)) (s : List ℕ) : Part ℕ :=
-  (makePrefix p.1 p.2.1 s (Nat.unpair s.length).1).bind fun t =>
-    (ofNatCode p.2.2).eval (Encodable.encode t)
+lemma co : Computable ofNatCode := Computable.ofNat Code
+@[simp] lemma oe (c : Code) : ofNatCode (encode c) = c :=
+  Denumerable.ofNat_encode c
 
-private theorem ofNatCode_comp : Computable ofNatCode := by
-  rw [← ofNatCode_eq]
-  exact Computable.ofNat _
+def sim (p : ℕ) (l : List ℕ) :=
+  (build (ofNatCode (L p)) (L (R p)) l (L l.length)).bind fun t =>
+    (ofNatCode (R (R p))).eval (encode t)
 
-private theorem liftedRun_partrec : Partrec₂ liftedRun := by
-  have hInput : Computable (fun p : (Program × (ℕ × ℕ)) × List ℕ =>
-      ((p.1.1, p.1.2.1), p.2, (Nat.unpair p.2.length).1)) :=
-    ((Computable.fst.comp Computable.fst).pair (Computable.fst.comp
-      (Computable.snd.comp Computable.fst))).pair (Computable.snd.pair
-        (Computable.fst.comp (Computable.unpair.comp (Computable.list_length.comp Computable.snd))))
-  have hRun : Partrec₂ (fun (p : (Program × (ℕ × ℕ)) × List ℕ) (s : List ℕ) =>
-      (ofNatCode p.1.2.2).eval (Encodable.encode s)) :=
-    (eval_part.comp (ofNatCode_comp.comp (Computable.snd.comp (Computable.snd.comp
-      (Computable.fst.comp Computable.fst)))) (Computable.encode.comp Computable.snd)).to₂
-  exact (makePrefix_partrec.comp hInput).bind hRun
+lemma jump_compiler :
+    ∃ j : Code → ℕ → ℕ → ℕ, Computable (fun x : Code × ℕ × ℕ => j x.1 x.2.1 x.2.2) ∧
+    ∀ c a A B, Correct c a A B → ∀ i, j c a i ∈ turingJump B ↔ i ∈ turingJump A := by
+  have hs : Partrec (fun x : ℕ × List ℕ => sim x.1 x.2) := by
+    have hb : Partrec (fun x : ℕ × List ℕ => build (ofNatCode (L x.1)) (L (R x.1)) x.2 (L x.2.length)) :=
+      build_comp (co.comp (cl.comp fst)) (cl.comp (cr.comp fst)) snd
+        (cl.comp (list_length.comp snd))
+    have hg : Partrec₂ (fun (x : ℕ × List ℕ) (t : List ℕ) => (ofNatCode (R (R x.1))).eval (encode t)) :=
+      (eval_part.comp (co.comp (cr.comp (cr.comp (fst.comp fst)))) (Computable.encode.comp snd)).to₂
+    exact hb.bind hg
 
-private theorem liftedRun_correct {c : Program} {a e : ℕ} {A B : Set ℕ}
-    (h : translates c a A B) :
-    (∃ m, (liftedRun (c, a, e) (initialSegment (characteristic B) m)).Dom) ↔
-      e ∈ turingJump A := by
+  have hd : Partrec (fun x : ℕ => (Part.ofOption (Encodable.decode (R x))).bind
+      fun t => sim (L x) t) :=
+    Partrec.bind (f := fun x : ℕ => Part.ofOption (Encodable.decode (α := List ℕ) (R x))) (g := fun x t => sim (L x) t) (Computable.decode.comp cr).ofOption
+      (hs.comp ((cl.comp fst).pair snd)).to₂
+  obtain ⟨d,hd⟩ := exists_code.mp (Partrec.nat_iff.mp hd)
+  obtain ⟨s,hc,he⟩ := smn
+  refine ⟨fun c a i => encode (s d (Nat.pair (encode c) (Nat.pair a i))),
+    Computable.encode.comp (hc.comp (const d) (cp.comp (Computable.encode.comp fst)
+      (cp.comp (fst.comp snd) (snd.comp snd)))), ?_⟩
+  intro c a A B h i
+  have hs' (l : List ℕ) : Part.ofOption (some l) = Part.some l := rfl
+  have len (n) : (initialSegment (characteristic B) n).length = n := by simp [initialSegment]
+  simp only [turingJump, Set.mem_ofPred_eq, oe, he, hd, lp, rp, encodek,
+    hs', Part.bind_some, sim, len]
   constructor
-  · rintro ⟨m, hm⟩
-    obtain ⟨x, hx⟩ := Part.dom_iff_mem.mp hm
-    obtain ⟨t, ht, hx⟩ := Part.mem_bind_iff.mp hx
-    have he := makePrefix_sound h m _ ht
-    exact ⟨(Nat.unpair (initialSegment (characteristic B) m).length).1,
-      Part.dom_iff_mem.mpr ⟨x, he ▸ hx⟩⟩
-  · rintro ⟨n, hn⟩
-    obtain ⟨k, hk⟩ := makePrefix_full h n
+  · rintro ⟨m,hm⟩
+    obtain ⟨_,hk⟩ := build_spec h (L m)
+    rw [(hk m).1 hm.1, Part.bind_some] at hm
+    exact ⟨_,hm⟩
+  · rintro ⟨n,hn⟩
+    obtain ⟨k,hk⟩ := build_spec h n
     refine ⟨Nat.pair n k, ?_⟩
-    have hLen : (initialSegment (characteristic B) (Nat.pair n k)).length = Nat.pair n k := by
-      simp [initialSegment]
-    simp only [liftedRun, hLen, Nat.unpair_pair]
-    rw [hk _ (Nat.right_le_pair _ _), Part.bind_some]
+    rw [lp]
+    have H := hk (Nat.pair n k)
+    rw [H.1 (H.2 (Nat.right_le_pair n k)), Part.bind_some]
     exact hn
 
-private theorem exists_lift : ∃ lift : Program × (ℕ × ℕ) → ℕ,
-    Computable lift ∧ ∀ (c : Program) (a e : ℕ) (s : List ℕ),
-      (ofNatCode (lift (c, a, e))).eval (Encodable.encode s) = liftedRun (c, a, e) s := by
-  let run : ℕ →. ℕ := fun n => liftedRun
-    ((Encodable.decode (Nat.unpair n).1).getD (Nat.Partrec.Code.zero, 0, 0))
-    ((Encodable.decode (Nat.unpair n).2).getD [])
-  have hr : Partrec run := liftedRun_partrec.comp
-    ((Computable.decode.comp (Computable.fst.comp Computable.unpair)).option_getD
-      (Computable.const (Nat.Partrec.Code.zero, 0, 0)))
-    ((Computable.decode.comp (Computable.snd.comp Computable.unpair)).option_getD (Computable.const []))
-  obtain ⟨d, hd⟩ := exists_code.mp (Partrec.nat_iff.mp hr)
-  obtain ⟨sm, hsm, hs⟩ := smn
-  refine ⟨fun p => (sm d (Encodable.encode p)).encodeCode, ?_, ?_⟩
-  · simpa only [← encodeCode_eq] using Computable.encode.comp
-      (hsm.comp (Computable.const d) Computable.encode)
-  · intro c a e s
-    rw [← ofNatCode_eq, ← encodeCode_eq, Denumerable.ofNat_encode, hs, hd]
-    simp [run]
-
-private def findPower (b d a : ℕ) : Part ℕ :=
-  Nat.rfind fun k => Part.some (decide (d * b ^ k = a))
-
-private theorem pow_primrec (b : ℕ) : Primrec (fun k : ℕ => b ^ k) := by
-  apply (Primrec.nat_rec₁ 1 (show Primrec₂ (fun (_ : ℕ) (v : ℕ) => v * b) from
-    Primrec.nat_mul.comp Primrec.snd (Primrec.const b))).of_eq
+def inv (f : ℕ → ℕ) (n : ℕ) := Nat.findGreatest (fun i => n = f i) n
+lemma inv_c {f : ℕ → ℕ} (h : Primrec f) : Computable (inv f) := by
+  have hh : PrimrecRel (fun n i => n = f i) := Primrec.eq.comp Primrec.fst (h.comp Primrec.snd)
+  exact (Primrec.nat_findGreatest Primrec.id hh).to_comp
+lemma inv_eq {f : ℕ → ℕ} (h : Function.Injective f) {i} (hi : i ≤ f i) :
+    inv f (f i) = i := h (Nat.findGreatest_spec hi (P := fun j => f i = f j) rfl).symm
+lemma pp (b : ℕ) : Primrec (fun i : ℕ => b ^ i) := by
+  refine (Primrec.nat_rec₁ (f := fun _ x => x * b) 1
+    (Primrec.nat_mul.comp Primrec.snd (Primrec.const b)).to₂).of_eq ?_
   intro n
   induction n with
   | zero => rfl
-  | succ n ih => exact congrArg (fun x : ℕ => x * b) ih
+  | succ n ih => exact congrArg (· * b) ih |>.trans (pow_succ b n).symm
 
-private theorem findPower_partrec (b d : ℕ) : Partrec (findPower b d) :=
-  Partrec.rfind ((Primrec.eq.comp
-    (Primrec.nat_mul.comp (Primrec.const d) ((pow_primrec b).comp Primrec.snd))
-    Primrec.fst).decide.to_comp.to₂.partrec₂)
+def lim (i : ℕ) := 3 * 5 ^ i
+lemma pl : Primrec lim := Primrec.nat_mul.comp (Primrec.const _) (pp 5)
+lemma li : Function.Injective lim := fun _ _ h =>
+  Nat.pow_right_injective (by decide : 2 ≤ 5) (Nat.eq_of_mul_eq_mul_left (by decide : 0 < 3) h)
+lemma les (a : ℕ) : a ≤ 2 ^ a := Nat.lt_two_pow_self.le
+lemma lel (a : ℕ) : a ≤ lim a := by
+  have := (les a).trans (Nat.pow_le_pow_left (by decide : 2 ≤ 5) a)
+  unfold lim
+  omega
+lemma lm (a : ℕ) : lim a % 2 = 1 :=
+  Nat.odd_iff.mp (Odd.mul (by decide : Odd (3 : ℕ)) (Odd.pow (by decide : Odd (5 : ℕ))))
+lemma sm {a : ℕ} (ha : a ≠ 0) : 2 ^ a % 2 = 0 :=
+  Nat.even_iff.mp (Nat.even_pow.mpr ⟨even_two,ha⟩)
+lemma ln1 (a : ℕ) : lim a ≠ 1 := by
+  unfold lim
+  have : 0 < 5 ^ a := by positivity
+  omega
 
-private theorem findPower_at {b d : ℕ} (hb : 1 < b) (hd : 0 < d) (a : ℕ) :
-    findPower b d (d * b ^ a) = Part.some a := by
-  apply Part.eq_some_iff.mpr
-  apply Nat.mem_rfind.mpr
-  refine ⟨by simp, ?_⟩
-  intro k hk
-  have hn : d * b ^ k ≠ d * b ^ a := by
-    intro he
-    have hp : b ^ k = b ^ a := Nat.eq_of_mul_eq_mul_left hd he
-    exact (Nat.ne_of_lt hk) (Nat.pow_right_injective hb hp)
-  simp [hn]
+def liftQ (n q : ℕ) := bif L q == 0 then q else Nat.pair 1 (Nat.pair n (R q))
 
-private def moveQuery (i q : ℕ) : ℕ := if q < 2 then q else Nat.pair i (q - 2) + 2
+def branch (c : Code) (a i : ℕ) : Part ℕ :=
+  ((ofNatCode (inv lim a)).eval (L i)).bind fun b =>
+    (c.eval (Nat.pair b (R i))).map (liftQ (L i))
 
-private theorem moveQuery_comp : Computable₂ moveQuery :=
-  (Primrec.ite (Primrec.nat_lt.comp Primrec.snd (Primrec.const 2)) Primrec.snd
-    (Primrec.nat_add.comp (Primrec₂.natPair.comp Primrec.fst
-      (Primrec.nat_sub.comp Primrec.snd (Primrec.const 2))) (Primrec.const 2))).to_comp
+lemma bc : Partrec (fun x : Code × ℕ => branch x.1 (L x.2) (R x.2)) := by
+  have hf : Partrec (fun x : Code × ℕ => (ofNatCode (inv lim (L x.2))).eval (L (R x.2))) :=
+    eval_part.comp (co.comp ((inv_c pl).comp (cl.comp snd))) (cl.comp (cr.comp snd))
+  have hg : Partrec (fun x : (Code × ℕ) × ℕ =>
+      x.1.1.eval (Nat.pair x.2 (R (R x.1.2)))) :=
+    eval_part.comp (fst.comp fst) (cp.comp snd (cr.comp (cr.comp (snd.comp fst))))
+  have hh : Computable₂ (fun (x : (Code × ℕ) × ℕ) q => liftQ (L (R x.1.2)) q) :=
+    (Computable.cond (eqb.comp (cl.comp snd) (const 0)) snd
+      (cp.comp (const 1) (cp.comp (cl.comp (cr.comp (snd.comp (fst.comp fst)))) (cr.comp snd)))).to₂
+  exact hf.bind (hg.map hh).to₂
 
-private def limitRun (c : Program) (e n : ℕ) : Part ℕ :=
-  ((ofNatCode e).eval (Nat.unpair n).1).bind fun b =>
-    (c.eval (Nat.pair b (Nat.unpair n).2)).map (moveQuery (Nat.unpair n).1)
+def evenB (a : ℕ) := a % 2 == 0
+lemma ce : Computable evenB :=
+  eqb.comp (Primrec.nat_mod.to_comp.comp Computable.id (const 2)) (const 0)
+abbrev pw := fun a : ℕ => 2 ^ a
 
-private theorem limitRun_partrec :
-    Partrec (fun p : Program × (ℕ × ℕ) => limitRun p.1 p.2.1 p.2.2) := by
-  let P := Program × (ℕ × ℕ)
-  have hE : Partrec (fun p : P => (ofNatCode p.2.1).eval (Nat.unpair p.2.2).1) :=
-    eval_part.comp (ofNatCode_comp.comp (Computable.fst.comp Computable.snd))
-      (Computable.fst.comp (Computable.unpair.comp (Computable.snd.comp Computable.snd)))
-  have hC : Partrec (fun p : P × ℕ => p.1.1.eval (Nat.pair p.2 (Nat.unpair p.1.2.2).2)) :=
-    eval_part.comp (Computable.fst.comp Computable.fst)
-      (Primrec₂.natPair.to_comp.comp Computable.snd (Computable.snd.comp
-        (Computable.unpair.comp (Computable.snd.comp (Computable.snd.comp Computable.fst)))))
-  have hM : Computable₂ (fun (p : P × ℕ) q => moveQuery (Nat.unpair p.1.2.2).1 q) :=
-    (moveQuery_comp.comp (Computable.fst.comp (Computable.unpair.comp
-      (Computable.snd.comp (Computable.snd.comp (Computable.fst.comp Computable.fst)))))
-      Computable.snd).to₂
-  exact hE.bind (hC.map hM).to₂
+lemma char_eq {A B : Set ℕ} {i j : ℕ} (h : i ∈ A ↔ j ∈ B) :
+    characteristic A i = characteristic B j := by
+  unfold characteristic
+  split_ifs <;> first | rfl | tauto
 
-private def translateBody (L : Program × (ℕ × ℕ) → ℕ) (root : ℕ → ℕ)
-    (p : Program × (ℕ × ℕ)) : Part ℕ :=
-  bif p.2.1 == 1 then Part.some (root p.2.2)
-  else bif p.2.1 % 2 == 0 then
-    (findPower 2 1 p.2.1).map fun b => L (p.1, b, p.2.2) + 2
-  else (findPower 5 3 p.2.1).bind fun e => limitRun p.1 e p.2.2
+lemma compiler {D : Set ℕ} (hD : Computable (characteristic D)) :
+    ∃ c : Code, (∀ B, Correct c 1 D B) ∧
+      (∀ a A B, a ≠ 0 → Correct c a A B → Correct c (2^a) (turingJump A) (turingJump B)) ∧
+      ∀ e i b, b ∈ Code.eval e (L i) → c.eval (Nat.pair (lim (encode e)) i) =
+        (c.eval (Nat.pair b (R i))).map (liftQ (L i)) := by
+  obtain ⟨j,hj,H⟩ := jump_compiler
+  let F (c : Code) (x : ℕ) : Part ℕ :=
+    bif L x == 1 then Part.some (Nat.pair 0 (characteristic D (R x)))
+    else bif evenB (L x) then Part.some (Nat.pair 1 (j c (inv pw (L x)) (R x)))
+    else branch c (L x) (R x)
+  have hc : Partrec₂ F := by
+    have hu : Computable (fun x : Code × ℕ => Nat.pair 1 (j x.1 (inv pw (L x.2)) (R x.2))) :=
+      cp.comp (const 1) (hj.comp (fst.pair (((inv_c (pp 2)).comp (cl.comp snd)).pair (cr.comp snd))))
+    exact Partrec.cond (eqb.comp (cl.comp snd) (const 1))
+      (cp.comp (const 0) (hD.comp (cr.comp snd))).partrec
+      (Partrec.cond (ce.comp (cl.comp snd)) hu.partrec bc)
+  obtain ⟨c,hc⟩ := fixed_point₂ hc
+  refine ⟨c, ?_, ?_, ?_⟩
+  · intro B i
+    exact ⟨Nat.pair 0 (characteristic D i), by rw [hc]; simp [F], by simp [readQ]⟩
+  · intro a A B ha h i
+    have hi : inv pw (2^a) = a := inv_eq (f := pw) (Nat.pow_right_injective (by decide)) (les a)
+    refine ⟨Nat.pair 1 (j c a i), ?_, ?_⟩
+    · rw [hc]
+      simp [F, Bool.cond_eq_ite, ha, evenB, sm ha, hi]
+    · simp [readQ]
+      exact char_eq (H c a A B h i)
+  · intro e i b hb
+    have hi : inv lim (lim (encode e)) = encode e := inv_eq li (lel _)
+    rw [congrFun hc]
+    simp [F, Bool.cond_eq_ite, ln1, evenB, lm, branch, hi, Part.eq_some_iff.mpr hb]
 
-private theorem translateBody_partrec {L : Program × (ℕ × ℕ) → ℕ} {root : ℕ → ℕ}
-    (hL : Computable L) (hr : Computable root) : Partrec (translateBody L root) := by
-  apply Partrec.cond
-  · exact (Primrec.beq.comp (Primrec.fst.comp Primrec.snd) (Primrec.const 1)).to_comp
-  · exact (hr.comp (Computable.snd.comp Computable.snd)).partrec
-  apply Partrec.cond
-  · exact (Primrec.beq.comp (Primrec.nat_mod.comp (Primrec.fst.comp Primrec.snd)
-      (Primrec.const 2)) (Primrec.const 0)).to_comp
-  · apply Partrec.map ((findPower_partrec 2 1).comp (Computable.fst.comp Computable.snd))
-    exact (Primrec.nat_add.to_comp.comp (hL.comp ((Computable.fst.comp Computable.fst).pair
-      (Computable.snd.pair (Computable.snd.comp (Computable.snd.comp Computable.fst)))))
-      (Computable.const 2)).to₂
-  · apply Partrec.bind ((findPower_partrec 5 3).comp (Computable.fst.comp Computable.snd))
-    exact (limitRun_partrec.comp ((Computable.fst.comp Computable.fst).pair
-      (Computable.snd.pair (Computable.snd.comp (Computable.snd.comp Computable.fst))))).to₂
+lemma nz {a} (h : KleeneO a) : a ≠ 0 := by
+  cases h <;> positivity
 
-private theorem characteristic_lt (A : Set ℕ) (n : ℕ) : characteristic A n < 2 := by
-  classical
-  simp only [characteristic]
-  split <;> decide
+lemma shape {x y} (h : NotationStep x y) :
+    (y = 2^x ∧ x ≠ 0) ∨ ∃ e : Code, y = lim (encode e) ∧ ∃ n, x ∈ e.eval n := by
+  cases h with
+  | succ a h => exact Or.inl ⟨rfl,h⟩
+  | limit e n a h => exact Or.inr ⟨e,rfl,n,h⟩
 
-private theorem characteristic_congr {A B : Set ℕ} {m n : ℕ} (h : m ∈ A ↔ n ∈ B) :
-    characteristic A m = characteristic B n := by
-  classical
-  simp only [characteristic]
-  rw [h]
-
-private theorem column_mem {A : Set ℕ} {α : ℕ} {H : ℕ → Set ℕ} {e : Program}
-    (hH : JumpHierarchy A α H) (hle : kleeneLE (3 * 5 ^ e.encodeCode) α)
-    {i b x : ℕ} (hb : b ∈ e.eval i) :
-    Nat.pair i x ∈ H (3 * 5 ^ e.encodeCode) ↔ x ∈ H b := by
-  rw [hH.limit e hle]
-  change (∃ a, a ∈ e.eval (Nat.unpair (Nat.pair i x)).1 ∧ _ ) ↔ _
-  simp only [Nat.unpair_pair]
-  constructor
-  · rintro ⟨a, ha, hx⟩
-    exact Part.mem_unique ha hb ▸ hx
-  · exact fun hx => ⟨b, hb, hx⟩
-
-private theorem moved_answer {B : Set ℕ} {α : ℕ} {K : ℕ → Set ℕ} {e : Program}
-    (hK : JumpHierarchy B α K) (hle : kleeneLE (3 * 5 ^ e.encodeCode) α)
-    {i b : ℕ} (hb : b ∈ e.eval i) (q : ℕ) :
-    answer (K (3 * 5 ^ e.encodeCode)) (moveQuery i q) = answer (K b) q := by
-  by_cases hq : q < 2
-  · simp [answer, moveQuery, hq]
-  · rw [moveQuery, if_neg hq, answer, if_neg (by omega), Nat.add_sub_cancel,
-      answer, if_neg hq]
-    exact characteristic_congr (column_mem hK hle hb)
-
-private theorem uniform_translates {A : Set ℕ} (hA : Computable (characteristic A)) :
-    ∃ c : Program, ∀ (B : Set ℕ) (α : ℕ) (H K : ℕ → Set ℕ),
-      KleeneO α → JumpHierarchy A α H → JumpHierarchy B α K →
-      ∀ β, kleeneLE β α → translates c β (H β) (K β) := by
-  obtain ⟨L, hL, L_spec⟩ := exists_lift
-  obtain ⟨c, hc⟩ := fixed_point₂ ((translateBody_partrec hL hA).comp
-    (Computable.fst.pair (Computable.unpair.comp Computable.snd))).to₂
-  have unfold_c (a n : ℕ) : c.eval (Nat.pair a n) =
-      translateBody L (characteristic A) (c, a, n) := by
-    rw [hc]
-    simp [Nat.unpair_pair]
-  refine ⟨c, ?_⟩
-  intro B α H K hα hH hK β hle
-  have hv := valid_below hle hα
-  induction hv with
+lemma down {y} (h : KleeneO y) :
+    Acc NotationStep y ∧ ∀ x, NotationStep x y → KleeneO x := by
+  suffices ∀ x, NotationStep x y → Acc NotationStep x ∧ KleeneO x from
+    ⟨Acc.intro _ fun x hx => (this x hx).1, fun x hx => (this x hx).2⟩
+  induction h with
   | zero =>
-    intro n
-    refine ⟨characteristic A n, ?_, ?_⟩
-    · simp [unfold_c, translateBody]
-    · rw [answer, if_pos (characteristic_lt A n), hH.zero]
-  | succ a ha ih =>
-    have ha0 := valid_ne_zero ha
-    have ha1 : 2 ^ a ≠ 1 := by
-      have hm := succParity ha0
+    intro x hx
+    rcases shape hx with ⟨e,he⟩ | ⟨d,e,_⟩
+    · have := sm he
       omega
-    have ht := ih (below_step (.succ a ha0) hle)
-    have hfind : findPower 2 1 (2 ^ a) = Part.some a := by
-      simpa using (findPower_at (by decide : 1 < 2) (by decide : 0 < 1) a)
-    have hflag : ((2 ^ a : ℕ) == 1) = false := beq_false_of_ne ha1
-    intro n
-    refine ⟨L (c, a, n) + 2, ?_, ?_⟩
-    · simp [unfold_c, translateBody, hflag, succParity ha0, hfind]
-    · rw [answer, if_neg (by omega), Nat.add_sub_cancel, hH.succ a ha0 hle, hK.succ a ha0 hle]
-      apply characteristic_congr
-      simpa only [turingJump, Set.mem_setOf_eq, L_spec] using liftedRun_correct (e := n) ht
-  | limit e s evals _ _ ih =>
-    intro n
-    let i := (Nat.unpair n).1
-    let j := (Nat.unpair n).2
-    have ht := ih i (below_step (.limit e i (s i) (evals i)) hle)
-    obtain ⟨q, hq, hanswer⟩ := ht j
-    refine ⟨moveQuery i q, ?_, ?_⟩
-    · have hcode : ofNatCode e.encodeCode = e := by
-        rw [← ofNatCode_eq, ← encodeCode_eq, Denumerable.ofNat_encode]
-      have hRun : moveQuery i q ∈ limitRun c e.encodeCode n := by
-        rw [limitRun, hcode]
-        exact Part.mem_bind_iff.mpr ⟨s i, evals i, (Part.mem_map_iff _).mpr ⟨q, hq, rfl⟩⟩
-      have hflag : ((3 * 5 ^ e.encodeCode : ℕ) == 1) = false := beq_false_of_ne (limit_ne_one e)
-      simpa [unfold_c, translateBody, hflag, limitParity,
-        findPower_at (by decide : 1 < 5) (by decide : 0 < 3)] using hRun
-    · rw [moved_answer hK hle (evals i), hanswer]
-      apply characteristic_congr
-      have hp : Nat.pair i j = n := Nat.pair_unpair n
-      change j ∈ H (s i) ↔ n ∈ H (3 * 5 ^ e.encodeCode)
-      rw [← hp]
-      exact (column_mem hH hle (evals i)).symm
+    · exact (ln1 _ e.symm).elim
+  | succ a h ih =>
+    intro x hx
+    rcases shape hx with ⟨e,_⟩ | ⟨d,e,_⟩
+    · have : a = x := Nat.pow_right_injective (by decide : 2 ≤ 2) e
+      subst x
+      exact ⟨Acc.intro _ fun z hz => (ih z hz).1,h⟩
+    · have := sm (nz h)
+      have := lm (encode d)
+      omega
+  | limit e s ev v _ ih =>
+    intro x hx
+    rcases shape hx with ⟨eq,h⟩ | ⟨d,eq,n,hn⟩
+    · change lim (encode e) = _ at eq
+      have := sm h
+      have := lm (encode e)
+      omega
+    · have : e = d := Encodable.encode_injective (li eq)
+      subst d
+      have := Part.mem_unique hn (ev n)
+      subst x
+      exact ⟨Acc.intro _ fun z hz => (ih n z hz).1,v n⟩
 
-private theorem recursive_of_primrec {O : Set (ℕ →. ℕ)} {f : ℕ → ℕ} (h : Primrec f) :
-    Nat.RecursiveIn O (fun n => Part.some (f n)) :=
-  (Partrec.nat_iff.mp h.to_comp.partrec).recursiveIn
+lemma below {x y} (hy : KleeneO y) (hx : kleeneLE x y) : KleeneO x := by
+  rcases hx with rfl | h
+  · exact hy
+  induction h with
+  | single h => exact (down hy).2 _ h
+  | tail _ h ih => exact ih ((down hy).2 _ h)
 
-private theorem reduces_by_answer {A B : Set ℕ} {u : ℕ →. ℕ} (hu : Partrec u)
-    (hs : ∀ n, ∃ q ∈ u n, answer B q = characteristic A n) : reducesTo A B := by
-  let O : Set (ℕ →. ℕ) := {fun n => Part.some (characteristic B n)}
-  change RecursiveIn O (fun n => Part.some (characteristic A n))
+noncomputable section
+open Classical
+def body (D : Set ℕ) (y : ℕ) (f : ∀ x, NotationStep x y → Set ℕ) : Set ℕ :=
+  if y = 1 then D else if y % 2 = 0 then
+    turingJump (if h : NotationStep (inv pw y) y then f _ h else ∅)
+  else {p | ∃ x, x ∈ (ofNatCode (inv lim y)).eval (L p) ∧
+    ∃ h : NotationStep x y, R p ∈ f x h}
+
+def H (D : Set ℕ) (y : ℕ) : Set ℕ :=
+  if h : Acc NotationStep y then
+    WellFounded.fixF (C := fun _ => Set ℕ) (body D) y h else ∅
+
+lemma unfoldH (D : Set ℕ) {y} (h : KleeneO y) :
+    H D y = body D y (fun x _ => H D x) := by
+  have ha := (down h).1
+  unfold H
+  rw [dif_pos ha, WellFounded.fixF_eq]
+  congr 1
+  funext x hx
+  rw [dif_pos (ha.inv hx)]
+
+lemma hz (D) : H D 1 = D := by rw [unfoldH D .zero]; simp [body]
+
+lemma hs (D) {a} (ha : a ≠ 0) (h : KleeneO (2^a)) :
+    H D (2^a) = turingJump (H D a) := by
+  have hi : inv pw (2^a) = a := inv_eq (f := pw) (Nat.pow_right_injective (by decide)) (les a)
+  rw [unfoldH D h]
+  simp [body, ha, sm ha, hi, NotationStep.succ a ha]
+
+lemma hl (D) (e : Code) (h : KleeneO (lim (encode e))) :
+    H D (lim (encode e)) = {p | ∃ a, a ∈ e.eval (L p) ∧ R p ∈ H D a} := by
+  rw [unfoldH D h]
+  simp only [body, if_neg (ln1 _), lm, if_neg (by decide : (1:ℕ) ≠ 0),
+    inv_eq li (lel _), oe]
+  ext p
+  exact ⟨fun ⟨a,ha,_,hb⟩ => ⟨a,ha,hb⟩,
+    fun ⟨a,ha,hb⟩ => ⟨a,ha,NotationStep.limit e _ _ ha,hb⟩⟩
+
+lemma hierarchy (D) {a} (ha : KleeneO a) : JumpHierarchy D a (H D) :=
+  ⟨hz D, fun _ hn h => hs D hn (below ha h), fun e h => hl D e (below ha h)⟩
+end
+
+lemma oneQuery {A B : Set ℕ} {f : ℕ → ℕ} {g : ℕ → ℕ → ℕ}
+    (hf : Computable f) (hg : Computable₂ g)
+    (h : ∀ i, g i (characteristic B (f i)) = characteristic A i) : reducesTo A B := by
+  let O : Set (ℕ →. ℕ) := {fun i => Part.some (characteristic B i)}
+  have liftC {u : ℕ → ℕ} (hu : Computable u) :
+      Nat.RecursiveIn O (fun i => Part.some (u i)) :=
+    RecursiveIn.iff_nat.mp (hu.partrec.recursiveIn)
+  have ho : Nat.RecursiveIn O (fun i => Part.some (characteristic B i)) :=
+    .oracle _ (Set.mem_singleton _)
+  have hc : Computable (fun n => g (L n) (R n)) := hg.comp cl cr
+  have res := (liftC hc).comp ((liftC Computable.id).pair (ho.comp (liftC hf)))
   apply RecursiveIn.iff_nat.mpr
-  have hOracle : Nat.RecursiveIn O (fun n => Part.some (characteristic B n)) :=
-    .oracle _ (Set.mem_singleton_iff.mpr rfl)
-  have hSub : Nat.RecursiveIn O (fun n => Part.some (n - 2)) :=
-    recursive_of_primrec (Primrec.nat_sub.comp Primrec.id (Primrec.const 2))
-  have hId : Nat.RecursiveIn O (fun n => Part.some n) := recursive_of_primrec Primrec.id
-  have hSelect : Nat.RecursiveIn O (fun n => Part.some
-      (if (Nat.unpair n).1 < 2 then (Nat.unpair n).1 else (Nat.unpair n).2)) :=
-    recursive_of_primrec (Primrec.ite (Primrec.nat_lt.comp (Primrec.fst.comp Primrec.unpair)
-      (Primrec.const 2)) (Primrec.fst.comp Primrec.unpair) (Primrec.snd.comp Primrec.unpair))
-  have hRead : Nat.RecursiveIn O (fun n => Part.some (answer B n)) := by
-    apply (hSelect.comp (hId.pair (hOracle.comp hSub))).of_eq
-    intro n
-    simp [Seq.seq, answer]
-  apply (hRead.comp (Partrec.nat_iff.mp hu).recursiveIn).of_eq_tot
+  change Nat.RecursiveIn O (fun i => Part.some (characteristic A i))
+  refine Eq.mpr (congrArg (Nat.RecursiveIn O) ?_) res
+  funext i
+  simp [Seq.seq, h]
+
+lemma reduce_correct {c a A B} (h : Correct c a A B) : reducesTo A B := by
+  choose q hq he using h
+  have hc : Computable q := by
+    have hh := eval_part.comp (const c) (cp.comp (const a) Computable.id)
+    exact hh.of_eq hq
+  have hg : Computable₂ (fun i v => bif L (q i) == 0 then R (q i) else v) :=
+    (Computable.cond (eqb.comp (cl.comp (hc.comp fst)) (const 0))
+      (cr.comp (hc.comp fst)) snd).to₂
+  exact oneQuery (cr.comp hc) hg he
+
+lemma atLimit (D) (e : Code) (s : ℕ → ℕ) (ev : ∀ n, s n ∈ e.eval n)
+    (h : KleeneO (lim (encode e))) (p : ℕ) :
+    characteristic (H D (lim (encode e))) p = characteristic (H D (s (L p))) (R p) := by
+  apply char_eq
+  rw [hl D e h]
+  exact ⟨fun ⟨a,ha,hb⟩ => (Part.mem_unique ha (ev _)) ▸ hb, fun hb => ⟨_,ev _,hb⟩⟩
+
+lemma compareH {D : Set ℕ} (hD : Computable (characteristic D)) (E : Set ℕ)
+    {a} (h : KleeneO a) : reducesTo (H D a) (H E a) := by
+  obtain ⟨c,hz',hs',hl'⟩ := compiler hD
+  apply reduce_correct (c := c) (a := a)
+  induction h with
+  | zero => rw [hz]; exact hz' _
+  | succ a ha ih =>
+    rw [hs D (nz ha) (.succ a ha), hs E (nz ha) (.succ a ha)]
+    exact hs' _ _ _ (nz ha) ih
+  | limit e s ev v inc ih =>
+    have hv : KleeneO (lim (encode e)) := .limit e s ev v inc
+    change Correct c (lim (encode e)) (H D (lim (encode e))) (H E (lim (encode e)))
+    intro i
+    obtain ⟨q,hq,he⟩ := ih (L i) (R i)
+    refine ⟨liftQ (L i) q, ?_, ?_⟩
+    · rw [hl' e i _ (ev _), hq]
+      rfl
+    · rw [atLimit D e s ev hv, ← he]
+      by_cases h0 : L q = 0
+      · simp [readQ, liftQ, h0]
+      · simp [readQ, liftQ, Bool.cond_eq_ite, h0]
+        rw [atLimit E e s ev hv, lp, rp]
+
+def z : ℕ → ℕ := fun _ => 0
+lemma cg : Computable (characteristic (graph z)) := by
+  refine (Computable.cond (eqb.comp (const 0) cr) (const 1) (const 0)).of_eq ?_
   intro n
-  obtain ⟨q, hq, he⟩ := hs n
-  exact Part.mem_bind_iff.mpr ⟨q, hq, Part.mem_some_iff.mpr he.symm⟩
+  unfold characteristic
+  by_cases h : n ∈ graph z
+  · rw [if_pos h]
+    change 0 = R n at h
+    simp [← h]
+  · rw [if_neg h]
+    change ¬ 0 = R n at h
+    simp [Bool.cond_eq_ite, h]
 
-private theorem translates_reduces {c : Program} {a : ℕ} {A B : Set ℕ}
-    (h : translates c a A B) : reducesTo A B :=
-  reduces_by_answer ((eval_part.comp (Computable.const c)
-    (Primrec₂.natPair.to_comp.comp (Computable.const a) Computable.id))) h
+lemma joinLeft (A B : Set ℕ) : reducesTo A (turingJoin A B) := by
+  refine oneQuery (Primrec.nat_mul.to_comp.comp (const 2) Computable.id)
+    (g := fun _ v => v) snd.to₂ ?_
+  intro i
+  apply char_eq
+  simp [turingJoin]
 
-private theorem join_to_left {A B : Set ℕ} (hB : Computable (characteristic B)) :
-    reducesTo (turingJoin A B) A := by
-  let u : ℕ → ℕ := fun n => if n % 2 = 0 then n / 2 + 2 else characteristic B (n / 2)
-  have hu : Computable u := by
-    apply (Computable.cond (c := fun n : ℕ => n % 2 == 0)
-      (Primrec.beq.comp (Primrec.nat_mod.comp Primrec.id (Primrec.const 2))
-        (Primrec.const 0)).to_comp
-      (Primrec.nat_add.comp (Primrec.nat_div.comp Primrec.id (Primrec.const 2))
-        (Primrec.const 2)).to_comp
-      (hB.comp (Primrec.nat_div.comp Primrec.id (Primrec.const 2)).to_comp)).of_eq
-    intro n
-    by_cases h : n % 2 = 0
-    · simp [u, h]
-    · have hb : (n % 2 == 0) = false := beq_false_of_ne h
-      simp [u, h, hb]
-  refine reduces_by_answer hu.partrec fun n => ⟨u n, Part.mem_some _, ?_⟩
-  dsimp only [u]
-  by_cases h : n % 2 = 0
-  · rw [if_pos h, answer, if_neg (by omega), Nat.add_sub_cancel]
-    apply characteristic_congr
-    change _ ↔ (n % 2 = 0 ∧ n / 2 ∈ A) ∨ (n % 2 = 1 ∧ n / 2 ∈ B)
-    simp [h]
-  · have h1 : n % 2 = 1 := by omega
-    rw [if_neg h, answer, if_pos (characteristic_lt B _)]
-    apply characteristic_congr
-    change _ ↔ (n % 2 = 0 ∧ n / 2 ∈ A) ∨ (n % 2 = 1 ∧ n / 2 ∈ B)
-    simp [h1]
+lemma joinRight (A : Set ℕ) : reducesTo (turingJoin A (graph z)) A := by
+  have hd : Computable (fun n : ℕ => n / 2) :=
+    Primrec.nat_div.to_comp.comp Computable.id (const 2)
+  have hg : Computable₂ (fun i v => bif evenB i then v else characteristic (graph z) (i/2)) :=
+    (Computable.cond (ce.comp fst) snd (cg.comp (hd.comp fst))).to₂
+  refine oneQuery hd hg ?_
+  intro i
+  rcases Nat.mod_two_eq_zero_or_one i with h | h <;>
+    simp [evenB, h] <;> apply char_eq <;> simp [turingJoin, h]
 
-private theorem left_to_join (A B : Set ℕ) : reducesTo A (turingJoin A B) := by
-  let u : ℕ → ℕ := fun n => 2 * n + 2
-  have hu : Computable u := (Primrec.nat_add.comp Primrec.nat_double (Primrec.const 2)).to_comp
-  refine reduces_by_answer hu.partrec fun n => ⟨u n, Part.mem_some _, ?_⟩
-  dsimp only [u]
-  rw [answer, if_neg (by omega), Nat.add_sub_cancel]
-  apply characteristic_congr
-  change ((2 * n) % 2 = 0 ∧ (2 * n) / 2 ∈ A) ∨
-    ((2 * n) % 2 = 1 ∧ (2 * n) / 2 ∈ B) ↔ _
-  simp
+lemma sub {a} (h : KleeneO a) : Subgeneric z a := by
+  have ce' : Computable (characteristic ∅) :=
+    (const 0).of_eq fun i => by simp [characteristic]
+  refine ⟨H ∅, H (graph z), hierarchy _ h, hierarchy _ h, ?_, ?_⟩
+  · intro b hb
+    exact ⟨TuringReducible.trans (joinRight _) (compareH ce' _ (below h hb)),
+      TuringReducible.trans (compareH cg _ (below h hb)) (joinLeft _ _)⟩
+  · intro X _ b hb hx
+    exact TuringReducible.trans hx (compareH cg _ (below h hb))
 
-private theorem zero_graph_comp : Computable (characteristic (graph (fun _ => 0))) := by
-  apply (Primrec.ite (Primrec.eq.comp (Primrec.const (0 : ℕ))
-    (Primrec.snd.comp Primrec.unpair)) (Primrec.const (1 : ℕ)) (Primrec.const 0)).to_comp.of_eq
-  intro n
-  classical
-  by_cases h : 0 = (Nat.unpair n).2 <;> simp [characteristic, graph, h]
+def T : Set (List ℕ) := {l | l = initialSegment z l.length}
+lemma tree : IsComputableTree T := by
+  constructor
+  · intro s t h
+    change s ++ t = initialSegment z (s ++ t).length at h
+    change s = initialSegment z s.length
+    have hh := congrArg (List.take s.length) h
+    simpa [initialSegment, z] using hh
+  · have hp : Primrec (initialSegment z) := by
+      refine (Primrec.nat_rec₁ (f := fun _ (x : List ℕ) => x ++ [0]) []
+        (Primrec.list_concat.comp Primrec.snd (Primrec.const 0)).to₂).of_eq ?_
+      intro n
+      induction n with
+      | zero => rfl
+      | succ n ih => rw [seg_succ, ← ih]; rfl
+    have hc : PrimrecPred (fun s : List ℕ => s = initialSegment z s.length) :=
+      Primrec.eq.comp Primrec.id (hp.comp Primrec.list_length)
+    exact ⟨_, hc.decide.to_comp, fun s => decide_eq_true_iff⟩
 
-private theorem computable_subgeneric {f : ℕ → ℕ} (hf : Computable (characteristic (graph f)))
-    {α : ℕ} (hα : KleeneO α) : Subgeneric f α := by
-  let H := allStages ∅
-  let K := allStages (graph f)
-  have hH := allStages_hierarchy ∅ hα
-  have hK := allStages_hierarchy (graph f) hα
-  have hEmpty : Computable (characteristic (∅ : Set ℕ)) :=
-    (Computable.const 0).of_eq (by intro n; simp [characteristic])
-  obtain ⟨c, hc⟩ := uniform_translates hEmpty
-  obtain ⟨d, hd⟩ := uniform_translates hf
-  have hHK β (hβ : kleeneLE β α) : reducesTo (H β) (K β) :=
-    translates_reduces (hc (graph f) α H K hα hH hK β hβ)
-  have hKH β (hβ : kleeneLE β α) : reducesTo (K β) (H β) :=
-    translates_reduces (hd ∅ α K H hα hK hH β hβ)
-  refine ⟨H, K, hH, hK, ?_, ?_⟩
-  · intro β hβ
-    exact ⟨TuringReducible.trans (join_to_left hf) (hHK β hβ),
-      TuringReducible.trans (hKH β hβ) (left_to_join _ _)⟩
-  · intro X _ β hβ hX
-    exact TuringReducible.trans hX (hKH β hβ)
+lemma onlyPath {f} (h : IsPath T f) : f = z := by
+  funext n
+  have he : initialSegment f (n+1) = initialSegment z (initialSegment f (n+1)).length := h _
+  simp only [initialSegment, List.length_ofFn] at he
+  exact congrFun (List.ofFn_injective he) (Fin.last n)
 
-end OMA.S_mo_452529
-
-open OMA.S_mo_452529 in
+end Aux
+open Aux
 theorem OMA.solution : type_of% @OMA.S_mo_452529.main := by
-  refine ⟨zeroTree, zeroTree_computable, ⟨fun _ => 0, zeroTree_path⟩, ?_⟩
-  intro f hf α hα
-  rw [path_zeroTree hf]
-  exact computable_subgeneric zero_graph_comp hα
+  refine ⟨T, tree, ⟨z, ?_⟩, ?_⟩
+  · intro n
+    simp [T, initialSegment]
+  · intro f hf a ha
+    rw [onlyPath hf]
+    exact sub ha

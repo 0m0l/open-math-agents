@@ -1,31 +1,37 @@
 import OMAReductions.R_mo_408200_R1
 
+section
+
 
 open scoped Polynomial
 open Set Polynomial Filter
 
 namespace AlgebraicDensity
 
+open MvPolynomial (aeval)
+
 noncomputable section
 
-private abbrev Coeff (n : ℕ) := MvPolynomial (Fin n) ℚ
+variable {n : ℕ}
 
-private abbrev CoordField {n : ℕ} (x : Fin n → ℝ) :=
+abbrev Coeff (n : ℕ) := MvPolynomial (Fin n) ℚ
+
+abbrev CoordField (x : Fin n → ℝ) :=
   IntermediateField.adjoin ℚ (Set.range x)
 
-private noncomputable def evaluate {n : ℕ} (x : Fin n → ℝ) : Coeff n →ₐ[ℚ] CoordField x :=
-  MvPolynomial.aeval (fun i => ⟨x i, IntermediateField.subset_adjoin ℚ _ ⟨i, rfl⟩⟩)
+def evaluate (x : Fin n → ℝ) : Coeff n →ₐ[ℚ] CoordField x :=
+  aeval (fun i => ⟨x i, IntermediateField.subset_adjoin ℚ _ ⟨i, rfl⟩⟩)
 
-private lemma evaluate_real {n : ℕ} (x : Fin n → ℝ) (p : Coeff n) :
-    (↑(evaluate x p) : ℝ) = MvPolynomial.aeval x p := by
-  change ((CoordField x).val.comp (evaluate x)) p = MvPolynomial.aeval x p
+lemma evaluate_real (x : Fin n → ℝ) (p : Coeff n) :
+    (↑(evaluate x p) : ℝ) = aeval x p := by
+  change ((CoordField x).val.comp (evaluate x)) p = aeval x p
   congr 1
   apply MvPolynomial.algHom_ext
   intro i
   change ((↑(evaluate x (MvPolynomial.X i)) : ℝ)) = _
   simp [evaluate]
 
-private lemma divide_representation {n : ℕ} (x : Fin n → ℝ) (c : CoordField x) :
+lemma divide_representation (x : Fin n → ℝ) (c : CoordField x) :
     ∃ a b : Coeff n, evaluate x b ≠ 0 ∧ c = evaluate x a / evaluate x b := by
   by_cases hc : c = 0
   · exact ⟨0, 1, by simp, by simp [hc]⟩
@@ -37,7 +43,7 @@ private lemma divide_representation {n : ℕ} (x : Fin n → ℝ) (c : CoordFiel
   intro zero
   exact hc (by simpa only [zero, div_zero] using eq')
 
-private lemma clear_denominator {n : ℕ} (x : Fin n → ℝ) (p : (CoordField x)[X]) :
+lemma clear_denominator (x : Fin n → ℝ) (p : (CoordField x)[X]) :
     ∃ a : (Coeff n)[X], ∃ b : Coeff n, evaluate x b ≠ 0 ∧
       a.map (evaluate x).toRingHom = C (evaluate x b) * p := by
   induction p using Polynomial.induction_on' with
@@ -57,8 +63,8 @@ private lemma clear_denominator {n : ℕ} (x : Fin n → ℝ) (p : (CoordField x
       rw [← Polynomial.C_mul_X_pow_eq_monomial, ← Polynomial.C_mul_X_pow_eq_monomial,
         ← mul_assoc, ← Polynomial.C_mul]
 
-private lemma continuous_mv {n : ℕ} (p : Coeff n) :
-    Continuous (fun x : Fin n → ℝ => MvPolynomial.aeval x p) := by
+lemma continuous_mv (p : Coeff n) :
+    Continuous (fun x : Fin n → ℝ => aeval x p) := by
   induction p using MvPolynomial.induction_on with
   | C a => simpa only [MvPolynomial.aeval_C] using continuous_const
   | add p q hp hq =>
@@ -70,10 +76,10 @@ private lemma continuous_mv {n : ℕ} (p : Coeff n) :
       funext x
       simp
 
-private noncomputable def specialize {n : ℕ} (x : Fin n → ℝ) (p : (Coeff n)[X]) : ℝ[X] :=
+def specialize (x : Fin n → ℝ) (p : (Coeff n)[X]) : ℝ[X] :=
   p.map (MvPolynomial.aeval x).toRingHom
 
-private lemma specialize_eq {n : ℕ} (x : Fin n → ℝ) (p : (Coeff n)[X]) :
+lemma specialize_eq (x : Fin n → ℝ) (p : (Coeff n)[X]) :
     specialize x p = (p.map (evaluate x).toRingHom).map (algebraMap (CoordField x) ℝ) := by
   rw [specialize, Polynomial.map_map]
   congr 1
@@ -81,7 +87,7 @@ private lemma specialize_eq {n : ℕ} (x : Fin n → ℝ) (p : (Coeff n)[X]) :
   intro q
   exact (evaluate_real x q).symm
 
-private lemma continuous_specialize {n : ℕ} (p : (Coeff n)[X]) (t : ℝ) :
+lemma continuous_specialize (p : (Coeff n)[X]) (t : ℝ) :
     Continuous (fun x : Fin n → ℝ => (specialize x p).eval t) := by
   induction p using Polynomial.induction_on' with
   | add p q hp hq =>
@@ -93,7 +99,7 @@ private lemma continuous_specialize {n : ℕ} (p : (Coeff n)[X]) (t : ℝ) :
         AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
       exact (continuous_mv c).mul continuous_const
 
-private lemma polynomial_root_algebraic {n : ℕ} (x : Fin n → ℝ)
+lemma polynomial_root_algebraic (x : Fin n → ℝ)
     (hx : ∀ i, IsAlgebraic ℚ (x i)) (p : (Coeff n)[X]) {t : ℝ}
     (root : (specialize x p).eval t = 0) (nonzero : specialize x p ≠ 0) :
     IsAlgebraic ℚ t := by
@@ -120,7 +126,7 @@ private lemma polynomial_root_algebraic {n : ℕ} (x : Fin n → ℝ)
       exact root
   exact alg.restrictScalars ℚ
 
-private lemma sign_change_near (p : ℝ[X]) (t ε : ℝ) (positive : 0 < ε)
+lemma sign_change_near (p : ℝ[X]) (t ε : ℝ) (positive : 0 < ε)
     (root : p.eval t = 0) (simple : p.derivative.eval t ≠ 0) :
     ∃ a b, t - ε < a ∧ a < t ∧ t < b ∧ b < t + ε ∧ p.eval a * p.eval b < 0 := by
   obtain ⟨q, hq⟩ := (Polynomial.dvd_iff_isRoot.mpr root : X - C t ∣ p)
@@ -150,7 +156,7 @@ private lemma sign_change_near (p : ℝ[X]) (t ε : ℝ) (positive : 0 < ε)
         (t - k - t) * (t + k - t) * (q.eval (t - k) * q.eval (t + k)) := by ring
     _ < 0 := mul_neg_of_neg_of_pos (mul_neg_of_neg_of_pos (by linarith) (by linarith)) same
 
-private lemma simple_root_lifts {n : ℕ} (p : (Coeff n)[X]) (x : Fin n → ℝ) (t ε : ℝ)
+lemma simple_root_lifts (p : (Coeff n)[X]) (x : Fin n → ℝ) (t ε : ℝ)
     (positive : 0 < ε) (root : (specialize x p).eval t = 0)
     (simple : (specialize x p).derivative.eval t ≠ 0) :
     ∃ δ > 0, ∀ y : Fin n → ℝ, dist y x < δ → (∀ i, IsAlgebraic ℚ (y i)) →
@@ -178,11 +184,11 @@ private lemma simple_root_lifts {n : ℕ} (p : (Coeff n)[X]) (x : Fin n → ℝ)
   exact ⟨by linarith [hs.1], by linarith [hs.2]⟩
 
 open scoped Classical in
-private def coefficients {n : ℕ} (s : Finset ((Coeff n)[X])) : Finset (Coeff n) :=
+def coefficients (s : Finset ((Coeff n)[X])) : Finset (Coeff n) :=
   s.biUnion fun p => p.support.image p.coeff
 
-private lemma coefficients_zero {n : ℕ} (s : Finset ((Coeff n)[X])) (x : Fin n → ℝ)
-    (hp : ∀ p ∈ coefficients s, MvPolynomial.aeval x p = 0) :
+lemma coefficients_zero (s : Finset ((Coeff n)[X])) (x : Fin n → ℝ)
+    (hp : ∀ p ∈ coefficients s, aeval x p = 0) :
     ∀ p ∈ s, specialize x p = 0 := by
   intro p h
   apply Polynomial.ext
@@ -192,24 +198,24 @@ private lemma coefficients_zero {n : ℕ} (s : Finset ((Coeff n)[X])) (x : Fin n
   · exact hp _ (Finset.mem_biUnion.mpr ⟨p, h, Finset.mem_image_of_mem _ hk⟩)
   · simp [Polynomial.notMem_support_iff.mp hk]
 
-private lemma coefficients_of_zeros {n : ℕ} (s : Finset ((Coeff n)[X])) (x : Fin n → ℝ)
+lemma coefficients_of_zeros (s : Finset ((Coeff n)[X])) (x : Fin n → ℝ)
     (hz : ∀ p ∈ s, specialize x p = 0) :
-    ∀ p ∈ coefficients s, MvPolynomial.aeval x p = 0 := by
+    ∀ p ∈ coefficients s, aeval x p = 0 := by
   intro p hp
   obtain ⟨g, hg, hp⟩ := Finset.mem_biUnion.mp hp
   obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hp
   have h := congrArg (fun q : ℝ[X] => q.coeff k) (hz g hg)
   simpa [specialize] using h
 
-private lemma eval_split {n : ℕ} (x : Fin n → ℝ) (t : ℝ) (p : Coeff (n + 1)) :
-    MvPolynomial.aeval (Fin.cons t x) p =
+lemma eval_split (x : Fin n → ℝ) (t : ℝ) (p : Coeff (n + 1)) :
+    aeval (Fin.cons t x) p =
       (specialize x (MvPolynomial.finSuccEquiv ℚ n p)).eval t := by
   let mapCoeffs : (Coeff n)[X] →ₐ[ℚ] ℝ[X] :=
     { Polynomial.mapRingHom (MvPolynomial.aeval x).toRingHom with
       commutes' := fun r => by
         change (C (MvPolynomial.C r)).map (MvPolynomial.aeval x).toRingHom = C (algebraMap ℚ ℝ r)
         simp }
-  change MvPolynomial.aeval (Fin.cons t x) p =
+  change aeval (Fin.cons t x) p =
     ((Polynomial.aeval t).restrictScalars ℚ |>.comp
       (mapCoeffs.comp (MvPolynomial.finSuccEquiv ℚ n).toAlgHom)) p
   congr 1
@@ -219,14 +225,14 @@ private lemma eval_split {n : ℕ} (x : Fin n → ℝ) (t : ℝ) (p : Coeff (n +
   · simp [mapCoeffs, AlgHom.comp_apply, MvPolynomial.finSuccEquiv_X_zero]
   · simp [mapCoeffs, AlgHom.comp_apply, MvPolynomial.finSuccEquiv_X_succ]
 
-private lemma gather_specialization {n : ℕ} (x : Fin n → ℝ)
+lemma gather_specialization (x : Fin n → ℝ)
     (s : Finset ((Coeff n)[X])) (t : ℝ) (root : ∀ p ∈ s, (specialize x p).eval t = 0)
     (alg : IsAlgebraic (CoordField x) t) :
     ∃ g : (Coeff n)[X], (specialize x g).eval t = 0 ∧
       (specialize x g).derivative.eval t ≠ 0 ∧
-      ∃ s₀ : Finset (Coeff n), (∀ p ∈ s₀, MvPolynomial.aeval x p = 0) ∧
+      ∃ s₀ : Finset (Coeff n), (∀ p ∈ s₀, aeval x p = 0) ∧
         ∃ δ > 0, ∀ y : Fin n → ℝ, dist y x < δ →
-          (∀ p ∈ s₀, MvPolynomial.aeval y p = 0) →
+          (∀ p ∈ s₀, aeval y p = 0) →
           ∀ u : ℝ, (specialize y g).eval u = 0 →
             ∀ p ∈ s, (specialize y p).eval u = 0 := by
   classical
@@ -263,7 +269,7 @@ private lemma gather_specialization {n : ℕ} (x : Fin n → ℝ)
   have localNonzero : ∀ᶠ y in nhds x, ∀ p : s, MvPolynomial.aeval y (factor p) ≠ 0 := by
     apply Filter.eventually_all.mpr
     intro p
-    have atPoint : MvPolynomial.aeval x (factor p) ≠ 0 := by
+    have atPoint : aeval x (factor p) ≠ 0 := by
       rw [← evaluate_real]
       have prod : evaluate x (factor p) ≠ 0 := by
         simpa [factor] using mul_ne_zero hb (nonzero p)
@@ -293,10 +299,10 @@ private lemma gather_specialization {n : ℕ} (x : Fin n → ℝ)
 /-- Every real point on a finite rational polynomial zero set is the
 limit of points on that same zero set with real algebraic coordinates. -/
 theorem algebraic_near_zero_set (n : ℕ) (system : Finset (MvPolynomial (Fin n) ℚ))
-    (point : Fin n → ℝ) (solution : ∀ p ∈ system, MvPolynomial.aeval point p = 0)
+    (point : Fin n → ℝ) (solution : ∀ p ∈ system, aeval point p = 0)
     (ε : ℝ) (positive : 0 < ε) :
     ∃ y : Fin n → ℝ, (∀ i, IsAlgebraic ℚ (y i)) ∧ dist y point < ε ∧
-      ∀ p ∈ system, MvPolynomial.aeval y p = 0 := by
+      ∀ p ∈ system, aeval y p = 0 := by
   classical
   induction n generalizing ε with
   | zero =>
@@ -362,17 +368,17 @@ by algebraic points arbitrarily close to the given real point. -/
 theorem algebraic_near_same_signs (n : ℕ) (tests : Finset (MvPolynomial (Fin n) ℚ))
     (x : Fin n → ℝ) (ε : ℝ) (positive : 0 < ε) :
     ∃ y : Fin n → ℝ, (∀ i, IsAlgebraic ℚ (y i)) ∧ dist y x < ε ∧
-      ∀ p ∈ tests, (MvPolynomial.aeval y p = 0 ↔ MvPolynomial.aeval x p = 0) ∧
-        (0 < MvPolynomial.aeval y p ↔ 0 < MvPolynomial.aeval x p) ∧
-        (MvPolynomial.aeval y p < 0 ↔ MvPolynomial.aeval x p < 0) := by
+      ∀ p ∈ tests, (aeval y p = 0 ↔ aeval x p = 0) ∧
+        (0 < aeval y p ↔ 0 < aeval x p) ∧
+        (aeval y p < 0 ↔ aeval x p < 0) := by
   classical
   let zeros := tests.filter (fun p => MvPolynomial.aeval x p = 0)
   have zeroTest (p : Coeff n) (hp : p ∈ zeros) := (Finset.mem_filter.mp hp).2
-  have signs : ∀ᶠ y in nhds x, ∀ p ∈ tests, MvPolynomial.aeval x p ≠ 0 →
+  have signs : ∀ᶠ y in nhds x, ∀ p ∈ tests, aeval x p ≠ 0 →
       0 < MvPolynomial.aeval x p * MvPolynomial.aeval y p := by
     rw [Filter.eventually_all_finset]
     intro p _
-    by_cases hz : MvPolynomial.aeval x p = 0
+    by_cases hz : aeval x p = 0
     · exact Filter.Eventually.of_forall (fun _ h => (h hz).elim)
     · have hcont : Continuous fun y => MvPolynomial.aeval x p * MvPolynomial.aeval y p :=
         continuous_const.mul (continuous_mv p)
@@ -382,7 +388,7 @@ theorem algebraic_near_same_signs (n : ℕ) (tests : Finset (MvPolynomial (Fin n
   obtain ⟨y, hy, close, solved⟩ :=
     algebraic_near_zero_set n zeros x zeroTest (min ε δ) (lt_min positive dpos)
   refine ⟨y, hy, close.trans_le (min_le_left _ _), fun p hp => ?_⟩
-  by_cases hz : MvPolynomial.aeval x p = 0
+  by_cases hz : aeval x p = 0
   · have hyz := solved p (Finset.mem_filter.mpr ⟨hp, hz⟩)
     simp [hz, hyz]
   · rcases mul_pos_iff.mp (near (close.trans_le (min_le_right _ _)) p hp hz) with h | h
@@ -398,13 +404,17 @@ open scoped BigOperators
 
 namespace LinearProjection
 
+open MvPolynomial (aeval)
+
 noncomputable section
+
+variable {σ : Type*} {d : ℕ}
 
 /-- A weak bound, or a strict bound when the flag is true. -/
 def Bound (strict : Bool) (a b : ℝ) : Prop :=
   a ≤ b ∧ (strict = true → a < b)
 
-private lemma bound_trans {l u : Bool} {a b c : ℝ} (ab : Bound l a b) (bc : Bound u b c) :
+lemma bound_trans {l u : Bool} {a b c : ℝ} (ab : Bound l a b) (bc : Bound u b c) :
     Bound (l || u) a c := by
   refine ⟨ab.1.trans bc.1, ?_⟩
   intro strict
@@ -413,7 +423,7 @@ private lemma bound_trans {l u : Bool} {a b c : ℝ} (ab : Bound l a b) (bc : Bo
   · exact (ab.2 hl).trans_le bc.1
   · exact ab.1.trans_lt (bc.2 hu)
 
-private lemma bounds_interval {A B : Type*} (lower : Finset A) (upper : Finset B)
+lemma bounds_interval {A B : Type*} (lower : Finset A) (upper : Finset B)
     (lo : A → ℝ) (hi : B → ℝ) (ls : A → Bool) (us : B → Bool) :
     (∃ t : ℝ, (∀ a ∈ lower, Bound (ls a) (lo a) t) ∧ (∀ b ∈ upper, Bound (us b) t (hi b))) ↔
       ∀ a ∈ lower, ∀ b ∈ upper, Bound (ls a || us b) (lo a) (hi b) := by
@@ -450,7 +460,7 @@ private lemma bounds_interval {A B : Type*} (lower : Finset A) (upper : Finset B
       exact ⟨strict.le, fun _ => strict⟩
     · exact ⟨0, fun i h => (hasL ⟨i, h⟩).elim, fun j h => (hasU ⟨j, h⟩).elim⟩
 
-private abbrev Poly (σ : Type*) := MvPolynomial σ ℚ
+abbrev Poly (σ : Type*) := MvPolynomial σ ℚ
 
 /-- A linear inequality in the unknowns, with rational polynomial
 coefficients in the parameters. -/
@@ -459,51 +469,51 @@ structure Row (σ : Type*) (d : ℕ) where
   slope : Fin d → Poly σ
   strict : Bool
 
-private def value {σ : Type*} {d : ℕ} (r : Row σ d) (x : σ → ℝ) (z : Fin d → ℝ) : ℝ :=
-  MvPolynomial.aeval x r.constant + ∑ i, MvPolynomial.aeval x (r.slope i) * z i
+def value (r : Row σ d) (x : σ → ℝ) (z : Fin d → ℝ) : ℝ :=
+  aeval x r.constant + ∑ i, aeval x (r.slope i) * z i
 
-def Feasible {σ : Type*} {d : ℕ} (rows : Finset (Row σ d)) (x : σ → ℝ) : Prop :=
+def Feasible (rows : Finset (Row σ d)) (x : σ → ℝ) : Prop :=
   ∃ z : Fin d → ℝ, ∀ r ∈ rows, Bound r.strict (value r x z) 0
 
-private def Row.tail {σ : Type*} {d : ℕ} (r : Row σ (d+1)) : Row σ d :=
+def Row.tail (r : Row σ (d+1)) : Row σ d :=
   ⟨r.constant, r.slope ∘ Fin.succ, r.strict⟩
 
-private def Row.combine {σ : Type*} {d : ℕ} (l u : Row σ (d+1)) : Row σ d :=
+def Row.combine (l u : Row σ (d+1)) : Row σ d :=
   ⟨u.slope 0 * l.constant - l.slope 0 * u.constant,
     fun k => u.slope 0 * l.slope k.succ - l.slope 0 * u.slope k.succ, l.strict || u.strict⟩
 
-private lemma split_value {σ : Type*} {d : ℕ} (r : Row σ (d+1)) (x : σ → ℝ)
+lemma split_value (r : Row σ (d+1)) (x : σ → ℝ)
     (z : Fin d → ℝ) (t : ℝ) :
-    value r x (Fin.cons t z) = MvPolynomial.aeval x (r.slope 0) * t + value r.tail x z := by
+    value r x (Fin.cons t z) = aeval x (r.slope 0) * t + value r.tail x z := by
   simp only [value, Row.tail, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, Function.comp_apply]
   ring
 
-private lemma combine_value {σ : Type*} {d : ℕ} (l u : Row σ (d+1)) (x : σ → ℝ) (z : Fin d → ℝ) :
+lemma combine_value (l u : Row σ (d+1)) (x : σ → ℝ) (z : Fin d → ℝ) :
     value (l.combine u) x z =
-      MvPolynomial.aeval x (u.slope 0) * value l.tail x z -
-      MvPolynomial.aeval x (l.slope 0) * value u.tail x z := by
+      aeval x (u.slope 0) * value l.tail x z -
+      aeval x (l.slope 0) * value u.tail x z := by
   simp only [value, Row.combine, Row.tail, map_sub, map_mul, Function.comp_apply, mul_add,
     Finset.mul_sum]
   have distribute (i : Fin d) :
-      (MvPolynomial.aeval x (u.slope 0) * MvPolynomial.aeval x (l.slope i.succ) -
-        MvPolynomial.aeval x (l.slope 0) * MvPolynomial.aeval x (u.slope i.succ)) * z i =
-      MvPolynomial.aeval x (u.slope 0) * (MvPolynomial.aeval x (l.slope i.succ) * z i) -
-        MvPolynomial.aeval x (l.slope 0) * (MvPolynomial.aeval x (u.slope i.succ) * z i) := by ring
+      (aeval x (u.slope 0) * aeval x (l.slope i.succ) -
+        aeval x (l.slope 0) * aeval x (u.slope i.succ)) * z i =
+      aeval x (u.slope 0) * (aeval x (l.slope i.succ) * z i) -
+        aeval x (l.slope 0) * (aeval x (u.slope i.succ) * z i) := by ring
   simp_rw [distribute]
   rw [Finset.sum_sub_distrib]
   ring
 
-private lemma negative_bound {strict : Bool} {a c t : ℝ} (negative : a < 0) :
+lemma negative_bound {strict : Bool} {a c t : ℝ} (negative : a < 0) :
     Bound strict (a * t + c) 0 ↔ Bound strict (-c / a) t := by
   simp only [Bound, div_le_iff_of_neg negative, div_lt_iff_of_neg negative]
   constructor <;> rintro ⟨le, lt⟩ <;> exact ⟨by linarith [mul_comm a t], fun hs => by linarith [lt hs, mul_comm a t]⟩
 
-private lemma positive_bound {strict : Bool} {a c t : ℝ} (positive : 0 < a) :
+lemma positive_bound {strict : Bool} {a c t : ℝ} (positive : 0 < a) :
     Bound strict (a * t + c) 0 ↔ Bound strict t (-c / a) := by
   simp only [Bound, le_div_iff₀ positive, lt_div_iff₀ positive]
   constructor <;> rintro ⟨le, lt⟩ <;> exact ⟨by linarith [mul_comm a t], fun hs => by linarith [lt hs, mul_comm a t]⟩
 
-private lemma compare_bounds {a b c d : ℝ} (negative : a < 0) (positive : 0 < b) (strict : Bool) :
+lemma compare_bounds {a b c d : ℝ} (negative : a < 0) (positive : 0 < b) (strict : Bool) :
     Bound strict (-c / a) (-d / b) ↔ Bound strict (b * c - a * d) 0 := by
   have scale : 0 < -a * b := mul_pos (neg_pos.mpr negative) positive
   have cleared : (-c / a - -d / b) * (-a * b) = b * c - a * d := by
@@ -524,7 +534,7 @@ private lemma compare_bounds {a b c d : ℝ} (negative : a < 0) (positive : 0 < 
   rw [← cleared]
   simp only [Bound, weak, strong, sub_nonpos, sub_neg]
 
-private lemma eliminate_numeric {ι : Type*} (rows : Finset ι) (a c : ι → ℝ) (s : ι → Bool) :
+lemma eliminate_numeric {ι : Type*} (rows : Finset ι) (a c : ι → ℝ) (s : ι → Bool) :
     (∃ t : ℝ, ∀ i ∈ rows, Bound (s i) (a i * t + c i) 0) ↔
       (∀ i ∈ rows, a i = 0 → Bound (s i) (c i) 0) ∧
       (∀ i ∈ rows, ∀ j ∈ rows, a i < 0 → 0 < a j →
@@ -552,7 +562,7 @@ private lemma eliminate_numeric {ι : Type*} (rows : Finset ι) (a c : ι → �
   · simpa [eq] using zero i hi eq
   · exact (positive_bound pos).mpr (high i (Finset.mem_filter.mpr ⟨hi, pos⟩))
 
-private def eliminate {σ : Type*} {d : ℕ} (rows : Finset (Row σ (d+1))) (x : σ → ℝ) :
+def eliminate (rows : Finset (Row σ (d+1))) (x : σ → ℝ) :
     Finset (Row σ d) := by
   classical
   exact (rows.filter (fun r => MvPolynomial.aeval x (r.slope 0) = 0)).image Row.tail ∪
@@ -564,9 +574,9 @@ private def eliminate {σ : Type*} {d : ℕ} (rows : Finset (Row σ (d+1))) (x :
 def SameSign (a b : ℝ) : Prop :=
   (a = 0 ↔ b = 0) ∧ (0 < a ↔ 0 < b) ∧ (a < 0 ↔ b < 0)
 
-private lemma eliminate_correct {σ : Type*} {d : ℕ} (rows : Finset (Row σ (d+1)))
+lemma eliminate_correct (rows : Finset (Row σ (d+1)))
     (x y : σ → ℝ) (h : ∀ r ∈ rows,
-      SameSign (MvPolynomial.aeval x (r.slope 0)) (MvPolynomial.aeval y (r.slope 0))) :
+      SameSign (aeval x (r.slope 0)) (aeval y (r.slope 0))) :
     Feasible rows y ↔ Feasible (eliminate rows x) y := by
   classical
   have atTail (z : Fin d → ℝ) :
@@ -610,9 +620,9 @@ private lemma eliminate_correct {σ : Type*} {d : ℕ} (rows : Finset (Row σ (d
 
 /-- Feasibility of a parametric finite linear system is locally determined
 by the signs of finitely many rational polynomials in its parameters. -/
-theorem finite_sign_tests {σ : Type*} (d : ℕ) (rows : Finset (Row σ d)) (x : σ → ℝ) :
+theorem finite_sign_tests (d : ℕ) (rows : Finset (Row σ d)) (x : σ → ℝ) :
     ∃ tests : Finset (MvPolynomial σ ℚ), ∀ y : σ → ℝ,
-      (∀ p ∈ tests, SameSign (MvPolynomial.aeval x p) (MvPolynomial.aeval y p)) →
+      (∀ p ∈ tests, SameSign (aeval x p) (aeval y p)) →
       (Feasible rows x ↔ Feasible rows y) := by
   classical
   induction d with
@@ -629,9 +639,9 @@ theorem finite_sign_tests {σ : Type*} (d : ℕ) (rows : Finset (Row σ d)) (x :
       obtain ⟨rest, compatible⟩ := ih (eliminate rows x)
       let pivot := rows.image (fun r => r.slope 0)
       refine ⟨pivot ∪ rest, fun y h => ?_⟩
-      have hx : ∀ r ∈ rows, SameSign (MvPolynomial.aeval x (r.slope 0)) (MvPolynomial.aeval x (r.slope 0)) :=
+      have hx : ∀ r ∈ rows, SameSign (aeval x (r.slope 0)) (aeval x (r.slope 0)) :=
         fun _ _ => ⟨Iff.rfl, Iff.rfl, Iff.rfl⟩
-      have hy : ∀ r ∈ rows, SameSign (MvPolynomial.aeval x (r.slope 0)) (MvPolynomial.aeval y (r.slope 0)) :=
+      have hy : ∀ r ∈ rows, SameSign (aeval x (r.slope 0)) (aeval y (r.slope 0)) :=
         fun r hr => h _ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hr))
       exact (eliminate_correct rows x x hx).trans
         ((compatible y (fun p hp => h p (Finset.mem_union_right _ hp))).trans
@@ -648,11 +658,13 @@ open scoped Topology
 
 namespace RectangleLinearConstraints
 
+open MvPolynomial (aeval)
+
 noncomputable section
 
-private def side (R : Rectangle) : Fin 2 → Plane := ![R.firstSide, R.secondSide]
+def side (R : Rectangle) : Fin 2 → Plane := ![R.firstSide, R.secondSide]
 
-private def basis (R : Rectangle) : Module.Basis (Fin 2) ℝ Plane := by
+def basis (R : Rectangle) : Module.Basis (Fin 2) ℝ Plane := by
   apply basisOfLinearIndependentOfCardEqFinrank (b := side R) ?_ (by simp)
   apply linearIndependent_of_ne_zero_of_inner_eq_zero
   · intro i
@@ -665,31 +677,31 @@ private def basis (R : Rectangle) : Module.Basis (Fin 2) ℝ Plane := by
       exact R.perpendicular
     fin_cases i <;> fin_cases j <;> simp [side, R.perpendicular, swapped] at neq ⊢
 
-private def position (R : Rectangle) (a b : ℝ) : Plane :=
+def position (R : Rectangle) (a b : ℝ) : Plane :=
   R.origin + a • R.firstSide + b • R.secondSide
 
-private def parameterization (R : Rectangle) : (Fin 2 → ℝ) ≃ₜ Plane :=
+def parameterization (R : Rectangle) : (Fin 2 → ℝ) ≃ₜ Plane :=
   (basis R).equivFunL.symm.toHomeomorph.trans (Homeomorph.addLeft R.origin)
 
-private lemma basis_apply (R : Rectangle) (i : Fin 2) : basis R i = side R i := by
+lemma basis_apply (R : Rectangle) (i : Fin 2) : basis R i = side R i := by
   unfold basis
   rw [coe_basisOfLinearIndependentOfCardEqFinrank]
 
-private lemma parameterization_apply (R : Rectangle) (a : Fin 2 → ℝ) :
+lemma parameterization_apply (R : Rectangle) (a : Fin 2 → ℝ) :
     parameterization R a = position R (a 0) (a 1) := by
   change R.origin + (basis R).equivFun.symm a = _
   rw [Module.Basis.equivFun_symm_apply, Fin.sum_univ_two, basis_apply, basis_apply]
   simp [position, side, add_assoc]
 
-private def twoCoordinates : (Fin 2 → ℝ) ≃ₜ ℝ × ℝ :=
+def twoCoordinates : (Fin 2 → ℝ) ≃ₜ ℝ × ℝ :=
   (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).toHomeomorph
 
-private lemma unit_square_interior :
+lemma unit_square_interior :
     interior (twoCoordinates ⁻¹' (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1)) =
       twoCoordinates ⁻¹' (Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1) := by
   rw [← Homeomorph.preimage_interior, interior_prod_eq, interior_Icc]
 
-private lemma points_image (R : Rectangle) :
+lemma points_image (R : Rectangle) :
     R.points = parameterization R '' (twoCoordinates ⁻¹' (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1)) := by
   ext p
   constructor
@@ -698,7 +710,7 @@ private lemma points_image (R : Rectangle) :
   · rintro ⟨x, ⟨ha,hb⟩, rfl⟩
     exact ⟨x 0, ha, x 1, hb, parameterization_apply R x⟩
 
-private lemma points_interior (R : Rectangle) (p : Plane) :
+lemma points_interior (R : Rectangle) (p : Plane) :
     p ∈ interior R.points ↔ ∃ a ∈ Ioo (0 : ℝ) 1, ∃ b ∈ Ioo (0 : ℝ) 1,
       p = position R a b := by
   rw [points_image, ← Homeomorph.image_interior, unit_square_interior]
@@ -711,44 +723,46 @@ private lemma points_interior (R : Rectangle) (p : Plane) :
 
 section PolynomialModel
 
-private abbrev Poly (σ : Type*) := MvPolynomial σ ℚ
+variable {σ : Type*} {d : ℕ} {n : ℕ}
 
-private structure Shape (σ : Type*) where
+abbrev Poly (σ : Type*) := MvPolynomial σ ℚ
+
+structure Shape (σ : Type*) where
   origin : Fin 2 → Poly σ
   first : Fin 2 → Poly σ
   second : Fin 2 → Poly σ
 
-private def asVector {σ : Type*} (x : σ → ℝ) (f : Fin 2 → Poly σ) : Plane :=
-  WithLp.toLp 2 (fun k => MvPolynomial.aeval x (f k))
+def asVector (x : σ → ℝ) (f : Fin 2 → Poly σ) : Plane :=
+  WithLp.toLp 2 (fun k => aeval x (f k))
 
-private def dot {σ : Type*} (u v : Fin 2 → Poly σ) : Poly σ :=
+def dot (u v : Fin 2 → Poly σ) : Poly σ :=
   u 0 * v 0 + u 1 * v 1
 
-private lemma eval_dot {σ : Type*} (x : σ → ℝ) (u v : Fin 2 → Poly σ) :
-    MvPolynomial.aeval x (dot u v) = inner ℝ (asVector x u) (asVector x v) := by
+lemma eval_dot (x : σ → ℝ) (u v : Fin 2 → Poly σ) :
+    aeval x (dot u v) = inner ℝ (asVector x u) (asVector x v) := by
   simp [dot, asVector, PiLp.inner_apply, Fin.sum_univ_two, RCLike.inner_apply, mul_comm]
 
-private def Shape.Valid {σ : Type*} (s : Shape σ) (x : σ → ℝ) : Prop :=
-  MvPolynomial.aeval x (dot s.first s.first) ≠ 0 ∧
-    MvPolynomial.aeval x (dot s.second s.second) ≠ 0 ∧
-    MvPolynomial.aeval x (dot s.first s.second) = 0
+def Shape.Valid (s : Shape σ) (x : σ → ℝ) : Prop :=
+  aeval x (dot s.first s.first) ≠ 0 ∧
+    aeval x (dot s.second s.second) ≠ 0 ∧
+    aeval x (dot s.first s.second) = 0
 
-private def Shape.rectangle {σ : Type*} (s : Shape σ) (x : σ → ℝ) (h : s.Valid x) : Rectangle :=
+def Shape.rectangle (s : Shape σ) (x : σ → ℝ) (h : s.Valid x) : Rectangle :=
   ⟨asVector x s.origin, asVector x s.first, asVector x s.second,
     fun eq => h.1 (by rw [eval_dot, eq]; simp),
     fun eq => h.2.1 (by rw [eval_dot, eq]; simp), (eval_dot x _ _).symm.trans h.2.2⟩
 
-private structure Expression (σ : Type*) (d : ℕ) where
+structure Expression (σ : Type*) (d : ℕ) where
   constant : Poly σ
   coeff : Fin d → Poly σ
 
-private def Expression.row {σ : Type*} {d : ℕ} (e : Expression σ d) (strict : Bool) :
+def Expression.row (e : Expression σ d) (strict : Bool) :
     LinearProjection.Row σ d := ⟨e.constant, e.coeff, strict⟩
 
-private def Expression.sub {σ : Type*} {d : ℕ} (a b : Expression σ d) : Expression σ d :=
+def Expression.sub (a b : Expression σ d) : Expression σ d :=
   ⟨a.constant - b.constant, fun j => a.coeff j - b.coeff j⟩
 
-private lemma eval_sub_expr {σ : Type*} {d : ℕ} (a b : Expression σ d)
+lemma eval_sub_expr (a b : Expression σ d)
     (x : σ → ℝ) (v : Fin d → ℝ) (strict : Bool) :
     LinearProjection.value ((a.sub b).row strict) x v =
       LinearProjection.value (a.row strict) x v - LinearProjection.value (b.row strict) x v := by
@@ -756,40 +770,40 @@ private lemma eval_sub_expr {σ : Type*} {d : ℕ} (a b : Expression σ d)
     Finset.sum_sub_distrib]
   ring
 
-private def atPosition {σ : Type*} {d : ℕ} (s : Shape σ) (a b : Fin d) (k : Fin 2) :
+def atPosition (s : Shape σ) (a b : Fin d) (k : Fin 2) :
     Expression σ d :=
   ⟨s.origin k, fun j => (if j = a then s.first k else 0) + (if j = b then s.second k else 0)⟩
 
-private lemma eval_atPosition {σ : Type*} {d : ℕ} (s : Shape σ) (a b : Fin d) (k : Fin 2)
+lemma eval_atPosition (s : Shape σ) (a b : Fin d) (k : Fin 2)
     (x : σ → ℝ) (h : s.Valid x) (v : Fin d → ℝ) (strict : Bool) :
     LinearProjection.value ((atPosition s a b k).row strict) x v =
       position (s.rectangle x h) (v a) (v b) k := by
   have summand (j : Fin d) :
-      MvPolynomial.aeval x ((if j = a then s.first k else 0) +
+      aeval x ((if j = a then s.first k else 0) +
         (if j = b then s.second k else 0)) * v j =
-      (if j = a then MvPolynomial.aeval x (s.first k) * v j else 0) +
-        (if j = b then MvPolynomial.aeval x (s.second k) * v j else 0) := by
+      (if j = a then aeval x (s.first k) * v j else 0) +
+        (if j = b then aeval x (s.second k) * v j else 0) := by
     rw [map_add, add_mul]
     congr 1 <;> split <;> simp
   simp only [LinearProjection.value, Expression.row, atPosition, summand,
     Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, if_true]
   simp [position, Shape.rectangle, asVector, mul_comm, add_assoc]
 
-private def Satisfies {σ : Type*} {d : ℕ} (rows : Finset (LinearProjection.Row σ d))
+def Satisfies (rows : Finset (LinearProjection.Row σ d))
     (x : σ → ℝ) (v : Fin d → ℝ) : Prop :=
   ∀ r ∈ rows, LinearProjection.Bound r.strict (LinearProjection.value r x v) 0
 
-private lemma satisfies_union {σ : Type*} {d : ℕ} [DecidableEq (LinearProjection.Row σ d)]
+lemma satisfies_union [DecidableEq (LinearProjection.Row σ d)]
     (a b : Finset (LinearProjection.Row σ d)) (x : σ → ℝ) (v : Fin d → ℝ) :
     Satisfies (a ∪ b) x v ↔ Satisfies a x v ∧ Satisfies b x v := by
   simp only [Satisfies, Finset.mem_union, or_imp, forall_and]
 
-private def Equation {σ : Type*} {d : ℕ} (l r : Expression σ d) :
+def Equation (l r : Expression σ d) :
     Finset (LinearProjection.Row σ d) := by
   classical
   exact {(l.sub r).row false, (r.sub l).row false}
 
-private lemma satisfies_equation {σ : Type*} {d : ℕ} (l r : Expression σ d)
+lemma satisfies_equation (l r : Expression σ d)
     (x : σ → ℝ) (v : Fin d → ℝ) :
     Satisfies (Equation l r) x v ↔
       LinearProjection.value (l.row false) x v = LinearProjection.value (r.row false) x v := by
@@ -801,27 +815,27 @@ private lemma satisfies_equation {σ : Type*} {d : ℕ} (l r : Expression σ d)
   rw [eval_sub_expr, eval_sub_expr, sub_nonpos, sub_nonpos, le_antisymm_iff]
   rfl
 
-private def slot {σ : Type*} {d : ℕ} (a : Fin d) : Expression σ d :=
+def slot (a : Fin d) : Expression σ d :=
   ⟨0, fun j => if j = a then 1 else 0⟩
 
-private def constantExpr {σ : Type*} {d : ℕ} (c : Poly σ) : Expression σ d :=
+def constantExpr (c : Poly σ) : Expression σ d :=
   ⟨c, fun _ => 0⟩
 
-private lemma eval_slot {σ : Type*} {d : ℕ} (a : Fin d) (x : σ → ℝ) (v : Fin d → ℝ) (strict : Bool) :
+lemma eval_slot (a : Fin d) (x : σ → ℝ) (v : Fin d → ℝ) (strict : Bool) :
     LinearProjection.value ((slot a).row strict) x v = v a := by
   simp only [LinearProjection.value, Expression.row, slot, map_zero, apply_ite, map_one,
     ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, if_true, zero_add]
 
-private lemma eval_constant {σ : Type*} {d : ℕ} (c : Poly σ) (x : σ → ℝ) (v : Fin d → ℝ) (strict : Bool) :
-    LinearProjection.value ((constantExpr c).row strict) x v = MvPolynomial.aeval x c := by
+lemma eval_constant (c : Poly σ) (x : σ → ℝ) (v : Fin d → ℝ) (strict : Bool) :
+    LinearProjection.value ((constantExpr c).row strict) x v = aeval x c := by
   simp [LinearProjection.value, Expression.row, constantExpr]
 
-private def intervalConstraints {σ : Type*} {d : ℕ} (strict : Bool) (a : Fin d) :
+def intervalConstraints (strict : Bool) (a : Fin d) :
     Finset (LinearProjection.Row σ d) := by
   classical
   exact {((constantExpr 0).sub (slot a)).row strict, ((slot a).sub (constantExpr 1)).row strict}
 
-private lemma satisfies_interval {σ : Type*} {d : ℕ} (strict : Bool) (a : Fin d)
+lemma satisfies_interval (strict : Bool) (a : Fin d)
     (x : σ → ℝ) (v : Fin d → ℝ) :
     Satisfies (intervalConstraints strict a) x v ↔
       v a ∈ (if strict then Ioo (0 : ℝ) 1 else Icc 0 1) := by
@@ -838,7 +852,7 @@ private lemma satisfies_interval {σ : Type*} {d : ℕ} (strict : Bool) (a : Fin
     mem_Icc, mem_Ioo] <;> constructor <;> rintro ⟨h₁, h₂⟩ <;>
     repeat' first | constructor | linarith
 
-private def meetConstraints {σ : Type*} {d : ℕ} (r s : Shape σ)
+def meetConstraints (r s : Shape σ)
     (strict : Bool) (a b c e : Fin d) : Finset (LinearProjection.Row σ d) := by
   classical
   exact (intervalConstraints strict a ∪ intervalConstraints strict b) ∪
@@ -846,7 +860,7 @@ private def meetConstraints {σ : Type*} {d : ℕ} (r s : Shape σ)
     (Equation (atPosition r a b 0) (atPosition s c e 0) ∪
       Equation (atPosition r a b 1) (atPosition s c e 1))
 
-private lemma satisfies_meet {σ : Type*} {d : ℕ} (r s : Shape σ)
+lemma satisfies_meet (r s : Shape σ)
     (strict : Bool) (a b c e : Fin d) (x : σ → ℝ) (v : Fin d → ℝ)
     (hr : r.Valid x) (hs : s.Valid x) :
     Satisfies (meetConstraints r s strict a b c e) x v ↔
@@ -869,7 +883,7 @@ private lemma satisfies_meet {σ : Type*} {d : ℕ} (r s : Shape σ)
   · intro equality
     exact ⟨congrArg (fun p : Plane => p 0) equality, congrArg (fun p : Plane => p 1) equality⟩
 
-private lemma packing_test {σ : Type*} (r s : Shape σ) (x : σ → ℝ)
+lemma packing_test (r s : Shape σ) (x : σ → ℝ)
     (hr : r.Valid x) (hs : s.Valid x) :
     LinearProjection.Feasible
       (meetConstraints r s true (0 : Fin 4) 1 2 3) x ↔
@@ -889,13 +903,13 @@ private lemma packing_test {σ : Type*} (r s : Shape σ) (x : σ → ℝ)
     apply (satisfies_meet r s true 0 1 2 3 _ _ hr hs).mpr
     exact ⟨⟨⟨ha,hb⟩,⟨hc,hd⟩⟩, eqr.symm.trans eqs⟩
 
-private def distinctConstraints {σ : Type*} (r s : Shape σ) (axis : Fin 2) :
+def distinctConstraints (r s : Shape σ) (axis : Fin 2) :
     Finset (LinearProjection.Row σ 8) := by
   classical
   exact (meetConstraints r s false 0 1 2 3 ∪ meetConstraints r s false 4 5 6 7) ∪
     {((atPosition r 0 1 axis).sub (atPosition r 4 5 axis)).row true}
 
-private lemma satisfies_distinct {σ : Type*} (r s : Shape σ) (x : σ → ℝ)
+lemma satisfies_distinct (r s : Shape σ) (x : σ → ℝ)
     (hr : r.Valid x) (axis : Fin 2) (v : Fin 8 → ℝ) :
     Satisfies (distinctConstraints r s axis) x v ↔
       (Satisfies (meetConstraints r s false 0 1 2 3) x v ∧
@@ -913,7 +927,7 @@ private lemma satisfies_distinct {σ : Type*} (r s : Shape σ) (x : σ → ℝ)
   · intro h
     exact ⟨(sub_neg.mpr h).le, fun _ => sub_neg.mpr h⟩
 
-private lemma positive_length_test {σ : Type*} (r s : Shape σ) (x : σ → ℝ)
+lemma positive_length_test (r s : Shape σ) (x : σ → ℝ)
     (hr : r.Valid x) (hs : s.Valid x) :
     (∃ axis : Fin 2, LinearProjection.Feasible (distinctConstraints r s axis) x) ↔
       ∃ p ∈ (r.rectangle x hr).points ∩ (s.rectangle x hs).points,
@@ -953,11 +967,11 @@ private lemma positive_length_test {σ : Type*} (r s : Shape σ) (x : σ → ℝ
     obtain ⟨axis, haxis⟩ := axisDiff
     exact ⟨axis, haxis.lt_or_gt.elim (ordered p q hp hq axis) (ordered q p hq hp axis)⟩
 
-private def corner {σ : Type*} (r : Shape σ) (i : Fin 4) (k : Fin 2) : Poly σ :=
+def corner (r : Shape σ) (i : Fin 4) (k : Fin 2) : Poly σ :=
   ![r.origin k, r.origin k + r.first k, r.origin k + r.second k,
     r.origin k + r.first k + r.second k] i
 
-private lemma corners_range {σ : Type*} (r : Shape σ) (x : σ → ℝ) (hr : r.Valid x) :
+lemma corners_range (r : Shape σ) (x : σ → ℝ) (hr : r.Valid x) :
     (r.rectangle x hr).corners = Set.range (fun i => asVector x (corner r i)) := by
   have forms : (fun i => asVector x (corner r i)) =
       ![(r.rectangle x hr).origin, (r.rectangle x hr).origin + (r.rectangle x hr).firstSide,
@@ -972,10 +986,10 @@ private lemma corners_range {σ : Type*} (r : Shape σ) (x : σ → ℝ) (hr : r
     Fin.exists_fin_succ]
   simp [eq_comm]
 
-private lemma common_corner_test {σ : Type*} (r s : Shape σ) (x : σ → ℝ)
+lemma common_corner_test (r s : Shape σ) (x : σ → ℝ)
     (hr : r.Valid x) (hs : s.Valid x) :
     ((r.rectangle x hr).corners ∩ (s.rectangle x hs).corners).Nonempty ↔
-      ∃ (i j : Fin 4), ∀ k : Fin 2, MvPolynomial.aeval x (corner r i k - corner s j k) = 0 := by
+      ∃ (i j : Fin 4), ∀ k : Fin 2, aeval x (corner r i k - corner s j k) = 0 := by
   rw [corners_range r x hr, corners_range s x hs]
   constructor
   · rintro ⟨p, ⟨i, hi⟩, ⟨j, hj⟩⟩
@@ -985,12 +999,12 @@ private lemma common_corner_test {σ : Type*} (r s : Shape σ) (x : σ → ℝ)
   · rintro ⟨i, j, eq⟩
     refine ⟨asVector x (corner r i), ⟨i, rfl⟩, ⟨j, ?_⟩⟩
     ext k
-    change MvPolynomial.aeval x (corner s j k) = MvPolynomial.aeval x (corner r i k)
+    change aeval x (corner s j k) = aeval x (corner r i k)
     exact (sub_eq_zero.mp (by simpa only [map_sub] using eq k)).symm
 
-private lemma algebraic_signs {σ : Type*} [Fintype σ] (tests : Finset (Poly σ)) (x : σ → ℝ) :
+lemma algebraic_signs [Fintype σ] (tests : Finset (Poly σ)) (x : σ → ℝ) :
     ∃ y : σ → ℝ, (∀ i, IsAlgebraic ℚ (y i)) ∧
-      ∀ p ∈ tests, LinearProjection.SameSign (MvPolynomial.aeval x p) (MvPolynomial.aeval y p) := by
+      ∀ p ∈ tests, LinearProjection.SameSign (aeval x p) (aeval y p) := by
   classical
   let e := Fintype.equivFin σ
   let xt (i : Fin (Fintype.card σ)) := x (e.symm i)
@@ -1003,7 +1017,7 @@ private lemma algebraic_signs {σ : Type*} [Fintype σ] (tests : Finset (Poly σ
   simp only [MvPolynomial.aeval_rename, back] at obs
   exact ⟨obs.1.symm, obs.2.1.symm, obs.2.2.symm⟩
 
-private lemma realize_shapes {σ : Type*} [Fintype σ] {n : ℕ} (r : Fin n → Shape σ)
+lemma realize_shapes [Fintype σ] (r : Fin n → Shape σ)
     (x : σ → ℝ) (valid : ∀ i, (r i).Valid x) :
     ∃ (y : σ → ℝ) (valid' : ∀ i, (r i).Valid y), (∀ k, IsAlgebraic ℚ (y k)) ∧
       (∀ i j,
@@ -1062,16 +1076,16 @@ private lemma realize_shapes {σ : Type*} [Fintype σ] {n : ℕ} (r : Fin n → 
       exact hE i j k y (fun p hp => pairMatch i j p
         (Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨k, Finset.mem_univ _, hp⟩)))
 
-private abbrev Coordinates (n : ℕ) := Fin n × Fin 3 × Fin 2
+abbrev Coordinates (n : ℕ) := Fin n × Fin 3 × Fin 2
 
-private def symbolic {n : ℕ} (i : Fin n) : Shape (Coordinates n) :=
+def symbolic (i : Fin n) : Shape (Coordinates n) :=
   ⟨fun k => MvPolynomial.X (i,0,k), fun k => MvPolynomial.X (i,1,k),
     fun k => MvPolynomial.X (i,2,k)⟩
 
-private def original {n : ℕ} (r : Fin n → Rectangle) (c : Coordinates n) : ℝ :=
+def original (r : Fin n → Rectangle) (c : Coordinates n) : ℝ :=
   (![ (r c.1).origin, (r c.1).firstSide, (r c.1).secondSide ] : Fin 3 → Plane) c.2.1 c.2.2
 
-private lemma original_fields {n : ℕ} (r : Fin n → Rectangle) (i : Fin n) :
+lemma original_fields (r : Fin n → Rectangle) (i : Fin n) :
     asVector (original r) (symbolic i).origin = (r i).origin ∧
     asVector (original r) (symbolic i).first = (r i).firstSide ∧
     asVector (original r) (symbolic i).second = (r i).secondSide := by
@@ -1080,14 +1094,14 @@ private lemma original_fields {n : ℕ} (r : Fin n → Rectangle) (i : Fin n) :
     simp [asVector, symbolic, original]
   constructor <;> ext k <;> simp [asVector, symbolic, original]
 
-private lemma valid_original {n : ℕ} (r : Fin n → Rectangle) (i : Fin n) :
+lemma valid_original (r : Fin n → Rectangle) (i : Fin n) :
     (symbolic i).Valid (original r) := by
   obtain ⟨orig, first, second⟩ := original_fields r i
   simp only [Shape.Valid, eval_dot, first, second]
   exact ⟨fun z => (r i).firstSide_ne (inner_self_eq_zero.mp z),
     fun z => (r i).secondSide_ne (inner_self_eq_zero.mp z), (r i).perpendicular⟩
 
-private lemma original_rectangle {n : ℕ} (r : Fin n → Rectangle) (i : Fin n) :
+lemma original_rectangle (r : Fin n → Rectangle) (i : Fin n) :
     (symbolic i).rectangle (original r) (valid_original r i) = r i := by
   obtain ⟨orig, first, second⟩ := original_fields r i
   generalize r i = R at orig first second ⊢
@@ -1120,6 +1134,8 @@ end PolynomialModel
 end
 
 end RectangleLinearConstraints
+
+end
 
 theorem OMA.solution : OMA.R_mo_408200_R1.H1 := by
   intro n R packed

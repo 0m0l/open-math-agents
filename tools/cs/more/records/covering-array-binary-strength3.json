@@ -1,0 +1,25 @@
+{
+ "beat_text": "18 rows",
+ "cells": {
+  "21": 19,
+  "22": 19
+ },
+ "direction": "below",
+ "format": "one row per line, 21 (or 22) characters 0/1",
+ "id": "covering-array-binary-strength3",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 65536,
+  "memory_mb": 512
+ },
+ "max_rows": 64,
+ "measure": "rows N",
+ "not_checked": "the lower-bound side (a proof of optimality) is not checked here; only k = 21 and 22 with 18 rows are offered (what the page counts); the other open cells the statement names are not",
+ "program": "boolfn",
+ "record": 19,
+ "statement_from": "site",
+ "statement_sha256": "ac1ad8ba739e0062fdb1f4528df29e6fc911d71bfda1faa1dd766810efb23a7e",
+ "strength": 3,
+ "test": "coveringarray",
+ "title": "Binary covering arrays of strength 3: is CAN(3,21,2) equal to 18 or 19?"
+}

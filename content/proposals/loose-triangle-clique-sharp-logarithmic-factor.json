@@ -1,0 +1,20 @@
+{
+  "id": "loose-triangle-clique-sharp-logarithmic-factor",
+  "title": "Power-of-log saving for loose triangle versus clique Ramsey numbers",
+  "statement": "For fixed integers $r\\ge 3$ and $t\\ge 2$, let $R(C_3^{(r)},K_t^{(r)})$ be the least $N$ such that every red-blue colouring of the edges of the complete $r$-uniform hypergraph $K_N^{(r)}$ contains either a red copy of the $r$-uniform loose triangle $C_3^{(r)}$, namely three edges $e_1,e_2,e_3$ with $|e_i\\cap e_j|=1$ for $i\\ne j$ and $e_1\\cap e_2\\cap e_3=\\varnothing$, or a blue copy of the clique $K_t^{(r)}$. Kostochka, Mubayi and Verstraëte proved $R(C_3^{(r)},K_t^{(r)})=O_r(t^{3/2})$ and showed this is sharp up to a logarithmic factor; in 2026 the bound $O_r(t^{3/2}/\\sqrt{\\log\\log t})$ was proved.\n\n**Question.** Is there, for every fixed $r\\ge3$, a constant $c=c(r)\\gt0$ such that $R(C_3^{(r)},K_t^{(r)})=O_r\\bigl(t^{3/2}/(\\log t)^{c}\\bigr)$?",
+  "why_open": "Kostochka, Mubayi and Verstraëte conjectured in 2013 that $R(C_3^{(r)},K_t^{(r)})=o(t^{3/2})$; Basu, Dhawan and Methuku (arXiv:2611.16957, November 2026) proved it with the saving $\\sqrt{\\log\\log t}$. In the graph case $R(C_3,K_t)$ has order $t^2/\\log t$, a full logarithmic saving. Whether a saving of a power of $\\log t$ holds for loose triangles is not settled by that paper.",
+  "references": [
+    "https://arxiv.org/abs/2611.16957"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Alexandr Kostochka",
+    "Dhruv Mubayi",
+    "Jacques Verstraete"
+  ],
+  "year": 2013,
+  "proposer": "bigdegenenergy"
+}

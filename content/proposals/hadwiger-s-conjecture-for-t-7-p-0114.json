@@ -1,0 +1,20 @@
+{
+  "id": "hadwiger-s-conjecture-for-t-7-p-0114",
+  "title": "Hadwiger's conjecture for t = 7",
+  "statement": "Let $G=(V,E)$ be any finite simple undirected graph. Prove or disprove the following statement: if $K_7$ is not a minor of $G$, then there exists a function $c:V\\to\\{1,2,3,4,5,6\\}$ such that $c(u)\\ne c(v)$ whenever $uv\\in E$.\n\nHere $K_7$ is the complete graph on seven vertices. A $K_7$ minor is equivalently a collection of seven pairwise disjoint, nonempty connected vertex sets in $G$ such that every pair of sets is joined by at least one edge of $G$.",
+  "why_open": "This is the specific t=7 case of Hugo Hadwiger's 1943 graph-minor conjecture, not the general conjecture. The cases through t=6 are established. OpenAI's September 23, 2026 preprint reports a disproof of the general conjecture, which does not itself settle t=7. Kawarabayashi and Simon (arXiv:2612.03262, December 2, 2026) report that excluding K7 with one edge removed suffices for six-colorability. Dvořák, Norin and Turcotte (arXiv:2612.22338, December 14, 2026) prove a seven-color upper bound for K7-minor-free graphs. The six-color bound remains the open case identified in that literature. Lax Archive lax-332265 supplies a Lean statement of exactly this conjecture, without a proof. A December 20, 2026 search of the Left to Solve catalogue for Hadwiger and related K7-minor wording did not identify an exact listing.",
+  "references": [
+    "https://laxarchive.org/lax-332265/index.html",
+    "https://arxiv.org/abs/2612.03262",
+    "https://arxiv.org/abs/2612.22338",
+    "https://github.com/openai/math/blob/main/preprints/A-counterexample-to-Hadwigers-conjecture-September-23-2026/paper.pdf"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Hugo Hadwiger"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

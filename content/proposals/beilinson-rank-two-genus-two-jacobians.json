@@ -1,0 +1,19 @@
+{
+  "id": "beilinson-rank-two-genus-two-jacobians",
+  "title": "Beilinson conjecture for rank-two regulators of genus-2 Jacobians",
+  "statement": "For every smooth projective curve $C/\\mathbf Q$ of genus $2$, let $A=\\operatorname{Jac}(C)$ be its Jacobian, let $M=h^2(A)\\cong \\bigwedge^2 h^1(C)$ in the category of Chow motives over $\\mathbf Q$ with $\\mathbf Q$-coefficients, and let $L(M,s)$ be the Hasse-Weil $L$-function of $M$. Let $H^3_{\\mathcal M}(A,\\mathbf Q(2))_{\\mathbf Z}$ denote the integral part of motivic cohomology, let $\\mathrm{NS}(A)_{\\mathbf Q}$ be the Néron–Severi group with $\\mathbf Q$-coefficients, let $A_{\\mathbf R}=A\\otimes_{\\mathbf Q}\\mathbf R$, and let\n$$r_{\\mathcal D}:H^3_{\\mathcal M}(A,\\mathbf Q(2))_{\\mathbf Z}\\oplus\\mathrm{NS}(A)_{\\mathbf Q}\\to H^3_{\\mathcal D}(A_{\\mathbf R},\\mathbf R(2))$$\nbe the Beilinson regulator to real Deligne cohomology. Assume that\n$$\\operatorname{ord}_{s=1}L(M,s)=2,$$\nand write\n$$L^*(M,1)=\\lim_{s\\to1}(s-1)^{-2}L(M,s)$$\nfor the leading Taylor coefficient at $s=1$.\n\nThe rank-two Beilinson conjecture for genus-2 Jacobians asks whether, for every such $C$, all of the following hold:\n\n1. $H^3_{\\mathcal M}(A,\\mathbf Q(2))_{\\mathbf Z}$ is $2$-dimensional over $\\mathbf Q$;\n2. the regulator map $r_{\\mathcal D}$ has rank $3$ (equivalently, its restriction to $H^3_{\\mathcal M}(A,\\mathbf Q(2))_{\\mathbf Z}$ has rank $2$ and the Néron–Severi class maps to a linearly independent direction);\n3. if $\\det_{\\mathbf Q}\\bigl(H^3_{\\mathcal M}(A,\\mathbf Q(2))_{\\mathbf Z}\\oplus\\mathrm{NS}(A)_{\\mathbf Q}\\bigr)$ is the determinant line of the full motivic cohomology and\n$$\\vartheta_M:\\det_{\\mathbf R}H^3_{\\mathcal D}(A_{\\mathbf R},\\mathbf R(2))\\xrightarrow{\\sim}\\mathbf R$$\nis Beilinson's canonical real period isomorphism attached to the motive $M$, then\n$$\\vartheta_M\\!\\left(\\det_{\\mathbf R}(r_{\\mathcal D})\\bigl(\\det_{\\mathbf Q}(H^3_{\\mathcal M}(A,\\mathbf Q(2))_{\\mathbf Z}\\oplus\\mathrm{NS}(A)_{\\mathbf Q})\\bigr)\\right)\\in L^*(M,1)\\cdot \\mathbf Q^\\times.$$\n\nEquivalently: after identifying the Deligne determinant line with $\\mathbf R$ via the canonical period isomorphism $\\vartheta_M$, the determinant of the regulator on the full integral motivic cohomology (including the Néron–Severi part) should agree with the leading coefficient of $L(M,s)$ at $s=1$ up to multiplication by a nonzero rational number.",
+  "why_open": "This is a special case of Beilinson's 1985 conjectures on special values of motivic $L$-functions. The 2026 paper studies exactly the case $M=h^2(A)\\cong \\bigwedge^2 h^1(C)$ for Jacobians of genus-2 curves in the expected rank-two situation. It constructs explicit classes in $H^3_{\\mathcal M}(C^2,\\mathbf Q(2))$, gives a criterion for integrality, proves the predicted formula in some cases when $C$ is a genus-2 modular curve, and reports many numerical verifications to 100 digits. However, no general proof is known for arbitrary genus-2 curves over $\\mathbf Q$ with $\\operatorname{ord}_{s=1}L(h^2(\\operatorname{Jac}(C)),s)=2$, so the rank-two case remains open.",
+  "references": [
+    "https://arxiv.org/abs/2612.03407"
+  ],
+  "fields": [
+    "Number Theory",
+    "Algebraic Geometry",
+    "K-Theory"
+  ],
+  "authors": [
+    "Alexander Beilinson"
+  ],
+  "year": 1985,
+  "proposer": "bigdegenenergy"
+}

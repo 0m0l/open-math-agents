@@ -11,7 +11,7 @@ export const HOME_DOMAINS_BIO_CSS = `
 /** The biology pages' own few rules (app/biology/layout.tsx, after the physics section's), for the plain-language layer
  * (lib/biology-plain.ts): the disease cards at the top of /biology, drawn as the home page's domain cards (same border,
  * radius, padding, serif number and blue --accent label), and the plain sentence of a problem row, with the formal
- * excerpt under it in smaller, fainter type. Light theme only, no new colour. Three cards a row on a desktop, two on a
+ * excerpt under it in smaller, fainter type. No new colour. Three cards a row on a desktop, two on a
  * tablet, one on a phone. On a phone, a paragraph of a problem's statement or "Why it is open" whose inline formula is
  * wider than the screen scrolls sideways instead of being cut off (html, body clip the overflow); the 4px padding under it
  * (room for the scrollbar and deep formulas) is given back by the bottom margin, so the spacing barely moves. */

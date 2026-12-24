@@ -1,0 +1,24 @@
+{
+  "id": "singer-conjecture-l2-cohomology",
+  "title": "Singer conjecture on the $L^2$-cohomology of aspherical manifolds",
+  "statement": "Let $M$ be any closed, connected, smooth $n$-dimensional manifold whose universal cover $\\widetilde M$ is contractible. Equip $M$ with any Riemannian metric and $\\widetilde M$ with the lifted metric. For each integer $k$ with $0\\le k\\le n$, let $\\mathcal H^k_{(2)}(\\widetilde M)$ be the space of smooth real differential $k$-forms $\\omega$ on $\\widetilde M$ that satisfy $\\Delta\\omega=0$ and $\\int_{\\widetilde M}|\\omega|^2\\,d\\mathrm{vol}\\lt\\infty$, where $\\Delta$ is the Hodge Laplacian and the norm and volume measure come from the lifted metric. The conjecture is that $\\mathcal H^k_{(2)}(\\widetilde M)=\\{0\\}$ whenever $2k\\ne n$. In particular, it predicts vanishing in every degree when $n$ is odd.",
+  "why_open": "Isadore Singer formulated the conjecture in his 1977 article “Some remarks on operator theory and index theory.” It is known in dimensions at most three and for closed locally symmetric manifolds of noncompact type. In dimension four, Davis and Okun established it for a class of aspherical manifolds arising from right-angled Coxeter groups. An OpenAI preprint dated 25 September 2026, “The Singer conjecture in dimension four,” claims a proof for all closed aspherical four-manifolds; this claim is unrefereed, so the general four-dimensional case is pending verification. That preprint does not settle higher dimensions, and the general conjecture remains open in every dimension $n\\ge 5$. Two further unrefereed 2026 preprints claim partial results there: Suyoung Choi proves an $\\mathbb{F}_2$ version of Singer vanishing for aspherical Poincaré duality complexes whose fundamental groups virtually embed in right-angled Artin groups, and Floris Alderliefste treats only degrees $1$ and $n-1$, for $n\\ge 3$. Neither covers all degrees for general closed aspherical manifolds of dimension at least five. The counterexamples of Avramidi, Okun, and Schreve concern a positive-characteristic homology-growth analogue, not the real $L^2$-cohomology statement. An unrefereed 2026 preprint (hexagonmath.org/2612.02336) claims a counterexample in dimension seven; it has not been independently checked.",
+  "references": [
+    "https://arxiv.org/abs/math/0102104",
+    "https://arxiv.org/abs/2003.01020",
+    "https://github.com/openai/math/blob/main/preprints/The-Singer-conjecture-in-dimension-four-September-25-2026/paper.pdf",
+    "https://arxiv.org/abs/2612.19833",
+    "https://hexagonmath.org/2611.01043v3",
+    "https://hexagonmath.org/2612.02336"
+  ],
+  "fields": [
+    "Algebraic Topology",
+    "Manifolds",
+    "Differential Geometry"
+  ],
+  "authors": [
+    "Isadore M. Singer"
+  ],
+  "year": 1977,
+  "proposer": "bigdegenenergy"
+}

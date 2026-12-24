@@ -1,0 +1,19 @@
+{
+  "id": "do-almost-all-n-fail-the-factorial-inequality-of-erdos-and-h-p-0138",
+  "title": "Do almost all n fail the factorial inequality of Erdős and Hall (Erdős problem 394)?",
+  "statement": "For integers $N, k \\ge 1$, let $t_k(N)$ be the least integer $m \\ge 1$ such that $N$ divides $m(m+1)\\cdots(m+k-1)$.\n\nLet $F$ be the set of integers $n \\ge 3$ for which there is an integer $k$ with $2 \\le k \\lt n$ and\n$$t_k(n!) \\ge t_{k-1}(n!) - 1.$$\n(Since $t_k(n!) \\le t_{k-1}(n!) - 1$ always holds for $2 \\le k \\lt n$, this means equality.)\n\n**Question.** Does $F$ have natural density 1, that is,\n$$\\lim_{x \\to \\infty} \\frac{|F \\cap [1, x]|}{x} = 1\\,?$$",
+  "why_open": "Erdős and Hall asked in 1978 whether infinitely many $n$ satisfy $t_k(n!) \\lt t_{k-1}(n!) - 1$ for every $2 \\le k \\lt n$, that is, whether infinitely many $n$ lie outside $F$. That question is already on this site (Erdos394.erdos_394.variants.factorial_gap_conjecture) and is still open. The density question here is different: a positive answer would not settle it. The density question also appears in a text by Bitmatico (Zenodo, 23 December 2026), which proves a conditional result toward it (Theorem 5) and states that density 1 is not proved.\n\nKnown so far, for the lower density of $F$:\n\n- at least 29/240, about 12.1% (N. F. Martini, Lean proof, December 2026);\n- at least 38011/181440, about 20.9% (Lean proof, extending Martini's library);\n- at least 49.2%, by an exact count of residues modulo 40! with two algorithms that agree. This count is computer-assisted and not formalised.\n\nThe method behind these bounds counts residue classes modulo $M!$ that force $n \\in F$. Sampling suggests that their share keeps growing, to about 95% when certificates up to length 30000 are allowed. We expect the answer to be yes, on heuristic grounds only.\n\nDisclosure: the argument, the Lean extension and this text were written by Claude (Anthropic); Codex (OpenAI) checked the bounds from the statement alone and designed the two counting algorithms. No human review so far.",
+  "references": [
+    "https://www.erdosproblems.com/394",
+    "https://lefttosolve.com/p/Erdos394.erdos_394.variants.factorial_gap_conjecture",
+    "https://doi.org/10.5281/zenodo.25569132"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Valentin Strach",
+    "Bitmatico"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

@@ -116,6 +116,15 @@ private lemma prime_pow_ratio_le {r e : ℕ} (hr : 1 < r) (he : 2 ≤ e) :
   rw [div_le_div_iff₀ (pow_pos hrpos e) (pow_pos hrpos 2)]
   nlinarith [pow_pos hrpos 2]
 
+private lemma key_lt (P Q S0 R0 : ℚ) (hP0 : 0 ≤ P) (hQ0 : 0 ≤ Q)
+    (hP : P ≤ S0) (hQ : Q ≤ R0) (h : (33 / 32 : ℚ) * P * Q = 2)
+    (hS : (33 / 32 : ℚ) * S0 * R0 < 2) : False := by
+  have hS0 : (0 : ℚ) ≤ S0 := le_trans hP0 hP
+  have hm : (33 / 32 : ℚ) * P * Q ≤ (33 / 32 : ℚ) * S0 * R0 :=
+    mul_le_mul (mul_le_mul_of_nonneg_left hP (by norm_num)) hQ hQ0
+      (mul_nonneg (by norm_num) hS0)
+  linarith
+
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H2_R2_H2_R1_H2_R2.H1 := by
   refine ⟨0, fun n hn => ?_⟩
   dsimp only
@@ -344,27 +353,10 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H2_R2_H2_R1_H2_R2.H1 
         have h1 : (18 / 17 : ℚ) ^ (3 - 2) = 18 / 17 := by norm_num
         rw [h1] at hprodT_le
         linarith
-      have hprodS_nonneg : 0 ≤ ∏ p ∈ S, ((p + 1 : ℚ) / (p : ℚ)) :=
-        Finset.prod_nonneg (fun p hp => by have := (hS_prime p hp).1; positivity)
-      have hprodR_nonneg :
-          0 ≤ ∏ r ∈ R, ((1 + (r : ℚ) ^ n.factorization r) / (r : ℚ) ^ n.factorization r) :=
-        Finset.prod_nonneg (fun r hr => by have := (hR_prime r hr).1; positivity)
-      have hlt :
-          (33 / 32 : ℚ) * (∏ p ∈ S, ((p + 1 : ℚ) / (p : ℚ))) *
-            (∏ r ∈ R, ((1 + (r : ℚ) ^ n.factorization r) / (r : ℚ) ^ n.factorization r)) < 2 := by
-        calc
-          (33 / 32 : ℚ) * (∏ p ∈ S, ((p + 1 : ℚ) / (p : ℚ))) *
-              (∏ r ∈ R, ((1 + (r : ℚ) ^ n.factorization r) / (r : ℚ) ^ n.factorization r))
-              ≤ (33 / 32 : ℚ) *
-                  ((4 / 3 : ℚ) * ((6 / 5 : ℚ) * (14 / 13 : ℚ) * (18 / 17 : ℚ))) *
-                  (122 / 121 : ℚ) := by
-                have h1 : (33 / 32 : ℚ) * (∏ p ∈ S, ((p + 1 : ℚ) / (p : ℚ))) ≤
-                    (33 / 32 : ℚ) *
-                      ((4 / 3 : ℚ) * ((6 / 5 : ℚ) * (14 / 13 : ℚ) * (18 / 17 : ℚ))) := by
-                  linarith
-                exact mul_le_mul h1 hprodR_le hprodR_nonneg (by norm_num)
-          _ < 2 := by norm_num
-      linarith
+      exact key_lt _ _ _ _
+        (Finset.prod_nonneg (fun p hp => by have := (hS_prime p hp).1; positivity))
+        (Finset.prod_nonneg (fun r hr => by have := (hR_prime r hr).1; positivity))
+        hprodS_le hprodR_le hratio (by norm_num)
   · have h3R : 3 ∈ R := (Finset.mem_union.mp h3_SR).resolve_left h3S
     by_cases h11S : 11 ∈ S
     · let T := S.erase 11
@@ -415,25 +407,10 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H2_R2_H2_R1_H2_R2.H1 
         have h1 : (18 / 17 : ℚ) ^ (3 - 2) = 18 / 17 := by norm_num
         rw [h1] at hprodT_le
         linarith
-      have hprodR_nonneg :
-          0 ≤ ∏ r ∈ R, ((1 + (r : ℚ) ^ n.factorization r) / (r : ℚ) ^ n.factorization r) :=
-        Finset.prod_nonneg (fun r hr => by have := (hR_prime r hr).1; positivity)
-      have hlt :
-          (33 / 32 : ℚ) * (∏ p ∈ S, ((p + 1 : ℚ) / (p : ℚ))) *
-            (∏ r ∈ R, ((1 + (r : ℚ) ^ n.factorization r) / (r : ℚ) ^ n.factorization r)) < 2 := by
-        calc
-          (33 / 32 : ℚ) * (∏ p ∈ S, ((p + 1 : ℚ) / (p : ℚ))) *
-              (∏ r ∈ R, ((1 + (r : ℚ) ^ n.factorization r) / (r : ℚ) ^ n.factorization r))
-              ≤ (33 / 32 : ℚ) *
-                  ((12 / 11 : ℚ) * ((6 / 5 : ℚ) * (14 / 13 : ℚ) * (18 / 17 : ℚ))) *
-                  (10 / 9 : ℚ) := by
-                have h1 : (33 / 32 : ℚ) * (∏ p ∈ S, ((p + 1 : ℚ) / (p : ℚ))) ≤
-                    (33 / 32 : ℚ) *
-                      ((12 / 11 : ℚ) * ((6 / 5 : ℚ) * (14 / 13 : ℚ) * (18 / 17 : ℚ))) := by
-                  linarith
-                exact mul_le_mul h1 hprodR_le hprodR_nonneg (by norm_num)
-          _ < 2 := by norm_num
-      linarith
+      exact key_lt _ _ _ _
+        (Finset.prod_nonneg (fun p hp => by have := (hS_prime p hp).1; positivity))
+        (Finset.prod_nonneg (fun r hr => by have := (hR_prime r hr).1; positivity))
+        hprodS_le hprodR_le hratio (by norm_num)
     · have h11R : 11 ∈ R := (Finset.mem_union.mp h11_SR).resolve_left h11S
       have hR_sub : ({3, 11} : Finset ℕ) ⊆ R := by
         intro x hx
@@ -475,22 +452,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H2_R2_H2_R1_H2_R2.H1 
         have h11le := prime_pow_ratio_le (r := 11) (by norm_num) (hR_prime 11 h11R).2.2
         norm_num at h3le h11le
         exact mul_le_mul h3le h11le (by positivity) (by norm_num)
-      have hprodR_nonneg :
-          0 ≤ ∏ r ∈ R, ((1 + (r : ℚ) ^ n.factorization r) / (r : ℚ) ^ n.factorization r) :=
-        Finset.prod_nonneg (fun r hr => by have := (hR_prime r hr).1; positivity)
-      have hlt :
-          (33 / 32 : ℚ) * (∏ p ∈ S, ((p + 1 : ℚ) / (p : ℚ))) *
-            (∏ r ∈ R, ((1 + (r : ℚ) ^ n.factorization r) / (r : ℚ) ^ n.factorization r)) < 2 := by
-        calc
-          (33 / 32 : ℚ) * (∏ p ∈ S, ((p + 1 : ℚ) / (p : ℚ))) *
-              (∏ r ∈ R, ((1 + (r : ℚ) ^ n.factorization r) / (r : ℚ) ^ n.factorization r))
-              ≤ (33 / 32 : ℚ) *
-                  ((6 / 5 : ℚ) * (14 / 13 : ℚ) * (18 / 17 : ℚ) ^ (4 - 2)) *
-                  ((10 / 9 : ℚ) * (122 / 121 : ℚ)) := by
-                have h1 : (33 / 32 : ℚ) * (∏ p ∈ S, ((p + 1 : ℚ) / (p : ℚ))) ≤
-                    (33 / 32 : ℚ) *
-                      ((6 / 5 : ℚ) * (14 / 13 : ℚ) * (18 / 17 : ℚ) ^ (4 - 2)) := by
-                  linarith
-                exact mul_le_mul h1 hprodR_le hprodR_nonneg (by norm_num)
-          _ < 2 := by norm_num
-      linarith
+      exact key_lt _ _ _ _
+        (Finset.prod_nonneg (fun p hp => by have := (hS_prime p hp).1; positivity))
+        (Finset.prod_nonneg (fun r hr => by have := (hR_prime r hr).1; positivity))
+        hprodS_le hprodR_le hratio (by norm_num)

@@ -1,11 +1,13 @@
 import OMAStatements.S_mo_279679
 
-open scoped InnerProductSpace
-
 theorem OMA.solution : type_of% @OMA.S_mo_279679.main := by
-  intro E _ _ x c g r s hx hs
+  intro E _ _ x c g r s hr hs
   apply le_min
-  · exact (real_inner_le_norm x g).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg _))
-  · have h := (real_inner_le_norm (x-c) g).trans (mul_le_mul_of_nonneg_right hs (norm_nonneg _))
-    rw [inner_sub_left] at h
+  · calc _ ≤ ‖x‖ * ‖g‖ := real_inner_le_norm x g
+      _ ≤ r * ‖g‖ := by gcongr
+  · have h1 : inner ℝ x g = inner ℝ c g + inner ℝ (x - c) g := by
+      rw [← inner_add_left]; simp
+    rw [h1]
+    have := real_inner_le_norm (x - c) g
+    have h2 : ‖x - c‖ * ‖g‖ ≤ s * ‖g‖ := by gcongr
     linarith

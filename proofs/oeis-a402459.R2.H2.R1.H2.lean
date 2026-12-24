@@ -6,6 +6,7 @@ import OMAReductions.R_oeis_a402459_R2_H2_R1
 /- The geometric-sum obstruction for repeated ternary words.
    Uses the repeated-block reduction by YizhiJiao. -/
 
+section
 open Finset
 
 private def repSum (x n : ℕ) : ℕ := ∑ i ∈ range n, x ^ i
@@ -90,11 +91,7 @@ private theorem rep_jac {x : ℕ} (hx4 : x % 4 = 3)
       change Nat.gcd (m % n) n = 1
       rw [← Nat.gcd_rec, Nat.gcd_comm]
       exact hc
-    have hr0 : 0 < r := by
-      apply Nat.pos_of_ne_zero
-      intro he
-      rw [he, Nat.coprime_zero_left] at hrn
-      contradiction
+    have hr0 : 0 < r := Nat.pos_of_ne_zero fun he => hn1 ((Nat.coprime_zero_left _).mp (he ▸ hrn))
     have h4 := rep_four hx4 hn
     have hodd : Odd (repSum x n) := Nat.odd_iff.mpr (by omega)
     have sub (t : ℕ) (ht : t < n) (ho : Odd t) (htc : t.Coprime n) :
@@ -104,26 +101,18 @@ private theorem rep_jac {x : ℕ} (hx4 : x % 4 = 3)
     have hmod : (repSum x m : ℤ) ≡ repSum x r [ZMOD repSum x n] :=
       Int.natCast_modEq_iff.mpr (rep_mod x n m)
     rw [jacobiSym.mod_left' hmod.eq]
-    by_cases ho : Odd r
+    rcases Nat.even_or_odd r with he | ho
+    · rw [rep_complement h4 hr he]
+      exact sub _ (by omega) (Nat.Odd.sub_even hr.le hn he) ((Nat.coprime_self_sub_left hr.le).mpr hrn)
     · exact sub _ hr ho hrn
-    rw [rep_complement h4 hr (Nat.not_odd_iff_even.mp ho)]
-    have ht : Odd (n - r) := by
-      rw [Nat.odd_iff] at ho ⊢
-      omega
-    exact sub (n - r) (by omega) ht ((Nat.coprime_self_sub_left hr.le).mpr hrn)
 
 /-- Reduce the geometric sum modulo p and test it against a nonsquare. -/
 private theorem odd_obstruction {x p z : ℕ} (hx : 1 < x) (hx4 : x % 4 = 3)
     (hp : p.Prime) (hp2 : p ≠ 2) (he : repSum x p = p * z ^ 2) : False := by
   let _ : Fact p.Prime := ⟨hp⟩
-  have hx1 : x ≡ 1 [MOD p] := by
-    apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
-    have hg := congrArg (fun t : ℕ => (t : ZMod p)) (rep_geom x p hx.le)
-    rw [he] at hg
-    simpa [ZMod.natCast_self, ZMod.pow_card] using hg.symm
-  obtain ⟨a, ha⟩ := FiniteField.exists_nonsquare (F := ZMod p) (by
-    rw [ZMod.ringChar_zmod_n]
-    exact hp2)
+  have hx1 : x ≡ 1 [MOD p] := (ZMod.natCast_eq_natCast_iff _ _ _).mp
+    (by simpa [he, ZMod.pow_card] using congrArg (Nat.cast : ℕ → ZMod p) (rep_geom x p hx.le).symm)
+  obtain ⟨a, ha⟩ := FiniteField.exists_nonsquare (F := ZMod p) (by rwa [ZMod.ringChar_zmod_n])
   have po := hp.odd_of_ne_two hp2
   let m := a.val
   have hma : (m : ZMod p) = a := ZMod.natCast_zmod_val a
@@ -137,10 +126,7 @@ private theorem odd_obstruction {x p z : ℕ} (hx : 1 < x) (hx4 : x % 4 = 3)
     rw [Int.cast_natCast, (ZMod.natCast_eq_natCast_iff _ _ _).mpr (rep_one hx1 m), hma]
     exact ha
   have h := rep_jac hx4 p po m hcop
-  have hz : z ≠ 0 := by
-    intro h0
-    have hpos := rep_four hx4 po
-    simp [he, h0] at hpos
+  have hz : z ≠ 0 := by rintro rfl; simpa [he] using rep_four hx4 po
   rw [he, jacobiSym.mul_right' _ hp.ne_zero (pow_ne_zero 2 hz), hns,
     jacobiSym.pow_right] at h
   have hnonneg := Int.sq_nonneg (jacobiSym (repSum x m) z)
@@ -160,14 +146,7 @@ private def pellOK (T : ℤ) (z : ℤ × ℤ) : Prop :=
 private theorem pell_step_ok {T : ℤ} (hT : 2 ≤ T) {z : ℤ × ℤ} (hz : pellOK T z) :
     pellOK T (pellStep T z) := by
   obtain ⟨hx, hy, he⟩ := hz
-  have h₁ : 0 < 2*T - 1 := by omega
-  have h₂ : 0 < 2*(T-1) := by omega
-  have h₃ : 0 < 2*T := by omega
-  refine ⟨Int.add_pos (Int.mul_pos h₁ hx) (Int.mul_pos h₂ hy),
-    Int.add_pos (Int.mul_pos h₃ hx) (Int.mul_pos h₁ hy), ?_⟩
-  refine Eq.trans ?_ he
-  dsimp [pellStep]
-  grind only
+  refine ⟨?_, ?_, ?_⟩ <;> dsimp [pellStep] <;> nlinarith
 
 /- Writing d = y - x, the preceding pair is (a,d-a) with
    a*x = 1 + (T-1)*d². This identity gives both strict positivity bounds. -/
@@ -338,8 +317,10 @@ private theorem pell_cast_factor {b n : ℕ} {a : ℤ} (hb : 0 < b) (ha : 0 < a)
     Int.natCast_pow a.toNat 2, Int.toNat_of_nonneg (show 0 ≤ a by omega)]
   exact he
 
-private theorem pell_square_odd {b m y : ℕ} (hb : 0 < b) (hm : 0 < m)
-    (he : repSum (3^b) (2*m+1) = y^2) : b = 1 ∧ m = 2 := by
+private theorem pell_square_odd {b p y : ℕ} (hb : 0 < b) (hp : p.Prime) (hp3 : p % 3 = 1)
+    (he : repSum (3^b) p = y^2) : False := by
+  obtain ⟨m, rfl⟩ := hp.odd_of_ne_two (by omega)
+  have hm : 0 < m := by have := hp.two_le; omega
   let T := 3^b
   have ht : 3 ≤ T := Nat.le_self_pow hb.ne' 3
   have ht₁ : 1 ≤ T := by omega
@@ -370,27 +351,7 @@ private theorem pell_square_odd {b m y : ℕ} (hb : 0 < b) (hm : 0 < m)
     (Int.natCast_dvd_natCast.mpr ht₃) (Int.natCast_dvd_natCast.mpr hx₃) hs
   unfold T at hfac
   rw [← Nat.pow_mul] at hfac
-  obtain ⟨hb₁, hn⟩ := pell_power_unique hb (pell_cast_factor hb ha hfac)
-  rw [hb₁, Nat.one_mul] at hn
-  exact ⟨hb₁, hn⟩
-
-private theorem pell_rep_square {b p : ℕ} (hb : 0 < b) (hp : p.Prime) (ho : Odd p) :
-    (∃ y : ℕ, repSum (3^b) p = y^2) ↔ b = 1 ∧ p = 5 := by
-  constructor
-  · rintro ⟨y, he⟩
-    obtain ⟨m, rfl⟩ := ho
-    have := hp.two_le
-    obtain ⟨hb₁, hm⟩ := pell_square_odd hb (by omega : 0 < m) he
-    exact ⟨hb₁, by omega⟩
-  · rintro ⟨rfl, rfl⟩
-    have h := rep_geom 3 5 (by decide)
-    change repSum 3 5 * 2 + 1 = 243 at h
-    exact ⟨11, by change repSum 3 5 = 121; omega⟩
-
-private theorem no_rep_square {b p y : ℕ} (hb : 0 < b) (hp : p.Prime) (hp3 : p % 3 = 1)
-    (he : repSum (3^b) p = y^2) : False := by
-  have ho := hp.odd_of_ne_two (by omega)
-  have hp₅ := ((pell_rep_square hb hp ho).mp ⟨y, he⟩).2
+  obtain ⟨rfl, hn⟩ := pell_power_unique hb (pell_cast_factor hb ha hfac)
   omega
 
 /-- Clear the denominator of the complementary factor, staying in ℕ. -/
@@ -452,32 +413,24 @@ private theorem even_three_pow_four {h : ℕ} (ho : h % 2 = 1) : 3 ^ h % 4 = 3 :
 
 /-- A least exceptional width cannot be odd, and halving an even one
 either gives a square geometric sum or a smaller exceptional width. -/
-private theorem no_exceptional_width {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) :
-    ¬ ∃ h : ℕ, 0 < h ∧ ∃ z : ℕ, repSum (3 ^ h) p = p * z ^ 2 := by
-  classical
-  intro bad
-  let h := Nat.find bad
-  obtain ⟨hh, z, hz⟩ := Nat.find_spec bad
-  change 0 < h at hh
-  change repSum (3 ^ h) p = p * z ^ 2 at hz
+private theorem no_exceptional_width {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) (h : ℕ) :
+    0 < h → ∀ z, repSum (3 ^ h) p ≠ p * z ^ 2 := by
+  induction h using Nat.strong_induction_on with
+  | h h ih =>
+  intro hh z hz
   have hp2 : p ≠ 2 := by omega
-  by_cases odd : h % 2 = 1
+  obtain ⟨b, rfl | rfl⟩ := Nat.even_or_odd' h
+  · obtain ⟨q, hq, hc⟩ := even_rep_factor
+      (Nat.one_lt_pow (by omega : b ≠ 0) (by decide : 1 < 3)) (Odd.pow ⟨1, rfl⟩) (hp.odd_of_ne_two hp2)
+    rw [← Nat.pow_mul, mul_comm, hz] at hq
+    rcases even_square_split hc hp hq.symm with ⟨y, hy⟩ | ⟨y, hy⟩
+    · exact pell_square_odd (by omega) hp hp3 hy
+    · exact ih b (by omega) (by omega) y hy
   · exact odd_obstruction (Nat.one_lt_pow hh.ne' (by decide : 1 < 3))
-      (even_three_pow_four odd) hp hp2 hz
-  let b := h / 2
-  have hb : 0 < b := by omega
-  have smaller : b < Nat.find bad := by change b < h; omega
-  have hpow : Odd (3 ^ b) := (show Odd (3 : ℕ) from ⟨1, rfl⟩).pow
-  obtain ⟨q, hq, hc⟩ := even_rep_factor
-    (Nat.one_lt_pow hb.ne' (by decide : 1 < 3)) hpow (hp.odd_of_ne_two hp2)
-  rw [← Nat.pow_mul, show b * 2 = h by omega, hz] at hq
-  rcases even_square_split hc hp hq.symm with ⟨y, hy⟩ | ⟨y, hy⟩
-  · exact no_rep_square hb hp hp3 hy
-  · exact Nat.find_min bad smaller ⟨hb, y, hy⟩
+      (even_three_pow_four (by omega)) hp hp2 hz
+
+end
 
 theorem OMA.solution : OMA.R_oeis_a402459_R2_H2_R1.H2 := by
-  intro w p hw _ hp hp3 _ hex
-  have ne : w ≠ [] := by
-    intro eq
-    simp [eq] at hw
-  exact (no_exceptional_width hp hp3 ⟨w.length, List.length_pos_iff.mpr ne, hex⟩).elim
+  rintro w p hw - hp hp3 - ⟨z, hz⟩
+  exact (no_exceptional_width hp hp3 _ (List.length_pos_iff.mpr (by rintro rfl; simp at hw)) z hz).elim

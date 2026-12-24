@@ -1,0 +1,20 @@
+{
+  "id": "mse1849809-shifted-hilbert-gcd",
+  "title": "The greatest common divisor of entries of a shifted Hilbert inverse",
+  "statement": "For $n\\ge 1$ and an integer $k\\notin\\{-1,-2,\\ldots,-(2n-1)\\}$, let $A_n(k)$ be the $n\\times n$ rational matrix with entries $1/(k+1+i+j)$ for $0\\le i,j\\lt n$. The inverse has integer entries. Is the greatest common divisor of those entries equal to $\\operatorname{lcm}(n,|n+k|)$ for every allowed $n,k$?",
+  "why_open": "The source asks explicitly for the shifted integer gcd. Existing answers prove the integer gcd at k=0 and the polynomial gcd over the rationals. No prior proof of the general shifted integer gcd was located.",
+  "references": [
+    "https://math.stackexchange.com/questions/1849809",
+    "https://math.stackexchange.com/a/1851342",
+    "https://math.stackexchange.com/a/1852241"
+  ],
+  "fields": [
+    "Number Theory",
+    "Linear Algebra"
+  ],
+  "authors": [
+    "Batominovski"
+  ],
+  "year": 2016,
+  "proposer": "JJYYY-JJY"
+}

@@ -8887,6 +8887,39 @@
     "Alienchisel",
     "jswiergo"
    ]
+  },
+  "Bloch.blochConstant_exact_value": {
+   "reason": "Community review (issue 163728): The statement (FormalConjectures/Wikipedia/Bloch.lean) is the Ahlfors–Grunsky conjecture: [code] A 2026 preprint claims to disprove it: *The Bloch constant is strictly smaller than the Ahlfors–Grunsky value*, arXiv:2610.16808 (v5, Oct 2026). Corollary 1.2 gives `B AG`, and Theorem 1.3 gives `B AG − 13/10^10`. The author reports a Lean 4 formalization at https://github.com/zhangteng2000/Bloch-constant (release `lean-formalization-2026-11-05`), with an axiom audit of propext, Classical.choice and Quot.sound only. Caveats for the reviewer: - The paper's Bloch radius uses an inverse-branch / `f 0 = 0` normalisation with `ENNReal` values. That differs syntactically from this file's `sSup` definition, so a definitional bridge is needed before the result transfers formally. - The repository has no license and is very large (about 43 GB extracted), so this report does not claim a site proof exists. If the preprint is correct, the conjecture as stated is false, and the problem should be marked as settled (disproved), pending review.",
+   "source": "https://github.com/zhangteng2000/Bloch-constant",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/163728",
+   "date": "2026-12-22",
+   "reporter": "mrmario2202",
+   "confirmed_by": [
+    "RoaringRagnar",
+    "drdedge"
+   ]
+  },
+  "Erdos1160.erdos_1160.variants.sum": {
+   "reason": "Community review (issue 181036): [Left to Solve problem page](https://lefttosolve.com/p/Erdos1160.erdos_1160.variants.sum) The exact Lean target is `∀ᶠ m : ℕ in atTop, ∑ n ∈ Finset.Ico 1 (2 ^ m), g n ≤ g (2 ^ m)`. Yinan Li and Youming Qiao, *From almost tight p-group enumeration to 2-group domination among finite groups*, [arXiv:2610.14509v3](https://arxiv.org/abs/2610.14509v3), revised 12 November 2026. See [Corollary 1.5](https://arxiv.org/pdf/2610.14509v3#page=8) and its proof in §15.7 (Corollary 15.11). The paper's f(n) and the Lean statement's g(n) both count isomorphism classes of groups of order n. Its cumulative F(2^m − 1) therefore sums the counts over exactly `Finset.Ico 1 (2 ^ m)`. Corollary 1.5 gives F(2^m − 1) / f(2^m) = 2^(−2m²/9 + O(m)), which tends to zero. In particular, the sum is strictly smaller than g(2^m) for all sufficiently large integers m, implying the eventual weak inequality in the Lean target. Please review the sum variant for the catalogue's settled-elsewhere status. This literature report was prepared with Codex assistance.",
+   "source": "https://lefttosolve.com/p/Erdos1160.erdos_1160.variants.sum",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/181036",
+   "date": "2026-12-23",
+   "reporter": "blcj114514",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ]
+  },
+  "Green84.green_84.variants.littlewood": {
+   "reason": "Community review (issue 187830): - Proof: https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/8754 (@MrSeizy). The top-level proof file was not in my checkout and was not read. I saw only reductions R1/R2 (reductions/Green84.green_84.variants.littlewood.R{1,2}.lean) and their step-proof file names. The verdict rests on the statement and the prior preprint, not on the proof. - Upstream: FormalConjectures/GreensOpenProblems/84.lean (`category research open`) - Source: Green, 100 open problems, Problem 84; result: OpenAI, \"Ultraflat real Littlewood polynomials\", OpenAI Math Release preprint, October 5, 2026, https://github.com/openai/math/blob/main/preprints/Ultraflat-real-Littlewood-polynomials-October-5-2026/ultraflat-real-littlewood-polynomials.pdf ## Verdict: ALREADY KNOWN (statement faithful) ## Side-by-side | Source | Lean | |---|---| | Green (quoted via the upstream Lean docstring; Green's PDF not re-read): \"whether there is in fact such a polynomial with \\|P(z)\\| = (1+o(1))√N always\" | `∀ ε 0, ∀ᶠ N in atTop, ∃ f, IsSignOn N f ∧ ∀ θ, \\|‖fourierSum N f θ‖ - √N\\| ≤ ε√N` | | coefficients ±1, length N | `IsSignOn N f`: f n ∈ {±1} on [1,N]; `fourierSum` = Σ_{n=1}^N f(n) e(nθ), and \\|·\\| equals \\|P(e(θ))\\|…",
+   "source": "https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/8754",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/187830",
+   "date": "2026-12-24",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ]
   }
  }
 }

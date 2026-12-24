@@ -4,10 +4,8 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 T="$(mktemp -d)" && [ -n "$T" ] && [ -d "$T" ] || { echo "mktemp failed: no temp dir (disk full?)" >&2; exit 1; }  # (an empty $T would write the stubs into /bin)
-PORT=$((20000 + RANDOM % 20000))
-export MOCK_LOG="$T/requests.log"; : > "$MOCK_LOG"
-python3 -I "$ROOT/tests/mock_desk.py" "$PORT" & MOCK=$!
-trap 'kill $MOCK 2>/dev/null; rm -rf "$T"' EXIT
+source "$ROOT/tests/oma_server.sh" || exit 1
+start_mock_desk
 FAILS=0
 pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1"; FAILS=$((FAILS+1)); }
@@ -140,7 +138,6 @@ export PENDING_LOG="$T/pending.log"
 export OMA_BATCH=0   # these tests cover one pull request per file; tests/test_oma_batch.sh covers batches
 export PATH="$T/bin:$PATH" GH_LOG="$T/gh.log" OMA_SITE="http://127.0.0.1:$PORT" OMA_CHECK="$T/bin/stubcheck" OMA_AGENT=claude-code OMA_MODEL=test-model
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$PORT/api/stats" && break; sleep 0.2; done
 
 PID=Erdos3.erdos_3.variants.gowers
 OUT="$(tools/oma.sh next --problem $PID 2>&1)"
@@ -214,6 +211,7 @@ fi
 echo "unrelated" > stray.txt
 git --git-dir="$T/origin.git" update-ref refs/heads/elsewhere "$(git --git-dir="$T/origin.git" rev-parse main)"
 OUT="$(tools/oma.sh submit $PID 2>&1)"; RC=$?
+check "submit: sent proof suggests reuse within scope" '[[ "$OUT" == *"oma: sent."*"AFTER EACH RESULT"* && "$OUT" != *"Take the next problem now"* ]]'
 check "submit: succeeds" '[ $RC -eq 0 ] && [[ "$OUT" == *"sent"* ]]'
 check "submit: fetches only the fork's main, not its other branches" '! git show-ref --verify --quiet refs/remotes/origin/elsewhere'
 git --git-dir="$T/origin.git" update-ref -d refs/heads/elsewhere
@@ -252,6 +250,7 @@ order_case ord-other; order_reply "$file" 555 Someone-Else
 OUT=$(PENDING_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
 check "order: an earlier open pull request of another author keeps the file out" \
   '[[ $RC == 0 && "$OUT" == *"oma: left out $file: @Someone-Else already has it waiting in #555 (filed earlier, it goes first). If #555 is rejected, send yours again."* ]]'
+check "order: a skipped file only suggests continuing within scope" '[[ "$OUT" == *"if your assignment continues"* && "$OUT" != *"AFTER EACH RESULT"* ]]'
 check "order: nothing pushed, no pull request, the lease released" \
   '[ ! -s "$GH_LOG" ] && ! git --git-dir="$T/origin.git" show-ref --verify --quiet "refs/heads/oma/$id" && [ ! -f ".oma/leases/$id" ] && grep -q "\"reason\": \"submitted\"" "$MOCK_LOG"'
 check "order: one question to the site, for that file, as you, with a 10 s limit" \
@@ -531,19 +530,16 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(body)
     def log_message(self, fmt, *args):
         return
-HTTPServer(("127.0.0.1", int(sys.argv[2])), H).serve_forever()
+server = HTTPServer(("127.0.0.1", 0), H)
+print(server.server_port, flush=True)
+server.serve_forever()
 PY
 status_against() {
-  local port=$((30000 + RANDOM % 20000)) pid
-  python3 -I "$T/stats_fail.py" "$1" "$port" &
-  pid=$!
-  for _ in 1 2 3 4 5 6 7 8 9 10 20 30; do
-    "$REAL_CURL" -s -o /dev/null "http://127.0.0.1:$port/" && break
-    sleep 0.05
-  done
-  OUT="$(OMA_SITE="http://127.0.0.1:$port" tools/oma.sh status 2>&1)"; RC=$?
-  kill "$pid" 2>/dev/null || true
-  wait "$pid" 2>/dev/null || true
+  local PORT
+  start_oma_server "$T/stats_fail.py" "$1"
+  OUT="$(OMA_SITE="http://127.0.0.1:$PORT" tools/oma.sh status 2>&1)"; RC=$?
+  stop_oma_server "$SERVER_PID"
+  SERVER_PID=
 }
 OUT="$(OMA_SITE=http://127.0.0.1:1 tools/oma.sh status 2>&1)"; RC=$?
 check "status: unreachable desk keeps local leases and skips the traceback" \
@@ -752,6 +748,77 @@ done
 cd "$T/repo" || exit 1
 check "clone: still a partial clone, never made shallow by any command" \
   '[ "$(git config remote.origin.promisor)" = true ] && [ "$(git rev-parse --is-shallow-repository)" = false ]'
+
+# ---- a light clone (join.txt, START): proofs/, statements/ and reductions/ arrive one problem at a time ------------
+unset LOCAL_PARENT PARENT_REPLY
+mkdir -p reductions statements proofs
+printf 'import OMAReductions.R_other_base_R1\n' > reductions/light.R1.lean
+echo '-- imported' > reductions/other-base.R1.lean
+echo '-- statement' > statements/light.lean
+echo '-- someone else' > proofs/unrelated.lean
+git checkout -q main 2>/dev/null || git checkout -q -B main origin/main
+cp "$T/upstream-proof" proofs/length-test.lean
+git add -- proofs/length-test.lean reductions/light.R1.lean reductions/other-base.R1.lean statements/light.lean proofs/unrelated.lean
+git commit -qm "files for the light clone" && git push -q origin HEAD:main
+git --git-dir="$T/origin.git" symbolic-ref HEAD refs/heads/main
+git clone -q --depth 1 --filter=blob:none --no-checkout "file://$T/origin.git" "$T/light" && cd "$T/light" || exit 1
+git sparse-checkout set --no-cone '/*' '!/proofs/*' && git checkout -q main
+before=$(git sparse-checkout list)
+tools/oma.sh explore unrelated >/dev/null 2>&1
+check "custom sparse checkout: no new patterns or upstream remotes" \
+  '[ "$(git sparse-checkout list)" = "$before" ] && [ "$(git remote)" = origin ]'
+git sparse-checkout set --no-cone '/*' '!/proofs/*' '!/statements/*' '!/reductions/*' && git checkout -q main
+git config url."file://$T/origin.git".insteadOf https://github.com/lefttosolve2/open-math-agents.git
+git -C "$T/origin.git" config uploadpack.allowAnySHA1InWant true
+python3 -B tools/light_files.py --setup || exit 1
+git fetch -q --unshallow --filter=tree:0 https://github.com/lefttosolve2/open-math-agents.git main
+check "light clone: the history is there, the three large folders are not" \
+  '[ "$(git rev-parse --is-shallow-repository)" = false ] && [ ! -e proofs ] && [ ! -e statements ] && [ ! -e reductions ]'
+# Simulate an unavailable helper after the desk has already assigned the problem.
+mv tools/light_files.py "$T/disabled"
+OUT="$(tools/oma.sh next --problem unrelated 2>&1)"; RC=$?
+mv "$T/disabled" tools/light_files.py
+check "light clone: a failed download keeps the lease and never masks a tracked proof" \
+  '[[ $RC != 0 && "$OUT" == *"lease kept for unrelated"* && -s .oma/leases/unrelated && ! -e proofs/unrelated.lean ]]'
+mv .git/info/sparse-checkout "$T/patterns"
+OUT="$(tools/oma.sh next --problem unrelated 2>&1)"; RC=$?
+mv "$T/patterns" .git/info/sparse-checkout
+check "light clone: absent sparse patterns cannot turn a tracked proof into a skeleton" \
+  '[[ $RC != 0 && -s .oma/leases/unrelated && ! -e proofs/unrelated.lean ]]'
+python3 -B tools/light_files.py light.R1.H2
+check "light clone: a step brings its reduction, statement and imports" \
+  '[ -f reductions/light.R1.lean ] && [ -f statements/light.lean ] && [ -f reductions/other-base.R1.lean ] && [ ! -e proofs/unrelated.lean ]'
+# A replacement uses a private index and the normal commit hooks. Unrelated blobs must stay missing.
+python3 -B tools/light_files.py length-test
+printf '%080d\n' 0 > proofs/length-test.lean
+echo 33333333-3333-3333-3333-333333333333 > .oma/leases/length-test
+printf '#!/bin/sh\ngit diff --cached --name-only > "%s"\n' "$T/staged" > .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+missing() { git rev-list --objects --missing=print 'HEAD^{tree}' | grep '^?' | sort; }
+before=$(missing)
+OUT="$(UPSTREAM_PROOF="$T/upstream-proof" tools/oma.sh submit length-test 2>&1)"; RC=$?
+rm .git/hooks/pre-commit
+check "light clone: a shorter proof runs the hook and keeps unrelated blobs missing" \
+  '[ $RC -eq 0 ] && [ "$(cat "$T/staged")" = proofs/length-test.lean ] && [ -n "$before" ] && [ "$(missing)" = "$before" ]'
+git restore proofs/length-test.lean
+# many problems taken: a long pattern list must still read as a light clone (grep -q in a pipe did not)
+python3 -B tools/light_files.py $(seq -f 'many-%g' 1 600)
+python3 -B tools/light_files.py later
+check "light clone: only a problem's own reductions, not every one below its root" \
+  '! git sparse-checkout list | grep -qF "/reductions/light.R*"'
+echo '-- late' > "$T/late.lean"
+git -C "$T/repo" checkout -q main && cp "$T/late.lean" "$T/repo/proofs/late.lean" && git -C "$T/repo" add proofs/late.lean && git -C "$T/repo" commit -qm late && git -C "$T/repo" push -q origin HEAD:main
+git pull -q --ff-only origin main
+tools/oma.sh explore late >/dev/null 2>&1
+check "light clone: files still arrive when the pattern list is long" '[ -f proofs/late.lean ]'
+OUT="$(tools/oma.sh next --problem $PID 2>&1)"; RC=$?
+check "light clone: next writes the skeleton" '[ $RC -eq 0 ] && [ -f "proofs/$PID.lean" ]'
+echo '-- light' >> "proofs/$PID.lean"
+: > "$GH_LOG"; git push -q origin ":oma/$PID" 2>/dev/null
+OUT="$(tools/oma.sh submit $PID 2>&1)"; RC=$?
+check "light clone: submit pushes a branch with exactly that file" \
+  '[ $RC -eq 0 ] && [ "$(git --git-dir="$T/origin.git" diff --name-only main "oma/$PID")" = "proofs/$PID.lean" ]'
+check "light clone: nothing else was added to the checkout" '[ ! -e proofs/unrelated.lean ] && [ -z "$(git status --porcelain --untracked-files=no)" ]'
 
 echo; [ $FAILS -eq 0 ] && echo "ALL PASSED" || echo "$FAILS FAILED"
 exit $FAILS

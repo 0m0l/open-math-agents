@@ -1,0 +1,20 @@
+{
+  "id": "mse-4983498",
+  "title": "Two centered arithmetic means force an arithmetic progression",
+  "statement": "Let $a:\\mathbb{Z}\\to\\mathbb{R}$. Suppose that for distinct integers $p,q>1$, both identities $\\sum_{j=-m}^{m} a_{n+j}=(2m+1)a_n$ for $m\\in\\{p,q\\}$ hold for every $n\\in\\mathbb{Z}$. Must $a$ be an arithmetic progression, equivalently $a_{n-1}+a_{n+1}=2a_n$ for every $n$?",
+  "why_open": "The original Math Stack Exchange post asks whether two window identities imply the radius-one identity for unrestricted real sequences. Its answer treats the unit-circle obstruction. The related irreducibility discussion gives special cases and does not establish coprimality of the two quotient polynomials in general.",
+  "references": [
+    "https://math.stackexchange.com/questions/4983498/",
+    "https://math.stackexchange.com/questions/4983220/",
+    "https://math.stackexchange.com/questions/3080242/"
+  ],
+  "fields": [
+    "Analysis",
+    "General Algebra"
+  ],
+  "authors": [
+    "Reiss"
+  ],
+  "proposer": "JJYYY-JJY",
+  "year": 2024
+}

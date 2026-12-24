@@ -1,84 +1,87 @@
 import OMAStatements.S_arxiv_2412_03929
-import Mathlib
 
+open OMA.S_arxiv_2412_03929
 open Real
 
-namespace OMA.P2412
+private noncomputable def ff (z : ℝ) : ℝ := 2 / cosh z ^ 2 - 2 / 3
+private noncomputable def gg (z : ℝ) : ℝ := -4 * sinh z / cosh z ^ 3
+private noncomputable def hh (z : ℝ) : ℝ :=
+  -4 / cosh z ^ 2 + 12 * sinh z ^ 2 / cosh z ^ 4
+private noncomputable def jj (z : ℝ) : ℝ :=
+  32 * sinh z / cosh z ^ 3 - 48 * sinh z ^ 3 / cosh z ^ 5
 
-lemma hT (s : ℝ) : HasDerivAt tanh (1 - tanh s ^ 2) s := by
-  have e : tanh = fun z => sinh z / cosh z := by funext z; exact tanh_eq_sinh_div_cosh z
-  have h := (hasDerivAt_sinh s).div (hasDerivAt_cosh s) (cosh_pos s).ne'
-  rw [e]
-  have hc := (cosh_pos s).ne'
-  have := cosh_sq s
+private theorem dff (z : ℝ) : HasDerivAt ff (gg z) z := by
+  have nz := ne_of_gt (cosh_pos z)
+  have h := ((hasDerivAt_const z (2 : ℝ)).div ((hasDerivAt_cosh z).pow 2)
+    (pow_ne_zero 2 nz)).sub_const (2 / 3)
+  unfold ff gg
   refine h.congr_deriv ?_
-  field_simp
+  norm_num [Pi.pow_apply]
+  field_simp [nz]
+  ring
 
-lemma hx (t y : ℝ) (p p' : ℝ → ℝ) (hp : ∀ z, HasDerivAt p (p' z) z) :
-    HasDerivAt (fun y => p (tanh (y - 4 * t)))
-      (p' (tanh (y - 4 * t)) * (1 - tanh (y - 4 * t) ^ 2)) y := by
-  have h := (hp _).comp y ((hT _).comp y ((hasDerivAt_id y).sub_const (4 * t)))
-  exact h.congr_deriv (by simp)
+private theorem dgg (z : ℝ) : HasDerivAt gg (hh z) z := by
+  have nz := ne_of_gt (cosh_pos z)
+  have h := ((hasDerivAt_sinh z).const_mul (-4)).div
+    ((hasDerivAt_cosh z).pow 3) (pow_ne_zero 3 nz)
+  unfold gg hh
+  refine h.congr_deriv ?_
+  norm_num [Pi.pow_apply]
+  field_simp [nz]
+  ring
 
-lemma ht (x t : ℝ) (p p' : ℝ → ℝ) (hp : ∀ z, HasDerivAt p (p' z) z) :
-    HasDerivAt (fun t => p (tanh (x - 4 * t)))
-      (p' (tanh (x - 4 * t)) * (1 - tanh (x - 4 * t) ^ 2) * (-4)) t := by
-  have h1 : HasDerivAt (fun t : ℝ => x - 4 * t) (-4) t := by
-    simpa using ((hasDerivAt_id t).const_mul 4).const_sub x
-  have h := (hp _).comp t ((hT _).comp t h1)
-  exact h.congr_deriv (by simp only [Function.comp]; ring)
-
-lemma h0 (z : ℝ) : HasDerivAt (fun T : ℝ => 4 / 3 - 2 * T ^ 2) (-4 * z) z := by
-  exact (((hasDerivAt_pow 2 z).const_mul 2).const_sub (4 / 3 : ℝ)).congr_deriv (by simp; ring)
-
-lemma h1 (z : ℝ) : HasDerivAt (fun T : ℝ => -4 * T + 4 * T ^ 3) (-4 + 12 * z ^ 2) z := by
-  exact (((hasDerivAt_id z).const_mul (-4)).add ((hasDerivAt_pow 3 z).const_mul 4)).congr_deriv
-    (by simp; ring)
-
-lemma h2 (z : ℝ) : HasDerivAt (fun T : ℝ => (-4 + 12 * T ^ 2) * (1 - T ^ 2))
-    (24 * z * (1 - z ^ 2) + (-4 + 12 * z ^ 2) * (-2 * z)) z := by
-  have a := ((hasDerivAt_pow 2 z).const_mul 12).const_add (-4)
-  have b := (hasDerivAt_pow 2 z).const_sub 1
-  exact (a.mul b).congr_deriv (by push_cast; ring)
-
-lemma u4 : OMA.S_arxiv_2412_03929.u 4 0 = fun x t => 4 / 3 - 2 * tanh (x - 4 * t) ^ 2 := by
-  funext x t
-  unfold OMA.S_arxiv_2412_03929.u
-  have hs : Real.sqrt 4 = 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
-  rw [hs, tanh_eq_sinh_div_cosh]
-  have hc := (cosh_pos (x - 4 * t)).ne'
-  have := cosh_sq (x - 4 * t)
-  simp only [add_zero, show (2 : ℝ) / 2 * (x - 4 * t) = x - 4 * t by ring]
-  field_simp
-  linarith
-
-end OMA.P2412
+private theorem dhh (z : ℝ) : HasDerivAt hh (jj z) z := by
+  have nz := ne_of_gt (cosh_pos z)
+  have h1 := (hasDerivAt_const z (-4 : ℝ)).div
+    ((hasDerivAt_cosh z).pow 2) (pow_ne_zero 2 nz)
+  have h2 := (((hasDerivAt_sinh z).pow 2).const_mul 12).div
+    ((hasDerivAt_cosh z).pow 4) (pow_ne_zero 4 nz)
+  unfold hh jj
+  refine (h1.add h2).congr_deriv ?_
+  norm_num [Pi.pow_apply]
+  field_simp [nz]
+  ring
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2412_03929.main) := by
-  intro h
-  have H := h 4 0 (by norm_num) 1 0
-  rw [OMA.P2412.u4] at H
-  simp only at H
-  have D1 : deriv (fun y : ℝ => 4 / 3 - 2 * tanh (y - 4 * 0) ^ 2) =
-      fun y => -4 * tanh (y - 4 * 0) + 4 * tanh (y - 4 * 0) ^ 3 := by
+  intro H
+  have he := H 4 0 (by norm_num) 1 0
+  have hs : sqrt (4 : ℝ) = 2 := by norm_num
+  have hx : (fun y : ℝ => u 4 0 y 0) = ff := by
     funext y
-    rw [(OMA.P2412.hx 0 y _ _ OMA.P2412.h0).deriv]; ring
-  have D2 : deriv (fun y : ℝ => -4 * tanh (y - 4 * 0) + 4 * tanh (y - 4 * 0) ^ 3) =
-      fun y => (-4 + 12 * tanh (y - 4 * 0) ^ 2) * (1 - tanh (y - 4 * 0) ^ 2) := by
-    funext y
-    exact (OMA.P2412.hx 0 y _ _ OMA.P2412.h1).deriv
-  have D3 := (OMA.P2412.hx 0 1 _ _ OMA.P2412.h2).deriv
-  have Dt := (OMA.P2412.ht 1 0 _ _ OMA.P2412.h0).deriv
-  have I3 : iteratedDeriv 3 (fun y : ℝ => 4 / 3 - 2 * tanh (y - 4 * 0) ^ 2) 1 =
-      deriv (deriv (deriv (fun y : ℝ => 4 / 3 - 2 * tanh (y - 4 * 0) ^ 2))) 1 := by
-    simp only [iteratedDeriv_succ, iteratedDeriv_zero]
-  rw [I3, D1, D2, D3, Dt] at H
-  have hT1 : 0 < tanh 1 := by
-    rw [tanh_eq_sinh_div_cosh]; exact div_pos (sinh_pos_iff.mpr one_pos) (cosh_pos 1)
-  have hq := tanh_sq_lt_one 1
-  simp only [mul_zero, sub_zero] at H
-  have : 16 * tanh 1 * (1 - tanh 1 ^ 2) = 0 := by linear_combination H
-  have : 0 < 16 * tanh 1 * (1 - tanh 1 ^ 2) := by
-    apply mul_pos (by linarith) (by linarith)
-  linarith
+    simp [u, ff, hs, div_pow]
+    ring
+  have ht : (fun s : ℝ => u 4 0 1 s) = (fun s : ℝ => ff (1 - 4 * s)) := by
+    funext s
+    simp [u, ff, hs, div_pow]
+    ring
+  have harg : HasDerivAt (fun s : ℝ => 1 - 4 * s) (-4) 0 := by
+    have h : HasDerivAt (fun s : ℝ => 4 * s) (4 * 1) 0 :=
+      (hasDerivAt_id (0 : ℝ)).const_mul 4
+    simpa using h.const_sub 1
+  have htime : deriv (fun s : ℝ => ff (1 - 4 * s)) 0 = gg 1 * (-4) := by
+    have hd := (dff (1 - 4 * (0 : ℝ))).comp 0 harg
+    simpa [Function.comp_def] using hd.deriv
+  have hfg : deriv ff = gg := funext fun z => (dff z).deriv
+  have hgh : deriv gg = hh := funext fun z => (dgg z).deriv
+  have hhj : deriv hh = jj := funext fun z => (dhh z).deriv
+  have hthird : iteratedDeriv 3 ff = jj := by
+    rw [show (3 : ℕ) = 2 + 1 by rfl, iteratedDeriv_succ,
+      show (2 : ℕ) = 1 + 1 by rfl, iteratedDeriv_succ, iteratedDeriv_one,
+      hfg, hgh, hhj]
+  change deriv (fun s : ℝ => u 4 0 1 s) 0 =
+    -6 * (fun y : ℝ => u 4 0 y 0) 1 * deriv (fun y : ℝ => u 4 0 y 0) 1 -
+      iteratedDeriv 3 (fun y : ℝ => u 4 0 y 0) 1 at he
+  rw [hx, ht, htime, hfg, hthird] at he
+  have nz := ne_of_gt (cosh_pos (1 : ℝ))
+  have hp : 0 < sinh (1 : ℝ) := sinh_pos_iff.mpr (by norm_num)
+  have hident := cosh_sq_sub_sinh_sq (1 : ℝ)
+  have hr : -6 * ff 1 * gg 1 - jj 1 = 0 := by
+    unfold ff gg jj
+    field_simp [nz]
+    ring_nf
+    nlinarith [congrArg (fun q : ℝ => q * sinh 1) hident]
+  rw [hr] at he
+  have hne : gg 1 ≠ 0 := by
+    unfold gg
+    exact div_ne_zero (mul_ne_zero (by norm_num) (ne_of_gt hp)) (pow_ne_zero 3 nz)
+  exact (mul_ne_zero hne (by norm_num)) he

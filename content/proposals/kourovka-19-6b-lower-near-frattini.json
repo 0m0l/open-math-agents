@@ -1,0 +1,19 @@
+{
+  "id": "kourovka-19-6b-lower-near-frattini",
+  "title": "Does a group law on the amalgam bound the lower near Frattini subgroup?",
+  "statement": "Let $G=A*_H B$ be a residually finite amalgamated free product with $H$ proper in both factors. Suppose some nonidentity word of a finitely generated free group evaluates to the identity on every tuple from $H$. Write $\\lambda(G)$ for the lower near Frattini subgroup. Its elements are the $g\\in G$ for which adding $g$ to any infinite-index subgroup $K$ leaves $\\langle K,g\\rangle$ of infinite index. Must $\\lambda(G)$ be contained in $H$?\n\nMohammad K. Azarian posed this as Conjecture 3.14 of his 2001 paper and as Problem 19.6(b) in the *Kourovka Notebook*, edited by Evgeny Khukhro and Victor Mazurov.",
+  "why_open": "Azarian proves the containment under additional hypotheses, including finite generation of $G$ or nilpotency of $H$. Allenby proves the upper near Frattini containment for countable $H$, which also implies the lower containment in that case. The December 2026 Notebook still lists the general question.",
+  "references": [
+    "https://arxiv.org/html/1401.0300v51#p1014.1.1",
+    "https://doi.org/10.1155/S0161171201005397",
+    "https://doi.org/10.1515/JGT.2008.024"
+  ],
+  "year": 2001,
+  "fields": [
+    "Group Theory"
+  ],
+  "authors": [
+    "Mohammad K. Azarian"
+  ],
+  "proposer": "rpinho"
+}

@@ -1,97 +1,41 @@
 import OMAReductions.R_oeis_a258139_R1_H1_R1
-import Mathlib
 
-/-! For each `40 < n ≤ 400`, an explicit shift `r ≤ 5` and prime `p` with `p ^ 2 < n + r` and `n + r - p ^ 2`
-prime (trial division, checked by the kernel). -/
-
-/-- `a258139_trial p fuel d`: no `m` with `d ≤ m` and `m * m ≤ p` divides `p` (given enough fuel). -/
-def a258139_trial (p : ℕ) : ℕ → ℕ → Bool
-  | 0, _ => true
-  | fuel + 1, d => p < d * d || (p % d != 0 && a258139_trial p fuel (d + 1))
-
-theorem a258139_trial_spec (p : ℕ) :
-    ∀ fuel d, p < (d + fuel) * (d + fuel) →
-      (a258139_trial p fuel d = true ↔ ∀ m, d ≤ m → m * m ≤ p → ¬ m ∣ p) := by
-  intro fuel
-  induction fuel with
-  | zero =>
-    intro d hd
-    simp only [a258139_trial, true_iff]
-    intro m hm hmm
-    have : d * d ≤ m * m := Nat.mul_le_mul hm hm
-    simp at hd
-    omega
-  | succ fuel ih =>
-    intro d hd
-    have ih' := ih (d + 1) (by rw [show d + 1 + fuel = d + (fuel + 1) by omega]; exact hd)
-    simp only [a258139_trial, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, bne_iff_ne,
-      ne_eq, ih']
-    constructor
-    · rintro (h | ⟨h1, h2⟩) m hm hmm hdvd
-      · have : d * d ≤ m * m := Nat.mul_le_mul hm hm
-        omega
-      · rcases Nat.eq_or_lt_of_le hm with rfl | hlt
-        · exact h1 (Nat.mod_eq_zero_of_dvd hdvd)
-        · exact h2 m hlt hmm hdvd
-    · intro h
-      by_cases hp : p < d * d
-      · exact Or.inl hp
-      · refine Or.inr ⟨fun h0 => h d le_rfl (by omega) (Nat.dvd_of_mod_eq_zero h0), ?_⟩
-        intro m hm hmm
-        exact h m (by omega) hmm
-
-/-- Boolean primality test by trial division, agreeing with `Nat.Prime`. -/
-def a258139_isPrime (p : ℕ) : Bool := 2 ≤ p && a258139_trial p p 2
-
-theorem a258139_isPrime_iff (p : ℕ) : a258139_isPrime p = true ↔ p.Prime := by
-  rw [Nat.prime_def_le_sqrt]
-  simp only [a258139_isPrime, Bool.and_eq_true, decide_eq_true_eq]
-  rw [a258139_trial_spec p p 2 (by nlinarith)]
-  constructor
-  · rintro ⟨h2, h⟩
-    exact ⟨h2, fun m hm hms => h m hm (Nat.le_sqrt.mp hms)⟩
-  · rintro ⟨h2, h⟩
-    exact ⟨h2, fun m hm hmm => h m hm (Nat.le_sqrt.mpr hmm)⟩
+/-! For the finite step of OEIS A258139, the byte at index n-41
+encodes 8*p+r. The check verifies primality and the target equation. -/
+private def entry (i : ℕ) : ℕ :=
+  (0x11121314151b1c101112131415101112131011121314151011121314151011121314151b1c101112131415101112131011101112131415191a1b1c1011121314151011121314152b2c2d18191a1b1810111213101110111213101112131415292a2b18191a1b1c1011121314151918191a10111011121310111213141510111011121314151011121314151011121314151011121314151918191a1011101112131415101112131011101112131011121314152918191a1b1c1011121314153b181918191a10111011121310111011121314151918191a10111011121314151011121314151011121310111213141510111213141510111011121314151918191a101110111213141510111213101112131415292a2b18191a1b18101112131011101112131011101112131011121314151b1c1011121314151011121310111213141510111011121310111213141510111011121314151011121314151011121310111011121310 >>> (8*i)) % 256
 
 
-/-- The check for one `n` with the witnesses `r` and `p`. -/
-def a258139_ok (n r p : ℕ) : Bool :=
-  decide (r ≤ 5) && a258139_isPrime p && decide (p ^ 2 < n + r) && a258139_isPrime (n + r - p ^ 2)
+private def primeCheck (p : ℕ) : Bool :=
+  2 ≤ p && p < 2500 && (List.range 50).all fun k => k < 2 || k ≥ p || p%k != 0
 
-theorem a258139_ok_sound (n r p : ℕ) (h : a258139_ok n r p = true) :
-    ∃ r p q : ℕ, r ≤ 5 ∧ p.Prime ∧ q.Prime ∧ p ^ 2 + q = n + r := by
-  simp only [a258139_ok, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
-  exact ⟨r, p, n + r - p ^ 2, h1, (a258139_isPrime_iff p).mp h2, (a258139_isPrime_iff _).mp h4, by omega⟩
+private theorem primeOk (p : ℕ) (h : primeCheck p = true) : p.Prime := by
+  simp only [primeCheck,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at h
+  by_contra hn
+  have sq := Nat.minFac_sq_le_self (by omega : 0 < p) hn
+  have lo := (Nat.minFac_prime (by omega : p ≠ 1)).two_le
+  have hi : p.minFac < 50 := by nlinarith [h.1.2]
+  have lt : p.minFac < p := by nlinarith
+  have e := h.2 p.minFac (List.mem_range.mpr hi)
+  simp only [Bool.or_eq_true, decide_eq_true_eq, bne_iff_ne] at e
+  have d := Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd p)
+  omega
 
-def a258139_walk : ℕ → List (ℕ × ℕ) → Bool
-  | _, [] => true
-  | n, (r, p) :: t => a258139_ok n r p && a258139_walk (n + 1) t
+private def check (i : ℕ) : Bool :=
+  let n := 41+i
+  let r := entry i % 8
+  let p := entry i / 8
+  let q := n+r-p^2
+  r ≤ 5 && primeCheck p && primeCheck q && p^2+q == n+r
 
-theorem a258139_walk_sound : ∀ (T : List (ℕ × ℕ)) (lo : ℕ), a258139_walk lo T = true →
-    ∀ n, lo ≤ n → n < lo + T.length →
-      ∃ r p q : ℕ, r ≤ 5 ∧ p.Prime ∧ q.Prime ∧ p ^ 2 + q = n + r := by
-  intro T
-  induction T with
-  | nil => intro lo _ n h1 h2; simp at h2; omega
-  | cons e t ih =>
-    intro lo hw n h1 h2
-    obtain ⟨r, p⟩ := e
-    simp only [a258139_walk, Bool.and_eq_true] at hw
-    by_cases he : n = lo
-    · subst he
-      exact a258139_ok_sound n r p hw.1
-    · simp only [List.length_cons] at h2
-      exact ih (lo + 1) hw.2 n (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-def a258139_T : List (ℕ × ℕ) := [(0, 2), (0, 5), (1, 5), (0, 5), (0, 2), (0, 3), (0, 2), (0, 5), (1, 3), (0, 3), (0, 2), (0, 3), (1, 5), (0, 5), (1, 3), (0, 3), (0, 2), (2, 7), (1, 7), (0, 7), (1, 3), (0, 3), (0, 2), (1, 2), (0, 2), (0, 5), (1, 3), (0, 3), (1, 3), (0, 3), (0, 2), (0, 5), (2, 2), (1, 2), (0, 2), (0, 3), (0, 2), (0, 5), (1, 3), (0, 3), (1, 3), (0, 3), (0, 2), (0, 5), (1, 5), (0, 5), (0, 2), (0, 3), (1, 7), (0, 7), (1, 3), (0, 3), (0, 2), (2, 5), (1, 5), (0, 5), (1, 3), (0, 3), (2, 2), (1, 2), (0, 2), (0, 7), (1, 5), (0, 5), (0, 2), (0, 3), (0, 2), (0, 5), (1, 3), (0, 3), (0, 2), (0, 3), (0, 2), (0, 5), (1, 3), (0, 3), (0, 2), (0, 3), (1, 7), (0, 7), (1, 3), (0, 3), (0, 11), (0, 11), (1, 5), (0, 5), (1, 5), (0, 5), (2, 2), (1, 2), (0, 2), (0, 5), (1, 5), (0, 5), (0, 2), (0, 3), (1, 5), (0, 5), (1, 3), (0, 3), (0, 2), (1, 2), (0, 2), (0, 11), (1, 3), (0, 3), (1, 3), (0, 3), (1, 7), (0, 7), (1, 5), (0, 5), (0, 2), (1, 2), (0, 2), (0, 5), (1, 3), (0, 3), (1, 3), (0, 3), (0, 2), (0, 5), (1, 5), (0, 5), (1, 3), (0, 3), (0, 2), (0, 11), (2, 2), (1, 2), (0, 2), (0, 3), (1, 5), (0, 5), (1, 3), (0, 3), (0, 2), (2, 7), (1, 7), (0, 7), (1, 3), (0, 3), (0, 2), (1, 2), (0, 2), (0, 7), (1, 3), (0, 3), (1, 3), (0, 3), (1, 5), (0, 5), (1, 11), (0, 11), (0, 2), (1, 2), (0, 2), (0, 5), (1, 3), (0, 3), (0, 2), (0, 3), (0, 2), (0, 5), (1, 3), (0, 3), (1, 3), (0, 3), (1, 11), (0, 11), (1, 7), (0, 7), (2, 2), (1, 2), (0, 2), (0, 5), (1, 5), (0, 5), (1, 3), (0, 3), (1, 5), (0, 5), (1, 5), (0, 5), (2, 2), (1, 2), (0, 2), (0, 7), (1, 7), (0, 7), (0, 2), (0, 3), (0, 2), (0, 11), (1, 3), (0, 3), (0, 2), (0, 3), (1, 7), (0, 7), (1, 3), (0, 3), (0, 2), (1, 2), (0, 2), (0, 7), (1, 3), (0, 3), (1, 3), (0, 3), (1, 5), (0, 5), (1, 5), (0, 5), (0, 2), (2, 5), (1, 5), (0, 5), (1, 3), (0, 3), (0, 2), (2, 5), (1, 5), (0, 5), (1, 3), (0, 3), (0, 2), (2, 11), (1, 11), (0, 11), (1, 3), (0, 3), (0, 2), (1, 2), (0, 2), (0, 5), (1, 3), (0, 3), (1, 3), (0, 3), (0, 2), (0, 5), (1, 11), (0, 11), (0, 2), (0, 3), (0, 2), (0, 5), (1, 3), (0, 3), (0, 17), (0, 3), (1, 5), (0, 5), (1, 5), (0, 5), (0, 2), (2, 7), (1, 7), (0, 7), (1, 3), (0, 3), (3, 5), (2, 5), (1, 5), (0, 5), (1, 5), (0, 5), (2, 2), (1, 2), (0, 2), (0, 7), (1, 11), (0, 11), (0, 2), (0, 3), (0, 2), (0, 5), (1, 3), (0, 3), (0, 2), (0, 3), (3, 3), (2, 3), (1, 3), (0, 3), (3, 7), (2, 7), (1, 7), (0, 7), (1, 5), (0, 5), (2, 2), (1, 2), (0, 2), (0, 5), (1, 5), (0, 5), (1, 3), (0, 3), (0, 2), (0, 5), (1, 11), (0, 11), (1, 3), (0, 3), (1, 11), (0, 11), (1, 11), (0, 11), (0, 2), (1, 2), (0, 2), (0, 11), (1, 3), (0, 3), (0, 2), (0, 3), (1, 7), (0, 7), (1, 3), (0, 3), (0, 2), (0, 19), (1, 7), (0, 7), (1, 3), (0, 3), (2, 2), (1, 2), (0, 2), (0, 5), (1, 5), (0, 5), (1, 3), (0, 3), (0, 2), (0, 5), (1, 7), (0, 7), (1, 3), (0, 3), (0, 2), (0, 5), (1, 7), (0, 7), (0, 2), (0, 3), (1, 11), (0, 11), (1, 3), (0, 3), (0, 2), (2, 7), (1, 7), (0, 7), (1, 3), (0, 3), (2, 2), (1, 2)]
-
-set_option maxRecDepth 100000 in
-theorem a258139_T_len : a258139_T.length = 360 := rfl
-
-theorem a258139_T_ok : a258139_walk 41 a258139_T = true := by decide +kernel
+set_option maxRecDepth 5000 in
+private theorem valid : (List.range 360).all check = true := by decide +kernel
 
 theorem OMA.solution : OMA.R_oeis_a258139_R1_H1_R1.H1 := by
-  intro n _ h1 h2
-  exact a258139_walk_sound a258139_T 41 a258139_T_ok n (by omega) (by rw [a258139_T_len]; omega)
+  intro n _ lo hi
+  have h := List.all_eq_true.mp valid (n-41) (List.mem_range.mpr (by omega))
+  unfold check at h
+  rw [show 41+(n-41)=n by omega] at h
+  simp only [Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at h
+  exact ⟨_,_,_,h.1.1.1,primeOk _ h.1.1.2,primeOk _ h.1.2,h.2⟩
+

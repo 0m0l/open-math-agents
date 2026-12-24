@@ -6,6 +6,9 @@ open MeasureTheory ProbabilityTheory Filter Topology OMA.S_itp_gaussian_interfer
 open scoped ENNReal NNReal Classical
 noncomputable section
 namespace HK
+open Real Finset Function
+open ENNReal (ofReal ofReal_mul ofReal_le_ofReal toReal_sum ofReal_ne_top)
+open NNReal (coe_add coe_one)
 
 /- Split the rates before rounding. Round each phase count down and assign the remainder to one phase. -/
 section
@@ -73,7 +76,7 @@ lemma splitRates {r s A B C D E F G H : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s)
 lemma schedule {K : Type} [Fintype K] (w : K → ℝ) (hw : ∀ i, 0 < w i)
     (hs : ∑ i, w i = 1) :
     ∃ t : (n : ℕ) → Fin n → K, ∀ f : K → ℝ,
-      Tendsto (fun n => (∑ i, f (t n i)) / n) atTop (𝓝 (∑ i, w i * f i)) := by
+      Tendsto (λ n ↦ (∑ i, f (t n i)) / n) atTop (𝓝 (∑ i, w i * f i)) := by
   have : Nonempty K := by
     by_contra! he
     simp at hs
@@ -84,28 +87,28 @@ lemma schedule {K : Type} [Fintype K] (w : K → ℝ) (hw : ∀ i, 0 < w i)
     apply Nat.add_sub_of_le
     suffices (∑ i, (m n i : ℝ)) ≤ n by exact_mod_cast this
     calc
-      _ ≤ ∑ i, w i * n := Finset.sum_le_sum fun i _ => Nat.floor_le (mul_nonneg (hw i).le (by positivity))
-      _ = n := by rw [← Finset.sum_mul, hs, one_mul]
+      _ ≤ ∑ i, w i * n := sum_le_sum λ i _ ↦ Nat.floor_le (mul_nonneg (hw i).le (by positivity))
+      _ = n := by rw [← sum_mul, hs, one_mul]
   let e (n : ℕ) : ((Σ i, Fin (m n i)) ⊕ Fin (d n)) ≃ Fin n :=
     Fintype.equivOfCardEq (by simp [Fintype.card_sigma, hd])
-  let g (n : ℕ) : ((Σ i, Fin (m n i)) ⊕ Fin (d n)) → K := Sum.elim Sigma.fst (fun _ => k)
-  refine ⟨fun n i => g n ((e n).symm i), fun f => ?_⟩
-  have ht (i : K) : Tendsto (fun n => (m n i : ℝ) / n) atTop (𝓝 (w i)) :=
+  let g (n : ℕ) : ((Σ i, Fin (m n i)) ⊕ Fin (d n)) → K := Sum.elim Sigma.fst (λ _ ↦ k)
+  refine ⟨λ n i ↦ g n ((e n).symm i), λ f ↦ ?_⟩
+  have ht (i : K) : Tendsto (λ n ↦ (m n i : ℝ) / n) atTop (𝓝 (w i)) :=
     (tendsto_nat_floor_mul_div_atTop (hw i).le).comp tendsto_natCast_atTop_atTop
-  have hd' : Tendsto (fun n => (d n : ℝ) / n) atTop (𝓝 0) := by
-    have hl := (tendsto_const_nhds (x := (1:ℝ))).sub (tendsto_finsetSum Finset.univ (fun i _ => ht i))
+  have hd' : Tendsto (λ n ↦ (d n : ℝ) / n) atTop (𝓝 0) := by
+    have hl := (tendsto_const_nhds (x := (1:ℝ))).sub (tendsto_finsetSum univ (λ i _ ↦ ht i))
     rw [hs, sub_self] at hl
     apply hl.congr'
     filter_upwards [eventually_gt_atTop 0] with n hn
     have h : (∑ i, (m n i : ℝ)) + (d n : ℝ) = n := by exact_mod_cast hd n
-    rw [← Finset.sum_div, show (d n : ℝ) = n - ∑ i, (m n i : ℝ) by linarith, sub_div, div_self (by positivity : (n : ℝ) ≠ 0)]
-  have hl := (tendsto_finsetSum Finset.univ fun i _ => (ht i).mul_const (f i)).add
+    rw [← sum_div, show (d n : ℝ) = n - ∑ i, (m n i : ℝ) by linarith, sub_div, div_self (by positivity : (n : ℝ) ≠ 0)]
+  have hl := (tendsto_finsetSum univ λ i _ ↦ (ht i).mul_const (f i)).add
     (hd'.mul_const (f k))
   rw [zero_mul, add_zero] at hl
   apply hl.congr
   intro n
-  rw [(e n).symm.sum_comp (fun i => f (g n i)), Fintype.sum_sum_type, Fintype.sum_sigma]
-  simp [g, add_div, Finset.sum_div, div_mul_eq_mul_div]
+  rw [(e n).symm.sum_comp (λ i ↦ f (g n i)), Fintype.sum_sum_type, Fintype.sum_sigma]
+  simp [g, add_div, sum_div, div_mul_eq_mul_div]
 
 end
 
@@ -116,7 +119,7 @@ abbrev Word (n : ℕ) := Fin n → ℝ
 abbrev Power (n : ℕ) := Fin n → ℝ≥0
 variable {n : ℕ}
 
-def gauss (v : Power n) : Measure (Word n) := Measure.pi fun i => gaussianReal 0 (v i)
+def gauss (v : Power n) : Measure (Word n) := Measure.pi λ i ↦ gaussianReal 0 (v i)
 
 instance (v : Power n) : IsProbabilityMeasure (gauss v) := by unfold gauss; infer_instance
 
@@ -124,23 +127,23 @@ lemma conv (v w : Power n) : gauss v ∗ gauss w = gauss (v+w) := by
   apply Measure.ext_of_charFunDual
   funext L
   unfold gauss
-  rw [charFunDual_conv, charFunDual_pi, charFunDual_pi, charFunDual_pi, ← Finset.prod_mul_distrib]
-  apply Finset.prod_congr rfl
+  rw [charFunDual_conv, charFunDual_pi, charFunDual_pi, charFunDual_pi, ← prod_mul_distrib]
+  apply prod_congr rfl
   intro i _
   rw [← charFunDual_conv, gaussianReal_conv_gaussianReal, zero_add, Pi.add_apply]
 
-def scale {J : Type} (a : ℝ) (v : J → ℝ≥0) : J → ℝ≥0 := fun i => ⟨a^2, sq_nonneg a⟩ * v i
+def scale {J : Type} (a : ℝ) (v : J → ℝ≥0) : J → ℝ≥0 := λ i ↦ ⟨a^2, sq_nonneg a⟩ * v i
 
-lemma scaled (a : ℝ) (v : Power n) : (gauss v).map (fun x => a • x) = gauss (scale a v) := by
+lemma scaled (a : ℝ) (v : Power n) : (gauss v).map (λ x ↦ a • x) = gauss (scale a v) := by
   unfold gauss
-  change Measure.map (fun x : Word n => fun i => a * x i) _ = _
-  rw [Measure.pi_map_pi (f := fun _ x => a*x) (fun _ => by fun_prop)]
+  change Measure.map (λ x : Word n ↦ λ i ↦ a * x i) _ = _
+  rw [Measure.pi_map_pi (f := λ _ x ↦ a*x) (λ _ ↦ by fun_prop)]
   simp only [gaussianReal_map_const_mul, mul_zero]
   rfl
 
 variable {I : Type} [Fintype I] {v : I → Power n}
 
-def books (v : I → Power n) := Measure.pi fun i => gauss (v i)
+def books (v : I → Power n) := Measure.pi λ i ↦ gauss (v i)
 
 instance (v : I → Power n) : IsProbabilityMeasure (books v) := by unfold books; infer_instance
 
@@ -150,41 +153,41 @@ structure Sig (v : I → Power n) (s : Finset I) (X : (I → Word n) → Word n)
   law : (books v).map X = gauss u
   dep : ∀ x y, (∀ i ∈ s, x i = y i) → X x = X y
 
-lemma atom (v : I → Power n) (i : I) : Sig v {i} (fun x => x i) (v i) :=
-  ⟨measurable_pi_apply _, (measurePreserving_eval (fun j => gauss (v j)) i).map_eq,
-    fun _ _ h => h i (by simp)⟩
+lemma atom (v : I → Power n) (i : I) : Sig v {i} (λ x ↦ x i) (v i) :=
+  ⟨measurable_pi_apply _, (measurePreserving_eval (λ j ↦ gauss (v j)) i).map_eq,
+    λ _ _ h ↦ h i (by simp)⟩
 
 namespace Sig
 variable {s t : Finset I} {X Y : (I → Word n) → Word n} {u w : Power n}
 
 lemma factor (h : Sig v s X u) :
-    ∃ f : (s → Word n) → Word n, Measurable f ∧ X = fun x => f (fun i => x i) := by
+    ∃ f : (s → Word n) → Word n, Measurable f ∧ X = λ x ↦ f (λ i ↦ x i) := by
   let g (x : s → Word n) (i : I) := if h : i ∈ s then x ⟨i,h⟩ else 0
   have hg : Measurable g := by
     apply measurable_pi_lambda
     intro i
     by_cases hi : i ∈ s <;> simp [g, hi]
     fun_prop
-  exact ⟨X ∘ g, h.meas.comp hg, funext fun x => h.dep _ _ fun i hi => by simp [g, hi]⟩
+  exact ⟨X ∘ g, h.meas.comp hg, funext λ x ↦ h.dep _ _ λ i hi ↦ by simp [g, hi]⟩
 
 lemma indep (h : Sig v s X u) (k : Sig v t Y w) (hd : Disjoint s t) :
     IndepFun X Y (books v) := by
-  have hi : iIndepFun (fun (i : I) (x : I → Word n) => x i) (books v) :=
-    iIndepFun_pi (μ := fun i => gauss (v i)) (X := fun _ => id) (fun _ => measurable_id.aemeasurable)
+  have hi : iIndepFun (λ (i : I) (x : I → Word n) ↦ x i) (books v) :=
+    iIndepFun_pi (μ := λ i ↦ gauss (v i)) (X := λ _ ↦ id) (λ _ ↦ measurable_id.aemeasurable)
   obtain ⟨f, hf, rfl⟩ := h.factor
   obtain ⟨g, hg, rfl⟩ := k.factor
-  exact (hi.indepFun_finset s t hd (fun _ => measurable_pi_apply _)).comp hf hg
+  exact (hi.indepFun_finset s t hd (λ _ ↦ measurable_pi_apply _)).comp hf hg
 
 lemma add [DecidableEq I] (h : Sig v s X u) (k : Sig v t Y w) (hd : Disjoint s t) :
-    Sig v (s ∪ t) (fun x => X x + Y x) (u+w) := by
-  refine ⟨h.meas.add k.meas, ?_, fun x y he => congrArg₂ (· + ·)
-    (h.dep x y fun i hi => he i (Finset.mem_union_left _ hi))
-    (k.dep x y fun i hi => he i (Finset.mem_union_right _ hi))⟩
+    Sig v (s ∪ t) (λ x ↦ X x + Y x) (u+w) := by
+  refine ⟨h.meas.add k.meas, ?_, λ x y he ↦ congrArg₂ (· + ·)
+    (h.dep x y λ i hi ↦ he i (mem_union_left _ hi))
+    (k.dep x y λ i hi ↦ he i (mem_union_right _ hi))⟩
   change (books v).map (X + Y) = _
   rw [(h.indep k hd).map_add_eq_map_conv_map h.meas k.meas, h.law, k.law, conv]
 
-lemma smul (h : Sig v s X u) (a : ℝ) : Sig v s (fun x => a • X x) (scale a u) := by
-  refine ⟨h.meas.const_smul a, ?_, fun x y he => congrArg (a • ·) (h.dep x y he)⟩
+lemma smul (h : Sig v s X u) (a : ℝ) : Sig v s (λ x ↦ a • X x) (scale a u) := by
+  refine ⟨h.meas.const_smul a, ?_, λ x y he ↦ congrArg (a • ·) (h.dep x y he)⟩
   rw [← scaled, ← h.law, Measure.map_map (by fun_prop) h.meas]
   rfl
 
@@ -201,12 +204,12 @@ def cost (d : Power n) (x : Word n) : ℝ := ∑ i, x i ^ 2 / d i
 
 lemma cost_meas (d : Power n) : Measurable (cost d) := by unfold cost; fun_prop
 
-def risk (p d : ℝ≥0) := variance (fun x : ℝ => x ^ 2 / d) (gaussianReal 0 p)
+def risk (p d : ℝ≥0) := variance (λ x : ℝ ↦ x ^ 2 / d) (gaussianReal 0 p)
 
 def Safe (v d : Power n) (δ ε : ℝ) : Prop :=
   (∑ i, risk (v i) (d i)) / (n * δ : ℝ)^2 ≤ ε
 
-lemma sqLp (v d : ℝ≥0) : MemLp (fun x : ℝ => x^2 / d) 2 (gaussianReal 0 v) := by
+lemma sqLp (v d : ℝ≥0) : MemLp (λ x : ℝ ↦ x^2 / d) 2 (gaussianReal 0 v) := by
   have hi : MemLp id 4 (gaussianReal 0 v) := memLp_id_gaussianReal' 4 (by norm_num)
   have : ENNReal.HolderTriple 4 4 2 := by
     constructor
@@ -227,10 +230,10 @@ lemma sqMean (v d : ℝ≥0) :
 lemma evalMean (μ : Fin n → Measure ℝ) [∀ i, IsProbabilityMeasure (μ i)]
     (f : Fin n → ℝ → ℝ) (hm : ∀ i, MemLp (f i) 2 (μ i)) :
     ∫ x : Word n, ∑ i, f i (x i) ∂Measure.pi μ = ∑ i, ∫ y, f i y ∂μ i := by
-  have hc (i) : MemLp (fun x : Word n => f i (x i)) 2 (Measure.pi μ) :=
+  have hc (i) : MemLp (λ x : Word n ↦ f i (x i)) 2 (Measure.pi μ) :=
     (hm i).comp_measurePreserving (measurePreserving_eval μ i)
-  rw [integral_finsetSum _ (fun i _ => (hc i).integrable (by norm_num))]
-  apply Finset.sum_congr rfl
+  rw [integral_finsetSum _ (λ i _ ↦ (hc i).integrable (by norm_num))]
+  apply sum_congr rfl
   intro i _
   have hi := integral_map (measurePreserving_eval μ i).measurable.aemeasurable
     (f := f i) (by rw [(measurePreserving_eval μ i).map_eq]; exact (hm i).1)
@@ -238,35 +241,35 @@ lemma evalMean (μ : Fin n → Measure ℝ) [∀ i, IsProbabilityMeasure (μ i)]
   exact hi.symm
 
 lemma tail (v d : Power n) {δ ε : ℝ} (hn : 0 < n) (hδ : 0 < δ) (hs : Safe v d δ ε) :
-    gauss v {x | n * δ ≤ |cost d x - ∑ i, (v i : ℝ) / d i|} ≤ ENNReal.ofReal ε := by
-  let μ := fun i => gaussianReal 0 (v i)
-  let f := fun (i : Fin n) (x : ℝ) => x^2 / (d i : ℝ)
+    gauss v {x | n * δ ≤ |cost d x - ∑ i, (v i : ℝ) / d i|} ≤ ofReal ε := by
+  let μ := λ i ↦ gaussianReal 0 (v i)
+  let f := λ (i : Fin n) (x : ℝ) ↦ x^2 / (d i : ℝ)
   have hm (i) : MemLp (f i) 2 (μ i) := sqLp _ _
   have ht : MemLp (cost d) 2 (gauss v) :=
-    memLp_finsetSum Finset.univ (f := fun i (x : Word n) => f i (x i))
-      (fun i _ => (hm i).comp_measurePreserving (measurePreserving_eval μ i))
+    memLp_finsetSum univ (f := λ i (x : Word n) ↦ f i (x i))
+      (λ i _ ↦ (hm i).comp_measurePreserving (measurePreserving_eval μ i))
   have he : ∫ x, cost d x ∂gauss v = ∑ i, (v i : ℝ) / d i :=
-    (evalMean μ f hm).trans (Finset.sum_congr rfl fun i _ => sqMean _ _)
+    (evalMean μ f hm).trans (sum_congr rfl λ i _ ↦ sqMean _ _)
   have hv : variance (cost d) (gauss v) = ∑ i, risk (v i) (d i) := by
-    rw [show cost d = ∑ i, (fun x : Word n => f i (x i)) by
+    rw [show cost d = ∑ i, (λ x : Word n ↦ f i (x i)) by
       funext x
       simp [cost, f]]
     exact variance_sum_pi hm
   have h := meas_ge_le_variance_div_sq ht (show 0 < (n : ℝ) * δ by positivity)
   rw [he, hv] at h
-  exact h.trans (ENNReal.ofReal_le_ofReal hs)
+  exact h.trans (ofReal_le_ofReal hs)
 
 lemma safe_eventually {K : Type} [Fintype K] {w : K → ℝ} {t : (n : ℕ) → Fin n → K}
-    (ht : ∀ f : K → ℝ, Tendsto (fun n => (∑ i, f (t n i)) / n) atTop (𝓝 (∑ i, w i * f i)))
+    (ht : ∀ f : K → ℝ, Tendsto (λ n ↦ (∑ i, f (t n i)) / n) atTop (𝓝 (∑ i, w i * f i)))
     (v d : K → ℝ≥0) {δ ε : ℝ} (_hδ : 0 < δ) (he : 0 < ε) :
     ∀ᶠ n in atTop, Safe (v ∘ t n) (d ∘ t n) δ ε := by
-  have h := (ht (fun k => risk (v k) (d k))).mul
+  have h := (ht (λ k ↦ risk (v k) (d k))).mul
     (tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop (R := ℝ)))
   have hl := h.div_const (δ^2)
   rw [mul_zero, zero_div] at hl
   filter_upwards [hl.eventually (gt_mem_nhds he)] with n hn
   unfold Safe
-  simpa only [Function.comp_apply, mul_pow, div_eq_mul_inv, ← inv_pow,
+  simpa only [comp_apply, mul_pow, div_eq_mul_inv, ← inv_pow,
     mul_inv, sq, mul_assoc, mul_comm, mul_left_comm] using hn.le
 
 end
@@ -280,23 +283,23 @@ def density (v : Power n) (m x : Word n) := ∏ i, gaussianPDFReal (m i) (v i) (
 
 lemma density_meas (v : Power n) (m : Word n) : Measurable (density v m) := by
   unfold density
-  exact Finset.measurable_fun_prod _ fun i _ =>
+  exact measurable_fun_prod _ λ i _ ↦
     (measurable_gaussianPDFReal _ _).comp (measurable_pi_apply i)
 
 lemma density_nn (v : Power n) (m x : Word n) : 0 ≤ density v m x :=
-  Finset.prod_nonneg fun _ _ => gaussianPDFReal_nonneg _ _ _
+  prod_nonneg λ _ _ ↦ gaussianPDFReal_nonneg _ _ _
 
 lemma density_one (v : Power n) (hv : ∀ i, 0 < v i) (m : Word n) :
-    ∫⁻ x, ENNReal.ofReal (density v m x) = 1 := by
+    ∫⁻ x, ofReal (density v m x) = 1 := by
   have hi : ∫ x, density v m x = 1 := by
     unfold density
-    rw [integral_fintype_prod_volume_eq_prod (fun i => gaussianPDFReal (m i) (v i))]
-    exact Finset.prod_eq_one fun i _ => integral_gaussianPDFReal_eq_one _ (hv i).ne'
+    rw [integral_fintype_prod_volume_eq_prod (λ i ↦ gaussianPDFReal (m i) (v i))]
+    exact prod_eq_one λ i _ ↦ integral_gaussianPDFReal_eq_one _ (hv i).ne'
   have h : Integrable (density v m) := .of_integral_ne_zero (by rw [hi]; norm_num)
   rw [← ofReal_integral_eq_lintegral_ofReal h (ae_of_all _ (density_nn v m)), hi, ENNReal.ofReal_one]
 
 lemma gauss_density (v : Power n) (hv : ∀ i, 0 < v i) :
-    gauss v = volume.withDensity (fun x => ENNReal.ofReal (density v 0 x)) := by
+    gauss v = volume.withDensity (λ x ↦ ofReal (density v 0 x)) := by
   apply Measure.pi_eq
   intro s hs
   rw [withDensity_apply _ (MeasurableSet.univ_pi hs)]
@@ -304,36 +307,36 @@ lemma gauss_density (v : Power n) (hv : ∀ i, 0 < v i) :
     apply Integrable.of_integral_ne_zero
     unfold density
     simp only [Pi.zero_apply]
-    rw [integral_fintype_prod_volume_eq_prod (fun i => gaussianPDFReal 0 (v i))]
-    simp [fun i => integral_gaussianPDFReal_eq_one 0 (hv i).ne']
+    rw [integral_fintype_prod_volume_eq_prod (λ i ↦ gaussianPDFReal 0 (v i))]
+    simp [λ i ↦ integral_gaussianPDFReal_eq_one 0 (hv i).ne']
   rw [← ofReal_integral_eq_lintegral_ofReal hi.integrableOn (ae_of_all _ (density_nn v 0))]
-  change ENNReal.ofReal (∫ x, density v 0 x ∂(Measure.pi fun _ => volume).restrict (Set.univ.pi s)) = _
+  change ofReal (∫ x, density v 0 x ∂(Measure.pi λ _ ↦ volume).restrict (Set.univ.pi s)) = _
   rw [Measure.restrict_pi_pi]
   unfold density
   simp only [Pi.zero_apply]
-  rw [integral_fintype_prod_eq_prod (fun i => gaussianPDFReal 0 (v i)),
-    ENNReal.ofReal_prod_of_nonneg (fun i _ => integral_nonneg (gaussianPDFReal_nonneg _ _))]
-  exact Finset.prod_congr rfl fun i _ => (gaussianReal_apply_eq_integral 0 (hv i).ne' _).symm
+  rw [integral_fintype_prod_eq_prod (λ i ↦ gaussianPDFReal 0 (v i)),
+    ENNReal.ofReal_prod_of_nonneg (λ i _ ↦ integral_nonneg (gaussianPDFReal_nonneg _ _))]
+  exact prod_congr rfl λ i _ ↦ (gaussianReal_apply_eq_integral 0 (hv i).ne' _).symm
 
-def cap (d v : ℝ≥0) : ℝ := Real.log ((v : ℝ) / d) / 2
+def cap (d v : ℝ≥0) : ℝ := log ((v : ℝ) / d) / 2
 
 lemma scalar (d v : ℝ≥0) (hd : 0 < d) (hv : 0 < v) (m x : ℝ) :
-    gaussianPDFReal 0 v x * Real.exp (cap d v + (x^2 / v - (x-m)^2 / d) / 2) =
+    gaussianPDFReal 0 v x * exp (cap d v + (x^2 / v - (x-m)^2 / d) / 2) =
       gaussianPDFReal m d x := by
   have hd' : 0 < (d : ℝ) := hd
   have hv' : 0 < (v : ℝ) := hv
-  have e : Real.exp (cap d v) = Real.sqrt ((v : ℝ) / d) := by
-    rw [← Real.exp_log (Real.sqrt_pos.2 (div_pos hv' hd')), Real.log_sqrt (by positivity)]
+  have e : exp (cap d v) = sqrt ((v : ℝ) / d) := by
+    rw [← exp_log (sqrt_pos.2 (div_pos hv' hd')), log_sqrt (by positivity)]
     rfl
   rw [gaussianPDFReal_def, gaussianPDFReal_def]
   simp only [sub_zero]
-  rw [Real.exp_add, e]
-  have h : Real.sqrt (2 * Real.pi * (d : ℝ)) * Real.sqrt ((v : ℝ) / d) =
-      Real.sqrt (2 * Real.pi * (v : ℝ)) := by
-    rw [← Real.sqrt_mul (by positivity)]
+  rw [exp_add, e]
+  have h : sqrt (2 * Real.pi * (d : ℝ)) * sqrt ((v : ℝ) / d) =
+      sqrt (2 * Real.pi * (v : ℝ)) := by
+    rw [← sqrt_mul (by positivity)]
     congr 1
     field_simp
-  rw [← h, mul_mul_mul_comm, ← Real.exp_add, show -(x^2) / (2*(v:ℝ)) +
+  rw [← h, mul_mul_mul_comm, ← exp_add, show -(x^2) / (2*(v:ℝ)) +
       (x^2 / v - (x-m)^2 / d) / 2 = -((x-m)^2) / (2*(d:ℝ)) by ring]
   field_simp
 
@@ -349,18 +352,18 @@ def info (d v : Power n) (m x : Word n) :=
   (∑ i, cap (d i) (v i)) + (cost v x - cost d (x-m)) / 2
 
 lemma ratio (d v : Power n) (hd : ∀ i, 0 < d i) (hv : ∀ i, 0 < v i) (m x : Word n) :
-    density v 0 x * Real.exp (info d v m x) = density d m x := by
+    density v 0 x * exp (info d v m x) = density d m x := by
   unfold density info cost
-  rw [← Finset.sum_sub_distrib, Finset.sum_div, ← Finset.sum_add_distrib, Real.exp_sum,
-    ← Finset.prod_mul_distrib]
-  exact Finset.prod_congr rfl fun i _ => scalar _ _ (hd i) (hv i) _ _
+  rw [← sum_sub_distrib, sum_div, ← sum_add_distrib, exp_sum,
+    ← prod_mul_distrib]
+  exact prod_congr rfl λ i _ ↦ scalar _ _ (hd i) (hv i) _ _
 
 lemma wrong {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
     {X Y : Ω → Word n} (hx : Measurable X) (hy : Measurable Y)
     (ind : IndepFun X Y μ) (d v : Power n) (hd : ∀ i, 0 < d i) (hv : ∀ i, 0 < v i)
     (law : μ.map Y = gauss v) (u : ℝ) :
-    μ {ω | u ≤ info d v (X ω) (Y ω)} ≤ ENNReal.ofReal (Real.exp (-u)) := by
-  let f := fun z : Word n × Word n => ENNReal.ofReal (Real.exp (info d v z.1 z.2))
+    μ {ω | u ≤ info d v (X ω) (Y ω)} ≤ ofReal (exp (-u)) := by
+  let f := λ z : Word n × Word n ↦ ofReal (exp (info d v z.1 z.2))
   have mf : Measurable f := by
     unfold f info cost
     fun_prop
@@ -369,36 +372,36 @@ lemma wrong {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMea
       (indepFun_iff_map_prod_eq_prod_map_map hx.aemeasurable hy.aemeasurable).mp ind, law,
       lintegral_prod _ mf.aemeasurable]
     have hh (m : Word n) : ∫⁻ x, f (m,x) ∂gauss v = 1 := by
-      rw [gauss_density _ hv, lintegral_withDensity_eq_lintegral_mul _ (g := fun x => f (m,x))
+      rw [gauss_density _ hv, lintegral_withDensity_eq_lintegral_mul _ (g := λ x ↦ f (m,x))
         (density_meas _ _).ennreal_ofReal (mf.comp (measurable_const.prodMk measurable_id)),
         ← density_one d hd m]
       apply lintegral_congr
       intro x
-      exact (ENNReal.ofReal_mul (density_nn v 0 x)).symm.trans
-        (congrArg ENNReal.ofReal (ratio d v hd hv m x))
+      exact (ofReal_mul (density_nn v 0 x)).symm.trans
+        (congrArg ofReal (ratio d v hd hv m x))
     have : IsProbabilityMeasure (μ.map X) := Measure.isProbabilityMeasure_map hx.aemeasurable
     simp_rw [hh]
     simp
   have hm := meas_ge_le_lintegral_div (μ := μ) (mf.comp (hx.prodMk hy)).aemeasurable
-    (f := fun ω => f (X ω, Y ω)) (ε := ENNReal.ofReal (Real.exp u)) (by positivity) ENNReal.ofReal_ne_top
-  rw [he, one_div, ← ENNReal.ofReal_inv_of_pos (Real.exp_pos _), ← Real.exp_neg] at hm
+    (f := λ ω ↦ f (X ω, Y ω)) (ε := ofReal (exp u)) (by positivity) ofReal_ne_top
+  rw [he, one_div, ← ENNReal.ofReal_inv_of_pos (exp_pos _), ← exp_neg] at hm
   refine le_trans (measure_mono ?_) hm
-  exact fun ω h => ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr h)
+  exact λ ω h ↦ ofReal_le_ofReal (exp_le_exp.mpr h)
 
 
 def Pack (d v : Power n) (M : ℕ) (ε : ℝ) : Prop :=
   ∃ δ : ℝ, 0 < δ ∧ Safe d d δ ε ∧ Safe v v δ ε ∧
-    M * Real.exp (-((∑ i, cap (d i) (v i)) - n*δ)) ≤ ε
+    M * exp (-((∑ i, cap (d i) (v i)) - n*δ)) ≤ ε
 
 variable {I : Type} [Fintype I] {b : I → Power n} {s t : Finset I}
   {W T : (I → Word n) → Word n} {d v : Power n} {ε : ℝ}
 
 lemma atypical (hn : 0 < n) {δ : ℝ} (hδ : 0 < δ) (hv : ∀ i, 0 < v i)
     (h : Sig b s T v) (hs : Safe v v δ ε) :
-    books b {x | n * δ ≤ |cost v (T x) - n|} ≤ ENNReal.ofReal ε := by
+    books b {x | n * δ ≤ |cost v (T x) - n|} ≤ ofReal ε := by
   have ht := tail v v hn hδ hs
   have eq : (∑ i, (v i : ℝ) / v i) = n := by
-    simp [fun i => div_self (show (v i : ℝ) ≠ 0 from (show 0 < (v i : ℝ) from hv i).ne')]
+    simp [λ i ↦ div_self (show (v i : ℝ) ≠ 0 from (show 0 < (v i : ℝ) from hv i).ne')]
   have hm : MeasurableSet {x | n * δ ≤ |cost v x - n|} := by
     apply measurableSet_le measurable_const
     unfold cost
@@ -412,24 +415,24 @@ lemma packing {A : Type} [Fintype A] (hn : 0 < n) (hd : ∀ i, 0 < d i) (hv : �
     (hi : ∀ j, ok j → Measurable (X j) ∧ IndepFun (X j) T (books b))
     (hp : Pack d v (Fintype.card A) ε) :
     books b {x | ∃ j, ok j ∧ cost d (T x - X j x) ≤ cost d (W x)} ≤
-      ENNReal.ofReal ε + ENNReal.ofReal ε + ENNReal.ofReal ε := by
+      ofReal ε + ofReal ε + ofReal ε := by
   obtain ⟨δ,hδ,hs,hv',hc⟩ := hp
   let u := (∑ i, cap (d i) (v i)) - n*δ
-  let E := fun j => {x | ok j ∧ u ≤ info d v (X j x) (T x)}
-  have hE : books b (⋃ j, E j) ≤ ENNReal.ofReal ε := by
+  let E := λ j ↦ {x | ok j ∧ u ≤ info d v (X j x) (T x)}
+  have hE : books b (⋃ j, E j) ≤ ofReal ε := by
     refine (measure_iUnion_fintype_le _ _).trans ?_
     calc
-      _ ≤ ∑ _j : A, ENNReal.ofReal (Real.exp (-u)) := by
-        apply Finset.sum_le_sum
+      _ ≤ ∑ _j : A, ofReal (exp (-u)) := by
+        apply sum_le_sum
         intro j _
         by_cases hj : ok j
-        · exact (measure_mono fun _ h => h.2).trans
+        · exact (measure_mono λ _ h ↦ h.2).trans
             (wrong (hi j hj).1 ht.meas (hi j hj).2 d v hd hv ht.law u)
         · simp [E, hj]
       _ ≤ _ := by
-        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← ENNReal.ofReal_natCast,
-          ← ENNReal.ofReal_mul (by positivity)]
-        exact ENNReal.ofReal_le_ofReal hc
+        rw [sum_const, card_univ, nsmul_eq_mul, ← ENNReal.ofReal_natCast,
+          ← ofReal_mul (by positivity)]
+        exact ofReal_le_ofReal hc
   refine le_trans (measure_mono ?_)
     ((measure_union_le _ _).trans (add_le_add ((measure_union_le _ _).trans
       (add_le_add (atypical hn hδ hd hw hs) (atypical hn hδ hv ht hv'))) hE))
@@ -447,10 +450,10 @@ def Budget (v : Power n) (P ε : ℝ) : Prop :=
   ∃ δ : ℝ, 0 < δ ∧ Safe v 1 δ ε ∧ (∑ i, (v i : ℝ)) + n*δ ≤ n*P
 
 lemma overload (hn : 0 < n) {P : ℝ} (h : Sig b t T v) (hp : Budget v P ε) :
-    books b {x | ¬cost 1 (T x) ≤ n * P} ≤ ENNReal.ofReal ε := by
+    books b {x | ¬cost 1 (T x) ≤ n * P} ≤ ofReal ε := by
   obtain ⟨δ,hδ,hs,hl⟩ := hp
   have ht := tail v 1 hn hδ hs
-  simp only [Pi.one_apply, NNReal.coe_one, div_one] at ht
+  simp only [Pi.one_apply, coe_one, div_one] at ht
   have hm : MeasurableSet {x : Word n | n * δ ≤ |cost 1 x - ∑ i, (v i : ℝ)|} := by
     apply measurableSet_le measurable_const
     unfold cost
@@ -475,47 +478,47 @@ lemma size_zero (n : ℕ) : size 0 n = 1 := by simp [size]
 
 lemma embed (r x : ℝ) (n : ℕ) :
     Nonempty (Fin (msgs r n) ↪ Fin (size x n) × Fin (size (r-x) n)) := by
-  apply Function.Embedding.nonempty_of_card_le
+  apply Embedding.nonempty_of_card_le
   rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin, Fintype.card_fin]
   change max 1 ⌊(2 : ℝ) ^ ((n : ℝ)*r)⌋₊ ≤ _
   apply max_le (Nat.mul_pos (size_pos _ _) (size_pos _ _))
   apply Nat.floor_le_of_le
-  rw [Nat.cast_mul, show (n:ℝ)*r = n*x + n*(r-x) by ring, Real.rpow_add (by norm_num : (0:ℝ)<2)]
+  rw [Nat.cast_mul, show (n:ℝ)*r = n*x + n*(r-x) by ring, rpow_add (by norm_num : (0:ℝ)<2)]
   exact mul_le_mul (Nat.le_ceil _) (Nat.le_ceil _) (by positivity) (by positivity)
 
 def Growth (M : ℕ → ℕ) (r : ℝ) :=
-  ∃ C : ℝ, 0 < C ∧ ∀ n, (M n : ℝ) ≤ C * Real.exp (n * (r * Real.log 2))
+  ∃ C : ℝ, 0 < C ∧ ∀ n, (M n : ℝ) ≤ C * exp (n * (r * log 2))
 
 lemma grows {r : ℝ} (hr : 0 ≤ r) : Growth (size r) r := by
-  refine ⟨2, by norm_num, fun n => ?_⟩
-  rw [show (n:ℝ) * (r * Real.log 2) = Real.log 2 * (n*r) by ring,
-    ← Real.rpow_def_of_pos (by norm_num : (0:ℝ)<2)]
-  have h := Real.one_le_rpow (by norm_num : (1:ℝ) ≤ 2) (mul_nonneg (Nat.cast_nonneg n) hr)
+  refine ⟨2, by norm_num, λ n ↦ ?_⟩
+  rw [show (n:ℝ) * (r * log 2) = log 2 * (n*r) by ring,
+    ← rpow_def_of_pos (by norm_num : (0:ℝ)<2)]
+  have h := one_le_rpow (by norm_num : (1:ℝ) ≤ 2) (mul_nonneg (Nat.cast_nonneg n) hr)
   exact (Nat.ceil_lt_add_one (by positivity : 0 ≤ (2:ℝ)^((n:ℝ)*r))).le.trans (by linarith)
 
 lemma Growth.mul {M N : ℕ → ℕ} {r s : ℝ} (h : Growth M r) (k : Growth N s) :
-    Growth (fun n => M n * N n) (r+s) := by
+    Growth (λ n ↦ M n * N n) (r+s) := by
   obtain ⟨C,hC,h⟩ := h
   obtain ⟨D,hD,k⟩ := k
-  refine ⟨C*D, mul_pos hC hD, fun n => ?_⟩
-  rw [Nat.cast_mul, add_mul, mul_add, Real.exp_add, mul_mul_mul_comm]
+  refine ⟨C*D, mul_pos hC hD, λ n ↦ ?_⟩
+  rw [Nat.cast_mul, add_mul, mul_add, exp_add, mul_mul_mul_comm]
   exact mul_le_mul (h n) (k n) (by positivity) (by positivity)
 
 variable {K : Type} [Fintype K] {w : K → ℝ} {t : (n : ℕ) → Fin n → K}
 
 def Sampling (w : K → ℝ) (t : (n : ℕ) → Fin n → K) :=
-  ∀ f : K → ℝ, Tendsto (fun n => (∑ i, f (t n i)) / n) atTop (𝓝 (∑ i, w i * f i))
+  ∀ f : K → ℝ, Tendsto (λ n ↦ (∑ i, f (t n i)) / n) atTop (𝓝 (∑ i, w i * f i))
 
 def avg (w : K → ℝ) (v : K → ℝ≥0) := ∑ i, w i * (v i : ℝ)
 
 def bits (w : K → ℝ) (d v : K → ℝ≥0) :=
-  (∑ i, w i * cap (d i) (v i)) / Real.log 2
+  (∑ i, w i * cap (d i) (v i)) / log 2
 
 lemma budgets (ht : Sampling w t) {v : K → ℝ≥0} {P ε : ℝ} (he : 0 < ε)
     (hp : avg w v < P) : ∀ᶠ n in atTop, Budget (v ∘ t n) P ε := by
   obtain ⟨z,hz,hz'⟩ := exists_between hp
   have hδ := sub_pos.mpr hz'
-  filter_upwards [safe_eventually ht v 1 hδ he, (ht (fun i => (v i : ℝ))).eventually
+  filter_upwards [safe_eventually ht v 1 hδ he, (ht (λ i ↦ (v i : ℝ))).eventually
     (gt_mem_nhds hz), eventually_gt_atTop 0] with n hn h hn'
   refine ⟨_, hδ, hn, ?_⟩
   change (∑ i, (v (t n i) : ℝ)) + _ ≤ _
@@ -526,23 +529,23 @@ lemma packs (ht : Sampling w t) {v d : K → ℝ≥0} {ε r : ℝ} {M : ℕ → 
     (he : 0 < ε) (hg : Growth M r) (hr : r < bits w d v) :
     ∀ᶠ n in atTop, Pack (d ∘ t n) (v ∘ t n) (M n) ε := by
   obtain ⟨C,hC,hM⟩ := hg
-  have h := (lt_div_iff₀ (Real.log_pos (by norm_num : (1:ℝ) < 2))).mp hr
+  have h := (lt_div_iff₀ (log_pos (by norm_num : (1:ℝ) < 2))).mp hr
   obtain ⟨z,hz,hz'⟩ := exists_between h
-  let δ := (z - r * Real.log 2) / 2
+  let δ := (z - r * log 2) / 2
   have hδ : 0 < δ := half_pos (sub_pos.mpr hz)
-  have hl : Tendsto (fun n : ℕ => C * Real.exp (-(n * δ))) atTop (𝓝 0) := by
-    simpa using (Real.tendsto_exp_atBot.comp
+  have hl : Tendsto (λ n : ℕ ↦ C * exp (-(n * δ))) atTop (𝓝 0) := by
+    simpa using (tendsto_exp_atBot.comp
       (tendsto_neg_atTop_atBot.comp
         ((tendsto_natCast_atTop_atTop (R := ℝ)).atTop_mul_const hδ))).const_mul C
   filter_upwards [safe_eventually ht d d hδ he, safe_eventually ht v v hδ he,
-    (ht (fun i => cap (d i) (v i))).eventually (lt_mem_nhds hz'),
+    (ht (λ i ↦ cap (d i) (v i))).eventually (lt_mem_nhds hz'),
     hl.eventually (gt_mem_nhds he), eventually_gt_atTop 0] with n hs hs' hc hε hn
-  refine ⟨δ,hδ,hs,hs',le_trans (mul_le_mul_of_nonneg_right (hM n) (Real.exp_pos _).le)
+  refine ⟨δ,hδ,hs,hs',le_trans (mul_le_mul_of_nonneg_right (hM n) (exp_pos _).le)
     (le_trans ?_ hε.le)⟩
-  rw [mul_assoc, ← Real.exp_add]
+  rw [mul_assoc, ← exp_add]
   apply mul_le_mul_of_nonneg_left _ hC.le
-  apply Real.exp_le_exp.mpr
-  simp only [Function.comp_apply]
+  apply exp_le_exp.mpr
+  simp only [comp_apply]
   unfold δ
   linarith [(lt_div_iff₀ (by positivity : (0:ℝ) < n)).mp hc]
 
@@ -567,11 +570,11 @@ lemma ready (ht : Sampling w t) {ε a r x y : ℝ} {c p d q : K → ℝ≥0}
   unfold Ready
   apply Eventually.and
   · rcases hp with e|⟨h1,h2⟩
-    · exact Eventually.of_forall fun n => .inl (by rw [e, sub_self, size_zero])
+    · exact Eventually.of_forall λ n ↦ .inl (by rw [e, sub_self, size_zero])
     filter_upwards [packs ht he g h1, packs ht he (g.mul (grows hy)) h2] with n h k
     exact .inr ⟨h,k⟩
   · rcases hc with e|⟨h1,h2⟩
-    · exact Eventually.of_forall fun n => .inl (by rw [show x = 0 by linarith, size_zero])
+    · exact Eventually.of_forall λ n ↦ .inl (by rw [show x = 0 by linarith, size_zero])
     filter_upwards [packs ht he f h1, packs ht he (f.mul (grows hy)) h2] with n h k
     exact .inr ⟨h,k⟩
 
@@ -579,23 +582,6 @@ end
 
 /- Use the raw codebooks for distance comparisons and clip only the transmitted vectors. -/
 section
-
-lemma chooseMin {Ω A : Type} [MeasurableSpace Ω] [Fintype A] [Nonempty A]
-    [MeasurableSpace A] (f : A → Ω → ℝ) (hf : ∀ i, Measurable (f i)) :
-    ∃ g : Ω → A, Measurable g ∧ ∀ x i, f (g x) x ≤ f i x := by
-  let s (x : Ω) := Finset.univ.filter fun i => ∀ j, f i x ≤ f j x
-  have hs : Measurable s := by
-    apply measurable_finset_iff.mpr
-    intro i
-    simp only [s, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact Measurable.forall fun j => measurableSet_setOfPred.mp (measurableSet_le (hf i) (hf j))
-  have hn (x) : (s x).Nonempty := by
-    obtain ⟨i,hi,h⟩ := Finset.exists_min_image Finset.univ (fun i => f i x) Finset.univ_nonempty
-    exact ⟨i, Finset.mem_filter.mpr ⟨hi, fun j => h j (Finset.mem_univ _)⟩⟩
-  let g (t : Finset A) := if h : t.Nonempty then h.choose else Classical.arbitrary A
-  refine ⟨g ∘ s, (measurable_of_countable g).comp hs, fun x => ?_⟩
-  have h : g (s x) ∈ s x := by simpa only [g, dif_pos (hn x)] using (hn x).choose_spec
-  exact (Finset.mem_filter.mp h).2
 
 abbrev Pair (A B : ℕ) := Fin A × Fin B
 abbrev Label (A B : ℕ) := Fin A ⊕ Pair A B
@@ -615,7 +601,7 @@ lemma clip_ok {P : ℝ} (hP : 0 < P) (x : Word n) :
   split
   · rename_i h
     simpa [cost] using h
-  · simp only [Pi.zero_apply, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, Finset.sum_const_zero]
+  · simp only [Pi.zero_apply, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, sum_const_zero]
     positivity
 
 def center (a : ℝ) (u : Label A B → I) (v : Label C D → I)
@@ -640,8 +626,10 @@ lemma decoder [NeZero A] [NeZero B] [NeZero C] (a : ℝ) (N : Power n)
     unfold f center raw
     apply (cost_meas _).comp
     fun_prop
-  obtain ⟨g,hg,hmin⟩ := chooseMin f h
-  exact ⟨g,hg,fun x y i j => hmin (x,y) (i,j)⟩
+  obtain ⟨g,hg,hmin⟩ := OMA.R_itp_gaussian_interference_channel_R3.finite_rule
+    (λ ij w ↦ ofReal (exp (f ij w))) λ ij ↦ (h ij).exp.ennreal_ofReal
+  exact ⟨g,hg,λ x y i j ↦ exp_le_exp.1 ((ENNReal.ofReal_le_ofReal_iff (exp_pos _).le).1
+    ((hmin (x,y)).trans_le (iInf_le _ (i,j))))⟩
 
 def Fail (a P Q : ℝ) (u : Label A B → I) (v : Label C D → I)
     (g : ((I → Word n) × Word n) → Pair A B × Fin C)
@@ -651,7 +639,7 @@ def Fail (a P Q : ℝ) (u : Label A B → I) (v : Label C D → I)
 lemma fail_meas (a P Q : ℝ) (u : Label A B → I) (v : Label C D → I)
     {g : ((I → Word n) × Word n) → Pair A B × Fin C} (hg : Measurable g)
     (i : Pair A B) (j : Pair C D) : MeasurableSet {w | Fail a P Q u v g i j w} := by
-  have hr : Measurable fun w : (I → Word n) × Word n => received a P Q u v w.1 i j w.2 := by
+  have hr : Measurable λ w : (I → Word n) × Word n ↦ received a P Q u v w.1 i j w.2 := by
     have hc := clip_meas (n := n) P
     have hd := clip_meas (n := n) Q
     unfold received raw
@@ -674,11 +662,11 @@ lemma trial {L : Type} [Fintype L] {b : I → Power n} {d v u : Power n}
     (ok : L → Prop) (hi : ∀ j, ok j → Disjoint (l j) t)
     (hp : ∀ j, ok j → Pack d v (Fintype.card L) ε) :
     books b {x | ∃ j, ok j ∧ cost d (T x - X j x) ≤ cost d (W x)} ≤
-      ENNReal.ofReal ε + ENNReal.ofReal ε + ENNReal.ofReal ε := by
+      ofReal ε + ofReal ε + ofReal ε := by
   by_cases he : ∃ j, ok j
   · obtain ⟨j,hj⟩ := he
     exact packing hn hd hv hw ht ok X
-      (fun k hk => ⟨(hx k).meas, (hx k).indep ht (hi k hk)⟩) (hp j hj)
+      (λ k hk ↦ ⟨(hx k).meas, (hx k).indep ht (hi k hk)⟩) (hp j hj)
   · push Not at he
     simp [he]
 
@@ -686,12 +674,12 @@ def extend (b : I → Power n) : Option I → Power n
   | none => 1
   | some i => b i
 
-def layer (c p : Power n) : Label A B → Power n := Sum.elim (fun _ => c) (fun _ => p)
+def layer (c p : Power n) : Label A B → Power n := Sum.elim (λ _ ↦ c) (λ _ ↦ p)
 
 lemma rawSig {b : I → Power n} {c p : Power n} {u : Label A B → I}
-    (hu : Function.Injective u) (hc : ∀ i, b (u i) = layer c p i) (i : Pair A B) :
+    (hu : Injective u) (hc : ∀ i, b (u i) = layer c p i) (i : Pair A B) :
     Sig (extend b) ({some (u (.inl i.1))} ∪ {some (u (.inr i))})
-      (fun x => raw u (fun j => x (some j)) i) (c+p) := by
+      (λ x ↦ raw u (λ j ↦ x (some j)) i) (c+p) := by
   have h := (atom (extend b) (some (u (.inl i.1)))).add (atom _ (some (u (.inr i))))
     (by simp [hu.eq_iff])
   simpa only [raw, extend, hc, layer, Sum.elim_inl, Sum.elim_inr] using h
@@ -707,24 +695,24 @@ lemma unionSix {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω}
 
 lemma receiver (hn : 0 < n) {b : I → Power n} {c p d q : Power n} {a P Q : ℝ}
     {u : Label A B → I} {v : Label C D → I}
-    (hu : Function.Injective u) (hv : Function.Injective v) (huv : ∀ i j, u i ≠ v j)
+    (hu : Injective u) (hv : Injective v) (huv : ∀ i j, u i ≠ v j)
     (hc : ∀ i, b (u i) = layer c p i) (hd : ∀ i, b (v i) = layer d q i)
     (hP : Budget (c+p) P ε) (hQ : Budget (d+q) Q ε) (hr : Ready a c p d q A B C ε)
     {g : ((I → Word n) × Word n) → Pair A B × Fin C} (hg : Measurable g)
     (hmin : Best a (1 + scale a q) u v g) (i : Pair A B) (j : Pair C D) :
-    ((books b).prod (gauss 1)) {w | Fail a P Q u v g i j w} ≤ 14 * ENNReal.ofReal ε := by
-  let e := MeasurableEquiv.piOptionEquivProd (fun _ : Option I => Word n)
+    ((books b).prod (gauss 1)) {w | Fail a P Q u v g i j w} ≤ 14 * ofReal ε := by
+  let e := MeasurableEquiv.piOptionEquivProd (λ _ : Option I ↦ Word n)
   have hm : ((books b).prod (gauss 1)) = (books (extend b)).map e := by
     have he : ((books b).prod (gauss 1)).map e.symm = books (extend b) :=
-      Measure.pi_map_piOptionEquivProd (fun i => gauss (extend b i))
+      Measure.pi_map_piOptionEquivProd (λ i ↦ gauss (extend b i))
     rw [← he, Measure.map_map e.measurable e.symm.measurable]
     simp
   rw [hm, Measure.map_apply e.measurable (fail_meas _ _ _ _ _ hg _ _)]
   let N := 1 + scale a q
-  let Z := fun x : Option I → Word n => x none + a • x (some (v (.inr j)))
-  let V := fun k (x : Option I → Word n) => x (some (u (.inr (i.1,k))))
-  let U := fun k (x : Option I → Word n) => raw u (fun z => x (some z)) k
-  let J := fun k (x : Option I → Word n) => a • x (some (v (.inl k)))
+  let Z := λ x : Option I → Word n ↦ x none + a • x (some (v (.inr j)))
+  let V := λ k (x : Option I → Word n) ↦ x (some (u (.inr (i.1,k))))
+  let U := λ k (x : Option I → Word n) ↦ raw u (λ z ↦ x (some z)) k
+  let J := λ k (x : Option I → Word n) ↦ a • x (some (v (.inl k)))
   have hZ : Sig (extend b) ({none} ∪ {some (v (.inr j))}) Z N := by
     have h := (atom (extend b) none).add ((atom _ (some (v (.inr j)))).smul a) (by simp)
     simpa only [extend, hd, layer, Sum.elim_inr] using h
@@ -738,21 +726,21 @@ lemma receiver (hn : 0 < n) {b : I → Power n} {c p d q : Power n} {a P Q : ℝ
   have h2 := hZ.add (hU i) (by simp [huv])
   have h3 := h1.add (hJ j.1) (by simp [hvu, hv.eq_iff])
   have h4 := h2.add (hJ j.1) (by simp [hvu, hv.eq_iff])
-  have hN (k) : 0 < N k := add_pos_of_pos_of_nonneg (by exact one_pos : (0:ℝ≥0) < 1) zero_le
+  have hN (k) : 0 < N k := add_pos_of_pos_of_nonneg (one_pos : (0:ℝ≥0) < 1) zero_le
   have ha {w : Power n} (h : ∀ k, 0 < w k) (z : Power n) (k) : 0 < (w+z) k :=
     add_pos_of_pos_of_nonneg (h k) zero_le
   obtain ⟨hp,ht⟩ := hr
-  have E1 := trial (ε := ε) hn hN (ha hN _) hZ h1 hV (fun k => k ≠ i.2)
-    (by intro k hk; simp [huv,hu.eq_iff]; exact fun he => hk (congrArg Prod.snd he))
+  have E1 := trial (ε := ε) hn hN (ha hN _) hZ h1 hV (λ k ↦ k ≠ i.2)
+    (by intro k hk; simp [huv,hu.eq_iff]; exact λ he ↦ hk (congrArg Prod.snd he))
     (by
       intro k hk
       rcases hp with rfl|h
       · exact (hk (Subsingleton.elim _ _)).elim
       · simpa only [Fintype.card_fin] using h.1)
-  have E2 := trial (ε := ε) hn hN (ha hN _) hZ h2 hU (fun k => k.1 ≠ i.1)
+  have E2 := trial (ε := ε) hn hN (ha hN _) hZ h2 hU (λ k ↦ k.1 ≠ i.1)
     (by
       intro k hk
-      have hki : k ≠ i := fun he => hk (congrArg Prod.fst he)
+      have hki : k ≠ i := λ he ↦ hk (congrArg Prod.fst he)
       simp [hvu, hu.eq_iff, hk.symm, hki.symm])
     (by
       intro k hk
@@ -760,20 +748,20 @@ lemma receiver (hn : 0 < n) {b : I → Power n} {c p d q : Power n} {a P Q : ℝ
       · exact (hk (Subsingleton.elim _ _)).elim
       · simpa only [Pair, Fintype.card_prod, Fintype.card_fin] using h.1)
   have E3 := trial (ε := ε) hn hN (ha (ha hN _) _) hZ h3
-    (fun k : Fin B × Fin C => (hV k.1).add (hJ k.2) (by simp [huv]))
-    (fun k => k.1 ≠ i.2 ∧ k.2 ≠ j.1)
-    (by rintro k ⟨h,k'⟩; simp [huv,hvu,hu.eq_iff,hv.eq_iff,k'.symm]; exact fun he => h (congrArg Prod.snd he).symm)
+    (λ k : Fin B × Fin C ↦ (hV k.1).add (hJ k.2) (by simp [huv]))
+    (λ k ↦ k.1 ≠ i.2 ∧ k.2 ≠ j.1)
+    (by rintro k ⟨h,k'⟩; simp [huv,hvu,hu.eq_iff,hv.eq_iff,k'.symm]; exact λ he ↦ h (congrArg Prod.snd he).symm)
     (by
       rintro k ⟨hk,_⟩
       rcases hp with rfl|h
       · exact (hk (Subsingleton.elim _ _)).elim
       · simpa only [Fintype.card_prod, Fintype.card_fin] using h.2)
   have E4 := trial (ε := ε) hn hN (ha (ha hN _) _) hZ h4
-    (fun k : Pair A B × Fin C => (hU k.1).add (hJ k.2) (by simp [hvu]))
-    (fun k => k.1.1 ≠ i.1 ∧ k.2 ≠ j.1)
+    (λ k : Pair A B × Fin C ↦ (hU k.1).add (hJ k.2) (by simp [hvu]))
+    (λ k ↦ k.1.1 ≠ i.1 ∧ k.2 ≠ j.1)
     (by
       rintro k ⟨h,k'⟩
-      have hki : k.1 ≠ i := fun he => h (congrArg Prod.fst he)
+      have hki : k.1 ≠ i := λ he ↦ h (congrArg Prod.fst he)
       simp [huv,hvu,hu.eq_iff,hv.eq_iff,h.symm,k'.symm,hki.symm])
     (by
       rintro k ⟨hk,_⟩
@@ -783,7 +771,7 @@ lemma receiver (hn : 0 < n) {b : I → Power n} {c p d q : Power n} {a P Q : ℝ
   refine le_trans (measure_mono ?_) (unionSix (overload hn (hU i) hP)
     (overload hn (rawSig hv hd j) hQ) E1 E2 E3 E4)
   intro x hx
-  let w := fun k => x (some k)
+  let w := λ k ↦ x (some k)
   let y := received a P Q u v w i j (x none)
   let k := (g (w,y)).1
   let l := (g (w,y)).2
@@ -804,7 +792,7 @@ lemma receiver (hn : 0 < n) {b : I → Power n} {c p d q : Power n} {a P Q : ℝ
   rw [hy, show center a u v w i j.1 = U i x + J j.1 x from rfl,
     add_sub_cancel_left, show center a u v w k l = U k x + J l x from rfl] at hl
   by_cases hk : k.1 = i.1
-  · have hk' : k.2 ≠ i.2 := fun h => hx (Prod.ext hk h)
+  · have hk' : k.2 ≠ i.2 := λ h ↦ hx (Prod.ext hk h)
     have he : U i x - U k x = V i.2 x - V k.2 x := by
       simp only [U, raw, V, hk, add_sub_add_left_eq_sub]
       rw [show (i.1,k.2) = k from Prod.ext hk.symm rfl]
@@ -843,14 +831,14 @@ lemma noise_eq (z : Word n) : noise z = density 1 0 z := by
 
 lemma joint (S T : Set (Word n)) (hs : MeasurableSet S) (ht : MeasurableSet T)
     (f : Word n → Word n → ℝ≥0∞)
-    (hf : ∀ x y, f x y ≤ ENNReal.ofReal (noise x * noise y))
+    (hf : ∀ x y, f x y ≤ ofReal (noise x * noise y))
     (h0 : ∀ x y, x ∉ S → y ∉ T → f x y = 0) :
     (∫⁻ x, ∫⁻ y, f x y) ≤ gauss 1 S + gauss 1 T := by
-  let g := fun z : Word n => ENNReal.ofReal (density 1 0 z)
+  let g := λ z : Word n ↦ ofReal (density 1 0 z)
   have hg : Measurable g := (density_meas _ _).ennreal_ofReal
-  have ho : ∫⁻ z, g z = 1 := density_one 1 (fun _ => one_pos) 0
+  have ho : ∫⁻ z, g z = 1 := density_one 1 (λ _ ↦ one_pos) 0
   have h (U : Set (Word n)) (hU : MeasurableSet U) : ∫⁻ z, U.indicator g z = gauss 1 U := by
-    rw [gauss_density (1 : Power n) (fun _ => one_pos), withDensity_apply _ hU, lintegral_indicator hU]
+    rw [gauss_density (1 : Power n) (λ _ ↦ one_pos), withDensity_apply _ hU, lintegral_indicator hU]
   calc
     _ ≤ ∫⁻ x, ∫⁻ y, S.indicator g x * g y + g x * T.indicator g y := by
       apply lintegral_mono
@@ -859,7 +847,7 @@ lemma joint (S T : Set (Word n)) (hs : MeasurableSet S) (ht : MeasurableSet T)
       intro y
       change f x y ≤ S.indicator g x * g y + g x * T.indicator g y
       have hxy : f x y ≤ g x * g y := by
-        simpa only [noise_eq, ENNReal.ofReal_mul (density_nn 1 0 x), g] using hf x y
+        simpa only [noise_eq, ofReal_mul (density_nn 1 0 x), g] using hf x y
       by_cases hx : x ∈ S
       · rw [Set.indicator_of_mem hx]
         exact hxy.trans le_self_add
@@ -871,7 +859,7 @@ lemma joint (S T : Set (Word n)) (hs : MeasurableSet S) (ht : MeasurableSet T)
     _ = _ := by
       have hh (x) : (∫⁻ y, S.indicator g x * g y + g x * T.indicator g y) =
           S.indicator g x + g x * gauss 1 T := by
-        rw [lintegral_add_left (f := fun y => S.indicator g x * g y) (measurable_const.mul hg), lintegral_const_mul _ hg,
+        rw [lintegral_add_left (f := λ y ↦ S.indicator g x * g y) (measurable_const.mul hg), lintegral_const_mul _ hg,
           lintegral_const_mul _ (hg.indicator ht), ho, mul_one, h T ht]
       simp_rw [hh]
       rw [lintegral_add_left (hg.indicator hs), lintegral_mul_const _ hg, ho, one_mul, h S hs]
@@ -879,44 +867,44 @@ lemma joint (S T : Set (Word n)) (hs : MeasurableSet S) (ht : MeasurableSet T)
 lemma selectBook {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
     (S T : Fin M → Fin L → Set (Ω × Word n)) (hs : ∀ i j, MeasurableSet (S i j))
     (ht : ∀ i j, MeasurableSet (T i j)) {ε : ℝ} (he : 0 < ε)
-    (h1 : ∀ i j, μ.prod (gauss 1) (S i j) ≤ 14 * ENNReal.ofReal (ε/28))
-    (h2 : ∀ i j, μ.prod (gauss 1) (T i j) ≤ 14 * ENNReal.ofReal (ε/28)) :
+    (h1 : ∀ i j, μ.prod (gauss 1) (S i j) ≤ 14 * ofReal (ε/28))
+    (h2 : ∀ i j, μ.prod (gauss 1) (T i j) ≤ 14 * ofReal (ε/28)) :
     ∃ x, ∀ f : Fin M → Fin L → ℝ≥0∞,
       (∀ i j, f i j ≤ gauss 1 (Prod.mk x ⁻¹' S i j) + gauss 1 (Prod.mk x ⁻¹' T i j)) →
       1 / ((M*L : ℕ) : ℝ) * (∑ i, ∑ j, (f i j).toReal) ≤ ε := by
   let ν := gauss (1 : Power n)
-  let g := fun i j x => ν (Prod.mk x ⁻¹' S i j) + ν (Prod.mk x ⁻¹' T i j)
+  let g := λ i j x ↦ ν (Prod.mk x ⁻¹' S i j) + ν (Prod.mk x ⁻¹' T i j)
   have hm (i j) : Measurable (g i j) :=
     (measurable_measure_prodMk_left (hs i j)).add (measurable_measure_prodMk_left (ht i j))
-  have hi (i j) : (∫⁻ x, g i j x ∂μ) ≤ ENNReal.ofReal ε := by
+  have hi (i j) : (∫⁻ x, g i j x ∂μ) ≤ ofReal ε := by
     unfold g ν
     rw [lintegral_add_left (measurable_measure_prodMk_left (hs i j)),
       ← Measure.prod_apply (hs i j), ← Measure.prod_apply (ht i j)]
     refine (add_le_add (h1 i j) (h2 i j)).trans_eq ?_
-    rw [← add_mul, show (14:ℝ≥0∞) + 14 = ENNReal.ofReal 28 by norm_num,
-      ← ENNReal.ofReal_mul (by norm_num)]
+    rw [← add_mul, show (14:ℝ≥0∞) + 14 = ofReal 28 by norm_num,
+      ← ofReal_mul (by norm_num)]
     congr 1
     ring
-  let G := fun x => ∑ i, ∑ j, g i j x
+  let G := λ x ↦ ∑ i, ∑ j, g i j x
   have hG : Measurable G := by unfold G; fun_prop
   obtain ⟨x,hx⟩ := exists_le_lintegral (μ := μ) hG.aemeasurable
-  refine ⟨x, fun f hf => ?_⟩
-  have hb : ∑ i, ∑ j, f i j ≤ ENNReal.ofReal (((M*L : ℕ) : ℝ)*ε) := by
-    refine le_trans (Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hf i j) (hx.trans ?_)
+  refine ⟨x, λ f hf ↦ ?_⟩
+  have hb : ∑ i, ∑ j, f i j ≤ ofReal (((M*L : ℕ) : ℝ)*ε) := by
+    refine le_trans (sum_le_sum λ i _ ↦ sum_le_sum λ j _ ↦ hf i j) (hx.trans ?_)
     unfold G
-    rw [lintegral_finsetSum _ (fun i _ => by fun_prop)]
+    rw [lintegral_finsetSum _ (λ i _ ↦ by fun_prop)]
     calc
-      _ ≤ ∑ _ : Fin M, ∑ _ : Fin L, ENNReal.ofReal ε := by
-        apply Finset.sum_le_sum
+      _ ≤ ∑ _ : Fin M, ∑ _ : Fin L, ofReal ε := by
+        apply sum_le_sum
         intro i _
-        rw [lintegral_finsetSum _ (fun j _ => hm i j)]
-        exact Finset.sum_le_sum fun j _ => hi i j
-      _ = _ := by simp [ENNReal.ofReal_mul, mul_assoc]
+        rw [lintegral_finsetSum _ (λ j _ ↦ hm i j)]
+        exact sum_le_sum λ j _ ↦ hi i j
+      _ = _ := by simp [ofReal_mul, mul_assoc]
   have hn (i j) : f i j ≠ ⊤ := ne_of_lt ((hf i j).trans_lt (by finiteness))
-  have h := ENNReal.toReal_mono ENNReal.ofReal_ne_top hb
-  rw [ENNReal.toReal_sum (fun i _ => ENNReal.sum_ne_top.mpr (fun j _ => hn i j)),
+  have h := ENNReal.toReal_mono ofReal_ne_top hb
+  rw [toReal_sum (λ i _ ↦ ENNReal.sum_ne_top.mpr (λ j _ ↦ hn i j)),
     ENNReal.toReal_ofReal (by positivity)] at h
-  simp_rw [ENNReal.toReal_sum (fun j _ => hn _ j)] at h
+  simp_rw [toReal_sum (λ j _ ↦ hn _ j)] at h
   rcases (Nat.cast_nonneg (α := ℝ) (M*L)).eq_or_lt with e|e
   · rw [← e, div_zero, zero_mul]; exact he.le
   rw [one_div, inv_mul_le_iff₀ e]
@@ -939,9 +927,9 @@ def Operational (n M₁ M₂ : ℕ) (a b P₁ P₂ ε : ℝ) : Prop :=
         (∫⁻ z₁ : Fin n → ℝ, ∫⁻ z₂ : Fin n → ℝ,
           let g₁ := ∏ i : Fin n, gaussianPdf1D 1 (z₁ i)
           let g₂ := ∏ i : Fin n, gaussianPdf1D 1 (z₂ i)
-          let y₁ := fun i => enc₁ m₁ i + a * enc₂ m₂ i + z₁ i
-          let y₂ := fun i => b * enc₁ m₁ i + enc₂ m₂ i + z₂ i
-          if dec₁ y₁ ≠ m₁ ∨ dec₂ y₂ ≠ m₂ then ENNReal.ofReal (g₁ * g₂) else 0).toReal
+          let y₁ := λ i ↦ enc₁ m₁ i + a * enc₂ m₂ i + z₁ i
+          let y₂ := λ i ↦ b * enc₁ m₁ i + enc₂ m₂ i + z₂ i
+          if dec₁ y₁ ≠ m₁ ∨ dec₂ y₂ ≠ m₂ then ofReal (g₁ * g₂) else 0).toReal
       ((1 : ℝ) / ((M₁ * M₂ : ℕ) : ℝ)) * ∑ m₁ : Fin M₁, ∑ m₂ : Fin M₂, errProb m₁ m₂ ≤ ε
 
 lemma code [NeZero A] [NeZero B] [NeZero C] [NeZero D] [NeZero M] [NeZero L]
@@ -957,30 +945,30 @@ lemma code [NeZero A] [NeZero B] [NeZero C] [NeZero D] [NeZero M] [NeZero L]
   let m : I → Power n := Sum.elim (layer c p) (layer d q)
   obtain ⟨g,hg,hg'⟩ := decoder a (1 + scale a q) u v
   obtain ⟨h,hh,hh'⟩ := decoder b (1 + scale b p) v u
-  let S := fun i j => {w | Fail a P Q u v g (φ i) (ψ j) w}
-  let T := fun i j => {w | Fail b Q P v u h (ψ j) (φ i) w}
+  let S := λ i j ↦ {w | Fail a P Q u v g (φ i) (ψ j) w}
+  let T := λ i j ↦ {w | Fail b Q P v u h (ψ j) (φ i) w}
   have hS (i j) : MeasurableSet (S i j) := fail_meas _ _ _ _ _ hg _ _
   have hT (i j) : MeasurableSet (T i j) := fail_meas _ _ _ _ _ hh _ _
-  have hu : Function.Injective u := Sum.inl_injective
-  have hv : Function.Injective v := Sum.inr_injective
+  have hu : Injective u := Sum.inl_injective
+  have hv : Injective v := Sum.inr_injective
   have hu' (i) : m (u i) = layer c p i := rfl
   have hv' (i) : m (v i) = layer d q i := rfl
   obtain ⟨x,hx⟩ := selectBook (books m) S T hS hT he
-    (fun i j => receiver hn hu hv (by simp [u,v]) hu' hv' hp hq hr hg hg' (φ i) (ψ j))
-    (fun i j => receiver hn hv hu (by simp [u,v]) hv' hu' hq hp hs hh hh' (ψ j) (φ i))
-  let E := fun i => clip P (raw u x (φ i))
-  let F := fun j => clip Q (raw v x (ψ j))
-  let G := fun y => Function.invFun φ (g (x,y)).1
-  let H := fun y => Function.invFun ψ (h (x,y)).1
-  have hG : Measurable G := (measurable_of_countable (Function.invFun φ)).comp
+    (λ i j ↦ receiver hn hu hv (by simp [u,v]) hu' hv' hp hq hr hg hg' (φ i) (ψ j))
+    (λ i j ↦ receiver hn hv hu (by simp [u,v]) hv' hu' hq hp hs hh hh' (ψ j) (φ i))
+  let E := λ i ↦ clip P (raw u x (φ i))
+  let F := λ j ↦ clip Q (raw v x (ψ j))
+  let G := λ y ↦ invFun φ (g (x,y)).1
+  let H := λ y ↦ invFun ψ (h (x,y)).1
+  have hG : Measurable G := (measurable_of_countable (invFun φ)).comp
     (hg.comp measurable_prodMk_left).fst
-  have hH : Measurable H := (measurable_of_countable (Function.invFun ψ)).comp
+  have hH : Measurable H := (measurable_of_countable (invFun ψ)).comp
     (hh.comp measurable_prodMk_left).fst
-  refine ⟨E,F,G,H,hG,hH,fun _ => clip_ok hP _,fun _ => clip_ok hQ _,?_⟩
-  let f := fun i j (z w : Word n) =>
+  refine ⟨E,F,G,H,hG,hH,λ _ ↦ clip_ok hP _,λ _ ↦ clip_ok hQ _,?_⟩
+  let f := λ i j (z w : Word n) ↦
     if G (E i + a • F j + z) ≠ i ∨ H (b • E i + F j + w) ≠ j
-    then ENNReal.ofReal (noise z * noise w) else 0
-  apply hx (fun i j => ∫⁻ z, ∫⁻ w, f i j z w)
+    then ofReal (noise z * noise w) else 0
+  apply hx (λ i j ↦ ∫⁻ z, ∫⁻ w, f i j z w)
   intro i j
   apply joint _ _ ((hS i j).preimage measurable_prodMk_left)
     ((hT i j).preimage measurable_prodMk_left) (f i j)
@@ -991,7 +979,7 @@ lemma code [NeZero A] [NeZero B] [NeZero C] [NeZero D] [NeZero M] [NeZero L]
     have h1 : (g (x,E i + a • F j + z)).1 = φ i := not_not.mp hz
     have h2 : (h (x,F j + b • E i + w)).1 = ψ j := not_not.mp hw
     simp only [f, G, H, add_comm (b • E i) (F j), h1, h2,
-      Function.leftInverse_invFun φ.injective i, Function.leftInverse_invFun ψ.injective j,
+      leftInverse_invFun φ.injective i, leftInverse_invFun ψ.injective j,
       ne_eq, not_true_eq_false, or_self, if_false]
 
 lemma achieve {K : Type} [Fintype K] {w : K → ℝ} (hw : ∀ i, 0 < w i) (hsum : ∑ i, w i = 1)
@@ -1001,7 +989,7 @@ lemma achieve {K : Type} [Fintype K] {w : K → ℝ} (hw : ∀ i, 0 < w i) (hsum
     (ha : region w a c p d q r x y) (hb : region w b d q c p s y x) :
     InGaussianICAchievable a b P Q r s := by
   obtain ⟨t,ht⟩ := schedule w hw hsum
-  refine ⟨hr,hs,fun ε he => ?_⟩
+  refine ⟨hr,hs,λ ε he ↦ ?_⟩
   have hε : 0 < ε/28 := by positivity
   apply eventually_atTop.1
   filter_upwards [eventually_gt_atTop 0, budgets ht hε hp, budgets ht hε hq,
@@ -1034,25 +1022,25 @@ def phase (a b c p d q : ℝ) : Fin 9 → ℝ :=
 
 lemma gainCont {x : ℝ → ℝ} {a q : ℝ} (hq : 0 ≤ q)
     (hx : ContinuousAt x 0) (h : 0 ≤ x 0) :
-    ContinuousAt (fun t => gain a (q+t) (x t)) 0 := by
+    ContinuousAt (λ t ↦ gain a (q+t) (x t)) 0 := by
   unfold gain log2
   fun_prop (disch := first | positivity | simp only [add_zero]; positivity)
 
 lemma phaseCont {a b c p d q : ℝ} (hc : 0 ≤ c) (hp : 0 ≤ p) (hd : 0 ≤ d) (hq : 0 ≤ q)
-    (j : Fin 9) : ContinuousAt (fun t => phase a b (c+t) (p+t) (d+t) (q+t) j) 0 := by
+    (j : Fin 9) : ContinuousAt (λ t ↦ phase a b (c+t) (p+t) (d+t) (q+t) j) 0 := by
   have ha (x : ℝ → ℝ) := gainCont (x := x) (a := a) hq
   have hb (x : ℝ → ℝ) := gainCont (x := x) (a := b) hp
-  have a1 := ha (fun t => c+t+(p+t)) (by fun_prop) (by positivity)
-  have a2 := ha (fun t => p+t) (by fun_prop) (by positivity)
-  have a3 := ha (fun t => p+t+a^2*(d+t)) (by fun_prop) (by positivity)
-  have a4 := ha (fun t => c+t+(p+t)+a^2*(d+t)) (by fun_prop) (by positivity)
-  have b1 := hb (fun t => d+t+(q+t)) (by fun_prop) (by positivity)
-  have b2 := hb (fun t => q+t) (by fun_prop) (by positivity)
-  have b3 := hb (fun t => q+t+b^2*(c+t)) (by fun_prop) (by positivity)
-  have b4 := hb (fun t => d+t+(q+t)+b^2*(c+t)) (by fun_prop) (by positivity)
+  have a1 := ha (λ t ↦ c+t+(p+t)) (by fun_prop) (by positivity)
+  have a2 := ha (λ t ↦ p+t) (by fun_prop) (by positivity)
+  have a3 := ha (λ t ↦ p+t+a^2*(d+t)) (by fun_prop) (by positivity)
+  have a4 := ha (λ t ↦ c+t+(p+t)+a^2*(d+t)) (by fun_prop) (by positivity)
+  have b1 := hb (λ t ↦ d+t+(q+t)) (by fun_prop) (by positivity)
+  have b2 := hb (λ t ↦ q+t) (by fun_prop) (by positivity)
+  have b3 := hb (λ t ↦ q+t+b^2*(c+t)) (by fun_prop) (by positivity)
+  have b4 := hb (λ t ↦ d+t+(q+t)+b^2*(c+t)) (by fun_prop) (by positivity)
   fin_cases j
-  · exact (show ContinuousAt (fun t => -(c+t+(p+t))) 0 by fun_prop)
-  · exact (show ContinuousAt (fun t => -(d+t+(q+t))) 0 by fun_prop)
+  · exact (show ContinuousAt (λ t ↦ -(c+t+(p+t))) 0 by fun_prop)
+  · exact (show ContinuousAt (λ t ↦ -(d+t+(q+t))) 0 by fun_prop)
   · exact a1
   · exact b1
   · exact a4.add b2
@@ -1068,11 +1056,11 @@ lemma perturb {a b : ℝ} {c p d q : K → ℝ} {X : Fin 9 → ℝ}
     (h : ∀ j, X j < ∑ i, w i * phase a b (c i) (p i) (d i) (q i) j) :
     ∃ c p d q : K → ℝ≥0, (∀ i, 0 < p i) ∧ (∀ i, 0 < q i) ∧
       ∀ j, X j < ∑ i, w i * phase a b (c i) (p i) (d i) (q i) j := by
-  let f := fun t j => ∑ i, w i * phase a b (c i+t) (p i+t) (d i+t) (q i+t) j
+  let f := λ t j ↦ ∑ i, w i * phase a b (c i+t) (p i+t) (d i+t) (q i+t) j
   have he : ∀ᶠ t in 𝓝 (0:ℝ), ∀ j, X j < f t j := by
     apply eventually_all.mpr
     intro j
-    have ht : ContinuousAt (fun t => f t j) 0 := by
+    have ht : ContinuousAt (λ t ↦ f t j) 0 := by
       unfold ContinuousAt f
       apply tendsto_finsetSum
       intro i _
@@ -1082,12 +1070,12 @@ lemma perturb {a b : ℝ} {c p d q : K → ℝ} {X : Fin 9 → ℝ}
   obtain ⟨t, ht, hlt⟩ := ((eventually_mem_nhdsWithin (a := (0:ℝ)) (s := Set.Ioi 0)).and
     (he.filter_mono nhdsWithin_le_nhds)).exists
   change 0 < t at ht
-  exact ⟨fun i => ⟨c i+t, add_nonneg (hn i).1 ht.le⟩,
-    fun i => ⟨p i+t, add_nonneg (hn i).2.1 ht.le⟩,
-    fun i => ⟨d i+t, add_nonneg (hn i).2.2.1 ht.le⟩,
-    fun i => ⟨q i+t, add_nonneg (hn i).2.2.2 ht.le⟩,
-    fun i => add_pos_of_nonneg_of_pos (hn i).2.1 ht,
-    fun i => add_pos_of_nonneg_of_pos (hn i).2.2.2 ht, hlt⟩
+  exact ⟨λ i ↦ ⟨c i+t, add_nonneg (hn i).1 ht.le⟩,
+    λ i ↦ ⟨p i+t, add_nonneg (hn i).2.1 ht.le⟩,
+    λ i ↦ ⟨d i+t, add_nonneg (hn i).2.2.1 ht.le⟩,
+    λ i ↦ ⟨q i+t, add_nonneg (hn i).2.2.2 ht.le⟩,
+    λ i ↦ add_pos_of_nonneg_of_pos (hn i).2.1 ht,
+    λ i ↦ add_pos_of_nonneg_of_pos (hn i).2.2.2 ht, hlt⟩
 
 omit [Fintype K] in
 lemma scale_val (a : ℝ) (v : K → ℝ≥0) (i : K) :
@@ -1097,33 +1085,33 @@ lemma bits_eq (a : ℝ) (q x : K → ℝ≥0) :
     bits w (1 + scale a q) (1 + scale a q + x) =
       ∑ i, w i * gain a (q i) (x i) := by
   unfold bits cap gain log2
-  rw [Finset.sum_div]
-  apply Finset.sum_congr rfl
+  rw [sum_div]
+  apply sum_congr rfl
   intro i _
-  simp only [Pi.add_apply, Pi.one_apply, NNReal.coe_add, NNReal.coe_one, scale_val]
+  simp only [Pi.add_apply, Pi.one_apply, coe_add, coe_one, scale_val]
   rw [add_div, div_self (by positivity : (1 + a^2*(q i : ℝ)) ≠ 0)]
   ring
 
 lemma bits_pos [Nonempty K] (hw : ∀ i, 0 < w i) {N p : K → ℝ≥0}
     (hn : ∀ i, 0 < N i) (hp : ∀ i, 0 < p i) : 0 < bits w N (N+p) := by
-  refine div_pos (Finset.sum_pos (fun i _ => mul_pos (hw i) ?_) Finset.univ_nonempty)
-    (Real.log_pos (by norm_num))
+  refine div_pos (sum_pos (λ i _ ↦ mul_pos (hw i) ?_) univ_nonempty)
+    (log_pos (by norm_num))
   apply half_pos
-  apply Real.log_pos
-  rw [one_lt_div (show 0 < (N i : ℝ) from hn i), Pi.add_apply, NNReal.coe_add]
+  apply log_pos
+  rw [one_lt_div (show 0 < (N i : ℝ) from hn i), Pi.add_apply, coe_add]
   exact lt_add_of_pos_right _ (hp i)
 
 lemma bits_inc (hw : ∀ i, 0 < w i) {N p : K → ℝ≥0}
     (hn : ∀ i, 0 < N i) (d : K → ℝ≥0) : bits w N (N+p) ≤ bits w N (N+p+d) := by
-  apply div_le_div_of_nonneg_right _ (Real.log_pos (by norm_num : (1:ℝ) < 2)).le
-  apply Finset.sum_le_sum
+  apply div_le_div_of_nonneg_right _ (log_pos (by norm_num : (1:ℝ) < 2)).le
+  apply sum_le_sum
   intro i _
   apply mul_le_mul_of_nonneg_left _ (hw i).le
   unfold cap
   apply div_le_div_of_nonneg_right _ (by norm_num)
   have h : 0 < (N i : ℝ) := hn i
-  simp only [Pi.add_apply, NNReal.coe_add]
-  exact Real.log_le_log (by positivity) (div_le_div_of_nonneg_right (by simp) h.le)
+  simp only [Pi.add_apply, coe_add]
+  exact log_le_log (by positivity) (div_le_div_of_nonneg_right (by simp) h.le)
 
 end
 
@@ -1136,7 +1124,7 @@ lemma bits_extra (a : ℝ) (q x d : K → ℝ≥0) :
     bits w (1 + scale a q) (1 + scale a q + x + scale a d) =
       ∑ i, w i * gain a (q i) (x i + a^2 * (d i : ℝ)) := by
   rw [add_assoc (1 + scale a q), bits_eq]
-  simp only [Pi.add_apply, NNReal.coe_add, scale_val]
+  simp only [Pi.add_apply, coe_add, scale_val]
 
 lemma fromPhase {a b P Q r s : ℝ} {c p d q : K → ℝ≥0}
     (hP : 0 < P) (hQ : 0 < Q) (hr : 0 ≤ r) (hs : 0 ≤ s)
@@ -1152,12 +1140,12 @@ lemma fromPhase {a b P Q r s : ℝ} {c p d q : K → ℝ≥0}
   have h1 : avg w (c+p) < P := by
     have hh := h 0
     change -P < ∑ i, w i * -((c i : ℝ) + p i) at hh
-    simpa only [avg, Pi.add_apply, NNReal.coe_add, mul_neg, Finset.sum_neg_distrib,
+    simpa only [avg, Pi.add_apply, coe_add, mul_neg, sum_neg_distrib,
       neg_lt_neg_iff] using hh
   have h2 : avg w (d+q) < Q := by
     have hh := h 1
     change -Q < ∑ i, w i * -((d i : ℝ) + q i) at hh
-    simpa only [avg, Pi.add_apply, NNReal.coe_add, mul_neg, Finset.sum_neg_distrib,
+    simpa only [avg, Pi.add_apply, coe_add, mul_neg, sum_neg_distrib,
       neg_lt_neg_iff] using hh
   suffices ∃ x y, region w a c p d q r x y ∧ region w b d q c p s y x by
     obtain ⟨x,y,hx,hy⟩ := this
@@ -1166,14 +1154,14 @@ lemma fromPhase {a b P Q r s : ℝ} {c p d q : K → ℝ≥0}
     (bits_inc hw ha (scale a d)) (bits_inc hw hb (scale b c))
     (bits_inc (p := c+p) hw ha (scale a d)) (bits_inc (p := d+q) hw hb (scale b c))
     ?_ ?_ ?_ ?_ ?_ ?_ ?_
-  all_goals simp only [bits_extra, bits_eq, Pi.add_apply, NNReal.coe_add]
+  all_goals simp only [bits_extra, bits_eq, Pi.add_apply, coe_add]
   · simpa [phase] using h 2
   · simpa [phase] using h 3
-  · simpa [phase, mul_add, Finset.sum_add_distrib] using h 4
-  · simpa [phase, mul_add, Finset.sum_add_distrib] using h 5
-  · simpa [phase, mul_add, Finset.sum_add_distrib] using h 6
-  · simpa [phase, mul_add, Finset.sum_add_distrib] using h 7
-  · simpa [phase, mul_add, Finset.sum_add_distrib] using h 8
+  · simpa [phase, mul_add, sum_add_distrib] using h 4
+  · simpa [phase, mul_add, sum_add_distrib] using h 5
+  · simpa [phase, mul_add, sum_add_distrib] using h 6
+  · simpa [phase, mul_add, sum_add_distrib] using h 7
+  · simpa [phase, mul_add, sum_add_distrib] using h 8
 
 end
 
@@ -1187,14 +1175,14 @@ lemma strictAchievable {a b P Q r s : ℝ} (hP : 0 < P) (hQ : 0 < Q)
     (hr : 0 ≤ r) (hs : 0 ≤ s) {y : Fin 9 → ℝ} (hy : y ∈ convexHull ℝ (phaseSet a b))
     (hlt : ∀ i, target P Q r s i < y i) : InGaussianICAchievable a b P Q r s := by
   obtain ⟨K,inst,z,w,hz,_,hw,hsum,he⟩ := eq_pos_convex_span_of_mem_convexHull hy
-  choose c p d q hn using fun i => hz (Set.mem_range_self i)
+  choose c p d q hn using λ i ↦ hz (Set.mem_range_self i)
   have hcoord (j) : target P Q r s j < ∑ i, w i * phase a b (c i) (p i) (d i) (q i) j := by
     have hz' (i) : phase a b (c i) (p i) (d i) (q i) = z i := (hn i).2.2.2.2
     simp_rw [hz']
     rw [← he] at hlt
     simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using hlt j
   obtain ⟨c',p',d',q',hp,hq,h'⟩ := perturb
-    (fun i => ⟨(hn i).1,(hn i).2.1,(hn i).2.2.1,(hn i).2.2.2.1⟩) hcoord
+    (λ i ↦ ⟨(hn i).1,(hn i).2.1,(hn i).2.2.1,(hn i).2.2.2.1⟩) hcoord
   exact fromPhase hP hQ hr hs hw hsum hp hq h'
 
 /- Half of each power budget gives strict slack at the origin. -/
@@ -1203,9 +1191,9 @@ lemma basePhase (a b P Q : ℝ) (hp : 0 < P) (hq : 0 < Q) :
   have hcap (x y g : ℝ) (hx : 0 < x) (hy : 0 < y) :
       0 < gain g (y/2) (x/2) := by
     unfold gain log2
-    have hlog := Real.log_pos (show 1 < 1 + x / 2 / (1 + g ^ 2 * (y / 2)) from
+    have hlog := log_pos (show 1 < 1 + x / 2 / (1 + g ^ 2 * (y / 2)) from
       lt_add_of_pos_right _ (by positivity))
-    exact mul_pos (by norm_num) (div_pos hlog (Real.log_pos (by norm_num)))
+    exact mul_pos (by norm_num) (div_pos hlog (log_pos (by norm_num)))
   have hA := hcap P Q a hp hq
   have hB := hcap Q P b hq hp
   refine ⟨phase a b 0 (P/2) 0 (Q/2),
@@ -1217,11 +1205,11 @@ lemma basePhase (a b P Q : ℝ) (hp : 0 < P) (hq : 0 < Q) :
 lemma hkToHull {a b P Q r s : ℝ} (hh : InGaussianHKRegion a b P Q r s) :
     ∃ y ∈ convexHull ℝ (phaseSet a b), target P Q r s ≤ y := by
   obtain ⟨_, _, m, w, c, p, d, q, hw, he, hn, hP, hQ, h⟩ := hh
-  let v := fun i => phase a b (c i) (p i) (d i) (q i)
+  let v := λ i ↦ phase a b (c i) (p i) (d i) (q i)
   have hv (i : Fin m) : v i ∈ phaseSet a b :=
     ⟨c i, p i, d i, q i, (hn i).1, (hn i).2.1, (hn i).2.2.1, (hn i).2.2.2, rfl⟩
-  refine ⟨∑ i, w i • v i, (convex_convexHull ℝ (phaseSet a b)).sum_mem (fun i _ => hw i) he
-    (fun i _ => subset_convexHull ℝ (phaseSet a b) (hv i)), ?_⟩
+  refine ⟨∑ i, w i • v i, (convex_convexHull ℝ (phaseSet a b)).sum_mem (λ i _ ↦ hw i) he
+    (λ i _ ↦ subset_convexHull ℝ (phaseSet a b) (hv i)), ?_⟩
   dsimp only at h
   obtain ⟨h₁,h₂,h₃,h₄,h₅,h₆,h₇⟩ := h
   intro j
@@ -1229,9 +1217,9 @@ lemma hkToHull {a b P Q r s : ℝ} (hh : InGaussianHKRegion a b P Q r s) :
   simp only [Pi.smul_apply, smul_eq_mul]
   fin_cases j
   · change -P ≤ ∑ i, w i * -(c i + p i)
-    simpa only [mul_neg, Finset.sum_neg_distrib, neg_le_neg_iff] using hP
+    simpa only [mul_neg, sum_neg_distrib, neg_le_neg_iff] using hP
   · change -Q ≤ ∑ i, w i * -(d i + q i)
-    simpa only [mul_neg, Finset.sum_neg_distrib, neg_le_neg_iff] using hQ
+    simpa only [mul_neg, sum_neg_distrib, neg_le_neg_iff] using hQ
   · exact h₁
   · exact h₂
   · exact h₃
@@ -1245,8 +1233,8 @@ lemma hkClosure {a b P Q r s : ℝ} (hp : 0 < P) (hq : 0 < Q)
     (r,s) ∈ closure {p : ℝ × ℝ | InGaussianICAchievable a b P Q p.1 p.2} := by
   obtain ⟨y, hy, hxy⟩ := hkToHull hh
   obtain ⟨w, hw, hw0⟩ := basePhase a b P Q hp hq
-  have hlim : Tendsto (fun t : ℝ => ((1-t)*r, (1-t)*s)) (𝓝[>] 0) (𝓝 (r,s)) := by
-    have hc : Continuous (fun t : ℝ => ((1-t)*r, (1-t)*s)) := by fun_prop
+  have hlim : Tendsto (λ t : ℝ ↦ ((1-t)*r, (1-t)*s)) (𝓝[>] 0) (𝓝 (r,s)) := by
+    have hc : Continuous (λ t : ℝ ↦ ((1-t)*r, (1-t)*s)) := by fun_prop
     simpa using hc.continuousWithinAt (x := 0) (s := Set.Ioi 0) |>.tendsto
   apply mem_closure_of_tendsto hlim
   filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0:ℝ) < 1)] with t h

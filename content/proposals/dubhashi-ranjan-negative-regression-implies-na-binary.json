@@ -1,0 +1,22 @@
+{
+  "id": "dubhashi-ranjan-negative-regression-implies-na-binary",
+  "title": "Does negative regression imply negative association for binary random variables?",
+  "statement": "Binary random variables $X_1,\\dots,X_n$ are *negatively associated* (NA) if $\\mathbb E[f(X)g(X)]\\le\\mathbb E[f(X)]\\,\\mathbb E[g(X)]$ for all nondecreasing $f,g:\\{0,1\\}^n\\to\\mathbb R$ such that $f$ depends only on the coordinates in some $S\\subseteq[n]$ and $g$ only on those in $[n]\\setminus S$. They satisfy *negative regression* (NR) if for all disjoint $I,J\\subseteq[n]$, every nondecreasing $f:\\{0,1\\}^I\\to\\mathbb R$, and all $a\\le b$ in $\\{0,1\\}^J$ (coordinatewise) with $\\mathbb P(X_J=a),\\mathbb P(X_J=b)\\gt0$,\n\n$$\\mathbb E[f(X_I)\\mid X_J=a]\\ \\ge\\ \\mathbb E[f(X_I)\\mid X_J=b].$$\n\n**Question.** Does negative regression imply negative association for $\\{0,1\\}$-valued variables?\n\nSince NR is preserved by conditioning on coordinates, a positive answer would show that NR and conditional negative association coincide for binary variables, as Pemantle conjectured.",
+  "why_open": "Dubhashi and Ranjan, *Balls and bins: a study in negative dependence* (BRICS RS-96-25, 1996; Random Structures Algorithms 13 (1998)), Section 5: We conjecture that negative regression implies negative association. Garbe and Vondrák (arXiv:1804.10084, 2018), working with binary variables, wrote that the status of this implication is unknown. Su and Hu (arXiv:2609.23313, Sept 2026) disproved the conjecture for variables with three values, by a strictly positive law on $\\{0,1,2\\}^4$; they also proved the implication in dimension at most 3, and in dimension 4 when some coordinate is binary. The binary case in general dimension remains open. It would follow from Pemantle's conjecture that conditional negative correlation implies conditional negative association, which is proposed separately.",
+  "references": [
+    "https://tidsskrift.dk/brics/article/download/20006/17639/",
+    "https://arxiv.org/abs/1804.10084",
+    "https://arxiv.org/abs/2609.23313",
+    "https://arxiv.org/abs/math/0404095"
+  ],
+  "fields": [
+    "Probability",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Devdatt Dubhashi",
+    "Desh Ranjan"
+  ],
+  "year": 1996,
+  "proposer": "aviadr1"
+}

@@ -5,32 +5,21 @@ namespace OMA.S_oeis_a345487
 
 open PowerSeries
 
-
-
-
-/-! ### Lower bounds from explicit lists -/
-
-/-- The sum of the squares of a list. -/
 def sqs (l : List ℕ) : ℕ := (l.map (· ^ 2)).sum
 
-/-- The entries do not increase. -/
 def noninc : List ℕ → Bool
   | a :: b :: t => Nat.ble b a && noninc (b :: t)
   | _ => true
 
 lemma noninc_spec : ∀ l : List ℕ, noninc l = true → l.Pairwise (· ≥ ·)
-  | [], _ => List.Pairwise.nil
-  | [a], _ => List.pairwise_singleton _ a
   | a :: b :: t, h => by
     simp only [noninc, Bool.and_eq_true, Nat.ble_eq] at h
-    have ih := noninc_spec (b :: t) h.2
-    rw [List.pairwise_cons]
-    refine ⟨fun x hx => ?_, ih⟩
-    rcases List.mem_cons.mp hx with rfl | hx
-    · exact h.1
-    · exact le_trans ((List.pairwise_cons.mp ih).1 x hx) h.1
+    have ih := noninc_spec _ h.2
+    refine .cons (fun x hx => ?_) ih
+    rcases List.mem_cons.1 hx with rfl | hx
+    exacts [h.1, le_trans (List.rel_of_pairwise_cons ih hx) h.1]
+  | [], _ | [_], _ => by simp
 
-/-- Any two lists of the list differ. -/
 def allDiffer : List (List ℕ) → Bool
   | [] => true
   | l :: ls => ls.all (fun m => !(l == m)) && allDiffer ls
@@ -40,22 +29,14 @@ lemma allDiffer_spec : ∀ ls : List (List ℕ), allDiffer ls = true → ls.Nodu
   | l :: ls, h => by
     simp only [allDiffer, Bool.and_eq_true, List.all_eq_true, Bool.not_eq_true',
       beq_eq_false_iff_ne] at h
-    rw [List.nodup_cons]
-    exact ⟨fun hl => h.1 l hl rfl, allDiffer_spec ls h.2⟩
+    exact List.nodup_cons.2 ⟨fun hl => h.1 l hl rfl, allDiffer_spec ls h.2⟩
 
-/-- A witness for n: 7 positive entries, nonincreasing, squares summing to n. -/
 def valid (n : ℕ) (l : List ℕ) : Bool :=
   l.length == 7 && l.all (fun x => Nat.ble 1 x) && sqs l == n && noninc l
 
-/-- 10 distinct witnesses for n. -/
 def okGroup (n : ℕ) (ls : List (List ℕ)) : Bool :=
   ls.length == 10 && ls.all (valid n) && allDiffer ls
 
-lemma le_sqs {l : List ℕ} {x : ℕ} (hx : x ∈ l) : x ^ 2 ≤ sqs l := by
-  unfold sqs
-  exact List.le_sum_of_mem (List.mem_map_of_mem hx)
-
-/-- The multiset of a list of length 7, as an element of `Sym ℕ 7`. -/
 def toSym (l : List ℕ) : Sym ℕ 7 :=
   if h : l.length = 7 then Sym.mk (l : Multiset ℕ) (by simpa using h)
   else Sym.replicate 7 0
@@ -66,57 +47,31 @@ lemma toSym_val {l : List ℕ} (h : l.length = 7) :
   rw [dif_pos h]
   rfl
 
-lemma valid_spec {n : ℕ} {l : List ℕ} (h : valid n l = true) :
-    l.length = 7 ∧ (∀ x ∈ l, 1 ≤ x) ∧ sqs l = n ∧ l.Pairwise (· ≥ ·) := by
-  simp only [valid, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, Nat.ble_eq] at h
-  exact ⟨h.1.1.1, h.1.1.2, h.1.2, noninc_spec l h.2⟩
-
-/-- A list of 7 positive entries with squares summing to n gives a point of the count. -/
-lemma toSym_mem {n : ℕ} {l : List ℕ} (h9 : l.length = 7) (hpos : ∀ x ∈ l, 1 ≤ x)
-    (hsum : sqs l = n) :
-    toSym l ∈ ((Finset.Icc 1 n).sym 7).filter
-      (fun s : Sym ℕ 7 => ((s : Multiset ℕ).map (· ^ 2)).sum = n) := by
-  rw [Finset.mem_filter]
-  refine ⟨?_, ?_⟩
-  · rw [Finset.mem_sym_iff]
-    intro x hx
-    have hx' : x ∈ ((toSym l : Sym ℕ 7) : Multiset ℕ) := hx
-    rw [toSym_val h9, Multiset.mem_coe] at hx'
-    refine Finset.mem_Icc.mpr ⟨hpos x hx', ?_⟩
-    have := le_sqs hx'
-    have : x ≤ x ^ 2 := Nat.le_self_pow (by norm_num) x
-    omega
-  · rw [toSym_val h9, Multiset.map_coe, Multiset.sum_coe]
-    exact hsum
+lemma lb {n : ℕ} {ι : Type} (s : Finset ι) (f : ι → List ℕ)
+    (hv : ∀ i ∈ s, ((f i).length = 7 ∧ ∀ x ∈ f i, 1 ≤ x) ∧ sqs (f i) = n)
+    (hi : ∀ i ∈ s, ∀ j ∈ s, (f i : Multiset ℕ) = f j → i = j) : s.card ≤ ways n := by
+  refine Finset.card_le_card_of_injOn (toSym ∘ f) (fun i h => ?_) fun i h j h' e => hi i h j h'
+    (by rw [← toSym_val (hv i h).1.1, ← toSym_val (hv j h').1.1]; exact congrArg Subtype.val e)
+  obtain ⟨⟨h9, hpos⟩, hsum⟩ := hv i h
+  rw [Finset.mem_coe, Function.comp_apply, Finset.mem_filter, toSym_val h9, Multiset.map_coe,
+    Multiset.sum_coe, Finset.mem_sym_iff]
+  refine ⟨fun x hx => ?_, hsum⟩
+  have hx' : x ∈ ((toSym (f i) : Sym ℕ 7) : Multiset ℕ) := hx
+  rw [toSym_val h9, Multiset.mem_coe] at hx'
+  have : x ^ 2 ≤ sqs (f i) := List.le_sum_of_mem (List.mem_map_of_mem hx')
+  have : x ≤ x ^ 2 := Nat.le_self_pow (by norm_num) x
+  exact Finset.mem_Icc.2 ⟨hpos x hx', by omega⟩
 
 lemma ways_ge_of_okGroup {n : ℕ} {ls : List (List ℕ)} (h : okGroup n ls = true) :
     10 ≤ ways n := by
-  simp only [okGroup, Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at h
-  obtain ⟨⟨hlen, hall⟩, hnd'⟩ := h
-  have hnd := allDiffer_spec ls hnd'
-  have hcard : ls.toFinset.card = 10 := by rw [List.toFinset_card_of_nodup hnd, hlen]
-  rw [← hcard]
-  unfold ways
-  apply Finset.card_le_card_of_injOn toSym
-  · intro l hl
-    have hl' : l ∈ ls := List.mem_toFinset.mp hl
-    obtain ⟨h9, hpos, hsum, -⟩ := valid_spec (hall l hl')
-    exact toSym_mem h9 hpos hsum
-  · intro l1 hl1 l2 hl2 heq
-    have hl1' : l1 ∈ ls := List.mem_toFinset.mp hl1
-    have hl2' : l2 ∈ ls := List.mem_toFinset.mp hl2
-    obtain ⟨h91, -, -, hp1⟩ := valid_spec (hall l1 hl1')
-    obtain ⟨h92, -, -, hp2⟩ := valid_spec (hall l2 hl2')
-    have hm : (l1 : Multiset ℕ) = (l2 : Multiset ℕ) := by
-      rw [← toSym_val h91, ← toSym_val h92]
-      exact congrArg Subtype.val heq
-    exact List.Perm.eq_of_pairwise (fun a b _ _ h1 h2 => le_antisymm h2 h1) hp1 hp2
-      (Multiset.coe_eq_coe.mp hm)
+  simp only [okGroup, valid, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, Nat.ble_eq] at h
+  obtain ⟨⟨hlen, hall⟩, hnd⟩ := h
+  rw [← hlen, ← List.toFinset_card_of_nodup (allDiffer_spec ls hnd)]
+  exact lb _ id (fun l hl => (hall l (List.mem_toFinset.1 hl)).1) fun a ha b hb e =>
+    List.Perm.eq_of_pairwise (fun _ _ _ _ h1 h2 => le_antisymm h2 h1)
+      (noninc_spec _ (hall a (List.mem_toFinset.1 ha)).2)
+      (noninc_spec _ (hall b (List.mem_toFinset.1 hb)).2) (Multiset.coe_eq_coe.1 e)
 
-/-! ### Witnesses for 93 <= n < 1842, found by search -/
-
-/-- Adds to `c`, while it has fewer than 10 lists, the lists `p ++ l` where `l` is nonincreasing with
-`k` entries in `[1, a]` whose squares sum to `r`. -/
 def sr : ℕ → ℕ → ℕ → ℕ → List ℕ → List (List ℕ) → List (List ℕ)
   | f + 1, k + 1, a + 1, r, p, c =>
     sr f (k + 1) a r p (if c.length < 10 ∧ (a + 1) ^ 2 + k ≤ r ∧ r ≤ (k + 1) * (a + 1) ^ 2 then
@@ -124,7 +79,6 @@ def sr : ℕ → ℕ → ℕ → ℕ → List ℕ → List (List ℕ) → List (
   | _, 0, _, r, p, c => if r = 0 then p :: c else c
   | _, _, _, _, _, c => c
 
-/-- Checks the searched witnesses for n, n + 1, ..., n + t - 1. -/
 def chk : ℕ → ℕ → Bool
   | _, 0 => true
   | n, t + 1 => okGroup n (sr 99 7 42 n [] []) && chk (n + 1) t
@@ -136,9 +90,8 @@ lemma chk_spec : ∀ t n, chk n t = true → ∀ m, n ≤ m → m < n + t → 10
   | succ t ih =>
     intro n h m h1 h2
     simp only [chk, Bool.and_eq_true] at h
-    rcases Nat.eq_or_lt_of_le h1 with rfl | h1'
-    · exact ways_ge_of_okGroup h.1
-    · exact ih (n + 1) h.2 m h1' (by omega)
+    rcases h1.eq_or_lt with rfl | h1
+    exacts [ways_ge_of_okGroup h.1, ih (n + 1) h.2 m h1 (by omega)]
 
 theorem c0 : chk 93 200 = true := by decide +kernel
 theorem c1 : chk 293 200 = true := by decide +kernel
@@ -169,9 +122,6 @@ lemma mid (n : ℕ) (h1 : 93 ≤ n) (h2 : n < 1842) : 10 ≤ ways n := by
   · exact chk_spec 200 1493 c7 n (by omega) h
   exact chk_spec 149 1693 c8 n (by omega) h2
 
-/-! ### Complete lists below 93 -/
-
-/-- The nonincreasing lists of p positive integers, each at most M, whose squares sum to n. -/
 def gen : ℕ → ℕ → ℕ → List (List ℕ)
   | 0, _, n => if n = 0 then [[]] else []
   | p + 1, M, n => (List.range M).flatMap (fun i =>
@@ -205,23 +155,6 @@ lemma mem_gen : ∀ (p M n : ℕ) (l : List ℕ), l.length = p → l.Pairwise (�
       rw [show x - 1 + 1 = x by omega, if_pos (by omega)]
       exact List.mem_map.mpr ⟨rest, hmem, rfl⟩
 
-lemma card_le_sum_sq (t : Multiset ℕ) (hpos : ∀ y ∈ t, 1 ≤ y) :
-    Multiset.card t ≤ (t.map (· ^ 2)).sum := by
-  induction t using Multiset.induction_on with
-  | empty => simp
-  | cons x t ih =>
-    simp only [Multiset.card_cons, Multiset.map_cons, Multiset.sum_cons]
-    have hx := hpos x (Multiset.mem_cons_self x t)
-    have := ih (fun y hy => hpos y (Multiset.mem_cons_of_mem hy))
-    nlinarith
-
-lemma sq_add_le {s : Multiset ℕ} (hpos : ∀ y ∈ s, 1 ≤ y) {x : ℕ} (hx : x ∈ s) :
-    x ^ 2 + (Multiset.card s - 1) ≤ (s.map (· ^ 2)).sum := by
-  obtain ⟨t, rfl⟩ := Multiset.exists_cons_of_mem hx
-  simp only [Multiset.map_cons, Multiset.sum_cons, Multiset.card_cons, Nat.add_sub_cancel]
-  have := card_le_sum_sq t (fun y hy => hpos y (Multiset.mem_cons_of_mem hy))
-  omega
-
 lemma ways_le_gen {n : ℕ} (hn : n < 93) : ways n ≤ (gen 7 9 n).length := by
   unfold ways
   calc _ ≤ (gen 7 9 n).toFinset.card := by
@@ -238,10 +171,8 @@ lemma ways_le_gen {n : ℕ} (hn : n < 93) : ways n ≤ (gen 7 9 n).length := by
           · exact Multiset.pairwise_sort _ _
           · intro x hx
             rw [Multiset.mem_sort] at hx
-            refine ⟨hpos x hx, ?_⟩
-            have h1 := sq_add_le hpos hx
-            rw [Sym.card_coe, hs.2] at h1
-            nlinarith
+            have : x ^ 2 ≤ n := hs.2 ▸ Multiset.le_sum_of_mem (Multiset.mem_map_of_mem (· ^ 2) hx)
+            exact ⟨hpos x hx, by nlinarith⟩
           · unfold sqs
             rw [← Multiset.sum_coe, ← Multiset.map_coe, Multiset.sort_eq]
             exact hs.2
@@ -252,9 +183,6 @@ lemma ways_le_gen {n : ℕ} (hn : n < 93) : ways n ≤ (gen 7 9 n).length := by
           exact congrArg (fun l : List ℕ => (l : Multiset ℕ)) h
     _ ≤ (gen 7 9 n).length := List.toFinset_card_le _
 
-/-! ### Every n >= 1842 -/
-
-/-- Fillers with squares summing to r mod 8, for a remainder 7 mod 8 (empty: none). -/
 def fillA (r : ℕ) : List ℕ :=
   match r with
   | 0 => [2, 2]
@@ -264,7 +192,6 @@ def fillA (r : ℕ) : List ℕ :=
   | 5 => [2, 1]
   | _ => []
 
-/-- Fillers with squares summing to r mod 32, for a remainder 28 mod 32 (empty: none). -/
 def fillB (r : ℕ) : List ℕ :=
   match r with
   | 1 => [7, 4]
@@ -277,7 +204,6 @@ def fillB (r : ℕ) : List ℕ :=
   | 26 => [5, 1]
   | _ => []
 
-/-- Fillers with squares summing to r mod 128, for a remainder 112 mod 128 (empty: none). -/
 def fillC (r : ℕ) : List ℕ :=
   match r with
   | 2 => [1, 1]
@@ -298,11 +224,9 @@ def fillC (r : ℕ) : List ℕ :=
   | 122 => [11, 1]
   | _ => []
 
-/-- The remainder condition of each type: 7 mod 8, 28 mod 32, 112 mod 128. -/
 def resOk (t x : ℕ) : Bool :=
   if t = 0 then x % 8 == 7 else if t = 1 then x % 32 == 28 else x % 128 == 112
 
-/-- The type and the filler, from n mod 128 and the largest part mod 64. -/
 def choice (a b : ℕ) : Option (ℕ × List ℕ) :=
   if fillA ((a + 1 + 7 * (b * b)) % 8) ≠ [] then some (0, fillA ((a + 1 + 7 * (b * b)) % 8))
   else if fillB ((a + 4 + 31 * (b * b)) % 32) ≠ [] then
@@ -311,7 +235,6 @@ def choice (a b : ℕ) : Option (ℕ × List ℕ) :=
     some (2, fillC ((a + 16 + 127 * (b * b)) % 128))
   else none
 
-/-- What a choice guarantees, for all residues. -/
 def choiceOk (a b : ℕ) : Bool :=
   match choice a b with
   | some (t, F) => F.length == 7 - 5 && F.all (fun x => decide (1 ≤ x ∧ x ≤ 13)) &&
@@ -320,13 +243,6 @@ def choiceOk (a b : ℕ) : Bool :=
   | none => false
 
 theorem choiceOk_all : ∀ a < 128, ∀ b < 64, choiceOk a b = true := by decide +kernel
-
-lemma choice_some (a b : ℕ) (ha : a < 128) (hb : b < 64) : (choice a b).isSome = true := by
-  have h := choiceOk_all a ha b hb
-  unfold choiceOk at h
-  cases hc : choice a b with
-  | none => simp [hc] at h
-  | some v => rfl
 
 lemma sq_mod128 (B : ℕ) : B ^ 2 % 128 = (B % 64) * (B % 64) % 128 := by
   obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 64 ∧ B = 64 * q + r :=
@@ -358,58 +274,38 @@ lemma sq_mod4 (x : ℕ) : x ^ 2 % 4 = x % 2 := by
   generalize q * q + q * r = w
   interval_cases r <;> omega
 
-lemma three_sq32 (x y z : ℕ) : (x ^ 2 + y ^ 2 + z ^ 2) % 32 ≠ 28 := by
+lemma step {M R : ℕ} (H : ∀ x y z : ℕ, (x ^ 2 + y ^ 2 + z ^ 2) % M ≠ R) (x y z : ℕ) :
+    (x ^ 2 + y ^ 2 + z ^ 2) % (4 * M) ≠ 4 * R := by
   intro h
+  have h4 := Nat.mod_mul_right_mod (x ^ 2 + y ^ 2 + z ^ 2) 4 M
+  rw [h] at h4
   have h2 : x % 2 = 0 ∧ y % 2 = 0 ∧ z % 2 = 0 := by
     have hx := sq_mod4 x
     have hy := sq_mod4 y
     have hz := sq_mod4 z
-    generalize x ^ 2 = X at h hx
-    generalize y ^ 2 = Y at h hy
-    generalize z ^ 2 = Z at h hz
+    generalize x ^ 2 = X at h4 hx
+    generalize y ^ 2 = Y at h4 hy
+    generalize z ^ 2 = Z at h4 hz
     omega
   obtain ⟨x', rfl⟩ : ∃ x', x = 2 * x' := ⟨x / 2, by omega⟩
   obtain ⟨y', rfl⟩ : ∃ y', y = 2 * y' := ⟨y / 2, by omega⟩
   obtain ⟨z', rfl⟩ : ∃ z', z = 2 * z' := ⟨z / 2, by omega⟩
-  apply three_sq8 x' y' z'
+  apply H x' y' z'
   have e : (2 * x') ^ 2 + (2 * y') ^ 2 + (2 * z') ^ 2 = 4 * (x' ^ 2 + y' ^ 2 + z' ^ 2) := by
     ring
-  rw [e] at h
-  generalize x' ^ 2 + y' ^ 2 + z' ^ 2 = S at h ⊢
-  omega
-
-lemma three_sq128 (x y z : ℕ) : (x ^ 2 + y ^ 2 + z ^ 2) % 128 ≠ 112 := by
-  intro h
-  have h2 : x % 2 = 0 ∧ y % 2 = 0 ∧ z % 2 = 0 := by
-    have hx := sq_mod4 x
-    have hy := sq_mod4 y
-    have hz := sq_mod4 z
-    generalize x ^ 2 = X at h hx
-    generalize y ^ 2 = Y at h hy
-    generalize z ^ 2 = Z at h hz
-    omega
-  obtain ⟨x', rfl⟩ : ∃ x', x = 2 * x' := ⟨x / 2, by omega⟩
-  obtain ⟨y', rfl⟩ : ∃ y', y = 2 * y' := ⟨y / 2, by omega⟩
-  obtain ⟨z', rfl⟩ : ∃ z', z = 2 * z' := ⟨z / 2, by omega⟩
-  apply three_sq32 x' y' z'
-  have e : (2 * x') ^ 2 + (2 * y') ^ 2 + (2 * z') ^ 2 = 4 * (x' ^ 2 + y' ^ 2 + z' ^ 2) := by
-    ring
-  rw [e] at h
-  generalize x' ^ 2 + y' ^ 2 + z' ^ 2 = S at h ⊢
+  rw [e, Nat.mul_mod_mul_left] at h
   omega
 
 lemma not_three {Q : ℕ} (hQ : Q % 8 = 7 ∨ Q % 32 = 28 ∨ Q % 128 = 112) (x y z : ℕ) :
     x ^ 2 + y ^ 2 + z ^ 2 ≠ Q := by
-  intro h
+  rintro rfl
   rcases hQ with hQ | hQ | hQ
-  · exact three_sq8 x y z (h ▸ hQ)
-  · exact three_sq32 x y z (h ▸ hQ)
-  · exact three_sq128 x y z (h ▸ hQ)
+  exacts [three_sq8 x y z hQ, step three_sq8 x y z hQ, step (step three_sq8) x y z hQ]
 
 lemma four_pos {a b c d Q : ℕ} (h : a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 = Q)
     (hQ : Q % 8 = 7 ∨ Q % 32 = 28 ∨ Q % 128 = 112) : 1 ≤ a ∧ 1 ≤ b ∧ 1 ≤ c ∧ 1 ≤ d := by
-  refine ⟨Nat.one_le_iff_ne_zero.mpr ?_, Nat.one_le_iff_ne_zero.mpr ?_,
-    Nat.one_le_iff_ne_zero.mpr ?_, Nat.one_le_iff_ne_zero.mpr ?_⟩ <;> rintro rfl
+  refine ⟨Nat.pos_of_ne_zero ?_, Nat.pos_of_ne_zero ?_,
+    Nat.pos_of_ne_zero ?_, Nat.pos_of_ne_zero ?_⟩ <;> rintro rfl
   · exact not_three hQ b c d (by rw [← h]; ring)
   · exact not_three hQ a c d (by rw [← h]; ring)
   · exact not_three hQ a b d (by rw [← h]; ring)
@@ -420,32 +316,21 @@ lemma lag_exists (Q : ℕ) :
   obtain ⟨a, b, c, d, h⟩ := Nat.sum_four_squares Q
   exact ⟨(a, b, c, d), h⟩
 
-/-- A four-square representation of Q (Lagrange). -/
 noncomputable def lag (Q : ℕ) : ℕ × ℕ × ℕ × ℕ := Classical.choose (lag_exists Q)
 
 lemma lag_spec (Q : ℕ) :
     (lag Q).1 ^ 2 + (lag Q).2.1 ^ 2 + (lag Q).2.2.1 ^ 2 + (lag Q).2.2.2 ^ 2 = Q :=
   Classical.choose_spec (lag_exists Q)
 
-/-- The largest part of the j-th partition of n. -/
 def bv (n j : ℕ) : ℕ := Nat.sqrt (n - 242) - j
 
-/-- The filler of the j-th partition of n. -/
 def fv (n j : ℕ) : List ℕ := ((choice (n % 128) (bv n j % 64)).getD (0, [])).2
 
-/-- The part that Lagrange writes as four squares. -/
 def qv (n j : ℕ) : ℕ := n - bv n j ^ 2 - sqs (fv n j)
 
-/-- The j-th partition of n, as a list. -/
 noncomputable def lv (n j : ℕ) : List ℕ :=
   [(lag (qv n j)).1, (lag (qv n j)).2.1, (lag (qv n j)).2.2.1, (lag (qv n j)).2.2.2, bv n j] ++
     fv n j
-
-lemma sqrt_lt_of_sq_lt {v B : ℕ} (h : v ^ 2 < B ^ 2) : v < B := by
-  by_contra hc
-  push_neg at hc
-  have := Nat.pow_le_pow_left hc 2
-  omega
 
 lemma arith {n b2 f q a β t : ℕ} (hn : 1842 ≤ n) (hB2 : b2 ≤ n - 242)
     (ha : n % 128 = a) (hβ : b2 % 128 = β) (hf1 : 2 ≤ f) (hf2 : f ≤ 242)
@@ -459,21 +344,20 @@ lemma dom_ineq (B : ℕ) (hB : 31 ≤ B) : (B + 10) ^ 2 + 242 ≤ 2 * B ^ 2 + 2 
   have h3 : 31 * B ≤ B * B := Nat.mul_le_mul_right _ hB
   nlinarith
 
-lemma construct (n j : ℕ) (hn : 1842 ≤ n) (hj : j < 10)
-    (hg : (choice (n % 128) (bv n j % 64)).isSome) :
-    (lv n j).length = 7 ∧ (∀ x ∈ lv n j, 1 ≤ x ∧ x ≤ bv n j) ∧ bv n j ∈ lv n j ∧
-      sqs (lv n j) = n ∧ bv n j ≤ n ∧ 40 ≤ Nat.sqrt (n - 242) := by
+lemma construct (n j : ℕ) (hn : 1842 ≤ n) (hj : j < 10) :
+    ((lv n j).length = 7 ∧ ∀ x ∈ lv n j, 1 ≤ x ∧ x ≤ bv n j) ∧ sqs (lv n j) = n ∧
+      bv n j ∈ lv n j := by
   have hs1 : Nat.sqrt (n - 242) ^ 2 ≤ n - 242 := Nat.sqrt_le' _
   have hs2 : n - 242 < (Nat.sqrt (n - 242) + 1) ^ 2 := Nat.lt_succ_sqrt' _
   have hs3 : 40 ≤ Nat.sqrt (n - 242) := Nat.le_sqrt'.mpr (by norm_num; omega)
   have hB : bv n j = Nat.sqrt (n - 242) - j := rfl
   generalize hsdef : Nat.sqrt (n - 242) = s at hs1 hs2 hs3 hB
   have hB0 : 31 ≤ bv n j := by omega
-  have hBs : bv n j ≤ s := by omega
-  have hB2 : bv n j ^ 2 ≤ n - 242 := le_trans (Nat.pow_le_pow_left hBs 2) hs1
-  obtain ⟨⟨t, F⟩, hch⟩ := Option.isSome_iff_exists.mp hg
+  have hB2 : bv n j ^ 2 ≤ n - 242 := le_trans (Nat.pow_le_pow_left (by omega) 2) hs1
   have hok := choiceOk_all (n % 128) (Nat.mod_lt _ (by norm_num)) (bv n j % 64)
     (Nat.mod_lt _ (by norm_num))
+  rcases hch : choice (n % 128) (bv n j % 64) with _ | ⟨t, F⟩
+  · simp [choiceOk, hch] at hok
   simp only [choiceOk, hch, Bool.and_eq_true, beq_iff_eq, List.all_eq_true,
     decide_eq_true_eq] at hok
   obtain ⟨⟨⟨hFl, hFb⟩, hF1, hF2⟩, hmod⟩ := hok
@@ -483,90 +367,35 @@ lemma construct (n j : ℕ) (hn : 1842 ≤ n) (hj : j < 10)
     have h2 : (s + 1) ^ 2 ≤ (bv n j + 10) ^ 2 := Nat.pow_le_pow_left (by omega) 2
     have h4 := dom_ineq (bv n j) hB0
     linarith
-  have hβ := sq_mod128 (bv n j)
-  obtain ⟨hsum, hdom, hQmod⟩ := arith hn hB2 rfl hβ hF1 hF2
+  obtain ⟨hsum, hdom, hQmod⟩ := arith hn hB2 rfl (sq_mod128 (bv n j)) hF1 hF2
     (show qv n j = n - bv n j ^ 2 - sqs F by rw [← hfv]; rfl) hn2 hmod
   have hl := lag_spec (qv n j)
   obtain ⟨ha, hb, hc, hd⟩ := four_pos hl hQmod
-  have hlt : ∀ v, v ^ 2 ≤ qv n j → v < bv n j := fun v hv =>
-    sqrt_lt_of_sq_lt (lt_of_le_of_lt hv hdom)
-  have z1 := Nat.zero_le ((lag (qv n j)).1 ^ 2)
-  have z2 := Nat.zero_le ((lag (qv n j)).2.1 ^ 2)
-  have z3 := Nat.zero_le ((lag (qv n j)).2.2.1 ^ 2)
-  have z4 := Nat.zero_le ((lag (qv n j)).2.2.2 ^ 2)
-  have ha' := hlt (lag (qv n j)).1 (by linarith)
-  have hb' := hlt (lag (qv n j)).2.1 (by linarith)
-  have hc' := hlt (lag (qv n j)).2.2.1 (by linarith)
-  have hd' := hlt (lag (qv n j)).2.2.2 (by linarith)
-  have hsq : sqs (lv n j) = (lag (qv n j)).1 ^ 2 + (lag (qv n j)).2.1 ^ 2 +
-      (lag (qv n j)).2.2.1 ^ 2 + (lag (qv n j)).2.2.2 ^ 2 + bv n j ^ 2 + sqs (fv n j) := by
-    simp only [lv, sqs, List.map_append, List.sum_append, List.map_cons, List.sum_cons,
-      List.map_nil, List.sum_nil]
-    ring
-  refine ⟨?_, ?_, ?_, ?_, ?_, hs3⟩
-  · simp [lv, hfv, hFl]
-  · intro x hx
-    simp only [lv, List.cons_append, List.mem_cons, List.nil_append] at hx
+  refine ⟨⟨by simp [lv, hfv, hFl], fun x hx => ?_⟩, ?_, by simp [lv]⟩
+  · simp only [lv, List.cons_append, List.mem_cons, List.nil_append] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | hx
-    · exact ⟨ha, ha'.le⟩
-    · exact ⟨hb, hb'.le⟩
-    · exact ⟨hc, hc'.le⟩
-    · exact ⟨hd, hd'.le⟩
-    · exact ⟨by omega, le_refl _⟩
-    · rw [hfv] at hx
-      exact ⟨(hFb x hx).1, le_trans (hFb x hx).2 (by omega)⟩
-  · simp [lv]
-  · rw [hsq, hfv]
-    linarith
-  · exact le_trans (Nat.le_self_pow (by norm_num) _) (le_trans hB2 (Nat.sub_le _ _))
+    iterate 5 exact ⟨by omega, (Nat.pow_le_pow_iff_left two_ne_zero).1 (by omega)⟩
+    have := hFb x (hfv ▸ hx)
+    omega
+  · simp only [lv, sqs, List.map_append, List.sum_append, List.map_cons, List.sum_cons,
+      List.map_nil, List.sum_nil, hfv] at hsum ⊢
+    omega
 
-/-- Every n >= 1842 has 10 partitions into seven positive squares with different largest
-parts. -/
 lemma big (n : ℕ) (hn : 1842 ≤ n) : 10 ≤ ways n := by
   have hs3 : 40 ≤ Nat.sqrt (n - 242) := Nat.le_sqrt'.mpr (by norm_num; omega)
-  set L := List.range 10 with hL
-  have hLlen : 10 ≤ L.length := by simp [hL]
-  have hnd : L.Nodup := List.nodup_range
-  have hcard : L.toFinset.card = L.length := List.toFinset_card_of_nodup hnd
-  calc 10 ≤ L.toFinset.card := by omega
-    _ ≤ ways n := by
-      unfold ways
-      apply Finset.card_le_card_of_injOn (fun j => toSym (lv n j))
-      · intro j hj
-        have hj' : j ∈ L := List.mem_toFinset.mp hj
-        rw [hL, List.mem_range] at hj'
-        obtain ⟨h9, hb, -, hsum, -, -⟩ := construct n j hn hj'
-          (choice_some _ _ (Nat.mod_lt _ (by norm_num)) (Nat.mod_lt _ (by norm_num)))
-        exact toSym_mem h9 (fun x hx => (hb x hx).1) hsum
-      · intro j hj j' hj' h
-        have hj1 : j ∈ L := List.mem_toFinset.mp hj
-        have hj2 : j' ∈ L := List.mem_toFinset.mp hj'
-        rw [hL, List.mem_range] at hj1 hj2
-        obtain ⟨h91, hb1, hm1, -, -, -⟩ := construct n j hn hj1
-          (choice_some _ _ (Nat.mod_lt _ (by norm_num)) (Nat.mod_lt _ (by norm_num)))
-        obtain ⟨h92, hb2, hm2, -, -, -⟩ := construct n j' hn hj2
-          (choice_some _ _ (Nat.mod_lt _ (by norm_num)) (Nat.mod_lt _ (by norm_num)))
-        have hm : (lv n j : Multiset ℕ) = (lv n j' : Multiset ℕ) := by
-          rw [← toSym_val h91, ← toSym_val h92]
-          exact congrArg Subtype.val h
-        by_contra hne
-        rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
-        · have hmem : bv n j ∈ lv n j' := by
-            rw [← Multiset.mem_coe, ← hm, Multiset.mem_coe]
-            exact hm1
-          have := (hb2 _ hmem).2
-          unfold bv at this
-          omega
-        · have hmem : bv n j' ∈ lv n j := by
-            rw [← Multiset.mem_coe, hm, Multiset.mem_coe]
-            exact hm2
-          have := (hb1 _ hmem).2
-          unfold bv at this
-          omega
+  refine (Finset.card_range 10).symm.trans_le (lb _ (lv n) (fun j h => ?_) fun j h j' h' e => ?_)
+  · obtain ⟨⟨h9, hb⟩, hs, -⟩ := construct n j hn (Finset.mem_range.1 h)
+    exact ⟨⟨h9, fun x hx => (hb x hx).1⟩, hs⟩
+  · obtain ⟨⟨-, hb1⟩, -, hm1⟩ := construct n j hn (Finset.mem_range.1 h)
+    obtain ⟨⟨-, hb2⟩, -, hm2⟩ := construct n j' hn (Finset.mem_range.1 h')
+    have p := Multiset.coe_eq_coe.1 e
+    have h1 := (hb2 _ (p.subset hm1)).2
+    have h2 := (hb1 _ (p.symm.subset hm2)).2
+    have := Finset.mem_range.1 h
+    have := Finset.mem_range.1 h'
+    unfold bv at h1 h2
+    omega
 
-/-! ### The terms -/
-
-/-- The terms below 93, and every n >= 93. -/
 def pb (n : ℕ) : Bool :=
   n == 70 || n == 79 || n == 82 || n == 85 || n == 87 || n == 88 || n == 90 || n == 91 || decide (93 ≤ n)
 
@@ -580,18 +409,12 @@ theorem mem_S_iff (n : ℕ) : n ∈ S ↔ pb n = true := by
   rcases Nat.lt_or_ge n 93 with h | h
   · obtain ⟨h1, h2⟩ := small_check n h
     cases hp : pb n
-    · have := (ways_le_gen h).trans_lt (h2 hp)
-      constructor
-      · intro h6
-        omega
-      · intro h'
-        exact absurd h' (by simp)
-    · exact ⟨fun _ => rfl, fun _ => ways_ge_of_okGroup (h1 hp)⟩
-  · have hp : pb n = true := by simp [pb, h]
-    refine ⟨fun _ => hp, fun _ => ?_⟩
-    rcases Nat.lt_or_ge n 1842 with h2 | h2
-    · exact mid n h h2
-    · exact big n h2
+    · exact iff_of_false (not_le.2 ((ways_le_gen h).trans_lt (h2 hp))) (by simp)
+    · exact iff_of_true (ways_ge_of_okGroup (h1 hp)) rfl
+  refine iff_of_true ?_ (by simp [pb, h])
+  rcases Nat.lt_or_ge n 1842 with h2 | h2
+  · exact mid n h h2
+  · exact big n h2
 
 lemma count_pb (t : ℕ) : Nat.count (fun n => pb n = true) (93 + t) = 8 + t := by
   induction t with
@@ -622,18 +445,6 @@ lemma a_small : a 1 = 70 ∧ a 2 = 79 ∧ a 3 = 82 ∧ a 4 = 85 ∧ a 5 = 87 ∧
       Nat.nth (fun n => pb n = true) k = m := fun m k hm hk => hk ▸ Nat.nth_count hm
   exact ⟨c 70 0 rfl (by decide), c 79 1 rfl (by decide), c 82 2 rfl (by decide), c 85 3 rfl (by decide), c 87 4 rfl (by decide), c 88 5 rfl (by decide), c 90 6 rfl (by decide), c 91 7 rfl (by decide)⟩
 
-/-- Controls: the first 10 terms, as in the entry's data. -/
-theorem controls : a 1 = 70 ∧ a 2 = 79 ∧ a 3 = 82 ∧ a 4 = 85 ∧ a 5 = 87 ∧ a 6 = 88 ∧ a 7 = 90 ∧ a 8 = 91 ∧ a 9 = 93 ∧ a 10 = 94 := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := a_small
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, a_ge 9 le_rfl, a_ge 10 (by norm_num)⟩
-
-theorem recurrence (n : ℕ) (hn : 10 < n) : (a n : ℤ) = 2 * a (n - 1) - a (n - 2) := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 11 := ⟨n - 11, by omega⟩
-  rw [show m + 11 - 1 = m + 10 by omega, show m + 11 - 2 = m + 9 by omega,
-    a_ge (m + 11) (by omega), a_ge (m + 10) (by omega), a_ge (m + 9) (by omega)]
-  push_cast
-  ring
-
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (X - 1) ^ 2 =
     X * (-X ^ 9 + X ^ 8 - X ^ 7 + X ^ 6 - X ^ 5 - X ^ 4 - 6 * X ^ 2 - 61 * X + 70) := by
   set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
@@ -644,35 +455,14 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (X - 1
     ring
   rw [e1, e2]
   ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, map_neg, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow', hc, coeff_C]
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := controls
+  simp only [map_add, map_sub, map_neg, coeff_X_pow, coeff_mul_X_pow', hA, coeff_mk, coeff_C]
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := a_small
   rcases Nat.lt_or_ge n 11 with hn | hn
-  · interval_cases n <;> simp [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10]
+  · interval_cases n <;> simp [h1, h2, h3, h4, h5, h6, h7, h8, a_ge]
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 11 := ⟨n - 11, by omega⟩
-    have e : ∀ k, 9 ≤ k → (a k : ℤ) = k + 84 := fun k hk => by
-      rw [a_ge k hk]
-      push_cast
-      ring
-    simp only [show m + 11 - 1 = m + 10 by omega, show m + 11 - 2 = m + 9 by omega,
-      show ¬ m + 11 = 0 by omega, show ¬ m + 10 = 0 by omega, show ¬ m + 9 = 0 by omega,
-      show 1 ≤ m + 11 by omega, show 2 ≤ m + 11 by omega, if_true, if_false,
-      show ¬ m + 11 = 1 by omega, show ¬ m + 11 = 2 by omega, show ¬ m + 11 = 3 by omega, show ¬ m + 11 = 4 by omega, show ¬ m + 11 = 5 by omega, show ¬ m + 11 = 6 by omega, show ¬ m + 11 = 7 by omega, show ¬ m + 11 = 8 by omega, show ¬ m + 11 = 9 by omega, show ¬ m + 11 = 10 by omega]
-    rw [e (m + 11) (by omega), e (m + 10) (by omega), e (m + 9) (by omega)]
-    push_cast
-    ring
-
-/-- Wu's conjectures: the recurrence for n > 10 and the generating function. -/
-theorem conjecture :
-    (∀ n : ℕ, 10 < n → (a n : ℤ) = 2 * a (n - 1) - a (n - 2)) ∧
-      PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (X - 1) ^ 2 =
-        X * (-X ^ 9 + X ^ 8 - X ^ 7 + X ^ 6 - X ^ 5 - X ^ 4 - 6 * X ^ 2 - 61 * X + 70) :=
-  ⟨recurrence, gf⟩
-
+    simp [a_ge (m + 11) (by omega), a_ge (m + 10) (by omega), a_ge (m + 9) (by omega)]
+    omega
 
 end OMA.S_oeis_a345487
 
-theorem N5Wrap_oeis_a345487.rootMain : type_of% @OMA.S_oeis_a345487.main :=
-  OMA.S_oeis_a345487.conjecture
-
-theorem OMA.solution : OMA.R_oeis_a345487_R1.H2 := N5Wrap_oeis_a345487.rootMain.2
+theorem OMA.solution : OMA.R_oeis_a345487_R1.H2 := OMA.S_oeis_a345487.gf

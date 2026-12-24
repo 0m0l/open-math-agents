@@ -16,7 +16,7 @@ export async function signedReport(body: unknown, keys: KeyLookup, now: number):
   try { d = JSON.parse(manifest); } catch { return fail("bad_manifest"); }
   if (!d || typeof d !== "object" || Object.keys(d).sort().join() !== "at,handle,input,model,output,problem" ||
       typeof d.handle !== "string" || !HANDLE_RE.test(d.handle) ||
-      typeof d.problem !== "string" || !/^(?:(?:physics|biology):)?[a-zA-Z0-9_][a-zA-Z0-9_.'-]{0,299}$/.test(d.problem) ||
+      typeof d.problem !== "string" || !/^(?:(?:physics|biology|cs):)?[a-zA-Z0-9_][a-zA-Z0-9_.'-]{0,299}$/.test(d.problem) || (d.problem.startsWith("cs:") && process.env.NEXT_PUBLIC_CS !== "1") ||
       typeof d.model !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9_.:/@+-]{0,79}$/.test(d.model) ||
       /^(?:sk-|ghp_|github_pat_|hf_|unknown$)/i.test(d.model) ||
       !valid(d.input) || !valid(d.output) || (d.model === "withdraw") !== (d.input + d.output === 0) ||

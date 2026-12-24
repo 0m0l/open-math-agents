@@ -1,5 +1,5 @@
 import OMAStatements.S_oeis_a338198
-import Mathlib
+
 
 open OMA.S_oeis_a338198 Finset Matrix
 
@@ -9,18 +9,19 @@ lemma R (m k : ℕ) : ∑ j ∈ range (m + 3), M (m + 2) j * T j k =
     rw [mul_sum]
     refine sum_congr rfl fun j hj => ?_
     obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_lt (mem_range.1 hj)
-    simp only [M]
+    unfold M
     split_ifs <;> try omega
     simp [show ∀ a b, j+t+a+b-j = t+a+b by omega, Nat.factorial_succ, pow_succ]
     ring
-  simp only [sum_range_succ, this]
-  generalize ∑ j ∈ range m, M (m + 1) j * T j k = S
+  simp [sum_range_succ, this]
+
   simp [M]
   field_simp
+  ring_nf
   ring
 
 lemma prodMT : ∀ n k : ℕ, ∑ j ∈ range (n + 1), M n j * T j k = if n = k then 1 else 0
-  | 0, k | 1, k => by rcases k with _ | _ | k <;> simp [sum_range_succ, M, T]; norm_num
+  | 0, k | 1, k => by rcases k with _ | _ | k <;> norm_num [sum_range_succ, M, T]
   | m + 2, k => by
     rw [R, prodMT]
     by_cases h : k ≤ m
@@ -30,11 +31,12 @@ lemma prodMT : ∀ n k : ℕ, ∑ j ∈ range (n + 1), M n j * T j k = if n = k 
     · simp [T, h]
       split_ifs <;> first | omega | (subst_vars; simp <;> ring)
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a338198.main := fun n k => by
+theorem OMA.solution : type_of% @OMA.S_oeis_a338198.main := by
+  intro n k
   refine ⟨?_, prodMT n k⟩
   have h : (of fun i j : Fin (n+k+1) => M i j) * .of (fun i j : Fin (n+k+1) => T i j) = 1 := by
     ext i j
-    simp only [mul_apply, one_apply, Fin.ext_iff, of_apply]
+    simp [mul_apply, one_apply, Fin.ext_iff]
     rw [← prodMT, sum_subset (range_mono i.2), sum_range]
     simp_all [M]
   rw [sum_subset (range_mono (by omega : n + 1 ≤ n + k + 1)), sum_range]

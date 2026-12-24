@@ -1,199 +1,161 @@
 import OMAStatements.S_mo_489123
+import Mathlib
 
-open Set Filter Metric
-open scoped Topology NNReal ContDiff
+-- Problem: mo-489123
+-- Upstream: https://mathoverflow.net/questions/489123
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-namespace OMA.P_mo_489123
+open scoped NNReal Topology
 
-open OMA.S_mo_489123
 
-/-- The small perturbation argument from the smooth Schoenflies reduction. -/
-private theorem smallPerturbation {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] [Nontrivial E] {u : E → E} {C : ℝ≥0}
-    (hu : ContDiff ℝ ∞ u) (hlip : LipschitzWith C u) (hC : C < 1) :
-    ∃ e : E ≃ₜ E, (∀ x, e x = x + u x) ∧
-      ContDiff ℝ ∞ (e : E → E) ∧ ContDiff ℝ ∞ (e.symm : E → E) := by
-  let T : E → E := fun x => x + u x
-  let I := ContinuousLinearEquiv.refl ℝ E
-  have hT : ApproximatesLinearOn T (I : E →L[ℝ] E) univ C := by
-    apply LipschitzOnWith.approximatesLinearOn
-    simpa [T, I, Pi.sub_def] using hlip.lipschitzOnWith (s := (univ : Set E))
-  have hI : C < ‖(I.symm : E →L[ℝ] E)‖₊⁻¹ := by
-    simpa [I] using hC
-  let e := hT.toHomeomorph T (Or.inr hI)
-  have differential (x : E) : ‖-fderiv ℝ u x‖ < 1 := by
-    rw [norm_neg]
-    exact (norm_fderiv_le_of_lipschitz ℝ hlip).trans_lt (show (C : ℝ) < 1 from hC)
-  let L := fun x => ContinuousLinearEquiv.ofUnit (Units.oneSub _ (differential x))
-  have hL (x : E) : (L x : E →L[ℝ] E) = ContinuousLinearMap.id ℝ E + fderiv ℝ u x := by
-    change ((Units.oneSub _ (differential x) : (E →L[ℝ] E)ˣ) : E →L[ℝ] E) = _
-    rw [Units.val_oneSub, sub_neg_eq_add, ContinuousLinearMap.one_def]
-  have hs : ContDiff ℝ ∞ (e : E → E) := contDiff_id.add hu
-  have hd (x : E) : HasFDerivAt e (L x : E →L[ℝ] E) x := by
-    rw [hL]
-    exact (hasFDerivAt_id x).add ((hu.differentiable (by simp)) x).hasFDerivAt
-  exact ⟨e, fun _ => rfl, hs, e.contDiff_symm hd hs⟩
+namespace OMA.Aux_mo_489123
+open OMA.S_mo_489123 Filter Set
 
-private def direction (d : ℕ) : Space d := fun _ => 1
+lemma move {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [Nontrivial E] (p : E) (k : ℕ) :
+    ∃ H : E ≃ₜ E, ContDiff ℝ (k : WithTop ℕ∞) H ∧
+      ContDiff ℝ (k : WithTop ℕ∞) H.symm ∧ H p ≠ p ∧
+      ∀ x, 2 ≤ dist x p → H x = x := by
+  let b : ContDiffBump p := ⟨1, 2, by norm_num, by norm_num⟩
+  obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  let u := fun x => b x • v
+  have hu (m : ℕ) : ContDiff ℝ (m : WithTop ℕ∞) u :=
+    b.contDiff.smul contDiff_const
+  have hs : HasCompactSupport u :=
+    b.hasCompactSupport.smul_right (f' := fun _ => v)
+  obtain ⟨L, hL⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hs (hu 1) (by simp)
+  let t : ℝ := ((L : ℝ) + 1)⁻¹
+  have ht : 0 < t := by unfold t; positivity
+  let g := fun x => t • u x
+  let c := ‖t‖₊ * L
+  have hc : (c : ℝ) < 1 := by
+    simp only [c, NNReal.coe_mul, coe_nnnorm, Real.norm_eq_abs, abs_of_pos ht]
+    exact (inv_mul_lt_iff₀ (by positivity : 0 < (L : ℝ) + 1)).2 (by linarith)
+  have hg : LipschitzWith c g := (lipschitzWith_smul t).comp hL
+  have hd (m : ℕ) : ContDiff ℝ (m : WithTop ℕ∞) g := contDiff_const.smul (hu m)
+  let F := fun x => x + g x
+  have ha : ApproximatesLinearOn F (ContinuousLinearEquiv.refl ℝ E : E →L[ℝ] E) univ c := by
+    intro x _ y _
+    change ‖x + g x - (y + g y) - (x - y)‖ ≤ _
+    rw [show x + g x - (y + g y) - (x - y) = g x - g y by abel]
+    exact lipschitzWith_iff_norm_sub_le.mp hg x y
+  let H := ha.toHomeomorph F (Or.inr (by
+    change c < ‖ContinuousLinearMap.id ℝ E‖₊⁻¹
+    rw [ContinuousLinearMap.nnnorm_id, inv_one]
+    exact_mod_cast hc))
+  have hH : ContDiff ℝ (k : WithTop ℕ∞) H := contDiff_id.add (hd k)
+  refine ⟨H, hH, ?_, ?_, ?_⟩
+  · have hD (x : E) : ∃ A : E ≃L[ℝ] E, HasFDerivAt H (A : E →L[ℝ] E) x := by
+      let D := fderiv ℝ g x
+      let A := ContinuousLinearMap.id ℝ E + D
+      have hk : A.toLinearMap.ker = ⊥ := by
+        apply LinearMap.ker_eq_bot'.mpr
+        intro z hz
+        change z + D z = 0 at hz
+        by_contra hn
+        have hlt : ‖D z‖ < ‖z‖ := (D.le_opNorm z).trans_lt
+          (mul_lt_of_lt_one_left (norm_pos_iff.mpr hn)
+            ((norm_fderiv_le_of_lipschitz ℝ hg).trans_lt hc))
+        rw [eq_neg_of_add_eq_zero_right hz, norm_neg] at hlt
+        exact lt_irrefl _ hlt
+      have hr := LinearMap.range_eq_top.mpr
+        (LinearMap.injective_iff_surjective.mp (LinearMap.ker_eq_bot.mp hk))
+      exact ⟨ContinuousLinearEquiv.ofBijective A hk hr,
+        (hasFDerivAt_id x).add (((hd 1).differentiable (by simp) x).hasFDerivAt)⟩
+    choose A hA using hD
+    exact H.contDiff_symm hA hH
+  · change p + t • (b p • v) ≠ p
+    rw [b.one_of_mem_closedBall (Metric.mem_closedBall_self b.rIn_pos.le), one_smul]
+    simpa using smul_ne_zero ht.ne' hv
+  · intro x hx
+    change x + t • (b x • v) = x
+    rw [b.zero_of_le_dist hx, zero_smul, smul_zero, add_zero]
 
-private theorem norm_direction (d : ℕ) : ‖direction d‖ = 1 := by
-  change ‖(fun _ : Fin (d + 1) => (1 : ℝ))‖ = 1
-  rw [pi_norm_const, norm_one]
+variable {d k : ℕ}
 
-private theorem exists_move {d k : ℕ} (c : Space d) :
-    ∃ g : CompactDiff d k, g.homeomorph c ≠ c ∧
-      ∀ x, 1 ≤ dist x c → g.homeomorph x = x := by
-  let b : ContDiffBump c := ⟨1 / 2, 1, by norm_num, by norm_num⟩
-  let v : Space d → Space d := fun x => b x • direction d
-  have hv : ContDiff ℝ ∞ v := b.contDiff.smul contDiff_const
-  have hv_compact : HasCompactSupport v :=
-    b.hasCompactSupport.smul_right (f' := fun _ => direction d)
-  obtain ⟨K, hK⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hv_compact hv (by simp)
-  let t : ℝ := 1 / ((K : ℝ) + 1)
-  have ht : 0 < t := by dsimp [t]; positivity
-  let C : ℝ≥0 := ⟨t * (K : ℝ), mul_nonneg ht.le K.coe_nonneg⟩
-  have hC : C < 1 := by
-    change t * (K : ℝ) < 1
-    dsimp [t]
-    rw [one_div, ← div_eq_inv_mul]
-    exact (div_lt_one (by positivity : 0 < (K : ℝ) + 1)).2 (by linarith)
-  let u : Space d → Space d := fun x => t • v x
-  have hu : ContDiff ℝ ∞ u := (contDiff_const (c := t)).smul hv
-  have hlip : LipschitzWith C u := by
-    refine lipschitzWith_iff_norm_sub_le.2 fun x y => ?_
-    change ‖t • v x - t • v y‖ ≤ (t * (K : ℝ)) * ‖x - y‖
-    rw [← smul_sub, norm_smul, Real.norm_eq_abs, abs_of_pos ht, mul_assoc]
-    exact mul_le_mul_of_nonneg_left (hK.norm_sub_le x y) ht.le
-  obtain ⟨e, he, hsm, hsym⟩ := smallPerturbation hu hlip hC
-  have hfix (x : Space d) (hx : 1 ≤ dist x c) : e x = x := by
-    rw [he]
-    have hb : b x = 0 := b.zero_of_le_dist hx
-    simp [u, v, hb]
-  have hb : b c = 1 := b.one_of_mem_closedBall (by simp [b])
-  have hmove : e c ≠ c := by
-    rw [he]
-    simp only [u, v, hb, one_smul]
-    intro heq
-    have hdir : direction d ≠ 0 := by
-      intro hz
-      simpa [hz] using norm_direction d
-    exact smul_ne_zero ht.ne' hdir (add_left_cancel (heq.trans (add_zero c).symm))
-  have hk : (k : WithTop ℕ∞) ≤ ∞ :=
-    WithTop.coe_le_coe.mpr (le_top : (k : ℕ∞) ≤ ⊤)
-  exact ⟨⟨e, hsm.of_le hk, hsym.of_le hk,
-    ⟨closedBall c 1, isCompact_closedBall _ _, fun x hx => hfix x (le_of_lt (lt_of_not_ge hx))⟩⟩,
-    hmove, hfix⟩
+def fixedOutside (d k n : ℕ) : Set (CompactDiff d k) :=
+  {f | ∀ x, (n : ℝ) ≤ ‖x‖ → f.homeomorph x = x}
 
-private def stage (d k n : ℕ) : Set (CompactDiff d k) :=
-  {f | ∀ x, (n : ℝ) < ‖x‖ → f.homeomorph x = x}
+lemma perturb {n : ℕ} {f : CompactDiff d k} (hf : f ∈ fixedOutside d k n) (m : ℕ) :
+    ∃ g : CompactDiff d k, g ∉ fixedOutside d k n ∧
+      ∀ x, ‖x‖ < (m : ℝ) → g.homeomorph x = f.homeomorph x := by
+  obtain ⟨p, hp⟩ := exists_norm_eq (Space d) (by positivity : 0 ≤ (m : ℝ) + n + 2)
+  obtain ⟨H, hH, hI, hne, hfix⟩ := move p k
+  obtain ⟨K, hK, hF⟩ := f.support
+  have hs : ∃ S : Set (Space d), IsCompact S ∧
+      ∀ x ∉ S, (H.trans f.homeomorph) x = x := by
+    refine ⟨K ∪ Metric.closedBall p 2, hK.union (isCompact_closedBall _ _), ?_⟩
+    intro x hx
+    simp only [mem_union, Metric.mem_closedBall, not_or, not_le] at hx
+    exact (congrArg f.homeomorph (hfix x hx.2.le)).trans (hF x hx.1)
+  refine ⟨⟨H.trans f.homeomorph, f.smooth.comp hH, hI.comp f.smooth_symm, hs⟩, ?_, ?_⟩
+  · intro h
+    have hn : (n : ℝ) ≤ ‖p‖ := by linarith [Nat.cast_nonneg (α := ℝ) m]
+    exact hne (f.homeomorph.injective ((h p hn).trans (hf p hn).symm))
+  · intro x hx
+    apply congrArg f.homeomorph
+    apply hfix
+    have h := dist_triangle p x 0
+    rw [dist_zero_right, dist_zero_right, dist_comm p x] at h
+    linarith [Nat.cast_nonneg (α := ℝ) n]
 
-private theorem inducing_data (d k : ℕ) :
-    Topology.IsInducing (topologyData (d := d) (k := k)) := ⟨rfl⟩
+lemma conv {f : CompactDiff d k} {g : ℕ → CompactDiff d k}
+    (h : ∀ (m : ℕ) (x : Space d), ‖x‖ < (m : ℝ) → (g m).homeomorph x = f.homeomorph x) :
+    Tendsto g atTop (𝓝 f) := by
+  have hi : Topology.IsInducing (@topologyData d k) := ⟨rfl⟩
+  rw [hi.tendsto_nhds_iff]
+  apply Tendsto.prodMk_nhds
+  · apply ContinuousMap.tendsto_nhds_compactOpen.mpr
+    intro K hK U _ hU
+    obtain ⟨r, hr⟩ := hK.isBounded.subset_ball 0
+    filter_upwards [tendsto_natCast_atTop_atTop.eventually (eventually_ge_atTop r)] with m hm
+    intro x hx
+    have hx' := Metric.mem_ball.mp (hr hx)
+    rw [dist_zero_right] at hx'
+    change (g m).homeomorph x ∈ U
+    rw [h m x (hx'.trans_le hm)]
+    exact hU hx
+  · apply tendsto_pi_nhds.mpr
+    intro j
+    apply ContinuousMap.tendsto_nhds_compactOpen.mpr
+    intro K hK U _ hU
+    obtain ⟨r, hr⟩ := hK.isBounded.subset_ball 0
+    filter_upwards [tendsto_natCast_atTop_atTop.eventually (eventually_ge_atTop r)] with m hm
+    intro x hx
+    have hx' := Metric.mem_ball.mp (hr hx)
+    rw [dist_zero_right] at hx'
+    have he : ⇑(g m).homeomorph =ᶠ[𝓝 x] ⇑f.homeomorph :=
+      (continuous_norm.continuousAt.eventually (gt_mem_nhds (hx'.trans_le hm))).mono (h m)
+    change iteratedFDeriv ℝ (j.val + 1) (g m).homeomorph x ∈ U
+    rw [(he.iteratedFDeriv ℝ _).eq_of_nhds]
+    exact hU hx
 
-private theorem stage_closed (d k n : ℕ) : IsClosed (stage d k n) := by
-  let X := {x : Space d // (n : ℝ) < ‖x‖}
-  have eqn : stage d k n = ⋂ x : X, {f | f.homeomorph x.val = x.val} := by
-    ext f
-    simp only [stage, mem_ofPred_eq, mem_iInter]
-    exact ⟨fun h x => h x.val x.property, fun h x hx => h ⟨x, hx⟩⟩
-  rw [eqn]
-  apply isClosed_iInter
-  intro x
-  exact isClosed_eq ((continuous_eval_const (F := C(Space d, Space d)) x.val).comp
-    (continuous_fst.comp (inducing_data d k).continuous)) continuous_const
+lemma small (d k n : ℕ) : IsNowhereDense (fixedOutside d k n) := by
+  have hi : Topology.IsInducing (@topologyData d k) := ⟨rfl⟩
+  have hc : IsClosed (fixedOutside d k n) := by
+    simp only [fixedOutside, ofPred_forall]
+    refine isClosed_iInter fun x => isClosed_iInter fun _ => ?_
+    exact isClosed_eq (hi.continuous.fst.eval continuous_const) continuous_const
+  rw [IsNowhereDense, hc.closure_eq, Set.eq_empty_iff_forall_notMem]
+  intro f hf
+  choose g hg he using perturb (interior_subset hf)
+  exact ((conv he).eventually (mem_interior_iff_mem_nhds.mp hf)).exists.elim
+    fun m hm => hg m hm
 
-private def compose {d k : ℕ} (f g : CompactDiff d k) : CompactDiff d k where
-  homeomorph := f.homeomorph.trans g.homeomorph
-  smooth := g.smooth.comp f.smooth
-  smooth_symm := f.smooth_symm.comp g.smooth_symm
-  support := by
-    obtain ⟨K, hK, hf⟩ := f.support
-    obtain ⟨L, hL, hg⟩ := g.support
-    refine ⟨K ∪ L, hK.union hL, fun x hx => ?_⟩
-    change g.homeomorph (f.homeomorph x) = x
-    rw [hf x (fun hxK => hx (Or.inl hxK)), hg x (fun hxL => hx (Or.inr hxL))]
+end OMA.Aux_mo_489123
 
-private theorem compactOpen_of_eqOn {α β ι : Type*} [TopologicalSpace α] [TopologicalSpace β]
-    {l : Filter ι} {g : ι → C(α, β)} {f : C(α, β)}
-    (h : ∀ K : Set α, IsCompact K → ∀ᶠ j in l, EqOn (g j) f K) :
-    Tendsto g l (𝓝 f) := by
-  apply ContinuousMap.tendsto_nhds_compactOpen.2
-  intro K hK U _ hf
-  filter_upwards [h K hK] with j hj x hx
-  rw [hj hx]
-  exact hf hx
-
-private theorem stage_nowhereDense (d k n : ℕ) : IsNowhereDense (stage d k n) := by
-  refine (stage_closed d k n).isNowhereDense_iff.2 (eq_empty_iff_forall_notMem.2 ?_)
-  intro f hfInt
-  have hf : f ∈ stage d k n := interior_subset hfInt
-  let c (m : ℕ) : Space d := ((m : ℝ) + n + 2) • direction d
-  have hc (m : ℕ) : ‖c m‖ = (m : ℝ) + n + 2 := by
-    rw [show c m = ((m : ℝ) + n + 2) • direction d from rfl, norm_smul, norm_direction,
-      mul_one, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-  choose g hg hfix using fun m => exists_move (k := k) (c m)
-  let G (m : ℕ) := compose f (g m)
-  have hout (m : ℕ) : G m ∉ stage d k n := by
-    intro hm
-    have hn : (n : ℝ) < ‖c m‖ := by
-      rw [hc]
-      linarith [Nat.cast_nonneg (α := ℝ) m]
-    have hfc : f.homeomorph (c m) = c m := hf _ hn
-    have hGc := hm (c m) hn
-    change (g m).homeomorph (f.homeomorph (c m)) = c m at hGc
-    rw [hfc] at hGc
-    exact hg m hGc
-  have hlocal (K : Set (Space d)) (hK : IsCompact K) :
-      ∀ᶠ m in atTop, ∀ x ∈ K, ((G m).homeomorph : Space d → Space d) =ᶠ[𝓝 x] f.homeomorph := by
-    obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall (0 : Space d)
-    have hcompact : IsCompact (f.homeomorph '' closedBall (0 : Space d) (R + 1)) :=
-      (isCompact_closedBall _ _).image f.homeomorph.continuous
-    obtain ⟨S, hS⟩ := hcompact.isBounded.subset_closedBall (0 : Space d)
-    obtain ⟨M, hM⟩ := exists_nat_gt S
-    filter_upwards [eventually_ge_atTop M] with m hm x hx
-    have hxball : x ∈ ball (0 : Space d) (R + 1) := by
-      have hxR := mem_closedBall.1 (hR hx)
-      exact mem_ball.2 (by linarith)
-    filter_upwards [isOpen_ball.mem_nhds hxball] with y hy
-    have hyS := mem_closedBall.1 (hS ⟨y, ball_subset_closedBall hy, rfl⟩)
-    rw [dist_zero_right] at hyS
-    have hmR : (M : ℝ) ≤ m := by exact_mod_cast hm
-    have hdist : 1 ≤ dist (f.homeomorph y) (c m) := by
-      have hb := norm_sub_norm_le (c m) (f.homeomorph y)
-      rw [hc, ← dist_eq_norm, dist_comm] at hb
-      linarith [Nat.cast_nonneg (α := ℝ) n]
-    exact hfix m _ hdist
-  have hforward : Tendsto (fun m => forwardMap (G m)) atTop (𝓝 (forwardMap f)) := by
-    apply compactOpen_of_eqOn
-    intro K hK
-    filter_upwards [hlocal K hK] with m hm x hx
-    exact (hm x hx).eq_of_nhds
-  have hderiv (j : Fin k) :
-      Tendsto (fun m => derivativeMap (G m) j) atTop (𝓝 (derivativeMap f j)) := by
-    apply compactOpen_of_eqOn
-    intro K hK
-    filter_upwards [hlocal K hK] with m hm x hx
-    exact ((hm x hx).iteratedFDeriv ℝ (j.val + 1)).eq_of_nhds
-  have hlim : Tendsto G atTop (𝓝 f) :=
-    (inducing_data d k).tendsto_nhds_iff.2 (hforward.prodMk_nhds (tendsto_pi_nhds.2 hderiv))
-  have hmem : ∀ᶠ m in atTop, G m ∈ stage d k n :=
-    hlim.eventually (mem_interior_iff_mem_nhds.1 hfInt)
-  obtain ⟨m, hm⟩ := hmem.exists
-  exact hout m hm
-
-private theorem stages_cover (d k : ℕ) : (⋃ n, stage d k n) = univ := by
-  refine eq_univ_of_forall fun f => ?_
-  obtain ⟨K, hK, hf⟩ := f.support
-  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall (0 : Space d)
-  obtain ⟨n, hn⟩ := exists_nat_gt R
-  refine mem_iUnion.2 ⟨n, fun x hx => hf x (fun hxK => ?_)⟩
-  have hr : ‖x‖ ≤ R := by simpa using hR hxK
-  exact (lt_trans hn hx).not_ge hr
-
-end OMA.P_mo_489123
-
+open OMA.Aux_mo_489123 in
 theorem OMA.solution : type_of% @OMA.S_mo_489123.main := by
   intro d k _
-  have h := isMeagre_iUnion (fun n => (OMA.P_mo_489123.stage_nowhereDense d k n).isMeagre)
-  rw [OMA.P_mo_489123.stages_cover] at h
-  exact h.mono (Set.subset_univ _)
+  refine IsMeagre.mono ?_ (isMeagre_iUnion fun n => (small d k n).isMeagre)
+  intro f _
+  obtain ⟨K, hK, h⟩ := f.support
+  obtain ⟨r, hr⟩ := hK.isBounded.subset_ball 0
+  obtain ⟨n, hn⟩ := exists_nat_gt r
+  refine Set.mem_iUnion.mpr ⟨n, ?_⟩
+  intro x hx
+  apply h
+  intro hKx
+  have hx' := Metric.mem_ball.mp (hr hKx)
+  rw [dist_zero_right] at hx'
+  exact (hx'.trans hn).not_ge hx

@@ -73,7 +73,28 @@ worker 0
 [[ $(CREDIT_RETRY_FILE="$CREDIT_RETRY_FILE" python3 -I   "$repo/tools/credit_retries.py" snapshot "$work/tries.txt") == "$expected" ]]
 rm -f -- "$CREDIT_RETRY_FILE"
 
+# A different worker head, a different PR or extra intent fields cannot authorize a commit read.
+HEAD_SHA="$PARENT" worker 0
+[[ $(wc -l < calls) == 1 ]]; ensure_no_credit
+printf '8\t%s\t%s\t%s\n' "$HEAD_SHA" "$FILE" "$BLOB" > "$intent"
+worker 0; [[ $(wc -l < calls) == 1 ]]; ensure_no_credit
+printf '7\t%s\t%s\t%s\tjunk\n' "$HEAD_SHA" "$FILE" "$BLOB" > "$intent"
+worker 0; [[ $(wc -l < calls) == 1 ]]; ensure_no_credit
+
+# Only proofs are eligible when an existing file was modified.
+modified() {
+  printf '7\t%s\t%s\t%s\n' "$HEAD_SHA" "$1" "$BLOB" > "$intent"
+  FILE="$1" valid_commit
+  jq '.files[0].status = "modified"' commit > tmp; mv tmp commit
+  worker 0; [[ $(wc -l < calls) == 2 ]]
+}
+modified statements/example.lean; ensure_no_credit
+modified "$FILE"
+[[ $(cat "$CREDIT_RETRY_FILE") == "$expected" ]]
+rm "$CREDIT_RETRY_FILE"
+
 for wrong in \
+  '.parents += [.parents[0]]' '.commit.message = "[BaTcH] proof (#7)"' '.files[0].status = "removed"' \
   '.parents[1].sha = .parents[0].sha' '.sha = .parents[0].sha' \
   '.committer.login = "not-our-merger"' '.commit.message = "someone else (#8)"' '.files[0].filename = "proofs/other.lean"' \
   '.files[0].sha = .parents[0].sha' '.files += .files'; do
@@ -99,12 +120,19 @@ worker 0
 [[ $(cat "$CREDIT_RETRY_FILE") == "$expected" ]]
 
 # A partial but nominally successful GitHub response is not a terminal decision.
-jq 'del(.merged)' pr > tmp; mv tmp pr
 rm "$CREDIT_RETRY_FILE"
-worker 1
-[[ -s $intent ]]; ensure_no_credit
+for bad in 'del(.merged)' 'del(.number)' 'del(.changed_files)' '.merge_commit_sha = "bad"'; do
+  valid_pr
+  jq "$bad" pr > tmp; mv tmp pr
+  worker 1
+  [[ -s $intent && $(wc -l < calls) == 1 ]]; ensure_no_credit
+done
 valid_pr
-for missing in '.sha' '.committer.login' '.parents[1].sha' '.files[0].sha' '.files[0].filename' '.files[0].status'; do
+jq '.changed_files = 2' pr > tmp; mv tmp pr
+worker 0; [[ $(wc -l < calls) == 1 ]]; ensure_no_credit
+valid_pr
+for missing in '.sha' '.committer.login' '.parents[0].sha' '.parents[1].sha' '.commit.message' \
+  '.files[0].sha' '.files[0].filename' '.files[0].status'; do
   valid_commit
   jq "del($missing)" commit > tmp; mv tmp commit
   worker 1

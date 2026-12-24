@@ -27,6 +27,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -41,6 +42,47 @@ def _lint_timeout(*_):
 if hasattr(signal, "SIGALRM"):
     signal.signal(signal.SIGALRM, _lint_timeout)
     signal.alarm(120)
+
+# Twins and lineages, for the already-proved rules below (on_base); here so that --base-paths needs no catalogue.
+_STEP = re.compile(r"^(.+)\.R(\d{1,2})\.H([1-4])$")
+_TWINS_FILE = Path(__file__).resolve().parent.parent / "data" / "twins.json"
+try:
+    TWIN = {}
+    for _a, _b in json.load(open(_TWINS_FILE, encoding="utf-8"))["pairs"]:
+        TWIN[_a], TWIN[_b] = _b, _a
+except (OSError, ValueError, KeyError, TypeError):
+    TWIN = {}
+
+
+def lineage(tid):
+    """tid and every target it descends from (X.R1.H2.R3.H1 -> itself, X.R1.H2, X), each with its twin."""
+    chain = [tid]
+    while m := _STEP.fullmatch(chain[-1]):
+        chain.append(m.group(1))
+    return chain + [TWIN[t] for t in chain if t in TWIN]
+
+
+def base_paths(rel):
+    """The base paths the already-proved rules ask about for a submission `rel`, the file itself first."""
+    m = re.fullmatch(r"(proofs|reductions)/([A-Za-z0-9_.'\-]+)\.lean", rel)
+    if not m:
+        return []
+    pid = m.group(2)
+    if m.group(1) == "reductions":
+        r = re.fullmatch(r"(.+)\.R\d{1,2}", pid)
+        ids = lineage(r.group(1)) if r else []
+    elif step := _STEP.fullmatch(pid):
+        ids = lineage(step.group(1))
+    else:
+        ids = [TWIN[pid]] if pid in TWIN else []
+    return [rel] + [f"proofs/{t}.lean" for t in ids]
+
+
+# --base-paths <file>: those paths, one per line (a caller that runs lint where git cannot read the base, the batch
+# check's sandbox, lists which of them the base has into OMA_LINT_BASE_FILES).
+if len(sys.argv) == 3 and sys.argv[1] == "--base-paths":
+    print("\n".join(base_paths(sys.argv[2])))
+    sys.exit(0)
 
 MODE = sys.argv[1] if len(sys.argv) > 2 and sys.argv[1] in ("--merged", "--code") else ""
 path, catalog_path = (sys.argv[2], None) if MODE else (sys.argv[1], sys.argv[2])
@@ -267,6 +309,39 @@ if _proposals.is_dir():
     for _f in _proposals.glob("*.json"):
         if re.fullmatch(r"[a-z0-9][a-z0-9-]{4,70}", _f.stem):
             EXTRA.add(_f.stem)
+
+# Physics problems with the Lean contract (content/physics/problems/<id>.json, "verify": "lean") take the same path
+# as any problem waiting for a statement: statements/<id>.lean, reviewed by people, then proofs/<id>.lean, checked
+# like every proof (guard, axiom audit) and merged by the usual lanes. Physics ids are kebab-case; a catalogue
+# problem with the same id would win in describe_target (tests/test_lint.py checks that none collides on main).
+_physics = _data_dir.parent / "content" / "physics" / "problems"
+if _physics.is_dir():
+    for _f in _physics.glob("*.json"):
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{4,70}", _f.stem):
+            continue
+        try:
+            _ph = json.load(open(_f, encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(_ph, dict) and _ph.get("verify") == "lean" and _ph.get("id", _f.stem) == _f.stem:
+            EXTRA.add(_f.stem)
+
+# Computer-science problems answered by a Lean proof take the same path. data/cs_lean.json is their permanent record
+# (scripts/cs_lean.mjs): an id stays in it when the problem leaves the list, so work begun before is still judged. The ids
+# count once "open" is true; a "twins" id is a problem the catalogue already has under another id.
+def cs_lean_ids(path):
+    try:
+        with open(path, encoding="utf-8") as stream:
+            record = json.load(stream)
+    except (OSError, ValueError):
+        return set()
+    if not isinstance(record, dict) or record.get("open") is not True or not isinstance(record.get("problems"), dict):
+        return set()
+    twins = record.get("twins")
+    return {i for i in record["problems"] if re.fullmatch(r"[a-z0-9][a-z0-9-]{4,70}", i)} - set(twins if isinstance(twins, dict) else ())
+
+
+EXTRA.update(cs_lean_ids(_data_dir / "cs_lean.json"))
 
 STEP_RE = re.compile(r"^(.+)\.R(\d{1,2})\.H([1-4])$")
 
@@ -705,9 +780,80 @@ def describe_target(tid):
         if k not in hs:
             return None
         root = describe_target(m.group(1))
-        return {"kind": root["kind"] if root else "step", "import": module_of(rid), "statement": f"{ns_of(rid)}.H{k}", "decl": None,
+        if root is None:
+            # (its root is no longer a problem a step may serve: a catalogue entry removed, or a physics problem whose
+            # contract is no longer Lean: fail closed)
+            return None
+        return {"kind": root["kind"], "import": module_of(rid), "statement": f"{ns_of(rid)}.H{k}", "decl": None,
                 "reduction": rid, "prerequisite": rfile}
     return None
+
+
+# ---- already proved on the base (21 Dec 2026) -----------------------------------------------------
+# Two ways a duplicate used to land: a proof of a twin (one problem listed under two ids, data/twins.json, the list
+# lib/taken-core.ts uses) when the other id is proved, and a reduction or a step proof of a target that is already
+# proved (proofs/<T>.lean), or whose ancestor is. Only NEW files are refused: a file already on the base (a re-check,
+# or the shorter-proof replacement of a proof on main) is judged as before.
+# What is on the base: OMA_LINT_BASE, the commit lint is checked against (the merger's lint_main, the pull request's
+# base in check-proof, origin/main in tools/oma.sh), read with git ls-tree in the current repository (trees only:
+# proofs/ is not checked out in the merger's sparse slots, nor in check-proof). Unset, not a commit, or unreadable:
+# these rules are skipped and lint judges exactly as before (no caller that does not name its base is affected).
+# Where git cannot run (the batch check's sandbox), the caller lists instead which of the paths lint --base-paths names
+# the base has, in the file OMA_LINT_BASE_FILES (tools/batch_check.sh stage_lint_base); unreadable: skipped.
+def on_base(paths):
+    """The subset of `paths` (repository paths) present on the base: listed in OMA_LINT_BASE_FILES, or read with
+    git from the commit OMA_LINT_BASE; None when no base is named or it cannot be read."""
+    paths = sorted(set(paths))
+    listed = os.environ.get("OMA_LINT_BASE_FILES", "")
+    if listed:
+        # The paths of `paths` the base has, listed by the caller (NUL or newline separated); unreadable: skipped.
+        try:
+            names = open(listed, "rb").read().decode("utf-8", "replace").replace("\0", "\n").split("\n")
+        except OSError:
+            print("lint: OMA_LINT_BASE_FILES unreadable: the already-proved rules were skipped", file=sys.stderr)
+            return None
+        return {n for n in names if n} & set(paths)
+    rev = os.environ.get("OMA_LINT_BASE", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", rev):
+        return None
+    try:
+        r = subprocess.run(["git", "--literal-pathspecs", "ls-tree", "-z", "--name-only", rev, "--", *paths],
+                           stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        r = None
+    if r is None or r.returncode != 0:
+        print(f"lint: base {rev} unreadable here: the already-proved rules were skipped", file=sys.stderr)
+        return None
+    return {n for n in r.stdout.decode("utf-8", "replace").split("\0") if n} & set(paths)
+
+
+def already_proved_issues(rel, ftype, pid):
+    """Errors for a NEW proof of a twin whose twin is proved on the base, and for a NEW reduction or step proof whose
+    target, an ancestor of it, or their twin, is proved on the base."""
+    if ftype == "proof":
+        twin = TWIN.get(pid)
+        if not twin:
+            return []
+        ask = {f"proofs/{twin}.lean": twin}
+        why = lambda t: (f"already proved: twin {t} of {pid} is on main (proofs/{t}.lean: the same problem, listed "
+                         f"twice, data/twins.json); take another problem")
+    elif ftype in ("step", "reduction"):
+        target = STEP_RE.fullmatch(pid).group(1) if ftype == "step" else pid.rsplit(".R", 1)[0]
+        ask = {f"proofs/{t}.lean": t for t in lineage(target)}
+        what = "a step proof under" if ftype == "step" else "a reduction of"
+        why = lambda t: (f"already proved: proofs/{t}.lean is on main, so {what} {target} adds nothing "
+                         f"({t} is {'its target' if t == target else 'an ancestor or a twin of it'}); take another problem")
+    else:
+        return []
+    present = on_base([rel, *ask])
+    if present is None or rel in present:
+        return []   # no base named, or the file is on it already (a re-check, a shorter replacement): as before
+    ask.pop(rel, None)
+    hit = [t for q, t in ask.items() if q in present]
+    if not hit:
+        return []
+    order = list(ask.values())
+    return [why(min(hit, key=order.index))]
 
 
 # ---- rules shared by every file ----------------------------------------------------------------
@@ -846,6 +992,8 @@ else:
     sys.exit(1)
 
 out.update(type=ftype, problem=pid)
+if not errors:
+    errors.extend(already_proved_issues(rel, ftype, pid))
 if errors:
     out.update(ok=False, errors=errors)
     print(json.dumps(out, ensure_ascii=False))

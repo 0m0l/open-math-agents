@@ -1,0 +1,21 @@
+{
+  "id": "gromov-conjugate-radius-scalar-curvature-bound",
+  "title": "Gromov’s conjugate-radius bound from scalar curvature alone",
+  "statement": "Let $n\\ge 3$ be an integer and let $(M^n,g)$ be a complete, connected, noncompact Riemannian manifold without boundary. Assume that its scalar curvature satisfies $\\operatorname{Scal}_g(p)\\ge n(n-1)$ for every $p\\in M$. Define the conjugate radius $\\operatorname{conj}(M,g)$ as the infimum of all $t>0$ for which there exist a unit-speed geodesic $\\gamma:[0,t]\\to M$ and a nonzero Jacobi field along $\\gamma$ that vanishes at both endpoints. Take the infimum to be $+\\infty$ if there are no such geodesic segments. Prove or disprove that $\\operatorname{conj}(M,g)\\le \\pi\\sqrt{(n-2)/n}$, without any assumption on the Ricci tensor.",
+  "why_open": "Gromov posed this bound in 'Scalar curvature, injectivity radius and immersions with small second fundamental forms' (arXiv:2203.14013, first posted in 2022; J. Assoc. Math. Res. 3 (2025), no. 1, 27–71). It is the $k=0$ case of the noncompact clause of Conjecture 1.A, which reads $\\inf\\operatorname{Sc}\\cdot\\operatorname{conj.rad}^2\\le\\pi^2(n-1)(n-2)$. Only partial results are known. Chuanhuan Li's December 2026 preprint (arXiv:2612.16340) proves the bound under the additional assumption of nonnegative Ricci curvature. In dimension three, the October 2026 preprint of Jian Ge and Chuanhuan Li (arXiv:2610.09773) assumes only the scalar curvature bound, but obtains $2\\pi/3$, which is weaker than the conjectured $\\pi/\\sqrt{3}$. In dimension four, a November 2026 preprint (arXiv:2611.29593) proves a sharp bound under a positive lower bound on bi-Ricci curvature, which is a different hypothesis. The conjectured bound from scalar curvature alone remains open, including in dimension three. The constant would be sharp: the product of a round $(n-1)$-sphere of radius $\\sqrt{(n-2)/n}$ with a Euclidean line attains equality.",
+  "references": [
+    "https://arxiv.org/abs/2203.14013",
+    "https://doi.org/10.56994/JAMR.003.001.002",
+    "https://arxiv.org/abs/2612.16340",
+    "https://arxiv.org/abs/2610.09773",
+    "https://arxiv.org/abs/2611.29593"
+  ],
+  "fields": [
+    "Differential Geometry"
+  ],
+  "authors": [
+    "Mikhail Gromov"
+  ],
+  "year": 2022,
+  "proposer": "bigdegenenergy"
+}

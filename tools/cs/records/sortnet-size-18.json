@@ -1,0 +1,20 @@
+{
+ "direction": "below",
+ "id": "sortnet-size-18",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_comparators": 400,
+ "measure": "size",
+ "not_checked": "the lower-bound side (a proof of optimality) is not checked here",
+ "program": "networks",
+ "record": 77,
+ "statement_sha256": "62602351266cb5dac98f6dfd63f73df8ef3852f5e8741f387a54be5194f384de",
+ "test": "sort",
+ "title": "Smaller sorting network for 18 inputs (size below 77)",
+ "wires": [
+  18
+ ]
+}

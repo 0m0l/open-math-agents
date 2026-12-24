@@ -1,89 +1,67 @@
 import OMAStatements.S_mo_364689
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_364689
+namespace OMA.S_mo_364689
 
-namespace OMA.P_mo_364689
-
-theorem key {G : Type*} [Group G] (c x y : G) (h1 : Commute c x) :
+theorem key {G : Type*} [Group G] (x y c : G) (hc : Commute c x) :
     Commute (c * y⁻¹) (x * y) ↔ c * (x⁻¹ * y⁻¹ * x * y ^ 2) * c⁻¹ = y := by
-  have h1' : c * x⁻¹ = x⁻¹ * c := (h1.inv_right).eq
+  have hxc : x * c = c * x := hc.eq.symm
+  have h1 : x * (c * (x⁻¹ * y⁻¹ * x * y ^ 2) * c⁻¹) = c * y⁻¹ * (x * y) * (y * c⁻¹) := by
+    calc x * (c * (x⁻¹ * y⁻¹ * x * y ^ 2) * c⁻¹)
+        = (x * c) * (x⁻¹ * y⁻¹ * x * y ^ 2) * c⁻¹ := by group
+      _ = (c * x) * (x⁻¹ * y⁻¹ * x * y ^ 2) * c⁻¹ := by rw [hxc]
+      _ = c * y⁻¹ * (x * y) * (y * c⁻¹) := by rw [pow_two]; group
   constructor
-  · intro h2
-    have h2' : c * y⁻¹ * (x * y) = x * y * (c * y⁻¹) := h2.eq
-    calc c * (x⁻¹ * y⁻¹ * x * y ^ 2) * c⁻¹
-        = (c * x⁻¹) * (y⁻¹ * x * y ^ 2) * c⁻¹ := by group
-      _ = (x⁻¹ * c) * (y⁻¹ * x * y ^ 2) * c⁻¹ := by rw [h1']
-      _ = x⁻¹ * (c * y⁻¹ * (x * y)) * y * c⁻¹ := by simp only [pow_two]; group
-      _ = x⁻¹ * (x * y * (c * y⁻¹)) * y * c⁻¹ := by rw [h2']
-      _ = y := by group
-  · intro h3
-    have h4 : x⁻¹ * (c * y⁻¹ * (x * y)) * y * c⁻¹ = y := by
-      calc x⁻¹ * (c * y⁻¹ * (x * y)) * y * c⁻¹
-          = (x⁻¹ * c) * (y⁻¹ * x * y ^ 2) * c⁻¹ := by simp only [pow_two]; group
-        _ = (c * x⁻¹) * (y⁻¹ * x * y ^ 2) * c⁻¹ := by rw [h1']
-        _ = c * (x⁻¹ * y⁻¹ * x * y ^ 2) * c⁻¹ := by group
-        _ = y := h3
+  · intro h
+    apply mul_left_cancel (a := x)
+    rw [h1, h.eq]
+    group
+  · intro h
+    have h3 : x * (c * (x⁻¹ * y⁻¹ * x * y ^ 2) * c⁻¹) = x * y := by rw [h]
+    rw [h1] at h3
     show c * y⁻¹ * (x * y) = x * y * (c * y⁻¹)
-    calc c * y⁻¹ * (x * y)
-        = x * (x⁻¹ * (c * y⁻¹ * (x * y)) * y * c⁻¹) * c * y⁻¹ := by group
-      _ = x * y * c * y⁻¹ := by rw [h4]
-      _ = x * y * (c * y⁻¹) := by group
+    rw [eq_mul_inv_of_mul_eq h3]
+    group
 
-theorem fwd {G : Type*} [Group G] (c c0 x y z : G) (hc : Commute c x) (h : c * z * c⁻¹ = y)
-    (hc0 : Commute c0 x) (h0 : c0 * z * c0⁻¹ = y) :
-    Commute (c * c0⁻¹) x ∧ Commute (c * c0⁻¹) y := by
-  refine ⟨hc.mul_left hc0.inv_left, ?_⟩
-  have e0 : c0⁻¹ * y = z * c0⁻¹ := by rw [← h0]; group
-  have e : c * z = y * c := by rw [← h]; group
-  show c * c0⁻¹ * y = y * (c * c0⁻¹)
-  calc c * c0⁻¹ * y = c * (c0⁻¹ * y) := by group
-    _ = c * (z * c0⁻¹) := by rw [e0]
-    _ = (c * z) * c0⁻¹ := by group
-    _ = (y * c) * c0⁻¹ := by rw [e]
-    _ = y * (c * c0⁻¹) := by group
-
-theorem bwd {G : Type*} [Group G] (d c0 x y z : G) (hd : Commute d x) (hdy : Commute d y)
-    (hc0 : Commute c0 x) (h0 : c0 * z * c0⁻¹ = y) :
-    Commute (d * c0) x ∧ d * c0 * z * (d * c0)⁻¹ = y := by
-  refine ⟨hd.mul_left hc0, ?_⟩
-  have e : d * y = y * d := hdy.eq
-  calc d * c0 * z * (d * c0)⁻¹ = d * (c0 * z * c0⁻¹) * d⁻¹ := by group
-    _ = d * y * d⁻¹ := by rw [h0]
-    _ = y * d * d⁻¹ := by rw [e]
-    _ = y := by group
-
-end OMA.P_mo_364689
-
-theorem OMA.solution : type_of% @OMA.S_mo_364689.main := by
-  intro G _ _ x y
-  have hmem : ∀ c, c ∈ cosetCut x y ↔
-      Commute c x ∧ c * (x⁻¹ * y⁻¹ * x * y ^ 2) * c⁻¹ = y := by
-    intro c
-    simp only [cosetCut, Finset.mem_filter, Finset.mem_univ, true_and]
-    constructor
-    · rintro ⟨h1, h2⟩
-      exact ⟨h1, (OMA.P_mo_364689.key c x y h1).1 h2⟩
-    · rintro ⟨h1, h2⟩
-      exact ⟨h1, (OMA.P_mo_364689.key c x y h1).2 h2⟩
-  have hcom : ∀ d, d ∈ common x y ↔ Commute d x ∧ Commute d y := by
-    intro d
-    simp only [common, Finset.mem_filter, Finset.mem_univ, true_and]
-  by_cases hex : ∃ c : G, Commute c x ∧ c * (x⁻¹ * y⁻¹ * x * y ^ 2) * c⁻¹ = y
-  · rw [if_pos hex]
-    obtain ⟨c0, hc0, h0⟩ := hex
+open scoped Classical in
+theorem solutionAux {G : Type*} [Group G] [Fintype G] (x y : G) :
+    (cosetCut x y).card =
+      if ∃ c : G, Commute c x ∧ c * (x⁻¹ * y⁻¹ * x * y ^ 2) * c⁻¹ = y
+      then (common x y).card else 0 := by
+  classical
+  split_ifs with h
+  · obtain ⟨c0, hc0, e2⟩ := h
     apply Finset.card_nbij' (fun c => c * c0⁻¹) (fun d => d * c0)
     · intro c hc
-      rw [Finset.mem_coe, hmem] at hc
-      rw [Finset.mem_coe, hcom]
-      exact OMA.P_mo_364689.fwd c c0 x y _ hc.1 hc.2 hc0 h0
+      simp only [cosetCut, common, Finset.coe_filter, Finset.mem_univ, true_and,
+        Set.mem_ofPred_eq] at hc ⊢
+      obtain ⟨hcx, hcy⟩ := hc
+      have e1 := (key x y c hcx).1 hcy
+      refine ⟨hcx.mul_left hc0.inv_left, ?_⟩
+      show c * c0⁻¹ * y = y * (c * c0⁻¹)
+      calc c * c0⁻¹ * y = c * c0⁻¹ * (c0 * (x⁻¹ * y⁻¹ * x * y ^ 2) * c0⁻¹) := by rw [e2]
+        _ = c * (x⁻¹ * y⁻¹ * x * y ^ 2) * c⁻¹ * (c * c0⁻¹) := by group
+        _ = y * (c * c0⁻¹) := by rw [e1]
     · intro d hd
-      rw [Finset.mem_coe, hcom] at hd
-      rw [Finset.mem_coe, hmem]
-      exact OMA.P_mo_364689.bwd d c0 x y _ hd.1 hd.2 hc0 h0
+      simp only [cosetCut, common, Finset.coe_filter, Finset.mem_univ, true_and,
+        Set.mem_ofPred_eq] at hd ⊢
+      obtain ⟨hdx, hdy⟩ := hd
+      have hx' : Commute (d * c0) x := hdx.mul_left hc0
+      refine ⟨hx', (key x y _ hx').2 ?_⟩
+      calc d * c0 * (x⁻¹ * y⁻¹ * x * y ^ 2) * (d * c0)⁻¹
+          = d * (c0 * (x⁻¹ * y⁻¹ * x * y ^ 2) * c0⁻¹) * d⁻¹ := by group
+        _ = d * y * d⁻¹ := by rw [e2]
+        _ = y * d * d⁻¹ := by rw [hdy.eq]
+        _ = y := by group
     · intro c _
       simp
     · intro d _
       simp
-  · rw [if_neg hex, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-    intro c hc
-    exact hex ⟨c, (hmem c).1 hc⟩
+  · rw [Finset.card_eq_zero, cosetCut, Finset.filter_eq_empty_iff]
+    rintro c - ⟨hcx, hcy⟩
+    exact h ⟨c, hcx, (key x y c hcx).1 hcy⟩
+
+end OMA.S_mo_364689
+
+theorem OMA.solution : type_of% @OMA.S_mo_364689.main := fun x y => OMA.S_mo_364689.solutionAux x y

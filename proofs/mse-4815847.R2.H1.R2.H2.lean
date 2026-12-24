@@ -15,20 +15,10 @@ open Finset
 lemma two_ranges {N q : ℕ} (hq : 0 < q) (hl : q < N) :
     (∑ k ∈ Ioo 0 q, N.choose (k+1)) + (∑ k ∈ Ioo 0 (N-q), N.choose k)
       + N + 2 = 2^N := by
-  have shift : (∑ k ∈ Ioo 0 q, N.choose (k+1)) = ∑ i ∈ Ico 2 (q+1), N.choose i := by
-    refine sum_nbij' (fun k => k+1) (fun i => i-1) ?_ ?_ ?_ ?_ ?_
-    all_goals intro i hi; simp only [mem_Ioo, mem_Ico] at * <;> first | rfl | omega
-  have flip : (∑ k ∈ Ioo 0 (N-q), N.choose k) = ∑ i ∈ Ico (q+1) N, N.choose i := by
-    refine sum_nbij' (fun k => N-k) (fun i => N-i) ?_ ?_ ?_ ?_ ?_
-    · intro i hi; simp only [mem_Ioo, mem_Ico] at *; omega
-    · intro i hi; simp only [mem_Ioo, mem_Ico] at *; omega
-    · intro i hi; rw [mem_Ioo] at hi; omega
-    · intro i hi; rw [mem_Ico] at hi; omega
-    · intro i hi; rw [mem_Ioo] at hi; exact (Nat.choose_symm (by omega)).symm
-  rw [shift, flip, sum_Ico_consecutive _ (by omega) (by omega)]
-  have total := Nat.sum_range_choose N
-  rw [sum_range_succ, Nat.choose_self, ← sum_range_add_sum_Ico _ (show 2 ≤ N by omega)] at total
-  simp only [sum_range_succ, sum_range_zero, Nat.choose_zero_right, Nat.choose_one_right] at total
+  have h := OMA.R_mse_4815847_R2.partial_reflect hl
+  rw [sum_range_succ', range_eq_Ico, range_eq_Ico, ← Ioo_insert_left hq,
+    ← Ioo_insert_left (show 0 < N - q by omega), sum_insert (by simp), sum_insert (by simp)] at h
+  simp at h
   omega
 
 /-- No column from q onward contributes. Earlier columns contain at most
@@ -70,19 +60,6 @@ theorem deficit {N q : ℕ} (hq : 0 < q) (hl : q < N) (height : ℕ → ℕ)
   have := two_ranges hq hl
   omega
 
-theorem corner {N q : ℕ} (hq : 0 < q) (hl : q < N) {u d : ℚ} (hu : 0 < u)
-    (edge : d < ((q+1 : ℕ) : ℚ) + u*q) (bottom : d < (N : ℚ) + u*(N-q : ℕ)) :
-    (∑ k ∈ Ioo 0 N, ((min N ⌊d-u*k⌋₊+1).choose (k+1)-1)) + N+1+q ≤ 2^N := by
-  apply deficit hq hl (fun k => ⌊d-u*k⌋₊)
-  · intro k hk
-    have le : ⌊d-u*k⌋₊ < q+1 := by
-      rw [Nat.floor_lt' (by omega)]
-      linarith [mul_le_mul_of_nonneg_left (show (q : ℚ) ≤ k by exact_mod_cast hk) hu.le]
-    omega
-  · intro k hk
-    rw [Nat.floor_lt' (by omega)]
-    linarith [mul_le_mul_of_nonneg_left (show ((N-q : ℕ) : ℚ) ≤ k by exact_mod_cast hk) hu.le]
-
 end PascalCut
 
 theorem OMA.solution : OMA.R_mse_4815847_R2_H1_R2.H2 := by
@@ -92,5 +69,13 @@ theorem OMA.solution : OMA.R_mse_4815847_R2_H1_R2.H2 := by
     rw [Nat.sub_eq_zero_of_le h, Nat.cast_zero, mul_zero, add_zero] at bottom
     linarith
   have pos := pow_pos hp.out.pos e
-  have bound := PascalCut.corner pos lt hu edge bottom
+  have := PascalCut.deficit pos lt (fun k => ⌊d-u*k⌋₊)
+    (fun k hk => by
+      have : ⌊d-u*k⌋₊ < p^e+1 := by
+        rw [Nat.floor_lt' (by omega)]
+        linarith [mul_le_mul_of_nonneg_left (show ((p^e:ℕ):ℚ) ≤ k by exact_mod_cast hk) hu.le]
+      omega)
+    (fun k hk => by
+      rw [Nat.floor_lt' (by omega)]
+      linarith [mul_le_mul_of_nonneg_left (show ((N-p^e:ℕ):ℚ) ≤ k by exact_mod_cast hk) hu.le])
   omega

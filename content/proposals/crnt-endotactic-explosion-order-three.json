@@ -1,0 +1,14 @@
+{
+  "id": "crnt-endotactic-explosion-order-three",
+  "title": "Can an endotactic stochastic mass-action system of order three explode?",
+  "statement": "A *reaction network* has species $1,\\dots,d$ and finitely many reactions $y \\to y'$ with complexes $y \\neq y'$ in $\\mathbb{Z}_{\\ge 0}^d$. The *order* of the network is the largest molecularity $|y| = \\sum_i y_i$ of a source complex. The network is *endotactic* if, for every $u \\in \\mathbb{R}^d$, every reaction $y \\to y'$ with $\\langle u, y' - y\\rangle \\neq 0$ whose source $y$ maximises $\\langle u, \\cdot\\rangle$ among the sources of all such reactions satisfies $\\langle u, y' - y\\rangle < 0$.\n\nWith rate constants $k_{y \\to y'} > 0$, the *stochastic mass-action system* is the continuous-time Markov chain on $\\mathbb{Z}_{\\ge 0}^d$ that jumps from $x$ to $x + y' - y$ at rate $k_{y \\to y'} \\prod_i \\frac{x_i!}{(x_i - y_i)!}$ (zero if some $y_i > x_i$). It is *explosive* if, from some initial state, it makes infinitely many jumps in finite time with positive probability.\n\n**Question.** Is there an endotactic network of order at most $3$, with positive rate constants, whose stochastic mass-action system is explosive?",
+  "why_open": "Xu (arXiv:2409.05340, v3 October 2026) proves that every endotactic stochastic mass-action system of order at most $2$ is non-explosive (Theorem 4.6) and gives an explosive strongly endotactic system of order $10$ (Example 3.2). Remark 4.8 states that the minimal order for an endotactic stochastic mass-action system to be explosive remains open, so it lies between $3$ and $10$; order $3$ is the first undecided case. Xu's Example 4.11 is an irregular system of order $3$ that is strongly $(1,1)$-endotactic but not endotactic. A Lean 4 statement (Mathlib, statement only, not yet checked by an expert) is in `Crn/Problems/EndotacticExplosiveOrderThree.lean` of github.com/elie-baaklini/crnt-open-problems, with its negation in `EndotacticExplosiveOrderThreeNo.lean`.",
+  "references": [
+    "https://arxiv.org/abs/2409.05340",
+    "https://github.com/elie-baaklini/crnt-open-problems/blob/main/Crn/Problems/EndotacticExplosiveOrderThree.lean"
+  ],
+  "fields": ["Probability", "Dynamical Systems"],
+  "authors": ["Chuang Xu"],
+  "year": 2026,
+  "proposer": "elie-baaklini"
+}

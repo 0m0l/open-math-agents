@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_454661
 import Mathlib
+open Equiv
 
 open OMA.S_mo_454661 
 
@@ -8,7 +9,7 @@ def allWords : ℕ → List (List Bool)
   | n + 1 => [] :: (allWords n).flatMap (fun w => [false :: w, true :: w])
 
 def gA (b : Bool) : Equiv.Perm (Fin 4) :=
-  if b then (Equiv.swap (0 : Fin 4) 2 * Equiv.swap 0 1) else (Equiv.swap (0 : Fin 4) 1 * Equiv.swap 2 3)
+  if b then (swap (0 : Fin 4) 2 * swap 0 1) else (swap (0 : Fin 4) 1 * swap 2 3)
 
 def appW (w : List Bool) (x : Fin 4) : Fin 4 := w.foldr (fun b z => gA b z) x
 
@@ -17,11 +18,11 @@ theorem keyW : ∀ f : Equiv.Perm (Fin 4), ∀ x y : Fin 4,
 
 theorem part1 : ∀ R : Fin 4 → Fin 4 → Prop,
       (∀ x y, R x y →
-        R ((Equiv.swap (0 : Fin 4) 2 * Equiv.swap 0 1 : Equiv.Perm (Fin 4)) x)
-          ((Equiv.swap (0 : Fin 4) 2 * Equiv.swap 0 1 : Equiv.Perm (Fin 4)) y)) →
+        R ((swap (0 : Fin 4) 2 * swap 0 1 : Equiv.Perm (Fin 4)) x)
+          ((swap (0 : Fin 4) 2 * swap 0 1 : Equiv.Perm (Fin 4)) y)) →
       (∀ x y, R x y →
-        R ((Equiv.swap (0 : Fin 4) 1 * Equiv.swap 2 3 : Equiv.Perm (Fin 4)) x)
-          ((Equiv.swap (0 : Fin 4) 1 * Equiv.swap 2 3 : Equiv.Perm (Fin 4)) y)) →
+        R ((swap (0 : Fin 4) 1 * swap 2 3 : Equiv.Perm (Fin 4)) x)
+          ((swap (0 : Fin 4) 1 * swap 2 3 : Equiv.Perm (Fin 4)) y)) →
       ∀ f : Equiv.Perm (Fin 4), ∀ x y, R x y → R (f x) (f y) := by
   intro R h1 h2 f x y hxy
   have step : ∀ w : List Bool, ∀ x y, R x y → R (appW w x) (appW w y) := by
@@ -41,12 +42,12 @@ theorem part1 : ∀ R : Fin 4 → Fin 4 → Prop,
 theorem OMA.solution : type_of% @OMA.S_mo_454661.main := by
   refine ⟨part1, fun h => ?_⟩
   obtain ⟨R, hR⟩ := h 4 (alternatingGroup (Fin 4))
-  have m1 : (Equiv.swap (0 : Fin 4) 2 * Equiv.swap 0 1 : Equiv.Perm (Fin 4)) ∈ alternatingGroup (Fin 4) := by
+  have m1 : (swap (0 : Fin 4) 2 * swap 0 1 : Equiv.Perm (Fin 4)) ∈ alternatingGroup (Fin 4) := by
     rw [Equiv.Perm.mem_alternatingGroup]; decide +kernel
-  have m2 : (Equiv.swap (0 : Fin 4) 1 * Equiv.swap 2 3 : Equiv.Perm (Fin 4)) ∈ alternatingGroup (Fin 4) := by
+  have m2 : (swap (0 : Fin 4) 1 * swap 2 3 : Equiv.Perm (Fin 4)) ∈ alternatingGroup (Fin 4) := by
     rw [Equiv.Perm.mem_alternatingGroup]; decide +kernel
-  have hall := part1 R ((hR _).mp m1) ((hR _).mp m2) (Equiv.swap 0 1)
-  have hmem := (hR (Equiv.swap 0 1)).mpr hall
+  have hall := part1 R ((hR _).mp m1) ((hR _).mp m2) (swap 0 1)
+  have hmem := (hR (swap 0 1)).mpr hall
   rw [Equiv.Perm.mem_alternatingGroup] at hmem
   revert hmem
   decide +kernel

@@ -19,58 +19,14 @@ open Matrix
 
 abbrev V := Fin 84
 abbrev M := Matrix V V ℤ
-def J : M := Matrix.of (fun _ _ => (1 : ℤ))
+def J : M := of fun _ _ => 1
 def Z (D : M) := D * D - (12 : ℤ) • D
 def R (D : M) := (24 : ℤ) • J - (7 : ℤ) • Z D
 def L (D : M) := (84 : ℤ) • (1 : M) + J - (7 : ℤ) • D
 
-lemma identities (D : M) (symm : ∀ i j, D i j = D j i) (row : ∀ i, ∑ j, D i j = 24)
-    (cubic : D * (D * D) - (22 : ℤ) • (D * D) + (120 : ℤ) • D =
-      Matrix.of (fun _ _ => (48 : ℤ))) :
-    R D * R D = (140 : ℤ) • R D ∧ L D * L D + (7 : ℤ) • R D = (84 : ℤ) • L D := by
-  have dj : D * J = (24 : ℤ) • J := by
-    ext i j
-    simp [Matrix.mul_apply, J, row]
-  have jd : J * D = (24 : ℤ) • J := by
-    ext i j
-    simp only [J, Matrix.mul_apply, of_apply, one_mul, Matrix.smul_apply, smul_eq_mul, mul_one]
-    rw [Finset.sum_congr rfl (fun k _ => symm k j), row]
-  have jj : J * J = (84 : ℤ) • J := by
-    ext i j
-    simp [J, Matrix.mul_apply, V]
-  have h : D * (D * D) - (22 : ℤ) • (D * D) + (120 : ℤ) • D = (48 : ℤ) • J := by
-    rw [cubic]
-    ext i j
-    simp [J]
-  have h4 := congrArg (fun Q => D * Q) h
-  rw [Matrix.mul_add, Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_smul,
-      Matrix.mul_smul, dj] at h4
-  have zz : Z D * Z D = (-20 : ℤ) • Z D + (1056 : ℤ) • J := by
-    unfold Z
-    simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul,
-      Matrix.mul_assoc]
-    linear_combination (norm := module) h4 - 2 • h
-  have jz : J * Z D = (288 : ℤ) • J := by
-    unfold Z
-    rw [Matrix.mul_sub, Matrix.mul_smul, ← Matrix.mul_assoc, jd, Matrix.smul_mul, jd]
-    module
-  have zj : Z D * J = (288 : ℤ) • J := by
-    unfold Z
-    rw [Matrix.sub_mul, Matrix.smul_mul, Matrix.mul_assoc, dj, Matrix.mul_smul, dj]
-    module
-  constructor
-  · unfold R
-    simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul,
-      jz, zj, jj, zz]
-    module
-  · unfold L R Z
-    simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.add_mul, Matrix.mul_add,
-      Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, dj, jd, jj]
-    module
-
 lemma squareSum (D : M) (symm : ∀ i j, D i j = D j i) (i j : V) :
     (D * D) i j = ∑ k, D i k * D j k := by
-  rw [Matrix.mul_apply]
+  rw [mul_apply]
   exact Finset.sum_congr rfl (fun k _ => by rw [symm k j])
 
 lemma symR (D : M) (symm : ∀ i j, D i j = D j i) (i j : V) :
@@ -87,70 +43,6 @@ lemma excess_nonneg (x : ℤ) : 0 ≤ x*x-x := by
   · nlinarith [mul_self_nonneg x]
   · have hx : 1 ≤ x := by omega
     nlinarith
-
-lemma row_binary (D : M) (symm : ∀ i j, D i j = D j i)
-    (diag : ∀ i, D i i = 2) (row : ∀ i, ∑ j, D i j = 24)
-    (rsq : R D * R D = (140 : ℤ) • R D) (i : V) :
-    R D i i ≤ 10 ∧ ∀ j, i ≠ j → D i j = 0 ∨ D i j = 1 := by
-  have pos : 0 ≤ (R D * R D) i i := by
-    rw [squareSum _ (symR D symm)]
-    exact Finset.sum_nonneg (fun _ _ => mul_self_nonneg _)
-  rw [rsq] at pos
-  simp only [R, Z, J, Matrix.smul_apply, smul_eq_mul, Matrix.sub_apply, of_apply, diag] at pos ⊢
-  let cost (j : V) := D i j * D i j - D i j - (if i = j then 2 else 0)
-  have posc (j : V) : 0 ≤ cost j := by
-    by_cases h : i = j
-    · subst j
-      norm_num [cost, diag]
-    · simpa [cost, h] using excess_nonneg (D i j)
-  have sumc : ∑ j, cost j = (D * D) i i - 26 := by
-    simp only [cost, Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ,
-      if_true, row, squareSum D symm]
-    ring
-  have bot : 0 ≤ ∑ j, cost j := Finset.sum_nonneg (fun j _ => posc j)
-  constructor
-  · omega
-  · intro j ne
-    have upper : cost j ≤ ∑ k, cost k :=
-      Finset.single_le_sum (fun k _ => posc k) (Finset.mem_univ j)
-    simp only [cost, if_neg ne, sub_zero] at upper
-    have h : D i j * D i j - D i j ≤ 1 := by
-      rw [sumc] at upper
-      omega
-    by_contra! bad
-    rcases (show D i j ≤ -1 ∨ 2 ≤ D i j by omega) with h'|h' <;> nlinarith
-
-lemma rbound (D : M) (symm : ∀ i j, D i j = D j i)
-    (rsq : R D * R D = (140 : ℤ) • R D)
-    (small : ∀ i, R D i i ≤ 10) (i j : V) :
-    -10 ≤ R D i j ∧ R D i j ≤ 10 := by
-  have dot (u v : V) : ∑ k, R D u k * R D v k = 140 * R D u v := by
-    rw [← squareSum _ (symR D symm), rsq]
-    simp only [Matrix.smul_apply, smul_eq_mul]
-  have p : 0 ≤ ∑ k, (R D i k + R D j k)*(R D i k + R D j k) :=
-    Finset.sum_nonneg (fun k _ => mul_self_nonneg _)
-  have q : 0 ≤ ∑ k, (R D i k - R D j k)*(R D i k - R D j k) :=
-    Finset.sum_nonneg (fun k _ => mul_self_nonneg _)
-  simp only [add_mul, mul_add, sub_mul, mul_sub, Finset.sum_add_distrib,
-    Finset.sum_sub_distrib, dot, symR D symm j i] at p q
-  have si := small i
-  have sj := small j
-  omega
-
-theorem gramBounds (D : M) (symm : ∀ i j, D i j = D j i)
-    (diag : ∀ i, D i i = 2) (row : ∀ i, ∑ j, D i j = 24)
-    (cubic : D * (D * D) - (22 : ℤ) • (D * D) + (120 : ℤ) • D =
-      Matrix.of (fun _ _ => (48 : ℤ))) :
-    (∀ i j, i ≠ j → D i j = 0 ∨ D i j = 1) ∧
-    (∀ i j, 2 ≤ (D*D) i j - 12*D i j ∧ (D*D) i j - 12*D i j ≤ 4) := by
-  have rsq := (identities D symm row cubic).1
-  have r := row_binary D symm diag row rsq
-  refine ⟨fun i => (r i).2, ?_⟩
-  intro i j
-  have h := rbound D symm rsq (fun i => (r i).1) i j
-  simp only [R, Z, J, Matrix.smul_apply, smul_eq_mul, Matrix.sub_apply, of_apply] at h
-  omega
-
 
 def blockSum (D : M) (S : Finset V) := ∑ i ∈ S, ∑ j ∈ S, D i j
 
@@ -170,50 +62,6 @@ lemma block_pos (D : M) (symm : ∀ i j, D i j = D j i) (S : Finset V) :
     simp only [Finset.mul_sum]
   rw [e]
   exact Finset.sum_nonneg (fun k _ => mul_self_nonneg _)
-
-lemma block_L (D : M) (symm : ∀ i j, D i j = D j i)
-    (rsq : R D * R D = (140 : ℤ) • R D)
-    (lsq : L D * L D + (7 : ℤ) • R D = (84 : ℤ) • L D) (S : Finset V) :
-    0 ≤ blockSum (L D) S := by
-  have symL (i j : V) : L D i j = L D j i := by
-    simp only [L, J, Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply,
-      of_apply, Matrix.one_apply, symm i j, eq_comm (a := i) (b := j)]
-  have h := block_pos _ (symR D symm) S
-  rw [rsq] at h
-  have q := block_pos _ symL S
-  have he := congrArg (fun A => blockSum A S) lsq
-  simp only [blockSum, Matrix.smul_apply, smul_eq_mul, Matrix.add_apply,
-    Finset.sum_add_distrib, ← Finset.mul_sum] at h q he ⊢
-  linarith
-
-theorem cliqueBound (D : M) (symm : ∀ i j, D i j = D j i)
-    (diag : ∀ i, D i i = 2) (row : ∀ i, ∑ j, D i j = 24)
-    (cubic : D * (D * D) - (22 : ℤ) • (D * D) + (120 : ℤ) • D =
-      Matrix.of (fun _ _ => (48 : ℤ))) (S : Finset V)
-    (clique : ∀ i ∈ S, ∀ j ∈ S, i ≠ j → D i j = 1) :
-    S.card ≤ 12 := by
-  obtain ⟨rsq,lsq⟩ := identities D symm row cubic
-  have h := block_L D symm rsq lsq S
-  have line (i : V) (hi : i ∈ S) :
-      ∑ j ∈ S, L D i j = 77 - 6*(S.card : ℤ) := by
-    calc
-      _ = ∑ j ∈ S, ((if i = j then 77 else 0 : ℤ) - 6) := by
-        apply Finset.sum_congr rfl
-        intro j hj
-        simp only [L, J, Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply,
-          Matrix.one_apply, of_apply, smul_eq_mul]
-        by_cases ne : i = j
-        · subst j
-          norm_num [diag]
-        · norm_num [ne,clique i hi j hj ne]
-      _ = _ := by
-        rw [Finset.sum_sub_distrib, Finset.sum_ite_eq]
-        simp [hi, mul_comm]
-  unfold blockSum at h
-  rw [Finset.sum_congr rfl line, Finset.sum_const, nsmul_eq_mul] at h
-  by_contra! bad
-  have b : (13 : ℤ) ≤ S.card := by omega
-  nlinarith
 
 /-! From the integer bounds to the cliques of the local graph. -/
 def line (D : M) (S : Finset V) : Prop :=
@@ -240,8 +88,71 @@ structure Rules (D : M) : Prop where
 lemma rules (D : M) (symm : ∀ i j, D i j = D j i)
     (diag : ∀ i, D i i = 2) (row : ∀ i, ∑ j, D i j = 24)
     (cubic : D * (D * D) - (22 : ℤ) • (D * D) + (120 : ℤ) • D =
-      Matrix.of (fun _ _ => (48 : ℤ))) : Rules D := by
-  obtain ⟨bin,bds⟩ := gramBounds D symm diag row cubic
+      of (fun _ _ => (48 : ℤ))) : Rules D := by
+  obtain ⟨rsq, lsq⟩ : R D * R D = (140 : ℤ) • R D ∧
+      L D * L D + (7 : ℤ) • R D = (84 : ℤ) • L D := by
+    have dj : D * J = (24 : ℤ) • J := by
+      ext i j
+      simp [mul_apply, J, row]
+    have jd : J * D = (24 : ℤ) • J := by
+      ext i j
+      simp only [J, mul_apply, of_apply, one_mul, Matrix.smul_apply, smul_eq_mul, mul_one]
+      rw [Finset.sum_congr rfl (fun k _ => symm k j), row]
+    have jj : J * J = (84 : ℤ) • J := by
+      ext i j
+      simp [J, mul_apply, V]
+    have e (X : M) : J * (D * X) = (24 : ℤ) • (J * X) := by
+      rw [← Matrix.mul_assoc, jd, smul_mul]
+    have c : D * (D * D) = (22 : ℤ) • (D * D) - (120 : ℤ) • D + (48 : ℤ) • J := by
+      rw [show (48 : ℤ) • J = of fun _ _ => 48 from rfl, ← cubic]
+      abel
+    constructor <;> simp only [R, Z, L, Matrix.sub_mul, Matrix.mul_sub, Matrix.add_mul,
+      Matrix.mul_add, smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one,
+      Matrix.mul_assoc, dj, jd, e, jj, c] <;> module
+  have rb (i : V) : R D i i ≤ 10 ∧ ∀ j, i ≠ j → D i j = 0 ∨ D i j = 1 := by
+    have pos : 0 ≤ (R D * R D) i i := by
+      rw [squareSum _ (symR D symm)]
+      exact Finset.sum_nonneg (fun _ _ => mul_self_nonneg _)
+    rw [rsq] at pos
+    simp only [R, Z, J, Matrix.smul_apply, smul_eq_mul, Matrix.sub_apply, of_apply, diag] at pos ⊢
+    let cost (j : V) := D i j * D i j - D i j - (if i = j then 2 else 0)
+    have posc (j : V) : 0 ≤ cost j := by
+      by_cases h : i = j
+      · subst j
+        norm_num [cost, diag]
+      · simpa [cost, h] using excess_nonneg (D i j)
+    have sumc : ∑ j, cost j = (D * D) i i - 26 := by
+      simp only [cost, Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ,
+        if_true, row, squareSum D symm]
+      ring
+    have bot : 0 ≤ ∑ j, cost j := Finset.sum_nonneg (fun j _ => posc j)
+    constructor
+    · omega
+    · intro j ne
+      have upper : cost j ≤ ∑ k, cost k :=
+        Finset.single_le_sum (fun k _ => posc k) (Finset.mem_univ j)
+      simp only [cost, if_neg ne, sub_zero] at upper
+      have h : D i j * D i j - D i j ≤ 1 := by
+        rw [sumc] at upper
+        omega
+      by_contra! bad
+      rcases (show D i j ≤ -1 ∨ 2 ≤ D i j by omega) with h'|h' <;> nlinarith
+  have bin := fun i => (rb i).2
+  have bds (i j : V) : 2 ≤ (D*D) i j - 12*D i j ∧ (D*D) i j - 12*D i j ≤ 4 := by
+    have dot (u v : V) : ∑ k, R D u k * R D v k = 140 * R D u v := by
+      rw [← squareSum _ (symR D symm), rsq]
+      simp only [Matrix.smul_apply, smul_eq_mul]
+    have p : 0 ≤ ∑ k, (R D i k + R D j k)*(R D i k + R D j k) :=
+      Finset.sum_nonneg (fun k _ => mul_self_nonneg _)
+    have q : 0 ≤ ∑ k, (R D i k - R D j k)*(R D i k - R D j k) :=
+      Finset.sum_nonneg (fun k _ => mul_self_nonneg _)
+    simp only [add_mul, mul_add, sub_mul, mul_sub, Finset.sum_add_distrib,
+      Finset.sum_sub_distrib, dot, symR D symm j i] at p q
+    have si := (rb i).1
+    have sj := (rb j).1
+    have h : -10 ≤ R D i j ∧ R D i j ≤ 10 := by omega
+    simp only [R, Z, J, Matrix.smul_apply, smul_eq_mul, Matrix.sub_apply, of_apply] at h
+    omega
   have ad (i j : V) : A D i j = D i j - (if i = j then 2 else 0) := by
     by_cases ne : i = j
     · subst j
@@ -289,12 +200,43 @@ lemma rules (D : M) (symm : ∀ i j, D i j = D j i)
     have b := bds i j
     omega
   refine ⟨symm,diag,bin,size,fun i j hj => (edge i j hj).1,fun i j hj => (edge i j hj).2,
-    ?_,cliqueBound D symm diag row cubic⟩
-  intro j k h
-  have ne : j ≠ k := by rintro rfl; rw [diag] at h; contradiction
-  have c := count j k ne
-  have b := bds j k
-  omega
+    ?_,fun S clique => ?_⟩
+  · intro j k h
+    have ne : j ≠ k := by rintro rfl; rw [diag] at h; contradiction
+    have c := count j k ne
+    have b := bds j k
+    omega
+  · have h : 0 ≤ blockSum (L D) S := by
+      have symL (i j : V) : L D i j = L D j i := by
+        simp only [L, J, Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply,
+          of_apply, one_apply, symm i j, eq_comm (a := i) (b := j)]
+      have h := block_pos _ (symR D symm) S
+      rw [rsq] at h
+      have q := block_pos _ symL S
+      have he := congrArg (fun A => blockSum A S) lsq
+      simp only [blockSum, Matrix.smul_apply, smul_eq_mul, Matrix.add_apply,
+        Finset.sum_add_distrib, ← Finset.mul_sum] at h q he ⊢
+      linarith
+    have line (i : V) (hi : i ∈ S) :
+        ∑ j ∈ S, L D i j = 77 - 6*(S.card : ℤ) := by
+      calc
+        _ = ∑ j ∈ S, ((if i = j then 77 else 0 : ℤ) - 6) := by
+          apply Finset.sum_congr rfl
+          intro j hj
+          simp only [L, J, Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply,
+            one_apply, of_apply, smul_eq_mul]
+          by_cases ne : i = j
+          · subst j
+            norm_num [diag]
+          · norm_num [ne,clique i hi j hj ne]
+        _ = _ := by
+          rw [Finset.sum_sub_distrib, Finset.sum_ite_eq]
+          simp [hi, mul_comm]
+    unfold blockSum at h
+    rw [Finset.sum_congr rfl line, Finset.sum_const, nsmul_eq_mul] at h
+    by_contra! bad
+    have b : (13 : ℤ) ≤ S.card := by omega
+    nlinarith
 
 variable {D : M}
 lemma fewLocal (r : Rules D) {i j k : V} (hj : j ∈ N D i) (hk : k ∈ N D i)
@@ -482,13 +424,9 @@ lemma overlap (r : Rules D) {S T : Finset V} (s : line D S) (t : line D T) (ne :
   simp only [Finset.sum_const, nsmul_eq_mul, mul_one] at h
   omega
 
-theorem localLines (D : M) (symm : ∀ i j, D i j = D j i)
-    (diag : ∀ i, D i i = 2) (row : ∀ i, ∑ j, D i j = 24)
-    (cubic : D * (D * D) - (22 : ℤ) • (D * D) + (120 : ℤ) • D =
-      Matrix.of (fun _ _ => (48 : ℤ))) (i : V) :
+theorem localLines (r : Rules D) (i : V) :
     ∃ S T : Finset V, S ≠ T ∧ (∀ U, line D U ∧ i ∈ U ↔ U = S ∨ U = T) ∧
       (∀ j, D i j = 1 → ∃! U, line D U ∧ i ∈ U ∧ j ∈ U) := by
-  have r := rules D symm diag row cubic
   obtain ⟨X,Y,cov,dis,s,t⟩ := parts r i
   let S := insert i X
   let T := insert i Y
@@ -496,7 +434,7 @@ theorem localLines (D : M) (symm : ∀ i j, D i j = D j i)
   have ti : i ∈ T := Finset.mem_insert_self _ _
   have one (j : V) (hj : D i j = 1) :
       (j ∈ S ∧ j ∉ T) ∨ (j ∈ T ∧ j ∉ S) := by
-    have ne : j ≠ i := by rintro rfl; rw [diag] at hj; contradiction
+    have ne : j ≠ i := by rintro rfl; rw [r.diag] at hj; contradiction
     have u : j ∈ X ∪ Y := by rw [cov]; exact (memN _ _ _).mpr hj
     simp only [S,T,Finset.mem_insert,ne,false_or]
     rcases Finset.mem_union.mp u with h|h
@@ -564,26 +502,19 @@ lemma match_square {Y : Type} [Fintype Y] [DecidableEq Y] (F : Matrix Y Y ℤ)
     rw [ha, hb, if_pos rfl] at h
     split at h <;> simp_all
   subst b
-  simp [Matrix.mul_apply, ha, hb, Matrix.one_apply]
+  simp [mul_apply, ha, hb, one_apply]
 
-theorem globalLines (D : M) (diag : ∀ i, D i i = 2)
-    (bits : ∀ i j, i ≠ j → D i j = 0 ∨ D i j = 1)
-    (loc : ∀ i : V, ∃ S T : Finset V, S ≠ T ∧
-      (∀ U, line D U ∧ i ∈ U ↔ U = S ∨ U = T) ∧
-      (∀ j, D i j = 1 → ∃! U, line D U ∧ i ∈ U ∧ j ∈ U)) :
-    ∃ (P : Matrix V (Fin 14) ℤ) (F : Matrix (Fin 14) (Fin 14) ℤ),
-      (∀ i j, P i j = 0 ∨ P i j = 1) ∧ (∀ i, ∑ j, P i j = 2) ∧
-      (∀ j, ∑ i, P i j = 12) ∧
-      (∀ i j, F i j = F j i) ∧ (∀ i, F i i = 0) ∧
-      (∀ i j, F i j = 0 ∨ F i j = 1) ∧ (∀ i, ∑ j, F i j = 1) ∧
-      F * F = 1 ∧ P * Pᵀ = D ∧
-      Pᵀ * P = (11 : ℤ) • (1 : Matrix (Fin 14) (Fin 14) ℤ) +
-        Matrix.of (fun _ _ => (1 : ℤ)) - F := by
+end C99Gram
+
+open C99Gram Matrix in
+theorem OMA.solution : OMA.R_Conway99Graph_conway99Graph_R1_H1_R1.H2 := by
+  intro D symm diag row cubic
+  have r := rules D symm diag row cubic
   classical
   let L := Finset.univ.filter (line D)
   have mem (U : Finset V) : U ∈ L ↔ line D U := by simp [L]
   have two (i : V) : (L.filter (fun S => i ∈ S)).card = 2 := by
-    obtain ⟨S,T,ne,h,_⟩ := loc i
+    obtain ⟨S,T,ne,h,_⟩ := localLines r i
     have z : L.filter (fun U => i ∈ U) = {S,T} := by
       ext U; simp only [Finset.mem_filter, mem, h, Finset.mem_insert, Finset.mem_singleton]
     rw [z]; simp [ne]
@@ -603,7 +534,7 @@ theorem globalLines (D : M) (diag : ∀ i, D i i = 2)
   let C (j) := (e j).val
   have prop (j) : line D (C j) := (mem _).mp (e j).property
   have inj : Function.Injective C := fun _ _ h => e.injective (Subtype.ext h)
-  let P : Matrix V (Fin 14) ℤ := Matrix.of fun i j => if i ∈ C j then 1 else 0
+  let P : Matrix V (Fin 14) ℤ := of fun i j => if i ∈ C j then 1 else 0
   have pb (i j) : P i j = 0 ∨ P i j = 1 := by by_cases a : i ∈ C j <;> simp [P,a]
   have pr (i) : ∑ j, P i j = 2 := by
     change (∑ j, if i ∈ (e j).val then (1 : ℤ) else 0) = 2
@@ -612,7 +543,7 @@ theorem globalLines (D : M) (diag : ∀ i, D i i = 2)
     simp [two]
   have pc (j) : ∑ i, P i j = 12 := by simp [P, (prop j).1]
   have uniq (i j) (h : D i j = 1) : ∃! k, i ∈ C k ∧ j ∈ C k := by
-    obtain ⟨_,_,_,_,allj⟩ := loc i
+    obtain ⟨_,_,_,_,allj⟩ := localLines r i
     obtain ⟨U,⟨a,b,c⟩,un⟩ := allj j h
     obtain ⟨k,ek⟩ := e.surjective ⟨U,(mem U).mpr a⟩
     have ck : C k = U := congrArg Subtype.val ek
@@ -620,12 +551,12 @@ theorem globalLines (D : M) (diag : ∀ i, D i i = 2)
     exact (un (C l) ⟨prop l,hl⟩).trans ck.symm
   have xx : P * Pᵀ = D := by
     ext i j
-    simp only [Matrix.mul_apply, transpose_apply]
+    simp only [mul_apply, transpose_apply]
     by_cases eq : i = j
     · subst j
       rw [diag, ← pr i]
       exact Finset.sum_congr rfl fun k _ => by rcases pb i k with a|a <;> simp [a]
-    rcases bits i j eq with h|h
+    rcases r.bin i j eq with h|h
     · rw [h]
       refine Finset.sum_eq_zero ?_
       intro k _
@@ -645,7 +576,7 @@ theorem globalLines (D : M) (diag : ∀ i, D i i = 2)
   have yy (i j) : (Pᵀ * P) i j = ((C i ∩ C j).card : ℤ) := by
     have u (k) : P k i * P k j = if k ∈ C i ∩ C j then 1 else 0 := by
       by_cases a : k ∈ C i <;> by_cases b : k ∈ C j <;> simp [P,a,b]
-    simp only [Matrix.mul_apply, transpose_apply, u]
+    simp only [mul_apply, transpose_apply, u]
     simp only [Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.univ_inter]
   have small (i j) (ne : i ≠ j) : (C i ∩ C j).card ≤ 1 := by
     refine Finset.card_le_one.mpr ?_
@@ -660,7 +591,7 @@ theorem globalLines (D : M) (diag : ∀ i, D i i = 2)
   have formula (i j) : F i j = 11 * (if i = j then 1 else 0) + 1 -
       ((C i ∩ C j).card : ℤ) := by
     simp only [F, Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply,
-      Matrix.one_apply, smul_eq_mul, of_apply, yy]
+      one_apply, smul_eq_mul, of_apply, yy]
   have fs (i j) : F i j = F j i := by
     rw [formula, formula, Finset.inter_comm]
     by_cases e : i = j
@@ -675,18 +606,12 @@ theorem globalLines (D : M) (diag : ∀ i, D i i = 2)
     omega
   have fr (i) : ∑ j, F i j = 1 := by
     have w : ∑ j, (Pᵀ * P) i j = 24 := by
-      simp only [Matrix.mul_apply, transpose_apply]
+      simp only [mul_apply, transpose_apply]
       rw [Finset.sum_comm]
       simp_rw [← Finset.mul_sum, pr]
       rw [← Finset.sum_mul, pc]; norm_num
-    simp only [F, Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply,
+    simp only [F, Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, one_apply,
       smul_eq_mul, of_apply, Finset.sum_sub_distrib, Finset.sum_add_distrib,
       ← Finset.mul_sum, Finset.sum_ite_eq, Finset.mem_univ, if_true, w]
     norm_num
   exact ⟨P,F,pb,pr,pc,fs,fd,fb,fr,match_square F fs fb fr,xx,by unfold F; abel⟩
-end C99Gram
-
-theorem OMA.solution : OMA.R_Conway99Graph_conway99Graph_R1_H1_R1.H2 := by
-  intro D symm diag row cubic
-  exact C99Gram.globalLines D diag (C99Gram.gramBounds D symm diag row cubic).1
-    (C99Gram.localLines D symm diag row cubic)

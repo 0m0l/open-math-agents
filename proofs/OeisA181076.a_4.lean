@@ -1,10 +1,13 @@
 import FormalConjectures.OEIS.«181076»
 
-open PowerSeries OeisA181076
+/-! Compute the fourth coefficient by restricting the exponential expansion to degrees zero to four.
+Adapted from the existing coefficient proofs in this repository; original solve credit is retained. -/
 
+open PowerSeries OeisA181076 Finset
+
+set_option maxHeartbeats 0 in
 theorem OMA.solution : type_of% @OeisA181076.a_4 := by
   erw [a, coeff_subst' ⟨1, rfl⟩,
-    finsum_eq_sum_of_support_subset _ (s := {0,1,2,3,4}) fun d ↦ Not.imp_symm fun h ↦ by
-      simp [X_pow_dvd_iff.1 (pow_dvd_pow_of_dvd (X_dvd_iff.2 rfl : X ∣ hannaLog _) d) 4 (by simp at h; omega)]]
-  norm_num [pow_succ, coeff_mul, hannaLog]
-  decide +kernel
+    finsum_eq_sum_of_support_subset _ (s := {0,1,2,3,4}) ?_] <;>
+    (try rintro (_|_|_|_|_|d) h) <;> simp [pow_succ, coeff_mul,
+      Nat.antidiagonal_succ, hannaLog] at * <;> decide +kernel

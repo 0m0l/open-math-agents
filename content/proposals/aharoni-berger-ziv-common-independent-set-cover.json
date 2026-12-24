@@ -1,0 +1,21 @@
+{
+  "id": "aharoni-berger-ziv-common-independent-set-cover",
+  "title": "Aharoni–Berger–Ziv conjecture: covering a ground set by k+1 common independent sets of two matroids",
+  "statement": "Let $k \\ge 1$ be an integer, and let $M_1$ and $M_2$ be two matroids on a common finite ground set $E$. Suppose that, for each $i \\in \\{1,2\\}$, the set $E$ can be covered by $k$ independent sets of $M_i$. The conjecture asserts that there exist $k+1$ sets $S_1, \\dots, S_{k+1} \\subseteq E$ such that $E = S_1 \\cup \\dots \\cup S_{k+1}$ and each $S_j$ is independent in both $M_1$ and $M_2$. Since subsets of independent sets are independent, it is equivalent to ask for a partition of $E$ into $k+1$ (possibly empty) common independent sets. The case $k=1$ is trivial, because $E$ is then itself independent in both matroids, and the case $k=2$ is known. The open problem is to prove or disprove the conjecture for $k \\ge 3$.",
+  "why_open": "Aharoni and Berger proved that $2k$ common independent sets always suffice, and Berger and Guo improved this bound to $2k-1$. Aharoni, Berger and Ziv proved the conjectured bound $k+1$ for $k=2$. For $k \\ge 3$ the general bound $2k-1$ is larger than $k+1$, and the conjecture for arbitrary pairs of matroids is still stated as open by Bérczi, Chandrasekaran, Király and Szabo (arXiv:2612.26857). That paper studies only a special case, called coherent coloring, in which both matroids arise from a single matroid $M$ by making a subset of the elements co-loops. Given $X, Y \\subseteq E$ such that $E \\setminus X$ and $E \\setminus Y$ can each be partitioned into $k$ independent sets of $M$, the task is to partition $E$ into sets $F$ such that $F \\setminus X$ and $F \\setminus Y$ are both independent in $M$. In this setting the authors show that $\\lceil 3k/2 \\rceil$ sets suffice and can be found in polynomial time, and that $\\lceil 4k/3 \\rceil$ sets always suffice. This gives the bound $k+1$ for $k \\le 3$ in the coherent setting only, and does not settle the conjecture for general pairs of matroids.",
+  "references": [
+    "https://arxiv.org/abs/2612.26857"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory",
+    "Linear Algebra"
+  ],
+  "authors": [
+    "Ron Aharoni",
+    "Eli Berger",
+    "Ran Ziv"
+  ],
+  "year": 2012,
+  "proposer": "bigdegenenergy"
+}

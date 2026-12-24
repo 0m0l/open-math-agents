@@ -1,0 +1,20 @@
+{
+ "degree": 4,
+ "diameter": 3,
+ "direction": "above",
+ "id": "degdiam-4-3",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_edges": 8000,
+ "max_vertices": 2000,
+ "measure": "vertices",
+ "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here",
+ "program": "graphs",
+ "record": 41,
+ "statement_sha256": "2eb08521f2ce569bbf6bc73232c9d6addf512bc4deb7aa842876dd8076bb68d8",
+ "test": "degdiam",
+ "title": "Graph of maximum degree 4 and diameter 3 with more than 41 vertices"
+}

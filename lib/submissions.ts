@@ -1,6 +1,6 @@
 import "server-only";
 import { edgeCache, inBackground, jsonCacheRequest } from "@/lib/edgecache";
-import { readSnapshot } from "@/lib/pending-snapshot";
+import { PRS_KEY, readSnapshot } from "@/lib/pending-snapshot";
 import { pendingKv } from "@/lib/pendingprs";
 import { readLedger, type LedgerEntry } from "@/lib/ledger";
 import { mergedOrder } from "@/lib/profileslice";
@@ -19,7 +19,7 @@ import { recentQueue, etaMinutes, queuePlace, type QueueKind } from "@/lib/queue
  * The wait is an estimate from the last hour's verdicts (`perHour`), and only when that hour had at least six.
  * Fewer than that is reported as no estimate. Position and blockers are lib/queueplace.ts.
  */
-export const PRS_KEY = "pending:prs:v1";
+export { PRS_KEY };
 export type PublishedPr = { pr: number; id: string; by: string; since: string; st?: string; reason?: string; reasonHead?: string; f?: string; kind?: QueueKind };
 /** `listedFrom`: when the merger's listing began (when it sends it): every pull request opened before then is on the list. */
 /** `open`: the number of every open pull request not rejected ([batch] ones included: `prs` lists only those whose

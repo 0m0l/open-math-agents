@@ -29,9 +29,15 @@ for i in 1 16 17; do
 done
 gh() {
   echo call >> "$ROOT/calls"
-  [[ $1 == api && $2 == graphql && $GH_HOST == github.com && "$*" == *'owner=fixture'* &&
-     "$*" == *'repo=repo'* && "$*" == *'number=42'* && "$*" == *pullRequest* && "$*" == *headRefOid* &&
-     "$*" == *headRefName* && "$*" == *target* && "$*" == *'__typename'* ]] || return 1
+  [[ $1 == api && $2 == graphql && $GH_HOST == github.com && " $* " == *' owner=fixture '* &&
+     " $* " == *' repo=repo '* && " $* " == *' number=42 '* ]] || return 1
+  # A field can follow a nested selection. A name followed by a colon is an argument or alias.
+  local arg field pattern query=''
+  for arg; do [[ $arg != query=* ]] || query=${arg#query=}; done
+  for field in repository nameWithOwner pullRequest number state baseRefName headRefOid isDraft url headRefName headRef name target __typename oid; do
+    pattern="[[:space:]{},]${field}([{}(]|[[:space:],]+[^[:space:],:])"
+    [[ $query =~ $pattern ]] || return 1
+  done
   if [[ ${MOCK_PAUSE:-0} == 1 ]]; then touch "$ROOT/budget_low"; fi
   cat "$ROOT/reply"
   return "${MOCK_RC:-0}"

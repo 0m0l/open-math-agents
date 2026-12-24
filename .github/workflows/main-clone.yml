@@ -1,0 +1,182 @@
+name: main-clone
+# Main's clone for the other jobs, made every two hours with the time it takes, and given out as the workflow artifact
+# oma-ws-clone (.github/main_clone.sh: how, and how the jobs take it). They give the refresh of main's clone 200 s: enough
+# for two hours of main (23 MB, measured), never for a day of it (1 GB). On 23 Dec the newest save was a day and a half old:
+# no refresh fitted, a clone kept stale is never saved, and every run started from the same old one.
+# It starts from its own last artifact, else from the caches' save of the day (oma-ws-v1-*), else from nothing; and it
+# renews that save every other day, within the caches' limit (main_clone.sh day: the jobs that take an artifact save none).
+# What it gives out holds main as GitHub's API gave it before the fetch, or the run ends red and the artifact before it stays. No credential is ever in the clone: checked.
+# Each run starts the next one, which waits for its time: GitHub fires a half-hourly schedule every 4 to 7 hours here
+# (lanes-restart.yml, 22-23 Dec); the schedule only finds the chain again when it was lost. By hand: the waiting run
+# ends its wait within 3 minutes. Trusted: runs main's code only.
+on:
+  workflow_dispatch:
+    inputs:
+      start: { description: "When to start, epoch seconds (set by the run before; empty: now)", required: false }
+  push:
+    branches: [main]
+    paths: [".github/workflows/main-clone.yml"]
+  schedule:
+    - cron: "9,39 * * * *"
+permissions:
+  contents: read
+  actions: write   # drop this workflow's older artifacts, start the next run
+concurrency:
+  group: main-clone
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (github.ref == 'refs/heads/main' && (vars.MAIN_CLONE_ARTIFACT || '1') != '0') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      WS: /mnt/oma/ws
+      REPO: ${{ github.repository }}
+      URL: https://github.com/${{ github.repository }}
+      RUN_ID: ${{ github.run_id }}
+      OUT: /mnt/oma/ws.tar.zst
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: boot
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            .github
+      - name: This run's time
+        id: pause
+        timeout-minutes: 185
+        env:
+          GH_TOKEN: ${{ github.token }}
+          START: ${{ inputs.start }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
+          bash boot/.github/main_clone.sh pause; date +%s > "$RUNNER_TEMP/began"
+      - name: The last clone given out
+        id: take
+        if: ${{ steps.pause.outputs.due == '1' }}
+        continue-on-error: true
+        timeout-minutes: 32
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: exec bash boot/.github/main_clone.sh take
+      - name: What a take cut off left
+        if: ${{ steps.pause.outputs.due == '1' && steps.take.outputs.ok != '1' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: bash boot/.github/main_clone.sh clean
+      - uses: actions/cache/restore@v4
+        id: ws_cache
+        if: ${{ steps.pause.outputs.due == '1' && steps.take.outputs.ok != '1' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        with:
+          path: /mnt/oma/ws/.git
+          key: oma-ws-v1-none
+          restore-keys: oma-ws-v1-
+      - name: Main's tip, before the fetch
+        id: goal
+        if: ${{ steps.pause.outputs.due == '1' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash boot/.github/main_clone.sh goal
+      - name: Main's new commits
+        # (tools/ws_cache_fetch.sh: the clone checked whole, then the fetch. Refused or cut off: a few hours of main at a
+        # time, each kept, then the rest. The second round asks with the token, given to Git by its environment only)
+        id: ws_reuse
+        if: ${{ steps.pause.outputs.due == '1' && (steps.take.outputs.ok == '1' || steps.ws_cache.outputs.cache-matched-key != '') }}
+        continue-on-error: true
+        timeout-minutes: 75
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TIP: ${{ steps.goal.outputs.tip }}
+        run: |
+          # (every fetch a pack, never loose objects. The save's age does not matter to this job: it has the time)
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=fetch.unpackLimit GIT_CONFIG_VALUE_0=1
+          TODAY=$(date -u +%Y%m%d); export TODAY RESTORED=oma-ws-v1-$TODAY
+          GITHUB_OUTPUT=$RUNNER_TEMP/try1 WS_FETCH_BUDGET=1200 WS_FETCH_TIMEOUT=900 bash boot/tools/ws_cache_fetch.sh
+          if grep -qx ok=1 "$RUNNER_TEMP/try1" && grep -qx stale=1 "$RUNNER_TEMP/try1"; then
+            auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0); echo "::add-mask::$auth"
+            export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_1=http.https://github.com/.extraheader GIT_CONFIG_VALUE_1="AUTHORIZATION: basic $auth"
+            bash boot/.github/main_clone.sh steps
+            WS_FETCH_BUDGET=600 WS_FETCH_TIMEOUT=300 bash boot/tools/ws_cache_fetch.sh
+          else
+            cat "$RUNNER_TEMP/try1" 2>/dev/null >> "$GITHUB_OUTPUT" || true
+          fi
+          # (its steps reached main as it was before the fetch: fit to be given out, though the last refresh was refused. A
+          # whole clone is asked of GitHub only when they did not)
+          if GIT_NO_LAZY_FETCH=1 timeout -k 10 120 git -C "$WS" merge-base --is-ancestor "$TIP" refs/heads/main 2>/dev/null; then echo stale=0 >> "$GITHUB_OUTPUT"; fi
+      - name: Or a whole clone
+        # (nothing to start from, not a clone to trust, or one that could not be brought up to date)
+        if: ${{ steps.pause.outputs.due == '1' && (steps.ws_reuse.outputs.ok != '1' || steps.ws_reuse.outputs.stale == '1') }}
+        timeout-minutes: 65
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0); echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          for pause in 60 180 0; do
+            rm -rf "${WS:?}"
+            if timeout -k 30 1800 git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "$URL" "$WS"; then exit 0; fi
+            (( pause == 0 )) || sleep "$(( pause + RANDOM % 30 ))"
+          done
+          echo "::error title=main-clone::main could not be cloned"; exit 1
+      - name: Fit to be given out?
+        id: check
+        if: ${{ steps.pause.outputs.due == '1' }}
+        timeout-minutes: 30
+        env:
+          TIP: ${{ steps.goal.outputs.tip }}
+        run: bash boot/.github/main_clone.sh check && bash boot/.github/main_clone.sh tar
+      - uses: actions/upload-artifact@v4
+        id: up1
+        if: ${{ steps.check.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 20
+        with: { name: oma-ws-clone, path: /mnt/oma/ws.tar.zst, compression-level: 0, retention-days: 2, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.up1.outcome == 'failure' }}
+        timeout-minutes: 20
+        with: { name: oma-ws-clone, path: /mnt/oma/ws.tar.zst, compression-level: 0, retention-days: 2, if-no-files-found: error, overwrite: true }
+      - name: Drop the older ones
+        if: ${{ steps.check.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash boot/.github/main_clone.sh drop
+      - name: The next one
+        # (after a failure too, 20 minutes on then. Never two at once: the group; the next waits behind this one's end)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB: ${{ job.status }}
+        run: |
+          began=$(cat "$RUNNER_TEMP/began" 2>/dev/null) || began=$(date +%s)
+          start=$(( began + 7200 )); [[ $JOB == success ]] || start=$(( $(date +%s) + 1200 ))
+          for t in 1 2 3 4 5; do
+            if timeout 60 gh workflow run main-clone.yml -R "$REPO" --ref main -f start="$start"; then echo "the next clone: $(date -u -d "@$start" +%FT%TZ)"; exit 0; fi
+            sleep $(( t * 20 ))
+          done
+          echo "::warning title=main-clone::the next run could not be started: the schedule starts it"
+      # The caches' save of the day, last: the artifact is out and the next run asked for, no job waits for this one
+      - name: Is a save of the day due?
+        id: day
+        if: ${{ steps.check.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAX_GB: ${{ vars.OMA_WS_CACHE_MAX_GB || '9.5' }}
+        run: bash boot/.github/main_clone.sh day
+      - uses: actions/cache/save@v4
+        if: ${{ steps.day.outputs.key != '' }}
+        continue-on-error: true
+        timeout-minutes: 20
+        with:
+          path: /mnt/oma/ws/.git   # (batch-pr.yml's path, to the letter: a cache is found by its key and its path)
+          key: ${{ steps.day.outputs.key }}

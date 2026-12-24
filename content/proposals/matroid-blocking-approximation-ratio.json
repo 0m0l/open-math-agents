@@ -1,0 +1,17 @@
+{
+  "id": "matroid-blocking-approximation-ratio",
+  "title": "Improving the approximation ratio for deterministic matroid blocking",
+  "statement": "Let $M=(E,\\mathcal I)$ be a matroid on a nonempty finite set given by an independence oracle. Each element $i$ has a known rational reward $w_i\\in[0,1]$ and a known positive integer delay $d_i$, encoded in binary. At round $t$ a schedule chooses $S_t\\in\\mathcal I$ and gains $\\sum_{i\\in S_t}w_i$. Initially all elements are available. Two selections of element $i$ must be at least $d_i$ rounds apart. Let $\\operatorname{OPT}(T)$ be the maximum total reward of a feasible $T$-round schedule.\n\nDo there exist absolute constants $\\varepsilon>0$ and $C\\geq0$ and a randomized algorithm that, without being given the horizon, emits a feasible schedule whose first $T$ rounds have expected reward at least $(1-1/e+\\varepsilon)\\operatorname{OPT}(T)-C\\max_i d_i\\,\\operatorname{rk}(M)$ for every instance and every $T\\geq1$? The time and number of independence queries needed to emit the first $T$ rounds must be polynomial in $T$ and the input bit length.",
+  "why_open": "Papadigenopoulos and Caramanis ask in their NeurIPS 2021 conclusion whether their factor $1-1/e$ is optimal for general matroids. This formulation uses the finite-horizon additive term from their Theorem 4.2. Remark 4.3 gives a matching example for their algorithm. Their Theorem 3.5 concerns recurrent submodular welfare. The hardness reduction of Atsidakou et al. (ICML 2021, supplement, Theorem 5) uses downward-closed feasible sets that can fail matroid exchange. Simchi-Levi et al. study a cardinality constraint with recovering rewards. Cesa-Bianchi et al. (COLT 2026) study adversarial rewards and one choice per round, with common delays in their main results. The papers reviewed leave the general-matroid factor unresolved.",
+  "references": [
+    "https://proceedings.neurips.cc/paper_files/paper/2021/file/c44bebb973e14fe539676e0e9155b121-Paper.pdf#page=9",
+    "https://proceedings.neurips.cc/paper_files/paper/2021/file/c44bebb973e14fe539676e0e9155b121-Paper.pdf#page=7",
+    "https://proceedings.mlr.press/v139/atsidakou21a/atsidakou21a-supp.pdf#page=3",
+    "https://arxiv.org/html/2106.14813v2#S2",
+    "https://proceedings.mlr.press/v336/cesa-bianchi26a.html"
+  ],
+  "fields": ["Combinatorics", "Computer Science", "Computational Complexity"],
+  "authors": ["Orestis Papadigenopoulos", "Constantine Caramanis"],
+  "year": 2021,
+  "proposer": "rpinho"
+}

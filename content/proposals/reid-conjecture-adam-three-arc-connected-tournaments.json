@@ -1,0 +1,20 @@
+{
+  "id": "reid-conjecture-adam-three-arc-connected-tournaments",
+  "title": "Reid's conjecture: Adam's arc-reversal conjecture for tournaments of arc-connectivity three",
+  "statement": "**Conjecture (K. B. Reid, 1984).** Let $T$ be a tournament that is 3-arc-connected but not 4-arc-connected: $T$ is strongly connected, it stays strongly connected after the removal of any two arcs, and some set of three arcs has a removal that destroys strong connectivity. Then $T$ has an arc whose reversal strictly decreases the number of directed cycles of $T$.\n\nHere a directed cycle is a directed cycle subgraph (cycles are counted once, not once per starting vertex), and reversing the arc $a\\to b$ replaces it by $b\\to a$. Reid and Salas define $k$-arc-connected by reversal instead of removal (reversing fewer than $k$ arcs always leaves a strongly connected tournament); for tournaments the two definitions agree, because a smallest set of arcs whose reversal destroys strong connectivity is exactly the set of arcs leaving some vertex set.\n\n**Problem.** Prove or disprove the conjecture.\n\n**Context.** A. Adam conjectured in 1964 that every digraph with a directed cycle has an arc whose reversal reduces the number of directed cycles. This fails for multigraphs and, by Thomassen (2023), for strongly 2-connected oriented graphs; the case of tournaments is open (it is the desk problem opg-adams-conjecture). Reid proved the tournament case when the tournament is 2-arc-connected but not 3-arc-connected and conjectured the next case, stated above. A proof would reduce Adam's conjecture for tournaments to strong tournaments of arc-connectivity at least four.",
+  "why_open": "K. B. Reid, Monochromatic reachability, complementary cycles, and single arc reversals in tournaments, in Graph Theory Singapore 1983, Lecture Notes in Mathematics 1073, Springer 1984, 11-21, proved Adam's conjecture for strongly connected tournaments that are 2-arc-connected but not 3-arc-connected. C. D. Salas, Adam's Conjecture and Arc Reversal Problems (M.A. thesis, California State University San Bernardino, 2016), attributes to Reid the conjecture that it also holds for tournaments that are 3-arc-connected but not 4-arc-connected, proves only one subcase (Theorem 4.12: a vertex of outdegree three whose three outneighbours induce an acyclic subtournament), and states that the case where they form a cycle, and the conjecture itself, remain open. C. Thomassen, Adam's conjecture, J. Combin. Theory Ser. B 161 (2023) 15-20, and the Open Problem Garden page list the tournament case of Adam's conjecture as open and mention no proof for arc-connectivity three. We found no later paper that settles it. We have not read Reid's 1984 paper itself; the attribution follows Salas. No citation search in MathSciNet or zbMATH was made.",
+  "references": [
+    "https://scholarworks.lib.csusb.edu/etd/337",
+    "https://doi.org/10.1016/j.jctb.2023.01.005",
+    "https://www.openproblemgarden.org/op/adams_conjecture"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "K. B. Reid"
+  ],
+  "year": 1984,
+  "proposer": "zaileron"
+}

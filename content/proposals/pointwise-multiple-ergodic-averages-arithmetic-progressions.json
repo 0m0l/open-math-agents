@@ -1,0 +1,18 @@
+{
+  "id": "pointwise-multiple-ergodic-averages-arithmetic-progressions",
+  "title": "Pointwise convergence of multiple ergodic averages along arithmetic progressions",
+  "statement": "Let $(X,\\mathcal B,\\mu)$ be a probability space and let $T:X\\to X$ be an invertible measurable map with measurable inverse such that $\\mu(T^{-1}B)=\\mu(B)$ for every $B\\in\\mathcal B$. For every integer $k\\ge 3$ and every choice of bounded measurable functions $f_1,\\ldots,f_k:X\\to\\mathbb C$, must the averages $A_N(x)=\\frac{1}{N}\\sum_{n=1}^{N}\\prod_{j=1}^{k}f_j(T^{jn}x)$ converge as $N\\to\\infty$ for $\\mu$-almost every $x\\in X$? Here $T^{jn}$ denotes the $jn$-fold iterate of $T$, and $N$ ranges over the positive integers.",
+  "why_open": "Frantzikinakis lists this pointwise convergence question in his 2011 arXiv survey. Bourgain proved almost-everywhere convergence for two functions in 1990, and Host and Kra proved convergence in $L^2(\\mu)$ for every finite number of functions in 2005. For continuous functions on nilsystems, Leibman's orbit equidistribution theorem gives pointwise convergence. Almost-everywhere convergence for arbitrary measure-preserving systems remains open even for three functions.",
+  "references": [
+    "https://arxiv.org/abs/1103.3808"
+  ],
+  "fields": [
+    "Dynamical Systems",
+    "Measure & Integration"
+  ],
+  "authors": [
+    "Nikos Frantzikinakis"
+  ],
+  "year": 2011,
+  "proposer": "bigdegenenergy"
+}

@@ -1,108 +1,70 @@
 import OMAStatements.S_mo_125606
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_125606
+theorem OMA.S_mo_125606.rec_aux (n : ℕ) (a b : Fin (n+1) → ℕ) (ha : StrictMono a) :
+    OMA.S_mo_125606.binomSchur a b = (OMA.S_mo_125606.V (a ∘ Fin.succ) / OMA.S_mo_125606.V a) *
+      ∑ j : Fin (n+1), (-1 : ℚ)^j.val * ((a 0).choose (b j) : ℚ) *
+        OMA.S_mo_125606.binomSchur (a ∘ Fin.succ) (b ∘ j.succAbove) := by
+  have hV : OMA.S_mo_125606.V (a ∘ Fin.succ) ≠ 0 := by
+    unfold OMA.S_mo_125606.V
+    rw [Matrix.det_vandermonde_ne_zero_iff]
+    intro x y h
+    exact (ha.comp (Fin.strictMono_succ)).injective (Nat.cast_injective (R := ℚ) h)
+  unfold OMA.S_mo_125606.binomSchur
+  rw [Matrix.det_succ_row_zero, div_mul_eq_mul_div, Finset.mul_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun j _ => ?_
+  have : (OMA.S_mo_125606.B a b).submatrix Fin.succ j.succAbove =
+      OMA.S_mo_125606.B (a ∘ Fin.succ) (b ∘ j.succAbove) := by
+    ext r s; rfl
+  rw [this]
+  simp only [OMA.S_mo_125606.B, Matrix.of_apply]
+  field_simp
 
-private lemma V_ne_zero {n : ℕ} {a : Fin n → ℕ} (ha : StrictMono a) : V a ≠ 0 := by
-  classical
-  rw [V, Matrix.det_vandermonde]
-  refine Finset.prod_ne_zero_iff.mpr ?_
-  intro i _
-  refine Finset.prod_ne_zero_iff.mpr ?_
-  intro j hj
-  have hij : i < j := Finset.mem_Ioi.mp hj
-  have hlt : (a i : ℚ) < (a j : ℚ) := by
-    exact_mod_cast ha hij
-  exact sub_ne_zero.mpr hlt.ne'
-
-private lemma cast_descFactorial (n k : ℕ) :
-    (n.descFactorial k : ℚ) = (n.choose k : ℚ) * (k.factorial : ℚ) := by
-  simp [Nat.descFactorial_eq_factorial_mul_choose, mul_comm]
-
-private lemma factorial_prod_ne_zero {n : ℕ} (b : Fin n → ℕ) :
-    (∏ j, ((b j).factorial : ℚ)) ≠ 0 := by
-  classical
-  refine Finset.prod_ne_zero_iff.mpr ?_
-  intro j _
-  exact_mod_cast Nat.factorial_ne_zero (b j)
-
-private lemma det_descFactorial {n : ℕ} (a b : Fin n → ℕ) :
-    (Matrix.of fun i j => ((a i).descFactorial (b j) : ℚ)).det =
-      (B a b).det * ∏ j, ((b j).factorial : ℚ) := by
-  classical
-  have hmat :
-      (Matrix.of fun i j => ((a i).descFactorial (b j) : ℚ)) =
-        B a b * Matrix.diagonal (fun j => ((b j).factorial : ℚ)) := by
-    ext i j
-    simp [B, Matrix.mul_apply, Matrix.diagonal, cast_descFactorial]
-  rw [hmat, Matrix.det_mul, Matrix.det_diagonal]
-
-private lemma binomSchur_eq_shifted {n : ℕ} {a b : Fin n → ℕ}
-    (ha : StrictMono a) :
-    binomSchur a b = shifted a b * (∏ j, ((b j).factorial : ℚ))⁻¹ := by
-  classical
-  rw [binomSchur, shifted, det_descFactorial]
-  field_simp [V_ne_zero ha, factorial_prod_ne_zero b]
-
-private lemma det_B_eq_zero {n : ℕ} {a b : Fin n → ℕ}
-    (ha : StrictMono a) (hb : StrictMono b) (i : Fin n) (hi : a i < b i) :
-    (B a b).det = 0 := by
-  classical
-  have hex (σ : Equiv.Perm (Fin n)) :
-      ∃ r : Fin n, r ≤ i ∧ i ≤ σ r := by
-    by_contra! h
-    let r : Fin (i.val + 1) → Fin n := fun k =>
-      ⟨k.val, lt_of_le_of_lt (Nat.le_of_lt_succ k.isLt) i.isLt⟩
-    have hr (k : Fin (i.val + 1)) : r k ≤ i := by
-      change k.val ≤ i.val
-      exact Nat.le_of_lt_succ k.isLt
-    have hσ (k : Fin (i.val + 1)) : (σ (r k)).val < i.val :=
-      h (r k) (hr k)
-    let f : Fin (i.val + 1) → Fin i.val := fun k =>
-      ⟨(σ (r k)).val, hσ k⟩
-    have hf : Function.Injective f := by
-      intro x y hxy
-      have hs : σ (r x) = σ (r y) := by
-        apply Fin.ext
-        exact congrArg (fun z : Fin i.val => z.val) hxy
-      have hr' : r x = r y := σ.injective hs
-      apply Fin.ext
-      exact congrArg (fun z : Fin n => z.val) hr'
-    have hc : i.val + 1 ≤ i.val := by
-      simpa using Fintype.card_le_of_injective f hf
-    omega
-  rw [← Matrix.det_transpose, Matrix.det_apply]
-  refine Finset.sum_eq_zero fun σ _ => ?_
-  obtain ⟨r, hri, hir⟩ := hex σ
-  have hlt : a r < b (σ r) :=
-    lt_of_le_of_lt (ha.monotone hri) (lt_of_lt_of_le hi (hb.monotone hir))
-  have hz : B a b r (σ r) = 0 := by
-    simp [B, Nat.choose_eq_zero_of_lt hlt]
-  have hp : (∏ k, B a b k (σ k)) = 0 :=
-    Finset.prod_eq_zero (Finset.mem_univ r) hz
-  simpa [hp]
+theorem OMA.S_mo_125606.zero_aux : ∀ (n : ℕ) (a b : Fin n → ℕ), StrictMono a → StrictMono b →
+    (∃ i, a i < b i) → OMA.S_mo_125606.binomSchur a b = 0 := by
+  intro n
+  induction n with
+  | zero => intro a b _ _ h; obtain ⟨i, -⟩ := h; exact i.elim0
+  | succ n ih =>
+    intro a b ha hb ⟨i, hi⟩
+    rw [OMA.S_mo_125606.rec_aux n a b ha]
+    apply mul_eq_zero_of_right
+    apply Finset.sum_eq_zero
+    intro j _
+    cases i using Fin.cases with
+    | zero =>
+      have : (a 0).choose (b j) = 0 :=
+        Nat.choose_eq_zero_of_lt (lt_of_lt_of_le hi (hb.monotone (Fin.zero_le j)))
+      simp [this]
+    | succ k =>
+      by_cases hjk : j ≤ k.castSucc
+      · rw [ih _ _ (ha.comp Fin.strictMono_succ) (hb.comp (Fin.strictMono_succAbove j))
+          ⟨k, ?_⟩, mul_zero]
+        simp only [Function.comp_apply]
+        rw [Fin.succAbove_of_le_castSucc _ _ hjk]
+        exact hi
+      · push Not at hjk
+        have h1 : a 0 < b j := by
+          calc a 0 ≤ a k.succ := ha.monotone (Fin.zero_le _)
+            _ < b k.succ := hi
+            _ ≤ b j := hb.monotone (Fin.castSucc_lt_iff_succ_le.mp hjk)
+        simp [Nat.choose_eq_zero_of_lt h1]
 
 theorem OMA.solution : type_of% @OMA.S_mo_125606.main := by
-  classical
-  constructor
-  · intro n a b ha hb
-    constructor
-    · intro h
-      obtain ⟨i, hi⟩ := h
-      rw [binomSchur, det_B_eq_zero ha hb i hi, zero_div]
-    · exact binomSchur_eq_shifted ha
-  · intro n a b ha _hb
-    have ha' : StrictMono (a ∘ Fin.succ) := by
-      intro i j hij
-      apply ha
-      simpa using hij
-    have hminor (j : Fin (n + 1)) :
-        (B a b).submatrix Fin.succ j.succAbove =
-          B (a ∘ Fin.succ) (b ∘ j.succAbove) := by
-      rfl
-    unfold binomSchur
-    rw [Matrix.det_succ_row_zero (B a b), Finset.sum_div, Finset.mul_sum]
-    refine Finset.sum_congr rfl ?_
-    intro j _
-    rw [hminor]
-    simp only [B, Matrix.of_apply]
-    field_simp [V_ne_zero ha, V_ne_zero ha']
+  refine ⟨fun n a b ha hb => ⟨OMA.S_mo_125606.zero_aux n a b ha hb, ?_⟩,
+    fun n a b ha _ => OMA.S_mo_125606.rec_aux n a b ha⟩
+  unfold OMA.S_mo_125606.binomSchur OMA.S_mo_125606.shifted OMA.S_mo_125606.B
+  have : (Matrix.of fun i j => ((a i).choose (b j) : ℚ)) =
+      Matrix.of fun i j => (((b j).factorial : ℚ))⁻¹ * ((a i).descFactorial (b j) : ℚ) := by
+    ext i j
+    simp only [Matrix.of_apply]
+    rw [Nat.descFactorial_eq_factorial_mul_choose]
+    push_cast
+    field_simp
+  have h2 := Matrix.det_mul_row (fun j => ((b j).factorial : ℚ)⁻¹)
+    (Matrix.of fun i j => ((a i).descFactorial (b j) : ℚ))
+  simp only [Matrix.of_apply] at h2
+  rw [this, h2, Finset.prod_inv_distrib]
+  ring

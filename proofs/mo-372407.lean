@@ -1,172 +1,158 @@
 import OMAStatements.S_mo_372407
-import Mathlib
-
-
-namespace X372
-
-/-- finitely many orbits on all tuples indexed by any finite type -/
-def FO {H α : Type*} [Group H] (ρ : H →* Equiv.Perm α) : Prop :=
-  ∀ (ι : Type) [Fintype ι], ∃ R : Finset (ι → α), ∀ x : ι → α, ∃ y ∈ R, ∃ h : H, ∀ j, x j = ρ h (y j)
-
-theorem fo_of_olig {H : Type*} [Group H] (ρ : H →* Equiv.Perm ℕ)
-    (hR : ∀ n : ℕ, ∃ R : Finset (Fin n ↪ ℕ), ∀ x : Fin n ↪ ℕ, ∃ y ∈ R, ∃ h : H, ∀ j, x j = ρ h (y j)) :
-    FO ρ := by
-  classical
-  intro ι _
-  choose R hR using hR
-  refine ⟨(Finset.range (Fintype.card ι + 1)).biUnion (fun m => (R m).biUnion
-    (fun y => (Finset.univ : Finset (ι → Fin m)).image (fun c => ⇑y ∘ c))), ?_⟩
-  intro x
-  set S := Finset.image x Finset.univ with hS
-  set f := S.equivFin
-  let c : ι → Fin S.card := fun j => f ⟨x j, Finset.mem_image_of_mem x (Finset.mem_univ j)⟩
-  let e : Fin S.card ↪ ℕ := ⟨fun t => (f.symm t : ℕ), fun a b hab => f.symm.injective (Subtype.ext hab)⟩
-  obtain ⟨y, hy, h, hh⟩ := hR S.card e
-  refine ⟨⇑y ∘ c, ?_, h, fun j => ?_⟩
-  · simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_image, Finset.mem_univ, true_and]
-    refine ⟨S.card, ?_, y, hy, c, rfl⟩
-    have := Finset.card_image_le (s := (Finset.univ : Finset ι)) (f := x)
-    rw [Finset.card_univ, ← hS] at this
-    omega
-  · have := hh (c j)
-    simp only [Function.comp_apply]
-    rw [← this]
-    change x j = ((f.symm (f ⟨x j, Finset.mem_image_of_mem x (Finset.mem_univ j)⟩) : S) : ℕ)
-    rw [Equiv.symm_apply_apply]
-
-theorem fo_finite {K : Type*} [Group K] [Finite K] (ρ : K →* Equiv.Perm K) : FO ρ := by
-  classical
-  intro ι _
-  have := Fintype.ofFinite K
-  refine ⟨Finset.univ, fun x => ⟨x, Finset.mem_univ _, 1, fun j => by simp⟩⟩
-
-
-theorem fo_prod {K Q α β : Type*} [Group K] [Group Q] [Inhabited α] [Inhabited β]
-    (ρK : K →* Equiv.Perm α) (ρQ : Q →* Equiv.Perm β) (hK : FO ρK) (hQ : FO ρQ) :
-    FO ((Equiv.Perm.sumCongrHom α β).comp (ρK.prodMap ρQ)) := by
-  classical
-  intro ι _
-  choose RK hRK using fun (L : Finset ι) => hK {j // j ∈ L}
-  choose RQ hRQ using fun (L : Finset ι) => hQ {j // j ∉ L}
-  let comb : (L : Finset ι) → ({j // j ∈ L} → α) × ({j // j ∉ L} → β) → ι → α ⊕ β :=
-    fun L p j => if h : j ∈ L then Sum.inl (p.1 ⟨j, h⟩) else Sum.inr (p.2 ⟨j, h⟩)
-  refine ⟨Finset.univ.biUnion (fun L => (RK L ×ˢ RQ L).image (comb L)), ?_⟩
-  intro x
-  let L : Finset ι := Finset.univ.filter (fun j => (x j).isLeft)
-  let xl : {j // j ∈ L} → α := fun j => Sum.elim id (fun _ => default) (x j)
-  let xr : {j // j ∉ L} → β := fun j => Sum.elim (fun _ => default) id (x j)
-  obtain ⟨yl, hyl, k, hk⟩ := hRK L xl
-  obtain ⟨yr, hyr, q, hq⟩ := hRQ L xr
-  refine ⟨comb L (yl, yr), ?_, (k, q), fun j => ?_⟩
-  · simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_image,
-      Finset.mem_product]
-    exact ⟨L, (yl, yr), ⟨hyl, hyr⟩, rfl⟩
-  · by_cases hj : j ∈ L
-    · have hl : (x j).isLeft := by simpa [L] using hj
-      obtain ⟨a, ha⟩ := Sum.isLeft_iff.mp hl
-      have := hk ⟨j, hj⟩
-      simp only [xl, ha, Sum.elim_inl, id] at this
-      simp [comb, dif_pos hj, ha, this]
-    · have hl : ¬ (x j).isLeft := by simpa [L] using hj
-      obtain ⟨b, hb⟩ := Sum.isRight_iff.mp (by simpa using hl)
-      have := hq ⟨j, hj⟩
-      simp only [xr, hb, Sum.elim_inr, id] at this
-      simp [comb, dif_neg hj, hb, this]
-
-theorem fo_transfer {H H' γ : Type*} [Group H] [Group H'] (E : H ≃* H') (ρ : H →* Equiv.Perm γ)
-    (hfo : FO ρ) : FO (ρ.comp E.symm.toMonoidHom) := by
-  intro ι _
-  obtain ⟨R, hR⟩ := hfo ι
-  refine ⟨R, fun x => ?_⟩
-  obtain ⟨y, hy, h, hh⟩ := hR x
-  exact ⟨y, hy, E h, fun j => by simpa using hh j⟩
-
-theorem olig_of_fo {H γ : Type*} [Group H] (ρ : H →* Equiv.Perm γ) (hinj : Function.Injective ρ)
-    (hfo : FO ρ) (e : γ ≃ ℕ) : OMA.S_mo_372407.Oligomorphic H := by
-  classical
-  let ρ' : H →* Equiv.Perm ℕ :=
-    { toFun := fun h => (e.symm.trans (ρ h)).trans e
-      map_one' := by ext; simp
-      map_mul' := by intro a b; ext; simp }
-  have hρ' : ∀ h z, ρ' h z = e (ρ h (e.symm z)) := fun _ _ => rfl
-  refine ⟨ρ', ?_, ?_⟩
-  · intro a b hab
-    apply hinj
-    ext z
-    have := congrArg (fun σ : Equiv.Perm ℕ => σ (e z)) hab
-    simpa [hρ'] using this
-  · intro n
-    obtain ⟨R', hR'⟩ := hfo (Fin n)
-    have hfin : ({y : Fin n ↪ ℕ | ⇑y ∈ R'.image (fun y' => e ∘ y')} : Set _).Finite :=
-      (R'.image _).finite_toSet.preimage DFunLike.coe_injective.injOn
-    refine ⟨hfin.toFinset, fun x => ?_⟩
-    obtain ⟨y', hy', h, hh⟩ := hR' (fun j => e.symm (x j))
-    have yinj : Function.Injective (fun j => e (y' j)) := by
+open OMA.S_mo_372407
+namespace OMAAux_S_mo_372407
+lemma full_cov (H : Type*) [Group H] (ρ : H →* Equiv.Perm ℕ)
+    (h : ∀ n : ℕ, ∃ R : Finset (Fin n ↪ ℕ),
+      ∀ x : Fin n ↪ ℕ, ∃ y ∈ R, ∃ h : H, ∀ j, x j = ρ h (y j)) (n : ℕ) :
+    ∃ R : Set (Fin n → ℕ), R.Finite ∧ ∀ x : Fin n → ℕ, ∃ y ∈ R, ∃ h : H, ∀ j, x j = ρ h (y j) := by
+  choose R hR using h
+  refine ⟨⋃ m ∈ Set.Iic n, ⋃ σ : Fin n → Fin m, (fun e : Fin m ↪ ℕ => ⇑e ∘ σ) '' (R m : Set _), ?_, ?_⟩
+  · refine (Set.finite_Iic n).biUnion fun m _ => ?_
+    exact Set.finite_iUnion fun σ => (R m).finite_toSet.image _
+  · intro x
+    classical
+    let S := Finset.univ.image x
+    let m := S.card
+    have hm : m ≤ n := Finset.card_image_le.trans (by simp)
+    let e : Fin m ↪ ℕ := (S.equivFin.symm.toEmbedding).trans (Function.Embedding.subtype _)
+    let σ : Fin n → Fin m := fun j => S.equivFin ⟨x j, Finset.mem_image_of_mem x (Finset.mem_univ j)⟩
+    have hx : ∀ j, x j = e (σ j) := fun j => by simp [e, σ]
+    obtain ⟨y, hy, h, hh⟩ := hR m e
+    refine ⟨⇑y ∘ σ, ?_, h, fun j => by rw [hx j, hh]; rfl⟩
+    exact Set.mem_biUnion hm (Set.mem_iUnion.mpr ⟨σ, ⟨y, hy, rfl⟩⟩)
+lemma transfer_cov {A G α : Type*} [Group A] [Group G] [Countable α] [Infinite α]
+    (ψ : A ≃* G) (π : A →* Equiv.Perm α) (hπ : Function.Injective π)
+    (hR : ∀ n : ℕ, ∃ R : Set (Fin n → α), R.Finite ∧ ∀ x : Fin n → α, ∃ y ∈ R, ∃ h, ∀ j, x j = π h (y j)) :
+    ∃ ρ : G →* Equiv.Perm ℕ, Function.Injective ρ ∧
+      ∀ n : ℕ, ∃ R : Finset (Fin n ↪ ℕ),
+        ∀ x : Fin n ↪ ℕ, ∃ y ∈ R, ∃ h : G, ∀ j, x j = ρ h (y j) := by
+  obtain ⟨d⟩ := nonempty_denumerable α
+  let e : α ≃ ℕ := Denumerable.eqv α
+  let ρ : G →* Equiv.Perm ℕ := (e.permCongrHom.toMonoidHom.comp π).comp ψ.symm.toMonoidHom
+  have hρ : ∀ (h : A) (a : ℕ), ρ (ψ h) a = e (π h (e.symm a)) := by
+    intro h a
+    show e (π (ψ.symm (ψ h)) (e.symm a)) = _
+    rw [ψ.symm_apply_apply]
+  refine ⟨ρ, ?_, fun n => ?_⟩
+  · exact (e.permCongrHom.injective.comp hπ).comp ψ.symm.injective
+  · obtain ⟨R, hRf, h⟩ := hR n
+    have hf : {y : Fin n ↪ ℕ | (fun j => e.symm (y j)) ∈ R}.Finite := by
+      refine hRf.preimage (f := fun (y : Fin n ↪ ℕ) j => e.symm (y j)) ?_
+      intro a _ b _ hab
+      exact DFunLike.ext _ _ fun j => e.symm.injective (congrFun hab j)
+    refine ⟨hf.toFinset, fun x => ?_⟩
+    obtain ⟨y, hy, g, hg⟩ := h (fun j => e.symm (x j))
+    have hyinj : Function.Injective y := by
       intro a b hab
-      apply x.injective
-      have h1 := hh a
-      have h2 := hh b
-      have : y' a = y' b := e.injective hab
-      rw [this, ← h2] at h1
-      simpa using h1
-    refine ⟨⟨fun j => e (y' j), yinj⟩, ?_, h, fun j => ?_⟩
-    · rw [hfin.mem_toFinset]
-      simp only [Set.mem_ofPred_eq, Finset.mem_image]
-      exact ⟨y', hy', rfl⟩
-    · simp only [Function.Embedding.coeFn_mk, hρ', Equiv.symm_apply_apply]
-      rw [← hh j, Equiv.apply_symm_apply]
-
-theorem assemble {K Q G α β : Type*} [Group K] [Group Q] [Group G] [Inhabited α] [Inhabited β]
-    (ρ1 : K →* Equiv.Perm α) (ρ2 : Q →* Equiv.Perm β) (h1 : Function.Injective ρ1)
-    (h2 : Function.Injective ρ2) (f1 : FO ρ1) (f2 : FO ρ2) (E : K × Q ≃* G) (e : α ⊕ β ≃ ℕ) :
-    OMA.S_mo_372407.Oligomorphic G := by
-  refine olig_of_fo _ ?_ (fo_transfer E _ (fo_prod ρ1 ρ2 f1 f2)) e
-  refine (Equiv.Perm.sumCongrHom_injective.comp ?_).comp E.symm.injective
-  rintro ⟨a1, a2⟩ ⟨b1, b2⟩ hab
-  have e1 := congrArg Prod.fst hab
-  have e2 := congrArg Prod.snd hab
-  exact Prod.ext (h1 (a₁ := a1) (a₂ := b1) e1) (h2 (a₁ := a2) (a₂ := b2) e2)
-
-end X372
-
-theorem OMA.solution : type_of% @OMA.S_mo_372407.main := by
-  intro K G Q _ _ _ _ _ _ i p hi hp hrange hQ hK hsplit
-  obtain ⟨s, hs, hcomm⟩ := hsplit
-  obtain ⟨ρQ, hρQ, hRQ⟩ := hQ
-  have hps : ∀ q, p (s q) = q := fun q => by
-    have := congrArg (fun f => f q) hs
-    simpa using this
+      have : e.symm (x a) = e.symm (x b) := by rw [hg a, hg b, hab]
+      exact x.injective (e.symm.injective this)
+    let y' : Fin n ↪ ℕ := ⟨fun j => e (y j), e.injective.comp hyinj⟩
+    refine ⟨y', ?_, ψ g, fun j => ?_⟩
+    · rw [Set.Finite.mem_toFinset]
+      show (fun j => e.symm (e (y j))) ∈ R
+      simpa using hy
+    · rw [hρ]
+      show x j = e (π g (e.symm (e (y j))))
+      rw [e.symm_apply_apply, ← hg, e.apply_symm_apply]
+theorem main_aux :
+    ∀ (K G Q : Type*) [Group K] [Group G] [Group Q]
+      [Countable K] [Countable G] [Countable Q]
+      (i : K →* G) (p : G →* Q),
+      Function.Injective i → Function.Surjective p → i.range = p.ker →
+      Oligomorphic Q → (Finite K ∨ Oligomorphic K) →
+      (∃ s : Q →* G, p.comp s = MonoidHom.id Q ∧
+        ∀ k q, Commute (i k) (s q)) → Oligomorphic G  := by
+  intro K G Q _ _ _ _ _ _ i p hi hp hex hQ hK ⟨s, hs, hcomm⟩
+  let φ : K × Q →* G :=
+    { toFun := fun x => i x.1 * s x.2
+      map_one' := by simp
+      map_mul' := fun x y => by
+        show i (x.1 * y.1) * s (x.2 * y.2) = i x.1 * s x.2 * (i y.1 * s y.2)
+        rw [map_mul, map_mul, mul_assoc, mul_assoc, ← mul_assoc (i y.1), (hcomm y.1 x.2).eq, mul_assoc] }
+  have hps : ∀ q, p (s q) = q := fun q => DFunLike.congr_fun hs q
   have hpi : ∀ k, p (i k) = 1 := fun k => by
-    have : i k ∈ p.ker := hrange ▸ MonoidHom.mem_range.mpr ⟨k, rfl⟩
+    have : i k ∈ p.ker := hex ▸ ⟨k, rfl⟩
     exact this
-  let φ : K × Q →* G := i.noncommCoprod s hcomm
-  have hφ : ∀ k q, φ (k, q) = i k * s q := fun _ _ => rfl
-  have φbij : Function.Bijective φ := by
+  have hφ : Function.Bijective φ := by
     constructor
-    · rw [injective_iff_map_eq_one]
-      rintro ⟨k, q⟩ h
-      rw [hφ] at h
-      have hq : q = 1 := by
-        have := congrArg p h
-        rwa [map_mul, hpi, hps, one_mul, map_one] at this
+    · rintro ⟨k, q⟩ ⟨k', q'⟩ h
+      have h' : i k * s q = i k' * s q' := h
+      have hq : q = q' := by
+        have := congrArg p h'
+        rwa [map_mul, map_mul, hpi, hpi, one_mul, one_mul, hps, hps] at this
       subst hq
-      rw [map_one, mul_one] at h
-      have hk : k = 1 := hi (h.trans (map_one i).symm)
-      rw [hk]; rfl
+      rw [hi (mul_right_cancel h')]
     · intro g
-      have hmem : g * (s (p g))⁻¹ ∈ i.range := by
-        rw [hrange, MonoidHom.mem_ker, map_mul, map_inv, hps, mul_inv_cancel]
-      obtain ⟨k, hk⟩ := hmem
-      exact ⟨(k, p g), by rw [hφ, hk, inv_mul_cancel_right]⟩
-  let E : K × Q ≃* G := MulEquiv.ofBijective φ φbij
-  rcases hK with hKf | ⟨ρK, hρK, hRK⟩
-  · let ρK : K →* Equiv.Perm K := MulAction.toPermHom K K
-    have hρK : Function.Injective ρK := by
-      intro a b hab
-      have := congrArg (fun σ : Equiv.Perm K => σ 1) hab
-      simpa [ρK] using this
-    have : Inhabited K := ⟨1⟩
-    exact X372.assemble ρK ρQ hρK hρQ (X372.fo_finite ρK) (X372.fo_of_olig ρQ hRQ) E
-      (nonempty_equiv_of_countable).some
-  · exact X372.assemble ρK ρQ hρK hρQ (X372.fo_of_olig ρK hRK) (X372.fo_of_olig ρQ hRQ) E
-      Equiv.natSumNatEquivNat
+      have : g * (s (p g))⁻¹ ∈ i.range := by
+        rw [hex, MonoidHom.mem_ker, map_mul, map_inv, hps, mul_inv_cancel]
+      obtain ⟨k, hk⟩ := this
+      refine ⟨(k, p g), ?_⟩
+      show i k * s (p g) = g
+      rw [hk, inv_mul_cancel_right]
+  let ψ : K × Q ≃* G := MulEquiv.ofBijective φ hφ
+  obtain ⟨ρQ, hQi, hQo⟩ := hQ
+  have FQ := full_cov Q ρQ hQo
+  rcases hK with hKf | ⟨ρK, hKi, hKo⟩
+  · let π : K × Q →* Equiv.Perm (ℕ × K) :=
+      { toFun := fun x => Equiv.prodCongr (ρQ x.2) (Equiv.mulLeft x.1)
+        map_one' := by
+          ext a <;> simp
+        map_mul' := fun x y => by
+          ext a <;> simp [mul_assoc] }
+    refine transfer_cov (α := ℕ × K) ψ π ?_ ?_
+    · intro x y h
+      have h1 : ∀ a : ℕ × K, π x a = π y a := fun a => by rw [h]
+      have e1 : x.1 = y.1 := by
+        have := congrArg Prod.snd (h1 (0, 1))
+        simpa [π] using this
+      have e2 : x.2 = y.2 := by
+        refine hQi (Equiv.ext fun a => ?_)
+        exact congrArg Prod.fst (h1 (a, 1))
+      exact Prod.ext e1 e2
+    · intro n
+      obtain ⟨R, hRf, hR⟩ := FQ n
+      refine ⟨(fun z : (Fin n → ℕ) × (Fin n → K) => fun j => (z.1 j, z.2 j)) '' (R ×ˢ Set.univ),
+        (hRf.prod Set.finite_univ).image _, fun x => ?_⟩
+      obtain ⟨y, hy, q, hq⟩ := hR (fun j => (x j).1)
+      refine ⟨fun j => (y j, (x j).2), ⟨(y, fun j => (x j).2), ⟨hy, Set.mem_univ _⟩, rfl⟩, (1, q), fun j => ?_⟩
+      exact Prod.ext (hq j) (by simp [π])
+  · have FK := full_cov K ρK hKo
+    let π : K × Q →* Equiv.Perm (ℕ ⊕ ℕ) :=
+      { toFun := fun x => Equiv.sumCongr (ρK x.1) (ρQ x.2)
+        map_one' := by
+          ext a
+          cases a <;> simp
+        map_mul' := fun x y => by
+          ext a
+          cases a <;> simp }
+    refine transfer_cov (α := ℕ ⊕ ℕ) ψ π ?_ ?_
+    · intro x y h
+      have h1 : ∀ a : ℕ ⊕ ℕ, π x a = π y a := fun a => by rw [h]
+      have e1 : x.1 = y.1 := by
+        refine hKi (Equiv.ext fun a => ?_)
+        exact Sum.inl_injective (h1 (Sum.inl a))
+      have e2 : x.2 = y.2 := by
+        refine hQi (Equiv.ext fun a => ?_)
+        exact Sum.inr_injective (h1 (Sum.inr a))
+      exact Prod.ext e1 e2
+    · intro n
+      obtain ⟨R, hRf, hR⟩ := FK n
+      obtain ⟨T, hTf, hT⟩ := FQ n
+      refine ⟨(fun z : (Fin n → ℕ) × (Fin n → ℕ) × (Fin n → Bool) => fun j =>
+          if z.2.2 j then Sum.inl (z.1 j) else Sum.inr (z.2.1 j)) '' (R ×ˢ (T ×ˢ Set.univ)),
+        (hRf.prod (hTf.prod Set.finite_univ)).image _, fun x => ?_⟩
+      obtain ⟨y, hy, k, hk⟩ := hR (fun j => Sum.elim id (fun _ => 0) (x j))
+      obtain ⟨z, hz, q, hq⟩ := hT (fun j => Sum.elim (fun _ => 0) id (x j))
+      refine ⟨_, ⟨(y, z, fun j => (x j).isLeft), ⟨hy, hz, Set.mem_univ _⟩, rfl⟩, (k, q), fun j => ?_⟩
+      have hk' := hk j
+      have hq' := hq j
+      rcases hx : x j with a | a
+      · rw [hx] at hk'
+        simp [π, hx]
+        simpa using hk'
+      · rw [hx] at hq'
+        simp [π, hx]
+        simpa using hq'
+end OMAAux_S_mo_372407
+
+theorem OMA.solution : type_of% @OMA.S_mo_372407.main := by exact @OMAAux_S_mo_372407.main_aux

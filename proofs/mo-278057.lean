@@ -1,77 +1,53 @@
 import OMAStatements.S_mo_278057
-import Mathlib.Topology.Order.MonotoneConvergence
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-
-open OMA.S_mo_278057
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_278057.main := by
   intro q hq
-  have hqR : (0 : ℝ) < (q : ℝ) := Rat.cast_pos.mpr hq
-  let a : ℕ → ℝ := fun n => (heronSeq q n : ℝ)
-  have ha0 : a 0 = 1 := by simp [a, heronSeq]
-  have hasucc : ∀ n, a (n + 1) = (a n + (q : ℝ) / a n) / 2 := by
-    intro n
-    simp [a, heronSeq]
+  set r : ℝ := Real.sqrt (q : ℝ)
+  let a : ℕ → ℝ := fun n => (OMA.S_mo_278057.heronSeq q n : ℝ)
+  have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hq
+  have hr_sq : r ^ 2 = (q : ℝ) := Real.sq_sqrt hqR.le
+  have hr_nonneg : 0 ≤ r := Real.sqrt_nonneg _
   have ha_pos : ∀ n, 0 < a n := by
     intro n
     induction n with
-    | zero => rw [ha0]; norm_num
+    | zero => simp [a, OMA.S_mo_278057.heronSeq]
     | succ n ih =>
-      rw [hasucc]
+      have h_rec : a (n + 1) = (a n + (q : ℝ) / a n) / 2 := by
+        simp [a, OMA.S_mo_278057.heronSeq]
+      rw [h_rec]
       positivity
-  have hsq : Real.sqrt (q : ℝ) ^ 2 = (q : ℝ) := Real.sq_sqrt hqR.le
-  have ha_ge : ∀ n, Real.sqrt (q : ℝ) ≤ a (n + 1) := by
+  have h_err : ∀ n, a (n + 1) - r = (a n - r) ^ 2 / (2 * a n) := by
     intro n
-    rw [hasucc]
-    have hpos := ha_pos n
-    have hdiff : (a n + (q : ℝ) / a n) / 2 - Real.sqrt (q : ℝ) =
-        (a n - Real.sqrt (q : ℝ)) ^ 2 / (2 * a n) := by
-      field_simp [hpos.ne']
-      nlinarith [hsq]
-    have hnonneg : 0 ≤ (a n - Real.sqrt (q : ℝ)) ^ 2 / (2 * a n) := by positivity
-    linarith
-  let b : ℕ → ℝ := fun n => a (n + 1)
-  have hb_ge : ∀ n, Real.sqrt (q : ℝ) ≤ b n := ha_ge
-  have hb_step : ∀ n, b (n + 1) ≤ b n := by
+    have h_rec : a (n + 1) = (a n + (q : ℝ) / a n) / 2 := by
+      simp [a, OMA.S_mo_278057.heronSeq]
+    rw [h_rec, ← hr_sq]
+    have hne : a n ≠ 0 := (ha_pos n).ne'
+    field_simp
+    ring
+  have h_nonneg : ∀ n, 0 ≤ a (n + 1) - r := by
     intro n
-    change a (n + 2) ≤ a (n + 1)
-    rw [hasucc (n + 1)]
-    have hpos := ha_pos (n + 1)
-    have hge := ha_ge n
-    have hsq_le : (q : ℝ) ≤ a (n + 1) ^ 2 := by
-      rw [← hsq]
-      have hsqrt_nn : 0 ≤ Real.sqrt (q : ℝ) := Real.sqrt_nonneg _
-      nlinarith
-    have hdiff : a (n + 1) - (a (n + 1) + (q : ℝ) / a (n + 1)) / 2 =
-        (a (n + 1) ^ 2 - (q : ℝ)) / (2 * a (n + 1)) := by
-      field_simp [hpos.ne']
-      ring
-    have hnonneg : 0 ≤ (a (n + 1) ^ 2 - (q : ℝ)) / (2 * a (n + 1)) := by
-      apply div_nonneg (by linarith) (by positivity)
-    linarith
-  have hb_anti : Antitone b := antitone_nat_of_succ_le hb_step
-  have hb_bdd : BddBelow (Set.range b) := ⟨Real.sqrt (q : ℝ), by rintro _ ⟨n, rfl⟩; exact hb_ge n⟩
-  have hb_tendsto : Filter.Tendsto b Filter.atTop (nhds (⨅ n, b n)) :=
-    tendsto_atTop_ciInf hb_anti hb_bdd
-  set L := ⨅ n, b n
-  have hL_ge : Real.sqrt (q : ℝ) ≤ L := le_ciInf hb_ge
-  have hL_pos : 0 < L := (Real.sqrt_pos.mpr hqR).trans_le hL_ge
-  have hb_shift : Filter.Tendsto (fun n => b (n + 1)) Filter.atTop (nhds L) :=
-    (Filter.tendsto_add_atTop_iff_nat 1).mpr hb_tendsto
-  have hb_rhs : Filter.Tendsto (fun n => (b n + (q : ℝ) / b n) / 2) Filter.atTop
-      (nhds ((L + (q : ℝ) / L) / 2)) :=
-    (hb_tendsto.add (tendsto_const_nhds.div hb_tendsto hL_pos.ne')).div_const 2
-  have hEq : (fun n => b (n + 1)) = (fun n => (b n + (q : ℝ) / b n) / 2) := by
-    funext n
-    exact hasucc (n + 1)
-  rw [hEq] at hb_shift
-  have hL_eq : L = (L + (q : ℝ) / L) / 2 := tendsto_nhds_unique hb_shift hb_rhs
-  have hL_sq : L ^ 2 = (q : ℝ) := by
-    field_simp [hL_pos.ne'] at hL_eq
+    rw [h_err n]
+    exact div_nonneg (sq_nonneg _) (by linarith [ha_pos n])
+  have h_step : ∀ n, a (n + 2) - r ≤ (1 / 2 : ℝ) * (a (n + 1) - r) := by
+    intro n
+    rw [h_err (n + 1), div_le_iff₀ (by linarith [ha_pos (n + 1)])]
+    have h1 := h_nonneg n
     nlinarith
-  have hL_sqrt : L = Real.sqrt (q : ℝ) := by
-    have hsqrt_pos : 0 < Real.sqrt (q : ℝ) := Real.sqrt_pos.mpr hqR
-    nlinarith [hsq, hL_sq]
-  rw [hL_sqrt] at hb_tendsto
-  exact (Filter.tendsto_add_atTop_iff_nat 1).mp hb_tendsto
+  have h_bound : ∀ k, r ≤ a (k + 1) ∧ a (k + 1) ≤ r + (1 / 2 : ℝ) ^ k * (a 1 - r) := by
+    intro k
+    induction k with
+    | zero =>
+      refine ⟨by linarith [h_nonneg 0], by simp⟩
+    | succ k ih =>
+      refine ⟨by linarith [h_nonneg (k + 1)], ?_⟩
+      have hs := h_step k
+      have hk : (1 / 2 : ℝ) ^ (k + 1) * (a 1 - r) = (1 / 2 : ℝ) * ((1 / 2 : ℝ) ^ k * (a 1 - r)) := by
+        ring
+      linarith
+  rw [← Filter.tendsto_add_atTop_iff_nat 1]
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_
+    (fun k => (h_bound k).1) (fun k => (h_bound k).2)
+  have h_pow : Filter.Tendsto (fun k : ℕ => (1 / 2 : ℝ) ^ k) Filter.atTop (nhds 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+  simpa using tendsto_const_nhds.add (h_pow.mul_const (a 1 - r))

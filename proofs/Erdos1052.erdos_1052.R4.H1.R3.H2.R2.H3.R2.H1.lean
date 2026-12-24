@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R4_H1_R3_H2_R2_H3_R2
-import Mathlib.NumberTheory.Multiplicity
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R4_H1_R3_H2_R2_H3_R2.H1 := by
   intro p e hp he

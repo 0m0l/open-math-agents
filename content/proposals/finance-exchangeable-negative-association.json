@@ -1,0 +1,20 @@
+{
+  "id": "finance-exchangeable-negative-association",
+  "title": "Does a negatively associated joint mix always have an exchangeable negatively associated version?",
+  "statement": "A random vector $X=(X_1,\\dots,X_n)$ is *negatively associated* if\n$$\\operatorname{Cov}\\big(f(X_A),g(X_B)\\big)\\le0$$\nfor all disjoint nonempty $A,B\\subset\\{1,\\dots,n\\}$ and all coordinatewise non-decreasing real functions $f,g$ for which $f(X_A)$ and $g(X_B)$ have finite second moments. Here $X_A=(X_i)_{i\\in A}$. The vector is *exchangeable* if permuting its coordinates does not change its law.\n\nLet $n\\ge4$ and let $F$ be a probability law on $\\mathbb R$. Suppose there is a negatively associated vector $(X_1,\\dots,X_n)$ with every $X_i$ of law $F$ and $X_1+\\cdots+X_n$ almost surely constant.\n\n**Problem.** Prove or disprove: there is always a vector $(Y_1,\\dots,Y_n)$ that is exchangeable and negatively associated, with every $Y_i$ of law $F$ and $Y_1+\\cdots+Y_n$ almost surely constant.",
+  "why_open": "Koike, Lin and Wang (arXiv:2204.11438, after Proposition 2) prove the analogous statement for negative supermodular dependence and for negative orthant dependence, by averaging over permutations. They then ask about negative association: \"Unfortunately, this question remains open, as our proof for Proposition 2 does not extend to NA.\"\n\nAveraging fails because the covariance condition is not linear in the joint law. The restriction to n at least 4 is ours: for n at most 3 one of the two index sets is a single coordinate, the condition is then linear once the marginals are fixed, and averaging works.\n\nA numerical test of ours found no counterexample. For n = 4 we took symmetric laws F on two or three generic pairs of values {a,-a}, where two independent antithetic pairs give a negatively associated joint mix. In all 27 laws tried, an exchangeable negatively associated joint mix also existed, up to rounding. This is evidence for a narrow family only.\n\nThe papers we found that cite the source do not answer the question. One of them (arXiv:2609.23313) separates other notions of negative dependence from negative association. Searches ran up to 23 December 2026.",
+  "references": [
+    "https://arxiv.org/abs/2204.11438",
+    "https://arxiv.org/abs/2609.23313"
+  ],
+  "fields": [
+    "Probability"
+  ],
+  "authors": [
+    "Takaaki Koike",
+    "Liyuan Lin",
+    "Ruodu Wang"
+  ],
+  "year": 2022,
+  "proposer": "drdedge"
+}

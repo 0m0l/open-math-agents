@@ -15,10 +15,15 @@ now=$(date +%s)
 step_read_budget "$now" 9900 10000 "$((now+3600))" 100
 cd work_1
 git init -q base
-git -C base remote add origin "https://github.com/$REPO.git"
 gh() {
-  [[ $1 == api && $2 == graphql && "$*" == *'qualifiedName:"refs/heads/main"'* ]] || return 1
   echo call >> calls
+  [[ $1 == api && $2 == graphql && $3 == -f && $4 == query=* &&
+     $5 == -f && $6 == owner=fixture && $7 == -f && $8 == repo=repo ]] || return 1
+  [[ $4 == *'qualifiedName:"refs/heads/main"'* ]] || return 1
+  local field
+  for field in nameWithOwner name prefix target __typename oid; do
+    [[ $4 =~ [{[:space:]]${field}[}{[:space:]] ]] || return 1
+  done
   cat reply
   return "${RC:-0}"
 }
@@ -26,11 +31,15 @@ export -f gh
 head=abcdef1234567890abcdef1234567890abcdef12
 jq -cn --arg oid "$head" '{data:{repository:{nameWithOwner:"fixture/repo",ref:{name:"main",prefix:"refs/heads/",target:{__typename:"Commit",oid:$oid}}}}}' > live
 cp live reply
-[[ $(verified_lint_main) == "$head"$'\t'refs/heads/main ]]
+for suffix in .git ""; do
+  git -C base config remote.origin.url "https://github.com/$REPO$suffix"
+  : > calls
+  [[ $(verified_lint_main) == "$head"$'\t'refs/heads/main && $(<calls) == call ]]
+done
 refuse() { if verified_lint_main >/dev/null 2>&1; then echo 'invalid response accepted'; exit 1; fi; }
 for bad in '.errors=[{}]' '.data.repository.nameWithOwner="wrong/repo"' '.data.repository.ref.prefix="refs/tags/"' \
    '.data.repository.ref.name="main-old"' '.data.repository.ref.target.__typename="Tree"' \
-   '.data.repository.ref.target.oid="missing"' '.data.repository.ref.target.oid=("0"*40)' '.data.repository.ref=null'; do
+   '.data.repository.ref.target.oid=("g"*40)' '.data.repository.ref.target.oid="missing"' '.data.repository.ref.target.oid=("0"*40)' '.data.repository.ref=null'; do
   jq "$bad" live > reply
   refuse
 done

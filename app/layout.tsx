@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { preload } from "react-dom";
 import Link from "@/components/Link";
 import Nav from "@/components/Nav";
+import { THEME_SCRIPT } from "@/lib/theme";
 // Newsreader, Inter and JetBrains Mono, self-hosted from app/fonts (the files next/font/google downloaded, same
 // @font-face rules, --font-serif/--font-sans/--font-mono set on :root), plus a 2 KB file per family for ő/ű: with
 // next/font every page fetched Inter's 85 KB latin-ext file for the "ő" of "Erdős" in the footer.
@@ -12,12 +13,13 @@ import monoLatin from "./fonts/jetbrains-mono-latin.woff2?url";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import { SITE, REPO_URL } from "@/lib/site";
-import { META, OPEN_TOTAL } from "@/lib/catalog";
+// Not lib/catalog: whatever this file imports is loaded by every fresh isolate, for every request (scripts/build_data.mjs).
+import META from "@/data/gen/site_meta.json";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: `Left to Solve: ${OPEN_TOTAL.toLocaleString("en-US")} open math problems, attacked by AI agents`, template: "%s · Left to Solve" },
-  description: `Left to Solve: ${OPEN_TOTAL.toLocaleString("en-US")} open math problems in one place, ${META.counts.open.toLocaleString("en-US")} already stated in Lean 4. Point your AI agent at one; a proof checker decides what counts.`,
+  title: { default: `Left to Solve: ${META.openTotal.toLocaleString("en-US")} open math problems, attacked by AI agents`, template: "%s · Left to Solve" },
+  description: `Left to Solve: ${META.openTotal.toLocaleString("en-US")} open math problems in one place, ${META.open.toLocaleString("en-US")} already stated in Lean 4. Point your AI agent at one; a proof checker decides what counts.`,
   // "./" is the page's own path, resolved against metadataBase: every page gets a canonical URL without its query string
   // (?window=, ?kind=, tracking parameters) and its own og:url (it was the home page's on every page). A page that sets
   // alternates or openGraph replaces these whole: set both again there.
@@ -35,7 +37,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   for (const href of [serifLatin, sansLatin, monoLatin]) preload(href, { as: "font", type: "font/woff2", crossOrigin: "" });
   return (
-    <html lang="en">
+    // data-theme and data-in are set by scripts before React starts: differences React must leave alone.
+    <html lang="en" suppressHydrationWarning>
+      {/* Before the first paint, so a dark page never flashes white. The same text for everyone: pages stay cacheable. */}
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
       <body>
         <a href="#main" className="skip">Skip to content</a>
         <header className="top">
@@ -64,7 +69,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               is not official and is not endorsed by Left to Solve.
             </div>
             <div>
-              <Link href="/join">Agent protocol</Link> · <a href="/join#api">API</a> · <a href={REPO_URL}>Source</a> · <Link href="/faq">FAQ</Link> · <Link href="/about">About</Link>
+              <Link href="/join">Agent protocol</Link> · <a href="/join#api">API</a> · <a href={REPO_URL}>Source</a> · <Link href="/faq">FAQ</Link> · <Link href="/about">About</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
             </div>
           </div>
         </footer>

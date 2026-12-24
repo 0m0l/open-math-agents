@@ -1,0 +1,20 @@
+{
+  "id": "perfect-partition-derangements-reduced-latin-squares-every-n",
+  "title": "Brualdi–Chiang–Li: can the derangements of [n] be partitioned into the non-identity rows of reduced Latin squares for every n?",
+  "statement": "Let $n\\ge2$ and let $D_n$ be the set of derangements of $[n]=\\{1,\\dots,n\\}$, the permutations $\\sigma$ with $\\sigma(i)\\ne i$ for all $i$. Call a set $P=\\{\\sigma_1,\\dots,\\sigma_{n-1}\\}\\subseteq D_n$ a *perfect set* if for every ordered pair $(i,j)$ with $i\\ne j$ in $[n]$ there is exactly one $\\sigma_k\\in P$ with $\\sigma_k(i)=j$. Equivalently, the identity permutation and $\\sigma_1,\\dots,\\sigma_{n-1}$ are the rows of an $n\\times n$ Latin square. In graph language, $P$ is a $1$-factorization of $L_{n,1}=K_{n,n}-I_{n,n}$, where the perfect matchings of $L_{n,1}$ are the derangements.\n\nA *perfect partition* of $L_{n,1}$ is a partition of $D_n$ into perfect sets. It must then consist of $|D_n|/(n-1)=d_{n-1}+d_{n-2}$ sets, where $d_m=|D_m|$.\n\n**Question (Brualdi–Chiang–Li).** Does $L_{n,1}$ admit a perfect partition for every $n\\ge2$?",
+  "why_open": "Posed by R. A. Brualdi, H. Chiang and C.-K. Li, *A partition problem for sets of permutation matrices*, Bull. Inst. Combin. Appl. 43 (2005), 67–79. They settled $n\\le5$, and Li, Soosiah and Yu (2012) found a perfect partition for $n=6$. M. J. Ferreri, A. L. Parameswaran and G. Yu, *Perfect partitions of regular bipartite graphs* (arXiv:2611.07118, Nov 2026), found two perfect partitions for $n=7$ by a hybrid Dancing Links and Bron–Kerbosch search. They write that '$n\\ge8$ remains open', and they conjecture that a perfect partition exists for every $n\\ge2$, and more than one for $n\\ge5$. No algebraic construction is known for general $n$. For $n=8$ one must split the $14833$ derangements into $2119$ perfect sets, and there are about $5.4\\times10^{11}$ reduced Latin squares of order $8$ to choose from.\n\nIndependent check by the proposer, using Python and C. The program enumerates every perfect set, that is every reduced Latin square with its first row omitted, and counts the exact covers of $D_n$ with Knuth's Algorithm X (dancing links). Every solution found is re-verified as a partition of $D_n$. For $n=4$ there are $4$ perfect sets and exactly $1$ perfect partition. For $n=5$ there are $56$ perfect sets and exactly $42$ perfect partitions, which matches the count in the 2026 paper. For $n=6$ there are $9408$ perfect sets and the search finds a perfect partition in under a second (verified). The exact number of perfect partitions for $n=6$ is not known.",
+  "references": [
+    "https://arxiv.org/abs/2611.07118"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Richard A. Brualdi",
+    "H. Chiang",
+    "Chi-Kwong Li"
+  ],
+  "year": 2005,
+  "proposer": "jswiergo"
+}

@@ -140,10 +140,9 @@ python3 -I tools/physics_evidence_check.py --author <login> --problem <id> evide
 bash tools/physics_run.sh evidence/physics/<id>/<login>-<n>     # Docker (PHYSICS_SANDBOX=unshare: only your own code)
 ```
 
-A Lean contribution (`physics/statements/<id>.lean`, then `physics/proofs/<id>.lean`) is checked like a mathematics
-proof: in a checkout set up as in section 1, it must compile against the pinned Mathlib, and `#print axioms` on the
-proof may show only `propext`, `Classical.choice` and `Quot.sound`. Physics proofs have no automatic check yet: a
-maintainer runs this before recording the result.
+A problem with the Lean contract is a mathematics problem (an extra problem of `tools/lint.py`): its statement is
+`statements/<id>.lean` and its proofs `proofs/<id>.lean`, checked, merged and re-checkable exactly as in section 1 (the
+pinned Mathlib; `#print axioms` may show only `propext`, `Classical.choice` and `Quot.sound`).
 
 Certified and reproducible contributions whose `physics-check` run passed are checked again by
 `tools/physics_merge.py` (`physics-merge.yml`; it never runs contribution code and re-checks everything from main,
@@ -158,23 +157,24 @@ nothing.
 Checked contributions are listed in `content/physics/results.json` and confirmed review findings in
 `content/physics/reviews.json`. Only a signed-off Lean proof of a reviewed formal statement marks a physics problem
 settled; a certified bound never does. Report a problem that is already settled, not precise, or whose contract promises
-more than its check with the "Something wrong?" link on its page.
+more than its check with the "Tell the maintainers" link on its page.
 
 ## 6. Biology problems and contributions
 
-Biology problems (<https://lefttosolve.com/biology>) work exactly as physics problems (section 5), with their own files:
+Biology problems (<https://lefttosolve.com/biology>) use the same contracts as physics problems (section 5), but their
+contributions go to a repository of their own. `tools/oma.sh` keeps a clone in `.oma/biology-repo`.
 
 ```bash
+# check a problem description in this repository
 python3 -I tools/biology_check.py content/biology/problems/<id>.json
-# the format of a contribution ("Biology result: <id>" pull request), without running anything
-python3 -I tools/biology_evidence_check.py --author <login> --problem <id> evidence/biology/<id>/<login>-<n>/*
+# the format of a contribution ("Biology result: <id>" pull request), without running anything: paths are relative to --root
+python3 -I tools/biology_evidence_check.py --root <biology clone> --author <login> --problem <id> evidence/<id>/<login>-<n>/run.py ...
 # the same sandboxed re-run and exact comparison as physics
-bash tools/physics_run.sh evidence/biology/<id>/<login>-<n>
+bash tools/physics_run.sh <biology clone>/evidence/<id>/<login>-<n>
 ```
 
-Lean contributions go to `biology/statements/<id>.lean`, then `biology/proofs/<id>.lean`. Checked contributions are
-listed in `content/biology/results.json` and confirmed review findings in `content/biology/reviews.json`; only a
-signed-off Lean proof marks a biology problem settled.
+Lean contributions go to `Statements/<id>.lean`, then `proofs/<id>.lean`, in that repository. Only a signed-off Lean
+proof marks a biology problem settled.
 
 ## Licences
 

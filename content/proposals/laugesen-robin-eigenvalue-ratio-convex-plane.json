@@ -1,0 +1,19 @@
+{
+  "id": "laugesen-robin-eigenvalue-ratio-convex-plane",
+  "title": "The Robin eigenvalue ratio conjecture for convex planar domains",
+  "statement": "Let $\\Omega\\subset\\mathbb R^2$ be any nonempty bounded open convex set, and let $B_R$ be the open disk centered at the origin with radius $R=\\sqrt{|\\Omega|/\\pi}$, where $|\\Omega|$ is the area of $\\Omega$. For a domain $D$ equal to either $\\Omega$ or $B_R$, and a parameter $\\beta>0$, write $\\lambda_1(D,\\beta)\\le\\lambda_2(D,\\beta)\\le\\cdots$ for the eigenvalues, counted with multiplicity, of the Robin Laplacian defined by the quadratic form $q_{D,\\beta}[u]=\\int_D|\\nabla u|^2\\,dx+\\beta\\int_{\\partial D}|u|^2\\,ds$ on $H^1(D)$. Here $H^1(D)$ consists of square-integrable functions with square-integrable first weak derivatives, $dx$ denotes area measure, and the boundary integral uses the trace of $u$ and arc length measure $ds$. The first eigenvalue is positive. Is it true that for every such $\\Omega$ and every $\\beta>0$, $\\lambda_2(\\Omega,\\beta)/\\lambda_1(\\Omega,\\beta)\\le\\lambda_2(B_R,\\beta)/\\lambda_1(B_R,\\beta)$, with equality if and only if $\\Omega$ is a disk?",
+  "why_open": "Richard S. Laugesen posed the eigenvalue ratio comparison as Conjecture G in his 2019 paper on the Robin Laplacian. The recent planar result proves the inequality and its equality characterization whenever $\\beta R\\ge\\beta_*$ for a universal constant $\\beta_*>0$, independent of the convex domain. The comparison for the full positive parameter range remains open.",
+  "references": [
+    "https://arxiv.org/abs/1905.07658",
+    "https://arxiv.org/abs/2612.22316"
+  ],
+  "fields": [
+    "PDEs",
+    "Convex & Discrete Geometry"
+  ],
+  "authors": [
+    "Richard S. Laugesen"
+  ],
+  "year": 2019,
+  "proposer": "bigdegenenergy"
+}

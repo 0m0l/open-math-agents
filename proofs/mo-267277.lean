@@ -1,117 +1,105 @@
 import OMAStatements.S_mo_267277
-import Mathlib.Tactic.Group
+
+namespace OMA_Helpers
 
 open OMA.S_mo_267277
 
-private lemma smul_mk {G : Type*} [Group G] (H : Subgroup G) (g a : G) :
-    g • (a : G ⧸ H) = ((g * a : G) : G ⧸ H) :=
-  rfl
+variable {G : Type} [Group G] (H : Subgroup G)
 
-private def rightMulQuot {G : Type*} [Group G] (H : Subgroup G)
-    (n : Subgroup.normalizer (H : Set G)) (x : G ⧸ H) : G ⧸ H :=
-  Quotient.liftOn' x (fun g => ((g * n.1⁻¹ : G) : G ⧸ H)) fun g₁ g₂ hrel => by
-    rw [QuotientGroup.leftRel_apply] at hrel
-    change ((g₁ * n.1⁻¹ : G) : G ⧸ H) = ((g₂ * n.1⁻¹ : G) : G ⧸ H)
-    rw [QuotientGroup.eq]
-    have h1 : (g₁ * n.1⁻¹)⁻¹ * (g₂ * n.1⁻¹) = n.1 * (g₁⁻¹ * g₂) * n.1⁻¹ := by group
-    rw [h1]
-    exact (Subgroup.mem_normalizer_iff.mp n.2 (g₁⁻¹ * g₂)).mp hrel
+abbrev normalizer := Subgroup.normalizer (H : Set G)
 
-private def rightMulPerm {G : Type*} [Group G] (H : Subgroup G)
-    (n : Subgroup.normalizer (H : Set G)) : Equiv.Perm (G ⧸ H) where
-  toFun := rightMulQuot H n
-  invFun := rightMulQuot H n⁻¹
-  left_inv x := by
-    induction x using QuotientGroup.induction_on with
-    | H g =>
-      change ((g * n.1⁻¹ * (n.1⁻¹)⁻¹ : G) : G ⧸ H) = (g : G ⧸ H)
-      simp
-  right_inv x := by
-    induction x using QuotientGroup.induction_on with
-    | H g =>
-      change ((g * (n.1⁻¹)⁻¹ * n.1⁻¹ : G) : G ⧸ H) = (g : G ⧸ H)
-      simp
+def rightMul (n : normalizer H) : G ⧸ H → G ⧸ H :=
+  Quotient.map' (fun a : G => a * (n : G)⁻¹) (by
+    intro a b hab
+    rw [QuotientGroup.leftRel_apply] at hab ⊢
+    simpa [mul_assoc] using (Subgroup.mem_normalizer_iff.mp n.2 (a⁻¹ * b)).mp hab)
 
-private def normToAutG {G : Type*} [Group G] (H : Subgroup G) :
-    Subgroup.normalizer (H : Set G) →* autG G H where
-  toFun n := ⟨rightMulPerm H n, fun g x => by
-    induction x using QuotientGroup.induction_on with
-    | H a =>
-      change ((g * a * n.1⁻¹ : G) : G ⧸ H) = g • ((a * n.1⁻¹ : G) : G ⧸ H)
-      rw [smul_mk, mul_assoc]⟩
+theorem rightMul_mk (n : normalizer H) (a : G) :
+    rightMul H n (QuotientGroup.mk a) = QuotientGroup.mk (a * (n : G)⁻¹) := rfl
+
+def perm (n : normalizer H) : autG G H :=
+  ⟨{
+    toFun := rightMul H n
+    invFun := rightMul H n⁻¹
+    left_inv := by
+      intro q
+      refine QuotientGroup.induction_on q fun a => ?_
+      rw [rightMul_mk, rightMul_mk]
+      simp [mul_assoc]
+    right_inv := by
+      intro q
+      refine QuotientGroup.induction_on q fun a => ?_
+      rw [rightMul_mk, rightMul_mk]
+      simp [mul_assoc]
+  }, by
+    intro g q
+    refine QuotientGroup.induction_on q fun a => ?_
+    change rightMul H n (g • QuotientGroup.mk a) = g • rightMul H n (QuotientGroup.mk a)
+    simp only [MulAction.Quotient.smul_mk, rightMul_mk, smul_eq_mul, mul_assoc]⟩
+
+def action : normalizer H →* autG G H where
+  toFun := perm H
   map_one' := by
-    ext x
-    induction x using QuotientGroup.induction_on with
-    | H a =>
-      change ((a * (1 : G)⁻¹ : G) : G ⧸ H) = (a : G ⧸ H)
-      simp
-  map_mul' n₁ n₂ := by
-    ext x
-    induction x using QuotientGroup.induction_on with
-    | H a =>
-      change ((a * (n₁.1 * n₂.1)⁻¹ : G) : G ⧸ H) = ((a * n₂.1⁻¹ * n₁.1⁻¹ : G) : G ⧸ H)
-      rw [mul_inv_rev, mul_assoc]
+    apply Subtype.ext
+    apply Equiv.ext
+    intro q
+    refine QuotientGroup.induction_on q fun a => ?_
+    change rightMul H 1 (QuotientGroup.mk a) = QuotientGroup.mk a
+    simp [rightMul_mk]
+  map_mul' n m := by
+    apply Subtype.ext
+    apply Equiv.ext
+    intro q
+    refine QuotientGroup.induction_on q fun a => ?_
+    change rightMul H (n * m) (QuotientGroup.mk a) =
+      rightMul H n (rightMul H m (QuotientGroup.mk a))
+    simp [rightMul_mk, mul_assoc]
+
+theorem fixed_iff (g x : G) :
+    g • (QuotientGroup.mk x : G ⧸ H) = QuotientGroup.mk x ↔ x⁻¹ * g * x ∈ H := by
+  rw [eq_comm, MulAction.Quotient.smul_mk, smul_eq_mul, QuotientGroup.eq, mul_assoc]
+
+theorem perm_ext {u v : autG G H}
+    (h : u.1 (QuotientGroup.mk 1) = v.1 (QuotientGroup.mk 1)) : u = v := by
+  apply Subtype.ext
+  apply Equiv.ext
+  intro q
+  refine QuotientGroup.induction_on q fun a => ?_
+  have ha : a • (QuotientGroup.mk 1 : G ⧸ H) = QuotientGroup.mk a := by
+    simp [MulAction.Quotient.smul_mk, smul_eq_mul]
+  change u.1 (QuotientGroup.mk a) = v.1 (QuotientGroup.mk a)
+  rw [← ha, u.2 a _, v.2 a _, h]
+
+theorem action_surjective : Function.Surjective (action H) := by
+  intro u
+  obtain ⟨x, hx⟩ := QuotientGroup.mk_surjective (u.1 (QuotientGroup.mk 1))
+  have nx : x ∈ normalizer H := by
+    apply Subgroup.mem_normalizer_iff''.mpr
+    intro g
+    have hg : (g • (QuotientGroup.mk 1 : G ⧸ H) = QuotientGroup.mk 1) ↔
+        g • (QuotientGroup.mk x : G ⧸ H) = QuotientGroup.mk x := by
+      rw [hx, ← u.2 g _]
+      exact u.1.injective.eq_iff.symm
+    rw [fixed_iff, fixed_iff] at hg
+    simpa using hg
+  refine ⟨(⟨x, nx⟩ : normalizer H)⁻¹, perm_ext H ?_⟩
+  change rightMul H (⟨x, nx⟩ : normalizer H)⁻¹ (QuotientGroup.mk 1) = _
+  simpa [rightMul_mk] using hx
+
+theorem action_ker : (action H).ker = H.subgroupOf (normalizer H) := by
+  ext n
+  have hn : (action H n).1 (QuotientGroup.mk 1) =
+      (1 : autG G H).1 (QuotientGroup.mk 1) ↔ (n : G) ∈ H := by
+    change rightMul H n (QuotientGroup.mk 1) = QuotientGroup.mk 1 ↔ _
+    rw [rightMul_mk, one_mul, QuotientGroup.eq]
+    simp
+  change action H n = 1 ↔ (n : G) ∈ H
+  exact ⟨fun h => hn.mp (by rw [h]), fun h => perm_ext H (hn.mpr h)⟩
+
+end OMA_Helpers
 
 theorem OMA.solution : type_of% @OMA.S_mo_267277.main := by
   intro G _ H
   dsimp only
-  have : (H.subgroupOf (Subgroup.normalizer (H : Set G))).Normal :=
-    ⟨fun h hh n => (Subgroup.mem_normalizer_iff.mp n.2 h.1).mp hh⟩
-  let φ := normToAutG H
-  have hker : φ.ker = H.subgroupOf (Subgroup.normalizer (H : Set G)) := by
-    ext n
-    simp only [MonoidHom.mem_ker, Subgroup.mem_subgroupOf]
-    constructor
-    · intro hn
-      have h1 : (φ n).1 ((1 : G) : G ⧸ H) = ((1 : G) : G ⧸ H) := by
-        rw [hn]
-        rfl
-      change (((1 : G) * n.1⁻¹ : G) : G ⧸ H) = ((1 : G) : G ⧸ H) at h1
-      rw [one_mul, QuotientGroup.eq, inv_inv, mul_one] at h1
-      exact h1
-    · intro hn
-      ext x
-      induction x using QuotientGroup.induction_on with
-      | H a =>
-        change ((a * n.1⁻¹ : G) : G ⧸ H) = (a : G ⧸ H)
-        rw [QuotientGroup.eq]
-        have : (a * n.1⁻¹)⁻¹ * a = n.1 := by group
-        rw [this]
-        exact hn
-  have hsurj : Function.Surjective φ := by
-    intro μ
-    obtain ⟨a, ha⟩ := Quotient.exists_rep (μ.1 ((1 : G) : G ⧸ H))
-    have ha' : μ.1 ((1 : G) : G ⧸ H) = (a : G ⧸ H) := ha.symm
-    have hnorm : a⁻¹ ∈ Subgroup.normalizer (H : Set G) := by
-      rw [Subgroup.mem_normalizer_iff]
-      intro h
-      constructor
-      · intro hh
-        have h1 : h • ((1 : G) : G ⧸ H) = ((1 : G) : G ⧸ H) := by
-          rw [smul_mk, mul_one, QuotientGroup.eq, mul_one]
-          exact H.inv_mem hh
-        have h2 : ((h * a : G) : G ⧸ H) = (a : G ⧸ H) := by
-          rw [← smul_mk, ← ha', ← μ.2 h _, h1, ha']
-        rw [QuotientGroup.eq] at h2
-        have h3 : (h * a)⁻¹ * a = (a⁻¹ * h * a)⁻¹ := by group
-        rw [h3] at h2
-        simpa using H.inv_mem h2
-      · intro hh
-        have h2 : ((h * a : G) : G ⧸ H) = (a : G ⧸ H) := by
-          rw [QuotientGroup.eq]
-          have h3 : (h * a)⁻¹ * a = (a⁻¹ * h * a)⁻¹ := by group
-          rw [h3]
-          exact H.inv_mem (by simpa using hh)
-        have h3 : μ.1 (h • ((1 : G) : G ⧸ H)) = μ.1 ((1 : G) : G ⧸ H) := by
-          rw [μ.2 h _, ha', smul_mk, h2]
-        have h4 := μ.1.injective h3
-        rw [smul_mk, mul_one, QuotientGroup.eq, mul_one] at h4
-        simpa using H.inv_mem h4
-    refine ⟨⟨a⁻¹, hnorm⟩, ?_⟩
-    ext x
-    induction x using QuotientGroup.induction_on with
-    | H g =>
-      change ((g * (a⁻¹)⁻¹ : G) : G ⧸ H) = μ.1 (g : G ⧸ H)
-      rw [inv_inv, ← smul_mk, ← ha', ← μ.2 g _, smul_mk, mul_one]
-  exact ⟨(QuotientGroup.quotientMulEquivOfEq hker.symm).trans
-    (QuotientGroup.quotientKerEquivOfSurjective φ hsurj)⟩
+  exact ⟨QuotientGroup.liftEquiv _ (OMA_Helpers.action_surjective H)
+    (OMA_Helpers.action_ker H).symm⟩

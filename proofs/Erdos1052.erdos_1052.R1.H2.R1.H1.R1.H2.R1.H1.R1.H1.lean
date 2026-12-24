@@ -365,107 +365,27 @@ theorem z20 {c T p : ℕ} (hT : 127 < T) (hTp : T ≤ p)
   rw [z22 (by omega)]
   exact (mul_le_mul_of_nonneg_left (B_anti (by omega) hTp) (by positivity)).trans hnum
 
-/-- The kept parents of `19`: `37`, or at least `151`. -/
-theorem z24 {p : ℕ} (hp : p.Prime) (hd : 19 ∣ p + 1)
-    (hl : ∀ c' : ℕ, c'.Prime → c' ≠ 2 → c' ∉ ({5} : Finset ℕ) → c' ∣ p + 1 → 19 ≤ c') :
-    p = 37 ∨ 151 ≤ p := by
-  by_contra hcon
-  push Not at hcon
+/-- The kept parents `p` of a weighted prime `c > 7` (`c` the least odd prime factor of
+`p + 1` other than `5`): for `p + 1 = c * k` with `k < 20` the weight condition is checked
+case by case, and for `k ≥ 20` it follows from the default weight at `20 * c - 1`. -/
+theorem zC {c p : ℕ} (hp : p.Prime) (hd : c ∣ p + 1) (h7 : 7 < c)
+    (hl : ∀ c' : ℕ, c'.Prime → c' ≠ 2 → c' ∉ ({5} : Finset ℕ) → c' ∣ p + 1 → c ≤ c')
+    (h : ∀ k < 20, 3 ∣ c * k ∨ 7 ∣ c * k ∨ ¬ (c * k - 1).Prime ∨
+      (1 + 1 / (c : ℚ)) * z30 (c * k - 1) ≤ z30 c)
+    (hT : (1 + 1 / (c : ℚ)) * ((((20 * c - 1 : ℕ) : ℚ) + 1) / (((20 * c - 1 : ℕ) : ℚ) - 1)) ≤ z30 c) :
+    (1 + 1 / (c : ℚ)) * z30 p ≤ z30 c := by
   obtain ⟨k, hk⟩ := hd
-  have hk8 : k < 8 := by omega
-  obtain rfl : p = 19 * k - 1 := by omega
-  interval_cases k <;>
-    first
-    | omega
-    | (norm_num at hp; done)
-    | (have := hl 3 (by norm_num) (by norm_num) (by simp) (by decide); omega)
-    | (have := hl 7 (by norm_num) (by norm_num) (by simp) (by decide); omega)
-    | fail
-
-/-- The kept parents of `37`: `73`, or at least `739`. -/
-theorem z26 {p : ℕ} (hp : p.Prime) (hd : 37 ∣ p + 1)
-    (hl : ∀ c' : ℕ, c'.Prime → c' ≠ 2 → c' ∉ ({5} : Finset ℕ) → c' ∣ p + 1 → 37 ≤ c') :
-    p = 73 ∨ 739 ≤ p := by
-  by_contra hcon
-  push Not at hcon
-  obtain ⟨k, hk⟩ := hd
-  have hk8 : k < 20 := by omega
-  obtain rfl : p = 37 * k - 1 := by omega
-  interval_cases k <;>
-    first
-    | omega
-    | (norm_num at hp; done)
-    | (have := hl 3 (by norm_num) (by norm_num) (by simp) (by decide); omega)
-    | (have := hl 7 (by norm_num) (by norm_num) (by simp) (by decide); omega)
-    | fail
-
-/-- The kept parents of `73` are at least `1459`. -/
-theorem z28 {p : ℕ} (hp : p.Prime) (hd : 73 ∣ p + 1)
-    (hl : ∀ c' : ℕ, c'.Prime → c' ≠ 2 → c' ∉ ({5} : Finset ℕ) → c' ∣ p + 1 → 73 ≤ c') :
-    1459 ≤ p := by
-  by_contra hcon
-  push Not at hcon
-  obtain ⟨k, hk⟩ := hd
-  have hk8 : k < 20 := by omega
-  obtain rfl : p = 73 * k - 1 := by omega
-  interval_cases k <;>
-    first
-    | omega
-    | (norm_num at hp; done)
-    | (have := hl 3 (by norm_num) (by norm_num) (by simp) (by decide); omega)
-    | (have := hl 7 (by norm_num) (by norm_num) (by simp) (by decide); omega)
-    | fail
-
-/-- The kept parents of `31`: `61`, or at least `619`. -/
-theorem z25 {p : ℕ} (hp : p.Prime) (hd : 31 ∣ p + 1)
-    (hl : ∀ c' : ℕ, c'.Prime → c' ≠ 2 → c' ∉ ({5} : Finset ℕ) → c' ∣ p + 1 → 31 ≤ c') :
-    p = 61 ∨ 619 ≤ p := by
-  by_contra hcon
-  push Not at hcon
-  obtain ⟨k, hk⟩ := hd
-  have hk8 : k < 20 := by omega
-  obtain rfl : p = 31 * k - 1 := by omega
-  interval_cases k <;>
-    first
-    | omega
-    | (norm_num at hp; done)
-    | (have := hl 3 (by norm_num) (by norm_num) (by simp) (by decide); omega)
-    | (have := hl 7 (by norm_num) (by norm_num) (by simp) (by decide); omega)
-    | fail
-
-/-- The kept parents of `61` are at least `487`. -/
-theorem z27 {p : ℕ} (hp : p.Prime) (hd : 61 ∣ p + 1)
-    (hl : ∀ c' : ℕ, c'.Prime → c' ≠ 2 → c' ∉ ({5} : Finset ℕ) → c' ∣ p + 1 → 61 ≤ c') :
-    487 ≤ p := by
-  by_contra hcon
-  push Not at hcon
-  obtain ⟨k, hk⟩ := hd
-  have hk8 : k < 8 := by omega
-  obtain rfl : p = 61 * k - 1 := by omega
-  interval_cases k <;>
-    first
-    | omega
-    | (norm_num at hp; done)
-    | (have := hl 3 (by norm_num) (by norm_num) (by simp) (by decide); omega)
-    | (have := hl 7 (by norm_num) (by norm_num) (by simp) (by decide); omega)
-    | fail
-
-/-- The kept parents of `127` are at least `2539`. -/
-theorem z21 {p : ℕ} (hp : p.Prime) (hd : 127 ∣ p + 1)
-    (hl : ∀ c' : ℕ, c'.Prime → c' ≠ 2 → c' ∉ ({5} : Finset ℕ) → c' ∣ p + 1 → 127 ≤ c') :
-    2539 ≤ p := by
-  by_contra hcon
-  push Not at hcon
-  obtain ⟨k, hk⟩ := hd
-  have hk8 : k < 20 := by omega
-  obtain rfl : p = 127 * k - 1 := by omega
-  interval_cases k <;>
-    first
-    | omega
-    | (norm_num at hp; done)
-    | (have := hl 3 (by norm_num) (by norm_num) (by simp) (by decide); omega)
-    | (have := hl 7 (by norm_num) (by norm_num) (by simp) (by decide); omega)
-    | fail
+  rcases lt_or_ge k 20 with hk20 | hk20
+  · obtain rfl : p = c * k - 1 := by omega
+    rcases h k hk20 with h | h | h | h
+    · have := hl 3 (by norm_num) (by norm_num) (by simp) (by omega)
+      omega
+    · have := hl 7 (by norm_num) (by norm_num) (by simp) (by omega)
+      omega
+    · exact absurd hp h
+    · exact h
+  · have := Nat.mul_le_mul_left c hk20
+    exact z20 (by omega) (by omega) hT
 
 /-- The weights are consistent along kept edges. -/
 theorem z31 {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
@@ -485,18 +405,7 @@ theorem z31 {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
       F3 7 (by norm_num) (by norm_num) (by simp) p hp 13 h13 hd (by norm_num)
     norm_num [z30]
   · exact absurd hd (F8 13 (by norm_num) (by norm_num) (by simp) (by norm_num) p hp)
-  · rcases z24 hpp hd hl with rfl | h
-    · norm_num [z30]
-    · exact z20 (T := 151) (by norm_num) h (by norm_num [z30])
-  · rcases z26 hpp hd hl with rfl | h
-    · norm_num [z30]
-    · exact z20 (T := 739) (by norm_num) h (by norm_num [z30])
-  · exact z20 (T := 1459) (by norm_num) (z28 hpp hd hl) (by norm_num [z30])
-  · rcases z25 hpp hd hl with rfl | h
-    · norm_num [z30]
-    · exact z20 (T := 619) (by norm_num) h (by norm_num [z30])
-  · exact z20 (T := 487) (by norm_num) (z27 hpp hd hl) (by norm_num [z30])
-  · exact z20 (T := 2539) (by norm_num) (z21 hpp hd hl) (by norm_num [z30])
+  all_goals exact zC hpp hd (by norm_num) hl (fun k hk => by interval_cases k <;> norm_num [z30]) (by norm_num [z30])
 
 /-- The ledger of `5`: the numbers `p + 1`, `p` in a subset of `P`, hold at most two factors
 `5` between them. -/

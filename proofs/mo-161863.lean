@@ -1,64 +1,43 @@
 import OMAStatements.S_mo_161863
 
-/-!
-Proof for MathOverflow 161863: a continuous linear projection `P : X →L[ℝ] X` lifts to an
-idempotent linear map `P_𝒰` on `ultrapower X 𝒰 = boundedSeq X ⧸ nullSeq X 𝒰` whose range
-is the natural copy of the ultrapower of `range P`.
-Credit: @yhay81
--/
-
 open OMA.S_mo_161863
 
 theorem OMA.solution : type_of% @OMA.S_mo_161863.main := by
   intro X _ _ 𝒰 P hP
-  have hPbdd : ∀ x : boundedSeq X, (fun n => P (x.1 n)) ∈ boundedSeq X := by
-    rintro ⟨x, C, hC⟩
-    refine ⟨‖P‖ * max C 0, fun n => ?_⟩
-    exact (P.le_opNorm (x n)).trans
-      (mul_le_mul_of_nonneg_left ((hC n).trans (le_max_left C 0)) (norm_nonneg P))
-  let mapB : boundedSeq X →ₗ[ℝ] boundedSeq X :=
-    { toFun := fun x => ⟨fun n => P (x.1 n), hPbdd x⟩
-      map_add' := fun x y => by
-        ext n
-        exact P.map_add (x.1 n) (y.1 n)
-      map_smul' := fun c x => by
-        ext n
-        exact P.map_smul c (x.1 n) }
-  have hnull : nullSeq X 𝒰 ≤ Submodule.comap mapB (nullSeq X 𝒰) := by
+  have idem (z : X) : P (P z) = P z :=
+    congrArg (fun T : X →L[ℝ] X => T z) hP
+  let F : boundedSeq X →ₗ[ℝ] boundedSeq X :=
+    { toFun := fun x => ⟨fun n => P (x.val n), by
+        obtain ⟨C, hC⟩ := x.property
+        exact ⟨‖P‖ * C, fun n => (P.le_opNorm _).trans
+          (mul_le_mul_of_nonneg_left (hC n) (norm_nonneg P))⟩⟩
+      map_add' := fun x y => Subtype.ext (funext fun n => map_add P (x.val n) (y.val n))
+      map_smul' := fun c x => Subtype.ext (funext fun n => map_smul P c (x.val n)) }
+  let N := nullSeq X 𝒰
+  have hN : N ≤ N.comap F := by
     intro x hx
-    change Filter.Tendsto (fun n => ‖P (x.1 n)‖) 𝒰 (nhds 0)
-    have hmul : Filter.Tendsto (fun n => ‖P‖ * ‖x.1 n‖) 𝒰 (nhds (‖P‖ * 0)) :=
-      hx.const_mul ‖P‖
-    rw [mul_zero] at hmul
-    exact squeeze_zero (fun _ => norm_nonneg _) (fun n => P.le_opNorm (x.1 n)) hmul
-  let P_U : ultrapower X 𝒰 →ₗ[ℝ] ultrapower X 𝒰 :=
-    Submodule.mapQ (nullSeq X 𝒰) (nullSeq X 𝒰) mapB hnull
-  refine ⟨P_U, ?_, ?_, ?_⟩
-  · intro x
-    exact ⟨mapB x, fun _ => rfl, Submodule.mapQ_apply _ _ _ _⟩
+    change Filter.Tendsto (fun n => ‖x.val n‖) 𝒰 (nhds 0) at hx
+    change Filter.Tendsto (fun n => ‖P (x.val n)‖) 𝒰 (nhds 0)
+    exact squeeze_zero (fun _ => norm_nonneg _) (fun n => P.le_opNorm (x.val n))
+      (by simpa using hx.const_mul ‖P‖)
+  let Q := N.mapQ N F hN
+  refine ⟨Q, fun x => ⟨F x, fun _ => rfl, rfl⟩, ?_, ?_⟩
   · apply LinearMap.ext
     intro q
-    induction q using Submodule.Quotient.induction_on with
-    | H x =>
-      change P_U (P_U (Submodule.Quotient.mk x)) = P_U (Submodule.Quotient.mk x)
-      rw [Submodule.mapQ_apply, Submodule.mapQ_apply]
-      congr 1
-      ext n
-      change P (P (x.1 n)) = P (x.1 n)
-      exact congrArg (fun f : X →L[ℝ] X => f (x.1 n)) hP
+    obtain ⟨x, rfl⟩ := N.mkQ_surjective q
+    change N.mkQ (F (F x)) = N.mkQ (F x)
+    exact congrArg N.mkQ (Subtype.ext (funext fun n => idem (x.val n)))
   · intro q
     constructor
     · rintro ⟨r, rfl⟩
-      induction r using Submodule.Quotient.induction_on with
-      | H x =>
-        refine ⟨mapB x, fun n => ⟨x.1 n, rfl⟩, ?_⟩
-        exact (Submodule.mapQ_apply _ _ _ _).symm
+      obtain ⟨x, rfl⟩ := N.mkQ_surjective r
+      exact ⟨F x, fun n => ⟨x.val n, rfl⟩, rfl⟩
     · rintro ⟨x, hx, rfl⟩
-      refine ⟨Submodule.Quotient.mk x, ?_⟩
-      rw [Submodule.mapQ_apply]
-      congr 1
-      ext n
-      rcases hx n with ⟨v, hv⟩
-      change P (x.1 n) = x.1 n
-      rw [← hv]
-      exact congrArg (fun f : X →L[ℝ] X => f v) hP
+      have fixed : F x = x := by
+        apply Subtype.ext
+        funext n
+        change P (x.val n) = x.val n
+        obtain ⟨z, hz⟩ := hx n
+        rw [← hz]
+        exact idem z
+      exact ⟨N.mkQ x, congrArg N.mkQ fixed⟩

@@ -1,6 +1,11 @@
 import OMAReductions.R_oeis_a086447_R1
 import Mathlib
 
+/-!
+Credit: @derek1403 for the previous proof of this subproblem.
+This version checks the same prime-prefix witnesses by kernel computation.
+-/
+
 namespace OMA.Sol_a086447
 open OMA.S_oeis_a086447
 
@@ -30,24 +35,6 @@ open OMA.Sol_a086447 in
 set_option maxRecDepth 100000 in
 theorem OMA.solution : OMA.R_oeis_a086447_R1.H1 := by
   intro n h1 h20
-  interval_cases n
-  · exact ⟨2, by norm_num, red 1 2 (by norm_num) (by norm_num) (by decide +kernel)⟩
-  · exact ⟨2, by norm_num, red 2 2 (by norm_num) (by norm_num) (by decide +kernel)⟩
-  · exact ⟨6, by norm_num, red 3 6 (by norm_num) (by norm_num) (by decide +kernel)⟩
-  · exact ⟨6, by norm_num, red 4 6 (by norm_num) (by norm_num) (by decide +kernel)⟩
-  · exact ⟨6, by norm_num, red 5 6 (by norm_num) (by norm_num) (by decide +kernel)⟩
-  · exact ⟨6, by norm_num, red 6 6 (by norm_num) (by norm_num) (by decide +kernel)⟩
-  · exact ⟨4, by norm_num, red 7 4 (by norm_num) (by norm_num) (by decide +kernel)⟩
-  · exact ⟨8, by norm_num, red 8 8 (by norm_num) (by norm_num) (by decide +kernel)⟩
-  · exact ⟨4, by norm_num, red 9 4 (by norm_num) (by norm_num) (by decide +kernel)⟩
-  · exact ⟨30, by norm_num, red 10 30 (by norm_num) (by norm_num) (by decide +kernel)⟩
-  · exact ⟨7, by norm_num, red 11 7 (by norm_num) (by norm_num) (by decide +kernel)⟩
-  · exact ⟨31, by norm_num, red 12 31 (by norm_num) (by norm_num) (by decide +kernel)⟩
-  · exact ⟨37, by norm_num, red 13 37 (by norm_num) (by norm_num) (by decide +kernel)⟩
-  · exact ⟨67, by norm_num, red 14 67 (by norm_num) (by norm_num) (by decide +kernel)⟩
-  · exact ⟨22, by norm_num, red 15 22 (by norm_num) (by norm_num) (by decide +kernel)⟩
-  · exact ⟨60, by norm_num, red 16 60 (by norm_num) (by norm_num) (by decide +kernel)⟩
-  · exact ⟨46, by norm_num, red 17 46 (by norm_num) (by norm_num) (by decide +kernel)⟩
-  · exact ⟨38, by norm_num, red 18 38 (by norm_num) (by norm_num) (by decide +kernel)⟩
-  · exact ⟨69, by norm_num, red 19 69 (by norm_num) (by norm_num) (by decide +kernel)⟩
-  · exact ⟨13, by norm_num, red 20 13 (by norm_num) (by norm_num) (by decide +kernel)⟩
+  let k := ([2,2,6,6,6,6,4,8,4,30,7,31,37,67,22,60,46,38,69,13] : List ℕ).getD (n - 1) 0
+  refine ⟨k, ?_, red n k h1 ?_ ?_⟩ <;>
+    dsimp only [k] <;> interval_cases n <;> decide +kernel

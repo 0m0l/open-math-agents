@@ -1,0 +1,20 @@
+{
+  "id": "finance-erlang-dividend-barrier",
+  "title": "Erlang(3) insurance claims: is a dividend barrier optimal above the critical premium?",
+  "statement": "An insurer's surplus earns premiums at rate $c\\gt0$, claims arrive as a Poisson process of rate $1$, and claim sizes are independent with the Erlang$(3,1)$ density $f(y)=\\tfrac12y^2e^{-y}$, $y\\gt0$. Dividends are discounted at rate $q\\gt0$. The question whether paying out everything above a fixed level (a barrier strategy) maximises expected discounted dividends up to ruin has the following purely analytic form.\n\n**Definitions.** Fix $q\\gt0$. For $c\\gt0$ let $W_c:[0,\\infty)\\to\\mathbb R$ be the continuous function with\n$$\\int_0^\\infty e^{-sx}W_c(x)\\,dx=\\frac{1}{cs-(1+q)+(1+s)^{-3}}\\qquad\\text{for all large } s.$$\nIt is a finite sum of exponentials (times polynomials if roots coincide), $W_c(0)=1/c$ and $W_c'(0+)=(1+q)/c^2\\gt0$. Let $F(x)=\\int_0^xf(y)\\,dy$ and\n$$c_0=(1+q)\\inf_{x\\gt0}\\frac{qx+\\int_0^x(1-F(y))\\,dy}{F(x)},\\qquad c_1=\\inf\\{c\\gt c_0:\\ W_c'(x)\\le W_c'(0+)\\text{ for some }x\\gt0\\}.$$\nFor $c\\ge c_1$ let $a^*$ be the largest global minimiser of $W_c'$ on $[0,\\infty)$, where $W_c'(0)$ means $W_c'(0+)$, and put\n$$v(x)=\\frac{W_c(x)}{W_c'(a^*)}\\ (0\\le x\\le a^*),\\qquad v(x)=x-a^*+v(a^*)\\ (x\\gt a^*).$$\n\n**Question.** Prove or disprove: for every $q\\gt0$, every $c\\ge c_1$ and every $x\\gt a^*$,\n$$c-(1+q)\\,v(x)+\\int_0^xv(x-y)f(y)\\,dy\\le0 .$$\n\nA sufficient condition is that $W_c'$ is non-decreasing on $[a^*,\\infty)$.",
+  "why_open": "Stated as open in A. Denewade, When Is a Barrier Strategy Optimal in de Finetti's Dividend Problem? (Zenodo, 5 December 2026). Conjecture 2.13 there says that for Gamma claims of shape k > 1 no barrier is optimal exactly when the premium lies in (c0, c1). The paper reports a proof for 1 $\\lt$ k $\\le$ 2 and a disproof for large k, and says \"for 2 $\\lt$ k $\\le$ 33 the conjecture is open\". It sees numerical failures from k = 34. Caution: that source is a recent, unrefereed, AI-assisted working paper which says no human has checked its paper proofs.\n\nTaking the single case k = 3 is our choice. The analytic form uses the known criterion that the barrier at a* is optimal if and only if the displayed inequality holds (Avram, Palmowski and Pistorius, 2015, Theorem 9.1). The source reports that the range c $\\lt$ c1 is settled, so only c >= c1 is asked. Claim rate 1 and Erlang rate 1 lose no generality, by choice of the units of time and money.\n\nOur floating-point scan (k = 3, ten values of q from 0.005 to 5, 310 premiums each from just above c1 to 300 c1) found W_c' increasing after a* every time. This is evidence only, and a grid can miss a very short interval of failure. We found no later solution in December 2026.",
+  "references": [
+    "https://zenodo.org/records/24852662",
+    "https://arxiv.org/abs/1110.4965",
+    "https://arxiv.org/abs/2611.00827"
+  ],
+  "fields": [
+    "Probability",
+    "Real Functions"
+  ],
+  "authors": [
+    "Ali Denewade"
+  ],
+  "year": 2026,
+  "proposer": "drdedge"
+}

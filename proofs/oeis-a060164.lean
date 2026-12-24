@@ -13,17 +13,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a060164.main := by
     b.mem_toFinset.trans minimalPeriod_eq_prime_iff.symm
   have d {x : X} (k : x ∈ S) : x ∈ periodicPts f :=
     minimalPeriod_pos_iff_mem_periodicPts.mp (by rw [c.mp k]; decide)
-  have e : fixedPoints f ⊆ ptsOfPeriod f 3 := fun _ k => IsFixedPt.isPeriodicPt k 3
   have g : S.card = 60 := by
-    rw [← Set.ncard_eq_toFinset_card _ b, Set.ncard_sdiff' e a, h₁, h₃]
+    rw [← Set.ncard_eq_toFinset_card _ b, Set.ncard_sdiff' ?_ a, h₁, h₃]
+    exact fun _ k => IsFixedPt.isPeriodicPt k 3
   -- The fiber over an orbit is the finite set of entries in that cycle.
-  have h (x : X) (k : x ∈ S) : (S.filter (fun y => periodicOrbit f y = periodicOrbit f x)).card = 3 := by
+  have h (x : X) (k : x ∈ S) : (S.filter (periodicOrbit f · = periodicOrbit f x)).card = 3 := by
     have h := d k
-    have e : S.filter (fun y => periodicOrbit f y = periodicOrbit f x) = (periodicOrbit f x).toFinset := by
+    have e : S.filter (periodicOrbit f · = periodicOrbit f x) = (periodicOrbit f x).toFinset := by
       ext y
-      have i : y ∈ (periodicOrbit f x).toFinset ↔ y ∈ periodicOrbit f x := by
-        rw [periodicOrbit_def]; simp
-      rw [Finset.mem_filter, i]
+      rw [Finset.mem_filter, show y ∈ (periodicOrbit f x).toFinset ↔ y ∈ periodicOrbit f x by simp [periodicOrbit_def]]
       constructor
       · rintro ⟨j, e⟩
         rw [← e]
@@ -32,9 +30,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a060164.main := by
         obtain ⟨j, rfl⟩ := (mem_periodicOrbit_iff h).mp o
         exact ⟨c.mpr (by rw [minimalPeriod_apply_iterate h j, c.mp k]),
           periodicOrbit_apply_iterate_eq h j⟩
-    rw [e, periodicOrbit_def, Cycle.coe_toFinset, List.toFinset_card_of_nodup, List.length_map, List.length_range]
-    · exact c.mp k
-    · simpa only [← Cycle.nodup_coe_iff, ← periodicOrbit_def] using nodup_periodicOrbit (f := f) (x := x)
+    have u := nodup_periodicOrbit (f := f) (x := x)
+    rw [periodicOrbit_def, Cycle.nodup_coe_iff] at u
+    rw [e, periodicOrbit_def, Cycle.coe_toFinset, List.toFinset_card_of_nodup u]
+    simp [c.mp k]
   have l := Finset.card_eq_sum_card_image (periodicOrbit f) S
   rw [Finset.sum_const_nat (m := 3) (fun c m => by
     obtain ⟨x, k, rfl⟩ := Finset.mem_image.mp m

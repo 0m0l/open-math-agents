@@ -44,14 +44,14 @@
 
 .actions a { padding-block: .25rem; }
 .actions a[download] {
-  background: var(--accent);
+  background: var(--accent-bg);
   color: var(--accent-ink);
   text-decoration: none;
   padding: .7rem 1rem;
   border-radius: 8px;
 }
 
-.actions a[download]:hover { background: var(--accent-hover); }
+.actions a[download]:hover { background: var(--accent-bg-hover); }
 
 .sources {
   display: grid;
@@ -76,5 +76,5 @@
 .query { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; margin-block: 1rem; }
 .query input, .query button { font: inherit; max-width: 100%; padding: .5rem .75rem; border-radius: 6px; }
 .query input { flex: 1 1 9rem; min-width: 0; color: var(--text); border: 1px solid var(--muted); background: transparent; }
-.query button { color: white; background: var(--accent); cursor: pointer; border: 0; }
+.query button { color: var(--accent-ink); background: var(--accent-bg); cursor: pointer; border: 0; }
 .query :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

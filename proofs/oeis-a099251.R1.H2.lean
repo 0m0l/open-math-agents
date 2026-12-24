@@ -99,21 +99,9 @@ private theorem transform_eq_riordan : ∀ n : ℕ,
   Nat.twoStepInduction (by simp [transform, cat, OMA.S_oeis_a099251.riordan])
     (by norm_num [transform, cat, OMA.S_oeis_a099251.riordan, Finset.sum_range_succ]) (by
       intro n h0 h1
-      let R := OMA.S_oeis_a099251.riordan
-      let numerator := (n+1)*(2*R (n+1)+3*R n)
-      have heq : ((n:ℤ)+3)*transform (n+2) cat = (numerator:ℤ) := by
-        rw [riordan_recurrence, h0, h1]
-        simp [numerator, R]
-      have hnonneg : 0 ≤ transform (n+2) cat := by
-        have hnonneg' : (0:ℤ) ≤ (numerator:ℤ) := by positivity
-        have hpos : (0:ℤ) < (n:ℤ)+3 := by positivity
-        exact nonneg_of_mul_nonneg_right (heq.symm ▸ hnonneg') hpos
-      let result := (transform (n+2) cat).toNat
-      have hresult : (result:ℤ) = transform (n+2) cat := Int.toNat_of_nonneg hnonneg
-      have heqNat : (n+3)*result = numerator := by
-        exact_mod_cast (show ((n:ℤ)+3)*(result:ℤ) = (numerator:ℤ) by rw [hresult, heq])
-      change transform (n+2) cat = ((numerator / (n+3) : ℕ) : ℤ)
-      rw [← heqNat, Nat.mul_div_cancel_left _ (by omega), hresult])
+      rw [OMA.S_oeis_a099251.riordan]
+      push_cast
+      rw [← h0, ← h1, ← riordan_recurrence, Int.mul_ediv_cancel_left _ (by positivity)])
 
 end OMA.RiordanTransform
 

@@ -32,13 +32,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_430974.main := by
       rcases eq_or_lt_of_le hn' with he | hp
       · simp [← he]
       · rw [mul_min_of_nonneg _ _ (by linarith), mul_one_div_cancel (by linarith)]
-        rcases le_total (((n : ℝ) - 1) * ε) 1 with h | h
-        · rw [min_eq_left h, max_eq_right (by linarith)]
-        · rw [min_eq_right h, sub_self, max_eq_left (by linarith)]
+        simp only [min_def, max_def]
+        split_ifs <;> linarith
     let A : Matrix (Fin n) (Fin n) ℂ := fun i j => if i = j then 1 else -t
     have hd (i) : A i i = 1 := by simp [A]
-    have ho (i j) (h : i ≠ j) : ‖A i j‖ ≤ t := by simp [A, h, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ht0]
-    have hH : A.IsHermitian := IsHermitian.ext fun i j => by by_cases h : i = j <;> simp [A, h, eq_comm]
+    have ho (i j) (h : i ≠ j) : ‖A i j‖ ≤ t := by simp [A, h, abs_of_nonneg ht0]
+    have hH : A.IsHermitian := IsHermitian.ext fun i j => by simp [A, eq_comm, apply_ite]; grind
     refine ⟨A, ⟨hH.posSemidef_iff_eigenvalues_nonneg.2 fun i =>
         (le_max_left 0 _).trans (hsh ▸ gersh hn hd ho ((ev_iff hH _).2 ⟨i, rfl⟩)),
       hd, fun i j h => (ho i j h).trans (min_le_left _ _)⟩, hsh ▸ ?_⟩

@@ -1,84 +1,68 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_163354
-import Mathlib
 
-namespace OMA.MO163354
+namespace OMA.Work
 
 open Polynomial OMA.S_mo_163354
 
-/-- The companion matrix of `t^2 - z t - 1`, as a unit. -/
-noncomputable def Tu : (Matrix (Fin 2) (Fin 2) ℝ[X])ˣ where
-  val := !![0, 1; 1, X]
-  inv := !![-X, 1; 1, 0]
-  val_inv := by simp [Matrix.one_fin_two]
-  inv_val := by simp [Matrix.one_fin_two]
+theorem displayed_impossible {n : ℕ} (i : Fin (n - 1)) :
+    ¬ (∃! f : B n → ℝ[X], f 1 = 1 ∧
+      ∀ (u v : B n) (j : Fin (n - 1)),
+        f (u * v) =
+          X * (f (u * σ j * v) - f (u * (σ j)⁻¹ * v))) := by
+  rintro ⟨f, hf, _⟩
+  have hs : (1 : ℝ[X]) =
+      X * (f (σ i) - f ((σ i)⁻¹)) := by
+    simpa only [one_mul, mul_one, hf.1] using hf.2 1 1 i
+  have hzero := congrArg (Polynomial.eval (0 : ℝ)) hs
+  norm_num at hzero
 
-/-- Every Artin generator is sent to `Tu`. -/
-noncomputable def ρ (n : ℕ) : B n →* (Matrix (Fin 2) (Fin 2) ℝ[X])ˣ :=
-  PresentedGroup.toGroup (f := fun _ => Tu) (by
-    intro r hr
-    rcases hr with ⟨i, j, ⟨_, rfl⟩ | ⟨_, rfl⟩⟩ <;> simp)
+theorem standard_not_unique {n : ℕ} (i : Fin (n - 1)) :
+    ¬ (∃! f : B n → ℝ[X], f 1 = 1 ∧
+      ∀ (u v : B n) (j : Fin (n - 1)),
+        f (u * σ j * v) - f (u * (σ j)⁻¹ * v) =
+          X * f (u * v)) := by
+  rintro ⟨f, hf, huniq⟩
+  let g : B n → ℝ[X] := fun b =>
+    f (σ i * b) + (1 - f (σ i)) * f b
+  have hg : g 1 = 1 ∧
+      ∀ (u v : B n) (j : Fin (n - 1)),
+        g (u * σ j * v) - g (u * (σ j)⁻¹ * v) =
+          X * g (u * v) := by
+    constructor
+    · dsimp only [g]
+      rw [mul_one, hf.1]
+      ring
+    · intro u v j
+      dsimp only [g]
+      have h₁ := hf.2 (σ i * u) v j
+      have h₂ := hf.2 u v j
+      simp only [mul_assoc] at h₁ h₂ ⊢
+      linear_combination h₁ + (1 - f (σ i)) * h₂
+  have heq := congrFun (huniq g hg) ((σ i)⁻¹)
+  dsimp only [g] at heq
+  rw [mul_inv_cancel, hf.1] at heq
+  have hpq : f (σ i) * f ((σ i)⁻¹) = 1 := by
+    linear_combination -heq
+  have hqp : f ((σ i)⁻¹) * f (σ i) = 1 := by
+    simpa only [mul_comm] using hpq
+  have hp : IsUnit (f (σ i)) :=
+    ⟨⟨f (σ i), f ((σ i)⁻¹), hpq, hqp⟩, rfl⟩
+  have hq : IsUnit (f ((σ i)⁻¹)) :=
+    ⟨⟨f ((σ i)⁻¹), f (σ i), hqp, hpq⟩, rfl⟩
+  obtain ⟨a, _, ha⟩ := Polynomial.isUnit_iff.mp hp
+  obtain ⟨b, _, hb⟩ := Polynomial.isUnit_iff.mp hq
+  have hs : f (σ i) - f ((σ i)⁻¹) = (X : ℝ[X]) := by
+    simpa only [one_mul, mul_one, hf.1] using hf.2 1 1 i
+  rw [← ha, ← hb] at hs
+  have hcoeff := congrArg (fun p : ℝ[X] => p.coeff 1) hs
+  norm_num at hcoeff
 
-theorem ρ_σ (n : ℕ) (i : Fin (n - 1)) : ρ n (σ i) = Tu := by
-  simp [ρ, σ]
+end OMA.Work
 
-/-- The matrix of a braid. -/
-noncomputable def M (n : ℕ) (β : B n) : Matrix (Fin 2) (Fin 2) ℝ[X] :=
-  ((ρ n β : (Matrix (Fin 2) (Fin 2) ℝ[X])ˣ) : Matrix (Fin 2) (Fin 2) ℝ[X])
-
-theorem M_one (n : ℕ) : M n 1 = 1 := by simp [M]
-
-theorem M_σ (n : ℕ) (i : Fin (n - 1)) : M n (σ i) = !![0, 1; 1, X] := by
-  simp [M, ρ_σ, Tu]
-
-theorem M_skein (n : ℕ) (u v : B n) (i : Fin (n - 1)) :
-    M n (u * σ i * v) - M n (u * (σ i)⁻¹ * v) = (X : ℝ[X]) • M n (u * v) := by
-  have h1 : M n (u * σ i * v) = M n u * !![0, 1; 1, X] * M n v := by
-    simp [M, ρ_σ, Tu]
-  have h2 : M n (u * (σ i)⁻¹ * v) = M n u * !![-X, 1; 1, 0] * M n v := by
-    simp [M, ρ_σ, Tu]
-  have h3 : M n (u * v) = M n u * M n v := by simp [M]
-  have h4 : (!![0, 1; 1, X] : Matrix (Fin 2) (Fin 2) ℝ[X]) - !![-X, 1; 1, 0] =
-      (X : ℝ[X]) • 1 := by
-    ext a b
-    fin_cases a <;> fin_cases b <;> simp
-  rw [h1, h2, h3, ← Matrix.sub_mul, ← Matrix.mul_sub, h4]
-  simp
-
-/-- First solution of the corrected skein relation. -/
-noncomputable def f1 (n : ℕ) (β : B n) : ℝ[X] := M n β 0 0
-
-/-- Second solution of the corrected skein relation. -/
-noncomputable def f2 (n : ℕ) (β : B n) : ℝ[X] := M n β 0 0 + M n β 0 1
-
-theorem f1_ok (n : ℕ) : f1 n 1 = 1 ∧ ∀ (u v : B n) (i : Fin (n - 1)),
-    f1 n (u * σ i * v) - f1 n (u * (σ i)⁻¹ * v) = X * f1 n (u * v) := by
-  refine ⟨by simp [f1, M_one], ?_⟩
-  intro u v i
-  have h := congrFun (congrFun (M_skein n u v i) 0) 0
-  simpa [f1] using h
-
-theorem f2_ok (n : ℕ) : f2 n 1 = 1 ∧ ∀ (u v : B n) (i : Fin (n - 1)),
-    f2 n (u * σ i * v) - f2 n (u * (σ i)⁻¹ * v) = X * f2 n (u * v) := by
-  refine ⟨by simp [f2, M_one], ?_⟩
-  intro u v i
-  have h0 := congrFun (congrFun (M_skein n u v i) 0) 0
-  have h1 := congrFun (congrFun (M_skein n u v i) 0) 1
-  simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul] at h0 h1
-  simp only [f2]
-  linear_combination h0 + h1
-
-end OMA.MO163354
-
-open Polynomial OMA.S_mo_163354 OMA.MO163354 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_163354.main) := by
-  rintro ⟨n, hn, h | h⟩
-  · obtain ⟨f, ⟨hf1, hf⟩, -⟩ := h
-    have h1 := hf 1 1 ⟨0, by omega⟩
-    rw [mul_one, hf1] at h1
-    have h2 := congrArg (Polynomial.eval 0) h1
-    simp at h2
-  · obtain ⟨f, -, huniq⟩ := h
-    have e1 := huniq (f1 n) (f1_ok n)
-    have e2 := huniq (f2 n) (f2_ok n)
-    have e3 : f1 n (σ ⟨0, by omega⟩) = f2 n (σ ⟨0, by omega⟩) := by rw [e1, e2]
-    simp [f1, f2, M_σ] at e3
+  rintro ⟨n, hn, h⟩
+  let i : Fin (n - 1) := ⟨0, by omega⟩
+  rcases h with h | h
+  · exact OMA.Work.displayed_impossible i h
+  · exact OMA.Work.standard_not_unique i h

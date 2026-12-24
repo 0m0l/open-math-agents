@@ -1,0 +1,20 @@
+{
+ "degree": 3,
+ "direction": "below",
+ "girth": 16,
+ "id": "cage-3-16",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_edges": 3000,
+ "max_vertices": 2000,
+ "measure": "vertices",
+ "not_checked": "the lower-bound side (a proof of optimality) is not checked here",
+ "program": "graphs",
+ "record": 702,
+ "statement_sha256": "09fdc10c54af9c72e1f6d63a97a82c15cc849c395277d455d9f699ca943a5258",
+ "test": "cage",
+ "title": "Cubic graph of girth 16 with fewer than 702 vertices"
+}

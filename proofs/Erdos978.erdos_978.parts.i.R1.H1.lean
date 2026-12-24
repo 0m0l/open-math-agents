@@ -11,35 +11,16 @@ open Polynomial Finset Filter
 
 namespace E978P2
 
-/-- Integer Bezout identity between an irreducible integer polynomial and its derivative. -/
 theorem bezout (f : ℤ[X]) (hf : Irreducible f) (hd : f.natDegree ≠ 0) :
     ∃ (a b : ℤ[X]) (D : ℤ), D ≠ 0 ∧ a * f + b * derivative f = C D := by
-  have hprim : f.IsPrimitive := hf.isPrimitive hd
-  have hQ : Irreducible (f.map (Int.castRingHom ℚ)) :=
-    (IsPrimitive.Int.irreducible_iff_irreducible_map_cast hprim).mp hf
-  obtain ⟨A, B, hAB⟩ := hQ.separable
-  obtain ⟨bA, hbA, hA⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors ℤ) A
-  obtain ⟨bB, hbB, hB⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors ℤ) B
-  set A' := IsLocalization.integerNormalization (nonZeroDivisors ℤ) A
-  set B' := IsLocalization.integerNormalization (nonZeroDivisors ℤ) B
-  have hbA0 : bA ≠ 0 := nonZeroDivisors.ne_zero hbA
-  have hbB0 : bB ≠ 0 := nonZeroDivisors.ne_zero hbB
-  refine ⟨C bB * A', C bA * B', bA * bB, mul_ne_zero hbA0 hbB0, ?_⟩
-  apply Polynomial.map_injective (Int.castRingHom ℚ) (RingHom.injective_int _)
-  have hA2 : A'.map (Int.castRingHom ℚ) = C (bA : ℚ) * A := by
-    rw [← algebraMap_int_eq, hA]; ext n; simp
-  have hB2 : B'.map (Int.castRingHom ℚ) = C (bB : ℚ) * B := by
-    rw [← algebraMap_int_eq, hB]; ext n; simp
-  rw [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_mul, Polynomial.map_mul,
-    Polynomial.map_mul, Polynomial.map_C, Polynomial.map_C, Polynomial.map_C, hA2, hB2,
-    ← Polynomial.derivative_map]
-  simp only [Int.coe_castRingHom, Int.cast_mul]
-  calc C (bB : ℚ) * (C (bA : ℚ) * A) * f.map (Int.castRingHom ℚ) +
-        C (bA : ℚ) * (C (bB : ℚ) * B) * derivative (f.map (Int.castRingHom ℚ))
-      = C ((bA : ℚ) * bB) * (A * f.map (Int.castRingHom ℚ) +
-          B * derivative (f.map (Int.castRingHom ℚ))) := by rw [C_mul]; ring
-    _ = C ((bA : ℚ) * bB) := by rw [hAB, mul_one]
-
+  obtain ⟨u, v, -, -, h⟩ := exists_mul_add_mul_eq_C_resultant f (derivative f) le_rfl le_rfl (.inl hd)
+  refine ⟨u, v, _, fun h0 => ?_, by linear_combination h⟩
+  have hinj := RingHom.injective_int (Int.castRingHom ℚ)
+  have h1 := resultant_ne_zero _ _
+    ((IsPrimitive.Int.irreducible_iff_irreducible_map_cast (hf.isPrimitive hd)).mp hf).separable
+  rw [derivative_map, natDegree_map_eq_of_injective hinj, natDegree_map_eq_of_injective hinj,
+    resultant_map_map, h0, map_zero] at h1
+  exact h1 rfl
 
 theorem lift_dvd (f a b : ℤ[X]) (D : ℤ) (hab : a * f + b * derivative f = C D) (p : ℕ)
     (hp : p.Prime) (hpD : ¬ (p : ℤ) ∣ D) (k : ℕ) (hk : 1 ≤ k) (r s : ℕ)
@@ -148,4 +129,3 @@ theorem OMA.solution : OMA.R_Erdos978_erdos_978_parts_i_R1.H1 := by
     have h1 := Nat.le_of_dvd hLa (Int.natCast_dvd.mp h)
     have : f.leadingCoeff.natAbs ≤ D.natAbs * f.leadingCoeff.natAbs := Nat.le_mul_of_pos_left _ hDa
     omega
-

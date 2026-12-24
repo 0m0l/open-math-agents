@@ -36,44 +36,36 @@ private lemma slice {n : ℕ} (K : Set (E n)) (hc : IsCompact K)
     (m : ℝ) (hm : m∈Icc 0 (vol K)) : ∃ J⊆K, IsCompact J ∧ vol J=m := by
   let B (r : ℝ) := closedBall (0:E n) r
   let f (r : ℝ) := vol (K ∩ B r)
-  let g (r : ℝ) := r^(Module.finrank ℝ (E n))*volume.real (ball (0:E n) 1)
-  have hg : Continuous g := by dsimp [g]; fun_prop
-  have hB (r : ℝ) (hr : 0≤r) : vol (B r)=g r := Measure.addHaar_real_closedBall volume 0 hr
-  have bound (a b : ℝ) (ha : 0≤a) (hab : a≤b) : dist (f a) (f b) ≤ dist (g a) (g b) := by
-    have hinc : B a⊆B b := closedBall_subset_closedBall hab
-    have hsub : (K ∩ B b) \ (K ∩ B a) ⊆ B b \ B a := by rintro x ⟨⟨hx,hxb⟩,hx'⟩; exact ⟨hxb,fun hxa => hx' ⟨hx,hxa⟩⟩
-    have hf : volume (B b) ≠ ⊤ := measure_closedBall_lt_top.ne
-    have hf' : volume (K ∩ B b) ≠ ⊤ := measure_ne_top_of_subset inter_subset_right hf
-    have he := measureReal_mono (μ:=volume) hsub (measure_ne_top_of_subset sdiff_subset hf)
-    rw [measureReal_sdiff (μ:=volume) (inter_subset_inter_right K hinc) (hc.measurableSet.inter measurableSet_closedBall) hf',
-      measureReal_sdiff (μ:=volume) hinc measurableSet_closedBall hf] at he
-    have ha' : f a≤f b := measureReal_mono (inter_subset_inter_right K hinc) hf'
-    have hb' : vol (B a)≤vol (B b) := measureReal_mono hinc hf
-    rw [Real.dist_eq,abs_of_nonpos (sub_nonpos.mpr ha'),Real.dist_eq,←hB a ha,←hB b (ha.trans hab),
-      abs_of_nonpos (sub_nonpos.mpr hb')]
-    change -(vol (K∩B a)-vol (K∩B b)) ≤ _
-    change vol (K∩B b)-vol (K∩B a) ≤ vol (B b)-vol (B a) at he
-    linarith
+  -- Off the boundary sphere, membership in the slice is locally constant in r.
+  have hcon : Continuous f := by
+    rw [continuous_iff_continuousAt]
+    intro r
+    have hfin : volume (K ∩ B r) ≠ ⊤ :=
+      measure_ne_top_of_subset inter_subset_left hc.measure_lt_top.ne
+    have hnull : ∀ᵐ x ∂volume, dist x (0 : E n) ≠ r := by
+      simp only [ae_iff, ne_eq, not_not]
+      exact Measure.addHaar_sphere volume (0 : E n) r
+    have hmeas (s : ℝ) : MeasurableSet (K ∩ B s) :=
+      hc.measurableSet.inter measurableSet_closedBall
+    refine (ENNReal.tendsto_toReal hfin).comp
+      (tendsto_measure_of_ae_tendsto_indicator (𝓝 r) (As := fun s => K ∩ B s)
+        (hmeas r) hmeas hc.measurableSet hc.measure_lt_top.ne
+        (Eventually.of_forall fun _ => inter_subset_left) ?_)
+    filter_upwards [hnull] with x hx
+    rcases lt_or_gt_of_ne hx with h | h
+    · filter_upwards [Ioi_mem_nhds h] with s hs
+      simp only [B, mem_inter_iff, mem_closedBall, h.le, (mem_Ioi.mp hs).le]
+    · filter_upwards [Iio_mem_nhds h] with s hs
+      simp only [B, mem_inter_iff, mem_closedBall, h.not_ge, (mem_Iio.mp hs).not_ge]
   obtain ⟨R0,hR0⟩ := hc.isBounded.subset_closedBall (0:E n)
   let R := max 0 R0
   have hR : 0≤R := le_max_left _ _
   have hcov : K ⊆ B R := hR0.trans (closedBall_subset_closedBall (le_max_right _ _))
-  have hcon : ContinuousOn f (Icc 0 R) := by
-    rw [Metric.continuousOn_iff]
-    intro a ha ε hε
-    obtain ⟨δ,hδ,hd⟩ := Metric.continuousAt_iff.mp (hg.continuousAt (x:=a)) ε hε
-    refine ⟨δ,hδ,?_⟩
-    intro b hb hh
-    have hbd : dist (f b) (f a) ≤ dist (g b) (g a) := by
-      rcases le_total b a with h|h
-      · exact bound _ _ hb.1 h
-      · simpa [dist_comm] using bound _ _ ha.1 h
-    exact hbd.trans_lt (hd hh)
   have h0 : f 0=0 := by
     simp only [f,vol,measureReal_def]
     rw [measure_inter_null_of_null_right K (by simp [B]), ENNReal.toReal_zero]
   have hend : f R=vol K := by simp [f,inter_eq_left.mpr hcov]
-  obtain ⟨r,_,hr⟩ := intermediate_value_Icc hR hcon (show m∈Icc (f 0) (f R) by simpa [h0,hend] using hm)
+  obtain ⟨r,_,hr⟩ := intermediate_value_Icc hR hcon.continuousOn (show m∈Icc (f 0) (f R) by simpa [h0,hend] using hm)
   exact ⟨K∩B r,inter_subset_left,hc.inter_right isClosed_closedBall,hr⟩
 
 private lemma attain {n : ℕ} (K : Set (E n)) (hc : IsCompact K) (hn : K.Nonempty)

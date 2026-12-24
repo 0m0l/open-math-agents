@@ -1,0 +1,18 @@
+{
+  "id": "max-rook-placements-permutation-grids",
+  "title": "Maximum number of non-attacking rook placements on 15 × 15 permutation grids",
+  "statement": "Given a permutation $w \\in S_n$, form the $n \\times n$ permutation crossword grid $\\operatorname{Grid}(w)$ by shading cell $(i, w(i))$ black for each $1 \\le i \\le n$ and leaving the remaining $n^2 - n$ cells white. An across word is a maximal contiguous horizontal run of white cells, and a down word is a maximal contiguous vertical run of white cells. A complete non-attacking rook placement on $\\operatorname{Grid}(w)$ is a set of white cells that intersects every across word and every down word in exactly one cell. Let $r(w)$ denote the number of complete non-attacking rook placements on $\\operatorname{Grid}(w)$, and let $M(n) = \\max_{w \\in S_n} r(w)$.\n\n**Question.** Determine $M(15)$ and exhibit a permutation $w\\in S_{15}$ attaining it.",
+  "why_open": "Joel Brewster Lewis and Robert Won introduced non-attacking rook placements on crossword and permutation grids in arXiv:2609.03081 (September 2026, Section 3.4) and asked which permutations maximize $r(w)$. Their Conjecture 3.14 predicted that the maximum is always attained by a single-shell layered permutation of shape $(m, 1, \\dots, 1, m)$. Later computations (unrefereed, reported by the proposer) determine $M(n)$ by exhaustive search through $n=14$ ($M(14) = 10{,}353{,}226{,}769$) and report a counterexample to Conjecture 3.14 at $n=17$ from a two-shell layered permutation. $n=15$ is the first order where $M(n)$ is not known.",
+  "references": [
+    "https://arxiv.org/abs/2609.03081"
+  ],
+  "fields": [
+    "Combinatorics"
+  ],
+  "authors": [
+    "Joel Brewster Lewis",
+    "Robert Won"
+  ],
+  "year": 2026,
+  "proposer": "rpinho"
+}

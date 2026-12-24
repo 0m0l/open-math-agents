@@ -913,181 +913,18 @@ theorem holes_ok {P : Finset ℕ} {L : List (List ℕ × List ℕ × ℕ)}
     (h : ∀ t ∈ L, St P t.1 t.2.1 t.2.2 → False) : ∀ X Y N, (X, Y, N) ∈ L → St P X Y N → False :=
   fun X Y N hm => h (X, Y, N) hm
 
-
--- z = 23, excluded: 13
+-- The sixteen evaluations, as one theorem over the possible values of `z`.
 set_option maxHeartbeats 0 in
-theorem ca23_0 : search 23 [] 100000 [3, 5] [23, 13] 3
-    (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands 23 [3, 5] 3) = true := by
-  decide +kernel
+theorem caAll (z : ℕ) (hz : z ∈ [23, 37, 41, 53, 61, 71, 79, 83, 97, 137, 139, 157, 173, 199, 229, 331]) :
+    search z [] 100000 [3, 5] [z, 13] 3
+      (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands z [3, 5] 3) = true := by
+  simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hz
+  rcases hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals decide +kernel
 
-theorem da23_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 23 P m K K') :
-    St P [3, 5] [23, 13] 3 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) ca23_0
-  exact fun _ h => absurd h List.not_mem_nil
-
--- z = 37, excluded: 13
-set_option maxHeartbeats 0 in
-theorem ca37_0 : search 37 [] 100000 [3, 5] [37, 13] 3
-    (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands 37 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem da37_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 37 P m K K') :
-    St P [3, 5] [37, 13] 3 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) ca37_0
-  exact fun _ h => absurd h List.not_mem_nil
-
--- z = 41, excluded: 13
-set_option maxHeartbeats 0 in
-theorem ca41_0 : search 41 [] 100000 [3, 5] [41, 13] 3
-    (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands 41 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem da41_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 41 P m K K') :
-    St P [3, 5] [41, 13] 3 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) ca41_0
-  exact fun _ h => absurd h List.not_mem_nil
-
--- z = 53, excluded: 13
-set_option maxHeartbeats 0 in
-theorem ca53_0 : search 53 [] 100000 [3, 5] [53, 13] 3
-    (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands 53 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem da53_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 53 P m K K') :
-    St P [3, 5] [53, 13] 3 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) ca53_0
-  exact fun _ h => absurd h List.not_mem_nil
-
--- z = 61, excluded: 13
-set_option maxHeartbeats 0 in
-theorem ca61_0 : search 61 [] 100000 [3, 5] [61, 13] 3
-    (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands 61 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem da61_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 61 P m K K') :
-    St P [3, 5] [61, 13] 3 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) ca61_0
-  exact fun _ h => absurd h List.not_mem_nil
-
--- z = 71, excluded: 13
-set_option maxHeartbeats 0 in
-theorem ca71_0 : search 71 [] 100000 [3, 5] [71, 13] 3
-    (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands 71 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem da71_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 71 P m K K') :
-    St P [3, 5] [71, 13] 3 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) ca71_0
-  exact fun _ h => absurd h List.not_mem_nil
-
--- z = 79, excluded: 13
-set_option maxHeartbeats 0 in
-theorem ca79_0 : search 79 [] 100000 [3, 5] [79, 13] 3
-    (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands 79 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem da79_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 79 P m K K') :
-    St P [3, 5] [79, 13] 3 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) ca79_0
-  exact fun _ h => absurd h List.not_mem_nil
-
--- z = 83, excluded: 13
-set_option maxHeartbeats 0 in
-theorem ca83_0 : search 83 [] 100000 [3, 5] [83, 13] 3
-    (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands 83 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem da83_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 83 P m K K') :
-    St P [3, 5] [83, 13] 3 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) ca83_0
-  exact fun _ h => absurd h List.not_mem_nil
-
--- z = 97, excluded: 13
-set_option maxHeartbeats 0 in
-theorem ca97_0 : search 97 [] 100000 [3, 5] [97, 13] 3
-    (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands 97 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem da97_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 97 P m K K') :
-    St P [3, 5] [97, 13] 3 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) ca97_0
-  exact fun _ h => absurd h List.not_mem_nil
-
--- z = 137, excluded: 13
-set_option maxHeartbeats 0 in
-theorem ca137_0 : search 137 [] 100000 [3, 5] [137, 13] 3
-    (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands 137 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem da137_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 137 P m K K') :
-    St P [3, 5] [137, 13] 3 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) ca137_0
-  exact fun _ h => absurd h List.not_mem_nil
-
--- z = 139, excluded: 13
-set_option maxHeartbeats 0 in
-theorem ca139_0 : search 139 [] 100000 [3, 5] [139, 13] 3
-    (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands 139 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem da139_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 139 P m K K') :
-    St P [3, 5] [139, 13] 3 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) ca139_0
-  exact fun _ h => absurd h List.not_mem_nil
-
--- z = 157, excluded: 13
-set_option maxHeartbeats 0 in
-theorem ca157_0 : search 157 [] 100000 [3, 5] [157, 13] 3
-    (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands 157 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem da157_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 157 P m K K') :
-    St P [3, 5] [157, 13] 3 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) ca157_0
-  exact fun _ h => absurd h List.not_mem_nil
-
--- z = 173, excluded: 13
-set_option maxHeartbeats 0 in
-theorem ca173_0 : search 173 [] 100000 [3, 5] [173, 13] 3
-    (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands 173 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem da173_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 173 P m K K') :
-    St P [3, 5] [173, 13] 3 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) ca173_0
-  exact fun _ h => absurd h List.not_mem_nil
-
--- z = 199, excluded: 13
-set_option maxHeartbeats 0 in
-theorem ca199_0 : search 199 [] 100000 [3, 5] [199, 13] 3
-    (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands 199 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem da199_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 199 P m K K') :
-    St P [3, 5] [199, 13] 3 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) ca199_0
-  exact fun _ h => absurd h List.not_mem_nil
-
--- z = 229, excluded: 13
-set_option maxHeartbeats 0 in
-theorem ca229_0 : search 229 [] 100000 [3, 5] [229, 13] 3
-    (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands 229 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem da229_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 229 P m K K') :
-    St P [3, 5] [229, 13] 3 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) ca229_0
-  exact fun _ h => absurd h List.not_mem_nil
-
--- z = 331, excluded: 13
-set_option maxHeartbeats 0 in
-theorem ca331_0 : search 331 [] 100000 [3, 5] [331, 13] 3
-    (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands 331 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem da331_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 331 P m K K') :
-    St P [3, 5] [331, 13] 3 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) ca331_0
+theorem daAll {z : ℕ} (hz : z ∈ [23, 37, 41, 53, 61, 71, 79, 83, 97, 137, 139, 157, 173, 199, 229, 331]) {m K K' : ℕ} {P : Finset ℕ} (C : Ctx z P m K K') :
+    St P [3, 5] [z, 13] 3 → False := by
+  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) (caAll z hz)
   exact fun _ h => absurd h List.not_mem_nil
 
 -- Section 8. The setting for a prime z with a list of excluded numbers, and the step.
@@ -1220,37 +1057,37 @@ theorem step_proof : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1
   rcases z_mem hz hzl with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl
   · obtain ⟨P, m, K, K', C, hSt⟩ := setupG h hz (by norm_num) hS he ha hm [23, 13] hY
-    exact da23_0 C hSt
+    exact daAll (by decide) C hSt
   · obtain ⟨P, m, K, K', C, hSt⟩ := setupG h hz (by norm_num) hS he ha hm [37, 13] hY
-    exact da37_0 C hSt
+    exact daAll (by decide) C hSt
   · obtain ⟨P, m, K, K', C, hSt⟩ := setupG h hz (by norm_num) hS he ha hm [41, 13] hY
-    exact da41_0 C hSt
+    exact daAll (by decide) C hSt
   · obtain ⟨P, m, K, K', C, hSt⟩ := setupG h hz (by norm_num) hS he ha hm [53, 13] hY
-    exact da53_0 C hSt
+    exact daAll (by decide) C hSt
   · obtain ⟨P, m, K, K', C, hSt⟩ := setupG h hz (by norm_num) hS he ha hm [61, 13] hY
-    exact da61_0 C hSt
+    exact daAll (by decide) C hSt
   · obtain ⟨P, m, K, K', C, hSt⟩ := setupG h hz (by norm_num) hS he ha hm [71, 13] hY
-    exact da71_0 C hSt
+    exact daAll (by decide) C hSt
   · obtain ⟨P, m, K, K', C, hSt⟩ := setupG h hz (by norm_num) hS he ha hm [79, 13] hY
-    exact da79_0 C hSt
+    exact daAll (by decide) C hSt
   · obtain ⟨P, m, K, K', C, hSt⟩ := setupG h hz (by norm_num) hS he ha hm [83, 13] hY
-    exact da83_0 C hSt
+    exact daAll (by decide) C hSt
   · obtain ⟨P, m, K, K', C, hSt⟩ := setupG h hz (by norm_num) hS he ha hm [97, 13] hY
-    exact da97_0 C hSt
+    exact daAll (by decide) C hSt
   · obtain ⟨P, m, K, K', C, hSt⟩ := setupG h hz (by norm_num) hS he ha hm [137, 13] hY
-    exact da137_0 C hSt
+    exact daAll (by decide) C hSt
   · obtain ⟨P, m, K, K', C, hSt⟩ := setupG h hz (by norm_num) hS he ha hm [139, 13] hY
-    exact da139_0 C hSt
+    exact daAll (by decide) C hSt
   · obtain ⟨P, m, K, K', C, hSt⟩ := setupG h hz (by norm_num) hS he ha hm [157, 13] hY
-    exact da157_0 C hSt
+    exact daAll (by decide) C hSt
   · obtain ⟨P, m, K, K', C, hSt⟩ := setupG h hz (by norm_num) hS he ha hm [173, 13] hY
-    exact da173_0 C hSt
+    exact daAll (by decide) C hSt
   · obtain ⟨P, m, K, K', C, hSt⟩ := setupG h hz (by norm_num) hS he ha hm [199, 13] hY
-    exact da199_0 C hSt
+    exact daAll (by decide) C hSt
   · obtain ⟨P, m, K, K', C, hSt⟩ := setupG h hz (by norm_num) hS he ha hm [229, 13] hY
-    exact da229_0 C hSt
+    exact daAll (by decide) C hSt
   · obtain ⟨P, m, K, K', C, hSt⟩ := setupG h hz (by norm_num) hS he ha hm [331, 13] hY
-    exact da331_0 C hSt
+    exact daAll (by decide) C hSt
 
 end OMA.P_Erdos1052_amod4_no13_R5_H2
 

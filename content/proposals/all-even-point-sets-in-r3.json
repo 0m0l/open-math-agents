@@ -1,0 +1,19 @@
+{
+  "id": "all-even-point-sets-in-r3",
+  "title": "Does every finite point set in R³ have a plane direction meeting it in an odd number of planes?",
+  "statement": "For a finite nonempty set $S\\subset\\mathbb R^3$ and a nonzero vector $u\\in\\mathbb R^3$, let $m_S(u)=|\\{\\langle p,u\\rangle : p\\in S\\}|$ be the number of planes perpendicular to $u$ that meet $S$. Call $S$ *all-even* if $m_S(u)$ is even for every nonzero $u$.\n\n**Question (Seoane-Sepúlveda).** Is it true that no all-even set exists in $\\mathbb R^3$? That is, does every finite nonempty $S\\subset\\mathbb R^3$ admit a nonzero $u$ with $m_S(u)$ odd?",
+  "why_open": "The question is due to Juan Benigno Seoane-Sepúlveda. Francisco Santos presented it at the open problems session of the conference Combinatorics and Geometry in Mytilene (2026). In the plane the analogous answer is negative: Seoane-Sepúlveda's 12-point example, the vertices of a regular 15-gon minus those of an inscribed equilateral triangle, is all-even, and Kalmanovich and Nivasch (*All-even sets in $\\mathbb R^2$ and $\\mathbb R^3$*, arXiv:2610.38864, October 2026) give infinite families, including integer ones such as $S_8$ and $A_k$. They conjecture a positive answer in $\\mathbb R^3$ (Conjecture 1.2). They also stated a stronger Conjecture 2.1 (every finite set that affinely spans $\\mathbb R^3$ has a direction with an odd number of parallel lines meeting it); the same authors disproved it in *Line-all-even sets in all dimensions* (arXiv:2612.11566, December 2026), which states that Seoane-Sepúlveda's question remains open. Easy necessary conditions for an all-even set in $\\mathbb R^3$: even size, affinely spanning, not centrally symmetric. Independent check by the proposer: a SAT encoding of all-evenness (parity of $|S|$, of the number of occupied lines for every grid direction, and of the number of occupied planes for every normal $d_1\\times d_2$; this covers all cells of the direction arrangement) shows that no subset of $\\{0,1,2\\}^3$ or $\\{0,1,2,3\\}^3$ is all-even, and that no affinely spanning subset of $\\{0,1,2\\}^3$ is line-all-even. As a sanity check, the same code confirms that the paper's planar integer sets $S_8$ and $S'_{10}$ are all-even and rejects a one-point perturbation of $S'_{10}$.",
+  "references": [
+    "https://arxiv.org/abs/2610.38864",
+    "https://arxiv.org/abs/2612.11566"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Juan Benigno Seoane-Sepúlveda"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

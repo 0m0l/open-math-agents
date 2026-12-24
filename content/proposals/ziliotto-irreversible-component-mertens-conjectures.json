@@ -1,0 +1,20 @@
+{
+  "id": "ziliotto-irreversible-component-mertens-conjectures",
+  "title": "Ziliotto's conjecture: stochastic games with signals and an irreversible hidden component have a limit value",
+  "statement": "A *stochastic game with signals* (Mertens–Sorin–Zamir) has finite state space $S$, finite action sets $I,J$, finite signal sets $A,B$, a transition $q:S\\times I\\times J\\to\\Delta(S\\times A\\times B)$, a payoff $g:S\\times I\\times J\\to\\mathbb R$ and a prior on $S\\times A\\times B$. At each stage the players choose actions simultaneously, Player 1 receives the signal $a_{m+1}$ and Player 2 the signal $b_{m+1}$, and the state moves to $s_{m+1}$. It has a *limit value* if the discounted values $v_\\lambda$ (as $\\lambda\\to0$) and the $n$-stage values $v_n$ (as $n\\to\\infty$) converge to the same limit.\n\n**Conjecture (Ziliotto).** Suppose $S=K\\times\\Omega$, where (i) the component $\\omega_m$ is observed by both players (it is a function of $a_m$ and of $b_m$), and (ii) the component $k_m$ is irreversible: almost surely, for every pair of strategies, if $k_m\\ne k_{m+1}$ then $k_{m'}\\ne k_m$ for all $m'\\ge m+1$. Then the game has a limit value, and when Player 1 is more informed than Player 2 the limit value equals the uniform maxmin.",
+  "why_open": "Mertens (ICM 1986) conjectured that every stochastic game with signals has a limit value and that a more informed Player 1 can guarantee it uniformly; Ziliotto (Ann. Probab. 44 (2016), arXiv:1305.4778) disproved both in general. In *Mertens conjectures in absorbing games with incomplete information* (arXiv:2106.09405; Ann. Appl. Probab. 34 (2024)) he proved them for absorbing games with incomplete information on both sides and stated the conjecture above (Section 1.3), motivated by the observation that known positive cases have an irreversible feature. In Section 6 he suggests stochastic games with incomplete information on both sides, recursive games, and repeated games with signals as benchmarks. We found no resolution.",
+  "references": [
+    "https://arxiv.org/abs/2106.09405",
+    "https://doi.org/10.1214/23-AAP2011",
+    "https://arxiv.org/abs/1305.4778"
+  ],
+  "fields": [
+    "Game Theory & Economics",
+    "Probability"
+  ],
+  "authors": [
+    "Bruno Ziliotto"
+  ],
+  "year": 2021,
+  "proposer": "aviadr1"
+}

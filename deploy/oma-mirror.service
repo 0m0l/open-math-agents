@@ -1,0 +1,31 @@
+[Unit]
+Description=Publish main's incremental Git bundle to the oma-mirror R2 bucket on hz1
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+StateDirectory=oma-mirror
+Environment=OMA_MIRROR_STATE=/var/lib/oma-mirror
+Environment=OMA_MIRROR_STORE=r2
+Environment=OMA_MIRROR_KEEP_PREVIOUS_SECONDS=21600
+Environment=OMA_MIRROR_GITHUB_TOKEN_FILE=/etc/lts/github-read.token
+# Existing bucket: oma-mirror; consumer OMA_MIRROR_URL=https://mirror.lefttosolve.com.
+ExecStart=/bin/bash /opt/open-math-agents/tools/mirror_snapshot.sh --incremental
+# Load check on hz1: full bundle took 29 min / 1,683 CPU-s, hit 8 GB, wrote 4.1 GB;
+# checker soft-limit hits rose 12 -> 353. Full bases run only by hand/Actions.
+# Anonymous GitHub fetches got 429: read hz1's Contents-read token from the file above.
+# OMA_MIRROR_GITHUB_TOKEN in the environment or /etc/oma-mirror/r2.env is a fallback.
+Nice=19
+IOSchedulingClass=idle
+CPUQuota=50%
+MemoryMax=2G
+TimeoutStartSec=895
+TimeoutStopSec=3
+KillMode=control-group
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true

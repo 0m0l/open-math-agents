@@ -1,0 +1,18 @@
+{
+  "id": "well-ve-covered-girth-seven",
+  "title": "Can a well-ve-covered graph of minimum degree three have girth seven?",
+  "statement": "All graphs are finite, simple and undirected. A vertex $v$ *ve-dominates* an edge $ab$ if $v\\in N[a]\\cup N[b]$. A set $D$ of vertices is *ve-dominating* if every edge is ve-dominated by some vertex of $D$, and it is *minimal* if no proper subset of $D$ is ve-dominating. A graph is *well-ve-covered* if all its minimal independent ve-dominating sets (independent sets that are minimal ve-dominating sets) have the same cardinality.\n\nConjecture: there is no connected well-ve-covered graph $G$ with minimum degree $\\delta(G)\\ge 3$ and girth $g(G)=7$.",
+  "why_open": "Stated as Conjecture 5.6 by Y. Büyükçolak and K. Kuenzel, Girth Bounds for Well-ve-Covered Graphs, arXiv:2612.08962 (December 2026), whose abstract says that whether girth seven can occur under minimum degree at least three remains open. The paper proves that a connected well-ve-covered graph with minimum degree at least three has girth at most seven, and at most four if it is bipartite. The conjecture would lower the general bound to six for well-ve-covered and well-ve-dominated graphs alike. Well-ve-covered graphs were introduced by Boutrig, Chellali and Meddah (2025). The companion question for minimum degree two and girth eight is the paper's Conjecture 5.5.",
+  "references": [
+    "https://arxiv.org/abs/2612.08962"
+  ],
+  "fields": [
+    "Graph Theory"
+  ],
+  "authors": [
+    "Yasemin Büyükçolak",
+    "Kirsti Kuenzel"
+  ],
+  "year": 2026,
+  "proposer": "EHRobinson"
+}

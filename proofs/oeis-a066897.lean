@@ -2,7 +2,7 @@ import OMAStatements.S_oeis_a066897
 
 open Finset YoungDiagram OMA.S_oeis_a066897
 
-theorem L (f : ℕ → ℕ) n : ((List.range n).map f).sum = ∑ i ∈ range n, f i := rfl
+
 
 theorem S {R} [AddCommMonoid R] (D : YoungDiagram) (f : ℕ → ℕ → R) :
     ∑ j ∈ range (D.rowLen 0), ∑ i ∈ range (D.colLen j), f i j =
@@ -25,14 +25,14 @@ def C {n} (p : Nat.Partition n) : Nat.Partition n where
   parts_pos := pos_of_mem_rowLens _ _
   parts_sum := .trans (by
     rw [← Multiset.sort_eq p.parts (· ≥ ·), ← sortedParts, ← R]
-    simpa [rowLens, L, rowLen_transpose] using S (G p) fun _ _ => (1:ℕ)) p.parts_sum
+    simpa [rowLens, ← rowLen_transpose] using! S (G p) fun _ _ => (1:ℕ)) p.parts_sum
 
 theorem I {n} : Function.Involutive (@C n) := fun p => by
   have : G (C p) = (G p).transpose :=
     equivListRowLens.symm_apply_eq.2 (Subtype.ext (List.mergeSort_eq_self _ (rowLens_sorted _).pairwise))
   ext1
-  change ((G (C p)).transpose.rowLens : Multiset ℕ) = _
-  rw [this, transpose_transpose, R, sortedParts, Multiset.sort_eq]
+  rw [C]
+  simp only [this, transpose_transpose, R, sortedParts, Multiset.sort_eq]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a066897.main := fun n _ =>
   (Fintype.sum_bijective _ I.bijective _ _ fun p => by

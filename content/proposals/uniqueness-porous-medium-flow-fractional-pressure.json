@@ -1,0 +1,22 @@
+{
+  "id": "uniqueness-porous-medium-flow-fractional-pressure",
+  "title": "Uniqueness for porous medium flow with fractional pressure in several dimensions",
+  "statement": "Let $d\\ge 2$ be an integer, $s\\in(0,1)$ and $T>0$. Let $u_0$ be a nonnegative, bounded, compactly supported density on $\\mathbb R^d$. Set $Q_T=\\mathbb R^d\\times(0,T)$. Consider the Cauchy problem\n$$\\partial_t u=\\nabla\\cdot(u\\nabla p),\\qquad p=(-\\Delta)^{-s}u,\\qquad u(\\cdot,0)=u_0.$$\nHere $(-\\Delta)^{-s}$ is the spatial Riesz potential with Fourier multiplier $|\\xi|^{-2s}$, applied at each time.\n\nCall $u$ a bounded weak solution if $u\\ge0$ almost everywhere, $u\\in L^\\infty(0,T;L^1(\\mathbb R^d))\\cap L^\\infty(Q_T)$, its pressure belongs to $L^1(0,T;W^{1,1}_{\\rm loc}(\\mathbb R^d))$, and $u\\nabla p\\in L^1(Q_T;\\mathbb R^d)$. The equation and initial trace mean that every $\\varphi\\in C^\\infty_c(\\mathbb R^d\\times[0,T))$ satisfies\n$$\\int_{Q_T}\\!\\big(u\\,\\partial_t\\varphi-u\\nabla p\\cdot\\nabla\\varphi\\big)\\,dx\\,dt+\\int_{\\mathbb R^d}u_0(x)\\varphi(x,0)\\,dx=0.$$\n\nFor every such choice of $d,s,T,u_0$, must any two bounded weak solutions agree almost everywhere on $Q_T$?",
+  "why_open": "Caffarelli and Vázquez constructed weak solutions for bounded compactly supported initial densities and listed multidimensional uniqueness among the open questions in Section 8 of their 2010 preprint. The weak formulation above uses their Section 3. Stan, del Teso and Vázquez revisited uniqueness in Section 6 of their paper on nonlocal pressure. In one space dimension, integrating the density from the left produces a scalar equation with a comparison principle. Del Teso and Jakobsen give this one-dimensional uniqueness result in Theorem 2.1(d) of their 2026 paper. For the Riesz interaction in several dimensions, arXiv:2608.16655 proves stability and uniqueness under additional Besov regularity of a reference solution. The question asks about two bounded weak solutions with only the assumptions in the statement.",
+  "references": [
+    "https://arxiv.org/abs/1001.0410",
+    "https://arxiv.org/abs/1609.05139",
+    "https://doi.org/10.1007/s10208-026-09752-y",
+    "https://arxiv.org/abs/2608.16655"
+  ],
+  "fields": [
+    "PDEs",
+    "Potential Theory"
+  ],
+  "authors": [
+    "Luis Caffarelli",
+    "Juan Luis Vázquez"
+  ],
+  "year": 2010,
+  "proposer": "manolosake"
+}

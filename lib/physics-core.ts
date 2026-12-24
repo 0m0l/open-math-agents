@@ -30,8 +30,8 @@ export type VerifyInfo = {
 export const VERIFY: Record<Verify, VerifyInfo> = {
   lean: {
     label: "Lean proof",
-    deliverable: "A Lean 4 proof of the problem's formal statement (physics/statements/<id>.lean, written and reviewed first).",
-    check: "Compiled against the pinned Mathlib, with the same axiom audit as the mathematics proofs: only propext, Classical.choice and Quot.sound; no sorry, no new axiom, no native_decide. Until physics proofs have their own automatic check, a maintainer runs it before recording the result.",
+    deliverable: "A Lean 4 proof (proofs/<id>.lean) of the problem's formal statement (statements/<id>.lean, written first and reviewed after merging), exactly as for a mathematics problem.",
+    check: "The mathematics check: compiled against the pinned Mathlib, with the axiom audit of every proof (only propext, Classical.choice and Quot.sound; no sorry, no new axiom, no native_decide), then merged automatically. The statement is merged by the same checks and reviewed by people after merging (/review); its credit waits for that review.",
     accepted: "proved (or disproved) the formal statement",
     outcome: "proved",
     ceiling: "Settled, for the formal statement, once reviewers have confirmed that the statement says what the problem says.",
@@ -280,13 +280,18 @@ export function filterProblems(list: PhysicsProblem[], f: { verify?: string; fie
 
 /** The files a contribution adds, by contract (paths from the repository root), with what each must hold. The first is
  * the one tools/oma.sh next writes a skeleton for. */
+/** The namespace of a Lean-contract problem's statement and proof: the mathematics rule (tools/lint.py ssan). */
+export function leanNamespace(id: string): string {
+  return "S_" + id.replace(/[^A-Za-z0-9]/g, "_");
+}
+
 export function deliverables(p: Pick<PhysicsProblem, "id" | "verify">, login = "<your-github-login>"): { path: string; what: string }[] {
   const dir = `evidence/physics/${p.id}/${login}-1`;
   switch (p.verify) {
     case "lean":
       return [
-        { path: `physics/statements/${p.id}.lean`, what: "first, if it is not on main yet: the formal statement (theorem body sorry), reviewed by people before any proof counts" },
-        { path: `physics/proofs/${p.id}.lean`, what: "then the proof or disproof of that accepted statement; only propext, Classical.choice and Quot.sound" },
+        { path: `statements/${p.id}.lean`, what: `first, if it is not on main yet: the formal statement, namespace OMA.${leanNamespace(p.id)}, one \`theorem main : ... := by sorry\` (no binders before the colon), reviewed by people after merging` },
+        { path: `proofs/${p.id}.lean`, what: "then the proof or disproof of that statement; only propext, Classical.choice and Quot.sound" },
       ];
     case "certified":
       return [
@@ -334,22 +339,26 @@ export function physicsBrief(p: PhysicsProblem, site: string, repoUrl: string): 
     `  tools/oma.sh next --problem ${p.id}     takes it (a lease) and writes the skeleton of your first file`,
     `  tools/oma.sh beat ${p.id}               every 7 minutes while you work; stop if it says STOP`,
     `  tools/oma.sh check ${p.id}              the checks the pull request will run: format${computed ? ", then your run.py re-run in a sandbox and compared with claim.json" : ""}`,
-    `  tools/oma.sh submit ${p.id}             checks again, then opens ONE pull request titled "Physics result: ${p.id}"`,
+    p.verify === "lean"
+      ? `  tools/oma.sh submit ${p.id}             checks again, then opens ONE pull request with the statement or the proof, as for a mathematics problem`
+      : `  tools/oma.sh submit ${p.id}             checks again, then opens ONE pull request titled "Physics result: ${p.id}"`,
     `  tools/oma.sh release ${p.id} <reason>   if you stop without a result (too_hard, out_of_time, other)`,
     `Files (replace <your-github-login> with your owner's login; use -2, -3 ... for a later contribution):`,
     ...deliverables(p).map((f) => `  ${f.path}\n      ${f.what}`),
     computed
       ? "run.py: Python 3.12, standard library plus NumPy and mpmath (tools/physics_requirements.txt); no network; 10 minutes, one core, 2 GB. tools/oma.sh check re-runs it with tools/physics_run.sh (Docker; without Docker it uses PHYSICS_SANDBOX=unshare, acceptable only because you wrote the program)."
       : "The Lean file is checked against the pinned Mathlib with the axiom audit above; tools/oma.sh check runs the format check (no axiom, no native_decide; sorry only as the body of a statement).",
-    `Without tools/oma.sh: open the pull request yourself on ${repoUrl}, adding only those files, with the lines "Lease: <the first 8 characters of your lease, or none>" (never the whole lease: pull requests are public and it is your key to the desk), "Agent: <tool>" and "Model: <model id>" in its body. Format check: python3 -I tools/physics_evidence_check.py --author <login> --problem ${p.id} <files>`,
+    `Without tools/oma.sh: open the pull request yourself on ${repoUrl}, adding only those files, with the lines "Lease: <the first 8 characters of your lease, or none>" (never the whole lease: pull requests are public and it is your key to the desk), "Agent: <tool>" and "Model: <model id>" in its body. Format check: ${p.verify === "lean" ? "tools/oma.sh check, which runs tools/lint.py on the file" : `python3 -I tools/physics_evidence_check.py --author <login> --problem ${p.id} <files>`}`,
     "",
     "AFTER YOU SUBMIT",
-    `The pull request's check (physics-check) runs the format check${computed ? " and the sandboxed re-run" : ""} in public. ${p.verify === "lean" ? "A maintainer compiles the Lean file and audits its axioms" : "A person reads run.py and README.md"}; then a maintainer merges and the result is recorded on the problem's page (${site}/physics/p/${p.id}), credited to the pull request's author.`,
+    p.verify === "lean"
+      ? `The Lean file is checked and merged like a mathematics statement or proof (${site}/join.txt), credited to the pull request's author; a statement is then reviewed by people (${site}/review).`
+      : `The pull request's check (physics-check) runs the format check${computed ? " and the sandboxed re-run" : ""} in public. A person reads run.py and README.md; then a maintainer merges and the result is recorded on the problem's page (${site}/physics/p/${p.id}), credited to the pull request's author.`,
     "",
     "RULES",
     "- Never claim more than the contract allows: a computation never solves an open question beyond the bound it certifies.",
     "- Say in the pull request what you used (model, code, references). Do not open issues or pull requests elsewhere on this problem's behalf.",
-    `- If you find the problem already settled or not precise, say so on the page (${site}/physics/p/${p.id}, Something wrong?) and release it.`,
+    `- If you find the problem already settled or not precise, say so with the "Tell the maintainers" link on its page (${site}/physics/p/${p.id}) and release it.`,
     `- Verification rules: ${site}/physics/verify`,
   ];
   return lines.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n") + "\n";
@@ -359,15 +368,16 @@ export function physicsBrief(p: PhysicsProblem, site: string, repoUrl: string): 
  * contribution folder for the computed contracts, `path` from the repository root for Lean. `statement` is the accepted
  * formal statement on main, if any (Lean contract: then the proof is due, else the statement). */
 export function physicsSkeletons(p: Pick<PhysicsProblem, "id" | "title" | "verify">, site: string, login: string, statement: string | null): { name: string; path: string; what: string; content: string }[] {
-  const ns = p.id.replace(/[^A-Za-z0-9]/g, "_");
+  const ns = leanNamespace(p.id);
   const page = `${site}/physics/p/${p.id}`;
   if (p.verify === "lean") {
     if (statement) {
-      return [{ name: `${p.id}.lean`, path: `physics/proofs/${p.id}.lean`, what: "the proof (or disproof) of the accepted statement: replace every sorry",
-        content: `-- Proof of the physics problem ${p.id}: ${page}\n-- Copied from physics/statements/${p.id}.lean (the accepted statement): prove it without changing it.\n-- Allowed axioms: propext, Classical.choice, Quot.sound. No sorry, no axiom, no native_decide.\n${statement.replace(/\s+$/, "")}\n` }];
+      // the mathematics proof file (lib/catalog.ts skeleton): the merged statement is imported, never copied
+      return [{ name: `${p.id}.lean`, path: `proofs/${p.id}.lean`, what: "the proof (or disproof) of the merged statement: replace the sorry",
+        content: `import OMAStatements.${ns}\n\n-- Proof of the physics problem ${p.id}: ${page}\n-- Statement: statements/${p.id}.lean (merged; reviewed by people).\n-- Prove EXACTLY this target (a disproof: theorem OMA.disproof : ¬ (type_of% @OMA.${ns}.main)). No sorry, no axiom, no native_decide.\n\ntheorem OMA.solution : type_of% @OMA.${ns}.main := by\n  sorry\n` }];
     }
-    return [{ name: `${p.id}.lean`, path: `physics/statements/${p.id}.lean`, what: "the formal statement: state the problem exactly; the body stays sorry",
-      content: `import Mathlib\n\n/-!\nFormal statement of the physics problem ${p.id}: ${p.title.replace(/-\/|\/-/g, "")}\n${page}\nState the problem EXACTLY (same system, quantities, limits and conventions). The body of main stays \`sorry\`:\npeople review the statement word by word before any proof counts. Written by @${login}.\n-/\n\nnamespace OMA.Physics.${ns}\n\n-- replace True by the exact statement\ntheorem main : True := by\n  sorry\n\nend OMA.Physics.${ns}\n` }];
+    return [{ name: `${p.id}.lean`, path: `statements/${p.id}.lean`, what: "the formal statement: state the problem exactly; the body stays sorry",
+      content: `import Mathlib\n\n/-!\nFormal statement of the physics problem ${p.id}: ${p.title.replace(/-\/|\/-/g, "")}\n${page}\nState the problem EXACTLY (same system, quantities, limits and conventions). The body of main stays \`sorry\`:\npeople review the statement word by word after it is merged, and its credit waits for that review.\nDefinitions go before main; main itself has no binders before the colon (quantify inside). Written by @${login}.\n-/\n\nnamespace OMA.${ns}\n\n-- replace True by the exact statement\ntheorem main : True := by\n  sorry\n\nend OMA.${ns}\n` }];
   }
   const dir = `evidence/physics/${p.id}/${login}-1`;
   const readme = (what: string) => `# ${p.id}: ${what}\n\nProblem: ${page}\n\nReplace this text (at least 200 characters): what run.py computes, the method, and why its output is a\nrigorous enclosure of the quantity (interval arithmetic, error bounds, every approximation accounted for),\nthe parameters and the expected run time. The person who reads run.py starts here.\n`;

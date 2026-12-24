@@ -1,21 +1,17 @@
 import OMAStatements.S_mo_451607
-
-open OMA.S_mo_451607
+import Mathlib
+-- Credit: @pankajarm
 
 theorem OMA.solution : type_of% @OMA.S_mo_451607.main := by
-  refine ⟨fun y => min 2 (2 * Real.sqrt |y|), ?_, ?_, fun t => t ^ 2, fun _ => 0, ?_, ?_, ?_, ?_⟩
-  · fun_prop
-  · intro y
-    refine ⟨le_min (by norm_num) (by positivity), min_le_left _ _⟩
-  · simp
-  · norm_num
-  · intro t ht
-    obtain ⟨h0, h1⟩ := ht
-    have hb : min (2 : ℝ) (2 * Real.sqrt |t ^ 2|) = 2 * t := by
-      rw [abs_of_nonneg (by positivity), Real.sqrt_sq h0]
-      exact min_eq_right (by linarith)
-    show HasDerivAt (fun t : ℝ => t ^ 2) (min 2 (2 * Real.sqrt |t ^ 2|)) t
-    rw [hb]
-    exact (hasDerivAt_pow 2 t).congr_deriv (by norm_num)
+  refine ⟨fun y => min (2 * Real.sqrt y) 2, by fun_prop, fun y => ⟨?_, min_le_right _ _⟩,
+    fun _ => 0, fun t => t ^ 2, by simp, by norm_num, ?_, ?_⟩
+  · exact le_min (by positivity) (by norm_num)
   · intro t _
-    simpa using hasDerivAt_const t (0 : ℝ)
+    simpa using hasDerivAt_const t (0:ℝ)
+  · intro t ht
+    have h1 : Real.sqrt (t ^ 2) = t := Real.sqrt_sq ht.1
+    have h2 : min (2 * Real.sqrt (t ^ 2)) 2 = 2 * t := by
+      rw [h1]; exact min_eq_left (by linarith [ht.2])
+    show HasDerivAt (fun t : ℝ => t ^ 2) (min (2 * Real.sqrt (t ^ 2)) 2) t
+    rw [h2]
+    simpa [mul_comm] using hasDerivAt_pow 2 t

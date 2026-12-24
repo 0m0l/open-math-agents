@@ -1,25 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H1_R1_H2_R1_H2_R1_H2_R3
-
-/-!
-# Scratch proofs for Erdos101.R1.H1.R1.H2.R1.H2.{R2, R3} H1 and H2
--/
-
-namespace ScratchR1H1R1H2R1H2
-
-open EuclideanGeometry MvPolynomial
-open scoped Classical
-
-
-
-
-
-theorem r3_h1 :
-    ∀ F : MvPolynomial (Fin 2) ℝ, ∀ p q v1 v2 w : ℝ²,
-      eval (fun i => p i) F ≠ 0 → eval (fun i => q i) F ≠ 0 → p ≠ q →
-      eval (fun i => v1 i) F = 0 → eval (fun i => v2 i) F = 0 → eval (fun i => w i) F = 0 →
-      w ≠ v1 → w ≠ v2 → w ∉ line[ℝ, p, q] →
-      w ∈ line[ℝ, p, v1] → w ∈ line[ℝ, q, v2] →
-      v1 ≠ v2 ∧ v1 ∉ line[ℝ, p, q] ∧ v2 ∉ line[ℝ, p, q] := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H2_R1_H2_R1_H2_R3.H1 := by
   intro F p q v1 v2 w hpF hqF hpq hv1F hv2F hwF hwv1 hwv2 hwnot hwp hwq
   have hpv1 : p ≠ v1 := fun h => hpF (h ▸ hv1F)
   have hqv2 : q ≠ v2 := fun h => hqF (h ▸ hv2F)
@@ -46,8 +26,3 @@ theorem r3_h1 :
       affineSpan_pair_eq_of_mem_of_mem_of_ne (left_mem_affineSpan_pair ℝ p v1) hqL hpq
     exact hwnot (hpqL.symm ▸ hwp)
   exact ⟨hv12, hv1not, hv2not⟩
-
-
-end ScratchR1H1R1H2R1H2
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H2_R1_H2_R1_H2_R3.H1 := ScratchR1H1R1H2R1H2.r3_h1

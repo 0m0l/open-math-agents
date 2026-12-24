@@ -1,150 +1,88 @@
 import OMAStatements.S_mo_392414
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_392414
-
-namespace OMA.P_mo_392414
+namespace OMA.S_mo_392414.Proof
 
 open Module
 
-noncomputable def leftPart {E : Type} [AddCommGroup E] [Module ℝ E] {ι κ : Type}
-    (f : E [⋀^(ι ⊕ κ)]→ₗ[ℝ] ℝ) (w : κ → E) : E [⋀^ι]→ₗ[ℝ] ℝ where
-  toFun v := f (Sum.elim v w)
-  map_update_add' := by
-    intro _ v i x y
-    classical
-    have key : ∀ z, Sum.elim (Function.update v i z) w =
-        Function.update (Sum.elim v w) (Sum.inl i) z := by
-      intro z; funext j; rcases j with j | j <;> simp [Function.update_apply]
-    simp only [key, f.map_update_add]
-  map_update_smul' := by
-    intro _ v i c x
-    classical
-    have key : ∀ z, Sum.elim (Function.update v i z) w =
-        Function.update (Sum.elim v w) (Sum.inl i) z := by
-      intro z; funext j; rcases j with j | j <;> simp [Function.update_apply]
-    simp only [key, f.map_update_smul]
-  map_eq_zero_of_eq' := by
-    intro v i j h hij
-    exact f.map_eq_zero_of_eq (Sum.elim v w) (i := Sum.inl i) (j := Sum.inl j)
-      (by simpa using h) (by simpa using hij)
-
-noncomputable def rightPart {E : Type} [AddCommGroup E] [Module ℝ E] {ι κ : Type}
-    (f : E [⋀^(ι ⊕ κ)]→ₗ[ℝ] ℝ) (v : ι → E) : E [⋀^κ]→ₗ[ℝ] ℝ where
-  toFun w := f (Sum.elim v w)
-  map_update_add' := by
-    intro _ w i x y
-    classical
-    have key : ∀ z, Sum.elim v (Function.update w i z) =
-        Function.update (Sum.elim v w) (Sum.inr i) z := by
-      intro z; funext j; rcases j with j | j <;> simp [Function.update_apply]
-    simp only [key, f.map_update_add]
-  map_update_smul' := by
-    intro _ w i c x
-    classical
-    have key : ∀ z, Sum.elim v (Function.update w i z) =
-        Function.update (Sum.elim v w) (Sum.inr i) z := by
-      intro z; funext j; rcases j with j | j <;> simp [Function.update_apply]
-    simp only [key, f.map_update_smul]
-  map_eq_zero_of_eq' := by
-    intro w i j h hij
-    exact f.map_eq_zero_of_eq (Sum.elim v w) (i := Sum.inr i) (j := Sum.inr j)
-      (by simpa using h) (by simpa using hij)
-
-end OMA.P_mo_392414
-
-open OMA.P_mo_392414 in
-theorem OMA.solution : type_of% @OMA.S_mo_392414.main := by
-  intro E F _ _ _ _ _ _ D hD sV tV hsV htV
-  classical
-  obtain ⟨s, hs⟩ := LinearMap.exists_rightInverse_of_surjective D (LinearMap.range_eq_top.mpr hD)
-  have hDs : ∀ y, D (s y) = y := fun y => by simpa using LinearMap.congr_fun hs y
+lemma aux {E F : Type} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
+    [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
+    (D : E →ₗ[ℝ] F) (hD : Function.Surjective D)
+    (sV : E [⋀^ (Fin (finrank ℝ F) ⊕ Fin (finrank ℝ D.ker))]→ₗ[ℝ] ℝ)
+    (tV : F [⋀^Fin (finrank ℝ F)]→ₗ[ℝ] ℝ) (hs0 : sV ≠ 0) (ht0 : tV ≠ 0) :
+    ∃! fV : D.ker [⋀^Fin (finrank ℝ D.ker)]→ₗ[ℝ] ℝ,
+      fV ≠ 0 ∧
+      ∀ (v : Fin (finrank ℝ F) → E) (w : Fin (finrank ℝ D.ker) → D.ker),
+        sV (Sum.elim v (fun i => (w i : E))) = tV (D ∘ v) * fV w := by
+  obtain ⟨s, hs'⟩ := LinearMap.exists_rightInverse_of_surjective D (LinearMap.range_eq_top.mpr hD)
+  have hDs : ∀ y, D (s y) = y := fun y => LinearMap.congr_fun hs' y
   let bF := Module.finBasis ℝ F
   let bK := Module.finBasis ℝ D.ker
-  -- vanishing when a first-block vector lies in the kernel
-  have kerzero : ∀ (x : Fin (Module.finrank ℝ F) → E) (w : Fin (Module.finrank ℝ D.ker) → D.ker)
-      (i : Fin (Module.finrank ℝ F)), x i ∈ D.ker → sV (Sum.elim x (fun j => (w j : E))) = 0 := by
-    intro x w i hi
-    apply sV.map_linearDependent
-    intro hli
-    let j : Option (Fin (Module.finrank ℝ D.ker)) → Fin (Module.finrank ℝ F) ⊕ Fin (Module.finrank ℝ D.ker) :=
-      fun o => o.elim (Sum.inl i) Sum.inr
-    have hj : Function.Injective j := by
-      intro a b hab
-      rcases a with _ | a <;> rcases b with _ | b <;> simp_all [j]
-    let y : Option (Fin (Module.finrank ℝ D.ker)) → D.ker := fun o => o.elim ⟨x i, hi⟩ w
-    have hy : LinearIndependent ℝ y := by
-      apply LinearIndependent.of_comp D.ker.subtype
-      have : D.ker.subtype ∘ y = Sum.elim x (fun j => (w j : E)) ∘ j := by
-        funext o; rcases o with _ | o <;> rfl
-      rw [this]; exact hli.comp j hj
-    have := hy.fintype_card_le_finrank
-    simp at this
-  have L1 : ∀ (v : Fin (Module.finrank ℝ F) → E) (w : Fin (Module.finrank ℝ D.ker) → D.ker),
-      sV (Sum.elim v (fun j => (w j : E))) =
-        sV (Sum.elim (fun i => s (D (v i))) (fun j => (w j : E))) := by
+  let p : E →ₗ[ℝ] D.ker := LinearMap.codRestrict D.ker (LinearMap.id - s ∘ₗ D)
+    (fun x => by simp [hDs])
+  have hp : ∀ x, (p x : E) = x - s (D x) := fun x => rfl
+  have hDk : ∀ z : D.ker, D z = 0 := fun z => z.2
+  have hpk : ∀ z : D.ker, p z = z := fun z => Subtype.ext (by simp [hp, hDk])
+  let φ : E ≃ₗ[ℝ] F × D.ker := LinearEquiv.ofLinear (LinearMap.prod D p)
+    (LinearMap.coprod s D.ker.subtype)
+    (by
+      apply LinearMap.ext
+      rintro ⟨y, z⟩
+      ext
+      · simp [hDs, hDk]
+      · simp [hp, hDs, hDk])
+    (by
+      apply LinearMap.ext
+      intro x
+      simp [hp])
+  let bE := (bF.prod bK).map φ.symm
+  have hrl : ∀ x i, bE.repr x (Sum.inl i) = bF.repr (D x) i := by
+    intro x i; simp [bE, φ]
+  have hrr : ∀ x i, bE.repr x (Sum.inr i) = bK.repr (p x) i := by
+    intro x i; simp [bE, φ]
+  have hdet : ∀ (v : Fin (finrank ℝ F) → E) (w : Fin (finrank ℝ D.ker) → D.ker),
+      bE.det (Sum.elim v (fun i => (w i : E))) = bF.det (D ∘ v) * bK.det w := by
     intro v w
-    have hv : v = (fun i => s (D (v i))) + (fun i => v i - s (D (v i))) := by
-      funext i; simp
-    change leftPart sV (fun j => (w j : E)) v = leftPart sV (fun j => (w j : E)) _
-    conv_lhs => rw [hv]
-    rw [AlternatingMap.map_add_univ, Finset.sum_eq_single Finset.univ]
-    · rw [Finset.piecewise_univ]
-    · intro t _ ht
-      obtain ⟨i, hi⟩ : ∃ i, i ∉ t := by
-        by_contra h; push Not at h; exact ht (Finset.eq_univ_iff_forall.mpr h)
-      exact kerzero _ w i (by rw [Finset.piecewise_eq_of_notMem _ _ _ hi]; simp [hDs])
-    · intro h; exact absurd (Finset.mem_univ _) h
-  have hdet : ∀ (φ : F [⋀^Fin (Module.finrank ℝ F)]→ₗ[ℝ] ℝ) (u : Fin (Module.finrank ℝ F) → F),
-      φ u = φ bF * bF.det u := by
-    intro φ u
-    have := congrArg (fun ψ : F [⋀^Fin (Module.finrank ℝ F)]→ₗ[ℝ] ℝ => ψ u) (φ.eq_smul_basis_det bF)
-    simpa using this
-  have hc : tV bF ≠ 0 := (tV.map_basis_ne_zero_iff bF).mpr htV
-  let g : (Fin (Module.finrank ℝ D.ker) → D.ker) → F [⋀^Fin (Module.finrank ℝ F)]→ₗ[ℝ] ℝ :=
-    fun w => (leftPart sV (fun j => (w j : E))).compLinearMap s
-  let fibre : D.ker [⋀^Fin (Module.finrank ℝ D.ker)]→ₗ[ℝ] ℝ :=
-    (tV bF)⁻¹ • (rightPart sV (fun i => s (bF i))).compLinearMap D.ker.subtype
-  have hid : ∀ (v : Fin (Module.finrank ℝ F) → E) (w : Fin (Module.finrank ℝ D.ker) → D.ker),
-      sV (Sum.elim v (fun i => (w i : E))) = tV (D ∘ v) * fibre w := by
+    rw [Basis.det_apply, Basis.det_apply, Basis.det_apply]
+    have : bE.toMatrix (Sum.elim v (fun i => (w i : E))) =
+        Matrix.fromBlocks (bF.toMatrix (D ∘ v)) 0
+          (Matrix.of fun i j => bK.repr (p (v j)) i) (bK.toMatrix w) := by
+      ext (i|i) (j|j) <;> simp [Basis.toMatrix_apply, hrl, hrr, hDk, hpk]
+    rw [this, Matrix.det_fromBlocks_zero₁₂]
+  have hsE : sV bE ≠ 0 := by
+    intro h
+    apply hs0
+    rw [AlternatingMap.eq_smul_basis_det bE sV, h, zero_smul]
+  have htF : tV bF ≠ 0 := by
+    intro h
+    apply ht0
+    rw [AlternatingMap.eq_smul_basis_det bF tV, h, zero_smul]
+  have hv0 : D ∘ (fun i => s (bF i)) = bF := funext fun i => hDs (bF i)
+  set fV : D.ker [⋀^Fin (finrank ℝ D.ker)]→ₗ[ℝ] ℝ := (sV bE / tV bF) • bK.det with hfV
+  have hid : ∀ (v : Fin (finrank ℝ F) → E) (w : Fin (finrank ℝ D.ker) → D.ker),
+      sV (Sum.elim v (fun i => (w i : E))) = tV (D ∘ v) * fV w := by
     intro v w
-    have h1 : sV (Sum.elim v (fun i => (w i : E))) = g w (D ∘ v) := L1 v w
-    have h2 : fibre w = (tV bF)⁻¹ * g w bF := rfl
-    rw [h1, h2, hdet (g w) (D ∘ v), hdet tV (D ∘ v)]
+    have e1 := AlternatingMap.eq_smul_basis_det bE sV
+    have e2 := AlternatingMap.eq_smul_basis_det bF tV
+    rw [e1, AlternatingMap.smul_apply, hdet, e2, hfV]
+    simp only [AlternatingMap.smul_apply, smul_eq_mul]
     field_simp
-  -- an adapted basis of E
-  have hli : LinearIndependent ℝ (Sum.elim (fun i => s (bF i)) (fun j => (bK j : E))) := by
-    apply LinearIndependent.sum_type
-    · apply LinearIndependent.of_comp D
-      have : D ∘ (fun i => s (bF i)) = bF := by funext i; simp [hDs]
-      rw [this]; exact bF.linearIndependent
-    · exact bK.linearIndependent.map' D.ker.subtype (Submodule.ker_subtype _)
-    · have h1 : Submodule.span ℝ (Set.range (fun i => s (bF i))) ≤ LinearMap.range s := by
-        rw [Submodule.span_le]; rintro _ ⟨i, rfl⟩; exact ⟨bF i, rfl⟩
-      have h2 : Submodule.span ℝ (Set.range (fun j => (bK j : E))) ≤ LinearMap.ker D := by
-        rw [Submodule.span_le]; rintro _ ⟨j, rfl⟩; exact (bK j).2
-      refine Disjoint.mono h1 h2 ?_
-      rw [Submodule.disjoint_def]
-      rintro x ⟨y, rfl⟩ hx
-      rw [LinearMap.mem_ker, hDs] at hx
-      simp [hx]
-  have hcard : Fintype.card (Fin (Module.finrank ℝ F) ⊕ Fin (Module.finrank ℝ D.ker)) =
-      Module.finrank ℝ E := by
-    rw [Fintype.card_sum, Fintype.card_fin, Fintype.card_fin,
-      ← LinearMap.finrank_range_add_finrank_ker D, LinearMap.range_eq_top.mpr hD, finrank_top]
-  let eB := Module.Basis.mk hli (hli.span_eq_top_of_card_eq_finrank' hcard).ge
-  have hsV0 : sV (Sum.elim (fun i => s (bF i)) (fun j => (bK j : E))) ≠ 0 := by
-    have := (sV.map_basis_ne_zero_iff eB).mpr hsV
-    simpa [eB, Module.Basis.coe_mk] using this
-  refine ⟨fibre, ⟨?_, hid⟩, ?_⟩
-  · intro h0
-    have h4 : fibre bK = 0 := by rw [h0]; rfl
-    have h3 : fibre bK = (tV bF)⁻¹ * sV (Sum.elim (fun i => s (bF i)) (fun j => (bK j : E))) := rfl
-    rw [h3] at h4
-    exact hsV0 ((mul_eq_zero.mp h4).resolve_left (inv_ne_zero hc))
-  · rintro f' ⟨_, hf'⟩
+  refine ⟨fV, ⟨?_, hid⟩, ?_⟩
+  · intro h
+    have := congrArg (fun g => g bK) h
+    simp only [hfV, AlternatingMap.smul_apply, Basis.det_self, AlternatingMap.zero_apply,
+      smul_eq_mul, mul_one] at this
+    exact div_ne_zero hsE htF this
+  · rintro g ⟨-, hg⟩
     ext w
-    have e1 := hf' (fun i => s (bF i)) w
-    have e2 := hid (fun i => s (bF i)) w
-    have hD' : D ∘ (fun i => s (bF i)) = bF := by funext i; simp [hDs]
-    rw [hD'] at e1 e2
-    exact mul_left_cancel₀ hc (e1.symm.trans e2)
+    have h1 := hg (fun i => s (bF i)) w
+    have h2 := hid (fun i => s (bF i)) w
+    rw [hv0] at h1 h2
+    exact mul_left_cancel₀ htF (h1.symm.trans h2)
+
+end OMA.S_mo_392414.Proof
+
+theorem OMA.solution : type_of% @OMA.S_mo_392414.main := by
+  intro E F _ _ _ _ _ _ D hD sV tV hs ht
+  exact OMA.S_mo_392414.Proof.aux D hD sV tV hs ht

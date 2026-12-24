@@ -1,189 +1,149 @@
 import OMAStatements.S_mo_258499
 
-open scoped BigOperators
 open OMA.S_mo_258499
 
-namespace OMA.Mo258499
+lemma son52_mass_sum (k : ℕ) (p : ℝ) :
+    ∑ j ∈ Finset.range (k + 1), binomialMass k j p = 1 := by
+  have := (add_pow p (1 - p) k).symm
+  simp only [add_sub_cancel, one_pow] at this
+  rw [← this]
+  apply Finset.sum_congr rfl; intro j _
+  unfold binomialMass; ring
 
-lemma mass_sum (m : ℕ) (p : ℝ) :
-    (∑ j ∈ Finset.range (m + 1), binomialMass m j p) = 1 := by
-  have h := add_pow p (1 - p) m
-  rw [show p + (1 - p) = 1 by ring, one_pow] at h
-  rw [h]
-  apply Finset.sum_congr rfl
-  intro j _
-  unfold binomialMass
-  ring
-
-lemma first_moment (m : ℕ) (p : ℝ) :
-    (∑ j ∈ Finset.range (m + 1), binomialMass m j p * (j : ℝ)) = (m : ℝ) * p := by
-  cases m with
-  | zero => simp
-  | succ m =>
-    rw [Finset.sum_range_succ']
-    simp only [Nat.cast_zero, mul_zero, add_zero]
-    calc
-      _ = ∑ j ∈ Finset.range (m + 1), ((m + 1 : ℕ) : ℝ) * p * binomialMass m j p := by
-        apply Finset.sum_congr rfl
-        intro j _
-        have hchoose :
-            ((m + 1).choose (j + 1) : ℝ) * ((j + 1 : ℕ) : ℝ) =
-              ((m + 1 : ℕ) : ℝ) * (m.choose j : ℝ) := by
-          exact_mod_cast (Nat.add_one_mul_choose_eq m j).symm
-        simp only [binomialMass, Nat.succ_sub_succ_eq_sub, pow_succ]
-        calc
-          _ = (((m + 1).choose (j + 1) : ℝ) * ((j + 1 : ℕ) : ℝ)) *
-              p ^ j * p * (1 - p) ^ (m - j) := by ring
-          _ = _ := by rw [hchoose]; ring
-      _ = _ := by rw [← Finset.mul_sum, mass_sum, mul_one]
-
-lemma binomial_affine (m : ℕ) (p a b : ℝ) :
-    (∑ j ∈ Finset.range (m + 1), binomialMass m j p * (a + b * (j : ℝ))) =
-      a + b * ((m : ℝ) * p) := by
-  simp only [mul_add, Finset.sum_add_distrib, mul_left_comm (binomialMass m _ p) b,
-    ← Finset.sum_mul, ← Finset.mul_sum, mass_sum, first_moment, one_mul]
-
-lemma training_affine (n k : ℕ) (p q a b c : ℝ) :
-    trainingExpectation n k p q (fun j l => a + b * (j : ℝ) + c * (l : ℝ)) =
-      a + b * ((k : ℝ) * p) + c * ((↑(n - k) : ℝ) * q) := by
-  unfold trainingExpectation
-  calc
-    _ = ∑ j ∈ Finset.range (k + 1),
-        binomialMass k j p * (a + b * (j : ℝ) + c * ((↑(n - k) : ℝ) * q)) := by
-      apply Finset.sum_congr rfl
+lemma son52_mass_mom (k : ℕ) (p : ℝ) :
+    ∑ j ∈ Finset.range (k + 1), (j : ℝ) * binomialMass k j p = k * p := by
+  rcases k with _ | k
+  · simp
+  · rw [Finset.sum_range_succ']
+    simp only [Nat.cast_zero, zero_mul, add_zero]
+    have h : ∀ j ∈ Finset.range (k + 1),
+        ((j + 1 : ℕ) : ℝ) * binomialMass (k + 1) (j + 1) p = (k + 1) * p * binomialMass k j p := by
       intro j _
-      simp only [mul_assoc, ← Finset.mul_sum, binomial_affine]
-    _ = _ := by
-      simp_rw [add_right_comm (a : ℝ) (_ * _) (c * ((↑(n - k) : ℝ) * q))]
-      rw [binomial_affine, add_right_comm]
+      unfold binomialMass
+      have hc : (((j + 1 : ℕ) : ℝ)) * ((k + 1).choose (j + 1) : ℝ) = (k + 1) * (k.choose j : ℝ) := by
+        have := Nat.add_one_mul_choose_eq k j
+        have h2 : ((k + 1 : ℕ) : ℝ) * (k.choose j : ℝ) = ((k + 1).choose (j + 1) : ℝ) * ((j + 1 : ℕ) : ℝ) := by
+          exact_mod_cast this
+        push_cast at h2 ⊢
+        linarith
+      have e : k + 1 - (j + 1) = k - j := by omega
+      rw [e]
+      calc ((j + 1 : ℕ) : ℝ) * (((k + 1).choose (j + 1) : ℝ) * p ^ (j + 1) * (1 - p) ^ (k - j))
+          = (((j + 1 : ℕ) : ℝ) * ((k + 1).choose (j + 1) : ℝ)) * p ^ (j + 1) * (1 - p) ^ (k - j) := by ring
+        _ = _ := by rw [hc]; ring
+    rw [Finset.sum_congr rfl h, ← Finset.mul_sum, son52_mass_sum]
+    push_cast; ring
 
-lemma coin_loss_affine (p : ℝ) {x : ℝ} (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) :
-    coinLoss p x = p + (1 - 2 * p) * x := by
-  rw [coinLoss, abs_of_nonpos (sub_nonpos.mpr hx₁), abs_of_nonneg hx₀]
+lemma son52_TE_affine (n k : ℕ) (p q α β γ : ℝ) :
+    trainingExpectation n k p q (fun j l => α + β * (j : ℝ) + γ * (l : ℝ))
+      = α + β * (k * p) + γ * (((n - k : ℕ) : ℝ) * q) := by
+  unfold trainingExpectation
+  have e : ∀ j l : ℕ, binomialMass k j p * binomialMass (n - k) l q * (α + β * (j : ℝ) + γ * (l : ℝ))
+      = α * (binomialMass k j p * binomialMass (n - k) l q)
+        + β * (((j : ℝ) * binomialMass k j p) * binomialMass (n - k) l q)
+        + γ * (binomialMass k j p * ((l : ℝ) * binomialMass (n - k) l q)) := by
+    intro j l; ring
+  simp only [e, Finset.sum_add_distrib, ← Finset.mul_sum]
+  simp only [← Finset.sum_mul]
+  rw [son52_mass_sum, son52_mass_sum, son52_mass_mom, son52_mass_mom]
   ring
 
-lemma pooled_risk (n k : ℕ) (hkn : k < n) (p q z : ℝ) :
-    pooledRisk n k p q z =
-      (z * p + (1 - z) * q) + (1 - 2 * (z * p + (1 - z) * q)) *
-        (((k : ℝ) * p + (↑(n - k) : ℝ) * q) / n) := by
-  have hn : (0 : ℝ) < n := by exact_mod_cast (Nat.zero_lt_of_lt hkn)
-  unfold pooledRisk
-  set r : ℝ := z * p + (1 - z) * q
-  calc
-    _ = trainingExpectation n k p q
-          (fun j l => r + ((1 - 2 * r) / n) * (j : ℝ) + ((1 - 2 * r) / n) * (l : ℝ)) := by
-      unfold trainingExpectation
-      apply Finset.sum_congr rfl
-      intro j hj
-      apply Finset.sum_congr rfl
-      intro l hl
-      have hsum : j + l ≤ n := by
-        have hj' := Finset.mem_range.mp hj
-        have hl' := Finset.mem_range.mp hl
-        omega
-      dsimp only
-      rw [coin_loss_affine r (div_nonneg (Nat.cast_nonneg (j + l)) hn.le)
-        ((div_le_one hn).mpr (by exact_mod_cast hsum)), Nat.cast_add]
-      ring
-    _ = _ := by rw [training_affine]; ring
+lemma son52_TE_congr (n k : ℕ) (p q : ℝ) (f g : ℕ → ℕ → ℝ)
+    (h : ∀ j ≤ k, ∀ l ≤ n - k, f j l = g j l) :
+    trainingExpectation n k p q f = trainingExpectation n k p q g := by
+  unfold trainingExpectation
+  apply Finset.sum_congr rfl; intro j hj
+  apply Finset.sum_congr rfl; intro l hl
+  rw [h j (by simpa [Nat.lt_succ_iff] using hj) l (by simpa [Nat.lt_succ_iff] using hl)]
 
-lemma selector_risk (n k : ℕ) (hk : 0 < k) (hkn : k < n) (p q z : ℝ) :
-    selectorRisk n k p q z = z * (p + (1 - 2 * p) * p) +
-      (1 - z) * (q + (1 - 2 * q) * q) := by
-  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
-  have hnk' : (0 : ℝ) < (↑(n - k) : ℝ) := by exact_mod_cast (Nat.sub_pos_of_lt hkn)
-  unfold selectorRisk
-  calc
-    _ = trainingExpectation n k p q (fun j l =>
-          (z * p + (1 - z) * q) + (z * (1 - 2 * p) / k) * (j : ℝ) +
-            ((1 - z) * (1 - 2 * q) / (↑(n - k) : ℝ)) * (l : ℝ)) := by
-      unfold trainingExpectation
-      apply Finset.sum_congr rfl
-      intro j hj
-      apply Finset.sum_congr rfl
-      intro l hl
-      have hj' : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-      have hl' : l ≤ n - k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hl)
-      dsimp only
-      rw [coin_loss_affine p (div_nonneg (Nat.cast_nonneg j) hk'.le)
-          ((div_le_one hk').mpr (by exact_mod_cast hj')),
-        coin_loss_affine q (div_nonneg (Nat.cast_nonneg l) hnk'.le)
-          ((div_le_one hnk').mpr (by exact_mod_cast hl'))]
-      ring
-    _ = _ := by
-      rw [training_affine]
-      field_simp [ne_of_gt hk', ne_of_gt hnk']
-      ring
+lemma son52_loss_unit (p x : ℝ) (hx : x ∈ Set.Icc (0 : ℝ) 1) :
+    coinLoss p x = p + x - 2 * p * x := by
+  unfold coinLoss
+  rw [abs_of_nonpos (by linarith [hx.2]), abs_of_nonneg hx.1]; ring
 
-lemma risk_difference (n k : ℕ) (hk : 0 < k) (hkn : k < n) (p q z : ℝ) :
+lemma son52_formula (n k : ℕ) (hk : 0 < k) (hkn : k < n) (p q z : ℝ) :
     pooledRisk n k p q z - selectorRisk n k p q z =
-      2 * z * (1 - z) * (p - q)^2 +
-        ((k : ℝ) / n - z) * (p - q) * (1 - 2 * (z * p + (1 - z) * q)) := by
-  have hn : (n : ℝ) ≠ 0 := by exact_mod_cast (Nat.zero_lt_of_lt hkn).ne'
-  rw [pooled_risk n k hkn, selector_risk n k hk hkn, Nat.cast_sub hkn.le]
-  field_simp [hn]
+        2 * z * (1 - z) * (p - q)^2 +
+          ((k : ℝ) / n - z) * (p - q) * (1 - 2 * (z * p + (1 - z) * q)) := by
+  have hn : (0 : ℝ) < n := by exact_mod_cast hk.trans hkn
+  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
+  have hnk : (0 : ℝ) < ((n - k : ℕ) : ℝ) := by
+    have : 0 < n - k := by omega
+    exact_mod_cast this
+  have hnk2 : ((n - k : ℕ) : ℝ) = (n : ℝ) - k := by
+    rw [Nat.cast_sub hkn.le]
+  have hP : pooledRisk n k p q z =
+      (z * p + (1 - z) * q) + ((1 - 2 * (z * p + (1 - z) * q)) / n) * (k * p)
+        + ((1 - 2 * (z * p + (1 - z) * q)) / n) * (((n - k : ℕ) : ℝ) * q) := by
+    unfold pooledRisk
+    rw [← son52_TE_affine n k p q (z * p + (1 - z) * q) ((1 - 2 * (z * p + (1 - z) * q)) / n)
+      ((1 - 2 * (z * p + (1 - z) * q)) / n)]
+    apply son52_TE_congr
+    intro j hj l hl
+    rw [son52_loss_unit]
+    · push_cast; ring
+    · constructor
+      · positivity
+      · rw [div_le_one hn]
+        have : j + l ≤ n := by omega
+        exact_mod_cast this
+  have hS : selectorRisk n k p q z =
+      (z * p + (1 - z) * q) + (z * (1 - 2 * p) / k) * (k * p)
+        + ((1 - z) * (1 - 2 * q) / ((n - k : ℕ) : ℝ)) * (((n - k : ℕ) : ℝ) * q) := by
+    unfold selectorRisk
+    rw [← son52_TE_affine n k p q (z * p + (1 - z) * q) (z * (1 - 2 * p) / k)
+      ((1 - z) * (1 - 2 * q) / ((n - k : ℕ) : ℝ))]
+    apply son52_TE_congr
+    intro j hj l hl
+    rw [son52_loss_unit p, son52_loss_unit q]
+    · field_simp; ring
+    · constructor
+      · positivity
+      · rw [div_le_one hnk]; exact_mod_cast hl
+    · constructor
+      · positivity
+      · rw [div_le_one hk']; exact_mod_cast hj
+  have hnk3 : (n : ℝ) - k ≠ 0 := by rw [← hnk2]; exact hnk.ne'
+  have hn0 : (n : ℝ) ≠ 0 := hn.ne'
+  have hk0 : (k : ℝ) ≠ 0 := hk'.ne'
+  rw [hP, hS, hnk2]
+  field_simp
   ring
-
-end OMA.Mo258499
-
-open OMA.Mo258499
 
 theorem OMA.solution : type_of% @OMA.S_mo_258499.main := by
-  constructor
-  · intro n k hk hkn p q z _ _ _
-    exact risk_difference n k hk hkn p q z
-  · intro n k hk hkn
-    let d : ℝ := (k : ℝ) / n - 1 / 2
-    have hk' : (0 : ℝ) < k := by exact_mod_cast hk
-    have hkn' : (k : ℝ) < n := by exact_mod_cast hkn
-    have hn : (0 : ℝ) < n := hk'.trans hkn'
-    have hd_lower : -(1 / 2 : ℝ) < d := by
-      dsimp [d]
-      linarith [div_pos hk' hn]
-    have hd_upper : d < 1 / 2 := by
-      dsimp [d]
-      linarith [(div_lt_one hn).mpr hkn']
-    have hd_zero : d = 0 ↔ 2 * k = n := by
-      change (k : ℝ) / n - 1 / 2 = 0 ↔ 2 * k = n
-      rw [sub_eq_zero, div_eq_iff (ne_of_gt hn)]
-      constructor
-      · intro h
-        have h' : 2 * (k : ℝ) = (n : ℝ) := by linarith
-        exact_mod_cast h'
-      · intro h
-        have h' : 2 * (k : ℝ) = (n : ℝ) := by exact_mod_cast h
-        linarith
-    have hdifference (p q : ℝ) :
-        pooledRisk n k p q (1 / 2) - selectorRisk n k p q (1 / 2) =
-          (p - q)^2 / 2 + d * (p - q) * (1 - p - q) := by
-      rw [risk_difference n k hk hkn]
-      dsimp [d]
-      ring
-    constructor
-    · constructor
-      · rintro ⟨p, _, q, _, hlt⟩ hbal
-        have hdiff := hdifference p q
-        rw [hd_zero.mpr hbal, zero_mul, zero_mul, add_zero] at hdiff
-        have hnonneg : 0 ≤ pooledRisk n k p q (1 / 2) - selectorRisk n k p q (1 / 2) := by
-          rw [hdiff]
-          positivity
-        exact (not_lt_of_ge hnonneg) (sub_neg.mpr hlt)
-      · intro hne
-        have hdne : d ≠ 0 := fun hd => hne (hd_zero.mp hd)
-        rcases lt_or_gt_of_ne hdne with hd | hd
-        · refine ⟨-d, ⟨by linarith, by linarith⟩, 0, ⟨le_rfl, zero_le_one⟩, ?_⟩
-          apply sub_neg.mp
-          rw [hdifference]
-          calc
-            _ = d^2 * (-d - 1 / 2) := by ring
-            _ < 0 := mul_neg_of_pos_of_neg (sq_pos_of_ne_zero hdne) (by linarith)
-        · refine ⟨0, ⟨le_rfl, zero_le_one⟩, d, ⟨by linarith, by linarith⟩, ?_⟩
-          apply sub_neg.mp
-          rw [hdifference]
-          calc
-            _ = d^2 * (d - 1 / 2) := by ring
-            _ < 0 := mul_neg_of_pos_of_neg (sq_pos_of_ne_zero hdne) (by linarith)
-    · refine ⟨1, ⟨zero_le_one, le_rfl⟩, 0, ⟨le_rfl, zero_le_one⟩, ?_⟩
-      apply sub_pos.mp
-      rw [hdifference]
-      norm_num
+  refine ⟨fun n k hk hkn p q z _ _ _ => son52_formula n k hk hkn p q z, ?_⟩
+  intro n k hk hkn
+  have hform := fun p q => son52_formula n k hk hkn p q (1 / 2)
+  have hn : (0 : ℝ) < n := by exact_mod_cast hk.trans hkn
+  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
+  have hkn' : (k : ℝ) < n := by exact_mod_cast hkn
+  have hκ0 : 0 < (k : ℝ) / n := div_pos hk' hn
+  have hκ1 : (k : ℝ) / n < 1 := (div_lt_one hn).2 hkn'
+  refine ⟨⟨?_, ?_⟩, ?_⟩
+  · rintro ⟨p, hp, q, hq, hlt⟩ h2
+    have hκ : (k : ℝ) / n = 1 / 2 := by
+      have : (n : ℝ) = 2 * k := by exact_mod_cast h2.symm
+      rw [this]; field_simp
+    have := hform p q
+    rw [hκ] at this
+    nlinarith [sq_nonneg (p - q)]
+  · intro h2
+    have hκ : (k : ℝ) / n ≠ 1 / 2 := by
+      intro hh
+      apply h2
+      have : (2 * k : ℝ) = n := by field_simp at hh; linarith
+      exact_mod_cast this
+    rcases lt_or_gt_of_ne hκ with hlt | hgt
+    · refine ⟨1 / 2 - (k : ℝ) / n, ⟨by linarith, by linarith⟩, 0, ⟨le_rfl, by norm_num⟩, ?_⟩
+      have := hform (1 / 2 - (k : ℝ) / n) 0
+      set κ := (k : ℝ) / n
+      have ha : 0 < 1 / 2 - κ := by linarith
+      nlinarith [mul_pos ha ha, mul_pos (mul_pos ha ha) hκ0]
+    · refine ⟨0, ⟨le_rfl, by norm_num⟩, (k : ℝ) / n - 1 / 2, ⟨by linarith, by linarith⟩, ?_⟩
+      have := hform 0 ((k : ℝ) / n - 1 / 2)
+      set κ := (k : ℝ) / n
+      have hb : 0 < κ - 1 / 2 := by linarith
+      nlinarith [mul_pos hb hb, mul_pos (mul_pos hb hb) (sub_pos.2 hκ1)]
+  · refine ⟨1, ⟨by norm_num, le_rfl⟩, 0, ⟨le_rfl, by norm_num⟩, ?_⟩
+    have := hform 1 0
+    nlinarith

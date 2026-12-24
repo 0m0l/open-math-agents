@@ -23,7 +23,7 @@
 #   Team 60, ...); unset (or not a number): no worker. SITE_GATE_RESERVE (21, never less) is kept free for the jobs the
 #   gate needs or must not delay: backlog.yml's publisher and its standby (2), batch-pr.yml's loop (6 shards) and its
 #   two site lanes (8), check-proof.yml (4 pull requests at once) and land-audit.yml (its plan and 6 audit jobs, 7);
-#   plus one for each site lane past two (the variable SITE_LANE_COUNT, default 2, at most 6: batch-pr.yml), two under
+#   plus one for each site lane past two (the variable SITE_LANE_COUNT, default 2, at most 7: batch-pr.yml), two under
 #   the site lane split (SITE_LANE_SPLIT=1: a lane's claim job, then its land and renew jobs at once). SITE_GATE_RUNNER_LIMIT is 60 since 18 Dec (Team): 6 lanes leave 35 (31 under the split) above the reserve.
 #   A worker also stops at once (it does not hold its runner) when .github/publisher-lanes is off, and within
 #   SITE_GATE_PUBLISHER_GRACE_SECONDS (600) when the publisher's admission is closed or unreadable (tools/site_lane.sh).
@@ -37,8 +37,8 @@ on:
 jobs:
   plan:
     runs-on: ubuntu-latest
-    # (20, not 5: on a day GitHub throttles, the sparse checkout of main alone has taken over 5 minutes)
-    timeout-minutes: 20
+    # (40: three tries of the sparse checkout of main, at most 7 minutes of waiting between them)
+    timeout-minutes: 40
     permissions:
       contents: read
     outputs:
@@ -47,7 +47,49 @@ jobs:
       max: ${{ steps.plan.outputs.max }}
       t0: ${{ steps.plan.outputs.t0 }}
     steps:
+      # (22 Dec, 08:50Z and 10:20Z: one checkout refused with HTTP 429 ended the gate for good. Three tries, as in
+      # batch-pr.yml's batch job; git itself also waits and asks again after a 429.)
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        id: co1
+        continue-on-error: true
+        env:
+          GIT_HTTP_MAX_RETRIES: '3'
+          GIT_HTTP_RETRY_AFTER: '60'
+          GIT_HTTP_MAX_RETRY_TIME: '300'
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            tools
+      - name: Main could not be read, wait before try 2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        run: d=$(( 60 + RANDOM % 60 )); echo "::warning title=site-gate::the checkout of main failed; try 2 in $d s"; sleep "$d"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        id: co2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        continue-on-error: true
+        env:
+          GIT_HTTP_MAX_RETRIES: '3'
+          GIT_HTTP_RETRY_AFTER: '60'
+          GIT_HTTP_MAX_RETRY_TIME: '300'
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            tools
+      - name: Main could not be read, wait before try 3
+        if: ${{ steps.co2.outcome == 'failure' }}
+        run: d=$(( 180 + RANDOM % 120 )); echo "::warning title=site-gate::the checkout of main failed; try 3 in $d s"; sleep "$d"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        if: ${{ steps.co2.outcome == 'failure' }}
+        env:
+          GIT_HTTP_MAX_RETRIES: '3'
+          GIT_HTTP_RETRY_AFTER: '60'
+          GIT_HTTP_MAX_RETRY_TIME: '300'
         with:
           ref: main
           fetch-depth: 1
@@ -85,8 +127,8 @@ jobs:
           # reserve (21 at least) for the publisher, the loop, its lanes, check-proof and land-audit; 256 (the matrix)
           mx=20; [[ $MAX =~ ^[0-9]{1,6}$ ]] && mx=$(( 10#$MAX ))
           # (the floor: 21, plus one for each site lane past two, two under the site lane split; SITE_LANE_COUNT as
-          # batch-pr.yml reads it, 1..6)
-          nl=2; [[ ${LANE_COUNT:-} =~ ^[0-9]{1,3}$ ]] && nl=$(( 10#$LANE_COUNT )); (( nl >= 1 )) || nl=1; (( nl <= 6 )) || nl=6
+          # batch-pr.yml reads it, 1..7)
+          nl=2; [[ ${LANE_COUNT:-} =~ ^[0-9]{1,3}$ ]] && nl=$(( 10#$LANE_COUNT )); (( nl >= 1 )) || nl=1; (( nl <= 7 )) || nl=6
           per=1; [[ ${SPLIT:-} == 1 ]] && per=2
           fl=$(( 21 + per * (nl > 2 ? nl - 2 : 0) ))
           rs=$fl; [[ $RESERVE =~ ^[0-9]{1,6}$ ]] && (( 10#$RESERVE > fl )) && rs=$(( 10#$RESERVE ))
@@ -138,6 +180,8 @@ jobs:
       CHECK_MEM: "6G"
       LANES: ${{ vars.SITE_GATE_LANES || '2' }}
       BATCH_MAP_KEEP: /mnt/oma/open-map
+      BATCH_UNREAD_KEEP: /mnt/oma/open-unread   # (as batch-pr.yml's: restored, never saved from here)
+      BATCH_UNREAD_JOB: ${{ github.run_id }}-${{ github.run_attempt }}-gate-${{ matrix.worker }}
       SITE_ORDER_RETRY_SECONDS: "21600"
       OMA_CREDIT_BATCH: "1"
       SITE_ACCEPT_SHADOW: ${{ vars.SITE_ACCEPT_SHADOW || '0' }}   # (as batch-pr.yml's: the accept shadow, records only)
@@ -167,6 +211,48 @@ jobs:
           if (( 10#$N * 10#$S > 600 )); then d=$(( 10#$W * 600 / 10#$N )); else d=$(( 10#$W * 10#$S )); fi
           echo "worker $W of $N: setup in ${d}s"; sleep "$d"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        id: co1
+        continue-on-error: true
+        env:
+          GIT_HTTP_MAX_RETRIES: '3'
+          GIT_HTTP_RETRY_AFTER: '60'
+          GIT_HTTP_MAX_RETRY_TIME: '300'
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            data
+            .github
+      - name: Main could not be read, wait before try 2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        run: d=$(( 60 + RANDOM % 60 )); echo "::warning title=site-gate::the checkout of main failed; try 2 in $d s"; sleep "$d"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        id: co2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        continue-on-error: true
+        env:
+          GIT_HTTP_MAX_RETRIES: '3'
+          GIT_HTTP_RETRY_AFTER: '60'
+          GIT_HTTP_MAX_RETRY_TIME: '300'
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            data
+            .github
+      - name: Main could not be read, wait before try 3
+        if: ${{ steps.co2.outcome == 'failure' }}
+        run: d=$(( 180 + RANDOM % 120 )); echo "::warning title=site-gate::the checkout of main failed; try 3 in $d s"; sleep "$d"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        if: ${{ steps.co2.outcome == 'failure' }}
+        env:
+          GIT_HTTP_MAX_RETRIES: '3'
+          GIT_HTTP_RETRY_AFTER: '60'
+          GIT_HTTP_MAX_RETRY_TIME: '300'
         with:
           ref: main
           fetch-depth: 1
@@ -224,6 +310,13 @@ jobs:
           path: /mnt/oma/open-map
           key: oma-open-map-v3-gate-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.worker }}
           restore-keys: oma-open-map-v3-
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          path: /mnt/oma/open-unread
+          key: oma-open-unread-v1-gate-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.worker }}
+          restore-keys: oma-open-unread-v1-
       - name: Claims
         timeout-minutes: 335
         env:

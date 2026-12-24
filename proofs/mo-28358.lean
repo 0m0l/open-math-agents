@@ -1,42 +1,27 @@
 import OMAStatements.S_mo_28358
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_28358
+open Matrix in
+theorem OMA.S_mo_28358.aux (n : ℕ) (hn : Even n) (V : Matrix (Fin n) (Fin n) ℤ)
+    (hV : OMA.S_mo_28358.IsSignedTournament V) : Odd V.det := by
+  obtain ⟨hd, hpm, -⟩ := hV
+  have hmap : V.map (Int.castRingHom (ZMod 2)) =
+      -(1 + replicateCol Unit (fun _ : Fin n => (-1 : ZMod 2)) *
+        replicateRow Unit (fun _ : Fin n => (1 : ZMod 2))) := by
+    ext i j
+    by_cases h : i = j
+    · subst h; simp [hd, Matrix.mul_apply]; decide
+    · rcases hpm i j h with h' | h' <;> simp [h, h', Matrix.mul_apply]
+  have hdet : ((V.det : ℤ) : ZMod 2) = 1 := by
+    have := (RingHom.map_det (Int.castRingHom (ZMod 2)) V)
+    simp only [eq_intCast] at this
+    rw [this, RingHom.mapMatrix_apply, hmap, det_neg, det_one_add_replicateCol_mul_replicateRow]
+    obtain ⟨k, rfl⟩ := hn
+    simp [dotProduct, ← two_mul]; left; decide
+  rcases Int.even_or_odd V.det with h | h
+  · rw [← ZMod.intCast_eq_zero_iff_even] at h
+    rw [h] at hdet; exact absurd hdet (by decide)
+  · exact h
 
-theorem OMA.solution : type_of% @OMA.S_mo_28358.main := by
-  intro n hn V hV
-  let J : Matrix (Fin n) (Fin n) (ZMod 2) := fun _ _ => 1
-  have hn0 : (n : ZMod 2) = 0 := by
-    obtain ⟨k, hk⟩ := hn
-    rw [hk, Nat.cast_add, ← two_mul]
-    rw [show (2 : ZMod 2) = 0 by decide, zero_mul]
-  have hmap : V.map (fun x : ℤ => (x : ZMod 2)) = J + 1 := by
-    ext i j
-    simp only [Matrix.map_apply, Matrix.add_apply, Matrix.one_apply]
-    change (V i j : ZMod 2) = 1 + (if i = j then 1 else 0)
-    by_cases hij : i = j
-    · subst j
-      rw [hV.1, if_pos rfl, Int.cast_zero]
-      decide
-    · rw [if_neg hij, add_zero]
-      rcases hV.2.1 i j hij with hp | hm
-      · rw [hp, Int.cast_one]
-      · rw [hm]
-        decide
-  have hJ : J * J = 0 := by
-    ext i j
-    rw [Matrix.mul_apply, Matrix.zero_apply]
-    change (∑ _ : Fin n, (1 : ZMod 2) * 1) = 0
-    simp [hn0]
-  have hJJ : J + J = 0 := by
-    ext i j
-    change (1 : ZMod 2) + 1 = 0
-    decide
-  have hsq : (J + 1) * (J + 1) = 1 := by
-    rw [add_mul, mul_add, mul_add, hJ, mul_one, one_mul, one_mul,
-      zero_add, ← add_assoc, hJJ, zero_add]
-  have hd : (J + 1).det * (J + 1).det = 1 := by
-    rw [← Matrix.det_mul, hsq, Matrix.det_one]
-  have htwo : ∀ x : ZMod 2, x * x = 1 → x = 1 := by decide
-  apply ZMod.intCast_eq_one_iff_odd.mp
-  rw [Int.cast_det, hmap]
-  exact htwo _ hd
+theorem OMA.solution : type_of% @OMA.S_mo_28358.main := fun n hn V hV => OMA.S_mo_28358.aux n hn V hV

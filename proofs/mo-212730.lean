@@ -1,35 +1,28 @@
 import OMAStatements.S_mo_212730
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/16ff4a0e4fba9ae38cd5ce422e571e47f07e73af/proofs/mo-349719.lean
+
 namespace OMA_mo_212730_Proof
 
-lemma orthGroup_compact (m : ℕ) : CompactSpace (Matrix.orthogonalGroup (Fin m) ℝ) := by
-  have hsub : IsCompact (Matrix.orthogonalGroup (Fin m) ℝ : Set (Matrix (Fin m) (Fin m) ℝ)) := by
-    have hbox : IsCompact (Set.univ.pi fun (_ : Fin m) => Set.univ.pi fun (_ : Fin m) =>
-        Set.Icc (-1 : ℝ) 1) :=
+open MeasureTheory Matrix Real InnerProductSpace in
+open scoped BigOperators Pointwise in
+lemma orthGroup_compact (n : ℕ) :
+    CompactSpace (Matrix.orthogonalGroup (Fin n) ℝ) := by
+  have himg : IsCompact (SetLike.coe (Matrix.orthogonalGroup (Fin n) ℝ) :
+      Set (Matrix (Fin n) (Fin n) ℝ)) := by
+    let box : Set (Matrix (Fin n) (Fin n) ℝ) :=
+      Set.pi Set.univ fun _ => Set.pi Set.univ fun _ => Set.Icc (-1 : ℝ) 1
+    have hbox : IsCompact box :=
       isCompact_univ_pi fun _ => isCompact_univ_pi fun _ => isCompact_Icc
-    refine hbox.of_isClosed_subset ?_ ?_
-    · have heq : (Matrix.orthogonalGroup (Fin m) ℝ : Set (Matrix (Fin m) (Fin m) ℝ)) =
-          {A : Matrix (Fin m) (Fin m) ℝ | A * A.transpose = 1} := by
-        ext A
-        exact SetLike.mem_coe.trans (Matrix.mem_orthogonalGroup_iff (Fin m) ℝ)
-      rw [heq]
-      exact isClosed_eq (continuous_id.mul continuous_id.matrix_transpose) continuous_const
-    · intro (A : Matrix (Fin m) (Fin m) ℝ) hA i _ j _
-      have hA' : A * A.transpose = 1 := by
-        have hA2 : A ∈ Matrix.orthogonalGroup (Fin m) ℝ := hA
-        rwa [Matrix.mem_orthogonalGroup_iff] at hA2
-      have hrow : (A * A.transpose) i i = 1 := by
-        rw [hA', Matrix.one_apply_eq]
-      rw [Matrix.mul_apply] at hrow
-      simp only [Matrix.transpose_apply] at hrow
-      have hsq : A i j ^ 2 ≤ 1 := by
-        have hle : A i j * A i j ≤ ∑ k : Fin m, A i k * A i k :=
-          Finset.single_le_sum (f := fun k => A i k * A i k)
-            (fun k _ => mul_self_nonneg _) (Finset.mem_univ j)
-        rw [hrow] at hle
-        simpa [sq] using hle
-      exact ⟨by nlinarith, by nlinarith⟩
-  exact isCompact_iff_compactSpace.mp hsub
+    have hclosed : IsClosed (SetLike.coe (Matrix.orthogonalGroup (Fin n) ℝ) :
+        Set (Matrix (Fin n) (Fin n) ℝ)) :=
+      isClosed_unitary
+    refine hbox.of_isClosed_subset hclosed ?_
+    intro U hU i _ j _
+    have hbd : ‖U i j‖ ≤ 1 := entry_norm_bound_of_unitary hU i j
+    rw [Real.norm_eq_abs, abs_le] at hbd
+    exact hbd
+  exact isCompact_iff_compactSpace.mp himg
 
 lemma orthEntry_continuous (m : ℕ) (i j : Fin m) :
     Continuous (fun A : Matrix.orthogonalGroup (Fin m) ℝ => A.1 i j) := by

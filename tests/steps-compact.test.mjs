@@ -4,7 +4,7 @@ import { reductionHypotheses, trimHypothesisTail } from "../lib/auditstatic.ts";
 // old format on 11 Dec (no difference). Run: node --experimental-strip-types --no-warnings --test tests/steps-compact.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { reductionNamespace, stepTitles, ledgerStepIndex, touchesStep, snapshotRefutations, expandStepRow, parseStep, reductionModule } from "../lib/steps.ts";
+import { stepOfRows, stepPicks, reductionNamespace, stepTitles, ledgerStepIndex, touchesStep, snapshotRefutations, expandStepRow, parseStep, reductionModule } from "../lib/steps.ts";
 
 const id = "Erdos470.erdos_470.parts.ii.R3.H2.R1.H2";
 const red = "Erdos470.erdos_470.parts.ii.R3.H2.R1";
@@ -382,4 +382,21 @@ test("the compact step index verifies hash collisions against original ids and p
   for (const id of ["BB", "BB.R1.H1", "Aa", "Aa.R1.H1"]) {
     assert.equal(snapshotTouchesStep(rows, id), touchesStep(rows, id));
   }
+});
+
+test("stepPicks and stepOfRows answer as the expanded list does, and leave the list as it is", () => {
+  const simple = (x, solved = 0) => [x, 3, solved, "someone", "t", "g:1#*"];
+  const rows = [simple(id), simple("X.R1.H2", 1), simple("Y.R2.H1.R1.H1"), simple("not-a-step"), simple("X.R1.H2"),
+    [...simple("Hidden.R1.H1"), { id: "Override", parent: "Other", points: 8 }], [...simple("W.R1.H1"), { blocked: true, solved: true }],
+    expandStepRow(simple("Z.R12.H4"))];
+  const before = JSON.stringify(rows);
+  const full = rows.map((r) => Array.isArray(r) ? expandStepRow(r) : r);
+  const small = (s) => ({ id: s.id, parent: s.parent, points: s.points, solved: s.solved, blocked: s.blocked });
+  for (const keep of [() => true, (s) => !s.solved, (s) => s.blocked, (s) => s.parent === "X", (s) => s.points > 5]) {
+    assert.deepEqual(stepPicks(rows, keep).map(small), full.filter(keep).map(small));
+  }
+  for (const key of [...full.map((s) => s.id), "Hidden.R1.H1", "W.R1.H1", "", "missing"]) {
+    assert.deepEqual(stepOfRows(rows, key), full.find((s) => s.id === key), key);
+  }
+  assert.equal(JSON.stringify(rows), before);
 });

@@ -12,8 +12,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_179145.main := by
     exact ⟨m, (hG m).2 ⟨hm.1, fun T hT hmT => hmT.antisymm (hm.2 hT hmT)⟩, hSm⟩
   · let G := SimpleGraph.fromRel fun x y => ¬ Cooccur H x y
     have key (S : Set V) : Independent G S ↔ Covered H S :=
-      ⟨fun h x hx y hy hxy => by_contra fun hc => h hx hy hxy ((SimpleGraph.fromRel_adj _ _ _).2 ⟨hxy, .inl hc⟩),
-       fun h x hx y hy hxy ha => ((SimpleGraph.fromRel_adj _ _ _).1 ha).2.elim (· (h hx hy hxy)) fun hc =>
+      ⟨fun h x hx y hy hxy => by_contra fun hc => h hx hy hxy ⟨hxy, .inl hc⟩,
+       fun h x hx y hy hxy ha => ha.2.elim (· (h hx hy hxy)) fun hc =>
          let ⟨E, hE, hxE, hyE⟩ := h hx hy hxy; hc ⟨E, hE, hyE, hxE⟩⟩
     have cov {E : Set V} (hE : E ∈ H) : Independent G E := (key E).2 fun _ hx _ hy _ => ⟨E, hE, hx, hy⟩
     refine ⟨G, fun S => ⟨fun hS => ⟨cov hS, fun T hT hST => ?_⟩, fun ⟨hS, hmax⟩ => ?_⟩⟩

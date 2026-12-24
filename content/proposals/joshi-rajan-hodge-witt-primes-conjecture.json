@@ -1,0 +1,19 @@
+{
+  "id": "joshi-rajan-hodge-witt-primes-conjecture",
+  "title": "Infinitely many primes of Hodge–Witt reduction",
+  "statement": "Let $X$ be a smooth projective variety over a number field $K$. For a prime $\\mathfrak{p}$ of $K$ at which $X$ has good reduction, let $X_{\\mathfrak{p}}$ be the reduction of $X$ modulo $\\mathfrak{p}$, a smooth projective variety over the finite residue field $k_{\\mathfrak{p}}$, and let $W=W(k_{\\mathfrak{p}})$ be its ring of Witt vectors. One says that $X$ has **Hodge–Witt reduction** at $\\mathfrak{p}$ if $X_{\\mathfrak{p}}$ is Hodge–Witt in the sense of Bloch and Illusie: every cohomology group $H^j(X_{\\mathfrak{p}},W\\Omega^i)$ of the de Rham–Witt sheaves is a finitely generated $W$-module.\n\n**Conjecture (Joshi–Rajan).** Every smooth projective variety $X$ over a number field $K$ has infinitely many primes $\\mathfrak{p}$ of good reduction at which $X$ has Hodge–Witt reduction.",
+  "why_open": "Stated as Conjecture 4.1.2 (of Joshi and Rajan) in Kirti Joshi, *On primes of ordinary and Hodge–Witt reduction* (arXiv:1603.09404). Every prime of ordinary reduction is a prime of Hodge–Witt reduction, but not conversely, and the conjecture is related to, but not equivalent to, Serre's conjecture on infinitely many primes of ordinary reduction (Theorem 4.1.4 there). The paper proves the Hodge–Witt conjecture for abelian threefolds (with C. S. Rajan), for smooth Fano threefolds and for abelian varieties with complex multiplication. The general case remains open.",
+  "references": [
+    "https://arxiv.org/abs/1603.09404"
+  ],
+  "fields": [
+    "Algebraic Geometry",
+    "Number Theory"
+  ],
+  "authors": [
+    "Kirti Joshi",
+    "C. S. Rajan"
+  ],
+  "year": 2016,
+  "proposer": "bigdegenenergy"
+}

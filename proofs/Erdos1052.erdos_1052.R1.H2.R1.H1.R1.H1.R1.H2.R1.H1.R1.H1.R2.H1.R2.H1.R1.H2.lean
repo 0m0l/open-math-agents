@@ -42,9 +42,7 @@ private lemma terminal_bound {T : Finset ℕ} {F : List ℕ} {k B : ℕ}
     exact c₂.dvd_of_dvd_mul_left (ct.dvd_of_dvd_mul_right (d₁.trans div))
   have count : P.card ≤ F.length := by
     have hF := Nat.primeFactorsList_unique (l:=F) rfl fpr
-    have nz : F.prod ≠ 0 := by
-      intro z
-      exact (fpr 0 (List.prod_eq_zero_iff.mp z)).ne_zero rfl
+    have nz : F.prod ≠ 0 := fun z => (fpr 0 (List.prod_eq_zero_iff.mp z)).ne_zero rfl
     have L := (Nat.primeFactorsList_sublist_of_dvd adiv nz).length_le
     have hP := Nat.primeFactorsList_unique (l:=P.toList.map q)
       (show (P.toList.map q).prod = A by simp [A]) (by
@@ -93,12 +91,10 @@ private lemma split_divisor {F : List ℕ} (pr : ∀ p ∈ F, Nat.Prime p) {u : 
       ∀ p ∈ G, Nat.Prime p := by
   induction F generalizing u with
   | nil =>
-    have : u=1 := Nat.dvd_one.mp du
-    subst u
+    obtain rfl := Nat.dvd_one.mp du
     exact ⟨[],by decide,rfl,by simp⟩
   | cons p F ih =>
-    have hp := pr p (by simp)
-    have hf : ∀ q∈F,Nat.Prime q := fun q hq => pr q (by simp [hq])
+    obtain ⟨hp,hf⟩ := List.forall_mem_cons.1 pr
     change u ∣ p*F.prod at du
     by_cases h : p ∣ u
     · obtain ⟨v,rfl⟩ := h
@@ -110,9 +106,9 @@ private lemma split_divisor {F : List ℕ} (pr : ∀ p ∈ F, Nat.Prime p) {u : 
       obtain ⟨G,mem,eq,pg⟩ := ih hf dv
       refine ⟨p::G,List.mem_append_right _ (List.mem_map.mpr ⟨(u,G),mem,rfl⟩),?_,?_⟩
       · simp [eq]; ac_rfl
-      · simpa [hp] using And.intro hp pg
+      · exact List.forall_mem_cons.2 ⟨hp,pg⟩
 
-private def scale : ℕ := 1099511627776
+private def scale : ℕ := 2^40
 
 /-- The search removes primes in increasing order. The two inequalities enclose
 the product of reciprocals on the remaining support. -/
@@ -125,6 +121,11 @@ private structure Profile (lo : ℕ) (F : List ℕ) (a b : ℕ) (T : Finset ℕ)
   pos : 0<b
   lower : (a:ℚ) < b * ∏ p∈T,(p:ℚ)/(p+1)
   upper : (b:ℚ)*scale*(∏ p∈T,(p:ℚ)/(p+1)) ≤ a*(scale+1:ℚ)
+
+private lemma Profile.lt {lo F a b T k} (h : Profile lo F a b T k) : a<b := by
+  have z := h.lower.trans_le (mul_le_mul_of_nonneg_left (Finset.prod_le_one (fun _ _ => by positivity)
+    (fun _ _ => (div_le_one (by positivity)).mpr (by linarith))) (Nat.cast_nonneg b))
+  exact_mod_cast (by simpa using z : (a:ℚ)<b)
 
 private lemma find_next {lo F a b T k B} (h : Profile lo F a b T k) (hB : 2≤B)
     (gap : a*(scale+1)*(B-1)+(2*F.length+8)*b*scale < b*scale*(B-1)) :
@@ -185,20 +186,14 @@ private lemma peel_min {lo F a b T k p} (h : Profile lo F a b T k)
     have := least r (sub hr)
     have := (Finset.mem_erase.mp hr).1
     omega
-  · intro r hr
-    rcases List.mem_cons.mp hr with rfl|hr
-    · exact (h.prime _ hp).1
-    · exact pr _ hr
+  · exact List.forall_mem_cons.2 ⟨(h.prime _ hp).1,pr⟩
   · exact fun q hq i hi j hj => h.unique q (sub hq) i (sub hi) j (sub hj)
-  · have z := h.lower
-    rw [←Finset.mul_prod_erase _ (fun r : ℕ => (r:ℚ)/(r+1)) hp] at z
+  all_goals
+    have zl := h.lower
+    have zu := h.upper
+    rw [←Finset.mul_prod_erase _ (fun r : ℕ => (r:ℚ)/(r+1)) hp] at zl zu
     push_cast
-    field_simp at z
-    linarith
-  · have z := h.upper
-    rw [←Finset.mul_prod_erase _ (fun r : ℕ => (r:ℚ)/(r+1)) hp] at z
-    push_cast
-    field_simp at z
+    field_simp at zl zu
     linarith
 
 private def cutoff (n a b : ℕ) : ℕ :=
@@ -232,8 +227,7 @@ private def passes (p : ℕ) : Bool :=
 private lemma prime_passes {p : ℕ} (hp : p.Prime) : passes p = true := by
   apply List.all_eq_true.mpr
   intro j hj
-  have lower : ∀ i ∈ trialFactors, 2 ≤ i := by decide
-  have := lower j hj
+  have := (by decide : ∀ i ∈ trialFactors, 2 ≤ i) j hj
   simp only [Bool.or_eq_true,Nat.ble_eq,Nat.blt_eq]
   by_contra! bad
   have hd := Nat.dvd_of_mod_eq_zero (show p%j=0 by omega)
@@ -255,28 +249,17 @@ private lemma search_sound {fuel lo F a b T k} (h : Profile lo F a b T k)
   induction fuel generalizing lo F a b T with
   | zero => simp [search] at ok
   | succ fuel ih =>
-    have prod₁ : (∏ p∈T,(p:ℚ)/(p+1)) ≤ 1 := Finset.prod_le_one (fun _ _ => by positivity)
-      (fun _ _ => (div_le_one (by positivity)).mpr (by linarith))
-    have ab : a<b := by
-      have z := h.lower.trans_le (mul_le_mul_of_nonneg_left prod₁ (Nat.cast_nonneg b))
-      exact_mod_cast (by simpa using z : (a:ℚ)<b)
+    have ab := h.lt
     simp only [search,Bool.or_eq_true,Nat.ble_eq,Bool.and_eq_true,Nat.blt_eq] at ok
     obtain ⟨⟨⟨two,cap⟩,gap⟩,sieve⟩ := ok.resolve_left (by omega)
     obtain ⟨p,hp,small,least⟩ := find_next h two gap
     obtain ⟨e,u,G,eq,mem,child⟩ := peel_min h hp least
     have up : 0<u := Nat.pos_of_ne_zero (fun z => by simp [z] at eq)
     have eB : 2^e ≤ p+1 := eq ▸ Nat.le_mul_of_pos_right _ up
-    have e28 : e<28 := by
-      by_contra! bad
-      have z := Nat.pow_le_pow_right (n:=2) (by decide) bad
-      omega
+    have e28 : e<28 := (Nat.pow_lt_pow_iff_right (by decide)).1 (by omega : 2^e<2^28)
     have one := powers_sound (List.all_eq_true.mp sieve (u,G) mem) e28 (show 2^e*u≤_ by omega)
     rw [←eq,Nat.add_sub_cancel] at one
-    have smallProd : (∏ r∈T.erase p,(r:ℚ)/(r+1)) ≤ 1 := Finset.prod_le_one (fun _ _ => by positivity)
-      (fun _ _ => (div_le_one (by positivity)).mpr (by linarith))
-    have fits : a*(p+1)<b*p := by
-      have z := child.lower.trans_le (mul_le_mul_of_nonneg_left smallProd (Nat.cast_nonneg _))
-      simpa only [mul_one,Nat.cast_lt] using z
+    have fits := child.lt
     have floor := h.floor p hp
     exact ih child (by
       simpa [show ¬p<lo by omega,show ¬b*p≤a*(p+1) by omega,prime_passes (h.prime p hp).1] using one)
@@ -292,11 +275,8 @@ private lemma initial {d : ℕ} {R : Finset ℕ} (hd : 163≤d) (odd : Odd d)
     simp only [Finset.prod_insert n11]
     rw [show d-6=(d-8)+2 by omega,pow_add]
     linear_combination 12*eq
-  have pr : ∀ p∈insert 11 R,p.Prime ∧ 3<p := by
-    intro p hp
-    rcases Finset.mem_insert.mp hp with rfl|hr
-    · decide
-    · exact ⟨(prime p hr).1,by have := (prime p hr).2; omega⟩
+  have pr : ∀ p∈insert 11 R,p.Prime ∧ 3<p :=
+    Finset.forall_mem_insert .. |>.2 ⟨by decide,fun p hr => ⟨(prime p hr).1,by linarith [(prime p hr).2]⟩⟩
   obtain ⟨_,_,unique,_⟩ := ledger_data (D:=2^d+1) (by positivity) pr extended
   obtain ⟨v,hv⟩ : 3 ∣ 2^d+1 := by simpa using odd.nat_add_dvd_pow_add_pow (x:=2) (y:=1)
   have bal : 3*(v*∏ p∈R,(p+1)) = 3*(2^(d-8)*99*∏ p∈R,p) := by
@@ -306,8 +286,7 @@ private lemma initial {d : ℕ} {R : Finset ℕ} (hd : 163≤d) (odd : Odd d)
   have big : (scale:ℚ) ≤ 2^d := by
     exact_mod_cast (Nat.pow_le_pow_right (n:=2) (by decide) (show 40≤d by omega))
   have shift : (2:ℚ)^d=2^(d-8)*256 := by
-    calc (2:ℚ)^d = (2:ℚ)^((d-8)+8) := by rw [Nat.sub_add_cancel (show 8≤d by omega)]
-         _ = _ := by rw [pow_add]; norm_num
+    rw [show (256:ℚ)=2^8 by norm_num,←pow_add,Nat.sub_add_cancel (show 8≤d by omega)]
   have E := congrArg (Nat.cast : ℕ → ℚ) eq
   push_cast at E
   have sp : (0:ℚ)<∏ p∈R,((p:ℚ)+1) := Finset.prod_pos (fun p _ => by positivity)
@@ -334,15 +313,9 @@ set_option maxRecDepth 12000 in
 set_option maxHeartbeats 1000000 in
 private theorem checked : search 21 23 [3,3,11] 256 297 = true := by decide +kernel
 
-theorem impossible {d : ℕ} {R : Finset ℕ} (hd : 163≤d) (odd : Odd d)
-    (pr : ∀ p∈R,p.Prime ∧ 23≤p)
-    (eq : (2^d+1)*(∏ p∈R,(p+1))=2^(d-8)*297*∏ p∈R,p) : False :=
-  search_sound (initial hd odd pr eq) checked
-
 end ElevenBalance
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R2_H1_R2_H1_R1.H2 := by
-  refine ⟨0,?_⟩
-  intro d m hm shape odd _ R pr _ _ _ eq
-  exact (ElevenBalance.impossible (by rcases shape with h|h <;> omega) odd
-    (fun p hp => ⟨(pr p hp).1,(pr p hp).2.1⟩) eq).elim
+  refine ⟨0,fun d m hm shape odd _ R pr _ _ _ eq => (ElevenBalance.search_sound (ElevenBalance.initial
+    (by rcases shape with h|h <;> omega) odd (fun p hp => ⟨(pr p hp).1,(pr p hp).2.1⟩) eq)
+    ElevenBalance.checked).elim⟩

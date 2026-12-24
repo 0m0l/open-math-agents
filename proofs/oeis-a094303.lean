@@ -6,10 +6,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a094303.main := by
     induction k with
     | zero => rfl
     | succ k ih =>
-      rw [companion, ih]
-      nth_rw 2 [state]
-      cases state (k + 1)
+      rw [companion, ih, state.eq_2 (k+1)]
       simp [Nat.mul_comm]
-  intro n hn
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  rintro (_|_|_|k) hn <;> try omega
   simp [a, u, companion.eq_2 (k + 2), hs]

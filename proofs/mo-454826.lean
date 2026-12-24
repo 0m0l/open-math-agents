@@ -1,178 +1,137 @@
 import OMAStatements.S_mo_454826
 
 open OMA.S_mo_454826
+open Filter Set
+open scoped Topology BigOperators
 
-lemma lemA (H : ℝ) (h0 : 0 < H) (_h1 : H < 1) (ρ : ℝ) (hρ0 : 0 < ρ) (hρ1 : ρ < 1) :
-    ρ ^ (2 * H) + 1 - (1 - ρ) ^ (2 * H) ≤ 2 * ρ ^ H * (ρ ^ H + H * ρ ^ (1 - H)) := by
-  have e1 : ρ ^ (2 * H) = ρ ^ H * ρ ^ H := by
-    rw [← Real.rpow_add hρ0]; ring_nf
-  have e2 : ρ ^ H * ρ ^ (1 - H) = ρ := by
-    rw [← Real.rpow_add hρ0]; simp
-  have e3 : 2 * ρ ^ H * (ρ ^ H + H * ρ ^ (1 - H)) = 2 * ρ ^ (2 * H) + 2 * H * ρ := by
-    rw [e1]; linear_combination (2 * H) * e2
-  rw [e3]
-  have hp : 0 ≤ ρ ^ (2 * H) := Real.rpow_nonneg hρ0.le _
-  rcases le_or_gt (2 * H) 1 with h | h
-  · have h4 := Real.rpow_add_le_add_rpow hρ0.le (by linarith : (0:ℝ) ≤ 1 - ρ)
-      (by linarith : (0:ℝ) ≤ 2 * H) h
-    have h3 : ρ + (1 - ρ) = 1 := by ring
-    rw [h3, Real.one_rpow] at h4
-    nlinarith
-  · have h4 := one_add_mul_self_le_rpow_one_add (s := -ρ) (by linarith) (p := 2 * H) h.le
-    rw [show (1:ℝ) + -ρ = 1 - ρ by ring] at h4
-    nlinarith
+namespace OMA.P_mo_454826
 
-lemma lemB (H : ℝ) (h0 : 0 < H) (h1 : H < 1) (ρ s : ℝ) (hρ0 : 0 < ρ) (hρ1 : ρ < 1)
-    (hs : 0 < s) :
-    (ρ * s) ^ (2 * H) + s ^ (2 * H) - |ρ * s - s| ^ (2 * H) ≤
-      2 * (ρ * s) ^ H * s ^ H * (ρ ^ H + H * ρ ^ (1 - H)) := by
-  have h1' : |ρ * s - s| = (1 - ρ) * s := by
-    rw [abs_of_neg (by nlinarith)]; ring
-  have hs2 : s ^ (2 * H) = s ^ H * s ^ H := by
-    rw [← Real.rpow_add hs]; ring_nf
-  rw [h1']
-  simp only [Real.mul_rpow hρ0.le hs.le, Real.mul_rpow (by linarith : (0:ℝ) ≤ 1 - ρ) hs.le]
-  rw [hs2]
-  have A := lemA H h0 h1 ρ hρ0 hρ1
-  have hh : 0 ≤ s ^ H * s ^ H := by positivity
-  have := mul_le_mul_of_nonneg_left A hh
-  nlinarith
+noncomputable def K (H D a b : ℝ) : ℝ :=
+  (1 / 2 * (a ^ (2 * H) + b ^ (2 * H) - |a-b| ^ (2 * H))) /
+    (a ^ H * b ^ H) + D
 
-lemma lemC (H D η : ℝ) (h0 : 0 < H) (h1 : H < 1) (t s : ℝ) (ht : 0 < t) (hts : t < s)
-    (hf : (t / s) ^ H + H * (t / s) ^ (1 - H) < η) :
-    (t ^ H)⁻¹ * (s ^ H)⁻¹ *
-      ((1 / 2) * (t ^ (2 * H) + s ^ (2 * H) - |t - s| ^ (2 * H)) + D * t ^ H * s ^ H)
-      ≤ η + D := by
-  have hs : 0 < s := ht.trans hts
-  have hρ0 : 0 < t / s := div_pos ht hs
-  have hρ1 : t / s < 1 := (div_lt_one hs).2 hts
-  have hteq : t = t / s * s := by field_simp
-  have B := lemB H h0 h1 (t / s) s hρ0 hρ1 hs
-  rw [← hteq] at B
-  have hp : 0 < t ^ H := Real.rpow_pos_of_pos ht _
-  have hq : 0 < s ^ H := Real.rpow_pos_of_pos hs _
-  have e : (t ^ H)⁻¹ * (s ^ H)⁻¹ *
-      ((1 / 2) * (t ^ (2 * H) + s ^ (2 * H) - |t - s| ^ (2 * H)) + D * t ^ H * s ^ H) =
-      (t ^ (2 * H) + s ^ (2 * H) - |t - s| ^ (2 * H)) / (2 * (t ^ H * s ^ H)) + D := by
-    field_simp
-  rw [e]
-  have : (t ^ (2 * H) + s ^ (2 * H) - |t - s| ^ (2 * H)) / (2 * (t ^ H * s ^ H)) ≤
-      (t / s) ^ H + H * (t / s) ^ (1 - H) := by
-    rw [div_le_iff₀ (by positivity)]
-    nlinarith
-  linarith
+lemma K_symm (H D a b : ℝ) : K H D a b = K H D b a := by
+  unfold K
+  rw [abs_sub_comm a b, add_comm (a ^ (2 * H)), mul_comm (a ^ H)]
+
+lemma K_diag (H D a : ℝ) (hH : 0 < H) (ha : 0 < a) :
+    K H D a a = 1 + D := by
+  unfold K
+  rw [sub_self, abs_zero, Real.zero_rpow (by positivity : 2 * H ≠ 0),
+    show 2 * H = H + H by ring, Real.rpow_add ha]
+  field_simp [ne_of_gt (Real.rpow_pos_of_pos ha H)] <;> ring
+
+lemma K_scale (H D a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
+    K H D (a*b) b = K H D a 1 := by
+  unfold K
+  rw [show a*b-b = (a-1)*b by ring, abs_mul, abs_of_pos hb,
+    Real.mul_rpow ha.le hb.le, Real.mul_rpow (abs_nonneg _) hb.le,
+    Real.mul_rpow ha.le hb.le]
+  simp only [Real.one_rpow, mul_one]
+  have hb2 : b ^ (2*H) = b ^ H * b ^ H := by
+    rw [show 2*H = H+H by ring, Real.rpow_add hb]
+  rw [hb2]
+  field_simp [ne_of_gt (Real.rpow_pos_of_pos ha H),
+    ne_of_gt (Real.rpow_pos_of_pos hb H)] <;> ring
+
+lemma K_lim (H D : ℝ) (hH : 0 < H) (hH' : H < 1) :
+    Tendsto (fun x => K H D x 1) (𝓝[>] (0 : ℝ)) (𝓝 D) := by
+  have hd : HasDerivAt (fun x : ℝ => (1-x) ^ (2*H)) (-(2*H)) 0 := by
+    have h := ((hasDerivAt_const (0 : ℝ) (1 : ℝ)).sub
+      (hasDerivAt_id' (0 : ℝ))).rpow_const
+      (p := 2*H) (Or.inl (by norm_num))
+    simpa using h
+  have hs : Tendsto (fun x : ℝ => x⁻¹ * ((1-x) ^ (2*H) - 1))
+      (𝓝[>] (0 : ℝ)) (𝓝 (-(2*H))) := by
+    simpa [smul_eq_mul] using hd.tendsto_slope_zero_right
+  have hp (q : ℝ) (hq : 0 < q) :
+      Tendsto (fun x : ℝ => x ^ q) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+    have h := (Real.continuousAt_rpow_const 0 q (Or.inr hq.le)).tendsto
+    rw [Real.zero_rpow hq.ne'] at h
+    exact h.mono_left nhdsWithin_le_nhds
+  have hh := (hp H hH).sub ((hp (1-H) (sub_pos.mpr hH')).mul hs)
+  have ht := (tendsto_const_nhds (x := (1/2 : ℝ))).mul hh
+  have ht' := ht.add (tendsto_const_nhds (x := D))
+  simp only [zero_mul, mul_zero, sub_zero, zero_add] at ht'
+  apply ht'.congr'
+  filter_upwards [self_mem_nhdsWithin (a := (0 : ℝ)) (s := Ioi 0),
+    nhdsWithin_le_nhds (Iio_mem_nhds (show (0 : ℝ) < 1 by norm_num))] with x hx hx1
+  have hxpos : 0 < x := hx
+  have hxlt : x < 1 := hx1
+  unfold K
+  rw [abs_of_nonpos (sub_nonpos.mpr hxlt.le), neg_sub, Real.one_rpow, Real.one_rpow,
+    mul_one]
+  have hx2 : x ^ (2*H) = x ^ H * x ^ H := by
+    rw [show 2*H = H+H by ring, Real.rpow_add hxpos]
+  rw [hx2]
+  have hxpow : x ^ (1-H) * x ^ H = x := by
+    rw [← Real.rpow_add hxpos, show 1-H+H = 1 by ring, Real.rpow_one]
+  have hp0 := (Real.rpow_pos_of_pos hxpos H).ne'
+  generalize (1-x)^(2*H) = y
+  field_simp [hxpos.ne', hp0]
+  linear_combination (1 - y) * hxpow
+
+lemma off_lim (H D : ℝ) (hH : 0 < H) (hH' : H < 1) (i j : ℕ) (hij : j < i) :
+    Tendsto (fun x : ℝ => K H D (x^i) (x^j)) (𝓝[>] (0 : ℝ)) (𝓝 D) := by
+  have hp : Tendsto (fun x : ℝ => x ^ (i-j)) (𝓝[>] (0 : ℝ)) (𝓝[>] (0 : ℝ)) := by
+    apply tendsto_nhdsWithin_iff.mpr
+    constructor
+    · have h := (continuousAt_id.pow (i-j) : ContinuousAt (fun x : ℝ => x^(i-j)) 0).tendsto
+      change Tendsto (fun x : ℝ => x^(i-j)) (𝓝 0) (𝓝 ((0 : ℝ)^(i-j))) at h
+      rw [zero_pow (Nat.sub_ne_zero_of_lt hij)] at h
+      exact h.mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin (a := (0 : ℝ)) (s := Ioi 0)] with x hx
+      exact pow_pos (show 0 < x from hx) _
+  apply ((K_lim H D hH hH').comp hp).congr'
+  filter_upwards [self_mem_nhdsWithin (a := (0 : ℝ)) (s := Ioi 0)] with x hx
+  change K H D (x^(i-j)) 1 = K H D (x^i) (x^j)
+  rw [← K_scale H D _ (x^j) (pow_pos hx _) (pow_pos hx _), ← pow_add,
+    Nat.sub_add_cancel hij.le]
+
+end OMA.P_mo_454826
+
+open OMA.P_mo_454826
 
 theorem OMA.solution : type_of% @OMA.S_mo_454826.main := by
-  intro H h0 h1 D hpd
-  by_contra hD
-  push Not at hD
-  have hη : 0 < -D / 2 := by linarith
-  have hc : Continuous (fun ρ : ℝ => ρ ^ H + H * ρ ^ (1 - H)) :=
-    (Real.continuous_rpow_const h0.le).add
-      (continuous_const.mul (Real.continuous_rpow_const (by linarith)))
-  have hf0 : (0:ℝ) ^ H + H * (0:ℝ) ^ (1 - H) = 0 := by
-    simp [Real.zero_rpow h0.ne', Real.zero_rpow (by linarith : (1 - H) ≠ 0)]
-  have hev : ∀ᶠ ρ in nhds (0:ℝ), ρ ^ H + H * ρ ^ (1 - H) < -D / 2 := by
-    have := hc.tendsto 0
-    rw [hf0] at this
-    exact this.eventually (gt_mem_nhds hη)
-  obtain ⟨δ, hδ, hδ'⟩ := Metric.eventually_nhds_iff.1 hev
-  set L : ℝ := 2 / δ + 2 with hL
-  have hL1 : 1 < L := by
-    have : 0 < 2 / δ := by positivity
-    linarith
-  have hL0 : 0 < L := by linarith
-  have hLδ : 1 / L < δ := by
-    rw [div_lt_iff₀ hL0, hL]
-    have : δ * (2 / δ) = 2 := by field_simp
-    nlinarith
-  obtain ⟨n, hn⟩ := exists_nat_gt ((2 + D) / (-D))
-  have hn' : 2 + D < n * (-D) := by
-    rw [div_lt_iff₀ (by linarith)] at hn
-    exact hn
-  set m : ℕ := n + 1 with hm
-  have hmpos : (0:ℝ) < m := by positivity
-  have hmn : (n : ℝ) ≤ m := by rw [hm]; push_cast; linarith
-  have key := hpd m (fun i => L ^ (i : ℕ)) (fun i => ((L ^ (i : ℕ)) ^ H)⁻¹)
-    (fun i => (pow_pos hL0 _).le)
-  -- pointwise bound
-  have hterm : ∀ i j : Fin m,
-      ((L ^ (i : ℕ)) ^ H)⁻¹ * ((L ^ (j : ℕ)) ^ H)⁻¹ *
-        ((1 / 2) * ((L ^ (i : ℕ)) ^ (2 * H) + (L ^ (j : ℕ)) ^ (2 * H)
-          - |L ^ (i : ℕ) - L ^ (j : ℕ)| ^ (2 * H))
-          + D * (L ^ (i : ℕ)) ^ H * (L ^ (j : ℕ)) ^ H)
-      ≤ D / 2 + (if i = j then (1 + D / 2) else 0) := by
-    intro i j
-    have hratio : ∀ a b : ℕ, a < b → (L ^ a) / (L ^ b) < δ := by
-      intro a b hab
-      have h1 : L ^ (a + 1) ≤ L ^ b := pow_le_pow_right₀ hL1.le hab
-      have h2 : (L ^ a) / (L ^ b) ≤ 1 / L := by
-        rw [div_le_div_iff₀ (pow_pos hL0 _) hL0]
-        calc L ^ a * L = L ^ (a + 1) := by ring
-          _ ≤ L ^ b := h1
-          _ = 1 * L ^ b := by ring
-      linarith
-    rcases lt_trichotomy i j with h | h | h
-    · have hij : i ≠ j := ne_of_lt h
-      rw [if_neg hij]
-      have hlt : (i : ℕ) < (j : ℕ) := Fin.lt_def.1 h
-      have hr := hratio _ _ hlt
-      have hpos : 0 < L ^ (i : ℕ) := pow_pos hL0 _
-      have hlt2 : L ^ (i : ℕ) < L ^ (j : ℕ) := pow_lt_pow_right₀ hL1 hlt
-      have hmem : (L ^ (i : ℕ) / L ^ (j : ℕ)) ^ H + H * (L ^ (i : ℕ) / L ^ (j : ℕ)) ^ (1 - H)
-          < -D / 2 := by
-        apply hδ'
-        rw [Real.dist_eq, sub_zero, abs_of_pos (div_pos hpos (pow_pos hL0 _))]
-        exact hr
-      have := lemC H D (-D / 2) h0 h1 _ _ hpos hlt2 hmem
-      linarith
-    · subst h
-      rw [if_pos rfl]
-      have hpos : 0 < L ^ (i : ℕ) := pow_pos hL0 _
-      have hp : 0 < (L ^ (i : ℕ)) ^ H := Real.rpow_pos_of_pos hpos _
-      have e2 : (L ^ (i : ℕ)) ^ (2 * H) = (L ^ (i : ℕ)) ^ H * (L ^ (i : ℕ)) ^ H := by
-        rw [← Real.rpow_add hpos]; ring_nf
-      rw [sub_self, abs_zero, Real.zero_rpow (by linarith), e2]
-      have : ((L ^ (i : ℕ)) ^ H)⁻¹ * ((L ^ (i : ℕ)) ^ H)⁻¹ *
-        (1 / 2 * ((L ^ (i : ℕ)) ^ H * (L ^ (i : ℕ)) ^ H + (L ^ (i : ℕ)) ^ H * (L ^ (i : ℕ)) ^ H
-          - 0) + D * (L ^ (i : ℕ)) ^ H * (L ^ (i : ℕ)) ^ H) = 1 + D := by
-        field_simp
-        ring
-      rw [this]
-      linarith
-    · have hij : i ≠ j := ne_of_gt h
-      rw [if_neg hij]
-      have hlt : (j : ℕ) < (i : ℕ) := Fin.lt_def.1 h
-      have hr := hratio _ _ hlt
-      have hpos : 0 < L ^ (j : ℕ) := pow_pos hL0 _
-      have hlt2 : L ^ (j : ℕ) < L ^ (i : ℕ) := pow_lt_pow_right₀ hL1 hlt
-      have hmem : (L ^ (j : ℕ) / L ^ (i : ℕ)) ^ H + H * (L ^ (j : ℕ) / L ^ (i : ℕ)) ^ (1 - H)
-          < -D / 2 := by
-        apply hδ'
-        rw [Real.dist_eq, sub_zero, abs_of_pos (div_pos hpos (pow_pos hL0 _))]
-        exact hr
-      have := lemC H D (-D / 2) h0 h1 _ _ hpos hlt2 hmem
-      have e : ((L ^ (i : ℕ)) ^ H)⁻¹ * ((L ^ (j : ℕ)) ^ H)⁻¹ *
-          (1 / 2 * ((L ^ (i : ℕ)) ^ (2 * H) + (L ^ (j : ℕ)) ^ (2 * H)
-            - |L ^ (i : ℕ) - L ^ (j : ℕ)| ^ (2 * H))
-            + D * (L ^ (i : ℕ)) ^ H * (L ^ (j : ℕ)) ^ H) =
-          ((L ^ (j : ℕ)) ^ H)⁻¹ * ((L ^ (i : ℕ)) ^ H)⁻¹ *
-          (1 / 2 * ((L ^ (j : ℕ)) ^ (2 * H) + (L ^ (i : ℕ)) ^ (2 * H)
-            - |L ^ (j : ℕ) - L ^ (i : ℕ)| ^ (2 * H))
-            + D * (L ^ (j : ℕ)) ^ H * (L ^ (i : ℕ)) ^ H) := by
-        rw [abs_sub_comm (L ^ (i : ℕ))]; ring
-      rw [e]
-      linarith
-  have hsum := Finset.sum_le_sum (s := (Finset.univ : Finset (Fin m)))
-    (fun i _ => Finset.sum_le_sum (s := (Finset.univ : Finset (Fin m)))
-      (fun j _ => hterm i j))
-  have hcalc : ∑ i : Fin m, ∑ j : Fin m, (D / 2 + (if i = j then (1 + D / 2) else 0))
-      = m * m * (D / 2) + m * (1 + D / 2) := by
-    simp [Finset.sum_add_distrib]
-    ring
-  rw [hcalc] at hsum
-  have hneg : (m : ℝ) * m * (D / 2) + m * (1 + D / 2) < 0 := by
-    have h5 : (m : ℝ) * (-D) ≥ n * (-D) := by nlinarith
-    have h6 : (m : ℝ) * (D / 2) + (1 + D / 2) < 0 := by nlinarith
-    nlinarith
-  linarith
+  intro H hH hH' D hpd
+  classical
+  have hb (n : ℕ) : 0 ≤ (n : ℝ) * ((n : ℝ) * D + 1) := by
+    have hlim (i j : Fin n) :
+        Tendsto (fun x : ℝ => K H D (x^i.val) (x^j.val)) (𝓝[>] (0 : ℝ))
+          (𝓝 (D + if i = j then 1 else 0)) := by
+      by_cases he : i = j
+      · subst j
+        simp only [if_true]
+        apply (tendsto_const_nhds (x := D+1)).congr'
+        filter_upwards [self_mem_nhdsWithin (a := (0 : ℝ)) (s := Ioi 0)] with x hx
+        rw [K_diag H D _ hH (pow_pos hx _), add_comm]
+      · simp only [he, if_false, add_zero]
+        rcases lt_or_gt_of_ne (fun h => he (Fin.ext h)) with h | h
+        · apply (off_lim H D hH hH' j.val i.val h).congr'
+          exact Eventually.of_forall fun x => K_symm H D _ _
+        · exact off_lim H D hH hH' i.val j.val h
+    have hsum : Tendsto (fun x : ℝ => ∑ i : Fin n, ∑ j : Fin n, K H D (x^i.val) (x^j.val))
+        (𝓝[>] (0 : ℝ)) (𝓝 (∑ i : Fin n, ∑ j : Fin n, (D + if i = j then 1 else 0))) :=
+      tendsto_finsetSum _ fun i _ => tendsto_finsetSum _ fun j _ => hlim i j
+    have hnonneg : 0 ≤ ∑ i : Fin n, ∑ j : Fin n, (D + if i = j then 1 else 0) := by
+      apply ge_of_tendsto hsum
+      filter_upwards [self_mem_nhdsWithin (a := (0 : ℝ)) (s := Ioi 0)] with x hx
+      have ht (i : Fin n) : 0 < x ^ i.val := pow_pos hx _
+      have hh := hpd n (fun i => x ^ i.val) (fun i => ((x ^ i.val) ^ H)⁻¹)
+        (fun i => (ht i).le)
+      calc
+        0 ≤ _ := hh
+        _ = _ := by
+          apply Finset.sum_congr rfl
+          intro i _
+          apply Finset.sum_congr rfl
+          intro j _
+          unfold K
+          field_simp [ne_of_gt (Real.rpow_pos_of_pos (ht i) H),
+            ne_of_gt (Real.rpow_pos_of_pos (ht j) H)] <;> ring
+    simpa [Finset.sum_add_distrib, add_comm, mul_comm, mul_add] using hnonneg
+  by_contra! hd
+  obtain ⟨n, hn⟩ := exists_nat_gt (1 / (-D))
+  have hn' := (div_lt_iff₀ (neg_pos.mpr hd)).mp hn
+  have hn0 : 0 < (n : ℝ) := (one_div_pos.mpr (neg_pos.mpr hd)).trans hn
+  exact (not_lt_of_ge (hb n)) (mul_neg_of_pos_of_neg hn0 (by linarith))

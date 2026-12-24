@@ -1,65 +1,50 @@
 import OMAStatements.S_mo_466499
-import Mathlib.Algebra.MvPolynomial.SchwartzZippel
 import Mathlib
 
-/-! Apply the Schwartz–Zippel bound to the squared-radius defect. -/
-namespace SphereEigenmapGrid
-open OMA.S_mo_466499 MvPolynomial
+-- Problem: mo-466499
+-- Upstream: https://mathoverflow.net/questions/466499
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-private noncomputable def sample (l : ℕ) : Finset ℝ :=
-  Finset.univ.map ⟨fun i : Fin (2*l+1) => (i.val : ℝ), by
-    intro i j h
-    apply Fin.ext
-    change (i.val : ℝ) = (j.val : ℝ) at h
-    exact_mod_cast h⟩
 
-private theorem gridIdentity {n l : ℕ} (f : MvPolynomial (Fin n) ℝ)
-    (hd : f.totalDegree ≤ 2*l)
-    (hz : ∀ a : Fin n → Fin (2*l+1), eval (fun i => ((a i).val : ℝ)) f = 0) : f = 0 := by
-  classical
-  by_contra hn
-  let S := sample l
-  have hcard : S.card = 2*l+1 := by simp [S, sample]
-  have pos : (0 : ℚ≥0) < S.card := by exact_mod_cast (show 0 < S.card by omega)
-  have hall (x : Fin n → ℝ) (hx : x ∈ Fintype.piFinset (fun _ : Fin n => S)) : eval x f = 0 := by
-    have hex (i : Fin n) : ∃ a : Fin (2*l+1), (a.val : ℝ) = x i := by
-      have hi := (Fintype.mem_piFinset.mp hx) i
-      obtain ⟨a, _, ha⟩ := Finset.mem_map.mp hi
-      exact ⟨a, ha⟩
-    choose a ha using hex
-    simpa [funext ha] using hz a
-  have hbound := schwartz_zippel_totalDegree hn S
-  rw [Finset.filter_true_of_mem hall, Fintype.card_piFinset] at hbound
-  simp [ne_of_gt pos] at hbound
-  have hstrict : (f.totalDegree : ℚ≥0) / S.card < 1 := by
-    rw [div_lt_one pos]
-    exact_mod_cast (show f.totalDegree < S.card by omega)
-  exact (not_lt_of_ge hbound) hstrict
 
-theorem solution : type_of% @OMA.S_mo_466499.main := by
+theorem OMA.solution : type_of% @OMA.S_mo_466499.main := by
   intro m l _ _
   constructor
-  · rintro ⟨p,hp,h⟩
-    exact ⟨p,hp,fun a => h _⟩
-  rintro ⟨p,hp,grid⟩
-  refine ⟨p,hp,fun x => ?_⟩
-  let source : Form m := ∑ i : Fin (m+1), (X i)^2
-  let defect : Form m := (∑ j, (p j)^2) - source^l
-  have hs : source.totalDegree ≤ 2 := totalDegree_finsetSum_le fun i _ => by simp
-  have hd : defect.totalDegree ≤ 2*l := by
-    apply (totalDegree_sub _ _).trans
-    apply max_le
-    · apply totalDegree_finsetSum_le
-      intro i _
-      exact (totalDegree_pow _ _).trans (Nat.mul_le_mul_left 2 (hp i).1.totalDegree_le)
-    · calc (source^l).totalDegree ≤ l*source.totalDegree := totalDegree_pow ..
-           _ ≤ l*2 := Nat.mul_le_mul_left l hs
-           _ = 2*l := Nat.mul_comm ..
-  have zero : defect = 0 := gridIdentity defect hd (fun a => by
-    simpa [defect, source, preservesRadius, sub_eq_zero] using grid a)
-  have h := congrArg (eval x) zero
-  simpa [defect, source, preservesRadius, sub_eq_zero] using h
-
-end SphereEigenmapGrid
-
-theorem OMA.solution : type_of% @OMA.S_mo_466499.main := SphereEigenmapGrid.solution
+  · rintro ⟨p, hp, hx⟩
+    exact ⟨p, hp, fun a => hx _⟩
+  · rintro ⟨p, hp, hx⟩
+    refine ⟨p, hp, ?_⟩
+    let P : MvPolynomial (Fin (m+1)) ℝ :=
+      (∑ j, (p j)^2) - (∑ i, (MvPolynomial.X i)^2)^l
+    have hH : P.IsHomogeneous (2*l) := by
+      apply MvPolynomial.IsHomogeneous.sub
+      · apply MvPolynomial.IsHomogeneous.sum
+        intro j _
+        have := (hp j).1.pow 2
+        rwa [mul_comm] at this
+      · have : (∑ i, (MvPolynomial.X i : MvPolynomial (Fin (m+1)) ℝ)^2).IsHomogeneous 2 := by
+          apply MvPolynomial.IsHomogeneous.sum
+          intro i _
+          exact (MvPolynomial.isHomogeneous_X ℝ i).pow 2
+        have := this.pow l
+        convert this using 1
+    have hP : P = 0 := by
+      apply MvPolynomial.eq_zero_of_eval_zero_at_prod_finset P
+        (fun _ => (Finset.range (2*l+1)).image (fun n : ℕ => (n : ℝ)))
+      · intro i
+        rw [Finset.card_image_of_injective _ Nat.cast_injective, Finset.card_range]
+        exact lt_of_le_of_lt ((MvPolynomial.degreeOf_le_totalDegree P i).trans hH.totalDegree_le)
+          (Nat.lt_succ_self _)
+      · intro x hxS
+        choose a ha hax using fun i => Finset.mem_image.mp (hxS i)
+        have := hx (fun i => ⟨a i, Finset.mem_range.mp (ha i)⟩)
+        unfold OMA.S_mo_466499.preservesRadius at this
+        have hxe : (fun i => ((a i : ℕ) : ℝ)) = x := funext hax
+        simp only at this
+        rw [hxe] at this
+        simp [P, this, hax]
+    intro x
+    have := congrArg (MvPolynomial.eval x) hP
+    unfold OMA.S_mo_466499.preservesRadius
+    simp [P, sub_eq_zero] at this
+    exact this

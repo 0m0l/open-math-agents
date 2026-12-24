@@ -43,11 +43,7 @@ theorem hasSum_fourier_cross_on {a b : ℝ} {f g : ℝ → ℂ}
   have G := hg.memLp_liftIoc.haarAddCircle
   have h := hasSum_fourier_cross F.toLp G.toLp
   convert h using 1
-  · funext k
-    have hf' := fourierCoeff_congr_ae F.coeFn_toLp
-    have hg' := fourierCoeff_congr_ae G.coeFn_toLp
-    rw [hf', hg', fourierCoeff_liftIoc_eq, fourierCoeff_liftIoc_eq]
-    simp only [add_sub_cancel a b]
+  · simp [fourierCoeff_congr_ae F.coeFn_toLp, fourierCoeff_congr_ae G.coeFn_toLp, fourierCoeff_liftIoc_eq]
   · nth_rw 2 [← add_sub_cancel a b]
     rw [← AddCircle.integral_liftIoc_eq_intervalIntegral, ← AddCircle.integral_haarAddCircle]
     apply integral_congr_ae
@@ -55,9 +51,6 @@ theorem hasSum_fourier_cross_on {a b : ℝ} {f g : ℝ → ℂ}
     rw [hx, hy]
     rfl
 
-
-open MeasureTheory
-open scoped ComplexConjugate
 
 theorem zeta_window_even (l L : ℝ) :
     Function.Even (fun t : ℝ => Real.sqrt (Real.cos (Real.sqrt 2 * l * (t / L))) *
@@ -94,8 +87,6 @@ theorem gram_tail_of_hasSum {ι : Type*} (a b : ι → ℝ)
 
 
 
-open scoped ComplexConjugate
-
 noncomputable def fourierNumerator (L : ℝ) (φ : ℝ → ℝ) (ω : ℝ) (k : ℤ) : ℂ :=
   ∫ t : ℝ, (φ t : ℂ) * Complex.exp (Complex.I * (Complex.ofReal (ω - (k : ℝ) * (2 * Real.pi / L))) * t)
 
@@ -124,10 +115,9 @@ theorem window_fourier_cross {L : ℝ} (hL : 0 < L) (φ : ℝ → ℝ)
     HasCompactSupport.of_support_subset_isCompact isCompact_Icc ((hfs ω).trans Set.Ioc_subset_Icc_self)
   have hf (ω : ℝ) :=
     (hfc ω).memLp_of_hasCompactSupport (μ := volume.restrict (Set.Ioc a b)) (p := 2) (hfs' ω)
-  have hcoef (ω : ℝ) (k : ℤ) :
-      fourierCoeffOn hab (f ω) k = (L⁻¹ : ℝ) • ∫ t : ℝ, (φ t : ℂ) *
-        Complex.exp (Complex.I * (Complex.ofReal (ω - (k : ℝ) * (2 * Real.pi / L))) * t) := by
-    rw [fourierCoeffOn_eq_integral, hlen, one_div]
+  have hc' (ω : ℝ) (k : ℤ) :
+      fourierCoeffOn hab (f ω) k = (L⁻¹ : ℝ) • fourierNumerator L φ ω k := by
+    rw [fourierCoeffOn_eq_integral, hlen, one_div, fourierNumerator]
     congr 1
     rw [← intervalIntegral.integral_eq_integral_of_support_subset]
     · apply intervalIntegral.integral_congr
@@ -153,16 +143,9 @@ theorem window_fourier_cross {L : ℝ} (hL : 0 < L) (φ : ℝ → ℝ)
     simp only [map_mul, Complex.conj_I,
       Complex.conj_ofReal, Complex.ofReal_neg, map_neg]
     ring
-  have hc' (ω : ℝ) (k : ℤ) :
-      fourierCoeffOn hab (f ω) k = (L⁻¹ : ℝ) • fourierNumerator L φ ω k :=
-    hcoef ω k
   let g := fun t : ℝ => conj (f ω₁ t) * f ω₂ t
   have hg : Continuous g := by dsimp [g]; fun_prop
-  have hgs : Function.support g ⊆ Set.Ioc a b := by
-    intro t ht
-    apply hs
-    contrapose! ht
-    simp [g, f, Function.notMem_support.mp ht]
+  have hgs : Function.support g ⊆ Set.Ioc a b := (Function.support_mul_subset_right _ _).trans (hfs ω₂)
   have hgi : Integrable g :=
     hg.integrable_of_hasCompactSupport
       (HasCompactSupport.of_support_subset_isCompact isCompact_Icc (hgs.trans Set.Ioc_subset_Icc_self))
@@ -200,8 +183,6 @@ theorem window_fourier_cross {L : ℝ} (hL : 0 < L) (φ : ℝ → ℝ)
     field_simp [hL.ne', henergy.ne']
 
 
-open scoped Topology
-
 theorem montgomery_taylor_tail {L : ℝ} (hL : 0 < L) (l T γ₁ γ₂ : ℝ) (d : ℕ) :
     let φ := fun t : ℝ => Real.sqrt (Real.cos (Real.sqrt 2 * l * (t / L))) *
       Real.smoothTransition (L / 2 - |t|)
@@ -222,11 +203,8 @@ theorem montgomery_taylor_tail {L : ℝ} (hL : 0 < L) (l T γ₁ γ₂ : ℝ) (d
       by_contra! hn
       exact ht (by simp [φ, Real.smoothTransition.zero_of_nonpos (sub_nonpos.mpr hn)])
     exact ⟨by linarith [(abs_lt.mp h).1], (abs_lt.mp h).2.le⟩
-  have hs' : Function.support (fun t => φ t^2) ⊆ Set.Icc (-L/2) (L/2) := by
-    refine (fun t ht => ?_)
-    apply Set.Ioc_subset_Icc_self (hs ?_)
-    intro hz
-    exact ht (by simp [hz])
+  have hs' : Function.support (fun t => φ t^2) ⊆ Set.Icc (-L/2) (L/2) :=
+    fun t ht => Set.Ioc_subset_Icc_self (hs fun hz => ht (by simp [hz]))
   have hcont : Continuous fun t => φ t^2 := hc.pow 2
   have hi : Integrable (fun t => φ t^2) volume := hcont.integrable_of_hasCompactSupport
     (HasCompactSupport.of_support_subset_isCompact isCompact_Icc hs')
@@ -262,22 +240,6 @@ theorem montgomery_taylor_tail {L : ℝ} (hL : 0 < L) (l T γ₁ γ₂ : ℝ) (d
 
 end WindowTail
 
-namespace WindowLimit
-
-open MeasureTheory
-
-open MeasureTheory
-
-open MeasureTheory
-
-open MeasureTheory
-
-open MeasureTheory
-
-open Filter
-open scoped Topology
-
-end WindowLimit
 
 /-- The step: the parent's `tail_proof`, i.e. `WindowTail.montgomery_taylor_tail` at `d = ⌊L T / 2π⌋`. -/
 theorem OMA.solution : OMA.R_riemannZeta_distinct_prop_lt_R1_H1_R1_H2_R1_H1_R1.H1 := by

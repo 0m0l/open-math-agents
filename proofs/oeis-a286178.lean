@@ -28,17 +28,11 @@ theorem cb_eq (N : ℕ) : N.centralBinom = cb N := by
   rw [Nat.centralBinom_eq_two_mul_choose, Nat.choose_eq_factorial_div_factorial (by omega), cb,
     two_mul, Nat.add_sub_cancel]
 
-def m (n : ℕ) : ℚ := 2 * (n ^ 2 : ℕ) * (cb (n ^ 2) : ℕ) / 4 ^ n ^ 2 / n
-
-theorem key : a 8 = (∑ i ∈ Icc 1 8,
-    (((m i).num * (m (i + 1)).den : ℚ) / ((m (i + 1)).num * (m i).den))).den := by
-  simp only [a, A285388, A285389, S, cb_eq, m]
-
-theorem no : ¬ 31 ∣ (∑ i ∈ Icc 1 8,
-    (((m i).num * (m (i + 1)).den : ℚ) / ((m (i + 1)).num * (m i).den))).den := by
-  decide +kernel
-
 end A286178
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a286178.main) := fun h =>
-  A286178.no (A286178.key ▸ h 8 (by norm_num) 31 (by norm_num) (by norm_num) (by norm_num))
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a286178.main) := by
+  intro h
+  specialize h 8 (by decide) 31 (by decide) (by decide) (by decide)
+  simp only [a, A285388, A285389, A286178.S, A286178.cb_eq] at h
+  revert h
+  decide +kernel

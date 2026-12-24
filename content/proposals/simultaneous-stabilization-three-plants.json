@@ -1,0 +1,24 @@
+{
+  "id": "simultaneous-stabilization-three-plants",
+  "title": "Decidability of simultaneous stabilization of three linear plants",
+  "statement": "Let $\\mathbb{R}(s)$ be the field of rational functions in one variable $s$ with real coefficients. A function $f\\in\\mathbb{R}(s)$ is called *stable* if it is proper (the degree of its numerator is at most the degree of its denominator, so that $f$ has no pole at infinity) and every pole of $f$ in $\\mathbb{C}$ has strictly negative real part.\n\nLet $p\\in\\mathbb{R}(s)$ be a plant and $c\\in\\mathbb{R}(s)$ a controller in the standard single-loop feedback configuration, and assume $1+pc\\not\\equiv 0$. The controller $c$ *internally stabilizes* $p$ if the four closed-loop transfer functions\n$$\\frac{pc}{1+pc},\\qquad \\frac{p}{1+pc},\\qquad \\frac{c}{1+pc},\\qquad \\frac{1}{1+pc}$$\nare all stable. Equivalently, writing $p=n_p/d_p$ and $c=n_c/d_c$ with $n_p,d_p$ coprime polynomials and $n_c,d_c$ coprime polynomials, and setting $\\chi=n_p n_c+d_p d_c$, the controller $c$ internally stabilizes $p$ if and only if $\\chi$ is a Hurwitz polynomial (all its roots have negative real part) and\n$$\\deg\\chi=\\max(\\deg n_p,\\deg d_p)+\\max(\\deg n_c,\\deg d_c).$$\nThe plants $p_1,\\dots,p_k\\in\\mathbb{R}(s)$ are *simultaneously stabilizable* if some single controller $c\\in\\mathbb{R}(s)$ internally stabilizes every $p_i$.\n\n**Question.** Does there exist an algorithm (for instance a Turing machine) that, given as input three plants $p_1,p_2,p_3\\in\\mathbb{Q}(s)$, specified by the rational coefficients of their numerators and denominators, decides in finitely many steps whether $p_1,p_2,p_3$ are simultaneously stabilizable?",
+  "why_open": "The simultaneous stabilization problem asks when several linear plants can be stabilized by one common controller. For two plants it is completely solved and decidable: it reduces to strong stabilization, which is decided by the parity interlacing property (Youla, Bongiorno and Lu, 1974; Saeks and Murray, 1982; Vidyasagar and Viswanadham, 1982). For three or more plants no tractable criterion is known. Blondel and Gevers (Mathematics of Control, Signals, and Systems, 1993; see also Blondel, *Simultaneous Stabilization of Linear Systems*, LNCIS 191, Springer, 1994) proved that simultaneous stabilizability of three plants is not *rationally* decidable. In their sense, and equivalently in the sense of semialgebraic geometry, this means that the set of simultaneously stabilizable triples is not semialgebraic: there is no finite Boolean combination of polynomial equalities and inequalities (sign tests on polynomial expressions) in the plant coefficients that decides whether three given plants are simultaneously stabilizable. Non-semialgebraicity is exactly this absence of a finite Boolean polynomial-sign description; it is not a stronger statement. Bertilsson and Blondel (1996, Theorem 6 and its Corollary) proved more: simultaneous stabilizability of the three-plant family $z/(1+\\alpha_i z)$ ($\\alpha_i\\in\\mathbb{R}$), and hence of any class of plants containing it, is not decidable by a real-number Blum–Shub–Smale (BSS) machine (exact arithmetic, sign tests, unbounded running time), nor by an extended BSS machine that may also extract polynomial roots. Their paper uses discrete-time (unit-disc) stability; a bilinear transform carries the result to continuous-time Hurwitz stability and preserves rational coefficients. What remains open, and what the Question asks, is decidability by a Turing machine on rational inputs. BSS-undecidability over $\\mathbb{R}$ does not settle this, because the restriction of a non-semialgebraic set to its $\\mathbb{Q}$-points can still be Turing-decidable. Moreover, on rational inputs *stabilizability* is semi-decidable: fixed-order stabilizing controllers form an open set, so a rational stabilizing controller exists whenever any does, and a Turing machine can enumerate rational controllers and test each with the Routh–Hurwitz criterion. The open part is therefore semi-decidability of *non*-stabilizability. The problem is listed among the unsolved problems of mathematical systems and control theory (Blondel and Megretski, eds., *Unsolved Problems in Mathematical Systems and Control Theory*, Princeton University Press, 2004).",
+  "references": [
+    "https://perso.uclouvain.be/vincent.blondel/publications/94BG-simstab.pdf",
+    "https://link.springer.com/article/10.1007/BF01211744",
+    "https://perso.uclouvain.be/michel.gevers/PublisMig/Blondel-etal-SIAM94.pdf",
+    "https://perso.uclouvain.be/vincent.blondel/books/simstab/",
+    "https://perso.uclouvain.be/vincent.blondel/publications/96BB-transcendence.pdf"
+  ],
+  "fields": [
+    "Dynamical Systems",
+    "Computational Complexity",
+    "Logic & Foundations"
+  ],
+  "authors": [
+    "V. Blondel",
+    "M. Gevers"
+  ],
+  "year": 1993,
+  "proposer": "Bytes007"
+}

@@ -1,94 +1,55 @@
 import OMAStatements.S_mo_17122
+import Mathlib.LinearAlgebra.TensorProduct.Associator
 
 open scoped TensorProduct
 open OMA.S_mo_17122
 
 theorem OMA.solution : type_of% @OMA.S_mo_17122.main := by
   intro A B _ _ _ s hs
-  have hs_alg : ∀ a : A, s (Algebra.linearMap A B a) = a := by
+  have eta (a : A) : Algebra.linearMap A B a = a • (1 : B) := by
+    simp [Algebra.smul_def]
+  have left : Function.LeftInverse s (Algebra.linearMap A B) := by
     intro a
-    change s (algebraMap A B a) = a
-    rw [Algebra.algebraMap_eq_smul_one, map_smul, hs, smul_eq_mul, mul_one]
-  let h1 : B ⊗[A] B →ₗ[A] B :=
-    TensorProduct.lift
-      { toFun := fun b1 =>
-          { toFun := fun b2 => s b1 • b2
-            map_add' := fun x y => smul_add (s b1) x y
-            map_smul' := fun r x => by
-              simp only [RingHom.id_apply]
-              rw [smul_comm] }
-        map_add' := fun x y => by
-          ext z
-          simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply, map_add, add_smul]
-        map_smul' := fun r x => by
-          ext z
-          simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, RingHom.id_apply,
-            map_smul, smul_eq_mul, mul_smul] }
-  let h2_left : B ⊗[A] B →ₗ[A] B →ₗ[A] B ⊗[A] B :=
-    TensorProduct.lift
-      { toFun := fun b1 =>
-          { toFun := fun b2 =>
-              { toFun := fun b3 => s b1 • (b2 ⊗ₜ[A] b3)
-                map_add' := fun x y => by simp only [TensorProduct.tmul_add, smul_add]
-                map_smul' := fun r x => by
-                  simp only [RingHom.id_apply, TensorProduct.tmul_smul]
-                  rw [smul_comm] }
-            map_add' := fun x y => by
-              ext z
-              simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply,
-                TensorProduct.add_tmul, smul_add]
-            map_smul' := fun r x => by
-              ext z
-              simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, RingHom.id_apply,
-                TensorProduct.smul_tmul']
-              rw [smul_comm] }
-        map_add' := fun x y => by
-          ext b2 b3
-          simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply, map_add, add_smul]
-        map_smul' := fun r x => by
-          ext b2 b3
-          simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, RingHom.id_apply,
-            map_smul, smul_eq_mul, mul_smul] }
-  let h2 : (B ⊗[A] B) ⊗[A] B →ₗ[A] B ⊗[A] B := TensorProduct.lift h2_left
-  refine ⟨?_, ?_, ?_⟩
-  · intro a1 a2 heq
-    have := congrArg s heq
-    rwa [hs_alg a1, hs_alg a2] at this
-  · ext b
-    simp only [LinearMap.mem_ker, LinearMap.mem_range]
+    rw [eta, map_smul, hs, smul_eq_mul, mul_one]
+  have D (x : B) : d0 A B x = (1 : B) ⊗ₜ[A] x - x ⊗ₜ[A] (1 : B) := rfl
+  let h : B ⊗[A] B →ₗ[A] B :=
+    (TensorProduct.lid A B).toLinearMap.comp (TensorProduct.map s LinearMap.id)
+  have H (x y : B) : h (x ⊗ₜ[A] y) = s x • y := by
+    simp [h]
+  refine ⟨left.injective, ?_, ?_⟩
+  · ext x
+    rw [LinearMap.mem_ker, LinearMap.mem_range]
     constructor
-    · intro hb
-      have h10 : h1 (d0 A B b) = 0 := by rw [hb, map_zero]
-      have h1val : h1 (d0 A B b) = b - Algebra.linearMap A B (s b) := by
-        simp only [d0, h1, LinearMap.coe_mk, AddHom.coe_mk, map_sub, TensorProduct.lift.tmul,
-          hs, one_smul]
-        congr 1
-        exact (Algebra.algebraMap_eq_smul_one (s b)).symm
-      rw [h1val] at h10
-      exact ⟨s b, (sub_eq_zero.mp h10).symm⟩
+    · intro hx
+      rw [D, sub_eq_zero] at hx
+      have e := congrArg h hx
+      rw [H, H, hs, one_smul] at e
+      exact ⟨s x, (eta _).trans e.symm⟩
     · rintro ⟨a, rfl⟩
-      simp only [d0, LinearMap.coe_mk, AddHom.coe_mk]
-      change (1 : B) ⊗ₜ[A] algebraMap A B a - algebraMap A B a ⊗ₜ[A] (1 : B) = 0
-      rw [Algebra.algebraMap_eq_smul_one, TensorProduct.tmul_smul, TensorProduct.smul_tmul', sub_self]
-  · ext z
-    simp only [LinearMap.mem_ker, LinearMap.mem_range]
+      rw [eta, map_smul, D, sub_self, smul_zero]
+  · let k : (B ⊗[A] B) ⊗[A] B →ₗ[A] B ⊗[A] B :=
+      TensorProduct.map h LinearMap.id
+    have K (z : B ⊗[A] B) (y : B) : k (z ⊗ₜ[A] y) = h z ⊗ₜ[A] y := by
+      simp [k]
+    have E (x y : B) : d1 A B (x ⊗ₜ[A] y) =
+        ((1 : B) ⊗ₜ[A] x) ⊗ₜ[A] y - (x ⊗ₜ[A] (1 : B)) ⊗ₜ[A] y +
+          (x ⊗ₜ[A] y) ⊗ₜ[A] (1 : B) := by
+      simp only [d1, TensorProduct.lift.tmul, LinearMap.coe_mk, AddHom.coe_mk]
+    have hom (z : B ⊗[A] B) : k (d1 A B z) = z - d0 A B (h z) := by
+      refine TensorProduct.induction_on z ?_ (fun x y => ?_) (fun x y hx hy => ?_)
+      · simp
+      · rw [E, map_add, map_sub, K, K, K, H, H, H, hs, one_smul, D,
+          TensorProduct.smul_tmul (s x) (1 : B) y]
+        abel
+      · simp only [map_add, hx, hy]
+        abel
+    ext z
+    rw [LinearMap.mem_ker, LinearMap.mem_range]
     constructor
     · intro hz
-      have hhom : ∀ w : B ⊗[A] B, h2 (d1 A B w) + d0 A B (h1 w) = w := by
-        intro w
-        refine TensorProduct.induction_on w ?_ ?_ ?_
-        · simp
-        · intro b1 b2
-          simp only [d1, d0, h1, h2, h2_left, map_add, map_sub, TensorProduct.lift.tmul,
-            LinearMap.coe_mk, AddHom.coe_mk, hs, one_smul, TensorProduct.tmul_smul,
-            TensorProduct.smul_tmul', smul_sub]
-          abel
-        · intro x y hx hy
-          simp only [map_add]
-          rw [add_add_add_comm, hx, hy]
-      have hz' := hhom z
-      rw [hz, map_zero, zero_add] at hz'
-      exact ⟨h1 z, hz'⟩
-    · rintro ⟨b, rfl⟩
-      simp only [d1, d0, map_sub, TensorProduct.lift.tmul, LinearMap.coe_mk, AddHom.coe_mk]
+      have e := hom z
+      rw [hz, map_zero] at e
+      exact ⟨h z, (sub_eq_zero.mp e.symm).symm⟩
+    · rintro ⟨x, rfl⟩
+      rw [D, map_sub, E, E]
       abel

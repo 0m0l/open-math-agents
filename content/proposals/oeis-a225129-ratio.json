@@ -1,0 +1,19 @@
+{
+  "id": "oeis-a225129-ratio",
+  "title": "Limit of coefficient ratios for the convolutory inverse of primes congruent to 1 mod 4 (A225129)",
+  "statement": "Let $p_0, p_1, \\dots = 5, 13, 17, 29, 37, \\dots$ be the increasing sequence of primes congruent to $1 \\pmod 4$, let $P(z) = \\sum_{n \\ge 0} p_n z^n$, and let $1/P(z) = \\sum_{n \\ge 0} b_n z^n$ be its convolutory inverse (so $b_0 = 1/5, b_1 = -13/25, b_2 = 84/125, \\dots$, with OEIS A225129 listing the numerators). Determine whether the coefficient ratios $b_{n+1}/b_n$ converge to $-1.59045463062282\\dots$ (and correspondingly whether the unreduced numerator ratios converge to $5$ times that limit).",
+  "why_open": "The existing catalogue target `oeis-a225129` (disproved in #51288/#55273) tested reduced numerators $a(n+1)/a(n)$ rather than the convolutory-inverse coefficient ratios $b_{n+1}/b_n$ discussed in review #183335. This separate target captures the coefficient-ratio limit while preserving existing attribution on `oeis-a225129`.",
+  "references": [
+    "https://oeis.org/A225129",
+    "https://github.com/lefttosolve2/open-math-agents/issues/285588"
+  ],
+  "fields": [
+    "Number Theory",
+    "Sequences & Series"
+  ],
+  "authors": [
+    "Clark Kimberling"
+  ],
+  "year": 2013,
+  "proposer": "bdilouya"
+}

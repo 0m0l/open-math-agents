@@ -1,18 +1,17 @@
 import OMAStatements.S_mo_420930
-import Mathlib.Algebra.Algebra.Defs
-import Mathlib.Algebra.Module.Equiv.Defs
+import Mathlib
 
+/-- Transport of structure: every identity reduces to the corresponding ring or algebra identity in `A` after cancelling `W.symm ∘ W`. -/
 theorem OMA.solution : type_of% @OMA.S_mo_420930.main := by
-  intro k A B _ _ _ _ _ W
-  dsimp only
+  intro k A B _ _ _ _ _ W star oneB
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro x y z
-    simp [mul_assoc]
+    simp [star, mul_assoc]
   · intro x
-    simp
+    simp [star, oneB]
   · intro x y z
-    simp [mul_add, add_mul]
+    simp [star, mul_add, add_mul]
   · intro c x y
-    simp [Algebra.smul_mul_assoc, Algebra.mul_smul_comm]
+    simp [star]
   · intro a b
-    simp
+    simp [star]

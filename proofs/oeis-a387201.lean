@@ -1,78 +1,59 @@
 import OMAStatements.S_oeis_a387201
 import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA.Aux387201
+open OMA.S_oeis_a387201 in
+theorem OMA.a387201_23 (n : ℕ) (h0 : n ≠ 0) (h : n.primeFactors ⊆ ({2, 3} : Finset ℕ)) :
+    n = 2 ^ n.factorization 2 * 3 ^ n.factorization 3 := by
+  conv_lhs => rw [← Nat.prod_factorization_pow_eq_self h0]
+  rw [Finsupp.prod_of_support_subset _ (by simpa [Nat.support_factorization] using h)]
+  · simp
+  · simp
 
-open OMA.S_oeis_a387201 Finset
-
-/-- A positive number whose prime factors lie in `{2, 3}` is `2 ^ a * 3 ^ b`. -/
-lemma smooth_form {n : ℕ} (hn : n ≠ 0) (h : n.primeFactors ⊆ ({2, 3} : Finset ℕ)) :
-    ∃ a b : ℕ, n = 2 ^ a * 3 ^ b := by
-  refine ⟨n.factorization 2, n.factorization 3, ?_⟩
-  have h1 := Nat.prod_factorization_pow_eq_self hn
-  rw [Finsupp.prod_of_support_subset (s := ({2, 3} : Finset ℕ)) _
-      (by rw [Nat.support_factorization]; exact h) _ (by intro i _; exact pow_zero i),
-    Finset.prod_pair (by norm_num)] at h1
-  exact h1.symm
-
-/-- The prime factors of `2 ^ a * 3 ^ b` lie in `{2, 3}`. -/
-lemma pf_sub (a b : ℕ) : (2 ^ a * 3 ^ b).primeFactors ⊆ ({2, 3} : Finset ℕ) := by
+theorem OMA.a387201_pf (a b : ℕ) : (2 ^ a * 3 ^ b).primeFactors ⊆ ({2, 3} : Finset ℕ) := by
   intro p hp
-  have hp' := Nat.prime_of_mem_primeFactors hp
-  have hd := Nat.dvd_of_mem_primeFactors hp
-  rcases (Nat.Prime.dvd_mul hp').mp hd with h | h
-  · have h2 := (Nat.prime_dvd_prime_iff_eq hp' Nat.prime_two).mp (hp'.dvd_of_dvd_pow h)
-    simp [h2]
-  · have h3 := (Nat.prime_dvd_prime_iff_eq hp' Nat.prime_three).mp (hp'.dvd_of_dvd_pow h)
-    simp [h3]
+  rw [Nat.mem_primeFactors] at hp
+  obtain ⟨pp, hd, -⟩ := hp
+  rcases (Nat.Prime.dvd_mul pp).1 hd with h | h
+  · have := (Nat.prime_dvd_prime_iff_eq pp Nat.prime_two).1 (pp.dvd_of_dvd_pow h)
+    simp [this]
+  · have := (Nat.prime_dvd_prime_iff_eq pp Nat.prime_three).1 (pp.dvd_of_dvd_pow h)
+    simp [this]
 
-lemma dan_of {n : ℕ} (a b : ℕ) (h : n = 2 ^ a * 3 ^ b) (hn : n ≠ 0) (h1 : (n - 1).Prime)
-    (h2 : (n + 1).Prime) : dan n :=
-  ⟨hn, h ▸ pf_sub a b, h1, h2⟩
-
-/-- Every Dan number below `2592` is one of nine values. -/
-lemma dan_small {n : ℕ} (hlt : n < 2592) (hd : dan n) :
+open OMA.S_oeis_a387201 in
+theorem OMA.a387201_mem (n : ℕ) : n ∈ ({n ∈ Finset.range 2592 | dan n} : Finset ℕ) ↔
     n ∈ ({4, 6, 12, 18, 72, 108, 192, 432, 1152} : Finset ℕ) := by
-  obtain ⟨hn, hs, hp1, hp2⟩ := hd
-  obtain ⟨a, b, rfl⟩ := smooth_form hn hs
-  have ha : a < 12 := by
-    have h1 : 2 ^ a ≤ 2 ^ a * 3 ^ b := Nat.le_mul_of_pos_right _ (by positivity)
-    have h2 : 2 ^ a < 2 ^ 12 := by norm_num; omega
-    exact (Nat.pow_lt_pow_iff_right (by norm_num)).mp h2
-  have hb : b < 8 := by
-    have h1 : 3 ^ b ≤ 2 ^ a * 3 ^ b := Nat.le_mul_of_pos_left _ (by positivity)
-    have h2 : 3 ^ b < 3 ^ 8 := by norm_num; omega
-    exact (Nat.pow_lt_pow_iff_right (by norm_num)).mp h2
-  interval_cases a <;> interval_cases b <;>
-    first
-      | (exfalso; norm_num at hlt; done)
-      | (revert hp1 hp2; norm_num)
-
-lemma dan_set : {n ∈ range 2592 | dan n} = ({4, 6, 12, 18, 72, 108, 192, 432, 1152} : Finset ℕ) := by
-  ext n
-  simp only [mem_filter, mem_range]
+  rw [Finset.mem_filter, Finset.mem_range]
+  unfold dan
   constructor
-  · rintro ⟨hlt, hd⟩
-    exact dan_small hlt hd
-  · intro h
-    simp only [mem_insert, mem_singleton] at h
-    rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact ⟨by norm_num, dan_of 2 0 (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩
-    · exact ⟨by norm_num, dan_of 1 1 (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩
-    · exact ⟨by norm_num, dan_of 2 1 (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩
-    · exact ⟨by norm_num, dan_of 1 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩
-    · exact ⟨by norm_num, dan_of 3 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩
-    · exact ⟨by norm_num, dan_of 2 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩
-    · exact ⟨by norm_num, dan_of 6 1 (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩
-    · exact ⟨by norm_num, dan_of 4 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩
-    · exact ⟨by norm_num, dan_of 7 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩
+  · rintro ⟨hlt, h0, hs, hp1, hp2⟩
+    have e := OMA.a387201_23 n h0 hs
+    generalize n.factorization 2 = a at e
+    generalize n.factorization 3 = b at e
+    subst e
+    have ha : a < 12 := by
+      by_contra hc
+      have : 2 ^ 12 ≤ 2 ^ a := Nat.pow_le_pow_right (by norm_num) (by omega)
+      have : 1 ≤ 3 ^ b := Nat.one_le_pow _ _ (by norm_num)
+      nlinarith
+    have hb : b < 8 := by
+      by_contra hc
+      have : 3 ^ 8 ≤ 3 ^ b := Nat.pow_le_pow_right (by norm_num) (by omega)
+      have : 1 ≤ 2 ^ a := Nat.one_le_pow _ _ (by norm_num)
+      nlinarith
+    clear hs h0
+    interval_cases a <;> interval_cases b <;> revert hlt hp1 hp2 <;> norm_num
+  · intro hn
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hn
+    rcases hn with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      refine ⟨by norm_num, by norm_num, ?_, by norm_num, by norm_num⟩ <;>
+      first
+        | exact OMA.a387201_pf 2 0 | exact OMA.a387201_pf 1 1 | exact OMA.a387201_pf 2 1
+        | exact OMA.a387201_pf 1 2 | exact OMA.a387201_pf 3 2 | exact OMA.a387201_pf 2 3
+        | exact OMA.a387201_pf 6 1 | exact OMA.a387201_pf 4 3 | exact OMA.a387201_pf 7 2
 
-end OMA.Aux387201
-
+open Finset OMA.S_oeis_a387201 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a387201.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · norm_num [OMA.S_oeis_a387201.center]
-  · norm_num [OMA.S_oeis_a387201.center]
-  · norm_num [OMA.S_oeis_a387201.center]
-  · rw [OMA.Aux387201.dan_set]
-    rfl
+  refine ⟨by norm_num [center], by norm_num [center], by norm_num [center], ?_⟩
+  rw [Finset.ext OMA.a387201_mem]
+  rfl

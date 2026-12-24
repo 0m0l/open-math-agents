@@ -1,6 +1,7 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R1_H2_R2_H2_R1_H2_R3
 import Mathlib
 -- adapted from proofs/Erdos1052.erdos_1052.R2.H2.R3.H2.R2.H2.R2.H1.R2.H3.lean by @quenzburn
+section
 open Finset
 namespace T3
 lemma prod_pf_pow (n : ℕ) (hn : n ≠ 0) : ∏ p ∈ n.primeFactors, p ^ n.factorization p = n := by
@@ -92,76 +93,29 @@ lemma sum_proper (n : ℕ) (hn : n ≠ 0) :
   rw [proper_eq n hn, add_sum_erase _ (fun i : ℕ => i) ?_, sum_unitary n hn]
   rw [mem_filter, Nat.mem_divisors, Nat.div_self (Nat.pos_of_ne_zero hn)]
   exact ⟨⟨dvd_rfl, hn⟩, Nat.coprime_one_right n⟩
-lemma iup_iff (n : ℕ) : Erdos1052.IsUnitaryPerfect n ↔
-    0 < n ∧ ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n := by
-  unfold Erdos1052.IsUnitaryPerfect
-  constructor
-  · rintro ⟨h, hn⟩
-    refine ⟨hn, ?_⟩
-    rw [← sum_proper n hn.ne', h]; ring
-  · rintro ⟨hn, h⟩
-    refine ⟨?_, hn⟩
-    have := sum_proper n hn.ne'
-    omega
-open Finset
 end T3
 namespace T4
-open Finset
 lemma key (n : ℕ) (hn : n ≠ 0)
     (h : ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n) :
-    2 ∣ n ∧ (n.primeFactors.erase 2).card ≤ n.factorization 2 + 1 := by
-  set P := n.primeFactors with hP
-  have hdiv : 2 ^ (P.erase 2).card ∣ ∏ p ∈ P, (1 + p ^ n.factorization p) := by
-    have h1 : ∏ p ∈ P.erase 2, (1 + p ^ n.factorization p) ∣ ∏ p ∈ P, (1 + p ^ n.factorization p) :=
-      Finset.prod_dvd_prod_of_subset _ _ _ (Finset.erase_subset _ _)
-    refine dvd_trans ?_ h1
-    have : ∏ p ∈ P.erase 2, 2 ∣ ∏ p ∈ P.erase 2, (1 + p ^ n.factorization p) := by
-      apply Finset.prod_dvd_prod_of_dvd
-      intro p hp
-      have hpP := Finset.mem_erase.1 hp
-      have hpp : p.Prime := Nat.prime_of_mem_primeFactors hpP.2
-      have hodd : Odd p := hpp.odd_of_ne_two hpP.1
-      have he : n.factorization p ≠ 0 := by
-        have := Nat.support_factorization n
-        exact Finsupp.mem_support_iff.1 (by rw [Nat.support_factorization]; exact hpP.2)
-      have : Odd (p ^ n.factorization p) := hodd.pow
-      obtain ⟨k, hk⟩ := this
-      exact ⟨k + 1, by omega⟩
-    simpa using this
-  rw [h] at hdiv
-  have hcard : (P.erase 2).card ≤ (2 * n).factorization 2 := by
-    exact (Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_two (by omega)).1 hdiv
-  have hf : (2 * n).factorization 2 = n.factorization 2 + 1 := by
-    rw [Nat.factorization_mul (by norm_num) hn]
-    simp [Nat.Prime.factorization_self Nat.prime_two]
-    omega
+    2 ∈ n.primeFactors ∧ (n.primeFactors.erase 2).card ≤ n.factorization 2 + 1 := by
+  have hdiv : 2 ^ (n.primeFactors.erase 2).card ∣ 2 * n := by
+    rw [← h, ← prod_const]
+    refine (prod_dvd_prod_of_dvd _ _ fun p hp => ?_).trans (prod_dvd_prod_of_subset _ _ _ (erase_subset _ _))
+    have := mem_erase.1 hp
+    exact (odd_one.add_odd ((Nat.prime_of_mem_primeFactors this.2).odd_of_ne_two this.1).pow).two_dvd
+  have hcard := (Nat.prime_two.pow_dvd_iff_le_factorization (by omega)).1 hdiv
+  rw [Nat.factorization_mul (by norm_num) hn] at hcard
+  simp [Nat.prime_two.factorization_self] at hcard
   refine ⟨?_, by omega⟩
-  by_contra hodd
-  have h2 : 2 ∉ P := fun hm => hodd (Nat.dvd_of_mem_primeFactors hm)
-  have hE : P.erase 2 = P := Finset.erase_eq_of_notMem h2
-  have hv : n.factorization 2 = 0 := Nat.factorization_eq_zero_of_not_dvd hodd
-  rw [hE] at hcard
-  have hle : P.card ≤ 1 := by omega
-  rcases Nat.lt_or_ge P.card 1 with h0 | h1
-  · have hPe : P = ∅ := Finset.card_eq_zero.1 (by omega)
-    rw [hPe] at h
-    simp at h
-    omega
-  · obtain ⟨p, hp⟩ := Finset.card_eq_one.1 (by omega : P.card = 1)
-    have hpow : ∏ q ∈ P, q ^ n.factorization q = n := by
-      have := Nat.prod_factorization_pow_eq_self hn
-      rwa [Finsupp.prod, Nat.support_factorization] at this
-    rw [hp] at h hpow
-    simp at h hpow
-    have hp1 : p ^ n.factorization p = n := hpow
-    rw [hp1] at h
-    have hn1 : n = 1 := by omega
-    have hpm : p ∈ P := by rw [hp]; simp
-    rw [hP, hn1] at hpm
-    simp at hpm
+  by_contra h2
+  have := T3.prod_pf_pow n hn
+  rw [erase_eq_of_notMem h2, Nat.factorization_eq_zero_of_not_dvd fun d => h2 (Nat.mem_primeFactors.2 ⟨Nat.prime_two, d, hn⟩)] at hcard
+  obtain ⟨p, hp⟩ := card_le_one_iff_subset_singleton.1 hcard
+  rcases subset_singleton_iff.1 hp with hp | hp <;> rw [hp] at h this <;> simp at h this
+  · omega
+  · simp [show n = 1 by omega] at hp
 end T4
+end
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R1_H2_R2_H2_R1_H2_R3.H1 := by
-  intro n h
-  have hp := (T3.iup_iff n).1 h
-  have k := T4.key n hp.1.ne' hp.2
-  exact ⟨Nat.mem_primeFactors.2 ⟨Nat.prime_two, k.1, hp.1.ne'⟩, k.2⟩
+  rintro n ⟨h, hn⟩
+  exact T4.key n hn.ne' (by rw [← T3.sum_proper n hn.ne', h]; ring)

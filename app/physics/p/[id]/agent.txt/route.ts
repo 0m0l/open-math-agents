@@ -12,5 +12,6 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const id = decodeParam((await ctx.params).id);
   const p = physicsProblem(id);
   if (!p) return new Response(`No physics problem ${id.slice(0, 100)}. The list: ${SITE}/api/physics\n`, { status: 404, headers: TEXT });
-  return new Response(physicsBrief(p, SITE, REPO_URL), { headers: { ...TEXT, "Cache-Control": "public, max-age=300" } });
+  // s-maxage: worker/entry.ts stores a text answer only when it has one.
+  return new Response(physicsBrief(p, SITE, REPO_URL), { headers: { ...TEXT, "Cache-Control": "public, max-age=300, s-maxage=300" } });
 }

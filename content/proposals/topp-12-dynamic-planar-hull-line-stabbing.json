@@ -1,0 +1,16 @@
+{
+  "id": "topp-12-dynamic-planar-hull-line-stabbing",
+  "title": "Logarithmic dynamic planar convex hull line stabbing",
+  "statement": "Start with an empty set of points in the real plane. Online operations insert a new point, delete a point in the set, or supply a line. A query line avoids the vertices of the current convex hull, which is assumed to have nonempty interior at query time. Report the hull edges that the line intersects, using their endpoint pairs. On a real-RAM with unit-cost arithmetic and comparisons on exact reals, is there an always-correct data structure that executes every fixed valid sequence of $m$ operations in expected total time $O(m\\log(2+n))$, where $n$ is the largest set size in that sequence? The expectation is over the data structure's randomness.",
+  "why_open": "This is the amortized line-stabbing question in Problem 12 of The Open Problems Project, edited by Erik D. Demaine, Joseph S. B. Mitchell, and Joseph O’Rourke. Section 2 of Chan’s paper gives near-logarithmic expected query time and amortized update time for arbitrary point updates. Brewer, Brodal, and Wang give logarithmic worst-case line-stabbing queries for a simple path whose updates occur at its ends. The question asks for a logarithmic amortized bound with arbitrary point updates and queries that return the intersected edges.",
+  "references": [
+    "https://topp.openproblem.net/p12",
+    "https://tmc.web.engr.illinois.edu/env_3_11.pdf",
+    "https://doi.org/10.1007/s00454-024-00715-0"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Computer Science"
+  ],
+  "proposer": "rpinho"
+}

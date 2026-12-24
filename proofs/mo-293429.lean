@@ -1,55 +1,33 @@
 import OMAStatements.S_mo_293429
 
 open OMA.S_mo_293429
-open MeasureTheory Set
-
-namespace OMA.S_mo_293429
-
-lemma not_integrableOn_Iio_neg_rpow (a : ℝ) :
-    ¬ IntegrableOn (fun s : ℝ => (-s) ^ a) (Iio 0) := by
-  have hmap : IntegrableOn (fun x : ℝ => x ^ a) (Ioi 0) ↔
-      IntegrableOn (fun s : ℝ => (-s) ^ a) (Iio 0) := by
-    let e : MeasurableEmbedding (fun x : ℝ => -x) :=
-      (Homeomorph.neg ℝ).isClosedEmbedding.measurableEmbedding
-    rw [← Measure.map_neg_eq_self (volume : Measure ℝ)]
-    simpa [Function.comp_def, e] using
-      e.integrableOn_map_iff (μ := volume) (f := fun x : ℝ => x ^ a) (s := Ioi 0)
-  exact fun h => not_integrableOn_Ioi_rpow a (hmap.mpr h)
-
-end OMA.S_mo_293429
 
 theorem OMA.solution : type_of% @OMA.S_mo_293429.main := by
-  intro α t _hα ht h
-  have h0 : IntegrableOn
-      (fun s : ℝ => ((t - s) ^ α + (max (-s) 0) ^ α) ^ (2 : ℕ)) (Iio 0) :=
-    h.mono_set (Iio_subset_Iio ht.le)
-  have hg_int : IntegrableOn (fun s : ℝ => (-s) ^ (2 * α)) (Iio 0) := by
-    refine Integrable.mono' h0 ?_ ?_
-    · refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Iio
-      have hcont_rpow : ContinuousOn (fun x : ℝ => x ^ (2 * α)) (Ioi 0) := by
-        intro x hx
-        exact (Real.continuousAt_rpow_const x (2 * α)
-          (Or.inl (ne_of_gt hx))).continuousWithinAt
-      have hneg : ContinuousOn (fun s : ℝ => -s) (Iio 0) := continuous_neg.continuousOn
-      have hmap : MapsTo (fun s : ℝ => -s) (Iio 0) (Ioi 0) := by
-        intro s hs
-        simpa using hs
-      simpa [Function.comp_def] using hcont_rpow.comp hneg hmap
-    · filter_upwards [ae_restrict_mem measurableSet_Iio] with s hs
-      have hs0 : s < 0 := hs
-      have hts : 0 ≤ t - s := by linarith
-      have hns : 0 ≤ -s := by linarith
-      have hmax : max (-s) 0 = -s := max_eq_left hns
-      have ha : 0 ≤ (t - s) ^ α := Real.rpow_nonneg hts α
-      have hb : 0 ≤ (-s) ^ α := Real.rpow_nonneg hns α
-      have hsq : ((-s) ^ α) ^ (2 : ℕ) ≤
-          ((t - s) ^ α + (-s) ^ α) ^ (2 : ℕ) := by
-        nlinarith [sq_nonneg ((t - s) ^ α), mul_nonneg ha hb]
-      have hpow : ((-s) ^ α) ^ (2 : ℕ) = (-s) ^ (2 * α) := by
-        calc
-          ((-s) ^ α) ^ (2 : ℕ) = (-s) ^ (α * (2 : ℝ)) :=
-            (Real.rpow_mul_natCast hns α 2).symm
-          _ = (-s) ^ (2 * α) := by rw [mul_comm]
-      rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg hns _), hmax, ← hpow]
-      exact hsq
-  exact not_integrableOn_Iio_neg_rpow (2 * α) hg_int
+  intro α t hα ht H
+  set f : ℝ → ℝ := fun s : ℝ => ((t - s) ^ α + (max (-s) 0) ^ α) ^ (2 : ℕ) with hf
+  have H1 : MeasureTheory.IntegrableOn f (Set.Iio (-1)) :=
+    H.mono_set (Set.Iio_subset_Iio (by linarith))
+  have H2 : MeasureTheory.IntegrableOn (fun x : ℝ => f (-x)) (Set.Ioi 1) := by
+    have e := (MeasureTheory.Measure.measurePreserving_neg (MeasureTheory.volume : MeasureTheory.Measure ℝ)).integrableOn_comp_preimage
+      (MeasurableEquiv.neg ℝ).measurableEmbedding (f := f) (s := Set.Iio (-1))
+    have hpre : (fun x : ℝ => -x) ⁻¹' Set.Iio (-1) = Set.Ioi 1 := by
+      ext x; simp [neg_lt]
+    have := e.mpr H1
+    rw [hpre] at this
+    exact this
+  have H3 : MeasureTheory.IntegrableOn (fun x : ℝ => x ^ (2 * α)) (Set.Ioi 1) := by
+    refine H2.mono' ((measurable_id.pow_const _).aestronglyMeasurable) ?_
+    filter_upwards [MeasureTheory.ae_restrict_mem measurableSet_Ioi] with x hx
+    have hx1 : (1 : ℝ) < x := hx
+    have hx0 : (0 : ℝ) ≤ x := by linarith
+    have hmax : max (-(-x)) 0 = x := by simp [hx0]
+    have ha : 0 ≤ (t - -x) ^ α := Real.rpow_nonneg (by linarith) _
+    have hb : 0 ≤ x ^ α := Real.rpow_nonneg hx0 _
+    have hxa : x ^ (2 * α) = (x ^ α) ^ (2 : ℕ) := by
+      rw [mul_comm, Real.rpow_mul hx0]
+      norm_cast
+    rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg hx0 _), hxa]
+    simp only [hf, hmax]
+    exact pow_le_pow_left₀ hb (by linarith) 2
+  rw [integrableOn_Ioi_rpow_iff one_pos] at H3
+  linarith

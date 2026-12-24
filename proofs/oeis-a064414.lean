@@ -3,110 +3,74 @@ import OMAStatements.S_oeis_a064414
 -- Credit: @cjchaffin
 open OMA.S_oeis_a064414
 
+/-! The map `(p.1, p.2) ↦ (p.2, p.1 + p.2)` permutes `(ZMod j)²`. Each `x` starts a run of
+`alpha (addOrderOf x)` iterates from `(0, x)` before the first coordinate is next `0`; these runs
+are disjoint, have total length `∑ φ(d) α(d)`, and cover `(ZMod j)²` exactly when every orbit
+meets the line `0 × ZMod j`, i.e. when `j` divides some term of every sequence. -/
+
 namespace FibExcursion
 
 variable {j : ℕ}
 
-private abbrev State (j : ℕ) := ZMod j × ZMod j
+abbrev State (j : ℕ) := ZMod j × ZMod j
 
-private def step (j : ℕ) : Equiv.Perm (State j) where
+def step (j : ℕ) : Equiv.Perm (State j) where
   toFun p := (p.2, p.1 + p.2)
   invFun p := (p.2 - p.1, p.1)
   left_inv p := by ext <;> simp
   right_inv p := by ext <;> simp
 
-private def line (x : ZMod j) : State j := (0, x)
-
-private theorem line_iter (x : ZMod j) (n : ℕ) :
-    (step j ^ n) (line x) = (Nat.fib n • x, Nat.fib (n+1) • x) := by
-  induction n with
-  | zero => simp [line]
-  | succ n ih =>
-    rw [pow_succ', Equiv.Perm.mul_apply, ih]
-    change (_, Nat.fib n • x + Nat.fib (n+1) • x) = _
-    rw [Nat.fib_add_two, add_nsmul]
-
-private theorem hit_iff (x : ZMod j) (n : ℕ) :
-    ((step j ^ n) (line x)).1 = 0 ↔ addOrderOf x ∣ Nat.fib n := by
-  rw [line_iter]
+theorem hit_iff (x : ZMod j) (n : ℕ) :
+    ((step j ^ n) (0, x)).1 = 0 ↔ addOrderOf x ∣ Nat.fib n := by
+  have : (step j ^ n) (0, x) = (Nat.fib n • x, Nat.fib (n+1) • x) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ', Equiv.Perm.mul_apply, ih]
+      change (_, Nat.fib n • x + Nat.fib (n+1) • x) = _
+      rw [Nat.fib_add_two, add_nsmul]
+  rw [this]
   exact addOrderOf_dvd_iff_nsmul_eq_zero.symm
 
-private theorem alpha_spec [NeZero j] (x : ZMod j) :
-    0 < alpha (addOrderOf x) ∧ ((step j ^ alpha (addOrderOf x)) (line x)).1 = 0 := by
-  have h : {n : ℕ | 0 < n ∧ addOrderOf x ∣ Nat.fib n}.Nonempty := by
-    refine ⟨orderOf (step j), orderOf_pos _, (hit_iff x _).1 ?_⟩
-    simp [line]
+theorem alpha_spec [NeZero j] (x : ZMod j) :
+    0 < alpha (addOrderOf x) ∧ ((step j ^ alpha (addOrderOf x)) (0, x)).1 = 0 := by
+  have h : {n : ℕ | 0 < n ∧ addOrderOf x ∣ Nat.fib n}.Nonempty :=
+    ⟨orderOf (step j), orderOf_pos _, (hit_iff x _).1 (by simp)⟩
   exact ⟨(Nat.sInf_mem h).1, (hit_iff x _).2 (Nat.sInf_mem h).2⟩
 
-private abbrev Segment (j : ℕ) := (x : ZMod j) × Fin (alpha (addOrderOf x))
+abbrev Segment (j : ℕ) := (x : ZMod j) × Fin (alpha (addOrderOf x))
 
-private def place (q : Segment j) : State j := (step j ^ q.2.val) (line q.1)
+def place : Segment j → State j
+  | ⟨x, i⟩ => (step j ^ i.val) (0, x)
 
-private theorem no_collision {x y : ZMod j} {i k : ℕ} (hlt : i < k)
-    (hk : k < alpha (addOrderOf y))
-    (h : (step j ^ i) (line x) = (step j ^ k) (line y)) : False := by
-  have h' : line x = (step j ^ (k-i)) (line y) := by
-    apply (step j ^ i).injective
-    rwa [← Equiv.Perm.mul_apply, ← pow_add, Nat.add_sub_of_le hlt.le]
-  have hzero : ((step j ^ (k-i)) (line y)).1 = 0 := by rw [← h']; rfl
-  have hmin : alpha (addOrderOf y) ≤ k-i :=
-    Nat.sInf_le ⟨by omega, (hit_iff y _).1 hzero⟩
-  omega
+theorem place_inj : Function.Injective (@place j) := by
+  rintro ⟨x, i, hi⟩ ⟨y, k, hk⟩ h
+  wlog hik : i ≤ k generalizing x y i k
+  · exact (this y k hk x i hi h.symm (by omega)).symm
+  have e : (0, x) = (step j ^ (k-i)) (0, y) := (step j ^ i).injective (by
+    rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.add_sub_of_le hik]; exact h)
+  obtain h0 | h0 := (k-i).eq_zero_or_pos
+  · obtain rfl : i = k := by omega
+    obtain rfl : x = y := by simpa [h0] using e
+    rfl
+  · have : alpha (addOrderOf y) ≤ k-i := Nat.sInf_le ⟨h0, (hit_iff y _).1 (by rw [← e])⟩
+    omega
 
-private theorem place_inj : Function.Injective (@place j) := by
-  rintro ⟨x, i⟩ ⟨y, k⟩ h
-  change (step j ^ i.val) (line x) = (step j ^ k.val) (line y) at h
-  have he : i.val = k.val := by
-    rcases lt_trichotomy i.val k.val with hlt | he | hgt
-    · exact False.elim (no_collision hlt k.isLt h)
-    · exact he
-    · exact False.elim (no_collision hgt i.isLt h.symm)
-  rw [he] at h
-  have hxy := congrArg Prod.snd ((step j ^ k.val).injective h)
-  change x = y at hxy
-  subst y
-  exact congrArg (Sigma.mk x) (Fin.ext he)
-
-private theorem line_covered [NeZero j] (n : ℕ) (x : ZMod j) :
-    ∃ q : Segment j, place q = (step j ^ n) (line x) := by
+theorem line_covered [NeZero j] (n : ℕ) (x : ZMod j) :
+    ∃ q : Segment j, place q = (step j ^ n) (0, x) := by
   induction n using Nat.strong_induction_on generalizing x with
   | h n ih =>
-    let a := alpha (addOrderOf x)
-    by_cases hn : n < a
-    · exact ⟨⟨x, ⟨n, hn⟩⟩, rfl⟩
+    by_cases hn : n < alpha (addOrderOf x)
+    · exact ⟨⟨x, n, hn⟩, rfl⟩
     have hs := alpha_spec x
-    have ha : 0 < a := hs.1
-    have hnext : (step j ^ a) (line x) = line (((step j ^ a) (line x)).2) :=
+    have e : (step j ^ alpha (addOrderOf x)) (0, x) = (0, ((step j ^ alpha (addOrderOf x)) (0, x)).2) :=
       Prod.ext hs.2 rfl
-    rcases ih (n-a) (by omega) (((step j ^ a) (line x)).2) with ⟨q, hq⟩
-    refine ⟨q, ?_⟩
-    rw [hq, ← hnext, ← Equiv.Perm.mul_apply, ← pow_add, Nat.sub_add_cancel (by omega)]
+    obtain ⟨q, hq⟩ := ih _ (Nat.sub_lt (by omega) hs.1) ((step j ^ alpha (addOrderOf x)) (0, x)).2
+    refine ⟨q, hq.trans ?_⟩
+    rw [← e, ← Equiv.Perm.mul_apply, ← pow_add, Nat.sub_add_cancel (by omega)]
 
-private theorem surj_iff_hit [NeZero j] :
-    Function.Surjective (@place j) ↔ ∀ p : State j, ∃ k : ℕ, ((step j ^ k) p).1 = 0 := by
-  constructor
-  · intro h p
-    obtain ⟨⟨x, k⟩, rfl⟩ := h p
-    let a := alpha (addOrderOf x)
-    refine ⟨a-k.val, ?_⟩
-    change ((step j ^ (a-k.val)) ((step j ^ k.val) (line x))).1 = 0
-    rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.sub_add_cancel k.isLt.le]
-    exact (alpha_spec x).2
-  · intro h p
-    obtain ⟨k, hk⟩ := h p
-    let m := orderOf (step j)
-    have hm : 0 < m := orderOf_pos _
-    have hkm : k ≤ m*k := by simpa using Nat.mul_le_mul_right k hm
-    have he : (step j ^ k) p = line (((step j ^ k) p).2) := Prod.ext hk rfl
-    obtain ⟨q, hq⟩ := line_covered (m*k-k) (((step j ^ k) p).2)
-    refine ⟨q, ?_⟩
-    rw [hq, ← he, ← Equiv.Perm.mul_apply, ← pow_add, Nat.sub_add_cancel hkm,
-      pow_mul, pow_orderOf_eq_one, one_pow]
-    rfl
-
-private theorem G_iter (a b k : ℕ) :
-    (step j ^ k) ((a : ZMod j), (b : ZMod j)) =
-      ((G a b k : ZMod j), (G a b (k+1) : ZMod j)) := by
+theorem G_iter (a b k : ℕ) :
+    (step j ^ k) ((a : ZMod j), (b : ZMod j)) = ((G a b k : ZMod j), (G a b (k+1) : ZMod j)) := by
   induction k with
   | zero => rfl
   | succ k ih =>
@@ -114,52 +78,37 @@ private theorem G_iter (a b k : ℕ) :
     change (_, (G a b k : ZMod j) + (G a b (k+1) : ZMod j)) = _
     simp [G]
 
-private theorem inputs_iff (hj : 0 < j) [NeZero j] :
-    (∀ a b : ℕ, 0 < a → 0 < b → ∃ k, j ∣ G a b k) ↔
-      ∀ p : State j, ∃ k : ℕ, ((step j ^ k) p).1 = 0 := by
-  constructor
-  · intro h ⟨x,y⟩
-    obtain ⟨k,hk⟩ := h (x.val+j) (y.val+j) (by omega) (by omega)
-    refine ⟨k, ?_⟩
-    have h' := congrArg Prod.fst (G_iter (j := j) (x.val+j) (y.val+j) k)
-    simpa using h'.trans ((ZMod.natCast_eq_zero_iff _ _).2 hk)
-  · intro h a b _ _
-    obtain ⟨k,hk⟩ := h ((a : ZMod j), (b : ZMod j))
-    rw [G_iter] at hk
-    exact ⟨k, (ZMod.natCast_eq_zero_iff _ _).1 hk⟩
-
-private theorem segment_card [NeZero j] :
+theorem segment_card [NeZero j] :
     Fintype.card (Segment j) = ∑ d ∈ j.divisors, Nat.totient d * alpha d := by
-  classical
-  rw [Fintype.card_sigma]
-  simp only [Fintype.card_fin]
-  have hd (x : ZMod j) : addOrderOf x ∣ j := by
-    simpa only [ZMod.card] using (addOrderOf_dvd_card (x := x))
-  rw [← Finset.sum_fiberwise_of_maps_to (s := Finset.univ) (t := j.divisors)
-    (g := addOrderOf) (fun x _ => Nat.mem_divisors.mpr ⟨hd x, NeZero.ne j⟩)]
-  apply Finset.sum_congr rfl
-  intro d h
-  have hc := IsAddCyclic.card_addOrderOf_eq_totient (α := ZMod j)
-    (d := d) (by simpa only [ZMod.card] using (Nat.mem_divisors.mp h).1)
-  calc
-    _ = ∑ _x ∈ (Finset.univ.filter fun x : ZMod j => addOrderOf x = d), alpha d := by
-      apply Finset.sum_congr rfl
-      intro x hx
-      rw [(Finset.mem_filter.mp hx).2]
-    _ = _ := by simp [hc]
-
-private theorem result : ∀ j : ℕ, 0 < j →
-    ((∀ a b : ℕ, 0 < a → 0 < b → ∃ k, j ∣ G a b k) ↔
-      j ^ 2 = ∑ d ∈ j.divisors, Nat.totient d * alpha d) := by
-  intro j hj
-  let : NeZero j := ⟨hj.ne'⟩
-  rw [inputs_iff hj, ← surj_iff_hit, ← segment_card]
-  have hc : Fintype.card (State j) = j^2 := by simp [sq]
-  rw [← hc, eq_comm]
-  constructor
-  · exact fun hs => Fintype.card_of_bijective ⟨place_inj, hs⟩
-  · exact fun h => ((Fintype.bijective_iff_injective_and_card _).2 ⟨place_inj, h⟩).2
+  rw [Fintype.card_sigma, ← Finset.sum_fiberwise_of_maps_to (g := addOrderOf) (t := j.divisors)
+    fun x _ => Nat.mem_divisors.2 ⟨by simpa using addOrderOf_dvd_card (x := x), NeZero.ne j⟩]
+  refine Finset.sum_congr rfl fun d h => ?_
+  rw [Finset.sum_const_nat (m := alpha d) fun x hx => by simp [(Finset.mem_filter.1 hx).2],
+    IsAddCyclic.card_addOrderOf_eq_totient (by simpa using (Nat.mem_divisors.1 h).1)]
 
 end FibExcursion
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a064414.main := FibExcursion.result
+open FibExcursion in
+theorem OMA.solution : type_of% @OMA.S_oeis_a064414.main := by
+  intro j hj
+  have : NeZero j := ⟨hj.ne'⟩
+  have hc : Fintype.card (State j) = j^2 := by simp [sq]
+  rw [← hc, ← segment_card, eq_comm, ← (Fintype.bijective_iff_injective_and_card place).trans
+    (and_iff_right place_inj), Function.Bijective, and_iff_right place_inj]
+  constructor
+  · intro h p
+    obtain ⟨k, hk⟩ := h (p.1.val+j) (p.2.val+j) (by omega) (by omega)
+    have e : (step j ^ k) p = (0, ((step j ^ k) p).2) := Prod.ext (by
+      simpa using (congrArg Prod.fst (G_iter (j := j) (p.1.val+j) (p.2.val+j) k)).trans
+        ((ZMod.natCast_eq_zero_iff _ _).2 hk)) rfl
+    obtain ⟨q, hq⟩ := line_covered ((orderOf (step j) - 1) * k) ((step j ^ k) p).2
+    refine ⟨q, hq.trans ?_⟩
+    rw [← e, ← Equiv.Perm.mul_apply, ← pow_add, ← add_one_mul,
+      Nat.sub_one_add_one (orderOf_pos (step j)).ne', pow_mul, pow_orderOf_eq_one, one_pow]
+    rfl
+  · intro hs a b _ _
+    obtain ⟨⟨x, k, hk⟩, e⟩ := hs (a, b)
+    have := congrArg Prod.fst (G_iter (j := j) a b (alpha (addOrderOf x) - k))
+    rw [← e, place, ← Equiv.Perm.mul_apply, ← pow_add, Nat.sub_add_cancel hk.le,
+      (alpha_spec x).2] at this
+    exact ⟨_, (ZMod.natCast_eq_zero_iff _ _).1 this.symm⟩

@@ -1,0 +1,23 @@
+{
+ "cells": [
+  {
+   "beat": 198,
+   "n": 11
+  }
+ ],
+ "direction": "above",
+ "id": "miplib-sorrell7",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_words": 2048,
+ "measure": "number of words",
+ "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here",
+ "program": "words",
+ "record": 198,
+ "statement_sha256": "ccef994aff334cf13476b83260b95e2c9afa4fb14d80541a0d7b79da5f6fd86d",
+ "test": "zchannel",
+ "title": "Code of length 11 correcting one asymmetric (Z-channel) error: 199 words (MIPLIB sorrell7)"
+}

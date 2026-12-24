@@ -1,121 +1,108 @@
 import OMAStatements.S_mo_471304
 import Mathlib
 
-namespace OMA.S_mo_471304
+open Matrix OMA.S_mo_471304
+open scoped Matrix ComplexConjugate
 
-open scoped Matrix
+namespace Lubke
 
-theorem W16_key {r : ℕ} (hr : 0 < r) (A : Matrix (Fin r) (Fin r) ℂ) :
+variable {r : ℕ}
+
+def energy (A : Matrix (Fin r) (Fin r) ℂ) : ℝ :=
+  ∑ i, ∑ j, Complex.normSq (A i j)
+
+lemma nonneg (A : Matrix (Fin r) (Fin r) ℂ) : 0 ≤ energy A :=
+  Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => Complex.normSq_nonneg _
+
+lemma zeros {m : ℕ} (f : Fin m → Fin m → ℝ) (hf : ∀ i j, 0 ≤ f i j) :
+    (∑ i, ∑ j, f i j) = 0 ↔ ∀ i j, f i j = 0 := by
+  simp only [Finset.sum_eq_zero_iff_of_nonneg
+    (fun i _ => Finset.sum_nonneg (fun j _ => hf i j)),
+    Finset.sum_eq_zero_iff_of_nonneg (fun j _ => hf _ j),
+    Finset.mem_univ, forall_const]
+
+lemma energy_zero (A : Matrix (Fin r) (Fin r) ℂ) :
+    energy A = 0 ↔ A = 0 := by
+  unfold energy
+  rw [zeros (fun i j => Complex.normSq (A i j)) (fun _ _ => Complex.normSq_nonneg _)]
+  simp only [Complex.normSq_eq_zero]
+  constructor
+  · exact fun h => Matrix.ext fun i j => h i j
+  · rintro rfl i j
+    rfl
+
+lemma energy_trace (A : Matrix (Fin r) (Fin r) ℂ) :
+    (energy A : ℂ) = (A * Aᴴ).trace := by
+  simp [energy, Matrix.trace, Matrix.mul_apply, Complex.mul_conj]
+
+noncomputable def part (A : Matrix (Fin r) (Fin r) ℂ) :=
+  A - (A.trace / (r : ℂ)) • (1 : Matrix (Fin r) (Fin r) ℂ)
+
+lemma identity (hr : (r : ℂ) ≠ 0) (A : Matrix (Fin r) (Fin r) ℂ) :
     (r : ℂ) * (A * Aᴴ).trace - A.trace * Aᴴ.trace =
-      (r : ℂ) * ((A - (A.trace / r) • (1 : Matrix (Fin r) (Fin r) ℂ)) *
-        (A - (A.trace / r) • (1 : Matrix (Fin r) (Fin r) ℂ))ᴴ).trace := by
-  have hr' : (r : ℂ) ≠ 0 := by exact_mod_cast hr.ne'
-  rw [Matrix.conjTranspose_sub, Matrix.conjTranspose_smul, Matrix.conjTranspose_one]
-  simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
-    Matrix.mul_one, Matrix.trace_sub, Matrix.trace_smul, Matrix.trace_one, Fintype.card_fin,
-    smul_smul, smul_eq_mul, Matrix.trace_conjTranspose, Complex.star_def, map_div₀, map_natCast]
+      (r : ℂ) * energy (part A) := by
+  have ht : (part A).trace = 0 := by
+    simp [part, trace_smul, div_mul_cancel₀ _ hr]
+  rw [energy_trace]
+  conv_rhs =>
+    arg 2
+    arg 1
+    arg 2
+    unfold part
+  rw [conjTranspose_sub, conjTranspose_smul, conjTranspose_one, mul_sub,
+    Matrix.mul_smul, Matrix.mul_one, trace_sub, trace_smul, ht, smul_zero, sub_zero]
+  unfold part
+  rw [sub_mul, Matrix.smul_mul, Matrix.one_mul, trace_sub, trace_smul, smul_eq_mul]
   field_simp
-  ring
 
-theorem W16_normtr {r : ℕ} (B : Matrix (Fin r) (Fin r) ℂ) :
-    (B * Bᴴ).trace = ((∑ i, ∑ j, Complex.normSq (B i j) : ℝ) : ℂ) := by
-  simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.conjTranspose_apply,
-    Complex.star_def, Complex.mul_conj]
-  push_cast
-  rfl
+lemma central (hr : (r : ℂ) ≠ 0) (A : Matrix (Fin r) (Fin r) ℂ) :
+    A = (A.trace / (r : ℂ)) • (1 : Matrix (Fin r) (Fin r) ℂ) ↔
+      ∀ X, A * X - X * A = 0 := by
+  constructor
+  · intro h X
+    rw [h, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, sub_self]
+  · intro h
+    obtain ⟨c, hc⟩ := Matrix.mem_range_scalar_of_commute_single (M := A)
+      (fun i j _ => (sub_eq_zero.mp (h (Matrix.single i j 1))).symm)
+    have he : A = c • (1 : Matrix (Fin r) (Fin r) ℂ) := by
+      rw [← hc]
+      ext i j
+      simp [Matrix.scalar_apply, Matrix.diagonal_apply, Matrix.one_apply]
+    rw [he]
+    simp [trace_smul, mul_div_cancel_right₀ _ hr]
 
-end OMA.S_mo_471304
+end Lubke
 
-open OMA.S_mo_471304
+open Lubke
 
 theorem OMA.solution : type_of% @OMA.S_mo_471304.main := by
-  intro r n hr R hH lam hsum
-  have hr' : (r : ℂ) ≠ 0 := by exact_mod_cast hr.ne'
-  set A₀ : Fin n → Fin n → Matrix (Fin r) (Fin r) ℂ :=
-    fun α β => R α β - ((R α β).trace / r) • (1 : Matrix (Fin r) (Fin r) ℂ) with hA₀
-  set Q : Fin n → Fin n → ℝ := fun α β => ∑ i, ∑ j, Complex.normSq (A₀ α β i j) with hQ
-  have hQnn : ∀ α β, 0 ≤ Q α β := fun α β =>
-    Finset.sum_nonneg (fun i _ => Finset.sum_nonneg (fun j _ => Complex.normSq_nonneg _))
-  have hL : lubkeIntegrand R = -((r : ℂ) * ((∑ α, ∑ β, Q α β : ℝ) : ℂ)) := by
+  intro r n hr R herm lam ein
+  have hc : (r : ℂ) ≠ 0 := by exact_mod_cast hr.ne'
+  have diag :
+      (r : ℂ) * (∑ a, ∑ b, (R a a * R b b).trace) -
+        (∑ a, ∑ b, (R a a).trace * (R b b).trace) = 0 := by
+    simp only [← Matrix.trace_sum, ← Finset.mul_sum, ← Finset.sum_mul]
+    rw [ein]
+    simp [trace_smul]
+    <;> ring
+  let f := fun a b => energy (part (R a b))
+  have hf : ∀ a b, 0 ≤ f a b := fun _ _ => Lubke.nonneg _
+  have hs : 0 ≤ ∑ a, ∑ b, f a b :=
+    Finset.sum_nonneg fun a _ => Finset.sum_nonneg fun b _ => hf a b
+  have val : lubkeIntegrand R = -((r : ℂ) * ↑(∑ a, ∑ b, f a b : ℝ)) := by
     unfold lubkeIntegrand
-    have e1 : ∑ α : Fin n, ∑ β : Fin n, (R α α * R β β).trace = ((lam : ℂ) * lam) * r := by
-      have : ∑ α : Fin n, ∑ β : Fin n, (R α α * R β β).trace =
-          ((∑ α, R α α) * (∑ β, R β β)).trace := by
-        rw [Finset.sum_mul_sum, Matrix.trace_sum]; simp only [Matrix.trace_sum]
-      rw [this, hsum]
-      simp [Matrix.trace_smul, Matrix.trace_one, smul_smul]
-    have e2 : ∑ α : Fin n, ∑ β : Fin n, (R α α).trace * (R β β).trace =
-        ((lam : ℂ) * r) * ((lam : ℂ) * r) := by
-      rw [← Finset.sum_mul_sum, ← Matrix.trace_sum, hsum]
-      simp [Matrix.trace_smul, Matrix.trace_one]
-    have e3 : ∀ α β, (r : ℂ) * (R α β * R β α).trace - (R α β).trace * (R β α).trace =
-        (r : ℂ) * ((Q α β : ℝ) : ℂ) := by
-      intro α β
-      rw [hH α β, W16_key hr, W16_normtr]
-    have e4 : (r : ℂ) * ∑ α, ∑ β, (R α β * R β α).trace -
-        ∑ α, ∑ β, (R α β).trace * (R β α).trace =
-        (r : ℂ) * ((∑ α, ∑ β, Q α β : ℝ) : ℂ) := by
-      have h5 : ∀ α, (r : ℂ) * ∑ β, (R α β * R β α).trace -
-          ∑ β, (R α β).trace * (R β α).trace = ∑ β, (r : ℂ) * ((Q α β : ℝ) : ℂ) := by
-        intro α
-        rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-        exact Finset.sum_congr rfl (fun β _ => e3 α β)
-      rw [Finset.mul_sum, ← Finset.sum_sub_distrib, Finset.sum_congr rfl (fun α _ => h5 α)]
-      push_cast
-      rw [Finset.mul_sum]
-      simp only [Finset.mul_sum]
-    rw [e1, e2, e4]
-    ring
-  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
-  · rw [hL]; simp
-  · rw [hL]
-    simp only [Complex.neg_re, Complex.mul_re, Complex.natCast_re, Complex.natCast_im,
-      Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
-    have h6 : (0 : ℝ) ≤ ∑ α, ∑ β, Q α β :=
-      Finset.sum_nonneg fun α _ => Finset.sum_nonneg fun β _ => hQnn α β
-    have := mul_nonneg (Nat.cast_nonneg (α := ℝ) r) h6
-    linarith
-  · constructor
-    · intro h0
-      rw [hL, neg_eq_zero, mul_eq_zero] at h0
-      rcases h0 with h0 | h0
-      · exact absurd h0 hr'
-      have h0' : (∑ α, ∑ β, Q α β : ℝ) = 0 := by exact_mod_cast h0
-      intro α β
-      have hαβ : Q α β = 0 := by
-        have := (Finset.sum_eq_zero_iff_of_nonneg
-          (fun α _ => Finset.sum_nonneg (fun β _ => hQnn α β))).mp h0' α (Finset.mem_univ _)
-        exact (Finset.sum_eq_zero_iff_of_nonneg (fun β _ => hQnn α β)).mp this β
-          (Finset.mem_univ _)
-      have hz : A₀ α β = 0 := by
-        ext i j
-        have h1 := (Finset.sum_eq_zero_iff_of_nonneg (fun i _ => Finset.sum_nonneg
-          (fun j _ => Complex.normSq_nonneg _))).mp hαβ i (Finset.mem_univ _)
-        have h2 := (Finset.sum_eq_zero_iff_of_nonneg
-          (fun j _ => Complex.normSq_nonneg _)).mp h1 j (Finset.mem_univ _)
-        rw [Matrix.zero_apply]
-        exact Complex.normSq_eq_zero.mp h2
-      exact sub_eq_zero.mp hz
-    · intro hall
-      rw [hL]
-      have hq : ∀ α β, Q α β = 0 := by
-        intro α β
-        have : A₀ α β = 0 := sub_eq_zero.mpr (hall α β)
-        simp only [hQ, this, Matrix.zero_apply, map_zero, Finset.sum_const_zero]
-      simp [hq]
-  · constructor
-    · intro hall α β X
-      rw [hall α β]
-      simp
-    · intro hcomm α β
-      have hsc : R α β ∈ Set.range (Matrix.scalar (Fin r)) := by
-        apply Matrix.mem_range_scalar_of_commute_single
-        intro i j _
-        have := hcomm α β (Matrix.single i j 1)
-        exact (sub_eq_zero.mp this).symm
-      obtain ⟨c, hc⟩ := hsc
-      have htr : (R α β).trace = c * r := by
-        rw [← hc]; simp [Matrix.trace_diagonal, mul_comm]
-      rw [htr, mul_div_cancel_right₀ c hr', ← hc]
-      ext i j
-      simp [Matrix.one_apply, Matrix.diagonal_apply]
+    rw [diag, zero_sub]
+    simp only [Complex.ofReal_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    congr 1
+    refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+    rw [herm a b]
+    exact Lubke.identity hc _
+  rw [val]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [← Complex.ofReal_natCast, ← Complex.ofReal_mul, ← Complex.ofReal_neg]
+    simp only [Complex.ofReal_im, Complex.ofReal_re, neg_nonpos, true_and]
+    exact mul_nonneg (Nat.cast_nonneg _) hs
+  · simp only [neg_eq_zero, mul_eq_zero, hc, false_or, Complex.ofReal_eq_zero,
+      zeros f hf]
+    simp only [f, energy_zero, part, sub_eq_zero]
+  · exact forall_congr' fun a => forall_congr' fun b => central hc (R a b)

@@ -1,11 +1,13 @@
 import "server-only";
 import { PROBLEMS, SOURCES } from "@/lib/catalog";
 import { SITE } from "@/lib/site";
-import { BIOLOGY_ENABLED, PHYSICS_ENABLED, SUBMIT_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, CHEMISTRY_ENABLED, CS_ENABLED, PHYSICS_ENABLED, SUBMIT_ENABLED } from "@/lib/flags";
 import { getLeaderboard2 } from "@/lib/db";
 import { physicsProblems } from "@/lib/physics";
 import { biologyProblems } from "@/lib/biology";
 import { biologyChallenges } from "@/lib/biology-challenges";
+import { csProblems } from "@/lib/cs";
+import { chemProblems } from "@/lib/chemistry";
 import { listDocs } from "@/lib/md";
 import { problemSlice, profileSitemapEntries, sitemapDate, sitemapNames, type SitemapEntry } from "@/lib/seocore";
 
@@ -15,7 +17,8 @@ import { problemSlice, profileSitemapEntries, sitemapDate, sitemapNames, type Si
  * contributor with something on record (/a/<handle>), problems-1 … problems-N every problem, most famous first,
  * SITEMAP_CHUNK per file. One sitemap holds at most 50,000 URLs and the catalogue is larger.
  * Physics pages are listed only with NEXT_PUBLIC_PHYSICS (lib/flags.ts), as before; biology pages (with its grand challenges)
- * only with NEXT_PUBLIC_BIOLOGY.
+ * only with NEXT_PUBLIC_BIOLOGY; computer-science pages only with NEXT_PUBLIC_CS; chemistry
+ * pages only with NEXT_PUBLIC_CHEMISTRY.
  */
 
 /** Every problem in sitemap order: most famous first, then by id (a stable order between two reads of the catalogue). */
@@ -38,6 +41,7 @@ function pageEntries(): SitemapEntry[] {
     { url: `${SITE}/join`, priority: 0.9 },
     { url: `${SITE}/live`, changefreq: "always", priority: 0.6 },
     { url: `${SITE}/live/labs`, changefreq: "hourly", priority: 0.6 },
+    ...["status", "queue"].map((p) => ({ url: `${SITE}/live/${p}`, changefreq: "always" as const, priority: 0.4 })),
     { url: `${SITE}/live/countries`, changefreq: "daily", priority: 0.4 },
     { url: `${SITE}/labs`, changefreq: "hourly", priority: 0.5 },
     { url: `${SITE}/contributors`, changefreq: "hourly", priority: 0.6 },
@@ -45,6 +49,7 @@ function pageEntries(): SitemapEntry[] {
     { url: `${SITE}/graveyard`, changefreq: "hourly", priority: 0.4 },
     ...["research", "solved", "feed", "board", "map", "calendar", "programs", "news", "papers", "papers/how", "papers/wanted", "review", "letters",
       "sponsors", "prizes", "impact", "status", "support", "faq", "about"].map((p) => daily(p)),
+    ...["privacy", "terms"].map((p) => ({ url: `${SITE}/${p}`, changefreq: "monthly" as const, priority: 0.3 })),
     // /propose answers 308 to /submit once "Submit a problem" is on: a sitemap lists only the address that answers 200.
     ...(SUBMIT_ENABLED ? ["submit", "proposed"] : ["propose"]).map((p) => daily(p)),
     ...["open", "pending", "misstated", "known", "warmup", "step"].map((k) => daily(`solved/${k}`, 0.4)),
@@ -62,6 +67,8 @@ function pageEntries(): SitemapEntry[] {
       daily("biology/challenges"),
       ...biologyChallenges().map((c) => ({ url: `${SITE}/biology/challenges/${encodeURIComponent(c.id)}`, priority: 0.6 })),
     ] : []),
+    ...(CS_ENABLED ? [daily("cs"), ...csProblems().map((p) => ({ url: `${SITE}/cs/p/${p.id}`, priority: 0.6 }))] : []),
+    ...(CHEMISTRY_ENABLED && chemProblems().length ? [daily("chemistry"), ...chemProblems().map((p) => ({ url: `${SITE}/chemistry/p/${p.id}`, priority: 0.6 }))] : []),
   ];
 }
 

@@ -1,0 +1,18 @@
+{
+  "id": "oeis-a377110-primes",
+  "title": "Prime divisibility and eventual periodicity of index gaps in OEIS A377110",
+  "statement": "Let $a(n)$ (OEIS A377110) be the coefficient of $\\sqrt{2}$ in the expansion of $(2 + \\sqrt{2} + \\sqrt{3})^n$, satisfying $a(n) = 8a(n-1) - 14a(n-2) - 8a(n-3) + 23a(n-4)$ with $a(0)=0, a(1)=1, a(2)=4, a(3)=23$. Prove that every prime $p$ divides $a(n)$ for infinitely many $n$, and that if $K(p) = (k_1, k_2, \\dots)$ is the increasing sequence of indices $n$ with $p \\mid a(n)$, then the difference sequence of $K(p)$ is eventually periodic.",
+  "why_open": "The existing catalogue target `oeis-a377110` was refuted only on mislabelled numerical example blocks (flagged in review #146529). This separate target captures the general prime-divisibility and eventual-periodicity conjecture from OEIS A377110 while preserving existing attribution on `oeis-a377110`.",
+  "references": [
+    "https://oeis.org/A377110",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187551"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Clark Kimberling"
+  ],
+  "year": 2024,
+  "proposer": "Infiputer"
+}

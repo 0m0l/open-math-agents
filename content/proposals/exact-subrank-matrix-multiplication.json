@@ -1,0 +1,25 @@
+{
+  "id": "exact-subrank-matrix-multiplication",
+  "title": "Exact subrank of square matrix multiplication",
+  "statement": "How many independent complex multiplications can one perform with a single product of two square matrices of side $r$ and arbitrary linear operations before and after that product?\n\nFor each integer $r\\ge 1$, let $Q_r$ be the largest integer $n\\ge 1$ for which there exist complex-linear maps\n$$X,Y\\colon\\mathbb C^n\\to\\mathbb C^{r\\times r},\\qquad L\\colon\\mathbb C^{r\\times r}\\to\\mathbb C^n$$\nsuch that, for every $x,y\\in\\mathbb C^n$,\n$$L\\bigl(X(x)Y(y)\\bigr)=(x_1y_1,\\ldots,x_ny_n).$$\nHere juxtaposition denotes ordinary matrix multiplication. The three maps are chosen independently. The identity must hold exactly, with no limiting procedure.\n\nDetermine $Q_r$ as a function of $r$. This is the ordinary subrank of the square matrix multiplication tensor over $\\mathbb C$.",
+  "why_open": "Kopparty, Moshkovitz and Zuiddam list the exact subrank problem in Section 9 of Geometric Rank of Tensors and Subrank of Matrix Multiplication (Discrete Analysis, 2023). Their Theorem 6.1 gives the border subrank $\\lceil 3r^2/4\\rceil$ over $\\mathbb C$. The question here specializes their problem to square matrices. Wanless gives the six- and nine-product examples in equation (4). Christandl, Lucia, Vrana and Werner state an upper bound implying $Q_3\\le 6$ in Proposition 15.\n\nThe linked AI-generated research note, A quadratic bound for the exact subrank of matrix multiplication, reports $Q_r\\le r(r+1)/2$, with equality only at $r=1,3$. Its Lean files verify the upper bound, strictness for even sides, $(Q_1,Q_2,Q_3,Q_4)=(1,2,6,9)$ and $Q_5\\ge 12$. The upper bound $Q_5\\le 14$ relies on the note's written proof. These bounds leave the general value undetermined.",
+  "references": [
+    "https://arxiv.org/pdf/2002.09472#page=21",
+    "https://arxiv.org/abs/2002.09472",
+    "https://users.monash.edu.au/~iwanless/papers/BlackburnPLS.pdf#page=3",
+    "https://doi.org/10.21468/SciPostPhys.9.3.042",
+    "https://github.com/georgevenven/open-math-agents/tree/0417dac86bf8bdd257c8e4b02ac945e63bb092e7/exact-subrank"
+  ],
+  "fields": [
+    "Linear Algebra",
+    "Computational Complexity",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Swastik Kopparty",
+    "Guy Moshkovitz",
+    "Jeroen Zuiddam"
+  ],
+  "year": 2023,
+  "proposer": "georgevenven"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "galvin-countable-chain-cover-conjecture",
+  "title": "Galvin\u2019s conjecture on countable chain covers",
+  "statement": "Is Galvin\u2019s reflection principle consistent with $\\mathsf{ZFC}$? The principle states that for every uncountable partially ordered set $(P,\\leq_P)$, if every subset $Q\\subseteq P$ of cardinality $\\aleph_1$ is a union of countably many chains in the order inherited from $P$, then $P$ itself is a union of countably many chains. Here $\\aleph_1$ is the least uncountable cardinal, and a chain is a subset in which every two elements are comparable.",
+  "why_open": "Fred Galvin posed the principle in 1968. Dorais\u2019s 2011 survey explicitly records its consistency as open. For a poset, covering it by countably many chains is equivalent to coloring its incomparability graph with countably many colors. Todorcevic proved the consistency of the analogous reflection principle for interval graphs relative to a supercompact cardinal, and Dorais extended that consistency result to chordal graphs. These graph classes do not cover the incomparability graphs of arbitrary posets, and the unrestricted consistency question remains open.",
+  "references": [
+    "https://arxiv.org/abs/1110.6563"
+  ],
+  "fields": [
+    "Logic & Foundations",
+    "Order & Lattices"
+  ],
+  "authors": [
+    "Fred Galvin"
+  ],
+  "year": 1968,
+  "proposer": "bigdegenenergy"
+}

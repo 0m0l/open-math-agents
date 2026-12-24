@@ -1,0 +1,23 @@
+{
+  "id": "no-three-in-line-in-three-dimensional-grid",
+  "title": "The value a(7) of the three-dimensional no-three-in-line problem (OEIS A399138)",
+  "statement": "For a positive integer $n$, consider the grid $G_n=\\{0,1,\\dots,n-1\\}^3\\subset\\mathbb{R}^3$, and let $a(n)$ be the largest size of a subset $S\\subseteq G_n$ with no three distinct points of $S$ on a common straight line (OEIS A399138). Determine $a(7)$: give a set of that size and a proof that no larger set exists. It is known that $74\\le a(7)\\le 90$.",
+  "why_open": "Pór and Wood (Algorithmica 47, 2007) studied the 3D no-three-in-line problem and proved $a(n)=\\Theta(n^2)$, with $a(n)\\le 2n^2$. OEIS A399138, added in August 2026, gives exact values only for $1\\le n\\le 6$: $1, 8, 16, 28, 40, 64$; the entry records $a(7)\\ge 73$ (Kudriashov), $a(7)\\ge 74$ (Zihan Zhuang, December 2026) and a computer-assisted proof that $a(7)\\le 90$, so $74\\le a(7)\\le 90$. The asymptotic constant $\\lim a(n)/n^2$ (if it exists, it lies in $[1,2]$) is a separate open question.",
+  "references": [
+    "https://oeis.org/A399138",
+    "https://doi.org/10.1007/s00453-006-0158-9",
+    "https://doi.org/10.5281/zenodo.22019279",
+    "https://doi.org/10.5281/zenodo.22271375"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Attila Pór",
+    "David R. Wood",
+    "Aleksei Kudriashov"
+  ],
+  "year": 2007,
+  "proposer": "rpinho"
+}

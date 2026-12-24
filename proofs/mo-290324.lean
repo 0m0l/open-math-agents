@@ -1,107 +1,64 @@
 import OMAStatements.S_mo_290324
+/- References:
+John, Nested trigonometric integral, 2018, https://mathoverflow.net/questions/290324
+Mathlib contributors, integral_cos_pow and integral_cos, https://leanprover-community.github.io/mathlib4_docs/Mathlib/Analysis/SpecialFunctions/Integrals/Basic.html
+-/
 
-open scoped BigOperators
-open OMA.S_mo_290324
-
-private lemma integral_cos_pow_two_pi (d : ℕ) :
-    (∫ φ in (0 : ℝ)..2 * Real.pi, Real.cos φ ^ d) = cosineMoment d := by
-  induction d using Nat.strongRecOn with
-  | ind d ih =>
-    match d with
-    | 0 =>
-      simp [cosineMoment]
-    | 1 =>
-      simp [cosineMoment]
-    | n + 2 =>
-      rw [integral_cos_pow]
-      simp only [Real.sin_two_pi, mul_zero, Real.sin_zero, sub_self, zero_div, zero_add]
-      rw [ih n (by omega)]
-      dsimp only [cosineMoment]
-      have hmod : (n + 2) % 2 = n % 2 := by omega
-      rw [hmod]
-      split_ifs with heven
-      · have hdiv : (n + 2) / 2 = n / 2 + 1 := by omega
-        rw [hdiv, Finset.prod_range_succ]
-        have hn : (2 : ℝ) * (n / 2 : ℕ) = (n : ℝ) := by
-          exact_mod_cast (by omega : 2 * (n / 2) = n)
-        rw [hn]
-        ring
-      · ring
+open Real MeasureTheory OMA.S_mo_290324
+theorem mo290324_integral_cos_pow (d : ℕ) :
+    (∫ t in (0 : ℝ)..2 * π, cos t ^ d) = cosineMoment d := by
+  induction d using Nat.twoStepInduction with
+  | zero => simp [cosineMoment]
+  | one => simp [cosineMoment, integral_cos]
+  | more n h₀ _ =>
+    rw [integral_cos_pow, h₀]
+    simp only [sin_two_pi, sin_zero, mul_zero, sub_self, zero_div, zero_add]
+    unfold cosineMoment
+    rw [show (n + 2) % 2 = n % 2 by omega, show (n + 2) / 2 = n / 2 + 1 by omega]
+    split_ifs with h
+    · rw [Finset.prod_range_succ]
+      have hn : (n : ℝ) = 2 * ((n / 2 : ℕ) : ℝ) := by exact_mod_cast (show n = 2 * (n / 2) by omega)
+      rw [hn]
+      ring
+    · simp
 
 theorem OMA.solution : type_of% @OMA.S_mo_290324.main := by
-  intro a b hb1 hb0
-  let coeff (ij : ℕ × ℕ) : ℝ :=
-    ((-1) ^ ij.1 * a ^ (2 * ij.1 + 1) / (Nat.factorial (2 * ij.1 + 1) : ℝ)) * (-b) ^ ij.2
-  let F (ij : ℕ × ℕ) (φ : ℝ) : ℝ := coeff ij * Real.cos φ ^ (2 * ij.1 + 1 + ij.2)
-  let bound (ij : ℕ × ℕ) (_ : ℝ) : ℝ :=
-    (|a| ^ (2 * ij.1 + 1) / (Nat.factorial (2 * ij.1 + 1) : ℝ)) * (-b) ^ ij.2
-  have hnb_pos : 0 < -b := by linarith
-  have hsum_sin_abs : Summable (fun i : ℕ => |a| ^ (2 * i + 1) / (Nat.factorial (2 * i + 1) : ℝ)) := by
-    have hinj : Function.Injective (fun i : ℕ => 2 * i + 1) := fun i j h => by
-      dsimp only at h
-      omega
-    exact (Real.summable_pow_div_factorial |a|).comp_injective hinj
-  have hsum_geom : Summable (fun j : ℕ => (-b) ^ j) :=
-    summable_geometric_of_lt_one hnb_pos.le (by linarith)
-  have hbound_sum : Summable (fun ij : ℕ × ℕ => bound ij 0) :=
-    hsum_sin_abs.mul_of_nonneg hsum_geom (fun _ => by positivity) (fun _ => by positivity)
-  have hF_bound : ∀ (ij : ℕ × ℕ) (φ : ℝ), ‖F ij φ‖ ≤ bound ij φ := by
-    intro ij φ
-    dsimp only [F, coeff, bound]
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow,
-      one_mul, abs_pow, Nat.abs_cast, abs_pow, abs_of_pos hnb_pos, abs_pow]
-    have hcos : |Real.cos φ| ^ (2 * ij.1 + 1 + ij.2) ≤ 1 :=
-      pow_le_one₀ (abs_nonneg _) (Real.abs_cos_le_one φ)
-    calc
-      |a| ^ (2 * ij.1 + 1) / (Nat.factorial (2 * ij.1 + 1) : ℝ) * (-b) ^ ij.2 *
-          |Real.cos φ| ^ (2 * ij.1 + 1 + ij.2)
-          ≤ |a| ^ (2 * ij.1 + 1) / (Nat.factorial (2 * ij.1 + 1) : ℝ) * (-b) ^ ij.2 * 1 := by
-            gcongr
-      _ = |a| ^ (2 * ij.1 + 1) / (Nat.factorial (2 * ij.1 + 1) : ℝ) * (-b) ^ ij.2 := mul_one _
-  have hlim : ∀ φ : ℝ,
-      HasSum (fun ij : ℕ × ℕ => F ij φ) (Real.sin (a * Real.cos φ) / (1 + b * Real.cos φ)) := by
-    intro φ
-    have hsin : HasSum (fun i : ℕ =>
-        (-1) ^ i * (a * Real.cos φ) ^ (2 * i + 1) / (Nat.factorial (2 * i + 1) : ℝ))
-        (Real.sin (a * Real.cos φ)) :=
-      Real.hasSum_sin (a * Real.cos φ)
-    have hnorm : ‖-b * Real.cos φ‖ < 1 := by
-      rw [Real.norm_eq_abs, abs_mul, abs_of_pos (by linarith : 0 < -b)]
-      have h1 : |Real.cos φ| ≤ 1 := Real.abs_cos_le_one φ
-      nlinarith
-    have hgeom : HasSum (fun j : ℕ => (-b * Real.cos φ) ^ j) (1 + b * Real.cos φ)⁻¹ := by
-      have h := hasSum_geometric_of_norm_lt_one hnorm
-      have heq : 1 - -b * Real.cos φ = 1 + b * Real.cos φ := by ring
-      rwa [heq] at h
-    have hprod_sum : Summable (fun ij : ℕ × ℕ =>
-        ((-1) ^ ij.1 * (a * Real.cos φ) ^ (2 * ij.1 + 1) / (Nat.factorial (2 * ij.1 + 1) : ℝ)) *
-          (-b * Real.cos φ) ^ ij.2) := by
-      refine Summable.of_norm_bounded (g := fun ij => bound ij 0) hbound_sum ?_
-      intro ij
-      have heq :
-          ((-1) ^ ij.1 * (a * Real.cos φ) ^ (2 * ij.1 + 1) / (Nat.factorial (2 * ij.1 + 1) : ℝ)) *
-            (-b * Real.cos φ) ^ ij.2 = F ij φ := by
-        dsimp only [F, coeff]
-        rw [mul_pow, mul_pow, pow_add]
-        ring
-      rw [heq]
-      exact hF_bound ij φ
-    have hmul := hsin.mul hgeom hprod_sum
+  intro a b hb hb'
+  let c (x : ℝ) (n : ℕ) := (-1 : ℝ) ^ n * x ^ (2 * n + 1) / ((2 * n + 1).factorial : ℝ)
+  let g (x : ℝ) (n : ℕ) := x ^ n
+  let F (ij : ℕ × ℕ) (t : ℝ) :=
+    (c a ij.1 * g (-b) ij.2) * cos t ^ (2 * ij.1 + 1 + ij.2)
+  have hsin (x : ℝ) : HasSum (c x) (sin x) := Real.hasSum_sin x
+  have hb₁ : ‖-b‖ < 1 := by rw [norm_neg, Real.norm_eq_abs, abs_of_neg hb']; linarith
+  have hgeo {x : ℝ} (hx : ‖x‖ < 1) : HasSum (g x) (1 - x)⁻¹ :=
+    hasSum_geometric_of_norm_lt_one hx
+  have hbound := (hsin a).summable.norm.mul_norm (hgeo hb₁).summable.norm
+  have hcos (t : ℝ) : ‖cos t‖ ≤ 1 := abs_cos_le_one t
+  have hsum (t : ℝ) : HasSum (fun ij => F ij t) (sin (a * cos t) / (1 + b * cos t)) := by
+    have hx : ‖-b * cos t‖ < 1 := by
+      rw [norm_mul]
+      exact (mul_le_of_le_one_right (norm_nonneg _) (hcos t)).trans_lt hb₁
+    have hs := hsin (a * cos t)
+    have hg := hgeo hx
+    have hp := hs.mul hg (hs.summable.norm.mul_norm hg.summable.norm).of_norm
+    rw [neg_mul, sub_neg_eq_add] at hp
     rw [div_eq_mul_inv]
-    refine hmul.congr_fun ?_
+    apply hp.congr_fun
     intro ij
-    dsimp only [F, coeff]
-    rw [mul_pow, mul_pow, pow_add]
+    dsimp [F, c, g]
+    rw [pow_add, mul_pow, ← neg_mul, mul_pow]
     ring
-  have hswap := intervalIntegral.hasSum_integral_of_dominated_convergence
-    (μ := MeasureTheory.volume) (a := (0 : ℝ)) (b := 2 * Real.pi)
-    bound
-    (fun ij => (by dsimp only [F]; fun_prop : Continuous (F ij)).aestronglyMeasurable)
-    (fun ij => Filter.Eventually.of_forall fun φ _ => hF_bound ij φ)
-    (Filter.Eventually.of_forall fun _ _ => hbound_sum)
-    (by simpa [bound] using intervalIntegrable_const (c := ∑' n : ℕ × ℕ, bound n 0))
-    (Filter.Eventually.of_forall fun φ _ => hlim φ)
-  refine hswap.congr_fun ?_
+  have hi := intervalIntegral.hasSum_integral_of_dominated_convergence
+    (μ := volume) (a := 0) (b := 2 * π) (F := F)
+    (fun ij _ => ‖c a ij.1 * g (-b) ij.2‖)
+    (fun ij => (show Continuous (F ij) by dsimp [F]; fun_prop).aestronglyMeasurable)
+    (fun ij => Filter.Eventually.of_forall (fun t _ => by
+      dsimp [F]
+      rw [abs_mul, abs_pow]
+      exact mul_le_of_le_one_right (abs_nonneg _) (pow_le_one₀ (abs_nonneg _) (hcos t))))
+    (Filter.Eventually.of_forall (fun _ _ => hbound))
+    intervalIntegrable_const (Filter.Eventually.of_forall (fun t _ => hsum t))
+  apply hi.congr_fun
   intro ij
-  dsimp only [F, coeff]
-  rw [intervalIntegral.integral_const_mul, integral_cos_pow_two_pi]
+  dsimp [F, c, g]
+  rw [intervalIntegral.integral_const_mul, mo290324_integral_cos_pow]

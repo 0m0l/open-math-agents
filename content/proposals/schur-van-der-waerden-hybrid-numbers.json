@@ -1,0 +1,25 @@
+{
+  "id": "schur-van-der-waerden-hybrid-numbers",
+  "title": "Schur-van der Waerden hybrid numbers $SW(t)$",
+  "statement": "For an integer $t \\ge 2$, let $SW(t)$ be the least positive integer $N$ such that every red/blue colouring of $\\{1, \\dots, N\\}$ contains either\n\n* red $x, y, z$ with $x + y = z$ (the case $x = y$ is allowed), or\n* a blue $t$-term arithmetic progression (common difference at least $1$).\n\nThe function is well defined: $SW(t) \\le 2\\,w(t; 2)$, where $w(t; 2)$ is the classical van der Waerden number: among the first $w(t; 2)$ points some $t$-term arithmetic progression is monochromatic, and if it is red and no red Schur triple exists, its term-by-term double is an all-blue $t$-term progression within $\\{1, \\dots, 2\\,w(t; 2)\\}$. Also $SW(2) = 4$: blue $\\{1\\}$, red $\\{2, 3\\}$ avoids both patterns on $\\{1, 2, 3\\}$, and on $\\{1, 2, 3, 4\\}$ any three red elements contain a Schur triple (with $x = y$ allowed), while any two blue elements form a $2$-term progression.\n\n**Question.** Are there constants $C\\gt0$ and $k\\gt0$ such that $SW(t)\\le C t^k$ for all integers $t\\ge2$?\n\n**Certified values (December 2026).** $SW(3), \\dots, SW(11) = 8, 17, 25, 38, 57, 93, 107, 123, 174$ and $SW(12) = 321$. For each $t$, the lower bound is an explicit colouring of $\\{1, \\dots, SW(t)-1\\}$ checked by direct computation, and the upper bound is a CaDiCaL unsatisfiability proof of the natural CNF encoding, verified by the independent checkers drat-trim and lrat-check and by the formally verified checker cake_lpr. Two independently written encoders produce identical clause sets; for example the $N = 321, t = 12$ instance has $321$ variables and $30\\,284$ clauses ($25\\,760$ Schur clauses and $4\\,524$ progression clauses), and the $320$-colouring has $85$ red and $235$ blue elements.\n\n**The case $t=13$.** A coloring posted by a reviewer avoids both patterns on $\\{1,\\dots,349\\}$. Direct enumeration confirms that its 88 red points contain no Schur triple and its 261 blue points contain no 13-term progression. Thus $SW(13) \\ge 350$, ruling out the earlier guess of 349. The reviewer also reported three SAT solvers returning UNSAT at $N=350$ ($350$ variables and $35\\,555$ clauses), which would give $SW(13)=350$. No independently checkable upper-bound certificate was posted, so 350 is not included in the certified values above.\n\n**Periodic lower bounds.** For a prime $p$ and a nonempty sum-free set $A \\subset \\mathbb{Z}/p\\mathbb{Z}$, let $g(A)$ be the maximum length of a progression of nonzero step modulo $p$ avoiding $A$. If $t>g(A)$, color $\\{1,\\dots,p(t-1)\\}$ red exactly on residues in $A$. A red Schur triple would give one in $A$ modulo $p$. A progression of positive step divisible by $p$ does not fit, and one with step not divisible by $p$ meets $A$. Thus $SW(t)\\ge p(t-1)+1$. The original set $A=\\{2,5,6,14,15,23,24,27\\}$ at $p=29$ has $g(A)=11$, giving $SW(t)\\ge29(t-1)+1$ for $t\\ge12$.\n\nA reviewer pointed out the following consequence. Take $A=\\{r\\in\\{0,\\ldots,p-1\\}:p/3\\lt r<2p/3\\}$. The sum of two such residues cannot lie in $A$ modulo $p$. For primes $p\\ge5$, $|A|\\ge(p-2)/3$. Each nonzero step visits every residue once per cycle, so $g(A)\\le p-|A|\\le(2p+2)/3$. The largest prime $p\\le(3t-5)/2$ therefore gives $t>g(A)$ for large $t$. By the prime number theorem, $p=(3/2-o(1))t$, so $SW(t)\\ge(3/2-o(1))t^2$. This rules out subquadratic growth but does not settle whether a polynomial upper bound exists.",
+  "why_open": "The proposer posed this family in December 2026. The case $t=3$ is a textbook exercise (Jungic, Introduction to Ramsey Theory, Exercise 4.5.4) and is cited, not claimed. The proposer's searches did not identify the general family in the OEIS, Landman and Robertson's Ramsey Theory on the Integers (2nd ed.), zbMATH Open, arXiv, or MathOverflow. The closest related problems found were mixed van der Waerden numbers, off-diagonal Rado-type numbers, the same-color Schur and progression hybrid in Landman and Robertson (Examples 9.37 and 9.38), and rainbow sub-Ramsey numbers. None uses the same pair of color-specific patterns. The December 2026 review confirms the lower bound $SW(13)\\ge350$, reports solver evidence at $N=350$, and gives an asymptotic quadratic lower bound. Neither the review nor the literature found in those searches determines the values for $t\\ge14$ or settles the polynomial upper-bound question.",
+  "references": [
+    "https://eudml.org/doc/145475",
+    "https://zbmath.org/?q=an:53.0073.12",
+    "https://doi.org/10.1090/stml/073",
+    "https://doi.org/10.1016/0012-365X%2879%2990090-6",
+    "https://www.sfu.ca/~vjungic/Ramsey/RamseyNotes.pdf",
+    "https://emis.muni.cz/journals/INTEGERS/papers/a12int2005/a12int2005.pdf",
+    "https://arxiv.org/abs/1711.08076",
+    "https://arxiv.org/abs/math/0606451"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory"
+  ],
+  "authors": [
+    "Kevin Buehler, with AI assistance"
+  ],
+  "year": 2026,
+  "proposer": "kbuehler17"
+}

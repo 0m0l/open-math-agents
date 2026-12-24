@@ -3,94 +3,78 @@ import OMAStatements.S_mo_353604
 open OMA.S_mo_353604
 
 theorem OMA.solution : type_of% @OMA.S_mo_353604.main := by
-  intro a b A c p q w hab hA hc hcoeff D N hD hN hD0 hDirRange hNeuRange
-  have transfer (L : ℝ) (hL : 0 < L) (hDir : Eigen p q w a b L true) :
-      Eigen p q w a b L false := by
-    unfold Eigen at hDir ⊢
-    rcases hDir with ⟨y, v, ⟨z, hz, hyz⟩, hder, hbd⟩
-    change y a = 0 ∧ y b = 0 at hbd
-    have hsum (x : ℝ) (hx : x ∈ Set.Icc a b) :
-        q x + L * w x = (c + L) * w x := by
-      rw [(hcoeff x hx).2.2]
-      ring
-    have hscale (x : ℝ) (hx : x ∈ Set.Icc a b) :
-        -(q x + L * w x) = -(A * (c + L)) / p x := by
-      have hprod := (hcoeff x hx).2.1
-      have hp : p x ≠ 0 := by
+  intro a b A c p q w hab hA hc hcoeff D N hD hN hD0 hED hEN
+  have hneg_c : Eigen p q w a b (-c) false := by
+    refine ⟨fun _ => 1, fun _ => 0, ⟨a, Set.left_mem_Icc.mpr hab.le, one_ne_zero⟩, ?_, rfl, rfl⟩
+    intro x hx
+    have hq : q x = c * w x := (hcoeff x hx).2.2
+    constructor
+    · simpa using hasDerivWithinAt_const x (Set.Icc a b) (1 : ℝ)
+    · have hzero : -(q x + -c * w x) * (1 : ℝ) = 0 := by rw [hq]; ring
+      rw [hzero]
+      exact hasDerivWithinAt_const x (Set.Icc a b) (0 : ℝ)
+  have hN0_lt_D0 : N 0 < D 0 := by
+    rcases (hEN (-c)).mp hneg_c with ⟨k0, hk0⟩
+    have h0le : N 0 ≤ N k0 := hN.monotone (Nat.zero_le k0)
+    linarith
+  have hD_to_N : ∀ L : ℝ, 0 < L → Eigen p q w a b L true → Eigen p q w a b L false := by
+    intro L hL ⟨y, v, ⟨x0, hx0, hy0⟩, hder, hya, hyb⟩
+    have h_exists_v : ∃ x ∈ Set.Icc a b, v x ≠ 0 := by
+      by_contra hall
+      push Not at hall
+      have hderiv0 : ∀ x ∈ Set.Icc a b, fderivWithin ℝ y (Set.Icc a b) x = 0 := by
+        intro x hx
+        have hd : HasDerivWithinAt y 0 (Set.Icc a b) x := by
+          have := (hder x hx).1
+          rwa [hall x hx, zero_div] at this
+        simpa using hd.hasFDerivWithinAt.fderivWithin (uniqueDiffOn_Icc hab x hx)
+      have hdiff : DifferentiableOn ℝ y (Set.Icc a b) := fun x hx =>
+        (hder x hx).1.differentiableWithinAt
+      have hconst := Convex.is_const_of_fderivWithin_eq_zero (convex_Icc a b) hdiff hderiv0
+        hx0 (Set.left_mem_Icc.mpr hab.le)
+      exact hy0 (hconst.trans hya)
+    refine ⟨v, fun x => -((c + L) * A) * y x, h_exists_v, ?_, ?_, ?_⟩
+    · intro x hx
+      have ⟨_, hpw, hq⟩ := hcoeff x hx
+      have hp_ne : p x ≠ 0 := by
         intro hp0
-        apply (ne_of_gt hA)
-        simpa only [hp0, zero_mul] using hprod.symm
-      apply (eq_div_iff hp).2
-      rw [hsum x hx, ← hprod]
-      ring
-    refine ⟨v, (fun t => -(A * (c + L)) * y t), ?_, ?_, ?_⟩
-    · by_contra h
-      have hvzero (t : ℝ) (ht : t ∈ Set.Icc a b) : v t = 0 := by
-        by_contra ht0
-        exact h ⟨t, ht, ht0⟩
-      have hv0 : HasDerivWithinAt v 0 (Set.Icc a b) z :=
-        (hasDerivWithinAt_const z (Set.Icc a b) (0 : ℝ)).congr
-          hvzero (hvzero z hz)
-      have hdiff : UniqueDiffWithinAt ℝ (Set.Icc a b) z :=
-        uniqueDiffOn_Icc hab z hz
-      have hzder : -(q z + L * w z) * y z = 0 :=
-        ((hder z hz).2.derivWithin hdiff).symm.trans (hv0.derivWithin hdiff)
-      have hpos : 0 < q z + L * w z := by
-        rw [hsum z hz]
-        exact mul_pos (add_pos hc hL) (hcoeff z hz).1
-      exact (mul_ne_zero (ne_of_lt (neg_lt_zero.mpr hpos)) hyz) hzder
-    · intro x hx
+        rw [hp0, zero_mul] at hpw
+        linarith
       constructor
-      · change HasDerivWithinAt v (-(A * (c + L)) * y x / p x) (Set.Icc a b) x
-        rw [mul_div_right_comm, ← hscale x hx]
+      · have hval : -(q x + L * w x) * y x = -((c + L) * A) * y x / p x := by
+          rw [hq, ← hpw]
+          field_simp [hp_ne]
+        rw [← hval]
         exact (hder x hx).2
-      · change HasDerivWithinAt (fun t => -(A * (c + L)) * y t)
-          (-(q x + L * w x) * v x) (Set.Icc a b) x
-        rw [hscale x hx, mul_comm_div]
-        exact (hder x hx).1.const_mul _
-    · change -(A * (c + L)) * y a = 0 ∧ -(A * (c + L)) * y b = 0
-      simp only [hbd.1, hbd.2, mul_zero, and_self]
-
-  have hconst : Eigen p q w a b (-c) false := by
-    unfold Eigen
-    refine ⟨(fun _ => 1), (fun _ => 0), ?_, ?_, ?_⟩
-    · exact ⟨a, ⟨le_rfl, hab.le⟩, one_ne_zero⟩
-    · intro x hx
-      have hcancel : q x + (-c) * w x = 0 := by
-        rw [(hcoeff x hx).2.2]
-        ring
-      constructor
-      · simpa only [zero_div] using hasDerivWithinAt_const x (Set.Icc a b) (1 : ℝ)
-      · simpa only [hcancel, neg_zero, zero_mul] using
-          hasDerivWithinAt_const x (Set.Icc a b) (0 : ℝ)
-    · exact ⟨rfl, rfl⟩
-
-  obtain ⟨j, hj⟩ := (hNeuRange (-c)).mp hconst
-  have hN0 : N 0 ≤ -c := by
-    rw [← hj]
-    exact hN.monotone (Nat.zero_le j)
-  have hmem (i : ℕ) : D i ∈ Set.range N := by
-    have hpos : 0 < D i := lt_of_lt_of_le hD0 (hD.monotone (Nat.zero_le i))
-    exact (hNeuRange (D i)).mp
-      (transfer (D i) hpos ((hDirRange (D i)).mpr ⟨i, rfl⟩))
-
+      · have hmul := (hder x hx).1.const_mul (-((c + L) * A))
+        have hval : -((c + L) * A) * (v x / p x) = -(q x + L * w x) * v x := by
+          rw [hq, ← hpw]
+          field_simp [hp_ne]
+        rwa [hval] at hmul
+    · simp [hya]
+    · simp [hyb]
+  have hD_in_N : ∀ i : ℕ, ∃ k : ℕ, N k = D i := by
+    intro i
+    have hDi_pos : 0 < D i := lt_of_lt_of_le hD0 (hD.monotone (Nat.zero_le i))
+    have hEDi : Eigen p q w a b (D i) true := (hED (D i)).mpr ⟨i, rfl⟩
+    exact (hEN (D i)).mp (hD_to_N (D i) hDi_pos hEDi)
+  choose f hf using hD_in_N
+  have hf0 : 1 ≤ f 0 := by
+    by_contra hlt
+    have hf0_eq : f 0 = 0 := by omega
+    have h0 : N 0 = D 0 := by simpa [hf0_eq] using hf 0
+    linarith
+  have hf_strict : StrictMono f := by
+    intro i j hij
+    have hlt : N (f i) < N (f j) := by rw [hf i, hf j]; exact hD hij
+    exact hN.lt_iff_lt.mp hlt
+  have hf_ge : ∀ i : ℕ, i + 1 ≤ f i := by
+    intro i
+    induction i with
+    | zero => exact hf0
+    | succ m ih =>
+      have hlt : f m < f (m + 1) := hf_strict (Nat.lt_succ_self m)
+      omega
   intro i
-  induction i with
-  | zero =>
-    obtain ⟨k, hk⟩ := hmem 0
-    have hn : N 0 < N k := by
-      rw [hk]
-      exact hN0.trans_lt (lt_trans (neg_lt_zero.mpr hc) hD0)
-    have hindex : 0 < k := hN.lt_iff_lt.mp hn
-    rw [← hk]
-    exact hN.monotone (Nat.succ_le_of_lt hindex)
-  | succ i ih =>
-    obtain ⟨k, hk⟩ := hmem (i + 1)
-    have hs : D i < D (i + 1) := hD (Nat.lt_succ_self i)
-    have hn : N (i + 1) < N k := by
-      rw [hk]
-      exact lt_of_le_of_lt ih hs
-    have hindex : i + 1 < k := hN.lt_iff_lt.mp hn
-    change N ((i + 1) + 1) ≤ D (i + 1)
-    rw [← hk]
-    exact hN.monotone (Nat.succ_le_of_lt hindex)
+  calc N (i + 1) ≤ N (f i) := hN.monotone (hf_ge i)
+    _ = D i := hf i

@@ -1,214 +1,183 @@
 import OMAStatements.S_mo_13427
-import Mathlib.Algebra.MonoidAlgebra.Basic
+import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.LinearAlgebra.BilinearMap
 
-open OMA.S_mo_13427
+namespace OMA.ContextProof
 
-private noncomputable def phi {A : Type} (L : FreeMonoid A → ℝ) :
-    MonoidAlgebra ℝ (FreeMonoid A) →ₗ[ℝ] (FreeMonoid A × FreeMonoid A → ℝ) where
-  toFun f p := f.coeff.sum fun x r => r * L (p.1 * x * p.2)
-  map_add' f g := by
-    ext p
-    simp [MonoidAlgebra.coeff_add, Finsupp.sum_add_index', add_mul]
-  map_smul' c f := by
-    ext p
-    simp [MonoidAlgebra.coeff_smul, Finsupp.sum_smul_index', mul_assoc, Finsupp.mul_sum]
+open S_mo_13427
 
-private lemma phi_single {A : Type} (L : FreeMonoid A → ℝ) (x : FreeMonoid A) (r : ℝ) :
-    phi L (MonoidAlgebra.single x r) = r • contextVec L x := by
-  ext p
-  simp only [phi, LinearMap.coe_mk, AddHom.coe_mk, contextVec, MonoidAlgebra.coeff_single,
-    Pi.smul_apply, smul_eq_mul]
-  rw [Finsupp.sum_single_index (zero_mul _)]
+noncomputable section
 
-private lemma phi_single_mul {A : Type} (L : FreeMonoid A → ℝ) (w : FreeMonoid A) (r : ℝ)
-    (f : MonoidAlgebra ℝ (FreeMonoid A)) (p : FreeMonoid A × FreeMonoid A) :
-    phi L (MonoidAlgebra.single w r * f) p = r * phi L f (p.1 * w, p.2) := by
-  induction f using MonoidAlgebra.induction_on with
-  | of x =>
-    have h1 : MonoidAlgebra.single w r * MonoidAlgebra.of ℝ (FreeMonoid A) x =
-        MonoidAlgebra.single (w * x) r := by
-      simp [MonoidAlgebra.of_apply, MonoidAlgebra.single_mul_single]
-    rw [h1, phi_single, MonoidAlgebra.of_apply, phi_single]
-    simp [contextVec, mul_assoc]
-  | add f g hf hg =>
-    rw [mul_add, map_add, map_add, Pi.add_apply, Pi.add_apply, hf, hg, mul_add]
-  | smul c f hf =>
-    rw [mul_smul_comm, map_smul, map_smul, Pi.smul_apply, Pi.smul_apply, hf]
-    simp [smul_eq_mul]; ring
+variable {A : Type} (L : FreeMonoid A → ℝ)
 
-private lemma phi_mul_single {A : Type} (L : FreeMonoid A → ℝ) (f : MonoidAlgebra ℝ (FreeMonoid A))
-    (w : FreeMonoid A) (r : ℝ) (p : FreeMonoid A × FreeMonoid A) :
-    phi L (f * MonoidAlgebra.single w r) p = r * phi L f (p.1, w * p.2) := by
-  induction f using MonoidAlgebra.induction_on with
-  | of x =>
-    have h1 : MonoidAlgebra.of ℝ (FreeMonoid A) x * MonoidAlgebra.single w r =
-        MonoidAlgebra.single (x * w) r := by
-      simp [MonoidAlgebra.of_apply, MonoidAlgebra.single_mul_single]
-    rw [h1, phi_single, MonoidAlgebra.of_apply, phi_single]
-    simp [contextVec, mul_assoc]
-  | add f g hf hg =>
-    rw [add_mul, map_add, map_add, Pi.add_apply, Pi.add_apply, hf, hg, mul_add]
-  | smul c f hf =>
-    rw [smul_mul_assoc, map_smul, map_smul, Pi.smul_apply, Pi.smul_apply, hf]
-    simp [smul_eq_mul]; ring
+private abbrev Ambient (A : Type) := FreeMonoid A × FreeMonoid A → ℝ
 
-private lemma phi_mul_eq_zero_of_right {A : Type} (L : FreeMonoid A → ℝ)
-    (a b : MonoidAlgebra ℝ (FreeMonoid A)) (hb : phi L b = 0) :
-    phi L (a * b) = 0 := by
-  induction a using MonoidAlgebra.induction_on with
-  | of w =>
-    ext p
-    rw [MonoidAlgebra.of_apply, phi_single_mul, hb]
-    simp
-  | add a₁ a₂ h₁ h₂ =>
-    rw [add_mul, map_add, h₁, h₂, add_zero]
-  | smul c a h =>
-    rw [smul_mul_assoc, map_smul, h, smul_zero]
+private theorem span_contextVecMem :
+    Submodule.span ℝ (Set.range (contextVecMem L)) = ⊤ := by
+  apply Submodule.map_injective_of_injective (Submodule.injective_subtype (contextSpace L))
+  rw [Submodule.map_span, Submodule.map_top, Submodule.range_subtype, ← Set.range_comp]
+  rfl
 
-private lemma phi_mul_eq_zero_of_left {A : Type} (L : FreeMonoid A → ℝ)
-    (a b : MonoidAlgebra ℝ (FreeMonoid A)) (ha : phi L a = 0) :
-    phi L (a * b) = 0 := by
-  induction b using MonoidAlgebra.induction_on with
-  | of w =>
-    ext p
-    rw [MonoidAlgebra.of_apply, phi_mul_single, ha]
-    simp
-  | add b₁ b₂ h₁ h₂ =>
-    rw [mul_add, map_add, h₁, h₂, add_zero]
-  | smul c b h =>
-    rw [mul_smul_comm, map_smul, h, smul_zero]
+private theorem ext_context {M : Type*} [AddCommMonoid M] [Module ℝ M]
+    {f g : contextSpace L →ₗ[ℝ] M}
+    (h : ∀ x, f (contextVecMem L x) = g (contextVecMem L x)) : f = g := by
+  apply (Submodule.linearMap_eq_iff_of_span_eq_top f g (span_contextVecMem L)).2
+  rintro ⟨_, ⟨x, rfl⟩⟩
+  exact h x
 
-private lemma range_phi_eq {A : Type} (L : FreeMonoid A → ℝ) :
-    LinearMap.range (phi L) = contextSpace L := by
-  apply le_antisymm
-  · rintro _ ⟨f, rfl⟩
-    induction f using MonoidAlgebra.induction_on with
-    | of x =>
-      rw [MonoidAlgebra.of_apply, phi_single, one_smul]
-      exact Submodule.subset_span ⟨x, rfl⟩
-    | add f g hf hg =>
-      rw [map_add]
-      exact Submodule.add_mem _ hf hg
-    | smul c f hf =>
-      rw [map_smul]
-      exact Submodule.smul_mem _ c hf
-  · rw [contextSpace, Submodule.span_le]
+private theorem ext_context₂ {M : Type*} [AddCommMonoid M] [Module ℝ M]
+    {f g : contextSpace L →ₗ[ℝ] contextSpace L →ₗ[ℝ] M}
+    (h : ∀ x y, f (contextVecMem L x) (contextVecMem L y) =
+      g (contextVecMem L x) (contextVecMem L y)) : f = g := by
+  apply ext_context L
+  intro x
+  exact ext_context L (h x)
+
+private def reindex (f : FreeMonoid A × FreeMonoid A → FreeMonoid A × FreeMonoid A)
+    (h : ∀ x, (fun p => contextVec L x (f p)) ∈ Set.range (contextVec L)) :
+    contextSpace L →ₗ[ℝ] contextSpace L := by
+  let T : Ambient A →ₗ[ℝ] Ambient A :=
+    { toFun := fun u p => u (f p)
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  have hT : contextSpace L ≤ (contextSpace L).comap T := by
+    apply Submodule.span_le.mpr
     rintro _ ⟨x, rfl⟩
-    refine ⟨MonoidAlgebra.single x 1, ?_⟩
-    rw [phi_single, one_smul]
+    exact Submodule.subset_span (h x)
+  exact ((T.comp (contextSpace L).subtype).codRestrict (contextSpace L)) fun u => hT u.property
 
+private def leftShift (x : FreeMonoid A) : contextSpace L →ₗ[ℝ] contextSpace L :=
+  reindex L (fun p => (p.1 * x, p.2)) fun y =>
+    ⟨x * y, by
+      funext p
+      simp [contextVec, mul_assoc]⟩
+
+private def rightShift (y : FreeMonoid A) : contextSpace L →ₗ[ℝ] contextSpace L :=
+  reindex L (fun p => (p.1, y * p.2)) fun x =>
+    ⟨x * y, by
+      funext p
+      simp [contextVec, mul_assoc]⟩
+
+private theorem leftShift_gen (x y : FreeMonoid A) :
+    leftShift L x (contextVecMem L y) = contextVecMem L (x * y) := by
+  apply Subtype.ext
+  funext p
+  change L (p.1 * x * y * p.2) = L (p.1 * (x * y) * p.2)
+  rw [mul_assoc p.1 x y]
+
+private theorem rightShift_gen (x y : FreeMonoid A) :
+    rightShift L y (contextVecMem L x) = contextVecMem L (x * y) := by
+  apply Subtype.ext
+  funext p
+  change L (p.1 * x * (y * p.2)) = L (p.1 * (x * y) * p.2)
+  simp only [mul_assoc]
+
+private def words : (FreeMonoid A →₀ ℝ) →ₗ[ℝ] contextSpace L :=
+  Finsupp.linearCombination ℝ (contextVecMem L)
+
+private def shifts :
+    (FreeMonoid A →₀ ℝ) →ₗ[ℝ] contextSpace L →ₗ[ℝ] contextSpace L :=
+  Finsupp.linearCombination ℝ (leftShift L)
+
+private theorem words_surjective : Function.Surjective (words L) := by
+  apply LinearMap.range_eq_top.mp
+  rw [words, Finsupp.range_linearCombination, span_contextVecMem]
+
+private theorem shifts_zero (a : FreeMonoid A →₀ ℝ) (ha : words L a = 0) :
+    shifts L a = 0 := by
+  apply ext_context L
+  intro y
+  have h :
+      (LinearMap.applyₗ (contextVecMem L y)).comp (shifts L) =
+        (rightShift L y).comp (words L) := by
+    apply Finsupp.lhom_ext
+    intro x c
+    change shifts L (Finsupp.single x c) (contextVecMem L y) =
+      rightShift L y (words L (Finsupp.single x c))
+    simp [shifts, words, Finsupp.linearCombination_single, leftShift_gen, rightShift_gen]
+  have hy := LinearMap.congr_fun h a
+  change shifts L a (contextVecMem L y) = rightShift L y (words L a) at hy
+  rw [hy, ha, map_zero, LinearMap.zero_apply]
+
+section
+
+variable {V W X : Type*} [AddCommGroup V] [AddCommGroup W] [AddCommGroup X]
+  [Module ℝ V] [Module ℝ W] [Module ℝ X]
+  (f : V →ₗ[ℝ] W) (g : V →ₗ[ℝ] X)
+  (hf : Function.Surjective f) (h : ∀ a, f a = 0 → g a = 0)
+
+include h in
+private theorem ker_le : LinearMap.ker f ≤ LinearMap.ker g :=
+  fun a ha => LinearMap.mem_ker.mpr (h a (LinearMap.mem_ker.mp ha))
+
+private def descend : W →ₗ[ℝ] X :=
+  (Submodule.liftQ (LinearMap.ker f) g (ker_le f g h)).comp
+    (LinearMap.quotKerEquivOfSurjective f hf).symm.toLinearMap
+
+private theorem descend_apply (a : V) :
+    descend f g hf h (f a) = g a := by
+  change Submodule.liftQ (LinearMap.ker f) g (ker_le f g h)
+    ((LinearMap.quotKerEquivOfSurjective f hf).symm (f a)) = g a
+  rw [LinearMap.quotKerEquivOfSurjective_symm_apply, Submodule.liftQ_apply]
+
+end
+
+private def product : contextSpace L →ₗ[ℝ] contextSpace L →ₗ[ℝ] contextSpace L :=
+  descend (X := contextSpace L →ₗ[ℝ] contextSpace L)
+    (words L) (shifts L) (words_surjective L) (shifts_zero L)
+
+private theorem product_leftShift (x : FreeMonoid A) :
+    product L (contextVecMem L x) = leftShift L x := by
+  have h : words L (Finsupp.single x 1) = contextVecMem L x := by
+    simp [words, Finsupp.linearCombination_single]
+  rw [← h, product, descend_apply]
+  simp [shifts, Finsupp.linearCombination_single]
+
+private theorem product_gen (x y : FreeMonoid A) :
+    product L (contextVecMem L x) (contextVecMem L y) = contextVecMem L (x * y) := by
+  rw [product_leftShift, leftShift_gen]
+
+private theorem product_assoc (u v w : contextSpace L) :
+    product L (product L u v) w = product L u (product L v w) := by
+  let C := contextSpace L
+  have h :
+      (LinearMap.compRight ℝ (product L)).comp (product L) =
+        ((LinearMap.llcomp ℝ C C C).comp (product L)).compl₂ (product L) := by
+    apply ext_context₂ L
+    intro x y
+    change product L (product L (contextVecMem L x) (contextVecMem L y)) =
+      (product L (contextVecMem L x)).comp (product L (contextVecMem L y))
+    rw [product_gen]
+    simp only [product_leftShift]
+    apply LinearMap.ext
+    intro a
+    apply Subtype.ext
+    funext p
+    change (a : Ambient A) (p.1 * (x * y), p.2) =
+      (a : Ambient A) (p.1 * x * y, p.2)
+    rw [mul_assoc p.1 x y]
+  exact LinearMap.congr_fun (LinearMap.congr_fun (LinearMap.congr_fun h u) v) w
+
+end
+
+end OMA.ContextProof
+
+open OMA.S_mo_13427 OMA.ContextProof in
 theorem OMA.solution : type_of% @OMA.S_mo_13427.main := by
   intro A L
-  have hmem : ∀ u : contextSpace L, ∃ a : MonoidAlgebra ℝ (FreeMonoid A), phi L a = u.1 := by
+  refine ⟨product L, ⟨product_gen L, product_assoc L, ?_, ?_⟩, ?_⟩
+  · have h : product L (contextVecMem L 1) = LinearMap.id := by
+      apply ext_context L
+      intro x
+      simp only [product_gen, one_mul, LinearMap.id_apply]
     intro u
-    have hu : u.1 ∈ LinearMap.range (phi L) := (range_phi_eq L).symm ▸ u.2
-    exact hu
-  let pre (u : contextSpace L) : MonoidAlgebra ℝ (FreeMonoid A) := (hmem u).choose
-  have hpre (u : contextSpace L) : phi L (pre u) = u.1 := (hmem u).choose_spec
-  have hwd : ∀ a₁ a₂ b₁ b₂ : MonoidAlgebra ℝ (FreeMonoid A),
-      phi L a₁ = phi L a₂ → phi L b₁ = phi L b₂ → phi L (a₁ * b₁) = phi L (a₂ * b₂) := by
-    intro a₁ a₂ b₁ b₂ ha hb
-    have h1 : phi L ((a₁ - a₂) * b₁) = 0 :=
-      phi_mul_eq_zero_of_left L _ _ (by rw [map_sub, ha, sub_self])
-    have h2 : phi L (a₂ * (b₁ - b₂)) = 0 :=
-      phi_mul_eq_zero_of_right L _ _ (by rw [map_sub, hb, sub_self])
-    have h3 : phi L (a₁ * b₁) - phi L (a₂ * b₁) = 0 := by
-      rwa [sub_mul, map_sub] at h1
-    have h4 : phi L (a₂ * b₁) - phi L (a₂ * b₂) = 0 := by
-      rwa [mul_sub, map_sub] at h2
-    exact (sub_eq_zero.mp h3).trans (sub_eq_zero.mp h4)
-  have hmul_mem (a b : MonoidAlgebra ℝ (FreeMonoid A)) : phi L (a * b) ∈ contextSpace L :=
-    range_phi_eq L ▸ ⟨a * b, rfl⟩
-  let mulFun (u v : contextSpace L) : contextSpace L :=
-    ⟨phi L (pre u * pre v), hmul_mem _ _⟩
-  have hmul_eq (u v : contextSpace L) (a b : MonoidAlgebra ℝ (FreeMonoid A))
-      (ha : phi L a = u.1) (hb : phi L b = v.1) :
-      (mulFun u v).1 = phi L (a * b) :=
-    hwd _ _ _ _ ((hpre u).trans ha.symm) ((hpre v).trans hb.symm)
-  let mul : contextSpace L →ₗ[ℝ] contextSpace L →ₗ[ℝ] contextSpace L :=
-    { toFun := fun u =>
-        { toFun := fun v => mulFun u v
-          map_add' := fun v₁ v₂ => Subtype.ext <| by
-            rw [hmul_eq u (v₁ + v₂) (pre u) (pre v₁ + pre v₂) (hpre u)
-              (by rw [map_add, hpre, hpre]; rfl)]
-            rw [mul_add, map_add]; rfl
-          map_smul' := fun c v => Subtype.ext <| by
-            rw [hmul_eq u (c • v) (pre u) (c • pre v) (hpre u)
-              (by rw [map_smul, hpre]; rfl)]
-            rw [mul_smul_comm, map_smul]; rfl }
-      map_add' := fun u₁ u₂ => LinearMap.ext fun v => Subtype.ext <| by
-        change (mulFun (u₁ + u₂) v).1 = (mulFun u₁ v).1 + (mulFun u₂ v).1
-        rw [hmul_eq (u₁ + u₂) v (pre u₁ + pre u₂) (pre v)
-          (by rw [map_add, hpre, hpre]; rfl) (hpre v)]
-        rw [add_mul, map_add]
-      map_smul' := fun c u => LinearMap.ext fun v => Subtype.ext <| by
-        change (mulFun (c • u) v).1 = c • (mulFun u v).1
-        rw [hmul_eq (c • u) v (c • pre u) (pre v)
-          (by rw [map_smul, hpre]; rfl) (hpre v)]
-        rw [smul_mul_assoc, map_smul] }
-  refine ⟨mul, ⟨?_, ?_, ?_, ?_⟩, ?_⟩
-  · intro x y
-    apply Subtype.ext
-    change (mulFun (contextVecMem L x) (contextVecMem L y)).1 = contextVec L (x * y)
-    rw [hmul_eq _ _ (MonoidAlgebra.single x 1) (MonoidAlgebra.single y 1)
-      (by rw [phi_single, one_smul]; rfl) (by rw [phi_single, one_smul]; rfl)]
-    rw [MonoidAlgebra.single_mul_single, one_mul, phi_single, one_smul]
-  · intro u v w
-    apply Subtype.ext
-    change (mulFun (mulFun u v) w).1 = (mulFun u (mulFun v w)).1
-    rw [hmul_eq (mulFun u v) w (pre u * pre v) (pre w) rfl (hpre w),
-        hmul_eq u (mulFun v w) (pre u) (pre v * pre w) (hpre u) rfl, mul_assoc]
-  · intro u
-    apply Subtype.ext
-    change (mulFun (contextVecMem L 1) u).1 = u.1
-    rw [hmul_eq _ u (MonoidAlgebra.single 1 1) (pre u)
-      (by rw [phi_single, one_smul]; rfl) (hpre u)]
-    have h1 : (MonoidAlgebra.single (1 : FreeMonoid A) (1 : ℝ)) = 1 := rfl
-    rw [h1, one_mul, hpre]
-  · intro u
-    apply Subtype.ext
-    change (mulFun u (contextVecMem L 1)).1 = u.1
-    rw [hmul_eq u _ (pre u) (MonoidAlgebra.single 1 1)
-      (hpre u) (by rw [phi_single, one_smul]; rfl)]
-    have h1 : (MonoidAlgebra.single (1 : FreeMonoid A) (1 : ℝ)) = 1 := rfl
-    rw [h1, mul_one, hpre]
-  · intro mul' hmul'
-    have hstep : ∀ (x : FreeMonoid A) (w : contextSpace L),
-        mul' (contextVecMem L x) w = mul (contextVecMem L x) w := by
-      intro x ⟨w, hw⟩
-      induction hw using Submodule.span_induction with
-      | mem z hz =>
-        rcases hz with ⟨y, rfl⟩
-        exact (hmul'.1 x y).trans <| by
-          apply Subtype.ext
-          change contextVec L (x * y) = (mulFun (contextVecMem L x) (contextVecMem L y)).1
-          rw [hmul_eq _ _ (MonoidAlgebra.single x 1) (MonoidAlgebra.single y 1)
-            (by rw [phi_single, one_smul]; rfl) (by rw [phi_single, one_smul]; rfl)]
-          rw [MonoidAlgebra.single_mul_single, one_mul, phi_single, one_smul]
-      | zero =>
-        change mul' (contextVecMem L x) 0 = mul (contextVecMem L x) 0
-        rw [map_zero, map_zero]
-      | add a b ha hb iha ihb =>
-        change mul' (contextVecMem L x) (⟨a, ha⟩ + ⟨b, hb⟩) =
-          mul (contextVecMem L x) (⟨a, ha⟩ + ⟨b, hb⟩)
-        rw [map_add, map_add, iha, ihb]
-      | smul c a ha iha =>
-        change mul' (contextVecMem L x) (c • ⟨a, ha⟩) =
-          mul (contextVecMem L x) (c • ⟨a, ha⟩)
-        rw [map_smul, map_smul, iha]
-    have hgen : ∀ u v : contextSpace L, mul' u v = mul u v := by
-      intro ⟨u, hu⟩ v
-      induction hu using Submodule.span_induction with
-      | mem z hz =>
-        rcases hz with ⟨x, rfl⟩
-        exact hstep x v
-      | zero =>
-        change mul' 0 v = mul 0 v
-        rw [map_zero, map_zero]
-      | add a b ha hb iha ihb =>
-        change mul' (⟨a, ha⟩ + ⟨b, hb⟩) v = mul (⟨a, ha⟩ + ⟨b, hb⟩) v
-        rw [map_add, map_add, LinearMap.add_apply, LinearMap.add_apply, iha, ihb]
-      | smul c a ha iha =>
-        change mul' (c • ⟨a, ha⟩) v = mul (c • ⟨a, ha⟩) v
-        rw [map_smul, map_smul, LinearMap.smul_apply, LinearMap.smul_apply, iha]
-    exact LinearMap.ext fun u => LinearMap.ext fun v => hgen u v
+    exact LinearMap.congr_fun h u
+  · have h : (product L).flip (contextVecMem L 1) = LinearMap.id := by
+      apply ext_context L
+      intro x
+      simp only [LinearMap.flip_apply, product_gen, mul_one, LinearMap.id_apply]
+    intro u
+    exact LinearMap.congr_fun h u
+  · intro m hm
+    exact ext_context₂ L fun x y => (hm.1 x y).trans (product_gen L x y).symm

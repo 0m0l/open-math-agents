@@ -5,10 +5,9 @@ open PowerSeries OMA.S_oeis_a176006
 theorem OMA.solution : type_of% @OMA.S_oeis_a176006.main := by
   have sub : HasSubst (R - 1) := .of_constantCoeff_zero' (by simp [R])
   have sq : S ^ 2 = R := by
-    rw [S, ← subst_pow sub, pow_two, ← binomialSeries_add,
-      show (1/2 : ℚ) + 1/2 = (1 : ℕ) by norm_num, binomialSeries_nat,
-      pow_one, subst_add sub, subst_X sub, ← coe_substAlgHom sub, map_one]
-    ring
+    rw [S, ← coe_substAlgHom sub, ← map_pow, pow_two, ← binomialSeries_add,
+      show (1/2 : ℚ) + 1/2 = (1 : ℕ) by norm_num, binomialSeries_nat]
+    simp [substAlgHom_X]
   intro n hn
   obtain ⟨k, rfl⟩ := le_iff_exists_add'.1 hn
   unfold a
@@ -23,8 +22,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a176006.main := by
   have series : -C 4 * D A + C 28 * D A * X - C 28 * D A * X^2 + C 4 * D A * X^3 -
       C 8 * A - C 8 * A * X = -C 16 := by
     simp [D, R, ← map_ofNat C] at h
-    simp [map_ofNat] at h
-    simp [D, map_ofNat]
+    simp [D, map_ofNat] at h ⊢
     linear_combination h
   have c := congrArg (coeff (k+2)) series
   rcases k with _ | k <;> simp [D, coeff_mul_X_pow', coeff_derivative] at c ⊢ <;> linear_combination -1/4 * c

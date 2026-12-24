@@ -1,0 +1,19 @@
+{
+  "id": "blair-gouli-andreou-nullity-conjecture",
+  "title": "Complete Sasakian manifolds of proper 1-nullity rank 3: locally 3-Sasakian?",
+  "statement": "Let $(M, \\phi, \\xi, \\eta, g)$ be a connected complete Sasakian manifold of dimension $2n+1$. The 1-nullity distribution at $p \\in M$ is $\\mathcal{N}_1(p) = \\{ X \\in T_p M \\mid R(X, Y)Z = g(Y,Z)X - g(X,Z)Y \\text{ for all } Y, Z \\in T_p M \\}$. The conjecture concerns the possible values of the minimum 1-nullity index $\\min_{p\\in M} \\dim \\mathcal{N}_1(p)$. It is known (Cappelletti-Montano--De Nicola, 2026) that this index can only be $1$, $3$, or $2n+1$, and if it is $3$ then the dimension is necessarily of the form $4m+3$.\n\n**Question.** Let $M$ be a connected complete Sasakian manifold whose minimum 1-nullity index is $3$ and not equal to $\\dim M$ (proper rank $3$). Must $M$ admit a local $3$-Sasakian structure compatible with its Sasakian structure?",
+  "why_open": "Blair and Gouli-Andreou conjectured restrictions on the 1-nullity of Sasakian manifolds. Cappelletti-Montano and De Nicola (arXiv:2612.27147, December 2026) proved the rank restriction above for complete manifolds, characterized local $3$-Sasakian structures by skew-symmetry of the splitting tensor, and showed that a global $3$-Sasakian structure can fail to exist (the obstruction is the first Chern class of a natural complex line bundle). They leave open (Remark 4.1) whether completeness and proper rank $3$ force a local $3$-Sasakian structure.",
+  "references": [
+    "https://arxiv.org/abs/2612.27147"
+  ],
+  "fields": [
+    "Differential Geometry",
+    "Manifolds"
+  ],
+  "authors": [
+    "Beniamino Cappelletti-Montano",
+    "Antonio De Nicola"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

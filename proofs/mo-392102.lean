@@ -1,46 +1,52 @@
 import OMAStatements.S_mo_392102
-import Mathlib.LinearAlgebra.Matrix.Adjugate
-import Mathlib.LinearAlgebra.TensorProduct.Basis
+import Mathlib
 
-open Module OMA.S_mo_392102
-open scoped Matrix TensorProduct
+open Module
+open scoped TensorProduct Matrix
+open OMA.S_mo_392102
+
+lemma OMA.evalAll_eq_mulVec {S R : Type*} [CommRing S] [CommRing R] {d : ℕ}
+    (b : Basis (Fin d) ℤ S) (σ : Fin d → S →+* R) (t : R ⊗[ℤ] S) :
+    evaluateAll b σ t = (embeddingMatrix b σ) *ᵥ (fun j => (b.baseChange R).repr t j) := by
+  funext i
+  unfold evaluateAll embeddingMatrix
+  rw [Basis.constr_apply_fintype]
+  simp [Matrix.mulVec, dotProduct, Finset.sum_apply, mul_comm]
 
 theorem OMA.solution : type_of% @OMA.S_mo_392102.main := by
-  intro S R _ _ d b σ
-  let A := embeddingMatrix b σ
-  let coords := (b.baseChange R).equivFun
-  have coordinates (z : R ⊗[ℤ] S) : evaluateAll b σ z = A *ᵥ coords z := by
-    funext i
-    simp only [evaluateAll, Basis.constr_apply_fintype, Finset.sum_apply, Pi.smul_apply,
-      smul_eq_mul, Matrix.mulVec, dotProduct, A, embeddingMatrix, Matrix.of_apply, coords]
-    exact Finset.sum_congr rfl fun j _ => mul_comm _ _
+  intro S R _ _ d b σ A
+  have K := OMA.evalAll_eq_mulVec b σ
   refine ⟨?_, ?_⟩
   · intro r s i
-    have hs : (∑ j, (b.repr s j : R) * σ i (b j)) = σ i s := by
-      simpa only [map_sum, map_mul, map_intCast, zsmul_eq_mul] using congrArg (σ i) (b.sum_repr s)
-    simp only [evaluateAll, Basis.constr_apply_fintype, Finset.sum_apply, Pi.smul_apply,
-      smul_eq_mul, Basis.equivFun_apply, Basis.baseChange_repr_tmul, zsmul_eq_mul]
-    calc
-      _ = r * ∑ j, (b.repr s j : R) * σ i (b j) := by
-        rw [Finset.mul_sum]
-        exact Finset.sum_congr rfl fun j _ => by ac_rfl
-      _ = _ := by rw [hs, mul_comm]
-  · intro h y
-    change y ∈ Set.range (evaluateAll b σ) ↔ ∀ i, A.det ∣ (A.adjugate *ᵥ y) i
+    rw [K]
+    simp only [Matrix.mulVec, dotProduct, Basis.baseChange_repr_tmul]
+    conv_rhs => rw [← b.sum_repr s]
+    rw [map_sum, Finset.sum_mul]
+    refine Finset.sum_congr rfl ?_
+    intro j _
+    simp only [embeddingMatrix, Matrix.of_apply, zsmul_eq_mul, map_mul, map_intCast]
+    ring
+  · intro hinj y
     constructor
-    · rintro ⟨z, rfl⟩ i
-      rw [coordinates, Matrix.mulVec_mulVec, Matrix.adjugate_mul, Matrix.smul_mulVec,
-        Matrix.one_mulVec]
-      exact dvd_mul_right A.det (coords z i)
-    · intro hy
-      let v : Fin d → R := fun i => Classical.choose (hy i)
-      have hv : A.adjugate *ᵥ y = A.det • v := by
+    · rintro ⟨t, rfl⟩ i
+      rw [K, Matrix.mulVec_mulVec, Matrix.adjugate_mul, Matrix.smul_mulVec, Matrix.one_mulVec]
+      exact ⟨_, rfl⟩
+    · intro h
+      choose c hc using h
+      refine ⟨(b.baseChange R).equivFun.symm c, ?_⟩
+      rw [K]
+      have hrepr : (fun j => (b.baseChange R).repr ((b.baseChange R).equivFun.symm c) j) = c := by
+        funext j
+        have h0 := (b.baseChange R).equivFun.apply_symm_apply c
+        exact congrFun h0 j
+      rw [hrepr]
+      have h1 : A *ᵥ (A.adjugate *ᵥ y) = A.det • y := by
+        rw [Matrix.mulVec_mulVec, Matrix.mul_adjugate, Matrix.smul_mulVec, Matrix.one_mulVec]
+      have h2 : A.adjugate *ᵥ y = A.det • c := by
         funext i
-        exact Classical.choose_spec (hy i)
-      refine ⟨coords.symm v, ?_⟩
-      rw [coordinates, LinearEquiv.apply_symm_apply]
-      have hcancel : A.det • (A *ᵥ v) = A.det • y := by
-        rw [← Matrix.mulVec_smul, ← hv, Matrix.mulVec_mulVec, Matrix.mul_adjugate,
-          Matrix.smul_mulVec, Matrix.one_mulVec]
+        rw [hc i]
+        rfl
+      rw [h2, Matrix.mulVec_smul] at h1
       funext i
-      exact h (congrFun hcancel i)
+      apply hinj
+      exact congrFun h1 i

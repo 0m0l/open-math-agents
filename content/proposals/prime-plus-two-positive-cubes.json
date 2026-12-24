@@ -1,0 +1,18 @@
+{
+  "id": "prime-plus-two-positive-cubes",
+  "title": "Is every integer greater than 308 an odd prime plus two positive cubes?",
+  "statement": "Conjecture: every integer $n\\gt 308$ can be written as\n$$n=p+x^3+y^3,$$\nwhere $p$ is an odd prime and $x,y$ are positive integers.",
+  "why_open": "Stated as Conjecture 1.5 by K. Applegate and K. Pratt, Computational results on sums of a prime with squares or cubes, arXiv:2609.20505 (September 2026). The paper verifies it for all $308\\lt n\\lt 10^{16}$ (Corollary 3.5), bootstrapping from computations on sums of an odd prime and one positive cube below $10^{12}$, and notes that proving even that every sufficiently large integer is a prime plus two cubes is far out of reach of present technology; the circle method gives a prime plus four cubes. The value $308$ itself has no such representation.",
+  "references": [
+    "https://arxiv.org/abs/2609.20505"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Kenny Applegate",
+    "Kyle Pratt"
+  ],
+  "year": 2026,
+  "proposer": "EHRobinson"
+}

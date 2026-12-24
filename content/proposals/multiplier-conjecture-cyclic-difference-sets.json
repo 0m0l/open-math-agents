@@ -1,0 +1,20 @@
+{
+  "id": "multiplier-conjecture-cyclic-difference-sets",
+  "title": "Hall–Ryser multiplier conjecture for cyclic difference sets",
+  "statement": "Let $v>k>\\lambda\\ge0$ be integers. A $(v,k,\\lambda)$ *difference set* in the cyclic group $\\mathbb Z/v\\mathbb Z$ is a $k$-element subset $D\\subseteq\\mathbb Z/v\\mathbb Z$ such that every nonzero residue $d$ can be written as $d=a-b$ with $a,b\\in D$ in exactly $\\lambda$ ways. Its order is $n=k-\\lambda$. An integer $t$ coprime to $v$ is a *multiplier* of $D$ if $tD=\\{td:d\\in D\\}$ equals a translate $D+g$ for some $g\\in\\mathbb Z/v\\mathbb Z$.\n\n**Conjecture (Multiplier Conjecture, cyclic case).** If $D$ is a $(v,k,\\lambda)$ difference set in $\\mathbb Z/v\\mathbb Z$ and $p$ is a prime with $p\\mid n$ and $p\\nmid v$, then $p$ is a multiplier of $D$.",
+  "why_open": "The conjecture goes back to Hall and Ryser (1951). The First Multiplier Theorem (Hall; Hall–Ryser; Bruck for abelian groups) proves it under the extra hypothesis $p>\\lambda$. Later work settled orders $n=2p^r$ ($p$ odd), $n=3p^r$ and $n=5p^r$ (when $31\\nmid v$), and by a survey count the conjecture is known for about 65% of the parameter sets with $v<10^6$. Feng, Kang, Kölsch, Schmidt and Xiang (arXiv:2612.09665, December 2026) disproved the general abelian version by constructing five infinite families of counterexamples. All of them lie in noncyclic groups, and they state explicitly that \"the conjecture remains open for cyclic groups\". Small check by the proposer: exhaustive backtracking enumeration of all cyclic difference sets containing 0 for the parameters (7,3,1), (13,4,1), (15,7,3), (21,5,1), (23,11,5), (31,6,1), (37,9,2) and (40,13,4) finds no prime $p\\mid n$, $p\\nmid v$ that fails to be a multiplier. Several of these cases have $p\\le\\lambda$, so the First Multiplier Theorem does not cover them.",
+  "references": [
+    "https://arxiv.org/abs/2612.09665"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory",
+    "Group Theory"
+  ],
+  "authors": [
+    "Marshall Hall Jr.",
+    "Herbert J. Ryser"
+  ],
+  "year": 1951,
+  "proposer": "jswiergo"
+}

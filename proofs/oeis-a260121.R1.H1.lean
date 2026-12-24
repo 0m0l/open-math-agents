@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a260121_R1
 
+-- Previous proof credited @QYshen-0521 (#204342); shortened by @cgaray using Claude Code.
+
 namespace P22A
 
 def nd (n : ℕ) : ℕ → ℕ → Bool
@@ -83,7 +85,8 @@ theorem cnt_add (a b : ℕ) : cnt 0 (a+b) = cnt 0 a + cnt a b := by
   | zero => rfl
   | succ b ih => rw [← Nat.add_assoc, cnt, ih, cnt, Nat.zero_add, Nat.add_assoc]
 
-theorem nth_of (n m : ℕ) (h1 : isP n = true) (h2 : cnt 0 n = m) : Nat.nth Nat.Prime m = n := by
+theorem nth_of (n m : ℕ) (h1 : isP n = true := by decide +kernel)
+    (h2 : cnt 0 n = m := by decide +kernel) : Nat.nth Nat.Prime m = n := by
   rw [← h2, ← count_eq]
   exact Nat.nth_count ((isP_iff n).1 h1)
 
@@ -91,18 +94,16 @@ set_option maxHeartbeats 0 in
 theorem big : cnt 0 49727 = 5105 := by
   have e : (49727:ℕ) = 5000+5000+5000+5000+5000+5000+5000+5000+5000+4727 := by norm_num
   rw [e, cnt_add, cnt_add, cnt_add, cnt_add, cnt_add, cnt_add, cnt_add, cnt_add, cnt_add]
-  have c1 : cnt 0 5000 = 669 := by decide +kernel
-  have c2 : cnt 5000 5000 = 560 := by decide +kernel
-  have c3 : cnt 10000 5000 = 525 := by decide +kernel
-  have c4 : cnt 15000 5000 = 508 := by decide +kernel
-  have c5 : cnt 20000 5000 = 500 := by decide +kernel
-  have c6 : cnt 25000 5000 = 483 := by decide +kernel
-  have c7 : cnt 30000 5000 = 487 := by decide +kernel
-  have c8 : cnt 35000 5000 = 471 := by decide +kernel
-  have c9 : cnt 40000 5000 = 472 := by decide +kernel
-  have c10 : cnt 45000 4727 = 430 := by decide +kernel
-  norm_num only [c1, c2, c3, c4, c5, c6, c7, c8, c9, c10]
-
+  norm_num only [show cnt 0 5000 = 669 by decide +kernel,
+    show cnt 5000 5000 = 560 by decide +kernel,
+    show cnt 10000 5000 = 525 by decide +kernel,
+    show cnt 15000 5000 = 508 by decide +kernel,
+    show cnt 20000 5000 = 500 by decide +kernel,
+    show cnt 25000 5000 = 483 by decide +kernel,
+    show cnt 30000 5000 = 487 by decide +kernel,
+    show cnt 35000 5000 = 471 by decide +kernel,
+    show cnt 40000 5000 = 472 by decide +kernel,
+    show cnt 45000 4727 = 430 by decide +kernel]
 end P22A
 
 open OMA.S_oeis_a260121 in
@@ -111,30 +112,30 @@ theorem OMA.solution : OMA.R_oeis_a260121_R1.H1 := by
   interval_cases n
   · refine ⟨1, 1, by norm_num, by norm_num, ?_⟩
     simp only [pr]
-    rw [P22A.nth_of 2 0 (by decide +kernel) (by decide +kernel)]
+    rw [P22A.nth_of 2 0]
     norm_num
   · refine ⟨1, 2, by norm_num, by norm_num, ?_⟩
     simp only [pr]
-    rw [P22A.nth_of 3 1 (by decide +kernel) (by decide +kernel),
-      P22A.nth_of 7 3 (by decide +kernel) (by decide +kernel)]
+    rw [P22A.nth_of 3 1,
+      P22A.nth_of 7 3]
     norm_num
   · refine ⟨1, 3, by norm_num, by norm_num, ?_⟩
     simp only [pr]
-    rw [P22A.nth_of 5 2 (by decide +kernel) (by decide +kernel),
-      P22A.nth_of 23 8 (by decide +kernel) (by decide +kernel)]
+    rw [P22A.nth_of 5 2,
+      P22A.nth_of 23 8]
     norm_num
   · refine ⟨2, 18, by norm_num, by norm_num, ?_⟩
     simp only [pr]
-    rw [P22A.nth_of 19 7 (by decide +kernel) (by decide +kernel),
-      P22A.nth_of 359 71 (by decide +kernel) (by decide +kernel)]
+    rw [P22A.nth_of 19 7,
+      P22A.nth_of 359 71]
     norm_num
   · refine ⟨4, 135, by norm_num, by norm_num, ?_⟩
     simp only [pr]
-    rw [P22A.nth_of 71 19 (by decide +kernel) (by decide +kernel),
-      P22A.nth_of 5039 674 (by decide +kernel) (by decide +kernel)]
+    rw [P22A.nth_of 71 19,
+      P22A.nth_of 5039 674]
     norm_num
   · refine ⟨8, 851, by norm_num, by norm_num, ?_⟩
     simp only [pr]
-    rw [P22A.nth_of 223 47 (by decide +kernel) (by decide +kernel),
+    rw [P22A.nth_of 223 47,
       P22A.nth_of 49727 5105 (by decide +kernel) P22A.big]
     norm_num

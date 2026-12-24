@@ -29,13 +29,26 @@ jobs:
   check:
     if: vars.PHYSICS_CHECKS != 'off' && startsWith(github.event.pull_request.title, 'Physics result:')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
-      # The checks come from main, never from the pull request.
-      - uses: actions/checkout@v4
-        with: { ref: main, path: base, persist-credentials: false, sparse-checkout: "tools\ncontent/physics\nphysics" }
-      - uses: actions/checkout@v4
-        with: { path: pr, persist-credentials: false, fetch-depth: 2, sparse-checkout: "evidence/physics\nphysics" }
+      # The checks come from main, never from the pull request; so does the script that reads both. (The patterns are those
+      # of a checkout of these folders: with the files, not the folders, of the root and of each folder above them.)
+      - name: Main's checks (base) and the pull request's files (pr), read as many times as GitHub refuses
+        env:
+          GH_TOKEN: ${{ github.token }}
+          READ_PATIENCE: 780
+          READ_MAX: 300   # (one try: so the two commits take 36 minutes at most, of the job's 50)
+          GIT_LFS_SKIP_SMUDGE: 1   # (as the former checkouts did: the files as Git holds them, whatever a .gitattributes asks for)
+        run: |
+          set -euo pipefail
+          api() { curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - "$@" <<< "header = \"Authorization: Bearer $GH_TOKEN\""; }
+          main=$(api -H "Accept: application/vnd.github.sha" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/main")
+          [[ $main =~ ^[0-9a-f]{40}$ ]] || { echo "::error::main's commit not read"; exit 1; }
+          api -H "Accept: application/vnd.github.raw+json" -o "$RUNNER_TEMP/read_tree.sh" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$main"
+          mkdir base pr
+          (cd base && PATTERNS=$'/*\n!/*/\n/tools/\n/content/\n!/content/*/\n/content/physics/\n/physics/' bash "$RUNNER_TEMP/read_tree.sh" sparse "$main")
+          (cd pr && PATTERNS=$'/*\n!/*/\n/evidence/\n!/evidence/*/\n/evidence/physics/\n/physics/' bash "$RUNNER_TEMP/read_tree.sh" sparse "$GITHUB_SHA" 2)
       - name: Files of the pull request
         id: files
         env:

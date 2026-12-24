@@ -91,38 +91,10 @@ theorem density (K : ℕ) (hK : cnt P 5 = K) :
 
 end
 
-theorem sumset_eq :
-    Set.image2 (· + ·) A B = {k | k % 5 = 0 ∨ k % 5 = 1 ∨ k % 5 = 2 ∨ k % 5 = 3} := by
-  ext n
-  simp only [Set.mem_image2, A, B, Set.mem_setOf_eq]
-  constructor
-  · rintro ⟨a, ha, b, hb, rfl⟩
-    omega
-  · intro h
-    rcases h with h | h | h | h
-    · exact ⟨0, by omega, n, by omega, by omega⟩
-    · exact ⟨1, by omega, n - 1, by omega, by omega⟩
-    · exact ⟨0, by omega, n, by omega, by omega⟩
-    · exact ⟨1, by omega, n - 1, by omega, by omega⟩
-
 end OMA.P335
 
 open OMA.S_erdos_335 OMA.P335 in
-theorem vend_root_main : type_of% @OMA.S_erdos_335.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · have := density (fun r => r = 0 ∨ r = 1) 2 (by decide)
-    norm_num at this
-    exact this
-  · have := density (fun r => r = 0 ∨ r = 2) 2 (by decide)
-    norm_num at this
-    exact this
-  · rw [sumset_eq]
-    have := density (fun r => r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3) 4 (by decide)
-    norm_num at this ⊢
-    exact this
-
--- Step H1 of the merged reduction reductions/erdos-335.R1.lean: conjunct 1 of 3 of the
--- root statement; the vendored root above proves the whole conjunction.
 theorem OMA.solution : OMA.R_erdos_335_R1.H1 := by
-  unfold OMA.R_erdos_335_R1.H1
-  exact vend_root_main.1
+  have := density (fun r => r = 0 ∨ r = 1) 2 (by decide)
+  norm_num at this
+  exact this

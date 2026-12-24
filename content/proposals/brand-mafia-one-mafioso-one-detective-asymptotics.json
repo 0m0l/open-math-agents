@@ -1,0 +1,20 @@
+{
+  "id": "brand-mafia-one-mafioso-one-detective-asymptotics",
+  "title": "Asymptotic Mafia win probability in Mafia with one Mafioso and one Detective",
+  "statement": "In the social deduction game Mafia$(n,1,1)$ ($n$ players, one Mafioso, one Detective, the rest Villagers), Brand (2026) gives provably optimal strategies for both teams and shows that the Mafia's winning probability under optimal play is $P_n=P^1(n-2,n-1)$, where\n\n$$P^0(v,u)=\\begin{cases}1 & v\\le1\\\\ 0 & \\text{else if } u\\le1\\\\ \\frac{u-1}{u}\\Bigl[\\frac{u-2}{v-1}P^0(v-2,u-2)+\\frac{v+1-u}{v-1}P^0(v-2,u-1)\\Bigr] & \\text{otherwise,}\\end{cases}$$\n\n$$P^1(v,u)=\\begin{cases}1 & v\\le0\\\\ 0 & \\text{else if } u\\le1\\\\ \\frac{u-1}{u} & \\text{else if } v\\le2\\\\ \\frac{u-1}{u}\\Bigl[\\frac{\\max(u-3,0)}{v}P^1(v-2,u-3)+\\frac{v+1-u}{v}\\cdot\\frac{u-2}{u-1}P^1(v-2,u-2)+\\frac1vP^0(v-1,u-1)\\Bigr] & \\text{otherwise.}\\end{cases}$$\n\n**Conjecture (Brand).** $n\\,P_n\\to1$ as $n\\to\\infty$ through odd $n$, and $n\\,P_n\\to3/2$ through even $n$.\n\n(Numerically $nP_n\\approx0.99996$ at $n=1001$ and $\\approx1.49993$ at $n=1002$. For comparison, without a Detective the optimal Mafia win probability is asymptotically $\\sqrt{\\pi/(2n)}$ for odd $n$ and $2\\sqrt{2/(\\pi n)}$ for even $n$.)",
+  "why_open": "Brand, *How to Defeat a Mafia (of Size 1)* (arXiv:2611.16496, Nov 2026), Section 6 and Appendix C, conjectures this asymptotic behaviour from the exact recursion and states in Section 7 that whether it is indeed the asymptotic behaviour is presently an open question. The same section leaves open the optimality of any strategy with two or more Mafiosi, and Appendix A observes, without proof, when an optional elimination should be skipped. Earlier analyses (Braverman–Etesami–Mossel, Ann. Appl. Probab. 2008, and later work) gave only bounds once a Detective is present.",
+  "references": [
+    "https://arxiv.org/abs/2611.16496",
+    "https://arxiv.org/abs/math/0609534"
+  ],
+  "fields": [
+    "Game Theory & Economics",
+    "Probability",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Michael Brand"
+  ],
+  "year": 2026,
+  "proposer": "aviadr1"
+}

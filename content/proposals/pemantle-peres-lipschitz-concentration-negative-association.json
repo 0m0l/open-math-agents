@@ -1,0 +1,21 @@
+{
+  "id": "pemantle-peres-lipschitz-concentration-negative-association",
+  "title": "Concentration of Lipschitz functions of negatively associated binary variables",
+  "statement": "Binary random variables $X_1,\\dots,X_n$ are *negatively associated* (NA) if $\\mathbb E[f(X)g(X)]\\le\\mathbb E[f(X)]\\,\\mathbb E[g(X)]$ for all nondecreasing $f,g:\\{0,1\\}^n\\to\\mathbb R$ such that $f$ depends only on the coordinates in some $S\\subseteq[n]$ and $g$ only on those in $[n]\\setminus S$. A function $f:\\{0,1\\}^n\\to\\mathbb R$ is *1-Lipschitz* if $|f(x)-f(y)|\\le1$ whenever $x,y$ differ in one coordinate.\n\n**Conjecture (Mossel; Pemantle–Peres).** There are absolute constants $c_0,c\\gt0$ such that for every $n$, all negatively associated binary $X_1,\\dots,X_n$, every 1-Lipschitz $f$ and every $a\\gt0$,\n\n$$\\mathbb P\\bigl(f(X)-\\mathbb E f(X)\\ge a\\bigr)\\le c_0\\,e^{-c\\,a^2/n}.$$\n\n(The McDiarmid constant $c=2$, $c_0=1$ of the independent case cannot hold: take $X_{n/2+j}=1-X_j$ with $X_1,\\dots,X_{n/2}$ independent fair bits, and $f=\\sum_{j\\le n/2}X_j-\\sum_{j\\gt n/2}X_j$.)",
+  "why_open": "Asked by E. Mossel (2009) and stated as Conjecture 1.2 by Pemantle and Peres, *Concentration of Lipschitz functionals of determinantal and other strong Rayleigh measures* (arXiv:1108.0687; Combin. Probab. Comput. 23 (2014)), who proved it with $c=1/8$ for strongly Rayleigh measures and, more generally, under the stochastic covering property. Garbe and Vondrák (arXiv:1804.10084, 2018) proved it under negative regression, correcting an earlier proof of Dubhashi and Ranjan, and wrote that the negatively associated case is still open as far as they know. We found no later resolution.",
+  "references": [
+    "https://arxiv.org/abs/1108.0687",
+    "https://arxiv.org/abs/1804.10084"
+  ],
+  "fields": [
+    "Probability",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Elchanan Mossel",
+    "Robin Pemantle",
+    "Yuval Peres"
+  ],
+  "year": 2011,
+  "proposer": "aviadr1"
+}

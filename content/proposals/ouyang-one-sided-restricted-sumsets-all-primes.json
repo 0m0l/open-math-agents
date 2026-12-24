@@ -1,0 +1,20 @@
+{
+  "id": "ouyang-one-sided-restricted-sumsets-all-primes",
+  "title": "Ouyang's all-prime one-sided restricted sumset conjecture",
+  "statement": "Let $p$ be prime and let $A,B$ be nonempty subsets of $\\mathbb F_p$ with $|B|\\le |A|$ and $|A|+2|B|\\le p$. For every function $f:B\\to A$, prove $|\\{a+b:a\\in A,\\ b\\in B,\\ a\\ne f(b)\\}|\\ge |A|+|B|-3$, or give a counterexample. The nonempty condition makes explicit the usual sumset convention, since allowing $B=\\varnothing$ gives a degenerate counterexample for $|A|\\ge4$.",
+  "why_open": "This is the nonempty-set formulation of Ouyang's Conjecture 1.13. MathLab has posted an AI-assisted written proof for all sufficiently large primes even under the relaxed condition $|A|+2|B|\\le p+5$, as well as direct special cases. Its complete Lean formalization is pending. The all-prime quantifier is unresolved in the reviewed sources. The existing results are disclosed as prior progress and are outside the proposed claim of full resolution.",
+  "references": [
+    "https://doi.org/10.1112/mtk.70045",
+    "https://arxiv.org/html/2503.09121v2",
+    "https://github.com/Govindest/ouyang-restricted-sumsets/releases/tag/v0.1.0"
+  ],
+  "fields": [
+    "Number Theory",
+    "Combinatorics"
+  ],
+  "proposer": "Govindest",
+  "authors": [
+    "Minghui Ouyang"
+  ],
+  "year": 2025
+}

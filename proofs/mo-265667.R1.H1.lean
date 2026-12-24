@@ -8,99 +8,51 @@ Proof of H1: for `d ≤ 1` the set `diffOneZero d` is connected.  `d = 0` is a s
 `d = 1` the straight-line path `t ↦ t • (f, f')` stays inside the set.
 -/
 
-open Filter Topology BoundedContinuousFunction
-open scoped RealInnerProductSpace
-
 namespace MO265667H1Aux
 
-open OMA.S_mo_265667
+open Filter Topology BoundedContinuousFunction OMA.S_mo_265667
+open scoped RealInnerProductSpace
 
 /-- A `C¹` self-map of a finite-dimensional real inner product space whose derivative is
-"positive" at every point, and which is a bounded perturbation of the identity at infinity,
+positive at every point, and which is a bounded perturbation of the identity at infinity,
 is a `C¹`-diffeomorphism. -/
 lemma lemB {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [ProperSpace E] (ψ : E → E) (hψ : ContDiff ℝ 1 ψ)
     (hpos : ∀ x v, v ≠ 0 → 0 < ⟪v, fderiv ℝ ψ x v⟫)
     (hlim : Tendsto (fun x => ψ x - x) (cocompact E) (𝓝 0)) :
     ∃ e : E ≃ E, ⇑e = ψ ∧ ContDiff ℝ 1 e.symm := by
-  have hcont : Continuous ψ := hψ.continuous
-  have hinj_der : ∀ x, Function.Injective (fderiv ℝ ψ x) := by
-    intro x
-    rw [injective_iff_map_eq_zero]
-    intro v hv
+  have hinj_der : ∀ x, Function.Injective (fderiv ℝ ψ x) := fun x =>
+    (injective_iff_map_eq_zero _).2 fun v hv => by_contra fun h => by simpa [hv] using hpos x v h
+  let L : E → E ≃L[ℝ] E := fun x =>
+    (LinearEquiv.ofInjectiveEndo _ (hinj_der x)).toContinuousLinearEquiv
+  have hopen : IsOpenMap ψ :=
+    isOpenMap_of_hasStrictFDerivAt_equiv (f' := L) fun x => hψ.hasStrictFDerivAt one_ne_zero
+  have hinj : Function.Injective ψ := fun x y hxy => by
     by_contra hne
-    have := hpos x v hne
-    rw [hv] at this
-    simp at this
-  have hker : ∀ x, LinearMap.ker (fderiv ℝ ψ x : E →ₗ[ℝ] E) = ⊥ := fun x =>
-    LinearMap.ker_eq_bot.mpr (hinj_der x)
-  have hsurj_der : ∀ x, LinearMap.range (fderiv ℝ ψ x : E →ₗ[ℝ] E) = ⊤ := by
-    intro x
-    have h1 : Function.Injective ((fderiv ℝ ψ x : E →L[ℝ] E) : E →ₗ[ℝ] E) := hinj_der x
-    exact LinearMap.range_eq_top.mpr (LinearMap.injective_iff_surjective.mp h1)
-  have hopen : IsOpenMap ψ := by
-    rw [isOpenMap_iff_nhds_le]
-    intro x
-    have := (hψ.hasStrictFDerivAt (x := x) one_ne_zero).map_nhds_eq_of_surj (hsurj_der x)
-    rw [this]
-  have hinj : Function.Injective ψ := by
-    intro x y hxy
-    by_contra hne
-    have hv : y - x ≠ 0 := sub_ne_zero.mpr (Ne.symm hne)
-    set v := y - x with hvdef
-    let h : ℝ → ℝ := fun t => ⟪v, ψ (x + t • v)⟫
-    have hd : ∀ t, HasDerivAt h ⟪v, fderiv ℝ ψ (x + t • v) v⟫ t := by
-      intro t
-      have h1 : HasDerivAt (fun t : ℝ => x + t • v) v t := by
-        simpa using ((hasDerivAt_id t).smul_const v).const_add x
-      have h2 : HasDerivAt (fun t : ℝ => ψ (x + t • v)) (fderiv ℝ ψ (x + t • v) v) t :=
-        (hψ.differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivAt t h1
-      have h3 := (innerSL ℝ v).hasFDerivAt.comp_hasDerivAt t h2
-      exact h3
-    have hmono : StrictMono h :=
-      strictMono_of_deriv_pos (fun t => by rw [(hd t).deriv]; exact hpos _ _ hv)
-    have hlt : h 0 < h 1 := hmono zero_lt_one
-    have e0 : h 0 = ⟪v, ψ x⟫ := by simp [h]
-    have e1 : h 1 = ⟪v, ψ y⟫ := by simp [h, hvdef]
-    rw [e0, e1, hxy] at hlt
-    exact lt_irrefl _ hlt
+    have hd (t : ℝ) : HasDerivAt (fun t : ℝ => ⟪y - x, ψ (x + t • (y - x))⟫)
+        ⟪y - x, fderiv ℝ ψ (x + t • (y - x)) (y - x)⟫ t :=
+      (innerSL ℝ (y - x)).hasFDerivAt.comp_hasDerivAt t
+        ((hψ.differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivAt t
+          (by simpa using ((hasDerivAt_id t).smul_const (y - x)).const_add x))
+    have := strictMono_of_deriv_pos (fun t => by
+      rw [(hd t).deriv]; exact hpos _ _ (sub_ne_zero.2 (Ne.symm hne))) zero_lt_one
+    simp [hxy] at this
+  have hn : Tendsto (fun x => ‖ψ x‖) (cocompact E) atTop := by
+    refine tendsto_atTop_mono' _ ((hlim.eventually (Metric.ball_mem_nhds 0 one_pos)).mono
+      fun x hx => ?_) (tendsto_atTop_add_const_right _ (-1) tendsto_norm_cocompact_atTop)
+    have := norm_sub_norm_le x (ψ x)
+    rw [norm_sub_rev] at this
+    simp at hx
+    show ‖x‖ + -1 ≤ ‖ψ x‖
+    linarith
   have hclosed : IsClosed (Set.range ψ) := by
-    have hprop : IsProperMap ψ := by
-      rw [isProperMap_iff_tendsto_cocompact]
-      refine ⟨hcont, ?_⟩
-      have h1 : ∀ᶠ x in cocompact E, ‖ψ x - x‖ < 1 := by
-        have := hlim.eventually (Metric.ball_mem_nhds (0 : E) one_pos)
-        exact this.mono fun x hx => by simpa using hx
-      have hn : Tendsto (fun x => ‖ψ x‖) (cocompact E) atTop := by
-        refine tendsto_atTop_mono' _ (h1.mono fun x hx => ?_)
-          (tendsto_atTop_add_const_right _ (-1) tendsto_norm_cocompact_atTop)
-        have := norm_sub_norm_le x (ψ x)
-        rw [norm_sub_rev] at this
-        show ‖x‖ + -1 ≤ ‖ψ x‖
-        linarith
-      have hcb : Tendsto ψ (cocompact E) (Bornology.cobounded E) := by
-        rw [← comap_norm_atTop, tendsto_comap_iff]
-        exact hn
-      rwa [Metric.cobounded_eq_cocompact] at hcb
-    have := hprop.isClosedMap _ isClosed_univ
-    simpa using this
-  have hsurj : Function.Surjective ψ := by
-    have hclopen : IsClopen (Set.range ψ) := ⟨hclosed, hopen.isOpen_range⟩
-    have hall := hclopen.eq_univ (Set.range_nonempty ψ)
-    intro y
-    have : y ∈ Set.range ψ := by rw [hall]; trivial
-    exact this
-  let e : E ≃ E := Equiv.ofBijective ψ ⟨hinj, hsurj⟩
-  have he : ⇑e = ψ := rfl
-  let H : E ≃ₜ E := e.toHomeomorphOfContinuousOpen hcont hopen
-  refine ⟨e, he, ?_⟩
-  have hH : ⇑H = ψ := rfl
-  have key := H.contDiff_symm (f₀' := fun x => ContinuousLinearEquiv.ofBijective
-      (fderiv ℝ ψ x) (hker x) (hsurj_der x)) (n := 1)
-    (fun a => by
-      rw [hH]
-      exact (hψ.differentiable one_ne_zero a).hasFDerivAt) (by rw [hH]; exact hψ)
-  exact key
+    have := tendsto_norm_atTop_iff_cobounded.1 hn
+    rw [Metric.cobounded_eq_cocompact] at this
+    simpa using (isProperMap_iff_tendsto_cocompact.2 ⟨hψ.continuous, this⟩).isClosedMap _ isClosed_univ
+  let e := Equiv.ofBijective ψ ⟨hinj, Set.range_eq_univ.1
+    ((IsClopen.eq_univ ⟨hclosed, hopen.isOpen_range⟩ (Set.range_nonempty ψ)))⟩
+  exact ⟨e, rfl, (e.toHomeomorphOfContinuousOpen hψ.continuous hopen).contDiff_symm (f₀' := L)
+    (fun a => (hψ.differentiable one_ne_zero a).hasFDerivAt) hψ⟩
 
 /-- In dimension one, the derivative of a `C¹` diffeomorphism that tends to the identity at infinity
 is positive. -/
@@ -157,12 +109,8 @@ lemma pos_of_diffeo {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (Set.mem_univ x₀) hg.continuousOn ⟨hlt.le, hx₀.le⟩
   exact hne z hz
 
-lemma zero_mem (d : ℕ) : (0 : _) ∈ diffOneZero d := by
-  refine ⟨Equiv.refl _, contDiff_id, contDiff_id, ?_, ?_, ?_, ?_⟩
-  · intro x; simp
-  · intro x; simp
-  · exact tendsto_const_nhds
-  · exact tendsto_const_nhds
+lemma zero_mem (d : ℕ) : (0 : _) ∈ diffOneZero d :=
+  ⟨Equiv.refl _, contDiff_id, contDiff_id, by simp, by simp, tendsto_const_nhds, tendsto_const_nhds⟩
 
 set_option synthInstance.maxHeartbeats 400000 in
 lemma smul_mem (p : _) (hp : p ∈ diffOneZero 1) (s : ℝ) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) :
@@ -176,15 +124,7 @@ lemma smul_mem (p : _) (hp : p ∈ diffOneZero 1) (s : ℝ) (hs0 : 0 ≤ s) (hs1
     have := (hasFDerivAt_id x).add
       (((h1.differentiable one_ne_zero x).hasFDerivAt.sub (hasFDerivAt_id x)).const_smul s)
     exact this.fderiv
-  have hfun2 : (fun x => p.2 x) = fun x => fderiv ℝ φ x - ContinuousLinearMap.id ℝ _ :=
-    funext hp2
-  have hlim' : Tendsto (fun x => fderiv ℝ φ x - ContinuousLinearMap.id ℝ _)
-      (cocompact (EuclideanSpace ℝ (Fin 1))) (𝓝 0) := by
-    rw [← hfun2]; exact ht2
-  have hfun1 : (fun x => p.1 x) = fun x => φ x - x := funext hp1
-  have hlim1 : Tendsto (fun x => φ x - x) (cocompact (EuclideanSpace ℝ (Fin 1))) (𝓝 0) := by
-    rw [← hfun1]; exact ht1
-  have hgpos := pos_of_diffeo (by simp) φ h1 h2 hlim'
+  have hgpos := pos_of_diffeo (by simp) φ h1 h2 (by simpa only [hp2] using ht2)
   have hpos : ∀ x v, v ≠ 0 → 0 < ⟪v, fderiv ℝ ψ x v⟫ := by
     intro x v hv
     have hg := hgpos x v hv
@@ -194,10 +134,7 @@ lemma smul_mem (p : _) (hp : p ∈ diffOneZero 1) (s : ℝ) (hs0 : 0 ≤ s) (hs1
       ContinuousLinearMap.sub_apply, ContinuousLinearMap.id_apply, inner_add_right,
       inner_smul_right, inner_sub_right]
     nlinarith [mul_nonneg hs0 hg.le, mul_nonneg (sub_nonneg.mpr hs1) hn.le]
-  have hlimψ : Tendsto (fun x => ψ x - x) (cocompact (EuclideanSpace ℝ (Fin 1))) (𝓝 0) := by
-    have := hlim1.const_smul s
-    simpa [ψ] using this
-  obtain ⟨e, he, hesymm⟩ := lemB ψ hψ hpos hlimψ
+  obtain ⟨e, he, hesymm⟩ := lemB ψ hψ hpos (by simpa [ψ, hp1] using ht1.const_smul s)
   refine ⟨e, by rw [he]; exact hψ, hesymm, ?_, ?_, ?_, ?_⟩
   · intro x
     show s • p.1 x = e x - x
@@ -229,11 +166,8 @@ lemma conn1 : IsConnected (diffOneZero 1) := by
     exact smul_mem p hp s hs0 hs1
   · show (0 : ℝ) • p = 0
     exact Prod.ext (BoundedContinuousFunction.ext fun x => by simp)
-      (BoundedContinuousFunction.ext fun x => by
-        first | exact zero_smul ℝ _ | (ext v; simp) | simp)
-  · show (1 : ℝ) • p = p
-    exact Prod.ext (BoundedContinuousFunction.ext fun x => by simp)
-      (BoundedContinuousFunction.ext fun x => by simp)
+      (BoundedContinuousFunction.ext fun x => by ext; simp)
+  · exact one_smul ℝ p
 
 lemma conn0 : IsConnected (diffOneZero 0) := by
   refine ⟨⟨0, zero_mem 0⟩, ?_⟩

@@ -10,10 +10,10 @@ the old sumset. Counting these incidences in both directions gives a
 geometric decay in the density of the family near the square root scale.
 -/
 
+namespace SumsetTail
+
 open Finset
 open scoped Pointwise
-
-namespace SumsetTail
 
 variable {G : Type} [AddCommGroup G] [DecidableEq G]
 
@@ -223,49 +223,6 @@ private lemma contract {k n p : ℕ} (hp : Fintype.card G = p)
   change 3 * (n+1) * (3 * (n+1) * U.card) ≤ 3 * (n+1) * (2 * (p-n) * V.card)
   linarith only [hi]
 
-private lemma layer_sizes (n p : ℕ) :
-    (p-n) * p.choose n ≤ (n+1) * p.choose (n+1) := by
-  let S : Finset (Finset (Fin p)) := powersetCard n univ
-  let T : Finset (Finset (Fin p)) := powersetCard (n+1) univ
-  let L : Finset (Sigma (fun _ : Finset (Fin p) => Fin p)) := S.sigma fun A => univ \ A
-  let R : Finset (Sigma (fun _ : Finset (Fin p) => Fin p)) := T.sigma fun A => A
-  have h : L.card ≤ R.card := by
-    refine card_le_card_of_injOn (fun z => ⟨insert z.2 z.1, z.2⟩) ?_ ?_
-    · rintro ⟨A, x⟩ ha
-      obtain ⟨hs,hx⟩ : A ∈ S ∧ x ∈ univ \ A := mem_sigma.mp ha
-      refine mem_sigma.mpr ⟨mem_powersetCard.mpr ⟨subset_univ _, ?_⟩, mem_insert_self _ _⟩
-      exact (card_insert_of_notMem (mem_sdiff.mp hx).2).trans
-        (congrArg (· + 1) (mem_powersetCard.mp hs).2)
-    · rintro ⟨A,x⟩ ha ⟨B,y⟩ hb he
-      have hx : x ∉ A := (mem_sdiff.mp (mem_sigma.mp ha).2).2
-      have hy : y ∉ B := (mem_sdiff.mp (mem_sigma.mp hb).2).2
-      have hxy : x = y := congrArg (fun z : Sigma (fun _ : Finset (Fin p) => Fin p) => z.2) he
-      subst y
-      have hi : insert x A = insert x B := congrArg Sigma.fst he
-      have hab : A = B := by simpa [hx,hy] using congrArg (fun C => Finset.erase C x) hi
-      rw [hab]
-  have hl : L.card = (p-n) * p.choose n := by
-    unfold L
-    rw [card_sigma]
-    calc
-      _ = ∑ _A ∈ S, (p-n) := by
-        refine sum_congr rfl fun A ha => ?_
-        rw [card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin,
-          (mem_powersetCard.mp ha).2]
-      _ = _ := by
-        unfold S
-        rw [sum_const, smul_eq_mul, card_powersetCard, card_univ, Fintype.card_fin, Nat.mul_comm]
-  have hr : R.card = (n+1) * p.choose (n+1) := by
-    unfold R
-    rw [card_sigma]
-    calc
-      _ = ∑ _A ∈ T, (n+1) :=
-        sum_congr rfl fun A ha => (mem_powersetCard.mp ha).2
-      _ = _ := by
-        unfold T
-        rw [sum_const, smul_eq_mul, card_powersetCard, card_univ, Fintype.card_fin, Nat.mul_comm]
-  rwa [hl, hr] at h
-
 /-- Each deletion step in the last one percent of layers reduces the
 upper bound for the density by a factor of two thirds. -/
 private lemma iterate_bound {p k : ℕ} (hp : Fintype.card G = p)
@@ -297,10 +254,8 @@ private lemma iterate_bound {p k : ℕ} (hp : Fintype.card G = p)
         _ ≤ 3^j * (2 * (p-n) * (good (G := G) k n).card) := Nat.mul_le_mul_left _ hc
         _ = 2 * (p-n) * (3^j * (good (G := G) k n).card) := by ring
         _ ≤ 2 * (p-n) * (2^j * p.choose n) := Nat.mul_le_mul_left _ hprev
-        _ = 2^(j+1) * ((p-n) * p.choose n) := by ring
-        _ ≤ 2^(j+1) * ((n+1) * p.choose (n+1)) :=
-          Nat.mul_le_mul_left _ (layer_sizes n p)
-        _ = _ := by ring
+        _ = 2^(j+1) * (p.choose n * (p-n)) := by ring
+        _ = _ := by rw [← Nat.choose_succ_right_eq]; ring
 
 /-- The proportion of square-root sized sets whose sumset has more than
 half the ambient cardinality is at most (2/3)^j for p ≥ (100j+100)^2. -/

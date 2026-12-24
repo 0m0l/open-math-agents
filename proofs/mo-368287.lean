@@ -1,78 +1,61 @@
 import OMAStatements.S_mo_368287
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_368287
-
-namespace OMA.P_mo_368287
-
+open scoped BigOperators
 open Submodule Module
-
-lemma reduce {n N : ℕ} (V : Fin N → Fin n → ℝ) (T : Finset (Fin N)) :
-    ∃ T' : Finset (Fin N), T' ⊆ T ∧ T'.card ≤ n ∧
-      span ℝ (V '' (T' : Set (Fin N))) = span ℝ (V '' (T : Set (Fin N))) := by
-  classical
-  obtain ⟨b, hb, hsp, hli⟩ := exists_linearIndependent ℝ (V '' (T : Set (Fin N)))
-  have hsurj : Set.SurjOn V (T : Set (Fin N)) b := hb
-  obtain ⟨u, hu, hbij⟩ := hsurj.exists_bijOn_subset
-  have hufin : u.Finite := (T.finite_toSet).subset hu
-  refine ⟨hufin.toFinset, ?_, ?_, ?_⟩
-  · intro x hx
-    exact hu (hufin.mem_toFinset.mp hx)
-  · have hbfin : b.Finite := hli.setFinite
-    haveI : Fintype b := hbfin.fintype
-    have h1 := hli.fintype_card_le_finrank
-    rw [Module.finrank_fin_fun] at h1
-    have h2 : (hufin.toFinset).card = b.ncard := by
-      rw [← Set.ncard_coe_finset, Set.Finite.coe_toFinset, ← hbij.image_eq,
-        hbij.injOn.ncard_image]
-    rw [h2, Set.ncard_eq_toFinset_card' b, Set.toFinset_card]
-    exact h1
-  · rw [Set.Finite.coe_toFinset, hbij.image_eq, hsp]
-
-end OMA.P_mo_368287
 
 theorem OMA.solution : type_of% @OMA.S_mo_368287.main := by
   classical
-  intro n N v u c hc V U W cost
-  refine ⟨?_, ?_⟩
-  · intro S
-    constructor
-    · intro h
-      have : (W S ⊔ (ℝ ∙ U) : Submodule ℝ (Fin n → ℝ)) = W S :=
-        sup_eq_left.mpr ((Submodule.span_singleton_le_iff_mem _ _).mpr h)
-      rw [this]
-    · intro h
-      have hle : W S ≤ (W S ⊔ (ℝ ∙ U) : Submodule ℝ (Fin n → ℝ)) := le_sup_left
-      have heq := Submodule.eq_of_le_of_finrank_eq hle h.symm
-      have hU : U ∈ (W S ⊔ (ℝ ∙ U) : Submodule ℝ (Fin n → ℝ)) :=
-        Submodule.mem_sup_right (Submodule.mem_span_singleton_self U)
-      rw [← heq] at hU
-      exact hU
+  intro n N v u c hc
+  dsimp only
+  set V : Fin N → Fin n → ℝ := fun i j => (v i j : ℝ) with hV
+  set U : Fin n → ℝ := fun j => (u j : ℝ) with hU
+  refine ⟨fun S => ?_, ?_⟩
   · constructor
     · intro h
-      obtain ⟨T0, -, hT0c, hT0⟩ := OMA.P_mo_368287.reduce V Finset.univ
-      have hne : (Finset.univ.filter
-          (fun S : Finset (Fin N) => S.card ≤ n ∧ U ∈ W S)).Nonempty := by
-        refine ⟨T0, ?_⟩
-        rw [Finset.mem_filter]
-        refine ⟨Finset.mem_univ _, hT0c, ?_⟩
-        show U ∈ Submodule.span ℝ (V '' (T0 : Set (Fin N)))
-        rw [hT0]
-        exact h
-      obtain ⟨S, hS, hmin⟩ := Finset.exists_min_image _ cost hne
-      rw [Finset.mem_filter] at hS
-      refine ⟨S, hS.2.1, hS.2.2, ?_⟩
-      intro T hT
-      obtain ⟨T', hT'sub, hT'c, hT'⟩ := OMA.P_mo_368287.reduce V T
-      have hmem : T' ∈ Finset.univ.filter
-          (fun S : Finset (Fin N) => S.card ≤ n ∧ U ∈ W S) := by
-        rw [Finset.mem_filter]
-        refine ⟨Finset.mem_univ _, hT'c, ?_⟩
-        show U ∈ Submodule.span ℝ (V '' (T' : Set (Fin N)))
-        rw [hT']
-        exact hT
-      calc cost S ≤ cost T' := hmin T' hmem
-        _ ≤ cost T := Finset.sum_le_sum_of_subset hT'sub
+      have : span ℝ (V '' (S : Set (Fin N))) ⊔ (ℝ ∙ U) = span ℝ (V '' (S : Set (Fin N))) :=
+        sup_eq_left.mpr ((span_singleton_le_iff_mem _ _).mpr h)
+      rw [this]
+    · intro h
+      have := Submodule.eq_of_le_of_finrank_eq
+        (le_sup_left : span ℝ (V '' (S : Set (Fin N))) ≤ _ ⊔ (ℝ ∙ U)) h.symm
+      rw [this]
+      exact mem_sup_right (mem_span_singleton_self U)
+  · constructor
+    · intro hUniv
+      let F : Finset (Finset (Fin N)) := (Finset.univ : Finset (Finset (Fin N))).filter
+          (fun S => U ∈ span ℝ (V '' (S : Set (Fin N))))
+      have hne : F.Nonempty := by
+        refine ⟨(Finset.univ : Finset (Fin N)), ?_⟩
+        simp only [F, Finset.mem_filter, Finset.mem_univ, true_and, Finset.coe_univ,
+          Set.image_univ]
+        simpa using hUniv
+      obtain ⟨S, hSmem, hSmin⟩ := Finset.exists_min_image F (fun S => ∑ i ∈ S, c i) hne
+      have hS : U ∈ span ℝ (V '' (S : Set (Fin N))) := (Finset.mem_filter.mp hSmem).2
+      have hmin : ∀ T : Finset (Fin N), U ∈ span ℝ (V '' (T : Set (Fin N))) →
+          ∑ i ∈ S, c i ≤ ∑ i ∈ T, c i :=
+        fun T hT => hSmin T (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hT⟩)
+      refine ⟨S, ?_, hS, hmin⟩
+      have hli : LinearIndepOn ℝ V (S : Set (Fin N)) := by
+        rw [linearIndepOn_iff_notMem_span]
+        intro i hi hspan
+        have hsub : V '' (S : Set (Fin N)) ⊆
+            span ℝ (V '' ((S.erase i : Finset (Fin N)) : Set (Fin N))) := by
+          rintro _ ⟨j, hj, rfl⟩
+          by_cases hji : j = i
+          · subst hji
+            have : (S : Set (Fin N)) \ {j} = ((S.erase j : Finset (Fin N)) : Set (Fin N)) := by
+              ext x; simp [and_comm]
+            rw [← this]; exact hspan
+          · exact subset_span ⟨j, by simp [hji, Finset.mem_coe.mp hj], rfl⟩
+        have hU' : U ∈ span ℝ (V '' ((S.erase i : Finset (Fin N)) : Set (Fin N))) :=
+          span_le.mpr hsub hS
+        have h1 := hmin _ hU'
+        have h2 := Finset.sum_erase_add S c (Finset.mem_coe.mp hi)
+        have h3 := hc i
+        omega
+      have := LinearIndependent.fintype_card_le_finrank (R := ℝ) (M := Fin n → ℝ) hli
+      simpa using this
     · rintro ⟨S, -, hS, -⟩
-      have hle : W S ≤ W Finset.univ := by
-        exact Submodule.span_mono (Set.image_mono (by simp))
-      exact hle hS
+      exact span_mono (Set.image_mono (Finset.subset_univ S)) hS

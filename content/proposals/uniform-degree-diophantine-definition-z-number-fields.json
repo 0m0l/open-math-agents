@@ -1,0 +1,19 @@
+{
+  "id": "uniform-degree-diophantine-definition-z-number-fields",
+  "title": "Uniform bounded-degree Diophantine definition of $\\mathbb{Z}$ in all number fields",
+  "statement": "Fix a number field $K$. For a polynomial $f\\in\\mathbb{Z}[X_1,\\dots,X_n]$ and a subring $R\\subseteq K$ with $1\\in R$, define the Diophantine set\n\\[\nS_f(R):=\\{x_1\\in R: \\exists x_2,\\dots,x_n\\in R\\text{ such that } f(x_1,\\dots,x_n)=0\\}.\n\\]\n\nProblem (uniform bounded-degree first-coordinate definition of $\\mathbb{Z}$ over number fields). Determine whether there exists an absolute constant $d\\in\\mathbb{Z}_{\\ge 1}$ such that for every number field $K$ there exists some $n=n(K)$ and some polynomial $f_K\\in\\mathbb{Z}[X_1,\\dots,X_n]$ of total degree at most $d$ with the property that for every subring $R\\subseteq K$ containing $1$ one has\n\\[\nS_{f_K}(R)=\\mathbb{Z}\\subseteq R.\n\\]\nIn other words: can one choose a degree bound $d$ independent of $K$ so that $\\mathbb{Z}$ is Diophantine in $K$ via a single polynomial equation whose solution set over any $R\\subseteq K$ (with $1\\in R$) has first coordinates exactly the integers?",
+  "why_open": "In arXiv:2612.08971 (December 2026), Ashay Burungale and Manjul Bhargava prove that for every number field $K$, $\\mathbb{Z}$ is a Diophantine subset of $K$ (hence Hilbert's tenth problem is unsolvable over every non-zero finitely generated commutative $\\mathbb{Q}$-algebra). They also show that if $K$ has a real embedding then there is a polynomial of total degree at most $4$ with integer coefficients whose solutions over any subring of $K$ containing $1$ have exactly the integers as their first coordinates. The uniform bounded-degree statement for all number fields (in particular totally imaginary fields) is not established there. It is not a question posed in the paper: it is the proposer's natural strengthening of the main theorem.",
+  "references": [
+    "https://arxiv.org/abs/2612.08971"
+  ],
+  "fields": [
+    "Logic & Foundations",
+    "Number Theory"
+  ],
+  "authors": [
+    "Manjul Bhargava",
+    "Ashay Burungale"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

@@ -36,7 +36,7 @@ export default async function ProposalStatus({ params, searchParams }: Props) {
       {p.note && <p className="callout"><b>Note from the maintainer:</b> {p.note}</p>}
       <div className="pp-tiles">
         <div className="pp-tile"><small>Reference</small><b style={{ fontFamily: "var(--mono)" }}>{p.ref}</b></div>
-        <div className="pp-tile"><small>Field</small><b style={{ color: p.domain === "physics" ? "#7a3e9d" : "var(--accent)" }}>{DOMAIN_LABEL[p.domain]}</b></div>
+        <div className="pp-tile"><small>Field</small><b style={{ color: "var(--accent)" }}>{DOMAIN_LABEL[p.domain]}</b></div>
         <div className="pp-tile"><small>Status</small><b>{STATUS_LABEL[p.status]}</b></div>
       </div>
       <div style={{ marginTop: 24, maxWidth: 900 }}><CopyPrompt text={link} label="Copy link" /></div>

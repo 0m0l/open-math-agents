@@ -1,0 +1,13 @@
+{
+  "id": "arxiv-2612-14686-conj-6-12",
+  "title": "Sarmah–Kalita's power-of-two congruence for a divisor convolution",
+  "statement": "Write d(m) for the number of positive divisors of m. Let c(N) be the sum of (−1)^k d(N−k²) over positive integers k with k² strictly below N. For every n at least 2, the residue of c(2^n) modulo 4 is respectively 0, 1, 2, or 1 when n has residue 0, 1, 2, or 3 modulo 4.",
+  "why_open": "This is Conjecture 6.12 in Sarmah and Kalita's 2026 preprint. The authors report a computational verification through exponent 30 and leave the general congruence conjectural.",
+  "references": [
+    "https://arxiv.org/html/2612.14686v1#S6.Thmconjecture1"
+  ],
+  "fields": ["Number Theory", "Combinatorics"],
+  "proposer": "JJYYY-JJY",
+  "authors": ["Bipul Kumar Sarmah", "Gitartha Kalita"],
+  "year": 2026
+}

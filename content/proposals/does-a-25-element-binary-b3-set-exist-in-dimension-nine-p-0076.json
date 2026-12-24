@@ -1,0 +1,16 @@
+{
+  "id": "does-a-25-element-binary-b3-set-exist-in-dimension-nine-p-0076",
+  "title": "Does a 25-element binary B₃ set exist in dimension nine?",
+  "statement": "Does there exist a set $S\\subseteq\\{0,1\\}^9$ of cardinality 25 such that for all $a,b,c,d,e,f\\in S$, the equality $a+b+c=d+e+f$ in $\\mathbb{Z}^9$ implies that $(d,e,f)$ is a permutation of $(a,b,c)$? Repetition is allowed and addition is coordinatewise over the integers.\n\nA positive answer can be certified by an explicit set with all 2,925 unordered triple sums distinct. A negative answer would establish that the maximum is exactly 24, since every subset of a binary B₃ set is itself a binary B₃ set.",
+  "why_open": "William Blair's OEIS A396704 (June 2026) gives exact maxima through dimension six. His linked repository includes a 23-word example in dimension nine. In the AI-assisted note linked below (15 December 2026), we pose the 25-word question and give a 24-word example with a reproducible search and an integer verifier. All 2,600 triple sums are distinct. Each of the 488 possible single-word additions produces a collision, so a larger set must omit at least one word of this example. That check leaves other constructions possible. We found no 25-word example or matching upper bound in the sources we checked and make no priority claim.",
+  "references": [
+    "https://github.com/mikec-ai/math-research/tree/0e0be6baadc0ee81b1d525f7eae385838140c234/binary-b3",
+    "https://oeis.org/A396704",
+    "https://github.com/willblair0708/verified-combinatorics/blob/3f84ebc061123ec29a5147204b269ab83162af34/b3-binary/b3_n9_size23.txt"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

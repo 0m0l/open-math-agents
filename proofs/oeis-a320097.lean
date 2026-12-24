@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a320097
 import Mathlib
 
+-- Previous proof credited @colorcatalyst (#52169); shortened by @cgaray using Claude Code.
+
 open Finset Matrix
 
 namespace OpenMath.A320097
@@ -8,29 +10,6 @@ namespace OpenMath.A320097
 open OMA.S_oeis_a320097
 
 theorem state_succ (n : ℕ) : state (n+1) = transfer *ᵥ state n := rfl
-
-def E : Matrix (Fin 16) (Fin 16) ℤ :=
-    !![1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 2;
-    0, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 2, 2, 3;
-    0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2;
-    1, 1, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 2, 3, 2, 4;
-    0, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2;
-    1, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 1, 2, 2, 3;
-    1, 1, 1, 1, 1, 2, 2, 2, 1, 2, 2, 2, 1, 2, 2, 2;
-    1, 2, 1, 2, 2, 3, 2, 4, 2, 3, 2, 4, 2, 3, 2, 4;
-    0, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 2, 2, 3;
-    1, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 5;
-    1, 1, 1, 1, 1, 2, 2, 2, 1, 2, 2, 2, 2, 3, 3, 3;
-    1, 2, 1, 2, 2, 3, 2, 4, 2, 3, 2, 4, 3, 5, 3, 6;
-    1, 1, 1, 2, 1, 1, 1, 2, 1, 2, 2, 3, 2, 2, 2, 4;
-    1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 5, 2, 4, 4, 6;
-    1, 2, 2, 2, 1, 2, 2, 2, 2, 3, 3, 3, 2, 4, 4, 4;
-    2, 3, 2, 4, 2, 3, 2, 4, 3, 5, 3, 6, 4, 6, 4, 8]
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4000 in
-theorem E_match : E = transfer := by
-  decide +kernel
 
 def T : Fin 8 → Fin 16 → ℤ :=
     !![1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0;
@@ -47,7 +26,7 @@ theorem T_initial : state 0 = T 0 := by
 
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 4000 in
-theorem T_step : ∀ j : Fin 7, E *ᵥ T j.castSucc = T j.succ := by
+theorem T_step : ∀ j : Fin 7, transfer *ᵥ T j.castSucc = T j.succ := by
   decide +kernel
 
 theorem T_match (n : ℕ) (hn : n ≤ 7) :
@@ -55,7 +34,7 @@ theorem T_match (n : ℕ) (hn : n ≤ 7) :
   induction n with
   | zero => exact T_initial
   | succ n ih =>
-    rw [state_succ, ih (by omega), ← E_match]
+    rw [state_succ, ih (by omega)]
     exact T_step ⟨n,by omega⟩
 
 theorem base_vec :
@@ -80,7 +59,6 @@ theorem recurrence (n : ℕ) (hn : 7 ≤ n) :
     a n = 36 * a (n - 1) - 7 * a (n - 2) - 201 * a (n - 3)
       + 49 * a (n - 4) + 20 * a (n - 5) - 5 * a (n - 6) := by
   obtain ⟨k,rfl⟩ : ∃ k : ℕ, n = k + 7 := ⟨n - 7, by omega⟩
-  rw [show k + 7 - 1 = k + 6 by omega, show k + 7 - 2 = k + 5 by omega, show k + 7 - 3 = k + 4 by omega, show k + 7 - 4 = k + 3 by omega, show k + 7 - 5 = k + 2 by omega, show k + 7 - 6 = k + 1 by omega]
   have hh := congrFun (state_recurrence k) (0 : Fin 16)
   simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply] at hh
   simpa [a, zsmul_eq_mul] using hh

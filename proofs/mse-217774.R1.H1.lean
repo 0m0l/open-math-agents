@@ -31,124 +31,62 @@ lemma pg_zero_subsingleton (rels : Set (FreeGroup (Fin 0))) :
 lemma no_zero_rel {G : Type} [Group G] [Finite G] [Nontrivial G] (g : ℕ) :
     ¬ HasPres G g 0 := by
   rintro ⟨rel, ⟨e⟩⟩
-  rcases Nat.eq_zero_or_pos g with hg | hg
-  · subst hg
-    have := pg_zero_subsingleton (Set.range rel)
+  rcases Nat.eq_zero_or_pos g with rfl | hg
+  · have := pg_zero_subsingleton (Set.range rel)
     obtain ⟨x, hx⟩ := exists_ne (1 : G)
-    apply hx
-    have h1 : e.symm x = e.symm 1 := Subsingleton.elim _ _
-    simpa using h1
+    exact hx (e.symm.injective (Subsingleton.elim _ _))
   · have hrel : ∀ r ∈ Set.range rel,
-        FreeGroup.lift (fun _ : Fin g => Multiplicative.ofAdd (1 : ℤ)) r = 1 := by
-      rintro r ⟨i, _⟩
-      exact i.elim0
-    have hpow : e (PresentedGroup.of (⟨0, hg⟩ : Fin g)) ^ Nat.card G = 1 := pow_card_eq_one'
-    have hp : (PresentedGroup.of (rels := Set.range rel) (⟨0, hg⟩ : Fin g)) ^ Nat.card G = 1 := by
-      apply e.injective
-      rw [map_pow, map_one]
-      exact hpow
-    have h2 : (PresentedGroup.toGroup hrel) (PresentedGroup.of (⟨0, hg⟩ : Fin g) ^ Nat.card G) = 1 := by
-      rw [hp]
-      exact map_one _
-    rw [map_pow, PresentedGroup.toGroup.of] at h2
-    have h3 := congrArg Multiplicative.toAdd h2
-    simp only [toAdd_pow, toAdd_ofAdd, toAdd_one] at h3
-    rw [nsmul_eq_mul, mul_one] at h3
-    have hc : 0 < Nat.card G := Nat.card_pos
-    omega
+        FreeGroup.lift (fun _ : Fin g => Multiplicative.ofAdd (1 : ℤ)) r = 1 := fun _ ⟨i, _⟩ => i.elim0
+    have h2 := congrArg (Multiplicative.toAdd ∘ PresentedGroup.toGroup hrel) (e.injective
+      (show e (PresentedGroup.of ⟨0, hg⟩ ^ Nat.card G) = e 1 by rw [map_pow, map_one]; exact pow_card_eq_one'))
+    simp [Nat.card_pos.ne'] at h2
 
 theorem test_H1 : ∀ (G : Type) [Group G] [Finite G], IsCyclic G →
     HasPres G (sInf {g | ∃ x : Fin g → G, Subgroup.closure (Set.range x) = ⊤})
       (sInf {r | ∃ g, HasPres G g r}) := by
   intro G _ _ hcyc
   rcases subsingleton_or_nontrivial G with hG | hG
-  · -- the trivial group: the empty presentation
-    have hA : sInf {g | ∃ x : Fin g → G, Subgroup.closure (Set.range x) = ⊤} = 0 := by
-      apply Nat.sInf_eq_zero.mpr
-      left
-      refine ⟨Fin.elim0, eq_top_iff.mpr (fun x _ => ?_)⟩
-      rw [Subsingleton.elim x 1]
-      exact Subgroup.one_mem _
-    have h00 : HasPres G 0 0 := by
+  · have h00 : HasPres G 0 0 := by
       refine ⟨Fin.elim0, ⟨?_⟩⟩
       have := pg_zero_subsingleton (Set.range (Fin.elim0 : Fin 0 → FreeGroup (Fin 0)))
-      exact MulEquiv.ofBijective (1 : PresentedGroup _ →* G)
-        ⟨fun a b _ => Subsingleton.elim a b, fun y => ⟨1, Subsingleton.elim _ _⟩⟩
-    have hB : sInf {r | ∃ g, HasPres G g r} = 0 := Nat.sInf_eq_zero.mpr (Or.inl ⟨0, h00⟩)
-    rw [hA, hB]
-    exact h00
-  · -- a nontrivial cyclic group: the presentation with one generator x and one relator x^n
-    obtain ⟨a, ha⟩ := hcyc.exists_generator
-    have hord : orderOf a = Nat.card G := orderOf_eq_card_of_forall_mem_zpowers ha
-    have htop : Subgroup.zpowers a = ⊤ := eq_top_iff.mpr (fun x _ => ha x)
+      exact MulEquiv.ofBijective (1 : PresentedGroup _ →* G) ⟨fun a b _ => Subsingleton.elim a b, fun y => ⟨1, Subsingleton.elim _ _⟩⟩
+    convert h00 using 1 <;> refine Nat.sInf_eq_zero.2 (.inl ?_)
+    · exact ⟨Fin.elim0, eq_top_iff.2 fun x _ => Subsingleton.elim x 1 ▸ Subgroup.one_mem _⟩
+    · exact ⟨0, h00⟩
+  · obtain ⟨a, ha⟩ := hcyc.exists_generator
     have hgen : (1 : ℕ) ∈ ({g | ∃ x : Fin g → G, Subgroup.closure (Set.range x) = ⊤} : Set ℕ) :=
-      ⟨fun _ => a, by rw [Set.range_const, ← Subgroup.zpowers_eq_closure, htop]⟩
-    have hA : sInf {g | ∃ x : Fin g → G, Subgroup.closure (Set.range x) = ⊤} = 1 := by
-      apply le_antisymm (Nat.sInf_le hgen)
-      rw [Nat.one_le_iff_ne_zero]
-      intro h0
-      rcases Nat.sInf_eq_zero.mp h0 with h | h
-      · obtain ⟨x, hx⟩ := h
-        rw [Set.range_eq_empty, Subgroup.closure_empty] at hx
-        obtain ⟨y, hy⟩ := exists_ne (1 : G)
-        have hyb : y ∈ (⊥ : Subgroup G) := by
-          rw [hx]
-          exact Subgroup.mem_top y
-        exact hy (Subgroup.mem_bot.mp hyb)
-      · rw [h] at hgen
-        exact hgen
-    have hrel : ∀ r ∈ Set.range (fun _ : Fin 1 => (FreeGroup.of (0 : Fin 1)) ^ Nat.card G),
-        FreeGroup.lift (fun _ : Fin 1 => a) r = 1 := by
+      ⟨fun _ => a, by rw [Set.range_const, ← Subgroup.zpowers_eq_closure]; exact eq_top_iff.2 fun x _ => ha x⟩
+    let w : Fin 1 → FreeGroup (Fin 1) := fun _ => FreeGroup.of 0 ^ Nat.card G
+    have hrel : ∀ r ∈ Set.range w, FreeGroup.lift (fun _ : Fin 1 => a) r = 1 := by
       rintro r ⟨i, rfl⟩
-      simp only [map_pow, FreeGroup.lift_apply_of]
-      rw [← hord]
-      exact pow_orderOf_eq_one a
-    have hpn : (PresentedGroup.of (rels := Set.range
-        (fun _ : Fin 1 => (FreeGroup.of (0 : Fin 1)) ^ Nat.card G)) (0 : Fin 1)) ^ Nat.card G = 1 := by
+      simp [w, pow_card_eq_one']
+    have hpn : (PresentedGroup.of (rels := Set.range w) 0) ^ Nat.card G = 1 := by
       rw [PresentedGroup.of, ← map_pow]
       exact PresentedGroup.one_of_mem ⟨0, rfl⟩
     have h11 : HasPres G 1 1 := by
-      refine ⟨fun _ => (FreeGroup.of (0 : Fin 1)) ^ Nat.card G,
-        ⟨MulEquiv.ofBijective (PresentedGroup.toGroup hrel) ⟨?_, ?_⟩⟩⟩
-      · rw [injective_iff_map_eq_one]
-        intro z hz
-        have hz' : z ∈ Subgroup.closure (Set.range (PresentedGroup.of (rels := Set.range
-            (fun _ : Fin 1 => (FreeGroup.of (0 : Fin 1)) ^ Nat.card G)))) := by
-          rw [PresentedGroup.closure_range_of]
-          exact Subgroup.mem_top z
-        have hr : Set.range (PresentedGroup.of (rels := Set.range
-            (fun _ : Fin 1 => (FreeGroup.of (0 : Fin 1)) ^ Nat.card G))) =
-            {PresentedGroup.of (0 : Fin 1)} := by
-          ext y
-          constructor
-          · rintro ⟨i, rfl⟩
-            rw [Fin.fin_one_eq_zero i]
-            exact Set.mem_singleton _
-          · intro hy
-            exact ⟨0, hy.symm⟩
-        rw [hr, Subgroup.mem_closure_singleton] at hz'
+      refine ⟨w, ⟨MulEquiv.ofBijective (PresentedGroup.toGroup hrel) ⟨(injective_iff_map_eq_one _).2 fun z hz => ?_,
+        fun y => ?_⟩⟩⟩
+      · have hz' := (PresentedGroup.closure_range_of (Set.range w)).ge (Subgroup.mem_top z)
+        rw [Set.range_unique (f := PresentedGroup.of (rels := Set.range w)), Subgroup.mem_closure_singleton] at hz'
         obtain ⟨k, rfl⟩ := hz'
         simp only [map_zpow, PresentedGroup.toGroup.of] at hz
-        have hdvd : ((Nat.card G : ℕ) : ℤ) ∣ k := by
-          rw [← hord]
-          exact orderOf_dvd_iff_zpow_eq_one.mpr hz
-        obtain ⟨m, rfl⟩ := hdvd
-        rw [zpow_mul, zpow_natCast, hpn, one_zpow]
-      · intro y
-        obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (ha y)
-        refine ⟨(PresentedGroup.of (0 : Fin 1)) ^ k, ?_⟩
-        simp only [map_zpow, PresentedGroup.toGroup.of]
-        exact hk
+        have := orderOf_dvd_iff_zpow_eq_one.2 hz
+        rw [orderOf_eq_card_of_forall_mem_zpowers ha] at this
+        obtain ⟨m, rfl⟩ := this
+        rw [zpow_mul, zpow_natCast, show (default : Fin 1) = 0 from rfl, hpn, one_zpow]
+      · obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (ha y)
+        exact ⟨PresentedGroup.of 0 ^ k, by simpa using hk⟩
     have h1B : (1 : ℕ) ∈ ({r | ∃ g, HasPres G g r} : Set ℕ) := ⟨1, h11⟩
-    have hB : sInf {r | ∃ g, HasPres G g r} = 1 := by
-      apply le_antisymm (Nat.sInf_le h1B)
-      rw [Nat.one_le_iff_ne_zero]
-      intro h0
-      rcases Nat.sInf_eq_zero.mp h0 with ⟨g, hg⟩ | h
-      · exact no_zero_rel g hg
-      · rw [h] at h1B
-        exact h1B
-    rw [hA, hB]
+    rw [le_antisymm (Nat.sInf_le hgen) (Nat.one_le_iff_ne_zero.2 fun h0 => by
+        have := Nat.sInf_mem ⟨_, hgen⟩
+        rw [h0] at this
+        obtain ⟨x, hx⟩ := this
+        exact bot_ne_top (by rwa [Set.range_eq_empty, Subgroup.closure_empty] at hx)),
+      le_antisymm (Nat.sInf_le h1B) (Nat.one_le_iff_ne_zero.2 fun h0 => by
+        have := Nat.sInf_mem ⟨_, h1B⟩
+        rw [h0] at this
+        obtain ⟨g, hg⟩ := this
+        exact no_zero_rel g hg)]
     exact h11
 
 end OMA.P_mse_217774_R1_H1

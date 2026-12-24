@@ -1,273 +1,86 @@
 import OMAReductions.R_oeis_a379857_R1
 import Mathlib
 
-open Filter Topology
-
 namespace OMA.P_oeis_a379857
+open OMA.S_oeis_a379857
 
-private lemma six_mul_sum_sq_ge (s : Finset ℕ) (hs : ∀ x ∈ s, 1 ≤ x) :
-    s.card * (s.card + 1) * (2 * s.card + 1) ≤ 6 * ∑ x ∈ s, x ^ 2 := by
-  induction hcard : s.card generalizing s with
+section
+open Finset
+
+lemma sqB (s : Finset ℕ) : (∀ x ∈ s, 1 ≤ x) → #s ^ 3 + #s ≤ 3 * ∑ x ∈ s, x ^ 2 := by
+  induction s using induction_on_max with
+  | empty => simp
+  | insert a s ha ih =>
+    intro h
+    have H : a ∉ s := fun h' => (ha a h').false
+    have := card_le_card (show s ⊆ Ico 1 a from fun x hx => mem_Ico.2 ⟨h x (by simp [hx]), ha x hx⟩)
+    simp at this
+    have := h a (by simp)
+    rw [card_insert_of_notMem H, sum_insert H]
+    nlinarith [ih fun x hx => h x (by simp [hx]), show #s + 1 ≤ a by omega]
+
+lemma hOne : OMA.R_oeis_a379857_R1.H1 := fun n hn => by
+  rw [one_div, Real.lt_rpow_inv_iff_of_pos (by positivity) (by positivity) (by norm_num)]
+  exact_mod_cast (show a n ^ 3 < 3 * n by
+    by_contra h
+    have : a n ≤ #(Ico 1 (a n)) := card_le_card fun c hc => by
+      simp at hc
+      obtain ⟨s, ⟨hs1, hs2⟩, rfl⟩ := hc
+      have := sqB s fun x hx => (mem_Icc.1 (hs1 hx)).1
+      have : 0 < #s := by by_contra! h; simp_all
+      exact mem_Ico.2 ⟨this, lt_of_pow_lt_pow_left₀ 3 (by positivity) (by omega)⟩
+    simp at this
+    simp [show a n = 0 by omega] at h
+    omega)
+
+lemma C (m : ℕ) : ∃ r, r ^ 3 ≤ m ∧ m < (r + 1) ^ 3 := by
+  induction m with
+  | zero => exact ⟨0, by simp⟩
+  | succ m ih =>
+    obtain ⟨r, h1, h2⟩ := ih
+    by_cases h : m + 1 < (r + 1) ^ 3
+    exacts [⟨r, by omega, h⟩, ⟨r + 1, by omega, by nlinarith⟩]
+
+def g : ℕ → ℕ → ℕ → Bool
+  | t, 0, _ => t = 0
+  | _, _ + 1, 0 => false
+  | t, k + 1, m + 1 => (m + 1) ^ 2 ≤ t && g (t - (m + 1) ^ 2) k m || g t (k + 1) m
+
+lemma gs : ∀ m t k, g t k m → ∃ s ⊆ Icc 1 m, #s = k ∧ ∑ x ∈ s, x ^ 2 = t
+  | _, t, 0, h => ⟨∅, by simp_all [g]⟩
+  | 0, t, k + 1, h => by simp [g] at h
+  | m + 1, t, k + 1, h => by
+    simp only [g, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+    rcases h with ⟨h1, h2⟩ | h
+    · obtain ⟨s, hs, rfl, h3⟩ := gs m _ k h2
+      have : m + 1 ∉ s := fun h => by simpa using hs h
+      exact ⟨insert (m + 1) s, insert_subset (by simp) (hs.trans (Icc_subset_Icc_right (by omega))), card_insert_of_notMem this, by rw [sum_insert this, h3]; omega⟩
+    · obtain ⟨s, hs, h⟩ := gs m t (k + 1) h
+      exact ⟨s, hs.trans (Icc_subset_Icc_right (by omega)), h⟩
+
+lemma three_mul_block_sum_le (m0 k : ℕ) : 3 * ∑ x ∈ Ico m0 (m0 + k), x ^ 2 ≤ (m0 + k) ^ 3 := by
+  induction k with
   | zero => simp
   | succ k ih =>
-    have hsne : s.Nonempty := Finset.card_pos.mp (by omega)
-    let m := s.max' hsne
-    have hm_mem : m ∈ s := Finset.max'_mem s hsne
-    let s' := s.erase m
-    have hs'_pos : ∀ x ∈ s', 1 ≤ x := fun x hx => hs x (Finset.erase_subset m s hx)
-    have hs'_card : s'.card = k := by
-      have hc := Finset.card_erase_of_mem hm_mem
-      rw [hcard] at hc
-      simpa using hc
-    have hs'_sub : s' ⊆ Finset.Icc 1 (m - 1) := by
-      intro x hx
-      rw [Finset.mem_erase] at hx
-      rw [Finset.mem_Icc]
-      have hxm : x ≤ m := Finset.le_max' s x hx.2
-      exact ⟨hs x hx.2, by omega⟩
-    have hm_ge : k + 1 ≤ m := by
-      have hc : s'.card ≤ (Finset.Icc 1 (m - 1)).card := Finset.card_le_card hs'_sub
-      simp only [Nat.card_Icc] at hc
-      have hm1 : 1 ≤ m := hs m hm_mem
-      omega
-    have hih := ih s' hs'_pos hs'_card
-    have hsum : m ^ 2 + ∑ x ∈ s', x ^ 2 = ∑ x ∈ s, x ^ 2 :=
-      Finset.add_sum_erase s (fun x => x ^ 2) hm_mem
-    nlinarith
-
-private lemma nat_cbrt_spec (m : ℕ) : ∃ r : ℕ, r ^ 3 ≤ m ∧ m < (r + 1) ^ 3 := by
-  have h : ∃ k : ℕ, m < (k + 1) ^ 3 := by
-    refine ⟨m, ?_⟩
-    calc m < (m + 1) ^ 2 := by nlinarith only
-      _ ≤ (m + 1) ^ 2 * (m + 1) := Nat.le_mul_of_pos_right _ (Nat.succ_pos m)
-      _ = (m + 1) ^ 3 := by ring
-  refine ⟨Nat.find h, ?_, Nat.find_spec h⟩
-  by_cases h0 : Nat.find h = 0
-  · simp [h0]
-  · obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero h0
-    rw [Nat.succ_eq_add_one] at hk
-    have hnk : ¬ (m < (k + 1) ^ 3) := Nat.find_min h (show k < Nat.find h by rw [hk]; omega)
-    rw [hk]
+    rw [← add_assoc, sum_Ico_succ_top (Nat.le_add_right _ _)]
+    have : (m0 + k + 1) ^ 3 = (m0 + k) ^ 3 + 3 * (m0 + k) ^ 2 + 3 * (m0 + k) + 1 := by ring
     omega
 
-private lemma card_cube_lt_three_mul {n : ℕ} (hn : 0 < n) {s : Finset ℕ}
-    (hs1 : s ⊆ Finset.Icc 1 n) (hs2 : ∑ x ∈ s, x ^ 2 = n) :
-    0 < s.card ∧ s.card ^ 3 < 3 * n := by
-  have hsne : s.Nonempty := by
-    by_contra h
-    rw [Finset.not_nonempty_iff_eq_empty] at h
-    subst h
-    simp at hs2
-    omega
-  have hs_pos : ∀ x ∈ s, 1 ≤ x := fun x hx => (Finset.mem_Icc.mp (hs1 hx)).1
-  have hge := six_mul_sum_sq_ge s hs_pos
-  rw [hs2] at hge
-  have hc_pos : 0 < s.card := Finset.card_pos.mpr hsne
-  have hcube : 2 * s.card ^ 3 < s.card * (s.card + 1) * (2 * s.card + 1) := by nlinarith
-  refine ⟨hc_pos, by omega⟩
+end
 
-private lemma a_lt_cbrt (n : ℕ) (hn : 0 < n) :
-    (OMA.S_oeis_a379857.a n : ℝ) < (3 * (n : ℝ)) ^ ((1 : ℝ) / 3) := by
-  obtain ⟨K, hK1, hK2⟩ := nat_cbrt_spec (3 * n - 1)
-  have hsub :
-      (((Finset.Icc 1 n).powerset.filter (fun s => ∑ x ∈ s, x ^ 2 = n)).image Finset.card) ⊆
-        Finset.Icc 1 K := by
-    intro k hk
-    simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_powerset] at hk
-    obtain ⟨s, ⟨hs1, hs2⟩, rfl⟩ := hk
-    obtain ⟨hc_pos, hcube⟩ := card_cube_lt_three_mul hn hs1 hs2
-    have hk_le : s.card ≤ K := by
-      by_contra hlt
-      have hge : K + 1 ≤ s.card := by omega
-      have hpow : (K + 1) ^ 3 ≤ s.card ^ 3 := Nat.pow_le_pow_left hge 3
-      omega
-    exact Finset.mem_Icc.mpr ⟨hc_pos, hk_le⟩
-  have ha_le : OMA.S_oeis_a379857.a n ≤ K := by
-    calc OMA.S_oeis_a379857.a n
-        ≤ (Finset.Icc 1 K).card := Finset.card_le_card hsub
-      _ = K := by simp
-  have ha_cube : OMA.S_oeis_a379857.a n ^ 3 < 3 * n := by
-    have hpow : OMA.S_oeis_a379857.a n ^ 3 ≤ K ^ 3 := Nat.pow_le_pow_left ha_le 3
-    omega
-  have hcube_real : ((OMA.S_oeis_a379857.a n : ℝ) ^ 3) < 3 * (n : ℝ) := by
-    exact_mod_cast ha_cube
-  have hnn : (0 : ℝ) ≤ (OMA.S_oeis_a379857.a n : ℝ) := Nat.cast_nonneg _
-  have hr := Real.rpow_lt_rpow (pow_nonneg hnn 3) hcube_real (by norm_num : (0 : ℝ) < 1 / 3)
-  rwa [← Real.rpow_natCast (OMA.S_oeis_a379857.a n : ℝ) 3, ← Real.rpow_mul hnn,
-    show ((3 : ℕ) : ℝ) * ((1 : ℝ) / 3) = 1 by norm_num, Real.rpow_one] at hr
-
-private def baseC0 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
-  (1,2,3,6,14), (1,2,3,8,13), (1,2,5,7,13), (1,2,6,8,12), (1,2,8,9,10),
-  (1,2,5,10,11), (3,4,5,9,11), (1,2,4,6,14), (1,2,4,8,13), (1,2,3,4,15),
-  (1,2,7,9,11), (2,3,6,8,12), (1,2,3,10,12), (1,2,3,7,14), (1,3,5,9,12),
-  (1,3,7,9,11), (1,2,5,6,14), (1,2,5,8,13), (1,2,3,5,15), (1,2,4,10,12),
-  (1,2,4,7,14), (1,3,5,6,14), (1,3,5,8,13), (3,4,6,8,12), (1,3,4,10,12),
-  (1,2,4,5,15), (3,5,6,9,11), (2,3,4,10,12), (1,2,3,8,14), (1,2,3,6,15),
-  (1,3,4,5,15), (1,5,7,9,11), (1,4,6,9,12), (1,2,3,11,12), (1,2,5,9,13),
-  (1,2,4,8,14), (1,2,4,6,15), (1,2,3,10,13), (1,3,7,9,12), (1,2,6,10,12),
-  (1,2,4,11,12), (1,2,7,8,13), (1,2,3,7,15), (2,3,4,8,14), (1,2,4,10,13),
-  (1,2,3,9,14), (1,3,7,8,13), (2,3,6,10,12), (1,2,8,9,12), (1,2,4,7,15),
-  (1,3,5,6,15), (1,4,6,10,12), (1,2,4,9,14), (1,2,5,10,13), (1,3,4,7,15),
-  (1,2,6,8,14), (1,4,5,8,14), (1,2,3,8,15), (1,2,3,11,13), (2,4,5,8,14)]
-
-private def baseC1 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
-  (1,2,6,11,12), (1,2,5,9,14), (1,5,7,8,13), (1,3,5,7,15), (1,2,3,10,14),
-  (1,2,4,11,13), (1,3,5,9,14), (1,2,8,10,12), (1,2,7,8,14), (1,2,6,7,15),
-  (1,3,4,11,13), (1,2,4,10,14), (1,2,6,9,14), (1,2,5,8,15), (1,2,3,9,15),
-  (2,3,8,10,12), (1,3,4,10,14), (1,2,7,10,13), (1,3,5,8,15), (1,3,5,11,13),
-  (1,2,5,10,14), (1,2,3,12,13), (1,3,7,10,13), (2,4,7,8,14), (1,2,6,8,15),
-  (1,2,3,11,14), (1,3,4,9,15), (2,4,6,9,14), (1,2,4,12,13), (1,3,6,8,15),
-  (1,2,5,9,15), (1,2,6,10,14), (1,2,4,11,14), (1,2,3,10,15), (1,5,7,11,12),
-  (1,3,5,9,15), (1,3,6,10,14), (1,2,5,12,13), (1,2,7,11,13), (1,6,8,10,12),
-  (1,2,4,10,15), (1,2,5,11,14), (1,3,5,12,13), (1,3,7,11,13), (1,2,7,10,14),
-  (1,2,9,11,12), (1,3,5,11,14), (2,4,8,10,13), (1,2,3,12,14), (1,2,5,10,15),
-  (1,3,9,11,12), (3,4,6,10,14), (1,2,6,11,14), (1,2,8,11,13), (1,2,3,11,15),
-  (1,2,4,12,14), (1,4,7,10,14), (1,3,6,11,14), (1,3,8,11,13), (1,2,8,10,14)]
-
-private def baseC2 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
-  (1,2,6,10,15), (1,2,4,11,15), (1,5,6,9,15), (2,3,4,12,14), (1,2,5,12,14),
-  (1,2,7,11,14), (1,3,4,11,15), (2,3,8,10,14), (2,3,6,10,15), (1,2,8,9,15),
-  (1,2,5,11,15), (1,4,8,10,14), (1,4,6,10,15), (1,2,3,13,14), (1,3,8,9,15),
-  (1,2,6,12,14), (1,2,8,12,13), (1,2,3,12,15), (1,3,7,10,15), (2,4,5,12,14),
-  (1,2,4,13,14), (1,2,6,11,15), (1,4,5,11,15), (2,3,6,12,14), (1,2,4,12,15),
-  (1,3,4,13,14), (1,3,6,11,15), (1,4,6,12,14), (1,2,7,12,14), (1,2,5,13,14),
-  (1,5,8,9,15), (1,5,9,11,13), (1,4,8,11,14), (1,2,5,12,15), (1,2,7,11,15),
-  (2,4,8,11,14), (1,5,6,12,14), (1,2,9,11,14), (1,3,5,12,15), (1,3,7,11,15),
-  (1,2,6,13,14), (1,4,5,13,14), (1,2,3,13,15), (1,2,8,12,14), (1,2,6,12,15),
-  (1,2,9,10,15), (1,4,7,11,15), (2,7,8,10,14), (1,3,8,12,14), (1,2,4,13,15),
-  (1,3,9,10,15), (2,3,8,12,14), (1,2,10,12,13), (1,2,7,13,14), (1,3,4,13,15),
-  (1,4,8,12,14), (1,2,10,11,14), (1,2,7,12,15), (1,2,5,13,15), (2,4,6,12,15)]
-
-private def baseC3 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
-  (1,2,9,12,14), (1,3,10,11,14), (1,3,7,12,15), (1,3,5,13,15), (1,4,10,12,13),
-  (1,3,9,12,14), (1,2,9,11,15), (2,4,10,12,13), (1,2,8,13,14), (1,2,3,14,15),
-  (1,4,5,13,15), (1,3,9,11,15), (1,2,8,12,15), (1,2,11,12,13), (1,3,6,13,15),
-  (1,6,8,12,14), (1,2,4,14,15), (1,3,8,12,15), (1,3,11,12,13), (1,2,10,12,14),
-  (1,4,8,13,14), (1,3,4,14,15), (1,2,7,13,15), (2,4,8,13,14), (1,3,10,12,14),
-  (1,2,5,14,15), (3,4,9,11,15), (1,3,7,13,15), (1,6,10,11,14), (1,2,9,12,15),
-  (1,3,5,14,15), (1,4,10,12,14), (1,6,9,12,14), (1,5,8,12,15), (1,3,9,12,15),
-  (2,6,9,12,14), (1,2,6,14,15), (1,2,8,13,15), (1,6,9,11,15), (3,4,10,12,14),
-  (1,2,11,12,14), (1,3,6,14,15), (1,3,8,13,15), (1,5,7,13,15), (1,2,10,13,14),
-  (1,3,11,12,14), (1,5,9,13,14), (2,6,8,12,15), (1,2,10,12,15), (1,2,7,14,15),
-  (1,5,9,12,15), (1,6,10,12,14), (1,4,11,12,14), (1,3,10,12,15), (1,2,9,13,15),
-  (2,4,11,12,14), (1,4,10,13,14), (1,5,6,14,15), (1,5,8,13,15), (1,3,9,13,15)]
-
-private def baseC4 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
-  (1,4,10,12,15), (1,4,7,14,15), (2,3,9,13,15), (2,4,10,12,15), (1,2,8,14,15),
-  (1,2,11,13,14), (1,4,9,13,15), (2,7,10,12,14), (2,5,10,13,14), (1,2,11,12,15),
-  (1,3,11,13,14), (4,8,10,11,14), (1,6,11,12,14), (1,2,10,13,15), (1,3,11,12,15),
-  (1,5,9,13,15), (1,4,8,14,15), (1,4,11,13,14), (1,3,10,13,15), (1,8,10,12,14),
-  (1,6,10,12,15), (1,2,9,14,15), (1,7,8,13,15), (2,6,10,12,15), (2,4,11,12,15),
-  (1,4,10,13,15), (1,3,9,14,15), (3,8,10,12,14), (1,2,12,13,14), (1,7,10,13,14),
-  (1,5,11,12,15), (4,6,10,13,14), (2,7,10,13,14), (1,3,12,13,14), (1,2,11,13,15),
-  (4,6,10,12,15), (1,6,8,14,15), (1,6,11,13,14), (3,5,11,12,15), (1,3,11,13,15),
-  (1,2,10,14,15), (1,6,11,12,15), (1,5,9,14,15), (2,4,12,13,14), (1,8,10,13,14),
-  (1,3,10,14,15), (1,4,11,13,15), (2,8,10,13,14), (1,8,10,12,15), (1,5,12,13,14),
-  (1,7,11,13,14), (2,8,10,12,15), (1,4,10,14,15), (1,6,9,14,15), (1,7,11,12,15),
-  (1,5,11,13,15), (2,6,9,14,15), (1,2,12,13,15), (1,7,10,13,15), (4,8,10,13,14)]
-
-private def baseC5 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
-  (1,6,12,13,14), (1,2,11,14,15), (1,3,12,13,15), (2,6,12,13,14), (2,5,10,14,15),
-  (1,8,11,13,14), (1,3,11,14,15), (7,8,10,12,14), (2,8,11,13,14), (1,4,12,13,15),
-  (4,5,11,13,15), (6,9,10,12,14), (1,6,10,14,15), (1,4,11,14,15), (3,6,11,13,15),
-  (2,6,10,14,15), (1,10,11,12,14), (3,4,12,13,15), (1,5,12,13,15), (1,7,11,13,15),
-  (3,6,10,14,15), (1,8,9,14,15), (1,5,11,14,15), (6,8,10,12,15), (1,2,12,14,15),
-  (1,7,10,14,15), (1,9,11,12,15), (3,7,11,13,15), (1,8,12,13,14), (1,3,12,14,15),
-  (1,9,10,13,15), (2,8,12,13,14), (2,3,12,14,15), (1,6,11,14,15), (1,8,11,13,15)]
-
-private def checkRow (t : ℕ) (r : ℕ × ℕ × ℕ × ℕ × ℕ) : Bool :=
-  let (a, b, c, d, e) := r
-  (decide (1 ≤ a)) && (decide (a < b)) && (decide (b < c)) && (decide (c < d)) &&
-    (decide (d < e)) && (decide (e ≤ 15)) &&
-    (decide (a * a + b * b + c * c + d * d + e * e = t))
-
-private def checkRows : ℕ → List (ℕ × ℕ × ℕ × ℕ × ℕ) → Bool
-  | _, [] => true
-  | t, r :: rs => checkRow t r && checkRows (t + 1) rs
-
-private lemma baseC0_ok : checkRows 246 baseC0 = true := by decide
-private lemma baseC1_ok : checkRows 306 baseC1 = true := by decide
-private lemma baseC2_ok : checkRows 366 baseC2 = true := by decide
-private lemma baseC3_ok : checkRows 426 baseC3 = true := by decide
-private lemma baseC4_ok : checkRows 486 baseC4 = true := by decide
-private lemma baseC5_ok : checkRows 546 baseC5 = true := by decide
-private lemma baseC0_len : baseC0.length = 60 := by decide
-private lemma baseC1_len : baseC1.length = 60 := by decide
-private lemma baseC2_len : baseC2.length = 60 := by decide
-private lemma baseC3_len : baseC3.length = 60 := by decide
-private lemma baseC4_len : baseC4.length = 60 := by decide
-private lemma baseC5_len : baseC5.length = 35 := by decide
-
-private lemma checkRows_mem (t : ℕ) (rs : List (ℕ × ℕ × ℕ × ℕ × ℕ))
-    (h : checkRows t rs = true) (k : ℕ) (hk1 : t ≤ k) (hk2 : k < t + rs.length) :
-    ∃ r, checkRow k r = true := by
-  induction rs generalizing t with
-  | nil => simp at hk2; omega
-  | cons r rs ih =>
-    simp only [checkRows, Bool.and_eq_true] at h
-    rcases eq_or_lt_of_le hk1 with rfl | hlt
-    · exact ⟨r, h.1⟩
-    · exact ih (t + 1) h.2 (by omega) (by simp only [List.length_cons] at hk2; omega)
-
-private lemma row_sound {t : ℕ} {r : ℕ × ℕ × ℕ × ℕ × ℕ} (h : checkRow t r = true) :
-    ∃ s ⊆ Finset.Icc 1 15, s.card = 5 ∧ ∑ x ∈ s, x ^ 2 = t := by
-  rcases r with ⟨a, b, c, d, e⟩
-  dsimp only [checkRow] at h
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-  rcases h with ⟨⟨⟨⟨⟨⟨ha1, hab⟩, hbc⟩, hcd⟩, hde⟩, he15⟩, hsum⟩
-  let s : Finset ℕ := {a, b, c, d, e}
-  refine ⟨s, ?_, ?_, ?_⟩
-  · intro x hx
-    simp only [s, Finset.mem_insert, Finset.mem_singleton] at hx
-    rw [Finset.mem_Icc]
-    rcases hx with rfl | rfl | rfl | rfl | rfl <;> omega
-  · have h1 : a ∉ ({b, c, d, e} : Finset ℕ) := by simp; omega
-    have h2 : b ∉ ({c, d, e} : Finset ℕ) := by simp; omega
-    have h3 : c ∉ ({d, e} : Finset ℕ) := by simp; omega
-    have h4 : d ∉ ({e} : Finset ℕ) := by simp; omega
-    simp only [s, Finset.card_insert_of_notMem h1, Finset.card_insert_of_notMem h2,
-      Finset.card_insert_of_notMem h3, Finset.card_insert_of_notMem h4, Finset.card_singleton]
-  · have h1 : a ∉ ({b, c, d, e} : Finset ℕ) := by simp; omega
-    have h2 : b ∉ ({c, d, e} : Finset ℕ) := by simp; omega
-    have h3 : c ∉ ({d, e} : Finset ℕ) := by simp; omega
-    have h4 : d ∉ ({e} : Finset ℕ) := by simp; omega
-    simp only [s, Finset.sum_insert h1, Finset.sum_insert h2, Finset.sum_insert h3,
-      Finset.sum_insert h4, Finset.sum_singleton]
-    nlinarith
-
-private lemma base_cover {r : ℕ} (hr1 : 246 ≤ r) (hr2 : r ≤ 580) :
-    ∃ s ⊆ Finset.Icc 1 15, s.card = 5 ∧ ∑ x ∈ s, x ^ 2 = r := by
-  by_cases h0 : r < 306
-  · obtain ⟨row, hrow⟩ := checkRows_mem 246 baseC0 baseC0_ok r hr1 (by rw [baseC0_len]; omega)
-    exact row_sound hrow
-  · by_cases h1 : r < 366
-    · obtain ⟨row, hrow⟩ := checkRows_mem 306 baseC1 baseC1_ok r (by omega) (by rw [baseC1_len]; omega)
-      exact row_sound hrow
-    · by_cases h2 : r < 426
-      · obtain ⟨row, hrow⟩ := checkRows_mem 366 baseC2 baseC2_ok r (by omega) (by rw [baseC2_len]; omega)
-        exact row_sound hrow
-      · by_cases h3 : r < 486
-        · obtain ⟨row, hrow⟩ := checkRows_mem 426 baseC3 baseC3_ok r (by omega) (by rw [baseC3_len]; omega)
-          exact row_sound hrow
-        · by_cases h4 : r < 546
-          · obtain ⟨row, hrow⟩ := checkRows_mem 486 baseC4 baseC4_ok r (by omega) (by rw [baseC4_len]; omega)
-            exact row_sound hrow
-          · obtain ⟨row, hrow⟩ := checkRows_mem 546 baseC5 baseC5_ok r (by omega) (by rw [baseC5_len]; omega)
-            exact row_sound hrow
-
-private structure Win where
+structure Win where
   a : ℕ
   b : ℕ
   m : ℕ
 
-private def abm : ℕ → Win
+def abm : ℕ → Win
   | 0 => ⟨246, 580, 15⟩
   | j + 1 =>
     let w := abm j
     let m' := (w.b - w.a) / 2
     ⟨w.a + (w.m + 1) ^ 2, w.b + m' ^ 2, m'⟩
 
-private lemma abm_inv (j : ℕ) :
+lemma abm_inv (j : ℕ) :
     15 ≤ (abm j).m ∧ (abm j).m ^ 2 ≤ (abm j).b ∧ 2 * (abm j).a ≤ (abm j).b ∧
     (abm j).m + 1 ≤ ((abm j).b - (abm j).a) / 2 ∧ 580 ≤ (abm j).b := by
   induction j with
@@ -291,7 +104,7 @@ private lemma abm_inv (j : ℕ) :
         nlinarith only [hm'2_ge, hma_le, hm'_le, hb]
       omega
 
-private lemma abm_step_bounds (j : ℕ) :
+lemma abm_step_bounds (j : ℕ) :
     (abm (j + 1)).a ≤ 2 * (abm j).b ∧
     2 * ((abm j).b - (abm j).a) ≤ (abm (j + 1)).b - (abm (j + 1)).a := by
   obtain ⟨hm, hm2, h2a, hm1, hb⟩ := abm_inv j
@@ -304,7 +117,7 @@ private lemma abm_step_bounds (j : ℕ) :
   have hma_le : 4 * (w.a + (w.m + 1) ^ 2) ≤ 7 * w.b := by nlinarith
   constructor <;> omega
 
-private lemma abm_width_grow (j : ℕ) :
+lemma abm_width_grow (j : ℕ) :
     334 * 2 ^ j ≤ (abm j).b - (abm j).a := by
   induction j with
   | zero =>
@@ -316,19 +129,19 @@ private lemma abm_width_grow (j : ℕ) :
       _ ≤ 2 * ((abm j).b - (abm j).a) := by omega
       _ ≤ (abm (j + 1)).b - (abm (j + 1)).a := h2
 
-private lemma abm_exists_wide (R : ℕ) : ∃ j : ℕ, (abm j).a + R ≤ (abm j).b := by
+lemma abm_exists_wide (R : ℕ) : ∃ j : ℕ, (abm j).a + R ≤ (abm j).b := by
   refine ⟨R, ?_⟩
   have hpow : R < 2 ^ R := Nat.lt_pow_self (by norm_num : 1 < 2)
   have hw := abm_width_grow R
   have h2a := (abm_inv R).2.2.1
   omega
 
-private lemma abm_cover (j r : ℕ) (hA : (abm j).a ≤ r) (hB : r ≤ (abm j).b) :
+lemma abm_cover (j r : ℕ) (hA : (abm j).a ≤ r) (hB : r ≤ (abm j).b) :
     ∃ s ⊆ Finset.Icc 1 (abm j).m, s.card = 5 + j ∧ ∑ x ∈ s, x ^ 2 = r := by
   induction j generalizing r with
   | zero =>
-    dsimp only [abm] at hA hB ⊢
-    exact base_cover hA hB
+    dsimp only [abm] at *
+    exact gs 15 r 5 ((by decide +kernel : ∀ r < 581, 246 ≤ r → g r 5 15) r (by omega) hA)
   | succ j ih =>
     obtain ⟨hm, hm2, h2a, hm1, hb⟩ := abm_inv j
     dsimp only [abm] at hA hB ⊢
@@ -376,37 +189,18 @@ private lemma abm_cover (j r : ℕ) (hA : (abm j).a ≤ r) (hB : r ≤ (abm j).b
     · rw [Finset.sum_insert hx_not_mem, hs3]
       omega
 
-private lemma three_mul_block_sum_le (m0 k : ℕ) :
-    3 * ∑ x ∈ Finset.Ico m0 (m0 + k), x ^ 2 ≤ (m0 + k) ^ 3 := by
-  have hsub : Finset.Ico m0 (m0 + k) ⊆ Finset.range (m0 + k) := by
-    intro x hx
-    rw [Finset.mem_range]
-    exact (Finset.mem_Ico.mp hx).2
-  have hsum_le : ∑ x ∈ Finset.Ico m0 (m0 + k), x ^ 2 ≤ ∑ x ∈ Finset.range (m0 + k), x ^ 2 :=
-    Finset.sum_le_sum_of_subset hsub
-  have hrange : ∀ L : ℕ, 3 * ∑ x ∈ Finset.range L, x ^ 2 ≤ L ^ 3 := by
-    intro L
-    induction L with
-    | zero => simp
-    | succ L ih =>
-      rw [Finset.sum_range_succ]
-      have hcube : (L + 1) ^ 3 = L ^ 3 + 3 * L ^ 2 + 3 * L + 1 := by ring
-      omega
-  have hL := hrange (m0 + k)
-  omega
-
-private lemma sqrt_ge_10000 {n : ℕ} (hn : 100000000 ≤ n) : 10000 ≤ Nat.sqrt n :=
+lemma sqrt_ge_10000 {n : ℕ} (hn : 100000000 ≤ n) : 10000 ≤ Nat.sqrt n :=
   Nat.le_sqrt'.mpr (by
     have h : (10000 : ℕ) ^ 2 = 100000000 := by norm_num
     omega)
 
-private lemma sqrt_sqrt_ge_100 {n : ℕ} (hn : 100000000 ≤ n) : 100 ≤ Nat.sqrt (Nat.sqrt n) :=
+lemma sqrt_sqrt_ge_100 {n : ℕ} (hn : 100000000 ≤ n) : 100 ≤ Nat.sqrt (Nat.sqrt n) :=
   Nat.le_sqrt'.mpr (by
     have := sqrt_ge_10000 hn
     have h : (100 : ℕ) ^ 2 = 10000 := by norm_num
     omega)
 
-private lemma r3_ge_669 {n r3 : ℕ} (hn : 100000000 ≤ n) (hlt : 3 * n < (r3 + 1) ^ 3) :
+lemma r3_ge_669 {n r3 : ℕ} (hn : 100000000 ≤ n) (hlt : 3 * n < (r3 + 1) ^ 3) :
     669 ≤ r3 := by
   by_contra hlt2
   have h1 : r3 + 1 ≤ 669 := by omega
@@ -414,7 +208,7 @@ private lemma r3_ge_669 {n r3 : ℕ} (hn : 100000000 ≤ n) (hlt : 3 * n < (r3 +
   have h3 : 669 ^ 3 ≤ 3 * 100000000 := by norm_num
   omega
 
-private lemma r2_bound_r3_sq {r2 r3 n : ℕ} (hr2 : r2 ^ 2 ≤ n) (hr3_gt : 3 * n < (r3 + 1) ^ 3)
+lemma r2_bound_r3_sq {r2 r3 n : ℕ} (hr2 : r2 ^ 2 ≤ n) (hr3_gt : 3 * n < (r3 + 1) ^ 3)
     (hr3_ge : 669 ≤ r3) (hr2_ge : 10000 ≤ r2) : 36 * r2 + 36 ≤ 7 * r3 ^ 2 := by
   have h1 : 2 * (r3 + 1) ^ 3 ≤ 3 * r3 ^ 3 := by
     have h6 : 6 * r3 + 2 ≤ r3 ^ 2 := by nlinarith only [hr3_ge]
@@ -434,13 +228,13 @@ private lemma r2_bound_r3_sq {r2 r3 n : ℕ} (hr2 : r2 ^ 2 ≤ n) (hr3_gt : 3 * 
   have h6 : (36 * r2 + 36) ^ 2 < (7 * r3 ^ 2) ^ 2 := by omega
   exact Nat.le_of_lt ((Nat.pow_lt_pow_iff_left (by norm_num : 2 ≠ 0)).mp h6)
 
-private lemma a_lower_large (n : ℕ) (hn : 100000000 ≤ n) :
+lemma a_lower_large (n : ℕ) (hn : 100000000 ≤ n) :
     let r4 := Nat.sqrt (Nat.sqrt n)
     ∃ r3 : ℕ, r3 ^ 3 ≤ 3 * n ∧ 3 * n < (r3 + 1) ^ 3 ∧
-      4 * (r4 + 1) + 11 ≤ r3 ∧ r3 - 4 * (r4 + 1) - 10 ≤ OMA.S_oeis_a379857.a n := by
+      4 * (r4 + 1) + 11 ≤ r3 ∧ r3 - 4 * (r4 + 1) - 10 ≤ a n := by
   set r2 := Nat.sqrt n
   set r4 := Nat.sqrt r2
-  obtain ⟨r3, hr3_le, hr3_lt⟩ := nat_cbrt_spec (3 * n)
+  obtain ⟨r3, hr3_le, hr3_lt⟩ := C (3 * n)
   refine ⟨r3, hr3_le, hr3_lt, ?_⟩
   have hr2_sq : r2 ^ 2 ≤ n ∧ n < (r2 + 1) ^ 2 := ⟨Nat.sqrt_le' n, Nat.lt_succ_sqrt' n⟩
   have hr4_sq : r4 ^ 2 ≤ r2 ∧ r2 < (r4 + 1) ^ 2 := ⟨Nat.sqrt_le' r2, Nat.lt_succ_sqrt' r2⟩
@@ -589,9 +383,9 @@ private lemma a_lower_large (n : ℕ) (hn : 100000000 ≤ n) :
       = ((Finset.Icc 1 Kmax).image (fun k => 5 + s + 1 + k)).card := by
         rw [Finset.card_image_of_injective _ (fun x y h => by omega)]
         simp
-    _ ≤ OMA.S_oeis_a379857.a n := Finset.card_le_card hinj
+    _ ≤ a n := Finset.card_le_card hinj
 
-private lemma r4_M_lt_r3 {n r3 M : ℕ} (hn1 : 100000000 ≤ n) (hn2 : (20 * M + 1) ^ 12 ≤ n)
+lemma r4_M_lt_r3 {n r3 M : ℕ} (hn1 : 100000000 ≤ n) (hn2 : (20 * M + 1) ^ 12 ≤ n)
     (hr3_lt : 3 * n < (r3 + 1) ^ 3) (hM : 1 ≤ M) :
     (4 * Nat.sqrt (Nat.sqrt n) + 15) * M < r3 + 1 := by
   set r4 := Nat.sqrt (Nat.sqrt n)
@@ -621,8 +415,8 @@ private lemma r4_M_lt_r3 {n r3 M : ℕ} (hn1 : 100000000 ≤ n) (hn2 : (20 * M +
       _ = (r3 + 1) ^ 4 := by ring
   exact (Nat.pow_lt_pow_iff_left (by norm_num : 4 ≠ 0)).mp hpow4
 
-private lemma a_equiv :
-    Asymptotics.IsEquivalent Filter.atTop (fun n : ℕ => (OMA.S_oeis_a379857.a n : ℝ))
+lemma a_equiv :
+    Asymptotics.IsEquivalent Filter.atTop (fun n : ℕ => (a n : ℝ))
       (fun n : ℕ => (3 * (n : ℝ)) ^ ((1 : ℝ) / 3)) := by
   apply Asymptotics.isEquivalent_of_tendsto_one
   rw [Metric.tendsto_atTop]
@@ -648,23 +442,23 @@ private lemma a_equiv :
     rwa [← Real.rpow_natCast (r3 + 1 : ℝ) 3, ← Real.rpow_mul hrhs_nn,
       show ((3 : ℕ) : ℝ) * ((1 : ℝ) / 3) = 1 by norm_num, Real.rpow_one] at hr
   have hn_pos : 0 < n := by omega
-  have ha_upper : (OMA.S_oeis_a379857.a n : ℝ) / (3 * (n : ℝ)) ^ ((1 : ℝ) / 3) < 1 := by
+  have ha_upper : (a n : ℝ) / (3 * (n : ℝ)) ^ ((1 : ℝ) / 3) < 1 := by
     rw [div_lt_one hcbrt_pos]
-    exact a_lt_cbrt n hn_pos
-  have ha_ge_nat : r3 - (4 * r4 + 14) ≤ OMA.S_oeis_a379857.a n := by
+    exact hOne n hn_pos
+  have ha_ge_nat : r3 - (4 * r4 + 14) ≤ a n := by
     have heq : r3 - 4 * (r4 + 1) - 10 = r3 - (4 * r4 + 14) := by omega
     rw [← heq]
     exact ha_ge
-  have ha_ge_real : (r3 : ℝ) - (4 * (r4 : ℝ) + 14) ≤ (OMA.S_oeis_a379857.a n : ℝ) := by
+  have ha_ge_real : (r3 : ℝ) - (4 * (r4 : ℝ) + 14) ≤ (a n : ℝ) := by
     have hle : 4 * r4 + 14 ≤ r3 := by omega
-    have hcast : ((r3 - (4 * r4 + 14) : ℕ) : ℝ) ≤ (OMA.S_oeis_a379857.a n : ℝ) := by
+    have hcast : ((r3 - (4 * r4 + 14) : ℕ) : ℝ) ≤ (a n : ℝ) := by
       exact_mod_cast ha_ge_nat
     rw [Nat.cast_sub hle] at hcast
     push_cast at hcast
     linarith
   have ha_lower :
       1 - (4 * (r4 : ℝ) + 15) / ((r3 : ℝ) + 1) <
-        (OMA.S_oeis_a379857.a n : ℝ) / (3 * (n : ℝ)) ^ ((1 : ℝ) / 3) := by
+        (a n : ℝ) / (3 * (n : ℝ)) ^ ((1 : ℝ) / 3) := by
     have hr3_pos : (0 : ℝ) < (r3 : ℝ) + 1 := by positivity
     have hnum_nn : (0 : ℝ) ≤ (r3 : ℝ) - (4 * (r4 : ℝ) + 14) := by
       have : 4 * r4 + 14 ≤ r3 := by omega
@@ -673,23 +467,23 @@ private lemma a_equiv :
       linarith
     have hstep1 :
         ((r3 : ℝ) - (4 * (r4 : ℝ) + 14)) / ((r3 : ℝ) + 1) ≤
-          (OMA.S_oeis_a379857.a n : ℝ) / ((r3 : ℝ) + 1) :=
+          (a n : ℝ) / ((r3 : ℝ) + 1) :=
       div_le_div_of_nonneg_right ha_ge_real hr3_pos.le
     have hstep2 :
         ((r3 : ℝ) - (4 * (r4 : ℝ) + 14)) / ((r3 : ℝ) + 1) <
-          (OMA.S_oeis_a379857.a n : ℝ) / (3 * (n : ℝ)) ^ ((1 : ℝ) / 3) := by
+          (a n : ℝ) / (3 * (n : ℝ)) ^ ((1 : ℝ) / 3) := by
       rcases eq_or_lt_of_le hnum_nn with hzero | hpos
       · rw [← hzero, zero_div]
-        have ha_pos_nat : 1 ≤ OMA.S_oeis_a379857.a n := by omega
-        have ha_pos : (0 : ℝ) < (OMA.S_oeis_a379857.a n : ℝ) := by exact_mod_cast ha_pos_nat
+        have ha_pos_nat : 1 ≤ a n := by omega
+        have ha_pos : (0 : ℝ) < (a n : ℝ) := by exact_mod_cast ha_pos_nat
         exact div_pos ha_pos hcbrt_pos
-      · have hpos_an : (0 : ℝ) < (OMA.S_oeis_a379857.a n : ℝ) := lt_of_lt_of_le hpos ha_ge_real
+      · have hpos_an : (0 : ℝ) < (a n : ℝ) := lt_of_lt_of_le hpos ha_ge_real
         have hstep1' :
             ((r3 : ℝ) - (4 * (r4 : ℝ) + 14)) / ((r3 : ℝ) + 1) ≤
-              (OMA.S_oeis_a379857.a n : ℝ) / ((r3 : ℝ) + 1) := hstep1
+              (a n : ℝ) / ((r3 : ℝ) + 1) := hstep1
         have hstep2' :
-            (OMA.S_oeis_a379857.a n : ℝ) / ((r3 : ℝ) + 1) <
-              (OMA.S_oeis_a379857.a n : ℝ) / (3 * (n : ℝ)) ^ ((1 : ℝ) / 3) :=
+            (a n : ℝ) / ((r3 : ℝ) + 1) <
+              (a n : ℝ) / (3 * (n : ℝ)) ^ ((1 : ℝ) / 3) :=
           div_lt_div_of_pos_left hpos_an hcbrt_pos hcbrt_lt
         exact lt_of_le_of_lt hstep1' hstep2'
     have heq1 :
@@ -713,15 +507,6 @@ private lemma a_equiv :
   rw [Real.dist_eq, abs_of_neg (sub_neg.mpr ha_upper), neg_sub]
   linarith
 
-lemma main_proof :
-    (∀ n : ℕ, 0 < n → (OMA.S_oeis_a379857.a n : ℝ) < ((3 * (n : ℝ)) ^ ((1 : ℝ) / 3))) ∧
-    Asymptotics.IsEquivalent Filter.atTop (fun n : ℕ => (OMA.S_oeis_a379857.a n : ℝ))
-      (fun n : ℕ => (3 * (n : ℝ)) ^ ((1 : ℝ) / 3)) :=
-  ⟨a_lt_cbrt, a_equiv⟩
-
 end OMA.P_oeis_a379857
 
-theorem N5Wrap_oeis_a379857.rootMain : type_of% @OMA.S_oeis_a379857.main :=
-  OMA.P_oeis_a379857.main_proof
-
-theorem OMA.solution : OMA.R_oeis_a379857_R1.H2 := N5Wrap_oeis_a379857.rootMain.2
+theorem OMA.solution : OMA.R_oeis_a379857_R1.H2 := OMA.P_oeis_a379857.a_equiv

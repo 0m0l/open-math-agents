@@ -6,7 +6,7 @@ private lemma hzero (N k : ℕ) (z : ℂ) : H N k 0 z = 1 := by
   simp
 private lemma hone (k : ℕ) (z : ℂ) : H 2 k 1 z = z - 1/2 := by
   rw [H]
-  norm_num [Fin.sum_univ_succ, D]
+  aesop
 private lemma htwo (k : ℕ) (z : ℂ) : H 2 k 2 z = (z - 1/2)^2 - 2 * D 2 k 2 := by
   rw [H]
   norm_num [Fin.sum_univ_succ, hzero, D]
@@ -19,11 +19,8 @@ private lemma impossible (k : ℕ) (c a b : ℂ) :
   simp only [hone, htwo] at h0 h1 hm
   have ha : c * a^2 = 0 := by linear_combination (2*h0 - h1 - hm) / 2
   rcases mul_eq_zero.mp ha with hc | ha
-  · subst c; norm_num at h0
-  · have az : a = 0 := sq_eq_zero_iff.mp ha
-    subst a
-    have bad : (1 : ℂ) = 0 := by linear_combination h1 - h0
-    exact one_ne_zero bad
+  · grind
+  · grind
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_231719.main) := by
   intro h

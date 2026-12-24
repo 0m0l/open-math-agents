@@ -1,0 +1,21 @@
+{
+  "id": "can-bounded-continued-fraction-digits-realize-every-sufficie-p-0091",
+  "title": "Can bounded continued-fraction digits realize every sufficiently large determinant-one trace?",
+  "statement": "For each positive integer $a$, set\n$$M(a)=\\begin{pmatrix}0&1\\\\1&a\\end{pmatrix}.$$\nDo there exist integers $H\\ge 2$ and $T$ such that for every integer $t\\ge T$ there are an integer $r\\ge 1$ and digits $a_1,\\ldots,a_{2r}\\in\\{1,\\ldots,H\\}$ satisfying\n$$\\operatorname{tr}\\big(M(a_1)\\cdots M(a_{2r})\\big)=t\\,?$$\nThe length is even, so the product has determinant one. Only existence of a representation is required.",
+  "why_open": "This is the initial-interval, determinant-one version of the trace question in Bourgain and Kontorovich's On Zaremba's Conjecture, Remark 1.44. The even-word convention follows Beyond Expansion IV, §1.3. Remark 1.10 there shows every integer is locally admissible when the alphabet contains 1 and 2. A December 2026 manuscript in the Bourgain collection gives an obstruction for sparse alphabets such as {1,9,17,…,129}. Its Question 8.1 leaves the interval alphabets open. Here we ask whether one such interval suffices, without a multiplicity estimate. The final two links give the Lean draft and the index of related drafts.",
+  "references": [
+    "https://arxiv.org/abs/1107.3776",
+    "https://arxiv.org/abs/1310.7190",
+    "https://github.com/paatai/bourgain-problems/blob/main/papers/p327-local-global-conjecture-traces.pdf",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p269-mcmullen-s-trace-question-cf-semigroups/problem.pdf",
+    "https://github.com/artnoage/open-math-agents/blob/f1d935cb34c32495c65c3f496a4cf6c2ae333283/drafts/bourgain/statements/bourgain-p269.lean",
+    "https://github.com/artnoage/open-math-agents/tree/f1d935cb34c32495c65c3f496a4cf6c2ae333283/drafts/bourgain"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Curtis McMullen"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

@@ -1,6 +1,6 @@
 # Community problem proposals
 
-One open problem per file: `content/proposals/<id>.json`. A proposal is merged only after a community vote
+One open problem per file: `content/proposals/<id>.json`. A proposal is merged after a review by the maintainers, or after a community vote
 (`tools/proposal_vote.py`, run every 30 minutes by `.github/workflows/proposals.yml`). Full rules:
 https://lefttosolve.com/propose
 

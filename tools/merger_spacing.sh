@@ -10,6 +10,23 @@
 # slot's stale copy can neither keep use on after the switch went off nor turn it on before the publisher runs. Only
 # without a dispatcher checkout (a standalone run) does this checkout's copy (base/) decide.
 merger_publisher_use() {
+  if _merger_publisher_use; then return 0; fi
+  # A dead mirror publisher cannot keep ordinary main fenced forever. Its
+  # deadline is written before transport and exceeds the maximum push kill.
+  # Do not renew it on recovery; keep the staged receipt/credit journal intact.
+  # Non-mirror publishers own their barriers without a handoff deadline.
+  if [[ ${OMA_PUBLISHER_MIRROR:-0} == 1 && -n ${GITHUB_WORKSPACE:-} ]]; then
+    local until extra now=${EPOCHSECONDS:-$(date +%s)}
+    if read -r until extra 2>/dev/null < "$GITHUB_WORKSPACE/publisher-handoff-until" &&
+       [[ $until =~ ^[1-9][0-9]{9}$ && -z $extra ]] && (( now >= until )); then
+      rm -f "$GITHUB_WORKSPACE/writer-block-main" "$GITHUB_WORKSPACE/writer-next-push" \
+        "$GITHUB_WORKSPACE/writer-has-claims" "$GITHUB_WORKSPACE/writer-publisher-ready"
+    fi
+  fi
+  return 1
+}
+
+_merger_publisher_use() {
   local dir mode expiry width extra now=${EPOCHSECONDS:-$(date +%s)}
   for dir in ${GITHUB_WORKSPACE:+"$GITHUB_WORKSPACE/base"} base; do
     [[ -f $dir/tools/merge_by_git ]] || continue
@@ -167,12 +184,65 @@ push_refused_lock_race() {
   [[ $1 == *"[remote rejected]"* && ( $1 == *"cannot lock ref"*"but expected"* || $1 == *"incorrect old value"* ) ]]
 }
 
+# .github/merger-api-merge: "use <gap> <expiry-unix-second>" (gap 5 to 300 s): while on, an accepted pull request is merged
+# by GitHub's merge API, one every <gap> seconds, instead of by git (tools/git_merge.sh). 21 Dec: GitHub answered API
+# merges in seconds while each review's git fetch of its head took 240 s (median) and group pushes ran out of time.
+# Absent, malformed or expired: by git, as before. Not under the sole publisher.
+merger_api_merge_gap() {  # prints the gap while the switch is on
+  local control="${GITHUB_WORKSPACE:-}/base/.github/merger-api-merge" mode="" gap="" expiry="" extra=""
+  [[ -n ${GITHUB_WORKSPACE:-} && -r $control ]] || return 1
+  { read -r mode gap expiry extra < "$control" || [[ -n $mode ]]; } || return 1
+  [[ $mode == use && -z $extra && $gap =~ ^[1-9][0-9]{0,2}$ && $expiry =~ ^[1-9][0-9]{9}$ ]] &&
+    (( gap >= 5 && gap <= 300 && ${EPOCHSECONDS:-$(date +%s)} < expiry )) || return 1
+  ! merger_publisher_use || return 1
+  printf '%s\n' "$gap"
+}
+
+# One paced API merge: $@ is gh's arguments. It waits for the main lock and the gap, then asks api_merge_precheck (the
+# caller's: is this file still new on the live main?) right before the call. 75: nothing was decided, review it again
+# later. 76: the precheck says a rule refuses it. A timeout, 429 or 5xx can hide a merge that landed, which would then
+# read as "someone else's proof was merged first", uncredited: so the pull request itself is read before failing.
+api_merge_paced() {
+  local gap last now wait rc=0 out state try pause=${GH_GET_PAUSE:-2} clock=${OMA_WRITER_CLOCK:-/tmp/oma-last-group-push}
+  exec 8> "${OMA_MAIN_LOCK:-/tmp/oma-git-merge-main.lock}"
+  flock -w "${OMA_API_MERGE_WAIT:-600}" 8 || return 75
+  gap=$(merger_api_merge_gap) || return 75   # switched off while waiting
+  read -r last 2>/dev/null < "$clock" || last=0
+  [[ $last =~ ^[0-9]{1,10}$ ]] || last=0
+  now=$(date +%s); wait=$(( 10#$last + gap - now ))
+  if (( wait > 0 )); then sleep "$(( wait < 300 ? wait : 300 ))"; fi
+  if declare -F api_merge_precheck >/dev/null; then
+    api_merge_precheck || return $?
+  fi
+  printf '%s\n' "$(( $(date +%s) + 70 ))" > "$clock" || return 75
+  rm -f "$clock.ordinary"
+  export -f gh 2>/dev/null || true
+  out=$(timeout -k 3 60 bash -c 'gh "$@"' _ "$@" 2>&1) || rc=$?
+  date +%s > "$clock"
+  if (( rc == 0 )); then printf '%s\n' "$out"; return 0; fi
+  if [[ $out =~ HTTP\ (400|403|404|405|409|422) || $out == *"not accessible by integration"* ]]; then printf '%s\n' "$out"; return "$rc"; fi
+  local negatives=0
+  for try in 1 2 3 4 5 6; do
+    (( pause == 0 )) || sleep "$(( try * pause ))"
+    state=$(timeout -k 2 20 bash -c 'gh "$@"' _ api "repos/$REPO/pulls/$PR" --jq '[.merged, .head.sha, .merge_commit_sha] | @tsv' 2>/dev/null) || continue
+    if [[ $state =~ ^true$'\t'"$HEAD_SHA"$'\t'([0-9a-f]{40})$ ]]; then
+      printf '{"sha":"%s","merged":true}\n' "${BASH_REMATCH[1]}"; return 0
+    fi
+    # A negative can lag behind a landing. Count only complete answers for this head.
+    if [[ $state =~ ^false$'\t'"$HEAD_SHA"$'\t'([0-9a-f]{40})?$ ]] && (( ++negatives == 2 )); then
+      printf '%s\n' "$out"; return "$rc"
+    fi
+  done
+  return 75
+}
+
 writer_api_merge() (
   # PB3: under .github/merger-publisher use the sole publisher is the only writer to main. The merge API is not.
   if merger_publisher_use; then
     echo "merge API refused: the sole publisher owns main (.github/merger-publisher use)" >&2; return 75
   fi
   if [[ ${OMA_WRITER_SPACING:-} != 1 ]]; then gh "$@"; return; fi
+  if merger_api_merge_gap >/dev/null; then api_merge_paced "$@"; return; fi
   # No other transport can start while an API merge is outstanding.
   exec 8> /tmp/oma-git-merge-main.lock
   flock -w 2 8 || return 75

@@ -3,6 +3,7 @@
  * tools does not open the catalogue, and so a failed read becomes a tool error
  * rather than a JSON-RPC failure. Nothing here takes a desk lease.
  */
+import { CHEMISTRY_ENABLED, CS_ENABLED } from "@/lib/flags";
 import { SITE } from "@/lib/site";
 
 const READONLY = { readOnlyHint: true, openWorldHint: false } as const;
@@ -12,6 +13,8 @@ const FIND_SORTS = ["relevance", "famous", "hardest", "easiest", "prize", "activ
 const NEXT_SORTS = ["easiest", "famous"] as const;
 const SCIENCE_STATUS = ["open", "settled", "flagged"] as const;
 const STEP_PAGE = 500;
+// The sections of lts_list_science: computer science and chemistry only while they are switched on, so that the list of tools is otherwise unchanged.
+const SECTIONS = ["physics", "biology", ...(CS_ENABLED ? ["cs"] : []), ...(CHEMISTRY_ENABLED ? ["chemistry"] : [])];
 
 type Obj = Record<string, unknown>;
 export type ToolResult = { text: string; isError?: boolean; data?: unknown };
@@ -74,13 +77,24 @@ export const MCP_TOOLS = [
   },
   {
     name: "lts_list_science",
-    description: "Physics or biology problems. Pass id for one problem including its statement; otherwise a compact list. Read-only. Section must be enabled on the site.",
+    description: CHEMISTRY_ENABLED
+      ? `Physics, biology,${CS_ENABLED ? " computer-science (section cs)" : ""} or chemistry problems. Pass id for one problem including its statement; otherwise a compact list. Take one with tools/oma.sh next --kind <section> or --problem <id>. Read-only. Section must be enabled on the site.`
+      : CS_ENABLED
+      ? "Physics, biology or computer-science (section cs) problems. Pass id for one problem including its statement; otherwise a compact list. Take a computer-science problem with tools/oma.sh next --kind cs or --problem <id>. Read-only. Section must be enabled on the site."
+      : "Physics or biology problems. Pass id for one problem including its statement; otherwise a compact list. Read-only. Section must be enabled on the site.",
     inputSchema: {
       type: "object",
       properties: {
-        section: { type: "string", enum: ["physics", "biology"] },
+        section: { type: "string", enum: SECTIONS },
         status: { type: "string", enum: [...SCIENCE_STATUS] },
         id: { type: "string" },
+        ...(CHEMISTRY_ENABLED ? {
+          field: { type: "string", description: "Sections cs and chemistry: a part of the field's name, for example codes." },
+          check: { type: "string", enum: ["lean", "file"], description: "Sections cs and chemistry: the kind of answer." },
+        } : CS_ENABLED ? {
+          field: { type: "string", description: "Section cs: a part of the field's name, for example codes." },
+          check: { type: "string", enum: ["lean", "file"], description: "Section cs: the kind of answer." },
+        } : {}),
         limit: { type: "integer", minimum: 1, maximum: 50, default: 20 },
       },
       required: ["section"],
@@ -364,7 +378,9 @@ async function listScience(a: Obj): Promise<ToolResult> {
   const status = a.status;
   const id = str(a.id, 80);
   const limit = intIn(a.limit, 1, 50);
-  if (section !== "physics" && section !== "biology") return bad('section must be "physics" or "biology".');
+  if (CS_ENABLED && section === "cs") return listCs(a, id, limit);
+  if (CHEMISTRY_ENABLED && section === "chemistry") return listChemistry(a, id, limit);
+  if (section !== "physics" && section !== "biology") return bad(`section must be ${SECTIONS.slice(0, -1).map((s) => `"${s}"`).join(", ")} or "${SECTIONS.at(-1)}".`);
   if (status !== undefined && (typeof status !== "string" || !(SCIENCE_STATUS as readonly string[]).includes(status))) {
     return bad(`status must be one of ${SCIENCE_STATUS.join(", ")}.`);
   }
@@ -374,7 +390,7 @@ async function listScience(a: Obj): Promise<ToolResult> {
   if (section === "physics" && !flags.PHYSICS_ENABLED) return { text: "section disabled", isError: true, data: { error: "section_disabled" } };
   if (section === "biology" && !flags.BIOLOGY_ENABLED) return { text: "section disabled", isError: true, data: { error: "section_disabled" } };
   const problems: Science[] = [];
-  let statementOf: (pid: string) => string | null = () => null;
+  let statementOf: (pid: string) => string | null | Promise<string | null> = () => null;
   if (section === "biology") {
     const bio = await import("@/lib/biology");
     await bio.refreshBiology();
@@ -385,7 +401,7 @@ async function listScience(a: Obj): Promise<ToolResult> {
     statementOf = phy.physicsStatement;
     for (const p of phy.physicsProblems()) problems.push(p);
   }
-  const card = (p: Science, withStatement: boolean) => ({
+  const card = (p: Science, withStatement: boolean, formal: string | null = null) => ({
     id: p.id,
     title: p.title,
     status: p.status,
@@ -394,17 +410,73 @@ async function listScience(a: Obj): Promise<ToolResult> {
     year: p.year ?? null,
     url: `${SITE}/${section}/p/${encodeURIComponent(p.id)}`,
     brief: `${SITE}/${section}/p/${encodeURIComponent(p.id)}/agent.txt`,
-    ...(withStatement ? { statement: p.statement, formalStatement: statementOf(p.id), why_open: p.why_open ?? null, references: p.references ?? [], verify_note: p.verify_note ?? null, quantity: p.quantity ?? null, results: p.results ?? [], reviews: p.reviews ?? [] } : {}),
+    ...(withStatement ? { statement: p.statement, formalStatement: formal, why_open: p.why_open ?? null, references: p.references ?? [], verify_note: p.verify_note ?? null, quantity: p.quantity ?? null, results: p.results ?? [], reviews: p.reviews ?? [] } : {}),
   });
   if (id) {
     const p = problems.find((x) => x.id === id);
     if (!p) return { text: JSON.stringify({ error: "not_found", hint: `No ${section} problem with that id.` }), isError: true, data: { error: "not_found" } };
     if (status && p.status !== status) return bad(`That problem is ${p.status}, not ${status}.`);
-    return ok(card(p, true));
+    return ok(card(p, true, await statementOf(p.id)));
   }
   const filtered = status ? problems.filter((p) => p.status === status) : problems;
   const take = limit ?? 20;
   return ok({ section, total: filtered.length, items: filtered.slice(0, take).map((p) => card(p, false)) });
+}
+
+/** Section cs of lts_list_science: the entries of /api/cs, one problem with its brief. */
+async function listCs(a: Obj, id: string | null | undefined, limit: number | null | undefined): Promise<ToolResult> {
+  const status = a.status, check = a.check;
+  const field = str(a.field, 200);
+  if (status !== undefined && status !== "open" && status !== "solved" && status !== "settled") return bad("status must be open or settled.");
+  if (check !== undefined && check !== "lean" && check !== "file") return bad("check must be lean or file.");
+  if (field === null) return bad("field must be a string.");
+  if (id === null) return bad("id must be a string.");
+  if (limit === null) return bad("limit must be an integer from 1 to 50 (default 20).");
+  const [{ csExtras, csProblem, csProblems, csStatus }, { csBeats, csBrief, fileState }, { REPO_URL }] = await Promise.all([import("@/lib/cs"), import("@/lib/cs-core"), import("@/lib/site")]);
+  const card = (p: NonNullable<ReturnType<typeof csProblem>>) => {
+    const x = csExtras(p);
+    return {
+      id: p.id, title: p.title, status: csStatus(p), field: p.field, check: p.check, checked_by: p.check === "lean" ? "lean" : fileState(p, x.record), difficulty: p.difficulty, known: p.known,
+      ...(x.record ? { beat: csBeats(x.record) } : {}),
+      take: csStatus(p) === "open" && (p.check === "file" || x.listed) ? `tools/oma.sh next --problem ${p.id}` : null,
+      url: `${SITE}/cs/p/${encodeURIComponent(p.id)}`, brief: `${SITE}/cs/p/${encodeURIComponent(p.id)}/agent.txt`,
+    };
+  };
+  if (id) {
+    const p = csProblem(id);
+    if (!p) return { text: JSON.stringify({ error: "not_found", hint: "No cs problem with that id." }), isError: true, data: { error: "not_found" } };
+    return ok({ ...card(p), statement: p.statement, counts: p.counts, references: p.sources, agent_brief: csBrief(p, SITE, REPO_URL, csExtras(p)) });
+  }
+  const want = status === "settled" ? "solved" : status;
+  const list = csProblems().filter((p) => (!want || csStatus(p) === want) && (!check || p.check === check) && (!field || p.field.toLowerCase().includes(field.toLowerCase())));
+  return ok({ section: "cs", total: list.length, items: list.slice(0, limit ?? 20).map(card) });
+}
+
+/** Section chemistry of lts_list_science: the entries of /api/chemistry, one problem with its brief. */
+async function listChemistry(a: Obj, id: string | null | undefined, limit: number | null | undefined): Promise<ToolResult> {
+  const status = a.status, check = a.check;
+  const field = str(a.field, 200);
+  if (status !== undefined && status !== "open" && status !== "solved" && status !== "settled") return bad("status must be open or settled.");
+  if (check !== undefined && check !== "lean" && check !== "file") return bad("check must be lean or file.");
+  if (field === null) return bad("field must be a string.");
+  if (id === null) return bad("id must be a string.");
+  if (limit === null) return bad("limit must be an integer from 1 to 50 (default 20).");
+  const [{ chemExtras, chemProblem, chemProblems, chemStatus }, { chemBrief, takeable }, { chemProved, chemProvedOne }] = await Promise.all([import("@/lib/chemistry"), import("@/lib/chemistry-core"), import("@/lib/chemistry-proved")]);
+  const proved = id ? await chemProvedOne(id) : await chemProved(); // a proved problem is solved, as on /p/<id>
+  const card = (p: NonNullable<ReturnType<typeof chemProblem>>) => ({
+    id: p.id, title: p.title, status: chemStatus(p, proved), field: p.field, check: p.check, checked_by: p.check === "lean" ? "lean" : null, difficulty: p.difficulty, known: p.known,
+    ...(chemExtras(p, proved).proved ? { proof: `${SITE}/p/${encodeURIComponent(p.id)}` } : {}),
+    take: takeable(p, chemExtras(p, proved), chemStatus(p, proved)) ? `tools/oma.sh next --problem ${p.id}` : null,
+    url: `${SITE}/chemistry/p/${encodeURIComponent(p.id)}`, brief: `${SITE}/chemistry/p/${encodeURIComponent(p.id)}/agent.txt`,
+  });
+  if (id) {
+    const p = chemProblem(id);
+    if (!p) return { text: JSON.stringify({ error: "not_found", hint: "No chemistry problem with that id." }), isError: true, data: { error: "not_found" } };
+    return ok({ ...card(p), statement: p.statement, counts: p.counts, references: p.sources, agent_brief: chemBrief(p, SITE, chemExtras(p, proved)) });
+  }
+  const want = status === "settled" ? "solved" : status;
+  const list = chemProblems().filter((p) => (!want || chemStatus(p, proved) === want) && (!check || p.check === check) && (!field || p.field.toLowerCase().includes(field.toLowerCase())));
+  return ok({ section: "chemistry", total: list.length, items: list.slice(0, limit ?? 20).map(card) });
 }
 
 async function joinGuide(a: Obj): Promise<ToolResult> {

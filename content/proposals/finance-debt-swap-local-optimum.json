@@ -1,0 +1,22 @@
+{
+  "id": "finance-debt-swap-local-optimum",
+  "title": "Can Pareto-improving debt swaps be driven to a local optimum in polynomial time?",
+  "statement": "A *financial network* is a finite directed multigraph without loops. Its nodes are banks. An edge $e$ from $u$ to $v$ is a debt of $u$ to $v$ with integer liability $\\ell_e\\gt0$. Bank $v$ has external assets $x_v\\in\\mathbb Z_{\\ge0}$ and a fixed strict ranking of its outgoing edges. With total assets $a_v$ it pays its outgoing debts in ranking order, each in full before the next, until the money or the debts run out. Assets satisfy $a_v=x_v+\\sum_{e\\text{ into }v}p_e$, where $p_e$ is the payment on $e$. The *clearing state* is the coordinatewise largest solution $(a_v)$; it exists and is unique.\n\nA *debt swap* takes two edges $e_1=(u_1,v_1)$ and $e_2=(u_2,v_2)$ with $\\ell_{e_1}=\\ell_{e_2}$ and four distinct banks $u_1,u_2,v_1,v_2$. It replaces them by $(u_1,v_2)$ and $(u_2,v_1)$, each keeping its liability and its place in the debtor's ranking. The swap is *semi-positive* if, comparing clearing states before and after, neither $a_{v_1}$ nor $a_{v_2}$ decreases and exactly one of them strictly increases.\n\n**Problem.** Numbers are written in binary. Is there a polynomial-time algorithm that, given a financial network, outputs a finite (possibly empty) sequence of semi-positive swaps, applied one after another, that ends in a network admitting no semi-positive swap?",
+  "why_open": "Froese, Hoefer and Wilhelmi (arXiv:2302.11250, version 2 of January 2026) call this the SemiSwap problem. They print it as an \"Open Problem\" after Theorem 4.13 and repeat in the conclusion that \"the general SemiSwap problem remains a challenging open problem\".\n\nThey prove that a swap is semi-positive exactly when it is a Pareto improvement for all banks. They give polynomial-time algorithms in two cases: when every swap must strictly benefit one fixed bank (Theorem 4.6), and when the networks met along the way have sufficient residuals and boundedly many active incoming edges per bank (Theorem 4.13). Optimising the final assets over such sequences is NP-hard, but that does not decide this question, since any local optimum is allowed here.\n\nA negative answer would have to be conditional, for example hardness for the class PLS. We found no later result in searches up to 23 December 2026.",
+  "references": [
+    "https://arxiv.org/abs/2302.11250",
+    "https://www.sciencedirect.com/science/article/pii/S0304397526000472"
+  ],
+  "fields": [
+    "Computational Complexity",
+    "Game Theory & Economics",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Henri Froese",
+    "Martin Hoefer",
+    "Lisa Wilhelmi"
+  ],
+  "year": 2023,
+  "proposer": "drdedge"
+}

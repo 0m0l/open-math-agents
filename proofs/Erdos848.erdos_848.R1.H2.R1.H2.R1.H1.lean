@@ -365,73 +365,25 @@ def no5PrimesUpTo (N : ℕ) : Finset ℕ :=
   (primesUpTo N).filter (fun p => p ≠ 5)
 
 lemma sq_pred_add_one_lt_sq (N : ℕ) (hN : 100 ≤ N) : (N - 1) * (N - 1) + 1 < N ^ 2 := by
-  have h2 : 2 ≤ N := le_trans (by norm_num : 2 ≤ 100) hN
-  have h1 : 1 ≤ N := le_trans (by norm_num : 1 ≤ 2) h2
-  have hsub : N - 1 + 1 = N := Nat.sub_add_cancel h1
-  have hpos : 0 < N - 1 := by omega
-  calc (N - 1) * (N - 1) + 1
-      < (N - 1) * (N - 1) + 2 * (N - 1) + 1 := by omega
-    _ = (N - 1 + 1) * (N - 1 + 1) := by ring
-    _ = N * N := by rw [hsub]
-    _ = N ^ 2 := by rw [Nat.pow_two]
+  obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 := ⟨N - 1, by omega⟩
+  simp only [Nat.add_sub_cancel]
+  nlinarith
 
 set_option maxRecDepth 10000 in
 lemma sum_no5PrimesUpTo_le (N : ℕ) :
     (∑ p ∈ no5PrimesUpTo N, (1 : ℚ) / (p ^ 2 : ℚ)) ≤ (413 : ℚ) / 1000 := by
-  classical
-  let f : ℕ → ℚ := fun p => (1 : ℚ) / (p ^ 2 : ℚ)
-  have hsubset : no5PrimesUpTo N ⊆ no5PrimesCoarse ∪ Finset.Ioc primeCutoff N := by
-    intro p hp
-    have hp_mem : p ∈ primesUpTo N := (Finset.mem_filter.1 hp).1
-    have hp_cond : p ≠ 5 := (Finset.mem_filter.1 hp).2
-    have hp_prime : Nat.Prime p := (Finset.mem_filter.1 hp_mem).2
-    have hp_le_N : p ≤ N := by
-      have hp_range : p ∈ Finset.range (N + 1) := (Finset.mem_filter.1 hp_mem).1
-      have hp_lt : p < N + 1 := Finset.mem_range.1 hp_range
-      exact Nat.le_of_lt_succ hp_lt
-    by_cases hp_le_cutoff : p ≤ primeCutoff
-    · have hp_mem_cutoff : p ∈ primesUpTo primeCutoff := by
-        have hp_lt_cutoff : p < primeCutoff + 1 := Nat.lt_succ_of_le hp_le_cutoff
-        simp [primesUpTo, hp_lt_cutoff, hp_prime]
-      have : p ∈ no5PrimesCoarse := by
-        simp [no5PrimesCoarse, hp_mem_cutoff, hp_cond]
-      exact Finset.mem_union.2 (Or.inl this)
-    · have hp_gt_cutoff : primeCutoff < p := lt_of_not_ge hp_le_cutoff
-      have : p ∈ Finset.Ioc primeCutoff N := by
-        simp [Finset.mem_Ioc, hp_gt_cutoff, hp_le_N]
-      exact Finset.mem_union.2 (Or.inr this)
-  have hdisj : Disjoint no5PrimesCoarse (Finset.Ioc primeCutoff N) := by
-    refine Finset.disjoint_left.2 ?_
-    intro p hp_coarse hp_Ioc
-    have hp_mem : p ∈ primesUpTo primeCutoff := (Finset.mem_filter.1 hp_coarse).1
-    have hp_le_cutoff : p ≤ primeCutoff := by
-      have hp_range : p ∈ Finset.range (primeCutoff + 1) := (Finset.mem_filter.1 hp_mem).1
-      have hp_lt : p < primeCutoff + 1 := Finset.mem_range.1 hp_range
-      exact Nat.le_of_lt_succ hp_lt
-    have hp_gt_cutoff : primeCutoff < p := (Finset.mem_Ioc.1 hp_Ioc).1
-    exact (not_lt_of_ge hp_le_cutoff) hp_gt_cutoff
-  have hsum_le_union :
-      (∑ p ∈ no5PrimesUpTo N, f p) ≤ ∑ p ∈ no5PrimesCoarse ∪ Finset.Ioc primeCutoff N, f p := by
-    refine Finset.sum_le_sum_of_subset_of_nonneg hsubset ?_
-    intro p _hp _hnot
-    positivity
-  have hsum_le :
-      (∑ p ∈ no5PrimesUpTo N, f p) ≤
-        no5PrimeSumCoarse + (∑ i ∈ Finset.Ioc primeCutoff N, f i) := by
-    calc
-      (∑ p ∈ no5PrimesUpTo N, f p) ≤
-          ∑ p ∈ no5PrimesCoarse ∪ Finset.Ioc primeCutoff N, f p := hsum_le_union
-      _ = (∑ p ∈ no5PrimesCoarse, f p) + (∑ i ∈ Finset.Ioc primeCutoff N, f i) := by
-          simp [Finset.sum_union hdisj]
-      _ = no5PrimeSumCoarse + (∑ i ∈ Finset.Ioc primeCutoff N, f i) := by
-          simp only [f, no5PrimesCoarse_sum_eq]
-  have htail :
-      (∑ i ∈ Finset.Ioc primeCutoff N, f i) ≤ (1 : ℚ) / primeCutoff := by
-    simpa [f] using sum_Ioc_inv_sq_le_inv primeCutoff N (by simp [primeCutoff])
-  have hsum_le' :
-      (∑ p ∈ no5PrimesUpTo N, f p) ≤ no5PrimeSumCoarse + (1 : ℚ) / primeCutoff := by
-    exact hsum_le.trans (add_le_add_right htail no5PrimeSumCoarse)
-  exact hsum_le'.trans no5PrimeSumCoarse_bound
+  have hs : no5PrimesUpTo N ⊆ no5PrimesCoarse ∪ Finset.Ioc primeCutoff N := fun p hp => by
+    simp only [no5PrimesUpTo, no5PrimesCoarse, primesUpTo, primeCutoff, Finset.mem_union,
+      Finset.mem_filter, Finset.mem_range, Finset.mem_Ioc] at hp ⊢
+    by_cases h : p ≤ 2000
+    exacts [Or.inl ⟨⟨by omega, hp.1.2⟩, hp.2⟩, Or.inr ⟨by omega, by omega⟩]
+  refine (Finset.sum_le_sum_of_subset_of_nonneg hs fun _ _ _ => by positivity).trans ?_
+  rw [Finset.sum_union (Finset.disjoint_left.2 fun p h1 h2 => by
+    simp only [no5PrimesCoarse, primesUpTo, primeCutoff, Finset.mem_filter, Finset.mem_range,
+      Finset.mem_Ioc] at h1 h2
+    omega)]
+  exact (add_le_add le_rfl (sum_Ioc_inv_sq_le_inv primeCutoff N (by simp [primeCutoff]))).trans
+    no5PrimeSumCoarse_bound
 
 lemma prime_eq_of_dvd_5 (p : ℕ) (hp : Nat.Prime p) (h : p ∣ 5) : p = 5 := by
   have hp_le5 : p ≤ 5 := Nat.le_of_dvd (by decide : 0 < 5) h
@@ -439,15 +391,8 @@ lemma prime_eq_of_dvd_5 (p : ℕ) (hp : Nat.Prime p) (h : p ∣ 5) : p = 5 := by
   interval_cases p <;> simp_all
 
 lemma coprime_25_pow_two_of_prime_ne5 (p : ℕ) (hp : Nat.Prime p) (hp5 : p ≠ 5) :
-    Nat.Coprime 25 (p ^ 2) := by
-  have hnot : ¬ p ∣ 25 := by
-    intro h
-    have hpow : p ∣ 5 ^ 2 := by
-      have : (5 ^ 2 : ℕ) = 25 := by rfl
-      simpa [this] using h
-    have h5 : p ∣ 5 := hp.dvd_of_dvd_pow hpow
-    exact hp5 (prime_eq_of_dvd_5 p hp h5)
-  simpa [Nat.coprime_comm] using hp.coprime_pow_of_not_dvd (a := 25) (m := 2) hnot
+    Nat.Coprime 25 (p ^ 2) :=
+  ((Nat.coprime_primes Nat.prime_five hp).2 hp5.symm).pow 2 2
 
 lemma prime_square_exists {n : ℕ} (hn : ¬ Squarefree n) :
     ∃ p : ℕ, Nat.Prime p ∧ p ^ 2 ∣ n := by
@@ -496,49 +441,17 @@ lemma off_count_modEq25_le (N p b t : ℕ) (hp : Nat.Prime p) (hb : ¬ p ∣ b) 
   have hcard := Finset.card_le_card hsubset
   exact le_trans hcard (card_filter_modEq_and_modEq_le N 25 (p ^ 2) t r hcop)
 
-lemma prime_le_of_sq_dvd_lt_sq {p N X : ℕ} (hXpos : 0 < X) (hXlt : X < N ^ 2) (hp2 : p ^ 2 ∣ X) : p ≤ N := by
-  have hp2_le : p ^ 2 ≤ X := Nat.le_of_dvd hXpos hp2
-  have hp2_lt : p ^ 2 < N ^ 2 := lt_of_le_of_lt hp2_le hXlt
-  by_contra hp_le
-  have hNp : N ≤ p := le_of_lt (Nat.not_le.mp hp_le)
-  have hN2le : N ^ 2 ≤ p ^ 2 := Nat.pow_le_pow_left hNp 2
-  exact (not_lt_of_ge hN2le) hp2_lt
+lemma prime_le_of_sq_dvd_lt_sq {p N X : ℕ} (hXpos : 0 < X) (hXlt : X < N ^ 2) (hp2 : p ^ 2 ∣ X) : p ≤ N :=
+  ((Nat.pow_lt_pow_iff_left two_ne_zero).1 ((Nat.le_of_dvd hXpos hp2).trans_lt hXlt)).le
 
 lemma sum_div_add_one_le_real (N : ℕ) (P : Finset ℕ) (k : ℕ) :
     ((∑ p ∈ P, (N / (k * p ^ 2) + 1) : ℕ) : ℝ) ≤
       (N : ℝ) * (∑ p ∈ P, (1 : ℝ) / (k * (p : ℝ) ^ 2)) + (P.card : ℝ) := by
-  classical
-  have hsplit :
-      ((∑ p ∈ P, (N / (k * p ^ 2) + 1) : ℕ) : ℝ) =
-        ((∑ p ∈ P, (N / (k * p ^ 2) : ℕ) : ℕ) : ℝ) + (P.card : ℝ) := by
-    have :
-        (∑ p ∈ P, (N / (k * p ^ 2) + 1 : ℕ)) =
-          (∑ p ∈ P, (N / (k * p ^ 2) : ℕ)) + P.card := by
-      simp [Finset.sum_add_distrib]
-    exact_mod_cast this
-  have hterm :
-      ∀ p ∈ P, ((N / (k * p ^ 2) : ℕ) : ℝ) ≤ (N : ℝ) / (k * (p : ℝ) ^ 2) := by
-    intro p hp
-    have h := (Nat.cast_div_le (α := ℝ) (m := N) (n := k * p ^ 2))
-    simpa [Nat.cast_mul, Nat.cast_pow, mul_assoc, mul_left_comm, mul_comm, div_eq_mul_inv] using h
-  have hdiv' :
-      ((∑ p ∈ P, (N / (k * p ^ 2) : ℕ) : ℕ) : ℝ) ≤
-        ∑ p ∈ P, (N : ℝ) / (k * (p : ℝ) ^ 2) := by
-    exact_mod_cast (Finset.sum_le_sum fun p hp => hterm p hp)
-  have hdiv :
-      ((∑ p ∈ P, (N / (k * p ^ 2) : ℕ) : ℕ) : ℝ) ≤
-        (N : ℝ) * (∑ p ∈ P, (1 : ℝ) / (k * (p : ℝ) ^ 2)) := by
-    have :
-        (∑ p ∈ P, (N : ℝ) / (k * (p : ℝ) ^ 2)) =
-          (N : ℝ) * (∑ p ∈ P, (1 : ℝ) / (k * (p : ℝ) ^ 2)) := by
-      simp [div_eq_mul_inv, mul_sum, mul_comm]
-    exact hdiv'.trans (le_of_eq this)
-  have h := add_le_add_right hdiv (P.card : ℝ)
-  calc
-    ((∑ p ∈ P, (N / (k * p ^ 2) + 1) : ℕ) : ℝ) =
-        ((∑ p ∈ P, (N / (k * p ^ 2) : ℕ) : ℕ) : ℝ) + (P.card : ℝ) := hsplit
-    _ ≤ (N : ℝ) * (∑ p ∈ P, (1 : ℝ) / (k * (p : ℝ) ^ 2)) + (P.card : ℝ) := by
-        simpa [add_comm, add_left_comm, add_assoc] using h
+  push_cast
+  rw [Finset.sum_add_distrib, Finset.mul_sum]
+  simp only [Finset.sum_const, nsmul_eq_mul, mul_one]
+  gcongr with p
+  exact Nat.cast_div_le.trans (le_of_eq (by push_cast; ring))
 
 lemma sieve_set_card_bound
     (N k : ℕ) (P S : Finset ℕ) (pred : ℕ → ℕ → Prop) [∀ p, DecidablePred (pred p)]
@@ -546,23 +459,9 @@ lemma sieve_set_card_bound
       S ⊆ P.biUnion (fun p => (Finset.range N).filter (fun n => pred p n)))
     (hper : ∀ p ∈ P, ((Finset.range N).filter (fun n => pred p n)).card ≤ N / (k * p ^ 2) + 1) :
     (S.card : ℝ) ≤
-      (N : ℝ) * (∑ p ∈ P, (1 : ℝ) / (k * (p : ℝ) ^ 2)) + (P.card : ℝ) := by
-  classical
-  have hcard : S.card ≤ (∑ p ∈ P, (N / (k * p ^ 2) + 1)) := by
-    calc
-      S.card ≤
-          ((P.biUnion (fun p => (Finset.range N).filter (fun n => pred p n))).card) :=
-        Finset.card_le_card hsubset
-      _ ≤ ∑ p ∈ P, ((Finset.range N).filter (fun n => pred p n)).card :=
-        Finset.card_biUnion_le
-      _ ≤ ∑ p ∈ P, (N / (k * p ^ 2) + 1) := by
-          apply Finset.sum_le_sum
-          intro p hp
-          exact hper p hp
-  have hcard_real :
-      (S.card : ℝ) ≤ ((∑ p ∈ P, (N / (k * p ^ 2) + 1) : ℕ) : ℝ) := by
-    exact_mod_cast hcard
-  exact hcard_real.trans (sum_div_add_one_le_real (N := N) (P := P) (k := k))
+      (N : ℝ) * (∑ p ∈ P, (1 : ℝ) / (k * (p : ℝ) ^ 2)) + (P.card : ℝ) :=
+  (Nat.cast_le.2 ((card_le_card hsubset).trans (card_biUnion_le.trans (sum_le_sum hper)))).trans
+    (sum_div_add_one_le_real N P k)
 
 end Sieve
 

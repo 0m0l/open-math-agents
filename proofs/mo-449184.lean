@@ -1,1054 +1,802 @@
 import OMAStatements.S_mo_449184
 
-/-!
-# Proof of `OMA.S_mo_449184.main`
-
-We prove that in `Sp₄(k)` (for any field `k`):
-1. `B⁺` coincides with the subgroup of upper-triangular symplectic matrices.
-2. Every Borel stabilizer `B_V` determines the symplectic flag `V` uniquely
-   (`borelOfFlag V = B⁺ → V = V⁺`, proved uniformly over all fields using four explicit
-   unipotent upper-triangular symplectic matrices).
-3. Symplectic Bruhat decomposition on flags: any `V : SympFlag k` satisfies
-   `V = g • w' • V⁺` for some `g ∈ B⁺` and `w' ∈ WeylSp4`, proved directly in two steps
-   using explicit upper-triangular symplectic transvections.
-4. For `V = g • w' • V⁺`, the intersection dimensions `dim (V⁺ᵢ ∩ Vⱼ)` equal
-   `|{b₀,...,bᵢ₋₁} ∩ {b_{w'(0)},...,b_{w'(j-1)}}|`, which uniquely determines `w'`, yielding
-   `BorelRelPos k w V ↔ FlagRelPos k w V` for every `w ∈ WeylSp4` and `V : SympFlag k`.
--/
+open OMA.S_mo_449184
 
 namespace OMA.P_mo_449184
 
-open OMA.S_mo_449184
-
-section Helpers
-
 lemma sympFlag_ext {k : Type} [Field k] {V W : SympFlag k}
     (h1 : V.v1 = W.v1) (h2 : V.v2 = W.v2) (h3 : V.v3 = W.v3) : V = W := by
-  rcases V with ⟨_, _, _, _, _, _, _, _, _, _⟩
-  rcases W with ⟨_, _, _, _, _, _, _, _, _, _⟩
-  dsimp at h1 h2 h3
-  congr
+  cases V
+  cases W
+  simp only [SympFlag.mk.injEq]
+  exact ⟨h1, h2, h3⟩
 
-lemma mapFlag_one {k : Type} [Field k] (V : SympFlag k) : mapFlag (1 : Sp4 k) V = V := by
+lemma mapFlag_one {k : Type} [Field k] (V : SympFlag k) : mapFlag 1 V = V := by
   apply sympFlag_ext <;> simp [mapFlag]
 
 lemma mapFlag_mul {k : Type} [Field k] (a b : Sp4 k) (V : SympFlag k) :
     mapFlag (a * b) V = mapFlag a (mapFlag b V) := by
-  apply sympFlag_ext <;>
-    simp only [mapFlag, Subgroup.coe_mul, ← Submodule.map_comp] <;>
-    rfl
+  apply sympFlag_ext
+  · change V.v1.map (a.1.toLinearMap ∘ₗ b.1.toLinearMap) = (V.v1.map b.1.toLinearMap).map a.1.toLinearMap
+    rw [Submodule.map_comp]
+  · change V.v2.map (a.1.toLinearMap ∘ₗ b.1.toLinearMap) = (V.v2.map b.1.toLinearMap).map a.1.toLinearMap
+    rw [Submodule.map_comp]
+  · change V.v3.map (a.1.toLinearMap ∘ₗ b.1.toLinearMap) = (V.v3.map b.1.toLinearMap).map a.1.toLinearMap
+    rw [Submodule.map_comp]
 
-lemma mapFlag_inv_cancel {k : Type} [Field k] (a : Sp4 k) (V : SympFlag k) :
-    mapFlag a⁻¹ (mapFlag a V) = V := by
-  rw [← mapFlag_mul, inv_mul_cancel, mapFlag_one]
+lemma flagLevel_mono {k : Type} [Field k] (V : SympFlag k) {i j : Fin 5} (hij : i ≤ j) :
+    flagLevel V i ≤ flagLevel V j := by
+  fin_cases i <;> fin_cases j <;> simp_all [flagLevel, V.h12, V.h23, V.h12.trans V.h23]
 
-lemma mapFlag_cancel_inv {k : Type} [Field k] (a : Sp4 k) (V : SympFlag k) :
-    mapFlag a (mapFlag a⁻¹ V) = V := by
-  rw [← mapFlag_mul, mul_inv_cancel, mapFlag_one]
+lemma flagLevel_mapFlag {k : Type} [Field k] (g : Sp4 k) (V : SympFlag k) (i : Fin 5) :
+    flagLevel (mapFlag g V) i = (flagLevel V i).map g.1.toLinearMap := by
+  fin_cases i
+  · simp [flagLevel]
+  · rfl
+  · rfl
+  · rfl
+  · simp [flagLevel, Submodule.map_top, LinearMap.range_eq_top.mpr g.1.surjective]
 
-lemma borelOfFlag_mapFlag {k : Type} [Field k] (h : Sp4 k) (V : SympFlag k) :
-    borelOfFlag (mapFlag h V) =
-      Subgroup.map (MulAut.conj h).toMonoidHom (borelOfFlag V) := by
+lemma mem_flagLevel_stdFlag {k : Type} [Field k] (i : Fin 5) (x : Fin 4 → k) :
+    x ∈ flagLevel (stdFlag k) i ↔ ∀ m : Fin 4, (i : ℕ) ≤ (m : ℕ) → x m = 0 := by
+  fin_cases i
+  · simp only [flagLevel, Submodule.mem_bot, Fin.val_zero, zero_le, forall_true_left]
+    exact funext_iff
+  · simp only [flagLevel, stdFlag, Submodule.mem_span_singleton, Fin.val_one]
+    constructor
+    · rintro ⟨a, rfl⟩ m hm
+      fin_cases m <;> simp_all
+    · intro hx
+      refine ⟨x 0, ?_⟩
+      ext m
+      fin_cases m
+      · simp
+      · simpa using (hx 1 (by decide)).symm
+      · simpa using (hx 2 (by decide)).symm
+      · simpa using (hx 3 (by decide)).symm
+  · simp only [flagLevel, stdFlag, Submodule.mem_span_pair, Fin.val_two]
+    constructor
+    · rintro ⟨a, b, rfl⟩ m hm
+      fin_cases m <;> simp_all
+    · intro hx
+      refine ⟨x 0, x 1, ?_⟩
+      ext m
+      fin_cases m
+      · simp
+      · simp
+      · simpa using (hx 2 (by decide)).symm
+      · simpa using (hx 3 (by decide)).symm
+  · simp only [flagLevel, stdFlag]
+    constructor
+    · intro hx m hm
+      rw [Submodule.mem_span_insert] at hx
+      rcases hx with ⟨a, z, hz, rfl⟩
+      rw [Submodule.mem_span_pair] at hz
+      rcases hz with ⟨b, c, rfl⟩
+      fin_cases m <;> simp_all
+    · intro hx
+      rw [Submodule.mem_span_insert]
+      refine ⟨x 0, x 1 • Pi.single 1 1 + x 2 • Pi.single 2 1, ?_, ?_⟩
+      · rw [Submodule.mem_span_pair]
+        exact ⟨x 1, x 2, rfl⟩
+      · ext m
+        fin_cases m
+        · simp
+        · simp
+        · simp
+        · simpa using hx 3 (by decide)
+  · simp only [flagLevel, Submodule.mem_top, true_iff]
+    intro m hm
+    omega
+
+lemma mem_BPlus_iff {k : Type} [Field k] (g : Sp4 k) :
+    g ∈ BPlus k ↔ ∀ i j : Fin 4, j < i → g.1 (Pi.single j 1) i = 0 := by
+  constructor
+  · intro hg i j hji
+    have hmem : Pi.single j (1 : k) ∈ flagLevel (stdFlag k) j.succ := by
+      rw [mem_flagLevel_stdFlag]
+      intro m hm
+      have hne : m ≠ j := by
+        intro h; subst h; simp at hm
+      simp [Pi.single_eq_of_ne hne]
+    have hmap : g.1 (Pi.single j 1) ∈ flagLevel (mapFlag g (stdFlag k)) j.succ := by
+      rw [flagLevel_mapFlag]
+      exact ⟨Pi.single j 1, hmem, rfl⟩
+    change mapFlag g (stdFlag k) = stdFlag k at hg
+    rw [hg, mem_flagLevel_stdFlag] at hmap
+    exact hmap i (Nat.succ_le_of_lt hji)
+  · intro hg
+    change mapFlag g (stdFlag k) = stdFlag k
+    have hle : ∀ r : Fin 5, (flagLevel (stdFlag k) r).map g.1.toLinearMap ≤ flagLevel (stdFlag k) r := by
+      intro r y hy
+      rcases hy with ⟨x, hx, rfl⟩
+      rw [SetLike.mem_coe, mem_flagLevel_stdFlag] at hx
+      rw [mem_flagLevel_stdFlag]
+      have hdecomp : x = ∑ j : Fin 4, x j • Pi.single j (1 : k) := by
+        ext m; simp [Finset.sum_apply, Pi.single_apply]
+      intro i hi
+      rw [hdecomp, map_sum]
+      simp only [Finset.sum_apply, map_smul, Pi.smul_apply, smul_eq_mul]
+      refine Finset.sum_eq_zero fun j _ => ?_
+      by_cases hj : (j : ℕ) < (r : ℕ)
+      · have hji : j < i := Fin.lt_def.mpr (lt_of_lt_of_le hj hi)
+        change x j * g.1 (Pi.single j 1) i = 0
+        rw [hg i j hji, mul_zero]
+      · rw [hx j (not_lt.mp hj), zero_mul]
+    apply sympFlag_ext
+    · exact Submodule.eq_of_le_of_finrank_eq (hle 1) (by rw [SympFlag.dim1, (stdFlag k).dim1])
+    · exact Submodule.eq_of_le_of_finrank_eq (hle 2) (by rw [SympFlag.dim2, (stdFlag k).dim2])
+    · exact Submodule.eq_of_le_of_finrank_eq (hle 3) (by rw [SympFlag.dim3, (stdFlag k).dim3])
+
+lemma borelOfFlag_mapFlag {k : Type} [Field k] (h : Sp4 k) (U : SympFlag k) :
+    borelOfFlag (mapFlag h U) = Subgroup.map (MulAut.conj h).toMonoidHom (borelOfFlag U) := by
   ext x
-  simp only [Subgroup.mem_map, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
-  change mapFlag x (mapFlag h V) = mapFlag h V ↔
-    ∃ y : Sp4 k, mapFlag y V = V ∧ h * y * h⁻¹ = x
+  simp only [Subgroup.mem_map, MulAut.conj_apply]
+  change mapFlag x (mapFlag h U) = mapFlag h U ↔ ∃ y : Sp4 k, mapFlag y U = U ∧ h * y * h⁻¹ = x
   constructor
   · intro hx
     refine ⟨h⁻¹ * x * h, ?_, by group⟩
-    rw [mapFlag_mul, mapFlag_mul, hx, mapFlag_inv_cancel]
+    rw [mapFlag_mul, mapFlag_mul, hx, ← mapFlag_mul, inv_mul_cancel, mapFlag_one]
   · rintro ⟨y, hy, rfl⟩
-    rw [mapFlag_mul, mapFlag_mul, mapFlag_inv_cancel, hy]
+    rw [← mapFlag_mul, show h * y * h⁻¹ * h = h * y by group, mapFlag_mul, hy]
 
-lemma mem_stdFlag_v1 {k : Type} [Field k] (x : Fin 4 → k) :
-    x ∈ (stdFlag k).v1 ↔ x 1 = 0 ∧ x 2 = 0 ∧ x 3 = 0 := by
-  simp only [stdFlag, Submodule.mem_span_singleton]
-  constructor
-  · rintro ⟨a, rfl⟩
-    simp
-  · rintro ⟨h1, h2, h3⟩
-    refine ⟨x 0, ?_⟩
-    ext i; fin_cases i <;> simp [h1, h2, h3]
+def unipC (k : Type) [Field k] : Sp4 k where
+  val :=
+    { toFun := fun x i =>
+        match i with
+        | ⟨0, _⟩ => x 0 + x 3
+        | ⟨1, _⟩ => x 1
+        | ⟨2, _⟩ => x 2
+        | ⟨3, _⟩ => x 3
+      map_add' := fun x y => by ext i; fin_cases i <;> dsimp <;> ring
+      map_smul' := fun c x => by ext i; fin_cases i <;> dsimp <;> ring
+      invFun := fun x i =>
+        match i with
+        | ⟨0, _⟩ => x 0 - x 3
+        | ⟨1, _⟩ => x 1
+        | ⟨2, _⟩ => x 2
+        | ⟨3, _⟩ => x 3
+      left_inv := fun x => by ext i; fin_cases i <;> dsimp <;> ring
+      right_inv := fun x => by ext i; fin_cases i <;> dsimp <;> ring }
+  property := fun x y => by dsimp [omega]; ring
 
-lemma mem_stdFlag_v2 {k : Type} [Field k] (x : Fin 4 → k) :
-    x ∈ (stdFlag k).v2 ↔ x 2 = 0 ∧ x 3 = 0 := by
-  simp only [stdFlag, Submodule.mem_span_pair]
-  constructor
-  · rintro ⟨a, b, rfl⟩
-    simp
-  · rintro ⟨h2, h3⟩
-    refine ⟨x 0, x 1, ?_⟩
-    ext i; fin_cases i <;> simp [h2, h3]
+def unipB (k : Type) [Field k] : Sp4 k where
+  val :=
+    { toFun := fun x i =>
+        match i with
+        | ⟨0, _⟩ => x 0 + x 2
+        | ⟨1, _⟩ => x 1 + x 3
+        | ⟨2, _⟩ => x 2
+        | ⟨3, _⟩ => x 3
+      map_add' := fun x y => by ext i; fin_cases i <;> dsimp <;> ring
+      map_smul' := fun c x => by ext i; fin_cases i <;> dsimp <;> ring
+      invFun := fun x i =>
+        match i with
+        | ⟨0, _⟩ => x 0 - x 2
+        | ⟨1, _⟩ => x 1 - x 3
+        | ⟨2, _⟩ => x 2
+        | ⟨3, _⟩ => x 3
+      left_inv := fun x => by ext i; fin_cases i <;> dsimp <;> ring
+      right_inv := fun x => by ext i; fin_cases i <;> dsimp <;> ring }
+  property := fun x y => by dsimp [omega]; ring
 
-lemma mem_stdFlag_v3 {k : Type} [Field k] (x : Fin 4 → k) :
-    x ∈ (stdFlag k).v3 ↔ x 3 = 0 := by
-  simp only [stdFlag, Submodule.mem_span_insert, Submodule.mem_span_singleton]
-  constructor
-  · rintro ⟨a, _, ⟨b, _, ⟨c, rfl⟩, rfl⟩, rfl⟩
-    simp
-  · intro h3
-    refine ⟨x 0, _, ⟨x 1, _, ⟨x 2, rfl⟩, rfl⟩, ?_⟩
-    ext i; fin_cases i <;> simp [h3]
+def unipA (k : Type) [Field k] : Sp4 k where
+  val :=
+    { toFun := fun x i =>
+        match i with
+        | ⟨0, _⟩ => x 0 + x 1
+        | ⟨1, _⟩ => x 1
+        | ⟨2, _⟩ => x 2 - x 3
+        | ⟨3, _⟩ => x 3
+      map_add' := fun x y => by ext i; fin_cases i <;> dsimp <;> ring
+      map_smul' := fun c x => by ext i; fin_cases i <;> dsimp <;> ring
+      invFun := fun x i =>
+        match i with
+        | ⟨0, _⟩ => x 0 - x 1
+        | ⟨1, _⟩ => x 1
+        | ⟨2, _⟩ => x 2 + x 3
+        | ⟨3, _⟩ => x 3
+      left_inv := fun x => by ext i; fin_cases i <;> dsimp <;> ring
+      right_inv := fun x => by ext i; fin_cases i <;> dsimp <;> ring }
+  property := fun x y => by dsimp [omega]; ring
 
-lemma mem_flagLevel_stdFlag {k : Type} [Field k] (i : Fin 5) (x : Fin 4 → k) :
-    x ∈ flagLevel (stdFlag k) i ↔ ∀ l : Fin 4, (i : ℕ) ≤ l → x l = 0 := by
-  fin_cases i
-  · simp only [flagLevel, Submodule.mem_bot, Nat.zero_le, forall_true_left]
-    exact ⟨fun hx l => by simp [hx], fun h => funext h⟩
-  · simp only [flagLevel, mem_stdFlag_v1]
-    constructor
-    · rintro ⟨h1, h2, h3⟩ l hl
-      fin_cases l <;> simp_all
-    · intro h
-      exact ⟨h 1 (by decide), h 2 (by decide), h 3 (by decide)⟩
-  · simp only [flagLevel, mem_stdFlag_v2]
-    constructor
-    · rintro ⟨h2, h3⟩ l hl
-      fin_cases l <;> simp_all
-    · intro h
-      exact ⟨h 2 (by decide), h 3 (by decide)⟩
-  · simp only [flagLevel, mem_stdFlag_v3]
-    constructor
-    · intro h3 l hl
-      fin_cases l <;> simp_all
-    · intro h
-      exact h 3 (by decide)
-  · simp only [flagLevel, Submodule.mem_top, true_iff]
-    intro l hl
-    exfalso
+def unipD (k : Type) [Field k] : Sp4 k where
+  val :=
+    { toFun := fun x i =>
+        match i with
+        | ⟨0, _⟩ => x 0
+        | ⟨1, _⟩ => x 1 + x 2
+        | ⟨2, _⟩ => x 2
+        | ⟨3, _⟩ => x 3
+      map_add' := fun x y => by ext i; fin_cases i <;> dsimp <;> ring
+      map_smul' := fun c x => by ext i; fin_cases i <;> dsimp <;> ring
+      invFun := fun x i =>
+        match i with
+        | ⟨0, _⟩ => x 0
+        | ⟨1, _⟩ => x 1 - x 2
+        | ⟨2, _⟩ => x 2
+        | ⟨3, _⟩ => x 3
+      left_inv := fun x => by ext i; fin_cases i <;> dsimp <;> ring
+      right_inv := fun x => by ext i; fin_cases i <;> dsimp <;> ring }
+  property := fun x y => by dsimp [omega]; ring
+
+lemma unipC_mem (k : Type) [Field k] : unipC k ∈ BPlus k := by
+  rw [mem_BPlus_iff]
+  intro i j hji
+  fin_cases i <;> fin_cases j <;> simp_all [unipC]
+
+lemma unipB_mem (k : Type) [Field k] : unipB k ∈ BPlus k := by
+  rw [mem_BPlus_iff]
+  intro i j hji
+  fin_cases i <;> fin_cases j <;> simp_all [unipB]
+
+lemma unipA_mem (k : Type) [Field k] : unipA k ∈ BPlus k := by
+  rw [mem_BPlus_iff]
+  intro i j hji
+  fin_cases i <;> fin_cases j <;> simp_all [unipA]
+
+lemma unipD_mem (k : Type) [Field k] : unipD k ∈ BPlus k := by
+  rw [mem_BPlus_iff]
+  intro i j hji
+  fin_cases i <;> fin_cases j <;> simp_all [unipD]
+
+lemma eq_stdFlag_of_BPlus_le {k : Type} [Field k] (U : SympFlag k)
+    (hU : BPlus k ≤ borelOfFlag U) : U = stdFlag k := by
+  have hv1_ne : U.v1 ≠ ⊥ := by
+    intro h
+    have hd := U.dim1
+    rw [h, finrank_bot] at hd
     omega
-
-lemma mem_BPlus_iff_upperTriangular {k : Type} [Field k] (g : Sp4 k) :
-    g ∈ BPlus k ↔ ∀ i j : Fin 4, j < i → g.1 (Pi.single j 1) i = 0 := by
-  change mapFlag g (stdFlag k) = stdFlag k ↔ _
-  have hle_iff : mapFlag g (stdFlag k) = stdFlag k ↔
-      (∀ x ∈ (stdFlag k).v1, g.1 x ∈ (stdFlag k).v1) ∧
-      (∀ x ∈ (stdFlag k).v2, g.1 x ∈ (stdFlag k).v2) ∧
-      (∀ x ∈ (stdFlag k).v3, g.1 x ∈ (stdFlag k).v3) := by
-    constructor
-    · intro hg
-      refine ⟨?_, ?_, ?_⟩
-      · intro x hx
-        have h1 : (stdFlag k).v1.map (g.1 : (Fin 4 → k) →ₗ[k] (Fin 4 → k)) = (stdFlag k).v1 :=
-          congrArg SympFlag.v1 hg
-        rw [← h1]
-        exact Submodule.mem_map_of_mem hx
-      · intro x hx
-        have h2 : (stdFlag k).v2.map (g.1 : (Fin 4 → k) →ₗ[k] (Fin 4 → k)) = (stdFlag k).v2 :=
-          congrArg SympFlag.v2 hg
-        rw [← h2]
-        exact Submodule.mem_map_of_mem hx
-      · intro x hx
-        have h3 : (stdFlag k).v3.map (g.1 : (Fin 4 → k) →ₗ[k] (Fin 4 → k)) = (stdFlag k).v3 :=
-          congrArg SympFlag.v3 hg
-        rw [← h3]
-        exact Submodule.mem_map_of_mem hx
-    · rintro ⟨h1, h2, h3⟩
-      have he1 : (stdFlag k).v1.map (g.1 : (Fin 4 → k) →ₗ[k] (Fin 4 → k)) = (stdFlag k).v1 :=
-        Submodule.eq_of_le_of_finrank_eq
-          (Submodule.map_le_iff_le_comap.mpr h1)
-          (by simp [LinearEquiv.finrank_map_eq, (stdFlag k).dim1])
-      have he2 : (stdFlag k).v2.map (g.1 : (Fin 4 → k) →ₗ[k] (Fin 4 → k)) = (stdFlag k).v2 :=
-        Submodule.eq_of_le_of_finrank_eq
-          (Submodule.map_le_iff_le_comap.mpr h2)
-          (by simp [LinearEquiv.finrank_map_eq, (stdFlag k).dim2])
-      have he3 : (stdFlag k).v3.map (g.1 : (Fin 4 → k) →ₗ[k] (Fin 4 → k)) = (stdFlag k).v3 :=
-        Submodule.eq_of_le_of_finrank_eq
-          (Submodule.map_le_iff_le_comap.mpr h3)
-          (by simp [LinearEquiv.finrank_map_eq, (stdFlag k).dim3])
-      apply sympFlag_ext
-      · simp [mapFlag, he1]
-      · simp [mapFlag, he2]
-      · simp [mapFlag, he3]
-  rw [hle_iff]
-  constructor
-  · rintro ⟨h1, h2, h3⟩ i j hji
-    fin_cases j
-    · have hm : g.1 (Pi.single 0 1) ∈ (stdFlag k).v1 :=
-        h1 _ ((mem_stdFlag_v1 _).mpr (by simp))
-      rw [mem_stdFlag_v1] at hm
-      fin_cases i <;> simp_all
-    · have hm : g.1 (Pi.single 1 1) ∈ (stdFlag k).v2 :=
-        h2 _ ((mem_stdFlag_v2 _).mpr (by simp))
-      rw [mem_stdFlag_v2] at hm
-      fin_cases i <;> simp_all
-    · have hm : g.1 (Pi.single 2 1) ∈ (stdFlag k).v3 :=
-        h3 _ ((mem_stdFlag_v3 _).mpr (by simp))
-      rw [mem_stdFlag_v3] at hm
-      fin_cases i <;> simp_all
-    · fin_cases i <;> simp at hji
-  · intro hut
-    have hbasis : ∀ j : Fin 4, ∀ i : Fin 4, j < i → g.1 (Pi.single j 1) i = 0 := fun j i h => hut i j h
-    have hx_decomp : ∀ x : Fin 4 → k,
-        x = x 0 • Pi.single 0 1 + x 1 • Pi.single 1 1 + x 2 • Pi.single 2 1 + x 3 • Pi.single 3 1 := by
-      intro x; ext i; fin_cases i <;> simp
-    refine ⟨?_, ?_, ?_⟩
-    · intro x hx
-      rw [mem_stdFlag_v1] at hx ⊢
-      have hxeq : x = x 0 • Pi.single 0 1 := by
-        ext i; fin_cases i <;> simp [hx.1, hx.2.1, hx.2.2]
-      rw [hxeq, map_smul]
-      refine ⟨?_, ?_, ?_⟩ <;> simp [hbasis 0 1 (by decide), hbasis 0 2 (by decide), hbasis 0 3 (by decide)]
-    · intro x hx
-      rw [mem_stdFlag_v2] at hx ⊢
-      have hxeq : x = x 0 • Pi.single 0 1 + x 1 • Pi.single 1 1 := by
-        ext i; fin_cases i <;> simp [hx.1, hx.2]
-      rw [hxeq, map_add, map_smul, map_smul]
-      refine ⟨?_, ?_⟩ <;> simp [hbasis 0 2 (by decide), hbasis 0 3 (by decide),
-        hbasis 1 2 (by decide), hbasis 1 3 (by decide)]
-    · intro x hx
-      rw [mem_stdFlag_v3] at hx ⊢
-      have hxeq : x = x 0 • Pi.single 0 1 + x 1 • Pi.single 1 1 + x 2 • Pi.single 2 1 := by
-        ext i; fin_cases i <;> simp [hx]
-      rw [hxeq, map_add, map_add, map_smul, map_smul, map_smul]
-      simp [hbasis 0 3 (by decide), hbasis 1 3 (by decide), hbasis 2 3 (by decide)]
-
-/-- Construct an upper-triangular symplectic matrix from explicit forward and inverse maps. -/
-def mkBPlus {k : Type} [Field k] (f finv : (Fin 4 → k) → (Fin 4 → k))
-    (hadd : ∀ x y, f (x + y) = f x + f y)
-    (hsmul : ∀ (c : k) x, f (c • x) = c • f x)
-    (hl : ∀ x, finv (f x) = x) (hr : ∀ x, f (finv x) = x)
-    (homega : ∀ x y, omega k (f x) (f y) = omega k x y)
-    (hut : ∀ i j : Fin 4, j < i → f (Pi.single j 1) i = 0) :
-    { g : Sp4 k // g ∈ BPlus k } :=
-  let g : Sp4 k :=
-    ⟨{ toFun := f, map_add' := hadd, map_smul' := hsmul, invFun := finv, left_inv := hl, right_inv := hr },
-     homega⟩
-  ⟨g, (mem_BPlus_iff_upperTriangular g).mpr hut⟩
-
-lemma omega_single_left {k : Type} [Field k] (j : Fin 4) (y : Fin 4 → k) :
-    omega k (Pi.single j (1 : k)) y =
-      if (j : ℕ) ≤ 1 then y (Fin.rev j) else -y (Fin.rev j) := by
-  rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 by omega) with rfl | rfl | rfl | rfl
-  · simp [omega, show Fin.rev (0 : Fin 4) = 3 from rfl]
-  · simp [omega, show Fin.rev (1 : Fin 4) = 2 from rfl]
-  · simp [omega, show Fin.rev (2 : Fin 4) = 1 from rfl]
-  · simp [omega, show Fin.rev (3 : Fin 4) = 0 from rfl]
-
-lemma eq_stdFlag_of_borel_eq {k : Type} [Field k] (V : SympFlag k)
-    (hB : borelOfFlag V = BPlus k) : V = stdFlag k := by
-  let f1 : (Fin 4 → k) → (Fin 4 → k) := fun x i =>
-    if i = 0 then x 0 + x 1 else if i = 1 then x 1 else if i = 2 then x 2 - x 3 else x 3
-  let f2 : (Fin 4 → k) → (Fin 4 → k) := fun x i =>
-    if i = 0 then x 0 else if i = 1 then x 1 + x 2 else if i = 2 then x 2 else x 3
-  let f3 : (Fin 4 → k) → (Fin 4 → k) := fun x i =>
-    if i = 0 then x 0 + x 3 else if i = 1 then x 1 else if i = 2 then x 2 else x 3
-  let f4 : (Fin 4 → k) → (Fin 4 → k) := fun x i =>
-    if i = 0 then x 0 + x 2 else if i = 1 then x 1 + x 3 else if i = 2 then x 2 else x 3
-  obtain ⟨g1, hg1m, hg1_app⟩ : ∃ g1 : Sp4 k, g1 ∈ BPlus k ∧ ∀ x, g1.1 x = f1 x := by
-    let g := mkBPlus (k := k) f1
-      (fun x i => if i = 0 then x 0 - x 1 else if i = 1 then x 1 else if i = 2 then x 2 + x 3 else x 3)
-      (fun x y => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f1] <;> ring)
-      (fun c x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f1] <;> ring)
-      (fun x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f1])
-      (fun x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f1])
-      (fun x y => by simp only [omega, f1, Fin.reduceEq, ↓reduceIte]; ring)
-      (fun i j h => by
-        rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-          rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 by omega) with rfl | rfl | rfl | rfl <;>
-          first | exfalso; omega | simp [f1])
-    exact ⟨g.1, g.2, fun _ => rfl⟩
-  obtain ⟨g2, hg2m, hg2_app⟩ : ∃ g2 : Sp4 k, g2 ∈ BPlus k ∧ ∀ x, g2.1 x = f2 x := by
-    let g := mkBPlus (k := k) f2
-      (fun x i => if i = 0 then x 0 else if i = 1 then x 1 - x 2 else if i = 2 then x 2 else x 3)
-      (fun x y => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f2] <;> ring)
-      (fun c x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f2] <;> ring)
-      (fun x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f2])
-      (fun x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f2])
-      (fun x y => by simp only [omega, f2, Fin.reduceEq, ↓reduceIte]; ring)
-      (fun i j h => by
-        rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-          rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 by omega) with rfl | rfl | rfl | rfl <;>
-          first | exfalso; omega | simp [f2])
-    exact ⟨g.1, g.2, fun _ => rfl⟩
-  obtain ⟨g3, hg3m, hg3_app⟩ : ∃ g3 : Sp4 k, g3 ∈ BPlus k ∧ ∀ x, g3.1 x = f3 x := by
-    let g := mkBPlus (k := k) f3
-      (fun x i => if i = 0 then x 0 - x 3 else if i = 1 then x 1 else if i = 2 then x 2 else x 3)
-      (fun x y => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f3] <;> ring)
-      (fun c x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f3] <;> ring)
-      (fun x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f3])
-      (fun x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f3])
-      (fun x y => by simp only [omega, f3, Fin.reduceEq, ↓reduceIte]; ring)
-      (fun i j h => by
-        rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-          rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 by omega) with rfl | rfl | rfl | rfl <;>
-          first | exfalso; omega | simp [f3])
-    exact ⟨g.1, g.2, fun _ => rfl⟩
-  obtain ⟨g4, hg4m, hg4_app⟩ : ∃ g4 : Sp4 k, g4 ∈ BPlus k ∧ ∀ x, g4.1 x = f4 x := by
-    let g := mkBPlus (k := k) f4
-      (fun x i => if i = 0 then x 0 - x 2 else if i = 1 then x 1 - x 3 else if i = 2 then x 2 else x 3)
-      (fun x y => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f4] <;> ring)
-      (fun c x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f4] <;> ring)
-      (fun x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f4])
-      (fun x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f4])
-      (fun x y => by simp only [omega, f4, Fin.reduceEq, ↓reduceIte]; ring)
-      (fun i j h => by
-        rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-          rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 by omega) with rfl | rfl | rfl | rfl <;>
-          first | exfalso; omega | simp [f4])
-    exact ⟨g.1, g.2, fun _ => rfl⟩
-  have hg_mem : ∀ g ∈ BPlus k, mapFlag g V = V := fun g hg => by
-    rw [← hB] at hg; exact hg
-  have hv1_eq : V.v1 = (stdFlag k).v1 := by
-    have hne : V.v1 ≠ ⊥ := fun h => by
-      have := V.dim1; rw [h, finrank_bot] at this; exact absurd this (by decide)
-    obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
-    have h1_span : V.v1 = Submodule.span k {v} := by
-      refine (Submodule.eq_of_le_of_finrank_eq
-        (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hv)) ?_).symm
-      rw [finrank_span_singleton hv0, V.dim1]
-    have hfix : ∀ (g : Sp4 k), g ∈ BPlus k →
-        (∀ x, g.1 (g.1 x - x) = g.1 x - x) → g.1 v = v := by
-      intro g hg hnil
-      have hgv : g.1 v ∈ V.v1 := by
-        have hmap : V.v1.map (g.1 : (Fin 4 → k) →ₗ[k] (Fin 4 → k)) = V.v1 :=
-          congrArg SympFlag.v1 (hg_mem g hg)
-        rw [← hmap]; exact Submodule.mem_map_of_mem hv
-      rw [h1_span, Submodule.mem_span_singleton] at hgv
-      rcases hgv with ⟨c, hc⟩
-      have hnil_v : g.1 (g.1 v - v) - (g.1 v - v) = 0 := by
-        rw [hnil v, sub_self]
-      have hgv1 : g.1 v - v = (c - 1) • v := by rw [← hc, sub_smul, one_smul]
-      have hgv2 : g.1 (g.1 v - v) - (g.1 v - v) = ((c - 1) * (c - 1)) • v := by
-        rw [hgv1, map_smul, ← hc, smul_smul, ← sub_smul]
-        congr 1; ring
-      have h2 : ((c - 1) * (c - 1)) • v = 0 := hgv2.symm.trans hnil_v
-      rcases smul_eq_zero.mp h2 with hc0 | hv0'
-      · have hc1 : c = 1 := sub_eq_zero.mp (mul_self_eq_zero.mp hc0)
-        simpa [hc1] using hc.symm
-      · exact absurd hv0' hv0
-    have hf1 := hfix g1 hg1m (fun x => by
-      ext i
-      simp only [hg1_app, Pi.sub_apply]
-      rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-        simp [f1] <;> ring)
-    have hf2 := hfix g2 hg2m (fun x => by
-      ext i
-      simp only [hg2_app, Pi.sub_apply]
-      rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-        simp [f2] <;> ring)
-    have hf3 := hfix g3 hg3m (fun x => by
-      ext i
-      simp only [hg3_app, Pi.sub_apply]
-      rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-        simp [f3] <;> ring)
-    have hv1 : v 1 = 0 := by
-      have h := congrFun hf1 0; rw [hg1_app] at h; simp [f1] at h; exact h
-    have hv2 : v 2 = 0 := by
-      have h := congrFun hf2 1; rw [hg2_app] at h; simp [f2] at h; exact h
-    have hv3 : v 3 = 0 := by
-      have h := congrFun hf3 0; rw [hg3_app] at h; simp [f3] at h; exact h
-    have hv_std : v ∈ (stdFlag k).v1 := (mem_stdFlag_v1 v).mpr ⟨hv1, hv2, hv3⟩
-    refine Submodule.eq_of_le_of_finrank_eq ?_ (by rw [V.dim1, (stdFlag k).dim1])
-    rw [h1_span, Submodule.span_le, Set.singleton_subset_iff]
-    exact hv_std
-  have hv2_eq : V.v2 = (stdFlag k).v2 := by
-    have hmap2 : ∀ g ∈ BPlus k, ∀ x ∈ V.v2, g.1 x ∈ V.v2 := fun g hg x hx => by
-      have h2 := congrArg SympFlag.v2 (hg_mem g hg)
-      rw [← h2]; exact Submodule.mem_map_of_mem hx
-    by_cases h3 : ∃ v ∈ V.v2, v 3 ≠ 0
-    · rcases h3 with ⟨v, hv, hv3⟩
-      have he0 : Pi.single 0 (1 : k) ∈ V.v2 := by
-        have hdiff : g3.1 v - v ∈ V.v2 := V.v2.sub_mem (hmap2 g3 hg3m v hv) hv
-        have heq : g3.1 v - v = v 3 • Pi.single 0 1 := by
-          ext i
-          simp only [Pi.sub_apply, hg3_app, Pi.smul_apply, smul_eq_mul, Pi.single_apply, f3]
-          rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-            simp
-        rw [heq] at hdiff
-        simpa [hv3] using V.v2.smul_mem (v 3)⁻¹ hdiff
-      have he1 : Pi.single 1 (1 : k) ∈ V.v2 := by
-        have hdiff : g4.1 v - v ∈ V.v2 := V.v2.sub_mem (hmap2 g4 hg4m v hv) hv
-        have heq : g4.1 v - v = v 2 • Pi.single 0 1 + v 3 • Pi.single 1 1 := by
-          ext i
-          simp only [Pi.sub_apply, Pi.add_apply, hg4_app, Pi.smul_apply, smul_eq_mul,
-            Pi.single_apply, f4]
-          rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-            simp
-        rw [heq] at hdiff
-        have hsub : v 3 • Pi.single 1 (1 : k) ∈ V.v2 := by
-          simpa using V.v2.sub_mem hdiff (V.v2.smul_mem (v 2) he0)
-        simpa [hv3] using V.v2.smul_mem (v 3)⁻¹ hsub
-      refine (Submodule.eq_of_le_of_finrank_eq ?_ (by rw [(stdFlag k).dim2, V.dim2])).symm
-      rw [show (stdFlag k).v2 = Submodule.span k {Pi.single 0 1, Pi.single 1 1} from rfl,
-        Submodule.span_le]
-      rintro x (rfl | rfl) <;> assumption
-    · push Not at h3
-      by_cases h2 : ∃ v ∈ V.v2, v 2 ≠ 0
-      · rcases h2 with ⟨v, hv, hv2⟩
-        have hv3 : v 3 = 0 := h3 v hv
-        have he1 : Pi.single 1 (1 : k) ∈ V.v2 := by
-          have hdiff : g2.1 v - v ∈ V.v2 := V.v2.sub_mem (hmap2 g2 hg2m v hv) hv
-          have heq : g2.1 v - v = v 2 • Pi.single 1 1 := by
-            ext i
-            simp only [Pi.sub_apply, hg2_app, Pi.smul_apply, smul_eq_mul, Pi.single_apply, f2]
-            rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-              simp
-          rw [heq] at hdiff
-          simpa [hv2] using V.v2.smul_mem (v 2)⁻¹ hdiff
-        have he0 : Pi.single 0 (1 : k) ∈ V.v2 := by
-          have hdiff : g4.1 v - v ∈ V.v2 := V.v2.sub_mem (hmap2 g4 hg4m v hv) hv
-          have heq : g4.1 v - v = v 2 • Pi.single 0 1 := by
-            ext i
-            simp only [Pi.sub_apply, hg4_app, Pi.smul_apply, smul_eq_mul, Pi.single_apply, f4]
-            rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-              simp [hv3]
-          rw [heq] at hdiff
-          simpa [hv2] using V.v2.smul_mem (v 2)⁻¹ hdiff
-        refine (Submodule.eq_of_le_of_finrank_eq ?_ (by rw [(stdFlag k).dim2, V.dim2])).symm
-        rw [show (stdFlag k).v2 = Submodule.span k {Pi.single 0 1, Pi.single 1 1} from rfl,
-          Submodule.span_le]
-        rintro x (rfl | rfl) <;> assumption
-      · push Not at h2
-        refine Submodule.eq_of_le_of_finrank_eq ?_ (by rw [V.dim2, (stdFlag k).dim2])
-        intro v hv
-        exact (mem_stdFlag_v2 v).mpr ⟨h2 v hv, h3 v hv⟩
-  have hv3_eq : V.v3 = (stdFlag k).v3 := by
-    refine Submodule.eq_of_le_of_finrank_eq ?_ (by rw [V.dim3, (stdFlag k).dim3])
+  obtain ⟨v, hv_mem, hv_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hv1_ne
+  have hv1_eq : U.v1 = Submodule.span k {v} := by
+    refine (Submodule.eq_of_le_of_finrank_eq ?_ ?_).symm
+    · exact Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hv_mem)
+    · rw [finrank_span_singleton hv_ne, U.dim1]
+  have hfix : ∀ u : Sp4 k, u ∈ BPlus k → ∃ c : k, u.1 v = c • v := by
+    intro u hu
+    have hmem : u.1 v ∈ U.v1 := by
+      have hgu : mapFlag u U = U := hU hu
+      have h1 : U.v1.map u.1.toLinearMap = U.v1 := congrArg SympFlag.v1 hgu
+      rw [← h1]
+      exact ⟨v, hv_mem, rfl⟩
+    rw [hv1_eq, Submodule.mem_span_singleton] at hmem
+    rcases hmem with ⟨c, hc⟩
+    exact ⟨c, hc.symm⟩
+  have hv3 : v 3 = 0 := by
+    rcases hfix (unipC k) (unipC_mem k) with ⟨c, hc⟩
+    have h3 : v 3 = c * v 3 := congrFun hc 3
+    have h0 : v 0 + v 3 = c * v 0 := congrFun hc 0
+    by_contra hne
+    have hc1 : c = 1 := by
+      have : (1 - c) * v 3 = 0 := by linear_combination h3
+      rcases mul_eq_zero.mp this with h | h
+      · linear_combination -h
+      · exact absurd h hne
+    subst hc1
+    exact hne (by linear_combination h0)
+  have hv2 : v 2 = 0 := by
+    rcases hfix (unipB k) (unipB_mem k) with ⟨c, hc⟩
+    have h2 : v 2 = c * v 2 := congrFun hc 2
+    have h0 : v 0 + v 2 = c * v 0 := congrFun hc 0
+    by_contra hne
+    have hc1 : c = 1 := by
+      have : (1 - c) * v 2 = 0 := by linear_combination h2
+      rcases mul_eq_zero.mp this with h | h
+      · linear_combination -h
+      · exact absurd h hne
+    subst hc1
+    exact hne (by linear_combination h0)
+  have hv1 : v 1 = 0 := by
+    rcases hfix (unipA k) (unipA_mem k) with ⟨c, hc⟩
+    have h1 : v 1 = c * v 1 := congrFun hc 1
+    have h0 : v 0 + v 1 = c * v 0 := congrFun hc 0
+    by_contra hne
+    have hc1 : c = 1 := by
+      have : (1 - c) * v 1 = 0 := by linear_combination h1
+      rcases mul_eq_zero.mp this with h | h
+      · linear_combination -h
+      · exact absurd h hne
+    subst hc1
+    exact hne (by linear_combination h0)
+  have hv1_std : U.v1 = (stdFlag k).v1 := by
+    refine Submodule.eq_of_le_of_finrank_eq ?_ (by rw [U.dim1, (stdFlag k).dim1])
+    rw [hv1_eq, Submodule.span_le, Set.singleton_subset_iff]
+    change v ∈ flagLevel (stdFlag k) 1
+    rw [mem_flagLevel_stdFlag]
+    intro m hm
+    fin_cases m <;> simp_all
+  have hv3_std : U.v3 = (stdFlag k).v3 := by
+    refine Submodule.eq_of_le_of_finrank_eq ?_ (by rw [U.dim3, (stdFlag k).dim3])
     intro y hy
-    have he0 : Pi.single 0 (1 : k) ∈ V.v1 := by
-      rw [hv1_eq]; exact (mem_stdFlag_v1 _).mpr (by simp)
-    have hor := V.orth13 (Pi.single 0 (1 : k)) he0 y hy
-    rw [omega_single_left 0 y] at hor
-    exact (mem_stdFlag_v3 y).mpr (by simpa [show Fin.rev (0 : Fin 4) = 3 from rfl] using hor)
-  exact sympFlag_ext hv1_eq hv2_eq hv3_eq
+    change y ∈ flagLevel (stdFlag k) 3
+    rw [mem_flagLevel_stdFlag]
+    intro m hm
+    have hm3 : m = 3 := by fin_cases m <;> simp_all
+    subst hm3
+    have he0 : Pi.single 0 (1 : k) ∈ U.v1 := by
+      rw [hv1_std]
+      exact Submodule.subset_span (Set.mem_singleton _)
+    have ho := U.orth13 (Pi.single 0 1) he0 y hy
+    simpa [omega] using ho
+  have hv2_std : U.v2 = (stdFlag k).v2 := by
+    refine Submodule.eq_of_le_of_finrank_eq ?_ (by rw [U.dim2, (stdFlag k).dim2])
+    intro y hy
+    change y ∈ flagLevel (stdFlag k) 2
+    rw [mem_flagLevel_stdFlag]
+    have hy3 : y 3 = 0 := by
+      have hy' : y ∈ flagLevel (stdFlag k) 3 := by
+        change y ∈ (stdFlag k).v3
+        rw [← hv3_std]
+        exact U.h23 hy
+      rw [mem_flagLevel_stdFlag] at hy'
+      exact hy' 3 (by decide)
+    have hyd : (unipD k).1 y ∈ U.v2 := by
+      have hgu : mapFlag (unipD k) U = U := hU (unipD_mem k)
+      have h2 : U.v2.map (unipD k).1.toLinearMap = U.v2 := congrArg SympFlag.v2 hgu
+      rw [← h2]
+      exact ⟨y, hy, rfl⟩
+    have hdiff : (unipD k).1 y - y ∈ U.v2 := U.v2.sub_mem hyd hy
+    have ho := U.iso2 ((unipD k).1 y - y) hdiff y hy
+    have hy2sq : y 2 * y 2 = 0 := by
+      dsimp [omega, unipD] at ho
+      linear_combination ho
+    have hy2 : y 2 = 0 := mul_self_eq_zero.mp hy2sq
+    intro m hm
+    fin_cases m <;> simp_all
+  exact sympFlag_ext hv1_std hv2_std hv3_std
 
-lemma flagLevel_mapFlag {k : Type} [Field k] (g : Sp4 k) (V : SympFlag k) (i : Fin 5) :
-    flagLevel (mapFlag g V) i = (flagLevel V i).map (g.1 : (Fin 4 → k) →ₗ[k] (Fin 4 → k)) := by
-  fin_cases i
-  · simp [flagLevel]
-  · simp [flagLevel, mapFlag]
-  · simp [flagLevel, mapFlag]
-  · simp [flagLevel, mapFlag]
-  · simp [flagLevel, Submodule.map_top]
-
-lemma mem_span_single_finset {k : Type} [Field k] (S : Finset (Fin 4)) (x : Fin 4 → k) :
-    x ∈ Submodule.span k ((fun l : Fin 4 => Pi.single l (1 : k)) '' (S : Set (Fin 4))) ↔
-      ∀ l : Fin 4, l ∉ S → x l = 0 := by
+lemma borelRelPos_iff_exists_mapFlag {k : Type} [Field k] (w : WeylSp4) (V : SympFlag k) :
+    BorelRelPos k w V ↔ ∃ g ∈ BPlus k, V = mapFlag (g * weylRep k w) (stdFlag k) := by
   constructor
-  · intro hx
-    refine Submodule.span_induction (p := fun y _ => ∀ l : Fin 4, l ∉ S → y l = 0)
-      ?_ ?_ ?_ ?_ hx
-    · rintro _ ⟨l, hl, rfl⟩ m hm
-      simp [show l ≠ m from fun h => hm (h ▸ hl)]
-    · intro l _; rfl
-    · intro y z _ _ hy hz l hl
-      simp [hy l hl, hz l hl]
-    · intro c y _ hy l hl
-      simp [hy l hl]
-  · intro hx
-    have hsum : x = ∑ l ∈ S, x l • Pi.single l (1 : k) := by
-      ext m
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.single_apply]
-      by_cases hm : m ∈ S
-      · simp [hm]
-      · simp [hm, hx m hm]
-    rw [hsum]
-    refine Submodule.sum_mem _ fun l hl => Submodule.smul_mem _ _ (Submodule.subset_span ?_)
-    exact ⟨l, hl, rfl⟩
+  · rintro ⟨g, hg, hB⟩
+    refine ⟨g, hg, ?_⟩
+    let h : Sp4 k := g * weylRep k w
+    have h1 : borelOfFlag (mapFlag h⁻¹ V) = BPlus k := by
+      ext x
+      rw [borelOfFlag_mapFlag, hB]
+      simp only [Subgroup.mem_map, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
+      constructor
+      · rintro ⟨_, ⟨z, hz, rfl⟩, rfl⟩
+        convert hz using 1
+        dsimp [h]
+        group
+      · intro hx
+        refine ⟨h * x * h⁻¹, ⟨x, hx, rfl⟩, by group⟩
+    have h2 : mapFlag h⁻¹ V = stdFlag k :=
+      eq_stdFlag_of_BPlus_le (mapFlag h⁻¹ V) (by rw [h1])
+    calc
+      V = mapFlag 1 V := (mapFlag_one V).symm
+      _ = mapFlag (h * h⁻¹) V := by rw [mul_inv_cancel]
+      _ = mapFlag h (mapFlag h⁻¹ V) := mapFlag_mul h h⁻¹ V
+      _ = mapFlag h (stdFlag k) := by rw [h2]
+  · rintro ⟨g, hg, rfl⟩
+    exact ⟨g, hg, borelOfFlag_mapFlag (g * weylRep k w) (stdFlag k)⟩
 
-lemma finrank_span_single_finset {k : Type} [Field k] (S : Finset (Fin 4)) :
-    Module.finrank k
-        (↥(Submodule.span k ((fun l : Fin 4 => Pi.single l (1 : k)) '' (S : Set (Fin 4))))) =
-      S.card := by
-  have hrange :
-      ((fun l : Fin 4 => Pi.single l (1 : k)) '' (S : Set (Fin 4))) =
-        Set.range (fun l : ↥S => Pi.single (M := fun _ : Fin 4 => k) l.1 (1 : k)) := by
-    ext y; simp
-  have hli : LinearIndependent k (fun l : ↥S => Pi.single (M := fun _ : Fin 4 => k) l.1 (1 : k)) := by
-    refine Fintype.linearIndependent_iff.mpr fun c hc l => ?_
-    have hcomp := congrFun hc l.1
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.single_apply,
-      Pi.zero_apply] at hcomp
-    simpa [Subtype.coe_inj] using hcomp
-  rw [hrange]
-  simpa [Fintype.card_coe] using finrank_span_eq_card hli
+lemma weylSign_ne_zero {k : Type} [Field k] (w : WeylSp4) (l : Fin 4) :
+    weylSign k w l ≠ 0 := by
+  simp only [weylSign]
+  split_ifs <;> norm_num
 
-lemma flagLevel_stdFlag_eq {k : Type} [Field k] (i : Fin 5) :
-    flagLevel (stdFlag k) i =
-      Submodule.span k ((fun l : Fin 4 => Pi.single l (1 : k)) ''
-        ((Finset.univ.filter fun l : Fin 4 => (l : ℕ) < i : Finset (Fin 4)) : Set (Fin 4))) := by
-  ext x
-  rw [mem_flagLevel_stdFlag, mem_span_single_finset]
-  simp [not_lt]
+lemma weylRep_single {k : Type} [Field k] (w : WeylSp4) (l : Fin 4) :
+    (weylRep k w).1 (Pi.single l 1) = weylSign k w l • Pi.single (w.1 l) 1 := by
+  ext m
+  change weylSign k w (w.1.symm m) * (Pi.single l (1 : k) : Fin 4 → k) (w.1.symm m) =
+    weylSign k w l * (Pi.single (w.1 l) (1 : k) : Fin 4 → k) m
+  by_cases hm : m = w.1 l
+  · subst hm
+    simp
+  · have hne : w.1.symm m ≠ l := by
+      intro h; exact hm (by rw [← h, Equiv.apply_symm_apply])
+    simp [Pi.single_eq_of_ne hm, Pi.single_eq_of_ne hne]
 
-lemma flagLevel_weylRep_stdFlag {k : Type} [Field k] (w : WeylSp4) (j : Fin 5) :
-    flagLevel (mapFlag (weylRep k w) (stdFlag k)) j =
-      Submodule.span k ((fun l : Fin 4 => Pi.single l (1 : k)) ''
-        (((Finset.univ.filter fun l : Fin 4 => (l : ℕ) < j).image w.1 : Finset (Fin 4)) :
-          Set (Fin 4))) := by
-  rw [flagLevel_mapFlag, flagLevel_stdFlag_eq]
-  have himg : ∀ l : Fin 4,
-      (weylRep k w).1 (Pi.single l (1 : k)) = weylSign k w l • Pi.single (w.1 l) (1 : k) := by
-    intro l
-    ext m
-    change weylSign k w (w.1.symm m) * Pi.single (M := fun _ : Fin 4 => k) l (1 : k) (w.1.symm m) =
-      weylSign k w l * Pi.single (M := fun _ : Fin 4 => k) (w.1 l) (1 : k) m
-    by_cases hm : w.1 l = m
-    · subst hm; simp
-    · have hne : l ≠ w.1.symm m := fun h => hm (by simp [h])
-      simp [hm, hne]
-  have hunit : ∀ l : Fin 4, weylSign k w l ≠ 0 := by
-    intro l; simp only [weylSign]; split_ifs <;> simp
-  ext x
-  rw [mem_span_single_finset]
-  simp only [Submodule.mem_map, mem_span_single_finset, Finset.mem_image,
-    Finset.mem_filter, Finset.mem_univ, true_and]
+lemma mem_flagLevel_weylRep {k : Type} [Field k] (w : WeylSp4) (j : Fin 5) (x : Fin 4 → k) :
+    x ∈ flagLevel (mapFlag (weylRep k w) (stdFlag k)) j ↔
+      ∀ m : Fin 4, m ∉ (Finset.univ.filter fun l : Fin 4 => (l : ℕ) < j).image w.1 → x m = 0 := by
+  rw [flagLevel_mapFlag]
   constructor
   · rintro ⟨y, hy, rfl⟩ m hm
-    have hsm : w.1.symm m ∉ Finset.univ.filter (fun l : Fin 4 => (l : ℕ) < j) := by
-      intro hmem
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hmem
-      exact hm ⟨w.1.symm m, hmem, by simp⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hsm
+    rw [SetLike.mem_coe, mem_flagLevel_stdFlag] at hy
+    have hge : (j : ℕ) ≤ (w.1.symm m : ℕ) := by
+      by_contra hlt
+      apply hm
+      refine Finset.mem_image.mpr ⟨w.1.symm m, ?_, Equiv.apply_symm_apply w.1 m⟩
+      simp [not_le.mp hlt]
     change weylSign k w (w.1.symm m) * y (w.1.symm m) = 0
-    rw [hy (w.1.symm m) hsm, mul_zero]
+    rw [hy (w.1.symm m) hge, mul_zero]
   · intro hx
-    refine ⟨(weylRep k w).1.symm x, ?_, by simp⟩
+    refine ⟨(weylRep k w).1.symm x, ?_, (weylRep k w).1.apply_symm_apply x⟩
+    rw [SetLike.mem_coe, mem_flagLevel_stdFlag]
     intro l hl
     change weylSign k w l * x (w.1 l) = 0
-    have hnotin : ¬ ∃ l' : Fin 4, (l' : ℕ) < j ∧ w.1 l' = w.1 l := by
-      rintro ⟨l', hl', heq⟩
-      have he : l' = l := w.1.injective heq
+    have hnot : w.1 l ∉ (Finset.univ.filter fun a : Fin 4 => (a : ℕ) < j).image w.1 := by
+      intro hmem
+      rcases Finset.mem_image.mp hmem with ⟨a, ha, haw⟩
+      have hal : a = l := w.1.injective haw
+      subst hal
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha
       omega
-    rw [hx (w.1 l) hnotin, mul_zero]
+    rw [hx (w.1 l) hnot, mul_zero]
 
-lemma finrank_inter_std_weyl {k : Type} [Field k] (w : WeylSp4) (i j : Fin 5) :
-    Module.finrank k
-        (↥(flagLevel (stdFlag k) i ⊓ flagLevel (mapFlag (weylRep k w) (stdFlag k)) j)) =
-      ((Finset.univ.filter fun l : Fin 4 => (l : ℕ) < i) ∩
-        (Finset.univ.filter fun l : Fin 4 => (l : ℕ) < j).image w.1).card := by
-  let S : Finset (Fin 4) := Finset.univ.filter fun l : Fin 4 => (l : ℕ) < i
-  let T : Finset (Fin 4) := (Finset.univ.filter fun l : Fin 4 => (l : ℕ) < j).image w.1
-  have hinter :
-      flagLevel (stdFlag k) i ⊓ flagLevel (mapFlag (weylRep k w) (stdFlag k)) j =
-        Submodule.span k ((fun l : Fin 4 => Pi.single l (1 : k)) '' ((S ∩ T : Finset (Fin 4)) : Set (Fin 4))) := by
-    rw [flagLevel_stdFlag_eq, flagLevel_weylRep_stdFlag]
-    ext x
-    simp only [Submodule.mem_inf, mem_span_single_finset, Finset.mem_inter,
-      not_and_or]
-    constructor
-    · rintro ⟨hx1, hx2⟩ l (hl | hl)
-      · exact hx1 l hl
-      · exact hx2 l hl
-    · intro hx
-      exact ⟨fun l hl => hx l (Or.inl hl), fun l hl => hx l (Or.inr hl)⟩
-  rw [hinter]
-  exact finrank_span_single_finset (S ∩ T)
+def coordSubmodule (k : Type) [Field k] (S : Finset (Fin 4)) : Submodule k (Fin 4 → k) where
+  carrier := {x | ∀ m : Fin 4, m ∉ S → x m = 0}
+  zero_mem' := fun _ _ => rfl
+  add_mem' := fun hx hy m hm => by simp [hx m hm, hy m hm]
+  smul_mem' := fun c _ hx m hm => by simp [hx m hm]
 
-lemma FlagRelPos_of_exists_BPlus {k : Type} [Field k] (w : WeylSp4) (V : SympFlag k)
+lemma finrank_coord_submodule (k : Type) [Field k] (S : Finset (Fin 4)) :
+    Module.finrank k (coordSubmodule k S) = S.card := by
+  let e : coordSubmodule k S ≃ₗ[k] (S → k) :=
+    { toFun := fun x m => x.1 m.1
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl
+      invFun := fun f => ⟨fun m => if h : m ∈ S then f ⟨m, h⟩ else 0, by
+        intro m hm; simp [hm]⟩
+      left_inv := fun x => by
+        ext m
+        by_cases h : m ∈ S
+        · simp [h]
+        · simp [h, x.2 m h]
+      right_inv := fun f => by
+        ext ⟨m, hm⟩
+        simp [hm] }
+  rw [LinearEquiv.finrank_eq e, Module.finrank_fintype_fun_eq_card, Fintype.card_coe]
+
+lemma flagRelPos_of_exists_mapFlag {k : Type} [Field k] (w : WeylSp4) (V : SympFlag k)
     (hV : ∃ g ∈ BPlus k, V = mapFlag (g * weylRep k w) (stdFlag k)) :
     FlagRelPos k w V := by
   rcases hV with ⟨g, hg, rfl⟩
   intro i j
-  have hg_lvl : flagLevel (stdFlag k) i =
-      (flagLevel (stdFlag k) i).map (g.1 : (Fin 4 → k) →ₗ[k] (Fin 4 → k)) := by
-    fin_cases i
-    · simp [flagLevel]
-    · exact (congrArg SympFlag.v1 hg).symm
-    · exact (congrArg SympFlag.v2 hg).symm
-    · exact (congrArg SympFlag.v3 hg).symm
-    · simp [flagLevel, Submodule.map_top]
-  have hmap_inter :
-      flagLevel (stdFlag k) i ⊓ flagLevel (mapFlag (g * weylRep k w) (stdFlag k)) j =
-        (flagLevel (stdFlag k) i ⊓ flagLevel (mapFlag (weylRep k w) (stdFlag k)) j).map
-          (g.1 : (Fin 4 → k) →ₗ[k] (Fin 4 → k)) := by
-    rw [mapFlag_mul, flagLevel_mapFlag g (mapFlag (weylRep k w) (stdFlag k)) j]
-    nth_rw 1 [hg_lvl]
-    exact (Submodule.map_inf (g.1 : (Fin 4 → k) →ₗ[k] (Fin 4 → k)) g.1.injective).symm
-  rw [hmap_inter, LinearEquiv.finrank_map_eq]
-  exact finrank_inter_std_weyl w i j
+  have h1 : flagLevel (stdFlag k) i = (flagLevel (stdFlag k) i).map g.1.toLinearMap := by
+    have hgb : mapFlag g (stdFlag k) = stdFlag k := hg
+    rw [← flagLevel_mapFlag, hgb]
+  have h2 : flagLevel (mapFlag (g * weylRep k w) (stdFlag k)) j =
+      (flagLevel (mapFlag (weylRep k w) (stdFlag k)) j).map g.1.toLinearMap := by
+    rw [mapFlag_mul, flagLevel_mapFlag]
+  rw [h1, h2, ← Submodule.map_inf _ g.1.injective, LinearEquiv.finrank_map_eq]
+  let S : Finset (Fin 4) :=
+    (Finset.univ.filter fun l : Fin 4 => (l : ℕ) < i) ∩
+      (Finset.univ.filter fun l : Fin 4 => (l : ℕ) < j).image w.1
+  have hsub : flagLevel (stdFlag k) i ⊓ flagLevel (mapFlag (weylRep k w) (stdFlag k)) j =
+      coordSubmodule k S := by
+    ext x
+    simp only [Submodule.mem_inf, mem_flagLevel_stdFlag, mem_flagLevel_weylRep,
+      coordSubmodule, Submodule.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk, Set.mem_setOf_eq]
+    constructor
+    · rintro ⟨hxi, hxj⟩ m hm
+      simp only [S, Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and, not_and_or] at hm
+      rcases hm with h1 | h2
+      · exact hxi m (not_lt.mp h1)
+      · exact hxj m h2
+    · intro hx
+      refine ⟨fun m hm => hx m ?_, fun m hm => hx m ?_⟩
+      · simp only [S, Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and, not_and]
+        intro hlt; omega
+      · simp only [S, Finset.mem_inter, not_and]
+        intro _; exact hm
+  rw [hsub]
+  exact finrank_coord_submodule k S
 
-lemma exists_BPlus_clear_v1 {k : Type} [Field k] (j₁ : Fin 4) (v₁ : Fin 4 → k)
-    (hv₁_j₁ : v₁ j₁ = 1) (hv₁_max : ∀ r : Fin 4, j₁ < r → v₁ r = 0) :
-    ∃ g₁ ∈ BPlus k, g₁.1 (Pi.single j₁ 1) = v₁ := by
-  rcases (show j₁ = 0 ∨ j₁ = 1 ∨ j₁ = 2 ∨ j₁ = 3 by omega) with rfl | rfl | rfl | rfl
-  · refine ⟨1, (BPlus k).one_mem, ?_⟩
-    ext i
-    rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-      simp [hv₁_j₁, hv₁_max 1 (by decide), hv₁_max 2 (by decide), hv₁_max 3 (by decide)]
-  · let a := v₁ 0
-    let f : (Fin 4 → k) → (Fin 4 → k) := fun x i =>
-      if i = 0 then x 0 + a * x 1 else if i = 1 then x 1 else if i = 2 then x 2 - a * x 3 else x 3
-    let g := mkBPlus (k := k) f
-      (fun x i => if i = 0 then x 0 - a * x 1 else if i = 1 then x 1 else if i = 2 then x 2 + a * x 3 else x 3)
-      (fun x y => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f] <;> ring)
-      (fun c x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f] <;> ring)
-      (fun x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f])
-      (fun x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f])
-      (fun x y => by simp only [omega, f, Fin.reduceEq, ↓reduceIte]; ring)
-      (fun i j h => by
-        rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-          rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 by omega) with rfl | rfl | rfl | rfl <;>
-          first | exfalso; omega | simp [f])
-    refine ⟨g.1, g.2, ?_⟩
-    ext i
-    change f (Pi.single 1 1) i = v₁ i
-    rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-      simp [f, a, hv₁_j₁, hv₁_max 2 (by decide), hv₁_max 3 (by decide)]
-  · let a := v₁ 0; let b := v₁ 1
-    let f : (Fin 4 → k) → (Fin 4 → k) := fun x i =>
-      if i = 0 then x 0 + a * x 2 else if i = 1 then x 1 + b * x 2 + a * x 3 else if i = 2 then x 2 else x 3
-    let g := mkBPlus (k := k) f
-      (fun x i => if i = 0 then x 0 - a * x 2 else if i = 1 then x 1 - b * x 2 - a * x 3 else if i = 2 then x 2 else x 3)
-      (fun x y => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f] <;> ring)
-      (fun c x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f] <;> ring)
-      (fun x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f] <;> ring)
-      (fun x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f] <;> ring)
-      (fun x y => by simp only [omega, f, Fin.reduceEq, ↓reduceIte]; ring)
-      (fun i j h => by
-        rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-          rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 by omega) with rfl | rfl | rfl | rfl <;>
-          first | exfalso; omega | simp [f])
-    refine ⟨g.1, g.2, ?_⟩
-    ext i
-    change f (Pi.single 2 1) i = v₁ i
-    rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-      simp [f, a, b, hv₁_j₁, hv₁_max 3 (by decide)]
-  · let a := v₁ 0; let b := v₁ 1; let c := v₁ 2
-    let f : (Fin 4 → k) → (Fin 4 → k) := fun x i =>
-      if i = 0 then x 0 - c * x 1 + b * x 2 + a * x 3 else if i = 1 then x 1 + b * x 3 else if i = 2 then x 2 + c * x 3 else x 3
-    let g := mkBPlus (k := k) f
-      (fun x i => if i = 0 then x 0 + c * x 1 - b * x 2 - a * x 3 else if i = 1 then x 1 - b * x 3 else if i = 2 then x 2 - c * x 3 else x 3)
-      (fun x y => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f] <;> ring)
-      (fun r x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f] <;> ring)
-      (fun x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f] <;> ring)
-      (fun x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f] <;> ring)
-      (fun x y => by simp only [omega, f, Fin.reduceEq, ↓reduceIte]; ring)
-      (fun i j h => by
-        rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-          rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 by omega) with rfl | rfl | rfl | rfl <;>
-          first | exfalso; omega | simp [f])
-    refine ⟨g.1, g.2, ?_⟩
-    ext i
-    change f (Pi.single 3 1) i = v₁ i
-    rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-      simp [f, a, b, c, hv₁_j₁]
+lemma omega_add_left {k : Type} [Field k] (x y z : Fin 4 → k) :
+    omega k (x + y) z = omega k x z + omega k y z := by
+  dsimp [omega]; ring
 
-lemma exists_BPlus_clear_v2 {k : Type} [Field k] (j₁ j₂ : Fin 4)
-    (hj₂_ne_j₁ : j₂ ≠ j₁) (hj₂_ne_rev : j₂ ≠ Fin.rev j₁) (v₂ : Fin 4 → k)
-    (hv₂_j₂ : v₂ j₂ = 1) (hv₂_j₁ : v₂ j₁ = 0) (hv₂_rev : v₂ (Fin.rev j₁) = 0)
-    (hv₂_max : ∀ r : Fin 4, j₂ < r → v₂ r = 0) :
-    ∃ g₂ ∈ BPlus k, g₂.1 (Pi.single j₁ 1) = Pi.single j₁ 1 ∧ g₂.1 (Pi.single j₂ 1) = v₂ := by
-  rcases (show j₂ = 0 ∨ j₂ = 1 ∨ j₂ = 2 ∨ j₂ = 3 by omega) with rfl | rfl | rfl | rfl
-  · refine ⟨1, (BPlus k).one_mem, rfl, ?_⟩
-    ext i
-    rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-      simp [hv₂_j₂, hv₂_max 1 (by decide), hv₂_max 2 (by decide), hv₂_max 3 (by decide)]
-  · have hv₂_0 : v₂ 0 = 0 := by
-      rcases (show j₁ = 0 ∨ j₁ = 1 ∨ j₁ = 2 ∨ j₁ = 3 by omega) with rfl | rfl | rfl | rfl
-      · exact hv₂_j₁
-      · exact absurd rfl hj₂_ne_j₁
-      · exact absurd rfl hj₂_ne_rev
-      · exact hv₂_rev
-    refine ⟨1, (BPlus k).one_mem, rfl, ?_⟩
-    ext i
-    rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-      simp [hv₂_0, hv₂_j₂, hv₂_max 2 (by decide), hv₂_max 3 (by decide)]
-  · let d := v₂ 1
-    let f : (Fin 4 → k) → (Fin 4 → k) := fun x i =>
-      if i = 0 then x 0 else if i = 1 then x 1 + d * x 2 else if i = 2 then x 2 else x 3
-    let g := mkBPlus (k := k) f
-      (fun x i => if i = 0 then x 0 else if i = 1 then x 1 - d * x 2 else if i = 2 then x 2 else x 3)
-      (fun x y => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f] <;> ring)
-      (fun c x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f] <;> ring)
-      (fun x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f])
-      (fun x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f])
-      (fun x y => by simp only [omega, f, Fin.reduceEq, ↓reduceIte]; ring)
-      (fun i j h => by
-        rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-          rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 by omega) with rfl | rfl | rfl | rfl <;>
-          first | exfalso; omega | simp [f])
-    have hv₂_0 : v₂ 0 = 0 := by
-      rcases (show j₁ = 0 ∨ j₁ = 1 ∨ j₁ = 2 ∨ j₁ = 3 by omega) with rfl | rfl | rfl | rfl
-      · exact hv₂_j₁
-      · exact absurd rfl hj₂_ne_rev
-      · exact absurd rfl hj₂_ne_j₁
-      · exact hv₂_rev
-    refine ⟨g.1, g.2, ?_, ?_⟩
-    · rcases (show j₁ = 0 ∨ j₁ = 1 ∨ j₁ = 2 ∨ j₁ = 3 by omega) with rfl | rfl | rfl | rfl
-      · ext i; change f (Pi.single 0 1) i = Pi.single (M := fun _ : Fin 4 => k) 0 (1 : k) i
-        rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f]
-      · exact absurd rfl hj₂_ne_rev
-      · exact absurd rfl hj₂_ne_j₁
-      · ext i; change f (Pi.single 3 1) i = Pi.single (M := fun _ : Fin 4 => k) 3 (1 : k) i
-        rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f]
-    · ext i
-      change f (Pi.single 2 1) i = v₂ i
-      rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-        simp [f, d, hv₂_0, hv₂_j₂, hv₂_max 3 (by decide)]
-  · let d := v₂ 0
-    let f : (Fin 4 → k) → (Fin 4 → k) := fun x i =>
-      if i = 0 then x 0 + d * x 3 else if i = 1 then x 1 else if i = 2 then x 2 else x 3
-    let g := mkBPlus (k := k) f
-      (fun x i => if i = 0 then x 0 - d * x 3 else if i = 1 then x 1 else if i = 2 then x 2 else x 3)
-      (fun x y => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f] <;> ring)
-      (fun c x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f] <;> ring)
-      (fun x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f])
-      (fun x => by ext i; rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f])
-      (fun x y => by simp only [omega, f, Fin.reduceEq, ↓reduceIte]; ring)
-      (fun i j h => by
-        rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-          rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 by omega) with rfl | rfl | rfl | rfl <;>
-          first | exfalso; omega | simp [f])
-    have hv₂_12 : v₂ 1 = 0 ∧ v₂ 2 = 0 := by
-      rcases (show j₁ = 0 ∨ j₁ = 1 ∨ j₁ = 2 ∨ j₁ = 3 by omega) with rfl | rfl | rfl | rfl
-      · exact absurd rfl hj₂_ne_rev
-      · exact ⟨hv₂_j₁, hv₂_rev⟩
-      · exact ⟨hv₂_rev, hv₂_j₁⟩
-      · exact absurd rfl hj₂_ne_j₁
-    refine ⟨g.1, g.2, ?_, ?_⟩
-    · rcases (show j₁ = 0 ∨ j₁ = 1 ∨ j₁ = 2 ∨ j₁ = 3 by omega) with rfl | rfl | rfl | rfl
-      · exact absurd rfl hj₂_ne_rev
-      · ext i; change f (Pi.single 1 1) i = Pi.single (M := fun _ : Fin 4 => k) 1 (1 : k) i
-        rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f]
-      · ext i; change f (Pi.single 2 1) i = Pi.single (M := fun _ : Fin 4 => k) 2 (1 : k) i
-        rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> simp [f]
-      · exact absurd rfl hj₂_ne_j₁
-    · ext i
-      change f (Pi.single 3 1) i = v₂ i
-      rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;>
-        simp [f, d, hv₂_12.1, hv₂_12.2, hv₂_j₂]
+lemma omega_add_right {k : Type} [Field k] (x y z : Fin 4 → k) :
+    omega k x (y + z) = omega k x y + omega k x z := by
+  dsimp [omega]; ring
 
-lemma exists_bruhat_flag {k : Type} [Field k] (V : SympFlag k) :
-    ∃ g ∈ BPlus k, ∃ w' : WeylSp4, V = mapFlag (g * weylRep k w') (stdFlag k) := by
+lemma omega_smul_left {k : Type} [Field k] (c : k) (x y : Fin 4 → k) :
+    omega k (c • x) y = c * omega k x y := by
+  dsimp [omega]; ring
+
+lemma omega_smul_right {k : Type} [Field k] (c : k) (x y : Fin 4 → k) :
+    omega k x (c • y) = c * omega k x y := by
+  dsimp [omega]; ring
+
+lemma omega_sum_left {k : Type} [Field k] {ι : Type} (s : Finset ι) (f : ι → Fin 4 → k) (y : Fin 4 → k) :
+    omega k (∑ i ∈ s, f i) y = ∑ i ∈ s, omega k (f i) y := by
   classical
-  have hne1 : V.v1 ≠ ⊥ := fun h => by
-    have := V.dim1; rw [h, finrank_bot] at this; exact absurd this (by decide)
-  obtain ⟨v₀, hv₀, hv₀_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne1
-  have hex1 : ∃ j : Fin 4, v₀ j ≠ 0 := by
+  induction s using Finset.induction_on with
+  | empty => simp [omega]
+  | insert a s ha ih => rw [Finset.sum_insert ha, omega_add_left, ih, Finset.sum_insert ha]
+
+lemma omega_sum_right {k : Type} [Field k] {ι : Type} (s : Finset ι) (x : Fin 4 → k) (f : ι → Fin 4 → k) :
+    omega k x (∑ i ∈ s, f i) = ∑ i ∈ s, omega k x (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [omega]
+  | insert a s ha ih => rw [Finset.sum_insert ha, omega_add_right, ih, Finset.sum_insert ha]
+
+lemma omega_symm {k : Type} [Field k] (x y : Fin 4 → k) :
+    omega k x y = - omega k y x := by
+  dsimp [omega]; ring
+
+lemma exists_upper_vec {k : Type} [Field k] (w : WeylSp4) (V : SympFlag k)
+    (hF : FlagRelPos k w V) (a : Fin 4) :
+    ∃ x : Fin 4 → k,
+      x ∈ flagLevel (stdFlag k) a.succ ∧
+      x ∈ flagLevel V (w.1.symm a).succ ∧
+      x a = 1 := by
+  let l : Fin 4 := w.1.symm a
+  have hlt : Module.finrank k (↥(flagLevel (stdFlag k) a.castSucc ⊓ flagLevel V l.succ)) <
+      Module.finrank k (↥(flagLevel (stdFlag k) a.succ ⊓ flagLevel V l.succ)) := by
+    rw [hF a.castSucc l.succ, hF a.succ l.succ]
+    refine Finset.card_lt_card ?_
+    rw [Finset.ssubset_iff_of_subset]
+    · refine ⟨a, ?_, ?_⟩
+      · simp only [Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_succ,
+          Finset.mem_image]
+        refine ⟨Nat.lt_succ_self _, l, Nat.lt_succ_self _, Equiv.apply_symm_apply w.1 a⟩
+      · simp only [Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and, Fin.coe_castSucc,
+          lt_self_iff_false, false_and, not_false_eq_true]
+    · intro m hm
+      simp only [Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and,
+        Fin.coe_castSucc, Fin.val_succ] at hm ⊢
+      exact ⟨Nat.lt_succ_of_lt hm.1, hm.2⟩
+  have hle : flagLevel (stdFlag k) a.castSucc ⊓ flagLevel V l.succ ≤
+      flagLevel (stdFlag k) a.succ ⊓ flagLevel V l.succ :=
+    inf_le_inf_right _ (flagLevel_mono (stdFlag k) (Fin.castSucc_le_succ a))
+  have hne : flagLevel (stdFlag k) a.castSucc ⊓ flagLevel V l.succ ≠
+      flagLevel (stdFlag k) a.succ ⊓ flagLevel V l.succ := by
+    intro heq
+    rw [heq] at hlt
+    exact lt_irrefl _ hlt
+  have hex : ∃ y ∈ flagLevel (stdFlag k) a.succ ⊓ flagLevel V l.succ,
+      y ∉ flagLevel (stdFlag k) a.castSucc ⊓ flagLevel V l.succ := by
     by_contra hall
-    push Not at hall
-    exact hv₀_ne (funext hall)
-  let S₁ : Finset (Fin 4) := Finset.univ.filter fun j : Fin 4 => v₀ j ≠ 0
-  have hS₁ : S₁.Nonempty := by rcases hex1 with ⟨j, hj⟩; exact ⟨j, by simp [S₁, hj]⟩
-  obtain ⟨j₁, hj₁_ne, hj₁_max⟩ :
-      ∃ j₁ : Fin 4, v₀ j₁ ≠ 0 ∧ ∀ r : Fin 4, j₁ < r → v₀ r = 0 := by
-    refine ⟨S₁.max' hS₁, (Finset.mem_filter.mp (Finset.max'_mem S₁ hS₁)).2, fun r hr => ?_⟩
-    by_contra hr0
-    have hrm : r ∈ S₁ := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr0⟩
-    exact absurd (Finset.le_max' S₁ r hrm) (not_le.mpr hr)
-  let v₁ : Fin 4 → k := (v₀ j₁)⁻¹ • v₀
-  have hv₁_mem : v₁ ∈ V.v1 := V.v1.smul_mem _ hv₀
-  have hv₁_j₁ : v₁ j₁ = 1 := by simp [v₁, hj₁_ne]
-  have hv₁_max : ∀ r : Fin 4, j₁ < r → v₁ r = 0 := by
-    intro r hr; simp [v₁, hj₁_max r hr]
-  have hg₁_exists := exists_BPlus_clear_v1 j₁ v₁ hv₁_j₁ hv₁_max
-  rcases hg₁_exists with ⟨g₁, hg₁, hg₁_eq⟩
-  let V' : SympFlag k := mapFlag g₁⁻¹ V
-  have hej₁ : Pi.single j₁ (1 : k) ∈ V'.v1 := by
-    change Pi.single (M := fun _ : Fin 4 => k) j₁ (1 : k) ∈ V.v1.map (g₁⁻¹ : Sp4 k).1.toLinearMap
-    rw [Submodule.mem_map]
-    refine ⟨v₁, hv₁_mem, ?_⟩
-    rw [← hg₁_eq]
-    exact (g₁.1).symm_apply_apply _
-  have hV'1 : V'.v1 = Submodule.span k {Pi.single j₁ (1 : k)} := by
-    refine (Submodule.eq_of_le_of_finrank_eq
-      (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hej₁)) ?_).symm
-    have hne : (Pi.single j₁ (1 : k) : Fin 4 → k) ≠ 0 := by
-      intro h
-      have h0 : (Pi.single j₁ (1 : k) : Fin 4 → k) j₁ = 0 := congrFun h j₁
-      simp at h0
-    rw [finrank_span_singleton hne, V'.dim1]
-  have hV'3_orth : ∀ y ∈ V'.v3, y (Fin.rev j₁) = 0 := by
-    intro y hy
-    have hor := V'.orth13 (Pi.single j₁ (1 : k)) hej₁ y hy
-    rw [omega_single_left] at hor
-    by_cases hj : (j₁ : ℕ) ≤ 1
-    · rw [if_pos hj] at hor; exact hor
-    · rw [if_neg hj, neg_eq_zero] at hor; exact hor
-  have hne12 : V'.v1 < V'.v2 := lt_of_le_of_ne V'.h12 fun h => by
-    have := congrArg (fun S : Submodule k (Fin 4 → k) => Module.finrank k S) h
-    rw [V'.dim1, V'.dim2] at this
-    exact absurd this (by decide)
-  obtain ⟨u, hu, hu_not⟩ := SetLike.exists_of_lt hne12
-  let v₂' : Fin 4 → k := u - u j₁ • Pi.single j₁ (1 : k)
-  have hv₂'_mem : v₂' ∈ V'.v2 := V'.v2.sub_mem hu (V'.v2.smul_mem _ (V'.h12 hej₁))
-  have hv₂'_ne : v₂' ≠ 0 := by
-    intro h0
-    apply hu_not
-    have heq : u = u j₁ • Pi.single j₁ (1 : k) := sub_eq_zero.mp h0
-    rw [heq, hV'1]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span rfl)
-  have hv₂'_j₁ : v₂' j₁ = 0 := by simp [v₂']
-  have hv₂'_rev : v₂' (Fin.rev j₁) = 0 := hV'3_orth v₂' (V'.h23 hv₂'_mem)
-  have hex2 : ∃ j : Fin 4, v₂' j ≠ 0 := by
-    by_contra hall; push Not at hall; exact hv₂'_ne (funext hall)
-  let S₂ : Finset (Fin 4) := Finset.univ.filter fun j : Fin 4 => v₂' j ≠ 0
-  have hS₂ : S₂.Nonempty := by rcases hex2 with ⟨j, hj⟩; exact ⟨j, by simp [S₂, hj]⟩
-  obtain ⟨j₂, hj₂_ne, hj₂_max⟩ :
-      ∃ j₂ : Fin 4, v₂' j₂ ≠ 0 ∧ ∀ r : Fin 4, j₂ < r → v₂' r = 0 := by
-    refine ⟨S₂.max' hS₂, (Finset.mem_filter.mp (Finset.max'_mem S₂ hS₂)).2, fun r hr => ?_⟩
-    by_contra hr0
-    exact absurd (Finset.le_max' S₂ r (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr0⟩))
-      (not_le.mpr hr)
-  let v₂ : Fin 4 → k := (v₂' j₂)⁻¹ • v₂'
-  have hv₂_mem : v₂ ∈ V'.v2 := V'.v2.smul_mem _ hv₂'_mem
-  have hv₂_j₂ : v₂ j₂ = 1 := by simp [v₂, hj₂_ne]
-  have hv₂_j₁ : v₂ j₁ = 0 := by simp [v₂, hv₂'_j₁]
-  have hv₂_rev : v₂ (Fin.rev j₁) = 0 := by simp [v₂, hv₂'_rev]
-  have hv₂_max : ∀ r : Fin 4, j₂ < r → v₂ r = 0 := fun r hr => by simp [v₂, hj₂_max r hr]
-  have hj₂_ne_j₁ : j₂ ≠ j₁ := fun h => by rw [h, hv₂_j₁] at hv₂_j₂; exact zero_ne_one hv₂_j₂
-  have hj₂_ne_rev : j₂ ≠ Fin.rev j₁ := fun h => by rw [h, hv₂_rev] at hv₂_j₂; exact zero_ne_one hv₂_j₂
-  have hg₂_exists := exists_BPlus_clear_v2 j₁ j₂ hj₂_ne_j₁ hj₂_ne_rev v₂
-    hv₂_j₂ hv₂_j₁ hv₂_rev hv₂_max
-  rcases hg₂_exists with ⟨g₂, hg₂, hg₂_1, hg₂_2⟩
-  let f : Fin 4 → Fin 4 := ![j₁, j₂, Fin.rev j₂, Fin.rev j₁]
-  let finv : Fin 4 → Fin 4 := fun x =>
-    if x = j₁ then 0 else if x = j₂ then 1 else if x = Fin.rev j₂ then 2 else 3
-  have hf_left : ∀ i : Fin 4, finv (f i) = i := by
-    have hall : ∀ (a b : Fin 4), b ≠ a → b ≠ Fin.rev a → ∀ i : Fin 4,
-        (fun x => if x = a then (0 : Fin 4) else if x = b then 1
-          else if x = Fin.rev b then 2 else 3)
-          ((![a, b, Fin.rev b, Fin.rev a] : Fin 4 → Fin 4) i) = i := by
-      decide
-    exact hall j₁ j₂ hj₂_ne_j₁ hj₂_ne_rev
-  have hf_right : ∀ x : Fin 4, f (finv x) = x := by
-    have hall : ∀ (a b : Fin 4), b ≠ a → b ≠ Fin.rev a → ∀ x : Fin 4,
-        (![a, b, Fin.rev b, Fin.rev a] : Fin 4 → Fin 4)
-          (if x = a then 0 else if x = b then 1 else if x = Fin.rev b then 2 else 3) = x := by
-      decide
-    exact hall j₁ j₂ hj₂_ne_j₁ hj₂_ne_rev
-  have hf_rev : ∀ i : Fin 4, f (Fin.rev i) = Fin.rev (f i) := by
-    have hall : ∀ (a b i : Fin 4),
-        (![a, b, Fin.rev b, Fin.rev a] : Fin 4 → Fin 4) (Fin.rev i) =
-          Fin.rev ((![a, b, Fin.rev b, Fin.rev a] : Fin 4 → Fin 4) i) := by
-      decide
-    exact hall j₁ j₂
-  let w' : WeylSp4 := ⟨⟨f, finv, hf_left, hf_right⟩, hf_rev⟩
-  let V'' : SympFlag k := mapFlag g₂⁻¹ V'
-  have hV''_eq : V'' = mapFlag (weylRep k w') (stdFlag k) := by
-    have hv1'' : V''.v1 = (mapFlag (weylRep k w') (stdFlag k)).v1 := by
-      have hm1 : Pi.single j₁ (1 : k) ∈ V''.v1 := by
-        change Pi.single (M := fun _ : Fin 4 => k) j₁ (1 : k) ∈ V'.v1.map (g₂⁻¹ : Sp4 k).1.toLinearMap
-        rw [Submodule.mem_map]
-        refine ⟨Pi.single j₁ 1, hej₁, ?_⟩
-        nth_rw 1 [← hg₂_1]; exact (g₂.1).symm_apply_apply _
-      have hm1' : Pi.single j₁ (1 : k) ∈ (mapFlag (weylRep k w') (stdFlag k)).v1 := by
-        change Pi.single (M := fun _ : Fin 4 => k) j₁ (1 : k) ∈ (stdFlag k).v1.map (weylRep k w').1.toLinearMap
-        rw [Submodule.mem_map]
-        refine ⟨Pi.single 0 1, (mem_stdFlag_v1 _).mpr (by simp), ?_⟩
-        have h0 : w'.1 0 = j₁ := rfl
-        have hw0 : (weylRep k w').1 (Pi.single 0 (1 : k)) = weylSign k w' 0 • Pi.single j₁ 1 := by
-          ext m
-          change weylSign k w' (w'.1.symm m) *
-              Pi.single (M := fun _ : Fin 4 => k) 0 (1 : k) (w'.1.symm m) =
-            weylSign k w' 0 * Pi.single (M := fun _ : Fin 4 => k) j₁ (1 : k) m
-          by_cases hm : j₁ = m
-          · subst hm; have hsym : w'.1.symm j₁ = 0 := hf_left 0; simp [hsym, Pi.single_apply]
-          · have hsym : w'.1.symm m ≠ 0 := fun h => hm (by rw [← h0, ← h, Equiv.apply_symm_apply])
-            simp [Pi.single_apply, hm, hsym]
-        change (weylRep k w').1 (Pi.single 0 (1 : k)) = Pi.single j₁ (1 : k)
-        rw [hw0, weylSign]; simp
-      have hne : (Pi.single j₁ (1 : k) : Fin 4 → k) ≠ 0 := by
-        intro h
-        have h0 : (Pi.single j₁ (1 : k) : Fin 4 → k) j₁ = 0 := congrFun h j₁
-        simp at h0
-      have ha : V''.v1 = Submodule.span k {Pi.single j₁ (1 : k)} :=
-        (Submodule.eq_of_le_of_finrank_eq
-          (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hm1))
-          (by rw [finrank_span_singleton hne, V''.dim1])).symm
-      have hb : (mapFlag (weylRep k w') (stdFlag k)).v1 = Submodule.span k {Pi.single j₁ (1 : k)} :=
-        (Submodule.eq_of_le_of_finrank_eq
-          (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hm1'))
-          (by rw [finrank_span_singleton hne, (mapFlag (weylRep k w') (stdFlag k)).dim1])).symm
-      exact ha.trans hb.symm
-    have hv2'' : V''.v2 = (mapFlag (weylRep k w') (stdFlag k)).v2 := by
-      have hm1 : Pi.single j₁ (1 : k) ∈ V''.v2 := by
-        apply V''.h12
-        rw [hv1'']
-        change Pi.single (M := fun _ : Fin 4 => k) j₁ (1 : k) ∈ (stdFlag k).v1.map (weylRep k w').1.toLinearMap
-        rw [Submodule.mem_map]
-        refine ⟨Pi.single 0 1, (mem_stdFlag_v1 _).mpr (by simp), ?_⟩
-        ext m
-        have h0 : w'.1 0 = j₁ := rfl
-        change weylSign k w' (w'.1.symm m) *
-            Pi.single (M := fun _ : Fin 4 => k) 0 (1 : k) (w'.1.symm m) =
-          Pi.single (M := fun _ : Fin 4 => k) j₁ (1 : k) m
-        by_cases hm : j₁ = m
-        · subst hm; have hsym : w'.1.symm j₁ = 0 := hf_left 0; simp [hsym, weylSign, Pi.single_apply]
-        · have hsym : w'.1.symm m ≠ 0 := fun h => hm (by rw [← h0, ← h, Equiv.apply_symm_apply])
-          simp [Pi.single_apply, hm, hsym]
-      have hm2 : Pi.single j₂ (1 : k) ∈ V''.v2 := by
-        change Pi.single (M := fun _ : Fin 4 => k) j₂ (1 : k) ∈ V'.v2.map (g₂⁻¹ : Sp4 k).1.toLinearMap
-        rw [Submodule.mem_map]
-        refine ⟨v₂, hv₂_mem, ?_⟩
-        rw [← hg₂_2]; exact (g₂.1).symm_apply_apply _
-      have hm1' : Pi.single j₁ (1 : k) ∈ (mapFlag (weylRep k w') (stdFlag k)).v2 := by
-        apply (mapFlag (weylRep k w') (stdFlag k)).h12
-        change Pi.single (M := fun _ : Fin 4 => k) j₁ (1 : k) ∈ (stdFlag k).v1.map (weylRep k w').1.toLinearMap
-        rw [Submodule.mem_map]
-        refine ⟨Pi.single 0 1, (mem_stdFlag_v1 _).mpr (by simp), ?_⟩
-        ext m
-        have h0 : w'.1 0 = j₁ := rfl
-        change weylSign k w' (w'.1.symm m) *
-            Pi.single (M := fun _ : Fin 4 => k) 0 (1 : k) (w'.1.symm m) =
-          Pi.single (M := fun _ : Fin 4 => k) j₁ (1 : k) m
-        by_cases hm : j₁ = m
-        · subst hm; have hsym : w'.1.symm j₁ = 0 := hf_left 0; simp [hsym, weylSign, Pi.single_apply]
-        · have hsym : w'.1.symm m ≠ 0 := fun h => hm (by rw [← h0, ← h, Equiv.apply_symm_apply])
-          simp [Pi.single_apply, hm, hsym]
-      have hm2' : Pi.single j₂ (1 : k) ∈ (mapFlag (weylRep k w') (stdFlag k)).v2 := by
-        change Pi.single (M := fun _ : Fin 4 => k) j₂ (1 : k) ∈ (stdFlag k).v2.map (weylRep k w').1.toLinearMap
-        rw [Submodule.mem_map]
-        refine ⟨Pi.single 1 1, (mem_stdFlag_v2 _).mpr (by simp), ?_⟩
-        ext m
-        have h1 : w'.1 1 = j₂ := rfl
-        change weylSign k w' (w'.1.symm m) *
-            Pi.single (M := fun _ : Fin 4 => k) 1 (1 : k) (w'.1.symm m) =
-          Pi.single (M := fun _ : Fin 4 => k) j₂ (1 : k) m
-        by_cases hm : j₂ = m
-        · subst hm; have hsym : w'.1.symm j₂ = 1 := hf_left 1; simp [hsym, weylSign, Pi.single_apply]
-        · have hsym : w'.1.symm m ≠ 1 := fun h => hm (by rw [← h1, ← h, Equiv.apply_symm_apply])
-          simp [Pi.single_apply, hm, hsym]
-      have hli : LinearIndependent k ![Pi.single (M := fun _ : Fin 4 => k) j₁ (1 : k),
-          Pi.single (M := fun _ : Fin 4 => k) j₂ (1 : k)] := by
-        refine Fintype.linearIndependent_iff.mpr fun c hc i => ?_
-        have hcj1 := congrFun hc j₁
-        have hcj2 := congrFun hc j₂
-        simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Fin.isValue,
-          Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.single_apply, Pi.zero_apply] at hcj1 hcj2
-        rw [if_neg hj₂_ne_j₁.symm] at hcj1
-        rw [if_neg hj₂_ne_j₁] at hcj2
-        simp only [ite_true, mul_one, mul_zero, add_zero, zero_add] at hcj1 hcj2
-        fin_cases i
-        · exact hcj1
-        · exact hcj2
-      have hspan : Set.range ![Pi.single (M := fun _ : Fin 4 => k) j₁ (1 : k),
-          Pi.single (M := fun _ : Fin 4 => k) j₂ (1 : k)] =
-          ({Pi.single j₁ (1 : k), Pi.single j₂ (1 : k)} : Set (Fin 4 → k)) := by
-        ext x
-        constructor
-        · rintro ⟨i, rfl⟩
-          fin_cases i <;> simp
-        · rintro (rfl | rfl)
-          · exact ⟨0, rfl⟩
-          · exact ⟨1, rfl⟩
-      have hdim_span : Module.finrank k
-          (↥(Submodule.span k ({Pi.single j₁ (1 : k), Pi.single j₂ (1 : k)} : Set (Fin 4 → k)))) = 2 := by
-        rw [← hspan]; simpa using finrank_span_eq_card hli
-      have ha : V''.v2 = Submodule.span k ({Pi.single j₁ (1 : k), Pi.single j₂ (1 : k)} : Set (Fin 4 → k)) := by
-        refine (Submodule.eq_of_le_of_finrank_eq ?_ (by rw [hdim_span, V''.dim2])).symm
-        rw [Submodule.span_le]; rintro x (rfl | rfl) <;> assumption
-      have hb : (mapFlag (weylRep k w') (stdFlag k)).v2 =
-          Submodule.span k ({Pi.single j₁ (1 : k), Pi.single j₂ (1 : k)} : Set (Fin 4 → k)) := by
-        refine (Submodule.eq_of_le_of_finrank_eq ?_
-          (by rw [hdim_span, (mapFlag (weylRep k w') (stdFlag k)).dim2])).symm
-        rw [Submodule.span_le]; rintro x (rfl | rfl) <;> assumption
-      exact ha.trans hb.symm
-    have hv3'' : V''.v3 = (mapFlag (weylRep k w') (stdFlag k)).v3 := by
-      have hsub : ∀ W : SympFlag k, Pi.single j₁ (1 : k) ∈ W.v1 →
-          W.v3 = Submodule.span k ((fun l : Fin 4 => Pi.single l (1 : k)) ''
-            (({Fin.rev j₁}ᶜ : Finset (Fin 4)) : Set (Fin 4))) := by
-        intro W hW1
-        refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
-        · intro y hy
-          rw [mem_span_single_finset]
-          intro l hl
-          simp only [Finset.mem_compl, Finset.mem_singleton, not_not] at hl
-          subst hl
-          have hor := W.orth13 (Pi.single j₁ (1 : k)) hW1 y hy
-          rw [omega_single_left] at hor
-          by_cases hj : (j₁ : ℕ) ≤ 1
-          · rw [if_pos hj] at hor; exact hor
-          · rw [if_neg hj, neg_eq_zero] at hor; exact hor
-        · rw [W.dim3, finrank_span_single_finset, Finset.card_compl, Finset.card_singleton]
-          decide
-      have hw1_a : Pi.single j₁ (1 : k) ∈ V''.v1 := by
-        change Pi.single (M := fun _ : Fin 4 => k) j₁ (1 : k) ∈ V'.v1.map (g₂⁻¹ : Sp4 k).1.toLinearMap
-        rw [Submodule.mem_map]
-        refine ⟨Pi.single j₁ 1, hej₁, ?_⟩
-        nth_rw 1 [← hg₂_1]; exact (g₂.1).symm_apply_apply _
-      have hw1_b : Pi.single j₁ (1 : k) ∈ (mapFlag (weylRep k w') (stdFlag k)).v1 := by
-        rw [← hv1'']; exact hw1_a
-      exact (hsub V'' hw1_a).trans (hsub _ hw1_b).symm
-    exact sympFlag_ext hv1'' hv2'' hv3''
-  refine ⟨g₁ * g₂, (BPlus k).mul_mem hg₁ hg₂, w', ?_⟩
-  rw [mapFlag_mul, mapFlag_mul]
-  have h1 : mapFlag g₂ V'' = V' := mapFlag_cancel_inv g₂ V'
-  have h2 : mapFlag g₁ V' = V := mapFlag_cancel_inv g₁ V
-  rw [← hV''_eq, h1, h2]
+    push_neg at hall
+    exact hne (le_antisymm hle hall)
+  rcases hex with ⟨y, ⟨hy_std, hy_V⟩, hy_not⟩
+  have hya_ne : y a ≠ 0 := by
+    intro hya
+    apply hy_not
+    refine ⟨?_, hy_V⟩
+    rw [SetLike.mem_coe, mem_flagLevel_stdFlag] at hy_std ⊢
+    intro m hm
+    rcases eq_or_lt_of_le hm with heq | hlt'
+    · have hma : m = a := Fin.ext heq.symm
+      rw [hma, hya]
+    · exact hy_std m (Nat.succ_le_of_lt hlt')
+  refine ⟨(y a)⁻¹ • y, Submodule.smul_mem _ _ hy_std, Submodule.smul_mem _ _ hy_V, ?_⟩
+  simp [hya_ne]
 
-lemma weylSp4_eq_of_flagRelPos {k : Type} [Field k] {w w' : WeylSp4} {V : SympFlag k}
-    (hw : FlagRelPos k w V) (hw' : FlagRelPos k w' V) : w = w' := by
-  have hcard : ∀ i j : Fin 5,
-      ((Finset.univ.filter fun l : Fin 4 => (l : ℕ) < i) ∩
-        (Finset.univ.filter fun l : Fin 4 => (l : ℕ) < j).image w.1).card =
-      ((Finset.univ.filter fun l : Fin 4 => (l : ℕ) < i) ∩
-        (Finset.univ.filter fun l : Fin 4 => (l : ℕ) < j).image w'.1).card :=
-    fun i j => (hw i j).symm.trans (hw' i j)
-  have hs1 : (Finset.univ.filter fun l : Fin 4 => (l : ℕ) < ((1 : Fin 5) : ℕ)) = {0} := by
-    decide
-  have hs2 : (Finset.univ.filter fun l : Fin 4 => (l : ℕ) < ((2 : Fin 5) : ℕ)) = {0, 1} := by
-    decide
-  have h0 : w'.1 0 = w.1 0 := by
-    have hlt : ∀ a b : Fin 4,
-        (∀ i : Fin 5,
-          ((Finset.univ.filter fun l : Fin 4 => (l : ℕ) < i) ∩ {a}).card =
-          ((Finset.univ.filter fun l : Fin 4 => (l : ℕ) < i) ∩ {b}).card) → a = b := by
-      decide
-    refine hlt (w'.1 0) (w.1 0) fun i => ?_
-    have hc := (hcard i 1).symm
-    simp only [hs1, Finset.image_singleton] at hc
-    exact hc
-  have h1 : w'.1 1 = w.1 1 := by
-    have hlt2 : ∀ a b c0 : Fin 4, c0 ≠ a → c0 ≠ b →
-        (∀ i : Fin 5,
-          ((Finset.univ.filter fun l : Fin 4 => (l : ℕ) < i) ∩ {c0, a}).card =
-          ((Finset.univ.filter fun l : Fin 4 => (l : ℕ) < i) ∩ {c0, b}).card) → a = b := by
-      decide
-    have hne : w.1 0 ≠ w.1 1 := fun h => by
-      have := w.1.injective h; exact absurd this (by decide)
-    have hne' : w'.1 0 ≠ w'.1 1 := fun h => by
-      have := w'.1.injective h; exact absurd this (by decide)
-    refine hlt2 (w'.1 1) (w.1 1) (w.1 0) (h0 ▸ hne') hne fun i => ?_
-    have hc2 := (hcard i 2).symm
-    simp only [hs2, Finset.image_insert, Finset.image_singleton, h0] at hc2
-    exact hc2
-  have h2 : w'.1 2 = w.1 2 := by
-    rw [show (2 : Fin 4) = Fin.rev 1 from rfl, w'.2 1, w.2 1, h1]
-  have h3 : w'.1 3 = w.1 3 := by
-    rw [show (3 : Fin 4) = Fin.rev 0 from rfl, w'.2 0, w.2 0, h0]
-  apply Subtype.ext
-  apply Equiv.ext
-  intro x
-  rcases (show x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 by omega) with rfl | rfl | rfl | rfl
-  · exact h0.symm
-  · exact h1.symm
-  · exact h2.symm
-  · exact h3.symm
+lemma weyl_symm_rev (w : WeylSp4) (a : Fin 4) :
+    w.1.symm (Fin.rev a) = Fin.rev (w.1.symm a) := by
+  apply w.1.injective
+  rw [Equiv.apply_symm_apply, w.2, Equiv.apply_symm_apply]
 
-end Helpers
+lemma exists_mapFlag_of_flagRelPos {k : Type} [Field k] (w : WeylSp4) (V : SympFlag k)
+    (hF : FlagRelPos k w V) :
+    ∃ g ∈ BPlus k, V = mapFlag (g * weylRep k w) (stdFlag k) := by
+  let l : Fin 4 → Fin 4 := fun a => w.1.symm a
+  have hex : ∀ a : Fin 4, ∃ x : Fin 4 → k,
+      x ∈ flagLevel (stdFlag k) a.succ ∧ x ∈ flagLevel V (l a).succ ∧ x a = 1 :=
+    fun a => exists_upper_vec w V hF a
+  let x : Fin 4 → (Fin 4 → k) := fun a => Classical.choose (hex a)
+  have hx_std : ∀ a : Fin 4, x a ∈ flagLevel (stdFlag k) a.succ :=
+    fun a => (Classical.choose_spec (hex a)).1
+  have hx_V : ∀ a : Fin 4, x a ∈ flagLevel V (l a).succ :=
+    fun a => (Classical.choose_spec (hex a)).2.1
+  have hx_diag : ∀ a : Fin 4, x a a = 1 :=
+    fun a => (Classical.choose_spec (hex a)).2.2
+  have hx_upper : ∀ a m : Fin 4, a < m → x a m = 0 := by
+    intro a m ham
+    have h := (mem_flagLevel_stdFlag a.succ (x a)).mp (hx_std a) m
+    exact h (Nat.succ_le_of_lt ham)
+  let c1 : k := omega k (x 2) (x 3)
+  let c2 : k := omega k (x 1) (x 3)
+  let v : Fin 4 → (Fin 4 → k) := fun a =>
+    match a with
+    | ⟨0, _⟩ => x 0
+    | ⟨1, _⟩ => x 1
+    | ⟨2, _⟩ => x 2
+    | ⟨3, _⟩ => x 3 + c1 • x 1 - c2 • x 2
+  have hv_upper : ∀ a m : Fin 4, a < m → v a m = 0 := by
+    intro a m ham
+    fin_cases a
+    · exact hx_upper 0 m ham
+    · exact hx_upper 1 m ham
+    · exact hx_upper 2 m ham
+    · exact absurd ham (not_lt_of_ge (Fin.le_last m))
+  have hrev_add : ∀ a : Fin 4, (l a : ℕ) + (l (Fin.rev a) : ℕ) = 3 := by
+    intro a
+    have h := weyl_symm_rev w a
+    change (w.1.symm a : ℕ) + (w.1.symm (Fin.rev a) : ℕ) = 3
+    rw [h]
+    simp [Fin.val_rev]
+    omega
+  have hl_inj : Function.Injective l := w.1.symm.injective
+  have hv_V : ∀ a : Fin 4, v a ∈ flagLevel V (l a).succ := by
+    intro a
+    fin_cases a
+    · exact hx_V 0
+    · exact hx_V 1
+    · exact hx_V 2
+    · change x 3 + c1 • x 1 - c2 • x 2 ∈ flagLevel V (l 3).succ
+      have hterm1 : c1 • x 1 ∈ flagLevel V (l 3).succ := by
+        by_cases h13 : l 1 ≤ l 3
+        · exact Submodule.smul_mem _ _ (flagLevel_mono V (Fin.succ_le_succ_iff.mpr h13) (hx_V 1))
+        · have hc1_zero : c1 = 0 := by
+            have h31 : l 3 < l 1 := not_le.mp h13
+            have h03 : (l 0 : ℕ) + (l 3 : ℕ) = 3 := by
+              simpa [Fin.rev] using hrev_add 0
+            have h12 : (l 1 : ℕ) + (l 2 : ℕ) = 3 := by
+              simpa [Fin.rev] using hrev_add 1
+            have hne10 : l 1 ≠ l 0 := fun h => by have := hl_inj h; simp at this
+            have hne13 : l 1 ≠ l 3 := ne_of_gt h31
+            have hne23 : l 2 ≠ l 3 := fun h => by have := hl_inj h; simp at this
+            by_cases hl3 : l 3 = 0
+            · have hx3_v1 : x 3 ∈ V.v1 := by
+                have h := hx_V 3
+                rw [hl3] at h
+                exact h
+              have hl2_le : (l 2).succ ≤ 3 := by
+                have : (l 2 : ℕ) ≤ 2 := by
+                  have hne20 : l 2 ≠ l 0 := fun h => by have := hl_inj h; simp at this
+                  omega
+                exact Nat.succ_le_of_lt (Nat.lt_succ_of_le this)
+              have hx2_v3 : x 2 ∈ V.v3 := flagLevel_mono V hl2_le (hx_V 2)
+              have := V.orth13 (x 3) hx3_v1 (x 2) hx2_v3
+              show omega k (x 2) (x 3) = 0
+              rw [omega_symm, this, neg_zero]
+            · have hl2_zero : l 2 = 0 := by
+                have hval : (l 2 : ℕ) = 0 := by omega
+                exact Fin.ext hval
+              have hx2_v1 : x 2 ∈ V.v1 := by
+                have h := hx_V 2
+                rw [hl2_zero] at h
+                exact h
+              have hl3_le : (l 3).succ ≤ 3 := by
+                have : (l 3 : ℕ) ≤ 2 := by omega
+                exact Nat.succ_le_of_lt (Nat.lt_succ_of_le this)
+              have hx3_v3 : x 3 ∈ V.v3 := flagLevel_mono V hl3_le (hx_V 3)
+              exact V.orth13 (x 2) hx2_v1 (x 3) hx3_v3
+          rw [hc1_zero, zero_smul]
+          exact Submodule.zero_mem _
+      have hterm2 : c2 • x 2 ∈ flagLevel V (l 3).succ := by
+        by_cases h23 : l 2 ≤ l 3
+        · exact Submodule.smul_mem _ _ (flagLevel_mono V (Fin.succ_le_succ_iff.mpr h23) (hx_V 2))
+        · have hc2_zero : c2 = 0 := by
+            have h32 : l 3 < l 2 := not_le.mp h23
+            have h03 : (l 0 : ℕ) + (l 3 : ℕ) = 3 := by
+              simpa [Fin.rev] using hrev_add 0
+            have h12 : (l 1 : ℕ) + (l 2 : ℕ) = 3 := by
+              simpa [Fin.rev] using hrev_add 1
+            have hne20 : l 2 ≠ l 0 := fun h => by have := hl_inj h; simp at this
+            have hne10 : l 1 ≠ l 0 := fun h => by have := hl_inj h; simp at this
+            by_cases hl3 : l 3 = 0
+            · have hx3_v1 : x 3 ∈ V.v1 := by
+                have h := hx_V 3
+                rw [hl3] at h
+                exact h
+              have hl1_le : (l 1).succ ≤ 3 := by
+                have : (l 1 : ℕ) ≤ 2 := by omega
+                exact Nat.succ_le_of_lt (Nat.lt_succ_of_le this)
+              have hx1_v3 : x 1 ∈ V.v3 := flagLevel_mono V hl1_le (hx_V 1)
+              have := V.orth13 (x 3) hx3_v1 (x 1) hx1_v3
+              show omega k (x 1) (x 3) = 0
+              rw [omega_symm, this, neg_zero]
+            · have hl1_zero : l 1 = 0 := by
+                have hval : (l 1 : ℕ) = 0 := by omega
+                exact Fin.ext hval
+              have hx1_v1 : x 1 ∈ V.v1 := by
+                have h := hx_V 1
+                rw [hl1_zero] at h
+                exact h
+              have hl3_le : (l 3).succ ≤ 3 := by
+                have : (l 3 : ℕ) ≤ 2 := by omega
+                exact Nat.succ_le_of_lt (Nat.lt_succ_of_le this)
+              have hx3_v3 : x 3 ∈ V.v3 := flagLevel_mono V hl3_le (hx_V 3)
+              exact V.orth13 (x 1) hx1_v1 (x 3) hx3_v3
+          rw [hc2_zero, zero_smul]
+          exact Submodule.zero_mem _
+      exact Submodule.sub_mem _ (Submodule.add_mem _ (hx_V 3) hterm1) hterm2
+  have hv_omega : ∀ a b : Fin 4, omega k (v a) (v b) = omega k (Pi.single a 1) (Pi.single b 1) := by
+    have h01 : x 0 1 = 0 := hx_upper 0 1 (by decide)
+    have h02 : x 0 2 = 0 := hx_upper 0 2 (by decide)
+    have h03 : x 0 3 = 0 := hx_upper 0 3 (by decide)
+    have h12 : x 1 2 = 0 := hx_upper 1 2 (by decide)
+    have h13 : x 1 3 = 0 := hx_upper 1 3 (by decide)
+    have h23 : x 2 3 = 0 := hx_upper 2 3 (by decide)
+    have h00 : x 0 0 = 1 := hx_diag 0
+    have h11 : x 1 1 = 1 := hx_diag 1
+    have h22 : x 2 2 = 1 := hx_diag 2
+    have h33 : x 3 3 = 1 := hx_diag 3
+    intro a b
+    fin_cases a <;> fin_cases b <;>
+      simp [v, c1, c2, omega, h00, h01, h02, h03, h11, h12, h13, h22, h23, h33] <;> ring
+  let L : (Fin 4 → k) →ₗ[k] (Fin 4 → k) :=
+    { toFun := fun y => ∑ a : Fin 4, y a • v a
+      map_add' := fun y z => by
+        simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]
+      map_smul' := fun c y => by
+        simp only [Pi.smul_apply, smul_eq_mul, mul_smul, Finset.smul_sum, RingHom.id_apply] }
+  have hL_single : ∀ a : Fin 4, L (Pi.single a 1) = v a := by
+    intro a
+    change ∑ b : Fin 4, (Pi.single a (1 : k) : Fin 4 → k) b • v b = v a
+    rw [Finset.sum_eq_single a]
+    · simp
+    · intro b _ hba
+      simp [Pi.single_eq_of_ne hba]
+    · intro ha; exact absurd (Finset.mem_univ a) ha
+  have hL_omega : ∀ y z : Fin 4 → k, omega k (L y) (L z) = omega k y z := by
+    intro y z
+    have hdecomp : ∀ u : Fin 4 → k, u = ∑ a : Fin 4, u a • Pi.single a (1 : k) := by
+      intro u; ext m; simp [Finset.sum_apply, Pi.single_apply]
+    change omega k (∑ a : Fin 4, y a • v a) (∑ b : Fin 4, z b • v b) = omega k y z
+    rw [omega_sum_left]
+    conv_rhs => rw [hdecomp y, hdecomp z, omega_sum_left]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [omega_sum_right, omega_sum_right]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    rw [omega_smul_left, omega_smul_right, omega_smul_left, omega_smul_right, hv_omega a b]
+  have hL_inj : Function.Injective L := by
+    intro y z hyz
+    have hdiff : L (y - z) = 0 := by rw [map_sub, hyz, sub_self]
+    have h0 : ∀ u : Fin 4 → k, omega k (y - z) u = 0 := by
+      intro u
+      rw [← hL_omega (y - z) u, hdiff]
+      simp [omega]
+    have e0 := h0 (Pi.single 3 1)
+    have e1 := h0 (Pi.single 2 1)
+    have e2 := h0 (Pi.single 1 1)
+    have e3 := h0 (Pi.single 0 1)
+    simp only [omega, Pi.single_apply, Fin.reduceEq, ite_true, ite_false,
+      mul_one, mul_zero, sub_zero, zero_sub, add_zero, zero_add, neg_eq_zero,
+      Pi.sub_apply] at e0 e1 e2 e3
+    ext m
+    fin_cases m
+    · exact sub_eq_zero.mp e0
+    · exact sub_eq_zero.mp e1
+    · exact sub_eq_zero.mp e2
+    · exact sub_eq_zero.mp e3
+  let g : Sp4 k := ⟨LinearEquiv.ofInjectiveEndo L hL_inj, hL_omega⟩
+  have hg_mem : g ∈ BPlus k := by
+    rw [mem_BPlus_iff]
+    intro i j hji
+    change L (Pi.single j 1) i = 0
+    rw [hL_single]
+    exact hv_upper j i hji
+  refine ⟨g, hg_mem, ?_⟩
+  have hgw_single : ∀ a : Fin 4, (g * weylRep k w).1 (Pi.single a 1) = weylSign k w a • v (w.1 a) := by
+    intro a
+    change g.1 ((weylRep k w).1 (Pi.single a 1)) = weylSign k w a • v (w.1 a)
+    rw [weylRep_single, map_smul]
+    change weylSign k w a • L (Pi.single (w.1 a) 1) = weylSign k w a • v (w.1 a)
+    rw [hL_single]
+  have hgw_mem : ∀ a : Fin 4, (g * weylRep k w).1 (Pi.single a 1) ∈ flagLevel V a.succ := by
+    intro a
+    rw [hgw_single]
+    refine Submodule.smul_mem _ _ ?_
+    have h := hv_V (w.1 a)
+    have hla : l (w.1 a) = a := Equiv.symm_apply_apply w.1 a
+    rw [hla] at h
+    exact h
+  have hle : ∀ r : Fin 5, flagLevel (mapFlag (g * weylRep k w) (stdFlag k)) r ≤ flagLevel V r := by
+    intro r y hy
+    rw [flagLevel_mapFlag] at hy
+    rcases hy with ⟨u, hu, rfl⟩
+    rw [SetLike.mem_coe, mem_flagLevel_stdFlag] at hu
+    have hdecomp : u = ∑ a : Fin 4, u a • Pi.single a (1 : k) := by
+      ext m; simp [Finset.sum_apply, Pi.single_apply]
+    change (g * weylRep k w).1 u ∈ flagLevel V r
+    rw [hdecomp, map_sum]
+    refine Submodule.sum_mem _ fun a _ => ?_
+    rw [map_smul]
+    by_cases ha : (a : ℕ) < (r : ℕ)
+    · exact Submodule.smul_mem _ _ (flagLevel_mono V (Nat.succ_le_of_lt ha) (hgw_mem a))
+    · rw [hu a (not_lt.mp ha), zero_smul]
+      exact Submodule.zero_mem _
+  symm
+  apply sympFlag_ext
+  · exact Submodule.eq_of_le_of_finrank_eq (hle 1) (by rw [SympFlag.dim1, V.dim1])
+  · exact Submodule.eq_of_le_of_finrank_eq (hle 2) (by rw [SympFlag.dim2, V.dim2])
+  · exact Submodule.eq_of_le_of_finrank_eq (hle 3) (by rw [SympFlag.dim3, V.dim3])
 
 end OMA.P_mo_449184
 
-open OMA.S_mo_449184 OMA.P_mo_449184 in
 theorem OMA.solution : type_of% @OMA.S_mo_449184.main := by
   intro k _
-  refine ⟨fun g => mem_BPlus_iff_upperTriangular g, ?_⟩
-  intro w V
-  constructor
-  · rintro ⟨g, hg, hB⟩
-    have hB' : borelOfFlag (mapFlag (g * weylRep k w)⁻¹ V) = BPlus k := by
-      rw [borelOfFlag_mapFlag, hB]
-      ext x
-      simp only [Subgroup.mem_map, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
-      constructor
-      · rintro ⟨y, ⟨z, hz, rfl⟩, rfl⟩
-        simpa [mul_assoc] using hz
-      · intro hx
-        refine ⟨(MulAut.conj (g * weylRep k w)) x, ⟨x, hx, rfl⟩, ?_⟩
-        simp [mul_assoc]
-    have hV' := eq_stdFlag_of_borel_eq _ hB'
-    have hV : V = mapFlag (g * weylRep k w) (stdFlag k) := by
-      rw [← hV', mapFlag_cancel_inv]
-    exact FlagRelPos_of_exists_BPlus w V ⟨g, hg, hV⟩
-  · intro hFlag
-    obtain ⟨g, hg, w', hV⟩ := exists_bruhat_flag V
-    have hFlag' := FlagRelPos_of_exists_BPlus w' V ⟨g, hg, hV⟩
-    have hw_eq : w' = w := weylSp4_eq_of_flagRelPos hFlag' hFlag
-    subst hw_eq
-    refine ⟨g, hg, ?_⟩
-    rw [hV, borelOfFlag_mapFlag]
-    rfl
-
+  refine ⟨fun g => OMA.P_mo_449184.mem_BPlus_iff g, fun w V => ?_⟩
+  rw [OMA.P_mo_449184.borelRelPos_iff_exists_mapFlag]
+  exact ⟨OMA.P_mo_449184.flagRelPos_of_exists_mapFlag w V,
+    OMA.P_mo_449184.exists_mapFlag_of_flagRelPos w V⟩

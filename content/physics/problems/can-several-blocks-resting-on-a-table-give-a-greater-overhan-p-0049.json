@@ -1,0 +1,23 @@
+{
+  "id": "can-several-blocks-resting-on-a-table-give-a-greater-overhan-p-0049",
+  "title": "Can several blocks resting on a table give a greater overhang than one?",
+  "statement": "A builder has exactly $N$ identical blocks. Placing several blocks directly on the table gives the builder more support points but leaves fewer blocks to extend the stack beyond the edge. Can this trade-off ever favour a wider base?\n\nFor each integer $N\\geq 1$, consider a two-dimensional stack of $N$ rigid, homogeneous, horizontal rectangular blocks of unit length, unit weight and common height $h>0$. The table surface is the half-line $x\\leq 0$ at height zero. Block $i$ has centre abscissa $x_i$, horizontal interval $I_i=[x_i-1/2,x_i+1/2]$ and layer $\\ell_i\\in\\{1,\\ldots,N\\}$. Its lower face lies at height $(\\ell_i-1)h$. Blocks in the same layer have disjoint interiors.\n\nAll contact forces are vertical and compressive. There is no friction or adhesion. Put $I_0=(-\\infty,0]$ and $\\ell_0=0$ for the table. A support $j$ can exert an upward force $F_{ij}\\geq0$ on block $i$ only if $\\ell_i=\\ell_j+1$ and $I_i\\cap I_j$ is nonempty. The resultant acts at $p_{ij}\\in I_i\\cap I_j$. The opposite force acts on $j$ at the same abscissa. Endpoints and single-point contacts are allowed. There are no external loads other than gravity and the table reactions.\n\nA stack is balanced if there is a choice of these contact forces and positions such that each block $i$ satisfies\n$$\n\\sum_j F_{ij}=1+\\sum_k F_{ki},\\qquad\n\\sum_j F_{ij}p_{ij}=x_i+\\sum_k F_{ki}p_{ki}.\n$$\nThe sums run over supports below and blocks above, respectively. These equations express vertical force balance and moment balance about the table edge. Marginal equilibrium is allowed.\n\nDefine the overhang by $d=\\max_i(x_i+1/2)$. Let $D(N)$ be the supremum of $d$ over all balanced stacks with exactly $N$ blocks. Let $D_1(N)$ be the same supremum with exactly one block in the bottom layer. All higher layers are unrestricted in both cases.\n\nProve or disprove\n$$\nD(N)=D_1(N)\\qquad\\text{for every integer }N\\geq1.\n$$\n\n**What would settle the problem.** A proof must establish $D(N)\\leq D_1(N)$ for every $N$, since the reverse inequality follows by inclusion. A disproof must establish a strict gap at a fixed finite $N$. For example, give an exactly balanced stack with multiple base blocks and a rigorous upper bound for every one-base-block stack of that size strictly below the exhibited overhang.",
+  "why_open": "Paterson and Zwick constructed stacks with overhang of order $N^{1/3}$, and Paterson, Peres, Thorup, Winkler and Zwick established the matching order of growth. These asymptotic bounds leave the comparison at fixed $N$ unresolved. Zha, Zhuang and Chang (November 2026) give bounds for stacks with one base block. Section 7 explicitly lists the advantage of multiple base blocks as an open question. The model above follows their Section 2.1 at zero stability margin, including closed contact intervals.",
+  "references": [
+    "https://arxiv.org/html/2611.37113v1#S7",
+    "https://arxiv.org/abs/0710.2357",
+    "https://arxiv.org/abs/0707.0093"
+  ],
+  "fields": [
+    "Classical Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "lean",
+  "verify_note": "Formal statement over finite stacks with real abscissae, integer layers and nonnegative contact forces satisfying the balance equations above, with D(N) and D_1(N) as suprema over balanced stacks: D(N) = D_1(N) for every N >= 1. A disproof fixes one N and proves a strict gap, with exact arithmetic checked in Lean.",
+  "authors": [
+    "Aolong Zha",
+    "Qianwei Zhuang",
+    "Qiong Chang"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

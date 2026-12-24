@@ -1,351 +1,326 @@
 import OMAStatements.S_mo_502027
 
-namespace OMA.S_mo_502027
+open OMA.S_mo_502027
 
+namespace OMA.P_mo_502027
 universe u v w z
-
 variable {K : Type u} [Field K] {V : Type v} {Q : V → V → Type w}
+variable {A : BoundQuiver (K := K) Q}
 variable {X Y Z : Rep (K := K) Q}
 
-private theorem hom_ext {f g : Hom X Y} (h : ∀ i x, f.app i x = g.app i x) : f = g := by
-  have he : f.app = g.app := funext fun i => LinearMap.ext (h i)
+lemma hext {f g : Hom X Y} (h : ∀ i x, f.app i x = g.app i x) : f = g := by
   cases f
   cases g
-  cases he
-  rfl
+  congr
+  funext i
+  apply LinearMap.ext
+  exact h i
 
-private theorem at_eq {f g : Hom X Y} (h : f = g) (i : V) (x : X.space i) :
-    f.app i x = g.app i x := congrArg (fun m : Hom X Y => m.app i x) h
+lemma ev {f g : Hom X Y} (h : f = g) (i : V) (x : X.space i) :
+    f.app i x = g.app i x := by rw [h]
 
-private theorem comp_assoc {W : Rep (K := K) Q} (h : Hom Z W) (g : Hom Y Z) (f : Hom X Y) :
-    (h.comp g).comp f = h.comp (g.comp f) := rfl
+lemma comp_apply (f : Hom X Y) (g : Hom Y Z) (i : V) (x : X.space i) :
+    (g.comp f).app i x = g.app i (f.app i x) := rfl
 
-private theorem id_comp (f : Hom X Y) : (Hom.id Y).comp f = f := hom_ext fun _ _ => rfl
+lemma id_apply (i : V) (x : X.space i) : (Hom.id X).app i x = x := rfl
 
-private theorem comp_id (f : Hom X Y) : f.comp (Hom.id X) = f := hom_ext fun _ _ => rfl
-
-private theorem comp_zero (f : Hom Y Z) : f.comp (Hom.zero X Y) = Hom.zero X Z := by
-  apply hom_ext
-  intro i x
-  exact map_zero (f.app i)
-
-private theorem zero_comp (f : Hom X Y) : (Hom.zero Y Z).comp f = Hom.zero X Z :=
-  hom_ext fun _ _ => rfl
-
-private theorem iso_symm : Isomorphic X Y → Isomorphic Y X := by
-  rintro ⟨f, g, h, k⟩
-  exact ⟨g, f, k, h⟩
-
-private theorem iso_trans : Isomorphic X Y → Isomorphic Y Z → Isomorphic X Z := by
-  rintro ⟨f, g, h, k⟩ ⟨a, b, l, m⟩
-  refine ⟨a.comp f, g.comp b, ?_, ?_⟩
-  · calc
-      _ = g.comp ((b.comp a).comp f) := rfl
-      _ = _ := by rw [l, id_comp, h]
-  · calc
-      _ = a.comp ((f.comp g).comp b) := rfl
-      _ = _ := by rw [k, id_comp, m]
-
-variable (A : BoundQuiver (K := K) Q)
-
-private theorem projective_iso (h : Isomorphic X Y) (hy : IsProjective A.valid Y) :
+lemma proj_of_iso (h : Isomorphic X Y) (hp : IsProjective A.valid Y) :
     IsProjective A.valid X := by
-  obtain ⟨f, g, hgf, _⟩ := h
-  intro U W hU hW e he k
-  obtain ⟨l, hl⟩ := hy hU hW e he (k.comp g)
-  refine ⟨l.comp f, ?_⟩
-  rw [← comp_assoc, hl, comp_assoc, hgf, comp_id]
+  obtain ⟨f,g,hgf,hfg⟩ := h
+  intro U W hu hw e he a
+  obtain ⟨b,hb⟩ := hp hu hw e he (a.comp g)
+  refine ⟨b.comp f, hext fun i x => ?_⟩
+  simp only [comp_apply]
+  have h := ev hb i (f.app i x)
+  simp only [comp_apply] at h
+  have h' := ev hgf i x
+  simp only [comp_apply,id_apply] at h'
+  rw [h,h']
 
-private theorem factor_comp {f : Hom X Y} (h : Factors A f) (g : Hom Y Z) :
-    Factors A (g.comp f) := by
-  obtain ⟨P, hP, hp, a, b, rfl⟩ := h
-  exact ⟨P, hP, hp, a, g.comp b, comp_assoc g b a⟩
-
-private theorem zero_factors (i : V) : Factors A (Hom.zero X Y) :=
-  ⟨A.cover i, A.coverValid i, A.coverProjective i,
-    Hom.zero _ _, Hom.zero _ _, zero_comp _⟩
-
-private theorem scalar_multiple {i : V} {u : (A.simple i).space i} (hu : u ≠ 0)
-    (v : (A.simple i).space i) :
-    ∃ a : K, a • u = v := by
-  have hcoord : A.coordinate i u ≠ 0 := by
-    intro h
-    apply hu
-    exact (A.coordinate i).injective (h.trans (map_zero (A.coordinate i)).symm)
-  refine ⟨A.coordinate i v / A.coordinate i u, (A.coordinate i).injective ?_⟩
-  rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hcoord]
-
-private theorem simple_nonzero (i : V) : Nonzero (A.simple i) := by
-  refine ⟨i, (A.coordinate i).symm 1, ?_⟩
-  intro h
-  exact one_ne_zero ((A.coordinate i).symm.injective (h.trans (map_zero _).symm))
-
-private theorem simple_indecomp (i : V) : Indecomp (A.simple i) := by
-  refine ⟨simple_nonzero A i, ?_⟩
-  intro Y f g h ⟨j, y, hy⟩
-  have hgy : g.app j y ≠ 0 := by
-    intro hz
-    apply hy
-    have hh := at_eq h j y
-    change f.app j (g.app j y) = y at hh
-    simpa [hz] using hh.symm
-  have hji : j = i := by
-    by_contra hn
-    exact hgy (A.away hn _)
-  subst j
-  apply hom_ext
-  intro k x
-  by_cases hk : k = i
-  · subst k
-    obtain ⟨a, rfl⟩ := scalar_multiple A hgy x
-    have hh := at_eq h i y
-    change f.app i (g.app i y) = y at hh
-    change g.app i (f.app i (a • g.app i y)) = a • g.app i y
-    rw [map_smul, hh, map_smul]
-  · rw [A.away hk x]
-    simp [Hom.comp, Hom.id]
-
-private theorem into_simple_epi {i : V} {f : Hom X (A.simple i)}
-    (hf : f ≠ Hom.zero _ _) : Epi f := by
+lemma epi_simple {i : V} (f : Hom X (A.simple i))
+    (h : ∃ x, f.app i x ≠ 0) : Epi f := by
   classical
-  have hw : ∃ x, f.app i x ≠ 0 := by
-    by_contra! hn
-    apply hf
-    apply hom_ext
-    intro j z
-    change f.app j z = 0
-    by_cases hj : j = i
-    · subst j
-      exact hn z
-    · exact A.away hj _
-  obtain ⟨x, hx⟩ := hw
+  obtain ⟨x,hx⟩ := h
   intro j y
   by_cases hj : j = i
   · subst j
-    obtain ⟨a, ha⟩ := scalar_multiple A hx y
-    exact ⟨a • x, (map_smul _ _ _).trans ha⟩
-  · exact ⟨0, (map_zero _).trans (A.away hj y).symm⟩
+    let c := A.coordinate i
+    have hc : c (f.app i x) ≠ 0 := by
+      intro hz
+      exact hx (c.injective (by simpa using hz))
+    refine ⟨(c y / c (f.app i x)) • x, c.injective ?_⟩
+    rw [map_smul, map_smul]
+    change (c y / c (f.app i x)) * c (f.app i x) = c y
+    exact div_mul_cancel₀ _ hc
+  · refine ⟨0, ?_⟩
+    rw [map_zero, A.away hj y]
 
-private theorem nonfactor_into_simple {i : V} (hX : A.valid X) (hind : Indecomp X)
-    (hnp : ¬ IsProjective A.valid X) {f : Hom X (A.simple i)}
-    (hf : f ≠ Hom.zero _ _) : ¬ Factors A f := by
-  rintro ⟨P, hP, hproj, a, b, hb⟩
-  obtain ⟨l, hl⟩ := hproj (A.coverValid i) (A.simpleValid i) (A.augment i)
+lemma simple_nz (i : V) : Nonzero (A.simple i) := by
+  refine ⟨i,(A.coordinate i).symm 1, ?_⟩
+  intro h
+  have h' := congrArg (A.coordinate i) h
+  simpa using h'
+
+lemma simple_ind (i : V) : Indecomp (A.simple i) := by
+  refine ⟨simple_nz i, ?_⟩
+  intro Y f g hfg hn
+  obtain ⟨j,y,hy⟩ := hn
+  have hg : g.app j y ≠ 0 := by
+    intro h
+    have h' := ev hfg j y
+    simp [comp_apply,id_apply,h] at h'
+    exact hy h'.symm
+  have hj : j = i := by
+    by_contra h
+    exact hg (A.away h _)
+  subst j
+  have he := epi_simple g ⟨y,hg⟩
+  apply hext
+  intro j x
+  obtain ⟨a,ha⟩ := he j x
+  have h := ev hfg j a
+  simp only [comp_apply,id_apply] at h
+  simp only [comp_apply,id_apply,← ha,h]
+
+lemma nonfactor_epi (hv : A.valid X) (hi : Indecomp X)
+    (hn : ¬ IsProjective A.valid X) {i : V}
+    (f : Hom X (A.simple i)) (he : Epi f) : ¬ Factors A f := by
+  rintro ⟨P,hP,hp,a,b,hab⟩
+  obtain ⟨l,hl⟩ := hp (A.coverValid i) (A.simpleValid i) (A.augment i)
     (A.augmentEpi i) b
-  have hcomp : (A.augment i).comp (l.comp a) = f := by
-    rw [← comp_assoc, hl, hb]
-  have he : Epi (l.comp a) := A.coverEssential _ (hcomp.symm ▸ into_simple_epi A hf)
-  obtain ⟨s, hs⟩ := A.coverProjective i hX (A.coverValid i) (l.comp a) he (Hom.id _)
-  have hcov : Nonzero (A.cover i) := by
-    obtain ⟨j, y, hy⟩ := simple_nonzero A i
-    obtain ⟨x, hx⟩ := A.augmentEpi i j y
-    refine ⟨j, x, ?_⟩
-    rintro rfl
-    exact hy (hx.symm.trans (map_zero _))
-  exact hnp (projective_iso A ⟨l.comp a, s, hind.2 _ _ hs hcov, hs⟩ (A.coverProjective i))
-
-private theorem no_hom_between_simples {i j : V} (hij : i ≠ j)
-    (f : Hom (A.simple i) (A.simple j)) : f = Hom.zero _ _ := by
-  apply hom_ext
-  intro k x
-  change f.app k x = 0
-  by_cases hk : k = j
-  · subst k
-    rw [A.away (Ne.symm hij) x, map_zero]
-  · exact A.away hk _
-
-private def lowerZero (X : Rep (K := K) Q) (i : V) : Prop :=
-  ∀ j, A.rank j < A.rank i → ∀ x : X.space j, x = 0
-
-private noncomputable def projection {i : V} (h : lowerZero A X i)
-    (p : X.space i →ₗ[K] (A.simple i).space i) : Hom X (A.simple i) where
-  app j := by
-    classical
-    exact if e : i = j then e ▸ p else 0
-  comm {j k} a x := by
-    classical
-    by_cases hk : k = i
-    · subst k
-      have hj := A.increasing a
-      have hji : j ≠ i := fun e => by subst j; exact (lt_irrefl _ hj)
-      simp [h j hj x, hji.symm]
-    · exact (A.away hk _).trans (A.away hk _).symm
-
-private theorem projection_at {i : V} (h : lowerZero A X i)
-    (p : X.space i →ₗ[K] (A.simple i).space i) :
-    (projection A h p).app i = p := by
-  classical
-  simp [projection]
-
-private theorem functional {i : V} {x : X.space i} (hx : x ≠ 0) :
-    ∃ p : X.space i →ₗ[K] (A.simple i).space i, p x = (A.coordinate i).symm 1 := by
-  have h : ∃ f : X.space i →ₗ[K] K, f x = 1 := by
-    exact Module.Projective.exists_dual_eq_one K hx
-  obtain ⟨f, hf⟩ := h
-  exact ⟨(A.coordinate i).symm.toLinearMap.comp f, congrArg (A.coordinate i).symm hf⟩
-
-private theorem support_below {i : V} (hX : Indecomp X)
-    (hn : ¬ Isomorphic X (A.simple i)) {inc : Hom (A.simple i) X}
-    (hinc : inc ≠ Hom.zero _ _) :
-    ∃ (j : V) (v : X.space j), v ≠ 0 ∧ A.rank j < A.rank i := by
-  classical
-  by_contra! h
-  have hlow : lowerZero A X i := fun j hj x => by
-    by_contra hx
-    exact (not_lt_of_ge (h j x hx)) hj
-  let u := (A.coordinate i).symm 1
-  have hxu : inc.app i u ≠ 0 := by
-    intro hz
-    apply hinc
-    apply hom_ext
+  have hh : (A.augment i).comp (l.comp a) = f := by
+    apply hext
     intro j x
-    change inc.app j x = 0
-    by_cases hj : j = i
-    · subst j
-      have hu : u ≠ 0 := by
-        intro hzero
-        change (A.coordinate i).symm 1 = 0 at hzero
-        exact one_ne_zero ((A.coordinate i).symm.injective
-          (hzero.trans (map_zero _).symm))
-      obtain ⟨c, rfl⟩ := scalar_multiple A hu x
-      rw [map_smul, hz, smul_zero]
-    · rw [A.away hj x, map_zero]
-  obtain ⟨p, hp⟩ := functional A hxu
-  let re := projection A hlow p
-  have hr : re.comp inc = Hom.id _ := by
-    apply hom_ext
-    intro j x
-    by_cases hj : j = i
-    · subst j
-      have hu : u ≠ 0 := by
-        intro hzero
-        apply hxu
-        rw [hzero, map_zero]
-      obtain ⟨c, rfl⟩ := scalar_multiple A hu x
-      change re.app i (inc.app i (c • u)) = c • u
-      rw [map_smul, map_smul, show re.app i = p from projection_at A hlow p, hp]
-    · exact (A.away hj _).trans (A.away hj _).symm
-  exact hn ⟨re, inc, hX.2 _ _ hr (simple_nonzero A i), hr⟩
+    have h := ev hl j (a.app j x)
+    have h' := ev hab j x
+    simpa only [comp_apply] using h.trans h'
+  have hep : Epi (l.comp a) := A.coverEssential _ (hh ▸ he)
+  obtain ⟨r,hr⟩ := A.coverProjective i hv (A.coverValid i) _ hep (Hom.id _)
+  have hc : Nonzero (A.cover i) := by
+    obtain ⟨j,y,hy⟩ := simple_nz (A := A) i
+    obtain ⟨x,hx⟩ := A.augmentEpi i j y
+    exact ⟨j,x,fun h => hy (by simpa [h] using hx.symm)⟩
+  exact hn (proj_of_iso ⟨l.comp a,r,hi.2 _ _ hr hc,hr⟩ (A.coverProjective i))
 
-private theorem minimum_support (h : Nonzero X) :
-    ∃ (i : V) (x : X.space i), x ≠ 0 ∧ lowerZero A X i := by
+lemma quotient_at {i : V} (x : X.space i) (hx : x ≠ 0)
+    (hmin : ∀ j, A.rank j < A.rank i → ∀ y : X.space j, y = 0) :
+    ∃ f : Hom X (A.simple i), f.app i x ≠ 0 := by
   classical
-  let P (n : ℕ) := ∃ (i : V) (x : X.space i), x ≠ 0 ∧ A.rank i = n
-  have hP : ∃ n, P n := by
-    obtain ⟨i, x, hx⟩ := h
-    exact ⟨A.rank i, i, x, hx, rfl⟩
-  obtain ⟨i, x, hx, hi⟩ := Nat.find_spec hP
-  refine ⟨i, x, hx, ?_⟩
-  intro j hj y
-  by_contra hy
-  have hmin := Nat.find_min' hP (show P (A.rank j) from ⟨j, y, hy, rfl⟩)
-  omega
+  obtain ⟨l,hl⟩ := Module.Projective.exists_dual_eq_one K hx
+  let f : Hom X (A.simple i) :=
+    { app := fun j => if h : j = i then h.symm ▸ ((A.coordinate i).symm.toLinearMap.comp l) else 0
+      comm := by
+        intro j k a y
+        have hlt := A.increasing a
+        by_cases hk : k = i
+        · subst k
+          have hy := hmin j hlt y
+          simp [hy]
+        · exact (A.away hk _).trans ((A.away hk _).symm) }
+  refine ⟨f,?_⟩
+  change (if h : i = i then h.symm ▸ ((A.coordinate i).symm.toLinearMap.comp l) else 0) x ≠ 0
+  simp [hl]
+
+lemma transport_epi {i : V} (f : Hom X (A.simple i)) (he : Epi f)
+    (h : Isomorphic Y (A.simple i)) :
+    ∃ g : Hom X Y, Epi g ∧ ∀ (hn : ¬ Factors A f), ¬ Factors A g := by
+  obtain ⟨a,b,hab,hba⟩ := h
+  refine ⟨b.comp f, ?_, ?_⟩
+  · intro j y
+    obtain ⟨x,hx⟩ := he j (a.app j y)
+    refine ⟨x,?_⟩
+    simpa [comp_apply,hx,id_apply] using ev hab j y
+  · intro hn hg
+    obtain ⟨P,hv,hp,c,d,hcd⟩ := hg
+    apply hn
+    refine ⟨P,hv,hp,c,a.comp d,hext fun j x => ?_⟩
+    have h := ev hcd j x
+    simp only [comp_apply] at h ⊢
+    rw [h]
+    exact ev hba j (f.app j x)
+
+lemma exists_top (hn : Nonzero X) :
+    ∃ i, ∃ x : X.space i, x ≠ 0 ∧
+      ∀ j, A.rank j < A.rank i → ∀ y : X.space j, y = 0 := by
+  classical
+  let p : ℕ → Prop := fun n => ∃ i, A.rank i = n ∧ ∃ x : X.space i, x ≠ 0
+  obtain ⟨i,x,hx⟩ := hn
+  have h : ∃ n, p n := ⟨A.rank i,i,rfl,x,hx⟩
+  obtain ⟨j,hj,y,hy⟩ := Nat.find_spec h
+  refine ⟨j,y,hy,?_⟩
+  intro k hk a
+  by_contra ha
+  exact (Nat.not_lt_of_ge (Nat.find_min' h (show p (A.rank k) from ⟨k,rfl,a,ha⟩))) (by simpa [hj] using hk)
 
 variable {I : Type z} (M : Representatives A I)
 
-private theorem independent :
-    ∀ ⦃x y⦄, x ∈ SimpleVertices A M → y ∈ SimpleVertices A M → ¬ Edge A M x y := by
-  rintro x y ⟨i, hX⟩ ⟨j, hY⟩ ⟨hxy, f, hf⟩
-  have hij : i ≠ j := by
-    rintro rfl
-    exact hxy (M.distinct (iso_trans hX (iso_symm hY)))
-  obtain ⟨p, q, hqp, _⟩ := hX
-  obtain ⟨r, s, hsr, _⟩ := hY
-  have hzero := no_hom_between_simples A hij (r.comp (f.comp q))
-  have heq : f = Hom.zero _ _ := by
-    calc
-      f = s.comp ((r.comp (f.comp q)).comp p) := by
-        rw [comp_assoc r (f.comp q) p, comp_assoc f q p, hqp, comp_id, ← comp_assoc s r f,
-          hsr, id_comp]
-      _ = _ := by rw [hzero, zero_comp, comp_zero]
-  exact hf (heq.symm ▸ zero_factors A i)
-
-private theorem edge_to_simple {x : I} (hx : x ∉ SimpleVertices A M) {i : V}
-    {f : Hom (M.obj x) (A.simple i)} (hf : f ≠ Hom.zero _ _) :
-    ∃ y ∈ SimpleVertices A M, Edge A M x y ∧ Isomorphic (M.obj y) (A.simple i) := by
-  have hnf := nonfactor_into_simple A (M.valid x) (M.indecomp x) (M.nonprojective x) hf
-  have hnp : ¬ IsProjective A.valid (A.simple i) := by
+lemma edge_of_quotient {x : I} {i : V} (f : Hom (M.obj x) (A.simple i)) (he : Epi f) :
+    ∃ y, Isomorphic (M.obj y) (A.simple i) ∧ (x = y ∨ Edge A M x y) := by
+  have hn := nonfactor_epi (M.valid x) (M.indecomp x) (M.nonprojective x) f he
+  have hp : ¬ IsProjective A.valid (A.simple i) := by
     intro hp
-    exact hnf ⟨A.simple i, A.simpleValid i, hp, f, Hom.id _, id_comp f⟩
-  obtain ⟨y, hy⟩ := M.complete _ (A.simpleValid i) (simple_indecomp A i) hnp
-  have hiso := hy
-  obtain ⟨r, s, _, hrs⟩ := hy
-  refine ⟨y, ⟨i, hiso⟩, ⟨fun e => hx (e ▸ ⟨i, hiso⟩), s.comp f, ?_⟩, hiso⟩
-  intro hs
-  apply hnf
-  have hcomp := factor_comp A hs r
-  rwa [← comp_assoc, hrs, id_comp] at hcomp
-
-private theorem simple_absorbs :
-    ∀ ⦃x⦄, x ∉ SimpleVertices A M → ∃ y ∈ SimpleVertices A M, Edge A M x y := by
-  intro x hx
-  obtain ⟨i, v, hv, hl⟩ := minimum_support A (M.indecomp x).1
-  obtain ⟨p, hp⟩ := functional A hv
-  have hpne : projection A hl p ≠ Hom.zero _ _ := by
-    intro h
-    have hz := at_eq h i v
-    change (projection A hl p).app i v = 0 at hz
-    rw [projection_at, hp] at hz
-    exact one_ne_zero ((A.coordinate i).symm.injective (hz.trans (map_zero _).symm))
-  obtain ⟨y, hy, hey, _⟩ := edge_to_simple A M hx hpne
-  exact ⟨y, hy, hey⟩
-
-
-private theorem unique_set {S : Set I} (hS : AbsorbingIndependent (Edge A M) S) :
-    S = SimpleVertices A M := by
+    exact hn ⟨_,A.simpleValid i,hp,f,Hom.id _,hext fun j a => rfl⟩
+  obtain ⟨y,hy⟩ := M.complete _ (A.simpleValid i) (simple_ind i) hp
+  obtain ⟨g,hg,hgf⟩ := transport_epi f he hy
   classical
-  have includes : SimpleVertices A M ⊆ S := by
-    intro x₀ hs₀
-    by_contra hx₀
-    let Bad (n : ℕ) := ∃ (i : V) (x : I),
-      A.rank i = n ∧ Isomorphic (M.obj x) (A.simple i) ∧ x ∉ S
-    have hBad : ∃ n, Bad n := by
-      obtain ⟨i, hi⟩ := hs₀
-      exact ⟨A.rank i, i, x₀, rfl, hi, hx₀⟩
-    obtain ⟨i, x, hri, hXi, hx⟩ := Nat.find_spec hBad
-    obtain ⟨y, hy, hey⟩ := hS.2 hx
-    have hyn : y ∉ SimpleVertices A M := fun hs => independent A M ⟨i, hXi⟩ hs hey
-    obtain ⟨_, f, hf⟩ := hey
-    obtain ⟨p, q, hqp, _⟩ := hXi
-    have hinc : f.comp q ≠ Hom.zero _ _ := by
+  exact ⟨y,hy,if h : x = y then Or.inl h else Or.inr ⟨h,g,hgf hn⟩⟩
+
+lemma iso_simple_edge {x y : I} {i : V} (hx : Isomorphic (M.obj x) (A.simple i))
+    (he : Edge A M x y) :
+    ∃ j, ∃ a : (M.obj y).space j, a ≠ 0 ∧ A.rank j < A.rank i := by
+  classical
+  obtain ⟨p,q,hpq,hqp⟩ := hx
+  obtain ⟨hne,f,hf⟩ := he
+  have hnz : ∃ a : (A.simple i).space i, f.app i (q.app i a) ≠ 0 := by
+    by_contra h
+    push_neg at h
+    apply hf
+    refine ⟨A.cover i,A.coverValid i,A.coverProjective i,
+      ?_,?_,?_⟩
+    · exact Hom.zero _ _
+    · exact Hom.zero _ _
+    · apply hext
+      intro j x
+      have h' := ev hpq j x
+      simp only [comp_apply,id_apply] at h'
+      by_cases hj : j = i
+      · subst j
+        change 0 = f.app i x
+        exact (h (p.app i x)).symm.trans (congrArg (f.app i) h')
+      · have hp := A.away hj (p.app j x)
+        have hz : x = 0 := h'.symm.trans (by rw [hp,map_zero])
+        simp [comp_apply,Hom.zero,hz]
+  obtain ⟨a,ha⟩ := hnz
+  by_contra h
+  push_neg at h
+  obtain ⟨g,hg⟩ := quotient_at (A := A) _ ha (fun j hj b => by
+    by_contra hb
+    have hh := h j b hb
+    omega)
+  have ha0 : a ≠ 0 := by
+    intro h
+    exact ha (by simp [h])
+  have hv : Isomorphic (M.obj y) (A.simple i) := by
+    let d := A.coordinate i
+    have hd : d a ≠ 0 := by
       intro hz
-      apply hf
-      have he : f = Hom.zero _ _ := by
-        calc
-          f = (f.comp q).comp p := by rw [comp_assoc, hqp, comp_id]
-          _ = _ := by rw [hz, zero_comp]
-      exact he.symm ▸ zero_factors A i
-    obtain ⟨j, u, hu, hji⟩ := support_below A (M.indecomp y)
-      (fun hY => hyn ⟨i, hY⟩) hinc
-    obtain ⟨k, v, hv, hk⟩ := minimum_support A (M.indecomp y).1
-    have hkj : A.rank k ≤ A.rank j := by
-      by_contra! hlt
-      exact hu (hk j hlt u)
-    obtain ⟨l, hl⟩ := functional A hv
-    have hpr : projection A hk l ≠ Hom.zero _ _ := by
-      intro he
-      have hz := at_eq he k v
-      change (projection A hk l).app k v = 0 at hz
-      rw [projection_at, hl] at hz
-      exact one_ne_zero ((A.coordinate k).symm.injective (hz.trans (map_zero _).symm))
-    obtain ⟨t, _, ht, htk⟩ := edge_to_simple A M hyn hpr
-    have htS : t ∈ S := by
-      by_contra hnot
-      have hm := Nat.find_min' hBad (show Bad (A.rank k) from ⟨k, t, rfl, htk, hnot⟩)
-      omega
-    exact hS.1 hy htS ht
-  apply Set.Subset.antisymm _ includes
-  intro x hx
-  by_contra hn
-  obtain ⟨y, hy, hxy⟩ := simple_absorbs A M hn
-  exact hS.1 hx (includes hy) hxy
+      exact ha0 (d.injective (by simpa using hz))
+    have hdg : d (g.app i (f.app i (q.app i a))) ≠ 0 := by
+      intro hz
+      exact hg (d.injective (by simpa using hz))
+    let c := d a / d (g.app i (f.app i (q.app i a)))
+    let s : Hom (A.simple i) (M.obj y) :=
+      ⟨fun j => c • (f.comp q).app j, fun {_ _} ar b => by
+        simp only [LinearMap.smul_apply, (f.comp q).comm, map_smul]⟩
+    have hgs : g.comp s = Hom.id _ := by
+      apply hext
+      intro j b
+      by_cases hj : j = i
+      · subst j
+        have hb : b = (d b / d a) • a := by
+          apply d.injective
+          rw [map_smul]
+          exact (div_mul_cancel₀ _ hd).symm
+        have hsa : g.app i (s.app i a) = a := by
+          apply d.injective
+          change d (g.app i (c • f.app i (q.app i a))) = d a
+          rw [map_smul,map_smul]
+          exact div_mul_cancel₀ _ hdg
+        rw [hb,comp_apply,id_apply,map_smul,map_smul,hsa]
+      · exact A.away hj _ |>.trans (A.away hj _).symm
+    exact ⟨g,s,(M.indecomp y).2 g s hgs (simple_nz i),hgs⟩
+  apply hne
+  obtain ⟨g,s,hgs,hsg⟩ := hv
+  apply M.distinct
+  refine ⟨s.comp p,q.comp g,hext fun j x => ?_,hext fun j x => ?_⟩
+  · have hh := ev hsg j (p.app j x)
+    simp only [comp_apply,id_apply] at hh ⊢
+    rw [hh]
+    exact ev hpq j x
+  · have hh := ev hqp j (g.app j x)
+    simp only [comp_apply,id_apply] at hh ⊢
+    rw [hh]
+    exact ev hgs j x
 
-end OMA.S_mo_502027
+end OMA.P_mo_502027
 
-open OMA.S_mo_502027 in
+open OMA.P_mo_502027
+
 theorem OMA.solution : type_of% @OMA.S_mo_502027.main := by
+  classical
   intro K _ V Q I A M S
+  have hind : ∀ x y : I, x ∈ SimpleVertices A M → y ∈ SimpleVertices A M → ¬ Edge A M x y := by
+    intro x y hx hy he
+    obtain ⟨i,hi⟩ := hx
+    obtain ⟨j,hj⟩ := hy
+    obtain ⟨k,b,hb,hlt⟩ := iso_simple_edge M hi he
+    obtain ⟨p,q,hpq,hqp⟩ := hi
+    obtain ⟨r,s,hrs,hsr⟩ := hj
+    have hjk : k = j := by
+      by_contra h
+      apply hb
+      have hh := ev hrs k b
+      simpa [comp_apply,id_apply,A.away h (r.app k b)] using hh.symm
+    subst k
+    obtain ⟨hne,f,hf⟩ := he
+    apply hf
+    refine ⟨A.cover i,A.coverValid i,A.coverProjective i,Hom.zero _ _,Hom.zero _ _,hext fun k b => ?_⟩
+    have hki : k ≠ i ∨ k ≠ j := by
+      by_cases h : k = i
+      · right
+        intro h'
+        exact (Nat.ne_of_lt hlt) (congrArg A.rank (h'.symm.trans h))
+      · exact Or.inl h
+    rcases hki with h | h
+    · have hh := ev hpq k b
+      have hb' : b = 0 := by simpa [comp_apply,id_apply,A.away h (p.app k b)] using hh.symm
+      simp [hb',comp_apply,Hom.zero]
+    · have hh := ev hrs k (f.app k b)
+      have hz : f.app k b = 0 := by simpa [comp_apply,id_apply,A.away h (r.app k (f.app k b))] using hh.symm
+      simp [hz,comp_apply,Hom.zero]
+  have htop : ∀ x : I, ∃ i y, Isomorphic (M.obj y) (A.simple i) ∧
+      (x = y ∨ Edge A M x y) := by
+    intro x
+    obtain ⟨i,b,hb,hm⟩ := exists_top (A := A) (M.indecomp x).1
+    obtain ⟨f,hf⟩ := quotient_at (A := A) b hb hm
+    obtain ⟨y,hy,hxy⟩ := edge_of_quotient M f (epi_simple f ⟨b,hf⟩)
+    exact ⟨i,y,hy,hxy⟩
   constructor
-  · exact unique_set A M
+  · intro hS
+    have hmem : ∀ n : ℕ, ∀ i, A.rank i = n → ∀ x, Isomorphic (M.obj x) (A.simple i) → x ∈ S := by
+      intro n
+      induction n using Nat.strong_induction_on with
+      | h n ih =>
+        intro i hi x hx
+        by_contra hn
+        obtain ⟨y,hy,he⟩ := hS.2 hn
+        obtain ⟨j,b,hb,hlt⟩ := iso_simple_edge M hx he
+        obtain ⟨k,c,hc,hm⟩ := exists_top (A := A) (M.indecomp y).1
+        have hle : A.rank k ≤ A.rank j := by
+          by_contra hh
+          exact hb (hm j (by omega) b)
+        obtain ⟨f,hf⟩ := quotient_at (A := A) c hc hm
+        obtain ⟨z,hz,hyz⟩ := edge_of_quotient M f (epi_simple f ⟨c,hf⟩)
+        have hzS := ih (A.rank k) (by omega) k rfl z hz
+        rcases hyz with heq | he'
+        · subst z
+          exact hind x y ⟨i,hx⟩ ⟨k,hz⟩ he
+        · exact hS.1 hy hzS he'
+    apply Set.Subset.antisymm
+    · intro x hx
+      obtain ⟨i,y,hy,hxy⟩ := htop x
+      rcases hxy with h | h
+      · subst y
+        exact ⟨i,hy⟩
+      · exact False.elim (hS.1 hx (hmem _ i rfl y hy) h)
+    · rintro x ⟨i,hi⟩
+      exact hmem _ i rfl x hi
   · rintro rfl
-    exact ⟨independent A M, simple_absorbs A M⟩
+    refine ⟨fun {x y} hx hy => hind x y hx hy,?_⟩
+    intro x hx
+    obtain ⟨i,y,hy,hxy⟩ := htop x
+    refine ⟨y,⟨i,hy⟩,?_⟩
+    rcases hxy with h | h
+    · subst y
+      exact False.elim (hx ⟨i,hy⟩)
+    · exact h

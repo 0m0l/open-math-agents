@@ -1,990 +1,838 @@
 import OMAReductions.R_mo_121539_R1
 import Mathlib
 
-/-!
-# Residual Finiteness of Finite-Rank Coxeter Groups (`mo-121539.R1.H3`)
+namespace OMA.P_mo_121539_R1_H3
 
-We prove `OMA.R_mo_121539_R1.H3`: for every finite type `B` and every Coxeter matrix
-`M : CoxeterMatrix B`, the Coxeter group `M.Group` is residually finite.
+open scoped BigOperators
 
-1. **Malcev's Theorem for Finitely Generated Linear Groups over `ℝ`:**
-   Given a finite generating set of invertible `B × B` matrices over `ℝ`, their entries generate
-   a finitely generated `ℤ`-subalgebra `A ⊆ ℝ`. For any non-identity element in the generated
-   subgroup, some entry `a ∈ A` of `g - I` is nonzero. Passing to `L = Localization.Away a`
-   and quotienting by a maximal ideal `m` gives a field `F = L ⧸ m` of finite type over `ℤ`.
-   Since `ℤ` is a Jacobson ring, Zariski's lemma (`finite_of_finite_type_of_isJacobsonRing`)
-   implies `Module.Finite ℤ F`, which forces positive characteristic and hence `Finite F`.
-   Reducing entries modulo `m` produces a group homomorphism into the finite group
-   `(Matrix B B F)ˣ` separating `g` from `1`.
-2. **Tits' Faithful Geometric Representation of `M.Group`:**
-   Define the symmetric Gram form `g(i, j) = -1` if `M i j = 0` and `-cos (π / M i j)` otherwise,
-   and simple reflections `σ_i(v) = v - 2 * g(i, v) • e_i`. Using the Chebyshev recurrence
-   `U_0 = 0, U_1 = 1, U_{k+2} = 2 c U_{k+1} - U_k`, we verify `σ_i^2 = 1` and
-   `(σ_i σ_j)^(M i j) = 1`, yielding a homomorphism `ρ : M.Group →* (Matrix B B ℝ)ˣ` whose
-   generator matrices lie in a finitely generated `ℤ`-subalgebra `A ⊆ ℝ`. Strong induction on
-   `CoxeterSystem.length` with dihedral right-coset decomposition proves that whenever
-   `¬ cs.IsRightDescent w i`, all coordinates of `ρ w *ᵥ e_i` are nonnegative; faithfulness
-   follows immediately by evaluating at a right descent `i` of any `w ≠ 1`.
--/
+section TitsForm
 
-namespace OMA.Proof_mo_121539_R1_H3
+variable {B : Type*} [Fintype B] [DecidableEq B]
 
-open Matrix
+/-- The Tits bilinear form entries associated with a Coxeter matrix. -/
+noncomputable def titsForm (M : CoxeterMatrix B) (i j : B) : ℝ :=
+  if M i j = 0 then -1 else -Real.cos (Real.pi / (M i j : ℝ))
 
-/-! ## Part 1: Malcev's Theorem for Finitely Generated Subgroups of `GL(B, ℝ)` -/
+omit [Fintype B] [DecidableEq B] in
+lemma titsForm_self (M : CoxeterMatrix B) (i : B) : titsForm M i i = 1 := by
+  simp [titsForm]
 
-private lemma isJacobsonRing_int : IsJacobsonRing ℤ := by
-  rw [isJacobsonRing_iff_prime_eq]
-  intro P hP
-  by_cases hbot : P = ⊥
-  · subst hbot
-    apply le_antisymm _ Ideal.le_jacobson
-    intro x hx
-    rw [Ideal.mem_bot]
-    by_contra hx0
-    obtain ⟨p, hpx, hp⟩ := Nat.exists_infinite_primes (x.natAbs + 1)
-    have hmax : (Ideal.span {(p : ℤ)}).IsMaximal :=
-      PrincipalIdealRing.isMaximal_of_irreducible (Nat.prime_iff_prime_int.mp hp).irreducible
-    have hmem : x ∈ Ideal.span {(p : ℤ)} := Ideal.mem_sInf.mp hx ⟨bot_le, hmax⟩
-    rw [Ideal.mem_span_singleton] at hmem
-    have hdvd : p ∣ x.natAbs := Int.natCast_dvd.mp hmem
-    have hle : p ≤ x.natAbs := Nat.le_of_dvd (Int.natAbs_pos.mpr hx0) hdvd
+omit [Fintype B] [DecidableEq B] in
+lemma titsForm_symm (M : CoxeterMatrix B) (i j : B) : titsForm M i j = titsForm M j i := by
+  simp only [titsForm, M.symmetric i j]
+
+/-- The Tits reflection matrix for simple generator `i`. -/
+noncomputable def reflMat (M : CoxeterMatrix B) (i : B) : Matrix B B ℝ :=
+  Matrix.of fun p q => (if p = q then (1 : ℝ) else 0) - if p = i then 2 * titsForm M i q else 0
+
+lemma reflMat_mulVec (M : CoxeterMatrix B) (i : B) (v : B → ℝ) :
+    (reflMat M i).mulVec v = v - (2 * ∑ q : B, titsForm M i q * v q) • Pi.single i (1 : ℝ) := by
+  ext p
+  simp only [Matrix.mulVec, dotProduct, reflMat, Matrix.of_apply, Pi.sub_apply, Pi.smul_apply,
+    smul_eq_mul, Pi.single_apply]
+  by_cases hp : p = i
+  · subst hp
+    simp [sub_mul, Finset.sum_sub_distrib, ← Finset.mul_sum, mul_assoc]
+  · simp [hp, ite_mul]
+
+lemma reflMat_mulVec_basis (M : CoxeterMatrix B) (i j : B) :
+    (reflMat M i).mulVec (Pi.single j (1 : ℝ)) =
+      Pi.single j (1 : ℝ) - (2 * titsForm M i j) • Pi.single i (1 : ℝ) := by
+  rw [reflMat_mulVec]
+  congr 2
+  have hsum : (∑ q : B, titsForm M i q * (Pi.single j (1 : ℝ) : B → ℝ) q) = titsForm M i j := by
+    simp [Pi.single_apply]
+  rw [hsum]
+
+lemma reflMat_mulVec_self (M : CoxeterMatrix B) (i : B) :
+    (reflMat M i).mulVec (Pi.single i (1 : ℝ)) = -(Pi.single i (1 : ℝ)) := by
+  rw [reflMat_mulVec_basis, titsForm_self]
+  ext p
+  simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.neg_apply, Pi.single_apply]
+  by_cases hp : p = i <;> simp [hp] <;> ring
+
+lemma reflMat_mulVec_reflMat_mulVec (M : CoxeterMatrix B) (i : B) (v : B → ℝ) :
+    (reflMat M i).mulVec ((reflMat M i).mulVec v) = v := by
+  rw [reflMat_mulVec M i v, Matrix.mulVec_sub, Matrix.mulVec_smul,
+    reflMat_mulVec M i v, reflMat_mulVec_self, smul_neg, sub_neg_eq_add, sub_add_cancel]
+
+lemma reflMat_mul_self (M : CoxeterMatrix B) (i : B) :
+    reflMat M i * reflMat M i = 1 := by
+  apply Matrix.ext_of_mulVec_single
+  intro q
+  rw [← Matrix.mulVec_mulVec, reflMat_mulVec_reflMat_mulVec, Matrix.one_mulVec]
+
+/-- The reflection matrix for generator `i` as a unit in `Matrix B B ℝ`. -/
+noncomputable def reflUnit (M : CoxeterMatrix B) (i : B) : (Matrix B B ℝ)ˣ :=
+  ⟨reflMat M i, reflMat M i, reflMat_mul_self M i, reflMat_mul_self M i⟩
+
+@[simp]
+lemma reflUnit_val (M : CoxeterMatrix B) (i : B) : (reflUnit M i).val = reflMat M i := rfl
+
+end TitsForm
+
+section DihedralAnalysis
+
+variable {B : Type*} [Fintype B] [DecidableEq B]
+
+/-- Matrix product corresponding to `alternatingWord i j r` in the Tits representation. -/
+noncomputable def altMat (M : CoxeterMatrix B) (i j : B) : ℕ → Matrix B B ℝ
+  | 0 => 1
+  | r + 1 => (if Even r then reflMat M j else reflMat M i) * altMat M i j r
+
+lemma altMat_even_mul (M : CoxeterMatrix B) (i j : B) (k : ℕ) :
+    altMat M i j (2 * k) = (reflMat M i * reflMat M j) ^ k := by
+  induction k with
+  | zero => simp [altMat]
+  | succ k ih =>
+    rw [show 2 * (k + 1) = (2 * k + 1) + 1 by omega, altMat, altMat, ih]
+    have hodd : ¬ Even (2 * k + 1) := by
+      rw [Nat.not_even_iff_odd]
+      exact ⟨k, rfl⟩
+    have heven : Even (2 * k) := ⟨k, two_mul k⟩
+    rw [if_neg hodd, if_pos heven, ← mul_assoc, pow_succ']
+
+private noncomputable def cheb (θ : ℝ) (k : ℕ) : ℝ :=
+  Real.sin ((k : ℝ) * θ) / Real.sin θ
+
+private lemma cheb_zero (θ : ℝ) : cheb θ 0 = 0 := by
+  simp [cheb]
+
+private lemma cheb_one {θ : ℝ} (hsin : Real.sin θ ≠ 0) : cheb θ 1 = 1 := by
+  simp [cheb, div_self hsin]
+
+private lemma cheb_rec {θ : ℝ} (k : ℕ) :
+    2 * Real.cos θ * cheb θ (k + 1) - cheb θ k = cheb θ (k + 2) := by
+  unfold cheb
+  have h1 : ((k + 2 : ℕ) : ℝ) * θ = ((k + 1 : ℕ) : ℝ) * θ + θ := by push_cast; ring
+  have h2 : (k : ℝ) * θ = ((k + 1 : ℕ) : ℝ) * θ - θ := by push_cast; ring
+  rw [h1, h2, Real.sin_add, Real.sin_sub]
+  ring_nf
+
+lemma altMat_mulVec_finite (M : CoxeterMatrix B) {i j : B} (hij : i ≠ j)
+    (hM : M i j ≠ 0) (r : ℕ) :
+    let θ := Real.pi / (M i j : ℝ)
+    (altMat M i j r).mulVec (Pi.single i (1 : ℝ)) =
+      if Even r then cheb θ (r + 1) • Pi.single i (1 : ℝ) + cheb θ r • Pi.single j (1 : ℝ)
+      else cheb θ r • Pi.single i (1 : ℝ) + cheb θ (r + 1) • Pi.single j (1 : ℝ) := by
+  intro θ
+  have hm2 : 2 ≤ M i j := by
+    have h1 := M.off_diagonal i j hij
     omega
-  · have : P.IsMaximal := hP.isMaximal hbot
-    exact Ideal.jacobson_eq_self_of_isMaximal
+  have hmpos : (0 : ℝ) < (M i j : ℝ) := by exact_mod_cast (by omega : 0 < M i j)
+  have hθpos : 0 < θ := div_pos Real.pi_pos hmpos
+  have hθlt : θ < Real.pi := div_lt_self Real.pi_pos (by exact_mod_cast (by omega : 1 < M i j))
+  have hsin : Real.sin θ ≠ 0 := (Real.sin_pos_of_pos_of_lt_pi hθpos hθlt).ne'
+  have hc : titsForm M i j = -Real.cos θ := by simp [titsForm, hM, θ]
+  have hcj : titsForm M j i = -Real.cos θ := by rw [titsForm_symm, hc]
+  induction r with
+  | zero =>
+    rw [altMat, Matrix.one_mulVec]
+    simp [cheb_zero, cheb_one hsin]
+  | succ r ih =>
+    rw [altMat, ← Matrix.mulVec_mulVec, ih]
+    by_cases hr : Even r
+    · have hr1 : ¬ Even (r + 1) := by simpa [Nat.even_add_one] using hr
+      rw [if_pos hr, if_pos hr, if_neg hr1]
+      simp only [Matrix.mulVec_add, Matrix.mulVec_smul, reflMat_mulVec_basis, titsForm_self, hcj]
+      have hrec : 2 * Real.cos θ * cheb θ (r + 1) - cheb θ r = cheb θ (r + 2) := cheb_rec r
+      ext p
+      simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
+      linear_combination ((Pi.single j (1 : ℝ) : B → ℝ) p) * hrec
+    · have hr1 : Even (r + 1) := by simpa [Nat.even_add_one] using hr
+      rw [if_neg hr, if_neg hr, if_pos hr1]
+      simp only [Matrix.mulVec_add, Matrix.mulVec_smul, reflMat_mulVec_basis, titsForm_self, hc]
+      have hrec : 2 * Real.cos θ * cheb θ (r + 1) - cheb θ r = cheb θ (r + 2) := cheb_rec r
+      ext p
+      simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
+      linear_combination ((Pi.single i (1 : ℝ) : B → ℝ) p) * hrec
 
-private lemma finite_of_field_finite_type_int (F : Type*) [Field F] [Algebra ℤ F]
-    [Algebra.FiniteType ℤ F] : Finite F := by
-  have : IsJacobsonRing ℤ := isJacobsonRing_int
-  have hfin_alg := finite_of_finite_type_of_isJacobsonRing ℤ F
-  have hfin_int : Module.Finite ℤ F := by
-    convert hfin_alg
-    · rfl
-    · exact Subsingleton.elim _ _
-  have hsmul_eq : ∀ (k : ℤ) (x : F), k • x = (k : F) * x := fun k x => by
-    rw [zsmul_eq_mul]
-  have hnotcz : ¬ CharZero F := by
-    intro hcz
-    have hnoeth : IsNoetherian ℤ F := isNoetherian_of_isNoetherianRing_of_finite ℤ F
-    have h2ne : (2 : F) ≠ 0 := by exact_mod_cast (by decide : (2 : ℤ) ≠ 0)
-    let M : ℕ →o Submodule ℤ F :=
-      { toFun := fun n => Submodule.span ℤ {((2 : F)⁻¹) ^ n}
-        monotone' := by
-          intro a b hab
-          rw [Submodule.span_singleton_le_iff_mem]
-          obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hab
-          have hmul : ((2 : F)⁻¹) ^ a = ((2 : ℤ) ^ d) • (((2 : F)⁻¹) ^ (a + d)) := by
-            rw [hsmul_eq, pow_add, mul_comm (((2 : F)⁻¹) ^ a), ← mul_assoc]
-            have hinv : ((2 : ℤ) ^ d : F) * ((2 : F)⁻¹) ^ d = 1 := by
-              rw [← mul_pow]
-              push_cast
-              rw [mul_inv_cancel₀ h2ne, one_pow]
-            push_cast at hinv ⊢
-            rw [hinv, one_mul]
-          rw [hmul]
-          exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton _)) }
-    obtain ⟨n, hn⟩ := monotone_stabilizes_iff_noetherian.mpr hnoeth M
-    have hmem : ((2 : F)⁻¹) ^ (n + 1) ∈ M n := by
-      rw [hn (n + 1) (Nat.le_succ n)]
-      exact Submodule.subset_span (Set.mem_singleton _)
-    change ((2 : F)⁻¹) ^ (n + 1) ∈ Submodule.span ℤ {((2 : F)⁻¹) ^ n} at hmem
-    rw [Submodule.mem_span_singleton] at hmem
-    obtain ⟨k, hk⟩ := hmem
-    rw [hsmul_eq] at hk
-    have hpow : (2 : F) ^ (n + 1) ≠ 0 := pow_ne_zero _ h2ne
-    have h1 : (1 : F) = (2 * k : ℤ) := by
-      have hmul := congrArg (fun z : F => z * (2 : F) ^ (n + 1)) hk
-      have hrhs : ((2 : F)⁻¹) ^ (n + 1) * (2 : F) ^ (n + 1) = 1 := by
-        rw [inv_pow, inv_mul_cancel₀ hpow]
-      have hlhs : (k : F) * ((2 : F)⁻¹) ^ n * (2 : F) ^ (n + 1) = (2 * k : ℤ) := by
-        rw [pow_succ, mul_assoc, ← mul_assoc (((2 : F)⁻¹) ^ n), inv_pow,
-          inv_mul_cancel₀ (pow_ne_zero n h2ne), one_mul]
-        push_cast
-        ring
-      exact hrhs.symm.trans (hmul.symm.trans hlhs)
-    have hzero : ((1 - 2 * k : ℤ) : F) = 0 := by
-      push_cast at h1 ⊢
-      linear_combination h1
-    have hne : (1 - 2 * k : ℤ) ≠ 0 := by omega
-    exact hne (Int.cast_eq_zero.mp hzero)
-  have hchar_pos : 0 < ringChar F := by
-    by_contra h0
-    have hz : ringChar F = 0 := by omega
-    have : CharP F 0 := ringChar.of_eq hz
-    exact hnotcz (CharP.charP_to_charZero F)
-  have hchar_zero : ((ringChar F : ℕ) : F) = 0 := ringChar.Nat.cast_ringChar
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := ℤ) (M := F)
-  let p := ringChar F
-  let f : (s → Fin p) → F := fun g => ∑ y : s, ((g y : ℕ) : ℤ) • (y : F)
-  have hsurj : Function.Surjective f := by
-    intro x
-    have hx : x ∈ Submodule.span ℤ (s : Set F) := hs.symm ▸ Submodule.mem_top
-    rw [Finsupp.mem_span_iff_linearCombination] at hx
-    obtain ⟨l, hl⟩ := hx
-    refine ⟨fun y => ⟨(l y % (p : ℤ)).toNat, ?_⟩, ?_⟩
-    · have hp0 : (0 : ℤ) < (p : ℤ) := by exact_mod_cast hchar_pos
-      have hnonneg : 0 ≤ l y % (p : ℤ) := Int.emod_nonneg (l y) hp0.ne'
-      have hlt : l y % (p : ℤ) < (p : ℤ) := Int.emod_lt_of_pos (l y) hp0
-      omega
-    · dsimp only [f]
-      rw [← hl, Finsupp.linearCombination_apply, Finsupp.sum_fintype]
-      · refine Finset.sum_congr rfl ?_
-        intro y _
-        have hp0 : (0 : ℤ) < (p : ℤ) := by exact_mod_cast hchar_pos
-        have hnonneg : 0 ≤ l y % (p : ℤ) := Int.emod_nonneg (l y) hp0.ne'
-        have hdiv := Int.emod_add_mul_ediv (l y) (p : ℤ)
-        have hcast : (((l y % (p : ℤ)).toNat : ℕ) : ℤ) = l y % (p : ℤ) :=
-          Int.toNat_of_nonneg hnonneg
-        rw [hcast]
-        have hdiff : l y - l y % (p : ℤ) = (p : ℤ) * (l y / (p : ℤ)) := by omega
-        have hzmul : (l y - l y % (p : ℤ)) • (y : F) = 0 := by
-          rw [hdiff, hsmul_eq]
-          push_cast
-          rw [hchar_zero, zero_mul, zero_mul]
-        rw [sub_smul, sub_eq_zero] at hzmul
-        exact hzmul.symm
-      · intro y
-        simp
-  exact Finite.of_surjective f hsurj
-
-private lemma exists_finite_field_hom_ne_zero {S : Set ℝ} (hS : S.Finite)
-    (a : Algebra.adjoin ℤ S) (ha : a ≠ 0) :
-    ∃ (F : Type) (_ : Field F) (_ : Finite F) (φ : Algebra.adjoin ℤ S →+* F), φ a ≠ 0 := by
-  let A := Algebra.adjoin ℤ S
-  have : Algebra.FiniteType ℤ A := Algebra.FiniteType.adjoin_of_finite hS
-  have : IsJacobsonRing ℤ := isJacobsonRing_int
-  let L := Localization.Away a
-  have hmem : Submonoid.powers a ≤ nonZeroDivisors A :=
-    Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero ha)
-  have hinj : Function.Injective (algebraMap A L) := IsLocalization.injective L hmem
-  have : Nontrivial L := hinj.nontrivial
-  have : Monoid.FG (Submonoid.powers a) := by
-    refine ⟨{⟨a, Submonoid.mem_powers a⟩}, ?_⟩
-    rw [eq_top_iff]
-    rintro ⟨x, ⟨n, rfl⟩⟩ _
-    have hpow : (⟨a, Submonoid.mem_powers a⟩ : Submonoid.powers a) ^ n =
-        ⟨a ^ n, ⟨n, rfl⟩⟩ := by
-      ext
-      simp
-    rw [← hpow]
-    exact Submonoid.pow_mem _ (Submonoid.subset_closure (by simp)) n
-  have : Algebra.FiniteType A L := IsLocalization.finiteType_of_monoid_fg (Submonoid.powers a) L
-  have : Algebra.FiniteType ℤ L := Algebra.FiniteType.trans (R := ℤ) (S := A) (A := L) ‹_› ‹_›
-  obtain ⟨m, hm⟩ := Ideal.exists_maximal L
-  let _ : Field (L ⧸ m) := Ideal.Quotient.field m
-  have : Algebra.FiniteType ℤ (L ⧸ m) :=
-    Algebra.FiniteType.of_surjective (Ideal.Quotient.mkₐ ℤ m) Ideal.Quotient.mk_surjective
-  have : Finite (L ⧸ m) := finite_of_field_finite_type_int (L ⧸ m)
-  let φ : A →+* (L ⧸ m) := (Ideal.Quotient.mk m).comp (algebraMap A L)
-  have hunit : IsUnit (φ a) := (IsLocalization.Away.algebraMap_isUnit a).map (Ideal.Quotient.mk m)
-  exact ⟨L ⧸ m, inferInstance, inferInstance, φ, hunit.ne_zero⟩
-
-private lemma residuallyFinite_of_matrix_hom {G B : Type} [Group G] [Fintype B] [DecidableEq B]
-    {S : Set ℝ} (hS : S.Finite)
-    (ρ : G →* (Matrix B B (Algebra.adjoin ℤ S))ˣ) (hinj : Function.Injective ρ) :
-    Group.ResiduallyFinite G := by
-  apply Group.residuallyFinite_of_forall_exists_finite_monoidHom
-  intro g hg
-  have hne : ρ g ≠ 1 := fun h => hg (hinj (h.trans (map_one ρ).symm))
-  have hmat_ne : (ρ g : Matrix B B (Algebra.adjoin ℤ S)) ≠ 1 :=
-    fun h => hne (Units.ext h)
-  have hex : ∃ p q : B, (ρ g : Matrix B B (Algebra.adjoin ℤ S)) p q ≠ (1 : Matrix B B _) p q := by
-    by_contra hall
-    push Not at hall
-    exact hmat_ne (Matrix.ext hall)
-  obtain ⟨p, q, hpq⟩ := hex
-  let a : Algebra.adjoin ℤ S := (ρ g : Matrix B B _) p q - (1 : Matrix B B _) p q
-  have ha : a ≠ 0 := sub_ne_zero.mpr hpq
-  obtain ⟨F, _, _, φ, hφa⟩ := exists_finite_field_hom_ne_zero hS a ha
-  let ψ : G →* (Matrix B B F)ˣ := (Units.map (φ.mapMatrix).toMonoidHom).comp ρ
-  refine ⟨(Matrix B B F)ˣ, inferInstance, inferInstance, ψ, ?_⟩
-  intro hψ
-  have h1 : ((ψ g : Matrix B B F) p q) = (1 : Matrix B B F) p q := by
-    rw [hψ]
-    rfl
-  have h2 : φ ((ρ g : Matrix B B _) p q) = φ ((1 : Matrix B B _) p q) := by
-    simpa [ψ, RingHom.mapMatrix_apply, Matrix.one_apply] using h1
-  apply hφa
-  change φ ((ρ g : Matrix B B _) p q - (1 : Matrix B B _) p q) = 0
-  rw [map_sub, h2, sub_self]
-
-/-! ## Part 2: Chebyshev Polynomials and Tits' Faithful Representation -/
-
-private def cheb (c : ℝ) : ℕ → ℝ
-  | 0 => 0
-  | 1 => 1
-  | n + 2 => 2 * c * cheb c (n + 1) - cheb c n
-
-private lemma cheb_one (n : ℕ) : cheb 1 n = (n : ℝ) := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    match n with
-    | 0 => simp [cheb]
-    | 1 => simp [cheb]
-    | k + 2 =>
-      rw [cheb, ih (k + 1) (by omega), ih k (by omega)]
+lemma altMat_mulVec_inf (M : CoxeterMatrix B) {i j : B} (_hij : i ≠ j)
+    (hM : M i j = 0) (r : ℕ) :
+    (altMat M i j r).mulVec (Pi.single i (1 : ℝ)) =
+      if Even r then ((r + 1 : ℕ) : ℝ) • Pi.single i (1 : ℝ) + (r : ℝ) • Pi.single j (1 : ℝ)
+      else (r : ℝ) • Pi.single i (1 : ℝ) + ((r + 1 : ℕ) : ℝ) • Pi.single j (1 : ℝ) := by
+  have hc : titsForm M i j = -1 := by simp [titsForm, hM]
+  have hcj : titsForm M j i = -1 := by rw [titsForm_symm, hc]
+  induction r with
+  | zero =>
+    rw [altMat, Matrix.one_mulVec]
+    simp
+  | succ r ih =>
+    rw [altMat, ← Matrix.mulVec_mulVec, ih]
+    by_cases hr : Even r
+    · have hr1 : ¬ Even (r + 1) := by simpa [Nat.even_add_one] using hr
+      rw [if_pos hr, if_pos hr, if_neg hr1]
+      simp only [Matrix.mulVec_add, Matrix.mulVec_smul, reflMat_mulVec_basis, titsForm_self, hcj]
+      ext p
+      simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
+      push_cast
+      ring
+    · have hr1 : Even (r + 1) := by simpa [Nat.even_add_one] using hr
+      rw [if_neg hr, if_neg hr, if_pos hr1]
+      simp only [Matrix.mulVec_add, Matrix.mulVec_smul, reflMat_mulVec_basis, titsForm_self, hc]
+      ext p
+      simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
       push_cast
       ring
 
-private lemma sin_mul_cheb_cos (θ : ℝ) (n : ℕ) :
-    Real.sin θ * cheb (Real.cos θ) n = Real.sin ((n : ℝ) * θ) := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    match n with
-    | 0 => simp [cheb]
-    | 1 => simp [cheb]
-    | k + 2 =>
-      rw [cheb]
-      have h1 := ih (k + 1) (by omega)
-      have h0 := ih k (by omega)
-      have hlhs : Real.sin θ * (2 * Real.cos θ * cheb (Real.cos θ) (k + 1) - cheb (Real.cos θ) k) =
-          2 * Real.cos θ * (Real.sin θ * cheb (Real.cos θ) (k + 1)) -
-            (Real.sin θ * cheb (Real.cos θ) k) := by ring
-      rw [hlhs, h1, h0]
-      have hadd := Real.sin_add (((k : ℝ) + 1) * θ) θ
-      have hsub := Real.sin_sub (((k : ℝ) + 1) * θ) θ
-      have heq1 : ((k + 2 : ℕ) : ℝ) * θ = ((k : ℝ) + 1) * θ + θ := by push_cast; ring
-      have heq2 : (k : ℝ) * θ = ((k : ℝ) + 1) * θ - θ := by ring
-      have heq3 : ((k + 1 : ℕ) : ℝ) * θ = ((k : ℝ) + 1) * θ := by push_cast; ring
-      rw [heq1, heq2, heq3, hadd, hsub]
+private lemma pow_reflMat_mulVec_self (M : CoxeterMatrix B) {i j : B} (hij : i ≠ j)
+    (hM : M i j ≠ 0) :
+    ((reflMat M i * reflMat M j) ^ (M i j)).mulVec (Pi.single i (1 : ℝ)) = Pi.single i (1 : ℝ) := by
+  rw [← altMat_even_mul, altMat_mulVec_finite M hij hM (2 * M i j)]
+  have heven : Even (2 * M i j) := ⟨M i j, two_mul _⟩
+  rw [if_pos heven]
+  let θ := Real.pi / (M i j : ℝ)
+  have hm2 : 2 ≤ M i j := by
+    have h1 := M.off_diagonal i j hij
+    omega
+  have hmpos : (0 : ℝ) < (M i j : ℝ) := by exact_mod_cast (by omega : 0 < M i j)
+  have hθpos : 0 < θ := div_pos Real.pi_pos hmpos
+  have hθlt : θ < Real.pi := div_lt_self Real.pi_pos (by exact_mod_cast (by omega : 1 < M i j))
+  have hsin : Real.sin θ ≠ 0 := (Real.sin_pos_of_pos_of_lt_pi hθpos hθlt).ne'
+  have hmne : (M i j : ℝ) ≠ 0 := hmpos.ne'
+  have h2m : cheb θ (2 * M i j) = 0 := by
+    change Real.sin (((2 * M i j : ℕ) : ℝ) * θ) / Real.sin θ = 0
+    have harg : (((2 * M i j : ℕ) : ℝ) * θ) = 2 * Real.pi := by
+      dsimp [θ]
+      push_cast
+      field_simp [hmne]
+    rw [harg, Real.sin_two_pi, zero_div]
+  have h2m1 : cheb θ (2 * M i j + 1) = 1 := by
+    change Real.sin (((2 * M i j + 1 : ℕ) : ℝ) * θ) / Real.sin θ = 1
+    have harg : (((2 * M i j + 1 : ℕ) : ℝ) * θ) = θ + 2 * Real.pi := by
+      dsimp [θ]
+      push_cast
+      field_simp [hmne]
       ring
+    rw [harg, Real.sin_add_two_pi, div_self hsin]
+  rw [h2m, h2m1, one_smul, zero_smul, add_zero]
 
-private lemma cheb_cos_pi_div_nonneg {m n : ℕ} (hm : 2 ≤ m) (hn : n ≤ m) :
-    0 ≤ cheb (Real.cos (Real.pi / (m : ℝ))) n := by
-  have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
-  have hθ_pos : 0 < Real.pi / (m : ℝ) := div_pos Real.pi_pos hm_pos
-  have hθ_lt : Real.pi / (m : ℝ) < Real.pi := by
-    rw [div_lt_iff₀ hm_pos]
-    have hm1 : (1 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 1 < m)
-    nlinarith [Real.pi_pos]
-  have hsin_pos : 0 < Real.sin (Real.pi / (m : ℝ)) := Real.sin_pos_of_pos_of_lt_pi hθ_pos hθ_lt
-  have hprod := sin_mul_cheb_cos (Real.pi / (m : ℝ)) n
-  have hangle_nonneg : 0 ≤ (n : ℝ) * (Real.pi / (m : ℝ)) := by positivity
-  have hangle_le : (n : ℝ) * (Real.pi / (m : ℝ)) ≤ Real.pi := by
-    rw [mul_div_assoc', div_le_iff₀ hm_pos]
-    have hnm : (n : ℝ) ≤ (m : ℝ) := by exact_mod_cast hn
-    nlinarith [Real.pi_pos]
-  have hsin_nonneg : 0 ≤ Real.sin ((n : ℝ) * (Real.pi / (m : ℝ))) :=
-    Real.sin_nonneg_of_nonneg_of_le_pi hangle_nonneg hangle_le
-  nlinarith
+private lemma reflMat_pair_pow_mul_symm (M : CoxeterMatrix B) (i j : B) (m : ℕ) :
+    (reflMat M i * reflMat M j) ^ m * (reflMat M j * reflMat M i) ^ m = 1 := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    calc
+      (reflMat M i * reflMat M j) ^ (m + 1) * (reflMat M j * reflMat M i) ^ (m + 1)
+          = (reflMat M i * reflMat M j) * ((reflMat M i * reflMat M j) ^ m *
+              (reflMat M j * reflMat M i) ^ m) * (reflMat M j * reflMat M i) := by
+            rw [pow_succ', pow_succ]
+            simp only [mul_assoc]
+      _ = (reflMat M i * reflMat M j) * 1 * (reflMat M j * reflMat M i) := by rw [ih]
+      _ = reflMat M i * (reflMat M j * reflMat M j) * reflMat M i := by
+            simp only [mul_one, mul_assoc]
+      _ = 1 := by rw [reflMat_mul_self, mul_one, reflMat_mul_self]
 
-private lemma cheb_cos_pi_div_two_mul {m : ℕ} (hm : 2 ≤ m) :
-    cheb (Real.cos (Real.pi / (m : ℝ))) (2 * m) = 0 := by
-  have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
-  have hθ_pos : 0 < Real.pi / (m : ℝ) := div_pos Real.pi_pos hm_pos
-  have hθ_lt : Real.pi / (m : ℝ) < Real.pi := by
-    rw [div_lt_iff₀ hm_pos]
-    have hm1 : (1 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 1 < m)
-    nlinarith [Real.pi_pos]
-  have hsin_ne : Real.sin (Real.pi / (m : ℝ)) ≠ 0 :=
-    (Real.sin_pos_of_pos_of_lt_pi hθ_pos hθ_lt).ne'
-  have hprod := sin_mul_cheb_cos (Real.pi / (m : ℝ)) (2 * m)
-  have harg : ((2 * m : ℕ) : ℝ) * (Real.pi / (m : ℝ)) = 2 * Real.pi := by
-    push_cast
-    field_simp [hm_pos.ne']
-  rw [harg, Real.sin_two_pi] at hprod
-  exact (mul_eq_zero.mp hprod).resolve_left hsin_ne
-
-private lemma cheb_cos_pi_div_two_mul_succ {m : ℕ} (hm : 2 ≤ m) :
-    cheb (Real.cos (Real.pi / (m : ℝ))) (2 * m + 1) = 1 := by
-  have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
-  have hθ_pos : 0 < Real.pi / (m : ℝ) := div_pos Real.pi_pos hm_pos
-  have hθ_lt : Real.pi / (m : ℝ) < Real.pi := by
-    rw [div_lt_iff₀ hm_pos]
-    have hm1 : (1 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 1 < m)
-    nlinarith [Real.pi_pos]
-  have hsin_ne : Real.sin (Real.pi / (m : ℝ)) ≠ 0 :=
-    (Real.sin_pos_of_pos_of_lt_pi hθ_pos hθ_lt).ne'
-  have hprod := sin_mul_cheb_cos (Real.pi / (m : ℝ)) (2 * m + 1)
-  have harg : ((2 * m + 1 : ℕ) : ℝ) * (Real.pi / (m : ℝ)) = Real.pi / (m : ℝ) + 2 * Real.pi := by
-    push_cast
-    field_simp [hm_pos.ne']
-    ring
-  rw [harg, Real.sin_add_two_pi] at hprod
-  exact mul_left_cancel₀ hsin_ne (by simpa using hprod)
-
-section TitsBasic
-
-variable {B : Type} (M : CoxeterMatrix B)
-
-private noncomputable def gram (i j : B) : ℝ :=
-  if M i j = 0 then -1 else -Real.cos (Real.pi / (M i j : ℝ))
-
-private lemma gram_self (i : B) : gram M i i = 1 := by
-  simp [gram]
-
-private lemma gram_symm (i j : B) : gram M i j = gram M j i := by
-  have h : M i j = M j i := M.symmetric i j
-  simp [gram, h]
-
-private def altLeft (i j : B) : ℕ → M.Group
-  | 0 => 1
-  | r + 1 => (if Even r then M.simple j else M.simple i) * altLeft i j r
-
-private lemma altLeft_succ_right (i j : B) (r : ℕ) :
-    altLeft M i j (r + 1) = altLeft M j i r * M.simple j := by
-  induction r generalizing i j with
-  | zero => simp [altLeft]
-  | succ r ih =>
-    rw [altLeft, ih i j, altLeft, mul_assoc]
-    by_cases hr : Even r
-    · have hne : ¬ Even (r + 1) := by simpa [Nat.even_add_one] using hr
-      simp [hr, hne]
-    · have hev : Even (r + 1) := by simpa [Nat.even_add_one] using hr
-      simp [hr, hev]
-
-private lemma length_altLeft_le (i j : B) (r : ℕ) :
-    M.toCoxeterSystem.length (altLeft M i j r) ≤ r := by
-  induction r with
-  | zero => simp [altLeft]
-  | succ r ih =>
-    rw [altLeft]
-    have h1 := M.toCoxeterSystem.length_mul_le
-      (if Even r then M.simple j else M.simple i) (altLeft M i j r)
-    have h2 : M.toCoxeterSystem.length (if Even r then M.simple j else M.simple i) = 1 := by
-      split_ifs <;>
-        simpa [CoxeterMatrix.toCoxeterSystem_simple] using M.toCoxeterSystem.length_simple _
+lemma reflMat_pair_pow_eq_one (M : CoxeterMatrix B) {i j : B} (hij : i ≠ j)
+    (hM : M i j ≠ 0) :
+    (reflMat M i * reflMat M j) ^ (M i j) = 1 := by
+  let A := (reflMat M i * reflMat M j) ^ (M i j)
+  have hAi : A.mulVec (Pi.single i (1 : ℝ)) = Pi.single i (1 : ℝ) :=
+    pow_reflMat_mulVec_self M hij hM
+  have hB : ((reflMat M j * reflMat M i) ^ (M j i)).mulVec (Pi.single j (1 : ℝ)) =
+      Pi.single j (1 : ℝ) :=
+    pow_reflMat_mulVec_self M hij.symm (by simpa [M.symmetric] using hM)
+  rw [M.symmetric j i] at hB
+  have hAj : A.mulVec (Pi.single j (1 : ℝ)) = Pi.single j (1 : ℝ) := by
+    calc
+      A.mulVec (Pi.single j (1 : ℝ))
+          = A.mulVec (((reflMat M j * reflMat M i) ^ (M i j)).mulVec (Pi.single j (1 : ℝ))) := by
+            rw [hB]
+      _ = (A * (reflMat M j * reflMat M i) ^ (M i j)).mulVec (Pi.single j (1 : ℝ)) := by
+            rw [Matrix.mulVec_mulVec]
+      _ = (1 : Matrix B B ℝ).mulVec (Pi.single j (1 : ℝ)) := by
+            rw [reflMat_pair_pow_mul_symm]
+      _ = Pi.single j (1 : ℝ) := Matrix.one_mulVec _
+  have hm2 : 2 ≤ M i j := by
+    have h1 := M.off_diagonal i j hij
     omega
-
-private lemma altLeft_mul_altLeft_eq_pow (i j : B) (k : ℕ) :
-    altLeft M i j (2 * k) = (M.simple i * M.simple j) ^ k ∧
-      altLeft M i j (2 * k + 1) = M.simple j * (M.simple i * M.simple j) ^ k := by
-  induction k with
-  | zero => simp [altLeft]
-  | succ k ih =>
-    have hev : Even (2 * k) := ⟨k, by omega⟩
-    have hodd : ¬ Even (2 * k + 1) := by
-      rw [Nat.even_add_one]
-      exact not_not.mpr hev
-    have h2 : altLeft M i j (2 * (k + 1)) = (M.simple i * M.simple j) ^ (k + 1) := by
-      rw [show 2 * (k + 1) = (2 * k + 1) + 1 by omega, altLeft, if_neg hodd, ih.2,
-        pow_succ', mul_assoc]
-    have hev2 : Even (2 * (k + 1)) := ⟨k + 1, by omega⟩
-    have h21 : altLeft M i j (2 * (k + 1) + 1) =
-        M.simple j * (M.simple i * M.simple j) ^ (k + 1) := by
-      rw [altLeft, if_pos hev2, h2]
-    exact ⟨h2, h21⟩
-
-private lemma altLeft_swap_at_entry (i j : B) :
-    altLeft M i j (M i j) = altLeft M j i (M i j) := by
-  have hrel : (M.simple i * M.simple j) ^ M i j = 1 := by
-    simpa [CoxeterMatrix.toCoxeterSystem_simple] using
-      M.toCoxeterSystem.simple_mul_simple_pow i j
-  have hsi : M.simple i * M.simple i = 1 := by
-    simpa [CoxeterMatrix.toCoxeterSystem_simple] using
-      M.toCoxeterSystem.simple_mul_simple_self i
-  have hsj : M.simple j * M.simple j = 1 := by
-    simpa [CoxeterMatrix.toCoxeterSystem_simple] using
-      M.toCoxeterSystem.simple_mul_simple_self j
-  have hinv_pair : (M.simple i * M.simple j) * (M.simple j * M.simple i) = 1 := by
-    rw [mul_assoc, ← mul_assoc (M.simple j), hsj, one_mul, hsi]
-  have hinv_eq : (M.simple i * M.simple j)⁻¹ = M.simple j * M.simple i :=
-    inv_eq_of_mul_eq_one_right hinv_pair
-  rcases Nat.even_or_odd (M i j) with ⟨k, hk⟩ | ⟨k, hk⟩
-  · have h2k : M i j = 2 * k := by omega
-    rw [h2k, (altLeft_mul_altLeft_eq_pow M i j k).1, (altLeft_mul_altLeft_eq_pow M j i k).1]
-    rw [h2k, mul_comm 2 k, pow_mul, pow_two] at hrel
-    have hinv_k : ((M.simple i * M.simple j) ^ k)⁻¹ = (M.simple i * M.simple j) ^ k :=
-      inv_eq_of_mul_eq_one_right hrel
-    rw [← inv_pow, hinv_eq] at hinv_k
-    exact hinv_k.symm
-  · rw [hk, (altLeft_mul_altLeft_eq_pow M i j k).2, (altLeft_mul_altLeft_eq_pow M j i k).2]
-    rw [hk, pow_succ, mul_comm 2 k, pow_mul, pow_two] at hrel
-    have hlhs :
-        ((M.simple i * M.simple j) ^ k * M.simple i) *
-          (M.simple j * (M.simple i * M.simple j) ^ k) = 1 := by
-      set g := M.simple i * M.simple j
-      calc
-        (g ^ k * M.simple i) * (M.simple j * g ^ k)
-            = g ^ k * g * g ^ k := by simp [g, mul_assoc]
-        _ = g ^ k * (g * g ^ k) := by rw [mul_assoc]
-        _ = g ^ k * (g ^ k * g) := by rw [← pow_succ', ← pow_succ]
-        _ = g ^ k * g ^ k * g := by rw [← mul_assoc]
-        _ = 1 := hrel
-    have hrhs :
-        ((M.simple i * M.simple j) ^ k * M.simple i) *
-          (M.simple i * (M.simple j * M.simple i) ^ k) = 1 := by
-      calc
-        ((M.simple i * M.simple j) ^ k * M.simple i) *
-            (M.simple i * (M.simple j * M.simple i) ^ k)
-            = (M.simple i * M.simple j) ^ k * (M.simple i * M.simple i) *
-                (M.simple j * M.simple i) ^ k := by simp [mul_assoc]
-        _ = (M.simple i * M.simple j) ^ k * ((M.simple i * M.simple j) ^ k)⁻¹ := by
-              rw [hsi, mul_one, ← inv_pow, hinv_eq]
-        _ = 1 := mul_inv_cancel _
-    exact mul_left_cancel (hlhs.trans hrhs.symm)
-
-private lemma dihedral_coset_decomp (i j : B) (w : M.Group)
-    (hwi : ¬ M.toCoxeterSystem.IsRightDescent w i) :
-    ∃ (u : M.Group) (r : ℕ),
-      ¬ M.toCoxeterSystem.IsRightDescent u i ∧
-      ¬ M.toCoxeterSystem.IsRightDescent u j ∧
-      w = u * altLeft M i j r ∧
-      M.toCoxeterSystem.length w = M.toCoxeterSystem.length u + r := by
-  have hgen : ∀ n : ℕ, ∀ (a b : B) (x : M.Group),
-      M.toCoxeterSystem.length x = n → ¬ M.toCoxeterSystem.IsRightDescent x a →
-      ∃ (u : M.Group) (r : ℕ),
-        ¬ M.toCoxeterSystem.IsRightDescent u a ∧ ¬ M.toCoxeterSystem.IsRightDescent u b ∧
-        x = u * altLeft M a b r ∧ M.toCoxeterSystem.length x = M.toCoxeterSystem.length u + r := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      intro a b x hlen hxa
-      by_cases hxb : M.toCoxeterSystem.IsRightDescent x b
-      · have hlen' : M.toCoxeterSystem.length (x * M.simple b) + 1 = n := by
-          have hd := M.toCoxeterSystem.isRightDescent_iff.mp hxb
-          rw [CoxeterMatrix.toCoxeterSystem_simple] at hd
-          omega
-        have hnotb : ¬ M.toCoxeterSystem.IsRightDescent (x * M.simple b) b := by
-          rw [CoxeterSystem.not_isRightDescent_iff, CoxeterMatrix.toCoxeterSystem_simple]
-          have hsq : M.simple b * M.simple b = 1 := by
-            have := M.toCoxeterSystem.simple_mul_simple_self b
-            rwa [CoxeterMatrix.toCoxeterSystem_simple] at this
-          rw [mul_assoc, hsq, mul_one]
-          omega
-        obtain ⟨u, r, hub, hua, hux, hlu⟩ := ih (M.toCoxeterSystem.length (x * M.simple b))
-          (by omega) b a (x * M.simple b) rfl hnotb
-        refine ⟨u, r + 1, hua, hub, ?_, ?_⟩
-        · have hsq : M.simple b * M.simple b = 1 := by
-            have := M.toCoxeterSystem.simple_mul_simple_self b
-            rwa [CoxeterMatrix.toCoxeterSystem_simple] at this
-          calc
-            x = (x * M.simple b) * M.simple b := by rw [mul_assoc, hsq, mul_one]
-            _ = (u * altLeft M b a r) * M.simple b := by rw [hux]
-            _ = u * altLeft M a b (r + 1) := by rw [mul_assoc, altLeft_succ_right]
-        · omega
-      · exact ⟨x, 0, hxa, hxb, by simp [altLeft], by simp⟩
-  exact hgen (M.toCoxeterSystem.length w) i j w rfl hwi
-
-private lemma altLeft_split (i j : B) (r m : ℕ) (hrm : m ≤ r) :
-    ∃ v : M.Group,
-      M.toCoxeterSystem.length v ≤ r - m ∧
-      altLeft M i j r = v * altLeft M i j m := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hrm
-  clear hrm
-  induction k with
-  | zero =>
-    exact ⟨1, by simp, by simp⟩
-  | succ k ih =>
-    obtain ⟨v, hvlen, hveq⟩ := ih
-    rw [show k + 1 + m = (k + m) + 1 by omega, altLeft, hveq, ← mul_assoc]
-    refine ⟨(if Even (k + m) then M.simple j else M.simple i) * v, ?_, rfl⟩
-    have h1 := M.toCoxeterSystem.length_mul_le
-      (if Even (k + m) then M.simple j else M.simple i) v
-    have h2 : M.toCoxeterSystem.length (if Even (k + m) then M.simple j else M.simple i) = 1 := by
-      split_ifs <;>
-        simpa [CoxeterMatrix.toCoxeterSystem_simple] using M.toCoxeterSystem.length_simple _
-    omega
-
-end TitsBasic
-
-section Tits
-
-variable {B : Type} [Fintype B] [DecidableEq B] (M : CoxeterMatrix B)
-
-private noncomputable def reflMat (i : B) : Matrix B B ℝ :=
-  Matrix.of fun r c => (if r = c then (1 : ℝ) else 0) - if r = i then 2 * gram M i c else 0
-
-private lemma reflMat_mulVec_single (i k : B) :
-    reflMat M i *ᵥ Pi.single k (1 : ℝ) =
-      Pi.single k (1 : ℝ) - (2 * gram M i k) • Pi.single i (1 : ℝ) := by
-  ext r
-  simp only [reflMat, Matrix.mulVec, dotProduct, Matrix.of_apply, Pi.sub_apply, Pi.smul_apply,
-    smul_eq_mul]
-  rw [Finset.sum_eq_single k]
-  · by_cases hri : r = i <;> by_cases hrk : r = k <;> simp [hri, hrk, Pi.single_apply]
-  · intro c _ hck
-    simp [hck]
-  · intro hk
-    exact (hk (Finset.mem_univ k)).elim
-
-private lemma reflMat_mulVec_single_self (i : B) :
-    reflMat M i *ᵥ Pi.single i (1 : ℝ) = -Pi.single i (1 : ℝ) := by
-  rw [reflMat_mulVec_single, gram_self]
-  ext r
-  simp
-  ring
-
-private lemma matrix_eq_of_mulVec_single {P Q : Matrix B B ℝ}
-    (h : ∀ k : B, P *ᵥ Pi.single k (1 : ℝ) = Q *ᵥ Pi.single k (1 : ℝ)) : P = Q := by
-  ext r k
-  have hk := congrFun (h k) r
-  simpa [Matrix.mulVec, dotProduct, Pi.single_apply] using hk
-
-private lemma reflMat_mul_self (i : B) : reflMat M i * reflMat M i = 1 := by
-  apply matrix_eq_of_mulVec_single
-  intro k
-  rw [← Matrix.mulVec_mulVec, reflMat_mulVec_single, Matrix.mulVec_sub, Matrix.mulVec_smul,
-    reflMat_mulVec_single, reflMat_mulVec_single_self, Matrix.one_mulVec]
-  ext r
-  simp
-
-private noncomputable def reflUnit (i : B) : (Matrix B B ℝ)ˣ :=
-  ⟨reflMat M i, reflMat M i, reflMat_mul_self M i, reflMat_mul_self M i⟩
-
-private lemma reflMat_pair_pow_mulVec_single {i j : B} (_hij : i ≠ j) (k : ℕ) :
-    let c := -gram M i j
-    ((reflMat M i * reflMat M j) ^ k) *ᵥ Pi.single i (1 : ℝ) =
-      cheb c (2 * k + 1) • Pi.single i (1 : ℝ) + cheb c (2 * k) • Pi.single j (1 : ℝ) := by
-  dsimp only
-  set c := -gram M i j
-  have hsi : reflMat M i *ᵥ Pi.single j (1 : ℝ) =
-      Pi.single j (1 : ℝ) + (2 * c) • Pi.single i (1 : ℝ) := by
-    rw [reflMat_mulVec_single]
-    ext r
-    simp [c]
+  let θ := Real.pi / (M i j : ℝ)
+  have hmpos : (0 : ℝ) < (M i j : ℝ) := by exact_mod_cast (by omega : 0 < M i j)
+  have hθpos : 0 < θ := div_pos Real.pi_pos hmpos
+  have hθlt : θ < Real.pi := div_lt_self Real.pi_pos (by exact_mod_cast (by omega : 1 < M i j))
+  have hsin : Real.sin θ ≠ 0 := (Real.sin_pos_of_pos_of_lt_pi hθpos hθlt).ne'
+  have hc : titsForm M i j = -Real.cos θ := by simp [titsForm, hM, θ]
+  have hcj : titsForm M j i = -Real.cos θ := by rw [titsForm_symm, hc]
+  let d : ℝ := 1 - Real.cos θ ^ 2
+  have hd_eq : d = Real.sin θ ^ 2 := by
+    have := Real.sin_sq_add_cos_sq θ
+    dsimp [d]
+    linarith
+  have hd_ne : d ≠ 0 := by
+    rw [hd_eq]
+    exact pow_ne_zero 2 hsin
+  apply Matrix.ext_of_mulVec_single
+  intro q
+  rw [Matrix.one_mulVec]
+  let v : B → ℝ := Pi.single q (1 : ℝ)
+  change A.mulVec v = v
+  let α : ℝ := ∑ x : B, titsForm M i x * v x
+  let β : ℝ := ∑ x : B, titsForm M j x * v x
+  let a : ℝ := (α + Real.cos θ * β) / d
+  let b : ℝ := (Real.cos θ * α + β) / d
+  let w : B → ℝ := v - a • Pi.single i (1 : ℝ) - b • Pi.single j (1 : ℝ)
+  have hwi : (∑ x : B, titsForm M i x * w x) = 0 := by
+    have hsum : (∑ x : B, titsForm M i x * w x) =
+        α - a * titsForm M i i - b * titsForm M i j := by
+      simp only [w, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, mul_sub, Finset.sum_sub_distrib, α]
+      have s1 : (∑ x : B, titsForm M i x * (a * (Pi.single i (1 : ℝ) : B → ℝ) x)) =
+          a * titsForm M i i := by
+        simp [Pi.single_apply, mul_comm]
+      have s2 : (∑ x : B, titsForm M i x * (b * (Pi.single j (1 : ℝ) : B → ℝ) x)) =
+          b * titsForm M i j := by
+        simp [Pi.single_apply, mul_comm]
+      rw [s1, s2]
+    rw [hsum, titsForm_self, hc]
+    dsimp [a, b]
+    field_simp [hd_ne]
+    dsimp [d]
     ring
-  have hsj : reflMat M j *ᵥ Pi.single i (1 : ℝ) =
-      Pi.single i (1 : ℝ) + (2 * c) • Pi.single j (1 : ℝ) := by
-    rw [reflMat_mulVec_single, gram_symm M j i]
-    ext r
-    simp [c]
+  have hwj : (∑ x : B, titsForm M j x * w x) = 0 := by
+    have hsum : (∑ x : B, titsForm M j x * w x) =
+        β - a * titsForm M j i - b * titsForm M j j := by
+      simp only [w, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, mul_sub, Finset.sum_sub_distrib, β]
+      have s1 : (∑ x : B, titsForm M j x * (a * (Pi.single i (1 : ℝ) : B → ℝ) x)) =
+          a * titsForm M j i := by
+        simp [Pi.single_apply, mul_comm]
+      have s2 : (∑ x : B, titsForm M j x * (b * (Pi.single j (1 : ℝ) : B → ℝ) x)) =
+          b * titsForm M j j := by
+        simp [Pi.single_apply, mul_comm]
+      rw [s1, s2]
+    rw [hsum, titsForm_self, hcj]
+    dsimp [a, b]
+    field_simp [hd_ne]
+    dsimp [d]
     ring
-  induction k with
-  | zero =>
-    rw [pow_zero, Matrix.one_mulVec]
-    simp [cheb]
-  | succ k ih =>
-    rw [pow_succ', ← Matrix.mulVec_mulVec, ih, ← Matrix.mulVec_mulVec]
-    simp only [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_neg,
-      hsj, hsi, reflMat_mulVec_single_self]
-    have h1 : cheb c (2 * (k + 1)) = 2 * c * cheb c (2 * k + 1) - cheb c (2 * k) := by
-      rw [show 2 * (k + 1) = 2 * k + 2 by omega, cheb]
-    have h2 : cheb c (2 * (k + 1) + 1) =
-        2 * c * cheb c (2 * (k + 1)) - cheb c (2 * k + 1) := by
-      rw [show 2 * (k + 1) + 1 = (2 * k + 1) + 2 by omega, cheb,
-        show 2 * (k + 1) = (2 * k + 1) + 1 by omega]
-    ext r
-    simp only [Pi.add_apply, Pi.smul_apply, Pi.neg_apply, smul_eq_mul, h2, h1]
-    ring
+  have hriw : (reflMat M i).mulVec w = w := by
+    rw [reflMat_mulVec, hwi, mul_zero, zero_smul, sub_zero]
+  have hrjw : (reflMat M j).mulVec w = w := by
+    rw [reflMat_mulVec, hwj, mul_zero, zero_smul, sub_zero]
+  have hAw : A.mulVec w = w := by
+    change ((reflMat M i * reflMat M j) ^ (M i j)).mulVec w = w
+    induction (M i j) with
+    | zero => simp
+    | succ m ihm =>
+      rw [pow_succ', ← Matrix.mulVec_mulVec, ihm, ← Matrix.mulVec_mulVec, hrjw, hriw]
+  have hv_eq : v = a • Pi.single i (1 : ℝ) + b • Pi.single j (1 : ℝ) + w := by
+    ext x
+    simp [w]
+  rw [hv_eq, Matrix.mulVec_add, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul,
+    hAi, hAj, hAw]
 
-private lemma reflMat_coxeter_rel (i j : B) :
-    (reflMat M i * reflMat M j) ^ M i j = 1 := by
+lemma reflUnit_isLiftable (M : CoxeterMatrix B) : M.IsLiftable (reflUnit M) := by
+  intro i j
+  apply Units.ext
+  push_cast
+  simp only [reflUnit_val]
   by_cases hij : i = j
   · subst hij
     rw [M.diagonal i, pow_one, reflMat_mul_self]
-  by_cases hm0 : M i j = 0
-  · rw [hm0, pow_zero]
-  have hm2 : 2 ≤ M i j := by
-    have hne1 : M i j ≠ 1 := M.off_diagonal i j hij
-    omega
-  set m := M i j
-  set T : Matrix B B ℝ := reflMat M i * reflMat M j
-  set c := -gram M i j
-  have hc_eq : c = Real.cos (Real.pi / (m : ℝ)) := by
-    simp [c, gram, hm0, m]
-  have hTi : (T ^ m) *ᵥ Pi.single i (1 : ℝ) = Pi.single i (1 : ℝ) := by
-    have h := reflMat_pair_pow_mulVec_single M hij m
-    dsimp only at h
-    change (T ^ m) *ᵥ Pi.single i (1 : ℝ) =
-      cheb c (2 * m + 1) • Pi.single i (1 : ℝ) + cheb c (2 * m) • Pi.single j (1 : ℝ) at h
-    rw [h, hc_eq, cheb_cos_pi_div_two_mul_succ hm2, cheb_cos_pi_div_two_mul hm2]
-    simp
-  have hTj : (T ^ m) *ᵥ Pi.single j (1 : ℝ) = Pi.single j (1 : ℝ) := by
-    have hsymm : M j i = m := M.symmetric j i
-    have hrev := reflMat_pair_pow_mulVec_single M (Ne.symm hij) m
-    dsimp only at hrev
-    have hcj : -gram M j i = Real.cos (Real.pi / (m : ℝ)) := by
-      rw [gram_symm M j i]
-      exact hc_eq
-    rw [hcj, cheb_cos_pi_div_two_mul_succ hm2, cheb_cos_pi_div_two_mul hm2] at hrev
-    simp only [one_smul, zero_smul, add_zero] at hrev
-    have hinv : T * (reflMat M j * reflMat M i) = 1 := by
-      dsimp only [T]
-      rw [Matrix.mul_assoc, ← Matrix.mul_assoc (reflMat M j), reflMat_mul_self, Matrix.one_mul,
-        reflMat_mul_self]
-    have hpow_inv : T ^ m * (reflMat M j * reflMat M i) ^ m = 1 := by
-      have hcomm : Commute T (reflMat M j * reflMat M i) := by
-        rw [Commute, SemiconjBy, hinv]
-        dsimp only [T]
-        rw [Matrix.mul_assoc, ← Matrix.mul_assoc (reflMat M i), reflMat_mul_self, Matrix.one_mul,
-          reflMat_mul_self]
-      rw [← hcomm.mul_pow, hinv, one_pow]
+  · by_cases hM : M i j = 0
+    · rw [hM, pow_zero]
+    · exact reflMat_pair_pow_eq_one M hij hM
+
+lemma cheb_nonneg {m r : ℕ} (hm2 : 2 ≤ m) (hr : r ≤ m) :
+    0 ≤ cheb (Real.pi / (m : ℝ)) r := by
+  let θ := Real.pi / (m : ℝ)
+  have hmpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
+  have hθpos : 0 < θ := div_pos Real.pi_pos hmpos
+  have hθlt : θ < Real.pi := div_lt_self Real.pi_pos (by exact_mod_cast (by omega : 1 < m))
+  have hsinpos : 0 < Real.sin θ := Real.sin_pos_of_pos_of_lt_pi hθpos hθlt
+  have harg_nonneg : 0 ≤ (r : ℝ) * θ := by positivity
+  have harg_le : (r : ℝ) * θ ≤ Real.pi := by
     calc
-      (T ^ m) *ᵥ Pi.single j (1 : ℝ)
-          = (T ^ m) *ᵥ (((reflMat M j * reflMat M i) ^ m) *ᵥ Pi.single j (1 : ℝ)) := by rw [hrev]
-      _ = (T ^ m * (reflMat M j * reflMat M i) ^ m) *ᵥ Pi.single j (1 : ℝ) := by
-          rw [Matrix.mulVec_mulVec]
-      _ = Pi.single j (1 : ℝ) := by rw [hpow_inv, Matrix.one_mulVec]
-  have hinv2 : ∀ a b : ℝ,
-      ∃ a' b' : ℝ, T *ᵥ (a • Pi.single i (1 : ℝ) + b • Pi.single j (1 : ℝ)) =
-        a' • Pi.single i (1 : ℝ) + b' • Pi.single j (1 : ℝ) := by
-    intro a b
-    have h1 := reflMat_pair_pow_mulVec_single M hij 1
-    dsimp only at h1
-    rw [pow_one] at h1
-    have h2 : T *ᵥ Pi.single j (1 : ℝ) =
-        (-2 * c) • Pi.single i (1 : ℝ) + (-1 : ℝ) • Pi.single j (1 : ℝ) := by
-      dsimp only [T]
-      rw [← Matrix.mulVec_mulVec, reflMat_mulVec_single_self, Matrix.mulVec_neg,
-        reflMat_mulVec_single]
-      ext r
-      simp [c]
-      ring
-    refine ⟨a * cheb c 3 + b * (-2 * c), a * cheb c 2 + b * (-1), ?_⟩
-    rw [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul, h1, h2]
-    ext r
-    simp
-    ring
-  have hpow_span : ∀ (t : ℕ) (a b : ℝ),
-      ∃ a' b' : ℝ, (T ^ t) *ᵥ (a • Pi.single i (1 : ℝ) + b • Pi.single j (1 : ℝ)) =
-        a' • Pi.single i (1 : ℝ) + b' • Pi.single j (1 : ℝ) := by
-    intro t
-    induction t with
-    | zero =>
-      intro a b
-      exact ⟨a, b, by simp [Matrix.one_mulVec]⟩
-    | succ t ih =>
-      intro a b
-      obtain ⟨a1, b1, h1⟩ := ih a b
-      obtain ⟨a2, b2, h2⟩ := hinv2 a1 b1
-      refine ⟨a2, b2, ?_⟩
-      rw [pow_succ', ← Matrix.mulVec_mulVec, h1, h2]
-  have hfix_zero : ∀ a b : ℝ,
-      T *ᵥ (a • Pi.single i (1 : ℝ) + b • Pi.single j (1 : ℝ)) =
-        a • Pi.single i (1 : ℝ) + b • Pi.single j (1 : ℝ) →
-      a • Pi.single i (1 : ℝ) + b • Pi.single j (1 : ℝ) = 0 := by
-    intro a b hfix
-    set u := a • Pi.single i (1 : ℝ) + b • Pi.single j (1 : ℝ)
-    have hsi_eq_sj : reflMat M j *ᵥ u = reflMat M i *ᵥ u := by
-      have hmul := congrArg (fun v => reflMat M i *ᵥ v) hfix
-      dsimp only [T] at hmul
-      rwa [Matrix.mulVec_mulVec, ← Matrix.mul_assoc, reflMat_mul_self, Matrix.one_mul] at hmul
-    have hsi_u : reflMat M i *ᵥ u =
-        (-a + 2 * c * b) • Pi.single i (1 : ℝ) + b • Pi.single j (1 : ℝ) := by
-      dsimp only [u]
-      rw [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul,
-        reflMat_mulVec_single_self, reflMat_mulVec_single]
-      ext r
-      simp [c]
-      ring
-    have hsj_u : reflMat M j *ᵥ u =
-        a • Pi.single i (1 : ℝ) + (2 * c * a - b) • Pi.single j (1 : ℝ) := by
-      dsimp only [u]
-      rw [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul,
-        reflMat_mulVec_single, gram_symm M j i, reflMat_mulVec_single_self]
-      ext r
-      simp [c]
-      ring
-    rw [hsj_u, hsi_u] at hsi_eq_sj
-    have hi_coord := congrFun hsi_eq_sj i
-    have hj_coord := congrFun hsi_eq_sj j
-    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.single_eq_same,
-      Pi.single_eq_of_ne hij, Pi.single_eq_of_ne (Ne.symm hij), mul_one, mul_zero,
-      add_zero, zero_add] at hi_coord hj_coord
-    have hc_lt_one : c < 1 := by
-      rw [hc_eq]
-      have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
-      have hθ_pos : 0 < Real.pi / (m : ℝ) := div_pos Real.pi_pos hm_pos
-      have hθ_lt : Real.pi / (m : ℝ) ≤ Real.pi := by
-        rw [div_le_iff₀ hm_pos]
-        have hm1 : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast (by omega : 1 ≤ m)
-        nlinarith [Real.pi_pos]
-      have hstrict := Real.strictAntiOn_cos (Set.left_mem_Icc.mpr Real.pi_pos.le)
-        ⟨hθ_pos.le, hθ_lt⟩ hθ_pos
-      simpa [Real.cos_zero] using hstrict
-    have hc_nonneg : 0 ≤ c := by
-      rw [hc_eq]
-      have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
-      have hθ_nonneg : 0 ≤ Real.pi / (m : ℝ) := by positivity
-      have hθ_le : Real.pi / (m : ℝ) ≤ Real.pi / 2 := by
-        apply div_le_div_of_nonneg_left Real.pi_pos.le (by norm_num)
-        exact_mod_cast hm2
-      exact Real.cos_nonneg_of_mem_Icc ⟨by linarith [Real.pi_pos], hθ_le⟩
-    have h1mc : 0 < 1 - c * c := by nlinarith
-    have ha_mul : (1 - c * c) * a = 0 := by
-      have ha_eq : a = c * b := by linarith
-      have hb_eq : b = c * a := by linarith
-      nlinarith
-    have ha0 : a = 0 := (mul_eq_zero.mp ha_mul).resolve_left h1mc.ne'
-    have hb0 : b = 0 := by nlinarith
-    simp [u, ha0, hb0]
-  apply matrix_eq_of_mulVec_single
-  intro k
-  rw [Matrix.one_mulVec]
-  have hstep : ∃ α β : ℝ,
-      T *ᵥ Pi.single k (1 : ℝ) =
-        Pi.single k (1 : ℝ) + (α • Pi.single i (1 : ℝ) + β • Pi.single j (1 : ℝ)) := by
-    refine ⟨-2 * gram M i k - 4 * c * gram M j k, -2 * gram M j k, ?_⟩
-    dsimp only [T]
-    rw [← Matrix.mulVec_mulVec, reflMat_mulVec_single, Matrix.mulVec_sub, Matrix.mulVec_smul,
-      reflMat_mulVec_single, reflMat_mulVec_single]
-    ext r
-    simp [c]
-    ring
-  obtain ⟨α, β, hstep⟩ := hstep
-  set w := α • Pi.single i (1 : ℝ) + β • Pi.single j (1 : ℝ)
-  have hpow_k : ∀ t : ℕ,
-      (T ^ t) *ᵥ Pi.single k (1 : ℝ) =
-        Pi.single k (1 : ℝ) + ∑ s ∈ Finset.range t, (T ^ s) *ᵥ w := by
-    intro t
-    induction t with
-    | zero =>
-      rw [pow_zero, Matrix.one_mulVec]
-      simp
-    | succ t ih =>
-      rw [pow_succ', ← Matrix.mulVec_mulVec, ih, Matrix.mulVec_add, hstep, add_assoc]
-      congr 1
-      rw [Finset.sum_range_succ', pow_zero, Matrix.one_mulVec, add_comm]
-      congr 1
-      rw [Matrix.mulVec_sum]
-      refine Finset.sum_congr rfl ?_
-      intro s _
-      rw [Matrix.mulVec_mulVec, ← pow_succ']
-  rw [hpow_k m]
-  set u := ∑ s ∈ Finset.range m, (T ^ s) *ᵥ w
-  have hu_span : ∃ a b : ℝ, u = a • Pi.single i (1 : ℝ) + b • Pi.single j (1 : ℝ) := by
-    have hgen : ∀ n : ℕ, ∃ a b : ℝ,
-        ∑ s ∈ Finset.range n, (T ^ s) *ᵥ w =
-          a • Pi.single i (1 : ℝ) + b • Pi.single j (1 : ℝ) := by
-      intro n
-      induction n with
-      | zero => exact ⟨0, 0, by simp⟩
-      | succ n ih =>
-        obtain ⟨a1, b1, h1⟩ := ih
-        obtain ⟨a2, b2, h2⟩ := hpow_span n α β
-        refine ⟨a1 + a2, b1 + b2, ?_⟩
-        rw [Finset.sum_range_succ, h1, h2]
-        ext r
-        simp
-        ring
-    exact hgen m
-  have hTm_w : (T ^ m) *ᵥ w = w := by
-    dsimp only [w]
-    rw [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul, hTi, hTj]
-  have hTu : T *ᵥ u = u := by
-    dsimp only [u]
-    rw [Matrix.mulVec_sum]
-    have hl : ∑ s ∈ Finset.range m, T *ᵥ ((T ^ s) *ᵥ w) =
-        ∑ s ∈ Finset.range m, (T ^ (s + 1)) *ᵥ w := by
-      refine Finset.sum_congr rfl ?_
-      intro s _
-      rw [Matrix.mulVec_mulVec, ← pow_succ']
-    rw [hl]
-    have hshift := Finset.sum_range_succ' (fun s => (T ^ s) *ᵥ w) m
-    have hlast := Finset.sum_range_succ (fun s => (T ^ s) *ᵥ w) m
-    rw [pow_zero, Matrix.one_mulVec] at hshift
-    rw [hTm_w] at hlast
-    have heq : (∑ s ∈ Finset.range m, (T ^ (s + 1)) *ᵥ w) + w =
-        (∑ s ∈ Finset.range m, (T ^ s) *ᵥ w) + w := hshift.symm.trans hlast
-    exact add_right_cancel heq
-  obtain ⟨a, b, hab⟩ := hu_span
-  have hu0 : u = 0 := by
-    rw [hab] at hTu ⊢
-    exact hfix_zero a b hTu
-  rw [hu0, add_zero]
+      (r : ℝ) * θ ≤ (m : ℝ) * θ := mul_le_mul_of_nonneg_right (by exact_mod_cast hr) hθpos.le
+      _ = Real.pi := mul_div_cancel₀ _ hmpos.ne'
+  exact div_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi harg_nonneg harg_le) hsinpos.le
 
-private noncomputable def titsRep : M.Group →* (Matrix B B ℝ)ˣ :=
-  M.toCoxeterSystem.lift
-    ⟨reflUnit M, fun i j => by
-      apply Units.ext
-      simpa [reflUnit] using reflMat_coxeter_rel M i j⟩
+lemma cheb_pos {m r : ℕ} (hm2 : 2 ≤ m) (hr0 : 0 < r) (hr : r < m) :
+    0 < cheb (Real.pi / (m : ℝ)) r := by
+  let θ := Real.pi / (m : ℝ)
+  have hmpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
+  have hθpos : 0 < θ := div_pos Real.pi_pos hmpos
+  have hθlt : θ < Real.pi := div_lt_self Real.pi_pos (by exact_mod_cast (by omega : 1 < m))
+  have hsinpos : 0 < Real.sin θ := Real.sin_pos_of_pos_of_lt_pi hθpos hθlt
+  have harg_pos : 0 < (r : ℝ) * θ := mul_pos (by exact_mod_cast hr0) hθpos
+  have harg_lt : (r : ℝ) * θ < Real.pi := by
+    calc
+      (r : ℝ) * θ < (m : ℝ) * θ := mul_lt_mul_of_pos_right (by exact_mod_cast hr) hθpos
+      _ = Real.pi := mul_div_cancel₀ _ hmpos.ne'
+  exact div_pos (Real.sin_pos_of_pos_of_lt_pi harg_pos harg_lt) hsinpos
 
-private lemma titsRep_simple (i : B) :
-    ((titsRep M (M.simple i) : (Matrix B B ℝ)ˣ) : Matrix B B ℝ) = reflMat M i := by
-  have h : titsRep M (M.simple i) = reflUnit M i := by
-    rw [← CoxeterMatrix.toCoxeterSystem_simple]
-    exact M.toCoxeterSystem.lift_apply_simple _ i
-  rw [h]
+end DihedralAnalysis
+
+section Faithfulness
+
+variable {B : Type*} [Fintype B] [DecidableEq B]
+
+/-- The Tits representation `M.Group →* (Matrix B B ℝ)ˣ`. -/
+noncomputable def titsRep (M : CoxeterMatrix B) : M.Group →* (Matrix B B ℝ)ˣ :=
+  M.toCoxeterSystem.lift ⟨reflUnit M, reflUnit_isLiftable M⟩
+
+lemma titsRep_simple (M : CoxeterMatrix B) (i : B) :
+    (titsRep M (M.toCoxeterSystem.simple i)).val = reflMat M i := by
+  rw [titsRep, CoxeterSystem.lift_apply_simple]
   rfl
 
-private lemma titsRep_altLeft_mulVec_single {i j : B} (_hij : i ≠ j) (r : ℕ) :
-    let c := -gram M i j
-    ((titsRep M (altLeft M i j r) : (Matrix B B ℝ)ˣ) : Matrix B B ℝ) *ᵥ Pi.single i (1 : ℝ) =
-      if Even r then
-        cheb c (r + 1) • Pi.single i (1 : ℝ) + cheb c r • Pi.single j (1 : ℝ)
-      else
-        cheb c r • Pi.single i (1 : ℝ) + cheb c (r + 1) • Pi.single j (1 : ℝ) := by
-  dsimp only
-  set c := -gram M i j
-  have hsi : reflMat M i *ᵥ Pi.single j (1 : ℝ) =
-      Pi.single j (1 : ℝ) + (2 * c) • Pi.single i (1 : ℝ) := by
-    rw [reflMat_mulVec_single]
-    ext x
-    simp [c]
-    ring
-  have hsj : reflMat M j *ᵥ Pi.single i (1 : ℝ) =
-      Pi.single i (1 : ℝ) + (2 * c) • Pi.single j (1 : ℝ) := by
-    rw [reflMat_mulVec_single, gram_symm M j i]
-    ext x
-    simp [c]
-    ring
+lemma titsRep_alternatingWord (M : CoxeterMatrix B) (i j : B) (r : ℕ) :
+    (titsRep M (M.toCoxeterSystem.wordProd (CoxeterSystem.alternatingWord i j r))).val =
+      altMat M i j r := by
   induction r with
-  | zero =>
-    rw [altLeft, map_one, Units.val_one, Matrix.one_mulVec]
-    simp [cheb]
+  | zero => simp [CoxeterSystem.alternatingWord, altMat]
   | succ r ih =>
-    rw [altLeft, map_mul, Units.val_mul, ← Matrix.mulVec_mulVec, ih]
-    by_cases hr : Even r
-    · have hne : ¬ Even (r + 1) := by simpa [Nat.even_add_one] using hr
-      rw [if_pos hr, if_pos hr, if_neg hne, titsRep_simple]
-      rw [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul,
-        hsj, reflMat_mulVec_single_self]
-      have hcheb : cheb c (r + 2) = 2 * c * cheb c (r + 1) - cheb c r := by rw [cheb]
-      ext x
-      simp only [Pi.add_apply, Pi.smul_apply, Pi.neg_apply, smul_eq_mul, hcheb]
-      ring
-    · have hev : Even (r + 1) := by simpa [Nat.even_add_one] using hr
-      rw [if_neg hr, if_neg hr, if_pos hev, titsRep_simple]
-      rw [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul,
-        reflMat_mulVec_single_self, hsi]
-      have hcheb : cheb c (r + 2) = 2 * c * cheb c (r + 1) - cheb c r := by rw [cheb]
-      ext x
-      simp only [Pi.add_apply, Pi.smul_apply, Pi.neg_apply, smul_eq_mul, hcheb]
-      ring
+    rw [CoxeterSystem.alternatingWord_succ', CoxeterSystem.wordProd_cons, map_mul,
+      Units.val_mul, ih, altMat]
+    split_ifs <;> rw [titsRep_simple]
 
-private lemma titsRep_nonneg_of_not_isRightDescent (w : M.Group) :
-    ∀ i : B, ¬ M.toCoxeterSystem.IsRightDescent w i →
-      ∀ b : B, 0 ≤ (((titsRep M w : (Matrix B B ℝ)ˣ) : Matrix B B ℝ) *ᵥ Pi.single i (1 : ℝ)) b := by
-  have hstrong : ∀ n : ℕ, ∀ w : M.Group, M.toCoxeterSystem.length w = n →
-      ∀ i : B, ¬ M.toCoxeterSystem.IsRightDescent w i →
-        ∀ b : B, 0 ≤ (((titsRep M w : (Matrix B B ℝ)ˣ) : Matrix B B ℝ) *ᵥ Pi.single i (1 : ℝ)) b := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      intro w hlen i hwi
-      by_cases hw1 : w = 1
-      · subst hw1
-        intro b
-        by_cases hbi : b = i <;> simp [hbi]
-      · obtain ⟨j, hwj⟩ := M.toCoxeterSystem.exists_rightDescent_of_ne_one hw1
-        have hij : i ≠ j := fun h => hwi (h ▸ hwj)
-        obtain ⟨u, r, hui, huj, hwu, hlen_wu⟩ := dihedral_coset_decomp M i j w hwi
-        have hr_pos : 0 < r := by
-          by_contra hr0
-          have hrz : r = 0 := by omega
-          rw [hrz, altLeft, mul_one] at hwu
-          exact huj (hwu ▸ hwj)
-        have hlen_u_lt : M.toCoxeterSystem.length u < n := by omega
-        have hui_pos := ih (M.toCoxeterSystem.length u) hlen_u_lt u rfl i hui
-        have huj_pos := ih (M.toCoxeterSystem.length u) hlen_u_lt u rfl j huj
-        have hr_bound : M i j = 0 ∨ r < M i j := by
-          by_cases hm0 : M i j = 0
-          · exact Or.inl hm0
-          · right
-            by_contra hge
-            push Not at hge
-            have hm_pos : 0 < M i j := Nat.pos_of_ne_zero hm0
-            obtain ⟨v, hvlen, hveq⟩ := altLeft_split M i j r (M i j) hge
-            have hswap : altLeft M i j (M i j) = altLeft M i j (M i j - 1) * M.simple i := by
-              rw [altLeft_swap_at_entry M i j]
-              have hsucc : M i j = (M i j - 1) + 1 := by omega
-              conv_lhs => rw [hsucc]
-              exact altLeft_succ_right M j i (M i j - 1)
-            have hsi_sq : M.simple i * M.simple i = 1 := by
-              have := M.toCoxeterSystem.simple_mul_simple_self i
-              rwa [CoxeterMatrix.toCoxeterSystem_simple] at this
-            have hwsi : w * M.simple i = u * v * altLeft M i j (M i j - 1) := by
-              rw [hwu, hveq, hswap]
-              calc
-                u * (v * (altLeft M i j (M i j - 1) * M.simple i)) * M.simple i
-                    = u * v * altLeft M i j (M i j - 1) * (M.simple i * M.simple i) := by
-                        simp [mul_assoc]
-                _ = u * v * altLeft M i j (M i j - 1) := by rw [hsi_sq, mul_one]
-            have hlt : M.toCoxeterSystem.length (w * M.simple i) < M.toCoxeterSystem.length w := by
-              rw [hwsi]
-              have h1 := M.toCoxeterSystem.length_mul_le (u * v) (altLeft M i j (M i j - 1))
-              have h2 := M.toCoxeterSystem.length_mul_le u v
-              have h3 := length_altLeft_le M i j (M i j - 1)
-              omega
-            exact hwi (by simpa [CoxeterSystem.IsRightDescent, CoxeterMatrix.toCoxeterSystem_simple] using hlt)
-        have hcheb_nonneg : ∀ t : ℕ, t ≤ r + 1 → 0 ≤ cheb (-gram M i j) t := by
-          intro t ht
-          rcases hr_bound with hm0 | hrm
-          · have hc1 : -gram M i j = 1 := by simp [gram, hm0]
-            rw [hc1, cheb_one]
-            exact Nat.cast_nonneg t
-          · have hm0 : M i j ≠ 0 := by omega
-            have hm2 : 2 ≤ M i j := by
-              have := M.off_diagonal i j hij
-              omega
-            have hcc : -gram M i j = Real.cos (Real.pi / (M i j : ℝ)) := by simp [gram, hm0]
-            rw [hcc]
-            exact cheb_cos_pi_div_nonneg hm2 (by omega)
-        have halt := titsRep_altLeft_mulVec_single M hij r
-        dsimp only at halt
-        rw [hwu, map_mul, Units.val_mul, ← Matrix.mulVec_mulVec, halt]
-        intro b
-        by_cases hrev : Even r
-        · rw [if_pos hrev, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul]
-          simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-          exact add_nonneg (mul_nonneg (hcheb_nonneg (r + 1) le_rfl) (hui_pos b))
-            (mul_nonneg (hcheb_nonneg r (by omega)) (huj_pos b))
-        · rw [if_neg hrev, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul]
-          simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-          exact add_nonneg (mul_nonneg (hcheb_nonneg r (by omega)) (hui_pos b))
-            (mul_nonneg (hcheb_nonneg (r + 1) le_rfl) (huj_pos b))
-  exact hstrong (M.toCoxeterSystem.length w) w rfl
+/-- Nonzero nonnegative vectors in `B → ℝ`. -/
+def IsPosVec (v : B → ℝ) : Prop :=
+  (∀ k, 0 ≤ v k) ∧ v ≠ 0
 
-private lemma titsRep_injective : Function.Injective (titsRep M) := by
+section PosVec
+
+lemma isPosVec_single {B : Type*} [DecidableEq B] (i : B) :
+    IsPosVec (Pi.single i (1 : ℝ)) := by
+  refine ⟨fun k => ?_, fun h => ?_⟩
+  · simp [Pi.single_apply]
+    split_ifs <;> norm_num
+  · have := congrFun h i
+    simp at this
+
+lemma isPosVec_add_smul {B : Type*} {u v : B → ℝ} {a b : ℝ} (hu : IsPosVec u) (hv : IsPosVec v)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : 0 < a + b) :
+    IsPosVec (a • u + b • v) := by
+  refine ⟨fun k => add_nonneg (mul_nonneg ha (hu.1 k)) (mul_nonneg hb (hv.1 k)), ?_⟩
+  intro hzero
+  by_cases ha0 : 0 < a
+  · apply hu.2
+    ext k
+    have hk := congrFun hzero k
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hk
+    have h1 : 0 ≤ a * u k := mul_nonneg ha (hu.1 k)
+    have h2 : 0 ≤ b * v k := mul_nonneg hb (hv.1 k)
+    have h3 : a * u k = 0 := by linarith
+    exact (mul_eq_zero.mp h3).resolve_left ha0.ne'
+  · have hb0 : 0 < b := by linarith
+    apply hv.2
+    ext k
+    have hk := congrFun hzero k
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hk
+    have h1 : 0 ≤ a * u k := mul_nonneg ha (hu.1 k)
+    have h2 : 0 ≤ b * v k := mul_nonneg hb (hv.1 k)
+    have h3 : b * v k = 0 := by linarith
+    exact (mul_eq_zero.mp h3).resolve_left hb0.ne'
+
+end PosVec
+
+omit [Fintype B] [DecidableEq B] in
+private lemma greedy_descent_aux (M : CoxeterMatrix B) :
+    ∀ (n : ℕ) (w : M.Group) (i j : B),
+      M.toCoxeterSystem.length w = n →
+      ¬ M.toCoxeterSystem.IsRightDescent w i →
+      M.toCoxeterSystem.IsRightDescent w j →
+      ∃ r : ℕ, 1 ≤ r ∧ ∃ w' : M.Group,
+        w = w' * M.toCoxeterSystem.wordProd (CoxeterSystem.alternatingWord i j r) ∧
+        M.toCoxeterSystem.length w = M.toCoxeterSystem.length w' + r ∧
+        ¬ M.toCoxeterSystem.IsRightDescent w' i ∧ ¬ M.toCoxeterSystem.IsRightDescent w' j := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    intro w i j hlen hi hj
+    let cs := M.toCoxeterSystem
+    let w₁ := w * cs.simple j
+    have hj_lt : cs.length (w * cs.simple j) < cs.length w := hj
+    have hmul := cs.length_mul_simple w j
+    have hlen1 : cs.length w = cs.length w₁ + 1 := by
+      dsimp only [w₁]
+      omega
+    have hw_eq : w = w₁ * cs.simple j := by
+      simp only [w₁, mul_assoc, cs.simple_mul_simple_self, mul_one]
+    have hnotj : ¬ cs.IsRightDescent w₁ j := by
+      intro hc
+      have : cs.length (w₁ * cs.simple j) < cs.length w₁ := hc
+      rw [← hw_eq] at this
+      omega
+    by_cases hni : ¬ cs.IsRightDescent w₁ i
+    · refine ⟨1, le_rfl, w₁, ?_, ?_, hni, hnotj⟩
+      · dsimp only [cs] at hw_eq
+        simp [CoxeterSystem.alternatingWord, hw_eq]
+      · exact hlen1
+    · push Not at hni
+      obtain ⟨r', hr', w', hw1_eq, hlen', hw'j, hw'i⟩ :=
+        ih (cs.length w₁) (hlen ▸ hj_lt) w₁ j i rfl hnotj hni
+      refine ⟨r' + 1, by omega, w', ?_, ?_, hw'i, hw'j⟩
+      · rw [hw_eq, hw1_eq, mul_assoc, ← cs.wordProd_concat, ← CoxeterSystem.alternatingWord_succ]
+      · rw [hlen1, hlen']
+        omega
+
+omit [Fintype B] [DecidableEq B] in
+private lemma alternating_bound (M : CoxeterMatrix B) {w w' : M.Group} {i j : B} {r : ℕ}
+    (hij : i ≠ j) (hM : M i j ≠ 0)
+    (hw : w = w' * M.toCoxeterSystem.wordProd (CoxeterSystem.alternatingWord i j r))
+    (hlen : M.toCoxeterSystem.length w = M.toCoxeterSystem.length w' + r)
+    (hi : ¬ M.toCoxeterSystem.IsRightDescent w i) :
+    r < M i j := by
+  let cs := M.toCoxeterSystem
+  have hred : cs.IsReduced (CoxeterSystem.alternatingWord i j r) := by
+    have h1 : cs.length w ≤ cs.length w' +
+        cs.length (cs.wordProd (CoxeterSystem.alternatingWord i j r)) := by
+      rw [hw]
+      exact cs.length_mul_le _ _
+    have h2 : cs.length (cs.wordProd (CoxeterSystem.alternatingWord i j r)) ≤
+        (CoxeterSystem.alternatingWord i j r).length := cs.length_wordProd_le _
+    rw [CoxeterSystem.length_alternatingWord] at h2
+    change cs.length (cs.wordProd (CoxeterSystem.alternatingWord i j r)) =
+      (CoxeterSystem.alternatingWord i j r).length
+    rw [CoxeterSystem.length_alternatingWord]
+    dsimp only [cs] at h1 h2 ⊢
+    omega
+  have hr_le : r ≤ M i j := by
+    by_contra! hgt
+    exact cs.not_isReduced_alternatingWord i j hM hgt hred
+  refine lt_of_le_of_ne hr_le ?_
+  intro hr_eq
+  subst hr_eq
+  have hm2 : 2 ≤ M i j := by
+    have := M.off_diagonal i j hij
+    omega
+  have hswap : cs.wordProd (CoxeterSystem.alternatingWord i j (M i j)) =
+      cs.wordProd (CoxeterSystem.alternatingWord j i (M i j)) := by
+    have h := cs.prod_alternatingWord_eq_prod_alternatingWord_sub i j (M i j) (by omega)
+    rwa [show M i j * 2 - M i j = M i j by omega] at h
+  have hsplit : CoxeterSystem.alternatingWord j i (M i j) =
+      (CoxeterSystem.alternatingWord i j (M i j - 1)).concat i := by
+    conv_lhs => rw [show M i j = (M i j - 1) + 1 by omega]
+    rfl
+  have hwi : w * cs.simple i =
+      w' * cs.wordProd (CoxeterSystem.alternatingWord i j (M i j - 1)) := by
+    rw [hw, hswap, hsplit, cs.wordProd_concat, mul_assoc w', mul_assoc _ (cs.simple i),
+      cs.simple_mul_simple_self, mul_one]
+  have hlen_lt : cs.length (w * cs.simple i) < cs.length w := by
+    calc
+      cs.length (w * cs.simple i)
+          ≤ cs.length w' + cs.length (cs.wordProd (CoxeterSystem.alternatingWord i j (M i j - 1))) := by
+            rw [hwi]
+            exact cs.length_mul_le _ _
+      _ ≤ cs.length w' + (M i j - 1) := by
+            have := cs.length_wordProd_le (CoxeterSystem.alternatingWord i j (M i j - 1))
+            rw [CoxeterSystem.length_alternatingWord] at this
+            omega
+      _ < cs.length w' + M i j := by omega
+      _ = cs.length w := hlen.symm
+  exact hi hlen_lt
+
+private lemma titsRep_pos_aux (M : CoxeterMatrix B) :
+    ∀ (n : ℕ) (w : M.Group) (i : B),
+      M.toCoxeterSystem.length w = n →
+      ¬ M.toCoxeterSystem.IsRightDescent w i →
+      IsPosVec ((titsRep M w).val.mulVec (Pi.single i (1 : ℝ))) := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    intro w i hlen hi
+    let cs := M.toCoxeterSystem
+    by_cases hw1 : w = 1
+    · subst hw1
+      rw [map_one, Units.val_one, Matrix.one_mulVec]
+      exact isPosVec_single i
+    · obtain ⟨j, hj⟩ := cs.exists_rightDescent_of_ne_one hw1
+      have hij : i ≠ j := by
+        intro heq
+        subst heq
+        exact hi hj
+      obtain ⟨r, hr1, w', hw_eq, hlen', hw'i, hw'j⟩ :=
+        greedy_descent_aux M n w i j hlen hi hj
+      have hlt' : cs.length w' < n := by
+        dsimp only [cs]
+        omega
+      have hu := ih (cs.length w') hlt' w' i rfl hw'i
+      have hv := ih (cs.length w') hlt' w' j rfl hw'j
+      have hsplit : (titsRep M w).val.mulVec (Pi.single i (1 : ℝ)) =
+          (titsRep M w').val.mulVec
+            ((altMat M i j r).mulVec (Pi.single i (1 : ℝ))) := by
+        conv_lhs => rw [hw_eq, map_mul, Units.val_mul, ← Matrix.mulVec_mulVec]
+        rw [titsRep_alternatingWord]
+      rw [hsplit]
+      by_cases hM : M i j = 0
+      · rw [altMat_mulVec_inf M hij hM r]
+        split_ifs
+        · rw [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul]
+          exact isPosVec_add_smul hu hv (by positivity) (by positivity) (by positivity)
+        · rw [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul]
+          exact isPosVec_add_smul hu hv (by positivity) (by positivity) (by positivity)
+      · have hr_lt : r < M i j := alternating_bound M hij hM hw_eq hlen' hi
+        have hm2 : 2 ≤ M i j := by
+          have := M.off_diagonal i j hij
+          omega
+        let θ := Real.pi / (M i j : ℝ)
+        have hcr : 0 ≤ cheb θ r := cheb_nonneg hm2 (by omega)
+        have hcr1 : 0 ≤ cheb θ (r + 1) := cheb_nonneg hm2 (by omega)
+        have hcr_pos : 0 < cheb θ r := cheb_pos hm2 hr1 hr_lt
+        rw [altMat_mulVec_finite M hij hM r]
+        split_ifs
+        · rw [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul]
+          exact isPosVec_add_smul hu hv hcr1 hcr (by linarith)
+        · rw [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul]
+          exact isPosVec_add_smul hu hv hcr hcr1 (by linarith)
+
+lemma titsRep_injective (M : CoxeterMatrix B) : Function.Injective (titsRep M) := by
   rw [injective_iff_map_eq_one]
   intro w hw
   by_contra hw1
-  obtain ⟨i, hwi⟩ := M.toCoxeterSystem.exists_rightDescent_of_ne_one hw1
-  have hsi_sq : M.simple i * M.simple i = 1 := by
-    simpa [CoxeterMatrix.toCoxeterSystem_simple] using M.toCoxeterSystem.simple_mul_simple_self i
-  have hnot : ¬ M.toCoxeterSystem.IsRightDescent (w * M.simple i) i := by
-    rw [CoxeterSystem.not_isRightDescent_iff]
-    have hmul : (w * M.simple i) * M.toCoxeterSystem.simple i = w := by
-      rw [CoxeterMatrix.toCoxeterSystem_simple, mul_assoc, hsi_sq, mul_one]
-    have hd := M.toCoxeterSystem.isRightDescent_iff.mp hwi
-    have hlen : M.toCoxeterSystem.length (w * M.simple i) + 1 = M.toCoxeterSystem.length w := by
-      simpa [CoxeterMatrix.toCoxeterSystem_simple] using hd
-    rw [hmul]
+  let cs := M.toCoxeterSystem
+  obtain ⟨i, hi⟩ := cs.exists_rightDescent_of_ne_one hw1
+  let w₁ := w * cs.simple i
+  have hw_eq : w = w₁ * cs.simple i := by
+    simp only [w₁, mul_assoc, cs.simple_mul_simple_self, mul_one]
+  have hni : ¬ cs.IsRightDescent w₁ i := by
+    intro hc
+    have h1 : cs.length (w₁ * cs.simple i) < cs.length w₁ := hc
+    rw [← hw_eq] at h1
+    have h2 : cs.length w₁ < cs.length w := hi
     omega
-  have hpos := titsRep_nonneg_of_not_isRightDescent M (w * M.simple i) i hnot i
-  rw [map_mul, hw, one_mul, titsRep_simple, reflMat_mulVec_single_self] at hpos
-  simp at hpos
+  have hpos := titsRep_pos_aux M (cs.length w₁) w₁ i rfl hni
+  have hrep : (titsRep M w₁).val = reflMat M i := by
+    change (titsRep M (w * cs.simple i)).val = reflMat M i
+    rw [map_mul, hw, one_mul, titsRep_simple]
+  have hneg : (titsRep M w₁).val.mulVec (Pi.single i (1 : ℝ)) = -(Pi.single i (1 : ℝ)) := by
+    rw [hrep, reflMat_mulVec_self]
+  have hcoord := hpos.1 i
+  rw [hneg, Pi.neg_apply, Pi.single_eq_same] at hcoord
   linarith
 
-private lemma coxeter_residuallyFinite : Group.ResiduallyFinite M.Group := by
-  let S : Set ℝ := Set.range fun p : B × B × B => reflMat M p.1 p.2.1 p.2.2
-  have hS : S.Finite := Set.finite_range _
-  let A := Algebra.adjoin ℤ S
-  let fMat : Matrix B B A →+* Matrix B B ℝ := A.val.toRingHom.mapMatrix
-  let reflA (i : B) : Matrix B B A :=
-    Matrix.of fun r c => ⟨reflMat M i r c, Algebra.subset_adjoin ⟨(i, r, c), rfl⟩⟩
-  have hmapA (i : B) : fMat (reflA i) = reflMat M i := by
-    ext r c
+end Faithfulness
+
+section FactorizationAndMalcev
+
+/-- Embed `titsRep` into matrices over the finitely generated `ℤ`-subalgebra generated by
+the entries of the Tits bilinear form. -/
+lemma exists_finiteType_domain_rep {B : Type} [Fintype B] [DecidableEq B]
+    (M : CoxeterMatrix B) :
+    ∃ (R : Type) (_ : CommRing R) (_ : IsDomain R) (_ : Algebra.FiniteType ℤ R)
+      (ρ : M.Group →* (Matrix B B R)ˣ), Function.Injective ρ := by
+  let E : Set ℝ := Set.range fun p : B × B => titsForm M p.1 p.2
+  have hEfin : E.Finite := Set.finite_range _
+  let R : Subalgebra ℤ ℝ := Algebra.adjoin ℤ E
+  have hFT : Algebra.FiniteType ℤ R := Algebra.FiniteType.adjoin_of_finite hEfin
+  have hrefl_mem : ∀ i p q : B, reflMat M i p q ∈ R := by
+    intro i p q
+    dsimp [reflMat]
+    refine Subalgebra.sub_mem _ ?_ ?_
+    · split_ifs
+      · exact R.one_mem
+      · exact R.zero_mem
+    · split_ifs
+      · refine Subalgebra.mul_mem _ ?_ ?_
+        · exact_mod_cast R.natCast_mem 2
+        · exact Algebra.subset_adjoin ⟨(i, q), rfl⟩
+      · exact R.zero_mem
+  let reflMatR (i : B) : Matrix B B R :=
+    Matrix.of fun p q => ⟨reflMat M i p q, hrefl_mem i p q⟩
+  have hmap (i : B) : R.val.mapMatrix (reflMatR i) = reflMat M i := by
+    ext p q
     rfl
-  have hmap_inj : Function.Injective fMat := by
-    intro P Q hPQ
-    ext r c
-    exact congrFun (congrFun hPQ r) c
-  have hreflA_sq (i : B) : reflA i * reflA i = 1 := by
-    apply hmap_inj
-    rw [map_mul, map_one, hmapA, reflMat_mul_self]
-  let reflUnitA (i : B) : (Matrix B B A)ˣ :=
-    ⟨reflA i, reflA i, hreflA_sq i, hreflA_sq i⟩
-  let ρA : M.Group →* (Matrix B B A)ˣ :=
-    M.toCoxeterSystem.lift
-      ⟨reflUnitA, fun i j => by
-        apply Units.ext
-        apply hmap_inj
-        simpa [reflUnitA, hmapA] using reflMat_coxeter_rel M i j⟩
-  have hcomp : (Units.map fMat.toMonoidHom).comp ρA = titsRep M := by
-    apply PresentedGroup.ext
-    intro i
-    change Units.map fMat.toMonoidHom (ρA (M.simple i)) = titsRep M (M.simple i)
+  have hinjMat : Function.Injective (R.val.mapMatrix (m := B)) := by
+    intro X Y hXY
+    ext p q
+    exact congrFun (congrFun hXY p) q
+  have hrefl_sq (i : B) : reflMatR i * reflMatR i = 1 := by
+    apply hinjMat
+    rw [map_mul, map_one, hmap, reflMat_mul_self]
+  let reflUnitR (i : B) : (Matrix B B R)ˣ :=
+    ⟨reflMatR i, reflMatR i, hrefl_sq i, hrefl_sq i⟩
+  have hlift : M.IsLiftable reflUnitR := by
+    intro i j
     apply Units.ext
-    have h1 : ρA (M.simple i) = reflUnitA i := by
-      rw [← CoxeterMatrix.toCoxeterSystem_simple]
-      exact M.toCoxeterSystem.lift_apply_simple _ i
-    rw [Units.coe_map, h1, titsRep_simple]
-    exact hmapA i
-  have hρA_inj : Function.Injective ρA := by
-    intro x y hxy
-    apply titsRep_injective M
-    rw [← hcomp]
-    exact congrArg (Units.map fMat.toMonoidHom) hxy
-  exact residuallyFinite_of_matrix_hom hS ρA hρA_inj
+    push_cast
+    apply hinjMat
+    rw [map_pow, map_mul, map_one]
+    change (reflMat M i * reflMat M j) ^ (M i j) = 1
+    by_cases hij : i = j
+    · subst hij
+      rw [M.diagonal i, pow_one, reflMat_mul_self]
+    · by_cases hM : M i j = 0
+      · rw [hM, pow_zero]
+      · exact reflMat_pair_pow_eq_one M hij hM
+  let ρ : M.Group →* (Matrix B B R)ˣ := M.toCoxeterSystem.lift ⟨reflUnitR, hlift⟩
+  let incl : (Matrix B B R)ˣ →* (Matrix B B ℝ)ˣ := Units.map R.val.mapMatrix.toMonoidHom
+  have hcomp : incl.comp ρ = titsRep M := by
+    apply M.toCoxeterSystem.ext_simple
+    intro i
+    apply Units.ext
+    change R.val.mapMatrix ((ρ (M.toCoxeterSystem.simple i)).val) =
+      (titsRep M (M.toCoxeterSystem.simple i)).val
+    rw [CoxeterSystem.lift_apply_simple, titsRep_simple]
+    exact hmap i
+  refine ⟨R, inferInstance, inferInstance, hFT, ρ, ?_⟩
+  have hinj_tits : Function.Injective (⇑incl ∘ ⇑ρ) := by
+    change Function.Injective (incl.comp ρ)
+    rw [hcomp]
+    exact titsRep_injective M
+  exact Function.Injective.of_comp hinj_tits
 
-end Tits
+lemma isJacobsonRing_int : IsJacobsonRing ℤ := by
+  rw [isJacobsonRing_iff_sInf_maximal]
+  intro I hI
+  by_cases hbot : I = ⊥
+  · subst hbot
+    refine ⟨{J : Ideal ℤ | J.IsMaximal}, fun _ hJ => Or.inl hJ, ?_⟩
+    apply le_antisymm
+    · exact bot_le
+    · intro x hx
+      rw [Ideal.mem_sInf] at hx
+      by_contra hx0
+      obtain ⟨p, hge, hp⟩ := Nat.exists_infinite_primes (x.natAbs + 1)
+      have hp_int : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
+      have hmax : (Ideal.span {(p : ℤ)}).IsMaximal :=
+        PrincipalIdealRing.isMaximal_of_irreducible hp_int.irreducible
+      have hmem : x ∈ Ideal.span {(p : ℤ)} := hx hmax
+      have hdvd : (p : ℤ) ∣ x := Ideal.mem_span_singleton.mp hmem
+      have hdvd_nat : p ∣ x.natAbs := Int.natCast_dvd.mp hdvd
+      have hpos : 0 < x.natAbs := Int.natAbs_pos.mpr hx0
+      have hle := Nat.le_of_dvd hpos hdvd_nat
+      omega
+  · refine ⟨{I}, fun J hJ => Or.inl (hJ ▸ hI.isMaximal hbot), ?_⟩
+    simp
 
-end OMA.Proof_mo_121539_R1_H3
+lemma exists_pos_nat_cast_eq_zero_of_module_finite_int
+    (F : Type*) [Field F] [instAlg : Algebra ℤ F]
+    (hfin : @Module.Finite ℤ F _ _ instAlg.toModule) :
+    ∃ n : ℕ, 0 < n ∧ (n : F) = 0 := by
+  by_cases h2 : (2 : F) = 0
+  · exact ⟨2, by omega, h2⟩
+  · have hInt : Algebra.IsIntegral ℤ F := @Algebra.IsIntegral.of_finite ℤ F _ _ instAlg hfin
+    have hint : IsIntegral ℤ ((2 : F)⁻¹) := @Algebra.IsIntegral.isIntegral ℤ F _ _ instAlg hInt ((2 : F)⁻¹)
+    obtain ⟨p, hpMonic, hpEval⟩ := hint
+    let d := p.natDegree
+    let z : ℤ := 1 + 2 * ∑ k ∈ Finset.range d, p.coeff k * (2 : ℤ) ^ (d - 1 - k)
+    have hz_odd : z % 2 = 1 := by
+      dsimp [z]
+      omega
+    have hz_ne : z ≠ 0 := by omega
+    have hpow : (2 : F) ^ d ≠ 0 := pow_ne_zero d h2
+    have heval : (2 : F) ^ d * Polynomial.eval₂ (algebraMap ℤ F) ((2 : F)⁻¹) p = 0 := by
+      rw [hpEval, mul_zero]
+    rw [Polynomial.eval₂_eq_sum_range, Finset.mul_sum] at heval
+    have hsum : (∑ i ∈ Finset.range (d + 1),
+        (2 : F) ^ d * (algebraMap ℤ F (p.coeff i) * ((2 : F)⁻¹) ^ i)) = (z : F) := by
+      rw [Finset.sum_range_succ, hpMonic.coeff_natDegree]
+      simp only [map_one, one_mul, inv_pow, mul_inv_cancel₀ hpow]
+      have htail : (∑ i ∈ Finset.range d,
+          (2 : F) ^ d * (algebraMap ℤ F (p.coeff i) * (((2 : F) ^ i)⁻¹))) =
+          2 * ∑ i ∈ Finset.range d, (p.coeff i : F) * (2 : F) ^ (d - 1 - i) := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun k hk => ?_
+        have hklt : k < d := Finset.mem_range.mp hk
+        have hsplit : d = (d - 1 - k) + 1 + k := by omega
+        calc
+          (2 : F) ^ d * (algebraMap ℤ F (p.coeff k) * ((2 : F) ^ k)⁻¹)
+              = (p.coeff k : F) * ((2 : F) ^ ((d - 1 - k) + 1 + k) * ((2 : F) ^ k)⁻¹) := by
+                rw [eq_intCast, ← hsplit]; ring
+          _ = (p.coeff k : F) * ((2 : F) ^ (d - 1 - k) * 2 * (2 : F) ^ k * ((2 : F) ^ k)⁻¹) := by
+                rw [pow_add, pow_add, pow_one]
+          _ = (p.coeff k : F) * ((2 : F) ^ (d - 1 - k) * 2) := by
+                rw [mul_assoc _ ((2 : F) ^ k), mul_inv_cancel₀ (pow_ne_zero k h2), mul_one]
+          _ = 2 * ((p.coeff k : F) * (2 : F) ^ (d - 1 - k)) := by ring
+      rw [htail]
+      push_cast [z]
+      ring
+    have hzF : (z : F) = 0 := hsum ▸ heval
+    refine ⟨z.natAbs, Int.natAbs_pos.mpr hz_ne, ?_⟩
+    rcases Int.natAbs_eq z with h | h
+    · have hF := congrArg (Int.cast : ℤ → F) h
+      rw [hzF, Int.cast_natCast] at hF
+      exact hF.symm
+    · have hF := congrArg (Int.cast : ℤ → F) h
+      rw [hzF, Int.cast_neg, Int.cast_natCast] at hF
+      exact neg_eq_zero.mp hF.symm
 
-theorem OMA.solution : OMA.R_mo_121539_R1.H3 := by
+lemma finite_of_field_module_finite_int
+    (F : Type*) [Field F] [instAlg : Algebra ℤ F]
+    (hfin : @Module.Finite ℤ F _ _ instAlg.toModule) : Finite F := by
+  obtain ⟨n, hn_pos, hnF⟩ := exists_pos_nat_cast_eq_zero_of_module_finite_int F hfin
+  obtain ⟨k, f, hf⟩ := @Module.Finite.exists_fin' ℤ F _ _ instAlg.toModule hfin
+  let g : (Fin k → Fin n) → F := fun v => f (fun i => ((v i).val : ℤ))
+  refine Finite.of_surjective g ?_
+  intro y
+  obtain ⟨x, rfl⟩ := hf y
+  have hnZ : (0 : ℤ) < n := by exact_mod_cast hn_pos
+  refine ⟨fun i => ⟨(x i % (n : ℤ)).toNat, ?_⟩, ?_⟩
+  · have hlt := Int.emod_lt_of_pos (x i) hnZ
+    have hnonneg := Int.emod_nonneg (x i) hnZ.ne'
+    omega
+  · dsimp [g]
+    have hdecomp : x - (fun i => (((x i % (n : ℤ)).toNat : ℕ) : ℤ)) =
+        (n : ℤ) • fun i => x i / (n : ℤ) := by
+      ext i
+      have hnonneg := Int.emod_nonneg (x i) hnZ.ne'
+      have htoNat : ((x i % (n : ℤ)).toNat : ℤ) = x i % (n : ℤ) := Int.toNat_of_nonneg hnonneg
+      have hdiv := Int.mul_ediv_add_emod (x i) (n : ℤ)
+      simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, htoNat]
+      linarith
+    have hzero : f (x - fun i => (((x i % (n : ℤ)).toNat : ℕ) : ℤ)) = 0 := by
+      rw [hdecomp]
+      change f.toAddMonoidHom ((n : ℤ) • fun i => x i / (n : ℤ)) = 0
+      rw [map_zsmul, zsmul_eq_mul, Int.cast_natCast, hnF, zero_mul]
+    rw [map_sub, sub_eq_zero] at hzero
+    exact hzero.symm
+
+lemma exists_finite_ringHom_ne_zero {R : Type} [CommRing R] [IsDomain R] [Algebra.FiniteType ℤ R]
+    {a : R} (ha : a ≠ 0) :
+    ∃ (F : Type) (_ : CommRing F) (_ : Finite F) (φ : R →+* F), φ a ≠ 0 := by
+  let S := Localization.Away a
+  have hinj : Function.Injective (algebraMap R S) :=
+    IsLocalization.injective S (Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero ha))
+  have hnt : Nontrivial S := nontrivial_of_ne (algebraMap R S 1) (algebraMap R S 0)
+    (fun h => one_ne_zero (hinj h))
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal S
+  let F := S ⧸ m
+  let _ : Field F := Ideal.Quotient.field m
+  have _ : IsJacobsonRing ℤ := isJacobsonRing_int
+  have hfinMod := finite_of_finite_type_of_isJacobsonRing ℤ F
+  have hfin : Finite F := finite_of_field_module_finite_int F hfinMod
+  let φ : R →+* F := (Ideal.Quotient.mk m).comp (algebraMap R S)
+  have hunitS : IsUnit (algebraMap R S a) := IsLocalization.Away.algebraMap_isUnit a
+  have hunitF : IsUnit (φ a) := hunitS.map (Ideal.Quotient.mk m)
+  exact ⟨F, inferInstance, hfin, φ, hunitF.ne_zero⟩
+
+end FactorizationAndMalcev
+
+theorem solution : OMA.R_mo_121539_R1.H3 := by
   intro B _ M
   classical
   let _ : Fintype B := Fintype.ofFinite B
-  exact OMA.Proof_mo_121539_R1_H3.coxeter_residuallyFinite M
+  obtain ⟨R, _, _, hFT, ρ, hρ_inj⟩ := exists_finiteType_domain_rep M
+  rw [Group.residuallyFinite_iff_exists_finiteIndex]
+  intro w hw
+  have hne1 : ρ w ≠ 1 := fun h => hw (hρ_inj (h.trans (map_one ρ).symm))
+  have hmne : (ρ w).val ≠ (1 : Matrix B B R) := fun h => hne1 (Units.ext h)
+  have hentry : ∃ p q : B, (ρ w).val p q ≠ (1 : Matrix B B R) p q := by
+    by_contra h
+    push Not at h
+    apply hmne
+    ext p q
+    exact h p q
+  obtain ⟨p, q, hpq⟩ := hentry
+  let a : R := (ρ w).val p q - (1 : Matrix B B R) p q
+  have ha : a ≠ 0 := sub_ne_zero.mpr hpq
+  obtain ⟨F, _, hFinF, φ, hφa⟩ := exists_finite_ringHom_ne_zero ha
+  let ψ : M.Group →* (Matrix B B F)ˣ := (Units.map φ.mapMatrix.toMonoidHom).comp ρ
+  have _ : Finite (Matrix B B F) := inferInstance
+  have _ : Finite (Matrix B B F)ˣ := inferInstance
+  have hfinIdx : ψ.ker.FiniteIndex := inferInstance
+  refine ⟨ψ.ker, hfinIdx, ?_⟩
+  intro hker
+  rw [MonoidHom.mem_ker] at hker
+  have hval : (ψ w).val = φ.mapMatrix (1 : Matrix B B R) := by
+    rw [congrArg Units.val hker, Units.val_one, ← map_one φ.mapMatrix]
+  have hentryF := congrFun (congrFun hval p) q
+  change φ ((ρ w).val p q) = φ ((1 : Matrix B B R) p q) at hentryF
+  apply hφa
+  dsimp [a]
+  rw [map_sub, hentryF, sub_self]
+
+end OMA.P_mo_121539_R1_H3
+
+theorem OMA.solution : OMA.R_mo_121539_R1.H3 := OMA.P_mo_121539_R1_H3.solution
+

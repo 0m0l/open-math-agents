@@ -1,0 +1,19 @@
+{
+  "id": "kelly-regular-tournament-hamilton-decomposition",
+  "title": "Kelly's conjecture on Hamilton decompositions of regular tournaments",
+  "statement": "A tournament is an orientation of the complete graph $K_n$: for each unordered pair of distinct vertices $u,v$, exactly one of the arcs $u\\to v$ or $v\\to u$ is present. A tournament on $n$ vertices is called regular if every vertex has outdegree $(n-1)/2$ (equivalently, indegree $(n-1)/2$); in particular, this requires $n$ to be odd. A directed Hamilton cycle in a tournament is a directed cycle that visits every vertex exactly once. A Hamilton decomposition of a digraph is a partition of its arc set into pairwise arc-disjoint directed Hamilton cycles.\n\nConjecture (Kelly). Every regular tournament admits a Hamilton decomposition. Equivalently, for every regular tournament $T$ on $n$ vertices, the arc set $A(T)$ can be partitioned into exactly $(n-1)/2$ directed Hamilton cycles.",
+  "why_open": "This conjecture was posed by Paul J. Kelly in 1968 and is stated as open in K\u00fchn and Osthus's 2012 paper. That paper proves the conjecture for all sufficiently large regular tournaments, as a consequence of a more general Hamilton-decomposition theorem for dense regular robust outexpanders. Related progress includes the 2013 proof by K\u00fchn, Lapinskas, Osthus, and Patel of Thomassen's conjecture that sufficiently highly connected tournaments contain any prescribed number of edge-disjoint Hamilton cycles. However, the exact all-orders statement for every regular tournament remains unresolved.",
+  "references": [
+    "https://arxiv.org/abs/1202.6219",
+    "https://arxiv.org/abs/1303.4213"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Paul J. Kelly"
+  ],
+  "year": 1968,
+  "proposer": "bigdegenenergy"
+}

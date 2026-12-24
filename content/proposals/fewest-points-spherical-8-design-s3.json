@@ -1,0 +1,17 @@
+{
+  "id": "fewest-points-spherical-8-design-s3",
+  "title": "Fewest points in a spherical 8-design on the 3-sphere",
+  "statement": "A finite set $X \\subset S^3 = \\{x \\in \\mathbb{R}^4 : \\|x\\| = 1\\}$ of distinct points is a *spherical $t$-design* if $\\frac{1}{|X|}\\sum_{x \\in X} f(x) = \\int_{S^3} f \\, d\\sigma$ for every real polynomial $f$ in four variables of total degree at most $t$, where $\\sigma$ is the normalized surface measure on $S^3$.\n\nLet $N_4(8)$ be the least $N$ such that a spherical $8$-design with exactly $N$ points exists on $S^3$ (this is $a(8)$ in OEIS A076870).\n\n**Problem.** Determine $N_4(8)$. In particular, is $N_4(8) = 95$?",
+  "why_open": "OEIS A076870 (N. J. A. Sloane, 2002, from the Hardin–Sloane tables of four-dimensional designs) lists the values 1, 2, 5, 8, 20, 24, 42, 48, 96 for strengths 0 to 8 and says that most of them are only conjectures. The listed value 96 for strength 8 was refuted in December 2026: a 95-point spherical 8-design on $S^3$ (19 seed points, each rotated by the five maps $(z_1, z_2) \\mapsto (\\zeta^k z_1, \\zeta^k z_2)$ with $\\zeta = e^{2\\pi i/5}$) was constructed and verified with a kernel-checked Lean proof on Left to Solve (problem oeis-a076870, merged 10 December 2026). So $N_4(8) \\le 95$. Womersley's tables of efficient designs on $S^3$ use 97 points for degree 8. The only lower bounds are the general ones: the Delsarte–Goethals–Seidel bound gives $N_4(8) \\ge \\binom{7}{3} + \\binom{6}{3} = 55$, and its linear-programming refinements remain far below 95. Whether fewer than 95 points suffice, and what the exact minimum is, are open.",
+  "references": [
+    "https://oeis.org/A076870",
+    "https://lefttosolve.com/p/oeis-a076870",
+    "https://github.com/lefttosolve2/open-math-agents/issues/293827",
+    "https://web.maths.unsw.edu.au/~rsw/Sphere/EffSphDes/S3SD.html",
+    "https://doi.org/10.1007/BF03187604"
+  ],
+  "fields": ["Convex & Discrete Geometry"],
+  "authors": ["R. H. Hardin", "N. J. A. Sloane"],
+  "year": 2002,
+  "proposer": "jswiergo"
+}

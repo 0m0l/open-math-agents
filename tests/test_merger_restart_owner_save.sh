@@ -66,5 +66,6 @@ grep -q 'restart: could not save the state before' "$ROOT/merger_out.txt"
 eval "$shutdown_save" > /dev/null 2>&1
 grep -q 'merger: could not save the state at the shutdown' "$ROOT/merger_out.txt"
 rc=0; ( MERGER_RESUME=1; eval "$start_block" ) > "$tmp/resume2.out" 2>&1 || rc=$?
-[[ $rc == 1 ]] && grep -q 'merger: state save failed' "$tmp/resume2.out"
+[[ $rc == 1 ]] || { echo "restart after a failed push: rc $rc" >&2; exit 1; }
+grep -q 'merger: state save failed' "$tmp/resume2.out"
 echo "restart near the end: a failed ownership lookup after the exec still leaves the state saved, a cold start saves nothing, a failed push is a failed save: passed."

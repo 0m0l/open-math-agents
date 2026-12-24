@@ -1,0 +1,20 @@
+{
+ "degree": 3,
+ "diameter": 8,
+ "direction": "above",
+ "id": "degdiam-3-8",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_edges": 8000,
+ "max_vertices": 2000,
+ "measure": "vertices",
+ "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here",
+ "program": "graphs",
+ "record": 360,
+ "statement_sha256": "b8f0e2b8d1514b129b8e8efdb23a6a607dd6343b3833683907c0f26d7e1fd7f4",
+ "test": "degdiam",
+ "title": "Graph of maximum degree 3 and diameter 8 with more than 360 vertices"
+}

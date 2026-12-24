@@ -1,52 +1,20 @@
 import OMAStatements.S_mo_224713
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_224713.main := by
-  intro a ha s hs
-  obtain ⟨f, hf⟩ : ∃ f : ℕ → ℂ, f = fun n : ℕ => (Real.exp (-a * n) : ℂ) * ((n : ℂ) + 1) ^ (-s) :=
-    ⟨_, rfl⟩
-  rw [← hf]
-  obtain ⟨r, hr⟩ : ∃ r, r = Real.exp (-a) := ⟨_, rfl⟩
-  rw [← hr]
-  have hr0 : 0 < r := by rw [hr]; exact Real.exp_pos _
-  have hr1 : r < 1 := by
-    rw [hr, ← Real.exp_zero]; exact Real.exp_lt_exp.mpr (by linarith)
-  have hb : ∀ n : ℕ, ‖f n‖ ≤ r ^ n := by
-    intro n
-    rw [hf]
-    simp only
-    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-    have h1 : ((n : ℂ) + 1) = (((n:ℝ) + 1 : ℝ) : ℂ) := by push_cast; ring
-    rw [h1, Complex.norm_cpow_eq_rpow_re_of_pos (by positivity)]
-    have h2 : ((n:ℝ) + 1) ^ (-s).re ≤ 1 :=
-      Real.rpow_le_one_of_one_le_of_nonpos (by linarith [n.cast_nonneg (α := ℝ)])
-        (by simp; linarith)
-    have h3 : Real.exp (-a * n) = r ^ n := by rw [hr, ← Real.exp_nat_mul]; congr 1; ring
-    rw [h3]
-    have : 0 ≤ r ^ n := pow_nonneg hr0.le n
-    nlinarith
-  have hsum : Summable f := Summable.of_norm_bounded (summable_geometric_of_lt_one hr0.le hr1) hb
-  have h0 : f 0 = 1 := by rw [hf]; simp
-  have htail : (∑' n : ℕ, f n) - 1 = ∑' n : ℕ, f (n+1) := by
-    rw [hsum.tsum_eq_zero_add, h0]; ring
-  have hbound : ‖∑' n : ℕ, f (n+1)‖ ≤ r / (1 - r) := by
-    have hg : HasSum (fun n : ℕ => r * r ^ n) (r * (1 - r)⁻¹) :=
-      (hasSum_geometric_of_lt_one hr0.le hr1).mul_left r
-    rw [div_eq_mul_inv]
-    refine tsum_of_norm_bounded hg (fun n => ?_)
-    have := hb (n+1)
-    rw [pow_succ] at this
-    linarith [mul_comm r (r ^ n)]
-  refine ⟨hsum, by rw [htail]; exact hbound, ?_⟩
-  intro hla h
-  have hb2 := hbound
-  rw [← htail, h] at hb2
-  simp at hb2
-  have hhalf : r < 1 / 2 := by
-    rw [hr]
-    have : Real.exp (-a) < Real.exp (-Real.log 2) := Real.exp_lt_exp.mpr (by linarith)
-    have h2 : Real.exp (-Real.log 2) = 1 / 2 := by
-      rw [Real.exp_neg, Real.exp_log (by norm_num)]; norm_num
-    linarith
-  rw [le_div_iff₀ (by linarith)] at hb2
+  intro a h s i
+  set r := Real.exp (-a) with e
+  have p : 0 < r := Real.exp_pos _
+  have q : r < 1 := by simpa [e]
+  have b (n : ℕ) : ‖(Real.exp (-a * n) : ℂ) * ((n : ℂ) + 1) ^ (-s)‖ ≤ r ^ n := by
+    rw [norm_mul, show (n : ℂ) + 1 = ((n + 1 : ℝ) : ℂ) by simp, Complex.norm_cpow_eq_rpow_re_of_pos (by positivity), Complex.norm_real, Real.norm_of_nonneg (by positivity), mul_comm (-a), Real.exp_nat_mul]
+    exact mul_le_of_le_one_right (by positivity) (Real.rpow_le_one_of_one_le_of_nonpos (by simp) (by simpa using i.le))
+  have S := Summable.of_norm_bounded (summable_geometric_of_lt_one p.le q) b
+  have B := tsum_of_norm_bounded ((hasSum_geometric_of_lt_one p.le q).mul_left r) fun n => (b (n + 1)).trans_eq (pow_succ' r n)
+  rw [← div_eq_mul_inv, ← add_sub_cancel_left (∑ i ∈ Finset.range 1, _) (∑' _, _), S.sum_add_tsum_nat_add 1] at B
+  simp only [Finset.sum_range_one, CharP.cast_eq_zero, mul_zero, Real.exp_zero, zero_add, Complex.one_cpow, Complex.ofReal_one, mul_one] at B
+  refine ⟨S, B, fun l z => ?_⟩
+  rw [z, zero_sub, norm_neg, norm_one, le_div_iff₀ (by linarith)] at B
+  have : r < 2⁻¹ := by
+    rw [e, Real.exp_neg]
+    exact inv_strictAnti₀ two_pos ((Real.log_lt_iff_lt_exp two_pos).1 l)
   linarith

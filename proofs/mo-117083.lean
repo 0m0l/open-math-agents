@@ -1,42 +1,38 @@
 import OMAStatements.S_mo_117083
-import Mathlib
 
+open OMA.S_mo_117083
 
 theorem OMA.solution : type_of% @OMA.S_mo_117083.main := by
-  intro X H _ _ _ eval k hev hk f V A
+  intro X H _ _ _ eval k hk hkk f V A
+  have hA : ∀ (h : V) x, A h x = inner ℝ (k (f x)) (h : H) := by
+    intro h x
+    show eval (h : H) (f x) = _
+    exact hk _ _
   have hmem : ∀ x, k (f x) ∈ V := fun x =>
     Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨x, rfl⟩)
-  refine ⟨?_, ?_, ⟨fun x => ⟨k (f x), hmem x⟩, fun x => rfl, ?_, ?_, ?_⟩⟩
-  · -- injectivity
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro h hA
-    have h0 : ∀ x, inner ℝ (k (f x)) (h : H) = 0 := by
+  refine ⟨?_, inferInstance, fun x => ⟨k (f x), hmem x⟩, fun x => rfl, ?_, ?_, ?_⟩
+  · rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+    intro a ha
+    rw [LinearMap.mem_ker] at ha
+    have h0 : ∀ x, inner ℝ (k (f x)) (a : H) = 0 := by
       intro x
-      have := congrFun hA x
-      simp only [A, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply] at this
-      rw [← hev]; exact this
-    have horth : (h : H) ∈ (Submodule.span ℝ (Set.range (k ∘ f)))ᗮ := by
-      rw [Submodule.mem_orthogonal]
-      intro u hu
-      refine Submodule.span_induction (p := fun u _ => inner ℝ u (h : H) = 0) ?_ ?_ ?_ ?_ hu
-      · rintro _ ⟨x, rfl⟩; exact h0 x
-      · simp
-      · intro a b _ _ ha hb; rw [inner_add_left, ha, hb, add_zero]
-      · intro c a _ ha; rw [inner_smul_left, ha, mul_zero]
-    have horth' : (h : H) ∈ Vᗮ := by
-      rw [Submodule.orthogonal_closure]; exact horth
-    have := Submodule.inner_right_of_mem_orthogonal h.2 horth'
-    ext
-    simpa [inner_self_eq_zero] using this
-  · exact (Submodule.isClosed_topologicalClosure _).completeSpace_coe
+      rw [← hA a x, ha]
+      rfl
+    have hle : V ≤ (ℝ ∙ (a : H))ᗮ := by
+      apply Submodule.topologicalClosure_minimal _ _ (Submodule.isClosed_orthogonal _)
+      rw [Submodule.span_le]
+      rintro _ ⟨x, rfl⟩
+      exact (Submodule.mem_orthogonal_singleton_iff_inner_left).2 (h0 x)
+    have h1 := (Submodule.mem_orthogonal_singleton_iff_inner_left).1 (hle a.2)
+    have h2 : (a : H) = 0 := inner_self_eq_zero.1 h1
+    exact Subtype.ext h2
   · intro x y
-    simp only [A, LinearMap.coe_mk, AddHom.coe_mk]
-    exact hk (f x) (f y)
+    show eval (k (f x)) (f y) = _
+    exact hkk _ _
   · intro h x
-    simp only [A, LinearMap.coe_mk, AddHom.coe_mk]
-    rw [hev]; rfl
+    rw [hA]
+    rfl
   · intro x
-    have : (fun h : V => A h x) = fun h : V => inner ℝ (k (f x)) (h : H) := by
-      funext h; simp only [A, LinearMap.coe_mk, AddHom.coe_mk]; rw [hev]
+    have : (fun h : V => A h x) = fun h : V => inner ℝ (k (f x)) (h : H) := funext fun h => hA h x
     rw [this]
     exact continuous_const.inner continuous_subtype_val

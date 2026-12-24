@@ -532,82 +532,16 @@ private def upperTest (i : ℕ) : Bool :=
   decide (u < dim t ∧ u + upperTerm t t < dim (t+1))
 
 set_option maxRecDepth 4096 in
-private theorem smallBlock0 : allFrom smallTest 0 32 = true := by decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem smallBlock1 : allFrom smallTest 32 32 = true := by decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem smallBlock2 : allFrom smallTest 64 32 = true := by decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem smallBlock3 : allFrom smallTest 96 32 = true := by decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem smallBlock4 : allFrom smallTest 128 32 = true := by decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem smallBlock5 : allFrom smallTest 160 32 = true := by decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem smallBlock6 : allFrom smallTest 192 32 = true := by decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem smallBlock7 : allFrom smallTest 224 32 = true := by decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem smallBlock8 : allFrom smallTest 256 32 = true := by decide +kernel
-
+set_option maxHeartbeats 0 in
 private theorem smallBlocks (k : Fin 9) : allFrom smallTest (k.val*32) 32 = true := by
   fin_cases k
-  · exact smallBlock0
-  · exact smallBlock1
-  · exact smallBlock2
-  · exact smallBlock3
-  · exact smallBlock4
-  · exact smallBlock5
-  · exact smallBlock6
-  · exact smallBlock7
-  · exact smallBlock8
+  all_goals decide +kernel
 
 set_option maxRecDepth 4096 in
-private theorem upperBlock0 : allFrom upperTest 0 32 = true := by decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem upperBlock1 : allFrom upperTest 32 32 = true := by decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem upperBlock2 : allFrom upperTest 64 32 = true := by decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem upperBlock3 : allFrom upperTest 96 32 = true := by decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem upperBlock4 : allFrom upperTest 128 32 = true := by decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem upperBlock5 : allFrom upperTest 160 32 = true := by decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem upperBlock6 : allFrom upperTest 192 32 = true := by decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem upperBlock7 : allFrom upperTest 224 32 = true := by decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem upperBlock8 : allFrom upperTest 256 32 = true := by decide +kernel
-
+set_option maxHeartbeats 0 in
 private theorem upperBlocks (k : Fin 9) : allFrom upperTest (k.val*32) 32 = true := by
   fin_cases k
-  · exact upperBlock0
-  · exact upperBlock1
-  · exact upperBlock2
-  · exact upperBlock3
-  · exact upperBlock4
-  · exact upperBlock5
-  · exact upperBlock6
-  · exact upperBlock7
-  · exact upperBlock8
+  all_goals decide +kernel
 
 private theorem small_table (i : Fin 279) :
     63+i.val = 94 ∨ DirectChoice (63+i.val) (choices[i.val]?.getD 0) := by

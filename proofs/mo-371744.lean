@@ -16,7 +16,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_371744.main := by
     left_inv := ?_
     right_inv := ?_ }, fun _ => rfl, ?_⟩
   · rintro ⟨A, hA⟩
-    apply Subtype.ext
     ext x
     exact hA.maximal_mem_lowerClosure_iff_mem
   · intro L
@@ -26,14 +25,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_371744.main := by
       exact hx.1
     · intro x hx
       obtain ⟨b, hxb, hb⟩ := Finite.exists_le_maximal (p := (· ∈ L)) hx
-      exact mem_lowerClosure.2 ⟨b, hb, hxb⟩
-  · intro A B
-    change lowerClosure A.1 ≤ lowerClosure B.1 ↔ _
-    rw [lowerClosure_le]
-    constructor
-    · intro h x hx
-      obtain ⟨y, hy, hxy⟩ := mem_lowerClosure.1 (h hx)
-      exact ⟨y, hy, hxy⟩
-    · intro h x hx
-      obtain ⟨y, hy, hxy⟩ := h x hx
-      exact mem_lowerClosure.2 ⟨y, hy, hxy⟩
+      tauto
+  · aesop

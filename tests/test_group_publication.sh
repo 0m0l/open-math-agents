@@ -7,7 +7,7 @@ root=$(mktemp -d)
 trap 'rm -rf -- "$root"' EXIT
 cd "$root"
 export GITHUB_WORKSPACE=$PWD OMA_TOKEN_FILE=$PWD/token REPO=fixture/repo OMA_WRITER_SPACING=1
-unset GH_HOST
+unset GH_HOST MERGER_LANDED_ANCESTOR
 mkdir -p base/.github work_1
 echo token > token
 echo 'use 1 4102444800' > base/.github/merger-pr-reads
@@ -33,14 +33,22 @@ jq -cn --arg oid "$TIP" '{data:{repository:{nameWithOwner:"fixture/repo",ref:{na
 cp exact reply
 gh() {
   echo call >> calls
-  [[ $GH_HOST == github.com && $1 == api && $2 == graphql && "$*" == *'qualifiedName:"refs/heads/main"'* &&
-     "$*" == *'owner=fixture'* && "$*" == *'repo=repo'* ]] || return 1
+  [[ $1 == api && $2 == graphql && $GH_HOST == github.com && " $* " == *' owner=fixture '* &&
+     " $* " == *' repo=repo '* ]] || return 1
+  # A field can follow a nested selection. A name followed by a colon is an argument or alias.
+  local arg field pattern query=''
+  for arg; do [[ $arg != query=* ]] || query=${arg#query=}; done
+  [[ $query =~ qualifiedName[[:space:]]*:[[:space:]]*'"refs/heads/main"' ]] || return 1
+  for field in repository nameWithOwner ref name prefix target __typename oid; do
+    pattern="[[:space:]{},]${field}([{}(]|[[:space:],]+[^[:space:],:])"
+    [[ $query =~ $pattern ]] || return 1
+  done
   cat reply
   return "${GH_RC:-0}"
 }
 export -f gh
 sleep() { echo "$1" >> pauses; }
-landed_in_main() { echo ancestor >> checks; return 1; }
+landed_in_main() { echo ancestor >> checks; return "${ancestor_status:-1}"; }
 shared_group_main() {
   echo read >> probes
   local index
@@ -50,13 +58,14 @@ shared_group_main() {
     *) echo "${answers[index-1]}" ;;
   esac
 }
-check() { # status, Git reads, API reads, final Git evidence
+check() { # status, Git reads, API reads, final Git evidence, optional ancestor probe
   local status=0 last_observed_main=stale
   : > calls; : > probes; : > pauses; : > checks
   shared_push_landed 2> diagnostic || status=$?
   [[ $status == "$1" && $last_observed_main == "$4" ]]
   (( $(wc -l < probes) == $2 && $(wc -l < calls) == $3 ))
-  if (( $2 == 3 || $3 > 0 )); then [[ $(cat pauses) == $'4\n8' ]]; fi
+  [[ $(<checks) == "${5:-}" ]]
+  if (( $2 == 3 || $3 > 0 )); then [[ $(<pauses) == $'4\n8' ]]; fi
 }
 answers=(absent absent absent)
 check 0 2 1 ''
@@ -73,14 +82,18 @@ jq --arg main "$MAIN" '.data.repository.ref.target.oid=$main' exact > reply
 check 1 3 1 ''  # API MAIN cannot release the group for another attempt.
 jq --arg other "$other" '.data.repository.ref.target.oid=$other' exact > reply
 check 1 3 1 ''
-[[ ! -s checks ]]  # No inference from an API ancestor.
 answers=(absent absent "$TIP"); check 0 3 1 "$TIP"
 answers=(absent absent "$MAIN"); check 1 3 1 "$MAIN"
 cp exact reply
 answers=("$TIP"); check 0 1 0 "$TIP"
 answers=(absent "$TIP"); check 0 2 0 "$TIP"
 answers=("$MAIN" absent absent); check 1 3 0 ''
-answers=(absent "$other"); check 1 2 0 "$other"; [[ -s checks ]]
+# Only a different Git tip can trigger an ancestor probe. A clear answer stops polling.
+answers=(absent "$other" "$TIP")
+ancestor_status=0 check 0 2 0 "$other" ancestor
+ancestor_status=1 check 1 2 0 "$other" ancestor
+ancestor_status=2 check 0 3 0 "$TIP" ancestor
+MERGER_LANDED_ANCESTOR=0 check 0 3 0 "$TIP"
 answers=(absent absent absent)
 export GH_RC=1; check 1 3 1 ''; unset GH_RC
 touch "$ROOT/budget_low"; check 1 3 0 ''; rm "$ROOT/budget_low"

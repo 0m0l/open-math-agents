@@ -34,29 +34,12 @@ open Rule637
 open PowerSeries
 
 -- 1. Basic symmetries and light-cone bound
-lemma state_neg_x (t : ℕ) : ∀ x y : ℤ, state t (-x) y = state t x y := by
-  induction t with
-  | zero => intro x y; simp only [state, neg_eq_zero]
-  | succ t ih =>
-    intro x y
-    change step (state t) (-x) y = step (state t) x y
-    unfold step
-    have h1 : -x - 1 = -(x + 1) := by omega
-    have h2 : -x + 1 = -(x - 1) := by omega
-    rw [h1, h2, ih x y, ih (x + 1) y, ih (x - 1) y, ih x (y - 1), ih x (y + 1)]
-    congr 1; omega
-
-lemma state_neg_y (t : ℕ) : ∀ x y : ℤ, state t x (-y) = state t x y := by
-  induction t with
-  | zero => intro x y; simp only [state, neg_eq_zero]
-  | succ t ih =>
-    intro x y
-    change step (state t) x (-y) = step (state t) x y
-    unfold step
-    have h1 : -y - 1 = -(y + 1) := by omega
-    have h2 : -y + 1 = -(y - 1) := by omega
-    rw [h1, h2, ih x y, ih (x - 1) y, ih (x + 1) y, ih x (y + 1), ih x (y - 1)]
-    congr 1; omega
+lemma state_neg (t : ℕ) : ∀ x y : ℤ, state t (-x) y = state t x y ∧ state t x (-y) = state t x y := by
+  induction t <;> intro x y
+  · simp [state]
+  · simp only [state, step, show -x - 1 = -(x + 1) by omega, show -x + 1 = -(x - 1) by omega,
+      show -y - 1 = -(y + 1) by omega, show -y + 1 = -(y - 1) by omega, *]
+    constructor <;> congr 1 <;> omega
 
 lemma abs_step_lb (z : ℤ) : |z| - 1 ≤ |z - 1| ∧ |z| - 1 ≤ |z + 1| := by
   cases abs_cases z <;> cases abs_cases (z - 1) <;> cases abs_cases (z + 1) <;> omega
@@ -354,38 +337,22 @@ lemma lookupL_padded (t : ℕ) (c : Bool × List (List Bool)) (hwf : CfgWf t c) 
           lookupL_replicate_same]
       rfl
   rw [hswap, lookupL_pad1 blank (c.2.map (pad1 c.1)) (2 * t + 1) ky hmap_len]
+  unfold evalBox
   by_cases hky : 2 ≤ ky ∧ ky < (2 * t + 1) + 2
-  · rw [if_pos hky, lookupL_map (pad1 c.1) c.2 (ky - 2) [] blank (by rw [hwf.1]; omega)]
-    have hrow_len : (lookupL c.2 (ky - 2) []).length = 2 * t + 1 :=
-      hwf.2 _ (lookupL_in_mem c.2 (ky - 2) [] (by rw [hwf.1]; omega))
-    rw [lookupL_pad1 c.1 _ (2 * t + 1) kx hrow_len]
-    unfold evalBox
-    by_cases hkx : 2 ≤ kx ∧ kx < (2 * t + 1) + 2
-    · have hbox : -(t : ℤ) ≤ (kx : ℤ) - ↑t - 2 ∧ (kx : ℤ) - ↑t - 2 ≤ ↑t ∧
-          -(t : ℤ) ≤ (ky : ℤ) - ↑t - 2 ∧ (ky : ℤ) - ↑t - 2 ≤ ↑t := by omega
-      rw [if_pos hkx, if_pos hbox]
-      have ey : ((ky : ℤ) - ↑t - 2 + ↑t).toNat = ky - 2 := by omega
-      have ex : ((kx : ℤ) - ↑t - 2 + ↑t).toNat = kx - 2 := by omega
-      rw [ey, ex]
-    · have hbox : ¬(-(t : ℤ) ≤ (kx : ℤ) - ↑t - 2 ∧ (kx : ℤ) - ↑t - 2 ≤ ↑t ∧
-          -(t : ℤ) ≤ (ky : ℤ) - ↑t - 2 ∧ (ky : ℤ) - ↑t - 2 ≤ ↑t) := by omega
-      rw [if_neg hkx, if_neg hbox]
-  · rw [if_neg hky, lookupL_replicate_same]
-    unfold evalBox
-    have hbox : ¬(-(t : ℤ) ≤ (kx : ℤ) - ↑t - 2 ∧ (kx : ℤ) - ↑t - 2 ≤ ↑t ∧
-        -(t : ℤ) ≤ (ky : ℤ) - ↑t - 2 ∧ (ky : ℤ) - ↑t - 2 ≤ ↑t) := by omega
-    rw [if_neg hbox]
+  · rw [if_pos hky, lookupL_map (pad1 c.1) c.2 (ky - 2) [] blank (by rw [hwf.1]; omega),
+      lookupL_pad1 c.1 _ (2 * t + 1) kx (hwf.2 _ (lookupL_in_mem c.2 (ky - 2) [] (by rw [hwf.1]; omega)))]
+    split_ifs <;> first | rfl | omega | (congr <;> omega)
+  · rw [if_neg hky, lookupL_replicate_same, if_neg]; omega
 
 lemma state_eq_cfg (t : ℕ) : state t = evalBox (cfg t).2 t (cfg t).1 := by
   induction t with
   | zero =>
     funext x y
-    simp only [state, cfg, evalBox, Nat.cast_zero, neg_zero, add_zero]
-    by_cases h : 0 ≤ x ∧ x ≤ 0 ∧ 0 ≤ y ∧ y ≤ 0
-    · obtain ⟨rfl, rfl⟩ : x = 0 ∧ y = 0 := ⟨by omega, by omega⟩
-      simp [lookupL]
-    · have hxy : ¬(x = 0 ∧ y = 0) := by omega
-      simp [h, hxy]
+    simp only [state, cfg, evalBox]
+    split_ifs with h
+    · obtain ⟨rfl, rfl⟩ : x = 0 ∧ y = 0 := by omega
+      decide
+    · simp; omega
   | succ t ih =>
     funext x y
     change step (state t) x y = evalBox (nextCfg t (cfg t)).2 (t + 1) (nextCfg t (cfg t)).1 x y
@@ -405,28 +372,15 @@ lemma state_eq_cfg (t : ℕ) : state t = evalBox (cfg t).2 t (cfg t).1 := by
       rw [lookupL_congr_default _ ix _ (cfg t).1 (by rw [hrow_len]; omega)]
       rw [lookupL_stepGrid _ (2 * (t + 1) + 1) (2 * (t + 1) + 1) iy ix (cfg t).1
         hp.1 hp.2 (by omega) (by omega)]
-      rw [lookupL_padded t (cfg t) hwf (iy + 1) (ix + 1),
-          lookupL_padded t (cfg t) hwf (iy + 1) ix,
-          lookupL_padded t (cfg t) hwf (iy + 1) (ix + 2),
-          lookupL_padded t (cfg t) hwf iy (ix + 1),
-          lookupL_padded t (cfg t) hwf (iy + 2) (ix + 1)]
-      unfold step
-      have cx : ((ix + 1 : ℕ) : ℤ) - ↑t - 2 = x := by omega
-      have cy : ((iy + 1 : ℕ) : ℤ) - ↑t - 2 = y := by omega
-      have lx : (ix : ℤ) - ↑t - 2 = x - 1 := by omega
-      have rx : ((ix + 2 : ℕ) : ℤ) - ↑t - 2 = x + 1 := by omega
-      have dy : (iy : ℤ) - ↑t - 2 = y - 1 := by omega
-      have uy : ((iy + 2 : ℕ) : ℤ) - ↑t - 2 = y + 1 := by omega
-      rw [cx, cy, lx, rx, dy, uy]
+      simp only [lookupL_padded t (cfg t) hwf, step, show ((ix + 1 : ℕ) : ℤ) - ↑t - 2 = x by omega,
+        show ((iy + 1 : ℕ) : ℤ) - ↑t - 2 = y by omega, show (ix : ℤ) - ↑t - 2 = x - 1 by omega,
+        show ((ix + 2 : ℕ) : ℤ) - ↑t - 2 = x + 1 by omega, show (iy : ℤ) - ↑t - 2 = y - 1 by omega,
+        show ((iy + 2 : ℕ) : ℤ) - ↑t - 2 = y + 1 by omega]
       rfl
     · rw [evalBox_out _ _ _ _ _ h]
       unfold step nextCfg
       dsimp only
-      rw [evalBox_out _ _ _ x y (by omega),
-          evalBox_out _ _ _ (x - 1) y (by omega),
-          evalBox_out _ _ _ (x + 1) y (by omega),
-          evalBox_out _ _ _ x (y - 1) (by omega),
-          evalBox_out _ _ _ x (y + 1) (by omega)]
+      simp (disch := omega) only [evalBox_out]
 
 def sumUp (f : ℕ → ℕ) : ℕ → ℕ
   | 0 => 0
@@ -452,20 +406,13 @@ def checkInitAux : ℕ → Bool × List (List Bool) → List ℕ → Bool
 lemma checkInitAux_ok (t : ℕ) (vals : List ℕ) (h : checkInitAux t (cfg t) vals = true) :
     ∀ i, i < vals.length → a (t + i) = lookupL vals i 0 := by
   induction vals generalizing t with
-  | nil => intro i hi; simp at hi
+  | nil => simp
   | cons v vs ih =>
     simp only [checkInitAux, Bool.and_eq_true, beq_iff_eq] at h
-    intro i hi
-    cases i with
-    | zero =>
-      simp only [Nat.add_zero, lookupL]
-      rw [a_eq_aFromCfg]; exact h.1
-    | succ j =>
-      simp only [List.length_cons, Nat.succ_lt_succ_iff] at hi
-      simp only [lookupL]
-      have hj := ih (t + 1) h.2 j hi
-      have ht : t + (j + 1) = t + 1 + j := by omega
-      rw [ht]; exact hj
+    rintro (_ | j) hi
+    · exact (a_eq_aFromCfg t).trans h.1
+    · rw [show t + (j + 1) = t + 1 + j by omega]
+      exact ih _ h.2 j (by simpa using hi)
 
 def initList : List ℕ :=
   [1, 1, 1,
@@ -486,8 +433,7 @@ set_option maxRecDepth 200000 in
 lemma init_ok : checkInitAux 0 (cfg 0) initList = true := by decide
 
 lemma initial_value (n : ℕ) (hn : n ≤ 33) : a n = lookupL initList n 0 := by
-  have h := checkInitAux_ok 0 initList init_ok n (by change n < 34; omega)
-  simpa using h
+  simpa using checkInitAux_ok 0 initList init_ok n (Nat.lt_succ_of_le hn)
 
 -- 3. Moving right-front triangle T_5
 def evalTri (tr : List (List Bool)) (dx y : ℤ) : Bool :=
@@ -545,30 +491,14 @@ lemma triMatch_step (t : ℕ) (ht : 5 ≤ t) (tr : List (List Bool)) (hm : TriMa
 
 def tri0 : List (List Bool) := [[true], [true, false, true], [true, true, true, true, true], [true, false, true, true, true, false, true], [true, true, true, true, true, true, true, true, true], [true, false, true, true, true, true, true, true, true, false, true]]
 
-def triSeq : ℕ → List (List Bool)
-  | 0 => tri0
-  | k + 1 => nextTri (triSeq k)
+def triSeq (k : ℕ) : List (List Bool) := nextTri^[k] tri0
 
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 200000 in
-lemma triSeq_period_base : triSeq 8 = tri0 := by decide
+lemma triSeq_period_base : nextTri^[8] tri0 = tri0 := by decide
 
-lemma triSeq_add_period (k : ℕ) : triSeq (k + 8) = triSeq k := by
-  induction k with
-  | zero => simpa [triSeq] using triSeq_period_base
-  | succ k ih =>
-    have heq : k + 1 + 8 = (k + 8) + 1 := by omega
-    rw [heq, triSeq, ih, ← triSeq]
-
-lemma triSeq_mod (k : ℕ) : triSeq k = triSeq (k % 8) := by
-  have hdiv : k = 8 * (k / 8) + k % 8 := (Nat.div_add_mod k 8).symm
-  conv_lhs => rw [hdiv]
-  generalize k / 8 = q
-  induction q with
-  | zero => simp
-  | succ q ih =>
-    have heq : 8 * (q + 1) + k % 8 = (8 * q + k % 8) + 8 := by ring
-    rw [heq, triSeq_add_period, ih]
+lemma triSeq_mod (k : ℕ) : triSeq k = triSeq (k % 8) :=
+  (Function.IsPeriodicPt.iterate_mod_apply triSeq_period_base k).symm
 
 -- 4. Self-preserving interior strip
 def checkT0 : Bool :=
@@ -598,23 +528,16 @@ lemma triMatch_t0 : TriMatch 31 tri0 := by
 
 lemma triMatch_seq (k : ℕ) : TriMatch (31 + k) (triSeq k) := by
   induction k with
-  | zero => simpa [triSeq] using triMatch_t0
+  | zero => exact triMatch_t0
   | succ k ih =>
-    have heq : 31 + (k + 1) = (31 + k) + 1 := by omega
-    rw [heq]
-    exact triMatch_step (31 + k) (by omega) (triSeq k) ih
+    rw [triSeq, Function.iterate_succ_apply']
+    exact triMatch_step (31 + k) (by omega) _ ih
 
 lemma xaxis_triple_stay (t : ℕ) (x : ℤ)
     (hl : state t (x - 1) 0 = true) (hc : state t x 0 = true) (hr : state t (x + 1) 0 = true) :
     state (t + 1) x 0 = true := by
-  change step (state t) x 0 = true
-  unfold step
-  have hd : state t x (0 - 1) = state t x 1 := by
-    have : (0 : ℤ) - 1 = -(1 : ℤ) := by omega
-    rw [this, state_neg_y]
-  have hu : (0 : ℤ) + 1 = 1 := by omega
-  rw [hc, hl, hr, hd, hu]
-  cases state t x 1 <;> decide
+  simp only [state, step, hl, hc, hr, zero_sub, zero_add, (state_neg t x 1).2]
+  cases state t x 1 <;> rfl
 
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 200000 in
@@ -622,46 +545,35 @@ lemma tri_feed_y0 : ∀ r ∈ List.range 8,
     evalTri (triSeq r) 4 0 = true ∧ evalTri (triSeq r) 5 0 = true := by decide
 
 lemma strip_hold (t : ℕ) (ht : 31 ≤ t) :
-    ∀ x : ℤ, |x| ≤ (t : ℤ) - 4 → state t x 0 = true := by
+    ∀ x : ℤ, 4 - (t : ℤ) ≤ x → x ≤ t - 4 → state t x 0 = true := by
   obtain ⟨k, rfl⟩ : ∃ k, t = 31 + k := ⟨t - 31, by omega⟩
   induction k with
   | zero =>
     have hc := checkT0_true
     unfold checkT0 at hc
     simp only [Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq] at hc
-    intro x hx
+    intro x h1 h2
     rw [Nat.add_zero, state_eq_cfg 31]
-    have hix : (x + 27).toNat < 55 := by
-      cases abs_cases x <;> omega
-    have h2 := hc.2 (x + 27).toNat hix
-    have ex : (((x + 27).toNat : ℕ) : ℤ) - 27 = x := by
-      cases abs_cases x <;> omega
-    rw [ex] at h2
-    exact h2
+    have h3 := hc.2 (x + 27).toNat (by omega)
+    rwa [show (((x + 27).toNat : ℕ) : ℤ) - 27 = x by omega] at h3
   | succ k ih =>
-    intro x hx
+    intro x h1 h2
     have ihk := ih (by omega)
-    by_cases hin : |x| ≤ ((31 + k : ℕ) : ℤ) - 4 - 1
-    · have heq : 31 + (k + 1) = (31 + k) + 1 := by omega
-      rw [heq]
-      apply xaxis_triple_stay (31 + k) x
-      · exact ihk (x - 1) (by cases abs_cases x <;> cases abs_cases (x - 1) <;> omega)
-      · exact ihk x (by omega)
-      · exact ihk (x + 1) (by cases abs_cases x <;> cases abs_cases (x + 1) <;> omega)
-    · have hwlog : ∀ u : ℤ, 0 ≤ u →
-          (u = ((31 + (k + 1) : ℕ) : ℤ) - 5 ∨ u = ((31 + (k + 1) : ℕ) : ℤ) - 4) →
+    by_cases hin : 5 - ((31 + k : ℕ) : ℤ) ≤ x ∧ x ≤ ((31 + k : ℕ) : ℤ) - 5
+    · exact xaxis_triple_stay _ x (ihk _ (by omega) (by omega)) (ihk _ (by omega) (by omega))
+        (ihk _ (by omega) (by omega))
+    · have hm := triMatch_seq (k + 1)
+      rw [triSeq_mod] at hm
+      have hf := tri_feed_y0 ((k + 1) % 8) (List.mem_range.2 (Nat.mod_lt _ (by decide)))
+      have hw : ∀ u : ℤ, (u = ((31 + (k + 1) : ℕ) : ℤ) - 5 ∨ u = ((31 + (k + 1) : ℕ) : ℤ) - 4) →
           state (31 + (k + 1)) u 0 = true := by
-        intro u _ hcases
-        have hm := triMatch_seq (k + 1)
-        rw [triSeq_mod] at hm
-        have hf := tri_feed_y0 ((k + 1) % 8) (by rw [List.mem_range]; exact Nat.mod_lt _ (by decide))
-        rcases hcases with rfl | rfl
+        rintro u (rfl | rfl)
         · rw [hm 5 0 (by omega)]; exact hf.2
         · rw [hm 4 0 (by omega)]; exact hf.1
-      by_cases hnn : 0 ≤ x
-      · exact hwlog x hnn (by rw [abs_of_nonneg hnn] at hx hin; omega)
-      · rw [← state_neg_x (31 + (k + 1)) x 0]
-        exact hwlog (-x) (by omega) (by cases abs_cases x <;> omega)
+      by_cases h : 0 ≤ x
+      · exact hw x (by omega)
+      · rw [← (state_neg _ x 0).1]
+        exact hw (-x) (by omega)
 
 -- 5. Telescopic difference, recurrence, and generating function
 def tailVal (r : ℕ) : ℤ :=
@@ -680,7 +592,7 @@ lemma a_decomp (n : ℕ) (hn : 31 ≤ n) :
     intro i hi
     rw [Finset.mem_range] at hi
     have hs : state n (i : ℤ) 0 = true :=
-      strip_hold n hn (i : ℤ) (by rw [abs_of_nonneg (Nat.cast_nonneg i)]; omega)
+      strip_hold n hn i (by omega) (by omega)
     simp [hs]
   · apply Finset.sum_congr rfl
     intro j hj
@@ -736,51 +648,6 @@ lemma vDiff_periodic (n : ℕ) (hn : 34 ≤ n) : vDiff n = vDiff (n - 2) := by
   generalize tailVal = tv at hp ⊢
   linarith
 
-lemma rec_claim (n : ℕ) (hn : 33 < n) :
-    (a n : ℤ) = 10 * a (n - 1) + a (n - 2) - 10 * a (n - 3) := by
-  have h := vDiff_periodic n hn
-  unfold vDiff at h
-  rw [show n - 2 - 1 = n - 3 by omega] at h
-  linarith
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1600000 in
-lemma gf_claim :
-    PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) * (X + 1) * (10 * X - 1)) =
-      C (-11000000000000000000000000000000 : ℚ) * X ^ 33
-      + C (100000000000000000000000000000 : ℚ) * X ^ 32
-      + C (11000000000000000000000000000000 : ℚ) * X ^ 31
-      + C (-100000000000000000000000000000 : ℚ) * X ^ 30
-      + C (88900000000 : ℚ) * X ^ 13
-      + C (1010000000 : ℚ) * X ^ 12
-      + C (-89990000000 : ℚ) * X ^ 11
-      + C (-1000000000 : ℚ) * X ^ 10
-      + C (1090000000 : ℚ) * X ^ 9
-      + C (-10000000 : ℚ) * X ^ 8
-      + C (100000 : ℚ) * X ^ 7
-      + C (-90000 : ℚ) * X ^ 5
-      + C (-1000 : ℚ) * X ^ 4
-      + C (1100 : ℚ) * X ^ 3
-      + C (-10 : ℚ) * X ^ 2
-      + C (-9 : ℚ) * X ^ 1 + 1 := by
-  let s := PowerSeries.mk (fun n => (a n : ℚ))
-  have hring : s * ((X - 1) * (X + 1) * (10 * X - 1)) =
-      C (1 : ℚ) * (s * X ^ 0) + C (-10 : ℚ) * (s * X ^ 1) + C (-1 : ℚ) * (s * X ^ 2) + C (10 : ℚ) * (s * X ^ 3) := by
-    simp only [map_neg, map_one, map_ofNat]; ring
-  rw [hring]
-  ext n
-  simp only [map_add, coeff_C_mul]
-  simp only [coeff_mul_X_pow', coeff_X_pow, coeff_one, s, coeff_mk]
-  by_cases hn : n ≤ 33
-  · simp only [initial_value _ hn, initial_value (n-0) (by omega : n-0≤33),
-      initial_value (n-1) (by omega : n-1≤33), initial_value (n-2) (by omega : n-2≤33),
-      initial_value (n-3) (by omega : n-3≤33)]
-    interval_cases n <;> decide +kernel
-  · have hrec : (a n : ℚ) = 10 * a (n-1) + a (n-2) - 10 * a (n-3) := by
-      exact_mod_cast rec_claim n (by omega)
-    simp only [if_neg (show n ≠ 33 by omega), if_neg (show n ≠ 32 by omega), if_neg (show n ≠ 31 by omega), if_neg (show n ≠ 30 by omega), if_neg (show n ≠ 13 by omega), if_neg (show n ≠ 12 by omega), if_neg (show n ≠ 11 by omega), if_neg (show n ≠ 10 by omega), if_neg (show n ≠ 9 by omega), if_neg (show n ≠ 8 by omega), if_neg (show n ≠ 7 by omega), if_neg (show n ≠ 5 by omega), if_neg (show n ≠ 4 by omega), if_neg (show n ≠ 3 by omega), if_neg (show n ≠ 2 by omega), if_neg (show n ≠ 1 by omega), if_neg (show n ≠ 0 by omega), if_pos (show 0 ≤ n by omega), if_pos (show 1 ≤ n by omega), if_pos (show 2 ≤ n by omega), if_pos (show 3 ≤ n by omega), Nat.sub_zero, mul_zero, add_zero]
-    linarith
-
 end StripProof_S_oeis_a283405
 lemma cell_bridge (n : ℕ) (x y : ℤ) : OMA.S_oeis_a283405.cell 637 n x y = state n x y := by
   induction n generalizing x y with
@@ -803,15 +670,17 @@ lemma value_bridge (n : ℕ) : OMA.S_oeis_a283405.a n = (a n : ℤ) := by
 
 end Rule637
 
-open Rule637
+open Rule637 PowerSeries
 
-theorem OMA.tgt_full : type_of% @OMA.S_oeis_a283405.main := by
-  simp only [value_bridge, Int.cast_natCast]
-  refine ⟨?_, ?_⟩
-  · intro n hn
-    exact_mod_cast rec_claim n hn
-  · rw [gf_claim]
-    simp only [map_neg, map_ofNat, pow_one]
-    ring
-
-theorem OMA.solution : OMA.R_oeis_a283405_R1.H2 := OMA.tgt_full.2
+theorem OMA.solution : OMA.R_oeis_a283405_R1.H2 := by
+  simp only [OMA.R_oeis_a283405_R1.H2, value_bridge, Int.cast_natCast, ← map_ofNat C]
+  rw [show (X - 1) * (X + 1) * (C 10 * X - 1) = X ^ 3 * C (10:ℚ) - X ^ 2 - X ^ 1 * C 10 + X ^ 0 by ring]
+  ext n
+  simp only [mul_sub, mul_add, ← mul_assoc, coeff_mul_C, coeff_mul_X_pow', map_add, map_sub, coeff_mk]
+  by_cases hn : n ≤ 33
+  · interval_cases n <;> norm_num [initial_value, initList, lookupL, coeff_X, coeff_one, coeff_C]
+  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 34 := ⟨n - 34, by omega⟩
+    have := vDiff_periodic (k + 34) (by omega)
+    simp [vDiff, coeff_one] at this ⊢
+    qify at this
+    linarith

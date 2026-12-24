@@ -190,6 +190,31 @@ theorem odd_geometric_tail (K : Finset ℕ) (b : ℕ)
     have lepow := pow_le_pow_of_le_one (by norm_num : (0:ℚ) ≤ 1/2) (by norm_num : (1/2 : ℚ) ≤ 1) (large k hk)
     linarith
 
+/-- Uniform bound for the reciprocal loss charges of distinct Mersenne leaves
+when all their odd exponents are at least b. -/
+private theorem tail_charge_from (L : Finset ℕ) (b : ℕ)
+    (shape : ∀ p ∈ L, ∃ k : ℕ, b ≤ k ∧ Odd k ∧ 1+p = 2^k) :
+    (∑ p ∈ L, 2/((p:ℚ)+1)) ≤ (8/3 : ℚ)*(1/2 : ℚ)^b := by
+  classical
+  choose! j jb jo js using shape
+  have inj : Set.InjOn j L := by
+    intro u hu v hv same
+    have eq : 1+u = 1+v := (js u hu).trans ((congrArg ((2:ℕ)^·) same).trans (js v hv).symm)
+    omega
+  have indexes (k : ℕ) (hk : k ∈ L.image j) : b ≤ k ∧ Odd k := by
+    obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hk
+    exact ⟨jb p hp, jo p hp⟩
+  have cost := odd_geometric_tail (L.image j) b (fun k hk => (indexes k hk).1) (fun k hk => (indexes k hk).2)
+  rw [Finset.sum_image inj] at cost
+  have total : (∑ p ∈ L, 2/((p:ℚ)+1)) = 2*(∑ p ∈ L, (1/2 : ℚ)^(j p)) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl ?_
+    intro p hp
+    have cast : 1+(p:ℚ) = 2^(j p) := by exact_mod_cast js p hp
+    rw [add_comm (p:ℚ) 1,cast,div_pow,one_pow]
+    ring
+  linarith only [total,cost]
+
 /-- A Mersenne terminal above 2^d whose exponent differs from d+1 costs
 part of a geometric tail with ratio 1/4, since its exponent is an odd prime. -/
 theorem missing_first_leaf_charge (T : Finset ℕ) {d : ℕ}
@@ -197,63 +222,29 @@ theorem missing_first_leaf_charge (T : Finset ℕ) {d : ℕ}
     (missing : 2^(d+1)-1 ∉ T) :
     (∑ p ∈ T.filter (fun q => ∃ k : ℕ, 1+q = 2^k), (2/((p:ℚ)+1))) ≤
       (2/3 : ℚ)*(1/2 : ℚ)^d := by
-  classical
-  let L := T.filter (fun q => ∃ k : ℕ, 1+q = 2^k)
-  let j (p : ℕ) := (1+p).factorization 2
-  have shape (p : ℕ) (hp : p ∈ L) : 1+p = 2^(j p) := by
-    obtain ⟨k, hk⟩ := (Finset.mem_filter.mp hp).2
-    have hj : j p = k := by
-      dsimp only [j]
-      rw [hk]
-      exact Nat.factorization_pow_self Nat.prime_two
-    rwa [hj]
-  have indexes (p : ℕ) (hp : p ∈ L) : d+2 ≤ j p ∧ Odd (j p) := by
-    have hpT := (Finset.mem_filter.mp hp).1
-    have big := large p hpT
-    have pow_gt : 2^d < (2:ℕ)^(j p) := by rw [← shape p hp]; omega
-    have j_gt := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp pow_gt
-    have jb : j p ≠ d+1 := by
-      intro e
-      have val := shape p hp
-      rw [e] at val
-      exact missing (show 2^(d+1)-1 ∈ T from (by simpa [show 2^(d+1)-1 = p by omega] using hpT))
-    have mers : mersenne (j p) = p := by
-      dsimp only [mersenne]
-      have := shape p hp
-      omega
-    have prime := Nat.Prime.of_mersenne (mers ▸ hT p hpT)
-    exact ⟨by omega, prime.odd_of_ne_two (by omega)⟩
-  have inj : Set.InjOn j L := by
-    intro u hu v hv same
-    have eq : 1+u = 1+v := (shape u hu).trans ((congrArg ((2:ℕ)^·) same).trans (shape v hv).symm)
+  refine (tail_charge_from _ (d+2) fun p hp => ?_).trans (by rw [pow_add]; linarith)
+  obtain ⟨hpT,k,pow⟩ := Finset.mem_filter.mp hp
+  have dl : d < k := by
+    apply (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp
+    rw [← pow]
+    have := large p hpT
     omega
-  have all (k : ℕ) (hk : k ∈ L.image j) : d+2 ≤ k ∧ Odd k := by
-    obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hk
-    exact indexes p hp
-  have tail := odd_geometric_tail (L.image j) (d+2) (fun k hk => (all k hk).1) (fun k hk => (all k hk).2)
-  rw [Finset.sum_image inj] at tail
-  have total : (∑ p ∈ L, 2/((p:ℚ)+1)) = 2*(∑ p ∈ L, (1/2 : ℚ)^(j p)) := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro p hp
-    have cast : 1+(p:ℚ) = 2^(j p) := by exact_mod_cast shape p hp
-    rw [add_comm (p:ℚ) 1, cast, div_pow, one_pow]
-    ring
-  change (∑ p ∈ L, _) ≤ _
-  rw [total]
-  rw [pow_add] at tail
-  linarith
+  have pk : k.Prime := Nat.Prime.of_mersenne (by
+    have eq : mersenne k=p := by dsimp only [mersenne]; omega
+    exact eq ▸ hT p hpT)
+  have nk : k ≠ d+1 := by rintro rfl; exact missing (by rwa [show 2^(d+1)-1 = p by omega])
+  exact ⟨k,by omega,pk.odd_of_ne_two (by omega),pow⟩
 
 /-- Between exponent d and at least 3d, the exact binary ratio incurs more
 reciprocal loss than all Mersenne exponents strictly above d+1 can supply. -/
-theorem extension_gap {d a : ℕ} (hd : 2 ≤ d) (ha : 3*d ≤ a) :
-    (2/3 : ℚ)*(1/2 : ℚ)^d < 1 - ((2:ℚ)^a+1)*2^d/((2^d+1)*2^a) := by
+theorem extension_gap {d a : ℕ} (hd : 5 ≤ d) (ha : 3*d ≤ a) :
+    (23/24 : ℚ)*(1/2 : ℚ)^d < 1 - ((2:ℚ)^a+1)*2^d/((2^d+1)*2^a) := by
   let y := (1/2:ℚ)^d
   let z := (1/2:ℚ)^a
   have yi : 0 < y := by dsimp only [y]; positivity
-  have ye : y ≤ 1/4 := by
-    calc y ≤ (1/2:ℚ)^2 := pow_le_pow_of_le_one (by norm_num) (by norm_num) hd
-         _ = 1/4 := by norm_num
+  have ye : y ≤ 1/32 := by
+    calc y ≤ (1/2:ℚ)^5 := pow_le_pow_of_le_one (by norm_num) (by norm_num) hd
+         _ = 1/32 := by norm_num
   have cube : z ≤ y^3 := by
     dsimp only [z,y]
     rw [← pow_mul, Nat.mul_comm d]
@@ -263,7 +254,7 @@ theorem extension_gap {d a : ℕ} (hd : 2 ≤ d) (ha : 3*d ≤ a) :
     simp only [div_pow, one_pow]
     field_simp
   rw [ratio]
-  change 2/3*y < 1-(1+z)/(1+y)
+  change 23/24*y < 1-(1+z)/(1+y)
   have base : (1+z)/(1+y) ≤ 1-y+y^2 := by
     apply (div_le_iff₀ (by linarith : 0 < 1+y)).mpr
     nlinarith only [cube]
@@ -272,7 +263,7 @@ theorem extension_gap {d a : ℕ} (hd : 2 ≤ d) (ha : 3*d ≤ a) :
 /-- Fresh support in a nested extension at the same odd core must contain
 the specific Mersenne prime with exponent d+1. -/
 theorem forced_mersenne_in_extension {d a : ℕ} (T : Finset ℕ)
-    (hd : 2 ≤ d) (ha : 3*d ≤ a) (large : ∀ p ∈ T, 2^d < p)
+    (hd : 5 ≤ d) (ha : 3*d ≤ a) (large : ∀ p ∈ T, 2^d < p)
     (oddPrime : ∀ p ∈ T, p.Prime ∧ p ≠ 2)
     (closed : ∀ p ∈ T, (∃ k : ℕ, 1+p = 2^k) ∨ (∃ q ∈ T, q ∣ 1+p))
     (uniqueParent : ∀ q ∈ T, ∀ p ∈ T, ∀ r ∈ T, q ∣ 1+p → q ∣ 1+r → p=r)
@@ -281,9 +272,11 @@ theorem forced_mersenne_in_extension {d a : ℕ} (T : Finset ℕ)
   classical
   by_contra missing
   have tree := mersenne_leaf_loss T oddPrime closed uniqueParent
-  have charge := missing_first_leaf_charge T hd (fun p hp => (oddPrime p hp).1) large missing
+  have charge := missing_first_leaf_charge T (by omega) (fun p hp => (oddPrime p hp).1) large missing
   rw [ratio] at tree
-  exact (not_lt_of_ge (tree.trans charge)) (extension_gap hd ha)
+  have := extension_gap hd ha
+  have : (0:ℚ) < (1/2)^d := by positivity
+  linarith
 
 end UnitaryDyadic
 
@@ -364,31 +357,6 @@ theorem prune_one_terminal (T : Finset ℕ) {m B : ℕ} (hm : m ∈ T) (hB : 0 <
   change 1 - v m * (∏ p ∈ R, v p) ≤ _ + ∑ p ∈ L, w p
   linarith only [applyTree, exactCost, oldCharge]
 
-/-- Uniform bound for the reciprocal loss charges of distinct Mersenne leaves
-when all their odd exponents are at least b. -/
-private theorem tail_charge_from (L : Finset ℕ) (b : ℕ)
-    (shape : ∀ p ∈ L, ∃ k : ℕ, b ≤ k ∧ Odd k ∧ 1+p = 2^k) :
-    (∑ p ∈ L, 2/((p:ℚ)+1)) ≤ (8/3 : ℚ)*(1/2 : ℚ)^b := by
-  classical
-  choose! j jb jo js using shape
-  have inj : Set.InjOn j L := by
-    intro u hu v hv same
-    have eq : 1+u = 1+v := (js u hu).trans ((congrArg ((2:ℕ)^·) same).trans (js v hv).symm)
-    omega
-  have indexes (k : ℕ) (hk : k ∈ L.image j) : b ≤ k ∧ Odd k := by
-    obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hk
-    exact ⟨jb p hp, jo p hp⟩
-  have cost := odd_geometric_tail (L.image j) b (fun k hk => (indexes k hk).1) (fun k hk => (indexes k hk).2)
-  rw [Finset.sum_image inj] at cost
-  have total : (∑ p ∈ L, 2/((p:ℚ)+1)) = 2*(∑ p ∈ L, (1/2 : ℚ)^(j p)) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl ?_
-    intro p hp
-    have cast : 1+(p:ℚ) = 2^(j p) := by exact_mod_cast js p hp
-    rw [add_comm (p:ℚ) 1,cast,div_pow,one_pow]
-    ring
-  linarith only [total,cost]
-
 /-- The first fresh Mersenne leaf must have a parent with quotient two, four,
 or six. A quotient at least eight leaves too large a gap to reach the target. -/
 theorem short_parent_in_extension {d a : ℕ} (T : Finset ℕ)
@@ -401,7 +369,7 @@ theorem short_parent_in_extension {d a : ℕ} (T : Finset ℕ)
     ∃ p ∈ T, m ∣ 1+p ∧ 1+p < 8*m := by
   classical
   intro m
-  have hm := forced_mersenne_in_extension T (by omega : 2 ≤ d) ha large oddPrime closed uniqueParent ratio
+  have hm := forced_mersenne_in_extension T hd ha large oddPrime closed uniqueParent ratio
   change m ∈ T at hm
   have mshape : 1+m = 2^(d+1) := by
     dsimp only [m]
@@ -430,38 +398,17 @@ theorem short_parent_in_extension {d a : ℕ} (T : Finset ℕ)
     obtain ⟨v,hv⟩ := ko
     omega
   have tail := tail_charge_from L (d+3) more
-  let y := (1/2:ℚ)^d
-  let z := (1/2:ℚ)^a
-  have yi : 0 < y := by dsimp only [y]; positivity
-  have ye : y ≤ 1/32 := by
-    calc y ≤ (1/2:ℚ)^5 := pow_le_pow_of_le_one (by norm_num) (by norm_num) hd
-         _ = 1/32 := by norm_num
-  have cube : z ≤ y^3 := by
-    dsimp only [z,y]
-    rw [← pow_mul,Nat.mul_comm d]
-    exact pow_le_pow_of_le_one (by norm_num) (by norm_num) ha
-  have reform : ((2:ℚ)^a+1)*2^d/((2^d+1)*2^a) = (1+z)/(1+y) := by
-    dsimp only [z,y]
-    simp only [div_pow,one_pow]
-    field_simp
-  have gt : (23/24:ℚ)*y < 1 - (1+z)/(1+y) := by
-    have base : (1+z)/(1+y) ≤ 1-y+y^2 := by
-      apply (div_le_iff₀ (by linarith : 0 < 1+y)).mpr
-      nlinarith only [cube]
-    nlinarith only [base,yi,mul_nonneg yi.le (sub_nonneg.mpr ye)]
-  have charge : (1+2/(8:ℚ))/((m:ℚ)+1) = (5/8:ℚ)*y := by
+  have charge : (1+2/(8:ℚ))/((m:ℚ)+1) = (5/8:ℚ)*(1/2:ℚ)^d := by
     have cast : 1+(m:ℚ) = 2^(d+1) := by exact_mod_cast mshape
     rw [add_comm (m:ℚ) 1,cast,pow_succ]
-    dsimp only [y]
     simp only [div_pow,one_pow]
     field_simp
     ring
   simp only [Nat.cast_ofNat] at far
-  rw [ratio,reform,charge] at far
+  rw [ratio,charge] at far
   rw [pow_add] at tail
-  change 1-(1+z)/(1+y) ≤ (5/8)*y + ∑ p ∈ L, _ at far
-  change (∑ p ∈ L, _) ≤ (8/3)*(y*(1/2:ℚ)^3) at tail
-  linarith only [far,tail,gt]
+  change _ ≤ _ + ∑ p ∈ L, _ at far
+  linarith only [far,tail,extension_gap hd ha]
 
 end UnitaryDyadic
 
@@ -736,7 +683,7 @@ abbrev Neutral (d a : ℕ) : Prop := ∃ (Q : ℕ) (T : Finset ℕ),
   Q*(∏ p ∈ T, (1+p))=2^(a-d)*(∏ p ∈ T, p)
 
 theorem split {d a j k : ℕ} (_hd : 0 < d) (oj : Odd j) (ok : Odd k)
-    (ha : a=(d*j)*k) (h : Neutral d a) : Neutral d (d*j) ∧ Neutral (d*j) a := by
+    (ha : a=(d*j)*k) (h : Neutral d a) : Neutral (d*j) a := by
   obtain ⟨Q,T,pr,factor,bal⟩ := h
   have dm : d ≤ d*j := Nat.le_mul_of_pos_right _ oj.pos
   have ma : d*j ≤ a := ha ▸ Nat.le_mul_of_pos_right _ ok.pos
@@ -753,8 +700,7 @@ theorem split {d a j k : ℕ} (_hd : 0 < d) (oj : Odd j) (ok : Odd k)
   have rr (p) (hp : p ∈ R) := pr p (union ▸ Finset.mem_union_right L hp)
   have low := source_baseline dm (fun q h' => (pl q h').1) f left
   have high := source_baseline ma (fun q h' => (rr q h').1) g right
-  exact ⟨⟨F,L,pl,f.symm,(show s=d*j-d by omega) ▸ left⟩,
-         ⟨G,R,rr,g.symm,(show t=a-d*j by omega) ▸ right⟩⟩
+  exact ⟨G,R,rr,g.symm,(show t=a-d*j by omega) ▸ right⟩
 
 private theorem one_parent {Q k : ℕ} {T : Finset ℕ} (pr : ∀ p ∈ T, p.Prime ∧ p≠2)
     (bal : Q*(∏ p ∈ T, (1+p))=2^k*(∏ p ∈ T, p)) (q : ℕ) (hq : q∈T)
@@ -1267,15 +1213,9 @@ end UnitaryDyadic
 namespace UnitaryDyadic
 
 /-- The multiplier is the unique odd prime divisor of the base. -/
-theorem unique_multiplier {N : ℕ → ℕ → Prop}
-    (split_interval : ∀ {d a j k : ℕ}, 0 < d → Odd j → Odd k →
-      a=(d*j)*k → N d a → N d (d*j) ∧ N (d*j) a)
-    (pair_at : ∀ {d a : ℕ}, 5≤d → 3*d≤a → N d a →
-      (d+1).Prime ∧ (2^(d+2)-3 : ℕ).Prime)
-    {b m : ℕ} (start : 5≤b) (no3 : ¬ 3∣m) (n : N b (b*m))
-    (shape : ∃ q e s t : ℕ, q.Prime ∧ Odd q ∧ 0<e ∧ m=q^e ∧ b=2^s*q^t) :
-    m.Prime ∧ Odd m ∧ m∣b ∧
-      ∀ r : ℕ, r.Prime → Odd r → r∣b → r=m := by
+theorem unique_multiplier {b m : ℕ} (start : 5≤b) (no3 : ¬ 3∣m)
+    (n : NeutralExtension.Neutral b (b*m))
+    (shape : ∃ q e s t : ℕ, q.Prime ∧ Odd q ∧ 0<e ∧ m=q^e ∧ b=2^s*q^t) : m∣b := by
   obtain ⟨q,e,s,t,pq,oq,ep,rfl,base⟩ := shape
   cases e with
   | zero => omega
@@ -1290,19 +1230,19 @@ theorem unique_multiplier {N : ℕ → ℕ → Prop}
     have gap : 3*b ≤ b*q^(f+1) := by
       rw [Nat.mul_comm 3 b]
       exact Nat.mul_le_mul_left _ lo
-    have first := pair_at start gap n
+    have first := NeutralExtension.forced_pair start gap n
     have evenB : Even b := by
       obtain ⟨r,eqn⟩ := first.1.odd_of_ne_two (by omega)
       exact ⟨r,by omega⟩
     have one : f=0 := by
       by_contra nz
       have htop : b*q^(f+1)=(b*q)*q^f := by rw [pow_succ]; ring
-      have next := (split_interval (by omega : 0<b) oq (oq.pow (n:=f)) htop n).2
+      have next := NeutralExtension.split (by omega : 0<b) oq (oq.pow (n:=f)) htop n
       have further := three.trans (Nat.le_of_dvd (pow_pos pq.pos _) (dvd_pow_self q nz))
       have gap' : 3*(b*q) ≤ b*q^(f+1) := by
         rw [htop,Nat.mul_comm 3 (b*q)]
         exact Nat.mul_le_mul_left _ further
-      have second := pair_at (start.trans (Nat.le_mul_of_pos_right _ pq.pos)) gap' next
+      have second := NeutralExtension.forced_pair (start.trans (Nat.le_mul_of_pos_right _ pq.pos)) gap' next
       have excluded := consecutive_bases_impossible s t q pq q3 (base ▸ start) (base ▸ evenB)
       rw [←base] at excluded
       exact excluded ⟨first,second⟩
@@ -1312,15 +1252,7 @@ theorem unique_multiplier {N : ℕ → ℕ → Prop}
     · subst t
       simp only [pow_zero,mul_one] at base
       exact False.elim (binary_base_impossible s (base ▸ start) (base ▸ first))
-    · have qb : q∣b := base ▸ dvd_mul_of_dvd_right (dvd_pow_self q z) (2^s)
-      refine ⟨pq,oq,qb,?_⟩
-      intro r pr oddr rb
-      rw [base] at rb
-      rcases pr.dvd_mul.mp rb with two | qpow
-      · have rt := pr.dvd_of_dvd_pow two
-        have eqn := (Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp rt
-        exact False.elim ((by decide : ¬Odd (2:ℕ)) (eqn ▸ oddr))
-      · exact (Nat.prime_dvd_prime_iff_eq pr pq).mp (pr.dvd_of_dvd_pow qpow)
+    · exact base ▸ dvd_mul_of_dvd_right (dvd_pow_self q z) (2^s)
 
 end UnitaryDyadic
 namespace NeutralGlue
@@ -1347,16 +1279,8 @@ theorem prime_closure (Q depth : ℕ) :
     obtain ⟨z,_,hz⟩ := Finset.mem_biUnion.mp added
     exact member _ _ hz
 
-theorem finish
-    (bound : ∀ {b a m Q : ℕ} {D : Finset ℕ}, 12 ≤ b → b < a → Odd m →
-      1 < m → ¬ 3 ∣ m → a=b*m → 0<Q →
-      2^a+1 = (2^b+1)*Q →
-      (∀ p ∈ D, p.Prime ∧ p ≠ 2) → (b+1).Prime →
-      (2^(b+1)-1).Prime → 2^(b+1)-1 ∈ D →
-      (∀ p ∈ D, 2^(b+1)-1 ≤ p) →
-      (∃ z ∈ D, 2^(b+1)-1 < z ∧ 2^(b+1)-1 ∣ 1+z) →
-      Q*(∏ p ∈ D, (1+p)) = 2^(a-b)*(∏ p ∈ D, p) → m≤b) :
-    OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R1_H1_R4.H2 := by
+end NeutralGlue
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R1_H1_R4.H2 := by
   intro b _
   apply (Set.finite_Iic (b*b)).subset
   intro a data
@@ -1364,7 +1288,7 @@ theorem finish
   let P := fun x : ℕ => x.primeFactors.erase 2
   let step := fun F : Finset ℕ => F ∪ F.biUnion (fun z => P (1+z))
   let D := step^[a-b] (P Q)
-  obtain ⟨⟨m,odd,no3,eqn⟩,ba,big,bprime,mprime,member,least,supplier,ledger⟩ := data
+  obtain ⟨⟨m,odd,no3,eqn⟩,ba,big,-,-,-,-,-,ledger⟩ := data
   change Q*(∏ p ∈ D, (1+p)) = 2^(a-b)*(∏ p ∈ D,p) at ledger
   have large : 1 < m := by
     by_contra! small
@@ -1375,27 +1299,7 @@ theorem finish
     rw [eqn]
     simpa only [one_pow,← pow_mul] using odd.nat_add_dvd_pow_add_pow (2^b) 1
   have seedEq : 2^a+1 = (2^b+1)*Q := (Nat.mul_div_cancel' divides).symm
-  have hQ : 0 < Q := by
-    apply Nat.pos_of_ne_zero
-    intro zero
-    exact (Nat.succ_ne_zero _) (by simpa only [zero, Nat.mul_zero] using seedEq)
-  have limit := bound big ba odd large no3 eqn hQ seedEq
-    (prime_closure Q (a-b)) bprime mprime member least supplier ledger
-  change a ≤ b*b
-  exact eqn ▸ Nat.mul_le_mul_left b limit
-
-end NeutralGlue
-/-- A proper neutral extension picks out the unique odd prime dividing its base. -/
-theorem NeutralExtension.unique_extension_multiplier {b m : ℕ} (hb : 5 ≤ b)
-    (large : 1 < m) (odd : Odd m) (no3 : ¬ 3 ∣ m) (ext : Neutral b (b*m)) :
-    m.Prime ∧ Odd m ∧ m ∣ b ∧ ∀ r : ℕ, r.Prime → Odd r → r ∣ b → r=m := by
-  obtain ⟨Q,D,pr,seed,bal⟩ := ext
-  exact UnitaryDyadic.unique_multiplier @NeutralExtension.split @NeutralExtension.forced_pair
-    hb no3 ⟨Q,D,pr,seed,bal⟩ (NeutralHeight.exponent_shape (by omega) large odd pr seed bal)
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R1_H1_R4.H2 := by
-  apply NeutralGlue.finish
-  intro b a m Q D hb ba odd hm no3 eqn _ seedEq pr _ _ _ _ _ ledger
+  have pr := NeutralGlue.prime_closure Q (a-b)
   subst a
-  exact Nat.le_of_dvd (by omega) (NeutralExtension.unique_extension_multiplier
-    (by omega) hm odd no3 ⟨Q,D,pr,seedEq.symm,ledger⟩).2.2.1
+  exact Nat.mul_le_mul_left b (Nat.le_of_dvd (by omega) (UnitaryDyadic.unique_multiplier (by omega) no3
+    ⟨Q,D,pr,seedEq.symm,ledger⟩ (NeutralHeight.exponent_shape (by omega) large odd pr seedEq.symm ledger)))

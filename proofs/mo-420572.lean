@@ -1,1054 +1,696 @@
 import OMAStatements.S_mo_420572
+import Mathlib.Algebra.DualNumber
+import Mathlib.Algebra.Polynomial.Degree.Units
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import Mathlib.Tactic
+
+namespace OMA.ConductorProof
 
 open OMA.S_mo_420572
 open scoped Pointwise
 
-namespace OMA.P_mo_420572
+variable {K : Type*} [Field K] {A B : Subring K} (h : A ≤ B) (I : Ideal B)
 
-section ConductorExact
+private abbrev AI := I.comap (Subring.inclusion h)
 
-variable {K : Type*} [Field K] {A B : Subring K} (hAB : A ≤ B) (I : Ideal B)
-
-private def incl : A →+* B := Subring.inclusion hAB
-
-private def IA : Ideal A := I.comap (incl hAB)
-
-private def mkIA_to_BI : A ⧸ IA hAB I →+* B ⧸ I :=
-  Ideal.Quotient.lift (IA hAB I) ((Ideal.Quotient.mk I).comp (incl hAB))
+private def aq : A ⧸ AI h I →+* B ⧸ I :=
+  Ideal.Quotient.lift (AI h I) ((Ideal.Quotient.mk I).comp (Subring.inclusion h))
     (fun _ ha => Ideal.Quotient.eq_zero_iff_mem.mpr ha)
 
-private def J_sub (u : (B ⧸ I)ˣ) : Submodule A K where
-  carrier := {x : K | ∃ b : B, x = b.1 ∧ ∃ a : A,
-    Ideal.Quotient.mk I b = Ideal.Quotient.mk I (incl hAB a) * u.1}
-  add_mem' := by
-    rintro x y ⟨b₁, rfl, a₁, h₁⟩ ⟨b₂, rfl, a₂, h₂⟩
-    refine ⟨b₁ + b₂, rfl, a₁ + a₂, ?_⟩
-    rw [map_add, h₁, h₂, map_add, map_add, add_mul]
+private lemma aq_mk (a : A) :
+    aq h I (Ideal.Quotient.mk (AI h I) a) = Ideal.Quotient.mk I (Subring.inclusion h a) := rfl
+
+private lemma aq_inj : Function.Injective (aq h I) := by
+  intro x y he
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
+  rw [aq_mk, aq_mk, Ideal.Quotient.eq] at he
+  apply Ideal.Quotient.eq.mpr
+  change (Subring.inclusion h) (a - b) ∈ I
+  simpa only [map_sub] using he
+
+private def P (u : B ⧸ I) : Submodule A K where
+  carrier := {x | ∃ b : B, (b : K) = x ∧ ∃ a : A ⧸ AI h I,
+    Ideal.Quotient.mk I b = aq h I a * u}
   zero_mem' := ⟨0, rfl, 0, by simp⟩
+  add_mem' := by
+    rintro _ _ ⟨b, rfl, a, ha⟩ ⟨d, rfl, c, hc⟩
+    exact ⟨b + d, rfl, a + c, by rw [map_add, map_add, add_mul, ha, hc]⟩
   smul_mem' := by
-    rintro c x ⟨b, rfl, a, h⟩
-    refine ⟨incl hAB c * b, rfl, c * a, ?_⟩
-    rw [map_mul, h, map_mul, map_mul, mul_assoc]
+    rintro a _ ⟨b, rfl, c, hc⟩
+    refine ⟨Subring.inclusion h a * b, rfl, Ideal.Quotient.mk (AI h I) a * c, ?_⟩
+    rw [map_mul, map_mul, aq_mk, hc, mul_assoc]
 
-private lemma mem_J_sub_of_mem_I (u : (B ⧸ I)ˣ) {i : B} (hi : i ∈ I) :
-    i.1 ∈ J_sub hAB I u := by
-  refine ⟨i, rfl, 0, ?_⟩
-  rw [Ideal.Quotient.eq_zero_iff_mem.mpr hi]
-  simp
+private lemma mem_P {u : B ⧸ I} {b : B} :
+    (b : K) ∈ P h I u ↔ ∃ a : A ⧸ AI h I, Ideal.Quotient.mk I b = aq h I a * u := by
+  constructor
+  · rintro ⟨d, hd, a, ha⟩
+    obtain rfl : d = b := Subtype.ext hd
+    exact ⟨a, ha⟩
+  · rintro ⟨a, ha⟩
+    exact ⟨b, rfl, a, ha⟩
 
-private lemma J_sub_one (hI : ∀ b ∈ I, b.1 ∈ A) :
-    J_sub hAB I 1 = (1 : Submodule A K) := by
-  apply le_antisymm
-  · rintro x ⟨b, rfl, a, h⟩
-    rw [Submodule.mem_one]
-    have hdiff : b - incl hAB a ∈ I := by
-      rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, h]
-      simp
-    have hmem : (b - incl hAB a).1 ∈ A := hI _ hdiff
-    have hbA : b.1 ∈ A := by
-      have heq : b.1 = a.1 + (b - incl hAB a).1 := by
-        change b.1 = a.1 + (b.1 - a.1)
-        ring
-      rw [heq]
-      exact A.add_mem a.2 hmem
-    exact ⟨⟨b.1, hbA⟩, rfl⟩
-  · intro x hx
-    rw [Submodule.mem_one] at hx
-    rcases hx with ⟨a, rfl⟩
-    exact ⟨incl hAB a, rfl, a, by simp⟩
+private lemma mem_P_ideal {u : B ⧸ I} {b : B} (hb : b ∈ I) : (b : K) ∈ P h I u :=
+  (mem_P h I).2 ⟨0, by simp [Ideal.Quotient.eq_zero_iff_mem.mpr hb]⟩
 
-private lemma J_sub_mul (u v : (B ⧸ I)ˣ) :
-    J_sub hAB I u * J_sub hAB I v = J_sub hAB I (u * v) := by
+private lemma mem_P_rep {u : B ⧸ I} {b : B} (hb : Ideal.Quotient.mk I b = u) :
+    (b : K) ∈ P h I u :=
+  (mem_P h I).2 ⟨1, by simpa using hb⟩
+
+private lemma P_one (hI : ∀ b ∈ I, (b : K) ∈ A) : P h I 1 = 1 := by
+  ext x
+  rw [Submodule.mem_one]
+  constructor
+  · rintro ⟨b, rfl, a, ha⟩
+    obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective a
+    rw [mul_one, aq_mk, Ideal.Quotient.eq] at ha
+    refine ⟨⟨b, ?_⟩, rfl⟩
+    have hh := A.add_mem (hI _ ha) c.property
+    change (b : K) - (c : K) + (c : K) ∈ A at hh
+    simpa using hh
+  · rintro ⟨a, rfl⟩
+    exact ⟨Subring.inclusion h a, rfl, Ideal.Quotient.mk (AI h I) a, by rw [mul_one, aq_mk]⟩
+
+private lemma P_mul (u : (B ⧸ I)ˣ) (s : B ⧸ I) :
+    P h I (u : B ⧸ I) * P h I s = P h I ((u : B ⧸ I) * s) := by
   apply le_antisymm
   · rw [Submodule.mul_le]
-    rintro x ⟨b₁, rfl, a₁, h₁⟩ y ⟨b₂, rfl, a₂, h₂⟩
-    refine ⟨b₁ * b₂, rfl, a₁ * a₂, ?_⟩
-    rw [map_mul, h₁, h₂, map_mul, map_mul]
-    change Ideal.Quotient.mk I (incl hAB a₁) * u.1 * (Ideal.Quotient.mk I (incl hAB a₂) * v.1) =
-      Ideal.Quotient.mk I (incl hAB a₁) * Ideal.Quotient.mk I (incl hAB a₂) * (u.1 * v.1)
-    ring
-  · rintro z ⟨b₃, rfl, a₃, h₃⟩
-    rcases Ideal.Quotient.mk_surjective u.1 with ⟨b₁, hb₁⟩
-    rcases Ideal.Quotient.mk_surjective u.inv with ⟨c₁, hc₁⟩
-    rcases Ideal.Quotient.mk_surjective v.1 with ⟨b₂, hb₂⟩
-    have h1 : 1 - b₁ * c₁ ∈ I := by
-      rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_one, map_mul, hb₁, hc₁]
-      simp
-    have hb₁_mem : b₁.1 ∈ J_sub hAB I u := ⟨b₁, rfl, 1, by simp [hb₁]⟩
-    have hb₂_mem : b₂.1 ∈ J_sub hAB I v := ⟨b₂, rfl, 1, by simp [hb₂]⟩
-    have hi_mem : ∀ i ∈ I, i.1 ∈ J_sub hAB I u * J_sub hAB I v := by
+    rintro _ ⟨b, rfl, a, ha⟩ _ ⟨d, rfl, c, hc⟩
+    refine ⟨b * d, rfl, a * c, ?_⟩
+    rw [map_mul, map_mul, ha, hc]
+    ac_rfl
+  · obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (u : B ⧸ I)
+    obtain ⟨v, hv⟩ := Ideal.Quotient.mk_surjective ((u⁻¹ : (B ⧸ I)ˣ) : B ⧸ I)
+    rintro _ ⟨z, rfl, a, ha⟩
+    have hvz : ((v * z : B) : K) ∈ P h I s := by
+      apply (mem_P h I).2
+      refine ⟨a, ?_⟩
+      rw [map_mul, hv, ha]
+      calc
+        _ = aq h I a * (((u⁻¹ : (B ⧸ I)ˣ) : B ⧸ I) * ↑u) * s := by ring
+        _ = _ := by rw [Units.inv_mul, mul_one]
+    have he : 1 - b * v ∈ I := by
+      apply Ideal.Quotient.eq_zero_iff_mem.mp
+      rw [map_sub, map_one, map_mul, hb, hv, Units.mul_inv, sub_self]
+    have hideal : ∀ i : B, i ∈ I → (i : K) ∈ P h I (u : B ⧸ I) * P h I s := by
       intro i hi
-      have heq : i.1 = b₁.1 * (i * c₁).1 + i.1 * (1 - b₁ * c₁).1 := by
-        change i.1 = b₁.1 * (i.1 * c₁.1) + i.1 * (1 - b₁.1 * c₁.1)
-        ring
-      rw [heq]
-      refine Submodule.add_mem _ ?_ ?_
-      · exact Submodule.mul_mem_mul hb₁_mem
-          (mem_J_sub_of_mem_I hAB I v (I.mul_mem_right c₁ hi))
-      · exact Submodule.mul_mem_mul (mem_J_sub_of_mem_I hAB I u hi)
-          (mem_J_sub_of_mem_I hAB I v h1)
-    have hdiff : b₃ - incl hAB a₃ * b₁ * b₂ ∈ I := by
-      rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, h₃, map_mul, map_mul, hb₁, hb₂]
-      change Ideal.Quotient.mk I (incl hAB a₃) * (u.1 * v.1) -
-        Ideal.Quotient.mk I (incl hAB a₃) * u.1 * v.1 = 0
+      have hm := Submodule.mul_mem_mul (mem_P_rep h I hb)
+        (mem_P_ideal h I (u := s) (I.mul_mem_left v hi))
+      have hn := Submodule.mul_mem_mul (mem_P_ideal h I (u := (u : B ⧸ I)) he)
+        (mem_P_ideal h I (u := s) hi)
+      have hh := Submodule.add_mem _ hm hn
+      convert hh using 1
+      change (i : K) = (b : K) * ((v : K) * i) + (1 - (b : K) * v) * i
       ring
-    have heq : b₃.1 = (a₃ • b₁.1) * b₂.1 + (b₃ - incl hAB a₃ * b₁ * b₂).1 := by
-      change b₃.1 = (a₃.1 * b₁.1) * b₂.1 + (b₃.1 - a₃.1 * b₁.1 * b₂.1)
-      ring
-    rw [heq]
-    exact Submodule.add_mem _
-      (Submodule.mul_mem_mul (Submodule.smul_mem _ a₃ hb₁_mem) hb₂_mem)
-      (hi_mem _ hdiff)
+    have hm := Submodule.mul_mem_mul (mem_P_rep h I hb) hvz
+    have hn := hideal ((1 - b * v) * z) (I.mul_mem_right z he)
+    have hh := Submodule.add_mem _ hm hn
+    convert hh using 1
+    change (z : K) = (b : K) * ((v : K) * z) + (1 - (b : K) * v) * z
+    ring
 
-private def J_unit (hI : ∀ b ∈ I, b.1 ∈ A) : (B ⧸ I)ˣ →* (Submodule A K)ˣ where
+
+private def glue (hI : ∀ b ∈ I, (b : K) ∈ A) : (B ⧸ I)ˣ →* (Submodule A K)ˣ where
   toFun u :=
-    { val := J_sub hAB I u
-      inv := J_sub hAB I u⁻¹
-      val_inv := by rw [J_sub_mul, mul_inv_cancel, J_sub_one hAB I hI]
-      inv_val := by rw [J_sub_mul, inv_mul_cancel, J_sub_one hAB I hI] }
-  map_one' := by
-    apply Units.ext
-    exact J_sub_one hAB I hI
-  map_mul' u v := by
-    apply Units.ext
-    exact (J_sub_mul hAB I u v).symm
+    { val := P h I (u : B ⧸ I)
+      inv := P h I ((u⁻¹ : (B ⧸ I)ˣ) : B ⧸ I)
+      val_inv := by rw [P_mul, Units.mul_inv, P_one h I hI]
+      inv_val := by rw [mul_comm, P_mul, Units.mul_inv, P_one h I hI] }
+  map_one' := Units.ext (P_one h I hI)
+  map_mul' u v := Units.ext (P_mul h I u (v : B ⧸ I)).symm
 
-private lemma extUnit_J_unit (hI : ∀ b ∈ I, b.1 ∈ A) (u : (B ⧸ I)ˣ) :
-    extUnit hAB (J_unit hAB I hI u) = 1 := by
+private lemma glue_ext (hI : ∀ b ∈ I, (b : K) ∈ A) (u : (B ⧸ I)ˣ) :
+    extUnit h (glue h I hI u) = 1 := by
   apply Units.ext
-  change Submodule.span B (J_sub hAB I u : Set K) = 1
+  change Submodule.span B (P h I (u : B ⧸ I) : Set K) = 1
   apply le_antisymm
   · rw [Submodule.span_le]
-    rintro z ⟨b, rfl, _, _⟩
-    rw [SetLike.mem_coe, Submodule.mem_one]
-    exact ⟨b, rfl⟩
-  · rw [Submodule.one_eq_span, Submodule.span_le]
-    rintro _ rfl
-    rcases Ideal.Quotient.mk_surjective u.1 with ⟨b, hb⟩
-    rcases Ideal.Quotient.mk_surjective u.inv with ⟨c, hc⟩
-    have h1 : 1 - b * c ∈ I := by
-      rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_one, map_mul, hb, hc]
-      simp
-    have hb_mem : b.1 ∈ J_sub hAB I u := ⟨b, rfl, 1, by simp [hb]⟩
-    have h1_mem : (1 - b * c).1 ∈ J_sub hAB I u := mem_J_sub_of_mem_I hAB I u h1
-    have heq : (1 : K) = c • b.1 + (1 - b * c).1 := by
-      change (1 : K) = c.1 * b.1 + (1 - b.1 * c.1)
+    rintro _ ⟨b, rfl, _⟩
+    exact Submodule.mem_one.mpr ⟨b, rfl⟩
+  · rw [Submodule.one_eq_span, Submodule.span_le, Set.singleton_subset_iff]
+    obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (u : B ⧸ I)
+    obtain ⟨v, hv⟩ := Ideal.Quotient.mk_surjective ((u⁻¹ : (B ⧸ I)ˣ) : B ⧸ I)
+    have he : 1 - v * b ∈ I := by
+      apply Ideal.Quotient.eq_zero_iff_mem.mp
+      rw [map_sub, map_one, map_mul, hv, hb, Units.inv_mul, sub_self]
+    have hm := Submodule.smul_mem (Submodule.span B (P h I (u : B ⧸ I) : Set K)) v
+      (Submodule.subset_span (mem_P_rep h I hb))
+    have hn : ((1 - v * b : B) : K) ∈ Submodule.span B (P h I (u : B ⧸ I) : Set K) :=
+      Submodule.subset_span (mem_P_ideal h I he)
+    have hsum : (1 : K) = v • (b : K) + ((1 - v * b : B) : K) := by
+      change (1 : K) = (v : K) * b + (1 - (v : K) * b)
       ring
-    rw [heq]
-    exact Submodule.add_mem _
-      (Submodule.smul_mem _ c (Submodule.subset_span hb_mem))
-      (Submodule.subset_span h1_mem)
+    rw [hsum]
+    exact Submodule.add_mem _ hm hn
 
-private def conductorMap (hI : ∀ b ∈ I, b.1 ∈ A) :
-    (B ⧸ I)ˣ →* (picPullback hAB).ker where
-  toFun u := ⟨QuotientGroup.mk (J_unit hAB I hI u), by
-    change picPullback hAB (QuotientGroup.mk (J_unit hAB I hI u)) = 1
-    change QuotientGroup.mk (extUnit hAB (J_unit hAB I hI u)) = 1
-    rw [extUnit_J_unit hAB I hI u]
+private def gluePic (hI : ∀ b ∈ I, (b : K) ∈ A) :
+    (B ⧸ I)ˣ →* (picPullback h).ker where
+  toFun u := ⟨QuotientGroup.mk (glue h I hI u), by
+    change QuotientGroup.mk (extUnit h (glue h I hI u)) = 1
+    rw [glue_ext]
     rfl⟩
   map_one' := by
     apply Subtype.ext
-    change QuotientGroup.mk (J_unit hAB I hI 1) = 1
-    rw [map_one]
-    rfl
+    exact ((QuotientGroup.mk' (prinFrac A)).comp (glue h I hI)).map_one
   map_mul' u v := by
     apply Subtype.ext
-    change QuotientGroup.mk (J_unit hAB I hI (u * v)) =
-      QuotientGroup.mk (J_unit hAB I hI u) * QuotientGroup.mk (J_unit hAB I hI v)
-    rw [map_mul]
-    rfl
+    exact ((QuotientGroup.mk' (prinFrac A)).comp (glue h I hI)).map_mul u v
 
-private lemma conductorMap_ker (hI : ∀ b ∈ I, b.1 ∈ A) :
-    (conductorMap hAB I hI).ker = conductorSubgroup hAB I := by
-  ext u
-  rw [MonoidHom.mem_ker]
-  have hiff : conductorMap hAB I hI u = 1 ↔ J_unit hAB I hI u ∈ prinFrac A := by
-    constructor
-    · intro h
-      have hq : (QuotientGroup.mk (J_unit hAB I hI u) : Pic A) = 1 := congrArg Subtype.val h
-      exact (QuotientGroup.eq_one_iff _).mp hq
-    · intro h
-      apply Subtype.ext
-      exact (QuotientGroup.eq_one_iff _).mpr h
-  rw [hiff]
-  constructor
-  · rintro ⟨x, hx⟩
-    change J_sub hAB I u = Submodule.span A {(x : K)} at hx
-    have hx_mem : (x : K) ∈ J_sub hAB I u := by
-      rw [hx]; exact Submodule.mem_span_singleton_self (x : K)
-    rcases hx_mem with ⟨bx, hbx, ax, hax⟩
-    have hspanB : Submodule.span B {(x : K)} = (1 : Submodule B K) := by
-      have hext := congrArg Units.val (extUnit_J_unit hAB I hI u)
-      change Submodule.span B (J_sub hAB I u : Set K) = 1 at hext
-      rw [hx] at hext
-      rw [← hext]
-      apply le_antisymm
-      · rw [Submodule.span_le]
-        rintro _ rfl
-        exact Submodule.subset_span (Submodule.mem_span_singleton_self (x : K))
-      · rw [Submodule.span_le]
-        intro z hz
-        rw [SetLike.mem_coe, Submodule.mem_span_singleton] at hz
-        rcases hz with ⟨a, rfl⟩
-        exact Submodule.mem_span_singleton.mpr ⟨incl hAB a, rfl⟩
-    have h1_mem : (1 : K) ∈ Submodule.span B {(x : K)} := by
-      rw [hspanB]
-      exact (Submodule.mem_one).mpr ⟨1, rfl⟩
-    rcases Submodule.mem_span_singleton.mp h1_mem with ⟨bx_inv, hbx_inv⟩
-    have hmul1 : bx * bx_inv = 1 := by
-      apply Subtype.ext
-      change bx.1 * bx_inv.1 = 1
-      rw [← hbx, mul_comm]
-      exact hbx_inv
-    let xB : Bˣ :=
-      { val := bx
-        inv := bx_inv
-        val_inv := hmul1
-        inv_val := by rw [mul_comm]; exact hmul1 }
-    rcases Ideal.Quotient.mk_surjective u.1 with ⟨b, hb⟩
-    have hb_mem : b.1 ∈ Submodule.span A {(x : K)} := by
-      rw [← hx]
-      exact ⟨b, rfl, 1, by simp [hb]⟩
-    rcases Submodule.mem_span_singleton.mp hb_mem with ⟨a₁, ha₁⟩
-    have hb_eq : b = incl hAB a₁ * bx := by
-      apply Subtype.ext
-      change b.1 = a₁.1 * bx.1
-      rw [← hbx]
-      exact ha₁.symm
-    have hu_eq : u.1 = Ideal.Quotient.mk I (incl hAB a₁) * Ideal.Quotient.mk I bx := by
-      rw [← hb, hb_eq, map_mul]
-    have ha_prod : Ideal.Quotient.mk I (incl hAB (ax * a₁)) = 1 := by
-      have h1 : Ideal.Quotient.mk I bx =
-          Ideal.Quotient.mk I (incl hAB (ax * a₁)) * Ideal.Quotient.mk I bx := by
-        calc Ideal.Quotient.mk I bx
-            = Ideal.Quotient.mk I (incl hAB ax) * u.1 := hax
-          _ = Ideal.Quotient.mk I (incl hAB ax) *
-                (Ideal.Quotient.mk I (incl hAB a₁) * Ideal.Quotient.mk I bx) := by rw [hu_eq]
-          _ = Ideal.Quotient.mk I (incl hAB (ax * a₁)) * Ideal.Quotient.mk I bx := by
-                rw [map_mul, map_mul, mul_assoc]
-      have hmul := congrArg (· * Ideal.Quotient.mk I bx_inv) h1
-      have hbx_unit : Ideal.Quotient.mk I bx * Ideal.Quotient.mk I bx_inv = 1 := by
-        rw [← map_mul, hmul1, map_one]
-      simpa [mul_assoc, hbx_unit] using hmul.symm
-    have hmemIA : ax * a₁ - 1 ∈ IA hAB I := by
-      change incl hAB (ax * a₁ - 1) ∈ I
-      rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_one, map_sub, map_one, ha_prod, sub_self]
-    have hprodIA : Ideal.Quotient.mk (IA hAB I) ax * Ideal.Quotient.mk (IA hAB I) a₁ = 1 := by
-      rw [← map_mul]
-      exact Ideal.Quotient.eq.mpr hmemIA
-    let uA : (A ⧸ IA hAB I)ˣ :=
-      { val := Ideal.Quotient.mk (IA hAB I) a₁
-        inv := Ideal.Quotient.mk (IA hAB I) ax
-        val_inv := by rw [mul_comm]; exact hprodIA
-        inv_val := hprodIA }
-    have hu_split : u = Units.map (Ideal.Quotient.mk I).toMonoidHom xB *
-        Units.map (mkIA_to_BI hAB I).toMonoidHom uA := by
-      apply Units.ext
-      change u.1 = Ideal.Quotient.mk I bx * Ideal.Quotient.mk I (incl hAB a₁)
-      rw [hu_eq, mul_comm]
-    rw [hu_split]
-    exact Subgroup.mul_mem _
-      (Subgroup.mem_sup_left ⟨xB, rfl⟩)
-      (Subgroup.mem_sup_right ⟨uA, rfl⟩)
-  · intro hu
-    have hle : conductorSubgroup hAB I ≤
-        Subgroup.comap (J_unit hAB I hI) (prinFrac A) := by
-      refine sup_le ?_ ?_
-      · rintro _ ⟨xB, rfl⟩
-        have hxne : xB.1.1 ≠ 0 := by
-          intro h0
-          have h1 : (xB.1 * xB.inv).1 = 1 := congrArg Subtype.val xB.val_inv
-          change xB.1.1 * xB.inv.1 = 1 at h1
-          rw [h0, zero_mul] at h1
-          exact zero_ne_one h1
-        refine ⟨Units.mk0 xB.1.1 hxne, ?_⟩
-        change J_sub hAB I (Units.map (Ideal.Quotient.mk I).toMonoidHom xB) =
-          Submodule.span A {xB.1.1}
-        apply le_antisymm
-        · rintro z ⟨b, rfl, a, h⟩
-          change Ideal.Quotient.mk I b =
-            Ideal.Quotient.mk I (incl hAB a) * Ideal.Quotient.mk I xB.1 at h
-          have hdiff : b - incl hAB a * xB.1 ∈ I := by
-            rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_mul, h, sub_self]
-          have hdiff2 : b * xB.inv - incl hAB a ∈ I := by
-            have hmul := I.mul_mem_right xB.inv hdiff
-            have heq : (b - incl hAB a * xB.1) * xB.inv = b * xB.inv - incl hAB a := by
-              rw [sub_mul, mul_assoc, xB.val_inv, mul_one]
-            rwa [heq] at hmul
-          have hmemA : (b * xB.inv).1 ∈ A := by
-            have h1 := hI _ hdiff2
-            have heq : (b * xB.inv).1 = a.1 + (b * xB.inv - incl hAB a).1 := by
-              change (b * xB.inv).1 = a.1 + ((b * xB.inv).1 - a.1)
-              ring
-            rw [heq]
-            exact A.add_mem a.2 h1
-          refine Submodule.mem_span_singleton.mpr ⟨⟨(b * xB.inv).1, hmemA⟩, ?_⟩
-          change (b.1 * xB.inv.1) * xB.1.1 = b.1
-          have hinv : xB.inv.1 * xB.1.1 = 1 := congrArg Subtype.val xB.inv_val
-          rw [mul_assoc, hinv, mul_one]
-        · rw [Submodule.span_le]
-          rintro _ rfl
-          exact ⟨xB.1, rfl, 1, by simp⟩
-      · rintro _ ⟨uA, rfl⟩
-        refine ⟨1, ?_⟩
-        change J_sub hAB I (Units.map (mkIA_to_BI hAB I).toMonoidHom uA) =
-          Submodule.span A {(1 : K)}
-        rw [← Submodule.one_eq_span]
-        rcases Ideal.Quotient.mk_surjective uA.1 with ⟨a₁, ha₁⟩
-        rcases Ideal.Quotient.mk_surjective uA.inv with ⟨a₂, ha₂⟩
-        have hmk1 : (Units.map (mkIA_to_BI hAB I).toMonoidHom uA).1 =
-            Ideal.Quotient.mk I (incl hAB a₁) := by
-          change mkIA_to_BI hAB I uA.1 = Ideal.Quotient.mk I (incl hAB a₁)
-          rw [← ha₁]
-          rfl
-        apply le_antisymm
-        · rintro z ⟨b, rfl, a, h⟩
-          rw [hmk1, ← map_mul] at h
-          have hdiff : b - incl hAB (a * a₁) ∈ I := by
-            rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, h, ← map_mul (incl hAB), sub_self]
-          have hbA : b.1 ∈ A := by
-            have heq : b.1 = (a * a₁).1 + (b - incl hAB (a * a₁)).1 := by
-              change b.1 = (a * a₁).1 + (b.1 - (a * a₁).1)
-              ring
-            rw [heq]
-            exact A.add_mem (a * a₁).2 (hI _ hdiff)
-          exact (Submodule.mem_one).mpr ⟨⟨b.1, hbA⟩, rfl⟩
-        · intro z hz
-          rcases (Submodule.mem_one).mp hz with ⟨a, rfl⟩
-          refine ⟨incl hAB a, rfl, a * a₂, ?_⟩
-          rw [hmk1]
-          have hprod : Ideal.Quotient.mk (IA hAB I) (a₂ * a₁) = 1 := by
-            have ha₁' : Ideal.Quotient.mk (IA hAB I) a₁ = uA.1 := ha₁
-            have ha₂' : Ideal.Quotient.mk (IA hAB I) a₂ = uA.inv := ha₂
-            rw [map_mul, ha₂', ha₁']
-            exact uA.inv_val
-          have hprodI : Ideal.Quotient.mk I (incl hAB a₂) *
-              Ideal.Quotient.mk I (incl hAB a₁) = 1 := by
-            have h0 := congrArg (mkIA_to_BI hAB I) hprod
-            simpa [mkIA_to_BI, map_mul] using h0
-          rw [map_mul, map_mul, mul_assoc, hprodI, mul_one]
-    exact hle hu
+private def principal (C : Subring K) (x : Kˣ) : (Submodule C K)ˣ where
+  val := Submodule.span C {(x : K)}
+  inv := Submodule.span C {((x⁻¹ : Kˣ) : K)}
+  val_inv := by
+    rw [Submodule.span_mul_span, Submodule.one_eq_span]
+    congr 1
+    ext z
+    simp
+  inv_val := by
+    rw [Submodule.span_mul_span, Submodule.one_eq_span]
+    congr 1
+    ext z
+    simp
 
-private lemma conductorMap_surjective (hI : ∀ b ∈ I, b.1 ∈ A)
-    (hloc : IsLocalRing (A ⧸ IA hAB I)) :
-    Function.Surjective (conductorMap hAB I hI) := by
-  rintro ⟨q, hq⟩
-  rcases QuotientGroup.mk_surjective q with ⟨J, rfl⟩
-  have hJB : extUnit hAB J ∈ prinFrac B := by
-    have h1 : (QuotientGroup.mk (extUnit hAB J) : Pic B) = 1 := hq
-    exact (QuotientGroup.eq_one_iff _).mp h1
-  rcases hJB with ⟨y, hy⟩
-  let yUnitA : (Submodule A K)ˣ :=
-    { val := Submodule.span A {((y⁻¹ : Kˣ) : K)}
-      inv := Submodule.span A {(y : K)}
-      val_inv := by
-        rw [Submodule.span_mul_span, Submodule.one_eq_span]
-        congr 1; ext z; simp
-      inv_val := by
-        rw [Submodule.span_mul_span, Submodule.one_eq_span]
-        congr 1; ext z; simp }
-  have hyUnitA_mem : yUnitA ∈ prinFrac A := ⟨y⁻¹, rfl⟩
-  let J₀ : (Submodule A K)ˣ := J * yUnitA
-  have hq_eq : (QuotientGroup.mk J₀ : Pic A) = QuotientGroup.mk J := by
-    change QuotientGroup.mk (J * yUnitA) = QuotientGroup.mk J
-    rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff yUnitA).mpr hyUnitA_mem]
-    exact mul_one (QuotientGroup.mk J : Pic A)
-  have hJ₀B : extUnit hAB J₀ = 1 := by
-    apply Units.ext
-    have hmul : extUnit hAB J₀ = extUnit hAB J * extUnit hAB yUnitA := map_mul _ _ _
-    rw [hmul]
-    change (extUnit hAB J).val * (extUnit hAB yUnitA).val = 1
-    have hyB : (extUnit hAB yUnitA).val = Submodule.span B {((y⁻¹ : Kˣ) : K)} := by
-      change Submodule.span B (Submodule.span A {((y⁻¹ : Kˣ) : K)} : Set K) =
-        Submodule.span B {((y⁻¹ : Kˣ) : K)}
-      apply le_antisymm
-      · rw [Submodule.span_le]
-        intro z hz
-        rw [SetLike.mem_coe, Submodule.mem_span_singleton] at hz
-        rcases hz with ⟨a, rfl⟩
-        exact Submodule.mem_span_singleton.mpr ⟨incl hAB a, rfl⟩
-      · rw [Submodule.span_le]
-        rintro _ rfl
-        exact Submodule.subset_span (Submodule.mem_span_singleton_self _)
-    rw [hy, hyB, Submodule.span_mul_span, Submodule.one_eq_span]
-    congr 1; ext z; simp
-  have hJ₀_le_B : ∀ x ∈ J₀.val, x ∈ B := by
-    intro x hx
-    have hJ₀B_val : (extUnit hAB J₀).val = (1 : Submodule B K) := congrArg Units.val hJ₀B
-    have hx1 : x ∈ (1 : Submodule B K) := by
-      rw [← hJ₀B_val]
-      exact Submodule.subset_span hx
-    rcases (Submodule.mem_one).mp hx1 with ⟨b, rfl⟩
-    exact b.2
-  have hJ₀inv_le_B : ∀ x ∈ J₀.inv, x ∈ B := by
-    intro x hx
-    have hinv1 : (extUnit hAB J₀).inv = 1 := by
-      have h := congrArg Units.inv hJ₀B
-      simpa using h
-    have hx1 : x ∈ (1 : Submodule B K) := by
-      rw [← hinv1]
-      exact Submodule.subset_span hx
-    rcases (Submodule.mem_one).mp hx1 with ⟨b, rfl⟩
-    exact b.2
-  have hprod_le_A : ∀ x ∈ J₀.val, ∀ y ∈ J₀.inv, x * y ∈ A := by
-    intro x hx y hy
-    have h1 : x * y ∈ (1 : Submodule A K) := by
-      rw [← J₀.val_inv]
-      exact Submodule.mul_mem_mul hx hy
-    rcases (Submodule.mem_one).mp h1 with ⟨a, ha⟩
-    rw [← ha]
-    exact a.2
-  have hI_le_J₀ : ∀ i ∈ I, i.1 ∈ J₀.val := by
-    intro i hi
-    have h1mem : (1 : K) ∈ J₀.val * J₀.inv := by
-      rw [J₀.val_inv]
-      exact (Submodule.mem_one).mpr ⟨1, rfl⟩
-    have hmul : i.1 * 1 ∈ J₀.val := by
-      refine Submodule.mul_induction_on h1mem (fun x hx y hy => ?_) (fun u v hu hv => ?_)
-      · have hiyB : i * ⟨y, hJ₀inv_le_B y hy⟩ ∈ I := I.mul_mem_right _ hi
-        have hiyA : (i * ⟨y, hJ₀inv_le_B y hy⟩).1 ∈ A := hI _ hiyB
-        have heq : i.1 * (x * y) = (⟨(i * ⟨y, hJ₀inv_le_B y hy⟩).1, hiyA⟩ : A) • x := by
-          change i.1 * (x * y) = (i.1 * y) * x
-          ring
-        rw [heq]
-        exact Submodule.smul_mem _ _ hx
-      · rw [mul_add]
-        exact Submodule.add_mem _ hu hv
-    simpa using hmul
-  have hex : ∃ x, ∃ hx : x ∈ J₀.val, ∃ y, ∃ hy : y ∈ J₀.inv,
-      IsUnit (Ideal.Quotient.mk (IA hAB I) ⟨x * y, hprod_le_A x hx y hy⟩) := by
-    by_contra hnone
-    have hstep : ∀ z ∈ J₀.val * J₀.inv,
-        ∃ hzA : z ∈ A, ¬ IsUnit (Ideal.Quotient.mk (IA hAB I) ⟨z, hzA⟩) := by
-      intro z hz
-      refine Submodule.mul_induction_on hz (fun x hx y hy => ?_) (fun u v hu hv => ?_)
-      · refine ⟨hprod_le_A x hx y hy, fun hunit => hnone ⟨x, hx, y, hy, hunit⟩⟩
-      · rcases hu with ⟨huA, hnu⟩
-        rcases hv with ⟨hvA, hnv⟩
-        refine ⟨A.add_mem huA hvA, fun hunit => ?_⟩
-        have heq : Ideal.Quotient.mk (IA hAB I) ⟨u + v, A.add_mem huA hvA⟩ =
-            Ideal.Quotient.mk (IA hAB I) ⟨u, huA⟩ + Ideal.Quotient.mk (IA hAB I) ⟨v, hvA⟩ := by
-          rw [← map_add]; rfl
-        rw [heq] at hunit
-        rcases hunit with ⟨w, hw⟩
-        have hadd1 : w.inv * Ideal.Quotient.mk (IA hAB I) ⟨u, huA⟩ +
-            w.inv * Ideal.Quotient.mk (IA hAB I) ⟨v, hvA⟩ = 1 := by
-          rw [← mul_add, ← hw, w.inv_val]
-        rcases hloc.isUnit_or_isUnit_of_add_one hadd1 with h | h
-        · rcases h with ⟨wu, hwu⟩
-          exact hnu ⟨w * wu, by
-            change w.val * wu.val = _
-            rw [hwu, ← mul_assoc, w.val_inv, one_mul]⟩
-        · rcases h with ⟨wv, hwv⟩
-          exact hnv ⟨w * wv, by
-            change w.val * wv.val = _
-            rw [hwv, ← mul_assoc, w.val_inv, one_mul]⟩
-    have h1mem : (1 : K) ∈ J₀.val * J₀.inv := by
-      rw [J₀.val_inv]; exact (Submodule.mem_one).mpr ⟨1, rfl⟩
-    rcases hstep 1 h1mem with ⟨h1A, hnu1⟩
-    exact hnu1 (by
-      have : (⟨1, h1A⟩ : A) = 1 := rfl
-      rw [this, map_one]
-      exact isUnit_one)
-  rcases hex with ⟨x₀, hx₀, y₀, hy₀, ⟨u₀, hu₀⟩⟩
-  rcases Ideal.Quotient.mk_surjective u₀.inv with ⟨a₀, ha₀⟩
-  have ha₀_prod : Ideal.Quotient.mk (IA hAB I) (a₀ * ⟨x₀ * y₀, hprod_le_A x₀ hx₀ y₀ hy₀⟩) = 1 := by
-    rw [map_mul, ha₀, ← hu₀, u₀.inv_val]
-  have ha₀_prodI : Ideal.Quotient.mk I (incl hAB a₀ * ⟨x₀, hJ₀_le_B x₀ hx₀⟩ *
-      ⟨y₀, hJ₀inv_le_B y₀ hy₀⟩) = 1 := by
-    have h0 := congrArg (mkIA_to_BI hAB I) ha₀_prod
-    have heq : mkIA_to_BI hAB I (Ideal.Quotient.mk (IA hAB I)
-        (a₀ * ⟨x₀ * y₀, hprod_le_A x₀ hx₀ y₀ hy₀⟩)) =
-        Ideal.Quotient.mk I (incl hAB a₀ * ⟨x₀, hJ₀_le_B x₀ hx₀⟩ *
-          ⟨y₀, hJ₀inv_le_B y₀ hy₀⟩) := by
-      change Ideal.Quotient.mk I (incl hAB (a₀ * ⟨x₀ * y₀, _⟩)) = _
-      congr 1; apply Subtype.ext; change a₀.1 * (x₀ * y₀) = a₀.1 * x₀ * y₀; ring
-    rw [← heq, h0, map_one]
+private lemma principal_ext (x : Kˣ) : extUnit h (principal A x) = principal B x := by
+  apply Units.ext
+  change Submodule.span B (Submodule.span A {(x : K)} : Set K) = Submodule.span B {(x : K)}
+  apply le_antisymm
+  · rw [Submodule.span_le]
+    intro z hz
+    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hz
+    exact Submodule.mem_span_singleton.mpr ⟨Subring.inclusion h a, rfl⟩
+  · rw [Submodule.span_le, Set.singleton_subset_iff]
+    exact Submodule.subset_span (Submodule.mem_span_singleton_self _)
+
+private lemma integral {J : (Submodule A K)ˣ} (he : extUnit h J = 1)
+    {z : K} (hz : z ∈ (J : Submodule A K)) : z ∈ B := by
+  have hh : z ∈ ((extUnit h J).val : Submodule B K) := Submodule.subset_span hz
+  rw [he] at hh
+  obtain ⟨b, rfl⟩ := Submodule.mem_one.mp hh
+  exact b.property
+
+private lemma absorb (hI : ∀ b ∈ I, (b : K) ∈ A) {J : (Submodule A K)ˣ}
+    (he : extUnit h J = 1) (b : B) (hb : b ∈ I) : (b : K) ∈ (J : Submodule A K) := by
+  have hi : extUnit h J⁻¹ = 1 := by rw [map_inv, he, inv_one]
+  have ho : (1 : K) ∈ J.inv * J.val := by
+    rw [J.inv_val]
+    exact Submodule.mem_one.mpr ⟨1, rfl⟩
+  have hh : (b : K) * 1 ∈ J.val := by
+    refine Submodule.mul_induction_on ho (fun x hx y hy => ?_) (fun x y hx hy => ?_)
+    · let c : B := ⟨x, integral h hi hx⟩
+      have ha := hI (b * c) (I.mul_mem_right c hb)
+      have hm := J.val.smul_mem (⟨(b : K) * x, ha⟩ : A) hy
+      change ((b : K) * x) * y ∈ J.val at hm
+      simpa only [mul_assoc] using hm
+    · simpa only [mul_add] using J.val.add_mem hx hy
+  simpa only [mul_one] using hh
+
+private lemma local_pair [IsLocalRing (A ⧸ AI h I)] (J : (Submodule A K)ˣ) :
+    ∃ x ∈ J.val, ∃ y ∈ J.inv, ∃ a : A, (a : K) = x * y ∧
+      IsUnit (Ideal.Quotient.mk (AI h I) a) := by
+  by_contra! hn
+  have ho : (1 : K) ∈ J.val * J.inv := by
+    rw [J.val_inv]
+    exact Submodule.mem_one.mpr ⟨1, rfl⟩
+  have hh : ∃ a : A, (a : K) = 1 ∧ ¬ IsUnit (Ideal.Quotient.mk (AI h I) a) := by
+    refine Submodule.mul_induction_on ho (fun x hx y hy => ?_) (fun x y hx hy => ?_)
+    · have hxy := Submodule.mul_mem_mul hx hy
+      rw [J.val_inv] at hxy
+      obtain ⟨a, ha⟩ := Submodule.mem_one.mp hxy
+      exact ⟨a, ha, hn x hx y hy a ha⟩
+    · obtain ⟨a, rfl, ha⟩ := hx
+      obtain ⟨b, rfl, hb⟩ := hy
+      refine ⟨a + b, rfl, ?_⟩
+      rw [map_add]
+      exact IsLocalRing.nonunits_add ha hb
+  obtain ⟨a, ha, hna⟩ := hh
+  obtain rfl : a = 1 := Subtype.ext ha
+  exact hna (by rw [map_one]; exact isUnit_one)
+
+
+private lemma glue_normalized (hI : ∀ b ∈ I, (b : K) ∈ A)
+    [IsLocalRing (A ⧸ AI h I)] {J : (Submodule A K)ˣ} (he : extUnit h J = 1) :
+    ∃ u, glue h I hI u = J := by
+  obtain ⟨x, hx, y, hy, a, ha, w, hw⟩ := local_pair h I J
+  have hi : extUnit h J⁻¹ = 1 := by rw [map_inv, he, inv_one]
+  let b : B := ⟨x, integral h he hx⟩
+  let c : B := ⟨y, integral h hi hy⟩
+  let q := Ideal.Quotient.mk I
+  let m := Units.map (aq h I).toMonoidHom w
+  have hbc : q b * q c = (m : B ⧸ I) := by
+    change q b * q c = aq h I (w : A ⧸ AI h I)
+    rw [hw, aq_mk, ← map_mul]
+    exact congrArg q (Subtype.ext ha.symm)
   let u : (B ⧸ I)ˣ :=
-    { val := Ideal.Quotient.mk I ⟨x₀, hJ₀_le_B x₀ hx₀⟩
-      inv := Ideal.Quotient.mk I (incl hAB a₀ * ⟨y₀, hJ₀inv_le_B y₀ hy₀⟩)
-      val_inv := by
-        rw [← map_mul]
-        have heq : (⟨x₀, hJ₀_le_B x₀ hx₀⟩ : B) * (incl hAB a₀ * ⟨y₀, hJ₀inv_le_B y₀ hy₀⟩) =
-            incl hAB a₀ * ⟨x₀, hJ₀_le_B x₀ hx₀⟩ * ⟨y₀, hJ₀inv_le_B y₀ hy₀⟩ := by
-          apply Subtype.ext; change x₀ * (a₀.1 * y₀) = a₀.1 * x₀ * y₀; ring
-        rw [heq, ha₀_prodI]
-      inv_val := by
-        rw [← map_mul]
-        have heq : (incl hAB a₀ * ⟨y₀, hJ₀inv_le_B y₀ hy₀⟩) * ⟨x₀, hJ₀_le_B x₀ hx₀⟩ =
-            incl hAB a₀ * ⟨x₀, hJ₀_le_B x₀ hx₀⟩ * ⟨y₀, hJ₀inv_le_B y₀ hy₀⟩ := by
-          apply Subtype.ext; change (a₀.1 * y₀) * x₀ = a₀.1 * x₀ * y₀; ring
-        rw [heq, ha₀_prodI] }
-  have hJu_eq : J_unit hAB I hI u = J₀ := by
-    apply Units.ext
-    change J_sub hAB I u = J₀.val
-    apply le_antisymm
-    · rintro z ⟨b, rfl, a, h⟩
-      change Ideal.Quotient.mk I b =
-        Ideal.Quotient.mk I (incl hAB a) * Ideal.Quotient.mk I ⟨x₀, hJ₀_le_B x₀ hx₀⟩ at h
-      have hdiff : b - incl hAB a * ⟨x₀, hJ₀_le_B x₀ hx₀⟩ ∈ I := by
-        rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_mul, h, sub_self]
-      have heq : b.1 = a • x₀ + (b - incl hAB a * ⟨x₀, hJ₀_le_B x₀ hx₀⟩).1 := by
-        change b.1 = a.1 * x₀ + (b.1 - a.1 * x₀)
-        ring
-      rw [heq]
-      exact Submodule.add_mem _ (Submodule.smul_mem _ a hx₀) (hI_le_J₀ _ hdiff)
-    · intro w hw
-      have hwB : w ∈ B := hJ₀_le_B w hw
-      let c : A := a₀ * ⟨w * y₀, hprod_le_A w hw y₀ hy₀⟩
-      refine ⟨⟨w, hwB⟩, rfl, c, ?_⟩
-      have h1 : 1 - incl hAB a₀ * ⟨x₀, hJ₀_le_B x₀ hx₀⟩ * ⟨y₀, hJ₀inv_le_B y₀ hy₀⟩ ∈ I := by
-        rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_one, ha₀_prodI, sub_self]
-      have h2 : (⟨w, hwB⟩ : B) - incl hAB c * ⟨x₀, hJ₀_le_B x₀ hx₀⟩ ∈ I := by
-        have hmul := I.mul_mem_left ⟨w, hwB⟩ h1
-        have heq : (⟨w, hwB⟩ : B) *
-            (1 - incl hAB a₀ * ⟨x₀, hJ₀_le_B x₀ hx₀⟩ * ⟨y₀, hJ₀inv_le_B y₀ hy₀⟩) =
-            ⟨w, hwB⟩ - incl hAB c * ⟨x₀, hJ₀_le_B x₀ hx₀⟩ := by
-          apply Subtype.ext
-          change w * (1 - a₀.1 * x₀ * y₀) = w - (a₀.1 * (w * y₀)) * x₀
-          ring
-        rwa [heq] at hmul
-      have h3 := Ideal.Quotient.eq_zero_iff_mem.mpr h2
-      rw [map_sub, map_mul, sub_eq_zero] at h3
-      exact h3
-  refine ⟨u, ?_⟩
-  apply Subtype.ext
-  change QuotientGroup.mk (J_unit hAB I hI u) = QuotientGroup.mk J
-  rw [hJu_eq, hq_eq]
+    { val := q b
+      inv := q c * ↑m⁻¹
+      val_inv := by rw [← mul_assoc, hbc, Units.mul_inv]
+      inv_val := by rw [mul_comm, ← mul_assoc, hbc, Units.mul_inv] }
+  refine ⟨u, Units.ext ?_⟩
+  change P h I (u : B ⧸ I) = J.val
+  apply le_antisymm
+  · rintro _ ⟨z, rfl, d, hd⟩
+    obtain ⟨e, rfl⟩ := Ideal.Quotient.mk_surjective d
+    change q z = aq h I (Ideal.Quotient.mk (AI h I) e) * q b at hd
+    rw [aq_mk, ← map_mul] at hd
+    have hdiff := Ideal.Quotient.eq.mp hd
+    have hh := J.val.add_mem (J.val.smul_mem e hx) (absorb h I hI he _ hdiff)
+    convert hh using 1
+    change (z : K) = (e : K) * x + ((z : K) - (e : K) * x)
+    ring
+  · intro z hz
+    let d : B := ⟨z, integral h he hz⟩
+    have hdc := Submodule.mul_mem_mul hz hy
+    rw [J.val_inv] at hdc
+    obtain ⟨e, heq⟩ := Submodule.mem_one.mp hdc
+    have hprod : q d * q c = aq h I (Ideal.Quotient.mk (AI h I) e) := by
+      rw [aq_mk, ← map_mul]
+      exact congrArg q (Subtype.ext heq.symm)
+    change (d : K) ∈ P h I (u : B ⧸ I)
+    apply (mem_P h I).2
+    refine ⟨Ideal.Quotient.mk (AI h I) e * ↑w⁻¹, ?_⟩
+    change q d = aq h I (Ideal.Quotient.mk (AI h I) e * ↑w⁻¹) * q b
+    rw [map_mul, ← hprod]
+    change q d = (q d * q c) * (↑m⁻¹ : B ⧸ I) * q b
+    calc
+      _ = q d * ((q b * q c) * (↑m⁻¹ : B ⧸ I)) := by rw [hbc, Units.mul_inv, mul_one]
+      _ = _ := by ring
 
-end ConductorExact
+private lemma glue_surj (hI : ∀ b ∈ I, (b : K) ∈ A) [IsLocalRing (A ⧸ AI h I)] :
+    Function.Surjective (gluePic h I hI) := by
+  rintro ⟨g, hg⟩
+  obtain ⟨J, rfl⟩ := QuotientGroup.mk_surjective g
+  change QuotientGroup.mk (extUnit h J) = 1 at hg
+  obtain ⟨x, hx⟩ := (QuotientGroup.eq_one_iff _).mp hg
+  have he : extUnit h J = principal B x := Units.ext hx
+  have hn : extUnit h (J * (principal A x)⁻¹) = 1 := by
+    rw [map_mul, map_inv, principal_ext, he, mul_inv_cancel]
+  obtain ⟨u, hu⟩ := glue_normalized h I hI hn
+  refine ⟨u, Subtype.ext ?_⟩
+  change QuotientGroup.mk' (prinFrac A) (glue h I hI u) = QuotientGroup.mk' (prinFrac A) J
+  have hp : QuotientGroup.mk' (prinFrac A) (principal A x) = 1 :=
+    (QuotientGroup.eq_one_iff _).mpr ⟨x, rfl⟩
+  simp only [hu, map_mul, map_inv, hp, inv_one]
+  exact mul_one (QuotientGroup.mk' (prinFrac A) J : Pic A)
 
-section NodalAndCuspidal
+private lemma P_unit (hI : ∀ b ∈ I, (b : K) ∈ A) (v : Bˣ) :
+    P h I (Ideal.Quotient.mk I (v : B)) = Submodule.span A {((v : B) : K)} := by
+  apply le_antisymm
+  · rintro _ ⟨b, rfl, a, ha⟩
+    have hm : ((b * ↑v⁻¹ : B) : K) ∈ P h I 1 := by
+      apply (mem_P h I).2
+      refine ⟨a, ?_⟩
+      rw [map_mul, ha, mul_assoc, ← map_mul, Units.mul_inv, map_one, mul_one]
+    rw [P_one h I hI] at hm
+    obtain ⟨c, hc⟩ := Submodule.mem_one.mp hm
+    apply Submodule.mem_span_singleton.mpr
+    refine ⟨c, ?_⟩
+    change (c : K) * ((v : B) : K) = (b : K)
+    change (c : K) = (b : K) * ((↑v⁻¹ : B) : K) at hc
+    rw [hc, mul_assoc, ← Subring.coe_mul, Units.inv_mul, Subring.coe_one, mul_one]
+  · rw [Submodule.span_le, Set.singleton_subset_iff]
+    exact mem_P_rep h I rfl
 
-private lemma isLocalRing_of_ringEquiv_field {R k : Type*} [CommRing R] [Field k]
-    (e : R ≃+* k) : IsLocalRing R :=
-  { exists_pair_ne := ⟨0, 1, fun h => (zero_ne_one : (0 : k) ≠ 1) (by simpa using congrArg e h)⟩
-    isUnit_or_isUnit_of_add_one := fun {a b} hab => by
-      by_cases ha : e a = 0
-      · right
-        have hb : e b = 1 := by
-          have h1 := congrArg e hab
-          rw [map_add, map_one, ha, zero_add] at h1
-          exact h1
-        have hu : IsUnit (e b) := by rw [hb]; exact isUnit_one
-        simpa using hu.map e.symm.toMonoidHom
-      · left
-        have hu : IsUnit (e a) := isUnit_iff_ne_zero.mpr ha
-        simpa using hu.map e.symm.toMonoidHom }
+private lemma P_aunit (hI : ∀ b ∈ I, (b : K) ∈ A) (v : (A ⧸ AI h I)ˣ) :
+    P h I (aq h I ↑v) = 1 := by
+  rw [← P_one h I hI]
+  apply le_antisymm
+  · rintro _ ⟨b, rfl, a, ha⟩
+    exact (mem_P h I).2 ⟨a * ↑v, by rw [map_mul, mul_one, ha]⟩
+  · rintro _ ⟨b, rfl, a, ha⟩
+    apply (mem_P h I).2
+    refine ⟨a * ↑v⁻¹, ?_⟩
+    rw [map_mul, mul_assoc, ← map_mul, Units.inv_mul, map_one, ← ha]
 
-
-private noncomputable def polyEquiv (k : Type*) [Field k] :
-    Polynomial k ≃+* polySubring k :=
-  RingEquiv.ofBijective
-    ((algebraMap (Polynomial k) (FractionRing (Polynomial k))).rangeRestrict)
-    ⟨fun _ _ h => IsFractionRing.injective (Polynomial k) (FractionRing (Polynomial k))
-        (congrArg Subtype.val h),
-     fun ⟨_, f, hf⟩ => ⟨f, Subtype.ext hf⟩⟩
-
-private lemma polyEquiv_val (k : Type*) [Field k] (f : Polynomial k) :
-    (polyEquiv k f).1 = algebraMap (Polynomial k) (FractionRing (Polynomial k)) f := rfl
-
-private lemma poly_unit_eq_C {k : Type*} [Field k] (f : (Polynomial k)ˣ) :
-    ∃ c : kˣ, (f : Polynomial k) = Polynomial.C (c : k) := by
-  have hne0 : (f : Polynomial k) ≠ 0 := f.ne_zero
-  have hdeg : (f : Polynomial k).natDegree = 0 := by
-    have hinv_ne0 : f.inv ≠ 0 := (f⁻¹ : (Polynomial k)ˣ).ne_zero
-    have hmul : (f.val * f.inv).natDegree = 0 := by
-      rw [f.val_inv]; simp
-    rw [Polynomial.natDegree_mul hne0 hinv_ne0] at hmul
-    omega
-  have heq := Polynomial.eq_C_of_natDegree_eq_zero hdeg
-  have hcne : (f : Polynomial k).coeff 0 ≠ 0 := by
-    intro h0
-    rw [h0, map_zero] at heq
-    exact hne0 heq
-  exact ⟨Units.mk0 _ hcne, heq⟩
-
-private lemma nodal_iso (k : Type*) [Field k] :
-    Nonempty (kˣ ≃* (picPullback (show nodalSubring k ≤ polySubring k from
-      fun _ ⟨f, _, h⟩ => ⟨f, h⟩)).ker) := by
-  let hAB : nodalSubring k ≤ polySubring k := fun _ ⟨f, _, h⟩ => ⟨f, h⟩
-  let eB := polyEquiv k
-  let ev01 : polySubring k →+* k × k :=
-    (RingHom.prod (Polynomial.evalRingHom (0 : k)) (Polynomial.evalRingHom (1 : k))).comp
-      eB.symm.toRingHom
-  let I : Ideal (polySubring k) := RingHom.ker ev01
-  have hI : ∀ b ∈ I, b.1 ∈ nodalSubring k := by
-    intro b hb
-    have h01 : ev01 b = 0 := hb
-    have h0 : (eB.symm b).eval 0 = 0 := congrArg Prod.fst h01
-    have h1 : (eB.symm b).eval 1 = 0 := congrArg Prod.snd h01
-    refine ⟨eB.symm b, ?_, ?_⟩
-    · change (eB.symm b).eval 0 = (eB.symm b).eval 1
-      rw [h0, h1]
-    · rw [← polyEquiv_val, eB.apply_symm_apply]
-  have hev01_surj : Function.Surjective ev01 := by
-    rintro ⟨c, d⟩
-    refine ⟨eB (Polynomial.C c + Polynomial.C (d - c) * Polynomial.X), ?_⟩
-    change ((eB.symm (eB (Polynomial.C c + Polynomial.C (d - c) * Polynomial.X))).eval 0,
-      (eB.symm (eB (Polynomial.C c + Polynomial.C (d - c) * Polynomial.X))).eval 1) = (c, d)
-    rw [eB.symm_apply_apply]
-    ext <;> simp
-  let qEquiv : (polySubring k ⧸ I) ≃+* k × k :=
-    RingHom.quotientKerEquivOfSurjective hev01_surj
-  let ev0A : nodalSubring k →+* k :=
-    (Polynomial.evalRingHom (0 : k)).comp (eB.symm.toRingHom.comp (incl hAB))
-  have hev0A_surj : Function.Surjective ev0A := by
-    intro c
-    have hc_mem : (eB (Polynomial.C c)).1 ∈ nodalSubring k :=
-      ⟨Polynomial.C c, by change (Polynomial.C c).eval 0 = (Polynomial.C c).eval 1; simp, rfl⟩
-    refine ⟨⟨(eB (Polynomial.C c)).1, hc_mem⟩, ?_⟩
-    have hsub : incl hAB ⟨(eB (Polynomial.C c)).1, hc_mem⟩ = eB (Polynomial.C c) :=
-      Subtype.ext rfl
-    change (eB.symm (incl hAB ⟨(eB (Polynomial.C c)).1, hc_mem⟩)).eval 0 = c
-    rw [hsub, eB.symm_apply_apply, Polynomial.eval_C]
-  have hkerA : RingHom.ker ev0A = IA hAB I := by
-    ext a
-    simp only [RingHom.mem_ker, IA, Ideal.mem_comap, I, ev01, ev0A]
-    constructor
-    · intro h0
-      have ha_mem : (eB.symm (incl hAB a)).eval 0 = (eB.symm (incl hAB a)).eval 1 := by
-        rcases a.2 with ⟨f, hf, hfeq⟩
-        have heqf : eB.symm (incl hAB a) = f := by
-          apply eB.injective
-          rw [eB.apply_symm_apply]
-          exact Subtype.ext hfeq.symm
-        rw [heqf]
-        exact hf
-      apply Prod.ext
-      · exact h0
-      · change (eB.symm (incl hAB a)).eval 1 = 0
-        rw [← ha_mem]
-        exact h0
-    · intro h01
-      exact congrArg Prod.fst h01
-  let aEquiv : (nodalSubring k ⧸ IA hAB I) ≃+* k :=
-    (Ideal.quotEquivOfEq hkerA.symm).trans (RingHom.quotientKerEquivOfSurjective hev0A_surj)
-  have hloc : IsLocalRing (nodalSubring k ⧸ IA hAB I) :=
-    isLocalRing_of_ringEquiv_field aEquiv
-  let f := conductorMap hAB I hI
-  have hf_surj : Function.Surjective f := conductorMap_surjective hAB I hI hloc
-  have hf_ker : f.ker = conductorSubgroup hAB I := conductorMap_ker hAB I hI
-  let uEquiv : (polySubring k ⧸ I)ˣ ≃* kˣ × kˣ :=
-    (Units.mapEquiv qEquiv.toMulEquiv).trans MulEquiv.prodUnits
-  have hdiag : ∀ u : (polySubring k ⧸ I)ˣ,
-      u ∈ conductorSubgroup hAB I ↔ (uEquiv u).1 = (uEquiv u).2 := by
-    intro u
-    constructor
-    · intro hu
-      have hle : conductorSubgroup hAB I ≤
-          Subgroup.comap uEquiv.toMonoidHom
-            { carrier := {p : kˣ × kˣ | p.1 = p.2}
-              mul_mem' := fun ha hb => by
-                change _ = _ at ha hb ⊢; rw [Prod.fst_mul, Prod.snd_mul, ha, hb]
-              one_mem' := rfl
-              inv_mem' := fun ha => by
-                change _ = _ at ha ⊢; rw [Prod.fst_inv, Prod.snd_inv, ha] } := by
-        refine sup_le ?_ ?_
-        · rintro _ ⟨bU, rfl⟩
-          rcases poly_unit_eq_C (Units.map eB.symm.toMonoidHom bU) with ⟨c, hc⟩
-          apply Units.ext
-          change (eB.symm bU.1).eval 0 = (eB.symm bU.1).eval 1
-          have hbe : eB.symm bU.1 = Polynomial.C (c : k) := hc
-          rw [hbe, Polynomial.eval_C, Polynomial.eval_C]
-        · rintro _ ⟨uA, rfl⟩
-          rcases Ideal.Quotient.mk_surjective uA.1 with ⟨a, ha⟩
-          apply Units.ext
-          have hval : qEquiv ((Units.map (mkIA_to_BI hAB I).toMonoidHom uA).1) =
-              ev01 (incl hAB a) := by
-            change qEquiv (mkIA_to_BI hAB I uA.1) = ev01 (incl hAB a)
-            rw [← ha]
-            rfl
-          change (qEquiv ((Units.map (mkIA_to_BI hAB I).toMonoidHom uA).1)).1 =
-            (qEquiv ((Units.map (mkIA_to_BI hAB I).toMonoidHom uA).1)).2
-          rw [hval]
-          rcases a.2 with ⟨g, hg, hgeq⟩
-          have heqg : eB.symm (incl hAB a) = g := by
-            apply eB.injective
-            rw [eB.apply_symm_apply]
-            exact Subtype.ext hgeq.symm
-          change (eB.symm (incl hAB a)).eval 0 = (eB.symm (incl hAB a)).eval 1
-          rw [heqg]
-          exact hg
-      exact hle hu
-    · intro hdiag_u
-      let c : kˣ := (uEquiv u).1
-      let bU : (polySubring k)ˣ := Units.map eB.toMonoidHom (Units.map Polynomial.C.toMonoidHom c)
-      have hu_eq : u = Units.map (Ideal.Quotient.mk I).toMonoidHom bU := by
-        apply uEquiv.injective
-        apply Prod.ext
-        · apply Units.ext
-          change (uEquiv u).1.1 = (ev01 (eB (Polynomial.C (c : k)))).1
-          change c.1 = (eB.symm (eB (Polynomial.C (c : k)))).eval 0
-          rw [eB.symm_apply_apply, Polynomial.eval_C]
-        · apply Units.ext
-          rw [← hdiag_u]
-          change c.1 = (eB.symm (eB (Polynomial.C (c : k)))).eval 1
-          rw [eB.symm_apply_apply, Polynomial.eval_C]
-      rw [hu_eq]
-      exact Subgroup.mem_sup_left ⟨bU, rfl⟩
-  let emb : kˣ →* (polySubring k ⧸ I)ˣ :=
-    uEquiv.symm.toMonoidHom.comp (MonoidHom.inr kˣ kˣ)
-  let φ : kˣ →* (picPullback hAB).ker := f.comp emb
-  refine ⟨MulEquiv.ofBijective φ ⟨?_, ?_⟩⟩
-  · rw [injective_iff_map_eq_one]
-    intro c hc
-    have hmem : emb c ∈ conductorSubgroup hAB I := by
-      rw [← hf_ker, MonoidHom.mem_ker]; exact hc
-    have hd := (hdiag (emb c)).mp hmem
-    have heq : uEquiv (emb c) = (1, c) := uEquiv.apply_symm_apply (1, c)
-    rw [heq] at hd
-    exact hd.symm
-  · intro g
-    rcases hf_surj g with ⟨u, rfl⟩
-    let p := uEquiv u
-    refine ⟨p.1⁻¹ * p.2, ?_⟩
-    have hdiff : emb (p.1⁻¹ * p.2) * u⁻¹ ∈ conductorSubgroup hAB I := by
-      rw [hdiag]
-      have h1 : uEquiv (emb (p.1⁻¹ * p.2) * u⁻¹) = (1, p.1⁻¹ * p.2) * p⁻¹ := by
-        rw [map_mul, map_inv]
-        congr 1
-        exact uEquiv.apply_symm_apply (1, p.1⁻¹ * p.2)
-      rw [h1]
-      change (1 : kˣ) * p.1⁻¹ = (p.1⁻¹ * p.2) * p.2⁻¹
-      rw [one_mul, mul_assoc, mul_inv_cancel, mul_one]
-    have hker : f (emb (p.1⁻¹ * p.2) * u⁻¹) = 1 := by
-      rw [← MonoidHom.mem_ker, hf_ker]; exact hdiff
-    rw [map_mul, map_inv, mul_inv_eq_one] at hker
-    exact hker
-
-private structure Dual (k : Type*) where
-  fst : k
-  snd : k
-
-private lemma Dual.mk_eq {k : Type*} {a b : Dual k} (h1 : a.fst = b.fst) (h2 : a.snd = b.snd) :
-    a = b := by
-  cases a; cases b; congr
-
-private instance (k : Type*) [Field k] : Zero (Dual k) := ⟨⟨0, 0⟩⟩
-private instance (k : Type*) [Field k] : One (Dual k) := ⟨⟨1, 0⟩⟩
-private instance (k : Type*) [Field k] : Add (Dual k) :=
-  ⟨fun x y => ⟨x.fst + y.fst, x.snd + y.snd⟩⟩
-private instance (k : Type*) [Field k] : Neg (Dual k) :=
-  ⟨fun x => ⟨-x.fst, -x.snd⟩⟩
-private instance (k : Type*) [Field k] : Sub (Dual k) :=
-  ⟨fun x y => ⟨x.fst - y.fst, x.snd - y.snd⟩⟩
-private instance (k : Type*) [Field k] : Mul (Dual k) :=
-  ⟨fun x y => ⟨x.fst * y.fst, x.fst * y.snd + x.snd * y.fst⟩⟩
-
-private instance (k : Type*) [Field k] : CommRing (Dual k) where
-  add_assoc a b c := Dual.mk_eq (add_assoc a.fst b.fst c.fst) (add_assoc a.snd b.snd c.snd)
-  zero_add a := Dual.mk_eq (zero_add a.fst) (zero_add a.snd)
-  add_zero a := Dual.mk_eq (add_zero a.fst) (add_zero a.snd)
-  nsmul := nsmulRec
-  zsmul := zsmulRec
-  sub_eq_add_neg a b := Dual.mk_eq (sub_eq_add_neg a.fst b.fst) (sub_eq_add_neg a.snd b.snd)
-  neg_add_cancel a := Dual.mk_eq (neg_add_cancel a.fst) (neg_add_cancel a.snd)
-  add_comm a b := Dual.mk_eq (add_comm a.fst b.fst) (add_comm a.snd b.snd)
-  left_distrib a b c := Dual.mk_eq
-    (show a.fst * (b.fst + c.fst) = a.fst * b.fst + a.fst * c.fst by ring)
-    (show a.fst * (b.snd + c.snd) + a.snd * (b.fst + c.fst) =
-      (a.fst * b.snd + a.snd * b.fst) + (a.fst * c.snd + a.snd * c.fst) by ring)
-  right_distrib a b c := Dual.mk_eq
-    (show (a.fst + b.fst) * c.fst = a.fst * c.fst + b.fst * c.fst by ring)
-    (show (a.fst + b.fst) * c.snd + (a.snd + b.snd) * c.fst =
-      (a.fst * c.snd + a.snd * c.fst) + (b.fst * c.snd + b.snd * c.fst) by ring)
-  zero_mul a := Dual.mk_eq
-    (show (0 : k) * a.fst = 0 by ring)
-    (show (0 : k) * a.snd + (0 : k) * a.fst = 0 by ring)
-  mul_zero a := Dual.mk_eq
-    (show a.fst * (0 : k) = 0 by ring)
-    (show a.fst * (0 : k) + a.snd * (0 : k) = 0 by ring)
-  mul_assoc a b c := Dual.mk_eq
-    (show (a.fst * b.fst) * c.fst = a.fst * (b.fst * c.fst) by ring)
-    (show (a.fst * b.fst) * c.snd + (a.fst * b.snd + a.snd * b.fst) * c.fst =
-      a.fst * (b.fst * c.snd + b.snd * c.fst) + a.snd * (b.fst * c.fst) by ring)
-  one_mul a := Dual.mk_eq
-    (show (1 : k) * a.fst = a.fst by ring)
-    (show (1 : k) * a.snd + (0 : k) * a.fst = a.snd by ring)
-  mul_one a := Dual.mk_eq
-    (show a.fst * (1 : k) = a.fst by ring)
-    (show a.fst * (0 : k) + a.snd * (1 : k) = a.snd by ring)
-  mul_comm a b := Dual.mk_eq
-    (show a.fst * b.fst = b.fst * a.fst by ring)
-    (show a.fst * b.snd + a.snd * b.fst = b.fst * a.snd + b.snd * a.fst by ring)
-
-private lemma cuspidal_iso (k : Type*) [Field k] :
-    Nonempty (Multiplicative k ≃* (picPullback (show cuspidalSubring k ≤ polySubring k from
-      fun _ ⟨f, _, h⟩ => ⟨f, h⟩)).ker) := by
-  let hAB : cuspidalSubring k ≤ polySubring k := fun _ ⟨f, _, h⟩ => ⟨f, h⟩
-  let eB := polyEquiv k
-  let jetPoly : Polynomial k →+* Dual k :=
-    { toFun := fun p => ⟨p.eval 0, p.derivative.eval 0⟩
-      map_one' := by
-        change Dual.mk _ _ = Dual.mk 1 0
-        simp
-      map_mul' := fun p q => by
-        change Dual.mk _ _ = Dual.mk _ _
-        simp only [Polynomial.eval_mul, Polynomial.derivative_mul, Polynomial.eval_add]
-        congr 1
-        ring
-      map_zero' := by
-        change Dual.mk _ _ = Dual.mk 0 0
-        simp
-      map_add' := fun p q => by
-        change Dual.mk _ _ = Dual.mk _ _
-        simp }
-  let jet : polySubring k →+* Dual k := jetPoly.comp eB.symm.toRingHom
-  let I : Ideal (polySubring k) := RingHom.ker jet
-  have hI : ∀ b ∈ I, b.1 ∈ cuspidalSubring k := by
-    intro b hb
-    have h0 : (eB.symm b).derivative.eval 0 = 0 := congrArg Dual.snd hb
-    refine ⟨eB.symm b, h0, ?_⟩
-    rw [← polyEquiv_val, eB.apply_symm_apply]
-  have hjet_surj : Function.Surjective jet := by
-    rintro ⟨c, d⟩
-    refine ⟨eB (Polynomial.C c + Polynomial.C d * Polynomial.X), ?_⟩
-    change jetPoly (eB.symm (eB (Polynomial.C c + Polynomial.C d * Polynomial.X))) = ⟨c, d⟩
-    rw [eB.symm_apply_apply]
-    change Dual.mk _ _ = Dual.mk c d
-    simp [Polynomial.derivative_mul]
-  let qEquiv : (polySubring k ⧸ I) ≃+* Dual k :=
-    RingHom.quotientKerEquivOfSurjective hjet_surj
-  let ev0A : cuspidalSubring k →+* k :=
-    (Polynomial.evalRingHom (0 : k)).comp (eB.symm.toRingHom.comp (incl hAB))
-  have hev0A_surj : Function.Surjective ev0A := by
-    intro c
-    have hc_mem : (eB (Polynomial.C c)).1 ∈ cuspidalSubring k :=
-      ⟨Polynomial.C c, by change (Polynomial.C c).derivative.eval 0 = 0; simp, rfl⟩
-    refine ⟨⟨(eB (Polynomial.C c)).1, hc_mem⟩, ?_⟩
-    have hsub : incl hAB ⟨(eB (Polynomial.C c)).1, hc_mem⟩ = eB (Polynomial.C c) :=
-      Subtype.ext rfl
-    change (eB.symm (incl hAB ⟨(eB (Polynomial.C c)).1, hc_mem⟩)).eval 0 = c
-    rw [hsub, eB.symm_apply_apply, Polynomial.eval_C]
-  have hkerA : RingHom.ker ev0A = IA hAB I := by
-    ext a
-    simp only [RingHom.mem_ker, IA, Ideal.mem_comap, I, jet, jetPoly, ev0A]
-    constructor
-    · intro h0
-      have hd0 : (eB.symm (incl hAB a)).derivative.eval 0 = 0 := by
-        rcases a.2 with ⟨g, hg, hgeq⟩
-        have heqg : eB.symm (incl hAB a) = g := by
-          apply eB.injective
-          rw [eB.apply_symm_apply]
-          exact Subtype.ext hgeq.symm
-        rw [heqg]
-        exact hg
-      have h0' : (eB.symm (incl hAB a)).eval 0 = 0 := h0
-      change Dual.mk ((eB.symm (incl hAB a)).eval 0)
-        ((eB.symm (incl hAB a)).derivative.eval 0) = Dual.mk 0 0
-      rw [h0', hd0]
-    · intro h01
-      exact congrArg Dual.fst h01
-  let aEquiv : (cuspidalSubring k ⧸ IA hAB I) ≃+* k :=
-    (Ideal.quotEquivOfEq hkerA.symm).trans (RingHom.quotientKerEquivOfSurjective hev0A_surj)
-  have hloc : IsLocalRing (cuspidalSubring k ⧸ IA hAB I) :=
-    isLocalRing_of_ringEquiv_field aEquiv
-  let f := conductorMap hAB I hI
-  have hf_surj : Function.Surjective f := conductorMap_surjective hAB I hI hloc
-  have hf_ker : f.ker = conductorSubgroup hAB I := conductorMap_ker hAB I hI
-  let uEquiv : (polySubring k ⧸ I)ˣ ≃* (Dual k)ˣ :=
-    Units.mapEquiv qEquiv.toMulEquiv
-  have hsnd0 : ∀ u : (polySubring k ⧸ I)ˣ,
-      u ∈ conductorSubgroup hAB I ↔ (uEquiv u).1.snd = 0 := by
-    intro u
-    constructor
-    · intro hu
-      have hle : conductorSubgroup hAB I ≤
-          Subgroup.comap uEquiv.toMonoidHom
-            { carrier := {d : (Dual k)ˣ | d.1.snd = 0}
-              mul_mem' := fun ha hb => by
-                change _ = 0 at ha hb
-                change _ * _ + _ * _ = 0
-                rw [ha, hb, mul_zero, zero_mul, add_zero]
-              one_mem' := rfl
-              inv_mem' := fun {d} hd => by
-                change d.1.snd = 0 at hd
-                have h1 : d.1.fst * d.inv.fst = 1 := congrArg Dual.fst d.val_inv
-                have h2 : d.1.fst * d.inv.snd + d.1.snd * d.inv.fst = 0 :=
-                  congrArg Dual.snd d.val_inv
-                rw [hd, zero_mul, add_zero] at h2
-                have hfne : d.1.fst ≠ 0 := by
-                  intro h0; rw [h0, zero_mul] at h1; exact zero_ne_one h1
-                exact (mul_eq_zero.mp h2).resolve_left hfne } := by
-        refine sup_le ?_ ?_
-        · rintro _ ⟨bU, rfl⟩
-          rcases poly_unit_eq_C (Units.map eB.symm.toMonoidHom bU) with ⟨c, hc⟩
-          change (jet bU.1).snd = 0
-          change (eB.symm bU.1).derivative.eval 0 = 0
-          have hbe : eB.symm bU.1 = Polynomial.C (c : k) := hc
-          rw [hbe, Polynomial.derivative_C, Polynomial.eval_zero]
-        · rintro _ ⟨uA, rfl⟩
-          rcases Ideal.Quotient.mk_surjective uA.1 with ⟨a, ha⟩
-          have hval : qEquiv ((Units.map (mkIA_to_BI hAB I).toMonoidHom uA).1) =
-              jet (incl hAB a) := by
-            change qEquiv (mkIA_to_BI hAB I uA.1) = jet (incl hAB a)
-            rw [← ha]
-            rfl
-          change (qEquiv ((Units.map (mkIA_to_BI hAB I).toMonoidHom uA).1)).snd = 0
-          rw [hval]
-          rcases a.2 with ⟨g, hg, hgeq⟩
-          have heqg : eB.symm (incl hAB a) = g := by
-            apply eB.injective
-            rw [eB.apply_symm_apply]
-            exact Subtype.ext hgeq.symm
-          change (eB.symm (incl hAB a)).derivative.eval 0 = 0
-          rw [heqg]
-          exact hg
-      exact hle hu
-    · intro hs0
-      have hfne : (uEquiv u).1.fst ≠ 0 := by
-        intro h0
-        have h1 : (uEquiv u).1.fst * (uEquiv u).inv.fst = 1 :=
-          congrArg Dual.fst (uEquiv u).val_inv
-        rw [h0, zero_mul] at h1
-        exact zero_ne_one h1
-      let c : kˣ := Units.mk0 (uEquiv u).1.fst hfne
-      let bU : (polySubring k)ˣ := Units.map eB.toMonoidHom (Units.map Polynomial.C.toMonoidHom c)
-      have hu_eq : u = Units.map (Ideal.Quotient.mk I).toMonoidHom bU := by
-        apply uEquiv.injective
-        apply Units.ext
-        have h1 : (uEquiv (Units.map (Ideal.Quotient.mk I).toMonoidHom bU)).1 =
-            jet (eB (Polynomial.C (c : k))) := rfl
-        rw [h1]
-        have h2 : jet (eB (Polynomial.C (c : k))) = Dual.mk (c : k) 0 := by
-          change Dual.mk ((eB.symm (eB (Polynomial.C (c : k)))).eval 0)
-            ((eB.symm (eB (Polynomial.C (c : k)))).derivative.eval 0) = Dual.mk (c : k) 0
-          rw [eB.symm_apply_apply]
-          simp
-        rw [h2]
-        cases hdu : (uEquiv u).1 with
-        | mk a b =>
-          have hb0 : b = 0 := by simpa [hdu] using hs0
-          have ha : a = (c : k) := by simp [c, hdu]
-          rw [ha, hb0]
-      rw [hu_eq]
-      exact Subgroup.mem_sup_left ⟨bU, rfl⟩
-  let embDual : Multiplicative k →* (Dual k)ˣ :=
-    { toFun := fun t =>
-        { val := ⟨1, Multiplicative.toAdd t⟩
-          inv := ⟨1, -Multiplicative.toAdd t⟩
-          val_inv := by change Dual.mk _ _ = Dual.mk 1 0; congr 1 <;> ring
-          inv_val := by change Dual.mk _ _ = Dual.mk 1 0; congr 1 <;> ring }
-      map_one' := by
-        apply Units.ext
-        change Dual.mk 1 (Multiplicative.toAdd (1 : Multiplicative k)) = Dual.mk 1 0
-        simp
-      map_mul' := fun s t => by
-        apply Units.ext
-        change Dual.mk 1 (Multiplicative.toAdd (s * t)) =
-          Dual.mk (1 * 1) (1 * Multiplicative.toAdd t + Multiplicative.toAdd s * 1)
-        simp [add_comm] }
-  let emb : Multiplicative k →* (polySubring k ⧸ I)ˣ :=
-    uEquiv.symm.toMonoidHom.comp embDual
-  let φ : Multiplicative k →* (picPullback hAB).ker := f.comp emb
-  refine ⟨MulEquiv.ofBijective φ ⟨?_, ?_⟩⟩
-  · rw [injective_iff_map_eq_one]
-    intro t ht
-    have hmem : emb t ∈ conductorSubgroup hAB I := by
-      rw [← hf_ker, MonoidHom.mem_ker]; exact ht
-    have hs := (hsnd0 (emb t)).mp hmem
-    have heq : uEquiv (emb t) = embDual t := uEquiv.apply_symm_apply (embDual t)
-    rw [heq] at hs
-    change Multiplicative.toAdd t = 0 at hs
-    exact Multiplicative.toAdd.injective hs
-  · intro g
-    rcases hf_surj g with ⟨u, rfl⟩
-    let d := uEquiv u
-    have hfne : d.1.fst ≠ 0 := by
-      intro h0
-      have h1 : d.1.fst * d.inv.fst = 1 := congrArg Dual.fst d.val_inv
-      rw [h0, zero_mul] at h1
-      exact zero_ne_one h1
-    let t : Multiplicative k := Multiplicative.ofAdd (d.1.fst⁻¹ * d.1.snd)
-    refine ⟨t, ?_⟩
-    have hdiff : emb t * u⁻¹ ∈ conductorSubgroup hAB I := by
-      rw [hsnd0]
-      have h1 : uEquiv (emb t * u⁻¹) = embDual t * d⁻¹ := by
-        rw [map_mul, map_inv]
-        congr 1
-        exact uEquiv.apply_symm_apply (embDual t)
-      rw [h1]
-      have hdinv_fst : d.1.fst * d.inv.fst = 1 := congrArg Dual.fst d.val_inv
-      have hdinv_snd : d.1.fst * d.inv.snd + d.1.snd * d.inv.fst = 0 :=
-        congrArg Dual.snd d.val_inv
-      change (1 : k) * d.inv.snd + (d.1.fst⁻¹ * d.1.snd) * d.inv.fst = 0
-      have hmul : d.1.fst * ((1 : k) * d.inv.snd + (d.1.fst⁻¹ * d.1.snd) * d.inv.fst) = 0 := by
-        calc d.1.fst * ((1 : k) * d.inv.snd + (d.1.fst⁻¹ * d.1.snd) * d.inv.fst)
-            = d.1.fst * d.inv.snd + (d.1.fst * d.1.fst⁻¹) * d.1.snd * d.inv.fst := by ring
-          _ = d.1.fst * d.inv.snd + d.1.snd * d.inv.fst := by rw [mul_inv_cancel₀ hfne, one_mul]
-          _ = 0 := hdinv_snd
-      exact (mul_eq_zero.mp hmul).resolve_left hfne
-    have hker : f (emb t * u⁻¹) = 1 := by
-      rw [← MonoidHom.mem_ker, hf_ker]; exact hdiff
-    rw [map_mul, map_inv, mul_inv_eq_one] at hker
-    exact hker
-
-private lemma charP_torsion_of_equiv {k G : Type*} [Field k] [Group G]
-    (p : ℕ) [CharP k p] (hp : 0 < p) (e : Multiplicative k ≃* G) :
-    (∀ g : G, g ^ p = 1) ∧ IsMulTorsion G := by
-  have hpow : ∀ g : G, g ^ p = 1 := by
-    intro g
-    obtain ⟨x, rfl⟩ := e.surjective g
-    have hx : x ^ p = 1 := by
-      apply Multiplicative.toAdd.injective
-      rw [toAdd_pow, toAdd_one, nsmul_eq_mul, CharP.cast_eq_zero k p, zero_mul]
-    rw [← map_pow, hx, map_one]
-  exact ⟨hpow, fun g => isOfFinOrder_iff_pow_eq_one.mpr ⟨p, hp, hpow g⟩⟩
-
-end NodalAndCuspidal
-
-end OMA.P_mo_420572
-
-theorem OMA.solution : type_of% @OMA.S_mo_420572.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro K _ A B hAB I hI hloc
-    exact ⟨OMA.P_mo_420572.conductorMap hAB I hI,
-      OMA.P_mo_420572.conductorMap_surjective hAB I hI hloc,
-      OMA.P_mo_420572.conductorMap_ker hAB I hI⟩
-  · intro K _ A g
-    apply Subtype.ext
-    have hker : picPullback (le_refl A) g.1 = 1 := g.2
-    have hid : ∀ q : Pic A, picPullback (le_refl A) q = q := by
-      intro q
-      rcases QuotientGroup.mk_surjective q with ⟨J, rfl⟩
-      change QuotientGroup.mk (extUnit (le_refl A) J) = QuotientGroup.mk J
-      congr 1
+private lemma glue_ker (hI : ∀ b ∈ I, (b : K) ∈ A) :
+    (gluePic h I hI).ker = conductorSubgroup h I := by
+  apply le_antisymm
+  · intro u hu
+    have hu0 : QuotientGroup.mk (glue h I hI u) = (1 : Pic A) :=
+      congrArg Subtype.val (show gluePic h I hI u = 1 from hu)
+    obtain ⟨x, hx⟩ := (QuotientGroup.eq_one_iff _).mp hu0
+    change P h I (u : B ⧸ I) = Submodule.span A {(x : K)} at hx
+    have hpr : glue h I hI u = principal A x := Units.ext hx
+    have he : extUnit h (principal A x) = 1 := hpr ▸ glue_ext h I hI u
+    have hi : extUnit h (principal A x)⁻¹ = 1 := by rw [map_inv, he, inv_one]
+    let v : Bˣ :=
+      { val := ⟨x, integral h he (Submodule.mem_span_singleton_self (x : K))⟩
+        inv := ⟨(x⁻¹ : Kˣ), integral h hi (Submodule.mem_span_singleton_self ((x⁻¹ : Kˣ) : K))⟩
+        val_inv := Subtype.ext (Units.mul_inv x)
+        inv_val := Subtype.ext (Units.inv_mul x) }
+    let q := Ideal.Quotient.mk I
+    obtain ⟨a, ha⟩ := (mem_P h I (b := (v : B))).mp
+      (hx.symm ▸ Submodule.mem_span_singleton_self (x : K))
+    obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (u : B ⧸ I)
+    have hmem := mem_P_rep h I hb
+    rw [hx] at hmem
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hmem
+    have hcb : Subring.inclusion h c * (v : B) = b := Subtype.ext hc
+    have hd : (u : B ⧸ I) = aq h I (Ideal.Quotient.mk (AI h I) c) * q (v : B) := by
+      rw [aq_mk, ← map_mul, hcb, hb]
+    have hca : Ideal.Quotient.mk (AI h I) c * a = 1 := by
+      apply aq_inj h I
+      rw [map_mul, map_one]
+      have ht : (u : B ⧸ I) = (aq h I (Ideal.Quotient.mk (AI h I) c) * aq h I a) * ↑u := by
+        calc
+          _ = aq h I (Ideal.Quotient.mk (AI h I) c) * q (v : B) := hd
+          _ = _ := by rw [ha, mul_assoc]
+      have hh := congrArg (fun z : B ⧸ I => z * (↑u⁻¹ : B ⧸ I)) ht
+      simpa only [mul_assoc, Units.mul_inv, mul_one] using hh.symm
+    let w : (A ⧸ AI h I)ˣ :=
+      { val := Ideal.Quotient.mk (AI h I) c
+        inv := a
+        val_inv := hca
+        inv_val := by rw [mul_comm, hca] }
+    have hu' : u = Units.map q.toMonoidHom v * Units.map (aq h I).toMonoidHom w := by
       apply Units.ext
-      change Submodule.span A (J.val : Set K) = J.val
-      exact Submodule.span_eq J.val
-    rw [hid] at hker
-    exact hker
-  · intro K _ A B hAB I hI hloc htor g
-    rcases OMA.P_mo_420572.conductorMap_surjective hAB I hI hloc g with ⟨u, rfl⟩
-    have hu : IsOfFinOrder u := htor u
-    rw [isOfFinOrder_iff_pow_eq_one] at hu ⊢
-    rcases hu with ⟨n, hn, hpow⟩
-    exact ⟨n, hn, by rw [← map_pow, hpow, map_one]⟩
+      exact hd.trans (mul_comm _ _)
+    rw [hu']
+    exact Subgroup.mul_mem _ (Subgroup.mem_sup_left ⟨v, rfl⟩)
+      (Subgroup.mem_sup_right ⟨w, rfl⟩)
+  · apply sup_le
+    · rintro _ ⟨v, rfl⟩
+      apply Subtype.ext
+      change QuotientGroup.mk (glue h I hI _) = (1 : Pic A)
+      exact (QuotientGroup.eq_one_iff _).mpr
+        ⟨Units.map B.subtype.toMonoidHom v, P_unit h I hI v⟩
+    · rintro _ ⟨v, rfl⟩
+      apply Subtype.ext
+      change QuotientGroup.mk (glue h I hI _) = (1 : Pic A)
+      refine (QuotientGroup.eq_one_iff _).mpr ⟨1, ?_⟩
+      change P h I (aq h I ↑v) = Submodule.span A {(1 : K)}
+      rw [P_aunit h I hI v, Submodule.one_eq_span]
+
+
+section Model
+
+variable {K : Type*} [Field K] {A B : Subring K} (h : A ≤ B)
+variable {k R G : Type*} [Field k] [CommRing R] [CommGroup G]
+
+private noncomputable def model
+    (q : B →+* R) (j : k →+* R) (r : R →+* k) (s : k →+* B)
+    (hq : Function.Surjective q) (hqs : ∀ a, q (s a) = j a)
+    (hrj : ∀ a, r (j a) = a)
+    (hA : ∀ b : B, (b : K) ∈ A ↔ q b = j (r (q b)))
+    (hB : ∀ b : Bˣ, q (b : B) = j (r (q (b : B))))
+    (d : Rˣ →* G) (hd : Function.Surjective d)
+    (hker : ∀ v : Rˣ, d v = 1 ↔ (v : R) = j (r (v : R))) :
+    G ≃* (picPullback h).ker := by
+  let I := RingHom.ker q
+  have hI : ∀ b ∈ I, (b : K) ∈ A := by
+    intro b hb
+    change q b = 0 at hb
+    exact (hA b).2 (by rw [hb, map_zero, map_zero])
+  let rA := (r.comp q).comp (Subring.inclusion h)
+  have hrA : Function.Surjective rA := by
+    intro a
+    have hs : (s a : K) ∈ A := (hA _).2 (by rw [hqs, hrj])
+    refine ⟨⟨s a, hs⟩, ?_⟩
+    change r (q (s a)) = a
+    rw [hqs, hrj]
+  have hrker : RingHom.ker rA = AI h I := by
+    ext a
+    let b := Subring.inclusion h a
+    change r (q b) = 0 ↔ q b = 0
+    constructor
+    · intro hb
+      rw [(hA b).1 a.property, hb, map_zero]
+    · intro hb
+      rw [hb, map_zero]
+  let eA : (A ⧸ AI h I) ≃+* k :=
+    (Ideal.quotEquivOfEq hrker.symm).trans (RingHom.quotientKerEquivOfSurjective hrA)
+  letI : IsLocalRing (A ⧸ AI h I) := eA.symm.isLocalRing
+  let e := RingHom.quotientKerEquivOfSurjective hq
+  have he (b : B) : e (Ideal.Quotient.mk I b) = q b :=
+    RingHom.quotientKerEquivOfSurjective_apply_mk hq b
+  let t := Units.mapEquiv e.toMulEquiv
+  let g := d.comp t.toMonoidHom
+  have hg : Function.Surjective g := hd.comp t.surjective
+  have hk : g.ker = conductorSubgroup h I := by
+    apply le_antisymm
+    · intro u hu
+      have hu' := (hker (t u)).1 hu
+      let c := Units.map r.toMonoidHom (t u)
+      let v := Units.map s.toMonoidHom c
+      have hv : u = Units.map (Ideal.Quotient.mk I).toMonoidHom v := by
+        apply t.injective
+        apply Units.ext
+        change (t u : R) = e (Ideal.Quotient.mk I (s (r (t u : R))))
+        rw [he, hqs]
+        exact hu'
+      rw [hv]
+      exact Subgroup.mem_sup_left ⟨v, rfl⟩
+    · apply sup_le
+      · rintro _ ⟨v, rfl⟩
+        apply (hker _).2
+        change e (Ideal.Quotient.mk I (v : B)) = j (r (e (Ideal.Quotient.mk I (v : B))))
+        rw [he]
+        exact hB v
+      · rintro _ ⟨v, rfl⟩
+        obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (v : A ⧸ AI h I)
+        apply (hker _).2
+        change e (aq h I (v : A ⧸ AI h I)) = j (r (e (aq h I (v : A ⧸ AI h I))))
+        rw [← ha, aq_mk, he]
+        exact (hA _).1 a.property
+  exact ((QuotientGroup.quotientKerEquivOfSurjective g hg).symm.trans
+    (QuotientGroup.quotientMulEquivOfEq (hk.trans (glue_ker h I hI).symm))).trans
+      (QuotientGroup.quotientKerEquivOfSurjective _ (glue_surj h I hI))
+
+end Model
+
+section Curves
+
+open Polynomial
+
+variable (k : Type*) [Field k]
+
+private noncomputable def polyE : Polynomial k ≃+* polySubring k :=
+  RingEquiv.ofBijective
+    (algebraMap (Polynomial k) (FractionRing (Polynomial k))).rangeRestrict
+    ⟨fun _ _ h => IsFractionRing.injective (Polynomial k) (FractionRing (Polynomial k))
+      (congrArg Subtype.val h), fun ⟨_, f, hf⟩ => ⟨f, Subtype.ext hf⟩⟩
+
+private noncomputable def constants : k →+* polySubring k :=
+  (polyE k).toRingHom.comp C
+
+private lemma unit_constant (v : (polySubring k)ˣ) : ∃ c : k, constants k c = (v : polySubring k) := by
+  let e := (polyE k).symm
+  have he : IsUnit (e (v : polySubring k)) := (Units.map e.toMonoidHom v).isUnit
+  obtain ⟨c, _, hc⟩ := Polynomial.isUnit_iff.mp he
+  exact ⟨c, (polyE k).symm.injective (by simpa [constants, e] using hc)⟩
+
+private lemma node_le : nodalSubring k ≤ polySubring k :=
+  fun _ ⟨f, _, hf⟩ => ⟨f, hf⟩
+
+private lemma cusp_le : cuspidalSubring k ≤ polySubring k :=
+  fun _ ⟨f, _, hf⟩ => ⟨f, hf⟩
+
+private lemma node_mem (f : Polynomial k) :
+    ((polyE k f : polySubring k) : FractionRing (Polynomial k)) ∈ nodalSubring k ↔
+      f.eval 0 = f.eval 1 := by
+  change (∃ g : Polynomial k, g.eval 0 = g.eval 1 ∧
+    algebraMap _ (FractionRing (Polynomial k)) g =
+    algebraMap _ (FractionRing (Polynomial k)) f) ↔ _
+  constructor
+  · rintro ⟨g, hg, he⟩
+    rwa [IsFractionRing.injective (Polynomial k) (FractionRing (Polynomial k)) he] at hg
+  · exact fun hf => ⟨f, hf, rfl⟩
+
+private lemma cusp_mem (f : Polynomial k) :
+    ((polyE k f : polySubring k) : FractionRing (Polynomial k)) ∈ cuspidalSubring k ↔
+      f.derivative.eval 0 = 0 := by
+  change (∃ g : Polynomial k, g.derivative.eval 0 = 0 ∧
+    algebraMap _ (FractionRing (Polynomial k)) g =
+    algebraMap _ (FractionRing (Polynomial k)) f) ↔ _
+  constructor
+  · rintro ⟨g, hg, he⟩
+    rwa [IsFractionRing.injective (Polynomial k) (FractionRing (Polynomial k)) he] at hg
+  · exact fun hf => ⟨f, hf, rfl⟩
+
+private def nodeUnits : (k × k)ˣ →* kˣ :=
+  let e : (k × k)ˣ ≃* kˣ × kˣ := MulEquiv.prodUnits
+  { toFun := fun u => (e u).1 * (e u).2⁻¹
+    map_one' := by rw [map_one]; simp
+    map_mul' := fun u v => by
+      simp only [map_mul, Prod.fst_mul, Prod.snd_mul, mul_inv_rev]
+      ac_rfl }
+
+private noncomputable def node : kˣ ≃* (picPullback (node_le k)).ker := by
+  let evals : Polynomial k →+* k × k := (evalRingHom 0).prod (evalRingHom 1)
+  let q := evals.comp (polyE k).symm.toRingHom
+  let j : k →+* k × k := (RingHom.id k).prod (RingHom.id k)
+  let r : k × k →+* k := RingHom.fst k k
+  have he (f : Polynomial k) : q (polyE k f) = (f.eval 0, f.eval 1) := by
+    change evals ((polyE k).symm (polyE k f)) = _
+    rw [RingEquiv.symm_apply_apply]
+    rfl
+  have hqs (a : k) : q (constants k a) = j a := by
+    change q (polyE k (C a)) = (a, a)
+    rw [he]
+    simp
+  refine model (node_le k) q j r (constants k) ?_ hqs (fun _ => rfl)
+    ?_ ?_ (nodeUnits k) ?_ ?_
+  · rintro ⟨a, b⟩
+    refine ⟨polyE k (C a * (1 - X) + C b * X), ?_⟩
+    rw [he]
+    simp
+  · intro b
+    obtain ⟨f, rfl⟩ := (polyE k).surjective b
+    rw [node_mem, he]
+    change f.eval 0 = f.eval 1 ↔ (f.eval 0, f.eval 1) = (f.eval 0, f.eval 0)
+    simp [eq_comm]
+  · intro v
+    obtain ⟨c, hc⟩ := unit_constant k v
+    rw [← hc, hqs]
+    rfl
+  · intro a
+    refine ⟨MulEquiv.prodUnits.symm (a, 1), ?_⟩
+    change (MulEquiv.prodUnits (MulEquiv.prodUnits.symm (a, (1 : kˣ)))).1 *
+      (MulEquiv.prodUnits (MulEquiv.prodUnits.symm (a, (1 : kˣ)))).2⁻¹ = a
+    simp
+  · intro v
+    let e : (k × k)ˣ ≃* kˣ × kˣ := MulEquiv.prodUnits
+    change (e v).1 * (e v).2⁻¹ = 1 ↔
+      ((v : k × k).1, (v : k × k).2) = ((v : k × k).1, (v : k × k).1)
+    rw [mul_inv_eq_one]
+    exact ⟨fun h => Prod.ext rfl (congrArg Units.val h.symm),
+      fun h => Units.ext (congrArg Prod.snd h).symm⟩
+
+private def dual (a b : k) : DualNumber k := ⟨a, b⟩
+
+private noncomputable def jet : Polynomial k →+* DualNumber k where
+  toFun f := dual k (f.eval 0) (f.derivative.eval 0)
+  map_zero' := TrivSqZeroExt.ext (by simp [dual]) (by simp [dual])
+  map_one' := TrivSqZeroExt.ext (by simp [dual]) (by simp [dual])
+  map_add' f g := by
+    apply TrivSqZeroExt.ext
+    · rw [TrivSqZeroExt.fst_add]
+      simp [dual]
+    · rw [TrivSqZeroExt.snd_add]
+      simp [dual]
+  map_mul' f g := by
+    apply TrivSqZeroExt.ext
+    · rw [TrivSqZeroExt.fst_mul]
+      simp [dual]
+    · rw [DualNumber.snd_mul]
+      simp [dual, Polynomial.derivative_mul, mul_comm, add_comm]
+
+private def dualFst : DualNumber k →+* k :=
+  (TrivSqZeroExt.fstHom k k k).toRingHom
+
+private lemma dual_fst_ne_zero (u : (DualNumber k)ˣ) : (u : DualNumber k).fst ≠ 0 :=
+  (Units.map (dualFst k).toMonoidHom u).ne_zero
+
+private def cuspUnits : (DualNumber k)ˣ →* Multiplicative k where
+  toFun u := Multiplicative.ofAdd ((u : DualNumber k).snd / (u : DualNumber k).fst)
+  map_one' := by
+    change Multiplicative.ofAdd ((1 : DualNumber k).snd / (1 : DualNumber k).fst) = _
+    simp
+  map_mul' u v := by
+    change Multiplicative.ofAdd (((u : DualNumber k) * (v : DualNumber k)).snd /
+      ((u : DualNumber k) * (v : DualNumber k)).fst) =
+        Multiplicative.ofAdd (((u : DualNumber k).snd / (u : DualNumber k).fst) +
+          ((v : DualNumber k).snd / (v : DualNumber k).fst))
+    congr 1
+    rw [DualNumber.snd_mul, TrivSqZeroExt.fst_mul]
+    field_simp [dual_fst_ne_zero k u, dual_fst_ne_zero k v]
+    ring
+
+private noncomputable def cusp : Multiplicative k ≃* (picPullback (cusp_le k)).ker := by
+  let q := (jet k).comp (polyE k).symm.toRingHom
+  let j := TrivSqZeroExt.inlHom k k
+  let r := dualFst k
+  have he (f : Polynomial k) : q (polyE k f) = (⟨f.eval 0, f.derivative.eval 0⟩ : DualNumber k) := by
+    change jet k ((polyE k).symm (polyE k f)) = _
+    rw [RingEquiv.symm_apply_apply]
+    rfl
+  have hqs (a : k) : q (constants k a) = j a := by
+    change q (polyE k (C a)) = dual k a 0
+    rw [he]
+    change dual k ((C a).eval 0) ((C a).derivative.eval 0) = dual k a 0
+    rw [eval_C, derivative_C, eval_zero]
+  refine model (cusp_le k) q j r (constants k) ?_ hqs (fun _ => rfl)
+    ?_ ?_ (cuspUnits k) ?_ ?_
+  · intro z
+    refine ⟨polyE k (C z.fst + C z.snd * X), ?_⟩
+    rw [he]
+    apply TrivSqZeroExt.ext <;> simp [Polynomial.derivative_mul]
+  · intro b
+    obtain ⟨f, rfl⟩ := (polyE k).surjective b
+    rw [cusp_mem, he]
+    change f.derivative.eval 0 = 0 ↔
+      (⟨f.eval 0, f.derivative.eval 0⟩ : DualNumber k) = ⟨f.eval 0, 0⟩
+    exact ⟨fun h => TrivSqZeroExt.ext rfl h, congrArg TrivSqZeroExt.snd⟩
+  · intro v
+    obtain ⟨c, hc⟩ := unit_constant k v
+    rw [← hc, hqs]
+    rfl
+  · intro a
+    let u : (DualNumber k)ˣ :=
+      Units.mkOfMulEqOne (dual k 1 (Multiplicative.toAdd a)) (dual k 1 (-Multiplicative.toAdd a)) (by
+        apply TrivSqZeroExt.ext
+        · change (1 : k) * 1 = 1
+          simp
+        · rw [DualNumber.snd_mul]
+          change (1 : k) * -Multiplicative.toAdd a + Multiplicative.toAdd a * 1 = 0
+          simp)
+    exact ⟨u, by change Multiplicative.ofAdd (Multiplicative.toAdd a / 1) = a; simp⟩
+  · intro v
+    change Multiplicative.ofAdd ((v : DualNumber k).snd / (v : DualNumber k).fst) = 1 ↔
+      (v : DualNumber k) = ⟨(v : DualNumber k).fst, 0⟩
+    have hh : (v : DualNumber k).snd / (v : DualNumber k).fst = 0 ↔ (v : DualNumber k).snd = 0 := by
+      rw [div_eq_zero_iff]
+      exact or_iff_left (dual_fst_ne_zero k v)
+    exact ⟨fun hv => TrivSqZeroExt.ext rfl (hh.mp (congrArg Multiplicative.toAdd hv)),
+      fun hv => congrArg Multiplicative.ofAdd (hh.mpr (congrArg TrivSqZeroExt.snd hv))⟩
+
+end Curves
+
+private theorem result : type_of% @OMA.S_mo_420572.main := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro K _ A B h I hI hl
+    exact ⟨gluePic h I hI, @glue_surj K _ A B h I hI hl, glue_ker h I hI⟩
+  · intro K _ A g
+    obtain ⟨J, hJ⟩ := QuotientGroup.mk_surjective g.val
+    have hg : picPullback (le_refl A) g.val = 1 := g.property
+    rw [← hJ] at hg
+    change QuotientGroup.mk (extUnit (le_refl A) J) = 1 at hg
+    have he : extUnit (le_refl A) J = J :=
+      Units.ext (Submodule.span_eq (J : Submodule A K))
+    rw [he, hJ] at hg
+    exact Subtype.ext hg
+  · intro K _ A B h I hI hl ht
+    exact IsMulTorsion.of_surjective (@glue_surj K _ A B h I hI hl) ht
   · intro k _
-    exact OMA.P_mo_420572.nodal_iso k
-  · intro htor
-    rcases OMA.P_mo_420572.nodal_iso ℚ with ⟨e⟩
-    let u2 : ℚˣ := Units.mk0 (2 : ℚ) (by norm_num)
-    have hfin : IsOfFinOrder (e u2) := htor (e u2)
-    rw [isOfFinOrder_iff_pow_eq_one] at hfin
-    rcases hfin with ⟨n, hn, hpow⟩
-    have hpow2 : u2 ^ n = 1 := e.injective (by rw [map_pow, hpow, map_one])
-    have hq2 : (2 : ℚ) ^ n = 1 := congrArg Units.val hpow2
-    have hgt : (1 : ℚ) < (2 : ℚ) ^ n := one_lt_pow₀ (by norm_num) (Nat.ne_of_gt hn)
-    linarith
+    exact ⟨node k⟩
+  · intro ht
+    have hq : IsMulTorsion (ℚˣ) :=
+      IsMulTorsion.of_surjective (f := (node ℚ).symm.toMonoidHom) (node ℚ).symm.surjective ht
+    obtain ⟨n, hn, hp⟩ := isOfFinOrder_iff_pow_eq_one.mp
+      (hq (Units.mk0 (2 : ℚ) (by norm_num)))
+    have he : (2 : ℚ) ^ n = 1 := congrArg Units.val hp
+    have hl : (1 : ℚ) < 2 ^ n := one_lt_pow₀ (by norm_num) hn.ne'
+    exact (ne_of_gt hl) he
   · intro k _
-    exact OMA.P_mo_420572.cuspidal_iso k
-  · intro k _ _ htor
-    rcases OMA.P_mo_420572.cuspidal_iso k with ⟨e⟩
-    let u1 : Multiplicative k := Multiplicative.ofAdd (1 : k)
-    have hfin : IsOfFinOrder (e u1) := htor (e u1)
-    rw [isOfFinOrder_iff_pow_eq_one] at hfin
-    rcases hfin with ⟨n, hn, hpow⟩
-    have hpow1 : u1 ^ n = 1 := e.injective (by rw [map_pow, hpow, map_one])
-    have hadd : (n : ℕ) • (1 : k) = 0 := congrArg Multiplicative.toAdd hpow1
-    rw [nsmul_eq_mul, mul_one, Nat.cast_eq_zero] at hadd
-    exact (Nat.ne_of_gt hn) hadd
+    exact ⟨cusp k⟩
+  · intro k _ _ ht
+    have hk : IsMulTorsion (Multiplicative k) :=
+      IsMulTorsion.of_surjective (f := (cusp k).symm.toMonoidHom) (cusp k).symm.surjective ht
+    obtain ⟨n, hn, hp⟩ := isOfFinOrder_iff_pow_eq_one.mp (hk (Multiplicative.ofAdd (1 : k)))
+    rw [← ofAdd_nsmul] at hp
+    have he : n • (1 : k) = 0 := congrArg Multiplicative.toAdd hp
+    have hz : (n : k) = 0 := by simpa using he
+    exact hn.ne' (Nat.cast_eq_zero.mp hz)
   · intro k _ p _ hp
-    rcases OMA.P_mo_420572.cuspidal_iso k with ⟨e⟩
-    exact OMA.P_mo_420572.charP_torsion_of_equiv p hp e
+    have hpow (g : (picPullback (cusp_le k)).ker) : g ^ p = 1 := by
+      let e := (cusp k).symm
+      apply e.injective
+      rw [map_pow, map_one]
+      change Multiplicative.ofAdd (Multiplicative.toAdd (e g)) ^ p = 1
+      rw [← ofAdd_nsmul, nsmul_eq_mul, CharP.cast_eq_zero, zero_mul]
+      rfl
+    exact ⟨hpow, fun g => isOfFinOrder_iff_pow_eq_one.mpr ⟨p, hp, hpow g⟩⟩
+
+end OMA.ConductorProof
+
+theorem OMA.solution : type_of% @OMA.S_mo_420572.main :=
+  OMA.ConductorProof.result

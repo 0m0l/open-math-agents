@@ -191,261 +191,6 @@ private theorem checkWeightedBlock_add {lo a b : ℕ}
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-private theorem block0 : checkWeightedBlock 0 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block64 : checkWeightedBlock 64 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block128 : checkWeightedBlock 128 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block192 : checkWeightedBlock 192 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block256 : checkWeightedBlock 256 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block320 : checkWeightedBlock 320 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block384 : checkWeightedBlock 384 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block448 : checkWeightedBlock 448 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block512 : checkWeightedBlock 512 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block576 : checkWeightedBlock 576 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block640 : checkWeightedBlock 640 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block704 : checkWeightedBlock 704 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block768 : checkWeightedBlock 768 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block832 : checkWeightedBlock 832 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block896 : checkWeightedBlock 896 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block960 : checkWeightedBlock 960 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block1024 : checkWeightedBlock 1024 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block1088 : checkWeightedBlock 1088 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block1152 : checkWeightedBlock 1152 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block1216 : checkWeightedBlock 1216 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block1280 : checkWeightedBlock 1280 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block1344 : checkWeightedBlock 1344 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block1408 : checkWeightedBlock 1408 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block1472 : checkWeightedBlock 1472 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block1536 : checkWeightedBlock 1536 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block1600 : checkWeightedBlock 1600 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block1664 : checkWeightedBlock 1664 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block1728 : checkWeightedBlock 1728 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block1792 : checkWeightedBlock 1792 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block1856 : checkWeightedBlock 1856 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block1920 : checkWeightedBlock 1920 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block1984 : checkWeightedBlock 1984 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block2048 : checkWeightedBlock 2048 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block2112 : checkWeightedBlock 2112 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block2176 : checkWeightedBlock 2176 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block2240 : checkWeightedBlock 2240 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block2304 : checkWeightedBlock 2304 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block2368 : checkWeightedBlock 2368 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block2432 : checkWeightedBlock 2432 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block2496 : checkWeightedBlock 2496 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block2560 : checkWeightedBlock 2560 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block2624 : checkWeightedBlock 2624 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block2688 : checkWeightedBlock 2688 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block2752 : checkWeightedBlock 2752 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block2816 : checkWeightedBlock 2816 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block2880 : checkWeightedBlock 2880 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block2944 : checkWeightedBlock 2944 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block3008 : checkWeightedBlock 3008 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block3072 : checkWeightedBlock 3072 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block3136 : checkWeightedBlock 3136 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block3200 : checkWeightedBlock 3200 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block3264 : checkWeightedBlock 3264 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block3328 : checkWeightedBlock 3328 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block3392 : checkWeightedBlock 3392 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block3456 : checkWeightedBlock 3456 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block3520 : checkWeightedBlock 3520 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block3584 : checkWeightedBlock 3584 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block3648 : checkWeightedBlock 3648 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block3712 : checkWeightedBlock 3712 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block3776 : checkWeightedBlock 3776 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block3840 : checkWeightedBlock 3840 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block3904 : checkWeightedBlock 3904 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block3968 : checkWeightedBlock 3968 64 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem block4032 : checkWeightedBlock 4032 64 = true := by decide +kernel
-
-set_option maxHeartbeats 1000000 in
 private theorem allBlocks : checkWeightedBlock 0 4096 = true :=
   (checkWeightedBlock_add (lo := 0) (a := 2048) (b := 2048)
     (checkWeightedBlock_add (lo := 0) (a := 1024) (b := 1024)
@@ -453,64 +198,64 @@ private theorem allBlocks : checkWeightedBlock 0 4096 = true :=
     (checkWeightedBlock_add (lo := 0) (a := 256) (b := 256)
     (checkWeightedBlock_add (lo := 0) (a := 128) (b := 128)
     (checkWeightedBlock_add (lo := 0) (a := 64) (b := 64)
-    block0 block64) (checkWeightedBlock_add (lo := 128) (a := 64) (b := 64)
-    block128 block192)) (checkWeightedBlock_add (lo := 256) (a := 128) (b := 128)
+    (by decide +kernel : checkWeightedBlock 0 64 = true) (by decide +kernel : checkWeightedBlock 64 64 = true)) (checkWeightedBlock_add (lo := 128) (a := 64) (b := 64)
+    (by decide +kernel : checkWeightedBlock 128 64 = true) (by decide +kernel : checkWeightedBlock 192 64 = true))) (checkWeightedBlock_add (lo := 256) (a := 128) (b := 128)
     (checkWeightedBlock_add (lo := 256) (a := 64) (b := 64)
-    block256 block320) (checkWeightedBlock_add (lo := 384) (a := 64) (b := 64)
-    block384 block448))) (checkWeightedBlock_add (lo := 512) (a := 256) (b := 256)
+    (by decide +kernel : checkWeightedBlock 256 64 = true) (by decide +kernel : checkWeightedBlock 320 64 = true)) (checkWeightedBlock_add (lo := 384) (a := 64) (b := 64)
+    (by decide +kernel : checkWeightedBlock 384 64 = true) (by decide +kernel : checkWeightedBlock 448 64 = true)))) (checkWeightedBlock_add (lo := 512) (a := 256) (b := 256)
     (checkWeightedBlock_add (lo := 512) (a := 128) (b := 128)
     (checkWeightedBlock_add (lo := 512) (a := 64) (b := 64)
-    block512 block576) (checkWeightedBlock_add (lo := 640) (a := 64) (b := 64)
-    block640 block704)) (checkWeightedBlock_add (lo := 768) (a := 128) (b := 128)
+    (by decide +kernel : checkWeightedBlock 512 64 = true) (by decide +kernel : checkWeightedBlock 576 64 = true)) (checkWeightedBlock_add (lo := 640) (a := 64) (b := 64)
+    (by decide +kernel : checkWeightedBlock 640 64 = true) (by decide +kernel : checkWeightedBlock 704 64 = true))) (checkWeightedBlock_add (lo := 768) (a := 128) (b := 128)
     (checkWeightedBlock_add (lo := 768) (a := 64) (b := 64)
-    block768 block832) (checkWeightedBlock_add (lo := 896) (a := 64) (b := 64)
-    block896 block960)))) (checkWeightedBlock_add (lo := 1024) (a := 512) (b := 512)
+    (by decide +kernel : checkWeightedBlock 768 64 = true) (by decide +kernel : checkWeightedBlock 832 64 = true)) (checkWeightedBlock_add (lo := 896) (a := 64) (b := 64)
+    (by decide +kernel : checkWeightedBlock 896 64 = true) (by decide +kernel : checkWeightedBlock 960 64 = true))))) (checkWeightedBlock_add (lo := 1024) (a := 512) (b := 512)
     (checkWeightedBlock_add (lo := 1024) (a := 256) (b := 256)
     (checkWeightedBlock_add (lo := 1024) (a := 128) (b := 128)
     (checkWeightedBlock_add (lo := 1024) (a := 64) (b := 64)
-    block1024 block1088) (checkWeightedBlock_add (lo := 1152) (a := 64) (b := 64)
-    block1152 block1216)) (checkWeightedBlock_add (lo := 1280) (a := 128) (b := 128)
+    (by decide +kernel : checkWeightedBlock 1024 64 = true) (by decide +kernel : checkWeightedBlock 1088 64 = true)) (checkWeightedBlock_add (lo := 1152) (a := 64) (b := 64)
+    (by decide +kernel : checkWeightedBlock 1152 64 = true) (by decide +kernel : checkWeightedBlock 1216 64 = true))) (checkWeightedBlock_add (lo := 1280) (a := 128) (b := 128)
     (checkWeightedBlock_add (lo := 1280) (a := 64) (b := 64)
-    block1280 block1344) (checkWeightedBlock_add (lo := 1408) (a := 64) (b := 64)
-    block1408 block1472))) (checkWeightedBlock_add (lo := 1536) (a := 256) (b := 256)
+    (by decide +kernel : checkWeightedBlock 1280 64 = true) (by decide +kernel : checkWeightedBlock 1344 64 = true)) (checkWeightedBlock_add (lo := 1408) (a := 64) (b := 64)
+    (by decide +kernel : checkWeightedBlock 1408 64 = true) (by decide +kernel : checkWeightedBlock 1472 64 = true)))) (checkWeightedBlock_add (lo := 1536) (a := 256) (b := 256)
     (checkWeightedBlock_add (lo := 1536) (a := 128) (b := 128)
     (checkWeightedBlock_add (lo := 1536) (a := 64) (b := 64)
-    block1536 block1600) (checkWeightedBlock_add (lo := 1664) (a := 64) (b := 64)
-    block1664 block1728)) (checkWeightedBlock_add (lo := 1792) (a := 128) (b := 128)
+    (by decide +kernel : checkWeightedBlock 1536 64 = true) (by decide +kernel : checkWeightedBlock 1600 64 = true)) (checkWeightedBlock_add (lo := 1664) (a := 64) (b := 64)
+    (by decide +kernel : checkWeightedBlock 1664 64 = true) (by decide +kernel : checkWeightedBlock 1728 64 = true))) (checkWeightedBlock_add (lo := 1792) (a := 128) (b := 128)
     (checkWeightedBlock_add (lo := 1792) (a := 64) (b := 64)
-    block1792 block1856) (checkWeightedBlock_add (lo := 1920) (a := 64) (b := 64)
-    block1920 block1984))))) (checkWeightedBlock_add (lo := 2048) (a := 1024) (b := 1024)
+    (by decide +kernel : checkWeightedBlock 1792 64 = true) (by decide +kernel : checkWeightedBlock 1856 64 = true)) (checkWeightedBlock_add (lo := 1920) (a := 64) (b := 64)
+    (by decide +kernel : checkWeightedBlock 1920 64 = true) (by decide +kernel : checkWeightedBlock 1984 64 = true)))))) (checkWeightedBlock_add (lo := 2048) (a := 1024) (b := 1024)
     (checkWeightedBlock_add (lo := 2048) (a := 512) (b := 512)
     (checkWeightedBlock_add (lo := 2048) (a := 256) (b := 256)
     (checkWeightedBlock_add (lo := 2048) (a := 128) (b := 128)
     (checkWeightedBlock_add (lo := 2048) (a := 64) (b := 64)
-    block2048 block2112) (checkWeightedBlock_add (lo := 2176) (a := 64) (b := 64)
-    block2176 block2240)) (checkWeightedBlock_add (lo := 2304) (a := 128) (b := 128)
+    (by decide +kernel : checkWeightedBlock 2048 64 = true) (by decide +kernel : checkWeightedBlock 2112 64 = true)) (checkWeightedBlock_add (lo := 2176) (a := 64) (b := 64)
+    (by decide +kernel : checkWeightedBlock 2176 64 = true) (by decide +kernel : checkWeightedBlock 2240 64 = true))) (checkWeightedBlock_add (lo := 2304) (a := 128) (b := 128)
     (checkWeightedBlock_add (lo := 2304) (a := 64) (b := 64)
-    block2304 block2368) (checkWeightedBlock_add (lo := 2432) (a := 64) (b := 64)
-    block2432 block2496))) (checkWeightedBlock_add (lo := 2560) (a := 256) (b := 256)
+    (by decide +kernel : checkWeightedBlock 2304 64 = true) (by decide +kernel : checkWeightedBlock 2368 64 = true)) (checkWeightedBlock_add (lo := 2432) (a := 64) (b := 64)
+    (by decide +kernel : checkWeightedBlock 2432 64 = true) (by decide +kernel : checkWeightedBlock 2496 64 = true)))) (checkWeightedBlock_add (lo := 2560) (a := 256) (b := 256)
     (checkWeightedBlock_add (lo := 2560) (a := 128) (b := 128)
     (checkWeightedBlock_add (lo := 2560) (a := 64) (b := 64)
-    block2560 block2624) (checkWeightedBlock_add (lo := 2688) (a := 64) (b := 64)
-    block2688 block2752)) (checkWeightedBlock_add (lo := 2816) (a := 128) (b := 128)
+    (by decide +kernel : checkWeightedBlock 2560 64 = true) (by decide +kernel : checkWeightedBlock 2624 64 = true)) (checkWeightedBlock_add (lo := 2688) (a := 64) (b := 64)
+    (by decide +kernel : checkWeightedBlock 2688 64 = true) (by decide +kernel : checkWeightedBlock 2752 64 = true))) (checkWeightedBlock_add (lo := 2816) (a := 128) (b := 128)
     (checkWeightedBlock_add (lo := 2816) (a := 64) (b := 64)
-    block2816 block2880) (checkWeightedBlock_add (lo := 2944) (a := 64) (b := 64)
-    block2944 block3008)))) (checkWeightedBlock_add (lo := 3072) (a := 512) (b := 512)
+    (by decide +kernel : checkWeightedBlock 2816 64 = true) (by decide +kernel : checkWeightedBlock 2880 64 = true)) (checkWeightedBlock_add (lo := 2944) (a := 64) (b := 64)
+    (by decide +kernel : checkWeightedBlock 2944 64 = true) (by decide +kernel : checkWeightedBlock 3008 64 = true))))) (checkWeightedBlock_add (lo := 3072) (a := 512) (b := 512)
     (checkWeightedBlock_add (lo := 3072) (a := 256) (b := 256)
     (checkWeightedBlock_add (lo := 3072) (a := 128) (b := 128)
     (checkWeightedBlock_add (lo := 3072) (a := 64) (b := 64)
-    block3072 block3136) (checkWeightedBlock_add (lo := 3200) (a := 64) (b := 64)
-    block3200 block3264)) (checkWeightedBlock_add (lo := 3328) (a := 128) (b := 128)
+    (by decide +kernel : checkWeightedBlock 3072 64 = true) (by decide +kernel : checkWeightedBlock 3136 64 = true)) (checkWeightedBlock_add (lo := 3200) (a := 64) (b := 64)
+    (by decide +kernel : checkWeightedBlock 3200 64 = true) (by decide +kernel : checkWeightedBlock 3264 64 = true))) (checkWeightedBlock_add (lo := 3328) (a := 128) (b := 128)
     (checkWeightedBlock_add (lo := 3328) (a := 64) (b := 64)
-    block3328 block3392) (checkWeightedBlock_add (lo := 3456) (a := 64) (b := 64)
-    block3456 block3520))) (checkWeightedBlock_add (lo := 3584) (a := 256) (b := 256)
+    (by decide +kernel : checkWeightedBlock 3328 64 = true) (by decide +kernel : checkWeightedBlock 3392 64 = true)) (checkWeightedBlock_add (lo := 3456) (a := 64) (b := 64)
+    (by decide +kernel : checkWeightedBlock 3456 64 = true) (by decide +kernel : checkWeightedBlock 3520 64 = true)))) (checkWeightedBlock_add (lo := 3584) (a := 256) (b := 256)
     (checkWeightedBlock_add (lo := 3584) (a := 128) (b := 128)
     (checkWeightedBlock_add (lo := 3584) (a := 64) (b := 64)
-    block3584 block3648) (checkWeightedBlock_add (lo := 3712) (a := 64) (b := 64)
-    block3712 block3776)) (checkWeightedBlock_add (lo := 3840) (a := 128) (b := 128)
+    (by decide +kernel : checkWeightedBlock 3584 64 = true) (by decide +kernel : checkWeightedBlock 3648 64 = true)) (checkWeightedBlock_add (lo := 3712) (a := 64) (b := 64)
+    (by decide +kernel : checkWeightedBlock 3712 64 = true) (by decide +kernel : checkWeightedBlock 3776 64 = true))) (checkWeightedBlock_add (lo := 3840) (a := 128) (b := 128)
     (checkWeightedBlock_add (lo := 3840) (a := 64) (b := 64)
-    block3840 block3904) (checkWeightedBlock_add (lo := 3968) (a := 64) (b := 64)
-    block3968 block4032))))))
+    (by decide +kernel : checkWeightedBlock 3840 64 = true) (by decide +kernel : checkWeightedBlock 3904 64 = true)) (checkWeightedBlock_add (lo := 3968) (a := 64) (b := 64)
+    (by decide +kernel : checkWeightedBlock 3968 64 = true) (by decide +kernel : checkWeightedBlock 4032 64 = true)))))))
 
 theorem good_all (s : Code) : good s :=
   checkWeightedBlock_sound (lo := 0) (count := 4096) allBlocks s (Nat.zero_le _) s.isLt
@@ -1009,20 +754,6 @@ lemma positive_rec (f : ℕ → ℤ) (hb : ∀ n < 12, f n = init n)
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
-private theorem clear5 : allClear 5 (enc (fun _ : Fin 5 => (1 : Fin 4))) 1 57 = true := by decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem clear6 : allClear 6 (enc (fun _ : Fin 6 => (1 : Fin 4))) 1 98 = true := by decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem clear7 : allClear 7 (enc (fun _ : Fin 7 => (1 : Fin 4))) 1 179 = true := by decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem clear8 : allClear 8 (enc (fun _ : Fin 8 => (1 : Fin 4))) 1 304 = true := by decide +kernel
-
 lemma path_lower (hg : ∀ s, Cert.good s) (f : ℕ → ℤ) (hb : ∀ n < 12, f n = init n)
     (hr : ∀ n > 11, f n = f (n-1) + f (n-2) + f (n-3) - 2*f (n-5))
     (n : ℕ) (hn : 5 ≤ n) (ks : List (Fin n)) (hp : Path (fun _ => 0) (fun _ => 1) ks) :
@@ -1032,10 +763,10 @@ lemma path_lower (hg : ∀ s, Cert.good s) (f : ℕ → ℤ) (hb : ∀ n < 12, f
     by_cases h : n < 9
     · rw [hb n (by omega)]
       interval_cases n
-      · exact checked_lower (v := 57) clear5 hp
-      · exact checked_lower (v := 98) clear6 hp
-      · exact checked_lower (v := 179) clear7 hp
-      · exact checked_lower (v := 304) clear8 hp
+      · exact checked_lower (v := 57) (by decide +kernel : allClear 5 (enc (fun _ : Fin 5 => (1 : Fin 4))) 1 57 = true) hp
+      · exact checked_lower (v := 98) (by decide +kernel : allClear 6 (enc (fun _ : Fin 6 => (1 : Fin 4))) 1 98 = true) hp
+      · exact checked_lower (v := 179) (by decide +kernel : allClear 7 (enc (fun _ : Fin 7 => (1 : Fin 4))) 1 179 = true) hp
+      · exact checked_lower (v := 304) (by decide +kernel : allClear 8 (enc (fun _ : Fin 8 => (1 : Fin 4))) 1 304 = true) hp
     by_cases he : n = 10
     · subst n; rw [hb 10 (by decide)]; exact bound10 hp
     have h2 := ih (n-2) (by omega) (by omega) _ (hp.trim 2)

@@ -1,52 +1,44 @@
 import OMAStatements.S_mo_405775
-import Mathlib
 
-namespace OMA.P405775
-
-open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory Opposite
-
-universe u v u' v'
-
-variable {V : Type u} [Category.{v} V] [MonoidalCategory V]
-  {C : Type u'} [Category.{v'} C] [EnrichedOrdinaryCategory V C]
-
-theorem eHomEquiv_comp' {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    eHomEquiv V (f ≫ g) = eHomEquiv V g ≫ eHomWhiskerRight V f Z := by
-  rw [eHomEquiv_comp, eHomWhiskerRight, leftUnitor_inv_naturality_assoc, tensorHom_def',
-    Category.assoc]
-
-def ih {P : Cᵒᵖ ⥤ V} {L : C} (i : (eHomFunctor V C).flip.obj L ≅ P) (X : C) :
-    (X ⟶[V] L) ⟶ P.obj (op X) := i.hom.app (op X)
-
-def ii {P : Cᵒᵖ ⥤ V} {L : C} (i : (eHomFunctor V C).flip.obj L ≅ P) (X : C) :
-    P.obj (op X) ⟶ (X ⟶[V] L) := i.inv.app (op X)
-
-theorem ih_ii {P : Cᵒᵖ ⥤ V} {L : C} (i : (eHomFunctor V C).flip.obj L ≅ P) (X : C) :
-    ih i X ≫ ii i X = 𝟙 _ := i.hom_inv_id_app (op X)
-
-theorem ii_ih {P : Cᵒᵖ ⥤ V} {L : C} (i : (eHomFunctor V C).flip.obj L ≅ P) (X : C) :
-    ii i X ≫ ih i X = 𝟙 _ := i.inv_hom_id_app (op X)
-
-theorem nat_ih {P : Cᵒᵖ ⥤ V} {L : C} (i : (eHomFunctor V C).flip.obj L ≅ P) {X Y : C}
-    (f : X ⟶ Y) : eHomWhiskerRight V f L ≫ ih i X = ih i Y ≫ P.map f.op :=
-  i.hom.naturality f.op
-
-noncomputable def repBy (P : Cᵒᵖ ⥤ V) (L : C) (i : (eHomFunctor V C).flip.obj L ≅ P) :
-    (P ⋙ coyoneda.obj (op (𝟙_ V))).RepresentableBy L where
-  homEquiv {X} :=
-    { toFun := fun f => eHomEquiv V f ≫ ih i X
-      invFun := fun g => (eHomEquiv V).symm (g ≫ ii i X)
-      left_inv := fun f => by
-        simp only [Category.assoc, ih_ii, Category.comp_id, Equiv.symm_apply_apply]
-      right_inv := fun g => by
-        simp only [Equiv.apply_symm_apply, Category.assoc, ii_ih, Category.comp_id] }
-  homEquiv_comp {X Y} f g := by
-    show eHomEquiv V (f ≫ g) ≫ ih i X = (eHomEquiv V g ≫ ih i Y) ≫ P.map f.op
-    rw [eHomEquiv_comp', Category.assoc, nat_ih, Category.assoc]
-
-end OMA.P405775
-
-open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory Opposite in
+open OMA.S_mo_405775 CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory Opposite in
 theorem OMA.solution : type_of% @OMA.S_mo_405775.main := by
-  intro V _ _ C _ _ P L i
-  exact ⟨(Functor.Elements.isInitialOfRepresentableBy (OMA.P405775.repBy P L i)).op⟩
+  intro V _ _ C _ _ P L i F
+  have key : ∀ (L' : C) (h : L' ⟶ L),
+      F.map (h.op) (eHomEquiv V (𝟙 L) ≫ i.hom.app (op L)) = eHomEquiv V h ≫ i.hom.app (op L') := by
+    intro L' h
+    have nat := i.hom.naturality h.op
+    change (eHomEquiv V (𝟙 L) ≫ i.hom.app (op L)) ≫ P.map h.op = _
+    erw [Category.assoc, ← nat, ← Category.assoc, eHomEquiv_id]
+    have : eId V L ≫ ((eHomFunctor V C).flip.obj L).map h.op = eHomEquiv V h := by
+      change eId V L ≫ eHomWhiskerRight V h L = _
+      dsimp [eHomWhiskerRight]
+      conv_rhs => rw [← Category.comp_id (eHomEquiv V h), ← e_comp_id V L' L]
+      simp only [← Category.assoc]
+      congr 1
+      simp only [Category.assoc]
+      rw [leftUnitor_inv_naturality_assoc, rightUnitor_inv_naturality_assoc, unitors_inv_equal]
+      congr 1
+      exact whisker_exchange (eHomEquiv V h) (eId V L) |>.symm.symm
+    rw [this]
+    rfl
+  refine ⟨(IsInitial.ofUniqueHom (fun Y => ?_) ?_).op⟩
+  · obtain ⟨X', x⟩ := Y
+    let g : X'.unop ⟶ L := (eHomEquiv V).symm (x ≫ i.inv.app X')
+    refine ⟨g.op, ?_⟩
+    have := key X'.unop g
+    refine this.trans ?_
+    simp only [g, Equiv.apply_symm_apply]
+    erw [Category.assoc, Iso.inv_hom_id_app, Category.comp_id]
+  · intro Y m
+    obtain ⟨X', x⟩ := Y
+    obtain ⟨m, hm⟩ := m
+    apply Subtype.ext
+    have h2 := key X'.unop m.unop
+    have h3 : F.map m.unop.op (eHomEquiv V (𝟙 L) ≫ i.hom.app (op L)) = x := hm
+    rw [h3] at h2
+    have h4 : eHomEquiv V m.unop = x ≫ i.inv.app X' := by
+      rw [h2]
+      erw [Category.assoc, Iso.hom_inv_id_app, Category.comp_id]
+    have h5 : m.unop = (eHomEquiv V).symm (x ≫ i.inv.app X') := by
+      exact (Equiv.eq_symm_apply _).2 h4
+    exact congrArg Quiver.Hom.op h5

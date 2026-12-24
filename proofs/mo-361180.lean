@@ -1,128 +1,86 @@
 import OMAStatements.S_mo_361180
+import Mathlib
+-- Credit: @pankajarm
 
+namespace OMA.P361180
 open OMA.S_mo_361180
 
-namespace OMA.P_mo_361180
+theorem ptr_ext {m : ℕ} (r s : Bool ⊕ Fin m)
+    (h : ∀ x : Fin m → Bool, readPointer x r = readPointer x s) : r = s := by
+  rcases r with b | i <;> rcases s with b' | i'
+  · have := h (fun _ => false); simpa [readPointer] using this
+  · have := h (fun _ => !b); simp [readPointer] at this
+  · have := h (fun _ => !b'); simp [readPointer] at this
+  · have := h (fun t => decide (t = i)); simp [readPointer] at this
+    rw [this]
 
-lemma rp_inj {m : ℕ} (a a' : Bool ⊕ Fin m)
-    (h : ∀ x : Fin m → Bool, readPointer x a = readPointer x a') : a = a' := by
-  cases a with
-  | inl b =>
-    cases a' with
-    | inl b' =>
-      have := h (fun _ => true)
-      simp only [readPointer] at this
-      rw [this]
-    | inr i =>
-      have := h (fun _ => !b)
-      simp only [readPointer] at this
-      cases b <;> simp at this
-  | inr i =>
-    cases a' with
-    | inl b =>
-      have := h (fun _ => !b)
-      simp only [readPointer] at this
-      cases b <;> simp at this
-    | inr i' =>
-      have := h (fun t => decide (t = i))
-      simp only [readPointer] at this
-      simp at this
-      rw [this]
-
-lemma uniq {n m : ℕ} (p1 p2 : Bool ⊕ Fin n → Bool ⊕ Fin m)
-    (h1 : orderedPointer p1) (h2 : orderedPointer p2)
-    (he : evaluate p1 = evaluate p2) : p1 = p2 := by
-  funext a
-  cases a with
-  | inl b => rw [h1.1 b, h2.1 b]
-  | inr j =>
-    apply rp_inj
-    intro x
-    have := congrFun (congrFun he x) j
-    simpa only [evaluate] using this
-
-lemma part1 (m n : ℕ) (f : (Fin m → Bool) → (Fin n → Bool)) :
+theorem part1 (m n : ℕ) (f : (Fin m → Bool) → (Fin n → Bool)) :
     ordinaryCubeMorphism f ↔
       ∃! p : Bool ⊕ Fin n → Bool ⊕ Fin m, orderedPointer p ∧ evaluate p = f := by
-  classical
   constructor
-  · intro hf
-    let p : Bool ⊕ Fin n → Bool ⊕ Fin m := fun a =>
-      match a with
-      | .inl b => .inl b
-      | .inr j =>
-        if h : ∃ i, ∀ x, f x j = x i then .inr (Classical.choose h)
-        else .inl (f (fun _ => false) j)
-    have hp : orderedPointer p := by
-      refine ⟨fun b => rfl, ?_⟩
-      intro j k x y hjk hx hy
-      simp only [p] at hx hy
-      by_cases h1 : ∃ i, ∀ x, f x j = x i
-      · by_cases h2 : ∃ i, ∀ x, f x k = x i
-        · rw [dif_pos h1] at hx
-          rw [dif_pos h2] at hy
-          cases hx
-          cases hy
-          exact hf.2 j k _ _ hjk (Classical.choose_spec h1) (Classical.choose_spec h2)
-        · rw [dif_neg h2] at hy
-          cases hy
-      · rw [dif_neg h1] at hx
-        cases hx
-    have he : evaluate p = f := by
-      funext x j
-      simp only [evaluate, p]
-      by_cases h1 : ∃ i, ∀ x, f x j = x i
-      · rw [dif_pos h1]
-        simp only [readPointer]
-        exact (Classical.choose_spec h1 x).symm
-      · rw [dif_neg h1]
-        simp only [readPointer]
-        rcases hf.1 j with ⟨b, hb⟩ | hc
-        · rw [hb, hb]
-        · exact absurd hc h1
-    exact ⟨p, ⟨hp, he⟩, fun p' ⟨hp', he'⟩ => uniq p' p hp' hp (he'.trans he.symm)⟩
-  · rintro ⟨p, ⟨hp, rfl⟩, _⟩
-    refine ⟨?_, ?_⟩
-    · intro j
-      cases h : p (.inr j) with
-      | inl b => exact Or.inl ⟨b, fun x => by simp [evaluate, h, readPointer]⟩
-      | inr i => exact Or.inr ⟨i, fun x => by simp [evaluate, h, readPointer]⟩
-    · intro j k i l hjk hj hk
-      have e1 : p (.inr j) = .inr i := rp_inj _ _ (fun x => by
-        have := hj x
-        simpa only [evaluate, readPointer] using this)
-      have e2 : p (.inr k) = .inr l := rp_inj _ _ (fun x => by
-        have := hk x
-        simpa only [evaluate, readPointer] using this)
-      exact hp.2 j k i l hjk e1 e2
-
-end OMA.P_mo_361180
-
-theorem OMA.solution : type_of% @OMA.S_mo_361180.main := by
-  refine ⟨OMA.P_mo_361180.part1, ?_, ?_⟩
-  · intro m n k p q hp hq
-    refine ⟨⟨fun b => by simp [hq.1 b, hp.1 b], ?_⟩, ?_⟩
-    · intro j k' x y hjk hx hy
-      simp only [Function.comp] at hx hy
-      cases h1 : q (.inr j) with
-      | inl b => rw [h1, hp.1 b] at hx; cases hx
-      | inr j' =>
-        cases h2 : q (.inr k') with
-        | inl b => rw [h2, hp.1 b] at hy; cases hy
-        | inr k'' =>
-          rw [h1] at hx
-          rw [h2] at hy
-          exact hp.2 j' k'' x y (hq.2 j k' j' k'' hjk h1 h2) hx hy
+  · rintro ⟨h1, h2⟩
+    have hr : ∀ j, ∃ r : Bool ⊕ Fin m, ∀ x, f x j = readPointer x r := by
+      intro j
+      rcases h1 j with ⟨b, hb⟩ | ⟨i, hi⟩
+      · exact ⟨.inl b, fun x => by simp [readPointer, hb]⟩
+      · exact ⟨.inr i, fun x => by simp [readPointer, hi]⟩
+    choose r hr using hr
+    refine ⟨fun s => Sum.elim (fun b => Sum.inl b) r s, ⟨⟨fun b => rfl, ?_⟩, ?_⟩, ?_⟩
+    · intro j k x y hjk hx hy
+      simp only [Sum.elim_inr] at hx hy
+      apply h2 j k x y hjk
+      · intro z; rw [hr j z, hx]; rfl
+      · intro z; rw [hr k z, hy]; rfl
     · funext x j
-      simp only [evaluate, Function.comp]
-      cases h1 : q (.inr j) with
-      | inl b => simp [hp.1 b, readPointer]
-      | inr j' => simp [readPointer, evaluate]
-  · intro n
-    refine ⟨⟨fun b => rfl, fun j k x y hjk hx hy => ?_⟩, ?_⟩
-    · simp only [id] at hx hy
-      cases hx
-      cases hy
-      exact hjk
-    · funext x j
-      rfl
+      simp only [evaluate, Sum.elim_inr]
+      exact (hr j x).symm
+    · rintro q ⟨hq1, hq2⟩
+      funext s
+      rcases s with b | j
+      · exact hq1.1 b
+      · simp only [Sum.elim_inr]
+        apply ptr_ext
+        intro x
+        rw [← hr j x, ← hq2]
+        rfl
+  · rintro ⟨p, ⟨hp1, hp2⟩, -⟩
+    subst hp2
+    refine ⟨fun j => ?_, ?_⟩
+    · rcases hpj : p (.inr j) with b | i
+      · left; exact ⟨b, fun x => by simp [evaluate, hpj, readPointer]⟩
+      · right; exact ⟨i, fun x => by simp [evaluate, hpj, readPointer]⟩
+    · intro j k i l hjk hi hl
+      have e1 : p (.inr j) = .inr i := ptr_ext _ _ (fun x => hi x)
+      have e2 : p (.inr k) = .inr l := ptr_ext _ _ (fun x => hl x)
+      exact hp1.2 j k i l hjk e1 e2
+
+theorem part2 (m n k : ℕ) (p : Bool ⊕ Fin n → Bool ⊕ Fin m) (q : Bool ⊕ Fin k → Bool ⊕ Fin n)
+    (hp : orderedPointer p) (hq : orderedPointer q) :
+    orderedPointer (p ∘ q) ∧ evaluate (p ∘ q) = evaluate q ∘ evaluate p := by
+  refine ⟨⟨fun b => by simp [hq.1 b, hp.1 b], ?_⟩, ?_⟩
+  · intro j k' x y hjk hx hy
+    simp only [Function.comp_apply] at hx hy
+    rcases hqj : q (.inr j) with b | a
+    · rw [hqj, hp.1] at hx; cases hx
+    rcases hqk : q (.inr k') with b | c
+    · rw [hqk, hp.1] at hy; cases hy
+    rw [hqj] at hx; rw [hqk] at hy
+    exact hp.2 a c x y (hq.2 j k' a c hjk hqj hqk) hx hy
+  · funext x j
+    simp only [evaluate, Function.comp_apply]
+    rcases hqj : q (.inr j) with b | a
+    · simp [hp.1 b, readPointer]
+    · simp [readPointer, evaluate]
+
+theorem part3 (n : ℕ) : orderedPointer (id : Bool ⊕ Fin n → Bool ⊕ Fin n) ∧
+      evaluate (id : Bool ⊕ Fin n → Bool ⊕ Fin n) = id := by
+  refine ⟨⟨fun b => rfl, ?_⟩, ?_⟩
+  · intro j k x y hjk hx hy
+    simp only [id, Sum.inr.injEq] at hx hy
+    subst hx; subst hy; exact hjk
+  · funext x j; rfl
+
+end OMA.P361180
+
+theorem OMA.solution : type_of% @OMA.S_mo_361180.main :=
+  ⟨OMA.P361180.part1, OMA.P361180.part2, OMA.P361180.part3⟩

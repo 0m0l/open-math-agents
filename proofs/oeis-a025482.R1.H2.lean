@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a025482_R1
 
+-- Previous proof credited @ermeth (#240033); shortened by @cgaray using Claude Code.
+
 namespace A025482Bound
 
 open OMA.S_oeis_a025482
@@ -67,10 +69,7 @@ theorem cAt_spec (w : List ℕ) (q : ℕ) (hq : w.length ≤ q + 1)
     by_cases hm : w.getD i 0 % 3 = 0
     · rw [if_pos hm, A3 _ (by rw [hwi]; exact hm), hwi]
     · rw [if_neg hm]
-      have hk : okAt w k (i + 1) = true := by
-        rcases h with h | h
-        · exact absurd h hm
-        · exact h
+      have hk := h.resolve_left hm
       have hiq : i < q := by
         by_contra hc
         have : q - i = 0 := by omega
@@ -86,69 +85,9 @@ def ss (r j : ℕ) : ℕ := 3 * ii r j + r - j
 def F (w : List ℕ) (r : ℕ) : List ℕ :=
   (List.range 8).map fun j => cAt w 8 (ii r j) + ss r j
 
-def S : List (List ℕ) := [[1, 8, 7, 6, 5, 4, 3, 2],
-  [1, 8, 7, 6, 5, 4, 3, 10],
-  [1, 16, 15, 14, 13, 12, 11, 10],
-  [2, 1, 8, 7, 6, 5, 4, 3],
-  [2, 1, 16, 15, 14, 13, 12, 11],
-  [2, 9, 8, 7, 6, 5, 4, 3],
-  [2, 9, 8, 7, 6, 5, 4, 11],
-  [2, 17, 16, 15, 14, 13, 12, 11],
-  [3, 2, 1, 8, 7, 6, 5, 4],
-  [3, 2, 1, 16, 15, 14, 13, 12],
-  [3, 2, 9, 8, 7, 6, 5, 4],
-  [3, 2, 17, 16, 15, 14, 13, 12],
-  [3, 10, 9, 8, 7, 6, 5, 4],
-  [4, 3, 2, 1, 8, 7, 6, 5],
-  [4, 3, 2, 1, 16, 15, 14, 13],
-  [4, 3, 2, 9, 8, 7, 6, 5],
-  [4, 3, 2, 17, 16, 15, 14, 13],
-  [4, 3, 10, 9, 8, 7, 6, 5],
-  [4, 11, 10, 9, 8, 7, 6, 5],
-  [5, 4, 3, 2, 1, 8, 7, 6],
-  [5, 4, 3, 2, 1, 16, 15, 14],
-  [5, 4, 3, 2, 9, 8, 7, 6],
-  [5, 4, 3, 2, 17, 16, 15, 14],
-  [5, 4, 3, 10, 9, 8, 7, 6],
-  [5, 4, 11, 10, 9, 8, 7, 6],
-  [5, 12, 11, 10, 9, 8, 7, 6],
-  [6, 5, 4, 3, 2, 1, 8, 7],
-  [6, 5, 4, 3, 2, 1, 16, 15],
-  [6, 5, 4, 3, 2, 9, 8, 7],
-  [6, 5, 4, 3, 2, 17, 16, 15],
-  [6, 5, 4, 3, 10, 9, 8, 7],
-  [6, 5, 4, 11, 10, 9, 8, 7],
-  [6, 5, 12, 11, 10, 9, 8, 7],
-  [7, 6, 5, 4, 3, 2, 1, 0],
-  [7, 6, 5, 4, 3, 2, 1, 8],
-  [7, 6, 5, 4, 3, 2, 1, 16],
-  [7, 6, 5, 4, 3, 2, 9, 8],
-  [7, 6, 5, 4, 3, 2, 17, 16],
-  [7, 6, 5, 4, 3, 10, 9, 8],
-  [7, 6, 5, 4, 11, 10, 9, 8],
-  [7, 6, 5, 12, 11, 10, 9, 8],
-  [8, 7, 6, 5, 4, 3, 2, 1],
-  [8, 7, 6, 5, 4, 3, 2, 9],
-  [8, 7, 6, 5, 4, 3, 2, 17],
-  [8, 7, 6, 5, 4, 3, 10, 9],
-  [8, 7, 6, 5, 4, 11, 10, 9],
-  [8, 7, 6, 5, 12, 11, 10, 9],
-  [9, 8, 7, 6, 5, 4, 3, 2],
-  [9, 8, 7, 6, 5, 4, 3, 10],
-  [9, 8, 7, 6, 5, 4, 11, 10],
-  [9, 8, 7, 6, 5, 12, 11, 10],
-  [10, 9, 8, 7, 6, 5, 4, 3],
-  [10, 9, 8, 7, 6, 5, 4, 11],
-  [10, 9, 8, 7, 6, 5, 12, 11],
-  [11, 10, 9, 8, 7, 6, 5, 4],
-  [11, 10, 9, 8, 7, 6, 5, 12],
-  [12, 11, 10, 9, 8, 7, 6, 5],
-  [13, 12, 11, 10, 9, 8, 7, 6],
-  [14, 13, 12, 11, 10, 9, 8, 7],
-  [15, 14, 13, 12, 11, 10, 9, 8],
-  [16, 15, 14, 13, 12, 11, 10, 9],
-  [17, 16, 15, 14, 13, 12, 11, 10]]
-
+def S : List (List ℕ) :=
+  (fun L => (L ++ L.flatMap fun w => (List.range 3).map (F w)).dedup)^[3]
+    ((List.range 17).map fun q => (List.range 8).map fun j => T.getD (q + 7 - j) 0)
 def closed : Bool :=
   S.all fun w => w.length == 8 && decide (w.getD 0 0 ≤ 17) &&
     (List.range 3).all fun r => ((List.range 8).all fun j => okAt w 8 (ii r j)) && S.contains (F w r)
@@ -179,11 +118,12 @@ theorem step (q r : ℕ) (hq : 7 ≤ q) (hr : r < 3) (hg : Good q) : Good (3 * q
   · rw [A1, hcs]
   · rw [A2, hcs]
 
+theorem base_mem : ∀ q < 24, 7 ≤ q → (List.range 8).map (fun j => T.getD (q - j) 0) ∈ S := by
+  decide +kernel
 theorem good_base (q : ℕ) (h1 : 7 ≤ q) (h2 : q ≤ 23) : Good q := by
-  refine ⟨(List.range 8).map (fun j => T.getD (q - j) 0), ?_, fun j hj => ?_⟩
-  · interval_cases q <;> decide +kernel
-  · rw [a_tab _ (by omega)]
-    simp [List.getD_eq_getElem?_getD, List.getElem?_range hj]
+  refine ⟨(List.range 8).map (fun j => T.getD (q - j) 0), base_mem q (by omega) h1, fun j hj => ?_⟩
+  rw [a_tab _ (by omega)]
+  simp [List.getD_eq_getElem?_getD, List.getElem?_range hj]
 
 theorem good : ∀ n, 7 ≤ n → Good n := by
   intro n

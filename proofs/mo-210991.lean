@@ -1,833 +1,655 @@
 import OMAStatements.S_mo_210991
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-import Mathlib.LinearAlgebra.Basis.Basic
-import Mathlib.Data.Nat.Choose.Sum
-
-/-!
-# Proof for `mo-210991`: Embedding `V_j` into Harmonic Homogeneous Polynomials `P_j`
-
-Source: https://mathoverflow.net/questions/210991
-
-We prove that the explicit `ℂ`-algebra homomorphism
-`embedAlg : ℂ[X₀, X₁] →ₐ[ℂ] ℂ[x₀, x₁, x₂, x₃]` sending
-`X₀ ↦ x₀ + i x₁` and `X₁ ↦ x₂ - i x₃` restricts for every `j : ℕ` to an injective,
-`ℍˣ`-equivariant `ℂ`-linear map from `V_j = ℂ[X₀, X₁]_j` into the space `P_j` of
-harmonic homogeneous polynomials of degree `j` in four real variables, and that its image
-is an irreducible `(j + 1)`-dimensional `ℍˣ`-subrepresentation of `P_j`.
--/
-
-namespace OMA.P_mo_210991
+import Mathlib.Analysis.SpecialFunctions.Complex.Log
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.FieldSimp
 
 open OMA.S_mo_210991
 
-/-! ### Section 1: Faithfulness and multiplicativity of `quatToMat : ℍ → M₂(ℂ)` -/
+namespace OMA.P_mo_210991
 
-private lemma quatToMat_one : quatToMat 1 = 1 := by
+lemma quatToMat_injective : Function.Injective quatToMat := by
+  intro a b h
+  have h00 : quatToMat a 0 0 = quatToMat b 0 0 := congr_fun (congr_fun h 0) 0
+  have h10 : quatToMat a 1 0 = quatToMat b 1 0 := congr_fun (congr_fun h 1) 0
+  simp only [quatToMat, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons] at h00 h10
+  have hre : a.re = b.re := by
+    have := congr_arg Complex.re h00
+    simpa using this
+  have himI : a.imI = b.imI := by
+    have := congr_arg Complex.im h00
+    simpa using this
+  have himJ : a.imJ = b.imJ := by
+    have := congr_arg Complex.re h10
+    simpa using this
+  have himK : a.imK = b.imK := by
+    have := congr_arg Complex.im h10
+    simpa using this
+  ext <;> assumption
+
+lemma quatToMat_one : quatToMat 1 = 1 := by
+  change quatToMat ⟨1, 0, 0, 0⟩ = 1
   ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [quatToMat, Quaternion.re_one, Quaternion.imI_one, Quaternion.imJ_one, Quaternion.imK_one]
+  fin_cases i <;> fin_cases j <;> simp [quatToMat]
 
-private lemma qmul_re (a b : Quaternion ℝ) :
-    (a * b).re = a.re * b.re - a.imI * b.imI - a.imJ * b.imJ - a.imK * b.imK :=
-  Quaternion.re_mul a b
-
-private lemma qmul_imI (a b : Quaternion ℝ) :
-    (a * b).imI = a.re * b.imI + a.imI * b.re + a.imJ * b.imK - a.imK * b.imJ :=
-  Quaternion.imI_mul a b
-
-private lemma qmul_imJ (a b : Quaternion ℝ) :
-    (a * b).imJ = a.re * b.imJ - a.imI * b.imK + a.imJ * b.re + a.imK * b.imI :=
-  Quaternion.imJ_mul a b
-
-private lemma qmul_imK (a b : Quaternion ℝ) :
-    (a * b).imK = a.re * b.imK + a.imI * b.imJ - a.imJ * b.imI + a.imK * b.re :=
-  Quaternion.imK_mul a b
-
-private lemma q_mul_eq_one {x y : Quaternion ℝ}
-    (h1 : x.re * y.re - x.imI * y.imI - x.imJ * y.imJ - x.imK * y.imK = 1)
-    (h2 : x.re * y.imI + x.imI * y.re + x.imJ * y.imK - x.imK * y.imJ = 0)
-    (h3 : x.re * y.imJ - x.imI * y.imK + x.imJ * y.re + x.imK * y.imI = 0)
-    (h4 : x.re * y.imK + x.imI * y.imJ - x.imJ * y.imI + x.imK * y.re = 0) :
-    x * y = 1 := by
-  apply QuaternionAlgebra.ext
-  · rw [qmul_re, Quaternion.re_one]; exact h1
-  · rw [qmul_imI, Quaternion.imI_one]; exact h2
-  · rw [qmul_imJ, Quaternion.imJ_one]; exact h3
-  · rw [qmul_imK, Quaternion.imK_one]; exact h4
-
-private lemma quatToMat_mul (a b : Quaternion ℝ) :
+lemma quatToMat_mul (a b : Quaternion ℝ) :
     quatToMat (a * b) = quatToMat a * quatToMat b := by
   ext i j
   rw [Matrix.mul_apply, Fin.sum_univ_two]
   fin_cases i <;> fin_cases j <;>
-    (simp [quatToMat, qmul_re, qmul_imI, qmul_imJ, qmul_imK];
-     apply Complex.ext <;> simp <;> ring)
+    simp [quatToMat, Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul, Quaternion.imK_mul] <;>
+    apply Complex.ext <;> simp <;> ring
 
-private lemma quatToMat_injective : Function.Injective quatToMat := by
-  intro a b h
-  have h00 : (a.re : ℂ) + (a.imI : ℂ) * Complex.I = (b.re : ℂ) + (b.imI : ℂ) * Complex.I := by
-    simpa [quatToMat] using congrFun (congrFun h 0) 0
-  have h11 : (a.re : ℂ) - (a.imI : ℂ) * Complex.I = (b.re : ℂ) - (b.imI : ℂ) * Complex.I := by
-    simpa [quatToMat] using congrFun (congrFun h 1) 1
-  have h01 : -((a.imJ : ℂ) + (a.imK : ℂ) * Complex.I) =
-      -((b.imJ : ℂ) + (b.imK : ℂ) * Complex.I) := by
-    simpa [quatToMat] using congrFun (congrFun h 0) 1
-  have h10 : (a.imJ : ℂ) - (a.imK : ℂ) * Complex.I = (b.imJ : ℂ) - (b.imK : ℂ) * Complex.I := by
-    simpa [quatToMat] using congrFun (congrFun h 1) 0
-  have h01' : (a.imJ : ℂ) + (a.imK : ℂ) * Complex.I = (b.imJ : ℂ) + (b.imK : ℂ) * Complex.I :=
-    neg_inj.mp h01
-  have hre : a.re = b.re := by
-    apply Complex.ofReal_injective
-    have hsum : (2 : ℂ) * (a.re : ℂ) = (2 : ℂ) * (b.re : ℂ) := by
-      calc (2 : ℂ) * (a.re : ℂ)
-          = ((a.re : ℂ) + (a.imI : ℂ) * Complex.I) + ((a.re : ℂ) - (a.imI : ℂ) * Complex.I) := by ring
-        _ = ((b.re : ℂ) + (b.imI : ℂ) * Complex.I) + ((b.re : ℂ) - (b.imI : ℂ) * Complex.I) := by
-            rw [h00, h11]
-        _ = (2 : ℂ) * (b.re : ℂ) := by ring
-    exact mul_left_cancel₀ (two_ne_zero) hsum
-  have himI : a.imI = b.imI := by
-    apply Complex.ofReal_injective
-    have hdiff : ((a.imI : ℂ) * Complex.I) = ((b.imI : ℂ) * Complex.I) := by
-      rw [hre] at h00
-      exact add_left_cancel h00
-    exact mul_right_cancel₀ Complex.I_ne_zero hdiff
-  have himJ : a.imJ = b.imJ := by
-    apply Complex.ofReal_injective
-    have hsum : (2 : ℂ) * (a.imJ : ℂ) = (2 : ℂ) * (b.imJ : ℂ) := by
-      calc (2 : ℂ) * (a.imJ : ℂ)
-          = ((a.imJ : ℂ) + (a.imK : ℂ) * Complex.I) + ((a.imJ : ℂ) - (a.imK : ℂ) * Complex.I) := by ring
-        _ = ((b.imJ : ℂ) + (b.imK : ℂ) * Complex.I) + ((b.imJ : ℂ) - (b.imK : ℂ) * Complex.I) := by
-            rw [h01', h10]
-        _ = (2 : ℂ) * (b.imJ : ℂ) := by ring
-    exact mul_left_cancel₀ (two_ne_zero) hsum
-  have himK : a.imK = b.imK := by
-    apply Complex.ofReal_injective
-    have hdiff : ((a.imK : ℂ) * Complex.I) = ((b.imK : ℂ) * Complex.I) := by
-      rw [himJ] at h01'
-      exact add_left_cancel h01'
-    exact mul_right_cancel₀ Complex.I_ne_zero hdiff
-  exact QuaternionAlgebra.ext hre himI himJ himK
+noncomputable def Z0 : MvPolynomial (Fin 4) ℂ :=
+  MvPolynomial.X 0 + MvPolynomial.C Complex.I * MvPolynomial.X 1
 
-/-! ### Section 2: Explicit embedding `embedAlg : ℂ[X₀, X₁] →ₐ[ℂ] ℂ[x₀, x₁, x₂, x₃]` -/
+noncomputable def Z1 : MvPolynomial (Fin 4) ℂ :=
+  MvPolynomial.X 2 - MvPolynomial.C Complex.I * MvPolynomial.X 3
 
-private noncomputable def embedAlg : MvPolynomial (Fin 2) ℂ →ₐ[ℂ] MvPolynomial (Fin 4) ℂ :=
-  MvPolynomial.aeval fun i : Fin 2 =>
-    match i with
-    | ⟨0, _⟩ => MvPolynomial.X 0 + MvPolynomial.C Complex.I * MvPolynomial.X 1
-    | ⟨1, _⟩ => MvPolynomial.X 2 - MvPolynomial.C Complex.I * MvPolynomial.X 3
+noncomputable def psi : MvPolynomial (Fin 2) ℂ →ₐ[ℂ] MvPolynomial (Fin 4) ℂ :=
+  MvPolynomial.aeval ![Z0, Z1]
 
-private noncomputable def retractAlg : MvPolynomial (Fin 4) ℂ →ₐ[ℂ] MvPolynomial (Fin 2) ℂ :=
-  MvPolynomial.aeval fun i : Fin 4 =>
-    match i with
-    | ⟨0, _⟩ => MvPolynomial.X 0
-    | ⟨1, _⟩ => 0
-    | ⟨2, _⟩ => MvPolynomial.X 1
-    | ⟨3, _⟩ => 0
+noncomputable def piAlg : MvPolynomial (Fin 4) ℂ →ₐ[ℂ] MvPolynomial (Fin 2) ℂ :=
+  MvPolynomial.aeval ![MvPolynomial.X 0, 0, MvPolynomial.X 1, 0]
 
-private lemma retractAlg_embedAlg (P : MvPolynomial (Fin 2) ℂ) :
-    retractAlg (embedAlg P) = P := by
-  have hcomp : retractAlg.comp embedAlg = AlgHom.id ℂ (MvPolynomial (Fin 2) ℂ) := by
+lemma psi_X0 : psi (MvPolynomial.X 0) = Z0 := by
+  simp [psi]
+
+lemma psi_X1 : psi (MvPolynomial.X 1) = Z1 := by
+  simp [psi]
+
+lemma piAlg_psi (P : MvPolynomial (Fin 2) ℂ) : piAlg (psi P) = P := by
+  have hcomp : piAlg.comp psi = AlgHom.id ℂ (MvPolynomial (Fin 2) ℂ) := by
     apply MvPolynomial.algHom_ext
     intro i
-    fin_cases i <;> simp [retractAlg, embedAlg]
+    fin_cases i <;> simp [piAlg, psi, Z0, Z1]
   exact AlgHom.congr_fun hcomp P
 
-private lemma embedAlg_injective : Function.Injective embedAlg := by
-  intro P Q h
-  have := congrArg retractAlg h
-  simpa only [retractAlg_embedAlg] using this
+lemma psi_injective : Function.Injective psi :=
+  Function.LeftInverse.injective piAlg_psi
 
-private lemma embedAlg_isHomogeneous {j : ℕ} {P : MvPolynomial (Fin 2) ℂ}
-    (hP : P.IsHomogeneous j) : (embedAlg P).IsHomogeneous j := by
-  have hg : ∀ i : Fin 2,
-      (match i with
-        | ⟨0, _⟩ => MvPolynomial.X 0 + MvPolynomial.C Complex.I * MvPolynomial.X 1
-        | ⟨1, _⟩ => MvPolynomial.X 2 - MvPolynomial.C Complex.I * MvPolynomial.X 3 :
-          MvPolynomial (Fin 4) ℂ).IsHomogeneous 1 := by
+lemma Z0_isHomogeneous : Z0.IsHomogeneous 1 :=
+  (MvPolynomial.isHomogeneous_X ℂ (0 : Fin 4)).add
+    (MvPolynomial.isHomogeneous_C_mul_X Complex.I (1 : Fin 4))
+
+lemma Z1_isHomogeneous : Z1.IsHomogeneous 1 := by
+  unfold Z1
+  rw [sub_eq_add_neg, ← neg_mul, ← map_neg]
+  exact (MvPolynomial.isHomogeneous_X ℂ (2 : Fin 4)).add
+    (MvPolynomial.isHomogeneous_C_mul_X (-Complex.I) (3 : Fin 4))
+
+lemma psi_isHomogeneous {j : ℕ} {P : MvPolynomial (Fin 2) ℂ} (hP : P.IsHomogeneous j) :
+    (psi P).IsHomogeneous j := by
+  have hhom : ∀ i : Fin 2, (![Z0, Z1] i).IsHomogeneous 1 := by
     intro i
     fin_cases i
-    · exact (MvPolynomial.isHomogeneous_X ℂ (0 : Fin 4)).add
-        (MvPolynomial.isHomogeneous_C_mul_X Complex.I (1 : Fin 4))
-    · exact (MvPolynomial.isHomogeneous_X ℂ (2 : Fin 4)).sub
-        (MvPolynomial.isHomogeneous_C_mul_X Complex.I (3 : Fin 4))
-  simpa [embedAlg, one_mul] using hP.aeval _ hg
+    · exact Z0_isHomogeneous
+    · exact Z1_isHomogeneous
+  simpa [psi, one_mul] using hP.aeval ![Z0, Z1] hhom
 
-private lemma embedAlg_X0 :
-    embedAlg (MvPolynomial.X 0) =
-      MvPolynomial.X 0 + MvPolynomial.C Complex.I * MvPolynomial.X 1 := by
-  simp [embedAlg]
-
-private lemma embedAlg_X1 :
-    embedAlg (MvPolynomial.X 1) =
-      MvPolynomial.X 2 - MvPolynomial.C Complex.I * MvPolynomial.X 3 := by
-  simp [embedAlg]
-
-private lemma pderiv_zero_embedAlg (P : MvPolynomial (Fin 2) ℂ) :
-    MvPolynomial.pderiv 0 (embedAlg P) = embedAlg (MvPolynomial.pderiv 0 P) := by
+lemma pderiv_zero_psi (P : MvPolynomial (Fin 2) ℂ) :
+    MvPolynomial.pderiv 0 (psi P) = psi (MvPolynomial.pderiv 0 P) := by
   induction P using MvPolynomial.induction_on with
-  | C a => simp [embedAlg]
+  | C a => simp [psi]
   | add p q hp hq => simp [map_add, hp, hq]
   | mul_X p i hp =>
     fin_cases i
-    · change MvPolynomial.pderiv 0 (embedAlg (p * MvPolynomial.X 0)) =
-          embedAlg (MvPolynomial.pderiv 0 (p * MvPolynomial.X 0))
-      simp only [map_mul, MvPolynomial.pderiv_mul, hp, map_add, embedAlg_X0,
-        MvPolynomial.pderiv_C, MvPolynomial.pderiv_C_mul, zero_mul, zero_add, MvPolynomial.pderiv_X_self,
-        MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 4) ≠ 0),
-        mul_zero, add_zero, map_one]
-    · change MvPolynomial.pderiv 0 (embedAlg (p * MvPolynomial.X 1)) =
-          embedAlg (MvPolynomial.pderiv 0 (p * MvPolynomial.X 1))
-      simp only [map_mul, MvPolynomial.pderiv_mul, hp, map_add, embedAlg_X1, map_sub,
-        MvPolynomial.pderiv_C, MvPolynomial.pderiv_C_mul, zero_mul, zero_add,
-        MvPolynomial.pderiv_X_of_ne (by decide : (2 : Fin 4) ≠ 0),
-        MvPolynomial.pderiv_X_of_ne (by decide : (3 : Fin 4) ≠ 0),
+    · change MvPolynomial.pderiv 0 (psi (p * MvPolynomial.X 0)) =
+        psi (MvPolynomial.pderiv 0 (p * MvPolynomial.X 0))
+      simp only [map_mul, psi_X0, Derivation.leibniz, hp, MvPolynomial.pderiv_X_self, smul_eq_mul,
+        map_add, map_one]
+      have hZ0 : MvPolynomial.pderiv 0 Z0 = 1 := by simp [Z0]
+      rw [hZ0]
+    · change MvPolynomial.pderiv 0 (psi (p * MvPolynomial.X 1)) =
+        psi (MvPolynomial.pderiv 0 (p * MvPolynomial.X 1))
+      simp only [map_mul, psi_X1, Derivation.leibniz, hp,
         MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0),
-        mul_zero, sub_zero, map_zero]
+        smul_eq_mul, map_add, map_zero]
+      have hZ1 : MvPolynomial.pderiv 0 Z1 = 0 := by simp [Z1]
+      rw [hZ1]
 
-private lemma pderiv_one_embedAlg (P : MvPolynomial (Fin 2) ℂ) :
-    MvPolynomial.pderiv 1 (embedAlg P) =
-      MvPolynomial.C Complex.I * embedAlg (MvPolynomial.pderiv 0 P) := by
+lemma pderiv_one_psi (P : MvPolynomial (Fin 2) ℂ) :
+    MvPolynomial.pderiv 1 (psi P) = MvPolynomial.C Complex.I * psi (MvPolynomial.pderiv 0 P) := by
   induction P using MvPolynomial.induction_on with
-  | C a => simp [embedAlg]
+  | C a => simp [psi]
   | add p q hp hq => simp [map_add, hp, hq, mul_add]
   | mul_X p i hp =>
     fin_cases i
-    · change MvPolynomial.pderiv 1 (embedAlg (p * MvPolynomial.X 0)) =
-          MvPolynomial.C Complex.I * embedAlg (MvPolynomial.pderiv 0 (p * MvPolynomial.X 0))
-      simp only [map_mul, MvPolynomial.pderiv_mul, hp, map_add, embedAlg_X0,
-        MvPolynomial.pderiv_C, MvPolynomial.pderiv_C_mul, zero_mul, zero_add, MvPolynomial.pderiv_X_self,
-        MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 4) ≠ 1),
-        zero_add, mul_one, map_one]
+    · change MvPolynomial.pderiv 1 (psi (p * MvPolynomial.X 0)) =
+        MvPolynomial.C Complex.I * psi (MvPolynomial.pderiv 0 (p * MvPolynomial.X 0))
+      simp only [map_mul, psi_X0, Derivation.leibniz, hp, MvPolynomial.pderiv_X_self, smul_eq_mul,
+        map_add, map_one]
+      have hZ0 : MvPolynomial.pderiv 1 Z0 = MvPolynomial.C Complex.I := by simp [Z0]
+      rw [hZ0]
       ring
-    · change MvPolynomial.pderiv 1 (embedAlg (p * MvPolynomial.X 1)) =
-          MvPolynomial.C Complex.I * embedAlg (MvPolynomial.pderiv 0 (p * MvPolynomial.X 1))
-      simp only [map_mul, MvPolynomial.pderiv_mul, hp, map_add, embedAlg_X1, map_sub,
-        MvPolynomial.pderiv_C, MvPolynomial.pderiv_C_mul, zero_mul, zero_add,
-        MvPolynomial.pderiv_X_of_ne (by decide : (2 : Fin 4) ≠ 1),
-        MvPolynomial.pderiv_X_of_ne (by decide : (3 : Fin 4) ≠ 1),
+    · change MvPolynomial.pderiv 1 (psi (p * MvPolynomial.X 1)) =
+        MvPolynomial.C Complex.I * psi (MvPolynomial.pderiv 0 (p * MvPolynomial.X 1))
+      simp only [map_mul, psi_X1, Derivation.leibniz, hp,
         MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0),
-        mul_zero, sub_zero, map_zero]
+        smul_eq_mul, map_add, map_zero]
+      have hZ1 : MvPolynomial.pderiv 1 Z1 = 0 := by simp [Z1]
+      rw [hZ1]
       ring
 
-private lemma pderiv_two_embedAlg (P : MvPolynomial (Fin 2) ℂ) :
-    MvPolynomial.pderiv 2 (embedAlg P) = embedAlg (MvPolynomial.pderiv 1 P) := by
+lemma pderiv_two_psi (P : MvPolynomial (Fin 2) ℂ) :
+    MvPolynomial.pderiv 2 (psi P) = psi (MvPolynomial.pderiv 1 P) := by
   induction P using MvPolynomial.induction_on with
-  | C a => simp [embedAlg]
+  | C a => simp [psi]
   | add p q hp hq => simp [map_add, hp, hq]
   | mul_X p i hp =>
     fin_cases i
-    · change MvPolynomial.pderiv 2 (embedAlg (p * MvPolynomial.X 0)) =
-          embedAlg (MvPolynomial.pderiv 1 (p * MvPolynomial.X 0))
-      simp only [map_mul, MvPolynomial.pderiv_mul, hp, map_add, embedAlg_X0,
-        MvPolynomial.pderiv_C, MvPolynomial.pderiv_C_mul, zero_mul, zero_add,
-        MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 4) ≠ 2),
-        MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 4) ≠ 2),
+    · change MvPolynomial.pderiv 2 (psi (p * MvPolynomial.X 0)) =
+        psi (MvPolynomial.pderiv 1 (p * MvPolynomial.X 0))
+      simp only [map_mul, psi_X0, Derivation.leibniz, hp,
         MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1),
-        mul_zero, add_zero, map_zero]
-    · change MvPolynomial.pderiv 2 (embedAlg (p * MvPolynomial.X 1)) =
-          embedAlg (MvPolynomial.pderiv 1 (p * MvPolynomial.X 1))
-      simp only [map_mul, MvPolynomial.pderiv_mul, hp, map_add, embedAlg_X1, map_sub,
-        MvPolynomial.pderiv_C, MvPolynomial.pderiv_C_mul, zero_mul, zero_add, MvPolynomial.pderiv_X_self,
-        MvPolynomial.pderiv_X_of_ne (by decide : (3 : Fin 4) ≠ 2),
-        mul_zero, sub_zero, map_one]
+        smul_eq_mul, map_add, map_zero]
+      have hZ0 : MvPolynomial.pderiv 2 Z0 = 0 := by simp [Z0]
+      rw [hZ0]
+    · change MvPolynomial.pderiv 2 (psi (p * MvPolynomial.X 1)) =
+        psi (MvPolynomial.pderiv 1 (p * MvPolynomial.X 1))
+      simp only [map_mul, psi_X1, Derivation.leibniz, hp, MvPolynomial.pderiv_X_self, smul_eq_mul,
+        map_add, map_one]
+      have hZ1 : MvPolynomial.pderiv 2 Z1 = 1 := by simp [Z1]
+      rw [hZ1]
 
-private lemma pderiv_three_embedAlg (P : MvPolynomial (Fin 2) ℂ) :
-    MvPolynomial.pderiv 3 (embedAlg P) =
-      -(MvPolynomial.C Complex.I * embedAlg (MvPolynomial.pderiv 1 P)) := by
+lemma pderiv_three_psi (P : MvPolynomial (Fin 2) ℂ) :
+    MvPolynomial.pderiv 3 (psi P) = -(MvPolynomial.C Complex.I) * psi (MvPolynomial.pderiv 1 P) := by
   induction P using MvPolynomial.induction_on with
-  | C a => simp [embedAlg]
-  | add p q hp hq => simp [map_add, hp, hq, mul_add]; ring
+  | C a => simp [psi]
+  | add p q hp hq => simp [map_add, hp, hq, mul_add]
   | mul_X p i hp =>
     fin_cases i
-    · change MvPolynomial.pderiv 3 (embedAlg (p * MvPolynomial.X 0)) =
-          -(MvPolynomial.C Complex.I * embedAlg (MvPolynomial.pderiv 1 (p * MvPolynomial.X 0)))
-      simp only [map_mul, MvPolynomial.pderiv_mul, hp, map_add, embedAlg_X0,
-        MvPolynomial.pderiv_C, MvPolynomial.pderiv_C_mul, zero_mul, zero_add,
-        MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 4) ≠ 3),
-        MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 4) ≠ 3),
+    · change MvPolynomial.pderiv 3 (psi (p * MvPolynomial.X 0)) =
+        -(MvPolynomial.C Complex.I) * psi (MvPolynomial.pderiv 1 (p * MvPolynomial.X 0))
+      simp only [map_mul, psi_X0, Derivation.leibniz, hp,
         MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1),
-        mul_zero, add_zero, map_zero]
+        smul_eq_mul, map_add, map_zero]
+      have hZ0 : MvPolynomial.pderiv 3 Z0 = 0 := by simp [Z0]
+      rw [hZ0]
       ring
-    · change MvPolynomial.pderiv 3 (embedAlg (p * MvPolynomial.X 1)) =
-          -(MvPolynomial.C Complex.I * embedAlg (MvPolynomial.pderiv 1 (p * MvPolynomial.X 1)))
-      simp only [map_mul, MvPolynomial.pderiv_mul, hp, map_add, embedAlg_X1, map_sub,
-        MvPolynomial.pderiv_C, MvPolynomial.pderiv_C_mul, zero_mul, zero_add, MvPolynomial.pderiv_X_self,
-        MvPolynomial.pderiv_X_of_ne (by decide : (2 : Fin 4) ≠ 3),
-        zero_sub, mul_one, map_one]
+    · change MvPolynomial.pderiv 3 (psi (p * MvPolynomial.X 1)) =
+        -(MvPolynomial.C Complex.I) * psi (MvPolynomial.pderiv 1 (p * MvPolynomial.X 1))
+      simp only [map_mul, psi_X1, Derivation.leibniz, hp, MvPolynomial.pderiv_X_self, smul_eq_mul,
+        map_add, map_one]
+      have hZ1 : MvPolynomial.pderiv 3 Z1 = -(MvPolynomial.C Complex.I) := by simp [Z1]
+      rw [hZ1]
       ring
 
-private lemma laplacian_embedAlg (P : MvPolynomial (Fin 2) ℂ) :
-    laplacian (embedAlg P) = 0 := by
-  have hI2 : (MvPolynomial.C Complex.I : MvPolynomial (Fin 4) ℂ) * MvPolynomial.C Complex.I = -1 := by
+lemma laplacian_psi (P : MvPolynomial (Fin 2) ℂ) : laplacian (psi P) = 0 := by
+  unfold laplacian
+  rw [pderiv_zero_psi, pderiv_zero_psi, pderiv_one_psi, MvPolynomial.pderiv_C_mul, pderiv_one_psi,
+    pderiv_two_psi, pderiv_two_psi, pderiv_three_psi, ← map_neg, MvPolynomial.pderiv_C_mul,
+    pderiv_three_psi, map_neg]
+  have hI : MvPolynomial.C Complex.I * MvPolynomial.C Complex.I = (-1 : MvPolynomial (Fin 4) ℂ) := by
     rw [← map_mul, Complex.I_mul_I, map_neg, map_one]
-  simp only [laplacian, pderiv_zero_embedAlg, pderiv_one_embedAlg, pderiv_two_embedAlg,
-    pderiv_three_embedAlg, MvPolynomial.pderiv_C_mul, map_neg]
   calc
-    embedAlg (MvPolynomial.pderiv 0 (MvPolynomial.pderiv 0 P)) +
+    psi (MvPolynomial.pderiv 0 (MvPolynomial.pderiv 0 P)) +
         MvPolynomial.C Complex.I *
-          (MvPolynomial.C Complex.I * embedAlg (MvPolynomial.pderiv 0 (MvPolynomial.pderiv 0 P))) +
-        embedAlg (MvPolynomial.pderiv 1 (MvPolynomial.pderiv 1 P)) +
-        -(MvPolynomial.C Complex.I *
-          -(MvPolynomial.C Complex.I * embedAlg (MvPolynomial.pderiv 1 (MvPolynomial.pderiv 1 P))))
-        = (1 + MvPolynomial.C Complex.I * MvPolynomial.C Complex.I) *
-            embedAlg (MvPolynomial.pderiv 0 (MvPolynomial.pderiv 0 P)) +
-          (1 + MvPolynomial.C Complex.I * MvPolynomial.C Complex.I) *
-            embedAlg (MvPolynomial.pderiv 1 (MvPolynomial.pderiv 1 P)) := by ring
-    _ = 0 := by rw [hI2]; ring
+          (MvPolynomial.C Complex.I * psi (MvPolynomial.pderiv 0 (MvPolynomial.pderiv 0 P))) +
+        psi (MvPolynomial.pderiv 1 (MvPolynomial.pderiv 1 P)) +
+        -MvPolynomial.C Complex.I *
+          (-MvPolynomial.C Complex.I * psi (MvPolynomial.pderiv 1 (MvPolynomial.pderiv 1 P)))
+      = (1 + MvPolynomial.C Complex.I * MvPolynomial.C Complex.I) *
+          psi (MvPolynomial.pderiv 0 (MvPolynomial.pderiv 0 P)) +
+        (1 + MvPolynomial.C Complex.I * MvPolynomial.C Complex.I) *
+          psi (MvPolynomial.pderiv 1 (MvPolynomial.pderiv 1 P)) := by ring
+    _ = 0 := by rw [hI]; ring
 
-private lemma actPoly4_embedAlg (g : (Quaternion ℝ)ˣ) (P : MvPolynomial (Fin 2) ℂ) :
-    actPoly4 g (embedAlg P) = embedAlg (actV g P) := by
-  have hcomp : (actPoly4 g).comp embedAlg = embedAlg.comp (actV g) := by
+noncomputable def Phi (j : ℕ) :
+    MvPolynomial.homogeneousSubmodule (Fin 2) ℂ j →ₗ[ℂ] HarmonicHomogeneous j where
+  toFun P := ⟨psi P.1, psi_isHomogeneous P.2, laplacian_psi P.1⟩
+  map_add' P Q := by apply Subtype.ext; exact map_add psi P.1 Q.1
+  map_smul' c P := by ext; simp [MvPolynomial.smul_eq_C_mul]
+
+lemma Phi_injective (j : ℕ) : Function.Injective (Phi j) := by
+  intro P Q h
+  apply Subtype.ext
+  apply psi_injective
+  exact congr_arg Subtype.val h
+
+lemma actPoly4_psi (g : (Quaternion ℝ)ˣ) (P : MvPolynomial (Fin 2) ℂ) :
+    actPoly4 g (psi P) = psi (actV g P) := by
+  have hcomp : (actPoly4 g).comp psi = psi.comp (actV g) := by
     apply MvPolynomial.algHom_ext
     intro i
-    have hI2 : (MvPolynomial.C Complex.I : MvPolynomial (Fin 4) ℂ) ^ 2 = -1 := by
+    have hI : (MvPolynomial.C Complex.I : MvPolynomial (Fin 4) ℂ) ^ 2 = -1 := by
       rw [sq, ← map_mul, Complex.I_mul_I, map_neg, map_one]
-    have hC : ∀ c : ℂ, embedAlg (MvPolynomial.C c) = MvPolynomial.C c := fun c => by
-      simp [embedAlg]
     fin_cases i
-    · change actPoly4 g (embedAlg (MvPolynomial.X 0)) = embedAlg (actV g (MvPolynomial.X 0))
-      simp only [embedAlg_X0, embedAlg_X1, hC, actPoly4, actV, quatToMat, MvPolynomial.aeval_X,
-        map_add, map_sub, map_mul, map_neg, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq,
-        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
-      generalize ((g⁻¹ : (Quaternion ℝ)ˣ).val).re = r0
-      generalize ((g⁻¹ : (Quaternion ℝ)ˣ).val).imI = r1
-      generalize ((g⁻¹ : (Quaternion ℝ)ˣ).val).imJ = r2
-      generalize ((g⁻¹ : (Quaternion ℝ)ˣ).val).imK = r3
-      rw [← sub_eq_zero]
+    · change actPoly4 g (psi (MvPolynomial.X 0)) = psi (actV g (MvPolynomial.X 0))
+      simp only [psi, actV, actPoly4, Z0, Z1, quatToMat, MvPolynomial.aeval_X,
+        Matrix.cons_val_zero, Matrix.cons_val_one, map_add, map_sub, map_mul, map_neg,
+        MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
       ring_nf
-      try simp only [hI2, Complex.I_sq, map_neg, map_one]
+      rw [hI]
       ring
-    · change actPoly4 g (embedAlg (MvPolynomial.X 1)) = embedAlg (actV g (MvPolynomial.X 1))
-      simp only [embedAlg_X0, embedAlg_X1, hC, actPoly4, actV, quatToMat, MvPolynomial.aeval_X,
-        map_add, map_sub, map_mul, map_neg, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq,
-        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
-      generalize ((g⁻¹ : (Quaternion ℝ)ˣ).val).re = r0
-      generalize ((g⁻¹ : (Quaternion ℝ)ˣ).val).imI = r1
-      generalize ((g⁻¹ : (Quaternion ℝ)ˣ).val).imJ = r2
-      generalize ((g⁻¹ : (Quaternion ℝ)ˣ).val).imK = r3
-      rw [← sub_eq_zero]
+    · change actPoly4 g (psi (MvPolynomial.X 1)) = psi (actV g (MvPolynomial.X 1))
+      simp only [psi, actV, actPoly4, Z0, Z1, quatToMat, MvPolynomial.aeval_X,
+        Matrix.cons_val_zero, Matrix.cons_val_one, map_add, map_sub, map_mul, map_neg,
+        MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
       ring_nf
-      try simp only [hI2, Complex.I_sq, map_neg, map_one]
+      rw [hI]
       ring
   exact AlgHom.congr_fun hcomp P
 
-/-! ### Section 3: Monomial basis and dimension `j + 1` of `V_j` -/
+noncomputable def mono2 (j : ℕ) (k : Fin (j + 1)) : MvPolynomial (Fin 2) ℂ :=
+  MvPolynomial.X 0 ^ k.1 * MvPolynomial.X 1 ^ (j - k.1)
 
-private noncomputable def monomExp (j : ℕ) (k : Fin (j + 1)) : Fin 2 →₀ ℕ :=
-  Finsupp.single 0 (j - k.1) + Finsupp.single 1 k.1
+noncomputable def degVec (j : ℕ) (k : Fin (j + 1)) : Fin 2 →₀ ℕ :=
+  Finsupp.single 0 k.1 + Finsupp.single 1 (j - k.1)
 
-private noncomputable def monom (j : ℕ) (k : Fin (j + 1)) : MvPolynomial (Fin 2) ℂ :=
-  MvPolynomial.X 0 ^ (j - k.1) * MvPolynomial.X 1 ^ k.1
+lemma mono2_eq_monomial (j : ℕ) (k : Fin (j + 1)) :
+    mono2 j k = MvPolynomial.monomial (degVec j k) 1 := by
+  simp [mono2, degVec, MvPolynomial.X_pow_eq_monomial, MvPolynomial.monomial_mul]
 
-private lemma monom_eq_monomial (j : ℕ) (k : Fin (j + 1)) :
-    monom j k = MvPolynomial.monomial (monomExp j k) (1 : ℂ) := by
-  simp only [monom, monomExp, MvPolynomial.X_pow_eq_monomial, MvPolynomial.monomial_mul, mul_one]
+lemma degVec_injective (j : ℕ) : Function.Injective (degVec j) := by
+  intro k l h
+  have h0 : (degVec j k) 0 = (degVec j l) 0 := congr_fun (congr_arg DFunLike.coe h) 0
+  simp [degVec] at h0
+  exact Fin.ext h0
 
-private lemma monom_mem (j : ℕ) (k : Fin (j + 1)) :
-    monom j k ∈ MvPolynomial.homogeneousSubmodule (Fin 2) ℂ j := by
-  rw [MvPolynomial.mem_homogeneousSubmodule]
-  have h1 := (MvPolynomial.isHomogeneous_X_pow (R := ℂ) (0 : Fin 2) (j - k.1)).mul
-    (MvPolynomial.isHomogeneous_X_pow (R := ℂ) (1 : Fin 2) k.1)
-  rwa [Nat.sub_add_cancel (Nat.le_of_lt_succ k.2)] at h1
+lemma mono2_isHomogeneous (j : ℕ) (k : Fin (j + 1)) : (mono2 j k).IsHomogeneous j := by
+  have h0 : (MvPolynomial.X (0 : Fin 2) ^ k.1 : MvPolynomial (Fin 2) ℂ).IsHomogeneous k.1 := by
+    simpa using (MvPolynomial.isHomogeneous_X ℂ (0 : Fin 2)).pow k.1
+  have h1 : (MvPolynomial.X (1 : Fin 2) ^ (j - k.1) : MvPolynomial (Fin 2) ℂ).IsHomogeneous (j - k.1) := by
+    simpa using (MvPolynomial.isHomogeneous_X ℂ (1 : Fin 2)).pow (j - k.1)
+  have hmul := h0.mul h1
+  have hadd : k.1 + (j - k.1) = j := Nat.add_sub_of_le (Nat.le_of_lt_succ k.2)
+  rwa [hadd] at hmul
 
-private lemma monomExp_apply_zero (j : ℕ) (k : Fin (j + 1)) :
-    monomExp j k 0 = j - k.1 := by
-  simp [monomExp]
-
-private lemma monomExp_apply_one (j : ℕ) (k : Fin (j + 1)) :
-    monomExp j k 1 = k.1 := by
-  simp [monomExp]
-
-private lemma monomExp_injective (j : ℕ) : Function.Injective (monomExp j) := by
-  intro k₁ k₂ h
-  have h1 : monomExp j k₁ 1 = monomExp j k₂ 1 := congrFun (congrArg DFunLike.coe h) 1
-  simp only [monomExp_apply_one] at h1
-  exact Fin.ext h1
-
-private lemma coeff_monom (j : ℕ) (k₁ k₂ : Fin (j + 1)) :
-    MvPolynomial.coeff (monomExp j k₁) (monom j k₂) = if k₂ = k₁ then 1 else 0 := by
-  rw [monom_eq_monomial, MvPolynomial.coeff_monomial]
-  by_cases h : k₂ = k₁
-  · subst h; simp
-  · have hne : monomExp j k₂ ≠ monomExp j k₁ := fun heq => h (monomExp_injective j heq)
-    simp [h, hne]
-
-private lemma fin2_finsupp_degree (d : Fin 2 →₀ ℕ) : d.degree = d 0 + d 1 := by
-  rw [Finsupp.degree_eq_sum, Fin.sum_univ_two]
-
-private lemma homogeneous_eq_sum {j : ℕ} {P : MvPolynomial (Fin 2) ℂ}
-    (hP : P.IsHomogeneous j) :
-    P = ∑ k : Fin (j + 1), P.coeff (monomExp j k) • monom j k := by
-  ext d
-  rw [MvPolynomial.coeff_sum]
-  by_cases hd : d 0 + d 1 = j
-  · let k₀ : Fin (j + 1) := ⟨d 1, Nat.lt_succ_of_le (by omega)⟩
-    have hd_eq : d = monomExp j k₀ := by
-      ext i
-      fin_cases i
-      · change d 0 = monomExp j k₀ 0
-        rw [monomExp_apply_zero]; dsimp [k₀]; omega
-      · change d 1 = monomExp j k₀ 1
-        rw [monomExp_apply_one]
-    rw [hd_eq]
-    have hterm : ∀ k : Fin (j + 1),
-        MvPolynomial.coeff (monomExp j k₀) (P.coeff (monomExp j k) • monom j k) =
-          if k = k₀ then P.coeff (monomExp j k₀) else 0 := by
-      intro k
-      rw [MvPolynomial.coeff_smul, coeff_monom]
-      split_ifs with hk
-      · subst hk; simp
-      · simp
-    simp only [hterm, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-  · have hdeg : d.degree ≠ j := by rw [fin2_finsupp_degree]; exact hd
-    rw [hP.coeff_eq_zero hdeg]
-    symm
-    apply Finset.sum_eq_zero
+noncomputable def homEquiv (j : ℕ) :
+    (Fin (j + 1) → ℂ) ≃ₗ[ℂ] MvPolynomial.homogeneousSubmodule (Fin 2) ℂ j where
+  toFun v := ⟨∑ k : Fin (j + 1), MvPolynomial.C (v k) * mono2 j k, by
+    apply Submodule.sum_mem
     intro k _
-    rw [MvPolynomial.coeff_smul, monom_eq_monomial, MvPolynomial.coeff_monomial]
-    have hne : monomExp j k ≠ d := by
-      intro heq
-      apply hd
-      rw [← heq, monomExp_apply_zero, monomExp_apply_one]
-      exact Nat.sub_add_cancel (Nat.le_of_lt_succ k.2)
-    simp [hne]
-
-private noncomputable def monomSub (j : ℕ) (k : Fin (j + 1)) :
-    MvPolynomial.homogeneousSubmodule (Fin 2) ℂ j :=
-  ⟨monom j k, monom_mem j k⟩
-
-private lemma monomSub_linearIndependent (j : ℕ) : LinearIndependent ℂ (monomSub j) := by
-  rw [linearIndependent_iff']
-  intro s g hg i hi
-  have hval : (∑ k ∈ s, g k • monom j k) = 0 := by
-    have := congrArg Subtype.val hg
-    simpa only [AddSubmonoidClass.coe_finset_sum, SetLike.val_smul, ZeroMemClass.coe_zero,
-      monomSub] using this
-  have hc := congrArg (MvPolynomial.coeff (monomExp j i)) hval
-  rw [MvPolynomial.coeff_sum, MvPolynomial.coeff_zero] at hc
-  have hterm : ∀ k ∈ s,
-      MvPolynomial.coeff (monomExp j i) (g k • monom j k) = if k = i then g i else 0 := by
-    intro k _
-    rw [MvPolynomial.coeff_smul, coeff_monom]
-    split_ifs with hk
-    · subst hk; simp
+    exact (mono2_isHomogeneous j k).C_mul (v k)⟩
+  map_add' v w := by
+    ext
+    simp [Finset.sum_add_distrib, add_mul]
+  map_smul' c v := by
+    ext
+    simp [Finset.mul_sum, MvPolynomial.smul_eq_C_mul, mul_assoc]
+  invFun P := fun k => MvPolynomial.coeff (degVec j k) P.1
+  left_inv v := by
+    ext k
+    simp only [mono2_eq_monomial, MvPolynomial.C_mul_monomial, mul_one, MvPolynomial.coeff_sum,
+      MvPolynomial.coeff_monomial]
+    rw [Finset.sum_eq_single k]
     · simp
-  rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq', if_pos hi] at hc
-  exact hc
-
-private lemma monomSub_span_top (j : ℕ) :
-    ⊤ ≤ Submodule.span ℂ (Set.range (monomSub j)) := by
-  intro P _
-  have hP : P = ∑ k : Fin (j + 1), P.1.coeff (monomExp j k) • monomSub j k := by
-    apply Subtype.ext
-    simpa only [AddSubmonoidClass.coe_finset_sum, SetLike.val_smul, monomSub] using
-      homogeneous_eq_sum P.2
-  rw [hP]
-  exact Submodule.sum_mem _ fun k _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)
-
-private lemma finrank_V (j : ℕ) :
-    Module.finrank ℂ (MvPolynomial.homogeneousSubmodule (Fin 2) ℂ j) = j + 1 := by
-  let b : Module.Basis (Fin (j + 1)) ℂ (MvPolynomial.homogeneousSubmodule (Fin 2) ℂ j) :=
-    Module.Basis.mk (monomSub_linearIndependent j) (monomSub_span_top j)
-  rw [Module.finrank_eq_card_basis b, Fintype.card_fin]
-
-/-! ### Section 4: Irreducibility of `V_j` under `actV` -/
-
-private noncomputable def rotQuat (θ : ℝ) : (Quaternion ℝ)ˣ where
-  val := (⟨Real.cos θ, Real.sin θ, 0, 0⟩ : Quaternion ℝ)
-  inv := (⟨Real.cos θ, -Real.sin θ, 0, 0⟩ : Quaternion ℝ)
-  val_inv := q_mul_eq_one
-    (by dsimp; have h := Real.sin_sq_add_cos_sq θ; nlinarith)
-    (by dsimp; ring) (by dsimp; ring) (by dsimp; ring)
-  inv_val := q_mul_eq_one
-    (by dsimp; have h := Real.sin_sq_add_cos_sq θ; nlinarith)
-    (by dsimp; ring) (by dsimp; ring) (by dsimp; ring)
-
-private noncomputable def rotEig (j : ℕ) (θ : ℝ) (k : Fin (j + 1)) : ℂ :=
-  Complex.exp (-(θ : ℂ) * Complex.I) ^ (j - k.1) * Complex.exp ((θ : ℂ) * Complex.I) ^ k.1
-
-private lemma actV_rotQuat_monom (j : ℕ) (θ : ℝ) (k : Fin (j + 1)) :
-    actV (rotQuat θ) (monom j k) = rotEig j θ k • monom j k := by
-  have hinv : ((rotQuat θ)⁻¹ : (Quaternion ℝ)ˣ).val = ⟨Real.cos θ, -Real.sin θ, 0, 0⟩ := rfl
-  have h0 : actV (rotQuat θ) (MvPolynomial.X 0) =
-      MvPolynomial.C (Complex.exp (-(θ : ℂ) * Complex.I)) * MvPolynomial.X 0 := by
-    simp only [actV, hinv, quatToMat, MvPolynomial.aeval_X, Matrix.of_apply,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, Complex.ofReal_zero,
-      Complex.ofReal_neg, zero_mul, add_zero, neg_zero, map_zero]
-    apply congrArg (· * MvPolynomial.X 0)
-    apply congrArg MvPolynomial.C
-    rw [neg_mul, Complex.exp_mul_I, Complex.cos_neg, Complex.sin_neg, Complex.ofReal_cos,
-      Complex.ofReal_sin]
-    ring
-  have h1 : actV (rotQuat θ) (MvPolynomial.X 1) =
-      MvPolynomial.C (Complex.exp ((θ : ℂ) * Complex.I)) * MvPolynomial.X 1 := by
-    simp only [actV, hinv, quatToMat, MvPolynomial.aeval_X, Matrix.of_apply,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, Complex.ofReal_zero,
-      Complex.ofReal_neg, zero_mul, sub_zero, map_zero, zero_add]
-    apply congrArg (· * MvPolynomial.X 1)
-    apply congrArg MvPolynomial.C
-    rw [Complex.exp_mul_I, Complex.ofReal_cos, Complex.ofReal_sin]
-    ring
-  rw [monom, map_mul, map_pow, map_pow, h0, h1, mul_pow, mul_pow,
-    MvPolynomial.smul_eq_C_mul, rotEig, map_mul, map_pow, map_pow]
-  ring
-
-private lemma coeff_actV_rotQuat {j : ℕ} (θ : ℝ) {P : MvPolynomial (Fin 2) ℂ}
-    (hP : P.IsHomogeneous j) (k : Fin (j + 1)) :
-    MvPolynomial.coeff (monomExp j k) (actV (rotQuat θ) P) =
-      rotEig j θ k * P.coeff (monomExp j k) := by
-  conv_lhs => rw [homogeneous_eq_sum hP]
-  rw [map_sum, MvPolynomial.coeff_sum]
-  have hterm : ∀ m : Fin (j + 1),
-      MvPolynomial.coeff (monomExp j k) (actV (rotQuat θ) (P.coeff (monomExp j m) • monom j m)) =
-        if m = k then rotEig j θ k * P.coeff (monomExp j k) else 0 := by
-    intro m
-    rw [map_smul, actV_rotQuat_monom, smul_comm, MvPolynomial.coeff_smul, MvPolynomial.coeff_smul,
-      coeff_monom]
-    split_ifs with hm
-    · subst hm; simp [smul_eq_mul, mul_comm]
-    · simp
-  rw [Finset.sum_congr rfl fun m _ => hterm m, Finset.sum_ite_eq', if_pos (Finset.mem_univ k)]
-
-private lemma rotEig_ne_zero (j : ℕ) (θ : ℝ) (k : Fin (j + 1)) :
-    rotEig j θ k ≠ 0 := by
-  unfold rotEig
-  exact mul_ne_zero (pow_ne_zero _ (Complex.exp_ne_zero _)) (pow_ne_zero _ (Complex.exp_ne_zero _))
-
-private lemma exists_rotEig_ne {j : ℕ} {k₁ k₂ : Fin (j + 1)} (hne : k₁ ≠ k₂) :
-    ∃ θ : ℝ, rotEig j θ k₁ ≠ rotEig j θ k₂ := by
-  have hne_val : k₁.1 ≠ k₂.1 := fun h => hne (Fin.ext h)
-  rcases lt_or_gt_of_ne hne_val with hlt | hgt
-  · let m : ℕ := k₂.1 - k₁.1
-    let θ : ℝ := Real.pi / (2 * (m : ℝ))
-    refine ⟨θ, ?_⟩
-    have hrel : rotEig j θ k₂ = -rotEig j θ k₁ := by
-      have hk1 : j - k₁.1 = (j - k₂.1) + m := by omega
-      have hk2 : k₂.1 = k₁.1 + m := by omega
-      have hexp : Complex.exp ((θ : ℂ) * Complex.I) ^ m *
-          (Complex.exp (-(θ : ℂ) * Complex.I) ^ m)⁻¹ = -1 := by
-        rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_neg, ← Complex.exp_add]
-        have harg : (m : ℂ) * ((θ : ℂ) * Complex.I) + -((m : ℂ) * (-(θ : ℂ) * Complex.I)) =
-            (Real.pi : ℂ) * Complex.I := by
-          have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.sub_pos_of_lt hlt).ne'
-          simp only [θ, Complex.ofReal_div, Complex.ofReal_mul, Complex.ofReal_ofNat,
-            Complex.ofReal_natCast]
-          field_simp [hm0]
-          ring
-        rw [harg, Complex.exp_pi_mul_I]
-      have hmul : rotEig j θ k₂ =
-          (Complex.exp ((θ : ℂ) * Complex.I) ^ m *
-            (Complex.exp (-(θ : ℂ) * Complex.I) ^ m)⁻¹) * rotEig j θ k₁ := by
-        unfold rotEig
-        rw [hk1, hk2, pow_add, pow_add]
-        have hne0 : Complex.exp (-(θ : ℂ) * Complex.I) ^ m ≠ 0 :=
-          pow_ne_zero _ (Complex.exp_ne_zero _)
-        field_simp [hne0]
-      rw [hmul, hexp, neg_one_mul]
-    intro heq
-    rw [← heq] at hrel
-    have h2 : (2 : ℂ) * rotEig j θ k₁ = 0 := by
-      calc (2 : ℂ) * rotEig j θ k₁ = rotEig j θ k₁ + rotEig j θ k₁ := by ring
-        _ = rotEig j θ k₁ + -rotEig j θ k₁ := by nth_rw 2 [hrel]
-        _ = 0 := add_neg_cancel _
-    exact rotEig_ne_zero j θ k₁ ((mul_eq_zero.mp h2).resolve_left two_ne_zero)
-  · let m : ℕ := k₁.1 - k₂.1
-    let θ : ℝ := Real.pi / (2 * (m : ℝ))
-    refine ⟨θ, ?_⟩
-    have hrel : rotEig j θ k₁ = -rotEig j θ k₂ := by
-      have hk2 : j - k₂.1 = (j - k₁.1) + m := by omega
-      have hk1 : k₁.1 = k₂.1 + m := by omega
-      have hexp : Complex.exp ((θ : ℂ) * Complex.I) ^ m *
-          (Complex.exp (-(θ : ℂ) * Complex.I) ^ m)⁻¹ = -1 := by
-        rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_neg, ← Complex.exp_add]
-        have harg : (m : ℂ) * ((θ : ℂ) * Complex.I) + -((m : ℂ) * (-(θ : ℂ) * Complex.I)) =
-            (Real.pi : ℂ) * Complex.I := by
-          have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.sub_pos_of_lt hgt).ne'
-          simp only [θ, Complex.ofReal_div, Complex.ofReal_mul, Complex.ofReal_ofNat,
-            Complex.ofReal_natCast]
-          field_simp [hm0]
-          ring
-        rw [harg, Complex.exp_pi_mul_I]
-      have hmul : rotEig j θ k₁ =
-          (Complex.exp ((θ : ℂ) * Complex.I) ^ m *
-            (Complex.exp (-(θ : ℂ) * Complex.I) ^ m)⁻¹) * rotEig j θ k₂ := by
-        unfold rotEig
-        rw [hk2, hk1, pow_add, pow_add]
-        have hne0 : Complex.exp (-(θ : ℂ) * Complex.I) ^ m ≠ 0 :=
-          pow_ne_zero _ (Complex.exp_ne_zero _)
-        field_simp [hne0]
-      rw [hmul, hexp, neg_one_mul]
-    intro heq
-    rw [← heq] at hrel
-    have h2 : (2 : ℂ) * rotEig j θ k₁ = 0 := by
-      calc (2 : ℂ) * rotEig j θ k₁ = rotEig j θ k₁ + rotEig j θ k₁ := by ring
-        _ = rotEig j θ k₁ + -rotEig j θ k₁ := by nth_rw 2 [hrel]
-        _ = 0 := add_neg_cancel _
-    exact rotEig_ne_zero j θ k₁ ((mul_eq_zero.mp h2).resolve_left two_ne_zero)
-
-private lemma monom_mem_of_coeff_ne_zero {j : ℕ}
-    {U : Submodule ℂ (MvPolynomial (Fin 2) ℂ)}
-    (hU_le : U ≤ MvPolynomial.homogeneousSubmodule (Fin 2) ℂ j)
-    (hU_inv : ∀ (g : (Quaternion ℝ)ˣ) (P : MvPolynomial (Fin 2) ℂ), P ∈ U → actV g P ∈ U) :
-    ∀ (n : ℕ) (P : MvPolynomial (Fin 2) ℂ),
-      P ∈ U →
-      (Finset.univ.filter fun k : Fin (j + 1) => P.coeff (monomExp j k) ≠ 0).card ≤ n →
-      ∀ k : Fin (j + 1), P.coeff (monomExp j k) ≠ 0 → monom j k ∈ U := by
-  classical
-  intro n
-  induction n with
-  | zero =>
-    intro P _ hcard k hk
-    have hmem : k ∈ Finset.univ.filter fun m : Fin (j + 1) => P.coeff (monomExp j m) ≠ 0 :=
-      Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk⟩
-    have hpos : 0 < (Finset.univ.filter fun m : Fin (j + 1) => P.coeff (monomExp j m) ≠ 0).card :=
-      Finset.card_pos.mpr ⟨k, hmem⟩
-    omega
-  | succ n ih =>
-    intro P hP hcard k hk
-    let S := Finset.univ.filter fun m : Fin (j + 1) => P.coeff (monomExp j m) ≠ 0
-    have hkS : k ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk⟩
-    by_cases h1 : S.card ≤ 1
-    · have hS_eq : S = {k} := by
-        have hle : ∀ a ∈ S, ∀ b ∈ S, a = b := fun a ha b hb => Finset.card_le_one.mp h1 a ha b hb
-        ext m
-        simp only [Finset.mem_singleton]
-        exact ⟨fun hm => hle m hm k hkS, fun hm => hm ▸ hkS⟩
-      have hP_eq : P = P.coeff (monomExp j k) • monom j k := by
-        conv_lhs => rw [homogeneous_eq_sum (hU_le hP)]
-        rw [← Finset.sum_subset (Finset.subset_univ S)]
-        · rw [hS_eq, Finset.sum_singleton]
-        · intro m _ hm
-          have h0 : P.coeff (monomExp j m) = 0 := by
-            by_contra hne
-            exact hm (Finset.mem_filter.mpr ⟨Finset.mem_univ m, hne⟩)
-          rw [h0, zero_smul]
-      have hsmul : (P.coeff (monomExp j k))⁻¹ • (P.coeff (monomExp j k) • monom j k) ∈ U := by
-        rw [← hP_eq]
-        exact U.smul_mem _ hP
-      rw [smul_smul, inv_mul_cancel₀ hk, one_smul] at hsmul
-      exact hsmul
-    · have hgt1 : 1 < S.card := Nat.lt_of_not_ge h1
-      obtain ⟨k', hk'S, hk'ne⟩ : ∃ k' ∈ S, k' ≠ k := by
-        obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp hgt1
-        by_cases hak : a = k
-        · exact ⟨b, hb, hak ▸ hab.symm⟩
-        · exact ⟨a, ha, hak⟩
-      obtain ⟨θ, hθ⟩ := exists_rotEig_ne hk'ne
-      let Q : MvPolynomial (Fin 2) ℂ := actV (rotQuat θ) P - rotEig j θ k' • P
-      have hQ_mem : Q ∈ U := U.sub_mem (hU_inv (rotQuat θ) P hP) (U.smul_mem _ hP)
-      have hQ_coeff : ∀ m : Fin (j + 1),
-          Q.coeff (monomExp j m) = (rotEig j θ m - rotEig j θ k') * P.coeff (monomExp j m) := by
-        intro m
-        simp only [Q, MvPolynomial.coeff_sub, coeff_actV_rotQuat θ (hU_le hP), MvPolynomial.coeff_smul,
-          smul_eq_mul]
-        ring
-      have hQ_k : Q.coeff (monomExp j k) ≠ 0 := by
-        rw [hQ_coeff]
-        exact mul_ne_zero (sub_ne_zero.mpr (Ne.symm hθ)) hk
-      have hSQ_sub : (Finset.univ.filter fun m : Fin (j + 1) => Q.coeff (monomExp j m) ≠ 0) ⊆
-          S.erase k' := by
-        intro m hm
-        have hmQ : Q.coeff (monomExp j m) ≠ 0 := (Finset.mem_filter.mp hm).2
-        rw [hQ_coeff] at hmQ
-        refine Finset.mem_erase.mpr ⟨?_, Finset.mem_filter.mpr ⟨Finset.mem_univ m, right_ne_zero_of_mul hmQ⟩⟩
-        intro hmk'
-        subst hmk'
-        exact hmQ (by simp)
-      have hSQ_card : (Finset.univ.filter fun m : Fin (j + 1) => Q.coeff (monomExp j m) ≠ 0).card ≤ n := by
-        have hle1 := Finset.card_le_card hSQ_sub
-        have hS_le : S.card ≤ n + 1 := hcard
-        rw [Finset.card_erase_of_mem hk'S] at hle1
+    · intro l _ hlk
+      simp [degVec_injective j |>.ne hlk]
+    · intro hk
+      exact False.elim (hk (Finset.mem_univ k))
+  right_inv P := by
+    ext d
+    simp only [mono2_eq_monomial, MvPolynomial.C_mul_monomial, mul_one, MvPolynomial.coeff_sum,
+      MvPolynomial.coeff_monomial]
+    by_cases hd : d 0 + d 1 = j
+    · let k : Fin (j + 1) := ⟨d 0, by omega⟩
+      have hdk : degVec j k = d := by
+        ext i
+        fin_cases i
+        · simp [degVec, k]
+        · simp [degVec, k]; omega
+      rw [Finset.sum_eq_single k]
+      · simp [hdk]
+      · intro l _ hlk
+        have hne : degVec j l ≠ d := by
+          rw [← hdk]
+          exact (degVec_injective j).ne hlk
+        simp [hne]
+      · intro hk
+        exact False.elim (hk (Finset.mem_univ k))
+    · have hzero_lhs : ∀ k : Fin (j + 1), degVec j k ≠ d := by
+        intro k hkd
+        have h0 : (degVec j k) 0 = d 0 := congr_fun (congr_arg DFunLike.coe hkd) 0
+        have h1 : (degVec j k) 1 = d 1 := congr_fun (congr_arg DFunLike.coe hkd) 1
+        simp [degVec] at h0 h1
         omega
-      exact ih Q hQ_mem hSQ_card k hQ_k
+      have hsum : ∑ k : Fin (j + 1), (if degVec j k = d then MvPolynomial.coeff (degVec j k) P.1 else 0) = 0 := by
+        apply Finset.sum_eq_zero
+        intro k _
+        simp [hzero_lhs k]
+      rw [hsum]
+      symm
+      by_contra hne
+      have hdeg := P.2 hne
+      simp [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_two] at hdeg
+      exact hd hdeg
 
-private noncomputable def mixQuat : (Quaternion ℝ)ˣ where
-  val := (⟨1, 0, 1, 0⟩ : Quaternion ℝ)
-  inv := (⟨(1 / 2 : ℝ), 0, -(1 / 2 : ℝ), 0⟩ : Quaternion ℝ)
-  val_inv := q_mul_eq_one
-    (by dsimp; norm_num) (by dsimp; norm_num) (by dsimp; norm_num) (by dsimp; norm_num)
-  inv_val := q_mul_eq_one
-    (by dsimp; norm_num) (by dsimp; norm_num) (by dsimp; norm_num) (by dsimp; norm_num)
+lemma finrank_range_Phi (j : ℕ) : Module.finrank ℂ (LinearMap.range (Phi j)) = j + 1 := by
+  let e1 : (Fin (j + 1) → ℂ) ≃ₗ[ℂ] LinearMap.range (Phi j) :=
+    (homEquiv j).trans (LinearEquiv.ofInjective (Phi j) (Phi_injective j))
+  rw [← e1.finrank_eq, Module.finrank_fin_fun]
 
-private lemma actV_mixQuat_X0 :
-    actV mixQuat (MvPolynomial.X 0) =
-      MvPolynomial.C ((1 / 2 : ℝ) : ℂ) * (MvPolynomial.X 0 + MvPolynomial.X 1) := by
-  have hinv : (mixQuat⁻¹ : (Quaternion ℝ)ˣ).val = ⟨(1 / 2 : ℝ), 0, -(1 / 2 : ℝ), 0⟩ := rfl
-  simp only [actV, hinv, quatToMat, MvPolynomial.aeval_X, Matrix.of_apply,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, Complex.ofReal_zero,
-    Complex.ofReal_neg, zero_mul, add_zero, neg_neg]
+noncomputable def gDiag (j : ℕ) : (Quaternion ℝ)ˣ :=
+  let θ : ℝ := 1 / ((j : ℝ) + 1)
+  let a : Quaternion ℝ := ⟨Real.cos θ, -Real.sin θ, 0, 0⟩
+  let b : Quaternion ℝ := ⟨Real.cos θ, Real.sin θ, 0, 0⟩
+  { val := a
+    inv := b
+    val_inv := by
+      apply quatToMat_injective
+      rw [quatToMat_mul, quatToMat_one]
+      ext i k
+      rw [Matrix.mul_apply, Fin.sum_univ_two]
+      fin_cases i <;> fin_cases k <;> simp [a, b, quatToMat] <;>
+        linear_combination Complex.cos_sq_add_sin_sq (θ : ℂ) - Complex.sin (θ : ℂ) ^ 2 * Complex.I_sq
+    inv_val := by
+      apply quatToMat_injective
+      rw [quatToMat_mul, quatToMat_one]
+      ext i k
+      rw [Matrix.mul_apply, Fin.sum_univ_two]
+      fin_cases i <;> fin_cases k <;> simp [a, b, quatToMat] <;>
+        linear_combination Complex.cos_sq_add_sin_sq (θ : ℂ) - Complex.sin (θ : ℂ) ^ 2 * Complex.I_sq }
+
+noncomputable def lam (j : ℕ) (k : Fin (j + 1)) : ℂ :=
+  Complex.exp ((((2 * (k.1 : ℝ) - (j : ℝ)) / ((j : ℝ) + 1) : ℝ) : ℂ) * Complex.I)
+
+lemma actV_gDiag_mono2 (j : ℕ) (k : Fin (j + 1)) :
+    actV (gDiag j) (mono2 j k) = MvPolynomial.C (lam j k) * mono2 j k := by
+  let θ : ℝ := 1 / ((j : ℝ) + 1)
+  have hinv : ((gDiag j)⁻¹ : (Quaternion ℝ)ˣ).val = ⟨Real.cos θ, Real.sin θ, 0, 0⟩ := rfl
+  have hX0 : actV (gDiag j) (MvPolynomial.X 0) =
+      MvPolynomial.C (Complex.exp ((θ : ℂ) * Complex.I)) * MvPolynomial.X 0 := by
+    simp only [actV, hinv, quatToMat, MvPolynomial.aeval_X,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Complex.ofReal_zero,
+      zero_mul, add_zero, neg_zero, map_zero]
+    rw [Complex.exp_mul_I, Complex.ofReal_cos, Complex.ofReal_sin]
+  have hX1 : actV (gDiag j) (MvPolynomial.X 1) =
+      MvPolynomial.C (Complex.exp (-((θ : ℂ) * Complex.I))) * MvPolynomial.X 1 := by
+    simp only [actV, hinv, quatToMat, MvPolynomial.aeval_X,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Complex.ofReal_zero,
+      zero_mul, sub_zero, map_zero, zero_add]
+    rw [← neg_mul, Complex.exp_mul_I, Complex.cos_neg, Complex.sin_neg,
+      Complex.ofReal_cos, Complex.ofReal_sin]
+    simp [sub_eq_add_neg]
+  unfold mono2
+  rw [map_mul, map_pow, map_pow, hX0, hX1, mul_pow, mul_pow]
+  have hC : (MvPolynomial.C (Complex.exp ((θ : ℂ) * Complex.I)) : MvPolynomial (Fin 2) ℂ) ^ k.1 *
+      (MvPolynomial.C (Complex.exp (-((θ : ℂ) * Complex.I))) : MvPolynomial (Fin 2) ℂ) ^ (j - k.1) =
+      MvPolynomial.C (lam j k) := by
+    rw [← map_pow, ← map_pow, ← map_mul]
+    congr 1
+    rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add]
+    unfold lam
+    congr 1
+    have hkj : ((j - k.1 : ℕ) : ℂ) = (j : ℂ) - (k.1 : ℂ) :=
+      Nat.cast_sub (Nat.le_of_lt_succ k.2)
+    rw [hkj]
+    push_cast [θ]
+    ring
+  rw [← hC]
   ring
 
-private lemma actV_mixQuat_X1 :
-    actV mixQuat (MvPolynomial.X 1) =
-      MvPolynomial.C ((1 / 2 : ℝ) : ℂ) * (-MvPolynomial.X 0 + MvPolynomial.X 1) := by
-  have hinv : (mixQuat⁻¹ : (Quaternion ℝ)ˣ).val = ⟨(1 / 2 : ℝ), 0, -(1 / 2 : ℝ), 0⟩ := rfl
-  simp only [actV, hinv, quatToMat, MvPolynomial.aeval_X, Matrix.of_apply,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, Complex.ofReal_zero,
-    Complex.ofReal_neg, zero_mul, sub_zero, map_neg]
-  ring
+lemma lam_injective (j : ℕ) : Function.Injective (lam j) := by
+  intro k l h
+  unfold lam at h
+  rw [Complex.exp_eq_exp_iff_exists_int] at h
+  obtain ⟨n, hn⟩ := h
+  have him := congr_arg Complex.im hn
+  simp only [Complex.mul_im, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
+    Complex.I_im, mul_one, mul_zero, add_zero, zero_mul, sub_zero, Complex.add_im,
+    Complex.intCast_re, Complex.intCast_im, Complex.re_ofNat, Complex.im_ofNat] at him
+  have hpos : (0 : ℝ) < (j : ℝ) + 1 := by positivity
+  have hdiff : ((k.1 : ℝ) - (l.1 : ℝ)) / ((j : ℝ) + 1) = (n : ℝ) * Real.pi := by
+    have h1 : (2 * (k.1 : ℝ) - (j : ℝ)) / ((j : ℝ) + 1) -
+        (2 * (l.1 : ℝ) - (j : ℝ)) / ((j : ℝ) + 1) = 2 * ((n : ℝ) * Real.pi) := by
+      linarith
+    have h2 : (2 * (k.1 : ℝ) - (j : ℝ)) / ((j : ℝ) + 1) -
+        (2 * (l.1 : ℝ) - (j : ℝ)) / ((j : ℝ) + 1) = 2 * (((k.1 : ℝ) - (l.1 : ℝ)) / ((j : ℝ) + 1)) := by
+      ring
+    linarith
+  have hk_le : (k.1 : ℝ) ≤ (j : ℝ) := Nat.cast_le.mpr (Nat.le_of_lt_succ k.2)
+  have hl_le : (l.1 : ℝ) ≤ (j : ℝ) := Nat.cast_le.mpr (Nat.le_of_lt_succ l.2)
+  have hk_nn : (0 : ℝ) ≤ (k.1 : ℝ) := Nat.cast_nonneg k.1
+  have hl_nn : (0 : ℝ) ≤ (l.1 : ℝ) := Nat.cast_nonneg l.1
+  have hlt1 : ((k.1 : ℝ) - (l.1 : ℝ)) / ((j : ℝ) + 1) < 1 := by
+    rw [div_lt_one hpos]
+    linarith
+  have hgt1 : -1 < ((k.1 : ℝ) - (l.1 : ℝ)) / ((j : ℝ) + 1) := by
+    rw [lt_div_iff₀ hpos]
+    linarith
+  have hpi : (2 : ℝ) ≤ Real.pi := Real.two_le_pi
+  have hn0 : n = 0 := by
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · have hle : (n : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hlt
+      have : (n : ℝ) * Real.pi ≤ -2 := by nlinarith
+      linarith
+    · have hge : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hgt
+      have : (2 : ℝ) ≤ (n : ℝ) * Real.pi := by nlinarith
+      linarith
+  rw [hn0] at hdiff
+  simp only [Int.cast_zero, zero_mul, div_eq_zero_iff] at hdiff
+  rcases hdiff with hkl | h0
+  · have : (k.1 : ℝ) = (l.1 : ℝ) := sub_eq_zero.mp hkl
+    exact Fin.ext (Nat.cast_injective this)
+  · linarith
 
-private lemma eval_one_zero_eq_coeff_zero {j : ℕ} {P : MvPolynomial (Fin 2) ℂ}
-    (hP : P.IsHomogeneous j) :
-    MvPolynomial.eval ![1, 0] P = P.coeff (monomExp j 0) := by
-  conv_lhs => rw [homogeneous_eq_sum hP]
-  rw [map_sum]
-  have hterm : ∀ k : Fin (j + 1),
-      MvPolynomial.eval ![1, 0] (P.coeff (monomExp j k) • monom j k) =
-        if k = 0 then P.coeff (monomExp j 0) else 0 := by
-    intro k
-    rw [MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.eval_C]
-    simp only [monom, map_mul, map_pow, MvPolynomial.eval_X, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.head_cons, one_pow, one_mul]
-    by_cases hk : k = 0
-    · subst hk; simp
-    · have hk0 : k.1 ≠ 0 := fun h => hk (Fin.ext h)
-      simp [hk, zero_pow hk0]
-  simp [hterm]
+lemma actV_C (g : (Quaternion ℝ)ˣ) (c : ℂ) :
+    actV g (MvPolynomial.C c) = MvPolynomial.C c := by
+  simp [actV]
 
-private lemma actV_irreducible (j : ℕ)
-    (U : Submodule ℂ (MvPolynomial (Fin 2) ℂ))
+lemma mono2_mem_of_sum_mem (j : ℕ) (U : Submodule ℂ (MvPolynomial (Fin 2) ℂ))
+    (hT : ∀ P ∈ U, actV (gDiag j) P ∈ U) :
+    ∀ (s : Finset (Fin (j + 1))) (c : Fin (j + 1) → ℂ),
+      (∑ k ∈ s, MvPolynomial.C (c k) * mono2 j k) ∈ U →
+      ∀ k ∈ s, c k ≠ 0 → mono2 j k ∈ U := by
+  intro s
+  induction s using Finset.induction_on with
+  | empty =>
+    intro c _ k hk
+    simp at hk
+  | @insert a s ha ih =>
+    intro c hsum k hk hck
+    rw [Finset.sum_insert ha] at hsum
+    have hQ_mem : actV (gDiag j) (MvPolynomial.C (c a) * mono2 j a +
+        ∑ l ∈ s, MvPolynomial.C (c l) * mono2 j l) -
+        lam j a • (MvPolynomial.C (c a) * mono2 j a +
+        ∑ l ∈ s, MvPolynomial.C (c l) * mono2 j l) ∈ U :=
+      U.sub_mem (hT _ hsum) (U.smul_mem (lam j a) hsum)
+    have hQ_eq : actV (gDiag j) (MvPolynomial.C (c a) * mono2 j a +
+        ∑ l ∈ s, MvPolynomial.C (c l) * mono2 j l) -
+        lam j a • (MvPolynomial.C (c a) * mono2 j a +
+        ∑ l ∈ s, MvPolynomial.C (c l) * mono2 j l) =
+        ∑ l ∈ s, MvPolynomial.C ((lam j l - lam j a) * c l) * mono2 j l := by
+      simp only [map_add, map_sum, map_mul, actV_C, actV_gDiag_mono2, MvPolynomial.smul_eq_C_mul,
+        mul_add, Finset.mul_sum]
+      have ha0 : MvPolynomial.C (c a) * (MvPolynomial.C (lam j a) * mono2 j a) -
+          MvPolynomial.C (lam j a) * (MvPolynomial.C (c a) * mono2 j a) = 0 := by ring
+      calc
+        MvPolynomial.C (c a) * (MvPolynomial.C (lam j a) * mono2 j a) +
+            ∑ x ∈ s, MvPolynomial.C (c x) * (MvPolynomial.C (lam j x) * mono2 j x) -
+            (MvPolynomial.C (lam j a) * (MvPolynomial.C (c a) * mono2 j a) +
+              ∑ x ∈ s, MvPolynomial.C (lam j a) * (MvPolynomial.C (c x) * mono2 j x))
+          = (MvPolynomial.C (c a) * (MvPolynomial.C (lam j a) * mono2 j a) -
+              MvPolynomial.C (lam j a) * (MvPolynomial.C (c a) * mono2 j a)) +
+            ∑ x ∈ s, (MvPolynomial.C (c x) * (MvPolynomial.C (lam j x) * mono2 j x) -
+              MvPolynomial.C (lam j a) * (MvPolynomial.C (c x) * mono2 j x)) := by
+              rw [Finset.sum_sub_distrib]; ring
+        _ = ∑ l ∈ s, MvPolynomial.C (lam j l - lam j a) * MvPolynomial.C (c l) * mono2 j l := by
+              rw [ha0, zero_add]
+              apply Finset.sum_congr rfl
+              intro l _
+              simp only [map_sub]
+              ring
+    rw [hQ_eq] at hQ_mem
+    have hs_mem : ∀ l ∈ s, c l ≠ 0 → mono2 j l ∈ U := by
+      intro l hl hcl
+      apply ih (fun x => (lam j x - lam j a) * c x) hQ_mem l hl
+      apply mul_ne_zero
+      · exact sub_ne_zero.mpr ((lam_injective j).ne (fun h => ha (h ▸ hl)))
+      · exact hcl
+    rcases Finset.mem_insert.mp hk with rfl | hks
+    · have htail : (∑ l ∈ s, MvPolynomial.C (c l) * mono2 j l) ∈ U := by
+        apply Submodule.sum_mem
+        intro l hl
+        by_cases hcl : c l = 0
+        · simp [hcl]
+        · rw [← MvPolynomial.smul_eq_C_mul]
+          exact U.smul_mem (c l) (hs_mem l hl hcl)
+      have hhead : MvPolynomial.C (c k) * mono2 j k ∈ U := by
+        have := U.sub_mem hsum htail
+        simpa using this
+      have hsmul := U.smul_mem (c k)⁻¹ hhead
+      rw [MvPolynomial.smul_eq_C_mul, ← mul_assoc, ← map_mul, inv_mul_cancel₀ hck, map_one,
+        one_mul] at hsmul
+      exact hsmul
+    · exact hs_mem k hks hck
+
+noncomputable def gMix : (Quaternion ℝ)ˣ :=
+  let a : Quaternion ℝ := ⟨(1 / 2 : ℝ), 0, -(1 / 2 : ℝ), 0⟩
+  let b : Quaternion ℝ := ⟨1, 0, 1, 0⟩
+  { val := a
+    inv := b
+    val_inv := by
+      apply quatToMat_injective
+      rw [quatToMat_mul, quatToMat_one]
+      ext i j
+      rw [Matrix.mul_apply, Fin.sum_univ_two]
+      fin_cases i <;> fin_cases j <;> simp [a, b, quatToMat] <;> norm_num
+    inv_val := by
+      apply quatToMat_injective
+      rw [quatToMat_mul, quatToMat_one]
+      ext i j
+      rw [Matrix.mul_apply, Fin.sum_univ_two]
+      fin_cases i <;> fin_cases j <;> simp [a, b, quatToMat] <;> norm_num }
+
+lemma actV_gMix_X0 : actV gMix (MvPolynomial.X 0) = MvPolynomial.X 0 - MvPolynomial.X 1 := by
+  have hinv : (gMix⁻¹ : (Quaternion ℝ)ˣ).val = ⟨1, 0, 1, 0⟩ := rfl
+  simp [actV, hinv, quatToMat, sub_eq_add_neg]
+
+lemma actV_gMix_X1 : actV gMix (MvPolynomial.X 1) = MvPolynomial.X 0 + MvPolynomial.X 1 := by
+  have hinv : (gMix⁻¹ : (Quaternion ℝ)ˣ).val = ⟨1, 0, 1, 0⟩ := rfl
+  simp [actV, hinv, quatToMat]
+
+lemma irreducibility_V (j : ℕ) (U : Submodule ℂ (MvPolynomial (Fin 2) ℂ))
     (hU_le : U ≤ MvPolynomial.homogeneousSubmodule (Fin 2) ℂ j)
     (hU_inv : ∀ (g : (Quaternion ℝ)ˣ) (P : MvPolynomial (Fin 2) ℂ), P ∈ U → actV g P ∈ U) :
     U = ⊥ ∨ U = MvPolynomial.homogeneousSubmodule (Fin 2) ℂ j := by
-  classical
-  by_cases hbot : U = ⊥
-  · exact Or.inl hbot
-  · right
-    apply le_antisymm hU_le
-    have hex : ∃ P ∈ U, P ≠ 0 := by
-      by_contra hall
-      apply hbot
-      rw [Submodule.eq_bot_iff]
-      intro P hP
-      by_contra hne
-      exact hall ⟨P, hP, hne⟩
-    obtain ⟨P, hP_mem, hP_ne⟩ := hex
-    have hex_k : ∃ k : Fin (j + 1), P.coeff (monomExp j k) ≠ 0 := by
-      by_contra hall
-      apply hP_ne
-      rw [homogeneous_eq_sum (hU_le hP_mem)]
-      apply Finset.sum_eq_zero
-      intro k _
-      have hk0 : P.coeff (monomExp j k) = 0 := by
-        by_contra hne
-        exact hall ⟨k, hne⟩
-      rw [hk0, zero_smul]
-    obtain ⟨k₀, hk₀⟩ := hex_k
-    have hmon_k0 : monom j k₀ ∈ U :=
-      monom_mem_of_coeff_ne_zero hU_le hU_inv (j + 1) P hP_mem
-        ((Finset.card_le_univ _).trans (by simp)) k₀ hk₀
-    let Q := actV mixQuat (monom j k₀)
-    have hQ_mem : Q ∈ U := hU_inv mixQuat (monom j k₀) hmon_k0
-    have hQ_c0 : Q.coeff (monomExp j 0) ≠ 0 := by
-      rw [← eval_one_zero_eq_coeff_zero (hU_le hQ_mem)]
-      simp only [Q, monom, map_mul, map_pow, actV_mixQuat_X0, actV_mixQuat_X1,
-        map_add, map_neg, MvPolynomial.eval_C, MvPolynomial.eval_X,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
-      have hhalf : ((1 / 2 : ℝ) : ℂ) ≠ 0 := by norm_num
-      exact mul_ne_zero
-        (pow_ne_zero _ (mul_ne_zero hhalf (by norm_num)))
-        (pow_ne_zero _ (mul_ne_zero hhalf (by norm_num)))
-    have hmon_0 : monom j 0 ∈ U :=
-      monom_mem_of_coeff_ne_zero hU_le hU_inv (j + 1) Q hQ_mem
-        ((Finset.card_le_univ _).trans (by simp)) 0 hQ_c0
-    let R := actV mixQuat (monom j 0)
-    have hR_mem : R ∈ U := hU_inv mixQuat _ hmon_0
-    have hR_eq : R = ∑ m : Fin (j + 1),
-        (((1 / 2 : ℝ) : ℂ) ^ j * (j.choose m.1 : ℂ)) • monom j m := by
-      have h1 : R = MvPolynomial.C (((1 / 2 : ℝ) : ℂ) ^ j) *
-          (MvPolynomial.X 1 + MvPolynomial.X 0) ^ j := by
-        have hm0 : monom j 0 = MvPolynomial.X 0 ^ j := by
-          simp [monom]
-        rw [show R = actV mixQuat (monom j 0) from rfl, hm0, map_pow, actV_mixQuat_X0,
-          mul_pow, ← map_pow, add_comm (MvPolynomial.X 0) (MvPolynomial.X 1)]
-      rw [h1, add_pow, Finset.mul_sum, ← Fin.sum_univ_eq_sum_range]
-      refine Finset.sum_congr rfl fun m _ => ?_
-      rw [MvPolynomial.smul_eq_C_mul, map_mul, map_natCast, monom]
-      ring
-    have hall_mon : ∀ m : Fin (j + 1), monom j m ∈ U := by
-      intro m
-      have hRm : R.coeff (monomExp j m) ≠ 0 := by
-        rw [hR_eq, MvPolynomial.coeff_sum]
-        have hterm : ∀ k : Fin (j + 1),
-            MvPolynomial.coeff (monomExp j m)
-              ((((1 / 2 : ℝ) : ℂ) ^ j * (j.choose k.1 : ℂ)) • monom j k) =
-              if k = m then ((1 / 2 : ℝ) : ℂ) ^ j * (j.choose m.1 : ℂ) else 0 := by
-          intro k
-          rw [MvPolynomial.coeff_smul, coeff_monom]
-          split_ifs with hk
-          · subst hk; simp
-          · simp
-        rw [Finset.sum_congr rfl fun k _ => hterm k, Finset.sum_ite_eq', if_pos (Finset.mem_univ m)]
-        have hhalf : ((1 / 2 : ℝ) : ℂ) ≠ 0 := by norm_num
-        have hch : (j.choose m.1 : ℂ) ≠ 0 :=
-          Nat.cast_ne_zero.mpr (Nat.choose_pos (Nat.le_of_lt_succ m.2)).ne'
-        exact mul_ne_zero (pow_ne_zero _ hhalf) hch
-      exact monom_mem_of_coeff_ne_zero hU_le hU_inv (j + 1) R hR_mem
-        ((Finset.card_le_univ _).trans (by simp)) m hRm
-    intro F hF
-    rw [homogeneous_eq_sum hF]
-    exact U.sum_mem fun m _ => U.smul_mem _ (hall_mon m)
+  rw [or_iff_not_imp_left]
+  intro hU_ne
+  have hT : ∀ P ∈ U, actV (gDiag j) P ∈ U := fun P hP => hU_inv (gDiag j) P hP
+  obtain ⟨P, hP_mem, hP_ne⟩ : ∃ P ∈ U, P ≠ 0 := by
+    by_contra h
+    push Not at h
+    apply hU_ne
+    ext x
+    simp only [Submodule.mem_bot]
+    exact ⟨fun hx => h x hx, fun hx => hx ▸ U.zero_mem⟩
+  let c : Fin (j + 1) → ℂ := (homEquiv j).symm ⟨P, hU_le hP_mem⟩
+  have hP_eq : ∑ k : Fin (j + 1), MvPolynomial.C (c k) * mono2 j k = P :=
+    congr_arg Subtype.val ((homEquiv j).apply_symm_apply ⟨P, hU_le hP_mem⟩)
+  obtain ⟨k₀, hk₀⟩ : ∃ k₀ : Fin (j + 1), c k₀ ≠ 0 := by
+    by_contra h
+    push Not at h
+    apply hP_ne
+    rw [← hP_eq]
+    apply Finset.sum_eq_zero
+    intro k _
+    simp [h k]
+  have hmono_k0 : mono2 j k₀ ∈ U :=
+    mono2_mem_of_sum_mem j U hT Finset.univ c (hP_eq.symm ▸ hP_mem) k₀ (Finset.mem_univ k₀) hk₀
+  have hQ_mem : actV gMix (mono2 j k₀) ∈ U := hU_inv gMix (mono2 j k₀) hmono_k0
+  let d : Fin (j + 1) → ℂ := (homEquiv j).symm ⟨actV gMix (mono2 j k₀), hU_le hQ_mem⟩
+  have hQ_eq : ∑ k : Fin (j + 1), MvPolynomial.C (d k) * mono2 j k = actV gMix (mono2 j k₀) :=
+    congr_arg Subtype.val ((homEquiv j).apply_symm_apply ⟨actV gMix (mono2 j k₀), hU_le hQ_mem⟩)
+  have hd_top : d ⟨j, Nat.lt_succ_self j⟩ = 1 := by
+    have heval := congr_arg (MvPolynomial.eval (![1, 0] : Fin 2 → ℂ)) hQ_eq
+    have hrhs : MvPolynomial.eval (![1, 0] : Fin 2 → ℂ) (actV gMix (mono2 j k₀)) = 1 := by
+      simp [mono2, actV_gMix_X0, actV_gMix_X1]
+    have hlhs : MvPolynomial.eval (![1, 0] : Fin 2 → ℂ)
+        (∑ k : Fin (j + 1), MvPolynomial.C (d k) * mono2 j k) = d ⟨j, Nat.lt_succ_self j⟩ := by
+      rw [map_sum, Finset.sum_eq_single ⟨j, Nat.lt_succ_self j⟩]
+      · simp [mono2]
+      · intro k _ hk
+        have hlt : k.1 < j := Nat.lt_of_le_of_ne (Nat.le_of_lt_succ k.2) (fun h => hk (Fin.ext h))
+        have hpos : j - k.1 ≠ 0 := by omega
+        simp [mono2, zero_pow hpos]
+      · intro h
+        exact False.elim (h (Finset.mem_univ _))
+    rw [hlhs, hrhs] at heval
+    exact heval
+  have hX0j : mono2 j ⟨j, Nat.lt_succ_self j⟩ ∈ U :=
+    mono2_mem_of_sum_mem j U hT Finset.univ d (hQ_eq.symm ▸ hQ_mem) ⟨j, Nat.lt_succ_self j⟩
+      (Finset.mem_univ _) (by rw [hd_top]; exact one_ne_zero)
+  have hR_mem : actV gMix (mono2 j ⟨j, Nat.lt_succ_self j⟩) ∈ U := hU_inv gMix _ hX0j
+  have hR_eq : actV gMix (mono2 j ⟨j, Nat.lt_succ_self j⟩) =
+      ∑ k : Fin (j + 1),
+        MvPolynomial.C ((-1 : ℂ) ^ (j - k.1) * (j.choose k.1 : ℂ)) * mono2 j k := by
+    have h1 : actV gMix (mono2 j ⟨j, Nat.lt_succ_self j⟩) =
+        (MvPolynomial.X 0 + (-MvPolynomial.X 1)) ^ j := by
+      simp [mono2, actV_gMix_X0, sub_eq_add_neg]
+    rw [h1, add_pow]
+    simp only [mono2]
+    rw [Fin.sum_univ_eq_sum_range (fun k =>
+      MvPolynomial.C ((-1 : ℂ) ^ (j - k) * (j.choose k : ℂ)) *
+        (MvPolynomial.X 0 ^ k * MvPolynomial.X 1 ^ (j - k))) (j + 1)]
+    apply Finset.sum_congr rfl
+    intro k _
+    rw [neg_pow, map_mul, map_pow, map_neg, map_one, map_natCast]
+    ring
+  have hall : ∀ k : Fin (j + 1), mono2 j k ∈ U := by
+    intro k
+    apply mono2_mem_of_sum_mem j U hT Finset.univ
+      (fun l => (-1 : ℂ) ^ (j - l.1) * (j.choose l.1 : ℂ)) (hR_eq ▸ hR_mem) k (Finset.mem_univ k)
+    apply mul_ne_zero
+    · exact pow_ne_zero _ (by norm_num)
+    · exact Nat.cast_ne_zero.mpr (Nat.choose_pos (Nat.le_of_lt_succ k.2)).ne'
+  apply le_antisymm hU_le
+  intro Q hQ
+  let e : Fin (j + 1) → ℂ := (homEquiv j).symm ⟨Q, hQ⟩
+  have hQ_sum : ∑ k : Fin (j + 1), MvPolynomial.C (e k) * mono2 j k = Q :=
+    congr_arg Subtype.val ((homEquiv j).apply_symm_apply ⟨Q, hQ⟩)
+  rw [← hQ_sum]
+  apply Submodule.sum_mem
+  intro k _
+  rw [← MvPolynomial.smul_eq_C_mul]
+  exact U.smul_mem (e k) (hall k)
 
 end OMA.P_mo_210991
 
-/-! ### Section 5: Main Theorem -/
-
-open OMA.S_mo_210991 OMA.P_mo_210991 in
 theorem OMA.solution : type_of% @OMA.S_mo_210991.main := by
-  refine ⟨⟨quatToMat_injective, quatToMat_one, quatToMat_mul⟩, fun j => ?_⟩
-  let Φ : MvPolynomial.homogeneousSubmodule (Fin 2) ℂ j →ₗ[ℂ] HarmonicHomogeneous j :=
-    { toFun := fun P => ⟨embedAlg P.1, embedAlg_isHomogeneous P.2, laplacian_embedAlg P.1⟩
-      map_add' := fun P Q => by apply Subtype.ext; exact map_add embedAlg P.1 Q.1
-      map_smul' := fun c P => by apply Subtype.ext; exact map_smul embedAlg c P.1 }
-  have hΦ_inj : Function.Injective Φ := by
-    intro P Q h
-    apply Subtype.ext
-    exact embedAlg_injective (congrArg Subtype.val h)
-  have hΦ_finrank : Module.finrank ℂ (LinearMap.range Φ) = j + 1 := by
-    let e : MvPolynomial.homogeneousSubmodule (Fin 2) ℂ j ≃ₗ[ℂ] LinearMap.range Φ :=
-      LinearEquiv.ofBijective Φ.rangeRestrict
-        ⟨fun P Q h => hΦ_inj (congrArg Subtype.val h), LinearMap.surjective_rangeRestrict Φ⟩
-    rw [← e.finrank_eq, finrank_V j]
-  refine ⟨Φ, hΦ_inj, hΦ_finrank, fun g P => actPoly4_embedAlg g P.1, ?_⟩
-  intro W hW_le hW_inv
-  have hImg_eq : (LinearMap.range Φ).map (HarmonicHomogeneous j).subtype =
-      (MvPolynomial.homogeneousSubmodule (Fin 2) ℂ j).map embedAlg.toLinearMap := by
-    ext F
-    simp only [Submodule.mem_map, LinearMap.mem_range, Submodule.coe_subtype,
-      AlgHom.toLinearMap_apply]
-    constructor
-    · rintro ⟨_, ⟨P, rfl⟩, rfl⟩
-      exact ⟨P.1, P.2, rfl⟩
-    · rintro ⟨P, hP, rfl⟩
-      exact ⟨Φ ⟨P, hP⟩, ⟨⟨P, hP⟩, rfl⟩, rfl⟩
-  let U : Submodule ℂ (MvPolynomial (Fin 2) ℂ) := W.comap embedAlg.toLinearMap
-  have hU_le : U ≤ MvPolynomial.homogeneousSubmodule (Fin 2) ℂ j := by
-    intro P hP
-    have hmem : embedAlg P ∈ (MvPolynomial.homogeneousSubmodule (Fin 2) ℂ j).map
-        embedAlg.toLinearMap := hImg_eq ▸ hW_le hP
-    rcases Submodule.mem_map.mp hmem with ⟨Q, hQ, hQP⟩
-    rwa [← embedAlg_injective hQP]
-  have hU_inv : ∀ (g : (Quaternion ℝ)ˣ) (P : MvPolynomial (Fin 2) ℂ), P ∈ U → actV g P ∈ U := by
-    intro g P hP
-    change embedAlg (actV g P) ∈ W
-    rw [← actPoly4_embedAlg g P]
-    exact hW_inv g (embedAlg P) hP
-  have hW_eq_map : W = U.map embedAlg.toLinearMap := by
-    ext F
-    constructor
-    · intro hF
-      have hmem : F ∈ (MvPolynomial.homogeneousSubmodule (Fin 2) ℂ j).map embedAlg.toLinearMap :=
-        hImg_eq ▸ hW_le hF
-      rcases Submodule.mem_map.mp hmem with ⟨P, _, rfl⟩
-      exact Submodule.mem_map.mpr ⟨P, hF, rfl⟩
-    · intro hF
-      rcases Submodule.mem_map.mp hF with ⟨P, hP, rfl⟩
-      exact hP
-  rcases actV_irreducible j U hU_le hU_inv with hbot | htop
-  · left
-    rw [hW_eq_map, hbot, Submodule.map_bot]
-  · right
-    rw [hW_eq_map, htop, hImg_eq]
-
+  refine ⟨⟨OMA.P_mo_210991.quatToMat_injective, OMA.P_mo_210991.quatToMat_one,
+    OMA.P_mo_210991.quatToMat_mul⟩, ?_⟩
+  intro j
+  refine ⟨OMA.P_mo_210991.Phi j, OMA.P_mo_210991.Phi_injective j,
+    OMA.P_mo_210991.finrank_range_Phi j, ?_, ?_⟩
+  · intro g P
+    exact OMA.P_mo_210991.actPoly4_psi g P.1
+  · intro W hW_le hW_inv
+    let U : Submodule ℂ (MvPolynomial (Fin 2) ℂ) := W.comap OMA.P_mo_210991.psi.toLinearMap
+    have hU_le : U ≤ MvPolynomial.homogeneousSubmodule (Fin 2) ℂ j := by
+      intro P hP
+      have hmem : OMA.P_mo_210991.psi P ∈ (LinearMap.range (OMA.P_mo_210991.Phi j)).map
+          (HarmonicHomogeneous j).subtype := hW_le hP
+      rcases hmem with ⟨y, ⟨Q, rfl⟩, hy⟩
+      have hPQ : Q.1 = P := OMA.P_mo_210991.psi_injective hy
+      exact hPQ ▸ Q.2
+    have hU_inv : ∀ (g : (Quaternion ℝ)ˣ) (P : MvPolynomial (Fin 2) ℂ), P ∈ U → actV g P ∈ U := by
+      intro g P hP
+      show OMA.P_mo_210991.psi (actV g P) ∈ W
+      rw [← OMA.P_mo_210991.actPoly4_psi]
+      exact hW_inv g _ hP
+    rcases OMA.P_mo_210991.irreducibility_V j U hU_le hU_inv with hbot | htop
+    · left
+      ext F
+      simp only [Submodule.mem_bot]
+      constructor
+      · intro hF
+        rcases hW_le hF with ⟨y, ⟨Q, rfl⟩, hy⟩
+        have hQ : Q.1 ∈ U := by
+          show OMA.P_mo_210991.psi Q.1 ∈ W
+          exact hy.symm ▸ hF
+        rw [hbot, Submodule.mem_bot] at hQ
+        rw [← hy]
+        change OMA.P_mo_210991.psi Q.1 = 0
+        rw [hQ, map_zero]
+      · intro hF
+        rw [hF]
+        exact W.zero_mem
+    · right
+      apply le_antisymm hW_le
+      rintro F ⟨y, ⟨Q, rfl⟩, rfl⟩
+      have hQ : Q.1 ∈ U := htop.symm ▸ Q.2
+      exact hQ

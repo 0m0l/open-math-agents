@@ -1,14 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R3_H2_R2_H1_R3
-
-
-
-
-namespace ODStep_Erdos1052_erdos_1052_R2_H2_R3_H1_R3_H2_R2_H1_R3_H3
-
-open EuclideanGeometry 
-open scoped BigOperators Classical
-
-theorem leaf : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R3_H2_R2_H1_R3.H3 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R3_H2_R2_H1_R3.H3 := by
   unfold OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R3_H2_R2_H1_R3.H3
   intro a p r ha hp hr hpr hdvd
   have hodd : ∀ x : ℕ, x.Prime → x ∣ 2 ^ a + 1 → 3 ≤ x := by
@@ -33,7 +24,3 @@ theorem leaf : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R3_H2_R2_H1_R3.H3 := by
     calc r ^ 2 = r * r := by ring
       _ < p * r := by nlinarith
       _ ≤ _ := hle
-
-end ODStep_Erdos1052_erdos_1052_R2_H2_R3_H1_R3_H2_R2_H1_R3_H3
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R3_H2_R2_H1_R3.H3 := ODStep_Erdos1052_erdos_1052_R2_H2_R3_H1_R3_H2_R2_H1_R3_H3.leaf

@@ -1,21 +1,17 @@
 import OMAStatements.S_arxiv_2109_03613
 
-open OMA.S_arxiv_2109_03613
-
+open OMA.S_arxiv_2109_03613 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2109_03613.main := by
-  intro A _ a b u z ha hb ha_eq hb_eq
-  have ha_transport : materialDeriv u a z = -(a z + 1) * spatialDiv u z := by
-    linear_combination ha_eq
-  have hb_transport : materialDeriv u b z = -(b z + 1) * spatialDiv u z := by
-    linear_combination hb_eq
-  have ha_sq := ((ha.hasFDerivAt.add_const 1).pow 2).const_mul A
-  have hb_sq := ((hb.hasFDerivAt.add_const 1).pow 2).const_mul (1 / 2 : ℝ)
-  have hpressure := (ha_sq.add hb_sq).sub_const (3 / 2 : ℝ)
-  have hcorrection : HasFDerivAt (densityCorrection A a b) _ z :=
-    hpressure.sub (ha.hasFDerivAt.const_mul (3 : ℝ))
-  unfold materialDeriv at ha_transport hb_transport ⊢
-  rw [hcorrection.fderiv]
-  simp only [sub_apply, add_apply, smul_apply, smul_eq_mul, Nat.reduceSub, pow_one, two_nsmul]
-  rw [ha_transport, hb_transport]
-  unfold densityCorrection effectivePressure
-  ring
+  intro A _hA a b u z ha hb h1 h2
+  have hA' := ha.hasFDerivAt
+  have hB' := hb.hasFDerivAt
+  have e1 := ((hA'.add_const 1).pow 2).const_mul A
+  have e2 := (((hB'.add_const 1).pow 2).const_mul (1/2 : ℝ))
+  have e3 := (e1.add e2).sub_const (3/2 : ℝ)
+  have e4 := e3.sub (hA'.const_mul 3)
+  have hd := e4.congr_of_eventuallyEq (f₁ := densityCorrection A a b)
+    (Filter.Eventually.of_forall fun w => by simp [densityCorrection, effectivePressure])
+  unfold materialDeriv at *
+  rw [hd.fderiv]
+  simp [densityCorrection, effectivePressure] at *
+  linear_combination (2*A*(a z+1)-3)*h1 + (b z+1)*h2

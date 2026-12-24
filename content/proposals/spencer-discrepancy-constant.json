@@ -1,0 +1,22 @@
+{
+  "id": "spencer-discrepancy-constant",
+  "title": "Optimal constant in Spencer's six-standard-deviations discrepancy theorem",
+  "statement": "For an integer $n \\ge 1$ and a real matrix $A \\in [-1, 1]^{n \\times n}$, define its combinatorial discrepancy by\n$$\\mathrm{disc}(A) = \\min_{x \\in \\{-1, +1\\}^n} \\lVert A x \\rVert_\\infty.$$\nLet $C_{10c}$ be the smallest real constant $K$ such that $\\mathrm{disc}(A) \\le K \\sqrt{n}$ for every $n \\ge 1$ and every matrix $A \\in [-1, 1]^{n \\times n}$.\n\nDetermine the exact value of $C_{10c}$.",
+  "why_open": "Joel Spencer (Trans. Amer. Math. Soc. 289, 1985) proved that $C_{10c}$ is finite. Reis and Song (arXiv:2609.34471v1, Theorem 1.2) give $\\mathrm{disc}(A)\\le \\sqrt{3\\operatorname{arsinh}(10)}\\sqrt{n}+4$. Tao's optimization-constants list combines this estimate for $n\\ge 16$ with $\\mathrm{disc}(A)\\le n$ for $n\\le 15$ to obtain the uniform bound $C_{10c}\\le 3.999112$. The coefficient of $\\sqrt{n}$ in the Reis–Song bound is below $2.9992$, with an additive term of $4$. On the lower-bound side, finite matrix certificates in `constants/10c.md` establish $C_{10c} \\ge 5/\\sqrt{8} \\approx 1.767767$ (via an $8 \\times 8$ $\\{-1, 0, 1\\}$-matrix from the $[7,4]$ Hamming code, 2026), improving on $\\sqrt{2}$ (Bandeira, 2024), $4/\\sqrt{6}$, $5/3$, and $7/\\sqrt{17}$. Left to Solve lists `SixStandardDeviations.six_standard_deviations` as a known/solved theorem ($K \\le 6$); determining the exact sharp constant $C_{10c}$ is open.",
+  "references": [
+    "https://github.com/teorth/optimizationproblems/blob/main/constants/10c.md",
+    "https://arxiv.org/abs/2609.34471v1",
+    "https://arxiv.org/abs/2211.05509",
+    "https://mathoverflow.net/questions/175826/",
+    "https://randomstrasse101.math.ethz.ch/posts/HowManyDeviations/"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Probability"
+  ],
+  "authors": [
+    "Joel Spencer"
+  ],
+  "year": 1985,
+  "proposer": "rpinho"
+}

@@ -19,12 +19,7 @@ theorem sigma_bound (m : ℕ) (hm : 0 < m) :
     have h2 := ihb (by omega)
     rw [Nat.Coprime.sum_divisors_mul hab, Nat.Coprime.primeFactors_mul hab,
       Finset.prod_union hab.disjoint_primeFactors, Finset.prod_union hab.disjoint_primeFactors]
-    calc (∑ d ∈ a.divisors, d) * (∑ d ∈ b.divisors, d) *
-          ((∏ p ∈ a.primeFactors, (p - 1)) * ∏ p ∈ b.primeFactors, (p - 1))
-        = ((∑ d ∈ a.divisors, d) * ∏ p ∈ a.primeFactors, (p - 1)) *
-          ((∑ d ∈ b.divisors, d) * ∏ p ∈ b.primeFactors, (p - 1)) := by ring
-      _ ≤ (a * ∏ p ∈ a.primeFactors, p) * (b * ∏ p ∈ b.primeFactors, p) := Nat.mul_le_mul h1 h2
-      _ = a * b * ((∏ p ∈ a.primeFactors, p) * ∏ p ∈ b.primeFactors, p) := by ring
+    convert Nat.mul_le_mul h1 h2 using 1 <;> ring
 
 def g (p : ℕ) : ℚ := (p : ℚ) / ((p : ℚ) - 1)
 
@@ -78,10 +73,7 @@ theorem prod_T : (3 / 2 : ℚ) * ∏ p ∈ T, g p < 2 := by
 theorem not_abundant (n : ℕ) (ho : Odd n) (h3 : 3 ∣ n) (hc : n.primeFactors.card = 10)
     (h5 : ¬ 5 ∣ n) (h7 : ¬ 7 ∣ n) (h11 : ¬ 11 ∣ n) (h13 : ¬ 13 ∣ n) (h17 : ¬ 17 ∣ n)
     (h19 : ¬ 19 ∣ n) : ¬ n.Abundant := by
-  have hn0 : 0 < n := by
-    rcases Nat.eq_zero_or_pos n with h | h
-    · subst h; exact absurd ho (by decide)
-    · exact h
+  have hn0 : 0 < n := ho.pos
   have h2n : ¬ 2 ∣ n := by
     rcases ho with ⟨k, hk⟩
     omega
@@ -98,9 +90,7 @@ theorem not_abundant (n : ℕ) (ho : Odd n) (h3 : 3 ∣ n) (hc : n.primeFactors.
     refine ⟨hpp, ?_⟩
     by_contra hlt
     rw [not_le] at hlt
-    interval_cases p <;> first
-      | exact h2n hdn | exact hp3 rfl | exact h5 hdn | exact h7 hdn | exact h11 hdn
-      | exact h13 hdn | exact h17 hdn | exact h19 hdn | exact absurd hpp (by norm_num)
+    interval_cases p <;> first | omega | exact absurd hpp (by norm_num)
   have h1 := sigma_bound n hn0
   have h2 := prod_bound _ hcS hS
   have hge : ∀ p ∈ n.primeFactors, 3 ≤ p := by
@@ -109,10 +99,7 @@ theorem not_abundant (n : ℕ) (ho : Odd n) (h3 : 3 ∣ n) (hc : n.primeFactors.
     have hdn : p ∣ n := Nat.dvd_of_mem_primeFactors hp
     by_contra hlt
     rw [not_le] at hlt
-    interval_cases p
-    · exact absurd hpp (by norm_num)
-    · exact absurd hpp (by norm_num)
-    · exact h2n hdn
+    interval_cases p <;> first | omega | exact absurd hpp (by norm_num)
   have hposprod : (0 : ℚ) < ∏ p ∈ n.primeFactors, ((p : ℚ) - 1) :=
     Finset.prod_pos (fun p hp => by
       have : (3 : ℚ) ≤ p := by exact_mod_cast hge p hp

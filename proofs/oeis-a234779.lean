@@ -102,27 +102,11 @@ abbrev triff234779 (p q r s : ℕ) : Prop :=
       OMA.S_oeis_a234779.cw p q r s = OMA.S_oeis_a234779.cw p r q s) ↔
     (p ≠ q ∧ r ≠ s ∧ p ≠ r ∧ q ≠ s ∧ ¬ mono234779 p q r s)
 
-theorem tr0_234779 (q r s : ℕ) (hq : q < 4) (hr : r < 4) (hs : s < 4) : triff234779 0 q r s := by
-  interval_cases q <;> interval_cases r <;> interval_cases s <;> decide
-
-theorem tr1_234779 (q r s : ℕ) (hq : q < 4) (hr : r < 4) (hs : s < 4) : triff234779 1 q r s := by
-  interval_cases q <;> interval_cases r <;> interval_cases s <;> decide
-
-theorem tr2_234779 (q r s : ℕ) (hq : q < 4) (hr : r < 4) (hs : s < 4) : triff234779 2 q r s := by
-  interval_cases q <;> interval_cases r <;> interval_cases s <;> decide
-
-theorem tr3_234779 (q r s : ℕ) (hq : q < 4) (hr : r < 4) (hs : s < 4) : triff234779 3 q r s := by
-  interval_cases q <;> interval_cases r <;> interval_cases s <;> decide
-
 theorem tr234779 (p q r s : ℕ) (hp : p < 4) (hq : q < 4) (hr : r < 4) (hs : s < 4) :
     (p ≠ q ∧ r ≠ s ∧ p ≠ r ∧ q ≠ s ∧
         OMA.S_oeis_a234779.cw p q r s = OMA.S_oeis_a234779.cw p r q s) ↔
       (p ≠ q ∧ r ≠ s ∧ p ≠ r ∧ q ≠ s ∧ ¬ mono234779 p q r s) := by
-  interval_cases p
-  · exact tr0_234779 q r s hq hr hs
-  · exact tr1_234779 q r s hq hr hs
-  · exact tr2_234779 q r s hq hr hs
-  · exact tr3_234779 q r s hq hr hs
+  interval_cases p <;> interval_cases q <;> interval_cases r <;> interval_cases s <;> decide
 
 /-- One fibre of the last step. -/
 theorem fib234779 (m p' q' p q : ℕ) :
@@ -300,166 +284,6 @@ theorem pcard234779 (p q : ℕ) :
     obtain ⟨⟨h1, h2⟩, h3, rfl⟩ := hz
     exact h ⟨h1, h2, h3⟩
 
-theorem t00_234779 (m : ℕ) :
-    (C234779 (m + 1) 0 0).card = 0 := by
-  obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ → ℕ → ℕ, ∀ m p q, c m p q = (C234779 m p q).card :=
-    ⟨_, fun _ _ _ => rfl⟩
-  have h := step234779 m 0 0
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
-  norm_num [mono234779] at h
-  simp only [← hc]
-  omega
-
-theorem t01_234779 (m : ℕ) :
-    (C234779 (m + 1) 0 1).card = (C234779 m 1 0).card + (C234779 m 1 2).card + (C234779 m 1 3).card + (C234779 m 2 0).card + (C234779 m 2 3).card + (C234779 m 3 0).card := by
-  obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ → ℕ → ℕ, ∀ m p q, c m p q = (C234779 m p q).card :=
-    ⟨_, fun _ _ _ => rfl⟩
-  have h := step234779 m 0 1
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
-  norm_num [mono234779] at h
-  simp only [← hc]
-  omega
-
-theorem t02_234779 (m : ℕ) :
-    (C234779 (m + 1) 0 2).card = (C234779 m 1 0).card + (C234779 m 1 3).card + (C234779 m 2 0).card + (C234779 m 2 1).card + (C234779 m 2 3).card + (C234779 m 3 0).card + (C234779 m 3 1).card := by
-  obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ → ℕ → ℕ, ∀ m p q, c m p q = (C234779 m p q).card :=
-    ⟨_, fun _ _ _ => rfl⟩
-  have h := step234779 m 0 2
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
-  norm_num [mono234779] at h
-  simp only [← hc]
-  omega
-
-theorem t03_234779 (m : ℕ) :
-    (C234779 (m + 1) 0 3).card = (C234779 m 1 0).card + (C234779 m 2 0).card + (C234779 m 2 1).card + (C234779 m 3 0).card + (C234779 m 3 1).card + (C234779 m 3 2).card := by
-  obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ → ℕ → ℕ, ∀ m p q, c m p q = (C234779 m p q).card :=
-    ⟨_, fun _ _ _ => rfl⟩
-  have h := step234779 m 0 3
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
-  norm_num [mono234779] at h
-  simp only [← hc]
-  omega
-
-theorem t10_234779 (m : ℕ) :
-    (C234779 (m + 1) 1 0).card = (C234779 m 0 1).card + (C234779 m 0 2).card + (C234779 m 0 3).card + (C234779 m 2 1).card + (C234779 m 3 1).card + (C234779 m 3 2).card := by
-  obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ → ℕ → ℕ, ∀ m p q, c m p q = (C234779 m p q).card :=
-    ⟨_, fun _ _ _ => rfl⟩
-  have h := step234779 m 1 0
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
-  norm_num [mono234779] at h
-  simp only [← hc]
-  omega
-
-theorem t11_234779 (m : ℕ) :
-    (C234779 (m + 1) 1 1).card = 0 := by
-  obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ → ℕ → ℕ, ∀ m p q, c m p q = (C234779 m p q).card :=
-    ⟨_, fun _ _ _ => rfl⟩
-  have h := step234779 m 1 1
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
-  norm_num [mono234779] at h
-  simp only [← hc]
-  omega
-
-theorem t12_234779 (m : ℕ) :
-    (C234779 (m + 1) 1 2).card = (C234779 m 0 1).card + (C234779 m 2 0).card + (C234779 m 2 1).card + (C234779 m 2 3).card + (C234779 m 3 0).card + (C234779 m 3 1).card := by
-  obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ → ℕ → ℕ, ∀ m p q, c m p q = (C234779 m p q).card :=
-    ⟨_, fun _ _ _ => rfl⟩
-  have h := step234779 m 1 2
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
-  norm_num [mono234779] at h
-  simp only [← hc]
-  omega
-
-theorem t13_234779 (m : ℕ) :
-    (C234779 (m + 1) 1 3).card = (C234779 m 0 1).card + (C234779 m 0 2).card + (C234779 m 2 0).card + (C234779 m 2 1).card + (C234779 m 3 0).card + (C234779 m 3 1).card + (C234779 m 3 2).card := by
-  obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ → ℕ → ℕ, ∀ m p q, c m p q = (C234779 m p q).card :=
-    ⟨_, fun _ _ _ => rfl⟩
-  have h := step234779 m 1 3
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
-  norm_num [mono234779] at h
-  simp only [← hc]
-  omega
-
-theorem t20_234779 (m : ℕ) :
-    (C234779 (m + 1) 2 0).card = (C234779 m 0 1).card + (C234779 m 0 2).card + (C234779 m 0 3).card + (C234779 m 1 2).card + (C234779 m 1 3).card + (C234779 m 3 1).card + (C234779 m 3 2).card := by
-  obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ → ℕ → ℕ, ∀ m p q, c m p q = (C234779 m p q).card :=
-    ⟨_, fun _ _ _ => rfl⟩
-  have h := step234779 m 2 0
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
-  norm_num [mono234779] at h
-  simp only [← hc]
-  omega
-
-theorem t21_234779 (m : ℕ) :
-    (C234779 (m + 1) 2 1).card = (C234779 m 0 2).card + (C234779 m 0 3).card + (C234779 m 1 0).card + (C234779 m 1 2).card + (C234779 m 1 3).card + (C234779 m 3 2).card := by
-  obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ → ℕ → ℕ, ∀ m p q, c m p q = (C234779 m p q).card :=
-    ⟨_, fun _ _ _ => rfl⟩
-  have h := step234779 m 2 1
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
-  norm_num [mono234779] at h
-  simp only [← hc]
-  omega
-
-theorem t22_234779 (m : ℕ) :
-    (C234779 (m + 1) 2 2).card = 0 := by
-  obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ → ℕ → ℕ, ∀ m p q, c m p q = (C234779 m p q).card :=
-    ⟨_, fun _ _ _ => rfl⟩
-  have h := step234779 m 2 2
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
-  norm_num [mono234779] at h
-  simp only [← hc]
-  omega
-
-theorem t23_234779 (m : ℕ) :
-    (C234779 (m + 1) 2 3).card = (C234779 m 0 1).card + (C234779 m 0 2).card + (C234779 m 1 2).card + (C234779 m 3 0).card + (C234779 m 3 1).card + (C234779 m 3 2).card := by
-  obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ → ℕ → ℕ, ∀ m p q, c m p q = (C234779 m p q).card :=
-    ⟨_, fun _ _ _ => rfl⟩
-  have h := step234779 m 2 3
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
-  norm_num [mono234779] at h
-  simp only [← hc]
-  omega
-
-theorem t30_234779 (m : ℕ) :
-    (C234779 (m + 1) 3 0).card = (C234779 m 0 1).card + (C234779 m 0 2).card + (C234779 m 0 3).card + (C234779 m 1 2).card + (C234779 m 1 3).card + (C234779 m 2 3).card := by
-  obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ → ℕ → ℕ, ∀ m p q, c m p q = (C234779 m p q).card :=
-    ⟨_, fun _ _ _ => rfl⟩
-  have h := step234779 m 3 0
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
-  norm_num [mono234779] at h
-  simp only [← hc]
-  omega
-
-theorem t31_234779 (m : ℕ) :
-    (C234779 (m + 1) 3 1).card = (C234779 m 0 2).card + (C234779 m 0 3).card + (C234779 m 1 0).card + (C234779 m 1 2).card + (C234779 m 1 3).card + (C234779 m 2 0).card + (C234779 m 2 3).card := by
-  obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ → ℕ → ℕ, ∀ m p q, c m p q = (C234779 m p q).card :=
-    ⟨_, fun _ _ _ => rfl⟩
-  have h := step234779 m 3 1
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
-  norm_num [mono234779] at h
-  simp only [← hc]
-  omega
-
-theorem t32_234779 (m : ℕ) :
-    (C234779 (m + 1) 3 2).card = (C234779 m 0 3).card + (C234779 m 1 0).card + (C234779 m 1 3).card + (C234779 m 2 0).card + (C234779 m 2 1).card + (C234779 m 2 3).card := by
-  obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ → ℕ → ℕ, ∀ m p q, c m p q = (C234779 m p q).card :=
-    ⟨_, fun _ _ _ => rfl⟩
-  have h := step234779 m 3 2
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
-  norm_num [mono234779] at h
-  simp only [← hc]
-  omega
-
-theorem t33_234779 (m : ℕ) :
-    (C234779 (m + 1) 3 3).card = 0 := by
-  obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ → ℕ → ℕ, ∀ m p q, c m p q = (C234779 m p q).card :=
-    ⟨_, fun _ _ _ => rfl⟩
-  have h := step234779 m 3 3
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
-  norm_num [mono234779] at h
-  simp only [← hc]
-  omega
-
 /-- The rows with p - q odd (A), with p - q = 2 or -2 (B), and the diagonal rows (Z). -/
 def A234779 (m : ℕ) : ℕ :=
   (C234779 m 0 1).card + (C234779 m 0 3).card + (C234779 m 1 0).card + (C234779 m 1 2).card +
@@ -474,9 +298,8 @@ def Z234779 (m : ℕ) : ℕ :=
 theorem cls234779 (m : ℕ) : A234779 (m + 1) = 4 * A234779 m + 4 * B234779 m ∧
     B234779 (m + 1) = 2 * A234779 m + 3 * B234779 m ∧ Z234779 (m + 1) = 0 := by
   unfold A234779 B234779 Z234779
-  rw [t00_234779, t01_234779, t02_234779, t03_234779, t10_234779, t11_234779, t12_234779,
-    t13_234779, t20_234779, t21_234779, t22_234779, t23_234779, t30_234779, t31_234779,
-    t32_234779, t33_234779]
+  simp only [step234779, Finset.sum_range_succ, Finset.sum_range_zero, mono234779]
+  norm_num
   omega
 
 theorem cls0_234779 : A234779 0 = 8 ∧ B234779 0 = 4 ∧ Z234779 0 = 0 := by

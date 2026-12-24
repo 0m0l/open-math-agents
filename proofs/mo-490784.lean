@@ -1,77 +1,73 @@
 import OMAStatements.S_mo_490784
-import Mathlib
+import Mathlib.Algebra.Colimit.DirectLimit
 
-namespace OMA.W2693
+namespace OMA.Mo490784
 
-def itH {F : Type} [Group F] (φ : F →* F) : ℕ → F →* F
-  | 0 => MonoidHom.id F
-  | k + 1 => φ.comp (itH φ k)
+private def transition {F : Type} [Group F] (φ : Monoid.End F)
+    (i j : ℕ) (_ : i ≤ j) : F →* F :=
+  φ ^ (j - i)
 
-theorem itH_apply {F : Type} [Group F] (φ : F →* F) (k : ℕ) (x : F) :
-    itH φ k x = (⇑φ)^[k] x := by
-  induction k with
-  | zero => rfl
-  | succ k ih => simp [itH, ih, Function.iterate_succ_apply']
+private instance {F : Type} [Group F] (φ : Monoid.End F) :
+    DirectedSystem (fun _ : ℕ => F) (fun i j h => transition φ i j h) where
+  map_self i x := by
+    unfold transition
+    rw [Nat.sub_self, pow_zero]
+    rfl
+  map_map k j i hij hjk x := by
+    have h : k - i = (k - j) + (j - i) := by omega
+    unfold transition
+    rw [h, pow_add]
+    rfl
 
-def sys {F : Type} [Group F] (φ : F →* F) : ∀ i j : ℕ, i ≤ j → (F →* F) :=
-  fun i j _ => itH φ (j - i)
+private theorem pow_injective {F : Type} [Group F] (φ : Monoid.End F)
+    (hφ : Function.Injective φ) (n : ℕ) :
+    Function.Injective (φ ^ n : Monoid.End F) := by
+  induction n with
+  | zero =>
+    rw [pow_zero]
+    exact fun _ _ h => h
+  | succ n ih =>
+    rw [pow_succ']
+    exact hφ.comp ih
 
-instance dsys {F : Type} [Group F] (φ : F →* F) :
-    DirectedSystem (fun _ : ℕ => F) (fun i j h => (sys φ i j h : F → F)) where
-  map_self := by intro i x; simp [sys, itH_apply]
-  map_map := by
-    intro k j i hij hjk x
-    simp only [sys, itH_apply]
-    rw [← Function.iterate_add_apply]
-    congr 2
-    omega
+end OMA.Mo490784
 
-theorem aux : ∀ (F : Type) [Group F] (φ : F →* F),
-      Function.Injective φ →
-      (∀ x : F, φ x ∈ commutator F) →
-      ∃ (G : Type) (_ : Group G) (ι : ℕ → F →* G),
-        (∀ (n : ℕ) (x : F), ι (n + 1) (φ x) = ι n x) ∧
-        (∀ g : G, ∃ (n : ℕ) (x : F), ι n x = g) ∧
-        (∀ n : ℕ, Function.Injective (ι n)) ∧
-        commutator G = ⊤ ∧
-        (Nontrivial F → Nontrivial G) := by
-  intro F _ φ hinj hcomm
-  let G := DirectLimit (fun _ : ℕ => F) (sys φ)
-  let ι : ℕ → F →* G := fun n =>
-    { toFun := fun x => (⟦⟨n, x⟩⟧ : G)
-      map_one' := (DirectLimit.one_def (f := sys φ) n).symm
-      map_mul' := fun x y => (DirectLimit.mul_def (f := sys φ) n x y).symm }
-  have hι : ∀ n x, ι n x = (⟦⟨n, x⟩⟧ : G) := fun _ _ => rfl
-  have hstep : ∀ (n : ℕ) (x : F), ι (n + 1) (φ x) = ι n x := by
-    intro n x
-    rw [hι, hι, DirectLimit.eq_of_le (f := sys φ) ⟨n, x⟩ (n + 1) (Nat.le_succ n)]
-    simp [sys, itH_apply]
-  have hinjs : ∀ i j hij, Function.Injective (sys φ i j hij) := by
-    intro i j hij
-    have : (⇑(sys φ i j hij)) = (⇑φ)^[j - i] := by
-      funext x; simp [sys, itH_apply]
-    rw [this]; exact hinj.iterate _
-  have hιinj : ∀ n, Function.Injective (ι n) := fun n =>
-    DirectLimit.mk_injective (sys φ) hinjs n
-  have hsurj : ∀ g : G, ∃ (n : ℕ) (x : F), ι n x = g := by
-    intro g
-    obtain ⟨i, x, rfl⟩ := DirectLimit.exists_eq_mk (sys φ) g
-    exact ⟨i, x, rfl⟩
-  refine ⟨G, inferInstance, ι, hstep, hsurj, hιinj, ?_, ?_⟩
-  · rw [eq_top_iff]
+open OMA.Mo490784
+
+theorem OMA.solution : type_of% @OMA.S_mo_490784.main := by
+  classical
+  intro F _ φ₀ hφ hc
+  let φ : Monoid.End F := φ₀
+  let G := DirectLimit (fun _ : ℕ => F) (transition φ)
+  let ι (n : ℕ) : F →* G :=
+    { toFun := fun x => ⟦⟨n, x⟩⟧
+      map_one' := (DirectLimit.one_def (f := transition φ) n).symm
+      map_mul' := fun x y => (DirectLimit.mul_def (f := transition φ) n x y).symm }
+  have compat (n : ℕ) (x : F) : ι (n + 1) (φ x) = ι n x := by
+    have hn : n ≤ n + 1 := by omega
+    have ht : transition φ n (n + 1) hn x = φ x := by
+      change (φ ^ ((n + 1) - n)) x = φ x
+      rw [show (n + 1) - n = 1 by omega, pow_one]
+    rw [← ht]
+    exact (DirectLimit.eq_of_le (f := fun i j h => transition φ i j h) ⟨n, x⟩ _ hn).symm
+  have covers (g : G) : ∃ n x, ι n x = g := by
+    induction g using Quotient.ind with
+    | _ p => exact ⟨p.1, p.2, by cases p; rfl⟩
+  have inj (n : ℕ) : Function.Injective (ι n) := by
+    intro x y heq
+    change (⟦⟨n, x⟩⟧ : G) = ⟦⟨n, y⟩⟧ at heq
+    obtain ⟨k, _, _, hk⟩ := Quotient.exact heq
+    exact pow_injective φ hφ (k - n) hk
+  refine ⟨G, inferInstance, ι, compat, covers, inj, ?_, ?_⟩
+  · apply top_unique
     intro g _
-    obtain ⟨n, x, rfl⟩ := hsurj g
-    rw [← hstep]
-    have h1 : φ x ∈ commutator F := hcomm x
-    have h2 := Subgroup.mem_map_of_mem (ι (n + 1)) h1
-    have h3 : (commutator F).map (ι (n + 1)) ≤ commutator G := by
-      rw [commutator, commutator, Subgroup.map_commutator]
+    obtain ⟨n, x, rfl⟩ := covers g
+    rw [← compat]
+    have hmap : (commutator F).map (ι (n + 1)) ≤ commutator G := by
+      unfold commutator
+      rw [Subgroup.map_commutator]
       exact Subgroup.commutator_mono le_top le_top
-    exact h3 h2
+    exact hmap ⟨φ x, hc x, rfl⟩
   · intro hF
-    obtain ⟨a, b, hab⟩ := hF
-    exact ⟨ι 0 a, ι 0 b, fun h => hab (hιinj 0 h)⟩
-
-end OMA.W2693
-
-theorem OMA.solution : type_of% @OMA.S_mo_490784.main := OMA.W2693.aux
+    obtain ⟨x, y, hxy⟩ := hF.exists_pair_ne
+    exact ⟨⟨ι 0 x, ι 0 y, fun h => hxy (inj 0 h)⟩⟩

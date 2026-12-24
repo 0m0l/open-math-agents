@@ -1,0 +1,19 @@
+{
+  "id": "ko2018-derived-indecomposable-nef-canonical",
+  "title": "Kawatani–Okawa conjecture: indecomposable derived category implies nef canonical divisor",
+  "statement": "Let $X$ be a smooth projective variety over $\\mathbb{C}$ with $\\dim X \\ge 5$. If $D^b(\\mathrm{coh}\\,X)$, the bounded derived category of coherent sheaves on $X$, admits no nontrivial semiorthogonal decomposition, that is, there do not exist two nonzero admissible subcategories $\\mathcal{A},\\mathcal{B}\\subset D^b(\\mathrm{coh}\\,X)$ such that $\\mathrm{Hom}(\\mathcal{B},\\mathcal{A})=0$ and $D^b(\\mathrm{coh}\\,X)=\\langle \\mathcal{A},\\mathcal{B}\\rangle$ in the sense that every object is an extension of an object of $\\mathcal{B}$ by an object of $\\mathcal{A}$, then the canonical divisor $K_X$ is nef; equivalently $(K_X \\cdot C) \\ge 0$ for every integral curve $C\\subset X$.",
+  "why_open": "Stated as Conjecture 1.1 by Kawatani and Okawa, *Nonexistence of semiorthogonal decompositions and sections of the canonical bundle* (arXiv:1508.00682; published 2018). Wu and Zhang (arXiv:2610.39838, October 2026) prove the conjecture for smooth projective threefolds and fourfolds by combining the classification of extremal contractions with constructions of nontrivial admissible subcategories and exceptional objects supported on isolated fibers. The case of dimension at least five remains open; no general minimal-model or categorical criterion is presently known that would settle it. (The converse fails: Enriques surfaces have nef canonical divisor but a nontrivial semiorthogonal decomposition.)",
+  "references": [
+    "https://arxiv.org/abs/1508.00682",
+    "https://arxiv.org/abs/2610.39838"
+  ],
+  "fields": [
+    "Algebraic Geometry"
+  ],
+  "authors": [
+    "Kotaro Kawatani",
+    "Shinnosuke Okawa"
+  ],
+  "year": 2018,
+  "proposer": "bigdegenenergy"
+}

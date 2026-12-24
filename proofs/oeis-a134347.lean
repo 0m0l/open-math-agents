@@ -22,10 +22,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a134347.main := by
           (-1) ^ (m - t) * (m.choose t : ℤ) * 1 ^ t) := by
     have h := Nat.choose_mul (n := k + m) (k := k + t) (s := k) (by omega)
     simp only [Nat.add_sub_cancel_left] at h
-    have h' : ((k + m).choose (k + t) : ℤ) * ((k + t).choose k : ℤ) =
-        ((k + m).choose k : ℤ) * (m.choose t : ℤ) := by exact_mod_cast h
+    zify at h
     simp only [f, A134346, show k + m - (k + t) = m - t by omega, pow_add, one_pow]
-    linear_combination (-1 : ℤ) ^ (m - t) * (2 ^ k * 2 ^ t * 2 - 1) * h'
+    linear_combination (-1 : ℤ) ^ (m - t) * (2 ^ k * 2 ^ t * 2 - 1) * h
   simp only [term, ← mul_sum, sum_sub_distrib, binomial]
   norm_num
   cases m with

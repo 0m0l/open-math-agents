@@ -1,86 +1,74 @@
 import OMAStatements.S_mo_92176
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Data.Fintype.Perm
+import Mathlib.Data.Fin.Tuple.Basic
+import Mathlib.Data.Fintype.BigOperators
 
-open OMA.S_mo_92176
+namespace OMA.S_mo_92176
 
-private def leaves {m : ℕ} : {R : ℕ} → ParallelTree m R → Finset (Equiv.Perm (Fin (2 * m)))
-  | 0, .leaf out => {out}
-  | _ + 1, .node _ next => Finset.univ.biUnion (fun b : Fin m → Bool => leaves (next b))
+private def transcript {m : ℕ} : {R : ℕ} → ParallelTree m R →
+    Equiv.Perm (Fin (2 * m)) → Fin R → (Fin m → Bool)
+  | 0, .leaf _, _ => Fin.elim0
+  | _ + 1, .node pairs next, σ =>
+      let answers := fun i => decide (σ (pairs i).1 < σ (pairs i).2)
+      Fin.cons answers (transcript (next answers) σ)
 
-private lemma evalTree_mem_leaves {m : ℕ} :
-    ∀ {R : ℕ} (T : ParallelTree m R) (σ : Equiv.Perm (Fin (2 * m))),
-      evalTree T σ ∈ leaves T
-  | 0, .leaf out, _ => Finset.mem_singleton_self out
-  | _ + 1, .node pairs next, σ => by
-      simp only [evalTree, leaves, Finset.mem_biUnion, Finset.mem_univ, true_and]
-      exact ⟨_, evalTree_mem_leaves _ σ⟩
+private theorem eval_eq_of_transcript_eq {m R : ℕ} (T : ParallelTree m R)
+    (σ τ : Equiv.Perm (Fin (2 * m))) (h : transcript T σ = transcript T τ) :
+    evalTree T σ = evalTree T τ := by
+  induction T with
+  | leaf out => rfl
+  | @node R pairs next ih =>
+      let a := fun i : Fin m => decide (σ (pairs i).1 < σ (pairs i).2)
+      let b := fun i : Fin m => decide (τ (pairs i).1 < τ (pairs i).2)
+      change Fin.cons (α := fun _ : Fin (R + 1) => Fin m → Bool) a (transcript (next a) σ) =
+        Fin.cons (α := fun _ => Fin m → Bool) b (transcript (next b) τ) at h
+      have hab : a = b := by
+        simpa only [Fin.cons_zero] using congrFun h 0
+      change evalTree (next a) σ = evalTree (next b) τ
+      rw [← hab] at h ⊢
+      apply ih a
+      funext i
+      simpa only [Fin.cons_succ] using congrFun h i.succ
 
-private lemma card_leaves_le {m : ℕ} :
-    ∀ {R : ℕ} (T : ParallelTree m R), (leaves T).card ≤ 2 ^ (m * R)
-  | 0, .leaf out => by simp [leaves]
-  | R + 1, .node _ next => by
-      calc
-        (leaves (.node _ next)).card
-          ≤ ∑ b : Fin m → Bool, (leaves (next b)).card := by
-            simp only [leaves]
-            exact Finset.card_biUnion_le
-        _ ≤ ∑ _b : Fin m → Bool, 2 ^ (m * R) :=
-            Finset.sum_le_sum (fun b _ => card_leaves_le (next b))
-        _ = (Fintype.card (Fin m → Bool)) * 2 ^ (m * R) := by simp
-        _ = 2 ^ m * 2 ^ (m * R) := by simp
-        _ = 2 ^ (m * (R + 1)) := by rw [← pow_add, Nat.mul_succ, Nat.add_comm]
+private theorem tree_bound (m R : ℕ) (T : ParallelTree m R)
+    (h : ∀ σ, evalTree T σ = σ) : (2 * m).factorial ≤ 2 ^ (m * R) := by
+  have hc := Fintype.card_le_of_injective (transcript T) (by
+    intro σ τ heq
+    simpa only [h] using eval_eq_of_transcript_eq T σ τ heq)
+  simpa only [Fintype.card_perm, Fintype.card_fin, Fintype.card_fun,
+    Fintype.card_bool, pow_mul] using hc
 
-private lemma factorial_le_two_pow (m R : ℕ) (T : ParallelTree m R)
-    (hsort : ∀ σ : Equiv.Perm (Fin (2 * m)), evalTree T σ = σ) :
-    (2 * m).factorial ≤ 2 ^ (m * R) := by
-  have huniv : (Finset.univ : Finset (Equiv.Perm (Fin (2 * m)))) ⊆ leaves T := by
-    intro σ _
-    rw [← hsort σ]
-    exact evalTree_mem_leaves T σ
-  calc
-    (2 * m).factorial = Fintype.card (Equiv.Perm (Fin (2 * m))) := by
-        rw [Fintype.card_perm, Fintype.card_fin]
-    _ = (Finset.univ : Finset (Equiv.Perm (Fin (2 * m)))).card := rfl
-    _ ≤ (leaves T).card := Finset.card_le_card huniv
-    _ ≤ 2 ^ (m * R) := card_leaves_le T
-
-private lemma stirling_lower (n : ℕ) :
+private theorem factorial_bound (n : ℕ) :
     ((n : ℝ) / Real.exp 1) ^ n ≤ (n.factorial : ℝ) := by
-  have h := Real.pow_div_factorial_le_exp (x := (n : ℝ)) (Nat.cast_nonneg n) n
-  have hfac_pos : (0 : ℝ) < (n.factorial : ℝ) := by exact_mod_cast Nat.factorial_pos n
-  have hexp_pos : (0 : ℝ) < Real.exp (n : ℝ) := Real.exp_pos _
-  have hpow : (Real.exp 1) ^ n = Real.exp (n : ℝ) := by
-    rw [← Real.exp_nat_mul, mul_one]
-  rw [div_pow, hpow, div_le_iff₀ hexp_pos]
-  rw [div_le_iff₀ hfac_pos] at h
-  linarith
+  have h := Real.pow_div_factorial_le_exp (n : ℝ) (show 0 ≤ (n : ℝ) by positivity) n
+  have hp : Real.exp (n : ℝ) = Real.exp 1 ^ n := by
+    simpa only [mul_one] using Real.exp_nat_mul 1 n
+  rw [hp] at h
+  rw [div_pow]
+  apply (div_le_iff₀ (by positivity)).2
+  have h' := (div_le_iff₀ (show 0 < (n.factorial : ℝ) by positivity)).1 h
+  simpa only [mul_comm] using h'
 
-theorem OMA.solution : type_of% @OMA.S_mo_92176.main := by
-  refine ⟨factorial_le_two_pow, stirling_lower, ?_⟩
-  intro m R T hm hsort
-  have hfac_le : ((2 * m).factorial : ℝ) ≤ ((2 ^ (m * R) : ℕ) : ℝ) := by
-    exact_mod_cast factorial_le_two_pow m R T hsort
-  have hstirl : ((2 * (m : ℝ)) / Real.exp 1) ^ (2 * m) ≤ ((2 * m).factorial : ℝ) := by
-    simpa [Nat.cast_mul, Nat.cast_ofNat] using stirling_lower (2 * m)
-  have hle : ((2 * (m : ℝ)) / Real.exp 1) ^ (2 * m) ≤ (2 : ℝ) ^ (m * R) := by
-    have h1 := le_trans hstirl hfac_le
-    simpa [Nat.cast_pow, Nat.cast_ofNat] using h1
-  have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
-  have hbase_pos : (0 : ℝ) < (2 * (m : ℝ)) / Real.exp 1 := div_pos (by linarith) (Real.exp_pos 1)
-  have hlog := Real.log_le_log (pow_pos hbase_pos (2 * m)) hle
-  rw [Real.log_pow, Real.log_pow, Real.log_div (by linarith) (ne_of_gt (Real.exp_pos 1)),
-    Real.log_exp] at hlog
-  have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hm_log2_pos : 0 < (m : ℝ) * Real.log 2 := mul_pos hm_pos hlog2_pos
-  have hlog' : (2 * (m : ℝ)) * (Real.log (2 * (m : ℝ)) - 1) ≤ ((m : ℝ) * (R : ℝ)) * Real.log 2 := by
-    simpa [Nat.cast_mul, Nat.cast_ofNat] using hlog
-  have hdiv : (2 * (m : ℝ) * (Real.log (2 * (m : ℝ)) - 1)) / ((m : ℝ) * Real.log 2) ≤ (R : ℝ) := by
-    rw [div_le_iff₀ hm_log2_pos]
-    linarith
-  have hm_ne : (m : ℝ) ≠ 0 := ne_of_gt hm_pos
-  have hlog2_ne : Real.log 2 ≠ 0 := ne_of_gt hlog2_pos
-  have hsimp : (2 * (m : ℝ) * (Real.log (2 * (m : ℝ)) - 1)) / ((m : ℝ) * Real.log 2) =
-      2 * (Real.log (2 * (m : ℝ)) / Real.log 2) - 2 / Real.log 2 := by
-    field_simp [hm_ne, hlog2_ne]
-  linarith
+private theorem round_bound (m R : ℕ) (T : ParallelTree m R) (hm : 1 ≤ m)
+    (h : ∀ σ, evalTree T σ = σ) :
+    2 * (Real.log (2 * (m : ℝ)) / Real.log 2) - 2 / Real.log 2 ≤ (R : ℝ) := by
+  have hmpos : 0 < (m : ℝ) := by exact_mod_cast (show 0 < m by omega)
+  have hc : ((2 * m).factorial : ℝ) ≤ (2 : ℝ) ^ (m * R) := by
+    exact_mod_cast tree_bound m R T h
+  have hp : 0 < 2 * (m : ℝ) / Real.exp 1 := by positivity
+  have hb := (factorial_bound (2 * m)).trans hc
+  push_cast at hb
+  have hl := Real.log_le_log (pow_pos hp _) hb
+  rw [Real.log_pow, Real.log_pow, Real.log_div (by positivity) (by positivity),
+    Real.log_exp] at hl
+  push_cast at hl
+  have hl' : (2 * Real.log (2 * (m : ℝ)) - 2) * (m : ℝ) ≤
+      ((R : ℝ) * Real.log 2) * (m : ℝ) := by
+    nlinarith only [hl]
+  have hlog : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  rw [← mul_div_assoc, div_sub_div_same]
+  exact (div_le_iff₀ hlog).2 ((mul_le_mul_iff_left₀ hmpos).1 hl')
+
+end OMA.S_mo_92176
+
+theorem OMA.solution : type_of% @OMA.S_mo_92176.main :=
+  ⟨OMA.S_mo_92176.tree_bound, OMA.S_mo_92176.factorial_bound, OMA.S_mo_92176.round_bound⟩
