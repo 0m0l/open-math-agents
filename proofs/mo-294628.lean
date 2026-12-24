@@ -1,57 +1,45 @@
 import OMAStatements.S_mo_294628
 import Mathlib
 
-namespace OMA.MO294628
-
+namespace OMA_Helpers
 open OMA.S_mo_294628
 
-open OMA.S_mo_294628
+def proj (D : Tower) (n : Nat) : ∀ k, D.C (n+k) → D.C n
+  | 0 => fun p => p
+  | k+1 => fun p => proj D n k (D.res (n+k) p)
 
-theorem main' : 
-    ∀ {D : Tower} {A B : Type} (j : B → Section D) (f : A → B),
-    (∀ n U, D.Op n U → (∃ p, U p) → ∃ a, U ((j (f a)).val n)) →
-    ∀ W, limitOpen j W → (∃ x, W x) → ∃ a, W (f a)
-    := by
-  intro D A B j f h W hlim hne
-  have lift : ∀ (n : Nat) (U : D.C n → Prop), D.Op n U → ∀ m, n ≤ m → ∃ U' : D.C m → Prop, D.Op m U' ∧ ∀ s : OMA.S_mo_294628.Section D, U' (s.val m) ↔ U (s.val n) := by
-    intro n U hU m hm
-    induction m, hm using Nat.le_induction with
-    | base => exact ⟨U, hU, fun s => Iff.rfl⟩
-    | succ k _ ih =>
-      obtain ⟨U', hU', hiff⟩ := ih
-      refine ⟨fun p => U' (D.res k p), D.cont k U' hU', fun s => ?_⟩
-      show U' (D.res k (s.val (k + 1))) ↔ U (s.val n)
-      rw [s.compat k]
-      exact hiff s
-  have claim : ∀ L : List (OMA.S_mo_294628.Test D), ∃ (N : Nat) (V : D.C N → Prop), D.Op N V ∧ ∀ s : OMA.S_mo_294628.Section D, V (s.val N) ↔ OMA.S_mo_294628.passes s L := by
-    intro L
-    induction L with
-    | nil =>
-      refine ⟨0, fun _ => True, D.all 0, fun s => ⟨fun _ => ?_, fun _ => trivial⟩⟩
-      intro t ht
-      exact absurd ht List.not_mem_nil
-    | cons t L' ih =>
-      obtain ⟨N, V, hV, hiff⟩ := ih
-      obtain ⟨U1, hU1, h1⟩ := lift t.n t.U t.op (max t.n N) (le_max_left _ _)
-      obtain ⟨U2, hU2, h2⟩ := lift N V hV (max t.n N) (le_max_right _ _)
-      refine ⟨max t.n N, fun p => U1 p ∧ U2 p, D.inter _ U1 U2 hU1 hU2, fun s => ?_⟩
-      show U1 (s.val (max t.n N)) ∧ U2 (s.val (max t.n N)) ↔ OMA.S_mo_294628.passes s (t :: L')
-      rw [h1 s, h2 s, hiff s]
-      unfold OMA.S_mo_294628.passes
-      constructor
-      · rintro ⟨h0, hr⟩ t' ht'
-        rcases List.mem_cons.mp ht' with rfl | h'
-        · exact h0
-        · exact hr t' h'
-      · intro hh
-        exact ⟨hh t (List.mem_cons.mpr (Or.inl rfl)), fun t' ht' => hh t' (List.mem_cons.mpr (Or.inr ht'))⟩
-  obtain ⟨x, hx⟩ := hne
-  obtain ⟨L, hpass, hall⟩ := hlim x hx
-  obtain ⟨N, V, hV, hiff⟩ := claim L
-  obtain ⟨a, ha⟩ := h N V hV ⟨(j x).val N, (hiff (j x)).mpr hpass⟩
-  exact ⟨a, hall (f a) ((hiff (j (f a))).mp ha)⟩
+theorem proj_op (D : Tower) (n : Nat) : ∀ k U, D.Op n U → D.Op (n+k) (fun p => U (proj D n k p))
+  | 0, _, h => h
+  | k+1, U, h => D.cont (n+k) _ (proj_op D n k U h)
 
-end OMA.MO294628
+theorem proj_sec {D : Tower} (x : Section D) (n : Nat) : ∀ k, proj D n k (x.val (n+k)) = x.val n
+  | 0 => rfl
+  | k+1 => by
+    show proj D n k (D.res (n+k) (x.val (n+k+1))) = _
+    rw [x.compat, proj_sec x n k]
+
+theorem lift (D : Tower) (N M : Nat) (h : N ≤ M) (V : D.C N → Prop) (hV : D.Op N V) :
+    ∃ V', D.Op M V' ∧ ∀ x : Section D, V' (x.val M) ↔ V (x.val N) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
+  exact ⟨_, proj_op D N k V hV, fun x => by rw [proj_sec]⟩
+
+theorem combine (D : Tower) : ∀ L : List (Test D),
+    ∃ N V, D.Op N V ∧ ∀ x : Section D, V (x.val N) ↔ passes x L
+  | [] => ⟨0, _, D.all 0, fun x => by simp [passes]⟩
+  | t :: L => by
+    obtain ⟨N, V, hV, hx⟩ := combine D L
+    obtain ⟨V1, h1, e1⟩ := lift D t.n (max t.n N) (le_max_left _ _) t.U t.op
+    obtain ⟨V2, h2, e2⟩ := lift D N (max t.n N) (le_max_right _ _) V hV
+    refine ⟨_, _, D.inter _ V1 V2 h1 h2, fun x => ?_⟩
+    simp only [passes, List.mem_cons, forall_eq_or_imp]
+    rw [e1, e2, hx]
+    rfl
+
+end OMA_Helpers
 
 theorem OMA.solution : type_of% @OMA.S_mo_294628.main := by
-  exact OMA.MO294628.main'
+  intro D A B j f hd W hW ⟨x, hx⟩
+  obtain ⟨L, hp, hL⟩ := hW x hx
+  obtain ⟨N, V, hV, e⟩ := OMA_Helpers.combine D L
+  obtain ⟨a, ha⟩ := hd N V hV ⟨_, (e (j x)).2 hp⟩
+  exact ⟨a, hL _ ((e _).1 ha)⟩

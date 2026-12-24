@@ -1,48 +1,46 @@
 import OMAStatements.S_mo_278709
+import Mathlib
 
-open OMA.S_mo_278709 TrivSqZeroExt
+open TrivSqZeroExt
 
 theorem OMA.solution : type_of% @OMA.S_mo_278709.main := by
-  intro A B _ _ φ I e hnil hI hsurj hee he hle
-  let J : Ideal A := Ideal.span {e}
-  have hJI : J ≤ I := by
-    apply Ideal.span_le.mpr
-    intro x hx
-    rw [Set.mem_singleton_iff.mp hx]
-    exact (hI e).2 (by rw [he, DualNumber.fst_eps])
-  have hpow (n : ℕ) : I ≤ J ⊔ I ^ n := by
-    induction n with
+  intro A B _ _ φ I e hn hI hsur he hφ hle
+  obtain ⟨n, hn⟩ := hn
+  have hem : e ∈ I := (hI e).2 (by rw [hφ]; rfl)
+  have hspan : Ideal.span {e} ≤ I :=
+    Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hem)
+  have hp : ∀ k : ℕ, I ≤ Ideal.span {e} ⊔ I ^ k := by
+    intro k
+    induction k with
     | zero => simp
-    | succ n ih =>
-      calc
-        I ≤ J ⊔ I * I := hle
-        _ ≤ J ⊔ I * (J ⊔ I ^ n) :=
-          sup_le_sup_left (Ideal.mul_mono_right ih) J
-        _ = J ⊔ I ^ (n + 1) := by
-          have hmul : J ⊔ I * J = J := sup_eq_left.mpr Ideal.mul_le_right
-          rw [Ideal.mul_sup, ← sup_assoc, hmul, pow_succ']
-  obtain ⟨n, hn⟩ := hnil
-  have hIJ : I = J := le_antisymm (by simpa [hn] using hpow n) hJI
-  have hsnd (a : A) : snd (φ (a * e)) = fst (φ a) := by
-    simp [map_mul, he, DualNumber.snd_mul]
-  refine ⟨hIJ, ?_, ?_⟩
-  · have hker (x : A) (hx : φ x = 0) : x = 0 := by
-      have hxJ : x ∈ J := by
-        rw [← hIJ]
-        exact (hI x).2 (by simp [hx])
-      obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton.mp hxJ
-      rw [mul_comm e a] at hx
-      have ha : fst (φ a) = 0 := by rw [← hsnd, hx, snd_zero]
-      have haJ : a ∈ J := by
-        rw [← hIJ]
-        exact (hI a).2 ha
-      obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton.mp haJ
-      rw [← mul_assoc, hee, zero_mul]
-    intro x y hxy
-    exact sub_eq_zero.mp (hker (x - y) (by rw [map_sub, hxy, sub_self]))
+    | succ k ih =>
+      refine hle.trans (sup_le le_sup_left ?_)
+      refine (Ideal.mul_mono (le_refl I) ih).trans ?_
+      rw [Ideal.mul_sup, pow_succ']
+      exact sup_le_sup Ideal.mul_le_right le_rfl
+  have hi : I = Ideal.span {e} :=
+    le_antisymm (by simpa [hn] using hp n) hspan
+  have factor : ∀ x, x ∈ I → ∃ a, x = e * a := by
+    rw [hi]
+    intro x hx
+    exact Ideal.mem_span_singleton.mp hx
+  have hs : ∀ a : A, snd (φ (e * a)) = fst (φ a) := by
+    intro a
+    rw [map_mul, hφ, snd_mul]
+    change (0 : B) * snd (φ a) + 1 * fst (φ a) = _
+    rw [zero_mul, one_mul, zero_add]
+  refine ⟨hi, (injective_iff_map_eq_zero φ).mpr ?_, ?_⟩
+  · intro x hx
+    obtain ⟨a, rfl⟩ := factor x ((hI x).2 (by rw [hx]; rfl))
+    obtain ⟨b, rfl⟩ := factor a ((hI a).2 (by rw [← hs, hx]; rfl))
+    rw [← mul_assoc, he, zero_mul]
   · intro y
-    obtain ⟨a, ha⟩ := hsurj (fst y)
-    obtain ⟨b, hb⟩ := hsurj (snd y - snd (φ a))
-    refine ⟨a + b * e, TrivSqZeroExt.ext ?_ ?_⟩
-    · simp [map_add, map_mul, he, ha]
-    · rw [map_add, snd_add, hsnd, hb, add_comm (snd (φ a)), sub_add_cancel]
+    obtain ⟨x, hx⟩ := hsur (fst y)
+    obtain ⟨a, ha⟩ := hsur (snd y - snd (φ x))
+    refine ⟨x + e * a, ?_⟩
+    rw [map_add]
+    apply TrivSqZeroExt.ext
+    · rw [fst_add, hx, map_mul, hφ, fst_mul]
+      change fst y + 0 * fst (φ a) = _
+      rw [zero_mul, add_zero]
+    · rw [snd_add, hs, ha, add_sub_cancel]

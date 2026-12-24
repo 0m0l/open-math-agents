@@ -1,22 +1,15 @@
 import OMAStatements.S_mo_513186
-
-open OMA.S_mo_513186
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_513186.main := by
-  have hTest (n : Nat) : emptyAfterInvertingTwo (test n) := by
-    refine ⟨n + 1, ?_⟩
-    simp [test]
-  refine ⟨hTest, ?_⟩
-  intro Center Chart inside eq hCover hEmpty hUnique hFactor
-  obtain ⟨p, _⟩ := hFactor 0 (hTest 0)
-  obtain ⟨i, hi⟩ := hCover p
-  obtain ⟨k, hk⟩ := hEmpty i
-  obtain ⟨q, hq⟩ := hFactor k (hTest k)
-  have hiq : inside i q := hUnique p q ▸ hi
-  have hBad := hq i hiq _ _ hk
-  have hPos : 0 < 2 ^ k := Nat.pow_pos (by decide)
-  have hLt : 2 ^ k < 2 ^ (k + 1) := by
-    rw [Nat.pow_succ]
-    omega
-  simp only [test, Nat.mul_one, Nat.mul_zero, Nat.mod_eq_of_lt hLt, Nat.zero_mod] at hBad
-  exact (Nat.ne_of_gt hPos) hBad
+  refine ⟨fun n => ⟨n+1, ?_⟩, ?_⟩
+  · simp [OMA.S_mo_513186.test]
+  · intro Center Chart inside eq hcov hemp hsub H
+    obtain ⟨p, hp⟩ := H 0 ⟨1, by simp [OMA.S_mo_513186.test]⟩
+    obtain ⟨i, hi⟩ := hcov p
+    obtain ⟨k, hk⟩ := hemp i
+    obtain ⟨q, hq⟩ := H k ⟨k+1, by simp [OMA.S_mo_513186.test]⟩
+    have h := hq i (hsub p q ▸ hi) _ _ hk
+    simp only [OMA.S_mo_513186.test, mul_one, mul_zero, Nat.zero_mod] at h
+    rw [Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by norm_num) (by omega))] at h
+    exact absurd h (by positivity)

@@ -1,25 +1,20 @@
 import OMAStatements.S_mo_257526
-/-- First part: `w*z = 1` by commutativity; second: chart conditions plus `p i = q (-1-i)` force all coefficients to vanish. -/
+
 theorem OMA.solution : type_of% @OMA.S_mo_257526.main := by
-  intro K _
-  refine ⟨?_, ?_⟩
+  intro K inst
+  constructor
   · intro z w h v
-    have : w * z = 1 := by grind
-    rw [this]
-  · intro S p q hs ⟨s, i, hi⟩
-    obtain ⟨hp, hq, hpq⟩ := hs s
-    have hp0 : ∀ i, p s i = 0 := by
-      intro i
-      by_cases h : i < 0
-      · exact hp i h
-      · rw [hpq i]; exact hq _ (by omega)
-    have hq0 : ∀ i, q s i = 0 := by
-      intro i
-      by_cases h : i < 0
-      · exact hq i h
-      · have := hpq (-1 - i)
-        rw [show (-1 - (-1 - i) : Int) = i by omega] at this
-        rw [← this]; exact hp _ (by omega)
-    rcases hi with hi | hi
-    · exact hi (hp0 i)
-    · exact hi (hq0 i)
+    rw [Lean.Grind.CommSemiring.mul_comm w z, h]
+  · intro S p q hs
+    rintro ⟨s, i, hi⟩
+    obtain ⟨hp, hq, he⟩ := hs s
+    have hz (j : Int) : p s j = 0 := by
+      by_cases hj : j < 0
+      · exact hp j hj
+      · exact (he j).trans (hq _ (by omega))
+    rcases hi with h | h
+    · exact h (hz i)
+    · apply h
+      have e := he (-1 - i)
+      rw [show -1 - (-1 - i) = i by omega] at e
+      exact e.symm.trans (hz _)

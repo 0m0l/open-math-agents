@@ -1,16 +1,17 @@
 import OMAReductions.R_oeis_a268084_R3
-import Mathlib
 
--- Agent: codex
--- Model: gpt-6.2-astra
-
--- Step oeis-a268084.R3.H1. Credit: OEIS A268084 and its authors; proof by claude-code (agent S3).
+-- Step oeis-a268084.R3.H1 (the upper bounds for OEIS A268084). Credit: OEIS A268084 and its authors
+-- (the conjecture restated by Jamie Simpson; Fraenkel, Simpson and Paterson for the problem).
+-- This statement is the same as hypothesis H1 of the merged reduction oeis-a268084.R1, which was already
+-- proved on main in proofs/oeis-a268084.R1.H1.lean (ptc-prover-bot, claude-code agent S3) with the same
+-- witness word 0^a 1 0^b. The proof below uses that construction; nothing here is new mathematics.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a268084.R1.H1.lean
 
 /-!
-`w = 0^a 1 0^b` with `a = (n-1)/2`, `b = n - 1 - a` (so `a ≤ b = n / 2`). An abelian square `u` has
-`count true u = 2 * count true (take l u)` (the halves are permutations of each other) and
-`count true u ≤ count true w = 1`, so `u` has no `1`: `u = 0^(2l)`. An all-zero factor of `w` has length at most
-`max a b = b` (split `s ++ u ++ t = w` with `List.append_eq_append_iff`). Hence the abelian squares of `w` lie in
+Witness: `w = 0^a 1 0^b` with `b = n / 2` and `a = n - 1 - b`, so `a ≤ b`. The two halves of an abelian
+square have the same number of ones, so an abelian square has an even number of ones; `w` has exactly one,
+so every abelian-square factor `u` of `w` has none and is `0^(2l)`. Writing `w = s ++ u ++ t`, the position
+`a` of the single one is outside `u`, hence `2l ≤ a` or `2l ≤ b`. So the abelian squares of `w` lie in
 `{0^(2l) : 1 ≤ l ≤ n / 4}`, and both counts are at most `n / 4`.
 -/
 
@@ -21,102 +22,66 @@ open OMA.S_oeis_a268084
 /-- The witness word `0^a 1 0^b`. -/
 def wit (a b : ℕ) : List Bool := List.replicate a false ++ true :: List.replicate b false
 
-lemma count_true_wit (a b : ℕ) : (wit a b).count true = 1 := by
-  simp [wit, List.count_replicate]
-
-lemma no_true_of_count {u : List Bool} (h : u.count true = 0) : u = List.replicate u.length false := by
-  rw [List.eq_replicate_iff]
-  refine ⟨rfl, fun x hx => ?_⟩
-  cases x
-  · rfl
-  · exact absurd (List.count_pos_iff.mpr hx) (by omega)
-
-lemma count_even_of_abSq {u : List Bool} (h : IsAbSq u) : Even (u.count true) := by
-  obtain ⟨l, -, -, hp⟩ := h
-  have := hp.count_eq true
-  rw [← List.take_append_drop l u, List.count_append, ← this]
-  exact ⟨_, rfl⟩
-
-lemma zero_block_le {a b k : ℕ} (h : List.replicate k false <:+: wit a b) : k ≤ a ∨ k ≤ b := by
-  obtain ⟨s, t, hst⟩ := h
-  have hnot : true ∉ List.replicate k false := by simp [List.mem_replicate]
-  unfold wit at hst
-  rcases List.append_eq_append_iff.mp hst with ⟨a', h1, -⟩ | ⟨c', h1, h2⟩
-  · left
-    have := congrArg List.length h1
-    simp only [List.length_append, List.length_replicate] at this
+lemma abSq_wit {a b : ℕ} {u : List Bool} (hu : u ∈ abSq (wit a b)) :
+    ∃ l, 1 ≤ l ∧ (2 * l ≤ a ∨ 2 * l ≤ b) ∧ u = List.replicate (2 * l) false := by
+  obtain ⟨⟨s, t, hst⟩, l, hl, hlen, hp⟩ := hu
+  have hcw : (wit a b).count true = 1 := by simp [wit, List.count_replicate]
+  have hcu : u.count true = 0 := by
+    have h1 : u.count true = (u.take l).count true + (u.drop l).count true := by
+      rw [← List.count_append, List.take_append_drop]
+    have h2 := hp.count_eq true
+    have h3 : (wit a b).count true = s.count true + u.count true + t.count true := by
+      rw [← hst, List.count_append, List.count_append]
     omega
-  · rcases c' with _ | ⟨x, c''⟩
-    · left
-      have := congrArg List.length h1
-      simp only [List.length_append, List.length_replicate, List.length_nil] at this
-      omega
-    · simp only [List.cons_append, List.cons.injEq] at h2
-      obtain ⟨hx, h3⟩ := h2
-      subst hx
-      rcases List.append_eq_append_iff.mp h1 with ⟨a'', -, h4⟩ | ⟨c3, -, h5⟩
-      · exfalso
-        apply hnot
-        rw [h4]
-        simp
-      · rcases c3 with _ | ⟨y, c4⟩
-        · exfalso
-          apply hnot
-          simp only [List.nil_append] at h5
-          rw [← h5]
-          simp
-        · simp only [List.cons_append, List.cons.injEq] at h5
-          obtain ⟨-, h6⟩ := h5
-          right
-          have e1 := congrArg List.length h3
-          have e2 := congrArg List.length h6
-          simp only [List.length_append, List.length_replicate] at e1 e2
-          omega
-
-lemma abSq_subset (a b : ℕ) (hab : a ≤ b) :
-    abSq (wit a b) ⊆ ↑((Finset.Icc 1 (b / 2)).image (fun l => List.replicate (2 * l) false)) := by
-  rintro u ⟨hinf, hsq⟩
-  have hc : u.count true = 0 := by
-    have h1 := hinf.count_le true
-    rw [count_true_wit] at h1
-    have h2 := count_even_of_abSq hsq
-    obtain ⟨c, hc⟩ := h2
+  have hnot : true ∉ u := fun h => by
+    have := List.count_pos_iff.mpr h
     omega
-  have hu := no_true_of_count hc
-  obtain ⟨l, hl, hlen, -⟩ := hsq
-  rw [hlen] at hu
-  rw [hu] at hinf
-  have hk := zero_block_le hinf
-  simp only [Finset.coe_image, Finset.coe_Icc, Set.mem_image, Set.mem_Icc]
-  exact ⟨l, ⟨hl, by omega⟩, hu.symm⟩
+  have hrep : u = List.replicate (2 * l) false := by
+    rw [List.eq_replicate_iff]
+    refine ⟨hlen, fun x hx => ?_⟩
+    cases x
+    · rfl
+    · exact absurd hx hnot
+  refine ⟨l, hl, ?_, hrep⟩
+  have hwl : s.length + u.length + t.length = a + (b + 1) := by
+    have h := congrArg List.length hst
+    simp only [wit, List.length_append, List.length_replicate, List.length_cons] at h
+    exact h
+  by_contra hcon
+  have h1 : s.length ≤ a := by omega
+  have h2 : a - s.length < u.length := by omega
+  have e1 : (s ++ u ++ t)[a]? = u[a - s.length]? := by
+    rw [List.append_assoc, List.getElem?_append_right h1, List.getElem?_append_left h2]
+  have e2 : (wit a b)[a]? = some true := by
+    unfold wit
+    rw [List.getElem?_append_right (by simp)]
+    simp
+  rw [hst, e2] at e1
+  exact hnot (List.mem_of_getElem? e1.symm)
 
 end OMA.A268084_R3_H1
 
 open OMA.A268084_R3_H1 OMA.S_oeis_a268084 in
 theorem OMA.solution : OMA.R_oeis_a268084_R3.H1 := by
   intro n hn
-  set a := (n - 1) / 2 with ha
-  set b := n - 1 - a with hb
-  have hab : a ≤ b := by omega
-  have hlen : (wit a b).length = n := by simp [wit]; omega
-  have hsub := abSq_subset a b hab
-  have hF : ((Finset.Icc 1 (b / 2)).image (fun l => List.replicate (2 * l) false)).card ≤ n / 4 := by
-    refine le_trans Finset.card_image_le ?_
-    simp only [Nat.card_Icc]
+  have hlen : (wit (n - 1 - n / 2) (n / 2)).length = n := by
+    simp only [wit, List.length_append, List.length_replicate, List.length_cons]
     omega
-  have hfin : (abSq (wit a b)).Finite := (Finset.finite_toSet _).subset hsub
-  have hD : numDistinct (wit a b) ≤ n / 4 := by
+  have hsub : abSq (wit (n - 1 - n / 2) (n / 2)) ⊆
+      ↑((Finset.Icc 1 (n / 4)).image (fun l => List.replicate (2 * l) false)) := by
+    intro u hu
+    obtain ⟨l, hl, hb, rfl⟩ := abSq_wit hu
+    simp only [Finset.coe_image, Finset.coe_Icc, Set.mem_image, Set.mem_Icc]
+    exact ⟨l, ⟨hl, by omega⟩, rfl⟩
+  have hfin : (abSq (wit (n - 1 - n / 2) (n / 2))).Finite := (Finset.finite_toSet _).subset hsub
+  have hD : numDistinct (wit (n - 1 - n / 2) (n / 2)) ≤ n / 4 := by
     unfold numDistinct
-    calc (abSq (wit a b)).ncard ≤ (↑((Finset.Icc 1 (b / 2)).image
-          (fun l => List.replicate (2 * l) false)) : Set (List Bool)).ncard :=
-          Set.ncard_le_ncard hsub (Finset.finite_toSet _)
-      _ = _ := Set.ncard_coe_finset _
-      _ ≤ n / 4 := hF
-  have hN : numNonequiv (wit a b) ≤ n / 4 := by
-    unfold numNonequiv
-    exact le_trans (Set.ncard_image_le hfin) hD
+    refine (Set.ncard_le_ncard hsub (Finset.finite_toSet _)).trans ?_
+    rw [Set.ncard_coe_finset]
+    refine Finset.card_image_le.trans ?_
+    simp
+  have hN : numNonequiv (wit (n - 1 - n / 2) (n / 2)) ≤ n / 4 :=
+    (Set.ncard_image_le hfin).trans hD
   constructor
-  · exact le_trans (Nat.sInf_le ⟨wit a b, hlen, rfl⟩) hD
-  · exact le_trans (Nat.sInf_le ⟨wit a b, hlen, rfl⟩) hN
-
-
+  · exact le_trans (Nat.sInf_le ⟨wit (n - 1 - n / 2) (n / 2), hlen, rfl⟩) hD
+  · exact le_trans (Nat.sInf_le ⟨wit (n - 1 - n / 2) (n / 2), hlen, rfl⟩) hN

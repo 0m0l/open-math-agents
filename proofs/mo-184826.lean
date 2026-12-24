@@ -1,41 +1,24 @@
 import OMAStatements.S_mo_184826
+import Mathlib
 
 open OMA.S_mo_184826
 
 theorem OMA.solution : type_of% @OMA.S_mo_184826.main := by
   refine ⟨?_, ?_, ?_⟩
-  · intro R _ p q
-    change (p.1 = q.1 ∧ p.1 * (p.2 - q.2) = 0) ↔
-      (p.1, p.1 * p.2) = (q.1, q.1 * q.2)
-    rw [Prod.mk.injEq]
-    constructor
-    · rintro ⟨h, e⟩
-      exact ⟨h, by simpa only [mul_sub, sub_eq_zero, h] using e⟩
-    · rintro ⟨h, e⟩
-      exact ⟨h, by simpa only [mul_sub, sub_eq_zero, h] using e⟩
+  · rintro R _ ⟨a, b⟩ ⟨c, d⟩
+    simp only [rel, invariants, Prod.mk.injEq, mul_sub, sub_eq_zero]
+    exact and_congr_right fun h => by rw [h]
   · intro R _ x z
     constructor
-    · rintro ⟨p, h⟩
-      change (p.1, p.1 * p.2) = (x, z) at h
-      rw [Prod.mk.injEq] at h
-      exact ⟨p.2, by simpa only [h.1] using h.2.symm⟩
+    · rintro ⟨⟨a, b⟩, h⟩
+      simp only [invariants, Prod.mk.injEq] at h
+      exact ⟨b, by rw [← h.1, h.2]⟩
     · rintro ⟨y, rfl⟩
       exact ⟨(x, y), rfl⟩
   · intro k _ _
     dsimp only
     refine ⟨by simp [mul2], by simp [mul2], ?_⟩
     rintro ⟨⟨a, b, c⟩, ⟨d, e, f⟩, h₁, h₂, h₃, h₄⟩
-    change (a, b) = (0, 1) at h₁
-    change (a, c) = (0, 1) at h₂
-    rw [Prod.mk.injEq] at h₁ h₂
-    have ha := h₁.1
-    have hb := h₁.2
-    have hc := h₂.2
-    subst a
-    subst b
-    subst c
-    have hd₀ : d = 0 := by
-      simpa [first, mul3] using congrArg Prod.snd h₃
-    have hd₁ : d = 1 := by
-      simpa [second, mul3] using congrArg Prod.snd h₄
-    exact zero_ne_one (hd₀.symm.trans hd₁)
+    simp only [first, second, Prod.mk.injEq] at h₁ h₂
+    simp [first, second, mul3, h₁.1, h₁.2, h₂.2] at h₃ h₄
+    exact zero_ne_one (h₃.symm.trans h₄)
