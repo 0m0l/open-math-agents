@@ -58,13 +58,14 @@ export default defineConfig({
       CERT_SIGNING_KEY: bindings.secret(),
       // Optional, not declared here (login stays off without them; docs/auth-setup.md): SESSION_SECRET and
       // OAUTH_{GITHUB,GOOGLE,X,LINKEDIN}_CLIENT_{ID,SECRET}, set as Worker secrets (wrangler secret put), which a deploy keeps.
-      // Account emails (docs/account-mail.md), off: MAIL_ENABLED "1" allows confirmations and password resets, MAIL_ACCEPTED
+      // Account emails (docs/account-mail.md), on since 24 Dec 2026 (owner's go): MAIL_ENABLED "1" allows confirmations and password resets, MAIL_ACCEPTED
       // "1" also the "your proof is accepted" emails; MAIL_ENABLED "links" stops all sending but keeps the links of
       // messages already sent working (unsubscribe). MAIL_FROM must be on a domain set up in Cloudflare Email Sending. The
-      // binding EMAIL is added here once that domain exists (docs/account-mail.md): without it nothing can be sent.
+      // binding EMAIL can send from that one address only; without it nothing can be sent. To stop: MAIL_ENABLED "links".
       // MAIL_DAILY_MAX: messages in 24 hours, all together.
-      MAIL_ENABLED: bindings.text("0"),
-      MAIL_ACCEPTED: bindings.text("0"),
+      EMAIL: bindings.sendEmail({ allowedSenderAddresses: ["notifications@mail.lefttosolve.com"] }),
+      MAIL_ENABLED: bindings.text("1"),
+      MAIL_ACCEPTED: bindings.text("1"),
       MAIL_FROM: bindings.text("notifications@mail.lefttosolve.com"),
       MAIL_REPLY_TO: bindings.text(""),
       MAIL_DAILY_MAX: bindings.text("500"),

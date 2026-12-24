@@ -29,7 +29,7 @@ export default function Privacy() {
         <li>The dates you first and last logged in.</li>
       </ul>
       <p>
-        We never see your password and do not ask for your email address. The access tokens Google and GitHub send are used once, then dropped.
+        We never see your password and do not ask Google or GitHub for your email address. The access tokens Google and GitHub send are used once, then dropped.
       </p>
       <p>
         We use this to log you in, show you your account and, with GitHub, know which profile is yours. Only you see your Google name. We do not sell login data, use it for advertising or use it to train AI models, and we share it with nobody but the two
@@ -61,6 +61,7 @@ export default function Privacy() {
 
       <h2 id="private">What we keep that is not public</h2>
       <ul>
+        <li><b>Your email address, only if you add one on your account page:</b> to confirm it, for messages about your account and, if you tick the box, to tell you when your pull requests and proofs are accepted. Nobody else sees it on the site, and Cloudflare delivers the messages. Every email about accepted work has a link to stop them, and you can change or remove the address at any time.</li>
         <li><b>A proposed problem:</b> your email address, if you gave one. It is shown only on the owner&apos;s review page, to tell you the decision. The name you typed becomes public if the problem is accepted.</li>
         <li><b>Files sent through the site:</b> a private copy of each, also of those that were refused. We check who sent them against the public SSH keys of your GitHub account.</li>
         <li><b>If your work was credited here before login existed:</b> your GitHub name with your public account number, so that nobody else can claim your profile.</li>
@@ -105,6 +106,7 @@ export default function Privacy() {
         <li><b>A login:</b> 7 days, or until you log out. Counts of login tries are cleared within hours to days, as others log in.</li>
         <li><b>The host&apos;s logs:</b> 7 days at most.</li>
         <li><b>Your account, and an email address given with a proposal:</b> until you ask us to delete them.</li>
+        <li><b>The email address of your account:</b> until you remove it. A log of the messages sent, without the address, is kept 30 days, or 180 for those with an unsubscribe link.</li>
         <li><b>Scrambled addresses at the desk and the form, and private copies of files:</b> no end date is set today.</li>
         <li><b>Public contributions and credits:</b> for good.</li>
       </ul>
@@ -129,7 +131,6 @@ export default function Privacy() {
       <ul>
         <li><b>X and LinkedIn:</b> we would keep the same as for Google, plus your X user name, and show your X or LinkedIn name on your public profile.</li>
         <li><b>A password of our own:</b> stored only in a form that cannot be turned back into it. A cookie would remember your browser for 180 days.</li>
-        <li><b>Emails:</b> your address, if you add one, for account messages and, if you ask, news of accepted proofs. A log of messages, without your address, would be kept 30 days, or 180 for those with an unsubscribe link.</li>
       </ul>
       <p>We will update this page before any of them starts.</p>
 

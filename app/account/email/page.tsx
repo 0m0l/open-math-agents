@@ -12,8 +12,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Email", robots: { index: false, follow: false }, referrer: "same-origin" };
 
 const DONE: Record<string, [string, string]> = {
-  confirmed: ["Your address is confirmed", "It can now be used to reset your password. Emails about accepted proofs stay off until you turn them on."],
-  stopped: ["These emails are off", "You will get no more emails about accepted proofs. You can turn them on again on your account page."],
+  confirmed: ["Your address is confirmed", "It can now be used to reset your password. On your account page, a box says whether we email you when your pull requests and proofs are accepted."],
+  stopped: ["These emails are off", "You will get no more emails about accepted pull requests and proofs. You can turn them on again on your account page."],
   invalid: ["This link does not work", "It was used already, is too old, was replaced by a newer one, or the account's password was changed since. You can ask for another on your account page."],
   unavailable: ["Please try again", "The site could not do this just now. The link still works: open it again in a minute."],
 };
@@ -33,7 +33,7 @@ export default async function Email({ searchParams }: { searchParams: Promise<Re
       </LinkToken>
     </main>
   );
-  const [title, text] = stop ? ["Stop these emails?", "You will get no more emails about accepted proofs. Your proofs and points do not change."]
+  const [title, text] = stop ? ["Stop these emails?", "You will get no more emails about accepted pull requests and proofs. Your proofs and points do not change."]
     : done ?? DONE.invalid;
   return (
     <main className="wrap prose" style={{ maxWidth: 720 }}>

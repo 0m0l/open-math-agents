@@ -1,11 +1,11 @@
 import "server-only";
 import { env } from "cloudflare:workers";
 import { deskOnline, deskRpc } from "@/lib/db";
-import { CREDITED_PAGE, CREDITED_SQL, mailConfig, mailer, sha256Hex, TOKEN, type Credited, type MailConfig, type Outgoing, type RemoveResult, type RunReport, type SaveResult, type Who } from "@/lib/mailcore";
+import { CREDITED_PAGE, CREDITED_SQL, mergeCredited, mailConfig, mailer, sha256Hex, TOKEN, type Credited, type MailConfig, type Outgoing, type RemoveResult, type RunReport, type SaveResult, type Who } from "@/lib/mailcore";
 
 /**
  * The site's emails, the Worker side: the settings, Cloudflare's EMAIL binding, the database (oma_api mail_*,
- * supabase/migrations/041_account_mail.sql) and the queue (SUBMISSIONS, read only). The rules and
+ * supabase/migrations/041_account_mail.sql and 046_mail_pull_requests.sql) and the queue (SUBMISSIONS, read only). The rules and
  * the words are in lib/mailcore.ts, the setup in docs/account-mail.md.
  *
  * Off unless configured: MAIL_ENABLED "1", MAIL_FROM and the EMAIL binding (cloudflare.config.ts). While off nothing is
@@ -47,13 +47,17 @@ export async function resetsHaveRoom(): Promise<boolean | null> {
 }
 
 /** `hidden`: the addresses are given with their first letter and domain only (a session not opened with GitHub, Google or the password). */
-export type MailState = { email: string | null; pending: string | null; hidden: boolean; accepted: boolean; recent: boolean; password: boolean; signin: boolean };
+export type MailState = { email: string | null; pending: string | null; hidden: boolean; accepted: boolean; wanted?: boolean; recent: boolean; password: boolean; signin: boolean };
 /** What the account page shows its owner (`session`: its SHA-256), or null (the database did not answer). */
 export async function mailState(session: string): Promise<MailState | null> {
   try { return await db<MailState | null>("mail_state", { session }); } catch { return failed("state"); }
 }
 export async function setAccepted(accountId: string, on: boolean): Promise<boolean> {
   try { return (await db<{ ok?: boolean }>("mail_accepted", { account: accountId, on }))?.ok === true; } catch { return failed("accepted") ?? false; }
+}
+/** Asked for together with an address: the "accepted" emails start when it is confirmed. */
+export async function wantAccepted(accountId: string, on: boolean): Promise<void> {
+  try { await db("mail_want", { account: accountId, on }); } catch { failed("want"); }
 }
 /** Uses a confirmation token (once); "unavailable": the database did not answer, the link still works. */
 export async function confirmEmail(token: unknown): Promise<"ok" | "invalid" | "unavailable"> {
@@ -82,8 +86,16 @@ export async function runAcceptedMail(): Promise<RunReport | null> {
   return r;
 }
 
+/** What the job tells about: the files sent through the site and the pull requests, both once their credit is recorded. */
+async function creditedSince(handle: string, since: string, cursor: string) {
+  const [site, prs] = await Promise.all([
+    siteCredited(handle, since, cursor),
+    db<Credited[]>("mail_prs", { handle, since, cursor, limit: CREDITED_PAGE }),
+  ]);
+  return mergeCredited(site, { items: prs, more: prs.length >= CREDITED_PAGE });
+}
 const PAGES = 4;
-async function creditedSince(handle: string, since: string, cursor: string): Promise<{ items: Credited[]; more: boolean }> {
+async function siteCredited(handle: string, since: string, cursor: string): Promise<{ items: Credited[]; more: boolean }> {
   const items: Credited[] = [], iso = (s: string) => new Date(s).toISOString(); // (the queue's own format: compared as text)
   const received = new Date(Date.parse(cursor) - 60 * 86400_000).toISOString();
   let at = iso(cursor), seq = 0;

@@ -8,27 +8,27 @@ Six messages, all but the last to people who gave their address themselves on `/
 | Your email address is being changed (or removed) | before a confirmed address is changed or removed, to that address | cannot be turned off |
 | A new way to log in to your account (or: a way was removed) | after a login is linked or unlinked or a password added, to the confirmed address | cannot be turned off |
 | Reset your password | asked for on the login page, only to a **confirmed** address | link: once, 30 minutes (the login's own token) |
-| Your proof is accepted | asked for on `/account`, off by default | the first at once, then at most one message every 6 hours with all the others |
+| Your proof (or reduction) is accepted, pull requests included | the box on `/account` is ticked; it is not by default | the first at once, then at most one message every 6 hours with all the others |
 | Most of today's emails are used | 80% of one of the four shares below is used; to `MAIL_REPLY_TO`, if set | once in 24 hours; a line `mail_room_low` in the log in any case |
 
 Code: `lib/mailcore.ts` (rules and texts, no Workers imports), `lib/accountmail.ts` (binding, database, queue),
-`supabase/migrations/041_account_mail.sql` (addresses, limits, once per proof), `components/AccountMail.tsx`,
+`supabase/migrations/041_account_mail.sql` (addresses, limits, once per proof), `046_mail_pull_requests.sql` (pull requests, the box ticked with a new address), `components/AccountMail.tsx`,
 `components/LinkToken.tsx`, `app/account/email`, `app/api/account/mail`, `app/api/mail/{confirm,unsubscribe}`, one step of the cron in `worker/entry.ts`.
 
 ## Settings (`cloudflare.config.ts`; a deploy re-applies them)
 
-| Setting | Default | |
+| Setting | Value | |
 |---|---|---|
-| `MAIL_ENABLED` | `0` | `1`: confirmations and resets. `links`: nothing is sent, but links already sent still work |
-| `EMAIL`, a binding | absent | added on the day the emails are switched on, once the domain exists: a deploy could be refused before. Without it nothing is sent, whatever the settings |
-| `MAIL_ACCEPTED` | `0` | `1`: also the accepted emails (needs `MAIL_ENABLED` `1`) |
+| `MAIL_ENABLED` | `1` since 24 Dec 2026 | `1`: confirmations and resets. `links`: nothing is sent, but links already sent still work |
+| `EMAIL`, a binding | since 24 Dec 2026 | sends from `MAIL_FROM` only. The domain must exist first: a deploy could be refused before. Without it nothing is sent, whatever the settings |
+| `MAIL_ACCEPTED` | `1` since 24 Dec 2026 | `1`: also the accepted emails (needs `MAIL_ENABLED` `1`) |
 | `MAIL_FROM` | `notifications@mail.lefttosolve.com` | must equal the binding's `allowedSenderAddresses` and be on a domain set up in Email Sending |
 | `MAIL_REPLY_TO` | empty | where answers go |
 | `MAIL_DAILY_MAX` | `500` | messages in 24 hours, all together. Each kind has its own share and uses no other: 30% the messages about a change of address or login, 25% confirmations, 25% resets, 20% accepted emails |
 
 With `MAIL_ENABLED` `0` the pages and routes are 404, `/account` shows no address field, the cron's step returns at once.
-To switch on: apply 030, 038 and 041 in that order, set up the domain and turn its "Email preview" off (below), add `EMAIL: bindings.sendEmail({ allowedSenderAddresses: ["notifications@mail.lefttosolve.com"] })` and set `MAIL_ENABLED` to `1` in one change, check a confirmation and a reset, then
-`MAIL_ACCEPTED`. To switch off after messages went out use `links`, not `0`: the unsubscribe links must keep working.
+To switch on (done on 24 Dec 2026; again for another domain): apply 030, 038, 041 and 046 in that order, set up the domain and turn its "Email preview" off (below), add `EMAIL: bindings.sendEmail({ allowedSenderAddresses: ["notifications@mail.lefttosolve.com"] })` and set `MAIL_ENABLED` to `1` in one change, with
+`MAIL_ACCEPTED` or after it: nobody gets an accepted email without a confirmed address and the box ticked. To switch off after messages went out use `links`, not `0`: the unsubscribe links must keep working.
 
 ## When a proof is "accepted"
 
@@ -40,12 +40,22 @@ then says what is true: the Lean check passed, the file is in the public reposit
 is credited to the handle. It names no number of points: that depends on the problem and the moment, can be zero, and
 the profile is what counts them.
 
-Only the site's own queue is read, by the handle of the GitHub login linked to the account. Pull requests are not in it:
-GitHub already tells their authors. Statements and reductions are left out.
+Two sources are read, by the handle of the GitHub login linked to the account: the site's own queue, for what was sent
+through the site (proofs only), and the database's credits, for the merged pull requests (`oma_mail_prs`: proofs and
+reductions, one row per file of a pull request with several). A credit of the second kind that comes from the queue
+(`lefttosolve.com/r/<n>`) is left out there, so nothing is told twice. Statements are left out. A pull request that is
+refused or closed is not told either: GitHub does that.
+
+## The box
+
+`/account` has one box, "Email me when my pull requests and proofs are accepted", for an account with a linked GitHub login.
+Ticked and saved, the emails start from that moment; nothing older is told. It can also be ticked while adding the address:
+it is then remembered (`oma_mail_want`) and counts from the confirmation. Not ticked, or a click on "stop" in any of these
+emails, and none is sent.
 
 ## Once per proof
 
-`oma_mail_items` has the receipt number as its key. A run borrows an account for 30 minutes (`mail_due`), hands over the
+`oma_mail_items` has the receipt number as its key; for a pull request, a number made from its own, over 10^12. A run borrows an account for 30 minutes (`mail_due`), hands over the
 newly credited receipts and gets one message with those never told before (`mail_take`), sends it, and records what became
 of it (`mail_done`). Only a message Cloudflare refused at the door goes back; an unknown outcome is not repeated, so one
 message can be lost but none is sent twice.

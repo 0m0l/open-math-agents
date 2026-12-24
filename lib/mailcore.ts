@@ -246,7 +246,7 @@ export function mailer(d: Deps) {
             account: a.account, items, cursor, unsub: await sha256Hex(token), day_max: d.cfg.dailyMax,
           });
           if (!t?.mail || !t.email) { out.waiting += t?.waiting ?? 0; continue; }
-          const shown: AcceptedItem[] = (t.items ?? []).map((i) => ({ id: idOfPath(i.path), onMain: i.on_main })).filter((i): i is AcceptedItem => !!i.id);
+          const shown: AcceptedItem[] = (t.items ?? []).map((i): Omit<AcceptedItem, "id"> & { id: string | null } => ({ id: idOfPath(i.path), onMain: i.on_main, reduction: REDUCTION.test(i.path) })).filter((i): i is AcceptedItem => !!i.id);
           const o = await deliver(t.mail, t.email, acceptedMessage({ base: d.cfg.base, handle: a.handle, total: t.total ?? shown.length, items: shown, token }));
           if (o === "sent") { out.sent++; out.proofs += t.total ?? 0; } else out.failed++;
           if (o === "not_sent") break; // the service refuses for now: these proofs wait, and so does everybody else
@@ -271,17 +271,30 @@ export const CREDITED_SQL = `SELECT q.seq AS seq, r.path AS path, q.state AS sta
     AND q.landed_at >= ?3 AND (q.updated_at > ?4 OR (q.updated_at = ?4 AND q.seq > ?5)) AND r.path >= 'proofs/' AND r.path < 'proofs0'
   ORDER BY q.updated_at, q.seq LIMIT ${CREDITED_PAGE}`;
 
-/** proofs/<id>.lean -> <id>, the id its page has (/p/<id>). */
-export function idOfPath(path: string): string | null {
-  return /^proofs\/([A-Za-z0-9_.'-]+)\.lean$/.exec(path)?.[1] ?? null;
+type Page = { items: Credited[]; more: boolean };
+/**
+ * The site's queue and the merged pull requests read together, oldest first. When one of them has more to give, what the
+ * other gave past its last row waits for the next reading: the job goes on from the last item's date, so nothing is skipped.
+ */
+export function mergeCredited(...pages: Page[]): Page {
+  const t = (i: Credited) => Date.parse(i.at);
+  const ends = pages.filter((p) => p.more && p.items.length).map((p) => t(p.items[p.items.length - 1]));
+  const end = ends.length ? Math.min(...ends) : Infinity;
+  return { items: pages.flatMap((p) => p.items).filter((i) => t(i) <= end).sort((a, b) => t(a) - t(b)), more: ends.length > 0 };
 }
+
+/** proofs/<id>.lean -> <id>, the id its page has (/p/<id>); reductions/<id>.R<n>.lean -> <id>.R<n>, shown on the page of <id>. */
+export function idOfPath(path: string): string | null {
+  return /^(?:proofs\/([A-Za-z0-9_.'-]+)|reductions\/([A-Za-z0-9_.'-]+\.R\d{1,2}))\.lean$/.exec(path)?.slice(1).find(Boolean) ?? null;
+}
+const REDUCTION = /^reductions\//;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The words and the look: plain text and html, the site's colours (app/globals.css) written inline, light only. No
 // picture, script, web font or counted link: opening or clicking a message tells the site nothing.
 
 export type Message = { kind: "confirm" | "reset" | "notice" | "accepted" | "alert"; subject: string; text: string; html: string; headers: Record<string, string> };
-export type AcceptedItem = { id: string; onMain: boolean };
+export type AcceptedItem = { id: string; onMain: boolean; reduction?: boolean };
 
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
@@ -379,9 +392,10 @@ export function resetMessage(url: string): Message {
  */
 export function acceptedMessage(o: { base: string; handle: string; total: number; items: AcceptedItem[]; token: string }): Message {
   const { total, items } = o, one = total === 1, n = total.toLocaleString("en-US");
-  const title = one ? "Your proof is accepted" : `${n} of your proofs are accepted`;
+  const reductions = items.filter((i) => i.reduction).length, what = !reductions ? "proof" : reductions === items.length && total === items.length ? "reduction" : "result";
+  const title = one ? `Your ${what} is accepted` : `${n} of your ${what}s are accepted`;
   const profile = `${o.base}/a/${encodeURIComponent(o.handle)}`, stop = `${o.base}/account/email?stop=${o.token}`;
-  const pageOf = (id: string) => `${o.base}/p/${encodeURIComponent(id)}`;
+  const pageOf = (i: AcceptedItem) => `${o.base}/p/${encodeURIComponent(i.reduction ? i.id.replace(/\.R\d{1,2}$/, "") : i.id)}`;
   const later = items.some((i) => !i.onMain), allLater = items.every((i) => !i.onMain);
   const it = one ? "It" : "They", is = one ? "is" : "are";
   const where = !later ? `${it} passed the Lean check, ${is} in the public repository, and ${is} credited to @${o.handle}.`
@@ -389,15 +403,15 @@ export function acceptedMessage(o: { base: string; handle: string; total: number
   const points = `Your profile shows the points ${one ? "it counts" : "they count"} for, which can be zero. It can take a few minutes to catch up.`;
   const rest = total - items.length, more = rest > 0 ? `and ${rest.toLocaleString("en-US")} more, on your profile` : "";
   const why = "You get this because you asked for it on your account page. At most one message every 6 hours.";
-  const subject = one && items[0] && items[0].id.length <= 80 ? `Your proof is accepted: ${items[0].id}` : title;
+  const subject = one && items[0] && items[0].id.length <= 80 ? `${title}: ${items[0].id}` : title;
   return {
     kind: "accepted", subject,
     // RFC 8058: the mail program's own unsubscribe button, one click, no page to visit
     headers: { "List-Unsubscribe": `<${o.base}/api/mail/unsubscribe?t=${o.token}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
-    text: `${title}\n\n${items.map((i) => `- ${i.id}\n  ${pageOf(i.id)}`).join("\n")}${more ? `\n- ${more}` : ""}\n\n${where}\n\n${points}\n${profile}\n\n--\n${why}\nStop these emails: ${stop}\n`,
+    text: `${title}\n\n${items.map((i) => `- ${i.id}\n  ${pageOf(i)}`).join("\n")}${more ? `\n- ${more}` : ""}\n\n${where}\n\n${points}\n${profile}\n\n--\n${why}\nStop these emails: ${stop}\n`,
     html: page(title, where,
       `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;border:1px solid #e5e5e5;border-radius:14px">${items.map((i, k) =>
-        `<tr><td style="padding:11px 16px;${k ? "border-top:1px solid #e5e5e5;" : ""}font:400 14px/1.45 ${MONO};word-break:break-all"><a href="${esc(pageOf(i.id))}" style="color:#1452b8;text-decoration:underline">${esc(i.id)}</a></td></tr>`).join("")}${more ? `<tr><td style="padding:11px 16px;border-top:1px solid #e5e5e5;font:400 14px/1.45 ${SANS};color:#333333">${more}</td></tr>` : ""}</table>`
+        `<tr><td style="padding:11px 16px;${k ? "border-top:1px solid #e5e5e5;" : ""}font:400 14px/1.45 ${MONO};word-break:break-all"><a href="${esc(pageOf(i))}" style="color:#1452b8;text-decoration:underline">${esc(i.id)}</a></td></tr>`).join("")}${more ? `<tr><td style="padding:11px 16px;border-top:1px solid #e5e5e5;font:400 14px/1.45 ${SANS};color:#333333">${more}</td></tr>` : ""}</table>`
       + p(esc(where)) + p(esc(points)) + button(profile, "See your profile"),
       `<p style="${SMALL}">${why} ${link(stop, "Stop these emails")}</p>`),
   };

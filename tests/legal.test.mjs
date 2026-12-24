@@ -41,12 +41,13 @@ test("Google and GitHub: the basic profile only, never an email address, a Googl
 
 test("what is not switched on is said so, and is off", () => {
   assert.match(privacy, /Built, but not switched on yet/);
-  for (const k of ["AUTH_PASSWORDS", "MAIL_ENABLED", "MAIL_ACCEPTED"]) assert.ok(config.includes(`${k}: bindings.text("0")`), `${k} is on: move it out of "not switched on yet" on /privacy`);
+  assert.ok(config.includes('AUTH_PASSWORDS: bindings.text("0")'), 'AUTH_PASSWORDS is on: move it out of "not switched on yet" on /privacy');
   const [now, later] = privacy.split("Built, but not switched on yet"), work = config.includes('ACCOUNT_WORK: bindings.text("1")');
   assert.equal(/work page, if you link GitHub: only you see it/.test(now), work, "the page of one's own work is described as live only while it is");
   assert.ok(!/own work/.test(later) || !work);
+  assert.equal(/Your email address, only if you add one on your account page/.test(now) && !/Emails:/.test(later), config.includes('MAIL_ENABLED: bindings.text("1")'), "the emails are described as live only while they are");
   assert.match(sql("041_account_mail.sql"), /when unsub is null then interval '30 days' else interval '180 days'/);
-  assert.match(privacy, /kept 30 days, or 180 for those with an unsubscribe link/);
+  assert.match(now, /kept 30 days, or 180 for those with an unsubscribe link/);
 });
 
 test("logs, countries, proposals and supporters", () => {

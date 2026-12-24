@@ -1,10 +1,10 @@
-// lib/mailcore.ts with a fake sender against a scratch PostgreSQL database holding 002, 030, 038 and 041. Run by
+// lib/mailcore.ts with a fake sender against a scratch PostgreSQL database holding the migrations up to 029, then 030, 038, 041 and 046. Run by
 // tests/test_mail_sql.sh (MAIL_TEST_DB). Nothing is sent. Time passes by moving the rows' dates back.
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
 import { test } from "node:test";
 import { promisify } from "node:util";
-import { mailConfig, mailer, mailboxOf, newToken, resetLink, sha256Hex } from "../lib/mailcore.ts";
+import { mailConfig, mailer, mailboxOf, mergeCredited, newToken, resetLink, sha256Hex } from "../lib/mailcore.ts";
 
 const run = promisify(execFile), DB = process.env.MAIL_TEST_DB, KEY = "k".repeat(40);
 const lit = (v) => `'${String(v).replace(/'/g, "''")}'`;
@@ -760,8 +760,67 @@ test("changes of one account at the same moment: one after the other, none on wh
 test("the names of GitHub logins that were here before the table of names are written into it", async () => {
   const p = await signIn("github", "4004", "Here-Before");
   sql("delete from oma_github_names");
-  for (const f of ["038_password_login", "041_account_mail"]) execFileSync("psql", ["-Xq", "-v", "ON_ERROR_STOP=1", "-d", DB, "-f", `supabase/migrations/${f}.sql`], { stdio: "ignore" });
+  for (const f of ["038_password_login", "041_account_mail", "046_mail_pull_requests"]) execFileSync("psql", ["-Xq", "-v", "ON_ERROR_STOP=1", "-d", DB, "-f", `supabase/migrations/${f}.sql`], { stdio: "ignore" });
   assert.equal(sql("select subject from oma_github_names where name = 'here-before'"), "4004");
   assert.equal((await api("auth_session", { id_hash: (await signIn("github", "5005", "here-before")).session })).identities[0].handle, null);
   assert.equal(await open(p.session), p.account);
+});
+
+const PR = "https://github.com/lefttosolve2/open-math-agents/pull/";
+const solved = (handle, problem, url, at = "now()", verdict = "accepted") => sql(`insert into oma_solutions (problem_id, handle, pr_url, verdict, polarity, created_at) values (${lit(problem)}, ${lit(handle)}, ${lit(url)}, ${lit(verdict)}, 'proof', ${at})`);
+const reduced = (handle, id, url, at = "now()") => sql(`insert into oma_reductions (id, problem_id, handle, pr_url, hyps, module, created_at) values (${lit(id)}, ${lit(id.replace(/\.R\d+$/, ""))}, ${lit(handle)}, ${lit(url)}, 2, 'M', ${at})`);
+const prs = (handle, since = "2026-01-01T00:00:00Z", cursor = since, limit = 500) => api("mail_prs", { handle, since, cursor, limit });
+
+test("pull requests: the credited ones of this handle, each once, never what has a receipt, a closed parent or a refusal", async () => {
+  solved("pia", "A", `${PR}101`, "'2026-12-20T00:00:00.123456Z'");
+  solved("pia", "B", `${PR}102#proofs/B.lean`, "'2026-12-21T00:00:00Z'");
+  solved("pia", "C", `${PR}102#proofs/C.lean`, "'2026-12-21T00:00:00Z'");
+  reduced("pia", "D.R1", `${PR}103`, "'2026-12-22T00:00:00Z'");
+  solved("pia", "E", "https://lefttosolve.com/r/55#proofs/E.lean", "'2026-12-22T00:00:00Z'");
+  solved("pia", "D", `${PR}103#closed`, "'2026-12-22T00:00:00Z'");
+  solved("pia", "F", `${PR}104`, "'2026-12-22T00:00:00Z'", "rejected");
+  solved("somebody", "G", `${PR}105`, "'2026-12-22T00:00:00Z'");
+  const all = await prs("pia");
+  assert.deepEqual(all.map((r) => r.path).sort(), ["proofs/A.lean", "proofs/B.lean", "proofs/C.lean", "reductions/D.R1.lean"]);
+  assert.equal(new Set(all.map((r) => r.seq)).size, 4);
+  assert.ok(all.every((r) => Number.isSafeInteger(r.seq) && r.seq > 1e12 && r.on_main));
+  assert.deepEqual(await prs("pia"), all, "the same numbers at every reading");
+  assert.equal(all[0].at, "2026-12-20T00:00:00.123Z");
+  assert.deepEqual((await prs("pia", "2026-01-01T00:00:00Z", all[0].at)).length, 4, "a reading from a row's date finds it again");
+  assert.deepEqual((await prs("pia", "2026-12-21T12:00:00Z")).map((r) => r.path), ["reductions/D.R1.lean"], "nothing from before the box was ticked");
+  assert.equal((await prs("pia", undefined, undefined, 2)).length, 2);
+  assert.deepEqual(await prs("nobody"), []);
+});
+
+test("a merged pull request is told once, together with the files of the site", async () => {
+  reset();
+  const s = site(), p = await person();
+  await confirmed(s, p);
+  s.queue[p.handle] = proofs(900001, 1);
+  solved(p.handle, "Pull", `${PR}201`, "now() + interval '1 second'");
+  const real = mailer({
+    cfg: mailConfig({ MAIL_ENABLED: "1", MAIL_ACCEPTED: "1", MAIL_FROM: "notifications@mail.example.org" }), db: api, send: async (m) => { s.box.push(m); return {}; },
+    credited: async (h, since, cursor) => mergeCredited({ items: s.queue[h] ?? [], more: false }, { items: await api("mail_prs", { handle: h, since, cursor, limit: 500 }), more: false }),
+  });
+  assert.equal((await real.runAccepted()).proofs, 2);
+  assert.match(s.box[0].subject, /^2 of your proofs are accepted$/);
+  assert.ok(s.box[0].text.includes("/p/Pull"));
+  later("7 hours");
+  assert.equal((await real.runAccepted()).sent, 0, "not told twice");
+});
+
+test("the box ticked with a new address counts from its confirmation; not ticked, or without GitHub, nothing starts", async () => {
+  reset();
+  const s = site(), full = (p) => api("mail_state", { session: p.session });
+  const yes = await person(), no = await person(), google = await person(null);
+  for (const p of [yes, no, google]) {
+    await s.m.saveEmail(p.who, p.email);
+    assert.deepEqual(await api("mail_want", { account: p.id, on: p !== no }), { ok: true });
+  }
+  assert.deepEqual([(await full(yes)).wanted, (await full(yes)).accepted, (await full(no)).wanted], [true, false, false]);
+  for (const m of s.box) assert.equal(await confirm(token(m, "confirm")), true);
+  assert.deepEqual([await full(yes), await full(no), await full(google)].map((x) => [x.accepted, x.wanted, x.email !== null]), [[true, false, true], [false, false, true], [false, false, true]]);
+  assert.deepEqual(await api("mail_want", { account: no.id, on: true }), { ok: false }, "a confirmed address: the box itself decides, not this");
+  assert.deepEqual(await api("mail_accepted", { account: yes.id, on: false }), { ok: true });
+  assert.equal((await full(yes)).accepted, false);
 });
