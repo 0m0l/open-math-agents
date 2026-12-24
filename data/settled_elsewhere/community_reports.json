@@ -8920,6 +8920,17 @@
     "Cameron-Lyons",
     "jswiergo"
    ]
+  },
+  "mo-280797": {
+   "reason": "Community review (issue 190668): The question formalized in mo-280797 was already settled on MathOverflow at https://mathoverflow.net/questions/280797 before being submitted as an open problem. As the Lean statement header itself notes, Anton Petrunin answered the question affirmatively (`\"The answer is 'yes'.\"`) using the convergence of gradient flows of semiconcave functions under Gromov-Hausdorff limits. Verified details: - The statement docstring records: `Claim (question by asv, answered \"yes\" by Anton Petrunin)`. - Web search confirms https://mathoverflow.net/questions/280797 contains Anton Petrunin's affirmative answer (`\"The answer is 'yes'.\"`) via gradient flows of semiconcave functions. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-280797.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-280797.lean",
+   "source": "https://mathoverflow.net/questions/280797",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/190668",
+   "date": "2026-12-24",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "nlhoahiep"
+   ]
   }
  }
 }
