@@ -6,9 +6,9 @@ import Mathlib
 -- Credit: @PaulClark4AWC
 -- Each H becomes its own step once this file is accepted. Proving all of them closes the problem.
 --
--- What is proved here, with no gaps: a counterexample has n >= 2 (b + 3)^2, that is three or more
--- digits in every base and, with three digits in base b + 3, a leading digit of at least 2 there
--- (theorems small and lead_one).
+-- What is proved here, with no gaps: a counterexample has n >= 3 (b + 3)^2, that is three or more
+-- digits in every base and, with three digits in base b + 3, a leading digit of at least 3 there
+-- (theorems small, lead_one and lead_two).
 -- * A two-digit palindrome in base B is d (B + 1) with d < B (theorems dig2, pal2).
 -- * If n < (b + 2)^2, n has two digits in bases b + 2 and b + 3, so (b + 3)(b + 4) divides n, while
 --   n = d (b + 3) with d < b + 2. Impossible.
@@ -19,17 +19,20 @@ import Mathlib
 --   n = 2 C^2 + 3 C + 2 (digits 2, 3, 2), so n = 2 D^2 + 7 D + 7 in base D = b + 1. For D >= 8 a
 --   palindrome there would need q D = 7 D + 5; for D <= 7 the five values 46, 67, 92, 121, 154 are
 --   checked directly (theorem lead_one).
+-- * If 2 (b + 3)^2 <= n < 3 (b + 3)^2, then n = 2 B^2 + y B + 2. Base C forces n = 3 C^2 + 4 C + 3
+--   (digits 3, 4, 3), so n = 3 D^2 + 10 D + 10 in base D, and a palindrome there would need
+--   q D = 10 D + 7, impossible for D >= 11; b < 10 is checked value by value (theorem lead_two).
 -- What is left (palindromes in three consecutive bases do occur in this range, e.g. 178 for b = 6):
--- H1: 2 (b + 3)^2 <= n < (b + 3)^3, three digits in base b + 3 with leading digit at least 2.
+-- H1: 3 (b + 3)^2 <= n < (b + 3)^3, three digits in base b + 3 with leading digit at least 3.
 -- H2: n >= (b + 3)^3.
 
 namespace OMA.R_is_there_a_number_that_is_a_palindrome_in_four_consecutive_n_p_0119_R1
 
 open OMA.S_is_there_a_number_that_is_a_palindrome_in_four_consecutive_n_p_0119
 
-/-- Counterexamples with three digits and leading digit at least 2 in the largest base. -/
+/-- Counterexamples with three digits and leading digit at least 3 in the largest base. -/
 def H1 : Prop :=
-  ∀ n b : ℕ, 2 ≤ b → 2 * (b + 3) ^ 2 ≤ n → n < (b + 3) ^ 3 →
+  ∀ n b : ℕ, 2 ≤ b → 3 * (b + 3) ^ 2 ≤ n → n < (b + 3) ^ 3 →
     ¬ ∀ i < 4, IsNontrivialPalindrome (b + i) n
 
 /-- Counterexamples with at least four digits in the largest base. -/
@@ -208,6 +211,97 @@ theorem lead_one (n b : ℕ) (hb : 2 ≤ b) (h1 : IsNontrivialPalindrome (b + 1)
     · have := Nat.mul_le_mul_right (b + 1) hq8
       linarith
 
+set_option maxHeartbeats 4000000 in
+theorem lead_two_small (n b : ℕ) (hb : 2 ≤ b) (hb10 : b < 10) (h0 : IsNontrivialPalindrome b n)
+    (h1 : IsNontrivialPalindrome (b + 1) n)
+    (h2 : IsNontrivialPalindrome (b + 2) n) (h3 : IsNontrivialPalindrome (b + 3) n)
+    (hlo : 2 * (b + 3) ^ 2 ≤ n) (hhi : n < 3 * (b + 3) ^ 2) : False := by
+    interval_cases b <;> interval_cases n <;>
+      first
+      | (norm_num [IsNontrivialPalindrome] at h3; done)
+      | (norm_num [IsNontrivialPalindrome] at h2; done)
+      | (norm_num [IsNontrivialPalindrome] at h1; done)
+      | (norm_num [IsNontrivialPalindrome] at h0; done)
+
+set_option maxHeartbeats 1000000 in
+theorem lead_two (n b : ℕ) (hb : 2 ≤ b) (h0 : IsNontrivialPalindrome b n)
+    (h1 : IsNontrivialPalindrome (b + 1) n)
+    (h2 : IsNontrivialPalindrome (b + 2) n) (h3 : IsNontrivialPalindrome (b + 3) n)
+    (hlo : 2 * (b + 3) ^ 2 ≤ n) (hhi : n < 3 * (b + 3) ^ 2) : False := by
+  rcases Nat.lt_or_ge b 10 with hb10 | hb10
+  · exact lead_two_small n b hb hb10 h0 h1 h2 h3 hlo hhi
+  have hbb : 10 * b ≤ b * b := Nat.mul_le_mul_right b hb10
+  -- base B = b + 3: leading digit 2
+  obtain ⟨x, y, hy, hn⟩ := rep3 (b + 3) n (by omega) h3 (by nlinarith) (by nlinarith)
+  have hx : x = 2 := by
+    rcases Nat.lt_or_ge x 2 with h | h
+    · have := Nat.mul_le_mul_right ((b + 3) * (b + 3)) (show x ≤ 1 by omega)
+      nlinarith
+    · rcases Nat.lt_or_ge x 3 with h' | h'
+      · omega
+      · have := Nat.mul_le_mul_right ((b + 3) * (b + 3)) h'
+        nlinarith
+  subst hx
+  -- base C = b + 2: n = 3 C^2 + 4 C + 3
+  obtain ⟨u, v, hv, hn2⟩ := rep3 (b + 2) n (by omega) h2 (by nlinarith) (by nlinarith)
+  have hyC : y * (b + 2) ≤ (b + 2) * (b + 2) := Nat.mul_le_mul_right _ (by omega)
+  have key : n = 3 * ((b + 2) * (b + 2)) + 4 * (b + 2) + 3 := by
+    rcases Nat.lt_or_ge u 4 with hu | hu
+    · interval_cases u
+      · nlinarith
+      · have := Nat.mul_le_mul_right (b + 2) (show v ≤ b + 1 by omega)
+        nlinarith
+      · -- u = 2: v C = (4 + y) C + y + 2
+        have e : v * (b + 2) = (4 + y) * (b + 2) + (y + 2) := by linarith
+        rcases Nat.lt_or_ge (4 + y) v with h4 | h4
+        · have := Nat.mul_le_mul_right (b + 2) (show 5 + y ≤ v by omega)
+          rcases Nat.lt_or_ge (y + 2) (b + 2) with hy2 | hy2
+          · nlinarith
+          · omega
+        · have := Nat.mul_le_mul_right (b + 2) h4
+          nlinarith
+      · -- u = 3: (C + v) C = (4 + y) C + y + 1
+        have e : ((b + 2) + v) * (b + 2) = (4 + y) * (b + 2) + (y + 1) := by linarith
+        rcases Nat.lt_or_ge (4 + y) ((b + 2) + v) with h4 | h4
+        · rcases Nat.lt_or_ge (5 + y) ((b + 2) + v) with h5 | h5
+          · have := Nat.mul_le_mul_right (b + 2) (show 6 + y ≤ (b + 2) + v by omega)
+            nlinarith
+          · have hcv : (b + 2) + v = 5 + y := by omega
+            rw [hcv] at e
+            have hy1 : y + 1 = b + 2 := by linarith
+            have : v = 4 := by omega
+            subst this
+            have : y = b + 1 := by omega
+            subst this
+            linarith
+        · have := Nat.mul_le_mul_right (b + 2) h4
+          nlinarith
+    · exfalso
+      have := Nat.mul_le_mul_right ((b + 2) * (b + 2)) hu
+      have h12 := Nat.mul_le_mul_right (b + 2) (show 12 ≤ b + 2 by omega)
+      nlinarith
+  -- base D = b + 1: n = 3 D^2 + 10 D + 10
+  obtain ⟨p, q, hq, hn3⟩ := rep3 (b + 1) n (by omega) h1 (by nlinarith) (by nlinarith)
+  have hq' : q * (b + 1) ≤ b * (b + 1) := Nat.mul_le_mul_right _ (by omega)
+  have hp : p = 3 := by
+    rcases Nat.lt_or_ge p 3 with h | h
+    · exfalso
+      have := Nat.mul_le_mul_right ((b + 1) * (b + 1)) (show p ≤ 2 by omega)
+      nlinarith
+    · rcases Nat.lt_or_ge p 4 with h' | h'
+      · omega
+      · exfalso
+        have := Nat.mul_le_mul_right ((b + 1) * (b + 1)) h'
+        have h11 := Nat.mul_le_mul_right (b + 1) (show 11 ≤ b + 1 by omega)
+        nlinarith
+  subst hp
+  have hq10 : q * (b + 1) = 10 * (b + 1) + 7 := by linarith
+  rcases Nat.lt_or_ge q 11 with hq11 | hq11
+  · have := Nat.mul_le_mul_right (b + 1) (show q ≤ 10 by omega)
+    linarith
+  · have := Nat.mul_le_mul_right (b + 1) hq11
+    linarith
+
 theorem main : H1 → H2 → type_of% @OMA.S_is_there_a_number_that_is_a_palindrome_in_four_consecutive_n_p_0119.main := by
   intro h1 h2 ⟨n, b, _, hb, hp⟩
   rcases Nat.lt_or_ge n ((b + 3) ^ 2) with hs | hs
@@ -216,8 +310,11 @@ theorem main : H1 → H2 → type_of% @OMA.S_is_there_a_number_that_is_a_palindr
     exact small n b hb p2 p3 hs
   · rcases Nat.lt_or_ge n (2 * (b + 3) ^ 2) with hl | hl
     · exact lead_one n b hb (hp 1 (by norm_num)) (hp 2 (by norm_num)) (hp 3 (by norm_num)) hs hl
+    rcases Nat.lt_or_ge n (3 * (b + 3) ^ 2) with hl2 | hl2
+    · exact lead_two n b hb (hp 0 (by norm_num)) (hp 1 (by norm_num)) (hp 2 (by norm_num))
+        (hp 3 (by norm_num)) hl hl2
     rcases Nat.lt_or_ge n ((b + 3) ^ 3) with ht | ht
-    · exact h1 n b hb hl ht hp
+    · exact h1 n b hb hl2 ht hp
     · exact h2 n b hb ht hp
 
 end OMA.R_is_there_a_number_that_is_a_palindrome_in_four_consecutive_n_p_0119_R1
