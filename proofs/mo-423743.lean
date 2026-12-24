@@ -1,32 +1,17 @@
 import OMAStatements.S_mo_423743
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_423743.main := by
-  intro K I _ hs a b A B
+  intro K I _ roots a b A B
+  have lift (c t : K) (h : c * t ^ 2 = 0) : c * t = 0 := by
+    rw [sq, ← mul_assoc] at h
+    exact (mul_eq_zero.mp h).elim id (fun ht => by rw [ht, mul_zero])
   constructor
-  · intro h u v hu hv hAB
-    obtain ⟨y, hy⟩ := hs u
-    obtain ⟨z, hz⟩ := hs v
-    obtain ⟨x, hx⟩ := hs (-(a*u + b*v))
-    have hx0 : x = 0 := by
-      rw [hu, hv] at hx
-      simp at hx
-      exact hx
-    have := h x y z (by rw [hx, hy, hz]; ring) hx0
-      (by
-        have : (a*y)^2 = 0 := by
-          have : (a*y)^2 = a*(a*u) := by rw [← hy]; ring
-          rw [this, hu, mul_zero]
-        exact pow_eq_zero_iff two_ne_zero |>.1 this)
-      (by
-        have : (b*z)^2 = 0 := by
-          have : (b*z)^2 = b*(b*v) := by rw [← hz]; ring
-          rw [this, hv, mul_zero]
-        exact pow_eq_zero_iff two_ne_zero |>.1 this)
-      (by intro i; rw [hy, hz]; exact hAB i)
-    rw [← hy, ← hz, this.2.1, this.2.2]
+  · intro reg u v hu hv h
+    obtain ⟨y, rfl⟩ := roots u
+    obtain ⟨z, rfl⟩ := roots v
+    obtain ⟨_, rfl, rfl⟩ := reg 0 y z (by simp [hu, hv]) rfl (lift a y hu) (lift b z hv) h
     simp
-  · intro h x y z _ hx hy hz hAB
-    have := h (y^2) (z^2) (by rw [pow_two, ← mul_assoc, hy, zero_mul])
-      (by rw [pow_two, ← mul_assoc, hz, zero_mul]) hAB
-    exact ⟨hx, pow_eq_zero_iff two_ne_zero |>.1 this.1, pow_eq_zero_iff two_ne_zero |>.1 this.2⟩
+  · intro lin x y z _ hx hy hz h
+    have h' := lin (y^2) (z^2) (by rw [sq, ← mul_assoc, hy, zero_mul])
+      (by rw [sq, ← mul_assoc, hz, zero_mul]) h
+    exact ⟨hx, eq_zero_of_pow_eq_zero h'.1, eq_zero_of_pow_eq_zero h'.2⟩
