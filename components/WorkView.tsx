@@ -224,7 +224,7 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
   // Read in part (the ledger or the desk did not answer): never fewer points than the board gives, and the page says so.
   const own = read ? p?.points : undefined, part = read && !(w.profile.ok && w.profile.value.complete);
   const points = part ? Math.max(own ?? 0, onBoard?.points ?? 0) : own ?? onBoard?.points ?? 0;
-  const known = (read && !part) || (full && (read || !!onBoard)); // (both read in part: the sum may be far too low, so none is given)
+  const known = (read && !part) || (full && !!onBoard); // (read in part and not on the board, which stops at 500 people: the sum may be too low, so none is given)
   const apart = boardNames(h, board).slice(1);
   const extra = p?.compensation ?? [], extraPoints = extra.reduce((a, c) => a + c.points, 0);
   const held = [...proofs, ...extra].reduce((a, s) => a + (s.held ?? 0), 0);

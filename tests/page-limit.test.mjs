@@ -41,6 +41,17 @@ test("crawlers share one number, whatever their address", async () => {
   assert.deepEqual([...w.used.keys()], ["crawlers"]);
 });
 
+test("the preview of a shared certificate does not fail because crawlers used up their number", async () => {
+  const w = worker(1);
+  for (const ip of ["192.0.2.1", "192.0.2.2"]) await w.get("/c/erdos-1/someone", { ip, ua: "Mozilla/5.0 (compatible; GPTBot/1.2)" });
+  const previews = ["Twitterbot/1.0", "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)", "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)",
+    "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)", "LinkedInBot/1.0 (compatible; Mozilla/5.0)", "TelegramBot (like TwitterBot)", "WhatsApp/2.23.20.0"];
+  for (const [i, ua] of previews.entries()) {
+    assert.equal((await w.get("/c/erdos-1/someone", { ip: `198.51.100.${i}`, ua })).status, 200, ua);
+    assert.equal((await w.get("/c/erdos-1/someone", { ip: `198.51.100.${i}`, ua })).status, 429, ua); // (still limited, each address for itself)
+  }
+});
+
 test("every other page and the desk never ask the limiter", async () => {
   const w = worker(0);
   for (const p of ["/", "/live", "/live/status", "/search", "/contributors", "/p/erdos-1", "/a/someone", "/api/live", "/api/submit", "/api/queue", "/api/desk/next?handle=x", "/chemistry", "/login"]) {

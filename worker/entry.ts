@@ -453,14 +453,17 @@ async function problemLimited(req: Request, env: unknown): Promise<Response | nu
 // Certificates and searches are made for each request, never served from the page cache or only for one minute: a certificate
 // asks the database that holds the claims for one row and the queue's D1 for a few, a search reads the catalogue's index, which
 // the desk reads too. An address may make PAGE_RL (120) of the two together a minute per Cloudflare location, and all crawlers
-// together the same (each accepted result has a certificate link, tens of thousands of them). No binding, or the limiter
-// failing: no limit.
+// together the same (each accepted result has a certificate link, tens of thousands of them). The readers that make the preview
+// of a shared link (X, Facebook, Discord, Slack...) count per address like people, so that no crawler can use up their number.
+// No binding, or the limiter failing: no limit.
+const PREVIEW = /twitterbot|facebookexternalhit|facebot|discordbot|slackbot|telegrambot|linkedinbot|redditbot|pinterestbot/i;
 const COSTLY = /^\/(c\/|api\/(certificate|search)$|search$)/;
 async function pageLimited(req: Request, url: URL, env: unknown): Promise<Response | null> {
   const limiter = (env as { PAGE_RL?: Limiter } | null)?.PAGE_RL;
   const ip = req.headers.get("cf-connecting-ip");
   if (!limiter || !ip || !COSTLY.test(url.pathname) || (url.pathname === "/search" && !url.search)) return null;
-  const key = CRAWLER.test(req.headers.get("user-agent") ?? "") ? "crawlers" : ip;
+  const ua = req.headers.get("user-agent") ?? "";
+  const key = CRAWLER.test(ua) && !PREVIEW.test(ua) ? "crawlers" : ip;
   try {
     if ((await limiter.limit({ key })).success) return null;
   } catch {
