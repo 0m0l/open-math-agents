@@ -1,240 +1,169 @@
 import OMAStatements.S_mo_87805
 import Mathlib
 
-open OMA.S_mo_87805 in
+namespace OMA_H_S
+open OMA.S_mo_87805
+
+lemma s2 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+lemma irr5 : Irrational (Real.sqrt 5) := by
+  have : Nat.Prime 5 := by norm_num
+  exact_mod_cast this.irrational_sqrt
+lemma inv_phi : goldenPhi⁻¹ = (Real.sqrt 5 - 1) / 2 := by
+  apply inv_eq_of_mul_eq_one_right
+  unfold goldenPhi
+  linear_combination (1/4 : ℝ) * s2
+lemma irrPhi : Irrational goldenPhi := by
+  have h := (irr5.ratCast_add 1).div_ratCast (q := 2) (by norm_num)
+  simpa [goldenPhi] using h
+lemma irrM : Irrational (-goldenPhi⁻¹) := irrPhi.inv.neg
+lemma mv (v : Fin 2 → ℝ) : catMatR.mulVec v = ![2 * v 0 + v 1, v 0 + v 1] := by
+  ext i; fin_cases i <;> simp [catMatR, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+lemma ep : catMatR.mulVec vecPlus = lamPlus • vecPlus := by
+  rw [mv]; ext i; fin_cases i <;> simp [vecPlus, goldenPhi, lamPlus]
+  · linear_combination (-1/4 : ℝ) * s2
+  · ring
+lemma emn : catMatR.mulVec vecMinus = lamMinus • vecMinus := by
+  rw [mv]; ext i; fin_cases i <;> simp [vecMinus, inv_phi, lamMinus]
+  · linear_combination (-1/4 : ℝ) * s2
+  · ring
+lemma inj (p w : Fin 2 → ℝ) (h0 : Irrational (w 0)) (h1 : w 1 = 1) :
+    Function.Injective (fun s : ℝ => toTorus2 (p + s • w)) := by
+  intro a b h
+  simp only [toTorus2, Prod.mk.injEq] at h
+  obtain ⟨hx, hy⟩ := h
+  rw [QuotientAddGroup.eq, AddSubgroup.mem_zmultiples_iff] at hx hy
+  obtain ⟨m, hm⟩ := hx
+  obtain ⟨n, hn⟩ := hy
+  simp [h1] at hm hn
+  have e : (n:ℝ) * w 0 = m := by rw [hn, hm]; ring
+  by_cases hz : n = 0
+  · subst hz; simp at hn; linarith
+  · exact absurd e ((h0.intCast_mul hz).ne_int m)
+end OMA_H_S
+
+open OMA.S_mo_87805 OMA_H_S in
 theorem OMA.solution : type_of% @OMA.S_mo_87805.main := by
-  have hsq5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  have hsqrt5_gt : (2 : ℝ) < Real.sqrt 5 := by
-    have h4 : (2 : ℝ) ^ 2 < 5 := by norm_num
-    nlinarith [Real.sqrt_nonneg 5, hsq5]
-  have hsqrt5_lt : Real.sqrt 5 < 3 := by
-    nlinarith [Real.sqrt_nonneg 5, hsq5]
-  have hphi_pos : 0 < goldenPhi := by unfold goldenPhi; linarith
-  have hphi_inv : goldenPhi⁻¹ = (Real.sqrt 5 - 1) / 2 := by
-    apply inv_eq_of_mul_eq_one_right
-    unfold goldenPhi; nlinarith [hsq5]
-  have hcat_det : catMat.det = 1 := by
-    simp [catMat, Matrix.det_fin_two_of]
-  have hcat_tr : catMat.trace = 3 := by
-    simp [catMat, Matrix.trace, Matrix.diag, Fin.sum_univ_two]
-  have hmul1 : catMat * catMatInv = 1 := by
-    ext i j; fin_cases i <;> fin_cases j <;>
-      simp [catMat, catMatInv, Matrix.mul_apply, Fin.sum_univ_two]
-  have hmul2 : catMatInv * catMat = 1 := by
-    ext i j; fin_cases i <;> fin_cases j <;>
-      simp [catMat, catMatInv, Matrix.mul_apply, Fin.sum_univ_two]
-  have hirr5 : Irrational (Real.sqrt 5) := Nat.Prime.irrational_sqrt (by norm_num : Nat.Prime 5)
-  have hsub_det : (catMat - 1).det = -1 := by
-    rw [Matrix.det_fin_two]; simp [catMat]
-  have hlam :
-      1 < lamPlus ∧ 0 < lamMinus ∧ lamMinus < 1 ∧ lamPlus * lamMinus = 1 ∧
-      lamPlus + lamMinus = 3 ∧ lamPlus = goldenPhi ^ 2 ∧ lamMinus = (goldenPhi⁻¹) ^ 2 := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  have hs := OMA_H_S.s2
+  have h0 := Real.sqrt_nonneg 5
+  have hlo : 2 < Real.sqrt 5 := by nlinarith
+  have hhi : Real.sqrt 5 < 3 := by nlinarith
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_⟩
+    · simp [catMat, Matrix.det_fin_two]
+    · simp [catMat, Matrix.trace_fin_two]
+    · decide
+    · decide
+  · intro t
+    simp [catMatR, Matrix.det_fin_two]; ring
+  · have hd : (Polynomial.X ^ 2 - 3 * Polynomial.X + 1 : Polynomial ℚ).natDegree = 2 := by
+      compute_degree!
+    rw [Polynomial.irreducible_iff_roots_eq_zero_of_degree_le_three (by omega) (by omega)]
+    apply Multiset.eq_zero_of_forall_notMem
+    intro x hx
+    rw [Polynomial.mem_roots'] at hx
+    have h := hx.2
+    simp [Polynomial.IsRoot] at h
+    have h' : ((x:ℝ))^2 - 3 * x + 1 = 0 := by exact_mod_cast h
+    have : (Real.sqrt 5 - (2 * (x:ℝ) - 3)) * (Real.sqrt 5 + (2 * (x:ℝ) - 3)) = 0 := by
+      linear_combination hs - 4 * h'
+    rcases mul_eq_zero.1 this with e | e
+    · exact irr5.ne_rat (2 * x - 3) (by push_cast; linarith)
+    · exact irr5.ne_rat (3 - 2 * x) (by push_cast; linarith)
+  · refine ⟨by simp [catMat, Matrix.det_fin_two], fun v => ⟨![v 1, v 0 - v 1], ?_⟩⟩
+    ext i; fin_cases i <;> simp [catMat, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  · refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ep, emn, ?_⟩
     · unfold lamPlus; linarith
     · unfold lamMinus; linarith
     · unfold lamMinus; linarith
-    · unfold lamPlus lamMinus; nlinarith [hsq5]
+    · unfold lamPlus lamMinus; linear_combination (-1/4 : ℝ) * hs
     · unfold lamPlus lamMinus; ring
-    · unfold lamPlus goldenPhi; nlinarith [hsq5]
-    · unfold lamMinus; rw [hphi_inv]; nlinarith [hsq5]
-  have hv_plus : catMatR.mulVec vecPlus = lamPlus • vecPlus := by
-    ext i; fin_cases i <;>
-      simp [catMatR, vecPlus, lamPlus, goldenPhi, Matrix.mulVec, dotProduct, Fin.sum_univ_two] <;>
-      nlinarith [hsq5]
-  have hv_minus : catMatR.mulVec vecMinus = lamMinus • vecMinus := by
-    ext i; fin_cases i <;>
-      simp [catMatR, vecMinus, lamMinus, hphi_inv, Matrix.mulVec, dotProduct, Fin.sum_univ_two] <;>
-      nlinarith [hsq5]
-  have htorus_eq : ∀ x y : ℝ, (x : AddCircle (1 : ℝ)) = (y : AddCircle (1 : ℝ)) →
-      ∃ m : ℤ, x - y = m := by
-    intro x y h
-    have h0 : ((x - y : ℝ) : AddCircle (1 : ℝ)) = 0 := by
-      have := congrArg (· - (y : AddCircle (1 : ℝ))) h
-      simpa using this
-    rw [AddCircle.coe_eq_zero_iff] at h0
-    rcases h0 with ⟨m, hm⟩
-    exact ⟨m, by simpa using hm.symm⟩
-  refine ⟨⟨hcat_det, hcat_tr, hmul1, hmul2⟩, ?_, ?_, ⟨hsub_det, ?_⟩,
-    ⟨hlam, hv_plus, hv_minus, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
-  · intro t
-    rw [Matrix.det_fin_two]; simp [catMatR]; ring
-  · set P : Polynomial ℚ := Polynomial.X ^ 2 - 3 * Polynomial.X + 1
-    have hdeg : P.natDegree = 2 := by
-      have hP : P = Polynomial.X ^ 2 - Polynomial.C 3 * Polynomial.X + Polynomial.C 1 := by
-        dsimp only [P]
-        rw [show (3 : Polynomial ℚ) = Polynomial.C 3 by simp [Polynomial.C_ofNat],
-            show (1 : Polynomial ℚ) = Polynomial.C 1 by simp]
-      rw [hP]
-      apply le_antisymm
-      · refine (Polynomial.natDegree_add_le _ _).trans (max_le ?_ (by simp))
-        refine (Polynomial.natDegree_sub_le _ _).trans (max_le ?_ ?_)
-        · simp [Polynomial.natDegree_X_pow]
-        · exact (Polynomial.natDegree_C_mul_le 3 Polynomial.X).trans (by
-            simp [Polynomial.natDegree_X])
-      · refine Polynomial.le_natDegree_of_ne_zero ?_
-        rw [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_X_pow,
-            Polynomial.coeff_C_mul, Polynomial.coeff_X, Polynomial.coeff_C]
-        norm_num
-    refine ⟨?_, ?_⟩
-    · intro hu
-      have h0 := Polynomial.natDegree_eq_zero_of_isUnit hu
-      omega
-    · intro a b hab
-      by_cases ha0 : a.natDegree = 0
-      · left; exact Polynomial.isUnit_iff_degree_eq_zero.mpr (by
-          have hna : a ≠ 0 := fun h => by
-            rw [h, zero_mul] at hab
-            have := congrArg Polynomial.natDegree hab; simp [hdeg] at this
-          rw [Polynomial.degree_eq_natDegree hna, ha0]; rfl)
-      · by_cases hb0 : b.natDegree = 0
-        · right; exact Polynomial.isUnit_iff_degree_eq_zero.mpr (by
-            have hnb : b ≠ 0 := fun h => by
-              rw [h, mul_zero] at hab
-              have := congrArg Polynomial.natDegree hab; simp [hdeg] at this
-            rw [Polynomial.degree_eq_natDegree hnb, hb0]; rfl)
-        · exfalso
-          have hna : a ≠ 0 := fun h => by
-            rw [h, zero_mul] at hab
-            have := congrArg Polynomial.natDegree hab; simp [hdeg] at this
-          have hnb : b ≠ 0 := fun h => by
-            rw [h, mul_zero] at hab
-            have := congrArg Polynomial.natDegree hab; simp [hdeg] at this
-          have hsum : a.natDegree + b.natDegree = 2 := by
-            rw [← Polynomial.natDegree_mul hna hnb, ← hab, hdeg]
-          have ha1 : a.natDegree = 1 := by omega
-          have hr : ∃ r : ℚ, a.eval r = 0 := by
-            refine ⟨-a.coeff 0 / a.coeff 1, ?_⟩
-            have ha_eq := Polynomial.eq_X_add_C_of_natDegree_le_one (le_of_eq ha1)
-            have hc1 : a.coeff 1 ≠ 0 := by
-              rw [← ha1]; exact Polynomial.leadingCoeff_ne_zero.mpr hna
-            have hev := congrArg (Polynomial.eval (-a.coeff 0 / a.coeff 1)) ha_eq
-            rw [hev]
-            simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C,
-              Polynomial.eval_X]
-            field_simp [hc1]; ring
-          rcases hr with ⟨r, hra⟩
-          have hrP : r ^ 2 - 3 * r + 1 = 0 := by
-            have := congrArg (Polynomial.eval r) hab
-            simp [P, hra] at this
-            exact this
-          have h5q : ((2 * r - 3 : ℚ) : ℝ) ^ 2 = 5 := by
-            have hq : (2 * r - 3) ^ 2 = 5 := by linarith
-            exact_mod_cast hq
-          have h5eq : Real.sqrt 5 = |(2 * r - 3 : ℚ)| := by
-            have := Real.sqrt_sq_eq_abs ((2 * r - 3 : ℚ) : ℝ)
-            rw [h5q] at this
-            simpa using this
-          exact hirr5 ⟨|2 * r - 3|, by simpa [Rat.cast_abs] using h5eq.symm⟩
-  · intro v
-    refine ⟨![v 1, v 0 - v 1], ?_⟩
-    have h1 : (catMat - 1).mulVec ![v 1, v 0 - v 1] = v := by
-      ext i; fin_cases i <;>
-        simp [catMat, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-    exact h1
-  · rw [Fintype.linearIndependent_iff]
-    intro f hf
-    have h0 := congrFun hf 0
-    have h1 := congrFun hf 1
-    simp [Fin.sum_univ_two, vecPlus, vecMinus] at h0 h1
-    have hdet_ne : goldenPhi + goldenPhi⁻¹ ≠ 0 := by linarith [hphi_pos, inv_pos.mpr hphi_pos]
-    have hf0 : f 0 = 0 := by
-      have : f 0 * (goldenPhi + goldenPhi⁻¹) = 0 := by linear_combination h0 + goldenPhi⁻¹ * h1
-      exact (mul_eq_zero.mp this).resolve_right hdet_ne
-    have hf1 : f 1 = 0 := by linarith
-    intro i; fin_cases i <;> assumption
-  · refine ⟨?_, ?_, ?_, ?_, map_zero catTorus, ?_⟩
-    · refine Continuous.prodMk ?_ ?_
-      · exact ((continuous_fst.add continuous_fst).add continuous_snd).congr
-          fun ⟨x, y⟩ => by simp [catTorus, two_zsmul]
-      · exact continuous_fst.add continuous_snd
-    · refine Continuous.prodMk ?_ ?_
-      · exact continuous_fst.sub continuous_snd
-      · exact (continuous_fst.neg.add (continuous_snd.add continuous_snd)).congr
-          fun ⟨x, y⟩ => by simp [catTorusInv, two_zsmul]
-    · rintro ⟨x, y⟩
-      refine Prod.ext ?_ ?_ <;> simp only [catTorus, catTorusInv, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
-        two_zsmul] <;> abel
-    · rintro ⟨x, y⟩
-      refine Prod.ext ?_ ?_ <;> simp only [catTorus, catTorusInv, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
-        two_zsmul] <;> abel
+    · unfold lamPlus goldenPhi; linear_combination (-1/4 : ℝ) * hs
+    · rw [inv_phi]; unfold lamMinus; linear_combination (-1/4 : ℝ) * hs
+    · rw [LinearIndependent.pair_iff]
+      intro a b h
+      have e0 := congrFun h 0
+      have e1 := congrFun h 1
+      simp [vecPlus, vecMinus] at e0 e1
+      rw [inv_phi] at e0; unfold goldenPhi at e0
+      have hb : b = -a := by linarith
+      subst hb
+      have : a * Real.sqrt 5 = 0 := by linear_combination e0
+      have ha : a = 0 := (mul_eq_zero.1 this).resolve_right (by positivity)
+      simp [ha]
+  · refine ⟨?_, ?_, ?_, ?_, map_zero _, ?_⟩
+    · show Continuous (fun p : Torus2 => ((2 : ℤ) • p.1 + p.2, p.1 + p.2))
+      fun_prop
+    · show Continuous (fun p : Torus2 => (p.1 - p.2, -p.1 + (2 : ℤ) • p.2))
+      fun_prop
+    · intro p
+      refine Prod.ext ?_ ?_
+      · show ((2 : ℤ) • p.1 + p.2) - (p.1 + p.2) = p.1
+        abel
+      · show -((2 : ℤ) • p.1 + p.2) + (2:ℤ) • (p.1 + p.2) = p.2
+        simp only [two_zsmul]; abel
+    · intro p
+      refine Prod.ext ?_ ?_
+      · show (2:ℤ) • (p.1 - p.2) + (-p.1 + (2 : ℤ) • p.2) = p.1
+        simp only [two_zsmul]; abel
+      · show (p.1 - p.2) + (-p.1 + (2 : ℤ) • p.2) = p.2
+        simp only [two_zsmul]; abel
     · intro v
-      refine Prod.ext ?_ ?_ <;>
-        simp [catTorus, toTorus2, catMatR, Matrix.mulVec, dotProduct, Fin.sum_univ_two, two_zsmul, two_mul]
+      rw [mv]
+      refine Prod.ext ?_ ?_
+      · show (2:ℤ) • ((v 0 : ℝ) : AddCircle (1:ℝ)) + ((v 1 : ℝ) : AddCircle (1:ℝ)) = ((2 * v 0 + v 1 : ℝ) : AddCircle (1:ℝ))
+        rw [two_zsmul, two_mul]; rfl
+      · rfl
   · intro p t
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · rw [Matrix.mulVec_add, Matrix.mulVec_smul, hv_minus, smul_smul, mul_comm]
-    · rw [Matrix.mulVec_add, Matrix.mulVec_smul, hv_plus, smul_smul, mul_comm]
-    · intro s1 s2 h
-      have h0 := htorus_eq (p 0 + s1 * -goldenPhi⁻¹) (p 0 + s2 * -goldenPhi⁻¹) (congrArg Prod.fst h)
-      have h1 := htorus_eq (p 1 + s1 * 1) (p 1 + s2 * 1) (congrArg Prod.snd h)
-      rcases h0 with ⟨m0, hm0⟩; rcases h1 with ⟨m1, hm1⟩
-      by_contra hne
-      have hm1_ne : (m1 : ℝ) ≠ 0 := by
-        intro hz; have : s1 = s2 := by linarith
-        exact hne this
-      have hm1_eq : s1 - s2 = m1 := by linarith
-      have hphi_eq : (m1 : ℝ) * goldenPhi⁻¹ = -(m0 : ℝ) := by
-        rw [← hm1_eq]; linarith
-      have hq : Real.sqrt 5 = ((-2 * (m0 : ℚ) / m1 + 1 : ℚ) : ℝ) := by
-        rw [hphi_inv] at hphi_eq
-        have hm1q : (m1 : ℝ) ≠ 0 := hm1_ne
-        push_cast; field_simp [hm1q]; linarith
-      exact hirr5 ⟨-2 * (m0 : ℚ) / m1 + 1, hq.symm⟩
-    · intro s1 s2 h
-      have h0 := htorus_eq (p 0 + s1 * goldenPhi) (p 0 + s2 * goldenPhi) (congrArg Prod.fst h)
-      have h1 := htorus_eq (p 1 + s1 * 1) (p 1 + s2 * 1) (congrArg Prod.snd h)
-      rcases h0 with ⟨m0, hm0⟩; rcases h1 with ⟨m1, hm1⟩
-      by_contra hne
-      have hm1_ne : (m1 : ℝ) ≠ 0 := by
-        intro hz; have : s1 = s2 := by linarith
-        exact hne this
-      have hm1_eq : s1 - s2 = m1 := by linarith
-      have hphi_eq : (m1 : ℝ) * goldenPhi = (m0 : ℝ) := by
-        rw [← hm1_eq]; linarith
-      have hq : Real.sqrt 5 = ((2 * (m0 : ℚ) / m1 - 1 : ℚ) : ℝ) := by
-        unfold goldenPhi at hphi_eq
-        push_cast; field_simp [hm1_ne]; nlinarith
-      exact hirr5 ⟨2 * (m0 : ℚ) / m1 - 1, hq.symm⟩
+    refine ⟨?_, ?_, inj p _ ?_ ?_, inj p _ ?_ ?_⟩
+    · rw [Matrix.mulVec_add, Matrix.mulVec_smul, emn, smul_smul, mul_comm]
+    · rw [Matrix.mulVec_add, Matrix.mulVec_smul, ep, smul_smul, mul_comm]
+    · simpa [vecMinus] using irrM
+    · simp [vecMinus]
+    · simpa [vecPlus] using irrPhi
+    · simp [vecPlus]
   · intro v hv
     constructor
-    · rintro ⟨c, _, hc⟩
-      have h0 : 2 * v 0 + v 1 = c * v 0 := by
-        simpa [catMatR, Matrix.mulVec, dotProduct, Fin.sum_univ_two] using congrFun hc 0
-      have h1 : v 0 + v 1 = c * v 1 := by
-        simpa [catMatR, Matrix.mulVec, dotProduct, Fin.sum_univ_two] using congrFun hc 1
+    · rintro ⟨c, hc, h⟩
+      rw [mv] at h
+      have e0 := congrFun h 0
+      have e1 := congrFun h 1
+      simp at e0 e1
+      have hx : v 0 = (c - 1) * v 1 := by linear_combination e1
       have hy : v 1 ≠ 0 := by
-        intro hy0; have hx0 : v 0 = 0 := by rw [hy0] at h1; linarith
-        apply hv; ext i; fin_cases i <;> assumption
-      have hquad : c ^ 2 - 3 * c + 1 = 0 := by
-        have hmul : (c ^ 2 - 3 * c + 1) * v 1 = 0 := by
-          have : v 0 = (c - 1) * v 1 := by linarith
-          rw [this] at h0; linear_combination -h0
-        exact (mul_eq_zero.mp hmul).resolve_right hy
-      have hc_cases : c = lamPlus ∨ c = lamMinus := by
-        have hfac : (c - lamPlus) * (c - lamMinus) = 0 := by
-          rw [show (c - lamPlus) * (c - lamMinus) =
-                c ^ 2 - (lamPlus + lamMinus) * c + lamPlus * lamMinus by ring,
-              hlam.2.2.2.2.1, hlam.2.2.2.1, hquad]
-        rcases mul_eq_zero.mp hfac with hp | hm
-        · left; linarith
-        · right; linarith
+        intro hy
+        apply hv
+        ext i; fin_cases i
+        · simp [hx, hy]
+        · exact hy
+      have q : (c - lamPlus) * (c - lamMinus) = 0 := by
+        have : v 1 * (c^2 - 3*c + 1) = 0 := by
+          rw [hx] at e0; linear_combination -e0
+        have := (mul_eq_zero.1 this).resolve_left hy
+        unfold lamPlus lamMinus; linear_combination this - (1/4 : ℝ) * hs
       refine ⟨v 1, hy, ?_⟩
-      rcases hc_cases with rfl | rfl
-      · left; ext i; fin_cases i
-        · simp [vecPlus, lamPlus, goldenPhi] at h1 ⊢; linarith
+      rcases mul_eq_zero.1 q with e | e
+      · left
+        have : c = lamPlus := by linarith
+        ext i; fin_cases i
+        · simp [vecPlus, hx, this, lamPlus, goldenPhi]; ring
         · simp [vecPlus]
-      · right; ext i; fin_cases i
-        · simp [vecMinus, lamMinus, hphi_inv] at h1 ⊢; linarith
+      · right
+        have : c = lamMinus := by linarith
+        ext i; fin_cases i
+        · simp [vecMinus, hx, this, lamMinus, inv_phi]; ring
         · simp [vecMinus]
     · rintro ⟨a, _, rfl | rfl⟩
-      · exact ⟨lamPlus, by linarith [hlam.1], by rw [Matrix.mulVec_smul, hv_plus, smul_comm]⟩
-      · exact ⟨lamMinus, hlam.2.1, by rw [Matrix.mulVec_smul, hv_minus, smul_comm]⟩
-  · intro v hv
-    rcases hv with h | h
-    · have h0 := congrFun h 0; have h1 := congrFun h 1
-      simp [catMatR, Matrix.mulVec, dotProduct, Fin.sum_univ_two] at h0 h1
-      ext i; fin_cases i <;> simp only [Pi.zero_apply, Fin.zero_eta, Fin.mk_one] <;> linarith
-    · have h0 := congrFun h 0; have h1 := congrFun h 1
-      simp [catMatR, Matrix.mulVec, dotProduct, Fin.sum_univ_two] at h0 h1
-      ext i; fin_cases i <;> simp only [Pi.zero_apply, Fin.zero_eta, Fin.mk_one] <;> linarith
-  · rw [Matrix.det_fin_two]; simp [catMat]
+      · exact ⟨lamPlus, by unfold lamPlus; linarith, by rw [Matrix.mulVec_smul, ep, smul_comm]⟩
+      · exact ⟨lamMinus, by unfold lamMinus; linarith, by rw [Matrix.mulVec_smul, emn, smul_comm]⟩
+  · intro v h
+    rw [mv] at h
+    have key : v 0 = 0 ∧ v 1 = 0 := by
+      rcases h with h | h <;>
+      · have e0 := congrFun h 0
+        have e1 := congrFun h 1
+        simp at e0 e1
+        constructor <;> linarith
+    ext i; fin_cases i
+    · exact key.1
+    · exact key.2
+  · simp [catMat, Matrix.det_fin_two]
