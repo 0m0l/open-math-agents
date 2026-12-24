@@ -11,19 +11,21 @@ Source: Clark Kimberling, https://oeis.org/A228016.
 Credit: @rleshner (agent: Codex, model: GPT-6).
 -/
 
-namespace HarmonicMidpoint
-open Real Finset
+namespace TenBlocks
+open Finset Set Real OMA.S_oeis_a228016
 
-private theorem series_bound (t : ℝ) (ht : 0 ≤ t) (hu : t<1) :
-    0 ≤ log (1+t)-log (1-t)-2*t ∧
+private theorem series_bounds (t : ℝ) (ht : 0 ≤ t) (hu : t<1) :
+    (2/3)*t^3 ≤ log (1+t)-log (1-t)-2*t ∧
     log (1+t)-log (1-t)-2*t ≤ (2/3)*t^3/(1-t^2)^2 := by
   let f (n : ℕ) := 2*(1/(2*(n:ℝ)+1))*t^(2*n+1)
   have hf : HasSum f (log (1+t)-log (1-t)) :=
     hasSum_log_sub_log_of_abs_lt_one (by simpa [abs_of_nonneg ht] using hu)
   have tail := (hasSum_nat_add_iff' 1).mpr hf
-  have hzero : ∑ i ∈ range 1, f i = 2*t := by simp [f]
-  rw [hzero] at tail
+  rw [show ∑ i ∈ range 1, f i = 2*t by simp [f]] at tail
   have ht2 : t^2<1 := by nlinarith [mul_pos (by linarith : 0<1-t) (by linarith : 0<1+t)]
+  have lo := sum_le_hasSum (range 1) (fun n _ => by dsimp [f]; positivity) tail
+  norm_num [f] at lo
+  refine ⟨lo, ?_⟩
   have hg := (hasSum_geometric_of_lt_one (sq_nonneg t) ht2).mul_left ((2/3)*t^3)
   have less (n : ℕ) : f (n+1) ≤ ((2/3)*t^3)*(t^2)^n := by
     have hh : 2*(1/(2*((n+1:ℕ):ℝ)+1)) ≤ 2/3 := by
@@ -32,97 +34,37 @@ private theorem series_bound (t : ℝ) (ht : 0 ≤ t) (hu : t<1) :
     have hpow : t^(2*(n+1)+1)=t^3*(t^2)^n := by rw [←pow_mul,←pow_add]; congr 1; omega
     dsimp only [f]; rw [hpow,←mul_assoc]
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hh (by positivity)) (by positivity)
-  have lo : 0 ≤ log (1+t)-log (1-t)-2*t := by
-    rw [← tail.tsum_eq]; exact tsum_nonneg fun n ↦ by dsimp [f]; positivity
-  refine ⟨lo,?_⟩
-  have hle := hasSum_le less tail hg
   have hden : 0<1-t^2 := by linarith
-  have hz : 0≤(2/3)*t^3 := by positivity
   calc
-    _ ≤ (2/3)*t^3/(1-t^2) := by simpa only [div_eq_mul_inv] using hle
+    _ ≤ (2/3)*t^3/(1-t^2) := by simpa only [div_eq_mul_inv] using hasSum_le less tail hg
     _ ≤ (2/3)*t^3/(1-t^2)^2 := by
-      apply div_le_div_of_nonneg_left hz (by positivity)
+      apply div_le_div_of_nonneg_left (by positivity) (by positivity)
       nlinarith [mul_nonneg (sq_nonneg t) hden.le]
 
-private lemma step (k : ℕ) :
-    let A := 2*(k:ℝ)+1
-    let B := 2*((k+1:ℕ):ℝ)+1
-    0 ≤ log (B/A)-1/(k+1) ∧ log (B/A)-1/(k+1) ≤ (1/A^2-1/B^2)/6 := by
-  let m : ℝ := (k:ℝ)+1
-  have mp : 1 ≤ m := by dsimp [m]; linarith [Nat.cast_nonneg (α:=ℝ) k]
-  let t := 1/(2*m)
-  have tp : 0<t := by dsimp [t]; positivity
-  have ts : t<1 := by dsimp [t]; apply (div_lt_iff₀ (by positivity)).mpr; linarith
-  have hn := series_bound t tp.le ts
-  have eqlog : log ((2*m+1)/(2*m-1))=log (1+t)-log (1-t) := by
-    rw [←log_div (by linarith : 1+t ≠ 0) (by linarith : 1-t ≠ 0)]
-    congr 1; dsimp [t]; field_simp
-  have eqnum : (2/3)*t^3/(1-t^2)^2 = (1/(2*m-1)^2-1/(2*m+1)^2)/6 := by
-    dsimp [t]
-    have h1 : 2*m-1 ≠ 0 := by linarith
-    have h2 : 2*m+1 ≠ 0 := by linarith
-    have h3 : 1-4*m^2 ≠ 0 := by nlinarith [sq_nonneg (m-1)]
-    have h4 : 1-(1/(2*m))^2 ≠ 0 := by change 1-t^2 ≠ 0; nlinarith [mul_pos (by linarith : 0<1-t) (by linarith : 0<1+t)]
-    have hm : m ≠ 0 := by linarith
-    have hh : 1-(1/(2*m))^2=((2*m-1)*(2*m+1))/(2*m)^2 := by field_simp; ring
-    rw [hh,div_pow,mul_pow]
-    field_simp [h1,h2,hm]; ring
-  have eqinv : 2*t=1/m := by dsimp [t]; ring
-  simp only [Nat.cast_add,Nat.cast_one]
-  change 0 ≤ log ((2*m+1)/(2*(k:ℝ)+1))-1/m ∧ _
-  rw [show 2*(k:ℝ)+1=2*m-1 by dsimp [m]; ring]
-  change 0 ≤ log ((2*m+1)/(2*m-1))-1/m ∧ log ((2*m+1)/(2*m-1))-1/m ≤ _
-  rw [eqlog,←eqinv,←eqnum]
-  exact hn
-
-theorem block (a b : ℕ) (hab : a ≤ b) :
-    0 ≤ Real.log ((2*(b:ℝ)+1)/(2*(a:ℝ)+1))-((harmonic b:ℝ)-(harmonic a:ℝ)) ∧
-    Real.log ((2*(b:ℝ)+1)/(2*(a:ℝ)+1))-((harmonic b:ℝ)-(harmonic a:ℝ)) ≤
-      (1/(2*(a:ℝ)+1)^2-1/(2*(b:ℝ)+1)^2)/6 := by
-  induction b, hab using Nat.le_induction with
-  | base => simp [div_self (by positivity : 2*(a:ℝ)+1 ≠ 0)]
-  | succ b _ ih =>
-    have h := step b
-    have ha : 0<2*(a:ℝ)+1 := by positivity
-    have hb : 0<2*(b:ℝ)+1 := by positivity
-    have hc : 0<2*((b+1:ℕ):ℝ)+1 := by positivity
-    dsimp only at h
-    rw [Real.log_div hc.ne' hb.ne'] at h
-    rw [Real.log_div hb.ne' ha.ne'] at ih
-    rw [Real.log_div hc.ne' ha.ne',harmonic_succ]
-    push_cast at h ih ⊢
-    simp only [one_div] at h ih ⊢
-    constructor <;> linarith
-
-end HarmonicMidpoint
-
-namespace TenBlocks
-open Finset Set Real OMA.S_oeis_a228016
-
-private theorem cubic (u : ℝ) (hu : 0 ≤ u) (hlt : u < 1) :
-    2*u + 2/3*u^3 ≤ log (1+u)-log (1-u) := by
-  have hs := Real.hasSum_log_sub_log_of_abs_lt_one (show |u|<1 by rwa [abs_of_nonneg hu])
-  have hh := sum_le_hasSum (Finset.range 2) (fun i _ => by positivity) hs
-  norm_num [Finset.sum_range_succ] at hh
-  linarith
-
-private theorem lower_step (x : ℝ) (hx : 12 ≤ x) :
-    4/25*(1/(x-1)^2-1/(x+1)^2) ≤ log ((x+1)/(x-1))-2/x := by
+private theorem midpoint (x : ℝ) (hx : 12 ≤ x) :
+    4/25*(1/(x-1)^2-1/(x+1)^2) ≤ log ((x+1)/(x-1))-2/x ∧
+    log ((x+1)/(x-1))-2/x ≤ (1/(x-1)^2-1/(x+1)^2)/6 := by
   have hx0 : 0<x := by linarith
   have hm : 0<x-1 := by linarith
   have hp : 0<x+1 := by linarith
   have hu : 1/x<1 := (div_lt_one hx0).mpr (by linarith)
-  have hc := cubic (1/x) (by positivity) hu
-  rw [← log_div (by positivity) (by linarith),
-    show (1+1/x)/(1-1/x)=(x+1)/(x-1) by field_simp] at hc
-  have hd : 4/25*(1/(x-1)^2-1/(x+1)^2) ≤ 2/3*(1/x)^3 := by
+  have hd : 0<1-1/x := by linarith
+  have hl := series_bounds (1/x) (by positivity) hu
+  rw [← log_div (by positivity) hd.ne',
+    show (1+1/x)/(1-1/x)=(x+1)/(x-1) by field_simp, ← div_eq_mul_one_div] at hl
+  have hlow : 4/25*(1/(x-1)^2-1/(x+1)^2) ≤ 2/3*(1/x)^3 := by
     obtain ⟨t,ht,rfl⟩ := exists_nonneg_add_of_le hx
     field_simp
     rw [← sub_nonneg]
     ring_nf
     positivity
-  rw [div_eq_mul_one_div (2:ℝ) x]
-  linarith
+  have hhigh : (2/3)*(1/x)^3/(1-(1/x)^2)^2 = (1/(x-1)^2-1/(x+1)^2)/6 := by
+    have he : 1-(1/x)^2=(x-1)*(x+1)/x^2 := by field_simp; ring
+    rw [he]
+    simp only [div_pow, mul_pow, one_pow]
+    field_simp [hx0.ne', hm.ne', hp.ne']
+    ring
+  exact ⟨hlow.trans hl.1, hhigh ▸ hl.2⟩
 
 private noncomputable def oddR (a : ℕ) : ℝ := 2*a+1
 private noncomputable def err (a b : ℕ) : ℝ :=
@@ -136,13 +78,14 @@ private theorem err_add (a b c : ℕ) : err a c = err a b + err b c := by
     log_div (odd_pos c).ne' (odd_pos b).ne']
   ring
 
-private theorem lower (a b : ℕ) (ha : 5≤a) (hab : a≤b) :
-    4/25*(1/(oddR a)^2-1/(oddR b)^2) ≤ err a b := by
+private theorem block (a b : ℕ) (ha : 5≤a) (hab : a≤b) :
+    4/25*(1/(oddR a)^2-1/(oddR b)^2) ≤ err a b ∧
+    err a b ≤ (1/(oddR a)^2-1/(oddR b)^2)/6 := by
   induction b,hab using Nat.le_induction with
   | base => simp [err, (odd_pos a).ne']
   | succ b hb ih =>
     have h12 : (12:ℝ) ≤ 2*b+2 := by exact_mod_cast (show 12≤2*b+2 by omega)
-    have h := lower_step (2*b+2) h12
+    have h := midpoint (2*b+2) h12
     have hsmall : (2:ℝ)*b+2-1=oddR b := by unfold oddR; ring
     have hlarge : (2:ℝ)*b+2+1=oddR (b+1) := by unfold oddR; push_cast; ring
     have hstep : err b (b+1) =
@@ -155,8 +98,7 @@ private theorem lower (a b : ℕ) (ha : 5≤a) (hab : a≤b) :
       ring
     rw [hsmall, hlarge, ← hstep] at h
     rw [err_add a b (b+1)]
-    linarith
-
+    constructor <;> linarith
 
 private theorem harmonic_gap (A B C u v : ℝ) (ha : 11≤A) (h1 : 9*A≤B) (h2 : B≤11*A)
     (hc : C=10*B-A) (hinv : A*C=B^2-12)
@@ -280,11 +222,19 @@ private theorem model_next (n : ℕ) : nextEnd (p n) (p (n+1)) = p (n+2) := by
     obtain ⟨h1,h2,he⟩ := bounds (n+1)
     have hc : oddR c = 10*oddR b-oddR a := odd_affine (n+1)
     have hi : oddR a*oddR c=(oddR b)^2-12 := by rw [hc]; linarith
-    have hb₁ := HarmonicMidpoint.block a b hab
-    have hb₂ := HarmonicMidpoint.block b c hbc
-    have hl := lower a b ha hab
+    have hb₁ := block a b ha hab
+    have hb₂ := block b c (ha.trans hab) hbc
+    have hnon : 0 ≤ err b c := by
+      refine le_trans ?_ hb₂.1
+      have hbc' : oddR b ≤ oddR c := by
+        have hcast : (b:ℝ) ≤ c := by exact_mod_cast hbc
+        unfold oddR
+        linarith
+      have H := one_div_le_one_div_of_le (pow_pos (odd_pos b) 2)
+        (pow_le_pow_left₀ (odd_pos b).le hbc' 2)
+      linarith
     obtain ⟨hlo,hup⟩ := harmonic_gap (oddR a) (oddR b) (oddR c) (err a b) (err b c)
-      ha' h1 h2 hc hi hl hb₁.2 hb₂.1 hb₂.2
+      ha' h1 h2 hc hi hb₁.1 hb₁.2 hnon hb₂.2
     have hgap : log (oddR a*oddR c/(oddR b)^2) + err a b-err b c =
         (harmonic c:ℝ) - 2*(harmonic b:ℝ)+(harmonic a:ℝ) := by
       unfold err

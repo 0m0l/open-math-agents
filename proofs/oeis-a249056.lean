@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a249056
-import Mathlib
 
 /-!
 With `m = ⌊n/2⌋`, telescoping gives `a(n) (2n-m-1)! (2n)! = (2n-1)! (2n+m)!`. So `a` is
@@ -22,9 +21,9 @@ lemma prod_sub (N : ℕ) : ∀ k, k < N →
   | k + 1, h => by
     rw [prod_Icc_succ_top (by omega), mul_assoc]
     have e : (N - (k + 1)) * (N - (k + 1) - 1).factorial = (N - k - 1).factorial := by
-      obtain ⟨r, rfl⟩ : ∃ r, N = k + 2 + r := ⟨N - k - 2, by omega⟩
-      rw [show k + 2 + r - (k + 1) = r + 1 by omega, show r + 1 - 1 = r by omega,
-        show k + 2 + r - k - 1 = r + 1 by omega, Nat.factorial_succ]
+      rw [show N - (k + 1) - 1 = N - k - 2 by omega,
+        show N - (k + 1) = N - k - 2 + 1 by omega,
+        show N - k - 1 = N - k - 2 + 1 by omega, Nat.factorial_succ]
     rw [e]
     exact prod_sub N k (by omega)
 
@@ -40,12 +39,7 @@ lemma a_fact (n : ℕ) (hn : 1 ≤ n) :
       (2 * n - 1).factorial * (2 * n + n / 2).factorial := by
   unfold a
   rw [prod_mul_distrib]
-  calc (∏ i ∈ Icc 1 (n / 2), (2 * n - i)) * (∏ i ∈ Icc 1 (n / 2), (2 * n + i)) *
-        ((2 * n - n / 2 - 1).factorial * (2 * n).factorial)
-      = ((∏ i ∈ Icc 1 (n / 2), (2 * n - i)) * (2 * n - n / 2 - 1).factorial) *
-        ((∏ i ∈ Icc 1 (n / 2), (2 * n + i)) * (2 * n).factorial) := by ring
-    _ = (2 * n - 1).factorial * (2 * n + n / 2).factorial := by
-        rw [prod_sub (2 * n) (n / 2) (by omega), prod_add]
+  rw [mul_mul_mul_comm, prod_sub (2 * n) (n / 2) (by omega), prod_add]
 
 lemma f_odd (j : ℕ) : (a (2 * j + 1) : ℤ) * ((3 * j + 1).factorial * (4 * j + 2).factorial) =
     (4 * j + 1).factorial * (5 * j + 2).factorial := by
@@ -157,13 +151,22 @@ def C2 (N : ℤ) : ℤ := -(15 * (N - 2) *
 def C3 (N : ℤ) : ℤ := 5 * (5 * N - 11) * (N - 3) * (5 * N - 14) * (5 * N - 13) * (5 * N - 12) *
   (1976644883285150 * N ^ 2 - 4064135701440945 * N + 2004921500186538)
 
-lemma lhs_eq (n : ℕ) (hn : 3 ≤ n) : recurrenceLHS n =
+lemma lhs_eq (n : ℕ) : recurrenceLHS n =
     C0 n * a n + C1 n * a (n - 1) + C2 n * a (n - 2) + C3 n * a (n - 3) := by
   unfold recurrenceLHS C0 C1 C2 C3
   ring
 
+lemma combine (c₀ c₁ c₂ c₃ p₁ p₂ p₃ q₁ q₂ q₃ x₁ x₂ x₃ x₄ : ℤ)
+    (hp : p₁ * p₂ * p₃ ≠ 0) (e₁ : p₁*x₁ = q₁*x₂) (e₂ : p₂*x₂ = q₂*x₃)
+    (e₃ : p₃*x₃ = q₃*x₄)
+    (h : c₀*q₁*q₂*q₃ + c₁*p₁*q₂*q₃ + c₂*p₁*p₂*q₃ + c₃*p₁*p₂*p₃ = 0) :
+    c₀*x₁ + c₁*x₂ + c₂*x₃ + c₃*x₄ = 0 := by
+  apply (mul_eq_zero.mp ?_).resolve_right hp
+  linear_combination (c₀*p₂*p₃)*e₁ + ((c₁*p₁+c₀*q₁)*p₃)*e₂
+    + (c₂*p₁*p₂+(c₁*p₁+c₀*q₁)*q₂)*e₃ + x₄*h
+
 lemma even_case (j : ℕ) : recurrenceLHS (2 * j + 4) = 0 := by
-  rw [lhs_eq _ (by omega), show 2 * j + 4 - 1 = 2 * (j + 1) + 1 by omega,
+  rw [lhs_eq, show 2 * j + 4 - 1 = 2 * (j + 1) + 1 by omega,
     show 2 * j + 4 - 2 = 2 * j + 2 by omega, show 2 * j + 4 - 3 = 2 * j + 1 by omega,
     show 2 * j + 4 = 2 * (j + 1) + 2 by omega]
   have E1 := R1 (j + 1)
@@ -183,14 +186,10 @@ lemma even_case (j : ℕ) : recurrenceLHS (2 * j + 4) = 0 := by
       C3 N * p1 * p2 * p3 = 0 := by
     simp only [C0, C1, C2, C3, N, p1, p2, p3, q1, q2, q3]
     ring
-  have key : (C0 N * a (2 * (j + 1) + 2) + C1 N * a (2 * j + 3) + C2 N * a (2 * j + 2) +
-      C3 N * a (2 * j + 1)) * (p1 * p2 * p3) = 0 := by
-    linear_combination (C0 N * p2 * p3) * E1 + ((C1 N * p1 + C0 N * q1) * p3) * E2 +
-      (C2 N * p1 * p2 + (C1 N * p1 + C0 N * q1) * q2) * E3 + (a (2 * j + 1) : ℤ) * poly
-  exact (mul_eq_zero.mp key).resolve_right hp
+  exact combine _ _ _ _ _ _ _ _ _ _ _ _ _ _ hp E1 E2 E3 poly
 
 lemma odd_case (j : ℕ) : recurrenceLHS (2 * j + 5) = 0 := by
-  rw [lhs_eq _ (by omega), show 2 * j + 5 - 1 = 2 * (j + 1) + 2 by omega,
+  rw [lhs_eq, show 2 * j + 5 - 1 = 2 * (j + 1) + 2 by omega,
     show 2 * j + 5 - 2 = 2 * j + 3 by omega, show 2 * j + 5 - 3 = 2 * j + 2 by omega,
     show 2 * j + 5 = 2 * (j + 1) + 3 by omega]
   have E1 := R2 (j + 1)
@@ -210,21 +209,10 @@ lemma odd_case (j : ℕ) : recurrenceLHS (2 * j + 5) = 0 := by
       C3 N * p1 * p2 * p3 = 0 := by
     simp only [C0, C1, C2, C3, N, p1, p2, p3, q1, q2, q3]
     ring
-  have key : (C0 N * a (2 * (j + 1) + 3) + C1 N * a (2 * (j + 1) + 2) + C2 N * a (2 * j + 3) +
-      C3 N * a (2 * j + 2)) * (p1 * p2 * p3) = 0 := by
-    linear_combination (C0 N * p2 * p3) * E1 + ((C1 N * p1 + C0 N * q1) * p3) * E2 +
-      (C2 N * p1 * p2 + (C1 N * p1 + C0 N * q1) * q2) * E3 + (a (2 * j + 2) : ℤ) * poly
-  exact (mul_eq_zero.mp key).resolve_right hp
+  exact combine _ _ _ _ _ _ _ _ _ _ _ _ _ _ hp E1 E2 E3 poly
 
 lemma base : recurrenceLHS 3 = 0 := by
-  have h3 : a 3 = 35 := by decide
-  have h2 : a 2 = 15 := by decide
-  have h1 : a 1 = 1 := by decide
-  have h0 : a 0 = 1 := by decide
-  rw [lhs_eq 3 le_rfl]
-  simp only [show (3 : ℕ) - 1 = 2 from rfl, show (3 : ℕ) - 2 = 1 from rfl,
-    show (3 : ℕ) - 3 = 0 from rfl, h0, h1, h2, h3, C0, C1, C2, C3]
-  norm_num
+  decide
 
 end OMA.P249056
 

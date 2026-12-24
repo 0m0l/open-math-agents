@@ -77,77 +77,35 @@ private lemma tendsto_fPlus : Tendsto (fun N : ℕ => fPlus (N : ℝ)) atTop (�
     tendsto_const_nhds.div_atTop h5p
   simpa [fPlus, fMinus] using tendsto_fMinus.add h5
 
-private lemma sum_Ico_sub_succ (g : ℕ → ℝ) (n N : ℕ) (h : n ≤ N) :
-    ∑ j ∈ Finset.Ico n N, (g j - g (j + 1)) = g n - g N := by
-  induction N with
-  | zero =>
-    have hn : n = 0 := Nat.eq_zero_of_le_zero h
-    subst hn
-    simp
-  | succ N ih =>
-    rcases eq_or_lt_of_le h with rfl | hlt
-    · simp
-    · rw [Finset.sum_Ico_succ_top (by omega : n ≤ N), ih (by omega)]
-      ring
-
 private lemma tail_bounds (n : ℕ) :
     fMinus n ≤ Real.pi ^ 2 / 6 - ∑ k ∈ Finset.Icc 1 n, 1 / (k : ℝ) ^ 2 ∧
     Real.pi ^ 2 / 6 - ∑ k ∈ Finset.Icc 1 n, 1 / (k : ℝ) ^ 2 ≤ fPlus n := by
-  have hsum := (hasSum_iff_tendsto_nat_of_nonneg (fun i => by positivity) (Real.pi ^ 2 / 6)).1
-    hasSum_zeta_two
-  have hsum1 : Tendsto (fun N : ℕ => ∑ k ∈ Finset.range (N + 1), (1 : ℝ) / (k : ℝ) ^ 2)
-      atTop (𝓝 (Real.pi ^ 2 / 6)) :=
-    hsum.comp (tendsto_add_atTop_nat 1)
-  have htail_eq : ∀ N : ℕ, n ≤ N →
-      ∑ k ∈ Finset.range (N + 1), (1 : ℝ) / (k : ℝ) ^ 2 -
-          ∑ k ∈ Finset.Icc 1 n, (1 : ℝ) / (k : ℝ) ^ 2 =
-        ∑ j ∈ Finset.Ico n N, (1 : ℝ) / ((j : ℝ) + 1) ^ 2 := by
-    intro N hN
-    have hsplit : ∑ k ∈ Finset.range (N + 1), (1 : ℝ) / (k : ℝ) ^ 2 =
-        ∑ k ∈ Finset.Icc 1 n, (1 : ℝ) / (k : ℝ) ^ 2 +
-          ∑ k ∈ Finset.Ico (n + 1) (N + 1), (1 : ℝ) / (k : ℝ) ^ 2 := by
-      have h0 : ∑ k ∈ Finset.range (N + 1), (1 : ℝ) / (k : ℝ) ^ 2 =
-          ∑ k ∈ Finset.Ico 1 (N + 1), (1 : ℝ) / (k : ℝ) ^ 2 := by
-        rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (Nat.succ_pos N)]
-        simp
-      rw [h0, ← Finset.sum_Ico_consecutive (fun k => (1 : ℝ) / (k : ℝ) ^ 2)
-        (by omega : 1 ≤ n + 1) (by omega : n + 1 ≤ N + 1)]
-      rfl
-    rw [hsplit, add_sub_cancel_left]
-    rw [← Finset.sum_Ico_add' (fun k : ℕ => (1 : ℝ) / (k : ℝ) ^ 2) n N 1]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    push_cast
-    rfl
-  have hlim_tail :
-      Tendsto (fun N : ℕ => ∑ k ∈ Finset.range (N + 1), (1 : ℝ) / (k : ℝ) ^ 2 -
-        ∑ k ∈ Finset.Icc 1 n, (1 : ℝ) / (k : ℝ) ^ 2)
-      atTop (𝓝 (Real.pi ^ 2 / 6 - ∑ k ∈ Finset.Icc 1 n, 1 / (k : ℝ) ^ 2)) :=
-    hsum1.sub tendsto_const_nhds
+  have hprefix : (∑ k ∈ Finset.range (n+1), (1:ℝ)/(k:ℝ)^2) =
+      ∑ k ∈ Finset.Icc 1 n, (1:ℝ)/(k:ℝ)^2 := by
+    rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (Nat.succ_pos n)]
+    have he : Finset.Ico 1 (n+1) = Finset.Icc 1 n := by ext k; simp
+    simp [he]
+  have hs := (hasSum_nat_add_iff' (n+1)).mpr hasSum_zeta_two
+  rw [hprefix] at hs
+  have ht := hs.tendsto_sum_nat
+  have telescope (g : ℝ → ℝ) (hg : Tendsto (fun k : ℕ => g k) atTop (𝓝 0)) :
+      Tendsto (fun m : ℕ => ∑ j ∈ Finset.range m,
+        (g (n+j : ℕ) - g (n+j+1 : ℕ))) atTop (𝓝 (g n)) := by
+    have H := (tendsto_const_nhds (x := g (n:ℝ))).sub (hg.comp (tendsto_add_atTop_nat n))
+    refine (by simpa using H : Tendsto (fun m : ℕ => g (n:ℝ)-g (m+n : ℕ)) atTop (𝓝 (g n))).congr ?_
+    intro m
+    rw [show ∑ j ∈ Finset.range m, (g (n+j : ℕ) - g (n+j+1 : ℕ)) =
+        g (n:ℝ)-g (n+m : ℕ) from Finset.sum_range_sub' (fun j : ℕ => g (n+j : ℕ)) m]
+    rw [Nat.add_comm m n]
   constructor
-  · have hle : ∀ᶠ (N : ℕ) in atTop,
-        fMinus n - fMinus N ≤
-          ∑ k ∈ Finset.range (N + 1), (1 : ℝ) / (k : ℝ) ^ 2 -
-            ∑ k ∈ Finset.Icc 1 n, (1 : ℝ) / (k : ℝ) ^ 2 := by
-      rw [Filter.eventually_atTop]
-      refine ⟨n, fun N hN => ?_⟩
-      rw [htail_eq N hN, ← sum_Ico_sub_succ (fun j : ℕ => fMinus (j : ℝ)) n N hN]
-      refine Finset.sum_le_sum fun j _ => ?_
-      simpa [Nat.cast_add, Nat.cast_one] using (fMinus_sub_lt j).le
-    have hlim_lhs : Tendsto (fun N : ℕ => fMinus n - fMinus N) atTop (𝓝 (fMinus n)) := by
-      simpa using (tendsto_const_nhds (x := fMinus (n : ℝ))).sub tendsto_fMinus
-    exact le_of_tendsto_of_tendsto hlim_lhs hlim_tail hle
-  · have hle : ∀ᶠ (N : ℕ) in atTop,
-        ∑ k ∈ Finset.range (N + 1), (1 : ℝ) / (k : ℝ) ^ 2 -
-            ∑ k ∈ Finset.Icc 1 n, (1 : ℝ) / (k : ℝ) ^ 2 ≤
-          fPlus n - fPlus N := by
-      rw [Filter.eventually_atTop]
-      refine ⟨n, fun N hN => ?_⟩
-      rw [htail_eq N hN, ← sum_Ico_sub_succ (fun j : ℕ => fPlus (j : ℝ)) n N hN]
-      refine Finset.sum_le_sum fun j _ => ?_
-      simpa [Nat.cast_add, Nat.cast_one] using (lt_fPlus_sub j).le
-    have hlim_rhs : Tendsto (fun N : ℕ => fPlus n - fPlus N) atTop (𝓝 (fPlus n)) := by
-      simpa using (tendsto_const_nhds (x := fPlus (n : ℝ))).sub tendsto_fPlus
-    exact le_of_tendsto_of_tendsto hlim_tail hlim_rhs hle
+  · apply le_of_tendsto_of_tendsto (telescope fMinus tendsto_fMinus) ht
+    exact Filter.Eventually.of_forall fun m => Finset.sum_le_sum fun j _ => by
+      simpa [Nat.add_comm, Nat.add_left_comm, Nat.add_assoc, Nat.cast_add, add_assoc] using
+        (fMinus_sub_lt (n+j)).le
+  · apply le_of_tendsto_of_tendsto ht (telescope fPlus tendsto_fPlus)
+    exact Filter.Eventually.of_forall fun m => Finset.sum_le_sum fun j _ => by
+      simpa [Nat.add_comm, Nat.add_left_comm, Nat.add_assoc, Nat.cast_add, add_assoc] using
+        (lt_fPlus_sub (n+j)).le
 
 private def b (n : ℕ) : ℤ := (6 * (n : ℤ) ^ 2 + 2 * (n : ℤ)) / 3
 
