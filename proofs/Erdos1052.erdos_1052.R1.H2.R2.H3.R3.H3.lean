@@ -3,11 +3,10 @@ import Mathlib
 
 /-! Proof of the prime-count bound and large forced-prime witness in the `0 mod 4` branch. -/
 
-namespace ProofR1H2R2H3R3H3
 
 open OMA.R_Erdos1052_erdos_1052_R1
 
-theorem h3 : OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H3_R3.H3 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H3_R3.H3 := by
   intro n hn hq8 hsub hne
   refine ⟨card_primeFactors_le hn, ?_⟩
   obtain ⟨q, hq⟩ := hne
@@ -22,8 +21,3 @@ theorem h3 : OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H3_R3.H3 := by
     subst hq9
     exact (by norm_num : ¬ Nat.Prime 9) hqpr
   exact ⟨q, hqerase, hqge, hqdvd⟩
-
-end ProofR1H2R2H3R3H3
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H3_R3.H3 :=
-  ProofR1H2R2H3R3H3.h3
