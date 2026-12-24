@@ -85,25 +85,8 @@ theorem OMA.cex_partite (N : ℕ) :
     have key : ∀ D : Finset ℕ, (D = A ∨ D = symmDiff A (Finset.range (N + 1))) ↔
         (D = B ∨ D = symmDiff B (Finset.range (N + 1))) := by
       intro D
-      rcases hC with h | h <;> rcases hC' with h' | h'
-      · rw [← h, ← h']
-      · have hA' : A = symmDiff B (Finset.range (N + 1)) := by rw [← h, h']
-        have hB' : symmDiff A (Finset.range (N + 1)) = B := by
-          rw [hA']; exact symmDiff_symmDiff_cancel_right _ _
-        rw [hB', ← hA']
-        exact or_comm
-      · have hB' : B = symmDiff A (Finset.range (N + 1)) := by rw [← h', h]
-        have hA' : symmDiff B (Finset.range (N + 1)) = A := by
-          rw [hB']; exact symmDiff_symmDiff_cancel_right _ _
-        rw [hA', ← hB']
-        exact or_comm
-      · have hAB : A = B := by
-          have e1 : symmDiff (symmDiff A (Finset.range (N + 1))) (Finset.range (N + 1)) = A :=
-            symmDiff_symmDiff_cancel_right _ _
-          have e2 : symmDiff (symmDiff B (Finset.range (N + 1))) (Finset.range (N + 1)) = B :=
-            symmDiff_symmDiff_cancel_right _ _
-          rw [← e1, ← e2, ← h, ← h']
-        rw [hAB]
+      rcases hC with rfl | rfl <;> rcases hC' with h | h <;> (try subst h) <;>
+        simp_all [symmDiff_left_inj, or_comm]
     ext D
     exact and_congr_right fun _ => key D
   · rintro e ⟨j, hj, rfl⟩ P ⟨A, hA, rfl⟩
