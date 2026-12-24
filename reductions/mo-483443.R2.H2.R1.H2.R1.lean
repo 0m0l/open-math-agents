@@ -16,7 +16,7 @@ namespace OMA.R_mo_483443_R2_H2_R1_H2_R1
 
 open FirstOrder FirstOrder.Language OMA.S_mo_483443 OMA.R_mo_483443_R2 OMA.R_mo_483443_R2_H2_R1
 
-abbrev L0 : FirstOrder.Language.{0, 0} :=
+private abbrev L0 : FirstOrder.Language.{0, 0} :=
   ⟨fun | 2 => Unit | _ => Empty, fun | 1 => Bool | 2 => Unit | _ => Empty⟩
 
 private def fP0 {α : Type} {k : ℕ} (t : L0.Term (α ⊕ Fin k)) : L0.BoundedFormula α k :=
@@ -28,60 +28,12 @@ private def fE0 {α : Type} {k : ℕ} (t₁ t₂ : L0.Term (α ⊕ Fin k)) : L0.
 private def fAnd0 {α : Type} {k : ℕ} (φ ψ : L0.BoundedFormula α k) : L0.BoundedFormula α k :=
   (φ.imp ψ.not).not
 
-private def tAdd0 {α : Type} (t₁ t₂ : L0.Term α) : L0.Term α :=
-  .func (l := 2) () ![t₁, t₂]
-
-private def tScale0 {α : Type} : ℕ → L0.Term α → L0.Term α
-  | 0, t => t
-  | 1, t => t
-  | m + 2, t => tAdd0 (tScale0 (m + 1) t) t
-
-private def weakenTerm0 {α : Type} {k : ℕ} (t : L0.Term (α ⊕ Fin k)) :
-    L0.Term (α ⊕ Fin (k + 1)) :=
-  t.relabel (Sum.elim Sum.inl (fun i => Sum.inr i.castSucc))
-
 private def bv0 {α : Type} {k : ℕ} (i : Fin k) : L0.Term (α ⊕ Fin k) :=
   .var (Sum.inr i)
 
-private def fIsZero0 {α : Type} {k : ℕ} (t : L0.Term (α ⊕ Fin k)) : L0.BoundedFormula α k :=
-  .equal (tAdd0 t t) t
-
-private def fLt0 {α : Type} {k : ℕ} (t₁ t₂ : L0.Term (α ⊕ Fin k)) : L0.BoundedFormula α k :=
-  .ex (fAnd0 (fIsZero0 (bv0 ⟨k, Nat.lt_succ_self k⟩)).not
-    (.equal (tAdd0 (weakenTerm0 t₁) (bv0 ⟨k, Nat.lt_succ_self k⟩)) (weakenTerm0 t₂)))
-
-def fGtNat0 (m : ℕ) : L0.BoundedFormula Empty 1 :=
-  .ex (fAnd0
-    (fAnd0 (fIsZero0 (bv0 1)).not
-      (.all ((fIsZero0 (bv0 2)).not.imp
-        (.ex (.equal (tAdd0 (weakenTerm0 (bv0 1)) (bv0 ⟨3, by omega⟩)) (weakenTerm0 (bv0 2)))))))
-    (fLt0 (tScale0 (m + 1) (bv0 1)) (bv0 0)))
-
-def sepOf {X : Type} (N : L0.Structure X) : ℕ → X → Prop :=
+private def sepOf {X : Type} (N : L0.Structure X) : ℕ → X → Prop :=
   Nat.rec (fun x => N.RelMap (n := 1) true ![x])
     (fun _ h x => ∀ y, N.RelMap (n := 2) () ![x, y] → ¬ h y)
-
-def depOf {X : Type} (N : L0.Structure X) : ℕ → X → Prop :=
-  Nat.rec (fun x => ∀ y, ¬ N.RelMap (n := 2) () ![x, y])
-    (fun _ h x => (∀ y, N.RelMap (n := 2) () ![x, y] → h y) ∧ ∃ y, N.RelMap (n := 2) () ![x, y])
-
-def isGoodM (M : L0.Structure ℕ) : Prop :=
-  letI := M
-  let S x := M.RelMap (n := 1) false ![x]
-  let P x := M.RelMap (n := 1) true ![x]
-  let E x y := M.RelMap (n := 2) () ![x, y]
-  (∀ a : Fin 2 → ℕ, M.funMap (n := 2) () a = a 0 + a 1) ∧
-  (∀ x y, E x y → S x ∧ S y) ∧
-  (∀ x, P x → S x ∧ ∀ y, ¬ E x y) ∧
-  (∀ x y z, E x z → E y z → x = y) ∧
-  (∀ m x, S x → (m + 1).factorial < x → (m + 1) ∣ x ∧ ∀ y, S y → x < y → (m + 2) * x < y) ∧
-  (∀ d, (∃ a, S a ∧ depOf M d a ∧ sepOf M d a) ∧ (∃ b, S b ∧ depOf M d b ∧ ¬ sepOf M d b)) ∧
-  (∀ d c p, S p → depOf M (d + 1) p →
-    (∃ f : Fin c → ℕ, f.Injective ∧ ∀ i, E p (f i) ∧ ¬ sepOf M d (f i)) ∧
-    (¬ sepOf M (d + 1) p → ∃ f : Fin c → ℕ, f.Injective ∧ ∀ i, E p (f i) ∧ sepOf M d (f i)) ∧
-    ∃ B, ∀ y, E p y → B < y →
-      (∃ l : Fin c → ℕ, l.Injective ∧ ∀ i, E p (l i) ∧ ¬ sepOf M d (l i) ∧ l i < y) ∧
-      (∃ r : Fin c → ℕ, r.Injective ∧ ∀ i, E p (r i) ∧ ¬ sepOf M d (r i) ∧ y < r i))
 
 private def castBF0 {a b : ℕ} (h : a = b) (φ : L0.BoundedFormula (Fin 1) a) :
     L0.BoundedFormula (Fin 1) b := h ▸ φ
@@ -413,42 +365,51 @@ private lemma realize_prenexSep0 {X : Type} [S : L0.Structure X] (hX : Nonempty 
               rw [h1, h2, hprev, hlast]
   exact hgen n true 0 Fin.elim0
 
-/-- Existence of a model `X ⊨ L0.completeTheory ℕ` containing two nonstandard `S`-nodes
-`a, b` of depth `r + 1` with `sepOf N (r + 1) a` and `¬ sepOf N (r + 1) b`. -/
+/-- Existence of a model `X ⊨ L.completeTheory ℕ` containing two nonstandard `S`-nodes
+`a, b` of depth `r + 1` with `sep (r + 1) a` and `¬ sep (r + 1) b`. -/
 def H1 : Prop :=
-  ∀ M : L0.Structure ℕ, isGoodM M →
-    letI := M
-    ∀ r, ∃ (X : Type) (N : L0.Structure X) (a b : X), letI := N
-      X ⊨ L0.completeTheory ℕ ∧
-      N.RelMap (n := 1) false ![a] ∧ N.RelMap (n := 1) false ![b] ∧
-      depOf N (r + 1) a ∧ depOf N (r + 1) b ∧
-      sepOf N (r + 1) a ∧ ¬ sepOf N (r + 1) b ∧
-      (∀ m, (fGtNat0 m).Realize (@default (Empty → X) Unique.instInhabited) (Fin.snoc Fin.elim0 a)) ∧
-      (∀ m, (fGtNat0 m).Realize (@default (Empty → X) Unique.instInhabited) (Fin.snoc Fin.elim0 b))
+ let L:FirstOrder.Language.{0,0}:=⟨fun | 2=>Unit | _=>Empty,fun | 1=>Bool | 2=>Unit | _=>Empty⟩
+ ∀ M:L.Structure ℕ,letI:=M
+  let S x:=M.RelMap false ![x];let P x:=M.RelMap true ![x];let E x y:=M.RelMap () ![x,y]
+  let sep:ℕ→ℕ→Prop:=Nat.rec P fun _ h x=>∀ y,E x y→¬h y
+  let dep:ℕ→ℕ→Prop:=Nat.rec (fun x=>∀ y,¬E x y) fun _ h x=>(∀ y,E x y→h y)∧∃ y,E x y
+  (∀ a:Fin 2→ℕ,M.funMap () a=a 0+a 1)→(∀ x y,E x y→S x∧S y)→(∀ x,P x→S x∧∀ y,¬E x y)→(∀ x y z,E x z→E y z→x=y)→
+  (∀ m x,S x→(m+1).factorial<x→(m+1)∣x∧∀ y,S y→x<y→(m+2)*x<y)→
+  (∀ d,(∃ a,S a∧dep d a∧sep d a)∧(∃ b,S b∧dep d b∧¬sep d b))→
+  (∀ d c p,S p→dep (d+1) p→(∃ f:Fin c→ℕ,f.Injective∧∀ i,E p (f i)∧¬sep d (f i))∧(¬sep (d+1) p→∃ f:Fin c→ℕ,f.Injective∧∀ i,E p (f i)∧sep d (f i))∧∃ B,∀ y,E p y→B<y→(∃ l:Fin c→ℕ,l.Injective∧∀ i,E p (l i)∧¬sep d (l i)∧l i<y)∧(∃ r:Fin c→ℕ,r.Injective∧∀ i,E p (r i)∧¬sep d (r i)∧y<r i))→
+  ∀ r,∃(X:Type)(N:L.Structure X)(a b:X),letI:=N
+   let add x y:=N.funMap () ![x,y];let sp:ℕ→X→Prop:=Nat.rec (fun x=>N.RelMap true ![x]) fun _ h x=>∀ y,N.RelMap () ![x,y]→¬h y
+   let dp:ℕ→X→Prop:=Nat.rec (fun x=>∀ y,¬N.RelMap () ![x,y]) fun _ h x=>(∀ y,N.RelMap () ![x,y]→h y)∧∃ y,N.RelMap () ![x,y]
+   let ns x:=∃ o,add o o≠o∧(∀ v,add v v≠v→∃ w,add o w=v)∧∀ m:ℕ,∃ z,add z z≠z∧add (Nat.rec o (fun _ t=>add t o) m) z=x
+   X⊨L.completeTheory ℕ∧N.RelMap false ![a]∧N.RelMap false ![b]∧dp (r+1) a∧dp (r+1) b∧sp (r+1) a∧¬sp (r+1) b∧ns a∧ns b
 
-/-- For any model `X ⊨ L0.completeTheory ℕ` containing nonstandard `S`-nodes `a, b` of depth
-`r + 1` with `sepOf N (r + 1) a` and `¬ sepOf N (r + 1) b`, Duplicator wins both directions of
-the `r`-round block-alternating EF game `g r`. -/
+/-- For any model `X ⊨ L.completeTheory ℕ` containing nonstandard `S`-nodes `a, b` of depth
+`r + 1` with `sep (r + 1) a` and `¬ sep (r + 1) b`, Duplicator wins both directions of the
+`r`-round block-alternating EF game `g r`. -/
 def H2 : Prop :=
-  ∀ M : L0.Structure ℕ, isGoodM M →
-    letI := M
-    ∀ r (X : Type) (N : L0.Structure X) (a b : X), letI := N
-      X ⊨ L0.completeTheory ℕ →
-      N.RelMap (n := 1) false ![a] → N.RelMap (n := 1) false ![b] →
-      depOf N (r + 1) a → depOf N (r + 1) b →
-      sepOf N (r + 1) a → ¬ sepOf N (r + 1) b →
-      (∀ m, (fGtNat0 m).Realize (@default (Empty → X) Unique.instInhabited) (Fin.snoc Fin.elim0 a)) →
-      (∀ m, (fGtNat0 m).Realize (@default (Empty → X) Unique.instInhabited) (Fin.snoc Fin.elim0 b)) →
-      let g := Nat.rec (motive := fun _ => Bool → ∀ k, (Fin k → X) → (Fin k → X) → Prop)
-        (fun _ k u v => (∀ t₁ t₂ : L0.Term (Fin 1 ⊕ Fin k), t₁.realize (Sum.elim (fun _ => a) u) = t₂.realize (Sum.elim (fun _ => a) u) ↔ t₁.realize (Sum.elim (fun _ => b) v) = t₂.realize (Sum.elim (fun _ => b) v)) ∧ ∀ m (rl : L0.Relations m) (ts : Fin m → L0.Term (Fin 1 ⊕ Fin k)), N.RelMap rl (fun i => (ts i).realize (Sum.elim (fun _ => a) u)) ↔ N.RelMap rl (fun i => (ts i).realize (Sum.elim (fun _ => b) v)))
-        (fun _ ih s k u v => if s then ∀ m (w : Fin m → X), ∃ z : Fin m → X, ih false (k + m) (Fin.append u z) (Fin.append v w) else ∀ m (z : Fin m → X), ∃ w : Fin m → X, ih true (k + m) (Fin.append u z) (Fin.append v w))
-      g r true 0 Fin.elim0 Fin.elim0 ∧ g r false 0 Fin.elim0 Fin.elim0
+ let L:FirstOrder.Language.{0,0}:=⟨fun | 2=>Unit | _=>Empty,fun | 1=>Bool | 2=>Unit | _=>Empty⟩
+ ∀(M:L.Structure ℕ)(X:Type)(N:L.Structure X)(r:ℕ)(a b:X),letI:=M;letI:=N
+  let S x:=M.RelMap false ![x];let P x:=M.RelMap true ![x];let E x y:=M.RelMap () ![x,y]
+  let sep:ℕ→ℕ→Prop:=Nat.rec P fun _ h x=>∀ y,E x y→¬h y
+  let dep:ℕ→ℕ→Prop:=Nat.rec (fun x=>∀ y,¬E x y) fun _ h x=>(∀ y,E x y→h y)∧∃ y,E x y
+  let add x y:=N.funMap () ![x,y];let e x y:=N.RelMap () ![x,y]
+  let sp:ℕ→X→Prop:=Nat.rec (fun x=>N.RelMap true ![x]) fun _ h x=>∀ y,e x y→¬h y
+  let dp:ℕ→X→Prop:=Nat.rec (fun x=>∀ y,¬e x y) fun _ h x=>(∀ y,e x y→h y)∧∃ y,e x y
+  let ns x:=∃ o,add o o≠o∧(∀ v,add v v≠v→∃ w,add o w=v)∧∀ m:ℕ,∃ z,add z z≠z∧add (Nat.rec o (fun _ t=>add t o) m) z=x
+  (∀ c:Fin 2→ℕ,M.funMap () c=c 0+c 1)→(∀ x y,E x y→S x∧S y)→(∀ x,P x→S x∧∀ y,¬E x y)→(∀ x y z,E x z→E y z→x=y)→
+  (∀ m x,S x→(m+1).factorial<x→(m+1)∣x∧∀ y,S y→x<y→(m+2)*x<y)→
+  (∀ d,(∃ x,S x∧dep d x∧sep d x)∧(∃ y,S y∧dep d y∧¬sep d y))→
+  (∀ d c p,S p→dep (d+1) p→(∃ f:Fin c→ℕ,f.Injective∧∀ i,E p (f i)∧¬sep d (f i))∧(¬sep (d+1) p→∃ f:Fin c→ℕ,f.Injective∧∀ i,E p (f i)∧sep d (f i))∧∃ B,∀ y,E p y→B<y→(∃ l:Fin c→ℕ,l.Injective∧∀ i,E p (l i)∧¬sep d (l i)∧l i<y)∧(∃ q:Fin c→ℕ,q.Injective∧∀ i,E p (q i)∧¬sep d (q i)∧y<q i))→
+  X⊨L.completeTheory ℕ→N.RelMap false ![a]→N.RelMap false ![b]→dp (r+1) a→dp (r+1) b→sp (r+1) a→¬sp (r+1) b→ns a→ns b→
+  let g:=Nat.rec (motive:=fun _=>Bool→∀ k,(Fin k→X)→(Fin k→X)→Prop)
+   (fun _ k u v=>let f:=Sum.elim (fun _=>a) u;let q:=Sum.elim (fun _=>b) v;(∀ t s:L.Term (Fin 1⊕Fin k),t.realize f=s.realize f↔t.realize q=s.realize q)∧∀ m rl (ts:Fin m→L.Term (Fin 1⊕Fin k)),N.RelMap rl (fun i=>(ts i).realize f)↔N.RelMap rl (fun i=>(ts i).realize q))
+   (fun _ ih s k u v=>if s then ∀ m w,∃ z,ih false (k+m) (Fin.append u z) (Fin.append v w) else ∀ m z,∃ w,ih true (k+m) (Fin.append u z) (Fin.append v w))
+  g r true 0 Fin.elim0 Fin.elim0∧g r false 0 Fin.elim0 Fin.elim0
 
 theorem main : H1 → H2 → OMA.R_mo_483443_R2_H2_R1.H2 := by
   intro h1 h2 M
-  letI := M
+  letI : L0.Structure ℕ := M
   intro S P E sep dep hadd hES hPL hup hgap hrt hpad n
-  have hgood : isGoodM M := ⟨hadd, hES, hPL, hup, hgap, hrt, hpad⟩
   have hmem_fv : ∀ k, (0 : Fin 1) ∈ (prenexSep0 k).freeVarFinset := by
     intro k; unfold prenexSep0; rw [wrapAlt0_fv]
     cases k with
@@ -467,7 +428,8 @@ theorem main : H1 → H2 → OMA.R_mo_483443_R2_H2_R1.H2 := by
       · exact (realize_prenexSep0 ⟨0⟩ 0 a).mpr haP
       · exact fun h => hbP ((realize_prenexSep0 ⟨0⟩ 0 b).mp h)
   | succ r =>
-      obtain ⟨X, N, a, b, hmod, hSa, hSb, hDa, hDb, hTa, hFb, hGa, hGb⟩ := h1 M hgood r
+      obtain ⟨X, N, a, b, hmod, hSa, hSb, hDa, hDb, hTa, hFb, hna, hnb⟩ :=
+        h1 M hadd hES hPL hup hgap hrt hpad r
       letI := N
       refine ⟨prenexSep0 (r + 1), X, N, a, b, hmem_fv (r + 1), hpre (r + 1), hqb (r + 1),
         hmod, (realize_prenexSep0 ⟨a⟩ (r + 1) a).mpr hTa,
@@ -475,6 +437,6 @@ theorem main : H1 → H2 → OMA.R_mo_483443_R2_H2_R1.H2 := by
         fun r' hr' => ?_⟩
       have heq : r' = r := by omega
       subst r'
-      exact h2 M hgood r X N a b hmod hSa hSb hDa hDb hTa hFb hGa hGb
+      exact h2 M X N r a b hadd hES hPL hup hgap hrt hpad hmod hSa hSb hDa hDb hTa hFb hna hnb
 
 end OMA.R_mo_483443_R2_H2_R1_H2_R1
