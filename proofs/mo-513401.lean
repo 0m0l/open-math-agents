@@ -1,264 +1,201 @@
 import OMAStatements.S_mo_513401
 import Mathlib
 
-open Complex MeasureTheory Set
+namespace OMA_H_O
 open OMA.S_mo_513401
 
-private lemma gamma_ne_zero_of_re_pos {z : ℂ} (hz : 0 < z.re) : Complex.Gamma z ≠ 0 :=
-  Complex.Gamma_ne_zero_of_re_pos hz
-
-private lemma cpow_two_conj (z : ℂ) :
-    starRingEnd ℂ ((2 : ℂ) ^ z) = (2 : ℂ) ^ (starRingEnd ℂ z) := by
-  rw [show (2 : ℂ) = ((2 : ℝ) : ℂ) by norm_num, Complex.cpow_def_of_ne_zero (by norm_num),
-    Complex.cpow_def_of_ne_zero (by norm_num), ← Complex.exp_conj, map_mul,
-    ← Complex.ofReal_log (by norm_num : (0 : ℝ) ≤ 2), Complex.conj_ofReal]
-
-private lemma gr_symm_conj (s μ ν : ℂ) :
-    grGammaRatio s (-μ) ν = grGammaRatio s μ ν ∧
-    grGammaRatio s μ (-ν) = grGammaRatio s μ ν ∧
-    grGammaRatio s ν μ = grGammaRatio s μ ν ∧
-    starRingEnd ℂ (grGammaRatio s μ ν) =
-      grGammaRatio (starRingEnd ℂ s) (starRingEnd ℂ μ) (starRingEnd ℂ ν) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · unfold grGammaRatio
-    rw [show (s + -μ + ν) / 2 = (s - μ + ν) / 2 by ring,
-      show (s + -μ - ν) / 2 = (s - μ - ν) / 2 by ring,
-      show (s - -μ + ν) / 2 = (s + μ + ν) / 2 by ring,
-      show (s - -μ - ν) / 2 = (s + μ - ν) / 2 by ring]
-    ring
-  · unfold grGammaRatio
-    rw [show (s + μ + -ν) / 2 = (s + μ - ν) / 2 by ring,
-      show (s + μ - -ν) / 2 = (s + μ + ν) / 2 by ring,
-      show (s - μ + -ν) / 2 = (s - μ - ν) / 2 by ring,
-      show (s - μ - -ν) / 2 = (s - μ + ν) / 2 by ring]
-    ring
-  · unfold grGammaRatio
-    rw [show (s + ν + μ) / 2 = (s + μ + ν) / 2 by ring,
-      show (s + ν - μ) / 2 = (s - μ + ν) / 2 by ring,
-      show (s - ν + μ) / 2 = (s + μ - ν) / 2 by ring,
-      show (s - ν - μ) / 2 = (s - μ - ν) / 2 by ring]
-    ring
-  · unfold grGammaRatio
-    simp only [map_mul, map_div₀, map_sub, map_ofNat, cpow_two_conj, ← Complex.Gamma_conj, map_add]
-
-private lemma gr_half_eq {s : ℂ} (hs : 1 < s.re) :
-    grGammaRatio s (1 / 2) (1 / 2) = (Real.pi : ℂ) * (2 : ℂ) ^ (-s) * Complex.Gamma (s - 1) := by
+lemma n1 (s μ ν : ℂ) : grGammaRatio s (-μ) ν = grGammaRatio s μ ν := by
   unfold grGammaRatio
-  have h1 : (s + 1 / 2 + 1 / 2) / 2 = s / 2 + 1 / 2 := by ring
-  have h2 : (s + 1 / 2 - 1 / 2) / 2 = s / 2 := by ring
-  have h3 : (s - 1 / 2 + 1 / 2) / 2 = s / 2 := by ring
-  have h4 : (s - 1 / 2 - 1 / 2) / 2 = (s - 1) / 2 := by ring
-  rw [h1, h2, h3, h4]
-  have hdup1 := Complex.Gamma_mul_Gamma_add_half (s / 2)
-  have hdup2 := Complex.Gamma_mul_Gamma_add_half ((s - 1) / 2)
-  rw [show 2 * (s / 2) = s by ring] at hdup1
-  rw [show (s - 1) / 2 + 1 / 2 = s / 2 by ring, show 2 * ((s - 1) / 2) = s - 1 by ring] at hdup2
-  have hgs : Complex.Gamma s ≠ 0 := gamma_ne_zero_of_re_pos (by linarith)
-  have hpi : ((Real.sqrt Real.pi : ℝ) : ℂ) * ((Real.sqrt Real.pi : ℝ) : ℂ) = (Real.pi : ℂ) := by
-    rw [← Complex.ofReal_mul, Real.mul_self_sqrt Real.pi_pos.le]
-  calc ((2 : ℂ) ^ (s - 3) / Complex.Gamma s) *
-        Complex.Gamma (s / 2 + 1 / 2) * Complex.Gamma (s / 2) *
-        Complex.Gamma (s / 2) * Complex.Gamma ((s - 1) / 2)
-      = ((2 : ℂ) ^ (s - 3) / Complex.Gamma s) *
-          (Complex.Gamma (s / 2) * Complex.Gamma (s / 2 + 1 / 2)) *
-          (Complex.Gamma ((s - 1) / 2) * Complex.Gamma (s / 2)) := by ring
-    _ = ((2 : ℂ) ^ (s - 3) / Complex.Gamma s) *
-          (Complex.Gamma s * (2 : ℂ) ^ (1 - s) * ↑(Real.sqrt Real.pi)) *
-          (Complex.Gamma (s - 1) * (2 : ℂ) ^ (1 - (s - 1)) * ↑(Real.sqrt Real.pi)) := by
-          rw [hdup1, hdup2]
-    _ = (↑(Real.sqrt Real.pi) * ↑(Real.sqrt Real.pi)) *
-          ((2 : ℂ) ^ (s - 3) * (2 : ℂ) ^ (1 - s) * (2 : ℂ) ^ (1 - (s - 1))) *
-          Complex.Gamma (s - 1) := by field_simp [hgs]
-    _ = (Real.pi : ℂ) * (2 : ℂ) ^ (-s) * Complex.Gamma (s - 1) := by
-          rw [hpi, ← Complex.cpow_add _ _ (by norm_num : (2 : ℂ) ≠ 0),
-            ← Complex.cpow_add _ _ (by norm_num : (2 : ℂ) ≠ 0)]
-          congr 2; congr 1; ring
+  rw [show s + -μ + ν = s - μ + ν by ring, show s + -μ - ν = s - μ - ν by ring,
+    show s - -μ + ν = s + μ + ν by ring, show s - -μ - ν = s + μ - ν by ring]
+  ring
 
-theorem OMA.solution : type_of% @OMA.S_mo_513401.main := by
-  refine ⟨gr_symm_conj, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · -- critical-line symmetry and reality at t = 0
-    intro t r₁ r₂
-    have hs := gr_symm_conj (1 / 2 + t * Complex.I) (r₁ * Complex.I) (r₂ * Complex.I)
-    have h1 : ‖grGammaRatio (1 / 2 + t * Complex.I) (-r₁ * Complex.I) (r₂ * Complex.I)‖ =
-        ‖grGammaRatio (1 / 2 + t * Complex.I) (r₁ * Complex.I) (r₂ * Complex.I)‖ := by
-      rw [show (-r₁ : ℂ) * Complex.I = -(r₁ * Complex.I) by ring, hs.1]
-    have h2 : ‖grGammaRatio (1 / 2 + t * Complex.I) (r₁ * Complex.I) (-r₂ * Complex.I)‖ =
-        ‖grGammaRatio (1 / 2 + t * Complex.I) (r₁ * Complex.I) (r₂ * Complex.I)‖ := by
-      rw [show (-r₂ : ℂ) * Complex.I = -(r₂ * Complex.I) by ring, hs.2.1]
-    have h3 : ‖grGammaRatio (1 / 2 + t * Complex.I) (r₂ * Complex.I) (r₁ * Complex.I)‖ =
-        ‖grGammaRatio (1 / 2 + t * Complex.I) (r₁ * Complex.I) (r₂ * Complex.I)‖ := by
-      rw [hs.2.2.1]
-    have hreal : (grGammaRatio (1 / 2) (r₁ * Complex.I) (r₂ * Complex.I)).im = 0 := by
-      have hc := (gr_symm_conj (1 / 2) (r₁ * Complex.I) (r₂ * Complex.I)).2.2.2
-      simp only [map_div₀, map_one, map_ofNat, map_mul, Complex.conj_ofReal, Complex.conj_I,
-        mul_neg] at hc
-      have heq : starRingEnd ℂ (grGammaRatio (1 / 2) (r₁ * Complex.I) (r₂ * Complex.I)) =
-          grGammaRatio (1 / 2) (r₁ * Complex.I) (r₂ * Complex.I) := by
-        rw [hc, (gr_symm_conj (1 / 2) (-(r₁ * Complex.I)) (r₂ * Complex.I)).2.1,
-          (gr_symm_conj (1 / 2) (r₁ * Complex.I) (r₂ * Complex.I)).1]
-      exact Complex.conj_eq_iff_im.mp heq
-    exact ⟨h1, h2, h3, hreal⟩
-  · -- holomorphicity & non-vanishing on |Re μ| + |Re ν| < Re s
-    intro s μ ν hre
-    have hμ : -|μ.re| ≤ μ.re ∧ μ.re ≤ |μ.re| := abs_le.mp le_rfl
-    have hν : -|ν.re| ≤ ν.re ∧ ν.re ≤ |ν.re| := abs_le.mp le_rfl
-    have hs_pos : 0 < s.re := by linarith [abs_nonneg μ.re, abs_nonneg ν.re]
-    have hp1 : 0 < ((s + μ + ν) / 2).re := by simp; linarith [hμ.1, hν.1]
-    have hp2 : 0 < ((s + μ - ν) / 2).re := by simp; linarith [hμ.1, hν.2]
-    have hp3 : 0 < ((s - μ + ν) / 2).re := by simp; linarith [hμ.2, hν.1]
-    have hp4 : 0 < ((s - μ - ν) / 2).re := by simp; linarith [hμ.2, hν.2]
-    have hg0 : Complex.Gamma s ≠ 0 := gamma_ne_zero_of_re_pos hs_pos
-    have hdiff_G : ∀ w : ℂ, 0 < w.re → DifferentiableAt ℂ Complex.Gamma w := fun w hw ↦
-      Complex.differentiableAt_Gamma w fun m hm ↦ by
-        have := congrArg Complex.re hm; simp at this; linarith
-    have hdiff_pow : DifferentiableAt ℂ (fun z : ℂ ↦ (2 : ℂ) ^ (z - 3)) s :=
-      (differentiableAt_id.sub (differentiableAt_const (3 : ℂ))).const_cpow (Or.inl (by norm_num : (2 : ℂ) ≠ 0))
-    refine ⟨?_, ?_⟩
-    · unfold grGammaRatio
-      have hd0 : DifferentiableAt ℂ (fun z : ℂ ↦ (2 : ℂ) ^ (z - 3) / Complex.Gamma z) s :=
-        hdiff_pow.div (hdiff_G s hs_pos) hg0
-      have hd1 : DifferentiableAt ℂ (fun z : ℂ ↦ Complex.Gamma ((z + μ + ν) / 2)) s :=
-        (hdiff_G _ hp1).comp s (((differentiableAt_id.add (differentiableAt_const μ)).add (differentiableAt_const ν)).div_const 2)
-      have hd2 : DifferentiableAt ℂ (fun z : ℂ ↦ Complex.Gamma ((z + μ - ν) / 2)) s :=
-        (hdiff_G _ hp2).comp s (((differentiableAt_id.add (differentiableAt_const μ)).sub (differentiableAt_const ν)).div_const 2)
-      have hd3 : DifferentiableAt ℂ (fun z : ℂ ↦ Complex.Gamma ((z - μ + ν) / 2)) s :=
-        (hdiff_G _ hp3).comp s (((differentiableAt_id.sub (differentiableAt_const μ)).add (differentiableAt_const ν)).div_const 2)
-      have hd4 : DifferentiableAt ℂ (fun z : ℂ ↦ Complex.Gamma ((z - μ - ν) / 2)) s :=
-        (hdiff_G _ hp4).comp s (((differentiableAt_id.sub (differentiableAt_const μ)).sub (differentiableAt_const ν)).div_const 2)
-      exact (((hd0.mul hd1).mul hd2).mul hd3).mul hd4
-    · unfold grGammaRatio
-      exact mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero
-        (div_ne_zero (Complex.cpow_ne_zero_iff.mpr (Or.inl (by norm_num))) hg0)
-        (gamma_ne_zero_of_re_pos hp1)) (gamma_ne_zero_of_re_pos hp2))
-        (gamma_ne_zero_of_re_pos hp3)) (gamma_ne_zero_of_re_pos hp4)
-  · -- exact GR 6.576.4 integral at μ = ν = 1/2
-    intro s hs
-    have hgr := gr_half_eq hs
-    refine ⟨hgr, ?_⟩
-    rw [hgr]
-    have hcongr : EqOn (fun x : ℝ ↦ ((besselKHalf x : ℂ) ^ 2) * (x : ℂ) ^ (s - 1))
-        (fun x : ℝ ↦ ((Real.pi : ℂ) / 2) * (Complex.exp (-(2 * x : ℝ)) * (x : ℂ) ^ (s - 2))) (Ioi 0) := by
-      intro x hx
-      have hx_pos : 0 < x := hx
-      have hx_ne : (x : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hx_pos.ne'
-      have hsq : besselKHalf x ^ 2 = (Real.pi / (2 * x)) * Real.exp (-(2 * x)) := by
-        unfold besselKHalf
-        rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_nat_mul]
-        congr 2; ring
-      have hsqC : (besselKHalf x : ℂ) ^ 2 =
-          ((Real.pi : ℂ) / 2) * ((x : ℂ) ^ (-(1 : ℂ))) * Complex.exp (-(2 * x : ℝ)) := by
-        rw [← Complex.ofReal_pow, hsq]
-        simp only [Complex.cpow_neg_one]
-        push_cast; field_simp [hx_ne]
-      dsimp only
-      rw [hsqC]
-      have hpow : (x : ℂ) ^ (-(1 : ℂ)) * (x : ℂ) ^ (s - 1) = (x : ℂ) ^ (s - 2) := by
-        rw [← Complex.cpow_add _ _ hx_ne]; congr 1; ring
-      rw [show ((Real.pi : ℂ) / 2) * (x : ℂ) ^ (-(1 : ℂ)) * Complex.exp (-(2 * x : ℝ)) * (x : ℂ) ^ (s - 1) =
-          ((Real.pi : ℂ) / 2) * (Complex.exp (-(2 * x : ℝ)) * ((x : ℂ) ^ (-(1 : ℂ)) * (x : ℂ) ^ (s - 1))) by ring, hpow]
-    rw [setIntegral_congr_fun measurableSet_Ioi hcongr, integral_const_mul]
-    have hscale : ∫ x in Ioi (0 : ℝ), Complex.exp (-(2 * x : ℝ)) * (x : ℂ) ^ (s - 2) =
-        ((2 : ℂ) ^ (1 - s)) * ∫ u in Ioi (0 : ℝ), (Real.exp (-u) : ℂ) * (u : ℂ) ^ ((s - 1) - 1) := by
-      have hsub : EqOn (fun x : ℝ ↦ Complex.exp (-(2 * x : ℝ)) * (x : ℂ) ^ (s - 2))
-          (fun x : ℝ ↦ (2 : ℂ) ^ (2 - s) * ((Real.exp (-(2 * x)) : ℂ) * ((2 * x : ℝ) : ℂ) ^ ((s - 1) - 1))) (Ioi 0) := by
-        intro x hx
-        have hx_pos : 0 < x := hx
-        dsimp only
-        rw [Complex.ofReal_exp, show (s - 1) - 1 = s - 2 by ring,
-          show (2 * x : ℝ) = (2 : ℝ) * x by rfl,
-          Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg (by norm_num : (0 : ℝ) ≤ 2) hx_pos.le]
-        simp only [Complex.ofReal_neg, Complex.ofReal_mul, Complex.ofReal_ofNat]
-        have h2 : (2 : ℂ) ^ (2 - s) * (2 : ℂ) ^ (s - 2) = 1 := by
-          rw [← Complex.cpow_add _ _ (by norm_num : (2 : ℂ) ≠ 0)]; simp
-        calc Complex.exp (-(2 * (x : ℂ))) * (x : ℂ) ^ (s - 2)
-            = ((2 : ℂ) ^ (2 - s) * (2 : ℂ) ^ (s - 2)) * (Complex.exp (-(2 * (x : ℂ))) * (x : ℂ) ^ (s - 2)) := by
-              rw [h2, one_mul]
-          _ = (2 : ℂ) ^ (2 - s) * (Complex.exp (-(2 * (x : ℂ))) * ((2 : ℂ) ^ (s - 2) * (x : ℂ) ^ (s - 2))) := by
-              ring
-      rw [setIntegral_congr_fun measurableSet_Ioi hsub, integral_const_mul,
-        MeasureTheory.integral_comp_mul_left_Ioi (fun u : ℝ ↦ (Real.exp (-u) : ℂ) * (u : ℂ) ^ ((s - 1) - 1)) 0 (by norm_num : (0 : ℝ) < 2)]
-      simp only [mul_zero, Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_ofNat]
-      rw [← mul_assoc]
-      congr 1
-      rw [show (2 : ℂ)⁻¹ = (2 : ℂ) ^ (-(1 : ℂ)) by rw [Complex.cpow_neg_one], ← Complex.cpow_add _ _ (by norm_num : (2 : ℂ) ≠ 0)]
-      congr 1; ring
-    rw [hscale]
-    have hg_eq : (∫ u in Ioi (0 : ℝ), (Real.exp (-u) : ℂ) * (u : ℂ) ^ ((s - 1) - 1)) = Complex.Gamma (s - 1) :=
-      (Complex.Gamma_eq_integral (by simp; linarith)).symm
-    rw [hg_eq, ← mul_assoc]
-    congr 1
-    rw [show (Real.pi : ℂ) / 2 * (2 : ℂ) ^ (1 - s) = (Real.pi : ℂ) * ((2 : ℂ) ^ (-(1 : ℂ)) * (2 : ℂ) ^ (1 - s)) by
-      rw [Complex.cpow_neg_one, div_eq_mul_inv]; ring, ← Complex.cpow_add _ _ (by norm_num : (2 : ℂ) ≠ 0)]
+lemma n2 (s μ ν : ℂ) : grGammaRatio s μ (-ν) = grGammaRatio s μ ν := by
+  unfold grGammaRatio
+  rw [show s + μ + -ν = s + μ - ν by ring, show s + μ - -ν = s + μ + ν by ring,
+    show s - μ + -ν = s - μ - ν by ring, show s - μ - -ν = s - μ + ν by ring]
+  ring
+
+lemma n3 (s μ ν : ℂ) : grGammaRatio s ν μ = grGammaRatio s μ ν := by
+  unfold grGammaRatio
+  rw [show s + ν + μ = s + μ + ν by ring, show s + ν - μ = s - μ + ν by ring,
+    show s - ν + μ = s + μ - ν by ring, show s - ν - μ = s - μ - ν by ring]
+  ring
+
+lemma two_conj (z : ℂ) : starRingEnd ℂ ((2:ℂ) ^ z) = (2:ℂ) ^ (starRingEnd ℂ z) := by
+  have h : (2:ℂ).arg ≠ Real.pi := by
+    rw [show (2:ℂ) = ((2:ℝ):ℂ) by norm_num, Complex.arg_ofReal_of_nonneg (by norm_num)]
+    exact Real.pi_ne_zero.symm
+  rw [Complex.cpow_conj _ _ h, Complex.conj_ofNat]
+
+lemma n4 (s μ ν : ℂ) : starRingEnd ℂ (grGammaRatio s μ ν) =
+    grGammaRatio (starRingEnd ℂ s) (starRingEnd ℂ μ) (starRingEnd ℂ ν) := by
+  unfold grGammaRatio
+  simp only [map_mul, map_div₀, two_conj, ← Complex.Gamma_conj, map_add, map_sub, Complex.conj_ofNat]
+
+lemma dg (z : ℂ) (h : 0 < z.re) : DifferentiableAt ℂ Complex.Gamma z := by
+  apply Complex.differentiableAt_Gamma
+  intro m hm
+  rw [hm] at h
+  simp at h
+  have : (0:ℝ) ≤ m := Nat.cast_nonneg m
+  linarith
+
+lemma n5 (s μ ν : ℂ) (h : |μ.re| + |ν.re| < s.re) :
+    DifferentiableAt ℂ (fun z ↦ grGammaRatio z μ ν) s ∧ grGammaRatio s μ ν ≠ 0 := by
+  have a1 := le_abs_self μ.re
+  have a2 := neg_abs_le μ.re
+  have a3 := le_abs_self ν.re
+  have a4 := neg_abs_le ν.re
+  have h0 : 0 < s.re := by linarith [abs_nonneg μ.re, abs_nonneg ν.re]
+  have h1 : 0 < ((s + μ + ν) / 2).re := by simp; linarith
+  have h2 : 0 < ((s + μ - ν) / 2).re := by simp; linarith
+  have h3 : 0 < ((s - μ + ν) / 2).re := by simp; linarith
+  have h4 : 0 < ((s - μ - ν) / 2).re := by simp; linarith
+  have g0 := Complex.Gamma_ne_zero_of_re_pos h0
+  constructor
+  · unfold grGammaRatio
+    have e0 : DifferentiableAt ℂ (fun z : ℂ => (2:ℂ) ^ (z - 3)) s :=
+      DifferentiableAt.const_cpow (by fun_prop) (Or.inl two_ne_zero)
+    have e1 : DifferentiableAt ℂ (fun z : ℂ => Complex.Gamma ((z + μ + ν) / 2)) s :=
+      DifferentiableAt.comp s (dg _ h1) (f := fun z : ℂ => (z + μ + ν) / 2) (by fun_prop)
+    have e2 : DifferentiableAt ℂ (fun z : ℂ => Complex.Gamma ((z + μ - ν) / 2)) s :=
+      DifferentiableAt.comp s (dg _ h2) (f := fun z : ℂ => (z + μ - ν) / 2) (by fun_prop)
+    have e3 : DifferentiableAt ℂ (fun z : ℂ => Complex.Gamma ((z - μ + ν) / 2)) s :=
+      DifferentiableAt.comp s (dg _ h3) (f := fun z : ℂ => (z - μ + ν) / 2) (by fun_prop)
+    have e4 : DifferentiableAt ℂ (fun z : ℂ => Complex.Gamma ((z - μ - ν) / 2)) s :=
+      DifferentiableAt.comp s (dg _ h4) (f := fun z : ℂ => (z - μ - ν) / 2) (by fun_prop)
+    exact ((((e0.div (dg _ h0) g0).mul e1).mul e2).mul e3).mul e4
+  · unfold grGammaRatio
+    have p : (2:ℂ) ^ (s - 3) ≠ 0 := by simp [Complex.cpow_eq_zero_iff]
+    exact mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero (div_ne_zero p g0)
+      (Complex.Gamma_ne_zero_of_re_pos h1)) (Complex.Gamma_ne_zero_of_re_pos h2))
+      (Complex.Gamma_ne_zero_of_re_pos h3)) (Complex.Gamma_ne_zero_of_re_pos h4)
+
+lemma sqpi : ((Real.sqrt Real.pi : ℝ) : ℂ) * ((Real.sqrt Real.pi : ℝ) : ℂ) = (Real.pi : ℂ) := by
+  rw [← Complex.ofReal_mul, Real.mul_self_sqrt Real.pi_pos.le]
+
+lemma n6 (s : ℂ) (h : 1 < s.re) : grGammaRatio s (1 / 2) (1 / 2) =
+    (Real.pi : ℂ) * (2 : ℂ) ^ (-s) * Complex.Gamma (s - 1) := by
+  have g0 := Complex.Gamma_ne_zero_of_re_pos (show 0 < s.re by linarith)
+  have d1 := Complex.Gamma_mul_Gamma_add_half (s / 2)
+  have d2 := Complex.Gamma_mul_Gamma_add_half ((s - 1) / 2)
+  rw [show 2 * (s / 2) = s by ring, show s / 2 + 1 / 2 = (s + 1) / 2 by ring] at d1
+  rw [show 2 * ((s - 1) / 2) = s - 1 by ring, show (s - 1) / 2 + 1 / 2 = s / 2 by ring] at d2
+  have p : (2:ℂ) ^ (-s) = (2:ℂ) ^ (s - 3) * (2:ℂ) ^ (1 - s) * (2:ℂ) ^ (1 - (s - 1)) := by
+    rw [← Complex.cpow_add _ _ two_ne_zero, ← Complex.cpow_add _ _ two_ne_zero]
+    congr 1; ring
+  unfold grGammaRatio
+  rw [show s + 1 / 2 + 1 / 2 = s + 1 by ring, show s + 1 / 2 - 1 / 2 = s by ring,
+    show s - 1 / 2 + 1 / 2 = s by ring, show s - 1 / 2 - 1 / 2 = s - 1 by ring, p, ← sqpi]
+  calc _ = (2:ℂ) ^ (s - 3) / Complex.Gamma s *
+        (Complex.Gamma (s / 2) * Complex.Gamma ((s + 1) / 2)) *
+        (Complex.Gamma ((s - 1) / 2) * Complex.Gamma (s / 2)) := by ring
+    _ = _ := by rw [d1, d2]; field_simp
+
+lemma n7 (s : ℂ) (h : 1 < s.re) :
+    (∫ x in Set.Ioi (0 : ℝ), ((besselKHalf x : ℂ) ^ 2) * (x : ℂ) ^ (s - 1)) =
+      (Real.pi : ℂ) * (2 : ℂ) ^ (-s) * Complex.Gamma (s - 1) := by
+  have e : ∀ x ∈ Set.Ioi (0:ℝ), ((besselKHalf x : ℂ) ^ 2) * (x : ℂ) ^ (s - 1) =
+      ((Real.pi : ℂ) / 2) * ((x:ℂ) ^ ((s - 1) - 1) * Complex.exp (-(2 * x))) := by
+    intro x hx
+    have hx : 0 < x := hx
+    have hc : (x:ℂ) ≠ 0 := by exact_mod_cast hx.ne'
+    have q : besselKHalf x ^ 2 = Real.pi / (2 * x) * Real.exp (-(2 * x)) := by
+      unfold besselKHalf
+      rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_nat_mul]
+      congr 2; push_cast; ring
+    have w : (x:ℂ) ^ (s - 1) = (x:ℂ) ^ (s - 1 - 1) * x := by
+      rw [Complex.cpow_sub (s - 1) 1 hc, Complex.cpow_one, div_mul_cancel₀ _ hc]
+    rw [← Complex.ofReal_pow, q, w]
+    push_cast
+    field_simp
+  have k := Complex.integral_cpow_mul_exp_neg_mul_Ioi (a := s - 1) (r := 2)
+    (by simp; linarith) (by norm_num)
+  push_cast at k
+  rw [MeasureTheory.setIntegral_congr_fun measurableSet_Ioi e,
+    MeasureTheory.integral_const_mul, k]
+  have p : (1 / 2 : ℂ) ^ (s - 1) = 2 * (2:ℂ) ^ (-s) := by
+    rw [one_div, Complex.inv_cpow _ _ (by
+      rw [show (2:ℂ) = ((2:ℝ):ℂ) by norm_num, Complex.arg_ofReal_of_nonneg (by norm_num)]
+      exact Real.pi_ne_zero.symm), ← Complex.cpow_neg, show -(s - 1) = 1 + -s by ring,
+      Complex.cpow_add _ _ two_ne_zero, Complex.cpow_one]
+  rw [p]; ring
+
+lemma n8 (f g : ℝ → ℂ) (s : ℂ) :
+    (∫ x in Set.Ioi (0 : ℝ), whittakerZero f x * whittakerZero g x * (x : ℂ) ^ (s - 1)) =
+      ((2 : ℂ) ^ (s + 1) / (Real.pi : ℂ)) *
+        (∫ u in Set.Ioi (0 : ℝ), f u * g u * (u : ℂ) ^ s) := by
+  have c := MeasureTheory.integral_comp_mul_left_Ioi
+    (fun x : ℝ => whittakerZero f x * whittakerZero g x * (x : ℂ) ^ (s - 1)) 0
+    (show (0:ℝ) < 2 by norm_num)
+  rw [mul_zero] at c
+  have e : ∀ x ∈ Set.Ioi (0:ℝ), (fun x : ℝ => whittakerZero f x * whittakerZero g x *
+      (x : ℂ) ^ (s - 1)) (2 * x) = ((2:ℂ) ^ s / Real.pi) * (f x * g x * (x:ℂ) ^ s) := by
+    intro x hx
+    have hx : 0 < x := hx
+    have hc : (x:ℂ) ≠ 0 := by exact_mod_cast hx.ne'
+    have hp : (Real.pi:ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+    have q : ((Real.sqrt (2 * x / Real.pi) : ℝ):ℂ) * ((Real.sqrt (2 * x / Real.pi) : ℝ):ℂ)
+        = 2 * x / Real.pi := by
+      rw [← Complex.ofReal_mul, Real.mul_self_sqrt (by positivity)]; push_cast; rfl
+    have w : ((2 * x : ℝ) : ℂ) ^ (s - 1) = (2:ℂ) ^ s * (x:ℂ) ^ s / (2 * x) := by
+      rw [Complex.cpow_sub _ _ (by exact_mod_cast (by positivity : (2 * x) ≠ 0)), Complex.cpow_one,
+        Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg (by norm_num) hx.le]
+      push_cast; rfl
+    simp only [whittakerZero]
+    rw [show 2 * x / 2 = x by ring, w]
+    calc _ = (((Real.sqrt (2 * x / Real.pi) : ℝ):ℂ) * ((Real.sqrt (2 * x / Real.pi) : ℝ):ℂ)) *
+          (f x * g x) * ((2:ℂ) ^ s * (x:ℂ) ^ s / (2 * x)) := by ring
+      _ = _ := by rw [q]; field_simp
+  rw [MeasureTheory.setIntegral_congr_fun measurableSet_Ioi e,
+    MeasureTheory.integral_const_mul, Complex.real_smul] at c
+  rw [Complex.cpow_add _ _ two_ne_zero, Complex.cpow_one]
+  push_cast at c
+  linear_combination (-2 : ℂ) * c
+
+lemma n9 (x : ℝ) (hx : 0 < x) :
+    whittakerZero (fun u ↦ (besselKHalf u : ℂ)) x = Complex.exp (-(x : ℂ) / 2) := by
+  have hp := Real.pi_pos
+  have q : Real.sqrt (x / Real.pi) * besselKHalf (x / 2) = Real.exp (-x / 2) := by
+    unfold besselKHalf
+    rw [← mul_assoc, ← Real.sqrt_mul (by positivity),
+      show x / Real.pi * (Real.pi / (2 * (x / 2))) = 1 by field_simp, Real.sqrt_one, one_mul]
+    congr 1; ring
+  simp only [whittakerZero]
+  rw [← Complex.ofReal_mul, q]; push_cast; rfl
+
+lemma n10 (s : ℂ) (h : 0 < s.re) : (∫ x in Set.Ioi (0 : ℝ),
+    whittakerZero (fun u ↦ (besselKHalf u : ℂ)) x *
+      whittakerZero (fun u ↦ (besselKHalf u : ℂ)) x * (x : ℂ) ^ (s - 1)) = Complex.Gamma s := by
+  have e : ∀ x ∈ Set.Ioi (0:ℝ), whittakerZero (fun u ↦ (besselKHalf u : ℂ)) x *
+      whittakerZero (fun u ↦ (besselKHalf u : ℂ)) x * (x : ℂ) ^ (s - 1) =
+      (x:ℂ) ^ (s - 1) * Complex.exp (-(1 * x)) := by
+    intro x hx
+    rw [n9 x hx, ← Complex.exp_add, mul_comm]
     congr 2; ring
-  · -- κ = 0 Whittaker-to-K-Bessel Mellin reduction
-    intro f g s
-    have hcongr : EqOn (fun x : ℝ ↦ whittakerZero f x * whittakerZero g x * (x : ℂ) ^ (s - 1))
-        (fun x : ℝ ↦ ((2 : ℂ) ^ s / (Real.pi : ℂ)) *
-          (f (x / 2) * g (x / 2) * ((x / 2 : ℝ) : ℂ) ^ s)) (Ioi 0) := by
-      intro x hx
-      have hx_pos : 0 < x := hx
-      unfold whittakerZero
-      have hsq : ((Real.sqrt (x / Real.pi) : ℝ) : ℂ) * ((Real.sqrt (x / Real.pi) : ℝ) : ℂ) =
-          (x : ℂ) / (Real.pi : ℂ) := by
-        rw [← Complex.ofReal_mul, Real.mul_self_sqrt (by positivity)]; push_cast; rfl
-      have hpow : (x : ℂ) * (x : ℂ) ^ (s - 1) = (x : ℂ) ^ s := by
-        rw [show (x : ℂ) * (x : ℂ) ^ (s - 1) = (x : ℂ) ^ (1 : ℂ) * (x : ℂ) ^ (s - 1) by rw [Complex.cpow_one],
-          ← Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr hx_pos.ne')]
-        congr 1; ring
-      have h2x : (2 : ℂ) ^ s * ((x / 2 : ℝ) : ℂ) ^ s = (x : ℂ) ^ s := by
-        rw [show (2 : ℂ) = ((2 : ℝ) : ℂ) by norm_num,
-          ← Complex.mul_cpow_ofReal_nonneg (by norm_num : (0 : ℝ) ≤ 2) (by positivity)]
-        congr 1; push_cast; ring
-      calc ((Real.sqrt (x / Real.pi) : ℝ) : ℂ) * f (x / 2) *
-            (((Real.sqrt (x / Real.pi) : ℝ) : ℂ) * g (x / 2)) * (x : ℂ) ^ (s - 1)
-          = (((Real.sqrt (x / Real.pi) : ℝ) : ℂ) * ((Real.sqrt (x / Real.pi) : ℝ) : ℂ)) *
-            (f (x / 2) * g (x / 2) * (x : ℂ) ^ (s - 1)) := by ring
-        _ = ((x : ℂ) * (x : ℂ) ^ (s - 1)) / (Real.pi : ℂ) * (f (x / 2) * g (x / 2)) := by
-            rw [hsq]; ring
-        _ = ((2 : ℂ) ^ s / (Real.pi : ℂ)) * (f (x / 2) * g (x / 2) * ((x / 2 : ℝ) : ℂ) ^ s) := by
-            rw [hpow, ← h2x]; ring
-    rw [setIntegral_congr_fun measurableSet_Ioi hcongr, integral_const_mul]
-    have hcomp := MeasureTheory.integral_comp_mul_left_Ioi
-      (fun u : ℝ ↦ f u * g u * (u : ℂ) ^ s) 0 (by norm_num : (0 : ℝ) < 2⁻¹)
-    simp only [mul_zero, inv_inv, Complex.real_smul, Complex.ofReal_ofNat] at hcomp
-    have hcomp' : ∫ x in Ioi (0 : ℝ), f (x / 2) * g (x / 2) * ((x / 2 : ℝ) : ℂ) ^ s =
-        (2 : ℂ) * ∫ u in Ioi (0 : ℝ), f u * g u * (u : ℂ) ^ s := by
-      simpa [div_eq_inv_mul] using hcomp
-    rw [hcomp', ← mul_assoc]
-    congr 1
-    rw [show (2 : ℂ) ^ s / (Real.pi : ℂ) * 2 = ((2 : ℂ) ^ s * (2 : ℂ) ^ (1 : ℂ)) / (Real.pi : ℂ) by
-      simp [div_eq_mul_inv]; ring, ← Complex.cpow_add _ _ (by norm_num : (2 : ℂ) ≠ 0)]
-  · -- explicit W_{0, 1/2}(x) = exp(-x/2) giving Γ(s)
-    intro s hs
-    have hW : ∀ x : ℝ, 0 < x →
-        whittakerZero (fun u ↦ (besselKHalf u : ℂ)) x = Complex.exp (-(x : ℂ) / 2) := by
-      intro x hx
-      unfold whittakerZero besselKHalf
-      rw [← Complex.ofReal_mul, ← mul_assoc, ← Real.sqrt_mul (by positivity)]
-      have h1 : x / Real.pi * (Real.pi / (2 * (x / 2))) = 1 := by
-        have hpi : Real.pi ≠ 0 := Real.pi_pos.ne'
-        field_simp [hx.ne', hpi]
-      rw [h1, Real.sqrt_one, one_mul, Complex.ofReal_exp]
-      congr 1; push_cast; ring
-    refine ⟨hW, ?_⟩
-    have hcongr : EqOn (fun x : ℝ ↦
-        whittakerZero (fun u ↦ (besselKHalf u : ℂ)) x *
-          whittakerZero (fun u ↦ (besselKHalf u : ℂ)) x * (x : ℂ) ^ (s - 1))
-        (fun x : ℝ ↦ (Real.exp (-x) : ℂ) * (x : ℂ) ^ (s - 1)) (Ioi 0) := by
-      intro x hx
-      dsimp only
-      rw [hW x hx, ← Complex.exp_add, show -(x : ℂ) / 2 + -(x : ℂ) / 2 = -(x : ℂ) by ring,
-        Complex.ofReal_exp, Complex.ofReal_neg]
-    rw [setIntegral_congr_fun measurableSet_Ioi hcongr]
-    exact (Complex.Gamma_eq_integral hs).symm
-  · -- central special value grGammaRatio (1/2) 0 0
-    unfold grGammaRatio
-    have harg : ((1 / 2 : ℂ) + 0 + 0) / 2 = 1 / 4 := by norm_num
-    rw [show (1 / 2 : ℂ) + 0 + 0 = 1 / 2 by ring,
-      show (1 / 2 : ℂ) + 0 - 0 = 1 / 2 by ring,
-      show (1 / 2 : ℂ) - 0 + 0 = 1 / 2 by ring,
-      show (1 / 2 : ℂ) - 0 - 0 = 1 / 2 by ring,
-      show (1 / 2 : ℂ) / 2 = 1 / 4 by norm_num,
-      show (1 / 2 : ℂ) - 3 = -(5 / 2 : ℂ) by norm_num,
-      Complex.Gamma_one_half_eq, Real.sqrt_eq_rpow, Complex.ofReal_cpow Real.pi_pos.le]
-    push_cast; ring
+  have k := Complex.integral_cpow_mul_exp_neg_mul_Ioi (a := s) (r := 1) h (by norm_num)
+  rw [Complex.ofReal_one] at k
+  rw [MeasureTheory.setIntegral_congr_fun measurableSet_Ioi e, k]
+  simp
+
+lemma n11 : grGammaRatio (1 / 2) 0 0 =
+    (2 : ℂ) ^ (-(5 / 2 : ℂ)) * Complex.Gamma (1 / 4) ^ 4 / (Real.sqrt Real.pi : ℂ) := by
+  have q : Complex.Gamma (1 / 2) = ((Real.sqrt Real.pi : ℝ) : ℂ) := by
+    rw [← Real.Gamma_one_half_eq, ← Complex.Gamma_ofReal]; norm_num
+  unfold grGammaRatio
+  simp only [add_zero, sub_zero]
+  rw [q, show (1 / 2 : ℂ) / 2 = 1 / 4 by norm_num, show (1 / 2 : ℂ) - 3 = -(5 / 2) by norm_num]
+  ring
+
+end OMA_H_O
+
+open OMA_H_O in
+theorem OMA.solution : type_of% @OMA.S_mo_513401.main := by
+  refine ⟨fun s μ ν => ⟨n1 s μ ν, n2 s μ ν, n3 s μ ν, n4 s μ ν⟩, fun t r₁ r₂ => ⟨?_, ?_, n3 _ _ _ ▸ rfl, ?_⟩,
+    n5, fun s h => ⟨n6 s h, (n7 s h).trans (n6 s h).symm⟩, n8, fun s h => ⟨n9, n10 s h⟩, n11⟩
+  · rw [neg_mul, n1]
+  · rw [neg_mul, n2]
+  · rw [← Complex.conj_eq_iff_im, n4]
+    simp only [map_mul, Complex.conj_ofReal, Complex.conj_I, mul_neg, n1, n2, map_div₀, map_one,
+      Complex.conj_ofNat]
