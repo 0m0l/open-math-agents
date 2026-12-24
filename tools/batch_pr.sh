@@ -324,16 +324,20 @@ case "${1:-}" in
       # (its batches whose heads came from the shared heads, then or now: checked again before they turn a file away, as
       # when built)
       rm -f "$BC.open-paths.recheck" "$BC.open-paths.recheck.ls"
+      rm -f "$BC.open-paths.recheck.rest."*
       for x in "$BC.open-paths.good.tagged" "$BC.open-paths.tagged"; do if [[ -f $x ]]; then cat "$x" || return 1; fi; done |
         awk 'FILENAME == ARGV[1] { same[$1] = 1; next } ($1 in same) && !s[$1]++' "$BC.open-paths.same" - > "$BC.open-paths.tagged.t" &&
         mv -f "$BC.open-paths.tagged.t" "$BC.open-paths.tagged" || return 1
       rm -f "$BC.open-paths.same" "$BC.open-paths.expired"
+      rm -f "$BC.open-paths.main"
+      [[ ! -f $BC.open-paths.good.main ]] || cp -f "$BC.open-paths.good.main" "$BC.open-paths.main" || return 1
       : > "$BC.open-paths.partial"
     }
     no_map() {  # no map to go by: every batch of this pass's list unread
       : > "$BC.open-paths" && : > "$BC.open-paths.nohead" && : > "$BC.open-paths.partial" &&
         awk '$1 ~ /^[1-9][0-9]*$/ { print $1 }' "$BC.queue" > "$BC.open-paths.missing" || return 1
-      rm -f "$BC.open-paths.tagged" "$BC.open-paths.recheck" "$BC.open-paths.recheck.ls" "$BC.open-paths.expired"
+      rm -f "$BC.open-paths.tagged" "$BC.open-paths.recheck" "$BC.open-paths.recheck.ls" "$BC.open-paths.expired" "$BC.open-paths.main"
+      rm -f "$BC.open-paths.recheck.rest."*
     }
     while (( $(date +%s) < end )); do
       if (( ! first_pass && end - $(date +%s) < pass_min_left )); then
@@ -363,6 +367,8 @@ case "${1:-}" in
           cp -f "$BC.queue" "$BC.open-paths.good.queue" || map_ok_at=0   # (the batches it covers)
           rm -f "$BC.open-paths.good.tagged"   # (tools/batch_lib.sh open_blocker_first)
           [[ ! -f $BC.open-paths.tagged ]] || cp -f "$BC.open-paths.tagged" "$BC.open-paths.good.tagged" || map_ok_at=0
+          rm -f "$BC.open-paths.good.main"
+          [[ ! -f $BC.open-paths.main ]] || cp -f "$BC.open-paths.main" "$BC.open-paths.good.main" || map_ok_at=0
         fi
       elif (( map_ok_at > 0 )) && keep_last_map; then
         echo "the open batches could not be read this pass: the map from $(date -u -d "@$map_ok_at" +%H:%M:%S) kept (its batches still open, their heads the same; $(wc -l < "$BC.open-paths.missing") others unread)" >&2

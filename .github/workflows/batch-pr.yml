@@ -100,10 +100,12 @@ jobs:
       # build_open_paths; restored below, saved after the job's work)
       BATCH_MAP_KEEP: /mnt/oma/open-map
       # that map's REST reads while Git is refused: how many at once (4; 1: one after the other), calls a map (30) and an
-      # hour in one job (90); empty: these defaults. They end when half of the token's hourly allowance is spent.
+      # hour in one job (30 here, plus at most 60 for REST main); empty: these defaults.
+      # They end when half of the token's hourly allowance is spent.
       BATCH_MAP_REST_AT_ONCE: ${{ vars.BATCH_MAP_REST_AT_ONCE || '' }}
       BATCH_MAP_REST_CALLS: ${{ vars.BATCH_MAP_REST_CALLS || '' }}
-      BATCH_MAP_REST_HOUR: ${{ vars.BATCH_MAP_REST_HOUR || '' }}
+      BATCH_MAP_REST_HOUR: ${{ vars.BATCH_MAP_REST_HOUR || '30' }}
+      BATCH_MAP_WHOLE_MAX: ${{ vars.BATCH_MAP_WHOLE_MAX || '0' }}
       # since when each open batch that could not be read is unread (tools/batch_lib.sh _map_unread_since), kept across jobs
       # in a save of its own, and this job's name in it
       BATCH_UNREAD_KEEP: /mnt/oma/open-unread
@@ -1170,6 +1172,9 @@ jobs:
         run: |
           set -o pipefail
           date +%s > "$RUNNER_TEMP/work-start"
+          # GH_TOKEN is this job's installation token. Only the map reader's Python
+          # invocation receives it as GITHUB_TOKEN; controls are checked on current main.
+          export BATCH_MAP_REST_MAIN_JOB=1
           if [[ -n $OMA_WRITER_PG_CA_PEM ]]; then   # (the store's CA, as writer-database-preflight.yml)
             OMA_WRITER_PG_CA_FILE=$(mktemp "$RUNNER_TEMP/oma-writer-ca.XXXXXXXX"); printf '%s\n' "$OMA_WRITER_PG_CA_PEM" > "$OMA_WRITER_PG_CA_FILE"
             export OMA_WRITER_PG_CA_FILE
@@ -1686,6 +1691,8 @@ jobs:
       SITE_LANES: "site-0 site-1 site-2 site-3 site-4 site-5 site-6"   # (as the batch job's)
       SITE_ORDER_RETRY_SECONDS: "21600"
       BATCH_MAP_KEEP: /mnt/oma/open-map
+      # Head REST (30) + REST main/blockers (at most 60): at most 90 calls/hour in this job.
+      BATCH_MAP_REST_HOUR: "30"
     steps:
       # (the job's start: the claim's tries stop while enough of its 100 minutes is left for a claim's work and give-back)
       - name: The job's start
@@ -1780,6 +1787,8 @@ jobs:
         if: ${{ steps.slot.outputs.past != '1' }}
         env:
           GH_TOKEN: ${{ github.token }}
+          BATCH_MAP_REST_MAIN_JOB: '1'
+          SHARD: ${{ inputs.lane }}
           REPO: ${{ github.repository }}
           BATCH_LIST_SHARE: ${{ vars.BATCH_LIST_SHARE || '1' }}   # (as the batch job's)
           BATCH_HEADS_SHARE: ${{ vars.BATCH_HEADS_SHARE || '0' }}   # (as the batch job's)

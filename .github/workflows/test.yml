@@ -197,9 +197,12 @@ jobs:
       - name: Shared batch proof discovery
         id: discovery
         run: bash tests/test_batch_list.sh && bash tests/test_open_share.sh && bash tests/test_open_heads.sh && bash tests/test_open_map_main.sh && bash tests/test_open_map_throttle.sh && bash tests/test_open_map_rest.sh && bash tests/test_open_map_hold.sh && bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_merge_heads.sh && bash tests/test_batch_pr.sh
+      - name: The open batches' map on a main read over REST, and its kept file lists (.github/batch-map-rest-main; off unless it holds exactly "on")
+        id: map_main
+        run: bash tests/test_batch_map_rest_main.sh && bash tests/test_batch_map_rest_main_stale.sh && bash tests/test_batch_map_kept_stale.sh && bash tests/test_batch_map_whole.sh   # (the first one runs test_batch_map_rest_main_backoff.py and test_batch_map_kept.sh too)
       - name: Report which step failed
         if: failure()
-        run: echo "::error title=failed steps::client=${{ steps.client.outcome }} discovery=${{ steps.discovery.outcome }}"
+        run: echo "::error title=failed steps::client=${{ steps.client.outcome }} discovery=${{ steps.discovery.outcome }} map_main=${{ steps.map_main.outcome }}"
   writer_database:
     name: test (writer and publisher with PostgreSQL)
     needs: [source, batch_scope]
