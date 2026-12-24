@@ -1,31 +1,30 @@
 import OMAStatements.S_mo_441589
+import Mathlib
 
-open YoungDiagram OMA.S_mo_441589
+-- Problem: mo-441589
+-- Upstream: https://mathoverflow.net/questions/441589
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
+open OMA.S_mo_441589 YoungDiagram
 
 theorem OMA.solution : type_of% @OMA.S_mo_441589.main := by
   intro μ i j h
-  have ha : armLen μ.transpose (j, i) = legLen μ (i, j) := by
-    simp [armLen, legLen, rowLen_transpose]
-  have hl : legLen μ.transpose (j, i) = armLen μ (i, j) := by
-    simp [armLen, legLen, colLen_transpose]
-  refine ⟨ha, hl, by rw [hookLen, hookLen, ha, hl, Nat.add_comm (legLen μ (i, j))],
-    Nat.succ_pos _, ?_⟩
-  have sub : μ.row i ∪ μ.col j ⊆ μ.cells := by
-    intro c hc
-    rcases Finset.mem_union.mp hc with hr | hc
-    · exact (mem_row_iff.mp hr).1
-    · exact (mem_col_iff.mp hc).1
-  have inter : μ.row i ∩ μ.col j = {(i, j)} := by
-    ext ⟨a, b⟩
-    simp only [Finset.mem_inter, mem_row_iff, mem_col_iff, Finset.mem_singleton,
-      Prod.mk.injEq]
-    exact ⟨fun p => ⟨p.1.2, p.2.2⟩, by rintro ⟨rfl, rfl⟩; exact ⟨⟨h, rfl⟩, h, rfl⟩⟩
-  have bound := Finset.card_le_card sub
-  have count := Finset.card_union_add_card_inter (μ.row i) (μ.col j)
-  rw [inter, Finset.card_singleton] at count
-  have hr : (μ.row i).card = μ.rowLen i := by simp [row_eq_prod]
-  have hc : (μ.col j).card = μ.colLen j := by simp [col_eq_prod]
-  have hj := mem_iff_lt_rowLen.mp h
-  have hi := mem_iff_lt_colLen.mp h
-  simp only [hookLen, armLen, legLen, YoungDiagram.card]
-  omega
+  have hr := mem_iff_lt_rowLen.mp h
+  have hc := mem_iff_lt_colLen.mp h
+  have hu : μ.row i ∪ μ.col j ⊆ μ.cells := by
+    intro c hx
+    apply (mem_cells c).mpr
+    rcases Finset.mem_union.mp hx with hx | hx
+    · exact (mem_row_iff.mp hx).1
+    · exact (mem_col_iff.mp hx).1
+  have hi : μ.row i ∩ μ.col j ⊆ {(i, j)} := by
+    intro c hx
+    obtain ⟨a, b⟩ := Finset.mem_inter.mp hx
+    exact Finset.mem_singleton.mpr (Prod.ext (mem_row_iff.mp a).2 (mem_col_iff.mp b).2)
+  have bound := Nat.add_le_add (Finset.card_le_card hu) (Finset.card_le_card hi)
+  rw [Finset.card_union_add_card_inter, Finset.card_singleton,
+    ← rowLen_eq_card, ← colLen_eq_card] at bound
+  simp only [hookLen, armLen, legLen, rowLen_transpose, colLen_transpose, YoungDiagram.card]
+  exact ⟨trivial, trivial, by omega, by omega, by omega⟩
