@@ -182,11 +182,13 @@ test("the cron makes the copy at most every 10 minutes and at a new week; a page
       active_ids: ["Geo.one"], steps_compact: [["Demo.two.R1.H1", 3, 0, "bob", "2026-12-19T00:00:00Z", "g:899"]], live: [],
     };
     let laterReads = 0, laterRows = null;
+    const slices = []; // (stored when each ranking begins)
     globalThis.fetch = async (_u, init) => {
       const fn = JSON.parse(init.body).p_fn;
       if (fn !== "later_proofs") return Response.json(DB[fn] ?? null);
       laterReads++;
       assert.ok(["ledger-active-ids", "ledger-merged-solved:c1", "ledger-merged-stats"].every((k) => kv.has(`json1:${k}`)), "the ledger's copies are stored first");
+      slices.push([...kv.keys()].filter((k) => /^pslice:v1:b\d+$/.test(k)).length);
       return laterRows ? Response.json(laterRows) : Response.json({ message: "unknown function later_proofs" }, { status: 400 });
     };
     const settle = async () => { while (globalThis.__pending.length) await Promise.allSettled(globalThis.__pending.splice(0)); };
@@ -196,6 +198,7 @@ test("the cron makes the copy at most every 10 minutes and at a new week; a page
     assert.equal(puts, 0);
     now += 40_000;
     assert.equal((await db.renewLedgerMerges()).at(-1), "week-ranks:v1");
+    assert.deepEqual(slices, [128], "and so are everybody's profile slices");
     await settle();
     now += 31_000; // (an isolate keeps "nothing yet" for 30 s)
     const r = await getWeekRanks();

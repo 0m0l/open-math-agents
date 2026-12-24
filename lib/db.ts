@@ -924,13 +924,17 @@ async function ledgerBase(): Promise<LedgerBase | null> {
  * (the last good slices stay). */
 function publishSlices(b: LedgerBase) {
   if (!b.solved.length || !b.world.entries) return;
-  inBackground((async () => {
+  const run = (async () => {
     const led = await b.L.readLedger();
     if (led.version === "none" || !led.list.length) return;
     const K = await import("@/lib/profileslicekv");
     await K.publishProfileSlices(b.world, b.solved, b.extra, led.list);
-  })(), "profile slices");
+  })();
+  SLICES = run.then(() => true, () => true);
+  inBackground(run, "profile slices");
 }
+/** Settles once the slices last begun in this isolate are written (or have failed). */
+let SLICES: Promise<boolean> = Promise.resolve(true);
 
 /** A database read merged with the ledger; ok: false when it is the database's answer as it is (the ledger could not be
  * read, or the merge failed). Not cached here: every caller goes through ledgerCached. */
@@ -1259,8 +1263,9 @@ export async function renewLedgerMerges(): Promise<string[]> {
     });
   }
   // The rankings of /contributors by week, field and model, from the same base and one more read, every 10 minutes. Only
-  // once the copies above are stored in KV: this step may cost them nothing, even if the run is cut off in it.
-  if (RANKINGS_ENABLED && used && (await inTime(Promise.all(writes), 10_000))?.every(Boolean)) {
+  // once the copies above and everybody's profile slices are stored in KV: this step may cost them nothing, even if the run is
+  // cut off in it (a slice left too old makes the first view of that profile build the whole ledger: Error 1102).
+  if (RANKINGS_ENABLED && used && (await inTime(Promise.all(writes), 10_000))?.every(Boolean) && await inTime(SLICES, 20_000)) {
     try {
       done.push(...await (await import("@/lib/weekranksmake")).renewWeekRanks(used, laterProofsDb));
     } catch (e) {
