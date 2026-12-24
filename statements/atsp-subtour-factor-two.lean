@@ -48,9 +48,9 @@ noncomputable def cycleCost {n : ℕ} (hn : 0 < n) (c : Fin n → Fin n → ℝ)
     (order : Equiv.Perm (Fin n)) : ℝ :=
   ∑ i : Fin n, c (order i) (order ⟨(i.val + 1) % n, Nat.mod_lt _ hn⟩)
 
-theorem main (n : ℕ) (hn : 2 ≤ n) (c : Fin n → Fin n → ℝ)
-    (hc : directedCosts c)
-    (hpos : ∀ y : Fin n → Fin n → ℝ, feasibleFlow y → 0 < flowCost c y) :
+theorem main :
+    ∀ (n : ℕ) (hn : 2 ≤ n) (c : Fin n → Fin n → ℝ), directedCosts c →
+    (∀ y : Fin n → Fin n → ℝ, feasibleFlow y → 0 < flowCost c y) →
     ∀ x : Fin n → Fin n → ℝ, feasibleFlow x →
       ∃ order : Equiv.Perm (Fin n),
         cycleCost (lt_of_lt_of_le (by decide : 0 < (2 : ℕ)) hn) c order ≤
