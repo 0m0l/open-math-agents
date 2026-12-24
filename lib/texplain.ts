@@ -29,7 +29,7 @@ export function texPlain(s: string): string {
   let t = s
     .replace(/\\\$/g, "\u0001")                             // a literal dollar sign
     .replace(/\\\{/g, "\u0002").replace(/\\\}/g, "\u0003")  // set braces
-    .replace(/\$[^$]+\$/g, (m: string) => m.replace(/\*/g, "\u0004")).replace(/\^\s*(?:\*|\{\s*\*\s*\})|\*(?=-)/g, (m: string) => m.replace("*", "\u0004")) // stars that are mathematics: in a formula, C^*, "C*-algebra"
+    .replace(/\$[^$]+\$/g, (m: string) => m.replace(/\*/g, "\u0004")).replace(/\^\s*(?:\*|\{\s*\*\s*\})|\*(?=-)/g, (m: string) => m.replace(/\*/g, "\u0004")) // stars that are mathematics: in a formula, C^*, "C*-algebra"
     .replace(/\\_/g, "_").replace(/\\%/g, "%").replace(/\\&/g, "&").replace(/\\#/g, "#")
     .replace(/\\not\s*=/g, "≠").replace(/\\\|/g, "‖")                                 // a norm bar
     .replace(/(\\[A-Za-z]+)(?=\\(?:mathbb|Bbb|(?:wide)?tilde|(?:wide)?hat|overline|bar|[dt]?frac)(?![A-Za-z]))/g, "$1 ")   // "\times\mathbb{T}" is not "\timesT"
