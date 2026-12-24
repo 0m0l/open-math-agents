@@ -1,174 +1,143 @@
 import OMAStatements.S_mo_92855
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_92855
+namespace X117B
 
-namespace OMA.P_mo_92855
+open Equiv
 
-theorem ct_pow {α : Type*} [Fintype α] [DecidableEq α] (σ : Equiv.Perm α) :
-    ∀ k : ℕ, k.Coprime (orderOf σ) → (σ ^ k).cycleType = σ.cycleType := by
-  refine Equiv.Perm.cycle_induction_on
-    (fun σ : Equiv.Perm α => ∀ k : ℕ, k.Coprime (orderOf σ) → (σ ^ k).cycleType = σ.cycleType)
-    σ ?_ ?_ ?_
-  · intro k _
-    simp
-  · intro σ hσ k hk
-    rw [(hσ.pow_iff.mpr hk).cycleType, hσ.cycleType, Equiv.Perm.support_pow_coprime hk]
-  · intro σ τ hd _ h1 h2 k hk
+lemma conjpow {α : Type*} [Fintype α] [DecidableEq α] (σ : Perm α) :
+    ∀ k : ℕ, k.Coprime (orderOf σ) → IsConj (σ ^ k) σ := by
+  induction σ using Equiv.Perm.cycle_induction_on with
+  | base_one => intro k _; simp
+  | base_cycles σ hσ =>
+    intro k hk
+    exact (hσ.pow_iff.2 hk).isConj hσ (by rw [Perm.support_pow_coprime hk])
+  | induction_disjoint σ τ hd hc ihσ ihτ =>
+    intro k hk
+    rw [hd.commute.mul_pow]
     rw [hd.orderOf] at hk
-    rw [hd.commute.mul_pow, (hd.pow_disjoint_pow k k).cycleType_mul, hd.cycleType_mul,
-      h1 k (Nat.Coprime.coprime_dvd_right (Nat.dvd_lcm_left _ _) hk),
-      h2 k (Nat.Coprime.coprime_dvd_right (Nat.dvd_lcm_right _ _) hk)]
+    exact Perm.Disjoint.isConj_mul (ihσ k (Nat.Coprime.coprime_dvd_right (Nat.dvd_lcm_left _ _) hk))
+      (ihτ k (Nat.Coprime.coprime_dvd_right (Nat.dvd_lcm_right _ _) hk))
+      (hd.pow_disjoint_pow k k) hd
 
-theorem eig_pow {V : Type*} [AddCommGroup V] [Module ℂ V] (g : Module.End ℂ V) (μ : ℂ) (v : V)
-    (hv : g v = μ • v) : ∀ k : ℕ, (g ^ k) v = μ ^ k • v := by
-  intro k
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have h1 : (g ^ (k + 1)) v = (g ^ k) (g v) := by rw [pow_succ]; rfl
-    rw [h1, hv, map_smul, ih, smul_smul, pow_succ, mul_comm]
+variable {G : Type} [Group G] [Fintype G] [DecidableEq G]
+  {V : Type} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
 
-theorem trace_formula {V : Type*} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
-    (g : Module.End ℂ V) (m : ℕ) [NeZero m] (hg : g ^ m = 1) (ζ : ℂ) (hζ : IsPrimitiveRoot ζ m) :
-    ∃ d : Fin m → ℕ, ∀ k : ℕ, LinearMap.trace ℂ V (g ^ k) =
-      ∑ j : Fin m, (d j : ℂ) * (ζ ^ (j : ℕ)) ^ k := by
-  refine ⟨fun j => Module.finrank ℂ (Module.End.eigenspace g (ζ ^ (j : ℕ))), fun k => ?_⟩
-  have hss : g.IsSemisimple := by
-    refine Module.End.isSemisimple_of_squarefree_aeval_eq_zero (p := Polynomial.X ^ m - 1) ?_ ?_
-    · exact (Polynomial.X_pow_sub_one_separable_iff.mpr
-        (Nat.cast_ne_zero.mpr (NeZero.ne m))).squarefree
-    · simp [hg]
-  have htop : ⨆ j : Fin m, Module.End.eigenspace g (ζ ^ (j : ℕ)) = ⊤ := by
-    rw [eq_top_iff, ← hss.iSup_eigenspace_eq_top]
-    refine iSup_le fun μ => ?_
-    intro v hv
-    by_cases hv0 : v = 0
-    · rw [hv0]; exact Submodule.zero_mem _
-    · have hgv : g v = μ • v := Module.End.mem_eigenspace_iff.mp hv
-      have h1 := eig_pow g μ v hgv m
-      rw [hg] at h1
-      have hμ : μ ^ m = 1 := by
-        have h2 : (μ ^ m - 1) • v = 0 := by rw [sub_smul, ← h1]; simp
-        rcases smul_eq_zero.mp h2 with h | h
-        · exact sub_eq_zero.mp h
-        · exact absurd h hv0
-      obtain ⟨i, hi, rfl⟩ := hζ.eq_pow_of_pow_eq_one hμ
-      exact Submodule.mem_iSup_of_mem (⟨i, hi⟩ : Fin m) hv
-  have hinj : Function.Injective (fun j : Fin m => ζ ^ (j : ℕ)) := by
-    intro a b hab
-    exact Fin.ext (hζ.pow_inj a.2 b.2 hab)
-  have hind : iSupIndep (fun j : Fin m => Module.End.eigenspace g (ζ ^ (j : ℕ))) :=
-    (Module.End.eigenspaces_iSupIndep g).comp hinj
-  have hint := DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hind htop
-  have hmaps : ∀ j : Fin m, Set.MapsTo (g ^ k) (Module.End.eigenspace g (ζ ^ (j : ℕ)))
-      (Module.End.eigenspace g (ζ ^ (j : ℕ))) := by
-    intro j v hv
-    have h3 := eig_pow g _ v (Module.End.mem_eigenspace_iff.mp hv) k
-    show (g ^ k) v ∈ Module.End.eigenspace g (ζ ^ (j : ℕ))
-    rw [h3]
-    exact Submodule.smul_mem _ _ hv
-  rw [LinearMap.trace_eq_sum_trace_restrict hint hmaps]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  have hres : (g ^ k).restrict (hmaps j) = ((ζ ^ (j : ℕ)) ^ k) • LinearMap.id := by
-    ext v
-    have h4 := eig_pow g _ (v : V) (Module.End.mem_eigenspace_iff.mp v.2) k
-    show (g ^ k) (v : V) = ((ζ ^ (j : ℕ)) ^ k) • (v : V)
-    exact h4
-  show LinearMap.trace ℂ _ ((g ^ k).restrict (hmaps j)) =
-    (Module.finrank ℂ (Module.End.eigenspace g (ζ ^ (j : ℕ))) : ℂ) * (ζ ^ (j : ℕ)) ^ k
-  rw [hres, map_smul, LinearMap.trace_id, smul_eq_mul, mul_comm]
+lemma char_isConj (ρ : Representation ℂ G V) {a b : G} (h : IsConj a b) :
+    ρ.character a = ρ.character b := by
+  obtain ⟨c, rfl⟩ := isConj_iff.1 h
+  exact (ρ.char_conj a c).symm
 
-theorem trace_int {V : Type*} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
-    (g : Module.End ℂ V) (m : ℕ) (hm : 0 < m) (hg : g ^ m = 1)
-    (hk : ∀ k : ℕ, k.Coprime m → LinearMap.trace ℂ V (g ^ k) = LinearMap.trace ℂ V g) :
-    ∃ z : ℤ, (z : ℂ) = LinearMap.trace ℂ V g := by
-  have hnz : NeZero m := ⟨hm.ne'⟩
-  have hcyc : IsCyclotomicExtension {m} ℚ (CyclotomicField m ℚ) :=
-    CyclotomicField.isCyclotomicExtension m ℚ
-  have hfd : FiniteDimensional ℚ (CyclotomicField m ℚ) :=
-    IsCyclotomicExtension.finiteDimensional (S := {m}) (K := ℚ) (C := CyclotomicField m ℚ)
-  have hgal : IsGalois ℚ (CyclotomicField m ℚ) :=
-    IsCyclotomicExtension.isGalois (S := {m}) (K := ℚ) (L := CyclotomicField m ℚ)
-  obtain ⟨ζK, hζK⟩ : ∃ z : CyclotomicField m ℚ, IsPrimitiveRoot z m :=
-    ⟨_, IsCyclotomicExtension.zeta_spec m ℚ (CyclotomicField m ℚ)⟩
-  obtain ⟨φ⟩ : Nonempty (CyclotomicField m ℚ →ₐ[ℚ] ℂ) := ⟨IsAlgClosed.lift⟩
-  have hinjφ : Function.Injective φ := φ.toRingHom.injective
-  have hζ : IsPrimitiveRoot (φ ζK) m := hζK.map_of_injective hinjφ
-  obtain ⟨d, hF⟩ := trace_formula g m hg (φ ζK) hζ
-  have hφs : ∀ k : ℕ, φ (∑ j : Fin m, (d j : CyclotomicField m ℚ) * (ζK ^ (j : ℕ)) ^ k) =
-      LinearMap.trace ℂ V (g ^ k) := by
-    intro k
-    rw [hF k]
-    simp only [map_sum, map_mul, map_natCast, map_pow]
-  have hfix : (∑ j : Fin m, (d j : CyclotomicField m ℚ) * ζK ^ (j : ℕ)) ∈
-      Set.range (algebraMap ℚ (CyclotomicField m ℚ)) := by
-    rw [IsGalois.mem_range_algebraMap_iff_fixed]
-    intro τ
-    have hτ1 : (τ ζK) ^ m = 1 := by rw [← map_pow, hζK.pow_eq_one, map_one]
-    obtain ⟨i, hi, hiζ⟩ := hζK.eq_pow_of_pow_eq_one hτ1
-    have hprim : IsPrimitiveRoot (ζK ^ i) m := by
-      rw [hiζ]; exact hζK.map_of_injective τ.injective
-    have hcop : i.Coprime m := (hζK.pow_iff_coprime hm i).mp hprim
-    apply hinjφ
-    have e1 : τ (∑ j : Fin m, (d j : CyclotomicField m ℚ) * ζK ^ (j : ℕ)) =
-        ∑ j : Fin m, (d j : CyclotomicField m ℚ) * (ζK ^ (j : ℕ)) ^ i := by
-      simp only [map_sum, map_mul, map_natCast, map_pow, ← hiζ]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [pow_right_comm]
-    rw [e1, hφs i, hk i hcop]
-    have h1 := hφs 1
-    simp only [pow_one] at h1
-    exact h1.symm
-  obtain ⟨q, hq⟩ := hfix
-  have htq : LinearMap.trace ℂ V g = (q : ℂ) := by
-    have h1 := hφs 1
-    simp only [pow_one] at h1
-    rw [← h1, ← hq]
-    simp
-  have hint : IsIntegral ℤ (LinearMap.trace ℂ V g) := by
-    have h1 := hF 1
-    simp only [pow_one] at h1
-    rw [h1]
-    refine IsIntegral.sum _ fun j _ => ?_
-    exact (isIntegral_natCast (d j)).mul ((hζ.isIntegral hm).pow _)
-  rw [htq] at hint
-  have hq' : IsIntegral ℤ q := by
-    have h5 : (q : ℂ) = algebraMap ℚ ℂ q := (eq_ratCast (algebraMap ℚ ℂ) q).symm
-    rw [h5] at hint
-    exact (isIntegral_algebraMap_iff (algebraMap ℚ ℂ).injective).mp hint
-  obtain ⟨z, hz⟩ := IsIntegrallyClosed.isIntegral_iff.mp hq'
+lemma integ (ρ : Representation ℂ G V) (g : G) : IsIntegral ℤ (ρ.character g) := by
+  have hm : 0 < orderOf g := orderOf_pos g
+  have hf : ρ g ^ orderOf g = 1 := by rw [← map_pow, pow_orderOf_eq_one, map_one]
+  unfold Representation.character
+  rw [Module.End.trace_eq_sum_roots_charpoly_of_splits (IsAlgClosed.splits _)]
+  refine Multiset.sum_induction (IsIntegral ℤ) _ (fun a b ha hb => ha.add hb) isIntegral_zero ?_
+  intro μ hμ
+  have hr : (ρ g).charpoly.IsRoot μ := (Polynomial.mem_roots'.1 hμ).2
+  rw [← Module.End.hasEigenvalue_iff_isRoot_charpoly] at hr
+  obtain ⟨v, hv⟩ := hr.exists_hasEigenvector
+  have h1 : ∀ j : ℕ, (ρ g ^ j) v = μ ^ j • v := by
+    intro j
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      rw [pow_succ', Module.End.mul_apply, ih, map_smul, hv.apply_eq_smul, smul_smul, pow_succ]
+  have h2 := h1 (orderOf g)
+  rw [hf, Module.End.one_apply] at h2
+  have h3 : μ ^ orderOf g = 1 := by
+    have hv0 := hv.2
+    by_contra hne
+    have : (μ ^ orderOf g - 1) • v = 0 := by rw [sub_smul, ← h2, one_smul, sub_self]
+    rcases smul_eq_zero.1 this with h | h
+    · exact hne (sub_eq_zero.1 h)
+    · exact hv0 h
+  apply IsIntegral.of_pow hm
+  rw [h3]; exact isIntegral_one
+
+lemma rat_int (q : ℚ) (h : IsIntegral ℤ (q : ℂ)) : ∃ z : ℤ, (z : ℂ) = q := by
+  have h' : IsIntegral ℤ q := by
+    have := (isIntegral_algHom_iff (x := q) (algebraMap ℚ ℂ).toIntAlgHom
+      (RingHom.injective _)).1 (by simpa using h)
+    exact this
+  obtain ⟨z, hz⟩ := IsIntegrallyClosed.isIntegral_iff.1 h'
   refine ⟨z, ?_⟩
-  rw [htq, ← hz]
-  simp
+  rw [← hz]; simp
 
-end OMA.P_mo_92855
+lemma sumpow (ρ : Representation ℂ G V) (g : G) : ∃ N : ℕ,
+    ∑ j ∈ Finset.range (orderOf g), ρ.character (g ^ j) = (orderOf g : ℂ) * N := by
+  let H := Subgroup.zpowers g
+  let ρ' : Representation ℂ H V := ρ.comp H.subtype
+  have hne : (Nat.card H : ℂ) ≠ 0 := by
+    rw [Nat.card_zpowers]; exact_mod_cast (orderOf_pos g).ne'
+  haveI : Invertible (Nat.card H : ℂ) := invertibleOfNonzero hne
+  have h := ρ'.card_inv_mul_sum_char_eq_finrank
+  refine ⟨Module.finrank ℂ (Representation.invariants ρ'), ?_⟩
+  have hs : ∑ h : H, ρ'.character h = ∑ j ∈ Finset.range (orderOf g), ρ.character (g ^ j) := by
+    rw [← Fin.sum_univ_eq_sum_range (fun j => ρ.character (g ^ j))]
+    exact (Fintype.sum_equiv (finEquivZPowers (isOfFinOrder_of_finite g)) _ _
+      (fun j => rfl)).symm
+  rw [← hs, ← h, ← Nat.card_zpowers]
+  field_simp
+  rfl
+
+lemma ratQ {n : ℕ} (ρ : Representation ℂ (Perm (Fin n)) V) :
+    ∀ m : ℕ, ∀ g : Perm (Fin n), orderOf g = m → ∃ q : ℚ, (q : ℂ) = ρ.character g := by
+  intro m
+  induction m using Nat.strong_induction_on with
+  | _ m ih =>
+  intro g hg
+  have hm : 0 < m := hg ▸ orderOf_pos g
+  obtain ⟨N, hN⟩ := sumpow ρ g
+  rw [hg] at hN
+  rw [← Finset.sum_filter_add_sum_filter_not (Finset.range m) (fun j => m.Coprime j)] at hN
+  have h1 : ∑ j ∈ (Finset.range m).filter (fun j => m.Coprime j), ρ.character (g ^ j) =
+      (Nat.totient m : ℂ) * ρ.character g := by
+    rw [Finset.sum_congr rfl (g := fun _ => ρ.character g), Finset.sum_const, nsmul_eq_mul,
+      Nat.totient]
+    intro j hj
+    apply char_isConj; apply conjpow; rw [hg]; exact (Finset.mem_filter.1 hj).2.symm
+  have h2 : ∃ s : ℚ, (s : ℂ) =
+      ∑ j ∈ (Finset.range m).filter (fun j => ¬ m.Coprime j), ρ.character (g ^ j) := by
+    apply Finset.sum_induction _ (fun x => ∃ s : ℚ, (s : ℂ) = x)
+    · rintro a b ⟨s, rfl⟩ ⟨t, rfl⟩; exact ⟨s + t, by push_cast; ring⟩
+    · exact ⟨0, by simp⟩
+    · intro j hj
+      obtain ⟨_, hj2⟩ := Finset.mem_filter.1 hj
+      by_cases hj0 : j = 0
+      · subst hj0
+        have : m ≠ 1 := fun h => hj2 (by rw [h]; exact Nat.coprime_one_left 0)
+        exact ih 1 (by omega) _ (by simp)
+      · refine ih (m / Nat.gcd m j) ?_ _ (by rw [orderOf_pow' g hj0, hg])
+        apply Nat.div_lt_self hm
+        have : Nat.gcd m j ≠ 0 := (Nat.gcd_pos_of_pos_left j hm).ne'
+        have : Nat.gcd m j ≠ 1 := hj2
+        omega
+  obtain ⟨s, hs⟩ := h2
+  refine ⟨((m : ℚ) * N - s) / Nat.totient m, ?_⟩
+  have ht : (Nat.totient m : ℂ) ≠ 0 := by exact_mod_cast (Nat.totient_pos.2 hm).ne'
+  push_cast
+  rw [div_eq_iff ht, hs]
+  linear_combination h1 - hN
+
+end X117B
 
 theorem OMA.solution : type_of% @OMA.S_mo_92855.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro n V _ _ _ ρ _
-    have key : ∀ σ : Equiv.Perm (Fin n), ∃ z : ℤ, (z : ℂ) = ρ.character σ := by
-      intro σ
-      show ∃ z : ℤ, (z : ℂ) = LinearMap.trace ℂ V (ρ σ)
-      refine OMA.P_mo_92855.trace_int (ρ σ) (orderOf σ) (orderOf_pos σ) ?_ ?_
-      · rw [← map_pow, pow_orderOf_eq_one, map_one]
-      · intro k hk
-        obtain ⟨c, hc⟩ := isConj_iff.mp
-          (Equiv.Perm.isConj_iff_cycleType_eq.mpr (OMA.P_mo_92855.ct_pow σ k hk))
-        have h1 : ρ.character (c * σ ^ k * c⁻¹) = ρ.character (σ ^ k) := by
-          rw [mul_assoc, Representation.char_mul_comm, inv_mul_cancel_right]
-        rw [hc] at h1
-        show LinearMap.trace ℂ V ((ρ σ) ^ k) = LinearMap.trace ℂ V (ρ σ)
-        rw [← map_pow]
-        exact h1.symm
-    choose c hc using key
-    refine ⟨c, hc, fun c' hc' => ?_⟩
-    funext σ
-    exact Int.cast_injective (α := ℂ) ((hc' σ).trans (hc σ).symm)
+    have hz : ∀ σ, ∃ z : ℤ, (z : ℂ) = ρ.character σ := fun σ => by
+      obtain ⟨q, hq⟩ := X117B.ratQ ρ _ σ rfl
+      obtain ⟨z, hz⟩ := X117B.rat_int q (hq ▸ X117B.integ ρ σ)
+      exact ⟨z, hz.trans hq⟩
+    choose c hc using hz
+    exact ⟨c, hc, fun c' hc' => funext fun σ => Int.cast_injective ((hc' σ).trans (hc σ).symm)⟩
   · intro R _ n c A
-    simp [immanant]
+    simp [OMA.S_mo_92855.immanant, Matrix.map_apply]
   · intro R _ n A
     constructor
-    · rw [← Matrix.det_transpose, Matrix.det_apply']
-      simp [immanant]
+    · rw [← Matrix.det_transpose, Matrix.det_apply]
+      simp [OMA.S_mo_92855.immanant, Units.smul_def, zsmul_eq_mul]
     · rw [← Matrix.permanent_transpose]
-      simp [immanant, Matrix.permanent]
+      simp [OMA.S_mo_92855.immanant, Matrix.permanent]

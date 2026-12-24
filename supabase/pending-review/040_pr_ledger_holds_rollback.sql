@@ -1,13 +1,30 @@
--- Rollback of 040_pr_ledger_holds.sql (revision 4; also undoes revisions 1-3). PENDING REVIEW, NOT APPLIED. Idempotent.
+-- Rollback of 040_pr_ledger_holds.sql (revision 10; also undoes revisions 1-9). PENDING REVIEW, NOT APPLIED. Idempotent.
+-- r14: drops the store-generation triggers and their function first (they write pr_ingest_ledger, dropped below).
+-- r15: also the one on pr_ingest_state (039's table, which stays) and the ledger row's own trigger function.
 -- Restores the filing times 040 first reset (pr_ingest_path_040_backup: 039's own, or r7's / r8's 040's when 040 was
 -- upgraded from those), drops pr_ingest_gone, pr_ingest_ledger, the backup, pr_ingest_pr.listed_at and
 -- pr_ingest_path.absent_at, and restores 039's pr_ingest_page (5 s sweep tail), byte for byte from 039. A path
 -- recorded after 040 keeps its 040 filing (no earlier one exists). through_at stays as it is (NULL right after 040:
 -- 039's readers read unknown until a sweep completes).
--- Switch .github/pr-ingest to off (and let a running pr-ingest.yml end) first: tools/pr_ledger.py (r9) needs 040.
+-- Switch .github/pr-ingest to off and wait for a pr-ingest.yml run that ends green in that mode first (r13: its
+-- shutdown posted an invalidate the site acknowledged with a new epoch; exit 7 means it did not, and the last seed may
+-- stay readable for up to 60 min): tools/pr_ledger.py needs 040, and nothing here reaches the site. Rolling back the
+-- site's receiver is a separate step with its own invalidation (docs/pr-ledger-put.md section 10, item 12).
+-- r12 (P2): every lock first, in the writers' order, as 040 itself: the state row's tables, then pr_ingest_ledger,
+-- then pr_ingest_gone (tools/pr_ledger.py BIND_SQL writes the ledger row, then pr_ingest_gone; r11 dropped
+-- pr_ingest_gone before it locked the ledger: a binding in flight and this rollback deadlocked).
 begin;
 lock table merger_handoff.pr_ingest_state, merger_handoff.pr_ingest_pr, merger_handoff.pr_ingest_path,
     merger_handoff.pr_ingest_file in access exclusive mode;
+do $$
+begin
+    if to_regclass('merger_handoff.pr_ingest_ledger') is not null then
+        lock table merger_handoff.pr_ingest_ledger in access exclusive mode;
+    end if;
+    if to_regclass('merger_handoff.pr_ingest_gone') is not null then
+        lock table merger_handoff.pr_ingest_gone in access exclusive mode;
+    end if;
+end $$;
 do $$
 begin
     if to_regclass('merger_handoff.pr_ingest_path_040_backup') is not null then
@@ -16,6 +33,24 @@ begin
             where b.pr = a.pr and b.path = a.path and a.filing_at is distinct from b.filing_at;
     end if;
 end $$;
+drop trigger if exists pr_ingest_store_gen on merger_handoff.pr_ingest_pr;
+drop trigger if exists pr_ingest_store_gen on merger_handoff.pr_ingest_path;
+drop trigger if exists pr_ingest_store_gen on merger_handoff.pr_ingest_file;
+drop trigger if exists pr_ingest_store_gen on merger_handoff.pr_ingest_state;
+do $$
+begin
+    if to_regclass('merger_handoff.pr_ingest_gone') is not null then
+        drop trigger if exists pr_ingest_store_gen on merger_handoff.pr_ingest_gone;
+    end if;
+end $$;
+drop function if exists merger_handoff.pr_ingest_store_gen_bump();
+do $$
+begin
+    if to_regclass('merger_handoff.pr_ingest_ledger') is not null then
+        drop trigger if exists pr_ingest_ledger_gen on merger_handoff.pr_ingest_ledger;
+    end if;
+end $$;
+drop function if exists merger_handoff.pr_ingest_ledger_gen();
 drop table if exists merger_handoff.pr_ingest_path_040_backup;
 drop table if exists merger_handoff.pr_ingest_gone;
 drop table if exists merger_handoff.pr_ingest_ledger;

@@ -1,198 +1,164 @@
 import OMAStatements.S_oeis_a300119
-import Mathlib
 
-namespace OMA.P_oeis_a300119
+open OMA.S_oeis_a300119 Function
 
-open OMA.S_oeis_a300119
+private theorem hit (hc : Converges) (n : ℕ+) : (collatz^[height n]) n = 1 :=
+  Nat.sInf_mem (hc n)
 
-private lemma height_hits (h : Converges) (n : ℕ+) : (collatz^[height n]) n = 1 :=
-  Nat.sInf_mem (h n)
+private theorem minimal (n : ℕ+) {i : ℕ} (hi : (collatz^[i]) n = 1) : height n ≤ i :=
+  Nat.sInf_le hi
 
-private lemma height_one : height 1 = 0 :=
-  Nat.eq_zero_of_le_zero (Nat.sInf_le (s := {i | (collatz^[i]) (1 : ℕ+) = 1}) rfl)
+private theorem h_one : height 1 = 0 :=
+  Nat.eq_zero_of_le_zero (minimal 1 (i := 0) rfl)
 
-private lemma height_pos (h : Converges) {n : ℕ+} (hn : n ≠ 1) : 0 < height n := by
-  by_contra! hzero
-  have hh := height_hits h n
-  rw [Nat.eq_zero_of_le_zero hzero] at hh
-  exact hn hh
+private theorem h_zero (hc : Converges) {n : ℕ+} (h : height n = 0) : n = 1 := by
+  simpa [h] using hit hc n
 
-private lemma height_iterate {n : ℕ+} {j : ℕ} (hj : j ≤ height n) :
-    height ((collatz^[j]) n) = height n - j := by
-  have he := Nat.sInf_add (p := fun i => (collatz^[i]) n = 1) hj
-  simp only [Function.iterate_add_apply] at he
-  change height ((collatz^[j]) n) + j = height n at he
-  omega
-
-private lemma ancestor_height {n : ℕ+} {d : ℕ} (hd : d ≤ height n) :
-    height (ancestor n d) = d := by
-  rw [ancestor, height_iterate (Nat.sub_le _ _)]
-  omega
-
-private lemma ancestor_root (h : Converges) (n : ℕ+) : ancestor n 0 = 1 := by
-  simpa only [ancestor, Nat.sub_zero] using height_hits h n
-
-private lemma ancestor_self (n : ℕ+) : ancestor n (height n) = n := by
+private theorem anc_top (n : ℕ+) : ancestor n (height n) = n := by
   simp [ancestor]
 
-private lemma ancestor_ancestor {n : ℕ+} {c d : ℕ} (hc : c ≤ d) (hd : d ≤ height n) :
-    ancestor (ancestor n d) c = ancestor n c := by
-  change (collatz^[height (ancestor n d) - c]) (ancestor n d) = ancestor n c
-  rw [ancestor_height hd]
-  change (collatz^[d - c]) ((collatz^[height n - d]) n) = (collatz^[height n - c]) n
-  rw [← Function.iterate_add_apply, show d - c + (height n - d) = height n - c by omega]
+private theorem anc_zero (hc : Converges) (n : ℕ+) : ancestor n 0 = 1 := by
+  simpa [ancestor] using hit hc n
 
-private lemma levels_bdd (n k : ℕ+) : BddAbove (meetingLevels n k) :=
-  ⟨height n, fun _ hd => hd.1⟩
-
-private lemma zero_mem (h : Converges) (n k : ℕ+) : 0 ∈ meetingLevels n k :=
-  ⟨Nat.zero_le _, Nat.zero_le _, (ancestor_root h n).trans (ancestor_root h k).symm⟩
-
-private noncomputable def depth (n k : ℕ+) : ℕ := sSup (meetingLevels n k)
-
-private lemma depth_mem (h : Converges) (n k : ℕ+) : depth n k ∈ meetingLevels n k :=
-  Nat.sSup_mem ⟨0, zero_mem h n k⟩ (levels_bdd n k)
-
-private lemma le_depth {n k : ℕ+} {d : ℕ} (hd : d ∈ meetingLevels n k) : d ≤ depth n k :=
-  le_csSup (levels_bdd n k) hd
-
-private lemma height_T (h : Converges) (n k : ℕ+) : height (T n k) = depth n k :=
-  ancestor_height (depth_mem h n k).1
-
-private lemma ancestors_T (h : Converges) {n k : ℕ+} {d : ℕ} (hd : d ≤ depth n k) :
-    ancestor (T n k) d = ancestor n d ∧ ancestor (T n k) d = ancestor k d := by
-  have hm := depth_mem h n k
-  refine ⟨ancestor_ancestor hd hm.1, ?_⟩
-  change ancestor (ancestor n (depth n k)) d = ancestor k d
-  rw [hm.2.2]
-  exact ancestor_ancestor hd hm.2.1
-
-private lemma levels_symm (n k : ℕ+) : meetingLevels n k = meetingLevels k n := by
-  ext d
-  constructor <;> rintro ⟨hn, hk, he⟩ <;> exact ⟨hk, hn, he.symm⟩
-
-private lemma T_comm (h : Converges) (n k : ℕ+) : T n k = T k n := by
-  have he := congrArg sSup (levels_symm n k)
-  change depth n k = depth k n at he
-  change ancestor n (depth n k) = ancestor k (depth k n)
-  rw [← he]
-  exact (depth_mem h n k).2.2
-
-private lemma T_self (h : Converges) (n : ℕ+) : T n n = n := by
-  have ht : height n ∈ meetingLevels n n := ⟨le_rfl, le_rfl, rfl⟩
-  have he := le_antisymm (depth_mem h n n).1 (le_depth ht)
-  change ancestor n (depth n n) = n
-  rw [he, ancestor_self]
-
-private lemma T_one (h : Converges) (n : ℕ+) : T n 1 = 1 := by
-  have ht := (depth_mem h n 1).2.1
-  rw [height_one] at ht
-  change ancestor n (depth n 1) = 1
-  rw [Nat.eq_zero_of_le_zero ht, ancestor_root h]
-
-private lemma levels_through (h : Converges) (m n k : ℕ+) (d : ℕ) :
-    d ∈ meetingLevels m (T n k) ↔ d ∈ meetingLevels m n ∧ d ∈ meetingLevels m k := by
-  have hm := depth_mem h n k
-  constructor
-  · rintro ⟨hdm, ht, he⟩
-    rw [height_T h] at ht
-    obtain ⟨hen, hek⟩ := ancestors_T h ht
-    exact ⟨⟨hdm, ht.trans hm.1, he.trans hen⟩, ⟨hdm, ht.trans hm.2.1, he.trans hek⟩⟩
-  · rintro ⟨⟨hdm, hdn, hen⟩, ⟨_, hdk, hek⟩⟩
-    have hnk : d ∈ meetingLevels n k := ⟨hdn, hdk, hen.symm.trans hek⟩
-    have hd := le_depth hnk
-    exact ⟨hdm, (height_T h n k).symm ▸ hd, hen.trans (ancestors_T h hd).1.symm⟩
-
-private lemma T_assoc (h : Converges) (m n k : ℕ+) : T m (T n k) = T (T m n) k := by
-  have hs : meetingLevels m (T n k) = meetingLevels (T m n) k := by
-    ext d
-    rw [levels_through h, levels_symm (T m n) k, levels_through h]
-    constructor
-    · rintro ⟨⟨hm, hn, hmn⟩, ⟨_, hk, hmk⟩⟩
-      exact ⟨⟨hk, hm, hmk.symm⟩, ⟨hk, hn, hmk.symm.trans hmn⟩⟩
-    · rintro ⟨⟨hk, hm, hkm⟩, ⟨_, hn, hkn⟩⟩
-      exact ⟨⟨hm, hn, hkm.symm.trans hkn⟩, ⟨hm, hk, hkm.symm⟩⟩
-  have he := congrArg sSup hs
-  change depth m (T n k) = depth (T m n) k at he
-  change ancestor m (depth m (T n k)) = ancestor (T m n) (depth (T m n) k)
-  rw [← he]
-  have hm := (levels_through h m n k _).mp (depth_mem h m (T n k))
-  exact (ancestors_T h (le_depth hm.1)).1.symm
-
-private lemma collatz_mul_two (n : ℕ+) : collatz (n * 2) = n := by
-  apply PNat.coe_inj.mp
-  change (if ((n * 2 : ℕ+) : ℕ) % 2 = 0 then ((n * 2 : ℕ+) : ℕ) / 2
-    else 3 * ((n * 2 : ℕ+) : ℕ) + 1) = (n : ℕ)
-  rw [PNat.mul_coe]
-  simp only [PNat.val_ofNat, Nat.mul_mod_left, if_true]
+private theorem h_anc (hc : Converges) (n : ℕ+) {d : ℕ} (hd : d ≤ height n) :
+    height (ancestor n d) = d := by
+  have hsum : d + (height n - d) = height n := by omega
+  have hreach : (collatz^[d]) (ancestor n d) = 1 := by
+    rw [ancestor, ← iterate_add_apply, hsum]
+    exact hit hc n
+  have hu := minimal (ancestor n d) hreach
+  have hl : height n ≤ height (ancestor n d) + (height n - d) := by
+    apply minimal
+    rw [iterate_add_apply]
+    exact hit hc (ancestor n d)
   omega
 
-private lemma mul_two_ne_one (n : ℕ+) : n * 2 ≠ 1 := by
-  have hp := n.pos
-  intro h
-  have hv := PNat.coe_inj.mpr h
-  simp only [PNat.mul_coe, PNat.val_ofNat] at hv
+private theorem anc_anc (hc : Converges) (n : ℕ+) {d e : ℕ}
+    (hd : d ≤ height n) (he : e ≤ d) :
+    ancestor (ancestor n d) e = ancestor n e := by
+  unfold ancestor at *
+  have hh := h_anc hc n hd
+  unfold ancestor at hh
+  rw [hh, ← iterate_add_apply]
+  congr 2
   omega
 
-private lemma height_mul_two (h : Converges) (n : ℕ+) :
-    height (n * 2) = height n + 1 := by
-  have hp : 1 ≤ height (n * 2) := height_pos h (mul_two_ne_one n)
-  have he := height_iterate hp
-  simp only [Function.iterate_one, collatz_mul_two] at he
-  omega
+private def Below (a b : ℕ+) : Prop :=
+  height a ≤ height b ∧ ancestor b (height a) = a
 
-private lemma height_mul_power (h : Converges) (n : ℕ+) (j : ℕ) :
-    height (n * 2 ^ j) = height n + j := by
-  induction j with
-  | zero => simp
-  | succ j ih => rw [pow_succ, ← mul_assoc, height_mul_two h, ih, Nat.add_assoc]
+private theorem br (a : ℕ+) : Below a a := ⟨le_rfl, anc_top a⟩
 
-private lemma iterate_mul_power (n : ℕ+) (j : ℕ) : (collatz^[j]) (n * 2 ^ j) = n := by
-  induction j with
-  | zero => simp
-  | succ j ih => rw [pow_succ, ← mul_assoc, Function.iterate_succ_apply, collatz_mul_two, ih]
+private theorem bt (hc : Converges) {a b c : ℕ+} (hab : Below a b) (hbc : Below b c) :
+    Below a c := by
+  refine ⟨hab.1.trans hbc.1, ?_⟩
+  rw [← anc_anc hc c hbc.1 hab.1, hbc.2, hab.2]
 
-private lemma T_mul_power (h : Converges) (n : ℕ+) (j : ℕ) : T (n * 2 ^ j) n = n := by
-  have hh := height_mul_power h n j
-  have he : ancestor (n * 2 ^ j) (height n) = n := by
-    rw [ancestor, hh, Nat.add_sub_cancel_left, iterate_mul_power]
-  have hd : height n ∈ meetingLevels (n * 2 ^ j) n :=
-    ⟨by omega, le_rfl, he.trans (ancestor_self n).symm⟩
-  have hdepth := le_antisymm (depth_mem h (n * 2 ^ j) n).2.1 (le_depth hd)
-  change ancestor (n * 2 ^ j) (depth (n * 2 ^ j) n) = n
-  rw [hdepth, he]
+private theorem ba {a b : ℕ+} (hab : Below a b) (hba : Below b a) : a = b := by
+  have he := le_antisymm hab.1 hba.1
+  have hh := hab.2
+  rw [he, anc_top] at hh
+  exact hh.symm
 
-private lemma collatz_eq_one {n : ℕ+} (h : collatz n = 1) : n = 2 := by
-  have he := PNat.coe_inj.mpr h
-  change (if (n : ℕ) % 2 = 0 then (n : ℕ) / 2 else 3 * (n : ℕ) + 1) = 1 at he
-  apply PNat.coe_inj.mp
-  change (n : ℕ) = 2
-  have hp := n.pos
-  split at he <;> omega
+private theorem meet_mem (hc : Converges) (a b : ℕ+) :
+    sSup (meetingLevels a b) ∈ meetingLevels a b := by
+  apply Nat.sSup_mem
+  · exact ⟨0, Nat.zero_le _, Nat.zero_le _, by rw [anc_zero hc, anc_zero hc]⟩
+  · exact ⟨height a, fun _ h => h.1⟩
 
-private lemma ancestor_two (h : Converges) {n : ℕ+} (hn : n ≠ 1) : ancestor n 1 = 2 := by
-  have hp : 1 ≤ height n := height_pos h hn
-  have he := ancestor_root h (ancestor n 1)
-  rw [ancestor, ancestor_height hp, Nat.sub_zero, Function.iterate_one] at he
-  exact collatz_eq_one he
+private theorem meet_spec (hc : Converges) (a b : ℕ+) :
+    Below (T a b) a ∧ Below (T a b) b ∧
+      ∀ c, Below c a → Below c b → Below c (T a b) := by
+  have hm := meet_mem hc a b
+  have hh : height (T a b) = sSup (meetingLevels a b) := h_anc hc a hm.1
+  refine ⟨⟨hh ▸ hm.1, ?_⟩, ⟨hh ▸ hm.2.1, ?_⟩, ?_⟩
+  · rw [hh]; rfl
+  · rw [hh, ← hm.2.2]; rfl
+  · intro c ha hb
+    have hd : height c ≤ sSup (meetingLevels a b) :=
+      le_csSup (⟨height a, fun _ h => h.1⟩ : BddAbove (meetingLevels a b))
+        (show height c ∈ meetingLevels a b from ⟨ha.1, hb.1, ha.2.trans hb.2.symm⟩)
+    refine ⟨hh.symm ▸ hd, ?_⟩
+    unfold T
+    rw [anc_anc hc a hm.1 hd, ha.2]
 
-private lemma T_eq_one_iff (h : Converges) (n k : ℕ+) : T n k = 1 ↔ n = 1 ∨ k = 1 := by
-  constructor
-  · intro he
-    by_contra! hn
-    have hd : 1 ∈ meetingLevels n k :=
-      ⟨height_pos h hn.1, height_pos h hn.2, (ancestor_two h hn.1).trans (ancestor_two h hn.2).symm⟩
-    have hl := le_depth hd
-    rw [← height_T h, he, height_one] at hl
+private theorem meet_left (hc : Converges) {a b : ℕ+} (hab : Below a b) : T a b = a :=
+  ba (meet_spec hc a b).1 ((meet_spec hc a b).2.2 a (br a) hab)
+
+private theorem meet_right (hc : Converges) {a b : ℕ+} (hab : Below b a) : T a b = b :=
+  ba (meet_spec hc a b).2.1 ((meet_spec hc a b).2.2 b hab (br b))
+
+private theorem one_low (hc : Converges) (a : ℕ+) : Below 1 a := by
+  rw [Below, h_one, anc_zero hc]
+  exact ⟨Nat.zero_le _, rfl⟩
+
+private theorem step_low (hc : Converges) {a : ℕ+} (hne : a ≠ 1) :
+    Below (collatz a) a := by
+  have hh : 1 ≤ height a := by
+    by_contra! h
+    exact hne (h_zero hc (by omega))
+  have he : ancestor a (height a - 1) = collatz a := by
+    unfold ancestor
+    rw [show height a - (height a - 1) = 1 by omega]
+    rfl
+  have hd := h_anc hc a (d := height a - 1) (by omega)
+  rw [he] at hd
+  exact ⟨by omega, by rw [hd, he]⟩
+
+private theorem double_low (hc : Converges) (a : ℕ+) : Below a (a * 2) := by
+  have hne : a * 2 ≠ 1 := by
+    intro h
+    have hh := congrArg PNat.val h
+    change (a : ℕ) * 2 = 1 at hh
     omega
-  · rintro (rfl | rfl)
-    · rw [T_comm h, T_one h]
-    · exact T_one h n
+  have he : collatz (a * 2) = a := by
+    apply PNat.coe_injective
+    change (if (a.val * 2) % 2 = 0 then a.val * 2 / 2 else 3 * (a.val * 2) + 1) = a.val
+    split <;> omega
+  simpa only [he] using step_low hc hne
 
-end OMA.P_oeis_a300119
+private theorem pow_low (hc : Converges) (a : ℕ+) (i : ℕ) : Below a (a * 2 ^ i) := by
+  induction i with
+  | zero => simpa using br a
+  | succ i ih =>
+    rw [pow_succ, ← mul_assoc]
+    exact bt hc ih (double_low hc _)
+
+private theorem two_low (hc : Converges) {a : ℕ+} (hne : a ≠ 1) : Below 2 a := by
+  have hd : 1 ≤ height a := by
+    by_contra! h
+    exact hne (h_zero hc (by omega))
+  have hh := h_anc hc a hd
+  have ht : collatz (ancestor a 1) = 1 := by simpa [hh] using hit hc (ancestor a 1)
+  have he : ancestor a 1 = 2 := by
+    apply PNat.coe_injective
+    have hp := (ancestor a 1).pos
+    have hv := congrArg PNat.val ht
+    change (if (ancestor a 1).val % 2 = 0 then (ancestor a 1).val / 2 else
+      3 * (ancestor a 1).val + 1) = 1 at hv
+    change (ancestor a 1).val = 2
+    split at hv <;> omega
+  rw [he] at hh
+  exact ⟨hh.symm ▸ hd, by rw [hh, he]⟩
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a300119.main := by
-  intro h m n k
-  open OMA.P_oeis_a300119 in
-  exact ⟨T_self h n, T_comm h n k, T_assoc h m n k, T_one h n,
-    T_mul_power h n k, T_eq_one_iff h n k⟩
+  intro hc m n k
+  have mn := meet_spec hc m n
+  have nk := meet_spec hc n k
+  have l := meet_spec hc m (T n k)
+  have r := meet_spec hc (T m n) k
+  refine ⟨meet_left hc (br n), ?_, ?_, meet_right hc (one_low hc n),
+    meet_right hc (pow_low hc n k.val), ?_⟩
+  · have kn := meet_spec hc k n
+    exact ba (kn.2.2 _ nk.2.1 nk.1) (nk.2.2 _ kn.2.1 kn.1)
+  · exact ba (r.2.2 _ (mn.2.2 _ l.1 (bt hc l.2.1 nk.1)) (bt hc l.2.1 nk.2.1))
+      (l.2.2 _ (bt hc r.1 mn.1) (nk.2.2 _ (bt hc r.1 mn.2.1) r.2.1))
+  · constructor
+    · intro h
+      by_contra! hn
+      have hb := nk.2.2 2 (two_low hc hn.1) (two_low hc hn.2)
+      rw [h] at hb
+      have he := ba hb (one_low hc 2)
+      exact (by decide : (2 : ℕ+) ≠ 1) he
+    · rintro (rfl | rfl)
+      · exact meet_left hc (one_low hc k)
+      · exact meet_right hc (one_low hc n)

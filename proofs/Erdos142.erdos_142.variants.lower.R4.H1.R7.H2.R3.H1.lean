@@ -32,10 +32,10 @@ private lemma r_mono (k : ℕ) {M N : ℕ} (hMN : M ≤ N) : r k M ≤ r k N := 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R4_H1_R7_H2_R3.H1 := by
   intro k ε hε hdy
   obtain ⟨J0, hJ0⟩ := Filter.eventually_atTop.mp hdy
-  have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num : (1 : ℝ) < 2)
-  let C : ℝ := 2 * (Real.log 2) ^ (1 + ε)
-  have hlog : Tendsto (fun N : ℕ => Real.log (N : ℝ)) atTop atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  have hlog2_pos : 0 < log 2 := log_pos (by norm_num : (1 : ℝ) < 2)
+  let C : ℝ := 2 * (log 2) ^ (1 + ε)
+  have hlog : Tendsto (fun N : ℕ => log (N : ℝ)) atTop atTop :=
+    tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
   have hpow := (tendsto_rpow_atTop (by positivity : 0 < ε / 2)).comp hlog
   filter_upwards [Filter.eventually_ge_atTop (max 2 (2 ^ J0)),
     hpow.eventually (Filter.eventually_ge_atTop C),
@@ -57,49 +57,49 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R4_H1_R7_H2_R3.H1
     have : 0 < j := Nat.succ_pos _
     exact_mod_cast this
   have hN_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (show 0 < N by omega)
-  have hlog_le : Real.log (N : ℝ) ≤ (j : ℝ) * Real.log 2 := by
+  have hlog_le : log (N : ℝ) ≤ (j : ℝ) * log 2 := by
     have hle_real : (N : ℝ) ≤ (2 : ℝ) ^ j := by exact_mod_cast hN_lt_2j.le
     calc
-      Real.log (N : ℝ) ≤ Real.log ((2 : ℝ) ^ j) := Real.log_le_log hN_pos hle_real
-      _ = (j : ℝ) * Real.log 2 := Real.log_pow 2 j
-  have hdiv_le : Real.log (N : ℝ) / Real.log 2 ≤ (j : ℝ) :=
+      log (N : ℝ) ≤ log ((2 : ℝ) ^ j) := log_le_log hN_pos hle_real
+      _ = (j : ℝ) * log 2 := log_pow 2 j
+  have hdiv_le : log (N : ℝ) / log 2 ≤ (j : ℝ) :=
     (div_le_iff₀ hlog2_pos).mpr hlog_le
-  have hrpow_le : (Real.log (N : ℝ) / Real.log 2) ^ (1 + ε) ≤ (j : ℝ) ^ (1 + ε) :=
-    Real.rpow_le_rpow (div_nonneg hlogN.le hlog2_pos.le) hdiv_le (by linarith)
-  have hdenom_pos : 0 < (Real.log (N : ℝ) / Real.log 2) ^ (1 + ε) :=
-    Real.rpow_pos_of_pos (div_pos hlogN hlog2_pos) _
-  have hjpow_pos : 0 < (j : ℝ) ^ (1 + ε) := Real.rpow_pos_of_pos hj_pos _
+  have hrpow_le : (log (N : ℝ) / log 2) ^ (1 + ε) ≤ (j : ℝ) ^ (1 + ε) :=
+    rpow_le_rpow (div_nonneg hlogN.le hlog2_pos.le) hdiv_le (by linarith)
+  have hdenom_pos : 0 < (log (N : ℝ) / log 2) ^ (1 + ε) :=
+    rpow_pos_of_pos (div_pos hlogN hlog2_pos) _
+  have hjpow_pos : 0 < (j : ℝ) ^ (1 + ε) := rpow_pos_of_pos hj_pos _
   have hdy_j : (r k (2 ^ j) : ℝ) ≤ (2 : ℝ) ^ j / (j : ℝ) ^ (1 + ε) := hJ0 j hj_ge
   have h2j_real : (2 : ℝ) ^ j ≤ 2 * (N : ℝ) := by exact_mod_cast h2j_le
   have hrmono : (r k N : ℝ) ≤ (r k (2 ^ j) : ℝ) := by
     exact_mod_cast r_mono k hN_lt_2j.le
-  have hCbound : (r k N : ℝ) ≤ C * (N : ℝ) / Real.log (N : ℝ) ^ (1 + ε) := by
+  have hCbound : (r k N : ℝ) ≤ C * (N : ℝ) / log (N : ℝ) ^ (1 + ε) := by
     calc
       (r k N : ℝ) ≤ (r k (2 ^ j) : ℝ) := hrmono
       _ ≤ (2 : ℝ) ^ j / (j : ℝ) ^ (1 + ε) := hdy_j
       _ ≤ (2 * (N : ℝ)) / (j : ℝ) ^ (1 + ε) :=
         div_le_div_of_nonneg_right h2j_real hjpow_pos.le
-      _ ≤ (2 * (N : ℝ)) / (Real.log (N : ℝ) / Real.log 2) ^ (1 + ε) :=
+      _ ≤ (2 * (N : ℝ)) / (log (N : ℝ) / log 2) ^ (1 + ε) :=
         div_le_div_of_nonneg_left (by positivity) hdenom_pos hrpow_le
-      _ = (2 * (N : ℝ)) / (Real.log (N : ℝ) ^ (1 + ε) / Real.log 2 ^ (1 + ε)) := by
-        rw [Real.div_rpow hlogN.le hlog2_pos.le]
-      _ = C * (N : ℝ) / Real.log (N : ℝ) ^ (1 + ε) := by
+      _ = (2 * (N : ℝ)) / (log (N : ℝ) ^ (1 + ε) / log 2 ^ (1 + ε)) := by
+        rw [div_rpow hlogN.le hlog2_pos.le]
+      _ = C * (N : ℝ) / log (N : ℝ) ^ (1 + ε) := by
         dsimp only [C]
         rw [div_div_eq_mul_div]
         ring
-  have hd : 0 < Real.log (N : ℝ) ^ (1 + ε / 2) := Real.rpow_pos_of_pos hlogN _
-  have he : 0 < Real.log (N : ℝ) ^ (ε / 2) := Real.rpow_pos_of_pos hlogN _
-  have hsplit : Real.log (N : ℝ) ^ (1 + ε) =
-      Real.log (N : ℝ) ^ (1 + ε / 2) * Real.log (N : ℝ) ^ (ε / 2) := by
-    rw [← Real.rpow_add hlogN]
+  have hd : 0 < log (N : ℝ) ^ (1 + ε / 2) := rpow_pos_of_pos hlogN _
+  have he : 0 < log (N : ℝ) ^ (ε / 2) := rpow_pos_of_pos hlogN _
+  have hsplit : log (N : ℝ) ^ (1 + ε) =
+      log (N : ℝ) ^ (1 + ε / 2) * log (N : ℝ) ^ (ε / 2) := by
+    rw [← rpow_add hlogN]
     congr 1
     ring
-  have habsorb : C * (N : ℝ) / Real.log (N : ℝ) ^ (1 + ε) ≤
-      (N : ℝ) / Real.log (N : ℝ) ^ (1 + ε / 2) := by
+  have habsorb : C * (N : ℝ) / log (N : ℝ) ^ (1 + ε) ≤
+      (N : ℝ) / log (N : ℝ) ^ (1 + ε / 2) := by
     rw [hsplit, div_le_div_iff₀ (mul_pos hd he) hd]
     calc
-      C * (N : ℝ) * Real.log (N : ℝ) ^ (1 + ε / 2)
-          ≤ Real.log (N : ℝ) ^ (ε / 2) * (N : ℝ) * Real.log (N : ℝ) ^ (1 + ε / 2) :=
+      C * (N : ℝ) * log (N : ℝ) ^ (1 + ε / 2)
+          ≤ log (N : ℝ) ^ (ε / 2) * (N : ℝ) * log (N : ℝ) ^ (1 + ε / 2) :=
         mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hC hN_pos.le) hd.le
-      _ = (N : ℝ) * (Real.log (N : ℝ) ^ (1 + ε / 2) * Real.log (N : ℝ) ^ (ε / 2)) := by ring
+      _ = (N : ℝ) * (log (N : ℝ) ^ (1 + ε / 2) * log (N : ℝ) ^ (ε / 2)) := by ring
   exact hCbound.trans habsorb

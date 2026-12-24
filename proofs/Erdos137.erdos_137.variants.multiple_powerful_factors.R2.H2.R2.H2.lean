@@ -1,147 +1,133 @@
 import OMAReductions.R_Erdos137_erdos_137_variants_multiple_powerful_factors_R2_H2_R2
-import Mathlib.RingTheory.Radical.NatInt
+import Mathlib
 
-/-
-A primitive triple supported on seven shifts
+/-!
+# A primitive triple from seven shifts
 
-Use the sextic identity discussed by @iLvoznyi, @FelixDou and @0thomas
-in the Left to Solve work on Erdős 137. Here x = t+1. Division by the
-gcd costs a factor at most 34560. The constant 432 costs at most 6
-in the radical. Only arithmetic is used in this construction.
+We use the polynomial identity of @FelixDou in the R2 reduction, centered at
+y = t + 6. The smaller degree-six product is 80 modulo y. This controls the
+common factor before division. Its constant multiplier 432 contributes
+only the primes 2 and 3 to the radical.
 -/
 
 open Filter UniqueFactorizationMonoid
+open scoped BigOperators
 
-namespace E137SevenShifts
+namespace SevenShifts
 
-def Primitive (a b c : ℕ) : Prop := 0 < a ∧ 0 < b ∧ 0 < c ∧ a.Coprime b ∧ a+b = c
+def A (t : ℕ) := 432 * (t + 6)
+def B (t : ℕ) := (t + 1) * (t + 5)^3 * (t + 10)^2
+def C (t : ℕ) := (t + 11) * (t + 7)^3 * (t + 2)^2
+def window (t : ℕ) : Finset ℕ :=
+  {t + 1, t + 2, t + 5, t + 6, t + 7, t + 10, t + 11}
 
-lemma rad_mono {a b : ℕ} (h : a ∣ b) (hb : 0 < b) :
-    radical a ≤ radical b :=
-  Nat.le_of_dvd (Nat.radical_pos _) (radical_dvd_radical h hb.ne')
-
-lemma rad_mul (a b : ℕ) : radical (a*b) ≤ radical a * radical b :=
-  Nat.le_of_dvd (Nat.mul_pos (Nat.radical_pos _) (Nat.radical_pos _)) radical_mul_dvd
-
-lemma rad_pow (a i : ℕ) : radical (a^i) ≤ radical a :=
-  Nat.le_of_dvd (Nat.radical_pos _) radical_pow_dvd
-
-lemma primitive_of_add {A B C : ℕ} (hA : 0 < A) (hB : 0 < B) (he : A+B=C)
-    {g : ℕ} (hg : g = Nat.gcd A B) :
-    ∃ a b c : ℕ, Primitive a b c ∧ A = g*a ∧ B = g*b ∧ C = g*c ∧
-      radical (a*b*c) ≤ radical (A*B*C) := by
-  subst g
-  have hg := Nat.gcd_pos_of_pos_left B hA
-  obtain ⟨a,ha⟩ := Nat.gcd_dvd_left A B
-  obtain ⟨b,hb⟩ := Nat.gcd_dvd_right A B
-  have ha' : 0 < a := Nat.pos_of_ne_zero (fun h => by simp [h] at ha; omega)
-  have hb' : 0 < b := Nat.pos_of_ne_zero (fun h => by simp [h] at hb; omega)
-  have hc : C = Nat.gcd A B * (a+b) := by rw [mul_add,← ha,← hb,he]
-  have hcop := Nat.coprime_div_gcd_div_gcd hg
-  have hda : A / Nat.gcd A B = a := by
-    exact (congrArg (fun u => u / Nat.gcd A B) ha).trans (Nat.mul_div_cancel_left _ hg)
-  have hdb : B / Nat.gcd A B = b := by
-    exact (congrArg (fun u => u / Nat.gcd A B) hb).trans (Nat.mul_div_cancel_left _ hg)
-  rw [hda,hdb] at hcop
-  refine ⟨a,b,a+b,⟨ha',hb',by omega,hcop,rfl⟩,ha,hb,hc,?_⟩
-  have hC : 0 < C := by omega
-  apply rad_mono _ (by positivity)
-  exact mul_dvd_mul (mul_dvd_mul (ha.symm ▸ dvd_mul_left _ _) (hb.symm ▸ dvd_mul_left _ _))
-    (hc.symm ▸ dvd_mul_left _ _)
-
-def A (x : ℕ) := x * (x+4)^3 * (x+9)^2
-def B (x : ℕ) := 432 * (x+5)
-def C (x : ℕ) := (x+10) * (x+6)^3 * (x+1)^2
-def G (x : ℕ) := Nat.gcd (A x) (B x)
-
-lemma sum_eq (x : ℕ) : A x + B x = C x := by
+lemma identity (t : ℕ) : A t + B t = C t := by
   unfold A B C
   ring
 
-lemma gcd_bound (x : ℕ) : G x ∣ 34560 := by
-  have hA : G x ∣ A x := Nat.gcd_dvd_left _ _
-  have hB : G x ∣ B x := Nat.gcd_dvd_right _ _
-  let Q := 1040*x + 800*x^2 + 220*x^3 + 25*x^4 + x^5
-  have he : 34560 + B x * Q = 432*A x + B x * 16 := by
-    unfold A B Q
+lemma common (t : ℕ) : Nat.gcd (A t) (B t) ∣ 34560 := by
+  let q := t^5 + 30*t^4 + 330*t^3 + 1620*t^2 + 3405*t + 2070
+  have e : 432 * B t = 34560 + A t * q := by
+    unfold B A q
     ring
-  apply (Nat.dvd_add_iff_left (dvd_mul_of_dvd_left hB Q)).mpr
-  rw [he]
-  exact dvd_add (dvd_mul_of_dvd_right hA _) (dvd_mul_of_dvd_left hB _)
+  apply (Nat.dvd_add_iff_left (dvd_mul_of_dvd_left (Nat.gcd_dvd_left (A t) (B t)) q)).mpr
+  rw [← e]
+  exact dvd_mul_of_dvd_right (Nat.gcd_dvd_right _ _) _
 
-def shifts (x : ℕ) : Finset ℕ := {x,x+4,x+9,x+5,x+10,x+6,x+1}
+lemma radPos {x : ℕ} (h : x ≠ 0) : 0 < radical x := by
+  exact Nat.pos_of_ne_zero (fun e => h (by
+    have d : radical x ∣ x := radical_dvd_self
+    rw [e] at d
+    exact zero_dvd_iff.mp d))
 
-lemma window (t : ℕ) : shifts (t+1) ⊆ Finset.Ioc t (t+11) := by
-  intro y hy
-  simp only [shifts, Finset.mem_insert, Finset.mem_singleton] at hy
-  rw [Finset.mem_Ioc]
-  omega
+lemma rad432 : radical (432 : ℕ) ∣ 6 := by
+  rw [show (432 : ℕ) = 2^4 * 3^3 by decide]
+  apply dvd_trans radical_mul_dvd
+  rw [radical_pow _ (by decide), radical_pow _ (by decide)]
+  exact Nat.mul_dvd_mul radical_dvd_self radical_dvd_self
 
-lemma size (x : ℕ) : (shifts x).card = 7 := by
-  unfold shifts
-  repeat rw [Finset.card_insert_of_notMem (by simp)]
-  rfl
+lemma radBound (t : ℕ) :
+    radical (A t * B t * C t) ∣ 6 * ∏ x ∈ window t, radical x := by
+  have ha : radical (A t) ∣ 6 * radical (t + 6) :=
+    dvd_trans radical_mul_dvd (Nat.mul_dvd_mul rad432 (dvd_refl _))
+  have hb : radical (B t) ∣ radical (t+1) * radical (t+5) * radical (t+10) := by
+    unfold B
+    refine dvd_trans radical_mul_dvd (Nat.mul_dvd_mul (dvd_trans radical_mul_dvd ?_) ?_)
+    all_goals rw [radical_pow _ (by decide)]
+  have hc : radical (C t) ∣ radical (t+11) * radical (t+7) * radical (t+2) := by
+    unfold C
+    refine dvd_trans radical_mul_dvd (Nat.mul_dvd_mul (dvd_trans radical_mul_dvd ?_) ?_)
+    all_goals rw [radical_pow _ (by decide)]
+  refine dvd_trans radical_mul_dvd (dvd_trans
+    (Nat.mul_dvd_mul (dvd_trans radical_mul_dvd (Nat.mul_dvd_mul ha hb)) hc) ?_)
+  apply dvd_of_eq
+  norm_num [window, Finset.prod_insert]
+  ring
 
-lemma rad_bound (x : ℕ) :
-    radical (A x * B x * C x) ≤ 6 * ∏ y ∈ shifts x, radical y := by
-  have ha : radical (A x) ≤ radical x * radical (x+4) * radical (x+9) :=
-    (rad_mul _ _).trans (Nat.mul_le_mul
-      ((rad_mul _ _).trans (Nat.mul_le_mul_left _ (rad_pow _ _))) (rad_pow _ _))
-  have h6 : radical (432 : ℕ) ≤ 6 := by
-    have hv : (432 : ℕ) ∣ 6^4 := by decide
-    exact (rad_mono hv (by decide)).trans
-      ((rad_pow _ _).trans (Nat.radical_le_self_iff.mpr (by decide)))
-  have hb : radical (B x) ≤ 6 * radical (x+5) :=
-    (rad_mul _ _).trans (Nat.mul_le_mul_right _ h6)
-  have hc : radical (C x) ≤ radical (x+10) * radical (x+6) * radical (x+1) :=
-    (rad_mul _ _).trans (Nat.mul_le_mul
-      ((rad_mul _ _).trans (Nat.mul_le_mul_left _ (rad_pow _ _))) (rad_pow _ _))
-  refine (rad_mul _ _).trans ((Nat.mul_le_mul ((rad_mul _ _).trans
-    (Nat.mul_le_mul ha hb)) hc).trans ?_)
-  unfold shifts
-  repeat rw [Finset.prod_insert (by simp)]
-  rw [Finset.prod_singleton]
-  exact le_of_eq (by ring)
-
-lemma c_lower (x : ℕ) : x^6 ≤ C x := by
+lemma large (t : ℕ) : t^6 ≤ C t := by
   calc
-    _ = x * x^3 * x^2 := by ring
-    _ ≤ C x := Nat.mul_le_mul (Nat.mul_le_mul (by omega)
+    t^6 = t * t^3 * t^2 := by ring
+    _ ≤ C t := Nat.mul_le_mul (Nat.mul_le_mul (by omega)
       (Nat.pow_le_pow_left (by omega) _)) (Nat.pow_le_pow_left (by omega) _)
 
-lemma height {x b c : ℕ} (hx : 34560 * 864^5 ≤ x)
-    (hbx : b ≤ B x) (hxc : x^6 ≤ 34560 * c) :
-    b^5 ≤ c ∧ x ≤ c := by
-  have hb : b ≤ 864*x := by unfold B at hbx; omega
-  have h : (864*x)^5 ≤ c := by
-    apply Nat.le_of_mul_le_mul_left _ (by decide : 0 < 34560)
+lemma result (t : ℕ) (ht : 34560 * 864^5 ≤ t) :
+    ∃ a b c : ℕ, 0 < a ∧ 0 < b ∧ Nat.Coprime a b ∧ a + b = c ∧
+      a ^ 5 ≤ c ∧ t ≤ c ∧ t ^ 6 ≤ 34560 * c ∧
+      radical (a * b * c) ≤ 6 * ∏ x ∈ window t, radical x := by
+  let d := Nat.gcd (A t) (B t)
+  let a := A t / d
+  let b := B t / d
+  let c := a + b
+  have ha : d * a = A t := Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _)
+  have hb : d * b = B t := Nat.mul_div_cancel' (Nat.gcd_dvd_right _ _)
+  have hc : d * c = C t := by rw [show c = a + b from rfl, mul_add, ha, hb, identity]
+  have hA : 0 < A t := by unfold A; positivity
+  have hB : 0 < B t := by unfold B; positivity
+  have hC : 0 < C t := by unfold C; positivity
+  have hd : 0 < d := Nat.gcd_pos_of_pos_left _ hA
+  have hda : 0 < a := Nat.pos_of_mul_pos_left (ha.symm ▸ hA : 0 < d * a)
+  have hdb : 0 < b := Nat.pos_of_mul_pos_left (hb.symm ▸ hB : 0 < d * b)
+  have dd : d ≤ 34560 := Nat.le_of_dvd (by decide) (common t)
+  have low : t^6 ≤ 34560 * c := (large t).trans
+    (hc ▸ Nat.mul_le_mul_right c dd : C t ≤ 34560 * c)
+  have atmost : a ≤ 864*t := calc
+    a ≤ A t := Nat.div_le_self _ _
+    _ ≤ 864*t := by unfold A; omega
+  have pow : (864*t)^5 ≤ c := by
+    apply Nat.le_of_mul_le_mul_left _ (show 0 < (34560 : ℕ) by decide)
     calc
-      _ = 34560 * 864^5 * x^5 := by rw [mul_pow, mul_assoc]
-      _ ≤ x * x^5 := Nat.mul_le_mul_right _ hx
-      _ = x^6 := (pow_succ' x 5).symm
-      _ ≤ _ := hxc
-  exact ⟨(Nat.pow_le_pow_left hb _).trans h,
-    (show x ≤ 864*x by omega).trans ((Nat.le_self_pow (by decide : 5 ≠ 0) _).trans h)⟩
+      34560 * (864*t)^5 = 34560 * 864^5 * t^5 := by ring
+      _ ≤ t * t^5 := Nat.mul_le_mul_right _ ht
+      _ = t^6 := by ring
+      _ ≤ 34560*c := low
+  have tc : t ≤ c := calc
+    t ≤ 864*t := by omega
+    _ ≤ (864*t)^5 := Nat.le_self_pow (by decide) _
+    _ ≤ c := pow
+  refine ⟨a, b, c, hda, hdb, Nat.coprime_div_gcd_div_gcd hd, rfl,
+    (Nat.pow_le_pow_left atmost _).trans pow, tc, low, ?_⟩
+  have div : a * b * c ∣ A t * B t * C t := by
+    refine Nat.mul_dvd_mul (Nat.mul_dvd_mul ?_ ?_) ?_
+    · exact ⟨d, ha.symm.trans (mul_comm _ _)⟩
+    · exact ⟨d, hb.symm.trans (mul_comm _ _)⟩
+    · exact ⟨d, hc.symm.trans (mul_comm _ _)⟩
+  apply Nat.le_of_dvd _ ((radical_dvd_radical div (by positivity)).trans (radBound t))
+  apply Nat.mul_pos (by decide)
+  apply Finset.prod_pos
+  intro x hx
+  apply radPos
+  simp [window] at hx
+  omega
 
-end E137SevenShifts
+end SevenShifts
 
-open E137SevenShifts
+open SevenShifts
 
 theorem OMA.solution : OMA.R_Erdos137_erdos_137_variants_multiple_powerful_factors_R2_H2_R2.H2 := by
-  unfold OMA.R_Erdos137_erdos_137_variants_multiple_powerful_factors_R2_H2_R2.H2
   filter_upwards [eventually_ge_atTop (34560 * 864^5 : ℕ)] with t ht
-  let x := t + 1
-  have hx : 34560 * 864^5 ≤ x := ht.trans (Nat.le_succ _)
-  have hA : 0 < A x := by unfold A x; positivity
-  have hB : 0 < B x := by unfold B; positivity
-  obtain ⟨a,b,c,⟨ha,hb,_,hab,hs⟩,_,hgb,hgc,hr⟩ :=
-    primitive_of_add hA hB (sum_eq x) (show G x = _ from rfl)
-  have hg := Nat.le_of_dvd (by decide : 0 < 34560) (gcd_bound x)
-  have hxc : x^6 ≤ 34560*c :=
-    (c_lower x).trans (hgc.le.trans (Nat.mul_le_mul_right _ hg))
-  have hbx : b ≤ B x := Nat.le_of_dvd hB (hgb.symm ▸ dvd_mul_left _ _)
-  obtain ⟨hsmall,hc⟩ := height hx hbx hxc
-  refine ⟨shifts x,window t,size x,b,a,c,hb,ha,hab.symm,(add_comm ..).trans hs,
-    hsmall,(Nat.le_succ t).trans hc,(Nat.pow_le_pow_left (Nat.le_succ t) _).trans hxc,?_⟩
-  rw [mul_comm b a]
-  exact hr.trans (rad_bound x)
+  refine ⟨window t, ?_, ?_, result t ht⟩
+  · intro x hx
+    simp [window] at hx
+    rw [Finset.mem_Ioc]
+    omega
+  · norm_num [window, Finset.card_insert_of_notMem]

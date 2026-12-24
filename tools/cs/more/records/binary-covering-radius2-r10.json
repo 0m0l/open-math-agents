@@ -1,0 +1,23 @@
+{
+ "beat_text": "49 columns or fewer",
+ "cells": {
+  "10": 50
+ },
+ "direction": "below",
+ "format": "one column per line: 10 characters 0/1, nonzero, all distinct",
+ "id": "binary-covering-radius2-r10",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 65536,
+  "memory_mb": 512
+ },
+ "max_columns": 1100,
+ "measure": "length (columns)",
+ "not_checked": "the lower-bound side (a proof of optimality) is not checked here; the neighbouring cells r = 8, 9, 11, 12 (no values on the page) are not offered",
+ "program": "boolfn",
+ "record": 50,
+ "statement_from": "site",
+ "statement_sha256": "bb8698c9df232451705dcaf63424e5df9026f007eaf5e7b926a2502503c78098",
+ "test": "saturating",
+ "title": "Shortest binary linear code of codimension 10 and covering radius 2: is l\u2082(10,2) \u2264 49?"
+}

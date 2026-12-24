@@ -14,6 +14,11 @@ D5/S3/Combinatorics/CyclicBoolean/CyclicSignTrace/RankAssembly.lean at commit
 2f6852af52bff80c0ef75470fe248a9cc2b8e2b6.
 Copyright the trureturing contributors. Used and adapted under the Apache License, Version 2.0
 (http://www.apache.org/licenses/LICENSE-2.0). Changes: modules concatenated, imports, options (including four `backward.isDefEq.respectTransparency` overrides), metadata comments and axiom printouts removed, and a final bridge to the statement added.
+
+Changes by @brennanmceachran to the version contributed by @marcusbuffett (#63860):
+the pivot argument isolates lower coefficients directly at a mask boundary, replacing
+the expanded derivative, the cancellation across all indices and the separate
+three-bit case. Removed the unused measurement model.
 -/
 
 section
@@ -21,46 +26,6 @@ section
 open scoped BigOperators
 namespace D5.S3.QuantumBounds.MerminMeasurementDependence
 noncomputable section
-
-
-
-abbrev Setting (n : ℕ) := {x : Fin n → Bool // (fun x => hammingDist x (fun _ => false)) x % 2 = 0}
-
-abbrev Strategy (n : ℕ) := Fin n → Bool × Bool
-
-
-
-
-
-
-
-
-
-
-
-
-
-def M {n : ℕ} (rho : Setting n → Strategy n → ℝ) : ℝ :=
-  sSup (Set.range fun xy : Setting n × Setting n =>
-    ∑ lambda, |rho xy.1 lambda - rho xy.2 lambda|)
-
-
-
-
-
-
-end
-end D5.S3.QuantumBounds.MerminMeasurementDependence
-
-end
-
-section
-
-open scoped BigOperators
-namespace D5.S3.QuantumBounds.MerminMeasurementDependence
-noncomputable section
-
-
 
 lemma bit_cases (z : ZMod 2) : z = 0 ∨ z = 1 := by
   have hv : z.val < 2 := ZMod.val_lt z
@@ -72,53 +37,6 @@ lemma bit_cases (z : ZMod 2) : z = 0 ∨ z = 1 := by
   · right
     rw [← ZMod.natCast_zmod_val z,hz]
     simp
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 end
 end D5.S3.QuantumBounds.MerminMeasurementDependence
@@ -154,8 +72,6 @@ def sourceTrace {n : ℕ} (b a : Word n) : ℤ :=
 
 def traceSupport {n : ℕ} (b : Word n) : Set (Word n) :=
   {a | sourceTrace b a ≠ 0}
-
-
 
 /-- The alternating product in the inverse formula. -/
 def alternatingPrefix {n : ℕ} (y : Word n) (i : ZMod n) (t : ℕ) : ZMod 2 :=
@@ -1125,10 +1041,6 @@ theorem top_card (m : ℕ) (i : ZMod (2 * m + 1)) :
   rw [topVariables, Finset.card_insert_of_notMem (endpoint_not_prefix m m le_rfl i),
     prefix_card m m le_rfl]
 
-
-
-
-
 private theorem monomial_derivative_degree {n : ℕ} (t s : Finset (ZMod n))
     (u : Word n) (h : t.card ≤ s.card) : monomialDerivativeCoeff t s u = 0 := by
   classical
@@ -1455,316 +1367,6 @@ private theorem inverse_component_endpoint_constraint (m : ℕ) (hm : 0 < m)
   simp only [Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, if_true] at hc
   exact eq_of_sub_eq_zero (by simpa only [ZModModule.sub_eq_add] using hc)
 
-private theorem prefix_start_injective (m r : ℕ) (hr : 0 < r) (hrm : r ≤ m) :
-    Function.Injective (fun i : ZMod (2 * m + 1) => prefixVariables i r) := by
-  intro i k hik
-  change prefixVariables i r = prefixVariables k r at hik
-  have hfirst : i + 1 ∈ prefixVariables k r := by
-    rw [← hik]
-    exact Finset.mem_image.mpr ⟨0, Finset.mem_range.mpr hr, by simp⟩
-  obtain ⟨t, ht, he⟩ := Finset.mem_image.mp hfirst
-  have ht' := Finset.mem_range.mp ht
-  have hprev : i - 1 ∉ prefixVariables i r := by
-    intro h
-    obtain ⟨a, ha, hea⟩ := Finset.mem_image.mp h
-    have ha' := Finset.mem_range.mp ha
-    have hx : ((2 * a + 2 : ℕ) : ZMod (2 * m + 1)) = 0 := by
-      push_cast at hea ⊢
-      linear_combination hea
-    have hx' := (ZMod.natCast_eq_zero_iff (2 * a + 2) (2 * m + 1)).mp hx
-    have hle := Nat.le_of_dvd (by omega : 0 < 2 * a + 2) hx'
-    omega
-  have ht0 : t = 0 := by
-    by_contra h
-    apply hprev
-    rw [hik]
-    refine Finset.mem_image.mpr ⟨t - 1, Finset.mem_range.mpr (by omega), ?_⟩
-    have hn : 2 * (t - 1) + 1 + 2 = 2 * t + 1 := by omega
-    have hx := congrArg (fun a : ℕ => k + (a : ZMod (2 * m + 1))) hn
-    push_cast at he hx ⊢
-    linear_combination he + hx
-  simpa [ht0] using he.symm
-
-private theorem inverse_component_prefix_fixed (m : ℕ) (hm : 0 < m)
-    (b u : Word (2 * m + 1))
-    (hu : u ∈ constantDerivativeSubmodule (inverseComponent m b))
-    (i : ZMod (2 * m + 1)) (hb : b i ≠ 0)
-    (r : ℕ) (hr : r < m) (z : Word (2 * m + 1)) :
-    booleanMonomial (prefixVariables i r) (z + u) =
-      booleanMonomial (prefixVariables i r) z := by
-  classical
-  apply Finset.prod_congr rfl
-  intro a ha
-  obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp ha
-  have ht' := Finset.mem_range.mp ht
-  have hmem : i + (2 * t + 1 : ℕ) ∈ topVariables m i :=
-    Finset.mem_insert_of_mem (Finset.mem_image.mpr
-      ⟨t, Finset.mem_range.mpr (by omega), rfl⟩)
-  have hne : i + (2 * t + 1 : ℕ) ≠ i + (2 * m - 1 : ℕ) := by
-    intro h
-    have he := (ZMod.natCast_eq_natCast_iff' (2 * t + 1) (2 * m - 1)
-      (2 * m + 1)).mp (add_left_cancel h)
-    rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at he
-    omega
-  have hne' : i + (2 * t + 1 : ℕ) ≠ i + (2 * m : ℕ) := by
-    intro h
-    have he := (ZMod.natCast_eq_natCast_iff' (2 * t + 1) (2 * m)
-      (2 * m + 1)).mp (add_left_cancel h)
-    rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at he
-    omega
-  have hz := inverse_component_interior_constraint m hm b u hu i _ hmem hne hne'
-  have hzero := (mul_eq_zero.mp hz).resolve_left hb
-  change z (i + (2 * t + 1 : ℕ)) + u (i + (2 * t + 1 : ℕ)) = _
-  rw [hzero, add_zero]
-
-private theorem monomial_prefix_succ {n : ℕ} (i : ZMod n) (r : ℕ) (z : Word n) :
-    booleanMonomial (prefixVariables i (r + 1)) z =
-      z (i + (2 * r + 1 : ℕ)) * booleanMonomial (prefixVariables i r) z := by
-  classical
-  have hs : prefixVariables i (r + 1) =
-      insert (i + (2 * r + 1 : ℕ)) (prefixVariables i r) := by
-    simp only [prefixVariables, Finset.range_add_one, Finset.image_insert]
-  rw [hs, monomial_insert]
-
-private theorem monomial_prefix_cons {n : ℕ} (i : ZMod n) (r : ℕ) (z : Word n) :
-    booleanMonomial (prefixVariables (i - 2) (r + 1)) z =
-      z (i - 1) * booleanMonomial (prefixVariables i r) z := by
-  classical
-  have hs : prefixVariables (i - 2) (r + 1) =
-      insert (i - 1) (prefixVariables i r) := by
-    ext a
-    simp only [prefixVariables, Finset.mem_image, Finset.mem_range, Finset.mem_insert]
-    constructor
-    · rintro ⟨t, ht, rfl⟩
-      by_cases ht0 : t = 0
-      · left
-        simp only [ht0, Nat.mul_zero, Nat.zero_add, Nat.cast_one]
-        ring
-      · right
-        refine ⟨t - 1, by omega, ?_⟩
-        have hn : 2 * (t - 1) + 1 + 2 = 2 * t + 1 := by omega
-        have hx := congrArg (fun a : ℕ => (a : ZMod n)) hn
-        push_cast at hx ⊢
-        linear_combination hx
-    · rintro (rfl | ⟨t, ht, rfl⟩)
-      · exact ⟨0, by omega, by push_cast; ring⟩
-      · refine ⟨t + 1, by omega, ?_⟩
-        push_cast
-        ring
-  rw [hs, monomial_insert]
-
-set_option maxHeartbeats 1000000 in
-private theorem shifted_inverse_derivative_expansion (m : ℕ) (hm : 0 < m)
-    (b u : Word (2 * m + 1))
-    (hu : u ∈ constantDerivativeSubmodule (inverseComponent m b))
-    (z : Word (2 * m + 1)) :
-    inverseComponent m b (1 + (z + u)) + inverseComponent m b (1 + z) =
-      (∑ i, ∑ r ∈ Finset.range m,
-        b i * u (i + (2 * r : ℕ)) * booleanMonomial (prefixVariables i r) z) +
-      ∑ i, b i * (u (i + (2 * m - 1 : ℕ)) *
-          (1 + u (i + (2 * m : ℕ)))) *
-        booleanMonomial (prefixVariables i (m - 1)) z := by
-  classical
-  have hlast : ∀ i : ZMod (2 * m + 1),
-      i + (2 * m - 1 : ℕ) = i - 2 := by
-    intro i
-    have hn : 2 * m - 1 + 2 = 2 * m + 1 := by omega
-    have hx := congrArg (fun a : ℕ => (a : ZMod (2 * m + 1))) hn
-    have hz := ZMod.natCast_self (2 * m + 1)
-    push_cast at hx hz
-    linear_combination hx + hz
-  have hend : ∀ i : ZMod (2 * m + 1), i + (2 * m : ℕ) = i - 1 := by
-    intro i
-    have hz := ZMod.natCast_self (2 * m + 1)
-    push_cast at hz ⊢
-    linear_combination hz
-  have hlocal (i : ZMod (2 * m + 1)) :
-      (∑ r ∈ Finset.range (m + 1), b i *
-        (booleanMonomial (prefixVariables i r) (z + u) +
-          booleanMonomial (insert (i + (2 * r : ℕ)) (prefixVariables i r)) (z + u))) +
-      (∑ r ∈ Finset.range (m + 1), b i *
-        (booleanMonomial (prefixVariables i r) z +
-          booleanMonomial (insert (i + (2 * r : ℕ)) (prefixVariables i r)) z)) =
-      (∑ r ∈ Finset.range m,
-        b i * u (i + (2 * r : ℕ)) * booleanMonomial (prefixVariables i r) z) +
-      b i * (u (i - 2) * (1 + u (i - 1))) *
-        booleanMonomial (prefixVariables i (m - 1)) z +
-      b i * u (i - 1) * booleanMonomial (prefixVariables i m) z +
-      b i * u (i - 2) * booleanMonomial (prefixVariables (i - 2) m) z := by
-    by_cases hb : b i = 0
-    · simp [hb]
-    · have hfixed := inverse_component_prefix_fixed m hm b u hu i hb
-      rw [Finset.sum_range_succ, Finset.sum_range_succ]
-      have hsmall :
-          (∑ r ∈ Finset.range m, b i *
-            (booleanMonomial (prefixVariables i r) (z + u) +
-              booleanMonomial (insert (i + (2 * r : ℕ)) (prefixVariables i r)) (z + u))) +
-          (∑ r ∈ Finset.range m, b i *
-            (booleanMonomial (prefixVariables i r) z +
-              booleanMonomial (insert (i + (2 * r : ℕ)) (prefixVariables i r)) z)) =
-          ∑ r ∈ Finset.range m,
-            b i * u (i + (2 * r : ℕ)) * booleanMonomial (prefixVariables i r) z := by
-        rw [← Finset.sum_add_distrib]
-        apply Finset.sum_congr rfl
-        intro r hr
-        rw [monomial_insert, monomial_insert,
-          hfixed r (Finset.mem_range.mp hr) z]
-        simp only [Pi.add_apply]
-        ring_nf
-        simp only [show (2 : ZMod 2) = 0 by decide, mul_zero, add_zero, zero_add]
-      have hmp : m - 1 + 1 = m := by omega
-      have hpz := monomial_prefix_succ i (m - 1) z
-      have hpu := monomial_prefix_succ i (m - 1) (z + u)
-      have hpc := monomial_prefix_cons i (m - 1) z
-      have hn : 2 * (m - 1) + 1 = 2 * m - 1 := by omega
-      rw [hmp, hn, hlast] at hpz hpu
-      rw [hmp] at hpc
-      rw [monomial_insert, monomial_insert, hpz, hpu,
-        hfixed (m - 1) (by omega) z]
-      simp only [Pi.add_apply, hend, hlast]
-      rw [hpc]
-      have htwo : (2 : ZMod 2) = 0 := by decide
-      linear_combination (norm := (ring_nf; simp only [htwo, mul_zero, add_zero, zero_add]))
-        hsmall
-  rw [shifted_inverse_expansion, shifted_inverse_expansion, ← Finset.sum_add_distrib]
-  simp_rw [hlocal]
-  simp only [Finset.sum_add_distrib, hlast, hend]
-  have hcancel :
-      (∑ i, b i * u (i - 1) * booleanMonomial (prefixVariables i m) z) +
-      (∑ i, b i * u (i - 2) * booleanMonomial (prefixVariables (i - 2) m) z) = 0 := by
-    have hreindex := Equiv.sum_comp (Equiv.addRight (2 : ZMod (2 * m + 1)))
-      (fun i => b i * u (i - 2) * booleanMonomial (prefixVariables (i - 2) m) z)
-    change (∑ i, _) = _ at hreindex
-    conv_lhs => rhs; rw [← hreindex]
-    rw [← Finset.sum_add_distrib]
-    apply Finset.sum_eq_zero
-    intro i _
-    have hb := inverse_component_endpoint_constraint m hm b u hu i
-    rw [hend] at hb
-    simp only [Equiv.coe_addRight]
-    change b i * u (i - 1) * booleanMonomial (prefixVariables i m) z +
-      b (i + 2) * u (i + 2 - 2) *
-        booleanMonomial (prefixVariables (i + 2 - 2) m) z = 0
-    have hi : i + 2 - 2 = i := by ring
-    rw [hi, ← hb]
-    exact CharTwo.add_self_eq_zero _
-  linear_combination hcancel
-
-private theorem inverse_component_lower_constraint (m : ℕ) (hm : 2 ≤ m)
-    (b u : Word (2 * m + 1))
-    (hu : u ∈ constantDerivativeSubmodule (inverseComponent m b))
-    (i : ZMod (2 * m + 1)) (r : ℕ) (hr : 0 < r) (hrm : r < m) :
-    b i * (u (i + (2 * r : ℕ)) +
-      if r = m - 1 then u (i + (2 * m - 1 : ℕ)) *
-        (1 + u (i + (2 * m : ℕ))) else 0) = 0 := by
-  classical
-  let s := prefixVariables i r
-  have hs : s.Nonempty := Finset.card_pos.mp (by
-    change 0 < (prefixVariables i r).card
-    rw [prefix_card m r (by omega)]
-    exact hr)
-  have hiff (k : ZMod (2 * m + 1)) (q : ℕ) (hq : q ≤ m) :
-      s = prefixVariables k q ↔ q = r ∧ k = i := by
-    constructor
-    · intro h
-      have hc := congrArg Finset.card h
-      dsimp [s] at hc
-      rw [prefix_card m r (by omega), prefix_card m q hq] at hc
-      subst q
-      exact ⟨rfl, (prefix_start_injective m r hr (by omega) h).symm⟩
-    · rintro ⟨rfl, rfl⟩
-      rfl
-  have hc : booleanCoeff (fun z =>
-      (∑ k, ∑ q ∈ Finset.range m,
-        b k * u (k + (2 * q : ℕ)) * booleanMonomial (prefixVariables k q) z) +
-      ∑ k, b k * (u (k + (2 * m - 1 : ℕ)) *
-        (1 + u (k + (2 * m : ℕ)))) *
-        booleanMonomial (prefixVariables k (m - 1)) z) s = 0 := by
-    have he := funext (shifted_inverse_derivative_expansion m (by omega) b u hu)
-    rw [← he]
-    obtain ⟨c, hc⟩ := (constantDerivative_affineSpan_duality (inverseComponent m b)).1 u |>.mp hu
-    have hconst : (fun z => inverseComponent m b (1 + (z + u)) +
-        inverseComponent m b (1 + z)) = fun _ => c := by
-      funext z
-      simpa only [add_assoc] using hc (1 + z)
-    rw [hconst]
-    exact coeff_constant c s hs
-  rw [coeff_add, coeff_sum, coeff_sum] at hc
-  simp_rw [coeff_sum, coeff_mul, coeff_monomial] at hc
-  have hinner (k : ZMod (2 * m + 1)) :
-      (∑ q ∈ Finset.range m, b k * u (k + (2 * q : ℕ)) *
-        (if s = prefixVariables k q then 1 else 0)) =
-      if k = i then b k * u (k + (2 * r : ℕ)) else 0 := by
-    rw [Finset.sum_eq_single r]
-    · simp only [hiff k r (by omega)]
-      by_cases hk : k = i <;> simp [hk]
-    · intro q hq hqr
-      have hq' := Finset.mem_range.mp hq
-      simp only [hiff k q (by omega), hqr, false_and, ite_false, mul_zero]
-    · simp [Finset.mem_range.mpr hrm]
-  simp_rw [hinner, hiff _ (m - 1) (by omega)] at hc
-  by_cases hr' : r = m - 1
-  · simp only [hr', eq_self_iff_true, true_and, ite_true, mul_ite, mul_one, mul_zero,
-      Finset.sum_ite_eq', Finset.mem_univ, ite_true] at hc
-    simp only [hr', ite_true]
-    convert hc using 1 <;> push_cast <;> ring
-  · have hr'' : m - 1 ≠ r := Ne.symm hr'
-    simp only [hr'', false_and, ite_false, mul_zero, Finset.sum_const_zero, add_zero,
-      Finset.sum_ite_eq', Finset.mem_univ, ite_true] at hc
-    simp only [if_neg hr', add_zero]
-    simpa only [Nat.cast_mul] using hc
-
-private theorem inverse_component_annihilation (m : ℕ) (hm : 2 ≤ m)
-    (b u : Word (2 * m + 1))
-    (hu : u ∈ constantDerivativeSubmodule (inverseComponent m b))
-    (i : ZMod (2 * m + 1)) (r : ℕ) (hr : 0 < r) (hrm : r ≤ 2 * m - 3) :
-    b i * u (i + (r : ℕ)) = 0 := by
-  have hmod : r % 2 = 0 ∨ r % 2 = 1 := by omega
-  rcases hmod with he | ho
-  · have hr' : r = 2 * (r / 2) := by omega
-    have hc := inverse_component_lower_constraint m hm b u hu i (r / 2)
-      (by omega) (by omega)
-    have hne : r / 2 ≠ m - 1 := by omega
-    simpa only [if_neg hne, add_zero, ← hr'] using hc
-  · have hr' : r = 2 * (r / 2) + 1 := by omega
-    have hmem : i + (r : ℕ) ∈ topVariables m i := by
-      apply Finset.mem_insert_of_mem
-      exact Finset.mem_image.mpr ⟨r / 2, Finset.mem_range.mpr (by omega), by rw [← hr']⟩
-    apply inverse_component_interior_constraint m (by omega) b u hu i _ hmem
-    · intro h
-      have he := (ZMod.natCast_eq_natCast_iff' r (2 * m - 1) (2 * m + 1)).mp
-        (add_left_cancel h)
-      rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at he
-      omega
-    · intro h
-      have he := (ZMod.natCast_eq_natCast_iff' r (2 * m) (2 * m + 1)).mp
-        (add_left_cancel h)
-      rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at he
-      omega
-
-private theorem inverse_component_last_constraint (m : ℕ) (hm : 2 ≤ m)
-    (b u : Word (2 * m + 1))
-    (hu : u ∈ constantDerivativeSubmodule (inverseComponent m b))
-    (i : ZMod (2 * m + 1)) :
-    b i * (u (i - 3) + u (i - 2) * (1 + u (i - 1))) = 0 := by
-  have hc := inverse_component_lower_constraint m hm b u hu i (m - 1)
-    (by omega) (by omega)
-  have hz := ZMod.natCast_self (2 * m + 1)
-  have h₁ : i + (2 * (m - 1) : ℕ) = i - 3 := by
-    have hn : 2 * (m - 1) + 3 = 2 * m + 1 := by omega
-    have hx := congrArg (fun a : ℕ => (a : ZMod (2 * m + 1))) hn
-    push_cast at hx hz ⊢
-    linear_combination hx + hz
-  have h₂ : i + (2 * m - 1 : ℕ) = i - 2 := by
-    have hn : 2 * m - 1 + 2 = 2 * m + 1 := by omega
-    have hx := congrArg (fun a : ℕ => (a : ZMod (2 * m + 1))) hn
-    push_cast at hx hz ⊢
-    linear_combination hx + hz
-  have h₃ : i + (2 * m : ℕ) = i - 1 := by
-    push_cast at hz ⊢
-    linear_combination hz
-  simpa only [ite_true, h₁, h₂, h₃] using hc
-
 private theorem mask_boundary (m : ℕ) (b : Word (2 * m + 1)) (hb : b ≠ 0) :
     b = 1 ∨ ∃ i, b i = 1 ∧ b (i - 2) = 0 := by
   classical
@@ -1810,103 +1412,159 @@ private theorem coordinate_rank_bound {n : ℕ} [NeZero n]
     exact sub_eq_zero.mpr huv
   simpa using (LinearMap.finrank_le_finrank_of_injective hi)
 
-private theorem inverse_component_three_rank (b : Word 3) (hb : b ≠ 0) :
-    Module.finrank (ZMod 2) (constantDerivativeSubmodule (inverseComponent 1 b)) ≤ 1 := by
+-- A coefficient supported on the first r odd offsets from i can see only the
+-- i-th inverse coordinate. Every other occurrence of i+1 has a predecessor
+-- i or i-1, both fixed by translation and absent from the chosen support.
+private theorem pivot (m : ℕ) (b u : Word (2*m+1))
+    (hu : u ∈ constantDerivativeSubmodule (inverseComponent m b))
+    (i : ZMod (2*m+1)) (bi : b i = 1) (h0 : u i = 0) (h1 : u (i-1) = 0)
+    (fix : ∀ x ∈ prefixVariables i m, u x = 0)
+    (r : ℕ) (hr : 0 < r) (hrm : r ≤ m) : u (i + (2*r : ℕ)) = 0 := by
   classical
-  obtain ⟨i, hi⟩ : ∃ i, b i ≠ 0 := by
-    by_contra hzero
-    apply hb
-    funext i
-    exact not_ne_iff.mp (not_exists.mp hzero i)
-  have hbi : b i = 1 := (bit_cases (b i)).resolve_left hi
-  apply coordinate_rank_bound _ i
-  intro u hu hzero
-  have h₂ : u (i + 2) = 0 := by
-    have hc := inverse_component_endpoint_constraint 1 (by decide) b u hu i
-    simpa [hbi, hzero] using hc
-  have h₁ : u (i + 1) = 0 := by
-    have hc := inverse_component_endpoint_constraint 1 (by decide) b u hu (i + 1)
-    change b (i + 1) * u (i + 1 + 2) = b (i + 1 + 2) * u (i + 1) at hc
-    have he : i + 1 + 2 = i := by
-      have hz : (3 : ZMod 3) = 0 := by decide
-      linear_combination hz
-    rw [he, hbi, hzero, mul_zero, one_mul] at hc
-    exact hc.symm
-  funext k
-  change u k = 0
-  have hval := ZMod.val_lt (k - i)
-  have hcast : (((k - i).val : ℕ) : ZMod 3) = k - i := ZMod.natCast_zmod_val _
-  have hcases : k = i ∨ k = i + 1 ∨ k = i + 2 := by
-    rcases (show (k - i).val = 0 ∨ (k - i).val = 1 ∨ (k - i).val = 2 by omega)
-      with h | h | h
-    · left
-      rw [h] at hcast
-      linear_combination -hcast
-    · right; left
-      rw [h] at hcast
-      linear_combination -hcast
-    · right; right
-      rw [h] at hcast
-      linear_combination -hcast
-  rcases hcases with rfl | rfl | rfl
-  · exact hzero
-  · exact h₁
-  · exact h₂
-
-private theorem inverse_component_large_rank (m : ℕ) (hm : 2 ≤ m)
-    (b : Word (2 * m + 1)) (hb : b ≠ 0) :
+  let s := prefixVariables i r
+  have first : i+1 ∈ s := Finset.mem_image.mpr ⟨0, Finset.mem_range.mpr hr, by simp⟩
+  have miss (a : ℕ) (ha : a ≤ 2*m) (he : a % 2 = 0) : i + (a : ZMod (2*m+1)) ∉ s := by
+    intro h
+    obtain ⟨t, ht, e⟩ := Finset.mem_image.mp h
+    have := Finset.mem_range.mp ht
+    have h' := (ZMod.natCast_eq_natCast_iff' (2*t+1) a (2*m+1)).mp (add_left_cancel e)
+    rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h'
+    omega
+  have mi : i ∉ s := by simpa using miss 0 (by omega) rfl
+  have prev : i-1 ∉ s := by
+    have e : i + (2*m : ℕ) = i-1 := by
+      have h := ZMod.natCast_self (2*m+1)
+      push_cast at h ⊢
+      linear_combination h
+    rw [← e]; exact miss _ le_rfl (by omega)
+  have block (t : Finset (ZMod (2*m+1)))
+      (w : s ⊆ t → (∀ x ∈ t, x ∉ s → u x ≠ 0) → t ⊆ s) :
+      monomialDerivativeCoeff t s u = 0 := by
+    unfold monomialDerivativeCoeff
+    by_cases le : s ⊆ t
+    · by_cases e : s = t
+      · subst t; simp [booleanMonomial, CharTwo.add_self_eq_zero]
+      rw [if_pos le, if_neg e, add_zero]
+      apply Finset.prod_eq_zero_iff.mpr
+      by_contra! hn
+      exact e (Finset.Subset.antisymm le (w le fun x hx hxs =>
+        hn x (Finset.mem_sdiff.mpr ⟨hx,hxs⟩)))
+    · simp [le, show s ≠ t from fun e => le e.subset]
+  have term (k : ZMod (2*m+1)) (q : ℕ) (hq : q ≤ m) :
+      monomialDerivativeCoeff (prefixVariables k q) s u +
+      monomialDerivativeCoeff (insert (k + (2*q : ℕ)) (prefixVariables k q)) s u =
+      if k = i ∧ q = r then u (i + (2*r : ℕ)) else 0 := by
+    have aux (nz : ∀ x ∈ prefixVariables k q, x ∉ s → u x ≠ 0)
+        (mem : i+1 ∈ prefixVariables k q) : k = i ∧ prefixVariables k q ⊆ s := by
+      obtain ⟨t, ht, e⟩ := Finset.mem_image.mp mem
+      have hlt := Finset.mem_range.mp ht
+      cases t with
+      | succ t =>
+        exact (nz _ (Finset.mem_image.mpr ⟨t, Finset.mem_range.mpr (by omega),
+          by push_cast at e ⊢; linear_combination e⟩) prev h1).elim
+      | zero =>
+        simp at e
+        subst k
+        refine ⟨rfl, fun x hx => ?_⟩
+        by_contra no
+        obtain ⟨a,ha,ea⟩ := Finset.mem_image.mp hx
+        exact nz x hx no (fix _ (Finset.mem_image.mpr
+          ⟨a,Finset.mem_range.mpr (lt_of_lt_of_le (Finset.mem_range.mp ha) hq),ea⟩))
+    have z : monomialDerivativeCoeff (prefixVariables k q) s u = 0 :=
+      block _ fun le nz => (aux nz (le first)).2
+    rw [z,zero_add]
+    split
+    · next h =>
+      obtain ⟨rfl,rfl⟩ := h
+      have hn := endpoint_not_prefix m q hrm k
+      change k + (2*q : ℕ) ∉ s at hn
+      have e : s ≠ insert (k + (2*q : ℕ)) s := by
+        intro h
+        exact hn (h.symm ▸ Finset.mem_insert_self _ _)
+      unfold monomialDerivativeCoeff
+      rw [if_neg e, if_pos (Finset.subset_insert _ _)]
+      have dif : insert (k + (2*q : ℕ)) s \ s = {k + (2*q : ℕ)} := by
+        ext x; simp only [Finset.mem_sdiff, Finset.mem_insert, Finset.mem_singleton]
+        grind
+      rw [show prefixVariables k q = s from rfl,dif]
+      simp [booleanMonomial]
+    · next h =>
+      apply block
+      intro le nz
+      have ep := miss (2*q) (by omega) (by omega)
+      rcases Finset.mem_insert.mp (le first) with e | mem
+      · cases q with
+        | zero =>
+          simp only [prefixVariables,Finset.range_zero,Finset.image_empty]
+          exact Finset.singleton_subset_iff.mpr (e ▸ first)
+        | succ q =>
+          apply False.elim
+          apply nz i _ mi h0
+          exact Finset.mem_insert_of_mem (Finset.mem_image.mpr
+            ⟨q,Finset.mem_range.mpr (by omega),by push_cast at e ⊢; linear_combination -e⟩)
+      · obtain ⟨rfl,sub⟩ := aux (fun x hx => nz x (Finset.mem_insert_of_mem hx)) mem
+        have rev : s ⊆ prefixVariables k q := fun x hx =>
+          (Finset.mem_insert.mp (le hx)).resolve_left (fun e => ep (e ▸ hx))
+        have eq := congrArg Finset.card (Finset.Subset.antisymm sub rev)
+        dsimp [s] at eq
+        rw [prefix_card m q hq, prefix_card m r hrm] at eq
+        exact (h ⟨rfl,eq⟩).elim
+  have hc := inverse_component_derivative_coefficients m b u
+    ((constantDerivative_affineSpan_duality _).1 u |>.mp hu) s ⟨_,first⟩
+  have each (k : ZMod (2*m+1)) :
+      (∑ q ∈ Finset.range (m+1), b k * (monomialDerivativeCoeff (prefixVariables k q) s u +
+        monomialDerivativeCoeff (insert (k+(2*q : ℕ)) (prefixVariables k q)) s u)) =
+        if k = i then u (i+(2*r : ℕ)) else 0 := by
+    rw [Finset.sum_congr rfl (fun q hq => congrArg (b k * ·)
+      (term k q (Nat.le_of_lt_succ (Finset.mem_range.mp hq))))]
+    by_cases e : k=i <;> simp [e, bi, hrm]
+  simpa only [each,Finset.sum_ite_eq',Finset.mem_univ,if_true] using hc
+private theorem pivot_rank (m : ℕ) (hm : 0 < m)
+    (b : Word (2*m+1)) (hb : b ≠ 0) :
     Module.finrank (ZMod 2) (constantDerivativeSubmodule (inverseComponent m b)) ≤ 1 := by
-  classical
-  rcases mask_boundary m b hb with hone | ⟨i, hbi, hbprev⟩
-  · apply coordinate_rank_bound _ 0
-    intro u hu _
-    funext k
-    have hc := inverse_component_annihilation m hm b u hu (k - 1) 1 (by decide) (by omega)
-    have hk : k - 1 + (1 : ℕ) = k := by ring
-    simpa [hone, hk] using hc
-  · apply coordinate_rank_bound _ i
-    intro u hu hzero
-    have hwrap (a : ℕ) (ha : a ≤ 2 * m + 1) :
-        i + (2 * m + 1 - a : ℕ) = i - (a : ZMod (2 * m + 1)) := by
-      rw [Nat.cast_sub ha, ZMod.natCast_self]
-      ring
-    have hend : i + (2 * m : ℕ) = i - 1 := by
-      convert hwrap 1 (by omega) using 1 <;> congr 1 <;> omega
-    have h₁ : u (i - 1) = 0 := by
-      have hc := inverse_component_endpoint_constraint m (by omega) b u hu i
-      simpa only [hend, hbi, hzero, one_mul, mul_zero] using hc
-    have h₂ : u (i - 2) = 0 := by
-      have hc := inverse_component_endpoint_constraint m (by omega) b u hu (i - 2)
-      have hi : i - 2 + 2 = i := by ring
-      rw [hi, hbprev, hbi, zero_mul, one_mul] at hc
-      exact hc.symm
-    have h₃ : u (i - 3) = 0 := by
-      have hc := inverse_component_last_constraint m hm b u hu i
-      simpa only [hbi, h₂, one_mul, zero_mul, add_zero] using hc
-    funext k
-    change u k = 0
-    let r := (k - i).val
-    have hr : r < 2 * m + 1 := ZMod.val_lt _
-    have hk : i + (r : ZMod (2 * m + 1)) = k := by
-      dsimp [r]
-      rw [ZMod.natCast_zmod_val]
-      ring
-    by_cases hr0 : r = 0
-    · have he : k = i := by simpa only [hr0, Nat.cast_zero, add_zero] using hk.symm
-      simpa only [he] using hzero
-    by_cases hr₁ : r = 2 * m
-    · rw [hr₁, hend] at hk
-      simpa only [← hk] using h₁
-    by_cases hr₂ : r = 2 * m - 1
-    · have he : r = 2 * m + 1 - 2 := by omega
-      rw [he, hwrap 2 (by omega)] at hk
-      simpa only [← hk, Nat.cast_ofNat] using h₂
-    by_cases hr₃ : r = 2 * m - 2
-    · have he : r = 2 * m + 1 - 3 := by omega
-      rw [he, hwrap 3 (by omega)] at hk
-      simpa only [← hk, Nat.cast_ofNat] using h₃
-    have hc := inverse_component_annihilation m hm b u hu i r (by omega) (by omega)
-    simpa only [hbi, hk, one_mul] using hc
+  obtain ⟨i, bi, hprev⟩ : ∃ i, b i = 1 ∧ (b (i-2) = 0 ∨ b = 1) := by
+    rcases mask_boundary m b hb with h | ⟨i,a,c⟩
+    · exact ⟨0,by simp [h],Or.inr h⟩
+    · exact ⟨i,a,Or.inl c⟩
+  apply coordinate_rank_bound _ i
+  intro u hu h0
+  have e (k : ZMod (2*m+1)) : k + (2*m : ℕ) = k-1 := by
+    have h := ZMod.natCast_self (2*m+1)
+    push_cast at h ⊢
+    linear_combination h
+  have endpt (k : ZMod (2*m+1)) := inverse_component_endpoint_constraint m hm b u hu k
+  simp_rw [e] at endpt
+  have h1 : u (i-1) = 0 := by simpa [bi,h0] using endpt i
+  have h2 : u (i-2) = 0 := by
+    rcases hprev with h | h
+    · simpa [h,bi] using (endpt (i-2)).symm
+    · rw [show i-2 = i-1-1 by ring]
+      simpa [h,h1] using endpt (i-1)
+  have fix (x) (hx : x ∈ prefixVariables i m) : u x = 0 := by
+    by_cases last : x = i + (2*m-1 : ℕ)
+    · have z := ZMod.natCast_self (2*m+1)
+      rw [last, Nat.cast_sub (by omega)]
+      convert h2 using 3
+      push_cast at z ⊢
+      linear_combination z
+    have H := inverse_component_interior_constraint m hm b u hu i x
+      (Finset.mem_insert_of_mem hx) last
+      (fun he => endpoint_not_prefix m m le_rfl i (he ▸ hx))
+    simpa [bi] using H
+  funext k
+  let r := (k-i).val
+  have hr : r < 2*m+1 := ZMod.val_lt _
+  have hk : i + (r : ZMod (2*m+1)) = k := by
+    rw [show r = (k-i).val from rfl, ZMod.natCast_zmod_val]; ring
+  change u k = 0
+  rw [← hk]
+  by_cases hz : r = 0
+  · simpa [hz] using h0
+  rcases (show r = 2*(r/2) ∨ r = 2*(r/2)+1 by omega) with h | h
+  · rw [h]
+    exact pivot m b u hu i bi h0 h1 fix _ (by omega) (by omega)
+  · apply fix
+    exact Finset.mem_image.mpr ⟨r/2, Finset.mem_range.mpr (by omega), by rw [← h]⟩
 
 /-- The literal ordered integer trace has affine support of codimension at most
 one for every nonzero mask at every positive odd length. -/
@@ -1919,10 +1577,7 @@ theorem affine_trace_support_dimension (m : ℕ) (b : Word (2 * m + 1)) (hb : b 
     exact Nat.zero_le _
   have hrank : Module.finrank (ZMod 2)
       (constantDerivativeSubmodule (inverseComponent m b)) ≤ 1 := by
-    by_cases hm1 : m = 1
-    · subst m
-      exact inverse_component_three_rank b hb
-    · exact inverse_component_large_rank m (by omega) b hb
+    exact pivot_rank m (by omega) b hb
   have hdual := (constantDerivative_affineSpan_duality (inverseComponent m b)).2
   have hfull : Module.finrank (ZMod 2) (Word (2 * m + 1)) = 2 * m + 1 := by
     rw [Module.finrank_fintype_fun_eq_card, ZMod.card]
@@ -1944,7 +1599,6 @@ theorem affine_trace_support_dimension (m : ℕ) (b : Word (2 * m + 1)) (hb : b 
 end D5.S3.Combinatorics.CyclicBoolean.CyclicSignTrace
 
 end
-
 
 theorem OMA.solution : type_of% @OMA.S_mo_512655.main :=
   fun m b hb => D5.S3.Combinatorics.CyclicBoolean.CyclicSignTrace.affine_trace_support_dimension m b hb

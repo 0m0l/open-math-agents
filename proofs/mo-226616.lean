@@ -1,197 +1,165 @@
 import OMAStatements.S_mo_226616
 
-/-! Proof for the regular-ring recognition question by noncom,
-https://mathoverflow.net/questions/226616 (CC BY-SA 4.0). Credit: @thomasharvey94. -/
-
-open Finset OMA.S_mo_226616
+open OMA.S_mo_226616
+open Finset
 open scoped RealInnerProductSpace
-noncomputable section
-namespace RingSearchProof
 
-private theorem checks_iff {P a} (ha : a ≠ 0) : checks P a ↔ fits P a := by
-  have hn : ⟪a, a⟫ ≠ 0 := fun h => ha (inner_self_eq_zero.mp h)
+namespace OMA.P_mo_226616
+
+lemma reverse_along {a b : Point} (hb : b ≠ 0) (h : along a b) : along b a := by
+  obtain ⟨t, ht⟩ := h
+  have ht0 : t ≠ 0 := by
+    intro e
+    apply hb
+    simp [ht, e]
+  exact ⟨t⁻¹, by rw [ht, smul_smul, inv_mul_cancel₀ ht0, one_smul]⟩
+
+lemma along_trans {a b c : Point} (h : along a b) (k : along b c) : along a c := by
+  obtain ⟨s, hs⟩ := h
+  obtain ⟨t, ht⟩ := k
+  exact ⟨t*s, by rw [ht, hs, smul_smul]⟩
+
+lemma checks_iff {P : Finset (Finset Point)} {a : Point} (ha : a ≠ 0) :
+    checks P a ↔ fits P a := by
   constructor
-  · intro h B hb
-    obtain ⟨hc, ho⟩ := h B hb
-    exact ⟨⟨_, hc⟩, ho⟩
-  · intro h B hb
-    obtain ⟨⟨t, ht⟩, ho⟩ := h B hb
+  · intro h B hB
+    exact ⟨⟨_, (h B hB).1⟩, (h B hB).2⟩
+  · intro h B hB
+    obtain ⟨⟨t, ht⟩, ho⟩ := h B hB
     refine ⟨?_, ho⟩
-    rw [ht, real_inner_smul_right, mul_div_cancel_right₀ t hn]
+    have hn : ⟪a,a⟫ ≠ 0 := inner_self_ne_zero.mpr ha
+    conv_lhs => rw [ht]
+    rw [ht, real_inner_smul_right, mul_div_cancel_right₀ _ hn]
 
-private theorem fits_smul {P} {a} (h : fits P a) {t : ℝ} (ht : t ≠ 0) : fits P (t • a) := by
-  intro B hB
-  obtain ⟨⟨r, hr⟩, ho⟩ := h B hB
-  refine ⟨⟨r / t, ?_⟩, ?_⟩
-  · rw [smul_smul, div_mul_cancel₀ r ht, ← hr]
-  · intro x hx
-    simp [real_inner_smul_left, ho x hx]
-
-private theorem contained {X P} (h : cover X P) : P ∈ X.powerset.powerset := by
+lemma subset_block {X : Finset Point} {P : Finset (Finset Point)}
+    (h : cover X P) {B : Finset Point} (hB : B ∈ P) : B ⊆ X := by
   classical
-  apply mem_powerset.mpr
-  intro B hB
-  apply mem_powerset.mpr
   intro x hx
   rw [← h.1]
   exact mem_biUnion.mpr ⟨B, hB, hx⟩
 
-private theorem centered_iff {X P} (h : cover X P) (hz : ∀ B ∈ P, center B = 0) :
-    (∃ a ≠ 0, fits P a) ↔ Submodule.span ℝ (X : Set Point) ≠ ⊤ := by
+lemma test_iff (X : Finset Point) : (∃ a, axis X a) ↔ finiteTest X := by
   classical
-  let V := Submodule.span ℝ (X : Set Point)
   constructor
-  · rintro ⟨a, ha, hf⟩ htop
-    have incl : V ≤ (ℝ ∙ a)ᗮ := by
-      apply Submodule.span_le.mpr
+  · rintro ⟨a, ha, P, hc, hf⟩
+    refine ⟨P, mem_powerset.mpr (fun B hB => mem_powerset.mpr (subset_block hc hB)), hc, ?_⟩
+    by_cases h : ∃ B ∈ P, center B ≠ 0
+    · obtain ⟨B, hB, hb⟩ := h
+      refine Or.inl ⟨B, hB, hb, (checks_iff hb).2 ?_⟩
+      obtain ⟨t, ht⟩ := (hf B hB).1
+      intro C hC
+      refine ⟨along_trans (reverse_along hb (hf B hB).1) (hf C hC).1, ?_⟩
       intro x hx
-      have hx' : x ∈ X := hx
-      rw [← h.1] at hx'
-      obtain ⟨B, hB, hb⟩ := mem_biUnion.mp hx'
-      apply Submodule.mem_orthogonal_singleton_iff_inner_left.mpr
-      rw [real_inner_comm]
-      simpa [hz B hB] using (hf B hB).2 x hb
-    have haV : a ∈ V := by change a ∈ Submodule.span ℝ (X : Set Point); rw [htop]; trivial
-    have haa := Submodule.mem_orthogonal_singleton_iff_inner_left.mp (incl haV)
-    exact ha (inner_self_eq_zero.mp haa)
-  · intro htop
-    have hne : Vᗮ ≠ ⊥ := fun hbot => htop (Submodule.orthogonal_eq_bot_iff.mp hbot)
-    obtain ⟨a, ha, hne⟩ := (Submodule.ne_bot_iff _).mp hne
-    refine ⟨a, hne, ?_⟩
-    intro B hB
-    refine ⟨⟨0, by simp [hz B hB]⟩, ?_⟩
-    intro x hx
-    have hxX : x ∈ X := by rw [← h.1]; exact mem_biUnion.mpr ⟨B,hB,hx⟩
-    simpa [hz B hB] using (V.mem_orthogonal' a).mp ha x (Submodule.subset_span hxX)
+      rw [ht, real_inner_smul_left, (hf C hC).2 x hx, mul_zero]
+    · push Not at h
+      refine Or.inr ⟨h, ?_⟩
+      have hs : Submodule.span ℝ (X : Set Point) ≤ LinearMap.ker (innerₗ Point a) := by
+        apply Submodule.span_le.mpr
+        intro x hx
+        have hx' : x ∈ P.biUnion id := hc.1.symm ▸ hx
+        obtain ⟨B, hB, hxB⟩ := mem_biUnion.mp hx'
+        simpa [h B hB] using (hf B hB).2 x hxB
+      intro he
+      have hm : a ∈ LinearMap.ker (innerₗ Point a) := hs (by rw [he]; trivial)
+      exact ha (by simpa using hm)
+  · rintro ⟨P, _, hc, h | ⟨hz, hs⟩⟩
+    · obtain ⟨B, hB, hb, hk⟩ := h
+      exact ⟨center B, hb, P, hc, (checks_iff hb).1 hk⟩
+    · have hn : (Submodule.span ℝ (X : Set Point))ᗮ ≠ ⊥ :=
+        fun h => hs (Submodule.orthogonal_eq_bot_iff.mp h)
+      obtain ⟨a, hm, ha⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hn
+      refine ⟨a, ha, P, hc, fun B hB => ⟨⟨0, by simp [hz B hB]⟩, ?_⟩⟩
+      intro x hx
+      simpa [hz B hB] using (Submodule.mem_orthogonal' _ _).1 hm x
+        (Submodule.subset_span (subset_block hc hB hx))
 
-private theorem search_complete (X : Finset Point) : (∃ a, axis X a) ↔ finiteTest X := by
+lemma sum_along (X : Finset Point) (a : Point) (h : axis X a) :
+    along a (∑ x ∈ X, x) := by
   classical
-  constructor
-  · rintro ⟨a, ha, P, hp, hf⟩
-    refine ⟨P, contained hp, hp, ?_⟩
-    by_cases hs : ∃ B ∈ P, center B ≠ 0
-    · obtain ⟨B, hb, hc⟩ := hs
-      obtain ⟨t, ht⟩ := (hf B hb).1
-      have htn : t ≠ 0 := by rintro rfl; simp [ht] at hc
-      exact Or.inl ⟨B, hb, hc, (checks_iff hc).mpr (ht ▸ fits_smul hf htn)⟩
-    · push Not at hs
-      exact Or.inr ⟨hs, (centered_iff hp hs).mp ⟨a,ha,hf⟩⟩
-  · rintro ⟨P, _, hp, hcent | ⟨hz, hr⟩⟩
-    · obtain ⟨B, _, hn, hf⟩ := hcent
-      exact ⟨center B, hn, P, hp, (checks_iff hn).mp hf⟩
-    · obtain ⟨a,hn,hf⟩ := (centered_iff hp hz).mpr hr
-      exact ⟨a, hn, P, hp, hf⟩
-
-private theorem sum_along {X a} (h : axis X a) : along a (∑ x ∈ X, x) := by
-  classical
-  obtain ⟨_, P, hp, hf⟩ := h
-  have hm : (∑ x ∈ X, x) ∈ ℝ ∙ a := by
-    rw [← hp.1, Finset.sum_biUnion hp.2.1]
+  obtain ⟨_, P, hc, hf⟩ := h
+  have hm : (∑ x ∈ X, x) ∈ Submodule.span ℝ {a} := by
+    rw [← hc.1, sum_biUnion hc.2.1]
     apply Submodule.sum_mem
     intro B hB
-    change (∑ x ∈ B, x) ∈ ℝ ∙ a
-    obtain ⟨s,hs⟩ := (hf B hB).1
-    obtain h | h := B.eq_empty_or_nonempty
-    · simp [h]
-    have hn : (B.card : ℝ) ≠ 0 := by exact_mod_cast Finset.card_ne_zero.mpr h
-    apply Submodule.mem_span_singleton.mpr
-    refine ⟨(B.card : ℝ) * s, ?_⟩
-    rw [mul_smul, ← hs, center, smul_inv_smul₀ hn]
-  obtain ⟨s,hs⟩ := Submodule.mem_span_singleton.mp hm
-  exact ⟨s, hs.symm⟩
+    obtain ⟨t, ht⟩ := (hf B hB).1
+    have hn : (B.card : ℝ) ≠ 0 := by
+      rcases hc.2.2 B hB with h2 | ⟨h3, _⟩ | ⟨h4, _⟩ <;> simp [*]
+    have he : (B.card : ℝ) • center B = ∑ x ∈ B, x := by
+      simp [center, smul_smul, mul_inv_cancel₀ hn]
+    change (∑ x ∈ B, x) ∈ Submodule.span ℝ {a}
+    rw [← he, ht, smul_smul]
+    exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self a)
+  obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp hm
+  exact ⟨t, ht.symm⟩
 
-private theorem mean_error {n : ℕ} (hn : n ≠ 0) (p q : Fin n → Point) (ε : ℝ)
-    (h : ∀ i, ‖p i - q i‖ ≤ ε) : ‖mean p - mean q‖ ≤ ε := by
-  have hp : 0 < (n : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hn
-  rw [mean, mean, ← smul_sub, ← Finset.sum_sub_distrib, norm_smul]
-  rw [Real.norm_eq_abs, abs_of_nonneg (inv_nonneg.mpr hp.le)]
-  calc
-    _ ≤ (n : ℝ)⁻¹ * (∑ i : Fin n, ε) := by
-      apply mul_le_mul_of_nonneg_left _ (inv_nonneg.mpr hp.le)
-      exact (norm_sum_le _ _).trans (Finset.sum_le_sum (fun i _ => h i))
-    _ = ε := by simp [nsmul_eq_mul, hp.ne']
+lemma mean_bound (n : ℕ) (hn : n ≠ 0) (p q : Fin n → Point) (ε : ℝ)
+    (h : ∀ i, ‖p i - q i‖ ≤ ε) : ‖mean p - mean q‖ ≤ ε ∧
+      ∀ u : Point, ‖u‖ = 1 → ⟪u, mean p⟫ = 0 → |⟪u, mean q⟫| ≤ ε := by
+  have hn' : 0 < (n : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hn
+  have hb : ‖mean p - mean q‖ ≤ ε := calc
+    _ = (n : ℝ)⁻¹ * ‖∑ i, (p i - q i)‖ := by
+      rw [mean, mean, ← smul_sub, ← sum_sub_distrib, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hn')]
+    _ ≤ (n : ℝ)⁻¹ * ∑ i, ‖p i - q i‖ :=
+      mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)
+    _ ≤ (n : ℝ)⁻¹ * ((n : ℝ) * ε) := by
+      apply mul_le_mul_of_nonneg_left _ (by positivity)
+      simpa using sum_le_sum (s := univ) (fun i _ => h i)
+    _ = ε := by rw [← mul_assoc, inv_mul_cancel₀ hn'.ne', one_mul]
+  refine ⟨hb, ?_⟩
+  intro u hu hp
+  have hh := abs_real_inner_le_norm u (mean p - mean q)
+  rw [hu, one_mul, inner_sub_right, hp, zero_sub, abs_neg] at hh
+  exact hh.trans hb
 
-private theorem sum_unique {X a b} (ha : axis X a) (hb : axis X b)
-    (hs : (∑ x ∈ X, x) ≠ 0) : along a b := by
-  obtain ⟨t, ht⟩ := sum_along ha
-  obtain ⟨r, hr⟩ := sum_along hb
-  have hr' : r ≠ 0 := by rintro rfl; simp [hr] at hs
-  refine ⟨r⁻¹ * t, ?_⟩
-  rw [mul_smul, ← ht, hr, inv_smul_smul₀ hr']
-
-private theorem normal_mean_error {n : ℕ} (hn : n ≠ 0) (p q : Fin n → Point)
-    (ε : ℝ) (h : ∀ i, ‖p i - q i‖ ≤ ε) (u : Point) (hu : ‖u‖ = 1)
-    (hperp : ⟪u, mean p⟫ = 0) : |⟪u, mean q⟫| ≤ ε := by
-  have hnorm := norm_inner_le_norm (𝕜 := ℝ) u (mean p - mean q)
-  rw [inner_sub_right, hperp, zero_sub, norm_neg, hu, one_mul, Real.norm_eq_abs] at hnorm
-  exact hnorm.trans (mean_error hn p q ε h)
-
-
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-
-
-
-theorem projected_dot (n u v : V) (hn : rdot n n = 1) :
+lemma proj_dot (n u v : Point) (hn : rdot n n = 1) :
     rdot (proj n u) (proj n v) = rdot u v - rdot u n * rdot v n := by
-  unfold rdot proj at *
-  simp only [rdot, inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right, hn]
-  rw [real_inner_comm v n]
+  unfold rdot at *
+  unfold proj
+  simp only [rdot, inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right,
+    real_inner_comm v n, hn]
   ring
 
-theorem projected_dist (n p q : V) (hn : rdot n n = 1) :
-    sqdist (proj n p) (proj n q) = sqdist p q - (rdot p n-rdot q n)^2 := by
-  have hsub : proj n p - proj n q = proj n (p - q) := by
-    simp only [proj, rdot, inner_sub_left, sub_smul]
-    abel
+lemma proj_diff (n p q : Point) :
+    proj n p - proj n q = proj n (p - q) := by
+  simp only [proj, rdot, inner_sub_left, sub_smul]
+  abel
+
+lemma proj_dist (n p q : Point) (hn : rdot n n = 1) :
+    sqdist (proj n p) (proj n q) = sqdist p q - (rdot p n - rdot q n)^2 := by
   unfold sqdist
-  rw [hsub, projected_dot n _ _ hn]
+  rw [proj_diff, proj_dot n _ _ hn]
   simp only [rdot, inner_sub_left]
   ring
 
-private theorem line_heights (x y z : ℝ)
-    (h₁ : (x-y)^2 = (y-z)^2) (h₂ : (y-z)^2 = (z-x)^2) : x=y ∧ y=z := by
-  have h : ((x-y)-(y-z))*((x-y)+(y-z))=0 := by nlinarith
-  rcases mul_eq_zero.mp h with h | h
-  · have hz : z=2*y-x := by linarith
-    subst z
-    have hc : (x-y)*(x-y)=0 := by nlinarith
-    rcases mul_eq_zero.mp hc with hxy | hxy <;> constructor <;> linarith
-  · have hc : z=x := by linarith
-    subst z
-    have hc' : (x-y)*(x-y)=0 := by nlinarith
-    rcases mul_eq_zero.mp hc' with hxy | hxy <;> constructor <;> linarith
+end OMA.P_mo_226616
 
-theorem triangle_iff (n p q r : V) (hn : rdot n n=1) (h : equilateral p q r) :
-    equilateral (proj n p) (proj n q) (proj n r) ↔ rdot p n=rdot q n ∧ rdot q n=rdot r n := by
-  unfold equilateral at *
-  rw [projected_dist n p q hn, projected_dist n q r hn, projected_dist n r p hn]
-  obtain ⟨ha, hb⟩ := h
-  constructor
-  · rintro ⟨hc, hd⟩
-    apply line_heights <;> linarith
-  · rintro ⟨hc, hd⟩
-    simp [hc, hd, ha, hb]
+open OMA.P_mo_226616
 
-/-- Adjacent sides u and v of a square project to perpendicular, equal-length sides
-if and only if both original sides are already parallel to the viewing plane. -/
-theorem square_iff (n u v : V) (hn : rdot n n=1)
-    (hEq : rdot u u=rdot v v) (hOrtho : rdot u v=0) :
-    (rdot (proj n u) (proj n u)=rdot (proj n v) (proj n v) ∧
-      rdot (proj n u) (proj n v)=0) ↔ rdot u n=0 ∧ rdot v n=0 := by
-  rw [projected_dot n u u hn, projected_dot n v v hn, projected_dot n u v hn]
-  constructor
-  · rintro ⟨ha, hb⟩
-    have hprod : rdot u n*rdot v n=0 := by linarith
-    rcases mul_eq_zero.mp hprod with h | h <;> constructor <;>
-      nlinarith [sq_nonneg (rdot u n), sq_nonneg (rdot v n)]
-  · rintro ⟨ha, hb⟩
-    simp [ha, hb, hEq, hOrtho]
-
-
-end RingSearchProof
-
-open RingSearchProof in
 theorem OMA.solution : type_of% @OMA.S_mo_226616.main := by
-  refine ⟨search_complete, fun _ _ h => sum_along h, fun _ _ _ h g hs => sum_unique h g hs,
-    fun n hn p q ε h => ⟨mean_error hn p q ε h, normal_mean_error hn p q ε h⟩, ?_⟩
-  exact ⟨triangle_iff, square_iff⟩
+  refine ⟨test_iff, sum_along, ?_, mean_bound, ?_, ?_⟩
+  · intro X a b ha hb hs
+    exact along_trans (sum_along X a ha) (reverse_along hs (sum_along X b hb))
+  · intro n p q r hn he
+    unfold equilateral at *
+    simp only [proj_dist _ _ _ hn]
+    obtain ⟨h1, h2⟩ := he
+    rw [h1, h2]
+    constructor
+    · rintro ⟨g1, g2⟩
+      have e1 : (rdot p n - rdot q n)^2 = (rdot q n - rdot r n)^2 := by linarith
+      have e2 : (rdot q n - rdot r n)^2 = (rdot r n - rdot p n)^2 := by linarith
+      rcases sq_eq_sq_iff_eq_or_eq_neg.mp e1 with h | h <;>
+        rcases sq_eq_sq_iff_eq_or_eq_neg.mp e2 with k | k <;>
+        constructor <;> linarith
+    · rintro ⟨h, k⟩
+      simp [h, k]
+  · intro n u v hn h1 h2
+    simp only [proj_dot _ _ _ hn, h1, h2]
+    constructor
+    · rintro ⟨g1, g2⟩
+      have hh : rdot u n * rdot v n = 0 := by linarith
+      rcases mul_eq_zero.mp hh with h | h
+      · exact ⟨h, by rw [h] at g1; nlinarith⟩
+      · exact ⟨by rw [h] at g1; nlinarith, h⟩
+    · rintro ⟨h, k⟩
+      simp [h, k]

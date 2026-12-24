@@ -1,0 +1,19 @@
+{
+  "id": "beauville-voisin-filtration-kum-n-type-hyperkaehler",
+  "title": "Bloch’s conjecture for symplectic birational automorphisms of Kumₙ-type hyperkähler varieties",
+  "statement": "Let $X$ be a projective hyperkähler manifold over $\\mathbb C$ deformation equivalent to a generalized Kummer variety $\\mathrm{Kum}_n$ ($n\\ge2$, $\\dim X=2n$), with holomorphic symplectic form $\\sigma_X$. A birational automorphism $f\\in\\mathrm{Bir}(X)$ is *symplectic* if $f^*\\sigma_X=\\sigma_X$; it acts on the Chow group of zero-cycles $\\mathrm{CH}_0(X)$ by push-forward.\n\n**Conjecture (Bloch's conjecture for symplectic birational automorphisms, Conjecture 1.4 of arXiv:2606.22323).** For every such $X$ and every symplectic $f\\in\\mathrm{Bir}(X)$, the induced action of $f$ on $\\mathrm{CH}_0(X)$ is the identity.",
+  "why_open": "The conjecture is the Bloch-type principle predicted by the Bloch–Beilinson conjectures and by the Beauville–Voisin picture of zero-cycles on hyperkähler varieties (the action on zero-cycles should be governed by the action on the symplectic form). It has been verified in several cases of $\\mathrm{K3}^{[n]}$-type. Chen, Li and Zhang (arXiv:2606.22323, 2026) state that the $\\mathrm{Kum}_n$-type case is much less understood; they prove it for symplectic birational automorphisms of twisted modular $\\mathrm{Kum}_n$-type varieties, in particular those admitting a birational Lagrangian fibration. The general $\\mathrm{Kum}_n$-type case remains open.",
+  "references": [
+    "https://arxiv.org/abs/2606.22323"
+  ],
+  "fields": [
+    "Algebraic Geometry"
+  ],
+  "authors": [
+    "Zaiyuan Chen",
+    "Zhiyuan Li",
+    "Ruxuan Zhang"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

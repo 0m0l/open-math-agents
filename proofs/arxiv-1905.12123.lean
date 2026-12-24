@@ -1,20 +1,19 @@
 import OMAStatements.S_arxiv_1905_12123
 import Mathlib
-open MeasureTheory in
-open scoped ENNReal in
+open MeasureTheory OMA.S_arxiv_1905_12123 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_1905_12123.main := by
-  intro Ω _ μ _ a _ _ m hm hpair
-  rw [ae_all_iff]
-  intro x
-  have h0 : (∫⁻ ω, OMA.S_arxiv_1905_12123.jointCount m x x ω ∂μ) = 0 := by
-    rw [hpair x x]
-    simp [OMA.S_arxiv_1905_12123.sineKernel, Matrix.det_fin_two_of]
-  have hmeas : Measurable fun ω => OMA.S_arxiv_1905_12123.jointCount m x x ω := by
-    unfold OMA.S_arxiv_1905_12123.jointCount
-    simp only [if_true]
-    exact (measurable_from_nat (f := fun k : ℕ => ((k * (k - 1) : ℕ) : ℝ≥0∞))).comp (hm x)
-  rw [lintegral_eq_zero_iff hmeas] at h0
-  filter_upwards [h0] with ω hω
-  simp only [OMA.S_arxiv_1905_12123.jointCount, if_true, Pi.zero_apply, Nat.cast_eq_zero,
-    Nat.mul_eq_zero] at hω
-  omega
+  intro Ω _ μ _ a ha ha' m hm hpair
+  have h : ∀ x : ℤ, ∀ᵐ ω ∂μ, m ω x ≤ 1 := by
+    intro x
+    have h0 := hpair x x
+    rw [Matrix.det_fin_two_of, sub_self] at h0
+    simp only [mul_zero, ENNReal.ofReal_zero] at h0
+    have hmeas : Measurable fun ω => jointCount m x x ω := by
+      unfold jointCount
+      simp only [if_true]
+      exact (Measurable.of_discrete (f := fun n : ℕ => ((n * (n - 1) : ℕ) : ENNReal))).comp (hm x)
+    have := (lintegral_eq_zero_iff hmeas).1 h0
+    filter_upwards [this] with ω hω
+    simp only [jointCount, if_true, Pi.zero_apply, Nat.cast_eq_zero, mul_eq_zero] at hω
+    omega
+  rw [ae_all_iff]; exact h

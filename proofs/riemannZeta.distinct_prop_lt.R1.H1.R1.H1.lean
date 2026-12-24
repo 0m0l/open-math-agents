@@ -29,64 +29,23 @@ namespace OMA.H1LinAlg
 def Psi (p : ℝ) : ℝ := if p ≤ 2 then (p - 1) ^ 2 else 2 * p - 3
 
 lemma psi_nonneg (p : ℝ) : 0 ≤ Psi p := by
-  unfold Psi
-  split_ifs with h
-  · positivity
-  · linarith
-
-lemma psi_zero : Psi 0 = 1 := by
-  unfold Psi
-  norm_num
-
-lemma psi_le_min (p m : ℝ) (hm : 0 ≤ m) : Psi p ≤ (p - m - 1) ^ 2 + 2 * m := by
-  unfold Psi
-  split_ifs with h
-  · nlinarith [mul_nonneg hm (show 0 ≤ m - 2 * p + 4 by linarith)]
-  · nlinarith [sq_nonneg (p - m - 2)]
+  unfold Psi; split_ifs <;> nlinarith
 
 lemma psi_step (p m : ℝ) (hm : 0 ≤ m) : (Psi p - 1) + 2 * p - 4 * m ≤ (p - m) ^ 2 := by
-  have := psi_le_min p m hm
-  nlinarith
+  unfold Psi; split_ifs <;> nlinarith [sq_nonneg m, sq_nonneg (p - m - 2)]
 
 lemma psi_ge_half_sq {p : ℝ} (hp : p ≤ 3) : (p - 1) ^ 2 / 2 ≤ Psi p := by
-  unfold Psi
-  split_ifs with h
-  · nlinarith [sq_nonneg (p - 1)]
-  · nlinarith [sq_nonneg (p - 3)]
-
-lemma psi_supporting_line (z t : ℝ) :
-    (if z ≤ 2 then (z - 1) ^ 2 + 2 * (z - 1) * (t - z) else 2 * t - 3) ≤ Psi t := by
-  unfold Psi
-  split_ifs with hz ht ht
-  · nlinarith [sq_nonneg (t - z)]
-  · nlinarith [mul_nonneg (show 0 ≤ 2 - z by linarith) (show 0 ≤ t - 2 by linarith),
-      sq_nonneg (z - 2)]
-  · nlinarith [sq_nonneg (t - 2)]
-  · linarith
+  unfold Psi; split_ifs <;> nlinarith
 
 lemma psi_convex : ConvexOn ℝ (Set.Ici (0 : ℝ)) Psi := by
-  refine ⟨convex_Ici 0, ?_⟩
-  intro x _ y _ a b ha hb hab
-  set z := a * x + b * y
-  have hx := psi_supporting_line z x
-  have hy := psi_supporting_line z y
-  have hcomb :
-      a * (if z ≤ 2 then (z - 1) ^ 2 + 2 * (z - 1) * (x - z) else 2 * x - 3) +
-      b * (if z ≤ 2 then (z - 1) ^ 2 + 2 * (z - 1) * (y - z) else 2 * y - 3) = Psi z := by
-    unfold Psi
-    split_ifs with hz
-    · have : a * (x - z) + b * (y - z) = 0 := by
-        calc a * (x - z) + b * (y - z) = (a * x + b * y) - (a + b) * z := by ring
-          _ = z - 1 * z := by rw [hab]
-          _ = 0 := by ring
-      calc a * ((z - 1) ^ 2 + 2 * (z - 1) * (x - z)) +
-            b * ((z - 1) ^ 2 + 2 * (z - 1) * (y - z))
-          = (a + b) * (z - 1) ^ 2 + 2 * (z - 1) * (a * (x - z) + b * (y - z)) := by ring
-        _ = (z - 1) ^ 2 := by rw [hab, this]; ring
-    · calc a * (2 * x - 3) + b * (2 * y - 3) = 2 * (a * x + b * y) - 3 * (a + b) := by ring
-        _ = 2 * z - 3 := by rw [hab]; ring
-  simp only [smul_eq_mul]
-  linarith [mul_le_mul_of_nonneg_left hx ha, mul_le_mul_of_nonneg_left hy hb]
+  refine ⟨convex_Ici 0, fun x _ y _ a b ha hb hab => ?_⟩
+  obtain rfl : b = 1 - a := by linarith
+  have h z t : (if z ≤ 2 then (z - 1) ^ 2 + 2 * (z - 1) * (t - z) else 2 * t - 3) ≤ Psi t := by
+    unfold Psi; split_ifs <;> nlinarith [sq_nonneg (t - z), sq_nonneg (t - 2)]
+  have hx := mul_le_mul_of_nonneg_left (h (a * x + (1 - a) * y) x) ha
+  have hy := mul_le_mul_of_nonneg_left (h (a * x + (1 - a) * y) y) hb
+  simp only [smul_eq_mul]; rw [Psi]
+  split_ifs at hx hy ⊢ <;> linarith
 
 /- ### Real symmetric spectral helpers -/
 
@@ -124,6 +83,10 @@ lemma trace_mul_self_eq_sum_sq_eigenvalues {A : Matrix n n ℝ} (hA : A.IsHermit
     _ = (D * D).trace := by rw [hU, one_mul]
     _ = ∑ i, hA.eigenvalues i ^ 2 := by
         simp [D, Matrix.trace, diag_apply, diagonal_mul_diagonal, sq]
+
+lemma sum_eig₀ {A : Matrix n n ℝ} (hA : A.IsHermitian) (f : ℝ → ℝ) :
+    ∑ i, f (hA.eigenvalues i) = ∑ i, f (hA.eigenvalues₀ i) :=
+  (Fintype.equivOfCardEq (Fintype.card_fin _)).symm.sum_comp (f ∘ hA.eigenvalues₀)
 
 /-- Spectral functional calculus `U * diag(f ∘ λ) * Uᵀ`. -/
 def specMap {A : Matrix n n ℝ} (hA : A.IsHermitian) (f : ℝ → ℝ) : Matrix n n ℝ :=
@@ -350,37 +313,15 @@ theorem stab_rank_trace {r : Type*} [Fintype r] [DecidableEq r]
     have hf : (fun x : ℝ => max x 0 - max (-x) 0) = id := by
       funext x; dsimp [id]; rcases le_total 0 x with hx | hx <;> simp [hx]
     rw [hf, specMap_id]
-  have hQpQm : Qp * Qm = 0 := by
-    rw [specMap_mul]
-    have hf : (fun x : ℝ => max x 0 * max (-x) 0) = fun _ => 0 := by
-      funext x; rcases le_total 0 x with hx | hx
-      · rw [max_eq_right (neg_nonpos.mpr hx), mul_zero]
-      · rw [max_eq_right hx, zero_mul]
-    rw [hf]
-    simp [specMap]
-  have hQmQp : Qm * Qp = 0 := by
-    rw [specMap_mul]
-    have hf : (fun x : ℝ => max (-x) 0 * max x 0) = fun _ => 0 := by
-      funext x; rcases le_total 0 x with hx | hx
-      · rw [max_eq_right (neg_nonpos.mpr hx), zero_mul]
-      · rw [max_eq_right hx, mul_zero]
-    rw [hf]
-    simp [specMap]
-  -- Expand Frobenius norm squared
+  have hf (x : ℝ) : max x 0 * max (-x) 0 = 0 ∧ max (-x) 0 * max x 0 = 0 := by
+    rcases le_total 0 x with hx | hx <;> simp [hx]
   have hFrob : ∑ j, ∑ k, ((P + Q) j k) ^ 2 =
       (P * P).trace + 2 * (P * Qp).trace - 2 * (P * Qm).trace +
       (Qp * Qp).trace + (Qm * Qm).trace := by
     rw [frobSq_eq_trace_mul_self (hP.add hQ), hQ_eq]
-    have hexp : (P + (Qp - Qm)) * (P + (Qp - Qm)) =
-        P * P + P * Qp - P * Qm + Qp * P - Qm * P + Qp * Qp + Qm * Qm := by
-      calc (P + (Qp - Qm)) * (P + (Qp - Qm))
-          = P * P + P * Qp - P * Qm + Qp * P - Qm * P +
-            Qp * Qp - Qp * Qm - Qm * Qp + Qm * Qm := by noncomm_ring
-        _ = P * P + P * Qp - P * Qm + Qp * P - Qm * P + Qp * Qp + Qm * Qm := by
-            rw [hQpQm, hQmQp]; abel
-    rw [hexp]
-    simp only [trace_add, trace_sub]
-    rw [trace_mul_comm Qp P, trace_mul_comm Qm P]
+    have h0 : Qp * Qm = 0 ∧ Qm * Qp = 0 := by simp only [Qp, Qm, specMap_mul, hf]; simp [specMap]
+    simp only [add_mul, mul_add, sub_mul, mul_sub, h0, trace_add, trace_sub, trace_zero,
+      trace_mul_comm Qp P, trace_mul_comm Qm P]
     ring
   have hPQp : 0 ≤ (P * Qp).trace := trace_mul_nonneg_of_posSemidef hP_psd hQp_psd
   -- Bound `(Qp * Qp).trace ≥ 4 * Qp.trace - 4 * b`
@@ -405,27 +346,21 @@ theorem stab_rank_trace {r : Type*} [Fintype r] [DecidableEq r]
   have hVN : (P * Qm).trace ≤ ∑ i, hP.eigenvalues₀ i * hQm_herm.eigenvalues₀ i :=
     vonNeumann_real hP hQm_herm
   set e : Fin (Fintype.card n) ≃ n := Fintype.equivOfCardEq (Fintype.card_fin _) with he_def
-  have hP_tr : P.trace = ∑ i, hP.eigenvalues₀ i := by
-    rw [trace_eq_sum_eigenvalues hP, ← e.sum_comp]
-    exact sum_congr rfl fun i _ => by simp [Matrix.IsHermitian.eigenvalues, he_def]
-  have hP_sq : (P * P).trace = ∑ i, hP.eigenvalues₀ i ^ 2 := by
-    rw [trace_mul_self_eq_sum_sq_eigenvalues hP, ← e.sum_comp]
-    exact sum_congr rfl fun i _ => by simp [Matrix.IsHermitian.eigenvalues, he_def]
-  have hQm_tr : Qm.trace = ∑ i, hQm_herm.eigenvalues₀ i := by
-    rw [trace_eq_sum_eigenvalues hQm_herm, ← e.sum_comp]
-    exact sum_congr rfl fun i _ => by simp [Matrix.IsHermitian.eigenvalues, he_def]
-  have hQm_sq : (Qm * Qm).trace = ∑ i, hQm_herm.eigenvalues₀ i ^ 2 := by
-    rw [trace_mul_self_eq_sum_sq_eigenvalues hQm_herm, ← e.sum_comp]
-    exact sum_congr rfl fun i _ => by simp [Matrix.IsHermitian.eigenvalues, he_def]
+  have hP_tr : P.trace = ∑ i, hP.eigenvalues₀ i :=
+    (trace_eq_sum_eigenvalues hP).trans (sum_eig₀ hP id)
+  have hP_sq : (P * P).trace = ∑ i, hP.eigenvalues₀ i ^ 2 :=
+    (trace_mul_self_eq_sum_sq_eigenvalues hP).trans (sum_eig₀ hP (· ^ 2))
+  have hQm_tr : Qm.trace = ∑ i, hQm_herm.eigenvalues₀ i :=
+    (trace_eq_sum_eigenvalues hQm_herm).trans (sum_eig₀ _ id)
+  have hQm_sq : (Qm * Qm).trace = ∑ i, hQm_herm.eigenvalues₀ i ^ 2 :=
+    (trace_mul_self_eq_sum_sq_eigenvalues hQm_herm).trans (sum_eig₀ _ (· ^ 2))
   have hdiff : ∑ i, (Psi (hP.eigenvalues₀ i) - 1) + 2 * P.trace - 4 * Qm.trace ≤
       (P * P).trace - 2 * (P * Qm).trace + (Qm * Qm).trace := by
     have h1 : ∑ i, ((Psi (hP.eigenvalues₀ i) - 1) + 2 * hP.eigenvalues₀ i -
         4 * hQm_herm.eigenvalues₀ i) ≤
         ∑ i, (hP.eigenvalues₀ i - hQm_herm.eigenvalues₀ i) ^ 2 :=
       sum_le_sum fun i _ => psi_step (hP.eigenvalues₀ i) (hQm_herm.eigenvalues₀ i)
-        (by
-          have := hQm_psd.eigenvalues_nonneg (e i)
-          simpa [Matrix.IsHermitian.eigenvalues, he_def] using this)
+        (by simpa [IsHermitian.eigenvalues, he_def] using hQm_psd.eigenvalues_nonneg (e i))
     have h2 : ∑ i, (hP.eigenvalues₀ i - hQm_herm.eigenvalues₀ i) ^ 2 =
         ∑ i, hP.eigenvalues₀ i ^ 2 - 2 * ∑ i, hP.eigenvalues₀ i * hQm_herm.eigenvalues₀ i +
         ∑ i, hQm_herm.eigenvalues₀ i ^ 2 := by
@@ -445,19 +380,9 @@ theorem stab_rank_trace {r : Type*} [Fintype r] [DecidableEq r]
   -- Transfer `∑ (Psi - 1)` from `V * Vᵀ` to `Vᵀ * V`
   have htrans : ∑ c, Psi ((isHermitian_conjTranspose_mul_self V).eigenvalues c) -
       (Fintype.card r : ℝ) = ∑ i, (Psi (hP.eigenvalues₀ i) - 1) := by
-    have h0 : Psi 0 - 1 = 0 := by rw [psi_zero]; ring
-    have htr := sum_eig_transfer V (fun x => Psi x - 1) h0
-    have hlhs : ∑ c, (Psi ((isHermitian_conjTranspose_mul_self V).eigenvalues c) - 1) =
-        ∑ c, Psi ((isHermitian_conjTranspose_mul_self V).eigenvalues c) - (Fintype.card r : ℝ) := by
-      rw [sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul, mul_one]
-    have hrhs : ∑ j, (Psi ((isHermitian_mul_conjTranspose_self V).eigenvalues j) - 1) =
-        ∑ i, (Psi (hP.eigenvalues₀ i) - 1) := by
-      rw [← e.sum_comp]
-      refine sum_congr rfl fun i _ => ?_
-      have hPe : (isHermitian_mul_conjTranspose_self V).eigenvalues (e i) = hP.eigenvalues₀ i := by
-        simp [Matrix.IsHermitian.eigenvalues, he_def]
-      rw [hPe]
-    linarith
+    have := (sum_eig_transfer V (Psi · - 1) (by norm_num [Psi])).trans (sum_eig₀ _ (Psi · - 1))
+    simp at this ⊢
+    exact this
   linarith
 
 /- ### Jensen trace pinching for real PSD matrices -/

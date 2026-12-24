@@ -1,0 +1,18 @@
+{
+  "id": "generalized-monodromy-conjecture-ideals",
+  "title": "Generalized monodromy conjecture for topological zeta functions of ideals",
+  "statement": "Let $\\mathcal I\\subset \\mathbf C[x_1,\\dots,x_n]$ be a nonzero proper ideal, and fix the origin $0\\in \\mathbf A^n_{\\mathbf C}$. Choose a log-principalization $\\psi:\\widetilde X\\to \\mathbf A^n_{\\mathbf C}$ of $\\mathcal I$, so that\n$$\\psi^\\ast \\mathcal I=\\mathcal O_{\\widetilde X}\\!\\left(-\\sum_{i\\in S}N_iE_i\\right),$$\nwhere $\\sum_{i\\in S}E_i$ is a simple normal crossings divisor, and write the relative canonical divisor as\n$$K_{\\widetilde X/\\mathbf A^n}=\\sum_{i\\in S}(\\nu_i-1)E_i.$$\nFor $I\\subset S$, set $E_I^\\circ=(\\bigcap_{i\\in I}E_i)\\setminus (\\bigcup_{j\\notin I}E_j)$. The local topological zeta function of $\\mathcal I$ at the origin is\n$$Z_{\\mathrm{top},\\mathcal I,0}(s)=\\sum_{I\\subset S}\\chi\\big(E_I^\\circ\\cap \\psi^{-1}(0)\\big)\\prod_{i\\in I}\\frac{1}{\\nu_i+N_i s},$$\nwhere $\\chi$ denotes topological Euler characteristic; this rational function is independent of the chosen log-principalization.\n\nLet $\\pi:B=\\operatorname{Bl}_{\\mathcal I}(\\mathbf A^n_{\\mathbf C})\\to \\mathbf A^n_{\\mathbf C}$ be the blow-up of $\\mathbf A^n$ along $\\mathcal I$, let $E=\\pi^{-1}(V(\\mathcal I))$ be its exceptional divisor, and let $M_e$ denote the Verdier monodromy operator on the specialization complex of $\\mathcal I$ at a point $e\\in E$.\n\nConjecture: For every pole $s_0$ of $Z_{\\mathrm{top},\\mathcal I,0}(s)$, there exists a point $e\\in E$ such that $e^{2\\pi i s_0}$ is an eigenvalue of the Verdier monodromy operator $M_e$.\n\nEquivalently: every pole of the local topological zeta function of an ideal should give rise to a monodromy eigenvalue associated with that ideal.",
+  "why_open": "Van Proeyen and Veys formulate this ideal-theoretic extension of the monodromy conjecture and, in the cited paper, prove it for arbitrary ideals in two complex variables. They explicitly note that the full conjecture remains open in higher dimension. Thus the all-dimensional case for ideals is still unsolved; the main general progress consists of proofs only for special classes of singularities or low-dimensional situations, not for arbitrary ideals in $\\mathbf C[x_1,\\dots,x_n]$.",
+  "references": [
+    "https://arxiv.org/abs/0910.2179"
+  ],
+  "fields": [
+    "Algebraic Geometry"
+  ],
+  "authors": [
+    "Lise Van Proeyen",
+    "Willem Veys"
+  ],
+  "year": 2009,
+  "proposer": "bigdegenenergy"
+}

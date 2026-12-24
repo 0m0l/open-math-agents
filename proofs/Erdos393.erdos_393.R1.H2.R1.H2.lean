@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos393_erdos_393_R1_H2_R1
-import Mathlib.Order.Filter.AtTopBot.Finite
 
 /-! The factorial eventually dominates every fixed power of the primorial. -/
 

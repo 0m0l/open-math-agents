@@ -1,36 +1,34 @@
 import OMAStatements.S_mo_48088
 
+open MeasureTheory Set
+
 theorem OMA.solution : type_of% @OMA.S_mo_48088.main := by
-  open MeasureTheory in
-  intro X _ T μ _ hT hinv ⟨S, hS, hSpos, hSlt⟩
-  let diag : X → X × X := fun x => (x, x)
-  have hdiag : Measurable diag := measurable_id.prodMk measurable_id
-  let ν : Measure (X × X) := Measure.map diag μ
-  have hν_prob : IsProbabilityMeasure ν :=
-    Measure.isProbabilityMeasure_map hdiag.aemeasurable
-  have hν_inv : Measure.map (Prod.map T T) ν = ν := by
-    dsimp only [ν]
-    rw [Measure.map_map (hT.prodMap hT) hdiag]
-    have hcomp : Prod.map T T ∘ diag = diag ∘ T := rfl
-    rw [hcomp, ← Measure.map_map hdiag hT, hinv]
-  have hprod_inv : Measure.map (Prod.map T T) (μ.prod μ) = μ.prod μ := by
-    have hmp : MeasurePreserving T μ μ := ⟨hT, hinv⟩
-    exact (hmp.prod hmp).map_eq
-  have hne : ν ≠ μ.prod μ := by
-    intro heq
-    have hrect_meas : MeasurableSet (S ×ˢ Sᶜ) := hS.prod hS.compl
-    have h1 : ν (S ×ˢ Sᶜ) = 0 := by
-      dsimp only [ν]
-      rw [Measure.map_apply hdiag hrect_meas]
-      have hpre : diag ⁻¹' (S ×ˢ Sᶜ) = ∅ := by
-        ext x; simp [diag]
-      rw [hpre, measure_empty]
-    have h2 : (μ.prod μ) (S ×ˢ Sᶜ) ≠ 0 := by
-      rw [Measure.prod_prod]
-      have hSc_pos : 0 < μ Sᶜ := by
-        rw [measure_compl hS (measure_ne_top μ S), measure_univ]
-        exact tsub_pos_of_lt hSlt
-      exact mul_ne_zero hSpos.ne' hSc_pos.ne'
-    rw [heq] at h1
-    exact h2 h1
-  exact ⟨ν, hν_prob, hν_inv, hprod_inv, hne⟩
+  intro X _ T μ _ hT hμ hS
+  obtain ⟨S, hS, hpos, hlt⟩ := hS
+  have hd : Measurable (fun x : X => (x, x)) := measurable_id.prodMk measurable_id
+  refine ⟨Measure.map (fun x : X => (x, x)) μ,
+    Measure.isProbabilityMeasure_map hd.aemeasurable, ?_, ?_, ?_⟩
+  · calc
+      _ = Measure.map (Prod.map T T ∘ (fun x : X => (x, x))) μ :=
+        Measure.map_map (hT.prodMap hT) hd
+      _ = _ := by
+        change Measure.map ((fun x : X => (x, x)) ∘ T) μ = _
+        rw [← Measure.map_map hd hT, hμ]
+  · calc
+      _ = (Measure.map T μ).prod (Measure.map T μ) :=
+        (Measure.map_prod_map μ μ hT hT).symm
+      _ = _ := by rw [hμ]
+  · intro heq
+    have hc : μ Sᶜ ≠ 0 := by
+      intro hz
+      have ha := measure_add_measure_compl (μ := μ) hS
+      rw [hz, add_zero, measure_univ] at ha
+      exact hlt.ne ha
+    have hp : (fun x : X => (x, x)) ⁻¹' (S ×ˢ Sᶜ) = ∅ := by
+      ext x
+      simp
+    have he := congrArg (fun m : Measure (X × X) => m (S ×ˢ Sᶜ)) heq
+    change Measure.map (fun x : X => (x, x)) μ (S ×ˢ Sᶜ) =
+      (μ.prod μ) (S ×ˢ Sᶜ) at he
+    rw [Measure.map_apply hd (hS.prod hS.compl), hp, measure_empty, Measure.prod_prod] at he
+    exact (mul_ne_zero hpos.ne' hc) he.symm

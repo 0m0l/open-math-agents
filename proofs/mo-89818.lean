@@ -18,10 +18,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_89818.main := by
     let t := α / (1 - c)
     have ht : 0 < t := div_pos hα (by linarith)
     have htc : t * (1 - c) = α := div_mul_cancel₀ _ (by linarith)
-    have hd : 0 < t + α := by linarith
-    refine ⟨-t, 2*t, 1, t/(t+α), by linarith, by linarith, one_pos,
-      div_pos ht hd, by ring, ?_, ?_⟩
-    · field_simp [hd.ne']; ring
-    · rw [lt_div_iff₀ hd]
-      nlinarith [mul_pos (sub_pos.mpr hc) hα]
-
+    refine ⟨-t, 2*t*(t+α), t+α, t, by linarith, by positivity, by positivity,
+      ht, by ring, by ring, ?_⟩
+    nlinarith [mul_pos (sub_pos.mpr hc) hα]

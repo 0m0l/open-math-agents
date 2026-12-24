@@ -2,20 +2,20 @@ import OMAStatements.S_mo_117893
 
 namespace OMA.P117893
 
-open OMA.S_mo_117893
+open OMA.S_mo_117893 Set Function Finset Metric Real Cardinal
 
 private lemma two_toReal : (2 : ENNReal).toReal = 2 := by norm_num
 
 private lemma hilbert_summable_sq (f : HilbertSpace) : Summable (fun i : ℕ => (f i) ^ 2) := by
   have h := (lp.memℓp f).summable (by norm_num : 0 < (2 : ENNReal).toReal)
-  simpa [two_toReal, Real.rpow_two, Real.norm_eq_abs, sq_abs] using h
+  simpa [two_toReal, rpow_two, norm_eq_abs, sq_abs] using h
 
 private lemma hilbert_norm_sq (f : HilbertSpace) : ‖f‖ ^ 2 = ∑' i : ℕ, (f i) ^ 2 := by
   have h := lp.norm_eq_tsum_rpow (by norm_num : 0 < (2 : ENNReal).toReal) f
-  simp only [two_toReal, Real.rpow_two, Real.norm_eq_abs, sq_abs] at h
-  rw [h, ← Real.rpow_two]
+  simp only [two_toReal, rpow_two, norm_eq_abs, sq_abs] at h
+  rw [h, ← rpow_two]
   have hnn : 0 ≤ ∑' i : ℕ, (f i) ^ 2 := tsum_nonneg fun i => sq_nonneg (f i)
-  rw [← Real.rpow_mul hnn]
+  rw [← rpow_mul hnn]
   norm_num
 
 private noncomputable def ratSeq (q : ℕ →₀ ℚ) : HilbertSpace :=
@@ -26,32 +26,32 @@ private lemma ratSeq_apply (q : ℕ →₀ ℚ) (j : ℕ) : (ratSeq q : ℕ → 
   unfold ratSeq
   have hcoe : ((∑ i ∈ q.support, lp.single 2 i (q i : ℝ) : HilbertSpace) : ℕ → ℝ) j =
       ∑ i ∈ q.support, (lp.single 2 i (q i : ℝ) : ℕ → ℝ) j := by
-    induction q.support using Finset.induction with
+    induction q.support using Finset.induction_on with
     | empty => simp
     | @insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finset.sum_insert ha, lp.coeFn_add, Pi.add_apply, ih]
+      rw [sum_insert ha, sum_insert ha, lp.coeFn_add, Pi.add_apply, ih]
   rw [hcoe]
   by_cases hj : j ∈ q.support
-  · rw [Finset.sum_eq_single j]
+  · rw [sum_eq_single j]
     · simp [lp.single_apply]
     · intro i _ hij; simp [lp.single_apply, hij.symm]
     · intro h; exact absurd hj h
   · have hq0 : q j = 0 := Finsupp.notMem_support_iff.mp hj
     rw [hq0, Rat.cast_zero]
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro i hi
     have hij : j ≠ i := fun h => hj (h ▸ hi)
     simp [lp.single_apply, hij]
 
 private lemma denseRange_ratSeq : DenseRange ratSeq := by
-  rw [Metric.denseRange_iff]
+  rw [denseRange_iff]
   intro f ε hε
   have hsum : Summable (fun i : ℕ => (f i) ^ 2) := hilbert_summable_sq f
   have htend := Metric.tendsto_atTop.mp hsum.hasSum.tendsto_sum_nat (ε ^ 2 / 2) (by positivity)
   obtain ⟨N, hN⟩ := htend
-  have htail : (∑' i : ℕ, (f i) ^ 2) - ∑ i ∈ Finset.range N, (f i) ^ 2 < ε ^ 2 / 2 := by
+  have htail : (∑' i : ℕ, (f i) ^ 2) - ∑ i ∈ range N, (f i) ^ 2 < ε ^ 2 / 2 := by
     have hdist := hN N le_rfl
-    rw [Real.dist_eq, abs_lt] at hdist
+    rw [dist_eq, abs_lt] at hdist
     linarith
   let δ : ℝ := ε / (2 * ((N : ℝ) + 1))
   have hδ : 0 < δ := by positivity
@@ -59,7 +59,7 @@ private lemma denseRange_ratSeq : DenseRange ratSeq := by
     obtain ⟨r, hr1, hr2⟩ := exists_rat_btwn (show f i - δ < f i + δ by linarith)
     exact ⟨r, abs_lt.mpr ⟨by linarith, by linarith⟩⟩
   choose r hr using hex
-  let q : ℕ →₀ ℚ := Finsupp.onFinset (Finset.range N)
+  let q : ℕ →₀ ℚ := Finsupp.onFinset (range N)
     (fun i => if i < N then r i else 0)
     (fun i hi => by
       by_cases hlt : i < N
@@ -73,21 +73,21 @@ private lemma denseRange_ratSeq : DenseRange ratSeq := by
     have hg_eq : ∀ i, g i = (f i - (q i : ℝ)) ^ 2 := fun i => by
       simp [g, ratSeq_apply]
     have hg_sum : Summable g := hilbert_summable_sq (f - ratSeq q)
-    have hdiff_supp : ∀ i ∉ Finset.range N, g i - (f i) ^ 2 = 0 := by
+    have hdiff_supp : ∀ i ∉ range N, g i - (f i) ^ 2 = 0 := by
       intro i hi
       have hge : ¬ i < N := by simpa [Finset.mem_range] using hi
       have hq0 : q i = 0 := by simp [q, hge]
       rw [hg_eq, hq0, Rat.cast_zero, sub_zero, sub_self]
     have htsum_diff : (∑' i, g i) - (∑' i, (f i) ^ 2) =
-        ∑ i ∈ Finset.range N, (g i - (f i) ^ 2) := by
+        ∑ i ∈ range N, (g i - (f i) ^ 2) := by
       rw [← hg_sum.tsum_sub hsum, tsum_eq_sum hdiff_supp]
     have htsum_eq : ∑' i, g i =
-        (∑ i ∈ Finset.range N, g i) + ((∑' i, (f i) ^ 2) - ∑ i ∈ Finset.range N, (f i) ^ 2) := by
-      rw [Finset.sum_sub_distrib] at htsum_diff
+        (∑ i ∈ range N, g i) + ((∑' i, (f i) ^ 2) - ∑ i ∈ range N, (f i) ^ 2) := by
+      rw [sum_sub_distrib] at htsum_diff
       linarith
-    have hhead : ∑ i ∈ Finset.range N, g i ≤ (N : ℝ) * δ ^ 2 := by
-      calc ∑ i ∈ Finset.range N, g i
-          ≤ ∑ _i ∈ Finset.range N, δ ^ 2 := by
+    have hhead : ∑ i ∈ range N, g i ≤ (N : ℝ) * δ ^ 2 := by
+      calc ∑ i ∈ range N, g i
+          ≤ ∑ _i ∈ range N, δ ^ 2 := by
             apply Finset.sum_le_sum
             intro i hi
             have hlt : i < N := Finset.mem_range.mp hi
@@ -114,12 +114,12 @@ private lemma denseRange_ratSeq : DenseRange ratSeq := by
   nlinarith
 
 private lemma separable_hilbert : TopologicalSpace.SeparableSpace HilbertSpace :=
-  ⟨⟨Set.range ratSeq, Set.countable_range ratSeq, denseRange_ratSeq⟩⟩
+  ⟨⟨range ratSeq, countable_range ratSeq, denseRange_ratSeq⟩⟩
 
-private lemma card_H1_le : Cardinal.mk (H 1 HilbertSpace) ≤ 2 ^ Cardinal.aleph0 := by
-  change Cardinal.mk (HausdorffHyperspace HilbertSpace) ≤ 2 ^ Cardinal.aleph0
+private lemma card_H1_le : mk (H 1 HilbertSpace) ≤ (2 : Cardinal) ^ aleph0 := by
+  change mk (HausdorffHyperspace HilbertSpace) ≤ (2 : Cardinal) ^ aleph0
   let ψ : HausdorffHyperspace HilbertSpace → Set ((ℕ →₀ ℚ) × ℕ) :=
-    fun s => {p | Metric.ball (ratSeq p.1) (1 / ((p.2 : ℝ) + 1)) ⊆ s.1ᶜ}
+    fun s => {p | ball (ratSeq p.1) (1 / ((p.2 : ℝ) + 1)) ⊆ s.1ᶜ}
   have hsub : ∀ s t : HausdorffHyperspace HilbertSpace, ψ s ⊆ ψ t → s.1ᶜ ⊆ t.1ᶜ := by
     intro s t hst x hx
     obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp s.2.2.1.isOpen_compl x hx
@@ -134,18 +134,18 @@ private lemma card_H1_le : Cardinal.mk (H 1 HilbertSpace) ≤ 2 ^ Cardinal.aleph
     have hmem_s : (q, n) ∈ ψ s := by
       intro y hy
       apply hball
-      rw [Metric.mem_ball] at hy ⊢
+      rw [mem_ball] at hy ⊢
       calc dist y x ≤ dist y (ratSeq q) + dist (ratSeq q) x := dist_triangle _ _ _
         _ < 1 / ((n : ℝ) + 1) + 1 / ((n : ℝ) + 1) := add_lt_add hy (by rwa [dist_comm])
         _ < r := by linarith
     exact hst hmem_s (Metric.mem_ball.mpr hq)
-  have hψ_inj : Function.Injective ψ := fun s t hst =>
+  have hψ_inj : Injective ψ := fun s t hst =>
     Subtype.ext (compl_injective (Set.Subset.antisymm (hsub s t hst.le) (hsub t s hst.ge)))
   calc Cardinal.mk (HausdorffHyperspace HilbertSpace)
-      ≤ Cardinal.mk (Set ((ℕ →₀ ℚ) × ℕ)) := Cardinal.mk_le_of_injective hψ_inj
-    _ = 2 ^ Cardinal.mk ((ℕ →₀ ℚ) × ℕ) := Cardinal.mk_set
-    _ ≤ 2 ^ Cardinal.aleph0 :=
-        Cardinal.power_le_power_left (by norm_num) (Cardinal.mk_le_aleph0)
+      ≤ mk (Set ((ℕ →₀ ℚ) × ℕ)) := mk_le_of_injective hψ_inj
+    _ = (2 : Cardinal) ^ mk ((ℕ →₀ ℚ) × ℕ) := mk_set
+    _ ≤ (2 : Cardinal) ^ aleph0 :=
+        power_le_power_left (by norm_num) (mk_le_aleph0)
 
 -- Lifting an r-equidistant family from X to HausdorffHyperspace X
 private noncomputable def liftEquidist {X ι : Type} [MetricSpace X] {r : ℝ} (hr : 0 < r)
@@ -174,10 +174,10 @@ private noncomputable def liftEquidist {X ι : Type} [MetricSpace X] {r : ℝ} (
         linarith,
     by
       obtain ⟨a₀, ha₀⟩ := A.2
-      rw [Metric.isBounded_iff_subset_closedBall (f a₀)]
+      rw [isBounded_iff_subset_closedBall (f a₀)]
       refine ⟨r, ?_⟩
       rintro _ ⟨a, _, rfl⟩
-      rw [Metric.mem_closedBall]
+      rw [mem_closedBall]
       by_cases h : a = a₀
       · subst h; rw [dist_self]; exact hr.le
       · rw [hf a a₀ h]⟩
@@ -186,9 +186,9 @@ private lemma liftEquidist_dist {X ι : Type} [MetricSpace X] {r : ℝ} (hr : 0 
     (f : ι → X) (hf : ∀ i j, i ≠ j → dist (f i) (f j) = r)
     (A B : {s : Set ι // s.Nonempty}) (hAB : A ≠ B) :
     dist (liftEquidist hr f hf A) (liftEquidist hr f hf B) = r := by
-  change Metric.hausdorffDist (f '' A.1) (f '' B.1) = r
-  have hle : Metric.hausdorffDist (f '' A.1) (f '' B.1) ≤ r := by
-    apply Metric.hausdorffDist_le_of_mem_dist hr.le
+  change hausdorffDist (f '' A.1) (f '' B.1) = r
+  have hle : hausdorffDist (f '' A.1) (f '' B.1) ≤ r := by
+    apply hausdorffDist_le_of_mem_dist hr.le
     · rintro _ ⟨a, _, rfl⟩
       obtain ⟨b, hb⟩ := B.2
       refine ⟨f b, ⟨b, hb, rfl⟩, ?_⟩
@@ -201,35 +201,35 @@ private lemma liftEquidist_dist {X ι : Type} [MetricSpace X] {r : ℝ} (hr : 0 
       by_cases h : b = a
       · subst h; rw [dist_self]; exact hr.le
       · rw [hf b a h]
-  have hge : r ≤ Metric.hausdorffDist (f '' A.1) (f '' B.1) := by
+  have hge : r ≤ hausdorffDist (f '' A.1) (f '' B.1) := by
     have hne : A.1 ≠ B.1 := fun h => hAB (Subtype.ext h)
     have hdiff : (∃ a ∈ A.1, a ∉ B.1) ∨ (∃ b ∈ B.1, b ∉ A.1) := by
       by_contra h
       push Not at h
       exact hne (Set.Subset.antisymm h.1 h.2)
-    have hne_top := Metric.hausdorffEDist_ne_top_of_nonempty_of_bounded
+    have hne_top := hausdorffEDist_ne_top_of_nonempty_of_bounded
       (liftEquidist hr f hf A).2.1 (liftEquidist hr f hf B).2.1
       (liftEquidist hr f hf A).2.2.2 (liftEquidist hr f hf B).2.2.2
     rcases hdiff with ⟨a, haA, haB⟩ | ⟨b, hbB, hbA⟩
-    · calc r ≤ Metric.infDist (f a) (f '' B.1) := by
-            rw [Metric.le_infDist (B.2.image f)]
+    · calc r ≤ infDist (f a) (f '' B.1) := by
+            rw [le_infDist (B.2.image f)]
             rintro _ ⟨b, hb, rfl⟩
             rw [hf a b (fun h => haB (h ▸ hb))]
-        _ ≤ Metric.hausdorffDist (f '' A.1) (f '' B.1) :=
-            Metric.infDist_le_hausdorffDist_of_mem ⟨a, haA, rfl⟩ hne_top
-    · rw [Metric.hausdorffDist_comm]
-      have hne_top' : Metric.hausdorffEDist (f '' B.1) (f '' A.1) ≠ ⊤ := by
-        rwa [Metric.hausdorffEDist_comm]
-      calc r ≤ Metric.infDist (f b) (f '' A.1) := by
-            rw [Metric.le_infDist (A.2.image f)]
+        _ ≤ hausdorffDist (f '' A.1) (f '' B.1) :=
+            infDist_le_hausdorffDist_of_mem ⟨a, haA, rfl⟩ hne_top
+    · rw [hausdorffDist_comm]
+      have hne_top' : hausdorffEDist (f '' B.1) (f '' A.1) ≠ ⊤ := by
+        rwa [hausdorffEDist_comm]
+      calc r ≤ infDist (f b) (f '' A.1) := by
+            rw [le_infDist (A.2.image f)]
             rintro _ ⟨a, ha, rfl⟩
             rw [hf b a (fun h => hbA (h ▸ ha))]
-        _ ≤ Metric.hausdorffDist (f '' B.1) (f '' A.1) :=
-            Metric.infDist_le_hausdorffDist_of_mem ⟨b, hbB, rfl⟩ hne_top'
+        _ ≤ hausdorffDist (f '' B.1) (f '' A.1) :=
+            infDist_le_hausdorffDist_of_mem ⟨b, hbB, rfl⟩ hne_top'
   exact le_antisymm hle hge
 
 private lemma basis_dist (i j : ℕ) (hij : i ≠ j) :
-    dist (lp.single 2 i (1 : ℝ) : HilbertSpace) (lp.single 2 j (1 : ℝ)) = Real.sqrt 2 := by
+    dist (lp.single 2 i (1 : ℝ) : HilbertSpace) (lp.single 2 j (1 : ℝ)) = sqrt 2 := by
   rw [dist_eq_norm]
   let v : HilbertSpace := lp.single 2 i (1 : ℝ) - lp.single 2 j (1 : ℝ)
   have hsq : ‖v‖ ^ 2 = 2 := by
@@ -238,35 +238,35 @@ private lemma basis_dist (i j : ℕ) (hij : i ≠ j) :
       intro k hk
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
       simp [v, lp.single_apply, hk.1, hk.2]
-    rw [tsum_eq_sum hsupp, Finset.sum_pair hij]
+    rw [tsum_eq_sum hsupp, sum_pair hij]
     simp [v, lp.single_apply, hij, hij.symm]
     norm_num
   have hnn : 0 ≤ ‖v‖ := norm_nonneg _
-  change ‖v‖ = Real.sqrt 2
-  rw [← Real.sqrt_sq hnn, hsq]
+  change ‖v‖ = sqrt 2
+  rw [← sqrt_sq hnn, hsq]
 
 private def Idx : ℕ → Type
   | 0 => ℕ
   | k + 1 => {s : Set (Idx k) // s.Nonempty}
 
-private lemma sqrt2_pos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
+private lemma sqrt2_pos : 0 < sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
 
 private noncomputable def embEquidist :
-    (k : ℕ) → {f : Idx k → H k HilbertSpace // ∀ i j, i ≠ j → dist (f i) (f j) = Real.sqrt 2}
+    (k : ℕ) → {f : Idx k → H k HilbertSpace // ∀ i j, i ≠ j → dist (f i) (f j) = sqrt 2}
   | 0 => ⟨fun n => lp.single 2 n (1 : ℝ), basis_dist⟩
   | k + 1 =>
     let prev := embEquidist k
     ⟨liftEquidist sqrt2_pos prev.1 prev.2, liftEquidist_dist sqrt2_pos prev.1 prev.2⟩
 
 private noncomputable def beth : ℕ → Cardinal.{0}
-  | 0 => Cardinal.aleph0
+  | 0 => aleph0
   | n + 1 => 2 ^ beth n
 
-private lemma aleph0_le_beth : ∀ n, Cardinal.aleph0 ≤ beth n
+private lemma aleph0_le_beth : ∀ n, aleph0 ≤ beth n
   | 0 => le_rfl
-  | n + 1 => le_trans (aleph0_le_beth n) (Cardinal.cantor (beth n)).le
+  | n + 1 => le_trans (aleph0_le_beth n) (cantor (beth n)).le
 
-private lemma card_nonempty_set {α : Type} (hinf : Cardinal.aleph0 ≤ Cardinal.mk α) :
+private lemma card_nonempty_set {α : Type} (hinf : aleph0 ≤ Cardinal.mk α) :
     Cardinal.mk {s : Set α // s.Nonempty} = 2 ^ Cardinal.mk α := by
   classical
   let e : Set α ≃ Option {s : Set α // s.Nonempty} :=
@@ -283,36 +283,36 @@ private lemma card_nonempty_set {α : Type} (hinf : Cardinal.aleph0 ≤ Cardinal
   have hsum : Cardinal.mk {s : Set α // s.Nonempty} + 1 = 2 ^ Cardinal.mk α := by
     calc Cardinal.mk {s : Set α // s.Nonempty} + 1
         = Cardinal.mk (Option {s : Set α // s.Nonempty}) := Cardinal.mk_option.symm
-      _ = Cardinal.mk (Set α) := (Cardinal.mk_congr e).symm
-      _ = 2 ^ Cardinal.mk α := Cardinal.mk_set
-  have hge : Cardinal.aleph0 ≤ Cardinal.mk {s : Set α // s.Nonempty} := by
+      _ = Cardinal.mk (Set α) := (mk_congr e).symm
+      _ = 2 ^ Cardinal.mk α := mk_set
+  have hge : aleph0 ≤ Cardinal.mk {s : Set α // s.Nonempty} := by
     by_contra hlt
     rw [not_le] at hlt
-    have hlt1 : Cardinal.mk {s : Set α // s.Nonempty} + 1 < Cardinal.aleph0 :=
-      Cardinal.add_lt_aleph0 hlt Cardinal.one_lt_aleph0
+    have hlt1 : Cardinal.mk {s : Set α // s.Nonempty} + 1 < aleph0 :=
+      add_lt_aleph0 hlt one_lt_aleph0
     rw [hsum] at hlt1
-    have h2 : Cardinal.aleph0 ≤ 2 ^ Cardinal.mk α := le_trans hinf (Cardinal.cantor _).le
+    have h2 : aleph0 ≤ (2 : Cardinal) ^ mk α := le_trans hinf (cantor _).le
     exact not_lt_of_ge h2 hlt1
-  rw [Cardinal.add_one_eq hge] at hsum
+  rw [add_one_eq hge] at hsum
   exact hsum
 
 private lemma beth_le_card_Idx : ∀ k, beth k ≤ Cardinal.mk (Idx k)
   | 0 => by simp [beth, Idx]
   | k + 1 => by
     have ih := beth_le_card_Idx k
-    have hinf : Cardinal.aleph0 ≤ Cardinal.mk (Idx k) := le_trans (aleph0_le_beth k) ih
-    change 2 ^ beth k ≤ Cardinal.mk {s : Set (Idx k) // s.Nonempty}
+    have hinf : aleph0 ≤ Cardinal.mk (Idx k) := le_trans (aleph0_le_beth k) ih
+    change (2 : Cardinal) ^ beth k ≤ mk {s : Set (Idx k) // s.Nonempty}
     rw [card_nonempty_set hinf]
-    exact Cardinal.power_le_power_left (by norm_num) ih
+    exact power_le_power_left (by norm_num) ih
 
 private lemma beth_le_card_H (k : ℕ) : beth k ≤ Cardinal.mk (H k HilbertSpace) := by
-  have hinj : Function.Injective (embEquidist k).1 := by
+  have hinj : Injective (embEquidist k).1 := by
     intro i j hij
     by_contra hne
     have hdist := (embEquidist k).2 i j hne
     rw [hij, dist_self] at hdist
     linarith [sqrt2_pos]
-  exact le_trans (beth_le_card_Idx k) (Cardinal.mk_le_of_injective hinj)
+  exact le_trans (beth_le_card_Idx k) (mk_le_of_injective hinj)
 
 private lemma card_H_le_beth : ∀ k, Cardinal.mk (H (k + 1) HilbertSpace) ≤ beth (k + 1)
   | 0 => card_H1_le
@@ -320,34 +320,34 @@ private lemma card_H_le_beth : ∀ k, Cardinal.mk (H (k + 1) HilbertSpace) ≤ b
     have ih := card_H_le_beth k
     have hsub : Cardinal.mk (H (k + 2) HilbertSpace) ≤
         Cardinal.mk (Set (H (k + 1) HilbertSpace)) :=
-      Cardinal.mk_le_of_injective Subtype.val_injective
-    calc Cardinal.mk (H (k + 2) HilbertSpace)
-        ≤ 2 ^ Cardinal.mk (H (k + 1) HilbertSpace) := by rwa [Cardinal.mk_set] at hsub
-      _ ≤ 2 ^ beth (k + 1) := Cardinal.power_le_power_left (by norm_num) ih
+      mk_le_of_injective Subtype.val_injective
+    calc mk (H (k + 2) HilbertSpace)
+        ≤ (2 : Cardinal) ^ mk (H (k + 1) HilbertSpace) := by rwa [mk_set] at hsub
+      _ ≤ (2 : Cardinal) ^ beth (k + 1) := power_le_power_left (by norm_num) ih
 
 private lemma not_separable_H1 : ¬ TopologicalSpace.SeparableSpace (H 1 HilbertSpace) := by
   intro hsep
   obtain ⟨S, hS_count, hS_dense⟩ := @TopologicalSpace.exists_countable_dense (H 1 HilbertSpace) _ hsep
-  have hex : ∀ A : Idx 1, ∃ s : S, dist ((embEquidist 1).1 A) s.1 < Real.sqrt 2 / 2 := by
+  have hex : ∀ A : Idx 1, ∃ s : S, dist ((embEquidist 1).1 A) s.1 < sqrt 2 / 2 := by
     intro A
-    obtain ⟨y, hyB, hyS⟩ := Metric.dense_iff.mp hS_dense ((embEquidist 1).1 A) (Real.sqrt 2 / 2)
+    obtain ⟨y, hyB, hyS⟩ := Metric.dense_iff.mp hS_dense ((embEquidist 1).1 A) (sqrt 2 / 2)
       (by linarith [sqrt2_pos])
     exact ⟨⟨y, hyS⟩, by rw [dist_comm]; exact Metric.mem_ball.mp hyB⟩
   choose g hg using hex
-  have hg_inj : Function.Injective g := by
+  have hg_inj : Injective g := by
     intro A B hAB
     by_contra hne
     have hd := (embEquidist 1).2 A B hne
     have htri := dist_triangle ((embEquidist 1).1 A) (g A).1 ((embEquidist 1).1 B)
     have h1 := hg A
-    have h2 : dist (g A).1 ((embEquidist 1).1 B) < Real.sqrt 2 / 2 := by
+    have h2 : dist (g A).1 ((embEquidist 1).1 B) < sqrt 2 / 2 := by
       rw [hAB, dist_comm]; exact hg B
     linarith
   have : Countable S := hS_count.to_subtype
-  have hle : Cardinal.mk (Idx 1) ≤ Cardinal.aleph0 :=
-    le_trans (Cardinal.mk_le_of_injective hg_inj) Cardinal.mk_le_aleph0
-  have hgt : Cardinal.aleph0 < Cardinal.mk (Idx 1) :=
-    lt_of_lt_of_le (Cardinal.cantor Cardinal.aleph0) (beth_le_card_Idx 1)
+  have hle : Cardinal.mk (Idx 1) ≤ aleph0 :=
+    le_trans (mk_le_of_injective hg_inj) mk_le_aleph0
+  have hgt : aleph0 < mk (Idx 1) :=
+    lt_of_lt_of_le (cantor aleph0) (beth_le_card_Idx 1)
   exact not_lt_of_ge hle hgt
 
 end OMA.P117893

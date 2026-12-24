@@ -147,9 +147,11 @@ theorem ofSub (s : Finset ℕ) (h : s ⊆ Finset.Icc 1 11) : IsPrimorialProd (�
   simp only [Finset.mem_Icc] at this
   exact (hQ k this.2).symm
 
-theorem memS (t a b c : ℕ) (s : Finset ℕ) (hs : s ⊆ Finset.Icc 1 11) (ht : (∏ k ∈ s, pv k) = t)
-    (ha : 0 < a) (hb : 0 < b) (habc : a ^ 2 + b ^ 2 = c ^ 2) (hcop : Nat.Coprime a b)
-    (hab : 2 * t = a * b) : t ∈ S :=
+theorem memS (t a b c : ℕ) (s : Finset ℕ) (hs : s ⊆ Finset.Icc 1 11 := by decide +kernel)
+    (ht : (∏ k ∈ s, pv k) = t := by decide +kernel) (ha : 0 < a := by norm_num)
+    (hb : 0 < b := by norm_num) (habc : a ^ 2 + b ^ 2 = c ^ 2 := by norm_num)
+    (hcop : Nat.Coprime a b := by norm_num) (hab : 2 * t = a * b := by norm_num) :
+    t ∈ S :=
   ⟨⟨a, b, c, ha, hb, habc, hcop, hab⟩, ht ▸ ofSub s hs⟩
 
 def T : List ℕ := [6, 30, 60, 180, 210, 2310, 4620, 60060, 510510, 10810800, 116396280]
@@ -162,32 +164,20 @@ theorem hT : ∀ x ∈ T, x ∈ S := by
   intro x hx
   simp only [T, List.mem_cons, List.not_mem_nil, or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact memS _ 3 4 5 {2} (by decide +kernel) (by decide +kernel)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact memS _ 5 12 13 {3} (by decide +kernel) (by decide +kernel)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact memS _ 8 15 17 {1, 3} (by decide +kernel) (by decide +kernel)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact memS _ 9 40 41 {2, 3} (by decide +kernel) (by decide +kernel)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact memS _ 12 35 37 {4} (by decide +kernel) (by decide +kernel)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact memS _ 21 220 221 {5} (by decide +kernel) (by decide +kernel)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact memS _ 88 105 137 {1, 5} (by decide +kernel) (by decide +kernel)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact memS _ 231 520 569 {1, 6} (by decide +kernel) (by decide +kernel)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact memS _ 715 1428 1597 {7} (by decide +kernel) (by decide +kernel)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact memS _ 351 61600 61601 {1, 2, 3, 6} (by decide +kernel) (by decide +kernel)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact memS _ 9945 23408 25433 {1, 2, 8} (by decide +kernel) (by decide +kernel)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact memS _ 3 4 5 {2}
+  · exact memS _ 5 12 13 {3}
+  · exact memS _ 8 15 17 {1, 3}
+  · exact memS _ 9 40 41 {2, 3}
+  · exact memS _ 12 35 37 {4}
+  · exact memS _ 21 220 221 {5}
+  · exact memS _ 88 105 137 {1, 5}
+  · exact memS _ 231 520 569 {1, 6}
+  · exact memS _ 715 1428 1597 {7}
+  · exact memS _ 351 61600 61601 {1, 2, 3, 6}
+  · exact memS _ 9945 23408 25433 {1, 2, 8}
 
 theorem hXS : (200560490130 : ℕ) ∈ S :=
-  memS _ 168245 2384148 2390077 {11} (by decide +kernel) (by decide +kernel)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  memS _ 168245 2384148 2390077 {11}
 
 theorem hmem (x : ℕ) (hx : x ∈ S) (hlt : x < 200560490130) : x ∈ T := by
   obtain ⟨hA, s, hs0, hxs⟩ := hx

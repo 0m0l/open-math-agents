@@ -1,118 +1,44 @@
 import OMAStatements.S_mo_474241
-
-open OMA.S_mo_474241
-
-namespace InformationScore
-
-/- A supporting line for the entropy summand, including the endpoint zero. -/
-private theorem tangent {x y a : ℝ} (hx : 0 ≤ x) (hy : 0 < y) (ha : 0 < a) :
-    y * Real.log (y/a) + (1 + Real.log (y/a)) * (x-y) ≤ x * Real.log (x/a) := by
-  rcases hx.eq_or_lt with h | h
-  · subst x
-    nlinarith
-  have hh := mul_le_mul_of_nonneg_right
-    (Real.self_sub_one_le_mul_log (div_nonneg hx hy.le)) hy.le
-  have ht : (x/y)*y = x := div_mul_cancel₀ x hy.ne'
-  have hh' : x-y ≤ x * Real.log (x/y) := by
-    calc
-      x-y = (x/y-1)*y := by rw [sub_mul, ht, one_mul]
-      _ ≤ (x/y*Real.log (x/y))*y := hh
-      _ = x*Real.log (x/y) := by rw [mul_right_comm, ht]
-  rw [Real.log_div h.ne' hy.ne'] at hh'
-  rw [Real.log_div hy.ne' ha.ne', Real.log_div h.ne' ha.ne']
-  linarith
-
-private theorem minimizes {u v w m : ℝ} (hu : 0 < u) (hv : 0 < v) (hw : 0 < w)
-    (hm : 0 < m) (hz : 0 < 1-2*m)
-    (hs : Real.log (m/u) + Real.log (m/v) = 2*Real.log ((1-2*m)/w)) :
-    ∀ r ∈ Set.Icc (0:ℝ) (1/2), kl u v w m ≤ kl u v w r := by
-  intro r hr
-  have hres : 0 ≤ 1-2*r := by linarith [hr.2]
-  have he := congrArg (fun x : ℝ => (r-m)*x) hs
-  unfold kl
-  linarith only [tangent hr.1 hm hu, tangent hr.1 hm hv, tangent hres hz hw, he]
-
-private theorem affinity (A B : ℝ) (ha : 0 ≤ A) (hb : 0 ≤ B)
-    (hn : A^2/2+B^2=7/8) :
-    IsLeast ((fun r : ℝ => 2-2*(A*Real.sqrt r+B*Real.sqrt (1-2*r))) ''
-      Set.Icc (0:ℝ) (1/2)) (2-2*Real.sqrt (7/8)) := by
-  let D : ℝ := Real.sqrt (7/8)
-  have hd : 0 < D := Real.sqrt_pos.2 (by norm_num)
-  have hd2 : D^2 = 7/8 := Real.sq_sqrt (by norm_num)
-  let p := A/(2*D)
-  let q := B/D
-  have hp : 0 ≤ p := div_nonneg ha (by positivity)
-  have hq : 0 ≤ q := div_nonneg hb hd.le
-  have hpq : 2*p^2+q^2=1 := by
-    dsimp only [p,q]
-    field_simp
-    nlinarith only [hn,hd2]
-  have hatt : A*p+B*q=D := by
-    dsimp only [p,q]
-    field_simp
-    nlinarith only [hn,hd2]
-  constructor
-  · refine ⟨p^2, ⟨sq_nonneg _, by nlinarith [sq_nonneg q]⟩, ?_⟩
-    change 2-2*(A*Real.sqrt (p^2)+B*Real.sqrt (1-2*p^2))=2-2*D
-    rw [show 1-2*p^2=q^2 by linarith, Real.sqrt_sq hp, Real.sqrt_sq hq, hatt]
-  · rintro _ ⟨r,hr,rfl⟩
-    let x := Real.sqrt r
-    let y := Real.sqrt (1-2*r)
-    have hx : x^2=r := Real.sq_sqrt hr.1
-    have hy : y^2=1-2*r := Real.sq_sqrt (by linarith [hr.2])
-    have hc : 2*x^2+y^2=1 := by linarith
-    have hi : (A*x+B*y)^2 + (A*y-2*B*x)^2/2 = (A^2/2+B^2)*(2*x^2+y^2) := by ring
-    rw [hn,hc,mul_one,←hd2] at hi
-    have hs : (A*x+B*y)^2 ≤ D^2 := by linarith [sq_nonneg (A*y-2*B*x)]
-    have hl : A*x+B*y ≤ D := (abs_le_of_sq_le_sq' hs hd.le).2
-    change 2-2*D ≤ 2-2*(A*x+B*y)
-    linarith
-
-theorem result : type_of% @OMA.S_mo_474241.main := by
-  intro L
-  let t : ℝ := min (1/16) (Real.exp L/16)
-  let a := t+1/2
-  let w := 1-a^2-t^2
-  let m := (4/3:ℝ)*a*t
-  have ht : 0<t := lt_min (by norm_num) (by positivity)
-  have hs : t≤1/16 := min_le_left _ _
-  have he : t≤Real.exp L/16 := min_le_right _ _
-  have ha : 0<a := by dsimp only [a]; positivity
-  have hw : 0<w := by
-    dsimp only [w,a]
-    nlinarith [mul_nonneg (sub_nonneg.mpr hs) (show 0 ≤ 1/16+t by linarith)]
-  have hm : 0 < m := by dsimp only [m]; positivity
-  have hz : 1-2*m=(4/3:ℝ)*w := by dsimp only [m,w,a]; ring
-  have hzp : 0<1-2*m := by rw [hz]; positivity
-  have hu : 0<a^2 := sq_pos_of_pos ha
-  have hv : 0<t^2 := sq_pos_of_pos ht
-  refine ⟨a^2,t^2,w,m,hu,hv,hw,by dsimp only [w]; ring,⟨hm.le, by linarith⟩,?_,?_,?_⟩
-  · apply minimizes hu hv hw hm hzp
-    rw [←Real.log_mul (div_pos hm hu).ne' (div_pos hm hv).ne']
-    have hprod : m/a^2*(m/t^2)=(4/3:ℝ)^2 := by
-      dsimp only [m]
-      field_simp
-    rw [hprod, Real.log_pow, hz, mul_div_cancel_right₀ _ hw.ne']
-    norm_num
-  · have hn : (a+t)^2/2+(Real.sqrt w)^2=7/8 := by
-      rw [Real.sq_sqrt hw.le]
-      dsimp only [w,a]
-      ring
-    have hf : hell (a^2) (t^2) w = (fun r : ℝ => 2-2*((a+t)*Real.sqrt r+Real.sqrt w*Real.sqrt (1-2*r))) := by
-      funext r
-      simp only [hell, Real.sqrt_sq ha.le, Real.sqrt_sq ht.le]
-    rw [hf]
-    exact
-      affinity (a+t) (Real.sqrt w) (add_nonneg ha.le ht.le) (Real.sqrt_nonneg _) hn
-  · have hh : (4/3:ℝ)*t < Real.exp L*a := by
-      dsimp only [a]
-      nlinarith [mul_nonneg (Real.exp_pos L).le ht.le]
-    have hscore : m/a^2 < Real.exp L := by
-      apply (div_lt_iff₀ hu).2
-      dsimp only [m]
-      nlinarith only [mul_lt_mul_of_pos_right hh ha]
-    simpa only [Real.log_exp] using Real.log_lt_log (div_pos hm hu) hscore
-
-end InformationScore
-
-theorem OMA.solution : type_of% @OMA.S_mo_474241.main := InformationScore.result
+open Real OMA.S_mo_474241 Set
+theorem OMA.solution:type_of% @OMA.S_mo_474241.main:=by
+ intro L
+ let t:=min 1 (exp L)/4
+ let a:=t+1/2
+ let w:=1-a^2-t^2
+ let m:=4/3*a*t
+ have ht:0<t:=by positivity
+ have hs:t≤1/4:=by dsimp [t];linarith [min_le_left 1 (exp L)]
+ have he:4*t≤exp L:=by dsimp [t];linarith [min_le_right 1 (exp L)]
+ have ha:0<a:=by dsimp [a];positivity
+ have hw:0<w:=by dsimp [w,a];nlinarith
+ have hm:0< m:=by dsimp [m];positivity
+ have hz:1-2*m=4/3*w:=by dsimp [m,w,a];ring
+ have hzp:0<1-2*m:=by rw [hz];positivity
+ have hu:0<a^2:=by positivity
+ have hv:0<t^2:=by positivity
+ have T{x y c:ℝ}(hx:0≤x)(hy:0<y)(hc:0<c):y*log (y/c)+(1+log (y/c))*(x-y)≤x*log (x/c):=by
+  rcases hx.eq_or_lt with rfl|h;nlinarith
+  have:=mul_le_mul_of_nonneg_right (self_sub_one_le_mul_log (div_nonneg hx hy.le)) hy.le
+  rw [sub_mul,mul_right_comm,div_mul_cancel₀ _ hy.ne',one_mul,log_div h.ne' hy.ne'] at this
+  rw [log_div hy.ne' hc.ne',log_div h.ne' hc.ne'];linarith
+ refine ⟨a^2,t^2,w,m,hu,hv,hw,by dsimp [w];ring,⟨hm.le,by linarith⟩,?_,?_,?_⟩
+ · intro r hr
+   have h1:log (m/a^2)+log (m/t^2)=2*log ((1-2*m)/w):=by
+    rw [←log_mul (by positivity) (by positivity),show m/a^2*(m/t^2)=(4/3:ℝ)^2 by dsimp [m];field_simp,log_pow,hz,mul_div_cancel_right₀ _ hw.ne'];norm_num
+   have:=congrArg ((r-m)*·) h1
+   unfold kl
+   linarith only [T hr.1 hm hu,T hr.1 hm hv,T (by linarith [hr.2]:0≤1-2*r) hzp hw,this]
+ · have hn:(a+t)^2/2+w=7/8:=by dsimp [w,a];ring
+   constructor
+   · refine ⟨2*(a+t)^2/7,⟨by positivity,by nlinarith⟩,?_⟩
+     have h2:1-2*(2*(a+t)^2/7)=8*w/7:=by linarith
+     simp only [hell,sqrt_sq ha.le,sqrt_sq ht.le,h2]
+     rw [show 2*(a+t)^2/7=(a+t)^2*(2/7) by ring,show 8*w/7=(2*√w)^2*(2/7) by rw [mul_pow,sq_sqrt hw.le];ring,sqrt_mul (by positivity),sqrt_mul (by positivity),sqrt_sq (by positivity),sqrt_sq (by positivity)]
+     have h3:√(2/7:ℝ)=4/7*√(7/8):=by rw [show (2/7:ℝ)=(4/7)^2*(7/8) by norm_num,sqrt_mul (by positivity),sqrt_sq (by positivity)]
+     rw [h3];ring_nf;rw [sq_sqrt hw.le];nlinarith [hn,sqrt_nonneg (7/8:ℝ)]
+   · rintro _ ⟨r,hr,rfl⟩
+     simp only [hell,sqrt_sq ha.le,sqrt_sq ht.le]
+     have:((a+t)*√r+√w*√(1-2*r))^2≤7/8:=by
+      nlinarith [sq_nonneg ((a+t)*√(1-2*r)-2*√w*√r),sq_sqrt hr.1,sq_sqrt (show 0≤1-2*r by linarith [hr.2]),sq_sqrt hw.le]
+     linarith [le_sqrt_of_sq_le this]
+ · exact (log_lt_iff_lt_exp (by positivity)).2 <| (div_lt_iff₀ hu).2 <| by dsimp [m];linarith [mul_lt_mul_of_pos_right (show 4/3*t<exp L*a by dsimp [a];nlinarith [exp_pos L]) ha]

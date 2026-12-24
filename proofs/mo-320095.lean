@@ -2,443 +2,283 @@ import OMAStatements.S_mo_320095
 
 open OMA.S_mo_320095
 
-namespace OMA.GameProof
-
-noncomputable section
+namespace OMA.P_mo_320095
 
 variable {H : Type 1} {A X Y Z : Type}
-variable {s : Sets H} {label : A → H}
 
-private theorem two_eq {a b c d : H} :
-    two s a b = two s c d ↔ (a = c ∨ a = d) ∧ (b = c ∨ b = d) ∧
-      (c = a ∨ c = b) ∧ (d = a ∨ d = b) := by
-  classical
-  have mem (x y z : H) :
-      z ∈ Set.range (fun t : Bool => if t then x else y) ↔ z = x ∨ z = y := by
+theorem two_eq (s : Sets H) (a b c d : H) :
+    two s a b = two s c d ↔ a = c ∧ b = d ∨ a = d ∧ b = c := by
+  have hr (x y : H) : Set.range (fun k : Bool => if k then x else y) = {x, y} := by
+    ext z
+    simp only [Set.mem_range, Set.mem_insert_iff, Set.mem_singleton_iff]
     constructor
-    · rintro ⟨t, rfl⟩
-      cases t <;> simp
+    · rintro ⟨k, rfl⟩
+      cases k <;> simp
     · rintro (rfl | rfl)
       · exact ⟨true, rfl⟩
       · exact ⟨false, rfl⟩
-  rw [two, two, s.ext]
-  constructor
-  · intro h
-    exact ⟨(mem _ _ _).1 (h ▸ ⟨true, rfl⟩),
-      (mem _ _ _).1 (h ▸ ⟨false, rfl⟩),
-      (mem _ _ _).1 (h.symm ▸ ⟨true, rfl⟩),
-      (mem _ _ _).1 (h.symm ▸ ⟨false, rfl⟩)⟩
-  · rintro ⟨ha, hb, hc, hd⟩
-    ext z
-    simp only [mem]
-    constructor
-    · rintro (rfl | rfl) <;> assumption
-    · rintro (rfl | rfl) <;> assumption
+  rw [two, two, s.ext, hr, hr, Set.pair_eq_pair_iff]
 
-private theorem pair_inj {a b c d : H} (h : pair s a b = pair s c d) :
+theorem pair_eq (s : Sets H) {a b c d : H} (h : pair s a b = pair s c d) :
     a = c ∧ b = d := by
-  have p := (two_eq (s := s)).1 h
-  have h₁ : a = c := by
-    rcases p.1 with h | h <;> exact ((two_eq (s := s)).1 h).2.2.1.elim id id |>.symm
-  subst c
-  have h₂ : b = a ∨ b = d := by
-    rcases p.2.1 with h | h
-    · exact Or.inl (((two_eq (s := s)).1 h).2.1.elim id id)
-    · exact ((two_eq (s := s)).1 h).2.1
-  have h₃ : d = a ∨ d = b := by
-    rcases p.2.2.2 with h | h
-    · exact Or.inl (((two_eq (s := s)).1 h).2.1.elim id id)
-    · exact ((two_eq (s := s)).1 h).2.1
-  refine ⟨rfl, ?_⟩
-  rcases h₂ with he | he
-  · rcases h₃ with hd | hd
-    · exact he.trans hd.symm
-    · exact hd.symm
-  · exact he
+  simp only [pair, two_eq] at h
+  grind
 
-private theorem mem_push {f : X → Y} {b : Set (A × X)} {a : A} {v : Y} :
-    (a,v) ∈ push f b ↔ ∃ u, (a,u) ∈ b ∧ f u = v := by
-  constructor
-  · rintro ⟨⟨a',u⟩, hu, he⟩
-    have hh : a' = a ∧ f u = v := Prod.mk.injEq .. |>.mp he
-    exact ⟨u, hh.1 ▸ hu, hh.2⟩
-  · rintro ⟨u, hu, rfl⟩
-    exact ⟨(a,u), hu, rfl⟩
+theorem encode_image (s : Sets H) (l : A → H) (f : X → H) (b : Set (A × X)) :
+    Set.range (fun i : b => pair s (l i.val.1) (f i.val.2)) =
+      (fun i : A × X => pair s (l i.1) (f i.2)) '' b := by
+  calc
+    _ = _ '' Set.range (Subtype.val : b → A × X) :=
+      Set.range_comp (fun i : A × X => pair s (l i.1) (f i.2)) Subtype.val
+    _ = _ := by rw [Subtype.range_val]
 
-private theorem push_comp (f : X → Y) (g : Y → Z) (b : Set (A × X)) :
+theorem encode_push (s : Sets H) (l : A → H) (f : Y → H) (k : X → Y)
+    (b : Set (A × X)) :
+    encode s l f (push k b) = encode s l (f ∘ k) b := by
+  rw [encode, encode, s.ext, encode_image, encode_image, push, Set.image_image] <;> rfl
+
+theorem encode_inj (s : Sets H) {l : A → H} {f : X → H}
+    (hl : Function.Injective l) (hf : Function.Injective f) :
+    Function.Injective (encode s l f) := by
+  have hi : Function.Injective (fun i : A × X => pair s (l i.1) (f i.2)) := by
+    intro i j h
+    obtain ⟨h₁, h₂⟩ := pair_eq s h
+    exact Prod.ext (hl h₁) (hf h₂)
+  intro b c h
+  unfold encode at h
+  rw [s.ext, encode_image, encode_image] at h
+  exact hi.image_injective h
+
+theorem push_comp (f : X → Y) (g : Y → Z) (b : Set (A × X)) :
     push g (push f b) = push (g ∘ f) b := by
-  rw [push, push, push, Set.image_image]
-  rfl
+  rw [push, push, push, Set.image_image] <;> rfl
 
-private theorem hom_comp {c : X → Set (A × X)} {d : Y → Set (A × Y)}
-    {t : Z → Set (A × Z)} {f : X → Y} {g : Y → Z}
-    (hf : Hom c d f) (hg : Hom d t g) : Hom c t (g ∘ f) := by
-  intro x
-  change t (g (f x)) = _
-  rw [hg, hf, push_comp]
-
-private theorem mk_push_le (f : X → Y) (b : Set (A × X)) :
-    Cardinal.mk ↥(push f b) ≤ Cardinal.mk ↥b :=
-  Cardinal.mk_le_of_surjective (f := fun i : b => (⟨Prod.map id f i, ⟨i, i.2, rfl⟩⟩ : push f b))
-    (by rintro ⟨_, i, hi, rfl⟩; exact ⟨⟨i, hi⟩, rfl⟩)
-
-private theorem encode_push (f : X → Y) (g : Y → H) (b : Set (A × X)) :
-    encode s label g (push f b) = encode s label (g ∘ f) b := by
-  unfold encode
-  apply (s.ext _ _).2
-  ext z
-  constructor
-  · rintro ⟨⟨⟨a,v⟩, hv⟩, rfl⟩
-    obtain ⟨u, hu, rfl⟩ := mem_push.1 hv
-    exact ⟨⟨(a,u), hu⟩, rfl⟩
-  · rintro ⟨⟨⟨a,u⟩, hu⟩, rfl⟩
-    exact ⟨⟨(a,f u), mem_push.2 ⟨u,hu,rfl⟩⟩, rfl⟩
-
-private theorem encode_match (hl : Function.Injective label)
-    {f : X → H} {g : Y → H} {b : Set (A × X)} {d : Set (A × Y)}
-    (h : encode s label f b = encode s label g d) {a : A} {u : X}
-    (hu : (a,u) ∈ b) : ∃ v, (a,v) ∈ d ∧ f u = g v := by
-  have hr := (s.ext _ _).1 h
-  have hm : pair s (label a) (f u) ∈
-      Set.range (fun j : d => pair s (label j.val.1) (g j.val.2)) :=
-    hr ▸ (show pair s (label a) (f u) ∈
-      Set.range (fun i : b => pair s (label i.val.1) (f i.val.2)) from ⟨⟨(a,u),hu⟩,rfl⟩)
-  obtain ⟨⟨⟨a',v⟩, hv⟩, he⟩ := hm
-  obtain ⟨ha,hv'⟩ := pair_inj he
-  exact ⟨v, hl ha ▸ hv, hv'.symm⟩
-
-private theorem encode_inj (hl : Function.Injective label) {f : X → H}
-    (hf : Function.Injective f) : Function.Injective (encode s label f) := by
-  intro b d h
-  ext ⟨a,u⟩
-  exact ⟨fun hu => by obtain ⟨v,hv,he⟩ := encode_match hl h hu; rwa [hf he],
-    fun hu => by obtain ⟨v,hv,he⟩ := encode_match hl h.symm hu; rwa [hf he]⟩
-
-private theorem sem_exists (hs : AFA s) (label : A → H) (c : X → Set (A × X)) :
-    ∃! f : X → H, ∀ x, f x = encode s label f (c x) := by
-  let double (t u : Expr X H) := Expr.node Bool (fun b => if b then t else u)
-  let t (x : X) := Expr.node ↥(c x) fun i =>
-    double (double (.param (label i.val.1)) (.param (label i.val.1))) (double (.param (label i.val.1)) (.var i.val.2))
-  have he (f : X → H) (p q : Expr X H) :
-      eval s f (double p q) = two s (eval s f p) (eval s f q) := by
-    unfold double two
-    rw [eval]
-    congr 1
-    funext b
-    cases b <;> rfl
-  have ht (f : X → H) (x : X) : eval s f (t x) = encode s label f (c x) := by
-    unfold t encode
-    rw [eval]
-    congr 1
-    funext i
-    rw [he, he, he]
+theorem push_id (b : Set (A × X)) : push id b = b := by
+  have h : Prod.map (id : A → A) (id : X → X) = id := by
+    funext p
+    cases p
     rfl
-  simpa only [ht] using hs X t (fun x => ⟨_, _, rfl⟩)
+  simp [push, h]
 
-private def sem (hs : AFA s) (label : A → H) (c : X → Set (A × X)) : X → H :=
-  (sem_exists hs label c).exists.choose
+theorem solutions (s : Sets H) (hs : AFA s) (l : A → H) (c : X → Set (A × X)) :
+    ∃! f : X → H, ∀ x, f x = encode s l f (c x) := by
+  let t₂ (a b : Expr X H) : Expr X H := .node Bool (fun k => if k then a else b)
+  have he (f : X → H) (a b : Expr X H) :
+      eval s f (t₂ a b) = two s (eval s f a) (eval s f b) := by
+    unfold t₂ two
+    rw [eval]
+    congr 1
+    funext k
+    cases k <;> rfl
+  let t (x : X) : Expr X H := .node (c x) (fun i =>
+    t₂ (t₂ (.param (l i.val.1)) (.param (l i.val.1)))
+      (t₂ (.param (l i.val.1)) (.var i.val.2)))
+  have ht (f : X → H) (x : X) : eval s f (t x) = encode s l f (c x) := by
+    simp [t, eval, encode, pair, he]
+  simpa only [ht] using hs X t (fun x => ⟨c x, _, rfl⟩)
 
-private theorem sem_eq (hs : AFA s) (c : X → Set (A × X)) (x : X) :
-    sem hs label c x = encode s label (sem hs label c) (c x) :=
-  (sem_exists hs label c).exists.choose_spec x
-
-private theorem sem_unique (hs : AFA s) {c : X → Set (A × X)} {f : X → H}
-    (hf : ∀ x, f x = encode s label f (c x)) : f = sem hs label c :=
-  (sem_exists hs label c).unique hf (sem_eq hs c)
-
-private theorem sem_hom (hs : AFA s) {c : X → Set (A × X)} {d : Y → Set (A × Y)}
-    {f : X → Y} (hf : Hom c d f) (x : X) :
-    sem hs label d (f x) = sem hs label c x := by
-  have hh : sem hs label d ∘ f = sem hs label c := sem_unique hs (fun u => by
-    change sem hs label d (f u) = _
-    rw [sem_eq hs d (f u), hf, encode_push])
-  exact congrFun hh x
-
-private theorem sem_matches (hs : AFA s) (hl : Function.Injective label)
-    {c : X → Set (A × X)} {d : Y → Set (A × Y)} (x : X) (y : Y) :
-    sem hs label c x = sem hs label d y ↔ ∃ R, Matches c d R ∧ R x y := by
-  constructor
-  · intro h
-    refine ⟨fun u v => sem hs label c u = sem hs label d v, ?_, h⟩
-    intro u v huv a
-    change sem hs label c u = sem hs label d v at huv
-    rw [sem_eq hs c u, sem_eq hs d v] at huv
-    exact ⟨fun w hw => encode_match hl huv hw, fun w hw => by
-      obtain ⟨z,hz,he⟩ := encode_match hl huv.symm hw
-      exact ⟨z,hz,he.symm⟩⟩
-  · rintro ⟨R, hR, hxy⟩
-    let P := {p : X × Y // R p.1 p.2}
-    let l (p : P) := p.val.1
-    let r (p : P) := p.val.2
-    let t (p : P) : Set (A × P) :=
-      {q | (q.1,l q.2) ∈ c (l p) ∧ (q.1,r q.2) ∈ d (r p)}
-    have h₁ : Hom t c l := by
-      intro p
-      ext ⟨a,u⟩
-      rw [mem_push]
-      constructor
-      · intro hu
-        obtain ⟨v,hv,h'⟩ := (hR _ _ p.2 a).1 u hu
-        exact ⟨⟨(u,v),h'⟩, ⟨hu,hv⟩, rfl⟩
-      · rintro ⟨q,hq,rfl⟩
-        exact hq.1
-    have h₂ : Hom t d r := by
-      intro p
-      ext ⟨a,v⟩
-      rw [mem_push]
-      constructor
-      · intro hv
-        obtain ⟨u,hu,h'⟩ := (hR _ _ p.2 a).2 v hv
-        exact ⟨⟨(u,v),h'⟩, ⟨hu,hv⟩, rfl⟩
-      · rintro ⟨q,hq,rfl⟩
-        exact hq.2
-    exact (sem_hom (label := label) hs h₁ ⟨(x,y),hxy⟩).trans
-      (sem_hom (label := label) hs h₂ ⟨(x,y),hxy⟩).symm
-
-private def edgeEmbedding {κ : Cardinal} {c : X → Set (A × X)}
-    (hc : Bounded κ c) (x : X) : c x ↪ κ.out :=
-  Classical.choice ((Cardinal.le_def _ _).1 (by rw [Cardinal.mk_out]; exact (hc x).le))
-
-private def advance {κ : Cardinal} {c : X → Set (A × X)}
-    (hc : Bounded κ c) (x : X) (k : κ.out) : X := by
+theorem codes (s : Sets H) (l : A → H) (κ : Cardinal)
+    (v : ∀ {T : Type}, (T → Set (A × T)) → T → H)
+    (hv : ∀ {T U : Type} {c : T → Set (A × T)} {d : U → Set (A × U)}
+      {f : T → U}, Hom c d f → ∀ x, v c x = v d (f x))
+    (c : X → Set (A × X)) (hc : Bounded κ c) (x : X) :
+    ∃ (b : List κ.out → Set (A × List κ.out)), Bounded κ b ∧ v b [] = v c x := by
   classical
-  exact if h : ∃ i : c x, edgeEmbedding hc x i = k then h.choose.val.2 else x
+  let j (u : X) : (c u) ↪ κ.out := Classical.choice
+    ((Cardinal.le_def _ _).1 (by rw [Cardinal.mk_out]; exact (hc u).le))
+  let step (u : X) (k : κ.out) : X :=
+    if h : ∃ i, j u i = k then (Classical.choose h).val.2 else u
+  have hstep (u : X) (i : c u) : step u (j u i) = i.val.2 := by
+    have h : ∃ q, j u q = j u i := ⟨i, rfl⟩
+    have he : (Classical.choose h).val.2 = i.val.2 :=
+      congrArg (fun q : c u => q.val.2) ((j u).injective (Classical.choose_spec h))
+    exact (dif_pos h).trans he
+  let p : List κ.out → X := List.rec x (fun k _ u => step u k)
+  let liftEdge (u : List κ.out) (i : c (p u)) : A × List κ.out :=
+    (i.val.1, j (p u) i :: u)
+  let b (u : List κ.out) := Set.range (liftEdge u)
+  have hp : Hom b c p := by
+    intro u
+    change c (p u) = Prod.map id p '' Set.range (liftEdge u)
+    rw [← Set.range_comp]
+    have he : Prod.map id p ∘ liftEdge u = (Subtype.val : c (p u) → A × X) := by
+      funext i
+      exact Prod.ext rfl (hstep (p u) i)
+    rw [he, Subtype.range_val]
+  exact ⟨b, fun u => lt_of_le_of_lt Cardinal.mk_range_le (hc (p u)), hv hp []⟩
 
-private theorem advance_edge {κ : Cardinal} {c : X → Set (A × X)}
-    (hc : Bounded κ c) (x : X) (i : c x) :
-    advance hc x (edgeEmbedding hc x i) = i.val.2 := by
-  have h : ∃ j : c x, edgeEmbedding hc x j = edgeEmbedding hc x i := ⟨i,rfl⟩
-  unfold advance
-  rw [dif_pos h, (edgeEmbedding hc x).injective h.choose_spec]
-
-private def walk {κ : Cardinal} {c : X → Set (A × X)}
-    (hc : Bounded κ c) (x : X) : List κ.out → X
-  | [] => x
-  | k :: ks => advance hc (walk hc x ks) k
-
-private def unfoldEdges {κ : Cardinal} {c : X → Set (A × X)}
-    (hc : Bounded κ c) (x : X) (p : List κ.out) : Set (A × List κ.out) :=
-  Set.range fun i : c (walk hc x p) => (i.val.1, edgeEmbedding hc _ i :: p)
-
-private theorem unfold_bounded {κ : Cardinal} {c : X → Set (A × X)}
-    (hc : Bounded κ c) (x : X) : Bounded κ (unfoldEdges hc x) :=
-  fun p => lt_of_le_of_lt Cardinal.mk_range_le (hc (walk hc x p))
-
-private theorem unfold_hom {κ : Cardinal} {c : X → Set (A × X)}
-    (hc : Bounded κ c) (x : X) : Hom (unfoldEdges hc x) c (walk hc x) := by
-  intro p
-  ext ⟨a,u⟩
-  rw [mem_push]
-  constructor
-  · intro hu
-    let i : c (walk hc x p) := ⟨(a,u),hu⟩
-    exact ⟨edgeEmbedding hc _ i :: p, ⟨i,rfl⟩, advance_edge hc _ i⟩
-  · rintro ⟨q, ⟨i,hi⟩, he⟩
-    have ha := congrArg Prod.fst hi
-    have hq := congrArg Prod.snd hi
-    change i.val.1 = a at ha
-    change edgeEmbedding hc _ i :: p = q at hq
-    subst q
-    change advance hc (walk hc x p) (edgeEmbedding hc _ i) = u at he
-    rw [advance_edge] at he
-    have hh : i.val = (a,u) := Prod.ext ha he
-    exact hh ▸ i.2
-
-private abbrev Code (A : Type) (κ : Cardinal) :=
-  {c : List κ.out → Set (A × List κ.out) // Bounded κ c} × List κ.out
-
-private def value (hs : AFA s) (label : A → H) {κ : Cardinal} (p : Code A κ) : H :=
-  sem hs label p.1.val p.2
-
-private def codeSetoid (hs : AFA s) (label : A → H) (κ : Cardinal) : Setoid (Code A κ) :=
-  Setoid.ker (value hs label)
-
-private abbrev Game (hs : AFA s) (label : A → H) (κ : Cardinal) :=
-  Quotient (codeSetoid hs label κ)
-
-private def embed (hs : AFA s) (label : A → H) {κ : Cardinal} :
-    Game hs label κ → H :=
-  Quotient.lift (value hs label) (fun _ _ h => h)
-
-private theorem embed_inj (hs : AFA s) (label : A → H) (κ : Cardinal) :
-    Function.Injective (embed hs label (κ := κ)) := by
-  intro g h
-  induction g using Quotient.inductionOn
-  induction h using Quotient.inductionOn
-  intro he
-  exact Quotient.sound (show (codeSetoid hs label κ).r _ _ from he)
-
-private theorem has_game (hs : AFA s) (label : A → H) {κ : Cardinal}
-    {c : X → Set (A × X)} (hc : Bounded κ c) (x : X) :
-    ∃ g : Game hs label κ, embed hs label g = sem hs label c x := by
-  refine ⟨Quotient.mk _ (⟨unfoldEdges hc x, unfold_bounded hc x⟩, []), ?_⟩
-  exact (sem_hom hs (unfold_hom hc x) []).symm
-
-private def toGame (hs : AFA s) (label : A → H) {κ : Cardinal}
-    {c : X → Set (A × X)} (hc : Bounded κ c) (x : X) : Game hs label κ :=
-  (has_game hs label hc x).choose
-
-private theorem embed_toGame (hs : AFA s) (label : A → H) {κ : Cardinal}
-    {c : X → Set (A × X)} (hc : Bounded κ c) (x : X) :
-    embed hs label (toGame hs label hc x) = sem hs label c x :=
-  (has_game hs label hc x).choose_spec
-
-private def edges (hs : AFA s) (label : A → H) {κ : Cardinal}
-    (g : Game hs label κ) : Set (A × Game hs label κ) :=
-  push (toGame hs label (Quotient.out g).1.property) ((Quotient.out g).1.val (Quotient.out g).2)
-
-private theorem edges_bounded (hs : AFA s) (label : A → H) (κ : Cardinal) :
-    Bounded κ (edges hs label (κ := κ)) := by
-  intro g
-  exact lt_of_le_of_lt (mk_push_le _ _) ((Quotient.out g).1.property (Quotient.out g).2)
-
-private theorem embed_eq (hs : AFA s) (label : A → H) {κ : Cardinal} (g : Game hs label κ) :
-    embed hs label g = encode s label (embed hs label) (edges hs label g) := by
-  have he : embed hs label g = value hs label (Quotient.out g) :=
-    (congrArg (embed hs label) (Quotient.out_eq g)).symm
-  let p := Quotient.out g
-  have hf : embed hs label ∘ toGame hs label p.1.property = sem hs label p.1.val :=
-    funext (embed_toGame hs label p.1.property)
-  change embed hs label g = encode s label (embed hs label)
-    (push (toGame hs label p.1.property) (p.1.val p.2))
-  rw [encode_push, hf, he]
-  exact sem_eq hs p.1.val p.2
-
-private theorem hom_embed (hs : AFA s) (label : A → H) {κ : Cardinal}
-    {c : X → Set (A × X)} {f : X → Game hs label κ} (hf : Hom c (edges hs label) f)
-    (x : X) : embed hs label (f x) = sem hs label c x := by
-  have he : embed hs label ∘ f = sem hs label c := sem_unique hs (fun u => by
-    change embed hs label (f u) = _
-    rw [embed_eq hs label (f u), hf, encode_push])
-  exact congrFun he x
-
-private theorem toGame_hom (hs : AFA s) (hl : Function.Injective label) {κ : Cardinal}
-    {c : X → Set (A × X)} (hc : Bounded κ c) :
-    Hom c (edges hs label) (toGame hs label hc) := by
-  intro x
-  apply encode_inj hl (embed_inj hs label κ)
-  have he : embed hs label ∘ toGame hs label hc = sem hs label c :=
-    funext (embed_toGame hs label hc)
-  rw [← embed_eq, embed_toGame, encode_push, he]
-  exact sem_eq hs c x
-
-private theorem hom_unique (hs : AFA s) (label : A → H) {κ : Cardinal}
-    {c : X → Set (A × X)} {f h : X → Game hs label κ}
-    (hf : Hom c (edges hs label) f) (hh : Hom c (edges hs label) h) : f = h :=
-  funext fun x => embed_inj hs label κ ((hom_embed hs label hf x).trans (hom_embed hs label hh x).symm)
-
-private theorem edges_inj (hs : AFA s) (label : A → H) (κ : Cardinal) :
-    Function.Injective (edges hs label (κ := κ)) := by
-  intro g h he
-  apply embed_inj hs label κ
-  rw [embed_eq hs label g, embed_eq hs label h, he]
-
-private theorem push_id (b : Set (A × X)) : push id b = b := by
-  ext ⟨a,u⟩
-  simp [mem_push]
-
-private theorem edges_surj (hs : AFA s) (hl : Function.Injective label) {κ : Cardinal}
-    (b : Set (A × Game hs label κ)) (hb : Cardinal.mk ↥b < κ) :
-    ∃ g, edges hs label g = b := by
-  let G := Game hs label κ
-  let c : Option G → Set (A × Option G)
-    | none => push some b
-    | some g => push some (edges hs label g)
-  have hc : Bounded κ c := by
-    intro x
-    cases x with
-    | none => exact lt_of_le_of_lt (mk_push_le some b) hb
-    | some g => exact lt_of_le_of_lt (mk_push_le some _) (edges_bounded hs label κ g)
-  let f := toGame hs label hc
-  have hf : Hom c (edges hs label) f := toGame_hom hs hl hc
-  have hsome : Hom (edges hs label) c some := fun _ => rfl
-  have hid : Hom (edges hs label (κ := κ)) (edges hs label) id :=
-    fun g => (push_id _).symm
-  have he : f ∘ some = id := hom_unique hs label (hom_comp hsome hf) hid
-  refine ⟨f none, (hf none).trans ?_⟩
-  change push f (push some b) = b
-  rw [push_comp, he, push_id]
-
-private def reachable (c : X → Set (A × X)) (x : X) : Set X :=
-  {v | ∀ S : Set X, x ∈ S → (∀ u ∈ S, ∀ a w, (a,w) ∈ c u → w ∈ S) → v ∈ S}
-
-private theorem reachable_root (c : X → Set (A × X)) (x : X) : x ∈ reachable c x :=
-  fun _ hx _ => hx
-
-private theorem reachable_next {c : X → Set (A × X)} {x u v : X} {a : A}
-    (hu : u ∈ reachable c x) (hv : (a,v) ∈ c u) : v ∈ reachable c x :=
-  fun S hx hS => hS u (hu S hx hS) a v hv
-
-private def restrictEdges (c : X → Set (A × X)) (x : X)
-    (u : reachable c x) : Set (A × reachable c x) :=
-  Set.range fun i : c u.val => (i.val.1, ⟨i.val.2, reachable_next u.2 i.2⟩)
-
-private theorem restrict_hom (c : X → Set (A × X)) (x : X) :
-    Hom (restrictEdges c x) c Subtype.val := by
-  intro u
-  ext ⟨a,v⟩
-  rw [mem_push]
-  constructor
-  · intro hv
-    let i : c u.val := ⟨(a,v),hv⟩
-    exact ⟨⟨v,reachable_next u.2 hv⟩, ⟨i,rfl⟩, rfl⟩
-  · rintro ⟨w,⟨i,hi⟩,rfl⟩
-    have hh : i.val = (a,w.val) := congrArg (Prod.map id Subtype.val) hi
-    exact hh ▸ i.2
-
-private theorem restrict_access (c : X → Set (A × X)) (x : X) :
-    AccessibleFrom (restrictEdges c x) ⟨x,reachable_root c x⟩ := by
-  intro S hx hS v
-  let T : Set X := {w | ∃ hw : w ∈ reachable c x, (⟨w,hw⟩ : reachable c x) ∈ S}
-  have hT : x ∈ T := ⟨reachable_root c x, hx⟩
-  have hc : ∀ u ∈ T, ∀ a w, (a,w) ∈ c u → w ∈ T := by
-    rintro u ⟨hu,huS⟩ a w hw
-    refine ⟨reachable_next hu hw, hS ⟨u,hu⟩ huS a _ ?_⟩
-    exact ⟨⟨(a,w),hw⟩, rfl⟩
-  obtain ⟨hv,hvS⟩ := v.2 T hT hc
-  exact hvS
-
-private theorem game_matches (hs : AFA s) (hl : Function.Injective label) {κ : Cardinal}
+theorem match_values (s : Sets H) (l : A → H)
+    (v : ∀ {T : Type}, (T → Set (A × T)) → T → H)
+    (hv : ∀ {T U : Type} {c : T → Set (A × T)} {d : U → Set (A × U)}
+      {f : T → U}, Hom c d f → ∀ x, v c x = v d (f x))
     {c : X → Set (A × X)} {d : Y → Set (A × Y)}
-    {f : X → Game hs label κ} {h : Y → Game hs label κ}
-    (hf : Hom c (edges hs label) f) (hh : Hom d (edges hs label) h) (x : X) (y : Y) :
-    f x = h y ↔ ∃ R, Matches c d R ∧ R x y := by
-  rw [← (embed_inj hs label κ).eq_iff, hom_embed hs label hf, hom_embed hs label hh]
-  exact sem_matches hs hl x y
+    (R : X → Y → Prop) (hR : Matches c d R) {x y} (hxy : R x y) :
+    v c x = v d y := by
+  let T := {q : X × Y // R q.1 q.2}
+  let b (q : T) : Set (A × T) :=
+    {i | (i.1, i.2.val.1) ∈ c q.val.1 ∧ (i.1, i.2.val.2) ∈ d q.val.2}
+  let f (q : T) := q.val.1
+  let g (q : T) := q.val.2
+  have hf : Hom b c f := by
+    intro q
+    ext ⟨a, u⟩
+    constructor
+    · intro hu
+      obtain ⟨w, hw, hr⟩ := (hR _ _ q.property a).1 u hu
+      exact ⟨(a, ⟨(u, w), hr⟩), ⟨hu, hw⟩, rfl⟩
+    · rintro ⟨⟨a', i⟩, hi, he⟩
+      cases he
+      exact hi.1
+  have hg : Hom b d g := by
+    intro q
+    ext ⟨a, w⟩
+    constructor
+    · intro hw
+      obtain ⟨u, hu, hr⟩ := (hR _ _ q.property a).2 w hw
+      exact ⟨(a, ⟨(u, w), hr⟩), ⟨hu, hw⟩, rfl⟩
+    · rintro ⟨⟨a', i⟩, hi, he⟩
+      cases he
+      exact hi.2
+  exact (hv hf ⟨(x, y), hxy⟩).symm.trans (hv hg ⟨(x, y), hxy⟩)
 
-private theorem game_minimal (hs : AFA s) (hl : Function.Injective label)
-    {κ : Cardinal} (g : Game hs label κ) :
-    ∃ (X : Type) (c : X → Set (A × X)) (x : X) (f : X → Game hs label κ),
-      Bounded κ c ∧ Hom c (edges hs label) f ∧ f x = g ∧ Minimal c x := by
-  let d := edges hs label (κ := κ)
-  have hh := restrict_hom d g
-  refine ⟨reachable d g, restrictEdges d g, ⟨g,reachable_root d g⟩, Subtype.val,
-    fun u => lt_of_le_of_lt Cardinal.mk_range_le (edges_bounded hs label κ u.val),
-    hh, rfl, restrict_access d g, ?_⟩
-  intro R hR u v huv
-  exact Subtype.ext ((game_matches hs hl hh hh u v).2 ⟨R,hR,huv⟩)
+theorem match_hom {G : Type} {c : X → Set (A × X)} {d : Y → Set (A × Y)}
+    {b : G → Set (A × G)} {f : X → G} {g : Y → G} (hf : Hom c b f)
+    (hg : Hom d b g) : Matches c d (fun x y => f x = g y) := by
+  intro x y h a
+  have he := (hf x).symm.trans (congrArg b h |>.trans (hg y))
+  constructor
+  · intro u hu
+    have hm : (a, f u) ∈ push g (d y) := he ▸ ⟨(a, u), hu, rfl⟩
+    obtain ⟨⟨a', w⟩, hw, hh⟩ := hm
+    have ha : a' = a := congrArg Prod.fst hh
+    subst a'
+    exact ⟨w, hw, (congrArg Prod.snd hh).symm⟩
+  · intro w hw
+    have hm : (a, g w) ∈ push f (c x) := he.symm ▸ ⟨(a, w), hw, rfl⟩
+    obtain ⟨⟨a', u⟩, hu, hh⟩ := hm
+    have ha : a' = a := congrArg Prod.fst hh
+    subst a'
+    exact ⟨u, hu, congrArg Prod.snd hh⟩
 
-end
-end OMA.GameProof
+end OMA.P_mo_320095
 
-open OMA.GameProof
+open OMA.P_mo_320095
 
 theorem OMA.solution : type_of% @OMA.S_mo_320095.main := by
-  intro H s hs A label hl κ
-  refine ⟨Game hs label κ, embed hs label, edges hs label, embed_inj hs label κ,
-    edges_bounded hs label κ, embed_eq hs label, ?_, ?_, ?_, game_minimal hs hl, ?_⟩
-  · intro b hb
-    obtain ⟨g,hg⟩ := edges_surj hs hl b hb
-    exact ⟨g,hg,fun h hh => edges_inj hs label κ (hh.trans hg.symm)⟩
-  · intro X c hc
-    exact ⟨toGame hs label hc, toGame_hom hs hl hc,
-      fun f hf => hom_unique hs label hf (toGame_hom hs hl hc)⟩
+  classical
+  intro H s hs A l hl κ
+  let v {T : Type} (c : T → Set (A × T)) := (solutions s hs l c).choose
+  have ve {T : Type} (c : T → Set (A × T)) (x : T) :
+      v c x = encode s l (v c) (c x) := (solutions s hs l c).choose_spec.1 x
+  have vu {T : Type} (c : T → Set (A × T)) (f : T → H)
+      (hf : ∀ x, f x = encode s l f (c x)) : f = v c :=
+    (solutions s hs l c).choose_spec.2 f hf
+  have hv {T U : Type} {c : T → Set (A × T)} {d : U → Set (A × U)}
+      {f : T → U} (hf : Hom c d f) (x : T) : v c x = v d (f x) := by
+    have he := vu c (v d ∘ f) (fun u => by
+      change v d (f u) = _
+      rw [ve d (f u), hf u, encode_push])
+    exact (congrFun he x).symm
+  let C := {b : List κ.out → Set (A × List κ.out) // Bounded κ b} × List κ.out
+  let cv (q : C) := v q.1.val q.2
+  let G : Type := Shrink (Set.range cv)
+  let e (g : G) := ((equivShrink (Set.range cv)).symm g).val
+  have ei : Function.Injective e := Subtype.val_injective.comp (equivShrink _).symm.injective
+  have er (g : G) : ∃ q : C, cv q = e g := ((equivShrink (Set.range cv)).symm g).property
+  have cover {T : Type} (c : T → Set (A × T)) (hc : Bounded κ c) (x : T) :
+      ∃ g : G, e g = v c x := by
+    obtain ⟨b, hb, he⟩ := codes s l κ @v @hv c hc x
+    let q : C := (⟨b, hb⟩, [])
+    exact ⟨equivShrink _ ⟨cv q, q, rfl⟩, by simpa [e] using he⟩
+  let F {T : Type} (c : T → Set (A × T)) (hc : Bounded κ c) (x : T) :=
+    (cover c hc x).choose
+  have Fe {T : Type} (c : T → Set (A × T)) (hc : Bounded κ c) (x : T) :
+      e (F c hc x) = v c x := (cover c hc x).choose_spec
+  let d (g : G) : Set (A × G) :=
+    let q := (er g).choose
+    push (F q.1.val q.1.property) (q.1.val q.2)
+  have db : Bounded κ d := fun g => lt_of_le_of_lt Cardinal.mk_image_le
+    ((er g).choose.1.property (er g).choose.2)
+  have de (g : G) : e g = encode s l e (d g) := by
+    let q := (er g).choose
+    have hq : e g = v q.1.val q.2 := (er g).choose_spec.symm
+    change e g = encode s l e (push (F q.1.val q.1.property) (q.1.val q.2))
+    rw [encode_push, show e ∘ F q.1.val q.1.property = v q.1.val from
+      funext (Fe q.1.val q.1.property), ← ve]
+    exact hq
+  have fh {T : Type} (c : T → Set (A × T)) (hc : Bounded κ c) : Hom c d (F c hc) := by
+    intro x
+    apply encode_inj s hl ei
+    rw [← de (F c hc x), encode_push, show e ∘ F c hc = v c from funext (Fe c hc),
+      Fe c hc x, ve c x]
+  have vh {T : Type} {c : T → Set (A × T)} {f : T → G} (hf : Hom c d f) (x : T) :
+      e (f x) = v c x := by
+    have he := vu c (e ∘ f) (fun u => by
+      change e (f u) = _
+      rw [de, hf u, encode_push])
+    exact congrFun he x
+  have ds (b : Set (A × G)) (hb : Cardinal.mk ↥b < κ) : ∃! g, d g = b := by
+    let T := {p : Set (A × G) // Cardinal.mk ↥p < κ}
+    let i (g : G) : T := ⟨d g, db g⟩
+    let c (p : T) := push i p.val
+    have hc : Bounded κ c := fun p => lt_of_le_of_lt Cardinal.mk_image_le p.property
+    have hi : Hom d c i := fun _ => rfl
+    have hf := fh c hc
+    have hid : Hom d d (id : G → G) := fun g => (push_id (d g)).symm
+    have hfi (g : G) : F c hc (i g) = g := ei <|
+      (Fe c hc (i g)).trans ((hv hi g).symm.trans (vh hid g).symm)
+    have he : d (F c hc ⟨b, hb⟩) = b := by
+      change _ = _
+      rw [hf ⟨b, hb⟩]
+      change push (F c hc) (push i b) = b
+      rw [push_comp, show F c hc ∘ i = id from funext hfi, push_id]
+    exact ⟨_, he, fun g hg => ei ((de g).trans
+      ((congrArg (encode s l e) (hg.trans he.symm)).trans (de _).symm))⟩
+  refine ⟨G, e, d, ei, db, de, ds, ?_, ?_, ?_, ?_⟩
+  · intro T c hc
+    exact ⟨F c hc, fh c hc, fun f hf => funext (fun x => ei ((vh hf x).trans (Fe c hc x).symm))⟩
   · ext z
     constructor
-    · rintro ⟨g,rfl⟩
-      exact ⟨edges hs label g, edges_bounded hs label κ g, (embed_eq hs label g).symm⟩
-    · rintro ⟨b,hb,rfl⟩
-      obtain ⟨g,rfl⟩ := edges_surj hs hl b hb
-      exact ⟨g,embed_eq hs label g⟩
-  · intro X Y c c' f h hf hh x y
-    exact game_matches hs hl hf hh x y
+    · rintro ⟨g, rfl⟩
+      exact ⟨d g, db g, (de g).symm⟩
+    · rintro ⟨b, hb, rfl⟩
+      obtain ⟨g, hg, _⟩ := ds b hb
+      exact ⟨g, (de g).trans (congrArg (encode s l e) hg)⟩
+  · intro g
+    let closed (S : Set G) : Prop := ∀ u ∈ S, ∀ a w, (a,w) ∈ d u → w ∈ S
+    let S : Set G := {w | ∀ U : Set G, g ∈ U → closed U → w ∈ U}
+    have hg : g ∈ S := fun U h _ => h
+    have hS : closed S := fun u hu a w hw U hU hC => hC u (hu U hU hC) a w hw
+    let c (u : S) : Set (A × S) := {i | (i.1, i.2.val) ∈ d u.val}
+    let f : S → G := Subtype.val
+    have hf : Hom c d f := by
+      intro u
+      ext ⟨a,w⟩
+      constructor
+      · intro hw
+        exact ⟨(a, ⟨w, hS u u.property a w hw⟩), hw, rfl⟩
+      · rintro ⟨⟨a', w'⟩, hw, he⟩
+        cases he
+        exact hw
+    have hc : Bounded κ c := fun u => lt_of_le_of_lt
+      (Cardinal.mk_le_of_injective (f := fun i : c u =>
+        (⟨(i.val.1, i.val.2.val), i.property⟩ : d u.val)) (by
+          intro i j h
+          exact Subtype.ext (Prod.ext (congrArg (fun p => p.val.1) h)
+            (Subtype.ext (congrArg (fun p => p.val.2) h))))) (db u.val)
+    refine ⟨S, c, ⟨g,hg⟩, f, hc, hf, rfl, ?_, ?_⟩
+    · intro U hU hC w
+      let V : Set G := {t | ∃ ht : t ∈ S, (⟨t, ht⟩ : S) ∈ U}
+      have hV : closed V := by
+        rintro u ⟨hu, hu'⟩ a w hw
+        exact ⟨hS u hu a w hw, hC ⟨u,hu⟩ hu' a ⟨w,hS u hu a w hw⟩ hw⟩
+      obtain ⟨_, hw⟩ := w.property V ⟨hg,hU⟩ hV
+      exact hw
+    · intro R hR u w huw
+      exact Subtype.ext (ei ((vh hf u).trans
+        ((match_values s l @v @hv R hR huw).trans (vh hf w).symm)))
+  · intro T U c b f h hf hh x y
+    constructor
+    · exact fun he => ⟨_, match_hom hf hh, he⟩
+    · rintro ⟨R, hR, hxy⟩
+      exact ei ((vh hf x).trans ((match_values s l @v @hv R hR hxy).trans (vh hh y).symm))

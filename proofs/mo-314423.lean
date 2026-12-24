@@ -1,801 +1,455 @@
 import OMAStatements.S_mo_314423
 import Mathlib
 
-open OMA.S_mo_314423 Equiv Fin.NatCast
+open OMA.S_mo_314423 Equiv
+namespace Cyc
+variable {n m : ℕ}
 
-theorem W19d_rot_val {n : ℕ} (x : Fin (n + 1)) :
-    (rot n x).1 = if x.1 = 0 then n else x.1 - 1 := by
-  unfold rot; simp only [coe_fn_mk]; split_ifs <;> rfl
+lemma step (c : Perm (Fin (n+1))) (k : ℕ) (x : Fin (n+1)) :
+    (c ^ (k+1)) x = c ((c ^ k) x) := by rw [pow_succ']; rfl
 
-theorem W19d_rotsymm_val {n : ℕ} (x : Fin (n + 1)) :
-    ((rot n).symm x).1 = if x.1 = n then 0 else x.1 + 1 := by
-  unfold rot; simp only [coe_fn_symm_mk]; split_ifs <;> rfl
-
-theorem W19d_ext_val {n : ℕ} (σ : Perm (Fin n)) (x : Fin (n + 1)) :
-    (extendPerm σ x).1 = if h : x.1 = 0 then 0 else (σ ⟨x.1 - 1, by omega⟩).1 + 1 := by
-  unfold extendPerm; simp only [coe_fn_mk]; split_ifs <;> rfl
-
-theorem W19d_extsymm_val {n : ℕ} (σ : Perm (Fin n)) (x : Fin (n + 1)) :
-    ((extendPerm σ).symm x).1 = if h : x.1 = 0 then 0 else (σ.symm ⟨x.1 - 1, by omega⟩).1 + 1 := by
-  unfold extendPerm; simp only [coe_fn_symm_mk]; split_ifs <;> rfl
-
-theorem W19d_ext_zero {n : ℕ} (σ : Perm (Fin n)) : extendPerm σ 0 = 0 := by
-  apply Fin.ext; rw [W19d_ext_val]; simp
-
-theorem W19d_ext_succ {n : ℕ} (σ : Perm (Fin n)) (x : Fin n) :
-    extendPerm σ x.succ = (σ x).succ := by
-  apply Fin.ext; rw [W19d_ext_val]; simp
-
-theorem W19d_std_eq (n : ℕ) : stdCycle n = finRotate (n + 1) := by
-  ext x
-  rw [stdCycle, W19d_rotsymm_val, finRotate_apply]
-  split_ifs with h
-  · have : x = Fin.last n := Fin.ext h
-    subst this; simp
-  · rw [Fin.val_add_one_of_lt]
-    exact lt_of_le_of_ne (Fin.le_last x) (fun h' => h (by rw [h']; rfl))
-
-theorem W19d_std_pow (n k : ℕ) (x : Fin (n + 1)) : ((stdCycle n) ^ k) x = x + (k : Fin (n + 1)) := by
+lemma std (k : Fin (n+1)) : (stdCycle n ^ k.val) 0 = k := by
+  obtain ⟨k,h⟩ := k
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [pow_succ', Perm.mul_apply, ih, W19d_std_eq, finRotate_apply]
-    push_cast
-    exact add_assoc _ _ _
+    change (stdCycle n ^ (k+1)) 0 = _
+    rw [step, ih (by omega)]
+    simp [stdCycle, rot, show k ≠ n by omega]
 
-theorem W19d_rot_pow (n : ℕ) : rot n ^ (n + 1) = 1 := by
-  have h1 : rot n = (stdCycle n)⁻¹ := by rw [stdCycle]; rfl
-  have h2 : stdCycle n ^ (n + 1) = 1 := by
-    ext x; rw [W19d_std_pow]; simp
-  rw [h1, inv_pow, h2, inv_one]
+lemma ez (s : Perm (Fin n)) : extendPerm s 0 = 0 := rfl
+lemma es (s : Perm (Fin n)) (x : Fin n) :
+    extendPerm s x.succ = (s x).succ := by simp [extendPerm]
 
-theorem W19d_ptc_pow {n : ℕ} (σ : Perm (Fin n)) (k : ℕ) :
-    ((permToCycle σ) ^ k) 0 = extendPerm σ (k : Fin (n + 1)) := by
-  rw [permToCycle, conj_pow, Perm.mul_apply, Perm.mul_apply]
-  have : (extendPerm σ)⁻¹ 0 = 0 := by
-    rw [Perm.inv_eq_iff_eq, W19d_ext_zero]
-  rw [this, W19d_std_pow, zero_add]
+lemma orbit (s : Perm (Fin n)) (k : Fin (n+1)) :
+    (permToCycle s ^ k.val) 0 = extendPerm s k := by
+  rw [permToCycle, conj_pow, Perm.mul_apply, Perm.mul_apply,
+    show (extendPerm s)⁻¹ 0 = 0 from (extendPerm s).symm_apply_eq.mpr (ez s).symm, std]
 
-theorem W19d_part1a {n : ℕ} (σ : Perm (Fin n)) : IsFullCycle (permToCycle σ) := by
-  intro y
-  refine ⟨(extendPerm σ).symm y, ?_⟩
-  rw [W19d_ptc_pow, Fin.cast_val_eq_self]
-  simp
+lemma fromAny {c : Perm (Fin (n+1))} (h : IsFullCycle c) (x y : Fin (n+1)) :
+    ∃ k : Fin (n+1), (c ^ k.val) x = y := by
+  obtain ⟨a,rfl⟩ := h x
+  obtain ⟨b,hb⟩ := h ((c ^ a.val).symm y)
+  exact ⟨b, by rw [← Perm.mul_apply, ← pow_add, Nat.add_comm b.val, pow_add,
+    Perm.mul_apply, hb, Equiv.apply_symm_apply]⟩
 
-theorem W19d_ext_inj {n : ℕ} : Function.Injective (@extendPerm n) := by
-  intro σ τ h
-  ext x
-  have := congrArg (fun p => p x.succ) h
-  simp only [W19d_ext_succ] at this
-  rw [Fin.succ_inj] at this
-  rw [this]
+lemma spread {c : Perm (Fin (n+1))} (h : IsFullCycle c)
+    (P : Fin (n+1) → Prop) (x : Fin (n+1)) (hx : P x)
+    (hs : ∀ a, P a → P (c a)) (y : Fin (n+1)) : P y := by
+  obtain ⟨k,rfl⟩ := fromAny h x y
+  suffices ∀ t : ℕ, P ((c ^ t) x) from this _
+  intro t
+  induction t with
+  | zero => exact hx
+  | succ t ih => rw [step]; exact hs _ ih
 
-theorem W19d_part1b (n : ℕ) : Function.Injective (@permToCycle n) := by
-  intro σ τ h
-  apply W19d_ext_inj
-  ext x
-  have := W19d_ptc_pow σ x.1
-  rw [h, W19d_ptc_pow, Fin.cast_val_eq_self] at this
-  rw [this]
+lemma bounded {c : Perm (Fin (n+1))} {y : Fin (n+1)}
+    (h : ∃ t : ℕ, (c ^ t) 0 = y) : ∃ k : Fin (n+1), (c ^ k.val) 0 = y := by
+  let t := Nat.find h
+  have ht : (c ^ t) 0 = y := Nat.find_spec h
+  let f := fun i : Fin (t+1) => (c ^ i.val) 0
+  have aux (i j : Fin (t+1)) (e : f i = f j) : i.val ≤ j.val := by
+    by_contra! hh
+    apply Nat.find_min h (show j.val + (t-i.val) < t by omega)
+    rw [Nat.add_comm j.val, pow_add, Perm.mul_apply, ← show (c ^ i.val) 0 = (c ^ j.val) 0 from e,
+      ← Perm.mul_apply, ← pow_add, Nat.sub_add_cancel (by omega : i.val ≤ t), ht]
+  have hi : Function.Injective f := fun i j e => Fin.ext (le_antisymm (aux i j e) (aux j i e.symm))
+  have := Fintype.card_le_of_injective f hi
+  simp only [Fintype.card_fin] at this
+  exact ⟨⟨t,by omega⟩,ht⟩
 
-theorem W19d_ext_mul {n : ℕ} (π σ : Perm (Fin n)) :
-    extendPerm (π * σ) = extendPerm π * extendPerm σ := by
-  ext x
-  by_cases hx : x = 0
-  · subst hx; simp [W19d_ext_zero]
-  · obtain ⟨y, rfl⟩ := Fin.exists_succ_eq.mpr hx
-    simp [W19d_ext_succ]
+lemma onto {c : Perm (Fin (n+1))} (h : IsFullCycle c) :
+    ∃ s : Perm (Fin n), permToCycle s = c := by
+  let e := Equiv.ofBijective (fun i : Fin (n+1) => (c ^ i.val) 0)
+    ⟨Finite.injective_iff_surjective.mpr h,h⟩
+  have e0 : e 0 = 0 := rfl
+  have hn (i : Fin n) : e i.succ ≠ 0 :=
+    fun he => Fin.succ_ne_zero i (e.injective (he.trans e0.symm))
+  let f := fun i : Fin n => (e i.succ).pred (hn i)
+  have hf (i : Fin n) : (f i).succ = e i.succ := Fin.succ_pred _ _
+  have hi : Function.Injective f := by
+    intro i j hij
+    apply Fin.succ_injective
+    apply e.injective
+    rw [← hf, ← hf, hij]
+  let s := Equiv.ofBijective f ⟨hi,Finite.surjective_of_injective hi⟩
+  have he (k : Fin (n+1)) : (permToCycle s ^ k.val) 0 = e k := by
+    rw [orbit]
+    cases k using Fin.cases with
+    | zero => rfl
+    | succ i => rw [es]; exact hf i
+  have he' (i : Fin n) : permToCycle s (e i.castSucc) = c (e i.castSucc) := by
+    have hh := he i.succ
+    rw [Fin.val_succ, step] at hh
+    rw [← he, Fin.val_castSucc, hh, show (permToCycle s ^ i.val) 0 = e i.castSucc from he i.castSucc]
+    exact step c i.val 0
+  refine ⟨s, ?_⟩
+  ext x : 1
+  obtain ⟨k,rfl⟩ := e.surjective x
+  cases k using Fin.lastCases with
+  | cast i => exact he' i
+  | last =>
+    obtain ⟨j,hj⟩ := e.surjective (c.symm (permToCycle s (e (Fin.last n))))
+    have eq := (c.eq_symm_apply.mp hj)
+    cases j using Fin.lastCases with
+    | last => exact eq.symm
+    | cast i =>
+      rw [← he'] at eq
+      exact False.elim (Fin.castSucc_ne_last i (e.injective ((permToCycle s).injective eq)))
 
-theorem W19d_part1d {n : ℕ} (π σ : Perm (Fin n)) :
-    conjAct (extendPerm π) (permToCycle σ) = permToCycle (π * σ) := by
-  simp only [conjAct, permToCycle, W19d_ext_mul, mul_inv_rev]
-  group
+lemma period (n : ℕ) : rot n ^ (n+1) = 1 := by
+  have hz : (stdCycle n ^ (n+1)) 0 = 0 := by
+    rw [step, show (stdCycle n ^ n) 0 = Fin.last n from std (Fin.last n)]
+    simp [stdCycle,rot]
+  have hp : stdCycle n ^ (n+1) = 1 := by
+    ext x : 1
+    change _ = x
+    calc
+      _ = (stdCycle n ^ (n+1)) ((stdCycle n ^ x.val) 0) := by rw [std]
+      _ = x := by rw [← Perm.mul_apply, ← pow_add, Nat.add_comm (n+1) x.val,
+        pow_add, Perm.mul_apply, hz, std]
+  change (rot n)⁻¹ ^ (n+1) = 1 at hp
+  simpa using hp
 
-theorem W19d_bounded {α : Type*} [Fintype α] [DecidableEq α] (f : Perm α) {x y : α}
-    (h : f.SameCycle x y) : ∃ i < Fintype.card α, (f ^ i) x = y := by
-  by_cases hx : x ∈ f.support
-  · obtain ⟨i, hi, hfi⟩ := h.exists_pow_eq_of_mem_support hx
-    exact ⟨i, lt_of_lt_of_le hi (Finset.card_le_univ _), hfi⟩
-  · have hfx : f x = x := by simpa [Perm.mem_support] using hx
-    have := h.eq_of_left hfx
-    subst this
-    exact ⟨0, Fintype.card_pos_iff.mpr ⟨x⟩, rfl⟩
+def L (m : ℕ) (i : Fin (n+1)) (x : Fin (n+2)) : Fin (n+m+2) :=
+  if h : x.val ≤ i.val then ⟨x.val,by omega⟩ else ⟨x.val+m,by omega⟩
 
-theorem W19d_full_iff {n : ℕ} (c : Perm (Fin (n + 1))) :
-    IsFullCycle c ↔ ∀ y, c.SameCycle 0 y := by
-  constructor
-  · intro h y
-    obtain ⟨k, hk⟩ := h y
-    rw [← hk]
-    exact (Perm.sameCycle_pow_right).mpr (Perm.SameCycle.refl _ _)
-  · intro h y
-    obtain ⟨i, hi, hfi⟩ := W19d_bounded c (h y)
-    rw [Fintype.card_fin] at hi
-    exact ⟨⟨i, hi⟩, hfi⟩
+def R (i : Fin (n+1)) (y : Fin (m+2)) : Fin (n+m+2) :=
+  ⟨i.val+y.val,by omega⟩
 
-theorem W19d_part2a {n : ℕ} (π c : Perm (Fin (n + 1))) (hc : IsFullCycle c) :
-    IsFullCycle (conjAct π c) := by
-  rw [W19d_full_iff] at hc ⊢
-  intro y
-  unfold conjAct
-  rw [Perm.sameCycle_conj]
-  exact ((hc _).symm.trans (hc _))
+lemma cover (i : Fin (n+1)) (P : Fin (n+m+2) → Prop)
+    (hl : ∀ x, x ≠ i.succ → P (L m i x)) (hr : ∀ y, y ≠ 0 → P (R i y)) :
+    ∀ z, P z := by
+  intro z
+  obtain ⟨x,rfl⟩ := (spliceEquiv n m i).surjective z
+  cases x with
+  | inl x => exact hl _ x.property
+  | inr y => exact hr _ y.property
 
-theorem W19d_part1c {n : ℕ} (c : Perm (Fin (n + 1))) (hc : IsFullCycle c) :
-    ∃ σ : Perm (Fin n), permToCycle σ = c := by
-  let e : Fin (n + 1) → Fin (n + 1) := fun k => (c ^ k.1) 0
-  have hsurj : Function.Surjective e := fun y => hc y
-  have hinj : Function.Injective e := Finite.injective_iff_surjective.mpr hsurj
-  let E : Perm (Fin (n + 1)) := Equiv.ofBijective e ⟨hinj, hsurj⟩
-  have hE : ∀ k, E k = (c ^ k.1) 0 := fun k => rfl
-  have hE0 : E 0 = 0 := by rw [hE]; simp
-  have hEs0 : E.symm 0 = 0 := E.symm_apply_eq.mpr hE0.symm
-  let σ : Perm (Fin n) :=
-    { toFun := fun x => (E x.succ).pred
-        (fun h => Fin.succ_ne_zero x (E.injective (h.trans hE0.symm)))
-      invFun := fun y => (E.symm y.succ).pred
-        (fun h => Fin.succ_ne_zero y (E.symm.injective (h.trans hEs0.symm)))
-      left_inv := fun x => by simp
-      right_inv := fun y => by simp }
-  have hext : extendPerm σ = E := by
-    refine Equiv.ext fun x => ?_
-    by_cases hx : x = 0
-    · subst hx; rw [W19d_ext_zero, hE0]
-    · obtain ⟨y, rfl⟩ := Fin.exists_succ_eq.mpr hx
-      rw [W19d_ext_succ]
-      simp [σ]
-  refine ⟨σ, ?_⟩
-  have hper : (c ^ (n + 1)) 0 = 0 := by
-    obtain ⟨j, hj⟩ := hsurj ((c ^ (n + 1)) 0)
-    by_contra hne
-    have hj0 : j.1 ≠ 0 := by
-      intro h0
-      apply hne; rw [← hj]; simp [e, h0]
-    have h2 : (c ^ n) 0 = (c ^ (j.1 - 1)) 0 := by
-      apply c.injective
-      rw [← Perm.mul_apply, ← pow_succ', ← Perm.mul_apply, ← pow_succ',
-        Nat.sub_add_cancel (by omega)]
-      exact hj.symm
-    have h3 := @hinj (Fin.last n) ⟨j.1 - 1, by omega⟩ h2
-    have h4 := congrArg Fin.val h3
-    simp at h4
-    omega
-  have hcomm : E * stdCycle n = c * E := by
-    refine Equiv.ext fun k => ?_
-    rw [Perm.mul_apply, Perm.mul_apply, W19d_std_eq, finRotate_apply, hE, hE, ← Perm.mul_apply,
-      ← pow_succ']
-    by_cases hk : k.1 = n
-    · have : k + 1 = 0 := by
-        have : k = Fin.last n := Fin.ext hk
-        rw [this, Fin.last_add_one]
-      rw [this, hk, hper]; simp
-    · rw [Fin.val_add_one_of_lt]
-      exact lt_of_le_of_ne (Fin.le_last k) (fun h' => hk (by rw [h']; rfl))
-  rw [permToCycle, hext, hcomm, mul_inv_cancel_right]
+section
+variable {c : Perm (Fin (n+2))} {d : Perm (Fin (m+2))} {i : Fin (n+1)}
+    {u : c i.succ ≠ i.succ} {v : d 0 ≠ 0}
 
-theorem W19d_ef_zero {n : ℕ} (f : Fin (n + 1) → ℤ) : extFrame f 0 = 0 := by simp [extFrame]
+lemma left (x : Fin (n+2)) (hx : x ≠ i.succ) :
+    cycleComp c d i u v (L m i x) =
+    if c x = i.succ then R i (d 0) else L m i (c x) := by
+  change spliceEquiv n m i (splicePerm c d i u v ((spliceEquiv n m i).symm
+    (spliceEquiv n m i (.inl ⟨x,hx⟩)))) = _
+  rw [Equiv.symm_apply_apply]
+  by_cases h : c x = i.succ
+  · rw [if_pos h]; simp only [splicePerm, Equiv.coe_fn_mk, dif_pos h]; rfl
+  · rw [if_neg h]; simp only [splicePerm, Equiv.coe_fn_mk, dif_neg h]; rfl
 
-theorem W19d_ef_pos {n : ℕ} (f : Fin (n + 1) → ℤ) (x : Fin (n + 2)) (t : ℕ) (ht : t + 1 = x.1) :
-    extFrame f x = f ⟨t, by omega⟩ := by
-  unfold extFrame
-  rw [dif_neg (by omega)]
-  congr 1; ext; simp; omega
+lemma right (y : Fin (m+2)) (hy : y ≠ 0) :
+    cycleComp c d i u v (R i y) =
+    if d y = 0 then L m i (c i.succ) else R i (d y) := by
+  change spliceEquiv n m i (splicePerm c d i u v ((spliceEquiv n m i).symm
+    (spliceEquiv n m i (.inr ⟨y,hy⟩)))) = _
+  rw [Equiv.symm_apply_apply]
+  by_cases h : d y = 0
+  · rw [if_pos h]; simp only [splicePerm, Equiv.coe_fn_mk, dif_pos h]; rfl
+  · rw [if_neg h]; simp only [splicePerm, Equiv.coe_fn_mk, dif_neg h]; rfl
 
-theorem W19d_ef_succ {n : ℕ} (f : Fin (n + 1) → ℤ) (x : Fin (n + 1)) : extFrame f x.succ = f x :=
-  W19d_ef_pos f x.succ x.1 (by simp)
-
-theorem W19d_rotsymm_zero (n : ℕ) : (rot (n + 1)).symm 0 = 1 := by
-  apply Fin.ext; rw [W19d_rotsymm_val]; simp
-
-theorem W19d_rotsymm_succ_last {n : ℕ} (j : Fin (n + 1)) (h : j.1 = n) :
-    (rot (n + 1)).symm j.succ = 0 := by
-  apply Fin.ext; rw [W19d_rotsymm_val]; simp [h]
-
-theorem W19d_rotsymm_succ_lt {n : ℕ} (j : Fin (n + 1)) (h : j.1 < n) :
-    ((rot (n + 1)).symm j.succ).1 = j.1 + 2 := by
-  rw [W19d_rotsymm_val]; simp; omega
-
-theorem W19d_fa_rot_last {n : ℕ} (f : Fin (n + 1) → ℤ) (j : Fin (n + 1)) (h : j.1 = n) :
-    frameAct (rot (n + 1)) f j = - f 0 := by
-  unfold frameAct
-  rw [W19d_rotsymm_succ_last j h, W19d_rotsymm_zero, W19d_ef_zero, W19d_ef_pos f 1 0 (by simp)]
-  simp
-
-theorem W19d_fa_rot_lt {n : ℕ} (f : Fin (n + 1) → ℤ) (j : Fin (n + 1)) (t : ℕ)
-    (ht : t = j.1 + 1) (h : j.1 < n) :
-    frameAct (rot (n + 1)) f j = f ⟨t, by omega⟩ - f 0 := by
-  unfold frameAct
-  rw [W19d_rotsymm_zero, W19d_ef_pos f 1 0 (by simp),
-    W19d_ef_pos f _ t (by rw [W19d_rotsymm_succ_lt j h]; omega)]
-  rfl
-
-theorem W19d_ses_lo {n m : ℕ} (i : Fin (n + 1)) (z : Fin (n + m + 2)) (h : z.1 ≤ i.1) :
-    (spliceEquiv n m i).symm z = Sum.inl ⟨⟨z.1, by omega⟩, by
-      intro heq; have := congrArg Fin.val heq; simp at this; omega⟩ := by
-  unfold spliceEquiv; simp only [Equiv.coe_fn_symm_mk]; rw [dif_pos h]
-
-theorem W19d_ses_mid {n m : ℕ} (i : Fin (n + 1)) (z : Fin (n + m + 2)) (h1 : ¬ z.1 ≤ i.1)
-    (h2 : z.1 ≤ i.1 + m + 1) :
-    (spliceEquiv n m i).symm z = Sum.inr ⟨⟨z.1 - i.1, by omega⟩, by
-      intro heq; have := congrArg Fin.val heq; simp at this; omega⟩ := by
-  unfold spliceEquiv; simp only [Equiv.coe_fn_symm_mk]; rw [dif_neg h1, dif_pos h2]
-
-theorem W19d_ses_hi {n m : ℕ} (i : Fin (n + 1)) (z : Fin (n + m + 2)) (h1 : ¬ z.1 ≤ i.1)
-    (h2 : ¬ z.1 ≤ i.1 + m + 1) :
-    (spliceEquiv n m i).symm z = Sum.inl ⟨⟨z.1 - m, by omega⟩, by
-      intro heq; have := congrArg Fin.val heq; simp at this; omega⟩ := by
-  unfold spliceEquiv; simp only [Equiv.coe_fn_symm_mk]; rw [dif_neg h1, dif_neg h2]
-
-theorem W19d_fc_lo {n m : ℕ} (f : Fin (n + 1) → ℤ) (g : Fin (m + 1) → ℤ) (i : Fin (n + 1))
-    (k : Fin (n + m + 1)) (t : ℕ) (ht : t = k.1) (h : k.1 + 1 ≤ i.1) :
-    frameComp f g i k = f ⟨t, by omega⟩ := by
-  unfold frameComp
-  rw [W19d_ses_lo i k.succ (by simp; omega)]
-  exact W19d_ef_pos f _ t (by simp; omega)
-
-theorem W19d_fc_mid {n m : ℕ} (f : Fin (n + 1) → ℤ) (g : Fin (m + 1) → ℤ) (i : Fin (n + 1))
-    (k : Fin (n + m + 1)) (t : ℕ) (ht : t = k.1 - i.1) (h1 : i.1 ≤ k.1) (h2 : k.1 ≤ i.1 + m) :
-    frameComp f g i k = f i + g ⟨t, by omega⟩ := by
-  unfold frameComp
-  rw [W19d_ses_mid i k.succ (by simp; omega) (by simp; omega)]
-  show f i + extFrame g _ = _
-  rw [W19d_ef_pos g _ t (by simp; omega)]
-
-theorem W19d_fc_hi {n m : ℕ} (f : Fin (n + 1) → ℤ) (g : Fin (m + 1) → ℤ) (i : Fin (n + 1))
-    (k : Fin (n + m + 1)) (t : ℕ) (ht : t = k.1 - m) (h : i.1 + m < k.1) :
-    frameComp f g i k = f ⟨t, by omega⟩ := by
-  unfold frameComp
-  rw [W19d_ses_hi i k.succ (by simp; omega) (by simp; omega)]
-  exact W19d_ef_pos f _ t (by simp; omega)
-
-theorem W19d_ef_fa {n : ℕ} (π : Perm (Fin (n + 2))) (f : Fin (n + 1) → ℤ) (x : Fin (n + 2)) :
-    extFrame (frameAct π f) x = extFrame f (π.symm x) - extFrame f (π.symm 0) := by
-  by_cases hx : x = 0
-  · subst hx; rw [W19d_ef_zero]; ring
-  · obtain ⟨y, rfl⟩ := Fin.exists_succ_eq.mpr hx
-    rw [W19d_ef_succ]; rfl
-
-theorem W19d_part4a {n : ℕ} (π₁ π₂ : Perm (Fin (n + 2))) (f : Fin (n + 1) → ℤ) :
-    frameAct 1 f = f ∧ frameAct (π₁ * π₂) f = frameAct π₁ (frameAct π₂ f) := by
-  constructor
-  · funext j
-    unfold frameAct
-    rw [Perm.one_symm, Perm.one_apply, Perm.one_apply, W19d_ef_succ, W19d_ef_zero, sub_zero]
-  · funext j
-    have hdef : ∀ (π : Perm (Fin (n + 2))) (F : Fin (n + 1) → ℤ) (j : Fin (n + 1)),
-        frameAct π F j = extFrame F (π.symm j.succ) - extFrame F (π.symm 0) := fun _ _ _ => rfl
-    rw [hdef, hdef, W19d_ef_fa, W19d_ef_fa, Perm.mul_def, Equiv.symm_trans_apply,
-      Equiv.symm_trans_apply]
-    ring
-
-theorem W19d_part4b {n : ℕ} (π : Perm (Fin (n + 1))) (f : Fin (n + 1) → ℤ) (j : Fin (n + 1)) :
-    frameAct (extendPerm π) f j = f (π.symm j) := by
-  unfold frameAct
-  have h1 : (extendPerm π).symm j.succ = (π.symm j).succ :=
-    (extendPerm π).symm_apply_eq.mpr (by rw [W19d_ext_succ, Equiv.apply_symm_apply])
-  have h2 : (extendPerm π).symm 0 = 0 := (extendPerm π).symm_apply_eq.mpr (W19d_ext_zero π).symm
-  rw [h1, h2, W19d_ef_succ, W19d_ef_zero, sub_zero]
-
-theorem W19d_part4c {n : ℕ} (f : Fin (n + 1) → ℤ) (i : Fin (n + 1)) :
-    frameComp f (fun _ : Fin 1 => (0 : ℤ)) i = f := by
-  funext j
-  rcases lt_or_ge (j.1 + 1) (i.1 + 1) with h | h
-  · rw [W19d_fc_lo (m := 0) f _ i j j.1 rfl (by omega)]
-  · rcases le_or_gt j.1 i.1 with h' | h'
-    · rw [W19d_fc_mid (m := 0) f _ i j (j.1 - i.1) rfl (by omega) (by omega)]
-      have : j = i := Fin.ext (by omega)
-      rw [this]; simp
-    · rw [W19d_fc_hi (m := 0) f _ i j (j.1 - 0) rfl (by omega)]
-      rfl
-
-theorem W19d_part4d {m : ℕ} (g : Fin (m + 1) → ℤ) (j : Fin (m + 1)) :
-    frameComp (fun _ : Fin 1 => (0 : ℤ)) g 0 (j.cast (by omega)) = g j := by
-  rw [W19d_fc_mid _ g 0 _ j.1 (by simp) (by simp) (by simp; omega)]
-  simp
-
-theorem W19d_part4e {n m : ℕ} (f : Fin (n + 1) → ℤ) (g : Fin (m + 1) → ℤ) (j : Fin (n + m + 1)) :
-    frameAct (rot (n + m + 1)) (frameComp f g 0) j =
-      frameComp (frameAct (rot (m + 1)) g) (frameAct (rot (n + 1)) f)
-        (Fin.last m) (j.cast (by omega)) := by
-  have hF0 : frameComp f g 0 0 = f 0 + g 0 := W19d_fc_mid f g 0 0 0 (by simp) (by simp) (by simp)
-  rcases lt_or_ge j.1 m with h | h
-  · rw [W19d_fa_rot_lt _ j (j.1 + 1) rfl (by omega), hF0,
-      W19d_fc_mid f g 0 _ (j.1 + 1) (by simp) (by simp) (by simp; omega),
-      W19d_fc_lo _ _ _ _ j.1 (by simp) (by simp; omega),
-      W19d_fa_rot_lt g _ (j.1 + 1) (by simp) (by simp; omega)]
-    ring
-  · rcases lt_or_ge j.1 (n + m) with h' | h'
-    · rw [W19d_fa_rot_lt _ j (j.1 + 1) rfl (by omega), hF0,
-        W19d_fc_hi f g 0 _ (j.1 - m + 1) (by simp; omega) (by simp; omega),
-        W19d_fc_mid _ _ _ _ (j.1 - m) (by simp) (by simp; omega) (by simp; omega),
-        W19d_fa_rot_last g _ (by simp),
-        W19d_fa_rot_lt f _ (j.1 - m + 1) (by simp) (by simp; omega)]
-      ring
-    · rw [W19d_fa_rot_last _ j (by omega), hF0,
-        W19d_fc_mid _ _ _ _ (j.1 - m) (by simp) (by simp; omega) (by simp; omega),
-        W19d_fa_rot_last g _ (by simp),
-        W19d_fa_rot_last f _ (by simp; omega)]
-      ring
-
-theorem W19d_part4f {n m : ℕ} (f : Fin (n + 2) → ℤ) (g : Fin (m + 1) → ℤ) (j : Fin (n + 1))
-    (k : Fin ((n + 1) + m + 1)) :
-    frameAct (rot ((n + 1) + m + 1)) (frameComp f g j.succ) k =
-      frameComp (frameAct (rot (n + 2)) f) g j.castSucc k := by
-  have hF0 : frameComp f g j.succ 0 = f 0 :=
-    W19d_fc_lo f g j.succ 0 0 (by simp) (by simp)
-  rcases lt_or_ge k.1 j.1 with h | h
-  · rw [W19d_fa_rot_lt _ k (k.1 + 1) rfl (by omega), hF0,
-      W19d_fc_lo f g _ _ (k.1 + 1) (by simp) (by simp; omega),
-      W19d_fc_lo _ g _ k k.1 rfl (by simp; omega),
-      W19d_fa_rot_lt f _ (k.1 + 1) (by simp) (by simp; omega)]
-  · rcases le_or_gt k.1 (j.1 + m) with h' | h'
-    · rw [W19d_fa_rot_lt _ k (k.1 + 1) rfl (by omega), hF0,
-        W19d_fc_mid f g _ _ (k.1 - j.1) (by simp) (by simp; omega) (by simp; omega),
-        W19d_fc_mid _ g _ k (k.1 - j.1) (by simp) (by simp; omega) (by simp; omega),
-        W19d_fa_rot_lt f _ (j.1 + 1) (by simp) (by simp; omega)]
-      rw [show f j.succ = f ⟨j.1 + 1, by omega⟩ from congrArg f (Fin.ext (by simp))]
-      ring
-    · rcases lt_or_ge k.1 (n + 1 + m) with h'' | h''
-      · rw [W19d_fa_rot_lt _ k (k.1 + 1) rfl (by omega), hF0,
-          W19d_fc_hi f g _ _ (k.1 - m + 1) (by simp; omega) (by simp; omega),
-          W19d_fc_hi _ g _ k (k.1 - m) rfl (by simp; omega),
-          W19d_fa_rot_lt f _ (k.1 - m + 1) (by simp) (by simp; omega)]
-      · rw [W19d_fa_rot_last _ k (by omega), hF0,
-          W19d_fc_hi _ g _ k (k.1 - m) rfl (by simp; omega),
-          W19d_fa_rot_last f _ (by simp; omega)]
-
-theorem W19d_minpow {α : Type*} [Fintype α] [DecidableEq α] (f : Perm α) (a b : α)
-    (h : f.SameCycle a b) :
-    ∃ k, 0 < k ∧ (f ^ k) a = b ∧ ∀ j, 0 < j → j < k → (f ^ j) a ≠ a := by
-  classical
-  have hex : ∃ k, 0 < k ∧ (f ^ k) a = b := by
-    obtain ⟨k, hk, -, hk'⟩ := h.exists_pow_eq f
-    exact ⟨k, hk, hk'⟩
-  refine ⟨Nat.find hex, (Nat.find_spec hex).1, (Nat.find_spec hex).2, ?_⟩
-  intro j hj hjk hfj
-  apply Nat.find_min hex (m := Nat.find hex - j) (by omega)
-  refine ⟨by omega, ?_⟩
-  have h2 := (Nat.find_spec hex).2
-  calc (f ^ (Nat.find hex - j)) a = (f ^ (Nat.find hex - j)) ((f ^ j) a) := by rw [hfj]
-    _ = (f ^ (Nat.find hex)) a := by
-      rw [← Perm.mul_apply, ← pow_add, Nat.sub_add_cancel hjk.le]
-    _ = b := h2
-
-theorem W19d_chain1 {n m : ℕ} (c₁ : Perm (Fin (n + 2))) (c₂ : Perm (Fin (m + 2)))
-    (i : Fin (n + 1)) (h₁ : c₁ i.succ ≠ i.succ) (h₂ : c₂ 0 ≠ 0) :
-    ∀ k : ℕ, ∀ (hk : ∀ j, 0 < j → j ≤ k + 1 → (c₁ ^ j) i.succ ≠ i.succ),
-      (splicePerm c₁ c₂ i h₁ h₂).SameCycle (Sum.inl ⟨c₁ i.succ, h₁⟩)
-        (Sum.inl ⟨(c₁ ^ (k + 1)) i.succ, hk (k + 1) (by omega) le_rfl⟩) := by
-  intro k
-  induction k with
-  | zero => intro hk; simp only [zero_add, pow_one]; exact Perm.SameCycle.refl _ _
-  | succ k ih =>
-    intro hk
-    have h1 := ih (fun j hj1 hj2 => hk j hj1 (by omega))
-    refine h1.trans ?_
-    have e1 : c₁ ((c₁ ^ (k + 1)) i.succ) = (c₁ ^ (k + 1 + 1)) i.succ := by
-      rw [← Perm.mul_apply, ← pow_succ']
-    have hsp : splicePerm c₁ c₂ i h₁ h₂
-        (Sum.inl ⟨(c₁ ^ (k + 1)) i.succ, hk (k + 1) (by omega) (by omega)⟩) =
-        Sum.inl ⟨(c₁ ^ (k + 1 + 1)) i.succ, hk (k + 1 + 1) (by omega) le_rfl⟩ := by
-      show (if h : c₁ ((c₁ ^ (k + 1)) i.succ) = i.succ then _ else _) = _
-      rw [dif_neg (by rw [e1]; exact hk (k + 1 + 1) (by omega) le_rfl)]
-      exact congrArg Sum.inl (Subtype.ext e1)
-    rw [← hsp]
-    exact Perm.sameCycle_apply_right.mpr (Perm.SameCycle.refl _ _)
-
-theorem W19d_chain2 {n m : ℕ} (c₁ : Perm (Fin (n + 2))) (c₂ : Perm (Fin (m + 2)))
-    (i : Fin (n + 1)) (h₁ : c₁ i.succ ≠ i.succ) (h₂ : c₂ 0 ≠ 0) :
-    ∀ k : ℕ, ∀ (hk : ∀ j, 0 < j → j ≤ k + 1 → (c₂ ^ j) 0 ≠ 0),
-      (splicePerm c₁ c₂ i h₁ h₂).SameCycle (Sum.inr ⟨c₂ 0, h₂⟩)
-        (Sum.inr ⟨(c₂ ^ (k + 1)) 0, hk (k + 1) (by omega) le_rfl⟩) := by
-  intro k
-  induction k with
-  | zero => intro hk; simp only [zero_add, pow_one]; exact Perm.SameCycle.refl _ _
-  | succ k ih =>
-    intro hk
-    have h1 := ih (fun j hj1 hj2 => hk j hj1 (by omega))
-    refine h1.trans ?_
-    have e1 : c₂ ((c₂ ^ (k + 1)) 0) = (c₂ ^ (k + 1 + 1)) 0 := by
-      rw [← Perm.mul_apply, ← pow_succ']
-    have hsp : splicePerm c₁ c₂ i h₁ h₂
-        (Sum.inr ⟨(c₂ ^ (k + 1)) 0, hk (k + 1) (by omega) (by omega)⟩) =
-        Sum.inr ⟨(c₂ ^ (k + 1 + 1)) 0, hk (k + 1 + 1) (by omega) le_rfl⟩ := by
-      show (if h : c₂ ((c₂ ^ (k + 1)) 0) = 0 then _ else _) = _
-      rw [dif_neg (by rw [e1]; exact hk (k + 1 + 1) (by omega) le_rfl)]
-      exact congrArg Sum.inr (Subtype.ext e1)
-    rw [← hsp]
-    exact Perm.sameCycle_apply_right.mpr (Perm.SameCycle.refl _ _)
-
-theorem W19d_sp_all {n m : ℕ} (c₁ : Perm (Fin (n + 2))) (c₂ : Perm (Fin (m + 2)))
-    (i : Fin (n + 1)) (h₁ : c₁ i.succ ≠ i.succ) (h₂ : c₂ 0 ≠ 0) (hc₁ : IsFullCycle c₁)
-    (hc₂ : IsFullCycle c₂) :
-    ∀ s, (splicePerm c₁ c₂ i h₁ h₂).SameCycle (Sum.inl ⟨c₁ i.succ, h₁⟩) s := by
-  rw [W19d_full_iff] at hc₁ hc₂
-  have hc₁' : ∀ x, c₁.SameCycle i.succ x := fun x => (hc₁ i.succ).symm.trans (hc₁ x)
-  have hinl : ∀ x (hx : x ≠ i.succ), (splicePerm c₁ c₂ i h₁ h₂).SameCycle
-      (Sum.inl ⟨c₁ i.succ, h₁⟩) (Sum.inl ⟨x, hx⟩) := by
+lemma full (hc : IsFullCycle c) (hd : IsFullCycle d) :
+    IsFullCycle (cycleComp c d i u v) := by
+  let D := cycleComp c d i u v
+  let P := fun z => ∃ t : ℕ, (D ^ t) 0 = z
+  have hs (z) (hz : P z) : P (D z) := by
+    obtain ⟨t,rfl⟩ := hz
+    exact ⟨t+1,step _ _ _⟩
+  have inner (h : P (R i (d 0))) : ∀ y, y ≠ 0 → P (R i y) := by
+    have H := spread hd (fun y => y ≠ 0 → P (R i y)) 0 (by simp) (by
+      intro y hy hn
+      by_cases e : y = 0
+      · subst y; exact h
+      · have t := hs _ (hy e)
+        unfold D at t
+        rwa [right y e, if_neg hn] at t)
+    exact H
+  let Q := fun x => P (if x = i.succ then R i (d 0) else L m i x)
+  have H : ∀ x, Q x := by
+    apply spread hc Q 0
+    · simp [Q,L]; exact ⟨0,rfl⟩
     intro x hx
-    obtain ⟨k, hk0, hkx, hkmin⟩ := W19d_minpow c₁ i.succ x (hc₁' x)
-    obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-    have hall : ∀ j, 0 < j → j ≤ k' + 1 → (c₁ ^ j) i.succ ≠ i.succ := by
-      intro j hj1 hj2
-      rcases lt_or_eq_of_le hj2 with hlt | heq
-      · exact hkmin j hj1 hlt
-      · rw [heq, hkx]; exact hx
-    have h3 := W19d_chain1 c₁ c₂ i h₁ h₂ k' hall
-    have h4 : (Sum.inl ⟨x, hx⟩ : {x : Fin (n + 2) // x ≠ i.succ} ⊕ {y : Fin (m + 2) // y ≠ 0}) =
-        Sum.inl ⟨(c₁ ^ (k' + 1)) i.succ, hall (k' + 1) (by omega) le_rfl⟩ :=
-      congrArg Sum.inl (Subtype.ext hkx.symm)
-    rw [h4]; exact h3
-  have hconn : (splicePerm c₁ c₂ i h₁ h₂).SameCycle (Sum.inl ⟨c₁ i.succ, h₁⟩)
-      (Sum.inr ⟨c₂ 0, h₂⟩) := by
-    obtain ⟨L, hL0, hLx, hLmin⟩ := W19d_minpow c₁ i.succ i.succ (Perm.SameCycle.refl _ _)
-    have hL2 : 2 ≤ L := by
-      by_contra hlt
-      have hL1 : L = 1 := by omega
-      subst hL1; simp at hLx; exact h₁ hLx
-    obtain ⟨k', rfl⟩ : ∃ k', L = k' + 2 := ⟨L - 2, by omega⟩
-    have hall : ∀ j, 0 < j → j ≤ k' + 1 → (c₁ ^ j) i.succ ≠ i.succ :=
-      fun j hj1 hj2 => hLmin j hj1 (by omega)
-    have h3 := W19d_chain1 c₁ c₂ i h₁ h₂ k' hall
-    refine h3.trans ?_
-    have hsp : splicePerm c₁ c₂ i h₁ h₂
-        (Sum.inl ⟨(c₁ ^ (k' + 1)) i.succ, hall (k' + 1) (by omega) le_rfl⟩) =
-        Sum.inr ⟨c₂ 0, h₂⟩ := by
-      show (if h : c₁ ((c₁ ^ (k' + 1)) i.succ) = i.succ then _ else _) = _
-      rw [dif_pos (by rw [← Perm.mul_apply, ← pow_succ']; exact hLx)]
-    rw [← hsp]
-    exact Perm.sameCycle_apply_right.mpr (Perm.SameCycle.refl _ _)
-  have hinr : ∀ y (hy : y ≠ 0), (splicePerm c₁ c₂ i h₁ h₂).SameCycle
-      (Sum.inr ⟨c₂ 0, h₂⟩) (Sum.inr ⟨y, hy⟩) := by
-    intro y hy
-    obtain ⟨k, hk0, hkx, hkmin⟩ := W19d_minpow c₂ 0 y (hc₂ y)
-    obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-    have hall : ∀ j, 0 < j → j ≤ k' + 1 → (c₂ ^ j) 0 ≠ 0 := by
-      intro j hj1 hj2
-      rcases lt_or_eq_of_le hj2 with hlt | heq
-      · exact hkmin j hj1 hlt
-      · rw [heq, hkx]; exact hy
-    have h3 := W19d_chain2 c₁ c₂ i h₁ h₂ k' hall
-    have h4 : (Sum.inr ⟨y, hy⟩ : {x : Fin (n + 2) // x ≠ i.succ} ⊕ {y : Fin (m + 2) // y ≠ 0}) =
-        Sum.inr ⟨(c₂ ^ (k' + 1)) 0, hall (k' + 1) (by omega) le_rfl⟩ :=
-      congrArg Sum.inr (Subtype.ext hkx.symm)
-    rw [h4]; exact h3
-  intro s
-  rcases s with ⟨x, hx⟩ | ⟨y, hy⟩
-  · exact hinl x hx
-  · exact hconn.trans (hinr y hy)
+    unfold Q at *
+    by_cases e : x = i.succ
+    · subst x
+      rw [if_pos rfl] at hx
+      rw [if_neg u]
+      have hn : d.symm 0 ≠ 0 := fun he => v (by simpa [he] using d.apply_symm_apply 0)
+      have t := hs _ (inner hx _ hn)
+      unfold D at t
+      rwa [right _ hn, Equiv.apply_symm_apply, if_pos rfl] at t
+    · rw [if_neg e] at hx
+      exact (left (u := u) (v := v) x e) ▸ hs _ hx
+  intro z
+  apply bounded
+  apply cover i P _ _ z
+  · intro x hx; simpa only [Q, if_neg hx] using H x
+  · apply inner; simpa [Q] using H i.succ
+end
 
-theorem W19d_cc_pow {n m : ℕ} (c₁ : Perm (Fin (n + 2))) (c₂ : Perm (Fin (m + 2)))
-    (i : Fin (n + 1)) (h₁ : c₁ i.succ ≠ i.succ) (h₂ : c₂ 0 ≠ 0) (k : ℕ) (z : Fin (n + m + 2)) :
-    ((cycleComp c₁ c₂ i h₁ h₂) ^ k) z =
-      spliceEquiv n m i (((splicePerm c₁ c₂ i h₁ h₂) ^ k) ((spliceEquiv n m i).symm z)) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', Perm.mul_apply, ih, pow_succ', Perm.mul_apply]
-    simp [cycleComp]
+lemma lv (i : Fin (n+1)) (x : Fin (n+2)) :
+    (L m i x).val = if x.val ≤ i.val then x.val else x.val+m := by
+  unfold L; split <;> simp_all
 
-theorem W19d_part3a {n m : ℕ} (c₁ : Perm (Fin (n + 2))) (c₂ : Perm (Fin (m + 2)))
-    (i : Fin (n + 1)) (h₁ : c₁ i.succ ≠ i.succ) (h₂ : c₂ 0 ≠ 0) (hc₁ : IsFullCycle c₁)
-    (hc₂ : IsFullCycle c₂) : IsFullCycle (cycleComp c₁ c₂ i h₁ h₂) := by
-  intro y
-  have hs := W19d_sp_all c₁ c₂ i h₁ h₂ hc₁ hc₂
-  have h := (hs ((spliceEquiv n m i).symm 0)).symm.trans (hs ((spliceEquiv n m i).symm y))
-  obtain ⟨k, hk, hfk⟩ := W19d_bounded _ h
-  have hcard : Fintype.card ({x : Fin (n + 2) // x ≠ i.succ} ⊕ {y : Fin (m + 2) // y ≠ 0}) =
-      n + m + 2 := by
-    rw [Fintype.card_congr (spliceEquiv n m i), Fintype.card_fin]
-  refine ⟨⟨k, by omega⟩, ?_⟩
-  rw [W19d_cc_pow, hfk, Equiv.apply_symm_apply]
+lemma rv (x : Fin (n+1)) :
+    (rot n x).val = if x.val = 0 then n else x.val-1 := by
+  simp only [rot,Equiv.coe_fn_mk]; split <;> simp_all
 
-theorem W19d_se_inl_val {n m : ℕ} (i : Fin (n + 1)) (x : {x : Fin (n + 2) // x ≠ i.succ}) :
-    (spliceEquiv n m i (Sum.inl x)).1 = if x.1.1 ≤ i.1 then x.1.1 else x.1.1 + m := by
-  show (if h : x.1.1 ≤ i.1 then (⟨x.1.1, _⟩ : Fin (n + m + 2)) else ⟨x.1.1 + m, _⟩).1 = _
-  split_ifs <;> rfl
+def T (n m : ℕ) (z : Fin (n+m+2)) : Fin (m+n+2) :=
+  ((rot (n+m+1)) z).cast (by omega)
 
-theorem W19d_se_inr_val {n m : ℕ} (i : Fin (n + 1)) (y : {y : Fin (m + 2) // y ≠ 0}) :
-    (spliceEquiv n m i (Sum.inr y)).1 = i.1 + y.1.1 := rfl
+lemma tl (x : Fin (n+2)) (h : x ≠ (0 : Fin (n+1)).succ) :
+    T n m (L m 0 x) = R (Fin.last m) (rot (n+1) x) := by
+  apply Fin.ext
+  simp only [T,Fin.val_cast,lv,rv,R,Fin.val_last]
+  have hn : x.val ≠ 1 := fun e => h (Fin.ext e)
+  by_cases e : x.val = 0
+  · simp [e]; omega
+  · rw [if_neg (Nat.not_le.mpr (Nat.pos_of_ne_zero e) : ¬ x.val ≤ (0 : Fin (n+1)).val), if_neg (by omega : x.val+m ≠ 0), if_neg e]
+    omega
 
-theorem W19d_sesp_inl {n m : ℕ} (c₁ : Perm (Fin (n + 2))) (c₂ : Perm (Fin (m + 2)))
-    (i : Fin (n + 1)) (h₁ : c₁ i.succ ≠ i.succ) (h₂ : c₂ 0 ≠ 0)
-    (x : {x : Fin (n + 2) // x ≠ i.succ}) :
-    (spliceEquiv n m i (splicePerm c₁ c₂ i h₁ h₂ (Sum.inl x))).1 =
-      if (c₁ x.1).1 = i.1 + 1 then i.1 + (c₂ 0).1
-      else if (c₁ x.1).1 ≤ i.1 then (c₁ x.1).1 else (c₁ x.1).1 + m := by
-  have hiff : (c₁ x.1 = i.succ) ↔ (c₁ x.1).1 = i.1 + 1 := by rw [Fin.ext_iff]; simp
-  show (spliceEquiv n m i (if h : c₁ x.1 = i.succ then _ else _)).1 = _
-  by_cases h : c₁ x.1 = i.succ
-  · rw [dif_pos h, if_pos (hiff.mp h)]; rfl
-  · rw [dif_neg h, if_neg (fun h' => h (hiff.mpr h')), W19d_se_inl_val]
+lemma tr (y : Fin (m+2)) (_h : y ≠ 0) :
+    T n m (R 0 y) = L n (Fin.last m) (rot (m+1) y) := by
+  apply Fin.ext
+  simp only [T,Fin.val_cast,lv,rv,R,Fin.val_last,Fin.val_zero]
+  split_ifs <;> omega
 
-theorem W19d_sesp_inr {n m : ℕ} (c₁ : Perm (Fin (n + 2))) (c₂ : Perm (Fin (m + 2)))
-    (i : Fin (n + 1)) (h₁ : c₁ i.succ ≠ i.succ) (h₂ : c₂ 0 ≠ 0)
-    (y : {y : Fin (m + 2) // y ≠ 0}) :
-    (spliceEquiv n m i (splicePerm c₁ c₂ i h₁ h₂ (Sum.inr y))).1 =
-      if (c₂ y.1).1 = 0 then (if (c₁ i.succ).1 ≤ i.1 then (c₁ i.succ).1 else (c₁ i.succ).1 + m)
-      else i.1 + (c₂ y.1).1 := by
-  have hiff : (c₂ y.1 = 0) ↔ (c₂ y.1).1 = 0 := by rw [Fin.ext_iff]; simp
-  show (spliceEquiv n m i (if h : c₂ y.1 = 0 then _ else _)).1 = _
-  by_cases h : c₂ y.1 = 0
-  · rw [dif_pos h, if_pos (hiff.mp h), W19d_se_inl_val]
-  · rw [dif_neg h, if_neg (fun h' => h (hiff.mpr h'))]; rfl
+lemma sl (j : Fin (n+1)) (x : Fin (n+3)) (_h : x ≠ j.succ.succ) :
+    rot (n+1+m+1) (L m j.succ x) = L m j.castSucc (rot (n+2) x) := by
+  apply Fin.ext
+  simp only [lv,rv,Fin.val_castSucc,Fin.val_succ]
+  split_ifs <;> omega
 
-theorem W19d_cc_lo {n m : ℕ} (c₁ : Perm (Fin (n + 2))) (c₂ : Perm (Fin (m + 2)))
-    (i : Fin (n + 1)) (h₁ : c₁ i.succ ≠ i.succ) (h₂ : c₂ 0 ≠ 0) (z : Fin (n + m + 2))
-    (t : ℕ) (ht : t = z.1) (h : z.1 ≤ i.1) :
-    (cycleComp c₁ c₂ i h₁ h₂ z).1 =
-      if (c₁ ⟨t, by omega⟩).1 = i.1 + 1 then i.1 + (c₂ 0).1
-      else if (c₁ ⟨t, by omega⟩).1 ≤ i.1 then (c₁ ⟨t, by omega⟩).1
-      else (c₁ ⟨t, by omega⟩).1 + m := by
-  subst ht
-  simp only [cycleComp, Equiv.trans_apply]
-  rw [W19d_ses_lo i z h, W19d_sesp_inl]
+lemma sr (j : Fin (n+1)) (y : Fin (m+2)) (_h : y ≠ 0) :
+    rot (n+1+m+1) (R j.succ y) = R j.castSucc y := by
+  apply Fin.ext
+  simp [R,rot]
 
-theorem W19d_cc_mid {n m : ℕ} (c₁ : Perm (Fin (n + 2))) (c₂ : Perm (Fin (m + 2)))
-    (i : Fin (n + 1)) (h₁ : c₁ i.succ ≠ i.succ) (h₂ : c₂ 0 ≠ 0) (z : Fin (n + m + 2))
-    (t : ℕ) (ht : t = z.1 - i.1) (h1 : ¬ z.1 ≤ i.1) (h2 : z.1 ≤ i.1 + m + 1) :
-    (cycleComp c₁ c₂ i h₁ h₂ z).1 =
-      if (c₂ ⟨t, by omega⟩).1 = 0 then
-        (if (c₁ i.succ).1 ≤ i.1 then (c₁ i.succ).1 else (c₁ i.succ).1 + m)
-      else i.1 + (c₂ ⟨t, by omega⟩).1 := by
-  subst ht
-  simp only [cycleComp, Equiv.trans_apply]
-  rw [W19d_ses_mid i z h1 h2, W19d_sesp_inr]
+lemma rz (n : ℕ) : rot (n+1) 0 = (Fin.last n).succ := rfl
+lemma rs (i : Fin (n+1)) : rot (n+1) i.succ = i.castSucc := by
+  apply Fin.ext; simp [rot]
 
-theorem W19d_cc_hi {n m : ℕ} (c₁ : Perm (Fin (n + 2))) (c₂ : Perm (Fin (m + 2)))
-    (i : Fin (n + 1)) (h₁ : c₁ i.succ ≠ i.succ) (h₂ : c₂ 0 ≠ 0) (z : Fin (n + m + 2))
-    (t : ℕ) (ht : t = z.1 - m) (h1 : ¬ z.1 ≤ i.1) (h2 : ¬ z.1 ≤ i.1 + m + 1) :
-    (cycleComp c₁ c₂ i h₁ h₂ z).1 =
-      if (c₁ ⟨t, by omega⟩).1 = i.1 + 1 then i.1 + (c₂ 0).1
-      else if (c₁ ⟨t, by omega⟩).1 ≤ i.1 then (c₁ ⟨t, by omega⟩).1
-      else (c₁ ⟨t, by omega⟩).1 + m := by
-  subst ht
-  simp only [cycleComp, Equiv.trans_apply]
-  rw [W19d_ses_hi i z h1 h2, W19d_sesp_inl]
+lemma ca (p c : Perm (Fin (n+1))) (x : Fin (n+1)) :
+    conjAct p c (p x) = p (c x) := by simp [conjAct]
 
-theorem W19d_conj_rot_val {N : ℕ} (c : Perm (Fin (N + 1))) (x : Fin (N + 1)) (t : ℕ)
-    (ht : t = if x.1 = N then 0 else x.1 + 1) :
-    (conjAct (rot N) c x).1 =
-      if (c ⟨t, by subst ht; split_ifs <;> omega⟩).1 = 0 then N
-      else (c ⟨t, by subst ht; split_ifs <;> omega⟩).1 - 1 := by
-  have hx : (rot N)⁻¹ x = ⟨t, by subst ht; split_ifs <;> omega⟩ := by
-    apply Fin.ext
-    rw [Perm.inv_def, W19d_rotsymm_val]; exact ht.symm
-  simp only [conjAct, Perm.mul_apply, hx]
-  rw [W19d_rot_val]
+lemma ef (f : Fin (n+1) → ℤ) (i : Fin (n+1)) :
+    extFrame f i.succ = f i := by simp [extFrame]
 
-theorem W19d_part3b {n : ℕ} (c : Perm (Fin (n + 2))) (i : Fin (n + 1))
-    (h₁ : c i.succ ≠ i.succ) (h₂ : stdCycle 1 0 ≠ 0) :
-    cycleComp c (stdCycle 1) i h₁ h₂ = c := by
-  refine Equiv.ext fun z => Fin.ext ?_
-  have hs0 : (stdCycle 1 0).1 = 1 := by
-    show ((rot 1).symm 0).1 = 1; rw [W19d_rotsymm_val]; simp
-  have hs1 : (stdCycle 1 ⟨1, by omega⟩).1 = 0 := by
-    show ((rot 1).symm _).1 = 0; rw [W19d_rotsymm_val]; simp
-  rcases le_or_gt z.1 i.1 with h | h
-  · rw [W19d_cc_lo (m := 0) _ _ i _ _ z z.1 rfl h, hs0]
-    have hz : c ⟨z.1, by omega⟩ = c z := rfl
-    rw [hz]
-    have := (c z).2
-    split_ifs <;> omega
-  · rcases le_or_gt z.1 (i.1 + 0 + 1) with h' | h'
-    · rw [W19d_cc_mid (m := 0) _ _ i _ _ z 1 (by omega) (by omega) h', hs1]
-      have hz : z = i.succ := Fin.ext (by simp; omega)
-      rw [hz]
-      simp
-    · rw [W19d_cc_hi (m := 0) _ _ i _ _ z z.1 (by omega) (by omega) (by omega), hs0]
-      have hz : c ⟨z.1, by omega⟩ = c z := rfl
-      rw [hz]
-      have := (c z).2
-      split_ifs <;> omega
+lemma act (p : Perm (Fin (n+2))) (f : Fin (n+1) → ℤ) (x : Fin (n+2)) :
+    extFrame (frameAct p f) x = extFrame f (p.symm x) - extFrame f (p.symm 0) := by
+  cases x using Fin.cases with
+  | zero => simp [extFrame]
+  | succ i => rw [ef]; rfl
 
-theorem W19d_part3c {m : ℕ} (c : Perm (Fin (m + 2)))
-    (h₁ : stdCycle 1 (0 : Fin 1).succ ≠ (0 : Fin 1).succ) (h₂ : c 0 ≠ 0) (z : Fin (m + 2)) :
-    (cycleComp (stdCycle 1) c 0 h₁ h₂ (z.cast (by omega))).1 = (c z).1 := by
-  have hs0 : (stdCycle 1 ⟨0, by omega⟩).1 = 1 := by
-    show ((rot 1).symm _).1 = 1; rw [W19d_rotsymm_val]; simp
-  have hs1 : (stdCycle 1 (0 : Fin 1).succ).1 = 0 := by
-    show ((rot 1).symm _).1 = 0; rw [W19d_rotsymm_val]; simp
-  have hzv : (z.cast (by omega) : Fin (0 + m + 2)).1 = z.1 := rfl
-  rcases Nat.eq_zero_or_pos z.1 with h | h
-  · rw [W19d_cc_lo (n := 0) _ _ 0 _ _ (z.cast (by omega)) z.1 hzv (by rw [hzv, Fin.val_zero]; omega)]
-    have hz : z = 0 := Fin.ext h
-    subst hz
-    simp only [h, hs0]
-    simp
-  · rw [W19d_cc_mid (n := 0) _ _ 0 _ _ (z.cast (by omega)) z.1 (by rw [hzv, Fin.val_zero]; omega)
-      (by rw [hzv, Fin.val_zero]; omega) (by rw [hzv, Fin.val_zero]; omega), hs1]
-    have hz : c ⟨z.1, by omega⟩ = c z := rfl
-    rw [hz]
-    split_ifs <;> simp_all
+lemma ar (f : Fin (n+1) → ℤ) (x : Fin (n+2)) :
+    extFrame (frameAct (rot (n+1)) f) (rot (n+1) x) = extFrame f x - f 0 := by
+  rw [act,Equiv.symm_apply_apply, show (rot (n+1)).symm 0 = (0 : Fin (n+1)).succ by
+    apply (rot _).symm_apply_eq.mpr; rw [rs]; rfl, ef]
 
-theorem W19d_ite_cases {c : Prop} [Decidable c] {X a b : ℕ} (h : X = if c then a else b) :
-    (c ∧ X = a) ∨ (¬ c ∧ X = b) := by
-  by_cases hc : c
-  · exact Or.inl ⟨hc, by rw [h, if_pos hc]⟩
-  · exact Or.inr ⟨hc, by rw [h, if_neg hc]⟩
+lemma fl (f : Fin (n+1) → ℤ) (g : Fin (m+1) → ℤ) (i : Fin (n+1))
+    (x : Fin (n+2)) (h : x ≠ i.succ) :
+    extFrame (frameComp f g i) (L m i x) = extFrame f x := by
+  have E : (spliceEquiv n m i).symm (L m i x) = .inl ⟨x,h⟩ :=
+    (spliceEquiv n m i).symm_apply_apply (.inl ⟨x,h⟩)
+  generalize L m i x = z at *
+  cases z using Fin.cases with
+  | zero =>
+    have H : (spliceEquiv n m i).symm 0 = .inl ⟨0,(Fin.succ_ne_zero i).symm⟩ := by
+      apply (spliceEquiv n m i).symm_apply_eq.mpr
+      change 0 = L m i 0
+      simp [L]
+    rw [H] at E
+    have := congrArg Subtype.val (Sum.inl.inj E)
+    rw [← show 0 = x from this]; rfl
+  | succ j => rw [ef]; unfold frameComp; rw [E]
 
-set_option maxHeartbeats 4000000 in
-theorem W19d_part3d {n m : ℕ} (c₁ : Perm (Fin (n + 2))) (c₂ : Perm (Fin (m + 2)))
-    (h₁ : c₁ (0 : Fin (n + 1)).succ ≠ (0 : Fin (n + 1)).succ) (h₂ : c₂ 0 ≠ 0)
-    (h₁' : conjAct (rot (m + 1)) c₂ (Fin.last m).succ ≠ (Fin.last m).succ)
-    (h₂' : conjAct (rot (n + 1)) c₁ 0 ≠ 0) (z : Fin (n + m + 2)) :
-    (conjAct (rot (n + m + 1)) (cycleComp c₁ c₂ 0 h₁ h₂) z).1 =
-      (cycleComp (conjAct (rot (m + 1)) c₂) (conjAct (rot (n + 1)) c₁)
-        (Fin.last m) h₁' h₂' (z.cast (by omega))).1 := by
-  have q1 : (c₁ (0 : Fin (n + 1)).succ).1 = (c₁ ⟨1, by omega⟩).1 :=
-    congrArg (fun x => (c₁ x).1) (Fin.ext (by simp))
-  have q2 : (c₂ 0).1 = (c₂ ⟨0, by omega⟩).1 := congrArg (fun x => (c₂ x).1) (Fin.ext (by simp))
-  have hv1 : (c₁ (0 : Fin (n + 1)).succ).1 ≠ 1 := by
-    intro h; exact h₁ (Fin.ext (by rw [h]; simp))
-  have hv2 : (c₂ 0).1 ≠ 0 := by
-    intro h; exact h₂ (Fin.ext (by rw [h]; simp))
-  have f0 : ((0 : Fin (n + 1)) : ℕ) = 0 := rfl
-  have fl : ((Fin.last m) : ℕ) = m := rfl
-  have fls : (((Fin.last m).succ : Fin (m + 2)) : ℕ) = m + 1 := rfl
-  have hzv : (z.cast (by omega) : Fin (m + n + 2)).1 = z.1 := rfl
-  have b10 := (c₁ ⟨0, by omega⟩).2
-  have b11 := (c₁ ⟨1, by omega⟩).2
-  have b20 := (c₂ ⟨0, by omega⟩).2
-  have hC10 := W19d_conj_rot_val c₁ 0 1 (by simp)
-  have hC2l := W19d_conj_rot_val c₂ (Fin.last m).succ 0 (by simp)
-  rcases lt_or_ge z.1 m with hz | hz
-  · -- z < m
-    rw [W19d_conj_rot_val _ z (z.1 + 1) (by rw [if_neg (by omega)]),
-      W19d_cc_lo _ _ (Fin.last m) h₁' h₂' (z.cast (by omega)) z.1 hzv (by simp; omega)]
-    have hu := W19d_cc_mid c₁ c₂ 0 h₁ h₂ ⟨z.1 + 1, by omega⟩ (z.1 + 1) (by simp) (by simp)
-        (by simp; omega)
-    have hw := W19d_conj_rot_val c₂ ⟨z.1, by omega⟩ (z.1 + 1) (by simp; omega)
-    have b2z := (c₂ ⟨z.1 + 1, by omega⟩).2
-    generalize (cycleComp c₁ c₂ 0 h₁ h₂ ⟨z.1 + 1, by omega⟩).1 = U at hu ⊢
-    generalize ((conjAct (rot (m + 1)) c₂) ⟨z.1, by omega⟩).1 = W at hw ⊢
-    generalize ((conjAct (rot (n + 1)) c₁) 0).1 = C10 at hC10 ⊢
-    generalize ((conjAct (rot (m + 1)) c₂) (Fin.last m).succ).1 = C2l at hC2l ⊢
-    rcases W19d_ite_cases hC10 with ⟨_, hC10⟩ | ⟨_, hC10⟩ <;>
-      rcases W19d_ite_cases hC2l with ⟨_, hC2l⟩ | ⟨_, hC2l⟩ <;>
-      rcases W19d_ite_cases hw with ⟨_, hw⟩ | ⟨_, hw⟩ <;>
-      rcases W19d_ite_cases hu with ⟨_, hu⟩ | ⟨_, hu⟩ <;>
-      (try rcases W19d_ite_cases hu with ⟨_, hu⟩ | ⟨_, hu⟩) <;>
-      split_ifs <;> omega
-  · rcases lt_or_ge z.1 (n + m + 1) with hz' | hz'
-    · rcases eq_or_lt_of_le hz with hzm | hzm
-      · -- z = m
-        rw [W19d_conj_rot_val _ z (z.1 + 1) (by rw [if_neg (by omega)]),
-          W19d_cc_lo _ _ (Fin.last m) h₁' h₂' (z.cast (by omega)) z.1 hzv (by simp; omega)]
-        have hu := W19d_cc_mid c₁ c₂ 0 h₁ h₂ ⟨z.1 + 1, by omega⟩ (z.1 + 1) (by simp) (by simp)
-            (by simp; omega)
-        have hw := W19d_conj_rot_val c₂ ⟨z.1, by omega⟩ (z.1 + 1) (by simp; omega)
-        have b2z := (c₂ ⟨z.1 + 1, by omega⟩).2
-        generalize (cycleComp c₁ c₂ 0 h₁ h₂ ⟨z.1 + 1, by omega⟩).1 = U at hu ⊢
-        generalize ((conjAct (rot (m + 1)) c₂) ⟨z.1, by omega⟩).1 = W at hw ⊢
-        generalize ((conjAct (rot (n + 1)) c₁) 0).1 = C10 at hC10 ⊢
-        generalize ((conjAct (rot (m + 1)) c₂) (Fin.last m).succ).1 = C2l at hC2l ⊢
-        rcases W19d_ite_cases hC10 with ⟨_, hC10⟩ | ⟨_, hC10⟩ <;>
-      rcases W19d_ite_cases hC2l with ⟨_, hC2l⟩ | ⟨_, hC2l⟩ <;>
-      rcases W19d_ite_cases hw with ⟨_, hw⟩ | ⟨_, hw⟩ <;>
-      rcases W19d_ite_cases hu with ⟨_, hu⟩ | ⟨_, hu⟩ <;>
-      (try rcases W19d_ite_cases hu with ⟨_, hu⟩ | ⟨_, hu⟩) <;>
-      split_ifs <;> omega
-      · -- m < z < n + m + 1
-        rw [W19d_conj_rot_val _ z (z.1 + 1) (by rw [if_neg (by omega)]),
-          W19d_cc_mid _ _ (Fin.last m) h₁' h₂' (z.cast (by omega)) (z.1 - m) (by simp)
-            (by simp; omega) (by simp; omega)]
-        have hu := W19d_cc_hi c₁ c₂ 0 h₁ h₂ ⟨z.1 + 1, by omega⟩ (z.1 - m + 1) (by simp; omega)
-            (by simp) (by simp; omega)
-        have hw := W19d_conj_rot_val c₁ ⟨z.1 - m, by omega⟩ (z.1 - m + 1) (by simp; omega)
-        have b1z := (c₁ ⟨z.1 - m + 1, by omega⟩).2
-        generalize (cycleComp c₁ c₂ 0 h₁ h₂ ⟨z.1 + 1, by omega⟩).1 = U at hu ⊢
-        generalize ((conjAct (rot (n + 1)) c₁) ⟨z.1 - m, by omega⟩).1 = W at hw ⊢
-        generalize ((conjAct (rot (n + 1)) c₁) 0).1 = C10 at hC10 ⊢
-        generalize ((conjAct (rot (m + 1)) c₂) (Fin.last m).succ).1 = C2l at hC2l ⊢
-        rcases W19d_ite_cases hC10 with ⟨_, hC10⟩ | ⟨_, hC10⟩ <;>
-      rcases W19d_ite_cases hC2l with ⟨_, hC2l⟩ | ⟨_, hC2l⟩ <;>
-      rcases W19d_ite_cases hw with ⟨_, hw⟩ | ⟨_, hw⟩ <;>
-      rcases W19d_ite_cases hu with ⟨_, hu⟩ | ⟨_, hu⟩ <;>
-      (try rcases W19d_ite_cases hu with ⟨_, hu⟩ | ⟨_, hu⟩) <;>
-      split_ifs <;> omega
-    · -- z = n + m + 1
-      rw [W19d_conj_rot_val _ z 0 (by rw [if_pos (by omega)]),
-        W19d_cc_mid _ _ (Fin.last m) h₁' h₂' (z.cast (by omega)) (n + 1) (by simp; omega)
-          (by simp; omega) (by simp; omega)]
-      have hu := W19d_cc_lo c₁ c₂ 0 h₁ h₂ ⟨0, by omega⟩ 0 rfl (by simp)
-      have hw := W19d_conj_rot_val c₁ ⟨n + 1, by omega⟩ 0 (by simp)
-      generalize (cycleComp c₁ c₂ 0 h₁ h₂ ⟨0, by omega⟩).1 = U at hu ⊢
-      generalize ((conjAct (rot (n + 1)) c₁) ⟨n + 1, by omega⟩).1 = W at hw ⊢
-      generalize ((conjAct (rot (n + 1)) c₁) 0).1 = C10 at hC10 ⊢
-      generalize ((conjAct (rot (m + 1)) c₂) (Fin.last m).succ).1 = C2l at hC2l ⊢
-      rcases W19d_ite_cases hC10 with ⟨_, hC10⟩ | ⟨_, hC10⟩ <;>
-      rcases W19d_ite_cases hC2l with ⟨_, hC2l⟩ | ⟨_, hC2l⟩ <;>
-      rcases W19d_ite_cases hw with ⟨_, hw⟩ | ⟨_, hw⟩ <;>
-      rcases W19d_ite_cases hu with ⟨_, hu⟩ | ⟨_, hu⟩ <;>
-      (try rcases W19d_ite_cases hu with ⟨_, hu⟩ | ⟨_, hu⟩) <;>
-      split_ifs <;> omega
+lemma fr (f : Fin (n+1) → ℤ) (g : Fin (m+1) → ℤ) (i : Fin (n+1))
+    (y : Fin (m+2)) (h : y ≠ 0) :
+    extFrame (frameComp f g i) (R i y) = f i + extFrame g y := by
+  have E : (spliceEquiv n m i).symm (R i y) = .inr ⟨y,h⟩ :=
+    (spliceEquiv n m i).symm_apply_apply (.inr ⟨y,h⟩)
+  have hn : R i y ≠ 0 := by
+    have hy : y.val ≠ 0 := fun e => h (Fin.ext e)
+    intro he; have hh := congrArg Fin.val he; simp [R] at hh; omega
+  generalize R i y = z at *
+  cases z using Fin.cases with
+  | zero => contradiction
+  | succ j => rw [ef]; unfold frameComp; rw [E]
 
-set_option maxHeartbeats 4000000 in
-theorem W19d_part3e {n m : ℕ} (c₁ : Perm (Fin (n + 3))) (c₂ : Perm (Fin (m + 2)))
-    (j : Fin (n + 1)) (h₁ : c₁ j.succ.succ ≠ j.succ.succ) (h₂ : c₂ 0 ≠ 0)
-    (h₁' : conjAct (rot (n + 2)) c₁ j.castSucc.succ ≠ j.castSucc.succ)
-    (z : Fin ((n + 1) + m + 2)) :
-    (conjAct (rot ((n + 1) + m + 1)) (cycleComp c₁ c₂ j.succ h₁ h₂) z).1 =
-      (cycleComp (conjAct (rot (n + 2)) c₁) c₂ j.castSucc h₁' h₂ z).1 := by
-  have q1 : (c₁ j.succ.succ).1 = (c₁ ⟨j.1 + 2, by omega⟩).1 :=
-    congrArg (fun x => (c₁ x).1) (Fin.ext (by simp))
-  have hv1 : (c₁ j.succ.succ).1 ≠ j.1 + 2 := by
-    intro h; exact h₁ (Fin.ext (by rw [h]; simp))
-  have hv2 : (c₂ 0).1 ≠ 0 := by intro h; exact h₂ (Fin.ext (by rw [h]; simp))
-  have fj1 : (j.succ : Fin (n + 2)).1 = j.1 + 1 := rfl
-  have fj0 : (j.castSucc : Fin (n + 2)).1 = j.1 := rfl
-  have bj := j.2
-  have b20 := (c₂ 0).2
-  have b1j := (c₁ ⟨j.1 + 2, by omega⟩).2
-  have hCj := W19d_conj_rot_val c₁ j.castSucc.succ (j.1 + 2) (by simp; omega)
-  rcases le_or_gt z.1 j.1 with hz | hz
-  · rw [W19d_conj_rot_val _ z (z.1 + 1) (by rw [if_neg (by omega)]),
-      W19d_cc_lo _ _ j.castSucc h₁' h₂ z z.1 rfl (by simp; omega)]
-    have hu := W19d_cc_lo c₁ c₂ j.succ h₁ h₂ ⟨z.1 + 1, by omega⟩ (z.1 + 1) rfl (by simp; omega)
-    have hw := W19d_conj_rot_val c₁ ⟨z.1, by omega⟩ (z.1 + 1) (by simp; omega)
-    have b1z := (c₁ ⟨z.1 + 1, by omega⟩).2
-    generalize (cycleComp c₁ c₂ j.succ h₁ h₂ ⟨z.1 + 1, by omega⟩).1 = U at hu ⊢
-    generalize ((conjAct (rot (n + 2)) c₁) ⟨z.1, by omega⟩).1 = W at hw ⊢
-    generalize ((conjAct (rot (n + 2)) c₁) j.castSucc.succ).1 = Cj at hCj ⊢
-    rcases W19d_ite_cases hCj with ⟨_, hCj⟩ | ⟨_, hCj⟩ <;>
-      rcases W19d_ite_cases hw with ⟨_, hw⟩ | ⟨_, hw⟩ <;>
-      rcases W19d_ite_cases hu with ⟨_, hu⟩ | ⟨_, hu⟩ <;>
-      (try rcases W19d_ite_cases hu with ⟨_, hu⟩ | ⟨_, hu⟩) <;>
-      split_ifs <;> omega
-  · rcases le_or_gt z.1 (j.1 + m + 1) with hz' | hz'
-    · rw [W19d_conj_rot_val _ z (z.1 + 1) (by rw [if_neg (by omega)]),
-        W19d_cc_mid _ _ j.castSucc h₁' h₂ z (z.1 - j.1) (by simp) (by simp; omega)
-          (by simp; omega)]
-      have hu := W19d_cc_mid c₁ c₂ j.succ h₁ h₂ ⟨z.1 + 1, by omega⟩ (z.1 - j.1) (by simp <;> omega)
-        (by simp; omega) (by simp; omega)
-      have b2z := (c₂ ⟨z.1 - j.1, by omega⟩).2
-      generalize (cycleComp c₁ c₂ j.succ h₁ h₂ ⟨z.1 + 1, by omega⟩).1 = U at hu ⊢
-      generalize ((conjAct (rot (n + 2)) c₁) j.castSucc.succ).1 = Cj at hCj ⊢
-      rcases W19d_ite_cases hCj with ⟨_, hCj⟩ | ⟨_, hCj⟩ <;>
-        rcases W19d_ite_cases hu with ⟨_, hu⟩ | ⟨_, hu⟩ <;>
-        (try rcases W19d_ite_cases hu with ⟨_, hu⟩ | ⟨_, hu⟩) <;>
-        split_ifs <;> omega
-    · rcases lt_or_ge z.1 (n + m + 2) with hz'' | hz''
-      · rw [W19d_conj_rot_val _ z (z.1 + 1) (by rw [if_neg (by omega)]),
-          W19d_cc_hi _ _ j.castSucc h₁' h₂ z (z.1 - m) rfl (by simp; omega) (by simp; omega)]
-        have hu := W19d_cc_hi c₁ c₂ j.succ h₁ h₂ ⟨z.1 + 1, by omega⟩ (z.1 - m + 1)
-          (by simp; omega) (by simp; omega) (by simp; omega)
-        have hw := W19d_conj_rot_val c₁ ⟨z.1 - m, by omega⟩ (z.1 - m + 1) (by simp; omega)
-        have b1z := (c₁ ⟨z.1 - m + 1, by omega⟩).2
-        generalize (cycleComp c₁ c₂ j.succ h₁ h₂ ⟨z.1 + 1, by omega⟩).1 = U at hu ⊢
-        generalize ((conjAct (rot (n + 2)) c₁) ⟨z.1 - m, by omega⟩).1 = W at hw ⊢
-        rcases W19d_ite_cases hw with ⟨_, hw⟩ | ⟨_, hw⟩ <;>
-          rcases W19d_ite_cases hu with ⟨_, hu⟩ | ⟨_, hu⟩ <;>
-          (try rcases W19d_ite_cases hu with ⟨_, hu⟩ | ⟨_, hu⟩) <;>
-          split_ifs <;> omega
-      · rw [W19d_conj_rot_val _ z 0 (by rw [if_pos (by omega)]),
-          W19d_cc_hi _ _ j.castSucc h₁' h₂ z (z.1 - m) rfl (by simp; omega) (by simp; omega)]
-        have hu := W19d_cc_lo c₁ c₂ j.succ h₁ h₂ ⟨0, by omega⟩ 0 rfl (by simp)
-        have hw := W19d_conj_rot_val c₁ ⟨z.1 - m, by omega⟩ 0 (by simp; omega)
-        have b10 := (c₁ ⟨0, by omega⟩).2
-        generalize (cycleComp c₁ c₂ j.succ h₁ h₂ ⟨0, by omega⟩).1 = U at hu ⊢
-        generalize ((conjAct (rot (n + 2)) c₁) ⟨z.1 - m, by omega⟩).1 = W at hw ⊢
-        rcases W19d_ite_cases hw with ⟨_, hw⟩ | ⟨_, hw⟩ <;>
-          rcases W19d_ite_cases hu with ⟨_, hu⟩ | ⟨_, hu⟩ <;>
-          (try rcases W19d_ite_cases hu with ⟨_, hu⟩ | ⟨_, hu⟩) <;>
-          split_ifs <;> omega
+lemma l0 (i : Fin (n+1)) (x : Fin (n+2)) : L 0 i x = x := by
+  apply Fin.ext; simp [lv]
 
-theorem OMA.solution : type_of% @OMA.S_mo_314423.main :=
-  ⟨fun n => ⟨fun σ => W19d_part1a σ, W19d_part1b n, fun c hc => W19d_part1c c hc,
-      fun π σ => W19d_part1d π σ⟩,
-    fun n π c hc => W19d_part2a π c hc,
-    fun n => W19d_rot_pow n,
-    fun n m c₁ c₂ i h₁ h₂ hc₁ hc₂ => W19d_part3a c₁ c₂ i h₁ h₂ hc₁ hc₂,
-    fun n c i h₁ h₂ => W19d_part3b c i h₁ h₂,
-    fun m c h₁ h₂ z => W19d_part3c c h₁ h₂ z,
-    fun n m c₁ c₂ h₁ h₂ h₁' h₂' z => W19d_part3d c₁ c₂ h₁ h₂ h₁' h₂' z,
-    fun n m c₁ c₂ j h₁ h₂ h₁' z => W19d_part3e c₁ c₂ j h₁ h₂ h₁' z,
-    fun n π₁ π₂ f => W19d_part4a π₁ π₂ f,
-    fun n π f j => W19d_part4b π f j,
-    fun n f i => W19d_part4c f i,
-    fun m g j => W19d_part4d g j,
-    fun n m f g j => W19d_part4e f g j,
-    fun n m f g j k => W19d_part4f f g j k⟩
+lemma r1 (i : Fin (n+1)) : R i (0 : Fin 1).succ = i.succ := rfl
+
+lemma zeroL (m : ℕ) (i : Fin (n+1)) : L m i 0 = 0 := by simp [L]
+
+lemma castR (y : Fin (m+2)) : y.cast (show m+2 = 0+m+2 by omega) = R 0 y := by
+  apply Fin.ext; simp [R]
+
+lemma nz (x : Fin (n+2)) (h : x ≠ (0 : Fin (n+1)).succ) :
+    rot (n+1) x ≠ 0 := by
+  have E : rot (n+1) (0 : Fin (n+1)).succ = 0 := by rw [rs]; rfl
+  exact fun e => h ((rot _).injective (e.trans E.symm))
+
+lemma lastF (g : Fin (m+1) → ℤ) :
+    frameAct (rot (m+1)) g (Fin.last m) = -g 0 := by
+  rw [← ef (frameAct (rot (m+1)) g) (Fin.last m), ← rz, ar]; simp [extFrame]
+
+lemma first (n : ℕ) : rot (n+1) (0 : Fin (n+1)).succ = 0 := by rw [rs]; rfl
+
+lemma shift (j : Fin (n+1)) : rot (n+2) j.succ.succ = j.castSucc.succ := by
+  rw [rs]; rfl
+
+lemma injNe {α : Type} (p : Perm α) {x y z : α} (e : p y = z) (h : x ≠ y) :
+    p x ≠ z := fun a => h (p.injective (a.trans e.symm))
+
+lemma castS {a b : ℕ} (h : a+2 = b+2) (j : Fin (a+1)) :
+    j.succ.cast h = (j.cast (show a+1 = b+1 by omega)).succ := rfl
+
+end Cyc
+open Cyc
+
+theorem OMA.solution : type_of% @OMA.S_mo_314423.main := by
+  refine ⟨?_, ?_, period, fun _ _ _ _ _ _ _ => full, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro n
+    refine ⟨?_, ?_, fun _ => onto, ?_⟩
+    · intro s y
+      exact ⟨(extendPerm s).symm y, by rw [orbit, Equiv.apply_symm_apply]⟩
+    · intro s t e
+      ext i : 1
+      apply Fin.succ_injective
+      rw [← es, ← es, ← orbit, ← orbit, e]
+    · intro p s
+      have E : extendPerm (p*s) = extendPerm p * extendPerm s := by
+        ext x : 1
+        cases x using Fin.cases <;> simp [Perm.mul_apply,ez,es]
+      simp [conjAct,permToCycle,E,mul_assoc]
+  · intro n p c hc y
+    obtain ⟨k,hk⟩ := fromAny hc (p.symm 0) (p.symm y)
+    exact ⟨k,by rw [conjAct,conj_pow,Perm.mul_apply,Perm.mul_apply,show p⁻¹ 0 = p.symm 0 from rfl,hk,Equiv.apply_symm_apply]⟩
+  · intro n c i u v
+    ext z : 1
+    by_cases h : z = i.succ
+    · subst z
+      have H := right (u := u) (v := v) (0 : Fin 1).succ (Fin.succ_ne_zero _)
+      rw [r1,if_pos (by decide : stdCycle 1 (0 : Fin 1).succ = 0),l0] at H
+      exact H
+    · have H := left (u := u) (v := v) z h
+      rw [l0,l0,show stdCycle 1 0 = (0 : Fin 1).succ by decide,r1] at H
+      split at H <;> grind
+  · intro m c u v z
+    by_cases h : z = 0
+    · subst z
+      have H := left (u := u) (v := v) 0 (Fin.succ_ne_zero _).symm
+      rw [zeroL,if_pos (by decide : stdCycle 1 0 = (0 : Fin 1).succ)] at H
+      rw [Fin.cast_zero,H,← castR,Fin.val_cast]
+    · rw [castR,right _ h]
+      split
+      · next e => rw [e,show stdCycle 1 (0 : Fin 1).succ = 0 by decide,zeroL]; rfl
+      · rw [← castR,Fin.val_cast]
+  · intro n m c d u v u' v' z
+    obtain ⟨z,rfl⟩ := (rot (n+m+1)).surjective z
+    rw [ca]
+    suffices T n m (cycleComp c d 0 u v z) =
+        cycleComp _ _ _ u' v' (T n m z) from congrArg Fin.val this
+    revert z
+    apply cover (0 : Fin (n+1)) (m := m)
+    · intro x hx
+      rw [left x hx,tl x hx,right _ (nz x hx),ca]
+      by_cases h : c x = (0 : Fin (n+1)).succ
+      · rw [if_pos h,h,first,if_pos rfl,tr _ v]
+        exact congrArg (L n (Fin.last m)) (by rw [← rz, ca])
+      · rw [if_neg h,if_neg (nz _ h),tl _ h]
+    · intro y hy
+      rw [right y hy,tr y hy,left _ (injNe _ (rz m) hy),ca]
+      by_cases h : d y = 0
+      · rw [if_pos h,h,rz,if_pos rfl,tl _ u]
+        exact congrArg (R (Fin.last m) (m := n)) (by rw [← first n, ca])
+      · rw [if_neg h,if_neg (injNe _ (rz m) h),tr _ h]
+  · intro n m c d j u v u' z
+    obtain ⟨z,rfl⟩ := (rot (n+1+m+1)).surjective z
+    rw [ca]
+    apply congrArg Fin.val
+    revert z
+    apply cover j.succ (m := m)
+    · intro x hx
+      rw [left x hx,sl j x hx,left _ (injNe _ (shift j) hx),ca]
+      by_cases h : c x = j.succ.succ
+      · rw [if_pos h,h,shift,if_pos rfl,sr j _ v]
+      · rw [if_neg h,if_neg (injNe _ (shift j) h),sl j _ h]
+    · intro y hy
+      rw [right y hy,sr j y hy,right _ hy]
+      by_cases h : d y = 0
+      · rw [if_pos h,if_pos h,sl j _ u]
+        exact congrArg (L m j.castSucc) (by rw [← shift j,ca])
+      · rw [if_neg h,if_neg h,sr j _ h]
+  · intro n p q f
+    constructor
+    · funext i
+      change extFrame f i.succ - 0 = f i
+      rw [ef,sub_zero]
+    · funext i
+      rw [frameAct,frameAct,act,act]
+      change extFrame f (q.symm (p.symm i.succ)) - extFrame f (q.symm (p.symm 0)) = _
+      omega
+  · intro n p f j
+    simp [frameAct,extendPerm,extFrame]
+  · intro n f i
+    funext j
+    by_cases h : j = i
+    · subst j
+      have H := fr f (fun _ : Fin 1 => (0 : ℤ)) i (0 : Fin 1).succ (Fin.succ_ne_zero _)
+      rw [r1,ef,ef,add_zero] at H
+      exact H
+    · have H := fl f (fun _ : Fin 1 => (0 : ℤ)) i j.succ (by simpa using h)
+      rw [l0,ef,ef] at H
+      exact H
+  · intro m g j
+    have H := fr (fun _ : Fin 1 => (0 : ℤ)) g 0 j.succ (Fin.succ_ne_zero _)
+    rw [← castR,castS,ef,ef,zero_add (g j)] at H
+    exact H
+  · intro n m f g j
+    have base : frameComp f g 0 0 = f 0 + g 0 := by
+      have H := fr f g 0 (0 : Fin (m+1)).succ (Fin.succ_ne_zero _)
+      rw [ef] at H
+      exact H
+    suffices ∀ z, extFrame (frameAct (rot (n+m+1)) (frameComp f g 0)) z =
+        extFrame (frameComp (frameAct (rot (m+1)) g) (frameAct (rot (n+1)) f)
+          (Fin.last m)) (z.cast (by omega)) by
+      simpa only [castS,ef] using this j.succ
+    intro z
+    obtain ⟨z,rfl⟩ := (rot (n+m+1)).surjective z
+    rw [ar,base]
+    change _ = extFrame _ (T n m z)
+    revert z
+    apply cover (0 : Fin (n+1)) (m := m)
+    · intro x hx
+      rw [fl _ _ _ _ hx,tl _ hx,fr _ _ _ _ (nz _ hx),ar,lastF]
+      omega
+    · intro y hy
+      rw [fr _ _ _ _ hy,tr _ hy,fl _ _ _ _ (injNe _ (rz m) hy),ar]
+      omega
+  · intro n m f g j k
+    have h : (0 : Fin (n+2)).succ ≠ j.succ.succ := fun e => Fin.succ_ne_zero j (Fin.succ_injective _ e.symm)
+    have base : frameComp f g j.succ 0 = f 0 := by
+      have H := fl f g j.succ _ h
+      rw [show L m j.succ (0 : Fin (n+2)).succ = (0 : Fin (n+1+m+1)).succ by
+        apply Fin.ext; simp [lv],ef,ef] at H
+      exact H
+    suffices ∀ z, extFrame (frameAct (rot (n+1+m+1)) (frameComp f g j.succ)) z =
+        extFrame (frameComp (frameAct (rot (n+2)) f) g j.castSucc) z by
+      simpa only [ef] using this k.succ
+    intro z
+    obtain ⟨z,rfl⟩ := (rot (n+1+m+1)).surjective z
+    rw [ar,base]
+    revert z
+    apply cover j.succ (m := m)
+    · intro x hx
+      rw [fl _ _ _ _ hx,sl j _ hx,fl _ _ _ _ (injNe _ (shift j) hx),ar]
+    · intro y hy
+      have H := ar f j.succ.succ
+      rw [shift,ef,ef] at H
+      rw [fr _ _ _ _ hy,sr j _ hy,fr _ _ _ _ hy,H]
+      omega

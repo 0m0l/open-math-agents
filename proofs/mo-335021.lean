@@ -1,359 +1,333 @@
 import OMAStatements.S_mo_335021
+import Mathlib.Tactic
 
-namespace OMA.P_mo_335021
+namespace OMA.S_mo_335021_Proof
 
-open OMA.S_mo_335021
+open Matrix OMA.S_mo_335021
 
-/-! ### Part 1: Coisotropic metabolic / hyperbolic splitting -/
+private def leftBlock {m r : ℕ} (X : Matrix (Fin m) (Fin r) ℝ) : Matrix (Fin m) (Fin r ⊕ Fin r) ℝ :=
+  Matrix.of fun i j => Sum.elim (fun k => X i k) (fun _ => 0) j
 
-private def topBlock {m r : ℕ} (X : Matrix (Fin r) (Fin m) ℝ) :
-    Matrix (Fin r ⊕ Fin r) (Fin m) ℝ :=
+private def topCol {m r : ℕ} (X : Matrix (Fin r) (Fin m) ℝ) : Matrix (Fin r ⊕ Fin r) (Fin m) ℝ :=
   Matrix.of fun i j => Sum.elim (fun k => X k j) (fun _ => 0) i
 
-private lemma rightBlock_mul_diag {m r : ℕ}
-    (C : Matrix (Fin m) (Fin r) ℝ) (D_inv : Matrix (Fin r) (Fin r) ℝ) :
-    rightBlock C * Matrix.fromBlocks (1 : Matrix (Fin r) (Fin r) ℝ) 0 0 D_inv =
-      rightBlock (C * D_inv) := by
-  ext i j
-  rw [Matrix.mul_apply, Fintype.sum_sum_type]
-  rcases j with j | j
-  · simp [rightBlock]
-  · simp [rightBlock, Matrix.mul_apply]
+private def botCol {m r : ℕ} (X : Matrix (Fin r) (Fin m) ℝ) : Matrix (Fin r ⊕ Fin r) (Fin m) ℝ :=
+  Matrix.of fun i j => Sum.elim (fun _ => 0) (fun k => X k j) i
 
-private lemma rightBlock_mul_topBlock {m r : ℕ}
-    (C : Matrix (Fin m) (Fin r) ℝ) (X : Matrix (Fin r) (Fin m) ℝ) :
-    rightBlock C * topBlock X = 0 := by
+private lemma rightBlock_transpose {m r : ℕ} (C : Matrix (Fin m) (Fin r) ℝ) :
+    (rightBlock C).transpose = botCol C.transpose := by
   ext i j
-  rw [Matrix.mul_apply, Fintype.sum_sum_type]
-  simp [rightBlock, topBlock]
+  rcases i with i | i <;> rfl
 
-private lemma rightBlock_mul_upper {m r : ℕ}
-    (C : Matrix (Fin m) (Fin r) ℝ) (U : Matrix (Fin r) (Fin r) ℝ) :
-    rightBlock C * Matrix.fromBlocks (1 : Matrix (Fin r) (Fin r) ℝ) U 0 1 = rightBlock C := by
+private lemma topCol_transpose {m r : ℕ} (X : Matrix (Fin r) (Fin m) ℝ) :
+    (topCol X).transpose = leftBlock X.transpose := by
   ext i j
-  rw [Matrix.mul_apply, Fintype.sum_sum_type]
-  rcases j with j | j
-  · simp [rightBlock]
-  · simp [rightBlock, Matrix.one_apply]
+  rcases j with j | j <;> rfl
 
-private lemma upper_mul_topBlock {m r : ℕ}
-    (U : Matrix (Fin r) (Fin r) ℝ) (X : Matrix (Fin r) (Fin m) ℝ) :
-    Matrix.fromBlocks (1 : Matrix (Fin r) (Fin r) ℝ) U 0 1 * topBlock X = topBlock X := by
+private lemma rightBlock_mul_topCol {m r n : ℕ} (A : Matrix (Fin m) (Fin r) ℝ)
+    (B : Matrix (Fin r) (Fin n) ℝ) :
+    rightBlock A * topCol B = 0 := by
   ext i j
-  rw [Matrix.mul_apply, Fintype.sum_sum_type]
-  rcases i with i | i
-  · simp [topBlock, Matrix.one_apply]
-  · simp [topBlock]
+  simp [Matrix.mul_apply, rightBlock, topCol]
 
-private lemma hypE_mul_topBlock {m r : ℕ}
-    (E : Matrix (Fin r) (Fin r) ℝ) (C : Matrix (Fin m) (Fin r) ℝ) :
-    Matrix.fromBlocks 0 (1 : Matrix (Fin r) (Fin r) ℝ) 1 E * topBlock (-C.transpose) =
-      -(rightBlock C).transpose := by
+private lemma leftBlock_mul_fromBlocks_zero_one {m r : ℕ} (X : Matrix (Fin m) (Fin r) ℝ)
+    (D E : Matrix (Fin r) (Fin r) ℝ) :
+    leftBlock X * Matrix.fromBlocks 0 D 1 E = rightBlock (X * D) := by
   ext i j
-  rw [Matrix.mul_apply, Fintype.sum_sum_type]
-  rcases i with i | i
-  · simp [topBlock, rightBlock]
-  · simp [topBlock, rightBlock, Matrix.one_apply]
+  rcases j with j | j <;> simp [Matrix.mul_apply, leftBlock, rightBlock, Matrix.one_apply]
 
-private lemma topBlock_transpose_mul_hypE {m r : ℕ}
-    (C : Matrix (Fin m) (Fin r) ℝ) (E : Matrix (Fin r) (Fin r) ℝ) :
-    (topBlock (-C.transpose)).transpose *
-      Matrix.fromBlocks 0 (1 : Matrix (Fin r) (Fin r) ℝ) 1 E =
-      -rightBlock C := by
+private lemma rightBlock_mul_fromBlocks_bot_zero_one {m r : ℕ} (C : Matrix (Fin m) (Fin r) ℝ)
+    (U V : Matrix (Fin r) (Fin r) ℝ) :
+    rightBlock C * Matrix.fromBlocks U V 0 1 = rightBlock C := by
   ext i j
-  rw [Matrix.mul_apply, Fintype.sum_sum_type]
-  rcases j with j | j
-  · simp [topBlock, rightBlock]
-  · simp [topBlock, rightBlock, Matrix.one_apply]
+  rcases j with j | j <;> simp [Matrix.mul_apply, rightBlock, Matrix.one_apply]
 
-private lemma topBlock_add {m r : ℕ} (X Y : Matrix (Fin r) (Fin m) ℝ) :
-    topBlock X + topBlock Y = topBlock (X + Y) := by
+private lemma fromBlocks_mul_topCol {m r : ℕ} (D E : Matrix (Fin r) (Fin r) ℝ)
+    (X : Matrix (Fin r) (Fin m) ℝ) :
+    Matrix.fromBlocks 0 D D.transpose E * topCol X = botCol (D.transpose * X) := by
   ext i j
-  rcases i with i | i <;> simp [topBlock]
+  rcases i with i | i <;> simp [Matrix.mul_apply, topCol, botCol]
 
-private lemma topBlock_zero {m r : ℕ} :
-    topBlock (0 : Matrix (Fin r) (Fin m) ℝ) = 0 := by
+private lemma rightBlock_add {m r : ℕ} (A B : Matrix (Fin m) (Fin r) ℝ) :
+    rightBlock A + rightBlock B = rightBlock (A + B) := by
   ext i j
-  rcases i with i | i <;> simp [topBlock]
+  rcases j with j | j <;> simp [rightBlock]
 
-private lemma coisotropic_step1 {m r : ℕ}
+private lemma rightBlock_zero {m r : ℕ} :
+    rightBlock (0 : Matrix (Fin m) (Fin r) ℝ) = 0 := by
+  ext i j
+  rcases j with j | j <;> simp [rightBlock]
+
+private lemma botCol_add {m r : ℕ} (A B : Matrix (Fin r) (Fin m) ℝ) :
+    botCol A + botCol B = botCol (A + B) := by
+  ext i j
+  rcases i with i | i <;> simp [botCol]
+
+private lemma botCol_zero {m r : ℕ} :
+    botCol (0 : Matrix (Fin r) (Fin m) ℝ) = 0 := by
+  ext i j
+  rcases i with i | i <;> simp [botCol]
+
+private lemma topCol_add {m r : ℕ} (A B : Matrix (Fin r) (Fin m) ℝ) :
+    topCol A + topCol B = topCol (A + B) := by
+  ext i j
+  rcases i with i | i <;> simp [topCol]
+
+private lemma topCol_zero {m r : ℕ} :
+    topCol (0 : Matrix (Fin r) (Fin m) ℝ) = 0 := by
+  ext i j
+  rcases i with i | i <;> simp [topCol]
+
+private lemma fromBlocks_mul_topCol_zero {m r : ℕ} (U V : Matrix (Fin r) (Fin r) ℝ)
+    (X : Matrix (Fin r) (Fin m) ℝ) :
+    Matrix.fromBlocks U V 0 1 * topCol X = topCol (U * X) := by
+  ext i j
+  rcases i with i | i <;> simp [Matrix.mul_apply, topCol]
+
+private lemma Linv {r : ℕ} (D D_inv E : Matrix (Fin r) (Fin r) ℝ)
+    (hD1 : D * D_inv = 1) (hD2 : D_inv * D = 1) :
+    Matrix.fromBlocks D_inv.transpose (-(1 / 2 : ℝ) • (D_inv.transpose * E)) (0 : Matrix (Fin r) (Fin r) ℝ) 1 *
+      Matrix.fromBlocks D.transpose ((1 / 2 : ℝ) • E) (0 : Matrix (Fin r) (Fin r) ℝ) 1 = 1 ∧
+    Matrix.fromBlocks D.transpose ((1 / 2 : ℝ) • E) (0 : Matrix (Fin r) (Fin r) ℝ) 1 *
+      Matrix.fromBlocks D_inv.transpose (-(1 / 2 : ℝ) • (D_inv.transpose * E)) (0 : Matrix (Fin r) (Fin r) ℝ) 1 = 1 := by
+  have hDt1 : D_inv.transpose * D.transpose = 1 := by
+    rw [← Matrix.transpose_mul, hD1, Matrix.transpose_one]
+  have hDt2 : D.transpose * D_inv.transpose = 1 := by
+    rw [← Matrix.transpose_mul, hD2, Matrix.transpose_one]
+  constructor
+  · rw [Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one]
+    congr 1 <;> simp [hDt1]
+  · rw [Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one]
+    congr 1 <;> simp [hDt2, ← Matrix.mul_assoc]
+
+private lemma Pinv {m r : ℕ} (C : Matrix (Fin m) (Fin r) ℝ) (D D_inv E : Matrix (Fin r) (Fin r) ℝ)
+    (hD1 : D * D_inv = 1) (hD2 : D_inv * D = 1) :
+    Matrix.fromBlocks (1 : Matrix (Fin m) (Fin m) ℝ) 0 (topCol (-(D_inv.transpose * C.transpose)))
+      (Matrix.fromBlocks D_inv.transpose (-(1 / 2 : ℝ) • (D_inv.transpose * E)) (0 : Matrix (Fin r) (Fin r) ℝ) 1) *
+    Matrix.fromBlocks (1 : Matrix (Fin m) (Fin m) ℝ) 0 (topCol C.transpose)
+      (Matrix.fromBlocks D.transpose ((1 / 2 : ℝ) • E) (0 : Matrix (Fin r) (Fin r) ℝ) 1) = 1 ∧
+    Matrix.fromBlocks (1 : Matrix (Fin m) (Fin m) ℝ) 0 (topCol C.transpose)
+      (Matrix.fromBlocks D.transpose ((1 / 2 : ℝ) • E) (0 : Matrix (Fin r) (Fin r) ℝ) 1) *
+    Matrix.fromBlocks (1 : Matrix (Fin m) (Fin m) ℝ) 0 (topCol (-(D_inv.transpose * C.transpose)))
+      (Matrix.fromBlocks D_inv.transpose (-(1 / 2 : ℝ) • (D_inv.transpose * E)) (0 : Matrix (Fin r) (Fin r) ℝ) 1) = 1 := by
+  have hDt2 : D.transpose * D_inv.transpose = 1 := by
+    rw [← Matrix.transpose_mul, hD2, Matrix.transpose_one]
+  obtain ⟨h1, h2⟩ := Linv D D_inv E hD1 hD2
+  constructor
+  · rw [Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one, h1, fromBlocks_mul_topCol_zero]
+    simp only [Matrix.mul_one, Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add]
+    rw [topCol_add, neg_add_cancel, topCol_zero]
+  · rw [Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one, h2, fromBlocks_mul_topCol_zero]
+    simp only [Matrix.mul_one, Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add]
+    rw [topCol_add, Matrix.mul_neg, ← Matrix.mul_assoc, hDt2, Matrix.one_mul, add_neg_cancel,
+      topCol_zero]
+
+private lemma PM {m r : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) (C : Matrix (Fin m) (Fin r) ℝ)
+    (D D_inv E : Matrix (Fin r) (Fin r) ℝ) (hE : E.transpose = E)
+    (hD2 : D_inv * D = 1) :
+    (Matrix.fromBlocks (1 : Matrix (Fin m) (Fin m) ℝ) 0 (topCol (-(D_inv.transpose * C.transpose)))
+      (Matrix.fromBlocks D_inv.transpose (-(1 / 2 : ℝ) • (D_inv.transpose * E)) (0 : Matrix (Fin r) (Fin r) ℝ) 1)).transpose
+      * coisotropicBlockMatrix A C D E *
+    Matrix.fromBlocks (1 : Matrix (Fin m) (Fin m) ℝ) 0 (topCol (-(D_inv.transpose * C.transpose)))
+      (Matrix.fromBlocks D_inv.transpose (-(1 / 2 : ℝ) • (D_inv.transpose * E)) (0 : Matrix (Fin r) (Fin r) ℝ) 1)
+    = hyperbolicSplitMatrix A := by
+  have hDt2 : D.transpose * D_inv.transpose = 1 := by
+    rw [← Matrix.transpose_mul, hD2, Matrix.transpose_one]
+  rw [Matrix.mul_assoc]
+  have hMP : coisotropicBlockMatrix A C D E *
+      Matrix.fromBlocks (1 : Matrix (Fin m) (Fin m) ℝ) 0 (topCol (-(D_inv.transpose * C.transpose)))
+      (Matrix.fromBlocks D_inv.transpose (-(1 / 2 : ℝ) • (D_inv.transpose * E)) (0 : Matrix (Fin r) (Fin r) ℝ) 1)
+      = Matrix.fromBlocks A (rightBlock C) 0 (Matrix.fromBlocks 0 D 1 ((1 / 2 : ℝ) • E)) := by
+    unfold coisotropicBlockMatrix
+    rw [Matrix.fromBlocks_multiply, rightBlock_mul_topCol, rightBlock_mul_fromBlocks_bot_zero_one,
+      fromBlocks_mul_topCol, rightBlock_transpose]
+    simp only [Matrix.mul_one, Matrix.mul_zero, add_zero, zero_add]
+    rw [botCol_add, Matrix.mul_neg, ← Matrix.mul_assoc, hDt2, Matrix.one_mul, add_neg_cancel,
+      botCol_zero, Matrix.fromBlocks_multiply]
+    congr 2
+    · simp
+    · simp
+    · simp [hDt2]
+    · rw [Matrix.mul_smul, ← Matrix.mul_assoc, hDt2]
+      ext i j
+      simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.one_mul,
+        Matrix.mul_one, smul_eq_mul]
+      ring
+  rw [hMP, Matrix.fromBlocks_transpose, Matrix.fromBlocks_transpose, topCol_transpose,
+    Matrix.fromBlocks_multiply]
+  simp only [Matrix.transpose_one, Matrix.transpose_zero, Matrix.one_mul, Matrix.zero_mul,
+    Matrix.mul_zero, add_zero, zero_add, Matrix.transpose_transpose,
+    leftBlock_mul_fromBlocks_zero_one]
+  rw [rightBlock_add, Matrix.transpose_neg, Matrix.transpose_mul, Matrix.transpose_transpose,
+    Matrix.transpose_transpose, Matrix.neg_mul, Matrix.mul_assoc, hD2, Matrix.mul_one,
+    add_neg_cancel, rightBlock_zero, Matrix.fromBlocks_multiply]
+  unfold hyperbolicSplitMatrix
+  congr 2
+  · simp
+  · simp [hD2]
+  · simp
+  · rw [Matrix.transpose_smul, Matrix.transpose_mul, hE, Matrix.smul_mul, Matrix.transpose_transpose,
+      Matrix.mul_assoc, hD2]
+    ext i j
+    simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.one_mul, Matrix.zero_apply,
+      Matrix.mul_one, smul_eq_mul]
+    ring
+
+private lemma Rlem (r : ℕ) :
+    let R : Matrix (Fin r ⊕ Fin r) (Fin r ⊕ Fin r) ℝ := Matrix.fromBlocks 1 1 1 (-1)
+    R * ((1 / 2 : ℝ) • R) = 1 ∧ ((1 / 2 : ℝ) • R) * R = 1 ∧
+    R.transpose * Matrix.fromBlocks (0 : Matrix (Fin r) (Fin r) ℝ) 1 1 0 * R =
+      Matrix.fromBlocks (2 • (1 : Matrix (Fin r) (Fin r) ℝ)) 0 0
+        (-(2 • (1 : Matrix (Fin r) (Fin r) ℝ))) := by
+  intro R
+  have hRR : R * R = (2 : ℝ) • 1 := by
+    simp only [R]
+    rw [Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one, Matrix.fromBlocks_smul]
+    congr 1 <;> simp [two_smul]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [Matrix.mul_smul, hRR, smul_smul]; norm_num
+  · rw [Matrix.smul_mul, hRR, smul_smul]; norm_num
+  · simp only [R]
+    rw [Matrix.fromBlocks_transpose, Matrix.fromBlocks_multiply, Matrix.fromBlocks_multiply]
+    congr 1 <;> simp [two_smul]
+
+private lemma part1 {m r : ℕ}
     (A : Matrix (Fin m) (Fin m) ℝ)
     (C : Matrix (Fin m) (Fin r) ℝ)
     (D D_inv : Matrix (Fin r) (Fin r) ℝ)
     (E : Matrix (Fin r) (Fin r) ℝ)
-    (hDD : D * D_inv = 1) :
-    let P₁ : Matrix (Fin m ⊕ (Fin r ⊕ Fin r)) (Fin m ⊕ (Fin r ⊕ Fin r)) ℝ :=
-      Matrix.fromBlocks 1 0 0 (Matrix.fromBlocks 1 0 0 D_inv)
-    P₁.transpose * coisotropicBlockMatrix A C D E * P₁ =
-      coisotropicBlockMatrix A (C * D_inv) 1 (D_inv.transpose * E * D_inv) := by
-  intro P₁
-  have hDDt : D_inv.transpose * D.transpose = 1 := by
-    rw [← Matrix.transpose_mul, hDD, Matrix.transpose_one]
-  unfold coisotropicBlockMatrix
-  simp only [P₁, Matrix.fromBlocks_transpose, Matrix.transpose_one, Matrix.transpose_zero,
-    Matrix.fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul, Matrix.one_mul, Matrix.mul_one,
-    add_zero, zero_add]
-  congr 1
-  · exact rightBlock_mul_diag C D_inv
-  · have h1 : Matrix.fromBlocks (1 : Matrix (Fin r) (Fin r) ℝ) 0 0 D_inv.transpose =
-        (Matrix.fromBlocks 1 0 0 D_inv).transpose := by
-      simp only [Matrix.fromBlocks_transpose, Matrix.transpose_one, Matrix.transpose_zero]
-    rw [h1, ← Matrix.transpose_mul, rightBlock_mul_diag C D_inv]
-  · simp only [hDD, hDDt, Matrix.mul_assoc]
-
-private lemma coisotropic_step2 {m r : ℕ}
-    (A : Matrix (Fin m) (Fin m) ℝ)
-    (C : Matrix (Fin m) (Fin r) ℝ)
-    (E : Matrix (Fin r) (Fin r) ℝ)
-    (hE : E.transpose = E) :
-    let P₂ : Matrix (Fin m ⊕ (Fin r ⊕ Fin r)) (Fin m ⊕ (Fin r ⊕ Fin r)) ℝ :=
-      Matrix.fromBlocks 1 0 (topBlock (-C.transpose))
-        (Matrix.fromBlocks 1 (-((1 / 2 : ℝ) • E)) 0 1)
-    let P₂_inv : Matrix (Fin m ⊕ (Fin r ⊕ Fin r)) (Fin m ⊕ (Fin r ⊕ Fin r)) ℝ :=
-      Matrix.fromBlocks 1 0 (topBlock C.transpose)
-        (Matrix.fromBlocks 1 ((1 / 2 : ℝ) • E) 0 1)
-    P₂ * P₂_inv = 1 ∧ P₂_inv * P₂ = 1 ∧
-      P₂.transpose * coisotropicBlockMatrix A C 1 E * P₂ = hyperbolicSplitMatrix A := by
-  intro P₂ P₂_inv
-  have hhalf : -(1 / 2 : ℝ) • E + E = (1 / 2 : ℝ) • E := by
-    ext i j
-    simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
-    ring
-  have hhalf2 : -(1 / 2 : ℝ) • E + (1 / 2 : ℝ) • E = 0 := by
-    ext i j
-    simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.zero_apply,
-      smul_eq_mul]
-    ring
-  refine ⟨?_, ?_, ?_⟩
-  · simp only [P₂, P₂_inv, Matrix.fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul,
-      Matrix.one_mul, Matrix.mul_one, add_zero, zero_add, upper_mul_topBlock, topBlock_add,
-      add_neg_cancel, neg_add_cancel, topBlock_zero, Matrix.fromBlocks_one]
-  · simp only [P₂, P₂_inv, Matrix.fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul,
-      Matrix.one_mul, Matrix.mul_one, add_zero, zero_add, upper_mul_topBlock, topBlock_add,
-      add_neg_cancel, neg_add_cancel, topBlock_zero, Matrix.fromBlocks_one]
-  · unfold coisotropicBlockMatrix hyperbolicSplitMatrix
-    have hMP : Matrix.fromBlocks A (rightBlock C) (rightBlock C).transpose
-          (Matrix.fromBlocks 0 (1 : Matrix (Fin r) (Fin r) ℝ) 1 E) * P₂ =
-        Matrix.fromBlocks A (rightBlock C) 0
-          (Matrix.fromBlocks 0 (1 : Matrix (Fin r) (Fin r) ℝ) 1 ((1 / 2 : ℝ) • E)) := by
-      simp only [P₂, Matrix.fromBlocks_multiply, Matrix.mul_one, Matrix.mul_zero, add_zero,
-        rightBlock_mul_topBlock, rightBlock_mul_upper, hypE_mul_topBlock, add_neg_cancel]
-      congr 1
-      simp only [zero_add]
-      simpa [neg_smul] using hhalf
-    rw [Matrix.transpose_one, Matrix.mul_assoc, hMP]
-    simp only [P₂, Matrix.fromBlocks_transpose, Matrix.transpose_one, Matrix.transpose_zero,
-      Matrix.transpose_neg, Matrix.transpose_smul, hE, Matrix.fromBlocks_multiply,
-      Matrix.mul_zero, Matrix.zero_mul, Matrix.one_mul, Matrix.mul_one, add_zero, zero_add,
-      topBlock_transpose_mul_hypE, add_neg_cancel]
-    congr 1
-    rw [← neg_smul, hhalf2]
-
-private lemma hyperbolic_to_signedDiag {m r : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) :
-    let P₃ : Matrix (Fin m ⊕ (Fin r ⊕ Fin r)) (Fin m ⊕ (Fin r ⊕ Fin r)) ℝ :=
-      Matrix.fromBlocks 1 0 0
-        (Matrix.fromBlocks (1 : Matrix (Fin r) (Fin r) ℝ) 1 1 (-1))
-    let P₃_inv : Matrix (Fin m ⊕ (Fin r ⊕ Fin r)) (Fin m ⊕ (Fin r ⊕ Fin r)) ℝ :=
-      Matrix.fromBlocks 1 0 0
-        (Matrix.fromBlocks ((1 / 2 : ℝ) • (1 : Matrix (Fin r) (Fin r) ℝ))
-          ((1 / 2 : ℝ) • 1) ((1 / 2 : ℝ) • 1) (-((1 / 2 : ℝ) • 1)))
-    P₃ * P₃_inv = 1 ∧ P₃_inv * P₃ = 1 ∧
-      P₃.transpose * hyperbolicSplitMatrix A * P₃ = signedDiagSplitMatrix A := by
-  intro P₃ P₃_inv
-  have h12 : ((1 / 2 : ℝ) • (1 : Matrix (Fin r) (Fin r) ℝ)) +
-      ((1 / 2 : ℝ) • (1 : Matrix (Fin r) (Fin r) ℝ)) = 1 := by
-    ext i j
-    simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
-    ring
-  have h2 : (1 : Matrix (Fin r) (Fin r) ℝ) + 1 = 2 • (1 : Matrix (Fin r) (Fin r) ℝ) := by
-    ext i j
-    simp only [Matrix.add_apply, Matrix.smul_apply, nsmul_eq_mul]
-    ring
-  have hm2 : (-(1 : Matrix (Fin r) (Fin r) ℝ)) + (-(1 : Matrix (Fin r) (Fin r) ℝ)) =
-      -(2 • (1 : Matrix (Fin r) (Fin r) ℝ)) := by
-    rw [← neg_add, h2]
-  refine ⟨?_, ?_, ?_⟩
-  · simp only [P₃, P₃_inv, Matrix.fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul,
-      Matrix.one_mul, Matrix.mul_one, Matrix.neg_mul, Matrix.mul_neg, neg_neg,
-      add_zero, zero_add, add_neg_cancel, h12, Matrix.fromBlocks_one]
-  · simp only [P₃, P₃_inv, Matrix.fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul,
-      Matrix.mul_one, Matrix.mul_neg, neg_neg,
-      add_zero, zero_add, add_neg_cancel, h12, Matrix.fromBlocks_one]
-  · unfold hyperbolicSplitMatrix signedDiagSplitMatrix
-    simp only [P₃, Matrix.fromBlocks_transpose, Matrix.transpose_one, Matrix.transpose_zero,
-      Matrix.transpose_neg, Matrix.fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul,
-      Matrix.one_mul, Matrix.mul_one, Matrix.mul_neg, add_zero, zero_add,
-      add_neg_cancel, neg_add_cancel, h2, hm2]
-
-private lemma coisotropic_splitting {m r : ℕ}
-    (A : Matrix (Fin m) (Fin m) ℝ)
-    (C : Matrix (Fin m) (Fin r) ℝ)
-    (D D_inv : Matrix (Fin r) (Fin r) ℝ)
-    (E : Matrix (Fin r) (Fin r) ℝ)
-    (hE : E.transpose = E) (hDD : D * D_inv = 1) (hDD' : D_inv * D = 1) :
+    (hE : E.transpose = E)
+    (hD1 : D * D_inv = 1) (hD2 : D_inv * D = 1) :
     (∃ P P_inv : Matrix (Fin m ⊕ (Fin r ⊕ Fin r)) (Fin m ⊕ (Fin r ⊕ Fin r)) ℝ,
       P * P_inv = 1 ∧ P_inv * P = 1 ∧
       P.transpose * coisotropicBlockMatrix A C D E * P = hyperbolicSplitMatrix A) ∧
     (∃ Q Q_inv : Matrix (Fin m ⊕ (Fin r ⊕ Fin r)) (Fin m ⊕ (Fin r ⊕ Fin r)) ℝ,
       Q * Q_inv = 1 ∧ Q_inv * Q = 1 ∧
       Q.transpose * coisotropicBlockMatrix A C D E * Q = signedDiagSplitMatrix A) := by
-  let P₁ : Matrix (Fin m ⊕ (Fin r ⊕ Fin r)) (Fin m ⊕ (Fin r ⊕ Fin r)) ℝ :=
-    Matrix.fromBlocks 1 0 0 (Matrix.fromBlocks 1 0 0 D_inv)
-  let P₁_inv : Matrix (Fin m ⊕ (Fin r ⊕ Fin r)) (Fin m ⊕ (Fin r ⊕ Fin r)) ℝ :=
-    Matrix.fromBlocks 1 0 0 (Matrix.fromBlocks 1 0 0 D)
-  have hP1 : P₁ * P₁_inv = 1 := by
-    simp [P₁, P₁_inv, Matrix.fromBlocks_multiply, hDD', Matrix.fromBlocks_one]
-  have hP1' : P₁_inv * P₁ = 1 := by
-    simp [P₁, P₁_inv, Matrix.fromBlocks_multiply, hDD, Matrix.fromBlocks_one]
-  let C' := C * D_inv
-  let E' := D_inv.transpose * E * D_inv
-  have hE' : E'.transpose = E' := by
-    simp only [E', Matrix.transpose_mul, Matrix.transpose_transpose, hE, Matrix.mul_assoc]
-  have hstep1 : P₁.transpose * coisotropicBlockMatrix A C D E * P₁ =
-      coisotropicBlockMatrix A C' 1 E' :=
-    coisotropic_step1 A C D D_inv E hDD
-  let P₂ : Matrix (Fin m ⊕ (Fin r ⊕ Fin r)) (Fin m ⊕ (Fin r ⊕ Fin r)) ℝ :=
-    Matrix.fromBlocks 1 0 (topBlock (-C'.transpose))
-      (Matrix.fromBlocks 1 (-((1 / 2 : ℝ) • E')) 0 1)
-  let P₂_inv : Matrix (Fin m ⊕ (Fin r ⊕ Fin r)) (Fin m ⊕ (Fin r ⊕ Fin r)) ℝ :=
-    Matrix.fromBlocks 1 0 (topBlock C'.transpose)
-      (Matrix.fromBlocks 1 ((1 / 2 : ℝ) • E') 0 1)
-  rcases coisotropic_step2 A C' E' hE' with ⟨hP2, hP2', hstep2⟩
-  let P := P₁ * P₂
-  let P_inv := P₂_inv * P₁_inv
-  have hPP : P * P_inv = 1 := by
-    calc
-      P₁ * P₂ * (P₂_inv * P₁_inv) = P₁ * (P₂ * P₂_inv) * P₁_inv := by simp [Matrix.mul_assoc]
-      _ = 1 := by rw [hP2, Matrix.mul_one, hP1]
-  have hPP' : P_inv * P = 1 := by
-    calc
-      P₂_inv * P₁_inv * (P₁ * P₂) = P₂_inv * (P₁_inv * P₁) * P₂ := by simp [Matrix.mul_assoc]
-      _ = 1 := by rw [hP1', Matrix.mul_one, hP2']
-  have hP_cong : P.transpose * coisotropicBlockMatrix A C D E * P = hyperbolicSplitMatrix A := by
-    calc
-      (P₁ * P₂).transpose * coisotropicBlockMatrix A C D E * (P₁ * P₂)
-          = P₂.transpose * (P₁.transpose * coisotropicBlockMatrix A C D E * P₁) * P₂ := by
-            simp [Matrix.transpose_mul, Matrix.mul_assoc]
-      _ = P₂.transpose * coisotropicBlockMatrix A C' 1 E' * P₂ := by rw [hstep1]
-      _ = hyperbolicSplitMatrix A := hstep2
-  let P₃ : Matrix (Fin m ⊕ (Fin r ⊕ Fin r)) (Fin m ⊕ (Fin r ⊕ Fin r)) ℝ :=
-    Matrix.fromBlocks 1 0 0
-      (Matrix.fromBlocks (1 : Matrix (Fin r) (Fin r) ℝ) 1 1 (-1))
-  let P₃_inv : Matrix (Fin m ⊕ (Fin r ⊕ Fin r)) (Fin m ⊕ (Fin r ⊕ Fin r)) ℝ :=
-    Matrix.fromBlocks 1 0 0
-      (Matrix.fromBlocks ((1 / 2 : ℝ) • (1 : Matrix (Fin r) (Fin r) ℝ))
-        ((1 / 2 : ℝ) • 1) ((1 / 2 : ℝ) • 1) (-((1 / 2 : ℝ) • 1)))
-  rcases hyperbolic_to_signedDiag A with ⟨hP3, hP3', hstep3⟩
-  let Q := P * P₃
-  let Q_inv := P₃_inv * P_inv
-  have hQQ : Q * Q_inv = 1 := by
-    calc
-      P * P₃ * (P₃_inv * P_inv) = P * (P₃ * P₃_inv) * P_inv := by simp [Matrix.mul_assoc]
-      _ = 1 := by rw [hP3, Matrix.mul_one, hPP]
-  have hQQ' : Q_inv * Q = 1 := by
-    calc
-      P₃_inv * P_inv * (P * P₃) = P₃_inv * (P_inv * P) * P₃ := by simp [Matrix.mul_assoc]
-      _ = 1 := by rw [hPP', Matrix.mul_one, hP3']
-  have hQ_cong : Q.transpose * coisotropicBlockMatrix A C D E * Q = signedDiagSplitMatrix A := by
-    calc
-      (P * P₃).transpose * coisotropicBlockMatrix A C D E * (P * P₃)
-          = P₃.transpose * (P.transpose * coisotropicBlockMatrix A C D E * P) * P₃ := by
-            simp [Matrix.transpose_mul, Matrix.mul_assoc]
-      _ = P₃.transpose * hyperbolicSplitMatrix A * P₃ := by rw [hP_cong]
-      _ = signedDiagSplitMatrix A := hstep3
-  exact ⟨⟨P, P_inv, hPP, hPP', hP_cong⟩, ⟨Q, Q_inv, hQQ, hQQ', hQ_cong⟩⟩
+  obtain ⟨hPP, hPiP⟩ := Pinv C D D_inv E hD1 hD2
+  have hPM := PM A C D D_inv E hE hD2
+  set P := Matrix.fromBlocks (1 : Matrix (Fin m) (Fin m) ℝ) 0
+    (topCol (-(D_inv.transpose * C.transpose)))
+    (Matrix.fromBlocks D_inv.transpose (-(1 / 2 : ℝ) • (D_inv.transpose * E))
+      (0 : Matrix (Fin r) (Fin r) ℝ) 1) with hP
+  set P_inv := Matrix.fromBlocks (1 : Matrix (Fin m) (Fin m) ℝ) 0 (topCol C.transpose)
+      (Matrix.fromBlocks D.transpose ((1 / 2 : ℝ) • E) (0 : Matrix (Fin r) (Fin r) ℝ) 1) with hPi
+  refine ⟨⟨P, P_inv, hPP, hPiP, hPM⟩, ?_⟩
+  obtain ⟨hRR, hRiR, hRHR⟩ := Rlem r
+  set R : Matrix (Fin r ⊕ Fin r) (Fin r ⊕ Fin r) ℝ := Matrix.fromBlocks 1 1 1 (-1) with hR
+  let S : Matrix (Fin m ⊕ (Fin r ⊕ Fin r)) (Fin m ⊕ (Fin r ⊕ Fin r)) ℝ :=
+    Matrix.fromBlocks 1 0 0 R
+  let S_inv : Matrix (Fin m ⊕ (Fin r ⊕ Fin r)) (Fin m ⊕ (Fin r ⊕ Fin r)) ℝ :=
+    Matrix.fromBlocks 1 0 0 ((1 / 2 : ℝ) • R)
+  have hSS : S * S_inv = 1 := by
+    simp only [S, S_inv]
+    rw [Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one, hRR]
+    simp
+  have hSiS : S_inv * S = 1 := by
+    simp only [S, S_inv]
+    rw [Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one, hRiR]
+    simp
+  refine ⟨P * S, S_inv * P_inv, ?_, ?_, ?_⟩
+  · calc
+      (P * S) * (S_inv * P_inv) = P * (S * S_inv) * P_inv := by simp only [Matrix.mul_assoc]
+      _ = 1 := by rw [hSS, Matrix.mul_one, hPP]
+  · calc
+      (S_inv * P_inv) * (P * S) = S_inv * (P_inv * P) * S := by simp only [Matrix.mul_assoc]
+      _ = 1 := by rw [hPiP, Matrix.mul_one, hSiS]
+  · calc
+      (P * S).transpose * coisotropicBlockMatrix A C D E * (P * S)
+        = S.transpose * (P.transpose * coisotropicBlockMatrix A C D E * P) * S := by
+          simp only [Matrix.transpose_mul, Matrix.mul_assoc]
+      _ = S.transpose * hyperbolicSplitMatrix A * S := by rw [hPM]
+      _ = signedDiagSplitMatrix A := by
+          simp only [S, hyperbolicSplitMatrix, signedDiagSplitMatrix]
+          rw [Matrix.fromBlocks_transpose, Matrix.fromBlocks_multiply, Matrix.fromBlocks_multiply]
+          simp only [Matrix.transpose_one, Matrix.transpose_zero, Matrix.mul_zero,
+            Matrix.zero_mul, Matrix.mul_one, Matrix.one_mul, add_zero, zero_add, hRHR]
 
-/-! ### Part 2: Nondegeneracy of the hyperbolic plane block -/
+private lemma part2 (r : ℕ) (v : Fin r ⊕ Fin r → ℝ)
+    (hv : (Matrix.fromBlocks (0 : Matrix (Fin r) (Fin r) ℝ) (1 : Matrix (Fin r) (Fin r) ℝ)
+      (1 : Matrix (Fin r) (Fin r) ℝ) 0).mulVec v = 0) : v = 0 := by
+  let H : Matrix (Fin r ⊕ Fin r) (Fin r ⊕ Fin r) ℝ := Matrix.fromBlocks 0 1 1 0
+  have hH : H * H = 1 := by
+    dsimp [H]
+    rw [Matrix.fromBlocks_multiply]
+    simp [← Matrix.fromBlocks_one]
+  calc
+    v = (1 : Matrix (Fin r ⊕ Fin r) (Fin r ⊕ Fin r) ℝ).mulVec v := (Matrix.one_mulVec v).symm
+    _ = (H * H).mulVec v := by rw [hH]
+    _ = H.mulVec (H.mulVec v) := (Matrix.mulVec_mulVec v H H).symm
+    _ = H.mulVec 0 := by rw [hv]
+    _ = 0 := Matrix.mulVec_zero H
 
-private lemma hyperbolic_nondegenerate (r : ℕ) (v : Fin r ⊕ Fin r → ℝ)
-    (hv : (Matrix.fromBlocks (0 : Matrix (Fin r) (Fin r) ℝ)
-      (1 : Matrix (Fin r) (Fin r) ℝ) (1 : Matrix (Fin r) (Fin r) ℝ) 0).mulVec v = 0) :
-    v = 0 := by
-  ext i
-  rcases i with i | i
-  · have h := congrFun hv (Sum.inr i)
-    simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Matrix.fromBlocks_apply₂₁,
-      Matrix.fromBlocks_apply₂₂, Matrix.one_apply, Matrix.zero_apply, zero_mul,
-      Finset.sum_const_zero, add_zero, ite_mul, one_mul, Finset.sum_ite_eq,
-      Finset.mem_univ, ↓reduceIte, Pi.zero_apply] at h
-    exact h
-  · have h := congrFun hv (Sum.inl i)
-    simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Matrix.fromBlocks_apply₁₁,
-      Matrix.fromBlocks_apply₁₂, Matrix.one_apply, Matrix.zero_apply, zero_mul,
-      Finset.sum_const_zero, zero_add, ite_mul, one_mul, Finset.sum_ite_eq,
-      Finset.mem_univ, ↓reduceIte, Pi.zero_apply] at h
-    exact h
+private lemma stdSympForm_antisymm (n : ℕ) (u v : Fin n → ℝ × ℝ) :
+    stdSympForm n u v = -stdSympForm n v u := by
+  simp only [stdSympForm, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun i _ => by ring
 
-/-! ### Part 3: Symmetry, cyclic invariance, and antisymmetry of Wall's Maslov form -/
-
-private lemma eq_neg_add_of_sum_zero {a b c : ℝ} (h : a + b + c = 0) : c = -(a + b) :=
-  eq_neg_of_add_eq_zero_right h
-
-private lemma wallForm_properties {n : ℕ} {A B C : Set (Fin n → ℝ × ℝ)}
+private lemma part3 (n : ℕ) (A B C : Set (Fin n → ℝ × ℝ))
     (hA : IsSympIsotropic A) (hB : IsSympIsotropic B) (hC : IsSympIsotropic C)
-    {t₁ t₂ : (Fin n → ℝ × ℝ) × (Fin n → ℝ × ℝ) × (Fin n → ℝ × ℝ)}
-    (ht₁ : t₁ ∈ wallTripleSpace A B C) (ht₂ : t₂ ∈ wallTripleSpace A B C) :
+    (t₁ : (Fin n → ℝ × ℝ) × (Fin n → ℝ × ℝ) × (Fin n → ℝ × ℝ)) (ht₁ : t₁ ∈ wallTripleSpace A B C)
+    (t₂ : (Fin n → ℝ × ℝ) × (Fin n → ℝ × ℝ) × (Fin n → ℝ × ℝ)) (ht₂ : t₂ ∈ wallTripleSpace A B C) :
     wallForm n t₁ t₂ = wallForm n t₂ t₁ ∧
     stdSympForm n t₁.1 t₂.2.1 = stdSympForm n t₁.2.1 t₂.2.2 ∧
     stdSympForm n t₁.2.1 t₂.2.2 = stdSympForm n t₁.2.2 t₂.1 ∧
     wallForm n (t₁.2.1, t₁.1, t₁.2.2) (t₂.2.1, t₂.1, t₂.2.2) = -wallForm n t₁ t₂ := by
-  rcases ht₁ with ⟨ha1, hb1, hc1, hsum1⟩
-  rcases ht₂ with ⟨ha2, hb2, hc2, hsum2⟩
-  have hAA : stdSympForm n t₁.1 t₂.1 = 0 := hA t₁.1 ha1 t₂.1 ha2
-  have hBB : stdSympForm n t₁.2.1 t₂.2.1 = 0 := hB t₁.2.1 hb1 t₂.2.1 hb2
-  have hCC : stdSympForm n t₁.2.2 t₂.2.2 = 0 := hC t₁.2.2 hc1 t₂.2.2 hc2
-  have hskew : ∀ u v : Fin n → ℝ × ℝ, stdSympForm n u v = -stdSympForm n v u := by
-    intro u v
-    unfold stdSympForm
-    rw [← Finset.sum_neg_distrib]
-    apply Finset.sum_congr rfl
-    intro i _
-    ring
-  have hsymm : stdSympForm n t₁.1 t₂.2.1 = stdSympForm n t₂.1 t₁.2.1 := by
-    have hdiff : stdSympForm n t₁.1 t₂.2.1 - stdSympForm n t₂.1 t₁.2.1 =
-        stdSympForm n t₁.2.2 t₂.2.2 - stdSympForm n t₁.1 t₂.1 - stdSympForm n t₁.2.1 t₂.2.1 := by
-      unfold stdSympForm
-      rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
-      apply Finset.sum_congr rfl
-      intro i _
-      rcases hsum1 i with ⟨hx1, hy1⟩
-      rcases hsum2 i with ⟨hx2, hy2⟩
-      rw [eq_neg_add_of_sum_zero hx1, eq_neg_add_of_sum_zero hy1,
-        eq_neg_add_of_sum_zero hx2, eq_neg_add_of_sum_zero hy2]
+  rcases t₁ with ⟨a₁, b₁, c₁⟩
+  rcases t₂ with ⟨a₂, b₂, c₂⟩
+  rcases ht₁ with ⟨ha₁, hb₁, hc₁, hsum₁⟩
+  rcases ht₂ with ⟨ha₂, hb₂, hc₂, hsum₂⟩
+  have hωa : stdSympForm n a₁ a₂ = 0 := hA a₁ ha₁ a₂ ha₂
+  have hωb : stdSympForm n b₁ b₂ = 0 := hB b₁ hb₁ b₂ hb₂
+  have hωc : stdSympForm n c₁ c₂ = 0 := hC c₁ hc₁ c₂ hc₂
+  have hsymm : stdSympForm n a₁ b₂ = stdSympForm n a₂ b₁ := by
+    have hdiff : stdSympForm n a₁ b₂ - stdSympForm n a₂ b₁ +
+        stdSympForm n a₁ a₂ + stdSympForm n b₁ b₂ - stdSympForm n c₁ c₂ = 0 := by
+      simp only [stdSympForm, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+      refine Finset.sum_eq_zero fun i _ => ?_
+      obtain ⟨hx₁, hy₁⟩ := hsum₁ i
+      obtain ⟨hx₂, hy₂⟩ := hsum₂ i
+      have hc1x : (c₁ i).1 = -(a₁ i).1 - (b₁ i).1 := by linarith
+      have hc1y : (c₁ i).2 = -(a₁ i).2 - (b₁ i).2 := by linarith
+      have hc2x : (c₂ i).1 = -(a₂ i).1 - (b₂ i).1 := by linarith
+      have hc2y : (c₂ i).2 = -(a₂ i).2 - (b₂ i).2 := by linarith
+      rw [hc1x, hc1y, hc2x, hc2y]
       ring
-    rw [hCC, hAA, hBB, sub_zero, sub_zero] at hdiff
-    exact sub_eq_zero.mp hdiff
-  have hcyc1 : stdSympForm n t₁.1 t₂.2.1 = stdSympForm n t₁.2.1 t₂.2.2 := by
-    have h1 : stdSympForm n t₁.2.1 t₂.2.2 =
-        -(stdSympForm n t₁.2.1 t₂.1 + stdSympForm n t₁.2.1 t₂.2.1) := by
-      unfold stdSympForm
-      rw [← Finset.sum_add_distrib, ← Finset.sum_neg_distrib]
-      apply Finset.sum_congr rfl
-      intro i _
-      rcases hsum2 i with ⟨hx2, hy2⟩
-      rw [eq_neg_add_of_sum_zero hx2, eq_neg_add_of_sum_zero hy2]
+    linarith
+  have hcyc1 : stdSympForm n a₁ b₂ = stdSympForm n b₁ c₂ := by
+    have hdiff : stdSympForm n a₁ b₂ - stdSympForm n b₁ c₂ +
+        stdSympForm n a₁ a₂ - stdSympForm n c₁ c₂ = 0 := by
+      simp only [stdSympForm, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+      refine Finset.sum_eq_zero fun i _ => ?_
+      obtain ⟨hx₁, hy₁⟩ := hsum₁ i
+      obtain ⟨hx₂, hy₂⟩ := hsum₂ i
+      have hb1x : (b₁ i).1 = -(a₁ i).1 - (c₁ i).1 := by linarith
+      have hb1y : (b₁ i).2 = -(a₁ i).2 - (c₁ i).2 := by linarith
+      have hb2x : (b₂ i).1 = -(a₂ i).1 - (c₂ i).1 := by linarith
+      have hb2y : (b₂ i).2 = -(a₂ i).2 - (c₂ i).2 := by linarith
+      rw [hb1x, hb1y, hb2x, hb2y]
       ring
-    rw [h1, hBB, add_zero, hskew t₁.2.1 t₂.1, neg_neg, hsymm]
-  have hcyc2 : stdSympForm n t₁.2.1 t₂.2.2 = stdSympForm n t₁.2.2 t₂.1 := by
-    have h1 : stdSympForm n t₁.2.2 t₂.1 =
-        -(stdSympForm n t₁.1 t₂.1 + stdSympForm n t₁.2.1 t₂.1) := by
-      unfold stdSympForm
-      rw [← Finset.sum_add_distrib, ← Finset.sum_neg_distrib]
-      apply Finset.sum_congr rfl
-      intro i _
-      rcases hsum1 i with ⟨hx1, hy1⟩
-      rw [eq_neg_add_of_sum_zero hx1, eq_neg_add_of_sum_zero hy1]
+    linarith
+  have hcyc2 : stdSympForm n b₁ c₂ = stdSympForm n c₁ a₂ := by
+    have hdiff : stdSympForm n b₁ c₂ - stdSympForm n c₁ a₂ +
+        stdSympForm n b₁ b₂ - stdSympForm n a₁ a₂ = 0 := by
+      simp only [stdSympForm, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+      refine Finset.sum_eq_zero fun i _ => ?_
+      obtain ⟨hx₁, hy₁⟩ := hsum₁ i
+      obtain ⟨hx₂, hy₂⟩ := hsum₂ i
+      have hc1x : (c₁ i).1 = -(a₁ i).1 - (b₁ i).1 := by linarith
+      have hc1y : (c₁ i).2 = -(a₁ i).2 - (b₁ i).2 := by linarith
+      have hc2x : (c₂ i).1 = -(a₂ i).1 - (b₂ i).1 := by linarith
+      have hc2y : (c₂ i).2 = -(a₂ i).2 - (b₂ i).2 := by linarith
+      rw [hc1x, hc1y, hc2x, hc2y]
       ring
-    rw [h1, hAA, zero_add, hskew t₁.2.1 t₂.1, neg_neg, ← hsymm, hcyc1]
-  have hanti : wallForm n (t₁.2.1, t₁.1, t₁.2.2) (t₂.2.1, t₂.1, t₂.2.2) = -wallForm n t₁ t₂ := by
-    unfold wallForm
-    dsimp only
-    rw [hskew t₁.2.1 t₂.1, ← hsymm]
-  exact ⟨hsymm, hcyc1, hcyc2, hanti⟩
+    linarith
+  have hswap : wallForm n (b₁, a₁, c₁) (b₂, a₂, c₂) = -wallForm n (a₁, b₁, c₁) (a₂, b₂, c₂) := by
+    dsimp [wallForm]
+    rw [stdSympForm_antisymm n b₁ a₂, hsymm]
+  exact ⟨hsymm, hcyc1, hcyc2, hswap⟩
 
-/-! ### Part 4: Explicit non-zero Wall Maslov defect in (ℝ², ω) -/
-
-private lemma wall_nonzero_defect :
+private lemma part4 :
     let A : Set (Fin 1 → ℝ × ℝ) := {u | (u 0).2 = 0}
     let B : Set (Fin 1 → ℝ × ℝ) := {u | (u 0).1 = 0}
     let C : Set (Fin 1 → ℝ × ℝ) := {u | (u 0).1 = (u 0).2}
@@ -361,79 +335,67 @@ private lemma wall_nonzero_defect :
     (∃ t ∈ wallTripleSpace A B C, wallForm 1 t t = 1) ∧
     (∀ t ∈ wallTripleSpace A B C, (t.2.2 0).1 ≠ 0 → 0 < wallForm 1 t t) ∧
     (∀ t ∈ wallTripleSpace B A C, (t.2.2 0).1 ≠ 0 → wallForm 1 t t < 0) := by
-  dsimp only
+  intro A B C
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro u hu v hv
-    unfold stdSympForm
-    rw [Fintype.sum_unique]
-    change (u 0).1 * (v 0).2 - (u 0).2 * (v 0).1 = 0
-    rw [hu, hv]
+    simp only [stdSympForm, Fin.sum_univ_one]
+    have hu0 : (u 0).2 = 0 := hu
+    have hv0 : (v 0).2 = 0 := hv
+    rw [hu0, hv0]
     ring
   · intro u hu v hv
-    unfold stdSympForm
-    rw [Fintype.sum_unique]
-    change (u 0).1 * (v 0).2 - (u 0).2 * (v 0).1 = 0
-    rw [hu, hv]
+    simp only [stdSympForm, Fin.sum_univ_one]
+    have hu0 : (u 0).1 = 0 := hu
+    have hv0 : (v 0).1 = 0 := hv
+    rw [hu0, hv0]
     ring
   · intro u hu v hv
-    unfold stdSympForm
-    rw [Fintype.sum_unique]
-    change (u 0).1 * (v 0).2 - (u 0).2 * (v 0).1 = 0
-    rw [hu, hv]
+    simp only [stdSympForm, Fin.sum_univ_one]
+    have hu0 : (u 0).1 = (u 0).2 := hu
+    have hv0 : (v 0).1 = (v 0).2 := hv
+    rw [hu0, hv0]
     ring
-  · refine ⟨(fun _ => (-1, 0), fun _ => (0, -1), fun _ => (1, 1)), ?_, ?_⟩
-    · refine ⟨by simp, by simp, by simp, ?_⟩
+  · refine ⟨(fun _ => (1, 0), fun _ => (0, 1), fun _ => (-1, -1)), ?_, ?_⟩
+    · refine ⟨rfl, rfl, rfl, ?_⟩
       intro i
-      have hi : i = 0 := Subsingleton.elim i 0
-      subst hi
-      constructor <;> ring
-    · unfold wallForm stdSympForm
-      rw [Fintype.sum_unique]
-      change (-1 : ℝ) * (-1) - 0 * 0 = 1
-      ring
-  · intro t ht hne
+      fin_cases i
+      norm_num
+    · simp [wallForm, stdSympForm]
+  · intro ⟨a, b, c⟩ ht hc0
     rcases ht with ⟨ha, hb, hc, hsum⟩
-    rcases hsum 0 with ⟨hx, hy⟩
-    have ha' : (t.1 0).2 = 0 := ha
-    have hb' : (t.2.1 0).1 = 0 := hb
-    have hc' : (t.2.2 0).1 = (t.2.2 0).2 := hc
-    rw [hb', add_zero] at hx
-    rw [ha', zero_add, ← hc'] at hy
-    have h1 : (t.1 0).1 = -(t.2.2 0).1 := eq_neg_of_add_eq_zero_left hx
-    have h2 : (t.2.1 0).2 = -(t.2.2 0).1 := eq_neg_of_add_eq_zero_left hy
-    unfold wallForm stdSympForm
-    rw [Fintype.sum_unique]
-    change 0 < (t.1 0).1 * (t.2.1 0).2 - (t.1 0).2 * (t.2.1 0).1
-    rw [h1, h2, ha', hb']
-    have hval : -(t.2.2 0).1 * -(t.2.2 0).1 - 0 * 0 = (t.2.2 0).1 ^ 2 := by ring
-    rw [hval]
-    exact sq_pos_of_ne_zero hne
-  · intro t ht hne
+    have ha0 : (a 0).2 = 0 := ha
+    have hb0 : (b 0).1 = 0 := hb
+    have hc_eq : (c 0).1 = (c 0).2 := hc
+    obtain ⟨hx, hy⟩ := hsum 0
+    have ha1 : (a 0).1 = -(c 0).1 := by linarith
+    have hb2 : (b 0).2 = -(c 0).1 := by linarith
+    have hwf : wallForm 1 (a, b, c) (a, b, c) = (c 0).1 * (c 0).1 := by
+      simp only [wallForm, stdSympForm, Fin.sum_univ_one]
+      rw [ha0, hb0, ha1, hb2]
+      ring
+    rw [hwf]
+    exact mul_self_pos.mpr hc0
+  · intro ⟨b, a, c⟩ ht hc0
     rcases ht with ⟨hb, ha, hc, hsum⟩
-    rcases hsum 0 with ⟨hx, hy⟩
-    have hb' : (t.1 0).1 = 0 := hb
-    have ha' : (t.2.1 0).2 = 0 := ha
-    have hc' : (t.2.2 0).1 = (t.2.2 0).2 := hc
-    rw [hb', zero_add] at hx
-    rw [ha', add_zero, ← hc'] at hy
-    have h1 : (t.1 0).2 = -(t.2.2 0).1 := eq_neg_of_add_eq_zero_left hy
-    have h2 : (t.2.1 0).1 = -(t.2.2 0).1 := eq_neg_of_add_eq_zero_left hx
-    unfold wallForm stdSympForm
-    rw [Fintype.sum_unique]
-    change (t.1 0).1 * (t.2.1 0).2 - (t.1 0).2 * (t.2.1 0).1 < 0
-    rw [h1, h2, ha', hb']
-    have hval : 0 * 0 - -(t.2.2 0).1 * -(t.2.2 0).1 = -((t.2.2 0).1 ^ 2) := by ring
-    rw [hval]
-    exact neg_lt_zero.mpr (sq_pos_of_ne_zero hne)
+    have hb0 : (b 0).1 = 0 := hb
+    have ha0 : (a 0).2 = 0 := ha
+    have hc_eq : (c 0).1 = (c 0).2 := hc
+    obtain ⟨hx, hy⟩ := hsum 0
+    have ha1 : (a 0).1 = -(c 0).1 := by linarith
+    have hb2 : (b 0).2 = -(c 0).1 := by linarith
+    have hwf : wallForm 1 (b, a, c) (b, a, c) = -((c 0).1 * (c 0).1) := by
+      simp only [wallForm, stdSympForm, Fin.sum_univ_one]
+      rw [hb0, ha0, ha1, hb2]
+      ring
+    rw [hwf]
+    exact neg_lt_zero.mpr (mul_self_pos.mpr hc0)
 
-end OMA.P_mo_335021
+end OMA.S_mo_335021_Proof
 
 theorem OMA.solution : type_of% @OMA.S_mo_335021.main := by
-  open OMA.S_mo_335021 OMA.P_mo_335021 in
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro m r A C D D_inv E _ hE hDD hDD'
-    exact coisotropic_splitting A C D D_inv E hE hDD hDD'
-  · exact hyperbolic_nondegenerate
-  · intro n A B C hA hB hC t₁ ht₁ t₂ ht₂
-    exact wallForm_properties hA hB hC ht₁ ht₂
-  · exact wall_nonzero_defect
+  · intro m r A C D D_inv E _ hE hD1 hD2
+    exact OMA.S_mo_335021_Proof.part1 A C D D_inv E hE hD1 hD2
+  · exact OMA.S_mo_335021_Proof.part2
+  · exact OMA.S_mo_335021_Proof.part3
+  · exact OMA.S_mo_335021_Proof.part4

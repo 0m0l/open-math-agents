@@ -12,23 +12,30 @@
 # carries the offer's cursors (cursor, tail) once every candidate was judged, even with no confirmation, and nothing
 # moves them otherwise (the site stores them with the confirmations: a lost round is offered again); oma-purge-last
 # moves only once the first round was confirmed whole; rounds go on while the cursor has not come back to 0, each only
-# with 20 s left (a candidate judged only with 15 s left), and also while the tail is not drained (tailDone false); a
+# with 20 s left (a candidate judged only with 15 s left), and also while the tail is not drained (tailDone false); main's
+# blobs a round must measure are fetched in one request, their lengths kept by blob from pass to pass; a
 # slow site is stopped at SITE_PURGE_SECONDS; a stalled fetch whose helper ignores TERM leaves nothing running and the
 # --main-sync lock free, at its own time and at the purge's deadline; SITE_PURGE=0 runs none; a claim run never runs it.
 # Run: bash tests/test_site_purge.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 fx=$(mktemp -d)
-PORT=$((20000 + RANDOM % 20000))
 export MOCK_SITE="$fx/site"; mkdir -p "$MOCK_SITE"
-python3 -I "$here/tests/mock_purge_site.py" "$PORT" & MOCK=$!
-trap 'kill $MOCK 2>/dev/null; rm -rf "$fx"' EXIT
+# Read our mock's port after it binds. A probe on a random port can reach another test.
+exec 3< <(exec python3 -I "$here/tests/mock_purge_site.py" 0)
+MOCK=$!
+trap 'kill -KILL "$MOCK" 2>/dev/null; wait "$MOCK" 2>/dev/null; rm -rf "$fx"' EXIT
+if ! IFS= read -r -t 5 PORT <&3 || [[ ! $PORT =~ ^[1-9][0-9]{0,4}$ ]] || (( PORT > 65535 )); then
+  echo "FAIL: purge mock did not report a listening port" >&2
+  exit 1
+fi
+exec 3<&-
 FAILS=0
 fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 ok() { echo "PASS: $*"; }
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 export REPO=o/r OMA_SITE="http://127.0.0.1:$PORT" SITE_OIDC=test-oidc
-for i in $(seq 1 30); do curl -s -o /dev/null "$OMA_SITE/api/queue" && break; sleep 0.2; done
+export SITE_PURGE_PAUSES=off SITE_MAIN_RETRY_SECONDS=0   # (no second try of a refused fetch, but in the cases of 4b; no pause)
 
 git init -q --bare -b main "$fx/origin.git"
 git -C "$fx/origin.git" config uploadpack.allowFilter true
@@ -61,6 +68,7 @@ push two
 git clone -q --filter=blob:none --no-checkout "file://$fx/origin.git" "$fx/ws" 2>/dev/null
 mkdir -p "$fx/repo/tools"; cp "$here/tools/site_batch.sh" "$here/tools/batch_lib.sh" "$here/tools/main_sync.py" "$here/tools/prooflen.py" "$fx/repo/tools/"
 MSG="$fx/ws/.git/oma-main-sync"   # (--main-sync's own git dir: the purge fetches and reads there, never in the checkout's)
+LD="$MSG/oma-purge-len.$(sha256sum "$here/tools/prooflen.py" | cut -c1-12)"   # (main's lengths kept, for this prooflen.py)
 run() { RC=0; rm -f "$MOCK_SITE"/candidates.log "$MOCK_SITE"/confirm.log; WS="$fx/ws" BC="$fx/bc" bash "$fx/repo/tools/site_batch.sh" "$@" > "$fx/out" 2> "$fx/err" || RC=$?; }
 cand() { jq -nc --argjson s "$1" --arg p "$2" --arg b "$3" --argjson n "${4:-null}" --arg r "${5:-already_on_main}" '{seq: $s, path: $p, gitBlob: $b, normLen: $n, reason: $r}'; }
 offer() {  # <n> <cursor> <candidate lines...>: the answer to the n-th purge_candidates call
@@ -95,6 +103,10 @@ o=$(jq -r .observedAt "$MOCK_SITE/confirm.log"); [[ $o =~ ^20[0-9-]+T[0-9:]+Z$ ]
   ! ls "$fx/ws/.git" | grep -q '\.lock$' && ok "nothing of the purge's in the checkout's git dir (no ref, no state, no lock)" || fail "the purge wrote in the checkout's git dir"
 [[ $(jq -c .paths "$MOCK_SITE/candidates.log") == "[]" ]] && ok "first purge: no paths (no earlier purge in this checkout)" || fail "paths: $(cat "$MOCK_SITE/candidates.log")"
 grep -q "purge: 4 queued receipt(s) rejected" "$fx/err" && ok "logged" || fail "log: $(grep purge "$fx/err")"
+# main's blobs to measure fetched in one request before the round is judged; their lengths kept, by blob (in a folder
+# named by prooflen.py's hash), in --main-sync's own git dir for the next passes (proofs/ns, sh and len share one blob on main: one id asked for)
+grep -q "purge: 1 of main's blobs fetched at once" "$fx/err" && [[ $(cat "$LD/$(blob "$long")" 2> /dev/null) == "$L" ]] &&
+  ok "main's blobs fetched at once; their lengths kept by blob" || fail "prefetch or length cache: $(grep purge "$fx/err"); $(ls "$MSG" 2>&1)"
 
 # 2. the next purge names the paths main added or changed since this checkout's last one
 rm -f "$MOCK_SITE"/cands.*.json
@@ -120,6 +132,50 @@ run --main-sync
 [[ ! -s $MOCK_SITE/confirm.log ]] && ok "main not fetched: nothing confirmed" || fail "confirmed without a fetch: $(cat "$MOCK_SITE/confirm.log")"
 git -C "$fx/ws" remote set-url origin "file://$fx/origin.git"
 
+# 4b. a refused fetch is tried again: the purge's of main (twice refused, then read), main's blobs (once refused), never
+# without end, not at all with "off"; and the sync's own before them. A git first on PATH refuses the first $REFUSE
+# fetches of the kind in $KIND, and counts them all
+mkdir -p "$fx/gshim"; realgit=$(command -v git)
+cat > "$fx/gshim/git" <<SH
+#!/usr/bin/env bash
+k=""; f=""
+for a in "\$@"; do case \$a in +refs/heads/main:refs/batch/main-purge) k=main ;; +refs/heads/main:refs/batch/main-full) k=sync ;; --stdin) k=blobs ;; fetch) f=1 ;; esac; done
+if [[ -n \$f && -n \$k && \$k == "\$KIND" ]]; then
+  echo x >> "$fx/tries"; (( \$(wc -l < "$fx/tries") > REFUSE )) || { echo "error: 429" >&2; exit 128; }
+fi
+exec $realgit "\$@"
+SH
+chmod +x "$fx/gshim/git"
+again() {  # <kind> <refused> <pauses>: a purge of a statement on main and of a proof not shorter than main's
+  rm -f "$MOCK_SITE"/cands.*.json "$fx/tries"; rm -rf "$MSG"/oma-purge-len*
+  offer 1 0 "$(cand 35 statements/st.lean "$(blob a)")" "$(cand 36 proofs/ns.lean "$(blob "$long -- w")" "$L" not_shorter)"
+  # (main's proof moved to other bytes, so its blob is not in the clone and must be fetched)
+  printf '%s' "$long-- $RANDOM$RANDOM" > "$fx/seed/proofs/ns.lean"; push "again $RANDOM"
+  KIND=$1 REFUSE=$2 SITE_PURGE_PAUSES=$3 PATH="$fx/gshim:$PATH" run --main-sync; tries=$(cat "$fx/tries" 2> /dev/null | wc -l)
+}
+export KIND="" REFUSE=0
+again main 2 "0 1 0"
+[[ $tries == 3 && $(confirmed | jq -c 'map(.seq)') == "[35,36]" ]] && grep -q "purge: main could not be fetched: tried again in 1 s" "$fx/err" && ok "main refused twice, then read" || fail "main again: $tries tries, $(confirmed), $(grep purge "$fx/err")"
+again main 9 "0 0"
+[[ $tries == 3 && ! -s $MOCK_SITE/confirm.log ]] && grep -q "main could not be fetched: nothing purged" "$fx/err" && ok "main always refused: three tries, nothing confirmed" || fail "main never: $tries tries, $(grep purge "$fx/err")"
+again main 1 off
+[[ $tries == 1 && ! -s $MOCK_SITE/confirm.log ]] && ok "off: one try" || fail "off: $tries tries, $(grep purge "$fx/err")"
+again main 1 900
+[[ $tries == 1 && ! -s $MOCK_SITE/confirm.log ]] && ok "a pause past the purge's time: not taken" || fail "long pause: $tries tries, $(grep purge "$fx/err")"
+again blobs 1 0
+[[ $tries == 2 && $(confirmed | jq -c 'map(.seq)') == "[35,36]" ]] && ok "main's blobs refused once, then read" || fail "blobs again: $tries tries, $(confirmed), $(grep purge "$fx/err")"
+again blobs 9 "0 0"
+[[ $tries == 3 && $(confirmed | jq -c 'map(.seq)') == "[35]" && $(jq -c .cursor "$MOCK_SITE/confirm.log") == null ]] && ok "main's blobs always refused: the statement alone, the cursors left" || fail "blobs never: $tries tries, $(cat "$MOCK_SITE/confirm.log")"
+again sync 2 off
+[[ $RC == 0 && $tries == 3 && $(confirmed | jq -c 'map(.seq)') == "[35,36]" ]] && ok "the sync's fetch refused twice, then read: the purge runs" || fail "sync again: exit $RC, $tries tries, $(tail -3 "$fx/err")"
+SITE_MAIN_SYNC_MODE=delta again "" 0 off   # (as a site lane runs it, tools/site_lane.sh maybe_purge)
+[[ $RC == 0 && $(confirmed | jq -c 'map(.seq)') == "[35,36]" ]] && ok "the sync in delta mode: the purge runs after it" || fail "delta: exit $RC, $(confirmed), $(tail -3 "$fx/err")"
+again sync 9 off
+[[ $RC != 0 && $tries == 3 && ! -s $MOCK_SITE/confirm.log ]] && ok "the sync's fetch always refused: three tries, no purge" || fail "sync never: exit $RC, $tries tries"
+
+printf '%s' "$long" > "$fx/seed/proofs/ns.lean"; push "again: as it was"
+rm -f "$MOCK_SITE"/cands.*.json; rm -rf "$MSG"/oma-purge-len*; run --main-sync   # (its paths named here, not in the next case)
+
 # 5. the candidates unreadable, or nothing offered (the gate closed): no fetch, nothing sent
 echo 503 > "$MOCK_SITE/cands_status"; git -C "$MSG" update-ref -d refs/batch/main-purge
 run --main-sync
@@ -135,7 +191,7 @@ rm -f "$MOCK_SITE"/cands.*.json
 offer 1 0 "$(cand 41 statements/st.lean "$(blob a)")" "$(cand 42 proofs/ns.lean "$(blob "$long -- v")" "$L" not_shorter)"
 mkdir -p "$fx/shim"; real=$(command -v python3)
 printf '#!/bin/sh\nfor a in "$@"; do case "$a" in *prooflen.py) [ "$1" = -I ] && [ "$2" = "$a" ] && exit 1;; esac; done\nexec %s "$@"\n' "$real" > "$fx/shim/python3"; chmod +x "$fx/shim/python3"
-rm -rf "$fx/bc"; PATH="$fx/shim:$PATH" run --main-sync
+rm -rf "$fx/bc" "$MSG"/oma-purge-len*; PATH="$fx/shim:$PATH" run --main-sync
 [[ $(confirmed | jq -c 'map(.seq)') == "[41]" ]] && ok "a proof that cannot be measured: not confirmed" || fail "prooflen failing: $(confirmed)"
 
 # 7. the confirmations not answered: logged, nothing more
@@ -197,7 +253,7 @@ realgit=$(command -v git); mkdir -p "$fx/stallbin"
 cat > "$fx/stallbin/git" <<EOF2
 #!/bin/bash
 if [[ " \$* " == *" fetch "* && "\$*" == *refs/batch/main-purge* ]]; then
-  ( trap '' TERM; exec -a oma-purge-helper-$PORT sleep 300 ) &
+  ( trap '' TERM; echo "\$EPOCHSECONDS" > "\$MOCK_SITE/helper-started"; exec -a oma-purge-helper-$PORT sleep 300 ) &
   exec -a oma-purge-stall-$PORT sleep 300
 fi
 exec "$realgit" "\$@"
@@ -206,13 +262,28 @@ chmod +x "$fx/stallbin/git"
 stalled() { pgrep -f "oma-purge-(helper|stall)-$PORT" > /dev/null; }
 lockf="$fx/ws/.git/oma-main-sync.flock"
 rm -f "$MOCK_SITE"/cands.*.json; offer 1 0 "$(cand 81 statements/st.lean "$(blob a)")"
-t=$(date +%s); PATH="$fx/stallbin:$PATH" SITE_PURGE_SECONDS=30 run --main-sync; t=$(( $(date +%s) - t )); sleep 0.3
-! stalled && flock -n "$lockf" true && grep -q "purge: main could not be fetched" "$fx/err" && [[ ! -s $MOCK_SITE/confirm.log ]] &&
+# Give the fetch a head start on the outer watchdog. Otherwise just one second separates
+# the end of its TERM/KILL grace from the watchdog, and a busy runner races the two.
+t=$(date +%s)
+(
+  date() {
+    if [[ ${FUNCNAME[1]:-} == ms_secs && ${FUNCNAME[2]:-} == mgit && -s $MOCK_SITE/candidates.log ]]; then
+      echo "$(( EPOCHSECONDS + 16 ))"   # simulate 16 seconds spent getting candidates
+    else command date "$@"; fi
+  }
+  export -f date
+  PATH="$fx/stallbin:$PATH" SITE_PURGE_SECONDS=30 run --main-sync
+)
+t=$(( $(date +%s) - t )); sleep 0.3
+started=$(cat "$MOCK_SITE/helper-started" 2>/dev/null)
+# At most 8 s for the fetch, 2 s to kill its helper and 8 s of scheduling slack. Ignore sync setup.
+[[ $started =~ ^[0-9]+$ ]] && (( EPOCHSECONDS - started <= 18 )) &&
+  ! stalled && flock -n "$lockf" true && grep -q "purge: main could not be fetched" "$fx/err" && [[ ! -s $MOCK_SITE/confirm.log ]] &&
   ok "a stalled purge fetch, its helper ignoring TERM: stopped at its time ($t s), nothing left, the lock free" ||
   { fail "stalled purge fetch ($t s): $(pgrep -af "oma-purge-.*-$PORT") lock $(flock -n "$lockf" true && echo free || echo held): $(tail -5 "$fx/err")"; pkill -KILL -f "oma-purge-.*-$PORT"; }
 SITE_PURGE=0 run --main-sync
 ! grep -q "another --main-sync runs" "$fx/err" && ok "the next --main-sync takes the lock" || fail "the lock still held: $(cat "$fx/err")"
-rm -f "$MOCK_SITE"/cands.*.json "$MOCK_SITE"/candidates.log; offer 1 0 "$(cand 82 statements/st.lean "$(blob a)")"
+rm -f "$MOCK_SITE"/cands.*.json "$MOCK_SITE"/candidates.log "$MOCK_SITE/helper-started"; offer 1 0 "$(cand 82 statements/st.lean "$(blob a)")"
 PATH="$fx/stallbin:$PATH" WS="$fx/ws" BC="$fx/bc9" ROOT="$fx/repo" bash -c '
   source /dev/stdin <<< "$(sed -n "/^log() /p; /^SUB_RE=/p; /^grp_stop() {/,/^}/p; /^run_grp() {/,/^}/p; /^kill_bounded() {/,/^}/p; /^token() {/,/^}/p; /^SYNC_FETCH=/p; /^MS_DIR=/,/^main_sync_run()/p; /^PG_DIR=/,/^if \[\[ \${1:-} == --main-sync \]\]; then\$/p" "$0" | sed "\$d")"
   exec 9> "$1"; flock -n 9 || { echo "no lock" >&2; exit 3; }
@@ -220,7 +291,7 @@ PATH="$fx/stallbin:$PATH" WS="$fx/ws" BC="$fx/bc9" ROOT="$fx/repo" bash -c '
   ms_secs() { echo 300; }   # (a call whose own time is past the budget: only purge_bounded stops it)
   t0=$(date +%s); purge_bounded 30; echo "took $(( $(date +%s) - t0 ))" >&2' "$fx/repo/tools/site_batch.sh" "$lockf" 2> "$fx/err"
 dt=$(sed -n 's/^took //p' "$fx/err"); sleep 0.3
-[[ $dt =~ ^[0-9]+$ ]] && (( dt <= 31 )) && ! stalled && flock -n "$lockf" true && grep -q "purge: ran out of its 30 s: stopped" "$fx/err" &&
+[[ $dt =~ ^[0-9]+$ ]] && (( dt <= 31 )) && [[ -s $MOCK_SITE/helper-started ]] && ! stalled && flock -n "$lockf" true && grep -q "purge: ran out of its 30 s: stopped" "$fx/err" &&
   ok "the same at purge_bounded's deadline ($dt s): nothing left, the lock free" ||
   { fail "purge deadline: $dt s, $(pgrep -af "oma-purge-.*-$PORT") lock $(flock -n "$lockf" true && echo free || echo held): $(cat "$fx/err")"; pkill -KILL -f "oma-purge-.*-$PORT"; }
 
@@ -235,10 +306,50 @@ EOF2
 chmod +x "$fx/slowbin/git"
 rm -f "$MOCK_SITE"/cands.*.json
 offer 1 5 "$(cand 91 statements/st.lean "$(blob a)")" "$(cand 92 proofs/ns.lean "$(blob "$long -- z")" "$L" not_shorter)"
+rm -rf "$MSG"/oma-purge-len*   # (no length kept: the blob must be read)
 t=$(date +%s); PATH="$fx/slowbin:$PATH" SITE_PURGE_SECONDS=31 run --main-sync; t=$(( $(date +%s) - t )); sleep 0.3
 [[ $(confirmed | jq -c 'map(.seq)') == "[91]" && $(jq -c 'has("cursor") or has("tail")' "$MOCK_SITE/confirm.log") == false ]] && ! pgrep -f "oma-purge-slowblob-$PORT" > /dev/null &&
   ok "the last proof's blob read out of time ($t s): not judged, the cursors not sent" ||
   { fail "last proof out of time ($t s): $(cat "$MOCK_SITE/confirm.log"; grep purge "$fx/err")"; pkill -KILL -f "oma-purge-slowblob-$PORT"; }
+
+# 8e. a length kept from an earlier pass: the proof judged without reading its blob (the same blob read would stall);
+# lengths kept for ANOTHER prooflen.py are never read, and deleted
+rm -f "$MOCK_SITE"/cands.*.json
+offer 1 5 "$(cand 95 proofs/ns.lean "$(blob "$long -- k")" "$L" not_shorter)"
+mkdir -p "$LD" "$MSG/oma-purge-len.0123456789ab"; echo "$L" > "$LD/$(blob "$long")"; echo 1 > "$MSG/oma-purge-len.0123456789ab/$(blob "$long")"
+PATH="$fx/slowbin:$PATH" SITE_PURGE_SECONDS=31 run --main-sync; sleep 0.3
+[[ $(confirmed | jq -c 'map(.seq)') == "[95]" ]] && ! grep -q "fetched at once" "$fx/err" && ! pgrep -f "oma-purge-slowblob-$PORT" > /dev/null &&
+  [[ ! -e $MSG/oma-purge-len.0123456789ab ]] &&
+  ok "a kept length: judged with no blob read or fetch; another rule's lengths deleted" ||
+  { fail "kept length: $(confirmed); $(grep purge "$fx/err"); $(ls "$MSG")"; pkill -KILL -f "oma-purge-slowblob-$PORT"; }
+# another rule (prooflen.py changed): the length kept under the old hash is not used: measured again (the new rule
+# says 999999, so a candidate of length L is now shorter: not confirmed)
+rm -f "$MOCK_SITE"/cands.*.json
+offer 1 5 "$(cand 96 proofs/ns.lean "$(blob "$long -- j")" "$L" not_shorter)"
+mkdir -p "$fx/rule/tools"; cp "$fx/repo/tools/"* "$fx/rule/tools/"
+printf 'def shorter(o, n):\n    return n < o\nif __name__ == "__main__":\n    print(999999)\n' > "$fx/repo/tools/prooflen.py"   # (another rule)
+mkdir -p "$LD"; echo "$L" > "$LD/$(blob "$long")"
+run --main-sync
+cp "$fx/rule/tools/prooflen.py" "$fx/repo/tools/prooflen.py"
+[[ $(confirmed | jq -c 'map(.seq)') == "[]" && ! -e $LD ]] && ok "prooflen.py changed: old lengths not used, deleted" ||
+  fail "rule change: $(confirmed); $(grep purge "$fx/err"); $(ls "$MSG")"
+
+# 8f. main's blobs cannot be fetched at once: their proofs not judged (no blob read one by one, no cursors sent: the
+# pass ends), a statement in the same round still confirmed
+rm -f "$MOCK_SITE"/cands.*.json; rm -rf "$MSG"/oma-purge-len*
+offer 1 5 "$(cand 97 statements/st.lean "$(blob a)")" "$(cand 98 proofs/ns.lean "$(blob "$long -- i")" "$L" not_shorter)"
+mkdir -p "$fx/nofetch"
+cat > "$fx/nofetch/git" <<EOF2
+#!/bin/bash
+[[ " \$* " == *" --stdin origin "* ]] && exit 128
+[[ " \$* " == *" cat-file blob "* ]] && { echo read >> "$fx/nofetch/reads"; }
+exec "$realgit" "\$@"
+EOF2
+chmod +x "$fx/nofetch/git"; rm -f "$fx/nofetch/reads"
+PATH="$fx/nofetch:$PATH" run --main-sync
+[[ $(confirmed | jq -c 'map(.seq)') == "[97]" && $(jq -c 'has("cursor") or has("tail")' "$MOCK_SITE/confirm.log") == false && ! -e $fx/nofetch/reads ]] &&
+  grep -q "could not be fetched: their proofs not judged" "$fx/err" && ok "blobs not fetched: proofs not judged, no reads one by one, no cursors" ||
+  fail "prefetch failing: $(cat "$MOCK_SITE/confirm.log"); $(grep purge "$fx/err"); reads $(cat "$fx/nofetch/reads" 2>/dev/null)"
 
 # 9. a claim run never purges
 run

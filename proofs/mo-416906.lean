@@ -1,258 +1,221 @@
 import OMAStatements.S_mo_416906
 import Mathlib
-
-namespace OMA.MO416906
-
-open OMA.S_mo_416906
-
-open OMA.S_mo_416906
-
+-- Credit: @pankajarm
 open Polynomial
 
-theorem coe_eq (l : List ℕ) :
-    (do let a ← l; pure (a : ℚ) : List ℚ) = l.map (fun a : ℕ => (a : ℚ)) := by
-  rw [List.map_eq_flatMap]
-  rfl
+namespace OMA.S_mo_416906
 
-theorem shifted_lt (a : ℕ) : ∀ ν : List ℕ, (∀ c ∈ ν, c ≤ a) →
-    ∀ b ∈ shifted ν, b < a + ν.length := by
-  intro ν
-  induction ν with
-  | nil =>
-    intro _ b hb
-    simp [shifted] at hb
-  | cons c ν ih =>
-    intro h b hb
-    simp only [shifted, List.mem_cons, List.length_cons] at hb ⊢
-    rcases hb with rfl | hb
-    · have := h c (List.mem_cons.mpr (Or.inl rfl))
+theorem aux_flat (bs : List ℕ) :
+    List.flatMap (fun a : ℕ => [(a : ℚ)]) bs = bs.map (fun a : ℕ => (a : ℚ)) := by
+  induction bs with
+  | nil => rfl
+  | cons a t ih => simp [List.flatMap_cons, ih]
+
+theorem aux_lift (bs : List ℕ) :
+    (do let a ← bs; pure (a : ℚ) : List ℚ) = bs.map (fun a : ℕ => (a : ℚ)) := by
+  exact aux_flat bs
+
+theorem aux_vcons (a : ℕ) (bs : List ℕ) : vandermonde (a :: bs) =
+    (bs.map (fun b : ℕ => (a : ℚ) - b)).prod * vandermonde bs := by
+  rw [vandermonde, aux_lift, List.map_map]; rfl
+
+theorem aux_len_le_sum (μ : List ℕ) (hpos : ∀ a ∈ μ, 0 < a) : μ.length ≤ μ.sum := by
+  induction μ with
+  | nil => simp
+  | cons a t ih =>
+    simp only [List.length_cons, List.sum_cons]
+    have h1 := hpos a (by simp)
+    have h2 := ih (fun x hx => hpos x (by simp [hx]))
+    omega
+
+theorem aux_shift_lt (μ : List ℕ) (hp : μ.Pairwise (fun a b => b ≤ a)) (a : ℕ)
+    (ha : ∀ x ∈ μ, x ≤ a) : ∀ b ∈ shifted μ, b < a + μ.length := by
+  induction μ with
+  | nil => simp [shifted]
+  | cons x t ih =>
+    intro b hb
+    rw [List.pairwise_cons] at hp
+    simp only [shifted, List.mem_cons] at hb
+    simp only [List.length_cons]
+    rcases hb with hb | hb
+    · have := ha x (by simp)
       omega
-    · have := ih (fun x hx => h x (List.mem_cons.mpr (Or.inr hx))) b hb
+    · have := ih hp.2 (fun y hy => ha y (by simp [hy])) b hb
       omega
 
-theorem vand_nonneg : ∀ μ : List ℕ, μ.Pairwise (fun a b => b ≤ a) →
+theorem aux_vand_nonneg (μ : List ℕ) (hp : μ.Pairwise (fun a b => b ≤ a)) :
     0 ≤ vandermonde (shifted μ) := by
-  intro μ
   induction μ with
-  | nil =>
-    intro _
-    simp [shifted, vandermonde]
-  | cons a ν ih =>
-    intro h
-    rw [List.pairwise_cons] at h
-    simp only [shifted, vandermonde, coe_eq]
-    apply mul_nonneg
-    · apply List.prod_nonneg
-      intro x hx
-      simp only [List.mem_map] at hx
-      obtain ⟨y, ⟨b, hb, rfl⟩, rfl⟩ := hx
-      have h1 := shifted_lt a ν h.1 b hb
-      have h2 : (b : ℚ) ≤ ((a + ν.length : ℕ) : ℚ) := by exact_mod_cast h1.le
-      show (0 : ℚ) ≤ ((a + ν.length : ℕ) : ℚ) - (b : ℚ)
-      linarith
-    · exact ih h.2
+  | nil => simp [shifted, vandermonde]
+  | cons x t ih =>
+    rw [List.pairwise_cons] at hp
+    simp only [shifted]
+    rw [aux_vcons]
+    apply mul_nonneg _ (ih hp.2)
+    apply List.prod_nonneg
+    intro c hc
+    simp only [List.mem_map] at hc
+    obtain ⟨b, hb, rfl⟩ := hc
+    have := aux_shift_lt t hp.2 x (fun y hy => hp.1 y hy) b hb
+    have : (b : ℚ) < (x : ℚ) + t.length := by exact_mod_cast this
+    push_cast
+    linarith
 
-theorem prod_bound : ∀ (μ : List ℕ) (M : ℕ), (∀ a ∈ μ, 1 ≤ a ∧ a ≤ M) →
-    0 ≤ ((shifted μ).map (fun b => ((M + μ.length : ℕ) : ℚ) - b)).prod ∧
-    ((shifted μ).map (fun b => ((M + μ.length : ℕ) : ℚ) - b)).prod * (M.factorial : ℚ)
-      ≤ ((M + μ.length).factorial : ℚ) := by
-  intro μ
-  induction μ with
-  | nil =>
-    intro M _
-    simp [shifted]
-  | cons a ν ih =>
-    intro M h
-    obtain ⟨ha1, haM⟩ := h a (List.mem_cons.mpr (Or.inl rfl))
-    obtain ⟨i1, i2⟩ := ih (M + 1) (fun x hx => by
-      obtain ⟨h1, h2⟩ := h x (List.mem_cons.mpr (Or.inr hx))
-      exact ⟨h1, by omega⟩)
-    have e : M + (a :: ν).length = M + 1 + ν.length := by
-      rw [List.length_cons]
-      omega
-    rw [e]
-    simp only [shifted, coe_eq, List.map_cons, List.prod_cons]
-    simp only [coe_eq] at i1 i2
-    have f1 : (((M + 1 + ν.length : ℕ) : ℚ) - ((a + ν.length : ℕ) : ℚ)) = (M : ℚ) + 1 - a := by
-      push_cast
-      ring
-    rw [f1]
-    have ha1' : (1 : ℚ) ≤ a := by exact_mod_cast ha1
-    have haM' : (a : ℚ) ≤ M := by exact_mod_cast haM
-    have fM : ((M + 1).factorial : ℚ) = ((M : ℚ) + 1) * (M.factorial : ℚ) := by
-      rw [Nat.factorial_succ]
-      push_cast
-      ring
-    have fpos : (0 : ℚ) < (M.factorial : ℚ) := by exact_mod_cast M.factorial_pos
-    generalize (List.map (fun b : ℚ => ((M + 1 + ν.length : ℕ) : ℚ) - b)
-      (List.map (fun a : ℕ => (a : ℚ)) (shifted ν))).prod = P at i1 i2 ⊢
-    refine ⟨mul_nonneg (by linarith) i1, ?_⟩
-    calc ((M : ℚ) + 1 - a) * P * (M.factorial : ℚ)
-        ≤ ((M : ℚ) + 1) * P * (M.factorial : ℚ) := by
-          apply mul_le_mul_of_nonneg_right _ fpos.le
-          apply mul_le_mul_of_nonneg_right _ i1
-          linarith
-      _ = P * ((M + 1).factorial : ℚ) := by
-          rw [fM]
-          ring
-      _ ≤ ((M + 1 + ν.length).factorial : ℚ) := i2
-
-theorem fact_prod_pos (μ : List ℕ) :
-    0 < ((shifted μ).map (fun a => (a.factorial : ℚ))).prod := by
-  apply List.prod_pos
-  intro x hx
-  rw [List.mem_map] at hx
-  obtain ⟨b, _, rfl⟩ := hx
-  exact_mod_cast b.factorial_pos
-
-theorem dim_cons (μ : List ℕ) (m : ℕ) (hm : μ.sum ≤ m) (hl : μ.length ≤ μ.sum) :
-    dimension ((m - μ.sum) :: μ) =
-      (m.descFactorial (μ.sum - μ.length) : ℚ) *
-        (vandermonde (shifted μ) / ((shifted μ).map (fun a => (a.factorial : ℚ))).prod) *
-        ((shifted μ).map (fun b => ((m - μ.sum + μ.length : ℕ) : ℚ) - b)).prod := by
-  have hQ : ((shifted μ).map (fun a => (a.factorial : ℚ))).prod ≠ 0 := (fact_prod_pos μ).ne'
-  have hf : ((m - μ.sum + μ.length).factorial : ℚ) ≠ 0 := by
-    exact_mod_cast (m - μ.sum + μ.length).factorial_ne_zero
-  have hD : (m.factorial : ℚ) = ((m - μ.sum + μ.length).factorial : ℚ) *
-      (m.descFactorial (μ.sum - μ.length) : ℚ) := by
-    have h1 := Nat.factorial_mul_descFactorial (show μ.sum - μ.length ≤ m by omega)
-    have h2 : m - (μ.sum - μ.length) = m - μ.sum + μ.length := by omega
-    rw [h2] at h1
-    exact_mod_cast h1.symm
+theorem aux_dim_nonneg (μ : List ℕ) (hp : μ.Pairwise (fun a b => b ≤ a)) :
+    0 ≤ dimension μ := by
   unfold dimension
-  simp only [shifted, vandermonde, List.sum_cons, List.map_cons, List.prod_cons]
-  rw [Nat.sub_add_cancel hm, hD]
-  field_simp
+  apply div_nonneg
+  · exact mul_nonneg (by positivity) (aux_vand_nonneg μ hp)
+  · apply List.prod_nonneg
+    intro c hc
+    simp only [List.mem_map] at hc
+    obtain ⟨b, _, rfl⟩ := hc
+    positivity
 
-theorem eval_formula (μ : List ℕ) (m : ℕ) :
-    (fixedPointFormula μ).eval (m : ℚ) =
-      (m.descFactorial (μ.sum - μ.length) : ℚ) *
-        (vandermonde (shifted μ) / ((shifted μ).map (fun a => (a.factorial : ℚ))).prod) *
-        ((shifted μ).map (fun a : ℕ => (m : ℚ) - (((μ.sum - μ.length : ℕ) : ℚ) + (a : ℚ)))).prod := by
-  have hn : (μ.sum.factorial : ℚ) ≠ 0 := by exact_mod_cast μ.sum.factorial_ne_zero
-  have hc : dimension μ / (μ.sum.factorial : ℚ) =
-      vandermonde (shifted μ) / ((shifted μ).map (fun a => (a.factorial : ℚ))).prod := by
-    unfold dimension
-    rw [mul_div_assoc, mul_div_cancel_left₀ _ hn]
-  have hmap : List.map
-      (eval (m : ℚ) ∘ fun a : ℚ => (X : ℚ[X]) - C (((μ.sum - μ.length : ℕ) : ℚ) + a))
-      (do let a ← shifted μ; pure (a : ℚ)) =
-      (shifted μ).map (fun a : ℕ => (m : ℚ) - (((μ.sum - μ.length : ℕ) : ℚ) + (a : ℚ))) := by
-    rw [coe_eq, List.map_map]
-    apply List.map_congr_left
-    intro a _
-    simp
-  unfold fixedPointFormula
-  rw [eval_mul, eval_mul, eval_C, descPochhammer_eval_eq_descFactorial, eval_list_prod,
-    List.map_map, hc, hmap]
-  ring
+theorem aux_prod_bound (μ : List ℕ) (hp : μ.Pairwise (fun a b => b ≤ a)) (T : ℕ)
+    (hT : ∀ x ∈ μ, x ≤ T) :
+    0 ≤ ((shifted μ).map (fun b : ℕ => (T : ℚ) + μ.length - b)).prod ∧
+    ((shifted μ).map (fun b : ℕ => (T : ℚ) + μ.length - b)).prod ≤
+      ((T + μ.length).factorial : ℚ) / (T.factorial : ℚ) := by
+  induction μ generalizing T with
+  | nil =>
+    simp only [shifted, List.map_nil, List.prod_nil, List.length_nil, add_zero]
+    rw [div_self (by positivity)]; simp
+  | cons x t ih =>
+    rw [List.pairwise_cons] at hp
+    have hxT := hT x (by simp)
+    have ih' := ih hp.2 (T + 1) (fun y hy => le_trans (hp.1 y hy) (by omega))
+    simp only [shifted, List.map_cons, List.prod_cons, List.length_cons]
+    have e : (shifted t).map (fun b : ℕ => (T : ℚ) + ((t.length + 1 : ℕ) : ℚ) - b) =
+        (shifted t).map (fun b : ℕ => ((T + 1 : ℕ) : ℚ) + t.length - b) := by
+      apply List.map_congr_left
+      intro b _
+      push_cast; ring
+    rw [e]
+    have hf : (T : ℚ) + ((t.length + 1 : ℕ) : ℚ) - ((x + t.length : ℕ) : ℚ) =
+        (T : ℚ) + 1 - x := by push_cast; ring
+    rw [hf]
+    have hx0 : (0 : ℚ) ≤ (T : ℚ) + 1 - x := by
+      have : (x : ℚ) ≤ T := by exact_mod_cast hxT
+      linarith
+    have hx1 : (T : ℚ) + 1 - x ≤ (T : ℚ) + 1 := by
+      have : (0 : ℚ) ≤ x := by positivity
+      linarith
+    refine ⟨mul_nonneg hx0 ih'.1, ?_⟩
+    calc (T + 1 - x : ℚ) * ((shifted t).map (fun b : ℕ => ((T + 1 : ℕ) : ℚ) + t.length - b)).prod
+        ≤ ((T : ℚ) + 1) * (((T + 1 + t.length).factorial : ℚ) / ((T + 1).factorial : ℚ)) :=
+          mul_le_mul hx1 ih'.2 ih'.1 (by positivity)
+      _ = ((T + (t.length + 1)).factorial : ℚ) / (T.factorial : ℚ) := by
+          rw [show T + 1 + t.length = T + (t.length + 1) by omega, Nat.factorial_succ]
+          push_cast
+          field_simp
 
-theorem key (μ : List ℕ) (hpos : ∀ a ∈ μ, 0 < a) (m : ℕ) (hm : μ.sum ≤ m) :
-    (fixedPointFormula μ).eval (m : ℚ) = dimension ((m - μ.sum) :: μ) := by
-  have hl : μ.length ≤ μ.sum := List.length_le_sum_of_one_le μ (fun i hi => hpos i hi)
-  have e1 : ((m - μ.sum + μ.length : ℕ) : ℚ) = (m : ℚ) - μ.sum + μ.length := by
-    rw [Nat.cast_add, Nat.cast_sub hm]
-  have e2 : ((μ.sum - μ.length : ℕ) : ℚ) = (μ.sum : ℚ) - μ.length := Nat.cast_sub hl
-  have hP : (shifted μ).map (fun a : ℕ => (m : ℚ) - (((μ.sum - μ.length : ℕ) : ℚ) + (a : ℚ))) =
-      (shifted μ).map (fun b => ((m - μ.sum + μ.length : ℕ) : ℚ) - b) := by
-    rw [coe_eq, List.map_map]
+theorem aux_dim_cons (μ : List ℕ) (T : ℕ) :
+    dimension (T :: μ) = ((T + μ.sum).factorial : ℚ) *
+      ((shifted μ).map (fun b : ℕ => (T : ℚ) + μ.length - b)).prod /
+      ((T + μ.length).factorial : ℚ) * (dimension μ / (μ.sum.factorial : ℚ)) := by
+  unfold dimension
+  simp only [shifted, List.sum_cons, List.map_cons, List.prod_cons]
+  rw [aux_vcons]
+  have e : (shifted μ).map (fun b : ℕ => ((T + μ.length : ℕ) : ℚ) - b) =
+      (shifted μ).map (fun b : ℕ => (T : ℚ) + μ.length - b) := by
     apply List.map_congr_left
     intro b _
-    show (m : ℚ) - (((μ.sum - μ.length : ℕ) : ℚ) + (b : ℚ)) =
-      ((m - μ.sum + μ.length : ℕ) : ℚ) - (b : ℚ)
-    rw [e1, e2]
+    push_cast; ring
+  rw [e]
+  have h1 : ((μ.sum.factorial : ℕ) : ℚ) ≠ 0 := by positivity
+  have h2 : (((shifted μ).map (fun a => (a.factorial : ℚ))).prod) ≠ 0 := by
+    refine (List.prod_pos ?_).ne'
+    intro c hc
+    simp only [List.mem_map] at hc
+    obtain ⟨b, _, rfl⟩ := hc
+    positivity
+  have h3 : (((T + μ.length).factorial : ℕ) : ℚ) ≠ 0 := by positivity
+  field_simp
+
+theorem aux_eval (μ : List ℕ) (hpos : ∀ a ∈ μ, 0 < a) (m : ℕ) (hm : μ.sum ≤ m) :
+    (fixedPointFormula μ).eval (m : ℚ) = dimension ((m - μ.sum) :: μ) := by
+  have hl := aux_len_le_sum μ hpos
+  rw [aux_dim_cons, Nat.sub_add_cancel hm]
+  unfold fixedPointFormula
+  rw [eval_mul, eval_mul, eval_C, descPochhammer_eval_eq_descFactorial, eval_list_prod]
+  try rw [aux_lift]
+  rw [List.map_map, List.map_map]
+  have hT : m - μ.sum + μ.length = m - (μ.sum - μ.length) := by omega
+  have hd := Nat.factorial_mul_descFactorial (show μ.sum - μ.length ≤ m by omega)
+  rw [← hT] at hd
+  have e : (shifted μ).map ((eval (m : ℚ) ∘ fun a : ℚ => X - C (((μ.sum - μ.length : ℕ) : ℚ) + a))
+      ∘ fun a : ℕ => (a : ℚ)) =
+      (shifted μ).map (fun b : ℕ => ((m - μ.sum : ℕ) : ℚ) + μ.length - b) := by
+    apply List.map_congr_left
+    intro b _
+    simp only [Function.comp, eval_sub, eval_X, eval_C]
+    rw [Nat.cast_sub hm, Nat.cast_sub hl]
     ring
-  rw [eval_formula, dim_cons μ m hm hl, hP]
+  rw [e]
+  have hf : ((m - μ.sum + μ.length).factorial : ℚ) ≠ 0 := by positivity
+  have hd' : (m.descFactorial (μ.sum - μ.length) : ℚ) =
+      (m.factorial : ℚ) / ((m - μ.sum + μ.length).factorial : ℚ) := by
+    rw [eq_div_iff hf, ← hd]; push_cast; ring
+  rw [hd']
+  ring
 
-theorem le_head (μ : List ℕ) (h : μ.Pairwise (fun a b => b ≤ a)) :
-    ∀ x ∈ μ, x ≤ μ.headD 0 := by
-  cases μ with
-  | nil =>
-    intro x hx
-    simp at hx
-  | cons a ν =>
-    rw [List.pairwise_cons] at h
-    intro x hx
-    rcases List.mem_cons.mp hx with rfl | hx
-    · simp
-    · simpa using h.1 x hx
+theorem aux_part1 (μ : List ℕ) (p : ℚ[X]) (hp : μ.Pairwise (fun a b => b ≤ a))
+    (hpos : ∀ a ∈ μ, 0 < a) (hs : IsFixedPointSpecialization μ p) :
+    p = fixedPointFormula μ ∧
+      ∀ m : ℕ, μ.sum + μ.headD 0 ≤ m →
+        |p.eval (m : ℚ)| ≤ (m.choose μ.sum : ℚ) * dimension μ := by
+  constructor
+  · apply Polynomial.eq_of_infinite_eval_eq
+    apply Set.Infinite.mono _ ((Set.Ici_infinite (μ.sum + μ.headD 0)).image
+      (Nat.cast_injective (R := ℚ)).injOn)
+    rintro _ ⟨m, hm, rfl⟩
+    simp only [Set.mem_setOf_eq]
+    rw [hs m hm, aux_eval μ hpos m (by simp at hm; omega)]
+  · intro m hm
+    rw [hs m hm, aux_dim_cons]
+    have hk : μ.sum ≤ m := by omega
+    have hhead : ∀ x ∈ μ, x ≤ m - μ.sum := by
+      intro x hx
+      cases μ with
+      | nil => simp at hx
+      | cons a t =>
+        rw [List.pairwise_cons] at hp
+        simp only [List.headD_cons] at hm
+        simp only [List.mem_cons] at hx
+        rcases hx with rfl | hx
+        · omega
+        · have := hp.1 x hx; omega
+    obtain ⟨b0, b1⟩ := aux_prod_bound μ hp (m - μ.sum) hhead
+    have hD := aux_dim_nonneg μ hp
+    rw [Nat.sub_add_cancel hk]
+    have hnn : 0 ≤ (m.factorial : ℚ) * ((shifted μ).map
+        (fun b : ℕ => ((m - μ.sum : ℕ) : ℚ) + μ.length - b)).prod /
+        ((m - μ.sum + μ.length).factorial : ℚ) * (dimension μ / (μ.sum.factorial : ℚ)) := by
+      positivity
+    rw [abs_of_nonneg hnn, Nat.cast_choose ℚ hk]
+    have hf1 : (0 : ℚ) < ((m - μ.sum + μ.length).factorial : ℚ) := by positivity
+    have hf2 : (0 : ℚ) < ((m - μ.sum).factorial : ℚ) := by positivity
+    have hf3 : (0 : ℚ) < (μ.sum.factorial : ℚ) := by positivity
+    have hm0 : (0 : ℚ) ≤ (m.factorial : ℚ) := by positivity
+    calc (m.factorial : ℚ) * ((shifted μ).map
+          (fun b : ℕ => ((m - μ.sum : ℕ) : ℚ) + μ.length - b)).prod /
+          ((m - μ.sum + μ.length).factorial : ℚ) * (dimension μ / (μ.sum.factorial : ℚ))
+        ≤ (m.factorial : ℚ) * (((m - μ.sum + μ.length).factorial : ℚ) /
+            ((m - μ.sum).factorial : ℚ)) /
+          ((m - μ.sum + μ.length).factorial : ℚ) * (dimension μ / (μ.sum.factorial : ℚ)) := by
+          gcongr
+      _ = (m.factorial : ℚ) / ((μ.sum.factorial : ℚ) * ((m - μ.sum).factorial : ℚ)) *
+            dimension μ := by
+          field_simp
 
-theorem main' :
-    (∀ (μ : List ℕ) (p : ℚ[X]), μ.Pairwise (fun a b => b ≤ a) →
-      (∀ a ∈ μ, 0 < a) → IsFixedPointSpecialization μ p →
-      p = fixedPointFormula μ ∧
-        ∀ m : ℕ, μ.sum + μ.headD 0 ≤ m →
-          |p.eval (m : ℚ)| ≤ (m.choose μ.sum : ℚ) * dimension μ) ∧
-    IsFixedPointSpecialization [1, 1] (fixedPointFormula [1, 1]) ∧
-    (fixedPointFormula [1, 1]).eval 0 = 1 ∧
-    (0 : ℚ) = ((0 : ℕ).choose 2 : ℚ) * dimension [1, 1] := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro μ p hsort hpos hp
-    have hl : μ.length ≤ μ.sum := List.length_le_sum_of_one_le μ (fun i hi => hpos i hi)
-    refine ⟨?_, ?_⟩
-    · apply Polynomial.eq_of_infinite_eval_eq
-      refine Set.Infinite.mono ?_ ((Set.Ici_infinite (μ.sum + μ.headD 0)).image
-        (Nat.cast_injective (R := ℚ)).injOn)
-      rintro x ⟨m, hm, rfl⟩
-      have hm' : μ.sum + μ.headD 0 ≤ m := hm
-      show eval (m : ℚ) p = eval (m : ℚ) (fixedPointFormula μ)
-      rw [hp m hm', key μ hpos m (by omega)]
-    · intro m hm
-      rw [hp m hm, dim_cons μ m (by omega) hl]
-      obtain ⟨b1, b2⟩ := prod_bound μ (m - μ.sum) (fun a ha => ⟨hpos a ha, by
-        have := le_head μ hsort a ha
-        omega⟩)
-      have hV := vand_nonneg μ hsort
-      have hQ := fact_prod_pos μ
-      have hW : 0 ≤ vandermonde (shifted μ) /
-          ((shifted μ).map (fun a => (a.factorial : ℚ))).prod := div_nonneg hV hQ.le
-      have hdim : dimension μ = (μ.sum.factorial : ℚ) *
-          (vandermonde (shifted μ) / ((shifted μ).map (fun a => (a.factorial : ℚ))).prod) := by
-        unfold dimension
-        rw [mul_div_assoc]
-      have hD0 : (0 : ℚ) ≤ (m.descFactorial (μ.sum - μ.length) : ℚ) := Nat.cast_nonneg _
-      have h1 : ((m - μ.sum + μ.length).factorial : ℚ) *
-          (m.descFactorial (μ.sum - μ.length) : ℚ) = (m.factorial : ℚ) := by
-        have h1 := Nat.factorial_mul_descFactorial (show μ.sum - μ.length ≤ m by omega)
-        have h2 : m - (μ.sum - μ.length) = m - μ.sum + μ.length := by omega
-        rw [h2] at h1
-        exact_mod_cast h1
-      have h2 : (m.choose μ.sum : ℚ) * (μ.sum.factorial : ℚ) * ((m - μ.sum).factorial : ℚ) =
-          (m.factorial : ℚ) := by
-        exact_mod_cast Nat.choose_mul_factorial_mul_factorial (show μ.sum ≤ m by omega)
-      have fpos : (0 : ℚ) < ((m - μ.sum).factorial : ℚ) := by
-        exact_mod_cast (m - μ.sum).factorial_pos
-      rw [abs_of_nonneg (mul_nonneg (mul_nonneg hD0 hW) b1), hdim]
-      generalize vandermonde (shifted μ) /
-        ((shifted μ).map (fun a => (a.factorial : ℚ))).prod = W at hW ⊢
-      generalize ((shifted μ).map (fun b => ((m - μ.sum + μ.length : ℕ) : ℚ) - b)).prod = P
-        at b1 b2 ⊢
-      generalize (m.descFactorial (μ.sum - μ.length) : ℚ) = D at hD0 h1 ⊢
-      generalize ((m - μ.sum + μ.length).factorial : ℚ) = F at b2 h1
-      generalize ((m - μ.sum).factorial : ℚ) = f at b2 h2 fpos
-      generalize (m.choose μ.sum : ℚ) = c at h2 ⊢
-      generalize (μ.sum.factorial : ℚ) = g at h2 ⊢
-      generalize (m.factorial : ℚ) = mm at h1 h2
-      have h3 : D * P ≤ c * g := by
-        apply le_of_mul_le_mul_right _ fpos
-        calc D * P * f = D * (P * f) := by ring
-          _ ≤ D * F := mul_le_mul_of_nonneg_left b2 hD0
-          _ = c * g * f := by rw [h2, ← h1]; ring
-      calc D * W * P = (D * P) * W := by ring
-        _ ≤ (c * g) * W := mul_le_mul_of_nonneg_right h3 hW
-        _ = c * (g * W) := by ring
-  · unfold IsFixedPointSpecialization
-    intro m hm
-    have h3 : ([1, 1] : List ℕ).sum = 2 := rfl
-    have h4 : ([1, 1] : List ℕ).headD 0 = 1 := rfl
-    rw [h3, h4] at hm
-    exact key [1, 1] (by simp) m (by rw [h3]; omega)
-  · norm_num [fixedPointFormula, dimension, shifted, vandermonde, Nat.factorial]
-  · have h : Nat.choose 0 2 = 0 := by decide
-    rw [h]
-    simp
-
-end OMA.MO416906
+end OMA.S_mo_416906
 
 theorem OMA.solution : type_of% @OMA.S_mo_416906.main := by
-  exact OMA.MO416906.main'
+  refine ⟨fun μ p hp hpos hs => OMA.S_mo_416906.aux_part1 μ p hp hpos hs, ?_, ?_, ?_⟩
+  · intro m hm
+    rw [OMA.S_mo_416906.aux_eval [1, 1] (by simp) m (by simp at hm ⊢; omega)]
+  · simp [OMA.S_mo_416906.fixedPointFormula, OMA.S_mo_416906.dimension,
+      OMA.S_mo_416906.shifted, OMA.S_mo_416906.vandermonde, descPochhammer_zero]
+    norm_num
+  · simp

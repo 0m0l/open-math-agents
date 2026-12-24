@@ -1,500 +1,403 @@
 import OMAStatements.S_mo_434950
+import Mathlib
+
+-- Credit: @pankajarm
+
 
 open CategoryTheory CategoryTheory.Limits
+
+namespace OMA.X434950
+
 open OMA.S_mo_434950
 
-namespace MO434950
+variable {O : Operad} {D : Type 1} [Category.{0} D] [HasFiniteCoproducts D]
 
-/-! ## Operations up to relabelling -/
-
-/-- `y` is a relabelling of `x`. -/
-def R (O : Operad) {A B : Type} [Finite A] [Finite B] (x : O.ops A) (y : O.ops B) : Prop :=
-  ∃ e : A ≃ B, y = O.map e x
-
-variable {O : Operad}
-
-theorem R.of_map {A B : Type} [Finite A] [Finite B] (e : A ≃ B) (x : O.ops A) :
-    R O x (O.map e x) :=
-  ⟨e, rfl⟩
-
-theorem R.symm' {A B : Type} [Finite A] [Finite B] {x : O.ops A} {y : O.ops B}
-    (h : R O x y) : R O y x := by
-  obtain ⟨e, rfl⟩ := h
-  exact ⟨e.symm, by rw [← O.map_trans, Equiv.self_trans_symm, O.map_refl]⟩
-
-theorem R.trans' {A B C : Type} [Finite A] [Finite B] [Finite C] {x : O.ops A} {y : O.ops B}
-    {z : O.ops C} (h₁ : R O x y) (h₂ : R O y z) : R O x z := by
-  obtain ⟨e, rfl⟩ := h₁
-  obtain ⟨e', rfl⟩ := h₂
-  exact ⟨e.trans e', (O.map_trans e e' x).symm⟩
-
-theorem R.eq_punit {x y : O.ops PUnit} (h : R O x y) : x = y := by
-  obtain ⟨e, rfl⟩ := h
-  rw [show e = Equiv.refl _ from Equiv.ext (fun _ => Subsingleton.elim _ _), O.map_refl]
-
-theorem R.comp_right {S : Type} [Finite S] {T T' : S → Type} [∀ s, Finite (T s)]
-    [∀ s, Finite (T' s)] (o : O.ops S) {p : ∀ s, O.ops (T s)} {p' : ∀ s, O.ops (T' s)}
-    (h : ∀ s, R O (p s) (p' s)) : R O (O.comp o p) (O.comp o p') := by
-  have h' : ∀ s, ∃ e : T s ≃ T' s, p' s = O.map e (p s) := h
-  choose τ hτ using h'
-  have hp : p' = fun s => O.map (τ s) (p s) := funext hτ
-  subst hp
-  rw [O.comp_map_right]
-  exact R.of_map _ _
-
-theorem R.comp_left {S S' : Type} [Finite S] [Finite S'] {T : S' → Type} [∀ s, Finite (T s)]
-    (σ : S ≃ S') (o : O.ops S) (p : ∀ s', O.ops (T s')) :
-    R O (O.comp o (fun s => p (σ s))) (O.comp (O.map σ o) p) := by
-  rw [O.comp_map_left]
-  exact R.of_map _ _
-
-theorem R.comp_left_const {S S' W : Type} [Finite S] [Finite S'] [Finite W] {o : O.ops S}
-    {o' : O.ops S'} (h : R O o o') (w : O.ops W) :
-    R O (O.comp (T := fun _ => W) o (fun _ => w)) (O.comp (T := fun _ => W) o' (fun _ => w)) := by
-  obtain ⟨σ, rfl⟩ := h
-  exact R.comp_left σ o (fun _ => w)
-
-theorem R.assoc' {S : Type} [Finite S] {T : S → Type} [∀ s, Finite (T s)]
-    {U : (Σ s, T s) → Type} [∀ x, Finite (U x)] (o : O.ops S) (p : ∀ s, O.ops (T s))
-    (q : ∀ x, O.ops (U x)) :
-    R O (O.comp o (fun s => O.comp (p s) (fun t => q ⟨s, t⟩))) (O.comp (O.comp o p) q) := by
-  rw [O.assoc]
-  exact R.of_map _ _
-
-theorem R.comp_unit' {S : Type} [Finite S] (o : O.ops S) :
-    R O o (O.comp o (fun _ => O.unit)) := by
-  rw [O.comp_unit]
-  exact R.of_map _ _
-
-theorem R.unit_comp' {T : Type} [Finite T] (p : O.ops T) :
-    R O p (O.comp (T := fun _ => T) O.unit (fun _ => p)) := by
-  rw [O.unit_comp]
-  exact R.of_map _ _
-
-theorem R.empty_comp {S : Type} [Finite S] [IsEmpty S] {T : S → Type} [∀ s, Finite (T s)]
-    (o : O.ops S) (p : ∀ s, O.ops (T s)) : R O o (O.comp o p) :=
-  (R.comp_unit' o).trans' (R.comp_right o (fun s => isEmptyElim s))
-
-/-! ## Plugging constants -/
-
-theorem ins_spec {S : Type} [Finite S] (o : O.ops S) (s : S) (c : ∀ s' : S, s' ≠ s → O.ops PEmpty) :
-    ∃ q : ∀ s', O.ops (PLift (s' = s)),
-      (∀ s' (h : s' = s), q s' = O.map (Operad.eqUnit h) O.unit) ∧
-      (∀ s' (h : ¬ s' = s), q s' = O.map (Operad.neEmpty h) (c s' h)) ∧
-      O.ins o s c = O.map (Operad.sigmaEqUnit s) (O.comp o q) := by
-  classical
-  refine ⟨fun s' => if h : s' = s then O.map (Operad.eqUnit h) O.unit
-    else O.map (Operad.neEmpty h) (c s' h), ?_, ?_, ?_⟩
-  · intro s' h
-    exact dif_pos h
-  · intro s' h
-    exact dif_neg h
-  · rfl
-
-theorem ins_unary (u : O.ops PUnit) (c : ∀ s' : PUnit, s' ≠ PUnit.unit → O.ops PEmpty) :
-    O.ins u PUnit.unit c = u := by
-  obtain ⟨q, hq1, -, hq⟩ := ins_spec u PUnit.unit c
-  apply R.eq_punit
-  rw [hq]
-  refine (((R.comp_unit' u).trans' (R.comp_right u (fun s' => ?_))).trans' (R.of_map _ _)).symm'
-  rw [hq1 s' (Subsingleton.elim _ _)]
-  exact R.of_map _ _
-
-theorem ins_map {S S' : Type} [Finite S] [Finite S'] (σ : S ≃ S') (o : O.ops S) (s' : S')
-    (c : ∀ x : S', x ≠ s' → O.ops PEmpty) :
-    ∃ c' : ∀ x : S, x ≠ σ.symm s' → O.ops PEmpty, O.ins (O.map σ o) s' c = O.ins o (σ.symm s') c' := by
-  refine ⟨fun x hx => c (σ x) (fun h => hx (by rw [← h, Equiv.symm_apply_apply])), ?_⟩
-  obtain ⟨q, hq1, hq2, hq⟩ := ins_spec (O.map σ o) s' c
-  obtain ⟨r, hr1, hr2, hr⟩ := ins_spec o (σ.symm s')
-    (fun x hx => c (σ x) (fun h => hx (by rw [← h, Equiv.symm_apply_apply])))
-  apply R.eq_punit
-  rw [hq, hr]
-  refine ((R.of_map _ _).symm'.trans' ?_).trans' (R.of_map _ _)
-  refine (R.comp_left σ o q).symm'.trans' (R.comp_right o (fun x => ?_))
-  by_cases hx : x = σ.symm s'
-  · have h' : σ x = s' := by rw [hx, Equiv.apply_symm_apply]
-    rw [hq1 _ h', hr1 _ hx]
-    exact (R.of_map _ _).symm'.trans' (R.of_map _ _)
-  · have h' : ¬ σ x = s' := fun h => hx (by rw [← h, Equiv.symm_apply_apply])
-    rw [hq2 _ h', hr2 _ hx]
-    exact (R.of_map _ _).symm'.trans' (R.of_map _ _)
-
-/-- The constants for the outer operation: plug the given constants into `p s'`. -/
-noncomputable def plugAll {S : Type} [Finite S] {T : S → Type} [∀ s, Finite (T s)]
-    (p : ∀ s, O.ops (T s)) (s : S) (t : T s) (c : ∀ x : (Σ s, T s), x ≠ ⟨s, t⟩ → O.ops PEmpty)
-    (s' : S) (h : s' ≠ s) : O.ops PEmpty :=
-  haveI : IsEmpty (Σ _ : T s', PEmpty.{1}) := ⟨fun x => x.2.elim⟩
-  O.map (Equiv.equivPEmpty _) (O.comp (T := fun _ => PEmpty.{1}) (p s')
-    (fun t' => c ⟨s', t'⟩ (fun h' => h (congrArg Sigma.fst h'))))
-
-/-- The constants for the inner operation. -/
-def restrictC {S : Type} {T : S → Type} (s : S) (t : T s)
-    (c : ∀ x : (Σ s, T s), x ≠ ⟨s, t⟩ → O.ops PEmpty) (t' : T s) (h : t' ≠ t) : O.ops PEmpty :=
-  c ⟨s, t'⟩ (fun h' => h (sigma_mk_injective h'))
-
-theorem ins_comp {S : Type} [Finite S] {T : S → Type} [∀ s, Finite (T s)] (o : O.ops S)
-    (p : ∀ s, O.ops (T s)) (s : S) (t : T s) (c : ∀ x : (Σ s, T s), x ≠ ⟨s, t⟩ → O.ops PEmpty) :
-    O.ins (O.comp o p) ⟨s, t⟩ c =
-      O.mul (O.ins o s (plugAll p s t c)) (O.ins (p s) t (restrictC s t c)) := by
-  obtain ⟨q, hq1, hq2, hq⟩ := ins_spec (O.comp o p) ⟨s, t⟩ c
-  obtain ⟨r₁, hr1, hr2, hr⟩ := ins_spec o s (plugAll p s t c)
-  obtain ⟨r₂, hs1, hs2, hs⟩ := ins_spec (p s) t (restrictC s t c)
-  have hR1 : R O (O.comp o r₁) (O.ins o s (plugAll p s t c)) := by
-    rw [hr]
-    exact R.of_map _ _
-  apply R.eq_punit
-  rw [hq, Operad.mul]
-  refine (R.of_map _ _).symm'.trans' ((R.assoc' o p q).symm'.trans' ?_)
-  refine (R.comp_right o (fun s' => ?_)).trans' ((R.assoc' o r₁ (fun _ => O.ins (p s) t (restrictC s t c))).trans'
-    ((R.comp_left_const hR1 _).trans' (R.of_map _ _)))
-  by_cases hs' : s' = s
-  · subst s'
-    have hL : R O (O.comp (p s) (fun t' => q ⟨s, t'⟩)) (O.ins (p s) t (restrictC s t c)) := by
-      rw [hs]
-      refine (R.comp_right (p s) (fun t' => ?_)).trans' (R.of_map _ _)
-      by_cases ht : t' = t
-      · subst t'
-        rw [hq1 _ rfl, hs1 _ rfl]
-        exact (R.of_map _ _).symm'.trans' (R.of_map _ _)
-      · have hne : ¬ (⟨s, t'⟩ : Σ s, T s) = ⟨s, t⟩ := fun h' => ht (sigma_mk_injective h')
-        rw [hq2 _ hne, hs2 _ ht]
-        exact (R.of_map _ _).symm'.trans' (R.of_map _ _)
-    refine hL.trans' ?_
-    rw [hr1 s rfl]
-    exact (R.unit_comp' _).trans' (R.comp_left_const (R.of_map _ _) _)
-  · have hL : R O (O.comp (p s') (fun t' => q ⟨s', t'⟩)) (plugAll p s t c s' hs') := by
-      refine (R.comp_right (T' := fun _ => PEmpty.{1})
-        (p' := fun t' => c ⟨s', t'⟩ (fun h' => hs' (congrArg Sigma.fst h'))) (p s') (fun t' => ?_)).trans'
-        (R.of_map _ _)
-      have hne : ¬ (⟨s', t'⟩ : Σ s, T s) = ⟨s, t⟩ := fun h' => hs' (congrArg Sigma.fst h')
-      rw [hq2 _ hne]
-      exact (R.of_map _ _).symm'
-    refine hL.trans' ?_
-    rw [hr2 s' hs']
-    exact (R.empty_comp _ _).trans' (R.comp_left_const (R.of_map _ _) _)
-
-/-! ## Algebras -/
-
-section Alg
-
-variable {D : Type 1} [Category.{0} D] [HasFiniteCoproducts D]
-
-theorem act_ι_unit (A : Alg O D) :
-    Limits.Sigma.ι (fun _ : PUnit => A.X) PUnit.unit ≫ A.act O.unit = 𝟙 A.X := by
-  rw [A.act_unit, Limits.Sigma.ι_desc]
-
-theorem act_ι_map (A : Alg O D) {S S' : Type} [Finite S] [Finite S'] (σ : S ≃ S') (o : O.ops S)
-    (s' : S') : Limits.Sigma.ι (fun _ : S' => A.X) s' ≫ A.act (O.map σ o) =
-      Limits.Sigma.ι (fun _ : S => A.X) (σ.symm s') ≫ A.act o := by
-  rw [A.act_map, Limits.Sigma.ι_desc_assoc]
-
-theorem act_ι_comp (A : Alg O D) {S : Type} [Finite S] {T : S → Type} [∀ s, Finite (T s)]
-    (o : O.ops S) (p : ∀ s, O.ops (T s)) (s : S) (t : T s) :
-    Limits.Sigma.ι (fun _ : (Σ s, T s) => A.X) ⟨s, t⟩ ≫ A.act (O.comp o p) =
-      Limits.Sigma.ι (fun _ : T s => A.X) t ≫ A.act (p s) ≫ Limits.Sigma.ι (fun _ : S => A.X) s ≫
-        A.act o := by
-  rw [A.act_comp, Limits.Sigma.ι_desc_assoc]
-  simp only [Category.assoc]
-
-/-- The endomorphism by which a unary operation acts. -/
-noncomputable def phi (A : Alg O D) (u : O.ops PUnit) : A.X ⟶ A.X :=
-  Limits.Sigma.ι (fun _ : PUnit => A.X) PUnit.unit ≫ A.act u
-
-theorem phi_ins (A : Alg O D) {S : Type} [Finite S] (o : O.ops S) (s : S)
-    (c : ∀ s' : S, s' ≠ s → O.ops PEmpty) :
-    phi A (O.ins o s c) = Limits.Sigma.ι (fun _ : S => A.X) s ≫ A.act o := by
-  obtain ⟨q, hq1, -, hq⟩ := ins_spec o s c
-  rw [phi, hq, act_ι_map]
-  rw [show (Operad.sigmaEqUnit s).symm PUnit.unit = ⟨s, ⟨rfl⟩⟩ from rfl, act_ι_comp, hq1 s rfl,
-    ← Category.assoc, act_ι_map]
-  rw [show (Operad.eqUnit (rfl : s = s)).symm ⟨rfl⟩ = PUnit.unit from rfl, act_ι_unit,
-    Category.id_comp]
-
-theorem phi_mul (A : Alg O D) (u v : O.ops PUnit) : phi A (O.mul u v) = phi A v ≫ phi A u := by
-  rw [phi, Operad.mul, act_ι_map]
-  rw [show (Equiv.sigmaPUnit PUnit).symm PUnit.unit = ⟨PUnit.unit, PUnit.unit⟩ from rfl, act_ι_comp]
-  simp only [phi, Category.assoc]
-
-theorem const_avail
-    (h1 : IsEmpty (O.ops PEmpty) → ∀ (S : Type) [Finite S], Nonempty (O.ops S) → Nat.card S = 1)
-    {S : Type} [Finite S] (o : O.ops S) (s : S) : Nonempty (∀ s' : S, s' ≠ s → O.ops PEmpty) := by
-  by_cases he : IsEmpty (O.ops PEmpty)
-  · have := (Nat.card_eq_one_iff_unique.mp (h1 he S ⟨o⟩)).1
-    exact ⟨fun s' hs' => absurd (Subsingleton.elim s' s) hs'⟩
-  · obtain ⟨c0⟩ := not_isEmpty_iff.mp he
-    exact ⟨fun _ _ => c0⟩
-
-theorem act_ι_trivial
-    (h1 : IsEmpty (O.ops PEmpty) → ∀ (S : Type) [Finite S], Nonempty (O.ops S) → Nat.card S = 1)
-    (h2 : ∀ (N : Type) [Monoid N] (h : O.ops PUnit → N), h O.unit = 1 →
-          (∀ u v, h (O.mul u v) = h u * h v) →
-          (∀ (S : Type) [Finite S] (o : O.ops S) (s : S) (c c' : ∀ s' : S, s' ≠ s → O.ops PEmpty),
-            h (O.ins o s c) = h (O.ins o s c')) →
-          ∀ u, h u = 1)
-    (A : Alg O D) {S : Type} [Finite S] (o : O.ops S) (s : S) :
-    Limits.Sigma.ι (fun _ : S => A.X) s ≫ A.act o = 𝟙 A.X := by
-  obtain ⟨c⟩ := const_avail h1 o s
-  rw [← phi_ins A o s c]
-  exact h2 (End A.X) (fun u => phi A u) (act_ι_unit A) (fun u v => phi_mul A u v)
-    (fun S _ o s c c' => by rw [phi_ins, phi_ins]) (O.ins o s c)
-
-/-- The trivial algebra structure: every operation acts by the fold map. -/
-noncomputable def fold (X : D) : Alg O D where
+noncomputable def codiag (O : Operad) (X : D) : Alg O D where
   X := X
   act := fun _ => Limits.Sigma.desc (fun _ => 𝟙 X)
   act_unit := rfl
-  act_map := fun σ o => by
-    apply Limits.Sigma.hom_ext
-    intro s'
-    simp only [Limits.Sigma.ι_desc, Limits.Sigma.ι_desc_assoc]
-  act_comp := fun o p => by
-    apply Limits.Sigma.hom_ext
-    intro x
-    simp only [Limits.Sigma.ι_desc, Limits.Sigma.ι_desc_assoc, Category.id_comp]
+  act_map := by
+    intros
+    apply Limits.Sigma.hom_ext; intro j; simp
+  act_comp := by
+    intros
+    apply Limits.Sigma.hom_ext; intro j; simp
 
-theorem hom_comm_of_trivial
-    (h1 : IsEmpty (O.ops PEmpty) → ∀ (S : Type) [Finite S], Nonempty (O.ops S) → Nat.card S = 1)
-    (h2 : ∀ (N : Type) [Monoid N] (h : O.ops PUnit → N), h O.unit = 1 →
-          (∀ u v, h (O.mul u v) = h u * h v) →
-          (∀ (S : Type) [Finite S] (o : O.ops S) (s : S) (c c' : ∀ s' : S, s' ≠ s → O.ops PEmpty),
-            h (O.ins o s c) = h (O.ins o s c')) →
-          ∀ u, h u = 1)
-    (A B : Alg O D) (f : A.X ⟶ B.X) {S : Type} [Finite S] (o : O.ops S) :
-    A.act o ≫ f = Limits.Sigma.map (fun _ => f) ≫ B.act o := by
+lemma act_map_unit (A : Alg O D) {S : Type} [Finite S] (e : PUnit ≃ S) (x : S) {Y : D}
+    (g : A.X ⟶ Y) : Limits.Sigma.ι (fun _ : S => A.X) x ≫ A.act (O.map e O.unit) ≫ g = g := by
+  rw [A.act_map, A.act_unit]
+  simp
+
+lemma act_ins (A : Alg O D) {S : Type} [Finite S] (o : O.ops S) (s : S)
+    (c : ∀ s' : S, s' ≠ s → O.ops PEmpty) :
+    Limits.Sigma.ι (fun _ : PUnit => A.X) PUnit.unit ≫ A.act (O.ins o s c) =
+      Limits.Sigma.ι (fun _ : S => A.X) s ≫ A.act o := by
+  classical
+  unfold Operad.ins
+  rw [A.act_map, A.act_comp]
+  simp only [Limits.Sigma.ι_desc_assoc]
+  generalize (Operad.sigmaEqUnit s).symm PUnit.unit = x
+  obtain ⟨s', ⟨h⟩⟩ := x
+  subst h
+  simp only [dif_pos, Category.assoc]
+  exact act_map_unit A (Operad.eqUnit rfl) _ _
+def Cond1 (O : Operad) : Prop :=
+  IsEmpty (O.ops PEmpty) → ∀ (S : Type) [Finite S], Nonempty (O.ops S) → Nat.card S = 1
+
+def Cond2 (O : Operad) : Prop :=
+  ∀ (N : Type) [Monoid N] (h : O.ops PUnit → N), h O.unit = 1 →
+    (∀ u v, h (O.mul u v) = h u * h v) →
+    (∀ (S : Type) [Finite S] (o : O.ops S) (s : S) (c c' : ∀ s' : S, s' ≠ s → O.ops PEmpty),
+      h (O.ins o s c) = h (O.ins o s c')) →
+    ∀ u, h u = 1
+
+lemma exists_c (h1 : Cond1 O) {S : Type} [Finite S] (o : O.ops S) (s : S) :
+    Nonempty (∀ s' : S, s' ≠ s → O.ops PEmpty) := by
+  by_cases hc : Nonempty (O.ops PEmpty)
+  · exact ⟨fun _ _ => hc.some⟩
+  · have hS := h1 (not_nonempty_iff.mp hc) S ⟨o⟩
+    rw [Nat.card_eq_one_iff_unique] at hS
+    obtain ⟨hsub, _⟩ := hS
+    exact ⟨fun s' hs' => absurd (Subsingleton.elim s' s) hs'⟩
+
+lemma act_mul (A : Alg O D) (u v : O.ops PUnit) :
+    Limits.Sigma.ι (fun _ : PUnit => A.X) PUnit.unit ≫ A.act (O.mul u v) =
+      (Limits.Sigma.ι (fun _ : PUnit => A.X) PUnit.unit ≫ A.act v) ≫
+        (Limits.Sigma.ι (fun _ : PUnit => A.X) PUnit.unit ≫ A.act u) := by
+  unfold Operad.mul
+  rw [A.act_map, A.act_comp]
+  simp only [Limits.Sigma.ι_desc_assoc]
+  generalize (Equiv.sigmaPUnit PUnit).symm PUnit.unit = x
+  obtain ⟨⟨⟩, ⟨⟩⟩ := x
+  simp only [Category.assoc]
+
+lemma act_eq_codiag (h1 : Cond1 O) (h2 : Cond2 O) (A : Alg O D) {S : Type} [Finite S]
+    (o : O.ops S) : A.act o = Limits.Sigma.desc (fun _ => 𝟙 A.X) := by
   apply Limits.Sigma.hom_ext
   intro s
-  rw [← Category.assoc, act_ι_trivial h1 h2 A o s, Category.id_comp, Limits.Sigma.ι_map_assoc,
-    act_ι_trivial h1 h2 B o s, Category.comp_id]
+  obtain ⟨c⟩ := exists_c h1 o s
+  rw [Limits.Sigma.ι_desc, ← act_ins A o s c]
+  let h : O.ops PUnit → End A.X := fun u => Limits.Sigma.ι (fun _ : PUnit => A.X) PUnit.unit ≫ A.act u
+  have := h2 (End A.X) h (by simp only [h, A.act_unit, Limits.Sigma.ι_desc]; rfl)
+    (fun u v => by simp only [h, act_mul, End.mul_def])
+    (fun S _ o s c c' => by simp only [h, act_ins])
+    (O.ins o s c)
+  exact this
 
-theorem mpr_main
-    (h1 : IsEmpty (O.ops PEmpty) → ∀ (S : Type) [Finite S], Nonempty (O.ops S) → Nat.card S = 1)
-    (h2 : ∀ (N : Type) [Monoid N] (h : O.ops PUnit → N), h O.unit = 1 →
-          (∀ u v, h (O.mul u v) = h u * h v) →
-          (∀ (S : Type) [Finite S] (o : O.ops S) (s : S) (c c' : ∀ s' : S, s' ≠ s → O.ops PEmpty),
-            h (O.ins o s c) = h (O.ins o s c')) →
-          ∀ u, h u = 1) :
-    (Alg.forget O D).IsEquivalence := by
-  refine { faithful := ⟨?_⟩, full := ⟨?_⟩, essSurj := ⟨?_⟩ }
-  · intro A B f g hfg
-    obtain ⟨f, hf⟩ := f
-    obtain ⟨g, hg⟩ := g
+lemma suff (h1 : Cond1 O) (h2 : Cond2 O) (D : Type 1) [Category.{0} D] [HasFiniteCoproducts D] :
+    (Alg.forget O D).IsEquivalence where
+  faithful := ⟨fun {A B} f g hfg => by
+    obtain ⟨f, _⟩ := f
+    obtain ⟨g, _⟩ := g
     change f = g at hfg
     subst hfg
-    rfl
-  · intro A B f
-    exact ⟨(⟨f, fun o => hom_comm_of_trivial h1 h2 A B f o⟩ : Alg.Hom A B), rfl⟩
-  · intro X
-    exact (Alg.forget O D).obj_mem_essImage (fold X)
-
-end Alg
-
-/-! ## The converse: counterexamples in the category of types -/
-
-theorem full_type
-    (H : ∀ (D : Type 1) [Category.{0} D] [HasFiniteCoproducts D], (Alg.forget O D).IsEquivalence)
-    (B : Alg O Type) {S : Type} [Finite S] (o : O.ops S) (s : S) :
-    Limits.Sigma.ι (fun _ : S => B.X) s ≫ B.act o = 𝟙 B.X := by
-  have hE := H Type
-  obtain ⟨g, hg⟩ := hE.full.map_surjective (X := fold B.X) (Y := B) (𝟙 B.X)
-  have hgf : Alg.Hom.f g = 𝟙 B.X := hg
-  have hc := Alg.Hom.comm g o
-  rw [hgf] at hc
-  change Limits.Sigma.desc (fun _ => 𝟙 B.X) ≫ 𝟙 B.X =
-    Limits.Sigma.map (fun _ : S => 𝟙 B.X) ≫ B.act o at hc
-  rw [Category.comp_id, Limits.Sigma.map_id, Category.id_comp] at hc
-  rw [← hc, Limits.Sigma.ι_desc]
-
-theorem nonempty_of_ops (he : IsEmpty (O.ops PEmpty)) {T : Type} [Finite T] (x : O.ops T) :
-    Nonempty T := by
-  by_contra hT
-  rw [not_nonempty_iff] at hT
-  exact he.false (O.map (Equiv.equivPEmpty T) x)
-
-theorem card_sigma_one {S : Type} {T : S → Type} [Finite S] [∀ s, Finite (T s)] (s : S) (t : T s)
-    (hS : Nat.card S = 1) (hT : Nat.card (T s) = 1) : Nat.card (Σ s, T s) = 1 := by
-  obtain ⟨hS1, -⟩ := Nat.card_eq_one_iff_unique.mp hS
-  obtain ⟨hT1, -⟩ := Nat.card_eq_one_iff_unique.mp hT
-  refine Nat.card_eq_one_iff_unique.mpr ⟨⟨fun x y => ?_⟩, ⟨⟨s, t⟩⟩⟩
-  obtain ⟨a, x⟩ := x
-  obtain ⟨b, y⟩ := y
-  have ha : a = s := Subsingleton.elim a s
-  have hb : b = s := Subsingleton.elim b s
-  subst ha hb
-  rw [Subsingleton.elim x y]
-
-theorem sigma_one_imp {S : Type} {T : S → Type} [Finite S] [∀ s, Finite (T s)]
-    (hne : ∀ s, Nonempty (T s)) (h : Nat.card (Σ s, T s) = 1) (s : S) :
-    Nat.card S = 1 ∧ Nat.card (T s) = 1 := by
-  obtain ⟨h1, -⟩ := Nat.card_eq_one_iff_unique.mp h
-  refine ⟨Nat.card_eq_one_iff_unique.mpr ⟨⟨fun a b => ?_⟩, ⟨s⟩⟩,
-    Nat.card_eq_one_iff_unique.mpr ⟨⟨fun x y => ?_⟩, hne s⟩⟩
-  · obtain ⟨x⟩ := hne a
-    obtain ⟨y⟩ := hne b
-    exact congrArg Sigma.fst (Subsingleton.elim (⟨a, x⟩ : Σ s, T s) ⟨b, y⟩)
-  · exact sigma_mk_injective (Subsingleton.elim (⟨s, x⟩ : Σ s, T s) ⟨s, y⟩)
-
-/-- Without constants: operations of arity at least two act by a constant map, unary ones trivially. -/
-noncomputable def idemAlg (he : IsEmpty (O.ops PEmpty)) : Alg O Type where
-  X := Bool
-  act := @fun S _ _ => Limits.Sigma.desc
-    (fun _ : S => if Nat.card S = 1 then 𝟙 Bool else TypeCat.ofHom (fun _ : Bool => false))
-  act_unit := by
-    apply Limits.Sigma.hom_ext
-    intro u
-    simp only [Limits.Sigma.ι_desc]
-    rw [if_pos Nat.card_unique]
-  act_map := @fun S S' _ _ σ _ => by
-    apply Limits.Sigma.hom_ext
-    intro s'
-    simp only [Limits.Sigma.ι_desc, Limits.Sigma.ι_desc_assoc]
-    rw [Nat.card_congr σ]
-  act_comp := @fun S _ T _ _ p => by
-    apply Limits.Sigma.hom_ext
-    rintro ⟨s, t⟩
-    simp only [Limits.Sigma.ι_desc, Limits.Sigma.ι_desc_assoc, Category.assoc]
-    have hne : ∀ s, Nonempty (T s) := fun s => nonempty_of_ops he (p s)
-    by_cases hS : Nat.card S = 1 <;> by_cases hT : Nat.card (T s) = 1
-    · rw [if_pos (card_sigma_one s t hS hT), if_pos hS, if_pos hT, Category.comp_id]
-    · rw [if_neg (fun h => hT (sigma_one_imp hne h s).2), if_pos hS, if_neg hT, Category.comp_id]
-    · rw [if_neg (fun h => hS (sigma_one_imp hne h s).1), if_neg hS, if_pos hT, Category.id_comp]
-    · rw [if_neg (fun h => hS (sigma_one_imp hne h s).1), if_neg hS, if_neg hT]
-      rfl
-
-theorem part1
-    (H : ∀ (D : Type 1) [Category.{0} D] [HasFiniteCoproducts D], (Alg.forget O D).IsEquivalence) :
-    IsEmpty (O.ops PEmpty) → ∀ (S : Type) [Finite S], Nonempty (O.ops S) → Nat.card S = 1 := by
-  rintro he S _ ⟨o⟩
-  obtain ⟨s⟩ := nonempty_of_ops he o
-  by_contra hS
-  have key := full_type H (idemAlg he) o s
-  have k2 : (TypeCat.ofHom (fun _ : Bool => false) : Bool ⟶ Bool) = 𝟙 Bool := by
-    have := (Limits.Sigma.ι_desc (fun _ : S => if Nat.card S = 1 then 𝟙 Bool
-      else TypeCat.ofHom (fun _ : Bool => false)) s).symm.trans key
-    rw [if_neg hS] at this
-    exact this
-  have k3 := congrArg (fun k : Bool ⟶ Bool => k true) k2
-  simp at k3
-
-/-- The value of a character on the unary operation obtained by plugging constants. -/
-noncomputable def psi {N : Type} (h : O.ops PUnit → N)
-    (hca : ∀ {S : Type} [Finite S], O.ops S → ∀ s : S,
-      Nonempty (∀ s' : S, s' ≠ s → O.ops PEmpty))
-    {S : Type} [Finite S] (o : O.ops S) (s : S) : N :=
-  h (O.ins o s (Classical.choice (hca o s)))
-
-theorem psi_eq {N : Type} (h : O.ops PUnit → N)
-    (hca : ∀ {S : Type} [Finite S], O.ops S → ∀ s : S,
-      Nonempty (∀ s' : S, s' ≠ s → O.ops PEmpty))
-    (hinv : ∀ (S : Type) [Finite S] (o : O.ops S) (s : S) (c c' : ∀ s' : S, s' ≠ s → O.ops PEmpty),
-      h (O.ins o s c) = h (O.ins o s c'))
-    {S : Type} [Finite S] (o : O.ops S) (s : S) (c : ∀ s' : S, s' ≠ s → O.ops PEmpty) :
-    psi h hca o s = h (O.ins o s c) :=
-  hinv S o s _ c
-
-/-- A character of the unary operations gives an algebra structure on the monoid itself. -/
-noncomputable def charAlg (N : Type) [Monoid N] (h : O.ops PUnit → N)
-    (hca : ∀ {S : Type} [Finite S], O.ops S → ∀ s : S,
-      Nonempty (∀ s' : S, s' ≠ s → O.ops PEmpty))
-    (h1 : h O.unit = 1) (hmul : ∀ u v, h (O.mul u v) = h u * h v)
-    (hinv : ∀ (S : Type) [Finite S] (o : O.ops S) (s : S) (c c' : ∀ s' : S, s' ≠ s → O.ops PEmpty),
-      h (O.ins o s c) = h (O.ins o s c')) : Alg O Type where
-  X := N
-  act := @fun S _ o => Limits.Sigma.desc (fun s : S => TypeCat.ofHom (fun x : N => psi h hca o s * x))
-  act_unit := by
-    apply Limits.Sigma.hom_ext
-    intro u
-    cases u
-    simp only [Limits.Sigma.ι_desc]
-    rw [psi_eq h hca hinv O.unit PUnit.unit (fun s' hs' => absurd (Subsingleton.elim s' _) hs'),
-      ins_unary, h1]
-    ext x
-    simp
-  act_map := @fun S S' _ _ σ o => by
-    apply Limits.Sigma.hom_ext
-    intro s'
-    simp only [Limits.Sigma.ι_desc, Limits.Sigma.ι_desc_assoc]
-    have : psi h hca (O.map σ o) s' = psi h hca o (σ.symm s') := by
-      obtain ⟨c'', hc''⟩ := ins_map σ o s' (Classical.choice (hca (O.map σ o) s'))
-      rw [psi_eq h hca hinv o (σ.symm s') c'']
-      exact congrArg h hc''
-    rw [this]
-  act_comp := @fun S _ T _ o p => by
-    apply Limits.Sigma.hom_ext
-    rintro ⟨s, t⟩
-    simp only [Limits.Sigma.ι_desc, Limits.Sigma.ι_desc_assoc, Category.assoc]
-    have : psi h hca (O.comp o p) ⟨s, t⟩ = psi h hca o s * psi h hca (p s) t := by
-      change h (O.ins (O.comp o p) ⟨s, t⟩ _) = _
-      rw [ins_comp, hmul, ← psi_eq h hca hinv o s, ← psi_eq h hca hinv (p s) t]
-    rw [this]
-    ext x
-    simp [mul_assoc]
-
-theorem part2
-    (H : ∀ (D : Type 1) [Category.{0} D] [HasFiniteCoproducts D], (Alg.forget O D).IsEquivalence)
-    (N : Type) [Monoid N] (h : O.ops PUnit → N) (h1 : h O.unit = 1)
-    (hmul : ∀ u v, h (O.mul u v) = h u * h v)
-    (hinv : ∀ (S : Type) [Finite S] (o : O.ops S) (s : S) (c c' : ∀ s' : S, s' ≠ s → O.ops PEmpty),
-      h (O.ins o s c) = h (O.ins o s c')) (u : O.ops PUnit) : h u = 1 := by
-  have hca : ∀ {S : Type} [Finite S] (o : O.ops S) (s : S),
-      Nonempty (∀ s' : S, s' ≠ s → O.ops PEmpty) := fun o s => const_avail (part1 H) o s
-  have key := full_type H (charAlg N h hca h1 hmul hinv) u PUnit.unit
-  have k2 : TypeCat.ofHom (fun x : N => psi h hca u PUnit.unit * x) = 𝟙 N :=
-    (Limits.Sigma.ι_desc (fun s : PUnit => TypeCat.ofHom (fun x : N => psi h hca u s * x))
-      PUnit.unit).symm.trans key
-  have k3 := congrArg (fun k : N ⟶ N => k 1) k2
-  simp only [TypeCat.ofHom_apply, mul_one, types_id_apply] at k3
-  rw [psi_eq h hca hinv u PUnit.unit (fun s' hs' => absurd (Subsingleton.elim s' _) hs'),
-    ins_unary] at k3
-  exact k3
-
-/-! ## The example: the endomorphism operad of `Bool` -/
-
-theorem end_ins (o : (Operad.endOperad Bool).ops Bool) (b : Bool)
-    (c : ∀ s' : Bool, s' ≠ true → (Operad.endOperad Bool).ops PEmpty)
-    (hc : ∀ h, c false h = fun _ => b) :
-    (Operad.endOperad Bool).ins o true c = fun w => o (fun s' => if s' then w PUnit.unit else b) := by
-  obtain ⟨q, hq1, hq2, hq⟩ := ins_spec o true c
-  rw [hq]
-  funext w
-  show o (fun s' => q s' (fun t => w ((Operad.sigmaEqUnit true) ⟨s', t⟩))) = _
+    rfl⟩
+  full := ⟨fun {A B} g => ⟨⟨g, fun o => by
+    rw [act_eq_codiag h1 h2 A o, act_eq_codiag h1 h2 B o]
+    apply Limits.Sigma.hom_ext; intro s; erw [Limits.Sigma.ι_desc_assoc, Limits.Sigma.ι_map_assoc, Limits.Sigma.ι_desc]; exact (Category.id_comp (X := A.X) (Y := B.X) g).trans (Category.comp_id (X := A.X) (Y := B.X) g).symm⟩, rfl⟩⟩
+  essSurj := ⟨fun Y => ⟨codiag O Y, ⟨Iso.refl _⟩⟩⟩
+open Classical in
+lemma ins_end {S : Type} [Finite S] (o : (Operad.endOperad Bool).ops S) (s : S)
+    (c : ∀ s' : S, s' ≠ s → (Operad.endOperad Bool).ops PEmpty) (v : PUnit → Bool) :
+    (Operad.endOperad Bool).ins o s c v =
+      o (fun s' => if h : s' = s then v PUnit.unit else c s' h (fun e => e.elim)) := by
+  classical
+  unfold Operad.ins
+  simp only [Operad.endOperad]
   congr 1
   funext s'
-  cases s'
-  · rw [hq2 false (by decide), hc]
+  by_cases h : s' = s
+  · subst h
+    simp only [dif_pos]
     rfl
-  · rw [hq1 true rfl]
+  · simp only [dif_neg h]
+    congr 1
+    funext e
+    exact e.elim
+
+def U (g : Bool → Bool) : (Operad.endOperad Bool).ops PUnit := fun v => g (v PUnit.unit)
+
+def cb (b : Bool) : ∀ s' : Bool, s' ≠ true → (Operad.endOperad Bool).ops PEmpty := fun _ _ _ => b
+
+lemma ins_bin (op : Bool → Bool → Bool) (b : Bool) :
+    (Operad.endOperad Bool).ins (S := Bool) (fun w => op (w true) (w false)) true (cb b) =
+      U (fun x => op x b) := by
+  funext v
+  refine (ins_end _ _ _ v).trans ?_
+  simp [U, cb]
+
+lemma cond2_end : Cond2 (Operad.endOperad Bool) := by
+  intro N _ h hunit _ hins u
+  have hid : U id = (Operad.endOperad Bool).unit := rfl
+  have e := fun (op : Bool → Bool → Bool) =>
+    hins Bool (fun w => op (w true) (w false)) true (cb true) (cb false)
+  simp only [ins_bin] at e
+  have h1 : h (U id) = 1 := by rw [hid, hunit]
+  have hnot : h (U not) = 1 := by
+    have := e xor
+    have a : (fun x => xor x true) = not := by funext x; cases x <;> rfl
+    have b : (fun x => xor x false) = id := by funext x; cases x <;> rfl
+    rw [a, b] at this; rw [this, h1]
+  have htt : h (U fun _ => true) = 1 := by
+    have := e or
+    have a : (fun x => or x true) = fun _ => true := by funext x; cases x <;> rfl
+    have b : (fun x => or x false) = id := by funext x; cases x <;> rfl
+    rw [a, b] at this; rw [this, h1]
+  have hff : h (U fun _ => false) = 1 := by
+    have := e and
+    have a : (fun x => and x true) = id := by funext x; cases x <;> rfl
+    have b : (fun x => and x false) = fun _ => false := by funext x; cases x <;> rfl
+    rw [a, b] at this; rw [← this, h1]
+  have hu : u = U (fun x => u (fun _ => x)) := by
+    funext v
+    simp only [U]
+  rw [hu]
+  generalize (fun x => u (fun _ => x)) = g
+  rcases hgt : g true <;> rcases hgf : g false
+  · have : g = fun _ => false := by funext x; cases x <;> simp [hgt, hgf]
+    rw [this, hff]
+  · have : g = not := by funext x; cases x <;> simp [hgt, hgf]
+    rw [this, hnot]
+  · have : g = id := by funext x; cases x <;> simp [hgt, hgf]
+    rw [this, h1]
+  · have : g = fun _ => true := by funext x; cases x <;> simp [hgt, hgf]
+    rw [this, htt]
+
+lemma part2 : Nontrivial ((Operad.endOperad Bool).ops PUnit) ∧
+    ∀ (D : Type 1) [Category.{0} D] [HasFiniteCoproducts D],
+      (Alg.forget (Operad.endOperad Bool) D).IsEquivalence := by
+  refine ⟨⟨⟨fun _ => true, fun _ => false, fun h => ?_⟩⟩, fun D _ _ => suff ?_ cond2_end D⟩
+  · have := congrFun h (fun _ => true)
+    exact Bool.noConfusion this
+  · intro h
+    exact (h.false (fun _ => true)).elim
+open Classical in
+noncomputable def qf (O : Operad) {S : Type} (s : S) (c : ∀ s' : S, s' ≠ s → O.ops PEmpty)
+    (s' : S) : O.ops (PLift (s' = s)) :=
+  if h : s' = s then O.map (Operad.eqUnit h) O.unit else O.map (Operad.neEmpty h) (c s' h)
+
+lemma ins_eq {S : Type} [Finite S] (o : O.ops S) (s : S) (c : ∀ s' : S, s' ≠ s → O.ops PEmpty) :
+    O.ins o s c = O.map (Operad.sigmaEqUnit s) (O.comp o (qf O s c)) := rfl
+
+lemma qf_pos {S : Type} {s s' : S} (c : ∀ s' : S, s' ≠ s → O.ops PEmpty) (h : s' = s) :
+    qf O s c s' = O.map (Operad.eqUnit h) O.unit := dif_pos h
+
+lemma qf_neg {S : Type} {s s' : S} (c : ∀ s' : S, s' ≠ s → O.ops PEmpty) (h : ¬ s' = s) :
+    qf O s c s' = O.map (Operad.neEmpty h) (c s' h) := dif_neg h
+
+lemma equiv_eq_of_sub {X Y : Type} [Subsingleton Y] (e e' : X ≃ Y) : e = e' :=
+  Equiv.ext fun _ => Subsingleton.elim _ _
+
+lemma equiv_eq_of_empty {X Y : Type} [IsEmpty X] (e e' : X ≃ Y) : e = e' :=
+  Equiv.ext fun x => isEmptyElim x
+
+lemma map_map {X Y Z : Type} [Finite X] [Finite Y] [Finite Z] (e : X ≃ Y) (e' : Y ≃ Z)
+    (o : O.ops X) : O.map e' (O.map e o) = O.map (e.trans e') o := (O.map_trans e e' o).symm
+
+lemma map_unit_eq {X : Type} [Finite X] (e e' : X ≃ PUnit) (o : O.ops X) :
+    O.map e o = O.map e' o := by rw [equiv_eq_of_sub e e']
+
+lemma L0 (u : O.ops PUnit) (c : ∀ s' : PUnit, s' ≠ PUnit.unit → O.ops PEmpty) :
+    O.ins u PUnit.unit c = u := by
+  rw [ins_eq]
+  have hq : qf O PUnit.unit c = fun s' => O.map (Operad.eqUnit (Subsingleton.elim s' _)) O.unit :=
+    funext fun s' => qf_pos c _
+  rw [hq]
+  have := O.comp_map_right (T := fun _ => PUnit) u
+    (fun s' => Operad.eqUnit (Subsingleton.elim s' PUnit.unit)) (fun _ => O.unit)
+  rw [this, O.comp_unit, map_map, map_map, map_unit_eq _ (Equiv.refl _), O.map_refl]
+
+lemma L1 {S S' : Type} [Finite S] [Finite S'] (σ : S ≃ S') (o : O.ops S) (s' : S')
+    (c : ∀ x : S', x ≠ s' → O.ops PEmpty) :
+    O.ins (O.map σ o) s' c =
+      O.ins o (σ.symm s') (fun s h => c (σ s) (fun e => h (by rw [← e]; simp))) := by
+  rw [ins_eq, ins_eq, O.comp_map_left]
+  let τ : ∀ s : S, PLift (s = σ.symm s') ≃ PLift (σ s = s') := fun s =>
+    { toFun := fun h => ⟨by rw [h.down]; simp⟩
+      invFun := fun h => ⟨by rw [← h.down]; simp⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }
+  have hq : (fun s => qf O s' c (σ s)) =
+      fun s => O.map (τ s) (qf O (σ.symm s') (fun s h => c (σ s) (fun e => h (by rw [← e]; simp))) s) := by
+    funext s
+    by_cases h : s = σ.symm s'
+    · have h' : σ s = s' := by rw [h]; simp
+      rw [qf_pos _ h, qf_pos _ h', map_map]
+      congr 1
+    · have h' : ¬ σ s = s' := fun e => h (by rw [← e]; simp)
+      rw [qf_neg _ h, qf_neg _ h', map_map]
+      congr 1
+  rw [hq, O.comp_map_right, map_map, map_map]
+  exact map_unit_eq _ _ _
+lemma ex_map {X Y W : Type} [Finite X] [Finite Y] [Finite W] (x : O.ops X) (y : O.ops Y)
+    (w : O.ops W) (e1 : W ≃ X) (e2 : W ≃ Y) (hx : x = O.map e1 w) (hy : y = O.map e2 w) :
+    ∃ τ : X ≃ Y, y = O.map τ x :=
+  ⟨e1.symm.trans e2, by rw [hx, hy, map_map]; congr 1; ext; simp⟩
+
+def emptyEquiv {S : Type} {T : S → Type} (s0 : S) (t0 : T s0) (s : S) (h : s ≠ s0) :
+    (Σ t : T s, PLift ((⟨s, t⟩ : Σ s, T s) = ⟨s0, t0⟩)) ≃ PEmpty :=
+  @Equiv.equivPEmpty _ ⟨fun ⟨_, ⟨e⟩⟩ => h (congrArg Sigma.fst e)⟩
+
+lemma L2 {S : Type} [Finite S] {T : S → Type} [∀ s, Finite (T s)] (o : O.ops S)
+    (p : ∀ s, O.ops (T s)) (s0 : S) (t0 : T s0)
+    (c : ∀ x : (Σ s, T s), x ≠ ⟨s0, t0⟩ → O.ops PEmpty) :
+    ∃ c1 c2, O.ins (O.comp o p) ⟨s0, t0⟩ c = O.mul (O.ins o s0 c1) (O.ins (p s0) t0 c2) := by
+  let c2 : ∀ t : T s0, t ≠ t0 → O.ops PEmpty :=
+    fun t h => c ⟨s0, t⟩ (fun e => h (eq_of_heq (Sigma.mk.inj_iff.mp e).2))
+  let c1 : ∀ s : S, s ≠ s0 → O.ops PEmpty := fun s h =>
+    O.map (emptyEquiv s0 t0 s h) (O.comp (p s) (fun t => qf O (⟨s0, t0⟩ : Σ s, T s) c ⟨s, t⟩))
+  refine ⟨c1, c2, ?_⟩
+  rw [ins_eq, ins_eq, ins_eq]
+  unfold Operad.mul
+  rw [O.assoc, O.comp_map_left, O.assoc]
+  have hτ' : ∀ s, ∃ τ : (Σ t : T s, PLift ((⟨s, t⟩ : Σ s, T s) = ⟨s0, t0⟩)) ≃
+      (Σ _ : PLift (s = s0), PUnit),
+      O.comp (qf O s0 c1 s) (fun _ => O.map (Operad.sigmaEqUnit t0) (O.comp (p s0) (qf O t0 c2))) =
+        O.map τ (O.comp (p s) (fun t => qf O (⟨s0, t0⟩ : Σ s, T s) c ⟨s, t⟩)) := by
+    intro s
+    by_cases h : s = s0
+    · subst s
+      let κ : ∀ t : T s0, PLift (t = t0) ≃ PLift ((⟨s0, t⟩ : Σ s, T s) = ⟨s0, t0⟩) := fun t =>
+        { toFun := fun h => ⟨by rw [h.down]⟩
+          invFun := fun h => ⟨eq_of_heq (Sigma.mk.inj_iff.mp h.down).2⟩
+          left_inv := fun _ => rfl
+          right_inv := fun _ => rfl }
+      have hr : (fun t => qf O (⟨s0, t0⟩ : Σ s, T s) c ⟨s0, t⟩) =
+          fun t => O.map (κ t) (qf O t0 c2 t) := by
+        funext t
+        by_cases h : t = t0
+        · have h' : (⟨s0, t⟩ : Σ s, T s) = ⟨s0, t0⟩ := by rw [h]
+          rw [qf_pos c h', qf_pos c2 h, map_map]
+          congr 1
+        · have h' : ¬ (⟨s0, t⟩ : Σ s, T s) = ⟨s0, t0⟩ :=
+            fun e => h (eq_of_heq (Sigma.mk.inj_iff.mp e).2)
+          rw [qf_neg c h', qf_neg c2 h, map_map]
+          congr 1
+      obtain ⟨e2, he2⟩ : ∃ e2, O.comp (qf O s0 c1 s0)
+          (fun _ => O.map (Operad.sigmaEqUnit t0) (O.comp (p s0) (qf O t0 c2))) =
+          O.map e2 (O.comp (p s0) (qf O t0 c2)) := by
+        rw [qf_pos c1 rfl, O.comp_map_left, O.unit_comp, map_map, map_map]
+        exact ⟨_, rfl⟩
+      have hx : O.comp (p s0) (fun t => qf O (⟨s0, t0⟩ : Σ s, T s) c ⟨s0, t⟩) =
+          O.map (Equiv.sigmaCongrRight κ) (O.comp (p s0) (qf O t0 c2)) := by
+        rw [hr, O.comp_map_right]
+      exact ex_map _ _ _ _ _ hx he2
+    · obtain ⟨e2, he2⟩ : ∃ e2, O.comp (qf O s0 c1 s)
+          (fun _ => O.map (Operad.sigmaEqUnit t0) (O.comp (p s0) (qf O t0 c2))) =
+          O.map e2 (O.comp (p s) (fun t => qf O (⟨s0, t0⟩ : Σ s, T s) c ⟨s, t⟩)) := by
+        have e1 : ∀ F : PEmpty → O.ops PUnit, O.comp (c1 s h) F = O.comp (c1 s h) (fun _ => O.unit) :=
+          fun F => by congr 1; funext e; exact e.elim
+        rw [qf_neg c1 h, O.comp_map_left, e1, O.comp_unit, map_map, map_map]
+        exact ⟨_, rfl⟩
+      exact ex_map _ _ _ (Equiv.refl _) _ (O.map_refl _).symm he2
+  choose τ hτ using hτ'
+  have hf := funext hτ
+  rw [hf, O.comp_map_right, map_map, map_map, map_map, map_map]
+  exact map_unit_eq _ _ _
+lemma uniq_type (hE : (Alg.forget O Type).IsEquivalence) (A : Alg O Type) {S : Type} [Finite S]
+    (o : O.ops S) : A.act o = Limits.Sigma.desc (fun _ => 𝟙 A.X) := by
+  obtain ⟨f, hf⟩ := (Alg.forget O Type).map_surjective (X := A) (Y := codiag O A.X) (𝟙 A.X)
+  have hc := f.comm o
+  have hff : f.f = 𝟙 A.X := hf
+  rw [hff] at hc
+  refine (Category.comp_id _).symm.trans (hc.trans ?_)
+  apply Limits.Sigma.hom_ext; intro j
+  simp [codiag]
+
+lemma sub_sigma {S : Type} {T : S → Type} (hT : ∀ s, Nonempty (T s)) (s : S) :
+    Subsingleton (Σ s, T s) ↔ Subsingleton S ∧ Subsingleton (T s) := by
+  constructor
+  · intro hs
+    refine ⟨⟨fun a b => ?_⟩, ⟨fun a b => ?_⟩⟩
+    · exact congrArg Sigma.fst (Subsingleton.elim (⟨a, (hT a).some⟩ : Σ s, T s) ⟨b, (hT b).some⟩)
+    · exact eq_of_heq (Sigma.mk.inj_iff.mp (Subsingleton.elim (⟨s, a⟩ : Σ s, T s) ⟨s, b⟩)).2
+  · rintro ⟨h1, h2⟩
+    refine ⟨fun ⟨a, x⟩ ⟨b, y⟩ => ?_⟩
+    obtain rfl := Subsingleton.elim a s
+    obtain rfl := Subsingleton.elim b a
+    rw [Subsingleton.elim x y]
+
+open Classical in
+noncomputable def boolAlg (O : Operad) (hne : ∀ {X : Type} [Finite X], O.ops X → Nonempty X) :
+    Alg O Type where
+  X := Bool
+  act := fun {S} _ _ => Limits.Sigma.desc
+    (fun _ => TypeCat.ofHom (fun x : Bool => if Subsingleton S then x else false))
+  act_unit := by
+    apply Limits.Sigma.hom_ext; intro j
+    ext x
+    simp only [Limits.Sigma.ι_desc, if_pos (inferInstance : Subsingleton PUnit)]
     rfl
+  act_map := by
+    intro S S' _ _ σ o
+    apply Limits.Sigma.hom_ext; intro j
+    ext x
+    simp [σ.subsingleton_congr]
+  act_comp := by
+    intro S _ T _ o p
+    apply Limits.Sigma.hom_ext; rintro ⟨s, t⟩
+    ext x
+    have := sub_sigma (fun s => hne (p s)) s
+    simp only [Limits.Sigma.ι_desc, Limits.Sigma.ι_desc_assoc]
+    by_cases hS : Subsingleton S <;> by_cases hT : Subsingleton (T s) <;> simp_all
 
-/-- The constant family with value the Boolean constant `b`. -/
-def constB (b : Bool) : ∀ s' : Bool, s' ≠ true → (Operad.endOperad Bool).ops PEmpty :=
-  fun _ _ _ => b
+lemma nec1 (hE : (Alg.forget O Type).IsEquivalence) : Cond1 O := by
+  intro hemp S _ ⟨o⟩
+  have hne : ∀ {X : Type} [Finite X], O.ops X → Nonempty X := by
+    intro X _ x
+    by_contra hX
+    rw [not_nonempty_iff] at hX
+    exact hemp.false (O.map (Equiv.equivPEmpty X) x)
+  have hu := uniq_type hE (boolAlg O hne) o
+  obtain ⟨s⟩ := hne o
+  have := congrArg (fun f => Limits.Sigma.ι (fun _ : S => (boolAlg O hne).X) s ≫ f) hu
+  simp only [Limits.Sigma.ι_desc] at this
+  have h2 := congrArg (fun f => (f : Bool ⟶ Bool) true) this
+  simp [boolAlg] at h2
+  exact Nat.card_eq_one_iff_unique.mpr ⟨h2, ⟨s⟩⟩
+noncomputable def nAlg (O : Operad) (h1 : Cond1 O) (N : Type) [Monoid N] (h : O.ops PUnit → N)
+    (hunit : h O.unit = 1) (hmul : ∀ u v, h (O.mul u v) = h u * h v)
+    (hins : ∀ (S : Type) [Finite S] (o : O.ops S) (s : S) (c c' : ∀ s' : S, s' ≠ s → O.ops PEmpty),
+      h (O.ins o s c) = h (O.ins o s c')) : Alg O Type where
+  X := N
+  act := fun {S} _ o => Limits.Sigma.desc
+    (fun s => TypeCat.ofHom (fun x : N => h (O.ins o s (exists_c h1 o s).some) * x))
+  act_unit := by
+    apply Limits.Sigma.hom_ext; intro j
+    ext x
+    simp only [Limits.Sigma.ι_desc]
+    rw [L0, hunit]
+    simp
+  act_map := by
+    intro S S' _ _ σ o
+    apply Limits.Sigma.hom_ext; intro j
+    ext x
+    simp only [Limits.Sigma.ι_desc, Limits.Sigma.ι_desc_assoc]
+    rw [L1, hins _ o _ _ (exists_c h1 o (σ.symm j)).some]
+  act_comp := by
+    intro S _ T _ o p
+    apply Limits.Sigma.hom_ext; rintro ⟨s, t⟩
+    ext x
+    simp only [Limits.Sigma.ι_desc, Limits.Sigma.ι_desc_assoc]
+    obtain ⟨c1, c2, he⟩ := L2 o p s t (exists_c h1 (O.comp o p) ⟨s, t⟩).some
+    rw [he, hmul, hins _ o _ _ (exists_c h1 o s).some,
+      hins _ (p s) _ _ (exists_c h1 (p s) t).some]
+    simp [mul_assoc]
 
-theorem end_h2 : ∀ (N : Type) [Monoid N] (h : (Operad.endOperad Bool).ops PUnit → N),
-    h (Operad.endOperad Bool).unit = 1 →
-    (∀ u v, h ((Operad.endOperad Bool).mul u v) = h u * h v) →
-    (∀ (S : Type) [Finite S] (o : (Operad.endOperad Bool).ops S) (s : S)
-      (c c' : ∀ s' : S, s' ≠ s → (Operad.endOperad Bool).ops PEmpty),
-      h ((Operad.endOperad Bool).ins o s c) = h ((Operad.endOperad Bool).ins o s c')) →
-    ∀ u, h u = 1 := by
-  intro N _ h h1 _ hinv u
-  let o : (Operad.endOperad Bool).ops Bool := fun v => if v false then u (fun _ => v true) else v true
-  have k1 : (Operad.endOperad Bool).ins o true (constB true) = u := by
-    rw [end_ins o true (constB true) (fun _ => rfl)]
-    rfl
-  have k2 : (Operad.endOperad Bool).ins o true (constB false) = (Operad.endOperad Bool).unit := by
-    rw [end_ins o false (constB false) (fun _ => rfl)]
-    rfl
-  rw [← k1, hinv Bool o true (constB true) (constB false), k2, h1]
+lemma nec2 (hE : (Alg.forget O Type).IsEquivalence) (h1 : Cond1 O) : Cond2 O := by
+  intro N _ h hunit hmul hins u
+  have hu := uniq_type hE (nAlg O h1 N h hunit hmul hins) u
+  have := congrArg (fun f => Limits.Sigma.ι (fun _ : PUnit => (nAlg O h1 N h hunit hmul hins).X)
+    PUnit.unit ≫ f) hu
+  simp only [Limits.Sigma.ι_desc] at this
+  have h2 := congrArg (fun f => (f : N ⟶ N) 1) this
+  simp [nAlg] at h2
+  rw [L0] at h2
+  exact h2
 
-end MO434950
+end OMA.X434950
 
-theorem OMA.solution : type_of% @OMA.S_mo_434950.main := by
-  refine ⟨fun O => ?_, ?_, ?_⟩
-  · constructor
-    · intro H
-      exact ⟨MO434950.part1 H, fun N _ h h1 hmul hinv u => MO434950.part2 H N h h1 hmul hinv u⟩
-    · rintro ⟨h1, h2⟩ D _ _
-      exact MO434950.mpr_main h1 h2
-  · exact ⟨⟨fun _ => true, fun _ => false, fun h => absurd (congrFun h (fun _ => true)) (by decide)⟩⟩
-  · intro D _ _
-    exact MO434950.mpr_main (fun he => (he.false (fun _ => true)).elim) MO434950.end_h2
+theorem OMA.solution : type_of% @OMA.S_mo_434950.main :=
+  ⟨fun _ => ⟨fun hE => ⟨OMA.X434950.nec1 (hE Type), OMA.X434950.nec2 (hE Type)
+      (OMA.X434950.nec1 (hE Type))⟩,
+    fun ⟨h1, h2⟩ D _ _ => OMA.X434950.suff h1 h2 D⟩, OMA.X434950.part2⟩

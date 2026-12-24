@@ -90,85 +90,27 @@ lemma wraparound_free_embed {k N p : ℕ} (hk : 2 ≤ k) (hp : p.Prime)
     rw [← hrev j hj]
     exact hxsS (k - 1 - j) (by omega)
 
-lemma bertrand_embed {k N : ℕ} (hk : 2 ≤ k) (hN : 1 ≤ N) {S : Finset ℕ}
-    (hS : ∀ x ∈ S, x ≤ N)
-    (hfree : ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ S) :
-    ∃ (p : ℕ), p.Prime ∧ 2 * N < p ∧ p ≤ 4 * N ∧
-      (S.image (fun x : ℕ => (x : ZMod p))).card = S.card ∧
-      ¬ ∃ a d : ZMod p, d ≠ 0 ∧ ∀ i : ℕ, i < k →
-        a + (i : ZMod p) * d ∈ S.image (fun x : ℕ => (x : ZMod p)) := by
-  obtain ⟨p, hp, hgt, hle⟩ := Nat.exists_prime_lt_and_le_two_mul (2 * N) (by omega)
-  have h4 : p ≤ 4 * N := by omega
-  obtain ⟨hcard, hfp⟩ := wraparound_free_embed hk hp hgt hS hfree
-  exact ⟨p, hp, hgt, h4, hcard, hfp⟩
-
-lemma apFree_iff_nat {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
-    A.IsAPOfLengthFree k ↔ ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ A := by
-  have hk' : (1 : ℕ∞) < (k : ℕ∞) := by exact_mod_cast hk
-  constructor
-  · rintro hA ⟨a, d, hd, hterms⟩
-    let f (i : ℕ) := a + i * d
-    let T := (Finset.range k).image f
-    have hf : Function.Injective f := fun i j hij =>
-      Nat.eq_of_mul_eq_mul_right hd (Nat.add_left_cancel hij)
-    have hT : ((T : Finset ℕ) : Set ℕ) = {a + n • d | (n : ℕ) (_ : n < (k : ℕ∞))} := by
-      ext x; simp [T, f]
-    have hcard : T.card = k := by simp [T, Finset.card_image_of_injective _ hf]
-    have hsub : (T : Set ℕ) ⊆ A := by
-      intro x hx
-      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
-      exact hterms i (Finset.mem_range.mp hi)
-    exact hk'.not_ge (hA _ hsub ⟨a, d, by simp [hcard], hT⟩)
-  · intro hno T hsub hT
-    obtain ⟨a, d, hcard, hterms⟩ := hT
-    have hmem (i : ℕ) (hi : i < k) : a + i * d ∈ T := by
-      rw [hterms]; exact ⟨i, by exact_mod_cast hi, by simp⟩
-    have hd : 0 < d := by
-      by_contra! h
-      have he : d = 0 := Nat.eq_zero_of_le_zero h
-      have hs : T = {a} := by
-        apply Set.Subset.antisymm
-        · rw [hterms, he]; rintro _ ⟨i, -, rfl⟩; simp
-        · apply Set.singleton_subset_iff.mpr; simpa using hmem 0 (by omega)
-      rw [hs] at hcard; exact hk'.ne (by simpa using hcard)
-    exact (hno ⟨a, d, hd, fun i hi => hsub (hmem i hi)⟩).elim
+lemma apFree_nat {A : Set ℕ} (hA : A.IsAPOfLengthFree 4) :
+    ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < 4, a + i * d ∈ A := by
+  rintro ⟨a, d, hd, hterms⟩
+  let f (i : ℕ) := a + i * d
+  let T := (Finset.range 4).image f
+  have hf : Function.Injective f := fun i j hij =>
+    Nat.eq_of_mul_eq_mul_right hd (Nat.add_left_cancel hij)
+  have hT : ((T : Finset ℕ) : Set ℕ) = {a + n • d | (n : ℕ) (_ : n < (4 : ℕ∞))} := by
+    ext x; simp [T, f]
+  have hcard : T.card = 4 := by simp [T, Finset.card_image_of_injective _ hf]
+  have hsub : (T : Set ℕ) ⊆ A := by
+    intro x hx
+    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
+    exact hterms i (Finset.mem_range.mp hi)
+  exact absurd (hA _ hsub ⟨a, d, by simp [hcard], hT⟩) (by norm_num)
 
 end CyclicEmbed
 
 namespace CombEngine
 
 open Finset
-
-lemma apFree_iff_nat {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
-    A.IsAPOfLengthFree k ↔ ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ A := by
-  have hk' : (1 : ℕ∞) < (k : ℕ∞) := by exact_mod_cast hk
-  constructor
-  · rintro hA ⟨a, d, hd, hterms⟩
-    let f (i : ℕ) := a + i * d
-    let T := (Finset.range k).image f
-    have hf : Function.Injective f := fun i j hij =>
-      Nat.eq_of_mul_eq_mul_right hd (Nat.add_left_cancel hij)
-    have hT : ((T : Finset ℕ) : Set ℕ) = {a + n • d | (n : ℕ) (_ : n < (k : ℕ∞))} := by
-      ext x; simp [T, f]
-    have hcard : T.card = k := by simp [T, Finset.card_image_of_injective _ hf]
-    have hsub : (T : Set ℕ) ⊆ A := by
-      intro x hx
-      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
-      exact hterms i (Finset.mem_range.mp hi)
-    exact hk'.not_ge (hA _ hsub ⟨a, d, by simp [hcard], hT⟩)
-  · intro hno T hsub hT
-    obtain ⟨a, d, hcard, hterms⟩ := hT
-    have hmem (i : ℕ) (hi : i < k) : a + i * d ∈ T := by
-      rw [hterms]; exact ⟨i, by exact_mod_cast hi, by simp⟩
-    have hd : 0 < d := by
-      by_contra! h
-      have he : d = 0 := Nat.eq_zero_of_le_zero h
-      have hs : T = {a} := by
-        apply Set.Subset.antisymm
-        · rw [hterms, he]; rintro _ ⟨i, -, rfl⟩; simp
-        · apply Set.singleton_subset_iff.mpr; simpa using hmem 0 (by omega)
-      rw [hs] at hcard; exact hk'.ne (by simpa using hcard)
-    exact (hno ⟨a, d, hd, fun i hi => hsub (hmem i hi)⟩).elim
 
 /-- Tao–Vu Lemma 2.9: Cauchy–Schwarz lower bound on additive energy `|A|^4 ≤ |A + A| * E(A)`. -/
 lemma additive_energy_cauchy_schwarz (A : Finset ℕ) :
@@ -218,7 +160,7 @@ end CombEngine
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H1_R1_H2_R1_H1_R1_H2_R3.H1 := by
   intro N hN A hA hfree
-  refine ⟨CombEngine.additive_energy_cauchy_schwarz A, ?_⟩
-  exact CyclicEmbed.bertrand_embed (k := 4) (by omega) (by omega)
-    (fun x hx => (Finset.mem_Icc.mp (hA hx)).2)
-    ((CyclicEmbed.apFree_iff_nat (by omega : 1 < 4)).mp hfree)
+  obtain ⟨p, hp, hgt, hle⟩ := Nat.exists_prime_lt_and_le_two_mul (2 * N) (by omega)
+  exact ⟨CombEngine.additive_energy_cauchy_schwarz A, p, hp, hgt, by omega,
+    CyclicEmbed.wraparound_free_embed (k := 4) (by omega) hp hgt
+      (fun x hx => (Finset.mem_Icc.mp (hA hx)).2) (CyclicEmbed.apFree_nat hfree)⟩

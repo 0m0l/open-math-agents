@@ -1,0 +1,19 @@
+{
+  "id": "pareto-largest-loss-dominance",
+  "title": "Stochastic dominance for the largest-loss payer with arbitrary Pareto scales",
+  "statement": "Let $X_1,\\ldots,X_n$ be independent Pareto losses with a common tail index $0<\\alpha\\leq1/2$ and arbitrary positive scales. If $J$ selects a largest loss and $Y_j=\\mathbf{1}_{\\{J=j\\}}\\sum_i X_i$, then $\\mathbb{P}(Y_j>x)\\leq\\mathbb{P}(X_j>x)$ for every real $x$ and every $j$.",
+  "why_open": "Conjecture 1 in Section 6.4 of Shneer's arXiv:2612.09081v1 asks for arbitrary positive scales and arbitrary finite pools. Theorem 4 and Corollary 1 cover equal scales among an agent's rivals and pools of size two.",
+  "references": [
+    "https://arxiv.org/html/2612.09081v1#S6.SS4",
+    "https://arxiv.org/abs/2612.09081v1"
+  ],
+  "fields": [
+    "Probability",
+    "Measure & Integration"
+  ],
+  "authors": [
+    "Seva Shneer"
+  ],
+  "year": 2026,
+  "proposer": "JJYYY-JJY"
+}

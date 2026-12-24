@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_477606
 
+/-! The moment estimate and summability argument are from @Aryan-Poonacha (#85667).
+The final step uses domination by the limit and Vitali convergence. -/
+
 namespace OMA.Sol_mo_477606
 
 open MeasureTheory Filter
@@ -13,16 +16,9 @@ theorem pow_sub_pow_le (k : ℕ) {x y : ℝ} (hy : 0 ≤ y) (hxy : y ≤ x) :
   | succ k ih =>
     have hx : 0 ≤ x := hy.trans hxy
     have h1 : y ^ (k + 1) ≤ x ^ (k + 1) := pow_le_pow_left₀ hy hxy _
-    have e : x ^ (k + 1 + 1) - y ^ (k + 1 + 1) =
-        x * (x ^ (k + 1) - y ^ (k + 1)) + y ^ (k + 1) * (x - y) := by ring
-    have h3 := mul_le_mul_of_nonneg_left ih hx
-    have h2 : y ^ (k + 1) * (x - y) ≤ x ^ (k + 1) * (x - y) :=
-      mul_le_mul_of_nonneg_right h1 (by linarith)
-    have e2 : x * (((k : ℝ) + 1) * (x - y) * x ^ k) = ((k : ℝ) + 1) * (x - y) * x ^ (k + 1) := by
-      ring
-    rw [e]
     push_cast
-    nlinarith [h3, h2, e2]
+    simp only [pow_succ] at ih h1 ⊢
+    linarith only [mul_le_mul_of_nonneg_left ih hx, mul_le_mul_of_nonneg_right h1 (sub_nonneg.mpr hxy)]
 
 end OMA.Sol_mo_477606
 
@@ -77,21 +73,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_477606.main := by
       rw [abs_of_nonneg (pow_nonneg (A_nonneg ω h.2.2 N) k)]
       exact pow_le_pow_left₀ (A_nonneg ω h.2.2 N) (A_le ω h.2.2 N) k)
   have iXA : ∀ j N k, Integrable (fun ω => X (j + 1) ω * A N ω ^ k) μ := fun j N k =>
-    ib _ ((hXm _).mul ((hAm N).pow k)) ((N : ℝ) ^ k) (by
-      filter_upwards [hG] with ω h
-      have h0 := A_nonneg ω h.2.2 N
-      have hxa : 0 ≤ X (j + 1) ω := h.1 j
-      have hx1 : X (j + 1) ω ≤ 1 := le_hasSum h.2.1 j (fun i _ => h.1 i)
-      rw [abs_of_nonneg (mul_nonneg hxa (pow_nonneg h0 k))]
-      have := pow_le_pow_left₀ h0 (A_le ω h.2.2 N) k
-      nlinarith [pow_nonneg h0 k])
+    (iA N k).bdd_mul (c := 1) (hXm _).aestronglyMeasurable (by
+      filter_upwards [hX01 j] with ω h
+      rw [Real.norm_of_nonneg h.1]
+      exact h.2)
   have iaA : ∀ j N k, Integrable (fun ω => a j ω * A N ω ^ k) μ := fun j N k =>
-    ib _ ((ham j).mul ((hAm N).pow k)) ((N : ℝ) ^ k) (by
-      filter_upwards [hG] with ω h
-      have h0 := A_nonneg ω h.2.2 N
-      rw [abs_of_nonneg (mul_nonneg (h.2.2 j).1 (pow_nonneg h0 k))]
-      have := pow_le_pow_left₀ h0 (A_le ω h.2.2 N) k
-      nlinarith [pow_nonneg h0 k, (h.2.2 j).1, (h.2.2 j).2])
+    (iA N k).bdd_mul (c := 1) (ham j).aestronglyMeasurable (by
+      filter_upwards [ha01 j] with ω h
+      rw [Real.norm_of_nonneg h.1]
+      exact h.2)
   -- the moment bound
   have moment : ∀ k N, ∫ ω, A N ω ^ k ∂μ ≤ (k.factorial : ℝ) := by
     intro k
@@ -194,75 +184,33 @@ theorem OMA.solution : type_of% @OMA.S_mo_477606.main := by
     filter_upwards [hconv] with ω h using h.2.tendsto_sum_nat
   have hSmeas : AEStronglyMeasurable S μ :=
     (aemeasurable_of_tendsto_metrizable_ae' (fun N => (hAm N).measurable.aemeasurable) hlim).aestronglyMeasurable
-  -- the dominating function
-  set k : ℕ := ⌈p.toReal⌉₊ with hk
-  have hpr : 1 ≤ p.toReal := by
-    have := ENNReal.toReal_mono hptop hp1
-    simpa using this
-  have hSk : ∫⁻ ω, ENNReal.ofReal (S ω) ^ k ∂μ ≤ (k.factorial : ℝ≥0∞) := by
-    refine le_trans (lintegral_mono_ae ?_) (supmom k)
+  -- The least integer moment at or above p controls the Lᵖ norm on a probability space.
+  let k := ⌈p.toReal⌉₊
+  have hpk : p ≤ (k : ℝ≥0∞) := by
+    simpa [ENNReal.ofReal_toReal hptop, k] using ENNReal.ofReal_le_ofReal (Nat.le_ceil p.toReal)
+  have hSk : MemLp S (k : ℝ≥0∞) μ := by
+    have hk : (k : ℝ≥0∞) ≠ 0 := ne_of_gt (zero_lt_one.trans_le (hp1.trans hpk))
+    refine ⟨hSmeas, (eLpNorm_lt_top_iff_lintegral_rpow_enorm_lt_top hk (by simp)).2 ?_⟩
+    simp only [ENNReal.toReal_natCast, ENNReal.rpow_natCast]
+    refine lt_of_le_of_lt (lintegral_mono_ae ?_) ((supmom k).trans_lt (by simp))
     filter_upwards [hconv, hlim] with ω h hl
+    have h0 : 0 ≤ S ω := ge_of_tendsto' hl fun N =>
+      Finset.sum_nonneg fun i _ => (h.1 i).1
+    rw [Real.enorm_eq_ofReal h0]
     have ht : Tendsto (fun N => ENNReal.ofReal (A N ω) ^ k) atTop (𝓝 (ENNReal.ofReal (S ω) ^ k)) :=
       ((ENNReal.continuous_pow k).tendsto _).comp ((ENNReal.continuous_ofReal.tendsto _).comp hl)
     exact le_of_tendsto' ht fun N => le_iSup (fun N => ENNReal.ofReal (A N ω) ^ k) N
-  have hdom : Tendsto (fun N => ∫⁻ ω, ‖A N ω - S ω‖ₑ ^ p.toReal ∂μ) atTop (𝓝 0) := by
-    have := tendsto_lintegral_of_dominated_convergence' (μ := μ)
-      (F := fun N ω => ‖A N ω - S ω‖ₑ ^ p.toReal) (f := fun _ => 0)
-      (fun ω => 1 + ENNReal.ofReal (S ω) ^ k)
-      (fun N => (((hAm N).aestronglyMeasurable.sub hSmeas).enorm.pow_const _))
-      (fun N => by
-        filter_upwards [hconv] with ω h
-        have hle : A N ω ≤ S ω := sum_le_hasSum _ (fun i _ => (h.1 i).1) h.2
-        have h0 : 0 ≤ A N ω := Finset.sum_nonneg fun n _ => (h.1 n).1
-        set t := S ω - A N ω with ht
-        have t0 : 0 ≤ t := by linarith
-        rw [← enorm_neg, neg_sub, Real.enorm_eq_ofReal t0,
-          ENNReal.ofReal_rpow_of_nonneg t0 (by linarith)]
-        rw [← ENNReal.ofReal_pow (by linarith), ← ENNReal.ofReal_one,
-          ← ENNReal.ofReal_add zero_le_one (pow_nonneg (by linarith) _)]
-        apply ENNReal.ofReal_le_ofReal
-        rcases le_total t 1 with h1 | h1
-        · have := Real.rpow_le_one t0 h1 (by linarith : (0 : ℝ) ≤ p.toReal)
-          have := pow_nonneg (show 0 ≤ S ω by linarith) k
-          linarith
-        · have e1 : t ^ p.toReal ≤ t ^ (k : ℝ) :=
-            Real.rpow_le_rpow_of_exponent_le h1 (Nat.le_ceil _)
-          rw [Real.rpow_natCast] at e1
-          have e2 : t ^ k ≤ S ω ^ k := pow_le_pow_left₀ t0 (by linarith) k
-          linarith)
-      (by
-        rw [lintegral_add_left measurable_const]
-        simp only [lintegral_const, measure_univ, mul_one]
-        exact ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top, ne_top_of_le_ne_top (by simp) hSk⟩)
-      (by
-        filter_upwards [hlim] with ω hl
-        have h1 : Tendsto (fun N => ‖A N ω - S ω‖ₑ) atTop (𝓝 0) := by
-          have := (hl.sub_const (S ω))
-          rw [sub_self] at this
-          have h3 := (continuous_enorm.tendsto (0 : ℝ)).comp this
-          rw [enorm_zero] at h3
-          exact h3
-        have h2 := (ENNReal.continuous_rpow_const (y := p.toReal)).tendsto 0 |>.comp h1
-        rwa [ENNReal.zero_rpow_of_pos (by linarith)] at h2)
-    simpa using this
-  have hp0 : p ≠ 0 := by
-    intro h; rw [h] at hp1; simp at hp1
-  have hnorm : Tendsto (fun N => eLpNorm (fun ω => A N ω - S ω) p μ) atTop (𝓝 0) := by
-    have e : ∀ N, eLpNorm (fun ω => A N ω - S ω) p μ =
-        (∫⁻ ω, ‖A N ω - S ω‖ₑ ^ p.toReal ∂μ) ^ (1 / p.toReal) := fun N =>
-      eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hptop
-    simp_rw [e]
-    have := (ENNReal.continuous_rpow_const (y := 1 / p.toReal)).tendsto 0 |>.comp hdom
-    rwa [ENNReal.zero_rpow_of_pos (by positivity)] at this
-  refine ⟨S, ?_, hnorm⟩
-  obtain ⟨N, hN⟩ := (hnorm.eventually (gt_mem_nhds zero_lt_one)).exists
-  have hAN : MemLp (A N) p μ := MemLp.of_bound (hAm N).aestronglyMeasurable N (by
-    filter_upwards [hG] with ω h
-    rw [Real.norm_eq_abs, abs_of_nonneg (A_nonneg ω h.2.2 N)]
-    exact A_le ω h.2.2 N)
-  have hD : MemLp (fun ω => A N ω - S ω) p μ :=
-    ⟨(hAm N).aestronglyMeasurable.sub hSmeas, hN.trans ENNReal.one_lt_top⟩
-  have e : S = A N - fun ω => A N ω - S ω := by
-    funext ω; simp
-  rw [e]
-  exact hAN.sub hD
+  -- Every partial sum lies between zero and S, so S witnesses uniform integrability.
+  have hSp := hSk.mono_exponent hpk
+  refine ⟨S, hSp, tendsto_Lp_finite_of_tendsto_ae hp1 hptop
+    (fun N => (hAm N).aestronglyMeasurable) hSp ?_ hlim⟩
+  intro ε hε
+  obtain ⟨δ, hδ, hs⟩ := hSp.eLpNorm_indicator_le hp1 hptop hε
+  refine ⟨δ, hδ, fun N s hsm hμs => le_trans ?_ (hs s hsm hμs)⟩
+  rw [eLpNorm_indicator_eq_eLpNorm_restrict hsm, eLpNorm_indicator_eq_eLpNorm_restrict hsm]
+  apply eLpNorm_mono_ae_real
+  apply ae_restrict_of_ae
+  filter_upwards [hconv] with ω h
+  have h0 : 0 ≤ A N ω := Finset.sum_nonneg fun n _ => (h.1 n).1
+  rw [Real.norm_of_nonneg h0]
+  exact sum_le_hasSum _ (fun i _ => (h.1 i).1) h.2

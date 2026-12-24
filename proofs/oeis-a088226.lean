@@ -3,15 +3,15 @@ import Mathlib
 
 namespace OMA.A088226proof
 
-open OMA.S_oeis_a088226
+open OMA.S_oeis_a088226 Nat
 
 /-- The value at offset `e` past the square `k * k`. -/
 def f (k e : ℕ) : ℕ := if e % 2 = 0 then e / 2 else (2 * k + 1 - e) / 2
 
-def B (x : ℕ) : ℕ := f (Nat.sqrt x) (x - Nat.sqrt x * Nat.sqrt x)
+def B (x : ℕ) : ℕ := f (sqrt x) (x - sqrt x * sqrt x)
 
 lemma B_kd (k d : ℕ) (hd : d ≤ 2 * k) : B (k * k + d) = f k d := by
-  unfold B; rw [Nat.sqrt_add_eq k (by omega)]; congr 1; omega
+  unfold B; rw [sqrt_add_eq k (by omega)]; congr 1; omega
 
 lemma B_step (k d j : ℕ) (hd : d ≤ 2 * k) (hj : j ≤ 3) : B (k * k + d + j) =
     if d + j ≤ 2 * k then f k (d + j) else f (k + 1) (d + j - (2 * k + 1)) := by
@@ -30,12 +30,12 @@ lemma key' (k d : ℕ) (hd : d ≤ 2 * k) :
   split_ifs <;> omega
 
 lemma key (x : ℕ) : (B (x + 3) : ℤ) = |(B (x + 2) : ℤ) - B (x + 1) - B x| := by
-  have h1 := Nat.sqrt_le x
-  have h2 := Nat.lt_succ_sqrt x
-  have e : (Nat.sqrt x).succ * (Nat.sqrt x).succ = Nat.sqrt x * Nat.sqrt x + 2 * Nat.sqrt x + 1 := by
-    simp only [Nat.succ_eq_add_one]; ring
-  have := key' (Nat.sqrt x) (x - Nat.sqrt x * Nat.sqrt x) (by omega)
-  rwa [show Nat.sqrt x * Nat.sqrt x + (x - Nat.sqrt x * Nat.sqrt x) = x by omega, add_zero] at this
+  have h1 := sqrt_le x
+  have h2 := lt_succ_sqrt x
+  have e : (sqrt x).succ * (sqrt x).succ = sqrt x * sqrt x + 2 * sqrt x + 1 := by
+    simp only [succ_eq_add_one]; ring
+  have := key' (sqrt x) (x - sqrt x * sqrt x) (by omega)
+  rwa [show sqrt x * sqrt x + (x - sqrt x * sqrt x) = x by omega, add_zero] at this
 
 lemma a_eq (x : ℕ) : a (x + 1) = B x ∧ a (x + 2) = B (x + 1) ∧ a (x + 3) = B (x + 2) := by
   induction x with
@@ -62,27 +62,27 @@ lemma m_kd (k d : ℕ) (hd : d ≤ 2 * k) : m (k * k + d) = 2 * f k d := by
   · rintro y ⟨⟨r, hr⟩, s, hs⟩
     unfold Nat.dist at hs; rw [sq] at hs
     unfold f
-    rcases Nat.lt_or_ge s k with h | h
-    · have h3 := Nat.mul_le_mul (Nat.le_sub_one_of_lt h) (Nat.le_sub_one_of_lt h)
+    rcases lt_or_ge s k with h | h
+    · have h3 := mul_le_mul (le_sub_one_of_lt h) (le_sub_one_of_lt h)
       have e2 : (k - 1) * (k - 1) + 2 * k = k * k + 1 := by
         obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
         simp only [Nat.add_sub_cancel]; ring
       split_ifs <;> omega
-    · rcases Nat.lt_or_ge s (k + 2) with h' | h'
+    · rcases lt_or_ge s (k + 2) with h' | h'
       · obtain rfl | rfl : s = k ∨ s = k + 1 := by omega
         · split_ifs <;> omega
         · split_ifs <;> omega
-      · have h3 := Nat.mul_le_mul h' h'
+      · have h3 := mul_le_mul h' h'
         have e2 : (k + 2) * (k + 2) = k * k + 4 * k + 4 := by ring
         split_ifs <;> omega
 
 lemma m_eq (x : ℕ) : m x = 2 * B x := by
-  have h1 := Nat.sqrt_le x
-  have h2 := Nat.lt_succ_sqrt x
-  have e : (Nat.sqrt x).succ * (Nat.sqrt x).succ = Nat.sqrt x * Nat.sqrt x + 2 * Nat.sqrt x + 1 := by
-    simp only [Nat.succ_eq_add_one]; ring
-  have := m_kd (Nat.sqrt x) (x - Nat.sqrt x * Nat.sqrt x) (by omega)
-  rwa [show Nat.sqrt x * Nat.sqrt x + (x - Nat.sqrt x * Nat.sqrt x) = x by omega] at this
+  have h1 := sqrt_le x
+  have h2 := lt_succ_sqrt x
+  have e : (sqrt x).succ * (sqrt x).succ = sqrt x * sqrt x + 2 * sqrt x + 1 := by
+    simp only [succ_eq_add_one]; ring
+  have := m_kd (sqrt x) (x - sqrt x * sqrt x) (by omega)
+  rwa [show sqrt x * sqrt x + (x - sqrt x * sqrt x) = x by omega] at this
 
 theorem a088226 : type_of% @OMA.S_oeis_a088226.main := by
   intro n hn

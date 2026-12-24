@@ -1,32 +1,25 @@
 import OMAStatements.S_mo_353500
-import Mathlib.GroupTheory.SemidirectProduct
 
 open OMA.S_mo_353500
 
 theorem OMA.solution : type_of% @OMA.S_mo_353500.main := by
-  intro G H _ _ τ α hequiv hpeiffer
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro x y; rfl
+  intro G H _ _ τ α heq hpeiffer
+  refine ⟨fun _ _ => rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro x y
-    simp only [tgt, SemidirectProduct.mul_left, SemidirectProduct.mul_right, map_mul, hequiv]
-    simp only [mul_assoc, inv_mul_cancel_left]
+    simp [tgt, heq, mul_assoc]
   · intro g₁ g₂
-    ext <;> simp [idMor]
+    apply SemidirectProduct.ext
+    · simp [idMor]
+    · rfl
   · intro g
     simp [src, tgt, idMor]
   · intro a b c
-    ext <;> simp [vcomp, mul_assoc]
+    simp [vcomp, mul_assoc]
   · intro a
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-    · ext <;> simp [vcomp, idMor]
-    · ext <;> simp [vcomp, idMor, src]
+    cases a
+    simp [vcomp, vinv, idMor, src, tgt]
+  · intro a₁ a₂ b₁ b₂ ha _
+    change a₂.right = τ a₁.left * a₁.right at ha
+    apply SemidirectProduct.ext
+    · simp [vcomp, ha, MulAut.mul_apply, hpeiffer, mul_assoc]
     · rfl
-    · simp [tgt, vinv, src, ← mul_assoc]
-    · ext <;> simp [vcomp, vinv, idMor, src]
-    · ext <;> simp [vcomp, vinv, idMor, tgt]
-  · intro a₁ a₂ b₁ b₂ ha hb
-    have ha' : a₂.right = τ a₁.left * a₁.right := ha
-    ext
-    · simp only [vcomp, SemidirectProduct.mul_left, ha', map_mul, MulAut.mul_apply, hpeiffer]
-      simp only [mul_assoc, inv_mul_cancel_left]
-    · simp [vcomp]

@@ -1,5 +1,14 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H2_R1
 
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 hiding H1 H2 main
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H2_R1 hiding H1 H2 main
+private abbrev f2 (q : ℕ) : ℕ := (q + 1).factorization 2
+private abbrev q8f (u : ℕ) : ℚ := if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)
+private abbrev bigL (L : Finset ℕ) : Finset ℕ := L.filter (fun q => ¬ q < 8191)
+private abbrev q8m (L : Finset ℕ) : Finset ℕ := (L.filter (fun q => ¬ q < 8191)).filter (fun q => q < 131071)
+private abbrev imgL (L : Finset ℕ) : Finset ℕ := L.image (fun q => (q + 1) / 2 ^ f2 q)
+private abbrev pfL (n : ℕ) (S : Finset ℕ) : Finset ℕ := (n.primeFactors.erase 2).filter (fun r => r ∈ S)
+
 -- Step H1 of the reduction Erdos1052.erdos_1052.R1.H2.R1.H2.R1.H2.R1 (the 631 family): the
 -- 2-adic valuation is bounded, with A = 0.  Both families reduce to the joint 631 ∧ 1663 family
 -- (shrink631), which is impossible for a ≥ 16 by a weight inequality (node_joint, masterU)
@@ -9,8 +18,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H2_R1
 
 namespace Erdos1052C7
 
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 hiding H1 H2 main
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H2_R1 hiding H1 H2 main
 -- (1 - sum x) * prod (1 + x) is at most 1 for nonnegative x.
 theorem one_sub_sum_mul_prod_le {ι : Type*} [DecidableEq ι] (s : Finset ι) (x : ι → ℚ)
     (hx : ∀ i ∈ s, 0 ≤ x i) : (1 - ∑ i ∈ s, x i) * ∏ i ∈ s, (1 + x i) ≤ 1 := by
@@ -145,12 +152,7 @@ theorem smooth_recip : ∀ (N : Finset ℕ), (∀ z ∈ N, z.Prime) →
       exact hφ u0 hu0
     exact mul_le_mul_of_nonneg_left (ih hN0 V hV') hzq0
 
-end Erdos1052C7
 
-namespace Erdos1052C7
-
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 hiding H1 H2 main
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H2_R1 hiding H1 H2 main
 theorem mersenne_small7 {q k : ℕ} (hq : q.Prime) (hk : q + 1 = 2 ^ k) (hlt : q < 131071) :
     q = 3 ∨ q = 7 ∨ q = 31 ∨ q = 127 ∨ q = 8191 := by
   have hk17 : k < 17 := by
@@ -187,14 +189,14 @@ theorem mersenne_bound7 (β : ℕ → ℚ) (L : Finset ℕ) (hLp : ∀ q ∈ L, 
         Finset.prod_insert (by decide), Finset.prod_singleton]
       ring
     rwa [e] at h
-  have hmemT : ∀ q ∈ L.filter (fun q => ¬ q < 8191), q ∈ L ∧ 8191 ≤ q := fun q hq => by
+  have hmemT : ∀ q ∈ bigL L, q ∈ L ∧ 8191 ≤ q := fun q hq => by
     obtain ⟨h1, h2⟩ := Finset.mem_filter.mp hq
     exact ⟨h1, by omega⟩
-  have hsplit2 := Finset.prod_filter_mul_prod_filter_not (L.filter (fun q => ¬ q < 8191))
+  have hsplit2 := Finset.prod_filter_mul_prod_filter_not (bigL L)
     (fun q => q < 131071) β
-  have hmid : ∏ q ∈ (L.filter (fun q => ¬ q < 8191)).filter (fun q => q < 131071), β q ≤
+  have hmid : ∏ q ∈ (q8m L), β q ≤
       4096 / 4095 := by
-    have hsub : (L.filter (fun q => ¬ q < 8191)).filter (fun q => q < 131071) ⊆ {8191} := by
+    have hsub : (q8m L) ⊆ {8191} := by
       intro q hq
       obtain ⟨hqL2, hlt⟩ := Finset.mem_filter.mp hq
       obtain ⟨hqL, hge⟩ := hmemT q hqL2
@@ -202,8 +204,8 @@ theorem mersenne_bound7 (β : ℕ → ℚ) (L : Finset ℕ) (hLp : ∀ q ∈ L, 
       have := mersenne_small7 (hLp q hqL) hk hlt
       rw [Finset.mem_singleton]
       omega
-    calc ∏ q ∈ (L.filter (fun q => ¬ q < 8191)).filter (fun q => q < 131071), β q
-        ≤ ∏ q ∈ (L.filter (fun q => ¬ q < 8191)).filter (fun q => q < 131071),
+    calc ∏ q ∈ (q8m L), β q
+        ≤ ∏ q ∈ (q8m L),
             (((q : ℚ) + 1) / ((q : ℚ) - 1)) :=
           Finset.prod_le_prod (fun q hq => (hLβ q (hmemT q (Finset.mem_filter.mp hq).1).1).1.le)
             (fun q hq => (hLβ q (hmemT q (Finset.mem_filter.mp hq).1).1).2)
@@ -218,14 +220,14 @@ theorem mersenne_bound7 (β : ℕ → ℚ) (L : Finset ℕ) (hLp : ∀ q ∈ L, 
               subst this
               norm_num)
       _ = 4096 / 4095 := by norm_num
-  have htail : ∏ q ∈ (L.filter (fun q => ¬ q < 8191)).filter (fun q => ¬ q < 131071), β q ≤
+  have htail : ∏ q ∈ (bigL L).filter (fun q => ¬ q < 131071), β q ≤
       32768 / 32767 := by
-    have hmemT2 : ∀ q ∈ (L.filter (fun q => ¬ q < 8191)).filter (fun q => ¬ q < 131071),
+    have hmemT2 : ∀ q ∈ (bigL L).filter (fun q => ¬ q < 131071),
         q ∈ L ∧ 131071 ≤ q := fun q hq => by
       obtain ⟨h1, h2⟩ := Finset.mem_filter.mp hq
       exact ⟨(hmemT q h1).1, by omega⟩
-    have hle : ∏ q ∈ (L.filter (fun q => ¬ q < 8191)).filter (fun q => ¬ q < 131071), β q ≤
-        ∏ q ∈ (L.filter (fun q => ¬ q < 8191)).filter (fun q => ¬ q < 131071),
+    have hle : ∏ q ∈ (bigL L).filter (fun q => ¬ q < 131071), β q ≤
+        ∏ q ∈ (bigL L).filter (fun q => ¬ q < 131071),
           (((q : ℚ) + 1) / ((q : ℚ) - 1)) :=
       Finset.prod_le_prod (fun q hq => (hLβ q (hmemT2 q hq).1).1.le)
         (fun q hq => (hLβ q (hmemT2 q hq).1).2)
@@ -242,11 +244,11 @@ theorem mersenne_bound7 (β : ℕ → ℚ) (L : Finset ℕ) (hLp : ∀ q ∈ L, 
         omega)
     refine hle.trans (htb.trans ?_)
     norm_num
-  have hnn1 : (0 : ℚ) ≤ ∏ q ∈ L.filter (fun q => ¬ q < 8191), β q :=
+  have hnn1 : (0 : ℚ) ≤ ∏ q ∈ bigL L, β q :=
     Finset.prod_nonneg fun q hq => (hLβ q (hmemT q hq).1).1.le
-  have hnnA : (0 : ℚ) ≤ ∏ q ∈ (L.filter (fun q => ¬ q < 8191)).filter (fun q => q < 131071), β q :=
+  have hnnA : (0 : ℚ) ≤ ∏ q ∈ (q8m L), β q :=
     Finset.prod_nonneg fun q hq => (hLβ q (hmemT q (Finset.mem_filter.mp hq).1).1).1.le
-  have hnnB : (0 : ℚ) ≤ ∏ q ∈ (L.filter (fun q => ¬ q < 8191)).filter (fun q => ¬ q < 131071), β q :=
+  have hnnB : (0 : ℚ) ≤ ∏ q ∈ (bigL L).filter (fun q => ¬ q < 131071), β q :=
     Finset.prod_nonneg fun q hq => (hLβ q (hmemT q (Finset.mem_filter.mp hq).1).1).1.le
   have hM : (0 : ℚ) ≤ β 3 * β 7 * β 31 * β 127 := by
     obtain ⟨a, b, c, d⟩ := h1
@@ -262,23 +264,23 @@ theorem mersenne_bound7 (β : ℕ → ℚ) (L : Finset ℕ) (hLp : ∀ q ∈ L, 
 -- The N-leaves, with the sharper bound 1 / (1 - d), d = (2100/1049) * 2100 / (2099 * 2097).
 theorem nleaf_bound7 {N : Finset ℕ} (hN : ∀ z ∈ N, z.Prime ∧ 2100 ≤ z)
     (hY : ∏ z ∈ N, (1 + 4 / (z : ℚ)) ≤ 2101 / 2097) (L : Finset ℕ)
-    (hL : ∀ q ∈ L, 2 ∣ q + 1 ∧ (q + 1) / 2 ^ (q + 1).factorization 2 ≠ 1 ∧
+    (hL : ∀ q ∈ L, 2 ∣ q + 1 ∧ (q + 1) / 2 ^ f2 q ≠ 1 ∧
       ∀ c : ℕ, c.Prime → c ≠ 2 → c ∣ q + 1 → c ∈ N) :
     ∏ q ∈ L, (((q : ℚ) + 1) / ((q : ℚ) - 1)) ≤
       1 / (1 - 2100 / 1049 * (2100 / (2099 * 2097))) := by
-  have hu : ∀ q ∈ L, (q + 1) / 2 ^ (q + 1).factorization 2 ≠ 0 ∧
-      ¬ 2 ∣ (q + 1) / 2 ^ (q + 1).factorization 2 ∧ 1 ≤ (q + 1).factorization 2 ∧
-      q + 1 = 2 ^ (q + 1).factorization 2 * ((q + 1) / 2 ^ (q + 1).factorization 2) :=
+  have hu : ∀ q ∈ L, (q + 1) / 2 ^ f2 q ≠ 0 ∧
+      ¬ 2 ∣ (q + 1) / 2 ^ f2 q ∧ 1 ≤ f2 q ∧
+      q + 1 = 2 ^ f2 q * ((q + 1) / 2 ^ f2 q) :=
     fun q hq => by
       obtain ⟨h2, _, _⟩ := hL q hq
       have hN0 : q + 1 ≠ 0 := by omega
       exact ⟨(Nat.ordCompl_pos 2 hN0).ne', Nat.not_dvd_ordCompl Nat.prime_two hN0,
         Nat.prime_two.factorization_pos_of_dvd hN0 h2,
         (Nat.ordProj_mul_ordCompl_eq_self (q + 1) 2).symm⟩
-  rw [← Finset.prod_fiberwise_of_maps_to (g := fun q => (q + 1) / 2 ^ (q + 1).factorization 2)
-    (t := L.image (fun q => (q + 1) / 2 ^ (q + 1).factorization 2))
+  rw [← Finset.prod_fiberwise_of_maps_to (g := fun q => (q + 1) / 2 ^ f2 q)
+    (t := imgL L)
     (fun x hx => Finset.mem_image_of_mem _ hx)]
-  have h3 : ∀ u ∈ L.image (fun q => (q + 1) / 2 ^ (q + 1).factorization 2), 3 ≤ u ∧
+  have h3 : ∀ u ∈ imgL L, 3 ≤ u ∧
       (u ≠ 0 ∧ u ≠ 1 ∧ ∀ r : ℕ, r.Prime → r ∣ u → r ∈ N) := fun u hu' => by
     obtain ⟨q, hq, hqu⟩ := Finset.mem_image.mp hu'
     obtain ⟨h0, hodd, hk, he⟩ := hu q hq
@@ -297,7 +299,7 @@ theorem nleaf_bound7 {N : Finset ℕ} (hN : ∀ z ∈ N, z.Prime ∧ 2100 ≤ z)
       obtain ⟨hqL, hqu⟩ := Finset.mem_filter.mp hq
       obtain ⟨h0, hodd, hk, he⟩ := hu q hqL
       exact ⟨_, hk, by rw [← hqu]; exact he⟩)
-  obtain ⟨U, hU⟩ : ∃ U : Finset ℕ, U = L.image (fun q => (q + 1) / 2 ^ (q + 1).factorization 2) :=
+  obtain ⟨U, hU⟩ : ∃ U : Finset ℕ, U = imgL L :=
     ⟨_, rfl⟩
   rw [← hU]
   rw [← hU] at h3
@@ -399,12 +401,7 @@ theorem adm_hY {N : Finset ℕ} (hN : ∀ z ∈ N, z.Prime ∧ 128 ≤ z ∧ N.c
   have : 0 ≤ 4 * (2 + (N.card : ℚ)) * (1 / (z : ℚ)) := by positivity
   linarith
 
-end Erdos1052C7
 
-namespace Erdos1052C7
-
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 hiding H1 H2 main
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H2_R1 hiding H1 H2 main
 -- The balance equation with N = S; the kernel ratio K'/K is at most the product of 1 + 1/z^2.
 theorem setup7 {n : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (hS : ∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n) (h2 : 2 ∣ n) :
@@ -429,22 +426,22 @@ theorem setup7 {n : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     fun p hp => by
       have h1 := (Finset.mem_filter.mp hp).1
       exact ⟨Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase h1), Finset.ne_of_mem_erase h1⟩
-  have hMmem : ∀ z ∈ (n.primeFactors.erase 2).filter (fun r => r ∈ S),
+  have hMmem : ∀ z ∈ pfL n S,
       z.Prime ∧ z ∈ S ∧ 2 ≤ n.factorization z := fun z hz => by
     obtain ⟨h1, hzN⟩ := Finset.mem_filter.mp hz
     have hzpf := Finset.mem_of_mem_erase h1
     have hzp := Nat.prime_of_mem_primeFactors hzpf
     exact ⟨hzp, hzN, (hzp.pow_dvd_iff_le_factorization hn0).mp ((hS z).mp hzN).2.2⟩
   have hK : ∀ c : ℕ, c.Prime →
-      c ∣ ∏ z ∈ (n.primeFactors.erase 2).filter (fun r => r ∈ S), z ^ n.factorization z →
+      c ∣ ∏ z ∈ pfL n S, z ^ n.factorization z →
       c ∈ S := fun c hc hd => by
     obtain ⟨z, hz, hcz⟩ := (Prime.dvd_finsetProd_iff hc.prime _).mp hd
     obtain ⟨hzp, hzN, _⟩ := hMmem z hz
     rw [(Nat.prime_dvd_prime_iff_eq hc hzp).mp (hc.dvd_of_dvd_pow hcz)]
     exact hzN
-  have hratio : ((∏ z ∈ (n.primeFactors.erase 2).filter (fun r => r ∈ S),
+  have hratio : ((∏ z ∈ pfL n S,
         (1 + z ^ n.factorization z) : ℕ) : ℚ) /
-      ((∏ z ∈ (n.primeFactors.erase 2).filter (fun r => r ∈ S), z ^ n.factorization z : ℕ) : ℚ) ≤
+      ((∏ z ∈ pfL n S, z ^ n.factorization z : ℕ) : ℚ) ≤
       ∏ z ∈ S, (1 + 1 / (z : ℚ) ^ 2) := by
     push_cast
     rw [← Finset.prod_div_distrib]
@@ -467,8 +464,8 @@ theorem setup7 {n : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
           (z : ℚ) ^ n.factorization z + (z : ℚ) ^ n.factorization z / (z : ℚ) ^ 2 := by ring
       rw [e]
       linarith
-  have hK1 : ∏ z ∈ (n.primeFactors.erase 2).filter (fun r => r ∈ S), z ^ n.factorization z ≤
-      ∏ z ∈ (n.primeFactors.erase 2).filter (fun r => r ∈ S), (1 + z ^ n.factorization z) :=
+  have hK1 : ∏ z ∈ pfL n S, z ^ n.factorization z ≤
+      ∏ z ∈ pfL n S, (1 + z ^ n.factorization z) :=
     Finset.prod_le_prod' fun z _ => Nat.le_add_left _ _
   refine ⟨_, _, _, hP, hK, hK1, hratio, E, fun q => ?_⟩
   simp only [Finset.mem_filter, Finset.mem_erase, Nat.mem_primeFactors]
@@ -535,10 +532,10 @@ theorem masterT {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧
     · exact absurd (hgP q hqP h) hgq
   have hLP : ∀ q ∈ P.filter (fun q => g q ∉ P), q ∈ P := fun q hq => (Finset.mem_filter.mp hq).1
   have hsplit := Finset.prod_filter_mul_prod_filter_not (P.filter (fun q => g q ∉ P))
-    (fun q => (q + 1) / 2 ^ (q + 1).factorization 2 ≠ 1) β
+    (fun q => (q + 1) / 2 ^ f2 q ≠ 1) β
   have hs0 : (0 : ℚ) ≤ (N.card : ℚ) := Nat.cast_nonneg _
   have hzleaves : ∏ q ∈ (P.filter (fun q => g q ∉ P)).filter
-        (fun q => (q + 1) / 2 ^ (q + 1).factorization 2 ≠ 1), β q ≤
+        (fun q => (q + 1) / 2 ^ f2 q ≠ 1), β q ≤
       1 / (1 - 2100 / 1049 * (2100 / (2099 * 2097))) := by
     refine (Finset.prod_le_prod
       (fun q hq => (hβpos q (hLP q (Finset.mem_filter.mp hq).1)).le)
@@ -551,17 +548,17 @@ theorem masterT {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧
     · exact absurd h hqP.2
     · omega
   have hmleaves : ∏ q ∈ (P.filter (fun q => g q ∉ P)).filter
-        (fun q => ¬ (q + 1) / 2 ^ (q + 1).factorization 2 ≠ 1), β q ≤
+        (fun q => ¬ (q + 1) / 2 ^ f2 q ≠ 1), β q ≤
       (β 3 * β 7 * β 31 * β 127) * (4096 / 4095 * (32768 / 32767)) := by
     refine mersenne_bound7 β _ (fun q hq => (hP q (hLP q (Finset.mem_filter.mp hq).1)).1)
       (fun q hq => ?_)
       (fun q hq => ⟨hβpos q (hLP q (Finset.mem_filter.mp hq).1),
         (hB q (hLP q (Finset.mem_filter.mp hq).1)).2⟩) h1
     obtain ⟨hqL, hzd⟩ := Finset.mem_filter.mp hq
-    have h1' : (q + 1) / 2 ^ (q + 1).factorization 2 = 1 := not_not.mp hzd
+    have h1' : (q + 1) / 2 ^ f2 q = 1 := not_not.mp hzd
     have hmul := Nat.ordProj_mul_ordCompl_eq_self (q + 1) 2
     rw [h1', mul_one] at hmul
-    exact ⟨(q + 1).factorization 2, hmul.symm⟩
+    exact ⟨f2 q, hmul.symm⟩
   have hM0 : (0 : ℚ) ≤ (β 3 * β 7 * β 31 * β 127) * (4096 / 4095 * (32768 / 32767)) := by
     obtain ⟨a, b, c, d⟩ := h1
     have h3 : (0 : ℚ) ≤ β 3 := by linarith
@@ -615,20 +612,15 @@ theorem masterT {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧
   linarith
 
 end Erdos1052C7
+open Erdos1052C7
 
 namespace Erdos1052C7b
 
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 hiding H1 H2 main
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H2_R1 hiding H1 H2 main
-open Erdos1052C7
 -- A prime p with 1663 ∣ p + 1 is at least 6651 (3325 is composite).
 end Erdos1052C7b
 
 namespace Erdos1052C9
 
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 hiding H1 H2 main
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H2_R1 hiding H1 H2 main
-open Erdos1052C7
 -- An odd number m > 1 has an odd prime factor r ≤ m.
 theorem odd_prime_factor {m : ℕ} (hmo : Odd m) (hm1 : m ≠ 1) :
     ∃ r k : ℕ, r.Prime ∧ r ≠ 2 ∧ m = r * k ∧ 1 ≤ k := by
@@ -773,9 +765,6 @@ end Erdos1052C9
 
 namespace Erdos1052C9
 
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 hiding H1 H2 main
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H2_R1 hiding H1 H2 main
-open Erdos1052C7
 -- The 631 family without 1663: impossible for m at least 16.
 -- Chains 3 ← 5 ← 79 ← 631 (parent of 631 ≥ 808941) and 7 ← 13 (parent of 13 ≥ 23581);
 -- total T·β₃·β₇ = 1.99998230 < 2.
@@ -991,12 +980,10 @@ theorem shrink631 {n : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
   exact node631 hP hNS hK hKr hKK1 hNb hY E hm T3 T5 hs m3 m5 m7 m13 m79 m631 n1663
 
 end Erdos1052C9
+open Erdos1052C9
 
 namespace Erdos1052C11
 
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 hiding H1 H2 main
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H2_R1 hiding H1 H2 main
-open Erdos1052C7
 -- Leaves that at least quadruple (q' + 1 ≥ 4 (q + 1)): the product of (q+1)/(q-1) is at most
 -- 3X/(3X - 8), X a lower bound for q + 1.
 theorem quad_tail : ∀ (n : ℕ) (Q : Finset ℕ) (X : ℕ), Q.card = n → 4 ≤ X → (∀ q ∈ Q, X ≤ q + 1) →
@@ -1041,7 +1028,7 @@ theorem quad_tail : ∀ (n : ℕ) (Q : Finset ℕ) (X : ℕ), Q.card = n → 4 �
 -- least one is ≥ 2u - 1 (u ≡ 1) or ≥ 4u - 1 (u ≡ 2).
 theorem fiber3 {u : ℕ} (hu : 3 ≤ u) (hu3 : u % 3 ≠ 0) (Q : Finset ℕ)
     (hQ : ∀ q ∈ Q, (q + 1) % 3 = 2 ∧ ∃ k, 1 ≤ k ∧ q + 1 = 2 ^ k * u) :
-    ∏ q ∈ Q, (((q : ℚ) + 1) / ((q : ℚ) - 1)) ≤ 1 + (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)) := by
+    ∏ q ∈ Q, (((q : ℚ) + 1) / ((q : ℚ) - 1)) ≤ 1 + q8f u := by
   have hq4 : ∀ q ∈ Q, ∀ q' ∈ Q, q < q' → 4 * (q + 1) ≤ q' + 1 := by
     intro q hq q' hq' hlt
     obtain ⟨h3, k, hk, he⟩ := hQ q hq
@@ -1069,6 +1056,7 @@ theorem fiber3 {u : ℕ} (hu : 3 ≤ u) (hu3 : u % 3 ≠ 0) (Q : Finset ℕ)
       have : 2 ^ 1 * u ≤ 2 ^ k * u := Nat.mul_le_mul_right _ this
       omega
     have h := quad_tail Q.card Q (2 * u) rfl (by omega) hge hq4
+    unfold q8f
     rw [if_pos h1]
     refine h.trans (le_of_eq ?_)
     have hA : (3 * (u : ℚ) - 4) ≠ 0 := by linarith
@@ -1089,6 +1077,7 @@ theorem fiber3 {u : ℕ} (hu : 3 ≤ u) (hu3 : u % 3 ≠ 0) (Q : Finset ℕ)
         have : 2 ^ 2 * u ≤ 2 ^ k * u := Nat.mul_le_mul_right _ this
         omega
     have h := quad_tail Q.card Q (4 * u) rfl (by omega) hge hq4
+    unfold q8f
     rw [if_neg h1]
     refine h.trans (le_of_eq ?_)
     have hA : (3 * (u : ℚ) - 2) ≠ 0 := by linarith
@@ -1100,35 +1089,29 @@ theorem fiber3 {u : ℕ} (hu : 3 ≤ u) (hu3 : u % 3 ≠ 0) (Q : Finset ℕ)
     push_cast
     ring
 
-end Erdos1052C11
 
-namespace Erdos1052C11
-
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 hiding H1 H2 main
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H2_R1 hiding H1 H2 main
-open Erdos1052C7
 -- The N-leaves q (q + 1 = 2^k u, u > 1 with all primes in N, q + 1 ≡ 2 mod 3): grouped by u,
 -- the product is at most ∏ (1 + x(u)) ≤ 1 / (1 - Σ x(u)) ≤ 1 / (1 - D).
 theorem nleaf3 {N : Finset ℕ} (hN : ∀ z ∈ N, z.Prime ∧ 2100 ≤ z) (D : ℚ) (hD1 : D < 1)
     (hD : ∀ U : Finset ℕ, (∀ u ∈ U, u ≠ 0 ∧ u ≠ 1 ∧ ∀ r : ℕ, r.Prime → r ∣ u → r ∈ N) →
-      ∑ u ∈ U, (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)) ≤ D)
+      ∑ u ∈ U, q8f u ≤ D)
     (L : Finset ℕ)
-    (hL : ∀ q ∈ L, 2 ∣ q + 1 ∧ (q + 1) % 3 = 2 ∧ (q + 1) / 2 ^ (q + 1).factorization 2 ≠ 1 ∧
+    (hL : ∀ q ∈ L, 2 ∣ q + 1 ∧ (q + 1) % 3 = 2 ∧ (q + 1) / 2 ^ f2 q ≠ 1 ∧
       ∀ c : ℕ, c.Prime → c ≠ 2 → c ∣ q + 1 → c ∈ N) :
     ∏ q ∈ L, (((q : ℚ) + 1) / ((q : ℚ) - 1)) ≤ 1 / (1 - D) := by
-  have hu : ∀ q ∈ L, (q + 1) / 2 ^ (q + 1).factorization 2 ≠ 0 ∧
-      ¬ 2 ∣ (q + 1) / 2 ^ (q + 1).factorization 2 ∧ 1 ≤ (q + 1).factorization 2 ∧
-      q + 1 = 2 ^ (q + 1).factorization 2 * ((q + 1) / 2 ^ (q + 1).factorization 2) :=
+  have hu : ∀ q ∈ L, (q + 1) / 2 ^ f2 q ≠ 0 ∧
+      ¬ 2 ∣ (q + 1) / 2 ^ f2 q ∧ 1 ≤ f2 q ∧
+      q + 1 = 2 ^ f2 q * ((q + 1) / 2 ^ f2 q) :=
     fun q hq => by
       obtain ⟨h2, _, _, _⟩ := hL q hq
       have hN0 : q + 1 ≠ 0 := by omega
       exact ⟨(Nat.ordCompl_pos 2 hN0).ne', Nat.not_dvd_ordCompl Nat.prime_two hN0,
         Nat.prime_two.factorization_pos_of_dvd hN0 h2,
         (Nat.ordProj_mul_ordCompl_eq_self (q + 1) 2).symm⟩
-  rw [← Finset.prod_fiberwise_of_maps_to (g := fun q => (q + 1) / 2 ^ (q + 1).factorization 2)
-    (t := L.image (fun q => (q + 1) / 2 ^ (q + 1).factorization 2))
+  rw [← Finset.prod_fiberwise_of_maps_to (g := fun q => (q + 1) / 2 ^ f2 q)
+    (t := imgL L)
     (fun x hx => Finset.mem_image_of_mem _ hx)]
-  obtain ⟨U, hU⟩ : ∃ U : Finset ℕ, U = L.image (fun q => (q + 1) / 2 ^ (q + 1).factorization 2) :=
+  obtain ⟨U, hU⟩ : ∃ U : Finset ℕ, U = imgL L :=
     ⟨_, rfl⟩
   rw [← hU]
   have h3 : ∀ u ∈ U, 3 ≤ u ∧ u % 3 ≠ 0 ∧
@@ -1144,12 +1127,13 @@ theorem nleaf3 {N : Finset ℕ} (hN : ∀ z ∈ N, z.Prime ∧ 2100 ≤ z) (D : 
     refine ⟨by omega, fun h30 => ?_, h0, hne1, hr⟩
     have := (hN 3 (hr 3 (by norm_num) (Nat.dvd_of_mod_eq_zero h30))).2
     omega
-  have hx0 : ∀ u ∈ U, (0 : ℚ) ≤ (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)) := fun u hu' => by
+  have hx0 : ∀ u ∈ U, (0 : ℚ) ≤ q8f u := fun u hu' => by
     have huq : (3 : ℚ) ≤ u := by exact_mod_cast (h3 u hu').1
+    unfold q8f
     split_ifs
     · exact div_nonneg (by norm_num) (by linarith)
     · exact div_nonneg (by norm_num) (by linarith)
-  refine (Finset.prod_le_prod (g := fun u : ℕ => 1 + (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)))
+  refine (Finset.prod_le_prod (g := fun u : ℕ => 1 + q8f u)
     (fun u _ => Finset.prod_nonneg fun x hx => ?_) (fun u hu' => ?_)).trans ?_
   · obtain ⟨h2, _, _, _⟩ := hL x (Finset.mem_filter.mp hx).1
     have hx1 : 1 ≤ x := by omega
@@ -1160,16 +1144,16 @@ theorem nleaf3 {N : Finset ℕ} (hN : ∀ z ∈ N, z.Prime ∧ 2100 ≤ z) (D : 
       obtain ⟨h0, hodd, hk, he⟩ := hu q hqL
       exact ⟨(hL q hqL).2.1, _, hk, by rw [← hqu]; exact he⟩)
   have hσ := hD U (fun u hu' => (h3 u hu').2.2)
-  have hL1 := one_sub_sum_mul_prod_le U (fun u : ℕ => (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2))) hx0
-  have hP0 : (0 : ℚ) ≤ ∏ u ∈ U, (1 + (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2))) :=
+  have hL1 := one_sub_sum_mul_prod_le U (fun u : ℕ => q8f u) hx0
+  have hP0 : (0 : ℚ) ≤ ∏ u ∈ U, (1 + q8f u) :=
     Finset.prod_nonneg fun u hu' => by linarith [hx0 u hu']
   rw [le_div_iff₀ (by linarith)]
-  have hcmp : (1 : ℚ) - D ≤ 1 - ∑ u ∈ U, (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)) := by linarith
+  have hcmp : (1 : ℚ) - D ≤ 1 - ∑ u ∈ U, q8f u := by linarith
   nlinarith [mul_le_mul_of_nonneg_right hcmp hP0]
 
 -- x(u) ≤ (4/3) (3c/(3c - 4)) / u for u ≥ c.
 theorem xw_le {u c : ℕ} (hc : 2 ≤ c) (hu : c ≤ u) :
-    (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)) ≤ 4 / 3 * (3 * (c : ℚ) / (3 * (c : ℚ) - 4)) * (1 / (u : ℚ)) := by
+    q8f u ≤ 4 / 3 * (3 * (c : ℚ) / (3 * (c : ℚ) - 4)) * (1 / (u : ℚ)) := by
   have hcq : (2 : ℚ) ≤ c := by exact_mod_cast hc
   have huq : (c : ℚ) ≤ u := by exact_mod_cast hu
   have h1 : 4 / (3 * (u : ℚ) - 4) ≤ 4 / 3 * (3 * (c : ℚ) / (3 * (c : ℚ) - 4)) * (1 / (u : ℚ)) := by
@@ -1178,6 +1162,7 @@ theorem xw_le {u c : ℕ} (hc : 2 ≤ c) (hu : c ≤ u) :
       field_simp
     rw [e, div_le_div_iff₀ (by linarith) (by nlinarith)]
     nlinarith
+  unfold q8f
   split_ifs
   · exact h1
   · refine le_trans ?_ h1
@@ -1188,14 +1173,14 @@ theorem xw_le {u c : ℕ} (hc : 2 ≤ c) (hu : c ≤ u) :
 theorem sumD_two {N : Finset ℕ} (hN : ∀ z ∈ N, z.Prime ∧ 2622 ≤ z)
     (hY5 : ∏ z ∈ N, (1 + 5 / (z : ℚ)) ≤ 2101 / 2097) (U : Finset ℕ)
     (hU : ∀ u ∈ U, u ≠ 0 ∧ u ≠ 1 ∧ ∀ r : ℕ, r.Prime → r ∣ u → r ∈ N) :
-    ∑ u ∈ U, (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)) ≤ 4 / 3 * (7866 / 7862) * (1 / 5 * (2622 / 2621) * (4 / 2097)) := by
+    ∑ u ∈ U, q8f u ≤ 4 / 3 * (7866 / 7862) * (1 / 5 * (2622 / 2621) * (4 / 2097)) := by
   have hUge : ∀ u ∈ U, 2622 ≤ u := fun u hu' => by
     obtain ⟨h0, h1, hr⟩ := hU u hu'
     have hmem := hr _ (Nat.minFac_prime h1) (Nat.minFac_dvd u)
     have := (hN _ hmem).2
     have := Nat.minFac_le (Nat.pos_of_ne_zero h0)
     omega
-  have hstep : ∑ u ∈ U, (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)) ≤
+  have hstep : ∑ u ∈ U, q8f u ≤
       ∑ u ∈ U, 4 / 3 * (7866 / 7862) * (1 / (u : ℚ)) := by
     refine Finset.sum_le_sum fun u hu' => ?_
     have h := xw_le (c := 2622) (by norm_num) (hUge u hu')
@@ -1249,29 +1234,31 @@ theorem sumD_two {N : Finset ℕ} (hN : ∀ z ∈ N, z.Prime ∧ 2622 ≤ z)
 -- other u (powers z^j, j ≥ 2) sum to at most 1/(z(z - 1)) in 1/u.
 theorem sumD_one {z : ℕ} (hz : z.Prime) (hz2 : 2100 ≤ z) (hz3 : z % 3 = 2) (U : Finset ℕ)
     (hU : ∀ u ∈ U, u ≠ 0 ∧ u ≠ 1 ∧ ∀ r : ℕ, r.Prime → r ∣ u → r ∈ ({z} : Finset ℕ)) :
-    ∑ u ∈ U, (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)) ≤ 4 / 3 * (7866 / 7862) * (1 / 5 * (2622 / 2621) * (4 / 2097)) := by
+    ∑ u ∈ U, q8f u ≤ 4 / 3 * (7866 / 7862) * (1 / 5 * (2622 / 2621) * (4 / 2097)) := by
   have hzq : (2100 : ℚ) ≤ z := by exact_mod_cast hz2
   have hUge : ∀ u ∈ U, 2100 ≤ u := fun u hu' => by
     obtain ⟨h0, h1, hr⟩ := hU u hu'
     have hmem := Finset.mem_singleton.mp (hr _ (Nat.minFac_prime h1) (Nat.minFac_dvd u))
     have := Nat.minFac_le (Nat.pos_of_ne_zero h0)
     omega
-  have hx0 : ∀ u ∈ insert z U, (0 : ℚ) ≤ (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)) := fun u hu' => by
+  have hx0 : ∀ u ∈ insert z U, (0 : ℚ) ≤ q8f u := fun u hu' => by
     have huq : (2100 : ℚ) ≤ u := by
       rcases Finset.mem_insert.mp hu' with rfl | h
       · exact hzq
       · exact_mod_cast hUge u h
+    unfold q8f
     split_ifs
     · exact div_nonneg (by norm_num) (by linarith)
     · exact div_nonneg (by norm_num) (by linarith)
   have hsub := Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_insert z U)
-    (fun u hu' _ => hx0 u hu') (f := fun u : ℕ => (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)))
+    (fun u hu' _ => hx0 u hu') (f := fun u : ℕ => q8f u)
+  unfold q8f at hsub
   rw [← Finset.add_sum_erase _ _ (Finset.mem_insert_self z U), Finset.erase_insert_eq_erase,
     if_neg (by omega)] at hsub
   have hfz : 2 / (3 * (z : ℚ) - 2) ≤ 2 / 6298 := by
     rw [div_le_div_iff₀ (by linarith) (by norm_num)]
     linarith
-  have hstep : ∑ u ∈ U.erase z, (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)) ≤
+  have hstep : ∑ u ∈ U.erase z, q8f u ≤
       ∑ u ∈ U.erase z, 4 / 3 * (6300 / 6296) * (1 / (u : ℚ)) := by
     refine Finset.sum_le_sum fun u hu' => ?_
     have h := xw_le (c := 2100) (by norm_num) (hUge u (Finset.mem_of_mem_erase hu'))
@@ -1314,13 +1301,7 @@ theorem sumD_one {z : ℕ} (hz : z.Prime) (hz2 : 2100 ≤ z) (hz3 : z % 3 = 2) (
   norm_num at hstep this ⊢
   linarith
 
-end Erdos1052C11
 
-namespace Erdos1052C11
-
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 hiding H1 H2 main
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H2_R1 hiding H1 H2 main
-open Erdos1052C7
 -- The Mersenne leaves with an explicit weight at 8191.
 theorem mersenne_bound11 (β : ℕ → ℚ) (L : Finset ℕ) (hLp : ∀ q ∈ L, q.Prime)
     (hLm : ∀ q ∈ L, ∃ k, q + 1 = 2 ^ k)
@@ -1349,14 +1330,14 @@ theorem mersenne_bound11 (β : ℕ → ℚ) (L : Finset ℕ) (hLp : ∀ q ∈ L,
         Finset.prod_insert (by decide), Finset.prod_singleton]
       ring
     rwa [e] at h
-  have hmemT : ∀ q ∈ L.filter (fun q => ¬ q < 8191), q ∈ L ∧ 8191 ≤ q := fun q hq => by
+  have hmemT : ∀ q ∈ bigL L, q ∈ L ∧ 8191 ≤ q := fun q hq => by
     obtain ⟨h1, h2⟩ := Finset.mem_filter.mp hq
     exact ⟨h1, by omega⟩
-  have hsplit2 := Finset.prod_filter_mul_prod_filter_not (L.filter (fun q => ¬ q < 8191))
+  have hsplit2 := Finset.prod_filter_mul_prod_filter_not (bigL L)
     (fun q => q < 131071) β
-  have hmid : ∏ q ∈ (L.filter (fun q => ¬ q < 8191)).filter (fun q => q < 131071), β q ≤
+  have hmid : ∏ q ∈ (q8m L), β q ≤
       β 8191 := by
-    have hsub : (L.filter (fun q => ¬ q < 8191)).filter (fun q => q < 131071) ⊆ {8191} := by
+    have hsub : (q8m L) ⊆ {8191} := by
       intro q hq
       obtain ⟨hqL2, hlt⟩ := Finset.mem_filter.mp hq
       obtain ⟨hqL, hge⟩ := hmemT q hqL2
@@ -1368,14 +1349,14 @@ theorem mersenne_bound11 (β : ℕ → ℚ) (L : Finset ℕ) (hLp : ∀ q ∈ L,
       (fun i hi => (hLβ i (hmemT i (Finset.mem_filter.mp hi).1).1).1.le)
       (fun i hi _ => by rw [Finset.mem_singleton.mp hi]; exact h8)
     rwa [Finset.prod_singleton] at h
-  have htail : ∏ q ∈ (L.filter (fun q => ¬ q < 8191)).filter (fun q => ¬ q < 131071), β q ≤
+  have htail : ∏ q ∈ (bigL L).filter (fun q => ¬ q < 131071), β q ≤
       32768 / 32767 := by
-    have hmemT2 : ∀ q ∈ (L.filter (fun q => ¬ q < 8191)).filter (fun q => ¬ q < 131071),
+    have hmemT2 : ∀ q ∈ (bigL L).filter (fun q => ¬ q < 131071),
         q ∈ L ∧ 131071 ≤ q := fun q hq => by
       obtain ⟨h1, h2⟩ := Finset.mem_filter.mp hq
       exact ⟨(hmemT q h1).1, by omega⟩
-    have hle : ∏ q ∈ (L.filter (fun q => ¬ q < 8191)).filter (fun q => ¬ q < 131071), β q ≤
-        ∏ q ∈ (L.filter (fun q => ¬ q < 8191)).filter (fun q => ¬ q < 131071),
+    have hle : ∏ q ∈ (bigL L).filter (fun q => ¬ q < 131071), β q ≤
+        ∏ q ∈ (bigL L).filter (fun q => ¬ q < 131071),
           (((q : ℚ) + 1) / ((q : ℚ) - 1)) :=
       Finset.prod_le_prod (fun q hq => (hLβ q (hmemT2 q hq).1).1.le)
         (fun q hq => (hLβ q (hmemT2 q hq).1).2)
@@ -1392,11 +1373,11 @@ theorem mersenne_bound11 (β : ℕ → ℚ) (L : Finset ℕ) (hLp : ∀ q ∈ L,
         omega)
     refine hle.trans (htb.trans ?_)
     norm_num
-  have hnn1 : (0 : ℚ) ≤ ∏ q ∈ L.filter (fun q => ¬ q < 8191), β q :=
+  have hnn1 : (0 : ℚ) ≤ ∏ q ∈ bigL L, β q :=
     Finset.prod_nonneg fun q hq => (hLβ q (hmemT q hq).1).1.le
-  have hnnA : (0 : ℚ) ≤ ∏ q ∈ (L.filter (fun q => ¬ q < 8191)).filter (fun q => q < 131071), β q :=
+  have hnnA : (0 : ℚ) ≤ ∏ q ∈ (q8m L), β q :=
     Finset.prod_nonneg fun q hq => (hLβ q (hmemT q (Finset.mem_filter.mp hq).1).1).1.le
-  have hnnB : (0 : ℚ) ≤ ∏ q ∈ (L.filter (fun q => ¬ q < 8191)).filter (fun q => ¬ q < 131071), β q :=
+  have hnnB : (0 : ℚ) ≤ ∏ q ∈ (bigL L).filter (fun q => ¬ q < 131071), β q :=
     Finset.prod_nonneg fun q hq => (hLβ q (hmemT q (Finset.mem_filter.mp hq).1).1).1.le
   have hM : (0 : ℚ) ≤ β 3 * β 7 * β 31 * β 127 := by
     obtain ⟨a, b, c, d⟩ := h1
@@ -1417,7 +1398,7 @@ theorem masterU {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧
     (hKr : (K' : ℚ) / K ≤ 1 + 1 / (2097 * 2100))
     (hNb : ∀ z ∈ N, 2100 ≤ z) (D : ℚ) (hD1 : D < 1)
     (hD : ∀ U : Finset ℕ, (∀ u ∈ U, u ≠ 0 ∧ u ≠ 1 ∧ ∀ r : ℕ, r.Prime → r ∣ u → r ∈ N) →
-      ∑ u ∈ U, (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)) ≤ D)
+      ∑ u ∈ U, q8f u ≤ D)
     (E : (2 ^ m + 1) * K' * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * K * ∏ p ∈ P, p) (hm : 20 ≤ m)
     (T3 : ∀ p ∈ P, 3 ∣ p + 1 → p = 5)
     (β : ℕ → ℚ)
@@ -1469,10 +1450,10 @@ theorem masterU {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧
     · exact absurd (hgP q hqP h) hgq
   have hLP : ∀ q ∈ P.filter (fun q => g q ∉ P), q ∈ P := fun q hq => (Finset.mem_filter.mp hq).1
   have hsplit := Finset.prod_filter_mul_prod_filter_not (P.filter (fun q => g q ∉ P))
-    (fun q => (q + 1) / 2 ^ (q + 1).factorization 2 ≠ 1) β
+    (fun q => (q + 1) / 2 ^ f2 q ≠ 1) β
   have hs0 : (0 : ℚ) ≤ (N.card : ℚ) := Nat.cast_nonneg _
   have hzleaves : ∏ q ∈ (P.filter (fun q => g q ∉ P)).filter
-        (fun q => (q + 1) / 2 ^ (q + 1).factorization 2 ≠ 1), β q ≤
+        (fun q => (q + 1) / 2 ^ f2 q ≠ 1), β q ≤
       1 / (1 - D) := by
     refine (Finset.prod_le_prod
       (fun q hq => (hβpos q (hLP q (Finset.mem_filter.mp hq).1)).le)
@@ -1501,17 +1482,17 @@ theorem masterU {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧
       interval_cases d <;> omega
     exact ⟨h2, by omega, hne, hleaf q hqL⟩
   have hmleaves : ∏ q ∈ (P.filter (fun q => g q ∉ P)).filter
-        (fun q => ¬ (q + 1) / 2 ^ (q + 1).factorization 2 ≠ 1), β q ≤
+        (fun q => ¬ (q + 1) / 2 ^ f2 q ≠ 1), β q ≤
       (β 3 * β 7 * β 31 * β 127) * (β 8191 * (32768 / 32767)) := by
     refine mersenne_bound11 β _ (fun q hq => (hP q (hLP q (Finset.mem_filter.mp hq).1)).1)
       (fun q hq => ?_)
       (fun q hq => ⟨hβpos q (hLP q (Finset.mem_filter.mp hq).1),
         (hB q (hLP q (Finset.mem_filter.mp hq).1)).2⟩) h1 h8
     obtain ⟨hqL, hzd⟩ := Finset.mem_filter.mp hq
-    have h1' : (q + 1) / 2 ^ (q + 1).factorization 2 = 1 := not_not.mp hzd
+    have h1' : (q + 1) / 2 ^ f2 q = 1 := not_not.mp hzd
     have hmul := Nat.ordProj_mul_ordCompl_eq_self (q + 1) 2
     rw [h1', mul_one] at hmul
-    exact ⟨(q + 1).factorization 2, hmul.symm⟩
+    exact ⟨f2 q, hmul.symm⟩
   have hM0 : (0 : ℚ) ≤ (β 3 * β 7 * β 31 * β 127) * (β 8191 * (32768 / 32767)) := by
     obtain ⟨a, b, c, d⟩ := h1
     have h3 : (0 : ℚ) ≤ β 3 := by linarith
@@ -1565,13 +1546,7 @@ theorem masterU {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧
   rw [hEq, e2] at hC
   linarith
 
-end Erdos1052C11
 
-namespace Erdos1052C11
-
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 hiding H1 H2 main
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H2_R1 hiding H1 H2 main
-open Erdos1052C7 Erdos1052C9
 -- The parent of 1663 (all odd prime factors of p + 1 at least 1663, 1663² ∤ p + 1) is at least
 -- 3405823 = 3326 * 2^10 - 1 (the numbers 3326 * 2^e - 1, e ≤ 9, are composite).
 theorem T1663z {p : ℕ} (hp : p.Prime) (hd : 1663 ∣ p + 1) (hsq : ¬ 1663 * 1663 ∣ p + 1)
@@ -1692,13 +1667,7 @@ theorem m_ge_20 {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧
   have := (Nat.pow_dvd_pow_iff_le_right (by norm_num : 1 < 2)).mp h
   omega
 
-end Erdos1052C11
 
-namespace Erdos1052C11
-
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 hiding H1 H2 main
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H2_R1 hiding H1 H2 main
-open Erdos1052C7 Erdos1052C9
 -- The joint 631 ∧ 1663 family: impossible for m ≥ 20.  Chains 3 ← 5 ← 79 ← 631 (parent of 631
 -- ≥ 808941), 7 ← 13 ← 1663 (parent of 1663 ≥ 3405823), Mersenne leaf 8191 ← 16381 (parent of 8191:
 -- 16381, 262111 or ≥ 524223; parent of 16381 ≥ 1048383), mod-3 leaf bound D (hypothesis hD).
@@ -1708,7 +1677,7 @@ theorem node_joint {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime 
     (hKr : (K' : ℚ) / K ≤ 1 + 1 / (2097 * 2100))
     (hNb : ∀ z ∈ N, 2100 ≤ z)
     (hD : ∀ U : Finset ℕ, (∀ u ∈ U, u ≠ 0 ∧ u ≠ 1 ∧ ∀ r : ℕ, r.Prime → r ∣ u → r ∈ N) →
-      ∑ u ∈ U, (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)) ≤ 4 / 3 * (7866 / 7862) * (1 / 5 * (2622 / 2621) * (4 / 2097)))
+      ∑ u ∈ U, q8f u ≤ 4 / 3 * (7866 / 7862) * (1 / 5 * (2622 / 2621) * (4 / 2097)))
     (E : (2 ^ m + 1) * K' * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * K * ∏ p ∈ P, p) (hm : 20 ≤ m)
     (T3 : ∀ p ∈ P, 3 ∣ p + 1 → p = 5) (T5 : ∀ p ∈ P, 5 ∣ p + 1 → p = 79)
     (h31 : 31 ∉ P) (h127 : 127 ∉ P)
@@ -1880,13 +1849,7 @@ theorem ge_2622 {N : Finset ℕ} (hN0 : ∀ z ∈ N, z ≠ 0)
   have : (5 : ℚ) / 2621 ≤ 5 / (z : ℚ) := div_le_div_of_nonneg_left (by norm_num) hzpos hz'
   linarith
 
-end Erdos1052C11
 
-namespace Erdos1052C11
-
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 hiding H1 H2 main
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H2_R1 hiding H1 H2 main
-open Erdos1052C7 Erdos1052C9
 -- The joint 631 ∧ 1663 family (hypotheses of step H1 or H2 of R1.H2.R1.H2.R1.H2.R1 together with
 -- both 631 ∣ n and 1663 ∣ n): a = 0.
 theorem joint_zero {n : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
@@ -1946,7 +1909,7 @@ theorem joint_zero {n : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
   have hm20 := m_ge_20 hP hK (big_notMem hNb (by norm_num)) E hA
   obtain ⟨z, hzS, -, hz3⟩ := hres
   have hD : ∀ U : Finset ℕ, (∀ u ∈ U, u ≠ 0 ∧ u ≠ 1 ∧ ∀ r : ℕ, r.Prime → r ∣ u → r ∈ S) →
-      ∑ u ∈ U, (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)) ≤ 4 / 3 * (7866 / 7862) * (1 / 5 * (2622 / 2621) * (4 / 2097)) := by
+      ∑ u ∈ U, q8f u ≤ 4 / 3 * (7866 / 7862) * (1 / 5 * (2622 / 2621) * (4 / 2097)) := by
     by_cases hc : S.card = 1
     · obtain ⟨w, hw⟩ := Finset.card_eq_one.mp hc
       have hzw : z = w := by

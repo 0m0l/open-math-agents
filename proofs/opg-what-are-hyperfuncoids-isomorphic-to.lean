@@ -1,151 +1,126 @@
 import OMAStatements.S_opg_what_are_hyperfuncoids_isomorphic_to
-import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.Data.Set.Prod
+import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Data.Fintype.Prod
 
 open OMA.S_opg_what_are_hyperfuncoids_isomorphic_to
 
-namespace HyperfuncoidCounterexample
+namespace OMA.P_opg_what_are_hyperfuncoids_isomorphic_to
 
-lemma box_mem_gamma {ι : Type} {A : ι → Type} (B : ∀ i, Set (A i)) :
-    Set.univ.pi B ∈ Gamma A := by
+abbrev G := Gamma (fun _ : ℕ => ℕ)
+
+lemma box_mem (B : ℕ → Set ℕ) : Set.univ.pi B ∈ G := by
   refine ⟨1, fun _ => B, ?_⟩
   ext x
-  constructor
-  · intro hx
-    exact Set.mem_iUnion.mpr ⟨0, hx⟩
-  · intro hx
-    obtain ⟨_, hx⟩ := Set.mem_iUnion.mp hx
-    exact hx
+  simp
 
-lemma inter_mem_gamma {ι : Type} {A : ι → Type} {S T : Set (∀ i, A i)}
-    (hS : S ∈ Gamma A) (hT : T ∈ Gamma A) : S ∩ T ∈ Gamma A := by
-  obtain ⟨m, B, rfl⟩ := hS
-  obtain ⟨n, C, rfl⟩ := hT
-  let e : Fin m × Fin n ≃ Fin (m * n) := finProdFinEquiv
-  refine ⟨m * n, fun k i => B (e.symm k).1 i ∩ C (e.symm k).2 i, ?_⟩
+lemma univ_mem_G : Set.univ ∈ G := by
+  simpa only [Set.pi_univ] using box_mem (fun _ => Set.univ)
+
+lemma inter_mem_G {S T : Set (ℕ → ℕ)} (hs : S ∈ G) (ht : T ∈ G) :
+    S ∩ T ∈ G := by
+  obtain ⟨n, B, rfl⟩ := hs
+  obtain ⟨m, C, rfl⟩ := ht
+  let e := Fintype.equivFin (Fin n × Fin m)
+  refine ⟨Fintype.card (Fin n × Fin m),
+    fun k i => B (e.symm k).1 i ∩ C (e.symm k).2 i, ?_⟩
   ext x
+  simp only [Set.mem_inter_iff, Set.mem_iUnion]
   constructor
-  · rintro ⟨hxB, hxC⟩
-    obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hxB
-    obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hxC
-    apply Set.mem_iUnion.mpr
-    refine ⟨e (j, k), Set.mem_univ_pi.mpr ?_⟩
-    intro i
-    have hi : x i ∈ B j i ∩ C k i :=
-      ⟨Set.mem_univ_pi.mp hj i, Set.mem_univ_pi.mp hk i⟩
-    simpa only [Equiv.symm_apply_apply] using hi
-  · intro hx
-    obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hx
-    refine ⟨Set.mem_iUnion.mpr ⟨(e.symm k).1, Set.mem_univ_pi.mpr ?_⟩,
-      Set.mem_iUnion.mpr ⟨(e.symm k).2, Set.mem_univ_pi.mpr ?_⟩⟩
-    · exact fun i => (Set.mem_univ_pi.mp hk i).1
-    · exact fun i => (Set.mem_univ_pi.mp hk i).2
+  · rintro ⟨⟨j, hj⟩, ⟨k, hk⟩⟩
+    refine ⟨e (j,k), ?_⟩
+    rw [e.symm_apply_apply]
+    exact Set.mem_pi.mpr fun i hi =>
+      ⟨Set.mem_pi.mp hj i hi, Set.mem_pi.mp hk i hi⟩
+  · rintro ⟨l, hl⟩
+    exact ⟨⟨(e.symm l).1, Set.mem_pi.mpr fun i hi =>
+        (Set.mem_pi.mp hl i hi).1⟩,
+      ⟨(e.symm l).2, Set.mem_pi.mpr fun i hi =>
+        (Set.mem_pi.mp hl i hi).2⟩⟩
 
-def zeroSequence : ℕ → Bool := fun _ => false
+def z : ℕ → ℕ := fun _ => 0
 
-def zeroPrefix (n : ℕ) : Set (ℕ → Bool) :=
-  {x | ∀ i < n, x i = false}
+def cyl (n : ℕ) : Set (ℕ → ℕ) :=
+  Set.univ.pi (fun i => if i < n then {0} else Set.univ)
 
-lemma prefix_mem_gamma (n : ℕ) : zeroPrefix n ∈ Gamma (fun _ : ℕ => Bool) := by
-  have h : zeroPrefix n = Set.univ.pi (fun i => if i < n then {false} else Set.univ) := by
-    ext x
-    rw [Set.mem_univ_pi]
-    change (∀ i < n, x i = false) ↔ _
-    constructor
-    · intro hx i
-      by_cases hi : i < n
-      · simpa [hi] using hx i hi
-      · simp [hi]
-    · intro hx i hi
-      simpa [hi] using hx i
-  rw [h]
-  exact box_mem_gamma _
+lemma cyl_mem_G (n : ℕ) : cyl n ∈ G := box_mem _
 
-lemma singleton_mem_gamma : {zeroSequence} ∈ Gamma (fun _ : ℕ => Bool) := by
-  have h : ({zeroSequence} : Set (ℕ → Bool)) =
-      Set.univ.pi (fun _ => ({false} : Set Bool)) := by
-    ext x
-    rw [Set.mem_singleton_iff, Set.mem_univ_pi]
-    exact ⟨fun h i => congrFun h i, fun h => funext h⟩
-  rw [h]
-  exact box_mem_gamma _
+lemma mem_cyl (x : ℕ → ℕ) (n : ℕ) :
+    x ∈ cyl n ↔ ∀ i < n, x i = 0 := by
+  simp only [cyl, Set.mem_pi, Set.mem_univ, true_implies]
+  constructor
+  · intro h i hi
+    simpa [hi] using h i
+  · intro h i
+    by_cases hi : i < n
+    · simpa [hi] using h i hi
+    · simp [hi]
 
-lemma univ_mem_gamma : Set.univ ∈ Gamma (fun _ : ℕ => Bool) := by
-  have h : Set.univ.pi (fun _ : ℕ => (Set.univ : Set Bool)) = Set.univ := by
-    ext x
-    exact ⟨fun _ => Set.mem_univ _, fun _ => Set.mem_univ_pi.mpr fun _ => Set.mem_univ _⟩
-  rw [← h]
-  exact box_mem_gamma _
+lemma z_mem_cyl (n : ℕ) : z ∈ cyl n := (mem_cyl z n).mpr fun _ _ => rfl
 
-def principal : Hyperfuncoid (fun _ : ℕ => Bool) where
-  sets := {S | S ∈ Gamma (fun _ : ℕ => Bool) ∧ zeroSequence ∈ S}
+def H₁ : Hyperfuncoid (fun _ : ℕ => ℕ) where
+  sets := {S | S ∈ G ∧ z ∈ S}
   subset_gamma := fun _ h => h.1
-  univ_mem := ⟨univ_mem_gamma, Set.mem_univ _⟩
-  inter_mem := fun hS hT => ⟨inter_mem_gamma hS.1 hT.1, ⟨hS.2, hT.2⟩⟩
-  upward := fun hS hT hST => ⟨hT, hST hS.2⟩
+  univ_mem := ⟨univ_mem_G, trivial⟩
+  inter_mem := fun hs ht => ⟨inter_mem_G hs.1 ht.1, ⟨hs.2, ht.2⟩⟩
+  upward := fun hs ht hst => ⟨ht, hst hs.2⟩
 
-def prefixFilter : Hyperfuncoid (fun _ : ℕ => Bool) where
-  sets := {S | S ∈ Gamma (fun _ : ℕ => Bool) ∧ ∃ n, zeroPrefix n ⊆ S}
+def H₂ : Hyperfuncoid (fun _ : ℕ => ℕ) where
+  sets := {S | S ∈ G ∧ ∃ n, cyl n ⊆ S}
   subset_gamma := fun _ h => h.1
-  univ_mem := ⟨univ_mem_gamma, ⟨0, fun _ _ => Set.mem_univ _⟩⟩
+  univ_mem := ⟨univ_mem_G, 0, Set.subset_univ _⟩
   inter_mem := by
-    rintro S T ⟨hS, m, hm⟩ ⟨hT, n, hn⟩
-    refine ⟨inter_mem_gamma hS hT, max m n, ?_⟩
+    rintro S T ⟨hs, n, hn⟩ ⟨ht, m, hm⟩
+    refine ⟨inter_mem_G hs ht, max n m, ?_⟩
     intro x hx
-    change ∀ i < max m n, x i = false at hx
-    exact ⟨hm (fun i hi => hx i (lt_of_lt_of_le hi (le_max_left m n))),
-      hn (fun i hi => hx i (lt_of_lt_of_le hi (le_max_right m n)))⟩
-  upward := fun ⟨_, n, hn⟩ hT hST => ⟨hT, n, hn.trans hST⟩
+    exact ⟨hn ((mem_cyl x n).mpr fun i hi =>
+      (mem_cyl x (max n m)).mp hx i (lt_of_lt_of_le hi (le_max_left _ _))),
+      hm ((mem_cyl x m).mpr fun i hi =>
+      (mem_cyl x (max n m)).mp hx i (lt_of_lt_of_le hi (le_max_right _ _)))⟩
+  upward := by
+    rintro S T ⟨_, n, hn⟩ ht hst
+    exact ⟨ht, n, hn.trans hst⟩
 
-lemma zero_singleton_mem_principal : {zeroSequence} ∈ principal.sets :=
-  ⟨singleton_mem_gamma, Set.mem_singleton _⟩
+lemma singleton_mem_G : ({z} : Set (ℕ → ℕ)) ∈ G := by
+  rw [← Set.univ_pi_singleton z]
+  exact box_mem _
 
-lemma principal_ne_prefixFilter : principal ≠ prefixFilter := by
+lemma H_ne : H₁ ≠ H₂ := by
   intro h
-  have hmem : {zeroSequence} ∈ prefixFilter.sets := h ▸ zero_singleton_mem_principal
-  obtain ⟨_, n, hn⟩ := hmem
-  let x : ℕ → Bool := fun i => if i = n then true else false
-  have hx : x ∈ zeroPrefix n := by
-    intro i hi
+  have h₁ : ({z} : Set (ℕ → ℕ)) ∈ H₁.sets := ⟨singleton_mem_G, rfl⟩
+  rw [h] at h₁
+  obtain ⟨_, n, hn⟩ := h₁
+  let x : ℕ → ℕ := fun i => if i = n then 1 else 0
+  have hx : x ∈ cyl n := (mem_cyl x n).mpr fun i hi => by
     simp [x, ne_of_lt hi]
-  have hx0 : x = zeroSequence := Set.mem_singleton_iff.mp (hn hx)
-  have hAtN : x n = zeroSequence n := congrFun hx0 n
-  simp [x, zeroSequence] at hAtN
+  have he : x = z := hn hx
+  have hh := congrFun he n
+  simp [x, z] at hh
 
-lemma mem_meet_principal (L : ℕ → Set Bool) :
-    L ∈ meetFCD principal ↔ zeroSequence ∈ Set.univ.pi L := by
-  constructor
-  · intro h
-    obtain ⟨x, hx, hx0⟩ := h {zeroSequence} zero_singleton_mem_principal
-    simpa only [Set.mem_singleton_iff.mp hx0] using hx
-  · intro h S hS
-    exact ⟨zeroSequence, h, hS.2⟩
-
-lemma mem_meet_prefixFilter (L : ℕ → Set Bool) :
-    L ∈ meetFCD prefixFilter ↔ zeroSequence ∈ Set.univ.pi L := by
-  constructor
-  · intro h
-    apply Set.mem_univ_pi.mpr
-    intro i
-    obtain ⟨x, hx, hp⟩ := h (zeroPrefix (i + 1)) ⟨prefix_mem_gamma _, i + 1, Set.Subset.rfl⟩
-    have hxi : x i = false := hp i (Nat.lt_succ_self i)
-    simpa only [hxi, zeroSequence] using Set.mem_univ_pi.mp hx i
-  · intro h S hS
-    obtain ⟨_, n, hn⟩ := hS
-    have hz : zeroSequence ∈ zeroPrefix n := fun _ _ => rfl
-    exact ⟨zeroSequence, h, hn hz⟩
-
-lemma meet_not_injective : ¬ Function.Injective (meetFCD (A := fun _ : ℕ => Bool)) := by
-  intro h
-  apply principal_ne_prefixFilter
-  apply h
+lemma same_meet : meetFCD H₁ = meetFCD H₂ := by
   ext L
-  exact (mem_meet_principal L).trans (mem_meet_prefixFilter L).symm
+  change (∀ S ∈ H₁.sets, (Set.univ.pi L ∩ S).Nonempty) ↔
+    (∀ S ∈ H₂.sets, (Set.univ.pi L ∩ S).Nonempty)
+  constructor
+  · intro h S hS
+    obtain ⟨hG, n, hn⟩ := hS
+    exact h S ⟨hG, hn (z_mem_cyl n)⟩
+  · intro h S hS
+    refine ⟨z, Set.mem_pi.mpr ?_, hS.2⟩
+    intro i _
+    obtain ⟨x, hxL, hxc⟩ := h (cyl (i+1))
+      ⟨cyl_mem_G _, i+1, Set.Subset.rfl⟩
+    have hxi := (mem_cyl x (i+1)).mp hxc i (Nat.lt_succ_self i)
+    have hx := Set.mem_pi.mp hxL i (Set.mem_univ i)
+    simpa [hxi, z] using hx
 
-end HyperfuncoidCounterexample
+end OMA.P_opg_what_are_hyperfuncoids_isomorphic_to
+
+open OMA.P_opg_what_are_hyperfuncoids_isomorphic_to
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_opg_what_are_hyperfuncoids_isomorphic_to.main) := by
   intro h
-  rcases h ℕ (fun _ => Bool) with hPre | hStar | hComp
-  · exact HyperfuncoidCounterexample.meet_not_injective hPre.1
-  · exact HyperfuncoidCounterexample.meet_not_injective hStar.1
-  · exact HyperfuncoidCounterexample.meet_not_injective hComp.1
+  rcases h ℕ (fun _ => ℕ) with h | h | h
+  · exact H_ne (h.1 same_meet)
+  · exact H_ne (h.1 same_meet)
+  · exact H_ne (h.1 same_meet)

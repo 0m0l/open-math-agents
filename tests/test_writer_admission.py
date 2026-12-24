@@ -1621,5 +1621,115 @@ class PublisherStoreTest(Fixture):
         self.assertIsNone(writer_admission._session)
 
 
+class PersistentSessionTest(unittest.TestCase):
+    """The persistent psql session (no database needed): its write never blocks past the deadline, and a session
+    left unused longer than persistent(idle=...) is not reused (tools/pr_ledger.py sweep speed, review fix 4)."""
+    def test_a_large_query_to_a_psql_that_reads_nothing_times_out(self):
+        # a blocking stdin.write() of more than the pipe holds (64 KB) never returned: the timeout loop came after it
+        import threading
+        session = writer_admission.Session.__new__(writer_admission.Session)
+        session.process = subprocess.Popen(['sleep', '60'], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.addCleanup(lambda: session.process.poll() is None and session.process.kill())
+        got = []
+
+        def run():
+            try:
+                session.run('SELECT ' + 'x' * (1 << 20) + ';', timeout=0.5)
+            except RuntimeError as error:
+                got.append(str(error))
+        worker = threading.Thread(target=run, daemon=True)
+        worker.start()
+        worker.join(5)
+        alive = worker.is_alive()
+        if alive:
+            session.process.kill()   # unblocks the write (broken pipe)
+            worker.join(5)
+        self.assertFalse(alive, 'the write blocked past the timeout')
+        self.assertEqual(got, ['durable acknowledgement could not be confirmed'])
+        self.assertIsNotNone(session.process.poll())   # the session is discarded
+
+    def test_a_session_idle_too_long_is_reopened(self):
+        opened, clock = [], [100.0]
+
+        class Session:
+            def __init__(self):
+                self.process, self.used, self.closed = self, clock[0], False
+                opened.append(self)
+
+            def poll(self):
+                return 0 if self.closed else None
+
+            def run(self, query, timeout=8):
+                self.used = clock[0]
+                return 'ok'
+
+            def close(self):
+                self.closed = True
+        with patch.object(writer_admission, 'Session', Session), patch.object(writer_admission, '_session', None), \
+                patch.object(writer_admission.time, 'monotonic', lambda: clock[0]):
+            with persistent(idle=20):
+                store('SELECT 1;')
+                clock[0] += 10
+                store('SELECT 1;')
+                self.assertEqual(len(opened), 1)
+                clock[0] += 30   # a long wait (a slow GitHub read) between two statements
+                store('SELECT 1;')
+                self.assertEqual(len(opened), 2)
+                self.assertTrue(opened[0].closed)
+                writer_admission.release()   # before a pause: closed now, reopened by the next store()
+                self.assertTrue(opened[1].closed)
+                store('SELECT 1;')
+                self.assertEqual(len(opened), 3)
+            with persistent():   # no idle limit: reused whatever the wait (the publisher's own loop)
+                store('SELECT 1;')
+                clock[0] += 3600
+                store('SELECT 1;')
+                self.assertEqual(len(opened), 4)
+
+    def test_an_answer_that_is_not_utf8_closes_the_session(self):
+        # P2 (sweep speed r14 review): the answer was decoded after the try, so a UnicodeDecodeError escaped with the
+        # session left open (and reused); it is "not confirmed" like any other broken answer
+        echo = ("import sys\n"
+                "for line in sys.stdin.buffer:\n"
+                "    if line.startswith(b'\\\\echo '):\n"
+                "        sys.stdout.buffer.write(b'\\xff\\xfe\\n' + line[6:]); sys.stdout.buffer.flush()\n")
+        session = writer_admission.Session.__new__(writer_admission.Session)
+        session.process = subprocess.Popen([sys.executable, '-c', echo], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.addCleanup(lambda: session.process.poll() is None and session.process.kill())
+        with self.assertRaisesRegex(RuntimeError, 'could not be confirmed'):
+            session.run('SELECT 1;', timeout=5)
+        self.assertIsNotNone(session.process.poll())   # closed, not left for the next store()
+
+    def test_the_last_block_closes_its_session_under_the_lock(self):
+        # P2 (sweep speed r14 review): persistent()'s exit closed the shared session without _session_lock, while the
+        # publisher's admission thread may be running a statement on it
+        held, closed = [False], []
+
+        class Lock:
+            def __enter__(self):
+                held[0] = True
+
+            def __exit__(self, *exc):
+                held[0] = False
+
+        class Session:
+            def __init__(self):
+                self.process, self.used = self, 0
+
+            def poll(self):
+                return None
+
+            def run(self, query, timeout=8):
+                return 'ok'
+
+            def close(self):
+                closed.append(held[0])
+        with patch.object(writer_admission, 'Session', Session), patch.object(writer_admission, '_session', None), \
+                patch.object(writer_admission, '_session_lock', Lock()):
+            with persistent():
+                store('SELECT 1;')
+        self.assertEqual(closed, [True])
+
+
 if __name__ == '__main__':
     unittest.main()

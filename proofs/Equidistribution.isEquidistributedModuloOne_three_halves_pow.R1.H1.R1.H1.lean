@@ -3,7 +3,7 @@ import OMAReductions.R_Equidistribution_isEquidistributedModuloOne_three_halves_
 -- Step Equidistribution.isEquidistributedModuloOne_three_halves_pow.R1.H1.R1.H1: hypothesis H1 of reduction Equidistribution.isEquidistributedModuloOne_three_halves_pow.R1.H1.R1
 -- Credit: @ryanchard
 
-open Filter
+open Filter Complex Real
 open scoped Topology
 
 theorem OMA.solution :
@@ -21,20 +21,20 @@ theorem OMA.solution :
   set C := ∑ m ∈ Finset.range N, Real.cos (2 * Real.pi * (h : ℝ) * (3 / 2 : ℝ) ^ m)
   set S := ∑ m ∈ Finset.range N, Real.sin (2 * Real.pi * (h : ℝ) * (3 / 2 : ℝ) ^ m)
   have hsum : (∑ m ∈ Finset.range N,
-      Complex.exp (2 * Real.pi * Complex.I * (h : ℂ) * (((3 / 2 : ℝ) ^ m : ℝ) : ℂ)))
-      = (C : ℂ) + (S : ℂ) * Complex.I := by
-    simp only [C, S, Complex.ofReal_sum, Finset.sum_mul, ← Finset.sum_add_distrib]
+      Complex.exp (2 * Real.pi * I * (h : ℂ) * (((3 / 2 : ℝ) ^ m : ℝ) : ℂ)))
+      = (C : ℂ) + (S : ℂ) * I := by
+    simp only [C, S, ofReal_sum, Finset.sum_mul, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun m _ => ?_
-    have : (2 * Real.pi * Complex.I * (h : ℂ) * (((3 / 2 : ℝ) ^ m : ℝ) : ℂ))
-        = ((2 * Real.pi * (h : ℝ) * (3 / 2 : ℝ) ^ m : ℝ) : ℂ) * Complex.I := by
+    have : (2 * Real.pi * I * (h : ℂ) * (((3 / 2 : ℝ) ^ m : ℝ) : ℂ))
+        = ((2 * Real.pi * (h : ℝ) * (3 / 2 : ℝ) ^ m : ℝ) : ℂ) * I := by
       push_cast; ring
-    rw [this, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
+    rw [this, exp_mul_I, ← ofReal_cos, ← ofReal_sin]
   rw [dist_zero_right, hsum, norm_div, Complex.norm_natCast,
     div_lt_iff₀ (by linarith)]
-  calc ‖(C : ℂ) + (S : ℂ) * Complex.I‖ ≤ |C| + |S| := by
+  calc ‖(C : ℂ) + (S : ℂ) * I‖ ≤ |C| + |S| := by
         refine (norm_add_le _ _).trans ?_
-        rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Complex.norm_real,
-          Real.norm_eq_abs, Real.norm_eq_abs]
+        rw [norm_mul, norm_I, mul_one, norm_real, norm_real,
+          norm_eq_abs, norm_eq_abs]
     _ ≤ 2 * N / k := by
         rw [le_div_iff₀ hkpos]; linarith
     _ < ε * N := by

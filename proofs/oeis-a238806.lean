@@ -162,13 +162,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a238806.main := by
   · have hp : ((1 : PowerSeries ℚ) - X) ^ 4 = 1 - 4 * X + 6 * X ^ 2 - 4 * X ^ 3 + X ^ 4 := by ring
     rw [hp]
     ext n
-    have n3 : (3 : PowerSeries ℚ) = PowerSeries.C 3 := (map_ofNat (PowerSeries.C) 3).symm
-    have n4 : (4 : PowerSeries ℚ) = PowerSeries.C 4 := (map_ofNat (PowerSeries.C) 4).symm
-    have n6 : (6 : PowerSeries ℚ) = PowerSeries.C 6 := (map_ofNat (PowerSeries.C) 6).symm
-    have n8 : (8 : PowerSeries ℚ) = PowerSeries.C 8 := (map_ofNat (PowerSeries.C) 8).symm
+    have n3 : (3 : PowerSeries ℚ) = C 3 := (map_ofNat (C) 3).symm
+    have n4 : (4 : PowerSeries ℚ) = C 4 := (map_ofNat (C) 4).symm
+    have n6 : (6 : PowerSeries ℚ) = C 6 := (map_ofNat (C) 6).symm
+    have n8 : (8 : PowerSeries ℚ) = C 8 := (map_ofNat (C) 8).symm
     rw [n3, n4, n6]
-    have hf : ∀ f : PowerSeries ℚ, f * (1 - PowerSeries.C 4 * X + PowerSeries.C 6 * X ^ 2 - PowerSeries.C 4 * X ^ 3 + X ^ 4) =
-        f - PowerSeries.C 4 * (f * X ^ 1) + PowerSeries.C 6 * (f * X ^ 2) - PowerSeries.C 4 * (f * X ^ 3) + f * X ^ 4 := by
+    have hf : ∀ f : PowerSeries ℚ, f * (1 - C 4 * X + C 6 * X ^ 2 - C 4 * X ^ 3 + X ^ 4) =
+        f - C 4 * (f * X ^ 1) + C 6 * (f * X ^ 2) - C 4 * (f * X ^ 3) + f * X ^ 4 := by
       intro f; ring
     rw [hf]
     have hr : ∀ m : ℕ, ((a (m + 5) : ℚ) - 4 * a (m + 4) + 6 * a (m + 3) - 4 * a (m + 2) + a (m + 1)) = 0 := by
@@ -178,14 +178,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a238806.main := by
         rw [this]
       push_cast at h'
       linarith
-    simp only [map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_mk]
+    simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_mk]
     rcases n with _ | _ | _ | _ | n
     · simp [a1]
-    · simp [a1, a2, PowerSeries.coeff_X_pow, PowerSeries.coeff_X, PowerSeries.coeff_one]; norm_num
-    · simp [a1, a2, a3, PowerSeries.coeff_X_pow, PowerSeries.coeff_X, PowerSeries.coeff_one]; norm_num
-    · simp [a1, a2, a3, a4, PowerSeries.coeff_X_pow, PowerSeries.coeff_X, PowerSeries.coeff_one]; norm_num
+    · simp [a1, a2, coeff_X_pow, coeff_X, coeff_one]; norm_num
+    · simp [a1, a2, a3, coeff_X_pow, coeff_X, coeff_one]; norm_num
+    · simp [a1, a2, a3, a4, coeff_X_pow, coeff_X, coeff_one]; norm_num
     · have := hr n
-      simp [PowerSeries.coeff_X_pow, PowerSeries.coeff_X]
+      simp [coeff_X_pow, coeff_X]
       exact this
   · intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩

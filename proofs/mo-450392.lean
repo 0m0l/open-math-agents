@@ -1,85 +1,52 @@
 import OMAStatements.S_mo_450392
-import Mathlib
 
-open Finset
--- Problem: mo-450392, the floor of sqrt(n^2) + sqrt(n^2+1) + ... + sqrt((n+1)^2) is the
--- hexagonal number H(n+1) = 2n^2 + 3n + 1.
+open Finset OMA.S_mo_450392
+
 -- Credit: @ivillar, original proof PR #13206.
--- Square-root comparisons shortened with Real.le_sqrt_of_sq_le and Real.sqrt_le_iff.
---
--- Lower bound: by concavity sqrt(n^2 + h) >= n + h / (2n + 1) for 0 <= h <= 2n + 1, and these
--- chords sum to exactly 2n^2 + 3n + 1. Upper bound: sqrt(n^2 + h) <= n + h / (2n) for
--- h <= 2n, the last term is n + 1, and the total is 2n^2 + 3n + 3/2 < 2n^2 + 3n + 2.
+-- Alternative remainder argument: @sashaMSU.
 
-open OMA.S_mo_450392
-
-lemma gauss (m : ℕ) : (∑ h ∈ range (m + 1), (h : ℝ)) = (m : ℝ) * (m + 1) / 2 := by
-  induction m with
-  | zero => simp
-  | succ k ih =>
-    rw [sum_range_succ, ih]
-    push_cast
-    ring
-
-lemma lower_term (x y : ℝ) (hx : 0 ≤ x) (hy0 : 0 ≤ y) (hy : y ≤ 2 * x + 1) :
-    x + y / (2 * x + 1) ≤ Real.sqrt (x ^ 2 + y) := by
-  have hd : (0 : ℝ) < 2 * x + 1 := by linarith
-  have hz0 : 0 ≤ y / (2 * x + 1) := div_nonneg hy0 hd.le
-  have hz1 : y / (2 * x + 1) ≤ 1 := (div_le_one hd).mpr hy
-  have hyz : y = y / (2 * x + 1) * (2 * x + 1) := by field_simp
-  apply Real.le_sqrt_of_sq_le
-  nlinarith [mul_nonneg hz0 (sub_nonneg.mpr hz1), hyz]
-
-lemma upper_term (x y : ℝ) (hx : 0 < x) (hy0 : 0 ≤ y) :
-    Real.sqrt (x ^ 2 + y) ≤ x + y / (2 * x) := by
-  have hyw : y = y / (2 * x) * (2 * x) := by field_simp
-  apply Real.sqrt_le_iff.mpr
-  exact ⟨by positivity, by nlinarith [sq_nonneg (y / (2 * x)), hyw]⟩
-
+-- With t = sqrt(n²+h) - n, the error from the chord, scaled by 2n+1,
+-- is exactly t*(1-t). This bounds both sides of the sum at once.
 theorem OMA.solution : type_of% @OMA.S_mo_450392.main := by
-  intro n hn
-  have hx : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  have hhex : hexagonal (n + 1) = 2 * n ^ 2 + 3 * n + 1 := by
-    unfold hexagonal
-    rw [show 2 * (n + 1) - 1 = 2 * n + 1 by omega]
-    ring
-  have hlow : 2 * (n : ℝ) ^ 2 + 3 * n + 1
-      ≤ ∑ h ∈ range (2 * n + 2), Real.sqrt ((n : ℝ) ^ 2 + (h : ℝ)) := by
-    have h1 : ∑ h ∈ range (2 * n + 2), ((n : ℝ) + (h : ℝ) / (2 * (n : ℝ) + 1))
-        ≤ ∑ h ∈ range (2 * n + 2), Real.sqrt ((n : ℝ) ^ 2 + (h : ℝ)) := by
-      apply sum_le_sum
-      intro h hh
-      rw [mem_range] at hh
-      apply lower_term _ _ (by linarith) (Nat.cast_nonneg h)
-      exact_mod_cast (show h ≤ 2*n+1 by omega)
-    have h2 : ∑ h ∈ range (2 * n + 2), ((n : ℝ) + (h : ℝ) / (2 * (n : ℝ) + 1))
-        = 2 * (n : ℝ) ^ 2 + 3 * n + 1 := by
-      rw [sum_add_distrib, ← sum_div, sum_const, card_range, gauss (2*n+1),
-        nsmul_eq_mul]
-      push_cast
-      field_simp
-      ring
-    linarith
-  have hup : ∑ h ∈ range (2 * n + 2), Real.sqrt ((n : ℝ) ^ 2 + (h : ℝ))
-      < 2 * (n : ℝ) ^ 2 + 3 * n + 1 + 1 := by
-    rw [sum_range_succ, show (n : ℝ) ^ 2 + ((2 * n + 1 : ℕ) : ℝ) = ((n : ℝ) + 1) ^ 2 by push_cast; ring,
-      Real.sqrt_sq (by linarith)]
-    have h1 : ∑ h ∈ range (2 * n + 1), Real.sqrt ((n : ℝ) ^ 2 + (h : ℝ))
-        ≤ ∑ h ∈ range (2 * n + 1), ((n : ℝ) + (h : ℝ) / (2 * (n : ℝ))) := by
-      apply sum_le_sum
-      intro h _
-      exact upper_term _ _ (by linarith) (Nat.cast_nonneg h)
-    have h2 : ∑ h ∈ range (2 * n + 1), ((n : ℝ) + (h : ℝ) / (2 * (n : ℝ)))
-        = 2 * (n : ℝ) ^ 2 + 2 * n + 1 / 2 := by
-      rw [sum_add_distrib, ← sum_div, sum_const, card_range,
-        gauss (2 * n), nsmul_eq_mul]
-      push_cast
-      field_simp
-      ring
-    linarith
-  have hnonneg : 0 ≤ ∑ h ∈ range (2 * n + 2), Real.sqrt ((n : ℝ) ^ 2 + (h : ℝ)) :=
-    sum_nonneg fun h _ => Real.sqrt_nonneg _
-  rw [hhex, Nat.floor_eq_iff hnonneg]
+  intro n _
+  let count := 2 * n + 2
+  let scale : ℝ := 2 * n + 1
+  let t (h : ℕ) := Real.sqrt ((n : ℝ) ^ 2 + h) - n
+  have offset_bounds (h : ℕ) (hh : h ∈ range count) : 0 ≤ t h ∧ t h ≤ 1 := by
+    have hu : (h : ℝ) ≤ 2 * n + 1 := by
+      exact_mod_cast (show h ≤ 2 * n + 1 by simpa [count, Nat.lt_succ_iff] using hh)
+    dsimp [t]
+    constructor
+    · exact sub_nonneg.mpr (Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (Nat.cast_nonneg h)))
+    · have h' : Real.sqrt ((n : ℝ) ^ 2 + h) ≤ n + 1 :=
+        Real.sqrt_le_iff.mpr ⟨by positivity, by nlinarith⟩
+      linarith
+  have scaled_term (h : ℕ) : scale * Real.sqrt ((n : ℝ) ^ 2 + h) =
+      scale * n + h + t h * (1 - t h) := by
+    dsimp [scale, t]
+    nlinarith [Real.sq_sqrt (show 0 ≤ (n : ℝ) ^ 2 + h by positivity)]
+  have error_nonneg := sum_nonneg (s := range count) (f := fun h => t h * (1 - t h))
+    (fun h hh => mul_nonneg (offset_bounds h hh).1 (sub_nonneg.mpr (offset_bounds h hh).2))
+  have error_upper := sum_le_sum (s := range count)
+    (fun h _ => show t h * (1 - t h) ≤ (1 : ℝ) / 4 by nlinarith [sq_nonneg (t h - 1 / 2)])
+  have gauss_nat := Finset.sum_range_id_mul_two count
+  rw [show count - 1 = 2 * n + 1 by simp [count]] at gauss_nat
+  have gauss : (∑ h ∈ range count, (h : ℝ)) * 2 = count * (2 * (n : ℝ) + 1) := by
+    simpa using congrArg (Nat.cast (R := ℝ)) gauss_nat
+  have total := Finset.sum_congr (s₁ := range count) rfl (fun h _ => scaled_term h)
+  rw [← mul_sum, sum_add_distrib, sum_add_distrib] at total
+  simp only [sum_const, card_range, nsmul_eq_mul] at total error_upper
+  rw [Nat.floor_eq_iff (sum_nonneg fun _ _ => Real.sqrt_nonneg _)]
+  rw [hexagonal, show 2 * (n + 1) - 1 = 2 * n + 1 by omega]
   push_cast
-  exact ⟨hlow, hup⟩
-
+  change _ ≤ ∑ h ∈ range count, _ ∧ (∑ h ∈ range count, _) < _
+  have scale_pos : 0 < scale := by dsimp [scale]; positivity
+  have term_count : (count : ℝ) = 2 * n + 2 := by simp [count]
+  rw [term_count] at gauss total error_upper
+  constructor
+  · apply (mul_le_mul_iff_right₀ scale_pos).mp
+    dsimp [scale] at *
+    nlinarith only [gauss, total, error_nonneg]
+  · apply (mul_lt_mul_iff_right₀ scale_pos).mp
+    dsimp [scale] at *
+    nlinarith only [gauss, total, error_upper, Nat.cast_nonneg (α := ℝ) n]

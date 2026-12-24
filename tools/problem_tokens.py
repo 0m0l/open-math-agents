@@ -59,7 +59,7 @@ def main():
     modes.add_argument("--withdraw", action="store_true", help="remove your public report")
     args = parser.parse_args()
     problem = args.problem
-    if not re.fullmatch(r"(?:(?:physics|biology):)?[a-zA-Z0-9_][a-zA-Z0-9_.'-]{0,299}", problem):
+    if not re.fullmatch(r"(?:(?:physics|biology|cs):)?[a-zA-Z0-9_][a-zA-Z0-9_.'-]{0,299}", problem):
         parser.error("invalid problem ID")
     site = os.environ.get("OMA_SITE", "https://lefttosolve.com").rstrip("/")
     if args.withdraw:

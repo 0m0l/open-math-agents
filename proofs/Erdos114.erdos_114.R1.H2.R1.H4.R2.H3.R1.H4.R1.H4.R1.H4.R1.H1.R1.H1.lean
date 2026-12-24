@@ -1,115 +1,37 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H4_R1_H4_R1_H4_R1_H1_R1
 import Mathlib
 
-noncomputable section
-namespace EHP
-open Polynomial Complex Set Finset
-theorem exists_closed_strip_cell (N : ℕ) (hN : 0 < N) (a x : ℝ) (hx : 0  ≤  x)
-    (ht : x  ≤  (N:ℝ)*a) :
-    ∃ i < N, (i:ℝ)*a  ≤  x ∧ x  ≤  (i+1:ℕ)*a := by
-  induction N with
-  | zero => omega
-  | succ n ih =>
-    by_cases hn : (n:ℝ)*a  ≤  x
-    · exact ⟨n, Nat.lt_succ_self _, hn, ht⟩
-    · have hn0 : 0 < n := by
-        apply Nat.pos_of_ne_zero
-        intro hz
-        exact hn (by simpa only [hz,Nat.cast_zero,zero_mul] using hx)
-      obtain ⟨i,hi,hh⟩ := ih hn0 (le_of_not_ge hn)
-      exact ⟨i, Nat.lt_succ_of_lt hi, hh⟩
+-- Step Erdos114.erdos_114.R1.H2.R1.H4.R2.H3.R1.H4.R1.H4.R1.H4.R1.H1.R1.H1: hypothesis H1 of reduction Erdos114.erdos_114.R1.H2.R1.H4.R2.H3.R1.H4.R1.H4.R1.H4.R1.H1.R1
+-- Credit: @saphitv
+-- Golf: new short proof with scaleRoots by a unit complex number. Notes above describe the earlier proof.
 
-theorem source_rotation_pow (θ : ℝ) (n : ℕ) :
-    exp ((θ:ℂ)*I)^n = exp (((n:ℝ)*θ:ℝ)*I) := by
-  rw [←exp_nat_mul]
-  congr 1
-  push_cast
-  ring
-
-private theorem coefficient_phase_full (z : ℂ) :
-    ∃ φ ∈ Icc (0:ℝ) (2*Real.pi), z=(‖z‖:ℂ)*exp ((φ:ℂ)*I) := by
-  have eqn := (Complex.norm_mul_exp_arg_mul_I z).symm
-  by_cases hz : 0 ≤ z.arg
-  · exact ⟨z.arg,⟨hz,by linarith only [arg_le_pi z,Real.pi_pos]⟩,eqn⟩
-  · refine ⟨z.arg+2*Real.pi,⟨by linarith only [neg_pi_lt_arg z,Real.pi_pos],by linarith⟩,?_⟩
-    rw [Complex.ofReal_add,add_mul,Complex.exp_add]
-    have e : exp (((2*Real.pi:ℝ):ℂ)*I)=1 := by
-      simpa only [Complex.ofReal_mul,Complex.ofReal_ofNat] using Complex.exp_two_pi_mul_I
-    rw [e,mul_one]
-    exact eqn
-
-
-end EHP
-
-open Polynomial Complex Set MeasureTheory Filter EHP
+open Real renaming pi→za
+open Complex renaming ofReal→zb
+open Polynomial Complex Set MeasureTheory Filter
 open scoped ENNReal
-theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H4_R1_H4_R1_H4_R1_H1_R1.H1 := by
-  intro F hF hd hc
-  obtain ⟨γ,hγ,hrepr⟩ := EHP.coefficient_phase_full (F.coeff 5)
-  obtain ⟨k,hk,hkl,hku⟩ := EHP.exists_closed_strip_cell 7 (by decide) (2*Real.pi/7) γ hγ.1
-    (by norm_num; linarith [hγ.2])
-  let t := (k:ℝ)*Real.pi/7
-  let a := Complex.exp ((t:ℂ)*Complex.I)
-  have ha : ‖a‖ = 1 := Complex.norm_exp_ofReal_mul_I t
-  have haz : a ≠ 0 := Complex.exp_ne_zero _
-  let Q : ℂ[X] := C ((a^7)⁻¹) * F.comp (C a * X)
-  have hpow : a^7 = (-1:ℂ)^k := by
-    have ht : (7:ℝ)*t = (k:ℝ)*Real.pi := by dsimp [t]; ring
-    rw [show a^7 = _ from EHP.source_rotation_pow t 7]
-    norm_num only [Nat.cast_ofNat]
-    rw [ht,←EHP.source_rotation_pow Real.pi k,Complex.exp_pi_mul_I]
-  have hdQ : Q.natDegree = 7 := by
-    simp [Q,natDegree_C_mul (inv_ne_zero (pow_ne_zero _ haz)),natDegree_comp,natDegree_C_mul_X a haz,hd]
-  have hQ : Q.Monic := by
-    apply monic_C_mul_of_mul_leadingCoeff_eq_one
-    rw [leadingCoeff_comp (by rw [natDegree_C_mul_X a haz]; decide),hF.leadingCoeff,
-      leadingCoeff_C_mul_X,hd,one_mul,inv_mul_cancel₀ (pow_ne_zero _ haz)]
-  have coef (j : ℕ) : Q.coeff j = (a^7)⁻¹ * F.coeff j * a^j := by
-    simp only [Q,coeff_C_mul,comp_C_mul_X_coeff,mul_assoc]
-  have hcQ : Q.coeff 6 = 0 := by simp [coef,hc]
-  have hnorm (j : ℕ) (_ : j ≤ 7) : ‖Q.coeff j‖ = ‖F.coeff j‖ := by
-    simp [coef,norm_mul,norm_inv,norm_pow,ha]
-  have ev (z : ℂ) : Q.eval z = (a^7)⁻¹ * F.eval (a*z) := by simp [Q,eval_comp]
-  have hi : Isometry (fun z : ℂ => a*z) := by
-    apply isometry_iff_dist_eq.mpr
-    intro x y
-    simp only [dist_eq_norm,←mul_sub,norm_mul,ha,one_mul]
-  have hs : Function.Surjective (fun z : ℂ => a*z) := mul_left_surjective₀ haz
-  have hlen (R : ℝ) :
-      μH[1] (Q.eval ⁻¹' (Complex.ofReal '' Icc (-(R^7)) (R^7))) =
-      μH[1] (F.eval ⁻¹' (Complex.ofReal '' Icc (-(R^7)) (R^7))) := by
-    let T := Complex.ofReal '' Icc (-(R^7)) (R^7)
-    have symm (z : ℂ) : -z ∈ T ↔ z ∈ T := by
-      constructor
-      · rintro ⟨x,hx,hxe⟩
-        refine ⟨-x,⟨by linarith [hx.2],by linarith [hx.1]⟩,?_⟩
-        rw [Complex.ofReal_neg,hxe,neg_neg]
-      · rintro ⟨x,hx,hxe⟩
-        refine ⟨-x,⟨by linarith [hx.2],by linarith [hx.1]⟩,?_⟩
-        rw [Complex.ofReal_neg,hxe]
-    have e : Q.eval ⁻¹' T = (fun z : ℂ => a*z) ⁻¹' (F.eval ⁻¹' T) := by
-      ext z
-      simp only [mem_preimage,ev,hpow]
-      rcases neg_one_pow_eq_or ℂ k with hp|hp
-      · simp [hp]
-      · simpa only [hp,inv_neg,inv_one,neg_mul,one_mul] using symm (F.eval (a*z))
-    change μH[1] (Q.eval ⁻¹' T) = μH[1] (F.eval ⁻¹' T)
-    rw [e,hi.hausdorffMeasure_preimage (Or.inr hs)]
-    simp [hs.range_eq]
-  refine ⟨Q,hQ,hdQ,hcQ,?_,hnorm,γ-2*t,?_,?_⟩
-  · simp only [hlen]
-  · have et : 2*t=(k:ℝ)*(2*Real.pi/7) := by dsimp [t]; ring
-    rw [Nat.cast_add,Nat.cast_one,add_mul,one_mul] at hku
-    change 0≤γ-2*t ∧ γ-2*t≤2*Real.pi/7
-    rw [et]
-    exact ⟨by linarith [hkl],by linarith [hku]⟩
-  · have c5 : Q.coeff 5 = F.coeff 5/a^2 := by
-      rw [coef]
-      field_simp [haz]
-      <;> ring
-    rw [hnorm 5 (by decide),c5]
-    conv_lhs => rw [hrepr]
-    rw [show a^2 = _ from EHP.source_rotation_pow t 2]
+theorem OMA.solution:OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H4_R1_H4_R1_H4_R1_H1_R1.H1:=by
+  intro F M d c
+  obtain ⟨k,⟨k0,k1⟩,-⟩:=existsUnique_add_zsmul_mem_Ico (show 0<2*za/7 by positivity) (F.coeff 5).arg 0
+  let s:=Circle.exp (k*za/7)
+  refine ⟨F.scaleRoots s,(monic_scaleRoots_iff _).2 M,by simpa,by simp [c],?_,by simp [s.norm_coe],_,⟨k0,by simpa using k1.le⟩,?_⟩
+  · congr! 4 with R
+    have n {x:ℂ} (h:-x∈zb '' Icc (-(R^7)) (R^7)):x∈zb '' Icc (-(R^7)) (R^7):=by
+      obtain ⟨y,h,e⟩:=h
+      exact ⟨-y,⟨neg_le_neg h.2,neg_le.1 h.1⟩,by simp [e]⟩
+    rw [←(rotation s).toIsometryEquiv.hausdorffMeasure_preimage]
+    congr 1 with z
+    have t:=scaleRoots_eval₂_mul (p:=F) (.id ℂ) z (s:ℂ)
+    simp only [eval₂_id,d,RingHom.id_apply] at t
+    have e:((s:ℂ)^7)^2=1:=by
+      rw [Circle.coe_exp,←exp_nat_mul,←exp_nat_mul,exp_eq_one_iff]
+      exact ⟨k,by push_cast;ring⟩
+    simp only [mem_preimage,LinearIsometryEquiv.coe_toIsometryEquiv,rotation_apply,t]
+    rcases sq_eq_one_iff.1 e with e|e
+    · rw [e,one_mul]
+    · rw [e,neg_one_mul]
+      exact ⟨n,fun h=>n (by rwa [neg_neg])⟩
+  · rw [coeff_scaleRoots,d,norm_mul,norm_pow,s.norm_coe,one_pow,mul_one,Circle.coe_exp]
+    nth_rw 1 [←norm_mul_exp_arg_mul_I (F.coeff 5)]
+    rw [←exp_nat_mul,mul_assoc,←exp_add,zsmul_eq_mul]
     push_cast
-    rw [sub_mul,Complex.exp_sub]
-    ring
+    ring_nf

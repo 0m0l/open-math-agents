@@ -1,17 +1,19 @@
 import OMAReductions.R_oeis_a300869_R1
 
-theorem L1 : ∀ (s n : ℕ), (∑ i ∈ Finset.range (n + 1), s ^ i) = 1 + s * (∑ i ∈ Finset.range n, s ^ i) := by
+open Finset Nat
+
+theorem L1 : ∀ (s n : ℕ), (∑ i ∈ range (n + 1), s ^ i) = 1 + s * (∑ i ∈ range n, s ^ i) := by
   intro s n
-  rw [Finset.sum_range_succ', Finset.mul_sum]
+  rw [sum_range_succ', mul_sum]
   simp only [pow_succ, pow_zero] <;> simp only [add_comm, mul_comm]
 
-theorem L2 : ∀ (s k : ℕ), (∑ i ∈ Finset.range (k + k), s ^ i) = (∑ i ∈ Finset.range k, s ^ i) * (1 + s ^ k) := by
+theorem L2 : ∀ (s k : ℕ), (∑ i ∈ range (k + k), s ^ i) = (∑ i ∈ range k, s ^ i) * (1 + s ^ k) := by
   intro s k
-  rw [Finset.sum_range_add]
-  simp only [pow_add, ← Finset.mul_sum, ← Finset.sum_mul]
+  rw [sum_range_add]
+  simp only [pow_add, ← mul_sum, ← sum_mul]
   ring
 
-theorem L3 : ∀ (s b : ℕ), 2 ≤ s → 3 ≤ b → (∑ i ∈ Finset.range (b + 1), s ^ i).Prime → ∃ k : ℕ, 2 ≤ k ∧ b = k + k := by
+theorem L3 : ∀ (s b : ℕ), 2 ≤ s → 3 ≤ b → (∑ i ∈ range (b + 1), s ^ i).Prime → ∃ k : ℕ, 2 ≤ k ∧ b = k + k := by
   intro s b hs hb hp
   by_cases heven : b % 2 = 0
   · refine ⟨b / 2, ?_, ?_⟩ <;> omega
@@ -27,24 +29,24 @@ theorem L3 : ∀ (s b : ℕ), 2 ≤ s → 3 ≤ b → (∑ i ∈ Finset.range (b
     have hfirst :=
       (OMA.R_oeis_a300869_R1.S_strictMono s (by omega)).monotone hle
     change
-      (∑ i ∈ Finset.range (1 + 1), s ^ i) ≤
-        ∑ i ∈ Finset.range (k - 1 + 1), s ^ i at hfirst
+      (∑ i ∈ range (1 + 1), s ^ i) ≤
+        ∑ i ∈ range (k - 1 + 1), s ^ i at hfirst
     rw [OMA.R_oeis_a300869_R1.S_one, hlen] at hfirst
     have hpow : 0 < s ^ k := pow_pos (by omega) _
-    rw [hbk, L2, Nat.prime_mul_iff] at hp
+    rw [hbk, L2, prime_mul_iff] at hp
     rcases hp with ⟨-, hone⟩ | ⟨-, hone⟩ <;> omega
 
-theorem L4 : ∀ (s n : ℕ), 2 ≤ s → (∑ i ∈ Finset.range n, s ^ i) < s ^ n := by
+theorem L4 : ∀ (s n : ℕ), 2 ≤ s → (∑ i ∈ range n, s ^ i) < s ^ n := by
   intro s n hs
   induction n with
   | zero => simp
   | succ n ih =>
-      rw [Finset.sum_range_succ, pow_succ]
-      have hmul : s ^ n * 2 ≤ s ^ n * s := Nat.mul_le_mul_left (s ^ n) hs
-      rw [Nat.mul_comm (s ^ n) 2, two_mul] at hmul
+      rw [sum_range_succ, pow_succ]
+      have hmul : s ^ n * 2 ≤ s ^ n * s := mul_le_mul_left (s ^ n) hs
+      rw [mul_comm (s ^ n) 2, two_mul] at hmul
       omega
 
-theorem L5 : ∀ (q s k : ℕ), 2 ≤ s → 2 ≤ k → (∑ i ∈ Finset.range 3, q ^ i) = (∑ i ∈ Finset.range (k + k + 1), s ^ i) → s ^ k < q := by
+theorem L5 : ∀ (q s k : ℕ), 2 ≤ s → 2 ≤ k → (∑ i ∈ range 3, q ^ i) = (∑ i ∈ range (k + k + 1), s ^ i) → s ^ k < q := by
   intro q s k hs hk h
   let j := k + k - 2
   have hj : 2 ≤ j := by dsimp [j]; omega
@@ -59,59 +61,59 @@ theorem L5 : ∀ (q s k : ℕ), 2 ≤ s → 2 ≤ k → (∑ i ∈ Finset.range 
     calc
       s ^ k = s ^ k * 1 := (mul_one _).symm
       _ ≤ s ^ k * s ^ (j + 1 - k) :=
-        Nat.mul_le_mul_left (s ^ k) (by omega)
+        mul_le_mul_left (s ^ k) (by omega)
       _ = s ^ (j + 1) := by rw [← pow_add, hexp]
   have hlast : s ^ (j + 1 + 1) = (s ^ k) ^ 2 := by
     rw [hjend, pow_add, pow_two]
-  change (∑ i ∈ Finset.range (2 + 1), q ^ i) = _ at h
+  change (∑ i ∈ range (2 + 1), q ^ i) = _ at h
   rw [OMA.R_oeis_a300869_R1.S_two, hsize,
-    Finset.sum_range_succ, Finset.sum_range_succ, hlast] at h
+    sum_range_succ, sum_range_succ, hlast] at h
   by_cases hle : q ≤ s ^ k
   · have hsq : q ^ 2 ≤ (s ^ k) ^ 2 := Nat.pow_le_pow_left hle 2
     omega
   · omega
 
-theorem L6 : ∀ (q s k : ℕ), q.Prime → s.Prime → q ≠ s → 2 ≤ k → (∑ i ∈ Finset.range 3, q ^ i) = (∑ i ∈ Finset.range (k + k + 1), s ^ i) → q = s ^ k + 1 := by
+theorem L6 : ∀ (q s k : ℕ), q.Prime → s.Prime → q ≠ s → 2 ≤ k → (∑ i ∈ range 3, q ^ i) = (∑ i ∈ range (k + k + 1), s ^ i) → q = s ^ k + 1 := by
   intro q s k hq hs hqs hk he
   have hlt := L5 q s k hs.two_le hk he
-  have he' : 1 + q + q ^ 2 = 1 + s * (∑ i ∈ Finset.range (k + k), s ^ i) :=
+  have he' : 1 + q + q ^ 2 = 1 + s * (∑ i ∈ range (k + k), s ^ i) :=
     (OMA.R_oeis_a300869_R1.S_two q).symm.trans (he.trans (L1 s (k + k)))
-  have hd : q ∣ s * (∑ i ∈ Finset.range (k + k), s ^ i) := by
+  have hd : q ∣ s * (∑ i ∈ range (k + k), s ^ i) := by
     refine ⟨1 + q, ?_⟩
     nlinarith only [he']
-  have hsum : q ∣ (∑ i ∈ Finset.range (k + k), s ^ i) := by
+  have hsum : q ∣ (∑ i ∈ range (k + k), s ^ i) := by
     rw [hq.dvd_mul] at hd
     rcases hd with h | h
-    · rw [Nat.dvd_prime hs] at h
+    · rw [dvd_prime hs] at h
       rcases h with h | h
       · have hq2 := hq.two_le
         omega
       · exact (hqs h).elim
     · exact h
-  have hpos : 0 < (∑ i ∈ Finset.range k, s ^ i) := by
+  have hpos : 0 < (∑ i ∈ range k, s ^ i) := by
     cases k with
     | zero => omega
     | succ j =>
-      rw [Finset.sum_range_succ]
+      rw [sum_range_succ]
       have hj : 0 < s ^ j := pow_pos hs.pos _
       omega
   rw [L2 s k, hq.dvd_mul] at hsum
   rcases hsum with h | h
-  · have hle := Nat.le_of_dvd hpos h
+  · have hle := le_of_dvd hpos h
     have hsmall := L4 s k hs.two_le
     omega
-  · have hle := Nat.le_of_dvd (by omega : 0 < 1 + s ^ k) h
+  · have hle := le_of_dvd (by omega : 0 < 1 + s ^ k) h
     omega
 
-theorem L7 : ∀ (n : ℕ), (∑ i ∈ Finset.range n, (2 : ℕ) ^ i) + 1 = 2 ^ n := by
+theorem L7 : ∀ (n : ℕ), (∑ i ∈ range n, (2 : ℕ) ^ i) + 1 = 2 ^ n := by
   intro n
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Finset.sum_range_succ, pow_succ]
+    rw [sum_range_succ, pow_succ]
     omega
 
-theorem L8 : ∀ (q s k : ℕ), q.Prime → s.Prime → 2 ≤ k → q = s ^ k + 1 → (∑ i ∈ Finset.range 3, q ^ i) = (∑ i ∈ Finset.range (k + k + 1), s ^ i) → (∑ i ∈ Finset.range 3, q ^ i) = 31 := by
+theorem L8 : ∀ (q s k : ℕ), q.Prime → s.Prime → 2 ≤ k → q = s ^ k + 1 → (∑ i ∈ range 3, q ^ i) = (∑ i ∈ range (k + k + 1), s ^ i) → (∑ i ∈ range 3, q ^ i) = 31 := by
   intro q s k hq hs hk hqk he
   have hsk : 4 ≤ s ^ k := by
     obtain ⟨j, hj⟩ : ∃ j : ℕ, k = 2 + j := ⟨k - 2, by omega⟩
@@ -157,15 +159,15 @@ theorem L8 : ∀ (q s k : ℕ), q.Prime → s.Prime → 2 ≤ k → q = s ^ k + 
     by_contra hne
     have ht5 : 5 ≤ t := by omega
     have hmul : 5 * t ≤ t ^ 2 := by
-      simpa only [pow_two] using (Nat.mul_le_mul_right t ht5)
+      simpa only [pow_two] using (mul_le_mul_right t ht5)
     rw [hpoly] at hmul
     omega
   have hq5 : q = 5 := by omega
   rw [OMA.R_oeis_a300869_R1.S_two q, hq5] <;> norm_num
 
-theorem L9 : ∀ (q s b : ℕ), q.Prime → s.Prime → q ≠ s → 3 ≤ b → (∑ i ∈ Finset.range 3, q ^ i) = (∑ i ∈ Finset.range (b + 1), s ^ i) → (∑ i ∈ Finset.range 3, q ^ i).Prime → (∑ i ∈ Finset.range 3, q ^ i) = 31 := by
+theorem L9 : ∀ (q s b : ℕ), q.Prime → s.Prime → q ≠ s → 3 ≤ b → (∑ i ∈ range 3, q ^ i) = (∑ i ∈ range (b + 1), s ^ i) → (∑ i ∈ range 3, q ^ i).Prime → (∑ i ∈ range 3, q ^ i) = 31 := by
   intro q s b hq hs hqs hb he hp
-  have hp' : (∑ i ∈ Finset.range (b + 1), s ^ i).Prime := by
+  have hp' : (∑ i ∈ range (b + 1), s ^ i).Prime := by
     rw [← he]
     exact hp
   obtain ⟨k, hk, hbk⟩ := L3 s b hs.two_le hb hp'

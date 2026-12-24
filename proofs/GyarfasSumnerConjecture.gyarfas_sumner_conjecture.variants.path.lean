@@ -1,128 +1,141 @@
 import FormalConjectures.Wikipedia.GyarfasSumnerConjecture
 
+/- Shorter proof of Gyárfás's χ-boundedness theorem for paths via single-parameter induction
+on the length of an induced path starting at a fixed root vertex `v₀` (using `Fin.cons` instead
+of maintaining a partial path embedding). -/
+
 open SimpleGraph GyarfasSumnerConjecture
 
 private def gBound (n : ℕ) : ℕ → ℕ
   | 0 => 0
-  | ω + 1 => 1 + (n - 2) * gBound n ω
+  | ω + 1 => (n - 1) * (gBound n ω + 1)
 
-private def compSet {V : Type} (G : SimpleGraph V) (R : Set V) (c : (G.induce R).ConnectedComponent) : Set V :=
-  {v | ∃ hv : v ∈ R, (G.induce R).connectedComponentMk ⟨v, hv⟩ = c}
+private lemma colorable_of_hom {V W : Type} {G : SimpleGraph V} {H : SimpleGraph W} {k : ℕ}
+    (f : G →g H) (hc : H.Colorable k) : G.Colorable k :=
+  ⟨hc.some.comp f⟩
 
-private lemma preconn_comp {V : Type} (G : SimpleGraph V) (R : Set V) (c : (G.induce R).ConnectedComponent) :
-    (G.induce (compSet G R c)).Preconnected := fun ⟨u, huR, hu⟩ ⟨v, hvR, hv⟩ => by
-  obtain ⟨w⟩ := ConnectedComponent.eq.mp (hu.trans hv.symm)
-  have lift {a b : R} (p : (G.induce R).Walk a b) :
-      ∀ (ha : (G.induce R).connectedComponentMk a = c) (hb : (G.induce R).connectedComponentMk b = c),
-        (G.induce (compSet G R c)).Reachable ⟨a.1, a.2, ha⟩ ⟨b.1, b.2, hb⟩ := by
-    induction p with
-    | nil => exact fun _ _ => Reachable.refl _
-    | @cons a a' b hadj q ih =>
-      intro ha hb
-      have ha' : (G.induce R).connectedComponentMk a' = c := (ConnectedComponent.eq.mpr hadj.reachable).symm.trans ha
-      exact (show (G.induce (compSet G R c)).Adj ⟨a.1, a.2, ha⟩ ⟨a'.1, a'.2, ha'⟩ from hadj).reachable.trans (ih ha' hb)
-  exact lift w hu hv
+private lemma colorable_of_components {V : Type} {G : SimpleGraph V} {k : ℕ}
+    (h : ∀ c : G.ConnectedComponent, (G.induce c.supp).Colorable k) : G.Colorable k := by
+  have cast {c₁ c₂ : G.ConnectedComponent} (e : c₁ = c₂) (v : V) (hv : v ∈ c₂.supp) :
+      (h c₂).some ⟨v, hv⟩ = (h c₁).some ⟨v, e ▸ hv⟩ := by subst e; rfl
+  refine ⟨⟨fun v => (h (G.connectedComponentMk v)).some ⟨v, rfl⟩, fun {u v} huv => ?_⟩⟩
+  have e : G.connectedComponentMk u = G.connectedComponentMk v := ConnectedComponent.eq.mpr huv.reachable
+  rw [cast e v rfl]
+  exact (h _).some.valid (v := ⟨u, rfl⟩) (w := ⟨v, e.symm⟩) huv
 
-private lemma col_comps {V : Type} (G : SimpleGraph V) (R : Set V) {k : ℕ}
-    (h : ∀ c : (G.induce R).ConnectedComponent, (G.induce (compSet G R c)).Colorable k) :
-    (G.induce R).Colorable k := by
-  let col c := Classical.choice (h c)
-  have hcg {c₁ c₂ : (G.induce R).ConnectedComponent} (e : c₁ = c₂) (v : V) (hv : v ∈ compSet G R c₂) :
-      col c₂ ⟨v, hv⟩ = col c₁ ⟨v, e ▸ hv⟩ := by subst e; rfl
-  refine ⟨⟨fun x => col ((G.induce R).connectedComponentMk x) ⟨x.1, x.2, rfl⟩, fun {x y} hxy => ?_⟩⟩
-  have e : (G.induce R).connectedComponentMk x = (G.induce R).connectedComponentMk y := ConnectedComponent.eq.mpr hxy.reachable
-  rw [hcg e y.1 ⟨y.2, rfl⟩]
-  exact (col _).valid (v := ⟨x.1, x.2, rfl⟩) (w := ⟨y.1, e ▸ (⟨y.2, rfl⟩ : y.1 ∈ compSet G R _)⟩) hxy
-
-private lemma col_union {V : Type} {G : SimpleGraph V} (C S₁ : Set V) {k₁ k₂ : ℕ}
-    (h₁ : (G.induce S₁).Colorable k₁) (h₂ : (G.induce (C \ S₁)).Colorable k₂) :
-    (G.induce C).Colorable (k₁ + k₂) := by
+private lemma colorable_split {V : Type} {G : SimpleGraph V} (P : V → Prop) {k₁ k₂ : ℕ}
+    (h₁ : (G.induce {v | P v}).Colorable k₁) (h₂ : (G.induce {v | ¬ P v}).Colorable k₂) :
+    G.Colorable (k₁ + k₂) := by
   classical
-  obtain ⟨c₁⟩ := h₁; obtain ⟨c₂⟩ := h₂
-  refine ⟨⟨fun x => if hx : x.1 ∈ S₁ then Fin.castAdd k₂ (c₁ ⟨x.1, hx⟩) else Fin.natAdd k₁ (c₂ ⟨x.1, x.2, hx⟩), fun {x y} hxy => ?_⟩⟩
-  by_cases hx : x.1 ∈ S₁ <;> by_cases hy : y.1 ∈ S₁ <;> simp only [hx, hy, ↓reduceDIte] <;> intro he
-  · exact c₁.valid (v := ⟨x.1, hx⟩) (w := ⟨y.1, hy⟩) hxy (Fin.ext (by simpa using congrArg Fin.val he))
-  · have := congrArg Fin.val he; simp only [Fin.val_castAdd, Fin.val_natAdd] at this; have := (c₁ ⟨x.1, hx⟩).isLt; omega
-  · have := congrArg Fin.val he; simp only [Fin.val_castAdd, Fin.val_natAdd] at this; have := (c₁ ⟨y.1, hy⟩).isLt; omega
-  · exact c₂.valid (v := ⟨x.1, x.2, hx⟩) (w := ⟨y.1, y.2, hy⟩) hxy (Fin.ext (by have := congrArg Fin.val he; simp only [Fin.val_natAdd] at this; omega))
+  let f : V → Fin k₁ ⊕ Fin k₂ := fun v =>
+    if hv : P v then Sum.inl (h₁.some ⟨v, hv⟩) else Sum.inr (h₂.some ⟨v, hv⟩)
+  refine ⟨⟨fun v => finSumFinEquiv (f v), fun {u v} huv => finSumFinEquiv.injective.ne ?_⟩⟩
+  dsimp [f]
+  by_cases hu : P u <;> by_cases hv : P v <;> simp [hu, hv]
+  · exact h₁.some.valid (v := ⟨u, hu⟩) (w := ⟨v, hv⟩) huv
+  · exact h₂.some.valid (v := ⟨u, hu⟩) (w := ⟨v, hv⟩) huv
 
-private lemma adj_comp_sdiff {V : Type} {G : SimpleGraph V} {C N : Set V}
-    (hNC : N ⊆ C) (hN : N.Nonempty) (hconn : (G.induce C).Preconnected)
-    (c : (G.induce (C \ N)).ConnectedComponent) : ∃ w ∈ N, ∃ z ∈ compSet G (C \ N) c, G.Adj w z := by
-  classical
-  obtain ⟨x, hxN⟩ := hN; obtain ⟨⟨y, hyR⟩, hyc⟩ := c.nonempty_supp
-  obtain ⟨p⟩ := hconn ⟨x, hNC hxN⟩ ⟨y, hyR.1⟩
-  have cross {a b : C} (q : (G.induce C).Walk a b) :
-      a.1 ∉ compSet G (C \ N) c → b.1 ∈ compSet G (C \ N) c →
-      ∃ u v : C, (G.induce C).Adj u v ∧ u.1 ∉ compSet G (C \ N) c ∧ v.1 ∈ compSet G (C \ N) c := by
-    induction q with
-    | nil => exact fun ha hb => (ha hb).elim
-    | @cons a a' b hadj q ih =>
-      intro ha hb; by_cases h : a'.1 ∈ compSet G (C \ N) c
-      · exact ⟨a, a', hadj, ha, h⟩
-      · exact ih h hb
-  obtain ⟨u, v, huv, hu, hv⟩ := cross p (fun ⟨hR, _⟩ => hR.2 hxN) ⟨hyR, hyc⟩
-  refine ⟨u.1, by_contra fun huN => hu ⟨⟨u.2, huN⟩, (ConnectedComponent.eq.mpr (show (G.induce (C \ N)).Adj ⟨u.1, u.2, huN⟩ ⟨v.1, hv.1⟩ from huv).reachable).trans hv.2⟩,
-    v.1, hv, huv⟩
+private lemma cross_edge {V : Type} {G : SimpleGraph V} {P : V → Prop} {u v : V}
+    (w : G.Walk u v) (hu : ¬ P u) (hv : P v) : ∃ a b, G.Adj a b ∧ ¬ P a ∧ P b := by
+  induction w with
+  | nil => exact (hu hv).elim
+  | @cons x y _ hxy _ ih =>
+    by_cases hy : P y
+    · exact ⟨x, y, hxy, hu, hy⟩
+    · exact ih hy hv
 
-private def extPath {V : Type} {G : SimpleGraph V} {r : ℕ} (hr : 1 ≤ r) (p : pathGraph r ↪g G) (w : V)
-    (hnot : ∀ i : Fin r, p i ≠ w) (hprev : ∀ i : Fin r, i.1 + 1 < r → ¬G.Adj (p i) w)
-    (hlast : G.Adj (p ⟨r - 1, by omega⟩) w) : pathGraph (r + 1) ↪g G :=
-  ⟨⟨fun j => if h : j.1 < r then p ⟨j.1, h⟩ else w, fun i j hij => by
-      by_cases hi : i.1 < r <;> by_cases hj : j.1 < r <;> simp only [hi, hj, ↓reduceDIte] at hij
-      · exact Fin.ext (Fin.mk.inj (p.inj' hij))
-      · exact (hnot ⟨i.1, hi⟩ hij).elim
-      · exact (hnot ⟨j.1, hj⟩ hij.symm).elim
-      · exact Fin.ext (by omega)⟩,
-   fun {i j} => by
-    change G.Adj (if h : i.1 < r then p ⟨i.1, h⟩ else w) (if h : j.1 < r then p ⟨j.1, h⟩ else w) ↔ _
-    rw [pathGraph_adj]
-    by_cases hi : i.1 < r <;> by_cases hj : j.1 < r <;> simp only [hi, hj, ↓reduceDIte]
-    · rw [p.map_rel_iff, pathGraph_adj]
-    · by_cases hlt : i.1 + 1 < r
-      · exact ⟨fun h => (hprev ⟨i.1, hi⟩ hlt h).elim, fun h => by omega⟩
-      · rw [show (⟨i.1, hi⟩ : Fin r) = ⟨r - 1, by omega⟩ from Fin.ext (by dsimp; omega)]
-        exact ⟨fun _ => Or.inl (by omega), fun _ => hlast⟩
-    · by_cases hlt : j.1 + 1 < r
-      · exact ⟨fun h => (hprev ⟨j.1, hj⟩ hlt h.symm).elim, fun h => by omega⟩
-      · rw [show (⟨j.1, hj⟩ : Fin r) = ⟨r - 1, by omega⟩ from Fin.ext (by dsimp; omega)]
-        exact ⟨fun _ => Or.inr (by omega), fun _ => hlast.symm⟩
-    · exact ⟨fun h => (G.loopless.irrefl w h).elim, fun h => by omega⟩⟩
+private lemma reach_comp {V : Type} {G : SimpleGraph V} {c : G.ConnectedComponent}
+    {u v : V} (w : G.Walk u v) (hu : G.connectedComponentMk u = c) :
+    (G.induce c.supp).Reachable ⟨u, hu⟩ ⟨v, (ConnectedComponent.eq.mpr w.reachable).symm.trans hu⟩ := by
+  induction w with
+  | nil => exact .refl _
+  | @cons x y z hxy p ih =>
+    have hy : G.connectedComponentMk y = c := (ConnectedComponent.eq.mpr hxy.reachable).symm.trans hu
+    exact (show (G.induce c.supp).Adj ⟨x, hu⟩ ⟨y, hy⟩ from hxy).reachable.trans (ih hy)
 
-private lemma gyarfas_peel {n c : ℕ} (hn : 2 ≤ n) {V : Type} {G : SimpleGraph V}
-    (hfree : ¬IsIndContained (pathGraph n) G)
-    (hnb : ∀ (v : V) (S : Set V), (∀ u ∈ S, G.Adj v u) → (G.induce S).Colorable c) :
-    ∀ (d r : ℕ) (hr : 1 ≤ r), r + d = n - 1 → ∀ (p : pathGraph r ↪g G) (C : Set V),
-      (G.induce C).Preconnected → (∀ i : Fin r, p i ∉ C) →
-      (∀ i : Fin r, i.1 + 1 < r → ∀ u ∈ C, ¬G.Adj (p i) u) →
-      (∃ u ∈ C, G.Adj (p ⟨r - 1, by omega⟩) u) → (G.induce C).Colorable (d * c) := by
+private lemma chi_preconn (c : ℕ) : ∀ d {V : Type} (G : SimpleGraph V),
+    G.Preconnected →
+    (∀ v : V, (G.induce (G.neighborSet v)).Colorable c) →
+    (∃ v₀ : V, ¬ ∃ f : pathGraph (d + 1) ↪g G, f 0 = v₀) →
+    G.Colorable (d * (c + 1)) := by
   intro d; induction d with
   | zero =>
-    intro r hr hrd p C _ hdisj hprev ⟨u, huC, hadj⟩
-    have hrn : r + 1 = n := by omega
-    exact (hfree (hrn ▸ ⟨extPath hr p u (fun i e => hdisj i (e ▸ huC)) (fun i hi => hprev i hi u huC) hadj⟩)).elim
+    rintro V G _ _ ⟨v₀, hv₀⟩
+    exact (hv₀ ⟨⟨⟨fun _ => v₀, fun _ _ _ => Fin.ext (by omega)⟩,
+      fun {a b} => by simp [Fin.fin_one_eq_zero a, Fin.fin_one_eq_zero b]⟩, rfl⟩).elim
   | succ d ih =>
-    intro r hr hrd p C hconn hdisj hprev ⟨u₀, hu₀C, hu₀⟩
-    let lastV := p ⟨r - 1, by omega⟩
-    let NC : Set V := {u ∈ C | G.Adj lastV u}
-    have hcolR : (G.induce (C \ NC)).Colorable (d * c) := col_comps G (C \ NC) fun comp => by
-      let C' := compSet G (C \ NC) comp
-      obtain ⟨w, hwNC, z, hzC', hwz⟩ := adj_comp_sdiff (N := NC) (fun _ h => h.1) ⟨u₀, hu₀C, hu₀⟩ hconn comp
-      let p' := extPath hr p w (fun i e => hdisj i (e ▸ hwNC.1)) (fun i hi => hprev i hi w hwNC.1) hwNC.2
-      refine ih (r + 1) (by omega) (by omega) p' C' (preconn_comp G (C \ NC) comp) (fun i hiC' => ?_) (fun i hi u huC' => ?_) ⟨z, hzC', ?_⟩
-      · by_cases hir : i.1 < r
-        · exact hdisj ⟨i.1, hir⟩ (show p ⟨i.1, hir⟩ ∈ C by rw [← (dif_pos hir : p' i = p ⟨i.1, hir⟩)]; exact hiC'.1.1)
-        · exact hiC'.1.2 (by rw [show p' i = w from dif_neg hir]; exact hwNC)
-      · have hir : i.1 < r := by omega
-        rw [show p' i = p ⟨i.1, hir⟩ from dif_pos hir]
-        by_cases hlt : i.1 + 1 < r
-        · exact hprev ⟨i.1, hir⟩ hlt u huC'.1.1
-        · rw [show (⟨i.1, hir⟩ : Fin r) = ⟨r - 1, by omega⟩ from Fin.ext (by dsimp; omega)]; exact fun h => huC'.1.2 ⟨huC'.1.1, h⟩
-      · rw [show p' ⟨r + 1 - 1, by omega⟩ = w from dif_neg (by dsimp; omega)]; exact hwz
-    simpa [add_mul, add_comm] using col_union C NC (hnb lastV NC fun _ h => h.2) hcolR
+    rintro V G hconn hnb ⟨v₀, hv₀⟩
+    let P : V → Prop := fun v => v = v₀ ∨ G.Adj v₀ v
+    have hP : (G.induce {v | P v}).Colorable (1 + c) :=
+      colorable_split (fun x : {v | P v} => x.1 = v₀)
+        ⟨⟨fun _ => 0, fun {a b} hab => by
+          have h : G.Adj a.1.1 b.1.1 := hab
+          rw [a.2, b.2] at h
+          exact (G.loopless.irrefl v₀ h).elim⟩⟩
+        (colorable_of_hom ⟨fun x => ⟨x.1.1, x.1.2.resolve_left x.2⟩, fun h => h⟩ (hnb v₀))
+    have hR : (G.induce {v | ¬ P v}).Colorable (d * (c + 1)) :=
+      colorable_of_components fun comp => by
+        let Q : V → Prop := fun u => ∃ hu : ¬ P u, (G.induce {v | ¬ P v}).connectedComponentMk ⟨u, hu⟩ = comp
+        obtain ⟨⟨y, hyR⟩, hyc⟩ := comp.nonempty_supp
+        obtain ⟨walk⟩ := hconn v₀ y
+        obtain ⟨w, z, hwz, hnw, hzQ⟩ := cross_edge (P := Q) walk (fun ⟨h, _⟩ => h (Or.inl rfl)) ⟨hyR, hyc⟩
+        have hvw : G.Adj v₀ w := by
+          have hne : w ≠ v₀ := fun e => hzQ.1 (Or.inr (e ▸ hwz))
+          by_contra hna
+          have hwR : ¬ P w := fun h => h.elim hne hna
+          exact hnw ⟨hwR,
+            (ConnectedComponent.eq.mpr (show (G.induce {v | ¬ P v}).Adj ⟨w, hwR⟩ ⟨z, hzQ.1⟩ from hwz).reachable).trans hzQ.2⟩
+        let H := G.induce {u | u = w ∨ Q u}
+        have hHconn : H.Preconnected := by
+          have toW : ∀ x : {u | u = w ∨ Q u}, H.Reachable ⟨w, Or.inl rfl⟩ x := fun ⟨u, hu⟩ => by
+            rcases hu with rfl | huQ
+            · exact .refl _
+            · obtain ⟨p⟩ := ConnectedComponent.eq.mp (hzQ.2.trans huQ.2.symm)
+              have hr := reach_comp p hzQ.2
+              let φ : ((G.induce {v | ¬ P v}).induce comp.supp) →g H :=
+                ⟨fun t => ⟨t.1.1, Or.inr ⟨t.1.2, t.2⟩⟩, fun h => h⟩
+              exact (show H.Adj ⟨w, Or.inl rfl⟩ ⟨z, Or.inr hzQ⟩ from hwz).reachable.trans (hr.map φ)
+          exact fun a b => (toW a).symm.trans (toW b)
+        have hHnb : ∀ x, (H.induce (H.neighborSet x)).Colorable c := fun x =>
+          colorable_of_hom ⟨fun t => ⟨t.1.1, t.2⟩, fun h => h⟩ (hnb x.1)
+        have hHno : ¬ ∃ f : pathGraph (d + 1) ↪g H, f 0 = ⟨w, Or.inl rfl⟩ := by
+          rintro ⟨f, hf0⟩
+          have hne0 : ∀ i : Fin (d + 1), (f i).1 ≠ v₀ := fun i e => by
+            rcases (f i).2 with hw | hQ
+            · rw [hw] at e; rw [e] at hvw; exact G.loopless.irrefl v₀ hvw
+            · exact hQ.1 (Or.inl e)
+          have h0 (i : Fin (d + 1)) : G.Adj v₀ (f i).1 ↔ i = 0 := by
+            by_cases hi : i = 0
+            · subst hi; simp [congrArg Subtype.val hf0, hvw]
+            · have hiw : (f i).1 ≠ w := fun e =>
+                hi (f.injective (Subtype.ext (e.trans (congrArg Subtype.val hf0).symm)))
+              exact ⟨fun h => (((f i).2.resolve_left hiw).1 (Or.inr h)).elim, fun h => (hi h).elim⟩
+          let g : Fin (d + 2) → V := Fin.cons v₀ (fun i => (f i).1)
+          refine hv₀ ⟨⟨⟨g, ?_⟩, ?_⟩, rfl⟩
+          · intro a b
+            refine Fin.cases ?_ (fun a => ?_) a <;> refine Fin.cases ?_ (fun b => ?_) b <;> intro hab
+            · rfl
+            · exact (hne0 b (by simpa [g] using hab.symm)).elim
+            · exact (hne0 a (by simpa [g] using hab)).elim
+            · exact congrArg Fin.succ (f.injective (Subtype.ext (by simpa [g] using hab)))
+          · intro a b
+            change G.Adj (g a) (g b) ↔ _
+            refine Fin.cases ?_ (fun a => ?_) a <;> refine Fin.cases ?_ (fun b => ?_) b
+            · simp
+            · simp only [g, Fin.cons_zero, Fin.cons_succ, h0, pathGraph_adj, Fin.val_zero, Fin.val_succ]
+              exact ⟨fun h => by subst h; simp, fun h => Fin.ext (by rw [Fin.val_zero]; omega)⟩
+            · rw [G.adj_comm]
+              simp only [g, Fin.cons_zero, Fin.cons_succ, h0, pathGraph_adj, Fin.val_zero, Fin.val_succ]
+              exact ⟨fun h => by subst h; simp, fun h => Fin.ext (by rw [Fin.val_zero]; omega)⟩
+            · simp only [g, Fin.cons_succ]
+              exact f.map_rel_iff.trans (by simp [pathGraph_adj])
+        exact colorable_of_hom ⟨fun t => ⟨t.1.1, Or.inr ⟨t.1.2, t.2⟩⟩, fun h => h⟩
+          (ih H hHconn hHnb ⟨⟨w, Or.inl rfl⟩, hHno⟩)
+    rw [show (d + 1) * (c + 1) = (1 + c) + d * (c + 1) by ring]
+    exact colorable_split P hP hR
 
-private lemma main_col {n : ℕ} (hn : 2 ≤ n) : ∀ ω {V : Type} (G : SimpleGraph V),
-    ¬IsIndContained (pathGraph n) G → G.CliqueFree (ω + 1) → G.Colorable (gBound n ω) := by
+private lemma main_col {n : ℕ} (hn : 1 ≤ n) : ∀ ω {V : Type} (G : SimpleGraph V),
+    ¬ IsIndContained (pathGraph n) G → G.CliqueFree (ω + 1) → G.Colorable (gBound n ω) := by
   intro ω; induction ω with
   | zero =>
     intro V G _ hcf
@@ -131,43 +144,43 @@ private lemma main_col {n : ℕ} (hn : 2 ≤ n) : ∀ ω {V : Type} (G : SimpleG
   | succ ω ih =>
     intro V G hfree hcf
     classical
-    have hnb (v : V) (S : Set V) (hS : ∀ u ∈ S, G.Adj v u) : (G.induce S).Colorable (gBound n ω) := by
-      refine ih (G.induce S) (fun ⟨e⟩ => hfree ⟨⟨⟨fun w => (e w).1, fun _ _ h => e.injective (Subtype.ext h)⟩, fun {_ _} => e.map_rel_iff⟩⟩) fun t ht => ?_
+    have hnb (v : V) : (G.induce (G.neighborSet v)).Colorable (gBound n ω) := by
+      refine ih (G.induce (G.neighborSet v))
+        (fun ⟨e⟩ => hfree ⟨⟨⟨fun w => (e w).1, fun _ _ h => e.injective (Subtype.ext h)⟩,
+          fun {_ _} => e.map_rel_iff⟩⟩) fun t ht => ?_
       let t' := t.map ⟨Subtype.val, Subtype.val_injective⟩
-      have hv : v ∉ t' := fun h => by rcases Finset.mem_map.mp h with ⟨⟨u, huS⟩, _, huv⟩; dsimp at huv; subst huv; exact G.loopless.irrefl u (hS u huS)
+      have hv : v ∉ t' := fun h => by
+        rcases Finset.mem_map.mp h with ⟨⟨u, hu⟩, _, huv⟩
+        exact G.loopless.irrefl v (huv ▸ hu)
       refine hcf (insert v t') ⟨fun a ha b hb hab => ?_, by rw [Finset.card_insert_of_notMem hv, Finset.card_map, ht.card_eq]⟩
-      simp only [Finset.coe_insert, Set.mem_insert_iff, Finset.mem_coe, t', Finset.mem_map, Function.Embedding.coeFn_mk] at ha hb
-      rcases ha with rfl | ⟨⟨a', ha'⟩, ha't, rfl⟩
-      · rcases hb with rfl | ⟨⟨b', hb'⟩, _, rfl⟩
-        · exact (hab rfl).elim
-        · exact hS b' hb'
-      · rcases hb with rfl | ⟨⟨b', hb'⟩, hb't, rfl⟩
-        · exact (hS a' ha').symm
-        · exact ht.isClique ha't hb't fun h => hab (congrArg Subtype.val h)
-    obtain ⟨c⟩ : (G.induce Set.univ).Colorable (1 + (n - 2) * gBound n ω) := col_comps G Set.univ fun comp₀ => by
-      let C₀ := compSet G Set.univ comp₀
-      obtain ⟨⟨v₀, _⟩, hv₀c⟩ := comp₀.nonempty_supp
-      have hcolv : (G.induce ({v₀} : Set V)).Colorable 1 := ⟨⟨fun _ => 0, fun {a b} hab => by
-        have h1 : a.1 = v₀ := a.2; have h2 : b.1 = v₀ := b.2; have hab' : G.Adj a.1 b.1 := hab
-        rw [h1, h2] at hab'; exact (G.loopless.irrefl v₀ hab').elim⟩⟩
-      refine col_union C₀ {v₀} hcolv <| col_comps G (C₀ \ {v₀}) fun comp => ?_
-      obtain ⟨w, hw, z, hzC, hwz⟩ := adj_comp_sdiff (C := C₀) (Set.singleton_subset_iff.mpr (show v₀ ∈ C₀ from ⟨trivial, hv₀c⟩))
-        (Set.singleton_nonempty v₀) (preconn_comp G Set.univ comp₀) comp
-      let p : pathGraph 1 ↪g G := ⟨⟨fun _ => v₀, fun _ _ _ => Subsingleton.elim _ _⟩,
-        fun {a b} => by simp [Fin.fin_one_eq_zero a, Fin.fin_one_eq_zero b]⟩
-      exact gyarfas_peel hn hfree hnb (n - 2) 1 (by omega) (by omega) p (compSet G (C₀ \ {v₀}) comp)
-        (preconn_comp G (C₀ \ {v₀}) comp) (fun _ h => h.1.2 rfl) (fun _ hi => by omega) ⟨z, hzC, show G.Adj v₀ z from hw ▸ hwz⟩
-    exact ⟨⟨fun v => c ⟨v, trivial⟩, fun {u v} h => c.valid (v := ⟨u, trivial⟩) (w := ⟨v, trivial⟩) h⟩⟩
+      simp only [Finset.coe_insert, Set.mem_insert_iff, Finset.mem_coe, t', Finset.mem_map,
+        Function.Embedding.coeFn_mk] at ha hb
+      rcases ha with rfl | ⟨⟨a', ha'⟩, ha't, rfl⟩ <;> rcases hb with rfl | ⟨⟨b', hb'⟩, hb't, rfl⟩
+      · exact (hab rfl).elim
+      · exact hb'
+      · exact ha'.symm
+      · exact ht.isClique ha't hb't fun h => hab (congrArg Subtype.val h)
+    refine colorable_of_components fun comp => ?_
+    obtain ⟨v₀, hv₀⟩ := comp.nonempty_supp
+    have hconn : (G.induce comp.supp).Preconnected := fun ⟨u, hu⟩ ⟨v, hv⟩ => by
+      obtain ⟨w⟩ := ConnectedComponent.eq.mp (hu.trans hv.symm)
+      exact reach_comp w hu
+    have hno : ¬ ∃ f : pathGraph ((n - 1) + 1) ↪g G.induce comp.supp, f 0 = ⟨v₀, hv₀⟩ := by
+      rintro ⟨f, _⟩
+      have hn1 : (n - 1) + 1 = n := by omega
+      exact hfree (hn1 ▸ ⟨⟨⟨fun i => (f i).1, fun _ _ h => f.injective (Subtype.ext h)⟩,
+        fun {_ _} => f.map_rel_iff⟩⟩)
+    exact chi_preconn (gBound n ω) (n - 1) (G.induce comp.supp) hconn
+      (fun x => colorable_of_hom ⟨fun t => ⟨t.1.1, t.2⟩, fun h => h⟩ (hnb x.1))
+      ⟨⟨v₀, hv₀⟩, hno⟩
 
 theorem OMA.solution : type_of% @GyarfasSumnerConjecture.gyarfas_sumner_conjecture.variants.path := by
-  intro n; match n with
-  | 0 => exact ⟨fun _ => 0, fun G _ hfree => (hfree ⟨⟨⟨Fin.elim0, fun i => i.elim0⟩, fun {a} => a.elim0⟩⟩).elim⟩
-  | 1 =>
-    refine ⟨fun _ => 0, fun {V} _ _ G _ hfree => ?_⟩
-    have : IsEmpty V := by
-      by_contra h; obtain ⟨v⟩ := not_isEmpty_iff.mp h
-      exact hfree ⟨⟨⟨fun _ => v, fun _ _ _ => Subsingleton.elim _ _⟩, fun {a b} => by simp [Fin.fin_one_eq_zero a, Fin.fin_one_eq_zero b]⟩⟩
-    simp
-  | n + 2 =>
-    exact ⟨gBound (n + 2), fun G _ hfree =>
-      (main_col (by omega) G.cliqueNum G hfree fun t ht => by have := ht.isClique.card_le_cliqueNum; have := ht.card_eq; omega).chromaticNumber_le⟩
+  intro n
+  cases n with
+  | zero =>
+    exact ⟨fun _ => 0, fun G _ hfree =>
+      (hfree ⟨⟨⟨Fin.elim0, fun i => i.elim0⟩, fun {a} => a.elim0⟩⟩).elim⟩
+  | succ n =>
+    exact ⟨gBound (n + 1), fun G _ hfree =>
+      (main_col (by omega) G.cliqueNum G hfree fun t ht => by
+        have := ht.isClique.card_le_cliqueNum; have := ht.card_eq; omega).chromaticNumber_le⟩

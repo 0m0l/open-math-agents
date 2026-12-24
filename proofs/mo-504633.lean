@@ -12,12 +12,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_504633.main := by
       abs_of_nonneg (div_nonneg hr hs.le), div_mul_cancel₀ _ hs.ne']
   have lower : AffineMap.homothety d (1 + r / R) '' K ⊆ K + closedBall 0 r := by
     rintro _ ⟨x, hx, rfl⟩
-    change (1 + r / R) • (x - d) + d ∈ K + closedBall 0 r
-    rw [show (1 + r / R) • (x - d) + d = x + (r / R) • (x - d) by module,
-      ← scaledBall R hR]
-    apply Set.add_mem_add hx
-    refine ⟨x - d, ?_, rfl⟩
-    simpa [mem_closedBall, dist_eq_norm] using hout hx
+    rw [← scaledBall R hR]
+    exact ⟨x, hx, _, ⟨x - d, by simpa [mem_closedBall, dist_eq_norm] using hout hx, rfl⟩, by simp [AffineMap.homothety_apply, add_smul, smul_sub]⟩
   have upper : K + closedBall 0 r ⊆ AffineMap.homothety c (1 + r / ρ) '' K := by
     rw [← scaledBall ρ hρ]
     rintro _ ⟨x, hx, _, ⟨b, hb, rfl⟩, rfl⟩
@@ -39,11 +35,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_504633.main := by
     ((hcompact.image (AffineMap.homothety_continuous c (1 + r / ρ))).measure_lt_top
       (μ := volume)).ne
     (measure_mono upper)
-  rw [volumeDilation _ _ (by positivity)] at hl
-  rw [volumeDilation _ _ (by positivity)] at hu
+  rw [volumeDilation _ _ (by positivity)] at hl hu
   dsimp only
-  constructor
-  · rw [sub_mul, one_mul]
-    exact sub_le_sub_right hl _
-  · rw [sub_mul, one_mul]
-    exact sub_le_sub_right hu _
+  constructor <;> linarith

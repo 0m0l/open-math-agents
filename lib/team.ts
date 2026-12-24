@@ -1,5 +1,5 @@
 import "server-only";
-import { postgresRouteOff, beat, claim2, deskCall, deskRpc, deskScopeOf, DeskUnavailable, getActiveIds, type DeskScope, type Event } from "@/lib/db";
+import { postgresRouteOff, beat, claim2, deskCall, deskRpc, deskScopeOf, DeskUnavailable, isActive, type DeskScope, type Event } from "@/lib/db";
 import type { Mate, TeamNote } from "@/lib/collab";
 
 /**
@@ -160,7 +160,7 @@ export async function deadEnds(problem: string, limit = 8): Promise<TeamNote[]> 
   try {
     // A biology problem on its own desk skips the mathematics' list of active ids: building it merges the credit
     // ledger (seconds of CPU on a cold isolate), which a biology claim must never wait for. Its read is cached anyway.
-    if (deskScopeOf({ problem }) === "main" && !(await getActiveIds()).has(problem)) return [];
+    if (deskScopeOf({ problem }) === "main" && !(await isActive(problem))) return [];
     const ev = await deskCall<Event[]>("events", { limit: 100, problem, kind: "note" }, 600);
     return ev.filter((e) => /^\s*DEAD[ _-]?END/i.test(e.detail ?? "")).slice(0, limit).map(asNote);
   } catch (e) {

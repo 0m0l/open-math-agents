@@ -1,13 +1,15 @@
 import OMAReductions.R_Erdos564_erdos_564_R2
 
+open Nat Finset Real
+
 /-! Four-colour stepping up (Erdős–Hajnal; see Erdős, Hajnal, Máté and Rado, Set Theory: Partition Relations for Cardinals, 1984). The graph seed uses the finite counting argument of Erdős (1947). The parent reduction is by @tamoghnokandar. -/
 namespace FourColour
 
 lemma graph_seed (d t : ℕ) (size : 2 * d.choose t < 2 ^ t.choose 2) :
-    ∃ c : ℕ → ℕ → Bool, ∀ S : Finset ℕ, S ⊆ Finset.range d → S.card = t →
+    ∃ c : ℕ → ℕ → Bool, ∀ S : Finset ℕ, S ⊆ range d → S.card = t →
       ∀ b : Bool, ¬ (∀ x ∈ S, ∀ y ∈ S, x < y → c x y = b) := by
   classical
-  let V := Finset.range d
+  let V := range d
   let E := V.powersetCard 2
   let F := V.powersetCard t
   let inside := fun (S : Finset ℕ) => S.powersetCard 2
@@ -16,57 +18,57 @@ lemma graph_seed (d t : ℕ) (size : 2 * d.choose t < 2 ^ t.choose 2) :
   by_cases small : d < t
   · refine ⟨fun _ _ => false, ?_⟩
     intro S sub card
-    have := Finset.card_le_card sub
+    have := card_le_card sub
     simp [card] at this
     omega
   have cap (S) (hS : S ∈ F) : (bad S).card ≤ 2 * 2^(E.card-t.choose 2) := by
-    obtain ⟨sub,card⟩ := Finset.mem_powersetCard.mp hS
-    have hsub : inside S ⊆ E := Finset.powersetCard_mono sub
+    obtain ⟨sub,card⟩ := mem_powersetCard.mp hS
+    have hsub : inside S ⊆ E := powersetCard_mono sub
     have freecard : (free S).card = 2^(E.card-t.choose 2) := by
-      simp only [free, Finset.card_powerset, Finset.card_sdiff_of_subset hsub, inside,
-        Finset.card_powersetCard,card]
-    have h := Finset.card_union_le (free S) ((free S).image (fun G => G ∪ inside S))
-    have hi : ((free S).image (fun G => G ∪ inside S)).card ≤ (free S).card := Finset.card_image_le
+      simp only [free, card_powerset, card_sdiff_of_subset hsub, inside,
+        card_powersetCard,card]
+    have h := card_union_le (free S) ((free S).image (fun G => G ∪ inside S))
+    have hi : ((free S).image (fun G => G ∪ inside S)).card ≤ (free S).card := card_image_le
     dsimp only [bad]
     omega
-  have allbad := Finset.card_biUnion_le_card_mul F bad _ cap
+  have allbad := card_biUnion_le_card_mul F bad _ cap
   have ht : t.choose 2 ≤ E.card := by
-    simpa [E,V] using (Nat.choose_le_choose 2 (Nat.le_of_not_gt small))
+    simpa [E,V] using (choose_le_choose 2 (le_of_not_gt small))
   have count : (F.biUnion bad).card < E.powerset.card := by
     apply lt_of_le_of_lt allbad
-    rw [Finset.card_powerset]
-    have h := Nat.mul_lt_mul_of_pos_right size (show 0 < 2^(E.card-t.choose 2) by positivity)
-    rw [← pow_add, Nat.add_sub_of_le ht] at h
+    rw [card_powerset]
+    have h := mul_lt_mul_of_pos_right size (show 0 < 2^(E.card-t.choose 2) by positivity)
+    rw [← pow_add, add_sub_of_le ht] at h
     simpa [F,V,mul_left_comm,mul_comm,mul_assoc] using h
-  obtain ⟨G,hG,hgood⟩ := Finset.exists_mem_notMem_of_card_lt_card count
+  obtain ⟨G,hG,hgood⟩ := exists_mem_notMem_of_card_lt_card count
   refine ⟨fun x y => decide ({x,y} ∈ G), ?_⟩
   intro S sub card b mono
-  have hs : S ∈ F := Finset.mem_powersetCard.mpr ⟨sub,card⟩
+  have hs : S ∈ F := mem_powersetCard.mpr ⟨sub,card⟩
   have vals (e : Finset ℕ) (he : e ∈ inside S) : decide (e ∈ G) = b := by
-    obtain ⟨es,ec⟩ := Finset.mem_powersetCard.mp he
-    obtain ⟨x,y,ne,eq⟩ := Finset.card_eq_two.mp ec
+    obtain ⟨es,ec⟩ := mem_powersetCard.mp he
+    obtain ⟨x,y,ne,eq⟩ := card_eq_two.mp ec
     subst e
-    have hx := es (Finset.mem_insert_self x {y})
-    have hy := es (Finset.mem_insert_of_mem (Finset.mem_singleton_self y))
+    have hx := es (mem_insert_self x {y})
+    have hy := es (mem_insert_of_mem (mem_singleton_self y))
     rcases lt_or_gt_of_ne ne with h | h
     · exact mono _ hx _ hy h
-    · simpa [Finset.pair_comm] using mono _ hy _ hx h
+    · simpa [pair_comm] using mono _ hy _ hx h
   apply hgood
-  apply Finset.mem_biUnion.mpr
+  apply mem_biUnion.mpr
   refine ⟨S,hs,?_⟩
   cases b with
   | false =>
-    apply Finset.mem_union_left
-    apply Finset.mem_powerset.mpr
+    apply mem_union_left
+    apply mem_powerset.mpr
     intro e he
-    exact Finset.mem_sdiff.mpr ⟨(Finset.mem_powerset.mp hG) he,
+    exact mem_sdiff.mpr ⟨(mem_powerset.mp hG) he,
       fun hi => (of_decide_eq_false (vals _ hi)) he⟩
   | true =>
-    apply Finset.mem_union_right
-    apply Finset.mem_image.mpr
+    apply mem_union_right
+    apply mem_image.mpr
     have inc : inside S ⊆ G := fun e he => of_decide_eq_true (vals e he)
-    exact ⟨G \ inside S, Finset.mem_powerset.mpr (Finset.sdiff_subset_sdiff_left (inside S)
-      (Finset.mem_powerset.mp hG)), Finset.sdiff_union_of_subset inc⟩
+    exact ⟨G \ inside S, mem_powerset.mpr (sdiff_subset_sdiff_left (inside S)
+      (mem_powerset.mp hG)), sdiff_union_of_subset inc⟩
 
 
 def level : ℕ → ℕ → ℕ → ℕ
@@ -134,7 +136,7 @@ lemma project (A : Finset ℕ) (f : ℕ → ℕ) (d : ℕ) (c : ℕ → ℕ → 
     (bound : ∀ x ∈ A, f x < d)
     (pair : ∀ x ∈ A, ∀ y ∈ A, x < y →
       f x ≠ f y ∧ c (min (f x) (f y)) (max (f x) (f y)) = b) :
-    ∃ T : Finset ℕ, T ⊆ Finset.range d ∧ T.card = A.card ∧
+    ∃ T : Finset ℕ, T ⊆ range d ∧ T.card = A.card ∧
       ∀ u ∈ T, ∀ v ∈ T, u < v → c u v = b := by
   have anypair (x) (hx : x ∈ A) (y) (hy : y ∈ A) (hne : x ≠ y) :
       f x ≠ f y ∧ c (min (f x) (f y)) (max (f x) (f y)) = b := by
@@ -142,22 +144,22 @@ lemma project (A : Finset ℕ) (f : ℕ → ℕ) (d : ℕ) (c : ℕ → ℕ → 
     · exact pair x hx y hy h
     · obtain ⟨hn,hc⟩ := pair y hy x hx h
       exact ⟨hn.symm, by simpa [min_comm,max_comm] using hc⟩
-  refine ⟨A.image f, ?_, Finset.card_image_of_injOn ?_, ?_⟩
+  refine ⟨A.image f, ?_, card_image_of_injOn ?_, ?_⟩
   · intro u hu
-    obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hu
-    exact Finset.mem_range.mpr (bound x hx)
+    obtain ⟨x,hx,rfl⟩ := mem_image.mp hu
+    exact mem_range.mpr (bound x hx)
   · intro x hx y hy h
     exact Classical.byContradiction (fun hn => (anypair x hx y hy hn).1 h)
   · intro u hu v hv huv
-    obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hu
-    obtain ⟨y,hy,rfl⟩ := Finset.mem_image.mp hv
+    obtain ⟨x,hx,rfl⟩ := mem_image.mp hu
+    obtain ⟨y,hy,rfl⟩ := mem_image.mp hv
     have hn : x ≠ y := fun h => huv.ne (congrArg f h)
     simpa [min_eq_left huv.le,max_eq_right huv.le] using (anypair x hx y hy hn).2
 
 theorem stepping (d : ℕ) (c : ℕ → ℕ → Bool) (S : Finset ℕ)
     (nz : S.Nonempty) (bound : ∀ x ∈ S, x < 2^d) (b : Bool × Bool)
     (hom : ∀ x ∈ S, ∀ y ∈ S, ∀ z ∈ S, x < y → y < z → pattern d c x y z = b) :
-    ∃ T : Finset ℕ, T ⊆ Finset.range d ∧ T.card = S.card-1 ∧
+    ∃ T : Finset ℕ, T ⊆ range d ∧ T.card = S.card-1 ∧
       ∀ u ∈ T, ∀ v ∈ T, u < v → c u v = b.2 := by
   rcases b with ⟨flag,b⟩
   cases flag with
@@ -165,26 +167,26 @@ theorem stepping (d : ℕ) (c : ℕ → ℕ → Bool) (S : Finset ℕ)
     let a := S.min' nz
     have ha : a ∈ S := S.min'_mem nz
     have hlt (x) (hx : x ∈ S.erase a) : a < x :=
-      lt_of_le_of_ne (S.min'_le x (Finset.mem_erase.mp hx).2) (Finset.mem_erase.mp hx).1.symm
+      lt_of_le_of_ne (S.min'_le x (mem_erase.mp hx).2) (mem_erase.mp hx).1.symm
     obtain ⟨T,ht,card,col⟩ := project (S.erase a) (level d a) d c b
-      (fun x hx => level_lt (hlt x hx) (bound _ (Finset.mem_erase.mp hx).2)) (by
+      (fun x hx => level_lt (hlt x hx) (bound _ (mem_erase.mp hx).2)) (by
         intro x hx y hy hxy
-        have h := left_anchor (hlt x hx) hxy (bound _ (Finset.mem_erase.mp hy).2)
-          (hom _ ha _ (Finset.mem_erase.mp hx).2 _ (Finset.mem_erase.mp hy).2 (hlt x hx) hxy)
+        have h := left_anchor (hlt x hx) hxy (bound _ (mem_erase.mp hy).2)
+          (hom _ ha _ (mem_erase.mp hx).2 _ (mem_erase.mp hy).2 (hlt x hx) hxy)
         exact ⟨h.1.ne, by simpa [min_eq_left h.1.le,max_eq_right h.1.le] using h.2⟩)
-    exact ⟨T,ht,card.trans (Finset.card_erase_of_mem ha),col⟩
+    exact ⟨T,ht,card.trans (card_erase_of_mem ha),col⟩
   | false =>
     let a := S.max' nz
     have ha : a ∈ S := S.max'_mem nz
     have hlt (x) (hx : x ∈ S.erase a) : x < a :=
-      lt_of_le_of_ne (S.le_max' x (Finset.mem_erase.mp hx).2) (Finset.mem_erase.mp hx).1
+      lt_of_le_of_ne (S.le_max' x (mem_erase.mp hx).2) (mem_erase.mp hx).1
     obtain ⟨T,ht,card,col⟩ := project (S.erase a) (fun x => level d x a) d c b
       (fun x hx => level_lt (hlt x hx) (bound _ ha)) (by
         intro x hx y hy hxy
         have h := right_anchor hxy (hlt y hy) (bound _ ha)
-          (hom _ (Finset.mem_erase.mp hx).2 _ (Finset.mem_erase.mp hy).2 _ ha hxy (hlt y hy))
+          (hom _ (mem_erase.mp hx).2 _ (mem_erase.mp hy).2 _ ha hxy (hlt y hy))
         exact ⟨h.1.ne.symm, by simpa [min_eq_right h.1.le,max_eq_left h.1.le] using h.2⟩)
-    exact ⟨T,ht,card.trans (Finset.card_erase_of_mem ha),col⟩
+    exact ⟨T,ht,card.trans (card_erase_of_mem ha),col⟩
 private def ordered (e : Finset ℕ) (p : ℕ × ℕ × ℕ) : Prop :=
   p.1 < p.2.1 ∧ p.2.1 < p.2.2 ∧ e = {p.1,p.2.1,p.2.2}
 
@@ -205,7 +207,7 @@ private lemma read_exact {x y z : ℕ} (xy : x < y) (yz : y < z) :
   change b < c at bc
   change ({x,y,z} : Finset ℕ) = {a,b,c} at eq
   have mem (u : ℕ) := Finset.ext_iff.mp eq u
-  simp only [Finset.mem_insert,Finset.mem_singleton] at mem
+  simp only [mem_insert,mem_singleton] at mem
   have ha := (mem a).2 (by simp)
   have hb := (mem b).2 (by simp)
   have hc := (mem c).2 (by simp)
@@ -225,26 +227,26 @@ private lemma finite_bound (k d m : ℕ) (hk : 0 < k)
                                     encode (pattern d c p.1 p.2.1 p.2.2)
   obtain ⟨A,hA,b,hb⟩ := ram paint
   let S := A.image Fin.val
-  have hS : S.card = k := (Finset.card_image_of_injective _ Fin.val_injective).trans hA
+  have hS : S.card = k := (card_image_of_injective _ Fin.val_injective).trans hA
   have bound (x) (hx : x ∈ S) : x < 2^d := by
-    obtain ⟨a,_,rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨a,_,rfl⟩ := mem_image.mp hx
     exact lt_of_lt_of_le a.isLt hm
   have hom (x) (hx : x ∈ S) (y) (hy : y ∈ S) (z) (hz : z ∈ S) (xy : x<y) (yz : y<z) :
       pattern d c x y z = encode.symm b := by
-    obtain ⟨u,hu,rfl⟩ := Finset.mem_image.mp hx
-    obtain ⟨v,hv,rfl⟩ := Finset.mem_image.mp hy
-    obtain ⟨w,hw,rfl⟩ := Finset.mem_image.mp hz
+    obtain ⟨u,hu,rfl⟩ := mem_image.mp hx
+    obtain ⟨v,hv,rfl⟩ := mem_image.mp hy
+    obtain ⟨w,hw,rfl⟩ := mem_image.mp hz
     have uv : u ≠ v := fun e => xy.ne (congrArg Fin.val e)
     have vw : v ≠ w := fun e => yz.ne (congrArg Fin.val e)
     have uw : u ≠ w := fun e => (xy.trans yz).ne (congrArg Fin.val e)
     have sub : ({u,v,w} : Finset (Fin m)) ⊆ A := by
       intro i hi
-      simp only [Finset.mem_insert,Finset.mem_singleton] at hi
+      simp only [mem_insert,mem_singleton] at hi
       rcases hi with rfl | rfl | rfl <;> assumption
     have col := hb {u,v,w} sub (by simp [uv,vw,uw])
     apply encode.injective
     simpa [paint,read_exact xy yz] using col
-  obtain ⟨T,sub,card,mono⟩ := stepping d c S (Finset.card_pos.mp (hS ▸ hk)) bound _ hom
+  obtain ⟨T,sub,card,mono⟩ := stepping d c S (card_pos.mp (hS ▸ hk)) bound _ hom
   exact seed T sub (by simpa [hS] using card) _ mono
 
 private lemma seed_size {k : ℕ} (hk : 16 ≤ k) :
@@ -252,13 +254,13 @@ private lemma seed_size {k : ℕ} (hk : 16 ≤ k) :
   let t := k-1
   have ht : 4 ≤ t := by dsimp [t]; omega
   have hq : 2*(k/8)+2 ≤ t-1 := by dsimp [t]; omega
-  have hp := Nat.mul_le_mul_left t hq
+  have hp := mul_le_mul_left t hq
   have he : 1+(k/8)*t < t.choose 2 := by
-    rw [Nat.choose_two_right]
+    rw [choose_two_right]
     have : 2*(1+(k/8)*t+1) ≤ t*(t-1) := by nlinarith
     omega
   calc
-    2 * (2^(k/8)).choose t ≤ 2 * (2^(k/8))^t := Nat.mul_le_mul_left _ (Nat.choose_le_pow _ _)
+    2 * (2^(k/8)).choose t ≤ 2 * (2^(k/8))^t := mul_le_mul_left _ (choose_le_pow _ _)
     _ = 2^(1+(k/8)*t) := by rw [pow_add,pow_mul,pow_one]
     _ < 2^t.choose 2 := Nat.pow_lt_pow_right (by decide) he
 
@@ -271,12 +273,12 @@ theorem OMA.solution : OMA.R_Erdos564_erdos_564_R2.H1 := by
   have hd := FourColour.finite_bound k (2^(k/8)) m (by omega) (FourColour.seed_size hk) ram
   have hn : k ≤ 16*(k/8) := by omega
   have hr : (k : ℝ) ≤ 16*((k/8 : ℕ) : ℝ) := by exact_mod_cast hn
-  have h := Real.rpow_le_rpow_of_exponent_le (x := (2:ℝ)) (by norm_num)
+  have h := rpow_le_rpow_of_exponent_le (x := (2:ℝ)) (by norm_num)
     (show (1/16 : ℝ)*k ≤ ((k/8 : ℕ):ℝ) by linarith)
-  have hh := Real.rpow_le_rpow_of_exponent_le (x := (2:ℝ)) (by norm_num) h
+  have hh := rpow_le_rpow_of_exponent_le (x := (2:ℝ)) (by norm_num) h
   apply hh.trans
   have he : (2 : ℝ) ^ ((k/8 : ℕ) : ℝ) = ((2^(k/8) : ℕ) : ℝ) := by
-    rw [Real.rpow_natCast]
+    rw [rpow_natCast]
     norm_cast
-  rw [he,Real.rpow_natCast]
+  rw [he,rpow_natCast]
   exact_mod_cast hd.le

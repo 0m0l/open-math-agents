@@ -91,16 +91,16 @@ lemma a3 {t : ℕ} {y : ℤ} {f : ℕ → Bool} (h : ∀ x : ℕ, cell 14 t (x :
   rw [show ((0 : ℕ) : ℤ) - 1 = -((1 : ℕ) : ℤ) by omega, cx, h 1]
 
 lemma a2 {t : ℕ} {y : ℤ} {f : ℕ → Bool} (h : ∀ x : ℕ, cell 14 t (x : ℤ) y = f x)
-    (x : ℕ) (hx : 1 ≤ x) :
+    (x : ℕ) (hx : 1 ≤ x := by omega) :
     cell 14 t ((x : ℤ) - 1) y = f (x - 1) := by
   rw [show (x : ℤ) - 1 = ((x - 1 : ℕ) : ℤ) by omega, h (x - 1)]
 
-lemma oT (m x : ℕ) (h : (x < 2 * m ∧ x % 2 = 1) ∨ x = 2 * m ∨ x = 2 * m + 1) : pOdd0 m x = true := decide_eq_true h
-lemma oF (m x : ℕ) (h : ¬((x < 2 * m ∧ x % 2 = 1) ∨ x = 2 * m ∨ x = 2 * m + 1)) : pOdd0 m x = false := decide_eq_false h
-lemma eT (m x : ℕ) (h : (x < 2 * m + 2 ∧ x % 2 = 1) ∨ x = 2 * m + 2) : pEven0 m x = true := decide_eq_true h
-lemma eF (m x : ℕ) (h : ¬((x < 2 * m + 2 ∧ x % 2 = 1) ∨ x = 2 * m + 2)) : pEven0 m x = false := decide_eq_false h
-lemma rT (m x : ℕ) (h : x ≤ 2 * m ∧ x % 2 = 0) : pRow1 m x = true := decide_eq_true h
-lemma rF (m x : ℕ) (h : ¬(x ≤ 2 * m ∧ x % 2 = 0)) : pRow1 m x = false := decide_eq_false h
+lemma oT (m x : ℕ) (h : (x < 2 * m ∧ x % 2 = 1) ∨ x = 2 * m ∨ x = 2 * m + 1 := by omega) : pOdd0 m x = true := decide_eq_true h
+lemma oF (m x : ℕ) (h : ¬((x < 2 * m ∧ x % 2 = 1) ∨ x = 2 * m ∨ x = 2 * m + 1) := by omega) : pOdd0 m x = false := decide_eq_false h
+lemma eT (m x : ℕ) (h : (x < 2 * m + 2 ∧ x % 2 = 1) ∨ x = 2 * m + 2 := by omega) : pEven0 m x = true := decide_eq_true h
+lemma eF (m x : ℕ) (h : ¬((x < 2 * m + 2 ∧ x % 2 = 1) ∨ x = 2 * m + 2) := by omega) : pEven0 m x = false := decide_eq_false h
+lemma rT (m x : ℕ) (h : x ≤ 2 * m ∧ x % 2 = 0 := by omega) : pRow1 m x = true := decide_eq_true h
+lemma rF (m x : ℕ) (h : ¬(x ≤ 2 * m ∧ x % 2 = 0) := by omega) : pRow1 m x = false := decide_eq_false h
 
 lemma iz : InvOdd 0 := by
   constructor
@@ -108,11 +108,11 @@ lemma iz : InvOdd 0 := by
     rcases (show x = 0 ∨ x = 1 ∨ 2 ≤ x by omega) with rfl | rfl | hx
     · decide
     · decide
-    · rw [lc 1 (x : ℤ) 0 (by omega), oF 0 x (by omega)]
+    · rw [lc 1 (x : ℤ) 0 (by omega), oF 0 x]
   · intro x
     rcases (show x = 0 ∨ 1 ≤ x by omega) with rfl | hx
     · decide
-    · rw [lc 1 (x : ℤ) 1 (by omega), rF 0 x (by omega)]
+    · rw [lc 1 (x : ℤ) 1 (by omega), rF 0 x]
 
 lemma oe {m : ℕ} (h : InvOdd m) : InvEven m := by
   obtain ⟨h0, h1⟩ := h
@@ -124,72 +124,72 @@ lemma oe {m : ℕ} (h : InvOdd m) : InvEven m := by
       ⟨rfl, hm⟩ | hx | hx | ⟨hm, rfl⟩ | ⟨rfl, rfl⟩ | ⟨hm, rfl⟩ | rfl | rfl | hx
     · rw [so0,
           h0 0, a1 h0 0, a3 h0, h1 0,
-          oF m 0 (by omega), oT m 1 (by omega), rT m 0 (by omega), eF m 0 (by omega)]
+          oF m 0, oT m 1, rT m 0, eF m 0]
       decide
     · rw [so0,
-          h0 x, a1 h0 x, a2 h0 x (by omega), h1 x,
-          oF m x (by omega), oT m (x + 1) (by omega), oT m (x - 1) (by omega),
-          rT m x (by omega), eF m x (by omega)]
+          h0 x, a1 h0 x, a2 h0 x, h1 x,
+          oF m x, oT m (x + 1), oT m (x - 1),
+          rT m x, eF m x]
       decide
     · rw [so0,
-          h0 x, a1 h0 x, a2 h0 x (by omega), h1 x,
-          oT m x (by omega), oF m (x + 1) (by omega), oF m (x - 1) (by omega),
-          rF m x (by omega), eT m x (by omega)]
+          h0 x, a1 h0 x, a2 h0 x, h1 x,
+          oT m x, oF m (x + 1), oF m (x - 1),
+          rF m x, eT m x]
       decide
     · rw [so0,
-          h0 _, a1 h0 _, a2 h0 _ (by omega), h1 _,
-          oT m (2 * m - 1) (by omega), oT m (2 * m - 1 + 1) (by omega), oF m (2 * m - 1 - 1) (by omega),
-          rF m (2 * m - 1) (by omega), eT m (2 * m - 1) (by omega)]
+          h0 _, a1 h0 _, a2 h0 _, h1 _,
+          oT m (2 * m - 1), oT m (2 * m - 1 + 1), oF m (2 * m - 1 - 1),
+          rF m (2 * m - 1), eT m (2 * m - 1)]
       decide
     · decide
     · rw [so0,
-          h0 _, a1 h0 _, a2 h0 _ (by omega), h1 _,
-          oT m (2 * m) (by omega), oT m (2 * m + 1) (by omega), oT m (2 * m - 1) (by omega),
-          rT m (2 * m) (by omega), eF m (2 * m) (by omega)]
+          h0 _, a1 h0 _, a2 h0 _, h1 _,
+          oT m (2 * m), oT m (2 * m + 1), oT m (2 * m - 1),
+          rT m (2 * m), eF m (2 * m)]
       decide
     · rw [so0,
-          h0 _, a1 h0 _, a2 h0 _ (by omega), h1 _,
-          oT m (2 * m + 1) (by omega), oF m (2 * m + 1 + 1) (by omega), oT m (2 * m + 1 - 1) (by omega),
-          rF m (2 * m + 1) (by omega), eT m (2 * m + 1) (by omega)]
+          h0 _, a1 h0 _, a2 h0 _, h1 _,
+          oT m (2 * m + 1), oF m (2 * m + 1 + 1), oT m (2 * m + 1 - 1),
+          rF m (2 * m + 1), eT m (2 * m + 1)]
       decide
     · rw [so0,
-          h0 _, a1 h0 _, a2 h0 _ (by omega), h1 _,
-          oF m (2 * m + 2) (by omega), oF m (2 * m + 2 + 1) (by omega), oT m (2 * m + 2 - 1) (by omega),
-          rF m (2 * m + 2) (by omega), eT m (2 * m + 2) (by omega)]
+          h0 _, a1 h0 _, a2 h0 _, h1 _,
+          oF m (2 * m + 2), oF m (2 * m + 2 + 1), oT m (2 * m + 2 - 1),
+          rF m (2 * m + 2), eT m (2 * m + 2)]
       decide
-    · rw [lc (2 * m + 2) (x : ℤ) 0 (by omega), eF m x (by omega)]
+    · rw [lc (2 * m + 2) (x : ℤ) 0 (by omega), eF m x]
   · intro x
     rcases (show (x = 0 ∧ 1 ≤ m) ∨ (1 ≤ x ∧ x < 2 * m ∧ x % 2 = 0) ∨ (x < 2 * m ∧ x % 2 = 1) ∨
         (x = 0 ∧ m = 0) ∨ (1 ≤ m ∧ x = 2 * m) ∨ x = 2 * m + 1 ∨ 2 * m + 2 ≤ x by omega) with
       ⟨rfl, hm⟩ | hx | hx | ⟨rfl, rfl⟩ | ⟨hm, rfl⟩ | rfl | hx
     · rw [so1,
           h1 0, a1 h1 0, a3 h1, h0 0,
-          rT m 0 (by omega), rF m 1 (by omega), oF m 0 (by omega)]
+          rT m 0, rF m 1, oF m 0]
       cases cell 14 (2 * m + 1) (0 : ℤ) (1 + 1) <;> decide
     · rw [so1,
-          h1 x, a1 h1 x, a2 h1 x (by omega), h0 x,
-          rT m x (by omega), rF m (x + 1) (by omega), rF m (x - 1) (by omega),
-          oF m x (by omega)]
+          h1 x, a1 h1 x, a2 h1 x, h0 x,
+          rT m x, rF m (x + 1), rF m (x - 1),
+          oF m x]
       cases cell 14 (2 * m + 1) (x : ℤ) (1 + 1) <;> decide
     · rw [so1,
-          h1 x, a1 h1 x, a2 h1 x (by omega), h0 x,
-          rF m x (by omega), rT m (x + 1) (by omega), rT m (x - 1) (by omega),
-          oT m x (by omega)]
+          h1 x, a1 h1 x, a2 h1 x, h0 x,
+          rF m x, rT m (x + 1), rT m (x - 1),
+          oT m x]
       cases cell 14 (2 * m + 1) (x : ℤ) (1 + 1) <;> decide
     · decide
     · rw [so1,
-          h1 _, a1 h1 _, a2 h1 _ (by omega), h0 _,
+          h1 _, a1 h1 _, a2 h1 _, h0 _,
           lc (2 * m + 1) ((2 * m : ℕ) : ℤ) (1 + 1) (by omega),
-          rT m (2 * m) (by omega), rF m (2 * m + 1) (by omega), rF m (2 * m - 1) (by omega),
-          oT m (2 * m) (by omega)]
+          rT m (2 * m), rF m (2 * m + 1), rF m (2 * m - 1),
+          oT m (2 * m)]
       decide
     · rw [so1,
-          h1 _, a1 h1 _, a2 h1 _ (by omega), h0 _,
+          h1 _, a1 h1 _, a2 h1 _, h0 _,
           lc (2 * m + 1) ((2 * m + 1 : ℕ) : ℤ) (1 + 1) (by omega),
-          rF m (2 * m + 1) (by omega), rF m (2 * m + 1 + 1) (by omega), rT m (2 * m + 1 - 1) (by omega),
-          oT m (2 * m + 1) (by omega)]
+          rF m (2 * m + 1), rF m (2 * m + 1 + 1), rT m (2 * m + 1 - 1),
+          oT m (2 * m + 1)]
       decide
-    · rw [lc (2 * m + 2) (x : ℤ) 1 (by omega), rF m x (by omega)]
+    · rw [lc (2 * m + 2) (x : ℤ) 1 (by omega), rF m x]
 
 lemma eo {m : ℕ} (h : InvEven m) : InvOdd (m + 1) := by
   obtain ⟨h0, h1⟩ := h
@@ -200,65 +200,65 @@ lemma eo {m : ℕ} (h : InvEven m) : InvOdd (m + 1) := by
       rfl | hx | hx | rfl | rfl | rfl | hx
     · rw [se0,
           h0 0, a1 h0 0, a3 h0, h1 0,
-          eF m 0 (by omega), eT m 1 (by omega), rT m 0 (by omega), oF (m + 1) 0 (by omega)]
+          eF m 0, eT m 1, rT m 0, oF (m + 1) 0]
       decide
     · rw [se0,
-          h0 x, a1 h0 x, a2 h0 x (by omega), h1 x,
-          eF m x (by omega), eT m (x + 1) (by omega), eT m (x - 1) (by omega),
-          rT m x (by omega), oF (m + 1) x (by omega)]
+          h0 x, a1 h0 x, a2 h0 x, h1 x,
+          eF m x, eT m (x + 1), eT m (x - 1),
+          rT m x, oF (m + 1) x]
       decide
     · rw [se0,
-          h0 x, a1 h0 x, a2 h0 x (by omega), h1 x,
-          eT m x (by omega), eF m (x + 1) (by omega), eF m (x - 1) (by omega),
-          rF m x (by omega), oT (m + 1) x (by omega)]
+          h0 x, a1 h0 x, a2 h0 x, h1 x,
+          eT m x, eF m (x + 1), eF m (x - 1),
+          rF m x, oT (m + 1) x]
       decide
     · rw [se0,
-          h0 _, a1 h0 _, a2 h0 _ (by omega), h1 _,
-          eT m (2 * m + 1) (by omega), eT m (2 * m + 1 + 1) (by omega), eF m (2 * m + 1 - 1) (by omega),
-          rF m (2 * m + 1) (by omega), oT (m + 1) (2 * m + 1) (by omega)]
+          h0 _, a1 h0 _, a2 h0 _, h1 _,
+          eT m (2 * m + 1), eT m (2 * m + 1 + 1), eF m (2 * m + 1 - 1),
+          rF m (2 * m + 1), oT (m + 1) (2 * m + 1)]
       decide
     · rw [se0,
-          h0 _, a1 h0 _, a2 h0 _ (by omega), h1 _,
-          eT m (2 * m + 2) (by omega), eF m (2 * m + 2 + 1) (by omega), eT m (2 * m + 2 - 1) (by omega),
-          rF m (2 * m + 2) (by omega), oT (m + 1) (2 * m + 2) (by omega)]
+          h0 _, a1 h0 _, a2 h0 _, h1 _,
+          eT m (2 * m + 2), eF m (2 * m + 2 + 1), eT m (2 * m + 2 - 1),
+          rF m (2 * m + 2), oT (m + 1) (2 * m + 2)]
       decide
     · rw [se0,
-          h0 _, a1 h0 _, a2 h0 _ (by omega), h1 _,
-          eF m (2 * m + 3) (by omega), eF m (2 * m + 3 + 1) (by omega), eT m (2 * m + 3 - 1) (by omega),
-          rF m (2 * m + 3) (by omega), oT (m + 1) (2 * m + 3) (by omega)]
+          h0 _, a1 h0 _, a2 h0 _, h1 _,
+          eF m (2 * m + 3), eF m (2 * m + 3 + 1), eT m (2 * m + 3 - 1),
+          rF m (2 * m + 3), oT (m + 1) (2 * m + 3)]
       decide
-    · rw [lc (2 * (m + 1) + 1) (x : ℤ) 0 (by omega), oF (m + 1) x (by omega)]
+    · rw [lc (2 * (m + 1) + 1) (x : ℤ) 0 (by omega), oF (m + 1) x]
   · intro x
     rcases (show x = 0 ∨ (1 ≤ x ∧ x ≤ 2 * m ∧ x % 2 = 0) ∨ (x < 2 * m ∧ x % 2 = 1) ∨
         x = 2 * m + 1 ∨ x = 2 * m + 2 ∨ 2 * m + 3 ≤ x by omega) with
       rfl | hx | hx | rfl | rfl | hx
     · rw [se1,
           h1 0, a1 h1 0, a3 h1, h0 0,
-          rT m 0 (by omega), rF m 1 (by omega), eF m 0 (by omega), rT (m + 1) 0 (by omega)]
+          rT m 0, rF m 1, eF m 0, rT (m + 1) 0]
       cases cell 14 (2 * m + 2) (0 : ℤ) (1 + 1) <;> decide
     · rw [se1,
-          h1 x, a1 h1 x, a2 h1 x (by omega), h0 x,
-          rT m x (by omega), rF m (x + 1) (by omega), rF m (x - 1) (by omega),
-          eF m x (by omega), rT (m + 1) x (by omega)]
+          h1 x, a1 h1 x, a2 h1 x, h0 x,
+          rT m x, rF m (x + 1), rF m (x - 1),
+          eF m x, rT (m + 1) x]
       cases cell 14 (2 * m + 2) (x : ℤ) (1 + 1) <;> decide
     · rw [se1,
-          h1 x, a1 h1 x, a2 h1 x (by omega), h0 x,
-          rF m x (by omega), rT m (x + 1) (by omega), rT m (x - 1) (by omega),
-          eT m x (by omega), rF (m + 1) x (by omega)]
+          h1 x, a1 h1 x, a2 h1 x, h0 x,
+          rF m x, rT m (x + 1), rT m (x - 1),
+          eT m x, rF (m + 1) x]
       cases cell 14 (2 * m + 2) (x : ℤ) (1 + 1) <;> decide
     · rw [se1,
-          h1 _, a1 h1 _, a2 h1 _ (by omega), h0 _,
+          h1 _, a1 h1 _, a2 h1 _, h0 _,
           lc (2 * m + 2) ((2 * m + 1 : ℕ) : ℤ) (1 + 1) (by omega),
-          rF m (2 * m + 1) (by omega), rF m (2 * m + 1 + 1) (by omega), rT m (2 * m + 1 - 1) (by omega),
-          eT m (2 * m + 1) (by omega), rF (m + 1) (2 * m + 1) (by omega)]
+          rF m (2 * m + 1), rF m (2 * m + 1 + 1), rT m (2 * m + 1 - 1),
+          eT m (2 * m + 1), rF (m + 1) (2 * m + 1)]
       decide
     · rw [se1,
-          h1 _, a1 h1 _, a2 h1 _ (by omega), h0 _,
+          h1 _, a1 h1 _, a2 h1 _, h0 _,
           lc (2 * m + 2) ((2 * m + 2 : ℕ) : ℤ) (1 + 1) (by omega),
-          rF m (2 * m + 2) (by omega), rF m (2 * m + 2 + 1) (by omega), rF m (2 * m + 2 - 1) (by omega),
-          eT m (2 * m + 2) (by omega), rT (m + 1) (2 * m + 2) (by omega)]
+          rF m (2 * m + 2), rF m (2 * m + 2 + 1), rF m (2 * m + 2 - 1),
+          eT m (2 * m + 2), rT (m + 1) (2 * m + 2)]
       decide
-    · rw [lc (2 * (m + 1) + 1) (x : ℤ) 1 (by omega), rF (m + 1) x (by omega)]
+    · rw [lc (2 * (m + 1) + 1) (x : ℤ) 1 (by omega), rF (m + 1) x]
 
 lemma ib (m : ℕ) : InvOdd m ∧ InvEven m := by
   induction m with
@@ -289,15 +289,15 @@ lemma ae (m : ℕ) :
   have he := (ib m).2.1
   have ho := (ib m).1.1
   have htop : cell 14 (2 * m + 2) ((2 * m + 2 : ℕ) : ℤ) 0 = true := by
-    rw [he, eT m (2 * m + 2) (by omega)]
+    rw [he, eT m (2 * m + 2)]
   have hm1_e : cell 14 (2 * m + 2) ((2 * m + 1 : ℕ) : ℤ) 0 = true := by
-    rw [he, eT m (2 * m + 1) (by omega)]
+    rw [he, eT m (2 * m + 1)]
   have hm1_o : cell 14 (2 * m + 1) ((2 * m + 1 : ℕ) : ℤ) 0 = true := by
-    rw [ho, oT m (2 * m + 1) (by omega)]
+    rw [ho, oT m (2 * m + 1)]
   have hm0_e : cell 14 (2 * m + 2) ((2 * m : ℕ) : ℤ) 0 = false := by
-    rw [he, eF m (2 * m) (by omega)]
+    rw [he, eF m (2 * m)]
   have hm0_o : cell 14 (2 * m + 1) ((2 * m : ℕ) : ℤ) 0 = true := by
-    rw [ho, oT m (2 * m) (by omega)]
+    rw [ho, oT m (2 * m)]
   have hsum : (∑ x ∈ Finset.range (2 * m), if cell 14 (2 * m + 2) (x : ℤ) 0 then (10 : ℤ) ^ x else 0) =
       (∑ x ∈ Finset.range (2 * m), if cell 14 (2 * m + 1) (x : ℤ) 0 then (10 : ℤ) ^ x else 0) := by
     refine Finset.sum_congr rfl fun x hx => ?_
@@ -321,7 +321,7 @@ lemma ao (m : ℕ) :
   have he := (ib m).2.1
   have ho := (ib (m + 1)).1.1
   have htop : cell 14 (2 * (m + 1) + 1) ((2 * m + 2 + 1 : ℕ) : ℤ) 0 = true := by
-    rw [ho, oT (m + 1) (2 * m + 2 + 1) (by omega)]
+    rw [ho, oT (m + 1) (2 * m + 2 + 1)]
   have hsum : (∑ x ∈ Finset.range (2 * m + 2 + 1), if cell 14 (2 * (m + 1) + 1) (x : ℤ) 0 then (10 : ℤ) ^ x else 0) =
       (∑ x ∈ Finset.range (2 * m + 2 + 1), if cell 14 (2 * m + 2) (x : ℤ) 0 then (10 : ℤ) ^ x else 0) := by
     refine Finset.sum_congr rfl fun x hx => ?_

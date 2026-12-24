@@ -59,7 +59,7 @@ no pre-oriented edges (`mod3_of_cuts`).
 
 namespace OMA.Flow3Core
 
-open Finset
+open Finset Function
 
 /-- The absolute value of the Lovász-Thomassen-Wu-Zhang set function: the residue modulo 6 of
 least absolute value with the parity of `n` (a cut size) and the class of `c` modulo 3. -/
@@ -239,16 +239,13 @@ def Sol (c : Cfg V E) : Prop :=
 def IH (c : Cfg V E) : Prop :=
   ∀ c' : Cfg V E, c'.W.card + c'.F.card < c.W.card + c.F.card → Hyp c' → Sol c'
 
-omit [DecidableEq E] in
 lemma chi_nonneg (tl hd : E → V) (A : Finset V) (e : E) : 0 ≤ chi tl hd A e := by
   unfold chi
   split_ifs <;> omega
 
-omit [DecidableEq E] in
 lemma cut_nonneg (F : Finset E) (tl hd : E → V) (A : Finset V) : 0 ≤ cut F tl hd A :=
-  Finset.sum_nonneg (fun e _ => chi_nonneg tl hd A e)
+  sum_nonneg (fun e _ => chi_nonneg tl hd A e)
 
-omit [DecidableEq E] in
 lemma chi_ends (tl hd : E → V) (A : Finset V) (e : E) (x y : V) (h : Ends tl hd e x y) :
     chi tl hd A e = if (x ∈ A ↔ y ∈ A) then 0 else 1 := by
   unfold chi
@@ -257,51 +254,46 @@ lemma chi_ends (tl hd : E → V) (A : Finset V) (e : E) (x y : V) (h : Ends tl h
   · rw [h1, h2]
     by_cases hx : x ∈ A <;> by_cases hy : y ∈ A <;> simp [hx, hy]
 
-omit [DecidableEq E] in
 lemma cut_compl (F : Finset E) (tl hd : E → V) (W A : Finset V)
     (wf : ∀ e ∈ F, tl e ∈ W ∧ hd e ∈ W) : cut F tl hd (W \ A) = cut F tl hd A := by
   unfold cut
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro e he
   unfold chi
   have h1 := (wf e he).1
   have h2 := (wf e he).2
   by_cases hx : tl e ∈ A <;> by_cases hy : hd e ∈ A <;> simp [hx, hy, h1, h2]
 
-omit [DecidableEq E] in
 lemma cut_pos (F : Finset E) (tl hd : E → V) (A : Finset V) (h : cut F tl hd A ≠ 0) :
     ∃ e ∈ F, ¬ (tl e ∈ A ↔ hd e ∈ A) := by
-  obtain ⟨e, he, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  obtain ⟨e, he, hne⟩ := exists_ne_zero_of_sum_ne_zero h
   refine ⟨e, he, fun hiff => hne ?_⟩
   unfold chi
   rw [if_pos hiff]
 
-omit [DecidableEq V] in
 lemma single_or_two {A : Finset V} {x : V} (hx : x ∈ A) : A = {x} ∨ 2 ≤ A.card := by
   by_cases h : A.card ≤ 1
   · left
-    exact Finset.eq_singleton_iff_unique_mem.2
-      ⟨hx, fun y hy => Finset.card_le_one.1 h y hy x hx⟩
+    exact eq_singleton_iff_unique_mem.2
+      ⟨hx, fun y hy => card_le_one.1 h y hy x hx⟩
   · right
     omega
 
 lemma sum_add_two (f : V → ℤ) (A : Finset V) (x y : V) (a b : ℤ) :
     ∑ v ∈ A, (f v + ((if v = x then a else 0) + (if v = y then b else 0))) =
       ∑ v ∈ A, f v + ((if x ∈ A then a else 0) + (if y ∈ A then b else 0)) := by
-  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.sum_ite_eq']
+  rw [sum_add_distrib, sum_add_distrib, sum_ite_eq', sum_ite_eq']
 
 lemma ite_symm (x v : V) : (if x = v then (1 : ℤ) else 0) = if v = x then 1 else 0 := by
   by_cases h : x = v
   · rw [if_pos h, if_pos h.symm]
   · rw [if_neg h, if_neg (fun h' => h h'.symm)]
 
-omit [DecidableEq E] in
 lemma ctr_congr (tl hd : E → V) (o o' : E → Bool) (e : E) (v : V) (h : o e = o' e) :
     ctr tl hd o e v = ctr tl hd o' e v := by
   unfold ctr src dst
   rw [h]
 
-omit [DecidableEq E] in
 /-- An edge oriented from `p` to `q`. -/
 lemma ctr_dir (tl hd : E → V) (o : E → Bool) (e : E) (p q v : V) (h : Ends tl hd e p q)
     (hpq : p ≠ q) (ho : o e = decide (tl e = p)) :
@@ -317,16 +309,15 @@ lemma ctr_dir (tl hd : E → V) (o : E → Bool) (e : E) (p q v : V) (h : Ends t
       simp [h1, hpq.symm]
     simp [hf, h1, h2]
 
-omit [DecidableEq E] in
 /-- The balances over the live vertices sum to zero. -/
 lemma rb_sum (F : Finset E) (tl hd : E → V) (W : Finset V) (o : E → Bool)
     (wf : ∀ e ∈ F, tl e ∈ W ∧ hd e ∈ W) : ∑ v ∈ W, rb F tl hd o v = 0 := by
   unfold rb
-  rw [Finset.sum_comm]
-  apply Finset.sum_eq_zero
+  rw [sum_comm]
+  apply sum_eq_zero
   intro e he
   unfold ctr
-  rw [Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.sum_ite_eq]
+  rw [sum_sub_distrib, sum_ite_eq, sum_ite_eq]
   have h1 : src tl hd o e ∈ W := by
     unfold src
     split_ifs
@@ -339,7 +330,6 @@ lemma rb_sum (F : Finset E) (tl hd : E → V) (W : Finset V) (o : E → Bool)
     · exact (wf e he).1
   simp [h1, h2]
 
-omit [DecidableEq E] in
 /-- If the balance condition holds at all live vertices but one, it holds at that one too. -/
 lemma sol_but_one (c : Cfg V E) (wf : ∀ e ∈ c.F, c.tl e ∈ c.W ∧ c.hd e ∈ c.W)
     (h0 : (c.b c.W - ∑ v ∈ c.W, (c.so v - c.si v)) % 3 = 0) (o : E → Bool) (x : V)
@@ -350,26 +340,25 @@ lemma sol_but_one (c : Cfg V E) (wf : ∀ e ∈ c.F, c.tl e ∈ c.W ∧ c.hd e �
       - (c.b c.W - ∑ v ∈ c.W, (c.so v - c.si v)) := by
     have h1 : ∀ v ∈ c.W, rb c.F c.tl c.hd o v - c.β v + c.so v - c.si v =
         rb c.F c.tl c.hd o v - c.β v + (c.so v - c.si v) := fun v _ => by ring
-    rw [Finset.sum_congr rfl h1, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+    rw [sum_congr rfl h1, sum_add_distrib, sum_sub_distrib,
       rb_sum c.F c.tl c.hd c.W o wf]
     unfold Cfg.b
     ring
-  rw [← Finset.add_sum_erase _ _ hx] at hT
+  rw [← add_sum_erase _ _ hx] at hT
   have hS : (3 : ℤ) ∣ ∑ v ∈ c.W.erase x, (rb c.F c.tl c.hd o v - c.β v + c.so v - c.si v) := by
-    apply Finset.dvd_sum
+    apply dvd_sum
     intro v hv
-    exact Int.dvd_of_emod_eq_zero (h v (Finset.mem_of_mem_erase hv) (Finset.ne_of_mem_erase hv))
+    exact Int.dvd_of_emod_eq_zero (h v (mem_of_mem_erase hv) (ne_of_mem_erase hv))
   obtain ⟨k, hk⟩ := hS
   omega
 
-omit [DecidableEq E] in
 lemma two_le_card (c : Cfg V E) (h : Hyp c) (hns : ¬ Sol c) : 2 ≤ c.W.card := by
   by_contra hlt
   apply hns
   refine ⟨fun _ => true, fun v hv => ?_⟩
   apply sol_but_one c h.wf h.h0 _ v hv
   intro w hw hne
-  exact absurd (Finset.card_le_one.1 (by omega) w hw v hv) hne
+  exact absurd (card_le_one.1 (by omega) w hw v hv) hne
 
 /-- Changing the pre-oriented edges and the prescribed balance at two vertices. -/
 def Cfg.adj (c : Cfg V E) (x y : V) (a1 b1 g1 a2 b2 g2 : ℤ) : Cfg V E :=
@@ -378,18 +367,16 @@ def Cfg.adj (c : Cfg V E) (x y : V) (a1 b1 g1 a2 b2 g2 : ℤ) : Cfg V E :=
     si := fun v => c.si v + ((if v = x then b1 else 0) + (if v = y then b2 else 0))
     β := fun v => c.β v + ((if v = x then g1 else 0) + (if v = y then g2 else 0)) }
 
-omit [DecidableEq E] in
 lemma adj_stb (c : Cfg V E) (x y : V) (a1 b1 g1 a2 b2 g2 : ℤ) (A : Finset V) :
     (c.adj x y a1 b1 g1 a2 b2 g2).stb A =
       c.stb A + ((if x ∈ A then a1 + b1 else 0) + (if y ∈ A then a2 + b2 else 0)) := by
   unfold Cfg.stb Cfg.adj
   rw [← sum_add_two]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro v _
   simp only
   split_ifs <;> ring
 
-omit [DecidableEq E] in
 lemma adj_d (c : Cfg V E) (x y : V) (a1 b1 g1 a2 b2 g2 : ℤ) (A : Finset V) :
     (c.adj x y a1 b1 g1 a2 b2 g2).d A =
       c.d A + ((if x ∈ A then a1 + b1 else 0) + (if y ∈ A then a2 + b2 else 0)) := by
@@ -399,7 +386,6 @@ lemma adj_d (c : Cfg V E) (x y : V) (a1 b1 g1 a2 b2 g2 : ℤ) (A : Finset V) :
   simp only
   ring
 
-omit [DecidableEq E] in
 lemma adj_b (c : Cfg V E) (x y : V) (a1 b1 g1 a2 b2 g2 : ℤ) (A : Finset V) :
     (c.adj x y a1 b1 g1 a2 b2 g2).b A =
       c.b A + ((if x ∈ A then g1 else 0) + (if y ∈ A then g2 else 0)) := by
@@ -407,14 +393,13 @@ lemma adj_b (c : Cfg V E) (x y : V) (a1 b1 g1 a2 b2 g2 : ℤ) (A : Finset V) :
   simp only
   rw [sum_add_two]
 
-omit [DecidableEq E] in
 lemma adj_sd (c : Cfg V E) (x y : V) (a1 b1 g1 a2 b2 g2 : ℤ) (A : Finset V) :
     ∑ v ∈ A, ((c.adj x y a1 b1 g1 a2 b2 g2).so v - (c.adj x y a1 b1 g1 a2 b2 g2).si v) =
       ∑ v ∈ A, (c.so v - c.si v) +
         ((if x ∈ A then a1 - b1 else 0) + (if y ∈ A then a2 - b2 else 0)) := by
   unfold Cfg.adj
   rw [← sum_add_two]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro v _
   simp only
   split_ifs <;> ring
@@ -427,24 +412,23 @@ lemma sol_del (c c' : Cfg V E) (e : E) (x y : V) (he : e ∈ c.F) (hxy : x ≠ y
       c.β v - c.so v + c.si v - (if v = x then 1 else 0) + (if v = y then 1 else 0))
     (hs : Sol c') : Sol c := by
   obtain ⟨o', ho'⟩ := hs
-  refine ⟨Function.update o' e (decide (c.tl e = x)), fun v hv => ?_⟩
+  refine ⟨update o' e (decide (c.tl e = x)), fun v hv => ?_⟩
   have h1 := ho' v (by rw [hW]; exact hv)
   rw [hF, htl, hhd] at h1
-  have h2 : rb c.F c.tl c.hd (Function.update o' e (decide (c.tl e = x))) v =
+  have h2 : rb c.F c.tl c.hd (update o' e (decide (c.tl e = x))) v =
       ((if x = v then 1 else 0) - (if y = v then 1 else 0)) +
         rb (c.F.erase e) c.tl c.hd o' v := by
     unfold rb
-    rw [← Finset.add_sum_erase _ _ he,
-      ctr_dir c.tl c.hd _ e x y v hends hxy (by rw [Function.update_self])]
+    rw [← add_sum_erase _ _ he,
+      ctr_dir c.tl c.hd _ e x y v hends hxy (by rw [update_self])]
     congr 1
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro e' he'
-    exact ctr_congr _ _ _ _ _ _ (Function.update_of_ne (Finset.ne_of_mem_erase he') _ _)
+    exact ctr_congr _ _ _ _ _ _ (update_of_ne (ne_of_mem_erase he') _ _)
   have h3 := hg v
   rw [h2, ite_symm x v, ite_symm y v]
   split_ifs at h3 ⊢ <;> omega
 
-omit [DecidableEq E] in
 /-- Changes that keep the live graph and the required balance of the live edges modulo 3. -/
 lemma sol_same (c c' : Cfg V E) (hW : c'.W = c.W) (hF : c'.F = c.F) (htl : c'.tl = c.tl)
     (hhd : c'.hd = c.hd)
@@ -488,7 +472,7 @@ lemma ret_mem (W A B : Finset V) (a v : V) (hB : B ⊆ insert a (W \ A)) :
         exact absurd h haB
       · intro h
         have h1 := hB h
-        rw [Finset.mem_insert, Finset.mem_sdiff] at h1
+        rw [mem_insert, mem_sdiff] at h1
         rcases h1 with h1 | ⟨_, h2⟩
         · rw [h1] at h
           exact absurd h haB
@@ -504,18 +488,18 @@ lemma con_sum (W A B : Finset V) (a : V) (ha : a ∈ A) (hB : B ⊆ insert a (W 
     ∑ v ∈ B, (if v = a then ∑ w ∈ A, f w else f v) = ∑ v ∈ pre A a B, f v := by
   unfold pre
   by_cases haB : a ∈ B
-  · rw [if_pos haB, ← Finset.add_sum_erase _ _ haB, if_pos rfl]
+  · rw [if_pos haB, ← add_sum_erase _ _ haB, if_pos rfl]
     have hdisj : Disjoint (B.erase a) A := by
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro v hv hvA
-      have h1 := hB (Finset.mem_of_mem_erase hv)
-      rw [Finset.mem_insert, Finset.mem_sdiff] at h1
+      have h1 := hB (mem_of_mem_erase hv)
+      rw [mem_insert, mem_sdiff] at h1
       rcases h1 with h1 | ⟨_, h1⟩
-      · exact Finset.ne_of_mem_erase hv h1
+      · exact ne_of_mem_erase hv h1
       · exact h1 hvA
     have hU : B ∪ A = B.erase a ∪ A := by
       ext v
-      simp only [Finset.mem_union, Finset.mem_erase]
+      simp only [mem_union, mem_erase]
       constructor
       · rintro (h | h)
         · by_cases hva : v = a
@@ -531,45 +515,42 @@ lemma con_sum (W A B : Finset V) (a : V) (ha : a ∈ A) (hB : B ⊆ insert a (W 
           exact h
         · right
           exact h
-    rw [hU, Finset.sum_union hdisj, add_comm]
+    rw [hU, sum_union hdisj, add_comm]
     congr 1
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro v hv
-    rw [if_neg (Finset.ne_of_mem_erase hv)]
+    rw [if_neg (ne_of_mem_erase hv)]
   · rw [if_neg haB]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro v hv
     rw [if_neg]
     intro hva
     rw [hva] at hv
     exact haB hv
 
-omit [DecidableEq E] in
 lemma con_stb (c : Cfg V E) (A B : Finset V) (a : V) (ha : a ∈ A)
     (hB : B ⊆ insert a (c.W \ A)) : (c.con A a).stb B = c.stb (pre A a B) := by
   unfold Cfg.stb
   rw [← con_sum c.W A B a ha hB (fun v => c.so v + c.si v)]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro v _
   show (if v = a then _ else _) + (if v = a then _ else _) = _
   split_ifs
-  · rw [Finset.sum_add_distrib]
+  · rw [sum_add_distrib]
   · rfl
 
-omit [DecidableEq E] in
 lemma con_d (c : Cfg V E) (A B : Finset V) (a : V) (ha : a ∈ A)
     (hB : B ⊆ insert a (c.W \ A)) : (c.con A a).d B = c.d (pre A a B) := by
   unfold Cfg.d
   rw [con_stb c A B a ha hB]
   congr 1
   unfold cut
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro e _
   unfold chi
   show (if (ret A a (c.tl e) ∈ B ↔ ret A a (c.hd e) ∈ B) then (0 : ℤ) else 1) = _
   simp only [ret_mem c.W A B a (c.tl e) hB, ret_mem c.W A B a (c.hd e) hB]
 
-omit [DecidableEq E] in
 lemma con_b (c : Cfg V E) (A B : Finset V) (a : V) (ha : a ∈ A)
     (hB : B ⊆ insert a (c.W \ A)) : (c.con A a).b B = c.b (pre A a B) :=
   con_sum c.W A B a ha hB c.β
@@ -579,22 +560,22 @@ lemma pre_sub (W A B : Finset V) (a : V) (hA : A ⊆ W) (ha : a ∈ A)
   have hBW : B ⊆ W := by
     intro v hv
     have h1 := hB hv
-    rw [Finset.mem_insert, Finset.mem_sdiff] at h1
+    rw [mem_insert, mem_sdiff] at h1
     rcases h1 with h1 | ⟨h1, _⟩
     · rw [h1]
       exact hA ha
     · exact h1
   unfold pre
   split_ifs
-  · exact Finset.union_subset hBW hA
+  · exact union_subset hBW hA
   · exact hBW
 
 lemma pre_top (W A : Finset V) (a : V) (hA : A ⊆ W) (ha : a ∈ A) :
     pre A a (insert a (W \ A)) = W := by
   unfold pre
-  rw [if_pos (Finset.mem_insert_self _ _)]
+  rw [if_pos (mem_insert_self _ _)]
   ext v
-  simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_sdiff]
+  simp only [mem_union, mem_insert, mem_sdiff]
   constructor
   · rintro ((h | ⟨h, _⟩) | h)
     · rw [h]
@@ -613,14 +594,14 @@ lemma pre_nonempty (A B : Finset V) (a : V) (hB : B.Nonempty) : (pre A a B).None
   obtain ⟨v, hv⟩ := hB
   unfold pre
   split_ifs
-  · exact ⟨v, Finset.mem_union_left _ hv⟩
+  · exact ⟨v, mem_union_left _ hv⟩
   · exact ⟨v, hv⟩
 
 lemma pre_inj_top (W A B : Finset V) (a : V) (hA : A ⊆ W) (ha : a ∈ A)
     (hB : B ⊆ insert a (W \ A)) (h : pre A a B = W) : B = insert a (W \ A) := by
   apply Finset.Subset.antisymm hB
   intro v hv
-  rw [Finset.mem_insert, Finset.mem_sdiff] at hv
+  rw [mem_insert, mem_sdiff] at hv
   rcases hv with hva | ⟨h1, h2⟩
   · have h3 := (ret_mem W A B a a hB).2 (by rw [h]; exact hA ha)
     unfold ret at h3
@@ -640,14 +621,13 @@ lemma pre_single (A B : Finset V) (a w : V) (hA2 : 2 ≤ A.card) (h : pre A a B 
     exfalso
     have hsub : A ⊆ {w} := by
       rw [← h]
-      exact Finset.subset_union_right
-    have hc := Finset.card_le_card hsub
-    rw [Finset.card_singleton] at hc
+      exact subset_union_right
+    have hc := card_le_card hsub
+    rw [card_singleton] at hc
     omega
   · rw [if_neg haB] at h ⊢
     exact ⟨h, rfl⟩
 
-omit [DecidableEq E] in
 lemma hyp_con (c : Cfg V E) (h : Hyp c) (A : Finset V) (a : V) (ha : a ∈ A) (hA : A ⊆ c.W)
     (hA2 : 2 ≤ A.card) : Hyp (c.con A a) := by
   have htop : pre A a (insert a (c.W \ A)) = c.W := pre_top c.W A a hA ha
@@ -658,15 +638,15 @@ lemma hyp_con (c : Cfg V E) (h : Hyp c) (A : Finset V) (a : V) (ha : a ∈ A) (h
       intro v hv
       unfold ret
       split_ifs with hvA
-      · exact Finset.mem_insert_self _ _
-      · exact Finset.mem_insert_of_mem (Finset.mem_sdiff.2 ⟨hv, hvA⟩)
+      · exact mem_insert_self _ _
+      · exact mem_insert_of_mem (mem_sdiff.2 ⟨hv, hvA⟩)
     exact ⟨key _ h1.1, key _ h1.2⟩
   · intro v
     show 0 ≤ (if v = a then _ else _) ∧ 0 ≤ (if v = a then _ else _)
     constructor <;> split_ifs
-    · exact Finset.sum_nonneg (fun w _ => (h.nn w).1)
+    · exact sum_nonneg (fun w _ => (h.nn w).1)
     · exact (h.nn v).1
-    · exact Finset.sum_nonneg (fun w _ => (h.nn w).2)
+    · exact sum_nonneg (fun w _ => (h.nn w).2)
     · exact (h.nn v).2
   · have e1 : (c.con A a).b (insert a (c.W \ A)) = c.b c.W := by
       rw [con_b c A _ a ha (Finset.Subset.refl _), htop]
@@ -676,11 +656,11 @@ lemma hyp_con (c : Cfg V E) (h : Hyp c) (A : Finset V) (a : V) (ha : a ∈ A) (h
         (fun v => c.so v - c.si v)
       rw [htop] at h3
       rw [← h3]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro v _
       show (if v = a then _ else _) - (if v = a then _ else _) = _
       split_ifs
-      · rw [Finset.sum_sub_distrib]
+      · rw [sum_sub_distrib]
       · rfl
     show ((c.con A a).b (insert a (c.W \ A)) -
       ∑ v ∈ insert a (c.W \ A), ((c.con A a).so v - (c.con A a).si v)) % 3 = 0
@@ -738,14 +718,12 @@ lemma ret_eq_a (A : Finset V) (a p : V) (ha : a ∈ A) : ret A a p = a ↔ p ∈
 def flx (tl hd : E → V) (o : E → Bool) (A : Finset V) (e : E) : ℤ :=
   (if src tl hd o e ∈ A then 1 else 0) - (if dst tl hd o e ∈ A then 1 else 0)
 
-omit [DecidableEq E] in
 lemma con_ctr_out (c : Cfg V E) (A : Finset V) (a : V) (ha : a ∈ A) (o : E → Bool) (e : E)
     (v : V) (hv : v ∉ A) :
     ctr (c.con A a).tl (c.con A a).hd o e v = ctr c.tl c.hd o e v := by
   unfold ctr src dst Cfg.con
   cases ho : o e <;> simp [ret_eq_out A a _ v ha hv]
 
-omit [DecidableEq E] in
 lemma con_ctr_a (c : Cfg V E) (A : Finset V) (a : V) (ha : a ∈ A) (o : E → Bool) (e : E) :
     ctr (c.con A a).tl (c.con A a).hd o e a = flx c.tl c.hd o A e := by
   unfold ctr flx src dst Cfg.con
@@ -770,7 +748,6 @@ lemma sum_and (B : Finset V) (p : V) (Q : Prop) [Decidable Q] :
   · simp [hQ]
   · simp [hQ]
 
-omit [DecidableEq E] in
 lemma res_stb (c : Cfg V E) (A B : Finset V) (o : E → Bool) :
     (c.res A o).stb B = c.stb B + ∑ e ∈ c.F,
       ((if src c.tl c.hd o e ∈ B ∧ dst c.tl c.hd o e ∉ A then 1 else 0) +
@@ -784,15 +761,14 @@ lemma res_stb (c : Cfg V E) (A B : Finset V) (o : E → Bool) :
       ∑ e ∈ c.F, ((if src c.tl c.hd o e = v ∧ dst c.tl c.hd o e ∉ A then (1 : ℤ) else 0) +
         (if dst c.tl c.hd o e = v ∧ src c.tl c.hd o e ∉ A then 1 else 0)) := by
     intro v _
-    rw [Finset.sum_add_distrib]
+    rw [sum_add_distrib]
     ring
-  rw [Finset.sum_congr rfl h1, Finset.sum_add_distrib, Finset.sum_comm]
+  rw [sum_congr rfl h1, sum_add_distrib, sum_comm]
   congr 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro e _
-  rw [Finset.sum_add_distrib, sum_and, sum_and]
+  rw [sum_add_distrib, sum_and, sum_and]
 
-omit [DecidableEq E] in
 lemma res_d (c : Cfg V E) (A B : Finset V) (o : E → Bool) (hBA : B ⊆ A) :
     (c.res A o).d B = c.d B := by
   unfold Cfg.d
@@ -800,7 +776,7 @@ lemma res_d (c : Cfg V E) (A B : Finset V) (o : E → Bool) (hBA : B ⊆ A) :
   show cut (c.F.filter (fun e => c.tl e ∈ A ∧ c.hd e ∈ A)) c.tl c.hd B + _ =
     cut c.F c.tl c.hd B + c.stb B
   unfold cut
-  rw [Finset.sum_filter]
+  rw [sum_filter]
   have key : ∀ e ∈ c.F, chi c.tl c.hd B e =
       (if c.tl e ∈ A ∧ c.hd e ∈ A then chi c.tl c.hd B e else 0) +
       ((if src c.tl c.hd o e ∈ B ∧ dst c.tl c.hd o e ∉ A then 1 else 0) +
@@ -811,11 +787,10 @@ lemma res_d (c : Cfg V E) (A B : Finset V) (o : E → Bool) (hBA : B ⊆ A) :
     unfold chi src dst
     cases ho : o e <;> by_cases t1 : c.tl e ∈ B <;> by_cases t2 : c.hd e ∈ B <;>
       by_cases t3 : c.tl e ∈ A <;> by_cases t4 : c.hd e ∈ A <;> simp_all
-  rw [Finset.sum_congr rfl key]
-  simp only [Finset.sum_add_distrib]
+  rw [sum_congr rfl key]
+  simp only [sum_add_distrib]
   ring
 
-omit [DecidableEq E] in
 lemma res_sd (c : Cfg V E) (A : Finset V) (o : E → Bool) :
     ∑ v ∈ A, ((c.res A o).so v - (c.res A o).si v) =
       ∑ v ∈ A, (c.so v - c.si v) + ∑ e ∈ c.F, flx c.tl c.hd o A e := by
@@ -828,37 +803,36 @@ lemma res_sd (c : Cfg V E) (A : Finset V) (o : E → Bool) :
       ∑ e ∈ c.F, ((if src c.tl c.hd o e = v ∧ dst c.tl c.hd o e ∉ A then (1 : ℤ) else 0) -
         (if dst c.tl c.hd o e = v ∧ src c.tl c.hd o e ∉ A then 1 else 0)) := by
     intro v _
-    rw [Finset.sum_sub_distrib]
+    rw [sum_sub_distrib]
     ring
-  rw [Finset.sum_congr rfl h1, Finset.sum_add_distrib, Finset.sum_comm]
+  rw [sum_congr rfl h1, sum_add_distrib, sum_comm]
   congr 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro e _
-  rw [Finset.sum_sub_distrib, sum_and, sum_and]
+  rw [sum_sub_distrib, sum_and, sum_and]
   unfold flx
   by_cases t1 : src c.tl c.hd o e ∈ A <;> by_cases t2 : dst c.tl c.hd o e ∈ A <;>
     simp [t1, t2]
 
-omit [DecidableEq E] in
 lemma hyp_res (c : Cfg V E) (h : Hyp c) (A : Finset V) (hA : A ⊆ c.W)
     (o : E → Bool) (heq : c.d A = 4 + tt (c.d A) (c.b A))
     (hQ : (∑ e ∈ c.F, flx c.tl c.hd o A e - c.b A + ∑ v ∈ A, c.so v - ∑ v ∈ A, c.si v) % 3
       = 0) : Hyp (c.res A o) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro e he
-    exact (Finset.mem_filter.1 he).2
+    exact (mem_filter.1 he).2
   · intro v
     constructor
-    · exact add_nonneg (h.nn v).1 (Finset.sum_nonneg (fun e _ => by split_ifs <;> omega))
-    · exact add_nonneg (h.nn v).2 (Finset.sum_nonneg (fun e _ => by split_ifs <;> omega))
+    · exact add_nonneg (h.nn v).1 (sum_nonneg (fun e _ => by split_ifs <;> omega))
+    · exact add_nonneg (h.nn v).2 (sum_nonneg (fun e _ => by split_ifs <;> omega))
   · show (c.b A - ∑ v ∈ A, ((c.res A o).so v - (c.res A o).si v)) % 3 = 0
-    rw [res_sd, Finset.sum_sub_distrib]
+    rw [res_sd, sum_sub_distrib]
     omega
   · have hcut : cut (c.res A o).F (c.res A o).tl (c.res A o).hd A = 0 := by
       unfold cut
-      apply Finset.sum_eq_zero
+      apply sum_eq_zero
       intro e he
-      have h1 := (Finset.mem_filter.1 he).2
+      have h1 := (mem_filter.1 he).2
       unfold chi
       show (if (c.tl e ∈ A ↔ c.hd e ∈ A) then (0 : ℤ) else 1) = 0
       simp [h1.1, h1.2]
@@ -886,7 +860,6 @@ lemma hyp_res (c : Cfg V E) (h : Hyp c) (A : Finset V) (hA : A ⊆ c.W)
       rw [hd]
       exact h3
 
-omit [DecidableEq E] in
 lemma ctr_inside (tl hd : E → V) (o : E → Bool) (e : E) (v : V) (A : Finset V)
     (h1 : tl e ∈ A) (h2 : hd e ∈ A) (hv : v ∉ A) : ctr tl hd o e v = 0 := by
   have t1 : tl e ≠ v := fun h => hv (h ▸ h1)
@@ -894,7 +867,6 @@ lemma ctr_inside (tl hd : E → V) (o : E → Bool) (e : E) (v : V) (A : Finset 
   unfold ctr src dst
   cases ho : o e <;> simp [t1, t2]
 
-omit [DecidableEq E] in
 /-- Gluing an orientation of the contraction with one of the restriction. -/
 lemma sol_glue (c : Cfg V E) (A : Finset V) (oH oR : E → Bool)
     (hH : ∀ v ∈ c.W, v ∉ A → (rb c.F c.tl c.hd oH v - c.β v + c.so v - c.si v) % 3 = 0)
@@ -932,10 +904,10 @@ lemma sol_glue (c : Cfg V E) (A : Finset V) (oH oR : E → Bool)
           ∑ e ∈ c.F, (if dst c.tl c.hd oH e = v ∧ src c.tl c.hd oH e ∉ A then (1 : ℤ) else 0))
         := by
       unfold rb
-      rw [Finset.sum_congr rfl key, Finset.sum_add_distrib, Finset.sum_sub_distrib]
+      rw [sum_congr rfl key, sum_add_distrib, sum_sub_distrib]
       congr 1
       show _ = ∑ e ∈ c.F.filter (fun e => c.tl e ∈ A ∧ c.hd e ∈ A), ctr c.tl c.hd oR e v
-      rw [Finset.sum_filter]
+      rw [sum_filter]
     have h3 : (c.res A oH).so v = c.so v +
         ∑ e ∈ c.F, (if src c.tl c.hd oH e = v ∧ dst c.tl c.hd oH e ∉ A then 1 else 0) := rfl
     have h4 : (c.res A oH).si v = c.si v +
@@ -947,7 +919,7 @@ lemma sol_glue (c : Cfg V E) (A : Finset V) (oH oR : E → Bool)
     have h2 : rb c.F c.tl c.hd (fun e => if c.tl e ∈ A ∧ c.hd e ∈ A then oR e else oH e) v =
         rb c.F c.tl c.hd oH v := by
       unfold rb
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro e _
       by_cases hP : c.tl e ∈ A ∧ c.hd e ∈ A
       · rw [ctr_inside c.tl c.hd _ e v A hP.1 hP.2 hvA, ctr_inside c.tl c.hd _ e v A hP.1 hP.2 hvA]
@@ -955,7 +927,6 @@ lemma sol_glue (c : Cfg V E) (A : Finset V) (oH oR : E → Bool)
     rw [h2]
     exact h1
 
-omit [DecidableEq E] in
 /-- Claim 1: a set of at least two live vertices, other than all of them, has two units of
 slack in the cut condition. -/
 lemma claim1 (c : Cfg V E) (ih : IH c) (h : Hyp c) (hns : ¬ Sol c) (A : Finset V)
@@ -964,27 +935,27 @@ lemma claim1 (c : Cfg V E) (ih : IH c) (h : Hyp c) (hns : ¬ Sol c) (A : Finset 
   by_contra hlt
   apply hns
   have hpos : 0 < A.card := by omega
-  obtain ⟨a, ha⟩ := Finset.card_pos.1 hpos
+  obtain ⟨a, ha⟩ := card_pos.1 hpos
   have hok : 4 + tt (c.d A) (c.b A) ≤ c.d A := by
     rcases h.hii A hA ⟨a, ha⟩ hne with h1 | ⟨h1, _, _⟩
     · exact h1
-    · rw [h1, Finset.card_singleton] at hA2
+    · rw [h1, card_singleton] at hA2
       omega
   have hpar := tt_par (c.d A) (c.b A)
   have heq : c.d A = 4 + tt (c.d A) (c.b A) := by omega
   have hcardH : (c.con A a).W.card + (c.con A a).F.card < c.W.card + c.F.card := by
     show (insert a (c.W \ A)).card + c.F.card < c.W.card + c.F.card
-    have h1 := Finset.card_insert_le a (c.W \ A)
-    have h2 := Finset.card_sdiff_add_card_eq_card hA
+    have h1 := card_insert_le a (c.W \ A)
+    have h2 := card_sdiff_add_card_eq_card hA
     omega
   obtain ⟨oH, hoH⟩ := ih (c.con A a) hcardH (hyp_con c h A a ha hA hA2)
   have hQ : (∑ e ∈ c.F, flx c.tl c.hd oH A e - c.b A + ∑ v ∈ A, c.so v - ∑ v ∈ A, c.si v) % 3
       = 0 := by
-    have h1 := hoH a (Finset.mem_insert_self _ _)
+    have h1 := hoH a (mem_insert_self _ _)
     have h2 : rb (c.con A a).F (c.con A a).tl (c.con A a).hd oH a =
         ∑ e ∈ c.F, flx c.tl c.hd oH A e := by
       unfold rb
-      exact Finset.sum_congr rfl (fun e _ => con_ctr_a c A a ha oH e)
+      exact sum_congr rfl (fun e _ => con_ctr_a c A a ha oH e)
     have h3 : (c.con A a).β a = c.b A := if_pos rfl
     have h4 : (c.con A a).so a = ∑ v ∈ A, c.so v := if_pos rfl
     have h5 : (c.con A a).si a = ∑ v ∈ A, c.si v := if_pos rfl
@@ -992,17 +963,17 @@ lemma claim1 (c : Cfg V E) (ih : IH c) (h : Hyp c) (hns : ¬ Sol c) (A : Finset 
     exact h1
   have hcardR : (c.res A oH).W.card + (c.res A oH).F.card < c.W.card + c.F.card := by
     show A.card + (c.F.filter (fun e => c.tl e ∈ A ∧ c.hd e ∈ A)).card < c.W.card + c.F.card
-    have h1 := Finset.card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨hA, hne⟩)
-    have h2 := Finset.card_filter_le c.F (fun e => c.tl e ∈ A ∧ c.hd e ∈ A)
+    have h1 := card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨hA, hne⟩)
+    have h2 := card_filter_le c.F (fun e => c.tl e ∈ A ∧ c.hd e ∈ A)
     omega
   obtain ⟨oR, hoR⟩ := ih (c.res A oH) hcardR (hyp_res c h A hA oH heq hQ)
   apply sol_glue c A oH oR
   · intro v hv hvA
     have hva : v ≠ a := fun hva => hvA (hva ▸ ha)
-    have h1 := hoH v (Finset.mem_insert_of_mem (Finset.mem_sdiff.2 ⟨hv, hvA⟩))
+    have h1 := hoH v (mem_insert_of_mem (mem_sdiff.2 ⟨hv, hvA⟩))
     have h2 : rb (c.con A a).F (c.con A a).tl (c.con A a).hd oH v = rb c.F c.tl c.hd oH v := by
       unfold rb
-      exact Finset.sum_congr rfl (fun e _ => con_ctr_out c A a ha oH e v hvA)
+      exact sum_congr rfl (fun e _ => con_ctr_out c A a ha oH e v hvA)
     have h3 : (c.con A a).β v = c.β v := if_neg hva
     have h4 : (c.con A a).so v = c.so v := if_neg hva
     have h5 : (c.con A a).si v = c.si v := if_neg hva
@@ -1040,20 +1011,17 @@ lemma del_d (c : Cfg V E) (e : E) (x y : V) (a1 b1 g1 a2 b2 g2 : ℤ) (w : V) (h
   rw [del_stb]
   show cut (c.F.erase e) c.tl c.hd A + _ = _
   unfold cut
-  rw [Finset.sum_erase_eq_sub he]
+  rw [sum_erase_eq_sub he]
   ring
 
-omit [DecidableEq V] [DecidableEq E] in
 lemma stb_single (c : Cfg V E) (v : V) : c.stb {v} = c.so v + c.si v := by
   unfold Cfg.stb
-  rw [Finset.sum_singleton]
+  rw [sum_singleton]
 
-omit [DecidableEq V] [DecidableEq E] in
 lemma b_single (c : Cfg V E) (v : V) : c.b {v} = c.β v := by
   unfold Cfg.b
-  rw [Finset.sum_singleton]
+  rw [sum_singleton]
 
-omit [DecidableEq V] [DecidableEq E] in
 lemma mem_of_ends (c : Cfg V E) (wf : ∀ e ∈ c.F, c.tl e ∈ c.W ∧ c.hd e ∈ c.W) (e : E)
     (he : e ∈ c.F) (x y : V) (h : Ends c.tl c.hd e x y) : x ∈ c.W ∧ y ∈ c.W := by
   have hw := wf e he
@@ -1063,7 +1031,6 @@ lemma mem_of_ends (c : Cfg V E) (wf : ∀ e ∈ c.F, c.tl e ∈ c.W ∧ c.hd e �
   · rw [← h1, ← h2]
     exact ⟨hw.2, hw.1⟩
 
-omit [DecidableEq E] in
 lemma other_end (tl hd : E → V) (e : E) (u : V) (h : ¬ (tl e = u ↔ hd e = u)) :
     ∃ x, x ≠ u ∧ Ends tl hd e x u := by
   by_cases h1 : tl e = u
@@ -1072,10 +1039,9 @@ lemma other_end (tl hd : E → V) (e : E) (u : V) (h : ¬ (tl e = u ↔ hd e = u
     · exact ⟨tl e, h1, Or.inl ⟨rfl, h2⟩⟩
     · exact absurd ⟨fun h3 => absurd h3 h1, fun h3 => absurd h3 h2⟩ h
 
-omit [DecidableEq V] in
 lemma two_le_of_ne {A : Finset V} {x y : V} (hx : x ∈ A) (hy : y ∈ A) (hxy : x ≠ y) :
     2 ≤ A.card :=
-  Finset.one_lt_card.2 ⟨x, hx, y, hy, hxy⟩
+  one_lt_card.2 ⟨x, hx, y, hy, hxy⟩
 
 /-- The setting of Claim 2: `u` has set function 0 and every other set satisfies the cut
 condition. -/
@@ -1089,7 +1055,6 @@ structure Ctx2 (c : Cfg V E) (u : V) : Prop where
   hdu : c.d {u} % 2 = 0
   hU : ∀ A, A ⊆ c.W → A.Nonempty → A ≠ c.W → A ≠ {u} → 4 + tt (c.d A) (c.b A) ≤ c.d A
 
-omit [DecidableEq E] in
 /-- Hypotheses of a modified configuration in which `u` becomes the exempt vertex and every
 degree stays or drops by 2. -/
 lemma hyp_ex (c c' : Cfg V E) (u : V) (X : Ctx2 c u) (hW : c'.W = c.W) (hv0 : c'.v0 = u)
@@ -1148,7 +1113,7 @@ lemma claim2_stub (c : Cfg V E) (u : V) (X : Ctx2 c u) (e : E) (he : e ∈ c.F) 
     apply hyp_ex c (c.del e u x (-p) (-q) 0 p q 0 u) u X rfl rfl
     · intro e' he'
       have he'' : e' ∈ c.F.erase e := he'
-      exact X.h.wf e' (Finset.mem_of_mem_erase he'')
+      exact X.h.wf e' (mem_of_mem_erase he'')
     · intro v
       show 0 ≤ c.so v + ((if v = u then -p else 0) + (if v = x then p else 0)) ∧
         0 ≤ c.si v + ((if v = u then -q else 0) + (if v = x then q else 0))
@@ -1195,7 +1160,7 @@ lemma claim2_stub (c : Cfg V E) (u : V) (X : Ctx2 c u) (e : E) (he : e ∈ c.F) 
   have hcard : (c.del e u x (-p) (-q) 0 p q 0 u).W.card + (c.del e u x (-p) (-q) 0 p q 0 u).F.card
       < c.W.card + c.F.card := by
     show c.W.card + (c.F.erase e).card < c.W.card + c.F.card
-    have := Finset.card_erase_lt_of_mem he
+    have := card_erase_lt_of_mem he
     omega
   have hs := X.ih _ hcard hyp'
   rcases hpq with ⟨hp1, hq0, _⟩ | ⟨hp0, hq1, _⟩
@@ -1213,13 +1178,12 @@ lemma claim2_stub (c : Cfg V E) (u : V) (X : Ctx2 c u) (e : E) (he : e ∈ c.F) 
       (c.si v + ((if v = u then -q else 0) + (if v = x then q else 0))) = _
     split_ifs <;> omega
 
-omit [DecidableEq E] in
 /-- Claim 2, all edges at `u` are pre-oriented: impossible. -/
 lemma claim2_iso (c : Cfg V E) (u : V) (X : Ctx2 c u) (hcut : cut c.F c.tl c.hd {u} = 0)
     (hs : 1 ≤ c.so u + c.si u) : False := by
   have hne : (c.W.erase u).Nonempty := by
-    apply Finset.card_pos.1
-    rw [Finset.card_erase_of_mem X.hu]
+    apply card_pos.1
+    rw [card_erase_of_mem X.hu]
     have := X.hW2
     omega
   have hneW : c.W.erase u ≠ c.W := by
@@ -1227,19 +1191,19 @@ lemma claim2_iso (c : Cfg V E) (u : V) (X : Ctx2 c u) (hcut : cut c.F c.tl c.hd 
     have h1 : u ∈ c.W.erase u := by
       rw [h]
       exact X.hu
-    exact (Finset.mem_erase.1 h1).1 rfl
+    exact (mem_erase.1 h1).1 rfl
   have hneu : c.W.erase u ≠ {u} := by
     intro h
     have h1 : u ∈ c.W.erase u := by
       rw [h]
-      exact Finset.mem_singleton_self u
-    exact (Finset.mem_erase.1 h1).1 rfl
-  have hU := X.hU (c.W.erase u) (Finset.erase_subset _ _) hne hneW hneu
+      exact mem_singleton_self u
+    exact (mem_erase.1 h1).1 rfl
+  have hU := X.hU (c.W.erase u) (erase_subset _ _) hne hneW hneu
   have hc : cut c.F c.tl c.hd (c.W.erase u) = 0 := by
-    rw [← Finset.sdiff_singleton_eq_erase, cut_compl _ _ _ _ _ X.h.wf, hcut]
+    rw [← sdiff_singleton_eq_erase, cut_compl _ _ _ _ _ X.h.wf, hcut]
   have hst : c.stb (c.W.erase u) = c.stb c.W - (c.so u + c.si u) :=
-    Finset.sum_erase_eq_sub X.hu
-  have hb : c.b (c.W.erase u) = c.b c.W - c.β u := Finset.sum_erase_eq_sub X.hu
+    sum_erase_eq_sub X.hu
+  have hb : c.b (c.W.erase u) = c.b c.W - c.β u := sum_erase_eq_sub X.hu
   have hdu := X.hdu
   have hbu := X.hbu
   have hi := X.h.hi
@@ -1254,17 +1218,15 @@ lemma claim2_iso (c : Cfg V E) (u : V) (X : Ctx2 c u) (hcut : cut c.F c.tl c.hd 
 def Cfg.rmv (c : Cfg V E) (u : V) : Cfg V E :=
   { c with W := c.W.erase u, F := c.F.filter (fun e => c.tl e ≠ u) }
 
-omit [DecidableEq E] in
 lemma loops_of_cut (c : Cfg V E) (u : V) (hcut : cut c.F c.tl c.hd {u} = 0) :
     ∀ e ∈ c.F, (c.tl e = u ↔ c.hd e = u) := by
   intro e he
-  have h1 := (Finset.sum_eq_zero_iff_of_nonneg (fun e _ => chi_nonneg c.tl c.hd {u} e)).1 hcut e he
+  have h1 := (sum_eq_zero_iff_of_nonneg (fun e _ => chi_nonneg c.tl c.hd {u} e)).1 hcut e he
   unfold chi at h1
   by_contra hne
   rw [if_neg (by simpa using hne)] at h1
   exact absurd h1 one_ne_zero
 
-omit [DecidableEq E] in
 /-- Claim 2, `u` is isolated: delete it. -/
 lemma claim2_rmv (c : Cfg V E) (u : V) (X : Ctx2 c u) (hcut : cut c.F c.tl c.hd {u} = 0)
     (hso : c.so u = 0) (hsi : c.si u = 0) : Sol c := by
@@ -1273,8 +1235,8 @@ lemma claim2_rmv (c : Cfg V E) (u : V) (X : Ctx2 c u) (hcut : cut c.F c.tl c.hd 
       cut (c.F.filter (fun e => c.tl e ≠ u)) c.tl c.hd B = cut c.F c.tl c.hd B := by
     intro B huB
     unfold cut
-    rw [Finset.sum_filter]
-    apply Finset.sum_congr rfl
+    rw [sum_filter]
+    apply sum_congr rfl
     intro e he
     by_cases ht : c.tl e = u
     · have hh := (hl e he).1 ht
@@ -1288,33 +1250,33 @@ lemma claim2_rmv (c : Cfg V E) (u : V) (X : Ctx2 c u) (hcut : cut c.F c.tl c.hd 
   have hyp' : Hyp (c.rmv u) := by
     refine ⟨?_, X.h.nn, ?_, ?_, ?_⟩
     · intro e he
-      have he' := Finset.mem_filter.1 he
+      have he' := mem_filter.1 he
       have hw := X.h.wf e he'.1
       have hh : c.hd e ≠ u := fun hh => he'.2 ((hl e he'.1).2 hh)
-      exact ⟨Finset.mem_erase.2 ⟨he'.2, hw.1⟩, Finset.mem_erase.2 ⟨hh, hw.2⟩⟩
+      exact ⟨mem_erase.2 ⟨he'.2, hw.1⟩, mem_erase.2 ⟨hh, hw.2⟩⟩
     · show (c.b (c.W.erase u) - ∑ v ∈ c.W.erase u, (c.so v - c.si v)) % 3 = 0
       have h0 := X.h.h0
       unfold Cfg.b at h0 ⊢
-      rw [Finset.sum_erase_eq_sub X.hu, Finset.sum_erase_eq_sub X.hu, hso, hsi]
+      rw [sum_erase_eq_sub X.hu, sum_erase_eq_sub X.hu, hso, hsi]
       omega
     · show c.stb (c.W.erase u) ≤ 4 + tt (c.stb (c.W.erase u)) (c.b (c.W.erase u))
       have hi := X.h.hi
       have e1 : c.stb (c.W.erase u) = c.stb c.W := by
         unfold Cfg.stb
-        rw [Finset.sum_erase_eq_sub X.hu, hso, hsi]
+        rw [sum_erase_eq_sub X.hu, hso, hsi]
         ring
-      have e2 : c.b (c.W.erase u) = c.b c.W - c.β u := Finset.sum_erase_eq_sub X.hu
+      have e2 : c.b (c.W.erase u) = c.b c.W - c.β u := sum_erase_eq_sub X.hu
       rw [e1, e2]
       unfold tt at hi ⊢
       split_ifs at hi ⊢ <;> omega
     · intro B hB hne hBW
       have hB' : B ⊆ c.W.erase u := hB
-      have huB : u ∉ B := fun h => (Finset.mem_erase.1 (hB' h)).1 rfl
+      have huB : u ∉ B := fun h => (mem_erase.1 (hB' h)).1 rfl
       left
       show 4 + tt (cut (c.F.filter (fun e => c.tl e ≠ u)) c.tl c.hd B + c.stb B) (c.b B) ≤
         cut (c.F.filter (fun e => c.tl e ≠ u)) c.tl c.hd B + c.stb B
       rw [hcutB B huB]
-      refine X.hU B (hB'.trans (Finset.erase_subset _ _)) hne ?_ ?_
+      refine X.hU B (hB'.trans (erase_subset _ _)) hne ?_ ?_
       · intro h
         apply huB
         rw [h]
@@ -1322,30 +1284,30 @@ lemma claim2_rmv (c : Cfg V E) (u : V) (X : Ctx2 c u) (hcut : cut c.F c.tl c.hd 
       · intro h
         apply huB
         rw [h]
-        exact Finset.mem_singleton_self u
+        exact mem_singleton_self u
   have hcard : (c.rmv u).W.card + (c.rmv u).F.card < c.W.card + c.F.card := by
     show (c.W.erase u).card + (c.F.filter (fun e => c.tl e ≠ u)).card < c.W.card + c.F.card
-    have h1 := Finset.card_erase_lt_of_mem X.hu
-    have h2 := Finset.card_filter_le c.F (fun e => c.tl e ≠ u)
+    have h1 := card_erase_lt_of_mem X.hu
+    have h2 := card_filter_le c.F (fun e => c.tl e ≠ u)
     omega
   obtain ⟨o, ho⟩ := X.ih (c.rmv u) hcard hyp'
   have hrb : ∀ w, w ≠ u →
       rb (c.F.filter (fun e => c.tl e ≠ u)) c.tl c.hd o w = rb c.F c.tl c.hd o w := by
     intro w hw
     unfold rb
-    rw [Finset.sum_filter]
-    apply Finset.sum_congr rfl
+    rw [sum_filter]
+    apply sum_congr rfl
     intro e he
     by_cases ht : c.tl e = u
     · rw [if_neg (not_not.2 ht), ctr_inside c.tl c.hd o e w {u}
-        (Finset.mem_singleton.2 ht) (Finset.mem_singleton.2 ((hl e he).1 ht))
-        (fun h => hw (Finset.mem_singleton.1 h))]
+        (mem_singleton.2 ht) (mem_singleton.2 ((hl e he).1 ht))
+        (fun h => hw (mem_singleton.1 h))]
     · rw [if_pos ht]
   have hall : ∀ w ∈ c.W, w ≠ u →
       (rb c.F c.tl c.hd o w - c.β w + c.so w - c.si w) % 3 = 0 := by
     intro w hw hwu
     have h3 : (rb (c.F.filter (fun e => c.tl e ≠ u)) c.tl c.hd o w - c.β w + c.so w -
-        c.si w) % 3 = 0 := ho w (Finset.mem_erase.2 ⟨hwu, hw⟩)
+        c.si w) % 3 = 0 := ho w (mem_erase.2 ⟨hwu, hw⟩)
     rw [hrb w hwu] at h3
     exact h3
   refine ⟨o, fun v hv => ?_⟩
@@ -1359,8 +1321,8 @@ lemma claim2_rmv (c : Cfg V E) (u : V) (X : Ctx2 c u) (hcut : cut c.F c.tl c.hd 
 def Cfg.lift (c : Cfg V E) (e1 e2 : E) (x y u : V) : Cfg V E :=
   { c with
     F := c.F.erase e2
-    tl := Function.update c.tl e1 x
-    hd := Function.update c.hd e1 y
+    tl := update c.tl e1 x
+    hd := update c.hd e1 y
     v0 := u }
 
 lemma lift_corr (P Q R : Prop) [Decidable P] [Decidable Q] [Decidable R] (n : ℤ) :
@@ -1373,29 +1335,29 @@ lemma lift_d (c : Cfg V E) (e1 e2 : E) (x y u : V) (h1 : e1 ∈ c.F) (h2 : e2 �
     (A : Finset V) :
     (c.lift e1 e2 x y u).d A = c.d A - (if (x ∈ A ↔ u ∈ A) then 0 else 1) -
       (if (u ∈ A ↔ y ∈ A) then 0 else 1) + (if (x ∈ A ↔ y ∈ A) then 0 else 1) := by
-  have h1' : e1 ∈ c.F.erase e2 := Finset.mem_erase.2 ⟨hne, h1⟩
-  have hL : ∑ e ∈ c.F.erase e2, chi (Function.update c.tl e1 x) (Function.update c.hd e1 y) A e =
-      chi (Function.update c.tl e1 x) (Function.update c.hd e1 y) A e1 +
+  have h1' : e1 ∈ c.F.erase e2 := mem_erase.2 ⟨hne, h1⟩
+  have hL : ∑ e ∈ c.F.erase e2, chi (update c.tl e1 x) (update c.hd e1 y) A e =
+      chi (update c.tl e1 x) (update c.hd e1 y) A e1 +
         ∑ e ∈ (c.F.erase e2).erase e1,
-          chi (Function.update c.tl e1 x) (Function.update c.hd e1 y) A e :=
-    (Finset.add_sum_erase _ _ h1').symm
+          chi (update c.tl e1 x) (update c.hd e1 y) A e :=
+    (add_sum_erase _ _ h1').symm
   have hR : ∑ e ∈ c.F, chi c.tl c.hd A e = chi c.tl c.hd A e2 +
       (chi c.tl c.hd A e1 + ∑ e ∈ (c.F.erase e2).erase e1, chi c.tl c.hd A e) := by
-    rw [Finset.add_sum_erase _ _ h1', Finset.add_sum_erase _ _ h2]
+    rw [add_sum_erase _ _ h1', add_sum_erase _ _ h2]
   have hrest : ∑ e ∈ (c.F.erase e2).erase e1,
-      chi (Function.update c.tl e1 x) (Function.update c.hd e1 y) A e =
+      chi (update c.tl e1 x) (update c.hd e1 y) A e =
       ∑ e ∈ (c.F.erase e2).erase e1, chi c.tl c.hd A e := by
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro e he
     unfold chi
-    rw [Function.update_of_ne (Finset.ne_of_mem_erase he),
-      Function.update_of_ne (Finset.ne_of_mem_erase he)]
-  have hnew : chi (Function.update c.tl e1 x) (Function.update c.hd e1 y) A e1 =
+    rw [update_of_ne (ne_of_mem_erase he),
+      update_of_ne (ne_of_mem_erase he)]
+  have hnew : chi (update c.tl e1 x) (update c.hd e1 y) A e1 =
       if (x ∈ A ↔ y ∈ A) then 0 else 1 := by
     unfold chi
-    rw [Function.update_self, Function.update_self]
+    rw [update_self, update_self]
   unfold Cfg.d
-  show cut (c.F.erase e2) (Function.update c.tl e1 x) (Function.update c.hd e1 y) A + c.stb A = _
+  show cut (c.F.erase e2) (update c.tl e1 x) (update c.hd e1 y) A + c.stb A = _
   unfold cut
   rw [hL, hR, hrest, hnew, chi_ends c.tl c.hd A e1 x u hE1, chi_ends c.tl c.hd A e2 u y hE2]
   ring
@@ -1404,44 +1366,44 @@ lemma sol_lift (c : Cfg V E) (e1 e2 : E) (x y u : V) (h1 : e1 ∈ c.F) (h2 : e2 
     (hne : e1 ≠ e2) (hE1 : Ends c.tl c.hd e1 x u) (hE2 : Ends c.tl c.hd e2 u y) (hxu : x ≠ u)
     (hyu : y ≠ u) (hs : Sol (c.lift e1 e2 x y u)) : Sol c := by
   obtain ⟨o', ho'⟩ := hs
-  have h1' : e1 ∈ c.F.erase e2 := Finset.mem_erase.2 ⟨hne, h1⟩
-  refine ⟨Function.update (Function.update o' e1
+  have h1' : e1 ∈ c.F.erase e2 := mem_erase.2 ⟨hne, h1⟩
+  refine ⟨update (update o' e1
       (if o' e1 then decide (c.tl e1 = x) else decide (c.tl e1 = u))) e2
       (if o' e1 then decide (c.tl e2 = u) else decide (c.tl e2 = y)), fun v hv => ?_⟩
-  have hv' : (rb (c.F.erase e2) (Function.update c.tl e1 x) (Function.update c.hd e1 y) o' v -
+  have hv' : (rb (c.F.erase e2) (update c.tl e1 x) (update c.hd e1 y) o' v -
       c.β v + c.so v - c.si v) % 3 = 0 := ho' v hv
-  have hrb : rb c.F c.tl c.hd (Function.update (Function.update o' e1
+  have hrb : rb c.F c.tl c.hd (update (update o' e1
       (if o' e1 then decide (c.tl e1 = x) else decide (c.tl e1 = u))) e2
       (if o' e1 then decide (c.tl e2 = u) else decide (c.tl e2 = y))) v =
-      rb (c.F.erase e2) (Function.update c.tl e1 x) (Function.update c.hd e1 y) o' v := by
+      rb (c.F.erase e2) (update c.tl e1 x) (update c.hd e1 y) o' v := by
     unfold rb
-    rw [← Finset.add_sum_erase c.F _ h2, ← Finset.add_sum_erase (c.F.erase e2) _ h1',
-      ← Finset.add_sum_erase (c.F.erase e2) _ h1']
+    rw [← add_sum_erase c.F _ h2, ← add_sum_erase (c.F.erase e2) _ h1',
+      ← add_sum_erase (c.F.erase e2) _ h1']
     have hrest : ∀ e ∈ (c.F.erase e2).erase e1,
-        ctr c.tl c.hd (Function.update (Function.update o' e1
+        ctr c.tl c.hd (update (update o' e1
           (if o' e1 then decide (c.tl e1 = x) else decide (c.tl e1 = u))) e2
           (if o' e1 then decide (c.tl e2 = u) else decide (c.tl e2 = y))) e v =
-        ctr (Function.update c.tl e1 x) (Function.update c.hd e1 y) o' e v := by
+        ctr (update c.tl e1 x) (update c.hd e1 y) o' e v := by
       intro e he
-      have hee1 : e ≠ e1 := Finset.ne_of_mem_erase he
-      have hee2 : e ≠ e2 := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase he)
+      have hee1 : e ≠ e1 := ne_of_mem_erase he
+      have hee2 : e ≠ e2 := ne_of_mem_erase (mem_of_mem_erase he)
       unfold ctr src dst
-      rw [Function.update_of_ne hee2, Function.update_of_ne hee1, Function.update_of_ne hee1,
-        Function.update_of_ne hee1]
-    rw [Finset.sum_congr rfl hrest, ← add_assoc]
+      rw [update_of_ne hee2, update_of_ne hee1, update_of_ne hee1,
+        update_of_ne hee1]
+    rw [sum_congr rfl hrest, ← add_assoc]
     congr 1
     cases ho : o' e1
-    · rw [ctr_dir c.tl c.hd _ e2 y u v (Or.symm hE2) hyu (by rw [Function.update_self]; simp),
+    · rw [ctr_dir c.tl c.hd _ e2 y u v (Or.symm hE2) hyu (by rw [update_self]; simp),
         ctr_dir c.tl c.hd _ e1 u x v (Or.symm hE1) hxu.symm
-          (by rw [Function.update_of_ne hne, Function.update_self]; simp)]
+          (by rw [update_of_ne hne, update_self]; simp)]
       unfold ctr src dst
-      rw [Function.update_self, Function.update_self]
+      rw [update_self, update_self]
       simp [ho]
-    · rw [ctr_dir c.tl c.hd _ e2 u y v hE2 hyu.symm (by rw [Function.update_self]; simp),
+    · rw [ctr_dir c.tl c.hd _ e2 u y v hE2 hyu.symm (by rw [update_self]; simp),
         ctr_dir c.tl c.hd _ e1 x u v hE1 hxu
-          (by rw [Function.update_of_ne hne, Function.update_self]; simp)]
+          (by rw [update_of_ne hne, update_self]; simp)]
       unfold ctr src dst
-      rw [Function.update_self, Function.update_self]
+      rw [update_self, update_self]
       simp [ho]
   rw [hrb]
   exact hv'
@@ -1457,17 +1419,17 @@ lemma claim2_lift (c : Cfg V E) (u : V) (X : Ctx2 c u) (e1 e2 : E) (x y : V) (h1
   apply sol_lift c e1 e2 x y u h1 h2 hne hE1 hE2 hxu hyu
   apply X.ih
   · show c.W.card + (c.F.erase e2).card < c.W.card + c.F.card
-    have := Finset.card_erase_lt_of_mem h2
+    have := card_erase_lt_of_mem h2
     omega
   · apply hyp_ex c (c.lift e1 e2 x y u) u X rfl rfl
     · intro e he
       have he' : e ∈ c.F.erase e2 := he
-      have hw := X.h.wf e (Finset.mem_of_mem_erase he')
-      show Function.update c.tl e1 x e ∈ c.W ∧ Function.update c.hd e1 y e ∈ c.W
+      have hw := X.h.wf e (mem_of_mem_erase he')
+      show update c.tl e1 x e ∈ c.W ∧ update c.hd e1 y e ∈ c.W
       by_cases hee : e = e1
-      · rw [hee, Function.update_self, Function.update_self]
+      · rw [hee, update_self, update_self]
         exact ⟨hx, hy⟩
-      · rw [Function.update_of_ne hee, Function.update_of_ne hee]
+      · rw [update_of_ne hee, update_of_ne hee]
         exact hw
     · exact X.h.nn
     · exact X.h.h0
@@ -1501,30 +1463,30 @@ lemma claim2_small (c : Cfg V E) (u : V) (X : Ctx2 c u) (hW : c.W.card = 2) (hso
   have hcut : cut c.F c.tl c.hd {u} =
       ((c.F.filter (fun e => ¬ (c.tl e = u ↔ c.hd e = u))).card : ℤ) := by
     unfold cut chi
-    rw [Finset.card_filter, Nat.cast_sum]
-    apply Finset.sum_congr rfl
+    rw [card_filter, Nat.cast_sum]
+    apply sum_congr rfl
     intro e _
-    simp only [Finset.mem_singleton]
+    simp only [mem_singleton]
     split_ifs <;> simp
   have hdu := X.hdu
   unfold Cfg.d at hdu
   rw [stb_single, hso, hsi, hcut] at hdu
-  obtain ⟨S, hSF, hSk⟩ := Finset.exists_subset_card_eq
+  obtain ⟨S, hSF, hSk⟩ := exists_subset_card_eq
     (s := c.F.filter (fun e => ¬ (c.tl e = u ↔ c.hd e = u)))
     (n := (c.F.filter (fun e => ¬ (c.tl e = u ↔ c.hd e = u))).card / 2) (by omega)
   have key : ∀ e ∈ c.F,
       ctr c.tl c.hd (fun e => if e ∈ S then decide (c.tl e = u) else decide (c.hd e = u)) e u =
       if ¬ (c.tl e = u ↔ c.hd e = u) then ((if e ∈ S then 2 else 0) - 1) else 0 := by
     intro e _
-    have hS : e ∈ S → ¬ (c.tl e = u ↔ c.hd e = u) := fun h => (Finset.mem_filter.1 (hSF h)).2
+    have hS : e ∈ S → ¬ (c.tl e = u ↔ c.hd e = u) := fun h => (mem_filter.1 (hSF h)).2
     unfold ctr src dst
     by_cases t1 : c.tl e = u <;> by_cases t2 : c.hd e = u <;> by_cases t3 : e ∈ S <;>
       simp_all
   have hrb : rb c.F c.tl c.hd
       (fun e => if e ∈ S then decide (c.tl e = u) else decide (c.hd e = u)) u = 0 := by
     unfold rb
-    rw [Finset.sum_congr rfl key, ← Finset.sum_filter, Finset.sum_sub_distrib,
-      Finset.sum_ite_mem, Finset.inter_eq_right.2 hSF, Finset.sum_const, Finset.sum_const, hSk]
+    rw [sum_congr rfl key, ← sum_filter, sum_sub_distrib,
+      sum_ite_mem, inter_eq_right.2 hSF, sum_const, sum_const, hSk]
     simp only [nsmul_eq_mul, mul_one]
     push_cast
     omega
@@ -1546,10 +1508,9 @@ lemma claim2_small (c : Cfg V E) (u : V) (X : Ctx2 c u) (hW : c.W.card = 2) (hso
       exact hu_sol
     · exfalso
       have h3 : 2 < c.W.card :=
-        Finset.two_lt_card.2 ⟨u, X.hu, v, hv, w, hw, Ne.symm hvu, Ne.symm hwu, Ne.symm hwv⟩
+        two_lt_card.2 ⟨u, X.hu, v, hv, w, hw, Ne.symm hvu, Ne.symm hwu, Ne.symm hwv⟩
       omega
 
-omit [DecidableEq E] in
 /-- If all edges at the stubless vertex `u` go to `x`, then `x` has slack. -/
 lemma par_slack (c : Cfg V E) (u : V) (X : Ctx2 c u) (x : V) (hx : x ∈ c.W) (hxu : x ≠ u)
     (hso : c.so u = 0) (hsi : c.si u = 0)
@@ -1557,8 +1518,8 @@ lemma par_slack (c : Cfg V E) (u : V) (X : Ctx2 c u) (x : V) (hx : x ∈ c.W) (h
     (hW3 : c.W.card ≠ 2) : 6 + tt (c.d {x}) (c.b {x}) ≤ c.d {x} := by
   have hcut : cut c.F c.tl c.hd {x} = cut c.F c.tl c.hd {x, u} + cut c.F c.tl c.hd {u} := by
     unfold cut
-    rw [← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    rw [← sum_add_distrib]
+    apply sum_congr rfl
     intro e he
     by_cases hl : (c.tl e = u ↔ c.hd e = u)
     · unfold chi
@@ -1573,13 +1534,13 @@ lemma par_slack (c : Cfg V E) (u : V) (X : Ctx2 c u) (x : V) (hx : x ∈ c.W) (h
       simp [hxu, hxu.symm]
   have hsub : ({x, u} : Finset V) ⊆ c.W := by
     intro v hv
-    rw [Finset.mem_insert, Finset.mem_singleton] at hv
+    rw [mem_insert, mem_singleton] at hv
     rcases hv with hv | hv
     · rw [hv]
       exact hx
     · rw [hv]
       exact X.hu
-  have hc2 : ({x, u} : Finset V).card = 2 := Finset.card_pair hxu
+  have hc2 : ({x, u} : Finset V).card = 2 := card_pair hxu
   have hneW : ({x, u} : Finset V) ≠ c.W := by
     intro h
     rw [h] at hc2
@@ -1587,11 +1548,11 @@ lemma par_slack (c : Cfg V E) (u : V) (X : Ctx2 c u) (x : V) (hx : x ∈ c.W) (h
   have h6 := X.H6 {x, u} hsub (by omega) hneW
   have hd1 : c.d {x} = c.d {x, u} + c.d {u} := by
     unfold Cfg.d Cfg.stb
-    rw [hcut, Finset.sum_pair hxu, Finset.sum_singleton, Finset.sum_singleton, hso, hsi]
+    rw [hcut, sum_pair hxu, sum_singleton, sum_singleton, hso, hsi]
     ring
   have hb1 : c.b {x, u} = c.b {x} + c.b {u} := by
     unfold Cfg.b
-    rw [Finset.sum_pair hxu, Finset.sum_singleton, Finset.sum_singleton]
+    rw [sum_pair hxu, sum_singleton, sum_singleton]
   have hdu := X.hdu
   have hbu := X.hbu
   have hdn : 0 ≤ c.d {u} := by
@@ -1612,7 +1573,7 @@ lemma claim2_core (c : Cfg V E) (u : V) (X : Ctx2 c u) : Sol c := by
     · exact claim2_rmv c u X hcut (by omega) (by omega)
     · exact (claim2_iso c u X hcut (by omega)).elim
   · obtain ⟨e1, he1, hnl⟩ := cut_pos _ _ _ _ hcut
-    rw [Finset.mem_singleton, Finset.mem_singleton] at hnl
+    rw [mem_singleton, mem_singleton] at hnl
     obtain ⟨x, hxu, hE1⟩ := other_end c.tl c.hd e1 u hnl
     by_cases hso : 1 ≤ c.so u
     · exact claim2_stub c u X e1 he1 x hxu hE1 1 0 (Or.inl ⟨rfl, rfl, hso⟩)
@@ -1628,7 +1589,7 @@ lemma claim2_core (c : Cfg V E) (u : V) (X : Ctx2 c u) : Sol c := by
             unfold Cfg.d at hdu
             rw [stb_single, hso0, hsi0] at hdu
             have hcn := cut_nonneg c.F c.tl c.hd {u}
-            have hsplit := Finset.add_sum_erase c.F (chi c.tl c.hd {u}) he1
+            have hsplit := add_sum_erase c.F (chi c.tl c.hd {u}) he1
             have hchi1 : chi c.tl c.hd {u} e1 = 1 := by
               rw [chi_ends c.tl c.hd _ e1 x u hE1]
               simp [hxu]
@@ -1636,10 +1597,10 @@ lemma claim2_core (c : Cfg V E) (u : V) (X : Ctx2 c u) : Sol c := by
               unfold cut at hcut hdu hcn ⊢
               omega
             obtain ⟨e2, he2, hnl2⟩ := cut_pos _ _ _ _ hrest
-            rw [Finset.mem_singleton, Finset.mem_singleton] at hnl2
-            have he2' := Finset.mem_of_mem_erase he2
+            rw [mem_singleton, mem_singleton] at hnl2
+            have he2' := mem_of_mem_erase he2
             have hE2 := hall e2 he2' hnl2
-            exact claim2_lift c u X e1 e2 x x he1 he2' (Finset.ne_of_mem_erase he2).symm hE1
+            exact claim2_lift c u X e1 e2 x x he1 he2' (ne_of_mem_erase he2).symm hE1
               (Or.symm hE2) hxu hxu (fun _ => par_slack c u X x hx hxu hso0 hsi0 hall hW)
           · simp only [not_forall] at hall
             obtain ⟨e2, he2, hnl2, hnE⟩ := hall
@@ -1675,7 +1636,7 @@ lemma claim2 (c : Cfg V E) (ih : IH c) (h : Hyp c) (hns : ¬ Sol c) :
     · exfalso
       apply hex
       rw [h1] at hA h2 h3
-      exact ⟨Finset.singleton_subset_iff.1 hA, h2, h3⟩
+      exact ⟨singleton_subset_iff.1 hA, h2, h3⟩
 
 /-- After Claim 2 the cut condition holds without exemption. -/
 lemma hall_of (c : Cfg V E) (ih : IH c) (h : Hyp c) (hns : ¬ Sol c) :
@@ -1685,9 +1646,8 @@ lemma hall_of (c : Cfg V E) (ih : IH c) (h : Hyp c) (hns : ¬ Sol c) :
   · exact h1
   · exfalso
     rw [h1] at hA h3 h4
-    exact claim2 c ih h hns c.v0 (Finset.singleton_subset_iff.1 hA) ⟨h3, h4⟩
+    exact claim2 c ih h hns c.v0 (singleton_subset_iff.1 hA) ⟨h3, h4⟩
 
-omit [DecidableEq E] in
 /-- Hypotheses of a modified configuration on the same live vertices, without exemption. -/
 lemma hyp_mk (c c' : Cfg V E) (hW : c'.W = c.W)
     (wf' : ∀ e ∈ c'.F, c'.tl e ∈ c.W ∧ c'.hd e ∈ c.W) (nn' : ∀ v, 0 ≤ c'.so v ∧ 0 ≤ c'.si v)
@@ -1706,7 +1666,6 @@ lemma hyp_mk (c c' : Cfg V E) (hW : c'.W = c.W)
     rw [hW] at hA hAW
     exact Or.inl (hii' A hA hne hAW)
 
-omit [DecidableEq E] in
 /-- Claim 3, first part: the live graph is connected. -/
 lemma claim3a (c : Cfg V E) (h : Hyp c)
     (hall : ∀ A, A ⊆ c.W → A.Nonempty → A ≠ c.W → 4 + tt (c.d A) (c.b A) ≤ c.d A)
@@ -1715,18 +1674,18 @@ lemma claim3a (c : Cfg V E) (h : Hyp c)
   intro hcut
   have h1 := hall B hB hne hBW
   have hne' : (c.W \ B).Nonempty :=
-    Finset.sdiff_nonempty.2 (fun hsub => hBW (Finset.Subset.antisymm hB hsub))
+    sdiff_nonempty.2 (fun hsub => hBW (Finset.Subset.antisymm hB hsub))
   have hBW' : c.W \ B ≠ c.W := by
     intro heq
     obtain ⟨v, hv⟩ := hne
     have h3 : v ∈ c.W \ B := by
       rw [heq]
       exact hB hv
-    exact (Finset.mem_sdiff.1 h3).2 hv
-  have h2 := hall (c.W \ B) Finset.sdiff_subset hne' hBW'
+    exact (mem_sdiff.1 h3).2 hv
+  have h2 := hall (c.W \ B) sdiff_subset hne' hBW'
   have hc2 : cut c.F c.tl c.hd (c.W \ B) = 0 := by
     rw [cut_compl _ _ _ _ _ h.wf, hcut]
-  have hs : c.stb (c.W \ B) + c.stb B = c.stb c.W := Finset.sum_sdiff hB
+  have hs : c.stb (c.W \ B) + c.stb B = c.stb c.W := sum_sdiff hB
   have hi := h.hi
   unfold Cfg.d at h1 h2
   rw [hcut, zero_add] at h1
@@ -1745,13 +1704,13 @@ lemma claim3b (c : Cfg V E) (ih : IH c) (h : Hyp c) (hns : ¬ Sol c)
   by_contra hlt
   apply hns
   have hW2 := two_le_card c h hns
-  obtain ⟨x0, hx0⟩ : c.W.Nonempty := Finset.card_pos.1 (by omega)
+  obtain ⟨x0, hx0⟩ : c.W.Nonempty := card_pos.1 (by omega)
   have hsing : ({x0} : Finset V) ≠ c.W := by
     intro heq
-    rw [← heq, Finset.card_singleton] at hW2
+    rw [← heq, card_singleton] at hW2
     omega
   obtain ⟨e, he, hnl⟩ := cut_pos _ _ _ _ (claim3a c h hall {x0}
-    (Finset.singleton_subset_iff.2 hx0) (Finset.singleton_nonempty _) hsing)
+    (singleton_subset_iff.2 hx0) (singleton_nonempty _) hsing)
   have hpq : c.tl e ≠ c.hd e := by
     intro heq
     apply hnl
@@ -1762,7 +1721,7 @@ lemma claim3b (c : Cfg V E) (ih : IH c) (h : Hyp c) (hns : ¬ Sol c)
     apply hyp_mk c (c.del e (c.tl e) (c.hd e) 1 0 0 0 1 0 c.v0) rfl
     · intro e' he'
       have he'' : e' ∈ c.F.erase e := he'
-      exact h.wf e' (Finset.mem_of_mem_erase he'')
+      exact h.wf e' (mem_of_mem_erase he'')
     · intro v
       show 0 ≤ c.so v + ((if v = c.tl e then 1 else 0) + (if v = c.hd e then 0 else 0)) ∧
         0 ≤ c.si v + ((if v = c.tl e then 0 else 0) + (if v = c.hd e then 1 else 0))
@@ -1793,7 +1752,7 @@ lemma claim3b (c : Cfg V E) (ih : IH c) (h : Hyp c) (hns : ¬ Sol c)
   have hcard : (c.del e (c.tl e) (c.hd e) 1 0 0 0 1 0 c.v0).W.card +
       (c.del e (c.tl e) (c.hd e) 1 0 0 0 1 0 c.v0).F.card < c.W.card + c.F.card := by
     show c.W.card + (c.F.erase e).card < c.W.card + c.F.card
-    have := Finset.card_erase_lt_of_mem he
+    have := card_erase_lt_of_mem he
     omega
   apply sol_del c (c.del e (c.tl e) (c.hd e) 1 0 0 0 1 0 c.v0) e (c.tl e) (c.hd e) he hpq hE
     rfl rfl rfl rfl _ (ih _ hcard hyp')
@@ -1815,7 +1774,7 @@ lemma claim4 (c : Cfg V E) (ih : IH c) (h : Hyp c)
     apply hyp_mk c (c.del e x y 0 0 (-1) 0 0 1 c.v0) rfl
     · intro e' he'
       have he'' : e' ∈ c.F.erase e := he'
-      exact h.wf e' (Finset.mem_of_mem_erase he'')
+      exact h.wf e' (mem_of_mem_erase he'')
     · intro v
       show 0 ≤ c.so v + ((if v = x then 0 else 0) + (if v = y then 0 else 0)) ∧
         0 ≤ c.si v + ((if v = x then 0 else 0) + (if v = y then 0 else 0))
@@ -1852,7 +1811,7 @@ lemma claim4 (c : Cfg V E) (ih : IH c) (h : Hyp c)
   have hcard : (c.del e x y 0 0 (-1) 0 0 1 c.v0).W.card + (c.del e x y 0 0 (-1) 0 0 1 c.v0).F.card
       < c.W.card + c.F.card := by
     show c.W.card + (c.F.erase e).card < c.W.card + c.F.card
-    have := Finset.card_erase_lt_of_mem he
+    have := card_erase_lt_of_mem he
     omega
   apply sol_del c (c.del e x y 0 0 (-1) 0 0 1 c.v0) e x y he hxy hE rfl rfl rfl rfl _
     (ih _ hcard hyp')
@@ -1880,11 +1839,11 @@ lemma claim5 (c : Cfg V E) (ih : IH c) (h : Hyp c) (hns : ¬ Sol c) :
     obtain ⟨x, hx, hxn⟩ := hnn
     have hsing : ({x} : Finset V) ≠ c.W := by
       intro heq
-      rw [← heq, Finset.card_singleton] at hW2
+      rw [← heq, card_singleton] at hW2
       omega
     obtain ⟨e, he, hnl⟩ := cut_pos _ _ _ _ (claim3a c h hall {x}
-      (Finset.singleton_subset_iff.2 hx) (Finset.singleton_nonempty _) hsing)
-    rw [Finset.mem_singleton, Finset.mem_singleton] at hnl
+      (singleton_subset_iff.2 hx) (singleton_nonempty _) hsing)
+    rw [mem_singleton, mem_singleton] at hnl
     obtain ⟨y, hyx, hE⟩ := other_end c.tl c.hd e x hnl
     have hy : y ∈ c.W := (mem_of_ends c h.wf e he y x hE).1
     exact claim4 c ih h H6 hall e he x y hyx.symm (Or.symm hE)
@@ -1893,39 +1852,39 @@ lemma claim5 (c : Cfg V E) (ih : IH c) (h : Hyp c) (hns : ¬ Sol c) :
     simp only [not_forall] at hnp
     obtain ⟨p, hp, hpp⟩ := hS0
     obtain ⟨q, hq, hqn⟩ := hnp
-    have hSsub : c.W.filter (fun v => sposc (c.d {v}) (c.b {v})) ⊆ c.W := Finset.filter_subset _ _
+    have hSsub : c.W.filter (fun v => sposc (c.d {v}) (c.b {v})) ⊆ c.W := filter_subset _ _
     have hSne : (c.W.filter (fun v => sposc (c.d {v}) (c.b {v}))).Nonempty :=
-      ⟨p, Finset.mem_filter.2 ⟨hp, hpp⟩⟩
+      ⟨p, mem_filter.2 ⟨hp, hpp⟩⟩
     have hSW : c.W.filter (fun v => sposc (c.d {v}) (c.b {v})) ≠ c.W := by
       intro heq
       have hq' : q ∈ c.W.filter (fun v => sposc (c.d {v}) (c.b {v})) := by
         rw [heq]
         exact hq
-      exact hqn (Finset.mem_filter.1 hq').2
+      exact hqn (mem_filter.1 hq').2
     obtain ⟨e, he, hnl⟩ := cut_pos _ _ _ _ (claim3a c h hall _ hSsub hSne hSW)
     have hw := h.wf e he
     by_cases ht : c.tl e ∈ c.W.filter (fun v => sposc (c.d {v}) (c.b {v}))
     · have hh : c.hd e ∉ c.W.filter (fun v => sposc (c.d {v}) (c.b {v})) :=
         fun hh => hnl ⟨fun _ => hh, fun _ => ht⟩
       have hh' : ¬ sposc (c.d {c.hd e}) (c.b {c.hd e}) :=
-        fun h' => hh (Finset.mem_filter.2 ⟨hw.2, h'⟩)
+        fun h' => hh (mem_filter.2 ⟨hw.2, h'⟩)
       have hne : c.tl e ≠ c.hd e := by
         intro heq
         rw [heq] at ht
         exact hh ht
       exact claim4 c ih h H6 hall e he (c.tl e) (c.hd e) hne (Or.inl ⟨rfl, rfl⟩)
-        (pos_of_spos _ _ (Finset.mem_filter.1 ht).2) (neg_of_not_spos _ _ (h2 _ hw.2) hh')
+        (pos_of_spos _ _ (mem_filter.1 ht).2) (neg_of_not_spos _ _ (h2 _ hw.2) hh')
     · have hh : c.hd e ∈ c.W.filter (fun v => sposc (c.d {v}) (c.b {v})) := by
         by_contra hh
         exact hnl ⟨fun h' => absurd h' ht, fun h' => absurd h' hh⟩
       have ht' : ¬ sposc (c.d {c.tl e}) (c.b {c.tl e}) :=
-        fun h' => ht (Finset.mem_filter.2 ⟨hw.1, h'⟩)
+        fun h' => ht (mem_filter.2 ⟨hw.1, h'⟩)
       have hne : c.hd e ≠ c.tl e := by
         intro heq
         rw [heq] at hh
         exact ht hh
       exact claim4 c ih h H6 hall e he (c.hd e) (c.tl e) hne (Or.inr ⟨rfl, rfl⟩)
-        (pos_of_spos _ _ (Finset.mem_filter.1 hh).2) (neg_of_not_spos _ _ (h2 _ hw.1) ht')
+        (pos_of_spos _ _ (mem_filter.1 hh).2) (neg_of_not_spos _ _ (h2 _ hw.1) ht')
 
 /-- Part II: a minimal counterexample in which all set functions are 1 or 2 does not exist.
 `ih2` is the theorem for configurations of the same size with fewer pre-oriented edges. -/
@@ -1992,12 +1951,12 @@ lemma partII (c : Cfg V E) (ih : IH c)
       omega
   have hst : c.stb c.W = ∑ v ∈ c.W, c.si v := by
     unfold Cfg.stb
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro v hv
     rw [hso v hv, zero_add]
   have hsd : ∑ v ∈ c.W, (c.so v - c.si v) = - c.stb c.W := by
-    rw [hst, ← Finset.sum_neg_distrib]
-    apply Finset.sum_congr rfl
+    rw [hst, ← sum_neg_distrib]
+    apply sum_congr rfl
     intro v hv
     rw [hso v hv]
     ring
@@ -2013,7 +1972,7 @@ lemma partII (c : Cfg V E) (ih : IH c)
       intro v hv
       by_contra hv'
       exact hno ⟨v, hv, by omega⟩
-    have := Finset.sum_nonpos hle
+    have := sum_nonpos hle
     omega
   have hyp' : Hyp (c.adj x x 2 (-1) 0 0 0 0) := by
     apply hyp_mk c (c.adj x x 2 (-1) 0 0 0 0) rfl
@@ -2054,7 +2013,7 @@ lemma partII (c : Cfg V E) (ih : IH c)
     rcases claim5 (c.adj x x 2 (-1) 0 0 0 0) ih' hyp' hns' with hp | hn
     · have h3 := hp x hx
       rw [adj_d, adj_b] at h3
-      simp only [if_pos (Finset.mem_singleton_self x)] at h3
+      simp only [if_pos (mem_singleton_self x)] at h3
       have hp0 := hpos x hx
       unfold sposc at h3 hp0
       omega
@@ -2065,11 +2024,11 @@ lemma partII (c : Cfg V E) (ih : IH c)
           by_contra hyx
           exact hno ⟨y, hy, hyx⟩
         have hc1 : c.W.card ≤ 1 :=
-          Finset.card_le_one.2 (fun a ha b hb => (hall' a ha).trans (hall' b hb).symm)
+          card_le_one.2 (fun a ha b hb => (hall' a ha).trans (hall' b hb).symm)
         omega
       have h3 := hn y hy
       rw [adj_d, adj_b] at h3
-      have hxy : x ∉ ({y} : Finset V) := fun h' => hyx (Finset.mem_singleton.1 h').symm
+      have hxy : x ∉ ({y} : Finset V) := fun h' => hyx (mem_singleton.1 h').symm
       simp only [if_neg hxy] at h3
       have hp0 := hpos y hy
       unfold snegc at h3
@@ -2088,34 +2047,30 @@ lemma partII (c : Cfg V E) (ih : IH c)
 def Cfg.mir (c : Cfg V E) : Cfg V E :=
   { c with so := c.si, si := c.so, β := fun v => - c.β v }
 
-omit [DecidableEq V] [DecidableEq E] in
 lemma mir_stb (c : Cfg V E) (A : Finset V) : c.mir.stb A = c.stb A := by
   unfold Cfg.stb
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro v _
   show c.si v + c.so v = c.so v + c.si v
   ring
 
-omit [DecidableEq E] in
 lemma mir_d (c : Cfg V E) (A : Finset V) : c.mir.d A = c.d A := by
   unfold Cfg.d
   rw [mir_stb]
   rfl
 
-omit [DecidableEq V] [DecidableEq E] in
 lemma mir_b (c : Cfg V E) (A : Finset V) : c.mir.b A = - c.b A := by
   unfold Cfg.b
-  rw [← Finset.sum_neg_distrib]
+  rw [← sum_neg_distrib]
   rfl
 
-omit [DecidableEq E] in
 lemma hyp_mir (c : Cfg V E) (h : Hyp c) : Hyp c.mir := by
   refine ⟨h.wf, fun v => ⟨(h.nn v).2, (h.nn v).1⟩, ?_, ?_, ?_⟩
   · show (c.mir.b c.W - ∑ v ∈ c.W, (c.si v - c.so v)) % 3 = 0
     have h0 := h.h0
     have e1 : ∑ v ∈ c.W, (c.si v - c.so v) = - ∑ v ∈ c.W, (c.so v - c.si v) := by
-      rw [← Finset.sum_neg_distrib]
-      apply Finset.sum_congr rfl
+      rw [← sum_neg_distrib]
+      apply sum_congr rfl
       intro v _
       ring
     rw [mir_b, e1]
@@ -2131,15 +2086,14 @@ lemma hyp_mir (c : Cfg V E) (h : Hyp c) : Hyp c.mir := by
     · right
       exact ⟨h1, by omega, h3⟩
 
-omit [DecidableEq E] in
 lemma sol_mir (c : Cfg V E) (hs : Sol c.mir) : Sol c := by
   obtain ⟨o, ho⟩ := hs
   refine ⟨fun e => !o e, fun v hv => ?_⟩
   have h1 : (rb c.F c.tl c.hd o v - (- c.β v) + c.si v - c.so v) % 3 = 0 := ho v hv
   have h2 : rb c.F c.tl c.hd (fun e => !o e) v = - rb c.F c.tl c.hd o v := by
     unfold rb
-    rw [← Finset.sum_neg_distrib]
-    apply Finset.sum_congr rfl
+    rw [← sum_neg_distrib]
+    apply sum_congr rfl
     intro e _
     unfold ctr src dst
     cases ho : o e <;> simp [ho]
@@ -2161,13 +2115,13 @@ theorem core_thm : ∀ n m : ℕ, ∀ c : Cfg V E, c.W.card + c.F.card = n →
       intro c hn hm h
       have ih : IH c := fun c' hlt hy =>
         ihn (c'.W.card + c'.F.card) (by omega) (c'.stb c'.W).toNat c' rfl rfl hy
-      have hnn : 0 ≤ c.stb c.W := Finset.sum_nonneg (fun v _ => by
+      have hnn : 0 ≤ c.stb c.W := sum_nonneg (fun v _ => by
         have := h.nn v
         omega)
       have ih2 : ∀ c' : Cfg V E, c'.W.card + c'.F.card = c.W.card + c.F.card →
           c'.stb c'.W < c.stb c.W → Hyp c' → Sol c' := by
         intro c' hc hlt hy
-        have hnn' : 0 ≤ c'.stb c'.W := Finset.sum_nonneg (fun v _ => by
+        have hnn' : 0 ≤ c'.stb c'.W := sum_nonneg (fun v _ => by
           have := hy.nn v
           omega)
         exact ihm (c'.stb c'.W).toNat (by omega) c' (by omega) rfl hy
@@ -2188,61 +2142,61 @@ theorem core_thm : ∀ n m : ℕ, ∀ c : Cfg V E, c.W.card + c.F.card = n →
 /-- A multigraph in which every proper nonempty vertex set has at least 6 edges leaving it has an
 orientation with out-degree minus in-degree divisible by 3 at every vertex. -/
 theorem mod3_of_cuts [Fintype V] [Fintype E] (tail head : E → V) (v0 : V)
-    (hc : ∀ A : Finset V, A.Nonempty → A ≠ Finset.univ → 6 ≤ cut Finset.univ tail head A) :
-    ∃ o : E → Bool, ∀ v, rb Finset.univ tail head o v % 3 = 0 := by
-  have hyp : Hyp (⟨Finset.univ, Finset.univ, tail, head, fun _ => 0, fun _ => 0, fun _ => 0,
+    (hc : ∀ A : Finset V, A.Nonempty → A ≠ univ → 6 ≤ cut univ tail head A) :
+    ∃ o : E → Bool, ∀ v, rb univ tail head o v % 3 = 0 := by
+  have hyp : Hyp (⟨univ, univ, tail, head, fun _ => 0, fun _ => 0, fun _ => 0,
       v0⟩ : Cfg V E) := by
-    refine ⟨fun e _ => ⟨Finset.mem_univ _, Finset.mem_univ _⟩,
+    refine ⟨fun e _ => ⟨mem_univ _, mem_univ _⟩,
       fun v => ⟨le_refl _, le_refl _⟩, ?_, ?_, ?_⟩
-    · show ((∑ _v ∈ (Finset.univ : Finset V), (0 : ℤ)) -
-        ∑ _v ∈ (Finset.univ : Finset V), ((0 : ℤ) - 0)) % 3 = 0
+    · show ((∑ _v ∈ (univ : Finset V), (0 : ℤ)) -
+        ∑ _v ∈ (univ : Finset V), ((0 : ℤ) - 0)) % 3 = 0
       simp
-    · show (∑ _v ∈ (Finset.univ : Finset V), ((0 : ℤ) + 0)) ≤
-        4 + tt (∑ _v ∈ (Finset.univ : Finset V), ((0 : ℤ) + 0))
-          (∑ _v ∈ (Finset.univ : Finset V), (0 : ℤ))
+    · show (∑ _v ∈ (univ : Finset V), ((0 : ℤ) + 0)) ≤
+        4 + tt (∑ _v ∈ (univ : Finset V), ((0 : ℤ) + 0))
+          (∑ _v ∈ (univ : Finset V), (0 : ℤ))
       simp [tt]
     · intro A _ hne hAW
       left
       apply ok_ge6
-      show 6 ≤ cut Finset.univ tail head A + ∑ _v ∈ A, ((0 : ℤ) + 0)
+      show 6 ≤ cut univ tail head A + ∑ _v ∈ A, ((0 : ℤ) + 0)
       have h1 := hc A hne hAW
-      simp only [add_zero, Finset.sum_const_zero]
+      simp only [add_zero, sum_const_zero]
       exact h1
   obtain ⟨o, ho⟩ := core_thm _ _ _ rfl rfl hyp
   refine ⟨o, fun v => ?_⟩
-  have h1 : (rb Finset.univ tail head o v - 0 + 0 - 0) % 3 = 0 := ho v (Finset.mem_univ v)
+  have h1 : (rb univ tail head o v - 0 + 0 - 0) % 3 = 0 := ho v (mem_univ v)
   simpa using h1
 
 end OMA.Flow3Core
 
-open OMA.Flow3Core OMA.S_opg_3_flow_conjecture in
+open Finset OMA.Flow3Core OMA.S_opg_3_flow_conjecture in
 theorem OMA.solution : OMA.R_opg_3_flow_conjecture_R2_H1_R1.H2 := by
   intro V E _ _ _ tail head h6
   classical
   rcases isEmpty_or_nonempty V with hV | ⟨⟨v0⟩⟩
   · exact ⟨fun _ => true, fun v => (hV.false v).elim⟩
-  have hc : ∀ A : Finset V, A.Nonempty → A ≠ Finset.univ → 6 ≤ cut Finset.univ tail head A := by
+  have hc : ∀ A : Finset V, A.Nonempty → A ≠ univ → 6 ≤ cut univ tail head A := by
     intro A hne hAW
     by_contra hlt
-    have hcard : cut Finset.univ tail head A =
-        ((Finset.univ.filter (fun e => ¬ (tail e ∈ A ↔ head e ∈ A))).card : ℤ) := by
+    have hcard : cut univ tail head A =
+        ((univ.filter (fun e => ¬ (tail e ∈ A ↔ head e ∈ A))).card : ℤ) := by
       unfold cut chi
-      rw [Finset.card_filter, Nat.cast_sum]
-      apply Finset.sum_congr rfl
+      rw [card_filter, Nat.cast_sum]
+      apply sum_congr rfl
       intro e _
       split_ifs <;> simp
     obtain ⟨u, hu⟩ := hne
     obtain ⟨w, hw⟩ : ∃ w, w ∉ A := by
       by_contra hno
       apply hAW
-      apply Finset.eq_univ_iff_forall.2
+      apply eq_univ_iff_forall.2
       intro w
       by_contra hw
       exact hno ⟨w, hw⟩
-    have hreach := h6 (Finset.univ.filter (fun e => ¬ (tail e ∈ A ↔ head e ∈ A)))
+    have hreach := h6 (univ.filter (fun e => ¬ (tail e ∈ A ↔ head e ∈ A)))
       (by omega) u w
     have hstay : ∀ z, Relation.ReflTransGen (AdjAvoiding tail head
-        (Finset.univ.filter (fun e => ¬ (tail e ∈ A ↔ head e ∈ A)))) u z → z ∈ A := by
+        (univ.filter (fun e => ¬ (tail e ∈ A ↔ head e ∈ A)))) u z → z ∈ A := by
       intro z hz
       induction hz with
       | refl => exact hu
@@ -2250,7 +2204,7 @@ theorem OMA.solution : OMA.R_opg_3_flow_conjecture_R2_H1_R1.H2 := by
         obtain ⟨e, heS, hends⟩ := hstep
         have hiff : (tail e ∈ A ↔ head e ∈ A) := by
           by_contra hnot
-          exact heS (Finset.mem_filter.2 ⟨Finset.mem_univ e, hnot⟩)
+          exact heS (mem_filter.2 ⟨mem_univ e, hnot⟩)
         rcases hends with ⟨h1, h2⟩ | ⟨h1, h2⟩
         · rw [← h2]
           exact hiff.1 (by rw [h1]; exact ih)
@@ -2260,13 +2214,13 @@ theorem OMA.solution : OMA.R_opg_3_flow_conjecture_R2_H1_R1.H2 := by
   obtain ⟨o, ho⟩ := mod3_of_cuts tail head v0 hc
   refine ⟨o, fun v => ?_⟩
   have h1 := ho v
-  have hrb : rb Finset.univ tail head o v =
-      ((Finset.univ.filter (fun e => (if o e then tail e else head e) = v)).card : ℤ) -
-        ((Finset.univ.filter (fun e => (if o e then head e else tail e) = v)).card : ℤ) := by
+  have hrb : rb univ tail head o v =
+      ((univ.filter (fun e => (if o e then tail e else head e) = v)).card : ℤ) -
+        ((univ.filter (fun e => (if o e then head e else tail e) = v)).card : ℤ) := by
     unfold rb ctr src dst
-    rw [Finset.card_filter, Finset.card_filter, Nat.cast_sum, Nat.cast_sum,
-      ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
+    rw [card_filter, card_filter, Nat.cast_sum, Nat.cast_sum,
+      ← sum_sub_distrib]
+    apply sum_congr rfl
     intro e _
     by_cases t1 : (if o e then tail e else head e) = v <;>
       by_cases t2 : (if o e then head e else tail e) = v <;> simp [t1, t2]

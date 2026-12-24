@@ -1,0 +1,19 @@
+{
+  "id": "factorizable-number-of-finite-groups",
+  "title": "Factorizable number of finite groups: is there a group that is k-factorizable but not (k+1)-factorizable with 3 ≤ k < Ω(|G|)?",
+  "statement": "Let $G$ be a finite group of order $n>1$ and let $\\Omega(n)$ be the number of prime factors of $n$ counted with multiplicity. For an ordered factorization $n=a_1a_2\\cdots a_k$ into integers $a_i>1$, say that $G$ has an $(a_1,\\dots,a_k)$-*factorization* if there are subsets $A_1,\\dots,A_k\\subseteq G$ with $|A_i|=a_i$ and $G=A_1A_2\\cdots A_k=\\{x_1x_2\\cdots x_k : x_i\\in A_i\\}$. For $k\\ge2$, $G$ is $k$-*factorizable* if it has an $(a_1,\\dots,a_k)$-factorization for **every** ordered factorization of $n$ into $k$ factors $a_i>1$; by convention every finite group is $1$-factorizable. The *factorizable number* of $G$ is\n$$k_0(G)=\\max\\{k\\in\\{1,\\dots,\\Omega(n)\\} : G \\text{ is } k\\text{-factorizable}\\}.$$\n\n**Question.** Does there exist a finite group $G$ with\n$$2\\lt k_0(G)\\lt \\Omega(|G|)\\,?$$\nEquivalently (since $k$-factorizability implies $j$-factorizability for all $j\\le k$): is there a finite group that is $k$-factorizable but not $(k+1)$-factorizable for some $k\\ge3$?",
+  "why_open": "Asked by M. H. Hooshmand on MathOverflow on 28 November 2026 (question 518284, \"The factorizable number of finite groups and related question\"), where it is unanswered. The question whether every finite group is $k$-factorizable is Kourovka Notebook problem 19.35, and the case $k=2$ (for every $n=ab$ there are $A,B$ with $|A|=a$, $|B|=b$, $G=AB$) is Kourovka 20.37; the latter is known for solvable groups and groups of order at most $10000$ among others, and reduces to simple groups. Bergman showed that $A_4$ has no $(2,3,2)$-factorization, so $A_4$ is not $3$-factorizable, and for every $k\\ge3$ some finite group is not $k$-factorizable. Supersolvable groups are multifold-factorizable ($k_0=\\Omega(n)$). According to the question, in every known example $k_0(G)$ is either $\\Omega(n)$ or at most $2$, and this dichotomy has been verified for all groups of order at most $100$ (exactly eight of which are not multifold-factorizable, all failing at $k=3$). No group with an intermediate value is known, and no proof of the dichotomy is known.",
+  "references": [
+    "https://mathoverflow.net/questions/518284/the-factorizable-number-of-finite-groups-and-related-question",
+    "https://arxiv.org/abs/2003.12866",
+    "https://arxiv.org/abs/2102.08605"
+  ],
+  "fields": [
+    "Group Theory"
+  ],
+  "authors": [
+    "M. H. Hooshmand"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

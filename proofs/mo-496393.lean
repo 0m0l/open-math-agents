@@ -1,887 +1,724 @@
 import OMAStatements.S_mo_496393
 
--- Crux: for every game x with isNumber x, if for every n : ℕ we have
--- gameLT (natGame n) x, then isNumber (halfGame x), for every m : ℕ we have
--- gameLT (natGame m) (halfGame x), and gameLT (addGames (halfGame x) oneGame) x.
+namespace OMA.S_mo_496393.Proof
 
-namespace Mo496393Proof
+private abbrev le := gameLE
+private abbrev add := addGames
+private abbrev neg := negGame
 
-open OMA.S_mo_496393
+private abbrev L : PGame → Type
+  | .cut A _ _ _ => A
 
-local instance : LE PGame := ⟨gameLE⟩
-local instance : LT PGame := ⟨gameLT⟩
-local instance : Add PGame := ⟨addGames⟩
-local instance : Neg PGame := ⟨negGame⟩
-local instance : Sub PGame := ⟨subGames⟩
-local instance : Zero PGame := ⟨zeroGame⟩
-local instance : One PGame := ⟨oneGame⟩
+private abbrev R : PGame → Type
+  | .cut _ B _ _ => B
 
-private def Left (a x : PGame) : Prop :=
-  match x with
-  | .cut L _ l _ => ∃ i : L, l i = a
+private abbrev lo : (x : PGame) → L x → PGame
+  | .cut _ _ l _, i => l i
 
-private def Right (a x : PGame) : Prop :=
-  match x with
-  | .cut _ R _ r => ∃ i : R, r i = a
+private abbrev hi : (x : PGame) → R x → PGame
+  | .cut _ _ _ r, j => r j
 
-private theorem moveWf : WellFounded (fun a x => Left a x ∨ Right a x) := by
-  constructor
-  intro x
-  induction x with
-  | cut L R l r il ir =>
-    constructor
-    rintro _ (⟨i, rfl⟩ | ⟨i, rfl⟩)
-    · exact il i
-    · exact ir i
-
-private theorem gameInduction {motive : PGame → Prop} (x : PGame)
-    (step : ∀ x, (∀ a, Left a x → motive a) → (∀ b, Right b x → motive b) → motive x) :
-    motive x :=
-  moveWf.induction x (fun x ih => step x (fun a ha => ih a (Or.inl ha))
-    (fun b hb => ih b (Or.inr hb)))
-
-private theorem compare_flip (x y : PGame) :
-    (compareGames x y).1 = (compareGames y x).2 ∧
-    (compareGames x y).2 = (compareGames y x).1 := by
+private theorem cmp (x y : PGame) :
+    ((compareGames x y).2 ↔ le y x) ∧ ((compareGames y x).2 ↔ le x y) := by
   induction x generalizing y with
-  | cut L R l r il ir =>
+  | cut A B l r il ir =>
     induction y with
-    | cut A B a b ia ib =>
-      have hL (i : L) := (il i (.cut A B a b)).2
-      have hR (j : R) := (ir j (.cut A B a b)).1
-      have hA (i : A) := (ia i).1
-      have hB (j : B) := (ib j).2
-      constructor
-      · change ((∀ i : L, ¬ (compareGames (l i) (.cut A B a b)).2) ∧
-          ∀ j : B, ¬ (compareGames (.cut L R l r) (b j)).2) =
-          ((∀ i : L, ¬ (compareGames (.cut A B a b) (l i)).1) ∧
-          ∀ j : B, ¬ (compareGames (b j) (.cut L R l r)).1)
-        simp only [hL, hB]
-      · change ((∀ i : A, ¬ (compareGames (.cut L R l r) (a i)).1) ∧
-          ∀ j : R, ¬ (compareGames (r j) (.cut A B a b)).1) =
-          ((∀ i : A, ¬ (compareGames (a i) (.cut L R l r)).2) ∧
-          ∀ j : R, ¬ (compareGames (.cut A B a b) (r j)).2)
-        simp only [hA, hR]
+    | cut C D m s im is =>
+      change
+        (((∀ i : C, ¬ le (.cut A B l r) (m i)) ∧
+          ∀ j : B, ¬ le (r j) (.cut C D m s)) ↔
+         ((∀ i : C, ¬ (compareGames (m i) (.cut A B l r)).2) ∧
+          ∀ j : B, ¬ (compareGames (.cut C D m s) (r j)).2)) ∧
+        (((∀ i : A, ¬ le (.cut C D m s) (l i)) ∧
+          ∀ j : D, ¬ le (s j) (.cut A B l r)) ↔
+         ((∀ i : A, ¬ (compareGames (l i) (.cut C D m s)).2) ∧
+          ∀ j : D, ¬ (compareGames (.cut A B l r) (s j)).2))
+      simp [fun i => (im i).2, fun j => (ir j (.cut C D m s)).2,
+        fun i => (il i (.cut C D m s)).1, fun j => (is j).1]
 
-private theorem compare_symm (x y : PGame) :
-    (compareGames x y).2 = (compareGames y x).1 :=
-  (compare_flip x y).2
-
-private theorem cle (x y : PGame) :
-    x ≤ y ↔ (∀ a, Left a x → ¬ y ≤ a) ∧ (∀ b, Right b y → ¬ b ≤ x) := by
+private theorem le_iff (x y : PGame) :
+    le x y ↔ (∀ i : L x, ¬ le y (lo x i)) ∧ (∀ j : R y, ¬ le (hi y j) x) := by
   cases x with
-  | cut L R l r =>
+  | cut A B l r =>
     cases y with
-    | cut A B a b =>
-      change ((∀ i : L, ¬ (compareGames (l i) (.cut A B a b)).2) ∧
-        (∀ j : B, ¬ (compareGames (.cut L R l r) (b j)).2)) ↔ _
-      simp only [compare_symm]
-      constructor
-      · rintro ⟨hl, hr⟩
-        exact ⟨fun _ ⟨i, hi⟩ => hi ▸ hl i, fun _ ⟨j, hj⟩ => hj ▸ hr j⟩
-      · rintro ⟨hl, hr⟩
-        exact ⟨fun i => hl _ ⟨i, rfl⟩, fun j => hr _ ⟨j, rfl⟩⟩
+    | cut C D m s =>
+      change ((∀ i : A, ¬ (compareGames (l i) (.cut C D m s)).2) ∧
+        ∀ j : D, ¬ (compareGames (.cut A B l r) (s j)).2) ↔ _
+      simp only [fun x y => (cmp x y).1, L, R, lo, hi]
 
-private theorem not_le_left {x a : PGame} (ha : Left a x) (h : a ≤ a) : ¬ x ≤ a :=
-  fun hx => (cle x a).1 hx |>.1 a ha h
+private theorem refl (x : PGame) : le x x := by
+  induction x with
+  | cut A B l r il ir =>
+    exact (le_iff _ _).2 ⟨fun i h => ((le_iff _ _).1 h).1 i (il i),
+      fun j h => ((le_iff _ _).1 h).2 j (ir j)⟩
 
-private theorem not_right_le {x b : PGame} (hb : Right b x) (h : b ≤ b) : ¬ b ≤ x :=
-  fun hx => (cle b x).1 hx |>.2 b hb h
+private theorem left_not (x : PGame) (i : L x) : ¬ le x (lo x i) :=
+  ((le_iff x x).1 (refl x)).1 i
 
-private theorem gle_refl (x : PGame) : x ≤ x := by
-  induction x using gameInduction with
-  | step x il ir =>
-    exact (cle x x).2 ⟨fun a ha => not_le_left ha (il a ha),
-      fun b hb => not_right_le hb (ir b hb)⟩
+private theorem right_not (x : PGame) (j : R x) : ¬ le (hi x j) x :=
+  ((le_iff x x).1 (refl x)).2 j
 
-private theorem transStep {x y z : PGame}
-    (hl : ∀ a, Left a x → y ≤ z → z ≤ a → y ≤ a)
-    (hr : ∀ b, Right b z → b ≤ x → x ≤ y → b ≤ y) :
-    x ≤ y → y ≤ z → x ≤ z := by
-  intro hxy hyz
-  exact (cle x z).2
-    ⟨fun a ha hza => (cle x y).1 hxy |>.1 a ha (hl a ha hyz hza),
-     fun b hb hbx => (cle y z).1 hyz |>.2 b hb (hr b hb hbx hxy)⟩
+private theorem trans_step (x y z : PGame)
+    (il : ∀ i : L x, le y z → le z (lo x i) → le y (lo x i))
+    (ir : ∀ j : R z, le (hi z j) x → le x y → le (hi z j) y)
+    (h : le x y) (k : le y z) : le x z :=
+  (le_iff x z).2 ⟨fun i p => ((le_iff x y).1 h).1 i (il i k p),
+    fun j p => ((le_iff y z).1 k).2 j (ir j p h)⟩
 
--- Replacing an endpoint by an option rotates the comparison triple.
-private theorem cyclicTrans (x y z : PGame) :
-    (x ≤ y → y ≤ z → x ≤ z) ∧
-    (y ≤ z → z ≤ x → y ≤ x) ∧ (z ≤ x → x ≤ y → z ≤ y) := by
-  induction x using gameInduction generalizing y z with
-  | step x il ir =>
-    induction y using gameInduction generalizing z with
-    | step y jl jr =>
-      induction z using gameInduction with
-      | step z kl kr =>
-        exact ⟨transStep (fun a ha => (il a ha y z).2.1) (fun b hb => (kr b hb).2.2),
-          transStep (fun a ha => (jl a ha z).2.2) (fun b hb => (ir b hb y z).1),
-          transStep (fun a ha => (kl a ha).1) (fun b hb => (jr b hb z).2.1)⟩
+private theorem trans_cycle (x y z : PGame) :
+    (le x y → le y z → le x z) ∧ (le y z → le z x → le y x) ∧
+      (le z x → le x y → le z y) := by
+  induction x generalizing y z with
+  | cut A B l r il ir =>
+    induction y generalizing z with
+    | cut C D m s im is =>
+      induction z with
+      | cut E F n t inl inr =>
+        exact ⟨trans_step _ _ _ (fun i => (il i _ _).2.1) (fun j => (inr j).2.2),
+          trans_step _ _ _ (fun i => (im i _).2.2) (fun j => (ir j _ _).1),
+          trans_step _ _ _ (fun i => (inl i).1) (fun j => (is j _).2.1)⟩
 
-private theorem gle_trans {x y z : PGame} : x ≤ y → y ≤ z → x ≤ z :=
-  (cyclicTrans x y z).1
+private theorem trans {x y z : PGame} : le x y → le y z → le x z :=
+  (trans_cycle x y z).1
 
-private theorem gnot_left {x a : PGame} (ha : Left a x) : ¬ x ≤ a :=
-  not_le_left ha (gle_refl a)
+private def eqv (x y : PGame) : Prop := le x y ∧ le y x
 
-private theorem gnot_right {x a : PGame} (ha : Right a x) : ¬ a ≤ x :=
-  not_right_le ha (gle_refl a)
+private theorem eqv_refl (x : PGame) : eqv x x := ⟨refl x, refl x⟩
+private theorem eqv_symm {x y : PGame} (h : eqv x y) : eqv y x := ⟨h.2, h.1⟩
+private theorem eqv_trans {x y z : PGame} (h : eqv x y) (k : eqv y z) : eqv x z :=
+  ⟨trans h.1 k.1, trans k.2 h.2⟩
 
-private theorem left_add (a x y : PGame) :
-    Left a (x + y) ↔ (∃ b, Left b x ∧ b + y = a) ∨ (∃ b, Left b y ∧ x + b = a) := by
+private def leftSet (x : PGame) (u : PGame) : Prop := ∃ i : L x, eqv u (lo x i)
+private def rightSet (x : PGame) (u : PGame) : Prop := ∃ j : R x, eqv u (hi x j)
+
+private theorem le_sets (x y : PGame) :
+    le x y ↔ (∀ u, leftSet x u → ¬ le y u) ∧ (∀ u, rightSet y u → ¬ le u x) := by
+  rw [le_iff]
+  exact ⟨fun ⟨h, k⟩ => ⟨fun _ ⟨i, e⟩ p => h i (trans p e.1),
+      fun _ ⟨j, e⟩ p => k j (trans e.2 p)⟩,
+    fun ⟨h, k⟩ => ⟨fun i => h _ ⟨i, eqv_refl _⟩, fun j => k _ ⟨j, eqv_refl _⟩⟩⟩
+
+private theorem options_congr {x y : PGame}
+    (hl : ∀ u, leftSet x u ↔ leftSet y u)
+    (hr : ∀ u, rightSet x u ↔ rightSet y u) : eqv x y := by
+  constructor
+  · rw [le_sets]
+    exact ⟨fun u h => ((le_sets y y).1 (refl y)).1 u ((hl u).1 h),
+      fun u h => ((le_sets x x).1 (refl x)).2 u ((hr u).2 h)⟩
+  · rw [le_sets]
+    exact ⟨fun u h => ((le_sets x x).1 (refl x)).1 u ((hl u).2 h),
+      fun u h => ((le_sets y y).1 (refl y)).2 u ((hr u).1 h)⟩
+
+private def addL (x y : PGame) : L x ⊕ L y → PGame :=
+  Sum.elim (fun i => add (lo x i) y) (fun i => add x (lo y i))
+
+private def addR (x y : PGame) : R x ⊕ R y → PGame :=
+  Sum.elim (fun j => add (hi x j) y) (fun j => add x (hi y j))
+
+private theorem add_cut (x y : PGame) :
+    add x y = .cut (L x ⊕ L y) (R x ⊕ R y) (addL x y) (addR x y) := by
+  cases x
+  cases y
+  rfl
+
+private theorem add_leftSet (x y u : PGame) :
+    leftSet (add x y) u ↔ (∃ i : L x, eqv u (add (lo x i) y)) ∨
+      (∃ i : L y, eqv u (add x (lo y i))) := by
+  rw [add_cut]
+  change (∃ i, eqv u (addL x y i)) ↔ _
+  simp [addL, Sum.exists]
+
+private theorem add_rightSet (x y u : PGame) :
+    rightSet (add x y) u ↔ (∃ j : R x, eqv u (add (hi x j) y)) ∨
+      (∃ j : R y, eqv u (add x (hi y j))) := by
+  rw [add_cut]
+  change (∃ j, eqv u (addR x y j)) ↔ _
+  simp [addR, Sum.exists]
+
+private theorem add_le_add_iff (x y z t : PGame) :
+    le (add x y) (add z t) ↔
+      (∀ i : L x, ¬ le (add z t) (add (lo x i) y)) ∧
+      (∀ i : L y, ¬ le (add z t) (add x (lo y i))) ∧
+      (∀ j : R z, ¬ le (add (hi z j) t) (add x y)) ∧
+      (∀ j : R t, ¬ le (add z (hi t j)) (add x y)) := by
+  conv_lhs => rw [add_cut x y, add_cut z t, le_iff]
+  change ((∀ i, ¬ le (.cut _ _ (addL z t) (addR z t)) (addL x y i)) ∧
+    (∀ j, ¬ le (addR z t j) (.cut _ _ (addL x y) (addR x y)))) ↔ _
+  rw [← add_cut x y, ← add_cut z t]
+  simp only [Sum.forall, addL, addR, Sum.elim_inl, Sum.elim_inr, and_assoc]
+
+private theorem left_add₁ (x y : PGame) (i : L x) : ¬ le (add x y) (add (lo x i) y) :=
+  ((le_sets (add x y) (add x y)).1 (refl _)).1 _
+    ((add_leftSet x y _).2 (Or.inl ⟨i, eqv_refl _⟩))
+
+private theorem left_add₂ (x y : PGame) (i : L y) : ¬ le (add x y) (add x (lo y i)) :=
+  ((le_sets (add x y) (add x y)).1 (refl _)).1 _
+    ((add_leftSet x y _).2 (Or.inr ⟨i, eqv_refl _⟩))
+
+private theorem right_add₁ (x y : PGame) (j : R x) : ¬ le (add (hi x j) y) (add x y) :=
+  ((le_sets (add x y) (add x y)).1 (refl _)).2 _
+    ((add_rightSet x y _).2 (Or.inl ⟨j, eqv_refl _⟩))
+
+private theorem right_add₂ (x y : PGame) (j : R y) : ¬ le (add x (hi y j)) (add x y) :=
+  ((le_sets (add x y) (add x y)).1 (refl _)).2 _
+    ((add_rightSet x y _).2 (Or.inr ⟨j, eqv_refl _⟩))
+
+private theorem add_order_step (x y z : PGame)
+    (il : ∀ i : L x, le (add y z) (add (lo x i) z) → le y (lo x i))
+    (ir : ∀ j : R y, le (add (hi y j) z) (add x z) → le (hi y j) x)
+    (jl : ∀ i : L z, le x y → le (add x (lo z i)) (add y (lo z i)))
+    (jr : ∀ j : R z, le x y → le (add x (hi z j)) (add y (hi z j)))
+    (h : le x y) : le (add x z) (add y z) := by
+  refine (add_le_add_iff x z y z).2 ⟨?_, ?_, ?_, ?_⟩
+  · exact fun i k => ((le_iff x y).1 h).1 i (il i k)
+  · exact fun i k => left_add₂ y z i (trans k (jl i h))
+  · exact fun j k => ((le_iff x y).1 h).2 j (ir j k)
+  · exact fun j k => right_add₂ x z j (trans (jr j h) k)
+
+private theorem add_cancel_step (x y z : PGame)
+    (il : ∀ i : L x, le y (lo x i) → le (add y z) (add (lo x i) z))
+    (ir : ∀ j : R y, le (hi y j) x → le (add (hi y j) z) (add x z))
+    (h : le (add x z) (add y z)) : le x y :=
+  (le_iff x y).2 ⟨fun i p => ((add_le_add_iff x z y z).1 h).1 i (il i p),
+    fun j p => ((add_le_add_iff x z y z).1 h).2.2.1 j (ir j p)⟩
+
+private theorem add_order_both (x y z : PGame) :
+    (le (add x z) (add y z) ↔ le x y) ∧ (le (add y z) (add x z) ↔ le y x) := by
+  induction x generalizing y z with
+  | cut A B l r il ir =>
+    induction y generalizing z with
+    | cut C D m s im is =>
+      induction z with
+      | cut E F n t inl inr =>
+        exact ⟨⟨add_cancel_step _ _ _ (fun i => (il i _ _).2.2) (fun j => (is j _).2.2),
+            add_order_step _ _ _ (fun i => (il i _ _).2.1) (fun j => (is j _).2.1)
+              (fun i => (inl i).1.2) (fun j => (inr j).1.2)⟩,
+          ⟨add_cancel_step _ _ _ (fun i => (im i _).1.2) (fun j => (ir j _ _).1.2),
+            add_order_step _ _ _ (fun i => (im i _).1.1) (fun j => (ir j _ _).1.1)
+              (fun i => (inl i).2.2) (fun j => (inr j).2.2)⟩⟩
+
+private theorem add_order (x y z : PGame) : le (add x z) (add y z) ↔ le x y :=
+  (add_order_both x y z).1
+
+private theorem exists_addL (x y : PGame) (p : PGame → Prop) :
+    (∃ i : L (add x y), p (lo (add x y) i)) ↔
+      (∃ i : L x, p (add (lo x i) y)) ∨ (∃ i : L y, p (add x (lo y i))) := by
+  rw [add_cut]
+  change (∃ i, p (addL x y i)) ↔ _
+  simp [addL, Sum.exists]
+
+private theorem exists_addR (x y : PGame) (p : PGame → Prop) :
+    (∃ j : R (add x y), p (hi (add x y) j)) ↔
+      (∃ j : R x, p (add (hi x j) y)) ∨ (∃ j : R y, p (add x (hi y j))) := by
+  rw [add_cut]
+  change (∃ i, p (addR x y i)) ↔ _
+  simp [addR, Sum.exists]
+
+private theorem eqv_right {a b : PGame} (h : eqv a b) (u : PGame) :
+    eqv u a ↔ eqv u b :=
+  ⟨fun k => eqv_trans k h, fun k => eqv_trans k (eqv_symm h)⟩
+
+private theorem add_comm (x y : PGame) : eqv (add x y) (add y x) := by
+  induction x generalizing y with
+  | cut A B l r il ir =>
+    induction y with
+    | cut C D m s im is =>
+      apply options_congr
+      · intro u
+        simp only [leftSet, exists_addL, lo]
+        simp only [ fun i => eqv_right (il i (.cut C D m s)) u, fun i => eqv_right (eqv_symm (im i)) u]
+        exact or_comm
+      · intro u
+        simp only [rightSet, exists_addR, hi]
+        simp only [ fun j => eqv_right (ir j (.cut C D m s)) u, fun j => eqv_right (eqv_symm (is j)) u]
+        exact or_comm
+
+private theorem add_assoc (x y z : PGame) : eqv (add (add x y) z) (add x (add y z)) := by
+  induction x generalizing y z with
+  | cut A B l r il ir =>
+    induction y generalizing z with
+    | cut C D m s im is =>
+      induction z with
+      | cut E F n t inl inr =>
+        apply options_congr
+        · intro u
+          simp only [leftSet, exists_addL]
+          rw [exists_addL _ _ (fun v => eqv u (add v (.cut E F n t))),
+            exists_addL _ _ (fun v => eqv u (add (.cut A B l r) v))]
+          simp only [lo]
+          rw [or_assoc]
+          exact or_congr (exists_congr fun i => eqv_right (il i _ _) u)
+            (or_congr (exists_congr fun i => eqv_right (im i _) u)
+              (exists_congr fun i => eqv_right (inl i) u))
+        · intro u
+          simp only [rightSet, exists_addR]
+          rw [exists_addR _ _ (fun v => eqv u (add v (.cut E F n t))),
+            exists_addR _ _ (fun v => eqv u (add (.cut A B l r) v))]
+          simp only [hi]
+          rw [or_assoc]
+          exact or_congr (exists_congr fun j => eqv_right (ir j _ _) u)
+            (or_congr (exists_congr fun j => eqv_right (is j _) u)
+              (exists_congr fun j => eqv_right (inr j) u))
+
+private theorem add_zero (x : PGame) : eqv (add x zeroGame) x := by
+  induction x with
+  | cut A B l r il ir =>
+    apply options_congr
+    · intro u
+      simp only [leftSet, exists_addL, zeroGame]
+      simp [lo]
+      exact exists_congr fun i => eqv_right (il i) u
+    · intro u
+      simp only [rightSet, exists_addR, zeroGame]
+      simp [hi]
+      exact exists_congr fun j => eqv_right (ir j) u
+
+private theorem add_congr {x y z t : PGame} (h : eqv x y) (k : eqv z t) :
+    eqv (add x z) (add y t) := by
+  apply eqv_trans (show eqv (add x z) (add y z) from
+    ⟨(add_order x y z).2 h.1, (add_order y x z).2 h.2⟩)
+  apply eqv_trans (add_comm y z)
+  exact eqv_trans ⟨(add_order z t y).2 k.1, (add_order t z y).2 k.2⟩ (add_comm t y)
+
+private theorem neg_step (x y : PGame)
+    (il : ∀ i : L x, le (neg (lo x i)) (neg y) ↔ le y (lo x i))
+    (ir : ∀ j : R y, le (neg x) (neg (hi y j)) ↔ le (hi y j) x) :
+    le (neg y) (neg x) ↔ le x y := by
   cases x with
-  | cut L R l r =>
+  | cut A B l r =>
     cases y with
-    | cut A B s t =>
-      change (∃ i : L ⊕ A, Sum.elim (fun i => l i + PGame.cut A B s t)
-        (fun j => PGame.cut L R l r + s j) i = a) ↔
-        (∃ b, (∃ i : L, l i = b) ∧ b + PGame.cut A B s t = a) ∨
-          (∃ b, (∃ j : A, s j = b) ∧ PGame.cut L R l r + b = a)
-      constructor
-      · rintro ⟨i | j, h⟩
-        · exact Or.inl ⟨l i, ⟨i, rfl⟩, h⟩
-        · exact Or.inr ⟨s j, ⟨j, rfl⟩, h⟩
-      · rintro (⟨_, ⟨i, rfl⟩, rfl⟩ | ⟨_, ⟨j, rfl⟩, rfl⟩)
-        · exact ⟨Sum.inl i, rfl⟩
-        · exact ⟨Sum.inr j, rfl⟩
+    | cut C D m s =>
+      rw [le_iff (neg _) (neg _), le_iff (.cut A B l r) (.cut C D m s)]
+      change ((∀ j : D, ¬ le (neg (.cut A B l r)) (neg (s j))) ∧
+        (∀ i : A, ¬ le (neg (l i)) (neg (.cut C D m s)))) ↔
+        (∀ i : A, ¬ le (.cut C D m s) (l i)) ∧ (∀ j : D, ¬ le (s j) (.cut A B l r))
+      exact (and_congr (forall_congr' fun j => not_congr (ir j))
+        (forall_congr' fun i => not_congr (il i))).trans and_comm
 
-private theorem right_add (a x y : PGame) :
-    Right a (x + y) ↔ (∃ b, Right b x ∧ b + y = a) ∨ (∃ b, Right b y ∧ x + b = a) := by
-  cases x with
-  | cut L R l r =>
-    cases y with
-    | cut A B s t =>
-      change (∃ i : R ⊕ B, Sum.elim (fun i => r i + PGame.cut A B s t)
-        (fun j => PGame.cut L R l r + t j) i = a) ↔
-        (∃ b, (∃ i : R, r i = b) ∧ b + PGame.cut A B s t = a) ∨
-          (∃ b, (∃ j : B, t j = b) ∧ PGame.cut L R l r + b = a)
-      constructor
-      · rintro ⟨i | j, h⟩
-        · exact Or.inl ⟨r i, ⟨i, rfl⟩, h⟩
-        · exact Or.inr ⟨t j, ⟨j, rfl⟩, h⟩
-      · rintro (⟨_, ⟨i, rfl⟩, rfl⟩ | ⟨_, ⟨j, rfl⟩, rfl⟩)
-        · exact ⟨Sum.inl i, rfl⟩
-        · exact ⟨Sum.inr j, rfl⟩
+private theorem neg_both (x y : PGame) :
+    (le (neg y) (neg x) ↔ le x y) ∧ (le (neg x) (neg y) ↔ le y x) := by
+  induction x generalizing y with
+  | cut A B l r il ir =>
+    induction y with
+    | cut C D m s im is =>
+      exact ⟨neg_step _ _ (fun i => (il i _).2) (fun j => (is j).2),
+        neg_step _ _ (fun i => (im i).1) (fun j => (ir j _).1)⟩
 
-private theorem left_neg (a x : PGame) :
-    Left a (-x) ↔ ∃ b, Right b x ∧ -b = a := by
-  cases x with
-  | cut L R l r =>
-    change (∃ i : R, -r i = a) ↔ ∃ b, (∃ i : R, r i = b) ∧ -b = a
-    exact ⟨fun ⟨i, h⟩ => ⟨r i, ⟨i, rfl⟩, h⟩, fun ⟨_, ⟨i, rfl⟩, h⟩ => ⟨i, h⟩⟩
+private theorem neg_order (x y : PGame) : le (neg y) (neg x) ↔ le x y := (neg_both x y).1
 
-private theorem right_neg (a x : PGame) :
-    Right a (-x) ↔ ∃ b, Left b x ∧ -b = a := by
-  cases x with
-  | cut L R l r =>
-    change (∃ i : L, -l i = a) ↔ ∃ b, (∃ i : L, l i = b) ∧ -b = a
-    exact ⟨fun ⟨i, h⟩ => ⟨l i, ⟨i, rfl⟩, h⟩, fun ⟨_, ⟨i, rfl⟩, h⟩ => ⟨i, h⟩⟩
+private theorem le_zero (x : PGame) : le x zeroGame ↔ ∀ u, leftSet x u → ¬ le zeroGame u := by
+  rw [le_sets]
+  simp [rightSet, zeroGame]
 
-private theorem addOrderStep (x y z : PGame)
-    (hl : ∀ a, Left a x → (y + z ≤ a + z ↔ y ≤ a))
-    (hr : ∀ b, Right b y → (b + z ≤ x + z ↔ b ≤ x))
-    (hzl : ∀ c, Left c z → (x + c ≤ y + c ↔ x ≤ y))
-    (hzr : ∀ d, Right d z → (x + d ≤ y + d ↔ x ≤ y)) :
-    x + z ≤ y + z ↔ x ≤ y := by
-  constructor
-  · intro h
-    apply (cle x y).2
-    exact ⟨fun a ha hya => (cle _ _).1 h |>.1 (a + z)
-        ((left_add _ _ _).2 (Or.inl ⟨a, ha, rfl⟩)) ((hl a ha).2 hya),
-      fun b hb hbx => (cle _ _).1 h |>.2 (b + z)
-        ((right_add _ _ _).2 (Or.inl ⟨b, hb, rfl⟩)) ((hr b hb).2 hbx)⟩
-  · intro h
-    apply (cle _ _).2
-    constructor
-    · intro a ha
-      rcases (left_add _ _ _).1 ha with ⟨b, hb, rfl⟩ | ⟨c, hc, rfl⟩
-      · exact fun hyb => (cle _ _).1 h |>.1 b hb ((hl b hb).1 hyb)
-      · intro hyc
-        exact (cle _ _).1 hyc |>.1 (y + c)
-          ((left_add _ _ _).2 (Or.inr ⟨c, hc, rfl⟩)) ((hzl c hc).2 h)
-    · intro a ha
-      rcases (right_add _ _ _).1 ha with ⟨b, hb, rfl⟩ | ⟨d, hd, rfl⟩
-      · exact fun hbx => (cle _ _).1 h |>.2 b hb ((hr b hb).1 hbx)
-      · intro hdx
-        exact (cle _ _).1 hdx |>.2 (x + d)
-          ((right_add _ _ _).2 (Or.inr ⟨d, hd, rfl⟩)) ((hzr d hd).2 h)
+private theorem zero_le (x : PGame) : le zeroGame x ↔ ∀ u, rightSet x u → ¬ le u zeroGame := by
+  rw [le_sets]
+  simp [leftSet, zeroGame]
 
-private theorem addOrder (x y z : PGame) :
-    (x + z ≤ y + z ↔ x ≤ y) ∧ (y + z ≤ x + z ↔ y ≤ x) := by
-  induction x using gameInduction generalizing y z with
-  | step x il ir =>
-    induction y using gameInduction generalizing z with
-    | step y jl jr =>
-      induction z using gameInduction with
-      | step z kl kr =>
-        exact ⟨addOrderStep x y z (fun a ha => (il a ha y z).2)
-          (fun b hb => (jr b hb z).2) (fun c hc => (kl c hc).1) (fun d hd => (kr d hd).1),
-          addOrderStep y x z (fun a ha => (jl a ha z).1)
-          (fun b hb => (ir b hb y z).1) (fun c hc => (kl c hc).2) (fun d hd => (kr d hd).2)⟩
+private theorem neg_add (x : PGame) : eqv (add (neg x) x) zeroGame := by
+  induction x with
+  | cut A B l r il ir =>
+    let x := PGame.cut A B l r
+    change eqv (add (neg x) x) zeroGame
+    refine ⟨(le_zero _).2 ?_, (zero_le _).2 ?_⟩
+    · intro u hu h
+      rcases (add_leftSet (neg x) x u).1 hu with ⟨j, e⟩ | ⟨i, e⟩
+      · have k : le zeroGame (add (neg (r j)) x) := trans h e.1
+        exact ((zero_le _).1 k) _ ((add_rightSet _ _ _).2 (Or.inr ⟨j, eqv_refl _⟩)) (ir j).1
+      · have k : le zeroGame (add (neg x) (l i)) := trans h e.1
+        exact ((zero_le _).1 k) _ ((add_rightSet _ _ _).2 (Or.inl ⟨i, eqv_refl _⟩)) (il i).1
+    · intro u hu h
+      rcases (add_rightSet (neg x) x u).1 hu with ⟨i, e⟩ | ⟨j, e⟩
+      · have k : le (add (neg (l i)) x) zeroGame := trans e.2 h
+        exact ((le_zero _).1 k) _ ((add_leftSet _ _ _).2 (Or.inr ⟨i, eqv_refl _⟩)) (il i).2
+      · have k : le (add (neg x) (r j)) zeroGame := trans e.2 h
+        exact ((le_zero _).1 k) _ ((add_leftSet _ _ _).2 (Or.inl ⟨j, eqv_refl _⟩)) (ir j).2
 
-private theorem negOrderStep (x y : PGame)
-    (hl : ∀ a, Left a x → (-a ≤ -y ↔ y ≤ a))
-    (hr : ∀ b, Right b y → (-x ≤ -b ↔ b ≤ x)) :
-    -y ≤ -x ↔ x ≤ y := by
-  constructor
-  · intro h
-    exact (cle x y).2
-      ⟨fun a ha hya => (cle _ _).1 h |>.2 (-a)
-        ((right_neg _ _).2 ⟨a, ha, rfl⟩) ((hl a ha).2 hya),
-       fun b hb hbx => (cle _ _).1 h |>.1 (-b)
-        ((left_neg _ _).2 ⟨b, hb, rfl⟩) ((hr b hb).2 hbx)⟩
-  · intro h
-    apply (cle _ _).2
-    constructor
-    · intro a ha
-      obtain ⟨b, hb, rfl⟩ := (left_neg _ _).1 ha
-      exact fun hnb => (cle _ _).1 h |>.2 b hb ((hr b hb).1 hnb)
-    · intro b hb
-      obtain ⟨a, ha, rfl⟩ := (right_neg _ _).1 hb
-      exact fun hna => (cle _ _).1 h |>.1 a ha ((hl a ha).1 hna)
+private def gameSetoid : Setoid PGame :=
+  ⟨eqv, eqv_refl, eqv_symm, eqv_trans⟩
 
-private theorem negOrderPair (x y : PGame) :
-    (-y ≤ -x ↔ x ≤ y) ∧ (-x ≤ -y ↔ y ≤ x) := by
-  induction x using gameInduction generalizing y with
-  | step x il ir =>
-    induction y using gameInduction with
-    | step y jl jr =>
-      exact ⟨negOrderStep x y (fun a ha => (il a ha y).2) (fun b hb => (jr b hb).2),
-        negOrderStep y x (fun a ha => (jl a ha).1) (fun b hb => (ir b hb y).1)⟩
+private abbrev Q := Quotient gameSetoid
 
-private theorem negOrder (x y : PGame) : -y ≤ -x ↔ x ≤ y :=
-  (negOrderPair x y).1
+private def val (x : PGame) : Q := Quotient.mk gameSetoid x
 
-private def Same (x y : PGame) : Prop := x ≤ y ∧ y ≤ x
+private instance : Zero Q := ⟨val zeroGame⟩
+private instance : Add Q := ⟨Quotient.map₂ add fun _ _ h _ _ k => add_congr h k⟩
+private instance : Neg Q :=
+  ⟨Quotient.map neg fun x y h => ⟨(neg_order y x).2 h.2, (neg_order x y).2 h.1⟩⟩
 
-private theorem sameRefl (x : PGame) : Same x x := ⟨gle_refl x, gle_refl x⟩
-
-private theorem Same.symm {x y : PGame} (h : Same x y) : Same y x := ⟨h.2, h.1⟩
-
-private theorem Same.trans {x y z : PGame} (h : Same x y) (k : Same y z) : Same x z :=
-  ⟨gle_trans h.1 k.1, gle_trans k.2 h.2⟩
-
-private theorem le_of_moves {x y : PGame}
-    (hl : ∀ a, Left a x → ∃ b, Left b y ∧ Same a b)
-    (hr : ∀ b, Right b y → ∃ a, Right a x ∧ Same a b) : x ≤ y := by
-  apply (cle x y).2
-  constructor
-  · intro a ha hya
-    obtain ⟨b, hb, hab⟩ := hl a ha
-    exact gnot_left hb (gle_trans hya hab.1)
-  · intro b hb hbx
-    obtain ⟨a, ha, hab⟩ := hr b hb
-    exact gnot_right ha (gle_trans hab.1 hbx)
-
-private theorem equiv_of_moves {x y : PGame}
-    (hl : ∀ a, Left a x → ∃ b, Left b y ∧ Same a b)
-    (hl' : ∀ b, Left b y → ∃ a, Left a x ∧ Same b a)
-    (hr : ∀ a, Right a x → ∃ b, Right b y ∧ Same a b)
-    (hr' : ∀ b, Right b y → ∃ a, Right a x ∧ Same b a) : Same x y :=
-  ⟨le_of_moves hl (fun b hb => by
-      obtain ⟨a, ha, h⟩ := hr' b hb
-      exact ⟨a, ha, h.symm⟩),
-   le_of_moves hl' (fun a ha => by
-      obtain ⟨b, hb, h⟩ := hr a ha
-      exact ⟨b, hb, h.symm⟩)⟩
-
-private theorem commMoves {M : PGame → PGame → Prop}
-    (move : ∀ a x y : PGame,
-      M a (x + y) ↔ (∃ b, M b x ∧ b + y = a) ∨ (∃ b, M b y ∧ x + b = a))
-    {x y : PGame} (hx : ∀ a, M a x → Same (a + y) (y + a))
-    (hy : ∀ b, M b y → Same (x + b) (b + x)) :
-    ∀ a, M a (x + y) → ∃ b, M b (y + x) ∧ Same a b := by
-  intro a ha
-  rcases (move _ _ _).1 ha with ⟨b, hb, rfl⟩ | ⟨c, hc, rfl⟩
-  · exact ⟨y + b, (move _ _ _).2 (Or.inr ⟨b, hb, rfl⟩), hx b hb⟩
-  · exact ⟨c + x, (move _ _ _).2 (Or.inl ⟨c, hc, rfl⟩), hy c hc⟩
-
-private theorem gadd_comm (x y : PGame) : Same (x + y) (y + x) := by
-  induction x using gameInduction generalizing y with
-  | step x il ir =>
-    induction y using gameInduction with
-    | step y jl jr =>
-      apply equiv_of_moves
-      · exact commMoves left_add (fun a ha => il a ha y) jl
-      · exact commMoves left_add (fun b hb => (jl b hb).symm) (fun a ha => (il a ha y).symm)
-      · exact commMoves right_add (fun a ha => ir a ha y) jr
-      · exact commMoves right_add (fun b hb => (jr b hb).symm) (fun a ha => (ir a ha y).symm)
-
-private theorem gadd_mono {x y z w : PGame} (h : x ≤ y) (k : z ≤ w) : x + z ≤ y + w := by
-  have h₁ : x + z ≤ y + z := (addOrder x y z).1.2 h
-  have h₂ : y + z ≤ y + w := gle_trans (gadd_comm y z).1
-    (gle_trans ((addOrder z w y).1.2 k) (gadd_comm w y).1)
-  exact gle_trans h₁ h₂
-
-private theorem noLeftZero (a : PGame) : ¬ Left a 0 := by
-  rintro ⟨i, _⟩
-  exact i.elim
-
-private theorem noRightZero (a : PGame) : ¬ Right a 0 := by
-  rintro ⟨i, _⟩
-  exact i.elim
-
-private theorem zeroMoves {M : PGame → PGame → Prop}
-    (move : ∀ a x y : PGame,
-      M a (x + y) ↔ (∃ b, M b x ∧ b + y = a) ∨ (∃ b, M b y ∧ x + b = a))
-    (empty : ∀ a, ¬ M a 0) (x : PGame) (ih : ∀ a, M a x → Same (a + 0) a) :
-    (∀ a, M a (x + 0) → ∃ b, M b x ∧ Same a b) ∧
-    (∀ b, M b x → ∃ a, M a (x + 0) ∧ Same b a) := by
-  constructor
-  · intro a ha
-    rcases (move _ _ _).1 ha with ⟨b, hb, rfl⟩ | ⟨b, hb, _⟩
-    · exact ⟨b, hb, ih b hb⟩
-    · exact (empty b hb).elim
-  · intro b hb
-    exact ⟨b + 0, (move _ _ _).2 (Or.inl ⟨b, hb, rfl⟩), (ih b hb).symm⟩
-
-private theorem gadd_zero (x : PGame) : Same (x + 0) x := by
-  induction x using gameInduction with
-  | step x il ir =>
-    have hl := zeroMoves left_add noLeftZero x il
-    have hr := zeroMoves right_add noRightZero x ir
-    exact equiv_of_moves hl.1 hl.2 hr.1 hr.2
-
-private theorem assocMoves {M : PGame → PGame → Prop}
-    (move : ∀ a x y : PGame,
-      M a (x + y) ↔ (∃ b, M b x ∧ b + y = a) ∨ (∃ b, M b y ∧ x + b = a))
-    {x y z : PGame}
-    (hx : ∀ a, M a x → Same ((a + y) + z) (a + (y + z)))
-    (hy : ∀ b, M b y → Same ((x + b) + z) (x + (b + z)))
-    (hz : ∀ c, M c z → Same ((x + y) + c) (x + (y + c))) :
-    (∀ a, M a ((x + y) + z) → ∃ b, M b (x + (y + z)) ∧ Same a b) ∧
-    (∀ b, M b (x + (y + z)) → ∃ a, M a ((x + y) + z) ∧ Same b a) := by
-  constructor
-  · intro a ha
-    rcases (move _ _ _).1 ha with ⟨b, hb, rfl⟩ | ⟨c, hc, rfl⟩
-    · rcases (move _ _ _).1 hb with ⟨d, hd, rfl⟩ | ⟨d, hd, rfl⟩
-      · exact ⟨d + (y + z), (move _ _ _).2 (Or.inl ⟨d, hd, rfl⟩), hx d hd⟩
-      · exact ⟨x + (d + z), (move _ _ _).2 (Or.inr
-          ⟨d + z, (move _ _ _).2 (Or.inl ⟨d, hd, rfl⟩), rfl⟩), hy d hd⟩
-    · exact ⟨x + (y + c), (move _ _ _).2 (Or.inr
-        ⟨y + c, (move _ _ _).2 (Or.inr ⟨c, hc, rfl⟩), rfl⟩), hz c hc⟩
-  · intro a ha
-    rcases (move _ _ _).1 ha with ⟨b, hb, rfl⟩ | ⟨c, hc, rfl⟩
-    · exact ⟨(b + y) + z, (move _ _ _).2 (Or.inl
-        ⟨b + y, (move _ _ _).2 (Or.inl ⟨b, hb, rfl⟩), rfl⟩), (hx b hb).symm⟩
-    · rcases (move _ _ _).1 hc with ⟨d, hd, rfl⟩ | ⟨d, hd, rfl⟩
-      · exact ⟨(x + d) + z, (move _ _ _).2 (Or.inl
-          ⟨x + d, (move _ _ _).2 (Or.inr ⟨d, hd, rfl⟩), rfl⟩), (hy d hd).symm⟩
-      · exact ⟨(x + y) + d, (move _ _ _).2 (Or.inr ⟨d, hd, rfl⟩), (hz d hd).symm⟩
-
-private theorem gadd_assoc (x y z : PGame) : Same ((x + y) + z) (x + (y + z)) := by
-  induction x using gameInduction generalizing y z with
-  | step x il ir =>
-    induction y using gameInduction generalizing z with
-    | step y jl jr =>
-      induction z using gameInduction with
-      | step z kl kr =>
-        have hl := assocMoves left_add (fun a ha => il a ha y z) (fun b hb => jl b hb z) kl
-        have hr := assocMoves right_add (fun a ha => ir a ha y z) (fun b hb => jr b hb z) kr
-        exact equiv_of_moves hl.1 hl.2 hr.1 hr.2
-
-private theorem gadd_neg (x : PGame) : Same (x + -x) 0 := by
-  induction x using gameInduction with
-  | step x il ir =>
-    constructor
-    · apply (cle _ _).2
-      refine ⟨?_, fun a ha => (noRightZero a ha).elim⟩
-      intro a ha h
-      rcases (left_add _ _ _).1 ha with ⟨b, hb, rfl⟩ | ⟨c, hc, rfl⟩
-      · exact (cle _ _).1 h |>.2 (b + -b)
-          ((right_add _ _ _).2 (Or.inr ⟨-b, (right_neg _ _).2 ⟨b, hb, rfl⟩, rfl⟩))
-          (il b hb).1
-      · obtain ⟨b, hb, rfl⟩ := (left_neg _ _).1 hc
-        exact (cle _ _).1 h |>.2 (b + -b)
-          ((right_add _ _ _).2 (Or.inl ⟨b, hb, rfl⟩)) (ir b hb).1
-    · apply (cle _ _).2
-      refine ⟨fun a ha => (noLeftZero a ha).elim, ?_⟩
-      intro a ha h
-      rcases (right_add _ _ _).1 ha with ⟨b, hb, rfl⟩ | ⟨c, hc, rfl⟩
-      · exact (cle _ _).1 h |>.1 (b + -b)
-          ((left_add _ _ _).2 (Or.inr ⟨-b, (left_neg _ _).2 ⟨b, hb, rfl⟩, rfl⟩))
-          (ir b hb).2
-      · obtain ⟨b, hb, rfl⟩ := (right_neg _ _).1 hc
-        exact (cle _ _).1 h |>.1 (b + -b)
-          ((left_add _ _ _).2 (Or.inl ⟨b, hb, rfl⟩)) (il b hb).2
-
-private def gameSetoid : Setoid PGame where
-  r := Same
-  iseqv := ⟨sameRefl, Same.symm, Same.trans⟩
-
-private structure Value where
-  rep : Quotient gameSetoid
-
-private def val (x : PGame) : Value := ⟨Quotient.mk gameSetoid x⟩
-
-private theorem valueInduction {motive : Value → Prop} (x : Value)
-    (step : ∀ a : PGame, motive (val a)) : motive x := by
-  cases x with
-  | mk q => exact Quotient.inductionOn q step
-
-private theorem val_eq {x y : PGame} : val x = val y ↔ Same x y :=
-  ⟨fun h => @Quotient.exact PGame gameSetoid x y (congrArg Value.rep h),
-    fun h => congrArg Value.mk (@Quotient.sound PGame gameSetoid x y h)⟩
-
-private def valueAdd (x y : Value) : Value :=
-  Quotient.liftOn₂ x.rep y.rep (fun a b => val (a + b))
-    (fun _ _ _ _ ha hb => val_eq.2 ⟨gadd_mono ha.1 hb.1, gadd_mono ha.2 hb.2⟩)
-
-private def valueNeg (x : Value) : Value :=
-  Quotient.liftOn x.rep (fun a => val (-a))
-    (fun a b h => val_eq.2 ⟨(negOrder b a).2 h.2, (negOrder a b).2 h.1⟩)
-
-private theorem valueComm (x y : Value) : valueAdd x y = valueAdd y x := by
-  induction x using valueInduction with
-  | step a =>
-    induction y using valueInduction with
-    | step b => exact val_eq.2 (gadd_comm a b)
-
-private theorem valueAssoc (x y z : Value) :
-    valueAdd (valueAdd x y) z = valueAdd x (valueAdd y z) := by
-  induction x using valueInduction with
-  | step a =>
-    induction y using valueInduction with
-    | step b =>
-      induction z using valueInduction with
-      | step c => exact val_eq.2 (gadd_assoc a b c)
-
-private theorem valueZero (x : Value) : valueAdd x (val 0) = x := by
-  induction x using valueInduction with
-  | step a => exact val_eq.2 (gadd_zero a)
-
-private theorem valueNegCancel (x : Value) : valueAdd (valueNeg x) x = val 0 := by
-  rw [valueComm]
-  induction x using valueInduction with
-  | step a => exact val_eq.2 (gadd_neg a)
-
-local instance : Zero Value := ⟨val 0⟩
-local instance : Add Value := ⟨valueAdd⟩
-local instance : Neg Value := ⟨valueNeg⟩
-
-private local instance : AddCommGroup Value where
-  add := valueAdd
-  add_assoc := valueAssoc
-  zero := val 0
-  zero_add x := (valueComm _ _).trans (valueZero x)
-  add_zero := valueZero
-  neg := valueNeg
-  neg_add_cancel := valueNegCancel
-  add_comm := valueComm
+private instance : AddCommGroup Q where
+  zero := 0
+  add := (· + ·)
+  neg := Neg.neg
   nsmul := nsmulRec
   zsmul := zsmulRec
+  add_assoc a b c := by
+    induction a, b, c using Quotient.inductionOn₃ with
+    | _ x y z => exact Quotient.sound (add_assoc x y z)
+  zero_add a := by
+    induction a using Quotient.inductionOn with
+    | _ x => exact Quotient.sound (eqv_trans (add_comm zeroGame x) (add_zero x))
+  add_zero a := by
+    induction a using Quotient.inductionOn with
+    | _ x => exact Quotient.sound (add_zero x)
+  neg_add_cancel a := by
+    induction a using Quotient.inductionOn with
+    | _ x => exact Quotient.sound (neg_add x)
+  add_comm a b := by
+    induction a, b using Quotient.inductionOn₂ with
+    | _ x y => exact Quotient.sound (add_comm x y)
 
-private def valueLE (x y : Value) : Prop :=
-  Quotient.liftOn₂ x.rep y.rep gameLE (fun a b c d hac hbd => propext
-    ⟨fun h => gle_trans hac.2 (gle_trans h hbd.1),
-     fun h => gle_trans hac.1 (gle_trans h hbd.2)⟩)
+private def qLE : Q → Q → Prop :=
+  Quotient.lift₂ le fun _ _ _ _ h k => propext
+    ⟨fun p => trans h.2 (trans p k.1), fun p => trans h.1 (trans p k.2)⟩
 
-private local instance : PartialOrder Value where
-  le := valueLE
-  lt x y := valueLE x y ∧ ¬ valueLE y x
-  le_refl x := valueInduction (motive := fun a => valueLE a a) x gle_refl
-  le_trans x y z := by
-    induction x using valueInduction with
-    | step a =>
-      induction y using valueInduction with
-      | step b =>
-        induction z using valueInduction with
-        | step c => exact gle_trans
-  le_antisymm x y := by
-    induction x using valueInduction with
-    | step a =>
-      induction y using valueInduction with
-      | step b => exact fun h k => val_eq.2 ⟨h, k⟩
+private instance : PartialOrder Q where
+  le := qLE
+  le_refl a := by
+    induction a using Quotient.inductionOn with
+    | _ x => exact refl x
+  le_trans a b c := by
+    induction a, b, c using Quotient.inductionOn₃ with
+    | _ x y z => exact trans (x := x) (y := y) (z := z)
+  le_antisymm a b := by
+    induction a, b using Quotient.inductionOn₂ with
+    | _ x y => exact fun h k => Quotient.sound (show eqv x y from ⟨h, k⟩)
 
-private theorem valueAddOrder (x y z : Value) :
-    valueLE (valueAdd x z) (valueAdd y z) ↔ valueLE x y := by
-  induction x using valueInduction with
-  | step a =>
-    induction y using valueInduction with
-    | step b =>
-      induction z using valueInduction with
-      | step c => exact (addOrder a b c).1
+private instance : IsOrderedAddMonoid Q where
+  add_le_add_left a b h c := by
+    induction a, b, c using Quotient.inductionOn₃ with
+    | _ x y z =>
+      exact (add_order x y z).2 h
 
-private local instance : IsOrderedCancelAddMonoid Value where
-  add_le_add_left x y h z := (valueAddOrder x y z).2 h
-  le_of_add_le_add_left x y z h := by
-    change valueLE (valueAdd x y) (valueAdd x z) at h
-    rw [valueComm x y, valueComm x z] at h
-    exact (valueAddOrder y z x).1 h
+private theorem val_add (x y : PGame) : val (add x y) = val x + val y := rfl
+private theorem val_zero : val zeroGame = 0 := rfl
+private theorem val_sub (x y : PGame) : val (subGames x y) = val x - val y := rfl
 
-private theorem val_le {x y : PGame} : val x ≤ val y ↔ x ≤ y := Iff.rfl
+private theorem val_le (x y : PGame) :
+    val x ≤ val y ↔ (∀ i : L x, ¬ val y ≤ val (lo x i)) ∧
+      (∀ j : R y, ¬ val (hi y j) ≤ val x) :=
+  le_iff x y
 
-private theorem val_lt {x y : PGame} : val x < val y ↔ x < y := Iff.rfl
+private theorem val_left_not (x : PGame) (i : L x) : ¬ val x ≤ val (lo x i) :=
+  left_not x i
 
-private theorem val_add (x y : PGame) : val (x + y) = val x + val y := rfl
+private theorem val_right_not (x : PGame) (j : R x) : ¬ val (hi x j) ≤ val x :=
+  right_not x j
 
-private theorem val_sub (x y : PGame) : val (x - y) = val x - val y := rfl
+private theorem num_iff (x : PGame) :
+    isNumber x ↔ (∀ (i : L x) (j : R x), val (lo x i) < val (hi x j)) ∧
+      (∀ i : L x, isNumber (lo x i)) ∧ (∀ j : R x, isNumber (hi x j)) := by
+  cases x
+  rfl
 
-private theorem number_iff (x : PGame) :
-    isNumber x ↔ (∀ a, Left a x → ∀ b, Right b x → a < b) ∧
-      (∀ a, Left a x → isNumber a) ∧ (∀ b, Right b x → isNumber b) := by
-  cases x with
-  | cut L R l r =>
-    change ((∀ i : L, ∀ j : R, l i < r j) ∧
-      (∀ i : L, isNumber (l i)) ∧ (∀ j : R, isNumber (r j))) ↔ _
+private theorem num_bounds (x : PGame) (h : isNumber x) :
+    (∀ i : L x, val (lo x i) < val x) ∧ (∀ j : R x, val x < val (hi x j)) := by
+  induction x with
+  | cut A B l r il ir =>
+    let x := PGame.cut A B l r
+    obtain ⟨sep, hl, hr⟩ := (num_iff x).1 h
     constructor
-    · rintro ⟨h, hl, hr⟩
-      exact ⟨fun _ ⟨i, hi⟩ _ ⟨j, hj⟩ => hi ▸ hj ▸ h i j,
-        fun _ ⟨i, hi⟩ => hi ▸ hl i, fun _ ⟨j, hj⟩ => hj ▸ hr j⟩
-    · rintro ⟨h, hl, hr⟩
-      exact ⟨fun i j => h _ ⟨i, rfl⟩ _ ⟨j, rfl⟩,
-        fun i => hl _ ⟨i, rfl⟩, fun j => hr _ ⟨j, rfl⟩⟩
+    · intro i
+      refine lt_of_le_not_ge ((val_le (l i) x).2 ⟨?_, fun j => (sep i j).not_ge⟩)
+        (val_left_not x i)
+      intro k p
+      exact ((val_le x (lo (l i) k)).1 p).1 i ((il i (hl i)).1 k).le
+    · intro j
+      refine lt_of_le_not_ge ((val_le x (r j)).2 ⟨fun i => (sep i j).not_ge, ?_⟩)
+        (val_right_not x j)
+      intro k p
+      exact ((val_le (hi (r j) k) x).1 p).2 j ((ir j (hr j)).2 k).le
 
-private theorem number_bounds (x : PGame) : isNumber x →
-    (∀ a, Left a x → a < x) ∧ (∀ b, Right b x → x < b) := by
-  induction x using gameInduction with
-  | step x il ir =>
-    intro hx
-    obtain ⟨h, hl, hr⟩ := (number_iff x).1 hx
-    constructor
-    · intro a ha
-      have hn := gnot_left ha
-      refine ⟨(cle a x).2 ⟨?_, fun b hb => (h a ha b hb).2⟩, hn⟩
-      intro b hb hxb
-      exact hn (gle_trans hxb ((il a ha (hl a ha)).1 b hb).1)
-    · intro b hb
-      have hn := gnot_right hb
-      refine ⟨(cle x b).2 ⟨fun a ha => (h a ha b hb).2, ?_⟩, hn⟩
-      intro a ha hax
-      exact hn (gle_trans ((ir b hb (hr b hb)).2 a ha).1 hax)
+private theorem num_total {x y : PGame} (hx : isNumber x) (hy : isNumber y) :
+    val x ≤ val y ∨ val y ≤ val x := by
+  by_cases h : val y ≤ val x
+  · exact Or.inr h
+  · refine Or.inl ((val_le x y).2 ⟨?_, ?_⟩)
+    · exact fun i k => h (k.trans ((num_bounds x hx).1 i).le)
+    · exact fun j k => h (((num_bounds y hy).2 j).le.trans k)
 
-private theorem number_total {x y : PGame} (hx : isNumber x) (hy : isNumber y) :
-    x ≤ y ∨ y ≤ x := by
-  classical
-  by_cases h : x ≤ y
-  · exact Or.inl h
-  · apply Or.inr
-    by_contra hn
-    apply h
-    exact (cle x y).2
-      ⟨fun a ha hya => hn (gle_trans hya ((number_bounds x hx).1 a ha).1),
-       fun b hb hbx => hn (gle_trans ((number_bounds y hy).2 b hb).1 hbx)⟩
+private theorem num_add (x y : PGame) (hx : isNumber x) (hy : isNumber y) :
+    isNumber (add x y) := by
+  induction x generalizing y with
+  | cut A B l r il ir =>
+    induction y with
+    | cut C D m s im is =>
+      let x := PGame.cut A B l r
+      let y := PGame.cut C D m s
+      obtain ⟨sx, lx, rx⟩ := (num_iff x).1 hx
+      obtain ⟨sy, ly, ry⟩ := (num_iff y).1 hy
+      have ⟨xl, xr⟩ := num_bounds x hx
+      have ⟨yl, yr⟩ := num_bounds y hy
+      change isNumber (add x y)
+      rw [add_cut, num_iff]
+      change (∀ i j, val (addL x y i) < val (addR x y j)) ∧
+        (∀ i, isNumber (addL x y i)) ∧ (∀ j, isNumber (addR x y j))
+      refine ⟨?_, ?_, ?_⟩
+      · rintro (i | i) (j | j) <;>
+          simp only [addL, addR, Sum.elim_inl, Sum.elim_inr, val_add]
+        · exact add_lt_add_left (sx i j) _
+        · exact add_lt_add (xl i) (yr j)
+        · exact add_lt_add (xr j) (yl i)
+        · exact add_lt_add_right (sy i j) _
+      · rintro (i | i)
+        · exact il i y (lx i) hy
+        · exact im i (ly i)
+      · rintro (j | j)
+        · exact ir j y (rx j) hy
+        · exact is j (ry j)
 
-private theorem number_add (x y : PGame) : isNumber x → isNumber y → isNumber (x + y) := by
-  induction x using gameInduction generalizing y with
-  | step x il ir =>
-    induction y using gameInduction with
-    | step y jl jr =>
-      intro hx hy
-      obtain ⟨_, hxl, hxr⟩ := (number_iff x).1 hx
-      obtain ⟨_, hyl, hyr⟩ := (number_iff y).1 hy
-      have hl (a : PGame) (ha : Left a (x + y)) : val a < val (x + y) := by
-        rcases (left_add _ _ _).1 ha with ⟨b, hb, rfl⟩ | ⟨b, hb, rfl⟩
-        · simpa only [val_add] using add_lt_add_left (val_lt.2 ((number_bounds x hx).1 b hb)) (val y)
-        · simpa only [val_add] using add_lt_add_right (val_lt.2 ((number_bounds y hy).1 b hb)) (val x)
-      have hr (a : PGame) (ha : Right a (x + y)) : val (x + y) < val a := by
-        rcases (right_add _ _ _).1 ha with ⟨b, hb, rfl⟩ | ⟨b, hb, rfl⟩
-        · simpa only [val_add] using add_lt_add_left (val_lt.2 ((number_bounds x hx).2 b hb)) (val y)
-        · simpa only [val_add] using add_lt_add_right (val_lt.2 ((number_bounds y hy).2 b hb)) (val x)
-      apply (number_iff _).2
-      refine ⟨fun a ha b hb => val_lt.1 ((hl a ha).trans (hr b hb)), ?_, ?_⟩
-      · intro a ha
-        rcases (left_add _ _ _).1 ha with ⟨b, hb, rfl⟩ | ⟨b, hb, rfl⟩
-        · exact il b hb y (hxl b hb) hy
-        · exact jl b hb hx (hyl b hb)
-      · intro a ha
-        rcases (right_add _ _ _).1 ha with ⟨b, hb, rfl⟩ | ⟨b, hb, rfl⟩
-        · exact ir b hb y (hxr b hb) hy
-        · exact jr b hb hx (hyr b hb)
+private theorem val_add_le (x y z : PGame) :
+    val (add x y) ≤ val z ↔
+      (∀ i : L x, ¬ val z ≤ val (lo x i) + val y) ∧
+      (∀ i : L y, ¬ val z ≤ val x + val (lo y i)) ∧
+      (∀ j : R z, ¬ val (hi z j) ≤ val x + val y) := by
+  rw [val_le]
+  have h : (∀ i : L (add x y), ¬ val z ≤ val (lo (add x y) i)) ↔
+      (∀ i : L x, ¬ val z ≤ val (add (lo x i) y)) ∧
+      (∀ i : L y, ¬ val z ≤ val (add x (lo y i))) := by
+    conv_lhs => rw [add_cut]
+    change (∀ i, ¬ val z ≤ val (addL x y i)) ↔ _
+    simp only [Sum.forall, addL, Sum.elim_inl, Sum.elim_inr]
+  rw [h]
+  simp only [val_add, and_assoc]
 
-private theorem number_neg (x : PGame) : isNumber x → isNumber (-x) := by
-  induction x using gameInduction with
-  | step x il ir =>
-    intro hx
-    obtain ⟨h, hl, hr⟩ := (number_iff x).1 hx
-    apply (number_iff _).2
-    constructor
-    · intro a ha b hb
-      obtain ⟨r, hr', rfl⟩ := (left_neg _ _).1 ha
-      obtain ⟨l, hl', rfl⟩ := (right_neg _ _).1 hb
-      exact ⟨(negOrder l r).2 (h l hl' r hr').1, fun h' =>
-        (h l hl' r hr').2 ((negOrder r l).1 h')⟩
-    · constructor
-      · intro a ha
-        obtain ⟨b, hb, rfl⟩ := (left_neg _ _).1 ha
-        exact ir b hb (hr b hb)
-      · intro a ha
-        obtain ⟨b, hb, rfl⟩ := (right_neg _ _).1 ha
-        exact il b hb (hl b hb)
+private theorem val_le_add (x y z : PGame) :
+    val z ≤ val (add x y) ↔
+      (∀ i : L z, ¬ val x + val y ≤ val (lo z i)) ∧
+      (∀ j : R x, ¬ val (hi x j) + val y ≤ val z) ∧
+      (∀ j : R y, ¬ val x + val (hi y j) ≤ val z) := by
+  rw [val_le]
+  have h : (∀ j : R (add x y), ¬ val (hi (add x y) j) ≤ val z) ↔
+      (∀ j : R x, ¬ val (add (hi x j) y) ≤ val z) ∧
+      (∀ j : R y, ¬ val (add x (hi y j)) ≤ val z) := by
+    conv_lhs => rw [add_cut]
+    change (∀ j, ¬ val (addR x y j) ≤ val z) ↔ _
+    simp only [Sum.forall, addR, Sum.elim_inl, Sum.elim_inr]
+  rw [h]
+  simp only [val_add]
 
-private theorem left_half (a x : PGame) :
-    Left a (halfGame x) ↔ (∃ b, Left b x ∧ halfGame b = a) ∨
-      (∃ b, Right b x ∧ x + halfGame b - b = a) := by
-  cases x with
-  | cut L R l r =>
-    constructor
-    · rintro ⟨i | j, h⟩
-      · exact Or.inl ⟨l i, ⟨i, rfl⟩, h⟩
-      · exact Or.inr ⟨r j, ⟨j, rfl⟩, h⟩
-    · rintro (⟨_, ⟨i, rfl⟩, h⟩ | ⟨_, ⟨j, rfl⟩, h⟩)
-      · exact ⟨Sum.inl i, h⟩
-      · exact ⟨Sum.inr j, h⟩
+private def halfL (x : PGame) : L x ⊕ R x → PGame :=
+  Sum.elim (fun i => halfGame (lo x i))
+    (fun j => subGames (add x (halfGame (hi x j))) (hi x j))
 
-private theorem right_half (a x : PGame) :
-    Right a (halfGame x) ↔ (∃ b, Left b x ∧ x + halfGame b - b = a) ∨
-      (∃ b, Right b x ∧ halfGame b = a) := by
-  cases x with
-  | cut L R l r =>
-    constructor
-    · rintro ⟨i | j, h⟩
-      · exact Or.inl ⟨l i, ⟨i, rfl⟩, h⟩
-      · exact Or.inr ⟨r j, ⟨j, rfl⟩, h⟩
-    · rintro (⟨_, ⟨i, rfl⟩, h⟩ | ⟨_, ⟨j, rfl⟩, h⟩)
-      · exact ⟨Sum.inl i, h⟩
-      · exact ⟨Sum.inr j, h⟩
+private def halfR (x : PGame) : L x ⊕ R x → PGame :=
+  Sum.elim (fun i => subGames (add x (halfGame (lo x i))) (lo x i))
+    (fun j => halfGame (hi x j))
 
-private theorem strict_of_double {a b : PGame} (ha : isNumber a) (hb : isNumber b)
-    (h : val a + val a < val b + val b) : a < b := by
-  have hn : ¬ b ≤ a := fun hba => h.not_ge (add_le_add (val_le.2 hba) (val_le.2 hba))
-  exact ⟨(number_total ha hb).resolve_right hn, hn⟩
+private theorem half_cut (x : PGame) :
+    halfGame x = .cut (L x ⊕ R x) (L x ⊕ R x) (halfL x) (halfR x) := by
+  cases x
+  rfl
 
-private theorem double_sub_lt {a x : Value} (h : x < a + a) : (x - a) + (x - a) < x := by
-  calc
-    (x - a) + (x - a) = (x + x) - (a + a) := by abel
-    _ < (x + x) - x := sub_lt_sub_left h _
-    _ = x := by abel
+private theorem num_neg (x : PGame) (hx : isNumber x) : isNumber (neg x) := by
+  induction x with
+  | cut A B l r il ir =>
+    obtain ⟨s, hl, hr⟩ := hx
+    refine ⟨fun j i => ⟨(neg_order _ _).2 (s i j).1, ?_⟩,
+      fun j => ir j (hr j), fun i => il i (hl i)⟩
+    exact fun h => (s i j).2 ((neg_order _ _).1 h)
 
-private theorem lt_double_sub {a x : Value} (h : a + a < x) : x < (x - a) + (x - a) := by
-  calc
-    x = (x + x) - x := by abel
-    _ < (x + x) - (a + a) := sub_lt_sub_left h _
-    _ = (x - a) + (x - a) := by abel
+private theorem num_sub (x y : PGame) (hx : isNumber x) (hy : isNumber y) :
+    isNumber (subGames x y) :=
+  num_add _ _ hx (num_neg _ hy)
 
-private theorem le_of_bounds {x y : PGame}
-    (hl : ∀ a, Left a x → val a < val y)
-    (hr : ∀ b, Right b y → val x < val b) : val x ≤ val y :=
-  val_le.2 ((cle x y).2
-    ⟨fun a ha h => (hl a ha).not_ge (val_le.2 h),
-      fun b hb h => (hr b hb).not_ge (val_le.2 h)⟩)
-
-private theorem half_spec (x : PGame) : isNumber x →
+private theorem half_step (x : PGame) (hx : isNumber x)
+    (il : ∀ i : L x, isNumber (halfGame (lo x i)) ∧
+      val (halfGame (lo x i)) + val (halfGame (lo x i)) = val (lo x i))
+    (ir : ∀ j : R x, isNumber (halfGame (hi x j)) ∧
+      val (halfGame (hi x j)) + val (halfGame (hi x j)) = val (hi x j)) :
     isNumber (halfGame x) ∧ val (halfGame x) + val (halfGame x) = val x := by
-  induction x using gameInduction with
-  | step x il ir =>
-    intro hx
-    obtain ⟨_, hxl, hxr⟩ := (number_iff x).1 hx
-    obtain ⟨hbelow, habove⟩ := number_bounds x hx
-    have leftIH (a : PGame) (ha : Left a x) := il a ha (hxl a ha)
-    have rightIH (b : PGame) (hb : Right b x) := ir b hb (hxr b hb)
-    have cross (a : PGame) (h : val (halfGame a) + val (halfGame a) = val a) :
-        val (x + halfGame a - a) = val x - val (halfGame a) := by
-      rw [val_sub, val_add, ← h]
+  let a (i : L x) := val (halfGame (lo x i))
+  let b (j : R x) := val (halfGame (hi x j))
+  obtain ⟨_, hl, hr⟩ := (num_iff x).1 hx
+  obtain ⟨xl, xr⟩ := num_bounds x hx
+  have al (i k : L x) : a i + a k < val x := by
+    rcases num_total (il i).1 (il k).1 with h | h
+    · exact (add_le_add h le_rfl).trans_lt ((il k).2.symm ▸ xl k)
+    · exact (add_le_add le_rfl h).trans_lt ((il i).2.symm ▸ xl i)
+  have br (j k : R x) : val x < b j + b k := by
+    rcases num_total (ir j).1 (ir k).1 with h | h
+    · exact ((ir j).2.symm ▸ xr j : val x < b j + b j).trans_le (add_le_add le_rfl h)
+    · exact ((ir k).2.symm ▸ xr k : val x < b k + b k).trans_le (add_le_add h le_rfl)
+  have ab (i : L x) (j : R x) : a i < b j := by
+    have h : ¬ b j ≤ a i := by
+      intro p
+      have q := add_le_add p p
+      change b j + b j ≤ a i + a i at q
+      rw [(ir j).2, (il i).2] at q
+      exact (xl i).trans (xr j) |>.not_ge q
+    exact lt_of_le_not_ge ((num_total (il i).1 (ir j).1).resolve_right h) h
+  have lh (i : L x) : val (halfL x (.inl i)) = a i := rfl
+  have rh (j : R x) : val (halfR x (.inr j)) = b j := rfl
+  have lh' (j : R x) : val (halfL x (.inr j)) = val x - b j := by
+    change val (subGames (add x (halfGame (hi x j))) (hi x j)) = _
+    rw [val_sub, val_add, ← (ir j).2]
+    change val x + b j - (b j + b j) = val x - b j
+    abel
+  have rh' (i : L x) : val (halfR x (.inl i)) = val x - a i := by
+    change val (subGames (add x (halfGame (lo x i))) (lo x i)) = _
+    rw [val_sub, val_add, ← (il i).2]
+    change val x + a i - (a i + a i) = val x - a i
+    abel
+  have hc : ∀ k : L x ⊕ R x, val (halfL x k) + val (halfR x k) = val x := by
+    rintro (i | j)
+    · rw [lh, rh']
       abel
-    have crossNumber (a : PGame) (ha : isNumber a) (hh : isNumber (halfGame a)) :
-        isNumber (x + halfGame a - a) :=
-      number_add _ _ (number_add _ _ hx hh) (number_neg a ha)
-    -- Each option of the half cut is paired with an opposite option whose
-    -- value adds to it to give the value of x.
-    have leftData (a : PGame) (ha : Left a (halfGame x)) :
-        isNumber a ∧ val a + val a < val x ∧
-        ∃ b, Right b (halfGame x) ∧ val a + val b = val x := by
-      rcases (left_half _ _).1 ha with ⟨l, hl, rfl⟩ | ⟨r, hr, rfl⟩
-      · obtain ⟨hn, hd⟩ := leftIH l hl
-        refine ⟨hn, by rw [hd]; exact val_lt.2 (hbelow l hl), x + halfGame l - l,
-          (right_half _ _).2 (Or.inl ⟨l, hl, rfl⟩), ?_⟩
-        rw [cross l hd]
-        abel
-      · obtain ⟨hn, hd⟩ := rightIH r hr
-        have h : val x < val (halfGame r) + val (halfGame r) := by
-          rw [hd]
-          exact val_lt.2 (habove r hr)
-        refine ⟨crossNumber r (hxr r hr) hn, ?_, halfGame r,
-          (right_half _ _).2 (Or.inr ⟨r, hr, rfl⟩), ?_⟩
-        · rw [cross r hd]
-          exact double_sub_lt h
-        · rw [cross r hd]
-          abel
-    have rightData (b : PGame) (hb : Right b (halfGame x)) :
-        isNumber b ∧ val x < val b + val b ∧
-        ∃ a, Left a (halfGame x) ∧ val a + val b = val x := by
-      rcases (right_half _ _).1 hb with ⟨l, hl, rfl⟩ | ⟨r, hr, rfl⟩
-      · obtain ⟨hn, hd⟩ := leftIH l hl
-        have h : val (halfGame l) + val (halfGame l) < val x := by
-          rw [hd]
-          exact val_lt.2 (hbelow l hl)
-        refine ⟨crossNumber l (hxl l hl) hn, ?_, halfGame l,
-          (left_half _ _).2 (Or.inl ⟨l, hl, rfl⟩), ?_⟩
-        · rw [cross l hd]
-          exact lt_double_sub h
-        · rw [cross l hd]
-          abel
-      · obtain ⟨hn, hd⟩ := rightIH r hr
-        refine ⟨hn, by rw [hd]; exact val_lt.2 (habove r hr), x + halfGame r - r,
-          (left_half _ _).2 (Or.inr ⟨r, hr, rfl⟩), ?_⟩
-        rw [cross r hd]
-        abel
-    have hh : isNumber (halfGame x) := (number_iff _).2
-      ⟨fun a ha b hb => strict_of_double (leftData a ha).1 (rightData b hb).1
-        ((leftData a ha).2.1.trans (rightData b hb).2.1),
-        fun a ha => (leftData a ha).1, fun b hb => (rightData b hb).1⟩
-    obtain ⟨hhl, hhr⟩ := number_bounds _ hh
-    have lowerSum (a : PGame) (ha : Left a (halfGame x)) :
-        val a + val (halfGame x) < val x := by
-      obtain ⟨b, hb, he⟩ := (leftData a ha).2.2
-      rw [← he]
-      exact add_lt_add_right (val_lt.2 (hhr b hb)) _
-    have upperSum (b : PGame) (hb : Right b (halfGame x)) :
-        val x < val (halfGame x) + val b := by
-      obtain ⟨a, ha, he⟩ := (rightData b hb).2.2
-      rw [← he]
-      exact add_lt_add_left (val_lt.2 (hhl a ha)) _
-    refine ⟨hh, le_antisymm ?_ ?_⟩
-    · change val (halfGame x + halfGame x) ≤ val x
-      apply le_of_bounds
-      · intro a ha
-        rcases (left_add _ _ _).1 ha with ⟨b, hb, rfl⟩ | ⟨b, hb, rfl⟩
-        · simpa only [val_add] using lowerSum b hb
-        · simpa only [val_add, add_comm (val (halfGame x)) (val b)] using lowerSum b hb
-      · intro b hb
-        have h := val_lt.2 (hhr (halfGame b) ((right_half _ _).2 (Or.inr ⟨b, hb, rfl⟩)))
-        rw [val_add, ← (rightIH b hb).2]
-        exact add_lt_add h h
-    · change val x ≤ val (halfGame x + halfGame x)
-      apply le_of_bounds
-      · intro a ha
-        have h := val_lt.2 (hhl (halfGame a) ((left_half _ _).2 (Or.inl ⟨a, ha, rfl⟩)))
-        rw [val_add, ← (leftIH a ha).2]
-        exact add_lt_add h h
-      · intro a ha
-        rcases (right_add _ _ _).1 ha with ⟨b, hb, rfl⟩ | ⟨b, hb, rfl⟩
-        · simpa only [val_add, add_comm (val b) (val (halfGame x))] using upperSum b hb
-        · simpa only [val_add] using upperSum b hb
+    · rw [lh', rh]
+      abel
+  let u := PGame.cut (L x ⊕ R x) (L x ⊕ R x) (halfL x) (halfR x)
+  have hu : isNumber u := by
+    refine (num_iff u).2 ⟨?_, ?_, ?_⟩
+    · change ∀ i j, val (halfL x i) < val (halfR x j)
+      rintro (i | i) (j | j)
+      · rw [lh, rh']
+        exact lt_sub_iff_add_lt.2 (al i j)
+      · rw [lh, rh]
+        exact ab i j
+      · rw [lh', rh']
+        apply lt_sub_iff_add_lt.2
+        simpa only [sub_add_cancel] using add_lt_add_right (ab j i) (val x - b i)
+      · rw [lh', rh]
+        exact sub_lt_iff_lt_add.2 (br j i)
+    · change ∀ i, isNumber (halfL x i)
+      rintro (i | j)
+      · exact (il i).1
+      · exact num_sub _ _ (num_add _ _ hx (ir j).1) (hr j)
+    · change ∀ j, isNumber (halfR x j)
+      rintro (i | j)
+      · exact num_sub _ _ (num_add _ _ hx (il i).1) (hl i)
+      · exact (ir j).1
+  have ⟨ul, ur⟩ := num_bounds u hu
+  have ul' (k : L x ⊕ R x) : val (halfL x k) < val u := ul k
+  have ur' (k : L x ⊕ R x) : val u < val (halfR x k) := ur k
+  have hleft (k : L x ⊕ R x) : val (halfL x k) + val u < val x :=
+    (add_lt_add_right (ur' k) _).trans_eq (hc k)
+  have hright (k : L x ⊕ R x) : val x < val u + val (halfR x k) :=
+    (hc k).symm.trans_lt (add_lt_add_left (ul' k) _)
+  have hxl (i : L x) : val (lo x i) < val u + val u := by
+    rw [← (il i).2]
+    exact add_lt_add (ul' (.inl i)) (ul' (.inl i))
+  have hxr (j : R x) : val u + val u < val (hi x j) := by
+    rw [← (ir j).2]
+    exact add_lt_add (ur' (.inr j)) (ur' (.inr j))
+  rw [half_cut]
+  change isNumber u ∧ val u + val u = val x
+  refine ⟨hu, le_antisymm ?_ ?_⟩
+  · rw [← val_add]
+    exact (val_add_le u u x).2 ⟨fun k => (hleft k).not_ge,
+      fun k => (by rw [_root_.add_comm]; exact (hleft k).not_ge),
+      fun j => (hxr j).not_ge⟩
+  · rw [← val_add]
+    exact (val_le_add u u x).2 ⟨fun i => (hxl i).not_ge,
+      fun k => (by rw [_root_.add_comm]; exact (hright k).not_ge),
+      fun k => (hright k).not_ge⟩
 
-private theorem number_cut {L R : Type} {l : L → PGame} {r : R → PGame}
-    (hl : ∀ i, isNumber (l i)) (hr : ∀ j, isNumber (r j))
-    (h : ∀ i j, val (l i) < val (r j)) : isNumber (.cut L R l r) :=
-  ⟨fun i j => val_lt.1 (h i j), hl, hr⟩
+private theorem half_num (x : PGame) (hx : isNumber x) :
+    isNumber (halfGame x) ∧ val (halfGame x) + val (halfGame x) = val x := by
+  induction x with
+  | cut A B l r il ir =>
+    let x := PGame.cut A B l r
+    obtain ⟨_, hl, hr⟩ := (num_iff x).1 hx
+    exact half_step x hx (fun i => il i (hl i)) (fun j => ir j (hr j))
 
-private theorem number_zero : isNumber (0 : PGame) :=
-  number_cut (fun i : PEmpty => i.elim) (fun i : PEmpty => i.elim)
-    (fun (i : PEmpty) _ => i.elim)
+private theorem zero_num : isNumber zeroGame :=
+  ⟨fun i => i.elim, fun i => i.elim, fun j => j.elim⟩
 
-private theorem number_one : isNumber (1 : PGame) :=
-  number_cut (fun _ : Unit => number_zero) (fun i : PEmpty => i.elim)
-    (fun _ (i : PEmpty) => i.elim)
+private theorem one_num : isNumber oneGame :=
+  ⟨fun _ j => j.elim, fun _ => zero_num, fun j => j.elim⟩
 
-private theorem one_pos : (0 : Value) < val (1 : PGame) :=
-  val_lt.2 ((number_bounds _ number_one).1 0 ⟨(), rfl⟩)
+private theorem one_pos : 0 < val oneGame :=
+  (num_bounds oneGame one_num).1 ()
 
-private theorem nat_number (n : ℕ) : isNumber (natGame n) := by
+private theorem nat_num (n : ℕ) : isNumber (natGame n) := by
   induction n with
-  | zero => exact number_zero
-  | succ n ih => exact number_add _ _ ih number_one
+  | zero => exact zero_num
+  | succ n ih => exact num_add _ _ ih one_num
 
-private theorem val_nat_succ (n : ℕ) :
-    val (natGame (n + 1)) = val (natGame n) + val (1 : PGame) := rfl
-
-private theorem val_nat_one : val (natGame 1) = val (1 : PGame) := by
-  rw [val_nat_succ]
-  exact zero_add _
+private theorem val_nat_succ (n : ℕ) : val (natGame (n + 1)) = val (natGame n) + val oneGame :=
+  val_add _ _
 
 private theorem val_nat_add (m n : ℕ) :
     val (natGame (m + n)) = val (natGame m) + val (natGame n) := by
   induction n with
-  | zero => exact (add_zero _).symm
-  | succ n ih => rw [Nat.add_succ, val_nat_succ, ih, val_nat_succ, add_assoc]
-
-private def AboveNaturals (x : PGame) : Prop :=
-  ∀ m : ℕ, val (natGame m) < val x
-
-private theorem half_infinite {x : PGame} (hx : isNumber x) (hi : AboveNaturals x) :
-    isNumber (halfGame x) ∧ AboveNaturals (halfGame x) ∧
-      val (halfGame x) + val (1 : PGame) < val x := by
-  obtain ⟨hn, he⟩ := half_spec x hx
-  have hinf : AboveNaturals (halfGame x) := by
-    intro m
-    apply val_lt.2
-    apply strict_of_double (nat_number m) hn
-    rw [← val_nat_add, he]
-    exact hi (m + m)
-  refine ⟨hn, hinf, ?_⟩
-  calc
-    val (halfGame x) + val (1 : PGame) < val (halfGame x) + val (halfGame x) :=
-      add_lt_add_right (val_nat_one ▸ hinf 1) _
-    _ = val x := he
-
-private theorem dyadic_spec {x : PGame} (hx : isNumber x) (hi : AboveNaturals x) (n : ℕ) :
-    isNumber (dyadicScale x n) ∧ AboveNaturals (dyadicScale x n) := by
-  induction n with
-  | zero => exact ⟨hx, hi⟩
+  | zero => simp [natGame, val_zero]
   | succ n ih =>
-    have h := half_infinite ih.1 ih.2
-    exact ⟨h.1, h.2.1⟩
+    rw [Nat.add_succ, val_nat_succ, val_nat_succ, ih, _root_.add_assoc]
 
-private theorem left_omega (n m : ℕ) : Left (natGame m) (omegaAtDyadic n) := by
-  cases n <;> exact ⟨m, rfl⟩
+private def large (x : PGame) : Prop := ∀ n, val (natGame n) < val x
 
-private theorem omega_spec (n : ℕ) : isNumber (omegaAtDyadic n) ∧ AboveNaturals (omegaAtDyadic n) := by
+private theorem half_large {x : PGame} (hx : isNumber x) (h : large x) :
+    large (halfGame x) := by
+  intro n
+  obtain ⟨hn, he⟩ := half_num x hx
+  have hnle : ¬ val (halfGame x) ≤ val (natGame n) := by
+    intro k
+    have q := add_le_add k k
+    rw [he, ← val_nat_add] at q
+    exact (h (n + n)).not_ge q
+  exact lt_of_le_not_ge ((num_total (nat_num n) hn).resolve_right hnle) hnle
+
+private theorem dyadic_num_large {x : PGame} (hx : isNumber x ∧ large x) (n : ℕ) :
+    isNumber (dyadicScale x n) ∧ large (dyadicScale x n) := by
   induction n with
-  | zero =>
-    have hn : isNumber (omegaAtDyadic 0) :=
-      number_cut nat_number (fun j : PEmpty => j.elim) (fun _ (j : PEmpty) => j.elim)
-    exact ⟨hn, fun m => val_lt.2 ((number_bounds _ hn).1 _ (left_omega 0 m))⟩
-  | succ n ih =>
-    have h (j : ℕ) := dyadic_spec ih.1 ih.2 j
-    have hn : isNumber (omegaAtDyadic (n + 1)) :=
-      number_cut nat_number (fun j => (h j).1) (fun i j => (h j).2 i)
-    exact ⟨hn, fun m => val_lt.2 ((number_bounds _ hn).1 _ (left_omega (n + 1) m))⟩
+  | zero => exact hx
+  | succ n ih => exact ⟨(half_num _ ih.1).1, half_large ih.1 ih.2⟩
 
--- The right option at index 1 is half of the preceding monomial.
-private theorem omega_below_half (n : ℕ) :
-    val (omegaAtDyadic (n + 1)) < val (halfGame (omegaAtDyadic n)) :=
-  val_lt.2 ((number_bounds _ (omega_spec (n + 1)).1).2 _ ⟨1, rfl⟩)
+private theorem nat_cut {T : Type} (r : T → PGame) (h : ∀ j, isNumber (r j) ∧ large (r j)) :
+    isNumber (.cut ℕ T natGame r) ∧ large (.cut ℕ T natGame r) := by
+  let x := PGame.cut ℕ T natGame r
+  have hx : isNumber x :=
+    (num_iff x).2 ⟨fun i j => (h j).2 i, nat_num, fun j => (h j).1⟩
+  exact ⟨hx, (num_bounds x hx).1⟩
 
-private theorem log_number : isNumber logOmega :=
-  number_cut nat_number (fun j => (omega_spec j).1) (fun i j => (omega_spec j).2 i)
+private theorem omega_num_large (n : ℕ) : isNumber (omegaAtDyadic n) ∧ large (omegaAtDyadic n) := by
+  induction n with
+  | zero => exact nat_cut _ (fun j : PEmpty => j.elim)
+  | succ n ih => exact nat_cut _ (dyadic_num_large ih)
 
-private theorem shifted_log_lower (m : ℕ) : val (natGame m) < val (logOmega - 1) := by
-  have h : val (natGame (m + 1)) < val logOmega :=
-    val_lt.2 ((number_bounds _ log_number).1 _ ⟨m + 1, rfl⟩)
-  rw [val_sub, lt_sub_iff_add_lt, ← val_nat_succ]
-  exact h
+private theorem log_num_large : isNumber logOmega ∧ large logOmega :=
+  nat_cut _ omega_num_large
 
-private theorem shifted_log_upper (n : ℕ) : val (logOmega + 1) < val (omegaAtDyadic n) := by
+private theorem log_lt_half (n : ℕ) : val logOmega < val (halfGame (omegaAtDyadic n)) := by
   have h : val logOmega < val (omegaAtDyadic (n + 1)) :=
-    val_lt.2 ((number_bounds _ log_number).2 _ ⟨n + 1, rfl⟩)
-  have hg := half_infinite (omega_spec n).1 (omega_spec n).2
-  rw [val_add]
-  exact (add_lt_add_left (h.trans (omega_below_half n)) _).trans hg.2.2
+    (num_bounds logOmega log_num_large.1).2 (n + 1)
+  have k : val (omegaAtDyadic (n + 1)) < val (halfGame (omegaAtDyadic n)) :=
+    (num_bounds (omegaAtDyadic (n + 1)) (omega_num_large (n + 1)).1).2 (1 : ℕ)
+  exact h.trans k
 
-private theorem shift_cut_eq {x : PGame}
-    (hl : ∀ a, Left a x → val a ≤ val (x - 1))
-    (hr : ∀ b, Right b x → val (x + 1) ≤ val b) :
-    Same x (.cut Unit Unit (fun _ => x - 1) (fun _ => x + 1)) := by
-  let c := PGame.cut Unit Unit (fun _ => x - 1) (fun _ => x + 1)
-  have hSub : val (x - 1) < val x := by
+private theorem log_add_lt (n : ℕ) : val logOmega + val oneGame < val (omegaAtDyadic n) := by
+  have h := half_large (omega_num_large n).1 (omega_num_large n).2 1
+  have h1 : val (natGame 1) = val oneGame := by
+    rw [val_nat_succ, natGame, val_zero, zero_add]
+  rw [h1] at h
+  exact (add_lt_add (log_lt_half n) h).trans_eq (half_num _ (omega_num_large n).1).2
+
+private theorem omnific : IsOmnificInteger logOmega := by
+  let c := PGame.cut Unit Unit (fun _ => subGames logOmega oneGame)
+    (fun _ => add logOmega oneGame)
+  change isNumber logOmega ∧ val logOmega ≤ val c ∧ val c ≤ val logOmega
+  have hsub : val (subGames logOmega oneGame) < val logOmega := by
     rw [val_sub]
     exact sub_lt_self _ one_pos
-  have hAdd : val x < val (x + 1) := by
+  have hadd : val logOmega < val (add logOmega oneGame) := by
     rw [val_add]
     exact lt_add_of_pos_right _ one_pos
-  change Same x c
-  constructor
-  · apply (cle x c).2
-    constructor
-    · intro a ha hca
-      exact (cle c a).1 hca |>.1 (x - 1) ⟨(), rfl⟩ (val_le.1 (hl a ha))
-    · rintro _ ⟨_, rfl⟩
-      exact fun h => hAdd.not_ge (val_le.2 h)
-  · apply (cle c x).2
-    constructor
-    · rintro _ ⟨_, rfl⟩
-      exact fun h => hSub.not_ge (val_le.2 h)
-    · intro b hb hbc
-      exact (cle b c).1 hbc |>.2 (x + 1) ⟨(), rfl⟩ (val_le.1 (hr b hb))
+  refine ⟨log_num_large.1, (val_le logOmega c).2 ⟨?_, ?_⟩, (val_le c logOmega).2 ⟨?_, ?_⟩⟩
+  · intro n h
+    change ℕ at n
+    apply val_left_not c ()
+    refine h.trans ?_
+    change val (natGame n) ≤ val (subGames logOmega oneGame)
+    rw [val_sub, le_sub_iff_add_le, ← val_nat_succ]
+    exact (log_num_large.2 (n + 1)).le
+  · intro j
+    exact hadd.not_ge
+  · intro i
+    exact hsub.not_ge
+  · intro n h
+    apply val_right_not c ()
+    exact (log_add_lt n).le.trans h
 
-private theorem log_shift_eq :
-    Same logOmega (.cut Unit Unit (fun _ => logOmega - 1) (fun _ => logOmega + 1)) :=
-  shift_cut_eq
-    (fun _ ⟨m, hm⟩ => hm ▸ (shifted_log_lower m).le)
-    (fun _ ⟨m, hm⟩ => hm ▸ (shifted_log_upper m).le)
+end OMA.S_mo_496393.Proof
 
-end Mo496393Proof
-
-open OMA.S_mo_496393 Mo496393Proof in
-theorem OMA.solution : type_of% @OMA.S_mo_496393.main := by
-  exact ⟨log_number, log_shift_eq.1, log_shift_eq.2⟩
+theorem OMA.solution : type_of% @OMA.S_mo_496393.main :=
+  OMA.S_mo_496393.Proof.omnific

@@ -24,53 +24,38 @@ namespace CoprimePlane
 open Polynomial
 noncomputable section
 
-abbrev Plane (K : Type*) [Field K] := Polynomial (Polynomial K)
+abbrev Plane (K : Type*) [Field K] := K[X][X]
 variable {K : Type*} [Field K]
-
-/-- The coefficient at the first possible nonzero place in a product. -/
-lemma first_term {a b : K[X]} {i j : ℕ} (ha : ∀ k < i, a.coeff k = 0)
-    (hb : ∀ k < j, b.coeff k = 0) :
-    (a*b).coeff (i+j) = a.coeff i * b.coeff j := by
-  rw [coeff_mul, Finset.sum_eq_single_of_mem (i,j) (by simp)]
-  rintro ⟨k,l⟩ hk hne
-  have hkl : k+l = i+j := by simpa using hk
-  change a.coeff k * b.coeff l = 0
-  by_cases h : k < i
-  · rw [ha k h,zero_mul]
-  have h' : l < j := by
-    by_contra! hh
-    exact hne (Prod.ext (by dsimp; omega) (by dsimp; omega))
-  rw [hb l h',mul_zero]
 
 lemma euler_coeff (f : K[X]) (i : ℕ) :
     (X*f.derivative).coeff i = f.coeff i * (i : K) := by
-  cases i with
-  | zero => simp
-  | succ i => rw [coeff_X_mul, coeff_derivative]; push_cast; ring
+  cases i <;> simp [coeff_derivative]
+
+/-- The coefficient at the first possible nonzero place in a product. -/
+lemma low (f g : K[X]) :
+    (X*f.derivative*g).coeff (f.natTrailingDegree+g.natTrailingDegree) =
+      f.coeff f.natTrailingDegree * f.natTrailingDegree * g.coeff g.natTrailingDegree := by
+  rw [coeff_mul, Finset.sum_eq_single_of_mem (f.natTrailingDegree,g.natTrailingDegree) (by simp),
+    euler_coeff]
+  rintro ⟨k,l⟩ hk hne
+  simp at hk hne
+  by_cases h : k < f.natTrailingDegree
+  · simp [euler_coeff, coeff_eq_zero_of_lt_natTrailingDegree h]
+  simp [coeff_eq_zero_of_lt_natTrailingDegree (show l < g.natTrailingDegree by omega)]
 
 /-- Logarithmic derivative equality detects orders of vanishing even
 when the two polynomials have very different degrees. -/
 theorem order_ratio [CharZero K] {f g : K[X]} {n m : ℕ} (hf : f ≠ 0) (hg : g ≠ 0)
     (h : (m : K[X]) * f.derivative * g = (n : K[X]) * f * g.derivative) :
     m * f.natTrailingDegree = n * g.natTrailingDegree := by
-  have e : C (m : K) * (X*f.derivative*g) = C (n : K) * (f*(X*g.derivative)) := by
+  have e : C (m : K) * (X*f.derivative*g) = C (n : K) * (X*g.derivative*f) := by
     rw [C_eq_natCast,C_eq_natCast]
     linear_combination X*h
-  have hf' (i) (hi : i < f.natTrailingDegree) : (X*f.derivative).coeff i = 0 := by
-    rw [euler_coeff,coeff_eq_zero_of_lt_natTrailingDegree hi,zero_mul]
-  have hg' (i) (hi : i < g.natTrailingDegree) : (X*g.derivative).coeff i = 0 := by
-    rw [euler_coeff,coeff_eq_zero_of_lt_natTrailingDegree hi,zero_mul]
-  have t := congrArg (fun r : K[X] => r.coeff (f.natTrailingDegree + g.natTrailingDegree)) e
-  rw [coeff_C_mul,coeff_C_mul,
-    first_term hf' (fun _ h => coeff_eq_zero_of_lt_natTrailingDegree h),
-    first_term (fun _ h => coeff_eq_zero_of_lt_natTrailingDegree h) hg',
-    euler_coeff, euler_coeff] at t
-  have z : f.coeff f.natTrailingDegree * g.coeff g.natTrailingDegree ≠ 0 :=
-    mul_ne_zero (coeff_natTrailingDegree_ne_zero.mpr hf)
-      (coeff_natTrailingDegree_ne_zero.mpr hg)
-  suffices (m : K) * f.natTrailingDegree = (n : K) * g.natTrailingDegree by
-    exact_mod_cast this
-  apply mul_right_cancel₀ z
+  have t := congrArg (coeff · (f.natTrailingDegree+g.natTrailingDegree)) e
+  rw [coeff_C_mul,coeff_C_mul,low,add_comm,low] at t
+  suffices (m * f.natTrailingDegree : K) = n * g.natTrailingDegree by exact_mod_cast this
+  apply mul_right_cancel₀ (mul_ne_zero (coeff_natTrailingDegree_ne_zero.mpr hf)
+    (coeff_natTrailingDegree_ne_zero.mpr hg))
   linear_combination t
 
 lemma next_taylor {R : Type*} [CommRing R] {f : R[X]} {n : ℕ}
@@ -87,7 +72,7 @@ lemma next_taylor {R : Type*} [CommRing R] {f : R[X]} {n : ℕ}
       simp
     · rw [coeff_eq_zero_of_natDegree_lt (by omega : f.natDegree < i+2+(n-1))]
       simp
-  rw [taylor_coeff,hh,eval_add,eval_C,eval_mul,eval_C,eval_X]
+  simp [taylor_coeff,hh]
 
 lemma deriv_taylor {R : Type*} [CommRing R] (a : R) (p : R[X]) :
     (taylor a p).derivative = taylor a p.derivative := by
@@ -97,10 +82,8 @@ lemma taylor_ratio {f g : K[X]} {n m : ℕ}
     (h : (m : K[X]) * f.derivative * g = (n : K[X]) * f * g.derivative) (a : K) :
     (m : K[X]) * (taylor a f).derivative * taylor a g =
       (n : K[X]) * taylor a f * (taylor a g).derivative := by
-  have he (j : ℕ) : taylor a (j : K[X]) = (j : K[X]) := by
-    rw [← C_eq_natCast,taylor_C]
-  have ht := congrArg (taylor a) h
-  rwa [taylor_mul,taylor_mul,taylor_mul,taylor_mul,he,he,← deriv_taylor,← deriv_taylor] at ht
+  have he (j : ℕ) : taylor a (j : K[X]) = j := by rw [← C_eq_natCast,taylor_C]
+  simpa [deriv_taylor, he] using congrArg (taylor a) h
 
 
 /- ### Weighted faces with either sign in the second variable -/
@@ -114,72 +97,24 @@ def Below (a b d : ℚ) (f : Plane K) : Prop :=
 
 variable {a b d e : ℚ} {f g : Plane K}
 
-lemma Below.zero (a b d : ℚ) : Below a b d (0 : Plane K) := by
-  intro i j h
-  simp at h
-
-lemma Below.add (hf : Below a b d f) (hg : Below a b d g) : Below a b d (f+g) := by
-  intro i j h
-  rw [coeff_add,coeff_add] at h
-  by_cases he : (f.coeff i).coeff j = 0
-  · rw [he,zero_add] at h
-    exact hg i j h
-  exact hf i j he
-
-lemma Below.atom (i j : ℕ) (c : K) (hw : wt a b i j ≤ d) :
-    Below a b d (CoprimePlane.cell i j c) := by
-  intro k l h
-  rw [CoprimePlane.cell,coeff_monomial] at h
-  split_ifs at h with e
-  · subst k
-    rw [coeff_monomial] at h
-    split_ifs at h with e'
-    · subst l
-      exact hw
-    exact (h rfl).elim
-  simp at h
-
 lemma Below.induction {P : Plane K → Prop} (hf : Below a b d f)
-    (zero : P 0) (add : ∀ p q, Below a b d p → Below a b d q → P p → P q → P (p+q))
+    (zero : P 0) (add : ∀ p q, P p → P q → P (p+q))
     (term : ∀ i j c, wt a b i j ≤ d → P (cell i j c)) : P f := by
-  have sums {I : Type} (s : Finset I) (g : I → Plane K)
-      (h : ∀ i ∈ s, Below a b d (g i) ∧ P (g i)) :
-      Below a b d (∑ i ∈ s, g i) ∧ P (∑ i ∈ s, g i) := by
-    classical
-    induction s using Finset.induction_on with
-    | empty => simpa only [Finset.sum_empty] using And.intro (Below.zero a b d) zero
-    | insert i s hn ih =>
-      obtain ⟨hi,pi⟩ := h i (Finset.mem_insert_self _ _)
-      obtain ⟨hs,ps⟩ := ih (fun k hk => h k (Finset.mem_insert_of_mem hk))
-      rw [Finset.sum_insert hn]
-      exact ⟨hi.add hs,add _ _ hi hs pi ps⟩
-  have hsum : ∑ i ∈ f.support, monomial i (f.coeff i) = f := sum_monomial_eq _
-  rw [← hsum]
-  refine (sums _ _ ?_).2
-  intro i _
-  have hrow : ∑ j ∈ (f.coeff i).support, cell i j ((f.coeff i).coeff j) =
-      monomial i (f.coeff i) := by
-    unfold cell
-    rw [← map_sum]
-    exact congrArg (monomial i) (sum_monomial_eq (f.coeff i))
-  rw [← hrow]
-  apply sums
-  intro j hj
-  have hb := hf i j (mem_support_iff.mp hj)
-  exact ⟨Below.atom i j _ hb,term i j _ hb⟩
+  rw [as_sum_support f]
+  refine Finset.sum_induction _ P add zero fun i _ => ?_
+  rw [as_sum_support (f.coeff i), map_sum]
+  refine Finset.sum_induction _ P add zero fun j hj => ?_
+  exact term i j _ (hf i j (mem_support_iff.mp hj))
 
 def face (a b d : ℚ) (f : Plane K) : K[X] :=
   f.sum fun i r => r.sum fun j v => if wt a b i j = d then monomial i v else 0
 
-lemma face_zero (a b d : ℚ) : face a b d (0 : Plane K) = 0 := by simp [face]
+@[simp] lemma face_zero (a b d : ℚ) : face a b d (0 : Plane K) = 0 := by simp [face]
 
 lemma face_add (f g : Plane K) : face a b d (f+g) = face a b d f + face a b d g := by
   unfold face
-  refine sum_add_index _ _ _ (by simp) ?_
-  intro i r s
-  refine sum_add_index _ _ _ (by simp) ?_
-  intro j u v
-  split <;> simp
+  exact sum_add_index _ _ _ (by simp) fun _ _ _ => sum_add_index _ _ _ (by simp) fun _ _ _ => by
+    split <;> simp
 
 lemma face_cell (i j : ℕ) (c : K) :
     face a b d (cell i j c) = if wt a b i j = d then monomial i c else 0 := by
@@ -191,28 +126,26 @@ lemma cell_mul (i j k l : ℕ) (c h : K) :
 
 lemma Below.mul_face (hf : Below a b d f) (hg : Below a b e g) :
     face a b (d+e) (f*g) = face a b d f * face a b e g := by
-  refine hf.induction (P := fun p =>
-    face a b (d+e) (p*g) = face a b d p * face a b e g) ?_ ?_ ?_
-  · simp [face_zero]
-  · intro p q _ _ hp hq
+  apply hf.induction
+  · simp
+  · intro p q hp hq
     rw [add_mul,face_add,face_add,add_mul,hp,hq]
-  · intro i j c hc
-    refine hg.induction (P := fun p =>
-      face a b (d+e) (cell i j c*p) = face a b d (cell i j c) * face a b e p) ?_ ?_ ?_
-    · simp [face_zero]
-    · intro p q _ _ hp hq
-      rw [mul_add,face_add,face_add,mul_add,hp,hq]
-    · intro k l u hu
-      rw [cell_mul,face_cell,face_cell,face_cell]
-      have hwt : wt a b (i+k) (j+l) = wt a b i j + wt a b k l := by
-        unfold wt
-        push_cast
-        ring
-      simp only [hwt, show wt a b i j + wt a b k l = d+e ↔
-          wt a b i j = d ∧ wt a b k l = e from
-        ⟨fun hh => ⟨by linarith,by linarith⟩,fun ⟨h,h'⟩ => by rw [h,h']⟩]
-      by_cases h : wt a b i j = d <;> by_cases h' : wt a b k l = e <;>
-        simp [h,h',monomial_mul_monomial]
+  intro i j c hc
+  apply hg.induction
+  · simp
+  · intro p q hp hq
+    rw [mul_add,face_add,face_add,mul_add,hp,hq]
+  intro k l u hu
+  rw [cell_mul,face_cell,face_cell,face_cell]
+  have hwt : wt a b (i+k) (j+l) = wt a b i j + wt a b k l := by
+    unfold wt
+    push_cast
+    ring
+  simp only [hwt, show wt a b i j + wt a b k l = d+e ↔
+      wt a b i j = d ∧ wt a b k l = e from
+    ⟨fun hh => ⟨by linarith,by linarith⟩,fun ⟨h,h'⟩ => by rw [h,h']⟩]
+  by_cases h : wt a b i j = d <;> by_cases h' : wt a b k l = e <;>
+    simp [h,h',monomial_mul_monomial]
 
 lemma face_sub (f g : Plane K) :
     face a b d (f-g) = face a b d f - face a b d g := by
@@ -258,10 +191,9 @@ lemma cell_dy (i j : ℕ) (v : K) :
 
 lemma Below.face_dx (hf : Below a b d f) :
     face a b (d-a) f.derivative = (face a b d f).derivative := by
-  refine hf.induction (P := fun p =>
-    face a b (d-a) p.derivative = (face a b d p).derivative) ?_ ?_ ?_
-  · simp [face_zero]
-  · intro p q _ _ hp hq
+  apply hf.induction
+  · simp
+  · intro p q hp hq
     rw [map_add,face_add,face_add,map_add,hp,hq]
   intro i j v _
   rw [cell_dx,face_cell,face_cell]
@@ -277,10 +209,9 @@ lemma Below.face_dx (hf : Below a b d f) :
 lemma Below.euler [CharZero K] (hf : Below a b d f) :
     C (b : K) * face a b (d-b) (dy f) =
       C (d : K) * face a b d f - C (a : K)*X*(face a b d f).derivative := by
-  refine hf.induction (P := fun p => C (b : K) * face a b (d-b) (dy p) =
-    C (d : K) * face a b d p - C (a : K)*X*(face a b d p).derivative) ?_ ?_ ?_
-  · simp [face_zero]
-  · intro p q _ _ hp hq
+  apply hf.induction
+  · simp
+  · intro p q hp hq
     rw [map_add,face_add,face_add,map_add,mul_add,hp,hq]
     ring
   intro i j v hj
@@ -348,10 +279,9 @@ lemma face_relation [CharZero K] {c : K} {u : ℚ} {n m : ℕ}
 
 lemma Below.face_coeff (hf : Below a b d f) (hb : b ≠ 0) {i j : ℕ}
     (h : wt a b i j = d) : (face a b d f).coeff i = (f.coeff i).coeff j := by
-  refine hf.induction (P := fun p =>
-    (face a b d p).coeff i = (p.coeff i).coeff j) ?_ ?_ ?_
-  · simp [face_zero]
-  · intro p q _ _ hp hq
+  apply hf.induction
+  · simp
+  · intro p q hp hq
     rw [face_add,coeff_add,coeff_add,coeff_add,hp,hq]
   intro k l v _
   rw [face_cell, cell, coeff_monomial]
@@ -371,9 +301,9 @@ lemma Below.of_face_coeff (hf : Below a b d f) (hb : b ≠ 0) {i : ℕ}
     exact ⟨j,hj,by rwa [hf.face_coeff hb hj] at h⟩
   by_contra! he
   apply h
-  refine hf.induction (P := fun p => (face a b d p).coeff i = 0) ?_ ?_ ?_
-  · simp [face_zero]
-  · intro p q _ _ hp hq
+  apply hf.induction
+  · simp
+  · intro p q hp hq
     rw [face_add,coeff_add,hp,hq,add_zero]
   intro k l v _
   rw [face_cell]
@@ -395,9 +325,7 @@ lemma Below.face_degree {n j : ℕ} (hf : Below a b d f) (hb : b ≠ 0)
 
 lemma positive_order {p : K[X]} (hp : p ≠ 0) (h : p.coeff 0 = 0) :
     0 < p.natTrailingDegree := by
-  by_contra! h'
-  apply coeff_natTrailingDegree_ne_zero.mpr hp
-  rwa [Nat.eq_zero_of_le_zero h']
+  simp [Nat.pos_iff_ne_zero, hp, h]
 
 /-- A weighted edge can have no terms below both top indices if
 its first face vanishes at zero and the two degrees are coprime. -/
@@ -421,20 +349,18 @@ lemma centered_zero [CharZero K] [IsAlgClosed K] {p q : K[X]} {n m : ℕ}
     (hn : 0 < n) (hm : 0 < m) (hcop : Nat.Coprime n m)
     (hp : p.natDegree = n) (hq : q.natDegree = m)
     (h : (m : K[X]) * p.derivative * q = (n : K[X]) * p * q.derivative)
-    (hc : p.coeff (n-1) = 0) : p.coeff 0 = 0 := by
+    (hc : p.coeff (n-1) = 0) : p.natTrailingDegree = n ∧ q.natTrailingDegree = m := by
   have hp' : 0 < p.natDegree := hp.symm ▸ hn
   obtain ⟨r,hr⟩ := IsAlgClosed.exists_root p (natDegree_pos_iff_degree_pos.mp hp').ne'
-  have hz : (taylor r p).coeff 0 = 0 := by rw [taylor_coeff_zero]; exact hr
-  have he := (full_orders hn hm hcop ((natDegree_taylor p r).trans hp)
-    ((natDegree_taylor q r).trans hq) (taylor_ratio h r) hz).1
+  have he := full_orders hn hm hcop ((natDegree_taylor p r).trans hp)
+    ((natDegree_taylor q r).trans hq) (taylor_ratio h r) (by rw [taylor_coeff_zero]; exact hr)
   have hh : (taylor r p).coeff (n-1) = 0 :=
-    coeff_eq_zero_of_lt_natTrailingDegree (by omega)
+    coeff_eq_zero_of_lt_natTrailingDegree (by rw [he.1]; omega)
   rw [next_taylor hn hp,hc,zero_add] at hh
   have hnl : (n : K)*p.leadingCoeff ≠ 0 :=
     mul_ne_zero (Nat.cast_ne_zero.mpr hn.ne')
       (leadingCoeff_ne_zero.mpr (ne_zero_of_natDegree_gt hp'))
-  have er := (mul_eq_zero.mp hh).resolve_left hnl
-  simpa [er] using hz
+  rwa [(mul_eq_zero.mp hh).resolve_left hnl,taylor_zero,taylor_zero] at he
 
 
 /- ### Supporting a pair by a common weight -/
@@ -464,20 +390,13 @@ def slopes (f : Plane K) (n : ℕ) (b z : ℚ) : Finset ℚ :=
   ((sites f).filter fun p => p.1 < n).image fun p =>
     (b * p.2 - n*z) / ((n : ℚ) - p.1)
 
-lemma mem_slopes {n : ℕ} {z : ℚ} :
-    a ∈ slopes f n b z ↔
+lemma mem_slopes {n : ℕ} {z : ℚ} (h : a ∈ slopes f n b z) :
       ∃ i j : ℕ, i < n ∧ (f.coeff i).coeff j ≠ 0 ∧ wt a b i j = n*(a+z) := by
-  simp only [slopes,Finset.mem_image,Finset.mem_filter,Prod.exists,mem_sites]
-  constructor
-  · rintro ⟨i,j,⟨hc,hi⟩,he⟩
-    have ht : (i : ℚ) < n := by exact_mod_cast hi
-    rw [div_eq_iff (sub_pos.mpr ht).ne'] at he
-    exact ⟨i,j,hi,hc,by unfold wt; linarith⟩
-  · rintro ⟨i,j,hi,hc,he⟩
-    have ht : (i : ℚ) < n := by exact_mod_cast hi
-    refine ⟨i,j,⟨hc,hi⟩, (div_eq_iff (sub_pos.mpr ht).ne').mpr ?_⟩
-    unfold wt at he
-    linarith
+  simp only [slopes,Finset.mem_image,Finset.mem_filter,Prod.exists,mem_sites] at h
+  obtain ⟨i,j,⟨hc,hi⟩,he⟩ := h
+  have ht : (i : ℚ) < n := by exact_mod_cast hi
+  rw [div_eq_iff (sub_pos.mpr ht).ne'] at he
+  exact ⟨i,j,hi,hc,by unfold wt; linarith⟩
 
 variable {n m : ℕ} {z : ℚ}
 
@@ -516,7 +435,7 @@ lemma slopes_nonempty (hn : 1 < n) (hc : (f.coeff 1).coeff 0 ≠ 0) (b z : ℚ) 
 
 lemma lower_term (hb : b ≠ 0) (h : Below a b (n*(a+z)) f)
     (hs : a ∈ slopes f n b z) : (face a b (n*(a+z)) f).natTrailingDegree < n := by
-  obtain ⟨i,j,hi,hc,he⟩ := mem_slopes.mp hs
+  obtain ⟨i,j,hi,hc,he⟩ := mem_slopes hs
   rw [← h.face_coeff hb he] at hc
   exact lt_of_le_of_lt (natTrailingDegree_le_of_ne_zero hc) hi
 
@@ -527,10 +446,8 @@ lemma support_pair {c : K} (hc : c ≠ 0) (hj : jac f g = C (C c))
       ((face a b (n*(a+z)) f).natTrailingDegree < n ∨
        (face a b (m*(a+z)) g).natTrailingDegree < m) := by
   let S := slopes f n b z ∪ slopes g m b z
-  have hs : S.Nonempty := by
-    rcases (origin hc hj).1 with h|h
-    · exact (slopes_nonempty hn h b z).mono Finset.subset_union_left
-    · exact (slopes_nonempty hm h b z).mono Finset.subset_union_right
+  have hs : S.Nonempty := (origin hc hj).1.elim (fun h => (slopes_nonempty hn h b z).inl)
+    fun h => (slopes_nonempty hm h b z).inr
   let a := S.max' hs
   have hp : Below a b (n*(a+z)) f :=
     hf.supporting (fun _ h => Finset.le_max' S _ (Finset.mem_union_left _ h))
@@ -540,16 +457,12 @@ lemma support_pair {c : K} (hc : c ≠ 0) (hj : jac f g = C (C c))
   exact (Finset.mem_union.mp (S.max'_mem hs)).imp (lower_term hb hp) (lower_term hb hq)
 
 lemma x_bound {c : K} (hc : c ≠ 0) (hj : jac f g = C (C c))
-    (hf : Below a b d f) (hg : Below a b e g) : a ≤ d ∨ a ≤ e := by
-  rcases (origin hc hj).1 with h|h
-  · left; simpa [wt] using hf 1 0 h
-  · right; simpa [wt] using hg 1 0 h
+    (hf : Below a b d f) (hg : Below a b e g) : a ≤ d ∨ a ≤ e :=
+  (origin hc hj).1.imp (fun h => by simpa [wt] using hf 1 0 h) fun h => by simpa [wt] using hg 1 0 h
 
 lemma y_bound {c : K} (hc : c ≠ 0) (hj : jac f g = C (C c))
-    (hf : Below a b d f) (hg : Below a b e g) : b ≤ d ∨ b ≤ e := by
-  rcases (origin hc hj).2 with h|h
-  · left; simpa [wt] using hf 0 1 h
-  · right; simpa [wt] using hg 0 1 h
+    (hf : Below a b d f) (hg : Below a b e g) : b ≤ d ∨ b ≤ e :=
+  (origin hc hj).2.imp (fun h => by simpa [wt] using hf 0 1 h) fun h => by simpa [wt] using hg 0 1 h
 
 
 /- ### The two signs of the second weight -/
@@ -564,15 +477,9 @@ lemma no_finite_edge {c : K} (hc : c ≠ 0) (hj : jac f g = C (C c))
   have hn' : (1 : ℚ) < n := by exact_mod_cast hn
   have hm' : (1 : ℚ) < m := by exact_mod_cast hm
   have hbound := x_bound hc hj hp hq
-  have hu : 0 < a+z := by
-    by_contra! hl
-    rcases hbound with h|h
-    · linarith [mul_nonpos_of_nonneg_of_nonpos (sub_pos.mpr hn').le hl]
-    · linarith [mul_nonpos_of_nonneg_of_nonpos (sub_pos.mpr hm').le hl]
-  have hpn : 0 < (n : ℚ)*(a+z) := mul_pos (by linarith) hu
-  have hqm : 0 < (m : ℚ)*(a+z) := mul_pos (by linarith) hu
-  have hd : a+(-1) < (n : ℚ)*(a+z) + m*(a+z) := by
-    rcases hbound with h|h <;> linarith
+  have hu : 0 < a+z := by rcases hbound with h|h <;> nlinarith
+  have hpn : 0 < (n : ℚ)*(a+z) := by nlinarith
+  have hd : a+(-1) < (n : ℚ)*(a+z) + m*(a+z) := by rcases hbound with h|h <;> nlinarith
   have hzero : (face a (-1) (n*(a+z)) f).coeff 0 = 0 := by
     by_contra he
     obtain ⟨j,hj',_⟩ := hp.of_face_coeff hb he
@@ -590,24 +497,14 @@ lemma no_infinite_edge [IsAlgClosed K] {c : K} (hc : c ≠ 0)
   have hn' : (1 : ℚ) < n := by exact_mod_cast hn
   have hm' : (1 : ℚ) < m := by exact_mod_cast hm
   have hbound := y_bound hc hj hp hq
-  have hu : 0 < a+0 := by
-    by_contra! hl
-    rcases hbound with h|h
-    · linarith [mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg n) hl]
-    · linarith [mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg m) hl]
-  have hd : a+1 < (n : ℚ)*(a+0) + m*(a+0) := by
-    rcases hbound with h|h
-    · linarith [mul_lt_mul_of_pos_right hm' hu]
-    · linarith [mul_lt_mul_of_pos_right hn' hu]
+  have hu : 0 < a+0 := by rcases hbound with h|h <;> nlinarith
+  have hd : a+1 < (n : ℚ)*(a+0) + m*(a+0) := by rcases hbound with h|h <;> nlinarith
   have hzero : (face a 1 (n*(a+0)) f).coeff (n-1) = 0 := by
     by_contra he
     obtain ⟨j,_,hj'⟩ := hp.of_face_coeff hb he
     simp [hcent] at hj'
-  have he := face_relation hu hd hp hq hj
-  have h₀ := centered_zero (by omega : 0 < n) (by omega : 0 < m) hcop
-    (hf.degree_face hb hp) (hg.degree_face hb hq) he hzero
-  obtain ⟨e₁,e₂⟩ := full_orders (by omega : 0 < n) (by omega : 0 < m) hcop
-    (hf.degree_face hb hp) (hg.degree_face hb hq) he h₀
+  obtain ⟨e₁,e₂⟩ := centered_zero (by omega : 0 < n) (by omega : 0 < m) hcop
+    (hf.degree_face hb hp) (hg.degree_face hb hq) (face_relation hu hd hp hq hj) hzero
   exact hlt.elim (Nat.ne_of_lt · e₁) (Nat.ne_of_lt · e₂)
 
 

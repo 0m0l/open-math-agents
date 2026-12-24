@@ -37,11 +37,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2003_13166.main) := by
   obtain ⟨u, hu, hle⟩ := h D (S : Set D) (by decide)
     (by simp only [Finset.mem_coe]; decide) generates (U : Set D)
     (by rw [Set.ncard_coe_finset, Nat.card_eq_fintype_card]; decide)
-  have adj : {v | v ∈ (U : Set D) ∧ (OMA.S_arxiv_2003_13166.cayley (S : Set D)).Adj u v}
-      = (neighbors u : Set D) := by
-    ext v
-    simp [neighbors, OMA.S_arxiv_2003_13166.cayley, SimpleGraph.fromRel_adj]
-  rw [adj, Set.ncard_coe_finset, Set.ncard_coe_finset, show S.card = 3 by decide] at hle
   have degree : ∀ v ∈ U, (neighbors v).card ≤ 1 := by decide
   have hd : ((neighbors u).card : ℝ) ≤ 1 := by exact_mod_cast degree u hu
-  exact (not_le_of_gt (Real.lt_sqrt (by norm_num : (0 : ℝ) ≤ 1) |>.2 (by norm_num))) (hle.trans hd)
+  rw [← Set.ncard_coe_finset, neighbors, Finset.coe_filter] at hd
+  rw [Set.ncard_coe_finset, show S.card = 3 by decide] at hle
+  refine (not_le.mpr ((Real.lt_sqrt zero_le_one).2 ?_)) (hle.trans ?_)
+  · norm_num
+  simpa [OMA.S_arxiv_2003_13166.cayley, SimpleGraph.fromRel_adj] using hd

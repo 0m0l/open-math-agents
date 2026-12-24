@@ -1,0 +1,19 @@
+{
+  "id": "segment-number-three-nontrivial-knots",
+  "title": "Every non-trivial knot has segment number three",
+  "statement": "Let $K \\subset S^3$ be a knot and $D$ a diagram of $K$. Cut $D$ into arcs so that no arc crosses itself, and for every pair of arcs, one of the two arcs passes over the other at *all* of their common crossings. The **segment number** $s(K)$ is the minimal number of arcs over all diagrams of $K$ and all such decompositions. Every non-trivial knot satisfies $s(K) \\geq 3$, since a diagram decomposable into fewer arcs is necessarily a diagram of the unknot.\n\n**Conjecture.** Every non-trivial knot $K$ has $s(K) = 3$.\n\nDetermine whether every non-trivial knot admits a $3$-segment diagram, or exhibit a knot with $s(K) \\geq 4$.",
+  "why_open": "The paper arXiv:2611.29175 proves that every non-trivial two-bridge knot has segment number three, via a signed double spiral of half-circles around a straight arc realizing every even continued fraction, and constructs for every $n \\geq 2$ infinitely many knots with $s(K)=3$ and bridge number $n$ (showing the conjectured inequality $b(K) \\le s(K)$ is false). A computer census gives 3-segment presentations for all prime knots up to eight crossings and 210 of the 249 prime knots up to ten crossings, with verified minima in some cases. The full conjecture that every non-trivial knot has $s(K)=3$ remains open.",
+  "references": [
+    "https://arxiv.org/abs/2611.29175"
+  ],
+  "fields": [
+    "Algebraic Topology",
+    "Geometry",
+    "Manifolds"
+  ],
+  "authors": [
+    "Ozawa, Makoto"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

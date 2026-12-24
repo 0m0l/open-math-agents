@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a317297
 import Mathlib
 
+-- Previous proof credited @scsa007316 (#191918); shortened by @cgaray using Claude Code.
+
 namespace OMA.P317297
 
 open OMA.S_oeis_a317297 Finset Polynomial
@@ -35,38 +37,17 @@ lemma sums (c : ℂ) (q : ℕ) :
     exact ⟨by ring, by ring, by ring⟩
 
 lemma e00 (q : ℕ) : (V (2 * q) * U (2 * q)) 0 0 = (q : ℂ) * (4 * (q : ℂ) ^ 2 + 1) := by
-  rw [Matrix.mul_apply]
-  have h := (sums ((2 * q : ℕ) : ℂ) q).1
-  rw [← Fin.sum_univ_eq_sum_range] at h
-  have h2 : ∑ j : Fin (2 * q), V (2 * q) 0 j * U (2 * q) j 0
-      = ∑ i : Fin (2 * q), (if ((i : ℕ) + 1) % 2 = 1 then ((2 * q : ℕ) : ℂ) * ((i : ℕ) : ℂ)
-          else ((2 * q : ℕ) : ℂ) * (((i : ℕ) : ℂ) + 1) + 1) := by
-    refine Finset.sum_congr rfl (fun i _ => ?_)
-    simp [U, V]
-  rw [h2, h]
-  push_cast
+  have h := (sums (2 * q : ℂ) q).1
+  simp [Matrix.mul_apply, U, V] at h ⊢
+  rw [Fin.sum_univ_eq_sum_range (fun i : ℕ => if (i + 1) % 2 = 1 then 2 * (q : ℂ) * i
+    else 2 * q * (i + 1) + 1), h]
   ring
-
 lemma e01 (q : ℕ) : (V (2 * q) * U (2 * q)) 0 1 = 0 := by
-  rw [Matrix.mul_apply]
-  have h := (sums 0 q).2.1
-  rw [← Fin.sum_univ_eq_sum_range] at h
-  have h2 : ∑ j : Fin (2 * q), V (2 * q) 0 j * U (2 * q) j 1
-      = ∑ i : Fin (2 * q), (if ((i : ℕ) + 1) % 2 = 1 then (1 : ℂ) else -1) := by
-    refine Finset.sum_congr rfl (fun i _ => ?_)
-    simp [U, V]
-  rw [h2, h]
-
+  simpa [Matrix.mul_apply, U, V, Fin.sum_univ_eq_sum_range
+    (fun i => if (i + 1) % 2 = 1 then (1 : ℂ) else -1)] using (sums 0 q).2.1
 lemma e11 (q : ℕ) : (V (2 * q) * U (2 * q)) 1 1 = -(q : ℂ) := by
-  rw [Matrix.mul_apply]
-  have h := (sums 0 q).2.2
-  rw [← Fin.sum_univ_eq_sum_range (fun i : ℕ => ((i : ℂ) + 1) * (if (i + 1) % 2 = 1 then (1 : ℂ) else -1))] at h
-  have h2 : ∑ j : Fin (2 * q), V (2 * q) 1 j * U (2 * q) j 1
-      = ∑ i : Fin (2 * q), (((i : ℕ) : ℂ) + 1) * (if ((i : ℕ) + 1) % 2 = 1 then (1 : ℂ) else -1) := by
-    refine Finset.sum_congr rfl (fun i _ => ?_)
-    simp [U, V]
-  rw [h2, h]
-
+  simpa [Matrix.mul_apply, U, V, Fin.sum_univ_eq_sum_range
+    (fun i : ℕ => if (i + 1) % 2 = 1 then (i : ℂ) + 1 else -1 + -(i : ℂ))] using (sums 0 q).2.2
 /-- The key evaluation identity for the characteristic polynomial. -/
 lemma key (q : ℕ) (μ : ℂ) :
     μ ^ 2 * (M (2 * q)).charpoly.eval μ

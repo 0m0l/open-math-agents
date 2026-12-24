@@ -20,12 +20,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_280422.main := by
   apply lintegral_congr
   intro r
   have event : {b : Fin (n+1) → Point | r < nearest red b} =
-      Set.univ.pi (fun _ => {y : Point | r < distance red y}) := by
+      Set.univ.pi (fun _ => {y : Point | distance red y ≤ r}ᶜ) := by
     ext b
     simp [nearest, Set.mem_pi]
-  rw [event, Measure.pi_pi]
-  have hset : {y : Point | r < distance red y} = {y : Point | distance red y ≤ r}ᶜ := by
-    ext y
-    simp
-  rw [hset, measure_compl (measurableSet_le hc.measurable measurable_const) (measure_ne_top _ _)]
+  rw [event, Measure.pi_pi, Finset.prod_const, measure_compl
+    (measurableSet_le hc.measurable measurable_const) (measure_ne_top _ _)]
   simp

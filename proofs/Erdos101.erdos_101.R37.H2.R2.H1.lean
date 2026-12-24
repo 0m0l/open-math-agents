@@ -1,6 +1,7 @@
 import OMAReductions.R_Erdos101_erdos_101_R37_H2_R2
 
 open scoped Classical
+open Nat Finset Subtype
 
 private lemma pair_bound {V I : Type} {A : Finset I} {E : I → Finset V}
     (linear : ∀ i ∈ A, ∀ j ∈ A, ∀ p ∈ E i, ∀ q ∈ E i,
@@ -29,28 +30,28 @@ private lemma block_size {V : Type} (S : Finset V) (x : V → ℝ)
   · obtain ⟨u, hu, low⟩ := B.exists_min_image x h
     obtain ⟨v, hv, high⟩ := B.exists_max_image x h
     have small : b * k ≤ (L u).card := by
-      rw [← (Finset.mem_filter.mp hu).2]
-      exact Nat.div_mul_le_self _ _
-    have big : (L v).card < (b+1)*k := (Nat.div_lt_iff_lt_mul hk).mp
-      (by have := (Finset.mem_filter.mp hv).2; omega)
-    have dis : Disjoint (L u) B := Finset.disjoint_left.mpr (by
+      rw [← (mem_filter.mp hu).2]
+      exact div_mul_le_self _ _
+    have big : (L v).card < (b+1)*k := (div_lt_iff_lt_mul hk).mp
+      (by have := (mem_filter.mp hv).2; omega)
+    have dis : Disjoint (L u) B := disjoint_left.mpr (by
       intro q hq hb
-      exact (Finset.mem_filter.mp hq).2.not_ge (low q hb))
+      exact (mem_filter.mp hq).2.not_ge (low q hb))
     have inc : L u ∪ B ⊆ L v ∪ S.filter (fun p => x p = x v) := by
       intro q hq
-      rcases Finset.mem_union.mp hq with hl | hb
-      · exact Finset.mem_union_left _ (Finset.mem_filter.mpr
-          ⟨(Finset.mem_filter.mp hl).1, (Finset.mem_filter.mp hl).2.trans_le (high u hu)⟩)
-      · have hs := (Finset.mem_filter.mp hb).1
+      rcases mem_union.mp hq with hl | hb
+      · exact Finset.mem_union_left _ (mem_filter.mpr
+          ⟨(mem_filter.mp hl).1, (mem_filter.mp hl).2.trans_le (high u hu)⟩)
+      · have hs := (mem_filter.mp hb).1
         rcases (high q hb).lt_or_eq with lt | eq
-        · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hs, lt⟩)
-        · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hs, eq⟩)
-    have bound := (Finset.card_le_card inc).trans (Finset.card_union_le ..)
-    rw [Finset.card_union_of_disjoint dis] at bound
+        · exact Finset.mem_union_left _ (mem_filter.mpr ⟨hs, lt⟩)
+        · exact Finset.mem_union_right _ (mem_filter.mpr ⟨hs, eq⟩)
+    have bound := (card_le_card inc).trans (card_union_le ..)
+    rw [card_union_of_disjoint dis] at bound
     have := cap (x v)
-    rw [Nat.add_mul, one_mul] at big
+    rw [add_mul, one_mul] at big
     omega
-  · simp [Finset.not_nonempty_iff_eq_empty.mp h]
+  · simp [not_nonempty_iff_eq_empty.mp h]
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R37_H2_R2.H1 := by
   classical
@@ -59,27 +60,27 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R37_H2_R2.H1 := by
   refine ⟨N, ?_⟩
   intro V I S A E x size cap edges linear dense
   have scale : 30 < ρ * (S.card : ℝ) := by
-    have h := (div_lt_iff₀ pos).mp (hN.trans_le (Nat.cast_le.mpr size))
+    have h := (div_lt_iff₀ pos).mp (hN.trans_le (cast_le.mpr size))
     linarith
   have npos : 0 < (S.card : ℝ) := by by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos pos.le h]
   have packing := pair_bound linear A (fun _ h => h) (S ×ˢ S) (by
     intro i hi
-    obtain ⟨p,q,hp,hq,ne⟩ := Finset.one_lt_card_iff.mp (by rw [(edges i hi).2]; decide)
-    exact ⟨(p,q), Finset.mem_product.mpr ⟨(edges i hi).1 hp, (edges i hi).1 hq⟩, hp,hq,ne⟩)
-  rw [Finset.card_product] at packing
+    obtain ⟨p,q,hp,hq,ne⟩ := one_lt_card_iff.mp (by rw [(edges i hi).2]; decide)
+    exact ⟨(p,q), mem_product.mpr ⟨(edges i hi).1 hp, (edges i hi).1 hq⟩, hp,hq,ne⟩)
+  rw [card_product] at packing
   have rho_le : ρ ≤ 1 := by
     have h : ρ * (S.card : ℝ)^2 ≤ (S.card : ℝ)^2 := dense.trans (by exact_mod_cast (by simpa [pow_two] using packing : A.card ≤ S.card^2))
     exact le_of_mul_le_mul_right (by simpa using h : ρ * (S.card : ℝ)^2 ≤ 1 * (S.card : ℝ)^2) (by positivity)
   let k := ⌈ρ * (S.card : ℝ) / 3⌉₊
-  have klo : ρ * (S.card : ℝ) / 3 ≤ k := Nat.le_ceil _
+  have klo : ρ * (S.card : ℝ) / 3 ≤ k := le_ceil _
   have khi : (k : ℝ) < ρ * (S.card : ℝ) / 3 + 1 := Nat.ceil_lt_add_one (by positivity)
   have hk : 0 < k := by exact_mod_cast (show 0 < (k : ℝ) by linarith)
   let bucket := fun p : V => (S.filter (fun q => x q < x p)).card / k
   let block := fun b => S.filter (fun p => bucket p = b)
   let m := S.card / k + 1
-  have within (p : V) : bucket p < m := Nat.lt_succ_of_le (Nat.div_le_div_right (Finset.card_filter_le ..))
+  have within (p : V) : bucket p < m := lt_succ_of_le (Nat.div_le_div_right (card_filter_le ..))
   have mBound : (m : ℝ) * ρ ≤ 4 := by
-    have mulDiv : ((S.card / k : ℕ) : ℝ) * k ≤ (S.card : ℝ) := by exact_mod_cast Nat.div_mul_le_self S.card k
+    have mulDiv : ((S.card / k : ℕ) : ℝ) * k ≤ (S.card : ℝ) := by exact_mod_cast div_mul_le_self S.card k
     have prod := mul_le_mul_of_nonneg_left klo (Nat.cast_nonneg (S.card / k) : (0:ℝ) ≤ _)
     have aux : ((S.card / k : ℕ) : ℝ) * ρ ≤ 3 := by
       apply le_of_mul_le_mul_right (a := (S.card : ℝ)) <;> first | exact npos | nlinarith
@@ -90,37 +91,37 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R37_H2_R2.H1 := by
   let G := A.filter (fun i => (pattern i).card = 4)
   let D := A.filter (fun i => ¬ (pattern i).card = 4)
   let pairs := fun p : V => (block (bucket p)).image (Prod.mk p)
-  have bad := pair_bound linear D (Finset.filter_subset ..) (S.biUnion pairs) (by
+  have bad := pair_bound linear D (filter_subset ..) (S.biUnion pairs) (by
     intro i hi
-    obtain ⟨ha, hn⟩ := Finset.mem_filter.mp hi
+    obtain ⟨ha, hn⟩ := mem_filter.mp hi
     have fail : ¬ Set.InjOn bucket (E i) := fun inj =>
-      hn ((Finset.card_image_iff.mpr inj).trans (edges i ha).2)
+      hn ((card_image_iff.mpr inj).trans (edges i ha).2)
     simp only [Set.InjOn, Set.mem_setOf_eq, Finset.mem_coe, not_forall] at fail
     push_neg at fail
     obtain ⟨p,hp,q,hq,eq,ne⟩ := fail
-    exact ⟨(p,q), Finset.mem_biUnion.mpr ⟨p,(edges i ha).1 hp, Finset.mem_image.mpr
-      ⟨q,Finset.mem_filter.mpr ⟨(edges i ha).1 hq,eq.symm⟩,rfl⟩⟩,hp,hq,ne⟩)
+    exact ⟨(p,q), mem_biUnion.mpr ⟨p,(edges i ha).1 hp, mem_image.mpr
+      ⟨q,mem_filter.mpr ⟨(edges i ha).1 hq,eq.symm⟩,rfl⟩⟩,hp,hq,ne⟩)
   have count : D.card ≤ S.card * (k+4) := calc
-    _ ≤ _ := bad.trans Finset.card_biUnion_le
-    _ ≤ ∑ _p ∈ S, (k+4) := Finset.sum_le_sum fun p _ =>
-      Finset.card_image_le.trans (block_size S x cap k (bucket p) hk)
+    _ ≤ _ := bad.trans card_biUnion_le
+    _ ≤ ∑ _p ∈ S, (k+4) := sum_le_sum fun p _ =>
+      card_image_le.trans (block_size S x cap k (bucket p) hk)
     _ = _ := by simp
-  have total : G.card + D.card = A.card := Finset.card_filter_add_card_filter_not ..
+  have total : G.card + D.card = A.card := card_filter_add_card_filter_not ..
   have good : ρ * (S.card : ℝ)^2 / 2 ≤ G.card := by
     have h : (D.card : ℝ) ≤ (S.card : ℝ) * ((k : ℝ)+4) := by exact_mod_cast count
     have t : (G.card : ℝ) + D.card = A.card := by exact_mod_cast total
     nlinarith [mul_nonneg npos.le (show 0 ≤ ρ * (S.card : ℝ)/2 - (k+4) by linarith)]
   let T := G.image pattern
-  have gn : G.Nonempty := Finset.card_pos.mp (by exact_mod_cast (show (0:ℝ) < G.card from lt_of_lt_of_le (by positivity) good))
+  have gn : G.Nonempty := card_pos.mp (by exact_mod_cast (show (0:ℝ) < G.card from lt_of_lt_of_le (by positivity) good))
   have tc : T.card ≤ m^4 := calc
-    _ ≤ ((Finset.range m).powersetCard 4).card := Finset.card_le_card (by
+    _ ≤ ((range m).powersetCard 4).card := card_le_card (by
       intro t ht
-      obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp ht
-      exact Finset.mem_powersetCard.mpr ⟨by
+      obtain ⟨i,hi,rfl⟩ := mem_image.mp ht
+      exact mem_powersetCard.mpr ⟨by
         intro b hb
-        obtain ⟨p,_,rfl⟩ := Finset.mem_image.mp hb
-        exact Finset.mem_range.mpr (within p), (Finset.mem_filter.mp hi).2⟩)
-    _ ≤ _ := by simpa using Nat.choose_le_pow m 4
+        obtain ⟨p,_,rfl⟩ := mem_image.mp hb
+        exact mem_range.mpr (within p), (mem_filter.mp hi).2⟩)
+    _ ≤ _ := by simpa using choose_le_pow m 4
   let d := ρ^5 / 512 * (S.card : ℝ)^2
   have avg : T.card • d ≤ (G.card : ℝ) := by
     rw [nsmul_eq_mul]
@@ -133,21 +134,21 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R37_H2_R2.H1 := by
       _ = ((m : ℝ)^4 * ρ^4) * (ρ * (S.card : ℝ)^2 / 512) := by ring
       _ ≤ (4:ℝ)^4 * (ρ * (S.card : ℝ)^2 / 512) := by gcongr
       _ ≤ _ := by linarith
-  obtain ⟨t,ht,many⟩ := Finset.exists_le_card_fiber_of_nsmul_le_card_of_maps_to
-    (fun i (hi : i ∈ G) => Finset.mem_image_of_mem pattern hi) (gn.image pattern) avg
-  obtain ⟨e,he,et⟩ := Finset.mem_image.mp ht
-  have four : t.card = 4 := et ▸ (Finset.mem_filter.mp he).2
+  obtain ⟨t,ht,many⟩ := exists_le_card_fiber_of_nsmul_le_card_of_maps_to
+    (fun i (hi : i ∈ G) => mem_image_of_mem pattern hi) (gn.image pattern) avg
+  obtain ⟨e,he,et⟩ := mem_image.mp ht
+  have four : t.card = 4 := et ▸ (mem_filter.mp he).2
   let order := t.orderEmbOfFin four
-  refine ⟨fun i => block (order i), fun _ => Finset.filter_subset .., ?_, _, many, ?_⟩
+  refine ⟨fun i => block (order i), fun _ => filter_subset .., ?_, _, many, ?_⟩
   · intro i j ij p hp q hq
     have h := order.strictMono ij
-    rw [← (Finset.mem_filter.mp hp).2, ← (Finset.mem_filter.mp hq).2] at h
+    rw [← (mem_filter.mp hp).2, ← (mem_filter.mp hq).2] at h
     by_contra! rev
-    exact h.not_ge (Nat.div_le_div_right (Finset.card_le_card (by intro a ha; obtain ⟨hs,lt⟩ := Finset.mem_filter.mp ha; exact Finset.mem_filter.mpr ⟨hs,lt.trans_le rev⟩)))
+    exact h.not_ge (Nat.div_le_div_right (Finset.card_le_card (by intro a ha; obtain ⟨hs,lt⟩ := mem_filter.mp ha; exact mem_filter.mpr ⟨hs,lt.trans_le rev⟩)))
   · intro i hi
-    obtain ⟨hg,eq⟩ := Finset.mem_filter.mp hi
-    have ha := (Finset.mem_filter.mp hg).1
+    obtain ⟨hg,eq⟩ := mem_filter.mp hi
+    have ha := (mem_filter.mp hg).1
     refine ⟨ha, fun j => ?_⟩
     have mem : order j ∈ pattern i := eq ▸ t.orderEmbOfFin_mem four j
-    obtain ⟨p,hp,hb⟩ := Finset.mem_image.mp mem
-    exact ⟨p,Finset.mem_filter.mpr ⟨(edges i ha).1 hp,hb⟩,hp⟩
+    obtain ⟨p,hp,hb⟩ := mem_image.mp mem
+    exact ⟨p,mem_filter.mpr ⟨(edges i ha).1 hp,hb⟩,hp⟩

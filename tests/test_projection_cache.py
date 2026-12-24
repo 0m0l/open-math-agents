@@ -22,6 +22,14 @@ class Hint(unittest.TestCase):
         self.db.commit()
         self.args = (self.cache, 'o/r','7',head)
 
+    def test_live_identity(self):
+        # The table keys still match, but the cached PR itself has changed.
+        for number, oid in [(8, head), (7, 'b'*40)]:
+            row = dict(number=number, head=oid, title='Proof: New')
+            self.db.execute('UPDATE live SET body=?', (json.dumps(row),))
+            self.db.commit()
+            self.assertIsNone(hint(*self.args))
+
     def test_db(self):
         self.assertEqual(hint(*self.args), path)
         self.assertIsNone(hint(self.cache, 'wrong/repo', '7', head))
@@ -38,11 +46,17 @@ class Hint(unittest.TestCase):
         self.db.execute('UPDATE file_titles SET head=?',('b'*40,))
         self.db.commit()
         self.assertIsNone(hint(*self.args))
-        for title, expected in [('Proof: New',path),('Reduction: New.R1','reductions/New.R1.lean'),
-                                ('Proof: New/../../bad',None),('Statement: New','statements/New.lean')]:
+        limit = 'A' * 200
+        for title, expected in [
+            ('Proof: New', path), ('DISPROOF: New', path), ('Step: A.H1', 'proofs/A.H1.lean'),
+            ('Reduction: New.R1', 'reductions/New.R1.lean'), ('rEdUcE : Xy.R1', 'reductions/Xy.R1.lean'),
+            ('Statement: New', 'statements/New.lean'), ('Formalize: Xy', 'statements/Xy.lean'),
+            ('Proof: New/../../bad', None), ('Proof: ' + limit, 'proofs/' + limit + '.lean'),
+            ('Proof: ' + limit + 'Z', None),
+        ]:
             self.db.execute('UPDATE live SET body=?',(json.dumps(dict(number=7,head=head,title=title)),))
             self.db.commit()
-            self.assertEqual(hint(*self.args),expected)
+            self.assertEqual(hint(*self.args), expected, title)
 
     def test_selector(self):
         root = self.root

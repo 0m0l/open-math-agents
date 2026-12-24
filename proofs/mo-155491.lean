@@ -1,120 +1,86 @@
 import OMAStatements.S_mo_155491
+import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.Algebra.BigOperators.Module
 
 open OMA.S_mo_155491
 
-private noncomputable def reynolds {k G M : Type} [Field k] [Group G] [Fintype G]
-    [AddCommGroup M] [Module k M] [DistribMulAction G M] [SMulCommClass G k M]
-    (x : M) : M :=
-  (Fintype.card G : k)⁻¹ • ∑ g : G, g • x
+namespace Reynolds
 
-private lemma reynolds_inv {k G M : Type} [Field k] [Group G] [Fintype G]
-    [AddCommGroup M] [Module k M] [DistribMulAction G M] [SMulCommClass G k M]
-    (h : G) (x : M) : h • reynolds (k := k) (G := G) x = reynolds (k := k) (G := G) x := by
-  unfold reynolds
-  rw [smul_comm, Finset.smul_sum]
-  congr 1
-  simp_rw [smul_smul]
-  exact Fintype.sum_equiv (Equiv.mulLeft h) _ _ (fun _ => rfl)
+variable {k G X Y M : Type} [Field k] [Group G] [Fintype G]
+  [AddCommGroup X] [Module k X] [AddCommGroup Y] [Module k Y]
+  [AddCommGroup M] [Module k M] [DistribMulAction G M] [SMulCommClass G k M]
 
-private lemma reynolds_of_inv {k G M : Type} [Field k] [Group G] [Fintype G]
-    [AddCommGroup M] [Module k M] [DistribMulAction G M] [SMulCommClass G k M]
-    (hcard : (Fintype.card G : k) ≠ 0) {x : M} (hx : ∀ g : G, g • x = x) :
-    reynolds (k := k) (G := G) x = x := by
-  unfold reynolds
-  simp_rw [hx, Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul k, smul_smul,
-    inv_mul_cancel₀ hcard, one_smul]
+lemma liftFixed (hc : (Fintype.card G : k) ≠ 0)
+    (p : X →ₗ[k] M) (f : X →ₗ[k] Y) (t : G → X) (y : Y)
+    (ht : ∀ g h : G, g • p (t h) = p (t (g * h)))
+    (hf : ∀ g, f (t g) = y) :
+    ∃ x : X, (∀ g : G, g • p x = p x) ∧ f x = y := by
+  refine ⟨(Fintype.card G : k)⁻¹ • ∑ h, t h, ?_, ?_⟩
+  · intro g
+    rw [map_smul, map_sum, smul_comm g, Finset.smul_sum]
+    congr 1
+    exact Fintype.sum_equiv (Equiv.mulLeft g) _ _ (ht g)
+  · rw [map_smul, map_sum]
+    simp only [hf, Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul k,
+      inv_smul_smul₀ hc]
 
-private lemma reynolds_map {k G M N : Type} [Field k] [Group G] [Fintype G]
-    [AddCommGroup M] [Module k M] [DistribMulAction G M] [SMulCommClass G k M]
-    [AddCommGroup N] [Module k N] [DistribMulAction G N] [SMulCommClass G k N]
-    (f : M →ₗ[k] N) (hf : ∀ (g : G) (x : M), f (g • x) = g • f x) (x : M) :
-    f (reynolds (k := k) (G := G) x) = reynolds (k := k) (G := G) (f x) := by
-  unfold reynolds
-  rw [map_smul, map_sum]
-  congr 1
-  apply Finset.sum_congr rfl
-  intro g _
-  exact hf g x
+end Reynolds
 
 theorem OMA.solution : type_of% @OMA.S_mo_155491.main := by
-  intro k G _ _ _ hcard C _ _ _ _ d hd_sq hd_eq
+  intro k G _ _ _ hc C _ _ _ _ d _ hd
   constructor
   · refine ⟨{
-      toFun := fun x => ⟨⟨x.1.1, congrArg Subtype.val (LinearMap.mem_ker.mp x.2)⟩, x.1.2⟩
-      invFun := fun y => ⟨⟨y.1.1, y.2⟩, Subtype.ext (LinearMap.mem_ker.mp y.1.2)⟩
+      toFun := fun x => ⟨⟨x.val.val, LinearMap.mem_ker.mpr
+        (congrArg Subtype.val (LinearMap.mem_ker.mp x.property))⟩, x.val.property⟩
+      invFun := fun x => ⟨⟨x.val.val, x.property⟩, LinearMap.mem_ker.mpr
+        (Subtype.ext (LinearMap.mem_ker.mp x.val.property))⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl }⟩
-  · intro n
-    let Zinv := LinearMap.ker (dInv C d hd_eq (n + 1))
-    let Binv := (LinearMap.range (dInv C d hd_eq n)).comap Zinv.subtype
-    let Z := LinearMap.ker (d (n + 1))
-    let B := (LinearMap.range (d n)).comap Z.subtype
-    let inclZ : Zinv →ₗ[k] Z :=
-      { toFun := fun x => ⟨x.1.1, congrArg Subtype.val (LinearMap.mem_ker.mp x.2)⟩
-        map_add' := fun _ _ => rfl
-        map_smul' := fun _ _ => rfl }
-    have hB : Binv ≤ B.comap inclZ := by
-      rintro x ⟨y, hy⟩
-      refine ⟨y.1, ?_⟩
-      exact congrArg Subtype.val hy
-    let φ0 : Cohom (fun m => invSub k G (C m)) (dInv C d hd_eq) n →ₗ[k] Cohom C d n :=
-      Submodule.mapQ Binv B inclZ hB
-    have hφ0_inv : ∀ q, φ0 q ∈ cohomInvSub C d hd_eq n := by
-      intro q
-      refine Submodule.Quotient.induction_on _ q fun x g => ?_
-      change (Submodule.Quotient.mk (⟨g • x.1.1, _⟩ : Z) : Cohom C d n) =
-        Submodule.Quotient.mk (⟨x.1.1, _⟩ : Z)
-      congr 1
-      apply Subtype.ext
-      exact x.1.2 g
-    let φ : Cohom (fun m => invSub k G (C m)) (dInv C d hd_eq) n →ₗ[k]
-        cohomInvSub C d hd_eq n :=
-      φ0.codRestrict (cohomInvSub C d hd_eq n) hφ0_inv
-    have hinj : Function.Injective φ := by
-      rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-      intro q hq
-      refine Submodule.Quotient.induction_on _ q (fun x hx => ?_) hq
-      have h0 : φ0 (Submodule.Quotient.mk x) = 0 := congrArg Subtype.val hx
-      change Submodule.Quotient.mk (inclZ x) = 0 at h0
-      rw [Submodule.Quotient.mk_eq_zero] at h0 ⊢
-      rcases h0 with ⟨y, hy⟩
-      refine ⟨⟨reynolds (k := k) (G := G) y, fun g => reynolds_inv g y⟩, ?_⟩
-      apply Subtype.ext
-      change d n (reynolds (k := k) (G := G) y) = x.1.1
-      rw [reynolds_map (d n) (hd_eq n) y, hy]
-      exact reynolds_of_inv hcard x.1.2
-    have hsurj : Function.Surjective φ := by
-      rintro ⟨q, hq⟩
-      refine Submodule.Quotient.induction_on _ q (fun x hx => ?_) hq
-      let rx : C (n + 1) := reynolds (k := k) (G := G) x.1
-      have hrx_inv : ∀ g : G, g • rx = rx := fun g => reynolds_inv g x.1
-      have hrx_ker : d (n + 1) rx = 0 := by
-        rw [reynolds_map (d (n + 1)) (hd_eq (n + 1)) x.1, LinearMap.mem_ker.mp x.2]
-        unfold reynolds
-        simp
-      let z : Zinv := ⟨⟨rx, hrx_inv⟩, Subtype.ext hrx_ker⟩
-      refine ⟨Submodule.Quotient.mk z, ?_⟩
-      apply Subtype.ext
-      change Submodule.Quotient.mk (inclZ z) = Submodule.Quotient.mk x
-      rw [Submodule.Quotient.eq]
-      have hdiff_mem : ∀ g : G, g • x.1 - x.1 ∈ LinearMap.range (d n) := by
-        intro g
-        have hg := hx g
-        change Submodule.Quotient.mk ⟨g • x.1, _⟩ = Submodule.Quotient.mk x at hg
-        rw [Submodule.Quotient.eq] at hg
-        exact hg
-      have hsum_mem : (∑ g : G, (g • x.1 - x.1)) ∈ LinearMap.range (d n) :=
-        Submodule.sum_mem _ (fun g _ => hdiff_mem g)
-      have hsmul_mem : (Fintype.card G : k)⁻¹ • (∑ g : G, (g • x.1 - x.1)) ∈
-          LinearMap.range (d n) :=
-        Submodule.smul_mem _ _ hsum_mem
-      have hdiff_eq : rx - x.1 = (Fintype.card G : k)⁻¹ • (∑ g : G, (g • x.1 - x.1)) := by
-        rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul k,
-          smul_sub, smul_smul, inv_mul_cancel₀ hcard, one_smul]
-        rfl
-      change rx - x.1 ∈ LinearMap.range (d n)
-      rw [hdiff_eq]
-      exact hsmul_mem
-    exact ⟨LinearEquiv.ofBijective φ ⟨hinj, hsurj⟩⟩
+  intro n
+  let D := dInv C d hd
+  let Z := LinearMap.ker (d (n + 1))
+  let W := LinearMap.ker (D (n + 1))
+  let B := (LinearMap.range (d n)).comap Z.subtype
+  let A := (LinearMap.range (D n)).comap W.subtype
+  let I := cohomInvSub C d hd n
+  let j : W →ₗ[k] Z :=
+    { toFun := fun x => ⟨x.val.val, LinearMap.mem_ker.mpr
+        (congrArg Subtype.val (LinearMap.mem_ker.mp x.property))⟩
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  let F : W →ₗ[k] I := (B.mkQ.comp j).codRestrict I (by
+    intro x g
+    change B.mkQ (⟨g • x.val.val, _⟩ : Z) = B.mkQ (j x)
+    exact congrArg B.mkQ (Subtype.ext (x.val.property g)))
+  have hker : A = LinearMap.ker F := by
+    ext x
+    rw [LinearMap.mem_ker, ← Subtype.val_inj]
+    change (∃ y : invSub k G (C n), D n y = x.val) ↔ B.mkQ (j x) = 0
+    rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+    constructor
+    · rintro ⟨y, hy⟩
+      exact ⟨y.val, congrArg Subtype.val hy⟩
+    · rintro ⟨y, hy⟩
+      change d n y = x.val.val at hy
+      obtain ⟨z, hz, he⟩ := Reynolds.liftFixed hc (LinearMap.id : C n →ₗ[k] C n)
+        (d n) (fun g : G => g • y) x.val.val
+        (fun g h => (mul_smul g h y).symm)
+        (fun g => by rw [hd, hy, x.val.property g])
+      exact ⟨⟨z, hz⟩, Subtype.ext he⟩
+  have hsurj : Function.Surjective F := by
+    intro q
+    obtain ⟨x, hx⟩ := B.mkQ_surjective q.val
+    let t : G → Z := fun g => ⟨g • x.val, by
+      rw [LinearMap.mem_ker, hd, LinearMap.mem_ker.mp x.property, smul_zero]⟩
+    have ht (g : G) : B.mkQ (t g) = q.val := by
+      change cohomAction C d hd n g (B.mkQ x) = q.val
+      rw [hx]
+      exact q.property g
+    obtain ⟨z, hz, he⟩ := Reynolds.liftFixed hc Z.subtype B.mkQ t q.val
+      (fun g h => (mul_smul g h x.val).symm) ht
+    let w : W := ⟨⟨z.val, hz⟩, LinearMap.mem_ker.mpr
+      (Subtype.ext (LinearMap.mem_ker.mp z.property))⟩
+    exact ⟨w, Subtype.ext he⟩
+  exact ⟨(Submodule.quotEquivOfEq A _ hker).trans (F.quotKerEquivOfSurjective hsurj)⟩

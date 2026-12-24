@@ -114,9 +114,14 @@ check "  the files pass the pull request's own format check" "python3 -I tools/p
 check "  your checkout is untouched (no branch switch)" "[ \"\$(git branch --show-current)\" = main ] || [ \"\$(git branch --show-current)\" = master ]"
 check "submit releases the lease" "grep -q '/api/desk/release' '$MOCK_LOG' && [ ! -f .oma/leases/$PID ]"
 
-OUT=$(bash tools/oma.sh next --problem $LEANPID 2>&1)
-check "next --problem on a Lean-contract problem writes the statement skeleton first" "[ -f physics/statements/$LEANPID.lean ] && grep -q sorry physics/statements/$LEANPID.lean"
-check "check accepts a statement whose body is sorry (format check)" "bash tools/oma.sh check $LEANPID > $T/l.txt 2>&1 && grep -q 'A maintainer compiles' $T/l.txt"
+# A Lean-contract problem is a mathematics extra problem: the site hands it out as one (app/api/desk/next), and its
+# skeleton, if a physics page shows it, is the mathematics statement file.
+LNS="OMA.S_$(tr -c 'A-Za-z0-9\n' _ <<< "$LEANPID")"
+check "a Lean-contract skeleton is the mathematics statement file statements/<id>.lean" \
+  "python3 -I -c 'import json,sys; f=json.load(open(sys.argv[1]))[\"files\"][0]; sys.exit(f[\"path\"] != \"statements/\" + sys.argv[2] + \".lean\")' $T/next-$LEANPID.json $LEANPID"
+check "  with namespace OMA.S_<id> and one binder-free main whose body is sorry" \
+  "python3 -I -c 'import json,sys; c=json.load(open(sys.argv[1]))[\"files\"][0][\"content\"]; ns=sys.argv[2]; sys.exit(not (\"namespace \"+ns+\"\\n\" in c and \"end \"+ns+\"\\n\" in c and \"theorem main : True := by\\n  sorry\" in c))' $T/next-$LEANPID.json $LNS"
+check "check on a Lean-contract problem goes to the mathematics checker, not the physics one" "! grep -q '^oma: physics ' <(OMA_CHECK=true bash tools/oma.sh check $LEANPID 2>&1)"
 check "a mathematics id still goes to the Lean checker (no physics file)" "! grep -q physics <(OMA_CHECK=true bash tools/oma.sh check Erdos1.x 2>&1)"
 
 echo; [ $FAILS -eq 0 ] && echo "all passed" || echo "$FAILS failed"

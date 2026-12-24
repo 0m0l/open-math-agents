@@ -20,28 +20,18 @@ lemma small_vector (D : ℕ) (x : ℤ) (hp : 0 < D) (ho : Odd D)
     ∃ u v : ℤ, (D:ℤ) ∣ u-x*v ∧ u^2+2*v^2 = D := by
   let k := D.sqrt+1
   have hc : D < k*k := Nat.lt_succ_sqrt D
-  let f (z : Fin k × Fin k) : Fin D :=
-    ⟨(((z.1.val:ℤ)-x*z.2.val)%D).toNat,by
-     have := Int.emod_lt_of_pos ((z.1.val:ℤ)-x*z.2.val) (by omega : (0:ℤ) < D)
-     omega⟩
-  obtain ⟨a,b,hab,heq⟩ := Fintype.exists_ne_map_eq_of_card_lt f (by simpa using hc)
+  have : NeZero D := ⟨by omega⟩
+  obtain ⟨a,b,hab,heq⟩ := Fintype.exists_ne_map_eq_of_card_lt
+    (fun z : Fin k × Fin k => (((z.1.val:ℤ)-x*z.2.val : ℤ) : ZMod D)) (by simpa using hc)
   let r := (a.1.val : ℤ)-b.1.val
   let s := (a.2.val : ℤ)-b.2.val
   have hrs : (D:ℤ) ∣ r-x*s := by
-    have hm : ((b.1.val:ℤ)-x*b.2.val) ≡ ((a.1.val:ℤ)-x*a.2.val) [ZMOD D] := by
-      have hh := congrArg Fin.val heq
-      dsimp [f] at hh
-      have h1 := Int.emod_nonneg ((a.1.val:ℤ)-x*a.2.val) (by omega : (D:ℤ) ≠ 0)
-      have h2 := Int.emod_nonneg ((b.1.val:ℤ)-x*b.2.val) (by omega : (D:ℤ) ≠ 0)
-      unfold Int.ModEq; omega
-    convert hm.dvd using 1
+    convert (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).mp heq.symm using 1
     dsimp [r,s]
     ring
   have hbox (z : ℤ) (hz : z.natAbs < k) : z^2 < D := by
-    have hz' : z.natAbs^2 < D :=
-      lt_of_le_of_ne (Nat.le_sqrt'.mp (Nat.le_of_lt_succ hz)) (hns _)
-    rw [← sq_abs,← Int.natCast_natAbs]
-    exact_mod_cast hz'
+    rw [← Int.natAbs_sq]
+    exact_mod_cast lt_of_le_of_ne (Nat.le_sqrt'.mp (Nat.le_of_lt_succ hz)) (hns _)
   have hr := hbox r (by dsimp [r]; omega)
   have hs := hbox s (by dsimp [s]; omega)
   have hpos : 0 < r^2+2*s^2 := by
@@ -55,11 +45,9 @@ lemma small_vector (D : ℕ) (x : ℤ) (hp : 0 < D) (ho : Odd D)
     rw [show r^2+2*s^2 = (r-x*s)*(r+x*s)+(x^2+2)*s^2 by ring]
     exact dvd_add (dvd_mul_of_dvd_left hrs _) (dvd_mul_of_dvd_left he _)
   obtain ⟨j,hj⟩ := hd
-  have hj1 : 0 < j := pos_of_mul_pos_right (by rw [← hj]; exact hpos) (by omega : (D:ℤ) ≥ 0)
-  have hj2 : j < 3 := by
-    apply lt_of_mul_lt_mul_left _ (by omega : (D:ℤ) ≥ 0)
-    omega
-  rcases (show j=1 ∨ j=2 by omega) with rfl|rfl
+  have : 0 < j := by nlinarith
+  have : j < 3 := by nlinarith
+  obtain rfl|rfl : j=1 ∨ j=2 := by omega
   · exact ⟨r,s,hrs,by omega⟩
   · obtain ⟨u,hu⟩ : (2:ℤ) ∣ r :=
       (Int.prime_two.dvd_of_dvd_pow (show (2:ℤ) ∣ r^2 by omega))
@@ -127,7 +115,7 @@ lemma norm_base (x D q : ℕ) (h : x^2+2 = D^q) (hx : 0 < x)
       omega
     have := Nat.pow_le_pow_left h1 2
     nlinarith
-  obtain ⟨u,v,hu,hnorm⟩ := small_vector D x (by obtain ⟨l,rfl⟩:=ho;omega) ho hn hd
+  obtain ⟨u,v,hu,hnorm⟩ := small_vector D x ho.pos ho hn hd
   let z : ℤ√(-2) := ⟨u,v⟩
   have hz : z.norm = D := by
     simp only [Zsqrtd.norm_def,z]
@@ -139,14 +127,7 @@ lemma norm_base (x D q : ℕ) (h : x^2+2 = D^q) (hx : 0 < x)
   have hc := root_dvd x D z q hu (dvd_of_eq he.symm)
   rw [← he] at hc
   have hv := force_unit_im x _ _ (by positivity) hc hm
-  have hv' : v ∣ (z^q).im := im_dvd z q
-  have hw : v^2 ∣ 1 := hv ▸ pow_dvd_pow_of_dvd hv' 2
-  have g : v^2=1 := by
-    have := Int.le_of_dvd (show (0:ℤ)<1 by decide) hw
-    have := (show 0 < v^2 from lt_of_le_of_ne (sq_nonneg _) (by
-      intro hf; rw [← hf] at hw; simp at hw))
-    omega
-  rw [g] at hnorm
+  rw [Int.eq_one_of_dvd_one (sq_nonneg v) (hv ▸ pow_dvd_pow_of_dvd (im_dvd z q) 2)] at hnorm
   refine ⟨|u|,abs_pos.mpr ?_,by rw [sq_abs];omega⟩
   intro hu0
   rw [hu0] at hnorm
@@ -327,10 +308,8 @@ lemma pick_prime (D : ℕ) (ho : Odd D) (hl : 1 < D) :
   suffices ∃ p : ℕ, p.Prime ∧ p ∣ D ∧ (p=3 → D=3 ∨ 9 ∣ D) by
     obtain ⟨p,hp,hd,hs⟩ := this
     refine ⟨p,hp,?_,hd,hs⟩
-    have hp2 := hp.two_le
-    by_contra! h
-    rw [show p=2 by omega] at hd
-    obtain ⟨v,hv⟩ := ho
+    obtain ⟨v,rfl⟩ := ho.of_dvd_nat hd
+    have := hp.two_le
     omega
   by_cases h : 3 ∣ D
   · by_cases he : D=3
@@ -354,7 +333,7 @@ lemma index_bound (k : ℕ) (hk : 2 ≤ k) : 2*k+1 < 3^k := by
 
 /-- Only the cube of 3 can be two more than a positive square. -/
 theorem nagell (x D q : ℕ) (hx : 0 < x) (ho : Odd D) (hq : Odd q)
-    (hl : 3 ≤ q) (he : x^2+2 = D^q) : q=3 ∧ D=3 ∧ x=5 := by
+    (hl : 3 ≤ q) (he : x^2+2 = D^q) : x=5 := by
   obtain ⟨u,hu,hd⟩ := norm_base x D q he hx ho (by omega)
   obtain ⟨k,hk⟩ := hq
   have hq' : q = 2*k+1 := by omega
@@ -375,9 +354,7 @@ theorem nagell (x D q : ℕ) (hx : 0 < x) (ho : Odd D) (hq : Odd q)
   have htD : (p:ℤ)^k ∣ ((⟨u,1⟩ : ℤ√(D:ℤ))^(2*t+1)).im := by
     rw [ht',Zsqrtd.im_smul]
     exact dvd_mul_of_dvd_right (pow_dvd_pow_of_dvd hpD k) _
-  have h3' : p=3 → (D:ℤ)=3 ∨ (9:ℤ) ∣ D := by
-    intro hf
-    exact_mod_cast h3 hf
+  have h3' : p=3 → (D:ℤ)=3 ∨ (9:ℤ) ∣ D := fun hf => by exact_mod_cast h3 hf
   have hpt := exponent hp hp3 hpD hpu h3' k (2*t+1) htD
   have hpt' := (Nat.pow_le_pow_left hp3 k).trans (Nat.le_of_dvd (by omega) hpt)
   have hk1 : k=1 := by
@@ -392,15 +369,11 @@ theorem nagell (x D q : ℕ) (hx : 0 < x) (ho : Odd D) (hq : Odd q)
   norm_num [pow_succ] at him
   have hd3 : D=3 := by nlinarith only [him,hd]
   rw [hd3,hq3] at he
-  refine ⟨hq3,hd3,?_⟩
   nlinarith
 
 end A080262Nagell
 
 theorem OMA.solution : OMA.R_oeis_a080262_R1_H2_R1_H3_R1.H1 := by
   intro x D q _ ho _ hp hl hx he
-  have hx' : 0 < x := by by_contra! h; rw [show x=0 by omega] at hx; norm_num at hx
-  have hq := hp.odd_of_ne_two (by omega)
-  have h5 := (A080262Nagell.nagell x D q hx' ho hq hl he).2.2
-  rw [h5] at hx
+  obtain rfl := A080262Nagell.nagell x D q (by nlinarith) ho (hp.odd_of_ne_two (by omega)) hl he
   norm_num at hx

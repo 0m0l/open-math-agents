@@ -1,78 +1,42 @@
 import OMAStatements.S_mo_22949
 import Mathlib
 
-namespace OMA.MO22949
+open OMA.S_mo_22949 Matrix
 
-open OMA.S_mo_22949
+private lemma mem_sl2 {k : Type} [Field k] (X : Matrix (Fin 2) (Fin 2) k) :
+    X ∈ sl2 k ↔ X.trace = 0 := by
+  simp [sl2]
 
-open OMA.S_mo_22949
-
-theorem main' : 
-    ∀ (k : Type) [Field k],
-      (∀ (g : GL (Fin 2) k) (X : Matrix (Fin 2) (Fin 2) k),
-          X ∈ sl2 k → Ad g X ∈ sl2 k ∧ (Ad g X).det = X.det) ∧
-      (∀ (g h : GL (Fin 2) k) (X : Matrix (Fin 2) (Fin 2) k), Ad (g * h) X = Ad g (Ad h X)) ∧
-      (∀ (g : GL (Fin 2) k) (c : k) (X Y : Matrix (Fin 2) (Fin 2) k),
-          Ad g (c • X + Y) = c • Ad g X + Ad g Y) ∧
-      (∀ g : GL (Fin 2) k,
-          (∀ X ∈ sl2 k, Ad g X = X) ↔ g ∈ Subgroup.center (GL (Fin 2) k))
-    := by
-  intro k _
-  have tr : ∀ X : Matrix (Fin 2) (Fin 2) k, X ∈ OMA.S_mo_22949.sl2 k ↔ X.trace = 0 := fun X => by
-    unfold OMA.S_mo_22949.sl2
-    rw [LinearMap.mem_ker, Matrix.traceLinearMap_apply]
-  refine ⟨fun g X hX => ⟨?_, ?_⟩, fun g h X => ?_, fun g c X Y => ?_,
-    fun g => ⟨fun hg => ?_, fun hg X _ => ?_⟩⟩
-  · rw [tr] at hX ⊢
-    unfold OMA.S_mo_22949.Ad
-    rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul, hX]
-  · unfold OMA.S_mo_22949.Ad
-    rw [Matrix.det_mul, Matrix.det_mul, mul_right_comm, ← Matrix.det_mul, Units.mul_inv,
-      Matrix.det_one, one_mul]
-  · unfold OMA.S_mo_22949.Ad
-    rw [mul_inv_rev, Units.val_mul, Units.val_mul]
-    simp only [Matrix.mul_assoc]
-  · unfold OMA.S_mo_22949.Ad
-    rw [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul]
-  · have comm : ∀ X : Matrix (Fin 2) (Fin 2) k, X.trace = 0 →
-        (g : Matrix (Fin 2) (Fin 2) k) * X = X * (g : Matrix (Fin 2) (Fin 2) k) := by
-      intro X hX
-      have h1 := hg X ((tr X).mpr hX)
-      unfold OMA.S_mo_22949.Ad at h1
-      calc (g : Matrix (Fin 2) (Fin 2) k) * X
-          = (g : Matrix (Fin 2) (Fin 2) k) * X *
-              (((g⁻¹ : GL (Fin 2) k) : Matrix (Fin 2) (Fin 2) k) *
-                (g : Matrix (Fin 2) (Fin 2) k)) := by rw [Units.inv_mul, Matrix.mul_one]
-        _ = X * (g : Matrix (Fin 2) (Fin 2) k) := by rw [← Matrix.mul_assoc, h1]
-    obtain ⟨r, hr⟩ := Matrix.mem_range_scalar_of_commute_single
-      (M := (g : Matrix (Fin 2) (Fin 2) k)) (fun i j hij =>
-        (comm (Matrix.single i j (1 : k)) (Matrix.trace_single_eq_of_ne i j (1 : k) hij)).symm)
-    rw [Subgroup.mem_center_iff]
-    intro h
-    apply Units.ext
-    rw [Units.val_mul, Units.val_mul, ← hr]
-    exact ((Matrix.scalar_commute r (fun r' => Commute.all r r')
-      (h : Matrix (Fin 2) (Fin 2) k)).eq).symm
-  · have cm : Pairwise fun i j : Fin 2 =>
-        Commute (Matrix.single i j (1 : k)) (g : Matrix (Fin 2) (Fin 2) k) := by
-      intro i j hij
-      have u := congrArg Units.val (Subgroup.mem_center_iff.mp hg
-        ⟨Matrix.transvection i j (1 : k), Matrix.transvection i j (-1 : k),
-          by rw [Matrix.transvection_mul_transvection_same i j hij, add_neg_cancel,
-            Matrix.transvection_zero],
-          by rw [Matrix.transvection_mul_transvection_same i j hij, neg_add_cancel,
-            Matrix.transvection_zero]⟩)
-      rw [Units.val_mul, Units.val_mul] at u
-      change (1 + Matrix.single i j (1 : k)) * (g : Matrix (Fin 2) (Fin 2) k) =
-        (g : Matrix (Fin 2) (Fin 2) k) * (1 + Matrix.single i j (1 : k)) at u
-      rw [Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, add_right_inj] at u
-      exact u
-    obtain ⟨r, hr⟩ := Matrix.mem_range_scalar_of_commute_single cm
-    unfold OMA.S_mo_22949.Ad
-    rw [← hr, (Matrix.scalar_commute r (fun r' => Commute.all r r') X).eq, Matrix.mul_assoc, hr,
-      Units.mul_inv, Matrix.mul_one]
-
-end OMA.MO22949
+private lemma Ad_mul_right {k : Type} [Field k] (g : GL (Fin 2) k) (X : Matrix (Fin 2) (Fin 2) k) :
+    Ad g X * (g : Matrix (Fin 2) (Fin 2) k) = (g : Matrix (Fin 2) (Fin 2) k) * X := by
+  simp only [Ad, Matrix.mul_assoc]
+  rw [← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.mul_one]
 
 theorem OMA.solution : type_of% @OMA.S_mo_22949.main := by
-  exact OMA.MO22949.main'
+  intro k _
+  refine ⟨fun g X hX => ⟨?_, ?_⟩, fun g h X => ?_, fun g c X Y => ?_, fun g => ⟨fun H => ?_, fun H => ?_⟩⟩
+  · rw [mem_sl2] at hX ⊢
+    rw [Ad, Matrix.trace_mul_cycle, ← Units.val_mul, inv_mul_cancel, Units.val_one,
+      Matrix.one_mul, hX]
+  · rw [Ad, Matrix.det_mul, Matrix.det_mul, mul_comm, ← mul_assoc, ← Matrix.det_mul,
+      ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.det_one, one_mul]
+  · simp only [Ad, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_assoc]
+  · simp only [Ad, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul]
+  · rw [GeneralLinearGroup.mem_center_iff_val_mem_range_scalar]
+    have c1 := Ad_mul_right g !![0, 1; 0, 0]
+    have c2 := Ad_mul_right g !![0, 0; 1, 0]
+    rw [H _ ((mem_sl2 _).2 (by simp [Matrix.trace_fin_two]))] at c1
+    rw [H _ ((mem_sl2 _).2 (by simp [Matrix.trace_fin_two]))] at c2
+    have e1 := congrFun (congrFun c1 0) 0
+    have e2 := congrFun (congrFun c1 0) 1
+    have e3 := congrFun (congrFun c2 0) 0
+    simp [Matrix.mul_apply, Fin.sum_univ_two] at e1 e2 e3
+    refine ⟨(g : Matrix (Fin 2) (Fin 2) k) 0 0, ?_⟩
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [e1, e2, e3]
+    all_goals first | exact e2.symm | exact e1.symm | exact e3 | skip
+  · intro X _
+    obtain ⟨a, ha⟩ := GeneralLinearGroup.mem_center_iff_val_mem_range_scalar.1 H
+    have hc : (g : Matrix (Fin 2) (Fin 2) k) * X = X * (g : Matrix (Fin 2) (Fin 2) k) := by
+      rw [← ha]; exact (Matrix.scalar_commute a (fun _ => Commute.all _ _) X)
+    rw [Ad, hc, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.mul_one]

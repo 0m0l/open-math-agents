@@ -1,266 +1,100 @@
 import FormalConjectures.ErdosProblems.«282»
 
-open Filter
+section
+open Filter Finset
 open scoped BigOperators
 
-namespace GreedyDenominators
+private def ut (n : ℕ) : ℚ := 1 / (n : ℚ)
+private def wt (s : Finset ℕ) : ℚ := ∑ n ∈ s, ut n
+private def tw (s : Finset ℕ) (m : ℕ) : ℚ := wt (s.filter (m < ·))
+private def alw (s : Finset ℕ) : Set ℕ := {m | m ∈ s ∨ m = 0 ∨ tw s m < ut m}
+private abbrev Ft (s : Finset ℕ) (A : Set ℕ) : Prop := 0 ∉ s ∧ (↑s : Set ℕ) ⊆ A ∧ A ⊆ alw s
+private noncomputable abbrev rm := Erdos282.greedyUnitFractionRem
+private abbrev cn (A : Set ℕ) (x : ℚ) : Set ℕ := {n | n ∈ A ∧ 1 / x ≤ (n : ℚ)}
 
-private def unit (n : ℕ) : ℚ := 1 / (n : ℚ)
+private lemma ut0 {n : ℕ} (hn : 0 < n) : 0 < ut n := one_div_pos.2 (Nat.cast_pos.2 hn)
+private lemma utnn (n : ℕ) : 0 ≤ ut n := one_div_nonneg.2 (Nat.cast_nonneg n)
+private lemma wtm {s t : Finset ℕ} (h : s ⊆ t) : wt s ≤ wt t := sum_le_sum_of_subset_of_nonneg h fun n _ _ => utnn n
+private lemma cpos {A : Set ℕ} {x : ℚ} {n : ℕ} (hx : 0 < x) (hn : n ∈ cn A x) : 0 < n := Nat.cast_pos.1 ((one_div_pos.2 hx).trans_le hn.2)
+private lemma ule {x : ℚ} {n : ℕ} (hx : 0 < x) (hn : 0 < n) : ut n ≤ x ↔ 1 / x ≤ (n : ℚ) := by
+  rw [ut, div_le_iff₀ (Nat.cast_pos.2 hn : (0 : ℚ) < n), div_le_iff₀ hx, mul_comm x (n : ℚ)]
 
-def weight (s : Finset ℕ) : ℚ := ∑ n ∈ s, unit n
+private lemma rem0 A {x : ℚ} (hx : x ≤ 0) t : rm A x t = 0 := by cases t <;> simp [rm, Erdos282.greedyUnitFractionRem, hx]
+private lemma remZ A {x : ℚ} (hx : 0 < x) : rm A x 0 = x - ut (sInf (cn A x)) := by
+  change Erdos282.greedyUnitFractionRem A x 0 = _; rw [Erdos282.greedyUnitFractionRem, if_neg hx.not_ge] <;> rfl
+private lemma remS A {x : ℚ} (hx : 0 < x) t : rm A x (t + 1) = rm (A \ {sInf (cn A x)}) (x - ut (sInf (cn A x))) t := by
+  change Erdos282.greedyUnitFractionRem A x (t + 1) = _; rw [Erdos282.greedyUnitFractionRem, if_neg hx.not_ge] <;> rfl
 
-private def tailWeight (s : Finset ℕ) (m : ℕ) : ℚ :=
-  weight (s.filter fun n => m < n)
-
-/-- The maximal set for the prescribed finite expansion `s`. A positive denominator
-outside `s` is allowed exactly when its reciprocal exceeds the weight of the tail. -/
-def allowed (s : Finset ℕ) : Set ℕ :=
-  {m | m ∈ s ∨ m = 0 ∨ tailWeight s m < unit m}
-
-private abbrev Fits (s : Finset ℕ) (A : Set ℕ) : Prop :=
-  0 ∉ s ∧ (↑s : Set ℕ) ⊆ A ∧ A ⊆ allowed s
-
-private theorem unit_pos {n : ℕ} (hn : 0 < n) : 0 < unit n :=
-  one_div_pos.mpr (Nat.cast_pos.mpr hn)
-
-private theorem unit_nonneg (n : ℕ) : 0 ≤ unit n :=
-  one_div_nonneg.mpr (Nat.cast_nonneg n)
-
-private theorem weight_empty : weight ∅ = 0 := by
-  simp [weight]
-
-private theorem weight_insert {n : ℕ} {s : Finset ℕ} (hn : n ∉ s) :
-    weight (insert n s) = unit n + weight s := by
-  simp [weight, hn]
-
-private theorem weight_nonneg (s : Finset ℕ) : 0 ≤ weight s := by
-  unfold weight
-  exact Finset.sum_nonneg fun n _ => unit_nonneg n
-
-private theorem weight_mono {s t : Finset ℕ} (h : s ⊆ t) : weight s ≤ weight t := by
-  unfold weight
-  exact Finset.sum_le_sum_of_subset_of_nonneg h fun n _ _ => unit_nonneg n
-
-theorem mem_allowed_of_ge (s : Finset ℕ) {m : ℕ} (h : ∀ n ∈ s, n ≤ m) : m ∈ allowed s := by
-  by_cases hm : m = 0
-  · exact Or.inr (Or.inl hm)
-  · refine Or.inr (Or.inr ?_)
-    have hfilter : s.filter (fun n => m < n) = ∅ :=
-      Finset.filter_false_of_mem (fun _ hn => not_lt_of_ge (h _ hn))
-    rw [tailWeight, hfilter, weight_empty]
-    exact unit_pos (Nat.pos_of_ne_zero hm)
-
-private theorem fits_empty (A : Set ℕ) : Fits ∅ A := by
-  refine ⟨by simp, ?_, ?_⟩
-  · intro m hm
-    change m ∈ (∅ : Finset ℕ) at hm
-    simp at hm
-  · intro m _
-    exact mem_allowed_of_ge ∅ (by simp)
-
-private noncomputable abbrev remainder := Erdos282.greedyUnitFractionRem
-
-private abbrev candidates (A : Set ℕ) (x : ℚ) : Set ℕ :=
-  {n | n ∈ A ∧ 1 / x ≤ (n : ℚ)}
-
-private theorem candidate_pos {A : Set ℕ} {x : ℚ} {n : ℕ}
-    (hx : 0 < x) (hn : n ∈ candidates A x) : 0 < n :=
-  Nat.cast_pos.mp ((one_div_pos.mpr hx).trans_le hn.2)
-
-private theorem unit_le_iff {x : ℚ} {n : ℕ} (hx : 0 < x) (hn : 0 < n) :
-    unit n ≤ x ↔ 1 / x ≤ (n : ℚ) := by
-  rw [unit, div_le_iff₀ (Nat.cast_pos.mpr hn : (0 : ℚ) < n), div_le_iff₀ hx,
-    mul_comm x (n : ℚ)]
-
-private theorem rem_nonpos (A : Set ℕ) {x : ℚ} (hx : x ≤ 0) (t : ℕ) :
-    remainder A x t = 0 := by
-  cases t <;> simp [remainder, Erdos282.greedyUnitFractionRem, hx]
-
-private theorem rem_zero (A : Set ℕ) {x : ℚ} (hx : 0 < x) :
-    remainder A x 0 = x - unit (sInf (candidates A x)) := by
-  change Erdos282.greedyUnitFractionRem A x 0 = _
-  rw [Erdos282.greedyUnitFractionRem, if_neg hx.not_ge] <;> rfl
-
-private theorem rem_succ (A : Set ℕ) {x : ℚ} (hx : 0 < x) (t : ℕ) :
-    remainder A x (t + 1) =
-      remainder (A \ {sInf (candidates A x)}) (x - unit (sInf (candidates A x))) t := by
-  change Erdos282.greedyUnitFractionRem A x (t + 1) = _
-  rw [Erdos282.greedyUnitFractionRem, if_neg hx.not_ge] <;> rfl
-
-private theorem rem_without_candidates {x : ℚ} (hx : 0 < x) (t : ℕ) :
-    ∀ A : Set ℕ, ¬ (candidates A x).Nonempty → remainder A x t = x := by
+private lemma remNo {x : ℚ} (hx : 0 < x) t : ∀ A, ¬ (cn A x).Nonempty → rm A x t = x := by
   induction t with
-  | zero =>
-    intro A hA
-    rw [rem_zero A hx, Set.not_nonempty_iff_eq_empty.mp hA, Nat.sInf_empty]
-    simp [unit]
+  | zero => intro A hA; rw [remZ A hx, Set.not_nonempty_iff_eq_empty.1 hA, Nat.sInf_empty]; simp [ut]
   | succ t ih =>
-    intro A hA
-    have hs : sInf (candidates A x) = 0 := by
-      rw [Set.not_nonempty_iff_eq_empty.mp hA, Nat.sInf_empty]
-    rw [rem_succ A hx, hs, show unit 0 = 0 by simp [unit], sub_zero]
-    apply ih
-    rintro ⟨m, hm⟩
-    exact hA ⟨m, hm.1.1, hm.2⟩
+    intro A hA; have hs : sInf (cn A x) = 0 := by rw [Set.not_nonempty_iff_eq_empty.1 hA, Nat.sInf_empty]
+    rw [remS A hx, hs, show ut 0 = 0 by simp [ut], sub_zero]; exact ih _ fun ⟨m, hm⟩ => hA ⟨m, hm.1.1, hm.2⟩
 
-private theorem prepend_footprint {A : Set ℕ} {x : ℚ} {n : ℕ} {s : Finset ℕ}
-    (hx : 0 < x) (hmin : IsLeast (candidates A x) n)
-    (hs : x - unit n = weight s) (hfit : Fits s (A \ {n})) :
-    x = weight (insert n s) ∧ Fits (insert n s) A := by
-  obtain ⟨hs0, hsA, hsAllowed⟩ := hfit
-  have hn : n ∉ s := by
-    intro hns
-    exact (hsA hns).2 (by simp)
-  have hsum : x = weight (insert n s) := by
-    rw [weight_insert hn]
-    linarith only [hs]
-  refine ⟨hsum, ?_, ?_, ?_⟩
-  · rw [Finset.mem_insert]
-    rintro (hzero | hmem)
-    · exact (candidate_pos hx hmin.1).ne' hzero.symm
-    · exact hs0 hmem
-  · intro m hm
-    change m ∈ insert n s at hm
-    rcases Finset.mem_insert.mp hm with rfl | hmem
-    · exact hmin.1.1
-    · exact (hsA hmem).1
-  · intro m hm
-    change m ∈ insert n s ∨ m = 0 ∨ tailWeight (insert n s) m < unit m
-    by_cases hmem : m ∈ insert n s
-    · exact Or.inl hmem
-    by_cases hm0 : m = 0
-    · exact Or.inr (Or.inl hm0)
-    refine Or.inr (Or.inr ?_)
-    by_cases hmn : m < n
-    · have hlt : x < unit m := by
-        apply lt_of_not_ge
-        intro hle
-        have hc : m ∈ candidates A x := ⟨hm, (unit_le_iff hx (Nat.pos_of_ne_zero hm0)).mp hle⟩
-        exact hmn.not_ge (hmin.2 hc)
-      have htail : tailWeight (insert n s) m ≤ x := by
-        rw [hsum]
-        exact weight_mono (Finset.filter_subset _ _)
-      exact htail.trans_lt hlt
-    · have hm' : m ∈ A \ {n} :=
-        ⟨hm, fun heq => hmem (Finset.mem_insert.mpr (Or.inl (Set.mem_singleton_iff.mp heq)))⟩
-      have hmAllowed : m ∈ s ∨ m = 0 ∨ tailWeight s m < unit m := hsAllowed hm'
-      have hbound : tailWeight s m < unit m :=
-        (hmAllowed.resolve_left (fun hs' => hmem (Finset.mem_insert_of_mem hs'))).resolve_left hm0
-      simpa only [tailWeight, Finset.filter_insert, if_neg hmn] using hbound
+private lemma ftE A : Ft ∅ A := ⟨by simp, by simp, fun m _ => if hm : m = 0 then .inr (.inl hm) else .inr (.inr (by simp [tw, wt, ut0 (Nat.pos_of_ne_zero hm)]))⟩
 
-private theorem footprint_of_zero (t : ℕ) :
-    ∀ {A : Set ℕ} {x : ℚ}, 0 ≤ x → remainder A x t = 0 →
-      ∃ s : Finset ℕ, x = weight s ∧ Fits s A := by
-  induction t using Nat.strong_induction_on with
-  | h t ih =>
+private lemma footOf (t : ℕ) : ∀ {A : Set ℕ} {x : ℚ}, 0 ≤ x → rm A x t = 0 → ∃ s : Finset ℕ, x = wt s ∧ Ft s A := by
+  induction t using Nat.strong_induction_on with | h t ih =>
     intro A x hx ht
     by_cases hx0 : x = 0
-    · exact ⟨∅, hx0.trans weight_empty.symm, fits_empty A⟩
+    · exact ⟨∅, hx0.trans (by simp [wt]), ftE A⟩
     have hxpos : 0 < x := lt_of_le_of_ne hx (Ne.symm hx0)
-    have hne : (candidates A x).Nonempty := by
-      by_contra hnone
-      exact hxpos.ne' ((rem_without_candidates hxpos t A hnone).symm.trans ht)
-    let n := sInf (candidates A x)
-    have hleast : IsLeast (candidates A x) n :=
-      ⟨Nat.sInf_mem hne, fun _ hm => Nat.sInf_le hm⟩
-    have hrem : 0 ≤ x - unit n :=
-      sub_nonneg.mpr ((unit_le_iff hxpos (candidate_pos hxpos hleast.1)).mpr hleast.1.2)
-    have htail : ∃ s : Finset ℕ, x - unit n = weight s ∧ Fits s (A \ {n}) := by
+    have hne : (cn A x).Nonempty := by_contra fun hnone => hxpos.ne' ((remNo hxpos t A hnone).symm.trans ht)
+    let n := sInf (cn A x); have hleast : IsLeast (cn A x) n := ⟨Nat.sInf_mem hne, fun _ hm => Nat.sInf_le hm⟩
+    have hrem : 0 ≤ x - ut n := sub_nonneg.2 ((ule hxpos (cpos hxpos hleast.1)).2 hleast.1.2)
+    obtain ⟨s, hs, hs0, hsA, hsAlw⟩ : ∃ s, x - ut n = wt s ∧ Ft s (A \ {n}) := by
       cases t with
-      | zero =>
-        exact ⟨∅, ((rem_zero A hxpos).symm.trans ht).trans weight_empty.symm, fits_empty _⟩
-      | succ t =>
-        exact ih t (Nat.lt_succ_self t) hrem ((rem_succ A hxpos t).symm.trans ht)
-    obtain ⟨s, hsum, hfit⟩ := htail
-    exact ⟨insert n s, prepend_footprint hxpos hleast hsum hfit⟩
+      | zero => exact ⟨∅, ((remZ A hxpos).symm.trans ht).trans (by simp [wt]), ftE _⟩
+      | succ t => exact ih t (Nat.lt_succ_self t) hrem ((remS A hxpos t).symm.trans ht)
+    have hn : n ∉ s := fun hns => (hsA hns).2 rfl
+    have hsum : x = wt (insert n s) := by rw [wt, sum_insert hn]; change x = ut n + wt s; linarith only [hs]
+    refine ⟨insert n s, hsum, fun h => (mem_insert.1 h).elim (fun h0 => (cpos hxpos hleast.1).ne' h0.symm) hs0,
+      fun m hm => (mem_insert.1 hm).elim (fun h => h ▸ hleast.1.1) fun h => (hsA h).1, fun m hm => ?_⟩
+    by_cases hmem : m ∈ insert n s
+    · exact .inl hmem
+    by_cases hm0 : m = 0
+    · exact .inr (.inl hm0)
+    refine .inr (.inr ?_)
+    by_cases hmn : m < n
+    · have hlt : x < ut m := lt_of_not_ge fun hle => hmn.not_ge (hleast.2 ⟨hm, (ule hxpos (Nat.pos_of_ne_zero hm0)).1 hle⟩)
+      exact (hsum ▸ wtm (filter_subset _ _)).trans_lt hlt
+    · have hbound : tw s m < ut m := ((hsAlw ⟨hm, fun heq => hmem (mem_insert.2 (.inl heq))⟩).resolve_left fun hs' => hmem (mem_insert_of_mem hs')).resolve_left hm0
+      simpa only [tw, filter_insert, if_neg hmn] using hbound
 
-private theorem zero_of_footprint (s : Finset ℕ) :
-    ∀ A : Set ℕ, Fits s A → ∀ t : ℕ, s.card ≤ t → remainder A (weight s) t = 0 := by
-  induction s using Finset.induction_on_min with
-  | empty =>
-    intro A _ t _
-    simpa only [weight_empty] using rem_nonpos A (x := 0) le_rfl t
+private lemma zeroOf (s : Finset ℕ) : ∀ A, Ft s A → ∀ t, #s ≤ t → rm A (wt s) t = 0 := by
+  induction s using induction_on_min with
+  | empty => intro A _ t _; simpa [wt] using rem0 A (x := 0) le_rfl t
   | insert n s hmin ih =>
-    intro A hfit t ht
-    obtain ⟨h0, hsub, hallowed⟩ := hfit
+    intro A ⟨h0, hsub, hallowed⟩ t ht
     have hn : n ∉ s := fun hm => (lt_irrefl n) (hmin n hm)
-    have hnpos : 0 < n :=
-      Nat.pos_of_ne_zero fun hn0 => h0 (Finset.mem_insert.mpr (Or.inl hn0.symm))
-    have hnle : unit n ≤ weight (insert n s) := by
-      rw [weight_insert hn]
-      linarith only [weight_nonneg s]
-    have hx : 0 < weight (insert n s) := (unit_pos hnpos).trans_le hnle
-    have hselect : sInf (candidates A (weight (insert n s))) = n := by
-      apply IsLeast.csInf_eq
-      refine ⟨⟨hsub (Finset.mem_insert_self _ _), (unit_le_iff hx hnpos).mp hnle⟩, ?_⟩
-      intro m hm
-      apply le_of_not_gt
-      intro hmn
-      have hlt : ∀ k ∈ insert n s, m < k := by
-        intro k hk
-        rcases Finset.mem_insert.mp hk with rfl | hk'
-        · exact hmn
-        · exact hmn.trans (hmin k hk')
-      have htail : tailWeight (insert n s) m = weight (insert n s) := by
-        rw [tailWeight, Finset.filter_true_of_mem hlt]
-      have hmpos := candidate_pos hx hm
-      have hallow : m ∈ insert n s ∨ m = 0 ∨ tailWeight (insert n s) m < unit m :=
-        hallowed hm.1
-      rcases hallow with hmem | hzero | hbound
+    have hnpos : 0 < n := Nat.pos_of_ne_zero fun hn0 => h0 (mem_insert.2 (.inl hn0.symm))
+    have hwi : wt (insert n s) = ut n + wt s := by simp [wt, hn]
+    have hnle : ut n ≤ wt (insert n s) := hwi ▸ le_add_of_nonneg_right (sum_nonneg fun k _ => utnn k)
+    have hx : 0 < wt (insert n s) := (ut0 hnpos).trans_le hnle
+    have hselect : sInf (cn A (wt (insert n s))) = n := IsLeast.csInf_eq ⟨⟨hsub (mem_insert_self _ _), (ule hx hnpos).1 hnle⟩, fun m hm => le_of_not_gt fun hmn => by
+      have hlt k (hk : k ∈ insert n s) : m < k := (mem_insert.1 hk).elim (fun h => h ▸ hmn) fun hk' => hmn.trans (hmin k hk')
+      have htail : tw (insert n s) m = wt (insert n s) := by rw [tw, filter_true_of_mem hlt]
+      have hmpos := cpos hx hm
+      rcases hallowed hm.1 with hmem | hzero | hbound
       · exact (lt_irrefl m) (hlt m hmem)
       · exact hmpos.ne' hzero
-      · rw [htail] at hbound
-        exact hbound.not_ge ((unit_le_iff hx hmpos).mpr hm.2)
-    have hfit' : Fits s (A \ {n}) := by
-      refine ⟨fun hm => h0 (Finset.mem_insert_of_mem hm), ?_, ?_⟩
-      · intro m hm
-        change m ∈ s at hm
-        exact ⟨hsub (Finset.mem_insert_of_mem hm),
-          fun heq => (hmin m hm).ne' (Set.mem_singleton_iff.mp heq)⟩
-      · intro m hm
-        change m ∈ s ∨ m = 0 ∨ tailWeight s m < unit m
-        have hallow : m ∈ insert n s ∨ m = 0 ∨ tailWeight (insert n s) m < unit m :=
-          hallowed hm.1
-        rcases hallow with hmem | hzero | hbound
-        · refine Or.inl ((Finset.mem_insert.mp hmem).resolve_left ?_)
-          exact fun heq => hm.2 (Set.mem_singleton_iff.mpr heq)
-        · exact Or.inr (Or.inl hzero)
-        · refine Or.inr (Or.inr (lt_of_le_of_lt ?_ hbound))
-          unfold tailWeight
-          exact weight_mono (Finset.filter_subset_filter _ (Finset.subset_insert n s))
-    have hrem : weight (insert n s) - unit n = weight s := by
-      rw [weight_insert hn, add_sub_cancel_left]
-    rw [Finset.card_insert_of_notMem hn] at ht
+      · rw [htail] at hbound; exact hbound.not_ge ((ule hx hmpos).2 hm.2)⟩
+    have hfit' : Ft s (A \ {n}) := ⟨fun hm => h0 (mem_insert_of_mem hm), fun m hm => ⟨hsub (mem_insert_of_mem hm), fun heq => (hmin m hm).ne' heq⟩, fun m hm => by
+      rcases hallowed hm.1 with hmem | hzero | hbound
+      · exact .inl ((mem_insert.1 hmem).resolve_left fun heq => hm.2 heq)
+      · exact .inr (.inl hzero)
+      · exact .inr (.inr ((wtm (filter_subset_filter _ (subset_insert n s))).trans_lt hbound))⟩
+    rw [card_insert_of_notMem hn] at ht
     cases t with
     | zero => omega
-    | succ t =>
-      rw [rem_succ A hx, hselect, hrem]
-      exact ih _ hfit' t (by omega)
+    | succ t => rw [remS A hx, hselect, hwi, add_sub_cancel_left]; exact ih _ hfit' t (by omega)
 
-theorem classification (x : ℚ) (A : Set ℕ) :
-    Erdos282.greedyUnitFractionRem A x =ᶠ[atTop] (0 : ℕ → ℚ) ↔
-      x ≤ 0 ∨ ∃ s : Finset ℕ, x = weight s ∧ 0 ∉ s ∧ (↑s : Set ℕ) ⊆ A ∧ A ⊆ allowed s := by
-  constructor
-  · intro hterm
-    rcases le_or_gt x 0 with hx | hx
-    · exact Or.inl hx
-    · obtain ⟨t, ht⟩ := eventually_atTop.mp hterm
-      exact Or.inr (footprint_of_zero t hx.le (ht t le_rfl))
-  · rintro (hx | ⟨s, rfl, hs0, hsub, hallowed⟩)
-    · exact eventually_atTop.mpr ⟨0, fun t _ => rem_nonpos A hx t⟩
-    · exact eventually_atTop.mpr ⟨s.card, zero_of_footprint s A ⟨hs0, hsub, hallowed⟩⟩
+def OMA.answer : Set (ℚ × Set ℕ) := {p | p.1 ≤ 0 ∨ ∃ s : Finset ℕ, p.1 = wt s ∧ Ft s p.2}
 
-end GreedyDenominators
+theorem OMA.solution : Erdos282.erdos_282.variants.general.answer = OMA.answer → type_of% @Erdos282.erdos_282.variants.general := fun h x A => by
+  rw [h]; simp only [OMA.answer, Set.mem_ofPred_eq]
+  exact ⟨fun hterm => (le_or_gt x 0).elim .inl fun hx => let ⟨t, ht⟩ := eventually_atTop.1 hterm; .inr (footOf t hx.le (ht t le_rfl)),
+    fun h => h.elim (fun hx => eventually_atTop.2 ⟨0, fun t _ => rem0 A hx t⟩) fun ⟨s, hx, hft⟩ => hx ▸ eventually_atTop.2 ⟨#s, zeroOf s A hft⟩⟩
 
-/-- For each finite set `s` of positive denominators, every set between `s` and
-`allowed s` gives a terminating pair with rational coordinate `weight s`. -/
-def OMA.answer : Set (ℚ × Set ℕ) :=
-  {p | p.1 ≤ 0 ∨ ∃ s : Finset ℕ,
-    p.1 = GreedyDenominators.weight s ∧ 0 ∉ s ∧ (↑s : Set ℕ) ⊆ p.2 ∧
-      p.2 ⊆ GreedyDenominators.allowed s}
-
-theorem OMA.solution : Erdos282.erdos_282.variants.general.answer = OMA.answer → type_of% @Erdos282.erdos_282.variants.general := by
-  intro h
-  rw [h]
-  intro x A
-  simpa only [OMA.answer, Set.mem_ofPred_eq] using GreedyDenominators.classification x A
+end

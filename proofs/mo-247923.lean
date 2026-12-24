@@ -1,25 +1,25 @@
 import OMAStatements.S_mo_247923
-import Mathlib.Data.Complex.Basic
-import Mathlib.Algebra.Star.Module
-import Mathlib.Tactic.Module
+import Mathlib.Tactic.Ring
 
 theorem OMA.solution : type_of% @OMA.S_mo_247923.main := by
   intro A _ _ _ _
   constructor
-  · intro p hp hsp
-    dsimp only
-    have hmul : ∀ z w : ℂ,
-        1 + (z * w - 1) • p = (1 + (z - 1) • p) * (1 + (w - 1) • p) := by
-      intro z w
-      simp only [add_mul, mul_add, one_mul, mul_one, smul_mul_smul_comm, hp]
-      module
-    refine ⟨by simp, hmul, fun z hz => ?_⟩
-    have hstar : star (1 + (z - 1) • p) = 1 + (star z - 1) • p := by
-      rw [star_add, star_one, star_smul, star_sub, star_one, hsp]
-    have hzz : z * star z = 1 := by rw [mul_comm]; exact hz
-    constructor
-    · rw [hstar, ← hmul, hz, sub_self, zero_smul, add_zero]
-    · rw [hstar, ← hmul, hzz, sub_self, zero_smul, add_zero]
+  · intro p hp hs
+    let f : ℂ → A := fun z => 1 + (z - 1) • p
+    have h1 : f 1 = 1 := by simp [f]
+    have hm (z w : ℂ) : f (z * w) = f z * f w := by
+      unfold f
+      rw [mul_add, mul_one, add_mul, one_mul, smul_mul_assoc, mul_smul_comm,
+        hp, smul_smul, add_assoc, ← add_smul, ← add_smul]
+      congr 2
+      ring
+    refine ⟨h1, hm, ?_⟩
+    intro z hz
+    have hstar : star (f z) = f (star z) := by
+      simp only [f, star_add, star_one, star_smul, star_sub, hs]
+    change star (f z) * f z = 1 ∧ f z * star (f z) = 1
+    rw [hstar, ← hm, ← hm, mul_comm z (star z), hz, h1]
+    exact ⟨rfl, rfl⟩
   · intro p q _ _ hpq _ z
-    simp only [add_mul, mul_add, one_mul, mul_one, smul_mul_smul_comm, hpq, smul_zero, add_zero,
-      smul_add, add_assoc]
+    rw [smul_add, mul_add, mul_one, add_mul, one_mul, smul_mul_assoc,
+      mul_smul_comm, hpq, smul_zero, smul_zero, add_zero, add_assoc]

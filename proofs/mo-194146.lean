@@ -6,185 +6,142 @@ open scoped Topology
 
 namespace OMA.P_mo_194146
 
-private def evaluation {D : Set ℂ} (z : D) : Hol D →+* ℂ where
-  toFun f := f.val z
-  map_one' := rfl
-  map_zero' := rfl
-  map_add' _ _ := rfl
-  map_mul' _ _ := rfl
+def ev {D : Set ℂ} (z : D) : Hol D →+* ℂ :=
+  (Pi.evalRingHom (fun _ : D => ℂ) z).comp (holomorphicSubring D).subtype
 
-private theorem hol_ext {D : Set ℂ} {a b : Hol D}
-    (h : ∀ z, evaluation z a = evaluation z b) : a = b :=
+lemma hol_ext {D : Set ℂ} {a b : Hol D} (h : ∀ z : D, ev z a = ev z b) : a = b :=
   Subtype.ext (funext h)
 
-private theorem hol_isDomain {D : Set ℂ} (hD : IsOpen D) (hcD : IsConnected D) :
+lemma hol_domain {D : Set ℂ} (ho : IsOpen D) (hc : IsConnected D) :
     IsDomain (Hol D) := by
-  obtain ⟨z, hz⟩ := hcD.nonempty
-  letI : Nontrivial (Hol D) :=
-    ⟨0, 1, fun h => zero_ne_one (congrArg (evaluation ⟨z, hz⟩) h)⟩
-  letI : NoZeroDivisors (Hol D) := ⟨by
-    intro a b hab
-    by_cases ha : a = 0
-    · exact Or.inl ha
-    right
-    have nex : ∃ x : D, evaluation x a ≠ 0 := by
-      by_contra! h
-      exact ha (hol_ext h)
-    obtain ⟨x, hx⟩ := nex
-    obtain ⟨f, hf, hfa⟩ := a.property
-    obtain ⟨g, hg, hgb⟩ := b.property
-    have hfx : f x ≠ 0 := by simpa [evaluation, hfa x] using hx
-    have hne : ∀ᶠ t in 𝓝 (x : ℂ), f t ≠ 0 :=
-      ((hf x x.property).continuousWithinAt.continuousAt (hD.mem_nhds x.property))
-        (isOpen_ne.mem_nhds hfx)
-    have he : g =ᶠ[𝓝 (x : ℂ)] (fun _ => 0) := by
-      filter_upwards [hne, hD.mem_nhds x.property] with t ht hn
-      have hp : f t * g t = 0 := by
-        have h := congrArg (evaluation (⟨t, hn⟩ : D)) hab
-        simp only [map_mul, map_zero] at h
-        change a.val ⟨t, hn⟩ * b.val ⟨t, hn⟩ = 0 at h
-        rwa [hfa ⟨t, hn⟩, hgb ⟨t, hn⟩] at h
-      exact (mul_eq_zero.mp hp).resolve_left ht
-    have hgz := (hg.analyticOnNhd hD).eqOn_of_preconnected_of_eventuallyEq
-      analyticOnNhd_const hcD.isPreconnected x.property he
-    apply hol_ext
-    intro y
-    exact (hgb y).trans (hgz y.property)⟩
-  exact NoZeroDivisors.to_isDomain (Hol D)
-
-private theorem isUnit_iff_no_zero {D : Set ℂ} (a : Hol D) :
-    IsUnit a ↔ ∀ z, evaluation z a ≠ 0 := by
-  constructor
-  · intro ha z
-    exact (ha.map (evaluation z)).ne_zero
-  · intro ha
-    obtain ⟨g, hg, hga⟩ := a.property
-    have hn (z : ℂ) (hz : z ∈ D) : g z ≠ 0 := by
-      exact hga ⟨z, hz⟩ ▸ ha ⟨z, hz⟩
-    let b : Hol D := ⟨fun z => (a.val z)⁻¹,
-      ⟨fun z => (g z)⁻¹, hg.inv hn, fun z => congrArg Inv.inv (hga z)⟩⟩
-    apply IsUnit.of_mul_eq_one b
-    apply hol_ext
-    intro z
-    exact mul_inv_cancel₀ (ha z)
-
-private theorem pullback_injective {D U : Set ℂ}
-    (hD : IsOpen D) (hcD : IsConnected D) (hU : IsOpen U) (hcU : IsConnected U)
-    (F : ℂ → ℂ) (hF : DifferentiableOn ℂ F U) (hUD : MapsTo F U D)
-    (hnc : ∃ x ∈ U, ∃ y ∈ U, F x ≠ F y) :
-    Function.Injective (pullback F hF hUD) := by
-  obtain ⟨x, hx, y, hy, hxy⟩ := hnc
-  have hopen : IsOpen (F '' U) := by
-    rcases (hF.analyticOnNhd hU).is_constant_or_isOpen hcU.isPreconnected with h | h
-    · obtain ⟨w, hw⟩ := h
-      exact False.elim (hxy ((hw x hx).trans (hw y hy).symm))
-    · exact h U subset_rfl hU
+  obtain ⟨x, hx⟩ := hc.nonempty
+  letI : Nontrivial (Hol D) := ⟨⟨0, 1, fun h => (zero_ne_one : (0 : ℂ) ≠ 1) (by
+    simpa only [map_zero, map_one] using congrArg (ev ⟨x, hx⟩) h)⟩⟩
+  rw [isDomain_iff_noZeroDivisors_and_nontrivial]
+  refine ⟨⟨?_⟩, inferInstance⟩
   intro a b hab
+  by_cases ha : a = 0
+  · exact Or.inl ha
+  right
   obtain ⟨f, hf, hfa⟩ := a.property
   obtain ⟨g, hg, hgb⟩ := b.property
-  have he : f =ᶠ[𝓝 (F x)] g := by
-    filter_upwards [hopen.mem_nhds (mem_image_of_mem F hx)] with t ht
-    obtain ⟨w, hw, rfl⟩ := ht
-    have h := congrArg (evaluation (⟨w, hw⟩ : U)) hab
-    change a.val ⟨F w, hUD hw⟩ = b.val ⟨F w, hUD hw⟩ at h
-    exact (hfa _).symm.trans (h.trans (hgb _))
-  have heq := (hf.analyticOnNhd hD).eqOn_of_preconnected_of_eventuallyEq
-    (hg.analyticOnNhd hD) hcD.isPreconnected (hUD hx) he
-  apply hol_ext
-  intro z
-  exact (hfa z).trans ((heq z.property).trans (hgb z).symm)
-
-private theorem unit_criterion {R S : Type*} [CommRing R] [CommRing S] [IsBezout R]
-    (φ : R →+* S) (hi : Function.Injective φ) (hf : φ.Flat) :
-    φ.FaithfullyFlat ↔ ∀ a, IsUnit (φ a) → IsUnit a := by
-  classical
-  letI : Algebra R S := φ.toAlgebra
-  change Module.FaithfullyFlat R S ↔ _
-  change Module.Flat R S at hf
-  rw [Module.FaithfullyFlat.iff_flat_and_ideal_smul_eq_top]
-  have hmap (I : Ideal R) :
-      I • (⊤ : Submodule R S) = ⊤ ↔ I.map φ = ⊤ := by
-    rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_eq_top_iff]
-    rfl
-  constructor
-  · intro ⟨_, h⟩ a ha
-    apply Ideal.span_singleton_eq_top.mp
-    apply h
-    apply (hmap _).mpr
-    rw [Ideal.map_span, Set.image_singleton, Ideal.span_singleton_eq_top]
-    exact ha
-  · intro h
-    refine ⟨hf, fun I hI => ?_⟩
-    have ht := (hmap I).mp hI
-    rw [← Ideal.span_eq I, Ideal.map_span] at ht
-    obtain ⟨v, hv, hvtop⟩ := (Ideal.span_eq_top_iff_finite _).mp ht
-    let w := v.preimage φ hi.injOn
-    let J : Ideal R := Ideal.span (w : Set R)
-    have hJI : J ≤ I := by
-      apply Ideal.span_le.mpr
-      intro x hx
-      have hx' : φ x ∈ v := Finset.mem_preimage.mp hx
-      obtain ⟨y, hy, he⟩ := hv hx'
-      exact hi he ▸ hy
-    have hmaptop : J.map φ = ⊤ := by
-      change (Ideal.span (w : Set R)).map φ = ⊤
-      rw [Ideal.map_span]
-      apply top_unique
-      rw [← hvtop]
-      apply Ideal.span_mono
-      intro z hz
-      obtain ⟨x, _, rfl⟩ := hv hz
-      exact ⟨x, Finset.mem_preimage.mpr hz, rfl⟩
-    letI : J.IsPrincipal := IsBezout.isPrincipal_of_FG J ⟨w, rfl⟩
-    let g := Submodule.IsPrincipal.generator J
-    have hg : Ideal.span ({g} : Set R) = J := Ideal.span_singleton_generator J
-    rw [← hg, Ideal.map_span, Set.image_singleton, Ideal.span_singleton_eq_top] at hmaptop
-    have hJtop : J = ⊤ := hg ▸ Ideal.span_singleton_eq_top.mpr (h g hmaptop)
-    exact top_unique (hJtop ▸ hJI)
-
-theorem application {D U : Set ℂ}
-    (hD : IsOpen D) (hcD : IsConnected D) (hU : IsOpen U) (hcU : IsConnected U)
-    [IsBezout (Hol D)]
-    (F : ℂ → ℂ) (hF : DifferentiableOn ℂ F U) (hUD : MapsTo F U D)
-    (hnc : ∃ x ∈ U, ∃ y ∈ U, F x ≠ F y) :
-    (pullback F hF hUD).Flat ∧
-      ((pullback F hF hUD).FaithfullyFlat ↔ SurjOn F U D) := by
-  let φ := pullback F hF hUD
-  have hi : Function.Injective φ := pullback_injective hD hcD hU hcU F hF hUD hnc
-  letI : IsDomain (Hol D) := hol_isDomain hD hcD
-  letI : IsDomain (Hol U) := hol_isDomain hU hcU
-  letI : Algebra (Hol D) (Hol U) := φ.toAlgebra
-  letI : Module.IsTorsionFree (Hol D) (Hol U) :=
-    Module.isTorsionFree_iff_algebraMap_injective.mpr hi
-  have hf : φ.Flat := by
-    change Module.Flat (Hol D) (Hol U)
-    exact Module.Flat.flat_iff_torsion_eq_bot_of_isBezout.mpr
-      (Submodule.isTorsionFree_iff_torsion_eq_bot.mp inferInstance)
-  refine ⟨hf, ?_⟩
-  rw [unit_criterion φ hi hf]
-  constructor
-  · intro hu y hy
-    by_contra hn
-    let a : Hol D := ⟨fun z => z.val - y,
-      ⟨fun z => z - y, differentiableOn_id.sub (differentiableOn_const y), fun _ => rfl⟩⟩
-    have hau : IsUnit (φ a) := by
-      apply (isUnit_iff_no_zero (φ a)).mpr
-      intro z hz
-      change F z.val - y = 0 at hz
-      exact hn ⟨z, z.property, sub_eq_zero.mp hz⟩
-    have hbad := (isUnit_iff_no_zero a).mp (hu a hau) ⟨y, hy⟩
-    exact hbad (sub_self y)
-  · intro hs a ha
-    apply (isUnit_iff_no_zero a).mpr
+  have h : ∀ z ∈ D, f z * g z = 0 := by
     intro z hz
-    obtain ⟨w, hw, he⟩ := hs z.property
-    have hh := (isUnit_iff_no_zero (φ a)).mp ha ⟨w, hw⟩
-    apply hh
-    change a.val ⟨F w, hUD hw⟩ = 0
-    have hz' : (⟨F w, hUD hw⟩ : D) = z := Subtype.ext he
-    exact hz' ▸ hz
+    have hh := congrArg (ev ⟨z, hz⟩) hab
+    change a.val ⟨z, hz⟩ * b.val ⟨z, hz⟩ = 0 at hh
+    rwa [hfa, hgb] at hh
+  have hn : ∃ z ∈ D, f z ≠ 0 := by
+    by_contra! hn
+    apply ha
+    apply hol_ext
+    intro z
+    exact (hfa z).trans (hn z z.property)
+  obtain ⟨z, hz, hfz⟩ := hn
+  have he : ∀ᶠ w in 𝓝 z, g w = (0 : ℂ) := by
+    filter_upwards [ho.mem_nhds hz,
+      (hf.continuousOn.continuousAt (ho.mem_nhds hz)).eventually_ne hfz] with w hw hfw
+    exact (mul_eq_zero.mp (h w hw)).resolve_left hfw
+  have hg0 := (hg.analyticOnNhd ho).eqOn_zero_of_preconnected_of_eventuallyEq_zero
+    hc.isPreconnected hz he
+  apply hol_ext
+  intro w
+  exact (hgb w).trans (hg0 w.property)
+
+lemma unit_iff {D : Set ℂ} (a : Hol D) : IsUnit a ↔ ∀ z : D, ev z a ≠ 0 := by
+  constructor
+  · intro ha z
+    exact (ha.map (ev z)).ne_zero
+  · intro ha
+    obtain ⟨g, hg, hga⟩ := a.property
+    have hn : ∀ z ∈ D, g z ≠ 0 := fun z hz => by
+      rw [← hga ⟨z, hz⟩]
+      exact ha ⟨z, hz⟩
+    let b : Hol D := ⟨fun z => (g z)⁻¹, ⟨fun z => (g z)⁻¹, hg.inv hn, fun _ => rfl⟩⟩
+    refine isUnit_iff_exists_inv.mpr ⟨b, hol_ext fun z => ?_⟩
+    change a.val z * (g z)⁻¹ = 1
+    rw [hga]
+    exact mul_inv_cancel₀ (hn z z.property)
 
 end OMA.P_mo_194146
 
-theorem OMA.solution : type_of% @OMA.S_mo_194146.main :=
-  OMA.P_mo_194146.application
+open OMA.P_mo_194146
+
+theorem OMA.solution : type_of% @OMA.S_mo_194146.main := by
+  classical
+  intro D U hoD hcD hoU hcU _ F hF hUD hn
+  let f := pullback F hF hUD
+  letI : IsDomain (Hol D) := hol_domain hoD hcD
+  letI : IsDomain (Hol U) := hol_domain hoU hcU
+  have hopen : IsOpen (F '' U) := by
+    rcases (hF.analyticOnNhd hoU).is_constant_or_isOpen hcU.isPreconnected with h | h
+    · obtain ⟨x, hx, y, hy, hxy⟩ := hn
+      obtain ⟨w, hw⟩ := h
+      exact (hxy ((hw x hx).trans (hw y hy).symm)).elim
+    · exact h U Subset.rfl hoU
+  have hf : Function.Injective f := by
+    intro a b hab
+    obtain ⟨g, hg, hga⟩ := a.property
+    obtain ⟨k, hk, hkb⟩ := b.property
+    have hEq : ∀ z ∈ F '' U, g z = k z := by
+      rintro z ⟨w, hw, rfl⟩
+      have hh := congrArg (ev ⟨w, hw⟩) hab
+      change a.val ⟨F w, hUD hw⟩ = b.val ⟨F w, hUD hw⟩ at hh
+      rwa [hga, hkb] at hh
+    obtain ⟨x, hx⟩ := hcU.nonempty
+    have he : ∀ᶠ z in 𝓝 (F x), g z = k z := by
+      filter_upwards [hopen.mem_nhds (mem_image_of_mem F hx)] with z hz
+      exact hEq z hz
+    have h := (hg.analyticOnNhd hoD).eqOn_of_preconnected_of_eventuallyEq
+      (hk.analyticOnNhd hoD) hcD.isPreconnected (hUD hx) he
+    exact hol_ext fun z => (hga z).trans ((h z.property).trans (hkb z).symm)
+  letI : Algebra (Hol D) (Hol U) := f.toAlgebra
+  have hflat : Module.Flat (Hol D) (Hol U) := by
+    rw [Module.Flat.flat_iff_torsion_eq_bot_of_isBezout, ← Submodule.isTorsionFree_iff_torsion_eq_bot]
+    apply Module.IsTorsionFree.of_smul_eq_zero
+    intro a b hab
+    change f a * b = 0 at hab
+    exact (mul_eq_zero.mp hab).imp_left fun h => hf (h.trans (map_zero f).symm)
+  change f.Flat ∧ (f.FaithfullyFlat ↔ SurjOn F U D)
+  refine ⟨hflat, ?_⟩
+  change Module.FaithfullyFlat (Hol D) (Hol U) ↔ _
+  rw [Module.FaithfullyFlat.iff_flat_and_proper_ideal]
+  have hiff (I : Ideal (Hol D)) :
+      I • (⊤ : Submodule (Hol D) (Hol U)) = ⊤ ↔ I.map f = ⊤ := by
+    rw [Ideal.smul_top_eq_map]
+    exact Submodule.restrictScalars_eq_top_iff _ _ _
+  simp only [hflat, true_and]
+  constructor
+  · intro h z hz
+    by_contra hnz
+    let a : Hol D := ⟨fun w => w.val - z,
+      ⟨fun w => w - z, differentiableOn_id.sub (differentiableOn_const z), fun _ => rfl⟩⟩
+    have hna : ¬ IsUnit a := fun hu => (unit_iff a).mp hu ⟨z, hz⟩ (sub_self z)
+    have huf : IsUnit (f a) := (unit_iff _).mpr fun w => by
+      change F w - z ≠ 0
+      exact sub_ne_zero.mpr fun e => hnz ⟨w, w.property, e⟩
+    have hh := h (Ideal.span {a}) (fun e => hna (Ideal.span_singleton_eq_top.mp e))
+    apply hh
+    apply (hiff _).mpr
+    rw [Ideal.map_span, Set.image_singleton, Ideal.span_singleton_eq_top]
+    exact huf
+  · intro hs I hI hi
+    have hi := (hiff I).mp hi
+    rw [← Ideal.span_eq I, Ideal.map_span] at hi
+    obtain ⟨s, hsI, hst⟩ := (Ideal.span_eq_top_iff_finite _).mp hi
+    obtain ⟨t, htI, htfin, hts⟩ := s.finite_toSet.exists_subset_finite_image_eq hsI
+    have hp : (Ideal.span t).IsPrincipal := IsBezout.isPrincipal_of_FG _ (Submodule.fg_span htfin)
+    obtain ⟨a, ha⟩ := hp.principal
+    have hle : Ideal.span t ≤ I := Ideal.span_le.mpr htI
+    have hmap : (Ideal.span t).map f = ⊤ := by
+      rw [Ideal.map_span, hts, hst]
+    rw [ha, Ideal.map_span, Set.image_singleton, Ideal.span_singleton_eq_top] at hmap
+    have hua : IsUnit a := (unit_iff a).mpr fun z => by
+      obtain ⟨w, hw, he⟩ := hs z.property
+      have hv := (unit_iff _).mp hmap ⟨w, hw⟩
+      change a.val ⟨F w, hUD hw⟩ ≠ 0 at hv
+      have hzz : (⟨F w, hUD hw⟩ : D) = z := Subtype.ext he
+      rwa [hzz] at hv
+    rw [ha] at hle
+    change Ideal.span {a} ≤ I at hle
+    rw [Ideal.span_singleton_eq_top.mpr hua] at hle
+    exact hI (top_le_iff.mp hle)

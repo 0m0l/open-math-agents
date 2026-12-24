@@ -7,10 +7,6 @@ namespace A238736
 
 open OMA.S_oeis_a238736 QuadraticAlgebra
 
-private theorem finite_cases (p : ℕ) (hp : p ≤ 31) :
-    IsBalancingWieferichPrime p ↔ p = 13 ∨ p = 31 := by
-  interval_cases p <;> unfold IsBalancingWieferichPrime pellQuotient <;> decide +kernel
-
 private theorem pell_power_cast (R : Type) [CommRing R] :
     ∀ n : ℕ, ((⟨1, 1⟩ : QuadraticAlgebra R 2 0) ^ n).im = (pell n : R)
   | 0 => by simp [pell, QuadraticAlgebra.im_one]
@@ -147,21 +143,8 @@ private theorem balancing_equiv (p : ℕ) (hp : p.Prime) :
   let P := pell n
   let Q := ((⟨1, 1⟩ : QuadraticAlgebra ℤ 2 0) ^ n).re
   have hd : (p : ℤ) ∣ P := pell_divisibility p hp
-  have hq : P / (p : ℤ) * (p : ℤ) = P := Int.ediv_mul_cancel hd
-  have hp0 : (p : ℤ) ≠ 0 := by exact_mod_cast hp.ne_zero
-  have he : (p : ℤ) ∣ P / (p : ℤ) ↔ (p : ℤ) ^ 2 ∣ P := by
-    constructor
-    · rintro ⟨k, hk⟩
-      refine ⟨k, ?_⟩
-      rw [← hq, hk]
-      ring
-    · rintro ⟨k, hk⟩
-      refine ⟨k, ?_⟩
-      apply mul_right_cancel₀ hp0
-      rw [hq, hk]
-      ring
   change (p.Prime ∧ (p : ℤ) ∣ P / (p : ℤ)) ↔ (p : ℤ) ^ 2 ∣ balancing n
-  rw [and_iff_right hp, he, balancing_factor n]
+  rw [and_iff_right hp, Int.dvd_div_iff_mul_dvd hd, ← sq, balancing_factor n]
   change ((p : ℤ) ^ 2 ∣ P) ↔ (p : ℤ) ^ 2 ∣ Q * P
   constructor
   · intro h
@@ -180,9 +163,5 @@ private theorem balancing_equiv (p : ℕ) (hp : p.Prime) :
 
 end A238736
 
-theorem OMA.rootSolution_oeis_a238736 : type_of% @OMA.S_oeis_a238736.main :=
-  ⟨fun p hp => ⟨A238736.pell_divisibility p hp, A238736.balancing_equiv p hp⟩,
-    A238736.finite_cases⟩
-
 theorem OMA.solution : OMA.R_oeis_a238736_R1.H1 :=
-  OMA.rootSolution_oeis_a238736.1
+  fun p hp => ⟨A238736.pell_divisibility p hp, A238736.balancing_equiv p hp⟩

@@ -25,23 +25,33 @@ permissions:
 
 jobs:
   analyze:
+    if: github.repository == 'lefttosolve2/open-math-agents'
     name: Analyze (python)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       # Keep Python sources and dependencies even alongside the Lean files.
-      - uses: actions/checkout@v6
-        with:
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
+      - name: Read the files (as many times as GitHub refuses, for 15 minutes)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATTERNS: |
             /*
             !/proofs/**/*.lean
             !/statements/**/*.lean
             !/reductions/**/*.lean
+        run: |
+          curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - -H "Accept: application/vnd.github.raw+json" \
+            -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$GITHUB_SHA" \
+            <<< "header = \"Authorization: Bearer $GH_TOKEN\""
+          bash "$RUNNER_TEMP/read_tree.sh" sparse
       - uses: github/codeql-action/init@v4
+        # Save nothing to the Actions cache: its 10 GB hold the Lean build, and each push added new CodeQL entries.
+        env:
+          CODEQL_OVERLAY_DATABASE_MODE: none
         with:
           languages: python
           build-mode: none
+          trap-caching: false
       - uses: github/codeql-action/analyze@v4
         with:
           category: /language:python

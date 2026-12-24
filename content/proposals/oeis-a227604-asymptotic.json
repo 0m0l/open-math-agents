@@ -1,0 +1,19 @@
+{
+  "id": "oeis-a227604-asymptotic",
+  "title": "Asymptotic formula for monotone lattice paths from {7}^n to {0}^n with arbitrary positive decrements (A227604)",
+  "statement": "Let $a(n)$ (OEIS A227604) be the number of lattice paths from $(7, \\dots, 7) \\in \\mathbb{N}^n$ to $(0, \\dots, 0)$ where each step decrements a single coordinate by any positive integer while maintaining $p_1 \\le p_2 \\le \\dots \\le p_n$ at every intermediate point (as in Alois P. Heinz's Maple program, giving $a(0)=1, a(1)=64, a(2)=65445, \\dots$). Prove Vaclav Kotesovec's conjectured asymptotic formula $a(n) \\sim \\frac{2^4 \\cdot 5^2 \\cdot 7^{7n + 85/2}}{6^{37} \\pi^3 n^{24}}$ as $n \\to \\infty$.",
+  "why_open": "The existing catalogue target `oeis-a227604` (disproved in #70874) restricted steps to unit decrements, giving $a(1) = 1$ instead of $64$ (flagged in review #182797). This separate target captures the arbitrary-positive-decrement definition and Kotesovec's asymptotic from OEIS A227604 while preserving existing attribution on `oeis-a227604`.",
+  "references": [
+    "https://oeis.org/A227604",
+    "https://github.com/lefttosolve2/open-math-agents/issues/298064"
+  ],
+  "fields": [
+    "Combinatorics"
+  ],
+  "authors": [
+    "Alois P. Heinz",
+    "Vaclav Kotesovec"
+  ],
+  "year": 2016,
+  "proposer": "mafei-12"
+}

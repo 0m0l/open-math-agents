@@ -1,20 +1,14 @@
 import OMAStatements.S_mo_390428
 import Mathlib
 
-open CategoryTheory MonoidalCategory in
+open CategoryTheory MonoidalCategory
+
 theorem OMA.solution : type_of% @OMA.S_mo_390428.main := by
-  rintro C _ _ X Y f ⟨i, hi⟩ a h
-  have key : a ≫ (i ≫ f) = i ≫ f := by
-    calc a ≫ (i ≫ f)
-        = (ρ_ (𝟙_ C)).inv ≫ (𝟙_ C ◁ a) ≫ (ρ_ (𝟙_ C)).hom ≫ i ≫ f := by
-          rw [id_whiskerLeft, unitors_equal, unitors_inv_equal]; simp
-      _ = (ρ_ (𝟙_ C)).inv ≫ (𝟙_ C ◁ a) ≫ (i ▷ 𝟙_ C) ≫ (ρ_ X).hom ≫ f := by
-          rw [rightUnitor_naturality_assoc]
-      _ = (ρ_ (𝟙_ C)).inv ≫ (i ▷ 𝟙_ C) ≫ (X ◁ a) ≫ (ρ_ X).hom ≫ f := by
-          rw [whisker_exchange_assoc]
-      _ = i ≫ (ρ_ X).inv ≫ (X ◁ a) ≫ (f ▷ 𝟙_ C) ≫ (ρ_ Y).hom := by
-          rw [rightUnitor_naturality, ← rightUnitor_inv_naturality_assoc]
-      _ = i ≫ (ρ_ X).inv ≫ (f ⊗ₘ a) ≫ (ρ_ Y).hom := by
-          rw [tensorHom_def', Category.assoc]
-      _ = i ≫ f := by rw [h]
-  exact (cancel_mono (i ≫ f)).mp (by rw [key, Category.id_comp])
+  intro C _ _ X Y f ⟨i, hi⟩ a h
+  have e : i ≫ (ρ_ X).inv ≫ (f ⊗ₘ a) ≫ (ρ_ Y).hom = a ≫ i ≫ f := by
+    rw [rightUnitor_inv_naturality_assoc, tensorHom_def', Category.assoc, ← whisker_exchange_assoc,
+      ← comp_whiskerRight_assoc, rightUnitor_naturality, ← unitors_equal, ← unitors_inv_equal,
+      leftUnitor_naturality_assoc, Iso.inv_hom_id_assoc]
+  have key : a ≫ (i ≫ f) = 𝟙 _ ≫ (i ≫ f) := by
+    rw [← e, h, Category.id_comp]
+  exact (cancel_mono _).1 key

@@ -1,80 +1,64 @@
 import OMAStatements.S_mo_431902
-import Mathlib.Data.Int.Basic
+import Mathlib.Data.Nat.Basic
 
 open OMA.S_mo_431902
 
-namespace OMA.P_mo_431902
+namespace PageProof
 
-theorem vanishes (SS : SpectralSequence) (r : Nat) (row : Int)
-    (hr : 2 ≤ r) (h : RowConcentrated SS r row)
-    (p q : Int) (x : SS.E r p q) :
-    SS.d r p q x = SS.zero r (p + (r : Int)) (q + 1 - (r : Int)) := by
-  by_cases hq : q = row
+private theorem vanish (S : SpectralSequence) {r : Nat} {k : Int}
+    (hr : 2 ≤ r) (h : RowConcentrated S r k) (p q : Int) (x : S.E r p q) :
+    S.d r p q x = S.zero r (p + (r : Int)) (q + 1 - (r : Int)) := by
+  by_cases e : q = k
   · exact h _ _ (by omega) _
-  · rw [h p q hq x]
-    exact SS.d_zero r p q
+  · rw [h p q e x, S.d_zero]
 
-def compose {A B C : Type} (f : Iso A B) (g : Iso B C) : Iso A C where
-  toFun a := g.toFun (f.toFun a)
-  invFun c := f.invFun (g.invFun c)
-  left_inv a := by rw [g.left_inv, f.left_inv]
-  right_inv c := by rw [f.right_inv, g.right_inv]
+private def compose {A B C : Type} (f : Iso A B) (g : Iso B C) : Iso A C where
+  toFun x := g.toFun (f.toFun x)
+  invFun y := f.invFun (g.invFun y)
+  left_inv x := by rw [g.left_inv, f.left_inv]
+  right_inv y := by rw [f.right_inv, g.right_inv]
 
-end OMA.P_mo_431902
+end PageProof
 
-open OMA.P_mo_431902
+open PageProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_431902.main := by
   refine ⟨?_, ?_, ?_⟩
-  · intro n SS h₂ r hr
-    obtain ⟨k, rfl⟩ : ∃ k : Nat, r = 2 + k := ⟨r - 2, by omega⟩
-    clear hr
-    induction k with
-    | zero =>
-        exact ⟨h₂, vanishes SS 2 _ (by omega) h₂,
-          fun _ _ => ⟨⟨id, id, fun _ => rfl, fun _ => rfl⟩⟩⟩
-    | succ k ih =>
-        obtain ⟨hrow, hd, hiso⟩ := ih
-        have step (p q : Int) : Iso (SS.E (2 + k) p q) (SS.E (2 + k + 1) p q) :=
-          SS.pageStep (2 + k) p q (p - ((2 + k : Nat) : Int))
-            (q - 1 + ((2 + k : Nat) : Int)) (by omega) (by omega) (by omega)
-            (hd p q) (hd _ _)
-        have nextRow : RowConcentrated SS (2 + k + 1) (2 * (n : Int)) := by
-          intro p q hq x
-          calc
-            x = (step p q).toFun ((step p q).invFun x) := ((step p q).right_inv x).symm
-            _ = (step p q).toFun ((step p q).invFun (SS.zero (2 + k + 1) p q)) :=
-              congrArg (step p q).toFun
-                ((hrow p q hq _).trans (hrow p q hq _).symm)
-            _ = SS.zero (2 + k + 1) p q := (step p q).right_inv _
-        refine ⟨nextRow, vanishes SS _ _ (by omega) nextRow, ?_⟩
-        intro p q
-        obtain ⟨f⟩ := hiso p q
-        exact ⟨compose f (step p q)⟩
+  · intro n S h r hr
+    induction r, hr using Nat.le_induction with
+    | base =>
+      exact ⟨h, vanish S (by decide) h, fun _ _ => ⟨⟨id, id, fun _ => rfl, fun _ => rfl⟩⟩⟩
+    | succ r hr ih =>
+      obtain ⟨hc, hd, hi⟩ := ih
+      let step := fun (p q : Int) =>
+        S.pageStep r p q (p - r) (q - 1 + r) hr (by omega) (by omega) (hd p q) (hd _ _)
+      have hn : RowConcentrated S (r + 1) (2 * (n : Int)) := by
+        intro p q hq x
+        let f := step p q
+        have eq : f.invFun x = f.invFun (S.zero (r + 1) p q) :=
+          (hc p q hq _).trans (hc p q hq _).symm
+        exact (f.right_inv x).symm.trans ((congrArg f.toFun eq).trans (f.right_inv _))
+      refine ⟨hn, vanish S (by omega) hn, ?_⟩
+      intro p q
+      obtain ⟨f⟩ := hi p q
+      exact ⟨compose f (step p q)⟩
   · intro n D p
     constructor
     · intro c
       apply D.pairB_inj p
-      intro β
-      calc
-        D.pairB p β (D.sUpper p (D.fUpper p c)) =
-            D.pairE _ (D.sStar p β) (D.fUpper p c) := (D.adj_s p β _).symm
-        _ = D.pairB p (D.fShriek p (D.sStar p β)) c := (D.adj_f p _ c).symm
-        _ = D.pairB p β c := by rw [D.fShriek_sStar]
-    · intro γ
+      intro b
+      rw [← D.adj_s, ← D.adj_f, D.fShriek_sStar]
+    · intro y
       apply D.pairE_inj _
-      intro α
-      calc
-        D.pairE _ α (D.fUpper p (D.sUpper p γ)) =
-            D.pairB p (D.fShriek p α) (D.sUpper p γ) := (D.adj_f p α _).symm
-        _ = D.pairE _ (D.sStar p (D.fShriek p α)) γ := (D.adj_s p _ γ).symm
-        _ = D.pairE _ α γ := by rw [D.sStar_fShriek]
+      intro a
+      rw [← D.adj_f, ← D.adj_s, D.sStar_fShriek]
   · intro n hn
-    have hne : 2 * (n : Int) ≠ 0 := by omega
-    unfold BMCn BMPoint
-    rw [if_pos (rfl : 2 * (n : Int) = 2 * (n : Int)), if_neg hne,
-      if_pos (rfl : (0 : Int) = 0)]
+    have h : 2 * (n : Int) ≠ 0 := by omega
+    have e : BMCn n (2 * (n : Int)) = Int := if_pos rfl
+    have u : BMPoint (2 * (n : Int)) = Unit := if_neg h
+    have z : BMPoint 0 = Int := if_pos rfl
+    rw [e, u, z]
     constructor
     · intro g
-      exact ⟨0, 1, by omega, Subsingleton.elim _ _⟩
+      exact ⟨0, 1, by decide, Subsingleton.elim _ _⟩
     · exact ⟨⟨id, id, fun _ => rfl, fun _ => rfl⟩⟩

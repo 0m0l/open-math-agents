@@ -1,91 +1,49 @@
 import OMAStatements.S_mo_209414
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_209414
+theorem OMA.S_mo_209414.green_zero (g : ℝ → ℝ) (hg : ContDiff ℝ 1 g) (f : ℝ → ℝ)
+    (hf : OMA.S_mo_209414.Test f) :
+    ∫ x in (0 : ℝ)..1, deriv f x * deriv g x + deriv (deriv f) x * g x = 0 := by
+  obtain ⟨hf2, -, -, h0, h1⟩ := hf
+  have hdf : ContDiff ℝ 1 (deriv f) := hf2.iterate_deriv' 1 1
+  have hdf' : Differentiable ℝ (deriv f) := hdf.differentiable one_ne_zero
+  have hgd : Differentiable ℝ g := hg.differentiable one_ne_zero
+  have hcont1 : Continuous (deriv (deriv f)) := hdf.continuous_deriv le_rfl
+  have hcont2 : Continuous (deriv g) := hg.continuous_deriv le_rfl
+  have hcontf : Continuous (deriv f) := hdf.continuous
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun x => deriv f x * g x)]
+  · simp [h0, h1]
+  · intro x _
+    have := (hdf' x).hasDerivAt.mul (hgd x).hasDerivAt
+    rw [add_comm]; exact this
+  · apply Continuous.intervalIntegrable
+    exact (hcontf.mul hcont2).add (hcont1.mul hgd.continuous)
 
 theorem OMA.solution : type_of% @OMA.S_mo_209414.main := by
-  constructor
-  · intro g hg
-    have hgreen : ∀ b : ℝ × ℝ, GreenIdentity g b := by
+  refine ⟨fun g hg => ?_, ?_⟩
+  · have hall : ∀ b : ℝ × ℝ, OMA.S_mo_209414.GreenIdentity g b := by
       intro b f hf
-      rcases hf with ⟨hf, _, _, hdf0, hdf1⟩
-      have hdf_cont : ContDiff ℝ 1 (deriv f) := by
-        have hf' : ContDiff ℝ ((1 : ℕ) + 1) f := by
-          norm_num
-          exact hf
-        exact (contDiff_succ_iff_deriv.mp hf').2.2
-      have hdf2_cont : Continuous (deriv (deriv f)) :=
-        hdf_cont.continuous_deriv (by norm_num)
-      have hdg_cont : Continuous (deriv g) :=
-        hg.continuous_deriv (by norm_num)
-      have hprod : ∀ x : ℝ, HasDerivAt (fun y => deriv f y * g y)
-          (deriv (deriv f) x * g x + deriv f x * deriv g x) x := by
-        intro x
-        exact ((hdf_cont.differentiable (by norm_num) x).hasDerivAt).mul
-          ((hg.differentiable (by norm_num) x).hasDerivAt)
-      have hcont : Continuous (fun x =>
-          deriv (deriv f) x * g x + deriv f x * deriv g x) :=
-        (hdf2_cont.mul hg.continuous).add (hdf_cont.continuous.mul hdg_cont)
-      have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
-        (a := (0 : ℝ)) (b := 1)
-        (f := fun y => deriv f y * g y)
-        (f' := fun x => deriv (deriv f) x * g x + deriv f x * deriv g x)
-        (fun x _ => hprod x) (hcont.intervalIntegrable 0 1)
-      have hzero : (∫ x in (0 : ℝ)..1,
-          deriv f x * deriv g x + deriv (deriv f) x * g x) = 0 := by
-        simpa [hdf0, hdf1, add_comm] using h
-      simp [hdf0, hdf1, hzero]
-    exact ⟨hgreen, (0, 0), (1, 0), by norm_num, hgreen _, hgreen _⟩
-  · intro N hN
-    rintro ⟨C, hC, hbound⟩
+      rw [OMA.S_mo_209414.green_zero g hg f hf]
+      obtain ⟨-, -, -, h0, h1⟩ := hf
+      simp [h0, h1]
+    exact ⟨hall, (0, 0), (1, 0), by simp, hall _, hall _⟩
+  · intro N hN ⟨C, hC0, hC⟩
     obtain ⟨n, hn⟩ := exists_nat_gt (C ^ 2)
-    let u : ℝ → ℝ := fun x => x ^ n
-    have hu : ContDiff ℝ ⊤ u := by
-      simpa [u] using
-        (contDiff_id.pow n : ContDiff ℝ ⊤ (fun x : ℝ => x ^ n))
-    have hInt : (∫ x in (0 : ℝ)..1, (u x) ^ 2) =
-        (2 * (n : ℝ) + 1)⁻¹ := by
-      have hfun : (fun x : ℝ => (u x) ^ 2) = fun x : ℝ => x ^ (2 * n) := by
-        funext x
-        simp only [u]
-        rw [← pow_mul, Nat.mul_comm]
-      rw [hfun, integral_pow]
-      norm_num [Nat.cast_add, Nat.cast_mul]
-    have hI_nonneg : 0 ≤ (∫ x in (0 : ℝ)..1, (u x) ^ 2) := by
-      rw [hInt]
-      positivity
-    have hb := hbound u hu
-    have hNu := hN u hu
-    have hNu' : C * N u ≤ C * Real.sqrt (∫ x in (0 : ℝ)..1, (u x) ^ 2) :=
-      mul_le_mul_of_nonneg_left hNu hC
-    have hu1 : |u 1| = 1 := by
-      simp [u]
-    have h_one : 1 ≤ C * Real.sqrt (∫ x in (0 : ℝ)..1, (u x) ^ 2) := by
-      rw [hu1] at hb
-      exact hb.trans hNu'
-    have hCS0 : 0 ≤ C * Real.sqrt (∫ x in (0 : ℝ)..1, (u x) ^ 2) :=
-      mul_nonneg hC (Real.sqrt_nonneg _)
-    have hprod : 0 ≤
-        (C * Real.sqrt (∫ x in (0 : ℝ)..1, (u x) ^ 2) - 1) *
-          (C * Real.sqrt (∫ x in (0 : ℝ)..1, (u x) ^ 2) + 1) :=
-      mul_nonneg (sub_nonneg.mpr h_one) (add_nonneg hCS0 zero_le_one)
-    have h_one_sq : (1 : ℝ) ≤
-        (C * Real.sqrt (∫ x in (0 : ℝ)..1, (u x) ^ 2)) ^ 2 := by
-      nlinarith [hprod]
-    have hSsq : (Real.sqrt (∫ x in (0 : ℝ)..1, (u x) ^ 2)) ^ 2 =
-        (∫ x in (0 : ℝ)..1, (u x) ^ 2) :=
-      Real.sq_sqrt hI_nonneg
-    have hCsquare :
-        (C * Real.sqrt (∫ x in (0 : ℝ)..1, (u x) ^ 2)) ^ 2 =
-          C ^ 2 / (2 * (n : ℝ) + 1) := by
-      rw [mul_pow, hSsq, hInt]
-      ring
-    have hApos : 0 < 2 * (n : ℝ) + 1 := by
-      positivity
-    have hnA : C ^ 2 < 2 * (n : ℝ) + 1 := by
-      have hn0 : (0 : ℝ) ≤ n := by positivity
-      nlinarith
-    rw [hCsquare] at h_one_sq
-    have hAC : 2 * (n : ℝ) + 1 ≤ C ^ 2 := by
-      have h := (le_div_iff₀ hApos).mp h_one_sq
-      nlinarith
-    exact (not_le_of_gt hnA) hAC
+    have hu : ContDiff ℝ ⊤ (fun x : ℝ => x ^ n) := contDiff_id.pow n
+    have h1 := hC _ hu
+    have h2 := hN _ hu
+    simp only [one_pow, abs_one] at h1
+    have hint : ∫ x in (0 : ℝ)..1, ((fun x : ℝ => x ^ n) x) ^ 2 = 1 / (2 * n + 1) := by
+      simp only [← pow_mul]
+      rw [integral_pow]
+      push_cast; ring
+    rw [hint] at h2
+    have hpos : (0:ℝ) < 2 * n + 1 := by positivity
+    have hs : C * Real.sqrt (1 / (2 * n + 1)) < 1 := by
+      have hsq : (C * Real.sqrt (1 / (2 * n + 1))) ^ 2 < 1 := by
+        rw [mul_pow, Real.sq_sqrt (by positivity)]
+        rw [← div_eq_mul_one_div, div_lt_one hpos]
+        nlinarith
+      nlinarith [mul_nonneg hC0 (Real.sqrt_nonneg (1 / (2 * (n:ℝ) + 1)))]
+    nlinarith [mul_le_mul_of_nonneg_left h2 hC0]

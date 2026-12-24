@@ -1,0 +1,21 @@
+{
+  "id": "chepoi-maat-ample-prism-collapse",
+  "title": "Collapsibility of prism complexes of ample sets in Cartesian products",
+  "statement": "Let $S$ be a nonempty ample subset of a finite Cartesian product, where ampleness means that every shattered product of coordinate partitions has a product transversal in $S$. The prism complex whose cells are the boxes contained in $S$ is collapsible.",
+  "why_open": "Conjecture 15 of arXiv:2607.04014v1. Theorem 14 proves contractibility of the prism complexes, and the authors ask for elementary collapses in the general Cartesian-product setting.",
+  "references": [
+    "https://arxiv.org/html/2607.04014v1",
+    "https://arxiv.org/abs/2607.04014v1"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory",
+    "Algebraic Topology"
+  ],
+  "proposer": "JJYYY-JJY",
+  "authors": [
+    "Victor Chepoi",
+    "Matthew Maat"
+  ],
+  "year": 2026
+}

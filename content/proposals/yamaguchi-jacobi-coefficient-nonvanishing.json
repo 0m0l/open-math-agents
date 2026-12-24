@@ -1,0 +1,19 @@
+{
+  "id": "yamaguchi-jacobi-coefficient-nonvanishing",
+  "title": "Nonvanishing Jacobi coefficients for dual Reed–Muller code shells",
+  "statement": "For each prime power $q\\geq3$, each integer $m\\geq2$, and each $0\\leq k\\leq q^m-6$, the coefficient of $x^{q^m-k-6}y^k$ in $(x+(q-1)y)^{q^{m-1}-3}(x-y)^{(q-1)q^{m-1}-3}$ is nonzero.",
+  "why_open": "The exact coefficient conjecture is stated in the supplementary repository to Yamaguchi, Conjecture 4.3, Des. Codes Cryptogr. 92 (2024), 2307–2321. The source verifies the coefficient condition computationally for parameters with $q^{2m}<10^9$.",
+  "references": [
+    "https://github.com/yama821/GRMJacobi-paper#grmjacobi-paper",
+    "https://link.springer.com/article/10.1007/s10623-024-01392-z"
+  ],
+  "fields": [
+    "Number Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Ryosuke Yamaguchi"
+  ],
+  "year": 2024,
+  "proposer": "JJYYY-JJY"
+}

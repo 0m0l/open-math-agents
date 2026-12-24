@@ -1,55 +1,44 @@
 import OMAStatements.S_mo_327466
 import Mathlib
 
-namespace Pre0Mo327466
-open OMA.S_mo_327466
-
+-- Credit: @pankajarm
 universe u v
 
-theorem part1 {A : Type u} (G : Set A) (R : (n : ℕ) → (Fin n → A) → A → Prop) (a : A) :
-    Nonempty (ProofTree G R a) ↔
+open OMA.S_mo_327466 in
+theorem OMA.pt_closed_helper {A : Type u} (G : Set A) (R : (n : ℕ) → (Fin n → A) → A → Prop)
+    (a : A) : Nonempty (ProofTree G R a) ↔
       ∀ C : Set A, G ⊆ C → (∀ n p b, R n p b → (∀ i, p i ∈ C) → b ∈ C) → a ∈ C := by
   constructor
-  · rintro ⟨t⟩ C hG hC
+  · rintro ⟨t⟩ C hG hR
     induction t with
     | ax h => exact hG h
-    | step hr _ ih => exact hC _ _ _ hr ih
+    | step r _ ih => exact hR _ _ _ r ih
   · intro h
-    refine h {b | Nonempty (ProofTree G R b)} ?_ ?_
+    apply h {b | Nonempty (ProofTree G R b)}
     · intro b hb
       exact ⟨ProofTree.ax hb⟩
-    · intro n p b hr hp
-      exact ⟨ProofTree.step hr (fun i => Classical.choice (hp i))⟩
+    · intro n p b r hp
+      exact ⟨ProofTree.step r (fun i => (hp i).some)⟩
 
-theorem part2a {A : Type u} (G : Set A) {Op : Type v} {arity : Op → ℕ}
-    (act : (o : Op) → (Fin (arity o) → A) → A) (e : DefExpr G Op arity) :
-    Nonempty (ProofTree G (OperationRule act) (e.value act)) := by
-  induction e with
-  | primitive g => exact ⟨ProofTree.ax g.2⟩
-  | apply o f ih =>
-    exact ⟨ProofTree.step (OperationRule.intro o _) (fun i => Classical.choice (ih i))⟩
-
-theorem part2b {A : Type u} (G : Set A) {Op : Type v} {arity : Op → ℕ}
-    (act : (o : Op) → (Fin (arity o) → A) → A) (a : A)
-    (t : ProofTree G (OperationRule act) a) :
-    ∃ e : DefExpr G Op arity, e.value act = a := by
-  induction t with
-  | ax h => exact ⟨DefExpr.primitive ⟨_, h⟩, rfl⟩
-  | step hr _ ih =>
-    cases hr with
-    | intro o p =>
-      choose f hf using ih
-      refine ⟨DefExpr.apply o f, ?_⟩
-      show act o (fun i => (f i).value act) = act o p
-      congr 1
-      exact funext hf
-
-end Pre0Mo327466
-
-theorem OMA.solution : type_of% @OMA.S_mo_327466.main := by
-  refine ⟨fun G R a => Pre0Mo327466.part1 G R a, fun G _ _ act a => ?_⟩
+open OMA.S_mo_327466 in
+theorem OMA.def_expr_helper {A : Type u} (G : Set A) {Op : Type v} {arity : Op → ℕ}
+    (act : (o : Op) → (Fin (arity o) → A) → A) (a : A) :
+    (∃ e : DefExpr G Op arity, e.value act = a) ↔
+      Nonempty (ProofTree G (OperationRule act) a) := by
   constructor
   · rintro ⟨e, rfl⟩
-    exact Pre0Mo327466.part2a G act e
+    induction e with
+    | primitive x => exact ⟨ProofTree.ax x.2⟩
+    | apply o e ih =>
+      exact ⟨ProofTree.step (OperationRule.intro o _) (fun i => (ih i).some)⟩
   · rintro ⟨t⟩
-    exact Pre0Mo327466.part2b G act a t
+    induction t with
+    | ax h => exact ⟨DefExpr.primitive ⟨_, h⟩, rfl⟩
+    | step r _ ih =>
+      cases r with
+      | intro o p =>
+        choose e he using ih
+        exact ⟨DefExpr.apply o e, by simp [DefExpr.value, he]⟩
+
+theorem OMA.solution : type_of% @OMA.S_mo_327466.main :=
+  ⟨fun G R a => OMA.pt_closed_helper G R a, fun G _ _ act a => OMA.def_expr_helper G act a⟩

@@ -1,151 +1,119 @@
 import OMAStatements.S_mo_30023
 
+open OMA.S_mo_30023
+open ZFSet Cardinal
+
+namespace OMA.P_mo_30023
+
 universe u
 
-namespace OMA.S_mo_30023
+lemma equip_iff {z y : ZFSet} : Equipotent z y ↔ z.card = y.card := by
+  rw [Equipotent, ← Cardinal.eq, ZFSet.cardinalMk_coe_sort,
+    ZFSet.cardinalMk_coe_sort, Cardinal.lift_inj]
 
-open ZFSet
-
-private theorem equipotent_iff_card {z y : ZFSet.{u}} :
-    Equipotent z y ↔ z.card = y.card := by
-  rw [Equipotent, ← Cardinal.eq, cardinalMk_coe_sort, cardinalMk_coe_sort,
-    Cardinal.lift_inj]
-
-/-- The greatest transitive subset of `y`. -/
-private noncomputable def core (y : ZFSet.{u}) : ZFSet.{u} :=
-  sUnion (ZFSet.sep IsTransitive y.powerset)
-
-private theorem mem_core {y t : ZFSet.{u}} :
-    t ∈ core y ↔ ∃ s : ZFSet.{u}, s ⊆ y ∧ s.IsTransitive ∧ t ∈ s := by
-  simp only [core, mem_sUnion, mem_sep, mem_powerset, and_assoc]
-
-private theorem core_subset (y : ZFSet.{u}) : core y ⊆ y := by
-  intro t ht
-  obtain ⟨s, hsy, _, hts⟩ := mem_core.mp ht
-  exact hsy hts
-
-private theorem core_transitive (y : ZFSet.{u}) : (core y).IsTransitive := by
-  intro z hz t ht
-  obtain ⟨s, hsy, htr, hzs⟩ := mem_core.mp hz
-  exact mem_core.mpr ⟨s, hsy, htr, htr z hzs ht⟩
-
-private theorem transfer (a b : Bool × Bool × Bool × Bool)
-    (source : Variant.{u} a) : Variant.{u} b := by
+lemma upgrade (a b : Bool × Bool × Bool × Bool) (ha : Variant.{u} a) : Variant.{u} b := by
+  classical
+  rcases a with ⟨a₁,a₂,a₃,a₄⟩
+  rcases b with ⟨b₁,b₂,b₃,b₄⟩
   intro x
-  obtain ⟨o, hx⟩ := exists_mem_vonNeumann x
-  let X := vonNeumann o
-  have hX : X.IsTransitive := isTransitive_vonNeumann o
-  -- Starting with a transitive input makes its elements accessible in either first clause.
-  obtain ⟨y, hOne, hTwo, hThree, hFour⟩ := source X
-  have small : ∀ z ⊆ y, z.card < y.card → z ∈ y := by
-    intro z hzy hcard
-    cases h : a.2.2.2 with
-    | false =>
-      simp [h] at hFour
-      apply hFour z hzy
-      intro t htz ht
-      have htLe : t.card ≤ z.card := card_mono htz
-      rw [equipotent_iff_card.mp ht] at htLe
-      exact (not_le_of_gt hcard) htLe
-    | true =>
-      simp [h] at hFour
-      exact hFour z hzy (fun he => hcard.ne (equipotent_iff_card.mp he))
-  have container : ∀ z ∈ y, ∃ w ∈ y, z.powerset ⊆ w := by
+  obtain ⟨o, hx⟩ := ZFSet.exists_mem_vonNeumann x
+  let T := ZFSet.vonNeumann o
+  have ht : T.IsTransitive := ZFSet.isTransitive_vonNeumann o
+  obtain ⟨y,h₁,h₂,h₃,h₄⟩ := ha T.powerset
+  have hpbound : ∀ z ∈ y, ∃ w ∈ y, z.powerset ⊆ w := by
+    cases a₃
+    · exact h₃
+    · intro z hz
+      exact ⟨z.powerset, h₃ z hz, le_rfl⟩
+  have hp : ∀ z ∈ y, z.powerset ⊆ y := by
     intro z hz
-    cases h : a.2.2.1 with
-    | false =>
-      simp [h] at hThree
-      exact hThree z hz
-    | true =>
-      simp [h] at hThree
-      exact ⟨z.powerset, hThree z hz, (fun _ h => h)⟩
-  have powerSubset : ∀ z ∈ y, z.powerset ⊆ y := by
-    intro z hz t ht
-    cases h : a.2.1 with
-    | false =>
-      simp [h] at hTwo
-      obtain ⟨w, hw, hzw⟩ := container z hz
-      exact hTwo w hw (hzw ht)
-    | true =>
-      simp [h] at hTwo
-      exact hTwo z hz t (mem_powerset.mp ht)
-  have memSmall : ∀ z ∈ y, z.card < y.card := by
-    intro z hz
-    calc
-      z.card < z.powerset.card := by rw [card_powerset]; exact Cardinal.cantor _
-      _ ≤ y.card := card_mono (powerSubset z hz)
-  have powerSmall : ∀ z ∈ y, z.powerset.card < y.card := by
-    intro z hz
-    obtain ⟨w, hw, hzw⟩ := container z hz
-    exact (card_mono hzw).trans_lt (memSmall w hw)
-  have Xsubset : X ⊆ y := by
-    intro t ht
-    cases ho : a.1 with
-    | false =>
-      simp [ho] at hOne
-      exact hOne ht
-    | true =>
-      simp [ho] at hOne
-      cases ht' : a.2.1 with
-      | false =>
-        simp [ht'] at hTwo
-        exact hTwo X hOne ht
-      | true =>
-        simp [ht'] at hTwo
-        exact hTwo X hOne t (hX t ht)
-  let C := core y
-  have hCy : C ⊆ y := core_subset y
-  have hC : C.IsTransitive := core_transitive y
-  have Xcore : X ⊆ C := by
-    intro t ht
-    exact mem_core.mpr ⟨X, Xsubset, hX, ht⟩
-  have xC : x ∈ C := Xcore hx
-  have coreSmall : ∀ z ⊆ C, z.card < y.card → z ∈ C := by
-    intro z hzc hz
-    have hzy : z ∈ y := small z (hzc.trans hCy) hz
-    -- Adjoining a subset of the core preserves transitivity.
-    apply mem_core.mpr
-    refine ⟨insert z C, ?_, ?_, mem_insert z C⟩
+    cases a₂
+    · obtain ⟨w, hw, hzw⟩ := hpbound z hz
+      exact le_trans hzw (h₂ w hw)
     · intro t ht
-      rcases mem_insert_iff.mp ht with rfl | ht
-      · exact hzy
-      · exact hCy ht
-    · intro t ht w hw
-      apply mem_insert_of_mem
-      rcases mem_insert_iff.mp ht with rfl | ht
-      · exact hzc hw
-      · exact hC t ht hw
-  have subsetsInCore : ∀ z ∈ C, ∀ t ⊆ z, t ∈ C := by
-    intro z hz t ht
-    exact coreSmall t (ht.trans (hC z hz)) ((card_mono ht).trans_lt (memSmall z (hCy hz)))
-  have powerInCore : ∀ z ∈ C, z.powerset ∈ C := by
+      exact h₂ z hz t (ZFSet.mem_powerset.mp ht)
+  have hT : T ⊆ y := by
     intro z hz
-    apply coreSmall z.powerset _ (powerSmall z (hCy hz))
+    have hzT := ht z hz
+    have hTp : T ⊆ T.powerset := ht.subset_powerset
+    cases a₁
+    · exact h₁ (hTp hz)
+    · exact hp T.powerset h₁ (ZFSet.mem_powerset.mpr (le_trans hzT hTp))
+  have hsmall : ∀ z ∈ y, z.card < y.card := by
+    intro z hz
+    have hc := ZFSet.card_mono (hp z hz)
+    rw [ZFSet.card_powerset] at hc
+    exact (Cardinal.cantor _).trans_le hc
+  have hpsmall : ∀ z ∈ y, z.powerset.card < y.card := by
+    intro z hz
+    obtain ⟨w, hw, hzw⟩ := hpbound z hz
+    exact (ZFSet.card_mono hzw).trans_lt (hsmall w hw)
+  have hclose : ∀ z ⊆ y, z.card < y.card → z ∈ y := by
+    intro z hz hc
+    cases a₄
+    · apply h₄ z hz
+      rintro ⟨t, ht, he⟩
+      exact (not_le_of_gt hc) ((equip_iff.mp he).symm ▸ ZFSet.card_mono ht)
+    · exact h₄ z hz (fun he => hc.ne (equip_iff.mp he))
+  let v := y.sep (fun z => ∃ t : ZFSet, t.IsTransitive ∧ t ⊆ y ∧ z ∈ t)
+  have hvsub : v ⊆ y := ZFSet.sep_subset
+  have hvtrans : v.IsTransitive := by
+    intro z hz s hs
+    obtain ⟨_, t, ht, hty, hzt⟩ := ZFSet.mem_sep.mp hz
+    have hst := ht z hzt hs
+    exact ZFSet.mem_sep.mpr ⟨hty hst, t, ht, hty, hst⟩
+  have hvclose : ∀ z ⊆ v, z.card < y.card → z ∈ v := by
+    intro z hz hc
+    have hzy := hclose z (le_trans hz hvsub) hc
+    have htrans : (insert z v).IsTransitive := by
+      intro t ht s hs
+      rcases ZFSet.mem_insert_iff.mp ht with rfl | ht
+      · exact ZFSet.mem_insert_of_mem _ (hz hs)
+      · exact ZFSet.mem_insert_of_mem _ (hvtrans t ht hs)
+    have hsub : insert z v ⊆ y := by
+      intro t ht
+      rcases ZFSet.mem_insert_iff.mp ht with rfl | ht
+      · exact hzy
+      · exact hvsub ht
+    exact ZFSet.mem_sep.mpr ⟨hzy, insert z v, htrans, hsub, ZFSet.mem_insert _ _⟩
+  have hcard : v.card = y.card := by
+    apply le_antisymm (ZFSet.card_mono hvsub)
+    by_contra! hc
+    exact ZFSet.mem_irrefl v (hvclose v le_rfl hc)
+  have hxv : x ∈ v := ZFSet.mem_sep.mpr ⟨hT hx, T, ht, hT, hx⟩
+  have hsubclose : ∀ z ∈ v, ∀ t ⊆ z, t ∈ v := by
+    intro z hz t ht
+    exact hvclose t (le_trans ht (hvtrans z hz))
+      ((ZFSet.card_mono ht).trans_lt (hsmall z (hvsub hz)))
+  have hpclose : ∀ z ∈ v, z.powerset ∈ v := by
+    intro z hz
+    apply hvclose z.powerset _ (hpsmall z (hvsub hz))
     intro t ht
-    exact subsetsInCore z hz t (mem_powerset.mp ht)
-  have smallInCore : ∀ z ⊆ C, ¬ Equipotent z C → z ∈ C := by
-    intro z hzc hz
-    apply coreSmall z hzc
-    have hstrict : z.card < C.card :=
-      lt_of_le_of_ne (card_mono hzc) (fun he => hz (equipotent_iff_card.mpr he))
-    exact hstrict.trans_le (card_mono hCy)
-  refine ⟨C, ?_, ?_, ?_, ?_⟩
-  · cases b.1
-    · exact hC x xC
-    · exact xC
-  · cases b.2.1
-    · exact hC
-    · exact subsetsInCore
-  · cases b.2.2.1
-    · exact fun z hz => ⟨z.powerset, powerInCore z hz, fun _ ht => ht⟩
-    · exact powerInCore
-  · cases b.2.2.2
-    · intro z hz h
-      exact smallInCore z hz (fun he => h ⟨z, fun _ ht => ht, he⟩)
-    · exact smallInCore
+    exact hsubclose z hz t (ZFSet.mem_powerset.mp ht)
+  refine ⟨v, ?_, ?_, ?_, ?_⟩
+  · cases b₁
+    · exact hvtrans x hxv
+    · exact hxv
+  · cases b₂
+    · exact hvtrans
+    · exact hsubclose
+  · cases b₃
+    · intro z hz
+      exact ⟨z.powerset, hpclose z hz, le_rfl⟩
+    · exact hpclose
+  · cases b₄
+    · intro z hz hn
+      apply hvclose z hz
+      rw [← hcard]
+      exact lt_of_le_of_ne (ZFSet.card_mono hz)
+        (fun he => hn ⟨z, le_rfl, equip_iff.mpr he⟩)
+    · intro z hz hn
+      apply hvclose z hz
+      rw [← hcard]
+      exact lt_of_le_of_ne (ZFSet.card_mono hz) (fun he => hn (equip_iff.mpr he))
 
-end OMA.S_mo_30023
+end OMA.P_mo_30023
 
 theorem OMA.solution : type_of% @OMA.S_mo_30023.main := by
   intro a b
-  exact ⟨OMA.S_mo_30023.transfer a b, OMA.S_mo_30023.transfer b a⟩
+  exact ⟨OMA.P_mo_30023.upgrade a b, OMA.P_mo_30023.upgrade b a⟩

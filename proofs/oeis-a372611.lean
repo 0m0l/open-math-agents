@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a372611
 import Mathlib
 
+open Nat Finset PowerSeries
+
 /-!
 # Proof of the two conjectures of OEIS A372611 (Mélika Tebni, May 07 2024)
 
@@ -25,44 +27,44 @@ Write `c(k) = C(2k,k)`, `S = Sum c(k) x^k` and `B = (1 - 2x)^(-1) * S`, `b(n) = 
 
 /-- `B = (1 - 2x)^(-1) * S`, where `S = Sum C(2k,k) x^k`. -/
 private noncomputable def a372611_B : PowerSeries ℤ :=
-  Ring.inverse (1 - 2 * PowerSeries.X) * OMA.S_oeis_a372611.invSqrt
+  Ring.inverse (1 - 2 * X) * OMA.S_oeis_a372611.invSqrt
 
-private lemma a372611_isUnit_den : IsUnit (1 - 2 * PowerSeries.X : PowerSeries ℤ) := by
-  rw [PowerSeries.isUnit_iff_constantCoeff]
+private lemma a372611_isUnit_den : IsUnit (1 - 2 * X : PowerSeries ℤ) := by
+  rw [isUnit_iff_constantCoeff]
   simp
 
 /-- `B = S + 2 x B`. -/
 private lemma a372611_B_eq :
     a372611_B = OMA.S_oeis_a372611.invSqrt +
-      (PowerSeries.X * a372611_B + PowerSeries.X * a372611_B) := by
-  have h : (1 - 2 * PowerSeries.X : PowerSeries ℤ) * a372611_B = OMA.S_oeis_a372611.invSqrt := by
+      (X * a372611_B + X * a372611_B) := by
+  have h : (1 - 2 * X : PowerSeries ℤ) * a372611_B = OMA.S_oeis_a372611.invSqrt := by
     unfold a372611_B
     exact Ring.mul_inverse_cancel_left _ _ a372611_isUnit_den
   linear_combination h
 
-private lemma a372611_coeff_B_zero : PowerSeries.coeff 0 a372611_B = 1 := by
-  have h := congrArg (PowerSeries.coeff 0) a372611_B_eq
-  rw [map_add, map_add, PowerSeries.coeff_zero_X_mul, add_zero, add_zero] at h
-  rw [h, OMA.S_oeis_a372611.invSqrt, PowerSeries.coeff_mk, Nat.centralBinom_zero, Nat.cast_one]
+private lemma a372611_coeff_B_zero : coeff 0 a372611_B = 1 := by
+  have h := congrArg (coeff 0) a372611_B_eq
+  rw [map_add, map_add, coeff_zero_X_mul, add_zero, add_zero] at h
+  rw [h, OMA.S_oeis_a372611.invSqrt, coeff_mk, centralBinom_zero, cast_one]
 
 private lemma a372611_coeff_B_succ (n : ℕ) :
-    PowerSeries.coeff (n + 1) a372611_B =
-      ((n + 1).centralBinom : ℤ) + 2 * PowerSeries.coeff n a372611_B := by
-  have h := congrArg (PowerSeries.coeff (n + 1)) a372611_B_eq
-  rw [map_add, map_add, PowerSeries.coeff_succ_X_mul] at h
-  rw [h, OMA.S_oeis_a372611.invSqrt, PowerSeries.coeff_mk]
+    coeff (n + 1) a372611_B =
+      ((n + 1).centralBinom : ℤ) + 2 * coeff n a372611_B := by
+  have h := congrArg (coeff (n + 1)) a372611_B_eq
+  rw [map_add, map_add, coeff_succ_X_mul] at h
+  rw [h, OMA.S_oeis_a372611.invSqrt, coeff_mk]
   ring
 
 /-- `[x^n] B = Sum_{k<=n} 2^(n-k) C(2k,k)`. -/
 private lemma a372611_coeff_B (n : ℕ) :
-    PowerSeries.coeff n a372611_B =
-      ∑ k ∈ Finset.range (n + 1), (2 : ℤ) ^ (n - k) * (k.centralBinom : ℤ) := by
+    coeff n a372611_B =
+      ∑ k ∈ range (n + 1), (2 : ℤ) ^ (n - k) * (k.centralBinom : ℤ) := by
   induction n with
   | zero => simp [a372611_coeff_B_zero]
   | succ n ih =>
-    have hsum : ∑ k ∈ Finset.range (n + 1), 2 * ((2 : ℤ) ^ (n - k) * (k.centralBinom : ℤ)) =
-        ∑ k ∈ Finset.range (n + 1), (2 : ℤ) ^ (n + 1 - k) * (k.centralBinom : ℤ) := by
-      apply Finset.sum_congr rfl
+    have hsum : ∑ k ∈ range (n + 1), 2 * ((2 : ℤ) ^ (n - k) * (k.centralBinom : ℤ)) =
+        ∑ k ∈ range (n + 1), (2 : ℤ) ^ (n + 1 - k) * (k.centralBinom : ℤ) := by
+      apply sum_congr rfl
       intro k hk
       have hk' : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
       rw [show n + 1 - k = (n - k) + 1 by omega, pow_succ]
@@ -74,25 +76,25 @@ private lemma a372611_coeff_B (n : ℕ) :
 /-- `a(n+1) = C(2n+2,n+1) + 5 [x^n] B`. -/
 private lemma a372611_a_succ (n : ℕ) :
     OMA.S_oeis_a372611.a (n + 1) =
-      ((n + 1).centralBinom : ℤ) + 5 * PowerSeries.coeff n a372611_B := by
+      ((n + 1).centralBinom : ℤ) + 5 * coeff n a372611_B := by
   have hf : OMA.S_oeis_a372611.f = a372611_B +
-      (PowerSeries.X * a372611_B + PowerSeries.X * a372611_B + PowerSeries.X * a372611_B) := by
+      (X * a372611_B + X * a372611_B + X * a372611_B) := by
     unfold OMA.S_oeis_a372611.f a372611_B
     ring
   unfold OMA.S_oeis_a372611.a
-  rw [hf, map_add, map_add, map_add, PowerSeries.coeff_succ_X_mul, a372611_coeff_B_succ]
+  rw [hf, map_add, map_add, map_add, coeff_succ_X_mul, a372611_coeff_B_succ]
   ring
 
 /-- `(k+1) C(m,k+1) = (m-k) C(m,k)` in the integers, for every `k` (both sides vanish for `k > m`). -/
 private lemma a372611_choose_rec (m k : ℕ) :
     ((k : ℤ) + 1) * (m.choose (k + 1) : ℤ) = ((m : ℤ) - k) * (m.choose k : ℤ) := by
   rcases le_or_gt k m with h | h
-  · have h1 := Nat.choose_succ_right_eq m k
+  · have h1 := choose_succ_right_eq m k
     have h2 : ((m.choose (k + 1) * (k + 1) : ℕ) : ℤ) = ((m.choose k * (m - k) : ℕ) : ℤ) := by
       rw [h1]
-    push_cast [Nat.cast_sub h] at h2
+    push_cast [cast_sub h] at h2
     linarith
-  · rw [Nat.choose_eq_zero_of_lt (by omega : m < k + 1), Nat.choose_eq_zero_of_lt h]
+  · rw [choose_eq_zero_of_lt (by omega : m < k + 1), choose_eq_zero_of_lt h]
     simp
 
 /-- `C(2k,k) = (-4)^k C(m,k)` modulo the prime `p = 2m+1`, for `k < p`. -/
@@ -124,7 +126,7 @@ private lemma a372611_centralBinom_zmod (p m : ℕ) [Fact p.Prime] (hpm : p = 2 
       have h : ((k + 1 : ℕ) : ZMod p) ≠ 0 := by
         rw [Ne, ZMod.natCast_eq_zero_iff]
         intro hdvd
-        have := Nat.le_of_dvd (Nat.succ_pos k) hdvd
+        have := le_of_dvd (succ_pos k) hdvd
         omega
       simpa using h
     apply mul_left_cancel₀ hne
@@ -147,7 +149,7 @@ private lemma a372611_centralBinom_self_zmod (p : ℕ) [Fact p.Prime] :
   have h3 : p % p = 0 := Nat.mod_self p
   have h4 : p / p = 1 := Nat.div_self hp.pos
   rw [h1, h2, h3, h4] at h
-  rw [Nat.centralBinom_eq_two_mul_choose, (ZMod.natCast_eq_natCast_iff _ _ _).mpr h]
+  rw [centralBinom_eq_two_mul_choose, (ZMod.natCast_eq_natCast_iff _ _ _).mpr h]
   norm_num [Nat.choose]
 
 /-- `a(p) = 2 + 5 (-1)^m` modulo the prime `p = 2m+1`. -/
@@ -155,7 +157,7 @@ private lemma a372611_key (p m : ℕ) [Fact p.Prime] (hpm : p = 2 * m + 1) :
     ((OMA.S_oeis_a372611.a p : ℤ) : ZMod p) = 2 + 5 * (-1) ^ m := by
   have hp := (Fact.out : p.Prime)
   have ha : OMA.S_oeis_a372611.a p =
-      (p.centralBinom : ℤ) + 5 * PowerSeries.coeff (p - 1) a372611_B := by
+      (p.centralBinom : ℤ) + 5 * coeff (p - 1) a372611_B := by
     have h := a372611_a_succ (p - 1)
     rwa [Nat.sub_add_cancel hp.one_le] at h
   have h2 : (2 : ZMod p) ^ (p - 1) = 1 := by
@@ -163,14 +165,14 @@ private lemma a372611_key (p m : ℕ) [Fact p.Prime] (hpm : p = 2 * m + 1) :
     intro h
     have h' : ((2 : ℕ) : ZMod p) = 0 := by exact_mod_cast h
     rw [ZMod.natCast_eq_zero_iff] at h'
-    have := Nat.le_of_dvd (by norm_num) h'
+    have := le_of_dvd (by norm_num) h'
     have := hp.two_le
     omega
-  have hsum : (∑ k ∈ Finset.range p, (2 : ZMod p) ^ (p - 1 - k) * (k.centralBinom : ZMod p)) =
+  have hsum : (∑ k ∈ range p, (2 : ZMod p) ^ (p - 1 - k) * (k.centralBinom : ZMod p)) =
       (-1) ^ m := by
-    calc ∑ k ∈ Finset.range p, (2 : ZMod p) ^ (p - 1 - k) * (k.centralBinom : ZMod p)
-        = ∑ k ∈ Finset.range p, (-2 : ZMod p) ^ k * 1 ^ (m - k) * (m.choose k : ZMod p) := by
-          apply Finset.sum_congr rfl
+    calc ∑ k ∈ range p, (2 : ZMod p) ^ (p - 1 - k) * (k.centralBinom : ZMod p)
+        = ∑ k ∈ range p, (-2 : ZMod p) ^ k * 1 ^ (m - k) * (m.choose k : ZMod p) := by
+          apply sum_congr rfl
           intro k hk
           have hk' : k < p := Finset.mem_range.mp hk
           have e1 : (2 : ZMod p) ^ (p - 1 - k) * 2 ^ k = 1 := by
@@ -182,18 +184,18 @@ private lemma a372611_key (p m : ℕ) [Fact p.Prime] (hpm : p = 2 * m + 1) :
                   ring
               _ = (-2) ^ k := by rw [e1, one_mul]
           rw [a372611_centralBinom_zmod p m hpm k hk', one_pow, mul_one, ← mul_assoc, e]
-      _ = ∑ k ∈ Finset.range (m + 1), (-2 : ZMod p) ^ k * 1 ^ (m - k) * (m.choose k : ZMod p) := by
+      _ = ∑ k ∈ range (m + 1), (-2 : ZMod p) ^ k * 1 ^ (m - k) * (m.choose k : ZMod p) := by
           symm
-          apply Finset.sum_subset
+          apply sum_subset
           · intro x hx
-            rw [Finset.mem_range] at hx
-            rw [Finset.mem_range]
+            rw [mem_range] at hx
+            rw [mem_range]
             omega
           · intro x _ hx
             have hx' : m < x := by
-              rw [Finset.mem_range] at hx
+              rw [mem_range] at hx
               omega
-            rw [Nat.choose_eq_zero_of_lt hx']
+            rw [choose_eq_zero_of_lt hx']
             simp
       _ = ((-2 : ZMod p) + 1) ^ m := (add_pow (-2 : ZMod p) 1 m).symm
       _ = (-1) ^ m := by norm_num
@@ -208,7 +210,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a372611.main := by
     obtain ⟨m, hm⟩ : ∃ m, p = 2 * m + 1 := ⟨p / 2, by omega⟩
     have hk := a372611_key p m hm
     have hev : Even m := by
-      rw [Nat.even_iff]
+      rw [even_iff]
       omega
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
     push_cast
@@ -219,7 +221,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a372611.main := by
     obtain ⟨m, hm⟩ : ∃ m, p = 2 * m + 1 := ⟨p / 2, by omega⟩
     have hk := a372611_key p m hm
     have hodd : Odd m := by
-      rw [Nat.odd_iff]
+      rw [odd_iff]
       omega
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
     push_cast

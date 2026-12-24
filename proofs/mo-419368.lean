@@ -1,96 +1,54 @@
 import OMAStatements.S_mo_419368
-import Mathlib
 
+open OMA.S_mo_419368
+
+namespace OMA.P_mo_419368
+
+noncomputable def n (d : ℕ) (A : Finset (Fin d)) : ℝ :=
+  ((Fintype.equivFin (Finset (Fin d)) A : ℕ) : ℝ)
+
+noncomputable def g (d : ℕ) (A : Finset (Fin d)) : Fin d → ℝ :=
+  fun x => (if x ∈ A then (1 : ℝ) else (-1 : ℝ)) * (1 + n d A)
+
+lemma n_nonneg (d : ℕ) (A : Finset (Fin d)) : 0 ≤ n d A := by
+  unfold n; positivity
+
+lemma abs_g (d : ℕ) (A : Finset (Fin d)) (x : Fin d) : |g d A x| = 1 + n d A := by
+  have h := n_nonneg d A
+  unfold g
+  rw [abs_mul, abs_of_nonneg (by linarith : (0:ℝ) ≤ 1 + n d A)]
+  split_ifs <;> simp
+
+lemma g_inj (d : ℕ) (A B : Finset (Fin d)) (x : Fin d) (h : g d B x = g d A x) : B = A := by
+  have h1 := abs_g d A x
+  have h2 := abs_g d B x
+  rw [h] at h2
+  have h3 : n d B = n d A := by linarith
+  unfold n at h3
+  have h4 : (Fintype.equivFin (Finset (Fin d)) B : ℕ) = (Fintype.equivFin (Finset (Fin d)) A : ℕ) := by
+    exact_mod_cast h3
+  exact (Fintype.equivFin (Finset (Fin d))).injective (Fin.ext h4)
+
+end OMA.P_mo_419368
+
+open OMA.P_mo_419368 in
 theorem OMA.solution : type_of% @OMA.S_mo_419368.main := by
-  classical
   intro d
-  let e : Finset (Fin d) ≃ Fin (Fintype.card (Finset (Fin d))) :=
-    Fintype.equivFin (Finset (Fin d))
-  let c : Finset (Fin d) → ℝ := fun A => ((e A : ℕ) : ℝ)
-  let g : Finset (Fin d) → (Fin d → ℝ) := fun A x =>
-    (if x ∈ A then (1 : ℝ) else (-1 : ℝ)) * (1 + c A)
-  let Fd : Set (Fin d → ℝ) := Set.range g
-  have c_nonneg : ∀ A : Finset (Fin d), 0 ≤ c A := by
-    intro A
-    dsimp [c]
-    positivity
-  have c_inj : Function.Injective c := by
-    intro A B h
-    dsimp [c] at h
-    have hnat : (e A : ℕ) = (e B : ℕ) := by
-      exact_mod_cast h
-    exact e.injective (Fin.ext hnat)
-  have g_inj : ∀ (x : Fin d) (A B : Finset (Fin d)), g A x = g B x → A = B := by
-    intro x A B h
-    have hmem : x ∈ A ↔ x ∈ B := by
-      constructor
-      · intro hxA
-        by_contra hxB
-        have hA_ge : (1 : ℝ) ≤ g A x := by
-          dsimp [g]
-          simp [hxA]
-          linarith [c_nonneg A]
-        have hB_le : g B x ≤ (-1 : ℝ) := by
-          dsimp [g]
-          simp [hxB]
-          linarith [c_nonneg B]
-        linarith
-      · intro hxB
-        by_contra hxA
-        have hB_ge : (1 : ℝ) ≤ g B x := by
-          dsimp [g]
-          simp [hxB]
-          linarith [c_nonneg B]
-        have hA_le : g A x ≤ (-1 : ℝ) := by
-          dsimp [g]
-          simp [hxA]
-          linarith [c_nonneg A]
-        linarith
-    have hc : c A = c B := by
-      by_cases hxA : x ∈ A
-      · have hxB : x ∈ B := hmem.mp hxA
-        have h' : g A x = g B x := h
-        dsimp [g] at h'
-        simp [hxA, hxB] at h'
-        linarith
-      · have hxB : x ∉ B := by
-          intro hxB
-          exact hxA (hmem.mpr hxB)
-        have h' : g A x = g B x := h
-        dsimp [g] at h'
-        simp [hxA, hxB] at h'
-        linarith
-    exact c_inj hc
-  have shatter : OMA.S_mo_419368.ShattersAt Fd Finset.univ (1 : ℝ) := by
-    intro A _
-    refine ⟨g A, ?_, ?_⟩
-    · dsimp [Fd]
-      exact ⟨A, rfl⟩
-    · intro x _
-      constructor
-      · intro hxA
-        dsimp [g]
-        simp [hxA]
-        linarith [c_nonneg A]
-      · intro hxA
-        dsimp [g]
-        simp [hxA]
-        linarith [c_nonneg A]
-  let L : (Fin d × ℝ) → (Fin d → ℝ) := fun p =>
-    if h : ∃ A : Finset (Fin d), g A p.1 = p.2
-    then g (Classical.choose h) else g ∅
-  have hLearn : ∀ f ∈ Fd, ∀ x : Fin d, L (x, f x) = f := by
-    intro f hf x
-    dsimp [Fd] at hf
-    rcases hf with ⟨A, hAf⟩
-    rw [← hAf]
-    let hExists : ∃ B : Finset (Fin d), g B x = (g A) x := ⟨A, rfl⟩
-    have hChooseEq : g (Classical.choose hExists) x = (g A) x :=
-      Classical.choose_spec hExists
-    have hChooseA : Classical.choose hExists = A := g_inj x _ A hChooseEq
-    have hLapply : L (x, (g A) x) = g (Classical.choose hExists) := by
-      dsimp [L]
-      rw [dif_pos hExists]
-    rw [hLapply, hChooseA]
-  refine ⟨Fd, L, ?_⟩
-  exact ⟨shatter, hLearn⟩
+  refine ⟨Set.range (g d),
+    fun p => g d (Classical.epsilon (fun A => g d A p.1 = p.2)), ?_, ?_⟩
+  · intro A _
+    refine ⟨g d A, ⟨A, rfl⟩, ?_⟩
+    intro x _
+    have h := n_nonneg d A
+    constructor
+    · intro hx
+      simp only [g, hx, if_true]
+      linarith
+    · intro hx
+      simp only [g, hx, if_false]
+      linarith
+  · rintro _ ⟨A, rfl⟩ x
+    have hs : g d (Classical.epsilon (fun B => g d B x = g d A x)) x = g d A x :=
+      Classical.epsilon_spec (p := fun B => g d B x = g d A x) ⟨A, rfl⟩
+    simp only
+    rw [g_inj d A _ x hs]

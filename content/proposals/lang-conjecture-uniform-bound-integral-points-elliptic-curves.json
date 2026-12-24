@@ -1,0 +1,18 @@
+{
+  "id": "lang-conjecture-uniform-bound-integral-points-elliptic-curves",
+  "title": "Lang's conjecture: uniform bound on integral points on elliptic curves in terms of rank",
+  "statement": "Let $K$ be a number field with ring of integers $\\mathcal{O}_K$. For an elliptic curve $E/K$, call a Weierstrass equation\n\n$$y^2 = x^3 + Ax + B, \\qquad A, B \\in \\mathcal{O}_K,$$\n\nfor $E$ quasi-minimal if $|N_{K/\\mathbb{Q}}(4A^3 + 27B^2)|$ is minimal among all equations of this form for $E$. For a finite set $S$ of places of $K$ containing all archimedean places, let $\\mathcal{O}_{K,S}$ be the ring of $S$-integers, and let $E(\\mathcal{O}_{K,S})$ be the set of affine points $(x,y) \\in E(K)$ on the chosen equation with $x, y \\in \\mathcal{O}_{K,S}$.\n\nConjecture: there exists a constant $C > 1$, depending only on $K$, such that for every elliptic curve $E/K$, every quasi-minimal Weierstrass equation for $E$, and every such set $S$,\n\n$$\\#E(\\mathcal{O}_{K,S}) \\le C^{1 + \\#S + \\mathrm{rank}\\, E(K)}.$$\n\nIn the basic case $K = \\mathbb{Q}$ and $S = \\{\\infty\\}$, this says that $\\#E(\\mathbb{Z}) \\le C^{2 + \\mathrm{rank}\\, E(\\mathbb{Q})}$ with $C$ absolute.",
+  "why_open": "The conjecture goes back to Serge Lang's 1978 book *Elliptic Curves: Diophantine Analysis*; the statement above is the standard quantitative form, with a bound exponential in the Mordell-Weil rank. Two features of the statement are necessary. First, the exponent cannot be the rank alone: $y^2 = x^3 + 1$ has rank $0$ over $\\mathbb{Q}$ but has the integral points $(-1,0)$, $(0,\\pm 1)$, $(2,\\pm 3)$. Second, the equation must be quasi-minimal: if $E(K)$ is infinite, replacing $(A,B)$ by $(u^4A, u^6B)$ for a suitable nonzero $u \\in \\mathcal{O}_K$ clears the denominators of any chosen finite set of rational points, so a fixed curve has integral equations with arbitrarily many integral points. Known progress: Silverman (1987) proved bounds of this type for curves with integral $j$-invariant and, more generally, bounds that also depend on the number of primes at which $j$ is non-integral. Hindry and Silverman (1988) proved bounds that depend on the Szpiro ratio of $E$, so the conjecture follows from Szpiro's conjecture. Camille Amoyal's December 2026 preprint (arXiv:2612.06353) applies a theorem of Han, Luo and Yu, the uniform Mordell-Lang conjecture for semiabelian varieties, to obtain bounds of the form predicted by Lang's conjecture for certain families of elliptic curves, including the Legendre family. These results cover particular families or depend on additional invariants of $E$. The unconditional conjecture for all elliptic curves remains open, including over $\\mathbb{Q}$.",
+  "references": [
+    "https://arxiv.org/abs/2612.06353"
+  ],
+  "fields": [
+    "Number Theory",
+    "Algebraic Geometry"
+  ],
+  "authors": [
+    "Serge Lang"
+  ],
+  "year": 1978,
+  "proposer": "bigdegenenergy"
+}

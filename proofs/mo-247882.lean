@@ -1,13 +1,9 @@
 import OMAStatements.S_mo_247882
-import Mathlib
+
+open OMA.S_mo_247882
 
 theorem OMA.solution : type_of% @OMA.S_mo_247882.main := by
-  constructor
-  · intro x y u v hx hx1 hy hy1 hu hu1 hv hv1
-    have hxu : -1 ≤ x - u := by linarith
-    have hxu' : x - u ≤ 1 := by linarith
-    have hyv : -1 ≤ y - v := by linarith
-    have hyv' : y - v ≤ 1 := by linarith
-    norm_cast at *
-    nlinarith
-  · norm_num
+  refine ⟨fun x y u v hx0 hx1 hy0 hy1 hu0 hu1 hv0 hv1 => ?_, by norm_num⟩
+  have h1 : (x - u) ^ 2 ≤ 1 := by nlinarith
+  have h2 : (y - v) ^ 2 ≤ 1 := by nlinarith
+  linarith

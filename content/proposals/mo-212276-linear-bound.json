@@ -1,0 +1,19 @@
+{
+  "id": "mo-212276-linear-bound",
+  "title": "Linear colour bound for even-cycle constrained edge colourings of K_n",
+  "statement": "Determine whether there exists a fixed constant $\\beta \\gt 1$ such that for every positive integer $n$, the edges of the complete graph $K_n$ can be coloured using at most $\\beta n$ colours so that every simple even cycle of length $2t$ ($t \\ge 2$) contains edges of at least $t + 1$ distinct colours.",
+  "why_open": "The existing catalogue target `mo-212276` only formalized a fixed colouring of $K_4$ rather than the general $O(n)$ edge-colouring question asked in MathOverflow 212276. This separate target captures the original question while preserving existing attribution on `mo-212276`.",
+  "references": [
+    "https://mathoverflow.net/questions/212276",
+    "https://github.com/lefttosolve2/open-math-agents/issues/188629"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Turbo"
+  ],
+  "year": 2015,
+  "proposer": "antanairesis"
+}

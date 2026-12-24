@@ -53,6 +53,14 @@ DO $r$ BEGIN   -- 040 (r9): no publishable watermark unless a case makes one
                AND attname = 'sweep_of') THEN   -- 040 r10
         EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET sweep_of = NULL, sweep_listed_at = NULL';
     END IF;
+    IF EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('merger_handoff.pr_ingest_ledger')
+               AND attname = 'caught_up_through') THEN   -- 040 r11
+        EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET caught_up_through = NULL';
+    END IF;
+    IF EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('merger_handoff.pr_ingest_ledger')
+               AND attname = 'coverage_from') THEN   -- 040 r12
+        EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET coverage_from = NULL';
+    END IF;
 END $r$;
 
 CREATE FUNCTION pg_temp.require(ok boolean, message text) RETURNS void
@@ -288,7 +296,9 @@ class IngestStoreTest(unittest.TestCase):
         # AFTER the store's watermark (+ 1 ms: a receipt received exactly at a claim is not outranked), and so even
         # while no catch-up has certified the latest complete sweep (r9 dropped the floor then: caught_up_sweep <
         # complete_sweep after every sweep, and 11:18 filings went behind an 11:20 claim); a path a complete list
-        # stopped showing is filed anew when it comes back (r8 kept its first filing: ON CONFLICT DO NOTHING)
+        # stopped showing is filed anew when it comes back (r8 kept its first filing: ON CONFLICT DO NOTHING).
+        # r11 (review P1-A): the floor is caught_up_through, the last claim a committed catch-up certified (it only
+        # rises; a later sweep does not move it)
         if not self.with_040:
             self.skipTest('040 not applied')
         listed = '2026-12-18T12:00:00Z'
@@ -296,7 +306,8 @@ class IngestStoreTest(unittest.TestCase):
         SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12), file('proofs/r.lean', 12)],
                                         listed_at=listed)])});
         UPDATE pr_ingest_ledger SET caught_up_sweep = 0;   -- the sweep is complete, no catch-up after it yet
-        UPDATE pr_ingest_state SET through_at = '2026-12-18T12:30:00Z';
+        UPDATE pr_ingest_ledger SET caught_up_through = '2026-12-18T12:30:00Z';   -- (an earlier catch-up's claim)
+        UPDATE pr_ingest_state SET through_at = '2026-12-18T12:35:00Z';
         SELECT pg_temp.ingest({wire([pr(41, 41, [file('proofs/old.lean', 41)]),
                                      pr(8, 13, [file('proofs/b.lean', 12), file('proofs/n.lean', 13)],
                                         listed_at='2026-12-18T12:40:00Z')])});
@@ -308,7 +319,7 @@ class IngestStoreTest(unittest.TestCase):
             FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/b.lean';
         SELECT pg_temp.require(absent_at IS NOT NULL, 'a path the complete list no longer shows is absent')
             FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/r.lean';
-        UPDATE pr_ingest_state SET through_at = '2026-12-18T12:50:00Z';
+        UPDATE pr_ingest_ledger SET caught_up_through = '2026-12-18T12:50:00Z';
         SELECT pg_temp.ingest({wire([pr(8, 14, [file('proofs/b.lean', 12), file('proofs/n.lean', 13),
                                                 file('proofs/r.lean', 14)], listed_at='2026-12-18T13:00:00Z')])});
         SELECT pg_temp.require(filing_at = '2026-12-18T12:50:00.001Z' AND absent_at IS NULL,
@@ -361,17 +372,111 @@ class IngestStoreTest(unittest.TestCase):
 
     def test_040_r10_p1_7_a_released_pr_listed_again_is_filed_anew(self):
         # r10 (review P1-7): an operator released closed PR 8; it is listed open again (reopened): every path is
-        # filed anew at the floor, not at its old filing
+        # filed anew, not at its old filing (r10-r12 and r14: at the floor; r13: when seen, listed_at - 120 s)
         if not self.with_040:
             self.skipTest('040 not applied')
         self.check(f"""
         SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)], listed_at='2026-12-18T12:00:00Z')])});
         INSERT INTO pr_ingest_gone (pr, observed_at, state, checked_at, released_at)
             SELECT pr, observed_at, 'CLOSED', now(), now() FROM pr_ingest_pr WHERE pr = 8;
-        UPDATE pr_ingest_state SET through_at = '2026-12-18T12:30:00Z';
+        UPDATE pr_ingest_ledger SET caught_up_through = '2026-12-18T12:30:00Z';   -- (r11: the certified floor)
         SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)], listed_at='2026-12-18T12:40:00Z')])});
         SELECT pg_temp.require(filing_at = '2026-12-18T12:30:00.001Z', 'reopened after a release: filed anew: '
                                || filing_at) FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/b.lean';
+        """)
+
+    def test_040_r13_a_pr_recorded_closed_and_listed_again_is_filed_when_seen(self):
+        # r13 policy: a closed PR holds nothing, so a reopen is a new hold: PR 8, recorded CLOSED (not released), is
+        # listed open again: never at its old filing (r12 kept createdAt: the reopened PR regained its place ahead of
+        # receipts it never held). r14 (review P1-1): filed from the floor (the previous certified claim + 1 ms), as
+        # a PR never seen; r13 filed it at listed_at - 120 s (12:38), after receipts made while it was open
+        if not self.with_040:
+            self.skipTest('040 not applied')
+        self.check(f"""
+        SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)], listed_at='2026-12-18T12:00:00Z')])});
+        INSERT INTO pr_ingest_gone (pr, observed_at, state, checked_at)
+            SELECT pr, observed_at, 'CLOSED', now() FROM pr_ingest_pr WHERE pr = 8;
+        UPDATE pr_ingest_ledger SET caught_up_through = '2026-12-18T12:30:00Z';
+        SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)], listed_at='2026-12-18T12:40:00Z')])});
+        SELECT pg_temp.require(filing_at = '2026-12-18T12:30:00.001Z', 'reopened: filed from the floor: ' || filing_at)
+            FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/b.lean';
+        UPDATE pr_ingest_ledger SET caught_up_through = '2026-12-18T12:50:00Z';
+        INSERT INTO pr_ingest_gone (pr, observed_at, state, checked_at)
+            SELECT pr, observed_at, 'CLOSED', now() FROM pr_ingest_pr WHERE pr = 8
+            ON CONFLICT (pr) DO UPDATE SET observed_at = excluded.observed_at, state = 'CLOSED';
+        SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)], listed_at='2026-12-18T12:51:00Z')])});
+        SELECT pg_temp.require(filing_at = '2026-12-18T12:50:00.001Z', 'reopened again: never before the floor: '
+                               || filing_at) FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/b.lean';
+        """)
+
+    def test_040_r14_every_write_moves_the_store_generation(self):
+        # r14 (review P1-2): a sender's delta builds only on the store generation its own last write left; every write
+        # moves it: a page (blob mode too, and one that lists no PR), and any direct write (an operator's release, a
+        # manual fix) through the statement triggers. r13 had no generation (only the claim). r15: one bump per
+        # transaction (this case runs in one): moved() clears the transaction's marker, as a new transaction would
+        if not self.with_040:
+            self.skipTest('040 not applied')
+        self.check(f"""
+        CREATE TEMP TABLE g AS SELECT store_gen FROM pr_ingest_ledger;
+        CREATE FUNCTION pg_temp.moved() RETURNS boolean LANGUAGE plpgsql AS $m$
+        DECLARE moved boolean;
+        BEGIN
+            SELECT l.store_gen > g.store_gen INTO moved FROM pr_ingest_ledger l, g;
+            UPDATE g SET store_gen = (SELECT store_gen FROM pr_ingest_ledger);
+            PERFORM set_config('oma.store_gen_xact', '', true);
+            RETURN moved;
+        END $m$;
+        SELECT pg_temp.moved();
+        SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)])])});
+        SELECT pg_temp.require(pg_temp.moved(), 'a blob-mode page');
+        SELECT pg_temp.ingest('[]'::jsonb);
+        SELECT pg_temp.require(pg_temp.moved(), 'a page without a PR');
+        INSERT INTO pr_ingest_gone (pr, observed_at, state, checked_at)
+            SELECT pr, observed_at, 'CLOSED', now() FROM pr_ingest_pr WHERE pr = 8;
+        SELECT pg_temp.require(pg_temp.moved(), 'a gone row');
+        UPDATE pr_ingest_gone SET released_at = now() WHERE pr = 8;
+        SELECT pg_temp.require(pg_temp.moved(), 'an operator release');
+        UPDATE pr_ingest_path SET filing_at = filing_at WHERE pr = 8;
+        SELECT pg_temp.require(pg_temp.moved(), 'a manual fix of a filing');
+        DELETE FROM pr_ingest_file WHERE pr = 8;
+        SELECT pg_temp.require(pg_temp.moved(), 'a deleted file row');
+        """)
+
+    def test_040_r15_one_bump_per_transaction_and_for_the_ledgers_own_columns(self):
+        # r14 review (Neon P2): one bump per statement (a page of 3 PRs moved it a dozen times, a catch-up chunk
+        # thousands); (Codex P1-2): none for the ledger's own columns (coverage_from moved by hand). r15: one per
+        # transaction, any column but the pace reservations. (This case is one transaction: the marker is cleared
+        # where a new transaction would begin.)
+        if not self.with_040:
+            self.skipTest('040 not applied')
+        self.check(f"""
+        CREATE TEMP TABLE g AS SELECT store_gen FROM pr_ingest_ledger;
+        CREATE FUNCTION pg_temp.moved() RETURNS bigint LANGUAGE plpgsql AS $m$
+        DECLARE d bigint;
+        BEGIN
+            SELECT l.store_gen - g.store_gen INTO d FROM pr_ingest_ledger l, g;
+            UPDATE g SET store_gen = (SELECT store_gen FROM pr_ingest_ledger);
+            RETURN d;
+        END $m$;
+        SELECT set_config('oma.store_gen_xact', '', true), pg_temp.moved();
+        SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12), file('proofs/c.lean', 13)]),
+                                     pr(9, 14, [file('proofs/d.lean', 14)])])});
+        UPDATE pr_ingest_path SET filing_at = filing_at WHERE pr = 8;
+        UPDATE pr_ingest_ledger SET store_gen = store_gen + 1;
+        SELECT pg_temp.require(pg_temp.moved() = 1, 'pages and writes of one transaction: one bump');
+        UPDATE pr_ingest_ledger SET pace_github = pace_github + 1, pace_hour = now();
+        SELECT pg_temp.require(pg_temp.moved() = 0, 'a pace reservation');
+        SELECT set_config('oma.store_gen_xact', '', true);
+        UPDATE pr_ingest_ledger SET pace_site = pace_site + 1;
+        SELECT pg_temp.require(pg_temp.moved() = 0, 'a pace reservation, in a new transaction');
+        UPDATE pr_ingest_ledger SET coverage_from = now();
+        SELECT pg_temp.require(pg_temp.moved() = 1, 'coverage_from by hand');
+        SELECT set_config('oma.store_gen_xact', '', true);
+        UPDATE pr_ingest_ledger SET caught_up_through = now();
+        SELECT pg_temp.require(pg_temp.moved() = 1, 'caught_up_through by hand');
+        SELECT set_config('oma.store_gen_xact', '', true);
+        UPDATE pr_ingest_state SET through_at = now();
+        SELECT pg_temp.require(pg_temp.moved() = 1, 'the state row by hand');
         """)
 
     def test_040_r10_p2_merged_needs_a_merge_commit(self):
@@ -383,6 +488,25 @@ class IngestStoreTest(unittest.TestCase):
             SELECT pr, observed_at, 'MERGED', now(), now() FROM pr_ingest_pr WHERE pr = 8;
         ROLLBACK;""", text=True, capture_output=True, env=database_environment(), timeout=30)
         self.assertIn('pr_ingest_gone_merge_oid', result.stderr)
+
+    def test_040_r11_p1_a_the_floor_is_only_a_claim_a_catch_up_certified(self):
+        # r10 (review P1-A): the floor was through_at + 1 ms as soon as a sweep completed, and a complete sweep raises
+        # through_at to its own tail before any catch-up certified it: on the first seed every PR first seen then
+        # (a sweep's or the catch-up's) was filed at that bound instead of its createdAt. r11: caught_up_through only
+        if not self.with_040:
+            self.skipTest('040 not applied')
+        self.check(f"""
+        SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)], listed_at='2026-12-18T12:00:00Z')])});
+        SELECT pg_temp.require(complete_sweep = 1 AND through_at IS NOT NULL, 'a complete sweep') FROM pr_ingest_state;
+        UPDATE pr_ingest_state SET through_at = '2026-12-18T12:30:00Z';   -- the sweep's own bound, not certified
+        SELECT pg_temp.ingest({wire([pr(41, 41, [file('proofs/old.lean', 41)], listed_at='2026-12-18T12:40:00Z')])});
+        SELECT pg_temp.require(filing_at = '{FILED}', 'never seen, no certified claim yet: createdAt: ' || filing_at)
+            FROM pr_ingest_path WHERE pr = 41;
+        UPDATE pr_ingest_ledger SET caught_up_through = '2026-12-18T12:20:00Z';   -- a catch-up certified 12:20
+        SELECT pg_temp.ingest({wire([pr(42, 42, [file('proofs/new.lean', 42)], listed_at='2026-12-18T12:41:00Z')])});
+        SELECT pg_temp.require(filing_at = '2026-12-18T12:20:00.001Z', 'after the certified claim: ' || filing_at)
+            FROM pr_ingest_path WHERE pr = 42;
+        """)
 
     def test_ledger_leaves_the_publisher_untouched(self):
         # Blockers 3, 4, 6, 10, 11: nothing of 035 (review, review_file, offer, eligible, the publisher

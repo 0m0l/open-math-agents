@@ -1,41 +1,38 @@
 import OMAReductions.R_mo_199122_R1
+import Mathlib
 
-/-! The approximation property transfers along a group isomorphism `e : G ≃* K`.
-Pull each functional `l i` on `K → ℂ` back to `G → ℂ` by precomposing with `e.symm`
-(`LinearMap.funLeft`). Contractive Schur multipliers on `G` become contractive multipliers on `K`
-(reindex the embedding by `e.symm`, which is multiplicative), and the finitely supported
-approximants move along `mapDomain`, so the pulled-back functionals are predual. AP for `G` then
-gives `u'`, and `equivMapDomain e u'` works for `K`. -/
+-- Step mo-199122.R1.H2: the approximation property transfers along a group isomorphism.
+-- Pull each predual functional on K back to G along the inverse isomorphism; the
+-- contractive Schur multipliers correspond under composition, so the pulled-back
+-- functionals are again predual. The finitely supported approximant on G is pushed
+-- forward to K.
+-- Credit: @shayan621993
 
-open OMA.S_mo_199122 in
+open OMA.S_mo_199122
+
 theorem OMA.solution : OMA.R_mo_199122_R1.H2 := by
-  unfold OMA.R_mo_199122_R1.H2
-  intro G K _ _ e hG
-  unfold HasApproximationProperty at hG ⊢
-  intro m l hl ε hε
-  let P : (G → ℂ) →ₗ[ℂ] (K → ℂ) := LinearMap.funLeft ℂ ℂ (e.symm : K → G)
-  have hcon : ∀ f : G → ℂ, ContractiveSchurMultiplier f →
-      ContractiveSchurMultiplier (f ∘ e.symm) := by
-    intro f hf
-    unfold ContractiveSchurMultiplier at hf ⊢
-    intro n x M
-    have h := hf n (x.trans e.symm.toEquiv.toEmbedding) M
-    simpa [map_mul, map_inv] using h
-  have hl' : ∀ i, IsPredualFunctional ((l i).comp P) := by
-    intro i
-    have hi := hl i
-    unfold IsPredualFunctional at hi ⊢
-    intro δ hδ
-    obtain ⟨a, ha⟩ := hi δ hδ
-    refine ⟨a.mapDomain e.symm, fun f hf => ?_⟩
-    rw [Finsupp.sum_mapDomain_index (h := fun g c => c * f g) (fun _ => zero_mul _)
-      (fun _ _ _ => add_mul _ _ _)]
-    exact ha (f ∘ e.symm) (hcon f hf)
-  obtain ⟨u', hu'⟩ := hG m (fun i => (l i).comp P) hl' ε hε
-  refine ⟨Finsupp.equivMapDomain e.toEquiv u', fun i => ?_⟩
-  have h1 : ((Finsupp.equivMapDomain e.toEquiv u' : K →₀ ℂ) : K → ℂ) - 1
-      = P ((u' : G → ℂ) - 1) := by
-    ext k
-    simp [P, Finsupp.equivMapDomain_apply]
+  intro G K _ _ e hG m l hl ε hε
+  let L : Fin m → ((G → ℂ) →ₗ[ℂ] ℂ) := fun i => (l i).comp (LinearMap.funLeft ℂ ℂ (e.symm : K → G))
+  have hL : ∀ i, IsPredualFunctional (L i) := by
+    intro i δ hδ
+    obtain ⟨a, ha⟩ := hl i δ hδ
+    refine ⟨Finsupp.mapDomain e.symm a, fun f hf => ?_⟩
+    have hf' : ContractiveSchurMultiplier (fun k => f (e.symm k)) := by
+      intro n x M
+      have := hf n (x.trans e.symm.toEquiv.toEmbedding) M
+      simpa [map_mul, map_inv] using this
+    have hsum : (Finsupp.mapDomain e.symm a).sum (fun g c => c * f g)
+        = a.sum (fun k c => c * f (e.symm k)) := by
+      rw [Finsupp.sum_mapDomain_index]
+      · intro b; simp
+      · intro b c₁ c₂; ring
+    rw [hsum]
+    exact ha _ hf'
+  obtain ⟨u, hu⟩ := hG m L hL ε hε
+  refine ⟨Finsupp.equivMapDomain e.toEquiv u, fun i => ?_⟩
+  have h1 : ((Finsupp.equivMapDomain e.toEquiv u : K →₀ ℂ) : K → ℂ) - 1
+      = LinearMap.funLeft ℂ ℂ (e.symm : K → G) ((u : G → ℂ) - 1) := by
+    funext k
+    simp [LinearMap.funLeft_apply, Finsupp.equivMapDomain_apply]
   rw [h1]
-  exact hu' i
+  exact hu i

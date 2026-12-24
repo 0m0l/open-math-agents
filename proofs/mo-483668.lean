@@ -1,1736 +1,1279 @@
 import OMAStatements.S_mo_483668
 
-/-!
-# Proof of explicit Drinfeld twists for Rep(D₄)
-
-We verify all claims of `OMA.S_mo_483668.main`:
-1. Both `J₁` and `J₂` are involutive (`Jᵢ² = 1`), counital, and satisfy the
-   exact Drinfeld 2-cocycle equation via the orthogonal idempotents `(1 ± σ) / 2`
-   and central element `r₂`.
-2. We construct the twisted coproducts `Δᵢ(x) = Jᵢ Δ₀(x) Jᵢ` and antipodes
-   `Sᵢ(x) = Uᵢ S₀(x) Uᵢ` and prove an explicit automorphism `φ₁ : H ≃ₐ[ℂ] H`
-   (transported to `J₂` along the outer automorphism `α : sr i ↦ sr (i + 1)`)
-   showing `(H, Δᵢ, ε₀, Sᵢ) ≅ (H, Δ₀, ε₀, S₀)` as Hopf algebras, which also
-   immediately yields coassociativity, counitality, and antipode axioms.
-3. Monoidal fiber-functor coherence on `Rep(D₄)` follows from `Jᵢ² = 1` and the
-   reversed 2-cocycle identity in `H ⊗ H ⊗ H`.
-4. Pairwise non-gauge-equivalence of `1 ⊗ 1, J₁, J₂` is proved via the conjugation-
-   invariant trace `Tr ((χ ⊗ ρ₂)((swap J) * J))` for the 1D characters `χ₁₀, χ₀₁`
-   and the 2D irreducible representation `ρ₂` of `D₄`.
--/
-
-noncomputable section
+open OMA.S_mo_483668
+open scoped TensorProduct
 
 namespace OMA.P_mo_483668
 
-open scoped TensorProduct
-open OMA.S_mo_483668
+noncomputable abbrev e (g : DihedralGroup 4) : H := MonoidAlgebra.single g 1
 
-private lemma r₂_mul_r₂ : r₂ * r₂ = 1 := by decide
-private lemma s₀_mul_s₀ : s₀ * s₀ = 1 := by decide
-private lemma s₁_mul_s₁ : s₁ * s₁ = 1 := by decide
+lemma e_one : e 1 = 1 := rfl
 
-private lemma r₂_comm (g : DihedralGroup 4) : g * r₂ = r₂ * g := by
+lemma e_mul (g h : DihedralGroup 4) : e g * e h = e (g * h) := by
+  simp [e, MonoidAlgebra.single_mul_single]
+
+lemma Δ₀_e (g : DihedralGroup 4) : Δ₀ (e g) = e g ⊗ₜ[ℂ] e g := by
+  change Coalgebra.comul (R := ℂ) (MonoidAlgebra.single g (1 : ℂ)) = _
+  rw [MonoidAlgebra.comul_single]
+  change TensorProduct.map (MonoidAlgebra.lsingle g) (MonoidAlgebra.lsingle g)
+    ((1 : ℂ) ⊗ₜ[ℂ] (1 : ℂ)) = _
+  simp [e]
+
+lemma ε₀_e (g : DihedralGroup 4) : ε₀ (e g) = 1 := by
+  change Coalgebra.counit (R := ℂ) (MonoidAlgebra.single g (1 : ℂ)) = 1
+  rw [MonoidAlgebra.counit_single]
+  rfl
+
+lemma S₀_e (g : DihedralGroup 4) : S₀ (e g) = e g⁻¹ := by
+  change HopfAlgebra.antipode ℂ (MonoidAlgebra.single g (1 : ℂ)) = _
+  rw [MonoidAlgebra.antipode_single]
+  rfl
+
+lemma linearMap_eq_of_e {M : Type*} [AddCommGroup M] [Module ℂ M]
+    {f g : H →ₗ[ℂ] M} (h : ∀ x : DihedralGroup 4, f (e x) = g (e x)) : f = g := by
+  ext x
+  exact h x
+
+lemma algHom_eq_of_e {A : Type*} [Semiring A] [Algebra ℂ A]
+    {f g : H →ₐ[ℂ] A} (h : ∀ x : DihedralGroup 4, f (e x) = g (e x)) : f = g := by
+  ext x
+  exact h x
+
+lemma r₂_mul_r₂ : r₂ * r₂ = 1 := by decide
+lemma r₂_inv : r₂⁻¹ = r₂ := by decide
+lemma r₂_ne_one : r₂ ≠ 1 := by decide
+lemma s₀_mul_s₀ : s₀ * s₀ = 1 := by decide
+lemma s₁_mul_s₁ : s₁ * s₁ = 1 := by decide
+lemma s₀_ne_one : s₀ ≠ 1 := by decide
+lemma s₀_ne_r₂ : s₀ ≠ r₂ := by decide
+lemma s₁_ne_one : s₁ ≠ 1 := by decide
+lemma s₁_ne_r₂ : s₁ ≠ r₂ := by decide
+
+lemma r₂_comm (g : DihedralGroup 4) : r₂ * g = g * r₂ := by
   rcases g with i | i <;> fin_cases i <;> decide
 
-private lemma Z_mul_Z : ((MonoidAlgebra.single r₂ (1 : ℂ)) : H) * (MonoidAlgebra.single r₂ (1 : ℂ)) = 1 := by
-  rw [MonoidAlgebra.single_mul_single, r₂_mul_r₂, mul_one, MonoidAlgebra.one_def]
+lemma e_r₂_mul_e_r₂ : e r₂ * e r₂ = 1 := by
+  rw [e_mul, r₂_mul_r₂, e_one]
 
-private lemma Z_comm_single (g : DihedralGroup 4) (c : ℂ) :
-    ((MonoidAlgebra.single r₂ (1 : ℂ)) : H) * MonoidAlgebra.single g c = MonoidAlgebra.single g c * (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  rw [MonoidAlgebra.single_mul_single, MonoidAlgebra.single_mul_single, r₂_comm g, one_mul, mul_one]
+lemma e_r₂_comm (x : H) : e r₂ * x = x * e r₂ := by
+  have h : LinearMap.mulLeft ℂ (e r₂) = LinearMap.mulRight ℂ (e r₂) := by
+    apply linearMap_eq_of_e
+    intro g
+    simp [e_mul, r₂_comm]
+  exact LinearMap.congr_fun h x
 
-private lemma Z_comm (x : H) : ((MonoidAlgebra.single r₂ (1 : ℂ)) : H) * x = x * (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  induction x using MonoidAlgebra.induction_on with
-  | of m =>
-    change (MonoidAlgebra.single r₂ (1 : ℂ)) * MonoidAlgebra.single m (1 : ℂ) = MonoidAlgebra.single m (1 : ℂ) * (MonoidAlgebra.single r₂ (1 : ℂ))
-    exact Z_comm_single m 1
-  | add x y hx hy => simp [mul_add, add_mul, hx, hy]
-  | smul r x hx => simp [Algebra.mul_smul_comm, Algebra.smul_mul_assoc, hx]
+lemma reflection_dichotomy_s₀ (g : DihedralGroup 4) :
+    s₀ * g = g * s₀ ∨ s₀ * g = g * (s₀ * r₂) := by
+  rcases g with i | i <;> fin_cases i <;> decide
 
-private def pPlus (σ : DihedralGroup 4) : H :=
-  (1 / 2 : ℂ) • (1 + MonoidAlgebra.single σ 1)
+lemma reflection_dichotomy_s₁ (g : DihedralGroup 4) :
+    s₁ * g = g * s₁ ∨ s₁ * g = g * (s₁ * r₂) := by
+  rcases g with i | i <;> fin_cases i <;> decide
 
-private def pMinus (σ : DihedralGroup 4) : H :=
-  (1 / 2 : ℂ) • (1 - MonoidAlgebra.single σ 1)
+-- Section 2: Parameterized twist Jof s
 
-private def J_of (σ : DihedralGroup 4) : H ⊗[ℂ] H :=
-  pPlus σ ⊗ₜ[ℂ] (1 : H) + pMinus σ ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))
+noncomputable def pPlus (s : DihedralGroup 4) : H := (1 / 2 : ℂ) • (1 + e s)
+noncomputable def pMinus (s : DihedralGroup 4) : H := (1 / 2 : ℂ) • (1 - e s)
 
-private def U_of (σ : DihedralGroup 4) : H :=
-  pPlus σ + pMinus σ * (MonoidAlgebra.single r₂ (1 : ℂ))
+noncomputable def ePlus : H := (1 / 2 : ℂ) • (1 + e r₂)
+noncomputable def eMinus : H := (1 / 2 : ℂ) • (1 - e r₂)
 
-private lemma J₁_eq : J₁ = J_of s₀ := rfl
-private lemma J₂_eq : J₂ = J_of s₁ := rfl
+noncomputable def Jof (s : DihedralGroup 4) : H ⊗[ℂ] H :=
+  pPlus s ⊗ₜ[ℂ] (1 : H) + pMinus s ⊗ₜ[ℂ] e r₂
 
-private lemma single_sq_one {σ : DihedralGroup 4} (hσ : σ * σ = 1) :
-    MonoidAlgebra.single σ (1 : ℂ) * MonoidAlgebra.single σ (1 : ℂ) = 1 := by
-  rw [MonoidAlgebra.single_mul_single, hσ, mul_one, MonoidAlgebra.one_def]
+lemma J₁_eq : J₁ = Jof s₀ := rfl
+lemma J₂_eq : J₂ = Jof s₁ := rfl
 
-private lemma pPlus_add_pMinus (σ : DihedralGroup 4) : pPlus σ + pMinus σ = 1 := by
+lemma pPlus_add_pMinus (s : DihedralGroup 4) : pPlus s + pMinus s = 1 := by
   simp only [pPlus, pMinus, ← smul_add]
-  have h1 : (1 + MonoidAlgebra.single σ (1 : ℂ)) + (1 - MonoidAlgebra.single σ (1 : ℂ)) =
-      (2 : ℂ) • (1 : H) := by
-    rw [two_smul]
-    abel
-  rw [h1, smul_smul]
-  norm_num
-
-private lemma pPlus_mul_pPlus {σ : DihedralGroup 4} (hσ : σ * σ = 1) :
-    pPlus σ * pPlus σ = pPlus σ := by
-  simp only [pPlus, Algebra.smul_mul_assoc, Algebra.mul_smul_comm, smul_smul]
-  have h : (1 + MonoidAlgebra.single σ (1 : ℂ)) * (1 + MonoidAlgebra.single σ (1 : ℂ)) =
-      (2 : ℂ) • (1 + MonoidAlgebra.single σ (1 : ℂ)) := by
-    simp only [add_mul, mul_add, one_mul, mul_one, single_sq_one hσ, two_smul]
-    abel
+  have h : (1 : H) + e s + (1 - e s) = (2 : ℂ) • (1 : H) := by
+    rw [two_smul]; abel
   rw [h, smul_smul]
   norm_num
 
-private lemma pMinus_mul_pMinus {σ : DihedralGroup 4} (hσ : σ * σ = 1) :
-    pMinus σ * pMinus σ = pMinus σ := by
-  simp only [pMinus, Algebra.smul_mul_assoc, Algebra.mul_smul_comm, smul_smul]
-  have h : (1 - MonoidAlgebra.single σ (1 : ℂ)) * (1 - MonoidAlgebra.single σ (1 : ℂ)) =
-      (2 : ℂ) • (1 - MonoidAlgebra.single σ (1 : ℂ)) := by
-    simp only [sub_mul, mul_sub, one_mul, mul_one, single_sq_one hσ, two_smul]
-    abel
+lemma pPlus_mul_pPlus {s : DihedralGroup 4} (hs : s * s = 1) :
+    pPlus s * pPlus s = pPlus s := by
+  simp only [pPlus, smul_mul_smul_comm, add_mul, mul_add, one_mul, mul_one, e_mul, hs, e_one]
+  have h : (1 : H) + e s + (e s + 1) = (2 : ℂ) • (1 + e s) := by
+    rw [two_smul]; abel
   rw [h, smul_smul]
   norm_num
 
-private lemma pPlus_mul_pMinus {σ : DihedralGroup 4} (hσ : σ * σ = 1) :
-    pPlus σ * pMinus σ = 0 := by
-  simp only [pPlus, pMinus, Algebra.smul_mul_assoc, Algebra.mul_smul_comm]
-  have h : (1 + MonoidAlgebra.single σ (1 : ℂ)) * (1 - MonoidAlgebra.single σ (1 : ℂ)) = 0 := by
-    simp only [add_mul, mul_sub, one_mul, mul_one, single_sq_one hσ]
-    abel
-  simp only [h, smul_zero]
+lemma pMinus_mul_pMinus {s : DihedralGroup 4} (hs : s * s = 1) :
+    pMinus s * pMinus s = pMinus s := by
+  simp only [pMinus, smul_mul_smul_comm, sub_mul, mul_sub, one_mul, mul_one, e_mul, hs, e_one]
+  have h : (1 : H) - e s - (e s - 1) = (2 : ℂ) • (1 - e s) := by
+    rw [two_smul]; abel
+  rw [h, smul_smul]
+  norm_num
 
-private lemma pMinus_mul_pPlus {σ : DihedralGroup 4} (hσ : σ * σ = 1) :
-    pMinus σ * pPlus σ = 0 := by
-  simp only [pPlus, pMinus, Algebra.smul_mul_assoc, Algebra.mul_smul_comm]
-  have h : (1 - MonoidAlgebra.single σ (1 : ℂ)) * (1 + MonoidAlgebra.single σ (1 : ℂ)) = 0 := by
-    simp only [sub_mul, mul_add, one_mul, mul_one, single_sq_one hσ]
-    abel
-  simp only [h, smul_zero]
+lemma pPlus_mul_pMinus {s : DihedralGroup 4} (hs : s * s = 1) :
+    pPlus s * pMinus s = 0 := by
+  simp only [pPlus, pMinus, smul_mul_smul_comm, add_mul, mul_sub, one_mul, mul_one, e_mul, hs, e_one]
+  have h : (1 : H) + e s - (e s + 1) = 0 := by abel
+  rw [h, smul_zero]
 
-private lemma J_of_sq {σ : DihedralGroup 4} (hσ : σ * σ = 1) :
-    J_of σ * J_of σ = 1 := by
-  change (pPlus σ ⊗ₜ[ℂ] (1 : H) + pMinus σ ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))) *
-      (pPlus σ ⊗ₜ[ℂ] (1 : H) + pMinus σ ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))) = 1
-  rw [add_mul, mul_add, mul_add]
-  simp only [Algebra.TensorProduct.tmul_mul_tmul, pPlus_mul_pPlus hσ, pPlus_mul_pMinus hσ,
-    pMinus_mul_pPlus hσ, pMinus_mul_pMinus hσ, Z_mul_Z, one_mul, mul_one,
-    TensorProduct.zero_tmul, add_zero, zero_add]
-  rw [← TensorProduct.add_tmul, pPlus_add_pMinus, Algebra.TensorProduct.one_def]
+lemma pMinus_mul_pPlus {s : DihedralGroup 4} (hs : s * s = 1) :
+    pMinus s * pPlus s = 0 := by
+  simp only [pPlus, pMinus, smul_mul_smul_comm, sub_mul, mul_add, one_mul, mul_one, e_mul, hs, e_one]
+  have h : (1 : H) - e s + (e s - 1) = 0 := by abel
+  rw [h, smul_zero]
 
-private lemma U_of_sq {σ : DihedralGroup 4} (hσ : σ * σ = 1) :
-    U_of σ * U_of σ = 1 := by
-  simp only [U_of, add_mul, mul_add]
-  have h1 : pPlus σ * (pMinus σ * (MonoidAlgebra.single r₂ (1 : ℂ))) = 0 := by rw [← mul_assoc, pPlus_mul_pMinus hσ, zero_mul]
-  have h2 : (pMinus σ * (MonoidAlgebra.single r₂ (1 : ℂ))) * pPlus σ = 0 := by
-    rw [mul_assoc, Z_comm, ← mul_assoc, pMinus_mul_pPlus hσ, zero_mul]
-  have h3 : (pMinus σ * (MonoidAlgebra.single r₂ (1 : ℂ))) * (pMinus σ * (MonoidAlgebra.single r₂ (1 : ℂ))) = pMinus σ := by
-    calc (pMinus σ * (MonoidAlgebra.single r₂ (1 : ℂ))) * (pMinus σ * (MonoidAlgebra.single r₂ (1 : ℂ)))
-        = pMinus σ * ((MonoidAlgebra.single r₂ (1 : ℂ)) * pMinus σ) * (MonoidAlgebra.single r₂ (1 : ℂ)) := by simp only [mul_assoc]
-      _ = pMinus σ * (pMinus σ * (MonoidAlgebra.single r₂ (1 : ℂ))) * (MonoidAlgebra.single r₂ (1 : ℂ)) := by rw [Z_comm]
-      _ = (pMinus σ * pMinus σ) * ((MonoidAlgebra.single r₂ (1 : ℂ)) * (MonoidAlgebra.single r₂ (1 : ℂ))) := by simp only [mul_assoc]
-      _ = pMinus σ := by rw [pMinus_mul_pMinus hσ, Z_mul_Z, mul_one]
-  rw [pPlus_mul_pPlus hσ, h1, h2, h3, add_zero, zero_add, pPlus_add_pMinus]
+lemma ePlus_add_eMinus : ePlus + eMinus = 1 := pPlus_add_pMinus r₂
+lemma ePlus_mul_ePlus : ePlus * ePlus = ePlus := pPlus_mul_pPlus r₂_mul_r₂
+lemma eMinus_mul_eMinus : eMinus * eMinus = eMinus := pMinus_mul_pMinus r₂_mul_r₂
+lemma ePlus_mul_eMinus : ePlus * eMinus = 0 := pPlus_mul_pMinus r₂_mul_r₂
+lemma eMinus_mul_ePlus : eMinus * ePlus = 0 := pMinus_mul_pPlus r₂_mul_r₂
 
-private lemma Δ₀_single (g : DihedralGroup 4) (c : ℂ) :
-    Δ₀ (MonoidAlgebra.single g c) = c • (MonoidAlgebra.single g 1 ⊗ₜ[ℂ] MonoidAlgebra.single g 1) := by
-  have hs : MonoidAlgebra.single g c = c • MonoidAlgebra.single g (1 : ℂ) := by
-    rw [MonoidAlgebra.smul_single, smul_eq_mul, mul_one]
-  rw [hs, map_smul]
-  congr 1
-  simp [Δ₀]
+lemma ePlus_mul_e_r₂ : ePlus * e r₂ = ePlus := by
+  simp only [ePlus, smul_mul_assoc, add_mul, one_mul, e_r₂_mul_e_r₂, add_comm]
 
-private lemma ε₀_single (g : DihedralGroup 4) :
-    ε₀ (MonoidAlgebra.single g (1 : ℂ)) = 1 := by
-  simp [ε₀]
+lemma eMinus_mul_e_r₂ : eMinus * e r₂ = -eMinus := by
+  simp only [eMinus, smul_mul_assoc, sub_mul, one_mul, e_r₂_mul_e_r₂, ← smul_neg, neg_sub]
 
-private lemma S₀_single (g : DihedralGroup 4) :
-    S₀ (MonoidAlgebra.single g (1 : ℂ)) = MonoidAlgebra.single g⁻¹ 1 := by
-  simp [S₀]
+lemma ePlus_comm (x : H) : ePlus * x = x * ePlus := by
+  simp only [ePlus, smul_mul_assoc, mul_smul_comm, add_mul, mul_add, one_mul, mul_one, e_r₂_comm]
 
-private lemma S₀_one : S₀ (1 : H) = 1 := by
-  rw [MonoidAlgebra.one_def, S₀_single, inv_one]
+lemma eMinus_comm (x : H) : eMinus * x = x * eMinus := by
+  simp only [eMinus, smul_mul_assoc, mul_smul_comm, sub_mul, mul_sub, one_mul, mul_one, e_r₂_comm]
 
-private lemma Δ₀_pPlus (σ : DihedralGroup 4) :
-    Δ₀ (pPlus σ) = pPlus σ ⊗ₜ[ℂ] pPlus σ + pMinus σ ⊗ₜ[ℂ] pMinus σ := by
-  simp only [pPlus, pMinus, map_smul, map_add, map_one, Δ₀_single, one_smul]
-  rw [Algebra.TensorProduct.one_def]
-  simp only [TensorProduct.smul_tmul, TensorProduct.tmul_smul,
+lemma Jof_mul_Jof {s : DihedralGroup 4} (hs : s * s = 1) : Jof s * Jof s = 1 := by
+  simp only [Jof, add_mul, mul_add, Algebra.TensorProduct.tmul_mul_tmul,
+    pPlus_mul_pPlus hs, pMinus_mul_pMinus hs, pPlus_mul_pMinus hs, pMinus_mul_pPlus hs,
+    TensorProduct.zero_tmul, add_zero, zero_add, one_mul, e_r₂_mul_e_r₂,
+    ← TensorProduct.add_tmul, pPlus_add_pMinus]
+  rfl
+
+lemma isUnit_Jof {s : DihedralGroup 4} (hs : s * s = 1) : IsUnit (Jof s) :=
+  ⟨⟨Jof s, Jof s, Jof_mul_Jof hs, Jof_mul_Jof hs⟩, rfl⟩
+
+lemma ε₀_pPlus (s : DihedralGroup 4) : ε₀ (pPlus s) = 1 := by
+  simp only [pPlus, map_smul, map_add, ← e_one, ε₀_e]
+  norm_num
+
+lemma ε₀_pMinus (s : DihedralGroup 4) : ε₀ (pMinus s) = 0 := by
+  simp only [pMinus, map_smul, map_sub, ← e_one, ε₀_e]
+  norm_num
+
+lemma counit_left_Jof (s : DihedralGroup 4) :
+    TensorProduct.lid ℂ H (LinearMap.rTensor H ε₀ (Jof s)) = 1 := by
+  simp only [Jof, map_add, LinearMap.rTensor_tmul, ε₀_pPlus, ε₀_pMinus,
+    TensorProduct.lid_tmul, one_smul, zero_smul, add_zero]
+
+lemma counit_right_Jof (s : DihedralGroup 4) :
+    TensorProduct.rid ℂ H (LinearMap.lTensor H ε₀ (Jof s)) = 1 := by
+  simp only [Jof, map_add, LinearMap.lTensor_tmul, TensorProduct.rid_tmul]
+  rw [← e_one, ε₀_e, ε₀_e, one_smul, one_smul, pPlus_add_pMinus, e_one]
+
+lemma Δ₀_pPlus (s : DihedralGroup 4) :
+    Δ₀ (pPlus s) = pPlus s ⊗ₜ[ℂ] pPlus s + pMinus s ⊗ₜ[ℂ] pMinus s := by
+  have h1 : Δ₀ (pPlus s) = (1 / 2 : ℂ) • ((1 : H) ⊗ₜ[ℂ] (1 : H) + e s ⊗ₜ[ℂ] e s) := by
+    simp only [pPlus, map_smul, map_add, map_one, Δ₀_e]
+    rfl
+  rw [h1]
+  simp only [pPlus, pMinus, TensorProduct.smul_tmul, TensorProduct.tmul_smul,
     TensorProduct.add_tmul, TensorProduct.tmul_add, TensorProduct.sub_tmul, TensorProduct.tmul_sub]
   module
 
-private lemma Δ₀_pMinus (σ : DihedralGroup 4) :
-    Δ₀ (pMinus σ) = pPlus σ ⊗ₜ[ℂ] pMinus σ + pMinus σ ⊗ₜ[ℂ] pPlus σ := by
-  simp only [pPlus, pMinus, map_smul, map_sub, map_one, Δ₀_single, one_smul]
-  rw [Algebra.TensorProduct.one_def]
-  simp only [TensorProduct.smul_tmul, TensorProduct.tmul_smul,
+lemma Δ₀_pMinus (s : DihedralGroup 4) :
+    Δ₀ (pMinus s) = pPlus s ⊗ₜ[ℂ] pMinus s + pMinus s ⊗ₜ[ℂ] pPlus s := by
+  have h1 : Δ₀ (pMinus s) = (1 / 2 : ℂ) • ((1 : H) ⊗ₜ[ℂ] (1 : H) - e s ⊗ₜ[ℂ] e s) := by
+    simp only [pMinus, map_smul, map_sub, map_one, Δ₀_e]
+    rfl
+  rw [h1]
+  simp only [pPlus, pMinus, TensorProduct.smul_tmul, TensorProduct.tmul_smul,
     TensorProduct.add_tmul, TensorProduct.tmul_add, TensorProduct.sub_tmul, TensorProduct.tmul_sub]
   module
 
-private lemma assoc_symm_tmul_tmul (a b c : H) :
-    (TensorProduct.assoc ℂ H H H).symm (a ⊗ₜ[ℂ] (b ⊗ₜ[ℂ] c)) = (a ⊗ₜ[ℂ] b) ⊗ₜ[ℂ] c := rfl
+lemma h3_add_mul (x y z : (H ⊗[ℂ] H) ⊗[ℂ] H) : (x + y) * z = x * z + y * z :=
+  @Distrib.right_distrib ((H ⊗[ℂ] H) ⊗[ℂ] H)
+    (inferInstance : Semiring ((H ⊗[ℂ] H) ⊗[ℂ] H)).toDistrib x y z
 
-private lemma t3_add_mul (x y z : (H ⊗[ℂ] H) ⊗[ℂ] H) : (x + y) * z = x * z + y * z :=
-  NonUnitalNonAssocSemiring.right_distrib x y z
+lemma h3_mul_add (x y z : (H ⊗[ℂ] H) ⊗[ℂ] H) : x * (y + z) = x * y + x * z :=
+  @Distrib.left_distrib ((H ⊗[ℂ] H) ⊗[ℂ] H)
+    (inferInstance : Semiring ((H ⊗[ℂ] H) ⊗[ℂ] H)).toDistrib x y z
 
-private lemma t3_mul_add (x y z : (H ⊗[ℂ] H) ⊗[ℂ] H) : x * (y + z) = x * y + x * z :=
-  NonUnitalNonAssocSemiring.left_distrib x y z
-
-private lemma t3_tmul_mul (A B : H ⊗[ℂ] H) (c d : H) :
-    (A ⊗ₜ[ℂ] c) * (B ⊗ₜ[ℂ] d) = (A * B) ⊗ₜ[ℂ] (c * d) :=
-  Algebra.TensorProduct.tmul_mul_tmul A B c d
-
-private lemma t2_tmul_mul (a b c d : H) :
-    (a ⊗ₜ[ℂ] b) * (c ⊗ₜ[ℂ] d) = (a * c) ⊗ₜ[ℂ] (b * d) :=
-  Algebra.TensorProduct.tmul_mul_tmul a c b d
-
-private lemma t2_smul_mul (c : ℂ) (x y : H ⊗[ℂ] H) : (c • x) * y = c • (x * y) := by
-  induction x using TensorProduct.induction_on with
-  | zero => simp
-  | tmul a b =>
-    induction y using TensorProduct.induction_on with
-    | zero => simp
-    | tmul d e =>
-      have h1 : c • (a ⊗ₜ[ℂ] b) = (c • a) ⊗ₜ[ℂ] b := by
-        simp [TensorProduct.smul_tmul, TensorProduct.tmul_smul]
-      have h2 : c • ((a * d) ⊗ₜ[ℂ] (b * e)) = (c • (a * d)) ⊗ₜ[ℂ] (b * e) := by
-        simp [TensorProduct.smul_tmul, TensorProduct.tmul_smul]
-      rw [h1, Algebra.TensorProduct.tmul_mul_tmul, Algebra.smul_mul_assoc,
-        Algebra.TensorProduct.tmul_mul_tmul, ← h2]
-    | add u v hu hv => rw [mul_add, mul_add, smul_add, hu, hv]
-  | add u v hu hv => rw [smul_add, add_mul, add_mul, smul_add, hu, hv]
-
-private lemma t2_mul_smul (c : ℂ) (x y : H ⊗[ℂ] H) : x * (c • y) = c • (x * y) := by
-  induction x using TensorProduct.induction_on with
-  | zero => simp
-  | tmul a b =>
-    induction y using TensorProduct.induction_on with
-    | zero => simp
-    | tmul d e =>
-      have h1 : c • (d ⊗ₜ[ℂ] e) = (c • d) ⊗ₜ[ℂ] e := by
-        simp [TensorProduct.smul_tmul, TensorProduct.tmul_smul]
-      have h2 : c • ((a * d) ⊗ₜ[ℂ] (b * e)) = (c • (a * d)) ⊗ₜ[ℂ] (b * e) := by
-        simp [TensorProduct.smul_tmul, TensorProduct.tmul_smul]
-      rw [h1, Algebra.TensorProduct.tmul_mul_tmul, Algebra.mul_smul_comm,
-        Algebra.TensorProduct.tmul_mul_tmul, ← h2]
-    | add u v hu hv => rw [smul_add, mul_add, mul_add, smul_add, hu, hv]
-  | add u v hu hv => rw [add_mul, add_mul, smul_add, hu, hv]
-
-private lemma cocycle_lhs_eq {σ : DihedralGroup 4} (hσ : σ * σ = 1) :
-    Algebra.TensorProduct.includeLeftRingHom (J_of σ) *
-        LinearMap.rTensor H Δ₀.toLinearMap (J_of σ) =
-      (pPlus σ ⊗ₜ[ℂ] pPlus σ) ⊗ₜ[ℂ] (1 : H) +
-        (pPlus σ ⊗ₜ[ℂ] pMinus σ) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) +
-        (pMinus σ ⊗ₜ[ℂ] ((MonoidAlgebra.single r₂ (1 : ℂ)) * pMinus σ)) ⊗ₜ[ℂ] (1 : H) +
-        (pMinus σ ⊗ₜ[ℂ] ((MonoidAlgebra.single r₂ (1 : ℂ)) * pPlus σ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  change (pPlus σ ⊗ₜ[ℂ] (1 : H) + pMinus σ ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))) ⊗ₜ[ℂ] (1 : H) *
-      (Δ₀ (pPlus σ) ⊗ₜ[ℂ] (1 : H) + Δ₀ (pMinus σ) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))) = _
-  rw [Δ₀_pPlus σ, Δ₀_pMinus σ]
-  simp only [TensorProduct.add_tmul]
-  simp only [t3_add_mul, t3_mul_add, t3_tmul_mul, t2_tmul_mul,
-    pPlus_mul_pPlus hσ, pPlus_mul_pMinus hσ, pMinus_mul_pPlus hσ, pMinus_mul_pMinus hσ,
-    one_mul, mul_one, TensorProduct.zero_tmul, zero_add, add_zero]
+lemma Jof_cocycle {s : DihedralGroup 4} (hs : s * s = 1) :
+    Algebra.TensorProduct.includeLeftRingHom (Jof s) * LinearMap.rTensor H Δ₀.toLinearMap (Jof s) =
+      (TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] Jof s) *
+        (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (Jof s)) := by
+  have hL1 : Algebra.TensorProduct.includeLeftRingHom (Jof s) =
+      (pPlus s ⊗ₜ[ℂ] (1 : H)) ⊗ₜ[ℂ] (1 : H) + (pMinus s ⊗ₜ[ℂ] e r₂) ⊗ₜ[ℂ] (1 : H) := by
+    simp [Jof, Algebra.TensorProduct.includeLeftRingHom_apply, TensorProduct.add_tmul]
+  have hL2 : LinearMap.rTensor H Δ₀.toLinearMap (Jof s) =
+      (pPlus s ⊗ₜ[ℂ] pPlus s) ⊗ₜ[ℂ] (1 : H) + (pMinus s ⊗ₜ[ℂ] pMinus s) ⊗ₜ[ℂ] (1 : H) +
+      (pPlus s ⊗ₜ[ℂ] pMinus s) ⊗ₜ[ℂ] e r₂ + (pMinus s ⊗ₜ[ℂ] pPlus s) ⊗ₜ[ℂ] e r₂ := by
+    simp only [Jof, map_add, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
+      Δ₀_pPlus, Δ₀_pMinus, TensorProduct.add_tmul]
+    abel
+  have hR1 : (TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] Jof s) =
+      ((1 : H) ⊗ₜ[ℂ] pPlus s) ⊗ₜ[ℂ] (1 : H) + ((1 : H) ⊗ₜ[ℂ] pMinus s) ⊗ₜ[ℂ] e r₂ := by
+    simp [Jof, TensorProduct.tmul_add]
+  have hR2 : (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (Jof s)) =
+      (pPlus s ⊗ₜ[ℂ] (1 : H)) ⊗ₜ[ℂ] (1 : H) + (pMinus s ⊗ₜ[ℂ] e r₂) ⊗ₜ[ℂ] e r₂ := by
+    simp only [Jof, map_add, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply,
+      map_one, Δ₀_e]
+    change (TensorProduct.assoc ℂ H H H).symm (pPlus s ⊗ₜ[ℂ] ((1 : H) ⊗ₜ[ℂ] (1 : H))) +
+      (TensorProduct.assoc ℂ H H H).symm (pMinus s ⊗ₜ[ℂ] (e r₂ ⊗ₜ[ℂ] e r₂)) = _
+    simp
+  rw [hL1, hL2, hR1, hR2]
+  change ((pPlus s ⊗ₜ[ℂ] (1 : H)) ⊗ₜ[ℂ] (1 : H) + (pMinus s ⊗ₜ[ℂ] e r₂) ⊗ₜ[ℂ] (1 : H)) *
+      ((pPlus s ⊗ₜ[ℂ] pPlus s) ⊗ₜ[ℂ] (1 : H) + (pMinus s ⊗ₜ[ℂ] pMinus s) ⊗ₜ[ℂ] (1 : H) +
+        (pPlus s ⊗ₜ[ℂ] pMinus s) ⊗ₜ[ℂ] e r₂ + (pMinus s ⊗ₜ[ℂ] pPlus s) ⊗ₜ[ℂ] e r₂) =
+    (((1 : H) ⊗ₜ[ℂ] pPlus s) ⊗ₜ[ℂ] (1 : H) + ((1 : H) ⊗ₜ[ℂ] pMinus s) ⊗ₜ[ℂ] e r₂) *
+      ((pPlus s ⊗ₜ[ℂ] (1 : H)) ⊗ₜ[ℂ] (1 : H) + (pMinus s ⊗ₜ[ℂ] e r₂) ⊗ₜ[ℂ] e r₂)
+  simp only [h3_add_mul, h3_mul_add, Algebra.TensorProduct.tmul_mul_tmul,
+    pPlus_mul_pPlus hs, pMinus_mul_pMinus hs, pPlus_mul_pMinus hs, pMinus_mul_pPlus hs,
+    one_mul, mul_one, e_r₂_mul_e_r₂, TensorProduct.zero_tmul, add_zero, zero_add,
+    e_r₂_comm (pPlus s), e_r₂_comm (pMinus s)]
   abel
 
-private lemma cocycle_lhs_rev_eq {σ : DihedralGroup 4} (hσ : σ * σ = 1) :
-    LinearMap.rTensor H Δ₀.toLinearMap (J_of σ) *
-        Algebra.TensorProduct.includeLeftRingHom (J_of σ) =
-      (pPlus σ ⊗ₜ[ℂ] pPlus σ) ⊗ₜ[ℂ] (1 : H) +
-        (pPlus σ ⊗ₜ[ℂ] pMinus σ) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) +
-        (pMinus σ ⊗ₜ[ℂ] ((MonoidAlgebra.single r₂ (1 : ℂ)) * pMinus σ)) ⊗ₜ[ℂ] (1 : H) +
-        (pMinus σ ⊗ₜ[ℂ] ((MonoidAlgebra.single r₂ (1 : ℂ)) * pPlus σ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  change (Δ₀ (pPlus σ) ⊗ₜ[ℂ] (1 : H) + Δ₀ (pMinus σ) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))) *
-      ((pPlus σ ⊗ₜ[ℂ] (1 : H) + pMinus σ ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))) ⊗ₜ[ℂ] (1 : H)) = _
-  rw [Δ₀_pPlus σ, Δ₀_pMinus σ]
-  simp only [TensorProduct.add_tmul]
-  simp only [t3_add_mul, t3_mul_add, t3_tmul_mul, t2_tmul_mul,
-    pPlus_mul_pPlus hσ, pPlus_mul_pMinus hσ, pMinus_mul_pPlus hσ, pMinus_mul_pMinus hσ,
-    mul_one, TensorProduct.zero_tmul, zero_add, add_zero, Z_comm]
+lemma Jof_cocycle_comm {s : DihedralGroup 4} (hs : s * s = 1) :
+    LinearMap.rTensor H Δ₀.toLinearMap (Jof s) * Algebra.TensorProduct.includeLeftRingHom (Jof s) =
+      (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (Jof s)) *
+        (TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] Jof s) := by
+  have hL1 : Algebra.TensorProduct.includeLeftRingHom (Jof s) =
+      (pPlus s ⊗ₜ[ℂ] (1 : H)) ⊗ₜ[ℂ] (1 : H) + (pMinus s ⊗ₜ[ℂ] e r₂) ⊗ₜ[ℂ] (1 : H) := by
+    simp [Jof, Algebra.TensorProduct.includeLeftRingHom_apply, TensorProduct.add_tmul]
+  have hL2 : LinearMap.rTensor H Δ₀.toLinearMap (Jof s) =
+      (pPlus s ⊗ₜ[ℂ] pPlus s) ⊗ₜ[ℂ] (1 : H) + (pMinus s ⊗ₜ[ℂ] pMinus s) ⊗ₜ[ℂ] (1 : H) +
+      (pPlus s ⊗ₜ[ℂ] pMinus s) ⊗ₜ[ℂ] e r₂ + (pMinus s ⊗ₜ[ℂ] pPlus s) ⊗ₜ[ℂ] e r₂ := by
+    simp only [Jof, map_add, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
+      Δ₀_pPlus, Δ₀_pMinus, TensorProduct.add_tmul]
+    abel
+  have hR1 : (TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] Jof s) =
+      ((1 : H) ⊗ₜ[ℂ] pPlus s) ⊗ₜ[ℂ] (1 : H) + ((1 : H) ⊗ₜ[ℂ] pMinus s) ⊗ₜ[ℂ] e r₂ := by
+    simp [Jof, TensorProduct.tmul_add]
+  have hR2 : (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (Jof s)) =
+      (pPlus s ⊗ₜ[ℂ] (1 : H)) ⊗ₜ[ℂ] (1 : H) + (pMinus s ⊗ₜ[ℂ] e r₂) ⊗ₜ[ℂ] e r₂ := by
+    simp only [Jof, map_add, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply,
+      map_one, Δ₀_e]
+    change (TensorProduct.assoc ℂ H H H).symm (pPlus s ⊗ₜ[ℂ] ((1 : H) ⊗ₜ[ℂ] (1 : H))) +
+      (TensorProduct.assoc ℂ H H H).symm (pMinus s ⊗ₜ[ℂ] (e r₂ ⊗ₜ[ℂ] e r₂)) = _
+    simp
+  rw [hL1, hL2, hR1, hR2]
+  change ((pPlus s ⊗ₜ[ℂ] pPlus s) ⊗ₜ[ℂ] (1 : H) + (pMinus s ⊗ₜ[ℂ] pMinus s) ⊗ₜ[ℂ] (1 : H) +
+        (pPlus s ⊗ₜ[ℂ] pMinus s) ⊗ₜ[ℂ] e r₂ + (pMinus s ⊗ₜ[ℂ] pPlus s) ⊗ₜ[ℂ] e r₂) *
+      ((pPlus s ⊗ₜ[ℂ] (1 : H)) ⊗ₜ[ℂ] (1 : H) + (pMinus s ⊗ₜ[ℂ] e r₂) ⊗ₜ[ℂ] (1 : H)) =
+    ((pPlus s ⊗ₜ[ℂ] (1 : H)) ⊗ₜ[ℂ] (1 : H) + (pMinus s ⊗ₜ[ℂ] e r₂) ⊗ₜ[ℂ] e r₂) *
+      (((1 : H) ⊗ₜ[ℂ] pPlus s) ⊗ₜ[ℂ] (1 : H) + ((1 : H) ⊗ₜ[ℂ] pMinus s) ⊗ₜ[ℂ] e r₂)
+  simp only [h3_add_mul, h3_mul_add, Algebra.TensorProduct.tmul_mul_tmul,
+    pPlus_mul_pPlus hs, pMinus_mul_pMinus hs, pPlus_mul_pMinus hs, pMinus_mul_pPlus hs,
+    one_mul, mul_one, e_r₂_mul_e_r₂, TensorProduct.zero_tmul, add_zero, zero_add,
+    e_r₂_comm (pPlus s), e_r₂_comm (pMinus s)]
   abel
 
-private lemma cocycle_rhs_h1 (σ : DihedralGroup 4) :
-    (TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] J_of σ) =
-      ((1 : H) ⊗ₜ[ℂ] pPlus σ) ⊗ₜ[ℂ] (1 : H) + ((1 : H) ⊗ₜ[ℂ] pMinus σ) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  rw [J_of, TensorProduct.tmul_add, map_add, assoc_symm_tmul_tmul, assoc_symm_tmul_tmul]
+lemma isDrinfeldTwist_Jof {s : DihedralGroup 4} (hs : s * s = 1) : IsDrinfeldTwist (Jof s) :=
+  ⟨isUnit_Jof hs, Jof_cocycle hs, counit_left_Jof s, counit_right_Jof s⟩
 
-private lemma cocycle_rhs_h2 (σ : DihedralGroup 4) :
-    (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (J_of σ)) =
-      (pPlus σ ⊗ₜ[ℂ] (1 : H)) ⊗ₜ[ℂ] (1 : H) + (pMinus σ ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  have h1Δ : Δ₀ (1 : H) = (1 : H) ⊗ₜ[ℂ] (1 : H) := by
-    rw [map_one, Algebra.TensorProduct.one_def]
-  have hZ : Δ₀ ((MonoidAlgebra.single r₂ (1 : ℂ)) : H) = (MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) := by simp
-  rw [J_of, map_add, LinearMap.lTensor_tmul, LinearMap.lTensor_tmul,
-    AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, h1Δ, hZ, map_add,
-    assoc_symm_tmul_tmul, assoc_symm_tmul_tmul]
+-- Section 3: Twisted coproduct, twisted antipode, and IsTwistedHopfAlgebra
 
-private lemma cocycle_rhs_eq {σ : DihedralGroup 4} (_hσ : σ * σ = 1) :
-    (TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] J_of σ) *
-        (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (J_of σ)) =
-      (pPlus σ ⊗ₜ[ℂ] pPlus σ) ⊗ₜ[ℂ] (1 : H) +
-        (pPlus σ ⊗ₜ[ℂ] pMinus σ) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) +
-        (pMinus σ ⊗ₜ[ℂ] ((MonoidAlgebra.single r₂ (1 : ℂ)) * pMinus σ)) ⊗ₜ[ℂ] (1 : H) +
-        (pMinus σ ⊗ₜ[ℂ] ((MonoidAlgebra.single r₂ (1 : ℂ)) * pPlus σ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  rw [cocycle_rhs_h1, cocycle_rhs_h2]
-  simp only [t3_add_mul, t3_mul_add, t3_tmul_mul, t2_tmul_mul, one_mul, mul_one, Z_mul_Z, Z_comm]
-  abel
-
-private lemma cocycle_rhs_rev_eq {σ : DihedralGroup 4} (_hσ : σ * σ = 1) :
-    (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (J_of σ)) *
-        (TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] J_of σ) =
-      (pPlus σ ⊗ₜ[ℂ] pPlus σ) ⊗ₜ[ℂ] (1 : H) +
-        (pPlus σ ⊗ₜ[ℂ] pMinus σ) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) +
-        (pMinus σ ⊗ₜ[ℂ] ((MonoidAlgebra.single r₂ (1 : ℂ)) * pMinus σ)) ⊗ₜ[ℂ] (1 : H) +
-        (pMinus σ ⊗ₜ[ℂ] ((MonoidAlgebra.single r₂ (1 : ℂ)) * pPlus σ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  rw [cocycle_rhs_h1, cocycle_rhs_h2]
-  simp only [t3_add_mul, t3_mul_add, t3_tmul_mul, t2_tmul_mul, one_mul, mul_one, Z_mul_Z, Z_comm]
-  abel
-
-private lemma J_of_isDrinfeldTwist {σ : DihedralGroup 4} (hσ : σ * σ = 1) :
-    IsDrinfeldTwist (J_of σ) := by
-  refine ⟨⟨⟨J_of σ, J_of σ, J_of_sq hσ, J_of_sq hσ⟩, rfl⟩, ?_, ?_, ?_⟩
-  · rw [cocycle_lhs_eq hσ, cocycle_rhs_eq hσ]
-  · change TensorProduct.lid ℂ H
-      (LinearMap.rTensor H ε₀ (pPlus σ ⊗ₜ[ℂ] (1 : H) + pMinus σ ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)))) = 1
-    have hp : ε₀ (pPlus σ) = 1 := by
-      simp only [pPlus, map_smul, map_add, ε₀_single, smul_eq_mul]
-      have h1ε : ε₀ (1 : H) = 1 := by rw [MonoidAlgebra.one_def, ε₀_single]
-      rw [h1ε]
-      norm_num
-    have hm : ε₀ (pMinus σ) = 0 := by
-      simp only [pMinus, map_smul, map_sub, ε₀_single, smul_eq_mul]
-      have h1ε : ε₀ (1 : H) = 1 := by rw [MonoidAlgebra.one_def, ε₀_single]
-      rw [h1ε]
-      norm_num
-    simp [hp, hm]
-  · change TensorProduct.rid ℂ H
-      (LinearMap.lTensor H ε₀ (pPlus σ ⊗ₜ[ℂ] (1 : H) + pMinus σ ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)))) = 1
-    have h1ε : ε₀ (1 : H) = 1 := by rw [MonoidAlgebra.one_def, ε₀_single]
-    have hZ : ε₀ ((MonoidAlgebra.single r₂ (1 : ℂ)) : H) = 1 := ε₀_single r₂
-    simp [h1ε, hZ, pPlus_add_pMinus]
-
-/-- Twisted comultiplication `Δ_of σ x = J_of σ * Δ₀ x * J_of σ`. -/
-private def Δ_of (σ : DihedralGroup 4) (hσ : σ * σ = 1) : H →ₐ[ℂ] H ⊗[ℂ] H where
-  toFun x := J_of σ * Δ₀ x * J_of σ
-  map_one' := by simp [J_of_sq hσ]
+noncomputable def Δof (s : DihedralGroup 4) (hs : s * s = 1) : H →ₐ[ℂ] H ⊗[ℂ] H where
+  toFun x := Jof s * Δ₀ x * Jof s
+  map_one' := by simp [Jof_mul_Jof hs]
   map_mul' x y := by
-    simp only [map_mul]
-    calc J_of σ * (Δ₀ x * Δ₀ y) * J_of σ
-        = J_of σ * Δ₀ x * (J_of σ * J_of σ) * Δ₀ y * J_of σ := by
-          rw [J_of_sq hσ]; simp only [mul_one, mul_assoc]
-      _ = (J_of σ * Δ₀ x * J_of σ) * (J_of σ * Δ₀ y * J_of σ) := by
-          simp only [mul_assoc]
+    simp only [map_mul, mul_assoc]
+    have h : Jof s * (Jof s * (Δ₀ y * Jof s)) = Δ₀ y * Jof s := by
+      rw [← mul_assoc, Jof_mul_Jof hs, one_mul]
+    rw [h]
   map_zero' := by simp
   map_add' x y := by simp [mul_add, add_mul]
   commutes' c := by
-    rw [AlgHom.commutes, Algebra.algebraMap_eq_smul_one]
-    simp only [Algebra.smul_mul_assoc, Algebra.mul_smul_comm, mul_one, J_of_sq hσ]
+    simp only [Algebra.algebraMap_eq_smul_one, map_smul, map_one, mul_smul_comm, smul_mul_assoc,
+      mul_one, Jof_mul_Jof hs]
 
-/-- Twisted antipode `S_of σ x = U_of σ * S₀ x * U_of σ`. -/
-private def S_of (σ : DihedralGroup 4) : H →ₗ[ℂ] H :=
-  (LinearMap.mulLeft ℂ (U_of σ)).comp ((LinearMap.mulRight ℂ (U_of σ)).comp S₀)
+noncomputable def uof (s : DihedralGroup 4) : H := ePlus + eMinus * e s
 
-private lemma S_of_apply (σ : DihedralGroup 4) (x : H) :
-    S_of σ x = U_of σ * S₀ x * U_of σ := by
-  simp [S_of, mul_assoc]
+lemma uof_mul_uof {s : DihedralGroup 4} (hs : s * s = 1) : uof s * uof s = 1 := by
+  simp only [uof, add_mul, mul_add, ePlus_mul_ePlus]
+  have h1 : ePlus * (eMinus * e s) = 0 := by rw [← mul_assoc, ePlus_mul_eMinus, zero_mul]
+  have h2 : eMinus * e s * ePlus = 0 := by
+    rw [mul_assoc, ← ePlus_comm, ← mul_assoc, eMinus_mul_ePlus, zero_mul]
+  have h3 : eMinus * e s * (eMinus * e s) = eMinus := by
+    rw [mul_assoc, ← mul_assoc (e s), ← eMinus_comm (e s), ← mul_assoc,
+      ← mul_assoc eMinus eMinus, eMinus_mul_eMinus, mul_assoc, e_mul, hs, e_one, mul_one]
+  rw [h1, h2, h3, add_zero, zero_add, ePlus_add_eMinus]
 
-/-! ## Section 2: `uElem` and explicit Hopf algebra isomorphism `φ₁ : H ≃ₐ[ℂ] H` -/
+noncomputable def Sof (s : DihedralGroup 4) : H →ₗ[ℂ] H where
+  toFun x := uof s * S₀ x * uof s
+  map_add' x y := by simp [mul_add, add_mul]
+  map_smul' c x := by simp [mul_smul_comm]
 
-private lemma span1Z_mul (a b c d : ℂ) :
-    (a • (1 : H) + b • (MonoidAlgebra.single r₂ (1 : ℂ))) * (c • (1 : H) + d • (MonoidAlgebra.single r₂ (1 : ℂ))) =
-      (a * c + b * d) • (1 : H) + (a * d + b * c) • (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  simp only [add_mul, mul_add, Algebra.smul_mul_assoc, Algebra.mul_smul_comm,
-    one_mul, mul_one, Z_mul_Z]
-  module
-
-private def uElem : H :=
-  ((1 + Complex.I) / 2 : ℂ) • (1 : H) + ((1 - Complex.I) / 2 : ℂ) • (MonoidAlgebra.single r₂ (1 : ℂ))
-
-private def uInvElem : H :=
-  ((1 - Complex.I) / 2 : ℂ) • (1 : H) + ((1 + Complex.I) / 2 : ℂ) • (MonoidAlgebra.single r₂ (1 : ℂ))
-
-private lemma uElem_comm (x : H) : uElem * x = x * uElem := by
-  simp only [uElem, add_mul, mul_add, Algebra.smul_mul_assoc, Algebra.mul_smul_comm,
-    one_mul, mul_one, Z_comm]
-
-private lemma uInvElem_comm (x : H) : uInvElem * x = x * uInvElem := by
-  simp only [uInvElem, add_mul, mul_add, Algebra.smul_mul_assoc, Algebra.mul_smul_comm,
-    one_mul, mul_one, Z_comm]
-
-private lemma uElem_mul_uInvElem : uElem * uInvElem = 1 := by
-  simp only [uElem, uInvElem, span1Z_mul]
-  have h1 : ((1 + Complex.I) / 2 : ℂ) * ((1 - Complex.I) / 2) +
-      ((1 - Complex.I) / 2) * ((1 + Complex.I) / 2) = 1 := by
-    ring_nf; simp [Complex.I_sq]; norm_num
-  have h2 : ((1 + Complex.I) / 2 : ℂ) * ((1 + Complex.I) / 2) +
-      ((1 - Complex.I) / 2) * ((1 - Complex.I) / 2) = 0 := by
-    ring_nf; simp [Complex.I_sq]
-  rw [h1, h2, one_smul, zero_smul, add_zero]
-
-private lemma uInvElem_mul_uElem : uInvElem * uElem = 1 := by
-  rw [uInvElem_comm, uElem_mul_uInvElem]
-
-private lemma uElem_sq : uElem * uElem = (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  simp only [uElem, span1Z_mul]
-  have h1 : ((1 + Complex.I) / 2 : ℂ) * ((1 + Complex.I) / 2) +
-      ((1 - Complex.I) / 2) * ((1 - Complex.I) / 2) = 0 := by
-    ring_nf; simp [Complex.I_sq]
-  have h2 : ((1 + Complex.I) / 2 : ℂ) * ((1 - Complex.I) / 2) +
-      ((1 - Complex.I) / 2) * ((1 + Complex.I) / 2) = 1 := by
-    ring_nf; simp [Complex.I_sq]; norm_num
-  rw [h1, h2, zero_smul, one_smul, zero_add]
-
-private lemma uInvElem_sq : uInvElem * uInvElem = (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  simp only [uInvElem, span1Z_mul]
-  have h1 : ((1 - Complex.I) / 2 : ℂ) * ((1 - Complex.I) / 2) +
-      ((1 + Complex.I) / 2) * ((1 + Complex.I) / 2) = 0 := by
-    ring_nf; simp [Complex.I_sq]
-  have h2 : ((1 - Complex.I) / 2 : ℂ) * ((1 + Complex.I) / 2) +
-      ((1 + Complex.I) / 2) * ((1 - Complex.I) / 2) = 1 := by
-    ring_nf; simp [Complex.I_sq]; norm_num
-  rw [h1, h2, zero_smul, one_smul, zero_add]
-
-private lemma uInvElem_mul_Z : uInvElem * (MonoidAlgebra.single r₂ (1 : ℂ)) = uElem := by
-  simp only [uInvElem, uElem, add_mul, Algebra.smul_mul_assoc, one_mul, Z_mul_Z]
-  rw [add_comm]
-
-private lemma uElem_mul_Z : uElem * (MonoidAlgebra.single r₂ (1 : ℂ)) = uInvElem := by
-  simp only [uElem, uInvElem, add_mul, Algebra.smul_mul_assoc, one_mul, Z_mul_Z]
-  rw [add_comm]
-
-private lemma zmod4_eq_cases (x : ZMod 4) : x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 := by
-  fin_cases x <;> dsimp <;>
-    first
-    | exact Or.inl rfl
-    | exact Or.inr (Or.inl rfl)
-    | exact Or.inr (Or.inr (Or.inl rfl))
-    | exact Or.inr (Or.inr (Or.inr rfl))
-
-private def pOf (a : H) (i : ZMod 4) : H :=
-  if i = 0 then 1 else if i = 1 then a else if i = 2 then (MonoidAlgebra.single r₂ (1 : ℂ)) else a * (MonoidAlgebra.single r₂ (1 : ℂ))
-
-@[simp] private lemma pOf_0 (a : H) : pOf a 0 = 1 := if_pos rfl
-@[simp] private lemma pOf_1 (a : H) : pOf a 1 = a := by
-  simp [pOf, show (1 : ZMod 4) ≠ 0 by decide]
-@[simp] private lemma pOf_2 (a : H) : pOf a 2 = (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  simp [pOf, show (2 : ZMod 4) ≠ 0 by decide, show (2 : ZMod 4) ≠ 1 by decide]
-@[simp] private lemma pOf_3 (a : H) : pOf a 3 = a * (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  simp [pOf, show (3 : ZMod 4) ≠ 0 by decide, show (3 : ZMod 4) ≠ 1 by decide,
-    show (3 : ZMod 4) ≠ 2 by decide]
-
-private lemma pOf_mul {a : H} (ha2 : a * a = (MonoidAlgebra.single r₂ (1 : ℂ))) (i j : ZMod 4) :
-    pOf a i * pOf a j = pOf a (i + j) := by
-  have haZ : a * (MonoidAlgebra.single r₂ (1 : ℂ)) = (MonoidAlgebra.single r₂ (1 : ℂ)) * a := (Z_comm a).symm
-  have ha3a : (a * (MonoidAlgebra.single r₂ (1 : ℂ))) * a = 1 := by rw [haZ, mul_assoc, ha2, Z_mul_Z]
-  have haaZ : a * (a * (MonoidAlgebra.single r₂ (1 : ℂ))) = 1 := by rw [← mul_assoc, ha2, Z_mul_Z]
-  have hZaZ : (MonoidAlgebra.single r₂ (1 : ℂ)) * (a * (MonoidAlgebra.single r₂ (1 : ℂ))) = a := by rw [haZ, ← mul_assoc, Z_mul_Z, one_mul]
-  have haZZ : (a * (MonoidAlgebra.single r₂ (1 : ℂ))) * (MonoidAlgebra.single r₂ (1 : ℂ)) = a := by rw [mul_assoc, Z_mul_Z, mul_one]
-  have haZaZ : (a * (MonoidAlgebra.single r₂ (1 : ℂ))) * (a * (MonoidAlgebra.single r₂ (1 : ℂ))) = (MonoidAlgebra.single r₂ (1 : ℂ)) := by rw [mul_assoc, hZaZ, ha2]
-  have h11 : (1 + 1 : ZMod 4) = 2 := by decide
-  have h12 : (1 + 2 : ZMod 4) = 3 := by decide
-  have h13 : (1 + 3 : ZMod 4) = 0 := by decide
-  have h21 : (2 + 1 : ZMod 4) = 3 := by decide
-  have h22 : (2 + 2 : ZMod 4) = 0 := by decide
-  have h23 : (2 + 3 : ZMod 4) = 1 := by decide
-  have h31 : (3 + 1 : ZMod 4) = 0 := by decide
-  have h32 : (3 + 2 : ZMod 4) = 1 := by decide
-  have h33 : (3 + 3 : ZMod 4) = 2 := by decide
-  rcases zmod4_eq_cases i with rfl | rfl | rfl | rfl <;>
-    rcases zmod4_eq_cases j with rfl | rfl | rfl | rfl <;>
-    simp only [h11, h12, h13, h21, h22, h23, h31, h32, h33, zero_add, add_zero,
-      pOf_0, pOf_1, pOf_2, pOf_3, one_mul, mul_one,
-      ha2, haZ.symm, ha3a, haaZ, hZaZ, haZZ, haZaZ, Z_mul_Z]
-
-private lemma pOf_mul_s {a s : H} (has : a * s = s * a * (MonoidAlgebra.single r₂ (1 : ℂ))) (i : ZMod 4) :
-    pOf a i * s = s * pOf a (-i) := by
-  have hsZ : s * (MonoidAlgebra.single r₂ (1 : ℂ)) = (MonoidAlgebra.single r₂ (1 : ℂ)) * s := (Z_comm s).symm
-  have n0 : -(0 : ZMod 4) = 0 := by decide
-  have n1 : -(1 : ZMod 4) = 3 := by decide
-  have n2 : -(2 : ZMod 4) = 2 := by decide
-  have n3 : -(3 : ZMod 4) = 1 := by decide
-  rcases zmod4_eq_cases i with rfl | rfl | rfl | rfl
-  · simp [n0]
-  · simp only [pOf_1, n1, pOf_3, has, mul_assoc]
-  · simp only [pOf_2, n2, hsZ]
-  · simp only [pOf_3, n3, pOf_1]
-    rw [mul_assoc, ← hsZ, ← mul_assoc, has, mul_assoc, mul_assoc, Z_mul_Z, mul_one]
-
-/-- Helper to construct a group homomorphism `DihedralGroup 4 →* H` from generators `a, s`. -/
-private def mkD4Hom (a s : H) (ha2 : a * a = (MonoidAlgebra.single r₂ (1 : ℂ))) (hs2 : s * s = 1)
-    (has : a * s = s * a * (MonoidAlgebra.single r₂ (1 : ℂ))) :
-    DihedralGroup 4 →* H where
-  toFun
-    | DihedralGroup.r i => pOf a i
-    | DihedralGroup.sr i => s * pOf a i
-  map_one' := by change pOf a 0 = 1; simp
-  map_mul' x y := by
-    rcases x with i | i <;> rcases y with j | j
-    · simp only [DihedralGroup.r_mul_r, pOf_mul ha2]
-    · simp only [DihedralGroup.r_mul_sr]
-      rw [← mul_assoc, pOf_mul_s has i, mul_assoc, pOf_mul ha2, neg_add_eq_sub]
-    · simp only [DihedralGroup.sr_mul_r]
-      rw [mul_assoc, pOf_mul ha2]
-    · simp only [DihedralGroup.sr_mul_sr]
-      rw [mul_assoc s (pOf a i), ← mul_assoc (pOf a i), pOf_mul_s has i,
-        ← mul_assoc, ← mul_assoc s s, hs2, one_mul, pOf_mul ha2, neg_add_eq_sub]
-
-private def a₁ : H := uInvElem * MonoidAlgebra.single s₁ 1
-private def b₁ : H := uElem * MonoidAlgebra.single s₁ 1
-
-private lemma a₁_sq : a₁ * a₁ = (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  calc a₁ * a₁
-      = (uInvElem * MonoidAlgebra.single s₁ 1) * (uInvElem * MonoidAlgebra.single s₁ 1) := rfl
-    _ = uInvElem * (MonoidAlgebra.single s₁ 1 * uInvElem) * MonoidAlgebra.single s₁ 1 := by
-        simp only [mul_assoc]
-    _ = uInvElem * (uInvElem * MonoidAlgebra.single s₁ 1) * MonoidAlgebra.single s₁ 1 := by
-        rw [← uInvElem_comm]
-    _ = (uInvElem * uInvElem) * (MonoidAlgebra.single s₁ 1 * MonoidAlgebra.single s₁ 1) := by
-        simp only [mul_assoc]
-    _ = (MonoidAlgebra.single r₂ (1 : ℂ)) := by rw [uInvElem_sq, single_sq_one s₁_mul_s₁, mul_one]
-
-private lemma b₁_sq : b₁ * b₁ = (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  calc b₁ * b₁
-      = (uElem * MonoidAlgebra.single s₁ 1) * (uElem * MonoidAlgebra.single s₁ 1) := rfl
-    _ = uElem * (MonoidAlgebra.single s₁ 1 * uElem) * MonoidAlgebra.single s₁ 1 := by
-        simp only [mul_assoc]
-    _ = uElem * (uElem * MonoidAlgebra.single s₁ 1) * MonoidAlgebra.single s₁ 1 := by
-        rw [← uElem_comm]
-    _ = (uElem * uElem) * (MonoidAlgebra.single s₁ 1 * MonoidAlgebra.single s₁ 1) := by
-        simp only [mul_assoc]
-    _ = (MonoidAlgebra.single r₂ (1 : ℂ)) := by rw [uElem_sq, single_sq_one s₁_mul_s₁, mul_one]
-
-private lemma s₁_s₀ : s₁ * s₀ = s₀ * s₁ * r₂ := by decide
-
-private lemma a₁_s₀ : a₁ * MonoidAlgebra.single s₀ (1 : ℂ) = MonoidAlgebra.single s₀ 1 * a₁ * (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  have h1 : MonoidAlgebra.single s₁ (1 : ℂ) * MonoidAlgebra.single s₀ 1 =
-      MonoidAlgebra.single s₀ 1 * MonoidAlgebra.single s₁ 1 * (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-    simp only [MonoidAlgebra.single_mul_single, mul_one, s₁_s₀]
-  calc (uInvElem * MonoidAlgebra.single s₁ 1) * MonoidAlgebra.single s₀ 1
-      = uInvElem * (MonoidAlgebra.single s₁ 1 * MonoidAlgebra.single s₀ 1) := by rw [mul_assoc]
-    _ = uInvElem * (MonoidAlgebra.single s₀ 1 * MonoidAlgebra.single s₁ 1 * (MonoidAlgebra.single r₂ (1 : ℂ))) := by rw [h1]
-    _ = (uInvElem * MonoidAlgebra.single s₀ 1) * MonoidAlgebra.single s₁ 1 * (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-        simp only [mul_assoc]
-    _ = (MonoidAlgebra.single s₀ 1 * uInvElem) * MonoidAlgebra.single s₁ 1 * (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-        rw [uInvElem_comm]
-    _ = MonoidAlgebra.single s₀ 1 * (uInvElem * MonoidAlgebra.single s₁ 1) * (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-        simp only [mul_assoc]
-
-private lemma b₁_s₀ : b₁ * MonoidAlgebra.single s₀ (1 : ℂ) = MonoidAlgebra.single s₀ 1 * b₁ * (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  have h1 : MonoidAlgebra.single s₁ (1 : ℂ) * MonoidAlgebra.single s₀ 1 =
-      MonoidAlgebra.single s₀ 1 * MonoidAlgebra.single s₁ 1 * (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-    simp only [MonoidAlgebra.single_mul_single, mul_one, s₁_s₀]
-  calc (uElem * MonoidAlgebra.single s₁ 1) * MonoidAlgebra.single s₀ 1
-      = uElem * (MonoidAlgebra.single s₁ 1 * MonoidAlgebra.single s₀ 1) := by rw [mul_assoc]
-    _ = uElem * (MonoidAlgebra.single s₀ 1 * MonoidAlgebra.single s₁ 1 * (MonoidAlgebra.single r₂ (1 : ℂ))) := by rw [h1]
-    _ = (uElem * MonoidAlgebra.single s₀ 1) * MonoidAlgebra.single s₁ 1 * (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-        simp only [mul_assoc]
-    _ = (MonoidAlgebra.single s₀ 1 * uElem) * MonoidAlgebra.single s₁ 1 * (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-        rw [uElem_comm]
-    _ = MonoidAlgebra.single s₀ 1 * (uElem * MonoidAlgebra.single s₁ 1) * (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-        simp only [mul_assoc]
-
-private def ψ₁ : DihedralGroup 4 →* H :=
-  mkD4Hom a₁ (MonoidAlgebra.single s₀ 1) a₁_sq (single_sq_one s₀_mul_s₀) a₁_s₀
-
-private def ψ₁_inv : DihedralGroup 4 →* H :=
-  mkD4Hom b₁ (MonoidAlgebra.single s₀ 1) b₁_sq (single_sq_one s₀_mul_s₀) b₁_s₀
-
-private def φ₁Hom : H →ₐ[ℂ] H := MonoidAlgebra.lift ℂ H (DihedralGroup 4) ψ₁
-private def φ₁InvHom : H →ₐ[ℂ] H := MonoidAlgebra.lift ℂ H (DihedralGroup 4) ψ₁_inv
-
-@[simp] private lemma lift_single {A : Type*} [Semiring A] [Algebra ℂ A]
-    (f : DihedralGroup 4 →* A) (g : DihedralGroup 4) :
-    MonoidAlgebra.lift ℂ A (DihedralGroup 4) f (MonoidAlgebra.single g 1) = f g := by
-  rw [← MonoidAlgebra.of_apply, MonoidAlgebra.lift_of]
-
-private lemma algHom_ext_D4 {A : Type} [Semiring A] [Algebra ℂ A] {f g : H →ₐ[ℂ] A}
-    (h : ∀ m : DihedralGroup 4, f (MonoidAlgebra.single m 1) = g (MonoidAlgebra.single m 1)) :
-    f = g := by
-  apply AlgHom.ext
-  intro x
-  induction x using MonoidAlgebra.induction_on with
-  | of m => exact h m
-  | add x y hx hy => simp [hx, hy]
-  | smul r x hx => simp [hx]
-
-private lemma linearMap_ext_D4 {M : Type} [AddCommGroup M] [Module ℂ M] {f g : H →ₗ[ℂ] M}
-    (h : ∀ m : DihedralGroup 4, f (MonoidAlgebra.single m 1) = g (MonoidAlgebra.single m 1)) :
-    f = g := by
-  apply LinearMap.ext
-  intro x
-  induction x using MonoidAlgebra.induction_on with
-  | of m => exact h m
-  | add x y hx hy => simp [hx, hy]
-  | smul r x hx => simp [hx]
-
-private lemma φ₁_uElem : φ₁Hom uElem = uElem := by
-  have hZ : φ₁Hom (MonoidAlgebra.single r₂ (1 : ℂ)) = (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-    simp [φ₁Hom, ψ₁, mkD4Hom, r₂]
-  simp only [uElem, map_add, map_smul, map_one, hZ]
-
-private lemma φ₁Inv_uInvElem : φ₁InvHom uInvElem = uInvElem := by
-  have hZ : φ₁InvHom (MonoidAlgebra.single r₂ (1 : ℂ)) = (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-    simp [φ₁InvHom, ψ₁_inv, mkD4Hom, r₂]
-  simp only [uInvElem, map_add, map_smul, map_one, hZ]
-
-private lemma φ₁Hom_pOf (a : H) (f : H →ₐ[ℂ] H) (hZ : f (MonoidAlgebra.single r₂ (1 : ℂ)) = (MonoidAlgebra.single r₂ (1 : ℂ))) (i : ZMod 4) :
-    f (pOf a i) = pOf (f a) i := by
-  rcases zmod4_eq_cases i with rfl | rfl | rfl | rfl <;>
-    simp [map_one, map_mul, hZ]
-
-private lemma φ₁_comp_inv : φ₁Hom.comp φ₁InvHom = AlgHom.id ℂ H := by
-  apply algHom_ext_D4
-  intro m
-  have hZ : φ₁Hom (MonoidAlgebra.single r₂ (1 : ℂ)) = (MonoidAlgebra.single r₂ (1 : ℂ)) := by simp [φ₁Hom, ψ₁, mkD4Hom, r₂]
-  have hs₀ : φ₁Hom (MonoidAlgebra.single s₀ 1) = MonoidAlgebra.single s₀ 1 := by
-    simp [φ₁Hom, ψ₁, mkD4Hom, s₀]
-  have hs₁ : φ₁Hom (MonoidAlgebra.single s₁ 1) = MonoidAlgebra.single s₀ 1 * a₁ := by
-    simp [φ₁Hom, ψ₁, mkD4Hom, s₁]
-  have hb₁ : φ₁Hom b₁ = MonoidAlgebra.single (DihedralGroup.r 1) 1 := by
-    calc φ₁Hom (uElem * MonoidAlgebra.single s₁ 1)
-        = φ₁Hom uElem * φ₁Hom (MonoidAlgebra.single s₁ 1) := map_mul _ _ _
-      _ = uElem * (MonoidAlgebra.single s₀ 1 * (uInvElem * MonoidAlgebra.single s₁ 1)) := by
-          rw [φ₁_uElem, hs₁, a₁]
-      _ = (uElem * uInvElem) * (MonoidAlgebra.single s₀ 1 * MonoidAlgebra.single s₁ 1) := by
-          rw [← mul_assoc (MonoidAlgebra.single s₀ 1) uInvElem, ← uInvElem_comm]
-          simp only [mul_assoc]
-      _ = MonoidAlgebra.single (DihedralGroup.r 1) 1 := by
-          rw [uElem_mul_uInvElem, one_mul, MonoidAlgebra.single_mul_single, one_mul]
-          have e : s₀ * s₁ = DihedralGroup.r 1 := by decide
-          rw [e]
-  have hpOf (i : ZMod 4) : φ₁Hom (pOf b₁ i) = MonoidAlgebra.single (DihedralGroup.r i) 1 := by
-    rw [φ₁Hom_pOf b₁ φ₁Hom hZ, hb₁]
-    rcases zmod4_eq_cases i with rfl | rfl | rfl | rfl
-    · simp [MonoidAlgebra.one_def]
-    · simp
-    · simp only [pOf_2]
-    · simp only [pOf_3, MonoidAlgebra.single_mul_single, one_mul]
-      congr 1
-  rcases m with i | i
-  · simp only [AlgHom.comp_apply, AlgHom.id_apply, φ₁InvHom, lift_single, ψ₁_inv, mkD4Hom,
-      MonoidHom.coe_mk, OneHom.coe_mk]
-    exact hpOf i
-  · simp only [AlgHom.comp_apply, AlgHom.id_apply, φ₁InvHom, lift_single, ψ₁_inv, mkD4Hom,
-      MonoidHom.coe_mk, OneHom.coe_mk, map_mul, hs₀, hpOf i, MonoidAlgebra.single_mul_single,
-      one_mul]
-    have e : s₀ * DihedralGroup.r i = DihedralGroup.sr i := by
-      fin_cases i <;> decide
-    rw [e]
-
-private lemma φ₁Inv_comp : φ₁InvHom.comp φ₁Hom = AlgHom.id ℂ H := by
-  apply algHom_ext_D4
-  intro m
-  have hZ : φ₁InvHom (MonoidAlgebra.single r₂ (1 : ℂ)) = (MonoidAlgebra.single r₂ (1 : ℂ)) := by simp [φ₁InvHom, ψ₁_inv, mkD4Hom, r₂]
-  have hs₀ : φ₁InvHom (MonoidAlgebra.single s₀ 1) = MonoidAlgebra.single s₀ 1 := by
-    simp [φ₁InvHom, ψ₁_inv, mkD4Hom, s₀]
-  have hs₁ : φ₁InvHom (MonoidAlgebra.single s₁ 1) = MonoidAlgebra.single s₀ 1 * b₁ := by
-    simp [φ₁InvHom, ψ₁_inv, mkD4Hom, s₁]
-  have ha₁ : φ₁InvHom a₁ = MonoidAlgebra.single (DihedralGroup.r 1) 1 := by
-    calc φ₁InvHom (uInvElem * MonoidAlgebra.single s₁ 1)
-        = φ₁InvHom uInvElem * φ₁InvHom (MonoidAlgebra.single s₁ 1) := map_mul _ _ _
-      _ = uInvElem * (MonoidAlgebra.single s₀ 1 * (uElem * MonoidAlgebra.single s₁ 1)) := by
-          rw [φ₁Inv_uInvElem, hs₁, b₁]
-      _ = (uInvElem * uElem) * (MonoidAlgebra.single s₀ 1 * MonoidAlgebra.single s₁ 1) := by
-          rw [← mul_assoc (MonoidAlgebra.single s₀ 1) uElem, ← uElem_comm]
-          simp only [mul_assoc]
-      _ = MonoidAlgebra.single (DihedralGroup.r 1) 1 := by
-          rw [uInvElem_mul_uElem, one_mul, MonoidAlgebra.single_mul_single, one_mul]
-          have e : s₀ * s₁ = DihedralGroup.r 1 := by decide
-          rw [e]
-  have hpOf (i : ZMod 4) : φ₁InvHom (pOf a₁ i) = MonoidAlgebra.single (DihedralGroup.r i) 1 := by
-    rw [φ₁Hom_pOf a₁ φ₁InvHom hZ, ha₁]
-    rcases zmod4_eq_cases i with rfl | rfl | rfl | rfl
-    · simp [MonoidAlgebra.one_def]
-    · simp
-    · simp only [pOf_2]
-    · simp only [pOf_3, MonoidAlgebra.single_mul_single, one_mul]
-      congr 1
-  rcases m with i | i
-  · simp only [AlgHom.comp_apply, AlgHom.id_apply, φ₁Hom, lift_single, ψ₁, mkD4Hom,
-      MonoidHom.coe_mk, OneHom.coe_mk]
-    exact hpOf i
-  · simp only [AlgHom.comp_apply, AlgHom.id_apply, φ₁Hom, lift_single, ψ₁, mkD4Hom,
-      MonoidHom.coe_mk, OneHom.coe_mk, map_mul, hs₀, hpOf i, MonoidAlgebra.single_mul_single,
-      one_mul]
-    have e : s₀ * DihedralGroup.r i = DihedralGroup.sr i := by
-      fin_cases i <;> decide
-    rw [e]
-
-private def φ₁ : H ≃ₐ[ℂ] H :=
-  AlgEquiv.ofAlgHom φ₁Hom φ₁InvHom φ₁_comp_inv φ₁Inv_comp
-
-private lemma J_of_mul_comm_of_comm {σ g : DihedralGroup 4} (hσg : σ * g = g * σ) :
-    J_of σ * (MonoidAlgebra.single g (1 : ℂ) ⊗ₜ[ℂ] MonoidAlgebra.single g 1) =
-      (MonoidAlgebra.single g (1 : ℂ) ⊗ₜ[ℂ] MonoidAlgebra.single g 1) * J_of σ := by
-  have hp : pPlus σ * MonoidAlgebra.single g (1 : ℂ) = MonoidAlgebra.single g 1 * pPlus σ := by
-    simp only [pPlus, Algebra.smul_mul_assoc, Algebra.mul_smul_comm, add_mul, mul_add,
-      one_mul, mul_one, MonoidAlgebra.single_mul_single, hσg]
-  have hm : pMinus σ * MonoidAlgebra.single g (1 : ℂ) = MonoidAlgebra.single g 1 * pMinus σ := by
-    simp only [pMinus, Algebra.smul_mul_assoc, Algebra.mul_smul_comm, sub_mul, mul_sub,
-      one_mul, mul_one, MonoidAlgebra.single_mul_single, hσg]
-  simp only [J_of, add_mul, mul_add, Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one,
-    hp, hm, Z_comm_single]
-
-private lemma Δ₁_s₀ : Δ_of s₀ s₀_mul_s₀ (MonoidAlgebra.single s₀ 1) =
-    MonoidAlgebra.single s₀ 1 ⊗ₜ[ℂ] MonoidAlgebra.single s₀ 1 := by
-  change J_of s₀ * Δ₀ (MonoidAlgebra.single s₀ 1) * J_of s₀ = _
-  rw [Δ₀_single, one_smul, J_of_mul_comm_of_comm rfl, mul_assoc, J_of_sq s₀_mul_s₀, mul_one]
-
-private lemma Δ₁_Z : Δ_of s₀ s₀_mul_s₀ (MonoidAlgebra.single r₂ (1 : ℂ)) = (MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  change J_of s₀ * Δ₀ (MonoidAlgebra.single r₂ (1 : ℂ)) * J_of s₀ = _
-  rw [Δ₀_single, one_smul, J_of_mul_comm_of_comm (r₂_comm s₀), mul_assoc, J_of_sq s₀_mul_s₀,
-    mul_one]
-
-/-- Conjugation of `g ⊗ g` by `J_of σ` when `g * σ = r₂ * σ * g`. -/
-private lemma J_of_noncomm_single {σ g : DihedralGroup 4} (hσ : σ * σ = 1)
-    (hcomm : g * σ = r₂ * σ * g) :
-    J_of σ * (MonoidAlgebra.single g (1 : ℂ) ⊗ₜ[ℂ] MonoidAlgebra.single g 1) * J_of σ =
-      ((1 / 2 : ℂ) • ((1 : H) ⊗ₜ[ℂ] 1 + (MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] 1 + 1 ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) - (MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)))) *
-        (MonoidAlgebra.single g 1 ⊗ₜ[ℂ] MonoidAlgebra.single g 1) := by
-  let S : H := MonoidAlgebra.single σ 1
-  let ePlus : H ⊗[ℂ] H := (1 : H) ⊗ₜ[ℂ] 1 + (1 : H) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))
-  let eMinus : H ⊗[ℂ] H := (1 : H) ⊗ₜ[ℂ] 1 - (1 : H) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))
-  let T : H ⊗[ℂ] H := MonoidAlgebra.single g 1 ⊗ₜ[ℂ] MonoidAlgebra.single g 1
-  have hS2 : S * S = 1 := single_sq_one hσ
-  have hgS : MonoidAlgebra.single g (1 : ℂ) * S = ((MonoidAlgebra.single r₂ (1 : ℂ)) * S) * MonoidAlgebra.single g 1 := by
-    simp only [S, MonoidAlgebra.single_mul_single, mul_one, hcomm]
-  have hJ : J_of σ = (1 / 2 : ℂ) • (ePlus + (S ⊗ₜ[ℂ] (1 : H)) * eMinus) := by
-    calc J_of σ
-        = ((1 / 2 : ℂ) • (1 + S)) ⊗ₜ[ℂ] (1 : H) + ((1 / 2 : ℂ) • (1 - S)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) := rfl
-      _ = (1 / 2 : ℂ) • ((1 + S) ⊗ₜ[ℂ] (1 : H) + (1 - S) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))) := by
-          rw [TensorProduct.smul_tmul, TensorProduct.tmul_smul, TensorProduct.smul_tmul, TensorProduct.tmul_smul, ← smul_add]
-      _ = (1 / 2 : ℂ) • (ePlus + (S ⊗ₜ[ℂ] (1 : H)) * eMinus) := by
-          congr 1
-          simp only [ePlus, eMinus, TensorProduct.add_tmul, TensorProduct.sub_tmul,
-            mul_sub, Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
-          abel
-  have hePlus_sq : ePlus * ePlus = (2 : ℂ) • ePlus := by
-    simp only [ePlus, add_mul, mul_add, Algebra.TensorProduct.tmul_mul_tmul,
-      one_mul, mul_one, Z_mul_Z]
-    rw [two_smul]
-    abel
-  have heMinus_sq : eMinus * eMinus = (2 : ℂ) • eMinus := by
-    simp only [eMinus, sub_mul, mul_sub, Algebra.TensorProduct.tmul_mul_tmul,
-      one_mul, mul_one, Z_mul_Z]
-    rw [two_smul]
-    abel
-  have hePM : ePlus * eMinus = 0 := by
-    simp only [ePlus, eMinus, add_mul, mul_sub, Algebra.TensorProduct.tmul_mul_tmul,
-      one_mul, mul_one, Z_mul_Z]
-    abel
-  have heMP : eMinus * ePlus = 0 := by
-    simp only [ePlus, eMinus, sub_mul, mul_add, Algebra.TensorProduct.tmul_mul_tmul,
-      one_mul, mul_one, Z_mul_Z]
-    abel
-  have hZS_comm_ep : (((MonoidAlgebra.single r₂ (1 : ℂ)) * S) ⊗ₜ[ℂ] (1 : H)) * ePlus = ePlus * (((MonoidAlgebra.single r₂ (1 : ℂ)) * S) ⊗ₜ[ℂ] 1) := by
-    simp only [ePlus, mul_add, add_mul, Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one,
-      Z_comm]
-  have hT_ep : T * ePlus = ePlus * T := by
-    simp only [T, ePlus, mul_add, add_mul, Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one,
-      Z_comm_single]
-  have hT_em : T * eMinus = eMinus * T := by
-    simp only [T, eMinus, mul_sub, sub_mul, Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one,
-      Z_comm_single]
-  have hT_S : T * (S ⊗ₜ[ℂ] (1 : H)) = (((MonoidAlgebra.single r₂ (1 : ℂ)) * S) ⊗ₜ[ℂ] 1) * T := by
-    simp only [T, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul, hgS]
-  have hT_J : T * (ePlus + (S ⊗ₜ[ℂ] 1) * eMinus) =
-      (ePlus + (((MonoidAlgebra.single r₂ (1 : ℂ)) * S) ⊗ₜ[ℂ] 1) * eMinus) * T := by
-    rw [mul_add, add_mul, hT_ep, ← mul_assoc, hT_S, mul_assoc, hT_em, ← mul_assoc]
-  have hSS : (S ⊗ₜ[ℂ] (1 : H)) * (((MonoidAlgebra.single r₂ (1 : ℂ)) * S) ⊗ₜ[ℂ] (1 : H)) = (MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] (1 : H) := by
-    rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul, ← mul_assoc, ← Z_comm,
-      mul_assoc, hS2, mul_one]
-  have hprod :
-      (ePlus + (S ⊗ₜ[ℂ] (1 : H)) * eMinus) * (ePlus + (((MonoidAlgebra.single r₂ (1 : ℂ)) * S) ⊗ₜ[ℂ] 1) * eMinus) =
-        (2 : ℂ) • ((1 : H) ⊗ₜ[ℂ] 1 + (MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] 1 + 1 ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) - (MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))) := by
-    rw [add_mul, mul_add ePlus, mul_add ((S ⊗ₜ[ℂ] (1 : H)) * eMinus), hePlus_sq]
-    have c1 : ePlus * ((((MonoidAlgebra.single r₂ (1 : ℂ)) * S) ⊗ₜ[ℂ] (1 : H)) * eMinus) = 0 := by
-      rw [← mul_assoc, ← hZS_comm_ep, mul_assoc, hePM, mul_zero]
-    have c2 : ((S ⊗ₜ[ℂ] (1 : H)) * eMinus) * ePlus = 0 := by
-      rw [mul_assoc, heMP, mul_zero]
-    have c3 : ((S ⊗ₜ[ℂ] (1 : H)) * eMinus) * ((((MonoidAlgebra.single r₂ (1 : ℂ)) * S) ⊗ₜ[ℂ] (1 : H)) * eMinus) =
-        (2 : ℂ) • (((MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] (1 : H)) * eMinus) := by
-      have hcomm1 : eMinus * (((MonoidAlgebra.single r₂ (1 : ℂ)) * S) ⊗ₜ[ℂ] (1 : H)) = (((MonoidAlgebra.single r₂ (1 : ℂ)) * S) ⊗ₜ[ℂ] 1) * eMinus := by
-        simp only [eMinus, mul_sub, sub_mul, Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one,
-          Z_comm]
-      calc ((S ⊗ₜ[ℂ] (1 : H)) * eMinus) * ((((MonoidAlgebra.single r₂ (1 : ℂ)) * S) ⊗ₜ[ℂ] (1 : H)) * eMinus)
-          = (S ⊗ₜ[ℂ] 1) * (eMinus * (((MonoidAlgebra.single r₂ (1 : ℂ)) * S) ⊗ₜ[ℂ] 1)) * eMinus := by simp only [mul_assoc]
-        _ = ((S ⊗ₜ[ℂ] 1) * (((MonoidAlgebra.single r₂ (1 : ℂ)) * S) ⊗ₜ[ℂ] 1)) * (eMinus * eMinus) := by
-            rw [hcomm1]; simp only [mul_assoc]
-        _ = (2 : ℂ) • (((MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] 1) * eMinus) := by
-            rw [hSS, heMinus_sq, t2_mul_smul]
-    rw [c1, c2, c3, add_zero, zero_add, ← smul_add]
-    congr 1
-    simp only [ePlus, eMinus, mul_sub, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
-    abel
-  change J_of σ * T * J_of σ = _
-  rw [hJ, t2_smul_mul, t2_mul_smul, t2_smul_mul, smul_smul]
-  rw [mul_assoc, hT_J, ← mul_assoc, hprod, t2_smul_mul, smul_smul]
-  norm_num
-  exact (t2_smul_mul _ _ _).symm
-
-private lemma J₁_s₁_J₁ :
-    J_of s₀ * (MonoidAlgebra.single s₁ (1 : ℂ) ⊗ₜ[ℂ] MonoidAlgebra.single s₁ 1) * J_of s₀ =
-      ((1 / 2 : ℂ) • ((1 : H) ⊗ₜ[ℂ] 1 + (MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] 1 + 1 ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) - (MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)))) *
-        (MonoidAlgebra.single s₁ 1 ⊗ₜ[ℂ] MonoidAlgebra.single s₁ 1) :=
-  J_of_noncomm_single s₀_mul_s₀ (by decide)
-
-private lemma Δ₁_a₁ : Δ_of s₀ s₀_mul_s₀ a₁ = a₁ ⊗ₜ[ℂ] a₁ := by
-  change J_of s₀ * Δ₀ (uInvElem * MonoidAlgebra.single s₁ 1) * J_of s₀ =
-    (uInvElem * MonoidAlgebra.single s₁ 1) ⊗ₜ[ℂ] (uInvElem * MonoidAlgebra.single s₁ 1)
-  have hΔu : Δ₀ uInvElem =
-      ((1 - Complex.I) / 2 : ℂ) • ((1 : H) ⊗ₜ[ℂ] 1) +
-        ((1 + Complex.I) / 2 : ℂ) • ((MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))) := by
-    simp only [uInvElem, map_add, map_smul, map_one, Δ₀_single, one_smul, Algebra.TensorProduct.one_def]
-  have hZZ_J : J_of s₀ * ((MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))) = ((MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))) * J_of s₀ := by
-    simp only [J_of, add_mul, mul_add, Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one,
-      Z_comm]
-  have hΔu_comm : J_of s₀ * Δ₀ uInvElem = Δ₀ uInvElem * J_of s₀ := by
-    rw [hΔu, mul_add, add_mul, t2_mul_smul, t2_smul_mul,
-      t2_mul_smul, t2_smul_mul, ← Algebra.TensorProduct.one_def,
-      mul_one, one_mul, hZZ_J]
-  let Q : H ⊗[ℂ] H := (1 : H) ⊗ₜ[ℂ] 1 + (MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] 1 + 1 ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) - (MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))
-  have hQ_Z : Q * ((MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))) = ((MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))) * Q := by
-    simp only [Q, add_mul, sub_mul, mul_add, mul_sub, Algebra.TensorProduct.tmul_mul_tmul,
+lemma rTensor_Δof {s : DihedralGroup 4} (hs : s * s = 1) (y : H ⊗[ℂ] H) :
+    LinearMap.rTensor H (Δof s hs).toLinearMap y =
+      Algebra.TensorProduct.includeLeftRingHom (Jof s) *
+        LinearMap.rTensor H Δ₀.toLinearMap y *
+        Algebra.TensorProduct.includeLeftRingHom (Jof s) := by
+  refine TensorProduct.induction_on y (by simp) (fun a b => ?_) (fun x y hx hy => ?_)
+  · simp only [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
+      Algebra.TensorProduct.includeLeftRingHom_apply, Algebra.TensorProduct.tmul_mul_tmul,
       one_mul, mul_one]
-  have hΔu_Q : Δ₀ uInvElem * ((1 / 2 : ℂ) • Q) = ((1 / 2 : ℂ) • Q) * Δ₀ uInvElem := by
-    simp only [hΔu, add_mul, mul_add, t2_mul_smul, t2_smul_mul,
-      ← Algebra.TensorProduct.one_def, mul_one, one_mul, hQ_Z, smul_smul]
-    rw [mul_comm (1 / 2 : ℂ) ((1 - Complex.I) / 2), mul_comm (1 / 2 : ℂ) ((1 + Complex.I) / 2)]
-  have hprod : ((1 / 2 : ℂ) • Q) * Δ₀ uInvElem = uInvElem ⊗ₜ[ℂ] uInvElem := by
-    let a : ℂ := (1 - Complex.I) / 2
-    let b : ℂ := (1 + Complex.I) / 2
-    have hQ1 : Q * ((1 : H) ⊗ₜ[ℂ] 1) = Q := by rw [← Algebra.TensorProduct.one_def, mul_one]
-    have hQZ : Q * ((MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))) = (MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) + 1 ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) + (MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] 1 - 1 ⊗ₜ[ℂ] 1 := by
-      simp only [Q, add_mul, sub_mul, Algebra.TensorProduct.tmul_mul_tmul, one_mul, Z_mul_Z]
-    have hL : ((1 / 2 : ℂ) • Q) * Δ₀ uInvElem =
-        ((a - b) / 2 : ℂ) • ((1 : H) ⊗ₜ[ℂ] 1) + ((a + b) / 2 : ℂ) • ((MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] 1) +
-          ((a + b) / 2 : ℂ) • ((1 : H) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))) + ((b - a) / 2 : ℂ) • ((MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))) := by
-      rw [hΔu]
-      change ((1 / 2 : ℂ) • Q) * (a • ((1 : H) ⊗ₜ[ℂ] 1) + b • ((MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)))) = _
-      rw [mul_add, t2_smul_mul, t2_mul_smul, smul_smul,
-        t2_smul_mul, t2_mul_smul, smul_smul, hQ1, hQZ]
-      simp only [Q, smul_add, smul_sub]
-      have s1 : (1 / 2 : ℂ) * a = a / 2 := by ring
-      have s2 : (1 / 2 : ℂ) * b = b / 2 := by ring
-      have ha1 : (a - b) / 2 = a / 2 - b / 2 := by ring
-      have hb1 : (a + b) / 2 = a / 2 + b / 2 := by ring
-      have hc1 : (b - a) / 2 = b / 2 - a / 2 := by ring
-      rw [s1, s2, ha1, hb1, hc1]
-      module
-    have hR : uInvElem ⊗ₜ[ℂ] uInvElem =
-        (a * a) • ((1 : H) ⊗ₜ[ℂ] 1) + (b * a) • ((MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] 1) +
-          (a * b) • ((1 : H) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))) + (b * b) • ((MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ))) := by
-      change (a • (1 : H) + b • (MonoidAlgebra.single r₂ (1 : ℂ))) ⊗ₜ[ℂ] (a • (1 : H) + b • (MonoidAlgebra.single r₂ (1 : ℂ))) = _
-      conv_lhs =>
-        simp only [TensorProduct.add_tmul, TensorProduct.tmul_add,
-          TensorProduct.smul_tmul, TensorProduct.tmul_smul, smul_add, smul_smul]
-      rw [mul_comm a b]
-      abel
-    have c1 : (a - b) / 2 = a * a := by
-      simp only [a, b]; ring_nf; simp [Complex.I_sq]
-    have c2 : (a + b) / 2 = b * a := by
-      simp only [a, b]; ring_nf; simp [Complex.I_sq]; norm_num
-    have c4 : (b - a) / 2 = b * b := by
-      simp only [a, b]; ring_nf; simp [Complex.I_sq]
-    rw [hL, hR, c1, c2, c4, mul_comm a b]
-  calc J_of s₀ * Δ₀ (uInvElem * MonoidAlgebra.single s₁ 1) * J_of s₀
-      = J_of s₀ * (Δ₀ uInvElem * Δ₀ (MonoidAlgebra.single s₁ 1)) * J_of s₀ := by rw [map_mul]
-    _ = Δ₀ uInvElem * (J_of s₀ * Δ₀ (MonoidAlgebra.single s₁ 1) * J_of s₀) := by
-        rw [← mul_assoc, hΔu_comm]; simp only [mul_assoc]
-    _ = Δ₀ uInvElem * (((1 / 2 : ℂ) • Q) *
-          (MonoidAlgebra.single s₁ 1 ⊗ₜ[ℂ] MonoidAlgebra.single s₁ 1)) := by
-        rw [Δ₀_single, one_smul, J₁_s₁_J₁]
-    _ = (((1 / 2 : ℂ) • Q) * Δ₀ uInvElem) *
-          (MonoidAlgebra.single s₁ 1 ⊗ₜ[ℂ] MonoidAlgebra.single s₁ 1) := by
-        rw [← mul_assoc, hΔu_Q]
-    _ = (uInvElem ⊗ₜ[ℂ] uInvElem) * (MonoidAlgebra.single s₁ 1 ⊗ₜ[ℂ] MonoidAlgebra.single s₁ 1) := by
-        rw [hprod]
-    _ = a₁ ⊗ₜ[ℂ] a₁ := by rw [Algebra.TensorProduct.tmul_mul_tmul]; rfl
+    rfl
+  · simp [map_add, mul_add, add_mul, hx, hy]
 
-private lemma Δ₁_pOf (i : ZMod 4) : Δ_of s₀ s₀_mul_s₀ (pOf a₁ i) = pOf a₁ i ⊗ₜ[ℂ] pOf a₁ i := by
-  rcases zmod4_eq_cases i with rfl | rfl | rfl | rfl
-  · simp [Algebra.TensorProduct.one_def]
-  · simp [Δ₁_a₁]
-  · simp [Δ₁_Z]
-  · simp [map_mul, Δ₁_a₁, Δ₁_Z, Algebra.TensorProduct.tmul_mul_tmul]
+lemma assoc_symm_lTensor_Δof {s : DihedralGroup 4} (hs : s * s = 1) (y : H ⊗[ℂ] H) :
+    (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H (Δof s hs).toLinearMap y) =
+      (TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] Jof s) *
+        (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap y) *
+        (TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] Jof s) := by
+  have h1 : ∀ z : H ⊗[ℂ] (H ⊗[ℂ] H),
+      (TensorProduct.assoc ℂ H H H).symm z = (Algebra.TensorProduct.assoc ℂ ℂ ℂ H H H).symm z :=
+    fun _ => rfl
+  simp only [h1, ← map_mul]
+  congr 1
+  refine TensorProduct.induction_on y (by simp) (fun a b => ?_) (fun x y hx hy => ?_)
+  · simp only [LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply,
+      Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
+    rfl
+  · simp [map_add, mul_add, add_mul, hx, hy]
 
-private lemma Δ₁_φ₁ :
-    ∀ x : H, Algebra.TensorProduct.map φ₁.toAlgHom φ₁.toAlgHom (Δ₀ x) = Δ_of s₀ s₀_mul_s₀ (φ₁ x) := by
-  have hAlg : (Algebra.TensorProduct.map φ₁.toAlgHom φ₁.toAlgHom).comp Δ₀ =
-      (Δ_of s₀ s₀_mul_s₀).comp φ₁.toAlgHom := by
-    apply algHom_ext_D4
-    intro m
-    rcases m with i | i
-    · have hφ : φ₁.toAlgHom (MonoidAlgebra.single (DihedralGroup.r i) 1) = pOf a₁ i := by
-        simp [φ₁, φ₁Hom, ψ₁, mkD4Hom]
-      simp only [AlgHom.comp_apply, Δ₀_single, one_smul, Algebra.TensorProduct.map_tmul,
-        hφ, Δ₁_pOf]
-    · have hφ : φ₁.toAlgHom (MonoidAlgebra.single (DihedralGroup.sr i) 1) =
-          MonoidAlgebra.single s₀ 1 * pOf a₁ i := by
-        simp [φ₁, φ₁Hom, ψ₁, mkD4Hom]
-      simp only [AlgHom.comp_apply, Δ₀_single, one_smul, Algebra.TensorProduct.map_tmul,
-        hφ, map_mul, Δ₁_s₀, Δ₁_pOf, Algebra.TensorProduct.tmul_mul_tmul]
-  intro x
-  exact AlgHom.congr_fun hAlg x
+lemma rTensor_Δ₀_mul (x y : H ⊗[ℂ] H) :
+    LinearMap.rTensor H Δ₀.toLinearMap (x * y) =
+      LinearMap.rTensor H Δ₀.toLinearMap x * LinearMap.rTensor H Δ₀.toLinearMap y := by
+  change Algebra.TensorProduct.map Δ₀ (AlgHom.id ℂ H) (x * y) =
+    Algebra.TensorProduct.map Δ₀ (AlgHom.id ℂ H) x * Algebra.TensorProduct.map Δ₀ (AlgHom.id ℂ H) y
+  exact map_mul _ x y
 
-private lemma ε₀_φ₁ : ∀ x : H, ε₀ (φ₁ x) = ε₀ x := by
-  have hAlg : (Bialgebra.counitAlgHom ℂ H).comp φ₁.toAlgHom = Bialgebra.counitAlgHom ℂ H := by
-    apply algHom_ext_D4
-    intro m
-    have ha : (Bialgebra.counitAlgHom ℂ H) a₁ = 1 := by
-      have hu : (Bialgebra.counitAlgHom ℂ H) uInvElem = 1 := by
-        simp only [uInvElem, map_add, map_smul, map_one, smul_eq_mul]
-        have hZ : (Bialgebra.counitAlgHom ℂ H) (MonoidAlgebra.single r₂ (1 : ℂ)) = 1 := by simp
-        rw [hZ]
-        ring
-      have hs₁ : (Bialgebra.counitAlgHom ℂ H) (MonoidAlgebra.single s₁ 1) = 1 := by
-        simp
-      rw [a₁, map_mul, hu, hs₁, mul_one]
-    have hZ : (Bialgebra.counitAlgHom ℂ H) (MonoidAlgebra.single r₂ (1 : ℂ)) = 1 := by simp
-    have hp (i : ZMod 4) : (Bialgebra.counitAlgHom ℂ H) (pOf a₁ i) = 1 := by
-      rcases zmod4_eq_cases i with rfl | rfl | rfl | rfl <;>
-        simp [map_one, map_mul, ha, hZ]
-    rcases m with i | i
-    · have hφ : φ₁.toAlgHom (MonoidAlgebra.single (DihedralGroup.r i) 1) = pOf a₁ i := by
-        simp [φ₁, φ₁Hom, ψ₁, mkD4Hom]
-      simp only [AlgHom.comp_apply, hφ, hp]
-      exact (show (Bialgebra.counitAlgHom ℂ H) (MonoidAlgebra.single _ 1) = 1 by simp).symm
-    · have hφ : φ₁.toAlgHom (MonoidAlgebra.single (DihedralGroup.sr i) 1) =
-          MonoidAlgebra.single s₀ 1 * pOf a₁ i := by
-        simp [φ₁, φ₁Hom, ψ₁, mkD4Hom]
-      have hs₀ : (Bialgebra.counitAlgHom ℂ H) (MonoidAlgebra.single s₀ 1) = 1 := by simp
-      simp only [AlgHom.comp_apply, hφ, map_mul, hs₀, hp, mul_one]
-      exact (show (Bialgebra.counitAlgHom ℂ H) (MonoidAlgebra.single _ 1) = 1 by simp).symm
-  intro x
-  exact AlgHom.congr_fun hAlg x
+lemma assoc_symm_lTensor_Δ₀_mul (x y : H ⊗[ℂ] H) :
+    (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (x * y)) =
+      (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap x) *
+        (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap y) := by
+  have h1 : ∀ z : H ⊗[ℂ] (H ⊗[ℂ] H),
+      (TensorProduct.assoc ℂ H H H).symm z = (Algebra.TensorProduct.assoc ℂ ℂ ℂ H H H).symm z :=
+    fun _ => rfl
+  simp only [h1, ← map_mul]
+  congr 1
+  change Algebra.TensorProduct.map (AlgHom.id ℂ H) Δ₀ (x * y) =
+    Algebra.TensorProduct.map (AlgHom.id ℂ H) Δ₀ x * Algebra.TensorProduct.map (AlgHom.id ℂ H) Δ₀ y
+  exact map_mul _ x y
 
-private lemma S₀_mul (x y : H) : S₀ (x * y) = S₀ y * S₀ x := by
-  change HopfAlgebra.antipode ℂ (x * y) = HopfAlgebra.antipode ℂ y * HopfAlgebra.antipode ℂ x
-  exact HopfAlgebra.antipode_mul_antidistrib x y
+lemma lid_rTensor_ε₀_mul (x y : H ⊗[ℂ] H) :
+    TensorProduct.lid ℂ H (LinearMap.rTensor H ε₀ (x * y)) =
+      TensorProduct.lid ℂ H (LinearMap.rTensor H ε₀ x) *
+        TensorProduct.lid ℂ H (LinearMap.rTensor H ε₀ y) := by
+  let f : H ⊗[ℂ] H →ₐ[ℂ] H :=
+    (Algebra.TensorProduct.lid ℂ H).toAlgHom.comp
+      (Algebra.TensorProduct.map (Bialgebra.counitAlgHom ℂ H) (AlgHom.id ℂ H))
+  have hf : ∀ z : H ⊗[ℂ] H, TensorProduct.lid ℂ H (LinearMap.rTensor H ε₀ z) = f z := by
+    intro z
+    refine TensorProduct.induction_on z (by simp) (fun a b => by simp [f]) (fun u v hu hv => by simp [hu, hv])
+  rw [hf, hf, hf, map_mul]
 
-private lemma S_of_mul {σ : DihedralGroup 4} (hσ : σ * σ = 1) (x y : H) :
-    S_of σ (x * y) = S_of σ y * S_of σ x := by
-  simp only [S_of_apply, S₀_mul]
-  calc U_of σ * (S₀ y * S₀ x) * U_of σ
-      = U_of σ * S₀ y * (U_of σ * U_of σ) * S₀ x * U_of σ := by
-        rw [U_of_sq hσ]; simp only [mul_one, mul_assoc]
-    _ = (U_of σ * S₀ y * U_of σ) * (U_of σ * S₀ x * U_of σ) := by simp only [mul_assoc]
+lemma rid_lTensor_ε₀_mul (x y : H ⊗[ℂ] H) :
+    TensorProduct.rid ℂ H (LinearMap.lTensor H ε₀ (x * y)) =
+      TensorProduct.rid ℂ H (LinearMap.lTensor H ε₀ x) *
+        TensorProduct.rid ℂ H (LinearMap.lTensor H ε₀ y) := by
+  let f : H ⊗[ℂ] H →ₐ[ℂ] H :=
+    (Algebra.TensorProduct.rid ℂ ℂ H).toAlgHom.comp
+      (Algebra.TensorProduct.map (AlgHom.id ℂ H) (Bialgebra.counitAlgHom ℂ H))
+  have hf : ∀ z : H ⊗[ℂ] H, TensorProduct.rid ℂ H (LinearMap.lTensor H ε₀ z) = f z := by
+    intro z
+    refine TensorProduct.induction_on z (by simp) (fun a b => by simp [f]) (fun u v hu hv => by simp [hu, hv])
+  rw [hf, hf, hf, map_mul]
 
-private lemma S₁_one : S_of s₀ (1 : H) = 1 := by
-  rw [S_of_apply, S₀_one, mul_one, U_of_sq s₀_mul_s₀]
+lemma Δof_e_comm {s : DihedralGroup 4} (hs : s * s = 1) {g : DihedralGroup 4}
+    (hg : s * g = g * s) : Δof s hs (e g) = e g ⊗ₜ[ℂ] e g := by
+  have hpg : pPlus s * e g = e g * pPlus s := by
+    simp only [pPlus, smul_mul_assoc, mul_smul_comm, add_mul, mul_add, one_mul, mul_one, e_mul, hg]
+  have hmg : pMinus s * e g = e g * pMinus s := by
+    simp only [pMinus, smul_mul_assoc, mul_smul_comm, sub_mul, mul_sub, one_mul, mul_one, e_mul, hg]
+  have hJ : Jof s * (e g ⊗ₜ[ℂ] e g) = (e g ⊗ₜ[ℂ] e g) * Jof s := by
+    simp only [Jof, add_mul, mul_add, Algebra.TensorProduct.tmul_mul_tmul,
+      hpg, hmg, one_mul, mul_one, e_r₂_comm]
+  change Jof s * Δ₀ (e g) * Jof s = _
+  rw [Δ₀_e, hJ, mul_assoc, Jof_mul_Jof hs, mul_one]
 
-private lemma S₁_s₀ : S_of s₀ (MonoidAlgebra.single s₀ 1) = MonoidAlgebra.single s₀ 1 := by
-  have hs₀ : S₀ (MonoidAlgebra.single s₀ 1) = MonoidAlgebra.single s₀ 1 := by
-    rw [S₀_single, show s₀⁻¹ = s₀ by decide]
-  have hU_comm : U_of s₀ * MonoidAlgebra.single s₀ 1 = MonoidAlgebra.single s₀ 1 * U_of s₀ := by
-    have hp : pPlus s₀ * MonoidAlgebra.single s₀ 1 = MonoidAlgebra.single s₀ 1 * pPlus s₀ := by
-      simp only [pPlus, Algebra.smul_mul_assoc, Algebra.mul_smul_comm, add_mul, mul_add,
-        one_mul, mul_one]
-    have hm : pMinus s₀ * MonoidAlgebra.single s₀ 1 = MonoidAlgebra.single s₀ 1 * pMinus s₀ := by
-      simp only [pMinus, Algebra.smul_mul_assoc, Algebra.mul_smul_comm, sub_mul, mul_sub,
-        one_mul, mul_one]
-    rw [U_of, add_mul, mul_add, hp, mul_assoc (pMinus s₀), Z_comm_single s₀ 1,
-      ← mul_assoc (pMinus s₀), hm, mul_assoc]
-  rw [S_of_apply, hs₀, hU_comm, mul_assoc, U_of_sq s₀_mul_s₀, mul_one]
-
-private lemma S₁_Z : S_of s₀ (MonoidAlgebra.single r₂ (1 : ℂ)) = (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  have hSZ : S₀ (MonoidAlgebra.single r₂ (1 : ℂ)) = (MonoidAlgebra.single r₂ (1 : ℂ)) := by rw [S₀_single, show r₂⁻¹ = r₂ by decide]
-  rw [S_of_apply, hSZ, ← Z_comm (U_of s₀), mul_assoc, U_of_sq s₀_mul_s₀, mul_one]
-
-private lemma S₁_a₁ : S_of s₀ a₁ = a₁ * (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-  have hSu : S₀ uInvElem = uInvElem := by
-    have hZ : S₀ (MonoidAlgebra.single r₂ (1 : ℂ)) = (MonoidAlgebra.single r₂ (1 : ℂ)) := by rw [S₀_single, show r₂⁻¹ = r₂ by decide]
-    simp only [uInvElem, map_add, map_smul, S₀_one, hZ]
-  have hSs₁ : S₀ (MonoidAlgebra.single s₁ 1) = MonoidAlgebra.single s₁ 1 := by
-    rw [S₀_single, show s₁⁻¹ = s₁ by decide]
-  have hUs₁U : U_of s₀ * MonoidAlgebra.single s₁ 1 * U_of s₀ = (MonoidAlgebra.single r₂ (1 : ℂ)) * MonoidAlgebra.single s₁ 1 := by
-    let S : H := MonoidAlgebra.single s₀ 1
-    let uPlus : H := (1 : H) + (MonoidAlgebra.single r₂ (1 : ℂ))
-    let uMinus : H := (1 : H) - (MonoidAlgebra.single r₂ (1 : ℂ))
-    have h1 : MonoidAlgebra.single s₁ 1 * S = ((MonoidAlgebra.single r₂ (1 : ℂ)) * S) * MonoidAlgebra.single s₁ 1 := by
-      simp only [S, MonoidAlgebra.single_mul_single, mul_one]
-      have e : s₁ * s₀ = r₂ * s₀ * s₁ := by decide
-      rw [e]
-    have hS2 : S * S = 1 := single_sq_one s₀_mul_s₀
-    have hU : U_of s₀ = (1 / 2 : ℂ) • (uPlus + S * uMinus) := by
-      simp only [U_of, pPlus, pMinus, uPlus, uMinus, S, mul_sub, sub_mul, one_mul, mul_one,
-        Algebra.smul_mul_assoc]
-      rw [← smul_add]
-      congr 1
-      abel
-    have hup_sq : uPlus * uPlus = (2 : ℂ) • uPlus := by
-      simp only [uPlus, add_mul, mul_add, one_mul, mul_one, Z_mul_Z]
-      rw [two_smul]
-      abel
-    have hum_sq : uMinus * uMinus = (2 : ℂ) • uMinus := by
-      simp only [uMinus, sub_mul, mul_sub, one_mul, mul_one, Z_mul_Z]
-      rw [two_smul]
-      abel
-    have hpm : uPlus * uMinus = 0 := by
-      simp only [uPlus, uMinus, add_mul, mul_sub, one_mul, mul_one, Z_mul_Z]
-      abel
-    have hmp : uMinus * uPlus = 0 := by
-      simp only [uPlus, uMinus, sub_mul, mul_add, one_mul, mul_one, Z_mul_Z]
-      abel
-    have hs₁_up : MonoidAlgebra.single s₁ 1 * uPlus = uPlus * MonoidAlgebra.single s₁ 1 := by
-      simp only [uPlus, mul_add, add_mul, mul_one, one_mul, Z_comm_single]
-    have hs₁_um : MonoidAlgebra.single s₁ 1 * uMinus = uMinus * MonoidAlgebra.single s₁ 1 := by
-      simp only [uMinus, mul_sub, sub_mul, mul_one, one_mul, Z_comm_single]
-    have hZS_up : ((MonoidAlgebra.single r₂ (1 : ℂ)) * S) * uPlus = uPlus * ((MonoidAlgebra.single r₂ (1 : ℂ)) * S) := by
-      simp only [uPlus, mul_add, add_mul, mul_one, one_mul, Z_comm]
-    have hum_ZS : uMinus * ((MonoidAlgebra.single r₂ (1 : ℂ)) * S) = ((MonoidAlgebra.single r₂ (1 : ℂ)) * S) * uMinus := by
-      simp only [uMinus, mul_sub, sub_mul, mul_one, one_mul, Z_comm]
-    have hmove : MonoidAlgebra.single s₁ 1 * (uPlus + S * uMinus) =
-        (uPlus + ((MonoidAlgebra.single r₂ (1 : ℂ)) * S) * uMinus) * MonoidAlgebra.single s₁ 1 := by
-      rw [mul_add, add_mul, hs₁_up, ← mul_assoc, h1, mul_assoc, hs₁_um, ← mul_assoc]
-    have hprod : (uPlus + S * uMinus) * (uPlus + ((MonoidAlgebra.single r₂ (1 : ℂ)) * S) * uMinus) = (4 : ℂ) • (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-      rw [add_mul, mul_add uPlus, mul_add (S * uMinus), hup_sq]
-      have c1 : uPlus * (((MonoidAlgebra.single r₂ (1 : ℂ)) * S) * uMinus) = 0 := by
-        rw [← mul_assoc, ← hZS_up, mul_assoc, hpm, mul_zero]
-      have c2 : (S * uMinus) * uPlus = 0 := by
-        rw [mul_assoc, hmp, mul_zero]
-      have c3 : (S * uMinus) * (((MonoidAlgebra.single r₂ (1 : ℂ)) * S) * uMinus) = (2 : ℂ) • ((MonoidAlgebra.single r₂ (1 : ℂ)) * uMinus) := by
-        calc (S * uMinus) * (((MonoidAlgebra.single r₂ (1 : ℂ)) * S) * uMinus)
-            = S * (uMinus * ((MonoidAlgebra.single r₂ (1 : ℂ)) * S)) * uMinus := by simp only [mul_assoc]
-          _ = (S * ((MonoidAlgebra.single r₂ (1 : ℂ)) * S)) * (uMinus * uMinus) := by rw [hum_ZS]; simp only [mul_assoc]
-          _ = (2 : ℂ) • ((MonoidAlgebra.single r₂ (1 : ℂ)) * uMinus) := by
-              rw [hum_sq, Algebra.mul_smul_comm]
-              congr 1
-              rw [← mul_assoc S (MonoidAlgebra.single r₂ (1 : ℂ)) S, ← Z_comm S, mul_assoc (MonoidAlgebra.single r₂ (1 : ℂ)) S S, hS2, mul_one]
-      rw [c1, c2, c3, add_zero, zero_add]
-      have h4 : (4 : ℂ) • (MonoidAlgebra.single r₂ (1 : ℂ)) = (2 : ℂ) • ((1 : H) + (MonoidAlgebra.single r₂ (1 : ℂ)) + (MonoidAlgebra.single r₂ (1 : ℂ)) - 1) := by
-        rw [show (1 : H) + (MonoidAlgebra.single r₂ (1 : ℂ)) + (MonoidAlgebra.single r₂ (1 : ℂ)) - 1 = (2 : ℂ) • (MonoidAlgebra.single r₂ (1 : ℂ)) by rw [two_smul]; abel, smul_smul]
-        norm_num
-      rw [← smul_add, h4]
-      congr 1
-      simp only [uPlus, uMinus, mul_sub, mul_one, Z_mul_Z]
-      abel
-    rw [hU, Algebra.smul_mul_assoc, Algebra.mul_smul_comm, Algebra.smul_mul_assoc, smul_smul]
-    rw [mul_assoc, hmove, ← mul_assoc, hprod, Algebra.smul_mul_assoc, smul_smul]
+lemma Δof_e_anticomm {s : DihedralGroup 4} (hs : s * s = 1) {g : DihedralGroup 4}
+    (hg : s * g = g * (s * r₂)) :
+    Δof s hs (e g) = (e g * ePlus) ⊗ₜ[ℂ] e g + (e g * eMinus) ⊗ₜ[ℂ] (e g * e r₂) := by
+  change Jof s * Δ₀ (e g) * Jof s = _
+  rw [Δ₀_e]
+  have hpg : pPlus s * e g = e g * ((1 / 2 : ℂ) • (1 + e s * e r₂)) := by
+    simp only [pPlus, smul_mul_assoc, mul_smul_comm, add_mul, mul_add, one_mul, mul_one, e_mul, hg]
+  have hmg : pMinus s * e g = e g * ((1 / 2 : ℂ) • (1 - e s * e r₂)) := by
+    simp only [pMinus, smul_mul_assoc, mul_smul_comm, sub_mul, mul_sub, one_mul, mul_one, e_mul, hg]
+  have h1 : ((1 / 2 : ℂ) • ((1 : H) + e s * e r₂)) * pPlus s +
+      ((1 / 2 : ℂ) • ((1 : H) - e s * e r₂)) * pMinus s = ePlus := by
+    simp only [pPlus, pMinus, smul_mul_smul_comm, add_mul, mul_add, sub_mul, mul_sub,
+      one_mul, mul_one, ← smul_add, ePlus]
+    have hsr : e s * e r₂ * e s = e r₂ := by
+      rw [mul_assoc, e_r₂_comm, ← mul_assoc, e_mul, hs, e_one, one_mul]
+    rw [hsr]
+    have hsum : (1 : H) + e s * e r₂ + (e s + e r₂) + ((1 : H) - e s * e r₂ - (e s - e r₂)) =
+        (2 : ℂ) • ((1 : H) + e r₂) := by
+      rw [two_smul]; abel
+    rw [hsum, smul_smul]
     norm_num
-  rw [S_of_apply, a₁, S₀_mul, hSu, hSs₁]
-  calc U_of s₀ * (MonoidAlgebra.single s₁ 1 * uInvElem) * U_of s₀
-      = U_of s₀ * (uInvElem * MonoidAlgebra.single s₁ 1) * U_of s₀ := by rw [uInvElem_comm]
-    _ = uInvElem * (U_of s₀ * MonoidAlgebra.single s₁ 1 * U_of s₀) := by
-        rw [← mul_assoc (U_of s₀) uInvElem, ← uInvElem_comm (U_of s₀), mul_assoc uInvElem,
-          mul_assoc uInvElem]
-    _ = (uInvElem * (MonoidAlgebra.single r₂ (1 : ℂ))) * MonoidAlgebra.single s₁ 1 := by rw [hUs₁U, mul_assoc]
-    _ = (uInvElem * MonoidAlgebra.single s₁ 1) * (MonoidAlgebra.single r₂ (1 : ℂ)) := by rw [mul_assoc, Z_comm, ← mul_assoc]
+  have h2 : ((1 / 2 : ℂ) • ((1 : H) + e s * e r₂)) * pMinus s +
+      ((1 / 2 : ℂ) • ((1 : H) - e s * e r₂)) * pPlus s = eMinus := by
+    simp only [pPlus, pMinus, smul_mul_smul_comm, add_mul, mul_add, sub_mul, mul_sub,
+      one_mul, mul_one, ← smul_add, eMinus]
+    have hsr : e s * e r₂ * e s = e r₂ := by
+      rw [mul_assoc, e_r₂_comm, ← mul_assoc, e_mul, hs, e_one, one_mul]
+    rw [hsr]
+    have hsum : (1 : H) + e s * e r₂ - (e s + e r₂) + ((1 : H) - e s * e r₂ + (e s - e r₂)) =
+        (2 : ℂ) • ((1 : H) - e r₂) := by
+      rw [two_smul]; abel
+    rw [hsum, smul_smul]
+    norm_num
+  have hJ : Jof s * (e g ⊗ₜ[ℂ] e g) * Jof s =
+      (e g * (((1 / 2 : ℂ) • (1 + e s * e r₂)) * pPlus s +
+        ((1 / 2 : ℂ) • (1 - e s * e r₂)) * pMinus s)) ⊗ₜ[ℂ] e g +
+      (e g * (((1 / 2 : ℂ) • (1 + e s * e r₂)) * pMinus s +
+        ((1 / 2 : ℂ) • (1 - e s * e r₂)) * pPlus s)) ⊗ₜ[ℂ] (e g * e r₂) := by
+    simp only [Jof, add_mul, mul_add, Algebra.TensorProduct.tmul_mul_tmul,
+      hpg, hmg, one_mul, mul_one, mul_assoc, e_r₂_comm (e g), e_r₂_mul_e_r₂,
+      TensorProduct.add_tmul]
+    abel
+  rw [hJ, h1, h2]
 
-private lemma S₁_φ₁ : ∀ x : H, φ₁ (S₀ x) = S_of s₀ (φ₁ x) := by
-  have hLin : φ₁.toLinearMap.comp S₀ = (S_of s₀).comp φ₁.toLinearMap := by
-    apply linearMap_ext_D4
-    intro m
-    have hS_pOf (i : ZMod 4) : S_of s₀ (pOf a₁ i) = pOf a₁ (-i) := by
-      have ha3 : S_of s₀ (a₁ * (MonoidAlgebra.single r₂ (1 : ℂ))) = a₁ := by
-        rw [S_of_mul s₀_mul_s₀, S₁_Z, S₁_a₁, ← Z_comm, ← mul_assoc, Z_mul_Z, one_mul]
-      have n0 : -(0 : ZMod 4) = 0 := by decide
-      have n1 : -(1 : ZMod 4) = 3 := by decide
-      have n2 : -(2 : ZMod 4) = 2 := by decide
-      have n3 : -(3 : ZMod 4) = 1 := by decide
-      rcases zmod4_eq_cases i with rfl | rfl | rfl | rfl
-      · simp [n0, S₁_one]
-      · simp [n1, S₁_a₁]
-      · simp [n2, S₁_Z]
-      · simp [n3, ha3]
-    have hφ_r (j : ZMod 4) : φ₁ (MonoidAlgebra.single (DihedralGroup.r j) 1) = pOf a₁ j := by
-      simp [φ₁, φ₁Hom, ψ₁, mkD4Hom]
-    have hφ_sr (j : ZMod 4) :
-        φ₁ (MonoidAlgebra.single (DihedralGroup.sr j) 1) = MonoidAlgebra.single s₀ 1 * pOf a₁ j := by
-      simp [φ₁, φ₁Hom, ψ₁, mkD4Hom]
-    rcases m with i | i
-    · simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, S₀_single]
-      have hinv : (DihedralGroup.r i)⁻¹ = DihedralGroup.r (-i) := rfl
-      rw [hinv, hφ_r, hφ_r, hS_pOf]
-    · simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, S₀_single]
-      have hinv : (DihedralGroup.sr i)⁻¹ = DihedralGroup.sr i := rfl
-      rw [hinv, hφ_sr, S_of_mul s₀_mul_s₀, S₁_s₀, hS_pOf, pOf_mul_s a₁_s₀, neg_neg]
-  intro x
-  exact LinearMap.congr_fun hLin x
+lemma Sof_e_comm {s : DihedralGroup 4} (hs : s * s = 1) {g : DihedralGroup 4}
+    (hg : s * g = g * s) : Sof s (e g) = e g⁻¹ := by
+  have hginv : s * g⁻¹ = g⁻¹ * s := by
+    calc s * g⁻¹ = g⁻¹ * (g * s) * g⁻¹ := by simp
+    _ = g⁻¹ * (s * g) * g⁻¹ := by rw [← hg]
+    _ = g⁻¹ * s := by simp [mul_assoc]
+  have hu : uof s * e g⁻¹ = e g⁻¹ * uof s := by
+    simp only [uof, add_mul, mul_add, ePlus_comm, mul_assoc, e_mul, hginv]
+    rw [← e_mul, ← mul_assoc, eMinus_comm (e g⁻¹), mul_assoc]
+  change uof s * S₀ (e g) * uof s = _
+  rw [S₀_e, hu, mul_assoc, uof_mul_uof hs, mul_one]
 
-/-! ## Section 3: Outer automorphism `α` transporting `J₁` to `J₂` and Hopf axioms -/
+lemma Sof_e_anticomm {s : DihedralGroup 4} (hs : s * s = 1) {g : DihedralGroup 4}
+    (hg : s * g = g * (s * r₂)) : Sof s (e g) = e g⁻¹ * e r₂ := by
+  have hginv : s * g⁻¹ = g⁻¹ * (s * r₂) := by
+    calc s * g⁻¹ = g⁻¹ * (g * s) * g⁻¹ := by simp
+    _ = g⁻¹ * (g * (s * r₂) * r₂) * g⁻¹ := by rw [mul_assoc g (s * r₂), mul_assoc s r₂ r₂, r₂_mul_r₂, mul_one]
+    _ = g⁻¹ * (s * g * r₂) * g⁻¹ := by rw [← hg]
+    _ = g⁻¹ * (s * (r₂ * g)) * g⁻¹ := by rw [mul_assoc s g r₂, r₂_comm]
+    _ = g⁻¹ * (s * r₂) := by simp [mul_assoc]
+  have hu : uof s * e g⁻¹ = e g⁻¹ * (ePlus - eMinus * e s) := by
+    simp only [uof, add_mul, mul_sub, ePlus_comm]
+    have h1 : eMinus * e s * e g⁻¹ = -(e g⁻¹ * (eMinus * e s)) := by
+      rw [mul_assoc, e_mul, hginv, ← e_mul, ← e_mul, ← mul_assoc, eMinus_comm,
+        mul_assoc (e g⁻¹), ← mul_assoc eMinus, mul_assoc eMinus, ← e_r₂_comm (e s),
+        ← mul_assoc eMinus, eMinus_mul_e_r₂, neg_mul, mul_neg]
+    rw [h1, sub_eq_add_neg]
+  have hprod : (ePlus - eMinus * e s) * uof s = e r₂ := by
+    simp only [uof, sub_mul, mul_add, ePlus_mul_ePlus]
+    have h1 : ePlus * (eMinus * e s) = 0 := by rw [← mul_assoc, ePlus_mul_eMinus, zero_mul]
+    have h2 : eMinus * e s * ePlus = 0 := by
+      rw [mul_assoc, ← ePlus_comm, ← mul_assoc, eMinus_mul_ePlus, zero_mul]
+    have h3 : eMinus * e s * (eMinus * e s) = eMinus := by
+      rw [mul_assoc, ← mul_assoc (e s), ← eMinus_comm (e s), ← mul_assoc,
+        ← mul_assoc eMinus eMinus, eMinus_mul_eMinus, mul_assoc, e_mul, hs, e_one, mul_one]
+    rw [h1, h2, h3, sub_zero, zero_sub, ← sub_eq_add_neg]
+    simp only [ePlus, eMinus, ← smul_sub]
+    have h4 : (1 : H) + e r₂ - (1 - e r₂) = (2 : ℂ) • e r₂ := by
+      rw [two_smul]; abel
+    rw [h4, smul_smul]
+    norm_num
+  change uof s * S₀ (e g) * uof s = _
+  rw [S₀_e, hu, mul_assoc, hprod]
 
-private def alphaD4 : DihedralGroup 4 ≃* DihedralGroup 4 where
+lemma Sof_mul_e_r₂ {s : DihedralGroup 4} (x : H) : Sof s (x * e r₂) = Sof s x * e r₂ := by
+  change uof s * S₀ (x * e r₂) * uof s = uof s * S₀ x * uof s * e r₂
+  have hS : S₀ (x * e r₂) = S₀ x * e r₂ := by
+    have h : LinearMap.comp S₀ (LinearMap.mulRight ℂ (e r₂)) =
+        LinearMap.comp (LinearMap.mulRight ℂ (e r₂)) S₀ := by
+      apply linearMap_eq_of_e
+      intro g
+      simp only [LinearMap.comp_apply, LinearMap.mulRight_apply, e_mul, S₀_e, mul_inv_rev,
+        r₂_inv, r₂_comm]
+    exact LinearMap.congr_fun h x
+  rw [hS, ← mul_assoc (uof s) (S₀ x) (e r₂), mul_assoc (uof s * S₀ x) (e r₂) (uof s),
+    e_r₂_comm (uof s), ← mul_assoc]
+
+lemma Sof_mul_ePlus {s : DihedralGroup 4} (x : H) : Sof s (x * ePlus) = Sof s x * ePlus := by
+  simp only [ePlus, mul_smul_comm, mul_add, mul_one, map_smul, map_add, Sof_mul_e_r₂]
+
+lemma Sof_mul_eMinus {s : DihedralGroup 4} (x : H) : Sof s (x * eMinus) = Sof s x * eMinus := by
+  simp only [eMinus, mul_smul_comm, mul_sub, mul_one, map_smul, map_sub, Sof_mul_e_r₂]
+
+lemma isTwistedHopfAlgebra_of {s : DihedralGroup 4} (hs : s * s = 1)
+    (hdich : ∀ g : DihedralGroup 4, s * g = g * s ∨ s * g = g * (s * r₂)) :
+    IsTwistedHopfAlgebra (Jof s) (Jof s) (Δof s hs) (Sof s) := by
+  refine ⟨Jof_mul_Jof hs, Jof_mul_Jof hs, fun _ => rfl, ?_, ?_, ?_, ?_, ?_⟩
+  · intro x
+    rw [rTensor_Δof hs, assoc_symm_lTensor_Δof hs]
+    change Algebra.TensorProduct.includeLeftRingHom (Jof s) *
+        LinearMap.rTensor H Δ₀.toLinearMap (Jof s * Δ₀ x * Jof s) *
+        Algebra.TensorProduct.includeLeftRingHom (Jof s) =
+      (TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] Jof s) *
+        (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (Jof s * Δ₀ x * Jof s)) *
+        (TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] Jof s)
+    rw [rTensor_Δ₀_mul, rTensor_Δ₀_mul, assoc_symm_lTensor_Δ₀_mul, assoc_symm_lTensor_Δ₀_mul]
+    have hcoassoc : LinearMap.rTensor H Δ₀.toLinearMap (Δ₀ x) =
+        (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (Δ₀ x)) := by
+      have h := congrArg (TensorProduct.assoc ℂ H H H).symm (Coalgebra.coassoc_apply (R := ℂ) x)
+      rw [LinearEquiv.symm_apply_apply] at h
+      exact h
+    calc Algebra.TensorProduct.includeLeftRingHom (Jof s) *
+          (LinearMap.rTensor H Δ₀.toLinearMap (Jof s) * LinearMap.rTensor H Δ₀.toLinearMap (Δ₀ x) *
+            LinearMap.rTensor H Δ₀.toLinearMap (Jof s)) *
+          Algebra.TensorProduct.includeLeftRingHom (Jof s)
+        = (Algebra.TensorProduct.includeLeftRingHom (Jof s) * LinearMap.rTensor H Δ₀.toLinearMap (Jof s)) *
+          LinearMap.rTensor H Δ₀.toLinearMap (Δ₀ x) *
+          (LinearMap.rTensor H Δ₀.toLinearMap (Jof s) * Algebra.TensorProduct.includeLeftRingHom (Jof s)) := by
+          simp only [mul_assoc]
+      _ = ((TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] Jof s) *
+            (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (Jof s))) *
+          (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (Δ₀ x)) *
+          ((TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (Jof s)) *
+            (TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] Jof s)) := by
+          rw [Jof_cocycle hs, Jof_cocycle_comm hs, hcoassoc]
+      _ = (TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] Jof s) *
+            ((TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (Jof s)) *
+              (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (Δ₀ x)) *
+              (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (Jof s))) *
+            (TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] Jof s) := by
+          rw [← mul_assoc ((TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] Jof s) *
+              (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (Jof s)) *
+              (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (Δ₀ x))),
+            mul_assoc ((TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] Jof s)),
+            mul_assoc ((TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] Jof s))]
+  · intro x
+    change TensorProduct.lid ℂ H (LinearMap.rTensor H ε₀ (Jof s * Δ₀ x * Jof s)) = x
+    rw [lid_rTensor_ε₀_mul, lid_rTensor_ε₀_mul, counit_left_Jof s, one_mul, mul_one]
+    have h := Coalgebra.rTensor_counit_comul (R := ℂ) x
+    change LinearMap.rTensor H ε₀ (Δ₀ x) = 1 ⊗ₜ[ℂ] x at h
+    rw [h, TensorProduct.lid_tmul, one_smul]
+  · intro x
+    change TensorProduct.rid ℂ H (LinearMap.lTensor H ε₀ (Jof s * Δ₀ x * Jof s)) = x
+    rw [rid_lTensor_ε₀_mul, rid_lTensor_ε₀_mul, counit_right_Jof s, one_mul, mul_one]
+    have h := Coalgebra.lTensor_counit_comul (R := ℂ) x
+    change LinearMap.lTensor H ε₀ (Δ₀ x) = x ⊗ₜ[ℂ] 1 at h
+    rw [h, TensorProduct.rid_tmul, one_smul]
+  · intro x
+    have hlin : (LinearMap.mul' ℂ H).comp ((LinearMap.rTensor H (Sof s)).comp (Δof s hs).toLinearMap) =
+        (LinearMap.toSpanSingleton ℂ H (1 : H)).comp ε₀ := by
+      apply linearMap_eq_of_e
+      intro g
+      simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.toSpanSingleton_apply,
+        ε₀_e, one_smul]
+      rcases hdich g with hg | hg
+      · rw [Δof_e_comm hs hg, LinearMap.rTensor_tmul, LinearMap.mul'_apply,
+          Sof_e_comm hs hg, e_mul, inv_mul_cancel, e_one]
+      · rw [Δof_e_anticomm hs hg, map_add, map_add, LinearMap.rTensor_tmul, LinearMap.rTensor_tmul,
+          LinearMap.mul'_apply, LinearMap.mul'_apply, Sof_mul_ePlus, Sof_mul_eMinus,
+          Sof_e_anticomm hs hg]
+        have h1 : e g⁻¹ * e r₂ * ePlus = e g⁻¹ * (ePlus * e r₂) := by
+          rw [mul_assoc, ← ePlus_comm]
+        have h2 : e g⁻¹ * e r₂ * eMinus = e g⁻¹ * (eMinus * e r₂) := by
+          rw [mul_assoc, ← eMinus_comm]
+        rw [h1, h2, ePlus_mul_e_r₂, eMinus_mul_e_r₂]
+        have h3 : e g⁻¹ * ePlus * e g = ePlus * (e g⁻¹ * e g) := by
+          rw [← ePlus_comm (e g⁻¹), mul_assoc]
+        have h4 : e g⁻¹ * (-eMinus) * (e g * e r₂) = (-eMinus * e r₂) * (e g⁻¹ * e g) := by
+          rw [mul_neg, neg_mul, ← eMinus_comm (e g⁻¹), mul_assoc, ← mul_assoc (e g⁻¹),
+            ← e_r₂_comm (e g⁻¹ * e g), ← mul_assoc, neg_mul, ← neg_mul]
+        rw [h3, h4, e_mul, inv_mul_cancel, e_one, mul_one, mul_one, neg_mul,
+          eMinus_mul_e_r₂, neg_neg, ePlus_add_eMinus]
+    simpa [LinearMap.toSpanSingleton_apply] using LinearMap.congr_fun hlin x
+  · intro x
+    have hlin : (LinearMap.mul' ℂ H).comp ((LinearMap.lTensor H (Sof s)).comp (Δof s hs).toLinearMap) =
+        (LinearMap.toSpanSingleton ℂ H (1 : H)).comp ε₀ := by
+      apply linearMap_eq_of_e
+      intro g
+      simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.toSpanSingleton_apply,
+        ε₀_e, one_smul]
+      rcases hdich g with hg | hg
+      · rw [Δof_e_comm hs hg, LinearMap.lTensor_tmul, LinearMap.mul'_apply,
+          Sof_e_comm hs hg, e_mul, mul_inv_cancel, e_one]
+      · rw [Δof_e_anticomm hs hg, map_add, map_add, LinearMap.lTensor_tmul, LinearMap.lTensor_tmul,
+          LinearMap.mul'_apply, LinearMap.mul'_apply, Sof_mul_e_r₂, Sof_e_anticomm hs hg]
+        have h1 : e g * ePlus * (e g⁻¹ * e r₂) = ePlus * (e g * e g⁻¹) * e r₂ := by
+          rw [← ePlus_comm (e g), mul_assoc ePlus, ← mul_assoc (e g), ← mul_assoc ePlus]
+        have h2 : e g * eMinus * (e g⁻¹ * e r₂ * e r₂) = eMinus * (e g * e g⁻¹) * (e r₂ * e r₂) := by
+          rw [← eMinus_comm (e g), mul_assoc eMinus, mul_assoc (e g⁻¹), ← mul_assoc (e g),
+            ← mul_assoc eMinus]
+        rw [h1, h2, e_mul, mul_inv_cancel, e_one, mul_one, e_r₂_mul_e_r₂, mul_one, mul_one,
+          ePlus_mul_e_r₂, ePlus_add_eMinus]
+    simpa [LinearMap.toSpanSingleton_apply] using LinearMap.congr_fun hlin x
+
+-- Section 4: Monoidal fiber coherence
+
+lemma act₂_tmul (U V : Type) [AddCommGroup U] [Module ℂ U] [AddCommGroup V] [Module ℂ V]
+    (φU : H →ₐ[ℂ] Module.End ℂ U) (φV : H →ₐ[ℂ] Module.End ℂ V) (a b : H) (u : U) (v : V) :
+    act₂ U V φU φV (a ⊗ₜ[ℂ] b) (u ⊗ₜ[ℂ] v) = φU a u ⊗ₜ[ℂ] φV b v := by
+  simp [act₂, actLeft, actRight, Module.End.mul_apply]
+
+lemma isMonoidalFiberCoherence_of {s : DihedralGroup 4} (hs : s * s = 1) :
+    IsMonoidalFiberCoherence (Jof s) (Δof s hs) := by
+  intro U V W _ _ _ _ _ _ φU φV φW
+  refine ⟨?_, ?_, ?_⟩
+  · have h1 : act₂ U V φU φV (Jof s) * act₂ U V φU φV (Jof s) = 1 := by
+      rw [← map_mul, Jof_mul_Jof hs, map_one]
+    exact ⟨⟨act₂ U V φU φV (Jof s), act₂ U V φU φV (Jof s), h1, h1⟩, rfl⟩
+  · intro h x
+    change (act₂ U V φU φV (Jof s) * act₂ U V φU φV (Δof s hs h)) x =
+      (act₂ U V φU φV (Δ₀ h) * act₂ U V φU φV (Jof s)) x
+    rw [← map_mul, ← map_mul]
+    congr 2
+    change Jof s * (Jof s * Δ₀ h * Jof s) = Δ₀ h * Jof s
+    rw [← mul_assoc, ← mul_assoc, Jof_mul_Jof hs, one_mul]
+  · let act3Left : H ⊗[ℂ] H →ₐ[ℂ] Module.End ℂ ((U ⊗[ℂ] V) ⊗[ℂ] W) :=
+      { toFun := fun z => LinearMap.rTensor W (act₂ U V φU φV z)
+        map_one' := by ext u v w; simp
+        map_mul' := fun x y => by ext u v w; simp [Module.End.mul_apply]
+        map_zero' := by ext u v w; simp
+        map_add' := fun x y => by ext u v w; simp
+        commutes' := fun c => by ext u v w; simp [Algebra.algebraMap_eq_smul_one] }
+    let act3Right : H ⊗[ℂ] H →ₐ[ℂ] Module.End ℂ (U ⊗[ℂ] (V ⊗[ℂ] W)) :=
+      { toFun := fun z => LinearMap.lTensor U (act₂ V W φV φW z)
+        map_one' := by ext u v w; simp
+        map_mul' := fun x y => by ext u v w; simp [Module.End.mul_apply]
+        map_zero' := by ext u v w; simp
+        map_add' := fun x y => by ext u v w; simp
+        commutes' := fun c => by ext u v w; simp [Algebra.algebraMap_eq_smul_one] }
+    let act3L : (H ⊗[ℂ] H) ⊗[ℂ] H →ₐ[ℂ] Module.End ℂ ((U ⊗[ℂ] V) ⊗[ℂ] W) :=
+      Algebra.TensorProduct.lift act3Left (actRight (U ⊗[ℂ] V) W φW)
+        (fun a b => by ext u v w; simp [act3Left, actRight, Module.End.mul_apply])
+    let act3R : H ⊗[ℂ] (H ⊗[ℂ] H) →ₐ[ℂ] Module.End ℂ (U ⊗[ℂ] (V ⊗[ℂ] W)) :=
+      Algebra.TensorProduct.lift (actLeft U (V ⊗[ℂ] W) φU) act3Right
+        (fun a b => by ext u v w; simp [act3Right, actLeft, Module.End.mul_apply])
+    have hL1 : act₂ (U ⊗[ℂ] V) W (tensorRep U V φU φV) φW (Jof s) =
+        act3L (LinearMap.rTensor H Δ₀.toLinearMap (Jof s)) := by
+      have h : ∀ z : H ⊗[ℂ] H, act₂ (U ⊗[ℂ] V) W (tensorRep U V φU φV) φW z =
+          act3L (LinearMap.rTensor H Δ₀.toLinearMap z) := by
+        intro z
+        refine TensorProduct.induction_on z (by simp) (fun a b => ?_) (fun x y hx hy => ?_)
+        · ext u v w
+          simp [act₂, act3L, act3Left, actLeft, actRight, tensorRep, Module.End.mul_apply]
+        · simp [map_add, hx, hy]
+      exact h (Jof s)
+    have hL2 : LinearMap.rTensor W (act₂ U V φU φV (Jof s)) =
+        act3L (Algebra.TensorProduct.includeLeftRingHom (Jof s)) := by
+      have h : ∀ z : H ⊗[ℂ] H, LinearMap.rTensor W (act₂ U V φU φV z) =
+          act3L (Algebra.TensorProduct.includeLeftRingHom z) := by
+        intro z
+        refine TensorProduct.induction_on z (by simp) (fun a b => ?_) (fun x y hx hy => ?_)
+        · ext u v w
+          simp [act₂, act3L, act3Left, actLeft, actRight, Module.End.mul_apply]
+        · simp [map_add, hx, hy]
+      exact h (Jof s)
+    have hR1 : act₂ U (V ⊗[ℂ] W) φU (tensorRep V W φV φW) (Jof s) =
+        act3R (LinearMap.lTensor H Δ₀.toLinearMap (Jof s)) := by
+      have h : ∀ z : H ⊗[ℂ] H, act₂ U (V ⊗[ℂ] W) φU (tensorRep V W φV φW) z =
+          act3R (LinearMap.lTensor H Δ₀.toLinearMap z) := by
+        intro z
+        refine TensorProduct.induction_on z (by simp) (fun a b => ?_) (fun x y hx hy => ?_)
+        · ext u v w
+          simp [act₂, act3R, act3Right, actLeft, actRight, tensorRep, Module.End.mul_apply]
+        · simp [map_add, hx, hy]
+      exact h (Jof s)
+    have hR2 : LinearMap.lTensor U (act₂ V W φV φW (Jof s)) =
+        act3R (1 ⊗ₜ[ℂ] Jof s) := by
+      have h : ∀ z : H ⊗[ℂ] H, LinearMap.lTensor U (act₂ V W φV φW z) =
+          act3R (1 ⊗ₜ[ℂ] z) := by
+        intro z
+        refine TensorProduct.induction_on z (by simp) (fun a b => ?_) (fun x y hx hy => ?_)
+        · ext u v w
+          simp [act₂, act3R, act3Right, actLeft, actRight, Module.End.mul_apply]
+        · simp [TensorProduct.tmul_add, map_add, hx, hy]
+      exact h (Jof s)
+    have hinter : ∀ t : H ⊗[ℂ] (H ⊗[ℂ] H),
+        (TensorProduct.assoc ℂ U V W).toLinearMap ∘ₗ act3L ((TensorProduct.assoc ℂ H H H).symm t) =
+          act3R t ∘ₗ (TensorProduct.assoc ℂ U V W).toLinearMap := by
+      intro t
+      refine TensorProduct.induction_on t (by simp) (fun a bc => ?_) (fun x y hx hy => ?_)
+      · refine TensorProduct.induction_on bc (by simp) (fun b c => ?_) (fun x y hx hy => ?_)
+        · ext u v w
+          simp [act3L, act3R, act3Left, act3Right, actLeft, actRight, act₂_tmul, Module.End.mul_apply]
+        · simp [TensorProduct.tmul_add, map_add, LinearMap.comp_add, LinearMap.add_comp, hx, hy]
+      · simp [map_add, LinearMap.comp_add, LinearMap.add_comp, hx, hy]
+    rw [hL1, hL2, hR1, hR2]
+    change (TensorProduct.assoc ℂ U V W).toLinearMap ∘ₗ
+        (act3L (LinearMap.rTensor H Δ₀.toLinearMap (Jof s)) *
+          act3L (Algebra.TensorProduct.includeLeftRingHom (Jof s))) =
+      (act3R (LinearMap.lTensor H Δ₀.toLinearMap (Jof s)) * act3R (1 ⊗ₜ[ℂ] Jof s)) ∘ₗ
+        (TensorProduct.assoc ℂ U V W).toLinearMap
+    rw [← map_mul, ← map_mul, Jof_cocycle_comm hs]
+    have hmul : (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (Jof s)) *
+        (TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] Jof s) =
+      (TensorProduct.assoc ℂ H H H).symm
+        (LinearMap.lTensor H Δ₀.toLinearMap (Jof s) * (1 ⊗ₜ[ℂ] Jof s)) := by
+      change (Algebra.TensorProduct.assoc ℂ ℂ ℂ H H H).symm _ *
+          (Algebra.TensorProduct.assoc ℂ ℂ ℂ H H H).symm _ =
+        (Algebra.TensorProduct.assoc ℂ ℂ ℂ H H H).symm _
+      rw [← map_mul]
+    rw [hmul, hinter]
+
+-- Section 5: Non-gauge-equivalence
+
+noncomputable abbrev swapH : H ⊗[ℂ] H ≃ₐ[ℂ] H ⊗[ℂ] H :=
+  Algebra.TensorProduct.comm ℂ H H
+
+lemma swapH_Δ₀ (x : H) : swapH (Δ₀ x) = Δ₀ x := by
+  have h : (swapH.toAlgHom.comp Δ₀) = Δ₀ := by
+    apply algHom_eq_of_e
+    intro g
+    simp
+  exact AlgHom.congr_fun h x
+
+noncomputable def coeffPair (g₁ g₂ : DihedralGroup 4) : H ⊗[ℂ] H →ₗ[ℂ] ℂ :=
+  TensorProduct.lift (LinearMap.mk₂ ℂ (fun (a b : H) => a.coeff g₁ * b.coeff g₂)
+    (fun a₁ a₂ b => by simp [add_mul])
+    (fun c a b => by simp [mul_assoc])
+    (fun a b₁ b₂ => by simp [mul_add])
+    (fun c a b => by simp [mul_left_comm]))
+
+lemma coeffPair_tmul (g₁ g₂ : DihedralGroup 4) (a b : H) :
+    coeffPair g₁ g₂ (a ⊗ₜ[ℂ] b) = a.coeff g₁ * b.coeff g₂ := rfl
+
+lemma not_gaugeEquiv_one_Jof {s : DihedralGroup 4} (hs1 : s ≠ 1) (hs2 : s ≠ r₂) :
+    ¬ GaugeEquiv (1 ⊗ₜ[ℂ] (1 : H)) (Jof s) := by
+  rintro ⟨v, hv⟩
+  have hswap : swapH (Jof s) = Jof s := by
+    calc swapH (Jof s)
+        = swapH (((v : H) ⊗ₜ[ℂ] (v : H)) * (1 ⊗ₜ[ℂ] (1 : H)) * Δ₀ (↑v⁻¹ : H)) := by rw [hv]
+      _ = swapH ((v : H) ⊗ₜ[ℂ] (v : H)) * swapH (1 ⊗ₜ[ℂ] (1 : H)) * swapH (Δ₀ (↑v⁻¹ : H)) := by
+          rw [map_mul, map_mul]
+      _ = ((v : H) ⊗ₜ[ℂ] (v : H)) * (1 ⊗ₜ[ℂ] (1 : H)) * Δ₀ (↑v⁻¹ : H) := by
+          rw [swapH_Δ₀]; simp [swapH]
+      _ = Jof s := hv.symm
+  have hc := congrArg (coeffPair s 1) hswap
+  have h1 : coeffPair s 1 (Jof s) = (1 / 2 : ℂ) := by
+    simp only [Jof, pPlus, pMinus, map_add, coeffPair_tmul, MonoidAlgebra.coeff_smul,
+      MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_sub, Finsupp.smul_apply,
+      Finsupp.add_apply, Finsupp.sub_apply, ← e_one, e, MonoidAlgebra.coeff_single,
+      Finsupp.single_apply, if_neg hs1.symm, if_neg r₂_ne_one]
+    norm_num
+  have h2 : coeffPair s 1 (swapH (Jof s)) = 0 := by
+    simp only [Jof, map_add, swapH, Algebra.TensorProduct.comm_tmul, coeffPair_tmul,
+      ← e_one, e, MonoidAlgebra.coeff_single, Finsupp.single_apply,
+      if_neg hs1.symm, if_neg hs2.symm, zero_mul, add_zero]
+  rw [h1, h2] at hc
+  norm_num at hc
+
+def chiBool : DihedralGroup 4 → Bool
+  | DihedralGroup.r i => decide (i.val % 2 = 1)
+  | DihedralGroup.sr i => decide (i.val % 2 = 1)
+
+lemma chiBool_mul (g h : DihedralGroup 4) :
+    chiBool (g * h) = xor (chiBool g) (chiBool h) := by
+  rcases g with i | i <;> rcases h with j | j <;> fin_cases i <;> fin_cases j <;> decide
+
+def chiVal (g : DihedralGroup 4) : ℂ := if chiBool g then -1 else 1
+
+def chiGrp : DihedralGroup 4 →* ℂ where
+  toFun := chiVal
+  map_one' := by
+    have h : chiBool 1 = false := by decide
+    simp [chiVal, h]
+  map_mul' g h := by
+    simp only [chiVal, chiBool_mul]
+    cases chiBool g <;> cases chiBool h <;> simp
+
+noncomputable def chi : H →ₐ[ℂ] ℂ := MonoidAlgebra.lift ℂ ℂ (DihedralGroup 4) chiGrp
+
+lemma chi_e (g : DihedralGroup 4) : chi (e g) = chiVal g := by
+  simp [chi, e, chiGrp]
+
+lemma chi_s₀ : chi (e s₀) = 1 := by
+  have h : chiBool s₀ = false := by decide
+  simp [chi_e, chiVal, h]
+
+lemma chi_s₁ : chi (e s₁) = -1 := by
+  have h : chiBool s₁ = true := by decide
+  simp [chi_e, chiVal, h]
+
+lemma chi_r₂ : chi (e r₂) = 1 := by
+  have h : chiBool r₂ = false := by decide
+  simp [chi_e, chiVal, h]
+
+noncomputable def chiLeft : H ⊗[ℂ] H →ₐ[ℂ] H :=
+  (Algebra.TensorProduct.lid ℂ H).toAlgHom.comp (Algebra.TensorProduct.map chi (AlgHom.id ℂ H))
+
+lemma chiLeft_tmul (a b : H) : chiLeft (a ⊗ₜ[ℂ] b) = chi a • b := by
+  simp [chiLeft]
+
+lemma not_gaugeEquiv_J₁_J₂ : ¬ GaugeEquiv J₁ J₂ := by
+  rintro ⟨v, hv⟩
+  have hswapJ2 : swapH J₂ = ((v : H) ⊗ₜ[ℂ] (v : H)) * swapH J₁ * Δ₀ (↑v⁻¹ : H) := by
+    calc swapH J₂
+        = swapH (((v : H) ⊗ₜ[ℂ] (v : H)) * J₁ * Δ₀ (↑v⁻¹ : H)) := by rw [hv]
+      _ = swapH ((v : H) ⊗ₜ[ℂ] (v : H)) * swapH J₁ * swapH (Δ₀ (↑v⁻¹ : H)) := by
+          rw [map_mul, map_mul]
+      _ = ((v : H) ⊗ₜ[ℂ] (v : H)) * swapH J₁ * Δ₀ (↑v⁻¹ : H) := by
+          rw [swapH_Δ₀]; simp [swapH]
+  have hJ1_sq : J₁ * J₁ = 1 := Jof_mul_Jof s₀_mul_s₀
+  have hJ2_sq : J₂ * J₂ = 1 := Jof_mul_Jof s₁_mul_s₁
+  have hsJ1_sq : swapH J₁ * swapH J₁ = 1 := by rw [← map_mul, hJ1_sq, map_one]
+  have hsJ2_sq : swapH J₂ * swapH J₂ = 1 := by rw [← map_mul, hJ2_sq, map_one]
+  have hv_inv : ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)) * ((v : H) ⊗ₜ[ℂ] (v : H)) = 1 := by
+    rw [Algebra.TensorProduct.tmul_mul_tmul, Units.inv_mul]; rfl
+  have hΔ_inv : Δ₀ (↑v⁻¹ : H) * Δ₀ (v : H) = 1 := by
+    rw [← map_mul, Units.inv_mul, map_one]
+  have hswapJ2_inv : swapH J₂ = Δ₀ (v : H) * swapH J₁ * ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)) := by
+    have hmul : (Δ₀ (v : H) * swapH J₁ * ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H))) * swapH J₂ = 1 := by
+      rw [hswapJ2]
+      calc Δ₀ (v : H) * swapH J₁ * ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)) *
+            (((v : H) ⊗ₜ[ℂ] (v : H)) * swapH J₁ * Δ₀ (↑v⁻¹ : H))
+          = Δ₀ (v : H) * swapH J₁ *
+              ((((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)) * ((v : H) ⊗ₜ[ℂ] (v : H))) * swapH J₁) *
+              Δ₀ (↑v⁻¹ : H) := by simp only [mul_assoc]
+        _ = Δ₀ (v : H) * (swapH J₁ * swapH J₁) * Δ₀ (↑v⁻¹ : H) := by
+            rw [hv_inv, one_mul]; simp only [mul_assoc]
+        _ = Δ₀ (v : H) * Δ₀ (↑v⁻¹ : H) := by rw [hsJ1_sq, mul_one]
+        _ = 1 := by rw [← map_mul, Units.mul_inv, map_one]
+    calc swapH J₂ = 1 * swapH J₂ := (one_mul _).symm
+      _ = (Δ₀ (v : H) * swapH J₁ * ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H))) * swapH J₂ * swapH J₂ := by
+          rw [hmul]
+      _ = Δ₀ (v : H) * swapH J₁ * ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)) := by
+          rw [mul_assoc, hsJ2_sq, mul_one]
+  have hR : J₂ * swapH J₂ =
+      ((v : H) ⊗ₜ[ℂ] (v : H)) * (J₁ * swapH J₁) * ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)) := by
+    rw [hswapJ2_inv, hv]
+    calc ((v : H) ⊗ₜ[ℂ] (v : H)) * J₁ * Δ₀ (↑v⁻¹ : H) *
+          (Δ₀ (v : H) * swapH J₁ * ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)))
+        = ((v : H) ⊗ₜ[ℂ] (v : H)) * J₁ * (Δ₀ (↑v⁻¹ : H) * Δ₀ (v : H)) *
+          swapH J₁ * ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)) := by simp only [mul_assoc]
+      _ = _ := by rw [hΔ_inv, mul_one]; simp only [mul_assoc]
+  have hF := congrArg chiLeft hR
+  have hFJ1 : chiLeft J₁ = 1 := by
+    simp only [J₁_eq, Jof, pPlus, pMinus, map_add, chiLeft_tmul, map_smul, map_sub,
+      map_one, chi_s₀]
+    norm_num
+  have hFsJ1 : chiLeft (swapH J₁) = 1 := by
+    simp only [J₁_eq, Jof, map_add, swapH, Algebra.TensorProduct.comm_tmul, chiLeft_tmul,
+      map_one, chi_r₂, one_smul, pPlus_add_pMinus]
+  have hFJ2 : chiLeft J₂ = e r₂ := by
+    simp only [J₂_eq, Jof, pPlus, pMinus, map_add, chiLeft_tmul, map_smul, map_sub,
+      map_one, chi_s₁]
+    norm_num
+  have hFsJ2 : chiLeft (swapH J₂) = 1 := by
+    simp only [J₂_eq, Jof, map_add, swapH, Algebra.TensorProduct.comm_tmul, chiLeft_tmul,
+      map_one, chi_r₂, one_smul, pPlus_add_pMinus]
+  simp only [map_mul, hFJ1, hFsJ1, hFJ2, hFsJ2, mul_one, chiLeft_tmul,
+    smul_mul_smul_comm] at hF
+  rw [← map_mul chi, Units.mul_inv, map_one, one_smul] at hF
+  have hcoeff := congrArg (fun x : H => x.coeff r₂) hF
+  simp only [← e_one, e, MonoidAlgebra.coeff_single, Finsupp.single_apply,
+    if_neg r₂_ne_one.symm] at hcoeff
+  norm_num at hcoeff
+
+-- Section 6: Pairwise distinct coproducts
+
+lemma Δof_ne_Δ₀ {s : DihedralGroup 4} (hs : s * s = 1)
+    (hr : s * DihedralGroup.r 1 = DihedralGroup.r 1 * (s * r₂)) :
+    Δof s hs ≠ Δ₀ := by
+  intro h
+  have heq := congrArg (fun f : H →ₐ[ℂ] H ⊗[ℂ] H =>
+    coeffPair (DihedralGroup.r 1) (DihedralGroup.r 1) (f (e (DihedralGroup.r 1)))) h
+  rw [Δof_e_anticomm hs hr, Δ₀_e] at heq
+  have hne : DihedralGroup.r (1 : ZMod 4) * r₂ ≠ DihedralGroup.r 1 := by decide
+  simp only [map_add, coeffPair_tmul, ePlus, eMinus, mul_smul_comm, mul_add, mul_sub,
+    mul_one, e_mul, MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_sub,
+    Finsupp.smul_apply, Finsupp.add_apply, Finsupp.sub_apply, e, MonoidAlgebra.coeff_single,
+    Finsupp.single_apply, if_neg hne] at heq
+  norm_num at heq
+
+lemma Δ₁_ne_Δ₂ : Δof s₀ s₀_mul_s₀ ≠ Δof s₁ s₁_mul_s₁ := by
+  intro h
+  have heq := congrArg (fun f : H →ₐ[ℂ] H ⊗[ℂ] H => coeffPair s₁ s₁ (f (e s₁))) h
+  have h1 : s₀ * s₁ = s₁ * (s₀ * r₂) := by decide
+  have h2 : s₁ * s₁ = s₁ * s₁ := rfl
+  rw [Δof_e_anticomm s₀_mul_s₀ h1, Δof_e_comm s₁_mul_s₁ h2] at heq
+  have hne : s₁ * r₂ ≠ s₁ := by decide
+  simp only [map_add, coeffPair_tmul, ePlus, eMinus, mul_smul_comm, mul_add, mul_sub,
+    mul_one, e_mul, MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_sub,
+    Finsupp.smul_apply, Finsupp.add_apply, Finsupp.sub_apply, e, MonoidAlgebra.coeff_single,
+    Finsupp.single_apply, if_neg hne] at heq
+  norm_num at heq
+
+-- Section 7: Abstract Hopf algebra isomorphisms to base
+
+noncomputable def zElt : H := ePlus + Complex.I • eMinus
+noncomputable def zInvElt : H := ePlus - Complex.I • eMinus
+
+lemma zElt_comm (x : H) : zElt * x = x * zElt := by
+  simp only [zElt, add_mul, mul_add, smul_mul_assoc, mul_smul_comm, ePlus_comm, eMinus_comm]
+
+lemma zInvElt_comm (x : H) : zInvElt * x = x * zInvElt := by
+  simp only [zInvElt, sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, ePlus_comm, eMinus_comm]
+
+lemma zElt_mul_zElt : zElt * zElt = e r₂ := by
+  simp only [zElt, add_mul, mul_add, smul_mul_assoc, mul_smul_comm, smul_smul,
+    ePlus_mul_ePlus, eMinus_mul_eMinus, ePlus_mul_eMinus, eMinus_mul_ePlus,
+    smul_zero, add_zero, zero_add, Complex.I_mul_I, neg_smul, one_smul]
+  simp only [ePlus, eMinus, ← smul_neg, ← smul_add]
+  have h : (1 : H) + e r₂ + -(1 - e r₂) = (2 : ℂ) • e r₂ := by
+    rw [two_smul]; abel
+  rw [h, smul_smul]
+  norm_num
+
+lemma zInvElt_mul_zInvElt : zInvElt * zInvElt = e r₂ := by
+  simp only [zInvElt, sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm,
+    ePlus_mul_ePlus, eMinus_mul_eMinus, ePlus_mul_eMinus, eMinus_mul_ePlus,
+    smul_zero, sub_zero, zero_sub, smul_neg, sub_neg_eq_add, smul_smul,
+    Complex.I_mul_I, neg_smul, one_smul]
+  simp only [ePlus, eMinus, ← smul_neg, ← smul_add]
+  have h : (1 : H) + e r₂ + -(1 - e r₂) = (2 : ℂ) • e r₂ := by
+    rw [two_smul]; abel
+  rw [h, smul_smul]
+  norm_num
+
+lemma zElt_mul_zInvElt : zElt * zInvElt = 1 := by
+  simp only [zElt, zInvElt, add_mul, mul_sub, smul_mul_assoc, mul_smul_comm, smul_smul,
+    ePlus_mul_ePlus, eMinus_mul_eMinus, ePlus_mul_eMinus, eMinus_mul_ePlus,
+    smul_zero, add_zero, zero_add, Complex.I_mul_I, neg_smul, one_smul,
+    sub_neg_eq_add, ePlus_add_eMinus]
+
+lemma zInvElt_mul_zElt : zInvElt * zElt = 1 := by
+  rw [zInvElt_comm, zElt_mul_zInvElt]
+
+lemma ε₀_zElt : ε₀ zElt = 1 := by
+  simp only [zElt, map_add, map_smul]
+  rw [show ε₀ ePlus = 1 from ε₀_pPlus r₂, show ε₀ eMinus = 0 from ε₀_pMinus r₂]
+  simp
+
+lemma Δ₀_zElt_mul :
+    Δ₀ zElt * (ePlus ⊗ₜ[ℂ] (1 : H) + eMinus ⊗ₜ[ℂ] e r₂) = zElt ⊗ₜ[ℂ] zElt := by
+  have hΔ : Δ₀ zElt = (ePlus ⊗ₜ[ℂ] ePlus + eMinus ⊗ₜ[ℂ] eMinus) +
+      Complex.I • (ePlus ⊗ₜ[ℂ] eMinus + eMinus ⊗ₜ[ℂ] ePlus) := by
+    simp only [zElt, map_add, map_smul]
+    rw [show Δ₀ ePlus = ePlus ⊗ₜ[ℂ] ePlus + eMinus ⊗ₜ[ℂ] eMinus from Δ₀_pPlus r₂,
+      show Δ₀ eMinus = ePlus ⊗ₜ[ℂ] eMinus + eMinus ⊗ₜ[ℂ] ePlus from Δ₀_pMinus r₂]
+  rw [hΔ]
+  simp only [add_mul, mul_add, smul_mul_assoc, Algebra.TensorProduct.tmul_mul_tmul,
+    ePlus_mul_ePlus, eMinus_mul_eMinus, ePlus_mul_eMinus, eMinus_mul_ePlus,
+    mul_one, ePlus_mul_e_r₂, eMinus_mul_e_r₂, TensorProduct.zero_tmul,
+    add_zero, zero_add, TensorProduct.tmul_neg]
+  simp only [zElt, TensorProduct.add_tmul, TensorProduct.tmul_add,
+    TensorProduct.smul_tmul, TensorProduct.tmul_smul, smul_smul, smul_add,
+    Complex.I_mul_I, neg_smul, one_smul]
+  abel
+
+def isOddD4 : DihedralGroup 4 → Bool
+  | DihedralGroup.r i => decide (i.val % 2 = 1)
+  | DihedralGroup.sr i => decide (i.val % 2 = 1)
+
+def swapOddD4 : DihedralGroup 4 → DihedralGroup 4
+  | DihedralGroup.r i => if i.val % 2 = 1 then DihedralGroup.sr i else DihedralGroup.r i
+  | DihedralGroup.sr i => if i.val % 2 = 1 then DihedralGroup.r i else DihedralGroup.sr i
+
+lemma isOddD4_mul (g h : DihedralGroup 4) :
+    isOddD4 (g * h) = xor (isOddD4 g) (isOddD4 h) := by
+  rcases g with i | i <;> rcases h with j | j <;> fin_cases i <;> fin_cases j <;> decide
+
+lemma swapOddD4_mul (g h : DihedralGroup 4) :
+    swapOddD4 (g * h) =
+      (if isOddD4 g && isOddD4 h then r₂ else 1) * (swapOddD4 g * swapOddD4 h) := by
+  rcases g with i | i <;> rcases h with j | j <;> fin_cases i <;> fin_cases j <;> decide
+
+lemma isOddD4_swapOddD4 (g : DihedralGroup 4) : isOddD4 (swapOddD4 g) = isOddD4 g := by
+  rcases g with i | i <;> fin_cases i <;> decide
+
+lemma swapOddD4_swapOddD4 (g : DihedralGroup 4) : swapOddD4 (swapOddD4 g) = g := by
+  rcases g with i | i <;> fin_cases i <;> decide
+
+lemma swapOddD4_even_comm (g : DihedralGroup 4) (hg : isOddD4 g = false) :
+    s₀ * swapOddD4 g = swapOddD4 g * s₀ := by
+  rcases g with i | i <;> fin_cases i <;> revert hg <;> decide
+
+lemma swapOddD4_odd_anticomm (g : DihedralGroup 4) (hg : isOddD4 g = true) :
+    s₀ * swapOddD4 g = swapOddD4 g * (s₀ * r₂) := by
+  rcases g with i | i <;> fin_cases i <;> revert hg <;> decide
+
+noncomputable def φ₁Grp : DihedralGroup 4 →* H where
+  toFun g := (if isOddD4 g then zElt else 1) * e (swapOddD4 g)
+  map_one' := by
+    have h1 : isOddD4 1 = false := by decide
+    have h2 : swapOddD4 1 = 1 := by decide
+    simp [h1, h2, e_one]
+  map_mul' g h := by
+    rw [isOddD4_mul, swapOddD4_mul]
+    cases hg : isOddD4 g <;> cases hh : isOddD4 h
+    · simp
+    · simp only [Bool.false_eq_true, Bool.false_and, Bool.false_xor, ↓reduceIte, one_mul]
+      rw [← mul_assoc, ← zElt_comm, mul_assoc, e_mul]
+    · simp only [Bool.false_eq_true, Bool.and_false, Bool.xor_false, ↓reduceIte, one_mul,
+        mul_assoc, e_mul]
+    · simp only [Bool.and_self, Bool.xor_self, Bool.false_eq_true, ↓reduceIte, one_mul]
+      rw [mul_assoc zElt, ← mul_assoc (e (swapOddD4 g)), ← zElt_comm (e (swapOddD4 g)),
+        ← mul_assoc zElt, ← mul_assoc zElt, zElt_mul_zElt, mul_assoc, e_mul, e_mul]
+
+noncomputable def ψ₁Grp : DihedralGroup 4 →* H where
+  toFun g := (if isOddD4 g then zInvElt else 1) * e (swapOddD4 g)
+  map_one' := by
+    have h1 : isOddD4 1 = false := by decide
+    have h2 : swapOddD4 1 = 1 := by decide
+    simp [h1, h2, e_one]
+  map_mul' g h := by
+    rw [isOddD4_mul, swapOddD4_mul]
+    cases hg : isOddD4 g <;> cases hh : isOddD4 h
+    · simp
+    · simp only [Bool.false_eq_true, Bool.false_and, Bool.false_xor, ↓reduceIte, one_mul]
+      rw [← mul_assoc, ← zInvElt_comm, mul_assoc, e_mul]
+    · simp only [Bool.false_eq_true, Bool.and_false, Bool.xor_false, ↓reduceIte, one_mul,
+        mul_assoc, e_mul]
+    · simp only [Bool.and_self, Bool.xor_self, Bool.false_eq_true, ↓reduceIte, one_mul]
+      rw [mul_assoc zInvElt, ← mul_assoc (e (swapOddD4 g)), ← zInvElt_comm (e (swapOddD4 g)),
+        ← mul_assoc zInvElt, ← mul_assoc zInvElt, zInvElt_mul_zInvElt, mul_assoc, e_mul, e_mul]
+
+noncomputable def φ₁Alg : H →ₐ[ℂ] H := MonoidAlgebra.lift ℂ H (DihedralGroup 4) φ₁Grp
+noncomputable def ψ₁Alg : H →ₐ[ℂ] H := MonoidAlgebra.lift ℂ H (DihedralGroup 4) ψ₁Grp
+
+lemma φ₁Alg_e (g : DihedralGroup 4) :
+    φ₁Alg (e g) = (if isOddD4 g then zElt else 1) * e (swapOddD4 g) := by
+  simp [φ₁Alg, e, φ₁Grp]
+
+lemma ψ₁Alg_e (g : DihedralGroup 4) :
+    ψ₁Alg (e g) = (if isOddD4 g then zInvElt else 1) * e (swapOddD4 g) := by
+  simp [ψ₁Alg, e, ψ₁Grp]
+
+lemma φ₁Alg_e_r₂ : φ₁Alg (e r₂) = e r₂ := by
+  rw [φ₁Alg_e]
+  have h1 : isOddD4 r₂ = false := by decide
+  have h2 : swapOddD4 r₂ = r₂ := by decide
+  simp [h1, h2]
+
+lemma ψ₁Alg_e_r₂ : ψ₁Alg (e r₂) = e r₂ := by
+  rw [ψ₁Alg_e]
+  have h1 : isOddD4 r₂ = false := by decide
+  have h2 : swapOddD4 r₂ = r₂ := by decide
+  simp [h1, h2]
+
+lemma φ₁Alg_zInvElt : φ₁Alg zInvElt = zInvElt := by
+  simp only [zInvElt, ePlus, eMinus, map_add, map_sub, map_smul, map_one, φ₁Alg_e_r₂]
+
+lemma ψ₁Alg_zElt : ψ₁Alg zElt = zElt := by
+  simp only [zElt, ePlus, eMinus, map_add, map_sub, map_smul, map_one, ψ₁Alg_e_r₂]
+
+noncomputable def φ₁ : H ≃ₐ[ℂ] H :=
+  AlgEquiv.ofAlgHom φ₁Alg ψ₁Alg
+    (by
+      apply algHom_eq_of_e
+      intro g
+      simp only [AlgHom.comp_apply, AlgHom.id_apply, ψ₁Alg_e]
+      cases hg : isOddD4 g
+      · simp [φ₁Alg_e, isOddD4_swapOddD4, hg, swapOddD4_swapOddD4]
+      · simp [map_mul, φ₁Alg_zInvElt, φ₁Alg_e, isOddD4_swapOddD4, hg,
+          swapOddD4_swapOddD4, ← mul_assoc, zInvElt_mul_zElt])
+    (by
+      apply algHom_eq_of_e
+      intro g
+      simp only [AlgHom.comp_apply, AlgHom.id_apply, φ₁Alg_e]
+      cases hg : isOddD4 g
+      · simp [ψ₁Alg_e, isOddD4_swapOddD4, hg, swapOddD4_swapOddD4]
+      · simp [map_mul, ψ₁Alg_zElt, ψ₁Alg_e, isOddD4_swapOddD4, hg,
+          swapOddD4_swapOddD4, ← mul_assoc, zElt_mul_zInvElt])
+
+lemma isHopfAlgebraIsoToBase_Δ₁ :
+    IsHopfAlgebraIsoToBase (Δof s₀ s₀_mul_s₀) (Sof s₀) := by
+  refine ⟨φ₁, ?_, ?_, ?_⟩
+  · have h : (Algebra.TensorProduct.map φ₁.toAlgHom φ₁.toAlgHom).comp Δ₀ =
+        (Δof s₀ s₀_mul_s₀).comp φ₁.toAlgHom := by
+      apply algHom_eq_of_e
+      intro g
+      simp only [AlgHom.comp_apply, Δ₀_e, Algebra.TensorProduct.map_tmul]
+      change φ₁Alg (e g) ⊗ₜ[ℂ] φ₁Alg (e g) = Δof s₀ s₀_mul_s₀ (φ₁Alg (e g))
+      rw [φ₁Alg_e]
+      cases hg : isOddD4 g
+      · simp only [Bool.false_eq_true, ↓reduceIte, one_mul]
+        rw [Δof_e_comm s₀_mul_s₀ (swapOddD4_even_comm g hg)]
+      · simp only [↓reduceIte, map_mul]
+        have hΔz : Δof s₀ s₀_mul_s₀ zElt = Δ₀ zElt := by
+          have hr : Δof s₀ s₀_mul_s₀ (e r₂) = e r₂ ⊗ₜ[ℂ] e r₂ :=
+            Δof_e_comm s₀_mul_s₀ (r₂_comm s₀).symm
+          simp only [zElt, ePlus, eMinus, map_add, map_sub, map_smul, map_one, hr, Δ₀_e]
+        rw [hΔz, Δof_e_anticomm s₀_mul_s₀ (swapOddD4_odd_anticomm g hg)]
+        have hfac : (e (swapOddD4 g) * ePlus) ⊗ₜ[ℂ] e (swapOddD4 g) +
+            (e (swapOddD4 g) * eMinus) ⊗ₜ[ℂ] (e (swapOddD4 g) * e r₂) =
+            (ePlus ⊗ₜ[ℂ] (1 : H) + eMinus ⊗ₜ[ℂ] e r₂) * (e (swapOddD4 g) ⊗ₜ[ℂ] e (swapOddD4 g)) := by
+          simp only [add_mul, Algebra.TensorProduct.tmul_mul_tmul, ePlus_comm, eMinus_comm,
+            one_mul, e_r₂_comm]
+        rw [hfac, ← mul_assoc, Δ₀_zElt_mul, Algebra.TensorProduct.tmul_mul_tmul]
+    intro x
+    exact AlgHom.congr_fun h x
+  · have h : ε₀.comp φ₁.toAlgHom.toLinearMap = ε₀ := by
+      apply linearMap_eq_of_e
+      intro g
+      simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply]
+      change ε₀ (φ₁Alg (e g)) = ε₀ (e g)
+      rw [φ₁Alg_e, ε₀_e]
+      cases hg : isOddD4 g
+      · simp
+      · have hεmul : ∀ a b : H, ε₀ (a * b) = ε₀ a * ε₀ b :=
+          fun a b => map_mul (Bialgebra.counitAlgHom ℂ H) a b
+        simp [hεmul, ε₀_zElt]
+    intro x
+    exact LinearMap.congr_fun h x
+  · have h : φ₁.toAlgHom.toLinearMap.comp S₀ = (Sof s₀).comp φ₁.toAlgHom.toLinearMap := by
+      apply linearMap_eq_of_e
+      intro g
+      simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, S₀_e]
+      have hH := isTwistedHopfAlgebra_of s₀_mul_s₀ reflection_dichotomy_s₀
+      have hΔg : Δof s₀ s₀_mul_s₀ (φ₁ (e g)) = φ₁ (e g) ⊗ₜ[ℂ] φ₁ (e g) := by
+        have h1 := (by
+          have hh : (Algebra.TensorProduct.map φ₁.toAlgHom φ₁.toAlgHom).comp Δ₀ =
+              (Δof s₀ s₀_mul_s₀).comp φ₁.toAlgHom := by
+            apply algHom_eq_of_e
+            intro k
+            simp only [AlgHom.comp_apply, Δ₀_e, Algebra.TensorProduct.map_tmul]
+            change φ₁Alg (e k) ⊗ₜ[ℂ] φ₁Alg (e k) = Δof s₀ s₀_mul_s₀ (φ₁Alg (e k))
+            rw [φ₁Alg_e]
+            cases hk : isOddD4 k
+            · simp only [Bool.false_eq_true, ↓reduceIte, one_mul]
+              rw [Δof_e_comm s₀_mul_s₀ (swapOddD4_even_comm k hk)]
+            · simp only [↓reduceIte, map_mul]
+              have hΔz : Δof s₀ s₀_mul_s₀ zElt = Δ₀ zElt := by
+                have hr : Δof s₀ s₀_mul_s₀ (e r₂) = e r₂ ⊗ₜ[ℂ] e r₂ :=
+                  Δof_e_comm s₀_mul_s₀ (r₂_comm s₀).symm
+                simp only [zElt, ePlus, eMinus, map_add, map_sub, map_smul, map_one, hr, Δ₀_e]
+              rw [hΔz, Δof_e_anticomm s₀_mul_s₀ (swapOddD4_odd_anticomm k hk)]
+              have hfac : (e (swapOddD4 k) * ePlus) ⊗ₜ[ℂ] e (swapOddD4 k) +
+                  (e (swapOddD4 k) * eMinus) ⊗ₜ[ℂ] (e (swapOddD4 k) * e r₂) =
+                  (ePlus ⊗ₜ[ℂ] (1 : H) + eMinus ⊗ₜ[ℂ] e r₂) * (e (swapOddD4 k) ⊗ₜ[ℂ] e (swapOddD4 k)) := by
+                simp only [add_mul, Algebra.TensorProduct.tmul_mul_tmul, ePlus_comm, eMinus_comm,
+                  one_mul, e_r₂_comm]
+              rw [hfac, ← mul_assoc, Δ₀_zElt_mul, Algebra.TensorProduct.tmul_mul_tmul]
+          exact AlgHom.congr_fun hh (e g))
+        simpa [Δ₀_e] using h1.symm
+      have hεg : ε₀ (φ₁ (e g)) = 1 := by
+        change ε₀ (φ₁Alg (e g)) = 1
+        rw [φ₁Alg_e]
+        cases hg : isOddD4 g
+        · simp
+        · have hεmul : ∀ a b : H, ε₀ (a * b) = ε₀ a * ε₀ b :=
+            fun a b => map_mul (Bialgebra.counitAlgHom ℂ H) a b
+          simp [hεmul, ε₀_zElt]
+      have hant := hH.2.2.2.2.2.2.1 (φ₁ (e g))
+      rw [hΔg, LinearMap.rTensor_tmul, LinearMap.mul'_apply, hεg, one_smul] at hant
+      have hmul : φ₁ (e g) * φ₁ (e g⁻¹) = 1 := by
+        rw [← map_mul, e_mul, mul_inv_cancel, e_one, map_one]
+      calc φ₁ (e g⁻¹) = 1 * φ₁ (e g⁻¹) := (one_mul _).symm
+        _ = (Sof s₀ (φ₁ (e g)) * φ₁ (e g)) * φ₁ (e g⁻¹) := by rw [hant]
+        _ = Sof s₀ (φ₁ (e g)) * (φ₁ (e g) * φ₁ (e g⁻¹)) := by rw [mul_assoc]
+        _ = Sof s₀ (φ₁ (e g)) := by rw [hmul, mul_one]
+    intro x
+    exact LinearMap.congr_fun h x
+
+-- Outer automorphism transferring Δ₁, S₁ to Δ₂, S₂
+
+def alphaD4 : DihedralGroup 4 ≃* DihedralGroup 4 where
   toFun
     | DihedralGroup.r i => DihedralGroup.r i
     | DihedralGroup.sr i => DihedralGroup.sr (i + 1)
   invFun
     | DihedralGroup.r i => DihedralGroup.r i
     | DihedralGroup.sr i => DihedralGroup.sr (i - 1)
-  left_inv x := by rcases x with i | i <;> simp
-  right_inv x := by rcases x with i | i <;> simp
-  map_mul' x y := by
-    rcases x with i | i <;> rcases y with j | j <;> simp <;> ring
+  left_inv g := by rcases g with i | i <;> simp
+  right_inv g := by rcases g with i | i <;> simp
+  map_mul' g h := by
+    rcases g with i | i <;> rcases h with j | j <;> fin_cases i <;> fin_cases j <;> decide
 
-private def alphaH : H ≃ₐ[ℂ] H := MonoidAlgebra.domCongr ℂ ℂ alphaD4
+noncomputable def alphaGrp : DihedralGroup 4 →* H where
+  toFun g := e (alphaD4 g)
+  map_one' := by simp [e_one]
+  map_mul' g h := by simp
 
-private lemma alphaH_single (g : DihedralGroup 4) (c : ℂ) :
-    alphaH (MonoidAlgebra.single g c) = MonoidAlgebra.single (alphaD4 g) c := by
-  simp [alphaH, MonoidAlgebra.domCongr_single]
+noncomputable def alphaInvGrp : DihedralGroup 4 →* H where
+  toFun g := e (alphaD4.symm g)
+  map_one' := by simp [e_one]
+  map_mul' g h := by simp
 
-private lemma alphaH_J₁ : Algebra.TensorProduct.map alphaH.toAlgHom alphaH.toAlgHom J₁ = J₂ := by
-  have hZ : alphaH.toAlgHom (MonoidAlgebra.single r₂ (1 : ℂ)) = (MonoidAlgebra.single r₂ (1 : ℂ)) := by
-    change alphaH (MonoidAlgebra.single r₂ (1 : ℂ)) = (MonoidAlgebra.single r₂ (1 : ℂ))
-    rw [alphaH_single]; rfl
-  have hs : alphaH.toAlgHom (MonoidAlgebra.single s₀ 1) = MonoidAlgebra.single s₁ 1 := by
-    change alphaH (MonoidAlgebra.single s₀ 1) = MonoidAlgebra.single s₁ 1
-    rw [alphaH_single]; rfl
-  simp only [J₁, J₂, map_add, map_sub, Algebra.TensorProduct.map_tmul, map_smul, map_one, hZ, hs]
+noncomputable def alphaAlg : H ≃ₐ[ℂ] H :=
+  AlgEquiv.ofAlgHom
+    (MonoidAlgebra.lift ℂ H (DihedralGroup 4) alphaGrp)
+    (MonoidAlgebra.lift ℂ H (DihedralGroup 4) alphaInvGrp)
+    (by
+      apply algHom_eq_of_e
+      intro g
+      simp [e, alphaGrp, alphaInvGrp])
+    (by
+      apply algHom_eq_of_e
+      intro g
+      simp [e, alphaGrp, alphaInvGrp])
 
-private lemma alphaH_U₁ : alphaH (U_of s₀) = U_of s₁ := by
-  have hZ : alphaH (MonoidAlgebra.single r₂ (1 : ℂ)) = (MonoidAlgebra.single r₂ (1 : ℂ)) := by rw [alphaH_single]; rfl
-  have hs : alphaH (MonoidAlgebra.single s₀ 1) = MonoidAlgebra.single s₁ 1 := by
-    rw [alphaH_single]; rfl
-  simp only [U_of, pPlus, pMinus, map_add, map_mul, map_smul, map_sub, map_one, hZ, hs]
+lemma alphaAlg_e (g : DihedralGroup 4) : alphaAlg (e g) = e (alphaD4 g) := by
+  simp [alphaAlg, e, alphaGrp]
 
-private lemma alphaH_Δ₀ (x : H) :
-    Algebra.TensorProduct.map alphaH.toAlgHom alphaH.toAlgHom (Δ₀ x) = Δ₀ (alphaH x) := by
-  have hAlg : (Algebra.TensorProduct.map alphaH.toAlgHom alphaH.toAlgHom).comp Δ₀ =
-      Δ₀.comp alphaH.toAlgHom := by
-    apply algHom_ext_D4
-    intro m
-    simp [alphaH_single]
-  exact AlgHom.congr_fun hAlg x
+lemma alphaAlg_J₁ : Algebra.TensorProduct.map alphaAlg.toAlgHom alphaAlg.toAlgHom J₁ = J₂ := by
+  have hs : alphaAlg.toAlgHom (e s₀) = e s₁ := by
+    change alphaAlg (e s₀) = e s₁
+    rw [alphaAlg_e]
+    have h : alphaD4 s₀ = s₁ := by decide
+    rw [h]
+  have hr : alphaAlg.toAlgHom (e r₂) = e r₂ := by
+    change alphaAlg (e r₂) = e r₂
+    rw [alphaAlg_e]
+    have h : alphaD4 r₂ = r₂ := by decide
+    rw [h]
+  simp only [J₁_eq, J₂_eq, Jof, pPlus, pMinus, map_add, Algebra.TensorProduct.map_tmul,
+    map_smul, map_sub, map_one, hs, hr]
 
-private lemma alphaH_ε₀ (x : H) : ε₀ (alphaH x) = ε₀ x := by
-  have hAlg : (Bialgebra.counitAlgHom ℂ H).comp alphaH.toAlgHom = Bialgebra.counitAlgHom ℂ H := by
-    apply algHom_ext_D4
-    intro m
-    simp [alphaH_single]
-  exact AlgHom.congr_fun hAlg x
+lemma alphaAlg_Δ₀ (x : H) :
+    Algebra.TensorProduct.map alphaAlg.toAlgHom alphaAlg.toAlgHom (Δ₀ x) = Δ₀ (alphaAlg x) := by
+  have h : (Algebra.TensorProduct.map alphaAlg.toAlgHom alphaAlg.toAlgHom).comp Δ₀ =
+      Δ₀.comp alphaAlg.toAlgHom := by
+    apply algHom_eq_of_e
+    intro g
+    simp [alphaAlg_e]
+  exact AlgHom.congr_fun h x
 
-private lemma alphaH_S₀ (x : H) : alphaH (S₀ x) = S₀ (alphaH x) := by
-  have hLin : alphaH.toLinearMap.comp S₀ = S₀.comp alphaH.toLinearMap := by
-    apply linearMap_ext_D4
-    intro m
-    simp [alphaH_single, map_inv]
-  exact LinearMap.congr_fun hLin x
+lemma alphaAlg_Δ₁ (x : H) :
+    Algebra.TensorProduct.map alphaAlg.toAlgHom alphaAlg.toAlgHom (Δof s₀ s₀_mul_s₀ x) =
+      Δof s₁ s₁_mul_s₁ (alphaAlg x) := by
+  change Algebra.TensorProduct.map alphaAlg.toAlgHom alphaAlg.toAlgHom (J₁ * Δ₀ x * J₁) =
+    J₂ * Δ₀ (alphaAlg x) * J₂
+  rw [map_mul, map_mul, alphaAlg_J₁, alphaAlg_Δ₀]
 
-private lemma alphaH_Δ₁ (x : H) :
-    Algebra.TensorProduct.map alphaH.toAlgHom alphaH.toAlgHom (Δ_of s₀ s₀_mul_s₀ x) =
-      Δ_of s₁ s₁_mul_s₁ (alphaH x) := by
-  change Algebra.TensorProduct.map alphaH.toAlgHom alphaH.toAlgHom (J₁ * Δ₀ x * J₁) =
-    J₂ * Δ₀ (alphaH x) * J₂
-  rw [map_mul, map_mul, alphaH_J₁, alphaH_Δ₀]
+lemma alphaAlg_ε₀ (x : H) : ε₀ (alphaAlg x) = ε₀ x := by
+  have h : ε₀.comp alphaAlg.toAlgHom.toLinearMap = ε₀ := by
+    apply linearMap_eq_of_e
+    intro g
+    simp [alphaAlg_e]
+  exact LinearMap.congr_fun h x
 
-private lemma alphaH_S₁ (x : H) : alphaH (S_of s₀ x) = S_of s₁ (alphaH x) := by
-  simp only [S_of_apply, map_mul, alphaH_U₁, alphaH_S₀]
+lemma alphaAlg_S₀ (x : H) : alphaAlg (S₀ x) = S₀ (alphaAlg x) := by
+  have h : alphaAlg.toAlgHom.toLinearMap.comp S₀ = S₀.comp alphaAlg.toAlgHom.toLinearMap := by
+    apply linearMap_eq_of_e
+    intro g
+    simp [alphaAlg_e]
+  exact LinearMap.congr_fun h x
 
-private lemma isHopfIso_J₁ : IsHopfAlgebraIsoToBase (Δ_of s₀ s₀_mul_s₀) (S_of s₀) :=
-  ⟨φ₁, Δ₁_φ₁, ε₀_φ₁, S₁_φ₁⟩
+lemma alphaAlg_S₁ (x : H) : alphaAlg (Sof s₀ x) = Sof s₁ (alphaAlg x) := by
+  have hs : alphaD4 s₀ = s₁ := by decide
+  have hr : alphaD4 r₂ = r₂ := by decide
+  have hu : alphaAlg (uof s₀) = uof s₁ := by
+    simp only [uof, ePlus, eMinus, map_add, map_sub, map_smul, map_mul, map_one, alphaAlg_e, hs, hr]
+  change alphaAlg (uof s₀ * S₀ x * uof s₀) = uof s₁ * S₀ (alphaAlg x) * uof s₁
+  rw [map_mul, map_mul, hu, alphaAlg_S₀]
 
-private lemma isHopfIso_J₂ : IsHopfAlgebraIsoToBase (Δ_of s₁ s₁_mul_s₁) (S_of s₁) := by
-  refine ⟨φ₁.trans alphaH, ?_, ?_, ?_⟩
+lemma isHopfAlgebraIsoToBase_Δ₂ :
+    IsHopfAlgebraIsoToBase (Δof s₁ s₁_mul_s₁) (Sof s₁) := by
+  rcases isHopfAlgebraIsoToBase_Δ₁ with ⟨φ, hΔ, hε, hS⟩
+  refine ⟨φ.trans alphaAlg, ?_, ?_, ?_⟩
   · intro x
-    have hmap : ∀ t : H ⊗[ℂ] H,
-        Algebra.TensorProduct.map (φ₁.trans alphaH).toAlgHom (φ₁.trans alphaH).toAlgHom t =
-          Algebra.TensorProduct.map alphaH.toAlgHom alphaH.toAlgHom
-            (Algebra.TensorProduct.map φ₁.toAlgHom φ₁.toAlgHom t) := by
-      intro t
-      induction t using TensorProduct.induction_on with
-      | zero => simp
-      | tmul a b => rfl
-      | add u v hu hv => simp [map_add, hu, hv]
-    rw [hmap, Δ₁_φ₁ x, alphaH_Δ₁]
+    have hcomp : Algebra.TensorProduct.map (φ.trans alphaAlg).toAlgHom (φ.trans alphaAlg).toAlgHom =
+        (Algebra.TensorProduct.map alphaAlg.toAlgHom alphaAlg.toAlgHom).comp
+          (Algebra.TensorProduct.map φ.toAlgHom φ.toAlgHom) := by
+      ext y <;> simp
+    rw [hcomp, AlgHom.comp_apply, hΔ x, alphaAlg_Δ₁]
     rfl
   · intro x
-    simp only [AlgEquiv.coe_trans, Function.comp_apply, alphaH_ε₀, ε₀_φ₁]
+    simp [alphaAlg_ε₀, hε]
   · intro x
-    simp only [AlgEquiv.coe_trans, Function.comp_apply, S₁_φ₁, alphaH_S₁]
-
-private lemma coassoc_H (x : H) :
-    LinearMap.rTensor H Δ₀.toLinearMap (Δ₀ x) =
-      (TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap (Δ₀ x)) := by
-  induction x using MonoidAlgebra.induction_on with
-  | of m =>
-    change LinearMap.rTensor H Δ₀.toLinearMap (Δ₀ (MonoidAlgebra.single m 1)) = _
-    simp
-  | add a b ha hb => simp only [map_add, ha, hb]
-  | smul r a ha => simp only [map_smul, ha]
-
-private lemma hlid_H (x : H) : TensorProduct.lid ℂ H (LinearMap.rTensor H ε₀ (Δ₀ x)) = x := by
-  induction x using MonoidAlgebra.induction_on with
-  | of m =>
-    change TensorProduct.lid ℂ H (LinearMap.rTensor H ε₀ (Δ₀ (MonoidAlgebra.single m 1))) = _
-    simp
-  | add a b ha hb => simp only [map_add, ha, hb]
-  | smul r a ha => simp only [map_smul, ha]
-
-private lemma hrid_H (x : H) : TensorProduct.rid ℂ H (LinearMap.lTensor H ε₀ (Δ₀ x)) = x := by
-  induction x using MonoidAlgebra.induction_on with
-  | of m =>
-    change TensorProduct.rid ℂ H (LinearMap.lTensor H ε₀ (Δ₀ (MonoidAlgebra.single m 1))) = _
-    simp
-  | add a b ha hb => simp only [map_add, ha, hb]
-  | smul r a ha => simp only [map_smul, ha]
-
-private lemma hant_r_H (x : H) :
-    LinearMap.mul' ℂ H (LinearMap.rTensor H S₀ (Δ₀ x)) = ε₀ x • (1 : H) := by
-  induction x using MonoidAlgebra.induction_on with
-  | of m =>
-    change LinearMap.mul' ℂ H (LinearMap.rTensor H S₀ (Δ₀ (MonoidAlgebra.single m 1))) =
-      ε₀ (MonoidAlgebra.single m 1) • (1 : H)
-    simp [MonoidAlgebra.single_mul_single, ← MonoidAlgebra.one_def]
-  | add a b ha hb => simp only [map_add, add_smul, ha, hb]
-  | smul r a ha => simp only [map_smul, smul_smul, smul_eq_mul, ha]
-
-private lemma hant_l_H (x : H) :
-    LinearMap.mul' ℂ H (LinearMap.lTensor H S₀ (Δ₀ x)) = ε₀ x • (1 : H) := by
-  induction x using MonoidAlgebra.induction_on with
-  | of m =>
-    change LinearMap.mul' ℂ H (LinearMap.lTensor H S₀ (Δ₀ (MonoidAlgebra.single m 1))) =
-      ε₀ (MonoidAlgebra.single m 1) • (1 : H)
-    simp [MonoidAlgebra.single_mul_single, ← MonoidAlgebra.one_def]
-  | add a b ha hb => simp only [map_add, add_smul, ha, hb]
-  | smul r a ha => simp only [map_smul, smul_smul, smul_eq_mul, ha]
-
-/-- Derive all twisted Hopf algebra axioms from `IsHopfAlgebraIsoToBase` and `J² = 1`. -/
-private lemma twistedHopf_of_iso {σ : DihedralGroup 4} (hσ : σ * σ = 1)
-    (hiso : IsHopfAlgebraIsoToBase (Δ_of σ hσ) (S_of σ)) :
-    IsTwistedHopfAlgebra (J_of σ) (J_of σ) (Δ_of σ hσ) (S_of σ) := by
-  rcases hiso with ⟨φ, hΔ, hε, hS⟩
-  refine ⟨J_of_sq hσ, J_of_sq hσ, fun _ => rfl, ?_, ?_, ?_, ?_, ?_⟩
-  · intro y
-    obtain ⟨x, rfl⟩ := φ.surjective y
-    rw [← hΔ]
-    have hL : ∀ t : H ⊗[ℂ] H,
-        LinearMap.rTensor H (Δ_of σ hσ).toLinearMap
-          (Algebra.TensorProduct.map φ.toAlgHom φ.toAlgHom t) =
-        Algebra.TensorProduct.map
-          (Algebra.TensorProduct.map φ.toAlgHom φ.toAlgHom) φ.toAlgHom
-          (LinearMap.rTensor H Δ₀.toLinearMap t) := by
-      intro t
-      induction t using TensorProduct.induction_on with
-      | zero => simp
-      | tmul a b => simp [← hΔ]
-      | add u v hu hv =>
-        simp only [map_add, hu, hv]
-    have hR : ∀ t : H ⊗[ℂ] H,
-        (TensorProduct.assoc ℂ H H H).symm
-          (LinearMap.lTensor H (Δ_of σ hσ).toLinearMap
-            (Algebra.TensorProduct.map φ.toAlgHom φ.toAlgHom t)) =
-        Algebra.TensorProduct.map
-          (Algebra.TensorProduct.map φ.toAlgHom φ.toAlgHom) φ.toAlgHom
-          ((TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap t)) := by
-      intro t
-      induction t using TensorProduct.induction_on with
-      | zero => simp
-      | tmul a b =>
-        simp only [Algebra.TensorProduct.map_tmul, AlgHom.toLinearMap_apply,
-          LinearMap.lTensor_tmul]
-        change (TensorProduct.assoc ℂ H H H).symm (φ a ⊗ₜ[ℂ] (Δ_of σ hσ) (φ b)) = _
-        rw [← hΔ b]
-        induction (Δ₀ b) using TensorProduct.induction_on with
-        | zero => simp
-        | tmul b₁ b₂ => simp
-        | add u v hu hv => simp [TensorProduct.tmul_add, map_add, hu, hv]
-      | add u v hu hv =>
-        simp only [map_add, hu, hv]
-    rw [hL (Δ₀ x), hR (Δ₀ x), coassoc_H x]
-  · intro y
-    obtain ⟨x, rfl⟩ := φ.surjective y
-    rw [← hΔ]
-    have hf : ∀ t : H ⊗[ℂ] H,
-        TensorProduct.lid ℂ H
-          (LinearMap.rTensor H ε₀ (Algebra.TensorProduct.map φ.toAlgHom φ.toAlgHom t)) =
-        φ (TensorProduct.lid ℂ H (LinearMap.rTensor H ε₀ t)) := by
-      intro t
-      induction t using TensorProduct.induction_on with
-      | zero => simp
-      | tmul a b => simp [hε]
-      | add u v hu hv => simp only [map_add, hu, hv]
-    exact (hf (Δ₀ x)).trans (congrArg φ (hlid_H x))
-  · intro y
-    obtain ⟨x, rfl⟩ := φ.surjective y
-    rw [← hΔ]
-    have hf : ∀ t : H ⊗[ℂ] H,
-        TensorProduct.rid ℂ H
-          (LinearMap.lTensor H ε₀ (Algebra.TensorProduct.map φ.toAlgHom φ.toAlgHom t)) =
-        φ (TensorProduct.rid ℂ H (LinearMap.lTensor H ε₀ t)) := by
-      intro t
-      induction t using TensorProduct.induction_on with
-      | zero => simp
-      | tmul a b => simp [hε]
-      | add u v hu hv => simp only [map_add, hu, hv]
-    exact (hf (Δ₀ x)).trans (congrArg φ (hrid_H x))
-  · intro y
-    obtain ⟨x, rfl⟩ := φ.surjective y
-    rw [← hΔ, hε]
-    have hf : ∀ t : H ⊗[ℂ] H,
-        LinearMap.mul' ℂ H
-          (LinearMap.rTensor H (S_of σ) (Algebra.TensorProduct.map φ.toAlgHom φ.toAlgHom t)) =
-        φ (LinearMap.mul' ℂ H (LinearMap.rTensor H S₀ t)) := by
-      intro t
-      induction t using TensorProduct.induction_on with
-      | zero => simp
-      | tmul a b =>
-        simp only [Algebra.TensorProduct.map_tmul, LinearMap.rTensor_tmul, LinearMap.mul'_apply]
-        change (S_of σ) (φ a) * φ b = φ (S₀ a * b)
-        rw [← hS a, map_mul]
-      | add u v hu hv => simp only [map_add, hu, hv]
-    calc LinearMap.mul' ℂ H (LinearMap.rTensor H (S_of σ)
-            (Algebra.TensorProduct.map φ.toAlgHom φ.toAlgHom (Δ₀ x)))
-        = φ (LinearMap.mul' ℂ H (LinearMap.rTensor H S₀ (Δ₀ x))) := hf (Δ₀ x)
-      _ = φ (ε₀ x • (1 : H)) := by rw [hant_r_H x]
-      _ = ε₀ x • (1 : H) := by simp [map_smul, map_one]
-  · intro y
-    obtain ⟨x, rfl⟩ := φ.surjective y
-    rw [← hΔ, hε]
-    have hf : ∀ t : H ⊗[ℂ] H,
-        LinearMap.mul' ℂ H
-          (LinearMap.lTensor H (S_of σ) (Algebra.TensorProduct.map φ.toAlgHom φ.toAlgHom t)) =
-        φ (LinearMap.mul' ℂ H (LinearMap.lTensor H S₀ t)) := by
-      intro t
-      induction t using TensorProduct.induction_on with
-      | zero => simp
-      | tmul a b =>
-        simp only [Algebra.TensorProduct.map_tmul, LinearMap.lTensor_tmul, LinearMap.mul'_apply]
-        change φ a * (S_of σ) (φ b) = φ (a * S₀ b)
-        rw [← hS b, map_mul]
-      | add u v hu hv => simp only [map_add, hu, hv]
-    calc LinearMap.mul' ℂ H (LinearMap.lTensor H (S_of σ)
-            (Algebra.TensorProduct.map φ.toAlgHom φ.toAlgHom (Δ₀ x)))
-        = φ (LinearMap.mul' ℂ H (LinearMap.lTensor H S₀ (Δ₀ x))) := hf (Δ₀ x)
-      _ = φ (ε₀ x • (1 : H)) := by rw [hant_l_H x]
-      _ = ε₀ x • (1 : H) := by simp [map_smul, map_one]
-
-/-! ## Section 4: Monoidal fiber-functor coherence on `Rep(D₄)` -/
-
-private def actLeft₂ (U V W : Type)
-    [AddCommGroup U] [Module ℂ U] [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
-    (ψ : H ⊗[ℂ] H →ₐ[ℂ] Module.End ℂ (U ⊗[ℂ] V)) :
-    H ⊗[ℂ] H →ₐ[ℂ] Module.End ℂ ((U ⊗[ℂ] V) ⊗[ℂ] W) where
-  toFun t := LinearMap.rTensor W (ψ t)
-  map_one' := by ext uv w; simp
-  map_mul' a b := by ext uv w; simp
-  map_zero' := by ext uv w; simp
-  map_add' a b := by ext uv w; simp
-  commutes' c := by ext uv w; simp [Algebra.algebraMap_eq_smul_one]
-
-private def act₃ (U V W : Type)
-    [AddCommGroup U] [Module ℂ U] [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
-    (φU : H →ₐ[ℂ] Module.End ℂ U) (φV : H →ₐ[ℂ] Module.End ℂ V) (φW : H →ₐ[ℂ] Module.End ℂ W) :
-    (H ⊗[ℂ] H) ⊗[ℂ] H →ₐ[ℂ] Module.End ℂ ((U ⊗[ℂ] V) ⊗[ℂ] W) :=
-  Algebra.TensorProduct.lift
-    (actLeft₂ U V W (act₂ U V φU φV))
-    (actRight (U ⊗[ℂ] V) W φW)
-    (fun ab c => by
-      ext uv w
-      simp [actLeft₂, actRight, Module.End.mul_apply])
-
-private lemma act₃_includeLeft (U V W : Type)
-    [AddCommGroup U] [Module ℂ U] [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
-    (φU : H →ₐ[ℂ] Module.End ℂ U) (φV : H →ₐ[ℂ] Module.End ℂ V) (φW : H →ₐ[ℂ] Module.End ℂ W)
-    (T : H ⊗[ℂ] H) :
-    act₃ U V W φU φV φW (Algebra.TensorProduct.includeLeftRingHom T) =
-      LinearMap.rTensor W (act₂ U V φU φV T) := by
-  induction T using TensorProduct.induction_on with
-  | zero => simp
-  | tmul a b =>
-    rw [Algebra.TensorProduct.includeLeftRingHom_apply]
-    ext uv w
-    simp [act₃, actLeft₂, actRight]
-  | add x y hx hy =>
-    rw [map_add, map_add, hx, hy, map_add, LinearMap.rTensor_add]
-
-private lemma act₃_rTensor_Δ₀ (U V W : Type)
-    [AddCommGroup U] [Module ℂ U] [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
-    (φU : H →ₐ[ℂ] Module.End ℂ U) (φV : H →ₐ[ℂ] Module.End ℂ V) (φW : H →ₐ[ℂ] Module.End ℂ W)
-    (T : H ⊗[ℂ] H) :
-    act₃ U V W φU φV φW (LinearMap.rTensor H Δ₀.toLinearMap T) =
-      act₂ (U ⊗[ℂ] V) W (tensorRep U V φU φV) φW T := by
-  induction T using TensorProduct.induction_on with
-  | zero => simp
-  | tmul a c =>
-    ext uv w
-    simp [act₃, act₂, actLeft₂, actLeft, actRight, tensorRep, Module.End.mul_apply]
-  | add x y hx hy =>
-    rw [map_add, map_add, hx, hy, map_add]
-
-private lemma act₃_assoc_symm_tmul (U V W : Type)
-    [AddCommGroup U] [Module ℂ U] [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
-    (φU : H →ₐ[ℂ] Module.End ℂ U) (φV : H →ₐ[ℂ] Module.End ℂ V) (φW : H →ₐ[ℂ] Module.End ℂ W)
-    (a : H) (S : H ⊗[ℂ] H) :
-    (TensorProduct.assoc ℂ U V W).symm.toLinearMap ∘ₗ
-        (LinearMap.rTensor (V ⊗[ℂ] W) (φU a) * LinearMap.lTensor U (act₂ V W φV φW S)) ∘ₗ
-        (TensorProduct.assoc ℂ U V W).toLinearMap =
-      act₃ U V W φU φV φW ((TensorProduct.assoc ℂ H H H).symm (a ⊗ₜ[ℂ] S)) := by
-  induction S using TensorProduct.induction_on with
-  | zero => simp
-  | tmul b c =>
-    ext u v w
-    simp [act₃, act₂, actLeft₂, actLeft, actRight, Module.End.mul_apply]
-  | add x y hx hy =>
-    simp only [map_add, mul_add, LinearMap.lTensor_add, LinearMap.add_comp, LinearMap.comp_add,
-      TensorProduct.tmul_add] at hx hy ⊢
-    rw [hx, hy]
-
-private lemma act₃_assoc_symm_one_tmul (U V W : Type)
-    [AddCommGroup U] [Module ℂ U] [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
-    (φU : H →ₐ[ℂ] Module.End ℂ U) (φV : H →ₐ[ℂ] Module.End ℂ V) (φW : H →ₐ[ℂ] Module.End ℂ W)
-    (T : H ⊗[ℂ] H) :
-    (TensorProduct.assoc ℂ U V W).symm.toLinearMap ∘ₗ
-        LinearMap.lTensor U (act₂ V W φV φW T) ∘ₗ
-        (TensorProduct.assoc ℂ U V W).toLinearMap =
-      act₃ U V W φU φV φW ((TensorProduct.assoc ℂ H H H).symm (1 ⊗ₜ[ℂ] T)) := by
-  have h1 := act₃_assoc_symm_tmul U V W φU φV φW 1 T
-  have hr : LinearMap.rTensor (V ⊗[ℂ] W) (φU 1) * LinearMap.lTensor U (act₂ V W φV φW T) =
-      LinearMap.lTensor U (act₂ V W φV φW T) := by
-    ext u vw
-    simp [Module.End.mul_apply]
-  rw [hr] at h1
-  exact h1
-
-private lemma act₃_assoc_symm_lTensor_Δ₀ (U V W : Type)
-    [AddCommGroup U] [Module ℂ U] [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
-    (φU : H →ₐ[ℂ] Module.End ℂ U) (φV : H →ₐ[ℂ] Module.End ℂ V) (φW : H →ₐ[ℂ] Module.End ℂ W)
-    (T : H ⊗[ℂ] H) :
-    (TensorProduct.assoc ℂ U V W).symm.toLinearMap ∘ₗ
-        act₂ U (V ⊗[ℂ] W) φU (tensorRep V W φV φW) T ∘ₗ
-        (TensorProduct.assoc ℂ U V W).toLinearMap =
-      act₃ U V W φU φV φW ((TensorProduct.assoc ℂ H H H).symm (LinearMap.lTensor H Δ₀.toLinearMap T)) := by
-  induction T using TensorProduct.induction_on with
-  | zero => simp
-  | tmul a d =>
-    have hact : act₂ U (V ⊗[ℂ] W) φU (tensorRep V W φV φW) (a ⊗ₜ[ℂ] d) =
-        LinearMap.rTensor (V ⊗[ℂ] W) (φU a) * LinearMap.lTensor U (act₂ V W φV φW (Δ₀ d)) := by
-      simp [act₂, actLeft, actRight, tensorRep]
-    rw [hact, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply]
-    exact act₃_assoc_symm_tmul U V W φU φV φW a (Δ₀ d)
-  | add x y hx hy =>
-    simp only [map_add, LinearMap.add_comp, LinearMap.comp_add] at hx hy ⊢
-    rw [hx, hy]
-
-private lemma J_of_isMonoidalFiberCoherence {σ : DihedralGroup 4} (hσ : σ * σ = 1) :
-    IsMonoidalFiberCoherence (J_of σ) (Δ_of σ hσ) := by
-  intro U V W _ _ _ _ _ _ φU φV φW
-  refine ⟨?_, ?_, ?_⟩
-  · have hsq : act₂ U V φU φV (J_of σ) * act₂ U V φU φV (J_of σ) = 1 := by
-      rw [← map_mul, J_of_sq hσ, map_one]
-    exact ⟨⟨act₂ U V φU φV (J_of σ), act₂ U V φU φV (J_of σ), hsq, hsq⟩, rfl⟩
-  · intro h x
-    change (act₂ U V φU φV (J_of σ) * act₂ U V φU φV (Δ_of σ hσ h)) x =
-      (act₂ U V φU φV (Δ₀ h) * act₂ U V φU φV (J_of σ)) x
-    rw [← map_mul, ← map_mul]
-    congr 2
-    change J_of σ * (J_of σ * Δ₀ h * J_of σ) = Δ₀ h * J_of σ
-    rw [← mul_assoc, ← mul_assoc, J_of_sq hσ, one_mul]
-  · have hEq := congrArg (act₃ U V W φU φV φW)
-      ((cocycle_lhs_rev_eq hσ).trans (cocycle_rhs_rev_eq hσ).symm)
-    simp only [map_mul, act₃_includeLeft, act₃_rTensor_Δ₀] at hEq
-    rw [← act₃_assoc_symm_lTensor_Δ₀, ← act₃_assoc_symm_one_tmul] at hEq
-    have hL :
-        ((TensorProduct.assoc ℂ U V W).symm.toLinearMap ∘ₗ
-              act₂ U (V ⊗[ℂ] W) φU (tensorRep V W φV φW) (J_of σ) ∘ₗ
-              (TensorProduct.assoc ℂ U V W).toLinearMap) *
-            ((TensorProduct.assoc ℂ U V W).symm.toLinearMap ∘ₗ
-              LinearMap.lTensor U (act₂ V W φV φW (J_of σ)) ∘ₗ
-              (TensorProduct.assoc ℂ U V W).toLinearMap) =
-          (TensorProduct.assoc ℂ U V W).symm.toLinearMap ∘ₗ
-            (act₂ U (V ⊗[ℂ] W) φU (tensorRep V W φV φW) (J_of σ) ∘ₗ
-              LinearMap.lTensor U (act₂ V W φV φW (J_of σ)) ∘ₗ
-              (TensorProduct.assoc ℂ U V W).toLinearMap) := by
-      ext x
-      simp [Module.End.mul_apply, LinearMap.comp_apply]
-    rw [hL] at hEq
-    have hEq2 := congrArg (fun f : Module.End ℂ ((U ⊗[ℂ] V) ⊗[ℂ] W) =>
-      (TensorProduct.assoc ℂ U V W).toLinearMap ∘ₗ f) hEq
-    change (TensorProduct.assoc ℂ U V W).toLinearMap ∘ₗ
-        (act₂ (U ⊗[ℂ] V) W (tensorRep U V φU φV) φW (J_of σ) ∘ₗ
-          LinearMap.rTensor W (act₂ U V φU φV (J_of σ))) =
-      (TensorProduct.assoc ℂ U V W).toLinearMap ∘ₗ
-        ((TensorProduct.assoc ℂ U V W).symm.toLinearMap ∘ₗ
-          (act₂ U (V ⊗[ℂ] W) φU (tensorRep V W φV φW) (J_of σ) ∘ₗ
-            LinearMap.lTensor U (act₂ V W φV φW (J_of σ)) ∘ₗ
-            (TensorProduct.assoc ℂ U V W).toLinearMap)) at hEq2
-    have hcomp : (TensorProduct.assoc ℂ U V W).toLinearMap ∘ₗ
-        (TensorProduct.assoc ℂ U V W).symm.toLinearMap = LinearMap.id := by
-      ext x
-      simp
-    conv_rhs at hEq2 =>
-      rw [← LinearMap.comp_assoc, hcomp, LinearMap.id_comp]
-    exact hEq2
-
-/-! ## Section 5: Distinctness of `Δ₀`, `Δ₁`, `Δ₂` -/
-
-private def coeffD4 (g : DihedralGroup 4) : H →ₗ[ℂ] ℂ where
-  toFun x := x.coeff g
-  map_add' x y := by simp
-  map_smul' c x := by simp
-
-private def coeffPair (g₁ g₂ : DihedralGroup 4) : H ⊗[ℂ] H →ₗ[ℂ] ℂ :=
-  (LinearMap.mul' ℂ ℂ).comp (TensorProduct.map (coeffD4 g₁) (coeffD4 g₂))
-
-private lemma coeffPair_tmul (g₁ g₂ a₁ a₂ : DihedralGroup 4) (c₁ c₂ : ℂ) :
-    coeffPair g₁ g₂ (MonoidAlgebra.single a₁ c₁ ⊗ₜ[ℂ] MonoidAlgebra.single a₂ c₂) =
-      (if a₁ = g₁ then c₁ else 0) * (if a₂ = g₂ then c₂ else 0) := by
-  change ((MonoidAlgebra.single a₁ c₁).coeff g₁) * ((MonoidAlgebra.single a₂ c₂).coeff g₂) = _
-  simp only [MonoidAlgebra.coeff_single]
-  split_ifs <;> simp_all
-
-private lemma Δ_of_noncomm_ne {σ g : DihedralGroup 4} (hσ : σ * σ = 1)
-    (hcomm : g * σ = r₂ * σ * g) (hneq : r₂ * g ≠ g) :
-    Δ_of σ hσ (MonoidAlgebra.single g 1) ≠
-      MonoidAlgebra.single g 1 ⊗ₜ[ℂ] MonoidAlgebra.single g 1 := by
-  intro h
-  have h1 : Δ_of σ hσ (MonoidAlgebra.single g 1) =
-      ((1 / 2 : ℂ) • ((1 : H) ⊗ₜ[ℂ] 1 + (MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] 1 + 1 ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)) - (MonoidAlgebra.single r₂ (1 : ℂ)) ⊗ₜ[ℂ] (MonoidAlgebra.single r₂ (1 : ℂ)))) *
-        (MonoidAlgebra.single g 1 ⊗ₜ[ℂ] MonoidAlgebra.single g 1) := by
-    change J_of σ * Δ₀ (MonoidAlgebra.single g 1) * J_of σ = _
-    rw [Δ₀_single, one_smul, J_of_noncomm_single hσ hcomm]
-  rw [h1] at h
-  have hv := congrArg (coeffPair g g) h
-  rw [t2_smul_mul] at hv
-  simp only [add_mul, sub_mul, t2_tmul_mul, one_mul, MonoidAlgebra.single_mul_single,
-    map_smul, map_add, map_sub, smul_eq_mul] at hv
-  simp [coeffPair_tmul, hneq] at hv
-
-private lemma Δ₁_ne_Δ₀ : Δ_of s₀ s₀_mul_s₀ ≠ Δ₀ := by
-  intro h
-  exact Δ_of_noncomm_ne s₀_mul_s₀ (by decide) (by decide)
-    ((AlgHom.congr_fun h (MonoidAlgebra.single (DihedralGroup.r 1) 1)).trans (by simp))
-
-private lemma Δ₂_ne_Δ₀ : Δ_of s₁ s₁_mul_s₁ ≠ Δ₀ := by
-  intro h
-  exact Δ_of_noncomm_ne s₁_mul_s₁ (by decide) (by decide)
-    ((AlgHom.congr_fun h (MonoidAlgebra.single (DihedralGroup.r 1) 1)).trans (by simp))
-
-private lemma Δ₁_ne_Δ₂ : Δ_of s₀ s₀_mul_s₀ ≠ Δ_of s₁ s₁_mul_s₁ := by
-  intro h
-  exact Δ_of_noncomm_ne s₁_mul_s₁ (by decide) (by decide)
-    ((AlgHom.congr_fun h (MonoidAlgebra.single s₀ 1)).symm.trans Δ₁_s₀)
-
-/-! ## Section 6: Pairwise non-gauge-equivalence via representation traces -/
-
-private def χ10Sign : DihedralGroup 4 →* ℤ where
-  toFun
-    | DihedralGroup.r i => if i = 0 ∨ i = 2 then 1 else -1
-    | DihedralGroup.sr i => if i = 0 ∨ i = 2 then 1 else -1
-  map_one' := by decide
-  map_mul' x y := by
-    rcases x with i | i <;> rcases y with j | j <;> fin_cases i <;> fin_cases j <;> decide
-
-private def χ01Sign : DihedralGroup 4 →* ℤ where
-  toFun
-    | DihedralGroup.r _ => 1
-    | DihedralGroup.sr _ => -1
-  map_one' := by decide
-  map_mul' x y := by rcases x with i | i <;> rcases y with j | j <;> simp
-
-private def χ10D4 : DihedralGroup 4 →* ℂ :=
-  (Int.castRingHom ℂ).toMonoidHom.comp χ10Sign
-
-private def χ01D4 : DihedralGroup 4 →* ℂ :=
-  (Int.castRingHom ℂ).toMonoidHom.comp χ01Sign
-
-private def r2Mat (i : ZMod 4) : Matrix (Fin 2) (Fin 2) ℤ :=
-  if i = 0 then !![1, 0; 0, 1]
-  else if i = 1 then !![0, -1; 1, 0]
-  else if i = 2 then !![-1, 0; 0, -1]
-  else !![0, 1; -1, 0]
-
-private def S2Z : Matrix (Fin 2) (Fin 2) ℤ := !![1, 0; 0, -1]
-
-private def ρ2Z : DihedralGroup 4 →* Matrix (Fin 2) (Fin 2) ℤ where
-  toFun
-    | DihedralGroup.r i => r2Mat i
-    | DihedralGroup.sr i => S2Z * r2Mat i
-  map_one' := by
-    change r2Mat 0 = 1
-    ext a b
-    fin_cases a <;> fin_cases b <;> decide
-  map_mul' x y := by
-    rcases x with i | i <;> rcases y with j | j <;>
-      fin_cases i <;> fin_cases j <;>
-      ext a b <;> fin_cases a <;> fin_cases b <;> decide
-
-private def ρ2C : DihedralGroup 4 →* Matrix (Fin 2) (Fin 2) ℂ where
-  toFun g := (ρ2Z g).map (Int.castRingHom ℂ)
-  map_one' := by
-    rw [map_one]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp
-  map_mul' a b := by
-    rw [map_mul]
-    ext i j
-    simp [Matrix.mul_apply, Fin.sum_univ_two]
-
-private def χ10 : H →ₐ[ℂ] ℂ := MonoidAlgebra.lift ℂ ℂ (DihedralGroup 4) χ10D4
-private def χ01 : H →ₐ[ℂ] ℂ := MonoidAlgebra.lift ℂ ℂ (DihedralGroup 4) χ01D4
-private def ρ2 : H →ₐ[ℂ] Matrix (Fin 2) (Fin 2) ℂ :=
-  MonoidAlgebra.lift ℂ (Matrix (Fin 2) (Fin 2) ℂ) (DihedralGroup 4) ρ2C
-
-private def ev (χ : H →ₐ[ℂ] ℂ) : H ⊗[ℂ] H →ₐ[ℂ] Matrix (Fin 2) (Fin 2) ℂ :=
-  Algebra.TensorProduct.lift ((Algebra.ofId ℂ (Matrix (Fin 2) (Fin 2) ℂ)).comp χ) ρ2
-    (fun a b => by
-      simp only [AlgHom.comp_apply, Algebra.ofId_apply]
-      exact Algebra.commutes _ _)
-
-private lemma cocomm_H (x : H) :
-    Algebra.TensorProduct.comm ℂ H H (Δ₀ x) = Δ₀ x := by
-  induction x using MonoidAlgebra.induction_on with
-  | of m =>
-    change Algebra.TensorProduct.comm ℂ H H (Δ₀ (MonoidAlgebra.single m 1)) = _
-    simp
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
-  | smul r x hx => rw [map_smul, map_smul, hx]
-
-private lemma gauge_trace_invariant {J J' : H ⊗[ℂ] H}
-    (hJ : J * J = 1) (hJ' : J' * J' = 1) (hg : GaugeEquiv J J') (χ : H →ₐ[ℂ] ℂ) :
-    Matrix.trace (ev χ (Algebra.TensorProduct.comm ℂ H H J' * J')) =
-      Matrix.trace (ev χ (Algebra.TensorProduct.comm ℂ H H J * J)) := by
-  rcases hg with ⟨v, hv⟩
-  have hv_inv : (v : H) * (↑v⁻¹ : H) = 1 := Units.mul_inv v
-  have hinv_v : (↑v⁻¹ : H) * (v : H) = 1 := Units.inv_mul v
-  have hvv_inv : ((v : H) ⊗ₜ[ℂ] (v : H)) * ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)) = 1 := by
-    rw [Algebra.TensorProduct.tmul_mul_tmul, hv_inv, Algebra.TensorProduct.one_def]
-  have hΔ_inv' : Δ₀ (↑v⁻¹ : H) * Δ₀ (v : H) = 1 := by
-    rw [← map_mul, hinv_v, map_one]
-  have hJ'_inv : J' = Δ₀ (v : H) * J * ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)) := by
-    have hmul : J' * (J' * (Δ₀ (v : H) * J * ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)))) =
-        Δ₀ (v : H) * J * ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)) := by
-      rw [← mul_assoc J' J', hJ', one_mul]
-    have hprod : J' * (Δ₀ (v : H) * J * ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H))) = 1 := by
-      rw [hv]
-      calc (((v : H) ⊗ₜ[ℂ] (v : H)) * J * Δ₀ (↑v⁻¹ : H)) *
-            (Δ₀ (v : H) * J * ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)))
-          = ((v : H) ⊗ₜ[ℂ] (v : H)) * J * (Δ₀ (↑v⁻¹ : H) * Δ₀ (v : H)) * J *
-              ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)) := by simp only [mul_assoc]
-        _ = ((v : H) ⊗ₜ[ℂ] (v : H)) * (J * J) * ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)) := by
-            rw [hΔ_inv', mul_one, mul_assoc ((v : H) ⊗ₜ[ℂ] (v : H))]
-        _ = 1 := by rw [hJ, mul_one, hvv_inv]
-    calc J' = J' * 1 := (mul_one J').symm
-      _ = J' * (J' * (Δ₀ (v : H) * J * ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)))) := by rw [hprod]
-      _ = Δ₀ (v : H) * J * ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)) := hmul
-  have hswap : Algebra.TensorProduct.comm ℂ H H J' =
-      ((v : H) ⊗ₜ[ℂ] (v : H)) * Algebra.TensorProduct.comm ℂ H H J * Δ₀ (↑v⁻¹ : H) := by
-    rw [hv, map_mul, map_mul, cocomm_H]
-    congr 1
-  have hR : Algebra.TensorProduct.comm ℂ H H J' * J' =
-      ((v : H) ⊗ₜ[ℂ] (v : H)) * (Algebra.TensorProduct.comm ℂ H H J * J) *
-        ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)) := by
-    calc (Algebra.TensorProduct.comm ℂ H H J') * J'
-        = (((v : H) ⊗ₜ[ℂ] (v : H)) * Algebra.TensorProduct.comm ℂ H H J * Δ₀ (↑v⁻¹ : H)) * J' := by
-          rw [hswap]
-      _ = (((v : H) ⊗ₜ[ℂ] (v : H)) * Algebra.TensorProduct.comm ℂ H H J * Δ₀ (↑v⁻¹ : H)) *
-            (Δ₀ (v : H) * J * ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H))) := by
-          conv_lhs => rhs; rw [hJ'_inv]
-      _ = ((v : H) ⊗ₜ[ℂ] (v : H)) * Algebra.TensorProduct.comm ℂ H H J *
-            (Δ₀ (↑v⁻¹ : H) * Δ₀ (v : H)) * J * ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)) := by
-          simp only [mul_assoc]
-      _ = ((v : H) ⊗ₜ[ℂ] (v : H)) * (Algebra.TensorProduct.comm ℂ H H J * J) *
-            ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)) := by
-          rw [hΔ_inv', mul_one, mul_assoc ((v : H) ⊗ₜ[ℂ] (v : H))]
-  rw [hR, map_mul, map_mul]
-  have hev1 : ev χ ((v : H) ⊗ₜ[ℂ] (v : H)) = χ v • ρ2 v := by
-    simp [ev, Algebra.algebraMap_eq_smul_one, Algebra.smul_mul_assoc, one_mul]
-  have hev2 : ev χ ((↑v⁻¹ : H) ⊗ₜ[ℂ] (↑v⁻¹ : H)) = χ ↑v⁻¹ • ρ2 ↑v⁻¹ := by
-    simp [ev, Algebra.algebraMap_eq_smul_one, Algebra.smul_mul_assoc, one_mul]
-  rw [hev1, hev2, Algebra.smul_mul_assoc, Algebra.mul_smul_comm, Algebra.smul_mul_assoc, smul_smul]
-  have hχ : χ (↑v⁻¹ : H) * χ (v : H) = 1 := by
-    rw [← map_mul, hinv_v, map_one]
-  rw [hχ, one_smul, Matrix.trace_mul_comm (ρ2 v * ev χ _), ← mul_assoc, ← map_mul ρ2, hinv_v,
-    map_one, one_mul]
-
-private lemma ev_J_of (χ : H →ₐ[ℂ] ℂ) (σ : DihedralGroup 4)
-    (hχr₂ : χ (MonoidAlgebra.single r₂ (1 : ℂ)) = 1) (hρ₂r₂ : ρ2 (MonoidAlgebra.single r₂ (1 : ℂ)) = -1) :
-    ev χ (Algebra.TensorProduct.comm ℂ H H (J_of σ) * J_of σ) =
-      (χ (MonoidAlgebra.single σ 1) : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
-  have hJ : ev χ (J_of σ) = (χ (MonoidAlgebra.single σ 1) : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
-    simp only [ev, J_of, map_add, Algebra.TensorProduct.lift_tmul, AlgHom.comp_apply,
-      Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one, map_one, hρ₂r₂,
-      Algebra.smul_mul_assoc, one_mul, mul_one, smul_neg]
-    rw [← neg_smul, ← add_smul]
-    congr 1
-    simp only [pPlus, pMinus, map_smul, map_add, map_sub, map_one, smul_eq_mul]
-    ring
-  have hswap : ev χ (Algebra.TensorProduct.comm ℂ H H (J_of σ)) =
-      (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
-    rw [J_of, map_add, Algebra.TensorProduct.comm_tmul, Algebra.TensorProduct.comm_tmul, map_add]
-    simp only [ev, Algebra.TensorProduct.lift_tmul, AlgHom.comp_apply,
-      map_one, hχr₂, one_mul, ← map_add, pPlus_add_pMinus]
-  rw [map_mul, hswap, hJ, one_mul]
-
-private lemma χ10_Z : χ10 (MonoidAlgebra.single r₂ (1 : ℂ)) = 1 := by
-  simp [χ10, χ10D4, χ10Sign, r₂]
-
-private lemma χ01_Z : χ01 (MonoidAlgebra.single r₂ (1 : ℂ)) = 1 := by
-  simp [χ01, χ01D4, χ01Sign, r₂]
-
-private lemma ρ2_Z : ρ2 (MonoidAlgebra.single r₂ (1 : ℂ)) = -1 := by
-  simp only [ρ2, lift_single, ρ2C, MonoidHom.coe_mk, OneHom.coe_mk]
-  have hr : ρ2Z r₂ = -1 := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> decide
-  rw [hr]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
-
-private lemma tr_J₀ (χ : H →ₐ[ℂ] ℂ) :
-    Matrix.trace (ev χ (Algebra.TensorProduct.comm ℂ H H (1 ⊗ₜ[ℂ] (1 : H)) *
-      (1 ⊗ₜ[ℂ] (1 : H)))) = 2 := by
-  have h1 : (1 : H) ⊗ₜ[ℂ] (1 : H) = 1 := (Algebra.TensorProduct.one_def (R := ℂ)).symm
-  rw [h1, map_one, mul_one, map_one, Matrix.trace_one, Fintype.card_fin]
-  norm_num
-
-private lemma not_gauge_1_J₁ : ¬ GaugeEquiv (1 ⊗ₜ[ℂ] (1 : H)) J₁ := by
-  intro hg
-  have h1sq : ((1 : H) ⊗ₜ[ℂ] (1 : H)) * ((1 : H) ⊗ₜ[ℂ] (1 : H)) = 1 := by
-    rw [← Algebra.TensorProduct.one_def, mul_one]
-  have htr := gauge_trace_invariant h1sq (J_of_sq s₀_mul_s₀) hg χ01
-  rw [tr_J₀, ev_J_of χ01 s₀ χ01_Z ρ2_Z] at htr
-  have hχ : χ01 (MonoidAlgebra.single s₀ 1) = -1 := by
-    simp [χ01, χ01D4, χ01Sign, s₀]
-  rw [hχ, Matrix.trace_smul, Matrix.trace_one, Fintype.card_fin] at htr
-  norm_num at htr
-
-private lemma not_gauge_1_J₂ : ¬ GaugeEquiv (1 ⊗ₜ[ℂ] (1 : H)) J₂ := by
-  intro hg
-  have h1sq : ((1 : H) ⊗ₜ[ℂ] (1 : H)) * ((1 : H) ⊗ₜ[ℂ] (1 : H)) = 1 := by
-    rw [← Algebra.TensorProduct.one_def, mul_one]
-  have htr := gauge_trace_invariant h1sq (J_of_sq s₁_mul_s₁) hg χ10
-  rw [tr_J₀, ev_J_of χ10 s₁ χ10_Z ρ2_Z] at htr
-  have hχ : χ10 (MonoidAlgebra.single s₁ 1) = -1 := by
-    have hs : χ10Sign s₁ = -1 := by decide
-    simp [χ10, χ10D4, hs]
-  rw [hχ, Matrix.trace_smul, Matrix.trace_one, Fintype.card_fin] at htr
-  norm_num at htr
-
-private lemma not_gauge_J₁_J₂ : ¬ GaugeEquiv J₁ J₂ := by
-  intro hg
-  have htr := gauge_trace_invariant (J_of_sq s₀_mul_s₀) (J_of_sq s₁_mul_s₁) hg χ10
-  rw [ev_J_of χ10 s₀ χ10_Z ρ2_Z, ev_J_of χ10 s₁ χ10_Z ρ2_Z] at htr
-  have h1 : χ10 (MonoidAlgebra.single s₀ 1) = 1 := by
-    have hs : χ10Sign s₀ = 1 := by decide
-    simp [χ10, χ10D4, hs]
-  have h2 : χ10 (MonoidAlgebra.single s₁ 1) = -1 := by
-    have hs : χ10Sign s₁ = -1 := by decide
-    simp [χ10, χ10D4, hs]
-  rw [h1, h2, Matrix.trace_smul, Matrix.trace_smul, Matrix.trace_one, Fintype.card_fin] at htr
-  norm_num at htr
+    simp [hS, alphaAlg_S₁]
 
 end OMA.P_mo_483668
 
-/-- Verification of `OMA.S_mo_483668.main`. -/
 theorem OMA.solution : type_of% @OMA.S_mo_483668.main := by
-  refine ⟨OMA.P_mo_483668.J_of_isDrinfeldTwist OMA.P_mo_483668.s₀_mul_s₀,
-    OMA.P_mo_483668.J_of_isDrinfeldTwist OMA.P_mo_483668.s₁_mul_s₁,
-    OMA.P_mo_483668.not_gauge_1_J₁,
-    OMA.P_mo_483668.not_gauge_1_J₂,
-    OMA.P_mo_483668.not_gauge_J₁_J₂,
-    OMA.P_mo_483668.Δ_of OMA.S_mo_483668.s₀ OMA.P_mo_483668.s₀_mul_s₀,
-    OMA.P_mo_483668.Δ_of OMA.S_mo_483668.s₁ OMA.P_mo_483668.s₁_mul_s₁,
-    OMA.P_mo_483668.S_of OMA.S_mo_483668.s₀,
-    OMA.P_mo_483668.S_of OMA.S_mo_483668.s₁,
-    OMA.P_mo_483668.twistedHopf_of_iso OMA.P_mo_483668.s₀_mul_s₀ OMA.P_mo_483668.isHopfIso_J₁,
-    OMA.P_mo_483668.twistedHopf_of_iso OMA.P_mo_483668.s₁_mul_s₁ OMA.P_mo_483668.isHopfIso_J₂,
-    OMA.P_mo_483668.J_of_isMonoidalFiberCoherence OMA.P_mo_483668.s₀_mul_s₀,
-    OMA.P_mo_483668.J_of_isMonoidalFiberCoherence OMA.P_mo_483668.s₁_mul_s₁,
-    OMA.P_mo_483668.Δ₁_ne_Δ₀,
-    OMA.P_mo_483668.Δ₂_ne_Δ₀,
-    OMA.P_mo_483668.Δ₁_ne_Δ₂,
-    OMA.P_mo_483668.isHopfIso_J₁,
-    OMA.P_mo_483668.isHopfIso_J₂⟩
+  open OMA.P_mo_483668 in
+  refine ⟨isDrinfeldTwist_Jof s₀_mul_s₀,
+    isDrinfeldTwist_Jof s₁_mul_s₁,
+    not_gaugeEquiv_one_Jof s₀_ne_one s₀_ne_r₂,
+    not_gaugeEquiv_one_Jof s₁_ne_one s₁_ne_r₂,
+    not_gaugeEquiv_J₁_J₂,
+    Δof s₀ s₀_mul_s₀, Δof s₁ s₁_mul_s₁, Sof s₀, Sof s₁,
+    isTwistedHopfAlgebra_of s₀_mul_s₀ reflection_dichotomy_s₀,
+    isTwistedHopfAlgebra_of s₁_mul_s₁ reflection_dichotomy_s₁,
+    isMonoidalFiberCoherence_of s₀_mul_s₀,
+    isMonoidalFiberCoherence_of s₁_mul_s₁,
+    Δof_ne_Δ₀ s₀_mul_s₀ (by decide),
+    Δof_ne_Δ₀ s₁_mul_s₁ (by decide),
+    Δ₁_ne_Δ₂,
+    isHopfAlgebraIsoToBase_Δ₁,
+    isHopfAlgebraIsoToBase_Δ₂⟩

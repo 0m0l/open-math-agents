@@ -146,7 +146,7 @@ def checked_request(work, row_file, pr, head, path, mode, lint_file):
             or lint.get('file') != path or int((work / 'artifact/pr.txt').read_text(encoding='utf-8')) != int(pr)):
         raise Refusal('acceptance or trusted lint evidence is missing')
     checked_base = (work / 'writer-lint-base').read_text(encoding='utf-8').strip()
-    lint_inputs = ('data', 'statements', 'reductions', 'content/proposals')
+    lint_inputs = ('data', 'statements', 'reductions', 'content/proposals', 'content/physics/problems')
     if (not OID.fullmatch(checked_base)
             or git(repo, 'diff', '--cached', '--name-only', checked_base, '--', *lint_inputs)
             or git(repo, 'diff', '--name-only', '--', *lint_inputs, f':(exclude,literal){path}')
@@ -239,27 +239,44 @@ class Session:
         self.process = subprocess.Popen(['psql', '-XAtq', '-v', 'ON_ERROR_STOP=1'],
                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         stderr=subprocess.DEVNULL, env=database_environment())
+        self.used = time.monotonic()
 
     def run(self, query, timeout=8):
         marker = f'oma-{uuid.uuid4().hex}'
         deadline = time.monotonic() + timeout
         output = b''
+        # The query is written without blocking, inside the same deadline as the answer: a blocking write of more
+        # than the pipe holds (64 KB) to a psql that reads nothing (a dead or stalled connection) never returned.
+        # The answer is read while the query is still being written (psql may answer before it has read it all).
+        pending = memoryview(f'{query}\n\\echo {marker}\n'.encode('utf-8'))
         try:
-            self.process.stdin.write(f'{query}\n\\echo {marker}\n'.encode('utf-8'))
-            self.process.stdin.flush()
-            stream = self.process.stdout.fileno()
+            sink, stream = self.process.stdin.fileno(), self.process.stdout.fileno()
+            os.set_blocking(sink, False)
             while not (output == f'{marker}\n'.encode() or output.endswith(f'\n{marker}\n'.encode())):
                 remaining = deadline - time.monotonic()
-                if remaining <= 0 or not select.select([stream], [], [], remaining)[0]:
+                if remaining <= 0:
                     raise TimeoutError
-                chunk = os.read(stream, 65536)
-                if not chunk:
-                    raise EOFError
-                output += chunk
-        except (OSError, EOFError, ValueError):
+                readable, writable, _ = select.select([stream], [sink] if pending else [], [], remaining)
+                if not readable and not writable:
+                    raise TimeoutError
+                if writable:
+                    try:
+                        pending = pending[os.write(sink, pending):]
+                    except BlockingIOError:
+                        pass
+                if readable:
+                    chunk = os.read(stream, 65536)
+                    if not chunk:
+                        raise EOFError
+                    output += chunk
+            # Decoded inside the try: an answer that is not UTF-8 is "not confirmed" too, and the session is closed
+            # (it used to escape as a UnicodeDecodeError with the session still open and reused).
+            answer = output[:-len(marker) - 1].decode('utf-8').strip()
+        except (OSError, EOFError, ValueError):   # UnicodeDecodeError is a ValueError
             self.close()
             raise RuntimeError('durable acknowledgement could not be confirmed') from None
-        return output[:-len(marker) - 1].decode('utf-8').strip()
+        self.used = time.monotonic()
+        return answer
 
     def close(self):
         if self.process.poll() is None:
@@ -274,20 +291,37 @@ class Session:
 
 _session = None
 _persistent = 0
+_idle = None   # seconds: a persistent session idle longer than this is closed and reopened by the next store()
 _session_lock = threading.Lock()  # The publisher's admission thread shares its session with the turn loop.
 
 
 @contextmanager
-def persistent():
+def persistent(idle=None):
     """Reuse one connection for every store() call inside this block (the publisher,
-    credit loop and wait). A single CLI offer keeps its one-shot psql call."""
-    global _persistent, _session
+    credit loop and wait). A single CLI offer keeps its one-shot psql call.
+    idle (seconds, set by the outermost block): a session left unused longer than this (a long
+    wait in between) is not reused: the next store() opens a new one."""
+    global _persistent, _session, _idle
+    if not _persistent:
+        _idle = idle
     _persistent += 1
     try:
         yield
     finally:
         _persistent -= 1
-        if not _persistent and _session is not None:
+        if not _persistent:
+            _idle = None
+            with _session_lock:   # never close a session another thread (the admission thread) is using
+                if _session is not None:
+                    _session.close()
+                    _session = None
+
+
+def release():
+    """Close the persistent session now (before a long wait); the next store() inside the block opens a new one."""
+    global _session
+    with _session_lock:
+        if _session is not None:
             _session.close()
             _session = None
 
@@ -298,6 +332,10 @@ def store(query, timeout=8):
         if not query.rstrip().endswith(';'):
             raise Refusal('a stored query must end its statement')
         with _session_lock:
+            if (_session is not None and _idle is not None and _session.process.poll() is None
+                    and time.monotonic() - _session.used > _idle):
+                _session.close()
+                _session = None
             if _session is None or _session.process.poll() is not None:
                 _session = Session()
             try:
@@ -512,6 +550,8 @@ def lane_request(lane, ref_key, head, filing_at, request):
 
 
 LANDING_FIELDS = {'commit', 'message', 'objects_ref', 'author', 'claim', 'pr', 'rules'}
+if os.environ.get('OMA_PUBLISHER_MIRROR') == '1':
+    LANDING_FIELDS = LANDING_FIELDS | {'object_pack'}
 # The proof admission rules a [site] lane checks its proofs under (tools/site_batch.sh proof_rules; landing.rules).
 PROOF_RULES = ('tools/lint.py', 'tools/large_proofs.txt')
 
@@ -533,6 +573,8 @@ def landing_fields(lane, ref_key, request):
         return None
     if lane == 'pr':
         raise Refusal('the PR lane carries no landing fields')
+    if 'object_pack' in landing and not re.fullmatch(r'[0-9a-f]{64}', str(landing['object_pack'])):
+        raise Refusal('invalid object pack digest')
     message, commit, ref = landing.get('message'), landing.get('commit'), landing.get('objects_ref')
     if (not isinstance(message, str) or not 1 <= len(message.encode('utf-8')) <= 65536 or '\0' in message
             or commit is not None and not (isinstance(commit, str) and OID.fullmatch(commit))

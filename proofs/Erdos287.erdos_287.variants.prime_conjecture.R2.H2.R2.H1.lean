@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos287_erdos_287_variants_prime_conjecture_R2_H2_R2
+
+theorem OMA.solution : OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R2_H2_R2.H1 := by
+  exact OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R2_H2_R2.factorization

@@ -1,0 +1,21 @@
+{
+  "id": "smallest-polyomino-with-all-colour-contacts",
+  "title": "Smallest $23$-coloured polyomino realizing every pair of colour contacts (OEIS A278299)",
+  "statement": "For an integer $n \\ge 2$, a *polyomino* is a finite edge-connected union of unit squares (cells) in the square lattice $\\mathbb{Z}^2$, where two cells are adjacent if they share an edge. Given an assignment $c : P \\to \\{1, \\dots, n\\}$ of $n$ colours to the cells of a polyomino $P$ (adjacent cells may share the same colour), we say $c$ realizes all colour contacts if for every unordered pair of distinct colours $\\{i, j\\} \\subseteq \\{1, \\dots, n\\}$, there exist two edge-adjacent cells $u, v \\in P$ with $c(u) = i$ and $c(v) = j$. Let $a(n)$ be the minimum number of cells of a polyomino that admits a colouring realizing all colour contacts with $n$ colours. Equivalently, $a(n)$ is the minimum number of vertices in a connected induced subgraph $H$ of the infinite square grid graph with pseudoachromatic number at least $n$ (OEIS A278299).\n\n**Question.** Determine $a(23)$. The recorded bounds are $139 \\le a(23) \\le 141$.",
+  "why_open": "OEIS A278299 was introduced by Alec Jones and Peter Kagey in November 2016. Every $n$-coloured polyomino satisfies the elementary lower bound $a(n) \\ge \\max(\\lfloor (n^2 + n + 5)/4 \\rfloor, n\\lceil (n-1)/4 \\rceil)$. In March–April 2026, Peter Exley, Nels Buhrley, and Dmitry Kamenetsky updated OEIS A278299 with exact values through $n = 20$ and at $n = 22,26$. Nels Buhrley’s October 22 update records $a(21)=116$. Gaps remain between the recorded lower and upper bounds at $n = 23$ ($139 \\le a(23) \\le 141$), $n = 24$ ($151 \\le a(24) \\le 154$), $n = 25$ ($163 \\le a(25) \\le 167$), $n = 27$ ($190 \\le a(27) \\le 195$), and beyond.",
+  "references": [
+    "https://oeis.org/A278299",
+    "https://oeis.org/A278299/a278299.txt",
+    "https://oeis.org/A278299/internal"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Alec Jones",
+    "Peter Kagey"
+  ],
+  "year": 2016,
+  "proposer": "rpinho"
+}

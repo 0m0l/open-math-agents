@@ -1,848 +1,693 @@
 import OMAStatements.S_oeis_a304178
 
-/-
-Crux: for every type α, every N : ℕ with 0 < N, and every word
-w : ℕ → α satisfying w (N - 1) = w 0, there exists v : ℕ → Bool
-such that Pal N v and, for every p : ℕ, Period N v p ↔ Period N w p.
+/-!
+# Claesson's Conjecture 3.12
+
+Credit: @brennanmceachran (Codex).
+Source of the conjecture: Anders Claesson, From Hertzsprung's problem to pattern-rewriting systems.
+The border recursion is related to Halava, Harju and Ilie, Periods and binary words.
+Here a root of unity allows the binary representative to retain palindromic symmetry.
 -/
 
+/- Choose a constant middle block with no rotational symmetry using a primitive root of unity. -/
+namespace ClaessonProof
+open Finset
+
+def pad (v : ℕ → Bool) (b : ℕ) (c : Bool) (i : ℕ) := if i < b then v i else c
+
+def Cyclic (p q : ℕ) (w : ℕ → Bool) := ∀ i < p, w ((i+q)%p) = w i
+
+private noncomputable def weight (z : ℂ) (p : ℕ) (w : ℕ → Bool) :=
+  ∑ i ∈ range p, (if w i then (1 : ℂ) else 0) * z^i
+
+private theorem weight_rotation {z : ℂ} {p q : ℕ} (hz : IsPrimitiveRoot z p)
+    (hq : 0 < q) (hl : q < p) (w : ℕ → Bool) (h : Cyclic p q w) : weight z p w = 0 := by
+  classical
+  haveI : NeZero p := ⟨by omega⟩
+  let f (i : Fin p) := (if w i.val then (1 : ℂ) else 0) * z^i.val
+  let j : Fin p := ⟨q,hl⟩
+  have rotate (i : Fin p) : f (i+j) = f i * z^q := by
+    change (if w ((i.val+q)%p) then (1 : ℂ) else 0) * z^((i.val+q)%p) = _
+    rw [h _ i.isLt]
+    have hpow : z^((i.val+q)%p) = z^(i.val+q) := by simpa only [← hz.eq_orderOf] using pow_mod_orderOf z (i.val+q)
+    rw [hpow,pow_add]
+    dsimp [f]
+    ring
+  have sumrot := Equiv.sum_comp (Equiv.addRight j) f
+  change (∑ i : Fin p, f (i+j)) = ∑ i : Fin p, f i at sumrot
+  simp_rw [rotate] at sumrot
+  rw [← sum_mul] at sumrot
+  have hzero : (∑ i : Fin p, f i) * (z^q-1) = 0 := by rw [mul_sub,mul_one,sumrot,sub_self]
+  have hv := (mul_eq_zero.mp hzero).resolve_right (sub_ne_zero.mpr (hz.pow_ne_one_of_pos_of_lt (by omega) hl))
+  unfold weight
+  rw [← Fin.sum_univ_eq_sum_range (fun i => (if w i then (1 : ℂ) else 0) * z^i) p]
+  exact hv
+
+theorem primitive_pad (v : ℕ → Bool) {b p : ℕ} (hb : 0<b) (hp : b<p) :
+    ∃ c : Bool, ∀ q, 0<q → q<p → ¬ Cyclic p q (pad v b c) := by
+  classical
+  let z := Complex.exp (2 * Real.pi * Complex.I / p)
+  have hz : IsPrimitiveRoot z p := Complex.isPrimitiveRoot_exp p (by omega)
+  have hdiff : weight z p (pad v b true) - weight z p (pad v b false) =
+      z^b * (∑ j ∈ range (p-b), z^j) := by
+    unfold weight
+    conv_lhs => rw [show p=b+(p-b) by omega]
+    simp only [sum_range_add]
+    simp_rw [show ∀ j, pad v b true (b+j)=true from fun j => if_neg (by omega),
+      show ∀ j, pad v b false (b+j)=false from fun j => if_neg (by omega)]
+    have hs : (∑ i ∈ range b, (if pad v b true i then (1 : ℂ) else 0)*z^i) =
+        ∑ i ∈ range b, (if pad v b false i then (1 : ℂ) else 0)*z^i := by
+      apply sum_congr rfl
+      intro i hi
+      simp [pad, mem_range.mp hi]
+    rw [hs,Finset.mul_sum]
+    simp [pow_add]
+  have hgeom : (∑ j ∈ range (p-b), z^j) ≠ 0 := by
+    intro h
+    have he := geom_sum_mul z (p-b)
+    rw [h,zero_mul] at he
+    exact hz.pow_ne_one_of_pos_of_lt (by omega) (by omega) (sub_eq_zero.mp he.symm)
+  have hz0 : z≠0 := Complex.exp_ne_zero _
+  have hn : weight z p (pad v b true) ≠ weight z p (pad v b false) :=
+    sub_ne_zero.mp (hdiff ▸ mul_ne_zero (pow_ne_zero _ hz0) hgeom)
+  have hex : ∃ c : Bool, weight z p (pad v b c) ≠ 0 := by
+    by_cases ht : weight z p (pad v b true)=0
+    · exact ⟨false,fun hf => hn (ht.trans hf.symm)⟩
+    · exact ⟨true,ht⟩
+  obtain ⟨c,hc⟩ := hex
+  exact ⟨c,fun q hq hl h => hc (weight_rotation hz hq hl _ h)⟩
+end ClaessonProof
+
+/- Transfer the periods of an overlapping border, including periods shorter than the overlap shift. -/
 open OMA.S_oeis_a304178
-open Finset Polynomial
+namespace ClaessonProof
 
-namespace A304178Proof
-
-private theorem period_mono {α : Type*} {N M p : ℕ} {w : Word α}
-    (h : Period N w p) (hm : M ≤ N) : Period M w p :=
-  fun i hi => h i (lt_of_lt_of_le hi hm)
-
-private theorem period_mod {α : Type*} {N p : ℕ} {w : Word α}
-    (h : Period N w p) (hp : 0 < p) (i : ℕ) (hi : i < N) :
-    w i = w (i % p) := by
+theorem per_mod {α : Type*} {N p : ℕ} {w : Word α} (hp : 0 < p)
+    (h : Period N w p) (i : ℕ) (hi : i < N) : w i = w (i%p) := by
   induction i using Nat.strong_induction_on with
   | h i ih =>
-    by_cases hlt : i < p
-    · rw [Nat.mod_eq_of_lt hlt]
-    · have he : i - p + p = i := by omega
+    by_cases hl : i < p
+    · rw [Nat.mod_eq_of_lt hl]
+    · have he : i-p+p=i := by omega
+      have s := h (i-p) (by omega)
+      rw [he] at s
       calc
-        w i = w (i - p) := by simpa only [he] using h (i-p) (by omega)
-        _ = w ((i - p) % p) := ih _ (by omega) (by omega)
-        _ = w (i % p) := by rw [← Nat.add_mod_right, he]
+        _ = w (i-p) := s
+        _ = w ((i-p)%p) := ih (i-p) (by omega) (by omega)
+        _ = _ := by conv_rhs => rw [← he, Nat.add_mod_right]
 
-private theorem period_of_mod {α : Type*} {N p : ℕ} {w : Word α}
-    (h : ∀ i < N, w i = w (i % p)) : Period N w p := by
-  intro i hi
-  rw [h (i+p) hi, h i (by omega : i < N), Nat.add_mod_right]
+theorem large_period_iff {α : Type*} {w : Word α} {b p q : ℕ}
+    (h : Period (p+b) w p) (hq : p ≤ q) : Period (p+b) w q ↔ Period b w (q-p) := by
+  constructor <;> intro hq' i hi
+  · have eq := h (i+(q-p)) (by omega)
+    have he : i+(q-p)+p=i+q := by omega
+    rw [he] at eq
+    exact eq.symm.trans (hq' i (by omega))
+  · have eq := h (i+(q-p)) (by omega)
+    have he : i+(q-p)+p=i+q := by omega
+    rw [he] at eq
+    exact eq.trans (hq' i (by omega))
 
-private theorem extend_divisor {α : Type*} {N M p d : ℕ} {w : Word α}
-    (hp : 0 < p) (hd : 0 < d) (hmp : p ≤ M) (hdv : d ∣ p)
-    (h : Period N w p) (h' : Period M w d) : Period N w d := by
-  apply period_of_mod
-  intro i hi
-  rw [period_mod h hp i hi, period_mod h' hd (i % p) (by
-    exact lt_of_lt_of_le (Nat.mod_lt _ hp) hmp), Nat.mod_mod_of_dvd _ hdv]
+theorem prefix_per_iff {α : Type*} {v w : Word α} {b q : ℕ}
+    (h : ∀ i < b, v i = w i) : Period b v q ↔ Period b w q := by
+  constructor <;> intro hh i hi
+  · simpa only [h _ hi,h _ (show i < b by omega)] using hh i hi
+  · rw [h _ hi,h _ (by omega)]
+    exact hh i hi
 
--- Removing the last p letters preserves p and replaces q by q - p.
-private theorem fine_wilf {α : Type*} (p q N : ℕ) (w : Word α)
-    (hp : 0 < p) (hq : 0 < q) (hN : p + q - p.gcd q ≤ N)
-    (P : Period N w p) (Q : Period N w q) : Period N w (p.gcd q) := by
-  by_cases he : p = q
-  · subst q
-    simpa using P
-  by_cases hql : q < p
-  · rw [Nat.gcd_comm]
-    exact fine_wilf q p N w hq hp (by rwa [Nat.gcd_comm, Nat.add_comm]) Q P
-  have hlt : p < q := by omega
-  have hg : p.gcd q = p.gcd (q-p) := by
-    have hs : q - p + p = q := by omega
-    calc
-      p.gcd q = p.gcd (q-p+p) := by rw [hs]
-      _ = p.gcd (q-p) := Nat.gcd_add_self_right _ _
-  have hgd : 0 < p.gcd q := Nat.gcd_pos_of_pos_left _ hp
-  have hgle : p.gcd q ≤ q-p := Nat.le_of_dvd (by omega) (hg ▸ Nat.gcd_dvd_right _ _)
-  have H : Period (N-p) w (q-p) := by
-    intro i hi
-    have e : i + (q-p) + p = i+q := by omega
-    calc
-      w (i+(q-p)) = w (i+q) := by
-        symm
-        simpa only [e] using P (i+(q-p)) (by omega : i+(q-p)+p<N)
-      _ = w i := Q i (by omega)
-  have R := fine_wilf p (q-p) (N-p) w hp (by omega)
-    (by rw [← hg]; omega) (period_mono P (Nat.sub_le _ _)) H
-  rw [← hg] at R
-  exact extend_divisor hp hgd (by omega) (Nat.gcd_dvd_left _ _) P R
-termination_by (p+q, p)
-decreasing_by all_goals omega
-
-private theorem later_period {α : Type*} {N p q : ℕ} {w : Word α}
-    (hp : p ≤ q) (h : Period N w p) :
-    Period N w q ↔ Period (N-p) w (q-p) := by
-  have e (i : ℕ) : i+(q-p)+p=i+q := by omega
-  constructor
-  · intro H i hi
-    have t := h (i+(q-p)) (by omega)
-    rw [e] at t
-    exact t.symm.trans (H i (by omega))
-  · intro H i hi
-    have t := h (i+(q-p)) (by omega)
-    rw [e] at t
-    exact t.trans (H i (by omega))
-
-private theorem period_congr {α : Type*} {N p : ℕ} {u v : Word α}
-    (h : ∀ i < N, u i = v i) : Period N u p ↔ Period N v p := by
-  constructor <;> intro H i hi
-  · rw [← h _ hi, ← h i (by omega)]
-    exact H i hi
-  · rw [h _ hi, h i (by omega)]
-    exact H i hi
-
-private theorem pal_from_prefix {b p : ℕ} {v : Word Bool}
-    (P : Period (b+p) v p) (U : Pal b v)
-    (G : ∀ i, b ≤ i → i < p → v (b+p-1-i) = v i) :
-    Pal (b+p) v := by
+theorem glued_pal {α : Type*} {w : Word α} {p b : ℕ}
+    (hp : Period (p+b) w p) (hs : Pal b w) (hm : ∀ (i : ℕ), b ≤ i → i < p → w (p+b-1-i)=w i) :
+    Pal (p+b) w := by
   intro i hi
   by_cases h : i < b
-  · have e : b+p-1-i = (b-1-i)+p := by omega
-    rw [e, P _ (by omega), U _ h]
-  · by_cases h' : p ≤ i
-    · have j : b+p-1-i < b := by omega
-      have e : b-1-(b+p-1-i) = i-p := by omega
-      have f : i-p+p=i := by omega
-      have h1 := U _ j
-      rw [e] at h1
-      have h2 := P (i-p) (by omega)
-      rw [f] at h2
-      exact h1.symm.trans h2.symm
-    · exact G i (by omega) (by omega)
+  · have h1 := hp (b-1-i) (by omega)
+    rw [show b-1-i+p=p+b-1-i by omega] at h1
+    exact h1.trans (hs i h)
+  · by_cases h2 : p ≤ i
+    · have h1 := hp (i-p) (by omega)
+      rw [show i-p+p=i by omega] at h1
+      have hh := hs (i-p) (by omega)
+      rw [show b-1-(i-p)=p+b-1-i by omega] at hh
+      exact hh.trans h1.symm
+    · exact hm i (by omega) (by omega)
 
-private def pad (b p : ℕ) (u : Word Bool) (c : Bool) : Word Bool :=
-  fun i => if i < b then u i else if p ≤ i then u (i-p) else c
-
-private theorem pad_prefix {b p : ℕ} {u : Word Bool} {c : Bool} {i : ℕ}
-    (hi : i < b) : pad b p u c i = u i := by simp [pad, hi]
-
-private theorem pad_period {b p : ℕ} {u : Word Bool} {c : Bool} (h : b ≤ p) :
-    Period (b+p) (pad b p u c) p := by
+theorem long_overlap {α β : Type*} {u : Word α} {v : Word β} {b p q : ℕ}
+    (hp : 0 < p) (hb : p ≤ b) (hq : 0 < q) (hqp : q < p)
+    (hu : Period (p+b) u p) (hv : Period (p+b) v p) (hvq : Period (p+b) v q)
+    (matchPer : ∀ r, Period b v r → Period b u r) : Period (p+b) u q := by
+  have uf : Period b u q := matchPer q (fun i hi => hvq i (by omega))
+  have ur : Period b u (p-q) := by
+    apply matchPer
+    intro i hi
+    have hf := hvq (i+(p-q)) (by omega)
+    rw [show i+(p-q)+q=i+p by omega] at hf
+    exact hf.symm.trans (hv i (by omega))
   intro i hi
-  have hb : i < b := by omega
-  simp [pad, hb, show ¬ i+p < b by omega, show p ≤ i+p by omega]
+  let j := i%p
+  have hj : j < p := Nat.mod_lt _ hp
+  have eq := per_mod hp hu (i+q) hi
+  rw [per_mod hp hu i (by omega),eq]
+  change u ((i+q)%p)=u j
+  have hmod : (i+q)%p=(j+q)%p := (Nat.mod_add_mod i p q).symm
+  rw [hmod]
+  by_cases hc : j+q < p
+  · rw [Nat.mod_eq_of_lt hc]
+    exact uf j (by omega)
+  · have he : (j+q)%p=j+q-p := by rw [Nat.mod_eq_sub_mod (by omega),Nat.mod_eq_of_lt (by omega)]
+    rw [he]
+    have hh := ur (j+q-p) (by omega)
+    rw [show j+q-p+(p-q)=j by omega] at hh
+    exact hh.symm
+end ClaessonProof
 
-private theorem pad_pal {b p : ℕ} {u : Word Bool} {c : Bool} (h : b ≤ p)
-    (U : Pal b u) : Pal (b+p) (pad b p u c) := by
-  apply pal_from_prefix (pad_period h)
-  · intro i hi
-    simpa only [pad_prefix hi, pad_prefix (show b-1-i < b by omega)] using U i hi
-  · intro i hbi hip
-    have h₁ : ¬ (b+p-1-i < b) := by omega
-    have h₂ : ¬ (p ≤ b+p-1-i) := by omega
-    simp [pad, h₁, h₂, show ¬ (i < b) by omega, show ¬ (p ≤ i) by omega]
+/- Induct on the longest proper border to realize every endpoint-equal word by a binary palindrome. -/
+open OMA.S_oeis_a304178
+namespace ClaessonProof
 
-private theorem pad_large_period {b p q : ℕ} {u : Word Bool} {c : Bool}
-    (hbq : b < q) (hqp : q < p) (H : Period (b+p) (pad b p u c) q) :
-    ∀ i < b, u i = c := by
-  intro i
-  induction i using Nat.strong_induction_on with
-  | h i ih =>
-    intro hi
-    have E := H i (by omega)
-    rw [pad_prefix hi] at E
-    by_cases hh : i+q < p
-    · simpa [pad, show ¬ (i+q < b) by omega, show ¬ (p ≤ i+q) by omega] using E.symm
-    · have hlt : i+q-p < i := by omega
-      have he : u (i+q-p) = u i := by
-        simpa [pad, show ¬ (i+q < b) by omega, show p ≤ i + q by omega] using E
-      exact he.symm.trans (ih _ hlt (by omega))
+private theorem short_period {p b q : ℕ} (hb : 0 < b) (hbp : b < p) (hq : 0 < q) (hqp : q < p)
+    (v : Word Bool) (c : Bool) (aper : ∀ k, 0 < k → k < p → ¬ Cyclic p k (pad v b c)) :
+    ¬ Period (p+b) (fun i => pad v b c (i%p)) q := by
+  intro period
+  by_cases hqb : q ≤ b
+  · apply aper q hq hqp
+    intro i hi
+    simpa [Nat.mod_eq_of_lt hi] using period i (by omega)
+  · have allc (i : ℕ) (hi : i < b) : v i=c := by
+      induction i using Nat.strong_induction_on with
+      | h i ih =>
+        have s := period i (by omega)
+        change pad v b c ((i+q)%p)=pad v b c (i%p) at s
+        rw [Nat.mod_eq_of_lt (by omega : i < p),show pad v b c i=v i from if_pos hi] at s
+        rw [← s]
+        by_cases hlt : i+q < p
+        · rw [Nat.mod_eq_of_lt hlt]
+          exact if_neg (by omega)
+        · have he : (i+q)%p=i+q-p := by rw [Nat.mod_eq_sub_mod (by omega),Nat.mod_eq_of_lt (by omega)]
+          rw [he,show pad v b c (i+q-p)=v (i+q-p) from if_pos (by omega)]
+          exact ih _ (by omega) (by omega)
+    apply aper 1 (by omega) (by omega)
+    have hconst (i : ℕ) : pad v b c i=c := by
+      by_cases hi : i < b
+      · simpa [pad,hi] using allc i hi
+      · simp [pad,hi]
+    exact fun i _ => (hconst _).trans (hconst i).symm
 
-private theorem proper_divisor_bound {d p : ℕ} (hd : d ∣ p) (h : d < p) : 2*d ≤ p := by
-  obtain ⟨k,hk⟩ := hd
-  have : 2 ≤ k := by
-    by_contra! h'
-    interval_cases k <;> simp [*] at * <;> omega
-  nlinarith
-
-private theorem divisor_spacing {d e p : ℕ} (hd : 0 < d) (he : 0 < e)
-    (hd' : d < p) (he' : e < p) (D : d ∣ p) (E : e ∣ p) (hed : e ≤ d) :
-    d + 2*e - d.gcd e ≤ p := by
-  by_cases hde : d = e
-  · subst e
-    simp only [Nat.gcd_self]
-    have := proper_divisor_bound D hd'
-    omega
-  obtain ⟨k,hk⟩ := D
-  obtain ⟨l,hl⟩ := E
-  have hk2 : 2 ≤ k := by
-    by_contra! h
-    interval_cases k <;> simp [*] at * <;> omega
-  have hl2 : 2 ≤ l := by
-    by_contra! h
-    interval_cases l <;> simp [*] at * <;> omega
-  by_cases hk3 : 3 ≤ k
-  · have : 3*d ≤ p := by nlinarith
-    omega
-  have hk' : p = 2*d := by
-    have : k = 2 := by omega
-    subst k
-    omega
-  by_cases hl4 : 4 ≤ l
-  · have : 4*e ≤ p := by nlinarith
-    omega
-  have hl' : p = 3*e := by
-    have hne : l ≠ 2 := by
-      intro h
-      subst l
-      omega
-    have : l = 3 := by omega
-    subst l
-    omega
-  have hdiv (a : ℕ) : (d-e) ∣ a * (d-e) := dvd_mul_left _ _
-  have D' : (d-e) ∣ d := by
-    convert hdiv 3 using 1 <;> omega
-  have E' : (d-e) ∣ e := by
-    convert hdiv 2 using 1 <;> omega
-  have hle : d-e ≤ d.gcd e := Nat.le_of_dvd (Nat.gcd_pos_of_pos_left _ hd) (Nat.dvd_gcd D' E')
-  omega
-
-private theorem pad_divisor_gt_gap {b p d : ℕ} {u : Word Bool} {c : Bool}
-    (hb : 0 < b) (hbp : b < p) (hd : 0 < d)
-    (H : Period (b+p) (pad b p u c) d) (hn : ∃ i < b, u i ≠ c) :
-    p-b < d := by
-  by_contra! hd'
-  obtain ⟨i,hi,hn⟩ := hn
-  let j := b + (i + d - b % d) % d
-  have hj : b ≤ j ∧ j < p := by
-    have := Nat.mod_lt (i+d-b%d) hd
-    dsimp [j]
-    omega
-  have hm : j % d = i % d := by
-    dsimp [j]
-    have e : b + ((i+d-b%d)%d) ≡ i+d [MOD d] := by
-      have h₁ : b ≡ b%d [MOD d] := (Nat.mod_mod _ _).symm
-      have h₂ : (i+d-b%d)%d ≡ i+d-b%d [MOD d] := Nat.mod_mod (i+d-b%d) d
-      have he : b%d+(i+d-b%d)=i+d := by have := Nat.mod_lt b hd; omega
-      simpa only [he] using h₁.add h₂
-    exact e.trans (Nat.add_mod_right _ _)
-  apply hn
-  calc
-    u i = pad b p u c i := (pad_prefix hi).symm
-    _ = pad b p u c (i%d) := period_mod H hd _ (by omega)
-    _ = pad b p u c j := by rw [period_mod H hd j (by omega), hm]
-    _ = c := by simp [pad, show ¬ (j < b) by omega, show ¬ (p ≤ j) by omega]
-
--- If both constant fillings had shorter periods, the common prefix would
--- transfer a common divisor period across the gap and force the fillings equal.
-private theorem good_padding {b p : ℕ} {u : Word Bool}
-    (hb : 0 < b) (hbp : b < p) :
-    ∃ c : Bool, ∀ q : ℕ, 0 < q → q < p → ¬ Period (b+p) (pad b p u c) q := by
+theorem palindrome_image {α : Type*} {N : ℕ} (w : Word α) (hN : 0 < N) (hend : w (N-1)=w 0) :
+    ∃ v : Word Bool, Pal N v ∧ ∀ q, Period N v q ↔ Period N w q := by
   classical
-  let a := u 0
-  by_cases h : ∀ q : ℕ, 0 < q → q < p → ¬ Period (b+p) (pad b p u (!a)) q
-  · exact ⟨!a,h⟩
-  push_neg at h
-  obtain ⟨q,hq,hqp,H⟩ := h
-  have ha : a ≠ !a := by cases a <;> decide
-  have hqb : q ≤ b := by
-    by_contra! hh
-    exact ha (pad_large_period hh hqp H 0 hb)
-  let d := p.gcd q
-  have hd : 0 < d := Nat.gcd_pos_of_pos_left _ (by omega)
-  have hdP : d ∣ p := Nat.gcd_dvd_left _ _
-  have hdb : d ≤ b := le_trans (Nat.le_of_dvd hq (Nat.gcd_dvd_right _ _)) hqb
-  have Hd : Period (b+p) (pad b p u (!a)) d :=
-    fine_wilf _ _ _ _ (by omega) hq (by omega) (pad_period (by omega)) H
-  have hgD : p-b < d := pad_divisor_gt_gap hb hbp hd Hd ⟨0,hb,ha⟩
-  have hnon : ∃ i < b, u i ≠ a := by
-    refine ⟨b-d, by omega, ?_⟩
-    have h := Hd (b-d) (by omega)
-    have he : b-d+d=b := by omega
-    rw [he, pad_prefix (show b-d<b by omega)] at h
-    have hc : pad b p u (!a) b = !a := by simp [pad, show ¬ (p ≤ b) by omega]
-    rw [hc] at h
-    exact fun he => ha (he.symm.trans h.symm)
-  refine ⟨a, ?_⟩
-  intro r hr hrp R
-  have hrb : r ≤ b := by
-    by_contra! hh
-    obtain ⟨i,hi,hne⟩ := hnon
-    exact hne (pad_large_period hh hrp R i hi)
-  let e := p.gcd r
-  have he : 0 < e := Nat.gcd_pos_of_pos_left _ (by omega)
-  have heP : e ∣ p := Nat.gcd_dvd_left _ _
-  have heb : e ≤ b := le_trans (Nat.le_of_dvd hr (Nat.gcd_dvd_right _ _)) hrb
-  have He : Period (b+p) (pad b p u a) e :=
-    fine_wilf _ _ _ _ (by omega) hr (by omega) (pad_period (by omega)) R
-  have hgE : p-b < e := pad_divisor_gt_gap hb hbp he He hnon
-  have hbound : d+e-d.gcd e ≤ b := by
-    rcases le_total e d with hle | hle
-    · have h := divisor_spacing hd he (by omega) (by omega) hdP heP hle
-      omega
-    · have h := divisor_spacing he hd (by omega) (by omega) heP hdP hle
-      rw [Nat.gcd_comm e d] at h
-      omega
-  have Ud : Period b u d :=
-    (period_congr (fun _ hi => pad_prefix hi)).mp (period_mono Hd (by omega))
-  have Ue : Period b u e :=
-    (period_congr (fun _ hi => pad_prefix hi)).mp (period_mono He (by omega))
-  let f := d.gcd e
-  have hf : 0 < f := Nat.gcd_pos_of_pos_left _ hd
-  have Uf : Period b u f := fine_wilf _ _ _ _ hd he hbound Ud Ue
-  have Fa : Period (b+p) (pad b p u a) f :=
-    extend_divisor he hf heb (Nat.gcd_dvd_right _ _) He
-      ((period_congr (fun _ hi => pad_prefix hi)).mpr Uf)
-  have Fna : Period (b+p) (pad b p u (!a)) f :=
-    extend_divisor hd hf hdb (Nat.gcd_dvd_left _ _) Hd
-      ((period_congr (fun _ hi => pad_prefix hi)).mpr Uf)
-  have hm : b % f < b :=
-    lt_of_lt_of_le (Nat.mod_lt _ hf) (le_trans (Nat.le_of_dvd hd (Nat.gcd_dvd_left _ _)) hdb)
-  have E : pad b p u a b = pad b p u (!a) b := calc
-    _ = pad b p u a (b%f) := period_mod Fa hf b (by omega)
-    _ = u (b%f) := pad_prefix hm
-    _ = pad b p u (!a) (b%f) := (pad_prefix hm).symm
-    _ = _ := (period_mod Fna hf b (by omega)).symm
-  exact ha (by simpa [pad, show ¬ (p ≤ b) by omega] using E)
-
-private theorem realize_periods {α : Type*} (N : ℕ) (w : Word α)
-    (hN : 0 < N) (hend : w (N-1) = w 0) :
-    ∃ v : Word Bool, Pal N v ∧ ∀ p : ℕ, Period N v p ↔ Period N w p := by
   induction N using Nat.strong_induction_on generalizing w with
   | h N ih =>
-    by_cases h1 : N = 1
-    · refine ⟨fun _ => false, fun _ _ => rfl, fun p => ⟨?_, fun _ _ _ => rfl⟩⟩
-      intro _ i hi
-      have : p = 0 := by omega
-      simp [this]
-    · classical
-      have hex : ∃ p : ℕ, 0 < p ∧ Period N w p :=
-        ⟨N-1, by omega, fun i hi => by
-          have : i=0 := by omega
-          simpa [this] using hend⟩
-      let p := Nat.find hex
-      have hp : 0 < p := (Nat.find_spec hex).1
-      have P : Period N w p := (Nat.find_spec hex).2
-      have hpN : p ≤ N-1 := Nat.find_min' hex ⟨by omega, fun i hi => by
-        have : i = 0 := by omega
-        simpa [this] using hend⟩
-      let b := N-p
-      have hN' : N=b+p := by dsimp [b]; omega
-      have hb : 0 < b := by dsimp [b]; omega
-      have hend' : w (b-1) = w 0 := by
-        have h := P (b-1) (by omega)
-        have e : b-1+p=N-1 := by omega
-        rw [e, hend] at h
-        exact h.symm
-      obtain ⟨u,U,E⟩ := ih b (by omega) w hb hend'
-      have finish (v : Word Bool) (Vp : Period N v p)
-          (C : ∀ i < b, v i = u i)
-          (M : ∀ q, 0 < q → q < p → ¬ Period N v q) :
-          ∀ q, Period N v q ↔ Period N w q := by
-        intro q
-        by_cases hz : q = 0
+    by_cases h1 : N=1
+    · subst N
+      refine ⟨fun _ => false,fun _ _ => rfl,?_⟩
+      intro q
+      constructor
+      · intro _ i hi
+        have : i+q=i := by omega
+        rw [this]
+      · intro _ i hi
+        rfl
+    have existsP : ∃ p, 0 < p ∧ Period N w p := ⟨N-1,by omega,by
+      intro i hi
+      have : i=0 := by omega
+      simpa [this] using hend⟩
+    let p := Nat.find existsP
+    have hpos : 0 < p := (Nat.find_spec existsP).1
+    have hp : Period N w p := (Nat.find_spec existsP).2
+    have hmin (q : ℕ) (h : 0 < q) (hq : Period N w q) : p ≤ q := Nat.find_min' existsP ⟨h,hq⟩
+    have hsmall : p ≤ N-1 := hmin _ (by omega) (by
+      intro i hi
+      have : i=0 := by omega
+      simpa [this] using hend)
+    let b := N-p
+    have hlen : N=p+b := by dsimp [b]; omega
+    have hb : 0 < b := by omega
+    have endb : w (b-1)=w 0 := by
+      have he := hp (b-1) (by omega)
+      rw [show b-1+p=N-1 by omega] at he
+      exact he.symm.trans hend
+    obtain ⟨v,pal,matchPer⟩ := ih b (by omega) w hb endb
+    rw [hlen] at hp ⊢
+    have finish (u : Word Bool) (pref : ∀ i < b,u i=v i) (up : Period (p+b) u p)
+        (mid : ∀ (i : ℕ), b ≤ i → i < p → u (p+b-1-i)=u i)
+        (noextra : ∀ q, 0 < q → q < p → ¬ Period (p+b) u q) :
+        Pal (p+b) u ∧ ∀ q, Period (p+b) u q ↔ Period (p+b) w q := by
+      have pu : Pal b u := fun i hi => (pref _ (by omega)).trans ((pal i hi).trans (pref i hi).symm)
+      refine ⟨glued_pal up pu mid,?_⟩
+      intro q
+      by_cases hq : p ≤ q
+      · rw [large_period_iff up hq,large_period_iff hp hq,prefix_per_iff pref,matchPer]
+      · by_cases hz : q=0
         · subst q
-          simp [Period]
-        by_cases hl : q < p
-        · have hn := M q (by omega) hl
-          have hw : ¬ Period N w q := fun H =>
-            (Nat.not_lt_of_ge (Nat.find_min' hex ⟨by omega, H⟩)) hl
-          exact ⟨fun H => (hn H).elim, fun H => (hw H).elim⟩
-        have hle : p ≤ q := by omega
-        exact (later_period hle Vp).trans
-          ((period_congr C).trans ((E (q-p)).trans (later_period hle P).symm))
-      by_cases hpb : p ≤ b
-      · let v : Word Bool := fun i => u (i%p)
-        have Vp : Period N v p := by intro i _; simp [v]
-        have Up := (E p).mpr (period_mono P (by omega))
-        have C : ∀ i < b, v i = u i := fun i hi => (period_mod Up hp i hi).symm
-        have V : Pal N v := by
-          rw [hN'] at Vp ⊢
-          apply pal_from_prefix Vp
-          · intro i hi
-            rw [C _ (by omega), C _ hi, U _ hi]
-          · intro i hi hj
+          exact ⟨fun _ i _ => rfl,fun _ i _ => rfl⟩
+        · have hnot : ¬Period (p+b) w q := by
+            intro hw
+            rw [← hlen] at hw
+            have := hmin q (by omega) hw
             omega
-        refine ⟨v,V,finish v Vp C ?_⟩
-        intro q hq hqp H
-        let d := p.gcd q
-        have hd : 0 < d := Nat.gcd_pos_of_pos_left _ hp
-        have hdq : d ≤ q := Nat.le_of_dvd hq (Nat.gcd_dvd_right _ _)
-        have D : Period N v d := fine_wilf _ _ _ _ hp hq (by omega) Vp H
-        have Wu : Period b w d :=
-          (E d).mp ((period_congr C).mp (period_mono D (by omega)))
-        have W := extend_divisor hp hd hpb (Nat.gcd_dvd_left _ _) P Wu
-        exact (Nat.not_lt_of_ge (Nat.find_min' hex ⟨hd,W⟩)) (by omega)
-      · obtain ⟨c,C⟩ := good_padding (u := u) hb (by omega : b < p)
-        let v := pad b p u c
-        have V : Pal N v := hN'.symm ▸ pad_pal (by omega) U
-        have Vp : Period N v p := hN'.symm ▸ pad_period (by omega)
-        exact ⟨v,V,finish v Vp (fun _ hi => pad_prefix hi)
-          (fun q hq hqp H => C q hq hqp (hN' ▸ H))⟩
+          exact iff_of_false (noextra q (by omega) (by omega)) hnot
+    by_cases hl : p ≤ b
+    · let u : Word Bool := fun i => v (i%p)
+      have up : Period (p+b) u p := fun i _ => by simp [u]
+      have pref : ∀ i < b,u i=v i := by
+        intro i hi
+        exact (per_mod hpos ((matchPer p).mpr (fun j hj => hp j (by omega))) i hi).symm
+      refine ⟨u,finish u pref up (fun i hi hj => by omega) ?_⟩
+      intro q hq hqp huq
+      have huw := long_overlap hpos hl hq hqp hp up huq (fun r h => (matchPer r).mp ((prefix_per_iff pref).mp h))
+      rw [← hlen] at huw
+      have := hmin q hq huw
+      omega
+    · obtain ⟨c,hc⟩ := primitive_pad v hb (by omega : b < p)
+      let u : Word Bool := fun i => pad v b c (i%p)
+      have up : Period (p+b) u p := fun i _ => by simp [u]
+      have pref : ∀ i < b,u i=v i := fun i hi => by simp [u,pad,Nat.mod_eq_of_lt (by omega : i < p),hi]
+      refine ⟨u,finish u pref up ?_ (fun q hq hqp => short_period hb (by omega) hq hqp v c hc)⟩
+      intro i hi hj
+      have hl' : p+b-1-i < p := by omega
+      have hb' : ¬ p+b-1-i < b := by omega
+      simp [u,pad,Nat.mod_eq_of_lt hj,Nat.mod_eq_of_lt hl',hb',show ¬i < b by omega]
+end ClaessonProof
 
-end A304178Proof
+/- Integrate the displacement of a permutation to encode all upward shifts as word periods. -/
+open OMA.S_oeis_a304178 Finset
+namespace ClaessonProof
 
-namespace A304178Proof
+theorem entry_lt {n : ℕ} (π : Equiv.Perm (Fin n)) {i : ℕ} (hi : i<n) : entry π i<n := by
+  simpa [entry,hi] using (π ⟨i,hi⟩).isLt
 
-private theorem entry_fin {n : ℕ} (π : Equiv.Perm (Fin n)) (i : Fin n) :
-    entry π i = (π i).val := by simp [entry, i.isLt]
+theorem entry_inj {n : ℕ} (π : Equiv.Perm (Fin n)) {i j : ℕ}
+    (hi : i<n) (hj : j<n) (h : entry π i=entry π j) : i=j := by
+  simp only [entry,dif_pos hi,dif_pos hj] at h
+  exact congrArg Fin.val (π.injective (Fin.ext h))
 
-private theorem entry_lt {n : ℕ} (π : Equiv.Perm (Fin n)) {i : ℕ} (hi : i < n) :
-    entry π i < n := by
-  simpa [entry, hi] using (π ⟨i,hi⟩).isLt
+theorem range_image {n k : ℕ} (π : Equiv.Perm (Fin n)) (hk : k≤n)
+    (h : ∀ i<k,entry π i<k) : (range k).image (entry π)=range k := by
+  apply eq_of_subset_of_card_le
+  · intro x hx
+    rcases mem_image.mp hx with ⟨i,hi,rfl⟩
+    exact mem_range.mpr (h _ (mem_range.mp hi))
+  · apply le_of_eq
+    symm
+    apply card_image_of_injOn
+    intro i hi j hj he
+    exact entry_inj π (lt_of_lt_of_le (mem_range.mp hi) hk) (lt_of_lt_of_le (mem_range.mp hj) hk) he
 
-private theorem entry_injective {n : ℕ} (π : Equiv.Perm (Fin n)) :
-    Function.Injective (entry π) := by
-  intro i j e
-  by_cases hi : i < n <;> by_cases hj : j < n
-  · have h : π ⟨i,hi⟩ = π ⟨j,hj⟩ := Fin.ext (by simpa [entry, hi, hj] using e)
-    exact congrArg Fin.val (π.injective h)
-  · have := entry_lt π hi
-    rw [e, entry, dif_neg hj] at this
+theorem up_prefix {n p : ℕ} {π : Equiv.Perm (Fin n)} (hp : p≤n) (up : Up π p) :
+    ∀ i<p, entry π i<p := by
+  have hj (j : ℕ) (h : j<n-p) : entry π j<n-p := by
+    have he := up j (by omega)
+    have hb := entry_lt π (show j+p<n by omega)
     omega
-  · have := entry_lt π hj
-    rw [← e, entry, dif_neg hi] at this
-    omega
-  · simpa [entry, hi, hj] using e
-
-private theorem entry_preimage {n : ℕ} (π : Equiv.Perm (Fin n)) {k : ℕ} (hk : k < n) :
-    ∃ i < n, entry π i = k := by
-  let i := π.symm ⟨k,hk⟩
-  exact ⟨i,i.isLt, by rw [entry_fin]; simp [i]⟩
-
-private def Cut {n : ℕ} (π : Equiv.Perm (Fin n)) (k : ℕ) : Prop :=
-  ∀ i, i < k → entry π i < k
-
-private theorem cut_of_image {n k : ℕ} {π : Equiv.Perm (Fin n)}
-    (H : (range k).image (entry π) = range k) : Cut π k := by
+  have im := range_image π (Nat.sub_le n p) hj
   intro i hi
-  exact mem_range.mp (H ▸ mem_image.mpr ⟨i,mem_range.mpr hi,rfl⟩)
-
-private theorem cut_image {n k : ℕ} {π : Equiv.Perm (Fin n)}
-    (H : Cut π k) : (range k).image (entry π) = range k := by
-  apply eq_of_subset_of_card_le
-  · intro j hj
-    obtain ⟨i,hi,rfl⟩ := mem_image.mp hj
-    exact mem_range.mpr (H i (mem_range.mp hi))
-  · rw [card_image_of_injective _ (entry_injective π)]
-
-private theorem up_preimage {n p : ℕ} {π : Equiv.Perm (Fin n)} (H : Up π p)
-    {i : ℕ} (hi : i < n) (hj : entry π i < p) : i < p := by
   by_contra! hg
-  have he : i-p+p=i := by omega
-  have h := H (i-p) (by omega)
-  rw [he] at h
+  have en := entry_lt π (show i<n by omega)
+  have hm : entry π i-p ∈ (range (n-p)).image (entry π) := by rw [im]; exact mem_range.mpr (by omega)
+  rcases mem_image.mp hm with ⟨j,hj',he⟩
+  have jlt := mem_range.mp hj'
+  have ej := up j (by omega)
+  have ij := entry_inj π (show j+p<n by omega) (show i<n by omega) (show entry π (j+p)=entry π i by omega)
   omega
 
-private theorem up_cut {n p : ℕ} {π : Equiv.Perm (Fin n)}
-    (hp : p ≤ n) (H : Up π p) : Cut π p := by
-  apply cut_of_image
-  symm
-  apply eq_of_subset_of_card_le
-  · intro j hj
-    have h := mem_range.mp hj
-    obtain ⟨i,hi,e⟩ := entry_preimage π (by omega : j < n)
-    exact mem_image.mpr ⟨i,mem_range.mpr (up_preimage H hi (by simpa [e] using h)),e⟩
-  · rw [card_image_of_injective _ (entry_injective π)]
+def height {n : ℕ} (π : Equiv.Perm (Fin n)) (i : ℕ) : ℤ :=
+  ∑ j ∈ range i, ((entry π j : ℤ)-j)
 
--- An upward shift translates the prefix after its first p positions.
-private theorem cut_shift {n p k : ℕ} {π : Equiv.Perm (Fin n)}
-    (H : Up π p) (hk : k+p ≤ n) : Cut π (k+p) ↔ Cut π k := by
-  constructor
-  · intro C i hi
-    have e := H i (by omega)
-    have := C (i+p) (by omega)
-    omega
-  · intro C i hi
-    by_cases hh : i < p
-    · have := up_cut (by omega) H i hh
-      omega
-    · have he : i-p+p=i := by omega
-      have e := H (i-p) (by omega)
-      rw [he] at e
-      have := C (i-p) (by omega)
-      omega
-
-private def flipPerm {n : ℕ} (π : Equiv.Perm (Fin n)) : Equiv.Perm (Fin n) :=
-  π.trans Fin.revPerm
-
-private theorem entry_flip {n : ℕ} (π : Equiv.Perm (Fin n)) {i : ℕ} (hi : i < n) :
-    entry (flipPerm π) i = n-1-entry π i := by
-  simp [entry, hi, flipPerm, Fin.val_rev]
-  omega
-
-private theorem flip_up {n p : ℕ} (π : Equiv.Perm (Fin n)) :
-    Up (flipPerm π) p ↔ Down π p := by
-  constructor <;> intro H i hi <;> have h := H i hi
-  · rw [entry_flip _ hi, entry_flip _ (by omega)] at h
-    have := entry_lt π hi
-    have := entry_lt π (show i<n by omega)
-    omega
-  · rw [entry_flip _ hi, entry_flip _ (by omega)]
-    have := entry_lt π hi
-    have := entry_lt π (show i<n by omega)
-    omega
-
-private theorem cut_preimage {n k i : ℕ} {π : Equiv.Perm (Fin n)}
-    (C : Cut π k) (hi : entry π i < k) : i < k := by
-  have H : entry π i ∈ (range k).image (entry π) := by
-    rw [cut_image C]
-    exact mem_range.mpr hi
-  obtain ⟨j,hj,e⟩ := mem_image.mp H
-  have := entry_injective π e
-  subst j
-  exact mem_range.mp hj
-
-private theorem no_opposite_cuts {n p q : ℕ} {π : Equiv.Perm (Fin n)}
-    (hp0 : 0 < p) (hq0 : 0 < q) (hp : p < n) (hq : q < n)
-    (C : Cut π p) (D : Cut (flipPerm π) q) : False := by
-  by_cases h : p ≤ q
-  · obtain ⟨i,hi,he⟩ := entry_preimage π (show 0 < n by omega)
-    have hip := cut_preimage C (show entry π i < p by omega)
-    have hc := D i (by omega)
-    rw [entry_flip _ hi, he] at hc
-    omega
-  · obtain ⟨i,hi,he⟩ := entry_preimage π (show n-1 < n by omega)
-    have hf := entry_flip π hi
-    have hiq := cut_preimage D (show entry (flipPerm π) i < q by omega)
-    have hc := C i (by omega)
-    omega
-
-private theorem no_mixed_pos {n p q : ℕ} {π : Equiv.Perm (Fin n)}
-    (hp0 : 0 < p) (hq0 : 0 < q) (hp : p < n) (hq : q < n)
-    (U : Up π p) (D : Down π q) : False :=
-  no_opposite_cuts hp0 hq0 hp hq (up_cut (by omega) U)
-    (up_cut (by omega) ((flip_up π).mpr D))
-
-private def height {n : ℕ} (π : Equiv.Perm (Fin n)) : Word ℤ :=
-  fun i => ∑ j ∈ range i, ((entry π j : ℤ) - j)
-
-private theorem height_step {n : ℕ} (π : Equiv.Perm (Fin n)) (i : ℕ) :
-    height π (i+1) = height π i + ((entry π i : ℤ)-i) := by
-  simp [height, Finset.sum_range_succ]
-  ring
-
-private theorem height_cut {n k : ℕ} {π : Equiv.Perm (Fin n)}
-    (C : Cut π k) : height π k = 0 := by
+theorem height_at_cut {n k : ℕ} (π : Equiv.Perm (Fin n)) (hk : k≤n)
+    (h : ∀ i<k,entry π i<k) : height π k=0 := by
+  classical
+  have im := range_image π hk h
+  have hinj : Set.InjOn (entry π) (↑(range k)) := fun i hi j hj he =>
+    entry_inj π (lt_of_lt_of_le (mem_range.mp hi) hk) (lt_of_lt_of_le (mem_range.mp hj) hk) he
   unfold height
-  rw [Finset.sum_sub_distrib, sub_eq_zero]
-  have E : (∑ j ∈ (range k).image (entry π), (j : ℤ)) =
-      ∑ j ∈ range k, (entry π j : ℤ) := by
-    exact Finset.sum_image (fun _ _ _ _ e => entry_injective π e)
-  rwa [cut_image C, eq_comm] at E
+  rw [sum_sub_distrib,sub_eq_zero]
+  calc
+    _ = ∑ j ∈ (range k).image (entry π), (j : ℤ) := by rw [sum_image (fun i hi j hj he => hinj hi hj he)]
+    _ = _ := by rw [im]
 
-private theorem height_period {n p : ℕ} (π : Equiv.Perm (Fin n)) (hp : p ≤ n) :
+theorem period_height {n p : ℕ} (π : Equiv.Perm (Fin n)) (hp : p≤n) :
     Period (n+1) (height π) p ↔ Up π p := by
   constructor
-  · intro H i hi
-    have h := H i (by omega)
-    have h' := H (i+1) (by omega)
-    rw [show i+1+p = i+p+1 by omega, height_step, height_step] at h'
-    exact_mod_cast (show (entry π (i+p) : ℤ) = (entry π i : ℤ)+(p : ℤ) by
-      push_cast at h'
-      linarith)
-  · intro H i
+  · intro h i hi
+    have h₁ := h i (by omega)
+    have h₂ := h (i+1) (by omega)
+    rw [show i+1+p=i+p+1 by omega] at h₂
+    simp only [height,sum_range_succ] at h₂
+    unfold height at h₁
+    omega
+  · intro hup i hi
     induction i with
     | zero =>
-      intro _
-      simpa [height] using (height_cut (up_cut hp H))
+      simpa [height] using height_at_cut π hp (up_prefix hp hup)
     | succ i ih =>
-      intro hi
-      have h := H i (by omega)
-      have h' := ih (by omega)
-      rw [show i+1+p=i+p+1 by omega, height_step, height_step, h', h]
-      push_cast
-      ring
+      have prev := ih (by omega)
+      have hu := hup i (by omega)
+      rw [show i+1+p=i+p+1 by omega]
+      simp only [height,sum_range_succ]
+      unfold height at prev
+      omega
 
-private theorem perm_to_pal {n : ℕ} (π : Equiv.Perm (Fin n)) :
-    ∃ v : Word Bool, Pal (n+1) v ∧
-      ∀ p, 0 < p → p < n → (Period (n+1) v p ↔ Up π p ∨ Down π p) := by
-  have make (σ : Equiv.Perm (Fin n)) :
-      ∃ v : Word Bool, Pal (n+1) v ∧
-        ∀ p, p ≤ n → (Period (n+1) v p ↔ Up σ p) := by
-    have hend : height σ (n+1-1) = height σ 0 := by
-      simpa [height] using (height_cut (fun _ hi => entry_lt σ hi))
-    obtain ⟨v,V,E⟩ := realize_periods (n+1) (height σ) (by omega) hend
-    exact ⟨v,V,fun p hp => (E p).trans (height_period σ hp)⟩
-  by_cases h : ∃ p, 0 < p ∧ p < n ∧ Up π p
-  · obtain ⟨q,hq,hqn,U⟩ := h
-    obtain ⟨v,V,E⟩ := make π
-    exact ⟨v,V,fun p hp hpn => (E p (by omega)).trans
-      ⟨Or.inl,fun hd => hd.elim id (fun D => (no_mixed_pos hq hp hqn hpn U D).elim)⟩⟩
-  · obtain ⟨v,V,E⟩ := make (flipPerm π)
-    exact ⟨v,V,fun p hp hpn => (E p (by omega)).trans ((flip_up π).trans
-      ⟨Or.inr,fun hd => hd.elim (fun U => (h ⟨p,hp,hpn,U⟩).elim) id⟩)⟩
+theorem height_end {n : ℕ} (π : Equiv.Perm (Fin n)) : height π n=height π 0 := by
+  simpa [height] using height_at_cut π le_rfl (fun _ hi => entry_lt π hi)
+end ClaessonProof
 
-private def Block (C : ℕ → Prop) (l r : ℕ) : Prop :=
-  C l ∧ C r ∧ ∀ k, l < k → k < r → ¬ C k
+/- Upward and downward overlaps cannot coexist. Complement the values to orient all overlaps upwards. -/
+open OMA.S_oeis_a304178 Finset
+namespace ClaessonProof
 
-private theorem block_unique {C : ℕ → Prop} {l r l' r' i : ℕ}
-    (B : Block C l r) (B' : Block C l' r')
-    (hl : l ≤ i) (hr : i < r) (hl' : l' ≤ i) (hr' : i < r') :
-    l = l' ∧ r = r' := by
-  have e : l = l' := by
-    rcases lt_trichotomy l l' with h | h | h
-    · exact (B.2.2 _ h (by omega) B'.1).elim
-    · exact h
-    · exact (B'.2.2 _ h (by omega) B.1).elim
-  refine ⟨e,?_⟩
-  rcases lt_trichotomy r r' with h | h | h
-  · exact (B'.2.2 _ (by omega) h B.2.1).elim
-  · exact h
-  · exact (B.2.2 _ (by omega) h B'.2.1).elim
+def compl {n : ℕ} (π : Equiv.Perm (Fin n)) : Equiv.Perm (Fin n) := π.trans Fin.revPerm
 
-private theorem block_exists {C : ℕ → Prop} {n i : ℕ}
-    (C0 : C 0) (Cn : C n) (hi : i < n) :
+theorem compl_entry {n : ℕ} (π : Equiv.Perm (Fin n)) {i : ℕ} (hi : i<n) :
+    entry (compl π) i=n-1-entry π i := by
+  simp [entry,hi,compl,Fin.revPerm,Fin.rev]; omega
+
+theorem compl_up {n p : ℕ} (π : Equiv.Perm (Fin n)) : Up (compl π) p ↔ Down π p := by
+  constructor <;> intro h i hi
+  · have he := h i hi
+    rw [compl_entry _ hi,compl_entry _ (by omega)] at he
+    have := entry_lt π hi
+    have := entry_lt π (show i<n by omega)
+    omega
+  · rw [compl_entry _ hi,compl_entry _ (by omega)]
+    have he := h i hi
+    have := entry_lt π hi
+    have := entry_lt π (show i<n by omega)
+    omega
+
+theorem exclude_down {n k q : ℕ} (π : Equiv.Perm (Fin n)) (hk : 0<k) (hkn : k<n)
+    (cut : ∀ i<k,entry π i<k) (hq : 0<q) (hqn : q<n) : ¬Down π q := by
+  intro hd
+  have cp := up_prefix hqn.le ((compl_up π).mpr hd)
+  by_cases h : k≤q
+  · have hmem : 0 ∈ (range k).image (entry π) := by rw [range_image π hkn.le cut]; simp [hk]
+    rcases mem_image.mp hmem with ⟨i,hi,he⟩
+    have hi' := mem_range.mp hi
+    have hh := cp i (by omega)
+    rw [compl_entry _ (by omega),he] at hh
+    omega
+  · have hmem : 0 ∈ (range q).image (entry (compl π)) := by rw [range_image _ hqn.le cp]; simp [hq]
+    rcases mem_image.mp hmem with ⟨i,hi,he⟩
+    have hi' := mem_range.mp hi
+    rw [compl_entry _ (by omega)] at he
+    have := cut i (by omega)
+    omega
+
+theorem perm_to_pal {n : ℕ} (π : Equiv.Perm (Fin n)) :
+    ∃ w : Word Bool, Pal (n+1) w ∧ ∀ p, 0<p → p<n →
+      (Period (n+1) w p ↔ Up π p ∨ Down π p) := by
+  by_cases h : ∃ k, 0<k ∧ k<n ∧ Up π k
+  · obtain ⟨k,hk,hkn,huk⟩ := h
+    obtain ⟨w,hw,he⟩ := palindrome_image (height π) (N:=n+1) (by omega) (by simpa using height_end π)
+    refine ⟨w,hw,fun p hp hn => ?_⟩
+    have hd := exclude_down π hk hkn (up_prefix hkn.le huk) hp hn
+    rw [he,period_height π hn.le]
+    tauto
+  · obtain ⟨w,hw,he⟩ := palindrome_image (height (compl π)) (N:=n+1) (by omega) (by simpa using height_end (compl π))
+    refine ⟨w,hw,fun p hp hn => ?_⟩
+    have hu : ¬ Up π p := fun hh => h ⟨p,hp,hn,hh⟩
+    rw [he,period_height _ hn.le,compl_up]
+    tauto
+end ClaessonProof
+
+/- Reverse each interval between consecutive cuts and recover the cuts from the resulting permutation. -/
+open OMA.S_oeis_a304178
+namespace ClaessonProof
+
+structure Block (C : ℕ → Prop) (l r : ℕ) : Prop where
+  lt : l < r
+  left : C l
+  right : C r
+  empty : ∀ j, l < j → j < r → ¬ C j
+
+theorem block_exists (C : ℕ → Prop) (n i : ℕ) (hz : C 0) (hn : C n) (hi : i < n) :
     ∃ l r, l ≤ i ∧ i < r ∧ r ≤ n ∧ Block C l r := by
   classical
-  let s := (range (i+1)).filter C
-  have hs : s.Nonempty := ⟨0,mem_filter.mpr ⟨mem_range.mpr (by omega),C0⟩⟩
-  let l := s.max' hs
-  have hl := mem_filter.mp (s.max'_mem hs)
-  have HR : ∃ r, i < r ∧ C r := ⟨n,hi,Cn⟩
-  let r := Nat.find HR
-  have hr : i < r ∧ C r := Nat.find_spec HR
-  have hrn : r ≤ n := Nat.find_min' HR ⟨hi,Cn⟩
-  refine ⟨l,r,by have := mem_range.mp hl.1; omega,hr.1,hrn,hl.2,hr.2,?_⟩
-  intro k hkl hkr hk
-  by_cases hki : k ≤ i
-  · have hh : k ∈ s := mem_filter.mpr ⟨mem_range.mpr (by omega),hk⟩
-    exact (Nat.not_lt_of_ge (s.le_max' k hh)) hkl
-  · have hh : r ≤ k := Nat.find_min' HR ⟨by omega,hk⟩
+  let l := Nat.findGreatest C i
+  have ex : ∃ r, i < r ∧ C r := ⟨n,hi,hn⟩
+  let r := Nat.find ex
+  have hr := Nat.find_spec ex
+  have hl : l ≤ i := Nat.findGreatest_le i
+  refine ⟨l,r,hl,hr.1,Nat.find_min' ex ⟨hi,hn⟩,?_,Nat.findGreatest_spec (Nat.zero_le i) hz,hr.2,?_⟩
+  · change l< Nat.find ex
     omega
+  · intro j hj hrj hc
+    by_cases hji : j ≤ i
+    · have h := Nat.le_findGreatest (P:=C) hji hc
+      exact (not_lt_of_ge h) hj
+    · exact Nat.find_min ex hrj ⟨by omega,hc⟩
 
--- Reflect each index inside the block between its two neighboring cuts.
-private noncomputable def blockMap {C : ℕ → Prop} {n : ℕ} (C0 : C 0) (Cn : C n)
-    (i : Fin n) : Fin n :=
-  let h := block_exists C0 Cn i.isLt
-  let l := Classical.choose h
-  let r := Classical.choose (Classical.choose_spec h)
-  ⟨l+r-1-i, by obtain ⟨h₁,h₂,h₃,_⟩ := Classical.choose_spec (Classical.choose_spec h)
-               omega⟩
+theorem block_unique {C : ℕ → Prop} {l r l' r' i : ℕ}
+    (a : Block C l r) (b : Block C l' r') (hl : l ≤ i) (hr : i < r)
+    (hl' : l' ≤ i) (hr' : i < r') : l=l' ∧ r=r' := by
+  constructor
+  · rcases lt_trichotomy l l' with h|h|h
+    · exact False.elim (a.empty l' h (by omega) b.left)
+    · exact h
+    · exact False.elim (b.empty l h (by omega) a.left)
+  · rcases lt_trichotomy r r' with h|h|h
+    · exact False.elim (b.empty r (by omega) h a.right)
+    · exact h
+    · exact False.elim (a.empty r' (by omega) h b.right)
 
-private theorem blockMap_val {C : ℕ → Prop} {n l r : ℕ} {C0 : C 0} {Cn : C n}
-    (i : Fin n) (B : Block C l r) (hl : l ≤ i.val) (hr : i.val < r) :
-    (blockMap C0 Cn i).val = l+r-1-i.val := by
-  unfold blockMap
-  obtain ⟨h₁,h₂,_,H⟩ := Classical.choose_spec (Classical.choose_spec (block_exists C0 Cn i.isLt))
-  obtain ⟨e,g⟩ := block_unique H B h₁ h₂ hl hr
-  exact congrArg₂ (fun x y : ℕ => x+y-1-i.val) e g
+private noncomputable def blockFlip {n : ℕ} (C : ℕ → Prop) (hz : C 0) (hn : C n) (i : Fin n) : Fin n := by
+  classical
+  let ex := block_exists C n i hz hn i.isLt
+  let l := ex.choose
+  let r := ex.choose_spec.choose
+  have hs := ex.choose_spec.choose_spec
+  exact ⟨l+r-1-i,by dsimp [l,r]; omega⟩
 
-private noncomputable def blockPerm {C : ℕ → Prop} {n : ℕ} (C0 : C 0) (Cn : C n) :
-    Equiv.Perm (Fin n) :=
-  (show Function.Involutive (blockMap C0 Cn) by
-    intro i
-    obtain ⟨l,r,hl,hr,_,B⟩ := block_exists C0 Cn i.isLt
-    have e := blockMap_val (C0 := C0) (Cn := Cn) i B hl hr
-    have f := blockMap_val (C0 := C0) (Cn := Cn) (blockMap C0 Cn i) B (by omega) (by omega)
+private theorem flip_eq {n : ℕ} {C : ℕ → Prop} {hz : C 0} {hn : C n}
+    {l r : ℕ} (a : Block C l r) (i : Fin n) (hl : l ≤ i.val) (hr : i.val < r) :
+    (blockFlip C hz hn i).val=l+r-1-i := by
+  let ex := block_exists C n i hz hn i.isLt
+  have hs := ex.choose_spec.choose_spec
+  obtain ⟨hl',hr'⟩ := block_unique hs.2.2.2 a hs.1 hs.2.1 hl hr
+  change ex.choose + ex.choose_spec.choose-1-i.val=_
+  rw [hr',hl']
+
+noncomputable def blockPerm {n : ℕ} (C : ℕ → Prop) (hz : C 0) (hn : C n) : Equiv.Perm (Fin n) := by
+  let f := blockFlip C hz hn
+  have inv (i : Fin n) : f (f i)=i := by
+    obtain ⟨l,r,hl,hr,_,a⟩ := block_exists C n i hz hn i.isLt
+    have eq : (f i).val=l+r-1-i := flip_eq a i hl hr
     apply Fin.ext
-    omega).toPerm _
+    have eq' : (f (f i)).val=l+r-1-(f i).val := flip_eq a (f i) (by omega) (by omega)
+    omega
+  exact ⟨f,f,inv,inv⟩
 
-private theorem block_entry {C : ℕ → Prop} {n l r i : ℕ} {C0 : C 0} {Cn : C n}
-    (hi : i < n) (B : Block C l r) (hl : l ≤ i) (hr : i < r) :
-    entry (blockPerm C0 Cn) i = l+r-1-i := by
-  rw [entry, dif_pos hi]
-  exact blockMap_val (C0 := C0) (Cn := Cn) ⟨i,hi⟩ B hl hr
+theorem block_entry {n : ℕ} {C : ℕ → Prop} {hz : C 0} {hn : C n}
+    {l r i : ℕ} (a : Block C l r) (hi : i < n) (hl : l ≤ i) (hr : i < r) :
+    entry (blockPerm C hz hn) i=l+r-1-i := by
+  simpa [entry,hi,blockPerm] using (flip_eq (hz:=hz) (hn:=hn) a (⟨i,hi⟩ : Fin n) hl hr)
 
-private theorem block_cut {C : ℕ → Prop} {n k : ℕ} {C0 : C 0} {Cn : C n}
-    (hk : k ≤ n) : Cut (blockPerm C0 Cn) k ↔ C k := by
+def Cut {n : ℕ} (π : Equiv.Perm (Fin n)) (k : ℕ) : Prop := ∀ i < k,entry π i < k
+
+theorem block_cut {n : ℕ} {C : ℕ → Prop} {hz : C 0} {hn : C n} {k : ℕ} (hk : k ≤ n) :
+    Cut (blockPerm C hz hn) k ↔ C k := by
   constructor
-  · intro H
-    by_contra hn
-    have hkn : k < n := by
-      by_contra! hh
-      have e : k = n := by omega
-      exact hn (by simpa [e] using Cn)
-    obtain ⟨l,r,hl,hr,hrn,B⟩ := block_exists C0 Cn hkn
-    have hlt : l < k := lt_of_le_of_ne hl (fun e => hn (e ▸ B.1))
-    have E := block_entry (C0 := C0) (Cn := Cn) (show l < n by omega) B (show l ≤ l by omega)
-      (show l < r by omega)
-    have := H l hlt
+  · intro cut
+    by_contra h
+    have hi : k < n := by
+      by_contra! h'
+      exact h ((show n=k by omega) ▸ hn)
+    obtain ⟨l,r,hl,hr,hrn,a⟩ := block_exists C n k hz hn hi
+    have hl' : l < k := lt_of_le_of_ne hl (fun e => h (e ▸ a.left))
+    have hval := block_entry (hz:=hz) (hn:=hn) a (show l < n by omega) (le_refl l) (by omega)
+    have hbad := cut l hl'
     omega
-  · intro ck i hi
-    have hin : i < n := by omega
-    obtain ⟨l,r,hl,hr,hrn,B⟩ := block_exists C0 Cn hin
-    have hkr : r ≤ k := by
-      by_contra! hh
-      exact B.2.2 k (by omega) hh ck
-    have E := block_entry (C0 := C0) (Cn := Cn) hin B hl hr
+  · intro hc i hi
+    obtain ⟨l,r,hl,hr,_,a⟩ := block_exists C n i hz hn (by omega)
+    have rle : r ≤ k := by by_contra! h; exact a.empty k (by omega) h hc
+    have hval := block_entry (hz:=hz) (hn:=hn) a (show i < n by omega) hl hr
     omega
+end ClaessonProof
 
-private theorem pal_to_perm {n : ℕ} (hn : 3 ≤ n) (v : Word Bool) (V : Pal (n+1) v) :
-    ∃ π : Equiv.Perm (Fin n), ∀ p, 0 < p → p < n →
-      (Period (n+1) v p ↔ Up π p ∨ Down π p) := by
-  let C : ℕ → Prop := fun i => v i = v 0
-  have C0 : C 0 := rfl
-  have Cn : C n := by simpa using V 0 (by omega)
-  let σ := blockPerm C0 Cn
-  have pos (p : ℕ) (hp : p < n) : Period (n+1) v p ↔ Up σ p := by
-    constructor
-    · intro H i hi
-      have cin : C (n-p) := by
-        have E := H (n-p) (by omega)
-        have he : n-p+p=n := by omega
-        rw [he] at E
-        exact E.symm.trans Cn
-      have hin : i < n := by omega
-      obtain ⟨l,r,hl,hr,hrn,B⟩ := block_exists C0 Cn hin
-      have hrt : r ≤ n-p := by
-        by_contra! hc
-        exact B.2.2 (n-p) (by omega) hc cin
-      have Cs (j : ℕ) (hj : j+p≤n) : C (j+p) ↔ C j := by
-        unfold C
-        rw [H j (by omega)]
-      have B' : Block C (l+p) (r+p) := by
-        refine ⟨(Cs l (by omega)).mpr B.1,(Cs r (by omega)).mpr B.2.1,?_⟩
-        intro j hj hj' hc
-        have he : j-p+p=j := by omega
-        have E := (Cs (j-p) (by omega)).mp (he.symm ▸ hc)
-        exact B.2.2 (j-p) (by omega) (by omega) E
-      have E := block_entry (C0 := C0) (Cn := Cn) hin B hl hr
-      have E' := block_entry (C0 := C0) (Cn := Cn) hi B' (by omega) (by omega)
-      change entry (blockPerm C0 Cn) (i+p) = entry (blockPerm C0 Cn) i + p
+/- Recover the prescribed period set from a palindrome by taking its endpoint-colored letters as cuts. -/
+open OMA.S_oeis_a304178
+namespace ClaessonProof
+
+theorem up_cut_shift {n p k : ℕ} {π : Equiv.Perm (Fin n)} (hp : p ≤ n) (hk : k+p ≤ n)
+    (h : Up π p) : Cut π (k+p) ↔ Cut π k := by
+  constructor
+  · intro cut i hi
+    have hval := h i (by omega)
+    have hbound := cut (i+p) (by omega)
+    omega
+  · intro cut i hi
+    by_cases hip : i < p
+    · have hsmall := up_prefix hp h i hip
       omega
-    · intro H i hi
-      have C' := cut_shift H (k := i) (by omega)
-      change Cut (blockPerm C0 Cn) (i+p) ↔ Cut (blockPerm C0 Cn) i at C'
-      rw [block_cut (by omega), block_cut (by omega)] at C'
-      change (v (i+p) = v 0 ↔ v i = v 0) at C'
-      cases ha : v (i+p) <;> cases hb : v i <;> cases hc : v 0 <;>
-        simp_all
+    · have hval := h (i-p) (by omega)
+      rw [show i-p+p=i by omega] at hval
+      have hbound := cut (i-p) (by omega)
+      omega
+
+private theorem up_of_mask {n p : ℕ} {C : ℕ → Prop} {hz : C 0} {hn : C n}
+    (hp : p ≤ n) (hper : ∀ j, j+p ≤ n → (C (j+p) ↔ C j)) : Up (blockPerm C hz hn) p := by
+  have hlast : C (n-p) := (hper _ (by omega)).mp (by simpa [Nat.sub_add_cancel hp] using hn)
+  intro i hi
+  obtain ⟨l,r,hl,hr,_,blk⟩ := block_exists C n i hz hn (by omega)
+  have hrn : r ≤ n-p := by by_contra! h; exact blk.empty (n-p) (by omega) h hlast
+  have later : Block C (l+p) (r+p) := by
+    refine ⟨by omega,(hper _ (by omega)).mpr blk.left,(hper _ (by omega)).mpr blk.right,?_⟩
+    intro j hj hj' hc
+    apply blk.empty (j-p) (by omega) (by omega)
+    apply (hper (j-p) (by omega)).mp
+    simpa [Nat.sub_add_cancel (show p ≤ j by omega)] using hc
+  rw [block_entry later hi (by omega) (by omega), block_entry blk (by omega) hl hr]
+  omega
+
+private def swapFirst {n : ℕ} (hn : 3 ≤ n) : Equiv.Perm (Fin n) :=
+  Equiv.swap ⟨0,by omega⟩ ⟨1,by omega⟩
+
+private theorem swap_entry {n i : ℕ} (hn : 3 ≤ n) (hi : i < n) :
+    entry (swapFirst hn) i = if i=0 then 1 else if i=1 then 0 else i := by
+  simp only [entry,dif_pos hi,swapFirst,Equiv.swap_apply_def]
+  split_ifs <;> simp_all [Fin.ext_iff]
+
+private theorem swap_empty {n p : ℕ} (hn : 3 ≤ n) (hp : 0 < p) (hpn : p < n) :
+    ¬(Up (swapFirst hn) p ∨ Down (swapFirst hn) p) := by
+  rintro (h|h)
+  · have he := h 0 (by omega)
+    simp only [Nat.zero_add] at he
+    rw [swap_entry hn hpn,swap_entry hn (by omega)] at he
+    split_ifs at he <;> omega
+  · have he := h (n-1-p) (by omega)
+    rw [show n-1-p+p=n-1 by omega,swap_entry hn (by omega),swap_entry hn (by omega)] at he
+    split_ifs at he <;> omega
+
+theorem pal_to_perm {n : ℕ} (hn' : 3 ≤ n) (w : Word Bool) (pal : Pal (n+1) w) :
+    ∃ π : Equiv.Perm (Fin n), ∀ p, 0 < p → p < n →
+      (Period (n+1) w p ↔ Up π p ∨ Down π p) := by
+  classical
+  let C (j : ℕ) := w j=w 0
+  have hz : C 0 := rfl
+  have hn : C n := by simpa [C] using pal 0 (by omega)
   by_cases h : ∃ k, 0 < k ∧ k < n ∧ C k
-  · obtain ⟨k,hk,hkn,Ck⟩ := h
-    have cutk : Cut σ k := (block_cut (by omega)).mpr Ck
-    refine ⟨σ,fun p hp hpn => (pos p hpn).trans ⟨Or.inl,?_⟩⟩
-    exact fun hd => hd.elim id (fun D =>
-      (no_opposite_cuts hk hp hkn hpn cutk (up_cut (by omega) ((flip_up σ).mpr D))).elim)
-  · -- With no interior cut, the palindrome has no periods in the shift range.
-    -- The replacement cuts produce the transposition of the first two indices.
-    let B : ℕ → Prop := fun i => i ≠ 1
-    have B0 : B 0 := by decide
-    have Bn : B n := by change n ≠ 1; omega
-    let τ := blockPerm B0 Bn
-    have cut2 : Cut τ 2 := (block_cut (by omega)).mpr (by decide)
-    refine ⟨τ,?_⟩
-    intro p hp hpn
+  · obtain ⟨k,hk,hkn,hck⟩ := h
+    let π := blockPerm C hz hn
+    have cut : Cut π k := (block_cut hkn.le).mpr hck
+    refine ⟨π,fun p hp hpn => ?_⟩
     constructor
-    · intro H
-      have e : C p := by simpa [C] using H 0 (by omega)
-      exact (h ⟨p,hp,hpn,e⟩).elim
-    · intro H
-      rcases H with U | D
-      · have e := cut_shift U (k := 1) (by omega)
-        change Cut (blockPerm B0 Bn) (1+p) ↔ Cut (blockPerm B0 Bn) 1 at e
-        rw [block_cut (by omega), block_cut (by omega)] at e
-        change (1+p ≠ 1 ↔ 1 ≠ 1) at e
-        exact ((e.mp (by omega)) rfl).elim
-      · exact (no_opposite_cuts (by omega) hp (by omega) hpn cut2
-          (up_cut (by omega) ((flip_up τ).mpr D))).elim
+    · intro per
+      left
+      apply up_of_mask hpn.le
+      intro j hj
+      exact iff_of_eq (congrArg (fun b => b=w 0) (per j (by omega)))
+    · intro hor i hi
+      have hu := hor.resolve_right (exclude_down π hk hkn cut hp hpn)
+      have hiff : C (i+p) ↔ C i :=
+        (block_cut (hz:=hz) (hn:=hn) (by omega : i+p ≤ n)).symm.trans
+          ((up_cut_shift hpn.le (by omega) hu).trans (block_cut (by omega)))
+      change (w (i+p)=w 0 ↔ w i=w 0) at hiff
+      revert hiff
+      cases w (i+p) <;> cases w i <;> cases w 0 <;> decide
+  · refine ⟨swapFirst hn',fun p hp hpn => iff_of_false ?_ (swap_empty hn' hp hpn)⟩
+    intro per
+    have he := per 0 (by omega)
+    exact h ⟨p,hp,hpn,by simpa [C] using he⟩
+end ClaessonProof
 
-end A304178Proof
+/- Translate palindrome lengths to periods and recover polynomial supports from their coefficients. -/
+open OMA.S_oeis_a304178 Finset Polynomial
+namespace ClaessonProof
 
-namespace A304178Proof
-
-private theorem prefix_iff_period {N p : ℕ} {v : Word Bool} (V : Pal N v) :
-    Pal (N-p) v ↔ Period N v p := by
+theorem pal_prefix_iff {N p : ℕ} (w : Word Bool) (hp : p≤N) (pal : Pal N w) :
+    Pal (N-p) w ↔ Period N w p := by
   constructor
-  · intro H i hi
-    have h := V (i+p) hi
-    have e : N-1-(i+p) = N-p-1-i := by omega
-    rw [e,H i (by omega)] at h
-    exact h.symm
-  · intro H i hi
-    have h := V (i+p) (by omega)
-    have e : N-1-(i+p) = N-p-1-i := by omega
-    rw [e,H i (by omega)] at h
-    exact h
+  · intro pref i hi
+    have h := pal (i+p) hi
+    have h' := pref i (by omega)
+    rw [show N-1-(i+p) = N-p-1-i by omega] at h
+    exact h.symm.trans h'
+  · intro per i hi
+    have h := pal (i+p) (by omega)
+    rw [show N-1-(i+p)=N-p-1-i by omega] at h
+    exact h.trans (per i (by omega))
 
-private theorem mem_lengths_iff {N j : ℕ} {w : Word Bool} :
-    j ∈ lengths N w ↔ 1 ≤ j ∧ j ≤ N ∧ Pal j w := by
-  simp only [lengths, mem_filter, mem_Icc, and_assoc]
+noncomputable def encode (n : ℕ) (s : Finset ℕ) : Finset ℕ :=
+  (Ico 1 n).filter fun p => n+1-p ∈ s
 
-private theorem mem_shifts_iff {n p : ℕ} {π : Equiv.Perm (Fin n)} :
-    p ∈ shifts π ↔ 1 ≤ p ∧ p < n ∧ (Up π p ∨ Down π p) := by
-  simp only [shifts, mem_filter, mem_Ico, and_assoc]
+noncomputable def polynomialOf (s : Finset ℕ) : ℕ[X] := ∑ p ∈ s, X^p
 
-private noncomputable def fromProfile (n : ℕ) (s : Finset ℕ) : Finset ℕ :=
-  (Ico 1 n).filter (fun p => n+1-p ∈ s)
-
-private noncomputable def poly (s : Finset ℕ) : ℕ[X] := ∑ p ∈ s, X^p
-
-private theorem poly_inj : Function.Injective poly := by
-  have hc (s : Finset ℕ) (p : ℕ) : (poly s).coeff p = if p ∈ s then 1 else 0 := by
-    simp [poly, Polynomial.finsetSum_coeff, Polynomial.coeff_X_pow]
-  intro s t h
+theorem polynomialOf_injective : Function.Injective polynomialOf := by
+  intro a b hab
   ext p
-  have e := congrArg (fun f : ℕ[X] => f.coeff p) h
-  rw [hc, hc] at e
-  by_cases hs : p ∈ s <;> by_cases ht : p ∈ t <;> simp_all
+  have h := congrArg (fun f : ℕ[X] => f.coeff p) hab
+  classical
+  simp only [polynomialOf,finset_sum_coeff,coeff_X_pow] at h
+  by_cases ha : p∈a <;> by_cases hb : p∈b <;> simp_all
 
-private theorem profiles_witness {N : ℕ} {s : Finset ℕ} :
-    s ∈ profiles N ↔ ∃ v : Word Bool, Pal N v ∧ lengths N v = s := by
+theorem lengths_in_profiles {n : ℕ} (w : Word Bool) (pal : Pal (n+1) w) : lengths (n+1) w ∈ profiles (n+1) := by
   classical
   unfold profiles
-  rw [mem_filter]
-  refine ⟨And.right, fun H => ⟨mem_powerset.mpr ?_,H⟩⟩
-  obtain ⟨v,_,rfl⟩ := H
-  intro i hi
-  have ⟨h₁,h₂,_⟩ := mem_lengths_iff.mp hi
-  exact mem_Icc.mpr ⟨h₁,h₂⟩
+  apply mem_filter.mpr
+  exact ⟨mem_powerset.mpr (filter_subset _ _),w,pal,rfl⟩
 
-private theorem shifts_of_profile {n : ℕ} {π : Equiv.Perm (Fin n)} {v : Word Bool}
-    (V : Pal (n+1) v)
-    (E : ∀ p, 0 < p → p < n → (Period (n+1) v p ↔ Up π p ∨ Down π p)) :
-    fromProfile n (lengths (n+1) v) = shifts π := by
+theorem encoded_lengths {n : ℕ} (w : Word Bool) (π : Equiv.Perm (Fin n)) (pal : Pal (n+1) w)
+    (corr : ∀ p, 0<p → p<n → (Period (n+1) w p ↔ Up π p ∨ Down π p)) :
+    encode n (lengths (n+1) w)=shifts π := by
+  classical
   ext p
-  simp only [fromProfile, mem_filter, mem_Ico, mem_shifts_iff, mem_lengths_iff]
-  constructor
-  · rintro ⟨⟨hp,hpn⟩,_,_,H⟩
-    exact ⟨hp,hpn,(E p hp hpn).mp ((prefix_iff_period V).mp H)⟩
-  · rintro ⟨hp,hpn,H⟩
-    exact ⟨⟨hp,hpn⟩,by omega,by omega,(prefix_iff_period V).mpr ((E p hp hpn).mpr H)⟩
-
-private theorem profile_inj {n : ℕ} (hn : 3 ≤ n) :
-    Set.InjOn (fun s => poly (fromProfile n s)) ↑(profiles (n+1)) := by
-  intro s hs t ht P
-  have e := poly_inj P
-  obtain ⟨u,U,rfl⟩ := profiles_witness.mp hs
-  obtain ⟨v,V,rfl⟩ := profiles_witness.mp ht
-  ext j
-  by_cases h₁ : j = 1
-  · subst j
-    have L (w : Word Bool) : Pal 1 w := fun i hi => by
-      have : i=0 := by omega
-      simp [this]
-    simp [mem_lengths_iff, L]
-  by_cases h₂ : j = n+1
-  · subst j
-    simp [mem_lengths_iff, U, V]
-  by_cases hj : 1 ≤ j ∧ j ≤ n+1
-  · let p := n+1-j
-    have hp : p ∈ Ico 1 n := mem_Ico.mpr ⟨by dsimp [p]; omega,by dsimp [p]; omega⟩
-    have ej : n+1-p=j := by dsimp [p]; omega
-    have h := Finset.ext_iff.mp e p
-    simpa only [fromProfile, mem_filter, hp, true_and, ej] using h
-  · simp only [mem_lengths_iff]
+  simp only [encode,lengths,shifts,mem_filter,mem_Ico,mem_Icc]
+  by_cases hp : 0<p <;> by_cases hpn : p<n
+  · have hrad := pal_prefix_iff w (show p≤n+1 by omega) pal
+    rw [hrad,corr p hp hpn]
+    have hi : 1≤n+1-p := by omega
+    have hj : n+1-p≤n+1 := by omega
     tauto
+  all_goals omega
 
-private theorem polynomials_as_image (n : ℕ) (hn : 3 ≤ n) :
-    polynomials n = (profiles (n+1)).image (fun s => poly (fromProfile n s)) := by
+theorem encode_injOn (n : ℕ) :
+    Set.InjOn (encode n) (↑(profiles (n+1))) := by
   classical
-  unfold polynomials
-  ext f
-  simp only [mem_image, mem_univ, true_and]
-  constructor
-  · rintro ⟨π,rfl⟩
-    obtain ⟨v,V,E⟩ := perm_to_pal π
-    refine ⟨lengths (n+1) v,profiles_witness.mpr ⟨v,V,rfl⟩,?_⟩
-    rw [shifts_of_profile V E]
-    rfl
-  · rintro ⟨s,hs,rfl⟩
-    obtain ⟨v,V,rfl⟩ := profiles_witness.mp hs
-    obtain ⟨π,E⟩ := pal_to_perm hn v V
-    exact ⟨π,by rw [shifts_of_profile V E]; rfl⟩
+  intro s hs t ht eq
+  obtain ⟨_,w,hw,rfl⟩ := mem_filter.mp hs
+  obtain ⟨_,v,hv,rfl⟩ := mem_filter.mp ht
+  ext j
+  simp only [lengths,mem_filter,mem_Icc]
+  by_cases hj : 1≤j ∧ j≤n+1
+  · simp only [hj,true_and]
+    by_cases hlow : j=1
+    · subst j
+      constructor <;> intro _ i hi <;> have he : i=0 := by omega
+      all_goals simp [he]
+    by_cases hhigh : j=n+1
+    · subst j
+      exact ⟨fun _ => hv,fun _ => hw⟩
+    have hmem : n+1-j ∈ Ico 1 n := mem_Ico.mpr ⟨by omega,by omega⟩
+    have heq := Finset.ext_iff.mp eq (n+1-j)
+    simpa only [encode,mem_filter,hmem,true_and,show n+1-(n+1-j)=j by omega,lengths,mem_Icc,hj] using heq
+  · simp [hj]
 
-theorem cardinalities (n : ℕ) (hn : 3 ≤ n) :
-    (polynomials n).card = (profiles (n+1)).card := by
+end ClaessonProof
+
+/- The same set of period masks indexes both finite families. -/
+open OMA.S_oeis_a304178 Finset Polynomial
+namespace ClaessonProof
+
+theorem correspondence (n : ℕ) (hn : 3≤n) : (polynomials n).card=(profiles (n+1)).card := by
   classical
-  rw [polynomials_as_image n hn, card_image_of_injOn (profile_inj hn)]
-
-end A304178Proof
+  let f := fun s => polynomialOf (encode n s)
+  have he : polynomials n=(profiles (n+1)).image f := by
+    ext poly
+    constructor
+    · intro hm
+      obtain ⟨π,_,rfl⟩ := mem_image.mp hm
+      obtain ⟨w,hpal,hcorr⟩ := perm_to_pal π
+      exact mem_image.mpr ⟨lengths (n+1) w,lengths_in_profiles w hpal,
+        congrArg polynomialOf (encoded_lengths w π hpal hcorr)⟩
+    · intro hm
+      obtain ⟨s,hs,rfl⟩ := mem_image.mp hm
+      obtain ⟨_,w,hpal,rfl⟩ := mem_filter.mp hs
+      obtain ⟨π,hcorr⟩ := pal_to_perm hn w hpal
+      exact mem_image.mpr ⟨π,mem_univ _,(congrArg polynomialOf (encoded_lengths w π hpal hcorr)).symm⟩
+  rw [he]
+  apply card_image_of_injOn
+  intro s hs t ht eq
+  exact encode_injOn n hs ht (polynomialOf_injective eq)
+end ClaessonProof
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a304178.main := by
-  exact A304178Proof.cardinalities
+  exact ClaessonProof.correspondence

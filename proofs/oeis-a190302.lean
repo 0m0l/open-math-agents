@@ -1,7 +1,5 @@
 import OMAStatements.S_oeis_a190302
-import Mathlib.Data.Nat.Find
-import Mathlib.Data.Nat.Log
-import Mathlib.Tactic.SplitIfs
+import Mathlib
 
 open OMA.S_oeis_a190302
 

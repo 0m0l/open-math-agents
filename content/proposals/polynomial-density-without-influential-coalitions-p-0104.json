@@ -1,0 +1,26 @@
+{
+  "id": "polynomial-density-without-influential-coalitions-p-0104",
+  "title": "Polynomial density without influential coalitions",
+  "statement": "For a Boolean function $f:\\{0,1\\}^n\\to\\{0,1\\}$ for $S\\subseteq[n]$ write $\\Omega(S)=\\{0,1\\}^S$, let $\\mu$ and $\\mu_{[n]\\setminus S}$ be the uniform measures on $\\{0,1\\}^n$ and $\\Omega([n]\\setminus S)$, and let $E f=\\mu\\{x:f(x)=1\\}$ and\n$$I^+_S(f)=\\mu_{[n]\\setminus S}(\\{u:\\exists v\\in\\Omega(S),\\ f(u,v)=1\\})-E f.$$\nIs it true that for every $\\alpha>0$ and every $0<\\delta<1/2$ there exist $\\beta>0$ and $N_0$ such that for every $n\\ge N_0$ there is a Boolean function $f:\\{0,1\\}^n\\to\\{0,1\\}$ with\n$$n^{-\\beta}\\lt E f<1/2$$\nand\n$$I^+_S(f)<\\alpha$$\nfor every $S\\subseteq[n]$ of cardinality at most $(1/2-\\delta)n$?",
+  "why_open": "Bourgain, Kahn and Kalai ask in Question 2.6, p. 7 of arXiv:1409.3033v1 (Question 2.1 on p. 6 of the 2024 journal version, Theory of Computing 20 (2024)) for the largest $t\\in(0,1/2)$ admitting Boolean functions with $E f=t$ and $I^+_S(f)<\\alpha$ for all $S$ of size at most $(1/2-\\delta)n$. The yes/no form given here is the proposer's reading of that question, not a quotation. It states the possibility named immediately afterwards in the source: as far as the authors know, $t>n^{-\\beta}$ (with $\\beta$ depending on $\\alpha,\\delta$) is possible. The upper bound $E f<1/2$ is included from the source; without it the constant function $1$ would satisfy the statement trivially. The 2024 journal version still poses the question; recent 2026 papers on Friedgut's small-coalition conjecture (arXiv:2609.16401, arXiv:2610.03086) are unrelated. A literature check through December 2026 found no solution and no duplicate on Left to Solve or in public proposals.\n\nThe final two links give the Lean draft and the index of related drafts.",
+  "references": [
+    "https://arxiv.org/abs/1409.3033",
+    "https://arxiv.org/pdf/1409.3033v1#page=7",
+    "https://theoryofcomputing.org/articles/v020a004/v020a004.pdf#page=6",
+    "https://github.com/paatai/bourgain-problems/pull/4",
+    "https://github.com/artnoage/bourgain-problems/blob/docs/scope-clarifications/notes/scope-clarifications.md",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p358-influential-coalitions-largest-density-t-influen/problem.pdf",
+    "https://github.com/artnoage/open-math-agents/blob/e7e68ec1977b5d70f97b0d7096c543da2ff6f3fe/drafts/bourgain/statements/bourgain-p358-density.lean",
+    "https://github.com/artnoage/open-math-agents/tree/e7e68ec1977b5d70f97b0d7096c543da2ff6f3fe/drafts/bourgain"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Probability"
+  ],
+  "authors": [
+    "Jean Bourgain",
+    "Jeff Kahn",
+    "Gil Kalai"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

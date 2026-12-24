@@ -1,55 +1,32 @@
 import OMAStatements.S_mo_293715
-import Mathlib
-
-namespace OMA.MO293715
-
-open OMA.S_mo_293715
-
-open OMA.S_mo_293715
-
-theorem main' : 
-    ∀ (M : Type) [Monoid M],
-    Function.Bijective (shear (M := M)) ↔ ∀ x : M, ∃ y : M, x * y = 1 ∧ y * x = 1
-    := by
-  intro M _
-  constructor
-  · intro hb x
-    have hr : ∀ a : M, ∃ b : M, a * b = 1 := by
-      intro a
-      obtain ⟨p, hp⟩ := hb.2 (a, 1)
-      obtain ⟨k1, k2⟩ := Prod.ext_iff.mp hp
-      have h1 : p.1 = a := k1
-      have h2 : p.1 * p.2 = 1 := k2
-      exact ⟨p.2, by rw [← h1]; exact h2⟩
-    obtain ⟨y, hy⟩ := hr x
-    obtain ⟨z, hz⟩ := hr y
-    have hxz : x = z := by
-      calc x = x * (y * z) := by rw [hz, mul_one]
-        _ = (x * y) * z := (mul_assoc x y z).symm
-        _ = z := by rw [hy, one_mul]
-    exact ⟨y, hy, by rw [hxz]; exact hz⟩
-  · intro h
-    constructor
-    · intro p q hpq
-      obtain ⟨k1, k2⟩ := Prod.ext_iff.mp hpq
-      have h1 : p.1 = q.1 := k1
-      have h2 : p.1 * p.2 = q.1 * q.2 := k2
-      obtain ⟨y, _, hy⟩ := h p.1
-      have h3 : p.2 = q.2 := by
-        calc p.2 = (y * p.1) * p.2 := by rw [hy, one_mul]
-          _ = y * (p.1 * p.2) := mul_assoc y p.1 p.2
-          _ = y * (q.1 * q.2) := by rw [h2]
-          _ = y * (p.1 * q.2) := by rw [h1]
-          _ = (y * p.1) * q.2 := (mul_assoc y p.1 q.2).symm
-          _ = q.2 := by rw [hy, one_mul]
-      exact Prod.ext h1 h3
-    · intro q
-      obtain ⟨y, hy, _⟩ := h q.1
-      refine ⟨(q.1, y * q.2), Prod.ext rfl ?_⟩
-      show q.1 * (y * q.2) = q.2
-      rw [← mul_assoc, hy, one_mul]
-
-end OMA.MO293715
 
 theorem OMA.solution : type_of% @OMA.S_mo_293715.main := by
-  exact OMA.MO293715.main'
+  intro M _
+  constructor
+  · intro ⟨hinj, hsurj⟩ x
+    obtain ⟨⟨x', y⟩, h⟩ := hsurj (x, 1)
+    simp only [OMA.S_mo_293715.shear, Prod.mk.injEq] at h
+    rcases h with ⟨rfl, hxy⟩
+    refine ⟨y, hxy, ?_⟩
+    have heq : OMA.S_mo_293715.shear (x', y * x') = OMA.S_mo_293715.shear (x', 1) := by
+      simp [OMA.S_mo_293715.shear, ← mul_assoc, hxy]
+    exact congrArg Prod.snd (hinj heq)
+  · intro hinv
+    refine ⟨?_, ?_⟩
+    · intro ⟨x₁, y₁⟩ ⟨x₂, y₂⟩ h
+      simp only [OMA.S_mo_293715.shear, Prod.mk.injEq] at h
+      rcases h with ⟨rfl, hmul⟩
+      obtain ⟨z, _, hzx⟩ := hinv x₁
+      have hy : y₁ = y₂ := by
+        calc y₁ = 1 * y₁ := (one_mul y₁).symm
+          _ = (z * x₁) * y₁ := by rw [hzx]
+          _ = z * (x₁ * y₁) := mul_assoc z x₁ y₁
+          _ = z * (x₁ * y₂) := by rw [hmul]
+          _ = (z * x₁) * y₂ := (mul_assoc z x₁ y₂).symm
+          _ = 1 * y₂ := by rw [hzx]
+          _ = y₂ := one_mul y₂
+      exact Prod.ext rfl hy
+    · intro ⟨x, y⟩
+      obtain ⟨z, hxz, _⟩ := hinv x
+      refine ⟨(x, z * y), ?_⟩
+      simp [OMA.S_mo_293715.shear, ← mul_assoc, hxz]

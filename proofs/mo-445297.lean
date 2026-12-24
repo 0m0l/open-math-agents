@@ -1,131 +1,112 @@
 import OMAStatements.S_mo_445297
 
-namespace OMA.S_mo_445297
+open OMA.S_mo_445297
 
-/-- On the unit interval, taking a real power `p ≥ 1` is `p`-Lipschitz. -/
-private theorem power_bound {p u v : ℝ} (hp : 1 ≤ p)
-    (hu : u ∈ Set.Icc (0 : ℝ) 1) (hv : v ∈ Set.Icc (0 : ℝ) 1) :
-    |u ^ p - v ^ p| ≤ p * |u - v| := by
-  have hp0 : 0 ≤ p := zero_le_one.trans hp
-  have derivative (x : ℝ) : HasDerivAt (fun t : ℝ => t ^ p) (p * x ^ (p - 1)) x :=
-    Real.hasDerivAt_rpow_const (Or.inr hp)
-  have hbound (x : ℝ) (hx : x ∈ Set.Icc (0 : ℝ) 1) :
-      ‖deriv (fun t : ℝ => t ^ p) x‖ ≤ p := by
-    rw [(derivative x).deriv, Real.norm_eq_abs,
-      abs_of_nonneg (mul_nonneg hp0 (Real.rpow_nonneg hx.1 _))]
-    exact mul_le_of_le_one_right hp0 (Real.rpow_le_one hx.1 hx.2 (sub_nonneg.mpr hp))
-  simpa only [Real.norm_eq_abs] using
-    Convex.norm_image_sub_le_of_norm_deriv_le
-      (fun x _ => (derivative x).differentiableAt) hbound (convex_Icc 0 1) hv hu
+namespace OMA.P_mo_445297
 
-/-- Removing a small nonnegative kernel value changes the integrand by at most `p * f`. -/
-private theorem correction_bound {p f g : ℝ} (hp : 1 ≤ p)
-    (hf : f ∈ Set.Icc (0 : ℝ) 1) (hg : g ∈ Set.Icc (0 : ℝ) 1) :
-    |(|f - g| ^ p - g ^ p)| ≤ p * f := by
-  have hf0 := hf.1
-  have hf1 := hf.2
-  have hg0 := hg.1
-  have hg1 := hg.2
-  have hdist : |f - g| ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨abs_nonneg _, abs_le.mpr ⟨by linarith, by linarith⟩⟩
-  have hupper : |f - g| ≤ f + g := abs_le.mpr ⟨by linarith, by linarith⟩
-  have habsDiff : |(|f - g| - g)| ≤ f :=
-    abs_le.mpr ⟨by linarith [neg_abs_le (f - g)], by linarith⟩
-  exact (power_bound hp hdist hg).trans
-    (mul_le_mul_of_nonneg_left habsDiff (zero_le_one.trans hp))
+lemma power_bound (p x y : ℝ) (hp : 1 ≤ p)
+    (hx : x ∈ Set.Icc (0 : ℝ) 1) (hy : y ∈ Set.Icc (0 : ℝ) 1) :
+    |y ^ p - x ^ p| ≤ p * |y - x| := by
+  have h := (convex_Icc (0 : ℝ) 1).norm_image_sub_le_of_norm_hasDerivWithin_le
+    (f := fun t : ℝ => t ^ p) (f' := fun t : ℝ => p * t ^ (p - 1))
+    (C := p)
+    (fun t _ => (Real.hasDerivAt_rpow_const (Or.inr hp)).hasDerivWithinAt)
+    (fun t ht => by
+      rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (by linarith) (Real.rpow_nonneg ht.1 _))]
+      exact mul_le_of_le_one_right (by linarith) (Real.rpow_le_one ht.1 ht.2 (by linarith)))
+    hx hy
+  simpa only [Real.norm_eq_abs] using h
 
-/-- Only omitted indices contribute to the difference of the two estimators. -/
-private theorem sparse_bound {k : ℕ} (hk : 0 < k) {p ε : ℝ} (hp : 1 ≤ p)
-    (f g : Fin k → ℝ) (inside : Finset (Fin k))
-    (hf : ∀ i, f i ∈ Set.Icc (0 : ℝ) 1) (hg : ∀ i, g i ∈ Set.Icc (0 : ℝ) 1)
-    (htail : ∀ i ∉ inside, f i ≤ ε) :
-    |quadrature p f g -
-      sparseEstimate p (backgroundMean (fun i => g i ^ p)) f g
-        (fun i => g i ^ p) inside| ≤
-      (p * ε) * ((k : ℝ) - (inside.card : ℝ)) / (k : ℝ) := by
-  let outside : Finset (Fin k) := Finset.univ \ inside
-  let correction (i : Fin k) : ℝ := |f i - g i| ^ p - g i ^ p
-  have hsplit :
-      (∑ i ∈ outside, correction i) + (∑ i ∈ inside, correction i) =
-        ∑ i, correction i :=
-    Finset.sum_sdiff (Finset.subset_univ inside)
-  have htotal : (∑ i, correction i) = (∑ i, |f i - g i| ^ p) - ∑ i, g i ^ p :=
-    Finset.sum_sub_distrib (fun i => |f i - g i| ^ p) (fun i => g i ^ p)
-  have hdelta : quadrature p f g -
-      sparseEstimate p (backgroundMean (fun i => g i ^ p)) f g
-        (fun i => g i ^ p) inside = (∑ i ∈ outside, correction i) / (k : ℝ) := by
-    simp only [quadrature, sparseEstimate, backgroundMean, ← add_div, ← sub_div]
-    congr 1
-    dsimp only [correction] at hsplit htotal ⊢
-    linarith
-  have hcount : outside.card + inside.card = k := by
-    simpa only [outside, Finset.card_univ, Fintype.card_fin] using
-      Finset.card_sdiff_add_card_eq_card (Finset.subset_univ inside)
-  have hcountReal : (outside.card : ℝ) + (inside.card : ℝ) = (k : ℝ) := by exact_mod_cast hcount
-  have hsum : |∑ i ∈ outside, correction i| ≤ (p * ε) * (outside.card : ℝ) := by
-    calc
-      |∑ i ∈ outside, correction i| ≤ ∑ i ∈ outside, |correction i| :=
-        Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _i ∈ outside, p * ε := by
-        apply Finset.sum_le_sum
-        intro i hi
-        have hi' : i ∉ inside := (Finset.mem_sdiff.mp hi).2
-        exact (correction_bound hp (hf i) (hg i)).trans
-          (mul_le_mul_of_nonneg_left (htail i hi') (zero_le_one.trans hp))
-      _ = _ := by rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
-  have hkReal : 0 < (k : ℝ) := Nat.cast_pos.mpr hk
-  rw [hdelta, abs_div, show |(k : ℝ)| = (k : ℝ) from abs_of_nonneg hkReal.le]
-  apply div_le_div_of_nonneg_right _ hkReal.le
-  rw [← show (outside.card : ℝ) = (k : ℝ) - (inside.card : ℝ) by linarith]
-  exact hsum
+lemma point_bound (p ε u v : ℝ) (hp : 1 ≤ p)
+    (hu : u ∈ Set.Icc (0 : ℝ) 1) (hv : v ∈ Set.Icc (0 : ℝ) 1)
+    (he : u ≤ ε) : abs (|u - v| ^ p - v ^ p) ≤ p * ε := by
+  have hw : |u - v| ∈ Set.Icc (0 : ℝ) 1 :=
+    ⟨abs_nonneg _, abs_le.mpr ⟨by linarith [hu.1, hv.2], by linarith [hu.2, hv.1]⟩⟩
+  have hb : abs (|u - v| - v) ≤ u := by
+    rcases le_total v u with h|h
+    · rw [abs_of_nonneg (sub_nonneg.mpr h), abs_le]
+      exact ⟨by linarith [hv.1], by linarith [hv.1]⟩
+    · rw [abs_of_nonpos (sub_nonpos.mpr h), abs_le]
+      exact ⟨by linarith, by linarith [hu.1]⟩
+  exact (power_bound p v |u - v| hp hv hw).trans
+    (mul_le_mul_of_nonneg_left (hb.trans he) (by linarith))
 
-/-- At positive inverse width, the Gaussian superlevel set is a closed ball. -/
-private theorem gaussian_cutoff (height a ε r : ℝ) (hh : 0 ≤ height)
-    (ha : 0 ≤ a) (he : 0 < ε) (hr : 0 ≤ r) :
-    ε ≤ gaussian height a r ↔
-      ε ≤ height ∧ (a = 0 ∨ r ≤ Real.sqrt (Real.log (height / ε)) / a) := by
-  have hpeak : gaussian height a r ≤ height := by
+lemma gaussian_query (height a ε r : ℝ) (hh : 0 ≤ height) (ha : 0 ≤ a)
+    (he : 0 < ε) (hr : 0 ≤ r) :
+    (ε ≤ gaussian height a r ↔
+      ε ≤ height ∧ (a = 0 ∨ r ≤ Real.sqrt (Real.log (height / ε)) / a)) := by
+  have hupper : gaussian height a r ≤ height := by
     unfold gaussian
     apply mul_le_of_le_one_right hh
     rw [← Real.exp_zero]
     exact Real.exp_le_exp.mpr (neg_nonpos.mpr (sq_nonneg _))
-  by_cases hheight : ε ≤ height
-  · simp only [hheight, true_and]
-    rcases ha.eq_or_lt with ha0 | ha'
-    · simp [← ha0, gaussian, hheight]
-    · have hratio : 0 < height / ε := div_pos (he.trans_le hheight) he
-      have hlog : 0 ≤ Real.log (height / ε) :=
-        Real.log_nonneg ((le_div_iff₀ he).2 (by simpa using hheight))
-      simp only [ne_of_gt ha', false_or]
-      calc
-        ε ≤ gaussian height a r ↔ ε * Real.exp ((a * r) ^ 2) ≤ height := by
-          rw [gaussian, Real.exp_neg, ← div_eq_mul_inv]
-          exact le_div_iff₀ (Real.exp_pos _)
-        _ ↔ Real.exp ((a * r) ^ 2) ≤ height / ε := by
-          rw [le_div_iff₀ he, mul_comm ε]
-        _ ↔ (a * r) ^ 2 ≤ Real.log (height / ε) := (Real.le_log_iff_exp_le hratio).symm
-        _ ↔ a * r ≤ Real.sqrt (Real.log (height / ε)) :=
-          (Real.le_sqrt (mul_nonneg ha hr) hlog).symm
-        _ ↔ r ≤ Real.sqrt (Real.log (height / ε)) / a := by
-          rw [le_div_iff₀ ha', mul_comm a r]
-  · simp [hheight, show ¬ ε ≤ gaussian height a r from fun h => hheight (h.trans hpeak)]
+  by_cases hh' : ε ≤ height
+  · have hhpos : 0 < height := he.trans_le hh'
+    by_cases ha' : a = 0
+    · simp [gaussian, ha', hh']
+    have hap : 0 < a := lt_of_le_of_ne ha (Ne.symm ha')
+    have hl : 0 ≤ Real.log (height / ε) :=
+      Real.log_nonneg ((le_div_iff₀ he).mpr (by simpa using hh'))
+    have hs := Real.sq_sqrt hl
+    have hsn := Real.sqrt_nonneg (Real.log (height / ε))
+    have ham : 0 ≤ a * r := mul_nonneg ha hr
+    have hlog : ε ≤ gaussian height a r ↔ (a * r)^2 ≤ Real.log (height / ε) := by
+      unfold gaussian
+      rw [← Real.log_le_log_iff he (mul_pos hhpos (Real.exp_pos _)),
+        Real.log_mul hhpos.ne' (Real.exp_pos _).ne', Real.log_exp,
+        Real.log_div hhpos.ne' he.ne']
+      constructor <;> intro h <;> linarith
+    rw [hlog]
+    simp only [hh', true_and, ha', false_or]
+    rw [le_div_iff₀ hap, mul_comm r a]
+    constructor
+    · intro h
+      by_contra! hn
+      have := mul_pos (sub_pos.mpr hn) (show 0 < a * r + Real.sqrt (Real.log (height / ε)) by linarith)
+      nlinarith
+    · intro h
+      have := mul_nonneg (sub_nonneg.mpr h) (add_nonneg hsn ham)
+      nlinarith
+  · exact ⟨fun h => False.elim (hh' (h.trans hupper)), fun h => False.elim (hh' h.1)⟩
 
-end OMA.S_mo_445297
+end OMA.P_mo_445297
 
-/-- Precompute the background once, then use the queried samples for each correction. -/
+open OMA.P_mo_445297
+
 theorem OMA.solution : type_of% @OMA.S_mo_445297.main := by
-  open OMA.S_mo_445297 in
   constructor
-  · intro k hk p ε hp _hε f g inside hf hg htail
+  · intro k hk p ε hp he f g inside hf hg ho
     dsimp only
-    have hbound := sparse_bound hk hp f g inside hf hg htail
-    refine ⟨hbound, ?_⟩
-    intro target η hη
-    rw [show target -
-      sparseEstimate p (backgroundMean (fun i => g i ^ p)) f g (fun i => g i ^ p) inside =
-        (target - quadrature p f g) +
-          (quadrature p f g -
-            sparseEstimate p (backgroundMean (fun i => g i ^ p)) f g
-              (fun i => g i ^ p) inside) by ring]
-    exact (abs_add_le _ _).trans (add_le_add hη hbound)
-  · exact gaussian_cutoff
+    let d : Fin k → ℝ := fun i => |f i - g i| ^ p - g i ^ p
+    have hk' : (0 : ℝ) < k := by exact_mod_cast hk
+    have hsum : (∑ i ∈ Finset.univ \ inside, d i) =
+        (∑ i, |f i - g i| ^ p) - (∑ i, g i ^ p) - (∑ i ∈ inside, d i) := by
+      rw [Finset.sum_sdiff_eq_sub (Finset.subset_univ inside)]
+      simp only [d, Finset.sum_sub_distrib]
+    have hdiff : quadrature p f g -
+        sparseEstimate p (backgroundMean (fun i => g i ^ p)) f g (fun i => g i ^ p) inside =
+        (∑ i ∈ Finset.univ \ inside, d i) / (k : ℝ) := by
+      rw [hsum]
+      unfold quadrature sparseEstimate backgroundMean
+      dsimp [d]
+      ring
+    have hb : |quadrature p f g -
+        sparseEstimate p (backgroundMean (fun i => g i ^ p)) f g (fun i => g i ^ p) inside| ≤
+        p * ε * ((k : ℝ) - (inside.card : ℝ)) / (k : ℝ) := by
+      rw [hdiff, abs_div, abs_of_pos hk']
+      apply div_le_div_of_nonneg_right _ hk'.le
+      calc
+        |∑ i ∈ Finset.univ \ inside, d i| ≤ ∑ i ∈ Finset.univ \ inside, |d i| :=
+          Finset.abs_sum_le_sum_abs _ _
+        _ ≤ ∑ i ∈ Finset.univ \ inside, p * ε := by
+          apply Finset.sum_le_sum
+          intro i hi
+          exact point_bound p ε (f i) (g i) hp (hf i) (hg i) (ho i (Finset.mem_sdiff.mp hi).2)
+        _ = _ := by
+          rw [Finset.sum_const, nsmul_eq_mul, Finset.cast_card_sdiff (Finset.subset_univ inside)]
+          simp only [Finset.card_univ, Fintype.card_fin]
+          ring
+    refine ⟨hb, ?_⟩
+    intro target η ht
+    exact (abs_sub_le target (quadrature p f g) _).trans (add_le_add ht hb)
+  · exact gaussian_query

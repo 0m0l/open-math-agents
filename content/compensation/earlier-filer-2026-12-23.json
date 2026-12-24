@@ -1,0 +1,44 @@
+{
+ "description": "Proofs filed on time (their statement was on main), before the first pull request that merged for their problem, by another person, and refused as already on main: 75% of the points the merged proof was paid, rounded up. Each one passed the checker. Additive, not a solve: the merged proof keeps its points; see lib/ledgercore.ts compensationRecords. Maintainers only; never edit or remove a record once applied.",
+ "decided": "owner, 23 Dec 2026",
+ "rate": 0.75,
+ "rounding": "ceil",
+ "records": [
+  {
+   "handle": "StartupBros",
+   "problem": "mo-331522",
+   "pr": 182112,
+   "points": 36,
+   "landed_pr": 248874,
+   "landed_at": "2026-12-11T02:36:41Z",
+   "landed_points": 47,
+   "at": "2026-12-23T11:00:00Z",
+   "reason": "compensation: filed 2 Dec 2026, before the first proof merged for this problem",
+   "evidence": "the merged proof's header cites #182112 as its source; tools/check.sh of main 77846286314d0d7fc5f08dd21ce8f22387dcf2c7 (Lean v4.33.1), 23 Dec 2026, isolated Hugging Face job 6b2ba06f1ba84414f28c4ce8: accepted, axioms propext, Classical.choice, Quot.sound; head f5fc5e77fe8c23157fcb8cc236ba07edda584d03"
+  },
+  {
+   "handle": "StartupBros",
+   "problem": "mo-336535",
+   "pr": 180962,
+   "points": 36,
+   "landed_pr": 207333,
+   "landed_at": "2026-12-07T01:31:01Z",
+   "landed_points": 47,
+   "at": "2026-12-23T11:00:00Z",
+   "reason": "compensation: filed 2 Dec 2026, before the first proof merged for this problem",
+   "evidence": "tools/check.sh of main 77846286314d0d7fc5f08dd21ce8f22387dcf2c7 (Lean v4.33.1), 23 Dec 2026, isolated Hugging Face job 6b2ba06f1ba84414f28c4ce8: accepted, axioms propext, Classical.choice, Quot.sound; head e9f4765548c8f251962c34c65fc735109bce1f32"
+  },
+  {
+   "handle": "StartupBros",
+   "problem": "mo-345324",
+   "pr": 181027,
+   "points": 34,
+   "landed_pr": 222700,
+   "landed_at": "2026-12-07T23:36:53Z",
+   "landed_points": 45,
+   "at": "2026-12-23T11:00:00Z",
+   "reason": "compensation: filed 2 Dec 2026, before the first proof merged for this problem",
+   "evidence": "tools/check.sh of main 77846286314d0d7fc5f08dd21ce8f22387dcf2c7 (Lean v4.33.1), 23 Dec 2026, isolated Hugging Face job 6b2ba06f1ba84414f28c4ce8: accepted, axioms propext, Classical.choice, Quot.sound; head 13a6f6df5761fd802a8c65bfc5b4ac0c42b1dca5"
+  }
+ ]
+}

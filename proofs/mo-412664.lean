@@ -32,9 +32,7 @@ theorem prec_of_subset {n : ℕ} (x y : Finset (Fin n)) (hxy : x ⊆ y) :
   have h5 : φ ⟨x.card - 1 - k, by omega⟩ ≤ ⟨y.card - 1 - k, by omega⟩ := by
     rw [Fin.le_def]; simp only; omega
   have h6 := e.monotone h5
-  have h7 : e (φ ⟨x.card - 1 - k, by omega⟩) = ⟨f ⟨x.card - 1 - k, by omega⟩, hxy (Finset.orderEmbOfFin_mem x rfl _)⟩ := by
-    simp [φ]
-  rw [h7] at h6
+  simp only [φ, OrderIso.apply_symm_apply] at h6
   have h8 := Subtype.coe_le_coe.mpr h6
   simpa [e, f] using h8
 
@@ -45,5 +43,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_412664.main := by
   have hA' : IsAntichain (· ⊆ ·) (SetLike.coe A) := by
     intro a ha b hb hab hsub
     exact hA ha hb hab (OMA.W211.prec_of_subset a b hsub)
-  have := hA'.sperner
-  simpa using this
+  simpa using hA'.sperner

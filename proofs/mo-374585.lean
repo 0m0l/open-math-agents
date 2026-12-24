@@ -1,92 +1,113 @@
 import OMAStatements.S_mo_374585
 
-namespace OMA.P_mo_374585
 open OMA.S_mo_374585
 
-private lemma hbl_incompleteness {Sent : Type} (L : LogicSys Sent) (Tstar : Sent → Prop)
-    (H : HBLData L Tstar) (hcon : Consistent L Tstar) : ¬ Complete L Tstar := by
-  intro hcomp
-  rcases H.rosser with ⟨R, hR1, hR2⟩
-  rcases hcomp R with h1 | h2
-  · exact hcon (hR1 h1)
-  · exact hcon (hR2 h2)
+namespace OMA.P_mo_374585
 
-private lemma model_separation {Sent : Type} (L : LogicSys Sent) (T Arith : Sent → Prop)
+lemma modelExtension {Sent : Type} (L : LogicSys Sent) (T Arith : Sent → Prop)
     (M₁ M₂ : Sent → Bool) (φ : Sent)
-    (hM1 : IsModel L T M₁) (hM2 : IsModel L T M₂)
-    (heq : ∀ α, Arith α → M₁ α = M₂ α)
-    (h1 : M₁ φ = true) (h2 : M₂ φ = false) :
+    (h₁ : IsModel L T M₁) (h₂ : IsModel L T M₂)
+    (he : ∀ α, Arith α → M₁ α = M₂ α)
+    (hp : M₁ φ = true) (hn : M₂ φ = false) :
     ¬ L.Prv T φ ∧ ¬ L.Prv T (L.neg φ) ∧
     (∀ α, Arith α → L.Prv (fun x => T x ∨ (Arith x ∧ M₁ x = true) ∨ x = φ) α →
       L.Prv (fun x => T x ∨ (Arith x ∧ M₁ x = true)) α) ∧
     ¬ CompleteMod L T Arith := by
-  have hnprv1 : ¬ L.Prv T φ := fun hp => by
-    have := hM2.2.2.2.2 T φ hM2.1 hp
-    rw [h2] at this; cases this
-  have hnprv2 : ¬ L.Prv T (L.neg φ) := fun hp => by
-    have := hM1.2.2.2.2 T (L.neg φ) hM1.1 hp
-    rw [hM1.2.1 φ, h1] at this; cases this
-  refine ⟨hnprv1, hnprv2, ?_, ?_⟩
-  · intro α hα hp
-    have hM1_ext : ∀ ψ, (T ψ ∨ (Arith ψ ∧ M₁ ψ = true) ∨ ψ = φ) → M₁ ψ = true := by
-      rintro ψ (hT | ⟨_, hA⟩ | rfl)
-      · exact hM1.1 ψ hT
-      · exact hA
-      · exact h1
-    have hM1α : M₁ α = true := hM1.2.2.2.2 _ α hM1_ext hp
-    exact L.ax _ α (Or.inr ⟨hα, hM1α⟩)
-  · intro hcm
-    let O : Sent → Prop := fun α => M₁ α = true
-    have hO_comp : ∀ α, Arith α → (O α ∨ O (L.neg α)) := fun α _ => by
-      dsimp [O]; rw [hM1.2.1 α]; cases h : M₁ α <;> simp
-    have hO_con : Consistent L (fun x => T x ∨ (Arith x ∧ O x)) := by
-      intro hbot
-      have := hM1.2.2.2.2 _ L.bot (fun ψ hψ => hψ.elim (hM1.1 ψ) (fun h => h.2)) hbot
-      rw [hM1.2.2.2.1] at this; cases this
-    rcases hcm O hO_comp hO_con φ with hp | hnp
-    · have hM2_ext : ∀ ψ, (T ψ ∨ (Arith ψ ∧ O ψ)) → M₂ ψ = true := fun ψ hψ => by
-        rcases hψ with hT | ⟨hA, hO⟩
-        · exact hM2.1 ψ hT
-        · rw [← heq ψ hA]; exact hO
-      have := hM2.2.2.2.2 _ φ hM2_ext hp
-      rw [h2] at this; cases this
-    · have hM1_ext : ∀ ψ, (T ψ ∨ (Arith ψ ∧ O ψ)) → M₁ ψ = true := fun ψ hψ =>
-        hψ.elim (hM1.1 ψ) (fun h => h.2)
-      have := hM1.2.2.2.2 _ (L.neg φ) hM1_ext hnp
-      rw [hM1.2.1 φ, h1] at this; cases this
+  have hf : ¬ L.Prv T φ := by
+    intro h
+    have ht := h₂.2.2.2.2 T φ h₂.1 h
+    rw [hn] at ht
+    contradiction
+  have hg : ¬ L.Prv T (L.neg φ) := by
+    intro h
+    have ht := h₁.2.2.2.2 T (L.neg φ) h₁.1 h
+    rw [h₁.2.1 φ, hp] at ht
+    contradiction
+  refine ⟨hf, hg, ?_, ?_⟩
+  · intro α ha h
+    apply L.ax
+    right
+    refine ⟨ha, h₁.2.2.2.2 _ α ?_ h⟩
+    intro x hx
+    rcases hx with hx | hx | hx
+    · exact h₁.1 x hx
+    · exact hx.2
+    · simpa [hx] using hp
+  · intro h
+    let O : Sent → Prop := fun x => M₁ x = true
+    let U : Sent → Prop := fun x => T x ∨ (Arith x ∧ O x)
+    have hs₁ : ∀ x, U x → M₁ x = true := by
+      intro x hx
+      rcases hx with hx | hx
+      · exact h₁.1 x hx
+      · exact hx.2
+    have hs₂ : ∀ x, U x → M₂ x = true := by
+      intro x hx
+      rcases hx with hx | hx
+      · exact h₂.1 x hx
+      · rw [← he x hx.1]
+        exact hx.2
+    have ho : ∀ α, Arith α → O α ∨ O (L.neg α) := by
+      intro α _
+      change M₁ α = true ∨ M₁ (L.neg α) = true
+      rw [h₁.2.1]
+      cases M₁ α <;> simp
+    have hc : Consistent L U := by
+      intro hb
+      have ht := h₁.2.2.2.2 U L.bot hs₁ hb
+      rw [h₁.2.2.2.1] at ht
+      contradiction
+    rcases h O ho hc φ with ht | ht
+    · have hh := h₂.2.2.2.2 U φ hs₂ ht
+      rw [hn] at hh
+      contradiction
+    · have hh := h₁.2.2.2.2 U (L.neg φ) hs₁ ht
+      rw [h₁.2.1 φ, hp] at hh
+      contradiction
 
-private lemma toy_witness :
-    Consistent toySys toyT ∧
-    ¬ toySys.Prv toyT ToySent.s0 ∧
-    ¬ toySys.Prv toyT (ToySent.neg ToySent.s0) ∧
-    (∀ α, toyArith α →
-      toySys.Prv (fun x => toyT x ∨ x = ToySent.s0) α → toySys.Prv toyT α) ∧
-    ¬ CompleteMod toySys toyT toyArith := by
-  have hcon : Consistent toySys toyT := fun hbot => by
-    have := hbot true true (fun ψ hψ => by subst hψ; rfl)
-    cases this
-  have hM1 : IsModel toySys toyT (toyEval true true) :=
-    ⟨fun ψ hψ => by subst hψ; rfl, fun _ => rfl, fun _ _ => rfl, rfl,
-     fun T' φ hT' hp => hp true true hT'⟩
-  have hM2 : IsModel toySys toyT (toyEval true false) :=
-    ⟨fun ψ hψ => by subst hψ; rfl, fun _ => rfl, fun _ _ => rfl, rfl,
-     fun T' φ hT' hp => hp true false hT'⟩
-  have heq : ∀ α, toyArith α → toyEval true true α = toyEval true false α := by
-    intro α hα; rcases hα with rfl | rfl <;> rfl
-  have hsep := model_separation toySys toyT toyArith (toyEval true true) (toyEval true false)
-    ToySent.s0 hM1 hM2 heq rfl rfl
-  refine ⟨hcon, hsep.1, hsep.2.1, ?_, hsep.2.2.2⟩
-  intro α hα hp va vs hT
-  rcases hα with rfl | rfl
-  · exact hT ToySent.a0 rfl
-  · have htrue : toyEval true true (ToySent.neg ToySent.a0) = true :=
-      hp true true (fun ψ hψ => hψ.elim (fun h => by subst h; rfl) (fun h => by subst h; rfl))
-    simp [toyEval] at htrue
+lemma toyModel (v : Bool) : IsModel toySys toyT (toyEval true v) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro φ hφ
+    change φ = ToySent.a0 at hφ
+    subst φ
+    rfl
+  · intro φ
+    rfl
+  · intro φ ψ
+    rfl
+  · rfl
+  · intro T φ hT h
+    exact h true v hT
+
+lemma toyAgree (α : ToySent) (ha : toyArith α) :
+    toyEval true true α = toyEval true false α := by
+  rcases ha with h | h <;> rw [h] <;> rfl
 
 end OMA.P_mo_374585
 
-open OMA.S_mo_374585 OMA.P_mo_374585 in
-theorem OMA.solution : type_of% @OMA.S_mo_374585.main :=
-  ⟨fun L Tstar H hcon => hbl_incompleteness L Tstar H hcon,
-   fun L T Arith M₁ M₂ φ hM1 hM2 heq h1 h2 => model_separation L T Arith M₁ M₂ φ hM1 hM2 heq h1 h2,
-   toy_witness⟩
+open OMA.P_mo_374585
+
+theorem OMA.solution : type_of% @OMA.S_mo_374585.main := by
+  refine ⟨?_, modelExtension, ?_⟩
+  · intro Sent L T h hc hcomp
+    obtain ⟨R, hp, hn⟩ := h.rosser
+    exact (hcomp R).elim (fun h => hc (hp h)) (fun h => hc (hn h))
+  · obtain ⟨hp, hn, _, hm⟩ :=
+      modelExtension toySys toyT toyArith (toyEval true true) (toyEval true false)
+        ToySent.s0 (toyModel true) (toyModel false) toyAgree rfl rfl
+    refine ⟨?_, hp, hn, ?_, hm⟩
+    · intro h
+      have hh := (toyModel true).2.2.2.2 toyT toySys.bot (toyModel true).1 h
+      exact Bool.noConfusion hh
+    · intro α ha h
+      rcases ha with he | he
+      · exact toySys.ax toyT α he
+      · exfalso
+        have hh := h true true (by
+          intro x hx
+          rcases hx with ht | hx
+          · exact (toyModel true).1 x ht
+          · subst x
+            rfl)
+        rw [he] at hh
+        exact Bool.noConfusion hh

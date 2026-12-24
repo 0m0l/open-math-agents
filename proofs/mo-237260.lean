@@ -1,52 +1,31 @@
 import OMAStatements.S_mo_237260
-import Mathlib.Tactic.Linarith
 
 theorem OMA.solution : type_of% @OMA.S_mo_237260.main := by
-  intro E F G _ _ _ _ _ _ dA_star dA P B_A c ε
-  dsimp only
-  set DeltaA : E →ₗ[ℝ] G := dA.comp dA_star
-  set LB : E →ₗ[ℝ] G := (dA + P).comp dA_star
-  intro _hε hεc hker hdecomp hcoerc hpert
-  have hLB_apply : ∀ β : E, LB β = DeltaA β + P (dA_star β) := by
-    intro β
-    simp [LB, DeltaA]
-  have hcoerc_LB : ∀ β ∈ B_A, (c - ε) * ‖β‖ ≤ ‖LB β‖ := by
-    intro β hβ
-    have htri : ‖DeltaA β‖ ≤ ‖LB β‖ + ‖P (dA_star β)‖ := by
-      have heq : DeltaA β = LB β + (-P (dA_star β)) := by
-        rw [hLB_apply]; abel
-      calc
-        ‖DeltaA β‖ = ‖LB β + (-P (dA_star β))‖ := by rw [heq]
-        _ ≤ ‖LB β‖ + ‖-P (dA_star β)‖ := norm_add_le _ _
-        _ = ‖LB β‖ + ‖P (dA_star β)‖ := by rw [norm_neg]
-    have h1 := hcoerc β hβ
-    have h2 := hpert β hβ
-    linarith
-  have hinj_BA : ∀ β ∈ B_A, LB β = 0 → β = 0 := by
-    intro β hβ h0
-    have h1 := hcoerc_LB β hβ
-    rw [h0, norm_zero] at h1
-    have hnorm0 : ‖β‖ ≤ 0 := by nlinarith [norm_nonneg β]
-    exact norm_eq_zero.mp (le_antisymm hnorm0 (norm_nonneg β))
-  refine ⟨?_, hcoerc_LB, hinj_BA⟩
-  ext β
-  simp only [LinearMap.mem_ker]
-  constructor
-  · intro hLB0
-    rcases hdecomp β with ⟨β₀, hβ₀_ker, β₁, hβ₁_BA, rfl⟩
-    have hstar0 : dA_star β₀ = 0 := by
-      rw [hker, LinearMap.mem_ker] at hβ₀_ker
-      exact hβ₀_ker
-    have hLB_β₀ : LB β₀ = 0 := by
-      simp [LB, hstar0]
-    have hLB_β₁ : LB β₁ = 0 := by
-      rw [map_add, hLB_β₀, zero_add] at hLB0
-      exact hLB0
-    have hβ₁0 : β₁ = 0 := hinj_BA β₁ hβ₁_BA hLB_β₁
-    rw [hβ₁0, add_zero]
-    exact hβ₀_ker
-  · intro hΔ0
-    have hstar0 : dA_star β = 0 := by
-      have : β ∈ LinearMap.ker DeltaA := hΔ0
-      rwa [hker, LinearMap.mem_ker] at this
-    simp [LB, hstar0]
+  intro E F G _ _ _ _ _ _ S A P B c ε D L _ hε hker hdec hc hp
+  have bound : ∀ x ∈ B, (c - ε) * ‖x‖ ≤ ‖L x‖ := by
+    intro x hx
+    rw [sub_mul]
+    refine (sub_le_sub (hc x hx) (hp x hx)).trans ?_
+    apply sub_le_iff_le_add.mpr
+    have h := norm_sub_le (L x) (P (S x))
+    have he : L x - P (S x) = D x := add_sub_cancel_right (A (S x)) _
+    rwa [he] at h
+  have inj : ∀ x ∈ B, L x = 0 → x = 0 := by
+    intro x hx hz
+    by_contra hn
+    have h := bound x hx
+    rw [hz, norm_zero] at h
+    exact (mul_pos (sub_pos.mpr hε) (norm_pos_iff.mpr hn)).not_ge h
+  have incl : LinearMap.ker D ≤ LinearMap.ker L := by
+    rw [hker]
+    intro x hx
+    change S x = 0 at hx
+    change (A + P) (S x) = 0
+    rw [hx, map_zero]
+  refine ⟨le_antisymm ?_ incl, bound, inj⟩
+  intro x hx
+  obtain ⟨y, hy, z, hz, rfl⟩ := hdec x
+  have hy' : L y = 0 := incl hy
+  change L (y + z) = 0 at hx
+  rw [map_add, hy', zero_add] at hx
+  rwa [inj z hz hx, add_zero]

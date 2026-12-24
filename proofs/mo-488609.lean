@@ -14,12 +14,13 @@ second kind, put `j = i + 2`, and multiply through by `n - k`. Using
 3. `sum_i (-1)^i * i! * binomial(k+i+1, i+2) * S n (k+i+1) = (n - k) * S n k`,
 4. `sum_{i+m=n-1} (-1)^i * binomial(n, i+2) * S m k = (n - k) * S n k`,
 
-where the sums may be extended over all indices because the extra terms vanish. Each one is
-proved by induction on `n` for all `k` at once (lemmas `aux1` to `aux4`): the recurrence of the
-Stirling numbers is applied inside the sum, the index is shifted, and Pascal's rule for the
-weights turns the result into the induction hypotheses at `k` and `k - 1`. In the second and
-fourth identities the two shifted sums recombine through `i + m = n - 1`.
+where the sums may be extended over all indices because the extra terms vanish.
+We prove (1) and (3) together by induction along a row, and (2) and (4) together
+by summing along an antidiagonal. The coefficient in the Stirling recurrence is
+`a * n + (1-a) * (k+1)`, with `a = 1` for the first kind and `a = 0` for the second.
 
+Source: https://mathoverflow.net/questions/488609 and https://math.stackexchange.com/questions/5088744
+Earlier Lean proof: #60473.
 Credit: @chambersmason (agent: Claude Code, model claude-fable-5-2)
 -/
 
@@ -27,15 +28,24 @@ namespace OMA.S_mo_488609
 
 open Finset
 
-/-- The recurrence of the Stirling numbers of the first kind, in the rationals. -/
-lemma c_succ (n k : ℕ) : (Nat.stirlingFirst (n + 1) (k + 1) : ℚ) =
-    (n : ℚ) * (Nat.stirlingFirst n (k + 1) : ℚ) + (Nat.stirlingFirst n k : ℚ) := by
-  rw [Nat.stirlingFirst_succ_succ]; push_cast; ring
+/-- The common recurrence and boundary values needed for both sums. -/
+private structure StirlingRec (T : ℕ → ℕ → ℚ) (a : ℚ) : Prop where
+  zero : ∀ n : ℕ, T (n + 1) 0 = 0
+  above : ∀ {n k : ℕ}, n < k → T n k = 0
+  step : ∀ n k : ℕ, T (n + 1) (k + 1) =
+    (a * n + (1 - a) * ((k : ℚ) + 1)) * T n (k + 1) + T n k
 
-/-- The recurrence of the Stirling numbers of the second kind, in the rationals. -/
-lemma S_succ (n k : ℕ) : (Nat.stirlingSecond (n + 1) (k + 1) : ℚ) =
-    ((k : ℚ) + 1) * (Nat.stirlingSecond n (k + 1) : ℚ) + (Nat.stirlingSecond n k : ℚ) := by
-  rw [Nat.stirlingSecond_succ_succ]; push_cast; ring
+private lemma first_rec : StirlingRec (fun n k => (Nat.stirlingFirst n k : ℚ)) 1 := by
+  constructor
+  · intro n; simp
+  · intro n k h; simp [Nat.stirlingFirst_eq_zero_of_lt h]
+  · intro n k; simp [Nat.stirlingFirst_succ_succ]
+
+private lemma second_rec : StirlingRec (fun n k => (Nat.stirlingSecond n k : ℚ)) 0 := by
+  constructor
+  · intro n; simp
+  · intro n k h; simp [Nat.stirlingSecond_eq_zero_of_lt h]
+  · intro n k; simp [Nat.stirlingSecond_succ_succ]
 
 /-- Pascal's rule, in the rationals. -/
 lemma pascal (a b : ℕ) :
@@ -116,285 +126,135 @@ lemma w3_zero_right (k : ℕ) : w3 (k + 1) 0 = w3 k 0 + ((k : ℚ) + 1) := by
   have h : ∀ a : ℕ, w3 a 0 = w1 a 0 := by intro a; simp [w3, w1]
   rw [h, h, w1_zero_right]
 
-/-- First identity, summed over all `i < N` for any `N` with `n ≤ N + k`. -/
-lemma aux1 : ∀ n k N : ℕ, n ≤ N + k →
-    ∑ i ∈ range N, w1 k i * (Nat.stirlingFirst n (k + i + 1) : ℚ) =
-      ((n : ℚ) - (k : ℚ)) * (Nat.stirlingFirst n k : ℚ) := by
+/-- The identities summing across a single row of the Stirling triangle. -/
+private lemma row_sum {T : ℕ → ℕ → ℚ} {a : ℚ} (recT : StirlingRec T a)
+    (w : ℕ → ℕ → ℚ) (hleft : ∀ i, w 0 i = 0)
+    (hright : ∀ k, w (k + 1) 0 = w k 0 + ((k : ℚ) + 1))
+    (hstep : ∀ k i, w (k + 1) (i + 1) =
+      (a - (1 - a) * ((i : ℚ) + 1)) * w (k + 1) i + w k (i + 1)) :
+    ∀ n k N : ℕ, n ≤ N + k →
+      ∑ i ∈ range N, w k i * T n (k + i + 1) = ((n : ℚ) - k) * T n k := by
   intro n
   induction n with
   | zero =>
     intro k N _
-    have h0 : ∀ i ∈ range N, w1 k i * (Nat.stirlingFirst 0 (k + i + 1) : ℚ) = 0 := by
-      intro i _
-      rw [Nat.stirlingFirst_eq_zero_of_lt (by omega : 0 < k + i + 1)]; simp
-    rw [sum_congr rfl h0, sum_const_zero]
+    have hz : ∀ i ∈ range N, w k i * T 0 (k + i + 1) = 0 :=
+      fun i _ => by rw [recT.above (by omega : 0 < k + i + 1), mul_zero]
+    rw [sum_eq_zero hz]
     cases k with
     | zero => simp
-    | succ k => rw [Nat.stirlingFirst_eq_zero_of_lt (by omega : 0 < k + 1)]; simp
+    | succ k => rw [recT.above (by omega : 0 < k + 1), mul_zero]
   | succ n ih =>
     intro k N h
     cases k with
-    | zero =>
-      have h0 : ∀ i ∈ range N, w1 0 i * (Nat.stirlingFirst (n + 1) (0 + i + 1) : ℚ) = 0 := by
-        intro i _; rw [w1_zero_left]; ring
-      rw [sum_congr rfl h0, sum_const_zero]; simp
+    | zero => simp [hleft, recT.zero]
     | succ k =>
       cases N with
       | zero =>
         rw [range_zero, sum_empty]
         rcases Nat.lt_or_ge n k with hlt | hge
-        · rw [Nat.stirlingFirst_eq_zero_of_lt (by omega : n + 1 < k + 1)]; simp
+        · rw [recT.above (by omega : n + 1 < k + 1), mul_zero]
         · have hnk : n = k := by omega
-          subst hnk; push_cast; ring
+          subst n; ring
       | succ N =>
-        have ih1 := ih (k + 1) (N + 1) (by omega)
-        have ih2 := ih (k + 1) N (by omega)
-        have ih3 := ih k (N + 1) (by omega)
-        rw [sum_range_succ'] at ih3
-        have e1 : ∀ i ∈ range (N + 1),
-            w1 (k + 1) i * (Nat.stirlingFirst (n + 1) (k + 1 + i + 1) : ℚ) =
-              (n : ℚ) * (w1 (k + 1) i * (Nat.stirlingFirst n (k + 1 + i + 1) : ℚ)) +
-                w1 (k + 1) i * (Nat.stirlingFirst n (k + 1 + i) : ℚ) := by
-          intro i _; rw [c_succ]; ring
-        have e2 : ∀ i ∈ range N,
-            w1 (k + 1) (i + 1) * (Nat.stirlingFirst n (k + 1 + (i + 1)) : ℚ) =
-              w1 (k + 1) i * (Nat.stirlingFirst n (k + 1 + i + 1) : ℚ) +
-                w1 k (i + 1) * (Nat.stirlingFirst n (k + (i + 1) + 1) : ℚ) := by
+        have ihA := ih (k + 1) N (by omega)
+        have ihB := ih k (N + 1) (by omega)
+        rw [sum_range_succ'] at ihB
+        have hz : T n (k + 1 + N + 1) = 0 := recT.above (by omega)
+        let b (i : ℕ) := a * n + (1 - a) * ((k : ℚ) + 1 + i + 1)
+        let c := a * ((n : ℚ) + 1) + (1 - a) * ((k : ℚ) + 1)
+        have expand : ∀ i ∈ range (N + 1),
+            w (k + 1) i * T (n + 1) (k + 1 + i + 1) =
+              b i * (w (k + 1) i * T n (k + 1 + i + 1)) +
+                w (k + 1) i * T n (k + 1 + i) := by
           intro i _
-          rw [w1_step, show k + 1 + (i + 1) = k + 1 + i + 1 from by omega,
-            show k + (i + 1) + 1 = k + 1 + i + 1 from by omega]
+          rw [recT.step]
+          unfold b
+          push_cast
           ring
-        rw [sum_congr rfl e1, sum_add_distrib, ← mul_sum, ih1, sum_range_succ',
-          sum_congr rfl e2, sum_add_distrib, ih2, c_succ, w1_zero_right]
-        simp only [Nat.add_zero] at ih3 ⊢
-        push_cast
-        linear_combination ih3
-
-/-- Third identity, summed over all `i < N` for any `N` with `n ≤ N + k`. -/
-lemma aux3 : ∀ n k N : ℕ, n ≤ N + k →
-    ∑ i ∈ range N, w3 k i * (Nat.stirlingSecond n (k + i + 1) : ℚ) =
-      ((n : ℚ) - (k : ℚ)) * (Nat.stirlingSecond n k : ℚ) := by
-  intro n
-  induction n with
-  | zero =>
-    intro k N _
-    have h0 : ∀ i ∈ range N, w3 k i * (Nat.stirlingSecond 0 (k + i + 1) : ℚ) = 0 := by
-      intro i _
-      rw [Nat.stirlingSecond_eq_zero_of_lt (by omega : 0 < k + i + 1)]; simp
-    rw [sum_congr rfl h0, sum_const_zero]
-    cases k with
-    | zero => simp
-    | succ k => rw [Nat.stirlingSecond_eq_zero_of_lt (by omega : 0 < k + 1)]; simp
-  | succ n ih =>
-    intro k N h
-    cases k with
-    | zero =>
-      have h0 : ∀ i ∈ range N, w3 0 i * (Nat.stirlingSecond (n + 1) (0 + i + 1) : ℚ) = 0 := by
-        intro i _; rw [w3_zero_left]; ring
-      rw [sum_congr rfl h0, sum_const_zero]; simp
-    | succ k =>
-      cases N with
-      | zero =>
-        rw [range_zero, sum_empty]
-        rcases Nat.lt_or_ge n k with hlt | hge
-        · rw [Nat.stirlingSecond_eq_zero_of_lt (by omega : n + 1 < k + 1)]; simp
-        · have hnk : n = k := by omega
-          subst hnk; push_cast; ring
-      | succ N =>
-        have ih2 := ih (k + 1) N (by omega)
-        have ih3 := ih k (N + 1) (by omega)
-        rw [sum_range_succ'] at ih3
-        have hz : Nat.stirlingSecond n (k + 1 + N + 1) = 0 :=
-          Nat.stirlingSecond_eq_zero_of_lt (by omega)
-        have e1 : ∀ i ∈ range (N + 1),
-            w3 (k + 1) i * (Nat.stirlingSecond (n + 1) (k + 1 + i + 1) : ℚ) =
-              ((k : ℚ) + 1 + i + 1) * (w3 (k + 1) i * (Nat.stirlingSecond n (k + 1 + i + 1) : ℚ)) +
-                w3 (k + 1) i * (Nat.stirlingSecond n (k + 1 + i) : ℚ) := by
-          intro i _; rw [S_succ]; push_cast; ring
-        have e2 : ∀ i ∈ range N,
-            w3 (k + 1) (i + 1) * (Nat.stirlingSecond n (k + 1 + (i + 1)) : ℚ) =
-              ((k : ℚ) + 1) * (w3 (k + 1) i * (Nat.stirlingSecond n (k + 1 + i + 1) : ℚ)) +
-                w3 k (i + 1) * (Nat.stirlingSecond n (k + (i + 1) + 1) : ℚ) -
-                  ((k : ℚ) + 1 + i + 1) *
-                    (w3 (k + 1) i * (Nat.stirlingSecond n (k + 1 + i + 1) : ℚ)) := by
+        have shift : ∀ i ∈ range N,
+            w (k + 1) (i + 1) * T n (k + 1 + (i + 1)) =
+              c * (w (k + 1) i * T n (k + 1 + i + 1)) +
+                w k (i + 1) * T n (k + (i + 1) + 1) -
+                b i * (w (k + 1) i * T n (k + 1 + i + 1)) := by
           intro i _
-          have hs := w3_step k i
-          rw [show k + 1 + (i + 1) = k + 1 + i + 1 from by omega,
-            show k + (i + 1) + 1 = k + 1 + i + 1 from by omega]
-          linear_combination (Nat.stirlingSecond n (k + 1 + i + 1) : ℚ) * hs
-        rw [sum_congr rfl e1, sum_add_distrib, sum_range_succ, sum_range_succ', hz,
-          sum_congr rfl e2, sum_sub_distrib, sum_add_distrib, ← mul_sum, ih2, S_succ,
-          w3_zero_right]
-        simp only [Nat.add_zero] at ih3 ⊢
+          rw [hstep, show k + 1 + (i + 1) = k + 1 + i + 1 by omega,
+            show k + (i + 1) + 1 = k + 1 + i + 1 by omega]
+          unfold b c
+          ring
+        rw [sum_congr rfl expand, sum_add_distrib, sum_range_succ, sum_range_succ', hz,
+          sum_congr rfl shift, sum_sub_distrib, sum_add_distrib, ← mul_sum, ihA, recT.step n k,
+          hright]
+        simp only [Nat.add_zero] at ihB ⊢
+        unfold c
         push_cast
-        linear_combination ih3
+        linear_combination ihB
 
-/-- Second identity, as a sum over all pairs `(i, m)` with `i + m = N`. -/
-lemma aux2 : ∀ N k : ℕ,
-    ∑ p ∈ antidiagonal N, (p.1.factorial : ℚ) * ((N + 1).choose (p.1 + 2) : ℚ) *
-        (Nat.stirlingFirst p.2 k : ℚ) =
-      ((N : ℚ) + 1 - (k : ℚ)) * (Nat.stirlingFirst (N + 1) k : ℚ) := by
-  have hk0 : ∀ N : ℕ, ∑ p ∈ antidiagonal N, (p.1.factorial : ℚ) *
-      ((N + 1).choose (p.1 + 2) : ℚ) * (Nat.stirlingFirst p.2 0 : ℚ) = 0 := by
+/-- The other pair of identities, summed along i + m = N. -/
+private lemma diagonal_sum {T : ℕ → ℕ → ℚ} {a : ℚ} (recT : StirlingRec T a)
+    (f : ℕ → ℚ) (hf : f 0 = 1)
+    (hstep : ∀ i : ℕ, f (i + 1) = (a * ((i : ℚ) + 1) - (1 - a)) * f i) :
+    ∀ N k : ℕ, ∑ p ∈ antidiagonal N, f p.1 * ((N + 1).choose (p.1 + 2) : ℚ) * T p.2 k =
+      ((N : ℚ) + 1 - k) * T (N + 1) k := by
+  have hk0 : ∀ N : ℕ, ∑ p ∈ antidiagonal N, f p.1 *
+      ((N + 1).choose (p.1 + 2) : ℚ) * T p.2 0 = 0 := by
     intro N
     apply sum_eq_zero
     rintro ⟨i, m⟩ hp
     rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
     dsimp only at hp ⊢
     cases m with
-    | zero =>
-      rw [Nat.choose_eq_zero_of_lt (by omega : N + 1 < i + 2)]; simp
-    | succ m => rw [Nat.stirlingFirst_succ_zero]; simp
+    | zero => rw [Nat.choose_eq_zero_of_lt (by omega : N + 1 < i + 2)]; simp
+    | succ m => rw [recT.zero, mul_zero]
   intro N
   induction N with
   | zero =>
     intro k
     cases k with
-    | zero => rw [hk0]; simp
+    | zero => rw [hk0, recT.zero, mul_zero]
     | succ k =>
-      rw [Finset.Nat.antidiagonal_zero, sum_singleton,
-        Nat.stirlingFirst_eq_zero_of_lt (by omega : 0 < k + 1)]
+      rw [Finset.Nat.antidiagonal_zero, sum_singleton]
+      dsimp only
+      rw [recT.above (by omega : 0 < k + 1), mul_zero]
       cases k with
       | zero => simp
-      | succ k => rw [Nat.stirlingFirst_eq_zero_of_lt (by omega : 0 + 1 < k + 1 + 1)]; simp
+      | succ k => rw [recT.above (by omega : 0 + 1 < k + 1 + 1), mul_zero]
   | succ N ih =>
     intro k
     cases k with
-    | zero => rw [hk0]; simp
+    | zero => rw [hk0, recT.zero, mul_zero]
     | succ k =>
-      have ihA := ih (k + 1)
-      have ihB := ih k
-      have e1 : ∀ p ∈ antidiagonal (N + 1),
-          (p.1.factorial : ℚ) * ((N + 1 + 1).choose (p.1 + 2) : ℚ) *
-              (Nat.stirlingFirst p.2 (k + 1) : ℚ) =
-            (p.1.factorial : ℚ) * ((N + 1).choose (p.1 + 2) : ℚ) *
-                (Nat.stirlingFirst p.2 (k + 1) : ℚ) +
-              (p.1.factorial : ℚ) * ((N + 1).choose (p.1 + 1) : ℚ) *
-                (Nat.stirlingFirst p.2 (k + 1) : ℚ) := by
-        intro p _
-        rw [show ((N + 1 + 1).choose (p.1 + 2) : ℚ) =
-          ((N + 1).choose (p.1 + 1) : ℚ) + ((N + 1).choose (p.1 + 2) : ℚ) from pascal _ _]
-        ring
-      have hA : ∑ p ∈ antidiagonal (N + 1), (p.1.factorial : ℚ) *
-            ((N + 1).choose (p.1 + 2) : ℚ) * (Nat.stirlingFirst p.2 (k + 1) : ℚ) =
-          ∑ p ∈ antidiagonal N, ((p.2 : ℚ) * ((p.1.factorial : ℚ) *
-              ((N + 1).choose (p.1 + 2) : ℚ) * (Nat.stirlingFirst p.2 (k + 1) : ℚ)) +
-            (p.1.factorial : ℚ) * ((N + 1).choose (p.1 + 2) : ℚ) *
-              (Nat.stirlingFirst p.2 k : ℚ)) := by
-        rw [Finset.Nat.sum_antidiagonal_succ']
+      -- Pascal splits the summand into two sums. Shift opposite coordinates
+      -- so that on i + m = N their combined coefficient is constant.
+      have splitChoose (i : ℕ) : ((N + 1 + 1).choose (i + 2) : ℚ) =
+          ((N + 1).choose (i + 1) : ℚ) + ((N + 1).choose (i + 2) : ℚ) :=
+        pascal _ (i + 1)
+      have expand :
+          ∑ p ∈ antidiagonal (N + 1), f p.1 * ((N + 1 + 1).choose (p.1 + 2) : ℚ) *
+              T p.2 (k + 1) =
+            ((N : ℚ) + 1) * T (N + 1) (k + 1) +
+            ((a * ((N : ℚ) + 1) + (1 - a) * k) *
+              (∑ p ∈ antidiagonal N, f p.1 * ((N + 1).choose (p.1 + 2) : ℚ) * T p.2 (k + 1)) +
+               ∑ p ∈ antidiagonal N, f p.1 * ((N + 1).choose (p.1 + 2) : ℚ) * T p.2 k) := by
+        conv_lhs => simp only [splitChoose, mul_add, add_mul]
+        rw [sum_add_distrib, Finset.Nat.sum_antidiagonal_succ,
+          Finset.Nat.sum_antidiagonal_succ']
         dsimp only
         rw [Nat.choose_eq_zero_of_lt (by omega : N + 1 < N + 1 + 2)]
-        simp only [Nat.cast_zero, mul_zero, zero_mul, zero_add]
-        apply sum_congr rfl
-        intro p _
-        rw [c_succ]; ring
-      have hB : ∑ p ∈ antidiagonal (N + 1), (p.1.factorial : ℚ) *
-            ((N + 1).choose (p.1 + 1) : ℚ) * (Nat.stirlingFirst p.2 (k + 1) : ℚ) =
-          ((N : ℚ) + 1) * (Nat.stirlingFirst (N + 1) (k + 1) : ℚ) +
-            ∑ p ∈ antidiagonal N, ((p.1 : ℚ) + 1) * ((p.1.factorial : ℚ) *
-              ((N + 1).choose (p.1 + 2) : ℚ) * (Nat.stirlingFirst p.2 (k + 1) : ℚ)) := by
-        rw [Finset.Nat.sum_antidiagonal_succ]
-        dsimp only
+        simp only [hf, Nat.choose_one_right, Nat.cast_add, Nat.cast_one, Nat.cast_zero,
+          mul_zero, zero_mul, zero_add, one_mul]
+        rw [add_assoc]
         congr 1
-        · simp
-        · apply sum_congr rfl
-          intro p _
-          rw [Nat.factorial_succ]; push_cast; ring
-      have hC : ∑ p ∈ antidiagonal N, ((p.2 : ℚ) * ((p.1.factorial : ℚ) *
-              ((N + 1).choose (p.1 + 2) : ℚ) * (Nat.stirlingFirst p.2 (k + 1) : ℚ)) +
-            (p.1.factorial : ℚ) * ((N + 1).choose (p.1 + 2) : ℚ) *
-              (Nat.stirlingFirst p.2 k : ℚ)) +
-          ∑ p ∈ antidiagonal N, ((p.1 : ℚ) + 1) * ((p.1.factorial : ℚ) *
-              ((N + 1).choose (p.1 + 2) : ℚ) * (Nat.stirlingFirst p.2 (k + 1) : ℚ)) =
-          ((N : ℚ) + 1) * ∑ p ∈ antidiagonal N, (p.1.factorial : ℚ) *
-              ((N + 1).choose (p.1 + 2) : ℚ) * (Nat.stirlingFirst p.2 (k + 1) : ℚ) +
-            ∑ p ∈ antidiagonal N, (p.1.factorial : ℚ) * ((N + 1).choose (p.1 + 2) : ℚ) *
-              (Nat.stirlingFirst p.2 k : ℚ) := by
         rw [← sum_add_distrib, mul_sum, ← sum_add_distrib]
         apply sum_congr rfl
         intro p hp
-        have hpN : (p.1 : ℚ) + (p.2 : ℚ) = (N : ℚ) := by
+        have hN : (p.1 : ℚ) + (p.2 : ℚ) = (N : ℚ) := by
           exact_mod_cast Finset.HasAntidiagonal.mem_antidiagonal.mp hp
-        linear_combination ((p.1.factorial : ℚ) * ((N + 1).choose (p.1 + 2) : ℚ) *
-          (Nat.stirlingFirst p.2 (k + 1) : ℚ)) * hpN
-      rw [sum_congr rfl e1, sum_add_distrib, hA, hB, c_succ (N + 1) k]
-      push_cast at ihA ihB ⊢
-      linear_combination hC + ((N : ℚ) + 1) * ihA + ihB
-
-/-- Fourth identity, as a sum over all pairs `(i, m)` with `i + m = N`. -/
-lemma aux4 : ∀ N k : ℕ,
-    ∑ p ∈ antidiagonal N, (-1 : ℚ) ^ p.1 * ((N + 1).choose (p.1 + 2) : ℚ) *
-        (Nat.stirlingSecond p.2 k : ℚ) =
-      ((N : ℚ) + 1 - (k : ℚ)) * (Nat.stirlingSecond (N + 1) k : ℚ) := by
-  have hk0 : ∀ N : ℕ, ∑ p ∈ antidiagonal N, (-1 : ℚ) ^ p.1 *
-      ((N + 1).choose (p.1 + 2) : ℚ) * (Nat.stirlingSecond p.2 0 : ℚ) = 0 := by
-    intro N
-    apply sum_eq_zero
-    rintro ⟨i, m⟩ hp
-    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
-    dsimp only at hp ⊢
-    cases m with
-    | zero =>
-      rw [Nat.choose_eq_zero_of_lt (by omega : N + 1 < i + 2)]; simp
-    | succ m => rw [Nat.stirlingSecond_succ_zero]; simp
-  intro N
-  induction N with
-  | zero =>
-    intro k
-    cases k with
-    | zero => rw [hk0]; simp
-    | succ k =>
-      rw [Finset.Nat.antidiagonal_zero, sum_singleton,
-        Nat.stirlingSecond_eq_zero_of_lt (by omega : 0 < k + 1)]
-      cases k with
-      | zero => simp
-      | succ k => rw [Nat.stirlingSecond_eq_zero_of_lt (by omega : 0 + 1 < k + 1 + 1)]; simp
-  | succ N ih =>
-    intro k
-    cases k with
-    | zero => rw [hk0]; simp
-    | succ k =>
-      have ihA := ih (k + 1)
-      have ihB := ih k
-      have e1 : ∀ p ∈ antidiagonal (N + 1),
-          (-1 : ℚ) ^ p.1 * ((N + 1 + 1).choose (p.1 + 2) : ℚ) *
-              (Nat.stirlingSecond p.2 (k + 1) : ℚ) =
-            (-1 : ℚ) ^ p.1 * ((N + 1).choose (p.1 + 2) : ℚ) *
-                (Nat.stirlingSecond p.2 (k + 1) : ℚ) +
-              (-1 : ℚ) ^ p.1 * ((N + 1).choose (p.1 + 1) : ℚ) *
-                (Nat.stirlingSecond p.2 (k + 1) : ℚ) := by
-        intro p _
-        rw [show ((N + 1 + 1).choose (p.1 + 2) : ℚ) =
-          ((N + 1).choose (p.1 + 1) : ℚ) + ((N + 1).choose (p.1 + 2) : ℚ) from pascal _ _]
+        rw [hstep, recT.step, ← hN]
         ring
-      have hA : ∑ p ∈ antidiagonal (N + 1), (-1 : ℚ) ^ p.1 *
-            ((N + 1).choose (p.1 + 2) : ℚ) * (Nat.stirlingSecond p.2 (k + 1) : ℚ) =
-          ((k : ℚ) + 1) * ∑ p ∈ antidiagonal N, (-1 : ℚ) ^ p.1 *
-              ((N + 1).choose (p.1 + 2) : ℚ) * (Nat.stirlingSecond p.2 (k + 1) : ℚ) +
-            ∑ p ∈ antidiagonal N, (-1 : ℚ) ^ p.1 * ((N + 1).choose (p.1 + 2) : ℚ) *
-              (Nat.stirlingSecond p.2 k : ℚ) := by
-        rw [Finset.Nat.sum_antidiagonal_succ', mul_sum, ← sum_add_distrib]
-        dsimp only
-        rw [Nat.choose_eq_zero_of_lt (by omega : N + 1 < N + 1 + 2)]
-        simp only [Nat.cast_zero, mul_zero, zero_mul, zero_add]
-        apply sum_congr rfl
-        intro p _
-        rw [S_succ]; ring
-      have hB : ∑ p ∈ antidiagonal (N + 1), (-1 : ℚ) ^ p.1 *
-            ((N + 1).choose (p.1 + 1) : ℚ) * (Nat.stirlingSecond p.2 (k + 1) : ℚ) =
-          ((N : ℚ) + 1) * (Nat.stirlingSecond (N + 1) (k + 1) : ℚ) -
-            ∑ p ∈ antidiagonal N, (-1 : ℚ) ^ p.1 * ((N + 1).choose (p.1 + 2) : ℚ) *
-              (Nat.stirlingSecond p.2 (k + 1) : ℚ) := by
-        rw [Finset.Nat.sum_antidiagonal_succ, sub_eq_add_neg, ← sum_neg_distrib]
-        dsimp only
-        congr 1
-        · simp
-        · apply sum_congr rfl
-          intro p _
-          rw [pow_succ]; ring
-      rw [sum_congr rfl e1, sum_add_distrib, hA, hB, S_succ (N + 1) k]
-      push_cast at ihA ihB ⊢
-      linear_combination (k : ℚ) * ihA + ihB
+      rw [expand, ih (k + 1), ih k, recT.step (N + 1) k]
+      push_cast
+      ring
 
 /-- Passing from the truncated sum over `i < N + 1 - k` to the sum over all pairs. -/
 lemma sum_trunc (N k : ℕ) (hk : 1 ≤ k) (g : ℕ → ℕ → ℚ) (hg : ∀ i m, m < k → g i m = 0) :
@@ -426,6 +286,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_488609.main := by
     intro i; rw [pow_add]; norm_num
   obtain ⟨N, rfl⟩ : ∃ N, n = N + 1 := ⟨n - 1, by omega⟩
   obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
+  have aux1 := row_sum first_rec w1 w1_zero_left w1_zero_right (by
+    intro k i; simp [w1_step])
+  have aux3 := row_sum second_rec w3 w3_zero_left w3_zero_right (by
+    intro k i; linear_combination w3_step k i)
+  have aux2 := diagonal_sum first_rec (fun i => (i.factorial : ℚ)) (by simp) (by
+    intro i; simp [Nat.factorial_succ])
+  have aux4 := diagonal_sum second_rec (fun i => (-1 : ℚ) ^ i) (by simp) (by
+    intro i; rw [pow_succ]; ring)
   refine ⟨key _ _ ?_, key _ _ ?_, key _ _ ?_, key _ _ ?_⟩
   · rw [sum_Icc_two, ← aux1 (N + 1) (k + 1) (N + 1 - (k + 1)) (by omega)]
     apply Finset.sum_congr rfl

@@ -259,58 +259,21 @@ private theorem closed (n : ℕ) (hn : 1 ≤ n) :
   apply (eq_div_iff (by norm_num : (42 : ℚ) ≠ 0)).2
   simpa only [mul_comm (a n : ℚ) 42] using h
 
-open PowerSeries in
-private theorem generating :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) = G := by
-  let F : PowerSeries ℚ := PowerSeries.mk (fun n => if n = 0 then 0 else (a n : ℚ))
-  let x : PowerSeries ℚ := X
-  let den := (1 + x) * (1 - 6 * x)
-  let num := x * (4 + x)
-  have hc (n : ℕ) : coeff n F = if n = 0 then 0 else (a n : ℚ) := coeff_mk _ _
-  have hx (n : ℕ) : coeff n (x * F) = if 1 ≤ n then coeff (n - 1) F else 0 := by
-    simpa only [pow_one, x] using coeff_X_pow_mul' F 1 n
-  have hxx (n : ℕ) : coeff n (x ^ 2 * F) = if 2 ≤ n then coeff (n - 2) F else 0 :=
-    coeff_X_pow_mul' F 2 n
-  have hexp : den * F = F - C (5 : ℚ) * (x * F) - C (6 : ℚ) * (x ^ 2 * F) := by
-    simp only [den, map_ofNat]
-    ring
-  have hnexp : num = C (4 : ℚ) * x + x ^ 2 := by
-    simp only [num, map_ofNat]
-    ring
-  -- The recurrence makes all coefficients from degree three onward vanish.
-  have hprod : den * F = num := by
-    ext n
-    simp only [hexp, hnexp, map_add, map_sub, coeff_C_mul, hx, hxx, hc,
-      x, coeff_X, coeff_X_pow]
-    rcases n with _ | _ | _ | n
-    · norm_num
-    · norm_num [a_one]
-    · norm_num [a_one, a_two]
-    · have h : (a (n + 3) : ℚ) =
-          5 * (a (n + 3 - 1) : ℚ) + 6 * (a (n + 3 - 2) : ℚ) := by
-        exact_mod_cast recurrence (n + 3) (by omega)
-      have h0 : n + 3 ≠ 0 := by omega
-      have h1 : n + 3 ≠ 1 := by omega
-      have h2 : n + 3 ≠ 2 := by omega
-      have h3 : n + 3 - 1 ≠ 0 := by omega
-      have h4 : n + 3 - 2 ≠ 0 := by omega
-      have h5 : 1 ≤ n + 3 := by omega
-      have h6 : 2 ≤ n + 3 := by omega
-      simp only [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h4,
-        if_pos h5, if_pos h6, mul_zero, add_zero]
-      linarith
-  have hden : constantCoeff den ≠ 0 := by
-    simp [den, x]
-  change F = num * den⁻¹
-  rw [← hprod, mul_comm den F, mul_assoc, PowerSeries.mul_inv_cancel _ hden, mul_one]
-
 end OEISA232956
 
-open OEISA232956 in
+open OEISA232956 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a232956.main := by
-  refine ⟨recurrence, generating, ?_, ?_⟩
-  · intro n hn he
-    simpa [he.neg_one_pow] using closed n hn
-  · intro n hn ho
-    rw [closed n hn, ho.neg_one_pow]
-    ring
+  refine ⟨recurrence, ?_, fun n hn he => by simpa [he.neg_one_pow] using closed n hn,
+    fun n hn ho => by rw [closed n hn, ho.neg_one_pow]; ring⟩
+  rw [G, eq_mul_inv_iff_mul_eq (by simp), show ((1 + X) * (1 - 6 * X) : ℚ⟦X⟧) = 1 - 5 * X ^ 1 - 6 * X ^ 2 by ring,
+    show (X * (4 + X) : ℚ⟦X⟧) = 4 * X ^ 1 + X ^ 2 by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_one, coeff_mk]
+  rcases Nat.lt_or_ge n 3 with hn | hn
+  · interval_cases n <;> norm_num [a_one, a_two]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
+    have h := recurrence (m + 3) (by omega)
+    simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg] at h ⊢
+    qify at h
+    linear_combination h

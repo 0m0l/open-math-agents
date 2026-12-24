@@ -2,8 +2,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R1_H1_R3_H2_R1
 
 -- Step Erdos1052.erdos_1052.R2.H2.R2.H1.R1.H1.R3.H2.R1.H1: for a prime p > 3 dividing 2^a+1 the order of 2 has 2-adic valuation v2(a)+1; -1 is a square for even a, -2 for odd a, giving the residues mod 8
 
-namespace OMA.P_Erdos1052_ordertwo
-
 theorem v2_lt (m k : ℕ) (hm : m ≠ 0) (h : ¬ 2 ^ k ∣ m) : m.factorization 2 < k := by
   by_contra hc
   exact h ((Nat.prime_two.pow_dvd_iff_le_factorization hm).mpr (by omega))
@@ -113,20 +111,9 @@ theorem main_part : ∀ p a : ℕ, p.Prime → 3 < p → 1 ≤ a → p ∣ 2 ^ a
     rw [e8] at h8'
     omega
 
-theorem step : (∀ p a : ℕ, p.Prime → 3 < p → 1 ≤ a → p ∣ 2 ^ a + 1 →
-    (orderOf (2 : ZMod p)).factorization 2 = a.factorization 2 + 1 ∧
-    p % 8 ≠ 7 ∧ (1 + p).factorization 2 ≤ 2 ∧
-    (Even a → p % 4 = 1 ∧ (1 + p).factorization 2 = 1) ∧
-    (4 ∣ a → p % 8 = 1) ∧
-    (Odd a → (p % 8 = 1 ∨ p % 8 = 3))) ∧
-  (∀ a : ℕ, Odd a → 3 ∣ 2 ^ a + 1) := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R1_H1_R3_H2_R1.H1 := by
   refine ⟨main_part, ?_⟩
   intro a ha
   have h := ha.nat_add_dvd_pow_add_pow 2 1
   rw [one_pow] at h
   exact h
-
-end OMA.P_Erdos1052_ordertwo
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R1_H1_R3_H2_R1.H1 :=
-  OMA.P_Erdos1052_ordertwo.step

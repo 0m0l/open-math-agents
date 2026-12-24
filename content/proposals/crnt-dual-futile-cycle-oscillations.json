@@ -1,0 +1,15 @@
+{
+  "id": "crnt-dual-futile-cycle-oscillations",
+  "title": "Does the dual futile cycle with mass-action kinetics oscillate?",
+  "statement": "Notation. A *reaction network* has species $1,\\dots,n$ and finitely many reactions $y \\to y'$, where the complexes $y \\neq y'$ lie in $\\mathbb{Z}_{\\ge 0}^n$. With rate constants $k_{y \\to y'} > 0$, the *mass-action system* is $\\dot x = \\sum_{y \\to y'} k_{y \\to y'}\\, x^{y}\\,(y' - y)$ on $\\mathbb{R}^n_{\\ge 0}$, where $x^y = \\prod_i x_i^{y_i}$. The *stoichiometric subspace* is $S = \\operatorname{span}\\{y' - y\\}$, and the *stoichiometric compatibility class* of $x_0$ is $(x_0 + S) \\cap \\mathbb{R}^n_{\\ge 0}$; solutions stay in their class. The *dual futile cycle* (sequential distributive double phosphorylation) has species $S_0, S_1, S_2, E, F, ES_0, ES_1, FS_1, FS_2$ and reactions $S_i + E \\rightleftharpoons ES_i \\to S_{i+1} + E$ and $S_{i+1} + F \\rightleftharpoons FS_{i+1} \\to S_i + F$ for $i = 0, 1$ (twelve reactions).\n\n**Question.** Are there positive rate constants for which the mass-action system of the dual futile cycle has a non-constant periodic solution in $\\mathbb{R}^9_{>0}$?",
+  "why_open": "Posed as open by Conradi, Feliu and Mincheva (2020), who show that none of four simplified mass-action models of this network admits a Hopf bifurcation, and by Feliu and Kaihnsa (2024), who give evidence against oscillations. A 2026 preprint of Vassena (arXiv:2608.27081, not peer reviewed) argues that no Hopf bifurcation occurs at a positive steady state; that does not exclude periodic orbits.",
+  "references": [
+    "https://arxiv.org/abs/1905.08129",
+    "https://arxiv.org/abs/2405.16179",
+    "https://arxiv.org/abs/2608.27081"
+  ],
+  "fields": [
+    "Dynamical Systems"
+  ],
+  "proposer": "elie-baaklini"
+}

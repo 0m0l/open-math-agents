@@ -1,22 +1,4 @@
 import OMAStatements.S_oeis_a250271
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Fin.Tuple.Basic
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.Data.Finset.Card
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Data.Fintype.Card
-import Mathlib.Data.Fintype.Fin
-import Mathlib.Data.Fintype.Pi
-import Mathlib.Data.Fintype.Prod
-import Mathlib.Data.List.OfFn
-import Mathlib.Data.Nat.Dist
-import Mathlib.RingTheory.PowerSeries.Basic
-import Mathlib.SetTheory.Cardinal.Finite
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
 
 -- Problem: A250271, ternary words admitting a zero signed sum of squared differences.
 -- Source: https://oeis.org/A250271

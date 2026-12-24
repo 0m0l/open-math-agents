@@ -19,9 +19,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a108137.main := by
   · intro h
     refine ⟨(by norm_num [data] : ∀ p ∈ data, p.Prime) p h, fun k q => ?_⟩
     simp [data] at h
-    have := q.eq_one_or_self_of_dvd 2
-    have := q.eq_one_or_self_of_dvd 3
-    have := q.eq_one_or_self_of_dvd 5
+    let f := q.eq_one_or_self_of_dvd
+    have := f 2
+    have := f 3
+    have := f 5
     have : 6 ^ k % 5 = 1 := by simp [Nat.pow_mod]
     cases k with
     | zero => omega

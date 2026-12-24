@@ -1,0 +1,19 @@
+{
+  "id": "eisenbud-goto-smooth-projective-varieties",
+  "title": "Eisenbud\u2013Goto regularity bound for smooth complex projective varieties",
+  "statement": "Let $N\\ge 1$ be an integer and let $X$ be a smooth irreducible proper closed subvariety of complex projective space $\\mathbb P^N_{\\mathbb C}$ that is not contained in any hyperplane. Set $n=\\dim X$ and $c=N-n$. Let $d=\\deg X$, the number of points counted with multiplicity in the intersection of $X$ with a general linear subspace of codimension $n$. Write $\\mathcal I_X$ for the ideal sheaf of $X$ in $\\mathbb P^N_{\\mathbb C}$ and $\\mathcal I_X(k)$ for its tensor product with the twisting line bundle $\\mathcal O_{\\mathbb P^N_{\\mathbb C}}(k)$. Is it true that for every such $X$ and every integer $i\\ge 1$, the sheaf cohomology group $H^i(\\mathbb P^N_{\\mathbb C},\\mathcal I_X(d-c+1-i))$ vanishes? Equivalently, is the Castelnuovo\u2013Mumford regularity of the ideal sheaf at most $d-c+1$?",
+  "why_open": "This is the smooth complex case of the conjecture posed by David Eisenbud and Shiro Goto in their 1984 paper Linear free resolutions and minimal multiplicity. The bound is known for smooth curves and surfaces. McCullough and Peeva disproved the unrestricted conjecture in 2018, but their counterexamples do not settle the smooth case. Han's 2026 preprint restates the bound and proves it for additional classes under 2-very ampleness, projective normality, and specified singularity hypotheses. The bound remains open for arbitrary smooth complex projective varieties.",
+  "references": [
+    "https://arxiv.org/abs/2601.16103"
+  ],
+  "fields": [
+    "Algebraic Geometry",
+    "Commutative Algebra"
+  ],
+  "authors": [
+    "David Eisenbud",
+    "Shiro Goto"
+  ],
+  "year": 1984,
+  "proposer": "bigdegenenergy"
+}

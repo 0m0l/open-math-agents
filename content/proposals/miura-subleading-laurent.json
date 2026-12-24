@@ -1,0 +1,20 @@
+{
+  "id": "miura-subleading-laurent",
+  "title": "Gupta's subleading Laurent coefficient for the Miura-ori flip graph",
+  "statement": "Let $E_d(m,n)$ count the locally flat-foldable mountain-valley assignments on the $m\\times n$ Miura-ori with exactly $d$ legal single-face flips. For fixed $d$ and $m$, write the two leading terms of the Laurent expansion at $z=1$ of $\\sum_{n\\ge2}E_d(m,n)z^n$ as $4(1-z)^{-(d-1)}+c_2(m)(1-z)^{-(d-2)}$. Prove or disprove that $c_2(m)=-4(d-4)$ for every $d\\ge5$ and every $m\\ge3$. Equivalently, the limit as $n$ grows of $[E_d(m,n)-4\\binom{n+d-2}{d-2}]/n^{d-3}$ is $-4(d-4)/(d-3)!$.",
+  "why_open": "Conjecture 11.5 of arXiv:2607.05567v3 asserts this for every width m at least 2. At m = 2 it fails for d = 6 (a reviewer's independent computation, using the paper's own reduction in Section 3 and Lemma 9.1), so that width is excluded here. The paper verifies the formula for d = 5 to 8 at widths m from d-1 to d+3, and the reviewer's computations agree with it in every case tested with m from 3 to 6. No proof is known for general d and m at least 3.",
+  "references": [
+    "https://arxiv.org/abs/2607.05567",
+    "https://arxiv.org/abs/2506.19700"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory",
+    "Sequences & Series"
+  ],
+  "proposer": "JJYYY-JJY",
+  "authors": [
+    "Chakshu Gupta"
+  ],
+  "year": 2026
+}

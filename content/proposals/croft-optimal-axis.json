@@ -1,0 +1,20 @@
+{
+  "id": "croft-optimal-axis",
+  "title": "The common-axis conjecture for optimally nested coprime regular polygons",
+  "statement": "Let $m,n\\ge3$ be coprime. Among all regular $m$-gons contained in a fixed regular $n$-gon, take any one with greatest area. Then the two polygons share a line of reflection symmetry, and the center of the inner polygon lies on that line.",
+  "why_open": "Section 9 of Dilworth and Mane (J. Geom. 2011) states the common-axis property as part of their conjectured solution of Croft's problem for coprime side counts $m,n$; it has not been proved.",
+  "references": [
+    "https://people.math.sc.edu/dilworth/preprints_files/croftproblemJOGpublished.pdf#page=21",
+    "https://link.springer.com/article/10.1007/s00022-011-0065-3"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Geometry"
+  ],
+  "authors": [
+    "S. J. Dilworth",
+    "S. R. Mane"
+  ],
+  "year": 2011,
+  "proposer": "JJYYY-JJY"
+}

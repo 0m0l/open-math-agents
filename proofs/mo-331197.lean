@@ -1,53 +1,41 @@
 import OMAStatements.S_mo_331197
 
-/-!
-Proof of `OMA.S_mo_331197.main` (MathOverflow 331197).
-Credit: @yhay81
--/
-
 open OMA.S_mo_331197
 
-private lemma llp_of_inj_surj {A B X Y : Type} {i : A → B} {p : X → Y}
-    (hi : Function.Injective i) (hp : Function.Surjective p) : HasLLP i p := by
-  intro u v hsq
-  classical
-  let l : B → X := fun b =>
-    if h : ∃ a : A, i a = b then u h.choose else (hp (v b)).choose
-  refine ⟨l, ?_, ?_⟩
-  · funext a
-    have hex : ∃ a' : A, i a' = i a := ⟨a, rfl⟩
-    simp only [Function.comp_apply, l, dif_pos hex]
-    exact congrArg u (hi hex.choose_spec)
-  · funext b
-    simp only [Function.comp_apply, l]
-    by_cases hex : ∃ a : A, i a = b
-    · rw [dif_pos hex]
-      have h1 := congrFun hsq hex.choose
-      simp only [Function.comp_apply] at h1
-      rw [h1, hex.choose_spec]
-    · rw [dif_neg hex]
-      exact (hp (v b)).choose_spec
-
 theorem OMA.solution : type_of% @OMA.S_mo_331197.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro A B i
-    constructor
-    · intro hi X Y p hp
-      exact llp_of_inj_surj hi hp
-    · intro hllp a₁ a₂ heq
-      have hsurj : Function.Surjective (fun _ : A => PUnit.unit) := fun _ => ⟨a₁, rfl⟩
-      obtain ⟨l, hli, -⟩ := hllp A PUnit (fun _ => PUnit.unit) hsurj id (fun _ => PUnit.unit) rfl
-      have h1 : l (i a₁) = a₁ := congrFun hli a₁
-      have h2 : l (i a₂) = a₂ := congrFun hli a₂
-      rw [← h1, heq, h2]
-  · intro X Y p
-    constructor
-    · intro hp A B i hi
-      exact llp_of_inj_surj hi hp
-    · intro hllp y
-      have hinj : Function.Injective (PEmpty.elim : PEmpty → Y) := fun a => a.elim
-      obtain ⟨l, -, hpl⟩ := hllp PEmpty Y PEmpty.elim hinj PEmpty.elim id (funext fun a => a.elim)
-      exact ⟨l y, congrFun hpl y⟩
-  · intro X Y f
-    refine ⟨X ⊕ Y, Sum.inl, Sum.elim f id, fun _ _ h => Sum.inl.inj h,
+  classical
+  have lift {A B X Y : Type} {i : A → B} {p : X → Y}
+      (hi : Function.Injective i) (hp : Function.Surjective p) : HasLLP i p := by
+    intro u v comm
+    have point (b : B) : ∃ x : X, p x = v b ∧ ∀ a, i a = b → x = u a := by
+      by_cases h : ∃ a, i a = b
+      · obtain ⟨a, rfl⟩ := h
+        exact ⟨u a, congrFun comm a, fun a' e => congrArg u (hi e.symm)⟩
+      · obtain ⟨x, hx⟩ := hp (v b)
+        exact ⟨x, hx, fun a e => (h ⟨a, e⟩).elim⟩
+    exact ⟨fun b => (point b).choose,
+      funext fun a => (point (i a)).choose_spec.2 a rfl,
+      funext fun b => (point b).choose_spec.1⟩
+  have factor (X Y : Type) (f : X → Y) :
+      ∃ (Z : Type) (i : X → Z) (p : Z → Y),
+        Function.Injective i ∧ Function.Surjective p ∧ p ∘ i = f := by
+    exact ⟨X ⊕ Y, Sum.inl, Sum.elim f id, fun _ _ => Sum.inl.inj,
       fun y => ⟨Sum.inr y, rfl⟩, rfl⟩
+  refine ⟨?_, ?_, factor⟩
+  · intro A B i
+    refine ⟨fun hi _ _ _ hp => lift hi hp, ?_⟩
+    intro h
+    obtain ⟨Z, j, q, hj, hq, eq⟩ := factor A B i
+    obtain ⟨l, hl, _⟩ := h Z B q hq j id eq
+    intro a b e
+    apply hj
+    rw [← hl]
+    exact congrArg l e
+  · intro X Y p
+    refine ⟨fun hp _ _ _ hi => lift hi hp, ?_⟩
+    intro h
+    obtain ⟨Z, j, q, hj, hq, eq⟩ := factor X Y p
+    obtain ⟨l, _, hl⟩ := h X Z j hj id q eq.symm
+    intro y
+    obtain ⟨z, rfl⟩ := hq y
+    exact ⟨l z, congrFun hl z⟩

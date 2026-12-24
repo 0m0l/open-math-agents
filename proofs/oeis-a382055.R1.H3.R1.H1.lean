@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a382055_R1_H3_R1
 
+open List Nat
+
 -- Credit: @mrcoven94
 
 namespace A382055Digits
@@ -20,34 +22,34 @@ private theorem pairLength (r a c : ℕ) : (pairs r a c).length = 2*r := by
   | succ r ih => simp [pairs, ih]; omega
 
 private theorem pairCount (r a c d : ℕ) :
-    (pairs r a c).count d = (List.range' a r 8).count d + (List.range' c r 8).count d := by
+    (pairs r a c).count d = (range' a r 8).count d + (range' c r 8).count d := by
   induction r generalizing c with
   | zero => rfl
   | succ r ih =>
-    rw [List.range'_concat (s := a), List.range'_succ (s := c)]
-    simp only [pairs, List.count_cons, List.count_append, List.count_nil, zero_add, ih]
-    rw [Nat.add_comm (8*r) a]
+    rw [range'_concat (s := a), range'_succ (s := c)]
+    simp only [pairs, count_cons, count_append, count_nil, zero_add, ih]
+    rw [add_comm (8*r) a]
     omega
 
-private theorem digitPerm (r : ℕ) : (digits r).Perm (List.range' 1 (8*r+4)) := by
-  rw [List.perm_iff_count]
+private theorem digitPerm (r : ℕ) : (digits r).Perm (range' 1 (8*r+4)) := by
+  rw [perm_iff_count]
   intro d
   induction r with
   | zero =>
-    simp [digits, pairs, List.range', List.count_cons]; omega
+    simp [digits, pairs, range', count_cons]; omega
   | succ r ih =>
     have len : 8*(r+1)+4 = (8*r+4)+8 := by omega
-    rw [len, ← List.range'_append (s := 1) (m := 8*r+4) (n := 8) (step := 1)]
-    simp only [digits, List.count_append, List.count_cons, List.count_nil, zero_add,
+    rw [len, ← range'_append (s := 1) (m := 8*r+4) (n := 8) (step := 1)]
+    simp only [digits, count_append, count_cons, count_nil, zero_add,
       pairCount] at ih ⊢
-    simp only [List.range'_concat (n := r), List.count_append, List.count_cons,
-      List.count_nil, zero_add]
-    have last8 : List.range' (1+1*(8*r+4)) 8 =
+    simp only [range'_concat (n := r), count_append, count_cons,
+      count_nil, zero_add]
+    have last8 : range' (1+1*(8*r+4)) 8 =
         [5+8*r,6+8*r,7+8*r,8+8*r,9+8*r,10+8*r,11+8*r,12+8*r] := by
-      simp only [List.range'_succ, List.range'_zero, List.cons.injEq, and_true]
+      simp only [range'_succ, range'_zero, List.cons.injEq, and_true]
       omega
     rw [last8]
-    simp only [List.count_cons, List.count_nil, zero_add]
+    simp only [count_cons, count_nil, zero_add]
     omega
 
 /-- Evaluate an interleaved block after clearing the geometric-sum denominator. -/
@@ -55,27 +57,27 @@ private theorem pairValue (r b a c : ℕ) :
     let B : ℤ := b
     let T := B^2
     let z := B^(2*r)
-    (T-1)^2*((Nat.ofDigits b (pairs r a c) : ℕ) : ℤ) =
+    (T-1)^2*((ofDigits b (pairs r a c) : ℕ) : ℤ) =
       (8*((r:ℤ)-1)+a+B*c)*(T-1)*(z-1)
         + 8*(B-1)*(((r:ℤ)-1)*T*z-r*z+T) := by
   dsimp only
   induction r generalizing c with
   | zero => simp [pairs]
   | succ r ih =>
-    simp only [pairs, Nat.ofDigits_cons, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat,
-      Nat.cast_succ, show 2*(r+1) = 2*r+2 by omega, pow_add]
+    simp only [pairs, ofDigits_cons, cast_add, cast_mul, cast_ofNat,
+      cast_succ, show 2*(r+1) = 2*r+2 by omega, pow_add]
     have h := ih (c+8)
-    simp only [Nat.cast_add, Nat.cast_ofNat] at h
+    simp only [cast_add, cast_ofNat] at h
     linear_combination (b:ℤ)^2 * h
 
 private theorem listValue (r b : ℕ) : let z := b^(2*r); let q := b^(2*r+1)
-    Nat.ofDigits b (digits r) =
-      (2 + b * Nat.ofDigits b (pairs r 8 9)) +
-      q * (Nat.ofDigits b (pairs r 11 6) + z*3 +
-      q * (Nat.ofDigits b (pairs r 12 5) + z*4 +
-      q * (1 + b * Nat.ofDigits b (pairs r 7 10)))) := by
-  simp only [digits, Nat.ofDigits_append, Nat.ofDigits_cons, Nat.ofDigits_nil, mul_zero, add_zero,
-    List.length_append, List.length_cons, List.length_nil, pairLength]
+    ofDigits b (digits r) =
+      (2 + b * ofDigits b (pairs r 8 9)) +
+      q * (ofDigits b (pairs r 11 6) + z*3 +
+      q * (ofDigits b (pairs r 12 5) + z*4 +
+      q * (1 + b * ofDigits b (pairs r 7 10)))) := by
+  simp only [digits, ofDigits_append, ofDigits_cons, ofDigits_nil, mul_zero, add_zero,
+    length_append, length_cons, length_nil, pairLength]
 
 private theorem witnessEquation (b q : ℕ) (hb : 6 ≤ b) (hq : b ≤ q)
     (div : b+1 ∣ q+1) :
@@ -83,7 +85,7 @@ private theorem witnessEquation (b q : ℕ) (hb : 6 ≤ b) (hq : b ≤ q)
     ((b:ℤ)+1)*m = ((b:ℤ)-1)*((q:ℤ)^2-1)-((b:ℤ)+1)*q := by
   have hb1 : 1 ≤ b := by omega
   have hq1 : 1 ≤ q := by omega
-  have hs : 1 ≤ q^2 := Nat.one_le_pow _ _ (by omega)
+  have hs : 1 ≤ q^2 := one_le_pow _ _ (by omega)
   have fac : q^2-1 = (q+1)*(q-1) := by
     have := Nat.sub_add_cancel hq1
     have := Nat.sub_add_cancel hs
@@ -95,16 +97,16 @@ private theorem witnessEquation (b q : ℕ) (hb : 6 ≤ b) (hq : b ≤ q)
   have ey : (b+1)*y = (b-1)*(q^2-1) := Nat.mul_div_cancel' dv
   have lower : q ≤ (b-1)*(q-1) := by
     calc q ≤ 2*(q-1) := by omega
-         _ ≤ (b-1)*(q-1) := Nat.mul_le_mul_right _ (by omega)
+         _ ≤ (b-1)*(q-1) := mul_le_mul_right _ (by omega)
   have le : q ≤ y := by
-    apply (Nat.le_div_iff_mul_le (by omega : 0 < b+1)).mpr
+    apply (le_div_iff_mul_le (by omega : 0 < b+1)).mpr
     calc q*(b+1) ≤ ((b-1)*(q-1))*(q+1) := Nat.mul_le_mul lower (by omega)
          _ = (b-1)*(q^2-1) := by rw [fac]; ring
   have zey := congrArg (fun t : ℕ => (t : ℤ)) ey
-  simp only [Nat.cast_mul, Nat.cast_add, Nat.cast_sub hb1, Nat.cast_sub hs,
-    Nat.cast_pow, Nat.cast_one] at zey
+  simp only [cast_mul, cast_add, cast_sub hb1, cast_sub hs,
+    cast_pow, cast_one] at zey
   change ((b:ℤ)+1)*((y-q:ℕ):ℤ) = _
-  rw [Nat.cast_sub le, mul_sub, zey]
+  rw [cast_sub le, mul_sub, zey]
 
 private def pairFormula (r b z a c : ℤ) : ℤ :=
   (8*(r-1)+a+b*c)*(b^2-1)*(z-1) +
@@ -127,15 +129,15 @@ private theorem combine (r b z x₀ x₁ x₂ x₃ m : ℤ) (hb : b = 8*r+6)
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/4fcdc2acb109f3d80520150555e26d901c0eaaa7/reductions/oeis-a382055.R1.H1.R1.lean#L25-L37 (via LTS Wiki)
 private theorem good_of_value {n m : ℕ} {digits : List ℕ}
-    (hn : 4 ≤ n) (hperm : digits.Perm (List.range' 1 (n - 2)))
-    (hvalue : Nat.ofDigits n digits = m * (m + 1)) :
+    (hn : 4 ≤ n) (hperm : digits.Perm (range' 1 (n - 2)))
+    (hvalue : ofDigits n digits = m * (m + 1)) :
     OMA.S_oeis_a382055.Good n m := by
   have bounds (d : ℕ) (hd : d ∈ digits) : 0 < d ∧ d < n := by
     obtain ⟨i, hi, rfl⟩ := List.mem_range'.mp (hperm.mem_iff.mp hd)
     omega
-  have hdigits := Nat.digits_ofDigits n (by omega) digits
+  have hdigits := digits_ofDigits n (by omega) digits
     (fun d hd => (bounds d hd).2)
-    (fun h => (bounds _ (List.getLast_mem h)).1.ne')
+    (fun h => (bounds _ (getLast_mem h)).1.ne')
   unfold OMA.S_oeis_a382055.Good
   rw [← hvalue, hdigits]
   exact hperm
@@ -150,20 +152,20 @@ private theorem patternedBase (r : ℕ) :
   let m := (b-1)*(q^2-1)/(b+1)-q
   change OMA.S_oeis_a382055.Good b m
   have hb : 6 ≤ b := by dsimp [b]; omega
-  have hq : b ≤ q := Nat.le_self_pow (by omega : 2*r+1 ≠ 0) b
-  have hz : q = b*z := by dsimp [q,z]; rw [pow_succ, Nat.mul_comm]
+  have hq : b ≤ q := le_self_pow (by omega : 2*r+1 ≠ 0) b
+  have hz : q = b*z := by dsimp [q,z]; rw [pow_succ, mul_comm]
   have hd : b+1 ∣ q+1 := by
     have odd : Odd (2*r+1) := ⟨r,rfl⟩
     simpa only [one_pow, q] using odd.nat_add_dvd_pow_add_pow b 1
   have hM := witnessEquation b q hb hq hd
   change ((b:ℤ)+1)*(m:ℤ) = ((b:ℤ)-1)*((q:ℤ)^2-1)-((b:ℤ)+1)*q at hM
-  rw [hz, Nat.cast_mul] at hM
+  rw [hz, cast_mul] at hM
   have hbZ : (b:ℤ) = 8*(r:ℤ)+6 := by dsimp [b]
   have eval (a c : ℕ) :
-      ((b:ℤ)^2-1)^2*((Nat.ofDigits b (pairs r a c) : ℕ):ℤ) =
+      ((b:ℤ)^2-1)^2*((ofDigits b (pairs r a c) : ℕ):ℤ) =
         pairFormula r b z a c := by
     unfold pairFormula
-    simpa only [z, Nat.cast_pow] using pairValue r b a c
+    simpa only [z, cast_pow] using pairValue r b a c
   have eq := combine (r:ℤ) b z _ _ _ _ m hbZ hM (eval 8 9) (eval 11 6) (eval 12 5) (eval 7 10)
   have positive : 0 < ((b:ℤ)^2-1)^2 := by
     have : (6:ℤ) ≤ b := by exact_mod_cast hb

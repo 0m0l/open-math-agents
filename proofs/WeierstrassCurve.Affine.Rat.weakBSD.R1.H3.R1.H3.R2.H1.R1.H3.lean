@@ -1,12 +1,5 @@
 import OMAReductions.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R1_H3_R2_H1_R1
-import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
-import Mathlib.FieldTheory.Galois.Infinite
-import Mathlib.NumberTheory.NumberField.Basic
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NormNum
-import Mathlib.GroupTheory.QuotientGroup.Finite
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Choose
+import Mathlib
 
 /-!
 # Galois descent of the quotient by doubling

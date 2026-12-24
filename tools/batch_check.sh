@@ -10,6 +10,8 @@
 #                             request of this shard whose head has no verdict yet (normally via Git alone)
 #                             and checks them, newest and oldest interleaved, LANES at a time (a Lean check
 #                             uses about one core of the runner's four); see pick() for the order
+#                             With BATCH_ROUND (a file, .github/batch_round.py) it checks that list's pull requests
+#                             instead and ends: everything it needs is in the checkout, and it reads nothing from GitHub
 #   batch_check.sh publish    one round: waits (bounded) for new verdicts and writes $BC/pub (the next step uploads it)
 #   batch_check.sh stop       end of the job: no new check, running ones may finish, last publish
 #   batch_check.sh once <pr>  check one pull request now and print the verdict (by hand; nothing is recorded)
@@ -49,17 +51,19 @@ stage_submission() {
     ln "$W/submission.lean" "$W/root/$F"
 }
 
-# The batch clone leaves content/ out of its working tree. Read only the
-# relevant approved proposal from trusted HEAD for both lint paths.
+# The batch clone leaves content/ out of its working tree. Read only what makes
+# the root an extra problem (an approved proposal, or a physics problem with the
+# Lean contract) from trusted HEAD for both lint paths.
 stage_proposal() {
   local W="$1" id="${2#*/}" path entry
   id="${id%%.*}"
   [[ $id =~ ^[a-z0-9][a-z0-9-]{4,70}$ ]] || return 0
-  path="content/proposals/$id.json"
-  entry=$(git -C "$WS" ls-tree HEAD -- "$path") || return 1
-  [[ $entry == "100644 blob "* || $entry == "100755 blob "* ]] || return 0
-  mkdir -p "$W/root/content/proposals" &&
-    git -C "$WS" cat-file blob "HEAD:$path" > "$W/root/$path"
+  for path in "content/proposals/$id.json" "content/physics/problems/$id.json"; do
+    entry=$(git -C "$WS" ls-tree HEAD -- "$path") || return 1
+    [[ $entry == "100644 blob "* || $entry == "100755 blob "* ]] || continue
+    mkdir -p "$W/root/$(dirname "$path")" &&
+      git -C "$WS" cat-file blob "HEAD:$path" > "$W/root/$path" || return 1
+  done
 }
 
 stage_lint_inputs() {
@@ -67,19 +71,47 @@ stage_lint_inputs() {
   paths=$(python3 -I "$W/root/tools/proof_checkout.py" --prerequisites "$F") || return 1
   mkdir -p "$W/root/reductions" "$W/root/statements" || return 1
   while IFS= read -r path; do
-    [[ -n "$path" && $path != content/proposals/* ]] || continue
+    [[ -n "$path" && $path != content/proposals/* && $path != content/physics/* ]] || continue
     [[ -e "$WS/$path" || -L "$WS/$path" ]] || continue
     cp -al -- "$WS/$path" "$W/root/$path" || return 1
   done <<< "$paths"
   stage_submission "$W" "$F"
 }
 
+# stage_lint_base <work dir> <file>: which of the paths tools/lint.py's already-proved rules ask about (lint.py
+# --base-paths: the file itself, the proofs of its twin, target and ancestors) the main this check is prepared against
+# has, into $W/lint-base for OMA_LINT_BASE_FILES (git cannot run in the sandbox). A main whose lint predates them, or a
+# file they ask nothing about (a statement): no file, and lint skips those rules (as before). 1: they apply and what
+# main has could not be read: the file goes back uncounted (prepare: defer), never a check without them.
+stage_lint_base() {
+  local W="$1" F="$2" asked; local -a want=()
+  rm -f -- "$W/lint-base" "$W/lint-base.tmp"
+  [[ -e $W/root/tools/lint.py ]] || return 0   # (nothing passes tools/check.sh without it)
+  grep -qF -- '"--base-paths"' "$W/root/tools/lint.py" 2>/dev/null; case $? in 0) ;; 1) return 0 ;; *) return 1 ;; esac
+  asked=$(python3 -I "$W/root/tools/lint.py" --base-paths "$F" 2>/dev/null) || return 1
+  [[ -n $asked ]] || return 0
+  mapfile -t want <<< "$asked"
+  if git -C "$WS" --literal-pathspecs ls-tree -z --name-only HEAD -- "${want[@]}" > "$W/lint-base.tmp" 2>/dev/null; then
+    mv -f -- "$W/lint-base.tmp" "$W/lint-base"
+  else
+    rm -f -- "$W/lint-base.tmp"; return 1
+  fi
+}
+# lint_base_args <work dir>: the sandbox arguments that give lint $W/lint-base (none without it).
+lint_base_args() {
+  LINT_BASE_ARGS=()
+  if [[ -f $1/lint-base && ! -L $1/lint-base ]]; then
+    LINT_BASE_ARGS=(--ro-bind "$1/lint-base" /work/lint-base --setenv OMA_LINT_BASE_FILES /work/lint-base)
+  fi
+}
+
 lint_in_sandbox() {
-  local W="$1" F="$2" rc=0 t0=${EPOCHREALTIME/[.,]/}
+  local W="$1" F="$2" rc=0 t0=${EPOCHREALTIME/[.,]/} LINT_BASE_ARGS
+  lint_base_args "$W"
   (ulimit -v 524288 && timeout -k 5 30 bwrap --unshare-all --die-with-parent --new-session --clearenv \
     --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/sbin /sbin --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
     --ro-bind /etc /etc --proc /proc --dev /dev --tmpfs /tmp \
-    --ro-bind "$W/root" /work/root --bind "$W/out" /work/out --chdir /work/root \
+    --ro-bind "$W/root" /work/root --bind "$W/out" /work/out --chdir /work/root "${LINT_BASE_ARGS[@]}" \
     --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv LANG C.UTF-8 \
     bash tools/check.sh "$F" /work/out/lint.json --batch-lint-only) > "$W/lint.log" 2>&1 || rc=$?
   # its wall time: the check's lint= when the sandbox then only reads this result (sandbox, check_times)
@@ -99,8 +131,12 @@ prepare() {  # $1 work dir, $2 PR, $3 merge commit
   # against its parent shows the same one-file diff and file as the merge commit (tools/batch_heads.py merges).
   M=$(judged_commit "$M")
   # Exactly one new file under proofs/, reductions/ or statements/ (check-proof.yml, same texts).
+  # No change at all is told apart: its file is on main already, word for word, so there is nothing to add.
   git -C "$WS" diff --name-status "$M^1" "$M" > "$W/diff.txt" 2>/dev/null || { echo '{"verdict":"fault","reason":"could not read the pull request diff"}' > "$W/verdict.json"; return 0; }
-  if [ "$(wc -l < "$W/diff.txt")" != "1" ]; then
+  if [ ! -s "$W/diff.txt" ]; then
+    echo '{"verdict":"rejected","reason":"already on main: this pull request changes nothing that main does not have"}' > "$W/verdict.json"; return 0
+  fi
+  if [ "$(wc -l < "$W/diff.txt")" -ne 1 ]; then
     echo '{"verdict":"rejected","reason":"a pull request must add exactly one file under proofs/, reductions/ or statements/ and change nothing else"}' > "$W/verdict.json"; return 0
   fi
   read -r ST F < "$W/diff.txt"
@@ -140,6 +176,8 @@ prepare() {  # $1 work dir, $2 PR, $3 merge commit
     { echo '{"verdict":"defer","reason":"could not read the proposal on main: tried again"}' > "$W/verdict.json"; return 0; }
   printf '%s' "$F" > "$W/file"
   if cp -al "$WS/tools" "$WS/data" "$W/root/"; then
+    stage_lint_base "$W" "$F" || { rm -f "$W/file"
+      echo '{"verdict":"defer","reason":"could not read what main has for the already-proved rules: tried again"}' > "$W/verdict.json"; return 0; }
     # prepare runs synchronously. Main cannot refresh between the minimal lint
     # view and an expansion. The sandbox sees only private hard-linked paths.
     if [[ -n ${OMA_FC:-} ]] && grep -Fq -- --batch-lint-only "$W/root/tools/check.sh" 2>/dev/null &&
@@ -220,8 +258,15 @@ remote_check() {  # $1 work dir; 0: $1/verdict.json is the server's accept; 1: c
   if [[ ${BATCH_DEADLINE:-} =~ ^[0-9]+$ ]]; then left=$(( BATCH_DEADLINE - $(date -u +%s) )); (( left < wait )) && wait=$left; fi
   (( wait >= 30 )) || return 1
   D="$W/remote"; rm -rf "$D"; mkdir -p "$D/$(dirname "$F")" && cp "$W/submission.lean" "$D/$F" || return 1
+  # (order: the server hands out jobs by order, then batch time, with no priority by key (Julian, 20 Dec). A pull
+  # request's file goes as order = its created_at in ms * 1000 + its place in the batch, or 0 when created_at is not
+  # known, so the oldest pull requests are checked first (Julian, 20 Dec 17:07Z). The worker does not know a pull
+  # request's created_at (it has no API token, and no file it reads names it): 0, one file per batch. Sent with no order
+  # (the server's own, as received now) before: such a file waited behind every site file. BATCH_REMOTE_ORDER=now:
+  # no order sent, as before.)
+  local ORD=(--order 0); [[ ${BATCH_REMOTE_ORDER:-} == now ]] && ORD=()
   local T0=${EPOCHREALTIME/[.,]/}
-  out=$( (cd "$D" && timeout -k 5 "$wait" python3 -I "$W/root/tools/leanfast.py" batch --commit "$C" "$F") 2> "$W/remote.err" | tail -n 1)
+  out=$( (cd "$D" && timeout -k 5 "$wait" python3 -I "$W/root/tools/leanfast.py" batch --commit "$C" "${ORD[@]}" "$F") 2> "$W/remote.err" | tail -n 1)
   local T1=${EPOCHREALTIME/[.,]/}
   safe() { LC_ALL=C tr -c '[:print:]' ' ' | LC_ALL=C sed 's/::/:%3A/g; s/##/#%23/g' | head -c 200; }
   [[ -n $out ]] || { log "remote: $F: no answer ($(tail -c 200 "$W/remote.err" 2>/dev/null | safe)): checked here"; return 1; }
@@ -292,14 +337,151 @@ json.dump(lint, open(sys.argv[3], "w"))
 # Sandbox lint, compilation and axiom audit. The checker copies the read-only
 # formal-conjectures template into its private project only after lint passes.
 # Mathlib and the toolchain are always read-only.
-sandbox() {  # $1 work dir
-  local W="$1" F FW RC; rm -f "$W/times" "$W/tail"
-  if remote_check "$W"; then return 0; fi
+sandbox() {  # $1 work dir, $2 require-cap: only inside a memory cap
+  rm -f "$1/times" "$1/tail" "$1/reuse.note"
+  if remote_check "$1"; then return 0; fi
+  if reuse_wanted "$1"; then reuse_check "$@"; else lean_check "$@"; fi
+}
+
+# ---- reusing compiled prerequisites (OMA_PREREQ_REUSE=1, off by default; docs/prereq-reuse.md) ------------------------
+# The merged statements and reductions a proof imports are compiled once per runner (tools/prereq_store.py: from main's
+# source, in a sandbox of their own that never holds a submission, then replayed through Lean's kernel) and mounted
+# read-only for the next check that needs them. The check itself is tools/check.sh unchanged, `lake build` included.
+#   OMA_PREREQ_STORE   the store, one for all the checks of a job (default $BC/prereqs; the workflows give a fixed folder,
+#                      since tools/batch_pr.sh and tools/site_lane.sh start a new BC for each batch or claim)
+#   OMA_PREREQ_AUDIT   percent of checks that also run in full, whose full verdict is the one given (default 5)
+#   OMA_PREREQ_FILL    seconds one check may spend compiling what the store lacks (default 200), taken off its 3400
+#   OMA_PREREQ_AHEAD   a file naming the files the job still has to check, this one included: a prerequisite is stored
+#                      when at least 3 of them need it (without it: the second time a check needs it)
+# A verdict that reuse could have spoiled is never given: whatever is not accepted is checked again in full, now or, with
+# too little time left, as a check with no verdict, which is made again in full. Two checks of one file that disagree stop reuse for the job.
+# A check made alone (a second try, a last attempt) reuses nothing.
+REUSE_LIMIT=3400   # seconds for one file, as lean_check's own limit
+reuse_store() { printf '%s' "${OMA_PREREQ_STORE:-$BC/prereqs}"; }
+reuse_wanted() {  # $1 work dir
+  [[ ${OMA_PREREQ_REUSE:-0} == 1 && -n ${OMA_FC:-} && -s $1/lint.json && -f $1/root/tools/prereq_store.py ]] || return 1
+  jq -e '.imports != "Mathlib"' "$1/lint.json" > /dev/null 2>&1 || return 1
+  local store id; store=$(reuse_store); mkdir -p "$store/full" 2>/dev/null || return 1
+  id=$(sha256sum < "$1/submission.lean") || return 1
+  [[ ! -e $store/stop && ! -e $store/full/${id%% *} ]]
+}
+reuse_verdict() { jq -r '.verdict // "none" | strings' "$1/verdict.json" 2>/dev/null || echo none; }
+# a limit or the runner's trouble, not an answer about the file
+reuse_unsettled() {
+  jq -e '.verdict == "fault" or ((.reason // "") | test("^timeout:|: killed\\)$"))' "$1/verdict.json" > /dev/null 2>&1
+}
+reuse_stop() {  # $1 work dir, $2 the verdict with reuse, $3 the full one
+  printf '%s: %s with reuse, %s in full\n' "$(<"$1/file")" "$2" "$3" >> "$(reuse_store)/stop"
+  printf 'STOPPED for this job, checks disagree: %s with reuse, %s in full\n' "$2" "$3" > "$1/reuse.note"
+}
+reuse_check() {  # as lean_check
+  local W="$1" store id note with full audit=${OMA_PREREQ_AUDIT:-5} fill=${OMA_PREREQ_FILL:-200} began=$SECONDS spent CAP
+  store=$(reuse_store)
+  [[ $audit =~ ^[0-9]{1,3}$ ]] || audit=5
+  audit=$(( 10#$audit ))
+  [[ $fill =~ ^[0-9]{1,4}$ ]] || fill=200
+  [[ ${2:-} != require-cap ]] || fill=0   # (a small lane: a prerequisite killed at its cap says nothing about the module)
+  memory_cap
+  if [[ ${2:-} == require-cap && ${#CAP[@]} == 0 ]]; then return 1; fi
+  local available=1 remaining
+  note=$(python3 -I "$W/root/tools/prereq_store.py" overlay "$W" "$store" --seconds "$fill" \
+      ${OMA_PREREQ_AHEAD:+--ahead "$OMA_PREREQ_AHEAD"} -- "${CAP[@]}" 2> "$W/reuse.err") || available=0
+  remaining=$(( REUSE_LIMIT - (SECONDS - began) ))
+  if (( remaining <= 0 )); then
+    # A zero timeout would disable the bound. Retry without reuse on the next attempt.
+    id=$(sha256sum < "$W/submission.lean"); : > "$store/full/${id%% *}"
+    rm -rf "$W/reuse"
+    echo 'overlay exhausted the check budget' > "$W/reuse.note"
+    echo '{"verdict":"fault","reason":"checker produced no verdict (exit 75)"}' > "$W/verdict.json"
+    return 0
+  fi
+  if (( ! available )); then
+    printf 'none: %s\n' "${note:-$(tail -c 300 "$W/reuse.err" | LC_ALL=C tr -c '[:print:]' ' ')}" > "$W/reuse.note"
+    rm -rf "$W/reuse"
+    LEAN_LIMIT=$remaining lean_check "$@"; return
+  fi
+  printf '%s\n' "$note" > "$W/reuse.note"
+  if (( RANDOM % 100 < audit )); then
+    # The full check first: its verdict stands, whatever becomes of the comparison.
+    LEAN_LIMIT=$remaining lean_check "$@" || return
+    full=$(reuse_verdict "$W")
+    # Keep comparison output entirely separate. Even a failed write cannot replace the full verdict.
+    local cmp="$W/reuse/audit"
+    spent=$(( SECONDS - began ))
+    if (( spent >= REUSE_LIMIT / 4 )) || reuse_unsettled "$W" || [[ $full != accepted && $full != rejected ]]; then
+      printf 'audit skipped, full check took %s s (%s)\n' "$spent" "$full" > "$W/reuse.note"
+    elif mkdir "$cmp" && ln -s ../../root ../../file ../../lint.json "$cmp/" &&
+         LEAN_LIMIT=$(( REUSE_LIMIT - spent )) REUSE_BUILD="$W/reuse/build" lean_check "$cmp" "${@:2}"; then
+      with=$(reuse_verdict "$cmp")
+      if reuse_unsettled "$cmp" || [[ $with != accepted && $with != rejected ]]; then
+        printf 'audit inconclusive, %s with reuse, %s in full\n' "$with" "$full" > "$W/reuse.note"
+      elif [[ $with != "$full" ]]; then reuse_stop "$W" "$with" "$full"
+      else printf 'audited, %s both ways: %s\n' "$full" "$note" > "$W/reuse.note"; fi
+    else
+      echo 'audit inconclusive, comparison could not run' > "$W/reuse.note"
+    fi
+    rm -rf "$W/reuse"; return 0
+  fi
+  LEAN_LIMIT=$remaining REUSE_BUILD="$W/reuse/build" lean_check "$@" || { rm -rf "$W/reuse"; return 1; }
+  rm -rf "$W/reuse"
+  with=$(reuse_verdict "$W")
+  [[ $with != accepted ]] || return 0
+  spent=$(( SECONDS - began ))
+  if (( spent < REUSE_LIMIT / 4 )); then
+    local unsettled=0; ! reuse_unsettled "$W" || unsettled=1
+    LEAN_LIMIT=$(( REUSE_LIMIT - spent )) lean_check "$@"
+    full=$(reuse_verdict "$W")
+    if [[ $full == accepted && $unsettled == 0 ]]; then reuse_stop "$W" "$with" "$full"
+    else printf '%s, checked again in full: %s\n' "$with" "$full" > "$W/reuse.note"; fi
+    return 0
+  fi
+  # No time for a second check here: this file is checked in full from now on, and this answer is not one.
+  id=$(sha256sum < "$W/submission.lean"); : > "$store/full/${id%% *}"
+  printf '%s after %s s, to be checked again in full\n' "$with" "$spent" > "$W/reuse.note"
+  # (a time limit, a kill or a fault keeps its own words: the lanes have their own second tries for those. Any other
+  # answer becomes a check with no verdict, in the words that cost the file no attempt: tools/site_batch.sh runner_failed)
+  reuse_unsettled "$W" || echo '{"verdict":"fault","reason":"checker produced no verdict (exit 75)"}' > "$W/verdict.json"
+}
+
+memory_cap() {  # sets CAP, what to put before a sandbox's command
+  # Memory cap per check (a cgroup through systemd-run, where sudo allows it): one heavy proof is killed alone instead
+  # of the whole runner (shards died with "The runner has received a shutdown signal", exit 143). Exit 137 = the cap.
+  # OOMPolicy=kill: the scope gets memory.oom.group, so when the kernel kills at the cap it kills every process of the
+  # scope with SIGKILL, and the check ends with 137 ("out of memory"). With the default (stop), only Lean was killed and
+  # systemd then stopped the scope with SIGTERM: timeout relayed it and the check ended 124 (uutils coreutils' timeout,
+  # Ubuntu 26.04 runners) or 143 (GNU), with no verdict, as "checker produced no verdict (exit 124)", every time the
+  # proof was checked. (systemd may still send its SIGTERM; the kernel's group kill has already ended the check.)
+  # CHECK_MEM must be a size systemd takes (6G, 6.5G, 6291456K, bytes, 40%, infinity); any other value runs uncapped,
+  # logged once on standard error (systemd-run would refuse every check).
+  CAP=()
+  if [ -n "${CHECK_MEM:-}" ] && ! [[ $CHECK_MEM =~ ^([1-9][0-9]{0,14}(\.[0-9]{1,6})?[KMGT]?|[1-9][0-9]{0,2}(\.[0-9]{1,6})?%|infinity)$ ]]; then
+    [ -e "$BC/cap.bad" ] || { touch "$BC/cap.bad"; log "memory cap: CHECK_MEM=$CHECK_MEM is not a size systemd takes, checks run uncapped" >&2; }
+  elif [ -n "${CHECK_MEM:-}" ] && sudo -n true 2>/dev/null && command -v systemd-run > /dev/null; then
+    CAP=(sudo -n systemd-run --quiet --scope -p "MemoryMax=$CHECK_MEM" -p MemorySwapMax=0 -p OOMPolicy=kill --uid="$(id -u)" --gid="$(id -g)" --)
+    # probed once per job, at a fixed 1G (whichever cap runs first, 6G or a check alone's, the answer is the same): if
+    # the runner cannot make the scope, checks run uncapped as before (never all faults)
+    if [ ! -e "$BC/cap.ok" ] && [ ! -e "$BC/cap.no" ]; then
+      if sudo -n systemd-run --quiet --scope -p MemoryMax=1G -p MemorySwapMax=0 -p OOMPolicy=kill --uid="$(id -u)" --gid="$(id -g)" -- bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib \
+          --symlink usr/lib64 /lib64 --proc /proc --dev /dev --tmpfs /tmp /usr/bin/true > /dev/null 2>&1; then touch "$BC/cap.ok"; log "memory cap $CHECK_MEM per check: on"
+      else touch "$BC/cap.no"; log "memory cap: systemd-run scope unavailable, checks run uncapped"; fi
+    fi
+    [ -e "$BC/cap.ok" ] || CAP=()
+  fi
+}
+
+# One check in its sandbox. REUSE_BUILD: compiled prerequisites to mount in place of the template's build folder
+# (reuse_check). LEAN_LIMIT: seconds it may take (default 3400).
+lean_check() {  # $1 work dir, $2 require-cap
+  local W="$1" F FW RC CAP; rm -f "$W/times" "$W/tail"
+  # (a second check of the same file must not read the first one's answer)
+  rm -rf "$W/out"; mkdir -p "$W/out"
   F=$(cat "$W/file"); FW="$W/up"; mkdir -p "$FW/.lake/packages"
-  local TEMPLATE_ARGS=() LINT_ARGS=() CHECK_ARGS=() source name
+  local TEMPLATE_ARGS=() LINT_ARGS=() CHECK_ARGS=() source name LINT_BASE_ARGS
   if [[ -f "$W/lint.json" ]]; then
     LINT_ARGS=(--ro-bind "$W/lint.json" /work/lint.json)
     CHECK_ARGS=(--batch-lint-result)
+  else
+    lint_base_args "$W"; LINT_ARGS=("${LINT_BASE_ARGS[@]}")   # the lint runs in this sandbox: the base's answers
   fi
   # A running worker refreshes its checker from main. Keep the old setup
   # available if a refresh installs a checker that predates deferred copying.
@@ -314,35 +496,14 @@ sandbox() {  # $1 work dir
         TEMPLATE_ARGS+=(--ro-bind "$source" "$OMA_FC/$name")
       done
     fi
+    [[ -z ${REUSE_BUILD:-} ]] || TEMPLATE_ARGS+=(--ro-bind "$REUSE_BUILD" /work/fc-template/.lake/build)
   elif ! { (cd "$OMA_FC" && tar --exclude=./.lake -cf - .) | tar -xf - -C "$FW" &&
            cp -a "$OMA_FC/.lake/build" "$FW/.lake/build"; }; then
     echo '{"verdict":"fault","reason":"could not prepare the formal-conjectures project"}' > "$W/verdict.json"
     rm -rf "$FW"
     return 0
   fi
-  # Memory cap per check (a cgroup through systemd-run, where sudo allows it): one heavy proof is killed alone instead
-  # of the whole runner (shards died with "The runner has received a shutdown signal", exit 143). Exit 137 = the cap.
-  # OOMPolicy=kill: the scope gets memory.oom.group, so when the kernel kills at the cap it kills every process of the
-  # scope with SIGKILL, and the check ends with 137 ("out of memory"). With the default (stop), only Lean was killed and
-  # systemd then stopped the scope with SIGTERM: timeout relayed it and the check ended 124 (uutils coreutils' timeout,
-  # Ubuntu 26.04 runners) or 143 (GNU), with no verdict, as "checker produced no verdict (exit 124)", every time the
-  # proof was checked. (systemd may still send its SIGTERM; the kernel's group kill has already ended the check.)
-  # CHECK_MEM must be a size systemd takes (6G, 6.5G, 6291456K, bytes, 40%, infinity); any other value runs uncapped,
-  # logged once on standard error (systemd-run would refuse every check).
-  local CAP=()
-  if [ -n "${CHECK_MEM:-}" ] && ! [[ $CHECK_MEM =~ ^([1-9][0-9]{0,14}(\.[0-9]{1,6})?[KMGT]?|[1-9][0-9]{0,2}(\.[0-9]{1,6})?%|infinity)$ ]]; then
-    [ -e "$BC/cap.bad" ] || { touch "$BC/cap.bad"; log "memory cap: CHECK_MEM=$CHECK_MEM is not a size systemd takes, checks run uncapped" >&2; }
-  elif [ -n "${CHECK_MEM:-}" ] && sudo -n true 2>/dev/null && command -v systemd-run > /dev/null; then
-    CAP=(sudo -n systemd-run --quiet --scope -p "MemoryMax=$CHECK_MEM" -p MemorySwapMax=0 -p OOMPolicy=kill --uid="$(id -u)" --gid="$(id -g)" --)
-    # probed once per job, at a fixed 1G (whichever cap runs first, 6G or a check alone's, the answer is the same): if
-    # the runner cannot make the scope, checks run uncapped as before (never all faults)
-    if [ ! -e "$BC/cap.ok" ] && [ ! -e "$BC/cap.no" ]; then
-      if sudo -n systemd-run --quiet --scope -p MemoryMax=1G -p MemorySwapMax=0 -p OOMPolicy=kill --uid="$(id -u)" --gid="$(id -g)" -- bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib \
-          --symlink usr/lib64 /lib64 --proc /proc --dev /dev --tmpfs /tmp /usr/bin/true > /dev/null 2>&1; then touch "$BC/cap.ok"; log "memory cap $CHECK_MEM per check: on"
-      else touch "$BC/cap.no"; log "memory cap: systemd-run scope unavailable, checks run uncapped"; fi
-    fi
-    [ -e "$BC/cap.ok" ] || CAP=()
-  fi
+  memory_cap
   # The optional small lane may run only inside its own enforced scope.
   if [[ ${2:-} == require-cap && ( ${#CAP[@]} == 0 || -e "$BC/cap.no" ) ]]; then return 1; fi
   if (( ${EXTRA_UNTIL:-0} > 0 && ${#CAP[@]} > 0 )); then touch "$W/memory-capped"; fi
@@ -363,7 +524,7 @@ sandbox() {  # $1 work dir
     TIMED=("$GNU_TIME" -o /work/out/.time -f '%U %S %M')
   fi
   T0=${EPOCHREALTIME/[.,]/}
-  "${CAP[@]}" timeout -k 30 3400 bwrap --unshare-all --die-with-parent --new-session --clearenv \
+  "${CAP[@]}" timeout -k 30 "${LEAN_LIMIT:-3400}" bwrap --unshare-all --die-with-parent --new-session --clearenv \
     --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/sbin /sbin --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
     --ro-bind /etc /etc --proc /proc --dev /dev --tmpfs /tmp \
     --ro-bind "$ELAN_HOME" "$ELAN_HOME" \
@@ -417,7 +578,9 @@ sandbox() {  # $1 work dir
     { tail -c 8192 "$W/sandbox.log" | LC_ALL=C tr -d '\000' | LC_ALL=C grep -av '^check times: ' | tail -n 6 |
         LC_ALL=C sed 's/::/:%3A/g; s/##/#%23/g; s/$/ | /' | LC_ALL=C tr -d '\n' | LC_ALL=C tr -c '[:print:]' ' ' |
         tail -c 600; } > "$W/tail" 2>/dev/null || true
-    if [ "$RC" = 137 ] && [ "${#CAP[@]}" -gt 0 ]; then printf '{"verdict":"fault","reason":"checker produced no verdict: out of memory (over %s)"}' "$CHECK_MEM" > "$W/verdict.json"
+    if [ "$RC" = 137 ] && [ "${#CAP[@]}" -gt 0 ]; then
+      [ ! -e "$BC/pub/killed" ] || echo "$CHECK_MEM" >> "$BC/pub/killed"   # (counted: .github/batch_counts.py)
+      printf '{"verdict":"fault","reason":"checker produced no verdict: out of memory (over %s)"}' "$CHECK_MEM" > "$W/verdict.json"
     else printf '{"verdict":"fault","reason":"checker produced no verdict (exit %s)"}' "$RC" > "$W/verdict.json"; fi
   fi
   rm -rf "$FW"
@@ -429,6 +592,8 @@ sandbox() {  # $1 work dir
 # it, and lint instead of lintread when the lint ran there). On standard error or in the worker's log, never on standard
 # output: `commit` prints one verdict line there (tools/site_batch.sh and tools/batch_pr.sh read its last line).
 check_times() { [[ -s $1/times ]] && echo "check times: $(<"$1/times")"; }
+# What a check reused (reuse_check), or why it reused nothing: `check reuse: {"modules": 7, "reused": 6, "built": 1, ...}`
+check_reuse() { [[ -s $1/reuse.note ]] && echo "check reuse: $(LC_ALL=C sed 's/::/:%3A/g; s/##/#%23/g' "$1/reuse.note" | head -c 700)"; }
 # A check that ended with no verdict: the end of its sandbox's log, `check tail: <its last lines, joined by " | ">`
 check_tail() { [[ -s $1/tail ]] && echo "check tail: $(<"$1/tail")"; }
 
@@ -516,7 +681,14 @@ PY
       fi
     fi
   fi
-  if [ "$V" = fault ]; then
+  local retry_result=""
+  if [[ -n ${BATCH_ROUND:-} && -f "${WS:-.}/.github/merger-retry" ]]; then
+    retry_result=$(WS="$WS" python3 -I "$WS/tools/merger_retry.py" batch-result "$PR" "$H") || return 1
+    if [[ -n $retry_result ]]; then
+      OUT=$(jq -c --argjson retry "$retry_result" '. + {retry: $retry, rechecked: true}' <<< "$OUT") || return 1
+    fi
+  fi
+  if [ "$V" = fault ] && [[ -z $retry_result ]]; then
     local T; T=$(( $(cat "$BC/tries.$PR.$H" 2>/dev/null || echo 0) + 1 )); echo "$T" > "$BC/tries.$PR.$H"
     if [ "$T" -lt 3 ]; then log "#$PR ${H:0:10}: fault (attempt $T), retried later: $(printf '%s' "$OUT" | head -c 300)"; return 0; fi
   fi
@@ -524,10 +696,13 @@ PY
   printf '%s\n' "$OUT" >> "$BC/verdicts.jsonl"
   # One row survives publication, a restart and shard reassignment. The path
   # comes from the checked diff, never the PR title or the verdict's problem.
-  # A fault is never a rejection. Keep the prior verified path if this
-  # attempt could not read the file. Only verdicts.jsonl conveys a verdict.
+  # Round selection needs an explicit fault mark even after prepare() found the
+  # file. The legacy census eventually rechecks that path too, but later. Keep
+  # its existing path retention outside round mode; verdicts.jsonl carries the verdict.
   local mark=""
-  if [[ -s "$W/file" && $(<"$W/file") == proofs/* ]]; then
+  if [[ -n ${BATCH_ROUND:-} && $V == fault ]]; then
+    mark=fault   # a prepared file must not turn a round's exhausted fault into a conclusive answer
+  elif [[ -s "$W/file" && $(<"$W/file") == proofs/* ]]; then
     if [[ $V == rejected ]]; then mark=failed; else mark=$(<"$W/file"); fi
   elif [[ $V == fault && ! -s "$W/file" ]]; then
     mark=$(awk -F '\t' -v p="$PR" -v h="$H" '$1 == p && ("h" $2) == ("h" h) && $4 ~ /^proofs\// {path=$4}
@@ -1212,12 +1387,21 @@ for p, h, m in opened:
 if resolved:
     with open(os.path.join(bc, "done.tsv"), "a") as sink:
         sink.writelines(resolved)
+# Defer the first filing in place. Never write a verdict or delay explicit recovery.
+try:
+    from batch_routes import batch_deferrals
+except ImportError:
+    batches = set()  # A refreshed checkout can predate the running worker script.
+else:
+    batches = batch_deferrals(os.environ.get("BATCH_CENSUS", "/mnt/oma/census")) - recheck_heads
 cands = []
 for key, items in groups.items():
     if any(str(i[0]) in running for i in items):
         continue   # one check per file at a time
     items.sort()
     p, h, m, _ = items[0]
+    if (str(p), h) in batches and f"|{p}@{h}|" not in os.environ.get("BATCH_HF_HOLD", ""):
+        continue
     if (str(p), h) in deferred:
         continue   # an uncertain first filing still holds its place
     if key in unreported and unreported[key] < p:
@@ -1324,6 +1508,7 @@ refresh_reviewed_heads() {
 
 refresh_worker_main() {
   EXTRA_UNTIL=0
+  [[ -z ${BATCH_ROUND:-} ]] || return 1   # a round is checked on the main the census read, and asks GitHub for nothing
   # (a failed refresh: the checkout may lack the land audit's stop, so it counts as the stop until one succeeds:
   # land_stopped)
   if ! { git -C "$WS" fetch -q --depth 1 origin main 2>/dev/null && git -C "$WS" checkout -q -f FETCH_HEAD 2>/dev/null; }; then
@@ -1401,6 +1586,7 @@ early_check() {  # seed directory, provisional output directory
     sandbox "$W"
     t=$(check_times "$W") && log "early shard 0: #$P ${H:0:10} $t"
     t=$(check_tail "$W") && log "early shard 0: #$P ${H:0:10} $t"
+    t=$(check_reuse "$W") && log "early shard 0: #$P ${H:0:10} $t"
     if jq -e --arg head "$H" --arg merge "$M" --arg inputs "$key" --arg file "$F" \
          'select(.verdict == "accepted" and .ok and .file == $file) | {head: $head, merge: $merge, inputs: $inputs, result: .}' \
          "$W/verdict.json" > "$W/provisional.json" && mv "$W/provisional.json" "$output/$P.json"; then
@@ -1532,8 +1718,46 @@ hf_delivery_wave() {
   return 0
 }
 
+# round_next: this job's next pull request of the round, "pr head merge" ($BATCH_ROUND: job, pr, head, merge commit, file).
+# Not one being checked or waiting for a check alone (here or, hand_on, in the next round), nor one answered; after a fault it comes again, last, 3 times in all.
+round_next() {
+  local job p h m _ best=3 pick="" busy=" ${LANE_ITEM[*]:-} ${SOLO[*]:-} "
+  while read -r job p h m _; do
+    [[ $job == "$SHARD" && $busy != *" $p $h $m "* ]] || continue
+    if [[ -f "${WS:-.}/.github/merger-retry" ]]; then
+      local retry_rc=0
+      WS="$WS" python3 -I "$WS/tools/merger_retry.py" batch-managed "$p" "$h" || retry_rc=$?
+      (( retry_rc < 2 )) || return 1
+      if (( retry_rc == 0 )); then (( ${ROUND_RUNS[$p]:-0} == 0 )) || continue; fi
+    fi
+    (( ${ROUND_RUNS[$p]:-0} < best )) && ! grep -q "^$p"$'\t'"$h" "$BC/done.tsv" "$BC/hf-wait.tsv" "$BC/pub/alone.tsv" "$BC/late.tsv" 2>/dev/null || continue
+    best=${ROUND_RUNS[$p]:-0} pick="$p $h $m"
+  done < "$BATCH_ROUND"
+  echo "$pick"
+}
+
+# hand_on: the pull requests of this job's round that wait for a check alone, to the next round, which gives each one a
+# job's first turn (.github/batch_round.py). No verdict is kept of them here: the check that was not alone decides nothing.
+# One that had this first turn here and got no verdict is not handed on again, else it could take every round's for ever:
+# the census has counted the round as a try, and it comes back as any other without a verdict.
+hand_on() {
+  local item p h _
+  [[ -n ${BATCH_ROUND:-} ]] || return 0
+  for item in "${SOLO[@]}"; do
+    read -r p h _ <<< "$item"
+    if awk -v p="$p" '$2 == p && $6 == "alone" { found = 1 } END { exit !found }' "$BATCH_ROUND"; then
+      printf '%s\t%s\n' "$p" "$h" >> "$BC/late.tsv"
+      log "#$p ${h:0:10}: no verdict in this round, and no time to check it alone again"
+      continue
+    fi
+    printf '%s\t%s\t%s\n' "$p" "$h" "$(date -u +%s)" >> "$BC/pub/alone.tsv"
+    log "#$p ${h:0:10}: to check alone, first thing in the next round"
+  done
+  SOLO=()
+}
+
 worker() {
-  declare -A LANE_ITEM=() LANE_PID=() LANE_T0=()
+  declare -A LANE_ITEM=() LANE_PID=() LANE_T0=() ROUND_RUNS=()
   local LAST_MAIN=0 LAST_MAIN_ATTEMPT=0 LAST_REFS=0 EXTRA_UNTIL=0 L PICKS=0 active occupied
   local receipt_refresh_at=0 degraded=0 probes_left=0 hf_next=0
   if [[ -e "${BATCH_CENSUS:-/mnt/oma/census}/rejection-gaps.tsv" ]]; then
@@ -1545,21 +1769,30 @@ worker() {
     : > "$BC/deferred.tsv"
     log "batch: incomplete individual history; exact-head lookups for the first $probes_left picks on this shard"
   fi
+  # A round: the census chose the pull requests, so no lookup. The checking server's accepts need main's newest commits
+  # (remote_check), a Git read a minute per job: every check is made here.
+  if [[ -n ${BATCH_ROUND:-} ]]; then degraded=0 probes_left=0 BATCH_REMOTE=0; fi
   if (( SHARDS == 64 && SHARD >= 40 && SHARD < 48 )); then
     receipt_refresh_at=$(( $(date -u +%s) + 900 ))
   fi
   local -a SOLO=()
+  if [[ -n ${BATCH_ROUND:-} ]]; then   # (what an earlier round handed on: alone, before anything else)
+    mapfile -t SOLO < <(awk -v job="$SHARD" '$1 == job && $6 == "alone" { print $2, $3, $4 }' "$BATCH_ROUND")
+  fi
   local -A HF_SOLO=()
   local hf_rc
   local -A LANE_OVERLAP=() SHARED_EXTRA=()
   touch "$BC/meta.tsv" "$BC/rej.tsv"
-  load_worker_routes
+  [[ -n ${BATCH_ROUND:-} ]] || load_worker_routes
   log "worker: shard $SHARD of $SHARDS, $LANES lanes; $(wc -l < "$BC/done.tsv") heads answered by this checker and $(wc -l < "$BC/rej.tsv") rejected by check-proof are not checked again"
   busy() { local n=0 l; for l in "${!LANE_PID[@]}"; do n=$((n + 1)); done; echo "$n"; }
   finish() {  # $1 lane: its check ended
     local L="$1" P H M W="$BC/w$1" t; read -r P H M <<< "${LANE_ITEM[$1]}"
     t=$(check_times "$W") && log "#$P ${H:0:10} $t"
     t=$(check_tail "$W") && log "#$P ${H:0:10} $t"
+    t=$(check_reuse "$W") && log "#$P ${H:0:10} $t"
+    # Resource isolation is part of this batch execution, including managed
+    # retries and unreadable ledgers. Only the final solo result is recorded.
     if { [[ -n ${SHARED_EXTRA[$L]:-} ]] && ! jq -e '.verdict == "accepted"' "$W/verdict.json" >/dev/null 2>&1; } ||
         { (( LANES > 1 )) && needs_solo_retry "$W" "${LANE_OVERLAP[$L]:-0}"; }; then
       SOLO+=("$P $H $M")
@@ -1588,6 +1821,8 @@ worker() {
     fi
     # a check to repeat alone: wait until the runner is free, then run it in the foreground
     if (( ${#SOLO[@]} )); then
+      # (a round's next one starts when its last job ends: a check alone, 30 minutes at most, does not start late)
+      if [[ -n ${BATCH_ROUND:-} ]] && (( $(date -u +%s) >= ${BATCH_ALONE_UNTIL:-$BATCH_DEADLINE} )); then hand_on; continue; fi
       [ "$(busy)" = 0 ] || { sleep 2; continue; }
       local P H M; read -r P H M <<< "${SOLO[0]}"; SOLO=("${SOLO[@]:1}")
       local T0; T0=$(date -u +%s)
@@ -1600,13 +1835,14 @@ worker() {
         hf_rc=0; hf_route "$BC/w0" "$P" "$H" "$M" solo "$degraded" || hf_rc=$?
         case $hf_rc in
           0) : ;;
-          10) BATCH_REMOTE=0 CHECK_MEM=$(alone_mem) sandbox "$BC/w0" ;;
+          10) BATCH_REMOTE=0 OMA_PREREQ_REUSE=0 CHECK_MEM=$(alone_mem) sandbox "$BC/w0" ;;
           *) HF_SOLO[$P]="$H"; unset "LANE_ITEM[0]"
              hf_hold "$P" "$H" "$BC/w0" || return 1; continue ;;
         esac
       fi
       local t; t=$(check_times "$BC/w0") && log "#$P ${H:0:10} $t"
       t=$(check_tail "$BC/w0") && log "#$P ${H:0:10} $t"
+      t=$(check_reuse "$BC/w0") && log "#$P ${H:0:10} $t"
       record "$BC/w0" "$P" "$M" "$H"; unset "LANE_ITEM[0]"
       log "#$P checked alone in $(( $(date -u +%s) - T0 )) s"; continue
     fi
@@ -1618,19 +1854,26 @@ worker() {
       else sleep 2; continue; fi
     fi
     # Space periodic attempts even when Git fails. LAST_MAIN tracks successful refreshes for extra lanes.
-    if (( NOW - LAST_MAIN >= 120 && NOW - LAST_MAIN_ATTEMPT >= 120 )); then
+    if [[ -z ${BATCH_ROUND:-} ]] && (( NOW - LAST_MAIN >= 120 && NOW - LAST_MAIN_ATTEMPT >= 120 )); then
       LAST_MAIN_ATTEMPT=$NOW
       refresh_worker_main || true
     fi
     # open pull requests (GitHub keeps refs/pull/<n>/merge only while a pull request is open and mergeable), at most
     # every 10 minutes: each listing is ~220k refs (~14 MB) per shard. 1 Dec: 15 s made ~70 full listings a minute,
     # 60 s still ~64 with every shard running, while GitHub was failing and ~20 pull requests an hour were opened.
-    if [ $(( NOW - LAST_REFS )) -ge 600 ]; then
+    if [[ -z ${BATCH_ROUND:-} ]] && [ $(( NOW - LAST_REFS )) -ge 600 ]; then
       if read_open_refs; then describe; fi
       LAST_REFS=$(date -u +%s)   # after the pass: a long describe is still followed by a full checking interval
     fi
     local PICK P H M
-    PICK=$(pick "$PICKS")
+    if [[ -n ${BATCH_ROUND:-} ]]; then
+      PICK=$(round_next)
+      if [[ -z $PICK ]]; then
+        [ "$(busy)" = 0 ] && break
+        sleep 5; continue
+      fi
+      ROUND_RUNS[${PICK%% *}]=$(( ${ROUND_RUNS[${PICK%% *}]:-0} + 1 ))
+    else PICK=$(pick "$PICKS"); fi
     if [ -z "$PICK" ]; then
       # rows of this round not described yet (describe_window): the next window now, from the same listing
       if (( DESCRIBE_MORE )); then describe; continue; fi
@@ -1711,6 +1954,7 @@ worker() {
     fi
     LANE_PID[$L]=$!
   done
+  hand_on
   log "worker: stopped"
   touch "$BC/worker.done"
 }
@@ -1772,7 +2016,11 @@ publish() {  # one round: new verdicts go out at most once a minute; a round wai
 stop() {
   touch "$BC/stop"
   local I; for I in $(seq 1 "${STOP_WAIT:-600}"); do [ -e "$BC/worker.done" ] && break; sleep 1; done
+  [ ! -e "$BC/worker.done" ] || : > "$BC/pub/ended"   # (this job's counts are complete: .github/batch_counts.py)
   publish_now
+  if grep -q 'check reuse: STOPPED' "$BC/worker.log" 2>/dev/null; then
+    echo "::warning title=prerequisite reuse stopped::Checks disagreed. Review the worker log before enabling reuse again."
+  fi
   echo "--- worker log (last 40 lines)"; tail -n 40 "$BC/worker.log" 2>/dev/null || true
 }
 
@@ -1792,7 +2040,7 @@ once() {  # $1 PR
       *) echo "#$P: HF review pending" >&2; return 75 ;;
     esac
   fi
-  check_times "$BC/w0" >&2; check_tail "$BC/w0" >&2
+  check_times "$BC/w0" >&2; check_tail "$BC/w0" >&2; check_reuse "$BC/w0" >&2
   python3 -I -c 'import json,sys;d=json.load(open(sys.argv[1]));d.pop("log",None);print(json.dumps(d))' "$BC/w0/verdict.json"
 }
 
@@ -1801,7 +2049,7 @@ once() {  # $1 PR
 commit_check() {
   local W="$1" P="$2" C="$3"
   prepare "$W" "$P" "$C" || sandbox "$W"
-  check_times "$W" >&2; check_tail "$W" >&2
+  check_times "$W" >&2; check_tail "$W" >&2; check_reuse "$W" >&2
   python3 -I -c 'import json,sys;d=json.load(open(sys.argv[1]));d.pop("log",None);print(json.dumps(d))' "$W/verdict.json"
 }
 

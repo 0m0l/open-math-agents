@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  KEY_RE, OWNER_KEY_MIN, REF_RE, addressHash, isOwner, isReference, mathProposalFile, ownerToken, randomKey, refOf, sameString, validateProposal,
+  KEY_RE, OWNER_KEY_MIN, REF_RE, addressHash, catalogueLink, isOwner, isReference, mathProposalFile, ownerToken, randomKey, refOf, sameString, validateProposal,
 } from "../lib/proposals-core.ts";
 
 const good = {
@@ -82,4 +82,14 @@ test("an approved maths proposal becomes a file tools/proposal_check.py reads", 
   assert.deepEqual(Object.keys(f.body).sort(), ["authors", "fields", "id", "proposer", "references", "statement", "title", "why_open"]);
   assert.equal(f.body.proposer, "owner-login");
   assert.deepEqual(f.body.authors, ["A. Author"]);
+});
+
+test("a note names a catalogue page only with a full link to one of the three catalogues", () => {
+  const L = "https://lefttosolve.com";
+  assert.equal(catalogueLink(`Thank you. Your problem is in the catalogue: ${L}/p/some-id-p-0001 (edited: one link removed)`), `${L}/p/some-id-p-0001`);
+  assert.equal(catalogueLink(`${L}/p/Erdos394.erdos_394.variants.factorial_gap_conjecture.`), `${L}/p/Erdos394.erdos_394.variants.factorial_gap_conjecture`);
+  assert.equal(catalogueLink(`See (${L}/physics/p/a-b), thanks`), `${L}/physics/p/a-b`);
+  assert.equal(catalogueLink(`${L}/biology/p/x9\nmore`), `${L}/biology/p/x9`);
+  for (const n of [null, undefined, "", "Thank you.", `${L}/p/`, `${L}/proposed/P-0001`, `${L}/p/a/b`, `${L}/p/a?x=1`, "http://lefttosolve.com/p/a", "https://lefttosolve.com.example.org/p/a", "https://example.org/https://lefttosolve.com/p/a", `${L}/chemistry/p/a`, "javascript:https://lefttosolve.com/p/a"])
+    assert.equal(catalogueLink(n), null, String(n));
 });

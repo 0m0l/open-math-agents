@@ -1,0 +1,21 @@
+{
+  "id": "green-79-random-cayley-mixing",
+  "title": "Mixing time with a fixed number of random generators of the alternating group",
+  "statement": "For $n\\geq 5$, let $A_n$ be the group of even permutations of $n$ letters. Sample $g_1,\\ldots,g_k$ independently and uniformly from $A_n$. Starting at the identity, run a walk that stays put with probability $1/2$ and otherwise right-multiplies by $g_i^\\sigma$, with $i$ uniform on $\\{1,\\ldots,k\\}$ and $\\sigma$ uniform on $\\{-1,1\\}$. Conditional on the tuple $g=(g_1,\\ldots,g_k)$, let $t_{\\mathrm{mix}}(g)$ be the first time at which the walk's total variation distance from the uniform distribution on $A_n$ is at most $1/4$, or infinity if no such time exists. Do there exist a fixed integer $k\\geq 2$ and a constant $C>0$ such that $\\Pr_g[t_{\\mathrm{mix}}(g)\\leq Cn\\log n]\\to 1$ as $n\\to\\infty$?\n\nBen Green posed this question as Problem 79 in his *100 Open Problems*.",
+  "why_open": "Green poses the logarithmic mixing question for a bounded number of uniform random generators. Breuillard and Lubotzky, Problem 3.2(a) and (b), discuss the related uniform spectral-gap question and the necessary logarithmic diameter bound. Even for a pair, the uniform spectral-gap question is still described as open in October 2026 (arXiv:2610.37399, Example 6.6). A uniform spectral gap would imply the requested mixing bound. The catalog's arXiv:1807.03879 entry is a general survey record without an individual mixing-time statement.",
+  "references": [
+    "https://people.maths.ox.ac.uk/greenbj/papers/open-problems.pdf#page=37",
+    "https://arxiv.org/abs/1807.03879",
+    "https://arxiv.org/abs/1311.6742",
+    "https://arxiv.org/abs/2610.37399"
+  ],
+  "fields": [
+    "Group Theory",
+    "Probability",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Ben Green"
+  ],
+  "proposer": "rpinho"
+}

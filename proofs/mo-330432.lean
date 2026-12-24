@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_330432
 
+-- The two-dimensional Lyapunov argument is from @bigdegenenergy, PR #230832.
 open OMA.S_mo_330432
 open Filter MeasureTheory
 open scoped Topology
@@ -39,7 +40,6 @@ private lemma exp_decay_of_hasDerivAt {V : ℝ → ℝ} {lam : ℝ}
     intro t ht
     have hle : g t ≤ g 0 := hg_anti (Set.mem_Ici.mpr le_rfl) ht ht
     simp only [g, mul_zero, Real.exp_zero, one_mul] at hle
-    have hpos : 0 < Real.exp (lam * t) := Real.exp_pos _
     calc V t = Real.exp (lam * t) * V t * Real.exp (-lam * t) := by
           rw [mul_right_comm, ← Real.exp_add]
           simp
@@ -529,86 +529,52 @@ private lemma part2 :
         HasDerivAt z (Q (x t) (y t) (z t)) t ∧
         HasDerivAt u (a - g (u t) * u t) t) ∧
       Tendsto u atTop (𝓝 L) ∧ ¬ Tendsto x atTop (𝓝 L) := by
-  let P : ℝ → ℝ → ℝ → ℝ := fun X _ Z => ((X - 1) * X - (3 - Z) * (Z - 2)) / X ^ 2
-  let Q : ℝ → ℝ → ℝ → ℝ := fun X _ _ => 1 - X
-  let x : ℝ → ℝ := fun t => 1 + Real.sin t / 2
-  let y : ℝ → ℝ := fun t => (1 - Real.cos t / 2) / (1 + Real.sin t / 2)
-  let z : ℝ → ℝ := fun t => 2 + Real.cos t / 2
-  let u : ℝ → ℝ := fun _ => 1
-  refine ⟨1, id, id, P, Q, x, y, z, u, 1,
-    zero_lt_one, continuousOn_id, strictMonoOn_id, ?_, ?_, ?_, ?_, ?_, ?_,
+  let Q : ℝ → ℝ → ℝ → ℝ := fun _ Y Z => (1 - Y) * Z
+  let x : ℝ → ℝ := fun t => (1 + Real.exp (-2 * t)) / 2
+  let z : ℝ → ℝ := fun t => Real.exp (-t)
+  refine ⟨1, id, id, fun _ _ _ => 0, Q, x, fun _ => 2, z, fun _ => 1, 1,
+    zero_lt_one, continuousOn_id, strictMonoOn_id, ?_, continuousOn_const, ?_, ?_, ?_, ?_,
     tendsto_const_nhds, ?_⟩
   · intro r hr
     exact ⟨hr, hr, by simp⟩
-  · have hnum : Continuous (fun p : ℝ × ℝ × ℝ => (p.1 - 1) * p.1 - (3 - p.2.2) * (p.2.2 - 2)) := by
-      fun_prop
-    have hden : Continuous (fun p : ℝ × ℝ × ℝ => p.1 ^ 2) := by fun_prop
-    exact hnum.continuousOn.div hden.continuousOn (fun p hp => pow_ne_zero 2 hp.1.ne')
-  · exact (continuous_const.sub continuous_fst).continuousOn
+  · unfold Q
+    fun_prop
   · intro r hr
     constructor
-    · intro h
-      simp only [id] at h
-      have hr1 : r = 1 := by nlinarith
-      subst hr1
-      refine ⟨1, zero_lt_one, 2, two_pos, ?_, ?_, ?_⟩
-      · norm_num
-      · simp [P]
-      · simp [Q]
-    · rintro ⟨y0, _, z0, _, _, _, hQ⟩
-      simp only [Q] at hQ
-      have hr1 : r = 1 := by linarith
-      subst hr1
-      norm_num
-  · simp [x, u]
+    · intro he
+      simp only [id] at he
+      have : r = 1 := by nlinarith
+      subst r
+      exact ⟨1, by norm_num, 1, by norm_num, by norm_num [Q]⟩
+    · rintro ⟨Y, _, Z, hZ, he, _, hQ⟩
+      change (1 - Y) * Z = 0 at hQ
+      have hY : Y = 1 := by
+        linarith [(mul_eq_zero.mp hQ).resolve_right hZ.ne']
+      simp only [id, hY, one_mul] at he
+      have : r = 1 := by linarith
+      simp [this]
+  · norm_num [x]
   · intro t _
-    have hsin_lb : -1 ≤ Real.sin t := Real.neg_one_le_sin t
-    have hcos_ub : Real.cos t ≤ 1 := Real.cos_le_one t
-    have hcos_lb : -1 ≤ Real.cos t := Real.neg_one_le_cos t
-    have hx_pos : 0 < x t := by simp only [x]; linarith
-    have hnum_pos : 0 < 1 - Real.cos t / 2 := by linarith
-    have hy_pos : 0 < y t := div_pos hnum_pos hx_pos
-    have hz_pos : 0 < z t := by simp only [z]; linarith
-    have hdx : HasDerivAt x (Real.cos t / 2) t :=
-      ((Real.hasDerivAt_sin t).div_const 2).const_add 1
-    have hdn : HasDerivAt (fun s => 1 - Real.cos s / 2) (Real.sin t / 2) t := by
-      simpa [neg_div, neg_neg] using ((Real.hasDerivAt_cos t).div_const 2).const_sub 1
-    have hdy : HasDerivAt y
-        (((Real.sin t / 2) * (1 + Real.sin t / 2) - (1 - Real.cos t / 2) * (Real.cos t / 2)) /
-          (1 + Real.sin t / 2) ^ 2) t :=
-      hdn.div hdx hx_pos.ne'
-    have hdz : HasDerivAt z (-Real.sin t / 2) t :=
-      ((Real.hasDerivAt_cos t).div_const 2).const_add 2
-    refine ⟨hx_pos, hy_pos, hz_pos, zero_lt_one, ?_, ?_, ?_, ?_⟩
-    · convert hdx using 1
-      have hx_ne : 1 + Real.sin t / 2 ≠ 0 := hx_pos.ne'
-      simp only [id, x, y]
-      rw [div_mul_cancel₀ _ hx_ne]
-      ring
-    · convert hdy using 1
-      simp only [P, x, z]
-      ring
-    · convert hdz using 1
-      simp only [Q, x]
-      ring
-    · simpa [u] using hasDerivAt_const t (1 : ℝ)
-  · intro htend
-    rw [Metric.tendsto_atTop] at htend
-    rcases htend (1 / 4) (by norm_num) with ⟨N, hN⟩
-    obtain ⟨n, hn⟩ := exists_nat_gt (max N 0 / (2 * Real.pi))
-    set t := Real.pi / 2 + (n : ℝ) * (2 * Real.pi) with ht_def
-    have htN : N ≤ t := by
-      have h2pi : 0 < 2 * Real.pi := by positivity
-      have hmul : max N 0 < (n : ℝ) * (2 * Real.pi) := (div_lt_iff₀ h2pi).mp hn
-      have hpi : 0 < Real.pi / 2 := by positivity
-      have hleN : N ≤ max N 0 := le_max_left N 0
-      linarith [ht_def]
-    have hdist := hN t htN
-    have hsin : Real.sin t = 1 := by
-      simp only [t]
-      rw [Real.sin_add_nat_mul_two_pi, Real.sin_pi_div_two]
-    simp only [Real.dist_eq, x, hsin] at hdist
-    norm_num at hdist
+    have hexp : HasDerivAt (fun s : ℝ => Real.exp (-2 * s))
+        (Real.exp (-2 * t) * (-2)) t := by
+      simpa only [id, mul_one] using ((hasDerivAt_id t).const_mul (-2 : ℝ)).exp
+    refine ⟨by dsimp [x]; positivity, two_pos, Real.exp_pos _, zero_lt_one,
+      ?_, hasDerivAt_const t 2, ?_, ?_⟩
+    · change HasDerivAt x (1 - 2 * x t) t
+      rw [show 1 - 2 * x t = Real.exp (-2 * t) * (-2) / 2 by
+        dsimp [x]
+        ring]
+      exact (hexp.const_add 1).div_const 2
+    · simpa [Q, z, show (1 : ℝ) - 2 = -1 by norm_num] using ((hasDerivAt_id t).neg).exp
+    · simpa using hasDerivAt_const t (1 : ℝ)
+  · intro h
+    have hneg : Tendsto (fun t : ℝ => -2 * t) atTop atBot := by
+      simpa using (Filter.Tendsto.const_mul_atTop_of_neg (by norm_num : (-2 : ℝ) < 0) tendsto_id)
+    have hone : Tendsto (fun _ : ℝ => (1 : ℝ)) atTop (𝓝 1) := tendsto_const_nhds
+    have hx : Tendsto x atTop (𝓝 (1 / 2)) := by
+      simpa [x] using (hone.add (Real.tendsto_exp_atBot.comp hneg)).div_const (2 : ℝ)
+    have := tendsto_nhds_unique hx h
+    norm_num at this
 
 end OMA.P_mo_330432
 

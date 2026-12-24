@@ -1,0 +1,19 @@
+{
+  "id": "floating-body-homothety-conjecture",
+  "title": "Floating-body homothety conjecture for centrally symmetric convex bodies",
+  "statement": "Let $K\\subset \\mathbb{R}^n$ be a centrally symmetric convex body, and let $|\\cdot|$ denote $n$-dimensional Lebesgue measure. For $0\\lt t\\lt |K|/2$, define the convex floating body of $K$ by\n\n$K_t=\\bigcap\\{H^+ : H \\text{ is a hyperplane and } |K\\cap H^-|\\le t\\},$\n\nwhere $H^+$ and $H^-$ are the two closed half-spaces determined by $H$. Equivalently, $K_t$ is the intersection of all closed half-spaces whose complementary side cuts off from $K$ volume at most $t$.\n\nConjecture: if there exist $t$ with $0\\lt t\\lt |K|/2$, a scalar $\\lambda\\gt 0$, and a vector $x\\in \\mathbb{R}^n$ such that\n\n$K_t=x+\\lambda K,$\n\nthen $K$ is an ellipsoid (that is, an affine image of the Euclidean unit ball).",
+  "why_open": "This is the homothety conjecture for convex floating bodies, going back to Sch\u00fctt and Werner (1990). It is stated as still open in arXiv:2612.31613, which proves the conjecture for centrally symmetric bodies of revolution in every dimension $n\\ge 3$, and in dimension $2$ for centrally symmetric convex bodies having an axis of symmetry. The full conjecture for arbitrary centrally symmetric convex bodies in arbitrary dimension remains open.",
+  "references": [
+    "https://arxiv.org/abs/2612.31613"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Geometry"
+  ],
+  "authors": [
+    "Christian Sch\u00fctt",
+    "Elisabeth Werner"
+  ],
+  "year": 1990,
+  "proposer": "bigdegenenergy"
+}

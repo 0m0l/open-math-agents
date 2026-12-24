@@ -1109,43 +1109,15 @@ lemma antipode (u : ℕ → ℕ → A) (d : ℕ) (M : ℕ) :
     rw [h7, h6]
     linear_combination h3 - h4
 
-lemma star_dvd (u u' : ℕ → ℕ → A) (t : A) (d M : ℕ) (hu : ∀ i, 1 ≤ i → u i = u' i)
-    (h : ∀ j, 1 ≤ j → j ≤ d + 1 → t ∣ ch u j M - ch u' j M) :
-    t ∣ chs (fun i => u (d - i)) (d + 1) M - chs (fun i => u' (d - i)) (d + 1) M := by
-  have h1 := antipode u d M
-  have h2 := antipode u' d M
-  rw [sum_range_succ'] at h1 h2
-  have e : ∀ j, d + 1 - (j + 1) = d - j := fun j => by omega
-  simp only [e, ch, pow_zero, one_mul, Nat.sub_zero] at h1 h2
-  have h3 : chs (fun i => u (d - i)) (d + 1) M - chs (fun i => u' (d - i)) (d + 1) M =
-      - ∑ j ∈ range (d + 1), (-1) ^ (j + 1) *
-        ((ch u (j + 1) M - ch u' (j + 1) M) * chs (fun i => u (d - i)) (d - j) M) := by
-    have h4 : ∀ j ∈ range (d + 1), (-1) ^ (j + 1) *
-        ((ch u (j + 1) M - ch u' (j + 1) M) * chs (fun i => u (d - i)) (d - j) M) =
-        (-1) ^ (j + 1) * (ch u (j + 1) M * chs (fun i => u (d - i)) (d - j) M) -
-        (-1) ^ (j + 1) * (ch u' (j + 1) M * chs (fun i => u' (d - i)) (d - j) M) := by
-      intro j hj
-      have : chs (fun i => u (d - i)) (d - j) M = chs (fun i => u' (d - i)) (d - j) M :=
-        chs_congr (fun i hi => hu _ (by omega)) M
-      rw [this]; ring
-    rw [sum_congr rfl h4, sum_sub_distrib]
-    simp only [ch] at h1 h2 ⊢
-    linear_combination h1 - h2
-  rw [h3]
-  refine (dvd_sum fun j hj => ?_).neg_right
-  have hj' : j < d + 1 := by simpa using hj
-  exact ((h (j + 1) (by omega) (by omega)).mul_right _).mul_left _
-
 lemma star_dvd0 (u : ℕ → ℕ → A) (t : A) (d M : ℕ)
     (h : ∀ j, 1 ≤ j → j ≤ d + 1 → t ∣ ch u j M) :
     t ∣ chs (fun i => u (d - i)) (d + 1) M := by
-  have h1 := star_dvd u (fun i => if i = 0 then 0 else u i) t d M
-    (fun i hi => by rw [if_neg (by omega)]) (fun j h1 h2 => by
-      rw [ch_zero (u := fun i => if i = 0 then 0 else u i) (by simp) j h1, sub_zero]; exact h j h1 h2)
-  have h2 : chs (fun i => (fun i => if i = 0 then 0 else u i) (d - i)) (d + 1) M = 0 := by
-    rw [chs]; simp
-  rw [h2, sub_zero] at h1
-  exact h1
+  have h1 := antipode u d M
+  rw [sum_range_succ', add_eq_zero_iff_neg_eq, pow_zero, one_mul, Nat.sub_zero] at h1
+  change _ = 1 * _ at h1
+  rw [one_mul] at h1
+  rw [← h1]
+  exact (dvd_sum fun j hj => ((h (j + 1) (by omega) (by simp at hj; omega)).mul_right _).mul_left _).neg_right
 
 end star
 
@@ -1461,23 +1433,6 @@ lemma coeff_rescale_zero {k : ℕ} {f : Rp p} (h : coeff k (rescale (-1 : ZMod p
   · exact absurd h (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
   · exact h
 
-lemma ch_final (a b : ZMod p) (r k : ℕ) (hk : k + r + 2 < p) :
-    coeff k (ch (uw (wA a b)) (r + 1) p) = coeff k (ch (uw (wB a b)) (r + 1) p) := by
-  have := coeff_of_dvd (p := p) (k := k) (by omega) (chAB a b r (by omega))
-  rw [map_sub, sub_eq_zero] at this
-  exact this
-
-lemma chs_final (a b : ZMod p) (r k : ℕ) (hk : k + r + 2 < p) :
-    coeff k (chs (uw (wA a b)) (r + 1) p) = coeff k (chs (uw (wB a b)) (r + 1) p) := by
-  have h1 := star_dvd (uw (wA a b)) (uw (wB a b)) (X ^ (p - 2 - r)) r p (fun i hi => by
-    funext n; simp [uw, wA, wB, Nat.ne_of_gt hi]) (fun j h1 h2 => by
-      obtain ⟨j, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
-      exact (pow_dvd_pow X (by omega)).trans (chAB a b j (by omega)))
-  rw [chs_rev, chs_rev, ← map_sub] at h1
-  have h2 := coeff_rescale_zero (coeff_of_dvd (p := p) (k := k) (by omega) h1)
-  rw [map_sub, sub_eq_zero] at h2
-  exact h2
-
 lemma chB_dvd (j : ℕ) (hj : j < p) : X ^ (p - 2 - j) ∣ ch (uw (wB (0 : ZMod p) 1)) (j + 1) p := by
   have h1 := chAB (p := p) 0 1 j hj
   have h0 : uw (wA (0 : ZMod p) 1) 0 = 0 := by funext n; simp [uw, wA]
@@ -1509,75 +1464,19 @@ lemma ch10_final (r k : ℕ) (hr : Odd r) (hk : k + r + 3 < p) :
     coeff k (ch (uw (w10 p r)) (r + 2) p) = 0 :=
   coeff_of_dvd (by omega) (ch10 r hr (by omega) (by omega))
 
-lemma ratMod_cast (q : ℚ) : ratMod p q = (q : ZMod p) := by
-  rw [ratMod, Rat.cast_def, div_eq_mul_inv]
-
-lemma ratMod_lin (a b : ℚ) (i : ℕ) (ha : a.den < p) (hb : b.den < p) :
-    ratMod p (a + (i : ℚ) * b) = ratMod p a + (i : ZMod p) * ratMod p b := by
-  have ha' : ((a.den : ℕ) : ZMod p) ≠ 0 := cast_ne a.den_ne_zero ha
-  have hb' : ((b.den : ℕ) : ZMod p) ≠ 0 := cast_ne b.den_ne_zero hb
-  simp only [ratMod_cast]
-  have h1 : (((i : ℚ) * b : ℚ) : ZMod p) = (i : ZMod p) * (b : ZMod p) := by
-    rw [Rat.cast_mul_of_ne_zero (by simp) hb', Rat.cast_natCast]
-  have h2 : ((((i : ℚ) * b).den : ℕ) : ZMod p) ≠ 0 := by
-    intro h
-    have h3 := Rat.mul_den_dvd (i : ℚ) b
-    rw [Rat.den_natCast, one_mul] at h3
-    obtain ⟨c, hc⟩ := h3
-    apply hb'
-    rw [hc, Nat.cast_mul, h, zero_mul]
-  rw [Rat.cast_add_of_ne_zero ha' h2, h1]
-
 end conn
 
-theorem final : ∀ (k r : ℕ) (hk : 1 ≤ k) (hr : 1 ≤ r),
-    (∃ P : ℕ, ∀ p : ℕ, p.Prime → P < p →
-        wsum p k (seq9 r) = 0 ∧ wsumStar p k (seq9 r) = 0) ∧
-    (Odd r → ∃ P : ℕ, ∀ p : ℕ, p.Prime → P < p →
-        wsum p k (seq10 r) = 0 ∧ wsumStar p k (seq10 r) = 0) ∧
-    (∀ a b : ℚ, ∃ P : ℕ, ∀ p : ℕ, p.Prime → P < p →
-        wsum p k (seqA a b r) = wsum p k (seqB a b r) ∧
-        wsumStar p k (seqA a b r) = wsumStar p k (seqB a b r)) := by
-  intro k r hk hr
-  refine ⟨⟨k + r + 2, ?_⟩, fun hodd => ⟨k + r + 3, ?_⟩, fun a b => ⟨k + r + 2 + a.den + b.den, ?_⟩⟩
-  · intro p hp hP
-    haveI : Fact p.Prime := ⟨hp⟩
-    have hW : ∀ i : Fin (r + 1), wB (0 : ZMod p) 1 i.val = ratMod p (seq9 r i) := by
-      intro i
-      unfold wB seq9
-      split_ifs <;> simp [ratMod]
-    have h0 : uw (wA (0 : ZMod p) 1) 0 = 0 := by funext n; simp [uw, wA]
-    constructor
-    · rw [wsum_eq _ _ hW, ← ch_final 0 1 r k (by omega), ch_zero h0 _ (by omega), map_zero]
-    · rw [wsumStar_eq _ _ hW, ← chs_final 0 1 r k (by omega)]
-      apply coeff_rescale_zero
-      rw [← chs_rev, chs]
-      simp [h0]
-  · intro p hp hP
-    haveI : Fact p.Prime := ⟨hp⟩
-    have hW : ∀ i : Fin (r + 2), w10 p r i.val = ratMod p (seq10 r i) := by
-      intro i
-      unfold w10 seq10
-      split_ifs <;> simp [ratMod]
-    exact ⟨by rw [wsum_eq _ _ hW, ch10_final r k hodd hP], by rw [wsumStar_eq _ _ hW, chs10_final r k hodd hP]⟩
-  · intro p hp hP
-    haveI : Fact p.Prime := ⟨hp⟩
-    have hA : ∀ i : Fin (r + 1), wA (ratMod p a) (ratMod p b) i.val = ratMod p (seqA a b r i) := by
-      intro i
-      rw [seqA, ratMod_lin a b _ (by omega) (by omega)]; rfl
-    have hB : ∀ i : Fin (r + 1), wB (ratMod p a) (ratMod p b) i.val = ratMod p (seqB a b r i) := by
-      intro i
-      unfold wB seqB
-      split_ifs
-      · rfl
-      · rw [ratMod_lin a b _ (by omega) (by omega)]
-    exact ⟨by rw [wsum_eq _ _ hA, wsum_eq _ _ hB, ch_final _ _ r k (by omega)],
-      by rw [wsumStar_eq _ _ hA, wsumStar_eq _ _ hB, chs_final _ _ r k (by omega)]⟩
+theorem final : OMA.R_arxiv_1808_00844_R1.H1 := by
+  intro k r _ _ hodd
+  refine ⟨k + r + 3, fun p hp hP => ?_⟩
+  haveI : Fact p.Prime := ⟨hp⟩
+  have hW : ∀ i : Fin (r + 2), w10 p r i.val = ratMod p (seq10 r i) := by
+    intro i
+    unfold w10 seq10
+    split_ifs <;> simp [ratMod]
+  exact ⟨by rw [wsum_eq _ _ hW, ch10_final r k hodd hP], by rw [wsumStar_eq _ _ hW, chs10_final r k hodd hP]⟩
 
 end HMS
 
-theorem OMA.reusedParent : type_of% @OMA.S_arxiv_1808_00844.main := HMS.final
-
 theorem OMA.solution : OMA.R_arxiv_1808_00844_R1.H1 := by
-  intro k r hk hr hodd
-  exact (OMA.reusedParent k r hk hr).2.1 hodd
+  exact HMS.final

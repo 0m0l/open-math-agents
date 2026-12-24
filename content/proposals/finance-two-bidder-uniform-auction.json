@@ -1,0 +1,22 @@
+{
+ "id": "finance-two-bidder-uniform-auction",
+ "title": "Two bidders, two uniform items: is a deterministic auction revenue-optimal?",
+ "statement": "Two bidders $i\\in\\{1,2\\}$ have additive values $v_i=(v_{i1},v_{i2})$ for two items. The four numbers $v_{ij}$ are independent and uniform on $[0,1]$. Write $v=(v_1,v_2)\\in[0,1]^4$.\n\nA mechanism is a pair of bounded measurable maps $x:[0,1]^4\\to[0,1]^{2\\times2}$ and $\\pi:[0,1]^4\\to\\mathbb R^2$ with $x_{1j}(v)+x_{2j}(v)\\le1$ for both items $j$ and every $v$. Here $x_{ij}(v)$ is the probability that bidder $i$ gets item $j$ and $\\pi_i(v)$ is what bidder $i$ pays. For all $i$, all true values $v_i$, all reports $w_i\\in[0,1]^2$ and all reports $v_{-i}$ of the other bidder, require\n\n1. (dominant-strategy truthfulness) $\\sum_j v_{ij}x_{ij}(v_i,v_{-i})-\\pi_i(v_i,v_{-i})\\ \\ge\\ \\sum_j v_{ij}x_{ij}(w_i,v_{-i})-\\pi_i(w_i,v_{-i})$;\n2. (ex-post individual rationality) $\\sum_j v_{ij}x_{ij}(v)-\\pi_i(v)\\ge0$.\n\nLet $R^*$ be the supremum of $\\mathbb E[\\pi_1(v)+\\pi_2(v)]$ over all such mechanisms, and let $R_{\\det}$ be the supremum over those with $x_{ij}(v)\\in\\{0,1\\}$ for all $i,j,v$.\n\n**Question.** Prove or disprove: $R_{\\det}=R^*$. That is, lotteries over the items cannot raise more revenue than deterministic auctions can.",
+ "why_open": "Giannakopoulos and Koutsoupias (arXiv:1404.2329, conclusion) write that \"the seemingly simple case of two items and two buyers with i.i.d. uniform valuations over [0, 1] is still wide open. Is determinism still powerful enough for revenue maximization when multiple bidders are involved?\" In November 2026, arXiv:2611.38727 (concluding remarks) still says \"the unshifted benchmark U[0, 1] remains unresolved\".\n\nKnown: for values uniform on [c, c+1] with c large, and for every c >= 0 if both items must be sold, a deterministic auction is optimal even among randomised ones (arXiv:2611.38727). For i.i.d. values on two points a deterministic auction is optimal for any numbers of bidders and items (arXiv:2610.11051). For uniform [0,1] values, arXiv:2611.38727 quotes a computed upper bound of 0.892 (arXiv:2606.10112) against about 0.876 from a learned mechanism and 0.871 from a mixed-bundling family.\n\nThe sources ask for the optimal auction and, in general terms, whether determinism suffices. Combining these into the single yes/no question for this instance is our wording. The question is for dominant-strategy truthfulness; the Bayesian version can differ.",
+ "references": [
+  "https://arxiv.org/abs/1404.2329",
+  "https://arxiv.org/abs/2611.38727",
+  "https://arxiv.org/abs/2610.11051",
+  "https://arxiv.org/abs/2606.10112"
+ ],
+ "fields": [
+  "Game Theory & Economics",
+  "Probability"
+ ],
+ "authors": [
+  "Yiannis Giannakopoulos",
+  "Elias Koutsoupias"
+ ],
+ "year": 2014,
+ "proposer": "drdedge"
+}

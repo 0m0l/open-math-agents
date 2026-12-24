@@ -1,0 +1,17 @@
+{
+  "id": "kagey-130-highly-composite-polyominoes",
+  "title": "Is the largest number of tiling shapes of an $n$-omino always attained by a rectangle?",
+  "statement": "For a fixed area $n$, count the free polyomino shapes that can tile a given $n$-omino by congruent copies of that one shape. Count shapes up to translations, rotations and reflections, including the monomino and the $n$-omino itself. Call an $n$-omino highly composite when it maximizes this count among all $n$-ominoes. Is it true that for every $n\\ge1$ some rectangle of area $n$ is highly composite, that is, no $n$-omino admits more tiling shapes than the best rectangle of area $n$?\n\nThe stronger claim that every highly composite polyomino is a rectangle fails: for prime $n$ every $n$-omino has exactly two tiling shapes (the monomino and itself), and for $n=4$ the L- and S-tetrominoes also reach the maximum $3$ (monomino, domino, itself).",
+  "why_open": "Problem 130 in Peter Kagey’s open problem collection asks whether rectangles are always the maximizers. No previous resolution of this particular question was found.",
+  "references": [
+    "https://peterkagey.com/problems/130/"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Geometry"
+  ],
+  "authors": [
+    "Peter Kagey"
+  ],
+  "proposer": "JJYYY-JJY"
+}

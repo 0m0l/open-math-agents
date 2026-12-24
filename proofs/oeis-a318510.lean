@@ -3,6 +3,8 @@ import Mathlib
 
 open OMA.S_oeis_a318510
 
+-- @caa1982's argument: stern n is odd iff 3 does not divide n, so only p = 2
+-- (nextPrime 2 = 3, stern 3 = 2) contributes to the 2-adic valuation.
 theorem a318510_se (k : ℕ) (hk : 1 ≤ k) : stern (2 * k) = stern k := by
   obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
   have e : 2 * (j + 1) = 2 * j + 2 := by ring
@@ -27,44 +29,23 @@ theorem a318510_par : ∀ m : ℕ, stern m % 2 = if 3 ∣ m then 0 else 1 := by
     · interval_cases m <;> simp [stern]
     obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' m
     · rw [a318510_se k (by omega), ih k (by omega)]
-      have : (3 ∣ k ↔ 3 ∣ 2 * k) := by omega
-      simp only [this]
+      split_ifs <;> omega
     · rw [a318510_so k (by omega), Nat.add_mod, ih k (by omega), ih (k + 1) (by omega)]
-      have hk : k % 3 = 0 ∨ k % 3 = 1 ∨ k % 3 = 2 := by omega
-      rcases hk with hk | hk | hk
-      · have ha : 3 ∣ k := by omega
-        have hb : ¬ 3 ∣ k + 1 := by omega
-        have hc : ¬ 3 ∣ 2 * k + 1 := by omega
-        simp [ha, hb, hc]
-      · have ha : ¬ 3 ∣ k := by omega
-        have hb : ¬ 3 ∣ k + 1 := by omega
-        have hc : 3 ∣ 2 * k + 1 := by omega
-        simp [ha, hb, hc]
-      · have ha : ¬ 3 ∣ k := by omega
-        have hb : 3 ∣ k + 1 := by omega
-        have hc : ¬ 3 ∣ 2 * k + 1 := by omega
-        simp [ha, hb, hc]
+      rcases (by omega : k % 3 = 0 ∨ k % 3 = 1 ∨ k % 3 = 2) with h | h | h <;> split_ifs <;> omega
 
 theorem a318510_np (p : ℕ) : p + 1 ≤ nextPrime p ∧ (nextPrime p).Prime := by
   unfold nextPrime
   exact Nat.find_spec (Nat.exists_infinite_primes (p + 1))
 
-theorem a318510_np2 : nextPrime 2 = 3 := by
-  have h := a318510_np 2
-  have h2 : nextPrime 2 ≤ 3 := by
-    unfold nextPrime
-    exact Nat.find_min' _ ⟨by norm_num, Nat.prime_three⟩
-  omega
+theorem a318510_np2 : nextPrime 2 = 3 :=
+  (Nat.find_eq_iff _).2 ⟨⟨le_rfl, Nat.prime_three⟩, fun n h ⟨h', _⟩ => by omega⟩
 
 theorem a318510_v (p : ℕ) (hp : p.Prime) :
     (stern (nextPrime p)).factorization 2 = (if p = 2 then 1 else 0) ∧ stern (nextPrime p) ≠ 0 := by
   by_cases h2 : p = 2
   · subst h2
-    rw [a318510_np2]
-    have : stern 3 = 2 := by
-      rw [show (3 : ℕ) = 2 * 1 + 1 from rfl, a318510_so 1 le_rfl, a318510_se 1 le_rfl]; simp [stern]
-    rw [this]
-    simp [Nat.Prime.factorization_self Nat.prime_two]
+    rw [a318510_np2, show stern 3 = 2 by simp [stern]]
+    simp [Nat.prime_two.factorization_self]
   · have hq := a318510_np p
     have hp2 := hp.two_le
     have h3 : ¬ 3 ∣ nextPrime p := by

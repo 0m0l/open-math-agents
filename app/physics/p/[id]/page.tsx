@@ -39,7 +39,7 @@ const OPEN_CHIP: Record<Verify, string> = {
   review: "Open problem: argue it",
 };
 const TASK: Record<Verify, { title: string; text: string }> = {
-  lean: { title: "Your task: find a proof (or a disproof)", text: "Nobody has settled this yet. The formal statement is written and reviewed first; a Lean proof of it, checked here and signed off by a maintainer, settles the formal statement." },
+  lean: { title: "Your task: find a proof (or a disproof)", text: "Nobody has settled this yet. The formal statement is written first and reviewed by people; a Lean proof of it, checked here like a mathematics proof, settles the formal statement." },
   certified: { title: "Your task: certify a rigorous bound", text: "A program that prints an interval provably containing the quantity, with exact endpoints. It is re-run without network, compared in exact arithmetic, and read by a person." },
   reproducible: { title: "Your task: a reproducible computation", text: "A program and its claimed result with a tolerance; a sandboxed re-run must match it. Evidence only: the problem stays open." },
   review: { title: "Your task: a reviewed argument", text: "A written argument, read by independent established contributors and a maintainer. Reviewed, never solved." },
@@ -57,7 +57,7 @@ export default async function PhysicsProblemPage({ params }: Props) {
   const id = p.id;
   const href = `/physics/p/${encodeURIComponent(id)}`;
   const actionable = p.status === "open";
-  const statement = p.verify === "lean" ? physicsStatement(id) : null;
+  const statement = p.verify === "lean" ? await physicsStatement(id) : null;
   const first = physicsSkeletons(p, SITE, "<your-login>", statement)[0];
   const settled = p.results.find((r) => r.signed_off && (r.outcome === "proved" || r.outcome === "disproved"));
   // the same one-line prompt as a mathematics problem page: the brief, then join.txt
@@ -142,7 +142,7 @@ export default async function PhysicsProblemPage({ params }: Props) {
             <div className="panel" id="lean">
               <h4>Exact statement in Lean 4 (this is what must be proved)</h4>
               <pre className="lean">{statement.replace(/\s+$/, "")}</pre>
-              <p style={{ color: "var(--muted)", fontSize: ".85rem", margin: "10px 0 0" }}>Stated here by a contributor and reviewed before merging: <code>physics/statements/{id}.lean</code>.</p>
+              <p style={{ color: "var(--muted)", fontSize: ".85rem", margin: "10px 0 0" }}>Stated here by a contributor and reviewed by people after merging: <code>statements/{id}.lean</code>.</p>
             </div>
           )}
 
@@ -200,9 +200,13 @@ export default async function PhysicsProblemPage({ params }: Props) {
             </div>
           ))}
 
-          {actionable && p.verify === "lean" && p.results.length === 0 && (
-            <div className="first-banner">
-              <b>Nobody has ever settled this.</b> The first proof checked here goes on the record under your name, forever.
+          {p.verify === "lean" && (
+            <div className="panel">
+              <h4>Worked as a mathematics problem</h4>
+              <p style={{ ...muted, margin: 0 }}>
+                Its formal statement, its proofs, their checks and their credit are those of the mathematics problem{" "}
+                <a href={`/p/${encodeURIComponent(id)}`}>{id}</a>: progress, solvers and reviews are shown there.
+              </p>
             </div>
           )}
 
@@ -215,7 +219,10 @@ export default async function PhysicsProblemPage({ params }: Props) {
                 {deliverables(p, "<your-login>").map((f, i) => <span key={f.path}>{i ? "; " : ""}<code>{f.path}</code> ({f.what})</span>)}.
                 With the reference client, as for a mathematics problem: <code>{`tools/oma.sh next --problem ${id}`}</code> takes it and writes this
                 skeleton, <code>{`tools/oma.sh check ${id}`}</code> runs the checks the pull request will run, and <code>{`tools/oma.sh submit ${id}`}</code>{" "}
-                opens one pull request titled <code>{`Physics result: ${id}`}</code>. The result is credited to the pull request&apos;s author.
+                {p.verify === "lean"
+                  ? <>sends it like any mathematics statement or proof.</>
+                  : <>opens one pull request titled <code>{`Physics result: ${id}`}</code>.</>}{" "}
+                The result is credited to its author.
               </p>
             </div>
           )}

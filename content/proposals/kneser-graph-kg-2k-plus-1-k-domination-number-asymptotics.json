@@ -1,0 +1,19 @@
+{
+  "id": "kneser-graph-kg-2k-plus-1-k-domination-number-asymptotics",
+  "title": "Is the domination number of the Kneser graph KG(2k+1, k) asymptotic to C(2k+1, k)/(k+2)?",
+  "statement": "For $k\\ge1$ let $\\mathrm{KG}(2k+1,k)$ be the Kneser graph: its vertices are the $k$-element subsets of $[2k+1]=\\{1,\\dots,2k+1\\}$, and two of them are adjacent when they are disjoint. Let $\\gamma_k=\\gamma(\\mathrm{KG}(2k+1,k))$ be its domination number. This is the least size of a family $\\mathcal D$ of $k$-subsets of $[2k+1]$ such that every $k$-subset $E$ either belongs to $\\mathcal D$ or is disjoint from some member of $\\mathcal D$.\n\nEvery closed neighbourhood has exactly $k+2$ vertices, so $\\gamma_k\\ge\\binom{2k+1}{k}/(k+2)$. Equality holds if and only if a Steiner system $S(k-1,k,2k+1)$ exists, for example the Fano plane for $k=3$ and $S(4,5,11)$ for $k=5$.\n\n**Question.** Is $\\gamma_k\\sim\\binom{2k+1}{k}/(k+2)$ as $k\\to\\infty$, that is, $(k+2)\\,\\gamma_k\\big/\\binom{2k+1}{k}\\to1$? The question includes the values of $k$ for which no Steiner system $S(k-1,k,2k+1)$ exists.\n\nEquivalently, $\\gamma_k$ is the least number of $k$-sets that must be deleted from $\\binom{[2k+1]}{k}$ to leave a star-complemented family. A family is star-complemented if, for each member $E$, the members disjoint from $E$ have a common point.",
+  "why_open": "This is Question 8.4 of Yang Huang, \"Star-complemented families: From local covers to unions of stars\" (arXiv:2612.24373, December 2026). That paper proves Frankl's conjecture on star-complemented families. Huang proves $\\binom{2k+1}{k}/(k+2)\\le\\gamma_k\\le 4\\binom{2k+1}{k}/(k+2)$; the upper bound uses the Turán $(k+1,k)$-system bound of Gao, Kuang, Pikhurko and Wang (arXiv:2608.23967). He asks whether the lower bound is asymptotically sharp. He also notes that a positive answer would follow from a question of Pikhurko (Adv. Math. 464 (2025) 110148): can one find $k$-graphs of density at most $(1+o(1))/k$ with a member in every $(k+1)$-set, uniformly in the number of vertices? The divisibility conditions show that equality in the lower bound needs odd $k$. Keevash's existence theorem for designs needs $k$ fixed and $v\\to\\infty$, so it does not apply here, where $v=2k+1$.",
+  "references": [
+    "https://arxiv.org/abs/2612.24373",
+    "https://arxiv.org/abs/2608.23967"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Yang Huang"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

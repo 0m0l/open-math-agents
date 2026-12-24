@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a235877
+open Finset
 
 -- Problem: A235877: Number of (n+1) X (1+1) 0..2 arrays with the minimum plus the upper median equal to the lower median plus the maximum in every 2 X 2 subblock.
 -- Upstream: formal-conjectures statements/oeis-a235877.lean:0 (declaration OMA.S_oeis_a235877.main)
@@ -24,7 +25,7 @@ theorem blk235877 (p q r s : ℕ) (hp : p < 3) (hq : q < 3) (hr : r < 3) (hs : s
 
 /-- The arrays counted by A235877 (with m+1 rows). -/
 def V235877 (m : ℕ) : Finset (Fin (m + 1) → Fin 2 → ℕ) :=
-  (Fintype.piFinset fun _ : Fin (m + 1) => Fintype.piFinset fun _ : Fin 2 => Finset.range 3).filter
+  (Fintype.piFinset fun _ : Fin (m + 1) => Fintype.piFinset fun _ : Fin 2 => range 3).filter
     (fun x => ∀ i : Fin m,
       OMA.S_oeis_a235877.smin (x i.castSucc 0) (x i.castSucc 1) (x i.succ 0) (x i.succ 1) +
           OMA.S_oeis_a235877.umed (x i.castSucc 0) (x i.castSucc 1) (x i.succ 0) (x i.succ 1) =
@@ -39,8 +40,8 @@ theorem vmem235877 (m : ℕ) (x : Fin (m + 1) → Fin 2 → ℕ) :
     x ∈ V235877 m ↔ (∀ i j, x i j < 3) ∧
       ∀ i : Fin m, bc235877 (x i.castSucc 0) (x i.castSucc 1) (x i.succ 0) (x i.succ 1) := by
   unfold V235877
-  rw [Finset.mem_filter, Fintype.mem_piFinset]
-  simp only [Fintype.mem_piFinset, Finset.mem_range]
+  rw [mem_filter, Fintype.mem_piFinset]
+  simp only [Fintype.mem_piFinset, mem_range]
 
 theorem smem235877 (m : ℕ) (t : Fin (m + 1) → Fin 2 → ℕ) (R : Fin 2 → ℕ) :
     (Fin.snoc t R : Fin (m + 1 + 1) → Fin 2 → ℕ) ∈ V235877 (m + 1) ↔
@@ -96,33 +97,33 @@ theorem fib235877 (m p' q' p q : ℕ) :
         if_neg (show ¬ ((1 : Fin 2) = 0) by decide)⟩
     have hb : bc235877 p q p' q' := (blk235877 p q p' q' h3 h4 h1 h2).2 h5
     symm
-    apply Finset.card_nbij'
+    apply card_nbij'
       (fun t : Fin (m + 1) → Fin 2 → ℕ => (Fin.snoc t R : Fin (m + 1 + 1) → Fin 2 → ℕ))
       (fun x : Fin (m + 1 + 1) → Fin 2 → ℕ => Fin.init x)
     · intro t ht
-      simp only [Finset.mem_coe] at ht ⊢
+      simp only [mem_coe] at ht ⊢
       unfold C235877 at ht ⊢
-      rw [Finset.mem_filter, Prod.mk.injEq] at ht
+      rw [mem_filter, Prod.mk.injEq] at ht
       obtain ⟨ht1, ht2, ht3⟩ := ht
-      rw [Finset.mem_filter, Finset.mem_filter, smem235877, Fin.init_snoc, Fin.snoc_last, hR0,
+      rw [mem_filter, mem_filter, smem235877, Fin.init_snoc, Fin.snoc_last, hR0,
         hR1, ht2, ht3]
       exact ⟨⟨⟨ht1, ⟨h1, h2⟩, hb⟩, rfl⟩, rfl⟩
     · intro x hx
-      simp only [Finset.mem_coe] at hx ⊢
+      simp only [mem_coe] at hx ⊢
       unfold C235877 at hx ⊢
-      simp only [Finset.mem_filter, Prod.mk.injEq] at hx
+      simp only [mem_filter, Prod.mk.injEq] at hx
       obtain ⟨⟨hxV, -, -⟩, hp1, hp2⟩ := hx
       have e : x = (Fin.snoc (Fin.init x) (x (Fin.last (m + 1))) :
           Fin (m + 1 + 1) → Fin 2 → ℕ) := (Fin.snoc_init_self x).symm
       rw [e, smem235877] at hxV
-      rw [Finset.mem_filter]
+      rw [mem_filter]
       exact ⟨hxV.1, Prod.mk_inj.2 ⟨hp1, hp2⟩⟩
     · intro t _
       simp only [Fin.init_snoc]
     · intro x hx
-      simp only [Finset.mem_coe] at hx
+      simp only [mem_coe] at hx
       unfold C235877 at hx
-      simp only [Finset.mem_filter, Prod.mk.injEq] at hx
+      simp only [mem_filter, Prod.mk.injEq] at hx
       obtain ⟨⟨-, hq1, hq2⟩, -, -⟩ := hx
       show (Fin.snoc (Fin.init x) R : Fin (m + 1 + 1) → Fin 2 → ℕ) = x
       have hj : ∀ j : Fin 2, x (Fin.last (m + 1)) j = R j :=
@@ -130,12 +131,12 @@ theorem fib235877 (m p' q' p q : ℕ) :
       have hl : x (Fin.last (m + 1)) = R := funext hj
       rw [← hl]
       exact Fin.snoc_init_self x
-  · rw [Finset.card_eq_zero]
-    apply Finset.subset_empty.1
+  · rw [card_eq_zero]
+    apply subset_empty.1
     intro x hx
     exfalso
     unfold C235877 at hx
-    simp only [Finset.mem_filter, Prod.mk.injEq] at hx
+    simp only [mem_filter, Prod.mk.injEq] at hx
     obtain ⟨⟨hxV, hq1, hq2⟩, hp1, hp2⟩ := hx
     have e : x = (Fin.snoc (Fin.init x) (x (Fin.last (m + 1))) :
         Fin (m + 1 + 1) → Fin 2 → ℕ) := (Fin.snoc_init_self x).symm
@@ -153,7 +154,7 @@ theorem fib235877 (m p' q' p q : ℕ) :
 
 /-- The transfer equations. -/
 theorem step235877 (m p' q' : ℕ) :
-    (C235877 (m + 1) p' q').card = ∑ p ∈ Finset.range 3, ∑ q ∈ Finset.range 3,
+    (C235877 (m + 1) p' q').card = ∑ p ∈ range 3, ∑ q ∈ range 3,
       if p' < 3 ∧ q' < 3 ∧ p < 3 ∧ q < 3 ∧
         ((p = q ∧ p' = q') ∨ (p = p' ∧ q = q') ∨ (p = q' ∧ q = p')) then
         (C235877 m p q).card else 0 := by
@@ -161,53 +162,53 @@ theorem step235877 (m p' q' : ℕ) :
       Set (Fin (m + 1 + 1) → Fin 2 → ℕ)).MapsTo
       (fun x : Fin (m + 1 + 1) → Fin 2 → ℕ =>
         (Fin.init x (Fin.last m) 0, Fin.init x (Fin.last m) 1))
-      ((Finset.range 3 ×ˢ Finset.range 3 : Finset (ℕ × ℕ)) : Set (ℕ × ℕ)) := by
+      ((range 3 ×ˢ range 3 : Finset (ℕ × ℕ)) : Set (ℕ × ℕ)) := by
     intro x hx
-    rw [Finset.mem_coe] at hx
+    rw [mem_coe] at hx
     unfold C235877 at hx
-    rw [Finset.mem_filter, vmem235877] at hx
-    simp only [Finset.mem_coe, Finset.mem_product, Finset.mem_range]
+    rw [mem_filter, vmem235877] at hx
+    simp only [mem_coe, mem_product, mem_range]
     exact ⟨hx.1.1 (Fin.last m).castSucc 0, hx.1.1 (Fin.last m).castSucc 1⟩
-  rw [Finset.card_eq_sum_card_fiberwise H, Finset.sum_product]
-  apply Finset.sum_congr rfl
+  rw [card_eq_sum_card_fiberwise H, sum_product]
+  apply sum_congr rfl
   intro p _
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro q _
   exact fib235877 m p' q' p q
 
 theorem asum235877 (m : ℕ) :
-    (V235877 m).card = ∑ p ∈ Finset.range 3, ∑ q ∈ Finset.range 3, (C235877 m p q).card := by
+    (V235877 m).card = ∑ p ∈ range 3, ∑ q ∈ range 3, (C235877 m p q).card := by
   have H : ((V235877 m : Finset (Fin (m + 1) → Fin 2 → ℕ)) : Set (Fin (m + 1) → Fin 2 → ℕ)).MapsTo
       (fun x : Fin (m + 1) → Fin 2 → ℕ => (x (Fin.last m) 0, x (Fin.last m) 1))
-      ((Finset.range 3 ×ˢ Finset.range 3 : Finset (ℕ × ℕ)) : Set (ℕ × ℕ)) := by
+      ((range 3 ×ˢ range 3 : Finset (ℕ × ℕ)) : Set (ℕ × ℕ)) := by
     intro x hx
-    rw [Finset.mem_coe, vmem235877] at hx
-    simp only [Finset.mem_coe, Finset.mem_product, Finset.mem_range]
+    rw [mem_coe, vmem235877] at hx
+    simp only [mem_coe, mem_product, mem_range]
     exact ⟨hx.1 (Fin.last m) 0, hx.1 (Fin.last m) 1⟩
-  rw [Finset.card_eq_sum_card_fiberwise H, Finset.sum_product]
+  rw [card_eq_sum_card_fiberwise H, sum_product]
   rfl
 
 theorem base235877 (p q : ℕ) :
-    (C235877 0 p q).card = ((Finset.range 3 ×ˢ Finset.range 3).filter
+    (C235877 0 p q).card = ((range 3 ×ˢ range 3).filter
       (fun z : ℕ × ℕ => z = (p, q))).card := by
-  apply Finset.card_nbij' (fun x : Fin (0 + 1) → Fin 2 → ℕ => (x 0 0, x 0 1))
+  apply card_nbij' (fun x : Fin (0 + 1) → Fin 2 → ℕ => (x 0 0, x 0 1))
     (fun z : ℕ × ℕ => fun _ => fun j => if j = 0 then z.1 else z.2)
   · intro x hx
-    simp only [Finset.mem_coe] at hx ⊢
+    simp only [mem_coe] at hx ⊢
     unfold C235877 at hx
-    rw [Finset.mem_filter, vmem235877] at hx
-    rw [Finset.mem_filter, Finset.mem_product, Finset.mem_range, Finset.mem_range]
+    rw [mem_filter, vmem235877] at hx
+    rw [mem_filter, mem_product, mem_range, mem_range]
     obtain ⟨⟨h1, -⟩, h3⟩ := hx
     exact ⟨⟨h1 0 0, h1 0 1⟩, h3⟩
   · intro z hz
-    simp only [Finset.mem_coe] at hz ⊢
-    rw [Finset.mem_filter, Finset.mem_product, Finset.mem_range, Finset.mem_range] at hz
+    simp only [mem_coe] at hz ⊢
+    rw [mem_filter, mem_product, mem_range, mem_range] at hz
     obtain ⟨⟨hz1, hz2⟩, hz4⟩ := hz
     have e0 : (if (0 : Fin 2) = 0 then z.1 else z.2) = z.1 := if_pos rfl
     have e1 : (if (1 : Fin 2) = 0 then z.1 else z.2) = z.2 :=
       if_neg (show ¬ ((1 : Fin 2) = 0) by decide)
     unfold C235877
-    rw [Finset.mem_filter, vmem235877]
+    rw [mem_filter, vmem235877]
     refine ⟨⟨fun _ j => ?_, fun i => i.elim0⟩, ?_⟩
     · have hj : ∀ j : Fin 2, (if j = 0 then z.1 else z.2) < 3 :=
         Fin.forall_fin_two.2 ⟨e0.trans_lt hz1, e1.trans_lt hz2⟩
@@ -231,24 +232,24 @@ theorem base235877 (p q : ℕ) :
     exact (congrArg₂ Prod.mk e0 e1).trans Prod.mk.eta
 
 theorem pcard235877 (p q : ℕ) :
-    ((Finset.range 3 ×ˢ Finset.range 3).filter (fun z : ℕ × ℕ => z = (p, q))).card =
+    ((range 3 ×ˢ range 3).filter (fun z : ℕ × ℕ => z = (p, q))).card =
       if p < 3 ∧ q < 3 then 1 else 0 := by
   split_ifs with h
-  · rw [Finset.card_eq_one]
+  · rw [card_eq_one]
     refine ⟨(p, q), ?_⟩
     ext z
-    rw [Finset.mem_filter, Finset.mem_product, Finset.mem_range, Finset.mem_range,
-      Finset.mem_singleton]
+    rw [mem_filter, mem_product, mem_range, mem_range,
+      mem_singleton]
     constructor
     · rintro ⟨-, hz⟩
       exact hz
     · rintro rfl
       exact ⟨⟨h.1, h.2⟩, rfl⟩
-  · rw [Finset.card_eq_zero]
-    apply Finset.subset_empty.1
+  · rw [card_eq_zero]
+    apply subset_empty.1
     intro z hz
     exfalso
-    rw [Finset.mem_filter, Finset.mem_product, Finset.mem_range, Finset.mem_range] at hz
+    rw [mem_filter, mem_product, mem_range, mem_range] at hz
     obtain ⟨⟨h1, h2⟩, rfl⟩ := hz
     exact h ⟨h1, h2⟩
 
@@ -266,47 +267,47 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a235877.main := by
     subst hk
     have e00 : c (m + 1) 0 0 = c m 0 0 + c m 1 1 + c m 2 2 := by
       have h := step235877 m 0 0
-      simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
+      simp only [sum_range_succ, sum_range_zero, ← hc] at h
       norm_num at h
       omega
     have e01 : c (m + 1) 0 1 = c m 0 1 + c m 1 0 := by
       have h := step235877 m 0 1
-      simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
+      simp only [sum_range_succ, sum_range_zero, ← hc] at h
       norm_num at h
       omega
     have e02 : c (m + 1) 0 2 = c m 0 2 + c m 2 0 := by
       have h := step235877 m 0 2
-      simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
+      simp only [sum_range_succ, sum_range_zero, ← hc] at h
       norm_num at h
       omega
     have e10 : c (m + 1) 1 0 = c m 0 1 + c m 1 0 := by
       have h := step235877 m 1 0
-      simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
+      simp only [sum_range_succ, sum_range_zero, ← hc] at h
       norm_num at h
       omega
     have e11 : c (m + 1) 1 1 = c m 0 0 + c m 1 1 + c m 2 2 := by
       have h := step235877 m 1 1
-      simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
+      simp only [sum_range_succ, sum_range_zero, ← hc] at h
       norm_num at h
       omega
     have e12 : c (m + 1) 1 2 = c m 1 2 + c m 2 1 := by
       have h := step235877 m 1 2
-      simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
+      simp only [sum_range_succ, sum_range_zero, ← hc] at h
       norm_num at h
       omega
     have e20 : c (m + 1) 2 0 = c m 0 2 + c m 2 0 := by
       have h := step235877 m 2 0
-      simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
+      simp only [sum_range_succ, sum_range_zero, ← hc] at h
       norm_num at h
       omega
     have e21 : c (m + 1) 2 1 = c m 1 2 + c m 2 1 := by
       have h := step235877 m 2 1
-      simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
+      simp only [sum_range_succ, sum_range_zero, ← hc] at h
       norm_num at h
       omega
     have e22 : c (m + 1) 2 2 = c m 0 0 + c m 1 1 + c m 2 2 := by
       have h := step235877 m 2 2
-      simp only [Finset.sum_range_succ, Finset.sum_range_zero, ← hc] at h
+      simp only [sum_range_succ, sum_range_zero, ← hc] at h
       norm_num at h
       omega
     exact ⟨e00, e01, e02, e10, e11, e12, e20, e21, e22⟩
@@ -325,7 +326,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a235877.main := by
       c m 2 0 + c m 2 1 + c m 2 2 := by
     intro m
     have h := asum235877 m
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, ← hc] at h
+    simp only [sum_range_succ, sum_range_zero, zero_add, ← hc] at h
     rw [show a m = (V235877 m).card from rfl]
     omega
   have hdo : ∀ m, c m 0 0 + c m 1 1 + c m 2 2 = 3 * 3 ^ m ∧

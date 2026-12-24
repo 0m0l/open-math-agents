@@ -1,5 +1,7 @@
 import OMAReductions.R_erdos_404_R1_H1_R1
 
+open Finset Nat
+
 /-!
 One level `[a, (j + 1) p)` with `j p ≤ a ≤ j p + 1` and `p ∤ j + 1` covers.
 
@@ -25,13 +27,13 @@ private lemma subset_sums_card (p : ℕ) (hp : p.Prime) (w : ℕ → ZMod p) :
     simp
   | @insert x T hx ih =>
     intro hw
-    have ih' := ih (fun i hi => hw i (Finset.mem_insert_of_mem hi))
+    have ih' := ih (fun i hi => hw i (mem_insert_of_mem hi))
     set R := T.powerset.image (fun S => ∑ i ∈ S, w i) with hR
-    have hwx : w x ≠ 0 := hw x (Finset.mem_insert_self x T)
+    have hwx : w x ≠ 0 := hw x (mem_insert_self x T)
     have hRne : R.Nonempty :=
-      ⟨0, Finset.mem_image.2 ⟨∅, Finset.empty_mem_powerset T, by simp⟩⟩
+      ⟨0, Finset.mem_image.2 ⟨∅, empty_mem_powerset T, by simp⟩⟩
     have htne : ({0, w x} : Finset (ZMod p)).Nonempty := ⟨0, by simp⟩
-    have hcard2 : ({0, w x} : Finset (ZMod p)).card = 2 := Finset.card_pair (Ne.symm hwx)
+    have hcard2 : ({0, w x} : Finset (ZMod p)).card = 2 := card_pair (Ne.symm hwx)
     have hsub : R + {0, w x} ⊆ (insert x T).powerset.image (fun S => ∑ i ∈ S, w i) := by
       intro z hz
       obtain ⟨r, hr, b, hb, rfl⟩ := Finset.mem_add.1 hz
@@ -39,26 +41,26 @@ private lemma subset_sums_card (p : ℕ) (hp : p.Prime) (w : ℕ → ZMod p) :
       have hST : S ⊆ T := Finset.mem_powerset.1 hS
       rcases Finset.mem_insert.1 hb with rfl | hb
       · exact Finset.mem_image.2
-          ⟨S, Finset.mem_powerset.2 (hST.trans (Finset.subset_insert x T)), by simp⟩
-      · rw [Finset.mem_singleton] at hb
+          ⟨S, Finset.mem_powerset.2 (hST.trans (subset_insert x T)), by simp⟩
+      · rw [mem_singleton] at hb
         subst hb
         have hxS : x ∉ S := fun h => hx (hST h)
         refine Finset.mem_image.2
-          ⟨insert x S, Finset.mem_powerset.2 (Finset.insert_subset_insert x hST), ?_⟩
-        rw [Finset.sum_insert hxS, add_comm]
+          ⟨insert x S, Finset.mem_powerset.2 (insert_subset_insert x hST), ?_⟩
+        rw [sum_insert hxS, add_comm]
     have hcd := ZMod.cauchy_davenport hp hRne htne
     rw [hcard2] at hcd
-    have hle := Finset.card_le_card hsub
-    rw [Finset.card_insert_of_notMem hx]
+    have hle := card_le_card hsub
+    rw [card_insert_of_notMem hx]
     omega
 
 /-- No multiple of `p` lies strictly between `j p` and `(j + 1) p`. -/
 private lemma not_dvd_of_between {p j n : ℕ} (hlo : j * p < n) (hhi : n < (j + 1) * p) :
     ¬ p ∣ n := by
   rintro ⟨t, rfl⟩
-  rw [Nat.mul_comm p t] at hlo hhi
-  have h1 := Nat.lt_of_mul_lt_mul_right hlo
-  have h2 := Nat.lt_of_mul_lt_mul_right hhi
+  rw [mul_comm p t] at hlo hhi
+  have h1 := lt_of_mul_lt_mul_right hlo
+  have h2 := lt_of_mul_lt_mul_right hhi
   omega
 
 /-- The valuation of `i!` is constant on the window `[a, (j + 1) p)`. -/
@@ -67,12 +69,12 @@ private lemma val_const {p j a : ℕ} (hp : p.Prime) (h1 : j * p ≤ a) :
       padicValNat p i.factorial = padicValNat p a.factorial := by
   haveI := Fact.mk hp
   intro i hai
-  induction i, hai using Nat.le_induction with
+  induction i, hai using le_induction with
   | base => intro _; rfl
   | succ i hai ih =>
     intro hib
     have hnd : ¬ p ∣ i + 1 := not_dvd_of_between (by omega) hib
-    rw [Nat.factorial_succ, padicValNat.mul (by omega) (Nat.factorial_ne_zero i),
+    rw [factorial_succ, padicValNat.mul (by omega) (factorial_ne_zero i),
       padicValNat.eq_zero_of_not_dvd hnd, zero_add]
     exact ih (by omega)
 
@@ -87,7 +89,7 @@ private lemma val_top {p j a : ℕ} (hp : p.Prime) (h1 : j * p ≤ a) (h2 : a �
   have hac : a ≤ c := by omega
   have hcb : c < (j + 1) * p := by omega
   have hvc := val_const hp h1 c hac hcb
-  rw [hc, Nat.factorial_succ, padicValNat.mul (by omega) (Nat.factorial_ne_zero c), hvc, ← hc,
+  rw [hc, factorial_succ, padicValNat.mul (by omega) (factorial_ne_zero c), hvc, ← hc,
     padicValNat.mul (by omega) hp.ne_zero, padicValNat.eq_zero_of_not_dvd hj, padicValNat_self]
   omega
 
@@ -95,7 +97,7 @@ theorem OMA.solution : OMA.R_erdos_404_R1_H1_R1.H2 := by
   intro p j a hp h1 h2 hj y
   haveI := Fact.mk hp
   have hp2 := hp.two_le
-  have hval : ∀ i ∈ Finset.Ico a ((j + 1) * p),
+  have hval : ∀ i ∈ Ico a ((j + 1) * p),
       padicValNat p i.factorial = padicValNat p a.factorial := by
     intro i hi
     have hi' := Finset.mem_Ico.1 hi
@@ -104,43 +106,43 @@ theorem OMA.solution : OMA.R_erdos_404_R1_H1_R1.H2 := by
   generalize hv : padicValNat p a.factorial = v at hval htop ⊢
   rw [htop]
   obtain ⟨q, hq⟩ : ∃ q : ℕ → ℕ, ∀ i, q i = i.factorial / p ^ v := ⟨_, fun _ => rfl⟩
-  have hfac : ∀ i ∈ Finset.Ico a ((j + 1) * p), i.factorial = p ^ v * q i := by
+  have hfac : ∀ i ∈ Ico a ((j + 1) * p), i.factorial = p ^ v * q i := by
     intro i hi
     have hdvd : p ^ v ∣ i.factorial := by
       rw [← hval i hi]
       exact pow_padicValNat_dvd
     rw [hq i]
     exact (Nat.mul_div_cancel' hdvd).symm
-  have hw : ∀ i ∈ Finset.Ico a ((j + 1) * p), ((q i : ℕ) : ZMod p) ≠ 0 := by
+  have hw : ∀ i ∈ Ico a ((j + 1) * p), ((q i : ℕ) : ZMod p) ≠ 0 := by
     intro i hi h0
     have hpd : p ∣ q i := (ZMod.natCast_eq_zero_iff _ _).1 h0
     have hpow : p ^ (v + 1) ∣ i.factorial := by
       rw [hfac i hi, pow_succ]
-      exact Nat.mul_dvd_mul_left _ hpd
+      exact mul_dvd_mul_left _ hpd
     rw [← hval i hi] at hpow
-    exact pow_succ_padicValNat_not_dvd (Nat.factorial_ne_zero i) hpow
-  have hcardT : p - 1 ≤ (Finset.Ico a ((j + 1) * p)).card := by
-    rw [Nat.card_Ico]
+    exact pow_succ_padicValNat_not_dvd (factorial_ne_zero i) hpow
+  have hcardT : p - 1 ≤ (Ico a ((j + 1) * p)).card := by
+    rw [card_Ico]
     have hjp : (j + 1) * p = j * p + p := by ring
     omega
   have hcov := subset_sums_card p hp (fun i => ((q i : ℕ) : ZMod p))
-    (Finset.Ico a ((j + 1) * p)) hw
-  have hfull : (Finset.Ico a ((j + 1) * p)).powerset.image
-      (fun S => ∑ i ∈ S, ((q i : ℕ) : ZMod p)) = Finset.univ := by
-    apply Finset.eq_univ_of_card
-    apply le_antisymm (Finset.card_le_univ _)
+    (Ico a ((j + 1) * p)) hw
+  have hfull : (Ico a ((j + 1) * p)).powerset.image
+      (fun S => ∑ i ∈ S, ((q i : ℕ) : ZMod p)) = univ := by
+    apply eq_univ_of_card
+    apply le_antisymm (card_le_univ _)
     rw [ZMod.card]
     omega
-  have hy : (y : ZMod p) ∈ (Finset.Ico a ((j + 1) * p)).powerset.image
+  have hy : (y : ZMod p) ∈ (Ico a ((j + 1) * p)).powerset.image
       (fun S => ∑ i ∈ S, ((q i : ℕ) : ZMod p)) := by
     rw [hfull]
-    exact Finset.mem_univ _
+    exact mem_univ _
   obtain ⟨S, hS, hsum⟩ := Finset.mem_image.1 hy
-  have hST : S ⊆ Finset.Ico a ((j + 1) * p) := Finset.mem_powerset.1 hS
+  have hST : S ⊆ Ico a ((j + 1) * p) := Finset.mem_powerset.1 hS
   refine ⟨S, hST, ?_⟩
   have hsumfac : (∑ i ∈ S, (i.factorial : ℤ)) = (p : ℤ) ^ v * ∑ i ∈ S, ((q i : ℕ) : ℤ) := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [mul_sum]
+    apply sum_congr rfl
     intro i hi
     have h := hfac i (hST hi)
     exact_mod_cast h

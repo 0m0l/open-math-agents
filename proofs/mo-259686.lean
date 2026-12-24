@@ -1,35 +1,18 @@
 import OMAStatements.S_mo_259686
 
-/-!
-Proof for MathOverflow 259686: `Hom(X, -)` preserves coproducts in `Type` iff `X` is a
-singleton (`Nonempty X ∧ Subsingleton X`).
-Credit: @yhay81
--/
-
 theorem OMA.solution : type_of% @OMA.S_mo_259686.main := by
   intro X
   constructor
-  · intro hconn
-    have hsurj := (hconn X (fun _ => PUnit)).2
-    obtain ⟨⟨x0, f⟩, hf⟩ := hsurj (fun x : X => ⟨x, PUnit.unit⟩)
-    refine ⟨⟨x0⟩, ⟨fun a b => ?_⟩⟩
-    have ha : x0 = a := congrArg Sigma.fst (congrFun hf a)
-    have hb : x0 = b := congrArg Sigma.fst (congrFun hf b)
-    exact ha.symm.trans hb
-  · rintro ⟨⟨x0⟩, hsub⟩ ι Y
-    constructor
-    · rintro ⟨i₁, f₁⟩ ⟨i₂, f₂⟩ h
-      have h0 := congrFun h x0
-      have hi : i₁ = i₂ := congrArg Sigma.fst h0
-      subst hi
-      congr 1
+  · intro h
+    obtain ⟨p, hp⟩ := (h X (fun _ => Unit)).2 (fun x => ⟨x, ()⟩)
+    have e (x : X) : p.1 = x := congrArg Sigma.fst (congrFun hp x)
+    exact ⟨⟨p.1⟩, ⟨fun x y => (e x).symm.trans (e y)⟩⟩
+  · rintro ⟨⟨a⟩, hs⟩ ι Y
+    apply Function.bijective_iff_has_inverse.mpr
+    refine ⟨fun f => ⟨(f a).1, fun _ => (f a).2⟩, ?_, ?_⟩
+    · rintro ⟨i, g⟩
+      change (⟨i, fun _ : X => g a⟩ : Σ j : ι, X → Y j) = ⟨i, g⟩
+      exact congrArg (Sigma.mk i) (funext fun x => congrArg g (hs.elim a x))
+    · intro f
       funext x
-      have hx : x = x0 := hsub.elim x x0
-      subst hx
-      exact eq_of_heq (Sigma.mk.inj h0).2
-    · intro g
-      refine ⟨⟨(g x0).1, fun x => (hsub.elim x0 x) ▸ (g x0).2⟩, ?_⟩
-      funext x
-      have hx : x0 = x := hsub.elim x0 x
-      subst hx
-      rfl
+      exact congrArg f (hs.elim a x)

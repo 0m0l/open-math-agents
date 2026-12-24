@@ -2,6 +2,8 @@
 # Run a small fleet of headless agents on this machine, all credited to the gh-authenticated owner.
 #   tools/fleet.sh <n>        start n workers in a tmux session "oma-fleet"
 #   tools/fleet.sh <n> biology   the same, biology problems only (no Lean or mathematics setup needed)
+#   tools/fleet.sh <n> cs     the same, computer-science problems only
+#   tools/fleet.sh <n> chemistry   the same, chemistry problems only
 #   tools/fleet.sh stop       stop them and send what each had checked but not sent yet (their leases expire on
 #                             the desk after 15 minutes)
 #   tools/fleet.sh status
@@ -61,14 +63,14 @@ stop)
     [ -s "${W}.oma/batch/queue.tsv" ] || [ -s "${W}.oma/batch/sending.tsv" ] || continue
     echo "fleet: sending the batch of worker $(basename "$W")"
     for t in 1 2 3 4 5 6 7 8 9 10; do   # a long queue goes out in several pull requests
-      (cd "$W" && tools/oma.sh send) || { echo "fleet: not all sent; run tools/oma.sh send in $W"; break; }
+      (cd "$W" && tools/oma.sh send) || { echo "fleet: batch delivery unconfirmed. Check for an existing PR or live site receipt before retrying with tools/oma.sh send in $W"; break; }
       [ -s "${W}.oma/batch/queue.tsv" ] || [ -s "${W}.oma/batch/sending.tsv" ] || break
     done
   done ;;
 status) tmux list-windows -t "$SESSION" 2>/dev/null || echo "fleet: not running" ;;
-''|*[!0-9]*) sed -n '2,11p' "$0" ;;
+''|*[!0-9]*) sed -n '2,13p' "$0" ;;
 *)
-  case "$KIND" in open|known|warmup|step|physics|biology|any) ;; *) echo "fleet: kind must be open, known, warmup, step, physics, biology or any"; exit 1 ;; esac
+  case "$KIND" in open|known|warmup|step|physics|biology|cs|chemistry|any) ;; *) echo "fleet: kind must be open, known, warmup, step, physics, biology, cs, chemistry or any"; exit 1 ;; esac
   N="$1"; [ "$N" -ge 1 ] && [ "$N" -le 16 ] || { echo "fleet: 1 to 16 workers"; exit 1; }
   tmux has-session -t "$SESSION" 2>/dev/null && { echo "fleet: already running (tools/fleet.sh stop first)"; exit 1; }
   mkdir -p "$ROOT/.oma/fleet"

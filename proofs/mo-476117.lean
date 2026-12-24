@@ -1,210 +1,176 @@
 import OMAStatements.S_mo_476117
 
-open Filter Set
-open scoped Topology Interval
+open OMA.S_mo_476117
+open Filter MeasureTheory Set
+open scoped Topology
 
-namespace OMA.S_mo_476117
+namespace OMA.P_mo_476117
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+variable {U V : ℝ → H →L[ℂ] H}
 
-omit [CompleteSpace H] in
-private lemma group_norm {U : ℝ → H →L[ℂ] H} (hU : IsUnitaryGroup U) (t : ℝ) :
-    ‖U t‖ ≤ 1 := by
-  apply ContinuousLinearMap.opNorm_le_bound _ zero_le_one
-  intro x
-  rw [hU.isometry, one_mul]
+def orbit (U V : ℝ → H →L[ℂ] H) (A : H →L[ℂ] H) (t : ℝ) := U t * A * V (-t)
 
-omit [CompleteSpace H] in
-private lemma orbit_shift {U V : ℝ → H →L[ℂ] H} (hU : IsUnitaryGroup U)
-    (hV : IsUnitaryGroup V) (A : H →L[ℂ] H) (s t : ℝ) :
-    U (s + t) * A * V (-(s + t)) = U s * (U t * A * V (-t)) * V (-s) := by
-  rw [show -(s + t) = -t + -s by ring, hU.add, hV.add]
-  simp only [mul_assoc]
+theorem orbit_zero (hU : IsUnitaryGroup U) (hV : IsUnitaryGroup V) (A : H →L[ℂ] H) :
+    orbit U V A 0 = A := by simp [orbit, hU.zero, hV.zero]
 
-private lemma averages {U V : ℝ → H →L[ℂ] H} (hU : IsUnitaryGroup U)
-    (hV : IsUnitaryGroup V) (h : Continuous (fun t => U t * V (-t))) (δ : ℝ) :
-    HasDerivAt (fun t => U t * (δ⁻¹ • ∫ s in (0 : ℝ)..δ, U s * V (-s)) * V (-t))
-      (δ⁻¹ • (U δ * V (-δ) - 1)) 0 := by
-  let f : ℝ → H →L[ℂ] H := fun t => U t * V (-t)
-  have hf : Continuous f := h
-  let P : ℝ → H →L[ℂ] H := fun z => ∫ s in (0 : ℝ)..z, f s
-  have hP (z : ℝ) : HasDerivAt P (f z) z :=
-    (hf.integral_hasStrictDerivAt 0 z).hasDerivAt
-  have hshift : HasDerivAt (fun t : ℝ => t + δ) 1 0 := by
-    simpa using (hasDerivAt_id (0 : ℝ)).add_const δ
-  have hd : HasDerivAt (fun t : ℝ => P (t + δ)) (f δ) 0 := by
-    simpa [Function.comp_def] using (hP (0 + δ)).scomp 0 hshift
-  have hdiff := (hd.sub (hP 0)).const_smul δ⁻¹
-  have heq (t : ℝ) :
-      U t * (δ⁻¹ • ∫ s in (0 : ℝ)..δ, f s) * V (-t) =
-        δ⁻¹ • (P (t + δ) - P t) := by
-    rw [mul_smul_comm, smul_mul_assoc]
-    congr 1
-    let L : (H →L[ℂ] H) →L[ℝ] (H →L[ℂ] H) := ContinuousLinearMap.mulLeftRight ℝ (H →L[ℂ] H) (U t) (V (-t))
-    change L (∫ s in (0 : ℝ)..δ, f s) = P (t + δ) - P t
-    rw [← L.intervalIntegral_comp_comm (hf.intervalIntegrable 0 δ)]
-    have hfun (s : ℝ) : L (f s) = f (t + s) := by
-      change U t * (U s * V (-s)) * V (-t) = U (t + s) * V (-(t + s))
-      simpa only [mul_one] using (orbit_shift hU hV (1 : H →L[ℂ] H) t s).symm
-    simp_rw [hfun]
-    rw [intervalIntegral.integral_comp_add_left, add_zero]
-    apply eq_sub_of_add_eq'
-    exact intervalIntegral.integral_add_adjacent_intervals
-      (hf.intervalIntegrable 0 t) (hf.intervalIntegrable t (t + δ))
-  rw [show (fun t => U t * (δ⁻¹ • ∫ s in (0 : ℝ)..δ, f s) * V (-t)) =
-    (fun t => δ⁻¹ • (P (t + δ) - P t)) from funext heq]
-  have hzero : f 0 = 1 := by simp [f, hU.zero, hV.zero]
-  rw [← hzero]
-  exact hdiff
+theorem orbit_shift (hU : IsUnitaryGroup U) (hV : IsUnitaryGroup V) (A : H →L[ℂ] H) (s t : ℝ) :
+    orbit U V A (s + t) = U s * orbit U V A t * V (-s) := by
+  simp only [orbit, hU.add, neg_add, show -s + -t = -t + -s by ring, hV.add, mul_assoc]
 
-private lemma average_close {f : ℝ → H →L[ℂ] H} (hf : Continuous f) (hf0 : f 0 = 1)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ : ℝ, 0 < δ ∧ ‖δ⁻¹ • (∫ t in (0 : ℝ)..δ, f t) - 1‖ < ε := by
-  obtain ⟨r, hr, hnear⟩ := Metric.continuousAt_iff.1 hf.continuousAt (ε / 2) (half_pos hε)
-  let δ : ℝ := r / 2
-  have hδ : 0 < δ := half_pos hr
-  refine ⟨δ, hδ, ?_⟩
-  have hb (t : ℝ) (ht : t ∈ Ι (0 : ℝ) δ) : ‖f t - 1‖ ≤ ε / 2 := by
-    rw [uIoc_of_le hδ.le] at ht
-    have ht' : dist t 0 < r := by
-      rw [Real.dist_eq, sub_zero, abs_of_nonneg ht.1.le]
-      exact ht.2.trans_lt (half_lt_self hr)
-    simpa only [dist_eq_norm, hf0] using (hnear ht').le
-  have heq :
-      δ⁻¹ • (∫ t in (0 : ℝ)..δ, f t - 1) =
-        δ⁻¹ • (∫ t in (0 : ℝ)..δ, f t) - 1 := by
-    rw [intervalIntegral.integral_sub (hf.intervalIntegrable 0 δ)
-      (continuous_const.intervalIntegrable 0 δ), smul_sub, intervalIntegral.integral_const,
-      sub_zero, smul_smul, inv_mul_cancel₀ hδ.ne', one_smul]
-  rw [← heq, norm_smul, Real.norm_eq_abs, abs_of_nonneg (inv_nonneg.mpr hδ.le)]
+theorem norm_group (hU : IsUnitaryGroup U) (t : ℝ) : ‖U t‖ ≤ 1 :=
+  (U t).opNorm_le_bound zero_le_one (fun x => by simp [hU.isometry])
+
+theorem orbit_bound (hU : IsUnitaryGroup U) (hV : IsUnitaryGroup V) (A : H →L[ℂ] H) (t : ℝ) :
+    ‖orbit U V A t‖ ≤ ‖A‖ := by
   calc
-    _ ≤ δ⁻¹ * ((ε / 2) * |δ - 0|) :=
-      mul_le_mul_of_nonneg_left (intervalIntegral.norm_integral_le_of_norm_le_const hb)
-        (inv_nonneg.mpr hδ.le)
-    _ = ε / 2 := by rw [sub_zero, abs_of_nonneg hδ.le]; field_simp
-    _ < ε := half_lt_self hε
+    _ ≤ (‖U t‖ * ‖A‖) * ‖V (-t)‖ := by
+      unfold orbit
+      exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _))
+    _ ≤ (1 * ‖A‖) * 1 := by gcongr <;> exact norm_group (by assumption) _
+    _ = _ := by simp
 
-omit [CompleteSpace H] in
-private lemma graph_transport {U V : ℝ → H →L[ℂ] H} (hU : IsUnitaryGroup U)
-    (hV : IsUnitaryGroup V) {A B : H →L[ℂ] H} (hA : IsUnit A)
-    (hd : HasDerivAt (fun t => U t * A * V (-t)) B 0) (x y : H) :
-    HasDerivAt (fun t => V t x) y 0 ↔
-      HasDerivAt (fun t => U t (A x)) (A y + B x) 0 := by
-  let F : ℝ → H →L[ℂ] H := fun t => U t * A * V (-t)
-  change HasDerivAt F B 0 at hd
-  have hF0 : F 0 = A := by simp [F, hU.zero, hV.zero]
-  have hFv (t : ℝ) : F t (V t x) = U t (A x) := by
-    have hcancel : V (-t) * V t = 1 := by
-      rw [← hV.add, neg_add_cancel, hV.zero]
-    change (U t * A * V (-t) * V t) x = _
-    rw [mul_assoc (U t * A), hcancel, mul_one]
-    rfl
-  let E : ℝ → H := fun t => (F t - A) (V t x)
-  have hE : HasDerivAt E (B x) 0 := by
-    apply hasDerivAt_iff_tendsto_slope_zero.mpr
-    have hVs : Tendsto (fun t => V t x) (𝓝[≠] (0 : ℝ)) (𝓝 x) := by
-      have h0 := (hV.strong x).continuousAt (x := (0 : ℝ))
-      simpa [hV.zero] using h0.tendsto.mono_left
-        (nhdsWithin_le_nhds : 𝓝[≠] (0 : ℝ) ≤ 𝓝 0)
-    have hFs := hasDerivAt_iff_tendsto_slope_zero.mp hd
-    simp only [zero_add, hF0] at hFs
-    have heval : Continuous (fun p : (H →L[ℂ] H) × H => p.1 p.2) := by fun_prop
-    have hlim := heval.continuousAt.tendsto.comp (hFs.prodMk_nhds hVs)
-    have hE0 : E 0 = 0 := by simp [E, hF0]
-    simpa [Function.comp_def, E, hF0, hE0] using hlim
-  have hEq (t : ℝ) : A (V t x) + E t = U t (A x) := by
-    rw [← hFv t]
-    change A (V t x) + (F t (V t x) - A (V t x)) = F t (V t x)
-    abel
-  constructor
-  · intro hy
-    have hy' := (A.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt 0 hy
-    change HasDerivAt (fun t => A (V t x)) (A y) 0 at hy'
-    convert hy'.add hE using 1
-    funext t
-    exact (hEq t).symm
-  · intro hu
-    obtain ⟨a, rfl⟩ := hA
-    have he (t : ℝ) : U t ((a : H →L[ℂ] H) x) - E t = (a : H →L[ℂ] H) (V t x) := by
-      rw [← hEq, add_sub_cancel_right]
-    have hv : HasDerivAt (fun t => (a : H →L[ℂ] H) (V t x)) ((a : H →L[ℂ] H) y) 0 := by
-      convert hu.sub hE using 1
-      · funext t
-        exact (he t).symm
-      · exact (add_sub_cancel_right _ _).symm
-    have hv' := ((↑a⁻¹ : H →L[ℂ] H).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt 0 hv
-    have hinv (z : H) : (↑a⁻¹ : H →L[ℂ] H) ((a : H →L[ℂ] H) z) = z := by
-      change ((↑a⁻¹ : H →L[ℂ] H) * (a : H →L[ℂ] H)) z = z
-      simp
-    change HasDerivAt (fun t => (↑a⁻¹ : H →L[ℂ] H) ((a : H →L[ℂ] H) (V t x)))
-      ((↑a⁻¹ : H →L[ℂ] H) ((a : H →L[ℂ] H) y)) 0 at hv'
-    simpa only [hinv] using hv'
+theorem orbit_sub (A C : H →L[ℂ] H) (t : ℝ) :
+    orbit U V (A - C) t = orbit U V A t - orbit U V C t := by simp [orbit, mul_sub, sub_mul]
 
-private lemma continuity_of_averages {U V : ℝ → H →L[ℂ] H} (hU : IsUnitaryGroup U)
-    (hV : IsUnitaryGroup V)
-    (h : ∀ ε : ℝ, 0 < ε → ∃ A B : H →L[ℂ] H, IsUnit A ∧ ‖A - 1‖ < ε ∧
-      HasDerivAt (fun t => U t * A * V (-t)) B 0) :
-    Continuous (fun t => U t * V (-t)) := by
-  apply continuous_iff_continuousAt.mpr
-  intro s
-  apply Metric.continuousAt_iff.mpr
-  intro ε hε
-  obtain ⟨A, B, _, hA, hd⟩ := h (ε / 3) (by positivity)
-  let F : ℝ → H →L[ℂ] H := fun t => U t * A * V (-t)
-  have hF : ContinuousAt F s := by
-    have hs : ContinuousAt (fun t : ℝ => t - s) s := by fun_prop
-    have h0 : ContinuousAt (fun t : ℝ => F (t - s)) s := by
-      have hAt : ContinuousAt F ((fun t : ℝ => t - s) s) := by
-        simpa only [sub_self] using hd.continuousAt
-      exact hAt.comp (f := fun t : ℝ => t - s) hs
-    have hprod : ContinuousAt (fun t : ℝ => U s * F (t - s) * V (-s)) s :=
-      (continuousAt_const.mul h0).mul continuousAt_const
-    have hh (t : ℝ) : F t = U s * F (t - s) * V (-s) := by
-      have hsum : s + (t - s) = t := by ring
-      simpa only [F, hsum] using orbit_shift hU hV A s (t - s)
-    simpa only [← hh] using hprod
-  obtain ⟨δ, hδ, hdist⟩ := Metric.continuousAt_iff.mp hF (ε / 3) (by positivity)
+theorem orbit_cont (hU : IsUnitaryGroup U) (hV : IsUnitaryGroup V)
+    (A : H →L[ℂ] H) (h : ContinuousAt (orbit U V A) 0) :
+    Continuous (orbit U V A) := by
+  rw [Metric.continuous_iff]
+  intro s ε hε
+  obtain ⟨δ, hδ, hd⟩ := Metric.continuousAt_iff.mp h ε hε
   refine ⟨δ, hδ, fun t ht => ?_⟩
-  have hbound (r : ℝ) : dist (U r * V (-r)) (F r) ≤ ‖A - 1‖ := by
-    rw [dist_eq_norm, norm_sub_rev]
-    change ‖U r * A * V (-r) - U r * V (-r)‖ ≤ _
-    rw [show U r * A * V (-r) - U r * V (-r) = U r * (A - 1) * V (-r) by noncomm_ring]
-    calc
-      _ ≤ ‖U r * (A - 1)‖ * ‖V (-r)‖ := norm_mul_le _ _
-      _ ≤ (‖U r‖ * ‖A - 1‖) * 1 :=
-        mul_le_mul (norm_mul_le _ _) (group_norm hV _) (norm_nonneg _) (by positivity)
-      _ ≤ ‖A - 1‖ := by
-        rw [mul_one]
-        exact mul_le_of_le_one_left (norm_nonneg _) (group_norm hU _)
-  have htri := dist_triangle (U t * V (-t)) (F t) (U s * V (-s))
-  have htri' := dist_triangle (F t) (F s) (U s * V (-s))
-  have hs := hbound s
-  rw [dist_comm] at hs
-  linarith only [htri, htri', hbound t, hs, hdist ht, hA]
+  have hh := hd (x := t-s) (by simpa [Real.dist_eq] using ht)
+  rw [dist_eq_norm, orbit_zero hU hV] at hh
+  rw [dist_eq_norm, show t = s + (t-s) by ring, orbit_shift hU hV]
+  rw [show orbit U V A s = U s * A * V (-s) by rfl, ← sub_mul, ← mul_sub]
+  exact (orbit_bound hU hV _ _).trans_lt hh
 
-end OMA.S_mo_476117
+theorem deriv_domain (hU : IsUnitaryGroup U) (hV : IsUnitaryGroup V)
+    (A B : H →L[ℂ] H) (ha : IsUnit A) (hb : HasDerivAt (orbit U V A) B 0) (x y : H) :
+    HasDerivAt (fun t => V t x) y 0 ↔
+    HasDerivAt (fun t => U t (A x)) (A y + B x) 0 := by
+  have heq (t : ℝ) : orbit U V A t (V t x) = U t (A x) := by
+    have hv : V (-t) * V t = 1 := by rw [← hV.add, neg_add_cancel, hV.zero]
+    have he : orbit U V A t * V t = U t * A := by simp [orbit, mul_assoc, hv]
+    exact congrArg (fun f : H →L[ℂ] H => f x) he
+  have hd : HasDerivAt (fun t => (orbit U V A t - A) (V t x)) (B x) 0 := by
+    rw [hasDerivAt_iff_tendsto_slope_zero]
+    have hb' := hb.tendsto_slope_zero
+    simp only [zero_add, orbit_zero hU hV] at hb'
+    have hv : Tendsto (fun t => V t x) (𝓝[≠] (0 : ℝ)) (𝓝 x) :=
+      ((hV.strong x).tendsto' 0 x (by simp [hV.zero])).mono_left nhdsWithin_le_nhds
+    have hc : Continuous (fun p : (H →L[ℂ] H) × H => p.1 p.2) :=
+      isBoundedBilinearMap_apply.continuous
+    have hh := (hc.tendsto (B, x)).comp (hb'.prodMk_nhds hv)
+    simpa [Function.comp_def, orbit_zero hU hV, smul_apply] using hh
+  have he (t : ℝ) : A (V t x) + (orbit U V A t - A) (V t x) = U t (A x) := by
+    rw [ContinuousLinearMap.sub_apply, add_sub_cancel, heq]
+  constructor
+  · intro hv
+    have hv' : HasDerivAt (fun t => A (V t x)) (A y) 0 := by
+      simpa only [ContinuousLinearMap.coe_restrictScalars', Function.comp_def] using
+        (A.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt 0 hv
+    convert hv'.add hd using 1
+    exact funext (fun t => (he t).symm)
+  · intro hu
+    have hv' := hu.sub hd
+    have hh : HasDerivAt (fun t => A (V t x)) (A y) 0 := by
+      convert hv' using 1
+      · ext t
+        change A (V t x) = U t (A x) - (orbit U V A t - A) (V t x)
+        rw [← he t, add_sub_cancel_right]
+      · abel
+    obtain ⟨a, rfl⟩ := ha
+    have hi := ((↑a⁻¹ : H →L[ℂ] H).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt 0 hh
+    simpa only [ContinuousLinearMap.coe_restrictScalars', Function.comp_def,
+      ← ContinuousLinearMap.mul_apply, ← mul_assoc, Units.inv_mul, one_mul, ContinuousLinearMap.one_apply] using hi
 
-open OMA.S_mo_476117
+theorem average_deriv (hU : IsUnitaryGroup U) (hV : IsUnitaryGroup V)
+    (F : ℝ → H →L[ℂ] H) (hF : F = orbit U V 1) (hc : Continuous F) (d : ℝ) :
+    HasDerivAt (orbit U V (d⁻¹ • ∫ s in 0..d, F s)) (d⁻¹ • (F d - F 0)) 0 := by
+  have he (t : ℝ) : orbit U V (d⁻¹ • ∫ s in 0..d, F s) t =
+      d⁻¹ • ((∫ s in 0..(d+t), F s) - ∫ s in 0..t, F s) := by
+    let L := ContinuousLinearMap.mulLeftRight ℂ (H →L[ℂ] H) (U t) (V (-t))
+    change L (d⁻¹ • ∫ s in 0..d, F s) = _
+    rw [L.map_smul_of_tower, ← L.intervalIntegral_comp_comm (hc.intervalIntegrable 0 d)]
+    have hshift (s : ℝ) : L (F s) = F (s+t) := by
+      rw [hF, add_comm s t, orbit_shift hU hV]
+      rfl
+    simp_rw [hshift]
+    rw [intervalIntegral.integral_comp_add_right, zero_add,
+      intervalIntegral.integral_interval_sub_left (hc.intervalIntegrable _ _) (hc.intervalIntegrable _ _)]
+  have hd (b : ℝ) : HasDerivAt (fun t => ∫ s in 0..t, F s) (F b) b :=
+    intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable _ _)
+      hc.aestronglyMeasurable.stronglyMeasurableAtFilter hc.continuousAt
+  have hd' : HasDerivAt (fun t => ∫ s in 0..(d+t), F s) (F d) 0 :=
+    HasDerivAt.comp_const_add d 0 (by simpa using hd d)
+  have hh := (hd'.sub (hd 0)).const_smul d⁻¹
+  rw [funext he]
+  exact hh
+
+end OMA.P_mo_476117
+
+open OMA.P_mo_476117
 
 theorem OMA.solution : type_of% @OMA.S_mo_476117.main := by
   intro H _ _ _ U V hU hV
+  have heq : (fun t => U (-t) * V t) = fun t => orbit U V 1 (-t) := by
+    ext t x
+    simp [orbit]
+  rw [heq]
   constructor
   · intro h ε hε
-    have hc : Continuous (fun t => U t * V (-t)) := by
-      simpa only [Function.comp_def, neg_neg] using h.comp continuous_neg
-    have hz : U 0 * V (-0) = 1 := by simp [hU.zero, hV.zero]
-    obtain ⟨δ, hδ, hclose⟩ := average_close hc hz (lt_min hε zero_lt_one)
-    let A := δ⁻¹ • (∫ s in (0 : ℝ)..δ, U s * V (-s))
-    let B := δ⁻¹ • (U δ * V (-δ) - 1)
-    have hA : IsUnit A := by
-      have hn : ‖1 - A‖ < 1 := by
-        rw [norm_sub_rev]
-        exact hclose.trans_le (min_le_right ε 1)
-      exact sub_sub_self 1 A ▸ (Units.oneSub (1 - A) hn).isUnit
-    have hd : HasDerivAt (fun t => U t * A * V (-t)) B 0 := averages hU hV hc δ
-    exact ⟨A, B, hA, hclose.trans_le (min_le_left ε 1), hd, graph_transport hU hV hA hd⟩
+    let F := orbit U V 1
+    have hc : Continuous F := by simpa [F, Function.comp_def] using h.comp continuous_neg
+    let e := min (ε/2) (1/2)
+    have he : 0 < e := lt_min (by linarith) (by norm_num)
+    have hc0 : ContinuousAt F 0 := hc.continuousAt
+    obtain ⟨δ, hδ, hd⟩ := Metric.continuousAt_iff.mp hc0 e he
+    let d := δ/2
+    have hdpos : 0 < d := by dsimp [d]; linarith
+    have hf0 : F 0 = 1 := orbit_zero hU hV 1
+    let A := d⁻¹ • ∫ s in 0..d, F s
+    let B := d⁻¹ • (F d - F 0)
+    have hb : HasDerivAt (orbit U V A) B 0 := average_deriv hU hV F rfl hc d
+    have hnorm : ‖A - 1‖ ≤ e := by
+      have hbound : ‖∫ s in 0..d, F s - 1‖ ≤ e * d := by
+        calc
+          _ ≤ e * |d - 0| := by
+            apply intervalIntegral.norm_integral_le_of_norm_le_const
+            intro s hs
+            rw [uIoc_of_le hdpos.le] at hs
+            have hh := hd (x := s) (by rw [Real.dist_eq, sub_zero, abs_of_pos hs.1]; dsimp [d] at hs; linarith [hs.2])
+            simpa [dist_eq_norm, hf0] using hh.le
+          _ = _ := by rw [sub_zero, abs_of_pos hdpos]
+      have hA : A - 1 = d⁻¹ • ∫ s in 0..d, F s - 1 := by
+        rw [intervalIntegral.integral_sub (hc.intervalIntegrable _ _) (continuous_const.intervalIntegrable _ _),
+          intervalIntegral.integral_const, sub_zero, smul_sub, smul_smul, inv_mul_cancel₀ hdpos.ne', one_smul]
+      rw [hA, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hdpos)]
+      calc
+        _ ≤ d⁻¹ * (e*d) := mul_le_mul_of_nonneg_left hbound (inv_nonneg.mpr hdpos.le)
+        _ = e := by field_simp
+    have ha : IsUnit A := by
+      have hh : ‖1 - A‖ < 1 := by rw [norm_sub_rev]; exact hnorm.trans_lt ((min_le_right _ _).trans_lt (by norm_num))
+      simpa using isUnit_one_sub_of_norm_lt_one hh
+    refine ⟨A, B, ha, hnorm.trans_lt ((min_le_left _ _).trans_lt (by linarith)), hb, ?_⟩
+    exact deriv_domain hU hV A B ha hb
   · intro h
-    have hc := continuity_of_averages hU hV (fun ε hε => by
-      obtain ⟨A, B, hA, he, hd, _⟩ := h ε hε
-      exact ⟨A, B, hA, he, hd⟩)
-    simpa only [Function.comp_def, neg_neg] using hc.comp continuous_neg
+    have hc : ContinuousAt (orbit U V 1) 0 := by
+      rw [Metric.continuousAt_iff]
+      intro ε hε
+      obtain ⟨A,B,_,ha,hb,_⟩ := h (ε/3) (by linarith)
+      change HasDerivAt (orbit U V A) B 0 at hb
+      obtain ⟨δ,hδ,hd⟩ := Metric.continuousAt_iff.mp hb.continuousAt (ε/3) (by linarith)
+      refine ⟨δ,hδ,fun t ht => ?_⟩
+      have hh := hd ht
+      simp only [dist_eq_norm, orbit_zero hU hV] at hh ⊢
+      have hh' := orbit_bound hU hV (1-A) t
+      rw [orbit_sub, norm_sub_rev (1 : H →L[ℂ] H) A] at hh'
+      calc
+        _ ≤ ‖orbit U V 1 t - orbit U V A t‖ + ‖orbit U V A t - A‖ + ‖A - 1‖ := by
+          calc
+            _ ≤ ‖orbit U V 1 t - A‖ + ‖A - 1‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
+            _ ≤ _ := by gcongr; exact norm_sub_le_norm_sub_add_norm_sub _ _ _
+        _ < ε := by linarith
+    exact (orbit_cont hU hV 1 hc).comp continuous_neg

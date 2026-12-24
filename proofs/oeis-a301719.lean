@@ -1,73 +1,42 @@
 import OMAStatements.S_oeis_a301719
-import Mathlib
 
-namespace OMA.S_oeis_a301719
+open OMA.S_oeis_a301719 Filter
 
-lemma shell_rec (n : ℕ) : shell (n + 7) = shell (n + 6) + shell (n + 2) - shell (n + 1) := by
-  rw [shell]
+-- `shift` and `bounds` are @Genbox's lemmas from the merged oeis-a301718 proof (same `shell`).
+private theorem shift (n : ℕ) : shell (n + 6) = shell (n + 1) + 28 := by
+  induction n with
+  | zero => decide
+  | succ n ih =>
+    change shell (n + 7) = shell (n + 2) + 28
+    rw [shell, ih]
+    omega
 
-lemma shell_per (m : ℕ) : shell (m + 6) = shell (m + 1) + 28 := by
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    rcases Nat.lt_or_ge m 6 with h | h
-    · interval_cases m <;> simp [shell]
-    · obtain ⟨n, rfl⟩ : ∃ n, m = n + 6 := ⟨m - 6, by omega⟩
-      have e1 : shell (n + 12) = shell (n + 11) + shell (n + 7) - shell (n + 6) := shell_rec (n + 5)
-      have e2 : shell (n + 11) = shell (n + 6) + 28 := ih (n + 5) (by omega)
-      show shell (n + 12) = shell (n + 7) + 28
+private theorem bounds (n : ℕ) : 28 * n ≤ 5 * shell n + 5 ∧ 5 * shell n ≤ 28 * n + 5 := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    by_cases hn : n < 6
+    · interval_cases n <;> decide
+    · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = k + 6 := ⟨n - 6, by omega⟩
+      obtain ⟨hl, hu⟩ := ih (k + 1) (by omega)
+      rw [shift]
       omega
 
-lemma shell_bound (m : ℕ) : -5 ≤ 5 * (shell m : ℤ) - 28 * m ∧ 5 * (shell m : ℤ) - 28 * m ≤ 5 := by
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    rcases Nat.lt_or_ge m 6 with h | h
-    · interval_cases m <;> simp [shell]
-    · obtain ⟨n, rfl⟩ : ∃ n, m = n + 6 := ⟨m - 6, by omega⟩
-      have e2 : shell (n + 6) = shell (n + 1) + 28 := shell_per n
-      have := ih (n + 1) (by omega)
-      push_cast at this
-      rw [e2]
-      push_cast
-      constructor <;> linarith [this.1, this.2]
+-- Summing `bounds`: 5 a(n) is within 5n + 5 of 14 n (n + 1).
+private theorem sums (n : ℕ) :
+    14 * n * (n + 1) ≤ 5 * a n + 5 * n + 5 ∧ 5 * a n ≤ 14 * n * (n + 1) + 5 * n + 5 := by
+  induction n with
+  | zero => decide
+  | succ n ih =>
+    rw [a, Finset.sum_range_succ, ← a]
+    have := bounds (n + 1)
+    constructor <;> nlinarith
 
-lemma a_bound (n : ℕ) : |5 * (a n : ℤ) - 14 * (n : ℤ) * (n + 1)| ≤ 5 * (n + 1) := by
-  have h : ∀ n : ℕ, -(5 * ((n : ℤ) + 1)) ≤ 5 * (a n : ℤ) - 14 * (n : ℤ) * (n + 1) ∧
-      5 * (a n : ℤ) - 14 * (n : ℤ) * (n + 1) ≤ 5 * ((n : ℤ) + 1) := by
-    intro n
-    induction n with
-    | zero => simp [a, shell]
-    | succ n ih =>
-      have e : a (n + 1) = a n + shell (n + 1) := by simp [a, Finset.sum_range_succ]
-      have := shell_bound (n + 1)
-      rw [e]
-      push_cast at *
-      constructor <;> nlinarith [ih.1, ih.2, this.1, this.2]
-  rw [abs_le]
-  exact h n
-
-end OMA.S_oeis_a301719
-
-open Filter Topology in
+-- So |a(n) / (14 n² / 5) - 1| ≤ 2 / n for n ≥ 1.
 theorem OMA.solution : type_of% @OMA.S_oeis_a301719.main := by
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  refine ⟨⌈2 / ε⌉₊ + 1, fun n hn => ?_⟩
-  have hnr : (2 / ε : ℝ) + 1 ≤ n := by
-    have h1 : (⌈2 / ε⌉₊ : ℝ) + 1 ≤ n := by exact_mod_cast hn
-    have h2 := Nat.le_ceil (2 / ε)
-    linarith
-  have hn1 : (1 : ℝ) ≤ n := by
-    have : (0 : ℝ) < 2 / ε := by positivity
-    linarith
-  have hb := OMA.S_oeis_a301719.a_bound n
-  obtain ⟨b1, b2⟩ := abs_le.mp hb
-  have b1' : -(5 * ((n : ℝ) + 1)) ≤ 5 * (OMA.S_oeis_a301719.a n : ℝ) - 14 * (n : ℝ) * (n + 1) := by exact_mod_cast b1
-  have b2' : 5 * (OMA.S_oeis_a301719.a n : ℝ) - 14 * (n : ℝ) * (n + 1) ≤ 5 * ((n : ℝ) + 1) := by exact_mod_cast b2
-  have hD : (0 : ℝ) < 14 * (n : ℝ) ^ 2 / 5 := by positivity
-  rw [Real.dist_eq, show (OMA.S_oeis_a301719.a n : ℝ) / (14 * (n : ℝ) ^ 2 / 5) - 1 =
-      ((OMA.S_oeis_a301719.a n : ℝ) - 14 * (n : ℝ) ^ 2 / 5) / (14 * (n : ℝ) ^ 2 / 5) by field_simp,
-    abs_div, abs_of_pos hD, div_lt_iff₀ hD, abs_lt]
-  have hεn : 2 + ε ≤ ε * n := by
-    have : (2 / ε) * ε = 2 := by field_simp
-    nlinarith
-  constructor <;> nlinarith
+  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ => norm_nonneg _) ?_
+    (tendsto_const_div_atTop_nhds_zero_nat 2))
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  obtain ⟨h1, h2⟩ := sums n
+  have hn : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  rw [Real.norm_eq_abs, abs_le]
+  constructor <;> rw [← sub_nonneg] <;> field_simp <;> rify at h1 h2 <;> nlinarith

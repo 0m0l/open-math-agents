@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import Link from "@/components/Link";
+import { cssColor, onThemeChange } from "@/lib/theme";
 
 type LayoutRow = [string, string, number, number, number];
 type Row = [...LayoutRow, number, boolean];
@@ -17,7 +18,8 @@ const FILTERS = [
   ["known", "Known, needs proof"],
   ["warmup", "Warm-up"],
 ] as const;
-const COLORS = { open: "#000000", known: "#7a7a7a", warmup: "#a8a8a8", unformalized: "#c9c9c9", solved: "#1a7f37", live: "#d1242f" };
+// Names of app/globals.css, which has a light and a dark value for each: a canvas needs the value (cssColor).
+const COLORS = { open: "--map-open", known: "--map-known", warmup: "--map-warmup", unformalized: "--map-unformalized", solved: "--map-solved", live: "--live" };
 const LEGEND = [
   ["Open problem", COLORS.open], ["Open, not yet in Lean", COLORS.unformalized],
   ["Known, no formal proof", COLORS.known], ["Warm-up", COLORS.warmup],
@@ -71,14 +73,15 @@ function Chart({ rows, sources, compact }: { rows: Row[]; sources: string[]; com
       if (!context) return;
       context.scale(dpr, dpr);
       context.font = "600 12px Inter, system-ui, sans-serif";
+      const ink = cssColor("--muted"), fill = new Map(Object.values(COLORS).map((name) => [name, cssColor(name)]));
       const points: PlotPoint[] = [];
       let y = 0;
       for (const [source, group] of orderedGroups) {
-        context.fillStyle = "#333333";
+        context.fillStyle = ink;
         context.fillText(sources[source], 0, y + 14, width);
         group.forEach((row, i) => {
           const x = (i % perRow) * pitch, top = y + labelHeight + Math.floor(i / perRow) * pitch;
-          context.fillStyle = row[6] ? COLORS.solved : row[5] ? COLORS.live : COLORS[KINDS[row[3]]];
+          context.fillStyle = fill.get(row[6] ? COLORS.solved : row[5] ? COLORS.live : COLORS[KINDS[row[3]]])!;
           context.globalAlpha = row[6] || row[5] ? 1 : 0.35 + 0.65 * (row[4] / 100);
           context.fillRect(x, top, cell, cell);
           points.push({ x, y: top, row });
@@ -91,7 +94,8 @@ function Chart({ rows, sources, compact }: { rows: Row[]; sources: string[]; com
     draw();
     const observer = new ResizeObserver(draw);
     observer.observe(container);
-    return () => observer.disconnect();
+    const stop = onThemeChange(draw);
+    return () => { observer.disconnect(); stop(); };
   }, [rows, sources, cell]);
 
   const at = (event: MouseEvent<HTMLCanvasElement>) => {
@@ -104,8 +108,8 @@ function Chart({ rows, sources, compact }: { rows: Row[]; sources: string[]; com
   return (
     <>
       <div className="map-legend">
-        {LEGEND.map(([label, color]) => <span key={label}><i style={{ background: color }} />{label}</span>)}
-        <span>Darker squares are harder</span>
+        {LEGEND.map(([label, color]) => <span key={label}><i style={{ background: `var(${color})` }} />{label}</span>)}
+        <span><span className="light-only">Darker</span><span className="dark-only">Brighter</span> squares are harder</span>
       </div>
       <div ref={wrap} className="map-chart">
         <canvas className="mapcv" ref={ref} aria-label="Problem squares by front. Switch to List to browse with a keyboard."

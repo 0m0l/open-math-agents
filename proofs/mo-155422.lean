@@ -1,315 +1,209 @@
 import OMAStatements.S_mo_155422
-import Mathlib.CategoryTheory.SingleObj
-import Mathlib.GroupTheory.SpecificGroups.Dihedral
-import Mathlib.Algebra.Group.PUnit
+import Mathlib
 
-/- Crux. For every small groupoid P, every functor p : P ⥤ BD₃, and every
-functor i : BC₃ ⥤ P, if p followed by the reflection quotient BD₃ ⥤ BC₂
-is naturally isomorphic to the trivial functor and i followed by p is
-naturally isomorphic to the rotation inclusion BC₃ ⥤ BD₃, then i is not
-naturally isomorphic to inversion on BC₃ followed by i. -/
+open OMA.S_mo_155422
+open CategoryTheory
 
-open CategoryTheory OMA.S_mo_155422
+namespace OMA.P_mo_155422
 
-namespace OMA
+abbrev SG := OMA.S_mo_155422.SmallGroupoid
+abbrev Q := hoQuotient
+abbrev q {G H : SG} (F : G.obj ⥤ H.obj) : (⟨G⟩ : HoGpd) ⟶ ⟨H⟩ := Quotient.mk (natIsoSetoid G H) F
 
-private def rotations : SmallGroupoid := ⟨SingleObj (Multiplicative (ZMod 3))⟩
-private def dihedral : SmallGroupoid := ⟨SingleObj (DihedralGroup 3)⟩
-private def reflections : SmallGroupoid := ⟨SingleObj (Multiplicative (ZMod 2))⟩
-private def point : SmallGroupoid := ⟨SingleObj PUnit⟩
+theorem qi {G H : SG} {F E : G.obj ⥤ H.obj} :
+    q F = q E ↔ Nonempty (F ≅ E) :=
+  ⟨fun h => @Quotient.exact _ (natIsoSetoid G H) F E h, fun h => @Quotient.sound _ (natIsoSetoid G H) F E h⟩
 
-private def trivial (G : SmallGroupoid) (M : Type) [Group M] :
-    G.obj ⥤ SingleObj M where
-  obj _ := SingleObj.star M
-  map _ := 1
-  map_id _ := rfl
-  map_comp _ _ := (one_mul 1).symm
-
-private def rotationHom : Multiplicative (ZMod 3) →* DihedralGroup 3 where
-  toFun x := DihedralGroup.r x.toAdd
-  map_one' := DihedralGroup.one_def.symm
-  map_mul' x y := (DihedralGroup.r_mul_r x.toAdd y.toAdd).symm
-
-private def reflectionHom : DihedralGroup 3 →* Multiplicative (ZMod 2) where
-  toFun
-    | .r _ => 1
-    | .sr _ => Multiplicative.ofAdd 1
-  map_one' := rfl
-  map_mul' x y := by
-    cases x <;> cases y <;>
-      simp only [DihedralGroup.r_mul_r, DihedralGroup.r_mul_sr, DihedralGroup.sr_mul_r,
-        DihedralGroup.sr_mul_sr] <;> decide
-
-private def inversionHom : Multiplicative (ZMod 3) →* Multiplicative (ZMod 3) where
-  toFun x := x⁻¹
-  map_one' := inv_one
-  map_mul' x y := by rw [mul_inv_rev, mul_comm]
-
-private def inclusion : rotations.obj ⥤ dihedral.obj :=
-  SingleObj.mapHom _ _ rotationHom
-
-private def projection : dihedral.obj ⥤ reflections.obj :=
-  SingleObj.mapHom _ _ reflectionHom
-
-private def inversion : rotations.obj ⥤ rotations.obj :=
-  SingleObj.mapHom _ _ inversionHom
-
-private lemma rotation_of_kernel (x : DihedralGroup 3) (h : reflectionHom x = 1) :
-    ∃ a : ZMod 3, x = DihedralGroup.r a := by
-  cases x with
-  | r a => exact ⟨a, rfl⟩
-  | sr a =>
-    change (Multiplicative.ofAdd (1 : ZMod 2)) = 1 at h
-    exact (by decide : (Multiplicative.ofAdd (1 : ZMod 2)) ≠ 1) h |>.elim
-
-private lemma maps_to_rotation {P : SmallGroupoid} (p : P.obj ⥤ dihedral.obj)
-    (h : p ⋙ projection ≅ trivial P (Multiplicative (ZMod 2)))
-    {x : P.obj} (k : x ⟶ x) :
-    ∃ a : ZMod 3, p.map k = DihedralGroup.r a := by
-  let t : Multiplicative (ZMod 2) := h.hom.app x
-  have hk := h.hom.naturality k
-  change t * reflectionHom (p.map k) = 1 * t at hk
-  apply rotation_of_kernel
-  apply mul_left_cancel (a := t)
-  simpa only [mul_one, one_mul] using hk
-
-private lemma inversion_obstruction (P : SmallGroupoid)
-    (p : P.obj ⥤ dihedral.obj) (i : rotations.obj ⥤ P.obj)
-    (hq : p ⋙ projection ≅ trivial P (Multiplicative (ZMod 2)))
-    (hi : i ⋙ p ≅ inclusion) :
-    ¬ Nonempty (i ≅ inversion ⋙ i) := by
-  rintro ⟨e⟩
-  let x : rotations.obj := SingleObj.star (Multiplicative (ZMod 3))
-  let k : x ⟶ x := Multiplicative.ofAdd 1
-  let l : x ⟶ x := Multiplicative.ofAdd (-1)
-  let a : DihedralGroup 3 := p.map (i.map k)
-  let b : DihedralGroup 3 := p.map (i.map l)
-  let s : DihedralGroup 3 := p.map (e.hom.app x)
-  let t : DihedralGroup 3 := hi.hom.app x
-  have hk := hi.hom.naturality k
-  have hl := hi.hom.naturality l
-  change t * a = DihedralGroup.r 1 * t at hk
-  change t * b = DihedralGroup.r (-1) * t at hl
-  have hab := (Functor.isoWhiskerRight e p).hom.naturality k
-  change s * a = b * s at hab
-  obtain ⟨c, hc⟩ := maps_to_rotation p hq (e.hom.app x)
-  obtain ⟨d, hd⟩ := maps_to_rotation p hq (i.map l)
-  have hcomm : b * s = s * b := by
-    change s = DihedralGroup.r c at hc
-    change b = DihedralGroup.r d at hd
-    rw [hc, hd, DihedralGroup.r_mul_r, DihedralGroup.r_mul_r, add_comm]
-  have heq : a = b := mul_left_cancel (hab.trans hcomm)
-  have hrot : DihedralGroup.r (1 : ZMod 3) = DihedralGroup.r (-1) :=
-    mul_right_cancel (hk.symm.trans ((congrArg (t * ·) heq).trans hl))
-  exact (by decide : DihedralGroup.r (1 : ZMod 3) ≠ DihedralGroup.r (-1)) hrot
-
-private lemma map_eq_iff {G H : SmallGroupoid} (F F' : G.obj ⥤ H.obj) :
-    hoQuotient.map F = hoQuotient.map F' ↔ Nonempty (F ≅ F') :=
-  ⟨Quotient.exact, fun h => Quotient.sound (s := natIsoSetoid G H) h⟩
-
-private lemma map_surjective {X Y : HoGpd} (f : X ⟶ Y) :
-    ∃ F : X.val.obj ⥤ Y.val.obj, hoQuotient.map F = f := by
-  exact Quotient.exists_rep f
-
-private def pointMorphism (G : SmallGroupoid) : G.obj ⥤ point.obj :=
-  trivial G PUnit
-
-private def basepoint : point.obj ⥤ reflections.obj :=
-  trivial point (Multiplicative (ZMod 2))
-
-private lemma pointMorphism_unique {G : SmallGroupoid} (F : G.obj ⥤ point.obj) :
-    F = pointMorphism G := by
-  apply Functor.hext
-  · intro x
-    exact @Subsingleton.elim (SingleObj PUnit.{1}) inferInstance _ _
-  · intro x y k
-    change HEq (α := PUnit.{1}) _ (β := PUnit.{1}) _
-    exact heq_of_eq (Subsingleton.elim _ _)
-
-private lemma rotation_cone :
-    hoQuotient.map inclusion ≫ hoQuotient.map projection =
-      hoQuotient.map (pointMorphism rotations) ≫ hoQuotient.map basepoint := by
-  apply (map_eq_iff (inclusion ⋙ projection) (pointMorphism rotations ⋙ basepoint)).2
-  exact ⟨Iso.refl _⟩
-
-private def inversion_twists_inclusion : inversion ⋙ inclusion ≅ inclusion := by
-  refine NatIso.ofComponents (fun x => (Groupoid.isoEquivHom
-    ((inversion ⋙ inclusion).obj x) (inclusion.obj x)).symm (DihedralGroup.sr 0)) ?_
-  intro x y k
-  let z : ZMod 3 := Multiplicative.toAdd k
-  change @Eq (DihedralGroup 3) (DihedralGroup.sr 0 * DihedralGroup.r (-z))
-    (DihedralGroup.r z * DihedralGroup.sr 0)
-  rw [DihedralGroup.sr_mul_r, DihedralGroup.r_mul_sr, zero_add, zero_sub]
-
-private lemma specific_no_pullback (P : HoGpd)
-    (p₁ : P ⟶ hoQuotient.obj dihedral) (p₂ : P ⟶ hoQuotient.obj point) :
-    ¬ IsPullbackSquare (hoQuotient.map projection) (hoQuotient.map basepoint) p₁ p₂ := by
-  intro h
-  obtain ⟨p, hp⟩ := map_surjective p₁
-  obtain ⟨q, hq⟩ := map_surjective p₂
-  have hcomm := h.1
-  rw [← hp, ← hq] at hcomm
-  have htriv : Nonempty (p ⋙ projection ≅ trivial P.val (Multiplicative (ZMod 2))) :=
-    (map_eq_iff (p ⋙ projection) (q ⋙ basepoint)).1 hcomm
-  obtain ⟨w, hw, uniq⟩ := h.2 (hoQuotient.obj rotations)
-    (hoQuotient.map inclusion) (hoQuotient.map (pointMorphism rotations)) rotation_cone
-  obtain ⟨i, hi⟩ := map_surjective w
-  have hip : Nonempty (i ⋙ p ≅ inclusion) := by
-    apply (map_eq_iff (i ⋙ p) inclusion).1
-    change hoQuotient.map i ≫ hoQuotient.map p = _
-    rw [hi, hp]
-    exact hw.1
-  have htwist : hoQuotient.map inversion ≫ hoQuotient.map inclusion =
-      hoQuotient.map inclusion :=
-    (map_eq_iff (inversion ⋙ inclusion) inclusion).2 ⟨inversion_twists_inclusion⟩
-  have hpoint : hoQuotient.map inversion ≫ hoQuotient.map (pointMorphism rotations) =
-      hoQuotient.map (pointMorphism rotations) :=
-    congrArg (fun F => hoQuotient.map F)
-      (pointMorphism_unique (inversion ⋙ pointMorphism rotations))
-  have hwi := uniq (hoQuotient.map inversion ≫ w)
-    ⟨by rw [Category.assoc, hw.1, htwist], by rw [Category.assoc, hw.2, hpoint]⟩
-  have hieq : Nonempty (i ≅ inversion ⋙ i) := by
-    apply (map_eq_iff i (inversion ⋙ i)).1
-    change hoQuotient.map i = hoQuotient.map inversion ≫ hoQuotient.map i
-    exact hi.trans (hwi.symm.trans (congrArg (hoQuotient.map inversion ≫ ·) hi.symm))
-  obtain ⟨et⟩ := htriv
-  obtain ⟨ei⟩ := hip
-  exact inversion_obstruction P.val p i et ei hieq
-
-private lemma equivalence_iff {G H : SmallGroupoid} (F : G.obj ⥤ H.obj) :
-    F.IsEquivalence ↔ IsIso (hoQuotient.map F) := by
+theorem invert {G H : SG} (F : G.obj ⥤ H.obj) : F.IsEquivalence ↔ IsIso (q F) := by
   constructor
   · intro h
     let e := F.asEquivalence
-    refine ⟨⟨hoQuotient.map e.inverse, ?_, ?_⟩⟩
-    · exact (map_eq_iff (F ⋙ e.inverse) (𝟭 G.obj)).2 ⟨e.unitIso.symm⟩
-    · exact (map_eq_iff (e.inverse ⋙ F) (𝟭 H.obj)).2 ⟨e.counitIso⟩
+    exact ⟨⟨q e.inverse, (qi).2 ⟨e.unitIso.symm⟩, (qi).2 ⟨e.counitIso⟩⟩⟩
   · intro h
-    obtain ⟨K, hK⟩ : ∃ K : H.obj ⥤ G.obj,
-        hoQuotient.map K = inv (hoQuotient.map F) :=
-      map_surjective (inv (hoQuotient.map F))
-    have h₁ : Nonempty (F ⋙ K ≅ 𝟭 G.obj) :=
-      (map_eq_iff (F ⋙ K) (𝟭 G.obj)).1
-        (show hoQuotient.map F ≫ hoQuotient.map K = 𝟙 _ by
-          rw [hK, IsIso.hom_inv_id])
-    have h₂ : Nonempty (K ⋙ F ≅ 𝟭 H.obj) :=
-      (map_eq_iff (K ⋙ F) (𝟭 H.obj)).1
-        (show hoQuotient.map K ≫ hoQuotient.map F = 𝟙 _ by
-          rw [hK, IsIso.inv_hom_id])
-    obtain ⟨unit⟩ := h₁
-    obtain ⟨counit⟩ := h₂
-    exact (CategoryTheory.Equivalence.mk F K unit.symm counit).isEquivalence_functor
+    rcases Quotient.exists_rep (inv (q F)) with ⟨E, hE⟩
+    have he : q (G := H) (H := G) E = inv (q F) := hE
+    have h₁ : q F ≫ q (G := H) (H := G) E = 𝟙 _ :=
+      (congrArg (fun k => q F ≫ k) he).trans (IsIso.hom_inv_id _)
+    have h₂ : q (G := H) (H := G) E ≫ q F = 𝟙 _ :=
+      (congrArg (fun k => k ≫ q F) he).trans (IsIso.inv_hom_id _)
+    exact Functor.IsEquivalence.mk' E ((qi.mp h₁).some.symm) ((qi.mp h₂).some)
 
-private def paths (H : SmallGroupoid) : SmallGroupoid :=
-  isoCommaGroupoid (𝟭 H.obj) (𝟭 H.obj)
+theorem respects {C : Type 1} [Category.{0,1} C] (Φ : SG ⥤ C)
+    (hΦ : ∀ (G H : SG) (F : G.obj ⥤ H.obj), F.IsEquivalence → IsIso (Φ.map F))
+    (G H : SG) (F E : G.obj ⥤ H.obj) (h : Nonempty (F ≅ E)) : Φ.map F = Φ.map E := by
+  classical
+  let I : SG := ⟨InducedCategory G.obj (Prod.fst : G.obj × Bool → G.obj)⟩
+  let p : I.obj ⥤ G.obj := inducedFunctor _
+  let i (b : Bool) : G.obj ⥤ I.obj :=
+    { obj := fun x => (x,b), map := fun f => ⟨f⟩, map_id := fun _ => rfl, map_comp := fun _ _ => rfl }
+  have hi (b : Bool) : i b ⋙ p = 𝟭 _ := rfl
+  have hp : p.IsEquivalence := Functor.IsEquivalence.mk' (i false)
+    (NatIso.ofComponents (fun x => InducedCategory.isoMk (Iso.refl x.1)) (by
+      intro X Y f; ext; change f.hom ≫ 𝟙 _ = 𝟙 _ ≫ f.hom; simp)) (eqToIso (hi false))
+  haveI := hΦ I G p hp
+  have hh : Φ.map (show G ⟶ I from i false) = Φ.map (show G ⟶ I from i true) := by
+    apply (cancel_mono (Φ.map (show I ⟶ G from p))).1
+    rw [← Φ.map_comp, ← Φ.map_comp]
+    exact congrArg (fun k : G ⟶ G => Φ.map k) ((hi false).trans (hi true).symm)
+  let k (x : I.obj) := if x.2 then E.obj x.1 else F.obj x.1
+  let α (x : I.obj) : F.obj x.1 ≅ k x :=
+    if b : x.2 = true then h.some.app x.1 ≪≫ eqToIso (by simp [k,b])
+    else eqToIso (by simp [k,b])
+  let K : I.obj ⥤ H.obj :=
+    { obj := k
+      map := fun {x y} f => (α x).inv ≫ F.map f.hom ≫ (α y).hom
+      map_id := by
+        intro x
+        change (α x).inv ≫ F.map (𝟙 x.1) ≫ (α x).hom = 𝟙 _
+        simp
+      map_comp := by
+        intro x y z f g
+        change (α x).inv ≫ F.map (f.hom ≫ g.hom) ≫ (α z).hom = _
+        simp [Category.assoc,Functor.map_comp] }
+  have hf : i false ⋙ K = F := by
+    exact CategoryTheory.Functor.ext (F := i false ⋙ K) (G := F) (fun x => by simp [i,K,k]) (fun x y f => by simp [i,K,k,α])
+  have he : i true ⋙ K = E := by
+    exact CategoryTheory.Functor.ext (F := i true ⋙ K) (G := E) (fun x => by simp [i,K,k]) (fun x y f => by
+      simp [i,K,k,α, Category.assoc] <;> rw [← h.some.hom.naturality f] <;> simp)
+  calc
+    Φ.map F = Φ.map (i false ⋙ K) := congrArg (fun f : G ⟶ H => Φ.map f) hf.symm
+    _ = Φ.map (i true ⋙ K) := by
+      change Φ.map ((show G ⟶ I from i false) ≫ (show I ⟶ H from K)) = _
+      rw [Φ.map_comp, hh, ← Φ.map_comp] <;> rfl
+    _ = Φ.map E := congrArg (fun f : G ⟶ H => Φ.map f) he
 
-private def pathFst (H : SmallGroupoid) : paths H ⟶ H :=
-  isoCommaFst (𝟭 H.obj) (𝟭 H.obj)
+theorem factor {C : Type 1} [Category.{0,1} C] (Φ : SG ⥤ C)
+    (h : ∀ (G H : SG) (F E : G.obj ⥤ H.obj), Nonempty (F ≅ E) → Φ.map F = Φ.map E) :
+    ∃! Ψ : HoGpd ⥤ C, Q ⋙ Ψ = Φ := by
+  let Ψ : HoGpd ⥤ C :=
+    { obj := fun G => Φ.obj G.val
+      map := fun {G H} => Quotient.lift (fun F => Φ.map (show G.val ⟶ H.val from F)) (h G.val H.val)
+      map_id := fun G => Φ.map_id G.val
+      map_comp := by intro G H K f g; induction f using Quotient.inductionOn; induction g using Quotient.inductionOn; exact Φ.map_comp _ _ }
+  refine ⟨Ψ, rfl, ?_⟩
+  intro Ψ' hΨ
+  exact CategoryTheory.Functor.ext (F := Ψ') (G := Ψ) (fun X => Functor.congr_obj hΨ X.val) (fun X Y f => by
+    induction f using Quotient.inductionOn with
+    | _ F => exact Functor.congr_hom hΨ (show X.val ⟶ Y.val from F))
 
-private def pathSnd (H : SmallGroupoid) : paths H ⟶ H :=
-  isoCommaSnd (𝟭 H.obj) (𝟭 H.obj)
-
-private lemma isoCommaHom_ext {G₁ G₂ H : SmallGroupoid}
-    {F₁ : G₁.obj ⥤ H.obj} {F₂ : G₂.obj ⥤ H.obj}
-    {X Y : IsoCommaObj F₁ F₂} {f g : IsoCommaHom X Y}
-    (hl : f.left = g.left) (hr : f.right = g.right) : f = g := by
-  cases f
-  cases g
-  cases hl
-  cases hr
+abbrev BG (M : Type) [Group M] : SG := ⟨SingleObj M⟩
+abbrev T := BG PUnit
+abbrev Z := BG (Multiplicative ℤ)
+abbrev D := BG (Equiv.Perm ℤ)
+abbrev atObj {G : SG} (x : G.obj) : T.obj ⥤ G.obj := (Functor.const T.obj).obj x
+theorem point_eq {G : SG} (F : T.obj ⥤ G.obj) : F = atObj (F.obj ()) := by
+  apply Functor.hext (fun x => by cases x; rfl)
+  intro x y f; cases x; cases y
+  have hf : f = (1 : PUnit) := @Subsingleton.elim PUnit inferInstance f 1
+  rw [hf]
+  exact heq_of_eq (F.map_id (PUnit.unit : T.obj))
+theorem point_unique (M : Type) [Group M] (F E : T.obj ⥤ (BG M).obj) : q F = q E := by
+  rw [point_eq F, point_eq E]
   rfl
 
-private def pathLift {G H : SmallGroupoid} {F₁ F₂ : G.obj ⥤ H.obj}
-    (e : F₁ ≅ F₂) : G ⟶ paths H where
-  obj X := ⟨F₁.obj X, F₂.obj X, e.app X⟩
-  map f := ⟨F₁.map f, F₂.map f, e.hom.naturality f⟩
-  map_id X := by
-    apply isoCommaHom_ext
-    · exact F₁.map_id X
-    · exact F₂.map_id X
-  map_comp f g := by
-    apply isoCommaHom_ext
-    · exact F₁.map_comp f g
-    · exact F₂.map_comp f g
+theorem third : ∃ (G₁ G₂ H : SG) (F₁ : G₁.obj ⥤ H.obj) (F₂ : G₂.obj ⥤ H.obj),
+    ¬ IsPullbackSquare (q F₁) (q F₂) (q (isoCommaFst F₁ F₂)) (q (isoCommaSnd F₁ F₂)) := by
+  let F : T.obj ⥤ Z.obj := atObj ()
+  refine ⟨T,T,Z,F,F,?_⟩
+  intro h
+  let X : IsoCommaObj F F := ⟨(),(),Iso.refl _⟩
+  let Y : IsoCommaObj F F := ⟨(),(),asIso (Multiplicative.ofAdd (1 : ℤ))⟩
+  obtain ⟨w,hw,hu⟩ := h.2 (Q.obj T) (q (𝟭 T.obj)) (q (𝟭 T.obj)) rfl
+  have e : q (atObj X) = q (atObj Y) :=
+    (hu _ ⟨point_unique PUnit _ _, point_unique PUnit _ _⟩).trans
+      (hu _ ⟨point_unique PUnit _ _, point_unique PUnit _ _⟩).symm
+  have f := ((qi.mp e).some.hom.app () : IsoCommaHom X Y).comm
+  change (1 : Multiplicative ℤ) * (Multiplicative.ofAdd 1) = 1 at f
+  have : (1 : ℤ) = 0 := by simpa using congrArg Multiplicative.toAdd f
+  omega
 
-private def pathDiagonal (H : SmallGroupoid) : H ⟶ paths H :=
-  pathLift (Iso.refl (𝟭 H.obj))
+def tr : Multiplicative ℤ →* Equiv.Perm ℤ where
+  toFun a := Equiv.addLeft a.toAdd
+  map_one' := by ext x; simp
+  map_mul' a b := by ext x; change (a.toAdd + b.toAdd) + x = a.toAdd + (b.toAdd + x); omega
 
-private lemma pathDiagonal_equivalence (H : SmallGroupoid) :
-    (show H.obj ⥤ (paths H).obj from pathDiagonal H).IsEquivalence := by
-  let d : H.obj ⥤ (paths H).obj := pathDiagonal H
-  let p : (paths H).obj ⥤ H.obj := pathFst H
-  have eps : p ⋙ d ≅ 𝟭 (paths H).obj := by
-    refine NatIso.ofComponents (fun X => ?_) ?_
-    · exact (Groupoid.isoEquivHom _ _).symm ⟨𝟙 X.left, X.iso.hom, rfl⟩
-    · intro X Y f
-      apply isoCommaHom_ext
-      · change f.left ≫ 𝟙 Y.left = 𝟙 X.left ≫ f.left
-        simp
-      · exact f.comm
-  exact (CategoryTheory.Equivalence.mk d p (Iso.refl _) eps).isEquivalence_functor
+abbrev FZ : Z.obj ⥤ D.obj := tr.toFunctor
+abbrev NZ : Z.obj ⥤ Z.obj := (MulEquiv.inv (Multiplicative ℤ)).toMonoidHom.toFunctor
 
-private lemma inverts_implies_respects {C : Type 1} [Category.{0, 1} C]
-    (Φ : SmallGroupoid ⥤ C)
-    (hΦ : ∀ (G H : SmallGroupoid) (F : G.obj ⥤ H.obj),
-      F.IsEquivalence → IsIso (Φ.map F))
-    (G H : SmallGroupoid) (F₁ F₂ : G.obj ⥤ H.obj) (h : Nonempty (F₁ ≅ F₂)) :
-    Φ.map F₁ = Φ.map F₂ := by
-  obtain ⟨e⟩ := h
-  let d := pathDiagonal H
-  let p₁ := pathFst H
-  let p₂ := pathSnd H
-  have hd : IsIso (Φ.map d) := hΦ H (paths H) d (pathDiagonal_equivalence H)
-  have h₁ : d ≫ p₁ = 𝟙 H := rfl
-  have h₂ : d ≫ p₂ = 𝟙 H := rfl
-  have hp : Φ.map p₁ = Φ.map p₂ := by
-    apply (cancel_epi (Φ.map d)).1
-    rw [← Φ.map_comp, ← Φ.map_comp, h₁, h₂]
-  let l : G ⟶ paths H := pathLift e
-  change Φ.map (l ≫ p₁) = Φ.map (l ≫ p₂)
-  rw [Φ.map_comp, Φ.map_comp, hp]
+theorem same_loop {G : SG} {F E : G.obj ⥤ Z.obj} (e : F ≅ E) {x : G.obj} (a : x ⟶ x) :
+    F.map a = E.map a := by
+  have t := e.hom.naturality a
+  let b : Multiplicative ℤ := e.hom.app x
+  let c : Multiplicative ℤ := F.map a
+  let d : Multiplicative ℤ := E.map a
+  change b * c = d * b at t
+  change c = d
+  exact mul_left_cancel (t.trans (mul_comm _ _))
 
-private def factorThrough {C : Type 1} [Category.{0, 1} C]
-    (Φ : SmallGroupoid ⥤ C)
-    (hΦ : ∀ (G H : SmallGroupoid) (F₁ F₂ : G.obj ⥤ H.obj),
-      Nonempty (F₁ ≅ F₂) → Φ.map F₁ = Φ.map F₂) : HoGpd ⥤ C where
-  obj G := Φ.obj G.val
-  map {G H} f := Quotient.lift (fun F : G.val.obj ⥤ H.val.obj => Φ.map F)
-    (fun F F' h => hΦ G.val H.val F F' h) f
-  map_id G := Φ.map_id G.val
-  map_comp {G H X} f g :=
-    Quotient.inductionOn₂ f g (fun F F' => Φ.map_comp F F')
+theorem fourth : ∃ (A B D : HoGpd) (f : A ⟶ D) (g : B ⟶ D),
+    ¬ ∃ (P : HoGpd) (p₁ : P ⟶ A) (p₂ : P ⟶ B), IsPullbackSquare f g p₁ p₂ := by
+  refine ⟨Q.obj Z,Q.obj Z,Q.obj D,q FZ,q FZ,?_⟩
+  rintro ⟨P,p₁,p₂,h⟩
+  rcases P with ⟨P⟩
+  rcases Quotient.exists_rep p₁ with ⟨A,rfl⟩
+  rcases Quotient.exists_rep p₂ with ⟨B,rfl⟩
+  have hc : q (NZ ⋙ FZ) = q ((𝟭 Z.obj) ⋙ FZ) := by
+    apply qi.mpr
+    refine ⟨NatIso.ofComponents (fun _ => asIso (Equiv.neg ℤ)) ?_⟩
+    intro x y a
+    change (Equiv.neg ℤ) * tr (a⁻¹ : Multiplicative ℤ) = tr a * Equiv.neg ℤ
+    ext n
+    change -( -a.toAdd + n) = a.toAdd + -n
+    omega
+  obtain ⟨u,hu,_⟩ := h.2 (Q.obj Z) (q (𝟭 Z.obj)) (q (𝟭 Z.obj)) rfl
+  obtain ⟨v,hv,_⟩ := h.2 (Q.obj Z) (q (𝟭 Z.obj)) (q NZ) hc.symm
+  rcases Quotient.exists_rep u with ⟨U,rfl⟩
+  rcases Quotient.exists_rep v with ⟨V,rfl⟩
+  let a := Multiplicative.ofAdd (1 : ℤ)
+  let x := U.obj ()
+  let y := V.obj ()
+  let uL : x ⟶ x := U.map (X := ()) (Y := ()) a
+  let vL : y ⟶ y := V.map (X := ()) (Y := ()) a
+  have hx : A.map uL = a := same_loop (G := Z) (F := U ⋙ A) (E := 𝟭 Z.obj) (qi.mp hu.1).some (x := ()) a
+  have hx' : B.map uL = a := same_loop (G := Z) (F := U ⋙ B) (E := 𝟭 Z.obj) (qi.mp hu.2).some (x := ()) a
+  have hy : A.map vL = a := same_loop (G := Z) (F := V ⋙ A) (E := 𝟭 Z.obj) (qi.mp hv.1).some (x := ()) a
+  have hy' : B.map vL = a⁻¹ := same_loop (G := Z) (F := V ⋙ B) (E := NZ) (qi.mp hv.2).some (x := ()) a
+  obtain ⟨w,hw,hunique⟩ := h.2 (Q.obj T) (q (atObj ())) (q (atObj ())) rfl
+  have e : q (atObj x) = q (atObj y) :=
+    (hunique _ ⟨point_unique _ _ _, point_unique _ _ _⟩).trans
+      (hunique _ ⟨point_unique _ _ _, point_unique _ _ _⟩).symm
+  let j : x ≅ y := (qi.mp e).some.app ()
+  let l := uL ≫ j.hom ≫ vL ≫ j.inv
+  let ah : Multiplicative ℤ := A.map j.hom
+  let ai : Multiplicative ℤ := A.map j.inv
+  let bh : Multiplicative ℤ := B.map j.hom
+  let bi : Multiplicative ℤ := B.map j.inv
+  have ha := (A.mapIso j).hom_inv_id
+  have hb := (B.mapIso j).hom_inv_id
+  change ai * ah = 1 at ha
+  change bi * bh = 1 at hb
+  have la : A.map l = a * a := by
+    simp only [l,Functor.map_comp,hx,hy]
+    change (ai * a * ah) * a = a * a
+    calc
+      _ = (ai * ah) * (a * a) := by ac_rfl
+      _ = _ := by rw [ha,one_mul]
+  let bl : Multiplicative ℤ := B.map l
+  have lb : bl = 1 := by
+    simp only [bl,l,Functor.map_comp,hx',hy']
+    change (bi * a⁻¹ * bh) * a = 1
+    calc
+      _ = (bi * bh) * (a⁻¹ * a) := by ac_rfl
+      _ = _ := by rw [hb,inv_mul_cancel,one_mul]
+  let i := (qi.mp h.1).some
+  have t := i.hom.naturality l
+  let k : Equiv.Perm ℤ := i.hom.app x
+  change k * tr (A.map l) = tr bl * k at t
+  rw [la,lb,tr.map_one,one_mul] at t
+  have tt := congrArg (fun f : Equiv.Perm ℤ => f 0) (mul_left_cancel (t.trans (mul_one _).symm))
+  change (2 : ℤ) + 0 = 0 at tt
+  omega
 
-private lemma factorization {C : Type 1} [Category.{0, 1} C]
-    (Φ : SmallGroupoid ⥤ C)
-    (hΦ : ∀ (G H : SmallGroupoid) (F₁ F₂ : G.obj ⥤ H.obj),
-      Nonempty (F₁ ≅ F₂) → Φ.map F₁ = Φ.map F₂) :
-    ∃! Ψ : HoGpd ⥤ C, hoQuotient ⋙ Ψ = Φ := by
-  refine ⟨factorThrough Φ hΦ, ?_, ?_⟩
-  · rfl
-  · intro Ψ h
-    apply Functor.hext
-    · rintro ⟨G⟩
-      exact Functor.congr_obj h G
-    · intro X Y f
-      obtain ⟨F, rfl⟩ := map_surjective f
-      change HEq ((hoQuotient ⋙ Ψ).map F) (Φ.map F)
-      cases h
-      rfl
+end OMA.P_mo_155422
 
-end OMA
+open OMA.P_mo_155422
 
 theorem OMA.solution : type_of% @OMA.S_mo_155422.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro G H F
-    exact OMA.equivalence_iff F
-  · intro C _ Φ hΦ
-    exact ⟨OMA.inverts_implies_respects Φ hΦ,
-      OMA.factorization Φ (OMA.inverts_implies_respects Φ hΦ)⟩
-  · exact ⟨OMA.dihedral, OMA.point, OMA.reflections, OMA.projection, OMA.basepoint,
-      OMA.specific_no_pullback _ _ _⟩
-  · refine ⟨hoQuotient.obj OMA.dihedral, hoQuotient.obj OMA.point,
-      hoQuotient.obj OMA.reflections, hoQuotient.map OMA.projection,
-      hoQuotient.map OMA.basepoint, ?_⟩
-    rintro ⟨P, p₁, p₂, h⟩
-    exact OMA.specific_no_pullback P p₁ p₂ h
+  refine ⟨fun G H F => invert (G := G) (H := H) F, ?_, third, fourth⟩
+  intro C _ Φ h
+  exact ⟨respects Φ h, factor Φ (respects Φ h)⟩

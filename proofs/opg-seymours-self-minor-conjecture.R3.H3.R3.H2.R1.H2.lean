@@ -1,0 +1,4 @@
+import OMAReductions.R_opg_seymours_self_minor_conjecture_R3_H3_R3_H2_R1
+
+theorem OMA.solution : OMA.R_opg_seymours_self_minor_conjecture_R3_H3_R3_H2_R1.H2 :=
+  OMA.R_opg_seymours_self_minor_conjecture_R3_H3_R3_H2_R1.H2_holds

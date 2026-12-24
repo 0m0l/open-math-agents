@@ -81,7 +81,31 @@ const iso = (ms) => new RealDate(ms).toISOString();
 db.prepare("INSERT INTO main_sync (k, commit_sha, synced_at, observed_at, obs_commit, gen, load_gen) VALUES (1, ?, ?, ?, ?, 1, 1)")
   .run(MAIN, iso(NOW_MS), iso(NOW_MS), MAIN);
 
+// (contract 11, r12: the site now takes only contract 11 chunks. Contract 10's vectors are sent as an r12 sender would
+// send the same chunk: from_at on a seed's final chunk (C11_FROM, before every receipt read here), null on every other;
+// a seed's base_gen (null under contract 10) the site's doneGen. tests/acceptledger12.test.mjs runs contract 11's own, as contract 12.)
+const C11_FROM = "2000-01-01T00:00:00.000Z";
+// (contract 12, r14: and with "contract": 12 on every chunk and invalidate, as an r14 sender sends it)
+const c11 = (body) => {
+  if ("invalidate" in body && !("contract" in body)) return { ...body, contract: AS.PR_LEDGER_CONTRACT };
+  if (!("gen" in body)) return body;
+  if (!("contract" in body)) body = { ...body, contract: AS.PR_LEDGER_CONTRACT };
+  let b = "from_at" in body ? body : { ...body, from_at: body.seed && body.final ? C11_FROM : null };
+  if (b.seed && b.base_gen === null) {
+    let done = 0;
+    try { done = db.prepare("SELECT done_gen FROM pr_ledger_c9_head WHERE k = 1").get()?.done_gen ?? 0; } catch { /* (no head yet) */ }
+    b = { ...b, base_gen: done };
+  }
+  return b;
+};
+/**
+ * (r16 item 25; Codex + Neon review of c12 9c9cae7, P1: an invalidate sets epoch = max(epoch + 1, now in ms), never an
+ * epoch issued before, even after a backup restore.) The vectors number epochs as contract 10 did, 0 then each
+ * invalidate + 1; on their one clock ("now") the site's k-th epoch is now + k - 1 (k >= 1), 0 before any: EP.
+ */
+const EP = (k) => (k === 0 ? 0 : NOW_MS + k - 1);
 const post = async (body) => {
+  body = c11(body);
   const r = await POST(new Request("https://x.y/api/queue", { method: "POST", body: JSON.stringify({ action: "pr_ledger_put", oidc: "ingest", ...body }) }));
   return { status: r.status, body: await r.json() };
 };
@@ -108,7 +132,7 @@ for (const v of V) {
       }
       if (v.request) {
         const before = state();
-        const r = await post(v.request);
+        const r = await post(typeof v.request.epoch === "number" ? { ...v.request, epoch: EP(v.request.epoch) } : v.request);
         assert.equal(r.status, v.status, `status (${JSON.stringify(r.body)})`);
         if (v.status === 409) assert.deepEqual(r.body, { error: v.error });
         if (v.status !== 200) assert.deepEqual(state(), before, "a 400 or 409 changes nothing");
@@ -117,8 +141,9 @@ for (const v of V) {
             assert.ok(Object.prototype.hasOwnProperty.call(r.body, k), `the answer's ${k} (every key, section 4)`);
           }
           assert.equal(Object.keys(r.body).length, 9, "no other key");
-          assert.equal(r.body.contract, 10);
-          for (const [k, x] of Object.entries(v.answer ?? {})) assert.deepEqual(r.body[k], x, `answer.${k}`);
+          assert.equal(r.body.contract, AS.PR_LEDGER_CONTRACT);
+          // (the vectors' contract: 10 is the site's contract now, checked above)
+          for (const [k, x] of Object.entries(v.answer ?? {})) if (k !== "contract") assert.deepEqual(r.body[k], k === "epoch" ? EP(x) : x, `answer.${k}`);
         }
       }
       if (v.read !== undefined) {
@@ -179,7 +204,7 @@ test("a seed's publish cut short keeps the old rows (unknown meanwhile); its fin
   // (two parts: 2,000 + 500, the final one's request publishes in two pieces)
   assert.equal((await post({ gen, part: 0, parts: 2, seed: true, base_gen: null, final: false, through_at: null, epoch: a.epoch, rows })).status, 200);
   const raw = globalThis.__acc.db;
-  let n = 0;
+  let n = -100;   // (contract 11: the schema's batches on a new handle, two, are not counted)
   const cut = { prepare: raw.prepare.bind(raw), batch: async (s) => { if (++n === 2) throw new Error("cut short"); return raw.batch(s); } };
   await AS.ensurePrLedgerSchema(cut); n = 0;   // (the schema's batch, once per db object, not counted)
   globalThis.__acc = { ...globalThis.__acc, db: cut };
@@ -207,10 +232,10 @@ test("an invalidate during a seed's publish: the replace never runs for it (its 
   const rows = Array.from({ length: 2000 }, (_, i) => row(100 + i));
   assert.equal((await post({ gen, part: 0, parts: 2, seed: true, base_gen: null, final: false, through_at: null, epoch: a.epoch, rows })).status, 200);
   // the final request: its first batch goes; before its second, an invalidate lands
-  let n = 0;
+  let n = -100;   // (contract 11: the schema's batches on a new handle, two, are not counted)
   const raw = globalThis.__acc.db;
   const racy = { prepare: raw.prepare.bind(raw), batch: async (s) => {
-    if (++n === 2) await AS.prLedgerPut(raw, AS.parsePrLedgerPut({ invalidate: true, reason: "hidden" }, new Date()), new Date());
+    if (++n === 2) await AS.prLedgerPut(raw, AS.parsePrLedgerPut({ invalidate: true, reason: "hidden", contract: 12 }, new Date()), new Date());
     return raw.batch(s);
   } };
   await AS.ensurePrLedgerSchema(racy); n = 0;   // (the schema's batch, once per db object, not counted)

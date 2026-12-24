@@ -10,22 +10,24 @@ in each even weight.
 The cofactor of the norm uses the coset product from Mathlib.NumberTheory.ModularForms.NormTrace,
 released under Apache-2.0. -/
 
+section
+
 open Matrix Matrix.SpecialLinearGroup CongruenceSubgroup
 open scoped MatrixGroups
 
 private def rep : Fin 12 → SL(2, ℤ) := ![
-  ⟨!![0, -1; 1, 0], by decide⟩,
-  ⟨!![1, 0; 0, 1], by decide⟩,
-  ⟨!![1, -1; 1, 0], by decide⟩,
-  ⟨!![1, 0; 2, 1], by decide⟩,
-  ⟨!![1, 0; 3, 1], by decide⟩,
-  ⟨!![1, 0; 4, 1], by decide⟩,
-  ⟨!![1, 0; 5, 1], by decide⟩,
-  ⟨!![2, -1; 1, 0], by decide⟩,
-  ⟨!![2, -1; 3, -1], by decide⟩,
-  ⟨!![2, -1; 5, -2], by decide⟩,
-  ⟨!![3, -1; 1, 0], by decide⟩,
-  ⟨!![3, 1; 2, 1], by decide⟩]
+  ⟨!![0, -1; 1, 0], rfl⟩,
+  ⟨!![1, 0; 0, 1], rfl⟩,
+  ⟨!![1, -1; 1, 0], rfl⟩,
+  ⟨!![1, 0; 2, 1], rfl⟩,
+  ⟨!![1, 0; 3, 1], rfl⟩,
+  ⟨!![1, 0; 4, 1], rfl⟩,
+  ⟨!![1, 0; 5, 1], rfl⟩,
+  ⟨!![2, -1; 1, 0], rfl⟩,
+  ⟨!![2, -1; 3, -1], rfl⟩,
+  ⟨!![2, -1; 5, -2], rfl⟩,
+  ⟨!![3, -1; 1, 0], rfl⟩,
+  ⟨!![3, 1; 2, 1], rfl⟩]
 
 private theorem detCriterion (A B : SL(2, ℤ)) :
     ((A : SL(2, ℤ) ⧸ Gamma0 6) = B) ↔
@@ -42,12 +44,8 @@ private theorem idxSix : (Gamma0 6).index = 12 := by
   have hsep : ∀ i j : Fin 12,
       (rep i 0 0 : ZMod 6) * (rep j 1 0 : ZMod 6) -
         (rep i 1 0 : ZMod 6) * (rep j 0 0 : ZMod 6) = 0 → i = j := by decide
-  have hinj : Function.Injective f := fun i j e => hsep i j ((detCriterion _ _).mp e)
-  have hsurj : Function.Surjective f := by
-    refine QuotientGroup.forall_mk.mpr fun A => ?_
-    rcases hcov (A 0 0) (A 1 0) with ⟨i, hi⟩
-    exact ⟨i, (detCriterion _ _).mpr hi⟩
-  simpa [Subgroup.index_eq_card] using (Nat.card_congr (Equiv.ofBijective f ⟨hinj, hsurj⟩)).symm
+  simpa [Subgroup.index_eq_card] using (Nat.card_eq_of_bijective f ⟨fun i j e => hsep i j ((detCriterion _ _).mp e),
+    QuotientGroup.forall_mk.mpr fun A => (hcov (A 0 0) (A 1 0)).imp fun i => (detCriterion _ _).mpr⟩).symm
 
 private theorem idxReal :
     (Gamma0 6 : Subgroup (GL (Fin 2) ℝ)).relIndex 𝒮ℒ = 12 := by
@@ -66,8 +64,8 @@ private theorem perSix : (1 : ℝ) ∈ levelSix.strictPeriods := by
   exact AddSubgroup.mem_zmultiples 1
 
 private abbrev cosets := 𝒮ℒ ⧸ levelSix.subgroupOf 𝒮ℒ
-private theorem six_le : levelSix ≤ 𝒮ℒ := by
-  exact Subgroup.map_le_range _ _
+private theorem six_le : levelSix ≤ 𝒮ℒ :=
+  Subgroup.map_le_range _ _
 
 /-- Removing the identity coset from the norm leaves a factor holomorphic at infinity. -/
 private theorem norm_factor {k : ℤ} (g : ModularForm levelSix k) :
@@ -94,8 +92,8 @@ private theorem norm_factor {k : ℤ} (g : ModularForm levelSix k) :
         simpa only [s, mem_erase, mem_univ, and_true, MulAction.toPerm_apply, ho] using (show x ≠ o ↔ a⁻¹ • x ≠ a⁻¹ • o by simp)
       · intros
         rfl }
-  have hholo : MDiff (C : ℍ → ℂ) := by
-    exact .prod (Quotient.forall.mpr fun ⟨r, hr⟩ _ ↦ (ModularForm.translate g r⁻¹).holo')
+  have hholo : MDiff (C : ℍ → ℂ) :=
+    .prod (Quotient.forall.mpr fun ⟨r, hr⟩ _ ↦ (ModularForm.translate g r⁻¹).holo')
   have hbdd : IsBoundedAtImInfty (C : ℍ → ℂ) := by
     change (∏ q ∈ s, u q) =O[atImInfty] (1 : ℍ → ℝ)
     rw [show (1 : ℍ → ℝ) = (fun z => ∏ _q ∈ s, (1 : ℝ)) by ext; simp, Finset.prod_fn]
@@ -104,8 +102,8 @@ private theorem norm_factor {k : ℤ} (g : ModularForm levelSix k) :
     change IsBoundedAtImInfty (ModularForm.translate g r⁻¹ : ℍ → ℂ)
     apply (OnePoint.isBoundedAt_infty_iff (k := k)).mp
     exact (ModularForm.translate g r⁻¹).bdd_at_cusps' ((levelSix.isCusp_of_mem_strictPeriods
-      (by norm_num : (0 : ℝ) < 1) perSix).mono six_le |>.of_isFiniteRelIndex_conj hr)
-  have han := analyticAt_cuspFunction_zero (by norm_num : (0:ℝ) < 1)
+      one_pos perSix).mono six_le |>.of_isFiniteRelIndex_conj hr)
+  have han := analyticAt_cuspFunction_zero one_pos
     (SlashInvariantFormClass.periodic_comp_ofComplex C perSix) hholo hbdd
   have he : (ModularForm.norm 𝒮ℒ g : ℍ → ℂ) = (g : ℍ → ℂ) * C := by
     rw [ModularForm.coe_norm]
@@ -115,7 +113,7 @@ private theorem norm_factor {k : ℤ} (g : ModularForm levelSix k) :
     rw [h0]
     rfl
   rw [he]
-  exact ⟨_, qExpansion_mul (ModularFormClass.analyticAt_cuspFunction_zero g (by norm_num) perSix) han⟩
+  exact ⟨_, qExpansion_mul (ModularFormClass.analyticAt_cuspFunction_zero g one_pos perSix) han⟩
 
 private theorem complexBound {k : ℕ} (g : ModularForm levelSix (k : ℤ))
     (hz : ∀ i ≤ k, (qExpansion 1 g).coeff i = 0) : g = 0 := by
@@ -124,53 +122,12 @@ private theorem complexBound {k : ℕ} (g : ModularForm levelSix (k : ℤ))
   obtain ⟨W,hw⟩ := norm_factor g
   have hN : ModularForm.norm 𝒮ℒ g = 0 := by
     apply ModularForm.sturm_bound_levelOne
-    rw [hw, PowerSeries.order_mul, hc]
-    have hweight : ((k : ℤ) * (12 : ℕ)).toNat / 12 = k := by omega
-    rw [hweight]
-    exact lt_of_lt_of_le (lt_of_lt_of_le (by exact_mod_cast Nat.lt_succ_self k) hg)
-      (le_self_add)
+    rw [hw, PowerSeries.order_mul, hc, show ((k : ℤ) * (12 : ℕ)).toNat / 12 = k by omega]
+    exact (lt_of_lt_of_le (by exact_mod_cast Nat.lt_succ_self k) hg).trans_le le_self_add
   exact DFunLike.coe_injective ((ModularForm.norm_eq_zero_iff 𝒮ℒ g).mp hN)
 
-private theorem stripPrefix {k : ℕ} (g : ModularForm levelSix (k : ℤ)) (b : ℕ → ℤ)
-    (hq : ∀ i, (qExpansion 1 g).coeff i = (b i : ℂ))
-    (hz : ∀ i ≤ k, (b i : ZMod 2) = 0)
-    (basis : ∀ j ≤ k, ∃ (e : ModularForm levelSix (k : ℤ)) (c : ℕ → ℤ),
-      (∀ i, (qExpansion 1 e).coeff i = (c i : ℂ)) ∧ c j = 1 ∧ ∀ i < j, c i = 0) :
-    ∀ i, (b i : ZMod 2) = 0 := by
-  have kill (j : ℕ) (hj : j ≤ k+1) :
-      ∃ (f : ModularForm levelSix (k : ℤ)) (a : ℕ → ℤ),
-        (∀ i, (qExpansion 1 f).coeff i = (a i : ℂ)) ∧
-        (∀ i, (a i : ZMod 2) = (b i : ZMod 2)) ∧ ∀ i < j, a i = 0 := by
-    induction j with
-    | zero => exact ⟨g,b,hq,fun _ => rfl,by simp⟩
-    | succ j ih =>
-      obtain ⟨f,a,hf,ha,hsmall⟩ := ih (by omega)
-      obtain ⟨e,c,he,hcj,hprior⟩ := basis j (by omega)
-      refine ⟨f - (a j : ℂ) • e, fun i => a i - a j * c i, ?_, ?_, ?_⟩
-      · intro i
-        rw [show qExpansion 1 (f - (a j : ℂ) • e : ModularForm levelSix (k : ℤ)) = _ from
-          ModularForm.qExpansion_sub (by norm_num) perSix f ((a j : ℂ) • e)]
-        rw [show qExpansion 1 ((a j : ℂ) • e : ModularForm levelSix (k : ℤ)) = _ from
-          ModularForm.qExpansion_smul (by norm_num) perSix (a j : ℂ) e]
-        simp [hf,he,smul_eq_mul]
-      · intro i
-        simp [ha, hz j (by omega)]
-      · intro i hi
-        rcases Nat.lt_succ_iff_lt_or_eq.mp hi with h | rfl
-        · simp [hsmall i h, hprior i h]
-        · simp [hcj]
-  obtain ⟨f,a,hf,ha,hsmall⟩ := kill (k+1) le_rfl
-  have zero := complexBound f (fun i hi => by rw [hf, hsmall i (by omega), Int.cast_zero])
-  subst f
-  intro i
-  have he := hf i
-  change (qExpansion 1 (0 : ℍ → ℂ)).coeff i = _ at he
-  rw [qExpansion_zero, map_zero] at he
-  have hi : (0 : ℤ) = a i := by exact_mod_cast he
-  rw [← ha, ← hi, Int.cast_zero]
-
-open UpperHalfPlane Matrix Matrix.SpecialLinearGroup EisensteinSeries Complex
-open scoped MatrixGroups ModularForm Real Manifold Topology
+open EisensteinSeries Complex
+open scoped Real
 
 private noncomputable def correction (z : ℍ) : ℂ := (Real.pi : ℂ) / z.im
 
@@ -327,7 +284,7 @@ private lemma eSum (z : ℍ) : HasSum (fun n : ℕ => (eCoeff n : ℂ) *
 private theorem oldFourier (t : ℕ) (ht : 0 < t) (h6 : t ∣ 6) (n : ℕ) :
     (qExpansion 1 (oldForm t ht h6)).coeff n = (oldCoeff t n : ℂ) := by
   symm
-  apply ModularFormClass.qExpansion_coeff_unique (by norm_num) perSix _ n
+  apply ModularFormClass.qExpansion_coeff_unique one_pos perSix _ n
   intro z
   have htq : Periodic.qParam 1 ((scaleR t ht • z : ℍ) : ℂ) = (Periodic.qParam 1 z)^t := by
     simp only [Periodic.qParam, scaleR_z, ofReal_one, div_one, ← Complex.exp_nat_mul]
@@ -381,27 +338,10 @@ private theorem abc (n : ℕ) :
   simp only [combine_coeff]
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · norm_num [oldCoeff,eCoeff,dataA,dataB,dataC,sig]
-  · simp only [oldCoeff_pos (by decide : 0 < 2) hn,oldCoeff_pos (by decide : 0 < 3) hn,
+  · simp only [oldCoeff_pos two_pos hn,oldCoeff_pos three_pos hn,
       oldCoeff_pos (by decide : 0 < 6) hn, dataA,dataB,dataC, if_neg hn.ne']
     push_cast
-    constructor
-    · ring
-    constructor <;> ring
-
-private theorem genTwo (j : ℕ) (hj : j ≤ 2) :
-    ∃ (f : ModularForm levelSix 2) (a : ℕ → ℤ),
-      (∀ i, (qExpansion 1 f).coeff i = (a i : ℂ)) ∧ a j = 1 ∧ ∀ i < j, a i = 0 := by
-  interval_cases j
-  · exact ⟨_,dataA,fun i => (abc i).1, rfl, by simp⟩
-  · refine ⟨_,dataB,fun i => (abc i).2.1, ?_, ?_⟩
-    · norm_num [dataB,sig]
-    · intro i hi
-      obtain rfl : i = 0 := by omega
-      norm_num [dataB,sig]
-  · refine ⟨_,dataC,fun i => (abc i).2.2, ?_, ?_⟩
-    · norm_num [dataC,sig]
-    · intro i hi
-      interval_cases i <;> norm_num [dataC,sig]
+    exact ⟨by ring, by ring, by ring⟩
 
 open PowerSeries
 
@@ -420,14 +360,22 @@ private theorem integralLeading_iff {w : ℤ} {j : ℕ} :
     · simpa [coeff_X_pow_mul', coeff_zero_eq_constantCoeff] using hU
     · simp [coeff_X_pow_mul', Nat.not_le_of_lt hi]
   · rintro ⟨f,a,hf,haj,ha⟩
-    have hd : X^j ∣ (mk a : PowerSeries ℤ) := X_pow_dvd_iff.mpr (by simpa using ha)
-    obtain ⟨U,hU⟩ := hd
+    obtain ⟨U,hU⟩ : X^j ∣ (mk a : PowerSeries ℤ) := X_pow_dvd_iff.mpr (by simpa using ha)
     refine ⟨f,U,?_,?_⟩
-    · have e := congrArg (coeff j) hU
-      simpa [coeff_X_pow_mul',coeff_zero_eq_constantCoeff,haj] using e.symm
+    · simpa [coeff_X_pow_mul',coeff_zero_eq_constantCoeff,haj] using (congrArg (coeff j) hU).symm
     · rw [← hU]
       ext i
       simpa using hf i
+
+private theorem genTwo (j : ℕ) (hj : j ≤ 2) : integralLeading 2 j := by
+  refine integralLeading_iff.mpr ?_
+  interval_cases j
+  · exact ⟨_,dataA,fun i => (abc i).1, rfl, by simp⟩
+  · exact ⟨_,dataB,fun i => (abc i).2.1, by norm_num [dataB,sig], fun i hi => by
+      obtain rfl : i = 0 := by omega
+      norm_num [dataB,sig]⟩
+  · exact ⟨_,dataC,fun i => (abc i).2.2, by norm_num [dataC,sig], fun i hi => by
+      interval_cases i <;> norm_num [dataC,sig]⟩
 
 private theorem integralLeading_mul {v w : ℤ} {i j : ℕ}
     (hi : integralLeading v i) (hj : integralLeading w j) :
@@ -441,21 +389,47 @@ private theorem integralLeading_mul {v w : ℤ} {i j : ℕ}
 
 private theorem weights (s : ℕ) : ∀ j ≤ 2*(s+1), integralLeading (2*(s+1) : ℕ) j := by
   induction s with
-  | zero =>
-    intro j hj
-    exact integralLeading_iff.mpr (genTwo j (by omega))
+  | zero => exact fun j hj => genTwo j (by omega)
   | succ s ih =>
     intro j hj
     let i := min j 2
-    have hi : integralLeading (2 : ℤ) i := integralLeading_iff.mpr (genTwo i (min_le_right _ _))
-    have hr := ih (j-i) (by dsimp [i]; omega)
-    have h := integralLeading_mul hr hi
+    have h := integralLeading_mul (ih (j-i) (by dsimp [i]; omega)) (genTwo i (min_le_right _ _))
     convert h using 1 <;> dsimp [i] <;> omega
+
+private theorem stripPrefix {k : ℕ} (g : ModularForm levelSix (k : ℤ)) (b : ℕ → ℤ)
+    (hq : ∀ i, (qExpansion 1 g).coeff i = (b i : ℂ))
+    (hz : ∀ i ≤ k, (b i : ZMod 2) = 0)
+    (basis : ∀ j ≤ k, integralLeading k j) :
+    ∀ i, (b i : ZMod 2) = 0 := by
+  have kill (j : ℕ) (hj : j ≤ k+1) :
+      ∃ (f : ModularForm levelSix (k : ℤ)) (a : ℕ → ℤ),
+        (∀ i, (qExpansion 1 f).coeff i = (a i : ℂ)) ∧
+        (∀ i, (a i : ZMod 2) = (b i : ZMod 2)) ∧ ∀ i < j, a i = 0 := by
+    induction j with
+    | zero => exact ⟨g,b,hq,fun _ => rfl,by simp⟩
+    | succ j ih =>
+      obtain ⟨f,a,hf,ha,hsmall⟩ := ih (by omega)
+      obtain ⟨e,c,he,hcj,hprior⟩ := integralLeading_iff.mp (basis j (by omega))
+      refine ⟨f - (a j : ℂ) • e, fun i => a i - a j * c i, ?_, ?_, ?_⟩
+      · intro i
+        rw [FunLike.coe_sub, ModularForm.qExpansion_sub one_pos perSix, FunLike.coe_smul,
+          ModularForm.qExpansion_smul one_pos perSix]
+        simp [hf,he,smul_eq_mul]
+      · intro i
+        simp [ha, hz j (by omega)]
+      · intro i hi
+        rcases Nat.lt_succ_iff_lt_or_eq.mp hi with h | rfl <;> simp [*]
+  obtain ⟨f,a,hf,ha,hsmall⟩ := kill (k+1) le_rfl
+  obtain rfl := complexBound f (fun i hi => by rw [hf, hsmall i (by omega), Int.cast_zero])
+  intro i
+  have he := hf i
+  rw [FunLike.coe_zero, qExpansion_zero, map_zero] at he
+  rw [← ha, Int.cast_eq_zero.mp he.symm, Int.cast_zero]
 
 theorem OMA.solution : OMA.R_PartitionParity_ono_swaminathan_odd_bound_R1_H2_R1.H2 := by
   intro h g b hq hz
   apply stripPrefix g b hq hz
-  intro j hj
-  have he : 12*h+2 = 2*(6*h+1) := by omega
-  rw [he] at hj ⊢
-  exact integralLeading_iff.mp (weights (6*h) j hj)
+  rw [show 12*h+2 = 2*(6*h+1) by omega]
+  exact weights _
+
+end

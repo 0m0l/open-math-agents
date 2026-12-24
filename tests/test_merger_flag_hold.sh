@@ -73,7 +73,8 @@ HOLD_ID=site case_run r6
 [[ $(wc -l < "$MARK") -eq 5 && ! -e "$ROOT/done/r6.3" && ! -e "$ROOT/done/pr.7.$sha" ]]
 [[ ! -e "$ROOT/flaghold/7.$sha" ]]
 grep -Eq '^#7 run r6\.3: [0-9]+s .*exit 0 $' "$ROOT/r6.stdout"
-! grep -Fq 'is flagged' "$ROOT/r6.stdout"
+rc=0; grep -F 'is flagged' "$ROOT/r6.stdout" >/dev/null || rc=$?
+[[ $rc == 1 ]]
 
 (
   export RUNNER_TEMP="$ROOT/runner-temp"

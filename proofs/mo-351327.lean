@@ -1,187 +1,166 @@
 import OMAStatements.S_mo_351327
 
-open MeasureTheory Set Function Filter Complex
-open scoped BigOperators Topology Interval Real
-
-namespace OMA.S_mo_351327
-
-private local instance : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
-
-private theorem radix_pos {a : ℕ → ℕ} (ha : ∀ j, 1 < a j) (j : ℕ) :
-    0 < radixProduct a j := by
-  unfold radixProduct
-  exact Finset.prod_pos (fun i _ => (Nat.zero_lt_one.trans (ha i)))
-
-private noncomputable def evalGenerator (a : ℕ → ℕ) (j : ℕ) : Solenoid a →+ UnitAddCircle where
-  toFun χ := χ (generator a j)
-  map_zero' := rfl
-  map_add' _ _ := rfl
-
-private theorem evalGenerator_continuous (a : ℕ → ℕ) (j : ℕ) :
-    Continuous (evalGenerator a j) :=
-  (continuous_apply (generator a j)).comp ContinuousAddMonoidHom.isClosedEmbedding_coe.continuous
-
-private theorem evalGenerator_surjective {a : ℕ → ℕ} (ha : ∀ j, 1 < a j) (j : ℕ) :
-    Surjective (evalGenerator a j) := by
-  intro z
-  obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective z
-  let χ : Solenoid a := {
-    toFun := fun r => ((t * ((radixProduct a j : ℝ) * ((r : ℚ) : ℝ)) : ℝ) : UnitAddCircle)
-    map_zero' := by simp
-    map_add' := fun x y => by
-      change ((t * ((radixProduct a j : ℝ) * (((x : ℚ) + (y : ℚ) : ℚ) : ℝ)) : ℝ) : UnitAddCircle) = _
-      simp only [Rat.cast_add, mul_add, AddCircle.coe_add]
-    continuous_toFun := continuous_of_discreteTopology }
-  refine ⟨χ, ?_⟩
-  have hA : (radixProduct a j : ℝ) ≠ 0 := by exact_mod_cast (radix_pos ha j).ne'
-  change ((t * ((radixProduct a j : ℝ) * ((((radixProduct a j : ℚ))⁻¹ : ℚ) : ℝ)) : ℝ) : UnitAddCircle) = _
-  rw [Rat.cast_inv, Rat.cast_natCast, mul_inv_cancel₀ hA, mul_one]
-
-private local instance (a : ℕ → ℕ) : (normalizedHaar a).IsAddHaarMeasure := by
-  unfold normalizedHaar
-  infer_instance
-
-private theorem evalGenerator_measurePreserving {a : ℕ → ℕ} (ha : ∀ j, 1 < a j) (j : ℕ) :
-    MeasurePreserving (evalGenerator a j) (normalizedHaar a) (AddCircle.haarAddCircle (T := 1)) := by
-  apply AddMonoidHom.measurePreserving (evalGenerator_continuous a j) (evalGenerator_surjective ha j)
-  calc
-    normalizedHaar a univ = 1 := Measure.addHaarMeasure_self
-    _ = AddCircle.haarAddCircle (T := 1) univ := measure_univ.symm
-
-private noncomputable def dirichlet (n : ℕ) (z : UnitAddCircle) : ℂ :=
-  ∑ l ∈ Finset.Icc (-(n : ℤ)) (n : ℤ), fourier (T := 1) l z
-
-private noncomputable def wave (l : ℤ) (t : ℝ) : ℂ := exp ((↑((l : ℝ) * (2 * Real.pi) * t) : ℂ) * I)
-
-private theorem wave_continuous (l : ℤ) : Continuous (wave l) := by unfold wave; fun_prop
-
-private theorem fourier_wave (l : ℤ) (t : ℝ) : fourier (T := 1) l (t : UnitAddCircle) = wave l t := by
-  rw [fourier_coe_apply, wave]
-  congr 1
-  push_cast
-  simp only [div_one]
-  ring
-
-private theorem wave_norm (l : ℤ) (t : ℝ) : ‖wave l t‖ = 1 := norm_exp_ofReal_mul_I _
-
-private theorem wave_add (l m : ℤ) (t : ℝ) : wave (l + m) t = wave l t * wave m t := by
-  unfold wave
-  rw [← exp_add]
-  congr 1
-  push_cast
-  ring
-
-private theorem norm_shift (n : ℕ) (t : ℝ) :
-    ‖dirichlet n (t : UnitAddCircle)‖ = ‖∑ k ∈ Finset.range (2 * n + 1), wave (k : ℤ) t‖ := by
-  have he : wave (n : ℤ) t * dirichlet n (t : UnitAddCircle) =
-      ∑ k ∈ Finset.range (2 * n + 1), wave (k : ℤ) t := by
-    unfold dirichlet
-    simp only [fourier_wave, Finset.mul_sum, ← wave_add]
-    refine Finset.sum_bij (fun l _ => (l + (n : ℤ)).toNat) ?_ ?_ ?_ ?_
-    · intro l hl
-      rw [Finset.mem_Icc] at hl
-      rw [Finset.mem_range]
-      omega
-    · intro l hl m hm heq
-      rw [Finset.mem_Icc] at hl hm
-      omega
-    · intro k hk
-      rw [Finset.mem_range] at hk
-      exact ⟨(k : ℤ) - (n : ℤ), by rw [Finset.mem_Icc]; omega, by omega⟩
-    · intro l hl
-      rw [Finset.mem_Icc] at hl
-      congr 1
-      omega
-  rw [← he, norm_mul, wave_norm, one_mul]
-
-private theorem integral_weighted_sine (k : ℕ) (hk : 0 < k) :
-    (∫ t in (0 : ℝ)..1, -t * Real.sin ((k : ℝ) * (2 * Real.pi) * t)) =
-      (k : ℝ)⁻¹ / (2 * Real.pi) := by
-  let w : ℝ := (k : ℝ) * (2 * Real.pi)
-  have hw : w ≠ 0 := by dsimp [w]; positivity
-  let F : ℝ → ℝ := fun t => (t * Real.cos (w * t) - Real.sin (w * t) / w) / w
-  have hd (t : ℝ) : HasDerivAt F (-t * Real.sin (w * t)) t := by
-    have h := (hasDerivAt_id t).const_mul w
-    have hs := h.sin.div_const w
-    have hc := (hasDerivAt_id t).mul h.cos
-    convert (hc.sub hs).div_const w using 1 <;> first
-      | rfl
-      | simp only [id_eq, mul_one, one_mul]; field_simp [hw] <;> ring
-  change (∫ t in (0 : ℝ)..1, -t * Real.sin (w * t)) = _
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hd t)
-    ((by fun_prop : Continuous fun t : ℝ => -t * Real.sin (w * t)).intervalIntegrable 0 1)]
-  have hs : Real.sin w = 0 := by simpa [w] using Real.sin_nat_mul_two_pi_sub 0 k
-  have hc : Real.cos w = 1 := Real.cos_nat_mul_two_pi k
-  simp only [F, mul_one, zero_mul, mul_zero, hs, hc, Real.sin_zero, zero_div, sub_zero]
-  change 1 / ((k : ℝ) * (2 * Real.pi)) = _
-  have hk' : (k : ℝ) ≠ 0 := by positivity
-  field_simp [hk', Real.pi_ne_zero]
-
-private theorem circle_lower_bound (n : ℕ) :
-    (harmonic (2 * n) : ℝ) / (2 * Real.pi) ≤
-      ∫ t in (0 : ℝ)..1, ‖dirichlet n (t : UnitAddCircle)‖ := by
-  let S : ℝ → ℂ := fun t => ∑ k ∈ Finset.range (2 * n + 1), wave (k : ℤ) t
-  have hSc : Continuous S := continuous_finsetSum _ fun k _ => wave_continuous k
-  have hsin : ∀ t : ℝ, -t * (S t).im =
-      ∑ k ∈ Finset.range (2 * n + 1), -t * Real.sin ((k : ℝ) * (2 * Real.pi) * t) := by
-    intro t
-    simp only [S, Complex.im_sum, Finset.mul_sum, wave, exp_ofReal_mul_I_im, Int.cast_natCast]
-  have hintegral : (∫ t in (0 : ℝ)..1, -t * (S t).im) =
-      (harmonic (2 * n) : ℝ) / (2 * Real.pi) := by
-    simp_rw [hsin]
-    rw [intervalIntegral.integral_finsetSum]
-    · rw [Finset.sum_range_succ']
-      simp only [Nat.cast_zero, zero_mul, Real.sin_zero, mul_zero, intervalIntegral.integral_zero, add_zero]
-      simp_rw [integral_weighted_sine _ (Nat.succ_pos _), ← Finset.sum_div]
-      congr 1
-      simp [harmonic]
-    · intro k hk
-      exact (by fun_prop : Continuous fun t : ℝ => -t * Real.sin ((k : ℝ) * (2 * Real.pi) * t)).intervalIntegrable 0 1
-  rw [← hintegral]
-  simp_rw [norm_shift]
-  change (∫ t in (0 : ℝ)..1, -t * (S t).im) ≤ ∫ t in (0 : ℝ)..1, ‖S t‖
-  apply intervalIntegral.integral_mono_on zero_le_one
-    ((continuous_id.neg.mul (Complex.continuous_im.comp hSc)).intervalIntegrable _ _)
-    (hSc.norm.intervalIntegrable _ _)
-  intro t ht
-  have ht₀ : 0 ≤ t := ht.1
-  have ht₁ : t ≤ 1 := ht.2
-  calc
-    -t * (S t).im = t * (-(S t).im) := neg_mul_comm _ _
-    _ ≤ t * ‖S t‖ := mul_le_mul_of_nonneg_left ((neg_le_abs _).trans (Complex.abs_im_le_norm _)) ht₀
-    _ ≤ ‖S t‖ := mul_le_of_le_one_left (norm_nonneg _) ht₁
-
-private theorem kernel_norm_eq {a : ℕ → ℕ} (ha : ∀ j, 1 < a j) (c : ℕ → ℕ) (j : ℕ) :
-    (∫ χ, ‖kernel a c j χ‖ ∂(normalizedHaar a)) =
-      ∫ t in (0 : ℝ)..1, ‖dirichlet (c j) (t : UnitAddCircle)‖ := by
-  let f : UnitAddCircle → ℝ := fun z => ‖dirichlet (c j) z‖
-  have hf : Continuous f := (continuous_finsetSum _ fun k _ => (fourier (T := 1) k).continuous).norm
-  have hmp := evalGenerator_measurePreserving ha j
-  change (∫ χ, f (evalGenerator a j χ) ∂(normalizedHaar a)) = _
-  rw [← integral_map hmp.measurable.aemeasurable hf.aestronglyMeasurable, hmp.map_eq,
-    AddCircle.integral_haarAddCircle]
-  simpa using (UnitAddCircle.intervalIntegral_preimage 0 f).symm
-
-private theorem unbounded_kernel (a c : ℕ → ℕ) (ha : ∀ j, 1 < a j)
-    (hlim : Tendsto (fun j => (c j : ℝ) / radixProduct a j) atTop atTop) (C : ℝ) :
-    ∃ j, C < ∫ χ, ‖kernel a c j χ‖ ∂(normalizedHaar a) := by
-  obtain ⟨L, hL⟩ := exists_nat_gt (Real.exp ((2 * Real.pi) * C))
-  obtain ⟨j, hj⟩ := (hlim.eventually_ge_atTop (L : ℝ)).exists
-  have hA : (1 : ℝ) ≤ radixProduct a j := by exact_mod_cast (radix_pos ha j)
-  have hLc : (L : ℝ) ≤ c j := hj.trans (div_le_self (Nat.cast_nonneg _) hA)
-  have hlog : (2 * Real.pi) * C < Real.log ((2 * c j + 1 : ℕ) : ℝ) := by
-    apply (Real.lt_log_iff_exp_lt (by positivity)).2
-    exact hL.trans_le (by push_cast; linarith [Nat.cast_nonneg (α := ℝ) (c j)])
-  have hstrict : C < (harmonic (2 * c j) : ℝ) / (2 * Real.pi) := by
-    apply (lt_div_iff₀ (by positivity)).2
-    rw [mul_comm C]
-    exact hlog.trans_le (log_add_one_le_harmonic _)
-  exact ⟨j, hstrict.trans_le ((circle_lower_bound (c j)).trans_eq (kernel_norm_eq ha c j).symm)⟩
-
-end OMA.S_mo_351327
-
 open OMA.S_mo_351327
+open MeasureTheory MeasureTheory.Measure Complex
+open scoped BigOperators
+
+namespace OMA.P_mo_351327
+
+noncomputable def D (n : ℕ) (z : UnitAddCircle) : ℂ :=
+  ∑ l ∈ Finset.Icc (-(n : ℤ)) (n : ℤ), fourier l z
+
+lemma D_cont (n : ℕ) : Continuous (D n) := by
+  unfold D
+  fun_prop
+
+lemma push (a : ℕ → ℕ) (j : ℕ) (ha : 0 < radixProduct a j) :
+    Measure.map (fun χ : Solenoid a => χ (generator a j)) (normalizedHaar a) =
+      AddCircle.haarAddCircle := by
+  let e : Solenoid a →+ UnitAddCircle :=
+    { toFun := fun χ => χ (generator a j)
+      map_zero' := rfl
+      map_add' := fun _ _ => rfl }
+  have he : Continuous e := continuous_eval_const _
+  have hs : Function.Surjective e := by
+    intro z
+    obtain ⟨r, rfl⟩ := QuotientAddGroup.mk_surjective z
+    let χ : Solenoid a :=
+      { toFun := fun q => (((q.val : ℝ) * ((radixProduct a j : ℝ) * r) : ℝ) : UnitAddCircle)
+        map_zero' := by simp
+        map_add' := by
+          intro x y
+          push_cast
+          rw [add_mul, AddCircle.coe_add]
+        continuous_toFun := continuous_of_discreteTopology }
+    refine ⟨χ, ?_⟩
+    change (((((radixProduct a j : ℚ)⁻¹ : ℚ) : ℝ) *
+      ((radixProduct a j : ℝ) * r) : ℝ) : UnitAddCircle) = _
+    congr 1
+    push_cast
+    field_simp
+  haveI : IsAddHaarMeasure (normalizedHaar a) := by
+    unfold normalizedHaar
+    infer_instance
+  haveI : IsAddHaarMeasure (Measure.map e (normalizedHaar a)) :=
+    isAddHaarMeasure_map_of_isFiniteMeasure _ e he hs
+  change Measure.map e (normalizedHaar a) = _
+  symm
+  apply (addHaarMeasure_eq_iff ⊤ _).2
+  change Measure.map e (normalizedHaar a) Set.univ = 1
+  rw [Measure.map_apply he.measurable MeasurableSet.univ, Set.preimage_univ]
+  exact addHaarMeasure_self
+
+lemma int_fourier (k : ℤ) (hk : k ≠ 0) :
+    (∫ x : ℝ in 0..1, (x : ℂ) * fourier (T := 1) k (x : UnitAddCircle)) =
+      (2 * ↑Real.pi * I * k)⁻¹ := by
+  let d : ℂ := 2 * ↑Real.pi * I * k
+  have hd : d ≠ 0 := by
+    unfold d
+    exact mul_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num)
+      (ofReal_ne_zero.mpr Real.pi_ne_zero)) I_ne_zero) (Int.cast_ne_zero.mpr hk)
+  let f : ℝ → ℂ := fun x => ((x : ℂ) / d - 1 / d^2) * fourier (T := 1) k (x : UnitAddCircle)
+  have hder (x : ℝ) : HasDerivAt f ((x : ℂ) * fourier (T := 1) k (x : UnitAddCircle)) x := by
+    have h₁ : HasDerivAt (fun y : ℝ => (y : ℂ) / d - 1 / d^2) (1 / d) x :=
+      (Complex.ofRealCLM.hasDerivAt.div_const d).sub_const _
+    have h₂ := hasDerivAt_fourier 1 k x
+    rw [show (2 * ↑Real.pi * I * ↑k / (1 : ℝ) : ℂ) = d by simp [d]] at h₂
+    convert h₁.mul h₂ using 1
+    all_goals first | rfl | (field_simp [hd] <;> ring)
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hder x)]
+  · change f 1 - f 0 = d⁻¹
+    have he : ((1 : ℝ) : UnitAddCircle) = 0 := AddCircle.coe_period 1
+    simp only [f, he, Complex.ofReal_one, Complex.ofReal_zero, AddCircle.coe_zero,
+      fourier_eval_zero, mul_one, zero_div, zero_sub]
+    ring
+  · apply Continuous.intervalIntegrable
+    exact Complex.continuous_ofReal.mul ((fourier (T := 1) k).continuous.comp (AddCircle.continuous_mk' 1))
+
+lemma lower (n : ℕ) :
+    (∑ k ∈ Finset.range (2*n+1), ((k+1 : ℕ) : ℝ)⁻¹) ≤
+      ‖(2 : ℂ) * ↑Real.pi * I‖ * (∫ z : UnitAddCircle, ‖D n z‖ ∂AddCircle.haarAddCircle) := by
+  let m : ℤ := (n : ℤ) + 1
+  let F : ℝ → ℂ := fun x => (x : ℂ) * fourier m (x : UnitAddCircle) * D n (x : UnitAddCircle)
+  have hf (k : ℤ) : Continuous (fun x : ℝ => fourier (T := 1) k (x : UnitAddCircle)) :=
+    (fourier (T := 1) k).continuous.comp (AddCircle.continuous_mk' 1)
+  have hd : Continuous (fun x : ℝ => D n (x : UnitAddCircle)) :=
+    (D_cont n).comp (AddCircle.continuous_mk' 1)
+  have hF : Continuous F := (Complex.continuous_ofReal.mul (hf m)).mul hd
+  have hG : Continuous (fun x : ℝ => ‖D n (x : UnitAddCircle)‖) := hd.norm
+  have heq : (2 * ↑Real.pi * I) * (∫ x in (0:ℝ)..1, F x) =
+      (↑(∑ k ∈ Finset.range (2*n+1), ((k+1 : ℕ) : ℝ)⁻¹) : ℂ) := by
+    have hpoint : F = fun x : ℝ => ∑ l ∈ Finset.Icc (-(n : ℤ)) (n : ℤ),
+        (x : ℂ) * fourier (m+l) (x : UnitAddCircle) := by
+      funext x
+      simp only [F, D, Finset.mul_sum, fourier_add, mul_assoc]
+    rw [hpoint, intervalIntegral.integral_finsetSum, Finset.mul_sum]
+    · rw [Complex.ofReal_sum]
+      symm
+      apply Finset.sum_bij (fun (k : ℕ) _ => (k : ℤ) - (n : ℤ))
+      · intro k hk
+        simp only [Finset.mem_range] at hk
+        simp only [Finset.mem_Icc]
+        omega
+      · intro k hk l hl h
+        omega
+      · intro l hl
+        simp only [Finset.mem_Icc] at hl
+        refine ⟨(l + n).toNat, ?_, ?_⟩
+        · simp only [Finset.mem_range]
+          omega
+        · omega
+      · intro k hk
+        have hm : m + ((k : ℤ) - n) = (k : ℤ) + 1 := by dsimp [m]; omega
+        rw [hm, int_fourier _ (by omega)]
+        push_cast
+        field_simp [Real.pi_ne_zero, Complex.I_ne_zero]
+    · intro l hl
+      apply Continuous.intervalIntegrable
+      exact Complex.continuous_ofReal.mul (hf (m+l))
+  have hb : ‖∫ x in (0:ℝ)..1, F x‖ ≤ ∫ x in (0:ℝ)..1, ‖D n (x : UnitAddCircle)‖ := by
+    apply (intervalIntegral.norm_integral_le_integral_norm (by norm_num : (0:ℝ) ≤ 1)).trans
+    apply intervalIntegral.integral_mono_on (by norm_num) (hF.norm.intervalIntegrable 0 1) (hG.intervalIntegrable 0 1)
+    intro x hx
+    have hx' : ‖(x : ℂ)‖ ≤ 1 := by
+      rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hx.1]
+      exact hx.2
+    change ‖(x : ℂ) * fourier m (x : UnitAddCircle) * D n (x : UnitAddCircle)‖ ≤ _
+    rw [norm_mul, norm_mul, fourier_apply, Circle.norm_coe, mul_one]
+    exact mul_le_of_le_one_left (norm_nonneg _) hx'
+  have hv : (∫ x in (0:ℝ)..1, ‖D n (x : UnitAddCircle)‖) =
+      ∫ z : UnitAddCircle, ‖D n z‖ ∂AddCircle.haarAddCircle := by
+    simpa [AddCircle.integral_haarAddCircle] using
+      UnitAddCircle.intervalIntegral_preimage 0 (fun z => ‖D n z‖)
+  rw [hv] at hb
+  have H := congrArg norm heq
+  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)] at H
+  rw [← H]
+  exact mul_le_mul_of_nonneg_left hb (norm_nonneg _)
+
+end OMA.P_mo_351327
+
+open OMA.P_mo_351327
 
 theorem OMA.solution : type_of% @OMA.S_mo_351327.main := by
-  intro a c ha _ _ hlim C
-  exact unbounded_kernel a c ha hlim C
+  intro a c ha hc hmono ht C
+  by_contra! h
+  have hp (j : ℕ) : 1 ≤ radixProduct a j :=
+    Finset.one_le_prod fun i hi => by have := ha i; omega
+  have bound (j : ℕ) : (∫ z : UnitAddCircle, ‖D (c j) z‖ ∂AddCircle.haarAddCircle) ≤ C := by
+    rw [← push a j (by have := hp j; omega),
+      integral_map (continuous_eval_const (generator a j)).measurable.aemeasurable
+        (D_cont (c j)).norm.aestronglyMeasurable]
+    exact h j
+  apply (Real.not_summable_natCast_inv)
+  apply (summable_nat_add_iff 1).1
+  apply summable_of_sum_range_le (c := ‖(2 : ℂ) * ↑Real.pi * I‖ * C) (fun _ => by positivity)
+  intro N
+  obtain ⟨j, hj⟩ := Filter.eventually_atTop.1 ((Filter.tendsto_atTop.1 ht) (N : ℝ))
+  have hj' := hj j le_rfl
+  have hN : N ≤ c j := by
+    have hp' : (1:ℝ) ≤ radixProduct a j := by exact_mod_cast hp j
+    have hh : (c j : ℝ) / radixProduct a j ≤ c j := div_le_self (by positivity) hp'
+    exact_mod_cast hj'.trans hh
+  calc
+    _ ≤ ∑ k ∈ Finset.range (2*c j+1), ((k+1 : ℕ) : ℝ)⁻¹ :=
+      Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono (by omega)) (fun _ _ _ => by positivity)
+    _ ≤ _ := (lower (c j)).trans (mul_le_mul_of_nonneg_left (bound j) (norm_nonneg _))

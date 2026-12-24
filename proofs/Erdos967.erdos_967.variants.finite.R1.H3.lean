@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos967_erdos_967_variants_finite_R1
 
+open Function Finset Polynomial
+
 -- Step Erdos967.erdos_967.variants.finite.R1.H3
 -- Credit: @LordMike
 -- A common zero z of two coprime rational polynomials in m variables has transcendence degree at
@@ -15,7 +17,7 @@ namespace OMA.E967FH3
 
 /-- An embedding of a domain in the complex numbers extends to its fraction field. -/
 lemma exists_lift {R' : Type} [CommRing R'] [IsDomain R'] (ψ : R' →+* ℂ)
-    (hψ : Function.Injective ψ) :
+    (hψ : Injective ψ) :
     ∃ Ψ : FractionRing R' →+* ℂ, Ψ.comp (algebraMap R' (FractionRing R')) = ψ := by
   refine ⟨IsFractionRing.lift (A := R') (K := FractionRing R') (g := ψ) hψ, ?_⟩
   apply RingHom.ext
@@ -25,31 +27,31 @@ lemma exists_lift {R' : Type} [CommRing R'] [IsDomain R'] (ψ : R' →+* ℂ)
 
 /-- The one-variable core over a unique factorisation domain embedded in the complex numbers. -/
 lemma core {R' : Type} [CommRing R'] [IsDomain R'] [UniqueFactorizationMonoid R']
-    (ψ : R' →+* ℂ) (hψ : Function.Injective ψ) (y : ℂ) (P Q : Polynomial R')
+    (ψ : R' →+* ℂ) (hψ : Injective ψ) (y : ℂ) (P Q : Polynomial R')
     (hrel : IsRelPrime P Q) (hP : P.eval₂ ψ y = 0) (hQ : Q.eval₂ ψ y = 0) : False := by
   classical
   let _ : GCDMonoid R' := UniqueFactorizationMonoid.toGCDMonoid R'
   have hP0 : P ≠ 0 := by
     rintro rfl
     have hu := isRelPrime_zero_left.mp hrel
-    obtain ⟨r, hr, rfl⟩ := Polynomial.isUnit_iff.mp hu
-    rw [Polynomial.eval₂_C] at hQ
+    obtain ⟨r, hr, rfl⟩ := isUnit_iff.mp hu
+    rw [eval₂_C] at hQ
     exact hr.ne_zero (hψ (by rw [hQ, map_zero]))
   obtain ⟨f, hirr, hassoc⟩ := WfDvdMonoid.exists_factors P hP0
   have hprod : (f.prod).eval₂ ψ y = 0 := by
     obtain ⟨c, hc⟩ := hassoc.symm.dvd
-    rw [hc, Polynomial.eval₂_mul, hP, zero_mul]
+    rw [hc, eval₂_mul, hP, zero_mul]
   obtain ⟨d, hdf, hd0⟩ : ∃ d ∈ f, d.eval₂ ψ y = 0 := by
     have h := hprod
-    rw [← Polynomial.coe_eval₂RingHom, map_multiset_prod, Multiset.prod_eq_zero_iff] at h
+    rw [← coe_eval₂RingHom, map_multiset_prod, Multiset.prod_eq_zero_iff] at h
     obtain ⟨d, hd, hd0⟩ := Multiset.mem_map.mp h
     exact ⟨d, hd, hd0⟩
   have hd := hirr d hdf
   have hdP : d ∣ P := (Multiset.dvd_prod hdf).trans hassoc.dvd
   have hdeg : d.natDegree ≠ 0 := by
     intro h0
-    have hC := Polynomial.eq_C_of_natDegree_eq_zero h0
-    rw [hC, Polynomial.eval₂_C] at hd0
+    have hC := eq_C_of_natDegree_eq_zero h0
+    rw [hC, eval₂_C] at hd0
     have hc0 : d.coeff 0 = 0 := hψ (by rw [hd0, map_zero])
     apply hd.ne_zero
     rw [hC, hc0, map_zero]
@@ -58,36 +60,36 @@ lemma core {R' : Type} [CommRing R'] [IsDomain R'] [UniqueFactorizationMonoid R'
   have hmap : ∀ F : Polynomial R', (F.map (algebraMap R' (FractionRing R'))).eval₂ Ψ y =
       F.eval₂ ψ y := by
     intro F
-    rw [Polynomial.eval₂_map, hΨ]
+    rw [eval₂_map, hΨ]
   have hirrK := (hprim.irreducible_iff_irreducible_map_fraction_map
     (K := FractionRing R')).mp hd
   rcases dvd_or_isCoprime _ (Q.map (algebraMap R' (FractionRing R'))) hirrK with h | h
   · have hdQ : d ∣ Q := (hprim.dvd_iff_fraction_map_dvd_fraction_map (FractionRing R')).mpr h
     exact hd.not_isUnit (hrel hdP hdQ)
   · obtain ⟨a, b, hab⟩ := h
-    have h1 := congrArg (Polynomial.eval₂ Ψ y) hab
-    rw [Polynomial.eval₂_add, Polynomial.eval₂_mul, Polynomial.eval₂_mul, hmap, hmap, hd0, hQ,
-      mul_zero, mul_zero, add_zero, Polynomial.eval₂_one] at h1
+    have h1 := congrArg (eval₂ Ψ y) hab
+    rw [eval₂_add, eval₂_mul, eval₂_mul, hmap, hmap, hd0, hQ,
+      mul_zero, mul_zero, add_zero, eval₂_one] at h1
     exact zero_ne_one h1
 
 /-- Evaluation of a polynomial in `Option S` variables through `optionEquivLeft`. -/
 lemma bridge0 {m : ℕ} (z : Fin m → ℂ) (j : Fin m) (F : MvPolynomial (Option {b // b ≠ j}) ℚ) :
-    Polynomial.aevalTower (MvPolynomial.aeval (fun s : {b // b ≠ j} => z s)) (z j)
+    aevalTower (MvPolynomial.aeval (fun s : {b // b ≠ j} => z s)) (z j)
       (MvPolynomial.optionEquivLeft ℚ {b // b ≠ j} F) =
       MvPolynomial.aeval (fun o : Option {b // b ≠ j} => o.elim (z j) (fun s => z s)) F := by
   induction F using MvPolynomial.induction_on with
-  | C a => rw [MvPolynomial.optionEquivLeft_C, Polynomial.aevalTower_C]; simp
+  | C a => rw [MvPolynomial.optionEquivLeft_C, aevalTower_C]; simp
   | add p q hp hq => rw [map_add, map_add, map_add, hp, hq]
   | mul_X p i hp =>
     rw [map_mul, map_mul, map_mul, hp]
     congr 1
     cases i with
-    | none => rw [MvPolynomial.optionEquivLeft_X_none, Polynomial.aevalTower_X]; simp
-    | some s => rw [MvPolynomial.optionEquivLeft_X_some, Polynomial.aevalTower_C]; simp
+    | none => rw [MvPolynomial.optionEquivLeft_X_none, aevalTower_X]; simp
+    | some s => rw [MvPolynomial.optionEquivLeft_X_some, aevalTower_C]; simp
 
 /-- Evaluation at `z` after singling out the variable `x_j`. -/
 lemma bridge {m : ℕ} (z : Fin m → ℂ) (j : Fin m) (F : MvPolynomial (Fin m) ℚ) :
-    Polynomial.eval₂ ((MvPolynomial.aeval (fun s : {b // b ≠ j} => z s) :
+    eval₂ ((MvPolynomial.aeval (fun s : {b // b ≠ j} => z s) :
         MvPolynomial {b // b ≠ j} ℚ →ₐ[ℚ] ℂ) : MvPolynomial {b // b ≠ j} ℚ →+* ℂ) (z j)
       (MvPolynomial.optionEquivLeft ℚ {b // b ≠ j}
         (MvPolynomial.rename (Equiv.optionSubtypeNe j).symm F)) = MvPolynomial.aeval z F := by
@@ -96,7 +98,7 @@ lemma bridge {m : ℕ} (z : Fin m → ℂ) (j : Fin m) (F : MvPolynomial (Fin m)
   have hz : (fun o : Option {b // b ≠ j} => o.elim (z j) (fun s => z s)) ∘
       (Equiv.optionSubtypeNe j).symm = z := by
     funext i
-    rw [Function.comp_apply]
+    rw [comp_apply]
     by_cases hij : i = j
     · subst hij
       rw [Equiv.optionSubtypeNe_symm_self]
@@ -120,7 +122,7 @@ lemma final {m : ℕ} (z : Fin m → ℂ) (j : Fin m)
     (hind : AlgebraicIndependent ℚ (fun s : {b // b ≠ j} => z s))
     (P Q : MvPolynomial (Fin m) ℚ) (hrel : IsRelPrime P Q)
     (hP : MvPolynomial.aeval z P = 0) (hQ : MvPolynomial.aeval z Q = 0) : False := by
-  have hψ : Function.Injective ((MvPolynomial.aeval (fun s : {b // b ≠ j} => z s) :
+  have hψ : Injective ((MvPolynomial.aeval (fun s : {b // b ≠ j} => z s) :
       MvPolynomial {b // b ≠ j} ℚ →ₐ[ℚ] ℂ) : MvPolynomial {b // b ≠ j} ℚ →+* ℂ) :=
     algebraicIndependent_iff_injective_aeval.mp hind
   have h1 := relPrime_map
@@ -133,14 +135,14 @@ lemma exists_max {m : ℕ} (z : Fin m → ℂ) :
     ∃ I : Finset (Fin m), AlgebraicIndepOn ℚ z (I : Set (Fin m)) ∧
       ∀ J : Finset (Fin m), AlgebraicIndepOn ℚ z (J : Set (Fin m)) → J.card ≤ I.card := by
   classical
-  have hne : (Finset.univ.filter
+  have hne : (univ.filter
       (fun J : Finset (Fin m) => AlgebraicIndepOn ℚ z (J : Set (Fin m)))).Nonempty := by
-    refine ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
-    rw [Finset.coe_empty]
+    refine ⟨∅, mem_filter.mpr ⟨mem_univ _, ?_⟩⟩
+    rw [coe_empty]
     exact algebraicIndependent_empty_type
-  obtain ⟨I, hI, hmax⟩ := Finset.exists_max_image _ Finset.card hne
-  exact ⟨I, (Finset.mem_filter.mp hI).2,
-    fun J hJ => hmax J (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hJ⟩)⟩
+  obtain ⟨I, hI, hmax⟩ := exists_max_image _ card hne
+  exact ⟨I, (mem_filter.mp hI).2,
+    fun J hJ => hmax J (mem_filter.mpr ⟨mem_univ _, hJ⟩)⟩
 
 /-- Every coordinate is algebraic over the field generated by a largest independent set. -/
 lemma alg_of_max {m : ℕ} (z : Fin m → ℂ) (I : Finset (Fin m))
@@ -159,9 +161,9 @@ lemma alg_of_max {m : ℕ} (z : Fin m → ℂ) (I : Finset (Fin m))
       exact hna ((IsFractionRing.isAlgebraic_iff (Algebra.adjoin ℚ (z '' (I : Set (Fin m))))
         (IntermediateField.adjoin ℚ (z '' (I : Set (Fin m)))) ℂ).mp ha)
     have h1 := hI.insert htr
-    rw [← Finset.coe_insert] at h1
+    rw [← coe_insert] at h1
     have h2 := hmax _ h1
-    rw [Finset.card_insert_of_notMem hl] at h2
+    rw [card_insert_of_notMem hl] at h2
     omega
 
 end OMA.E967FH3
@@ -184,13 +186,13 @@ theorem OMA.solution : OMA.R_Erdos967_erdos_967_variants_finite_R1.H3 := by
     have hsub : ∀ i, i ≠ j → i ∈ I := by
       intro i hij
       by_contra hi
-      have hs : I ⊆ (Finset.univ.erase i).erase j := by
+      have hs : I ⊆ (univ.erase i).erase j := by
         intro a ha
-        simp only [Finset.mem_erase, Finset.mem_univ, and_true]
+        simp only [mem_erase, mem_univ, and_true]
         exact ⟨fun h => hj (h ▸ ha), fun h => hi (h ▸ ha)⟩
-      have h1 := Finset.card_le_card hs
-      rw [Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨hij.symm, Finset.mem_univ _⟩),
-        Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, Fintype.card_fin] at h1
+      have h1 := card_le_card hs
+      rw [card_erase_of_mem (mem_erase.mpr ⟨hij.symm, mem_univ _⟩),
+        card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin] at h1
       have h2 := i.isLt
       have h3 := j.isLt
       have h4 := Fin.val_ne_of_ne hij

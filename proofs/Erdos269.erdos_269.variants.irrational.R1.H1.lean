@@ -125,15 +125,6 @@ theorem pl_log_p {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (i j : ℕ) :
       Nat.log_mul_base hp.one_lt (Nat.mul_pos (pow_pos hp.pos _) (pow_pos hq.pos _)).ne', ih]
     ring
 
-theorem pl_log_q {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (i j : ℕ) :
-    Nat.log q (p ^ i * q ^ j) = j + f p q i := by
-  induction j with
-  | zero => rw [pow_zero, mul_one, zero_add]
-  | succ n ih =>
-    rw [show p ^ i * q ^ (n + 1) = p ^ i * q ^ n * q by ring,
-      Nat.log_mul_base hq.one_lt (Nat.mul_pos (pow_pos hp.pos _) (pow_pos hq.pos _)).ne', ih]
-    ring
-
 -- ## The partial lcm
 
 theorem pl_partialLcm_zero (P : Set ℕ) : partialLcm P 0 = 1 := by
@@ -186,71 +177,41 @@ theorem pl_partialLcm_succ {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p < 
 
 -- ## The exponent sequence
 
-theorem pl_e_spec {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (j : ℕ) :
+theorem e_spec {p q : ℕ} (hp : 2 ≤ p) (hpq : p < q) (j : ℕ) :
     p ^ e p q j ≤ q ^ j ∧ q ^ j < p ^ (e p q j + 1) :=
-  ⟨Nat.pow_log_le_self p (pow_pos hq.pos _).ne', Nat.lt_pow_succ_log_self hp.one_lt _⟩
+  ⟨Nat.pow_log_le_self p (pow_ne_zero j (by omega)), Nat.lt_pow_succ_log_self (by omega) _⟩
 
-theorem pl_e_zero (p q : ℕ) : e p q 0 = 0 := by
-  simp [e]
-
-theorem pl_e_step {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p < q) (j : ℕ) :
-    e p q j + 1 ≤ e p q (j + 1) := by
-  have h1 := (pl_e_spec hp hq j).1
-  have h2 := (pl_e_spec hp hq (j + 1)).2
+theorem e_step {p q : ℕ} (hp : 2 ≤ p) (hpq : p < q) (j : ℕ) : e p q j + 1 ≤ e p q (j + 1) := by
+  have h1 := (e_spec hp hpq j).1
+  have h2 := (e_spec hp hpq (j + 1)).2
   have h3 : p ^ (e p q j + 1) < p ^ (e p q (j + 1) + 1) := by
     calc p ^ (e p q j + 1) = p * p ^ e p q j := by ring
       _ ≤ p * q ^ j := Nat.mul_le_mul_left p h1
       _ ≤ q * q ^ j := Nat.mul_le_mul_right _ hpq.le
       _ = q ^ (j + 1) := by ring
       _ < _ := h2
-  have := (Nat.pow_lt_pow_iff_right hp.one_lt).mp h3
+  have := (Nat.pow_lt_pow_iff_right (by omega : 1 < p)).mp h3
   omega
 
-theorem pl_e_ge {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p < q) (j : ℕ) :
-    j ≤ e p q j := by
-  induction j with
-  | zero => exact Nat.zero_le _
-  | succ n ih => have := pl_e_step hp hq hpq n; omega
+theorem e_zero (p q : ℕ) : e p q 0 = 0 := by simp [e]
 
--- ## Summability
+theorem pl_t_pos {p q : ℕ} (hp : 0 < p) (hq : 1 < q) (j : ℕ) : 0 < t p q j := by
+  unfold t
+  positivity
 
-theorem pl_t_pos {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (j : ℕ) : 0 < t p q j := by
-  have hp0 : (0 : ℝ) < p := by exact_mod_cast hp.pos
-  have hq0 : (0 : ℝ) < q := by exact_mod_cast hq.pos
-  exact one_div_pos.mpr (mul_pos (pow_pos hq0 _) (pow_pos hp0 _))
-
-theorem pl_t_le {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (j : ℕ) :
+theorem pl_t_le {p q : ℕ} (hp : 0 < p) (hq : 1 < q) (j : ℕ) :
     t p q j ≤ (1 / (q : ℝ)) ^ j := by
-  have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast hp.one_lt.le
-  have hq0 : (0 : ℝ) < q := by exact_mod_cast hq.pos
+  have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast hp
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast (by omega : 0 < q)
   rw [one_div_pow]
   apply one_div_le_one_div_of_le (pow_pos hq0 _)
   exact le_mul_of_one_le_right (pow_pos hq0 _).le (one_le_pow₀ hp1)
 
-theorem pl_t_summable {p q : ℕ} (hp : p.Prime) (hq : q.Prime) : Summable (t p q) := by
-  have hq0 : (0 : ℝ) < q := by exact_mod_cast hq.pos
-  have hq1 : (1 : ℝ) < q := by exact_mod_cast hq.one_lt
+theorem pl_t_summable {p q : ℕ} (hp : 0 < p) (hq : 1 < q) : Summable (t p q) := by
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast (by omega : 0 < q)
+  have hq1 : (1 : ℝ) < q := by exact_mod_cast hq
   exact Summable.of_nonneg_of_le (fun j => (pl_t_pos hp hq j).le) (pl_t_le hp hq)
     (summable_geometric_of_lt_one (by positivity) (by rw [div_lt_one hq0]; exact hq1))
-
-theorem pl_s1_term_nonneg (p q i : ℕ) :
-    (0 : ℝ) ≤ 1 / ((p : ℝ) ^ i * (q : ℝ) ^ (f p q i)) := by
-  positivity
-
-theorem pl_s1_term_le {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (i : ℕ) :
-    1 / ((p : ℝ) ^ i * (q : ℝ) ^ (f p q i)) ≤ (1 / (p : ℝ)) ^ i := by
-  have hp0 : (0 : ℝ) < p := by exact_mod_cast hp.pos
-  have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast hq.one_lt.le
-  rw [one_div_pow]
-  apply one_div_le_one_div_of_le (pow_pos hp0 _)
-  exact le_mul_of_one_le_right (pow_pos hp0 _).le (one_le_pow₀ hq1)
-
-theorem pl_s1_summable {p q : ℕ} (hp : p.Prime) (hq : q.Prime) :
-    Summable (fun i : ℕ => 1 / ((p : ℝ) ^ i * (q : ℝ) ^ (f p q i))) := by
-  have hp0 : (0 : ℝ) < p := by exact_mod_cast hp.pos
-  have hp1 : (1 : ℝ) < p := by exact_mod_cast hp.one_lt
-  exact Summable.of_nonneg_of_le (pl_s1_term_nonneg p q) (pl_s1_term_le hp hq)
-    (summable_geometric_of_lt_one (by positivity) (by rw [div_lt_one hp0]; exact hp1))
 
 -- ## The series as a product
 
@@ -258,7 +219,7 @@ theorem pl_lcm_term {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p < q) (i j
     (h : a ({p, q} : Set ℕ) n = p ^ i * q ^ j) :
     (1 : ℝ) / (partialLcm ({p, q} : Set ℕ) (n + 1)) =
       1 / ((p : ℝ) ^ i * (q : ℝ) ^ (f p q i)) * t p q j := by
-  rw [pl_partialLcm_succ hp hq hpq, h, pl_log_p hp hq, pl_log_q hp hq]
+  rw [pl_partialLcm_succ hp hq hpq, h, pl_log_p hp hq, mul_comm (p ^ i), pl_log_p hq hp]
   unfold t
   push_cast
   rw [pow_add, pow_add, one_div_mul_one_div]
@@ -266,8 +227,7 @@ theorem pl_lcm_term {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p < q) (i j
   ring
 
 theorem series_formula {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p < q) :
-    Summable (fun n => (1 : ℝ) / (Erdos269.partialLcm ({p, q} : Set ℕ) n)) ∧
-      Erdos269.series ({p, q} : Set ℕ) = 1 + S1 p q * S2 p q := by
+    Erdos269.series ({p, q} : Set ℕ) = 1 + S1 p q * S2 p q := by
   classical
   have hinf := pl_smooth_infinite hp hq
   have hmem : ∀ k, HasPrimeFactorsIn ({p, q} : Set ℕ) (a ({p, q} : Set ℕ) k) :=
@@ -290,8 +250,8 @@ theorem series_formula {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p < q) :
   let E : ℕ × ℕ ≃ ℕ := Equiv.ofBijective φ hbij
   let F : ℕ × ℕ → ℝ := fun z => 1 / ((p : ℝ) ^ z.1 * (q : ℝ) ^ (f p q z.1)) * t p q z.2
   have hF : Summable F :=
-    Summable.mul_of_nonneg (pl_s1_summable hp hq) (pl_t_summable hp hq)
-      (pl_s1_term_nonneg p q) (fun j => (pl_t_pos hp hq j).le)
+    Summable.mul_of_nonneg (pl_t_summable hq.pos hp.one_lt) (pl_t_summable hp.pos hq.one_lt)
+      (fun j => (pl_t_pos hq.pos hp.one_lt j).le) (fun j => (pl_t_pos hp.pos hq.one_lt j).le)
   have hterm : ∀ z, (1 : ℝ) / (partialLcm ({p, q} : Set ℕ) (E z + 1)) = F z :=
     fun z => pl_lcm_term hp hq hpq z.1 z.2 _ (hφ z)
   have hsum1 : Summable (fun n => (1 : ℝ) / (partialLcm ({p, q} : Set ℕ) (n + 1))) := by
@@ -299,12 +259,11 @@ theorem series_formula {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p < q) :
     exact hF.congr (fun z => (hterm z).symm)
   have hsum : Summable (fun n => (1 : ℝ) / (partialLcm ({p, q} : Set ℕ) n)) :=
     (summable_nat_add_iff 1).mp hsum1
-  refine ⟨hsum, ?_⟩
   have h1 : ∑' n, (1 : ℝ) / (partialLcm ({p, q} : Set ℕ) (n + 1)) = ∑' z, F z := by
     rw [← Equiv.tsum_eq E (fun n => (1 : ℝ) / (partialLcm ({p, q} : Set ℕ) (n + 1)))]
     exact tsum_congr hterm
   have h2 : S1 p q * S2 p q = ∑' z, F z :=
-    Summable.tsum_mul_tsum (pl_s1_summable hp hq) (pl_t_summable hp hq) hF
+    Summable.tsum_mul_tsum (pl_t_summable hq.pos hp.one_lt) (pl_t_summable hp.pos hq.one_lt) hF
   unfold series
   rw [hsum.tsum_eq_zero_add, h1, ← h2, pl_partialLcm_zero]
   norm_num
@@ -325,9 +284,9 @@ theorem pl_f_eq_of_mem {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p < q) (
   unfold f
   rw [Nat.log_eq_iff (Or.inr ⟨hq.one_lt, (pow_pos hp.pos _).ne'⟩)]
   constructor
-  · exact le_of_lt (lt_of_lt_of_le (pl_e_spec hp hq J).2 (Nat.pow_le_pow_right hp.pos h1))
+  · exact le_of_lt (lt_of_lt_of_le (e_spec hp.two_le hpq J).2 (Nat.pow_le_pow_right hp.pos h1))
   · have hle : p ^ i ≤ q ^ (J + 1) :=
-      le_trans (Nat.pow_le_pow_right hp.pos h2) (pl_e_spec hp hq (J + 1)).1
+      le_trans (Nat.pow_le_pow_right hp.pos h2) (e_spec hp.two_le hpq (J + 1)).1
     refine lt_of_le_of_ne hle ?_
     intro heq
     have hd : p ∣ p ^ i := dvd_pow_self p (by omega)
@@ -342,12 +301,12 @@ theorem pl_s1_partial {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p < q) (J
   have hq0 : (q : ℝ) ≠ 0 := by exact_mod_cast hq.pos.ne'
   induction J with
   | zero =>
-    rw [pl_e_zero]
+    rw [e_zero]
     simp [f]
   | succ J ih =>
     rw [Finset.sum_range_succ _ J, ← add_assoc, ← ih]
     have hle : e p q J + 1 ≤ e p q (J + 1) + 1 := by
-      have := pl_e_step hp hq hpq J; omega
+      have := e_step hp.two_le hpq J; omega
     rw [← Finset.sum_range_add_sum_Ico _ hle, mul_add]
     congr 1
     have hc : ∀ i ∈ Finset.Ico (e p q J + 1) (e p q (J + 1) + 1),
@@ -371,14 +330,14 @@ theorem pl_s1_partial {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p < q) (J
 
 theorem fan_identity {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p < q) :
     ((p : ℝ) - 1) * S1 p q + ((q : ℝ) - 1) * S2 p q = (p : ℝ) + q - 1 := by
-  have hts := pl_t_summable hp hq
+  have hts := pl_t_summable hp.pos hq.one_lt
   have hA : Tendsto (fun J => ((p : ℝ) - 1) *
       ∑ i ∈ Finset.range (e p q J + 1), 1 / ((p : ℝ) ^ i * (q : ℝ) ^ (f p q i)))
       atTop (𝓝 (((p : ℝ) - 1) * S1 p q)) := by
-    have h := (pl_s1_summable hp hq).hasSum.tendsto_sum_nat
+    have h := (pl_t_summable hq.pos hp.one_lt).hasSum.tendsto_sum_nat
     have hT : Tendsto (fun J => e p q J + 1) atTop atTop :=
       tendsto_atTop_mono
-        (fun J => by have := pl_e_ge hp hq hpq J; show J ≤ e p q J + 1; omega) tendsto_id
+        (fun J => (Nat.le_log_of_pow_le hp.one_lt (Nat.pow_le_pow_left hpq.le J)).trans (Nat.le_succ _)) tendsto_id
     exact (h.comp hT).const_mul _
   have hs1 : Summable (fun j => (q : ℝ) * t p q (j + 1)) :=
     ((summable_nat_add_iff 1).mpr hts).mul_left _
@@ -390,7 +349,7 @@ theorem fan_identity {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p < q) :
     funext (pl_s1_partial hp hq hpq)
   rw [heq] at hA
   have hu := tendsto_nhds_unique hA hB
-  have ht0 : t p q 0 = 1 := by unfold t; rw [pl_e_zero]; norm_num
+  have ht0 : t p q 0 = 1 := by unfold t; rw [e_zero]; norm_num
   have h0 : S2 p q = t p q 0 + ∑' j, t p q (j + 1) := hts.tsum_eq_zero_add
   have h1 : ∑' j, (t p q j - (q : ℝ) * t p q (j + 1)) =
       S2 p q - q * ∑' j, t p q (j + 1) := by
@@ -401,22 +360,6 @@ theorem fan_identity {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p < q) :
 
 
 -- ## The exponent sequence `e`
-
-theorem e_spec {p q : ℕ} (hp : 2 ≤ p) (hpq : p < q) (j : ℕ) :
-    p ^ e p q j ≤ q ^ j ∧ q ^ j < p ^ (e p q j + 1) :=
-  ⟨Nat.pow_log_le_self p (pow_ne_zero j (by omega)), Nat.lt_pow_succ_log_self (by omega) _⟩
-
-theorem e_step {p q : ℕ} (hp : 2 ≤ p) (hpq : p < q) (j : ℕ) : e p q j + 1 ≤ e p q (j + 1) := by
-  have h1 := (e_spec hp hpq j).1
-  have h2 := (e_spec hp hpq (j + 1)).2
-  have h3 : p ^ (e p q j + 1) < p ^ (e p q (j + 1) + 1) := by
-    calc p ^ (e p q j + 1) = p * p ^ e p q j := by ring
-      _ ≤ p * q ^ j := Nat.mul_le_mul_left p h1
-      _ ≤ q * q ^ j := Nat.mul_le_mul_right _ hpq.le
-      _ = q ^ (j + 1) := by ring
-      _ < _ := h2
-  have := (Nat.pow_lt_pow_iff_right (by omega : 1 < p)).mp h3
-  omega
 
 theorem e_mono {p q : ℕ} (hp : 2 ≤ p) (hpq : p < q) : Monotone (e p q) :=
   monotone_nat_of_le_succ (fun j => by have := e_step hp hpq j; omega)
@@ -438,14 +381,10 @@ theorem e_add {p q : ℕ} (hp : 2 ≤ p) (hpq : p < q) (j Q : ℕ) :
   have := (Nat.pow_lt_pow_iff_right (by omega : 1 < p)).mp h2
   omega
 
-theorem e_zero (p q : ℕ) : e p q 0 = 0 := by simp [e]
-
 -- ## Size of the terms
 
-theorem t_pos {p q : ℕ} (hp : 2 ≤ p) (hpq : p < q) (j : ℕ) : 0 < t p q j := by
-  have hp0 : (0 : ℝ) < p := by exact_mod_cast (by omega : 0 < p)
-  have hq0 : (0 : ℝ) < q := by exact_mod_cast (by omega : 0 < q)
-  exact div_pos one_pos (mul_pos (pow_pos hq0 _) (pow_pos hp0 _))
+theorem t_pos {p q : ℕ} (hp : 2 ≤ p) (hpq : p < q) (j : ℕ) : 0 < t p q j :=
+  pl_t_pos (by omega) (by omega) j
 
 theorem t_zero (p q : ℕ) : t p q 0 = 1 := by
   simp [t, e]
@@ -486,12 +425,8 @@ theorem geo_summable {w : ℝ} (hw : 9 ≤ w) : Summable (fun j : ℕ => (1 / w)
   summable_geometric_of_lt_one (by positivity)
     (by rw [div_lt_one (by linarith)]; linarith)
 
-theorem t_summable {p q : ℕ} (hp : 2 ≤ p) (hpq : p < q) : Summable (t p q) := by
-  have hw := w_ge hp hpq
-  refine Summable.of_nonneg_of_le (fun j => (t_pos hp hpq j).le) (fun j => t_le hp hpq j)
-    (f := fun j : ℕ => (p : ℝ) / ((q : ℝ) ^ 2) ^ j) ?_
-  refine ((geo_summable hw).mul_left (p : ℝ)).congr (fun j => ?_)
-  rw [one_div, inv_pow]; rfl
+theorem t_summable {p q : ℕ} (hp : 2 ≤ p) (hpq : p < q) : Summable (t p q) :=
+  pl_t_summable (by omega) (by omega)
 
 theorem t_tail {p q : ℕ} (hp : 2 ≤ p) (hpq : p < q) (J : ℕ) :
     ∑' j, t p q (j + J) ≤ 2 * (p : ℝ) / ((q : ℝ) ^ 2) ^ J := by
@@ -1325,5 +1260,5 @@ end E269
 
 theorem OMA.solution : OMA.R_Erdos269_erdos_269_variants_irrational_R1.H1 := by
   intro p q hp hq hpq
-  exact E269.irrational_of hp hq hpq (E269.series_formula hp hq hpq).2
+  exact E269.irrational_of hp hq hpq (E269.series_formula hp hq hpq)
     (E269.fan_identity hp hq hpq)

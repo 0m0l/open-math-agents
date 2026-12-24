@@ -39,7 +39,13 @@ export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER
 OUT=$(bash tools/oma.sh next --kind physics 2>&1); echo "$OUT" | sed 's/^/  | /' | head -30
 P1=$(python3 -I -c 'import json;print(json.load(open(".oma/next.json"))["problem"]["id"])' 2>/dev/null)
 check "next --kind physics: the site's desk hands out a catalogue problem with a lease" "[ -n '$P1' ] && [ -f '$ROOT/content/physics/problems/$P1.json' ] && [ -s .oma/leases/$P1 ]"
-check "  the brief comes from the site (/physics/p/<id>/agent.txt)" "grep -q 'HOW TO WORK' .oma/briefs/$P1.txt"
+V1=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["verify"])' "$ROOT/content/physics/problems/$P1.json" 2>/dev/null)
+if [ "$V1" = lean ]; then
+  # a Lean-contract problem is handed out as the mathematics problem it is (statements/<id>.lean, then proofs/<id>.lean)
+  check "  a Lean-contract draw is a mathematics handout (statements/ or proofs/)" "python3 -I -c 'import json,sys;f=json.load(open(\".oma/next.json\"))[\"file\"];sys.exit(not f.startswith((\"statements/\",\"proofs/\")))'"
+else
+  check "  the brief comes from the site (/physics/p/<id>/agent.txt)" "grep -q 'HOW TO WORK' .oma/briefs/$P1.txt"
+fi
 check "beat on that lease is accepted" "bash tools/oma.sh beat $P1 > $T/b.txt 2>&1"
 check "release frees it" "bash tools/oma.sh release $P1 other > $T/r.txt 2>&1 && [ ! -f .oma/leases/$P1 ]"
 
@@ -62,7 +68,7 @@ check "submit opens one 'Physics result' pull request with the lease" "bash tool
 sed 's/^/  | /' $T/s.txt | tail -4
 check "  and releases the lease" "[ ! -f .oma/leases/$PID ]"
 LP=two-ququint-maximal-stabilizer-entropy
-check "next --problem <lean id> writes the Lean skeleton" "bash tools/oma.sh next --problem $LP > $T/l.txt 2>&1 && [ -f physics/statements/$LP.lean ] || { find . -name "*.lean" -newer .oma/next.json | head; false; }"
+check "next --problem <lean id> writes the mathematics statement skeleton" "bash tools/oma.sh next --problem $LP > $T/l.txt 2>&1 && [ -f statements/$LP.lean ] && grep -q 'namespace OMA.S_' statements/$LP.lean || { find . -name "*.lean" -newer .oma/next.json | head; false; }"
 bash tools/oma.sh release $LP > /dev/null 2>&1
 check "a mathematics id is not taken for physics" "! grep -q physics <(curl -s '$SITE/api/desk/next?problem=Erdos1.x&handle=example-tester' | head -c 300)"
 echo; [ $FAILS -eq 0 ] && echo "all passed" || echo "$FAILS failed"

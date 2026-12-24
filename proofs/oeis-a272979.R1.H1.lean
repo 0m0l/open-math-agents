@@ -257,22 +257,7 @@ private def check824Row (a : ℕ) : Bool :=
           fastCheck824 a b c d == knownList.contains (a, b, c, d)
         else true
 
-private lemma check824Row_1 : check824Row 1 = true := by decide +kernel
-private lemma check824Row_2 : check824Row 2 = true := by decide +kernel
-private lemma check824Row_3 : check824Row 3 = true := by decide +kernel
-private lemma check824Row_4 : check824Row 4 = true := by decide +kernel
-private lemma check824Row_5 : check824Row 5 = true := by decide +kernel
-private lemma check824Row_6 : check824Row 6 = true := by decide +kernel
-private lemma check824Row_7 : check824Row 7 = true := by decide +kernel
-private lemma check824Row_8 : check824Row 8 = true := by decide +kernel
-private lemma check824Row_9 : check824Row 9 = true := by decide +kernel
-private lemma check824Row_10 : check824Row 10 = true := by decide +kernel
-private lemma check824Row_11 : check824Row 11 = true := by decide +kernel
-private lemma check824Row_12 : check824Row 12 = true := by decide +kernel
-private lemma check824Row_13 : check824Row 13 = true := by decide +kernel
-private lemma check824Row_14 : check824Row 14 = true := by decide +kernel
-private lemma check824Row_15 : check824Row 15 = true := by decide +kernel
-
+set_option maxHeartbeats 0 in
 private lemma check824_part (a b c d : Fin 16) (ha : 0 < a.val) (hb : 0 < b.val)
     (hc : 0 < c.val) (hd : 0 < d.val) (hab : a.val ≤ b.val)
     (h1 : a.val = 1 ∨ b.val = 1 ∨ c.val = 1 ∨ d.val = 1) :
@@ -281,21 +266,7 @@ private lemma check824_part (a b c d : Fin 16) (ha : 0 < a.val) (hb : 0 < b.val)
     rcases a with ⟨av, hav⟩
     dsimp only at ha ⊢
     interval_cases av
-    · exact check824Row_1
-    · exact check824Row_2
-    · exact check824Row_3
-    · exact check824Row_4
-    · exact check824Row_5
-    · exact check824Row_6
-    · exact check824Row_7
-    · exact check824Row_8
-    · exact check824Row_9
-    · exact check824Row_10
-    · exact check824Row_11
-    · exact check824Row_12
-    · exact check824Row_13
-    · exact check824Row_14
-    · exact check824Row_15
+    all_goals decide +kernel
   simp only [check824Row, List.all_eq_true, List.mem_range] at hrow
   have hc1 := hrow b.val b.isLt c.val c.isLt d.val d.isLt
   rw [if_pos ⟨ha, hb, hc, hd, hab, h1⟩, beq_iff_eq] at hc1

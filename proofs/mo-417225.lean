@@ -1,165 +1,130 @@
 import OMAStatements.S_mo_417225
 
+open OMA.S_mo_417225
 open scoped ContDiff Manifold Topology
-open Manifold Topology Bundle OMA.S_mo_417225
+open Manifold Topology
 
-noncomputable section
+namespace OMA.P_mo_417225
 
-namespace OMA.Counterexample417225
+abbrev E.{u} := PUnit.{u+1}
+abbrev F.{v} := ULift.{v} ℝ
+abbrev N.{w} := PUnit.{w+1}
+abbrev M.{z} := ULift.{z} ℝ
 
-section
+def cn.{u,w} : N.{w} ≃ₜ E.{u} where
+  toEquiv := Equiv.ofUnique _ _
+  continuous_toFun := continuous_const
+  continuous_invFun := continuous_const
 
-variable {E F N M : Type*}
-  [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [TopologicalSpace N] [ChartedSpace E N] [Unique N]
-  [TopologicalSpace M] [ChartedSpace F M] [IsManifold 𝓘(ℝ, F) ∞ M]
+def cm.{v,z} : M.{z} ≃ₜ F.{v} := Homeomorph.ulift.trans Homeomorph.ulift.symm
 
-private lemma smoothPoint [Unique E] [IsManifold 𝓘(ℝ, E) ∞ N] (m : M) (hm : chartAt F m m = 0) :
-    IsSmoothEmbedding 𝓘(ℝ, E) 𝓘(ℝ, F) ∞ (fun _ : N => m) := by
-  constructor
-  · have hi : IsImmersionOfComplement F 𝓘(ℝ, E) 𝓘(ℝ, F) ∞ (fun _ : N => m) := by
-      intro x
-      refine IsImmersionAtOfComplement.mk_of_continuousAt continuous_const.continuousAt
-        (ContinuousLinearEquiv.uniqueProd ℝ F E) (chartAt E x) (chartAt F m)
-        (mem_chart_source E x) (mem_chart_source F m)
-        (IsManifold.chart_mem_maximalAtlas x) (IsManifold.chart_mem_maximalAtlas m) ?_
-      intro y hy
-      simpa [Function.comp_def, OpenPartialHomeomorph.extend_coe] using hm
-    exact hi.isImmersion
-  · exact ⟨IsInducing.of_subsingleton _, fun _ _ _ => Subsingleton.elim _ _⟩
+noncomputable instance instChartN.{u,w} : ChartedSpace E.{u} N.{w} :=
+  cn.{u,w}.toOpenPartialHomeomorph.singletonChartedSpace (by simp)
 
-private def fiberCoord (m : M) (x : N) :
-    NormalFiber (E := E) (F := F) (fun _ : N => m) x ≃ₗ[ℝ] F :=
-  Submodule.quotEquivOfEqBot _ (by rw [mfderiv_const]; simp)
+noncomputable instance instChartM.{v,z} : ChartedSpace F.{v} M.{z} :=
+  cm.{v,z}.toOpenPartialHomeomorph.singletonChartedSpace (by simp)
 
-private def normalCoord (m : M) :
-    NormalBundle (E := E) (F := F) (fun _ : N => m) ≃ₜ F where
-  toFun p := fiberCoord m p.proj p.2
-  invFun v := ⟨default, (fiberCoord m (default : N)).symm v⟩
+instance instManifoldN.{u,w} : IsManifold 𝓘(ℝ, E.{u}) ∞ N.{w} :=
+  cn.{u,w}.toOpenPartialHomeomorph.isManifold_singleton (by simp)
+
+instance instManifoldM.{v,z} : IsManifold 𝓘(ℝ, F.{v}) ∞ M.{z} :=
+  cm.{v,z}.toOpenPartialHomeomorph.isManifold_singleton (by simp)
+
+def i.{w,z} : N.{w} → M.{z} := fun _ => 0
+
+lemma emb.{u,v,w,z} : IsSmoothEmbedding 𝓘(ℝ, E.{u}) 𝓘(ℝ, F.{v}) ∞ i.{w,z} := by
+  refine ⟨?_, IsEmbedding.of_subsingleton _⟩
+  apply IsImmersionOfComplement.isImmersion (F := F.{v})
+  intro x
+  apply IsImmersionAtOfComplement.mk_of_continuousAt continuous_const.continuousAt
+    (ContinuousLinearEquiv.uniqueProd ℝ F.{v} E.{u})
+    cn.{u,w}.toOpenPartialHomeomorph cm.{v,z}.toOpenPartialHomeomorph
+    (by simp) (by simp)
+    (IsManifold.subset_maximalAtlas (by change _ ∈ ({cn.{u,w}.toOpenPartialHomeomorph} : Set _); simp))
+    (IsManifold.subset_maximalAtlas (by change _ ∈ ({cm.{v,z}.toOpenPartialHomeomorph} : Set _); simp))
+  intro y hy
+  rfl
+
+noncomputable def lin.{u,v,w,z} (x : N.{w}) : NormalFiber (E := E.{u}) (F := F.{v}) i.{w,z} x ≃ₗ[ℝ] ℝ :=
+  (Submodule.quotEquivOfEqBot _ (by
+    change (mfderiv 𝓘(ℝ, E.{u}) 𝓘(ℝ, F.{v}) (fun _ : N.{w} => (0 : M.{z})) x).toLinearMap.range = ⊥
+    rw [mfderiv_const, ContinuousLinearMap.toLinearMap_zero, LinearMap.range_zero])).trans ULift.moduleEquiv
+
+noncomputable def coord.{u,v,w,z} : NormalBundle (E := E.{u}) (F := F.{v}) i.{w,z} → ℝ :=
+  fun p => lin p.proj p.2
+
+lemma coord_cont.{u,v,w,z} : Continuous (coord.{u,v,w,z}) := by
+  apply continuous_coinduced_dom.mpr
+  have h : Continuous (fun p : PullbackTangent (F := F.{v}) i.{w,z} => (p.2 : F.{v})) := by
+    apply (FiberBundle.totalSpaceMk_isInducing F.{v} (TangentSpace 𝓘(ℝ, F.{v})) (0 : M.{z})).continuous_iff.mpr
+    exact Pullback.continuous_lift F.{v} (TangentSpace 𝓘(ℝ, F.{v})) i.{w,z}
+  exact (ContinuousLinearEquiv.ulift : F.{v} ≃L[ℝ] ℝ).continuous.comp h
+
+noncomputable def home.{u,v,w,z} : NormalBundle (E := E.{u}) (F := F.{v}) i.{w,z} ≃ₜ ℝ where
+  toFun := coord
+  invFun r := ⟨PUnit.unit, (lin PUnit.unit).symm r⟩
   left_inv := by
-    rintro ⟨x, v⟩
-    obtain rfl : x = default := Subsingleton.elim _ _
-    exact congrArg (TotalSpace.mk default) ((fiberCoord m (default : N)).symm_apply_apply v)
-  right_inv := fun v => (fiberCoord m (default : N)).apply_symm_apply v
-  continuous_toFun := by
-    apply continuous_coinduced_dom.mpr
-    have hc : Continuous (fun p : PullbackTangent (F := F) (fun _ : N => m) => (p.2 : F)) :=
-      (FiberBundle.totalSpaceMk_isInducing F (TangentSpace 𝓘(ℝ, F)) m).continuous_iff.mpr
-        (Pullback.continuous_lift F (TangentSpace 𝓘(ℝ, F)) (fun _ : N => m))
-    let coord := (fun p : NormalBundle (E := E) (F := F) (fun _ : N => m) =>
-      fiberCoord m p.proj p.2) ∘ normalQuotient (E := E) (F := F) (fun _ : N => m)
-    have hcoord : coord = (fun p => (p.2 : F)) := by
-      funext p
-      exact Submodule.quotEquivOfEqBot_apply_mk (M := F) _ _ p.2
-    change Continuous coord
-    rw [hcoord]
-    exact hc
+    rintro ⟨x, a⟩
+    cases x
+    simp [coord]
+  right_inv := by
+    intro r
+    simp [coord]
+  continuous_toFun := coord_cont
   continuous_invFun := by
-    have hc : Continuous (fun v : F =>
-        (⟨default, v⟩ : PullbackTangent (F := F) (fun _ : N => m))) :=
-      Pullback.continuous_totalSpaceMk F (TangentSpace 𝓘(ℝ, F))
-    have hq : Continuous (normalQuotient (E := E) (F := F) (fun _ : N => m)) :=
+    have h : Continuous (normalQuotient (E := E.{u}) (F := F.{v}) i.{w,z}) :=
       continuous_coinduced_rng
-    convert hq.comp hc using 2
-    rename_i v
-    change (⟨default, (fiberCoord m (default : N)).symm v⟩ :
-      NormalBundle (E := E) (F := F) (fun _ : N => m)) = ⟨default, Submodule.Quotient.mk v⟩
-    exact congrArg (TotalSpace.mk default) (Submodule.quotEquivOfEqBot_symm_apply _ _ _)
+    have h' : Continuous (fun r : F.{v} => (⟨PUnit.unit, r⟩ : PullbackTangent (F := F.{v}) i.{w,z})) :=
+      Pullback.continuous_totalSpaceMk F.{v} (TangentSpace 𝓘(ℝ, F.{v}))
+    exact (h.comp h').comp (Homeomorph.ulift.symm : ℝ ≃ₜ F.{v}).continuous
 
-private lemma noIsotopy (a : M ≃ₜ ℝ) (b : F ≃L[ℝ] ℝ)
-    (h : ∀ (n : FiberNorm (E := E) (F := F) (fun _ : N => a.symm 0))
-      (e₀ e₁ : TubularEmbedding n), Isotopic e₀ e₁) : False := by
-  let m := a.symm 0
-  let c : NormalBundle (E := E) (F := F) (fun _ : N => m) ≃ₜ ℝ :=
-    (normalCoord m).trans b.toHomeomorph
-  let n : FiberNorm (E := E) (F := F) (fun _ : N => m) :=
-    { fiber := fun x => (normSeminorm ℝ ℝ).comp
-        (b.toLinearEquiv.toLinearMap.comp (fiberCoord m x).toLinearMap)
-      separates := by
-        intro x v hv
-        change ‖b (fiberCoord m x v)‖ = 0 at hv
-        exact (fiberCoord m x).injective (b.injective (by
-          simpa only [map_zero] using norm_eq_zero.mp hv))
-      continuous_norm := c.continuous.norm }
-  have ho : IsOpen {p : NormalBundle (E := E) (F := F) (fun _ : N => m) | ‖c p‖ < 1} :=
-    isOpen_lt c.continuous.norm continuous_const
-  have he : IsOpenEmbedding (fun p : OpenDiskBundle n => c p.1) :=
-    c.isOpenEmbedding.comp ho.isOpenEmbedding_subtypeVal
-  have hz (x : N) : c (diskZero n x).1 = 0 := by
-    change b (fiberCoord (E := E) m x 0) = 0
-    simp
-  let e₀ : TubularEmbedding n :=
-    ⟨fun p => a.symm (c p.1), a.symm.isOpenEmbedding.comp he, fun x => congrArg a.symm (hz x)⟩
-  let e₁ : TubularEmbedding n :=
-    ⟨fun p => a.symm (-c p.1),
-      a.symm.isOpenEmbedding.comp ((Homeomorph.neg ℝ).isOpenEmbedding.comp he),
-      fun x => by rw [hz, neg_zero]⟩
-  let p : OpenDiskBundle n := ⟨c.symm (1 / 2), by
-    change ‖c (c.symm (1 / 2))‖ < 1
-    rw [c.apply_symm_apply, Real.norm_eq_abs, abs_of_nonneg (by norm_num)]
-    norm_num⟩
-  have hp : c p.1 = 1 / 2 := c.apply_symm_apply _
-  obtain ⟨H, H₀, H₁, Hemb, Hzero⟩ := h n e₀ e₁
-  let f : Set.Icc (0 : ℝ) 1 → ℝ := fun t => a (H (t, p))
-  have hf : Continuous f := a.continuous.comp (H.continuous.comp (continuous_id.prodMk continuous_const))
-  have hf₀ : f 0 = 1 / 2 := by
-    change a (H (0, p)) = _
-    rw [H₀]
-    exact (a.apply_symm_apply _).trans hp
-  have hf₁ : f 1 = -(1 / 2) := by
-    change a (H (1, p)) = _
-    rw [H₁]
-    exact (a.apply_symm_apply _).trans (congrArg Neg.neg hp)
-  have hc : IsPreconnected (Set.range f) :=
-    isPreconnected_range hf
-  have h0 : (0 : ℝ) ∈ Set.range f := by
-    apply hc.ordConnected.out (show f 1 ∈ Set.range f from ⟨1, rfl⟩)
-      (show f 0 ∈ Set.range f from ⟨0, rfl⟩)
-    rw [hf₀, hf₁]
-    constructor <;> norm_num
-  obtain ⟨t, ht⟩ := h0
-  have hfix : H (t, p) = H (t, diskZero n default) := by
-    rw [Hzero]
-    apply a.injective
-    exact ht.trans (a.apply_symm_apply 0).symm
-  have hpeq := (Hemb t).injective hfix
-  have hhalf : (1 / 2 : ℝ) = 0 :=
-    hp.symm.trans ((congrArg (fun q : OpenDiskBundle n => c q.1) hpeq).trans (hz default))
-  norm_num at hhalf
+noncomputable def n.{u,v,w,z} : FiberNorm (E := E.{u}) (F := F.{v}) i.{w,z} where
+  fiber x := (normSeminorm ℝ ℝ).comp (lin x).toLinearMap
+  separates x a ha := by
+    apply (lin x).injective
+    simpa using ha
+  continuous_norm := coord_cont.norm
 
-end
+lemma n_eq.{u,v,w,z} (p : NormalBundle (E := E.{u}) (F := F.{v}) i.{w,z}) :
+    n.fiber p.proj p.2 = ‖home p‖ := rfl
 
-universe uE uF uN uM
+noncomputable def e0.{u,v,w,z} : TubularEmbedding n.{u,v,w,z} where
+  toFun p := ULift.up (home p.val)
+  openEmbedding := (Homeomorph.ulift.symm : ℝ ≃ₜ M.{z}).isOpenEmbedding.comp
+    (home.isOpenEmbedding.comp (isOpen_lt n.continuous_norm continuous_const).isOpenEmbedding_subtypeVal)
+  onZero x := by
+    change ULift.up (lin.{u,v,w,z} x 0) = (0 : M.{z})
+    simp; rfl
 
-private abbrev Point.{u} := ULift.{u} (Fin 0 → ℝ)
-private abbrev Line.{u} := ULift.{u} ℝ
+noncomputable def e1.{u,v,w,z} : TubularEmbedding n.{u,v,w,z} where
+  toFun p := -e0.toFun p
+  openEmbedding := (Homeomorph.neg M.{z}).isOpenEmbedding.comp e0.openEmbedding
+  onZero x := by simp [e0.onZero, i]
 
-private lemma counterexample (h :
-    ∀ {E : Type uE} {F : Type uF} {N : Type uN} {M : Type uM}
-      [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-      [TopologicalSpace N] [ChartedSpace E N] [TopologicalSpace M] [ChartedSpace F M]
-      [IsManifold 𝓘(ℝ, F) ∞ M] [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
-      [T2Space N] [SecondCountableTopology N] [T2Space M] [SecondCountableTopology M]
-      [IsManifold 𝓘(ℝ, E) ∞ N] (i : N → M),
-      IsSmoothEmbedding 𝓘(ℝ, E) 𝓘(ℝ, F) ∞ i →
-      ∀ (n : FiberNorm (E := E) (F := F) i) (e₀ e₁ : TubularEmbedding n), Isotopic e₀ e₁) :
-    False := by
-  let eN : Point.{uN} ≃ₜ Point.{uE} := Homeomorph.ulift.trans Homeomorph.ulift.symm
-  let eM : Line.{uM} ≃ₜ Line.{uF} := Homeomorph.ulift.trans Homeomorph.ulift.symm
-  let : ChartedSpace Point.{uE} Point.{uN} := eN.isOpenEmbedding.singletonChartedSpace
-  let : ChartedSpace Line.{uF} Line.{uM} := eM.isOpenEmbedding.singletonChartedSpace
-  let : IsManifold 𝓘(ℝ, Point.{uE}) ∞ Point.{uN} := eN.isOpenEmbedding.isManifold_singleton
-  let : IsManifold 𝓘(ℝ, Line.{uF}) ∞ Line.{uM} := eM.isOpenEmbedding.isManifold_singleton
-  let a : Line.{uM} ≃ₜ ℝ := Homeomorph.ulift
-  let b : Line.{uF} ≃L[ℝ] ℝ := ContinuousLinearEquiv.ulift
-  have hm : chartAt Line.{uF} (a.symm 0) (a.symm 0) = 0 := by
-    rw [eM.isOpenEmbedding.singletonChartedSpace_chartAt_eq]
-    rfl
-  exact noIsotopy (E := Point.{uE}) (N := Point.{uN}) a b
-    (h (fun _ : Point.{uN} => a.symm 0) (smoothPoint (E := Point.{uE}) (N := Point.{uN}) _ hm))
+theorem counter.{u,v,w,z} : ¬ (type_of% @OMA.S_mo_417225.main.{u,v,w,z}) := by
+  intro h
+  letI : FiniteDimensional ℝ F.{v} := (ULift.moduleEquiv : F.{v} ≃ₗ[ℝ] ℝ).symm.finiteDimensional
+  letI : SecondCountableTopology M.{z} := (Homeomorph.ulift : M.{z} ≃ₜ ℝ).secondCountableTopology
+  obtain ⟨H, h0, h1, hi, hz⟩ := h i.{w,z} emb n.{u,v,w,z} e0 e1
+  let p : OpenDiskBundle n.{u,v,w,z} :=
+    ⟨home.symm (1/2), by rw [n_eq, home.apply_symm_apply]; norm_num⟩
+  have hp : (e0.toFun p).down = 1/2 := home.apply_symm_apply _
+  have hq : (e1.toFun p).down = -(1/2) := congrArg Neg.neg hp
+  let f : Set.Icc (0 : ℝ) 1 → ℝ := fun t => (H (t, p)).down
+  have hf : Continuous f := (Homeomorph.ulift : M.{z} ≃ₜ ℝ).continuous.comp
+    (H.continuous.comp (continuous_id.prodMk continuous_const))
+  have hz0 : f 0 = 1/2 := (congrArg ULift.down (h0 p)).trans hp
+  have hz1 : f 1 = -(1/2) := (congrArg ULift.down (h1 p)).trans hq
+  letI : PreconnectedSpace (Set.Icc (0 : ℝ) 1) :=
+    Subtype.preconnectedSpace isPreconnected_Icc
+  obtain ⟨t, ht⟩ := mem_range_of_exists_le_of_exists_ge hf
+    (c := 0) ⟨1, by rw [hz1]; norm_num⟩ ⟨0, by rw [hz0]; norm_num⟩
+  have heq : p = diskZero n PUnit.unit := (hi t).injective
+    ((ULift.ext _ _ ht).trans (hz t PUnit.unit).symm)
+  have hc := congrArg (fun p => (e0.toFun p).down) heq
+  rw [hp, e0.onZero] at hc
+  norm_num [i] at hc
 
-end OMA.Counterexample417225
+end OMA.P_mo_417225
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_417225.main) :=
-  OMA.Counterexample417225.counterexample
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_417225.main) := OMA.P_mo_417225.counter

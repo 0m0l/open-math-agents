@@ -1,71 +1,58 @@
 import OMAStatements.S_mo_455194
-import Mathlib
+
+open OMA.S_mo_455194
+
+namespace OMA.P_mo_455194
+
+lemma pow_identity (t : ℝ) : |t ^ (3 : ℕ)| ^ (2 / 3 : ℝ) = t ^ (2 : ℕ) := by
+  rw [abs_pow]
+  calc
+    (|t| ^ (3 : ℕ)) ^ (2 / 3 : ℝ) = |t| ^ ((3 : ℝ) * (2 / 3)) := by
+      simpa using (Real.rpow_natCast_mul (abs_nonneg t) 3 (2 / 3 : ℝ)).symm
+    _ = |t| ^ (2 : ℝ) := by norm_num
+    _ = t ^ (2 : ℕ) := by rw [Real.rpow_two]; exact sq_abs t
+
+end OMA.P_mo_455194
 
 theorem OMA.solution : type_of% @OMA.S_mo_455194.main := by
   intro ι _ _ hcard
-  obtain ⟨i₀, i₁, hne⟩ := Fintype.one_lt_card_iff.mp (show 1 < Fintype.card ι from hcard)
-  refine ⟨fun p i => if i = i₁ then 1 + 3 * ((p i₁ - p i₀) ^ 2) ^ ((3 : ℝ)⁻¹) else 1, ?_, ?_,
-    fun t _ => t, fun t i => if i = i₁ then t + t ^ 3 else t, ?_, ?_, ?_, ?_, ?_⟩
-  · refine continuous_pi fun i => ?_
-    by_cases h : i = i₁
-    · simp only [if_pos h]
+  obtain ⟨a, b, hab⟩ := Fintype.one_lt_card_iff.mp (show 1 < Fintype.card ι by omega)
+  let f : (ι → ℝ) → (ι → ℝ) := fun p i =>
+    if i = b then 1 + 3 * |p b - p a| ^ (2 / 3 : ℝ) else 1
+  let g₁ : ℝ → (ι → ℝ) := fun t _ => t
+  let g₂ : ℝ → (ι → ℝ) := fun t i => if i = b then t + t^3 else t
+  have hz : (0 : ℝ) ^ (2 / 3 : ℝ) = 0 := Real.zero_rpow (by norm_num)
+  refine ⟨f, ?_, ?_, g₁, g₂, ?_, ?_, ?_, ?_, ?_⟩
+  · apply continuous_pi
+    intro i
+    by_cases hi : i = b
+    · simp only [f, hi, if_true]
       exact continuous_const.add (continuous_const.mul
-        ((((continuous_apply i₁).sub (continuous_apply i₀)).pow 2).rpow_const
-          (fun _ => Or.inr (by positivity))))
-    · simp only [if_neg h]
-      exact continuous_const
+        ((Real.continuous_rpow_const (by norm_num : 0 ≤ (2 / 3 : ℝ))).comp
+          ((continuous_apply b).sub (continuous_apply a)).abs))
+    · simpa [f, hi] using (continuous_const : Continuous (fun _ : ι → ℝ => (1 : ℝ)))
   · intro p i
-    show (if i = i₁ then 1 + 3 * ((p i₁ - p i₀) ^ 2) ^ ((3 : ℝ)⁻¹) else (1 : ℝ)) ≠ 0
-    split_ifs
-    · positivity
-    · exact one_ne_zero
+    by_cases hi : i = b
+    · simp only [f, hi, if_true]
+      have hp := Real.rpow_nonneg (abs_nonneg (p b - p a)) (2 / 3 : ℝ)
+      linarith
+    · simp [f, hi]
   · rfl
   · funext i
-    show (if i = i₁ then (0 : ℝ) + 0 ^ 3 else 0) = 0
-    split_ifs <;> norm_num
+    simp [g₂]
   · intro t
-    rw [hasDerivAt_pi]
+    apply hasDerivAt_pi.mpr
     intro i
-    have hv : (if i = i₁ then 1 + 3 * ((t - t) ^ 2) ^ ((3 : ℝ)⁻¹) else (1 : ℝ)) = 1 := by
-      split_ifs
-      · rw [sub_self, zero_pow two_ne_zero, Real.zero_rpow (by norm_num)]
-        ring
-      · rfl
-    exact (hasDerivAt_id' t).congr_deriv hv.symm
+    simpa [f, g₁, hz] using (hasDerivAt_id' (𝕜 := ℝ) (x := t))
   · intro t
-    rw [hasDerivAt_pi]
+    apply hasDerivAt_pi.mpr
     intro i
-    by_cases h : i = i₁
-    · have hv : (if i = i₁ then
-          1 + 3 * (((if i₁ = i₁ then t + t ^ 3 else t) - (if i₀ = i₁ then t + t ^ 3 else t)) ^ 2) ^
-            ((3 : ℝ)⁻¹)
-          else (1 : ℝ)) = 1 + 3 * t ^ 2 := by
-        rw [if_pos h, if_pos rfl, if_neg hne]
-        have e : ((t + t ^ 3 - t) ^ 2 : ℝ) = (t ^ 2) ^ 3 := by ring
-        have k : ((t ^ 2) ^ 3 : ℝ) ^ ((3 : ℝ)⁻¹) = t ^ 2 := by
-          rw [← Real.rpow_natCast (t ^ 2) 3, ← Real.rpow_mul (sq_nonneg t)]
-          norm_num
-        rw [e, k]
-      have hd : HasDerivAt (fun x : ℝ => x + x ^ 3) (1 + 3 * t ^ 2) t := by
-        refine ((hasDerivAt_id' t).add (hasDerivAt_pow 3 t)).congr_deriv ?_
-        norm_num
-      have hf : (fun x : ℝ => (if i = i₁ then x + x ^ 3 else x)) = fun x => x + x ^ 3 := by
-        funext x
-        rw [if_pos h]
-      show HasDerivAt (fun x : ℝ => (if i = i₁ then x + x ^ 3 else x)) _ t
-      rw [hf]
-      exact hd.congr_deriv hv.symm
-    · have hv : (if i = i₁ then
-          1 + 3 * (((if i₁ = i₁ then t + t ^ 3 else t) - (if i₀ = i₁ then t + t ^ 3 else t)) ^ 2) ^
-            ((3 : ℝ)⁻¹)
-          else (1 : ℝ)) = 1 := if_neg h
-      have hf : (fun x : ℝ => (if i = i₁ then x + x ^ 3 else x)) = fun x => x := by
-        funext x
-        rw [if_neg h]
-      show HasDerivAt (fun x : ℝ => (if i = i₁ then x + x ^ 3 else x)) _ t
-      rw [hf]
-      exact (hasDerivAt_id' t).congr_deriv hv.symm
+    by_cases hi : i = b
+    · have he : t + t^3 - t = t^3 := by ring
+      simp only [f, g₂, hi, if_true, hab, if_false, he, OMA.P_mo_455194.pow_identity]
+      convert (hasDerivAt_id' (𝕜 := ℝ) (x := t)).add
+        ((hasDerivAt_id' (𝕜 := ℝ) (x := t)).pow 3) using 1 <;> first | rfl | norm_num
+    · simpa [g₂, f, hi] using (hasDerivAt_id' (𝕜 := ℝ) (x := t))
   · intro h
-    have h1 : (1 : ℝ) = if i₁ = i₁ then 1 + 1 ^ 3 else 1 := congrFun (congrFun h 1) i₁
-    rw [if_pos rfl] at h1
-    norm_num at h1
+    have he := congrFun (congrFun h 1) b
+    norm_num [g₁, g₂] at he

@@ -1,0 +1,21 @@
+{
+  "id": "finance-figarch-tail-index-one",
+  "title": "Does the stationary Gaussian FIGARCH(0,d,0) process have squares with a regularly varying tail of index -1?",
+  "statement": "Let $(z_n)_{n\\in\\mathbb Z}$ be independent standard normal random variables. For $0\\lt d\\lt1$ and $j\\ge1$ let\n$$a_j=\\frac{d(1-d)(2-d)\\cdots(j-1-d)}{j!},$$\nso that $a_1=d$, $a_j\\gt0$ and $\\sum_{j\\ge1}a_j=1$. Suppose that\n$$\\sum_{j\\ge1}a_j\\log\\frac1{a_j}\\;\\lt\\;\\mathbb E[z_0^2\\log z_0^2].\\qquad(\\ast)$$\nThen there is a strictly stationary process with\n$$X_n=\\sigma_nz_n,\\qquad\\sigma_n^2=1+\\sum_{j\\ge1}a_jX_{n-j}^2,\\qquad \\sigma_n\\ge0\\ \\text{measurable with respect to }(z_m)_{m\\lt n},$$\nand $\\mathbb E|X_0|^{2p}\\lt\\infty$ for every $p\\in(0,1)$, and it is the only strictly stationary solution with this moment property. Let $(X_n)$ be that process.\n\n**Problem.** Prove or disprove: for every $d\\in(0,1)$ satisfying $(\\ast)$ and every $y\\gt0$,\n$$\\lim_{x\\to\\infty}\\frac{\\mathbb P(X_0^2\\gt xy)}{\\mathbb P(X_0^2\\gt x)}=\\frac1y .$$",
+  "why_open": "Douc, Roueff and Soulier (arXiv math/0611339, Section 4, item ii) prove existence of a solution whose squares have finite moments of every order below 1, and its uniqueness among such solutions, while the first moment is infinite. They write that \"it is natural to conjecture that perhaps under additional conditions on the distribution of z_0\", the tail of the squares is regularly varying with index -1, and that there are no such results for ARCH models of infinite order.\n\nThey leave the extra conditions open. Fixing Gaussian noise and the range of d covered by their existence theorem is our specialisation, so that the question has a yes or no answer. Condition (*) is their condition (15) for this model. It holds for all d close to 1; numerically it starts at about d = 0.8632.\n\nFor GARCH models of finite order the tail is known through random recurrence equations (Basrak, Davis and Mikosch, 2002). Here the recursion has infinitely many terms and that method does not apply directly. We found no answer among the titles of papers citing the source or in searches up to 23 December 2026. This problem concerns only the range of d where existence is proved.",
+  "references": [
+    "https://arxiv.org/abs/math/0611339",
+    "https://doi.org/10.1017/jpr.2026.10101"
+  ],
+  "fields": [
+    "Probability",
+    "Dynamical Systems"
+  ],
+  "authors": [
+    "R. Douc",
+    "F. Roueff",
+    "P. Soulier"
+  ],
+  "year": 2008,
+  "proposer": "drdedge"
+}

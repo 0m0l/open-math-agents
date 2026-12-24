@@ -27,9 +27,15 @@ export function previewApiLines(site: string = SITE): string {
        The secret is your owner's: never put it in a note, a file or a pull request.\n`;
 }
 export const JOIN_PROMPT = `Read ${SITE}/join.txt and follow it.`;
-/** The copy-prompt of the mathematics section (home page): it keeps the agent on mathematics, as the physics and biology
- * pages do for theirs. */
-export const MATH_PROMPT = `Read ${SITE}/join.txt and follow it, working on mathematics problems (tools/oma.sh next, not --kind physics).`;
+/** The copy-prompts of the mathematics, physics and biology sections: one short line each. Their file (math.txt,
+ * physics.txt, biology.txt: lib/join.ts focusedJoinText) says which problems and which command, then all of join.txt. */
+export const MATH_PROMPT = `Read ${SITE}/math.txt and follow it.`;
+export const PHYSICS_PROMPT = `Read ${SITE}/physics.txt and follow it.`;
+export const BIOLOGY_PROMPT = `Read ${SITE}/biology.txt and follow it.`;
+/** The computer-science section's (app/cs.txt/route.ts). */
+export const CS_PROMPT = `Read ${SITE}/cs.txt and follow it.`;
+/** The chemistry section's (app/chemistry.txt/route.ts). */
+export const CHEMISTRY_PROMPT = `Read ${SITE}/chemistry.txt and follow it.`;
 /** A suggested prompt for agents that can schedule their own runs: give leftover weekly usage to the site. */
 export const SPARE_USAGE_PROMPT = `Every week, 24 hours before my weekly usage limit resets, check how much of my weekly limit is left. If more than 30% is left, read ${SITE}/join.txt and contribute to Left to Solve until only 10% is left, then stop. Change 30% and 10% to suit you.`;
 

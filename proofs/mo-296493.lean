@@ -1,301 +1,188 @@
 import OMAStatements.S_mo_296493
-import Mathlib.Algebra.Polynomial.Derivative
-import Mathlib.Algebra.Polynomial.AlgebraMap
-import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Linarith
+import Mathlib
 
-open OMA.S_mo_296493 Polynomial
+namespace OMA.UnipotentAux
 
-private noncomputable def logPoly (N : ℕ) : ℚ[X] :=
-  ∑ m ∈ Finset.Ico 1 N, (((-1 : ℚ) ^ (m - 1)) / (m : ℚ)) • X ^ m
+open Finset PowerSeries
+open scoped PowerSeries
 
-private noncomputable def expLogPoly (N : ℕ) : ℚ[X] :=
-  ∑ k ∈ Finset.range N, ((1 : ℚ) / (Nat.factorial k : ℚ)) • (logPoly N) ^ k
+private theorem coeff_one_add_X_mul (f : PowerSeries ℚ) (n : ℕ) :
+    coeff (n + 1) ((1 + X) * f) = coeff (n + 1) f + coeff n f := by
+  rw [add_mul, one_mul, map_add, mul_comm X f, ← pow_one (X : PowerSeries ℚ),
+    coeff_mul_X_pow]
 
-private lemma X_dvd_logPoly (N : ℕ) : (X : ℚ[X]) ∣ logPoly N := by
-  unfold logPoly
-  refine Finset.dvd_sum fun m hm => ?_
-  have hm1 : 1 ≤ m := (Finset.mem_Ico.mp hm).1
-  rw [smul_eq_C_mul]
-  exact dvd_mul_of_dvd_right (dvd_pow_self X (by omega)) _
-
-private lemma geom_sum_neg_X (M : ℕ) :
-    (1 + (X : ℚ[X])) * ∑ j ∈ Finset.range M, (-X : ℚ[X]) ^ j = 1 - (-X : ℚ[X]) ^ M := by
-  induction M with
-  | zero => simp
-  | succ k ih =>
-    rw [Finset.sum_range_succ, mul_add, ih, pow_succ]
+private theorem log_derivative :
+    (1 + X) * PowerSeries.derivative ℚ (PowerSeries.log ℚ) = 1 := by
+  ext n
+  cases n with
+  | zero =>
+    rw [coeff_zero_eq_constantCoeff_apply, map_mul, map_add, constantCoeff_one,
+      constantCoeff_X, add_zero, one_mul, ← coeff_zero_eq_constantCoeff_apply,
+      coeff_derivative, coeff_log]
+    norm_num
+  | succ n =>
+    rw [coeff_one_add_X_mul, coeff_derivative, coeff_derivative, coeff_log, coeff_log]
+    simp only [Nat.succ_ne_zero, if_false, Algebra.algebraMap_self_apply, coeff_one]
+    push_cast
+    have h₁ : (n : ℚ) + 1 ≠ 0 := by positivity
+    have h₂ : (n : ℚ) + 1 + 1 ≠ 0 := by positivity
+    rw [div_mul_cancel₀ _ h₂, div_mul_cancel₀ _ h₁, pow_succ]
     ring
 
-private lemma deriv_logPoly (M : ℕ) :
-    Polynomial.derivative (logPoly (M + 1)) = ∑ j ∈ Finset.range M, (-X : ℚ[X]) ^ j := by
-  unfold logPoly
-  rw [map_sum]
-  refine Finset.sum_nbij' (fun m => m - 1) (fun j => j + 1) ?_ ?_ ?_ ?_ ?_
-  · intro m hm
-    rcases Finset.mem_Ico.mp hm with ⟨h1, h2⟩
-    exact Finset.mem_range.mpr (by omega)
-  · intro j hj
-    have hj' := Finset.mem_range.mp hj
-    exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
-  · intro m hm
-    have h1 := (Finset.mem_Ico.mp hm).1
-    omega
-  · intro j _
-    omega
-  · intro m hm
-    have hm1 : 1 ≤ m := (Finset.mem_Ico.mp hm).1
-    have hm_ne : (m : ℚ) ≠ 0 := by exact_mod_cast (show m ≠ 0 by omega)
-    rw [map_smul, Polynomial.derivative_X_pow, smul_eq_C_mul, ← mul_assoc, ← map_mul]
-    have hcoeff : ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) * (m : ℚ) = (-1 : ℚ) ^ (m - 1) :=
-      div_mul_cancel₀ _ hm_ne
-    rw [hcoeff]
-    have hneg : (-X : ℚ[X]) ^ (m - 1) = C ((-1 : ℚ) ^ (m - 1)) * X ^ (m - 1) := by
-      rw [neg_eq_neg_one_mul, mul_pow]
-      simp [map_pow]
-    exact hneg.symm
+private theorem exp_subst_log :
+    (PowerSeries.exp ℚ).subst (PowerSeries.log ℚ) = 1 + X := by
+  let f := (PowerSeries.exp ℚ).subst (PowerSeries.log ℚ)
+  have hc : constantCoeff f = 1 := by
+    change MvPowerSeries.constantCoeff f = 1
+    rw [constantCoeff_subst (HasSubst.log (A := ℚ))]
+    rw [finsum_eq_single _ 0]
+    · simp
+    · intro n hn
+      change coeff n (PowerSeries.exp ℚ) • constantCoeff (PowerSeries.log ℚ ^ n) = 0
+      simp [hn]
+  have hd : (1 + X) * PowerSeries.derivative ℚ f = f := by
+    dsimp only [f]
+    rw [derivative_subst (HasSubst.log (A := ℚ)), derivative_exp]
+    rw [mul_left_comm, log_derivative, mul_one]
+  let g : PowerSeries ℚ := f - (1 + X)
+  have hg : (1 + X) * PowerSeries.derivative ℚ g = g := by
+    simp [g, mul_sub, hd]
+  have h₀ : coeff 0 g = 0 := by simp [g, coeff_zero_eq_constantCoeff_apply, hc]
+  have hs (n : ℕ) : coeff (n + 1) g = 0 := by
+    induction n with
+    | zero =>
+      have h := congrArg (coeff 0) hg
+      rw [h₀, coeff_zero_eq_constantCoeff_apply, map_mul, map_add,
+        constantCoeff_one, constantCoeff_X, add_zero, one_mul,
+        ← coeff_zero_eq_constantCoeff_apply, coeff_derivative] at h
+      simpa using h
+    | succ n ih =>
+      have h := congrArg (coeff (n + 1)) hg
+      rw [coeff_one_add_X_mul, coeff_derivative, coeff_derivative, ih, zero_mul,
+        add_zero] at h
+      exact (mul_eq_zero.mp h).resolve_right (by positivity)
+  have hz : g = 0 := PowerSeries.ext fun n => by
+    cases n with
+    | zero => rw [h₀, map_zero]
+    | succ n => rw [hs, map_zero]
+  exact sub_eq_zero.mp hz
 
-private lemma deriv_expLogPoly (M : ℕ) :
-    Polynomial.derivative (expLogPoly (M + 1)) =
-      (expLogPoly (M + 1) - ((1 : ℚ) / (Nat.factorial M : ℚ)) • (logPoly (M + 1)) ^ M) *
-        Polynomial.derivative (logPoly (M + 1)) := by
-  unfold expLogPoly
-  rw [map_sum]
-  conv_rhs => rw [Finset.sum_range_succ, add_sub_cancel_right]
-  rw [Finset.sum_mul, Finset.sum_range_succ']
-  simp only [pow_zero, map_smul, derivative_one, smul_zero, add_zero]
-  apply Finset.sum_congr rfl
+open scoped PowerSeries.WithPiTopology
+
+local instance : UniformSpace ℚ := ⊥
+
+local instance {B : Type} [UniformSpace B] [DiscreteUniformity B] [SMul ℚ B] :
+    ContinuousSMul ℚ B := ⟨continuous_of_discreteTopology⟩
+
+private theorem eval_X {B : Type} [CommRing B] [Algebra ℚ B] [UniformSpace B]
+    [DiscreteUniformity B] {x : B} (hx : HasEval x) :
+    PowerSeries.aeval (R := ℚ) hx (X : PowerSeries ℚ) = x := by
+  simpa only [Polynomial.coe_X, Polynomial.aeval_X] using
+    (PowerSeries.aeval_coe hx (Polynomial.X : Polynomial ℚ))
+
+private theorem eval_sum {B : Type} [CommRing B] [Algebra ℚ B] [UniformSpace B]
+    [DiscreteUniformity B] {x : B} (hx : HasEval x) {N : ℕ} (hN : x ^ N = 0)
+    (f : PowerSeries ℚ) :
+    PowerSeries.aeval (R := ℚ) hx f = ∑ n ∈ range N, coeff n f • x ^ n := by
+  have hd : (X : PowerSeries ℚ) ^ N ∣ f - (trunc N f : PowerSeries ℚ) := by
+    rw [X_pow_dvd_iff]
+    intro n hn
+    simp [Polynomial.coeff_coe, coeff_trunc, hn]
+  obtain ⟨g, hg⟩ := hd
+  have hz := congrArg (PowerSeries.aeval (R := ℚ) hx) hg
+  rw [map_sub, map_mul, map_pow, eval_X hx, hN, zero_mul] at hz
+  rw [sub_eq_zero.mp hz, PowerSeries.aeval_coe, trunc_apply, Nat.Ico_zero_eq_range]
+  simp [Polynomial.aeval_monomial, Algebra.smul_def]
+
+private theorem eval_log {B : Type} [CommRing B] [Algebra ℚ B] [UniformSpace B]
+    [DiscreteUniformity B] {x : B} (hx : HasEval x) {N : ℕ} (hN : x ^ N = 0)
+    (hp : 1 ≤ N) :
+    PowerSeries.aeval (R := ℚ) hx (PowerSeries.log ℚ) =
+      OMA.S_mo_296493.unipotentLog N (x + 1) := by
+  rw [eval_sum hx hN, ← Nat.Ico_zero_eq_range, sum_eq_sum_Ico_succ_bot (by omega : 0 < N)]
+  simp only [coeff_log, if_true, zero_smul, zero_add,
+    OMA.S_mo_296493.unipotentLog, add_sub_cancel_right]
+  apply sum_congr rfl
+  intro m hm
+  have hm' : m ≠ 0 := by have := mem_Ico.mp hm; omega
+  have he : m + 1 = (m - 1) + 2 := by omega
+  rw [if_neg hm', Algebra.algebraMap_self_apply, he, pow_add, neg_one_sq, mul_one]
+
+private theorem inverse_at {B : Type} [CommRing B] [Algebra ℚ B]
+    (x : B) (N : ℕ) (hp : 1 ≤ N) (hn : x ^ N = 0) :
+    let l := OMA.S_mo_296493.unipotentLog N (x + 1)
+    l ^ N = 0 ∧ OMA.S_mo_296493.unipotentExp N l 1 = x + 1 := by
+  let : UniformSpace B := ⊥
+  let hx : HasEval x := IsNilpotent.isTopologicallyNilpotent ⟨N, hn⟩
+  let e := PowerSeries.aeval (R := ℚ) hx
+  let l := OMA.S_mo_296493.unipotentLog N (x + 1)
+  have hl : e (PowerSeries.log ℚ) = l := eval_log hx hn hp
+  have hlN : l ^ N = 0 := by
+    obtain ⟨g, hg⟩ := X_dvd_iff.mpr (constantCoeff_log (A := ℚ))
+    rw [← hl, hg, map_mul, mul_pow, eval_X hx, hn, zero_mul]
+  refine ⟨hlN, ?_⟩
+  have ha := HasSubst.log (A := ℚ)
+  have hc := PowerSeries.comp_aeval (ha.hasEval (S := ℚ)) (PowerSeries.continuous_aeval hx)
+  have he := DFunLike.congr_fun hc (PowerSeries.exp ℚ)
+  change e (PowerSeries.aeval (ha.hasEval (S := ℚ)) (PowerSeries.exp ℚ)) = _ at he
+  rw [← PowerSeries.substAlgHom_eq_aeval ha] at he
+  simp only [coe_substAlgHom ha] at he
+  rw [exp_subst_log, map_add, map_one, eval_X hx] at he
+  rw [eval_sum _ (show (e (PowerSeries.log ℚ)) ^ N = 0 by rw [hl, hlN])] at he
+  simpa [l, hl, coeff_exp, OMA.S_mo_296493.unipotentExp, add_comm] using he.symm
+
+open OMA.S_mo_296493
+
+private theorem exp_eq_nilpotent_exp {A : Type} [Ring A] [Algebra ℚ A]
+    {l : A} {N : ℕ} (h : l ^ N = 0) (t : ℚ) :
+    unipotentExp N l t = IsNilpotent.exp (t • l) := by
+  have ht : (t • l) ^ N = 0 := by rw [smul_pow, h, smul_zero]
+  rw [IsNilpotent.exp_eq_sum ht, unipotentExp]
+  apply sum_congr rfl
   intro k _
-  rw [Polynomial.derivative_pow, Nat.factorial_succ]
-  have hk1 : ((k + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)
-  rw [smul_eq_C_mul, smul_eq_C_mul]
-  simp only [Nat.add_sub_cancel]
-  have hscalar : C ((1 : ℚ) / ((k + 1) * Nat.factorial k : ℕ)) * C ((k + 1 : ℕ) : ℚ) =
-      C ((1 : ℚ) / (Nat.factorial k : ℚ)) := by
-    rw [← map_mul]
-    congr 1
-    push_cast
-    field_simp [hk1]
-  calc C ((1 : ℚ) / ((k + 1) * Nat.factorial k : ℕ)) *
-        (C ((k + 1 : ℕ) : ℚ) * logPoly (M + 1) ^ k * derivative (logPoly (M + 1)))
-      = (C ((1 : ℚ) / ((k + 1) * Nat.factorial k : ℕ)) * C ((k + 1 : ℕ) : ℚ)) *
-          logPoly (M + 1) ^ k * derivative (logPoly (M + 1)) := by ring
-    _ = C ((1 : ℚ) / (Nat.factorial k : ℚ)) * logPoly (M + 1) ^ k * derivative (logPoly (M + 1)) := by
-          rw [hscalar]
+  rw [smul_pow, smul_smul, div_eq_mul_inv, mul_comm]
 
-private lemma X_pow_dvd_of_coeff_zero (N : ℕ) (P : ℚ[X])
-    (hP : ∀ j : ℕ, j < N → P.coeff j = 0) : (X : ℚ[X]) ^ N ∣ P := by
-  rw [P.as_sum_support_C_mul_X_pow]
-  refine Finset.dvd_sum fun k hk => ?_
-  have hne : P.coeff k ≠ 0 := Polynomial.mem_support_iff.mp hk
-  have hge : N ≤ k := by
-    by_contra hlt
-    exact hne (hP k (by omega))
-  exact dvd_mul_of_dvd_right (pow_dvd_pow X hge) _
+private theorem exp_zero {A : Type} [Ring A] [Algebra ℚ A] (l : A)
+    {N : ℕ} (hp : 1 ≤ N) : unipotentExp N l 0 = 1 := by
+  rw [unipotentExp, ← Nat.Ico_zero_eq_range,
+    sum_eq_sum_Ico_succ_bot (by omega : 0 < N)]
+  simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, one_smul]
+  rw [sum_eq_zero, add_zero]
+  intro k hk
+  have hk' : k ≠ 0 := by have := mem_Ico.mp hk; omega
+  simp [zero_pow hk']
 
-private lemma X_pow_dvd_expLogPoly_sub (M : ℕ) :
-    (X : ℚ[X]) ^ (M + 1) ∣ expLogPoly (M + 1) - (1 + X) := by
-  have hdvd_diff : (X : ℚ[X]) ^ M ∣
-      (1 + X) * Polynomial.derivative (expLogPoly (M + 1)) - expLogPoly (M + 1) := by
-    rw [deriv_expLogPoly M, mul_comm (1 + X), mul_assoc,
-      mul_comm (derivative (logPoly (M + 1))), deriv_logPoly M, geom_sum_neg_X M]
-    have halg : (expLogPoly (M + 1) - ((1 : ℚ) / (Nat.factorial M : ℚ)) • logPoly (M + 1) ^ M) *
-          (1 - (-X : ℚ[X]) ^ M) - expLogPoly (M + 1) =
-        -(expLogPoly (M + 1) * (-X : ℚ[X]) ^ M) -
-          (((1 : ℚ) / (Nat.factorial M : ℚ)) • logPoly (M + 1) ^ M) *
-            (1 - (-X : ℚ[X]) ^ M) := by ring
-    rw [halg]
-    have h1 : (X : ℚ[X]) ^ M ∣ (-X : ℚ[X]) ^ M := by
-      rw [neg_eq_neg_one_mul, mul_pow]
-      exact dvd_mul_left _ _
-    have h2 : (X : ℚ[X]) ^ M ∣ ((1 : ℚ) / (Nat.factorial M : ℚ)) • logPoly (M + 1) ^ M := by
-      rw [smul_eq_C_mul]
-      exact dvd_mul_of_dvd_right (pow_dvd_pow_of_dvd (X_dvd_logPoly (M + 1)) M) _
-    exact dvd_sub (dvd_neg.mpr (dvd_mul_of_dvd_right h1 _)) (dvd_mul_of_dvd_left h2 _)
-  have hcoeff_zero : ∀ j : ℕ, j < M →
-      ((1 + X) * Polynomial.derivative (expLogPoly (M + 1)) - expLogPoly (M + 1)).coeff j = 0 := by
-    intro j hj
-    obtain ⟨r, hr⟩ := hdvd_diff
-    rw [hr, Polynomial.coeff_X_pow_mul']
-    have hnot : ¬ M ≤ j := by omega
-    simp [hnot]
-  have hrec : ∀ j : ℕ, j < M →
-      ((j + 1 : ℕ) : ℚ) * (expLogPoly (M + 1)).coeff (j + 1) +
-        (((j : ℚ) - 1) * (expLogPoly (M + 1)).coeff j) = 0 := by
-    intro j hj
-    have h0 := hcoeff_zero j hj
-    rw [add_mul, one_mul, Polynomial.coeff_sub, Polynomial.coeff_add,
-      Polynomial.coeff_derivative] at h0
-    cases j with
-    | zero =>
-      rw [Polynomial.coeff_X_mul_zero] at h0
-      push_cast at h0 ⊢
-      linarith
-    | succ k =>
-      rw [Polynomial.coeff_X_mul, Polynomial.coeff_derivative] at h0
-      push_cast at h0 ⊢
-      linarith
-  have hc0 : (expLogPoly (M + 1)).coeff 0 = 1 := by
-    unfold expLogPoly
-    rw [Polynomial.finsetSum_coeff, Finset.sum_range_succ']
-    have hrest : ∑ k ∈ Finset.range M,
-        (((1 : ℚ) / (Nat.factorial (k + 1) : ℚ)) • logPoly (M + 1) ^ (k + 1)).coeff 0 = 0 := by
-      apply Finset.sum_eq_zero
-      intro k _
-      have hdvd : (X : ℚ[X]) ∣ logPoly (M + 1) ^ (k + 1) :=
-        dvd_trans (X_dvd_logPoly (M + 1)) (dvd_pow_self _ (Nat.succ_ne_zero k))
-      obtain ⟨r, hr⟩ := hdvd
-      rw [Polynomial.coeff_smul, hr, Polynomial.coeff_X_mul_zero, smul_zero]
-    rw [hrest, zero_add]
-    simp
-  apply X_pow_dvd_of_coeff_zero
-  intro j
-  induction j with
-  | zero =>
-    intro _
-    simp [hc0]
-  | succ k ih =>
-    intro hk
-    cases k with
-    | zero =>
-      have h1 := hrec 0 (by omega)
-      rw [hc0] at h1
-      push_cast at h1
-      have hc1 : (expLogPoly (M + 1)).coeff 1 = 1 := by linarith
-      simp [hc1, Polynomial.coeff_one]
-    | succ m =>
-      have hm := ih (by omega)
-      have hcm : (expLogPoly (M + 1)).coeff (m + 1) = (if m = 0 then 1 else 0) := by
-        cases m with
-        | zero =>
-          simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_one,
-            Polynomial.coeff_X] at hm
-          norm_num at hm
-          simp only [↓reduceIte]
-          linarith
-        | succ m' =>
-          simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_one,
-            Polynomial.coeff_X] at hm
-          have hne1 : 1 ≠ m' + 1 + 1 := by omega
-          simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, hne1] at hm ⊢
-          linarith
-      have hstep := hrec (m + 1) (by omega)
-      have hcm_eq : ((m + 1 : ℕ) : ℚ) - 1 = (m : ℚ) := by push_cast; ring
-      have hprod0 : (((m + 1 : ℕ) : ℚ) - 1) * (expLogPoly (M + 1)).coeff (m + 1) = 0 := by
-        rw [hcm_eq, hcm]
-        split_ifs with h0
-        · subst h0; simp
-        · simp
-      rw [hprod0, add_zero] at hstep
-      have hne : ((m + 2 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-      have hc_next : (expLogPoly (M + 1)).coeff (m + 2) = 0 :=
-        (mul_eq_zero.mp hstep).resolve_left hne
-      have hne2 : 1 ≠ m + 2 := by omega
-      simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_one,
-        Polynomial.coeff_X, hc_next, hne2]
-      simp
+private theorem exp_add {A : Type} [Ring A] [Algebra ℚ A] {l : A}
+    {N : ℕ} (h : l ^ N = 0) (s t : ℚ) :
+    unipotentExp N l (s + t) = unipotentExp N l s * unipotentExp N l t := by
+  simp only [exp_eq_nilpotent_exp h, add_smul]
+  apply IsNilpotent.exp_add_of_commute (((Commute.refl l).smul_left s).smul_right t)
+  all_goals exact ⟨N, by rw [smul_pow, h, smul_zero]⟩
 
+private theorem map_unipotentLog {B A : Type} [Ring B] [Ring A] [Algebra ℚ B] [Algebra ℚ A]
+    (e : B →ₐ[ℚ] A) (N : ℕ) (u : B) :
+    e (unipotentLog N u) = unipotentLog N (e u) := by
+  simp [unipotentLog, map_smul]
+
+private theorem map_unipotentExp {B A : Type} [Ring B] [Ring A] [Algebra ℚ B] [Algebra ℚ A]
+    (e : B →ₐ[ℚ] A) (N : ℕ) (l : B) (t : ℚ) :
+    e (unipotentExp N l t) = unipotentExp N (e l) t := by
+  simp [unipotentExp, map_smul]
+
+end OMA.UnipotentAux
+
+open scoped IsMulCommutative in
+open OMA.S_mo_296493 OMA.UnipotentAux in
 theorem OMA.solution : type_of% @OMA.S_mo_296493.main := by
-  intro A _ _ N u hN hu
-  cases N with
-  | zero => omega
-  | succ M =>
-    dsimp only
-    have haeval_log : Polynomial.aeval (u - 1) (logPoly (M + 1)) = unipotentLog (M + 1) u := by
-      unfold logPoly unipotentLog
-      simp [map_sum, map_smul, map_pow]
-    have haeval_exp : Polynomial.aeval (u - 1) (expLogPoly (M + 1)) =
-        unipotentExp (M + 1) (unipotentLog (M + 1) u) 1 := by
-      unfold expLogPoly unipotentExp
-      simp [map_sum, map_smul, map_pow, haeval_log]
-    have hLN : (unipotentLog (M + 1) u) ^ (M + 1) = 0 := by
-      obtain ⟨r, hr⟩ := X_dvd_logPoly (M + 1)
-      have hpow : (logPoly (M + 1)) ^ (M + 1) = X ^ (M + 1) * r ^ (M + 1) := by rw [hr, mul_pow]
-      rw [← haeval_log, ← map_pow, hpow, map_mul, map_pow, Polynomial.aeval_X, hu, zero_mul]
-    have hLge : ∀ m : ℕ, M + 1 ≤ m → (unipotentLog (M + 1) u) ^ m = 0 := by
-      intro m hm
-      have : m = (M + 1) + (m - (M + 1)) := by omega
-      rw [this, pow_add, hLN, zero_mul]
-    refine ⟨hLN, ?_, ?_, ?_⟩
-    · unfold unipotentExp
-      rw [Finset.sum_range_succ']
-      simp
-    · intro s t
-      unfold unipotentExp
-      rw [Finset.sum_mul]
-      simp_rw [Finset.mul_sum, smul_mul_smul_comm, ← pow_add]
-      have hdouble :
-          ∑ i ∈ Finset.range (M + 1), ∑ j ∈ Finset.range (M + 1),
-              ((s ^ i / (Nat.factorial i : ℚ)) * (t ^ j / (Nat.factorial j : ℚ))) •
-                (unipotentLog (M + 1) u) ^ (i + j) =
-            ∑ k ∈ Finset.range (M + 1),
-              (∑ p ∈ Finset.antidiagonal k,
-                (s ^ p.1 / (Nat.factorial p.1 : ℚ)) * (t ^ p.2 / (Nat.factorial p.2 : ℚ))) •
-                (unipotentLog (M + 1) u) ^ k := by
-        have h1 :
-            ∑ i ∈ Finset.range (M + 1), ∑ j ∈ Finset.range (M + 1),
-                ((s ^ i / (Nat.factorial i : ℚ)) * (t ^ j / (Nat.factorial j : ℚ))) •
-                  (unipotentLog (M + 1) u) ^ (i + j) =
-              ∑ p ∈ (Finset.range (M + 1) ×ˢ Finset.range (M + 1)).filter (fun p => p.1 + p.2 < M + 1),
-                ((s ^ p.1 / (Nat.factorial p.1 : ℚ)) * (t ^ p.2 / (Nat.factorial p.2 : ℚ))) •
-                  (unipotentLog (M + 1) u) ^ (p.1 + p.2) := by
-          rw [← Finset.sum_product']
-          symm
-          apply Finset.sum_subset (Finset.filter_subset _ _)
-          intro p hp hpnot
-          simp only [Finset.mem_filter, not_and, not_lt] at hpnot
-          have hge : M + 1 ≤ p.1 + p.2 := hpnot hp
-          rw [hLge _ hge, smul_zero]
-        rw [h1]
-        have hfiber :
-            ((Finset.range (M + 1) ×ˢ Finset.range (M + 1)).filter (fun p => p.1 + p.2 < M + 1)) =
-              (Finset.range (M + 1)).biUnion Finset.antidiagonal := by
-          ext ⟨i, j⟩
-          simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range, Finset.mem_biUnion,
-            Finset.mem_antidiagonal]
-          constructor
-          · rintro ⟨⟨_, _⟩, hij⟩
-            exact ⟨i + j, hij, rfl⟩
-          · rintro ⟨k, hk, rfl⟩
-            exact ⟨⟨by omega, by omega⟩, hk⟩
-        rw [hfiber, Finset.sum_biUnion]
-        · apply Finset.sum_congr rfl
-          intro k _
-          rw [Finset.sum_smul]
-          apply Finset.sum_congr rfl
-          intro p hp
-          rw [Finset.mem_antidiagonal.mp hp]
-        · intro k₁ _ k₂ _ hne
-          change Disjoint (Finset.antidiagonal k₁) (Finset.antidiagonal k₂)
-          rw [Finset.disjoint_left]
-          intro p hp1 hp2
-          exact hne ((Finset.mem_antidiagonal.mp hp1).symm.trans (Finset.mem_antidiagonal.mp hp2))
-      rw [hdouble]
-      apply Finset.sum_congr rfl
-      intro k _
-      congr 1
-      rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j =>
-        (s ^ i / (Nat.factorial i : ℚ)) * (t ^ j / (Nat.factorial j : ℚ)))]
-      rw [add_pow, div_eq_mul_inv, Finset.sum_mul]
-      apply Finset.sum_congr rfl
-      intro i hi
-      have hik : i ≤ k := Nat.le_of_lt_succ (Finset.mem_range.mp hi)
-      have hchoose := Nat.choose_mul_factorial_mul_factorial hik
-      have hcast : ((k.choose i : ℚ) * (Nat.factorial i : ℚ) * (Nat.factorial (k - i) : ℚ)) =
-          (Nat.factorial k : ℚ) := by exact_mod_cast hchoose
-      have hfi : (Nat.factorial i : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero i)
-      have hfki : (Nat.factorial (k - i) : ℚ) ≠ 0 :=
-        Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (k - i))
-      have hfk : (Nat.factorial k : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
-      have hch : (k.choose i : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.choose_pos hik).ne'
-      rw [← hcast]
-      field_simp [hfi, hfki, hch]
-    · obtain ⟨r, hr⟩ := X_pow_dvd_expLogPoly_sub M
-      have hsub : Polynomial.aeval (u - 1) (expLogPoly (M + 1) - (1 + X)) = 0 := by
-        rw [hr, map_mul, map_pow, Polynomial.aeval_X, hu, zero_mul]
-      rw [map_sub, map_add, map_one, Polynomial.aeval_X, haeval_exp] at hsub
-      have h1 : (1 : A) + (u - 1) = u := by abel
-      rw [h1] at hsub
-      exact sub_eq_zero.mp hsub
+  intro A _ _ N u hp hn
+  let B := Algebra.adjoin ℚ ({u - 1} : Set A)
+  let x : B := ⟨u - 1, Algebra.subset_adjoin (Set.mem_singleton _)⟩
+  let e : B →ₐ[ℚ] A := B.val
+  have hx : x ^ N = 0 := Subtype.ext hn
+  have hu : e (x + 1) = u := sub_add_cancel u 1
+  obtain ⟨hL, he⟩ := inverse_at x N hp hx
+  have hL' := congrArg e hL
+  rw [map_pow, map_unipotentLog, hu, map_zero] at hL'
+  have he' := congrArg e he
+  rw [map_unipotentExp, map_unipotentLog, hu] at he'
+  exact ⟨hL', exp_zero _ hp, exp_add hL', he'⟩

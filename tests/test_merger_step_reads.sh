@@ -12,7 +12,18 @@ policy=base/.github/merger-step-reads
 echo 'shadow 1 4102444800' > "$policy"
 now=$(date +%s)
 step_read_budget "$now" 9900 10000 "$((now+1800))" 100
-[[ $(step_read_mode 1) == shadow ]] && ! step_read_mode 2
+expect_shadow() {
+  local mode
+  mode=$(step_read_mode 1)
+  [[ $mode == shadow ]]
+}
+expect_fallback() {
+  local rc=0
+  { step_read_mode "$1" || rc=$?; } > mode.out
+  [[ $rc == 1 && ! -s mode.out ]] || { echo "slot $1: expected fallback, got exit $rc" >&2; exit 1; }
+}
+expect_shadow
+expect_fallback 2
 # A small allowance, incomplete sample or changed installation credential falls back.
 step_read_budget "$now" 500 1000 "$((now+1800))" 500; [[ ! -e step-read-until ]]
 step_read_budget "$((now+15))" 9900 10000 "$((now+1800))" 100; [[ ! -e step-read-until ]]
@@ -20,9 +31,13 @@ unset STEP_READ_PAUSE
 step_read_budget "$now" 9900 10000 "$((now+1800))" 99; [[ ! -e step-read-until ]]
 unset STEP_READ_PAUSE
 step_read_budget "$now" 9900 10000 "$((now+1800))" 100
-echo replacement > new-token; mv new-token "$OMA_TOKEN_FILE"; ! step_read_mode 1
+expect_shadow
+echo replacement > new-token; mv new-token "$OMA_TOKEN_FILE"
+expect_fallback 1
 step_read_budget "$now" 9900 10000 "$((now+1800))" 100
-touch budget_low; ! step_read_mode 1; rm budget_low
+expect_shadow
+touch budget_low; expect_fallback 1; rm budget_low
+expect_shadow
 
 head=0123456789abcdef0123456789abcdef01234567
 url=https://github.com/owner/repo/actions/runs/100
@@ -70,7 +85,7 @@ echo 'Tphases=pr=0 end=0'
 WORKER
 check() {
   local attempt=$1 rest=$2 expected=$3 reads=$4
-  rm -f done/pr.*; : > calls; echo "$rest" > rest-result
+  rm -f done/pr.* observed; : > calls; echo "$rest" > rest-result
   (set +e; verdict 100 "$head" "$attempt" "$url" 0 1 success 'check-proof #7' '') >/dev/null
   [[ $(cat observed) == "$expected" && $(paste -sd, calls) == "$reads" ]]
 }
@@ -120,6 +135,7 @@ echo 'Passed bounded workflow step verification, budget and ordinary fallback.'
     created_at:"2026-11-28T12:34:56Z",user:{login:"author"},labels:[{name:"test",id:9}],merged:false,merged_at:null}' > "$ROOT/ordinary-pr.json"
   printf '%s\n' '{"verdict":"accepted"}' > artifact/verdict.json
   check_pr() {
+    rm -f pr.json
     : > "$ROOT/pr-calls"; : > "$ROOT/pr-phases"
     read_current_review_pr
     [[ $(paste -sd, "$ROOT/pr-calls") == "$1" && $(cat "$ROOT/pr-phases") == "$2" ]]

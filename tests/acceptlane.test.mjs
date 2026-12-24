@@ -14,7 +14,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { D1SubmitStore } from "../lib/submitstore.ts";
-import { PR_LEDGER_SCHEMA, resetAcceptSchema, resetAcceptUnmirrored } from "../lib/acceptshadow.ts";
+import { PR_LEDGER_FROM_ALTER, PR_LEDGER_SCHEMA, resetAcceptSchema, resetAcceptUnmirrored } from "../lib/acceptshadow.ts";
 import { LANE_ACTIONS, LANE_RATE_TABLE, LANE_SKIP_TABLE, laneGate, laneKeyName, laneMode, lanePolicy, laneRejections, parseLaneKeys, takeLaneRate } from "../lib/acceptlane.ts";
 import { canonicalJson, parseReceiptKeys, verifyReceipt } from "../lib/hzreceipt.ts";
 
@@ -97,7 +97,13 @@ async function setup(rows = [[60, "proofs/a.lean"], [61, "proofs/b.lean"], [62, 
   // the PR ledger (pr_ledger_c9_rows, pr_ledger_c9_head: the queue's pr_ledger_put), seeded and fresh, no open pull request:
   // known for every receipt here, as tests/acceptshadow.test.mjs setup
   for (const q of PR_LEDGER_SCHEMA) db.exec(q);
-  db.prepare("INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, updated_at) VALUES (1, 1, NULL, 1, 1, NULL, 1, 1, ?, ?)").run(ISO(0), ISO(0));
+  // (a head the migrations made (0017 is a no-op since contract 12): its from_at column, as the Worker's first use adds it)
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('pr_ledger_c9_head') WHERE name = 'from_at'").get()) db.exec(PR_LEDGER_FROM_ALTER);
+  db.prepare("INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, updated_at, from_at) VALUES (1, 1, NULL, 1, 1, 0, 1, 1, ?, ?, '2000-01-01T00:00:00.000Z')").run(ISO(0), ISO(0));
+  // (a head seeded by contract 12: its c12_gen = done_gen, as a contract-12 seed's final chunk leaves it (round 3,
+  // lib/acceptshadow.ts ledgerSeededC12); added when the head came from the migrations, as the Worker's first use adds it)
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('pr_ledger_c9_head') WHERE name = 'c12_gen'").get()) db.exec("ALTER TABLE pr_ledger_c9_head ADD COLUMN c12_gen INTEGER");
+  db.exec("UPDATE pr_ledger_c9_head SET c12_gen = done_gen");
   // (shadow-accept r3: the credit at acceptance is armed only once sub_meta 'accept_credit_on' is ACCEPT_CREDIT_ARM_MS old)
   db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('accept_credit_on', ?)").run(ISO(-86_400_000));
   return { db, dbx };
@@ -169,7 +175,7 @@ test("policy and gate: the five actions only, lane claim ids only; the claim cap
     }
   }
   for (const a of ["release", "credit", "owed", "verdict", "main_sync", "main_invalidate", "purge_candidates", "purge_confirm", "blockers",
-    "mirror_pending", "mirrored", "pr_ledger_put", "recheck", "accept_summary", "", undefined, 5]) {
+    "mirror_pending", "mirrored", "mirror_requeue", "pr_ledger_put", "recheck", "accept_summary", "", undefined, 5]) {
     const r = G({ action: a, claim: CLAIM });
     assert.deepEqual([r.ok, r.status, r.error], [false, 403, "lane_action_refused"], String(a));
   }
@@ -255,7 +261,7 @@ test("route: a valid lane key is refused every action outside its scope, logged 
   const [res, logs] = await quietly(async () => {
     const out = [];
     for (const b of [{ action: "release", seq: 60 }, { action: "credit", results: [{ seq: 60, credit: "ok" }] }, { action: "owed", limit: 10 },
-      { action: "main_sync", commit: ENV }, { action: "mirrored", seqs: [60], mirror_sha: ENV }, { action: "mirror_pending", limit: 10 },
+      { action: "main_sync", commit: ENV }, { action: "mirrored", seqs: [60], mirror_sha: ENV }, { action: "mirror_requeue", seqs: [60], reason: "already_proved:test" }, { action: "mirror_pending", limit: 10 },
       { action: "pr_ledger_put", through_at: ISO(0), rows: [] }, { action: "recheck", results: [{ seq: 60, match: false }] },
       { action: "accept_summary" }, { action: "purge_confirm", confirmed: [] }]) out.push([b.action, ...(await post(b))]);
     out.push(["report landed", ...(await post({ action: "report", claim: CLAIM, results: [{ seq: 60, outcome: "landed", sha: ENV }] }))]);
@@ -553,6 +559,24 @@ test("strictN filters the starvation guard's rows too: an oversized starved subm
   assert.ok(db.prepare("SELECT v FROM sub_meta WHERE k = 'starved_at'").get().v > ISO(-60_000), "the guard's turn spent on it");
 });
 
+test("a lane claim never takes a submission with a receipt lapsed twice; a [site] claim still does", async () => {
+  // subB's second file lapsed twice, subC's once; subD's is starved and overdue as well (the starvation guard's rows).
+  const { db, store } = await storeWith([["subA", 1], ["subB", 2], ["subC", 1], ["subD", 1]]);
+  const lapse = (seq, n) => db.prepare("INSERT INTO sub_lapses (seq, n, last_at) VALUES (?, ?, ?)").run(seq, n, ISO(-3600_000));
+  lapse(1002, 2); lapse(1003, 1); lapse(1004, 2);
+  db.prepare("INSERT INTO sub_keeps (seq, n, since, last_at, kept, first_at) VALUES (1004, 1, ?, ?, 1, ?)")
+    .run(ISO(-50 * 3600_000), ISO(-30 * 3600_000), ISO(-50 * 3600_000));
+  for (const [i, laneSkip] of ["live", "shadow"].entries()) {
+    const got = await store.claim(50, 1e9, `c2026121812000${i}hzl0a1b2c5${i}`, 3600, NOW, ISO(0), { noLocal: true, laneSkip, strictN: true });
+    assert.deepEqual(got.map((f) => f.seq).sort((a, b) => a - b), [1000, 1003], laneSkip);
+    db.exec("UPDATE sub_queue SET state = 'queued', claim = NULL, claim_until = NULL WHERE seq IN (1000, 1003)");
+  }
+  // left queued, with their lapses, for the [site] lanes
+  assert.deepEqual(db.prepare("SELECT seq FROM sub_queue WHERE state = 'queued' AND seq IN (1001, 1002, 1004) ORDER BY seq").all().map((r) => r.seq), [1001, 1002, 1004]);
+  const site = await store.claim(50, 1e9, "c20261218120009123456", 3600, NOW, ISO(0), { noLocal: true });
+  assert.deepEqual(site.map((f) => f.seq), [1004], "claimed alone, as LAPSES_ALONE says");
+});
+
 // a store with submissions queued, each [name, handle, [path...]], receipts in that order (seq from 3000); main_files: the
 // fixture's statements/s1.lean (setup) plus `onMain` [path, load_gen] rows
 async function storePaths(subs, onMain = []) {
@@ -683,9 +707,11 @@ test("a D1 where af4eeec's 0007 (0009 on r3) ran (sub_lane_skip without mode): t
   // af4eeec's 0007 (0009 on r3), as it may have run on a D1 (the shape before marks had a mode), with one mark it wrote (mode unknown)
   const AF4EEEC_0009 = "CREATE TABLE IF NOT EXISTS sub_lane_skip (seq INTEGER PRIMARY KEY, at TEXT NOT NULL, claim TEXT NOT NULL);";
   const dir = new URL("../migrations/submissions/", import.meta.url);
-  // (the lane's later ones: 0008; not those that ALTER sub_accept, 0015: they need 0002, which this D1 never had)
+  // (the lane's later ones: 0008; not those that ALTER sub_accept, 0015: they need 0002, which this D1 never had; nor
+  // those that only index sub_queue, 0021: the schema creates sub_queue after these run)
   const later = readdirSync(dir).filter((f) => /^\d{4}_.*\.sql$/.test(f) && f > "0007_~"
-    && !/^ALTER TABLE sub_accept /m.test(readFileSync(new URL(f, dir), "utf8"))).sort();
+    && !/^ALTER TABLE sub_accept /m.test(readFileSync(new URL(f, dir), "utf8"))
+    && !/^CREATE INDEX IF NOT EXISTS \w+ ON sub_queue /m.test(readFileSync(new URL(f, dir), "utf8"))).sort();
   const { db, dbx } = await setup(undefined, (x) => {
     x.exec(AF4EEEC_0009);
     x.prepare("INSERT INTO sub_lane_skip (seq, at, claim) VALUES (62, ?, ?)").run(ISO(-60_000), CLAIM);

@@ -1,0 +1,14 @@
+{
+  "id": "hypercube-queue-number-logarithmic-deficit",
+  "title": "Logarithmic deficit in the queue number of the binary hypercube",
+  "statement": "For each integer $n\\ge 1$, let $Q_n$ have vertex set $\\{0,1\\}^n$ and one edge between each pair of strings that differ in exactly one coordinate. Its queue number $q(Q_n)$ is the least number of edge classes in a single total vertex order such that no class contains edges $ad$ and $bc$ with $a\\lt b\\lt c\\lt d$. Do there exist a real constant $C>0$ and an integer $N\\ge 2$ such that $q(Q_n)\\ge n-C\\log_2 n$ for every $n\\ge N$?",
+  "why_open": "Sergey Pupyrev's Open Problems in Linear Graph Layouts asks this asymptotic lower-bound question. Gregor, Škrekovski, and Vukašinović proved a lower bound of $(1/2-o(1))n$ and an upper bound of $n-\\lfloor\\log_2 n\\rfloor$, with a sharper upper bound in Theorem 3.2 for some dimensions. A positive answer would give $n-q(Q_n)=\\Theta(\\log n)$. The folded hypercube and the strict queue number concern different parameters.",
+  "references": [
+    "https://spupyrev.github.io/layoutproblems.html#queue-number-of-hypercubes",
+    "https://doi.org/10.1137/100813865",
+    "https://doi.org/10.1016/j.dam.2025.11.024",
+    "https://doi.org/10.1080/23799927.2026.2721274"
+  ],
+  "fields": ["Graph Theory", "Combinatorics"],
+  "proposer": "rpinho"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "lennard-jones-cluster-ground-state",
+  "title": "Global minimum of the 13-atom Lennard–Jones cluster",
+  "statement": "Consider $N=13$ distinct points $x_1,\\ldots,x_{13}$ in $\\mathbb R^3$. For $i\\ne j$ put $r_{ij}=\\lVert x_i-x_j\\rVert_2$. In units where the Lennard–Jones length and energy parameters both equal one, the energy of the free cluster is\n$$E(x_1,\\ldots,x_{13})=4\\sum_{1\\le i\\lt j\\le 13}\\bigl(r_{ij}^{-12}-r_{ij}^{-6}\\bigr).$$\n**Question.** Is the global minimum of $E$ attained by the relaxed icosahedral cluster (one central point and twelve points near the vertices of a regular icosahedron), with putative minimum energy $\\approx -44.326801$? A solution must give a lower bound valid for every configuration that matches the energy of an exhibited configuration (or exhibit a configuration of lower energy).",
+  "why_open": "Hoare and Pal studied the finite-cluster ground-state problem in 1971, and the 13-atom icosahedron has been the putative minimum ever since; Wales and Doye's basin-hopping search (1997) confirmed it numerically among much larger tables of putative optima. Kuznetsov and Sahinidis (2025) distinguish putative optima from global certificates and explain why an earlier claimed certificate fails even at seven atoms. Lecomte (2026) tightened bounds on cluster diameter, and a 2026 preprint reports an exact global optimum at seven atoms. No certificate of global optimality is known for 13 atoms. (The 8-atom case is listed separately in the physics problems.)",
+  "references": [
+    "https://doi.org/10.1038/physci230005a0",
+    "https://arxiv.org/abs/cond-mat/9803344",
+    "https://doi.org/10.1007/s10898-025-01476-7",
+    "https://arxiv.org/abs/2607.09555",
+    "https://arxiv.org/abs/2611.09925"
+  ],
+  "fields": [
+    "Potential Theory",
+    "Geometry"
+  ],
+  "authors": [
+    "M. R. Hoare",
+    "P. Pal"
+  ],
+  "year": 1971,
+  "proposer": "rpinho"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "odd-exponential-energy-transition",
+  "title": "The global endpoint transition for odd exponential-energy configurations",
+  "statement": "For each odd $k\\ge3$, minimize the sum of $e^{-|x_i-x_j|^q}$ over all unordered index pairs of $k$ points of $[0,1]$, allowing coincidences. The balanced endpoint configuration first attains the global minimum at the universal exponent $q_*$ determined by $2e^{-2^{-q_*}}=1+e^{-1}$. Every minimizer uses only the endpoints for $q>q_*$. ",
+  "why_open": "Emmerich poses the global assertion as Conjecture A.1 of arXiv:2603.28179v2. Proposition 5.1 gives the crossing of the one-midpoint and balanced endpoint branches. The exclusion of other configurations is the open part.",
+  "references": [
+    "https://arxiv.org/html/2603.28179v2",
+    "https://arxiv.org/abs/2603.28179v2"
+  ],
+  "fields": [
+    "Analysis",
+    "Calculus of Variations"
+  ],
+  "authors": [
+    "Michael T. M. Emmerich"
+  ],
+  "year": 2026,
+  "proposer": "JJYYY-JJY"
+}

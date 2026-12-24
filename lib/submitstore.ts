@@ -36,6 +36,14 @@ export const HOLD_RANGES = "((reason >= 'an earlier open batch from another auth
 const ACCEPT_NOT_KILLED = "NOT EXISTS (SELECT 1 FROM sub_meta WHERE k = 'accept_kill')";
 export const ACCEPT_CREDITABLE = (seq: string) => `${ACCEPT_NOT_KILLED} AND EXISTS (SELECT 1 FROM sub_accept ac WHERE ac.seq = ${seq} AND ac.would_credit = 1 AND ac.sig_ok = 1
   AND ac.key_id IS NOT NULL AND substr(ac.key_id, 1, 8) != 'hz1-test')`;
+/** Echoed from mirror_pending. Null identity fields support pre-binding legacy rows; comparisons remain exact. */
+export type MirrorAcceptance = { seq: number; claim: string | null; hzKeyId: string | null; hzSeq: number | null; acceptedAt: string };
+// Evaluate the supplied identities once per statement, then look up rows by their primary keys (up to 2000 rows).
+const MIRROR_ACCEPTANCES = `SELECT a.seq FROM json_each(?1) mi CROSS JOIN sub_accept a ON a.seq = json_extract(mi.value, '$.seq')
+  WHERE a.mirror_state = 'pending' AND json_extract(mi.value, '$.claim') IS a.claim
+    AND json_extract(mi.value, '$.hzKeyId') IS a.hz_key_id
+    AND json_extract(mi.value, '$.hzSeq') IS a.hz_seq
+    AND json_extract(mi.value, '$.acceptedAt') = a.accepted_at`;
 export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS sub_receipts (seq INTEGER PRIMARY KEY, received_at TEXT NOT NULL, handle TEXT NOT NULL, path TEXT NOT NULL,
      git_blob TEXT NOT NULL, sha256 TEXT NOT NULL, submission TEXT NOT NULL, sig_digest TEXT NOT NULL, prev_hash TEXT NOT NULL,
@@ -215,6 +223,8 @@ export const SECOND_TRY_NOTE = "waiting for a check alone: a check of it ran ove
  */
 export const LAPSES_ALONE = 2;
 export const LAPSES_ALONE_MAX = 2;
+// the accept lane's claim (opts.laneSkip) leaves out a submission with a receipt that lapsed this many times
+export const LANE_LAPSES_MAX = 2;
 const QUARANTINE_REASON = "quarantined: the batch job's claims of it lapsed with no report " +
   `${LAPSES_ALONE + LAPSES_ALONE_MAX} times, ${LAPSES_ALONE_MAX} of them while it was claimed alone (it may stop the job's runner); ` +
   "parked until a maintainer releases it";
@@ -411,6 +421,18 @@ const KEEP_COLUMNS: [string, string][] = [["kept", "INTEGER NOT NULL DEFAULT 0"]
 /** sub_blobs' later columns (init: ALTER TABLE ... ADD COLUMN, a constant default, so SQLite rewrites no row). */
 const BLOB_COLUMNS: [string, string][] = [["store", "TEXT NOT NULL DEFAULT 'd1'"]];
 /**
+ * What init() makes, by name, and one query that says whether all of it is there (tables, indexes, later columns, and a
+ * row in every table BACKFILLS fills): init() then ends after ONE round trip. As a statement each, the checks were 8 round
+ * trips on every isolate start (24,000 starts in 6 hours, 22 Dec); from a data centre far from the database they spent
+ * the desk's 2 s for the index of main (app/api/desk/next ON_MAIN_READ_MS): 503 main_index_unavailable.
+ */
+export const INIT_NAMES = [...SCHEMA.map((q) => /^\s*CREATE (?:TABLE|INDEX) IF NOT EXISTS (\w+)/.exec(q)?.[1] ?? "?"), "sub_keeps_lone"];
+const inList = (cols: [string, string][]) => cols.map(([c]) => `'${c}'`).join(", ");
+const INIT_DONE = `SELECT (SELECT COUNT(DISTINCT name) FROM sqlite_master WHERE type IN ('table', 'index') AND name IN (SELECT value FROM json_each(?1))) = ?2
+  AND (SELECT COUNT(*) FROM pragma_table_info('sub_keeps') WHERE name IN (${inList(KEEP_COLUMNS)})) = ${KEEP_COLUMNS.length}
+  AND (SELECT COUNT(*) FROM pragma_table_info('sub_blobs') WHERE name IN (${inList(BLOB_COLUMNS)})) = ${BLOB_COLUMNS.length}
+  ${BACKFILLS.map(([t]) => `AND EXISTS (SELECT 1 FROM ${t})`).join(" ")} AS done`;
+/**
  * Bodies kept in the bucket (sub_blobs.store = 'hf'): fetched at most BLOB_FETCH_CONCURRENCY at a time when a claim, a
  * credit or the purge reads them. A claimed submission with a body that cannot be served (the bucket fails, has no such
  * key, or answers other bytes than its hash) is given back to the queue, claimable again BLOB_RETRY_MINUTES later.
@@ -593,23 +615,51 @@ export const MAIN_HIST_KEEP = 500;
 const mainFresh = (c: string, t: string) => `NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND observed_at IS NOT NULL AND
   (observed_at > ${t} OR (observed_at = ${t} AND COALESCE(NULLIF(obs_commit, ''), commit_sha) <> ${c})))`;
 /**
- * The PR ledger's head and staging tables (contract 10: lib/acceptshadow.ts PR_LEDGER_SCHEMA and PR_LEDGER_EPOCH_ALTER,
- * the same statements; this module imports no values, tests/mainindex.test.mjs checks that they agree), created here
- * before a full load or an invalidation of the index of main resets the ledger (ledgerMainReset).
+ * The PR ledger's head and staging tables (contract 12: lib/acceptshadow.ts PR_LEDGER_SCHEMA, PR_LEDGER_EPOCH_ALTER,
+ * PR_LEDGER_FROM_ALTER and prLedgerC11Rollout, the same statements; this module imports no values,
+ * tests/acceptledger9.test.mjs and tests/acceptledger12.test.mjs check that they agree), created here before a full load
+ * or an invalidation of the index of main resets the ledger (ledgerMainReset). A head created before contract 11 gets
+ * its from_at column here (ensureLedgerHead) as in lib/acceptshadow.ts ensurePrLedgerSchema: the ADD COLUMN and the
+ * rollout's invalidation in one batch, "duplicate column" ignored (whichever runs first does both; migration 0017 is a
+ * no-op). ledgerMainReset clears from_at, as an invalidate does (contract 12, Neon P2: unknown until the next seed sets it).
+ * Its c12_gen column (contract 12, round 3: lib/acceptshadow.ts PR_LEDGER_C12_ALTER, the same SQL) is added here too when
+ * missing, "duplicate column" ignored (migration 0018 is a no-op).
  */
 export const PR_LEDGER_HEAD_DDL = `CREATE TABLE IF NOT EXISTS pr_ledger_c9_head (k INTEGER PRIMARY KEY CHECK (k = 1), gen INTEGER NOT NULL, next_part INTEGER,
      gen_parts INTEGER NOT NULL, gen_seed INTEGER NOT NULL, gen_base INTEGER, done_gen INTEGER NOT NULL, seeded INTEGER NOT NULL,
-     through_at TEXT, op TEXT, invalid_reason TEXT, invalid_at TEXT, updated_at TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 0)`;
+     through_at TEXT, op TEXT, invalid_reason TEXT, invalid_at TEXT, updated_at TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 0,
+     from_at TEXT, c12_gen INTEGER)`;
 export const PR_LEDGER_STAGE_DDL = `CREATE TABLE IF NOT EXISTS pr_ledger_c9_stage (gen INTEGER NOT NULL, path TEXT NOT NULL, filing_at TEXT, pr INTEGER,
      merged INTEGER NOT NULL, blob TEXT, PRIMARY KEY (gen, path)) WITHOUT ROWID`;
 const PR_LEDGER_EPOCH_ALTER_SQL = "ALTER TABLE pr_ledger_c9_head ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0";
+export const PR_LEDGER_C12_ALTER_SQL = "ALTER TABLE pr_ledger_c9_head ADD COLUMN c12_gen INTEGER";
+/**
+ * SQL: the invalidation epoch that follows `old` for an invalidation made at `at` (SQL expressions; at an ISO time):
+ * max(old + 1, at in milliseconds since 1970). lib/acceptshadow.ts ledgerEpochNext: the same SQL (contract 12, r16
+ * item 25; Codex + Neon review of c12 9c9cae7, P1: with epoch + 1 alone a restored backup brought back an old epoch, and
+ * the next invalidate reissued an epoch a delayed chunk had been prepared at, which was then accepted). The epoch never
+ * goes back: every epoch this code issues is at least the wall clock of its invalidation, so after a restore the first
+ * invalidate lands above every epoch issued before it, whatever the restored head holds. (at unreadable: old + 1.)
+ */
+export function ledgerEpochNextSql(old: string, at: string): string {
+  return `MAX(${old} + 1, COALESCE(CAST(ROUND((julianday(${at}) - 2440587.5) * 86400000) AS INTEGER), 0))`;
+}
+/** lib/acceptshadow.ts PR_LEDGER_FROM_ALTER and prLedgerC11Rollout(alter: true)'s invalidation (?1 op, ?2 at) and stage
+ *  DELETE (?1 op): the same SQL. */
+export const PR_LEDGER_FROM_ALTER_SQL = "ALTER TABLE pr_ledger_c9_head ADD COLUMN from_at TEXT";
+export const PR_LEDGER_FROM_ROLLOUT_SQL = [
+  `UPDATE pr_ledger_c9_head SET seeded = 0, next_part = NULL, op = ?1, invalid_reason = 'contract-11', invalid_at = ?2, updated_at = ?2,
+        epoch = ${ledgerEpochNextSql("epoch", "?2")} WHERE k = 1 AND from_at IS NULL`,
+  "DELETE FROM pr_ledger_c9_stage WHERE EXISTS (SELECT 1 FROM pr_ledger_c9_head WHERE k = 1 AND op = ?1)",
+];
 /** The head's invalid_reason when the index of main is loaded in full (main_sync reset) or invalidated (main_invalidate). */
 export const LEDGER_RESET_RELOAD = "main-reload", LEDGER_RESET_REWIND = "main-rewind";
 /**
  * The PR ledger made UNKNOWN, as its own invalidate does (lib/acceptshadow.ts prLedgerPut, contract 10): seeded = 0, no
  * generation open (next_part NULL; a seed or delta in flight is dead: its op is no longer the head's, its staged rows
- * go), epoch + 1 (every chunk prepared before it is refused stale_epoch); the head created when there is none (epoch 1:
- * a first seed read before it is refused too). gen, done_gen, through_at and the rows are kept: unknown until the
+ * go), a new epoch (ledgerEpochNextSql: max(epoch + 1, now in ms), never one issued before, even after a backup restore;
+ * every chunk prepared before it is refused stale_epoch); the head created when there is none (epoch: now in ms, so a
+ * first seed read before it, epoch 0, is refused too). gen, done_gen, through_at and the rows are kept: unknown until the
  * sender's next seed completes. Review P1-2 (Codex + Neon, 19 Dec 2026): after main was rewound, a retired merged path
  * read free until the sender's next cycle; so every full load of the index (main_sync reset: main rewritten, rolled
  * back, or a takeover) and every invalidation (main_invalidate) runs these IN ITS OWN BATCH, under `cond` (SQL: true
@@ -619,9 +669,9 @@ function ledgerMainReset(cond: string, op: string, reason: string, at: string): 
   return [
     `INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, op,
         invalid_reason, invalid_at, updated_at, epoch)
-       SELECT 1, 0, NULL, 0, 0, NULL, 0, 0, NULL, ${op}, ${reason}, ${at}, ${at}, 1 WHERE ${cond}
-     ON CONFLICT (k) DO UPDATE SET seeded = 0, next_part = NULL, op = excluded.op, invalid_reason = excluded.invalid_reason,
-       invalid_at = excluded.invalid_at, updated_at = excluded.updated_at, epoch = pr_ledger_c9_head.epoch + 1`,
+       SELECT 1, 0, NULL, 0, 0, NULL, 0, 0, NULL, ${op}, ${reason}, ${at}, ${at}, ${ledgerEpochNextSql("0", at)} WHERE ${cond}
+     ON CONFLICT (k) DO UPDATE SET seeded = 0, next_part = NULL, from_at = NULL, op = excluded.op, invalid_reason = excluded.invalid_reason,
+       invalid_at = excluded.invalid_at, updated_at = excluded.updated_at, epoch = ${ledgerEpochNextSql("pr_ledger_c9_head.epoch", at)}`,
     `DELETE FROM pr_ledger_c9_stage WHERE ${cond}`,
   ];
 }
@@ -672,18 +722,33 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     this.loneHours = opts.keepLoneHours && opts.keepLoneHours > 0 ? opts.keepLoneHours : KEEP_LONE_HOURS;
     this.maxHours = opts.keepMaxHours && opts.keepMaxHours > 0 ? opts.keepMaxHours : KEEP_MAX_HOURS;
   }
-  /** The PR ledger's head and staging tables (PR_LEDGER_HEAD_DDL), its epoch column added when missing: once per instance. */
+  /** The PR ledger's head and staging tables (PR_LEDGER_HEAD_DDL), its epoch and from_at columns added when missing: once
+   *  per instance. (from_at: ledgerMainReset names it; added with the contract-11 rollout's invalidation in one batch, as
+   *  lib/acceptshadow.ts ensurePrLedgerSchema does; a concurrent add by either fails as a whole and is ignored.) */
   private ensureLedgerHead(): Promise<void> {
     this.ledgerReady ??= (async () => {
       await this.db.batch([PR_LEDGER_HEAD_DDL, PR_LEDGER_STAGE_DDL].map((s) => this.db.prepare(s)));
       try { await this.db.prepare("SELECT epoch FROM pr_ledger_c9_head LIMIT 0").all(); } catch {
         try { await this.db.prepare(PR_LEDGER_EPOCH_ALTER_SQL).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
       }
+      try { await this.db.prepare("SELECT from_at FROM pr_ledger_c9_head LIMIT 0").all(); } catch {
+        const op = crypto.randomUUID(), at = new Date().toISOString();
+        try {
+          const [inv, unstage] = PR_LEDGER_FROM_ROLLOUT_SQL;
+          await this.db.batch([this.db.prepare(PR_LEDGER_FROM_ALTER_SQL), this.db.prepare(inv).bind(op, at), this.db.prepare(unstage).bind(op)]);
+        } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
+      }
+      try { await this.db.prepare("SELECT c12_gen FROM pr_ledger_c9_head LIMIT 0").all(); } catch {
+        try { await this.db.prepare(PR_LEDGER_C12_ALTER_SQL).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
+      }
     })().catch((e) => { this.ledgerReady = null; throw e; });
     return this.ledgerReady;
   }
   init() {
     this.ready ??= (async () => {
+      // (a table missing, or any error: not done, everything below runs, as before)
+      const made = await this.db.prepare(INIT_DONE).bind(JSON.stringify(INIT_NAMES), new Set(INIT_NAMES).size).first<{ done: number }>().catch(() => null);
+      if (Number(made?.done) === 1) return;
       await this.db.batch(SCHEMA.map((s) => this.db.prepare(s)));
       for (const [table, fill] of BACKFILLS) {
         if (await this.db.prepare(`SELECT 1 FROM ${table} LIMIT 1`).first()) continue;
@@ -1275,7 +1340,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
 
   // --- the queue (phase 2) -------------------------------------------------------------------------------------------
-  async claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; acceptedHolds?: boolean; laneSkip?: "live" | "shadow"; strictN?: boolean; newPaths?: boolean; openPrs?: ReadonlySet<number>; onReplay?: () => void; onUnserved?: (files: number) => void } = {}): Promise<QueueFile[]> {
+  async claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; acceptedHolds?: boolean; laneSkip?: "live" | "shadow"; strictN?: boolean; newPaths?: boolean; openPrs?: ReadonlySet<number>; onReplay?: () => void; onUnserved?: (files: number) => void; large?: { file: number; bytes: number } } = {}): Promise<QueueFile[]> {
     await this.init();
     const nowIso = now.toISOString(), until = new Date(now.getTime() + leaseSeconds * 1000).toISOString();
     // (with every claim that has held each file, this one included: tools/site_batch.sh "landed earlier")
@@ -1343,7 +1408,10 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     const marked = (sub: string) => `EXISTS (SELECT 1 FROM sub_needs_local nl JOIN sub_queue qn ON qn.seq = nl.seq WHERE qn.submission = ${sub} AND qn.state IN ('queued', 'claimed'))`;
     // (laneSkip: the accept lane's claim: a submission with a receipt the lane is done with, sub_lane_skip2, is left out)
     // (marks are per mode: a live claim leaves out live marks only, so a shadow sample's never carry into live)
-    const skipped = (sub: string) => opts.laneSkip ? ` AND NOT EXISTS (SELECT 1 FROM sub_lane_skip2 ls JOIN sub_queue qs ON qs.seq = ls.seq WHERE qs.submission = ${sub} AND qs.state IN ('queued', 'claimed')${opts.laneSkip === "live" ? " AND ls.mode = 'live'" : ""})` : "";
+    // (and one with a receipt that lapsed LANE_LAPSES_MAX times or more: the [site] lanes own the lapse, then alone, then
+    // quarantine path, so a lane that keeps losing its claims never quarantines a file by itself)
+    const skipped = (sub: string) => opts.laneSkip ? ` AND NOT EXISTS (SELECT 1 FROM sub_lane_skip2 ls JOIN sub_queue qs ON qs.seq = ls.seq WHERE qs.submission = ${sub} AND qs.state IN ('queued', 'claimed')${opts.laneSkip === "live" ? " AND ls.mode = 'live'" : ""})
+            AND NOT EXISTS (SELECT 1 FROM sub_lapses ll JOIN sub_queue ql ON ql.seq = ll.seq WHERE ql.submission = ${sub} AND ql.state IN ('queued', 'claimed') AND ll.n >= ${LANE_LAPSES_MAX})` : "";
     // (newPaths, the accept lane's opt-in: only submissions none of whose outstanding files (queued or claimed) has its
     // path on main, in the site's index (main_files at main_sync.load_gen, by primary key), and only while an index is
     // published (main_sync.commit_sha set: none during a full load or after an invalidation, when the lane could admit
@@ -1382,7 +1450,10 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     // (CLAIM_SHARE, CLAIM_STARVE_HOURS, above). Each submission is claimed by one statement, so two
     // jobs never split one.
     let prevOthersWait = false, capOff = false;   // (a fill round: below)
+    const large = opts.large, isLarge = (g: { files: number; size: number }) => !!large && Number(g.size) >= large.file * Number(g.files);
+    let largeBytes = 0, largeOff = !large;   // (the large files' share, app/api/queue/route.ts LARGE)
     for (let round = 0; round < 6 && got < n; round++) {
+      if (round >= 3) largeOff = true;   // (large files held back still fill the window: the last rounds take them, so the claim is not left short)
       // The window: the 200 first in turns (penalized handles last), once the claim has taken something only of those
       // that can still be taken (that fit the room left, not claimed alone), so a later round's window is not filled
       // again with what was passed over; and, outside it, at most one more row only the
@@ -1473,7 +1544,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       // query's na, by which it sorted what is over its share after what is not, `over`)
       const na = win.length ? Math.max(Number(win[0].na), authors.size, 1) : Math.max(authors.size, 1);
       const authorCap = capOff ? Infinity : Math.max(cap, Math.ceil(n / na));
-      let capHeld = false;
+      let capHeld = false, largeHeld = false;
       const freshSince = Math.min(...live.filter((g) => !Number(g.ever)).map((g) => Date.parse(g.received)), Infinity);
       // the starvation guard (CLAIM_STARVE_*, above), only for a claim that has taken nothing yet (so its slot is never
       // spent on a submission that cannot be first): the oldest starved submission (ever kept; a penalized handle's
@@ -1512,6 +1583,8 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
         // (one that does not fit is passed over, not the end of the claim: in turns, the next handle's may fit)
         if (got > 0 && (got + Number(g.files) > n || bytes + Number(g.size) > maxBytes)) continue;
         if (opts.strictN && got + Number(g.files) > n) continue;   // (strictN, the accept lane: never more than n, even a first submission)
+        // (the large files' share is taken; one alone over the share still goes when it is the claim's first large one)
+        if (!largeOff && got > 0 && isLarge(g) && largeBytes > 0 && largeBytes + Number(g.size) > large!.bytes) { largeHeld = true; continue; }
         const took = changes(await holding((hd) => this.db.prepare(
           // (an attempt is counted when a QUEUED file is claimed; one taken again after its lease ran out was held by a job
           // that died or lost it: not the author's doing, so not another attempt. attempts = fault reports + this claim)
@@ -1523,12 +1596,14 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
              AND q.seq IN (SELECT value FROM json_each(?6)) AND ${rowClaimable(!!hd, 7)})`,
         ).bind(nowIso, receivedBefore, claim, until, g.submission, g.seqs, ...(hd ? [hd.since, hd.gen] : [])).run()));
         if (took && pass === 1) extraFor.add(h);
-        if (took) { taken.add(g.submission); got += took; bytes += Number(g.size); progressed = true; per.set(h, (per.get(h) ?? 0) + took); turn.add(h); if (failed && (!othersWait || !Number(g.penalized))) refusedTaken += took; }
+        if (took) { taken.add(g.submission); got += took; bytes += Number(g.size); if (isLarge(g)) largeBytes += Number(g.size); progressed = true; per.set(h, (per.get(h) ?? 0) + took); turn.add(h); if (failed && (!othersWait || !Number(g.penalized))) refusedTaken += took; }
         if (starved && !took && slot !== null) { await this.starveRefund(slot); starvedSub = ""; slot = null; }   // the slot is spent only on a claim that took it
         if (alone && took) { solo = true; break; }   // nothing else in this claim
       }
       }
       if (solo) break;
+      // (nothing but large files left to take: their share is lifted, the next round takes them in the same order)
+      if (!progressed && largeHeld) { largeOff = true; continue; }
       // the fill round only after a round that took nothing because of the cap (a round that took something recounts
       // the shares first: those who drained no longer count)
       if (!progressed) { if (got > 0 || !capHeld || capOff) break; capOff = true; } else capOff = false;   // (one fill round at a time)
@@ -1779,6 +1854,94 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     // (OMA_ACCEPT_CREDIT: a receipt credited at acceptance whose file is not on main yet holds its path as a landed one
     // would, whoever the author: it answers for the path, marked accepted)
     if (withAccepted) for (const [p, h] of await this.acceptedUnmirrored(uniq)) out.set(p, { ...h, accepted: true });
+    return out;
+  }
+  /**
+   * The desk's FINAL holds (lib/deskholds.ts, B(2)), one shared set for every asker, read through partial indexes only:
+   *   accepted  (withAccepted) receipts credited at acceptance whose mirror is pending (sub_accept_mirror_pending)
+   *   checked   receipts still queued or claimed that the checking server accepted, by a verified receipt of a production
+   *             key (sig_ok, never hz1-test*, no 'not_accepted' among the refuse reasons), outcome still open
+   *             (sub_accept_open)
+   * Per path the earliest; accepted wins over checked. At most `limit` rows of each (truncated: true when reached). No
+   * sub_accept table yet: none.
+   */
+  async deskFinalHolds(withAccepted: boolean, limit = 20_000) {
+    await this.init();
+    type Hold = { seq: number; handle: string; receivedAt: string; accepted?: true; checked?: true };
+    const out = new Map<string, Hold>();
+    let truncated = false;
+    const read = async (sql: string, mark: "accepted" | "checked") => {
+      let rows: { path: string; seq: number; handle: string; received_at: string }[];
+      try { rows = (await this.db.prepare(sql).bind(limit).all<{ path: string; seq: number; handle: string; received_at: string }>()).results; }
+      catch (e) { if (/no such table/i.test(String(e))) return; throw e; }
+      if (rows.length >= limit) truncated = true;
+      for (const x of rows) {
+        const h = out.get(x.path);
+        if (h && (h.accepted || h.seq <= Number(x.seq))) continue;
+        out.set(x.path, { seq: Number(x.seq), handle: x.handle, receivedAt: x.received_at, [mark]: true } as Hold);
+      }
+    };
+    if (withAccepted) await read(
+      `SELECT r.path, r.seq, r.handle, r.received_at FROM sub_accept ac INDEXED BY sub_accept_mirror_pending
+         CROSS JOIN sub_queue q ON q.seq = ac.seq CROSS JOIN sub_receipts r ON r.seq = ac.seq
+       WHERE ac.mirror_state = 'pending' AND q.state = 'accepted' ORDER BY ac.seq LIMIT ?`, "accepted");
+    await read(
+      `SELECT r.path, r.seq, r.handle, r.received_at FROM sub_accept ac INDEXED BY sub_accept_open
+         CROSS JOIN sub_queue q ON q.seq = ac.seq CROSS JOIN sub_receipts r ON r.seq = ac.seq
+       WHERE ac.outcome IS NULL AND ac.sig_ok = 1 AND ac.key_id IS NOT NULL AND substr(ac.key_id, 1, 8) != 'hz1-test'
+         AND (ac.refuse_reason IS NULL OR instr(ac.refuse_reason, 'not_accepted') = 0) AND q.state IN ('queued', 'claimed')
+       ORDER BY ac.seq LIMIT ?`, "checked");
+    return { holds: out, truncated };
+  }
+  /**
+   * The first receipt number received at or after `since` (receipt times never go back along the chain: lib/submitcore.ts
+   * commit), by a binary search on the primary key; one past the last receipt when none. The search runs inside ONE
+   * query (about 65 rows read, under 1 ms): as one query per step (19 for 125,000 receipts, 22 Dec) it cost 19 round
+   * trips to the database, more than the desk's whole budget (lib/deskholds.ts QUEUE_BUDGET_MS) from a data centre 80 ms
+   * away or more, so the desk there answered 503 queue_holds_unavailable each time and never had the value to cache.
+   */
+  async receiptSeqAtOrAfter(since: string) {
+    await this.init();
+    const at = "(SELECT received_at FROM sub_receipts WHERE seq >= (s.lo + s.hi) / 2 ORDER BY seq LIMIT 1)";
+    const inWindow = `COALESCE(${at}, ?1) >= ?1`;   // (no receipt from the middle on: look before it)
+    const r = await this.db.prepare(
+      `WITH RECURSIVE s(lo, hi, n) AS (
+         SELECT 1, COALESCE((SELECT MAX(seq) FROM sub_receipts), 0) + 1, 0
+         UNION ALL
+         SELECT CASE WHEN ${inWindow} THEN s.lo
+                     ELSE (SELECT seq FROM sub_receipts WHERE seq >= (s.lo + s.hi) / 2 ORDER BY seq LIMIT 1) + 1 END,
+                CASE WHEN ${inWindow} THEN (s.lo + s.hi) / 2 ELSE s.hi END, s.n + 1
+         FROM s WHERE s.lo < s.hi AND s.n < 64)
+       SELECT COALESCE((SELECT seq FROM sub_receipts WHERE seq >= s.lo ORDER BY seq LIMIT 1), s.lo) AS seq FROM s WHERE s.lo >= s.hi LIMIT 1`,
+    ).bind(since).first<{ seq: number }>();
+    if (!r) throw new Error("receiptSeqAtOrAfter: no answer");
+    return Number(r.seq);
+  }
+  /**
+   * The desk's WINDOW holds (lib/deskholds.ts, B(2)): per path and per handle (any case), the earliest receipt still
+   * queued or claimed received at or after `since`, read from receipt `fromSeq` on (receiptSeqAtOrAfter: the index range
+   * sub_receipts_path (path, seq) then covers only the window, not every receipt the path ever had). The same answer for
+   * every asker: the caller drops the asker's own and capped handles.
+   */
+  async deskWindowHolds(paths: string[], fromSeq: number, since: string) {
+    await this.init();
+    const out = new Map<string, { seq: number; handle: string; receivedAt: string }[]>();
+    const uniq = [...new Set(paths)];
+    for (let i = 0; i < uniq.length; i += 90) {
+      const chunk = uniq.slice(i, i + 90);
+      const r = await this.db.prepare(
+        `SELECT r.path, MIN(r.seq) AS seq, r.handle, r.received_at FROM sub_receipts r INDEXED BY sub_receipts_path
+           CROSS JOIN sub_queue q ON q.seq = r.seq
+         WHERE r.path IN (${chunk.map(() => "?").join(",")}) AND r.seq >= ? AND r.received_at >= ? AND q.state IN ('queued', 'claimed')
+         GROUP BY r.path, lower(r.handle)`,
+      ).bind(...chunk, fromSeq, since).all<{ path: string; seq: number; handle: string; received_at: string }>();
+      for (const x of r.results) {
+        const l = out.get(x.path) ?? [];
+        l.push({ seq: Number(x.seq), handle: x.handle, receivedAt: x.received_at });
+        out.set(x.path, l);
+      }
+    }
+    for (const l of out.values()) l.sort((a, b) => a.seq - b.seq);
     return out;
   }
   /**
@@ -2491,6 +2654,32 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
          AND EXISTS (SELECT 1 FROM sub_queue q WHERE q.seq = sub_accept.seq AND q.state = 'accepted') AND ${ACCEPT_NOT_KILLED}`,
     ).bind(JSON.stringify(seqs), sha, now.toISOString()).run());
   }
+  /** Requeue this pending acceptance only. Main credits at acceptance: preserve credit, its timestamps and audit;
+   *  the existing credit/owed state gates exclude queued rows. Never revoke points or change a completed mirror. */
+  async mirrorRequeue(acceptances: MirrorAcceptance[], reason: string, now: Date): Promise<number> {
+    await this.init();
+    const ids = JSON.stringify(acceptances), at = now.toISOString();
+    const queueReason = reason.startsWith("already_proved:") ? `already proved: ${reason.slice("already_proved:".length).trim()}` : `mirror: ${reason}`;
+    const pending = `sub_queue.seq IN (${MIRROR_ACCEPTANCES}) AND state = 'accepted' AND ${ACCEPT_NOT_KILLED}`;
+    const res = await this.db.batch([
+      // The GitHub lanes recheck it; the accept lane must not immediately retry the same unchanged basis.
+      this.db.prepare(`INSERT OR REPLACE INTO sub_lane_skip2 (seq, mode, at, claim)
+        SELECT seq, 'live', ?2, COALESCE(claim, 'mirror') FROM sub_queue WHERE ${pending}`).bind(ids, at),
+      this.db.prepare(`DELETE FROM sub_path_reserve WHERE kind = 'accept' AND path IN
+        (SELECT r.path FROM sub_receipts r JOIN sub_queue ON sub_queue.seq = r.seq WHERE ${pending})
+        AND seq IN (${MIRROR_ACCEPTANCES})`).bind(ids),
+      this.db.prepare(`UPDATE sub_queue SET state = 'queued', claim = NULL, claim_until = NULL,
+        attempts = MAX(attempts - 1, 0), retry_at = NULL, reason = ?2, updated_at = ?3
+        WHERE ${pending}`).bind(ids, queueReason, at),
+      this.db.prepare(`UPDATE sub_accept SET mirror_state = NULL, mirror_sha = NULL, mirror_at = NULL,
+        would_credit = 0, would_credit_sans_ledger = 0, refuse_reason = ?2, updated_at = ?3
+        WHERE seq IN (${MIRROR_ACCEPTANCES}) AND mirror_state = 'pending' AND ${ACCEPT_NOT_KILLED}
+          AND EXISTS (SELECT 1 FROM sub_queue q WHERE q.seq = sub_accept.seq AND q.state = 'queued')`).bind(ids, `mirror:${reason}`, at),
+    ]);
+    const updated = changes(res[2]);
+    if (updated) this.countsMem = null;
+    return updated;
+  }
   /**
    * The bulk mirror's work list (the queue's 'mirror_pending' action; read only): receipts credited at acceptance whose
    * file is not on main yet, seq > after, ascending, at most `limit`, and no more bodies than maxBytes (at least one row):
@@ -2502,16 +2691,16 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
    * forces the index for the inner lookups, a scan of every pending row per outer row).
    */
   async mirrorPending(limit: number, after: number, maxBytes: number): Promise<{ more: boolean; files: { seq: number; path: string; sha256: string; gitBlob: string | null;
-    content: string; acceptedAt: string; envCommit: string | null; receipt: { record: string | null; sig: string | null; key_id: string | null } }[] }> {
+    content: string; acceptedAt: string; envCommit: string | null; acceptance: MirrorAcceptance; receipt: { record: string | null; sig: string | null; key_id: string | null } }[] }> {
     await this.init();
     const r = await this.db.prepare(
-      `SELECT a.seq, a.path, a.sha256, COALESCE(a.git_blob, r.git_blob) AS git_blob, a.env_commit, a.accepted_at, a.record, a.verdict_sig, a.key_id,
+      `SELECT a.seq, a.path, a.sha256, COALESCE(a.git_blob, r.git_blob) AS git_blob, a.env_commit, a.accepted_at, a.claim, a.hz_key_id, a.hz_seq, a.record, a.verdict_sig, a.key_id,
          b.content, b.store AS blob_store, b.size
        FROM sub_accept a INDEXED BY sub_accept_mirror_pending CROSS JOIN sub_queue q ON q.seq = a.seq CROSS JOIN sub_receipts r ON r.seq = a.seq
          LEFT JOIN sub_blobs b ON b.sha256 = a.sha256
        WHERE a.mirror_state = 'pending' AND q.state = 'accepted' AND a.seq > ?2 ORDER BY a.seq LIMIT ?1`,
     ).bind(limit + 1, after).all<{ seq: number; path: string; sha256: string; git_blob: string | null; env_commit: string | null; accepted_at: string;
-      record: string | null; verdict_sig: string | null; key_id: string | null; content: string | null; blob_store: string | null; size: number | null }>();
+      claim: string | null; hz_key_id: string | null; hz_seq: number | null; record: string | null; verdict_sig: string | null; key_id: string | null; content: string | null; blob_store: string | null; size: number | null }>();
     let more = r.results.length > limit;
     const page: typeof r.results = [];
     let bytes = 0;
@@ -2525,6 +2714,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     for (const x of rows) {
       if (x.content === "" || missing.has(x.sha256)) { more = true; break; }   // (never past a row whose body is not served)
       files.push({ seq: Number(x.seq), path: x.path, sha256: x.sha256, gitBlob: x.git_blob, content: x.content, acceptedAt: x.accepted_at, envCommit: x.env_commit,
+        acceptance: { seq: Number(x.seq), claim: x.claim, hzKeyId: x.hz_key_id, hzSeq: x.hz_seq, acceptedAt: x.accepted_at },
         receipt: { record: x.record, sig: x.verdict_sig, key_id: x.key_id } });
     }
     return { more, files };

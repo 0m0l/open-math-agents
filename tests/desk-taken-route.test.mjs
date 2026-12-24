@@ -12,10 +12,16 @@ const STUBS = {
   "@/lib/params": `export const HANDLE_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;`,
   "@/lib/site": `export const REPO = "o/r";`,
   "@/lib/pendingprs": `export const getPending = async () => new Map(); export const pendingCapped = () => new Set();`,
-  "@/lib/submitenv": `export const submitStore = () => ({}); export const submitLive = async () => true;`,
+  // the store's holds from globalThis.__earliest (path -> receipt): credited/checked in the shared final set, the others
+  // in their path's window
+  "@/lib/submitenv": `const E = () => Object.entries(globalThis.__earliest ?? {});
+    const count = (v) => { globalThis.__reads = (globalThis.__reads ?? 0) + 1; return v; };
+    export const submitStore = () => ({
+      deskFinalHolds: async () => count({ holds: new Map(E().filter(([, e]) => e.accepted || e.checked)), truncated: false }),
+      receiptSeqAtOrAfter: async () => 1,
+      deskWindowHolds: async (paths) => count(new Map(E().filter(([p, e]) => paths.includes(p) && !e.accepted && !e.checked).map(([p, e]) => [p, [e]]))),
+    }); export const submitLive = async () => true;`,
   "@/lib/edgecache": `export const cachedJSON = async (k, t, f) => f();`,
-  "@/lib/submitcore": `export const EARLIEST_TTL = 30; export const earliestCacheKey = async (p, by) => "k:" + by;
-    export const earliestView = async (store, live, paths, by, acc) => { globalThis.__reads = (globalThis.__reads ?? 0) + 1; return { earliest: globalThis.__earliest }; };`,
   "@/lib/mainindex": `export const freshMainSnapshot = async () => null;`,
   "@/lib/acceptholds": `export const acceptHolds = async () => ({ credit: true });`,
   "@/lib/deskonmain": `export const ON_MAIN_MAX_AGE_MS = 1800000;`,
@@ -38,14 +44,16 @@ test("r3 review P2: without by=, a receipt credited at acceptance is answered (t
   globalThis.__earliest = {
     "proofs/zz_acc_1.lean": { seq: 5, handle: "alice", receivedAt: at, accepted: true },
     "proofs/zz_plain_2.lean": { seq: 6, handle: "bob", receivedAt: at },
+    "proofs/zz_chk_3.lean": { seq: 7, handle: "dan", receivedAt: at, checked: true },
   };
-  const ask = async (by) => (await (await GET(new Request(`https://x/api/desk/taken?ids=zz_acc_1,zz_plain_2${by === null ? "" : `&by=${by}`}`))).json());
+  const ask = async (by) => (await (await GET(new Request(`https://x/api/desk/taken?ids=zz_acc_1,zz_plain_2,zz_chk_3${by === null ? "" : `&by=${by}`}`))).json());
   globalThis.__reads = 0;
   const a = await ask(null);
-  assert.equal(globalThis.__reads, 1, "the queue is read without by=");
+  assert.equal(globalThis.__reads, 1, "the queue (its shared final set) is read without by=");
   assert.ok(a.sources.includes("queue"));
-  assert.deepEqual(Object.keys(a.taken), ["zz_acc_1"], "only the receipt credited at acceptance");
+  assert.deepEqual(Object.keys(a.taken).sort(), ["zz_acc_1", "zz_chk_3"], "only the receipts credited at acceptance or accepted by the checking server");
+  assert.equal(a.taken.zz_chk_3.checked, true);
   assert.equal(a.taken.zz_acc_1.why, "site");
   const c = await ask("carol");
-  assert.deepEqual(Object.keys(c.taken).sort(), ["zz_acc_1", "zz_plain_2"], "with by=, both (another author's)");
+  assert.deepEqual(Object.keys(c.taken).sort(), ["zz_acc_1", "zz_chk_3", "zz_plain_2"], "with by=, all three (another author's)");
 });

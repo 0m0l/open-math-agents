@@ -1,4 +1,8 @@
 import OMAStatements.S_mo_258803
+
+/- The sharp bounds and the original proof are due to @connoranderson
+   (https://lefttosolve.com/r/28701), building on Anthony Quas's rank-one
+   example at https://mathoverflow.net/questions/258803. -/
 namespace OMA.S_mo_258803
 noncomputable def diagonalAction {n : ℕ} (s : Fin n → ℝ) (x : E n) : E n :=
   WithLp.toLp 2 (fun i => s i*x i)
@@ -83,57 +87,42 @@ set_option maxHeartbeats 800000 in
 private lemma cap_point_positive {n : ℕ} (j : Fin n) {ε q : ℝ} (he : 0<ε) (hle : ε<1)
     (hq : 0<q) (hq' : q<sineRadius ε) (x : E n) (hx : ‖x‖=1) (ht : 0 ≤ x j) :
     ∃ y : E n, ‖y‖=1 ∧ q ≤ |y j| ∧ dist x y<ε := by
-  by_cases h : q ≤ x j
-  · exact ⟨x,hx,h.trans (le_abs_self _),by simpa using he⟩
-  let t := x j
-  let z := x-t • e j
-  let d := ‖z‖
   let A := Real.sqrt (1-q^2)
   obtain ⟨hv,hv2,hbase⟩ := rad_props he hle
   have hq2 := (sq_lt_sq₀ hq.le hv.le).2 hq'
-  have hA2 : A^2=1-q^2 := Real.sq_sqrt (by nlinarith [sq_nonneg (1-ε^2/2)])
+  have hA2 : A^2 = 1-q^2 := Real.sq_sqrt (by nlinarith [sq_nonneg (1-ε^2/2)])
   have hA0 : 0 ≤ A := Real.sqrt_nonneg _
-  have hA : 1-ε^2/2<A := by nlinarith
-  have htq : t<q := lt_of_not_ge h
-  have ht0 : 0 ≤ t := ht
-  have hxe : inner ℝ x (e j)=x j := EuclideanSpace.inner_basisFun_real _ _ _
-  have hz : inner ℝ (e j) z=0 := by
-    rw [show z=x-t • e j by rfl,inner_sub_right,real_inner_smul_right,e_inner,real_inner_self_eq_norm_sq,e_norm];dsimp [t];ring
-  have hd2 : d^2=1-t^2 := by
-    dsimp [d,z];rw [norm_sub_sq_real,hx,norm_smul,Real.norm_eq_abs,abs_of_nonneg ht0,e_norm,real_inner_smul_right,hxe]
-    dsimp [t];ring
-  have hd : 0<d := by nlinarith [norm_nonneg z,(sq_lt_sq₀ ht0 hq.le).2 htq]
-  let w := d⁻¹ • z
-  have hw : ‖w‖=1 := by simp [w,norm_smul,Real.norm_eq_abs,abs_of_pos hd,show ‖z‖=d by rfl,hd.ne']
-  have hew : inner ℝ (e j) w=0 := by simp [w,real_inner_smul_right,hz]
-  let y := q • e j+A • w
-  have hy : ‖y‖=1 := by
-    have l := norm_add_sq_real (q • e j) (A • w)
-    rw [real_inner_smul_left,real_inner_smul_right,hew,norm_smul,norm_smul,Real.norm_eq_abs,Real.norm_eq_abs,abs_of_pos hq,abs_of_nonneg hA0,e_norm,hw] at l
-    change ‖q • e j+A • w‖=1
-    nlinarith [norm_nonneg (q • e j+A • w)]
-  have hey : y j=q := by
-    rw [←e_inner];change inner ℝ (e j) (q • e j+A • w)=_
-    rw [inner_add_right,real_inner_smul_right,real_inner_smul_right,hew,real_inner_self_eq_norm_sq,e_norm];ring
-  have xsplit : x = t • e j+d • w := by dsimp [w];rw [smul_smul,mul_inv_cancel₀ hd.ne',one_smul];dsimp [z];abel
-  have hxw : inner ℝ x w=d := by
-    rw [xsplit,inner_add_left,real_inner_smul_left,real_inner_smul_left,hew,real_inner_self_eq_norm_sq,hw];ring
-  have hxy : inner ℝ x y=q*t+A*d := by
-    rw [show y=q • e j+A • w by rfl,inner_add_right,real_inner_smul_right,real_inner_smul_right,hxw,hxe]
-  have hslack : 0 ≤ t*(2*A*q-t) := by
-    apply mul_nonneg ht0
-    nlinarith [mul_nonneg (by linarith : 0 ≤ 2*A-1) hq.le]
-  have heq : (A*d)^2-(A-q*t)^2=t*(2*A*q-t) := by
-    rw [mul_pow,hd2]
-    linear_combination -t^2*hA2
-  have hdot : A ≤ q*t+A*d := by
-    have hh := sq_le_sq.mp (show (A-q*t)^2 ≤ (A*d)^2 by linarith only [heq,hslack])
-    rw [abs_of_nonneg (mul_nonneg hA0 hd.le)] at hh
-    linarith only [le_abs_self (A-q*t),hh]
-  refine ⟨y,hy,by rw [hey,abs_of_pos hq],?_⟩
-  have hdist := norm_sub_sq_real x y
-  rw [←dist_eq_norm,hx,hy,hxy] at hdist
-  nlinarith [dist_nonneg (x:=x) (y:=y)]
+  have hA : 1-ε^2/2 < A := by nlinarith
+  -- Normalize a weighted sum. Since the two directions make an acute or
+  -- right angle, each resulting projection is at least its original weight.
+  let z := q • e j + A • x
+  have hz : ‖z‖^2 = 1 + 2*q*A*x j := by
+    simp only [z, norm_add_sq_real, norm_smul, hx, e_norm, mul_one, Real.norm_eq_abs,
+      sq_abs, real_inner_smul_left, real_inner_smul_right, e_inner]
+    nlinarith only [hA2]
+  have hp : 0 ≤ q*A*x j := by positivity
+  have hd : 0 < ‖z‖ := by nlinarith only [norm_nonneg z, hz, hp]
+  have hub : ‖z‖ ≤ 1 + q*A*x j := by
+    apply (sq_le_sq₀ (norm_nonneg z) (by positivity)).mp
+    nlinarith only [hz, sq_nonneg (q*A*x j)]
+  let y := ‖z‖⁻¹ • z
+  have hy : ‖y‖ = 1 := by
+    simp only [y, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hd), inv_mul_cancel₀ hd.ne']
+  have proj (v : E n) : inner ℝ v y =
+      ‖z‖⁻¹ * (q * inner ℝ v (e j) + A * inner ℝ v x) := by
+    simp only [y, z, real_inner_smul_right, inner_add_right]
+  have hdot : A ≤ inner ℝ x y := by
+    rw [proj, le_inv_mul_iff₀ hd, real_inner_comm (e j) x, e_inner, real_inner_self_eq_norm_sq, hx]
+    have ha : 0 ≤ 1-A^2 := by linarith [sq_nonneg q]
+    nlinarith only [mul_le_mul_of_nonneg_right hub hA0, mul_nonneg ha (mul_nonneg hq.le ht)]
+  refine ⟨y, hy, ?_, ?_⟩
+  · apply le_trans _ (le_abs_self _)
+    rw [← e_inner j y, proj, le_inv_mul_iff₀ hd, real_inner_self_eq_norm_sq, e_norm, e_inner]
+    have hb : 0 ≤ 1-q^2 := by linarith [sq_nonneg A]
+    nlinarith only [mul_le_mul_of_nonneg_right hub hq.le, mul_nonneg hb (mul_nonneg hA0 ht)]
+  · have hdist := norm_sub_sq_real x y
+    rw [← dist_eq_norm, hx, hy] at hdist
+    nlinarith [dist_nonneg (x:=x) (y:=y)]
 
 private lemma cap_net {n : ℕ} (j : Fin n) {ε q : ℝ} (he : 0<ε) (hle : ε<1)
     (hq : 0<q) (hq' : q<sineRadius ε) :

@@ -28,22 +28,12 @@ def edge (S : Finset P) (u v : V) :=
 variable {S : Finset P}
 
 lemma flip {u v : V} (h : edge S u v) : edge S v u := by
-  rcases u with ⟨⟨a,b⟩,s⟩
-  rcases v with ⟨⟨c,d⟩,t⟩
-  rcases h with ⟨⟨hu,hv,hl⟩,he⟩
+  obtain ⟨⟨hu,hv,hl⟩,he⟩ := h
+  simp [size, abs_eq_max_neg] at hl
+  have : cut v.1 u.1 ↔ cut u.1 v.1 := by simp only [cut]; omega
   refine ⟨⟨hv,hu,?_⟩,?_⟩
-  · simp [size] at hl ⊢
-    rwa [abs_sub_comm a c, abs_sub_comm b d]
-  · simp [size] at hl
-    have hc : cut (a,b) (c,d) ↔ cut (c,d) (a,b) := by
-      simp only [cut]
-      rw [abs_eq_max_neg, abs_eq_max_neg] at hl
-      omega
-    change t = s + w (a,b) (c,d) at he
-    change s = t + w (c,d) (a,b)
-    rw [he]
-    simp only [w, hc, add_assoc]
-    split <;> simp [show (1:B) + 1 = 0 by decide]
+  · simp [size, abs_eq_max_neg]; omega
+  · simp [he, w, this, add_assoc, CharTwo.add_self_eq_zero]
 
 def reach (S : Finset P) (u : V) : Set V := {v | ReflTransGen (edge S) u v}
 
@@ -55,40 +45,18 @@ lemma propagate (h : ∀ (x : P) (a b : B), ReflTransGen (edge S) (x,a) (x,b) �
     ∃ c : P → B, ∀ x y, adj S x y → c y = c x + w x y := by
   let F (x : P) (a : B) := reach S (x,a)
   let A (x : P) := Set.range (F x)
-  have he (x : P) : (A x).Nonempty := Set.range_nonempty _
-  have hs (x : P) : ∃ b, F x b = (he x).some := (he x).some_mem
+  have hs (x : P) : ∃ b, F x b = Classical.epsilon (· ∈ A x) := Classical.epsilon_spec (p := (· ∈ A x)) ⟨_, 0, rfl⟩
   choose c hc using hs
-  refine ⟨c, ?_⟩
-  intro x y g
-  have ha : A x = A y := by
-    ext z
-    constructor
-    · rintro ⟨b,rfl⟩
-      exact ⟨b + w x y, (same (S := S) (u := (x,b)) (v := (y,b+w x y)) ⟨g,rfl⟩).symm⟩
-    · rintro ⟨b,rfl⟩
-      exact ⟨b - w x y, same (S := S) (u := (x,b-w x y)) (v := (y,b)) ⟨g,(sub_add_cancel _ _).symm⟩⟩
-  have hi : (he x).some = (he y).some := by
-    generalize_proofs hx hy
-    congr 1
-  have hg : reach S (y,c y) = reach S (y,c x + w x y) :=
-    (hc y).trans (hi.symm.trans ((hc x).symm.trans (same ⟨g,rfl⟩)))
-  apply h
-  change (y,c x + w x y) ∈ reach S (y,c y)
-  rw [hg]
-  exact ReflTransGen.refl
+  refine ⟨c, fun x y g => h y _ _ ?_⟩
+  have ha : A x = A y := (congrArg Set.range (funext fun b => same ⟨g, rfl⟩ : F x = F y ∘ (· + w x y))).trans ((Equiv.addRight _).surjective.range_comp _)
+  have hg : reach S (y,c y) = reach S (y,c x + w x y) := (hc y).trans (ha ▸ (hc x).symm.trans (same ⟨g,rfl⟩))
+  exact (Set.ext_iff.1 hg _).2 ReflTransGen.refl
 
 lemma shift (d : P) (F : P → B) (h : ∀ z, ¬ (z ∈ S ↔ z+d ∈ S) → F z = 0) :
-    ∑ z ∈ S, F z = ∑ z ∈ S, F (z-d) := by
-  refine sum_bij_ne_zero (fun z _ _ => z+d) ?_ ?_ ?_ ?_
-  · intro z hz hn
-    exact (Classical.byContradiction fun hh => hn (h z hh) : z ∈ S ↔ z+d ∈ S).mp hz
-  · intro a _ _ b _ _ he
-    exact add_right_cancel he
-  · intro z hz hn
-    have hh : z-d ∈ S ↔ z-d+d ∈ S := Classical.byContradiction fun hh => hn (h (z-d) hh)
-    exact ⟨z-d, hh.mpr (by simpa), hn, sub_add_cancel z d⟩
-  · intros
-    simp
+    ∑ z ∈ S, F z = ∑ z ∈ S, F (z-d) :=
+  sum_bij_ne_zero (fun z _ _ => z+d) (fun z hz hn => (not_imp_comm.1 (h z) hn).1 hz)
+    (fun _ _ _ _ _ _ => add_right_cancel)
+    (fun z hz hn => ⟨z-d, (not_imp_comm.1 (h _) hn).2 (by simpa), hn, sub_add_cancel z d⟩) (by simp)
 
 abbrev E : P := (1,0)
 abbrev N : P := (0,1)
@@ -193,44 +161,20 @@ lemma circuit (h0 : (0:P) ∈ S) :
       Odd (univ.filter (fun i => cut (f i) (f (i+1)))).card := by
   obtain ⟨x,a,b,h,hne⟩ := obstruction h0
   obtain ⟨k,q,g,hq,hk⟩ := tracePath h
-  have hex : ∃ n, oddPath S n :=
-    ⟨k,q,g,by rw [hq,hk],by rwa [hq,hk]⟩
-  obtain ⟨n,⟨p,hp,e,t⟩,mi⟩ : ∃ n, oddPath S n ∧ ∀ j, j < n → ¬oddPath S j :=
-    ⟨Nat.find hex,Nat.find_spec hex,fun _ hj => Nat.find_min hex hj⟩
-  cases n with
-  | zero => exact (t rfl).elim
-  | succ n =>
-    let f (i : Fin (n+1)) := (p i.val).1
-    have step (i : Fin (n+1)) : f (i+1) = (p (i.val+1)).1 := by
-      unfold f
-      rw [Fin.val_add_one]
-      split
-      · subst i
-        exact e
-      · rfl
-    refine ⟨n,f,?_,?_,?_⟩
-    · intro i j he
-      rcases lt_trichotomy i.val j.val with l|l|l
-      · exact (trim mi hp e t l j.isLt he).elim
-      · exact Fin.ext l
-      · exact (trim mi hp e t l i.isLt he.symm).elim
-    · intro i
-      rw [step]
-      exact (hp _ i.isLt).1
-    · have hsum : ∑ i : Fin (n+1), w (f i) (f (i+1)) = (p (n+1)).2 - (p 0).2 := by
-        rw [← sum_range_sub (fun k => (p k).2), ← Fin.sum_univ_eq_sum_range]
-        apply sum_congr rfl
-        intro i _
-        rw [step,(hp _ i.isLt).2]
-        exact (add_sub_cancel_left _ _).symm
-      apply Nat.not_even_iff_odd.mp
-      intro heven
-      apply t
-      symm
-      apply sub_eq_zero.mp
-      rw [← hsum]
-      simp only [w, ← sum_filter, sum_const, nsmul_eq_mul, mul_one]
-      exact (ZMod.natCast_eq_zero_iff _ _).mpr (even_iff_two_dvd.mp heven)
+  obtain ⟨_ | n,⟨p,hp,e,t⟩,mi⟩ := Nat.findX (⟨k,q,g,by rw [hq,hk],by rwa [hq,hk]⟩ : ∃ n, oddPath S n)
+  · exact (t rfl).elim
+  let f (i : Fin (n+1)) := (p i).1
+  have step (i : Fin (n+1)) : f (i+1) = (p (i+1)).1 := by
+    unfold f
+    rw [Fin.val_add_one]
+    split
+    · subst i
+      exact e
+    · rfl
+  refine ⟨n,f,.of_lt_imp_ne fun i j l => trim mi hp e t l j.isLt,fun i => step i ▸ (hp _ i.isLt).1,?_⟩
+  rw [← ZMod.natCast_eq_one_iff_odd, ← (by decide : ∀ a b : B, a ≠ b → b - a = 1) _ _ t, natCast_card_filter,
+    ← sum_range_sub (fun k => (p k).2), ← Fin.sum_univ_eq_sum_range]
+  exact sum_congr rfl fun i _ => by rw [step, (hp _ i.isLt).2]; exact (add_sub_cancel_left _ _).symm
 
 end GridContour
 

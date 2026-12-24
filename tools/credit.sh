@@ -85,6 +85,11 @@ elif ! files=$(gh api "repos/$REPO/pulls/$PR/files"); then
     select((.parents | length) == 1 or ((.parents | length) == 2 and $head != "" and .parents[1].sha == $head))
     | [.files[] | {filename, status}]' <<< "$commit") || exit 1
 fi
+# A proof that replaced main's longer copy but was filed before it (tools/verdict_one.sh added_as_replacement): GitHub's
+# list of the pull request says "added" for good, and the credit is a replacement's, now and at every later try.
+if [[ -n ${GITHUB_WORKSPACE:-} && -e $GITHUB_WORKSPACE/done/asreplace.$PR.$head_sha ]]; then
+  files=$(jq -c 'if length == 1 and .[0].status == "added" and (.[0].filename | startswith("proofs/")) then .[0].status = "modified" else . end' <<< "$files")
+fi
 # The merged file itself, for the site when it cannot read GitHub (lib/mergedsource.ts): only a new proof or reduction
 # needs it, sent with its git blob id. From this checkout when it holds the merge commit, or the head (a new file is
 # merged as exactly the head's blob: tools/git_merge.sh), else rebuilt from the merge commit's patch and kept only if
@@ -137,11 +142,16 @@ ledger() {
       timeout "$1" python3 -I "$(dirname "$0")/ledger_entry.py" ledger_pr.json ledger_files.json; } >/dev/null 2>&1
 }
 payload() {
-  jq -n --argjson pr "$pr" --argjson files "$files" --arg oidc "$oidc" --rawfile source merged_source --arg blob "$blob" '{
+  # Keep large GitHub responses off argv and parse each response separately.
+  jq -ne --rawfile pr_json /dev/fd/3 --rawfile files_json /dev/fd/4 \
+    --arg oidc "$oidc" --rawfile source merged_source --arg blob "$blob" '
+    (try ($pr_json | fromjson) catch error("Invalid GitHub PR response JSON")) as $pr
+    | (try ($files_json | fromjson) catch error("Invalid GitHub files response JSON")) as $files
+    | select(($pr | type) == "object" and ($files | type) == "array") | {
     pr: $pr.number, oidc: $oidc, merged: $pr.merged, base: $pr.base.ref, handle: $pr.user.login, body: ($pr.body // ""),
     mergeSha: $pr.merge_commit_sha, url: $pr.html_url, openedAt: ($pr.created_at // null), mergedAt: ($pr.merged_at // null),
     files: [$files[] | {filename, status}]
-  } + (if $blob == "" then {} else {source: $source, sourceBlob: $blob} end)' > credit.json
+  } + (if $blob == "" then {} else {source: $source, sourceBlob: $blob} end)' 3<<< "$pr" 4<<< "$files" > credit.json
 }
 oidc=""
 # Preparation (tools/writer_credit.py) performs the same ownership/source checks, but neither authenticates nor sends

@@ -1,274 +1,268 @@
 import OMAStatements.S_mo_442960
+import Mathlib.RingTheory.PowerSeries.Trunc
+import Mathlib.Algebra.Polynomial.AlgebraMap
+import Mathlib.Tactic.NoncommRing
 
-namespace OMA.S_mo_442960.Proof
+open OMA.S_mo_442960
+open Polynomial Finset
+open scoped PowerSeries
 
-open Polynomial PowerSeries
+namespace OMA.P_mo_442960
 
-section G
-variable {R : Type*} [CommRing R] {A : Type*} [CommRing A] [Algebra R A]
+variable {R : Type} [CommRing R]
 
-lemma gdo_zero : ∀ n : ℕ, IsGrothendieckDiffOp (R := R) n (0 : A →ₗ[R] A)
-  | 0 => fun a => by simp
-  | n + 1 => fun a => by simpa using gdo_zero n
+abbrev E (R : Type) [CommRing R] := Module.End R R[X]
+noncomputable abbrev D : E R := Polynomial.derivative
+noncomputable abbrev M (a : R[X]) : E R := LinearMap.mulLeft R a
 
-lemma gdo_add : ∀ (n : ℕ) (D E : A →ₗ[R] A), IsGrothendieckDiffOp n D →
-    IsGrothendieckDiffOp n E → IsGrothendieckDiffOp n (D + E)
-  | 0 => fun D E hD hE a => by rw [LinearMap.add_comp, LinearMap.comp_add, hD a, hE a]
-  | n + 1 => fun D E hD hE a => by
-    have := gdo_add n _ _ (hD a) (hE a)
-    convert this using 1
-    rw [LinearMap.add_comp, LinearMap.comp_add]
-    abel
-
-lemma gdo_comp_mulLeft : ∀ (n : ℕ) (D : A →ₗ[R] A) (b : A), IsGrothendieckDiffOp n D →
-    IsGrothendieckDiffOp n (D ∘ₗ LinearMap.mulLeft R b)
-  | 0 => fun D b hD a => by
-    have h : ∀ a y, D (a * y) = a * D y := fun a y => by
-      simpa using LinearMap.congr_fun (hD a) y
-    refine LinearMap.ext fun x => ?_
-    simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, h]
-    ring
-  | n + 1 => fun D b hD a => by
-    have := gdo_comp_mulLeft n _ b (hD a)
-    convert this using 1
-    refine LinearMap.ext fun x => ?_
-    simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.sub_apply]
-    rw [mul_left_comm]
-
-lemma gdo_mulLeft_comp : ∀ (n : ℕ) (D : A →ₗ[R] A) (b : A), IsGrothendieckDiffOp n D →
-    IsGrothendieckDiffOp n (LinearMap.mulLeft R b ∘ₗ D)
-  | 0 => fun D b hD a => by
-    have h : ∀ a y, D (a * y) = a * D y := fun a y => by
-      simpa using LinearMap.congr_fun (hD a) y
-    refine LinearMap.ext fun x => ?_
-    simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, h]
-    ring
-  | n + 1 => fun D b hD a => by
-    have := gdo_mulLeft_comp n _ b (hD a)
-    convert this using 1
-    refine LinearMap.ext fun x => ?_
-    simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.sub_apply]
-    ring
-
-end G
-
-variable {R : Type*} [CommRing R]
-
-lemma natDegree_iterate_derivative_le (p : R[X]) (k : ℕ) :
-    ((Polynomial.derivative (R := R))^[k] p).natDegree ≤ p.natDegree := by
-  induction k generalizing p with
-  | zero => simp
-  | succ k ih =>
-    rw [Function.iterate_succ_apply]
-    exact (ih _).trans ((Polynomial.natDegree_derivative_le p).trans (Nat.sub_le _ _))
-
-lemma shefferOp_apply_eq_sum (F : R⟦X⟧) (p : R[X]) {N : ℕ} (hN : p.natDegree + 1 ≤ N) :
-    shefferOp F p =
-      ∑ k ∈ Finset.range N, (PowerSeries.coeff k F) • ((Polynomial.derivative (R := R))^[k] p) := by
-  change ∑ k ∈ Finset.range (p.natDegree + 1), _ = _
-  refine Finset.sum_subset (Finset.range_mono hN) ?_
+lemma trunc_apply' (F : R⟦X⟧) (p : R[X]) (N : ℕ) (h : p.natDegree < N) :
+    shefferOp F p = ∑ k ∈ range N, PowerSeries.coeff k F • (D^[k] p) := by
+  change (∑ k ∈ range (p.natDegree + 1), _) = _
+  apply sum_subset (range_mono (by omega))
   intro k _ hk
-  simp only [Finset.mem_range, not_lt] at hk
-  rw [Polynomial.iterate_derivative_eq_zero hk, smul_zero]
+  rw [mem_range, not_lt] at hk
+  rw [iterate_derivative_eq_zero (by omega : p.natDegree < k), smul_zero]
 
-lemma shefferOp_one : shefferOp (1 : R⟦X⟧) = LinearMap.id := by
-  refine LinearMap.ext fun p => ?_
-  change ∑ k ∈ Finset.range (p.natDegree + 1),
-    (PowerSeries.coeff k (1 : R⟦X⟧)) • ((Polynomial.derivative (R := R))^[k] p) = p
-  rw [Finset.sum_eq_single 0]
-  · simp
-  · intro k _ hk
-    simp [PowerSeries.coeff_one, hk]
-  · intro h0
-    simp at h0
+lemma compute (F : R⟦X⟧) (p : R[X]) (N : ℕ) (h : p.natDegree < N) :
+    shefferOp F p = (Polynomial.aeval (D : E R) (PowerSeries.trunc N F)) p := by
+  rw [Polynomial.aeval_def, PowerSeries.eval₂_trunc_eq_sum_range, trunc_apply' F p N h]
+  simp only [LinearMap.sum_apply, Module.End.mul_apply, Module.algebraMap_end_apply, Module.End.pow_apply]
 
-lemma shefferOp_mul (F G : R⟦X⟧) :
-    shefferOp (F * G) = shefferOp F ∘ₗ shefferOp G := by
-  refine LinearMap.ext fun p => ?_
-  simp only [LinearMap.comp_apply]
-  set N := p.natDegree + 1 with hNdef
-  set g : ℕ → ℕ → R[X] := fun i j => (PowerSeries.coeff i F * PowerSeries.coeff j G) •
-    ((Polynomial.derivative (R := R))^[i + j] p) with hg
-  rw [shefferOp_apply_eq_sum (F * G) p le_rfl, shefferOp_apply_eq_sum G p le_rfl, map_sum]
-  have hL : ∑ k ∈ Finset.range N,
-      (PowerSeries.coeff k (F * G)) • ((Polynomial.derivative (R := R))^[k] p) =
-      ∑ k ∈ Finset.range N, ∑ i ∈ Finset.range (k + 1), g i (k - i) := by
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_smul]
-    refine Finset.sum_congr rfl fun i hi => ?_
-    have : i + (k - i) = k := by simp at hi; omega
-    simp only [hg, this]
-  have hR : ∑ j ∈ Finset.range N,
-      shefferOp F ((PowerSeries.coeff j G) • ((Polynomial.derivative (R := R))^[j] p)) =
-      ∑ j ∈ Finset.range N, ∑ i ∈ Finset.range N, g i j := by
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [map_smul, shefferOp_apply_eq_sum F _
-      (Nat.add_le_add_right (natDegree_iterate_derivative_le p j) 1), Finset.smul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [smul_smul, mul_comm (PowerSeries.coeff j G), ← Function.iterate_add_apply]
-  rw [hL, hR, Finset.sum_range_diag_flip, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  refine Finset.sum_subset (Finset.range_mono (Nat.sub_le _ _)) ?_
-  intro j _ hj
-  simp only [Finset.mem_range, not_lt] at hj
-  simp only [hg]
-  rw [Polynomial.iterate_derivative_eq_zero (by omega), smul_zero]
-
-lemma shefferOp_comp_derivative (F : R⟦X⟧) :
-    shefferOp F ∘ₗ Polynomial.derivative (R := R) =
-      Polynomial.derivative (R := R) ∘ₗ shefferOp F := by
-  refine LinearMap.ext fun p => ?_
-  simp only [LinearMap.comp_apply]
-  have hdeg : (Polynomial.derivative p).natDegree + 1 ≤ p.natDegree + 1 :=
-    Nat.add_le_add_right ((Polynomial.natDegree_derivative_le p).trans (Nat.sub_le _ _)) 1
-  rw [shefferOp_apply_eq_sum F (Polynomial.derivative p) hdeg]
-  change _ = Polynomial.derivative (∑ k ∈ Finset.range (p.natDegree + 1),
-    (PowerSeries.coeff k F) • ((Polynomial.derivative (R := R))^[k] p))
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [map_smul, ← Function.iterate_succ_apply, Function.iterate_succ_apply']
-
-lemma iterate_derivative_X_mul (k : ℕ) (p : R[X]) :
-    (Polynomial.derivative (R := R))^[k + 1] (Polynomial.X * p) =
-      Polynomial.X * (Polynomial.derivative (R := R))^[k + 1] p +
-        (k + 1) • (Polynomial.derivative (R := R))^[k] p := by
-  induction k with
-  | zero =>
-    simp [Polynomial.derivative_mul, add_comm]
-  | succ k ih =>
-    rw [Function.iterate_succ_apply' (f := Polynomial.derivative (R := R)) (k + 1), ih]
-    rw [map_add, Polynomial.derivative_mul, Polynomial.derivative_X, one_mul, map_nsmul]
-    rw [← Function.iterate_succ_apply' (f := Polynomial.derivative (R := R)) (k + 1)]
-    rw [← Function.iterate_succ_apply' (f := Polynomial.derivative (R := R)) k]
-    rw [Nat.succ_eq_add_one, Nat.succ_eq_add_one, succ_nsmul _ (k + 1)]
-    abel
-
-lemma shefferOp_X_mul (F : R⟦X⟧) (p : R[X]) :
-    shefferOp F (Polynomial.X * p) = Polynomial.X * shefferOp F p +
-      shefferOp (PowerSeries.derivative R F) p := by
-  have h1 : (Polynomial.X * p).natDegree + 1 ≤ p.natDegree + 1 + 1 := by
-    have := Polynomial.natDegree_mul_le (p := (Polynomial.X : R[X])) (q := p)
-    have h2 := Polynomial.natDegree_X_le (R := R)
-    omega
-  rw [shefferOp_apply_eq_sum F _ h1, shefferOp_apply_eq_sum F p (N := p.natDegree + 1 + 1) (by omega),
-    shefferOp_apply_eq_sum _ p le_rfl]
-  rw [Finset.sum_range_succ', Finset.sum_range_succ' (fun k => PowerSeries.coeff k F • _)]
-  simp only [iterate_derivative_X_mul, Function.iterate_zero, id, Finset.mul_sum, smul_add,
-    Finset.sum_add_distrib, PowerSeries.coeff_derivative, mul_add, mul_smul_comm]
-  rw [add_right_comm]
+lemma polynomial_eval (P : R[X]) : shefferOp (P : R⟦X⟧) = Polynomial.aeval (D : E R) P := by
+  apply LinearMap.ext
+  intro p
+  let N := max P.natDegree p.natDegree + 1
+  rw [compute _ _ N (by dsimp [N]; omega)]
   congr 1
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [← mul_add, mul_smul, ← Nat.cast_smul_eq_nsmul R, Nat.cast_add, Nat.cast_one]
+  congr 1
+  ext i
+  rw [PowerSeries.coeff_trunc, Polynomial.coeff_coe]
+  split_ifs with hi
+  · rfl
+  · exact (Polynomial.coeff_eq_zero_of_natDegree_lt (by dsimp [N] at hi; omega)).symm
 
-lemma comm_X (F : R⟦X⟧) :
-    shefferOp F ∘ₗ LinearMap.mulLeft R (Polynomial.X : R[X]) -
-            LinearMap.mulLeft R (Polynomial.X : R[X]) ∘ₗ shefferOp F =
-          shefferOp (PowerSeries.derivative R F) := by
-  refine LinearMap.ext fun p => ?_
-  simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply, shefferOp_X_mul]
-  abel
+lemma one_op : shefferOp (1 : R⟦X⟧) = (1 : E R) := by
+  simpa using polynomial_eval (1 : R[X])
 
-lemma shefferOp_const (P : R[X]) (hP : P.natDegree ≤ 0) (p : R[X]) :
-    shefferOp (P : R⟦X⟧) p = P.coeff 0 • p := by
-  change ∑ k ∈ Finset.range (p.natDegree + 1), _ = _
-  rw [Finset.sum_eq_single 0]
-  · simp
-  · intro k _ hk
-    rw [Polynomial.coeff_coe, Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), zero_smul]
-  · intro h0
-    simp at h0
+lemma mul_op (F G : R⟦X⟧) : shefferOp (F * G) = shefferOp F * shefferOp G := by
+  apply LinearMap.ext
+  intro p
+  let N := max p.natDegree (shefferOp G p).natDegree + 1
+  have hp : p.natDegree < N := by dsimp [N]; omega
+  have hg : (shefferOp G p).natDegree < N := by dsimp [N]; omega
+  have he : shefferOp (F * G) p =
+      shefferOp ((PowerSeries.trunc N F * PowerSeries.trunc N G : R[X]) : R⟦X⟧) p := by
+    rw [trunc_apply' _ _ N hp, trunc_apply' _ _ N hp]
+    apply sum_congr rfl
+    intro k hk
+    rw [mem_range] at hk
+    rw [PowerSeries.coeff_mul_eq_coeff_trunc_mul_trunc F G hk]
+    simp
+  rw [he, polynomial_eval, map_mul, Module.End.mul_apply, Module.End.mul_apply,
+    compute F _ N hg, compute G p N hp]
 
-theorem gdo_sheffer : ∀ (n : ℕ) (P : R[X]), P.natDegree ≤ n →
-    IsGrothendieckDiffOp n (shefferOp (P : R⟦X⟧))
-  | 0, P, h => fun a => by
-    refine LinearMap.ext fun x => ?_
-    simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, shefferOp_const P h]
-    rw [mul_smul_comm]
-  | n + 1, P, h => fun a => by
-    induction a using Polynomial.induction_on with
-    | C c =>
-      convert gdo_zero (R := R) (A := R[X]) n using 1
-      refine LinearMap.ext fun x => ?_
-      simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.sub_apply,
-        LinearMap.zero_apply, Polynomial.C_mul', map_smul, sub_self]
-    | add p q hp hq =>
-      convert gdo_add _ _ _ hp hq using 1
-      refine LinearMap.ext fun x => ?_
-      simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.sub_apply,
-        LinearMap.add_apply, add_mul, map_add]
+lemma commute_op (F : R⟦X⟧) : shefferOp F * D = D * shefferOp F := by
+  apply LinearMap.ext
+  intro p
+  let N := p.natDegree + 1
+  have h : (D p).natDegree < N := by
+    have := Polynomial.natDegree_derivative_le p
+    dsimp [N, D]
+    omega
+  simp only [Module.End.mul_apply]
+  rw [trunc_apply' F _ N h, trunc_apply' F p N (by dsimp [N]; omega)]
+  simp only [map_sum, map_smul]
+  apply sum_congr rfl
+  intro k _
+  rw [← Function.iterate_succ_apply (f := (D : E R)) k p,
+    ← Function.iterate_succ_apply' (f := (D : E R)) k p]
+
+lemma x_comm (F : R⟦X⟧) : shefferOp F * M X - M X * shefferOp F =
+    shefferOp (PowerSeries.derivative R F) := by
+  apply LinearMap.ext
+  intro p
+  let N := p.natDegree + 1
+  have h : (X * p).natDegree < N + 1 := by
+    have h₁ := Polynomial.natDegree_mul_le (p := (X : R[X])) (q := p)
+    have h₂ := Polynomial.natDegree_X_le (R := R)
+    dsimp [N]
+    omega
+  have hp : p.natDegree < N := by dsimp [N]; omega
+  simp only [LinearMap.sub_apply, Module.End.mul_apply, M, LinearMap.mulLeft_apply]
+  rw [trunc_apply' F _ (N + 1) h, trunc_apply' F p (N + 1) (by omega),
+    trunc_apply' _ p N hp, Finset.mul_sum, ← sum_sub_distrib]
+  have he : (∑ k ∈ range (N + 1),
+      (PowerSeries.coeff k F • (D^[k] (X * p)) -
+      X * (PowerSeries.coeff k F • (D^[k] p)))) =
+      ∑ k ∈ range (N + 1), PowerSeries.coeff k F • (k • D^[k - 1] p) := by
+    apply sum_congr rfl
+    intro k _
+    change PowerSeries.coeff k F • (Polynomial.derivative^[k] (X * p)) - _ = _
+    rw [mul_comm X p, Polynomial.iterate_derivative_mul_X, smul_add, mul_smul_comm,
+      mul_comm X (D^[k] p), add_sub_cancel_left]
+  rw [he]
+  rw [sum_range_succ']
+  simp only [Nat.zero_eq, zero_tsub, zero_nsmul, smul_zero, add_zero]
+  apply sum_congr rfl
+  intro k _
+  rw [PowerSeries.coeff_derivative, Nat.add_sub_cancel, ← Nat.cast_smul_eq_nsmul R, smul_smul]
+  norm_cast
+
+lemma do_zero (n : ℕ) : IsGrothendieckDiffOp n (0 : E R) := by
+  induction n with
+  | zero => intro a; simp
+  | succ n ih => intro a; simpa using ih
+
+lemma do_sum {ι : Type} (n : ℕ) (s : Finset ι) (f : ι → E R)
+    (h : ∀ i ∈ s, IsGrothendieckDiffOp n (f i)) :
+    IsGrothendieckDiffOp n (∑ i ∈ s, f i) := by
+  induction n generalizing f with
+  | zero =>
+    intro a
+    change (∑ i ∈ s, f i) * M a = M a * (∑ i ∈ s, f i)
+    rw [sum_mul, mul_sum]
+    exact sum_congr rfl fun i hi => h i hi a
+  | succ n ih =>
+    intro a
+    change IsGrothendieckDiffOp n ((∑ i ∈ s, f i) * M a - M a * (∑ i ∈ s, f i))
+    rw [sum_mul, mul_sum, ← sum_sub_distrib]
+    exact ih _ fun i hi => h i hi a
+
+lemma do_add (n : ℕ) {f g : E R} (hf : IsGrothendieckDiffOp n f) (hg : IsGrothendieckDiffOp n g) :
+    IsGrothendieckDiffOp n (f + g) := by
+  induction n generalizing f g with
+  | zero =>
+    intro a
+    change (f + g) * M a = M a * (f + g)
+    have h₁ : f * M a = M a * f := hf a
+    have h₂ : g * M a = M a * g := hg a
+    rw [add_mul, mul_add, h₁, h₂]
+  | succ n ih =>
+    intro a
+    change IsGrothendieckDiffOp n ((f + g) * M a - M a * (f + g))
+    have h₁ : IsGrothendieckDiffOp n (f * M a - M a * f) := hf a
+    have h₂ : IsGrothendieckDiffOp n (g * M a - M a * g) := hg a
+    have he : (f + g) * M a - M a * (f + g) =
+        (f * M a - M a * f) + (g * M a - M a * g) := by
+      rw [add_mul, mul_add]
       abel
-    | monomial k c ih =>
-      have hdeg : (Polynomial.derivative P).natDegree ≤ n := by
-        have := Polynomial.natDegree_derivative_le P
-        omega
-      convert gdo_add _ _ _ (gdo_comp_mulLeft _ _ Polynomial.X ih)
-        (gdo_mulLeft_comp _ _ (Polynomial.C c * Polynomial.X ^ k) (gdo_sheffer n _ hdeg)) using 1
-      refine LinearMap.ext fun x => ?_
-      simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.sub_apply,
-        LinearMap.add_apply]
-      have e : Polynomial.C c * Polynomial.X ^ (k + 1) * x =
-          Polynomial.C c * Polynomial.X ^ k * (Polynomial.X * x) := by ring
-      rw [e, shefferOp_X_mul, PowerSeries.derivative_coe]
-      ring
+    rw [he]
+    exact ih h₁ h₂
 
-lemma lower (A : R⟦X⟧) (n : ℕ) : Polynomial.derivative (shefferOp A (Polynomial.X ^ (n + 1))) =
-          ((n + 1 : ℕ) : R) • shefferOp A (Polynomial.X ^ n) := by
-  rw [← LinearMap.comp_apply (Polynomial.derivative (R := R)), ← shefferOp_comp_derivative,
-    LinearMap.comp_apply, Polynomial.derivative_X_pow, Polynomial.C_mul', map_smul]
-  simp
+lemma m_comm (a b : R[X]) : M a * M b = M b * M a := by
+  apply LinearMap.ext
+  intro p
+  simp [M, mul_left_comm]
 
-lemma lower0 (A : R⟦X⟧) : Polynomial.derivative (shefferOp A 1) = 0 := by
-  rw [← LinearMap.comp_apply (Polynomial.derivative (R := R)), ← shefferOp_comp_derivative,
-    LinearMap.comp_apply, Polynomial.derivative_one, map_zero]
+lemma do_m (n : ℕ) (a : R[X]) {f : E R} (hf : IsGrothendieckDiffOp n f) :
+    IsGrothendieckDiffOp n (M a * f) := by
+  induction n generalizing f with
+  | zero =>
+    intro b
+    change M a * f * M b = M b * (M a * f)
+    have h : f * M b = M b * f := hf b
+    rw [mul_assoc, h, ← mul_assoc, m_comm a b, mul_assoc]
+  | succ n ih =>
+    intro b
+    change IsGrothendieckDiffOp n (M a * f * M b - M b * (M a * f))
+    rw [← mul_assoc, ← m_comm a b, mul_assoc, mul_assoc, ← mul_sub]
+    exact ih (hf b)
 
-lemma inv1 (A : R⟦X⟧) (hA : PowerSeries.constantCoeff A = 1) :
-    shefferOp A ∘ₗ shefferOp (PowerSeries.invOfUnit A 1) = LinearMap.id := by
-  rw [← shefferOp_mul, PowerSeries.mul_invOfUnit A 1 (by rw [hA, Units.val_one]), shefferOp_one]
+lemma do_one (n : ℕ) : IsGrothendieckDiffOp n (1 : E R) := by
+  cases n with
+  | zero => intro a; change 1 * M a = M a * 1; simp
+  | succ n => intro a; change IsGrothendieckDiffOp n (1 * M a - M a * 1); simpa using do_zero (R := R) n
 
-lemma inv2 (A : R⟦X⟧) (hA : PowerSeries.constantCoeff A = 1) :
-    shefferOp (PowerSeries.invOfUnit A 1) ∘ₗ shefferOp A = LinearMap.id := by
-  rw [← shefferOp_mul, mul_comm, PowerSeries.mul_invOfUnit A 1 (by rw [hA, Units.val_one]),
-    shefferOp_one]
+lemma d_comm (a : R[X]) : D * M a - M a * D = M (D a) := by
+  apply LinearMap.ext
+  intro p
+  simp [M, D, Polynomial.derivative_mul]
 
-lemma raise (A : R⟦X⟧) (hA : PowerSeries.constantCoeff A = 1) (n : ℕ) :
-    (shefferOp A ∘ₗ LinearMap.mulLeft R (Polynomial.X : R[X]) ∘ₗ
-      shefferOp (PowerSeries.invOfUnit A 1)) (shefferOp A (Polynomial.X ^ n)) =
-      shefferOp A (Polynomial.X ^ (n + 1)) := by
-  have e2 := LinearMap.congr_fun (inv2 A hA) (Polynomial.X ^ n)
-  simp only [LinearMap.comp_apply, LinearMap.id_apply] at e2
-  simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, e2, pow_succ']
-
-lemma raiseFormula (A : R⟦X⟧) (hA : PowerSeries.constantCoeff A = 1) :
-    shefferOp A ∘ₗ LinearMap.mulLeft R (Polynomial.X : R[X]) ∘ₗ
-      shefferOp (PowerSeries.invOfUnit A 1) = LinearMap.mulLeft R (Polynomial.X : R[X]) +
-          shefferOp (PowerSeries.derivative R A * PowerSeries.invOfUnit A 1) := by
-  refine LinearMap.ext fun p => ?_
-  have e1 := LinearMap.congr_fun (inv1 A hA) p
-  simp only [LinearMap.comp_apply, LinearMap.id_apply] at e1
-  simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.add_apply, shefferOp_X_mul,
-    e1, shefferOp_mul]
-
-lemma raiseComm (A : R⟦X⟧) (hA : PowerSeries.constantCoeff A = 1) (h : R⟦X⟧) :
-    shefferOp h ∘ₗ (shefferOp A ∘ₗ LinearMap.mulLeft R (Polynomial.X : R[X]) ∘ₗ
-      shefferOp (PowerSeries.invOfUnit A 1)) - (shefferOp A ∘ₗ LinearMap.mulLeft R
-        (Polynomial.X : R[X]) ∘ₗ shefferOp (PowerSeries.invOfUnit A 1)) ∘ₗ shefferOp h =
-            shefferOp (PowerSeries.derivative R h) := by
-  have hc : ∀ (F G : R⟦X⟧) (p : R[X]),
-      shefferOp F (shefferOp G p) = shefferOp G (shefferOp F p) := by
-    intro F G p
-    rw [← LinearMap.comp_apply, ← shefferOp_mul, mul_comm, shefferOp_mul, LinearMap.comp_apply]
-  rw [raiseFormula A hA]
-  refine LinearMap.ext fun p => ?_
-  simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.add_apply,
-    LinearMap.mulLeft_apply, shefferOp_X_mul, map_add]
-  rw [hc h]
+lemma comm_prod (a : R[X]) (f : E R) :
+    D * f * M a - M a * (D * f) = D * (f * M a - M a * f) + M (D a) * f := by
+  rw [← d_comm]
+  simp only [mul_sub, sub_mul, mul_assoc]
   abel
 
-end OMA.S_mo_442960.Proof
+lemma diff_succ (n : ℕ) (f : E R) : IsGrothendieckDiffOp (n + 1) f ↔
+    ∀ a : R[X], IsGrothendieckDiffOp n (f * M a - M a * f) := Iff.rfl
 
-open Polynomial PowerSeries OMA.S_mo_442960 OMA.S_mo_442960.Proof in
+set_option maxHeartbeats 1500000 in
+lemma do_d (n : ℕ) {f : E R} (hf : IsGrothendieckDiffOp n f) :
+    IsGrothendieckDiffOp (n + 1) (D * f) := by
+  induction n generalizing f with
+  | zero =>
+    apply (diff_succ 0 _).2
+    intro a
+    have h : f * M a = M a * f := hf a
+    rw [comm_prod, h, sub_self, mul_zero, zero_add]
+    exact do_m 0 _ hf
+  | succ n ih =>
+    apply (diff_succ (n + 1) _).2
+    intro a
+    rw [comm_prod]
+    have h : IsGrothendieckDiffOp n (f * M a - M a * f) := hf a
+    exact do_add (n + 1) (ih h) (do_m (n + 1) _ hf)
+
+lemma do_pow (n k : ℕ) (h : k ≤ n) : IsGrothendieckDiffOp n ((D : E R)^k) := by
+  induction n generalizing k with
+  | zero =>
+    have : k = 0 := by omega
+    subst k
+    simpa using do_one (R := R) 0
+  | succ n ih =>
+    cases k with
+    | zero => simpa using do_one (R := R) (n + 1)
+    | succ k => rw [pow_succ']; exact do_d n (ih k (by omega))
+
+lemma do_poly (n : ℕ) (P : R[X]) (h : P.natDegree ≤ n) :
+    IsGrothendieckDiffOp n (shefferOp (P : R⟦X⟧)) := by
+  rw [polynomial_eval, Polynomial.aeval_def, Polynomial.eval₂_eq_sum_range' _ (hn := show P.natDegree < n + 1 by omega)]
+  apply do_sum
+  intro k hk
+  rw [mem_range] at hk
+  have he : algebraMap R (E R) (P.coeff k) = M (Polynomial.C (P.coeff k)) := by
+    apply LinearMap.ext
+    intro p
+    simp [M, Polynomial.smul_eq_C_mul]
+  rw [he]
+  exact do_m n _ (do_pow n k (by omega))
+
+end OMA.P_mo_442960
+
+open OMA.P_mo_442960
+
+set_option maxHeartbeats 1500000 in
 theorem OMA.solution : type_of% @OMA.S_mo_442960.main := by
   intro R _
-  refine ⟨⟨shefferOp_one, shefferOp_mul, shefferOp_comp_derivative⟩, ⟨comm_X, gdo_sheffer⟩, ?_⟩
+  refine ⟨⟨one_op, mul_op, commute_op⟩, ⟨x_comm, do_poly⟩, ?_⟩
   intro A hA
-  exact ⟨lower A, lower0 A, raise A hA, raiseFormula A hA, raiseComm A hA, inv1 A hA, inv2 A hA⟩
+  let B := PowerSeries.invOfUnit A 1
+  have h₁ : shefferOp A * shefferOp B = (1 : E R) := by
+    rw [← mul_op, PowerSeries.mul_invOfUnit A 1 (by simpa using hA), one_op]
+  have h₂ : shefferOp B * shefferOp A = (1 : E R) := by
+    rw [← mul_op, PowerSeries.invOfUnit_mul A 1 (by simpa using hA), one_op]
+  have hx : shefferOp A * M X * shefferOp B = M X + shefferOp (PowerSeries.derivative R A * B) := by
+    rw [mul_op, ← x_comm, sub_mul, mul_assoc (M X), h₁, mul_one]
+    abel
+  change (∀ n : ℕ, D (shefferOp A (X ^ (n + 1))) = ((n + 1 : ℕ) : R) • shefferOp A (X ^ n)) ∧
+    D (shefferOp A 1) = 0 ∧
+    (∀ n : ℕ, ((shefferOp A * M X * shefferOp B : E R)) (shefferOp A (X ^ n)) = shefferOp A (X ^ (n + 1))) ∧
+    _ ∧ _ ∧ _ ∧ _
+  refine ⟨?_, ?_, ?_, hx, ?_, h₁, h₂⟩
+  · intro n
+    change (D * shefferOp A : E R) (X ^ (n + 1)) = _
+    rw [← commute_op, Module.End.mul_apply, D, Polynomial.derivative_X_pow,
+      Nat.add_sub_cancel, ← Polynomial.smul_eq_C_mul, map_smul]
+  · change (D * shefferOp A : E R) 1 = 0
+    rw [← commute_op, Module.End.mul_apply, D, Polynomial.derivative_one, map_zero]
+  · intro n
+    change (shefferOp A * M X * shefferOp B * shefferOp A : E R) (X ^ n) = _
+    rw [mul_assoc (shefferOp A * M X), h₂, mul_one]
+    simp [M, pow_succ']
+  · intro F
+    change shefferOp F * (shefferOp A * M X * shefferOp B) -
+        (shefferOp A * M X * shefferOp B) * shefferOp F = _
+    rw [hx, mul_add, add_mul, ← mul_op, ← mul_op, mul_comm (PowerSeries.derivative R A * B)]
+    rw [← x_comm]
+    abel

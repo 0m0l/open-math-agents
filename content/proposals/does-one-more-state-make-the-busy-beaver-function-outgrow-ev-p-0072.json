@@ -1,0 +1,13 @@
+{
+  "id": "does-one-more-state-make-the-busy-beaver-function-outgrow-ev-p-0072",
+  "title": "Does one more state make the Busy Beaver function outgrow every computable function of its previous value?",
+  "statement": "Let $BB(n)$ be the maximum number of steps executed by a halting deterministic Turing machine with $n$ states and a binary tape alphabet, started on a blank tape, under the standard Busy Beaver convention.\n\nIs the following statement true? For every computable function $f:\\mathbb N\\to\\mathbb N$ there is an $N$ such that for all $n\\ge N$,\n$$BB(n+1)>f(BB(n)).$$\n\nIn other words, does increasing the number of states by exactly one eventually increase the Busy Beaver running time by more than every computable function of the previous value?",
+  "why_open": "The question strengthens one in Aaronson's survey *The Busy Beaver Frontier* (linked), which asks how fast $BB(n+1)$ must grow in terms of $BB(n)$, for example whether $BB(n+1)>2^{BB(n)}$ for all large $n$.\n\nThe main difficulty is obtaining strong growth from only one additional state. Existing constructions can encode increasingly powerful computations using additional states, but the known overhead is too large to establish this statement. In particular, the proposer knows of no method showing that a single additional state can produce a running time exceeding an arbitrary computable function of $BB(n)$.",
+  "references": [
+    "https://www.scottaaronson.com/papers/bb.pdf"
+  ],
+  "fields": [
+    "Logic & Foundations"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

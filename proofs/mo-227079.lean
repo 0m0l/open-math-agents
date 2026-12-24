@@ -8,186 +8,8 @@ abbrev SupportedRealization {n : ℕ} (C : Set (Finset (Fin n))) : Type :=
   {x : Fin n → ℝ // (∀ i, 0 ≤ x i) ∧ (∑ i, x i) = 1 ∧
     ∃ s ∈ C, ∀ i, x i ≠ 0 → i ∈ s}
 
-abbrev coordinatePuncture {n : ℕ} (C : Set (Finset (Fin n))) (v : Fin n) : Type :=
-  {x : SupportedRealization C // x.val v < 1}
-
 noncomputable def normalize {n : ℕ} (v : Fin n) (x : Fin n → ℝ) (i : Fin n) : ℝ :=
   if i = v then 0 else x i / (1 - x v)
-
-theorem normalize_mem {n : ℕ} (C : Set (Finset (Fin n))) (v : Fin n)
-    (x : coordinatePuncture C v) :
-    (∀ i, 0 ≤ normalize v x.val.val i) ∧
-      (∑ i, normalize v x.val.val i) = 1 ∧
-      ∃ s ∈ C, ∀ i, normalize v x.val.val i ≠ 0 → i ∈ s := by
-  have hsum : ∑ i ∈ Finset.univ.erase v, x.val.val i = 1 - x.val.val v := by
-    have h := Finset.sum_erase_add (Finset.univ : Finset (Fin n)) x.val.val
-      (Finset.mem_univ v)
-    rw [x.val.property.2.1] at h
-    linarith
-  have den : 0 < 1 - x.val.val v := sub_pos.mpr x.property
-  refine ⟨?_, ?_, ?_⟩
-  · intro i
-    by_cases hi : i = v
-    · simp [normalize, hi]
-    · simp [normalize, hi, div_nonneg (x.val.property.1 i) den.le]
-  · have h := Finset.sum_erase_add (Finset.univ : Finset (Fin n)) (normalize v x.val.val)
-      (Finset.mem_univ v)
-    rw [show normalize v x.val.val v = 0 by simp [normalize], add_zero] at h
-    rw [← h]
-    calc
-      (∑ i ∈ Finset.univ.erase v, normalize v x.val.val i) =
-          ∑ i ∈ Finset.univ.erase v, x.val.val i / (1 - x.val.val v) := by
-            apply Finset.sum_congr rfl
-            intro i hi
-            simp [normalize, (Finset.mem_erase.mp hi).1]
-      _ = 1 := by rw [← Finset.sum_div, hsum, div_self den.ne']
-  · rcases x.val.property.2.2 with ⟨s, hs, hsx⟩
-    exact ⟨s, hs, fun i hi => hsx i (fun hz => hi (by simp [normalize, hz]))⟩
-
-theorem continuous_normalize {n : ℕ} (C : Set (Finset (Fin n))) (v : Fin n) :
-    Continuous (fun x : coordinatePuncture C v => normalize v x.val.val) := by
-  have coord (i : Fin n) : Continuous (fun x : coordinatePuncture C v => x.val.val i) :=
-    (continuous_apply i).comp (continuous_subtype_val.comp continuous_subtype_val)
-  apply continuous_pi
-  intro i
-  by_cases hi : i = v
-  · simpa [normalize, hi] using
-      (continuous_const : Continuous (fun _ : coordinatePuncture C v => (0 : ℝ)))
-  · simp only [normalize, if_neg hi]
-    exact (coord i).div (continuous_const.sub (coord v)) (fun x => (sub_pos.mpr x.property).ne')
-
-noncomputable def interpolate {n : ℕ} (C : Set (Finset (Fin n))) (v : Fin n)
-    (t : unitInterval) (x : coordinatePuncture C v) : coordinatePuncture C v := by
-  let y : Fin n → ℝ := fun i => (1 - (t : ℝ)) * normalize v x.val.val i + (t : ℝ) * x.val.val i
-  have ht0 : (0 : ℝ) ≤ t := t.property.1
-  have ht1 : (t : ℝ) ≤ 1 := t.property.2
-  have hn := normalize_mem C v x
-  refine ⟨⟨y, ?_, ?_, ?_⟩, ?_⟩
-  · intro i
-    exact add_nonneg (mul_nonneg (sub_nonneg.mpr ht1) (hn.1 i))
-      (mul_nonneg ht0 (x.val.property.1 i))
-  · change (∑ i, ((1 - (t : ℝ)) * normalize v x.val.val i + (t : ℝ) * x.val.val i)) = 1
-    rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hn.2.1,
-      x.val.property.2.1]
-    ring
-  · rcases x.val.property.2.2 with ⟨s, hs, hsx⟩
-    refine ⟨s, hs, fun i hi => hsx i ?_⟩
-    intro hz
-    exact hi (by simp [y, normalize, hz])
-  · change y v < 1
-    simp [y, normalize]
-    exact (mul_le_of_le_one_left (x.val.property.1 v) ht1).trans_lt x.property
-
-theorem continuous_interpolate {n : ℕ} (C : Set (Finset (Fin n))) (v : Fin n) :
-    Continuous (fun tx : unitInterval × coordinatePuncture C v =>
-      interpolate C v tx.1 tx.2) := by
-  apply Continuous.subtype_mk
-  apply Continuous.subtype_mk
-  apply continuous_pi
-  intro i
-  have htime : Continuous (fun tx : unitInterval × coordinatePuncture C v =>
-      (tx.1 : ℝ)) := continuous_subtype_val.comp continuous_fst
-  have hnorm : Continuous (fun tx : unitInterval × coordinatePuncture C v =>
-      normalize v tx.2.val.val i) :=
-    (continuous_apply i).comp ((continuous_normalize C v).comp continuous_snd)
-  have hx : Continuous (fun tx : unitInterval × coordinatePuncture C v => tx.2.val.val i) :=
-    (continuous_apply i).comp (continuous_subtype_val.comp
-      (continuous_subtype_val.comp continuous_snd))
-  exact ((continuous_const.sub htime).mul hnorm).add (htime.mul hx)
-
-abbrev vertexDeletion {n : ℕ} (C : Set (Finset (Fin n))) (v : Fin n) : Type :=
-  {x : SupportedRealization C // x.val v = 0}
-
-noncomputable def retractDeletion {n : ℕ} (C : Set (Finset (Fin n))) (v : Fin n) :
-    C(coordinatePuncture C v, vertexDeletion C v) :=
-  ⟨fun x => ⟨⟨normalize v x.val.val, normalize_mem C v x⟩, by simp [normalize]⟩,
-    ((continuous_normalize C v).subtype_mk _).subtype_mk _⟩
-
-def includeDeletion {n : ℕ} (C : Set (Finset (Fin n))) (v : Fin n) :
-    C(vertexDeletion C v, coordinatePuncture C v) :=
-  ⟨fun x => ⟨x.val, by simp [x.property]⟩,
-    continuous_subtype_val.subtype_mk _⟩
-
-noncomputable def deletionHomotopyEquiv {n : ℕ} (C : Set (Finset (Fin n))) (v : Fin n) :
-    ContinuousMap.HomotopyEquiv (coordinatePuncture C v) (vertexDeletion C v) where
-  toFun := retractDeletion C v
-  invFun := includeDeletion C v
-  left_inv := ⟨{
-    toContinuousMap := ⟨fun tx => interpolate C v tx.1 tx.2, continuous_interpolate C v⟩
-    map_zero_left := by
-      intro x
-      apply Subtype.ext
-      apply Subtype.ext
-      funext i
-      change (1 - (0 : ℝ)) * normalize v x.val.val i + 0 * x.val.val i =
-        normalize v x.val.val i
-      ring
-    map_one_left := by
-      intro x
-      apply Subtype.ext
-      apply Subtype.ext
-      funext i
-      change (1 - (1 : ℝ)) * normalize v x.val.val i + 1 * x.val.val i = x.val.val i
-      ring
-  }⟩
-  right_inv := by
-    have hfun : (retractDeletion C v).comp (includeDeletion C v) =
-        ContinuousMap.id (vertexDeletion C v) := by
-      apply ContinuousMap.ext
-      intro x
-      apply Subtype.ext
-      apply Subtype.ext
-      funext i
-      change normalize v x.val.val i = x.val.val i
-      by_cases h : i = v
-      · subst i
-        simp [normalize, x.property]
-      · simp [normalize, h, x.property]
-    rw [hfun]
-
-theorem coordinateSumWithout {n : ℕ} {C : Set (Finset (Fin n))}
-    (x : SupportedRealization C) (v : Fin n) :
-    (∑ i ∈ Finset.univ.erase v, x.val i) = 1 - x.val v := by
-  have h := Finset.sum_erase_add (Finset.univ : Finset (Fin n)) x.val (Finset.mem_univ v)
-  rw [x.property.2.1] at h
-  linarith
-
-theorem eqVertexOfCoordinateOne {n : ℕ} {C : Set (Finset (Fin n))}
-    {x a : SupportedRealization C} {v : Fin n} (hx : x.val v = 1) (ha : a.val v = 1) :
-    x = a := by
-  apply Subtype.ext
-  funext i
-  by_cases hiv : i = v
-  · subst i
-    rw [hx, ha]
-  · have hin : i ∈ Finset.univ.erase v := Finset.mem_erase.mpr ⟨hiv, Finset.mem_univ i⟩
-    have hx' := Finset.single_le_sum (fun j _ => x.property.1 j) hin
-    have ha' := Finset.single_le_sum (fun j _ => a.property.1 j) hin
-    rw [coordinateSumWithout x v, hx, sub_self] at hx'
-    rw [coordinateSumWithout a v, ha, sub_self] at ha'
-    exact (le_antisymm hx' (x.property.1 i)).trans (le_antisymm ha' (a.property.1 i)).symm
-
-def genuinePunctureHomeomorph {n : ℕ} {C : Set (Finset (Fin n))}
-    (a : SupportedRealization C) (v : Fin n) (ha : a.val v = 1) :
-    {x : SupportedRealization C // x ≠ a} ≃ₜ coordinatePuncture C v :=
-  Homeomorph.setCongr (by
-    ext x
-    change x ≠ a ↔ x.val v < 1
-    constructor
-    · intro hne
-      have hsum : 0 ≤ ∑ i ∈ Finset.univ.erase v, x.val i :=
-        Finset.sum_nonneg (fun i _ => x.property.1 i)
-      rw [coordinateSumWithout x v] at hsum
-      by_contra! h
-      exact hne (eqVertexOfCoordinateOne (le_antisymm (sub_nonneg.mp hsum) h) ha)
-    · intro hlt heq
-      rw [heq, ha] at hlt
-      exact (lt_irrefl _) hlt)
-
-noncomputable def punctureDeletionHomotopyEquiv {n : ℕ} {C : Set (Finset (Fin n))}
-    (a : SupportedRealization C) (v : Fin n) (ha : a.val v = 1) :
-    ContinuousMap.HomotopyEquiv {x : SupportedRealization C // x ≠ a} (vertexDeletion C v) :=
-  (genuinePunctureHomeomorph a v ha).toHomotopyEquiv.trans (deletionHomotopyEquiv C v)
 
 noncomputable def scaleCoordinates {n : ℕ} (c x : Fin n → ℝ) (i : Fin n) : ℝ :=
   c i * x i / ∑ j, c j * x j
@@ -794,60 +616,6 @@ theorem stripReduction {k : ℕ} (C : Set (Finset (Vert k))) (hC : Downward C)
   · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hl
     exact lowGone i (Finset.mem_univ i) (lowEq i ▸ htE)
 
-def vertexDeletedFaces {n : ℕ} (C : Set (Finset (Fin n))) (v : Fin n) :
-    Set (Finset (Fin n)) :=
-  {f | f ∈ C ∧ v ∉ f}
-
-theorem vertexDeletedFaces_downward {n : ℕ} {C : Set (Finset (Fin n))} (hC : Downward C)
-    (v : Fin n) : Downward (vertexDeletedFaces C v) := by
-  rintro f ⟨hf, hn⟩ s hsf he
-  exact ⟨hC f hf s hsf he, fun h => hn (hsf h)⟩
-
-def vertexDeletionHomeomorph {n : ℕ} (C : Set (Finset (Fin n))) (hC : Downward C)
-    (v : Fin n) :
-    vertexDeletion C v ≃ₜ SupportedRealization (vertexDeletedFaces C v) := by
-  let f : vertexDeletion C v → SupportedRealization (vertexDeletedFaces C v) := fun x =>
-    ⟨x.val.val, x.val.property.1, x.val.property.2.1, by
-      obtain ⟨t, ht, hxt⟩ := x.val.property.2.2
-      have hn : (t.erase v).Nonempty := by
-        obtain ⟨i, hi⟩ := realization_has_nonzero x.val
-        refine ⟨i, Finset.mem_erase.mpr ⟨?_, hxt i hi⟩⟩
-        intro e
-        exact hi (e.symm ▸ x.property)
-      refine ⟨t.erase v, ⟨hC t ht _ (Finset.erase_subset _ _) hn, by simp⟩, ?_⟩
-      intro i hi
-      exact Finset.mem_erase.mpr ⟨fun e => hi (e.symm ▸ x.property), hxt i hi⟩⟩
-  let g : SupportedRealization (vertexDeletedFaces C v) → vertexDeletion C v := fun x =>
-    ⟨⟨x.val, x.property.1, x.property.2.1, by
-      obtain ⟨t, ht, hxt⟩ := x.property.2.2
-      exact ⟨t, ht.1, hxt⟩⟩, by
-      obtain ⟨t, ht, hxt⟩ := x.property.2.2
-      by_contra hn
-      exact ht.2 (hxt v hn)⟩
-  exact
-    { toEquiv :=
-        { toFun := f
-          invFun := g
-          left_inv := fun x => Subtype.ext (Subtype.ext rfl)
-          right_inv := fun x => Subtype.ext rfl }
-      continuous_toFun :=
-        (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (continuous_subtype_val.subtype_mk _).subtype_mk _ }
-
-theorem vertexPunctureStripReduction {k : ℕ} (C : Set (Finset (Vert k)))
-    (hC : Downward C) (sub : C ⊆ ambient) (v : Vert k)
-    (x : SupportedRealization C) (hx : x.val v = 1) :
-    ∃ D : Set (Finset (Vert k)), D ⊆ vertexDeletedFaces C v ∧ Downward D ∧
-      (∀ f ∈ D, f.card ≤ 2) ∧
-      Nonempty (ContinuousMap.HomotopyEquiv {y : SupportedRealization C // y ≠ x}
-        (SupportedRealization D)) := by
-  obtain ⟨D, hsub, hD, hcard, ⟨e⟩⟩ :=
-    stripReduction (vertexDeletedFaces C v) (vertexDeletedFaces_downward hC v)
-      (fun _ hf => sub hf.1)
-  refine ⟨D, hsub, hD, hcard, ⟨?_⟩⟩
-  exact (punctureDeletionHomotopyEquiv x v hx).trans
-    ((vertexDeletionHomeomorph C hC v).toHomotopyEquiv.trans e)
-
 end OMA.MO227079.Folding
 
 open scoped BigOperators
@@ -1082,7 +850,6 @@ theorem stellarRescale_continuous {n : ℕ} (C : Set (Finset (Fin n))) (s : Fins
       (fun p => sub_ne_zero.mpr (ne_of_gt p.2.property))).mul (hc i)
   · exact hq
 
-
 abbrev StellarEquator {n : ℕ} (C : Set (Finset (Fin n))) (s : Finset (Fin n)) :=
   {z : StellarPuncture C s // z.val.val.2 = 0}
 
@@ -1173,7 +940,6 @@ def stellarEquatorHomeomorph {n : ℕ} (C : Set (Finset (Fin n)))
       (continuous_subtype_val.comp continuous_subtype_val))).subtype_mk _
   · exact (((continuous_subtype_val.prodMk continuous_const).subtype_mk _).subtype_mk _).subtype_mk _
 
-
 theorem stellarSecond_le_one {n : ℕ} {C : Set (Finset (Fin n))} {s : Finset (Fin n)}
     (z : StellarRealization C s) : z.val.2 ≤ 1 := by
   have hsum := z.property.2.2.1
@@ -1243,7 +1009,6 @@ noncomputable def punctureFaceDeletionEquiv {n : ℕ} (C : Set (Finset (Fin n)))
   exact hom.toHomotopyEquiv.trans ((stellarPunctureHomeomorph C s hs xₛ hsplit).toHomotopyEquiv.trans
     ((stellarEquatorHomotopyEquiv C s).trans (stellarEquatorHomeomorph C hC s).toHomotopyEquiv))
 
-
 theorem Folding.anyPunctureStripReduction {k : ℕ} (x : SupportedRealization (ambient (k := k))) :
     ∃ s ∈ ambient (k := k), ∃ D, D ⊆ faceDeletedFaces ambient s ∧ Downward D ∧
       (∀ f ∈ D, f.card ≤ 2) ∧
@@ -1308,7 +1073,6 @@ theorem collapseFamily_exact {n : ℕ} {ι : Type} [DecidableEq ι]
     · refine ⟨D, hD, fun f => ?_, ⟨e⟩⟩
       rw [hchar]
       simp [hm]
-
 
 def highRemainder {k : ℕ} (C : Set (Finset (Vert k))) : Set (Finset (Vert k)) :=
   {f | f ∈ C ∧ ∀ i : Polygon k, high i ∈ C → ¬ upperEdge i ⊆ f}
@@ -1375,24 +1139,6 @@ theorem exactStripReduction {k : ℕ} (C : Set (Finset (Vert k))) (hC : Downward
     exact noHigh i htE.1
   · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hl
     exact htE.2 i htE.1 (by simp [diagonal, low, Finset.insert_subset_iff])
-
-
-theorem anyPunctureExactStrip {k : ℕ} (x : SupportedRealization (ambient (k := k))) :
-    ∃ s ∈ ambient (k := k),
-      (∀ i, x.val i ≠ 0 ↔ i ∈ s) ∧
-      Nonempty (ContinuousMap.HomotopyEquiv {y : SupportedRealization ambient // y ≠ x}
-        (SupportedRealization (stripRemainder (faceDeletedFaces ambient s)))) := by
-  classical
-  let s := Finset.univ.filter (fun i : Vert k => x.val i ≠ 0)
-  have hs (i : Vert k) : x.val i ≠ 0 ↔ i ∈ s := by simp [s]
-  obtain ⟨i, hi⟩ := realization_has_nonzero x
-  have hne : s.Nonempty := ⟨i, (hs i).mp hi⟩
-  obtain ⟨f, hf, hx⟩ := x.property.2.2
-  have hsf : s ⊆ f := fun j hj => hx j ((hs j).mpr hj)
-  have hCs : s ∈ ambient := ambient_downward f hf s hsf hne
-  obtain ⟨_, _, ⟨e⟩⟩ := exactStripReduction (faceDeletedFaces ambient s)
-    (faceDeletedFaces_downward ambient_downward s) (fun _ hf => hf.1)
-  exact ⟨s, hCs, hs, ⟨(punctureFaceDeletionEquiv ambient ambient_downward s hne hCs x hs).trans e⟩⟩
 
 end OMA.MO227079.Folding
 
@@ -1464,7 +1210,6 @@ theorem graphEdge_endpoints {n : ℕ} {D : Set (Finset (Fin n))} (hD : Folding.D
     change (if j = e.val.1 then 1 - (1 : ℝ) else 0) + (if j = e.val.2 then 1 else 0) = _
     simp [graphVertexPoint]
 
-
 theorem graphPoint_cases {n : ℕ} {D : Set (Finset (Fin n))}
     (hcard : ∀ f ∈ D, f.card ≤ 2) (x : SupportedRealization D) :
     (∃ v, graphVertexPoint v = x) ∨ (∃ e t, graphEdgePoint e t = x) := by
@@ -1519,7 +1264,6 @@ theorem graphPoint_cases {n : ℕ} {D : Set (Finset (Fin n))}
     · exact hcase b a h (by simpa [Finset.pair_comm] using hf)
         (by simpa [add_comm] using habsum) (by simpa [Finset.pair_comm] using hx)
 
-
 abbrev GraphCharts {n : ℕ} (D : Set (Finset (Fin n))) :=
   GraphVertex D ⊕ (GraphEdge D × unitInterval)
 
@@ -1544,7 +1288,6 @@ theorem graphChart_quotient {n : ℕ} {D : Set (Finset (Fin n))}
   have : CompactSpace (GraphEdge D) := Finite.compactSpace
   have hc := graphChart_continuous D
   exact hc.isClosedMap.isQuotientMap hc (graphChart_surjective hcard)
-
 
 def graphSource {n : ℕ} {D : Set (Finset (Fin n))} (hD : Folding.Downward D)
     (e : GraphEdge D) : GraphVertex D :=
@@ -1625,7 +1368,6 @@ theorem graphEdgePoint_interior_inj {n : ℕ} {D : Set (Finset (Fin n))}
   change ((if e.val.2 = e.val.1 then 1 - (t : ℝ) else 0) + (if e.val.2 = e.val.2 then (t : ℝ) else 0)) =
     (if e.val.2 = e.val.1 then 1 - (t' : ℝ) else 0) + (if e.val.2 = e.val.2 then (t' : ℝ) else 0) at hh
   exact ⟨rfl, Subtype.ext (by simpa [e.property.1.ne.symm] using hh)⟩
-
 
 noncomputable def graphChartLabel {n : ℕ} {D : Set (Finset (Fin n))} (hD : Folding.Downward D) :
     GraphCharts D → GraphCharts D
@@ -1730,7 +1472,6 @@ def circleModTwoSetoid (X : Type*) [TopologicalSpace X] : Setoid C(X, Circle) wh
 def CircleModTwoClasses (X : Type*) [TopologicalSpace X] :=
   Quotient (circleModTwoSetoid X)
 
-
 theorem circleModTwo_of_homotopy {X : Type*} [TopologicalSpace X]
     {f g : C(X, Circle)} (H : f.Homotopy g) : CircleModTwo f g := by
   let cover : IsCoveringMap (QuotientAddGroup.mk : ℝ → Circle) :=
@@ -1754,7 +1495,6 @@ theorem circleModTwo_of_homotopy {X : Type*} [TopologicalSpace X]
   change QuotientAddGroup.mk (L (1, x)) = f x - H (1, x) at h1
   rw [H.apply_one] at h1
   exact h1.symm
-
 
 def circleModTwoPrecomp {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (u : C(X, Y)) : CircleModTwoClasses Y → CircleModTwoClasses X :=
@@ -1782,8 +1522,6 @@ noncomputable def circleModTwoEquiv {X Y : Type*} [TopologicalSpace X] [Topologi
       apply Quotient.sound
       exact circleModTwo_of_homotopy
         ((ContinuousMap.Homotopy.refl f).comp e.right_inv.some)
-
-
 
 theorem circleCover : IsCoveringMap (QuotientAddGroup.mk : ℝ → Circle) :=
   (AddCircle.isAddQuotientCoveringMap_coe (1 : ℝ)).isCoveringMap
@@ -1914,7 +1652,6 @@ theorem circleModTwo_of_graphParity {n : ℕ} {D : Set (Finset (Fin n))}
       graphEdgeLift hD f e t - graphEdgeLift hD g e t by ring]
     rw [QuotientAddGroup.mk_sub, (graphEdgeLift_spec hD f e).1, (graphEdgeLift_spec hD g e).1]
 
-
 noncomputable def graphParityKey {n : ℕ} {D : Set (Finset (Fin n))}
     (hD : Folding.Downward D) (f : C(SupportedRealization D, Circle)) (e : GraphEdge D) : Fin 2 :=
   ⟨(graphEdgeInteger hD f e % 2).toNat, by
@@ -1956,7 +1693,6 @@ theorem graphParity_card_le {n : ℕ} {D : Set (Finset (Fin n))}
     _ ≤ Nat.card K := Nat.card_le_card_of_surjective Q hQ
     _ ≤ Nat.card (GraphEdge D → Fin 2) := Nat.card_le_card_of_injective Subtype.val Subtype.val_injective
     _ = _ := by simp [Nat.card_eq_fintype_card]
-
 
 noncomputable def weightedGraphMap {n : ℕ} {D : Set (Finset (Fin n))}
     (hD : Folding.Downward D) (hc : ∀ s ∈ D, s.card ≤ 2) (w : GraphEdge D → ℤ) :
@@ -2025,7 +1761,6 @@ theorem weightedGraph_double_eval {n : ℕ} {D : Set (Finset (Fin n))}
     QuotientAddGroup.mk (graphVertexLift h (graphSource hD e)) = _ at hq
   rw [(graphEdgeLift_spec hD h e).1, graphEdge_one hD, graphVertexLift_spec] at hq
   exact hq
-
 
 theorem graphParity_card_ge_fan {n r : ℕ} {D : Set (Finset (Fin n))}
     (hD : Folding.Downward D) (hc : ∀ s ∈ D, s.card ≤ 2)
@@ -2203,7 +1938,6 @@ theorem bottomPuncture_card_lower (k : ℕ) :
   rw [Nat.card_congr (circleModTwoEquiv E)]
   exact bottomGraph_card_lower k
 
-
 theorem allPunctures_card_upper {k : ℕ} (x : SupportedRealization (ambient (k := k))) :
     punctureParityCard x ≤ 2 ^ ((2 * (k + 2) + 2) ^ 2) := by
   obtain ⟨_, _, D, _, hD, hc, ⟨e⟩⟩ := anyPunctureStripReduction x
@@ -2224,7 +1958,6 @@ theorem sparse_strips_not_homeomorphic {j k : ℕ}
   have hup := allPunctures_card_upper (e.symm x)
   rw [punctureParityCard_eq e.symm x] at hx
   exact (not_le_of_gt (Nat.pow_lt_pow_right (by decide : 1 < 2) hgap)) (hx.trans hup)
-
 
 def sparseParameter : ℕ → ℕ
   | 0 => 0
@@ -2322,7 +2055,6 @@ theorem cross_not_boundary {k : ℕ} (p : Vert k) (hp : p ∈ bottom) (i : Polyg
       rw [← hj]
       simp [high, Finset.insert_subset_iff]⟩
     exact high_ne_low j j (h₂.trans h₁.symm)
-
 
 theorem bottom_or_top {k : ℕ} (v : Vert k) : v ∈ bottom ∨ ∃ i, v = top i := by
   by_cases h : v.val < 2
@@ -2498,16 +2230,12 @@ theorem simplicialStripReduction {k : ℕ} (C : Set (Finset (Vert k))) (hC : Dow
   subst E
   exact upperChain.trans lowerChain
 
-
 def solidFaces {k : ℕ} : Set (Finset (Vert k)) :=
   {s | s.Nonempty ∧ s ∈ ambient}
 
 theorem solidFaces_downward {k : ℕ} : Downward (solidFaces (k := k)) := by
   rintro f ⟨_, hf⟩ s hsf hs
   exact ⟨hs, ambient_downward f hf s hsf hs⟩
-
-theorem upper_high_subset {k : ℕ} (i : Polygon k) : upperEdge i ⊆ high i :=
-  by simp [upperEdge, high, Finset.insert_subset_iff]
 
 theorem high_solid {k : ℕ} (i : Polygon k) : high i ∈ solidFaces := by
   exact ⟨⟨top i, by simp [high]⟩, high i, high_mem_triangles i, Finset.Subset.rfl⟩
@@ -2614,7 +2342,6 @@ theorem remainingTree_full {k : ℕ} :
     rcases hf with hf | ⟨i, _, hf⟩
     · exact hC.1 _ bottom_in_solid_remainder f hf hne
     · exact hC.1 _ (vertical_in_solid_remainder i) f hf hne
-
 
 theorem top_mem_vertical {k : ℕ} (i j : Polygon k) : top i ∈ vertical j ↔ i = j := by
   simp [vertical, (fold_ne_top j i).symm, top_injective.eq_iff]
@@ -2746,7 +2473,6 @@ theorem solidFaces_collapsible (k : ℕ) :
   exact (h.trans (remainingTree_to_bottom Finset.univ)).tail bottom_to_point
 
 end OMA.MO227079.Folding
-
 
 namespace OMA.MO227079
 
@@ -3117,7 +2843,6 @@ noncomputable def freeBoundaryCircle (k : ℕ) :
 end Folding
 end OMA.MO227079
 
-
 namespace OMA.MO227079.Folding
 
 def stripComplex (k : ℕ) : OMA.S_mo_227079.TwoComplex where
@@ -3180,7 +2905,6 @@ theorem strip_disproof_with_boundary
 
 end OMA.MO227079.Folding
 
-
 /-- Folded cylinders give infinitely many pairwise nonhomeomorphic collapsible
 two-complexes whose free edges form a circle. -/
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_227079.main) := by
@@ -3190,4 +2914,3 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_227079.main) := by
     (OMA.MO227079.Folding.freeBoundary (k := k)) ≃ₜ
       OMA.MO227079.SupportedRealization OMA.MO227079.circleTriangleFaces)
   exact ⟨(OMA.MO227079.Folding.freeBoundaryCircle k).trans OMA.MO227079.triangleCircle.symm⟩
-

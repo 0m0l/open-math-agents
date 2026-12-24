@@ -1,0 +1,19 @@
+{
+  "id": "menger-sponge-six-cycle-conjecture",
+  "title": "Menger Sponge Six-Cycle Conjecture",
+  "statement": "For each positive integer $n$ write $n=20q+r$ with nonnegative integer quotient $q$ and $r$ in $0,1,\\ldots,19$. Define $T(n)=a_rq+b_r$ with $a=(1, 9, 31, 13, 32, 39, 6, 13, 7, 23, 1, 6, 16, 7, 39, 15, 3, 8, 7, 15)$ and $b=(0, 18, 14, 8, 26, 33, 54, 53, 43, 10, 52, 13, 6, 58, 8, 46, 48, 37, 25, 21)$, indexed from residue zero. Define $T^0(n)=n$ and $T^{k+1}(n)=T(T^k(n))$. Does every positive integer $n$ admit an integer $k\\geq0$ with $T^k(n)=46$? Equivalently, does every positive orbit enter the cycle $46\\to 66\\to 72\\to 54\\to 86\\to 78\\to 46$?",
+  "why_open": "Ilakkuvaselvi Manoharan posed this conjecture in Three Fractal-Inspired Collatz Maps (2026). The displayed cycle has least period 6. Exact simulation verifies entry for every positive starting integer through 1,000,000. Exact residue-word enumeration excludes positive cycles of periods one through four. Universal entry remains open.",
+  "references": [
+    "https://sci-layer.vercel.app/articles/three-fractal-inspired-collatz-maps",
+    "https://doi.org/10.5281/zenodo.25027285"
+  ],
+  "fields": [
+    "Number Theory",
+    "Dynamical Systems"
+  ],
+  "authors": [
+    "Ilakkuvaselvi Manoharan"
+  ],
+  "year": 2026,
+  "proposer": "ilakkmanoharan"
+}

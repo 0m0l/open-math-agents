@@ -1,5 +1,16 @@
 import OMAStatements.S_oeis_a124352
-import Mathlib
+import Mathlib.Data.List.Basic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.IntervalCases
+
+/-!
+Credit: @yuanli19960805
+Adapted from @futurum-dev's finite-state certificate:
+https://github.com/lefttosolve2/open-math-agents/blob/239f3e932483ec673469451585b60d33df0201f6/proofs/oeis-a124352.lean
+The key is to propagate just the kernel of a linear functional. A list
+of solutions remains a solution under summation, so the same argument
+handles both the transition and the initial distribution.
+-/
 
 namespace OMA.S_oeis_a124352
 
@@ -34,73 +45,68 @@ theorem cV (k) : ∀ s ∈ L, countFrom k s = (V k).getD (L.idxOf s) 0 := by
     simp only [Function.comp_apply, List.map_map]
     exact congrArg _ (List.map_congr_left fun t ht => ih t (cl s h t ht))
 
-def R (k : ℕ) (s : State) : ℤ :=
-  countFrom (k + 9) s - 5 * countFrom (k + 8) s + 6 * countFrom (k + 7) s +
-  4 * countFrom (k + 6) s - 7 * countFrom (k + 5) s - 5 * countFrom (k + 4) s +
-  5 * countFrom (k + 3) s + 3 * countFrom (k + 2) s - countFrom (k + 1) s - countFrom k s
+def R (f : ℕ → ℤ) :=
+  f 0 - 5*f 1 + 6*f 2 + 4*f 3 - 7*f 4 - 5*f 5 + 5*f 6 + 3*f 7 - f 8 - f 9
 
-theorem rs (k xs) : sumStates xs (R k) = sumStates xs (countFrom (k + 9)) - 5 * sumStates xs (countFrom (k + 8)) + 6 * sumStates xs (countFrom (k + 7)) +
-  4 * sumStates xs (countFrom (k + 6)) - 7 * sumStates xs (countFrom (k + 5)) - 5 * sumStates xs (countFrom (k + 4)) +
-  5 * sumStates xs (countFrom (k + 3)) + 3 * sumStates xs (countFrom (k + 2)) - sumStates xs (countFrom (k + 1)) - sumStates xs (countFrom k) := by
-  induction xs <;> simp [sumStates, R, *]; ring
+theorem add (k) (xs : List State)
+    (h : ∀ s ∈ xs, R (fun i => countFrom (k+(9-i)) s) = 0) :
+    R (fun i => sumStates xs (countFrom (k+(9-i)))) = 0 := by
+  induction xs with
+  | nil => simp [R, sumStates]
+  | cons s xs ih =>
+    rw [List.forall_mem_cons] at h
+    have p := h.1
+    have q := ih h.2
+    simp only [R, sumStates] at p q ⊢
+    omega
 
-theorem sz {xs : List State} {f} (h : ∀ t ∈ xs, f t = 0) : sumStates xs f = 0 := by
-  induction xs <;> simp_all [sumStates]
-
-theorem bs : ∀ s ∈ L, (V 10).getD (L.idxOf s) 0 - 5 * (V 9).getD (L.idxOf s) 0 + 6 * (V 8).getD (L.idxOf s) 0 +
-    4 * (V 7).getD (L.idxOf s) 0 - 7 * (V 6).getD (L.idxOf s) 0 - 5 * (V 5).getD (L.idxOf s) 0 +
-    5 * (V 4).getD (L.idxOf s) 0 + 3 * (V 3).getD (L.idxOf s) 0 - (V 2).getD (L.idxOf s) 0 - (V 1).getD (L.idxOf s) 0 = 0 := by
-  decide +kernel
-
-theorem Rz (k) (hk : 1 ≤ k) : ∀ s ∈ L, R k s = 0 := by
+theorem zero (k : ℕ) : ∀ s ∈ L, R (fun i => countFrom (k+1+(9-i)) s) = 0 := by
   induction k with
-  | zero => omega
+  | zero =>
+    have b : ∀ s ∈ L, R (fun i => (V (1+(9-i))).getD (L.idxOf s) 0) = 0 := by decide +kernel
+    intro s h
+    simpa only [R, cV _ s h] using b s h
   | succ k ih =>
-    intro s hs
-    rcases k with _ | k
-    · simp only [R, cV _ s hs]; exact bs s hs
-    · rw [show R (k + 2) s = sumStates (next2 s) (R (k + 1)) by rw [rs]; rfl]
-      exact sz fun t ht => ih (by omega) t (cl s hs t ht)
+    intro s h
+    exact add (k+1) (next2 s) fun t ht => ih t (cl s h t ht)
 
-theorem c1 (n) (h : 11 < n) : a n = 5 * a (n-1) - 6 * a (n-2) - 4 * a (n-3) + 7 * a (n-4) +
-        5 * a (n-5) - 5 * a (n-6) - 3 * a (n-7) + a (n-8) + a (n-9) := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 12 := ⟨n - 12, by omega⟩
-  have := rs (m + 1) initial
-  rw [sz fun s hs => Rz (m + 1) (by omega) s (iL s hs)] at this
-  simp (disch := omega) [a, if_neg, add_assoc] at this ⊢
-  linarith
+def start : List ℤ := [0,0,0,240,816,2400,6480,16660,41440,100836,241520,571692]
 
-theorem vals : ∀ n < 12, 3 ≤ n → (initial.map fun s => (V (n - 2)).getD (L.idxOf s) 0).sum =
-    [0, 0, 0, 240, 816, 2400, 6480, 16660, 41440, 100836, 241520, 571692].getD n 0 := by
-  decide +kernel
-
-theorem av (n) (h : n < 12) : a n = [0, 0, 0, 240, 816, 2400, 6480, 16660, 41440, 100836, 241520, 571692].getD n 0 := by
-  by_cases h3 : n < 3
+theorem av (n) (h : n < 12) : a n = start.getD n 0 := by
+  have b : ∀ i < 12, 3 ≤ i → (initial.map fun s => (V (i-2)).getD (L.idxOf s) 0).sum =
+      start.getD i 0 := by decide +kernel
+  by_cases hn : n < 3
   · interval_cases n <;> rfl
-  rw [← vals n h (by omega), a, if_neg h3, ss]
-  congr 1
-  exact List.map_congr_left fun s hs => cV _ s (iL s hs)
-
-theorem c3 (n) (hn : 9 ≤ n) : a n = 2 * a (n-1) + 3 * a (n-2) - 2 * a (n-3) - 6 * a (n-4) -
-        4 * a (n-5) - a (n-6) + 672 * (n : Int) - 1376 - 72 * (n : Int)^2 := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-  by_cases h : n < 12
-  · interval_cases n <;> simp [av]
-  have := c1 n (by omega)
-  have := ih (n - 1) (by omega) (by omega)
-  have := ih (n - 2) (by omega) (by omega)
-  have := ih (n - 3) (by omega) (by omega)
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 12 := ⟨n - 12, by omega⟩
-  simp at *
-  linarith
+  rw [← b n h (by omega), a, if_neg hn, ss]
+  exact congrArg _ (List.map_congr_left fun s hs => cV _ s (iL s hs))
 
 end OMA.S_oeis_a124352
 
 open OMA.S_oeis_a124352 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a124352.main := ⟨c1, fun n => by
-  by_cases h : n < 12
-  · interval_cases n <;> simp [av, numerator]
-  · rw [c1 n (by omega)]
-    rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | n
-    all_goals first | omega | (simp [numerator]; ring), c3⟩
+theorem OMA.solution : type_of% @OMA.S_oeis_a124352.main := by
+  have H (n : ℕ) (h : 11 < n) : R (fun i => a (n-i)) = 0 := by
+    obtain ⟨m,rfl⟩ : ∃ m, n = m+12 := ⟨n-12, by omega⟩
+    simpa (disch := omega) [R,a,if_neg,add_assoc] using
+      OMA.S_oeis_a124352.add (m+1) initial (fun s hs => zero m s (iL s hs))
+  refine ⟨?_, ?_, ?_⟩
+  · intro n h
+    have := H n h
+    simp [R] at this
+    omega
+  · intro n
+    by_cases h : n < 12
+    · interval_cases n <;> simp [av, start, numerator]
+    obtain ⟨m,rfl⟩ : ∃ m, n = m+12 := ⟨n-12, by omega⟩
+    simpa [numerator,R] using H (m+12) (by omega)
+  · intro n hn
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      by_cases h : n < 12
+      · interval_cases n <;> simp [av, start]
+      have := H n (by omega)
+      have := ih (n-1) (by omega) (by omega)
+      have := ih (n-2) (by omega) (by omega)
+      have := ih (n-3) (by omega) (by omega)
+      obtain ⟨m,rfl⟩ : ∃ m, n = m+12 := ⟨n-12, by omega⟩
+      simp [R] at *
+      linarith

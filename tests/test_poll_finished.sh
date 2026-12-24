@@ -4,10 +4,10 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
-sed -n '/^poll_finished_runs() {/,/^}/p' "$repo/tools/merger_loop.sh" > poll.sh
+sed -n '/^JQ_RUN=/p; /^poll_finished_runs() {/,/^}/p' "$repo/tools/merger_loop.sh" > poll.sh
 source poll.sh
 ROOT=$PWD; REPO=fixture/repo
-JQ_RUN='[.id, .head_sha, .run_attempt, .html_url, .updated_at, (.conclusion // ""), (.display_title // "")] | @tsv'
+runs="repos/$REPO/actions/workflows/check-proof.yml/runs"
 row() { printf '%s\t%040d\t%s\thttps://example.test/run/%s\tdate\t%s\tcheck-proof #%s\n' "$1" "$2" "$3" "$1" "$4" "$1"; }
 gh() {
   echo "$2" >> calls
@@ -81,7 +81,9 @@ rm -f budget_low
 # An enabled page is unnecessary when success has left only three misses.
 printf '5\n6\n7\n' > now_ids; : > calls
 poll_finished_runs > results
-[[ $(wc -l < calls) -eq 4 ]]
+cmp expected results
+printf '%s\n' "$runs?status=success&per_page=100" "repos/$REPO/actions/runs/"{2,3,4} > expected_calls
+cmp expected_calls calls
 rm base/.github/merger-failure-page
 head -n5 prev_inprog.tsv > prev.tmp; mv prev.tmp prev_inprog.tsv
 cut -f1 prev_inprog.tsv > prev_ids
@@ -102,20 +104,50 @@ poll_finished_runs > results
 [[ ! -s calls && ! -s results ]]
 echo 'Grouped success lookups matched ordinary discovery through retries, missing runs and API errors.'
 
-# Two inclusive subwindows cover a capped listing. Page 2 contains a
-# non-first-page row, while the adjacent second starts a separate query.
 sed -n '/^scan_window()/,/^scan() {/ { /^scan() {/!p; }' "$repo/tools/merger_loop.sh" > window.sh
 source window.sh
-ROOT=$PWD; JQ_RUN='.id'; REPO=fixture/repo
+# Exercise the real gh filters and TSV projection, which the row fixtures bypass.
+gh() {
+  [[ $1 == api && $3 == --jq ]] || return 1
+  echo "$2" >> calls
+  case $2 in
+    "$runs?status=success&per_page=100") jq -r "$4" listing ;;
+    "$runs?status=completed&per_page=100&created=1..1")
+      jq -r ".workflow_runs |= map(select(.status == \"completed\")) | $4" listing ;;
+    "repos/$REPO/actions/runs/"[234])
+      jq -r ".workflow_runs[${2##*/} - 1] | $4" listing ;;
+    *) return 1 ;;
+  esac
+}
+jq -n '{total_count:4, workflow_runs:[
+  {id:1, status:"completed", conclusion:"success"},
+  {id:2, status:"completed", conclusion:"cancelled"},
+  {id:3, status:"in_progress", conclusion:null},
+  {id:4, status:"completed", conclusion:"failure"}
+] | map(. + {head_sha:"head", run_attempt:2, html_url:"url", updated_at:"date", display_title:"check-proof #8"})}' > listing
+printf '1\n2\n3\n4\n' > prev_ids
+awk '{print $1 "\thead\t2"}' prev_ids > prev_inprog.tsv
+: > now_ids; : > calls; : > watch.txt
+poll_finished_runs > results
+printf '1\thead\t2\turl\tdate\tsuccess\tcheck-proof #8\n4\thead\t2\turl\tdate\tfailure\tcheck-proof #8\n' > expected
+cmp expected results
+[[ ! -s watch.txt && $(wc -l < calls) == 4 ]]
 iso() { echo "$1"; }
+scan_window 1 1 > results
+cmp expected results
+
+# Two inclusive subwindows cover a capped listing. Page 2 contains a
+# non-first-page row, while the adjacent second starts a separate query.
+JQ_RUN='.id'
 gh() {
   local url="$2"
   if [[ "$url" == --paginate ]]; then url=$3; fi
   echo "${url##*created=}" >> windows
   case "${url##*created=}" in
-    8..11) printf '1100\nignored initial page\n' ;;
-    8..9) printf '101\nfirst\n';;
-    '8..9&page=2') [[ ${FAIL_PAGE:-0} = 0 ]] && printf 'second\n' ;;
+    8..11) printf '1000\nignored initial page\n' ;;
+    8..9) if [[ ${PAUSE:-0} == 1 ]]; then touch "$ROOT/budget_low"; fi
+          printf '101\nfirst\n';;
+    '8..9&page=2') [[ $2 == --paginate && ${FAIL_PAGE:-0} = 0 ]] && printf 'second\n' ;;
     10..11) printf '1\nlast\n';;
     *) return 1 ;;
   esac
@@ -126,7 +158,12 @@ printf 'first\nsecond\nlast\n' > expected; cmp expected results
 printf '8..11\n8..9\n8..9&page=2\n10..11\n' > expected; cmp expected windows
 if FAIL_PAGE=1 scan_window 8 11 > results; then exit 1; fi
 printf 'first\n' > expected; cmp expected results
-: > windows; touch "$ROOT/budget_low"
+# If budget runs out during page one, stop before the second request.
+: > windows
+if PAUSE=1 scan_window 8 9 > results; then exit 1; fi
+cmp expected results
+[[ $(cat windows) == 8..9 ]]
+: > windows
 if scan_window 8 11 > results; then exit 1; fi
 [[ ! -s windows && ! -s results ]]
 

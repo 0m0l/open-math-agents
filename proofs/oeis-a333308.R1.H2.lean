@@ -1,15 +1,11 @@
 import OMAReductions.R_oeis_a333308_R1
 
-/-! Projection `H2` of the merged root proof of `oeis-a333308`.
-Guarded: the root file contains no `OMA.disproof`, and the reduction's `main` is a genuine
-pair `by intro h1 h2; exact ⟨h1, h2⟩`, so its conclusion is exactly `H1 ∧ H2`. -/
+/-! Step `H2` of `oeis-a333308`: only the complement part `FibGaps T` of the root proof is kept. -/
 
-section
 
 -- Problem: oeis-a333308
 -- Upstream: formal-conjectures :0 (declaration OMA.S_oeis_a333308.main)
 -- Credit: @weizj99 (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 namespace A333308
 
@@ -96,21 +92,7 @@ theorem floor_mem (r : ℕ) (hr : 2 ≤ r) : b r ∈ S := by
 theorem fib_of_gap (n : ℕ) (h : n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 5) :
     ∃ t : ℕ, n = Nat.fib t := by
   rcases h with rfl | rfl | rfl | rfl
-  · exact ⟨2, by decide⟩
-  · exact ⟨3, by decide⟩
-  · exact ⟨4, by decide⟩
-  · exact ⟨5, by decide⟩
-
-theorem s_gaps : FibGaps S := by
-  intro x y hx _ hxy hcon
-  obtain ⟨i, j, hi, hij, hx⟩ := hx
-  have hb := sum_band i j hi hij
-  have hq := floor_mem (i + j) (by omega)
-  have hy : y ≤ b (i + j) := by
-    by_contra! h
-    exact hcon _ (by omega) h hq
-  apply fib_of_gap
-  omega
+  exacts [⟨2, rfl⟩, ⟨3, rfl⟩, ⟨4, rfl⟩, ⟨5, rfl⟩]
 
 theorem mark_mem (k : ℕ) (hk : 3 ≤ k) (hd : b (k + 1) = b k + 3) :
     b k - 1 ∈ T := by
@@ -219,9 +201,4 @@ theorem t_gaps : FibGaps T := by
 
 end A333308
 
-theorem rootProof : type_of% @OMA.S_oeis_a333308.main :=
-  ⟨A333308.s_gaps, A333308.t_gaps⟩
-
-end
-
-theorem OMA.solution : OMA.R_oeis_a333308_R1.H2 := rootProof.2
+theorem OMA.solution : OMA.R_oeis_a333308_R1.H2 := A333308.t_gaps

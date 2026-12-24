@@ -1,405 +1,313 @@
 import OMAStatements.S_mo_280285
-import Mathlib.Algebra.Ring.Basic
-import Mathlib.Algebra.Group.Prod
 import Mathlib.Tactic.Abel
-
-/-!
-# Constructive Proof of K-Projective/K-Injective Dimensions and Koszul Complexes (mo-280285)
-
-Proves all seven parts of `OMA.S_mo_280285.main` purely constructively (zero `Classical.choice`):
-1. Closure of `IsKProjective` under `shiftDG` and `coneDG`.
-2. Closure of `IsKInjective` under `shiftDG` and `coneDG`.
-3. K-projective lifting up to homotopy along quasi-isomorphisms.
-4. K-injective extension up to homotopy along quasi-isomorphisms.
-5. Collapse of `HasKProjConeLen D M n` to `IsKProjective D M`.
-6. Exact cone length `fs.length` and K-projectivity of `koszulDG R fs`.
-7. Top-degree cocycle vanishing for `koszulDG R [f]` when `f` is a non-zero-divisor.
--/
 
 open OMA.S_mo_280285
 
-private lemma add_map_zero {M N : Type} [AddCommGroup M] [AddCommGroup N]
-    (f : M → N) (hadd : ∀ x y, f (x + y) = f x + f y) : f 0 = 0 := by
-  have h := hadd 0 0
-  rw [add_zero] at h
-  exact add_left_cancel (h.symm.trans (add_zero _).symm)
+namespace DGProof
 
-private lemma add_map_neg {M N : Type} [AddCommGroup M] [AddCommGroup N]
-    (f : M → N) (hadd : ∀ x y, f (x + y) = f x + f y) (x : M) : f (-x) = -f x := by
-  have h := hadd (-x) x
-  rw [neg_add_cancel, add_map_zero f hadd] at h
-  exact eq_neg_of_add_eq_zero_left h.symm
+variable {B C : Type} [AddCommGroup B] [AddCommGroup C] {g : B → C}
 
-private lemma add_map_sub {M N : Type} [AddCommGroup M] [AddCommGroup N]
-    (f : M → N) (hadd : ∀ x y, f (x + y) = f x + f y) (x y : M) : f (x - y) = f x - f y := by
-  rw [sub_eq_add_neg, hadd, add_map_neg f hadd, ← sub_eq_add_neg]
+lemma az (h : ∀ x y, g (x + y) = g x + g y) : g 0 = 0 :=
+  map_zero (AddMonoidHom.mk' g h)
 
-private lemma shiftDG_acyclic {A : Type} [Ring A] {D : DGAlg A} {E : DGMod D}
-    (hE : IsAcyclic E) : IsAcyclic (shiftDG E) := by
-  intro e he
-  obtain ⟨y, hy⟩ := hE e (neg_eq_zero.mp he)
+lemma an (h : ∀ x y, g (x + y) = g x + g y) (x : B) : g (-x) = -g x :=
+  map_neg (AddMonoidHom.mk' g h) x
+
+lemma asub (h : ∀ x y, g (x + y) = g x + g y) (x y : B) :
+    g (x - y) = g x - g y :=
+  map_sub (AddMonoidHom.mk' g h) x y
+
+variable {A : Type} [Ring A] {D : DGAlg A} {M N E : DGMod D}
+
+lemma ac (e : IsAcyclic E) : IsAcyclic (shiftDG E) := by
+  intro x hx
+  change -E.d x = 0 at hx
+  obtain ⟨y, hy⟩ := e x (neg_eq_zero.mp hx)
   refine ⟨-y, ?_⟩
-  show -E.d (-y) = e
-  rw [add_map_neg E.d E.d_add, neg_neg, hy]
+  change -E.d (-y) = x
+  erw [an E.d_add, neg_neg, hy]
 
-private lemma shiftDG_kproj {A : Type} [Ring A] {D : DGAlg A} {P : DGMod D}
-    (hP : IsKProjective D P) : IsKProjective D (shiftDG P) := by
-  intro E hE f
-  let ffun : P.carrier → E.carrier := f.toFun
-  let f' : DGMor D P (shiftDG E) :=
-    { toFun := ffun
-      map_add := fun x y => f.map_add x y
-      map_smul := fun a x => by
-        have h : ffun (P.smul (D.ε (D.ε a)) x) = E.smul (D.ε a) (ffun x) := f.map_smul (D.ε a) x
-        rw [D.ε_invol] at h
-        exact h
-      map_d := fun x => by
-        have h : ffun (-P.d (-x)) = E.d (ffun (-x)) := f.map_d (-x)
-        have hfn : ffun (-x) = -ffun x := add_map_neg ffun (fun a b => f.map_add a b) x
-        rw [add_map_neg P.d P.d_add, neg_neg, hfn, add_map_neg E.d E.d_add] at h
-        exact h }
-  obtain ⟨h', hh'⟩ := hP (shiftDG E) (shiftDG_acyclic hE) f'
-  let hf : P.carrier → E.carrier := h'.toFun
-  refine ⟨{ toFun := fun (x : P.carrier) => -hf x
-            map_add := fun (x y : P.carrier) => by
-              have ha : hf (x + y) = hf x + hf y := h'.map_add x y
-              show -hf (x + y) = -hf x + -hf y
-              rw [ha, neg_add]
-            map_smul := fun a (x : P.carrier) => by
-              have hs : hf (P.smul (D.ε a) x) = E.smul (D.ε (D.ε (D.ε a))) (hf x) :=
-                h'.map_smul (D.ε a) x
-              rw [D.ε_invol] at hs
-              show -hf (P.smul (D.ε a) x) = E.smul (D.ε a) (-hf x)
-              rw [hs, add_map_neg (E.smul (D.ε a)) (E.smul_add (D.ε a))] },
-    fun (x : P.carrier) => ?_⟩
-  have hfn : hf (-P.d x) = -hf (P.d x) := add_map_neg hf (fun a b => h'.map_add a b) (P.d x)
-  show ffun x = E.d (-hf x) + -hf (-P.d x)
-  rw [add_map_neg E.d E.d_add, hfn, neg_neg]
-  exact hh' x
+lemma ps (p : IsKProjective D M) : IsKProjective D (shiftDG M) := by
+  intro E e f
+  let F : DGMor D M (shiftDG E) :=
+    ⟨f.toFun, f.map_add, by
+      intro a x
+      have t := f.map_smul (D.ε a) x
+      change f.toFun (M.smul (D.ε (D.ε a)) x) = _ at t
+      erw [D.ε_invol] at t
+      exact t, by
+      intro x
+      have t := f.map_d x
+      change f.toFun (-M.d x) = E.d _ at t
+      erw [an f.map_add] at t
+      exact neg_eq_iff_eq_neg.mp t⟩
+  obtain ⟨h, H⟩ := p _ (ac e) F
+  refine ⟨⟨fun x => -h.toFun x, ?_, ?_⟩, ?_⟩
+  · intro x y
+    erw [h.map_add, neg_add]
+    rfl
+  · intro a x
+    change -h.toFun (M.smul (D.ε a) x) = E.smul (D.ε a) (-h.toFun x)
+    erw [h.map_smul, D.ε_invol, an (E.smul_add _)]
+    rfl
+  · intro x
+    change f.toFun x = E.d (-h.toFun x) + -id (α := E.carrier) (h.toFun (-M.d x))
+    erw [an E.d_add, an h.map_add, neg_neg]
+    exact H x
 
-private lemma coneDG_kproj {A : Type} [Ring A] {D : DGAlg A} {P Q : DGMod D}
-    (φ : DGMor D P Q) (hP : IsKProjective D P) (hQ : IsKProjective D Q) :
-    IsKProjective D (coneDG φ) := by
-  intro E hE g
-  let gfun : P.carrier × Q.carrier → E.carrier := g.toFun
-  have gfun_add : ∀ p₁ p₂ : P.carrier × Q.carrier, gfun (p₁ + p₂) = gfun p₁ + gfun p₂ :=
-    fun p₁ p₂ => g.map_add p₁ p₂
-  have gfun_smul : ∀ (a : A) (p : P.carrier × Q.carrier),
-      gfun (P.smul (D.ε a) p.1, Q.smul a p.2) = E.smul a (gfun p) :=
-    fun a p => g.map_smul a p
-  have gfun_d : ∀ p : P.carrier × Q.carrier,
-      gfun (-P.d p.1, φ.toFun p.1 + Q.d p.2) = E.d (gfun p) :=
-    fun p => g.map_d p
-  let gQ : DGMor D Q E :=
-    { toFun := fun q => gfun (0, q)
-      map_add := fun q₁ q₂ => by
-        have hz : ((0 : P.carrier), q₁ + q₂) = (0, q₁) + (0, q₂) := Prod.ext (add_zero 0).symm rfl
-        rw [hz, gfun_add]
-      map_smul := fun a q => by
-        have hz : ((0 : P.carrier), Q.smul a q) = (P.smul (D.ε a) 0, Q.smul a q) :=
-          Prod.ext (add_map_zero (P.smul (D.ε a)) (P.smul_add (D.ε a))).symm rfl
-        rw [hz]
-        exact gfun_smul a (0, q)
-      map_d := fun q => by
-        have hz : ((0 : P.carrier), Q.d q) = (-P.d 0, φ.toFun 0 + Q.d q) := by
-          refine Prod.ext ?_ ?_
-          · show (0 : P.carrier) = -P.d 0
-            rw [add_map_zero P.d P.d_add, neg_zero]
-          · show Q.d q = φ.toFun 0 + Q.d q
-            rw [add_map_zero φ.toFun φ.map_add, zero_add]
-        rw [hz]
-        exact gfun_d (0, q) }
-  obtain ⟨hQ', hhQ⟩ := hQ E hE gQ
-  let u : DGMor D (shiftDG P) E :=
-    { toFun := fun (p : P.carrier) => gfun (p, 0) - hQ'.toFun (φ.toFun p)
-      map_add := fun (p₁ p₂ : P.carrier) => by
-        have hp : (p₁ + p₂, (0 : Q.carrier)) = (p₁, 0) + (p₂, 0) :=
-          Prod.ext rfl (add_zero 0).symm
-        show gfun (p₁ + p₂, 0) - hQ'.toFun (φ.toFun (p₁ + p₂)) = _
-        rw [hp, gfun_add, φ.map_add, hQ'.map_add]
-        abel
-      map_smul := fun a (p : P.carrier) => by
-        have hs : (P.smul (D.ε a) p, (0 : Q.carrier)) = (P.smul (D.ε a) p, Q.smul a 0) :=
-          Prod.ext rfl (add_map_zero (Q.smul a) (Q.smul_add a)).symm
-        show gfun (P.smul (D.ε a) p, 0) - hQ'.toFun (φ.toFun (P.smul (D.ε a) p)) = _
-        rw [hs, gfun_smul a (p, 0), φ.map_smul, hQ'.map_smul, D.ε_invol,
-          add_map_sub (E.smul a) (E.smul_add a)]
-      map_d := fun (p : P.carrier) => by
-        show gfun (-P.d p, 0) - hQ'.toFun (φ.toFun (-P.d p)) =
-          E.d (gfun (p, 0) - hQ'.toFun (φ.toFun p))
-        have hd : E.d (gfun (p, 0)) = gfun (-P.d p, 0) + gfun (0, φ.toFun p) := by
-          have hc : ((-P.d p, φ.toFun p + Q.d 0) : P.carrier × Q.carrier) =
-              (-P.d p, 0) + (0, φ.toFun p) := by
-            refine Prod.ext ?_ ?_
-            · show -P.d p = -P.d p + 0
-              rw [add_zero]
-            · show φ.toFun p + Q.d 0 = 0 + φ.toFun p
-              rw [add_map_zero Q.d Q.d_add, add_zero, zero_add]
-          rw [← gfun_d (p, 0), hc, gfun_add]
-        have hq : gfun (0, φ.toFun p) = E.d (hQ'.toFun (φ.toFun p)) + hQ'.toFun (Q.d (φ.toFun p)) :=
-          hhQ (φ.toFun p)
-        rw [add_map_sub E.d E.d_add, hd, hq, add_map_neg φ.toFun φ.map_add,
-          add_map_neg hQ'.toFun hQ'.map_add, ← φ.map_d]
-        abel }
-  obtain ⟨hP', hhP⟩ := shiftDG_kproj hP E hE u
-  let hPf : P.carrier → E.carrier := hP'.toFun
-  refine ⟨{ toFun := fun (pq : P.carrier × Q.carrier) => hPf pq.1 + hQ'.toFun pq.2
-            map_add := fun (pq₁ pq₂ : P.carrier × Q.carrier) => by
-              have hPa : hPf (pq₁.1 + pq₂.1) = hPf pq₁.1 + hPf pq₂.1 := hP'.map_add pq₁.1 pq₂.1
-              show hPf (pq₁.1 + pq₂.1) + hQ'.toFun (pq₁.2 + pq₂.2) = _
-              rw [hPa, hQ'.map_add]
-              abel
-            map_smul := fun a (pq : P.carrier × Q.carrier) => by
-              have hPs : hPf (P.smul (D.ε a) pq.1) = E.smul (D.ε a) (hPf pq.1) :=
-                hP'.map_smul a pq.1
-              show hPf (P.smul (D.ε a) pq.1) + hQ'.toFun (Q.smul a pq.2) = _
-              rw [hPs, hQ'.map_smul, E.smul_add] }, fun (pq : P.carrier × Q.carrier) => ?_⟩
-  have hsplit : gfun pq = gfun (pq.1, 0) + gfun (0, pq.2) := by
-    have h : pq = (pq.1, 0) + (0, pq.2) := Prod.ext (add_zero pq.1).symm (zero_add pq.2).symm
-    conv_lhs => rw [h]
-    exact gfun_add (pq.1, 0) (0, pq.2)
-  have h1 : E.d (hPf pq.1) + hPf (-P.d pq.1) =
-      gfun (pq.1, 0) - hQ'.toFun (φ.toFun pq.1) := (hhP pq.1).symm
-  have h2 : E.d (hQ'.toFun pq.2) + hQ'.toFun (Q.d pq.2) = gfun (0, pq.2) := (hhQ pq.2).symm
-  show gfun pq = E.d (hPf pq.1 + hQ'.toFun pq.2) +
-    (hPf (-P.d pq.1) + hQ'.toFun (φ.toFun pq.1 + Q.d pq.2))
-  rw [E.d_add, hQ'.map_add, hsplit, ← h2, ← eq_sub_iff_add_eq.mp h1]
+lemma ins (i : IsKInjective D M) : IsKInjective D (shiftDG M) := by
+  intro E e f
+  let F : DGMor D (shiftDG E) M :=
+    ⟨f.toFun, f.map_add, by
+      intro a x
+      have t := f.map_smul (D.ε a) x
+      change _ = M.smul (D.ε (D.ε a)) _ at t
+      erw [D.ε_invol] at t
+      exact t, by
+      intro x
+      change f.toFun (-E.d x) = M.d _
+      erw [an f.map_add, f.map_d]
+      exact neg_neg (M.d (f.toFun x))⟩
+  obtain ⟨h, H⟩ := i _ (ac e) F
+  refine ⟨⟨fun x => -h.toFun x, ?_, ?_⟩, ?_⟩
+  · intro x y
+    erw [h.map_add, neg_add]
+    rfl
+  · intro a x
+    have t := h.map_smul (D.ε a) x
+    change h.toFun (E.smul (D.ε (D.ε a)) x) = _ at t
+    erw [D.ε_invol] at t
+    change -h.toFun (E.smul a x) = M.smul (D.ε (D.ε a)) (-h.toFun x)
+    erw [D.ε_invol, t, an (M.smul_add _)]
+  · intro x
+    have t := H x
+    change f.toFun x = M.d (h.toFun x) + h.toFun (-E.d x) at t
+    change f.toFun x = -M.d (-h.toFun x) + -h.toFun (E.d x)
+    erw [an h.map_add] at t
+    erw [an M.d_add, neg_neg, t]
+
+def inc (q : DGMor D M N) : DGMor D N (coneDG q) :=
+  ⟨fun y => (0, y), fun _ _ => Prod.ext (zero_add _).symm rfl,
+    fun a _ => Prod.ext (az (M.smul_add (D.ε a))).symm rfl, by
+      intro y
+      change ((0 : M.carrier), N.d y) = (-M.d 0, q.toFun 0 + N.d y)
+      erw [az M.d_add, neg_zero, az q.map_add, zero_add]⟩
+
+def proj (q : DGMor D M N) : DGMor D (coneDG q) (shiftDG M) :=
+  ⟨fun z => z.1, fun _ _ => rfl, fun _ _ => rfl, fun _ => rfl⟩
+
+lemma pc (q : DGMor D M N) (p : IsKProjective D M) (r : IsKProjective D N) :
+    IsKProjective D (coneDG q) := by
+  intro E e f
+  obtain ⟨h, H⟩ := r E e (compDGMor f (inc q))
+  change ∀ y, f.toFun (0, y) = E.d (h.toFun y) + h.toFun (N.d y) at H
+  have split (x : M.carrier) (y : N.carrier) :
+      f.toFun (x, y) = f.toFun (x, 0) + f.toFun (0, y) := by
+    erw [← f.map_add]
+    change f.toFun (x, y) = f.toFun (x + 0, 0 + y)
+    rw [add_zero, zero_add]
+  let F : DGMor D (shiftDG M) E :=
+    ⟨fun x => f.toFun (x, 0) - h.toFun (q.toFun x), by
+      intro x y
+      have t := f.map_add (x, 0) (y, 0)
+      change f.toFun (x + y, (0 : N.carrier) + 0) = _ at t
+      erw [add_zero] at t
+      erw [t, q.map_add, h.map_add]
+      abel, by
+      intro a x
+      have t := f.map_smul a (x, 0)
+      change f.toFun (M.smul (D.ε a) x, N.smul a 0) = _ at t
+      rw [az (N.smul_add a)] at t
+      change f.toFun (M.smul (D.ε a) x, 0) - h.toFun (q.toFun (M.smul (D.ε a) x)) = _
+      erw [t, q.map_smul, h.map_smul, D.ε_invol, asub (E.smul_add a)], by
+      intro x
+      have t := f.map_d (x, 0)
+      change f.toFun (-M.d x, q.toFun x + N.d 0) = _ at t
+      erw [az N.d_add, add_zero, split, H] at t
+      change f.toFun (-M.d x, 0) - h.toFun (q.toFun (-M.d x)) = _
+      erw [asub E.d_add, ← t, an q.map_add, an h.map_add, q.map_d]
+      abel⟩
+  obtain ⟨k, K⟩ := ps p E e F
+  refine ⟨⟨fun z => k.toFun z.1 + h.toFun z.2, ?_, ?_⟩, ?_⟩
+  · intro x y
+    exact (congrArg₂ (· + ·) (k.map_add x.1 y.1) (h.map_add x.2 y.2)).trans
+      (add_add_add_comm _ _ _ _)
+  · intro a z
+    exact (congrArg₂ (· + ·) (k.map_smul a z.1) (h.map_smul a z.2)).trans
+      (E.smul_add _ _ _).symm
+  · rintro ⟨x, y⟩
+    have t := K x
+    change f.toFun (x, 0) - h.toFun (q.toFun x) = E.d (k.toFun x) + k.toFun (-M.d x) at t
+    change f.toFun (x, y) = E.d (k.toFun x + h.toFun y) +
+      (k.toFun (-M.d x) + h.toFun (q.toFun x + N.d y))
+    rw [split, H, sub_eq_iff_eq_add.mp t, E.d_add, h.map_add]
+    abel
+
+lemma ic (q : DGMor D M N) (i : IsKInjective D M) (j : IsKInjective D N) :
+    IsKInjective D (coneDG q) := by
+  intro E e f
+  obtain ⟨h, H⟩ := ins i E e (compDGMor (proj q) f)
+  let b : E.carrier → M.carrier := h.toFun
+  have ba : ∀ x y, b (x + y) = b x + b y := h.map_add
+  have bs (a : A) (x : E.carrier) : b (E.smul a x) = M.smul a (b x) := by
+    have t := h.map_smul a x
+    change b (E.smul a x) = M.smul (D.ε (D.ε a)) (b x) at t
+    rw [D.ε_invol] at t
+    exact t
+  change ∀ x, (f.toFun x).1 = -M.d (b x) + b (E.d x) at H
+  let F : DGMor D E N :=
+    ⟨fun x => (f.toFun x).2 - q.toFun (b x), by
+      intro x y
+      rw [f.map_add, ba, q.map_add]
+      exact add_sub_add_comm _ _ _ _, by
+      intro a x
+      rw [f.map_smul, bs, q.map_smul, asub (N.smul_add _)]
+      rfl, by
+      intro x
+      rw [f.map_d, asub N.d_add, ← q.map_d]
+      change q.toFun (f.toFun x).1 + N.d (f.toFun x).2 - _ = _
+      rw [H, q.map_add, an q.map_add]
+      abel⟩
+  obtain ⟨k, K⟩ := j E e F
+  refine ⟨⟨fun x => (b x, k.toFun x), fun x y => Prod.ext (ba x y) (k.map_add x y),
+    ?_⟩, ?_⟩
+  · intro a x
+    exact Prod.ext (h.map_smul a x) (k.map_smul a x)
+  · intro x
+    refine Prod.ext (H x) ?_
+    change (f.toFun x).2 = q.toFun (b x) + N.d (k.toFun x) + k.toFun (E.d x)
+    have t := K x
+    change (f.toFun x).2 - q.toFun (b x) = _ at t
+    rw [sub_eq_iff_eq_add.mp t]
+    abel
+
+lemma liftMap (q : DGMor D M N) (u : DGMor D E N)
+    (p : IsKProjective D E) (e : IsQuasiIso q) :
+    ∃ v : DGMor D E M, Homotopic u (compDGMor q v) := by
+  obtain ⟨h, H⟩ := p _ e (compDGMor (inc q) u)
+  let v : DGMor D E M :=
+    ⟨fun x => (h.toFun x).1, fun x y => congrArg Prod.fst (h.map_add x y), by
+      intro a x
+      rw [h.map_smul]
+      change M.smul (D.ε (D.ε a)) _ = _
+      rw [D.ε_invol], by
+      intro x
+      have t := congrArg Prod.fst (H x)
+      change (0 : M.carrier) = -M.d (h.toFun x).1 + (h.toFun (E.d x)).1 at t
+      exact (neg_add_eq_zero.mp t.symm).symm⟩
+  refine ⟨v, ⟨fun x => (h.toFun x).2, fun x y => congrArg Prod.snd (h.map_add x y),
+    fun a x => congrArg Prod.snd (h.map_smul a x)⟩, ?_⟩
+  intro x
+  have t := congrArg Prod.snd (H x)
+  change u.toFun x = q.toFun (h.toFun x).1 + N.d (h.toFun x).2 + (h.toFun (E.d x)).2 at t
+  change u.toFun x - q.toFun (h.toFun x).1 = N.d (h.toFun x).2 + (h.toFun (E.d x)).2
+  rw [t]
   abel
 
-private lemma shiftDG_kinj {A : Type} [Ring A] {D : DGAlg A} {I : DGMod D}
-    (hI : IsKInjective D I) : IsKInjective D (shiftDG I) := by
-  intro E hE f
-  let f' : DGMor D (shiftDG E) I :=
-    { toFun := f.toFun
-      map_add := f.map_add
-      map_smul := fun a x => by
-        have h := f.map_smul (D.ε a) x
-        show f.toFun (E.smul (D.ε a) x) = I.smul a (f.toFun x)
-        rw [h]
-        show I.smul (D.ε (D.ε a)) (f.toFun x) = I.smul a (f.toFun x)
-        rw [D.ε_invol]
-      map_d := fun (x : E.carrier) => by
-        let ffun : E.carrier → I.carrier := f.toFun
-        have h : ffun (E.d (-x)) = -I.d (ffun (-x)) := f.map_d (-x)
-        have hfn : ffun (-x) = -ffun x := add_map_neg ffun (fun a b => f.map_add a b) x
-        show ffun (-E.d x) = I.d (ffun x)
-        rw [← add_map_neg E.d E.d_add, h, hfn, add_map_neg I.d I.d_add, neg_neg] }
-  obtain ⟨h', hh'⟩ := hI (shiftDG E) (shiftDG_acyclic hE) f'
-  let hf : E.carrier → I.carrier := h'.toFun
-  refine ⟨{ toFun := fun x => -hf x
-            map_add := fun x y => by
-              have ha : hf (x + y) = hf x + hf y := h'.map_add x y
-              show -hf (x + y) = -hf x + -hf y
-              rw [ha, neg_add]
-            map_smul := fun a x => by
-              have h := h'.map_smul (D.ε a) x
-              show -h'.toFun (E.smul a x) = I.smul (D.ε (D.ε a)) (-h'.toFun x)
-              have h1 : (shiftDG E).smul (D.ε a) x = E.smul a x := by
-                show E.smul (D.ε (D.ε a)) x = E.smul a x
-                rw [D.ε_invol]
-              rw [← h1, h, add_map_neg (I.smul (D.ε (D.ε a))) (I.smul_add (D.ε (D.ε a)))] },
-    fun x => ?_⟩
-  have hf_neg : hf (-E.d x) = -hf (E.d x) := add_map_neg hf (fun a b => h'.map_add a b) (E.d x)
-  show f.toFun x = -I.d (-hf x) + -hf (E.d x)
-  rw [add_map_neg I.d I.d_add, neg_neg, ← hf_neg]
-  exact hh' x
+lemma extendMap (q : DGMor D M N) (u : DGMor D M E)
+    (i : IsKInjective D E) (e : IsQuasiIso q) :
+    ∃ v : DGMor D N E, Homotopic u (compDGMor v q) := by
+  let F : DGMor D (coneDG q) (shiftDG E) :=
+    ⟨fun z => u.toFun z.1, fun x y => u.map_add x.1 y.1,
+      fun a z => u.map_smul (D.ε a) z.1, by
+        intro z
+        change u.toFun (-M.d z.1) = -E.d (u.toFun z.1)
+        rw [an u.map_add, u.map_d]⟩
+  obtain ⟨h, H⟩ := ins i _ e F
+  let b : M.carrier × N.carrier → E.carrier := h.toFun
+  have ba : ∀ x y, b (x + y) = b x + b y := h.map_add
+  have bs (a : A) (x : M.carrier) (y : N.carrier) :
+      b (M.smul (D.ε a) x, N.smul a y) = E.smul a (b (x, y)) := by
+    have t := h.map_smul a (x, y)
+    change b (M.smul (D.ε a) x, N.smul a y) = E.smul (D.ε (D.ε a)) (b (x, y)) at t
+    rw [D.ε_invol] at t
+    exact t
+  change ∀ z : M.carrier × N.carrier,
+    u.toFun z.1 = -E.d (b z) + b (-M.d z.1, q.toFun z.1 + N.d z.2) at H
+  let v : DGMor D N E :=
+    ⟨fun y => b (0, y), by
+      intro x y
+      rw [← ba, Prod.mk_add_mk, zero_add], by
+      intro a y
+      rw [← bs, az (M.smul_add _)], by
+      intro y
+      have t := H (0, y)
+      dsimp only at t
+      rw [az u.map_add, az M.d_add, neg_zero, az q.map_add, zero_add] at t
+      exact (neg_add_eq_zero.mp t.symm).symm⟩
+  have add (x y : M.carrier) : b (x + y, 0) = b (x, 0) + b (y, 0) := by
+    rw [← ba, Prod.mk_add_mk, zero_add]
+  refine ⟨v, ⟨fun x => -b (x, 0), ?_, ?_⟩, ?_⟩
+  · intro x y
+    rw [add, neg_add]
+  · intro a x
+    rw [an (E.smul_add _), ← bs, D.ε_invol, az (N.smul_add _)]
+  · intro x
+    have t := H (x, 0)
+    dsimp only at t
+    have s := ba (-M.d x, 0) (0, q.toFun x)
+    rw [Prod.mk_add_mk, add_zero, zero_add, an (g := fun w => b (w, 0)) add] at s
+    rw [az N.d_add, add_zero, s] at t
+    change u.toFun x - b (0, q.toFun x) = E.d (-b (x, 0)) + -b (M.d x, 0)
+    rw [t, an E.d_add]
+    abel
 
-private lemma coneDG_kinj {A : Type} [Ring A] {D : DGAlg A} {I J : DGMod D}
-    (φ : DGMor D I J) (hI : IsKInjective D I) (hJ : IsKInjective D J) :
-    IsKInjective D (coneDG φ) := by
-  intro E hE g
-  let g₁f : E.carrier → I.carrier := fun e => (g.toFun e).1
-  let g₂f : E.carrier → J.carrier := fun e => (g.toFun e).2
-  let g₁ : DGMor D E (shiftDG I) :=
-    { toFun := g₁f
-      map_add := fun e₁ e₂ => congrArg Prod.fst (g.map_add e₁ e₂)
-      map_smul := fun a e => congrArg Prod.fst (g.map_smul a e)
-      map_d := fun e => congrArg Prod.fst (g.map_d e) }
-  obtain ⟨h₁, hh₁⟩ := shiftDG_kinj hI E hE g₁
-  let h₁f : E.carrier → I.carrier := h₁.toFun
-  let v : DGMor D E J :=
-    { toFun := fun e => g₂f e - φ.toFun (h₁f e)
-      map_add := fun e₁ e₂ => by
-        have h2 : g₂f (e₁ + e₂) = g₂f e₁ + g₂f e₂ := congrArg Prod.snd (g.map_add e₁ e₂)
-        have h1a : h₁f (e₁ + e₂) = h₁f e₁ + h₁f e₂ := h₁.map_add e₁ e₂
-        rw [h2, h1a, φ.map_add]
-        abel
-      map_smul := fun a e => by
-        have h2 : g₂f (E.smul a e) = J.smul a (g₂f e) := congrArg Prod.snd (g.map_smul a e)
-        have h1s : h₁f (E.smul a e) = I.smul a (h₁f e) := by
-          have hs : h₁f (E.smul a e) = I.smul (D.ε (D.ε a)) (h₁f e) := h₁.map_smul a e
-          rw [hs, D.ε_invol]
-        rw [h2, h1s, φ.map_smul, add_map_sub (J.smul a) (J.smul_add a)]
-      map_d := fun e => by
-        have hd2 : g₂f (E.d e) = φ.toFun (g₁f e) + J.d (g₂f e) := congrArg Prod.snd (g.map_d e)
-        have h1d : g₁f e = -I.d (h₁f e) + h₁f (E.d e) := hh₁ e
-        rw [hd2, h1d, φ.map_add, add_map_neg φ.toFun φ.map_add, add_map_sub J.d J.d_add,
-          ← φ.map_d]
-        abel }
-  obtain ⟨h₂, hh₂⟩ := hJ E hE v
-  refine ⟨{ toFun := fun e => (h₁f e, h₂.toFun e)
-            map_add := fun e₁ e₂ => Prod.ext (h₁.map_add e₁ e₂) (h₂.map_add e₁ e₂)
-            map_smul := fun a e => Prod.ext (h₁.map_smul a e) (h₂.map_smul a e) }, fun e => ?_⟩
-  refine Prod.ext ?_ ?_
-  · exact hh₁ e
-  · show g₂f e = (φ.toFun (h₁f e) + J.d (h₂.toFun e)) + h₂.toFun (E.d e)
-    have hv := hh₂ e
-    rw [add_assoc, ← hv, add_sub_cancel]
-
-private lemma kproj_lift {A : Type} [Ring A] {D : DGAlg A} {P X Y : DGMod D}
-    (q : DGMor D X Y) (u : DGMor D P Y) (hP : IsKProjective D P) (hq : IsQuasiIso q) :
-    ∃ v : DGMor D P X, Homotopic u (compDGMor q v) := by
-  let g : DGMor D P (coneDG q) :=
-    { toFun := fun p => (0, u.toFun p)
-      map_add := fun p₁ p₂ => Prod.ext (add_zero 0).symm (u.map_add p₁ p₂)
-      map_smul := fun a p =>
-        Prod.ext (add_map_zero (X.smul (D.ε a)) (X.smul_add (D.ε a))).symm (u.map_smul a p)
-      map_d := fun p => by
-        refine Prod.ext ?_ ?_
-        · show (0 : X.carrier) = -X.d 0
-          rw [add_map_zero X.d X.d_add, neg_zero]
-        · show u.toFun (P.d p) = q.toFun 0 + Y.d (u.toFun p)
-          rw [add_map_zero q.toFun q.map_add, zero_add, u.map_d] }
-  obtain ⟨h, hh⟩ := hP (coneDG q) hq g
-  let v : DGMor D P X :=
-    { toFun := fun p => (h.toFun p).1
-      map_add := fun p₁ p₂ => congrArg Prod.fst (h.map_add p₁ p₂)
-      map_smul := fun a p => by
-        have hs := congrArg Prod.fst (h.map_smul a p)
-        show (h.toFun (P.smul a p)).1 = X.smul a (h.toFun p).1
-        rw [hs]
-        show X.smul (D.ε (D.ε a)) (h.toFun p).1 = X.smul a (h.toFun p).1
-        rw [D.ε_invol]
-      map_d := fun p => by
-        have h1 : (0 : X.carrier) = -X.d (h.toFun p).1 + (h.toFun (P.d p)).1 :=
-          congrArg Prod.fst (hh p)
-        exact neg_inj.mp (eq_neg_of_add_eq_zero_left h1.symm).symm }
-  let s : DGHomotopy D P Y :=
-    { toFun := fun p => (h.toFun p).2
-      map_add := fun p₁ p₂ => congrArg Prod.snd (h.map_add p₁ p₂)
-      map_smul := fun a p => congrArg Prod.snd (h.map_smul a p) }
-  refine ⟨v, s, fun p => ?_⟩
-  have h2 : u.toFun p = (q.toFun (v.toFun p) + Y.d (s.toFun p)) + s.toFun (P.d p) :=
-    congrArg Prod.snd (hh p)
-  show u.toFun p - q.toFun (v.toFun p) = Y.d (s.toFun p) + s.toFun (P.d p)
-  rw [h2]
-  abel
-
-private lemma kinj_extend {A : Type} [Ring A] {D : DGAlg A} {I X Y : DGMod D}
-    (q : DGMor D X Y) (u : DGMor D X I) (hI : IsKInjective D I) (hq : IsQuasiIso q) :
-    ∃ v : DGMor D Y I, Homotopic u (compDGMor v q) := by
-  let g : DGMor D (coneDG q) (shiftDG I) :=
-    { toFun := fun xy => u.toFun xy.1
-      map_add := fun xy₁ xy₂ => u.map_add xy₁.1 xy₂.1
-      map_smul := fun a xy => u.map_smul (D.ε a) xy.1
-      map_d := fun xy => by
-        show u.toFun (-X.d xy.1) = -I.d (u.toFun xy.1)
-        rw [add_map_neg u.toFun u.map_add, u.map_d] }
-  obtain ⟨h, hh⟩ := shiftDG_kinj hI (coneDG q) hq g
-  let hfun : X.carrier × Y.carrier → I.carrier := h.toFun
-  have hfun_add : ∀ p₁ p₂ : X.carrier × Y.carrier, hfun (p₁ + p₂) = hfun p₁ + hfun p₂ :=
-    fun p₁ p₂ => h.map_add p₁ p₂
-  have hfun_smul : ∀ (a : A) (p : X.carrier × Y.carrier),
-      hfun (X.smul (D.ε a) p.1, Y.smul a p.2) = I.smul a (hfun p) := by
-    intro a p
-    have hs : hfun (X.smul (D.ε a) p.1, Y.smul a p.2) = I.smul (D.ε (D.ε a)) (hfun p) :=
-      h.map_smul a p
-    rw [hs, D.ε_invol]
-  have hfun_eq : ∀ p : X.carrier × Y.carrier,
-      u.toFun p.1 = -I.d (hfun p) + hfun (-X.d p.1, q.toFun p.1 + Y.d p.2) :=
-    fun p => hh p
-  let v : DGMor D Y I :=
-    { toFun := fun y => hfun (0, y)
-      map_add := fun y₁ y₂ => by
-        have hp : ((0 : X.carrier), y₁ + y₂) = (0, y₁) + (0, y₂) :=
-          Prod.ext (add_zero 0).symm rfl
-        rw [hp, hfun_add]
-      map_smul := fun a y => by
-        have hp : ((0 : X.carrier), Y.smul a y) = (X.smul (D.ε a) 0, Y.smul a y) :=
-          Prod.ext (add_map_zero (X.smul (D.ε a)) (X.smul_add (D.ε a))).symm rfl
-        rw [hp]
-        exact hfun_smul a (0, y)
-      map_d := fun y => by
-        have h0 := hfun_eq (0, y)
-        rw [add_map_zero u.toFun u.map_add, add_map_zero X.d X.d_add, neg_zero,
-          add_map_zero q.toFun q.map_add, zero_add] at h0
-        exact neg_inj.mp (eq_neg_of_add_eq_zero_left h0.symm).symm }
-  let s : DGHomotopy D X I :=
-    { toFun := fun x => -hfun (x, 0)
-      map_add := fun x₁ x₂ => by
-        have hp : (x₁ + x₂, (0 : Y.carrier)) = (x₁, 0) + (x₂, 0) :=
-          Prod.ext rfl (add_zero 0).symm
-        rw [hp, hfun_add, neg_add]
-      map_smul := fun a x => by
-        have hp : (X.smul a x, (0 : Y.carrier)) =
-            (X.smul (D.ε (D.ε a)) x, Y.smul (D.ε a) 0) :=
-          Prod.ext (by rw [D.ε_invol])
-            (add_map_zero (Y.smul (D.ε a)) (Y.smul_add (D.ε a))).symm
-        rw [hp, hfun_smul (D.ε a) (x, 0),
-          add_map_neg (I.smul (D.ε a)) (I.smul_add (D.ε a))] }
-  refine ⟨v, s, fun x => ?_⟩
-  have hx := hfun_eq (x, 0)
-  have hc : (-X.d x, q.toFun x + Y.d 0) = (-X.d x, (0 : Y.carrier)) + (0, q.toFun x) := by
-    refine Prod.ext ?_ ?_
-    · show -X.d x = -X.d x + 0
-      rw [add_zero]
-    · show q.toFun x + Y.d 0 = 0 + q.toFun x
-      rw [add_map_zero Y.d Y.d_add, add_zero, zero_add]
-  have hneg : hfun (-X.d x, 0) = -hfun (X.d x, 0) := by
-    have h0 : (-X.d x, (0 : Y.carrier)) = -(X.d x, (0 : Y.carrier)) :=
-      Prod.ext rfl neg_zero.symm
-    rw [h0]
-    exact add_map_neg hfun hfun_add (X.d x, 0)
-  have hu : u.toFun x = I.d (s.toFun x) + s.toFun (X.d x) + v.toFun (q.toFun x) := by
-    show u.toFun x = I.d (-hfun (x, 0)) + -hfun (X.d x, 0) + hfun (0, q.toFun x)
-    rw [add_map_neg I.d I.d_add, add_assoc, ← hneg, ← hfun_add, ← hc]
-    exact hx
-  show u.toFun x - v.toFun (q.toFun x) = I.d (s.toFun x) + s.toFun (X.d x)
-  rw [hu, add_sub_cancel_right]
-
-private lemma coneLen_kproj {A : Type} [Ring A] {D : DGAlg A} {M : DGMod D} {n : Nat}
-    (h : HasKProjConeLen D M n) : IsKProjective D M := by
+lemma collapse {n : Nat} (h : HasKProjConeLen D M n) : IsKProjective D M := by
   induction h with
-  | base hP => exact hP
-  | cone φ _ _ ihM ihN => exact coneDG_kproj φ ihM ihN
+  | base p => exact p
+  | cone q _ _ p r => exact pc q p r
 
-private lemma freeDG_kproj (R : Type) [CommRing R] : IsKProjective (ringDGA R) (freeDG R) := by
-  intro E hE f
-  let oneR : (freeDG R).carrier := (1 : R)
-  have h1 : E.d (f.toFun oneR) = 0 := by
-    rw [← f.map_d]
-    exact add_map_zero f.toFun f.map_add
-  obtain ⟨y, hy⟩ := hE (f.toFun oneR) h1
-  refine ⟨{ toFun := fun (r : R) => E.smul r y
-            map_add := fun (r₁ r₂ : R) => E.add_smul r₁ r₂ y
-            map_smul := fun (a r : R) => E.mul_smul a r y }, fun r => ?_⟩
-  let r' : R := r
-  show f.toFun r' = E.d (E.smul r' y) + E.smul (0 : R) y
-  have h0 : E.smul (0 : R) y = 0 := add_map_zero (fun a => E.smul a y) (fun a b => E.add_smul a b y)
-  have hd : E.d (E.smul r' y) = E.smul r' (E.d y) := by
-    rw [E.d_smul]
-    show E.smul (0 : R) y + E.smul r' (E.d y) = E.smul r' (E.d y)
-    rw [h0, zero_add]
-  have hf : f.toFun r' = E.smul r' (f.toFun oneR) := by
-    have hr : (r' : (freeDG R).carrier) = (freeDG R).smul r' oneR := (mul_one r').symm
-    conv_lhs => rw [hr]
-    exact f.map_smul r' oneR
-  rw [hd, h0, add_zero, hy, hf]
+variable (R : Type) [CommRing R]
 
-private lemma koszul_coneLen (R : Type) [CommRing R] (fs : List R) :
+lemma free : IsKProjective (ringDGA R) (freeDG R) := by
+  intro E e f
+  have t := f.map_d (1 : R)
+  change f.toFun (0 : R) = E.d (f.toFun (1 : R)) at t
+  erw [az f.map_add] at t
+  obtain ⟨y, hy⟩ := e _ t.symm
+  have z : E.smul (0 : R) y = 0 := az (g := fun a => E.smul a y) (fun a b => E.add_smul a b y)
+  refine ⟨⟨fun x => E.smul x y, fun x w => E.add_smul x w y,
+    fun a x => E.mul_smul a x y⟩, ?_⟩
+  intro x
+  change f.toFun x = E.d (E.smul x y) + E.smul (0 : R) y
+  erw [E.d_smul, hy, z, add_zero]
+  change f.toFun x = 0 + E.smul x (f.toFun (1 : R))
+  erw [zero_add, ← f.map_smul]
+  change f.toFun x = f.toFun (id (α := R) x * 1)
+  erw [mul_one]
+  rfl
+
+lemma lengthProof (fs : List R) :
     HasKProjConeLen (ringDGA R) (koszulDG R fs) fs.length := by
   induction fs with
-  | nil => exact HasKProjConeLen.base (freeDG_kproj R)
-  | cons f fs ih =>
-    exact HasKProjConeLen.cone (smulEndo f (koszulDG R fs)) ih ih
+  | nil => exact .base (free R)
+  | cons f fs ih => exact .cone (smulEndo f (koszulDG R fs)) ih ih
+
+lemma regular (f : R) (hf : ∀ x : R, f * x = 0 → x = 0)
+    (z : (koszulDG R [f]).carrier) (hz : (koszulDG R [f]).d z = 0) : z.1 = 0 := by
+  apply hf
+  have t := congrArg Prod.snd hz
+  change f * id (α := R) z.1 + (0 : R) = 0 at t
+  rw [add_zero] at t
+  exact t
+
+end DGProof
+
+open DGProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_280285.main := by
-  refine ⟨fun _ _ _ φ hP hQ => ⟨shiftDG_kproj hP, coneDG_kproj φ hP hQ⟩,
-    fun _ _ _ φ hI hJ => ⟨shiftDG_kinj hI, coneDG_kinj φ hI hJ⟩,
-    fun _ _ _ _ q u hP hq => kproj_lift q u hP hq,
-    fun _ _ _ _ q u hI hq => kinj_extend q u hI hq,
-    fun _ _ _ h => coneLen_kproj h,
-    fun R _ fs => ⟨koszul_coneLen R fs, coneLen_kproj (koszul_coneLen R fs)⟩, ?_⟩
-  intro R _ f hnzd z hz
-  apply hnzd
-  exact (add_zero _).symm.trans (congrArg Prod.snd hz)
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro A _ D P Q q p r
+    exact ⟨ps p, pc q p r⟩
+  · intro A _ D I J q i j
+    exact ⟨ins i, ic q i j⟩
+  · intro A _ D P X Y q u
+    exact liftMap q u
+  · intro A _ D I X Y q u
+    exact extendMap q u
+  · intro A _ D M n h
+    exact collapse h
+  · intro R _ fs
+    exact ⟨lengthProof R fs, collapse (lengthProof R fs)⟩
+  · intro R _ f
+    exact regular R f

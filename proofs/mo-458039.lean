@@ -1,503 +1,397 @@
 import OMAStatements.S_mo_458039
+import Mathlib
 
-open Matrix Filter Topology
+-- Credit: @pankajarm
 
-namespace OMA.P_mo_458039
 
-/-- Simultaneous Dirichlet approximation, by the pigeonhole principle. -/
-lemma dirichlet_simul {n : ℕ} (s : Fin n → ℝ) (Q : ℕ) (hQ : 0 < Q) :
-    ∃ q : ℕ, 0 < q ∧ ∃ a : Fin n → ℤ, ∀ i, |(q : ℝ) * s i - a i| < 1 / Q := by
+namespace X120w7
+
+open Matrix Topology
+open scoped ComplexOrder
+
+abbrev GLn (n : ℕ) := Matrix.GeneralLinearGroup (Fin n) ℂ
+abbrev Un (n : ℕ) := ↥(Matrix.unitaryGroup (Fin n) ℂ)
+
+noncomputable def dg {n : ℕ} (s : Fin n → ℝ) : GLn n :=
+  ⟨diagonal (fun i => ((Real.exp (s i) : ℝ) : ℂ)), diagonal (fun i => ((Real.exp (-s i) : ℝ) : ℂ)),
+    by rw [diagonal_mul_diagonal, ← diagonal_one]; congr 1; ext i
+       rw [← Complex.ofReal_mul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, Complex.ofReal_one],
+    by rw [diagonal_mul_diagonal, ← diagonal_one]; congr 1; ext i
+       rw [← Complex.ofReal_mul, ← Real.exp_add, neg_add_cancel, Real.exp_zero, Complex.ofReal_one]⟩
+
+lemma dg_val {n : ℕ} (s : Fin n → ℝ) :
+    ((dg s : GLn n) : Matrix (Fin n) (Fin n) ℂ) = diagonal (fun i => ((Real.exp (s i) : ℝ) : ℂ)) := rfl
+
+noncomputable def uG {n : ℕ} (k : Un n) : GLn n := Unitary.toUnits k
+
+lemma uG_val {n : ℕ} (k : Un n) : ((uG k : GLn n) : Matrix (Fin n) (Fin n) ℂ) = (k : Matrix (Fin n) (Fin n) ℂ) := rfl
+
+lemma kak {n : ℕ} (g : GLn n) : ∃ k1 : Un n, ∃ s : Fin n → ℝ, ∃ k2 : Un n,
+    g = uG k1 * dg s * uG k2 := by
+  set A : Matrix (Fin n) (Fin n) ℂ := (g : Matrix (Fin n) (Fin n) ℂ)ᴴ * (g : Matrix (Fin n) (Fin n) ℂ) with hA
+  have hinj : Function.Injective (g : Matrix (Fin n) (Fin n) ℂ).mulVec := by
+    intro x y hxy
+    have := congrArg (fun z => ((g⁻¹ : GLn n) : Matrix (Fin n) (Fin n) ℂ) *ᵥ z) hxy
+    simpa [mulVec_mulVec] using this
+  have hpd : A.PosDef := PosDef.conjTranspose_mul_self _ hinj
+  have hH := hpd.isHermitian
+  set U := hH.eigenvectorUnitary with hU
+  set lam := hH.eigenvalues with hlam
+  have hpos : ∀ i, 0 < lam i := hpd.eigenvalues_pos
+  have hspec := hH.spectral_theorem
+  rw [Unitary.conjStarAlgAut_apply] at hspec
+  set s : Fin n → ℝ := fun i => Real.log (lam i) / 2 with hs
+  have hes : ∀ i, Real.exp (s i) * Real.exp (s i) = lam i := by
+    intro i; rw [← Real.exp_add, hs]; simp only; rw [add_halves, Real.exp_log (hpos i)]
+  set Um : Matrix (Fin n) (Fin n) ℂ := (U : Matrix (Fin n) (Fin n) ℂ)
+  have hUU : star Um * Um = 1 := Unitary.coe_star_mul_self U
+  have hUU' : Um * star Um = 1 := Unitary.coe_mul_star_self U
+  set Dinv : Matrix (Fin n) (Fin n) ℂ := diagonal (fun i => ((Real.exp (-s i) : ℝ) : ℂ))
+  set K1 : Matrix (Fin n) (Fin n) ℂ := (g : Matrix (Fin n) (Fin n) ℂ) * Um * Dinv
+  have hK1 : K1 ∈ Matrix.unitaryGroup (Fin n) ℂ := by
+    rw [mem_unitaryGroup_iff']
+    have h1 : star Um * A * Um = diagonal (RCLike.ofReal ∘ lam) := by
+      rw [hspec]
+      simp only [mul_assoc]
+      rw [hUU, mul_one, ← mul_assoc, hUU, one_mul]
+    have hDs : star Dinv = Dinv := by
+      rw [star_eq_conjTranspose, diagonal_conjTranspose]; congr 1; ext i; exact Complex.conj_ofReal _
+    calc star K1 * K1 = Dinv * (star Um * A * Um) * Dinv := by
+          simp only [K1, star_mul, hDs, hA, star_eq_conjTranspose, Matrix.mul_assoc]
+      _ = 1 := by
+          rw [h1, diagonal_mul_diagonal, diagonal_mul_diagonal, ← diagonal_one]
+          congr 1; ext i
+          simp only [Function.comp_apply]
+          have hr : Real.exp (-s i) * lam i * Real.exp (-s i) = 1 := by
+            rw [← hes i, Real.exp_neg]; field_simp
+          have := congrArg (fun x : ℝ => (x : ℂ)) hr
+          simp only [Complex.ofReal_mul, Complex.ofReal_one] at this
+          exact this
+  refine ⟨⟨K1, hK1⟩, s, star U, ?_⟩
+  apply Units.ext
+  simp only [Units.val_mul, uG_val, dg_val, Unitary.coe_star]
+  have hDD : Dinv * diagonal (fun i => ((Real.exp (s i) : ℝ) : ℂ)) = 1 := by
+    rw [diagonal_mul_diagonal, ← diagonal_one]; congr 1; ext i
+    rw [← Complex.ofReal_mul, ← Real.exp_add, neg_add_cancel, Real.exp_zero, Complex.ofReal_one]
+  change (g : Matrix (Fin n) (Fin n) ℂ) = (g : Matrix (Fin n) (Fin n) ℂ) * Um * Dinv * _ * star Um
+  rw [Matrix.mul_assoc _ Dinv, hDD, Matrix.mul_one, Matrix.mul_assoc, hUU', Matrix.mul_one]
+
+lemma isCompact_U (n : ℕ) :
+    IsCompact (Matrix.unitaryGroup (Fin n) ℂ : Set (Matrix (Fin n) (Fin n) ℂ)) := by
+  have hc : IsCompact (Set.pi Set.univ (fun _ : Fin n => Set.pi Set.univ
+      (fun _ : Fin n => Metric.closedBall (0 : ℂ) 1)) : Set (Fin n → Fin n → ℂ)) :=
+    isCompact_univ_pi (fun _ => isCompact_univ_pi (fun _ => isCompact_closedBall 0 1))
+  refine hc.of_isClosed_subset ?_ ?_
+  · have : (Matrix.unitaryGroup (Fin n) ℂ : Set (Matrix (Fin n) (Fin n) ℂ)) =
+        {A | star A * A = 1} ∩ {A | A * star A = 1} := rfl
+    rw [this]
+    have hs : Continuous (fun A : Matrix (Fin n) (Fin n) ℂ => star A) := continuous_star
+    exact (isClosed_eq (hs.mul continuous_id) continuous_const).inter
+      (isClosed_eq (continuous_id.mul hs) continuous_const)
+  · intro A hA i _ j _
+    simp only [Metric.mem_closedBall, dist_zero_right]
+    exact entry_norm_bound_of_unitary hA i j
+
+instance (n : ℕ) : CompactSpace (Un n) := isCompact_iff_compactSpace.mp (isCompact_U n)
+
+lemma continuous_uG (n : ℕ) : Continuous (fun k : Un n => uG k) := by
+  rw [Units.continuous_iff]
+  exact ⟨continuous_subtype_val, continuous_star.comp continuous_subtype_val⟩
+
+lemma continuous_dg (n : ℕ) : Continuous (fun s : Fin n → ℝ => dg s) := by
+  rw [Units.continuous_iff]
+  constructor
+  · show Continuous (fun s : Fin n → ℝ => diagonal (fun i => ((Real.exp (s i) : ℝ) : ℂ)))
+    exact Continuous.matrix_diagonal (continuous_pi fun i =>
+      Complex.continuous_ofReal.comp (Real.continuous_exp.comp (continuous_apply i)))
+  · show Continuous (fun s : Fin n → ℝ => diagonal (fun i => ((Real.exp (-s i) : ℝ) : ℂ)))
+    exact Continuous.matrix_diagonal (continuous_pi fun i =>
+      Complex.continuous_ofReal.comp (Real.continuous_exp.comp (continuous_apply i).neg))
+
+lemma prod_exp_zpow {n : ℕ} (s : Fin n → ℝ) (c : Fin n → ℤ) :
+    ∏ i, ((Real.exp (s i) : ℝ) : ℂ) ^ c i = ((Real.exp (∑ i, (c i : ℝ) * s i) : ℝ) : ℂ) := by
+  rw [Real.exp_sum, Complex.ofReal_prod]
+  refine Finset.prod_congr rfl (fun i _ => ?_)
+  rw [Complex.ofReal_exp, Complex.ofReal_exp, ← Complex.exp_int_mul]
+  push_cast; ring_nf
+
+lemma intScale {n : ℕ} (q : Fin n → ℚ) (hq : q ≠ 0) :
+    ∃ a : Fin n → ℤ, a ≠ 0 ∧ ∃ D : ℚ, 0 < D ∧ ∀ i, (a i : ℚ) = D * q i := by
   classical
-  have hQ' : (0 : ℝ) < Q := Nat.cast_pos.mpr hQ
-  let box : ℕ → (Fin n → ℤ) := fun q i => ⌊(Q : ℝ) * Int.fract ((q : ℝ) * s i)⌋
-  have hmaps : ∀ q ∈ Finset.range (Q ^ n + 1),
-      box q ∈ Fintype.piFinset (fun _ : Fin n => Finset.Ico (0 : ℤ) Q) := by
-    intro q _
-    rw [Fintype.mem_piFinset]
-    intro i
-    rw [Finset.mem_Ico]
-    constructor
-    · exact Int.floor_nonneg.mpr (mul_nonneg (Nat.cast_nonneg _) (Int.fract_nonneg _))
-    · apply Int.floor_lt.mpr
-      have := Int.fract_lt_one ((q : ℝ) * s i)
-      push_cast
-      nlinarith
-  have hcard : (Fintype.piFinset (fun _ : Fin n => Finset.Ico (0 : ℤ) Q)).card <
-      (Finset.range (Q ^ n + 1)).card := by
-    rw [Fintype.card_piFinset, Finset.card_range]
-    simp
-  obtain ⟨q1, _, q2, _, hne, heq⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to hcard hmaps
-  have key : ∀ q1 q2 : ℕ, q1 < q2 → box q1 = box q2 →
-      ∃ q : ℕ, 0 < q ∧ ∃ a : Fin n → ℤ, ∀ i, |(q : ℝ) * s i - a i| < 1 / Q := by
-    intro q1 q2 hlt hb
-    refine ⟨q2 - q1, Nat.sub_pos_of_lt hlt, fun i => ⌊(q2 : ℝ) * s i⌋ - ⌊(q1 : ℝ) * s i⌋,
-      fun i => ?_⟩
-    have h1 := Int.abs_sub_lt_one_of_floor_eq_floor (congrFun hb i)
-    have e : ((q2 - q1 : ℕ) : ℝ) * s i - ((⌊(q2 : ℝ) * s i⌋ - ⌊(q1 : ℝ) * s i⌋ : ℤ) : ℝ) =
-        Int.fract ((q2 : ℝ) * s i) - Int.fract ((q1 : ℝ) * s i) := by
-      rw [Nat.cast_sub hlt.le]
-      push_cast
-      rw [Int.fract, Int.fract]
-      ring
-    rw [e, lt_div_iff₀ hQ']
-    have e2 : |(Q : ℝ) * Int.fract ((q1 : ℝ) * s i) - Q * Int.fract ((q2 : ℝ) * s i)| =
-        |Int.fract ((q2 : ℝ) * s i) - Int.fract ((q1 : ℝ) * s i)| * Q := by
-      rw [show (Q : ℝ) * Int.fract ((q1 : ℝ) * s i) - Q * Int.fract ((q2 : ℝ) * s i) =
-          -((Int.fract ((q2 : ℝ) * s i) - Int.fract ((q1 : ℝ) * s i)) * Q) by ring,
-        abs_neg, abs_mul, abs_of_pos hQ']
-    rw [← e2]
-    exact h1
-  rcases lt_or_gt_of_ne hne with h | h
-  · exact key q1 q2 h heq
-  · exact key q2 q1 h heq.symm
+  refine ⟨fun i => (q i).num * ∏ l ∈ Finset.univ.erase i, ((q l).den : ℤ), ?_,
+    ∏ l, ((q l).den : ℚ), Finset.prod_pos (fun l _ => by exact_mod_cast (q l).den_pos), ?_⟩
+  · intro h
+    apply hq
+    funext i
+    have := congrFun h i
+    simp only [Pi.zero_apply, mul_eq_zero, Rat.num_eq_zero] at this
+    rcases this with h1 | h1
+    · simpa using h1
+    · exfalso
+      rw [Finset.prod_eq_zero_iff] at h1
+      obtain ⟨l, _, hl⟩ := h1
+      exact (q l).den_nz (by exact_mod_cast hl)
+  · intro i
+    push_cast
+    rw [← Finset.mul_prod_erase Finset.univ (fun l => ((q l).den : ℚ)) (Finset.mem_univ i),
+      ← Rat.mul_den_eq_num (q i)]
+    ring
 
-/-- If no nonzero integer vector lies in the closed cone `{⟨b, χ_j⟩ ≤ 0, j ∈ S}`, then no nonzero
-real vector does. -/
-lemma cone_real {n : ℕ} {ι : Type*} (S : Finset ι) (χ : ι → Fin n → ℤ)
-    (h : ∀ b : Fin n → ℤ, b ≠ 0 → ∃ j ∈ S, 0 < ∑ i, b i * χ j i) :
-    ∀ s : Fin n → ℝ, s ≠ 0 → ∃ j ∈ S, 0 < ∑ i, s i * (χ j i : ℝ) := by
-  intro s hs
+lemma ratCone {n N : ℕ} (J : Fin N → Prop) (c : Fin N → Fin n → ℤ) (u : Fin n → ℝ) (hu : u ≠ 0)
+    (hc : ∀ j, J j → ∑ i, (c j i : ℝ) * u i ≤ 0) :
+    ∃ q : Fin n → ℚ, q ≠ 0 ∧ ∀ j, J j → ∑ i, (c j i : ℚ) * q i ≤ 0 := by
+  classical
+  let W : Submodule ℚ ℝ := Submodule.span ℚ (Set.range u)
+  have : FiniteDimensional ℚ W := FiniteDimensional.span_of_finite ℚ (Set.finite_range u)
+  let B := Module.finBasis ℚ W
+  let k := Module.finrank ℚ W
+  let uw : Fin n → W := fun i => ⟨u i, Submodule.subset_span ⟨i, rfl⟩⟩
+  let cw : Fin N → W := fun j => ∑ i, (c j i : ℚ) • uw i
+  have hcw : ∀ j, ((cw j : W) : ℝ) = ∑ i, (c j i : ℝ) * u i := by
+    intro j
+    simp only [cw, Submodule.coe_sum, Submodule.coe_smul, Rat.smul_def, uw]
+    push_cast; rfl
+  let ψ : (Fin k → ℝ) → W → ℝ := fun r w => ∑ l, (B.repr w l : ℝ) * r l
+  let b : Fin k → ℝ := fun l => ((B l : W) : ℝ)
+  have hψb : ∀ w, ψ b w = (w : ℝ) := by
+    intro w
+    conv_rhs => rw [← B.sum_repr w]
+    simp only [ψ, b, Submodule.coe_sum, Submodule.coe_smul, Rat.smul_def]
+  have hψlin : ∀ r j, ψ r (cw j) = ∑ i, (c j i : ℝ) * ψ r (uw i) := by
+    intro r j
+    simp only [ψ, cw, map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply,
+      Finsupp.smul_apply, smul_eq_mul]
+    push_cast
+    simp only [Finset.mul_sum, Finset.sum_mul]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl (fun l _ => Finset.sum_congr rfl (fun i _ => by ring))
+  have hψcont : ∀ w, Continuous (fun r => ψ r w) := fun w =>
+    continuous_finsetSum _ (fun l _ => continuous_const.mul (continuous_apply l))
+  obtain ⟨i0, hi0⟩ : ∃ i0, u i0 ≠ 0 := by
+    by_contra h; push Not at h; exact hu (funext h)
+  have hev : ∀ᶠ r in 𝓝 b, ψ r (uw i0) ≠ 0 ∧ ∀ j, (J j ∧ ((cw j : W) : ℝ) < 0) → ψ r (cw j) < 0 := by
+    refine Filter.Eventually.and ?_ (Filter.eventually_all.2 fun j => ?_)
+    · have := (hψcont (uw i0)).tendsto b
+      rw [hψb] at this
+      exact this.eventually_ne hi0
+    · by_cases hj : J j ∧ ((cw j : W) : ℝ) < 0
+      · have := (hψcont (cw j)).tendsto b
+        rw [hψb] at this
+        filter_upwards [this.eventually_lt_const hj.2] with r hr _ using hr
+      · exact Filter.Eventually.of_forall (fun r h => absurd h hj)
+  have hdense : Dense (Set.pi Set.univ (fun _ : Fin k => Set.range (fun x : ℚ => (x : ℝ)))) :=
+    dense_pi _ (fun _ _ => Rat.denseRange_cast)
+  obtain ⟨r, hrQ, hr1, hr2⟩ := hdense.inter_nhds_nonempty hev
+  have hrr : ∀ l, ∃ x : ℚ, (x : ℝ) = r l := fun l => hrQ l (Set.mem_univ l)
+  choose rq hrq using hrr
+  let q : Fin n → ℚ := fun i => ∑ l, B.repr (uw i) l * rq l
+  have hq : ∀ i, (q i : ℝ) = ψ r (uw i) := by
+    intro i; simp only [q, ψ, ← hrq]; push_cast; rfl
+  refine ⟨q, ?_, ?_⟩
+  · intro h
+    apply hr1
+    rw [← hq i0, h]; simp
+  · intro j hj
+    have key : ∑ i, (c j i : ℝ) * (q i : ℝ) ≤ 0 := by
+      simp only [hq]
+      rw [← hψlin]
+      rcases lt_or_eq_of_le (hcw j ▸ hc j hj) with hlt | heq
+      · exact (hr2 j ⟨hj, hlt⟩).le
+      · have : cw j = 0 := Subtype.ext heq
+        rw [this]; simp [ψ]
+    exact_mod_cast key
+
+lemma rcone {n N : ℕ} (J : Fin N → Prop) (χ : Fin N → Fin n → ℤ)
+    (hyp : ∀ a : Fin n → ℤ, a ≠ 0 → ∃ j, J j ∧ ∑ i, a i * χ j i < 0)
+    (u : Fin n → ℝ) (hu : u ≠ 0) : ∃ j, J j ∧ 0 < ∑ i, (χ j i : ℝ) * u i := by
   by_contra hcon
   push Not at hcon
-  obtain ⟨i0, hi0⟩ : ∃ i0, s i0 ≠ 0 := by
-    by_contra h'
-    push Not at h'
-    exact hs (funext h')
-  have hsi0 : 0 < |s i0| := abs_pos.mpr hi0
-  set C : ℝ := ∑ j ∈ S, ∑ i, |(χ j i : ℝ)| with hC
-  have hC0 : 0 ≤ C := Finset.sum_nonneg fun j _ => Finset.sum_nonneg fun i _ => abs_nonneg _
-  obtain ⟨Q, hQ⟩ := exists_nat_gt (C + 1 / |s i0| + 1)
-  have hQ1 : (1 : ℝ) < Q := by
-    have : 0 ≤ 1 / |s i0| := by positivity
-    linarith
-  have hQpos : 0 < Q := by exact_mod_cast (zero_lt_one.trans hQ1)
-  have hQ' : (0 : ℝ) < Q := by exact_mod_cast hQpos
-  obtain ⟨q, hq, a, ha⟩ := dirichlet_simul s Q hQpos
-  have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast hq
-  have ha0 : a ≠ 0 := by
-    intro ha0
-    have h1 := ha i0
-    rw [ha0, Pi.zero_apply, Int.cast_zero, sub_zero, abs_mul, abs_of_nonneg (Nat.cast_nonneg _)]
-      at h1
-    have h2 : |s i0| < 1 / Q := lt_of_le_of_lt (le_mul_of_one_le_left (abs_nonneg _) hq1) h1
-    have h3 : 1 / (Q : ℝ) < |s i0| := by
-      rw [div_lt_iff₀ hQ']
-      have : 1 / |s i0| < Q := by linarith
-      rw [div_lt_iff₀ hsi0] at this
-      linarith
-    linarith
-  obtain ⟨j, hjS, hj⟩ := h a ha0
-  have hbound : ∑ i, |(χ j i : ℝ)| ≤ C :=
-    Finset.single_le_sum (f := fun j => ∑ i, |(χ j i : ℝ)|)
-      (fun j _ => Finset.sum_nonneg fun i _ => abs_nonneg _) hjS
-  have hreal : ((∑ i, a i * χ j i : ℤ) : ℝ) < 1 := by
+  obtain ⟨q, hq0, hq⟩ := ratCone J χ u hu hcon
+  obtain ⟨a, ha0, D, hD, ha⟩ := intScale (-q) (neg_ne_zero.2 hq0)
+  obtain ⟨j, hj, hneg⟩ := hyp a ha0
+  have h1 : ((∑ i, a i * χ j i : ℤ) : ℚ) = - D * ∑ i, (χ j i : ℚ) * q i := by
     push_cast
-    have hsplit : ∑ i, (a i : ℝ) * (χ j i : ℝ) =
-        (q : ℝ) * ∑ i, s i * (χ j i : ℝ) + ∑ i, ((a i : ℝ) - q * s i) * (χ j i : ℝ) := by
-      rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-      congr 1
-      ext i
-      ring
-    have hA : (q : ℝ) * ∑ i, s i * (χ j i : ℝ) ≤ 0 :=
-      mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) (hcon j hjS)
-    have hB : ∑ i, ((a i : ℝ) - q * s i) * (χ j i : ℝ) ≤ ∑ i, (1 / Q) * |(χ j i : ℝ)| := by
-      apply Finset.sum_le_sum
-      intro i _
-      calc ((a i : ℝ) - q * s i) * (χ j i : ℝ) ≤ |((a i : ℝ) - q * s i) * (χ j i : ℝ)| :=
-            le_abs_self _
-        _ = |(q : ℝ) * s i - a i| * |(χ j i : ℝ)| := by rw [abs_mul, abs_sub_comm]
-        _ ≤ (1 / Q) * |(χ j i : ℝ)| :=
-            mul_le_mul_of_nonneg_right (ha i).le (abs_nonneg _)
-    have hB2 : ∑ i, (1 / (Q : ℝ)) * |(χ j i : ℝ)| < 1 := by
-      rw [← Finset.mul_sum, div_mul_eq_mul_div, one_mul, div_lt_one hQ']
-      have : 0 ≤ 1 / |s i0| := by positivity
-      linarith
-    rw [hsplit]
-    linarith
-  have hint : ∑ i, a i * χ j i < 1 := by exact_mod_cast hreal
-  omega
+    simp only [ha, Finset.mul_sum, Pi.neg_apply]
+    refine Finset.sum_congr rfl (fun i _ => by ring)
+  have h2 : (0 : ℚ) ≤ - D * ∑ i, (χ j i : ℚ) * q i :=
+    mul_nonneg_of_nonpos_of_nonpos (by linarith) (hq j hj)
+  have h3 : ((∑ i, a i * χ j i : ℤ) : ℚ) < 0 := by exact_mod_cast hneg
+  linarith
 
-/-- A uniform version: a linear lower bound for the largest pairing. -/
-lemma cone_uniform {n : ℕ} {ι : Type*} (S : Finset ι) (χ : ι → Fin n → ℤ)
-    (h : ∀ s : Fin n → ℝ, s ≠ 0 → ∃ j ∈ S, 0 < ∑ i, s i * (χ j i : ℝ)) :
-    ∃ c : ℝ, 0 < c ∧ ∀ s : Fin n → ℝ, ∀ L : ℝ, 0 ≤ L →
-      (∀ j ∈ S, ∑ i, s i * (χ j i : ℝ) ≤ L) → c * ‖s‖ ≤ L := by
-  by_cases hS : S.Nonempty
-  · let F : (Fin n → ℝ) → ℝ := fun s => S.sup' hS (fun j => ∑ i, s i * (χ j i : ℝ))
-    have hF : Continuous F := by
-      apply Continuous.finset_sup'_apply hS
-      intro j _
-      fun_prop
-    by_cases hsph : (Metric.sphere (0 : Fin n → ℝ) 1).Nonempty
-    · obtain ⟨s0, hs0, hmin⟩ :=
-        (isCompact_sphere (0 : Fin n → ℝ) 1).exists_isMinOn hsph hF.continuousOn
-      have hs0ne : s0 ≠ 0 := by
-        intro h0
-        rw [h0, mem_sphere_zero_iff_norm, norm_zero] at hs0
-        exact zero_ne_one hs0
-      refine ⟨F s0, ?_, ?_⟩
-      · obtain ⟨j, hj, hpos⟩ := h s0 hs0ne
-        exact lt_of_lt_of_le hpos (Finset.le_sup' (fun j => ∑ i, s0 i * (χ j i : ℝ)) hj)
-      · intro s L hL hsL
-        by_cases hs : s = 0
-        · rw [hs, norm_zero, mul_zero]
-          exact hL
-        have hns : 0 < ‖s‖ := norm_pos_iff.mpr hs
-        set u : Fin n → ℝ := ‖s‖⁻¹ • s with hu
-        have hu1 : u ∈ Metric.sphere (0 : Fin n → ℝ) 1 := by
-          rw [mem_sphere_zero_iff_norm, hu, norm_smul, norm_inv, norm_norm,
-            inv_mul_cancel₀ hns.ne']
-        have hle : F s0 ≤ F u := hmin hu1
-        obtain ⟨j, hj, hFu⟩ := Finset.exists_mem_eq_sup' hS (fun j => ∑ i, u i * (χ j i : ℝ))
-        have hFu' : F u = ‖s‖⁻¹ * ∑ i, s i * (χ j i : ℝ) := by
-          change S.sup' hS (fun j => ∑ i, u i * (χ j i : ℝ)) = _
-          rw [hFu, Finset.mul_sum]
-          congr 1
-          ext i
-          rw [hu, Pi.smul_apply, smul_eq_mul, mul_assoc]
-        have h1 : F s0 ≤ ‖s‖⁻¹ * L := by
-          calc F s0 ≤ F u := hle
-            _ = ‖s‖⁻¹ * ∑ i, s i * (χ j i : ℝ) := hFu'
-            _ ≤ ‖s‖⁻¹ * L := mul_le_mul_of_nonneg_left (hsL j hj) (inv_nonneg.mpr hns.le)
-        have h2 := mul_le_mul_of_nonneg_right h1 hns.le
-        rw [mul_comm (‖s‖⁻¹) L, mul_assoc, inv_mul_cancel₀ hns.ne', mul_one] at h2
-        exact h2
-    · refine ⟨1, one_pos, fun s L hL _ => ?_⟩
-      have hs : s = 0 := by
-        by_contra hs
-        apply hsph
-        refine ⟨‖s‖⁻¹ • s, ?_⟩
-        rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
-          inv_mul_cancel₀ (norm_pos_iff.mpr hs).ne']
-      rw [hs, norm_zero, mul_zero]
-      exact hL
-  · refine ⟨1, one_pos, fun s L hL _ => ?_⟩
-    have hs : s = 0 := by
-      by_contra hs
-      obtain ⟨j, hj, _⟩ := h s hs
-      exact hS ⟨j, hj⟩
-    rw [hs, norm_zero, mul_zero]
-    exact hL
-
-
-/-- The real exponential diagonal matrix `diag(e^{s₁}, …, e^{sₙ})` as a complex matrix. -/
-noncomputable def expDiag {n : ℕ} (s : Fin n → ℝ) : Matrix (Fin n) (Fin n) ℂ :=
-  diagonal (fun i => ((Real.exp (s i) : ℝ) : ℂ))
-
-lemma expDiag_mul_neg {n : ℕ} (s : Fin n → ℝ) : expDiag s * expDiag (-s) = 1 := by
-  rw [expDiag, expDiag, diagonal_mul_diagonal, ← diagonal_one]
-  congr 1
-  ext i
-  rw [Pi.neg_apply, ← Complex.ofReal_mul, ← Real.exp_add, add_neg_cancel, Real.exp_zero,
-    Complex.ofReal_one]
-
-lemma expDiag_neg_mul {n : ℕ} (s : Fin n → ℝ) : expDiag (-s) * expDiag s = 1 := by
-  have h := expDiag_mul_neg (-s)
-  rwa [neg_neg] at h
-
-lemma star_expDiag {n : ℕ} (s : Fin n → ℝ) : star (expDiag s) = expDiag s := by
-  rw [star_eq_conjTranspose, expDiag, diagonal_conjTranspose]
-  congr 1
-  ext i
-  rw [Pi.star_apply]
-  exact Complex.conj_ofReal _
-
-/-- Cartan (`KAK`) decomposition of `GL_n(ℂ)`. -/
-lemma kak {n : ℕ} (g : GL (Fin n) ℂ) :
-    ∃ U ∈ unitaryGroup (Fin n) ℂ, ∃ W ∈ unitaryGroup (Fin n) ℂ, ∃ s : Fin n → ℝ,
-      (g : Matrix (Fin n) (Fin n) ℂ) = U * expDiag s * W := by
-  classical
-  set G : Matrix (Fin n) (Fin n) ℂ := (g : Matrix (Fin n) (Fin n) ℂ) with hG
-  have hA : (Gᴴ * G).IsHermitian := isHermitian_conjTranspose_mul_self G
-  set E : Matrix (Fin n) (Fin n) ℂ := (hA.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℂ)
-    with hEdef
-  have hE : E ∈ unitaryGroup (Fin n) ℂ := hA.eigenvectorUnitary.2
-  have hEE : star E * E = 1 := mem_unitaryGroup_iff'.mp hE
-  have hEE' : E * star E = 1 := mem_unitaryGroup_iff.mp hE
-  set lam := hA.eigenvalues with hlamdef
-  have hspec := hA.spectral_theorem
-  rw [Unitary.conjStarAlgAut_apply] at hspec
-  have hlam_nonneg : ∀ i, 0 ≤ lam i := fun i => eigenvalues_conjTranspose_mul_self_nonneg G i
-  have hdetG : G.det ≠ 0 := by
-    have := g.isUnit.map (detMonoidHom (n := Fin n) (R := ℂ))
-    exact this.ne_zero
-  have hdet : (Gᴴ * G).det ≠ 0 := by
-    rw [det_mul, det_conjTranspose]
-    exact mul_ne_zero (star_ne_zero.mpr hdetG) hdetG
-  have hlam_ne : ∀ i, lam i ≠ 0 := by
-    intro i hi
-    apply hdet
-    rw [hA.det_eq_prod_eigenvalues]
-    exact Finset.prod_eq_zero (Finset.mem_univ i) (by rw [← hlamdef, hi]; simp)
-  have hlam_pos : ∀ i, 0 < lam i := fun i => lt_of_le_of_ne (hlam_nonneg i) (hlam_ne i).symm
-  let s : Fin n → ℝ := fun i => Real.log (lam i) / 2
-  have hexp : ∀ i, Real.exp (-s i) * lam i * Real.exp (-s i) = 1 := by
-    intro i
-    have h2 : Real.exp (s i) * Real.exp (s i) = lam i := by
-      rw [← Real.exp_add, show s i + s i = Real.log (lam i) by simp only [s]; ring,
-        Real.exp_log (hlam_pos i)]
-    rw [← h2, Real.exp_neg]
-    field_simp
-  have hdiag : star E * (Gᴴ * G) * E = diagonal (RCLike.ofReal ∘ lam) := by
-    rw [hspec]
-    have : star E * (E * diagonal (RCLike.ofReal ∘ lam) * star E) * E =
-        (star E * E) * diagonal (RCLike.ofReal ∘ lam) * (star E * E) := by
-      simp only [Matrix.mul_assoc]
-    rw [this, hEE, Matrix.one_mul, Matrix.mul_one]
-  refine ⟨G * E * expDiag (-s), ?_, star E, Unitary.star_mem hE, s, ?_⟩
-  · rw [mem_unitaryGroup_iff']
-    have hstar : star (G * E * expDiag (-s)) = expDiag (-s) * star E * Gᴴ := by
-      rw [star_mul, star_mul, star_expDiag, star_eq_conjTranspose G, Matrix.mul_assoc]
-    rw [hstar]
-    have : expDiag (-s) * star E * Gᴴ * (G * E * expDiag (-s)) =
-        expDiag (-s) * (star E * (Gᴴ * G) * E) * expDiag (-s) := by
-      simp only [Matrix.mul_assoc]
-    rw [this, hdiag]
-    unfold expDiag
-    rw [diagonal_mul_diagonal, diagonal_mul_diagonal, ← diagonal_one]
-    congr 1
-    ext i
-    simp only [Function.comp_apply, Pi.neg_apply]
-    change ((Real.exp (-s i) : ℂ) * (lam i : ℂ) * (Real.exp (-s i) : ℂ)) = 1
-    exact_mod_cast hexp i
-  · have : G * E * expDiag (-s) * expDiag s * star E = G * (E * star E) := by
-      rw [Matrix.mul_assoc G E (expDiag (-s)), Matrix.mul_assoc G, Matrix.mul_assoc G]
-      congr 1
-      rw [Matrix.mul_assoc E, expDiag_neg_mul, Matrix.mul_one]
-    rw [this, hEE', Matrix.mul_one]
-
-lemma isCompact_unitary (n : ℕ) :
-    IsCompact (unitaryGroup (Fin n) ℂ : Set (Matrix (Fin n) (Fin n) ℂ)) := by
-  have hclosed : IsClosed (unitaryGroup (Fin n) ℂ : Set (Matrix (Fin n) (Fin n) ℂ)) := by
-    have : (unitaryGroup (Fin n) ℂ : Set (Matrix (Fin n) (Fin n) ℂ)) =
-        (fun A : Matrix (Fin n) (Fin n) ℂ => Aᴴ * A) ⁻¹' {1} := by
-      ext A
-      simp only [SetLike.mem_coe, mem_unitaryGroup_iff', star_eq_conjTranspose,
-        Set.mem_preimage, Set.mem_singleton_iff]
-    rw [this]
-    exact isClosed_singleton.preimage (continuous_id.matrix_conjTranspose.matrix_mul continuous_id)
-  have hK : IsCompact {A : Matrix (Fin n) (Fin n) ℂ | ∀ i j, ‖A i j‖ ≤ 1} := by
-    have h := isCompact_univ_pi (fun _ : Fin n =>
-      isCompact_univ_pi (fun _ : Fin n => isCompact_closedBall (0 : ℂ) 1))
-    have e : (Set.pi Set.univ (fun _ : Fin n =>
-        Set.pi Set.univ (fun _ : Fin n => Metric.closedBall (0 : ℂ) 1))) =
-        {A : Fin n → Fin n → ℂ | ∀ i j, ‖A i j‖ ≤ 1} := by
-      ext A
-      simp [Set.mem_pi]
-    rw [e] at h
-    exact h
-  refine IsCompact.of_isClosed_subset hK hclosed ?_
-  intro U hU i j
-  exact entry_norm_bound_of_unitary hU i j
-
-/-- A unitary matrix as an element of `GL_n(ℂ)`. -/
-def uGL {n : ℕ} (U : unitaryGroup (Fin n) ℂ) : GL (Fin n) ℂ :=
-  ⟨(U : Matrix (Fin n) (Fin n) ℂ), star (U : Matrix (Fin n) (Fin n) ℂ),
-    mem_unitaryGroup_iff.mp U.2, mem_unitaryGroup_iff'.mp U.2⟩
-
-/-- `diag(e^{s})` as an element of `GL_n(ℂ)`. -/
-noncomputable def dGL {n : ℕ} (s : Fin n → ℝ) : GL (Fin n) ℂ :=
-  ⟨expDiag s, expDiag (-s), expDiag_mul_neg s, expDiag_neg_mul s⟩
-
-lemma continuous_uGL (n : ℕ) : Continuous (fun U : unitaryGroup (Fin n) ℂ => uGL U) := by
-  refine Units.continuous_iff.mpr ⟨?_, ?_⟩
-  · exact continuous_subtype_val
-  · exact continuous_subtype_val.matrix_conjTranspose
-
-lemma continuous_expDiag (n : ℕ) : Continuous (fun s : Fin n → ℝ => expDiag s) := by
-  unfold expDiag
-  apply Continuous.matrix_diagonal
-  fun_prop
-
-lemma continuous_dGL (n : ℕ) : Continuous (fun s : Fin n → ℝ => dGL s) := by
-  refine Units.continuous_iff.mpr ⟨?_, ?_⟩
-  · exact continuous_expDiag n
-  · exact (continuous_expDiag n).comp continuous_neg
-
-
-lemma norm_weight {n : ℕ} (s : Fin n → ℝ) (c : Fin n → ℤ) :
-    ‖∏ i, ((Real.exp (s i) : ℝ) : ℂ) ^ c i‖ = Real.exp (∑ i, s i * (c i : ℝ)) := by
-  rw [norm_prod, Real.exp_sum]
-  apply Finset.prod_congr rfl
-  intro i _
-  rw [norm_zpow, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_mul,
-    Real.rpow_intCast]
-
-lemma main_proof (n N : ℕ) (ρ : GL (Fin n) ℂ →* GL (Fin N) ℂ)
-    (hρ : Continuous (fun g : GL (Fin n) ℂ => ((ρ g : GL (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ)))
-    (P : GL (Fin N) ℂ) (χ : Fin N → Fin n → ℤ)
-    (hdiag : ∀ (g : GL (Fin n) ℂ) (t : Fin n → ℂ), (g : Matrix (Fin n) (Fin n) ℂ) = diagonal t →
-      ((ρ g : GL (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) =
-        (P : Matrix (Fin N) (Fin N) ℂ) * diagonal (fun j => ∏ i, t i ^ χ j i) *
-          ((P⁻¹ : GL (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ))
+theorem closedOrbit (n N : ℕ)
+    (ρ : Matrix.GeneralLinearGroup (Fin n) ℂ →* Matrix.GeneralLinearGroup (Fin N) ℂ)
+    (hcont : Continuous (fun g : Matrix.GeneralLinearGroup (Fin n) ℂ =>
+        ((ρ g : Matrix.GeneralLinearGroup (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ)))
+    (P : Matrix.GeneralLinearGroup (Fin N) ℂ) (χ : Fin N → Fin n → ℤ)
+    (hρ : ∀ (g : Matrix.GeneralLinearGroup (Fin n) ℂ) (t : Fin n → ℂ),
+          (g : Matrix (Fin n) (Fin n) ℂ) = Matrix.diagonal t →
+          ((ρ g : Matrix.GeneralLinearGroup (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) =
+            (P : Matrix (Fin N) (Fin N) ℂ) * Matrix.diagonal (fun j => ∏ i, t i ^ χ j i) *
+              ((P⁻¹ : Matrix.GeneralLinearGroup (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ))
     (v : Fin N → ℂ)
-    (hstab : ∀ (g : GL (Fin n) ℂ) (a : Fin n → ℤ), a ≠ 0 → ∃ j : Fin N,
-      (((P⁻¹ * ρ g⁻¹ : GL (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) *ᵥ v) j ≠ 0 ∧
-        ∑ i, a i * χ j i < 0) :
-    IsClosed (Set.range (fun g : GL (Fin n) ℂ =>
-      ((ρ g : GL (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) *ᵥ v)) := by
-  classical
-  have : FirstCountableTopology (Matrix (Fin n) (Fin n) ℂ) :=
-    inferInstanceAs (FirstCountableTopology (Fin n → Fin n → ℂ))
-  set Pm : Matrix (Fin N) (Fin N) ℂ := (P : Matrix (Fin N) (Fin N) ℂ) with hPm
-  set Pinv : Matrix (Fin N) (Fin N) ℂ := ((P⁻¹ : GL (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ)
-    with hPinv
-  have hPP : Pinv * Pm = 1 := by
-    rw [hPinv, hPm, ← Units.val_mul, inv_mul_cancel, Units.val_one]
-  -- the weight formula for the diagonal torus
-  have hw : ∀ (s : Fin n → ℝ) (x : Fin N → ℂ) (j : Fin N),
-      (Pinv *ᵥ (((ρ (dGL s) : GL (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) *ᵥ x)) j =
-        (∏ i, ((Real.exp (s i) : ℝ) : ℂ) ^ χ j i) * (Pinv *ᵥ x) j := by
-    intro s x j
-    rw [hdiag (dGL s) (fun i => ((Real.exp (s i) : ℝ) : ℂ)) rfl, mulVec_mulVec,
-      ← Matrix.mul_assoc, ← Matrix.mul_assoc, hPP, Matrix.one_mul, ← mulVec_mulVec,
-      mulVec_diagonal]
-  -- sequential closedness
-  apply IsSeqClosed.isClosed
-  intro y w hy hyw
-  choose g hg using hy
-  choose U hU W hW s hs using fun k => kak (g k)
-  have hKK : IsCompact ((unitaryGroup (Fin n) ℂ : Set (Matrix (Fin n) (Fin n) ℂ)) ×ˢ
-      (unitaryGroup (Fin n) ℂ : Set (Matrix (Fin n) (Fin n) ℂ))) :=
-    (isCompact_unitary n).prod (isCompact_unitary n)
-  obtain ⟨⟨U0, W0⟩, hUW0, φ, hφ, hlim⟩ :=
-    hKK.tendsto_subseq (x := fun k => (U k, W k)) (fun k => ⟨hU k, hW k⟩)
-  have hU0 : U0 ∈ unitaryGroup (Fin n) ℂ := hUW0.1
-  have hW0 : W0 ∈ unitaryGroup (Fin n) ℂ := hUW0.2
-  let uk : ℕ → unitaryGroup (Fin n) ℂ := fun k => ⟨U (φ k), hU (φ k)⟩
-  let wk : ℕ → unitaryGroup (Fin n) ℂ := fun k => ⟨W (φ k), hW (φ k)⟩
-  let u0 : unitaryGroup (Fin n) ℂ := ⟨U0, hU0⟩
-  let w0 : unitaryGroup (Fin n) ℂ := ⟨W0, hW0⟩
-  have huk : Tendsto uk atTop (𝓝 u0) := by
-    rw [tendsto_subtype_rng]
-    exact (continuous_fst.tendsto _).comp hlim
-  have hwk : Tendsto wk atTop (𝓝 w0) := by
-    rw [tendsto_subtype_rng]
-    exact (continuous_snd.tendsto _).comp hlim
-  -- decomposition in `GL`
-  have hdec : ∀ k, g (φ k) = uGL (uk k) * dGL (s (φ k)) * uGL (wk k) := by
-    intro k
-    ext : 1
-    rw [Units.val_mul, Units.val_mul]
-    exact hs (φ k)
-  -- the vectors `x_k = ρ(W_k) v` and their weight coordinates
-  have hFx : Continuous (fun u : unitaryGroup (Fin n) ℂ =>
-      ((ρ (uGL u) : GL (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) *ᵥ v) :=
-    (hρ.comp (continuous_uGL n)).matrix_mulVec continuous_const
-  set x : ℕ → Fin N → ℂ := fun k => ((ρ (uGL (wk k)) : GL (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) *ᵥ v
-    with hxdef
-  set x0 : Fin N → ℂ := ((ρ (uGL w0) : GL (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) *ᵥ v with hx0def
-  have hx : Tendsto x atTop (𝓝 x0) := (hFx.tendsto w0).comp hwk
-  set z : ℕ → Fin N → ℂ := fun k => Pinv *ᵥ x k with hzdef
-  set z0 : Fin N → ℂ := Pinv *ᵥ x0 with hz0def
-  have hz : Tendsto z atTop (𝓝 z0) :=
-    ((continuous_const.matrix_mulVec continuous_id).tendsto x0).comp hx
-  -- the vectors `ρ(U_k)⁻¹ ρ(g_k) v = ρ(D_k) x_k`
-  have hFy : Continuous (fun u : unitaryGroup (Fin n) ℂ =>
-      ((ρ (uGL u)⁻¹ : GL (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ)) :=
-    hρ.comp (continuous_uGL n).inv
-  set Y : ℕ → Fin N → ℂ := fun k =>
-    Pinv *ᵥ (((ρ (uGL (uk k))⁻¹ : GL (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) *ᵥ y (φ k))
-    with hYdef
-  have hY : Tendsto Y atTop
-      (𝓝 (Pinv *ᵥ (((ρ (uGL u0)⁻¹ : GL (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) *ᵥ w))) := by
-    have h1 : Tendsto (fun k => (((ρ (uGL (uk k))⁻¹ : GL (Fin N) ℂ) :
-        Matrix (Fin N) (Fin N) ℂ), y (φ k))) atTop
-        (𝓝 (((ρ (uGL u0)⁻¹ : GL (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ), w)) :=
-      ((hFy.tendsto u0).comp huk).prodMk_nhds (hyw.comp hφ.tendsto_atTop)
-    have h2 := ((continuous_fst.matrix_mulVec continuous_snd).tendsto _).comp h1
-    exact ((continuous_const.matrix_mulVec continuous_id).tendsto _).comp h2
-  have hYx : ∀ k, Y k = Pinv *ᵥ (((ρ (dGL (s (φ k))) : GL (Fin N) ℂ) :
-      Matrix (Fin N) (Fin N) ℂ) *ᵥ x k) := by
-    intro k
-    have hgk : ρ (uGL (uk k))⁻¹ * ρ (g (φ k)) = ρ (dGL (s (φ k))) * ρ (uGL (wk k)) := by
-      rw [← map_mul, ← map_mul, hdec k, mul_assoc, inv_mul_cancel_left]
-    have hin : ((ρ (uGL (uk k))⁻¹ : GL (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) *ᵥ y (φ k) =
-        ((ρ (dGL (s (φ k))) : GL (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) *ᵥ x k := by
-      rw [← hg (φ k)]
-      simp only [hxdef]
-      rw [mulVec_mulVec, mulVec_mulVec, ← Units.val_mul, ← Units.val_mul, hgk]
-    simp only [hYdef]
-    rw [hin]
-  -- a bound on `Y`
-  obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.mp (Metric.isBounded_range_of_tendsto Y hY)
-  have hYj : ∀ k j, ‖Y k j‖ ≤ M := fun k j =>
-    (norm_le_pi_norm (Y k) j).trans (hM _ ⟨k, rfl⟩)
-  -- stability at the limit point
-  set S : Finset (Fin N) := Finset.univ.filter (fun j => z0 j ≠ 0) with hSdef
-  have hint : ∀ b : Fin n → ℤ, b ≠ 0 → ∃ j ∈ S, 0 < ∑ i, b i * χ j i := by
-    intro b hb
-    obtain ⟨j, hj1, hj2⟩ := hstab (uGL w0)⁻¹ (-b) (neg_ne_zero.mpr hb)
-    refine ⟨j, ?_, ?_⟩
-    · rw [hSdef, Finset.mem_filter]
-      refine ⟨Finset.mem_univ _, ?_⟩
-      rw [inv_inv, Units.val_mul, ← mulVec_mulVec] at hj1
-      exact hj1
-    · simp only [Pi.neg_apply, neg_mul, Finset.sum_neg_distrib] at hj2
-      linarith
-  obtain ⟨c, hc, hcS⟩ := cone_uniform S χ (cone_real S χ hint)
-  -- eventually the coordinates of `z_k` on `S` are bounded below
-  have hev : ∀ᶠ k in atTop, ∀ j ∈ S, ‖z0 j‖ / 2 < ‖z k j‖ := by
-    rw [Filter.eventually_all_finset]
-    intro j hj
-    have hj0 : z0 j ≠ 0 := (Finset.mem_filter.mp hj).2
-    have hzj : Tendsto (fun k => ‖z k j‖) atTop (𝓝 ‖z0 j‖) :=
-      (tendsto_pi_nhds.mp hz j).norm
-    exact hzj.eventually_const_lt (half_lt_self (norm_pos_iff.mpr hj0))
-  set L : ℝ := ∑ j ∈ S, |Real.log (2 * M / ‖z0 j‖)| with hLdef
-  have hL0 : 0 ≤ L := Finset.sum_nonneg fun j _ => abs_nonneg _
-  have hsb : ∀ᶠ k in atTop, s (φ k) ∈ Metric.closedBall (0 : Fin n → ℝ) (L / c) := by
-    filter_upwards [hev] with k hk
-    rw [mem_closedBall_zero_iff, le_div_iff₀ hc, mul_comm]
-    apply hcS (s (φ k)) L hL0
-    intro j hj
-    have hz0pos : 0 < ‖z0 j‖ := norm_pos_iff.mpr (Finset.mem_filter.mp hj).2
-    have hzkpos : 0 < ‖z k j‖ := lt_trans (half_pos hz0pos) (hk j hj)
-    have hYkj : ‖Y k j‖ = Real.exp (∑ i, s (φ k) i * (χ j i : ℝ)) * ‖z k j‖ := by
-      rw [hYx k, hw, norm_mul, norm_weight]
-    have hle : Real.exp (∑ i, s (φ k) i * (χ j i : ℝ)) * ‖z k j‖ ≤ M := hYkj ▸ hYj k j
-    have hMpos : 0 < M := lt_of_lt_of_le (mul_pos (Real.exp_pos _) hzkpos) hle
-    have hle2 : Real.exp (∑ i, s (φ k) i * (χ j i : ℝ)) ≤ 2 * M / ‖z0 j‖ := by
-      rw [le_div_iff₀ hz0pos]
-      have h3 : ‖z0 j‖ < 2 * ‖z k j‖ := by linarith [hk j hj]
-      have h4 : Real.exp (∑ i, s (φ k) i * (χ j i : ℝ)) * ‖z0 j‖ ≤
-          Real.exp (∑ i, s (φ k) i * (χ j i : ℝ)) * (2 * ‖z k j‖) :=
-        mul_le_mul_of_nonneg_left h3.le (Real.exp_pos _).le
-      linarith
-    have hlog : ∑ i, s (φ k) i * (χ j i : ℝ) ≤ Real.log (2 * M / ‖z0 j‖) :=
-      (Real.le_log_iff_exp_le (by positivity)).mpr hle2
-    calc ∑ i, s (φ k) i * (χ j i : ℝ) ≤ Real.log (2 * M / ‖z0 j‖) := hlog
-      _ ≤ |Real.log (2 * M / ‖z0 j‖)| := le_abs_self _
-      _ ≤ L := Finset.single_le_sum (f := fun j => |Real.log (2 * M / ‖z0 j‖)|)
-          (fun j _ => abs_nonneg _) hj
-  obtain ⟨s0, _, ψ, hψ, hslim⟩ :=
-    tendsto_subseq_of_frequently_bounded (Metric.isBounded_closedBall) hsb.frequently
-  -- convergence of the group elements and conclusion
-  have hglim : Tendsto (fun k => g (φ (ψ k))) atTop (𝓝 (uGL u0 * dGL s0 * uGL w0)) := by
-    have e : (fun k => g (φ (ψ k))) =
-        fun k => uGL (uk (ψ k)) * dGL (s (φ (ψ k))) * uGL (wk (ψ k)) := by
-      funext k
-      exact hdec (ψ k)
-    rw [e]
-    have h1 := ((continuous_uGL n).tendsto u0).comp (huk.comp hψ.tendsto_atTop)
-    have h2 := ((continuous_dGL n).tendsto s0).comp hslim
-    have h3 := ((continuous_uGL n).tendsto w0).comp (hwk.comp hψ.tendsto_atTop)
-    exact (h1.mul h2).mul h3
-  have hflim : Tendsto (fun k => ((ρ (g (φ (ψ k))) : GL (Fin N) ℂ) :
-      Matrix (Fin N) (Fin N) ℂ) *ᵥ v) atTop
-      (𝓝 (((ρ (uGL u0 * dGL s0 * uGL w0) : GL (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) *ᵥ v)) :=
-    ((hρ.matrix_mulVec continuous_const).tendsto _).comp hglim
-  have hylim : Tendsto (fun k => y (φ (ψ k))) atTop (𝓝 w) :=
-    hyw.comp (hφ.tendsto_atTop.comp hψ.tendsto_atTop)
-  have heq : (fun k => ((ρ (g (φ (ψ k))) : GL (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) *ᵥ v) =
-      fun k => y (φ (ψ k)) := by
-    funext k
-    exact hg _
-  rw [heq] at hflim
-  exact ⟨uGL u0 * dGL s0 * uGL w0, tendsto_nhds_unique hflim hylim⟩
+    (H : ∀ (g : Matrix.GeneralLinearGroup (Fin n) ℂ) (a : Fin n → ℤ), a ≠ 0 →
+          ∃ j : Fin N,
+            (((P⁻¹ * ρ g⁻¹ : Matrix.GeneralLinearGroup (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ)
+              *ᵥ v) j ≠ 0 ∧ ∑ i, a i * χ j i < 0) :
+    IsClosed (Set.range (fun g : Matrix.GeneralLinearGroup (Fin n) ℂ =>
+        ((ρ g : Matrix.GeneralLinearGroup (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) *ᵥ v)) := by
+  set R : GLn n → Matrix (Fin N) (Fin N) ℂ := fun g =>
+    ((ρ g : Matrix.GeneralLinearGroup (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) with hR
+  have htor : ∀ s : Fin n → ℝ, R (dg s) = (P : Matrix (Fin N) (Fin N) ℂ) *
+      diagonal (fun j => ((Real.exp (∑ i, (χ j i : ℝ) * s i) : ℝ) : ℂ)) *
+      ((P⁻¹ : Matrix.GeneralLinearGroup (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) := by
+    intro s
+    show ((ρ (dg s) : Matrix.GeneralLinearGroup (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) = _
+    rw [hρ (dg s) _ (dg_val s)]
+    simp only [prod_exp_zpow]
+  let Φ : Un n × (Fin n → ℝ) × Un n → GLn n := fun x => uG x.1 * dg x.2.1 * uG x.2.2
+  have hΦc : Continuous Φ :=
+    (((continuous_uG n).comp continuous_fst).mul
+      ((continuous_dg n).comp (continuous_fst.comp continuous_snd))).mul
+      ((continuous_uG n).comp (continuous_snd.comp continuous_snd))
+  let F : Un n × (Fin n → ℝ) × Un n → Fin N → ℂ := fun x => R (Φ x) *ᵥ v
+  have hFc : Continuous F := (hcont.comp hΦc).matrix_mulVec continuous_const
+  have hrange : Set.range (fun g : GLn n => R g *ᵥ v) = Set.range F := by
+    ext z; constructor
+    · rintro ⟨g, rfl⟩
+      obtain ⟨k1, s, k2, hg⟩ := kak g
+      exact ⟨(k1, s, k2), by simp only [F, Φ, hg]⟩
+    · rintro ⟨x, rfl⟩; exact ⟨Φ x, rfl⟩
+  show IsClosed (Set.range (fun g : GLn n => R g *ᵥ v))
+  rw [hrange]
+  let w : Un n → Fin N → ℂ := fun k =>
+    ((P⁻¹ : Matrix.GeneralLinearGroup (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) *ᵥ (R (uG k) *ᵥ v)
+  have hwc : Continuous w :=
+    continuous_const.matrix_mulVec ((hcont.comp (continuous_uG n)).matrix_mulVec continuous_const)
+  have hpos : ∀ k : Un n, ∀ u : Fin n → ℝ, u ≠ 0 →
+      ∃ j, w k j ≠ 0 ∧ 0 < ∑ i, (χ j i : ℝ) * u i := by
+    intro k u hu
+    apply rcone (fun j => w k j ≠ 0) χ _ u hu
+    intro a ha
+    obtain ⟨j, hj1, hj2⟩ := H (uG k)⁻¹ a ha
+    refine ⟨j, ?_, hj2⟩
+    have : w k = (((P⁻¹ * ρ (uG k)⁻¹⁻¹ : Matrix.GeneralLinearGroup (Fin N) ℂ) :
+        Matrix (Fin N) (Fin N) ℂ) *ᵥ v) := by
+      simp only [w, R, inv_inv, Units.val_mul, mulVec_mulVec]
+    rw [this]; exact hj1
+  let T : Un n × (Fin n → ℝ) → ℝ := fun p =>
+    ∑ j, max 0 (min ‖w p.1 j‖ (∑ i, (χ j i : ℝ) * p.2 i))
+  have hTc : Continuous T :=
+    continuous_finsetSum _ (fun j _ => continuous_const.max
+      ((continuous_norm.comp ((continuous_apply j).comp (hwc.comp continuous_fst))).min
+        (continuous_finsetSum _ fun i _ =>
+          continuous_const.mul ((continuous_apply i).comp continuous_snd))))
+  have hTpos : ∀ p : Un n × (Fin n → ℝ), p.2 ≠ 0 → 0 < T p := by
+    intro p hp
+    obtain ⟨j, hj1, hj2⟩ := hpos p.1 p.2 hp
+    exact Finset.sum_pos' (fun j _ => le_max_left _ _)
+      ⟨j, Finset.mem_univ _, lt_max_of_lt_right (lt_min (norm_pos_iff.2 hj1) hj2)⟩
+  obtain ⟨δ, hδ, hδT⟩ : ∃ δ > 0, ∀ p ∈ (Set.univ : Set (Un n)) ×ˢ Metric.sphere (0 : Fin n → ℝ) 1,
+      δ ≤ T p := by
+    have hK : IsCompact ((Set.univ : Set (Un n)) ×ˢ Metric.sphere (0 : Fin n → ℝ) 1) :=
+      isCompact_univ.prod (isCompact_sphere 0 1)
+    rcases ((Set.univ : Set (Un n)) ×ˢ Metric.sphere (0 : Fin n → ℝ) 1).eq_empty_or_nonempty
+      with he | hne
+    · exact ⟨1, one_pos, by rw [he]; intro p hp; exact absurd hp (Set.notMem_empty p)⟩
+    · obtain ⟨p0, hp0, hmin⟩ := hK.exists_isMinOn hne hTc.continuousOn
+      refine ⟨T p0, hTpos p0 ?_, fun p hp => hmin hp⟩
+      intro h
+      have := hp0.2
+      rw [h] at this
+      simp at this
+  set ε := δ / (N + 1) with hεdef
+  have hε : 0 < ε := by positivity
+  have hεj : ∀ k : Un n, ∀ u : Fin n → ℝ, ‖u‖ = 1 →
+      ∃ j, ε ≤ ‖w k j‖ ∧ ε ≤ ∑ i, (χ j i : ℝ) * u i := by
+    intro k u hu
+    have hT := hδT (k, u) ⟨Set.mem_univ _, by simpa using hu⟩
+    by_contra hcon
+    push Not at hcon
+    have hlt : ∀ j, max 0 (min ‖w k j‖ (∑ i, (χ j i : ℝ) * u i)) < ε := by
+      intro j
+      apply max_lt hε
+      by_cases h1 : ε ≤ ‖w k j‖
+      · exact min_lt_of_right_lt (hcon j h1)
+      · exact min_lt_of_left_lt (not_le.1 h1)
+    have h2 : T (k, u) ≤ N * ε := by
+      calc T (k, u) ≤ ∑ j : Fin N, ε := Finset.sum_le_sum (fun j _ => (hlt j).le)
+        _ = N * ε := by simp
+    have h3 : (N : ℝ) * ε < δ := by
+      rw [hεdef, mul_div_assoc', div_lt_iff₀ (by positivity)]
+      nlinarith
+    linarith
+  rw [← closure_subset_iff_isClosed]
+  intro y hy
+  let Θ : Un n × (Fin N → ℂ) → Fin N → ℂ := fun p =>
+    ((P⁻¹ : Matrix.GeneralLinearGroup (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) *ᵥ
+      (R (uG p.1)⁻¹ *ᵥ p.2)
+  have hΘc : Continuous Θ :=
+    continuous_const.matrix_mulVec
+      ((hcont.comp ((continuous_uG n).comp continuous_fst).inv).matrix_mulVec continuous_snd)
+  have hKc : IsCompact (Θ '' ((Set.univ : Set (Un n)) ×ˢ Metric.closedBall y 1)) :=
+    (isCompact_univ.prod (isCompact_closedBall y 1)).image hΘc
+  obtain ⟨C, hC⟩ := hKc.isBounded.exists_norm_le
+  have hid : ∀ x : Un n × (Fin n → ℝ) × Un n, ∀ j, Θ (x.1, F x) j =
+      ((Real.exp (∑ i, (χ j i : ℝ) * x.2.1 i) : ℝ) : ℂ) * w x.2.2 j := by
+    intro x j
+    have hg : (uG x.1)⁻¹ * Φ x = dg x.2.1 * uG x.2.2 := by simp only [Φ, mul_assoc, inv_mul_cancel_left]
+    have hm : R (uG x.1)⁻¹ * R (Φ x) = R (dg x.2.1) * R (uG x.2.2) := by
+      simp only [hR, ← Units.val_mul, ← map_mul, hg]
+    have hPP : ((P⁻¹ : Matrix.GeneralLinearGroup (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) *
+        (P : Matrix (Fin N) (Fin N) ℂ) = 1 := by
+      rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
+    have : Θ (x.1, F x) = diagonal (fun j => ((Real.exp (∑ i, (χ j i : ℝ) * x.2.1 i) : ℝ) : ℂ)) *ᵥ
+        w x.2.2 := by
+      simp only [Θ, F, w, mulVec_mulVec]
+      rw [Matrix.mul_assoc, hm, htor]
+      simp only [← Matrix.mul_assoc, hPP, Matrix.one_mul]
+    rw [this, mulVec_diagonal]
+  have hbd : ∀ x : Un n × (Fin n → ℝ) × Un n, F x ∈ Metric.closedBall y 1 →
+      ‖x.2.1‖ ≤ C / ε ^ 2 := by
+    intro x hx
+    have hΘ : ‖Θ (x.1, F x)‖ ≤ C := hC _ ⟨(x.1, F x), ⟨Set.mem_univ _, hx⟩, rfl⟩
+    have hC0 : 0 ≤ C := (norm_nonneg _).trans hΘ
+    by_cases hs : x.2.1 = 0
+    · rw [hs, norm_zero]; positivity
+    set s := x.2.1 with hsdef
+    have hsn : 0 < ‖s‖ := norm_pos_iff.2 hs
+    set u : Fin n → ℝ := ‖s‖⁻¹ • s with hu
+    have hun : ‖u‖ = 1 := by
+      rw [hu, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hsn.ne']
+    obtain ⟨j, hj1, hj2⟩ := hεj x.2.2 u hun
+    set L := ∑ i, (χ j i : ℝ) * s i with hL
+    have hLu : L = ‖s‖ * ∑ i, (χ j i : ℝ) * u i := by
+      rw [hL, hu, Finset.mul_sum]
+      refine Finset.sum_congr rfl (fun i _ => ?_)
+      simp only [Pi.smul_apply, smul_eq_mul]
+      field_simp
+    have hL1 : ‖s‖ * ε ≤ L := by rw [hLu]; exact mul_le_mul_of_nonneg_left hj2 hsn.le
+    have hcoord : ‖Θ (x.1, F x) j‖ ≤ C := (norm_le_pi_norm _ j).trans hΘ
+    rw [hid, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)] at hcoord
+    have hexp : L < Real.exp L := by linarith [Real.add_one_le_exp L]
+    have h4 : ‖s‖ * ε * ε ≤ C := by
+      calc ‖s‖ * ε * ε ≤ Real.exp L * ‖w x.2.2 j‖ :=
+            mul_le_mul (hL1.trans hexp.le) hj1 hε.le (Real.exp_pos _).le
+        _ ≤ C := hcoord
+    rw [le_div_iff₀ (by positivity)]
+    nlinarith
+  let Kx : Set (Un n × (Fin n → ℝ) × Un n) := (Set.univ : Set (Un n)) ×ˢ
+    (Metric.closedBall (0 : Fin n → ℝ) (C / ε ^ 2) ×ˢ (Set.univ : Set (Un n)))
+  have hKx : IsCompact (F '' Kx) :=
+    (isCompact_univ.prod ((isCompact_closedBall _ _).prod isCompact_univ)).image hFc
+  have hyK : y ∈ closure (F '' Kx) := by
+    rw [mem_closure_iff] at hy ⊢
+    intro o ho hyo
+    obtain ⟨z, ⟨hzo, hzb⟩, ⟨x, rfl⟩⟩ :=
+      hy (o ∩ Metric.ball y 1) (ho.inter Metric.isOpen_ball) ⟨hyo, Metric.mem_ball_self one_pos⟩
+    refine ⟨F x, hzo, x, ⟨Set.mem_univ _, ?_, Set.mem_univ _⟩, rfl⟩
+    rw [Metric.mem_closedBall, dist_zero_right]
+    exact hbd x (Metric.ball_subset_closedBall hzb)
+  rw [hKx.isClosed.closure_eq] at hyK
+  obtain ⟨x, _, hx⟩ := hyK
+  exact ⟨x, hx⟩
 
-end OMA.P_mo_458039
+end X120w7
 
-theorem OMA.solution : type_of% @OMA.S_mo_458039.main := by
-  intro n N ρ hρ P χ hdiag v hstab
-  exact OMA.P_mo_458039.main_proof n N ρ hρ P χ hdiag v hstab
+theorem OMA.solution : type_of% @OMA.S_mo_458039.main :=
+  fun n N ρ hcont P χ hρ v H => X120w7.closedOrbit n N ρ hcont P χ hρ v H

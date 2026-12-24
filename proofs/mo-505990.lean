@@ -1,36 +1,22 @@
 import OMAStatements.S_mo_505990
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_505990
-
-namespace OMA.P_mo_505990
-
-lemma d1 : deriv (fun x : ℝ => 2 + Real.cos x) = fun x => -Real.sin x := by
-  funext x
-  exact ((Real.hasDerivAt_cos x).const_add 2).deriv
-
-lemma d2 : deriv (fun x : ℝ => -Real.sin x) = fun x => -Real.cos x := by
-  funext x
-  exact (Real.hasDerivAt_sin x).neg.deriv
-
-end OMA.P_mo_505990
-
+open OMA.S_mo_505990 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_505990.main) := by
   intro h
-  have hpos : ∀ x : ℝ, 0 < 2 + Real.cos x := fun x => by
-    have := Real.neg_one_le_cos x; linarith
-  have hcd : ContDiff ℝ ⊤ (fun x : ℝ => 2 + Real.cos x) :=
-    contDiff_const.add Real.contDiff_cos
-  have hper : Function.Periodic (fun x : ℝ => 2 + Real.cos x) (2 * Real.pi) := by
-    intro x; simp [Real.cos_add_two_pi]
-  have key := h _ hcd hper hpos 0
-  have hfun : (fun t => (2 + Real.cos t) * (deriv (fun x : ℝ => 2 + Real.cos x) t / (2 + Real.cos t)))
-      = fun t => -Real.sin t := by
+  set f : ℝ → ℝ := fun x => 2 + Real.sin x with hf
+  have d1 : deriv f = fun x => Real.cos x := by
+    funext x; simp [hf]
+  have d2 : deriv (deriv f) = fun x => - Real.sin x := by
+    rw [d1]; funext x; simp
+  have hfθ : (fun t => f t * thetaX f t) = fun t => Real.cos t := by
     funext t
-    rw [OMA.P_mo_505990.d1]
-    have := (hpos t).ne'
-    field_simp
-  unfold codiffLee ddCtop thetaX at key
-  beta_reduce at key
-  rw [hfun, OMA.P_mo_505990.d1, OMA.P_mo_505990.d2] at key
-  simp at key
+    have : f t ≠ 0 := by simp only [hf]; nlinarith [Real.neg_one_le_sin t]
+    simp only [thetaX, d1]; field_simp
+  have key := h f (by simp only [hf]; fun_prop)
+    (fun x => by simp [hf, Real.sin_add_two_pi])
+    (fun x => by simp only [hf]; linarith [Real.neg_one_le_sin x]) (Real.pi / 2)
+  simp only [ddCtop, codiffLee, thetaX, d2, d1, hfθ, hf, Real.sin_pi_div_two,
+    Real.cos_pi_div_two, Real.deriv_cos'] at key
   norm_num at key

@@ -54,16 +54,14 @@ lemma P_zero (n k : ℕ) : P 0 n k = if n = k then 1 else 0 := by rw [P]
 lemma P_succ (m n k : ℕ) : P (m + 1) n k = ∑ j ∈ range (n + 1), P m n j * (A j k : ℚ) := by
   rw [P]
 
-lemma P_zero_of_lt (m : ℕ) : ∀ n k : ℕ, n < k → P m n k = 0 := by
-  induction m with
-  | zero => intro n k h; rw [P_zero, if_neg (by omega)]
-  | succ m ih =>
-    intro n k h
+lemma P_zero_of_lt (m n k : ℕ) (h : n < k) : P m n k = 0 := by
+  cases m with
+  | zero => rw [P_zero, if_neg (by omega)]
+  | succ m =>
     rw [P_succ]
-    apply Finset.sum_eq_zero
-    intro j hj
-    rw [A_zero_of_lt j k (by have := Finset.mem_range.mp hj; omega)]
-    simp
+    exact Finset.sum_eq_zero fun j hj => by
+      rw [A_zero_of_lt j k (by have := Finset.mem_range.mp hj; omega)]
+      simp
 
 lemma P_succ_ext (m n k N : ℕ) (h : n < N) :
     P (m + 1) n k = ∑ j ∈ range N, P m n j * (A j k : ℚ) := by
@@ -107,9 +105,8 @@ lemma P_col (m n : ℕ) :
       = P m (n + 1) 0 + ∑ j ∈ range (n + 1), P m (n + 1) (j + 1) := by
     rw [P_succ, Finset.sum_range_succ']; simp [A_col0]; ring
   have s3 : ∑ j ∈ range (n + 1), P m n (j + 1) = (∑ j ∈ range (n + 1), P m n j) - P m n 0 := by
-    have h := Finset.sum_range_succ' (fun j => P m n j) (n + 1)
-    have h' := Finset.sum_range_succ (fun j => P m n j) (n + 1)
-    rw [P_zero_of_lt m n (n + 1) (by omega)] at h'
+    have h := Finset.sum_range_succ' (P m n) (n + 1)
+    rw [Finset.sum_range_succ, P_zero_of_lt m n (n + 1) (by omega), add_zero] at h
     linarith
   rw [s2, s1]
   simp only [P_rec]
@@ -129,20 +126,6 @@ lemma P_row1 (m : ℕ) : P m 1 0 = (m : ℚ) := by
     simp only [zero_add] at h
     rw [P_row0, P_row0, ih] at h
     rw [h]; push_cast; ring
-
-/-- The N x N top left block of A. -/
-def M (N : ℕ) : Matrix (Fin N) (Fin N) ℚ := Matrix.of fun i j => (A i j : ℚ)
-
-lemma M_pow (N m : ℕ) (i : Fin N) : ∀ j : Fin N, (M N ^ m) i j = P m i j := by
-  induction m with
-  | zero => intro j; rw [pow_zero, P_zero, Matrix.one_apply]; simp [Fin.ext_iff]
-  | succ m ih =>
-    intro j
-    rw [pow_succ, Matrix.mul_apply, P_succ_ext m i j N i.2,
-      ← Fin.sum_univ_eq_sum_range (fun l => P m i l * (A l j : ℚ)) N]
-    apply Finset.sum_congr rfl
-    intro l _
-    rw [ih]; rfl
 
 lemma inv_entry (N : ℕ) (i j : Fin N) :
     (((1 : Matrix (Fin N) (Fin N) (PowerSeries ℚ))
@@ -201,19 +184,10 @@ lemma Rp_rec (n : ℕ) :
     rw [map_mul, map_natCast, map_ofNat]; ring
   rw [e]
   ext k
-  rcases k with _ | _ | k
-  · rw [map_add, coeff_zero_X_mul, Rp, Rp, coeff_mk, coeff_mk, T]; simp
-  · rw [map_add, coeff_succ_X_mul, map_sub, map_add, coeff_C_mul, coeff_C_mul, coeff_derivative,
-      coeff_zero_X_mul, Rp, Rp]
-    simp only [coeff_mk]
-    rw [T]
-    push_cast; ring
-  · rw [map_add, coeff_succ_X_mul, map_sub, map_add, coeff_C_mul, coeff_C_mul, coeff_derivative,
-      coeff_succ_X_mul, coeff_C_mul, coeff_derivative,
-      Rp, Rp]
-    simp only [coeff_mk]
-    rw [T]
-    push_cast; ring
+  rcases k with _ | _ | k <;>
+    simp only [map_add, map_sub, coeff_zero_X_mul, coeff_succ_X_mul, coeff_C_mul,
+      coeff_derivative, Rp, coeff_mk, T, add_zero, sub_zero] <;> push_cast <;> ring
+
 
 lemma V_rec (n : ℕ) (hn : 1 ≤ n) :
     (1 - X) * V (n + 1) = 2 * X * (1 - X) * PowerSeries.derivative ℚ (V n) - V n := by
@@ -241,14 +215,12 @@ lemma key_base : X * Rp 1 = (1 - X) ^ (0 + 2) * V 1 := by
     rw [map_ofNat]; ring
   rw [e]
   ext k
-  rcases k with _ | _ | k
-  · rw [map_sub, coeff_zero_X_mul, coeff_zero_X_mul, V, coeff_mk, P_row1]; simp
-  · rw [map_sub, coeff_succ_X_mul, coeff_succ_X_mul, map_sub, coeff_C_mul, coeff_zero_X_mul,
-      V, coeff_mk, coeff_mk, P_row1, P_row1, Rp, coeff_mk, T, T]
-    push_cast; ring
-  · rw [map_sub, coeff_succ_X_mul, coeff_succ_X_mul, map_sub, coeff_C_mul, coeff_succ_X_mul,
-      V, coeff_mk, coeff_mk, coeff_mk, P_row1, P_row1, P_row1, Rp, coeff_mk, T_one_succ]
-    push_cast; ring
+  rcases k with _ | _ | k <;>
+    simp only [map_sub, coeff_zero_X_mul, coeff_succ_X_mul, coeff_C_mul, V, Rp,
+      coeff_mk, P_row1, T_one_succ, Nat.cast_zero, Nat.cast_succ, sub_zero] <;>
+    norm_num [T]
+  ring
+
 
 lemma key (n : ℕ) : X * Rp (n + 1) = (1 - X) ^ (n + 2) * V (n + 1) := by
   induction n with

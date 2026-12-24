@@ -1,80 +1,68 @@
 import OMAStatements.S_mo_49335
+import Mathlib.Topology.Algebra.LinearMapCompletion
 
 open UniformSpace
 
-private noncomputable def extendEquiv {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-    (e : V ≃ₗᵢ[ℝ] V) : Completion V ≃ₗᵢ[ℝ] Completion V where
-  toFun := Completion.map e
-  invFun := Completion.map e.symm
-  left_inv x := by
-    refine Completion.induction_on x
-      (isClosed_eq (Completion.continuous_map.comp Completion.continuous_map) continuous_id) ?_
-    intro v
-    rw [Completion.map_coe e.isometry.uniformContinuous,
-        Completion.map_coe e.symm.isometry.uniformContinuous]
-    simp
-  right_inv x := by
-    refine Completion.induction_on x
-      (isClosed_eq (Completion.continuous_map.comp Completion.continuous_map) continuous_id) ?_
-    intro v
-    rw [Completion.map_coe e.symm.isometry.uniformContinuous,
-        Completion.map_coe e.isometry.uniformContinuous]
-    simp
-  map_add' x y := by
-    refine Completion.induction_on₂ x y
-      (isClosed_eq (Completion.continuous_map.comp continuous_add) (by fun_prop)) ?_
-    intro u v
-    rw [← Completion.coe_add, Completion.map_coe e.isometry.uniformContinuous,
-        Completion.map_coe e.isometry.uniformContinuous,
-        Completion.map_coe e.isometry.uniformContinuous,
-        map_add, Completion.coe_add]
-  map_smul' c x := by
-    refine Completion.induction_on x
-      (isClosed_eq (Completion.continuous_map.comp (continuous_const_smul c))
-        ((continuous_const_smul c).comp Completion.continuous_map)) ?_
-    intro v
-    simp only [RingHom.id_apply]
-    rw [← Completion.coe_smul, Completion.map_coe e.isometry.uniformContinuous,
-        Completion.map_coe e.isometry.uniformContinuous, map_smul, Completion.coe_smul]
+namespace OMA.S_mo_49335.Proof
+
+variable {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+
+private noncomputable def liftMap (e : V ≃ₗᵢ[ℝ] V) : Completion V →L[ℝ] Completion V :=
+  e.toLinearIsometry.toContinuousLinearMap.completion
+
+private lemma liftMap_coe (e : V ≃ₗᵢ[ℝ] V) (v : V) :
+    liftMap e (v : Completion V) = (e v : Completion V) :=
+  ContinuousLinearMap.completion_apply_coe e.toLinearIsometry.toContinuousLinearMap v
+
+private lemma liftMap_left_inv (e : V ≃ₗᵢ[ℝ] V) :
+    Function.LeftInverse (liftMap e.symm) (liftMap e) := by
+  intro x
+  refine Completion.ext' ((liftMap e.symm).continuous.comp (liftMap e).continuous)
+    continuous_id (fun v => ?_) x
+  simp [liftMap_coe]
+
+private noncomputable def completionEquiv (e : V ≃ₗᵢ[ℝ] V) :
+    Completion V ≃ₗᵢ[ℝ] Completion V where
+  toFun := liftMap e
+  invFun := liftMap e.symm
+  map_add' := (liftMap e).map_add
+  map_smul' := (liftMap e).map_smul
+  left_inv := liftMap_left_inv e
+  right_inv := liftMap_left_inv e.symm
   norm_map' x := by
-    refine Completion.induction_on x
-      (isClosed_eq (continuous_norm.comp Completion.continuous_map) continuous_norm) ?_
-    intro v
-    change ‖Completion.map e (v : Completion V)‖ = ‖(v : Completion V)‖
-    rw [Completion.map_coe e.isometry.uniformContinuous, Completion.norm_coe, Completion.norm_coe,
-        e.norm_map]
+    refine Completion.ext' (liftMap e).continuous.norm continuous_norm (fun v => ?_) x
+    simp [liftMap_coe]
+
+private lemma completionEquiv_coe (e : V ≃ₗᵢ[ℝ] V) (v : V) :
+    completionEquiv e (v : Completion V) = (e v : Completion V) :=
+  liftMap_coe e v
+
+private lemma equiv_ext {f g : Completion V ≃ₗᵢ[ℝ] Completion V}
+    (h : ∀ v : V, f (v : Completion V) = g (v : Completion V)) : f = g := by
+  ext x
+  exact Completion.ext' f.continuous g.continuous h x
+
+end OMA.S_mo_49335.Proof
+
+open OMA.S_mo_49335.Proof
 
 theorem OMA.solution : type_of% @OMA.S_mo_49335.main := by
   intro G V _ _ _ ρ
   let ρHat : G →* (Completion V ≃ₗᵢ[ℝ] Completion V) :=
-    { toFun := fun g => extendEquiv (ρ g)
+    { toFun := fun g => completionEquiv (ρ g)
       map_one' := by
-        ext x
-        refine Completion.induction_on x
-          (isClosed_eq Completion.continuous_map continuous_id) ?_
+        apply equiv_ext
         intro v
-        change Completion.map (ρ 1) (v : Completion V) = (v : Completion V)
-        rw [Completion.map_coe (ρ 1).isometry.uniformContinuous, map_one]
-        rfl
-      map_mul' := fun g h => by
-        ext x
-        refine Completion.induction_on x
-          (isClosed_eq Completion.continuous_map
-            (Completion.continuous_map.comp Completion.continuous_map)) ?_
+        simp [completionEquiv_coe]
+      map_mul' := by
+        intro g h
+        apply equiv_ext
         intro v
-        change Completion.map (ρ (g * h)) (v : Completion V) =
-          Completion.map (ρ g) (Completion.map (ρ h) (v : Completion V))
-        rw [Completion.map_coe (ρ (g * h)).isometry.uniformContinuous,
-            Completion.map_coe (ρ h).isometry.uniformContinuous,
-            Completion.map_coe (ρ g).isometry.uniformContinuous, map_mul]
-        rfl }
-  refine ⟨ρHat, ?_, ?_⟩
-  · intro g v
-    exact Completion.map_coe (ρ g).isometry.uniformContinuous v
-  · intro ψ hψ
-    ext g x
-    refine Completion.induction_on x
-      (isClosed_eq (ψ g).continuous (ρHat g).continuous) ?_
-    intro v
-    rw [hψ g v]
-    exact (Completion.map_coe (ρ g).isometry.uniformContinuous v).symm
+        simp [completionEquiv_coe] }
+  have hρ : ∀ (g : G) (v : V), ρHat g (v : Completion V) = (ρ g v : Completion V) :=
+    fun g v => completionEquiv_coe (ρ g) v
+  refine ⟨ρHat, hρ, ?_⟩
+  intro τ hτ
+  apply MonoidHom.ext
+  intro g
+  exact equiv_ext fun v => (hτ g v).trans (hρ g v).symm

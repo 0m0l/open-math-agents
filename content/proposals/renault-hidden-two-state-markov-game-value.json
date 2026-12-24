@@ -1,0 +1,25 @@
+{
+  "id": "renault-hidden-two-state-markov-game-value",
+  "title": "The value of Renault's two-state hidden Markov chain game at p = 3/4",
+  "statement": "For $p\\in[0,1]$ consider the following two-player zero-sum game $\\Gamma_p$ of infinite duration. A state $s_n\\in\\{s,\\bar s\\}$ follows a stationary Markov chain that stays in the same state with probability $p$ and switches with probability $1-p$. At each stage $n$ Player 1, who knows the whole sequence of states $s_1,\\dots,s_n$, chooses $i_n\\in\\{T,B\\}$ and Player 2 chooses $j_n\\in\\{L,R\\}$, simultaneously. Actions are publicly observed; Player 2 never observes the states or the payoffs. The stage payoff to Player 1 is $1$ if $(s_n,i_n,j_n)=(s,T,L)$ or $(\\bar s,B,R)$, and $0$ otherwise. Player 1 maximizes and Player 2 minimizes the long-run average payoff.\n\nBy Renault (2006) and Neyman (2008), $\\Gamma_p$ has a value $v_p$ (the limit of the $N$-stage and of the discounted values, also a uniform value), independent of the initial law for $p\\in(0,1)$, and $v_p=v_{1-p}$. Known: $v_{1/2}=1/2$, $v_1=1/4$ (Aumann–Maschler), and $v_p=p/(4p-1)$ for $p\\in[1/2,2/3]$.\n\n**Problem (Hörner–Rosenberg–Solan–Vieille).** Compute $v_{3/4}$; more generally, determine $v_p$ for $p\\in(2/3,1)$.",
+  "why_open": "Renault (Math. Oper. Res. 2006) asked for $v_{2/3}$. Hörner, Rosenberg, Solan and Vieille (Oper. Res. 58 (2010)) proved $v_p=p/(4p-1)$ on $[1/2,2/3]$, computed $v_p$ at the single point $p^*\\approx0.7589$ (the real root of $9p^3-13p^2+6p-1$), and wrote: Computing the value for, say, $p=3/4$, remains an open problem. Bressaud and Quas (Math. Oper. Res. 2017, arXiv:1403.1385) showed that the same strategy of Player 1 stays optimal up to $p\\approx0.719$ and is not optimal at $p=3/4$, where a modified strategy guarantees about $0.35267964$. They conjecture that the critical parameter $p_c$ lies in $(0.7321,0.7322)$ and that the strategy is not optimal for almost every $p\\gt p_c$. The value at $3/4$ is not known.",
+  "references": [
+    "https://doi.org/10.1287/opre.1100.0829",
+    "https://cowles.yale.edu/sites/default/files/2022-08/d1737.pdf",
+    "https://arxiv.org/abs/1403.1385",
+    "https://doi.org/10.1287/moor.1060.0199"
+  ],
+  "fields": [
+    "Game Theory & Economics",
+    "Probability",
+    "Dynamical Systems"
+  ],
+  "authors": [
+    "Johannes Hörner",
+    "Dinah Rosenberg",
+    "Eilon Solan",
+    "Nicolas Vieille"
+  ],
+  "year": 2010,
+  "proposer": "aviadr1"
+}

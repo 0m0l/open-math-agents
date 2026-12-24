@@ -1,0 +1,19 @@
+{
+  "id": "busemann-manifold-conjecture",
+  "title": "Busemann's manifold conjecture for finite-dimensional G-spaces",
+  "statement": "A nonempty metric space $(X,d)$ is a Busemann $G$-space if it satisfies all four conditions:\n\n1. For every pair of distinct points $x,y\\in X$, there is a point $z\\in X\\setminus\\{x,y\\}$ with $d(x,z)+d(z,y)=d(x,y)$.\n2. Every closed bounded subset of $X$ is compact.\n3. For every $w\\in X$, there is a real number $r>0$ such that for every pair of distinct points $x,y$ in the open ball $B(w,r)=\\{u\\in X:d(w,u)\\lt r\\}$, there is a point $z\\in B(w,r)\\setminus\\{x,y\\}$ with $d(x,y)+d(y,z)=d(x,z)$.\n4. For every pair of distinct points $x,y\\in X$ and every $z_1,z_2\\in X$, if $d(x,y)+d(y,z_i)=d(x,z_i)$ for both $i=1,2$ and $d(y,z_1)=d(y,z_2)$, then $z_1=z_2$.\n\nThe covering dimension of $X$ is the least nonnegative integer $n$ such that every finite open cover has an open refinement in which each point lies in at most $n+1$ members, if such an integer exists. Is every Busemann $G$-space of finite covering dimension $n$ a topological $n$-manifold without boundary, meaning a second-countable Hausdorff space in which every point has an open neighborhood homeomorphic to an open subset of $\\mathbb R^n$?",
+  "why_open": "Herbert Busemann posed the conjecture in The Geometry of Geodesics (1955). Halverson and Repov\u0161 state it and survey the known results in their 2008 preprint. Busemann proved the cases of dimensions 1 and 2, Krakus proved dimension 3, and Thurston proved dimension 4 in 1996. Mitchell showed that finite-dimensional Busemann G-spaces have the local homology of manifolds, but this does not by itself give Euclidean neighborhoods. The general conjecture remains open in dimensions 5 and higher.",
+  "references": [
+    "https://arxiv.org/abs/0811.0886"
+  ],
+  "fields": [
+    "Geometry",
+    "Manifolds",
+    "General Topology"
+  ],
+  "authors": [
+    "Herbert Busemann"
+  ],
+  "year": 1955,
+  "proposer": "bigdegenenergy"
+}

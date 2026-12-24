@@ -32,14 +32,14 @@ lemma unit_sum (N : ℕ) : (∑ j ∈ Finset.range N, (∏ i ∈ Finset.range N,
     set S := ∑ j ∈ Finset.range N, P / syl j with hS
     have hsN : syl N = P + 1 := syl_prod N
     rw [Finset.prod_range_succ, ← hP, Finset.sum_range_succ]
-    have hpos : 0 < syl N := by have := two_le N; omega
-    rw [Nat.mul_div_cancel _ hpos]
-    have hterm : ∀ j ∈ Finset.range N, P * syl N / syl j = syl N * (P / syl j) := by
-      intro j hj
-      rw [mul_comm, Nat.mul_div_assoc _ (Finset.dvd_prod_of_mem _ hj)]
-    rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, ← hS, hsN]
+    rw [Nat.mul_div_cancel _ (by have := two_le N; omega)]
+    rw [Finset.sum_congr rfl fun j hj => by
+      rw [mul_comm, Nat.mul_div_assoc _ (Finset.dvd_prod_of_mem _ hj)], ← Finset.mul_sum, ← hS, hsN]
     have hP' : P = S + 1 := ih.symm
     rw [hP']; ring
+
+lemma p2 (m : ℕ) : 2 ≤ 2 ^ 2 ^ m :=
+  (Nat.pow_le_pow_right two_pos Nat.one_le_two_pow : 2 ^ 1 ≤ _)
 
 lemma lower (m : ℕ) : 2 ^ (2 ^ m) + 1 ≤ syl (m + 1) := by
   induction m with
@@ -49,11 +49,8 @@ lemma lower (m : ℕ) : 2 ^ (2 ^ m) + 1 ≤ syl (m + 1) := by
     have h := two_le (m + 1)
     have e : 2 ^ (2 ^ (m + 1)) = (2 ^ (2 ^ m)) ^ 2 := by rw [← pow_mul, pow_succ]
     rw [e]
-    have hA : 2 ≤ 2 ^ (2 ^ m) := by
-      calc 2 = 2 ^ 1 := by norm_num
-        _ ≤ 2 ^ (2 ^ m) := Nat.pow_le_pow_right (by norm_num) Nat.one_le_two_pow
-    have h1 : 2 ^ (2 ^ m) ≤ syl (m + 1) - 1 := by omega
-    have := Nat.mul_le_mul ih h1
+    have := p2 m
+    have := Nat.mul_le_mul ih (show 2 ^ (2 ^ m) ≤ syl (m + 1) - 1 by omega)
     nlinarith
 
 end OMA.S_arxiv_2109_13383.Pf
@@ -66,8 +63,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2109_13383.main := by
   have ht2 : 2 ≤ t n := two_le N
   have hprod : t n - 1 = ∏ i ∈ Finset.range N, syl i := by rw [ht, syl_prod N]; omega
   refine ⟨fun j hj => ?_, ?_, fun h2 => ?_⟩
-  · have : syl j ∣ t n - 1 := hprod ▸ Finset.dvd_prod_of_mem _ (Finset.mem_range.mpr hj)
-    exact Dvd.dvd.mul_right this _
+  · exact Dvd.dvd.mul_right (hprod ▸ Finset.dvd_prod_of_mem _ (Finset.mem_range.mpr hj)) _
   · have hterm : ∀ j ∈ Finset.range N, d n / syl j =
         (3 * t n - 4) ^ 2 * ((∏ i ∈ Finset.range N, syl i) / syl j) := by
       intro j hj
@@ -79,22 +75,18 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2109_13383.main := by
     simp only [d, a, b, c]
     set T := t n
     have h1 : 1 ≤ T := by omega
-    have h4 : 4 ≤ 3 * T := by omega
-    have h5 : 5 ≤ 3 * T := by omega
     have h9 : 9 * T ≤ 3 * T ^ 2 + 7 := by nlinarith
     have hS : (S : ℤ) = T - 2 := by
       have : (S : ℤ) + 1 = ((T - 1 : ℕ) : ℤ) := by exact_mod_cast hu
       push_cast [Nat.cast_sub h1] at this; linarith
-    zify [h1, h4, h5, h9]
+    zify [h1, show 4 ≤ 3 * T by omega, show 5 ≤ 3 * T by omega, h9]
     rw [hS]
     ring
   · have hN1 : N = (N - 1) + 1 := by omega
     have hl := lower (N - 1)
     rw [← hN1] at hl
     set A := 2 ^ (2 ^ (N - 1)) with hA
-    have hA2 : 2 ≤ A := by
-      calc 2 = 2 ^ 1 := by norm_num
-        _ ≤ 2 ^ (2 ^ (N - 1)) := Nat.pow_le_pow_right (by norm_num) Nat.one_le_two_pow
+    have hA2 := p2 (N - 1)
     have e : 2 ^ (2 ^ N) = A ^ 2 := by
       rw [hA, ← pow_mul]; congr 1; rw [hN1, pow_succ]; simp
     rw [e]
@@ -103,5 +95,4 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2109_13383.main := by
     have h9 : 9 * syl N ≤ 3 * syl N ^ 2 + 7 := by nlinarith
     zify [h9]
     have hl' : (A : ℤ) + 1 ≤ syl N := by exact_mod_cast hl
-    have hA' : (2 : ℤ) ≤ A := by exact_mod_cast hA2
-    nlinarith [mul_nonneg (sub_nonneg.mpr hl') (show (0 : ℤ) ≤ 3 * syl N + 3 * A - 6 by linarith)]
+    nlinarith [mul_nonneg (sub_nonneg.mpr hl') (show (0 : ℤ) ≤ 3 * syl N + 3 * A - 6 by linarith [(by exact_mod_cast hA2 : (2 : ℤ) ≤ A)])]

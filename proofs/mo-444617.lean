@@ -1,56 +1,55 @@
 import OMAStatements.S_mo_444617
-import Mathlib
 
-namespace OMA.W258
+namespace OMA.S_mo_444617.Pf
+open Polynomial OMA.S_mo_444617
 
-open Polynomial
+lemma cf (n : ℕ) : (X ^ 2 : ℂ[X]).coeff n = if n = 2 then 1 else 0 := by
+  rw [coeff_X_pow]
 
-lemma cg (n : ℕ) : ((X + X ^ 2 : ℂ[X])).coeff n = if n = 1 ∨ n = 2 then 1 else 0 := by
-  rcases n with _ | _ | _ | n <;> simp [coeff_X, coeff_X_pow]
+lemma cg (n : ℕ) : (X + X ^ 2 : ℂ[X]).coeff n =
+    if n = 1 then 1 else if n = 2 then 1 else 0 := by
+  rw [coeff_add, coeff_X, coeff_X_pow]
+  rcases n with _ | _ | _ | n <;> simp
 
-lemma cf (n : ℕ) : ((X ^ 2 : ℂ[X])).coeff n = if n = 2 then 1 else 0 := by
-  simp [coeff_X_pow]
+lemma hcomp : (X ^ 2 : ℂ[X]).comp (X + X ^ 2) = X ^ 2 + C 2 * X ^ 3 + X ^ 4 := by
+  rw [X_pow_comp, C_ofNat]; ring
 
-lemma comp_eq : ((X ^ 2 : ℂ[X])).comp (X + X ^ 2) = X ^ 2 + 2 * X ^ 3 + X ^ 4 := by
-  simp only [pow_comp, X_comp]; ring
+lemma cc (n : ℕ) : (X ^ 2 + C 2 * X ^ 3 + X ^ 4 : ℂ[X]).coeff n =
+    if n = 2 then 1 else if n = 3 then 2 else if n = 4 then 1 else 0 := by
+  rw [coeff_add, coeff_add, coeff_C_mul, coeff_X_pow, coeff_X_pow, coeff_X_pow]
+  rcases n with _ | _ | _ | _ | _ | n <;> simp
 
-lemma cfg (n : ℕ) : (((X ^ 2 : ℂ[X])).comp (X + X ^ 2)).coeff n =
-    if n = 2 ∨ n = 4 then 1 else if n = 3 then 2 else 0 := by
-  rw [comp_eq]
-  rcases n with _ | _ | _ | _ | _ | n
-  all_goals simp [coeff_X_pow, coeff_X]
-
-end OMA.W258
-
-open Polynomial in
-theorem OMA.solution : type_of% @OMA.S_mo_444617.main := by
-  refine ⟨X ^ 2, X + X ^ 2, by simp [OMA.W258.cf], by simp [OMA.W258.cg], ?_, ?_, ?_⟩
-  · intro p hp n hn
-    rcases hp with rfl | hp
-    · rw [OMA.W258.cf] at hn ⊢; split_ifs at hn ⊢ <;> simp_all
-    · rw [Set.mem_singleton_iff] at hp; subst hp
-      rw [OMA.W258.cg] at hn ⊢; split_ifs at hn ⊢ <;> simp_all
-  · refine ⟨1, 3, 2, ?_, ?_, ?_, by norm_num⟩
-    · refine ⟨⟨1, by simp [OMA.W258.cg], by simp [OMA.W258.cg]⟩, ?_⟩
-      rintro a ⟨n, hn, rfl⟩
-      rw [OMA.W258.cg] at hn ⊢; split_ifs at hn ⊢ <;> simp_all
-    · refine ⟨⟨2, by simp [OMA.W258.cf], by simp [OMA.W258.cf]; norm_num⟩, ?_⟩
-      rintro a ⟨n, hn, rfl⟩
-      rw [OMA.W258.cf] at hn ⊢; split_ifs at hn ⊢ with h <;> simp_all; norm_num
-    · refine ⟨⟨3, by rw [OMA.W258.cfg]; norm_num, by rw [OMA.W258.cfg]; norm_num⟩, ?_⟩
-      rintro a ⟨n, hn, rfl⟩
-      rw [OMA.W258.cfg] at hn ⊢; split_ifs at hn ⊢ <;> simp_all
-  · refine ⟨0, 0, Real.log 2, ?_, ?_, ?_, ?_⟩
-    · refine ⟨⟨1, by simp [OMA.W258.cg], by simp [OMA.W258.cg]⟩, ?_⟩
-      rintro a ⟨n, hn, rfl⟩
-      rw [OMA.W258.cg] at hn ⊢; split_ifs at hn ⊢ <;> simp_all
-    · refine ⟨⟨2, by simp [OMA.W258.cf], by simp [OMA.W258.cf]⟩, ?_⟩
-      rintro a ⟨n, hn, rfl⟩
-      rw [OMA.W258.cf] at hn ⊢; split_ifs at hn ⊢ with h <;> simp_all
-    · refine ⟨⟨3, by rw [OMA.W258.cfg]; norm_num, by rw [OMA.W258.cfg]; norm_num⟩, ?_⟩
-      rintro a ⟨n, hn, rfl⟩
-      rw [OMA.W258.cfg] at hn ⊢
+lemma fails (w : ℂ → ℝ) (h : w 1 + 2 * w 1 ≠ max (w 1) (w 2)) :
+    Failure w (X ^ 2) (X + X ^ 2) := by
+  refine ⟨w 1, w 1 + 2 * w 1, max (w 1) (w 2), ⟨⟨1, by simp⟩, ?_⟩,
+    ⟨⟨2, by simp⟩, ?_⟩, ?_, h⟩
+  · rintro a ⟨n, hn, rfl⟩
+    rw [cg] at hn ⊢
+    split_ifs at hn ⊢ <;> simp_all
+  · rintro a ⟨n, hn, rfl⟩
+    rw [cf] at hn ⊢
+    split_ifs at hn ⊢ with h2
+    · subst h2; push_cast; ring_nf; rfl
+    · simp_all
+  · rw [hcomp]
+    refine ⟨?_, ?_⟩
+    · rcases le_total (w 1) (w 2) with h12 | h12
+      · exact ⟨3, by simp, by simp [max_eq_right h12]⟩
+      · exact ⟨2, by simp, by simp [max_eq_left h12]⟩
+    · rintro a ⟨n, hn, rfl⟩
+      rw [cc] at hn ⊢
       split_ifs at hn ⊢ <;> simp_all
-      exact Real.log_nonneg (by norm_num)
-    · exact (Real.log_pos (by norm_num)).ne
 
+theorem sol_aux : type_of% @OMA.S_mo_444617.main := by
+  refine ⟨X ^ 2, X + X ^ 2, by simp, by simp, ?_, fails _ ?_, fails _ ?_⟩
+  · intro p hp n hn
+    rcases hp with rfl | rfl
+    · rw [cf] at hn ⊢; split_ifs at hn ⊢ <;> simp_all
+    · rw [cg] at hn ⊢; split_ifs at hn ⊢ <;> simp_all
+  · norm_num
+  · simp only [norm_one, Real.log_one, mul_zero, add_zero, Complex.norm_ofNat]
+    have := Real.log_pos (by norm_num : (1:ℝ) < 2)
+    rw [max_eq_right this.le]; exact this.ne
+end OMA.S_mo_444617.Pf
+
+theorem OMA.solution : type_of% @OMA.S_mo_444617.main := OMA.S_mo_444617.Pf.sol_aux

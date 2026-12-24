@@ -346,8 +346,8 @@ namespace Collapse7
 open OMA.S_oeis_a293929
 
 def raw1 : ℕ := eval% seed false 1200000
-noncomputable def raw1_spec_p : PLift (covers false 1 1200000 raw1) := ⟨
-  adjust (seed_ok false 1200000) (by decide +kernel)⟩
+theorem raw1_spec : covers false 1 1200000 raw1 :=
+  adjust (seed_ok false 1200000) (by decide +kernel)
 
 def raw2 : ℕ := eval% Nat.land (spread 10 17 raw1)
     (Nat.land (spread 100 14 raw1)
@@ -356,13 +356,13 @@ def raw2 : ℕ := eval% Nat.land (spread 10 17 raw1)
     (Nat.land (spread 100000 4 raw1)
     (spread 1000000 1 raw1)))))
 set_option maxHeartbeats 50000000 in
-noncomputable def raw2_spec_p : PLift (covers false 2 1200000 raw2) := ⟨
-  adjust (intersect (cover_cut (m:=1200000) raw1_spec_p.down 10 1 17 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) raw1_spec_p.down 100 2 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) raw1_spec_p.down 1000 3 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) raw1_spec_p.down 10000 4 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) raw1_spec_p.down 100000 5 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (cover_cut (m:=1200000) raw1_spec_p.down 1000000 6 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))))) (by decide +kernel)⟩
+theorem raw2_spec : covers false 2 1200000 raw2 :=
+  adjust (intersect (cover_cut (m:=1200000) raw1_spec 10 1 17 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) raw1_spec 100 2 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) raw1_spec 1000 3 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) raw1_spec 10000 4 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) raw1_spec 100000 5 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (cover_cut (m:=1200000) raw1_spec 1000000 6 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))))) (by decide +kernel)
 
 def raw3 : ℕ := eval% Nat.land (spread 10 17 raw2)
     (Nat.land (spread 100 14 raw2)
@@ -371,13 +371,13 @@ def raw3 : ℕ := eval% Nat.land (spread 10 17 raw2)
     (Nat.land (spread 100000 4 raw2)
     (spread 1000000 1 raw2)))))
 set_option maxHeartbeats 50000000 in
-noncomputable def raw3_spec_p : PLift (covers false 3 1200000 raw3) := ⟨
-  adjust (intersect (cover_cut (m:=1200000) raw2_spec_p.down 10 1 17 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) raw2_spec_p.down 100 2 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) raw2_spec_p.down 1000 3 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) raw2_spec_p.down 10000 4 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) raw2_spec_p.down 100000 5 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (cover_cut (m:=1200000) raw2_spec_p.down 1000000 6 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))))) (by decide +kernel)⟩
+theorem raw3_spec : covers false 3 1200000 raw3 :=
+  adjust (intersect (cover_cut (m:=1200000) raw2_spec 10 1 17 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) raw2_spec 100 2 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) raw2_spec 1000 3 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) raw2_spec 10000 4 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) raw2_spec 100000 5 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (cover_cut (m:=1200000) raw2_spec 1000000 6 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))))) (by decide +kernel)
 
 def raw4 : ℕ := eval% Nat.land (spread 10 17 raw3)
     (Nat.land (spread 100 14 raw3)
@@ -386,35 +386,35 @@ def raw4 : ℕ := eval% Nat.land (spread 10 17 raw3)
     (Nat.land (spread 100000 4 raw3)
     (spread 1000000 1 raw3)))))
 set_option maxHeartbeats 50000000 in
-noncomputable def raw4_spec_p : PLift (covers false 4 1200000 raw4) := ⟨
-  adjust (intersect (cover_cut (m:=1200000) raw3_spec_p.down 10 1 17 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) raw3_spec_p.down 100 2 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) raw3_spec_p.down 1000 3 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) raw3_spec_p.down 10000 4 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) raw3_spec_p.down 100000 5 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (cover_cut (m:=1200000) raw3_spec_p.down 1000000 6 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))))) (by decide +kernel)⟩
+theorem raw4_spec : covers false 4 1200000 raw4 :=
+  adjust (intersect (cover_cut (m:=1200000) raw3_spec 10 1 17 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) raw3_spec 100 2 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) raw3_spec 1000 3 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) raw3_spec 10000 4 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) raw3_spec 100000 5 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (cover_cut (m:=1200000) raw3_spec 1000000 6 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))))) (by decide +kernel)
 
 def raw5p0 : ℕ := eval% Nat.land (spread 10 21 raw4)
     (Nat.land (spread 100 17 raw4)
     (spread 1000 14 raw4))
 set_option maxHeartbeats 50000000 in
-noncomputable def raw5p0_spec_p : PLift (covers false 5 11500000 raw5p0) := ⟨
-  adjust (intersect (cover_cut (m:=11500000) raw4_spec_p.down 10 1 21 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=11500000) raw4_spec_p.down 100 2 17 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (cover_cut (m:=11500000) raw4_spec_p.down 1000 3 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)))) (by decide +kernel)⟩
+theorem raw5p0_spec : covers false 5 11500000 raw5p0 :=
+  adjust (intersect (cover_cut (m:=11500000) raw4_spec 10 1 21 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=11500000) raw4_spec 100 2 17 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (cover_cut (m:=11500000) raw4_spec 1000 3 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)))) (by decide +kernel)
 
 def raw5p3 : ℕ := eval% Nat.land (spread 10000 11 raw4)
     (Nat.land (spread 100000 7 raw4)
     (spread 1000000 4 raw4))
 set_option maxHeartbeats 50000000 in
-noncomputable def raw5p3_spec_p : PLift (covers false 5 11500000 raw5p3) := ⟨
-  adjust (intersect (cover_cut (m:=11500000) raw4_spec_p.down 10000 4 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=11500000) raw4_spec_p.down 100000 5 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (cover_cut (m:=11500000) raw4_spec_p.down 1000000 6 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)))) (by decide +kernel)⟩
+theorem raw5p3_spec : covers false 5 11500000 raw5p3 :=
+  adjust (intersect (cover_cut (m:=11500000) raw4_spec 10000 4 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=11500000) raw4_spec 100000 5 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (cover_cut (m:=11500000) raw4_spec 1000000 6 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)))) (by decide +kernel)
 
 def raw5 : ℕ := eval% Nat.land raw5p0 raw5p3
-noncomputable def raw5_spec_p : PLift (covers false 5 11500000 raw5) := ⟨
-  adjust (intersect raw5p0_spec_p.down raw5p3_spec_p.down) (by decide +kernel)⟩
+theorem raw5_spec : covers false 5 11500000 raw5 :=
+  adjust (intersect raw5p0_spec raw5p3_spec) (by decide +kernel)
 
 
 end Collapse7
@@ -424,8 +424,8 @@ namespace Collapse7
 open OMA.S_oeis_a293929
 
 def normed1 : ℕ := eval% seed true 1200000
-noncomputable def normed1_spec_p : PLift (covers true 1 1200000 normed1) := ⟨
-  adjust (seed_ok true 1200000) (by decide +kernel)⟩
+theorem normed1_spec : covers true 1 1200000 normed1 :=
+  adjust (seed_ok true 1200000) (by decide +kernel)
 
 def normed2 : ℕ := eval% Nat.land (waves 10 14 normed1)
     (Nat.land (waves 100 11 normed1)
@@ -434,13 +434,13 @@ def normed2 : ℕ := eval% Nat.land (waves 10 14 normed1)
     (Nat.land (waves 100000 1 normed1)
     (waves 1000000 0 normed1)))))
 set_option maxHeartbeats 50000000 in
-noncomputable def normed2_spec_p : PLift (covers true 2 1200000 normed2) := ⟨
-  adjust (intersect (cover_cut (m:=1200000) normed1_spec_p.down 10 1 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) normed1_spec_p.down 100 2 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) normed1_spec_p.down 1000 3 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) normed1_spec_p.down 10000 4 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) normed1_spec_p.down 100000 5 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (cover_cut (m:=1200000) normed1_spec_p.down 1000000 6 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))))) (by decide +kernel)⟩
+theorem normed2_spec : covers true 2 1200000 normed2 :=
+  adjust (intersect (cover_cut (m:=1200000) normed1_spec 10 1 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) normed1_spec 100 2 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) normed1_spec 1000 3 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) normed1_spec 10000 4 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) normed1_spec 100000 5 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (cover_cut (m:=1200000) normed1_spec 1000000 6 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))))) (by decide +kernel)
 
 def normed3 : ℕ := eval% Nat.land (waves 10 14 normed2)
     (Nat.land (waves 100 11 normed2)
@@ -449,13 +449,13 @@ def normed3 : ℕ := eval% Nat.land (waves 10 14 normed2)
     (Nat.land (waves 100000 1 normed2)
     (waves 1000000 0 normed2)))))
 set_option maxHeartbeats 50000000 in
-noncomputable def normed3_spec_p : PLift (covers true 3 1200000 normed3) := ⟨
-  adjust (intersect (cover_cut (m:=1200000) normed2_spec_p.down 10 1 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) normed2_spec_p.down 100 2 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) normed2_spec_p.down 1000 3 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) normed2_spec_p.down 10000 4 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=1200000) normed2_spec_p.down 100000 5 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (cover_cut (m:=1200000) normed2_spec_p.down 1000000 6 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))))) (by decide +kernel)⟩
+theorem normed3_spec : covers true 3 1200000 normed3 :=
+  adjust (intersect (cover_cut (m:=1200000) normed2_spec 10 1 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) normed2_spec 100 2 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) normed2_spec 1000 3 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) normed2_spec 10000 4 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=1200000) normed2_spec 100000 5 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (cover_cut (m:=1200000) normed2_spec 1000000 6 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))))) (by decide +kernel)
 
 def normed4 : ℕ := eval% Nat.land (waves 10 17 normed3)
     (Nat.land (waves 100 14 normed3)
@@ -464,37 +464,37 @@ def normed4 : ℕ := eval% Nat.land (waves 10 17 normed3)
     (Nat.land (waves 100000 4 normed3)
     (waves 1000000 1 normed3)))))
 set_option maxHeartbeats 50000000 in
-noncomputable def normed4_spec_p : PLift (covers true 4 10600000 normed4) := ⟨
-  adjust (intersect (cover_cut (m:=10600000) normed3_spec_p.down 10 1 17 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=10600000) normed3_spec_p.down 100 2 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=10600000) normed3_spec_p.down 1000 3 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=10600000) normed3_spec_p.down 10000 4 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=10600000) normed3_spec_p.down 100000 5 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (cover_cut (m:=10600000) normed3_spec_p.down 1000000 6 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))))) (by decide +kernel)⟩
+theorem normed4_spec : covers true 4 10600000 normed4 :=
+  adjust (intersect (cover_cut (m:=10600000) normed3_spec 10 1 17 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=10600000) normed3_spec 100 2 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=10600000) normed3_spec 1000 3 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=10600000) normed3_spec 10000 4 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=10600000) normed3_spec 100000 5 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (cover_cut (m:=10600000) normed3_spec 1000000 6 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))))) (by decide +kernel)
 
 def normed5p0 : ℕ := eval% Nat.land (waves 10 21 normed4)
     (Nat.land (waves 100 17 normed4)
     (waves 1000 14 normed4))
 set_option maxHeartbeats 50000000 in
-noncomputable def normed5p0_spec_p : PLift (covers true 5 104200000 normed5p0) := ⟨
-  adjust (intersect (cover_cut (m:=104200000) normed4_spec_p.down 10 1 21 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=104200000) normed4_spec_p.down 100 2 17 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (cover_cut (m:=104200000) normed4_spec_p.down 1000 3 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)))) (by decide +kernel)⟩
+theorem normed5p0_spec : covers true 5 104200000 normed5p0 :=
+  adjust (intersect (cover_cut (m:=104200000) normed4_spec 10 1 21 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=104200000) normed4_spec 100 2 17 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (cover_cut (m:=104200000) normed4_spec 1000 3 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)))) (by decide +kernel)
 
 def normed5p3 : ℕ := eval% Nat.land (waves 10000 11 normed4)
     (Nat.land (waves 100000 7 normed4)
     (Nat.land (waves 1000000 4 normed4)
     (waves 10000000 1 normed4)))
 set_option maxHeartbeats 50000000 in
-noncomputable def normed5p3_spec_p : PLift (covers true 5 104200000 normed5p3) := ⟨
-  adjust (intersect (cover_cut (m:=104200000) normed4_spec_p.down 10000 4 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=104200000) normed4_spec_p.down 100000 5 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (intersect (cover_cut (m:=104200000) normed4_spec_p.down 1000000 6 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    (cover_cut (m:=104200000) normed4_spec_p.down 10000000 7 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))) (by decide +kernel)⟩
+theorem normed5p3_spec : covers true 5 104200000 normed5p3 :=
+  adjust (intersect (cover_cut (m:=104200000) normed4_spec 10000 4 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=104200000) normed4_spec 100000 5 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (intersect (cover_cut (m:=104200000) normed4_spec 1000000 6 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (cover_cut (m:=104200000) normed4_spec 10000000 7 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))))) (by decide +kernel)
 
 def normed5 : ℕ := eval% Nat.land normed5p0 normed5p3
-noncomputable def normed5_spec_p : PLift (covers true 5 104200000 normed5) := ⟨
-  adjust (intersect normed5p0_spec_p.down normed5p3_spec_p.down) (by decide +kernel)⟩
+theorem normed5_spec : covers true 5 104200000 normed5 :=
+  adjust (intersect normed5p0_spec normed5p3_spec) (by decide +kernel)
 
 
 end Collapse7
@@ -620,7 +620,7 @@ theorem tiles_mod {v q n i : ℕ} (h : hit (tiles q v n) i) {a : ℕ}
       rwa [← Nat.sub_add_cancel h.1, Nat.add_mul_mod_self_left]
 
 theorem residue {x : ℕ} (hx : x < 11500000) (hh : hard 5 x) : x%9=1 := by
-  have hc := raw5_spec_p.down _ hx (by simp) hh
+  have hc := raw5_spec _ hx (by simp) hh
   let z := Nat.land raw5 (low 11500000)
   have hz : hit z x := meet hc (low_iff.mpr hx)
   have ht : Nat.beq z (Nat.land z (tiles 9 2 21)) = true := by
@@ -639,11 +639,11 @@ def byEleven (d : ℕ) := pinch 11 20 (Nat.shiftRight normed5 d) 20
 
 theorem byEleven_bit {x d i : ℕ} (hx : x < 104200000) (hr : x%9=1) (hh : hard 5 x)
     (hi : i < 1048576) (he : x/9 = 11*i + d) : hit (byEleven d) i :=
-  compact_bit (by decide) hi (pull (normed5_spec_p.down x hx (fun _ => hr) hh) d he)
+  compact_bit (by decide) hi (pull (normed5_spec x hx (fun _ => hr) hh) d he)
 
 def backwards : ℕ := eval% mirror 24 normed5 24
 
-noncomputable def backwards_eq_p : PLift (Nat.beq (mirror 24 normed5 24) backwards = true) := ⟨by decide +kernel⟩
+theorem backwards_eq : Nat.beq (mirror 24 normed5 24) backwards = true := by decide +kernel
 
 def interleaved (d : ℕ) :=
   let z := Nat.shiftRight backwards (Nat.sub 16777215 (Nat.add 1226000 (Nat.mul 1111111 d)))
@@ -652,8 +652,8 @@ def interleaved (d : ℕ) :=
 theorem interleaved_bit {x d i : ℕ} (hx : x < 104200000) (hr : x%9=1) (hh : hard 5 x)
     (hd : d < 10) (hi : i < 2097152) (he : x/9 + i = 1226000 + 1111111*d) :
     hit (interleaved d) (10*i+d) := by
-  have h := mirror_all (n:=24) (i:=x/9) (by omega) (normed5_spec_p.down x hx (fun _ => hr) hh)
-  rw [Nat.beq_eq.mp backwards_eq_p.down] at h
+  have h := mirror_all (n:=24) (i:=x/9) (by omega) (normed5_spec x hx (fun _ => hr) hh)
+  rw [Nat.beq_eq.mp backwards_eq] at h
 
   refine push (meet ?_ ?_) _ rfl
   · have h' := pull h (16777215-(1226000+1111111*d)) (j:=i) (by omega)
@@ -669,67 +669,67 @@ open OMA.S_oeis_a293929
 
 def skip0 : ℕ := eval% byEleven 0
 set_option maxHeartbeats 20000000 in
-noncomputable def skip0_eq_p : PLift (Nat.beq (byEleven 0) skip0 = true) := ⟨by decide +kernel⟩
+theorem skip0_eq : Nat.beq (byEleven 0) skip0 = true := by decide +kernel
 def skip1 : ℕ := eval% byEleven 1
 set_option maxHeartbeats 20000000 in
-noncomputable def skip1_eq_p : PLift (Nat.beq (byEleven 1) skip1 = true) := ⟨by decide +kernel⟩
+theorem skip1_eq : Nat.beq (byEleven 1) skip1 = true := by decide +kernel
 def skip2 : ℕ := eval% byEleven 2
 set_option maxHeartbeats 20000000 in
-noncomputable def skip2_eq_p : PLift (Nat.beq (byEleven 2) skip2 = true) := ⟨by decide +kernel⟩
+theorem skip2_eq : Nat.beq (byEleven 2) skip2 = true := by decide +kernel
 def skip3 : ℕ := eval% byEleven 3
 set_option maxHeartbeats 20000000 in
-noncomputable def skip3_eq_p : PLift (Nat.beq (byEleven 3) skip3 = true) := ⟨by decide +kernel⟩
+theorem skip3_eq : Nat.beq (byEleven 3) skip3 = true := by decide +kernel
 def skip4 : ℕ := eval% byEleven 4
 set_option maxHeartbeats 20000000 in
-noncomputable def skip4_eq_p : PLift (Nat.beq (byEleven 4) skip4 = true) := ⟨by decide +kernel⟩
+theorem skip4_eq : Nat.beq (byEleven 4) skip4 = true := by decide +kernel
 def skip5 : ℕ := eval% byEleven 5
 set_option maxHeartbeats 20000000 in
-noncomputable def skip5_eq_p : PLift (Nat.beq (byEleven 5) skip5 = true) := ⟨by decide +kernel⟩
+theorem skip5_eq : Nat.beq (byEleven 5) skip5 = true := by decide +kernel
 def skip6 : ℕ := eval% byEleven 6
 set_option maxHeartbeats 20000000 in
-noncomputable def skip6_eq_p : PLift (Nat.beq (byEleven 6) skip6 = true) := ⟨by decide +kernel⟩
+theorem skip6_eq : Nat.beq (byEleven 6) skip6 = true := by decide +kernel
 def skip7 : ℕ := eval% byEleven 7
 set_option maxHeartbeats 20000000 in
-noncomputable def skip7_eq_p : PLift (Nat.beq (byEleven 7) skip7 = true) := ⟨by decide +kernel⟩
+theorem skip7_eq : Nat.beq (byEleven 7) skip7 = true := by decide +kernel
 def skip8 : ℕ := eval% byEleven 8
 set_option maxHeartbeats 20000000 in
-noncomputable def skip8_eq_p : PLift (Nat.beq (byEleven 8) skip8 = true) := ⟨by decide +kernel⟩
+theorem skip8_eq : Nat.beq (byEleven 8) skip8 = true := by decide +kernel
 def skip9 : ℕ := eval% byEleven 9
 set_option maxHeartbeats 20000000 in
-noncomputable def skip9_eq_p : PLift (Nat.beq (byEleven 9) skip9 = true) := ⟨by decide +kernel⟩
+theorem skip9_eq : Nat.beq (byEleven 9) skip9 = true := by decide +kernel
 def skip10 : ℕ := eval% byEleven 10
 set_option maxHeartbeats 20000000 in
-noncomputable def skip10_eq_p : PLift (Nat.beq (byEleven 10) skip10 = true) := ⟨by decide +kernel⟩
+theorem skip10_eq : Nat.beq (byEleven 10) skip10 = true := by decide +kernel
 def band0 : ℕ := eval% interleaved 0
 set_option maxHeartbeats 20000000 in
-noncomputable def band0_eq_p : PLift (Nat.beq (interleaved 0) band0 = true) := ⟨by decide +kernel⟩
+theorem band0_eq : Nat.beq (interleaved 0) band0 = true := by decide +kernel
 def band1 : ℕ := eval% interleaved 1
 set_option maxHeartbeats 20000000 in
-noncomputable def band1_eq_p : PLift (Nat.beq (interleaved 1) band1 = true) := ⟨by decide +kernel⟩
+theorem band1_eq : Nat.beq (interleaved 1) band1 = true := by decide +kernel
 def band2 : ℕ := eval% interleaved 2
 set_option maxHeartbeats 20000000 in
-noncomputable def band2_eq_p : PLift (Nat.beq (interleaved 2) band2 = true) := ⟨by decide +kernel⟩
+theorem band2_eq : Nat.beq (interleaved 2) band2 = true := by decide +kernel
 def band3 : ℕ := eval% interleaved 3
 set_option maxHeartbeats 20000000 in
-noncomputable def band3_eq_p : PLift (Nat.beq (interleaved 3) band3 = true) := ⟨by decide +kernel⟩
+theorem band3_eq : Nat.beq (interleaved 3) band3 = true := by decide +kernel
 def band4 : ℕ := eval% interleaved 4
 set_option maxHeartbeats 20000000 in
-noncomputable def band4_eq_p : PLift (Nat.beq (interleaved 4) band4 = true) := ⟨by decide +kernel⟩
+theorem band4_eq : Nat.beq (interleaved 4) band4 = true := by decide +kernel
 def band5 : ℕ := eval% interleaved 5
 set_option maxHeartbeats 20000000 in
-noncomputable def band5_eq_p : PLift (Nat.beq (interleaved 5) band5 = true) := ⟨by decide +kernel⟩
+theorem band5_eq : Nat.beq (interleaved 5) band5 = true := by decide +kernel
 def band6 : ℕ := eval% interleaved 6
 set_option maxHeartbeats 20000000 in
-noncomputable def band6_eq_p : PLift (Nat.beq (interleaved 6) band6 = true) := ⟨by decide +kernel⟩
+theorem band6_eq : Nat.beq (interleaved 6) band6 = true := by decide +kernel
 def band7 : ℕ := eval% interleaved 7
 set_option maxHeartbeats 20000000 in
-noncomputable def band7_eq_p : PLift (Nat.beq (interleaved 7) band7 = true) := ⟨by decide +kernel⟩
+theorem band7_eq : Nat.beq (interleaved 7) band7 = true := by decide +kernel
 def band8 : ℕ := eval% interleaved 8
 set_option maxHeartbeats 20000000 in
-noncomputable def band8_eq_p : PLift (Nat.beq (interleaved 8) band8 = true) := ⟨by decide +kernel⟩
+theorem band8_eq : Nat.beq (interleaved 8) band8 = true := by decide +kernel
 def band9 : ℕ := eval% interleaved 9
 set_option maxHeartbeats 20000000 in
-noncomputable def band9_eq_p : PLift (Nat.beq (interleaved 9) band9 = true) := ⟨by decide +kernel⟩
+theorem band9_eq : Nat.beq (interleaved 9) band9 = true := by decide +kernel
 
 def lanes (i : ℕ) : ℕ :=
   if Nat.ble i 4 then (if Nat.ble i 1 then (if Nat.ble i 0 then (skip0) else (skip1)) else (if Nat.ble i 2 then (skip2) else (if Nat.ble i 3 then (skip3) else (skip4)))) else (if Nat.ble i 7 then (if Nat.ble i 5 then (skip5) else (if Nat.ble i 6 then (skip6) else (skip7))) else (if Nat.ble i 8 then (skip8) else (if Nat.ble i 9 then (skip9) else (skip10))))
@@ -739,47 +739,47 @@ theorem lanes_bit {x d i : ℕ} (hx : x < 104200000) (hr : x%9=1) (hh : hard 5 x
   have ht := byEleven_bit hx hr hh hi he
   have h : byEleven d = lanes d := by
     interval_cases d
-    · exact Nat.beq_eq.mp skip0_eq_p.down
-    · exact Nat.beq_eq.mp skip1_eq_p.down
-    · exact Nat.beq_eq.mp skip2_eq_p.down
-    · exact Nat.beq_eq.mp skip3_eq_p.down
-    · exact Nat.beq_eq.mp skip4_eq_p.down
-    · exact Nat.beq_eq.mp skip5_eq_p.down
-    · exact Nat.beq_eq.mp skip6_eq_p.down
-    · exact Nat.beq_eq.mp skip7_eq_p.down
-    · exact Nat.beq_eq.mp skip8_eq_p.down
-    · exact Nat.beq_eq.mp skip9_eq_p.down
-    · exact Nat.beq_eq.mp skip10_eq_p.down
+    · exact Nat.beq_eq.mp skip0_eq
+    · exact Nat.beq_eq.mp skip1_eq
+    · exact Nat.beq_eq.mp skip2_eq
+    · exact Nat.beq_eq.mp skip3_eq
+    · exact Nat.beq_eq.mp skip4_eq
+    · exact Nat.beq_eq.mp skip5_eq
+    · exact Nat.beq_eq.mp skip6_eq
+    · exact Nat.beq_eq.mp skip7_eq
+    · exact Nat.beq_eq.mp skip8_eq
+    · exact Nat.beq_eq.mp skip9_eq
+    · exact Nat.beq_eq.mp skip10_eq
   rwa [← h]
 
 def mixed : ℕ := eval% Nat.lor band0 (Nat.lor band1 (Nat.lor band2 (Nat.lor band3 (Nat.lor band4 (Nat.lor band5 (Nat.lor band6 (Nat.lor band7 (Nat.lor band8 (band9)))))))))
-noncomputable def mixed_eq_p : PLift (Nat.beq (Nat.lor band0 (Nat.lor band1 (Nat.lor band2 (Nat.lor band3 (Nat.lor band4 (Nat.lor band5 (Nat.lor band6 (Nat.lor band7 (Nat.lor band8 (band9)))))))))) mixed = true) := ⟨by decide +kernel⟩
+theorem mixed_eq : Nat.beq (Nat.lor band0 (Nat.lor band1 (Nat.lor band2 (Nat.lor band3 (Nat.lor band4 (Nat.lor band5 (Nat.lor band6 (Nat.lor band7 (Nat.lor band8 (band9)))))))))) mixed = true := by decide +kernel
 
 theorem mixed_bit {x d i : ℕ} (hx : x < 104200000) (hr : x%9=1) (hh : hard 5 x)
     (hd : d < 10) (hi : i < 2097152) (he : x/9+i = 1226000+1111111*d) :
     hit mixed (10*i+d) := by
   have ht := interleaved_bit hx hr hh hd hi he
-  rw [← Nat.beq_eq.mp mixed_eq_p.down]
+  rw [← Nat.beq_eq.mp mixed_eq]
   interval_cases d
-  · rw [Nat.beq_eq.mp band0_eq_p.down] at ht
+  · rw [Nat.beq_eq.mp band0_eq] at ht
     exact (joinL ht _)
-  · rw [Nat.beq_eq.mp band1_eq_p.down] at ht
+  · rw [Nat.beq_eq.mp band1_eq] at ht
     exact (joinR _ (joinL ht _))
-  · rw [Nat.beq_eq.mp band2_eq_p.down] at ht
+  · rw [Nat.beq_eq.mp band2_eq] at ht
     exact (joinR _ (joinR _ (joinL ht _)))
-  · rw [Nat.beq_eq.mp band3_eq_p.down] at ht
+  · rw [Nat.beq_eq.mp band3_eq] at ht
     exact (joinR _ (joinR _ (joinR _ (joinL ht _))))
-  · rw [Nat.beq_eq.mp band4_eq_p.down] at ht
+  · rw [Nat.beq_eq.mp band4_eq] at ht
     exact (joinR _ (joinR _ (joinR _ (joinR _ (joinL ht _)))))
-  · rw [Nat.beq_eq.mp band5_eq_p.down] at ht
+  · rw [Nat.beq_eq.mp band5_eq] at ht
     exact (joinR _ (joinR _ (joinR _ (joinR _ (joinR _ (joinL ht _))))))
-  · rw [Nat.beq_eq.mp band6_eq_p.down] at ht
+  · rw [Nat.beq_eq.mp band6_eq] at ht
     exact (joinR _ (joinR _ (joinR _ (joinR _ (joinR _ (joinR _ (joinL ht _)))))))
-  · rw [Nat.beq_eq.mp band7_eq_p.down] at ht
+  · rw [Nat.beq_eq.mp band7_eq] at ht
     exact (joinR _ (joinR _ (joinR _ (joinR _ (joinR _ (joinR _ (joinR _ (joinL ht _))))))))
-  · rw [Nat.beq_eq.mp band8_eq_p.down] at ht
+  · rw [Nat.beq_eq.mp band8_eq] at ht
     exact (joinR _ (joinR _ (joinR _ (joinR _ (joinR _ (joinR _ (joinR _ (joinR _ (joinL ht _)))))))))
-  · rw [Nat.beq_eq.mp band9_eq_p.down] at ht
+  · rw [Nat.beq_eq.mp band9_eq] at ht
     exact (joinR _ (joinR _ (joinR _ (joinR _ (joinR _ (joinR _ (joinR _ (joinR _ (joinR _ ht)))))))))
 
 end Collapse7
@@ -789,288 +789,27 @@ namespace Collapse7
 open OMA.S_oeis_a293929
 
 def uMask : ℕ := eval% Nat.land normed5 (low 1260000)
-noncomputable def u_eq_p : PLift (Nat.beq (Nat.land normed5 (low 1260000)) uMask = true) := ⟨by decide +kernel⟩
+theorem u_eq : Nat.beq (Nat.land normed5 (low 1260000)) uMask = true := by decide +kernel
 
-def low100k : ℕ := eval% low 100000
-noncomputable def low100k_eq_p : PLift (Nat.beq (low 100000) low100k = true) := ⟨by decide +kernel⟩
+def eight (v : ℕ) : ℕ :=
+  Nat.land (Nat.shiftRight mixed (Nat.mul 10 (Nat.sub 1226000 (Nat.div v 9)))) (low 1031001)
 
-def mx0 : ℕ := eval% Nat.land (Nat.shiftRight mixed 0) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx0_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 0) (low 520000)) mx0 = true) := ⟨by decide +kernel⟩
-def mx1 : ℕ := eval% Nat.land (Nat.shiftRight mixed 420000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx1_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 420000) (low 520000)) mx1 = true) := ⟨by decide +kernel⟩
-def mx2 : ℕ := eval% Nat.land (Nat.shiftRight mixed 840000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx2_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 840000) (low 520000)) mx2 = true) := ⟨by decide +kernel⟩
-def mx3 : ℕ := eval% Nat.land (Nat.shiftRight mixed 1260000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx3_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 1260000) (low 520000)) mx3 = true) := ⟨by decide +kernel⟩
-def mx4 : ℕ := eval% Nat.land (Nat.shiftRight mixed 1680000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx4_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 1680000) (low 520000)) mx4 = true) := ⟨by decide +kernel⟩
-def mx5 : ℕ := eval% Nat.land (Nat.shiftRight mixed 2100000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx5_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 2100000) (low 520000)) mx5 = true) := ⟨by decide +kernel⟩
-def mx6 : ℕ := eval% Nat.land (Nat.shiftRight mixed 2520000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx6_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 2520000) (low 520000)) mx6 = true) := ⟨by decide +kernel⟩
-def mx7 : ℕ := eval% Nat.land (Nat.shiftRight mixed 2940000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx7_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 2940000) (low 520000)) mx7 = true) := ⟨by decide +kernel⟩
-def mx8 : ℕ := eval% Nat.land (Nat.shiftRight mixed 3360000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx8_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 3360000) (low 520000)) mx8 = true) := ⟨by decide +kernel⟩
-def mx9 : ℕ := eval% Nat.land (Nat.shiftRight mixed 3780000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx9_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 3780000) (low 520000)) mx9 = true) := ⟨by decide +kernel⟩
-def mx10 : ℕ := eval% Nat.land (Nat.shiftRight mixed 4200000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx10_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 4200000) (low 520000)) mx10 = true) := ⟨by decide +kernel⟩
-def mx11 : ℕ := eval% Nat.land (Nat.shiftRight mixed 4620000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx11_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 4620000) (low 520000)) mx11 = true) := ⟨by decide +kernel⟩
-def mx12 : ℕ := eval% Nat.land (Nat.shiftRight mixed 5040000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx12_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 5040000) (low 520000)) mx12 = true) := ⟨by decide +kernel⟩
-def mx13 : ℕ := eval% Nat.land (Nat.shiftRight mixed 5460000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx13_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 5460000) (low 520000)) mx13 = true) := ⟨by decide +kernel⟩
-def mx14 : ℕ := eval% Nat.land (Nat.shiftRight mixed 5880000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx14_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 5880000) (low 520000)) mx14 = true) := ⟨by decide +kernel⟩
-def mx15 : ℕ := eval% Nat.land (Nat.shiftRight mixed 6300000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx15_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 6300000) (low 520000)) mx15 = true) := ⟨by decide +kernel⟩
-def mx16 : ℕ := eval% Nat.land (Nat.shiftRight mixed 6720000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx16_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 6720000) (low 520000)) mx16 = true) := ⟨by decide +kernel⟩
-def mx17 : ℕ := eval% Nat.land (Nat.shiftRight mixed 7140000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx17_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 7140000) (low 520000)) mx17 = true) := ⟨by decide +kernel⟩
-def mx18 : ℕ := eval% Nat.land (Nat.shiftRight mixed 7560000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx18_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 7560000) (low 520000)) mx18 = true) := ⟨by decide +kernel⟩
-def mx19 : ℕ := eval% Nat.land (Nat.shiftRight mixed 7980000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx19_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 7980000) (low 520000)) mx19 = true) := ⟨by decide +kernel⟩
-def mx20 : ℕ := eval% Nat.land (Nat.shiftRight mixed 8400000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx20_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 8400000) (low 520000)) mx20 = true) := ⟨by decide +kernel⟩
-def mx21 : ℕ := eval% Nat.land (Nat.shiftRight mixed 8820000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx21_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 8820000) (low 520000)) mx21 = true) := ⟨by decide +kernel⟩
-def mx22 : ℕ := eval% Nat.land (Nat.shiftRight mixed 9240000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx22_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 9240000) (low 520000)) mx22 = true) := ⟨by decide +kernel⟩
-def mx23 : ℕ := eval% Nat.land (Nat.shiftRight mixed 9660000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx23_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 9660000) (low 520000)) mx23 = true) := ⟨by decide +kernel⟩
-def mx24 : ℕ := eval% Nat.land (Nat.shiftRight mixed 10080000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx24_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 10080000) (low 520000)) mx24 = true) := ⟨by decide +kernel⟩
-def mx25 : ℕ := eval% Nat.land (Nat.shiftRight mixed 10500000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx25_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 10500000) (low 520000)) mx25 = true) := ⟨by decide +kernel⟩
-def mx26 : ℕ := eval% Nat.land (Nat.shiftRight mixed 10920000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx26_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 10920000) (low 520000)) mx26 = true) := ⟨by decide +kernel⟩
-def mx27 : ℕ := eval% Nat.land (Nat.shiftRight mixed 11340000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx27_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 11340000) (low 520000)) mx27 = true) := ⟨by decide +kernel⟩
-def mx28 : ℕ := eval% Nat.land (Nat.shiftRight mixed 11760000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx28_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 11760000) (low 520000)) mx28 = true) := ⟨by decide +kernel⟩
-def mx29 : ℕ := eval% Nat.land (Nat.shiftRight mixed 12180000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx29_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 12180000) (low 520000)) mx29 = true) := ⟨by decide +kernel⟩
-def mx30 : ℕ := eval% Nat.land (Nat.shiftRight mixed 12600000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx30_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 12600000) (low 520000)) mx30 = true) := ⟨by decide +kernel⟩
-def mx31 : ℕ := eval% Nat.land (Nat.shiftRight mixed 13020000) (low 520000)
-set_option maxHeartbeats 20000000 in
-noncomputable def mx31_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight mixed 13020000) (low 520000)) mx31 = true) := ⟨by decide +kernel⟩
-
-def mxChunk (c : ℕ) : ℕ := (if Nat.ble c 15 then (if Nat.ble c 7 then (if Nat.ble c 3 then (if Nat.ble c 1 then (if Nat.ble c 0 then mx0 else mx1) else (if Nat.ble c 2 then mx2 else mx3)) else (if Nat.ble c 5 then (if Nat.ble c 4 then mx4 else mx5) else (if Nat.ble c 6 then mx6 else mx7))) else (if Nat.ble c 11 then (if Nat.ble c 9 then (if Nat.ble c 8 then mx8 else mx9) else (if Nat.ble c 10 then mx10 else mx11)) else (if Nat.ble c 13 then (if Nat.ble c 12 then mx12 else mx13) else (if Nat.ble c 14 then mx14 else mx15)))) else (if Nat.ble c 23 then (if Nat.ble c 19 then (if Nat.ble c 17 then (if Nat.ble c 16 then mx16 else mx17) else (if Nat.ble c 18 then mx18 else mx19)) else (if Nat.ble c 21 then (if Nat.ble c 20 then mx20 else mx21) else (if Nat.ble c 22 then mx22 else mx23))) else (if Nat.ble c 27 then (if Nat.ble c 25 then (if Nat.ble c 24 then mx24 else mx25) else (if Nat.ble c 26 then mx26 else mx27)) else (if Nat.ble c 29 then (if Nat.ble c 28 then mx28 else mx29) else (if Nat.ble c 30 then mx30 else mx31)))))
-
-theorem mxChunk_eq {c : ℕ} (hc : c < 32) :
-    Nat.land (Nat.shiftRight mixed (Nat.mul c 420000)) (low 520000) = mxChunk c := by
-  interval_cases c
-  · exact Nat.beq_eq.mp mx0_eq_p.down
-  · exact Nat.beq_eq.mp mx1_eq_p.down
-  · exact Nat.beq_eq.mp mx2_eq_p.down
-  · exact Nat.beq_eq.mp mx3_eq_p.down
-  · exact Nat.beq_eq.mp mx4_eq_p.down
-  · exact Nat.beq_eq.mp mx5_eq_p.down
-  · exact Nat.beq_eq.mp mx6_eq_p.down
-  · exact Nat.beq_eq.mp mx7_eq_p.down
-  · exact Nat.beq_eq.mp mx8_eq_p.down
-  · exact Nat.beq_eq.mp mx9_eq_p.down
-  · exact Nat.beq_eq.mp mx10_eq_p.down
-  · exact Nat.beq_eq.mp mx11_eq_p.down
-  · exact Nat.beq_eq.mp mx12_eq_p.down
-  · exact Nat.beq_eq.mp mx13_eq_p.down
-  · exact Nat.beq_eq.mp mx14_eq_p.down
-  · exact Nat.beq_eq.mp mx15_eq_p.down
-  · exact Nat.beq_eq.mp mx16_eq_p.down
-  · exact Nat.beq_eq.mp mx17_eq_p.down
-  · exact Nat.beq_eq.mp mx18_eq_p.down
-  · exact Nat.beq_eq.mp mx19_eq_p.down
-  · exact Nat.beq_eq.mp mx20_eq_p.down
-  · exact Nat.beq_eq.mp mx21_eq_p.down
-  · exact Nat.beq_eq.mp mx22_eq_p.down
-  · exact Nat.beq_eq.mp mx23_eq_p.down
-  · exact Nat.beq_eq.mp mx24_eq_p.down
-  · exact Nat.beq_eq.mp mx25_eq_p.down
-  · exact Nat.beq_eq.mp mx26_eq_p.down
-  · exact Nat.beq_eq.mp mx27_eq_p.down
-  · exact Nat.beq_eq.mp mx28_eq_p.down
-  · exact Nat.beq_eq.mp mx29_eq_p.down
-  · exact Nat.beq_eq.mp mx30_eq_p.down
-  · exact Nat.beq_eq.mp mx31_eq_p.down
-
-def um0 : ℕ := eval% Nat.land (Nat.shiftRight uMask 0) (low 260000)
-noncomputable def um0_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight uMask 0) (low 260000)) um0 = true) := ⟨by decide +kernel⟩
-def um1 : ℕ := eval% Nat.land (Nat.shiftRight uMask 160000) (low 260000)
-noncomputable def um1_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight uMask 160000) (low 260000)) um1 = true) := ⟨by decide +kernel⟩
-def um2 : ℕ := eval% Nat.land (Nat.shiftRight uMask 320000) (low 260000)
-noncomputable def um2_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight uMask 320000) (low 260000)) um2 = true) := ⟨by decide +kernel⟩
-def um3 : ℕ := eval% Nat.land (Nat.shiftRight uMask 480000) (low 260000)
-noncomputable def um3_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight uMask 480000) (low 260000)) um3 = true) := ⟨by decide +kernel⟩
-def um4 : ℕ := eval% Nat.land (Nat.shiftRight uMask 640000) (low 260000)
-noncomputable def um4_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight uMask 640000) (low 260000)) um4 = true) := ⟨by decide +kernel⟩
-def um5 : ℕ := eval% Nat.land (Nat.shiftRight uMask 800000) (low 260000)
-noncomputable def um5_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight uMask 800000) (low 260000)) um5 = true) := ⟨by decide +kernel⟩
-def um6 : ℕ := eval% Nat.land (Nat.shiftRight uMask 960000) (low 260000)
-noncomputable def um6_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight uMask 960000) (low 260000)) um6 = true) := ⟨by decide +kernel⟩
-def um7 : ℕ := eval% Nat.land (Nat.shiftRight uMask 1120000) (low 260000)
-noncomputable def um7_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight uMask 1120000) (low 260000)) um7 = true) := ⟨by decide +kernel⟩
-
-def umChunk (c : ℕ) : ℕ := (if Nat.ble c 3 then (if Nat.ble c 1 then (if Nat.ble c 0 then um0 else um1) else (if Nat.ble c 2 then um2 else um3)) else (if Nat.ble c 5 then (if Nat.ble c 4 then um4 else um5) else (if Nat.ble c 6 then um6 else um7)))
-
-theorem umChunk_eq {c : ℕ} (hc : c < 8) :
-    Nat.land (Nat.shiftRight uMask (Nat.mul c 160000)) (low 260000) = umChunk c := by
-  interval_cases c
-  · exact Nat.beq_eq.mp um0_eq_p.down
-  · exact Nat.beq_eq.mp um1_eq_p.down
-  · exact Nat.beq_eq.mp um2_eq_p.down
-  · exact Nat.beq_eq.mp um3_eq_p.down
-  · exact Nat.beq_eq.mp um4_eq_p.down
-  · exact Nat.beq_eq.mp um5_eq_p.down
-  · exact Nat.beq_eq.mp um6_eq_p.down
-  · exact Nat.beq_eq.mp um7_eq_p.down
-
-def skA0 : ℕ := eval% Nat.land skip0 (low 624288)
-noncomputable def skA0_eq_p : PLift (Nat.beq (Nat.land skip0 (low 624288)) skA0 = true) := ⟨by decide +kernel⟩
-def skB0 : ℕ := eval% Nat.shiftRight skip0 524288
-noncomputable def skB0_eq_p : PLift (Nat.beq (Nat.shiftRight skip0 524288) skB0 = true) := ⟨by decide +kernel⟩
-def skA1 : ℕ := eval% Nat.land skip1 (low 624288)
-noncomputable def skA1_eq_p : PLift (Nat.beq (Nat.land skip1 (low 624288)) skA1 = true) := ⟨by decide +kernel⟩
-def skB1 : ℕ := eval% Nat.shiftRight skip1 524288
-noncomputable def skB1_eq_p : PLift (Nat.beq (Nat.shiftRight skip1 524288) skB1 = true) := ⟨by decide +kernel⟩
-def skA2 : ℕ := eval% Nat.land skip2 (low 624288)
-noncomputable def skA2_eq_p : PLift (Nat.beq (Nat.land skip2 (low 624288)) skA2 = true) := ⟨by decide +kernel⟩
-def skB2 : ℕ := eval% Nat.shiftRight skip2 524288
-noncomputable def skB2_eq_p : PLift (Nat.beq (Nat.shiftRight skip2 524288) skB2 = true) := ⟨by decide +kernel⟩
-def skA3 : ℕ := eval% Nat.land skip3 (low 624288)
-noncomputable def skA3_eq_p : PLift (Nat.beq (Nat.land skip3 (low 624288)) skA3 = true) := ⟨by decide +kernel⟩
-def skB3 : ℕ := eval% Nat.shiftRight skip3 524288
-noncomputable def skB3_eq_p : PLift (Nat.beq (Nat.shiftRight skip3 524288) skB3 = true) := ⟨by decide +kernel⟩
-def skA4 : ℕ := eval% Nat.land skip4 (low 624288)
-noncomputable def skA4_eq_p : PLift (Nat.beq (Nat.land skip4 (low 624288)) skA4 = true) := ⟨by decide +kernel⟩
-def skB4 : ℕ := eval% Nat.shiftRight skip4 524288
-noncomputable def skB4_eq_p : PLift (Nat.beq (Nat.shiftRight skip4 524288) skB4 = true) := ⟨by decide +kernel⟩
-def skA5 : ℕ := eval% Nat.land skip5 (low 624288)
-noncomputable def skA5_eq_p : PLift (Nat.beq (Nat.land skip5 (low 624288)) skA5 = true) := ⟨by decide +kernel⟩
-def skB5 : ℕ := eval% Nat.shiftRight skip5 524288
-noncomputable def skB5_eq_p : PLift (Nat.beq (Nat.shiftRight skip5 524288) skB5 = true) := ⟨by decide +kernel⟩
-def skA6 : ℕ := eval% Nat.land skip6 (low 624288)
-noncomputable def skA6_eq_p : PLift (Nat.beq (Nat.land skip6 (low 624288)) skA6 = true) := ⟨by decide +kernel⟩
-def skB6 : ℕ := eval% Nat.shiftRight skip6 524288
-noncomputable def skB6_eq_p : PLift (Nat.beq (Nat.shiftRight skip6 524288) skB6 = true) := ⟨by decide +kernel⟩
-def skA7 : ℕ := eval% Nat.land skip7 (low 624288)
-noncomputable def skA7_eq_p : PLift (Nat.beq (Nat.land skip7 (low 624288)) skA7 = true) := ⟨by decide +kernel⟩
-def skB7 : ℕ := eval% Nat.shiftRight skip7 524288
-noncomputable def skB7_eq_p : PLift (Nat.beq (Nat.shiftRight skip7 524288) skB7 = true) := ⟨by decide +kernel⟩
-def skA8 : ℕ := eval% Nat.land skip8 (low 624288)
-noncomputable def skA8_eq_p : PLift (Nat.beq (Nat.land skip8 (low 624288)) skA8 = true) := ⟨by decide +kernel⟩
-def skB8 : ℕ := eval% Nat.shiftRight skip8 524288
-noncomputable def skB8_eq_p : PLift (Nat.beq (Nat.shiftRight skip8 524288) skB8 = true) := ⟨by decide +kernel⟩
-def skA9 : ℕ := eval% Nat.land skip9 (low 624288)
-noncomputable def skA9_eq_p : PLift (Nat.beq (Nat.land skip9 (low 624288)) skA9 = true) := ⟨by decide +kernel⟩
-def skB9 : ℕ := eval% Nat.shiftRight skip9 524288
-noncomputable def skB9_eq_p : PLift (Nat.beq (Nat.shiftRight skip9 524288) skB9 = true) := ⟨by decide +kernel⟩
-def skA10 : ℕ := eval% Nat.land skip10 (low 624288)
-noncomputable def skA10_eq_p : PLift (Nat.beq (Nat.land skip10 (low 624288)) skA10 = true) := ⟨by decide +kernel⟩
-def skB10 : ℕ := eval% Nat.shiftRight skip10 524288
-noncomputable def skB10_eq_p : PLift (Nat.beq (Nat.shiftRight skip10 524288) skB10 = true) := ⟨by decide +kernel⟩
-
-def lanesA (i : ℕ) : ℕ := (if Nat.ble i 5 then (if Nat.ble i 2 then (if Nat.ble i 1 then (if Nat.ble i 0 then skA0 else skA1) else skA2) else (if Nat.ble i 4 then (if Nat.ble i 3 then skA3 else skA4) else skA5)) else (if Nat.ble i 8 then (if Nat.ble i 7 then (if Nat.ble i 6 then skA6 else skA7) else skA8) else (if Nat.ble i 9 then skA9 else skA10)))
-def lanesB (i : ℕ) : ℕ := (if Nat.ble i 5 then (if Nat.ble i 2 then (if Nat.ble i 1 then (if Nat.ble i 0 then skB0 else skB1) else skB2) else (if Nat.ble i 4 then (if Nat.ble i 3 then skB3 else skB4) else skB5)) else (if Nat.ble i 8 then (if Nat.ble i 7 then (if Nat.ble i 6 then skB6 else skB7) else skB8) else (if Nat.ble i 9 then skB9 else skB10)))
-
-theorem lanesA_eq {d : ℕ} (hd : d < 11) : Nat.land (lanes d) (low 624288) = lanesA d := by
-  interval_cases d
-  · exact Nat.beq_eq.mp skA0_eq_p.down
-  · exact Nat.beq_eq.mp skA1_eq_p.down
-  · exact Nat.beq_eq.mp skA2_eq_p.down
-  · exact Nat.beq_eq.mp skA3_eq_p.down
-  · exact Nat.beq_eq.mp skA4_eq_p.down
-  · exact Nat.beq_eq.mp skA5_eq_p.down
-  · exact Nat.beq_eq.mp skA6_eq_p.down
-  · exact Nat.beq_eq.mp skA7_eq_p.down
-  · exact Nat.beq_eq.mp skA8_eq_p.down
-  · exact Nat.beq_eq.mp skA9_eq_p.down
-  · exact Nat.beq_eq.mp skA10_eq_p.down
-
-theorem lanesB_eq {d : ℕ} (hd : d < 11) : Nat.shiftRight (lanes d) 524288 = lanesB d := by
-  interval_cases d
-  · exact Nat.beq_eq.mp skB0_eq_p.down
-  · exact Nat.beq_eq.mp skB1_eq_p.down
-  · exact Nat.beq_eq.mp skB2_eq_p.down
-  · exact Nat.beq_eq.mp skB3_eq_p.down
-  · exact Nat.beq_eq.mp skB4_eq_p.down
-  · exact Nat.beq_eq.mp skB5_eq_p.down
-  · exact Nat.beq_eq.mp skB6_eq_p.down
-  · exact Nat.beq_eq.mp skB7_eq_p.down
-  · exact Nat.beq_eq.mp skB8_eq_p.down
-  · exact Nat.beq_eq.mp skB9_eq_p.down
-  · exact Nat.beq_eq.mp skB10_eq_p.down
-
-def sliceM (sh : ℕ) : ℕ :=
-  Nat.shiftRight (mxChunk (Nat.div sh 420000)) (Nat.mod sh 420000)
-
-def sliceU (sh : ℕ) : ℕ :=
-  Nat.shiftRight (umChunk (Nat.div sh 160000)) (Nat.mod sh 160000)
-
-def sliceL (d sh : ℕ) : ℕ :=
-  if Nat.ble sh 524287 then Nat.shiftRight (lanesA d) sh
-  else Nat.shiftRight (lanesB d) (Nat.sub sh 524288)
-
-def window (v sh8 r : ℕ) : ℕ :=
+def window (v e r : ℕ) : ℕ :=
   let z := Nat.sub v (Nat.mul 100000 r)
-  let lo := Nat.sub z 99999
-  if Nat.ble 1031001 lo then 0 else
-  let hi0 := Nat.add z 1
-  let hi := if Nat.ble hi0 1031001 then hi0 else 1031001
-  let w := Nat.sub hi lo
-  let m := if Nat.beq w 100000 then low100k else low w
-  let e := Nat.land (sliceM (Nat.add sh8 lo)) m
-  if Nat.beq e 0 then 0 else
-  let shu := Nat.add (Nat.div (Nat.sub v (Nat.mul 999999 (Nat.div r 10))) 9) lo
-  let eu := Nat.land e (sliceU shu)
-  if Nat.beq eu 0 then 0 else
   let s := Nat.add z r
-  let shp := Nat.add (Nat.div s 99) lo
-  let eup := Nat.land eu (sliceL (Nat.mod (Nat.div s 9) 11) shp)
-  Nat.shiftLeft eup lo
+  let p := Nat.shiftRight (lanes (Nat.mod (Nat.div s 9) 11)) (Nat.div s 99)
+  let u := Nat.shiftRight uMask (Nat.div (Nat.sub v (Nat.mul 999999 (Nat.div r 10))) 9)
+  let lo := Nat.sub z 99999
+  let hi := Nat.add z 1
+  Nat.land (Nat.land (Nat.land u p) e) (Nat.xor (low hi) (low lo))
 
-def windows (v sh8 : ℕ) : ℕ → ℕ
+def windows (v e : ℕ) : ℕ → ℕ
 | 0 => 0
 | j+1 =>
   let r := Nat.sub (Nat.div v 100000) j
-  Nat.lor (window v sh8 r) (windows v sh8 j)
+  Nat.lor (window v e r) (windows v e j)
 
-def row (v : ℕ) := windows v (Nat.mul 10 (Nat.sub 1226000 (Nat.div v 9))) 12
+def row (v : ℕ) := windows v (eight v) 12
 
 /-- The two middle folds enforce the residue before the row tests. -/
 theorem origin {x : ℕ} (hx : x ≤ 10310000000000) (hh : hard 6 x) :
@@ -1079,62 +818,30 @@ theorem origin {x : ℕ} (hx : x ≤ 10310000000000) (hh : hard 6 x) :
   have h := hard_fold hh (show decimal 10000000 from ⟨7, by decide, rfl⟩)
   have he := residue (lt_trans ht (by decide)) h
   rw [folded_nine (by decide : 10000000%9=1)] at he
-  exact ⟨he, ht, raw5_spec_p.down _ (lt_trans ht (by decide)) (by simp) h⟩
+  exact ⟨he, ht, raw5_spec _ (lt_trans ht (by decide)) (by simp) h⟩
 
-theorem sliceM_hit {sh j : ℕ} (hsh : sh / 420000 < 32) (hj : j < 100000)
-    (hm : hit mixed (sh + j)) : hit (sliceM sh) j := by
-  change hit (Nat.shiftRight (mxChunk (sh / 420000)) (sh % 420000)) j
-  rw [← mxChunk_eq hsh]
-  refine pull (meet (pull hm _ ?_) (low_iff.mpr ?_)) _ rfl
-  · change sh + j = (j + sh % 420000) + (sh / 420000) * 420000
-    have := Nat.div_add_mod sh 420000
+theorem eight_ok {x : ℕ} (hx : x ≤ 10310000000000) (hh : hard 6 x) :
+    hit (eight (foldD 10000000 x)) (x/10000000) := by
+  obtain ⟨hr, hv, -⟩ := origin hx hh
+  have ht := hard_fold hh (show decimal 100000000 from ⟨8, by decide, rfl⟩)
+  let v := foldD 10000000 x
+  let k := x / 10000000
+  let i := 1226000 - v/9 + k/10
+  have he : foldD 100000000 x / 9 + i = 1226000 + 1111111*(k%10) := by
+    change (x/100000000+x%100000000)/9 +
+      (1226000-(x/10000000+x%10000000)/9 + (x/10000000)/10) = 1226000+1111111*((x/10000000)%10)
     omega
-  · have := Nat.mod_lt sh (by decide : 0 < 420000)
-    omega
+  have ht' := mixed_bit (show foldD 100000000 x < 104200000 by
+      change x/100000000+x%100000000 < _;omega)
+    ((folded_nine (by decide : 100000000%9=1)).trans hr) ht (Nat.mod_lt _ (by decide : 0 < 10))
+    (by unfold i k;omega : i < 2097152) he
+  refine meet (pull ht' _ ?_) (low_iff.mpr (by omega))
+  change 10*i+k%10=k+10*(1226000-v/9)
+  unfold i
+  omega
 
-theorem sliceU_hit {sh j : ℕ} (hsh : sh / 160000 < 8) (hj : j < 100000)
-    (hu : hit uMask (sh + j)) : hit (sliceU sh) j := by
-  change hit (Nat.shiftRight (umChunk (sh / 160000)) (sh % 160000)) j
-  rw [← umChunk_eq hsh]
-  refine pull (meet (pull hu _ ?_) (low_iff.mpr ?_)) _ rfl
-  · change sh + j = (j + sh % 160000) + (sh / 160000) * 160000
-    have := Nat.div_add_mod sh 160000
-    omega
-  · have := Nat.mod_lt sh (by decide : 0 < 160000)
-    omega
-
-theorem sliceL_hit {d sh j : ℕ} (hd : d < 11) (hj : j < 100000)
-    (hl : hit (lanes d) (sh + j)) : hit (sliceL d sh) j := by
-  unfold sliceL
-  split
-  · rename_i hle
-    have hlt : sh ≤ 524287 := Nat.ble_eq.mp hle
-    rw [← lanesA_eq hd]
-    exact pull (meet hl (low_iff.mpr (by omega))) _ (by omega)
-  · rename_i hgt
-    have hge : 524288 ≤ sh := by
-      have : ¬ (sh ≤ 524287) := fun h => hgt (Nat.ble_eq.mpr h)
-      omega
-    change hit (Nat.shiftRight (lanesB d) (sh - 524288)) j
-    rw [← lanesB_eq hd]
-    exact pull (pull hl 524288 (j := sh - 524288 + j) (by omega)) _ (by omega)
-
-theorem hit_ne_zero {m j : ℕ} (h : hit m j) : Nat.beq m 0 = false := by
-  cases hm : Nat.beq m 0 with
-  | false => rfl
-  | true =>
-    have h0 := Nat.beq_eq.mp hm
-    subst h0
-    have : (0 : ℕ).testBit j = false := by simp
-    exact absurd (this.symm.trans h) Bool.false_ne_true
-
-theorem hit_nz_branch {e r k j : ℕ} (he : hit e j) (hr : hit r k) :
-    hit (if Nat.beq e 0 then 0 else r) k := by
-  rw [hit_ne_zero he]
-  exact hr
-
-theorem windows_ok {v sh8 r k j : ℕ} (hr : r ≤ v/100000) (hj : v/100000 < r+j)
-    (hh : hit (window v sh8 r) k) : hit (windows v sh8 j) k := by
+theorem windows_ok {v e r k j : ℕ} (hr : r ≤ v/100000) (hj : v/100000 < r+j)
+    (hh : hit (window v e r) k) : hit (windows v e j) k := by
   induction j with
   | zero => omega
   | succ j ih =>
@@ -1147,85 +854,42 @@ theorem windows_ok {v sh8 r k j : ℕ} (hr : r ≤ v/100000) (hj : v/100000 < r+
 
 theorem row_ok {x : ℕ} (hx : x ≤ 10310000000000) (hh : hard 6 x) :
     hit (row (foldD 10000000 x)) (x/10000000) := by
-  obtain ⟨hr, hv, -⟩ := origin hx hh
+  obtain ⟨hr,hv,-⟩ := origin hx hh
   let v := foldD 10000000 x
   let r := (x % 10000000) / 100000
   let k := x / 10000000
-  let z := v - 100000 * r
-  let s := z + r
-  let lo := z - 99999
-  let sh8 := 10 * (1226000 - v / 9)
-  have hv' : v = k + x % 10000000 := rfl
-  have hk_lt : k < 1031001 := by dsimp only [k]; omega
-  have hz : k ≤ z ∧ z < k + 100000 := by dsimp only [z, r, k] at *; omega
-  have hr' : r ≤ v / 100000 ∧ v / 100000 < r + 12 := by dsimp only [r, k] at *; omega
-  have hlo : lo ≤ k ∧ k - lo < 100000 := by dsimp only [lo]; omega
-  have hlo_lt : lo < 1031001 := by omega
+  let z := v - 100000*r
+  let s := z+r
+  have hv' : v = k+x%10000000 := rfl
+  have hz : k ≤ z ∧ z < k+100000 := by dsimp only [z,r,k] at *;omega
+  have hr' : r ≤ v/100000 ∧ v/100000 < r+12 := by dsimp only [r,k] at *;omega
   apply windows_ok hr'.1 hr'.2
-  have ht8 := hard_fold hh (show decimal 100000000 from ⟨8, by decide, rfl⟩)
-  let i8 := 1226000 - v / 9 + k / 10
-  have he8 : foldD 100000000 x / 9 + i8 = 1226000 + 1111111 * (k % 10) := by
-    change (x / 100000000 + x % 100000000) / 9 +
-      (1226000 - (x / 10000000 + x % 10000000) / 9 + (x / 10000000) / 10) =
-      1226000 + 1111111 * ((x / 10000000) % 10)
-    omega
-  have hm8 : hit mixed (sh8 + lo + (k - lo)) := by
-    have ht' := mixed_bit (show foldD 100000000 x < 104200000 by
-        change x / 100000000 + x % 100000000 < _; omega)
-      ((folded_nine (by decide : 100000000 % 9 = 1)).trans hr) ht8 (Nat.mod_lt _ (by decide : 0 < 10))
-      (by unfold i8 k; omega : i8 < 2097152) he8
-    rwa [show 10 * i8 + k % 10 = sh8 + lo + (k - lo) by unfold i8 sh8; omega] at ht'
-  have hsm : hit (sliceM (sh8 + lo)) (k - lo) :=
-    sliceM_hit (by dsimp only [sh8]; omega) hlo.2 hm8
-  let g := foldD 1000000 x
-  have he' : g = 9 * k + (v - 999999 * (r / 10)) := by
-    change x / 1000000 + x % 1000000 = 9 * k + (v - 999999 * (r / 10))
-    dsimp only [r, k] at *
-    omega
-  have hg : g < 11310000 := by change x / 1000000 + x % 1000000 < _; omega
-  have hu := normed5_spec_p.down g (by omega) (fun _ => (folded_nine (by decide : 1000000 % 9 = 1)).trans hr)
-    (hard_fold hh ⟨6, by decide, rfl⟩)
-  have hu' : hit uMask (g / 9) := by
-    rw [← Nat.beq_eq.mp u_eq_p.down]
-    exact meet hu (low_iff.mpr (by omega))
-  have hshu_eq : (v - 999999 * (r / 10)) / 9 + lo + (k - lo) = g / 9 := by omega
-  have hsu : hit (sliceU ((v - 999999 * (r / 10)) / 9 + lo)) (k - lo) :=
-    sliceU_hit (by omega) hlo.2 (hshu_eq.symm ▸ hu')
   let f := foldD 100000 x
-  have he : f = 99 * k + s := by
-    change x / 100000 + x % 100000 = 99 * k + s
-    dsimp only [s, z, r, k] at *
+  let g := foldD 1000000 x
+  have he : f = 99*k+s := by
+    change x/100000+x%100000=99*k+s
+    dsimp only [s,z,r,k] at *
     omega
-  have hf : f < 104200000 := by change x / 100000 + x % 100000 < _; omega
-  have hp := lanes_bit hf ((folded_nine (by decide : 100000 % 9 = 1)).trans hr)
-    (hard_fold hh ⟨5, by decide, rfl⟩) (i := k + s / 99) (d := s / 9 % 11) (by omega) (by omega) (by omega)
-  have hsl : hit (sliceL (s / 9 % 11) (s / 99 + lo)) (k - lo) :=
-    sliceL_hit (Nat.mod_lt _ (by decide : 0 < 11)) hlo.2
-      (by rwa [show k + s / 99 = s / 99 + lo + (k - lo) by omega] at hp)
-  have hnot_out : Nat.ble 1031001 lo = false := by
-    cases hb : Nat.ble 1031001 lo with
-    | false => rfl
-    | true => have := Nat.ble_eq.mp hb; omega
-  let hi := if Nat.ble (z + 1) 1031001 = true then z + 1 else 1031001
-  have hhi : k < hi := by
-    dsimp only [hi]
-    split
-    · omega
-    · exact hk_lt
-  have hmask : hit (if Nat.beq (hi - lo) 100000 = true then low100k else low (hi - lo)) (k - lo) := by
-    split
-    · rename_i heq
-      have h100 := Nat.beq_eq.mp heq
-      rw [← Nat.beq_eq.mp low100k_eq_p.down]
-      exact low_iff.mpr (by omega)
-    · exact low_iff.mpr (by omega)
-  have he_hit := meet hsm hmask
-  have heu_hit := meet he_hit hsu
-  have heup_hit := push (meet heu_hit hsl) lo (by omega : k = (k - lo) + lo)
-  unfold window
-  change hit (if Nat.ble 1031001 lo = true then 0 else _) k
-  rw [hnot_out, if_neg Bool.false_ne_true]
-  exact hit_nz_branch he_hit (hit_nz_branch heu_hit heup_hit)
+  have he' : g = 9*k+(v-999999*(r/10)) := by
+    change x/1000000+x%1000000=9*k+(v-999999*(r/10))
+    dsimp only [r,k] at *
+    omega
+  have hf : f < 104200000 := by change x/100000+x%100000 < _;omega
+  have hg : g < 11310000 := by change x/1000000+x%1000000 < _;omega
+  have hp := lanes_bit hf ((folded_nine (by decide : 100000%9=1)).trans hr)
+    (hard_fold hh ⟨5,by decide,rfl⟩) (i:=k+s/99) (d:=s/9%11) (by omega) (by omega) (by omega)
+  have hu := normed5_spec g (by omega) (fun _ => (folded_nine (by decide : 1000000%9=1)).trans hr)
+    (hard_fold hh ⟨6,by decide,rfl⟩)
+  have hu' : hit uMask (g/9) := by
+    rw [← Nat.beq_eq.mp u_eq]
+    exact meet hu (low_iff.mpr (by omega))
+  refine meet (meet (meet (pull hu' _ ?_) (pull hp _ rfl)) (eight_ok hx hh)) ?_
+  · change g/9 = k+(v-999999*(r/10))/9
+    omega
+  · change hit ((low (z+1)) ^^^ (low (z-99999))) k
+    rw [hit, Nat.testBit_xor, (show (low (z+1)).testBit k = true from low_iff.mpr (by omega))]
+    have hn : (low (z-99999)).testBit k ≠ true := fun h => (by have := low_iff.mp h;omega)
+    simp [Bool.eq_false_iff.mpr hn]
 
 end Collapse7
 
@@ -1436,17 +1100,17 @@ theorem hit_nz {i m : ℕ} (hh : hit m i) :
   rw [Nat.beq_eq.mp h] at ht
   exact Bool.false_ne_true ht
 
-noncomputable def short₄_eq_p : PLift (Nat.beq (Nat.land normed4 (low 15000)) short₄ = true) := ⟨by decide +kernel⟩
+theorem short₄_eq : Nat.beq (Nat.land normed4 (low 15000)) short₄ = true := by decide +kernel
 
 theorem consult_false {z : ℕ} (hz : z ≤ 10599999) (hr : z%9=1) (hh : hard 4 z) :
     consult z ≠ true := by
-  have h : hit normed4 (z/9) := normed4_spec_p.down _ (by omega) (fun _ => hr) hh
+  have h : hit normed4 (z/9) := normed4_spec _ (by omega) (fun _ => hr) hh
   unfold consult
   dsimp only
   split
   · rename_i he
     apply hit_nz
-    rw [← Nat.beq_eq.mp short₄_eq_p.down]
+    rw [← Nat.beq_eq.mp short₄_eq]
     exact meet h (low_iff.mpr (Nat.lt_succ_of_le (Nat.ble_eq.mp he)))
   · exact hit_nz h
 
@@ -1533,9 +1197,6 @@ theorem region {l h : ℕ} {t : List (ℕ × ℕ × ℕ)} (hc : valid l h t = tr
     omega
   exact he ▸ mask_sound hk (by rwa [he]) (by rwa [he])
 
-noncomputable def combineP {l m h : ℕ} (a : PLift (Region l m)) (b : PLift (Region m h)) : PLift (Region l h) :=
-  ⟨fun x hx hh hl ht => if h : foldD 10000000 x < m then a.down x hx hh hl h else b.down x hx hh (Nat.le_of_not_lt h) ht⟩
-
 theorem combine {l m h : ℕ} (a : Region l m) (b : Region m h) : Region l h := by
   intro x hx hh hl ht
   rcases lt_or_ge (foldD 10000000 x) m with h|h
@@ -1552,1016 +1213,1016 @@ namespace Collapse7
 open OMA.S_oeis_a293929
 
 set_option maxHeartbeats 20000000 in
-noncomputable def Band0 : PLift (Region 0 3028258) := ⟨region (t := eval% gen 0 3028258) (by decide +kernel)⟩
+theorem Band0 : Region 0 3028258 := region (t := eval% gen 0 3028258) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band1 : PLift (Region 3028258 3115270) := ⟨region (t := eval% gen 3028258 3115270) (by decide +kernel)⟩
+theorem Band1 : Region 3028258 3115270 := region (t := eval% gen 3028258 3115270) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band2 : PLift (Region 3115270 3128257) := ⟨region (t := eval% gen 3115270 3128257) (by decide +kernel)⟩
+theorem Band2 : Region 3115270 3128257 := region (t := eval% gen 3115270 3128257) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band3 : PLift (Region 3128257 3168019) := ⟨region (t := eval% gen 3128257 3168019) (by decide +kernel)⟩
+theorem Band3 : Region 3128257 3168019 := region (t := eval% gen 3128257 3168019) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band4 : PLift (Region 3168019 3235051) := ⟨region (t := eval% gen 3168019 3235051) (by decide +kernel)⟩
+theorem Band4 : Region 3168019 3235051 := region (t := eval% gen 3168019 3235051) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band5 : PLift (Region 3235051 3267019) := ⟨region (t := eval% gen 3235051 3267019) (by decide +kernel)⟩
+theorem Band5 : Region 3235051 3267019 := region (t := eval% gen 3235051 3267019) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band6 : PLift (Region 3267019 3334051) := ⟨region (t := eval% gen 3267019 3334051) (by decide +kernel)⟩
+theorem Band6 : Region 3267019 3334051 := region (t := eval% gen 3267019 3334051) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band7 : PLift (Region 3334051 3344239) := ⟨region (t := eval% gen 3334051 3344239) (by decide +kernel)⟩
+theorem Band7 : Region 3334051 3344239 := region (t := eval% gen 3334051 3344239) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band8 : PLift (Region 3344239 3367018) := ⟨region (t := eval% gen 3344239 3367018) (by decide +kernel)⟩
+theorem Band8 : Region 3344239 3367018 := region (t := eval% gen 3344239 3367018) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band9 : PLift (Region 3367018 3444040) := ⟨region (t := eval% gen 3367018 3444040) (by decide +kernel)⟩
+theorem Band9 : Region 3367018 3444040 := region (t := eval% gen 3367018 3444040) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band10 : PLift (Region 3444040 3468115) := ⟨region (t := eval% gen 3444040 3468115) (by decide +kernel)⟩
+theorem Band10 : Region 3444040 3468115 := region (t := eval% gen 3444040 3468115) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band11 : PLift (Region 3468115 3577204) := ⟨region (t := eval% gen 3468115 3577204) (by decide +kernel)⟩
+theorem Band11 : Region 3468115 3577204 := region (t := eval% gen 3468115 3577204) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band12 : PLift (Region 3577204 3718063) := ⟨region (t := eval% gen 3577204 3718063) (by decide +kernel)⟩
+theorem Band12 : Region 3577204 3718063 := region (t := eval% gen 3577204 3718063) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band13 : PLift (Region 3718063 3829744) := ⟨region (t := eval% gen 3718063 3829744) (by decide +kernel)⟩
+theorem Band13 : Region 3718063 3829744 := region (t := eval% gen 3718063 3829744) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band14 : PLift (Region 3829744 4016161) := ⟨region (t := eval% gen 3829744 4016161) (by decide +kernel)⟩
+theorem Band14 : Region 3829744 4016161 := region (t := eval% gen 3829744 4016161) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band15 : PLift (Region 4016161 4027150) := ⟨region (t := eval% gen 4016161 4027150) (by decide +kernel)⟩
+theorem Band15 : Region 4016161 4027150 := region (t := eval% gen 4016161 4027150) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band16 : PLift (Region 4027150 4037437) := ⟨region (t := eval% gen 4027150 4037437) (by decide +kernel)⟩
+theorem Band16 : Region 4027150 4037437 := region (t := eval% gen 4027150 4037437) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band17 : PLift (Region 4037437 4114072) := ⟨region (t := eval% gen 4037437 4114072) (by decide +kernel)⟩
+theorem Band17 : Region 4037437 4114072 := region (t := eval% gen 4037437 4114072) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band18 : PLift (Region 4114072 4117267) := ⟨region (t := eval% gen 4114072 4117267) (by decide +kernel)⟩
+theorem Band18 : Region 4114072 4117267 := region (t := eval% gen 4114072 4117267) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band19 : PLift (Region 4117267 4127158) := ⟨region (t := eval% gen 4117267 4127158) (by decide +kernel)⟩
+theorem Band19 : Region 4117267 4127158 := region (t := eval% gen 4117267 4127158) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band20 : PLift (Region 4127158 4138345) := ⟨region (t := eval% gen 4127158 4138345) (by decide +kernel)⟩
+theorem Band20 : Region 4127158 4138345 := region (t := eval% gen 4127158 4138345) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band21 : PLift (Region 4138345 4214161) := ⟨region (t := eval% gen 4138345 4214161) (by decide +kernel)⟩
+theorem Band21 : Region 4138345 4214161 := region (t := eval% gen 4138345 4214161) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band22 : PLift (Region 4214161 4226059) := ⟨region (t := eval% gen 4214161 4226059) (by decide +kernel)⟩
+theorem Band22 : Region 4214161 4226059 := region (t := eval% gen 4214161 4226059) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band23 : PLift (Region 4226059 4236247) := ⟨region (t := eval% gen 4226059 4236247) (by decide +kernel)⟩
+theorem Band23 : Region 4226059 4236247 := region (t := eval% gen 4226059 4236247) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band24 : PLift (Region 4236247 4256425) := ⟨region (t := eval% gen 4236247 4256425) (by decide +kernel)⟩
+theorem Band24 : Region 4236247 4256425 := region (t := eval% gen 4236247 4256425) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band25 : PLift (Region 4256425 4268404) := ⟨region (t := eval% gen 4256425 4268404) (by decide +kernel)⟩
+theorem Band25 : Region 4256425 4268404 := region (t := eval% gen 4256425 4268404) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band26 : PLift (Region 4268404 4328344) := ⟨region (t := eval% gen 4268404 4328344) (by decide +kernel)⟩
+theorem Band26 : Region 4268404 4328344 := region (t := eval% gen 4268404 4328344) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band27 : PLift (Region 4328344 4336831) := ⟨region (t := eval% gen 4328344 4336831) (by decide +kernel)⟩
+theorem Band27 : Region 4328344 4336831 := region (t := eval% gen 4328344 4336831) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band28 : PLift (Region 4336831 4355920) := ⟨region (t := eval% gen 4336831 4355920) (by decide +kernel)⟩
+theorem Band28 : Region 4336831 4355920 := region (t := eval% gen 4336831 4355920) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band29 : PLift (Region 4355920 4366018) := ⟨region (t := eval% gen 4355920 4366018) (by decide +kernel)⟩
+theorem Band29 : Region 4355920 4366018 := region (t := eval% gen 4355920 4366018) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band30 : PLift (Region 4366018 4377304) := ⟨region (t := eval% gen 4366018 4377304) (by decide +kernel)⟩
+theorem Band30 : Region 4366018 4377304 := region (t := eval% gen 4366018 4377304) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band31 : PLift (Region 4377304 4433743) := ⟨region (t := eval% gen 4377304 4433743) (by decide +kernel)⟩
+theorem Band31 : Region 4377304 4433743 := region (t := eval% gen 4377304 4433743) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band32 : PLift (Region 4433743 4437730) := ⟨region (t := eval% gen 4433743 4437730) (by decide +kernel)⟩
+theorem Band32 : Region 4433743 4437730 := region (t := eval% gen 4433743 4437730) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band33 : PLift (Region 4437730 4454029) := ⟨region (t := eval% gen 4437730 4454029) (by decide +kernel)⟩
+theorem Band33 : Region 4437730 4454029 := region (t := eval% gen 4437730 4454029) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band34 : PLift (Region 4454029 4457215) := ⟨region (t := eval% gen 4454029 4457215) (by decide +kernel)⟩
+theorem Band34 : Region 4454029 4457215 := region (t := eval% gen 4454029 4457215) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band35 : PLift (Region 4457215 4466314) := ⟨region (t := eval% gen 4457215 4466314) (by decide +kernel)⟩
+theorem Band35 : Region 4457215 4466314 := region (t := eval% gen 4457215 4466314) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band36 : PLift (Region 4466314 4476106) := ⟨region (t := eval% gen 4466314 4476106) (by decide +kernel)⟩
+theorem Band36 : Region 4466314 4476106 := region (t := eval% gen 4466314 4476106) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band37 : PLift (Region 4476106 4537729) := ⟨region (t := eval% gen 4476106 4537729) (by decide +kernel)⟩
+theorem Band37 : Region 4476106 4537729 := region (t := eval% gen 4476106 4537729) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band38 : PLift (Region 4537729 4557025) := ⟨region (t := eval% gen 4537729 4557025) (by decide +kernel)⟩
+theorem Band38 : Region 4537729 4557025 := region (t := eval% gen 4537729 4557025) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band39 : PLift (Region 4557025 4566115) := ⟨region (t := eval% gen 4557025 4566115) (by decide +kernel)⟩
+theorem Band39 : Region 4557025 4566115 := region (t := eval% gen 4557025 4566115) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band40 : PLift (Region 4566115 4576006) := ⟨region (t := eval% gen 4566115 4576006) (by decide +kernel)⟩
+theorem Band40 : Region 4566115 4576006 := region (t := eval% gen 4566115 4576006) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band41 : PLift (Region 4576006 4657015) := ⟨region (t := eval% gen 4576006 4657015) (by decide +kernel)⟩
+theorem Band41 : Region 4576006 4657015 := region (t := eval% gen 4576006 4657015) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band42 : PLift (Region 4657015 4667005) := ⟨region (t := eval% gen 4657015 4667005) (by decide +kernel)⟩
+theorem Band42 : Region 4657015 4667005 := region (t := eval% gen 4657015 4667005) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band43 : PLift (Region 4667005 4676995) := ⟨region (t := eval% gen 4667005 4676995) (by decide +kernel)⟩
+theorem Band43 : Region 4667005 4676995 := region (t := eval% gen 4667005 4676995) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band44 : PLift (Region 4676995 4765708) := ⟨region (t := eval% gen 4676995 4765708) (by decide +kernel)⟩
+theorem Band44 : Region 4676995 4765708 := region (t := eval% gen 4676995 4765708) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band45 : PLift (Region 4765708 4776994) := ⟨region (t := eval% gen 4765708 4776994) (by decide +kernel)⟩
+theorem Band45 : Region 4765708 4776994 := region (t := eval% gen 4765708 4776994) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band46 : PLift (Region 4776994 4873393) := ⟨region (t := eval% gen 4776994 4873393) (by decide +kernel)⟩
+theorem Band46 : Region 4776994 4873393 := region (t := eval% gen 4776994 4873393) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band47 : PLift (Region 4873393 4939723) := ⟨region (t := eval% gen 4873393 4939723) (by decide +kernel)⟩
+theorem Band47 : Region 4873393 4939723 := region (t := eval% gen 4873393 4939723) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band48 : PLift (Region 4939723 5017150) := ⟨region (t := eval% gen 4939723 5017150) (by decide +kernel)⟩
+theorem Band48 : Region 4939723 5017150 := region (t := eval% gen 4939723 5017150) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band49 : PLift (Region 5017150 5027239) := ⟨region (t := eval% gen 5017150 5027239) (by decide +kernel)⟩
+theorem Band49 : Region 5017150 5027239 := region (t := eval% gen 5017150 5027239) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band50 : PLift (Region 5027239 5038129) := ⟨region (t := eval% gen 5027239 5038129) (by decide +kernel)⟩
+theorem Band50 : Region 5027239 5038129 := region (t := eval% gen 5027239 5038129) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band51 : PLift (Region 5038129 5069710) := ⟨region (t := eval% gen 5038129 5069710) (by decide +kernel)⟩
+theorem Band51 : Region 5038129 5069710 := region (t := eval% gen 5038129 5069710) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band52 : PLift (Region 5069710 5116069) := ⟨region (t := eval% gen 5069710 5116069) (by decide +kernel)⟩
+theorem Band52 : Region 5069710 5116069 := region (t := eval% gen 5069710 5116069) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band53 : PLift (Region 5116069 5118157) := ⟨region (t := eval% gen 5116069 5118157) (by decide +kernel)⟩
+theorem Band53 : Region 5116069 5118157 := region (t := eval% gen 5116069 5118157) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band54 : PLift (Region 5118157 5127247) := ⟨region (t := eval% gen 5118157 5127247) (by decide +kernel)⟩
+theorem Band54 : Region 5118157 5127247 := region (t := eval% gen 5118157 5127247) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band55 : PLift (Region 5127247 5146336) := ⟨region (t := eval% gen 5127247 5146336) (by decide +kernel)⟩
+theorem Band55 : Region 5127247 5146336 := region (t := eval% gen 5127247 5146336) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band56 : PLift (Region 5146336 5158117) := ⟨region (t := eval% gen 5146336 5158117) (by decide +kernel)⟩
+theorem Band56 : Region 5146336 5158117 := region (t := eval% gen 5146336 5158117) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band57 : PLift (Region 5158117 5216149) := ⟨region (t := eval% gen 5158117 5216149) (by decide +kernel)⟩
+theorem Band57 : Region 5158117 5216149 := region (t := eval% gen 5158117 5216149) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band58 : PLift (Region 5216149 5225338) := ⟨region (t := eval% gen 5216149 5225338) (by decide +kernel)⟩
+theorem Band58 : Region 5216149 5225338 := region (t := eval% gen 5216149 5225338) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band59 : PLift (Region 5225338 5236228) := ⟨region (t := eval% gen 5225338 5236228) (by decide +kernel)⟩
+theorem Band59 : Region 5225338 5236228 := region (t := eval% gen 5225338 5236228) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band60 : PLift (Region 5236228 5248117) := ⟨region (t := eval% gen 5236228 5248117) (by decide +kernel)⟩
+theorem Band60 : Region 5236228 5248117 := region (t := eval% gen 5236228 5248117) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band61 : PLift (Region 5248117 5258206) := ⟨region (t := eval% gen 5248117 5258206) (by decide +kernel)⟩
+theorem Band61 : Region 5248117 5258206 := region (t := eval% gen 5248117 5258206) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band62 : PLift (Region 5258206 5316841) := ⟨region (t := eval% gen 5258206 5316841) (by decide +kernel)⟩
+theorem Band62 : Region 5258206 5316841 := region (t := eval% gen 5258206 5316841) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band63 : PLift (Region 5316841 5327236) := ⟨region (t := eval% gen 5316841 5327236) (by decide +kernel)⟩
+theorem Band63 : Region 5316841 5327236 := region (t := eval% gen 5316841 5327236) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band64 : PLift (Region 5327236 5345227) := ⟨region (t := eval% gen 5327236 5345227) (by decide +kernel)⟩
+theorem Band64 : Region 5327236 5345227 := region (t := eval% gen 5327236 5345227) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band65 : PLift (Region 5345227 5347810) := ⟨region (t := eval% gen 5345227 5347810) (by decide +kernel)⟩
+theorem Band65 : Region 5345227 5347810 := region (t := eval% gen 5345227 5347810) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band66 : PLift (Region 5347810 5356909) := ⟨region (t := eval% gen 5347810 5356909) (by decide +kernel)⟩
+theorem Band66 : Region 5347810 5356909 := region (t := eval% gen 5347810 5356909) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band67 : PLift (Region 5356909 5358223) := ⟨region (t := eval% gen 5356909 5358223) (by decide +kernel)⟩
+theorem Band67 : Region 5356909 5358223 := region (t := eval% gen 5356909 5358223) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band68 : PLift (Region 5358223 5377204) := ⟨region (t := eval% gen 5358223 5377204) (by decide +kernel)⟩
+theorem Band68 : Region 5358223 5377204 := region (t := eval% gen 5358223 5377204) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band69 : PLift (Region 5377204 5427235) := ⟨region (t := eval% gen 5377204 5427235) (by decide +kernel)⟩
+theorem Band69 : Region 5377204 5427235 := region (t := eval% gen 5377204 5427235) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band70 : PLift (Region 5427235 5445028) := ⟨region (t := eval% gen 5427235 5445028) (by decide +kernel)⟩
+theorem Band70 : Region 5427235 5445028 := region (t := eval% gen 5427235 5445028) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band71 : PLift (Region 5445028 5446711) := ⟨region (t := eval% gen 5445028 5446711) (by decide +kernel)⟩
+theorem Band71 : Region 5445028 5446711 := region (t := eval% gen 5445028 5446711) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band72 : PLift (Region 5446711 5449708) := ⟨region (t := eval% gen 5446711 5449708) (by decide +kernel)⟩
+theorem Band72 : Region 5446711 5449708 := region (t := eval% gen 5446711 5449708) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band73 : PLift (Region 5449708 5456026) := ⟨region (t := eval% gen 5449708 5456026) (by decide +kernel)⟩
+theorem Band73 : Region 5449708 5456026 := region (t := eval% gen 5449708 5456026) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band74 : PLift (Region 5456026 5457115) := ⟨region (t := eval% gen 5456026 5457115) (by decide +kernel)⟩
+theorem Band74 : Region 5456026 5457115 := region (t := eval% gen 5456026 5457115) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band75 : PLift (Region 5457115 5465017) := ⟨region (t := eval% gen 5457115 5465017) (by decide +kernel)⟩
+theorem Band75 : Region 5457115 5465017 := region (t := eval% gen 5457115 5465017) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band76 : PLift (Region 5465017 5467006) := ⟨region (t := eval% gen 5465017 5467006) (by decide +kernel)⟩
+theorem Band76 : Region 5465017 5467006 := region (t := eval% gen 5465017 5467006) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band77 : PLift (Region 5467006 5476303) := ⟨region (t := eval% gen 5467006 5476303) (by decide +kernel)⟩
+theorem Band77 : Region 5467006 5476303 := region (t := eval% gen 5467006 5476303) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band78 : PLift (Region 5476303 5533030) := ⟨region (t := eval% gen 5476303 5533030) (by decide +kernel)⟩
+theorem Band78 : Region 5476303 5533030 := region (t := eval% gen 5476303 5533030) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band79 : PLift (Region 5533030 5545225) := ⟨region (t := eval% gen 5533030 5545225) (by decide +kernel)⟩
+theorem Band79 : Region 5533030 5545225 := region (t := eval% gen 5533030 5545225) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band80 : PLift (Region 5545225 5547016) := ⟨region (t := eval% gen 5545225 5547016) (by decide +kernel)⟩
+theorem Band80 : Region 5545225 5547016 := region (t := eval% gen 5545225 5547016) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band81 : PLift (Region 5547016 5549716) := ⟨region (t := eval% gen 5547016 5549716) (by decide +kernel)⟩
+theorem Band81 : Region 5547016 5549716 := region (t := eval% gen 5547016 5549716) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band82 : PLift (Region 5549716 5555125) := ⟨region (t := eval% gen 5549716 5555125) (by decide +kernel)⟩
+theorem Band82 : Region 5549716 5555125 := region (t := eval% gen 5549716 5555125) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band83 : PLift (Region 5555125 5556106) := ⟨region (t := eval% gen 5555125 5556106) (by decide +kernel)⟩
+theorem Band83 : Region 5555125 5556106 := region (t := eval% gen 5555125 5556106) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band84 : PLift (Region 5556106 5557105) := ⟨region (t := eval% gen 5556106 5557105) (by decide +kernel)⟩
+theorem Band84 : Region 5556106 5557105 := region (t := eval% gen 5556106 5557105) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band85 : PLift (Region 5557105 5558221) := ⟨region (t := eval% gen 5557105 5558221) (by decide +kernel)⟩
+theorem Band85 : Region 5557105 5558221 := region (t := eval% gen 5557105 5558221) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band86 : PLift (Region 5558221 5565898) := ⟨region (t := eval% gen 5558221 5565898) (by decide +kernel)⟩
+theorem Band86 : Region 5558221 5565898 := region (t := eval% gen 5558221 5565898) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band87 : PLift (Region 5565898 5566906) := ⟨region (t := eval% gen 5565898 5566906) (by decide +kernel)⟩
+theorem Band87 : Region 5565898 5566906 := region (t := eval% gen 5565898 5566906) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band88 : PLift (Region 5566906 5568103) := ⟨region (t := eval% gen 5566906 5568103) (by decide +kernel)⟩
+theorem Band88 : Region 5566906 5568103 := region (t := eval% gen 5566906 5568103) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band89 : PLift (Region 5568103 5576986) := ⟨region (t := eval% gen 5568103 5576986) (by decide +kernel)⟩
+theorem Band89 : Region 5568103 5576986 := region (t := eval% gen 5568103 5576986) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band90 : PLift (Region 5576986 5646016) := ⟨region (t := eval% gen 5576986 5646016) (by decide +kernel)⟩
+theorem Band90 : Region 5576986 5646016 := region (t := eval% gen 5576986 5646016) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band91 : PLift (Region 5646016 5654620) := ⟨region (t := eval% gen 5646016 5654620) (by decide +kernel)⟩
+theorem Band91 : Region 5646016 5654620 := region (t := eval% gen 5646016 5654620) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band92 : PLift (Region 5654620 5656006) := ⟨region (t := eval% gen 5654620 5656006) (by decide +kernel)⟩
+theorem Band92 : Region 5654620 5656006 := region (t := eval% gen 5654620 5656006) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band93 : PLift (Region 5656006 5657599) := ⟨region (t := eval% gen 5656006 5657599) (by decide +kernel)⟩
+theorem Band93 : Region 5656006 5657599 := region (t := eval% gen 5656006 5657599) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band94 : PLift (Region 5657599 5665105) := ⟨region (t := eval% gen 5657599 5665105) (by decide +kernel)⟩
+theorem Band94 : Region 5657599 5665105 := region (t := eval% gen 5657599 5665105) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band95 : PLift (Region 5665105 5666608) := ⟨region (t := eval% gen 5665105 5666608) (by decide +kernel)⟩
+theorem Band95 : Region 5665105 5666608 := region (t := eval% gen 5665105 5666608) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band96 : PLift (Region 5666608 5667994) := ⟨region (t := eval% gen 5666608 5667994) (by decide +kernel)⟩
+theorem Band96 : Region 5666608 5667994 := region (t := eval% gen 5666608 5667994) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band97 : PLift (Region 5667994 5676985) := ⟨region (t := eval% gen 5667994 5676985) (by decide +kernel)⟩
+theorem Band97 : Region 5667994 5676985 := region (t := eval% gen 5667994 5676985) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band98 : PLift (Region 5676985 5755006) := ⟨region (t := eval% gen 5676985 5755006) (by decide +kernel)⟩
+theorem Band98 : Region 5676985 5755006 := region (t := eval% gen 5676985 5755006) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band99 : PLift (Region 5755006 5759704) := ⟨region (t := eval% gen 5755006 5759704) (by decide +kernel)⟩
+theorem Band99 : Region 5755006 5759704 := region (t := eval% gen 5755006 5759704) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band100 : PLift (Region 5759704 5767003) := ⟨region (t := eval% gen 5759704 5767003) (by decide +kernel)⟩
+theorem Band100 : Region 5759704 5767003 := region (t := eval% gen 5759704 5767003) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band101 : PLift (Region 5767003 5777002) := ⟨region (t := eval% gen 5767003 5777002) (by decide +kernel)⟩
+theorem Band101 : Region 5767003 5777002 := region (t := eval% gen 5767003 5777002) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band102 : PLift (Region 5777002 5865895) := ⟨region (t := eval% gen 5777002 5865895) (by decide +kernel)⟩
+theorem Band102 : Region 5777002 5865895 := region (t := eval% gen 5777002 5865895) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band103 : PLift (Region 5865895 5877676) := ⟨region (t := eval% gen 5865895 5877676) (by decide +kernel)⟩
+theorem Band103 : Region 5865895 5877676 := region (t := eval% gen 5865895 5877676) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band104 : PLift (Region 5877676 5962789) := ⟨region (t := eval% gen 5877676 5962789) (by decide +kernel)⟩
+theorem Band104 : Region 5877676 5962789 := region (t := eval% gen 5877676 5962789) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band105 : PLift (Region 5962789 6015565) := ⟨region (t := eval% gen 5962789 6015565) (by decide +kernel)⟩
+theorem Band105 : Region 5962789 6015565 := region (t := eval% gen 5962789 6015565) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band106 : PLift (Region 6015565 6019660) := ⟨region (t := eval% gen 6015565 6019660) (by decide +kernel)⟩
+theorem Band106 : Region 6015565 6019660 := region (t := eval% gen 6015565 6019660) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band107 : PLift (Region 6019660 6037237) := ⟨region (t := eval% gen 6019660 6037237) (by decide +kernel)⟩
+theorem Band107 : Region 6019660 6037237 := region (t := eval% gen 6019660 6037237) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band108 : PLift (Region 6037237 6049621) := ⟨region (t := eval% gen 6037237 6049621) (by decide +kernel)⟩
+theorem Band108 : Region 6037237 6049621 := region (t := eval% gen 6037237 6049621) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band109 : PLift (Region 6049621 6114259) := ⟨region (t := eval% gen 6049621 6114259) (by decide +kernel)⟩
+theorem Band109 : Region 6049621 6114259 := region (t := eval% gen 6049621 6114259) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band110 : PLift (Region 6114259 6116059) := ⟨region (t := eval% gen 6114259 6116059) (by decide +kernel)⟩
+theorem Band110 : Region 6114259 6116059 := region (t := eval% gen 6114259 6116059) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band111 : PLift (Region 6116059 6119533) := ⟨region (t := eval% gen 6116059 6119533) (by decide +kernel)⟩
+theorem Band111 : Region 6116059 6119533 := region (t := eval% gen 6116059 6119533) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band112 : PLift (Region 6119533 6135247) := ⟨region (t := eval% gen 6119533 6135247) (by decide +kernel)⟩
+theorem Band112 : Region 6119533 6135247 := region (t := eval% gen 6119533 6135247) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band113 : PLift (Region 6135247 6138118) := ⟨region (t := eval% gen 6135247 6138118) (by decide +kernel)⟩
+theorem Band113 : Region 6135247 6138118 := region (t := eval% gen 6135247 6138118) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band114 : PLift (Region 6138118 6148135) := ⟨region (t := eval% gen 6138118 6148135) (by decide +kernel)⟩
+theorem Band114 : Region 6138118 6148135 := region (t := eval% gen 6138118 6148135) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band115 : PLift (Region 6148135 6169600) := ⟨region (t := eval% gen 6148135 6169600) (by decide +kernel)⟩
+theorem Band115 : Region 6148135 6169600 := region (t := eval% gen 6148135 6169600) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band116 : PLift (Region 6169600 6216049) := ⟨region (t := eval% gen 6169600 6216049) (by decide +kernel)⟩
+theorem Band116 : Region 6169600 6216049 := region (t := eval% gen 6169600 6216049) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band117 : PLift (Region 6216049 6226228) := ⟨region (t := eval% gen 6216049 6226228) (by decide +kernel)⟩
+theorem Band117 : Region 6216049 6226228 := region (t := eval% gen 6216049 6226228) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band118 : PLift (Region 6226228 6237037) := ⟨region (t := eval% gen 6226228 6237037) (by decide +kernel)⟩
+theorem Band118 : Region 6226228 6237037 := region (t := eval% gen 6226228 6237037) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band119 : PLift (Region 6237037 6246136) := ⟨region (t := eval% gen 6237037 6246136) (by decide +kernel)⟩
+theorem Band119 : Region 6237037 6246136 := region (t := eval% gen 6237037 6246136) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band120 : PLift (Region 6246136 6248206) := ⟨region (t := eval% gen 6246136 6248206) (by decide +kernel)⟩
+theorem Band120 : Region 6246136 6248206 := region (t := eval% gen 6246136 6248206) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band121 : PLift (Region 6248206 6259510) := ⟨region (t := eval% gen 6248206 6259510) (by decide +kernel)⟩
+theorem Band121 : Region 6248206 6259510 := region (t := eval% gen 6248206 6259510) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band122 : PLift (Region 6259510 6317038) := ⟨region (t := eval% gen 6259510 6317038) (by decide +kernel)⟩
+theorem Band122 : Region 6259510 6317038 := region (t := eval% gen 6259510 6317038) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band123 : PLift (Region 6317038 6335146) := ⟨region (t := eval% gen 6317038 6335146) (by decide +kernel)⟩
+theorem Band123 : Region 6317038 6335146 := region (t := eval% gen 6317038 6335146) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band124 : PLift (Region 6335146 6338017) := ⟨region (t := eval% gen 6335146 6338017) (by decide +kernel)⟩
+theorem Band124 : Region 6335146 6338017 := region (t := eval% gen 6335146 6338017) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band125 : PLift (Region 6338017 6346135) := ⟨region (t := eval% gen 6338017 6346135) (by decide +kernel)⟩
+theorem Band125 : Region 6338017 6346135 := region (t := eval% gen 6338017 6346135) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band126 : PLift (Region 6346135 6348124) := ⟨region (t := eval% gen 6346135 6348124) (by decide +kernel)⟩
+theorem Band126 : Region 6346135 6348124 := region (t := eval% gen 6346135 6348124) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band127 : PLift (Region 6348124 6357907) := ⟨region (t := eval% gen 6348124 6357907) (by decide +kernel)⟩
+theorem Band127 : Region 6348124 6357907 := region (t := eval% gen 6348124 6357907) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band128 : PLift (Region 6357907 6368095) := ⟨region (t := eval% gen 6357907 6368095) (by decide +kernel)⟩
+theorem Band128 : Region 6357907 6368095 := region (t := eval% gen 6357907 6368095) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band129 : PLift (Region 6368095 6433741) := ⟨region (t := eval% gen 6368095 6433741) (by decide +kernel)⟩
+theorem Band129 : Region 6368095 6433741 := region (t := eval% gen 6368095 6433741) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band130 : PLift (Region 6433741 6436018) := ⟨region (t := eval% gen 6433741 6436018) (by decide +kernel)⟩
+theorem Band130 : Region 6433741 6436018 := region (t := eval% gen 6433741 6436018) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band131 : PLift (Region 6436018 6437809) := ⟨region (t := eval% gen 6436018 6437809) (by decide +kernel)⟩
+theorem Band131 : Region 6436018 6437809 := region (t := eval% gen 6436018 6437809) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band132 : PLift (Region 6437809 6445126) := ⟨region (t := eval% gen 6437809 6445126) (by decide +kernel)⟩
+theorem Band132 : Region 6437809 6445126 := region (t := eval% gen 6437809 6445126) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band133 : PLift (Region 6445126 6446728) := ⟨region (t := eval% gen 6445126 6446728) (by decide +kernel)⟩
+theorem Band133 : Region 6445126 6446728 := region (t := eval% gen 6445126 6446728) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band134 : PLift (Region 6446728 6448105) := ⟨region (t := eval% gen 6446728 6448105) (by decide +kernel)⟩
+theorem Band134 : Region 6446728 6448105 := region (t := eval% gen 6446728 6448105) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band135 : PLift (Region 6448105 6455917) := ⟨region (t := eval% gen 6448105 6455917) (by decide +kernel)⟩
+theorem Band135 : Region 6448105 6455917 := region (t := eval% gen 6448105 6455917) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band136 : PLift (Region 6455917 6457096) := ⟨region (t := eval% gen 6455917 6457096) (by decide +kernel)⟩
+theorem Band136 : Region 6455917 6457096 := region (t := eval% gen 6455917 6457096) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band137 : PLift (Region 6457096 6465115) := ⟨region (t := eval% gen 6457096 6465115) (by decide +kernel)⟩
+theorem Band137 : Region 6457096 6465115 := region (t := eval% gen 6457096 6465115) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band138 : PLift (Region 6465115 6467095) := ⟨region (t := eval% gen 6465115 6467095) (by decide +kernel)⟩
+theorem Band138 : Region 6465115 6467095 := region (t := eval% gen 6465115 6467095) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band139 : PLift (Region 6467095 6476203) := ⟨region (t := eval% gen 6467095 6476203) (by decide +kernel)⟩
+theorem Band139 : Region 6467095 6476203 := region (t := eval% gen 6467095 6476203) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band140 : PLift (Region 6476203 6534118) := ⟨region (t := eval% gen 6476203 6534118) (by decide +kernel)⟩
+theorem Band140 : Region 6476203 6534118 := region (t := eval% gen 6476203 6534118) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band141 : PLift (Region 6534118 6536116) := ⟨region (t := eval% gen 6534118 6536116) (by decide +kernel)⟩
+theorem Band141 : Region 6534118 6536116 := region (t := eval% gen 6534118 6536116) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band142 : PLift (Region 6536116 6538123) := ⟨region (t := eval% gen 6536116 6538123) (by decide +kernel)⟩
+theorem Band142 : Region 6536116 6538123 := region (t := eval% gen 6536116 6538123) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band143 : PLift (Region 6538123 6544720) := ⟨region (t := eval% gen 6538123 6544720) (by decide +kernel)⟩
+theorem Band143 : Region 6538123 6544720 := region (t := eval% gen 6538123 6544720) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band144 : PLift (Region 6544720 6545800) := ⟨region (t := eval% gen 6544720 6545800) (by decide +kernel)⟩
+theorem Band144 : Region 6544720 6545800 := region (t := eval% gen 6544720 6545800) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band145 : PLift (Region 6545800 6547006) := ⟨region (t := eval% gen 6545800 6547006) (by decide +kernel)⟩
+theorem Band145 : Region 6545800 6547006 := region (t := eval% gen 6545800 6547006) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band146 : PLift (Region 6547006 6549607) := ⟨region (t := eval% gen 6547006 6549607) (by decide +kernel)⟩
+theorem Band146 : Region 6547006 6549607 := region (t := eval% gen 6547006 6549607) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band147 : PLift (Region 6549607 6554917) := ⟨region (t := eval% gen 6549607 6554917) (by decide +kernel)⟩
+theorem Band147 : Region 6549607 6554917 := region (t := eval% gen 6549607 6554917) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band148 : PLift (Region 6554917 6555916) := ⟨region (t := eval% gen 6554917 6555916) (by decide +kernel)⟩
+theorem Band148 : Region 6554917 6555916 := region (t := eval% gen 6554917 6555916) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band149 : PLift (Region 6555916 6556618) := ⟨region (t := eval% gen 6555916 6556618) (by decide +kernel)⟩
+theorem Band149 : Region 6555916 6556618 := region (t := eval% gen 6555916 6556618) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band150 : PLift (Region 6556618 6557896) := ⟨region (t := eval% gen 6556618 6557896) (by decide +kernel)⟩
+theorem Band150 : Region 6556618 6557896 := region (t := eval% gen 6556618 6557896) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band151 : PLift (Region 6557896 6564907) := ⟨region (t := eval% gen 6557896 6564907) (by decide +kernel)⟩
+theorem Band151 : Region 6557896 6564907 := region (t := eval% gen 6557896 6564907) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band152 : PLift (Region 6564907 6565996) := ⟨region (t := eval% gen 6564907 6565996) (by decide +kernel)⟩
+theorem Band152 : Region 6564907 6565996 := region (t := eval% gen 6564907 6565996) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band153 : PLift (Region 6565996 6566986) := ⟨region (t := eval% gen 6565996 6566986) (by decide +kernel)⟩
+theorem Band153 : Region 6565996 6566986 := region (t := eval% gen 6565996 6566986) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band154 : PLift (Region 6566986 6568003) := ⟨region (t := eval% gen 6566986 6568003) (by decide +kernel)⟩
+theorem Band154 : Region 6566986 6568003 := region (t := eval% gen 6566986 6568003) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band155 : PLift (Region 6568003 6598081) := ⟨region (t := eval% gen 6568003 6598081) (by decide +kernel)⟩
+theorem Band155 : Region 6568003 6598081 := region (t := eval% gen 6568003 6598081) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band156 : PLift (Region 6598081 6635719) := ⟨region (t := eval% gen 6598081 6635719) (by decide +kernel)⟩
+theorem Band156 : Region 6598081 6635719 := region (t := eval% gen 6598081 6635719) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band157 : PLift (Region 6635719 6639706) := ⟨region (t := eval% gen 6635719 6639706) (by decide +kernel)⟩
+theorem Band157 : Region 6635719 6639706 := region (t := eval% gen 6635719 6639706) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band158 : PLift (Region 6639706 6644701) := ⟨region (t := eval% gen 6639706 6644701) (by decide +kernel)⟩
+theorem Band158 : Region 6639706 6644701 := region (t := eval% gen 6639706 6644701) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band159 : PLift (Region 6644701 6645718) := ⟨region (t := eval% gen 6644701 6645718) (by decide +kernel)⟩
+theorem Band159 : Region 6644701 6645718 := region (t := eval% gen 6644701 6645718) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band160 : PLift (Region 6645718 6647014) := ⟨region (t := eval% gen 6645718 6647014) (by decide +kernel)⟩
+theorem Band160 : Region 6645718 6647014 := region (t := eval% gen 6645718 6647014) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band161 : PLift (Region 6647014 6649606) := ⟨region (t := eval% gen 6647014 6649606) (by decide +kernel)⟩
+theorem Band161 : Region 6647014 6649606 := region (t := eval% gen 6647014 6649606) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band162 : PLift (Region 6649606 6654601) := ⟨region (t := eval% gen 6649606 6654601) (by decide +kernel)⟩
+theorem Band162 : Region 6649606 6654601 := region (t := eval% gen 6649606 6654601) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band163 : PLift (Region 6654601 6655114) := ⟨region (t := eval% gen 6654601 6655114) (by decide +kernel)⟩
+theorem Band163 : Region 6654601 6655114 := region (t := eval% gen 6654601 6655114) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band164 : PLift (Region 6655114 6656014) := ⟨region (t := eval% gen 6655114 6656014) (by decide +kernel)⟩
+theorem Band164 : Region 6655114 6656014 := region (t := eval% gen 6655114 6656014) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band165 : PLift (Region 6656014 6657004) := ⟨region (t := eval% gen 6656014 6657004) (by decide +kernel)⟩
+theorem Band165 : Region 6656014 6657004 := region (t := eval% gen 6656014 6657004) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band166 : PLift (Region 6657004 6658093) := ⟨region (t := eval% gen 6657004 6658093) (by decide +kernel)⟩
+theorem Band166 : Region 6657004 6658093 := region (t := eval% gen 6657004 6658093) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band167 : PLift (Region 6658093 6664510) := ⟨region (t := eval% gen 6658093 6664510) (by decide +kernel)⟩
+theorem Band167 : Region 6658093 6664510 := region (t := eval% gen 6658093 6664510) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band168 : PLift (Region 6664510 6665500) := ⟨region (t := eval% gen 6664510 6665500) (by decide +kernel)⟩
+theorem Band168 : Region 6664510 6665500 := region (t := eval% gen 6664510 6665500) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band169 : PLift (Region 6665500 6666094) := ⟨region (t := eval% gen 6665500 6666094) (by decide +kernel)⟩
+theorem Band169 : Region 6665500 6666094 := region (t := eval% gen 6665500 6666094) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band170 : PLift (Region 6666094 6667003) := ⟨region (t := eval% gen 6666094 6667003) (by decide +kernel)⟩
+theorem Band170 : Region 6666094 6667003 := region (t := eval% gen 6666094 6667003) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band171 : PLift (Region 6667003 6668011) := ⟨region (t := eval% gen 6667003 6668011) (by decide +kernel)⟩
+theorem Band171 : Region 6667003 6668011 := region (t := eval% gen 6667003 6668011) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band172 : PLift (Region 6668011 6675004) := ⟨region (t := eval% gen 6668011 6675004) (by decide +kernel)⟩
+theorem Band172 : Region 6668011 6675004 := region (t := eval% gen 6668011 6675004) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band173 : PLift (Region 6675004 6697081) := ⟨region (t := eval% gen 6675004 6697081) (by decide +kernel)⟩
+theorem Band173 : Region 6675004 6697081 := region (t := eval% gen 6675004 6697081) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band174 : PLift (Region 6697081 6739705) := ⟨region (t := eval% gen 6697081 6739705) (by decide +kernel)⟩
+theorem Band174 : Region 6697081 6739705 := region (t := eval% gen 6697081 6739705) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band175 : PLift (Region 6739705 6746005) := ⟨region (t := eval% gen 6739705 6746005) (by decide +kernel)⟩
+theorem Band175 : Region 6739705 6746005 := region (t := eval% gen 6739705 6746005) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band176 : PLift (Region 6746005 6753610) := ⟨region (t := eval% gen 6746005 6753610) (by decide +kernel)⟩
+theorem Band176 : Region 6746005 6753610 := region (t := eval% gen 6746005 6753610) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band177 : PLift (Region 6753610 6755896) := ⟨region (t := eval% gen 6753610 6755896) (by decide +kernel)⟩
+theorem Band177 : Region 6753610 6755896 := region (t := eval% gen 6753610 6755896) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band178 : PLift (Region 6755896 6757597) := ⟨region (t := eval% gen 6755896 6757597) (by decide +kernel)⟩
+theorem Band178 : Region 6755896 6757597 := region (t := eval% gen 6755896 6757597) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band179 : PLift (Region 6757597 6764905) := ⟨region (t := eval% gen 6757597 6764905) (by decide +kernel)⟩
+theorem Band179 : Region 6757597 6764905 := region (t := eval% gen 6757597 6764905) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band180 : PLift (Region 6764905 6766003) := ⟨region (t := eval% gen 6764905 6766003) (by decide +kernel)⟩
+theorem Band180 : Region 6764905 6766003 := region (t := eval% gen 6764905 6766003) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band181 : PLift (Region 6766003 6767686) := ⟨region (t := eval% gen 6766003 6767686) (by decide +kernel)⟩
+theorem Band181 : Region 6766003 6767686 := region (t := eval% gen 6766003 6767686) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band182 : PLift (Region 6767686 6775003) := ⟨region (t := eval% gen 6767686 6775003) (by decide +kernel)⟩
+theorem Band182 : Region 6767686 6775003 := region (t := eval% gen 6767686 6775003) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band183 : PLift (Region 6775003 6845599) := ⟨region (t := eval% gen 6775003 6845599) (by decide +kernel)⟩
+theorem Band183 : Region 6775003 6845599 := region (t := eval% gen 6775003 6845599) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band184 : PLift (Region 6845599 6856597) := ⟨region (t := eval% gen 6845599 6856597) (by decide +kernel)⟩
+theorem Band184 : Region 6845599 6856597 := region (t := eval% gen 6845599 6856597) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band185 : PLift (Region 6856597 6865885) := ⟨region (t := eval% gen 6856597 6865885) (by decide +kernel)⟩
+theorem Band185 : Region 6856597 6865885 := region (t := eval% gen 6856597 6865885) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band186 : PLift (Region 6865885 6869485) := ⟨region (t := eval% gen 6865885 6869485) (by decide +kernel)⟩
+theorem Band186 : Region 6865885 6869485 := region (t := eval% gen 6865885 6869485) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band187 : PLift (Region 6869485 6916654) := ⟨region (t := eval% gen 6869485 6916654) (by decide +kernel)⟩
+theorem Band187 : Region 6869485 6916654 := region (t := eval% gen 6869485 6916654) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band188 : PLift (Region 6916654 6959782) := ⟨region (t := eval% gen 6916654 6959782) (by decide +kernel)⟩
+theorem Band188 : Region 6916654 6959782 := region (t := eval% gen 6916654 6959782) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band189 : PLift (Region 6959782 6973480) := ⟨region (t := eval% gen 6959782 6973480) (by decide +kernel)⟩
+theorem Band189 : Region 6959782 6973480 := region (t := eval% gen 6959782 6973480) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band190 : PLift (Region 6973480 7015456) := ⟨region (t := eval% gen 6973480 7015456) (by decide +kernel)⟩
+theorem Band190 : Region 6973480 7015456 := region (t := eval% gen 6973480 7015456) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band191 : PLift (Region 7015456 7026742) := ⟨region (t := eval% gen 7015456 7026742) (by decide +kernel)⟩
+theorem Band191 : Region 7015456 7026742 := region (t := eval% gen 7015456 7026742) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band192 : PLift (Region 7026742 7037740) := ⟨region (t := eval% gen 7026742 7037740) (by decide +kernel)⟩
+theorem Band192 : Region 7026742 7037740 := region (t := eval% gen 7026742 7037740) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band193 : PLift (Region 7037740 7059610) := ⟨region (t := eval% gen 7037740 7059610) (by decide +kernel)⟩
+theorem Band193 : Region 7037740 7059610 := region (t := eval% gen 7037740 7059610) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band194 : PLift (Region 7059610 7077565) := ⟨region (t := eval% gen 7059610 7077565) (by decide +kernel)⟩
+theorem Band194 : Region 7059610 7077565 := region (t := eval% gen 7059610 7077565) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band195 : PLift (Region 7077565 7115149) := ⟨region (t := eval% gen 7077565 7115149) (by decide +kernel)⟩
+theorem Band195 : Region 7077565 7115149 := region (t := eval% gen 7077565 7115149) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band196 : PLift (Region 7115149 7125148) := ⟨region (t := eval% gen 7115149 7125148) (by decide +kernel)⟩
+theorem Band196 : Region 7115149 7125148 := region (t := eval% gen 7115149 7125148) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band197 : PLift (Region 7125148 7128028) := ⟨region (t := eval% gen 7125148 7128028) (by decide +kernel)⟩
+theorem Band197 : Region 7125148 7128028 := region (t := eval% gen 7125148 7128028) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band198 : PLift (Region 7128028 7137127) := ⟨region (t := eval% gen 7128028 7137127) (by decide +kernel)⟩
+theorem Band198 : Region 7128028 7137127 := region (t := eval% gen 7128028 7137127) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band199 : PLift (Region 7137127 7147621) := ⟨region (t := eval% gen 7137127 7147621) (by decide +kernel)⟩
+theorem Band199 : Region 7137127 7147621 := region (t := eval% gen 7137127 7147621) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band200 : PLift (Region 7147621 7169401) := ⟨region (t := eval% gen 7147621 7169401) (by decide +kernel)⟩
+theorem Band200 : Region 7147621 7169401 := region (t := eval% gen 7147621 7169401) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band201 : PLift (Region 7169401 7216426) := ⟨region (t := eval% gen 7169401 7216426) (by decide +kernel)⟩
+theorem Band201 : Region 7169401 7216426 := region (t := eval% gen 7169401 7216426) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band202 : PLift (Region 7216426 7225543) := ⟨region (t := eval% gen 7216426 7225543) (by decide +kernel)⟩
+theorem Band202 : Region 7216426 7225543 := region (t := eval% gen 7216426 7225543) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band203 : PLift (Region 7225543 7228027) := ⟨region (t := eval% gen 7225543 7228027) (by decide +kernel)⟩
+theorem Band203 : Region 7225543 7228027 := region (t := eval% gen 7225543 7228027) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band204 : PLift (Region 7228027 7236442) := ⟨region (t := eval% gen 7228027 7236442) (by decide +kernel)⟩
+theorem Band204 : Region 7228027 7236442 := region (t := eval% gen 7228027 7236442) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band205 : PLift (Region 7236442 7246126) := ⟨region (t := eval% gen 7236442 7246126) (by decide +kernel)⟩
+theorem Band205 : Region 7236442 7246126 := region (t := eval% gen 7236442 7246126) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band206 : PLift (Region 7246126 7257025) := ⟨region (t := eval% gen 7246126 7257025) (by decide +kernel)⟩
+theorem Band206 : Region 7246126 7257025 := region (t := eval% gen 7246126 7257025) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band207 : PLift (Region 7257025 7269490) := ⟨region (t := eval% gen 7257025 7269490) (by decide +kernel)⟩
+theorem Band207 : Region 7257025 7269490 := region (t := eval% gen 7257025 7269490) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band208 : PLift (Region 7269490 7325038) := ⟨region (t := eval% gen 7269490 7325038) (by decide +kernel)⟩
+theorem Band208 : Region 7269490 7325038 := region (t := eval% gen 7269490 7325038) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band209 : PLift (Region 7325038 7327810) := ⟨region (t := eval% gen 7325038 7327810) (by decide +kernel)⟩
+theorem Band209 : Region 7325038 7327810 := region (t := eval% gen 7325038 7327810) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band210 : PLift (Region 7327810 7336027) := ⟨region (t := eval% gen 7327810 7336027) (by decide +kernel)⟩
+theorem Band210 : Region 7327810 7336027 := region (t := eval% gen 7327810 7336027) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band211 : PLift (Region 7336027 7338007) := ⟨region (t := eval% gen 7336027 7338007) (by decide +kernel)⟩
+theorem Band211 : Region 7336027 7338007 := region (t := eval% gen 7336027 7338007) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band212 : PLift (Region 7338007 7347025) := ⟨region (t := eval% gen 7338007 7347025) (by decide +kernel)⟩
+theorem Band212 : Region 7338007 7347025 := region (t := eval% gen 7338007 7347025) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band213 : PLift (Region 7347025 7357006) := ⟨region (t := eval% gen 7347025 7357006) (by decide +kernel)⟩
+theorem Band213 : Region 7347025 7357006 := region (t := eval% gen 7347025 7357006) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band214 : PLift (Region 7357006 7367410) := ⟨region (t := eval% gen 7357006 7367410) (by decide +kernel)⟩
+theorem Band214 : Region 7357006 7367410 := region (t := eval% gen 7357006 7367410) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band215 : PLift (Region 7367410 7425028) := ⟨region (t := eval% gen 7367410 7425028) (by decide +kernel)⟩
+theorem Band215 : Region 7367410 7425028 := region (t := eval% gen 7367410 7425028) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band216 : PLift (Region 7425028 7427728) := ⟨region (t := eval% gen 7425028 7427728) (by decide +kernel)⟩
+theorem Band216 : Region 7425028 7427728 := region (t := eval% gen 7425028 7427728) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band217 : PLift (Region 7427728 7435117) := ⟨region (t := eval% gen 7427728 7435117) (by decide +kernel)⟩
+theorem Band217 : Region 7427728 7435117 := region (t := eval% gen 7427728 7435117) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band218 : PLift (Region 7435117 7437034) := ⟨region (t := eval% gen 7435117 7437034) (by decide +kernel)⟩
+theorem Band218 : Region 7435117 7437034 := region (t := eval% gen 7435117 7437034) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band219 : PLift (Region 7437034 7445026) := ⟨region (t := eval% gen 7437034 7445026) (by decide +kernel)⟩
+theorem Band219 : Region 7437034 7445026 := region (t := eval% gen 7437034 7445026) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band220 : PLift (Region 7445026 7447096) := ⟨region (t := eval% gen 7445026 7447096) (by decide +kernel)⟩
+theorem Band220 : Region 7445026 7447096 := region (t := eval% gen 7445026 7447096) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band221 : PLift (Region 7447096 7456024) := ⟨region (t := eval% gen 7447096 7456024) (by decide +kernel)⟩
+theorem Band221 : Region 7447096 7456024 := region (t := eval% gen 7447096 7456024) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band222 : PLift (Region 7456024 7458004) := ⟨region (t := eval% gen 7456024 7458004) (by decide +kernel)⟩
+theorem Band222 : Region 7456024 7458004 := region (t := eval% gen 7456024 7458004) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band223 : PLift (Region 7458004 7467697) := ⟨region (t := eval% gen 7458004 7467697) (by decide +kernel)⟩
+theorem Band223 : Region 7458004 7467697 := region (t := eval% gen 7458004 7467697) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band224 : PLift (Region 7467697 7523722) := ⟨region (t := eval% gen 7467697 7523722) (by decide +kernel)⟩
+theorem Band224 : Region 7467697 7523722 := region (t := eval% gen 7467697 7523722) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band225 : PLift (Region 7523722 7527727) := ⟨region (t := eval% gen 7523722 7527727) (by decide +kernel)⟩
+theorem Band225 : Region 7523722 7527727 := region (t := eval% gen 7523722 7527727) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band226 : PLift (Region 7527727 7534729) := ⟨region (t := eval% gen 7527727 7534729) (by decide +kernel)⟩
+theorem Band226 : Region 7527727 7534729 := region (t := eval% gen 7527727 7534729) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band227 : PLift (Region 7534729 7536610) := ⟨region (t := eval% gen 7534729 7536610) (by decide +kernel)⟩
+theorem Band227 : Region 7534729 7536610 := region (t := eval% gen 7534729 7536610) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band228 : PLift (Region 7536610 7537906) := ⟨region (t := eval% gen 7536610 7537906) (by decide +kernel)⟩
+theorem Band228 : Region 7536610 7537906 := region (t := eval% gen 7536610 7537906) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band229 : PLift (Region 7537906 7544908) := ⟨region (t := eval% gen 7537906 7544908) (by decide +kernel)⟩
+theorem Band229 : Region 7537906 7544908 := region (t := eval% gen 7537906 7544908) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band230 : PLift (Region 7544908 7546600) := ⟨region (t := eval% gen 7544908 7546600) (by decide +kernel)⟩
+theorem Band230 : Region 7544908 7546600 := region (t := eval% gen 7544908 7546600) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band231 : PLift (Region 7546600 7548004) := ⟨region (t := eval% gen 7546600 7548004) (by decide +kernel)⟩
+theorem Band231 : Region 7546600 7548004 := region (t := eval% gen 7546600 7548004) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band232 : PLift (Region 7548004 7555024) := ⟨region (t := eval% gen 7548004 7555024) (by decide +kernel)⟩
+theorem Band232 : Region 7548004 7555024 := region (t := eval% gen 7548004 7555024) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band233 : PLift (Region 7555024 7556698) := ⟨region (t := eval% gen 7555024 7556698) (by decide +kernel)⟩
+theorem Band233 : Region 7555024 7556698 := region (t := eval% gen 7555024 7556698) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band234 : PLift (Region 7556698 7557895) := ⟨region (t := eval% gen 7556698 7557895) (by decide +kernel)⟩
+theorem Band234 : Region 7556698 7557895 := region (t := eval% gen 7556698 7557895) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band235 : PLift (Region 7557895 7565599) := ⟨region (t := eval% gen 7557895 7565599) (by decide +kernel)⟩
+theorem Band235 : Region 7557895 7565599 := region (t := eval% gen 7557895 7565599) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band236 : PLift (Region 7565599 7566895) := ⟨region (t := eval% gen 7565599 7566895) (by decide +kernel)⟩
+theorem Band236 : Region 7565599 7566895 := region (t := eval% gen 7565599 7566895) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band237 : PLift (Region 7566895 7568074) := ⟨region (t := eval% gen 7566895 7568074) (by decide +kernel)⟩
+theorem Band237 : Region 7566895 7568074 := region (t := eval% gen 7566895 7568074) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band238 : PLift (Region 7568074 7619554) := ⟨region (t := eval% gen 7568074 7619554) (by decide +kernel)⟩
+theorem Band238 : Region 7568074 7619554 := region (t := eval% gen 7568074 7619554) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band239 : PLift (Region 7619554 7626808) := ⟨region (t := eval% gen 7619554 7626808) (by decide +kernel)⟩
+theorem Band239 : Region 7619554 7626808 := region (t := eval% gen 7619554 7626808) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band240 : PLift (Region 7626808 7634602) := ⟨region (t := eval% gen 7626808 7634602) (by decide +kernel)⟩
+theorem Band240 : Region 7626808 7634602 := region (t := eval% gen 7626808 7634602) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band241 : PLift (Region 7634602 7636618) := ⟨region (t := eval% gen 7634602 7636618) (by decide +kernel)⟩
+theorem Band241 : Region 7634602 7636618 := region (t := eval% gen 7634602 7636618) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band242 : PLift (Region 7636618 7639714) := ⟨region (t := eval% gen 7636618 7639714) (by decide +kernel)⟩
+theorem Band242 : Region 7636618 7639714 := region (t := eval% gen 7636618 7639714) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band243 : PLift (Region 7639714 7644700) := ⟨region (t := eval% gen 7639714 7644700) (by decide +kernel)⟩
+theorem Band243 : Region 7639714 7644700 := region (t := eval% gen 7639714 7644700) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band244 : PLift (Region 7644700 7645897) := ⟨region (t := eval% gen 7644700 7645897) (by decide +kernel)⟩
+theorem Band244 : Region 7644700 7645897 := region (t := eval% gen 7644700 7645897) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band245 : PLift (Region 7645897 7647490) := ⟨region (t := eval% gen 7645897 7647490) (by decide +kernel)⟩
+theorem Band245 : Region 7645897 7647490 := region (t := eval% gen 7645897 7647490) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band246 : PLift (Region 7647490 7652719) := ⟨region (t := eval% gen 7647490 7652719) (by decide +kernel)⟩
+theorem Band246 : Region 7647490 7652719 := region (t := eval% gen 7647490 7652719) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band247 : PLift (Region 7652719 7654708) := ⟨region (t := eval% gen 7652719 7654708) (by decide +kernel)⟩
+theorem Band247 : Region 7652719 7654708 := region (t := eval% gen 7652719 7654708) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band248 : PLift (Region 7654708 7655698) := ⟨region (t := eval% gen 7654708 7655698) (by decide +kernel)⟩
+theorem Band248 : Region 7654708 7655698 := region (t := eval% gen 7654708 7655698) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band249 : PLift (Region 7655698 7656508) := ⟨region (t := eval% gen 7655698 7656508) (by decide +kernel)⟩
+theorem Band249 : Region 7655698 7656508 := region (t := eval% gen 7655698 7656508) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band250 : PLift (Region 7656508 7657498) := ⟨region (t := eval% gen 7656508 7657498) (by decide +kernel)⟩
+theorem Band250 : Region 7656508 7657498 := region (t := eval% gen 7656508 7657498) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band251 : PLift (Region 7657498 7659712) := ⟨region (t := eval% gen 7657498 7659712) (by decide +kernel)⟩
+theorem Band251 : Region 7657498 7659712 := region (t := eval% gen 7657498 7659712) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band252 : PLift (Region 7659712 7664896) := ⟨region (t := eval% gen 7659712 7664896) (by decide +kernel)⟩
+theorem Band252 : Region 7659712 7664896 := region (t := eval% gen 7659712 7664896) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band253 : PLift (Region 7664896 7665886) := ⟨region (t := eval% gen 7664896 7665886) (by decide +kernel)⟩
+theorem Band253 : Region 7664896 7665886 := region (t := eval% gen 7664896 7665886) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band254 : PLift (Region 7665886 7666696) := ⟨region (t := eval% gen 7665886 7666696) (by decide +kernel)⟩
+theorem Band254 : Region 7665886 7666696 := region (t := eval% gen 7665886 7666696) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band255 : PLift (Region 7666696 7667677) := ⟨region (t := eval% gen 7666696 7667677) (by decide +kernel)⟩
+theorem Band255 : Region 7666696 7667677 := region (t := eval% gen 7666696 7667677) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band256 : PLift (Region 7667677 7674004) := ⟨region (t := eval% gen 7667677 7674004) (by decide +kernel)⟩
+theorem Band256 : Region 7667677 7674004 := region (t := eval% gen 7667677 7674004) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band257 : PLift (Region 7674004 7707466) := ⟨region (t := eval% gen 7674004 7707466) (by decide +kernel)⟩
+theorem Band257 : Region 7674004 7707466 := region (t := eval% gen 7674004 7707466) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band258 : PLift (Region 7707466 7725808) := ⟨region (t := eval% gen 7707466 7725808) (by decide +kernel)⟩
+theorem Band258 : Region 7707466 7725808 := region (t := eval% gen 7707466 7725808) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band259 : PLift (Region 7725808 7733602) := ⟨region (t := eval% gen 7725808 7733602) (by decide +kernel)⟩
+theorem Band259 : Region 7725808 7733602 := region (t := eval% gen 7725808 7733602) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band260 : PLift (Region 7733602 7735906) := ⟨region (t := eval% gen 7733602 7735906) (by decide +kernel)⟩
+theorem Band260 : Region 7733602 7735906 := region (t := eval% gen 7733602 7735906) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band261 : PLift (Region 7735906 7739605) := ⟨region (t := eval% gen 7735906 7739605) (by decide +kernel)⟩
+theorem Band261 : Region 7735906 7739605 := region (t := eval% gen 7735906 7739605) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band262 : PLift (Region 7739605 7744510) := ⟨region (t := eval% gen 7739605 7744510) (by decide +kernel)⟩
+theorem Band262 : Region 7739605 7744510 := region (t := eval% gen 7739605 7744510) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band263 : PLift (Region 7744510 7745905) := ⟨region (t := eval% gen 7744510 7745905) (by decide +kernel)⟩
+theorem Band263 : Region 7744510 7745905 := region (t := eval% gen 7744510 7745905) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band264 : PLift (Region 7745905 7747786) := ⟨region (t := eval% gen 7745905 7747786) (by decide +kernel)⟩
+theorem Band264 : Region 7745905 7747786 := region (t := eval% gen 7745905 7747786) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band265 : PLift (Region 7747786 7753708) := ⟨region (t := eval% gen 7747786 7753708) (by decide +kernel)⟩
+theorem Band265 : Region 7747786 7753708 := region (t := eval% gen 7747786 7753708) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band266 : PLift (Region 7753708 7754896) := ⟨region (t := eval% gen 7753708 7754896) (by decide +kernel)⟩
+theorem Band266 : Region 7753708 7754896 := region (t := eval% gen 7753708 7754896) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band267 : PLift (Region 7754896 7755778) := ⟨region (t := eval% gen 7754896 7755778) (by decide +kernel)⟩
+theorem Band267 : Region 7754896 7755778 := region (t := eval% gen 7754896 7755778) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band268 : PLift (Region 7755778 7756696) := ⟨region (t := eval% gen 7755778 7756696) (by decide +kernel)⟩
+theorem Band268 : Region 7755778 7756696 := region (t := eval% gen 7755778 7756696) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band269 : PLift (Region 7756696 7757704) := ⟨region (t := eval% gen 7756696 7757704) (by decide +kernel)⟩
+theorem Band269 : Region 7756696 7757704 := region (t := eval% gen 7756696 7757704) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band270 : PLift (Region 7757704 7762906) := ⟨region (t := eval% gen 7757704 7762906) (by decide +kernel)⟩
+theorem Band270 : Region 7757704 7762906 := region (t := eval% gen 7757704 7762906) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band271 : PLift (Region 7762906 7764598) := ⟨region (t := eval% gen 7762906 7764598) (by decide +kernel)⟩
+theorem Band271 : Region 7762906 7764598 := region (t := eval% gen 7762906 7764598) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band272 : PLift (Region 7764598 7765579) := ⟨region (t := eval% gen 7764598 7765579) (by decide +kernel)⟩
+theorem Band272 : Region 7764598 7765579 := region (t := eval% gen 7764598 7765579) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band273 : PLift (Region 7765579 7766002) := ⟨region (t := eval% gen 7765579 7766002) (by decide +kernel)⟩
+theorem Band273 : Region 7765579 7766002 := region (t := eval% gen 7765579 7766002) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band274 : PLift (Region 7766002 7766974) := ⟨region (t := eval% gen 7766002 7766974) (by decide +kernel)⟩
+theorem Band274 : Region 7766002 7766974 := region (t := eval% gen 7766002 7766974) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band275 : PLift (Region 7766974 7767901) := ⟨region (t := eval% gen 7766974 7767901) (by decide +kernel)⟩
+theorem Band275 : Region 7766974 7767901 := region (t := eval% gen 7766974 7767901) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band276 : PLift (Region 7767901 7773895) := ⟨region (t := eval% gen 7767901 7773895) (by decide +kernel)⟩
+theorem Band276 : Region 7767901 7773895 := region (t := eval% gen 7767901 7773895) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band277 : PLift (Region 7773895 7776667) := ⟨region (t := eval% gen 7773895 7776667) (by decide +kernel)⟩
+theorem Band277 : Region 7773895 7776667 := region (t := eval% gen 7773895 7776667) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band278 : PLift (Region 7776667 7819345) := ⟨region (t := eval% gen 7776667 7819345) (by decide +kernel)⟩
+theorem Band278 : Region 7776667 7819345 := region (t := eval% gen 7776667 7819345) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band279 : PLift (Region 7819345 7836697) := ⟨region (t := eval% gen 7819345 7836697) (by decide +kernel)⟩
+theorem Band279 : Region 7819345 7836697 := region (t := eval% gen 7819345 7836697) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band280 : PLift (Region 7836697 7845787) := ⟨region (t := eval% gen 7836697 7845787) (by decide +kernel)⟩
+theorem Band280 : Region 7836697 7845787 := region (t := eval% gen 7836697 7845787) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band281 : PLift (Region 7845787 7853698) := ⟨region (t := eval% gen 7845787 7853698) (by decide +kernel)⟩
+theorem Band281 : Region 7845787 7853698 := region (t := eval% gen 7845787 7853698) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band282 : PLift (Region 7853698 7855777) := ⟨region (t := eval% gen 7853698 7855777) (by decide +kernel)⟩
+theorem Band282 : Region 7853698 7855777 := region (t := eval% gen 7853698 7855777) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band283 : PLift (Region 7855777 7857487) := ⟨region (t := eval% gen 7855777 7857487) (by decide +kernel)⟩
+theorem Band283 : Region 7855777 7857487 := region (t := eval% gen 7855777 7857487) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band284 : PLift (Region 7857487 7864399) := ⟨region (t := eval% gen 7857487 7864399) (by decide +kernel)⟩
+theorem Band284 : Region 7857487 7864399 := region (t := eval% gen 7857487 7864399) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band285 : PLift (Region 7864399 7865884) := ⟨region (t := eval% gen 7864399 7865884) (by decide +kernel)⟩
+theorem Band285 : Region 7864399 7865884 := region (t := eval% gen 7864399 7865884) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band286 : PLift (Region 7865884 7867387) := ⟨region (t := eval% gen 7865884 7867387) (by decide +kernel)⟩
+theorem Band286 : Region 7865884 7867387 := region (t := eval% gen 7865884 7867387) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band287 : PLift (Region 7867387 7869691) := ⟨region (t := eval% gen 7867387 7869691) (by decide +kernel)⟩
+theorem Band287 : Region 7867387 7869691 := region (t := eval% gen 7867387 7869691) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band288 : PLift (Region 7869691 7896475) := ⟨region (t := eval% gen 7869691 7896475) (by decide +kernel)⟩
+theorem Band288 : Region 7869691 7896475 := region (t := eval% gen 7869691 7896475) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band289 : PLift (Region 7896475 7945786) := ⟨region (t := eval% gen 7896475 7945786) (by decide +kernel)⟩
+theorem Band289 : Region 7896475 7945786 := region (t := eval% gen 7896475 7945786) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band290 : PLift (Region 7945786 7957486) := ⟨region (t := eval% gen 7945786 7957486) (by decide +kernel)⟩
+theorem Band290 : Region 7945786 7957486 := region (t := eval% gen 7945786 7957486) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band291 : PLift (Region 7957486 7966585) := ⟨region (t := eval% gen 7957486 7966585) (by decide +kernel)⟩
+theorem Band291 : Region 7957486 7966585 := region (t := eval% gen 7957486 7966585) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band292 : PLift (Region 7966585 7969672) := ⟨region (t := eval% gen 7966585 7969672) (by decide +kernel)⟩
+theorem Band292 : Region 7966585 7969672 := region (t := eval% gen 7966585 7969672) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band293 : PLift (Region 7969672 8016544) := ⟨region (t := eval% gen 7969672 8016544) (by decide +kernel)⟩
+theorem Band293 : Region 7969672 8016544 := region (t := eval% gen 7969672 8016544) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band294 : PLift (Region 8016544 8026543) := ⟨region (t := eval% gen 8016544 8026543) (by decide +kernel)⟩
+theorem Band294 : Region 8016544 8026543 := region (t := eval% gen 8016544 8026543) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band295 : PLift (Region 8026543 8039611) := ⟨region (t := eval% gen 8026543 8039611) (by decide +kernel)⟩
+theorem Band295 : Region 8026543 8039611 := region (t := eval% gen 8026543 8039611) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band296 : PLift (Region 8039611 8063074) := ⟨region (t := eval% gen 8039611 8063074) (by decide +kernel)⟩
+theorem Band296 : Region 8039611 8063074 := region (t := eval% gen 8039611 8063074) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band297 : PLift (Region 8063074 8069563) := ⟨region (t := eval% gen 8063074 8069563) (by decide +kernel)⟩
+theorem Band297 : Region 8063074 8069563 := region (t := eval% gen 8063074 8069563) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band298 : PLift (Region 8069563 8076664) := ⟨region (t := eval% gen 8069563 8076664) (by decide +kernel)⟩
+theorem Band298 : Region 8069563 8076664 := region (t := eval% gen 8069563 8076664) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band299 : PLift (Region 8076664 8114464) := ⟨region (t := eval% gen 8076664 8114464) (by decide +kernel)⟩
+theorem Band299 : Region 8076664 8114464 := region (t := eval% gen 8076664 8114464) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band300 : PLift (Region 8114464 8117425) := ⟨region (t := eval% gen 8114464 8117425) (by decide +kernel)⟩
+theorem Band300 : Region 8114464 8117425 := region (t := eval% gen 8114464 8117425) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band301 : PLift (Region 8117425 8125345) := ⟨region (t := eval% gen 8117425 8125345) (by decide +kernel)⟩
+theorem Band301 : Region 8117425 8125345 := region (t := eval% gen 8117425 8125345) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band302 : PLift (Region 8125345 8129503) := ⟨region (t := eval% gen 8125345 8129503) (by decide +kernel)⟩
+theorem Band302 : Region 8125345 8129503 := region (t := eval% gen 8125345 8129503) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band303 : PLift (Region 8129503 8139439) := ⟨region (t := eval% gen 8129503 8139439) (by decide +kernel)⟩
+theorem Band303 : Region 8129503 8139439 := region (t := eval% gen 8129503 8139439) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band304 : PLift (Region 8139439 8159410) := ⟨region (t := eval% gen 8139439 8159410) (by decide +kernel)⟩
+theorem Band304 : Region 8139439 8159410 := region (t := eval% gen 8139439 8159410) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band305 : PLift (Region 8159410 8173468) := ⟨region (t := eval% gen 8159410 8173468) (by decide +kernel)⟩
+theorem Band305 : Region 8159410 8173468 := region (t := eval% gen 8159410 8173468) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band306 : PLift (Region 8173468 8215039) := ⟨region (t := eval% gen 8173468 8215039) (by decide +kernel)⟩
+theorem Band306 : Region 8173468 8215039 := region (t := eval% gen 8173468 8215039) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band307 : PLift (Region 8215039 8219458) := ⟨region (t := eval% gen 8215039 8219458) (by decide +kernel)⟩
+theorem Band307 : Region 8215039 8219458 := region (t := eval% gen 8215039 8219458) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band308 : PLift (Region 8219458 8227333) := ⟨region (t := eval% gen 8219458 8227333) (by decide +kernel)⟩
+theorem Band308 : Region 8219458 8227333 := region (t := eval% gen 8219458 8227333) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band309 : PLift (Region 8227333 8237413) := ⟨region (t := eval% gen 8227333 8237413) (by decide +kernel)⟩
+theorem Band309 : Region 8227333 8237413 := region (t := eval% gen 8227333 8237413) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band310 : PLift (Region 8237413 8257411) := ⟨region (t := eval% gen 8237413 8257411) (by decide +kernel)⟩
+theorem Band310 : Region 8237413 8257411 := region (t := eval% gen 8237413 8257411) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band311 : PLift (Region 8257411 8315425) := ⟨region (t := eval% gen 8257411 8315425) (by decide +kernel)⟩
+theorem Band311 : Region 8257411 8315425 := region (t := eval% gen 8257411 8315425) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band312 : PLift (Region 8315425 8326342) := ⟨region (t := eval% gen 8315425 8326342) (by decide +kernel)⟩
+theorem Band312 : Region 8315425 8326342 := region (t := eval% gen 8315425 8326342) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band313 : PLift (Region 8326342 8337403) := ⟨region (t := eval% gen 8326342 8337403) (by decide +kernel)⟩
+theorem Band313 : Region 8326342 8337403 := region (t := eval% gen 8326342 8337403) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band314 : PLift (Region 8337403 8366311) := ⟨region (t := eval% gen 8337403 8366311) (by decide +kernel)⟩
+theorem Band314 : Region 8337403 8366311 := region (t := eval% gen 8337403 8366311) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band315 : PLift (Region 8366311 8433037) := ⟨region (t := eval% gen 8366311 8433037) (by decide +kernel)⟩
+theorem Band315 : Region 8366311 8433037 := region (t := eval% gen 8366311 8433037) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band316 : PLift (Region 8433037 8465014) := ⟨region (t := eval% gen 8433037 8465014) (by decide +kernel)⟩
+theorem Band316 : Region 8433037 8465014 := region (t := eval% gen 8433037 8465014) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band317 : PLift (Region 8465014 8663014) := ⟨region (t := eval% gen 8465014 8663014) (by decide +kernel)⟩
+theorem Band317 : Region 8465014 8663014 := region (t := eval% gen 8465014 8663014) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band318 : PLift (Region 8663014 9447697) := ⟨region (t := eval% gen 8663014 9447697) (by decide +kernel)⟩
+theorem Band318 : Region 8663014 9447697 := region (t := eval% gen 8663014 9447697) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band319 : PLift (Region 9447697 9515629) := ⟨region (t := eval% gen 9447697 9515629) (by decide +kernel)⟩
+theorem Band319 : Region 9447697 9515629 := region (t := eval% gen 9447697 9515629) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band320 : PLift (Region 9515629 9539677) := ⟨region (t := eval% gen 9515629 9539677) (by decide +kernel)⟩
+theorem Band320 : Region 9515629 9539677 := region (t := eval% gen 9515629 9539677) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band321 : PLift (Region 9539677 9547597) := ⟨region (t := eval% gen 9539677 9547597) (by decide +kernel)⟩
+theorem Band321 : Region 9539677 9547597 := region (t := eval% gen 9539677 9547597) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band322 : PLift (Region 9547597 9556705) := ⟨region (t := eval% gen 9547597 9556705) (by decide +kernel)⟩
+theorem Band322 : Region 9547597 9556705 := region (t := eval% gen 9547597 9556705) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band323 : PLift (Region 9556705 9567595) := ⟨region (t := eval% gen 9556705 9567595) (by decide +kernel)⟩
+theorem Band323 : Region 9556705 9567595 := region (t := eval% gen 9556705 9567595) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band324 : PLift (Region 9567595 9616600) := ⟨region (t := eval% gen 9567595 9616600) (by decide +kernel)⟩
+theorem Band324 : Region 9567595 9616600 := region (t := eval% gen 9567595 9616600) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band325 : PLift (Region 9616600 9629488) := ⟨region (t := eval% gen 9616600 9629488) (by decide +kernel)⟩
+theorem Band325 : Region 9616600 9629488 := region (t := eval% gen 9616600 9629488) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band326 : PLift (Region 9629488 9644617) := ⟨region (t := eval% gen 9629488 9644617) (by decide +kernel)⟩
+theorem Band326 : Region 9629488 9644617 := region (t := eval% gen 9629488 9644617) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band327 : PLift (Region 9644617 9647677) := ⟨region (t := eval% gen 9644617 9647677) (by decide +kernel)⟩
+theorem Band327 : Region 9644617 9647677 := region (t := eval% gen 9644617 9647677) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band328 : PLift (Region 9647677 9655606) := ⟨region (t := eval% gen 9647677 9655606) (by decide +kernel)⟩
+theorem Band328 : Region 9647677 9655606 := region (t := eval% gen 9647677 9655606) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band329 : PLift (Region 9655606 9657586) := ⟨region (t := eval% gen 9655606 9657586) (by decide +kernel)⟩
+theorem Band329 : Region 9655606 9657586 := region (t := eval% gen 9655606 9657586) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band330 : PLift (Region 9657586 9665596) := ⟨region (t := eval% gen 9657586 9665596) (by decide +kernel)⟩
+theorem Band330 : Region 9657586 9665596 := region (t := eval% gen 9657586 9665596) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band331 : PLift (Region 9665596 9669466) := ⟨region (t := eval% gen 9665596 9669466) (by decide +kernel)⟩
+theorem Band331 : Region 9665596 9669466 := region (t := eval% gen 9665596 9669466) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band332 : PLift (Region 9669466 9715600) := ⟨region (t := eval% gen 9669466 9715600) (by decide +kernel)⟩
+theorem Band332 : Region 9669466 9715600 := region (t := eval% gen 9669466 9715600) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band333 : PLift (Region 9715600 9725491) := ⟨region (t := eval% gen 9715600 9725491) (by decide +kernel)⟩
+theorem Band333 : Region 9715600 9725491 := region (t := eval% gen 9715600 9725491) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band334 : PLift (Region 9725491 9734707) := ⟨region (t := eval% gen 9725491 9734707) (by decide +kernel)⟩
+theorem Band334 : Region 9725491 9734707 := region (t := eval% gen 9725491 9734707) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band335 : PLift (Region 9734707 9739675) := ⟨region (t := eval% gen 9734707 9739675) (by decide +kernel)⟩
+theorem Band335 : Region 9734707 9739675 := region (t := eval% gen 9734707 9739675) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band336 : PLift (Region 9739675 9746704) := ⟨region (t := eval% gen 9739675 9746704) (by decide +kernel)⟩
+theorem Band336 : Region 9739675 9746704 := region (t := eval% gen 9739675 9746704) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band337 : PLift (Region 9746704 9754696) := ⟨region (t := eval% gen 9746704 9754696) (by decide +kernel)⟩
+theorem Band337 : Region 9746704 9754696 := region (t := eval% gen 9746704 9754696) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band338 : PLift (Region 9754696 9757468) := ⟨region (t := eval% gen 9754696 9757468) (by decide +kernel)⟩
+theorem Band338 : Region 9754696 9757468 := region (t := eval% gen 9754696 9757468) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band339 : PLift (Region 9757468 9763507) := ⟨region (t := eval% gen 9757468 9763507) (by decide +kernel)⟩
+theorem Band339 : Region 9757468 9763507 := region (t := eval% gen 9757468 9763507) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band340 : PLift (Region 9763507 9766396) := ⟨region (t := eval% gen 9763507 9766396) (by decide +kernel)⟩
+theorem Band340 : Region 9763507 9766396 := region (t := eval% gen 9763507 9766396) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band341 : PLift (Region 9766396 9767593) := ⟨region (t := eval% gen 9766396 9767593) (by decide +kernel)⟩
+theorem Band341 : Region 9766396 9767593 := region (t := eval% gen 9766396 9767593) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band342 : PLift (Region 9767593 9796474) := ⟨region (t := eval% gen 9767593 9796474) (by decide +kernel)⟩
+theorem Band342 : Region 9767593 9796474 := region (t := eval% gen 9767593 9796474) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band343 : PLift (Region 9796474 9816499) := ⟨region (t := eval% gen 9796474 9816499) (by decide +kernel)⟩
+theorem Band343 : Region 9796474 9816499 := region (t := eval% gen 9796474 9816499) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band344 : PLift (Region 9816499 9825400) := ⟨region (t := eval% gen 9816499 9825400) (by decide +kernel)⟩
+theorem Band344 : Region 9816499 9825400 := region (t := eval% gen 9816499 9825400) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band345 : PLift (Region 9825400 9833401) := ⟨region (t := eval% gen 9825400 9833401) (by decide +kernel)⟩
+theorem Band345 : Region 9825400 9833401 := region (t := eval% gen 9825400 9833401) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band346 : PLift (Region 9833401 9837289) := ⟨region (t := eval% gen 9833401 9837289) (by decide +kernel)⟩
+theorem Band346 : Region 9833401 9837289 := region (t := eval% gen 9833401 9837289) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band347 : PLift (Region 9837289 9846271) := ⟨region (t := eval% gen 9837289 9846271) (by decide +kernel)⟩
+theorem Band347 : Region 9837289 9846271 := region (t := eval% gen 9837289 9846271) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band348 : PLift (Region 9846271 9855496) := ⟨region (t := eval% gen 9846271 9855496) (by decide +kernel)⟩
+theorem Band348 : Region 9846271 9855496 := region (t := eval% gen 9846271 9855496) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band349 : PLift (Region 9855496 9869347) := ⟨region (t := eval% gen 9855496 9869347) (by decide +kernel)⟩
+theorem Band349 : Region 9855496 9869347 := region (t := eval% gen 9855496 9869347) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band350 : PLift (Region 9869347 10006453) := ⟨region (t := eval% gen 9869347 10006453) (by decide +kernel)⟩
+theorem Band350 : Region 9869347 10006453 := region (t := eval% gen 9869347 10006453) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band351 : PLift (Region 10006453 10015165) := ⟨region (t := eval% gen 10006453 10015165) (by decide +kernel)⟩
+theorem Band351 : Region 10006453 10015165 := region (t := eval% gen 10006453 10015165) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band352 : PLift (Region 10015165 10017640) := ⟨region (t := eval% gen 10015165 10017640) (by decide +kernel)⟩
+theorem Band352 : Region 10015165 10017640 := region (t := eval% gen 10015165 10017640) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band353 : PLift (Region 10017640 10027153) := ⟨region (t := eval% gen 10017640 10027153) (by decide +kernel)⟩
+theorem Band353 : Region 10017640 10027153 := region (t := eval% gen 10017640 10027153) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band354 : PLift (Region 10027153 10034380) := ⟨region (t := eval% gen 10027153 10034380) (by decide +kernel)⟩
+theorem Band354 : Region 10027153 10034380 := region (t := eval% gen 10027153 10034380) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band355 : PLift (Region 10034380 10039618) := ⟨region (t := eval% gen 10034380 10039618) (by decide +kernel)⟩
+theorem Band355 : Region 10034380 10039618 := region (t := eval% gen 10034380 10039618) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band356 : PLift (Region 10039618 10047169) := ⟨region (t := eval% gen 10039618 10047169) (by decide +kernel)⟩
+theorem Band356 : Region 10039618 10047169 := region (t := eval% gen 10039618 10047169) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band357 : PLift (Region 10047169 10054477) := ⟨region (t := eval% gen 10047169 10054477) (by decide +kernel)⟩
+theorem Band357 : Region 10047169 10054477 := region (t := eval% gen 10047169 10054477) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band358 : PLift (Region 10054477 10057159) := ⟨region (t := eval% gen 10054477 10057159) (by decide +kernel)⟩
+theorem Band358 : Region 10054477 10057159 := region (t := eval% gen 10054477 10057159) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band359 : PLift (Region 10057159 10064368) := ⟨region (t := eval% gen 10057159 10064368) (by decide +kernel)⟩
+theorem Band359 : Region 10057159 10064368 := region (t := eval% gen 10057159 10064368) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band360 : PLift (Region 10064368 10066546) := ⟨region (t := eval% gen 10064368 10066546) (by decide +kernel)⟩
+theorem Band360 : Region 10064368 10066546 := region (t := eval% gen 10064368 10066546) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band361 : PLift (Region 10066546 10069561) := ⟨region (t := eval% gen 10066546 10069561) (by decide +kernel)⟩
+theorem Band361 : Region 10066546 10069561 := region (t := eval% gen 10066546 10069561) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band362 : PLift (Region 10069561 10094473) := ⟨region (t := eval% gen 10069561 10094473) (by decide +kernel)⟩
+theorem Band362 : Region 10069561 10094473 := region (t := eval% gen 10069561 10094473) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band363 : PLift (Region 10094473 10097245) := ⟨region (t := eval% gen 10094473 10097245) (by decide +kernel)⟩
+theorem Band363 : Region 10094473 10097245 := region (t := eval% gen 10094473 10097245) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band364 : PLift (Region 10097245 10106155) := ⟨region (t := eval% gen 10097245 10106155) (by decide +kernel)⟩
+theorem Band364 : Region 10097245 10106155 := region (t := eval% gen 10097245 10106155) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band365 : PLift (Region 10106155 10107559) := ⟨region (t := eval% gen 10106155 10107559) (by decide +kernel)⟩
+theorem Band365 : Region 10106155 10107559 := region (t := eval% gen 10106155 10107559) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band366 : PLift (Region 10107559 10119133) := ⟨region (t := eval% gen 10107559 10119133) (by decide +kernel)⟩
+theorem Band366 : Region 10107559 10119133 := region (t := eval% gen 10107559 10119133) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band367 : PLift (Region 10119133 10127350) := ⟨region (t := eval% gen 10119133 10127350) (by decide +kernel)⟩
+theorem Band367 : Region 10119133 10127350 := region (t := eval% gen 10119133 10127350) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band368 : PLift (Region 10127350 10139329) := ⟨region (t := eval% gen 10127350 10139329) (by decide +kernel)⟩
+theorem Band368 : Region 10127350 10139329 := region (t := eval% gen 10127350 10139329) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band369 : PLift (Region 10139329 10155466) := ⟨region (t := eval% gen 10139329 10155466) (by decide +kernel)⟩
+theorem Band369 : Region 10139329 10155466 := region (t := eval% gen 10139329 10155466) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band370 : PLift (Region 10155466 10165465) := ⟨region (t := eval% gen 10155466 10165465) (by decide +kernel)⟩
+theorem Band370 : Region 10155466 10165465 := region (t := eval% gen 10155466 10165465) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band371 : PLift (Region 10165465 10174366) := ⟨region (t := eval% gen 10165465 10174366) (by decide +kernel)⟩
+theorem Band371 : Region 10165465 10174366 := region (t := eval% gen 10165465 10174366) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band372 : PLift (Region 10174366 10197253) := ⟨region (t := eval% gen 10174366 10197253) (by decide +kernel)⟩
+theorem Band372 : Region 10174366 10197253 := region (t := eval% gen 10174366 10197253) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band373 : PLift (Region 10197253 10207540) := ⟨region (t := eval% gen 10197253 10207540) (by decide +kernel)⟩
+theorem Band373 : Region 10197253 10207540 := region (t := eval% gen 10197253 10207540) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band374 : PLift (Region 10207540 10217143) := ⟨region (t := eval% gen 10207540 10217143) (by decide +kernel)⟩
+theorem Band374 : Region 10207540 10217143 := region (t := eval% gen 10207540 10217143) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band375 : PLift (Region 10217143 10219429) := ⟨region (t := eval% gen 10217143 10219429) (by decide +kernel)⟩
+theorem Band375 : Region 10217143 10219429 := region (t := eval% gen 10217143 10219429) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band376 : PLift (Region 10219429 10227412) := ⟨region (t := eval% gen 10219429 10227412) (by decide +kernel)⟩
+theorem Band376 : Region 10219429 10227412 := region (t := eval% gen 10219429 10227412) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band377 : PLift (Region 10227412 10237114) := ⟨region (t := eval% gen 10227412 10237114) (by decide +kernel)⟩
+theorem Band377 : Region 10227412 10237114 := region (t := eval% gen 10227412 10237114) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band378 : PLift (Region 10237114 10249228) := ⟨region (t := eval% gen 10237114 10249228) (by decide +kernel)⟩
+theorem Band378 : Region 10237114 10249228 := region (t := eval% gen 10237114 10249228) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band379 : PLift (Region 10249228 10263448) := ⟨region (t := eval% gen 10249228 10263448) (by decide +kernel)⟩
+theorem Band379 : Region 10249228 10263448 := region (t := eval% gen 10249228 10263448) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band380 : PLift (Region 10263448 10274437) := ⟨region (t := eval% gen 10263448 10274437) (by decide +kernel)⟩
+theorem Band380 : Region 10263448 10274437 := region (t := eval% gen 10263448 10274437) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band381 : PLift (Region 10274437 10312354) := ⟨region (t := eval% gen 10274437 10312354) (by decide +kernel)⟩
+theorem Band381 : Region 10274437 10312354 := region (t := eval% gen 10274437 10312354) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band382 : PLift (Region 10312354 10316422) := ⟨region (t := eval% gen 10312354 10316422) (by decide +kernel)⟩
+theorem Band382 : Region 10312354 10316422 := region (t := eval% gen 10312354 10316422) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band383 : PLift (Region 10316422 10322452) := ⟨region (t := eval% gen 10316422 10322452) (by decide +kernel)⟩
+theorem Band383 : Region 10316422 10322452 := region (t := eval% gen 10316422 10322452) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band384 : PLift (Region 10322452 10326421) := ⟨region (t := eval% gen 10322452 10326421) (by decide +kernel)⟩
+theorem Band384 : Region 10322452 10326421 := region (t := eval% gen 10322452 10326421) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band385 : PLift (Region 10326421 10329778) := ⟨region (t := eval% gen 10326421 10329778) (by decide +kernel)⟩
+theorem Band385 : Region 10326421 10329778 := region (t := eval% gen 10326421 10329778) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band386 : PLift (Region 10329778 10337302) := ⟨region (t := eval% gen 10329778 10337302) (by decide +kernel)⟩
+theorem Band386 : Region 10329778 10337302 := region (t := eval% gen 10329778 10337302) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band387 : PLift (Region 10337302 10346311) := ⟨region (t := eval% gen 10337302 10346311) (by decide +kernel)⟩
+theorem Band387 : Region 10337302 10346311 := region (t := eval% gen 10337302 10346311) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band388 : PLift (Region 10346311 10362151) := ⟨region (t := eval% gen 10346311 10362151) (by decide +kernel)⟩
+theorem Band388 : Region 10346311 10362151 := region (t := eval% gen 10346311 10362151) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band389 : PLift (Region 10362151 10374337) := ⟨region (t := eval% gen 10362151 10374337) (by decide +kernel)⟩
+theorem Band389 : Region 10362151 10374337 := region (t := eval% gen 10362151 10374337) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band390 : PLift (Region 10374337 10415125) := ⟨region (t := eval% gen 10374337 10415125) (by decide +kernel)⟩
+theorem Band390 : Region 10374337 10415125 := region (t := eval% gen 10374337 10415125) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band391 : PLift (Region 10415125 10419193) := ⟨region (t := eval% gen 10415125 10419193) (by decide +kernel)⟩
+theorem Band391 : Region 10415125 10419193 := region (t := eval% gen 10415125 10419193) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band392 : PLift (Region 10419193 10425124) := ⟨region (t := eval% gen 10419193 10425124) (by decide +kernel)⟩
+theorem Band392 : Region 10419193 10425124 := region (t := eval% gen 10419193 10425124) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band393 : PLift (Region 10425124 10427293) := ⟨region (t := eval% gen 10425124 10427293) (by decide +kernel)⟩
+theorem Band393 : Region 10425124 10427293 := region (t := eval% gen 10425124 10427293) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band394 : PLift (Region 10427293 10433242) := ⟨region (t := eval% gen 10427293 10433242) (by decide +kernel)⟩
+theorem Band394 : Region 10427293 10433242 := region (t := eval% gen 10427293 10433242) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band395 : PLift (Region 10433242 10436113) := ⟨region (t := eval% gen 10433242 10436113) (by decide +kernel)⟩
+theorem Band395 : Region 10433242 10436113 := region (t := eval% gen 10433242 10436113) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band396 : PLift (Region 10436113 10439173) := ⟨region (t := eval% gen 10436113 10439173) (by decide +kernel)⟩
+theorem Band396 : Region 10436113 10439173 := region (t := eval% gen 10436113 10439173) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band397 : PLift (Region 10439173 10445131) := ⟨region (t := eval% gen 10439173 10445131) (by decide +kernel)⟩
+theorem Band397 : Region 10439173 10445131 := region (t := eval% gen 10439173 10445131) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band398 : PLift (Region 10445131 10449073) := ⟨region (t := eval% gen 10445131 10449073) (by decide +kernel)⟩
+theorem Band398 : Region 10445131 10449073 := region (t := eval% gen 10445131 10449073) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band399 : PLift (Region 10449073 10456210) := ⟨region (t := eval% gen 10449073 10456210) (by decide +kernel)⟩
+theorem Band399 : Region 10449073 10456210 := region (t := eval% gen 10449073 10456210) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band400 : PLift (Region 10456210 10466695) := ⟨region (t := eval% gen 10456210 10466695) (by decide +kernel)⟩
+theorem Band400 : Region 10456210 10466695 := region (t := eval% gen 10456210 10466695) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band401 : PLift (Region 10466695 10513135) := ⟨region (t := eval% gen 10466695 10513135) (by decide +kernel)⟩
+theorem Band401 : Region 10466695 10513135 := region (t := eval% gen 10466695 10513135) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band402 : PLift (Region 10513135 10516105) := ⟨region (t := eval% gen 10513135 10516105) (by decide +kernel)⟩
+theorem Band402 : Region 10513135 10516105 := region (t := eval% gen 10513135 10516105) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band403 : PLift (Region 10516105 10522234) := ⟨region (t := eval% gen 10516105 10522234) (by decide +kernel)⟩
+theorem Band403 : Region 10516105 10522234 := region (t := eval% gen 10516105 10522234) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band404 : PLift (Region 10522234 10525726) := ⟨region (t := eval% gen 10522234 10525726) (by decide +kernel)⟩
+theorem Band404 : Region 10522234 10525726 := region (t := eval% gen 10522234 10525726) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band405 : PLift (Region 10525726 10529182) := ⟨region (t := eval% gen 10525726 10529182) (by decide +kernel)⟩
+theorem Band405 : Region 10525726 10529182 := region (t := eval% gen 10525726 10529182) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band406 : PLift (Region 10529182 10534627) := ⟨region (t := eval% gen 10529182 10534627) (by decide +kernel)⟩
+theorem Band406 : Region 10529182 10534627 := region (t := eval% gen 10529182 10534627) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band407 : PLift (Region 10534627 10536202) := ⟨region (t := eval% gen 10534627 10536202) (by decide +kernel)⟩
+theorem Band407 : Region 10534627 10536202 := region (t := eval% gen 10534627 10536202) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band408 : PLift (Region 10536202 10539073) := ⟨region (t := eval% gen 10536202 10539073) (by decide +kernel)⟩
+theorem Band408 : Region 10536202 10539073 := region (t := eval% gen 10536202 10539073) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band409 : PLift (Region 10539073 10544113) := ⟨region (t := eval% gen 10539073 10544113) (by decide +kernel)⟩
+theorem Band409 : Region 10539073 10544113 := region (t := eval% gen 10539073 10544113) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band410 : PLift (Region 10544113 10545715) := ⟨region (t := eval% gen 10544113 10545715) (by decide +kernel)⟩
+theorem Band410 : Region 10544113 10545715 := region (t := eval% gen 10544113 10545715) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band411 : PLift (Region 10545715 10547677) := ⟨region (t := eval% gen 10545715 10547677) (by decide +kernel)⟩
+theorem Band411 : Region 10545715 10547677 := region (t := eval% gen 10545715 10547677) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band412 : PLift (Region 10547677 10554112) := ⟨region (t := eval% gen 10547677 10554112) (by decide +kernel)⟩
+theorem Band412 : Region 10547677 10554112 := region (t := eval% gen 10547677 10554112) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band413 : PLift (Region 10554112 10556191) := ⟨region (t := eval% gen 10554112 10556191) (by decide +kernel)⟩
+theorem Band413 : Region 10554112 10556191 := region (t := eval% gen 10554112 10556191) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band414 : PLift (Region 10556191 10559071) := ⟨region (t := eval% gen 10556191 10559071) (by decide +kernel)⟩
+theorem Band414 : Region 10556191 10559071 := region (t := eval% gen 10556191 10559071) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band415 : PLift (Region 10559071 10566100) := ⟨region (t := eval% gen 10559071 10566100) (by decide +kernel)⟩
+theorem Band415 : Region 10559071 10566100 := region (t := eval% gen 10559071 10566100) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band416 : PLift (Region 10566100 10569574) := ⟨region (t := eval% gen 10566100 10569574) (by decide +kernel)⟩
+theorem Band416 : Region 10566100 10569574 := region (t := eval% gen 10566100 10569574) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band417 : PLift (Region 10569574 10615105) := ⟨region (t := eval% gen 10569574 10615105) (by decide +kernel)⟩
+theorem Band417 : Region 10569574 10615105 := region (t := eval% gen 10569574 10615105) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band418 : PLift (Region 10615105 10617094) := ⟨region (t := eval% gen 10615105 10617094) (by decide +kernel)⟩
+theorem Band418 : Region 10615105 10617094 := region (t := eval% gen 10615105 10617094) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band419 : PLift (Region 10617094 10624501) := ⟨region (t := eval% gen 10617094 10624501) (by decide +kernel)⟩
+theorem Band419 : Region 10617094 10624501 := region (t := eval% gen 10617094 10624501) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band420 : PLift (Region 10624501 10626490) := ⟨region (t := eval% gen 10624501 10626490) (by decide +kernel)⟩
+theorem Band420 : Region 10624501 10626490 := region (t := eval% gen 10624501 10626490) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band421 : PLift (Region 10626490 10629514) := ⟨region (t := eval% gen 10626490 10629514) (by decide +kernel)⟩
+theorem Band421 : Region 10626490 10629514 := region (t := eval% gen 10626490 10629514) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band422 : PLift (Region 10629514 10635112) := ⟨region (t := eval% gen 10629514 10635112) (by decide +kernel)⟩
+theorem Band422 : Region 10629514 10635112 := region (t := eval% gen 10629514 10635112) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band423 : PLift (Region 10635112 10636696) := ⟨region (t := eval% gen 10635112 10636696) (by decide +kernel)⟩
+theorem Band423 : Region 10635112 10636696 := region (t := eval% gen 10635112 10636696) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band424 : PLift (Region 10636696 10639711) := ⟨region (t := eval% gen 10636696 10639711) (by decide +kernel)⟩
+theorem Band424 : Region 10636696 10639711 := region (t := eval% gen 10636696 10639711) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band425 : PLift (Region 10639711 10644697) := ⟨region (t := eval% gen 10639711 10644697) (by decide +kernel)⟩
+theorem Band425 : Region 10639711 10644697 := region (t := eval% gen 10639711 10644697) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band426 : PLift (Region 10644697 10645714) := ⟨region (t := eval% gen 10644697 10645714) (by decide +kernel)⟩
+theorem Band426 : Region 10644697 10645714 := region (t := eval% gen 10644697 10645714) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band427 : PLift (Region 10645714 10647082) := ⟨region (t := eval% gen 10645714 10647082) (by decide +kernel)⟩
+theorem Band427 : Region 10645714 10647082 := region (t := eval% gen 10645714 10647082) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band428 : PLift (Region 10647082 10649566) := ⟨region (t := eval% gen 10647082 10649566) (by decide +kernel)⟩
+theorem Band428 : Region 10647082 10649566 := region (t := eval% gen 10647082 10649566) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band429 : PLift (Region 10649566 10654597) := ⟨region (t := eval% gen 10649566 10654597) (by decide +kernel)⟩
+theorem Band429 : Region 10649566 10654597 := region (t := eval% gen 10649566 10654597) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band430 : PLift (Region 10654597 10655695) := ⟨region (t := eval% gen 10654597 10655695) (by decide +kernel)⟩
+theorem Band430 : Region 10654597 10655695 := region (t := eval% gen 10654597 10655695) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band431 : PLift (Region 10655695 10656703) := ⟨region (t := eval% gen 10655695 10656703) (by decide +kernel)⟩
+theorem Band431 : Region 10655695 10656703 := region (t := eval% gen 10655695 10656703) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band432 : PLift (Region 10656703 10659466) := ⟨region (t := eval% gen 10656703 10659466) (by decide +kernel)⟩
+theorem Band432 : Region 10656703 10659466 := region (t := eval% gen 10656703 10659466) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band433 : PLift (Region 10659466 10664605) := ⟨region (t := eval% gen 10659466 10664605) (by decide +kernel)⟩
+theorem Band433 : Region 10659466 10664605 := region (t := eval% gen 10659466 10664605) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band434 : PLift (Region 10664605 10666576) := ⟨region (t := eval% gen 10664605 10666576) (by decide +kernel)⟩
+theorem Band434 : Region 10664605 10666576 := region (t := eval% gen 10664605 10666576) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band435 : PLift (Region 10666576 10667674) := ⟨region (t := eval% gen 10666576 10667674) (by decide +kernel)⟩
+theorem Band435 : Region 10666576 10667674 := region (t := eval% gen 10666576 10667674) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band436 : PLift (Region 10667674 10697671) := ⟨region (t := eval% gen 10667674 10697671) (by decide +kernel)⟩
+theorem Band436 : Region 10667674 10697671 := region (t := eval% gen 10667674 10697671) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band437 : PLift (Region 10697671 10715509) := ⟨region (t := eval% gen 10697671 10715509) (by decide +kernel)⟩
+theorem Band437 : Region 10697671 10715509 := region (t := eval% gen 10697671 10715509) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band438 : PLift (Region 10715509 10722412) := ⟨region (t := eval% gen 10715509 10722412) (by decide +kernel)⟩
+theorem Band438 : Region 10715509 10722412 := region (t := eval% gen 10715509 10722412) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band439 : PLift (Region 10722412 10725688) := ⟨region (t := eval% gen 10722412 10725688) (by decide +kernel)⟩
+theorem Band439 : Region 10722412 10725688 := region (t := eval% gen 10722412 10725688) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band440 : PLift (Region 10725688 10729378) := ⟨region (t := eval% gen 10725688 10729378) (by decide +kernel)⟩
+theorem Band440 : Region 10725688 10729378 := region (t := eval% gen 10725688 10729378) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band441 : PLift (Region 10729378 10735390) := ⟨region (t := eval% gen 10729378 10735390) (by decide +kernel)⟩
+theorem Band441 : Region 10729378 10735390 := region (t := eval% gen 10729378 10735390) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band442 : PLift (Region 10735390 10736767) := ⟨region (t := eval% gen 10735390 10736767) (by decide +kernel)⟩
+theorem Band442 : Region 10735390 10736767 := region (t := eval% gen 10735390 10736767) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band443 : PLift (Region 10736767 10743607) := ⟨region (t := eval% gen 10736767 10743607) (by decide +kernel)⟩
+theorem Band443 : Region 10736767 10743607 := region (t := eval% gen 10736767 10743607) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band444 : PLift (Region 10743607 10745704) := ⟨region (t := eval% gen 10743607 10745704) (by decide +kernel)⟩
+theorem Band444 : Region 10743607 10745704 := region (t := eval% gen 10743607 10745704) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band445 : PLift (Region 10745704 10747594) := ⟨region (t := eval% gen 10745704 10747594) (by decide +kernel)⟩
+theorem Band445 : Region 10745704 10747594 := region (t := eval% gen 10745704 10747594) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band446 : PLift (Region 10747594 10754398) := ⟨region (t := eval% gen 10747594 10754398) (by decide +kernel)⟩
+theorem Band446 : Region 10747594 10754398 := region (t := eval% gen 10747594 10754398) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band447 : PLift (Region 10754398 10755694) := ⟨region (t := eval% gen 10754398 10755694) (by decide +kernel)⟩
+theorem Band447 : Region 10754398 10755694 := region (t := eval% gen 10754398 10755694) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band448 : PLift (Region 10755694 10757404) := ⟨region (t := eval% gen 10755694 10757404) (by decide +kernel)⟩
+theorem Band448 : Region 10755694 10757404 := region (t := eval% gen 10755694 10757404) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band449 : PLift (Region 10757404 10759564) := ⟨region (t := eval% gen 10757404 10759564) (by decide +kernel)⟩
+theorem Band449 : Region 10757404 10759564 := region (t := eval% gen 10757404 10759564) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band450 : PLift (Region 10759564 10765387) := ⟨region (t := eval% gen 10759564 10765387) (by decide +kernel)⟩
+theorem Band450 : Region 10759564 10765387 := region (t := eval% gen 10759564 10765387) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band451 : PLift (Region 10765387 10766602) := ⟨region (t := eval% gen 10765387 10766602) (by decide +kernel)⟩
+theorem Band451 : Region 10765387 10766602 := region (t := eval% gen 10765387 10766602) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band452 : PLift (Region 10766602 10769365) := ⟨region (t := eval% gen 10766602 10769365) (by decide +kernel)⟩
+theorem Band452 : Region 10766602 10769365 := region (t := eval% gen 10766602 10769365) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band453 : PLift (Region 10769365 10796671) := ⟨region (t := eval% gen 10769365 10796671) (by decide +kernel)⟩
+theorem Band453 : Region 10769365 10796671 := region (t := eval% gen 10769365 10796671) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band454 : PLift (Region 10796671 10813591) := ⟨region (t := eval% gen 10796671 10813591) (by decide +kernel)⟩
+theorem Band454 : Region 10796671 10813591 := region (t := eval% gen 10796671 10813591) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band455 : PLift (Region 10813591 10817488) := ⟨region (t := eval% gen 10813591 10817488) (by decide +kernel)⟩
+theorem Band455 : Region 10813591 10817488 := region (t := eval% gen 10813591 10817488) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band456 : PLift (Region 10817488 10824400) := ⟨region (t := eval% gen 10817488 10824400) (by decide +kernel)⟩
+theorem Band456 : Region 10817488 10824400 := region (t := eval% gen 10817488 10824400) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band457 : PLift (Region 10824400 10826686) := ⟨region (t := eval% gen 10824400 10826686) (by decide +kernel)⟩
+theorem Band457 : Region 10824400 10826686 := region (t := eval% gen 10824400 10826686) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band458 : PLift (Region 10826686 10833400) := ⟨region (t := eval% gen 10826686 10833400) (by decide +kernel)⟩
+theorem Band458 : Region 10826686 10833400 := region (t := eval% gen 10826686 10833400) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band459 : PLift (Region 10833400 10835668) := ⟨region (t := eval% gen 10833400 10835668) (by decide +kernel)⟩
+theorem Band459 : Region 10833400 10835668 := region (t := eval% gen 10833400 10835668) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band460 : PLift (Region 10835668 10837594) := ⟨region (t := eval% gen 10835668 10837594) (by decide +kernel)⟩
+theorem Band460 : Region 10835668 10837594 := region (t := eval% gen 10835668 10837594) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band461 : PLift (Region 10837594 10844299) := ⟨region (t := eval% gen 10837594 10844299) (by decide +kernel)⟩
+theorem Band461 : Region 10837594 10844299 := region (t := eval% gen 10837594 10844299) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band462 : PLift (Region 10844299 10846270) := ⟨region (t := eval% gen 10844299 10846270) (by decide +kernel)⟩
+theorem Band462 : Region 10844299 10846270 := region (t := eval% gen 10844299 10846270) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band463 : PLift (Region 10846270 10847575) := ⟨region (t := eval% gen 10846270 10847575) (by decide +kernel)⟩
+theorem Band463 : Region 10846270 10847575 := region (t := eval% gen 10846270 10847575) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band464 : PLift (Region 10847575 10853695) := ⟨region (t := eval% gen 10847575 10853695) (by decide +kernel)⟩
+theorem Band464 : Region 10847575 10853695 := region (t := eval% gen 10847575 10853695) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band465 : PLift (Region 10853695 10855693) := ⟨region (t := eval% gen 10853695 10855693) (by decide +kernel)⟩
+theorem Band465 : Region 10853695 10855693 := region (t := eval% gen 10853695 10855693) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band466 : PLift (Region 10855693 10857475) := ⟨region (t := eval% gen 10855693 10857475) (by decide +kernel)⟩
+theorem Band466 : Region 10855693 10857475 := region (t := eval% gen 10855693 10857475) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band467 : PLift (Region 10857475 10862299) := ⟨region (t := eval% gen 10857475 10862299) (by decide +kernel)⟩
+theorem Band467 : Region 10857475 10862299 := region (t := eval% gen 10857475 10862299) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band468 : PLift (Region 10862299 10864693) := ⟨region (t := eval% gen 10862299 10864693) (by decide +kernel)⟩
+theorem Band468 : Region 10862299 10864693 := region (t := eval% gen 10862299 10864693) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band469 : PLift (Region 10864693 10866394) := ⟨region (t := eval% gen 10864693 10866394) (by decide +kernel)⟩
+theorem Band469 : Region 10864693 10866394 := region (t := eval% gen 10864693 10866394) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band470 : PLift (Region 10866394 10867492) := ⟨region (t := eval% gen 10866394 10867492) (by decide +kernel)⟩
+theorem Band470 : Region 10866394 10867492 := region (t := eval% gen 10866394 10867492) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band471 : PLift (Region 10867492 10869580) := ⟨region (t := eval% gen 10867492 10869580) (by decide +kernel)⟩
+theorem Band471 : Region 10867492 10869580 := region (t := eval% gen 10867492 10869580) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band472 : PLift (Region 10869580 10896553) := ⟨region (t := eval% gen 10869580 10896553) (by decide +kernel)⟩
+theorem Band472 : Region 10869580 10896553 := region (t := eval% gen 10869580 10896553) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band473 : PLift (Region 10896553 10906255) := ⟨region (t := eval% gen 10896553 10906255) (by decide +kernel)⟩
+theorem Band473 : Region 10896553 10906255 := region (t := eval% gen 10896553 10906255) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band474 : PLift (Region 10906255 10907650) := ⟨region (t := eval% gen 10906255 10907650) (by decide +kernel)⟩
+theorem Band474 : Region 10906255 10907650 := region (t := eval% gen 10906255 10907650) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band475 : PLift (Region 10907650 10916389) := ⟨region (t := eval% gen 10907650 10916389) (by decide +kernel)⟩
+theorem Band475 : Region 10907650 10916389 := region (t := eval% gen 10907650 10916389) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band476 : PLift (Region 10916389 10919242) := ⟨region (t := eval% gen 10916389 10919242) (by decide +kernel)⟩
+theorem Band476 : Region 10916389 10919242 := region (t := eval% gen 10916389 10919242) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band477 : PLift (Region 10919242 10923490) := ⟨region (t := eval% gen 10919242 10923490) (by decide +kernel)⟩
+theorem Band477 : Region 10919242 10923490 := region (t := eval% gen 10919242 10923490) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band478 : PLift (Region 10923490 10926478) := ⟨region (t := eval% gen 10923490 10926478) (by decide +kernel)⟩
+theorem Band478 : Region 10923490 10926478 := region (t := eval% gen 10923490 10926478) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band479 : PLift (Region 10926478 10929322) := ⟨region (t := eval% gen 10926478 10929322) (by decide +kernel)⟩
+theorem Band479 : Region 10926478 10929322 := region (t := eval% gen 10926478 10929322) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band480 : PLift (Region 10929322 10934272) := ⟨region (t := eval% gen 10929322 10934272) (by decide +kernel)⟩
+theorem Band480 : Region 10929322 10934272 := region (t := eval% gen 10929322 10934272) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band481 : PLift (Region 10934272 10936270) := ⟨region (t := eval% gen 10934272 10936270) (by decide +kernel)⟩
+theorem Band481 : Region 10934272 10936270 := region (t := eval% gen 10934272 10936270) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band482 : PLift (Region 10936270 10939231) := ⟨region (t := eval% gen 10936270 10939231) (by decide +kernel)⟩
+theorem Band482 : Region 10936270 10939231 := region (t := eval% gen 10936270 10939231) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band483 : PLift (Region 10939231 10943677) := ⟨region (t := eval% gen 10939231 10943677) (by decide +kernel)⟩
+theorem Band483 : Region 10939231 10943677 := region (t := eval% gen 10939231 10943677) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band484 : PLift (Region 10943677 10945567) := ⟨region (t := eval% gen 10943677 10945567) (by decide +kernel)⟩
+theorem Band484 : Region 10943677 10945567 := region (t := eval% gen 10943677 10945567) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band485 : PLift (Region 10945567 10946674) := ⟨region (t := eval% gen 10945567 10946674) (by decide +kernel)⟩
+theorem Band485 : Region 10945567 10946674 := region (t := eval% gen 10945567 10946674) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band486 : PLift (Region 10946674 10949284) := ⟨region (t := eval% gen 10946674 10949284) (by decide +kernel)⟩
+theorem Band486 : Region 10946674 10949284 := region (t := eval% gen 10946674 10949284) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band487 : PLift (Region 10949284 10954180) := ⟨region (t := eval% gen 10949284 10954180) (by decide +kernel)⟩
+theorem Band487 : Region 10949284 10954180 := region (t := eval% gen 10949284 10954180) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band488 : PLift (Region 10954180 10955566) := ⟨region (t := eval% gen 10954180 10955566) (by decide +kernel)⟩
+theorem Band488 : Region 10954180 10955566 := region (t := eval% gen 10954180 10955566) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band489 : PLift (Region 10955566 10956583) := ⟨region (t := eval% gen 10955566 10956583) (by decide +kernel)⟩
+theorem Band489 : Region 10955566 10956583 := region (t := eval% gen 10955566 10956583) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band490 : PLift (Region 10956583 10957672) := ⟨region (t := eval% gen 10956583 10957672) (by decide +kernel)⟩
+theorem Band490 : Region 10956583 10957672 := region (t := eval% gen 10956583 10957672) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band491 : PLift (Region 10957672 10963387) := ⟨region (t := eval% gen 10957672 10963387) (by decide +kernel)⟩
+theorem Band491 : Region 10957672 10963387 := region (t := eval% gen 10957672 10963387) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band492 : PLift (Region 10963387 10965358) := ⟨region (t := eval% gen 10963387 10965358) (by decide +kernel)⟩
+theorem Band492 : Region 10963387 10965358 := region (t := eval% gen 10963387 10965358) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band493 : PLift (Region 10965358 10966384) := ⟨region (t := eval% gen 10965358 10966384) (by decide +kernel)⟩
+theorem Band493 : Region 10965358 10966384 := region (t := eval% gen 10965358 10966384) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band494 : PLift (Region 10966384 10967437) := ⟨region (t := eval% gen 10966384 10967437) (by decide +kernel)⟩
+theorem Band494 : Region 10966384 10967437 := region (t := eval% gen 10966384 10967437) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band495 : PLift (Region 10967437 10969444) := ⟨region (t := eval% gen 10967437 10969444) (by decide +kernel)⟩
+theorem Band495 : Region 10967437 10969444 := region (t := eval% gen 10967437 10969444) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band496 : PLift (Region 10969444 11004562) := ⟨region (t := eval% gen 10969444 11004562) (by decide +kernel)⟩
+theorem Band496 : Region 10969444 11004562 := region (t := eval% gen 10969444 11004562) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band497 : PLift (Region 11004562 11006353) := ⟨region (t := eval% gen 11004562 11006353) (by decide +kernel)⟩
+theorem Band497 : Region 11004562 11006353 := region (t := eval% gen 11004562 11006353) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band498 : PLift (Region 11006353 11007451) := ⟨region (t := eval% gen 11006353 11007451) (by decide +kernel)⟩
+theorem Band498 : Region 11006353 11007451 := region (t := eval% gen 11006353 11007451) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band499 : PLift (Region 11007451 11016262) := ⟨region (t := eval% gen 11007451 11016262) (by decide +kernel)⟩
+theorem Band499 : Region 11007451 11016262 := region (t := eval% gen 11007451 11016262) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band500 : PLift (Region 11016262 11019142) := ⟨region (t := eval% gen 11016262 11019142) (by decide +kernel)⟩
+theorem Band500 : Region 11016262 11019142 := region (t := eval% gen 11016262 11019142) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band501 : PLift (Region 11019142 11025154) := ⟨region (t := eval% gen 11019142 11025154) (by decide +kernel)⟩
+theorem Band501 : Region 11019142 11025154 := region (t := eval% gen 11019142 11025154) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band502 : PLift (Region 11025154 11029132) := ⟨region (t := eval% gen 11025154 11029132) (by decide +kernel)⟩
+theorem Band502 : Region 11025154 11029132 := region (t := eval% gen 11025154 11029132) (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Band503 : PLift (Region 11029132 11031000) := ⟨region (t := eval% gen 11029132 11031000) (by decide +kernel)⟩
+theorem Band503 : Region 11029132 11031000 := region (t := eval% gen 11029132 11031000) (by decide +kernel)
 
-noncomputable def Bandall_p : PLift (Region 0 11031000) :=
-  (combineP (combineP (combineP (combineP (combineP (combineP (combineP (combineP Band0 (combineP Band1 Band2)) (combineP (combineP Band3 Band4) (combineP Band5 Band6))) (combineP (combineP (combineP Band7 Band8) (combineP Band9 Band10)) (combineP (combineP Band11 Band12) (combineP Band13 Band14)))) (combineP (combineP (combineP (combineP Band15 Band16) (combineP Band17 Band18)) (combineP (combineP Band19 Band20) (combineP Band21 Band22))) (combineP (combineP (combineP Band23 Band24) (combineP Band25 Band26)) (combineP (combineP Band27 Band28) (combineP Band29 Band30))))) (combineP (combineP (combineP (combineP (combineP Band31 Band32) (combineP Band33 Band34)) (combineP (combineP Band35 Band36) (combineP Band37 Band38))) (combineP (combineP (combineP Band39 Band40) (combineP Band41 Band42)) (combineP (combineP Band43 Band44) (combineP Band45 Band46)))) (combineP (combineP (combineP (combineP Band47 Band48) (combineP Band49 Band50)) (combineP (combineP Band51 Band52) (combineP Band53 Band54))) (combineP (combineP (combineP Band55 Band56) (combineP Band57 Band58)) (combineP (combineP Band59 Band60) (combineP Band61 Band62)))))) (combineP (combineP (combineP (combineP (combineP Band63 (combineP Band64 Band65)) (combineP (combineP Band66 Band67) (combineP Band68 Band69))) (combineP (combineP (combineP Band70 Band71) (combineP Band72 Band73)) (combineP (combineP Band74 Band75) (combineP Band76 Band77)))) (combineP (combineP (combineP (combineP Band78 Band79) (combineP Band80 Band81)) (combineP (combineP Band82 Band83) (combineP Band84 Band85))) (combineP (combineP (combineP Band86 Band87) (combineP Band88 Band89)) (combineP (combineP Band90 Band91) (combineP Band92 Band93))))) (combineP (combineP (combineP (combineP (combineP Band94 Band95) (combineP Band96 Band97)) (combineP (combineP Band98 Band99) (combineP Band100 Band101))) (combineP (combineP (combineP Band102 Band103) (combineP Band104 Band105)) (combineP (combineP Band106 Band107) (combineP Band108 Band109)))) (combineP (combineP (combineP (combineP Band110 Band111) (combineP Band112 Band113)) (combineP (combineP Band114 Band115) (combineP Band116 Band117))) (combineP (combineP (combineP Band118 Band119) (combineP Band120 Band121)) (combineP (combineP Band122 Band123) (combineP Band124 Band125))))))) (combineP (combineP (combineP (combineP (combineP (combineP Band126 (combineP Band127 Band128)) (combineP (combineP Band129 Band130) (combineP Band131 Band132))) (combineP (combineP (combineP Band133 Band134) (combineP Band135 Band136)) (combineP (combineP Band137 Band138) (combineP Band139 Band140)))) (combineP (combineP (combineP (combineP Band141 Band142) (combineP Band143 Band144)) (combineP (combineP Band145 Band146) (combineP Band147 Band148))) (combineP (combineP (combineP Band149 Band150) (combineP Band151 Band152)) (combineP (combineP Band153 Band154) (combineP Band155 Band156))))) (combineP (combineP (combineP (combineP (combineP Band157 Band158) (combineP Band159 Band160)) (combineP (combineP Band161 Band162) (combineP Band163 Band164))) (combineP (combineP (combineP Band165 Band166) (combineP Band167 Band168)) (combineP (combineP Band169 Band170) (combineP Band171 Band172)))) (combineP (combineP (combineP (combineP Band173 Band174) (combineP Band175 Band176)) (combineP (combineP Band177 Band178) (combineP Band179 Band180))) (combineP (combineP (combineP Band181 Band182) (combineP Band183 Band184)) (combineP (combineP Band185 Band186) (combineP Band187 Band188)))))) (combineP (combineP (combineP (combineP (combineP Band189 (combineP Band190 Band191)) (combineP (combineP Band192 Band193) (combineP Band194 Band195))) (combineP (combineP (combineP Band196 Band197) (combineP Band198 Band199)) (combineP (combineP Band200 Band201) (combineP Band202 Band203)))) (combineP (combineP (combineP (combineP Band204 Band205) (combineP Band206 Band207)) (combineP (combineP Band208 Band209) (combineP Band210 Band211))) (combineP (combineP (combineP Band212 Band213) (combineP Band214 Band215)) (combineP (combineP Band216 Band217) (combineP Band218 Band219))))) (combineP (combineP (combineP (combineP (combineP Band220 Band221) (combineP Band222 Band223)) (combineP (combineP Band224 Band225) (combineP Band226 Band227))) (combineP (combineP (combineP Band228 Band229) (combineP Band230 Band231)) (combineP (combineP Band232 Band233) (combineP Band234 Band235)))) (combineP (combineP (combineP (combineP Band236 Band237) (combineP Band238 Band239)) (combineP (combineP Band240 Band241) (combineP Band242 Band243))) (combineP (combineP (combineP Band244 Band245) (combineP Band246 Band247)) (combineP (combineP Band248 Band249) (combineP Band250 Band251)))))))) (combineP (combineP (combineP (combineP (combineP (combineP (combineP Band252 (combineP Band253 Band254)) (combineP (combineP Band255 Band256) (combineP Band257 Band258))) (combineP (combineP (combineP Band259 Band260) (combineP Band261 Band262)) (combineP (combineP Band263 Band264) (combineP Band265 Band266)))) (combineP (combineP (combineP (combineP Band267 Band268) (combineP Band269 Band270)) (combineP (combineP Band271 Band272) (combineP Band273 Band274))) (combineP (combineP (combineP Band275 Band276) (combineP Band277 Band278)) (combineP (combineP Band279 Band280) (combineP Band281 Band282))))) (combineP (combineP (combineP (combineP (combineP Band283 Band284) (combineP Band285 Band286)) (combineP (combineP Band287 Band288) (combineP Band289 Band290))) (combineP (combineP (combineP Band291 Band292) (combineP Band293 Band294)) (combineP (combineP Band295 Band296) (combineP Band297 Band298)))) (combineP (combineP (combineP (combineP Band299 Band300) (combineP Band301 Band302)) (combineP (combineP Band303 Band304) (combineP Band305 Band306))) (combineP (combineP (combineP Band307 Band308) (combineP Band309 Band310)) (combineP (combineP Band311 Band312) (combineP Band313 Band314)))))) (combineP (combineP (combineP (combineP (combineP Band315 (combineP Band316 Band317)) (combineP (combineP Band318 Band319) (combineP Band320 Band321))) (combineP (combineP (combineP Band322 Band323) (combineP Band324 Band325)) (combineP (combineP Band326 Band327) (combineP Band328 Band329)))) (combineP (combineP (combineP (combineP Band330 Band331) (combineP Band332 Band333)) (combineP (combineP Band334 Band335) (combineP Band336 Band337))) (combineP (combineP (combineP Band338 Band339) (combineP Band340 Band341)) (combineP (combineP Band342 Band343) (combineP Band344 Band345))))) (combineP (combineP (combineP (combineP (combineP Band346 Band347) (combineP Band348 Band349)) (combineP (combineP Band350 Band351) (combineP Band352 Band353))) (combineP (combineP (combineP Band354 Band355) (combineP Band356 Band357)) (combineP (combineP Band358 Band359) (combineP Band360 Band361)))) (combineP (combineP (combineP (combineP Band362 Band363) (combineP Band364 Band365)) (combineP (combineP Band366 Band367) (combineP Band368 Band369))) (combineP (combineP (combineP Band370 Band371) (combineP Band372 Band373)) (combineP (combineP Band374 Band375) (combineP Band376 Band377))))))) (combineP (combineP (combineP (combineP (combineP (combineP Band378 (combineP Band379 Band380)) (combineP (combineP Band381 Band382) (combineP Band383 Band384))) (combineP (combineP (combineP Band385 Band386) (combineP Band387 Band388)) (combineP (combineP Band389 Band390) (combineP Band391 Band392)))) (combineP (combineP (combineP (combineP Band393 Band394) (combineP Band395 Band396)) (combineP (combineP Band397 Band398) (combineP Band399 Band400))) (combineP (combineP (combineP Band401 Band402) (combineP Band403 Band404)) (combineP (combineP Band405 Band406) (combineP Band407 Band408))))) (combineP (combineP (combineP (combineP (combineP Band409 Band410) (combineP Band411 Band412)) (combineP (combineP Band413 Band414) (combineP Band415 Band416))) (combineP (combineP (combineP Band417 Band418) (combineP Band419 Band420)) (combineP (combineP Band421 Band422) (combineP Band423 Band424)))) (combineP (combineP (combineP (combineP Band425 Band426) (combineP Band427 Band428)) (combineP (combineP Band429 Band430) (combineP Band431 Band432))) (combineP (combineP (combineP Band433 Band434) (combineP Band435 Band436)) (combineP (combineP Band437 Band438) (combineP Band439 Band440)))))) (combineP (combineP (combineP (combineP (combineP Band441 (combineP Band442 Band443)) (combineP (combineP Band444 Band445) (combineP Band446 Band447))) (combineP (combineP (combineP Band448 Band449) (combineP Band450 Band451)) (combineP (combineP Band452 Band453) (combineP Band454 Band455)))) (combineP (combineP (combineP (combineP Band456 Band457) (combineP Band458 Band459)) (combineP (combineP Band460 Band461) (combineP Band462 Band463))) (combineP (combineP (combineP Band464 Band465) (combineP Band466 Band467)) (combineP (combineP Band468 Band469) (combineP Band470 Band471))))) (combineP (combineP (combineP (combineP (combineP Band472 Band473) (combineP Band474 Band475)) (combineP (combineP Band476 Band477) (combineP Band478 Band479))) (combineP (combineP (combineP Band480 Band481) (combineP Band482 Band483)) (combineP (combineP Band484 Band485) (combineP Band486 Band487)))) (combineP (combineP (combineP (combineP Band488 Band489) (combineP Band490 Band491)) (combineP (combineP Band492 Band493) (combineP Band494 Band495))) (combineP (combineP (combineP Band496 Band497) (combineP Band498 Band499)) (combineP (combineP Band500 Band501) (combineP Band502 Band503)))))))))
+theorem Bandall : Region 0 11031000 :=
+  (combine (combine (combine (combine (combine (combine (combine (combine Band0 (combine Band1 Band2)) (combine (combine Band3 Band4) (combine Band5 Band6))) (combine (combine (combine Band7 Band8) (combine Band9 Band10)) (combine (combine Band11 Band12) (combine Band13 Band14)))) (combine (combine (combine (combine Band15 Band16) (combine Band17 Band18)) (combine (combine Band19 Band20) (combine Band21 Band22))) (combine (combine (combine Band23 Band24) (combine Band25 Band26)) (combine (combine Band27 Band28) (combine Band29 Band30))))) (combine (combine (combine (combine (combine Band31 Band32) (combine Band33 Band34)) (combine (combine Band35 Band36) (combine Band37 Band38))) (combine (combine (combine Band39 Band40) (combine Band41 Band42)) (combine (combine Band43 Band44) (combine Band45 Band46)))) (combine (combine (combine (combine Band47 Band48) (combine Band49 Band50)) (combine (combine Band51 Band52) (combine Band53 Band54))) (combine (combine (combine Band55 Band56) (combine Band57 Band58)) (combine (combine Band59 Band60) (combine Band61 Band62)))))) (combine (combine (combine (combine (combine Band63 (combine Band64 Band65)) (combine (combine Band66 Band67) (combine Band68 Band69))) (combine (combine (combine Band70 Band71) (combine Band72 Band73)) (combine (combine Band74 Band75) (combine Band76 Band77)))) (combine (combine (combine (combine Band78 Band79) (combine Band80 Band81)) (combine (combine Band82 Band83) (combine Band84 Band85))) (combine (combine (combine Band86 Band87) (combine Band88 Band89)) (combine (combine Band90 Band91) (combine Band92 Band93))))) (combine (combine (combine (combine (combine Band94 Band95) (combine Band96 Band97)) (combine (combine Band98 Band99) (combine Band100 Band101))) (combine (combine (combine Band102 Band103) (combine Band104 Band105)) (combine (combine Band106 Band107) (combine Band108 Band109)))) (combine (combine (combine (combine Band110 Band111) (combine Band112 Band113)) (combine (combine Band114 Band115) (combine Band116 Band117))) (combine (combine (combine Band118 Band119) (combine Band120 Band121)) (combine (combine Band122 Band123) (combine Band124 Band125))))))) (combine (combine (combine (combine (combine (combine Band126 (combine Band127 Band128)) (combine (combine Band129 Band130) (combine Band131 Band132))) (combine (combine (combine Band133 Band134) (combine Band135 Band136)) (combine (combine Band137 Band138) (combine Band139 Band140)))) (combine (combine (combine (combine Band141 Band142) (combine Band143 Band144)) (combine (combine Band145 Band146) (combine Band147 Band148))) (combine (combine (combine Band149 Band150) (combine Band151 Band152)) (combine (combine Band153 Band154) (combine Band155 Band156))))) (combine (combine (combine (combine (combine Band157 Band158) (combine Band159 Band160)) (combine (combine Band161 Band162) (combine Band163 Band164))) (combine (combine (combine Band165 Band166) (combine Band167 Band168)) (combine (combine Band169 Band170) (combine Band171 Band172)))) (combine (combine (combine (combine Band173 Band174) (combine Band175 Band176)) (combine (combine Band177 Band178) (combine Band179 Band180))) (combine (combine (combine Band181 Band182) (combine Band183 Band184)) (combine (combine Band185 Band186) (combine Band187 Band188)))))) (combine (combine (combine (combine (combine Band189 (combine Band190 Band191)) (combine (combine Band192 Band193) (combine Band194 Band195))) (combine (combine (combine Band196 Band197) (combine Band198 Band199)) (combine (combine Band200 Band201) (combine Band202 Band203)))) (combine (combine (combine (combine Band204 Band205) (combine Band206 Band207)) (combine (combine Band208 Band209) (combine Band210 Band211))) (combine (combine (combine Band212 Band213) (combine Band214 Band215)) (combine (combine Band216 Band217) (combine Band218 Band219))))) (combine (combine (combine (combine (combine Band220 Band221) (combine Band222 Band223)) (combine (combine Band224 Band225) (combine Band226 Band227))) (combine (combine (combine Band228 Band229) (combine Band230 Band231)) (combine (combine Band232 Band233) (combine Band234 Band235)))) (combine (combine (combine (combine Band236 Band237) (combine Band238 Band239)) (combine (combine Band240 Band241) (combine Band242 Band243))) (combine (combine (combine Band244 Band245) (combine Band246 Band247)) (combine (combine Band248 Band249) (combine Band250 Band251)))))))) (combine (combine (combine (combine (combine (combine (combine Band252 (combine Band253 Band254)) (combine (combine Band255 Band256) (combine Band257 Band258))) (combine (combine (combine Band259 Band260) (combine Band261 Band262)) (combine (combine Band263 Band264) (combine Band265 Band266)))) (combine (combine (combine (combine Band267 Band268) (combine Band269 Band270)) (combine (combine Band271 Band272) (combine Band273 Band274))) (combine (combine (combine Band275 Band276) (combine Band277 Band278)) (combine (combine Band279 Band280) (combine Band281 Band282))))) (combine (combine (combine (combine (combine Band283 Band284) (combine Band285 Band286)) (combine (combine Band287 Band288) (combine Band289 Band290))) (combine (combine (combine Band291 Band292) (combine Band293 Band294)) (combine (combine Band295 Band296) (combine Band297 Band298)))) (combine (combine (combine (combine Band299 Band300) (combine Band301 Band302)) (combine (combine Band303 Band304) (combine Band305 Band306))) (combine (combine (combine Band307 Band308) (combine Band309 Band310)) (combine (combine Band311 Band312) (combine Band313 Band314)))))) (combine (combine (combine (combine (combine Band315 (combine Band316 Band317)) (combine (combine Band318 Band319) (combine Band320 Band321))) (combine (combine (combine Band322 Band323) (combine Band324 Band325)) (combine (combine Band326 Band327) (combine Band328 Band329)))) (combine (combine (combine (combine Band330 Band331) (combine Band332 Band333)) (combine (combine Band334 Band335) (combine Band336 Band337))) (combine (combine (combine Band338 Band339) (combine Band340 Band341)) (combine (combine Band342 Band343) (combine Band344 Band345))))) (combine (combine (combine (combine (combine Band346 Band347) (combine Band348 Band349)) (combine (combine Band350 Band351) (combine Band352 Band353))) (combine (combine (combine Band354 Band355) (combine Band356 Band357)) (combine (combine Band358 Band359) (combine Band360 Band361)))) (combine (combine (combine (combine Band362 Band363) (combine Band364 Band365)) (combine (combine Band366 Band367) (combine Band368 Band369))) (combine (combine (combine Band370 Band371) (combine Band372 Band373)) (combine (combine Band374 Band375) (combine Band376 Band377))))))) (combine (combine (combine (combine (combine (combine Band378 (combine Band379 Band380)) (combine (combine Band381 Band382) (combine Band383 Band384))) (combine (combine (combine Band385 Band386) (combine Band387 Band388)) (combine (combine Band389 Band390) (combine Band391 Band392)))) (combine (combine (combine (combine Band393 Band394) (combine Band395 Band396)) (combine (combine Band397 Band398) (combine Band399 Band400))) (combine (combine (combine Band401 Band402) (combine Band403 Band404)) (combine (combine Band405 Band406) (combine Band407 Band408))))) (combine (combine (combine (combine (combine Band409 Band410) (combine Band411 Band412)) (combine (combine Band413 Band414) (combine Band415 Band416))) (combine (combine (combine Band417 Band418) (combine Band419 Band420)) (combine (combine Band421 Band422) (combine Band423 Band424)))) (combine (combine (combine (combine Band425 Band426) (combine Band427 Band428)) (combine (combine Band429 Band430) (combine Band431 Band432))) (combine (combine (combine Band433 Band434) (combine Band435 Band436)) (combine (combine Band437 Band438) (combine Band439 Band440)))))) (combine (combine (combine (combine (combine Band441 (combine Band442 Band443)) (combine (combine Band444 Band445) (combine Band446 Band447))) (combine (combine (combine Band448 Band449) (combine Band450 Band451)) (combine (combine Band452 Band453) (combine Band454 Band455)))) (combine (combine (combine (combine Band456 Band457) (combine Band458 Band459)) (combine (combine Band460 Band461) (combine Band462 Band463))) (combine (combine (combine Band464 Band465) (combine Band466 Band467)) (combine (combine Band468 Band469) (combine Band470 Band471))))) (combine (combine (combine (combine (combine Band472 Band473) (combine Band474 Band475)) (combine (combine Band476 Band477) (combine Band478 Band479))) (combine (combine (combine Band480 Band481) (combine Band482 Band483)) (combine (combine Band484 Band485) (combine Band486 Band487)))) (combine (combine (combine (combine Band488 Band489) (combine Band490 Band491)) (combine (combine Band492 Band493) (combine Band494 Band495))) (combine (combine (combine Band496 Band497) (combine Band498 Band499)) (combine (combine Band500 Band501) (combine Band502 Band503)))))))))
 
 end Collapse7
 
@@ -2817,9 +2478,6 @@ def CheckedRange (p : ℕ → Bool) (l u : ℕ) : Prop := ∀ i, l ≤ i → i <
 theorem checkedRange {p : ℕ → Bool} {l u : ℕ} (h : allBetween p l (u-l) = true) :
     CheckedRange p l u := fun _ hl hu => allBetween_ok h hl (by omega)
 
-noncomputable def mergeRangeP {p : ℕ → Bool} {l m u : ℕ} (a : PLift (CheckedRange p l m)) (b : PLift (CheckedRange p m u)) : PLift (CheckedRange p l u) :=
-  ⟨fun i hi hj => if h : i < m then a.down i hi h else b.down i (Nat.le_of_not_lt h) hj⟩
-
 theorem mergeRange {p : ℕ → Bool} {l m u : ℕ}
     (a : CheckedRange p l m) (b : CheckedRange p m u) : CheckedRange p l u := by
   intro i hi hj
@@ -2834,118 +2492,118 @@ namespace Collapse7
 open OMA.S_oeis_a293929
 
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink0 : PLift (CheckedRange prune 0 256) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink0 : CheckedRange prune 0 256 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink1 : PLift (CheckedRange prune 256 512) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink1 : CheckedRange prune 256 512 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink2 : PLift (CheckedRange prune 512 768) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink2 : CheckedRange prune 512 768 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink3 : PLift (CheckedRange prune 768 1024) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink3 : CheckedRange prune 768 1024 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink4 : PLift (CheckedRange prune 1024 1280) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink4 : CheckedRange prune 1024 1280 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink5 : PLift (CheckedRange prune 1280 1536) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink5 : CheckedRange prune 1280 1536 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink6 : PLift (CheckedRange prune 1536 1792) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink6 : CheckedRange prune 1536 1792 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink7 : PLift (CheckedRange prune 1792 2048) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink7 : CheckedRange prune 1792 2048 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink8 : PLift (CheckedRange prune 2048 2304) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink8 : CheckedRange prune 2048 2304 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink9 : PLift (CheckedRange prune 2304 2560) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink9 : CheckedRange prune 2304 2560 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink10 : PLift (CheckedRange prune 2560 2816) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink10 : CheckedRange prune 2560 2816 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink11 : PLift (CheckedRange prune 2816 3072) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink11 : CheckedRange prune 2816 3072 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink12 : PLift (CheckedRange prune 3072 3328) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink12 : CheckedRange prune 3072 3328 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink13 : PLift (CheckedRange prune 3328 3584) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink13 : CheckedRange prune 3328 3584 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink14 : PLift (CheckedRange prune 3584 3840) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink14 : CheckedRange prune 3584 3840 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink15 : PLift (CheckedRange prune 3840 4096) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink15 : CheckedRange prune 3840 4096 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink16 : PLift (CheckedRange prune 4096 4352) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink16 : CheckedRange prune 4096 4352 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink17 : PLift (CheckedRange prune 4352 4608) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink17 : CheckedRange prune 4352 4608 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink18 : PLift (CheckedRange prune 4608 4864) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink18 : CheckedRange prune 4608 4864 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink19 : PLift (CheckedRange prune 4864 5120) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink19 : CheckedRange prune 4864 5120 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink20 : PLift (CheckedRange prune 5120 5376) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink20 : CheckedRange prune 5120 5376 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink21 : PLift (CheckedRange prune 5376 5632) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink21 : CheckedRange prune 5376 5632 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink22 : PLift (CheckedRange prune 5632 5888) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink22 : CheckedRange prune 5632 5888 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink23 : PLift (CheckedRange prune 5888 6144) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink23 : CheckedRange prune 5888 6144 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink24 : PLift (CheckedRange prune 6144 6400) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink24 : CheckedRange prune 6144 6400 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink25 : PLift (CheckedRange prune 6400 6656) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink25 : CheckedRange prune 6400 6656 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink26 : PLift (CheckedRange prune 6656 6912) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink26 : CheckedRange prune 6656 6912 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink27 : PLift (CheckedRange prune 6912 7168) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink27 : CheckedRange prune 6912 7168 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink28 : PLift (CheckedRange prune 7168 7424) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink28 : CheckedRange prune 7168 7424 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink29 : PLift (CheckedRange prune 7424 7680) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink29 : CheckedRange prune 7424 7680 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink30 : PLift (CheckedRange prune 7680 7936) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink30 : CheckedRange prune 7680 7936 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink31 : PLift (CheckedRange prune 7936 8192) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink31 : CheckedRange prune 7936 8192 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink32 : PLift (CheckedRange prune 8192 8448) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink32 : CheckedRange prune 8192 8448 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink33 : PLift (CheckedRange prune 8448 8704) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink33 : CheckedRange prune 8448 8704 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink34 : PLift (CheckedRange prune 8704 8960) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink34 : CheckedRange prune 8704 8960 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink35 : PLift (CheckedRange prune 8960 9216) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink35 : CheckedRange prune 8960 9216 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink36 : PLift (CheckedRange prune 9216 9472) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink36 : CheckedRange prune 9216 9472 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink37 : PLift (CheckedRange prune 9472 9728) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink37 : CheckedRange prune 9472 9728 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink38 : PLift (CheckedRange prune 9728 9984) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink38 : CheckedRange prune 9728 9984 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink39 : PLift (CheckedRange prune 9984 10240) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink39 : CheckedRange prune 9984 10240 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink40 : PLift (CheckedRange prune 10240 10496) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink40 : CheckedRange prune 10240 10496 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink41 : PLift (CheckedRange prune 10496 10752) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink41 : CheckedRange prune 10496 10752 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink42 : PLift (CheckedRange prune 10752 11008) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink42 : CheckedRange prune 10752 11008 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink43 : PLift (CheckedRange prune 11008 11264) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink43 : CheckedRange prune 11008 11264 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink44 : PLift (CheckedRange prune 11264 11520) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink44 : CheckedRange prune 11264 11520 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink45 : PLift (CheckedRange prune 11520 11776) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink45 : CheckedRange prune 11520 11776 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink46 : PLift (CheckedRange prune 11776 12032) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink46 : CheckedRange prune 11776 12032 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink47 : PLift (CheckedRange prune 12032 12288) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink47 : CheckedRange prune 12032 12288 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink48 : PLift (CheckedRange prune 12288 12544) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink48 : CheckedRange prune 12288 12544 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink49 : PLift (CheckedRange prune 12544 12800) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink49 : CheckedRange prune 12544 12800 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink50 : PLift (CheckedRange prune 12800 13056) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink50 : CheckedRange prune 12800 13056 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink51 : PLift (CheckedRange prune 13056 13312) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink51 : CheckedRange prune 13056 13312 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def Shrink52 : PLift (CheckedRange prune 13312 13421) := ⟨checkedRange (by decide +kernel)⟩
+theorem Shrink52 : CheckedRange prune 13312 13421 := checkedRange (by decide +kernel)
 
-noncomputable def ShrinkAll_p : PLift (CheckedRange prune 0 13421) :=
-  (mergeRangeP (mergeRangeP (mergeRangeP (mergeRangeP (mergeRangeP Shrink0 (mergeRangeP Shrink1 Shrink2)) (mergeRangeP Shrink3 (mergeRangeP Shrink4 Shrink5))) (mergeRangeP (mergeRangeP Shrink6 (mergeRangeP Shrink7 Shrink8)) (mergeRangeP (mergeRangeP Shrink9 Shrink10) (mergeRangeP Shrink11 Shrink12)))) (mergeRangeP (mergeRangeP (mergeRangeP Shrink13 (mergeRangeP Shrink14 Shrink15)) (mergeRangeP Shrink16 (mergeRangeP Shrink17 Shrink18))) (mergeRangeP (mergeRangeP Shrink19 (mergeRangeP Shrink20 Shrink21)) (mergeRangeP (mergeRangeP Shrink22 Shrink23) (mergeRangeP Shrink24 Shrink25))))) (mergeRangeP (mergeRangeP (mergeRangeP (mergeRangeP Shrink26 (mergeRangeP Shrink27 Shrink28)) (mergeRangeP Shrink29 (mergeRangeP Shrink30 Shrink31))) (mergeRangeP (mergeRangeP Shrink32 (mergeRangeP Shrink33 Shrink34)) (mergeRangeP (mergeRangeP Shrink35 Shrink36) (mergeRangeP Shrink37 Shrink38)))) (mergeRangeP (mergeRangeP (mergeRangeP Shrink39 (mergeRangeP Shrink40 Shrink41)) (mergeRangeP (mergeRangeP Shrink42 Shrink43) (mergeRangeP Shrink44 Shrink45))) (mergeRangeP (mergeRangeP Shrink46 (mergeRangeP Shrink47 Shrink48)) (mergeRangeP (mergeRangeP Shrink49 Shrink50) (mergeRangeP Shrink51 Shrink52))))))
+theorem ShrinkAll : CheckedRange prune 0 13421 :=
+  (mergeRange (mergeRange (mergeRange (mergeRange (mergeRange Shrink0 (mergeRange Shrink1 Shrink2)) (mergeRange Shrink3 (mergeRange Shrink4 Shrink5))) (mergeRange (mergeRange Shrink6 (mergeRange Shrink7 Shrink8)) (mergeRange (mergeRange Shrink9 Shrink10) (mergeRange Shrink11 Shrink12)))) (mergeRange (mergeRange (mergeRange Shrink13 (mergeRange Shrink14 Shrink15)) (mergeRange Shrink16 (mergeRange Shrink17 Shrink18))) (mergeRange (mergeRange Shrink19 (mergeRange Shrink20 Shrink21)) (mergeRange (mergeRange Shrink22 Shrink23) (mergeRange Shrink24 Shrink25))))) (mergeRange (mergeRange (mergeRange (mergeRange Shrink26 (mergeRange Shrink27 Shrink28)) (mergeRange Shrink29 (mergeRange Shrink30 Shrink31))) (mergeRange (mergeRange Shrink32 (mergeRange Shrink33 Shrink34)) (mergeRange (mergeRange Shrink35 Shrink36) (mergeRange Shrink37 Shrink38)))) (mergeRange (mergeRange (mergeRange Shrink39 (mergeRange Shrink40 Shrink41)) (mergeRange (mergeRange Shrink42 Shrink43) (mergeRange Shrink44 Shrink45))) (mergeRange (mergeRange Shrink46 (mergeRange Shrink47 Shrink48)) (mergeRange (mergeRange Shrink49 Shrink50) (mergeRange Shrink51 Shrink52))))))
 
 theorem compact_filing {x : ℕ} (hx : x ≤ 10310000000000) (hh : hard 6 x) : filed x := by
-  obtain ⟨i,hi,rfl⟩ := cover_book Bandall_p.down hx hh
-  exact prune_sound (ShrinkAll_p.down i (Nat.zero_le _) hi) hh
+  obtain ⟨i,hi,rfl⟩ := cover_book Bandall hx hh
+  exact prune_sound (ShrinkAll i (Nat.zero_le _) hi) hh
 
 end Collapse7
 
@@ -2955,154 +2613,21 @@ open OMA.S_oeis_a293929
 
 def B : ℕ := 3006691795527137743082176
 
-def n5s0 : ℕ := eval% Nat.land (Nat.shiftRight normed5 0) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s0_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 0) (low 364000)) n5s0 = true) := ⟨by decide +kernel⟩
-def n5s1 : ℕ := eval% Nat.land (Nat.shiftRight normed5 364000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s1_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 364000) (low 364000)) n5s1 = true) := ⟨by decide +kernel⟩
-def n5s2 : ℕ := eval% Nat.land (Nat.shiftRight normed5 728000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s2_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 728000) (low 364000)) n5s2 = true) := ⟨by decide +kernel⟩
-def n5s3 : ℕ := eval% Nat.land (Nat.shiftRight normed5 1092000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s3_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 1092000) (low 364000)) n5s3 = true) := ⟨by decide +kernel⟩
-def n5s4 : ℕ := eval% Nat.land (Nat.shiftRight normed5 1456000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s4_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 1456000) (low 364000)) n5s4 = true) := ⟨by decide +kernel⟩
-def n5s5 : ℕ := eval% Nat.land (Nat.shiftRight normed5 1820000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s5_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 1820000) (low 364000)) n5s5 = true) := ⟨by decide +kernel⟩
-def n5s6 : ℕ := eval% Nat.land (Nat.shiftRight normed5 2184000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s6_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 2184000) (low 364000)) n5s6 = true) := ⟨by decide +kernel⟩
-def n5s7 : ℕ := eval% Nat.land (Nat.shiftRight normed5 2548000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s7_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 2548000) (low 364000)) n5s7 = true) := ⟨by decide +kernel⟩
-def n5s8 : ℕ := eval% Nat.land (Nat.shiftRight normed5 2912000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s8_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 2912000) (low 364000)) n5s8 = true) := ⟨by decide +kernel⟩
-def n5s9 : ℕ := eval% Nat.land (Nat.shiftRight normed5 3276000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s9_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 3276000) (low 364000)) n5s9 = true) := ⟨by decide +kernel⟩
-def n5s10 : ℕ := eval% Nat.land (Nat.shiftRight normed5 3640000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s10_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 3640000) (low 364000)) n5s10 = true) := ⟨by decide +kernel⟩
-def n5s11 : ℕ := eval% Nat.land (Nat.shiftRight normed5 4004000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s11_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 4004000) (low 364000)) n5s11 = true) := ⟨by decide +kernel⟩
-def n5s12 : ℕ := eval% Nat.land (Nat.shiftRight normed5 4368000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s12_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 4368000) (low 364000)) n5s12 = true) := ⟨by decide +kernel⟩
-def n5s13 : ℕ := eval% Nat.land (Nat.shiftRight normed5 4732000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s13_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 4732000) (low 364000)) n5s13 = true) := ⟨by decide +kernel⟩
-def n5s14 : ℕ := eval% Nat.land (Nat.shiftRight normed5 5096000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s14_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 5096000) (low 364000)) n5s14 = true) := ⟨by decide +kernel⟩
-def n5s15 : ℕ := eval% Nat.land (Nat.shiftRight normed5 5460000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s15_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 5460000) (low 364000)) n5s15 = true) := ⟨by decide +kernel⟩
-def n5s16 : ℕ := eval% Nat.land (Nat.shiftRight normed5 5824000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s16_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 5824000) (low 364000)) n5s16 = true) := ⟨by decide +kernel⟩
-def n5s17 : ℕ := eval% Nat.land (Nat.shiftRight normed5 6188000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s17_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 6188000) (low 364000)) n5s17 = true) := ⟨by decide +kernel⟩
-def n5s18 : ℕ := eval% Nat.land (Nat.shiftRight normed5 6552000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s18_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 6552000) (low 364000)) n5s18 = true) := ⟨by decide +kernel⟩
-def n5s19 : ℕ := eval% Nat.land (Nat.shiftRight normed5 6916000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s19_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 6916000) (low 364000)) n5s19 = true) := ⟨by decide +kernel⟩
-def n5s20 : ℕ := eval% Nat.land (Nat.shiftRight normed5 7280000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s20_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 7280000) (low 364000)) n5s20 = true) := ⟨by decide +kernel⟩
-def n5s21 : ℕ := eval% Nat.land (Nat.shiftRight normed5 7644000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s21_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 7644000) (low 364000)) n5s21 = true) := ⟨by decide +kernel⟩
-def n5s22 : ℕ := eval% Nat.land (Nat.shiftRight normed5 8008000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s22_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 8008000) (low 364000)) n5s22 = true) := ⟨by decide +kernel⟩
-def n5s23 : ℕ := eval% Nat.land (Nat.shiftRight normed5 8372000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s23_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 8372000) (low 364000)) n5s23 = true) := ⟨by decide +kernel⟩
-def n5s24 : ℕ := eval% Nat.land (Nat.shiftRight normed5 8736000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s24_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 8736000) (low 364000)) n5s24 = true) := ⟨by decide +kernel⟩
-def n5s25 : ℕ := eval% Nat.land (Nat.shiftRight normed5 9100000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s25_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 9100000) (low 364000)) n5s25 = true) := ⟨by decide +kernel⟩
-def n5s26 : ℕ := eval% Nat.land (Nat.shiftRight normed5 9464000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s26_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 9464000) (low 364000)) n5s26 = true) := ⟨by decide +kernel⟩
-def n5s27 : ℕ := eval% Nat.land (Nat.shiftRight normed5 9828000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s27_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 9828000) (low 364000)) n5s27 = true) := ⟨by decide +kernel⟩
-def n5s28 : ℕ := eval% Nat.land (Nat.shiftRight normed5 10192000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s28_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 10192000) (low 364000)) n5s28 = true) := ⟨by decide +kernel⟩
-def n5s29 : ℕ := eval% Nat.land (Nat.shiftRight normed5 10556000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s29_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 10556000) (low 364000)) n5s29 = true) := ⟨by decide +kernel⟩
-def n5s30 : ℕ := eval% Nat.land (Nat.shiftRight normed5 10920000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s30_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 10920000) (low 364000)) n5s30 = true) := ⟨by decide +kernel⟩
-def n5s31 : ℕ := eval% Nat.land (Nat.shiftRight normed5 11284000) (low 364000)
-set_option maxHeartbeats 20000000 in
-noncomputable def n5s31_eq_p : PLift (Nat.beq (Nat.land (Nat.shiftRight normed5 11284000) (low 364000)) n5s31 = true) := ⟨by decide +kernel⟩
+def firstBits : ℕ := eval% Nat.land normed5 (low 1450000)
+def secondBits : ℕ := eval% Nat.land normed5 (low 3500000)
 
-def n5Chunk (c : ℕ) : ℕ := (if Nat.ble c 15 then (if Nat.ble c 7 then (if Nat.ble c 3 then (if Nat.ble c 1 then (if Nat.ble c 0 then n5s0 else n5s1) else (if Nat.ble c 2 then n5s2 else n5s3)) else (if Nat.ble c 5 then (if Nat.ble c 4 then n5s4 else n5s5) else (if Nat.ble c 6 then n5s6 else n5s7))) else (if Nat.ble c 11 then (if Nat.ble c 9 then (if Nat.ble c 8 then n5s8 else n5s9) else (if Nat.ble c 10 then n5s10 else n5s11)) else (if Nat.ble c 13 then (if Nat.ble c 12 then n5s12 else n5s13) else (if Nat.ble c 14 then n5s14 else n5s15)))) else (if Nat.ble c 23 then (if Nat.ble c 19 then (if Nat.ble c 17 then (if Nat.ble c 16 then n5s16 else n5s17) else (if Nat.ble c 18 then n5s18 else n5s19)) else (if Nat.ble c 21 then (if Nat.ble c 20 then n5s20 else n5s21) else (if Nat.ble c 22 then n5s22 else n5s23))) else (if Nat.ble c 27 then (if Nat.ble c 25 then (if Nat.ble c 24 then n5s24 else n5s25) else (if Nat.ble c 26 then n5s26 else n5s27)) else (if Nat.ble c 29 then (if Nat.ble c 28 then n5s28 else n5s29) else (if Nat.ble c 30 then n5s30 else n5s31)))))
-
-theorem n5Chunk_eq {c : ℕ} (hc : c < 32) :
-    Nat.land (Nat.shiftRight normed5 (Nat.mul c 364000)) (low 364000) = n5Chunk c := by
-  interval_cases c
-  · exact Nat.beq_eq.mp n5s0_eq_p.down
-  · exact Nat.beq_eq.mp n5s1_eq_p.down
-  · exact Nat.beq_eq.mp n5s2_eq_p.down
-  · exact Nat.beq_eq.mp n5s3_eq_p.down
-  · exact Nat.beq_eq.mp n5s4_eq_p.down
-  · exact Nat.beq_eq.mp n5s5_eq_p.down
-  · exact Nat.beq_eq.mp n5s6_eq_p.down
-  · exact Nat.beq_eq.mp n5s7_eq_p.down
-  · exact Nat.beq_eq.mp n5s8_eq_p.down
-  · exact Nat.beq_eq.mp n5s9_eq_p.down
-  · exact Nat.beq_eq.mp n5s10_eq_p.down
-  · exact Nat.beq_eq.mp n5s11_eq_p.down
-  · exact Nat.beq_eq.mp n5s12_eq_p.down
-  · exact Nat.beq_eq.mp n5s13_eq_p.down
-  · exact Nat.beq_eq.mp n5s14_eq_p.down
-  · exact Nat.beq_eq.mp n5s15_eq_p.down
-  · exact Nat.beq_eq.mp n5s16_eq_p.down
-  · exact Nat.beq_eq.mp n5s17_eq_p.down
-  · exact Nat.beq_eq.mp n5s18_eq_p.down
-  · exact Nat.beq_eq.mp n5s19_eq_p.down
-  · exact Nat.beq_eq.mp n5s20_eq_p.down
-  · exact Nat.beq_eq.mp n5s21_eq_p.down
-  · exact Nat.beq_eq.mp n5s22_eq_p.down
-  · exact Nat.beq_eq.mp n5s23_eq_p.down
-  · exact Nat.beq_eq.mp n5s24_eq_p.down
-  · exact Nat.beq_eq.mp n5s25_eq_p.down
-  · exact Nat.beq_eq.mp n5s26_eq_p.down
-  · exact Nat.beq_eq.mp n5s27_eq_p.down
-  · exact Nat.beq_eq.mp n5s28_eq_p.down
-  · exact Nat.beq_eq.mp n5s29_eq_p.down
-  · exact Nat.beq_eq.mp n5s30_eq_p.down
-  · exact Nat.beq_eq.mp n5s31_eq_p.down
-
-def absentN5 (z : ℕ) : Bool :=
-  let i := Nat.div z 9
-  Nat.beq (Nat.land (Nat.shiftRight (n5Chunk (Nat.div i 364000)) (Nat.mod i 364000)) 1) 0
+def absent (s z : ℕ) : Bool :=
+  Nat.beq (Nat.land (Nat.shiftRight s (Nat.div z 9)) 1) 0
 
 def eliminate (x : ℕ) : Bool :=
   let y := foldD 100000000000 x
   let z := foldD 100000000000000 x
-  absentN5 (foldD 10000000 y) ||
-  absentN5 (foldD 1000000 y) ||
-  absentN5 (foldD 100000000 y) ||
-  absentN5 (foldD 10000000 z) ||
-  absentN5 (foldD 100000000 z) ||
-  absentN5 (foldD 1000000 z)
+  absent firstBits (foldD 10000000 y) ||
+  absent secondBits (foldD 1000000 y) ||
+  absent normed5 (foldD 100000000 y) ||
+  absent normed5 (foldD 10000000 z) ||
+  absent normed5 (foldD 100000000 z) ||
+  absent normed5 (foldD 1000000 z)
 
 def pairOK (u v : ℕ) : Bool :=
   let w := Nat.div (Nat.sub (Nat.mul 10 v) u) 9
@@ -3121,188 +2646,188 @@ def scan (u : ℕ) : ℕ → ℕ → Bool
 def scanAt (i : ℕ) := scan (needle i) 13 thin
 
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow0 : PLift (CheckedRange scanAt 0 1) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow0 : CheckedRange scanAt 0 1 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow1 : PLift (CheckedRange scanAt 1 2) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow1 : CheckedRange scanAt 1 2 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow2 : PLift (CheckedRange scanAt 2 3) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow2 : CheckedRange scanAt 2 3 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow3 : PLift (CheckedRange scanAt 3 4) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow3 : CheckedRange scanAt 3 4 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow4 : PLift (CheckedRange scanAt 4 5) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow4 : CheckedRange scanAt 4 5 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow5 : PLift (CheckedRange scanAt 5 6) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow5 : CheckedRange scanAt 5 6 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow6 : PLift (CheckedRange scanAt 6 7) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow6 : CheckedRange scanAt 6 7 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow7 : PLift (CheckedRange scanAt 7 8) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow7 : CheckedRange scanAt 7 8 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow8 : PLift (CheckedRange scanAt 8 9) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow8 : CheckedRange scanAt 8 9 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow9 : PLift (CheckedRange scanAt 9 10) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow9 : CheckedRange scanAt 9 10 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow10 : PLift (CheckedRange scanAt 10 11) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow10 : CheckedRange scanAt 10 11 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow11 : PLift (CheckedRange scanAt 11 12) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow11 : CheckedRange scanAt 11 12 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow12 : PLift (CheckedRange scanAt 12 13) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow12 : CheckedRange scanAt 12 13 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow13 : PLift (CheckedRange scanAt 13 14) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow13 : CheckedRange scanAt 13 14 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow14 : PLift (CheckedRange scanAt 14 15) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow14 : CheckedRange scanAt 14 15 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow15 : PLift (CheckedRange scanAt 15 16) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow15 : CheckedRange scanAt 15 16 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow16 : PLift (CheckedRange scanAt 16 17) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow16 : CheckedRange scanAt 16 17 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow17 : PLift (CheckedRange scanAt 17 18) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow17 : CheckedRange scanAt 17 18 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow18 : PLift (CheckedRange scanAt 18 19) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow18 : CheckedRange scanAt 18 19 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow19 : PLift (CheckedRange scanAt 19 20) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow19 : CheckedRange scanAt 19 20 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow20 : PLift (CheckedRange scanAt 20 21) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow20 : CheckedRange scanAt 20 21 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow21 : PLift (CheckedRange scanAt 21 22) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow21 : CheckedRange scanAt 21 22 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow22 : PLift (CheckedRange scanAt 22 23) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow22 : CheckedRange scanAt 22 23 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow23 : PLift (CheckedRange scanAt 23 24) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow23 : CheckedRange scanAt 23 24 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow24 : PLift (CheckedRange scanAt 24 25) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow24 : CheckedRange scanAt 24 25 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow25 : PLift (CheckedRange scanAt 25 26) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow25 : CheckedRange scanAt 25 26 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow26 : PLift (CheckedRange scanAt 26 27) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow26 : CheckedRange scanAt 26 27 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow27 : PLift (CheckedRange scanAt 27 28) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow27 : CheckedRange scanAt 27 28 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow28 : PLift (CheckedRange scanAt 28 29) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow28 : CheckedRange scanAt 28 29 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow29 : PLift (CheckedRange scanAt 29 30) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow29 : CheckedRange scanAt 29 30 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow30 : PLift (CheckedRange scanAt 30 31) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow30 : CheckedRange scanAt 30 31 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow31 : PLift (CheckedRange scanAt 31 32) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow31 : CheckedRange scanAt 31 32 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow32 : PLift (CheckedRange scanAt 32 33) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow32 : CheckedRange scanAt 32 33 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow33 : PLift (CheckedRange scanAt 33 34) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow33 : CheckedRange scanAt 33 34 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow34 : PLift (CheckedRange scanAt 34 35) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow34 : CheckedRange scanAt 34 35 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow35 : PLift (CheckedRange scanAt 35 36) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow35 : CheckedRange scanAt 35 36 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow36 : PLift (CheckedRange scanAt 36 37) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow36 : CheckedRange scanAt 36 37 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow37 : PLift (CheckedRange scanAt 37 38) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow37 : CheckedRange scanAt 37 38 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow38 : PLift (CheckedRange scanAt 38 39) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow38 : CheckedRange scanAt 38 39 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow39 : PLift (CheckedRange scanAt 39 40) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow39 : CheckedRange scanAt 39 40 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow40 : PLift (CheckedRange scanAt 40 41) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow40 : CheckedRange scanAt 40 41 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow41 : PLift (CheckedRange scanAt 41 42) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow41 : CheckedRange scanAt 41 42 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow42 : PLift (CheckedRange scanAt 42 43) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow42 : CheckedRange scanAt 42 43 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow43 : PLift (CheckedRange scanAt 43 44) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow43 : CheckedRange scanAt 43 44 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow44 : PLift (CheckedRange scanAt 44 45) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow44 : CheckedRange scanAt 44 45 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow45 : PLift (CheckedRange scanAt 45 46) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow45 : CheckedRange scanAt 45 46 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow46 : PLift (CheckedRange scanAt 46 47) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow46 : CheckedRange scanAt 46 47 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow47 : PLift (CheckedRange scanAt 47 48) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow47 : CheckedRange scanAt 47 48 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow48 : PLift (CheckedRange scanAt 48 49) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow48 : CheckedRange scanAt 48 49 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow49 : PLift (CheckedRange scanAt 49 50) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow49 : CheckedRange scanAt 49 50 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow50 : PLift (CheckedRange scanAt 50 51) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow50 : CheckedRange scanAt 50 51 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow51 : PLift (CheckedRange scanAt 51 52) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow51 : CheckedRange scanAt 51 52 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow52 : PLift (CheckedRange scanAt 52 53) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow52 : CheckedRange scanAt 52 53 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow53 : PLift (CheckedRange scanAt 53 54) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow53 : CheckedRange scanAt 53 54 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow54 : PLift (CheckedRange scanAt 54 55) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow54 : CheckedRange scanAt 54 55 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow55 : PLift (CheckedRange scanAt 55 56) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow55 : CheckedRange scanAt 55 56 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow56 : PLift (CheckedRange scanAt 56 57) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow56 : CheckedRange scanAt 56 57 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow57 : PLift (CheckedRange scanAt 57 58) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow57 : CheckedRange scanAt 57 58 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow58 : PLift (CheckedRange scanAt 58 59) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow58 : CheckedRange scanAt 58 59 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow59 : PLift (CheckedRange scanAt 59 60) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow59 : CheckedRange scanAt 59 60 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow60 : PLift (CheckedRange scanAt 60 61) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow60 : CheckedRange scanAt 60 61 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow61 : PLift (CheckedRange scanAt 61 62) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow61 : CheckedRange scanAt 61 62 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow62 : PLift (CheckedRange scanAt 62 63) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow62 : CheckedRange scanAt 62 63 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow63 : PLift (CheckedRange scanAt 63 64) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow63 : CheckedRange scanAt 63 64 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow64 : PLift (CheckedRange scanAt 64 65) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow64 : CheckedRange scanAt 64 65 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow65 : PLift (CheckedRange scanAt 65 66) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow65 : CheckedRange scanAt 65 66 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow66 : PLift (CheckedRange scanAt 66 67) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow66 : CheckedRange scanAt 66 67 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow67 : PLift (CheckedRange scanAt 67 68) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow67 : CheckedRange scanAt 67 68 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow68 : PLift (CheckedRange scanAt 68 69) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow68 : CheckedRange scanAt 68 69 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow69 : PLift (CheckedRange scanAt 69 70) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow69 : CheckedRange scanAt 69 70 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow70 : PLift (CheckedRange scanAt 70 71) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow70 : CheckedRange scanAt 70 71 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow71 : PLift (CheckedRange scanAt 71 72) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow71 : CheckedRange scanAt 71 72 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow72 : PLift (CheckedRange scanAt 72 73) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow72 : CheckedRange scanAt 72 73 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow73 : PLift (CheckedRange scanAt 73 74) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow73 : CheckedRange scanAt 73 74 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow74 : PLift (CheckedRange scanAt 74 75) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow74 : CheckedRange scanAt 74 75 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow75 : PLift (CheckedRange scanAt 75 76) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow75 : CheckedRange scanAt 75 76 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow76 : PLift (CheckedRange scanAt 76 77) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow76 : CheckedRange scanAt 76 77 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow77 : PLift (CheckedRange scanAt 77 78) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow77 : CheckedRange scanAt 77 78 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow78 : PLift (CheckedRange scanAt 78 79) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow78 : CheckedRange scanAt 78 79 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow79 : PLift (CheckedRange scanAt 79 80) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow79 : CheckedRange scanAt 79 80 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow80 : PLift (CheckedRange scanAt 80 81) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow80 : CheckedRange scanAt 80 81 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow81 : PLift (CheckedRange scanAt 81 82) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow81 : CheckedRange scanAt 81 82 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow82 : PLift (CheckedRange scanAt 82 83) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow82 : CheckedRange scanAt 82 83 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow83 : PLift (CheckedRange scanAt 83 84) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow83 : CheckedRange scanAt 83 84 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow84 : PLift (CheckedRange scanAt 84 85) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow84 : CheckedRange scanAt 84 85 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow85 : PLift (CheckedRange scanAt 85 86) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow85 : CheckedRange scanAt 85 86 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow86 : PLift (CheckedRange scanAt 86 87) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow86 : CheckedRange scanAt 86 87 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow87 : PLift (CheckedRange scanAt 87 88) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow87 : CheckedRange scanAt 87 88 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow88 : PLift (CheckedRange scanAt 88 89) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow88 : CheckedRange scanAt 88 89 := checkedRange (by decide +kernel)
 set_option maxHeartbeats 20000000 in
-noncomputable def FinalRow89 : PLift (CheckedRange scanAt 89 90) := ⟨checkedRange (by decide +kernel)⟩
+theorem FinalRow89 : CheckedRange scanAt 89 90 := checkedRange (by decide +kernel)
 
-noncomputable def FinalRowAll_p : PLift (CheckedRange scanAt 0 90) :=
-  (mergeRangeP (mergeRangeP (mergeRangeP (mergeRangeP (mergeRangeP (mergeRangeP FinalRow0 FinalRow1) (mergeRangeP FinalRow2 (mergeRangeP FinalRow3 FinalRow4))) (mergeRangeP (mergeRangeP FinalRow5 (mergeRangeP FinalRow6 FinalRow7)) (mergeRangeP FinalRow8 (mergeRangeP FinalRow9 FinalRow10)))) (mergeRangeP (mergeRangeP (mergeRangeP FinalRow11 FinalRow12) (mergeRangeP FinalRow13 (mergeRangeP FinalRow14 FinalRow15))) (mergeRangeP (mergeRangeP FinalRow16 (mergeRangeP FinalRow17 FinalRow18)) (mergeRangeP FinalRow19 (mergeRangeP FinalRow20 FinalRow21))))) (mergeRangeP (mergeRangeP (mergeRangeP (mergeRangeP FinalRow22 FinalRow23) (mergeRangeP FinalRow24 (mergeRangeP FinalRow25 FinalRow26))) (mergeRangeP (mergeRangeP FinalRow27 (mergeRangeP FinalRow28 FinalRow29)) (mergeRangeP FinalRow30 (mergeRangeP FinalRow31 FinalRow32)))) (mergeRangeP (mergeRangeP (mergeRangeP FinalRow33 (mergeRangeP FinalRow34 FinalRow35)) (mergeRangeP FinalRow36 (mergeRangeP FinalRow37 FinalRow38))) (mergeRangeP (mergeRangeP FinalRow39 (mergeRangeP FinalRow40 FinalRow41)) (mergeRangeP FinalRow42 (mergeRangeP FinalRow43 FinalRow44)))))) (mergeRangeP (mergeRangeP (mergeRangeP (mergeRangeP (mergeRangeP FinalRow45 FinalRow46) (mergeRangeP FinalRow47 (mergeRangeP FinalRow48 FinalRow49))) (mergeRangeP (mergeRangeP FinalRow50 (mergeRangeP FinalRow51 FinalRow52)) (mergeRangeP FinalRow53 (mergeRangeP FinalRow54 FinalRow55)))) (mergeRangeP (mergeRangeP (mergeRangeP FinalRow56 FinalRow57) (mergeRangeP FinalRow58 (mergeRangeP FinalRow59 FinalRow60))) (mergeRangeP (mergeRangeP FinalRow61 (mergeRangeP FinalRow62 FinalRow63)) (mergeRangeP FinalRow64 (mergeRangeP FinalRow65 FinalRow66))))) (mergeRangeP (mergeRangeP (mergeRangeP (mergeRangeP FinalRow67 FinalRow68) (mergeRangeP FinalRow69 (mergeRangeP FinalRow70 FinalRow71))) (mergeRangeP (mergeRangeP FinalRow72 (mergeRangeP FinalRow73 FinalRow74)) (mergeRangeP FinalRow75 (mergeRangeP FinalRow76 FinalRow77)))) (mergeRangeP (mergeRangeP (mergeRangeP FinalRow78 (mergeRangeP FinalRow79 FinalRow80)) (mergeRangeP FinalRow81 (mergeRangeP FinalRow82 FinalRow83))) (mergeRangeP (mergeRangeP FinalRow84 (mergeRangeP FinalRow85 FinalRow86)) (mergeRangeP FinalRow87 (mergeRangeP FinalRow88 FinalRow89)))))))
+theorem FinalRowAll : CheckedRange scanAt 0 90 :=
+  (mergeRange (mergeRange (mergeRange (mergeRange (mergeRange (mergeRange FinalRow0 FinalRow1) (mergeRange FinalRow2 (mergeRange FinalRow3 FinalRow4))) (mergeRange (mergeRange FinalRow5 (mergeRange FinalRow6 FinalRow7)) (mergeRange FinalRow8 (mergeRange FinalRow9 FinalRow10)))) (mergeRange (mergeRange (mergeRange FinalRow11 FinalRow12) (mergeRange FinalRow13 (mergeRange FinalRow14 FinalRow15))) (mergeRange (mergeRange FinalRow16 (mergeRange FinalRow17 FinalRow18)) (mergeRange FinalRow19 (mergeRange FinalRow20 FinalRow21))))) (mergeRange (mergeRange (mergeRange (mergeRange FinalRow22 FinalRow23) (mergeRange FinalRow24 (mergeRange FinalRow25 FinalRow26))) (mergeRange (mergeRange FinalRow27 (mergeRange FinalRow28 FinalRow29)) (mergeRange FinalRow30 (mergeRange FinalRow31 FinalRow32)))) (mergeRange (mergeRange (mergeRange FinalRow33 (mergeRange FinalRow34 FinalRow35)) (mergeRange FinalRow36 (mergeRange FinalRow37 FinalRow38))) (mergeRange (mergeRange FinalRow39 (mergeRange FinalRow40 FinalRow41)) (mergeRange FinalRow42 (mergeRange FinalRow43 FinalRow44)))))) (mergeRange (mergeRange (mergeRange (mergeRange (mergeRange FinalRow45 FinalRow46) (mergeRange FinalRow47 (mergeRange FinalRow48 FinalRow49))) (mergeRange (mergeRange FinalRow50 (mergeRange FinalRow51 FinalRow52)) (mergeRange FinalRow53 (mergeRange FinalRow54 FinalRow55)))) (mergeRange (mergeRange (mergeRange FinalRow56 FinalRow57) (mergeRange FinalRow58 (mergeRange FinalRow59 FinalRow60))) (mergeRange (mergeRange FinalRow61 (mergeRange FinalRow62 FinalRow63)) (mergeRange FinalRow64 (mergeRange FinalRow65 FinalRow66))))) (mergeRange (mergeRange (mergeRange (mergeRange FinalRow67 FinalRow68) (mergeRange FinalRow69 (mergeRange FinalRow70 FinalRow71))) (mergeRange (mergeRange FinalRow72 (mergeRange FinalRow73 FinalRow74)) (mergeRange FinalRow75 (mergeRange FinalRow76 FinalRow77)))) (mergeRange (mergeRange (mergeRange FinalRow78 (mergeRange FinalRow79 FinalRow80)) (mergeRange FinalRow81 (mergeRange FinalRow82 FinalRow83))) (mergeRange (mergeRange FinalRow84 (mergeRange FinalRow85 FinalRow86)) (mergeRange FinalRow87 (mergeRange FinalRow88 FinalRow89)))))))
 
 end Collapse7
 
@@ -3361,23 +2886,15 @@ theorem scan_sound {i s u j : ℕ} (h : scan u j s = true) (hi : i < 2^j)
         rw [pow_succ] at hi
         exact ih hr (by omega) hp
 
-theorem absentN5_false {w : ℕ} (hw : w < 104200000) (h : hit normed5 (w / 9)) :
-    absentN5 w ≠ true := by
-  have hc : (w / 9) / 364000 < 32 := by omega
-  have hhit : hit (n5Chunk ((w / 9) / 364000)) ((w / 9) % 364000) := by
-    rw [← n5Chunk_eq hc]
-    refine meet (pull h _ ?_) (low_iff.mpr (Nat.mod_lt _ (by decide : 0 < 364000)))
-    change w / 9 = (w / 9) % 364000 + ((w / 9) / 364000) * 364000
-    have := Nat.div_add_mod (w / 9) 364000
-    omega
-  exact hit_nz hhit
+theorem first_eq : Nat.beq (Nat.land normed5 (low 1450000)) firstBits = true := by decide +kernel
+theorem second_eq : Nat.beq (Nat.land normed5 (low 3500000)) secondBits = true := by decide +kernel
 
 theorem after_fold {q y : ℕ} (hy : hard 6 y) (hr : y%9=1) (hq : decimal q)
     (hb : foldD q y < 104200000) : hit normed5 (foldD q y/9) := by
   have hm : q%9=1 := by
     obtain ⟨j,hj,rfl⟩ := hq
     rw [Nat.pow_mod,show 10%9=1 by rfl,one_pow];rfl
-  exact normed5_spec_p.down _ hb (fun _ => (folded_nine hm).trans hr) (hard_fold hy hq)
+  exact normed5_spec _ hb (fun _ => (folded_nine hm).trans hr) (hard_fold hy hq)
 
 theorem not_eliminated {x : ℕ} (hx : x ≤ B) (hr : x%9=1) (hh : hard 7 x) :
     eliminate x ≠ true := by
@@ -3397,18 +2914,28 @@ theorem not_eliminated {x : ℕ} (hx : x ≤ B) (hr : x%9=1) (hh : hard 7 x) :
   intro e
   simp only [eliminate,Bool.or_eq_true] at e
   rcases e with ((((e|e)|e)|e)|e)|e
-  · have hb : foldD 10000000 y < 104200000 := by change y/10000000+y%10000000 < _; omega
-    exact absentN5_false hb (after_fold hy hry ⟨7,by decide,rfl⟩ hb) e
-  · have hb : foldD 1000000 y < 104200000 := by change y/1000000+y%1000000 < _; omega
-    exact absentN5_false hb (after_fold hy hry ⟨6,by decide,rfl⟩ hb) e
-  · have hb : foldD 100000000 y < 104200000 := by change y/100000000+y%100000000 < _; omega
-    exact absentN5_false hb (after_fold hy hry ⟨8,by decide,rfl⟩ hb) e
-  · have hb : foldD 10000000 z < 104200000 := by change z/10000000+z%10000000 < _; omega
-    exact absentN5_false hb (after_fold hz hrz ⟨7,by decide,rfl⟩ hb) e
-  · have hb : foldD 100000000 z < 104200000 := by change z/100000000+z%100000000 < _; omega
-    exact absentN5_false hb (after_fold hz hrz ⟨8,by decide,rfl⟩ hb) e
-  · have hb : foldD 1000000 z < 104200000 := by change z/1000000+z%1000000 < _; omega
-    exact absentN5_false hb (after_fold hz hrz ⟨6,by decide,rfl⟩ hb) e
+  · have h := after_fold hy hry (show decimal 10000000 from ⟨7,by decide,rfl⟩)
+      (by change y/10000000+y%10000000 < _;omega)
+    apply hit_nz _ e
+    rw [← Nat.beq_eq.mp first_eq]
+    exact meet h (low_iff.mpr (by change (y/10000000+y%10000000)/9 < 1450000;omega))
+  · have h := after_fold hy hry (show decimal 1000000 from ⟨6,by decide,rfl⟩)
+      (by change y/1000000+y%1000000 < _;omega)
+    apply hit_nz _ e
+    rw [← Nat.beq_eq.mp second_eq]
+    exact meet h (low_iff.mpr (by change (y/1000000+y%1000000)/9 < 3500000;omega))
+  · have h := after_fold hy hry (show decimal 100000000 from ⟨8,by decide,rfl⟩)
+      (by change y/100000000+y%100000000 < _;omega)
+    exact hit_nz h e
+  · have h := after_fold hz hrz (show decimal 10000000 from ⟨7,by decide,rfl⟩)
+      (by change z/10000000+z%10000000 < _;omega)
+    exact hit_nz h e
+  · have h := after_fold hz hrz (show decimal 100000000 from ⟨8,by decide,rfl⟩)
+      (by change z/100000000+z%100000000 < _;omega)
+    exact hit_nz h e
+  · have h := after_fold hz hrz (show decimal 1000000 from ⟨6,by decide,rfl⟩)
+      (by change z/1000000+z%1000000 < _;omega)
+    exact hit_nz h e
 
 theorem pair_fails {x : ℕ} (hx : x ≤ B) (hr : x%9=1) (hh : hard 7 x) :
     pairOK (foldD 1000000000000 x) (foldD 10000000000000 x) ≠ true := by
@@ -3455,7 +2982,7 @@ theorem cost_bound {x : ℕ} (hh : hard 7 x) : B < x := by
   have hr := (origin d hv).1
   rw [folded_nine (by decide : 10000000000000%9=1)] at hr
   apply pair_fails hx hr hh
-  have hscan := FinalRowAll_p.down i (Nat.zero_le _) (his b)
+  have hscan := FinalRowAll i (Nat.zero_le _) (his b)
   change scan (needle i) 13 thin = true at hscan
   rw [← hi,← hv']
   have hp : 0 < needle j := by
@@ -3603,12 +3130,12 @@ namespace Collapse7
 
 open OMA.S_oeis_a293929
 
-noncomputable def witness5_p : PLift (hard 5 3014173) := ⟨
-  hard_of_check (by decide) (by decide) (by decide +kernel)⟩
+theorem witness5 : hard 5 3014173 :=
+  hard_of_check (by decide) (by decide) (by decide +kernel)
 
 set_option maxHeartbeats 50000000 in
-noncomputable def witness6_p : PLift (hard 6 3003344034004) := ⟨
-  hard_of_check (by decide) (by decide) (by decide +kernel)⟩
+theorem witness6 : hard 6 3003344034004 :=
+  hard_of_check (by decide) (by decide) (by decide +kernel)
 
 end Collapse7
 
@@ -3769,8 +3296,8 @@ theorem failed_inequality :
   have h₇ : hard 7 (a 7) := Nat.sInf_mem (s := {x | hard 7 x}) exists_seven
   have hB : 3006691795527137743082176 < a 7 := cost_bound h₇
   have hl : (3006691795527137743082176:ℚ) < (a 7:ℚ) := by exact_mod_cast hB
-  have h₅ : (a 5:ℚ) ≤ 3014173 := by exact_mod_cast sInf_upper witness5_p.down
-  have h₆ : (a 6:ℚ) ≤ 3003344034004 := by exact_mod_cast sInf_upper witness6_p.down
+  have h₅ : (a 5:ℚ) ≤ 3014173 := by exact_mod_cast sInf_upper witness5
+  have h₆ : (a 6:ℚ) ≤ 3003344034004 := by exact_mod_cast sInf_upper witness6
   have ha : (a 7:ℚ) ≤ ((a 6:ℚ)-1)^2 / 3 + (a 5:ℚ) := h 7 (by decide) exists_seven
   have hm : 0 ≤ (3003344034004-(a 6:ℚ)) * ((a 6:ℚ)+3003344034002) :=
     mul_nonneg (sub_nonneg.mpr h₆) (by positivity)

@@ -1,142 +1,111 @@
 import OMAStatements.S_mo_150180
-
-namespace OMA.P_mo_150180
+import Mathlib
 
 open OMA.S_mo_150180
 
-variable {N : ℕ}
-
-private lemma scale_one (z : ℂ) : scale 1 z = z := by
-  change (1 : ℂ) * z = z
-  exact one_mul z
-
-private lemma scale_mul (a b : ℂˣ) (z : ℂ) :
-    scale (a * b) z = scale a (scale b z) := by
-  change ((a : ℂ) * (b : ℂ)) * z = (a : ℂ) * ((b : ℂ) * z)
-  exact mul_assoc _ _ _
-
-private lemma pointMap_mk_zero {L M : PeriodLattice} {a : ℂˣ}
-    {h : L.periods ≤ M.periods.comap (scale a)} (z : ℂ) :
-    pointMap a h (QuotientAddGroup.mk' L.periods z) = 0 ↔
-      scale a z ∈ M.periods :=
-  QuotientAddGroup.eq_zero_iff _
-
-private lemma lifted_kernel (f : CyclicIsogeny N) (z : ℂ) :
-    z ∈ f.enhanced.liftedPeriods ↔ scale f.scalar z ∈ f.target.periods :=
-  pointMap_mk_zero z
-
-private lemma original_periods (x : Enhanced N) :
+private lemma curve_le_liftedPeriods {N : ℕ} (x : Enhanced N) :
     x.curve.periods ≤ x.liftedPeriods := by
   intro z hz
   change QuotientAddGroup.mk' x.curve.periods z ∈ x.level
-  have he : QuotientAddGroup.mk' x.curve.periods z = 0 :=
-    (QuotientAddGroup.eq_zero_iff z).mpr hz
-  rw [he]
+  rw [QuotientAddGroup.mk'_apply, (QuotientAddGroup.eq_zero_iff z).mpr hz]
   exact x.level.zero_mem
 
-private lemma multiple_mem_periods (x : Enhanced N) {z : ℂ}
-    (hz : z ∈ x.liftedPeriods) : (N : ℂ) * z ∈ x.curve.periods := by
-  let v : x.level := ⟨QuotientAddGroup.mk' x.curve.periods z, hz⟩
-  have hv : N • v = 0 := by
-    have h : Nat.card x.level • v = 0 := card_nsmul_eq_zero'
-    simpa only [x.order] using h
-  apply (QuotientAddGroup.eq_zero_iff ((N : ℂ) * z)).mp
-  change QuotientAddGroup.mk' x.curve.periods ((N : ℂ) * z) = 0
-  rw [← nsmul_eq_mul, map_nsmul]
-  exact congrArg (fun w : x.level => (w : Point x.curve)) hv
-
-private def quotientLattice (hN : 0 < N) (x : Enhanced N) : PeriodLattice where
+private noncomputable def enhancedToPeriodLattice {N : ℕ} (x : Enhanced N) (hN : 0 < N) :
+    PeriodLattice where
   periods := x.liftedPeriods
-  spans := top_unique (by
-    rw [← x.curve.spans]
-    exact Submodule.span_mono (original_periods x))
   discrete := by
-    let _ : DiscreteTopology x.curve.periods := x.curve.discrete
-    let m : ℂ → ℂ := fun z => (N : ℂ) * z
-    have hn : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hN)
-    have hd : DiscreteTopology (m ⁻¹' (x.curve.periods : Set ℂ)) :=
-      DiscreteTopology.preimage_of_continuous_injective _
-        (continuous_const.mul continuous_id) (mul_right_injective₀ hn)
-    exact hd.of_subset (fun _ hz => multiple_mem_periods x hz)
+    have hmul : ∀ z ∈ x.liftedPeriods, (N : ℂ) * z ∈ x.curve.periods := by
+      intro z hz
+      have hcard : Nat.card x.level •
+          (⟨QuotientAddGroup.mk' x.curve.periods z, hz⟩ : x.level) = 0 :=
+        card_nsmul_eq_zero'
+      have hval := congrArg Subtype.val hcard
+      rw [AddSubmonoidClass.coe_nsmul, ZeroMemClass.coe_zero, x.order,
+        ← map_nsmul, nsmul_eq_mul, QuotientAddGroup.mk'_apply,
+        QuotientAddGroup.eq_zero_iff] at hval
+      exact hval
+    let φ : x.liftedPeriods → x.curve.periods := fun z => ⟨(N : ℂ) * z.1, hmul z.1 z.2⟩
+    have hcont : Continuous φ := (continuous_const.mul continuous_subtype_val).subtype_mk _
+    have hinj : Function.Injective φ := by
+      intro a b hab
+      have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
+      exact Subtype.ext (mul_left_cancel₀ hN0 (congrArg Subtype.val hab))
+    have := x.curve.discrete
+    exact DiscreteTopology.of_continuous_injective hcont hinj
+  spans := top_unique <| x.curve.spans.symm.trans_le <|
+    Submodule.span_mono (curve_le_liftedPeriods x)
 
-private lemma quotientMaps (hN : 0 < N) (x : Enhanced N) :
-    x.curve.periods ≤ (quotientLattice hN x).periods.comap (scale 1) := by
+private lemma enhancedToPeriodLattice_maps_periods {N : ℕ} (x : Enhanced N) (hN : 0 < N) :
+    x.curve.periods ≤ (enhancedToPeriodLattice x hN).periods.comap (scale 1) := by
   intro z hz
   change scale 1 z ∈ x.liftedPeriods
-  rw [scale_one]
-  exact original_periods x hz
+  simpa [scale] using curve_le_liftedPeriods x hz
 
-private lemma quotientKernel (hN : 0 < N) (x : Enhanced N) :
-    (pointMap 1 (quotientMaps hN x)).ker = x.level := by
-  apply AddSubgroup.ext
-  intro p
-  obtain ⟨z, rfl⟩ := QuotientAddGroup.mk'_surjective x.curve.periods p
-  change pointMap 1 (quotientMaps hN x) (QuotientAddGroup.mk' x.curve.periods z) = 0 ↔
-    z ∈ x.liftedPeriods
-  rw [pointMap_mk_zero, scale_one]
+private lemma pointMap_one_ker {N : ℕ} (x : Enhanced N) (hN : 0 < N) :
+    (pointMap (L := x.curve) (M := enhancedToPeriodLattice x hN) 1
+      (enhancedToPeriodLattice_maps_periods x hN)).ker = x.level := by
+  ext q
+  refine Quotient.inductionOn q fun z => ?_
+  change (pointMap (L := x.curve) (M := enhancedToPeriodLattice x hN) 1
+      (enhancedToPeriodLattice_maps_periods x hN)
+      (QuotientAddGroup.mk z) = 0) ↔ QuotientAddGroup.mk' x.curve.periods z ∈ x.level
+  rw [pointMap, QuotientAddGroup.map_mk, QuotientAddGroup.eq_zero_iff]
+  change scale 1 z ∈ x.liftedPeriods ↔ QuotientAddGroup.mk' x.curve.periods z ∈ x.level
+  simp [scale]
   rfl
 
-private def quotientIsogeny (hN : 0 < N) (x : Enhanced N) : CyclicIsogeny N where
+private noncomputable def enhancedToIsogeny {N : ℕ} (x : Enhanced N) (hN : 0 < N) :
+    CyclicIsogeny N where
   source := x.curve
-  target := quotientLattice hN x
+  target := enhancedToPeriodLattice x hN
   scalar := 1
-  maps_periods := quotientMaps hN x
-  cyclic := by rw [quotientKernel]; exact x.cyclic
-  degree := by rw [quotientKernel]; exact x.order
+  maps_periods := enhancedToPeriodLattice_maps_periods x hN
+  cyclic := by
+    rw [pointMap_one_ker x hN]
+    exact x.cyclic
+  degree := by
+    rw [pointMap_one_ker x hN]
+    exact x.order
 
-private lemma enhanced_respects {f g : CyclicIsogeny N} (h : IsogenyIso f g) :
-    EnhancedIso f.enhanced g.enhanced := by
-  obtain ⟨a, b, ha, hb, hab⟩ := h
-  refine ⟨a, ha, fun z => ?_⟩
-  rw [lifted_kernel, lifted_kernel]
-  calc
-    scale g.scalar (scale a z) ∈ g.target.periods ↔
-        scale b (scale f.scalar z) ∈ g.target.periods := by
-          simp only [← scale_mul, hab]
-    _ ↔ scale f.scalar z ∈ f.target.periods := hb _
+private lemma mem_enhanced_liftedPeriods_iff {N : ℕ} (f : CyclicIsogeny N) (z : ℂ) :
+    z ∈ f.enhanced.liftedPeriods ↔ (f.scalar : ℂ) * z ∈ f.target.periods := by
+  change pointMap f.scalar f.maps_periods (QuotientAddGroup.mk' f.source.periods z) = 0 ↔ _
+  rw [QuotientAddGroup.mk'_apply, pointMap, QuotientAddGroup.map_mk, QuotientAddGroup.eq_zero_iff]
+  rfl
 
-private lemma quotient_respects (hN : 0 < N) {x y : Enhanced N}
-    (h : EnhancedIso x y) : IsogenyIso (quotientIsogeny hN x) (quotientIsogeny hN y) := by
-  obtain ⟨a, ha, hb⟩ := h
-  exact ⟨a, a, ha, hb, by simp [quotientIsogeny]⟩
-
-private lemma quotient_enhanced (hN : 0 < N) (f : CyclicIsogeny N) :
-    IsogenyIso (quotientIsogeny hN f.enhanced) f := by
-  refine ⟨1, f.scalar, ?_, ?_, ?_⟩
-  · intro z
-    simp only [scale_one]
-    rfl
-  · exact fun z => (lifted_kernel f z).symm
-  · simp [quotientIsogeny]
-
-private lemma enhanced_quotient (hN : 0 < N) (x : Enhanced N) :
-    EnhancedIso (quotientIsogeny hN x).enhanced x := by
-  refine ⟨1, ?_, ?_⟩
-  · intro z
-    simp only [scale_one]
-    rfl
-  · intro z
-    simp only [scale_one]
-    change z ∈ x.liftedPeriods ↔
-      QuotientAddGroup.mk' x.curve.periods z ∈ (pointMap 1 (quotientMaps hN x)).ker
-    rw [quotientKernel]
-    rfl
-
-private def correspondence (hN : 0 < N) :
-    Quot (@IsogenyIso N) ≃ Quot (@EnhancedIso N) where
-  toFun := Quot.lift (fun f => Quot.mk _ f.enhanced)
-    (fun _ _ h => Quot.sound (enhanced_respects h))
-  invFun := Quot.lift (fun x => Quot.mk _ (quotientIsogeny hN x))
-    (fun _ _ h => Quot.sound (quotient_respects hN h))
-  left_inv := fun q => Quot.inductionOn q (fun f => Quot.sound (quotient_enhanced hN f))
-  right_inv := fun q => Quot.inductionOn q (fun x => Quot.sound (enhanced_quotient hN x))
-
-theorem solution : type_of% @OMA.S_mo_150180.main := by
+theorem OMA.solution : type_of% @OMA.S_mo_150180.main := by
   intro N hN
-  refine ⟨correspondence hN, fun _ => rfl, fun x => ?_⟩
-  exact ⟨quotientIsogeny hN x, rfl, rfl, rfl, rfl⟩
-
-end OMA.P_mo_150180
-
-theorem OMA.solution : type_of% @OMA.S_mo_150180.main :=
-  OMA.P_mo_150180.solution
+  let toFun : Quot (@IsogenyIso N) → Quot (@EnhancedIso N) :=
+    Quot.lift (fun f => Quot.mk _ f.enhanced) fun f g ⟨a, b, ha, hb, hcomm⟩ => by
+      apply Quot.sound
+      refine ⟨a, ha, fun z => ?_⟩
+      have hmul : (g.scalar : ℂ) * (a : ℂ) = (b : ℂ) * (f.scalar : ℂ) := by
+        simpa [Units.val_mul] using congrArg Units.val hcomm.symm
+      rw [mem_enhanced_liftedPeriods_iff, mem_enhanced_liftedPeriods_iff]
+      change (g.scalar : ℂ) * ((a : ℂ) * z) ∈ g.target.periods ↔ _
+      rw [← mul_assoc, hmul, mul_assoc]
+      exact hb ((f.scalar : ℂ) * z)
+  let invFun : Quot (@EnhancedIso N) → Quot (@IsogenyIso N) :=
+    Quot.lift (fun x => Quot.mk _ (enhancedToIsogeny x hN)) fun x y ⟨a, ha, ha_lift⟩ => by
+      apply Quot.sound
+      exact ⟨a, a, ha, ha_lift, by simp [enhancedToIsogeny]⟩
+  have left_inv : Function.LeftInverse invFun toFun := by
+    intro q
+    refine Quot.inductionOn q fun f => Quot.sound ?_
+    refine ⟨1, f.scalar, ?_, ?_, rfl⟩
+    · intro z
+      simp [enhancedToIsogeny, CyclicIsogeny.enhanced, scale]
+    · intro z
+      exact (mem_enhanced_liftedPeriods_iff f z).symm
+  have right_inv : Function.RightInverse invFun toFun := by
+    intro q
+    refine Quot.inductionOn q fun x => Quot.sound ?_
+    refine ⟨1, ?_, ?_⟩
+    · intro z
+      simp [enhancedToIsogeny, CyclicIsogeny.enhanced, scale]
+    · intro z
+      rw [mem_enhanced_liftedPeriods_iff]
+      simp [enhancedToIsogeny, enhancedToPeriodLattice, scale]
+  let e : Quot (@IsogenyIso N) ≃ Quot (@EnhancedIso N) :=
+    ⟨toFun, invFun, left_inv, right_inv⟩
+  exact ⟨e, fun _ => rfl, fun x => ⟨enhancedToIsogeny x hN, rfl, rfl, rfl, rfl⟩⟩

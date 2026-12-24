@@ -2,76 +2,44 @@ import OMAStatements.S_mo_489440
 
 open OMA.S_mo_489440
 
-namespace OMA.P_mo_489440
+namespace BoundedPRA
 
-private lemma bAll_eq_zero_iff (g : ℕ → ℕ → ℕ) (x n : ℕ) :
-    bAll g x n = 0 ↔ ∀ i < n, g x i = 0 := by
-  induction n with
-  | zero =>
-    simp [bAll]
-  | succ n ih =>
-    simp only [bAll, Nat.add_eq_zero_iff, ih]
-    constructor
-    · rintro ⟨h1, h2⟩ i hi
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hlt | rfl
-      · exact h1 i hlt
-      · exact h2
-    · intro h
-      exact ⟨fun i hi => h i (Nat.lt_succ_of_lt hi), h n (Nat.lt_succ_self n)⟩
+private theorem fold (g op F : ℕ → ℕ → ℕ) (a : ℕ)
+    (hg : Primrec₂ g) (ho : Primrec₂ op)
+    (hz : ∀ x, F x 0 = a)
+    (hs : ∀ x n, F x (n + 1) = op (F x n) (g x n)) : Primrec₂ F := by
+  have step : Primrec₂ (fun x (p : ℕ × ℕ) => op p.2 (g x p.1)) :=
+    (ho.comp (Primrec.snd.comp Primrec.snd)
+      (hg.comp Primrec.fst (Primrec.fst.comp Primrec.snd))).to₂
+  have e : F = fun x n => Nat.rec (motive := fun _ => ℕ) a
+      (fun i r => op r (g x i)) n := by
+    funext x n
+    induction n with
+    | zero => exact hz x
+    | succ n ih => rw [hs, ih]
+  rw [e]
+  exact Primrec.nat_rec (Primrec.const a) step
 
-private lemma bEx_eq_zero_iff (g : ℕ → ℕ → ℕ) (x n : ℕ) :
-    bEx g x n = 0 ↔ ∃ i < n, g x i = 0 := by
-  induction n with
-  | zero =>
-    simp [bEx]
-  | succ n ih =>
-    simp only [bEx, Nat.mul_eq_zero, ih]
-    constructor
-    · rintro (⟨i, hi, hgi⟩ | hgn)
-      · exact ⟨i, Nat.lt_succ_of_lt hi, hgi⟩
-      · exact ⟨n, Nat.lt_succ_self n, hgn⟩
-    · rintro ⟨i, hi, hgi⟩
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hlt | rfl
-      · exact Or.inl ⟨i, hlt, hgi⟩
-      · exact Or.inr hgi
+end BoundedPRA
 
-private lemma primrec₂_bAll {g : ℕ → ℕ → ℕ} (hg : Primrec₂ g) : Primrec₂ (bAll g) := by
-  have hstep : Primrec₂ (fun (x : ℕ) (p : ℕ × ℕ) => p.2 + g x p.1) :=
-    Primrec.nat_add.comp (Primrec.snd.comp Primrec.snd)
-      (hg.comp Primrec.fst (Primrec.fst.comp Primrec.snd))
-  have hrec : Primrec₂ fun x n : ℕ =>
-      Nat.rec (motive := fun _ => ℕ) 0 (fun i acc => acc + g x i) n :=
-    Primrec.nat_rec (Primrec.const 0) hstep
-  refine hrec.of_eq fun x n => ?_
-  induction n with
-  | zero => rfl
-  | succ n ih => simp [bAll, ih]
-
-private lemma primrec₂_bEx {g : ℕ → ℕ → ℕ} (hg : Primrec₂ g) : Primrec₂ (bEx g) := by
-  have hstep : Primrec₂ (fun (x : ℕ) (p : ℕ × ℕ) => p.2 * g x p.1) :=
-    Primrec.nat_mul.comp (Primrec.snd.comp Primrec.snd)
-      (hg.comp Primrec.fst (Primrec.fst.comp Primrec.snd))
-  have hrec : Primrec₂ fun x n : ℕ =>
-      Nat.rec (motive := fun _ => ℕ) 1 (fun i acc => acc * g x i) n :=
-    Primrec.nat_rec (Primrec.const 1) hstep
-  refine hrec.of_eq fun x n => ?_
-  induction n with
-  | zero => rfl
-  | succ n ih => simp [bEx, ih]
-
-end OMA.P_mo_489440
-
-open OMA.S_mo_489440 OMA.P_mo_489440 in
 theorem OMA.solution : type_of% @OMA.S_mo_489440.main := by
-  refine ⟨?_, ?_⟩
+  constructor
   · intro g hg
-    exact ⟨primrec₂_bAll hg, primrec₂_bEx hg, bAll_eq_zero_iff g, bEx_eq_zero_iff g⟩
+    refine ⟨BoundedPRA.fold g (· + ·) (bAll g) 0 hg Primrec.nat_add
+      (fun x => rfl) (fun x n => rfl),
+      BoundedPRA.fold g (· * ·) (bEx g) 1 hg Primrec.nat_mul
+      (fun x => rfl) (fun x n => rfl), ?_, ?_⟩
+    · intro x n
+      induction n with
+      | zero => simp [bAll]
+      | succ n ih => rw [bAll, Nat.add_eq_zero_iff, ih, Nat.forall_lt_succ_right]
+    · intro x n
+      induction n with
+      | zero => simp [bEx]
+      | succ n ih => rw [bEx, Nat.mul_eq_zero, ih, Nat.exists_lt_succ_right]
   · intro g hg
-    refine ⟨fun n => g (Nat.unpair n).1 (Nat.unpair n).2,
-      hg.comp (Primrec.fst.comp Primrec.unpair) (Primrec.snd.comp Primrec.unpair), ?_⟩
+    refine ⟨Nat.unpaired g, Primrec₂.unpaired.mpr hg, ?_⟩
     constructor
-    · intro h n
-      exact h (Nat.unpair n).1 (Nat.unpair n).2
+    · exact fun h n => h _ _
     · intro h x y
-      have hxy := h (Nat.pair x y)
-      simpa [Nat.unpair_pair] using hxy
+      simpa [Nat.unpaired] using h (Nat.pair x y)

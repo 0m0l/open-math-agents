@@ -1,62 +1,63 @@
 import OMAStatements.S_mo_241773
-import Mathlib
 
+open OMA.S_mo_241773
 open Filter
 
-namespace P_mo_241773
+private theorem val_dp (p : ℕ) [Fact p.Prime] (a : ℚ) (ha : a ≠ 0) (n : ℕ) :
+    padicValRat p (a ^ n / (n.factorial : ℚ)) =
+      (n : ℤ) * padicValRat p a - (padicValNat p n.factorial : ℤ) := by
+  rw [padicValRat.div (pow_ne_zero _ ha) (by exact_mod_cast Nat.factorial_ne_zero n),
+    padicValRat.pow, padicValRat.of_nat]
 
-lemma val_eq (p : ℕ) [hp : Fact p.Prime] (m n : ℕ) :
-    padicValRat p ((p : ℚ) ^ m / (n.factorial : ℚ)) = (m : ℤ) - padicValNat p n.factorial := by
-  have hp0 : (p : ℚ) ≠ 0 := by exact_mod_cast hp.out.ne_zero
-  have hf : (n.factorial : ℚ) ≠ 0 := by exact_mod_cast (Nat.factorial_pos n).ne'
-  rw [padicValRat.div (pow_ne_zero _ hp0) hf, padicValRat.pow (p := p) (q := (p : ℚ)) (k := m), padicValRat.of_nat,
-    padicValRat.of_nat, padicValNat_self]
-  simp
-
-lemma v_le (p : ℕ) [hp : Fact p.Prime] (n : ℕ) : (p - 1) * padicValNat p n.factorial ≤ n := by
-  rw [sub_one_mul_padicValNat_factorial n]
-  exact Nat.sub_le _ _
-
-lemma v_two_pow (k : ℕ) : padicValNat 2 (2 ^ k).factorial = 2 ^ k - 1 := by
-  haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  have h := sub_one_mul_padicValNat_factorial (p := 2) (2 ^ k)
-  have hd : Nat.digits 2 (2 ^ k) = List.replicate k 0 ++ [1] := by
-    have := Nat.digits_base_pow_mul (b := 2) (k := k) (m := 1) (by norm_num) (by norm_num)
-    simpa using this
-  rw [hd] at h
-  simpa using h
-
-end P_mo_241773
-
-open P_mo_241773 in
 theorem OMA.solution : type_of% @OMA.S_mo_241773.main := by
-  haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  have h3 : ∀ k : ℕ, padicValRat 2 ((2 : ℚ) ^ (2 ^ k) / ((2 ^ k).factorial : ℚ)) = 1 := by
-    intro k
-    have := val_eq 2 (2 ^ k) (2 ^ k)
-    push_cast at this
-    rw [this, padicValRat.of_nat, v_two_pow]
-    have h1 : 1 ≤ 2 ^ k := Nat.one_le_two_pow
-    rw [Nat.cast_sub h1]
-    push_cast
-    ring
-  refine ⟨?_, ?_, h3, ?_⟩
-  · intro p hp hp2
-    haveI : Fact p.Prime := ⟨hp⟩
-    have hp3 : 2 ≤ p - 1 := by have := hp.two_le; omega
-    refine tendsto_atTop_atTop.2 fun b => ⟨(2 * b).toNat, fun n hn => ?_⟩
-    rw [val_eq p n n]
-    have h1 := v_le p n
-    have h2 : 2 * padicValNat p n.factorial ≤ (p - 1) * padicValNat p n.factorial :=
-      Nat.mul_le_mul_right _ hp3
+  have htwo : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  have vtwo : padicValRat 2 (2 : ℚ) = 1 := by
+    exact padicValRat.self (by decide : 1 < (2 : ℕ))
+  have vfour : padicValRat 2 (4 : ℚ) = 2 := by
+    rw [show (4 : ℚ) = 2 ^ 2 by norm_num, padicValRat.pow, vtwo]
+    norm_num
+  have hpow (k : ℕ) : padicValNat 2 (2 ^ k).factorial + 1 = 2 ^ k := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ', padicValNat_factorial_mul]
+      omega
+  have hone (k : ℕ) :
+      padicValRat 2 ((2 : ℚ) ^ (2 ^ k) / ((2 ^ k).factorial : ℚ)) = 1 := by
+    rw [val_dp 2 2 (by norm_num), vtwo, mul_one]
+    have h := hpow k
     omega
-  · refine tendsto_atTop_atTop.2 fun b => ⟨b.toNat, fun n hn => ?_⟩
-    have e : (4 : ℚ) ^ n = ((2 : ℕ) : ℚ) ^ (2 * n) := by rw [pow_mul]; norm_num
-    rw [e, val_eq 2 (2 * n) n]
-    have h1 := v_le 2 n
+  refine ⟨?_, ?_, hone, ?_⟩
+  · intro p hp hp2
+    letI : Fact p.Prime := ⟨hp⟩
+    have hp3 : 2 ≤ p - 1 := by
+      have := hp.two_le
+      omega
+    rw [tendsto_atTop_atTop]
+    intro b
+    refine ⟨2 * b.toNat + 1, ?_⟩
+    intro n hn
+    rw [val_dp p p (by exact_mod_cast hp.ne_zero), padicValRat.self hp.one_lt, mul_one]
+    have hn0 : n ≠ 0 := by omega
+    have h := sub_one_mul_padicValNat_factorial_lt_of_ne_zero p hn0
+    have h' := Nat.mul_le_mul_right (padicValNat p n.factorial) hp3
+    omega
+  · rw [tendsto_atTop_atTop]
+    intro b
+    refine ⟨b.toNat, ?_⟩
+    intro n hn
+    rw [val_dp 2 4 (by norm_num), vfour]
+    have h := padicValNat_factorial_le 2 n
     omega
   · intro h
-    obtain ⟨N, hN⟩ := (tendsto_atTop_atTop.1 h) 2
-    have := hN (2 ^ N) (Nat.lt_two_pow_self).le
-    rw [h3] at this
+    have hle (N : ℕ) : N ≤ 2 ^ N := by
+      induction N with
+      | zero => simp
+      | succ N ih =>
+        rw [pow_succ]
+        have : 0 < (2 : ℕ) ^ N := pow_pos (by decide) _
+        omega
+    obtain ⟨N, hN⟩ := tendsto_atTop_atTop.mp h 2
+    have bad := hN (2 ^ N) (hle N)
+    rw [hone] at bad
     omega

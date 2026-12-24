@@ -38,12 +38,16 @@ new_head=$(row 4003 "$SHB" 1 success 'check-proof #7')
 other_pr=$(row 4004 "$SHA" 1 success 'check-proof #8')
 remerge=$(row 4005 "$SHA" 1 success 'check-proof #7' remerge)
 odd_batch=$(row "b7-${SHB:0:12}" "$SHA" 3 success 'batch #7' batch)
-ALL=("$held_check" "$held_fail" "$held_batch" "$held_batch_r" "$new_head" "$other_pr" "$remerge" "$odd_batch")
-KEEP=("$new_head" "$other_pr" "$remerge" "$odd_batch")
+# A distinct conclusion keeps the malformed check out of ordinary duplicate removal.
+odd_check=$(row run-4006 "$SHA" 1 cancelled 'check-proof #7')
+zero_retry=$(row "b7-${SHA:0:12}-r0" "$SHA" 3 success 'batch #7' batch)
+odd_retry=$(row "b7-${SHA:0:12}-r2x" "$SHA" 3 success 'batch #7' batch)
+KEEP=("$new_head" "$other_pr" "$remerge" "$odd_batch" "$odd_check" "$zero_retry" "$odd_retry")
+ALL=("$held_check" "$held_fail" "$held_batch" "$held_batch_r" "${KEEP[@]}")
 load() {  # the production path: spool -> next.tsv -> load_sorted_merger_queue
   ( cd "$ROOT" && : > next.tsv && for r in "$@"; do printf '1\t7\t%s\n' "$r" >> next.tsv; done )
   touch "$ROOT/spool.c"; printf '%s\n' "$ROOT/spool.c" > "$ROOT/spool.list"
-  QL=(); QI=0; DROPPED=0; NOW=$(date -u +%s)   # the dispatcher sets NOW every pass
+  QL=(); QI=0; DROPPED=0; NOW=${TEST_NOW:-$(date -u +%s)}
   pushd "$ROOT" >/dev/null; load_sorted_merger_queue; popd >/dev/null
 }
 has() { local r; for r in "${QL[@]}"; do [[ $r == "$1" ]] && return 0; done; return 1; }
@@ -105,26 +109,25 @@ expect_skip 0 "proof of the id on main"
 git -C "$ROOT/base" rm -q proofs/mo-1.lean; commit undo; flaghold_note "$ROOT" 7 "$SHA" mo-1
 # the safety recheck: at most 6 h after the hold (OMA_FLAGHOLD_RECHECK)
 read -r v pr head id or cr pf t < "$ROOT/flaghold/7.$SHA.ctx"
-printf 'v1 7 %s mo-1 %s %s %s %s\n' "$SHA" "$or" "$cr" "$pf" $(( NOW - 21590 )) > "$ROOT/flaghold/7.$SHA.ctx"
-expect_skip 4 "just under 6 h after the hold"
-printf 'v1 7 %s mo-1 %s %s %s %s\n' "$SHA" "$or" "$cr" "$pf" $(( NOW - 21610 )) > "$ROOT/flaghold/7.$SHA.ctx"
-expect_skip 0 "6 h after the hold"
-flaghold_note "$ROOT" 7 "$SHA" mo-1
-OMA_FLAGHOLD_RECHECK=0 expect_skip 0 "recheck interval 0 turns skipping off"
+TEST_NOW=$((t - 1)) expect_skip 0 "hold timestamp one second ahead"
+TEST_NOW=$((t + 21599)) expect_skip 4 "one second before 6 h"
+TEST_NOW=$((t + 21600)) expect_skip 0 "6 h after the hold"
+OMA_FLAGHOLD_RECHECK=60 TEST_NOW=$((t + 59)) expect_skip 4 "one second before configured recheck"
+OMA_FLAGHOLD_RECHECK=60 TEST_NOW=$((t + 60)) expect_skip 0 "at configured recheck"
+OMA_FLAGHOLD_RECHECK=0 TEST_NOW=$t expect_skip 0 "recheck interval 0 turns skipping off"
 expect_skip 4 "default interval"
 # a head with its verdict is never skipped (verdict() retires its run)
 touch "$ROOT/done/pr.7.$SHA"; load "${ALL[@]}"; rm "$ROOT/done/pr.7.$SHA"
 [[ $FLAG_SKIPPED == 0 && ${#QL[@]} == ${#ALL[@]} ]] || fail "skipped a head with its verdict"
 rm -f "$ROOT/done/"*
-# records that do not match their file name, malformed ones, and a future time are ignored
+# records that do not match their file name or are malformed are ignored
 good=$(cat "$ROOT/flaghold/7.$SHA.ctx")
 cp "$ROOT/flaghold/7.$SHA.ctx" "$ROOT/flaghold/8.$SHA.ctx"; mv "$ROOT/flaghold/7.$SHA.ctx" "$ROOT/keep"
 expect_skip 0 "record under another PR's name"
 rm "$ROOT/flaghold/8.$SHA.ctx"
 printf '%s extra\n' "$good" > "$ROOT/flaghold/7.$SHA.ctx"; expect_skip 0 "nine fields"
 sed "s/ mo-1 / mo-1\/x /" "$ROOT/keep" > "$ROOT/flaghold/7.$SHA.ctx"; expect_skip 0 "bad id"
-printf 'v1 7 %s mo-1 %s %s %s %s\n' "$SHA" "$or" "$cr" "$pf" $(( NOW + 600 )) > "$ROOT/flaghold/7.$SHA.ctx"
-expect_skip 0 "time in the future"
+sed 's/^v1 /v2 /' "$ROOT/keep" > "$ROOT/flaghold/7.$SHA.ctx"; expect_skip 0 "unknown version"
 mv "$ROOT/keep" "$ROOT/flaghold/7.$SHA.ctx"; expect_skip 4 "restored"
 # no readable main: nothing skipped, and the queue still loads
 mv "$ROOT/base/.git" "$ROOT/git-away"; expect_skip 0 "main unreadable"; mv "$ROOT/git-away" "$ROOT/base/.git"

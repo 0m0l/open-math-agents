@@ -9,13 +9,14 @@ import OMAStatements.S_oeis_a008956
 
 open Finset OMA.S_oeis_a008956
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a008956.main := fun n => by
-  suffices h : ∀ m, n ≤ m → ∑ k ∈ range (m+1), entry n k = ∏ j ∈ range n, ((2*j+1)^2+1) from h n le_rfl
+theorem OMA.solution : type_of% @OMA.S_oeis_a008956.main := by
+  intro n
+  suffices h : ∀ m ≥ n, ∑ k ∈ range (m+1), entry n k = ∏ j ∈ range n, ((2*j+1)^2+1) from h n le_rfl
   induction' n with n ih
   · simp [sum_range_succ', entry]
   rintro (_|m) hm
-  · omega
-  have h2 := ih (m+1) (by omega)
+  · lia
+  have h2 := ih (m+1) (by lia)
   rw [sum_range_succ'] at h2 ⊢
-  simp [prod_range_succ, entry, sum_add_distrib, ← mul_sum, ih m (by omega)]
-  linarith [(by cases n <;> rfl : entry n 0 = 1)]
+  simp [prod_range_succ, entry, sum_add_distrib, ← mul_sum, ih m (by lia)]
+  cases n <;> grind [entry]

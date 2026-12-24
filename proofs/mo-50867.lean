@@ -1,305 +1,286 @@
 import OMAStatements.S_mo_50867
-import Mathlib
+import Mathlib.Tactic
+import Mathlib.Algebra.Ring.MinimalAxioms
 
-open OMA.S_mo_50867
+namespace OMA.S_mo_50867
 
-namespace OMA.P_mo_50867
-
-abbrev ringOf {R : Type} {a m : R → R → R} {n : R → R} {z o : R}
-    (h : IsCommRing R a m n z o) : CommRing R :=
-  letI : Add R := ⟨a⟩
-  letI : Mul R := ⟨m⟩
-  letI : Neg R := ⟨n⟩
-  letI : Zero R := ⟨z⟩
-  letI : One R := ⟨o⟩
+private abbrev commRingOf {R : Type} (radd rmul : R → R → R)
+    (rneg : R → R) (rzero rone : R)
+    (h : IsCommRing R radd rmul rneg rzero rone) : CommRing R :=
+  letI : Add R := ⟨radd⟩
+  letI : Mul R := ⟨rmul⟩
+  letI : Neg R := ⟨rneg⟩
+  letI : Zero R := ⟨rzero⟩
+  letI : One R := ⟨rone⟩
   CommRing.ofMinimalAxioms h.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1
     h.2.2.2.2.2.1 h.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2
 
-theorem obstruction {R V : Type}
-    (a m : R → R → R) (n : R → R) (z o q : R)
-    (vz : V) (va : V → V → V) (vn : V → V) (s : R → V → V)
-    (g : (Nat → V) → (Nat → V) → (Nat → V)) (u : Nat → V) (c : (Nat → V) → R)
-    (hd : IsIntegralDomain R a m n z o) (hq : q ≠ o)
-    (hg : IsConnectedGradedDomain a m n z o vz va vn s g u c)
-    (A B C D : Nat → V)
-    (hA : HasFiniteSupport vz A) (hB : HasFiniteSupport vz B)
-    (hC : HasFiniteSupport vz C) (hD : HasFiniteSupport vz D)
-    (hab : ∀ i, g A B i = s q (g B A i)) (hac : ∀ i, g A C i = s q (g C A i))
-    (hbd : ∀ i, g B D i = s q (g D B i)) (hcd : ∀ i, g C D i = s q (g D C i))
-    (hdet : ∀ i, va (g A D i) (vn (s q (g B C i))) = u i) :
-    (∀ i, 1 ≤ i → A i = vz ∧ B i = vz ∧ C i = vz ∧ D i = vz) ∧
-      (((∀ i, B i = vz) ∧ (∀ i, C i = vz) ∧ m (c A) (c D) = o) ∨
-       ((∀ i, A i = vz) ∧ (∀ i, D i = vz) ∧ n (m q (m (c B) (c C))) = o)) := by
-  classical
-  letI := ringOf hd.1
-  letI : Add V := ⟨va⟩
-  letI : Neg V := ⟨vn⟩
-  letI : Zero V := ⟨vz⟩
-  letI := AddGroup.ofLeftAxioms hg.2.2.1 hg.1 hg.2.1
-  rcases hg with ⟨_, _, _, hsadd, hsmul, hsone, hsneg, hstors, hcu, hu, hc0,
-    hcg, hcs, hca, hcn, hgl, hgr, hgzr, hgzl, htop⟩
-  have szero (r : R) : s r vz = vz := by
-    have h (v : V) : s z v = vz := by
-      have he := hsadd z z v
-      rw [hd.1.2.2.1] at he
-      exact add_left_cancel (show s z v + (0 : V) = s z v + s z v from
-        (add_zero _).trans he) |>.symm
+private theorem lastDegree {V : Type} (z : V) (x : Nat → V)
+    (h0 : x 0 ≠ z) (N : Nat) (hN : ∀ k, N < k → x k = z) :
+    ∃ d, x d ≠ z ∧ ∀ k, d < k → x k = z := by
+  induction N with
+  | zero => exact ⟨0, h0, hN⟩
+  | succ N ih =>
+    by_cases h : x (N + 1) = z
+    · apply ih
+      intro k hk
+      by_cases he : k = N + 1
+      · simpa only [he] using h
+      · exact hN k (by omega)
+    · exact ⟨N + 1, h, hN⟩
+
+private theorem polyLeftOne (f : Nat → Int) (n k : Nat) :
+    polyMulAux polyOne f n k = f n := by
+  induction k with
+  | zero => simp [polyMulAux, polyOne]
+  | succ k ih => simp [polyMulAux, polyOne, ih]
+
+private theorem polyRightOne (f : Nat → Int) (n k : Nat) (hk : k ≤ n) :
+    polyMulAux f polyOne n k = if k < n then 0 else f n := by
+  induction k with
+  | zero => cases n <;> simp [polyMulAux, polyOne]
+  | succ k ih =>
+    rw [polyMulAux, ih (by omega), if_pos (by omega)]
+    by_cases h : k + 1 < n
+    · have he : n - (k + 1) = (n - (k + 1) - 1) + 1 := by omega
+      rw [if_pos h, he]
+      simp [polyOne]
+    · have he : k + 1 = n := by omega
+      simp [he, polyOne]
+
+private theorem polyRightZero (f : Nat → Int) (n k : Nat) :
+    polyMulAux f polyZero n k = 0 := by
+  induction k with
+  | zero => simp [polyMulAux, polyZero]
+  | succ k ih => simp [polyMulAux, polyZero, ih]
+
+private theorem detCoordinates {R : Type} (neg : R → R) (z e q : R) (i : Fin 10) :
+    det2Vec neg z e q i = if i = 3 then e else if i = 5 then neg q else z := by
+  fin_cases i <;> rfl
+
+private theorem dimSum (n : Nat) :
+    6 * peterWeylDimSum n = (n + 3) * (n + 2) * (n + 1) := by
+  match n with
+  | 0 => rfl
+  | 1 => rfl
+  | n + 2 =>
+    have ih := dimSum n
+    simp only [peterWeylDimSum]
     calc
-      s r vz = s r (s z vz) := congrArg (s r) (h vz).symm
-      _ = s (m r z) vz := (hsmul r z vz).symm
-      _ = s z vz := congrArg (fun k => s k vz) (show r * (0 : R) = 0 from mul_zero r)
-      _ = vz := h vz
-  have kill (X Y : Nat → V) (hx : c X ≠ z)
-      (he : ∀ i, g X Y i = s q (g Y X i) ∨ g Y X i = s q (g X Y i)) :
-      ∀ i, Y i = vz := by
-    by_contra hn
-    push_neg at hn
-    let i := Nat.find hn
-    have hlow (k : Nat) (hk : k < i) : Y k = vz := by
-      by_contra h
-      exact Nat.find_min hn hk h
-    have e := he i
-    rw [hgl X Y i hlow, hgr X Y i hlow, ← hsmul] at e
-    have hdiff : s (a (c X) (n (m q (c X)))) (Y i) = vz := by
-      rw [hsadd, hsneg, ← e.elim id id]
-      exact add_neg_cancel _
-    have hz := (hstors _ _ hdiff).resolve_right (Nat.find_spec hn)
-    have heq : c X - q * c X = 0 := hz
-    have hp : (1 - q) * c X = 0 := by
-      linear_combination heq
-    have h1 := (hd.2.2 _ _ hp).resolve_right hx
-    exact hq (sub_eq_zero.mp h1).symm
-  have topZero (X Y : Nat → V) (hx : c X ≠ z) (hy : c Y ≠ z)
-      (fx : HasFiniteSupport vz X) (fy : HasFiniteSupport vz Y)
-      (h : ∀ i, 1 ≤ i → g X Y i = vz) :
-      ∀ i, 1 ≤ i → X i = vz ∧ Y i = vz := by
-    obtain ⟨nx, hnx⟩ := fx
-    obtain ⟨ny, hny⟩ := fy
-    let dx := Nat.findGreatest (fun i => X i ≠ vz) nx
-    let dy := Nat.findGreatest (fun i => Y i ≠ vz) ny
-    have tx k (hk : dx < k) : X k = vz := by
-      by_cases hb : k ≤ nx
-      · exact not_not.mp (Nat.findGreatest_is_greatest hk hb)
-      · exact hnx k (by omega)
-    have ty k (hk : dy < k) : Y k = vz := by
-      by_cases hb : k ≤ ny
-      · exact not_not.mp (Nat.findGreatest_is_greatest hk hb)
-      · exact hny k (by omega)
-    have px : X dx ≠ vz := by
-      by_cases hd0 : dx = 0
-      · rw [hd0]
-        exact fun hz => hx ((hc0 X).mpr hz)
-      · exact Nat.findGreatest_of_ne_zero rfl hd0
-    have py : Y dy ≠ vz := by
-      by_cases hd0 : dy = 0
-      · rw [hd0]
-        exact fun hz => hy ((hc0 Y).mpr hz)
-      · exact Nat.findGreatest_of_ne_zero rfl hd0
-    have h0 : dx + dy = 0 := by
-      by_contra hh
-      exact htop X Y dx dy px tx py ty (h _ (by omega))
-    exact fun i hi => ⟨tx i (by omega), ty i (by omega)⟩
-  have hd0 := congrArg c (funext hdet)
-  rw [hca, hcg, hcn, hcs, hcg, hcu] at hd0
-  change c A * c D + -(q * (c B * c C)) = 1 at hd0
-  by_cases had : c A * c D = 0
-  · have hbcd : -(q * (c B * c C)) = 1 := by simpa [had] using hd0
-    have hbq : q * (c B * c C) ≠ 0 := by
-      intro hh
-      exact hd.2.1 (hbcd.symm.trans (show -(q * (c B * c C)) = (0 : R) by rw [hh, neg_zero]))
-    have hq0 : q ≠ z := fun h => hbq (by change q = 0 at h; rw [h, zero_mul])
-    have hb0 : c B ≠ z := fun h => hbq (by change c B = 0 at h; rw [h, zero_mul, mul_zero])
-    have hc0' : c C ≠ z := fun h => hbq (by change c C = 0 at h; rw [h, mul_zero, mul_zero])
-    have za := kill B A hb0 (fun i => Or.inr (hab i))
-    have zd := kill B D hb0 (fun i => Or.inl (hbd i))
-    have zz i (hi : 1 ≤ i) : g B C i = vz := by
-      have e := hdet i
-      rw [hgzl _ _ za, hu i hi] at e
-      change (0 : V) + -(s q (g B C i)) = 0 at e
-      rw [zero_add, neg_eq_zero] at e
-      exact (hstors _ _ e).resolve_left hq0
-    exact ⟨fun i hi => ⟨za i, (topZero B C hb0 hc0' hB hC zz i hi).1,
-      (topZero B C hb0 hc0' hB hC zz i hi).2, zd i⟩, Or.inr ⟨za, zd, hbcd⟩⟩
-  · have ha0 : c A ≠ z := fun h => had (by change c A = 0 at h; rw [h, zero_mul])
-    have hd0' : c D ≠ z := fun h => had (by change c D = 0 at h; rw [h, mul_zero])
-    have zb := kill A B ha0 (fun i => Or.inl (hab i))
-    have zc := kill A C ha0 (fun i => Or.inl (hac i))
-    have eqAD i : g A D i = u i := by
-      have e := hdet i
-      rw [hgzl _ _ zb, szero] at e
-      change g A D i + -(0 : V) = u i at e
-      simpa using e
-    have ht := topZero A D ha0 hd0' hA hD (fun i hi => (eqAD i).trans (hu i hi))
-    have he := congrArg c (funext eqAD)
-    rw [hcg, hcu] at he
-    exact ⟨fun i hi => ⟨(ht i hi).1, zb i, zc i, (ht i hi).2⟩, Or.inl ⟨zb, zc, he⟩⟩
+      _ = 6 * ((n + 3) * (n + 3)) + 6 * peterWeylDimSum n := by ring
+      _ = _ := by rw [ih]; ring
 
-theorem oneLeft (p : Nat → Int) (i : Nat) : polyMul polyOne p i = p i := by
-  have h (k : Nat) : polyMulAux polyOne p i k = p i := by
-    induction k with
-    | zero => simp [polyMulAux, polyOne]
-    | succ k ih => simp [polyMulAux, polyOne, ih]
-  exact h i
+end OMA.S_mo_50867
 
-theorem bOne (i : Nat) : polyMul polyB polyOne i = polyB i := by
-  cases i with
-  | zero => rfl
-  | succ i =>
-    cases i with
-    | zero => rfl
-    | succ i =>
-      have h (k : Nat) : polyMulAux polyB polyOne (i + 2) (k + 1) = 0 := by
-        induction k with
-        | zero => rfl
-        | succ k ih =>
-          rw [polyMulAux, ih]
-          change (0 : Int) + 0 * _ = 0
-          simp
-      exact h (i + 1)
+open OMA.S_mo_50867
 
-theorem zeroProd (p : Nat → Int) (i : Nat) :
-    polyMul polyZero p i = 0 ∧ polyMul p polyZero i = 0 := by
-  have h (k : Nat) : polyMulAux polyZero p i k = 0 ∧ polyMulAux p polyZero i k = 0 := by
-    induction k with
-    | zero => simp [polyMulAux, polyZero]
-    | succ k ih => simp [polyMulAux, polyZero, ih.1, ih.2]
-  exact h i
-
-set_option maxHeartbeats 2000000 in
-theorem determinant {R : Type} [CommRing R] (q qi : R) (hqi : qi * q = 1)
-    (i j : Fin 10) :
-    delta2 (· + ·) (· * ·) Neg.neg 0 1 q qi (det2Vec Neg.neg 0 1 q) i j =
-      det2Vec Neg.neg 0 1 q i * det2Vec Neg.neg 0 1 q j := by
-  fin_cases i <;> fin_cases j <;>
-    norm_num [delta2, det2Vec, rsub, Fin.ofNat, hqi] <;>
-    first | rfl | linear_combination -hqi | ring
-
-end OMA.P_mo_50867
-
-open OMA.P_mo_50867
-
-set_option maxHeartbeats 2000000 in
+set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_50867.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro R V a m n z o q vz va vn s g u c hd _ _ hq hg
-    exact obstruction a m n z o q vz va vn s g u c hd hq hg
-  · refine ⟨?_, ?_, ?_, ?_, ?_, by decide⟩
-    · intro i
-      simp [oneLeft, bOne]
-    · intro i
-      simp [(zeroProd polyOne i).1, (zeroProd polyOne i).2]
-    · intro i
-      simp [oneLeft, bOne]
-    · intro i
-      simp [(zeroProd polyOne i).1, (zeroProd polyOne i).2]
-    · intro i
-      simp [oneLeft, (zeroProd polyB i).2]
+  refine ⟨?_, ?_, ?_, ?_, dimSum⟩
+  · intro R V radd rmul rneg rzero rone q vz va vn sm gm gone c0
+      hID _ _ hq hG A B C D hAs hBs hCs hDs hAB hAC hBD hCD hdet
+    classical
+    let : CommRing R := commRingOf radd rmul rneg rzero rone hID.1
+    have h10 : (1 : R) ≠ 0 := hID.2.1
+    have hdom : ∀ x y : R, x * y = 0 → x = 0 ∨ y = 0 := hID.2.2
+    change q ≠ (1 : R) at hq
+    rcases hG with ⟨hz, hn, ha, hsadd, hsmul, _, hsneg, htors, hcOne, hOne,
+      hcZero, hcMul, hcSmul, hcAdd, hcNeg, hlowL, hlowR, hzeroR, _, htop⟩
+    change ∀ r v, sm r v = vz → r = (0 : R) ∨ v = vz at htors
+    change ∀ r s v, sm (r + s) v = va (sm r v) (sm s v) at hsadd
+    change ∀ r s v, sm (r * s) v = sm r (sm s v) at hsmul
+    change ∀ r v, sm (-r) v = vn (sm r v) at hsneg
+    have hcancel : ∀ a b c, va a b = va a c → b = c := by
+      intro a b c h
+      simpa only [← ha, hn, hz] using congrArg (va (vn a)) h
+    have haz : ∀ v, va v vz = v := by
+      intro v
+      apply hcancel (vn v)
+      rw [← ha, hn, hz]
+    have hnz : vn vz = vz := by simpa only [haz] using hn vz
+    have hsz : ∀ r, sm r vz = vz := by
+      intro r
+      let x : Nat → V := fun m => sm r (gone m)
+      have hx : c0 x = r := by
+        dsimp [x]
+        rw [hcSmul, hcOne]
+        exact mul_one r
+      have hh := hzeroR x (fun _ => vz) (fun _ => rfl) 0
+      rw [hlowL x (fun _ => vz) 0 (fun _ _ => rfl), hx] at hh
+      exact hh
+    have kill : ∀ (X Y : Nat → V), c0 X ≠ 0 →
+        (∀ m, gm X Y m = sm q (gm Y X m) ∨ gm Y X m = sm q (gm X Y m)) →
+        ∀ m, Y m = vz := by
+      intro X Y hx hxy m
+      by_contra hy
+      have he : ∃ k, Y k ≠ vz := ⟨m, hy⟩
+      let d := Nat.find he
+      have hd : Y d ≠ vz := Nat.find_spec he
+      have hmin : ∀ k, k < d → Y k = vz := by
+        intro k hk
+        by_contra h
+        exact Nat.find_min he hk h
+      have hL := hlowL X Y d hmin
+      have hR := hlowR X Y d hmin
+      have hs : sm (c0 X) (Y d) = sm (q * c0 X) (Y d) := by
+        rcases hxy d with hh | hh <;> simpa only [hL, hR, hsmul] using hh
+      have heq : sm (-(q * c0 X) + c0 X) (Y d) = vz := by
+        rw [hsadd, hsneg, ← hs, hn]
+      rcases htors _ _ heq with heq | hh
+      · have hh : (1 - q) * c0 X = 0 := by linear_combination heq
+        rcases hdom _ _ hh with h | h
+        · exact hq (sub_eq_zero.mp h).symm
+        · exact hx h
+      · exact hd hh
+    have scalar : ∀ (X Y : Nat → V),
+        HasFiniteSupport vz X → HasFiniteSupport vz Y →
+        c0 X ≠ 0 → c0 Y ≠ 0 →
+        (∀ m, 1 ≤ m → gm X Y m = vz) →
+        ∀ m, 1 ≤ m → X m = vz ∧ Y m = vz := by
+      intro X Y ⟨nx, hnx⟩ ⟨ny, hny⟩ hx hy hxy
+      obtain ⟨dx, hdx, hdx'⟩ := lastDegree vz X
+        (fun h => hx ((hcZero X).2 h)) nx hnx
+      obtain ⟨dy, hdy, hdy'⟩ := lastDegree vz Y
+        (fun h => hy ((hcZero Y).2 h)) ny hny
+      have hsum : dx + dy = 0 := by
+        by_contra h
+        exact htop X Y dx dy hdx hdx' hdy hdy' (hxy _ (by omega))
+      intro m hm
+      exact ⟨hdx' m (by omega), hdy' m (by omega)⟩
+    have hc : c0 A * c0 D + -(q * (c0 B * c0 C)) = 1 := by
+      have hh := congrArg c0 (funext hdet)
+      rw [hcAdd, hcNeg, hcSmul, hcMul, hcMul, hcOne] at hh
+      exact hh
+    by_cases had : c0 A * c0 D = 0
+    · have hbc : -(q * (c0 B * c0 C)) = 1 := by simpa only [had, zero_add] using hc
+      have hq0 : q ≠ 0 := fun h => h10 (by simpa [h] using hbc.symm)
+      have hb : c0 B ≠ 0 := fun h => h10 (by simpa [h] using hbc.symm)
+      have hc' : c0 C ≠ 0 := fun h => h10 (by simpa [h] using hbc.symm)
+      have hA := kill B A hb (fun m => Or.inr (hAB m))
+      have hD := kill B D hb (fun m => Or.inl (hBD m))
+      have hpos : ∀ m, 1 ≤ m → gm B C m = vz := by
+        intro m hm
+        have hh := hdet m
+        rw [hzeroR A D hD m, hz, hOne m hm] at hh
+        have hh' := hn (sm q (gm B C m))
+        rw [hh, hz] at hh'
+        exact (htors _ _ hh').resolve_left hq0
+      have hBC := scalar B C hBs hCs hb hc' hpos
+      exact ⟨fun m hm => ⟨hA m, (hBC m hm).1, (hBC m hm).2, hD m⟩,
+        Or.inr ⟨hA, hD, hbc⟩⟩
+    · have ha' : c0 A ≠ 0 := fun h => had (by simp [h])
+      have hd' : c0 D ≠ 0 := fun h => had (by simp [h])
+      have hB := kill A B ha' (fun m => Or.inl (hAB m))
+      have hC := kill A C ha' (fun m => Or.inl (hAC m))
+      have hpos : ∀ m, 1 ≤ m → gm A D m = vz := by
+        intro m hm
+        have hh := hdet m
+        rwa [hzeroR B C hC m, hsz, hnz, haz, hOne m hm] at hh
+      have hAD := scalar A D hAs hDs ha' hd' hpos
+      have hb : c0 B = (0 : R) := (hcZero B).2 (hB 0)
+      have had' : c0 A * c0 D = 1 := by simpa [hb] using hc
+      exact ⟨fun m hm => ⟨(hAD m hm).1, hB m, hC m, (hAD m hm).2⟩,
+        Or.inl ⟨hB, hC, had'⟩⟩
+  · have hr (f : Nat → Int) (m : Nat) : polyMul f polyOne m = f m := by
+      simpa [polyMul] using polyRightOne f m m (le_refl m)
+    have hl (f : Nat → Int) (m : Nat) : polyMul polyOne f m = f m :=
+      polyLeftOne f m m
+    refine ⟨?_, ?_, ?_, ?_, ?_, by decide⟩
+    · intro m
+      simp [hl, hr]
+    · intro m
+      simp [hl, hr]
+    · intro m
+      simp [hl, hr]
+    · intro m
+      simp [hl, hr]
+    · intro m
+      simp [polyMul, polyLeftOne, polyRightZero]
   · refine ⟨?_, ?_, ?_⟩
-    · rintro k ⟨i, j, l, m⟩ (h | h) <;>
-        simp_all [pbwCombine, pbwSplit, Nat.min_def] <;> omega
+    · rintro m ⟨i, j, k, l⟩ h
+      change i = 0 ∨ l = 0 at h
+      have hmin : min (i + m) (l + m) = m := by rcases h with h | h <;> omega
+      simp [pbwSplit, pbwCombine, hmin]
     · rintro ⟨i, j, k, l⟩
-      simp [pbwCombine, pbwSplit, Nat.min_def]
-      split <;> simp_all <;> omega
-    · intro R a m n z o q qi h
+      simp only [pbwSplit, pbwCombine, Prod.mk.injEq, true_and]
+      omega
+    · intro R radd rmul rneg rzero rone q qi h
       exact h
-  · refine ⟨?_, ?_⟩
-    · intro R a m n z o q qi hr hqi
-      letI := ringOf hr
-      change q * qi = 1 at hqi
-      have hqi' : qi * q = 1 := by rwa [mul_comm]
-      have hgroup := determinant q qi hqi'
-      refine ⟨⟨hgroup, ?_⟩, ?_, ?_, ?_⟩
-      · change (0 : R) + 1 + 0 = 1
-        simp
-      · intro v hv
-        change v 3 - q * v 5 = 0 at hv
-        have h3 : v 3 = q * v 5 := sub_eq_zero.mp hv
-        constructor <;> intro i <;> fin_cases i <;>
+  · intro R radd rmul rneg rzero rone q qi hR hqi
+    let : CommRing R := commRingOf radd rmul rneg rzero rone hR
+    have ha (x y : R) : radd x y = x + y := rfl
+    have hm (x y : R) : rmul x y = x * y := rfl
+    have hn (x : R) : rneg x = -x := rfl
+    have hz : rzero = (0 : R) := rfl
+    have ho : rone = (1 : R) := rfl
+    change q * qi = 1 at hqi
+    refine ⟨⟨?_, ?_⟩, ?_, ?_, ?_⟩
+    · intro i j
+      fin_cases i <;> fin_cases j <;>
+        simp [delta2, detCoordinates, rsub, ha, hm, hn, hz, ho] <;>
+        first | ring1 | linear_combination -hqi
+    · simp [eps2, detCoordinates, ha, hz, ho]
+    · intro v hv
+      change v 3 + -(q * v 5) = 0 at hv
+      constructor
+      · intro j
+        fin_cases j <;>
+          simp [harmonicFunctional, delta2, rsub, ha, hm, hn, hz] <;>
           first
-          | change (0 : R) - q * 0 = 0
-            simp
+          | ring1
           | exact hv
-          | change v 2 - q * (qi * v 2) = 0
-            linear_combination -v 2 * hqi
-          | change v 6 - q * (qi * v 6) = 0
-            linear_combination -v 6 * hqi
-          | change v 1 - q * (qi * v 1) = 0
-            linear_combination -v 1 * hqi
-          | change v 8 - q * (qi * v 8) = 0
-            linear_combination -v 8 * hqi
-          | change v 5 - q * (v 3 + (qi - q) * v 5) = 0
-            rw [h3]
-            linear_combination -v 5 * hqi
-      · intro inv hi
-        change inv * (1 + q * q) = 1 at hi
+          | linear_combination -(v 2) * hqi
+          | linear_combination -(v 6) * hqi
+          | linear_combination -q * hv - (v 5) * hqi
+      · intro i
+        fin_cases i <;>
+          simp [harmonicFunctional, delta2, rsub, ha, hm, hn, hz] <;>
+          first
+          | ring1
+          | exact hv
+          | linear_combination -(v 1) * hqi
+          | linear_combination -(v 8) * hqi
+          | linear_combination -q * hv - (v 5) * hqi
+    · intro u hu
+      change u * (1 + q * q) = 1 at hu
+      constructor
+      · intro v
         constructor
-        · intro v
-          let lam := inv * (v 3 - q * v 5)
-          constructor
-          · change v 3 - lam * 1 - q * (v 5 - lam * -q) = 0
-            dsimp [lam]
-            linear_combination -(v 3 - q * v 5) * hi
-          · intro i
-            change v i - lam * det2Vec n z o q i + lam * det2Vec n z o q i = v i
-            exact sub_add_cancel _ _
-        · change (inv * q - q * inv = 0) ∧ (- (inv * q) + (0 + inv * q + 0) = 0) ∧
-            (- (inv * q) + inv * q = 0) ∧ (q * (inv * q) + inv = 1)
-          refine ⟨by ring, by simp, by simp, ?_⟩
-          linear_combination hi
-      · intro ht hn ⟨ψ, hadd, hsmul, hdet, hker⟩
-        change 1 + q * q = 0 at ht
-        let e : Fin 10 → R := basis10 z o 3
-        let f : Fin 10 → R := basis10 z o 5
-        let d : Fin 10 → R := det2Vec n z o q
-        have hadd' (v w : Fin 10 → R) : ψ (fun i => v i + w i) = ψ v + ψ w := hadd v w
-        have hs (r : R) (v : Fin 10 → R) : ψ (fun i => r * v i) = r * ψ v := hsmul r v
-        have hd : ψ d = 1 := hdet
-        let t := ψ e
-        let w : Fin 10 → R := fun i => e i + (-t) * d i
-        have hw : ψ w = 0 := by
-          change ψ (fun i => e i + (-t) * d i) = 0
-          rw [hadd', hs, hd, mul_one]
-          exact add_neg_cancel t
-        have hh := hker w hw 5
-        have hrow (v : Fin 10 → R) (j : Fin 10) :
-            delta2 a m n z o q qi v 5 j =
-              if j = 2 then qi * v 2 else if j = 3 then v 5 else
-              if j = 5 then v 3 + (qi - q) * v 5 else if j = 6 then qi * v 6 else 0 := by
-          fin_cases j <;> rfl
-        have hvec : (fun j => delta2 a m n z o q qi w 5 j) =
-            fun j => f j + (q * t) * d j := by
-          funext j
-          rw [hrow]
-          fin_cases j <;>
-            first
-            | change (0 : R) = 0 + (q * t) * 0
-              simp
-            | change qi * (0 + (-t) * 0) = 0 + (q * t) * 0
-              simp
-            | change 0 + (-t) * (-q) = 0 + (q * t) * 1
-              ring
-            | change 1 + (-t) * 1 + (qi - q) * (0 + (-t) * (-q)) = 1 + (q * t) * (-q)
-              linear_combination t * hqi'
-        rw [hvec, hadd', hs, hd, mul_one] at hh
-        change ψ f + q * t = 0 at hh
-        have hvec' : d = fun j => e j + (-q) * f j := by
-          funext j
-          fin_cases j <;>
-            first
-            | change (0 : R) = 0 + (-q) * 0
-              simp
-            | change (1 : R) = 1 + (-q) * 0
-              simp
-            | change -q = 0 + (-q) * 1
-              simp
-        rw [hvec', hadd', hs] at hd
-        apply hn
-        change (1 : R) = 0
-        linear_combination -hd - q * hh + t * ht
-    · intro i
-      induction i using Nat.twoStepInduction with
-      | zero => decide
-      | one => decide
-      | more i ih _ =>
-        rw [peterWeylDimSum]
-        linear_combination ih
+        · simp [harmonicFunctional, detCoordinates, rsub, ha, hm, hn, hz, ho]
+          linear_combination -(v 3 - q * v 5) * hu
+        · intro i
+          simp [rsub, ha, hm, hn]
+      · simp [harmonicFunctional, eps2, rsub, ha, hm, hn, hz, ho]
+        exact ⟨by ring1, by linear_combination hu⟩
+    · intro hq2 h10 ⟨ψ, hpadd, hpmul, hpdet, hpker⟩
+      change 1 + q * q = 0 at hq2
+      change (1 : R) ≠ 0 at h10
+      change ∀ x y, ψ (fun i => x i + y i) = ψ x + ψ y at hpadd
+      change ∀ c x, ψ (fun i => c * x i) = c * ψ x at hpmul
+      let d := det2Vec rneg rzero rone q
+      let e3 := basis10 rzero rone 3
+      let e5 := basis10 rzero rone 5
+      let t := ψ e3
+      change ψ d = 1 at hpdet
+      have hd : d = fun i => e3 i + (-q) * e5 i := by
+        funext i
+        fin_cases i <;> simp [d, e3, e5, basis10, detCoordinates, hn, hz, ho]
+      have hval : t + (-q) * ψ e5 = 1 := by
+        rw [hd, hpadd, hpmul] at hpdet
+        exact hpdet
+      let v : Fin 10 → R := fun i => e3 i + (-t) * d i
+      have hv : ψ v = rzero := by
+        change ψ (fun i => e3 i + (-t) * d i) = 0
+        rw [hpadd, hpmul, hpdet, mul_one]
+        exact add_neg_cancel t
+      have hk := hpker v hv 5
+      have hrow :
+          (fun j => delta2 radd rmul rneg rzero rone q qi v 5 j) =
+            fun j => e5 j + (t * q) * d j := by
+        funext j
+        fin_cases j <;>
+          simp [delta2, detCoordinates, basis10, v, d, e3, e5, rsub, ha, hm, hn, hz, ho] <;>
+          first | ring1 | linear_combination t * hqi
+      rw [hrow, hpadd, hpmul, hpdet, mul_one, hz] at hk
+      apply h10
+      linear_combination -hval - q * hk + t * hq2

@@ -76,8 +76,14 @@ lemma S_parity (p a : ℕ) (hp : p % 2 = 1) : S p a % 2 = (a + 1) % 2 := by
   | zero => simp [S]
   | succ a ih => rw [S_succ, Nat.add_mod, Nat.mul_mod, hp]; omega
 
-theorem three_primes (n : ℕ) (hodd : Odd n) (hs : sigma 1 n = 2 * n) : n.primeFactors.card ≠ 3 := by
-  intro hcard
+end OMA.OPN3
+
+section
+open ArithmeticFunction Finset OMA.OPN3
+
+theorem OMA.solution : OMA.R_PerfectNumbers_odd_perfect_number_conjecture_R1_H1_R1_H2_R1.H1 := by
+  intro n hperf hodd hcard hm
+  have hs := (sigma_one_apply n).trans ((Nat.perfect_iff_sum_divisors_eq_two_mul hperf.2).1 hperf)
   have hn := hodd.pos
   have := Nat.odd_iff.1 hodd
   have hbound := sigma_bound n
@@ -89,15 +95,7 @@ theorem three_primes (n : ℕ) (hodd : Odd n) (hs : sigma 1 n = 2 * n) : n.prime
     obtain ⟨m, hm⟩ := Odd.of_dvd_nat hodd (Nat.dvd_of_mem_primeFactors hp)
     have := hpp.two_le
     exact ⟨hpp, by omega, by omega⟩
-  have hQ : ∀ t ⊆ n.primeFactors, 0 < ∏ p ∈ t, (p - 1) := fun t ht =>
-    prod_pos fun p hp => by have := (hge p (ht hp)).2.1; omega
-  have h3 : 3 ∈ n.primeFactors := by
-    by_contra h3
-    have := odd_prod 4 n.primeFactors fun p hp => by
-      have := hge p hp; have : p ≠ 3 := fun e => h3 (e ▸ hp); omega
-    simp [hcard, prod_range_succ] at this
-    have := hQ _ subset_rfl
-    omega
+  have h3 : 3 ∈ n.primeFactors := Nat.mem_primeFactors.2 ⟨Nat.prime_three, hm ▸ n.minFac_dvd, hn.ne'⟩
   have hP3 := mul_prod_erase n.primeFactors (fun p => p) h3
   have hQ3 := mul_prod_erase n.primeFactors (fun p => p - 1) h3
   have h5 : 5 ∈ n.primeFactors.erase 3 := by
@@ -106,7 +104,8 @@ theorem three_primes (n : ℕ) (hodd : Odd n) (hs : sigma 1 n = 2 * n) : n.prime
       have := hge p (mem_of_mem_erase hp); have := ne_of_mem_erase hp
       have : p ≠ 5 := fun e => h5 (e ▸ hp); omega
     simp [card_erase_of_mem h3, hcard, prod_range_succ] at this
-    have := hQ (n.primeFactors.erase 3) (erase_subset _ _)
+    have : 0 < ∏ p ∈ n.primeFactors.erase 3, (p - 1) :=
+      prod_pos fun p hp => by have := (hge p (mem_of_mem_erase hp)).2.1; omega
     omega
   obtain ⟨r, hr⟩ := card_eq_one.1 (by rw [card_erase_of_mem h5, card_erase_of_mem h3, hcard] :
     ((n.primeFactors.erase 3).erase 5).card = 1)
@@ -122,23 +121,19 @@ theorem three_primes (n : ℕ) (hodd : Odd n) (hs : sigma 1 n = 2 * n) : n.prime
     rcases hq.dvd_mul.1 h with h | h
     · simp [(Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).1 h]
     · exact mem_insert_of_mem (hpf ▸ Nat.mem_primeFactors.2 ⟨hq, h, hn.ne'⟩)
-  have hfac : n = 3 ^ n.factorization 3 * (5 ^ n.factorization 5 * r ^ n.factorization r) := by
-    nth_rw 1 [← Nat.prod_factorization_pow_eq_self hn.ne']
+  have key (f : ℕ → ℕ) : f (3 ^ n.factorization 3) * (f (5 ^ n.factorization 5) *
+      f (r ^ n.factorization r)) = n.factorization.prod fun p k => f (p ^ k) := by
     rw [Nat.prod_factorization_eq_prod_primeFactors, hpf, prod_insert (by simp [hrm.2.1.symm]),
       prod_insert (by simp [hrm.1.symm]), prod_singleton]
-  have ha0 := Nat.Prime.factorization_pos_of_dvd Nat.prime_three hn.ne' (Nat.dvd_of_mem_primeFactors h3)
+  have hfac := (key id).trans (Nat.prod_factorization_pow_eq_self hn.ne')
+  have hsig := (key (sigma 1)).trans ((isMultiplicative_sigma.multiplicative_factorization (sigma 1) hn.ne').symm.trans hs)
+  simp only [sigma_one_apply_prime_pow, Nat.prime_three, Nat.prime_five, hrp, id] at hsig hfac
+  have ha0 := Nat.Prime.factorization_pos_of_dvd Nat.prime_three hn.ne' (hm ▸ n.minFac_dvd)
   have hc0 := Nat.Prime.factorization_pos_of_dvd hrp hn.ne' (Nat.dvd_of_mem_primeFactors hrm.2.2)
-  generalize n.factorization 3 = a at hfac ha0
-  generalize n.factorization 5 = b at hfac
-  generalize n.factorization r = c at hfac hc0
-  have c3r := (Nat.coprime_primes Nat.prime_three hrp).2 hrm.2.1.symm
-  have c5r := (Nat.coprime_primes (by norm_num) hrp).2 hrm.1.symm
-  have hsig : S 3 a * (S 5 b * S r c) = 2 * n := by
-    rw [← hs, hfac, isMultiplicative_sigma.map_mul_of_coprime
-      ((Nat.Coprime.pow a b (by norm_num)).mul_right (Nat.Coprime.pow a c c3r)),
-      isMultiplicative_sigma.map_mul_of_coprime (Nat.Coprime.pow b c c5r)]
-    simp only [sigma_one_apply_prime_pow Nat.prime_three, sigma_one_apply_prime_pow hrp,
-      sigma_one_apply_prime_pow (by norm_num : Nat.Prime 5), S]
+  generalize n.factorization 3 = a at hsig hfac ha0
+  generalize n.factorization 5 = b at hsig hfac
+  generalize n.factorization r = c at hsig hfac hc0
+  change S 3 a * (S 5 b * S r c) = 2 * n at hsig
   have ha : a % 2 = 0 := by
     by_contra
     obtain ⟨m, rfl⟩ : ∃ m, a = 2 * m + 1 := ⟨a / 2, by omega⟩
@@ -194,9 +189,5 @@ theorem three_primes (n : ℕ) (hodd : Odd n) (hs : sigma 1 n = 2 * n) : n.prime
       simpa using hq 1093 (by norm_num) (hsig ▸ dvd_mul_right 1093 _)
     linarith [Nat.mul_le_mul (Nat.mul_le_mul (lo 3 8 a 9841) (lo 5 5 b 3906)) (lo 13 2 c 183)]
 
-end OMA.OPN3
 
-theorem OMA.solution : OMA.R_PerfectNumbers_odd_perfect_number_conjecture_R1_H1_R1_H2_R1.H1 := by
-  intro n hperf hodd hc _
-  exact OMA.OPN3.three_primes n hodd
-    (by rw [ArithmeticFunction.sigma_one_apply]; exact (Nat.perfect_iff_sum_divisors_eq_two_mul hperf.2).1 hperf) hc
+end

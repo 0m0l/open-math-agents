@@ -29,21 +29,15 @@ private theorem settle (n : ℕ) (d : ℤ) : ∀ k, half n k - half n (k + 1) = 
   | case1 =>
     intro k hd
     refine ⟨2 * half n k, ?_, k + 2, constantTail n k (by omega)⟩
-    have hz : digitSum 0 = 0 := by rw [digitSum]; simp
-    rw [hz]
+    rw [digitSum, if_pos rfl]
     omega
   | case2 d hd ih =>
     intro k h
-    let x := half n k
-    let y := half n (k + 1)
-    change x - y = d at h
-    have hnext : half n (k + 2) = (x + y) / 2 := rfl
-    obtain ⟨v, hv, ht⟩ := ih (k + 1) (by change y - half n (k + 2) = _; rw [hnext]; omega)
+    have e : half n (k+1+1) = (half n k + half n (k+1)) / 2 := rfl
+    obtain ⟨v, hv, ht⟩ := ih (k+1) (by rw [e]; omega)
     refine ⟨v, ?_, ht⟩
-    change 3 * v = 2 * (y + 2 * half n (k + 2) - digitSum (d / (-2))) at hv
-    change 3 * v = 2 * (x + 2 * y - digitSum d)
     rw [digitSum, if_neg hd]
-    rw [hnext] at hv
+    rw [e] at hv
     omega
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a073504.main := by

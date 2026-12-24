@@ -1,38 +1,30 @@
 import OMAStatements.S_mo_219151
-import Mathlib
 
-open MvPolynomial
-
-theorem h4z {n m : ℕ} (q : Fin m → MvPolynomial (Fin (n+1)) ℂ) (x : Fin (n+1) → ℂ) :
-    x ∈ zeroLocus ℂ (Ideal.span (Set.range q)) ↔ ∀ j, eval x (q j) = 0 := by
-  constructor
-  · intro h j
-    have := h (q j) (Ideal.subset_span ⟨j, rfl⟩)
-    simpa [MvPolynomial.coe_aeval_eq_eval] using this
-  · intro h p hp
-    have hle : Ideal.span (Set.range q) ≤ vanishingIdeal ℂ ({x} : Set (Fin (n+1) → ℂ)) := by
-      rw [Ideal.span_le]
-      rintro _ ⟨j, rfl⟩
-      rw [SetLike.mem_coe, mem_vanishingIdeal_iff]
-      intro y hy
-      rw [Set.mem_singleton_iff] at hy
-      subst hy
-      simpa [MvPolynomial.coe_aeval_eq_eval] using h j
-    exact (mem_vanishingIdeal_iff.mp (hle hp)) x rfl
+open OMA.S_mo_219151
 
 theorem OMA.solution : type_of% @OMA.S_mo_219151.main := by
-  intro n m q _
-  rw [← vanishingIdeal_zeroLocus_eq_radical (K := ℂ)]
+  intro n m q _hq
   constructor
   · intro h i
-    rw [mem_vanishingIdeal_iff]
+    rw [← MvPolynomial.vanishingIdeal_zeroLocus_eq_radical (K := ℂ),
+      MvPolynomial.mem_vanishingIdeal_iff]
     intro x hx
-    rw [h4z] at hx
-    by_cases hx0 : x = 0
-    · simp [hx0]
-    · exact absurd ⟨x, hx0, hx⟩ h
+    rw [MvPolynomial.mem_zeroLocus_iff] at hx
+    have hx0 : x = 0 := by
+      by_contra hne
+      refine h ⟨x, hne, fun j => ?_⟩
+      have := hx (q j) (Ideal.subset_span ⟨j, rfl⟩)
+      exact this
+    subst hx0
+    simp
   · rintro h ⟨x, hx0, hx⟩
     apply hx0
     funext i
-    have := (mem_vanishingIdeal_iff.mp (h i)) x ((h4z q x).mpr hx)
-    simpa using this
+    obtain ⟨k, hk⟩ := h i
+    have hle : Ideal.span (Set.range q) ≤ RingHom.ker (MvPolynomial.eval x) := by
+      rw [Ideal.span_le]
+      rintro _ ⟨j, rfl⟩
+      exact hx j
+    have h2 := hle hk
+    rw [RingHom.mem_ker, map_pow, MvPolynomial.eval_X] at h2
+    simpa using IsReduced.eq_zero _ ⟨k, h2⟩

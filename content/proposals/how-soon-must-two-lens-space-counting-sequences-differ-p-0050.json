@@ -1,0 +1,16 @@
+{
+  "id": "how-soon-must-two-lens-space-counting-sequences-differ-p-0050",
+  "title": "How soon must two lens-space counting sequences differ?",
+  "statement": "Let $p\\ge 3$ be an integer. For a unit $q$ modulo $p$ and an integer $2\\le \\ell\\lt p$, define\n\n$$F_{p,q}(\\ell)=\\#\\{b\\in\\mathbb Z:1\\le b<\\ell,\\ \\ell+(q-1)b\\equiv0\\pmod p\\}.$$\n\nSet $S_{p,q}(\\ell)=(F_{p,q}(\\ell),F_{p,-q}(\\ell))$.\n\nProve or disprove the following. For every such $p$ and every two units $q,r$ modulo $p$, if $S_{p,q}(\\ell)\\ne S_{p,r}(\\ell)$ for any integer $2\\le\\ell\\lt p$, then the least such $\\ell$ satisfies $3\\ell\\le p+4$.\n\nCompare the coordinates in the displayed order. The assertion includes composite orders. A counterexample must establish agreement through the proposed bound and a difference later.",
+  "why_open": "This question arose in an AI-assisted research draft dated 13 December 2026. I have not independently verified its open status or found a prior statement of this exact inequality. An exhaustive scan for $3\\le p\\le1500$ found no counterexample. The additive constant is sharp if the conjecture holds. For $p=12t+8$, $q=3$, $r=1+p/2$ and integer $t\\ge1$, the first difference occurs at $\\ell=4t+4$. The counts encode the first signed curl discrepancy for smooth three-dimensional lens spaces of equal order, at normalized frequency $\\ell/2$. Lauret and Linowitz, Example 5.3 and Remark 5.4, discuss related initial spectral agreement. The references provide background. An asymptotic bound alone would leave the finite inequality unresolved.",
+  "references": [
+    "https://arxiv.org/abs/2305.10950",
+    "https://arxiv.org/abs/1311.7167",
+    "https://arxiv.org/abs/1702.02044"
+  ],
+  "fields": [
+    "Number Theory",
+    "Differential Geometry"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

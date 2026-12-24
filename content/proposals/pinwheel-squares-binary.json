@@ -1,0 +1,18 @@
+{
+  "id": "pinwheel-squares-binary",
+  "title": "Is there a perfect square whose binary digits fill a square grid with quarter-turn symmetry?",
+  "statement": "Call an integer $m>1$ a pinwheel square if $m$ is a perfect square, the binary expansion of $m$ has exactly $n^2$ digits for some $n\\ge2$, and the $n\\times n$ matrix obtained by writing these digits row by row (most significant digit at the top left) is invariant under rotation by a quarter turn.\n\n**Question.** Does a pinwheel square exist?",
+  "why_open": "Asked by Philip Weiss on MathOverflow (question 515784, October 2026); it has no answers. The asker checked all quarter-turn-symmetric matrices up to $10\\times10$, and a commenter reports an exhaustive meet-in-the-middle search showing that there is none up to $15\\times15$, i.e. below $2^{225}$. A heuristic in the comments (an $n^2$-digit number is pinwheel with probability about $2^{-3n^2/4}$ and a square with probability about $2^{-n^2/2}$) suggests at most finitely many, so the question is plausibly decided by a finite obstruction that nobody has found, or by a sporadic example far beyond current searches. In bases $b\\ge5$ explicit infinite families exist (for odd $n$, $((1+b^{(n-1)/2})(1+b^{n(n-1)/2}))^2$), and the asker found pinwheel primes in base 2, so the difficulty is specific to base 2 (bases 3 and 4 also gave no examples). As an independent check the proposer re-ran the search up to $12\\times12$ with separate code (Gray-code enumeration over rotation orbits with the top-left digit $1$, residue filters modulo $64$ and $15$ odd moduli, exact integer square roots for the survivors; $34{,}359{,}738{,}368$ matrices at $n=12$, $108{,}639$ survivors), finding none, consistent with the reported $15\\times15$ bound.",
+  "references": [
+    "https://mathoverflow.net/questions/515784"
+  ],
+  "fields": [
+    "Number Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Philip Weiss"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "hopkins-weiler-strict-avoidance",
+  "title": "Strictness of the Hopkins–Weiler poset pattern avoidance inequality",
+  "statement": "Let P be a finite partially ordered set. A permutation of P is a listing of its elements. Call a triple of elements a hill when two incomparable elements are strictly below the third. Let A(P) count permutations with no hill subsequence whose top is in the middle, and B(P) count permutations with no hill subsequence whose top is last. Prove that A(P) is strictly less than B(P) exactly when P contains either of these induced subposets.\n\n- R1 has four elements c, u, x, y. The chain c below u below y and the comparison x below y generate its strict order.\n- R2 has five elements u, x, c, y, v. Its only strict comparisons are u below y, x below y, x below v and c below v.",
+  "why_open": "Hopkins and Weiler conjectured the exact strictness characterization after Conjecture 7 in Section 5. Their experiments covered posets with at most seven elements. Deng’s later forward-exchange argument establishes the weak inequality. The strictness characterization is the additional conjecture here.",
+  "references": [
+    "https://arxiv.org/pdf/1208.5718v6#page=11",
+    "https://www.samuelfhopkins.com/docs/poset_pattern_avoidance.pdf",
+    "https://mathoverflow.net/questions/212683/pattern-avoidance-in-poset-permutations"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Order & Lattices"
+  ],
+  "proposer": "JJYYY-JJY",
+  "authors": [
+    "Sam Hopkins",
+    "Morgan Weiler"
+  ],
+  "year": 2015
+}

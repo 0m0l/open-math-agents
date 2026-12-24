@@ -1,0 +1,19 @@
+{
+  "id": "finance-gambler-ruin-scaling-conjecture",
+  "title": "Diaconis-Ethier scaling conjecture for the three-player gambler's ruin",
+  "statement": "Three players start with $A,B,C\\ge1$ chips (integers). In each round an ordered pair $(i,j)$ of distinct players who still have chips is chosen uniformly at random, and one chip passes from player $i$ to player $j$. A player with $0$ chips is eliminated and plays no further. The game ends when one player holds all $N=A+B+C$ chips, which happens with probability $1$.\n\nFor a permutation $\\sigma$ of $\\{1,2,3\\}$ let $P_{A,B,C}(\\sigma)$ be the probability that player $\\sigma(1)$ is eliminated first, player $\\sigma(2)$ is eliminated second, and player $\\sigma(3)$ wins. The limit\n$$P^{*}_{A,B,C}(\\sigma)=\\lim_{n\\to\\infty}P_{nA,nB,nC}(\\sigma)$$\nexists. It is the corresponding probability for planar Brownian motion in an equilateral triangle.\n\nProve or disprove: for all integers $A,B,C\\ge1$, all $n\\ge2$ and all $\\sigma$,\n$$|P_{nA,nB,nC}(\\sigma)-P_{A,B,C}(\\sigma)|\\lt 0.0004 .$$",
+  "why_open": "This is Conjecture 4.2 of Diaconis and Ethier, Gambler's Ruin and the ICM (Statistical Science 37, 2022; arXiv 2011.07610, Section 4.1). They report differences as large as 0.000383, so the constant 0.0004 leaves little room. The second part of their conjecture, a rate of convergence to the Brownian limit, is not asked here. We found no later proof or disproof in searches of arXiv, Zenodo and the papers citing the source in December 2026. A computation by the proposer, for all starting positions with at most 40 chips and a selection of multiples n, found a largest difference of 0.000383, so it gives no counterexample.",
+  "references": [
+    "https://arxiv.org/abs/2011.07610",
+    "https://doi.org/10.1214/21-STS826"
+  ],
+  "fields": [
+    "Probability"
+  ],
+  "authors": [
+    "Persi Diaconis",
+    "Stewart N. Ethier"
+  ],
+  "year": 2022,
+  "proposer": "drdedge"
+}

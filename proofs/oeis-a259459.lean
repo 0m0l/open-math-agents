@@ -13,7 +13,7 @@ import OMAStatements.S_oeis_a259459
 
 namespace P1A259459
 
-open OMA.S_oeis_a259459 Polynomial
+open OMA.S_oeis_a259459 Polynomial Nat Finset
 
 /-- t(i) = i(i+1)/2. -/
 def tB (i : ℕ) : ℚ := (i : ℚ) * ((i : ℚ) + 1) / 2
@@ -39,27 +39,27 @@ theorem stepAB (p : Polynomial (Polynomial ℚ)) (u w : Polynomial ℚ) :
   have e : p * (C u + C w * X) = p * C u + (p * C w) * X := by ring
   rw [e]
   constructor
-  · rw [Polynomial.coeff_add, Polynomial.coeff_mul_C, Polynomial.coeff_mul_X_zero, add_zero]
-  · have h1 : ((p * C w) * X).coeff 1 = (p * C w).coeff 0 := Polynomial.coeff_mul_X (p * C w) 0
-    rw [Polynomial.coeff_add, Polynomial.coeff_mul_C, h1, Polynomial.coeff_mul_C]
+  · rw [coeff_add, coeff_mul_C, coeff_mul_X_zero, add_zero]
+  · have h1 : ((p * C w) * X).coeff 1 = (p * C w).coeff 0 := coeff_mul_X (p * C w) 0
+    rw [coeff_add, coeff_mul_C, h1, coeff_mul_C]
 
-theorem invAB (m : ℕ) : (∏ i ∈ Finset.Icc 1 m, rV i).coeff 0 = C (al m) * X ^ m ∧
-    X * (∏ i ∈ Finset.Icc 1 m, rV i).coeff 1 = C (be m) * X ^ m := by
+theorem invAB (m : ℕ) : (∏ i ∈ Icc 1 m, rV i).coeff 0 = C (al m) * X ^ m ∧
+    X * (∏ i ∈ Icc 1 m, rV i).coeff 1 = C (be m) * X ^ m := by
   induction m with
   | zero =>
-    rw [Finset.Icc_eq_empty_of_lt (show (0 : ℕ) < 1 by norm_num), Finset.prod_empty]
+    rw [Icc_eq_empty_of_lt (show (0 : ℕ) < 1 by norm_num), prod_empty]
     refine ⟨?_, ?_⟩
     · simp [al]
-    · simp [be, Polynomial.coeff_one]
+    · simp [be, coeff_one]
   | succ m ih =>
     obtain ⟨h0, h1⟩ := ih
-    obtain ⟨s0, s1⟩ := stepAB (∏ i ∈ Finset.Icc 1 m, rV i) (C (tB (m + 1)) * X) (C (sB (m + 1)))
-    rw [Finset.prod_Icc_succ_top (show 1 ≤ m + 1 by omega), rV_eq (m + 1), s0, s1, h0]
+    obtain ⟨s0, s1⟩ := stepAB (∏ i ∈ Icc 1 m, rV i) (C (tB (m + 1)) * X) (C (sB (m + 1)))
+    rw [prod_Icc_succ_top (show 1 ≤ m + 1 by omega), rV_eq (m + 1), s0, s1, h0]
     refine ⟨?_, ?_⟩
     · show C (al m) * X ^ m * (C (tB (m + 1)) * X) = C (al m * tB (m + 1)) * X ^ (m + 1)
       rw [map_mul]
       ring
-    · show X * ((∏ i ∈ Finset.Icc 1 m, rV i).coeff 1 * (C (tB (m + 1)) * X) +
+    · show X * ((∏ i ∈ Icc 1 m, rV i).coeff 1 * (C (tB (m + 1)) * X) +
           C (al m) * X ^ m * C (sB (m + 1))) =
         C (be m * tB (m + 1) + al m * sB (m + 1)) * X ^ (m + 1)
       rw [map_add, map_mul, map_mul]
@@ -67,10 +67,10 @@ theorem invAB (m : ℕ) : (∏ i ∈ Finset.Icc 1 m, rV i).coeff 0 = C (al m) * 
 
 theorem a_eq (n : ℕ) : a n = be (n + 2) := by
   have h := (invAB (n + 2)).2
-  have h2 : (X * (∏ i ∈ Finset.Icc 1 (n + 2), rV i).coeff 1).coeff (n + 1 + 1) =
+  have h2 : (X * (∏ i ∈ Icc 1 (n + 2), rV i).coeff 1).coeff (n + 1 + 1) =
       (C (be (n + 2)) * X ^ (n + 2)).coeff (n + 1 + 1) := by
     rw [h]
-  rw [Polynomial.coeff_X_mul, Polynomial.coeff_C_mul_X_pow, if_pos (show n + 1 + 1 = n + 2 by omega)] at h2
+  rw [coeff_X_mul, coeff_C_mul_X_pow, if_pos (show n + 1 + 1 = n + 2 by omega)] at h2
   exact h2
 
 theorem hbe (m : ℕ) : be m = al m * ((m : ℚ) * ((m : ℚ) - 1) / 6) := by
@@ -109,12 +109,12 @@ theorem keyAB (n : ℕ) : be (n + 2) * ((n.factorial : ℚ) * 2 ^ n) =
   | succ n ih =>
     have h3 := hb3 n
     rw [show n + 1 + 2 = n + 3 from rfl, ascPochhammer_succ_eval, ascPochhammer_succ_eval,
-      Nat.factorial_succ, Nat.cast_mul, Nat.cast_add_one, pow_succ]
+      factorial_succ, cast_mul, cast_add_one, pow_succ]
     linear_combination ((n.factorial : ℚ) * 2 ^ n) * h3 + (((n : ℚ) + 4) * ((n : ℚ) + 3) ^ 2) * ih
 
 theorem hR (n : ℕ) : (ascPochhammer ℚ n).eval 4 * (ascPochhammer ℚ n).eval 3 *
     (ascPochhammer ℚ n).eval 3 / (n.factorial : ℚ) * (1 / 2 : ℚ) ^ n = be (n + 2) := by
-  have hf : (n.factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
+  have hf : (n.factorial : ℚ) ≠ 0 := by exact_mod_cast factorial_ne_zero n
   have h2 : ((1 : ℚ) / 2) ^ n * 2 ^ n = 1 := by
     rw [← mul_pow]
     norm_num

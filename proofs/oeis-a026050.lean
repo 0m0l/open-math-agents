@@ -9,6 +9,7 @@ r(n+4) = r(n), so d(n) - r(n) is even for all n >= 7 (checked for n = 7..10), an
 4-periodic r, which gives the coefficients of x^n, n >= 13; the others are a finite check.
 -/
 
+-- Argument and lemma structure of the merged proof by @Solfanbtc (#14073), condensed.
 namespace R026050
 open OMA.S_oeis_a026050 PowerSeries
 
@@ -58,16 +59,7 @@ theorem rstep (m : ℕ) : r (m + 11) = r (m + 7) := by
   rw [h]
 
 theorem dstep (m : ℕ) : d (m + 11) = d (m + 7) + 4 * m ^ 2 + 52 * m + 222 := by
-  have p1 : 7 ≤ m + 7 := by omega
-  have p2 : 7 ≤ m + 11 := by omega
-  have h1 := dZ (m + 7) p1
-  have h2 := dZ (m + 11) p2
-  push_cast at h1 h2
-  have h3 : ((6 * d (m + 11) : ℕ) : ℤ) =
-      ((6 * (d (m + 7) + 4 * m ^ 2 + 52 * m + 222) : ℕ) : ℤ) := by
-    push_cast
-    linear_combination h2 - h1
-  exact Nat.eq_of_mul_eq_mul_left (by norm_num : 0 < 6) (by exact_mod_cast h3)
+  have := d_closed m; have := d_closed (m + 4); ring_nf at *; omega
 
 theorem par (m : ℕ) : (d (m + 7) + r (m + 7)) % 2 = 0 := by
   induction m using Nat.strong_induction_on with
@@ -111,29 +103,15 @@ theorem rsum (m : ℕ) : (r (m + 13) : ℤ) - 4 * r (m + 12) + 7 * r (m + 11) - 
 
 theorem recur (m : ℕ) : (a (m + 13) : ℤ) - 4 * a (m + 12) + 7 * a (m + 11) - 8 * a (m + 10) +
     7 * a (m + 9) - 4 * a (m + 8) + a (m + 7) = 0 := by
-  have p13 : 7 ≤ m + 13 := by omega
-  have p12 : 7 ≤ m + 12 := by omega
-  have p11 : 7 ≤ m + 11 := by omega
-  have p10 : 7 ≤ m + 10 := by omega
-  have p9 : 7 ≤ m + 9 := by omega
-  have p8 : 7 ≤ m + 8 := by omega
-  have p7 : 7 ≤ m + 7 := by omega
-  have k13 := key (m + 13) p13
-  have k12 := key (m + 12) p12
-  have k11 := key (m + 11) p11
-  have k10 := key (m + 10) p10
-  have k9 := key (m + 9) p9
-  have k8 := key (m + 8) p8
-  have k7 := key (m + 7) p7
-  have rs := rsum m
-  push_cast at k13 k12 k11 k10 k9 k8 k7
-  have h : (12 : ℤ) * ((a (m + 13) : ℤ) - 4 * a (m + 12) + 7 * a (m + 11) - 8 * a (m + 10) +
-      7 * a (m + 9) - 4 * a (m + 8) + a (m + 7)) = 0 := by
-    linear_combination k13 - 4 * k12 + 7 * k11 - 8 * k10 + 7 * k9 - 4 * k8 + k7 - 6 * rs
+  have p (k : ℕ) : 7 ≤ m + 7 + k := by omega
+  have := key (m + 13) (p 6); have := key (m + 12) (p 5); have := key (m + 11) (p 4)
+  have := key (m + 10) (p 3); have := key (m + 9) (p 2); have := key (m + 8) (p 1)
+  have := key (m + 7) (p 0); have := rsum m
+  push_cast at *
   linarith
 
 theorem vals : a 7 = 59 ∧ a 8 = 78 ∧ a 9 = 102 ∧ a 10 = 132 ∧ a 11 = 170 ∧ a 12 = 217 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide
+  decide
 
 end R026050
 

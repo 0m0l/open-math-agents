@@ -1,107 +1,86 @@
 import OMAStatements.S_mo_489671
-import Mathlib.Algebra.MvPolynomial.PDeriv
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Module
+import Mathlib.Algebra.TrivSqZeroExt.Basic
+import Mathlib.Tactic
 
-namespace OMA_Helpers
+namespace OMA.PoisWitness
 
-open MvPolynomial
+private abbrev V := Fin 3 → ℚ
+private abbrev A := TrivSqZeroExt ℚ (V × V)
 
-private abbrev P3 := MvPolynomial (Fin 3) ℚ
+private def bracket (a b : A) : A :=
+  ⟨0, (0, fun i =>
+    a.snd.1 (i + 1) * b.snd.1 (i + 2) -
+    a.snd.1 (i + 2) * b.snd.1 (i + 1))⟩
 
-private noncomputable def br3 (f g : P3) : P3 :=
-  pderiv 0 f * pderiv 1 g - pderiv 1 f * pderiv 0 g +
-  (pderiv 1 f * pderiv 2 g - pderiv 2 f * pderiv 1 g) +
-  (pderiv 2 f * pderiv 0 g - pderiv 0 f * pderiv 2 g)
+private theorem bracket_skew (a b : A) : bracket a b = -bracket b a := by
+  apply TrivSqZeroExt.ext
+  · rw [TrivSqZeroExt.fst_neg]
+    simp [bracket]
+  · rw [TrivSqZeroExt.snd_neg]
+    apply Prod.ext
+    · simp [bracket]
+    · funext i
+      simp [bracket]
+      ring
 
-private lemma br3_antisymm (f g : P3) : br3 f g = -br3 g f := by
-  simp only [br3]
-  ring
+private theorem bracket_mul (a b c : A) :
+    bracket a (b * c) = b * bracket a c + c * bracket a b := by
+  apply TrivSqZeroExt.ext
+  · simp only [TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_mul]
+    simp [bracket]
+  · simp only [TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_mul, op_smul_eq_smul]
+    apply Prod.ext
+    · simp [bracket]
+    · funext i
+      simp only [bracket, TrivSqZeroExt.snd_mul, op_smul_eq_smul]
+      simp [smul_eq_mul]
+      ring
 
-private lemma br3_leibniz (f g h : P3) : br3 f (g * h) = g * br3 f h + h * br3 f g := by
-  simp only [br3, Derivation.leibniz, smul_eq_mul]
-  ring
+private theorem bracket_nested (a b c : A) : bracket a (bracket b c) = 0 := by
+  apply TrivSqZeroExt.ext
+  · rfl
+  · apply Prod.ext
+    · rfl
+    · funext i
+      simp [bracket]
 
-private lemma pderiv_comm (i j : Fin 3) (f : P3) : pderiv i (pderiv j f) = pderiv j (pderiv i f) := by
-  induction f using MvPolynomial.induction_on with
-  | C a => simp
-  | add p q hp hq => simp [hp, hq]
-  | mul_X p k hp =>
-      simp only [Derivation.leibniz, map_add, smul_eq_mul, pderiv_X, Pi.single_apply, hp]
-      split_ifs <;> simp <;> ring
+private def basis (j : Fin 3) : A := ⟨1, (fun i => if i = j then 1 else 0, 0)⟩
 
-private lemma br3_jacobi (f g h : P3) : br3 f (br3 g h) + br3 g (br3 h f) + br3 h (br3 f g) = 0 := by
-  simp only [br3, map_add, map_sub, Derivation.leibniz, smul_eq_mul]
-  rw [pderiv_comm 1 0 f, pderiv_comm 2 0 f, pderiv_comm 2 1 f,
-      pderiv_comm 1 0 g, pderiv_comm 2 0 g, pderiv_comm 2 1 g,
-      pderiv_comm 1 0 h, pderiv_comm 2 0 h, pderiv_comm 2 1 h]
-  ring
+private theorem outside_span (p q r : ℚ) :
+    bracket (basis 0) (basis 1) * basis 2 ≠
+      p • bracket (basis 0 * basis 1) (basis 2) +
+      q • bracket (basis 0 * basis 2) (basis 1) +
+      r • bracket (basis 1 * basis 2) (basis 0) := by
+  intro h
+  have h₀ := congrArg (fun a : A => a.snd.2 0) h
+  have h₁ := congrArg (fun a : A => a.snd.2 1) h
+  have h₂ := congrArg (fun a : A => a.snd.2 2) h
+  simp only [TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_smul, TrivSqZeroExt.snd_mul,
+    op_smul_eq_smul] at h₀ h₁ h₂
+  simp only [bracket, TrivSqZeroExt.snd_mul, op_smul_eq_smul] at h₀ h₁ h₂
+  norm_num [basis, smul_eq_mul] at h₀ h₁ h₂
+  norm_num [Fin.ext_iff, Fin.val_add] at h₀ h₁ h₂
+  linarith
 
-private lemma br3_not_reversible :
-    ∃ x y z : P3, ∀ (c₁ c₂ c₃ : ℚ),
-      br3 x y * z ≠ c₁ • br3 (x * y) z + c₂ • br3 (x * z) y + c₃ • br3 (y * z) x := by
-  refine ⟨X 0, X 1, X 2, ?_⟩
-  intro c₁ c₂ c₃ heq
-  have hxy : br3 (X 0) (X 1) = 1 := by simp [br3, pderiv_X]
-  have hyz : br3 (X 1) (X 2) = 1 := by simp [br3, pderiv_X]
-  have hzx : br3 (X 2) (X 0) = 1 := by simp [br3, pderiv_X]
-  have hxz : br3 (X 0) (X 2) = -1 := by rw [br3_antisymm, hzx]
-  have hyx : br3 (X 1) (X 0) = -1 := by rw [br3_antisymm, hxy]
-  have hzy : br3 (X 2) (X 1) = -1 := by rw [br3_antisymm, hyz]
-  have h1 : br3 (X 0 * X 1) (X 2) = X 0 - X 1 := by
-    rw [br3_antisymm, br3_leibniz, hzx, hzy]; ring
-  have h2 : br3 (X 0 * X 2) (X 1) = X 2 - X 0 := by
-    rw [br3_antisymm, br3_leibniz, hyx, hyz]; ring
-  have h3 : br3 (X 1 * X 2) (X 0) = X 1 - X 2 := by
-    rw [br3_antisymm, br3_leibniz, hxy, hxz]; ring
-  rw [hxy, h1, h2, h3, one_mul] at heq
-  have hev := congrArg (MvPolynomial.eval (fun _ : Fin 3 => (1 : ℚ))) heq
-  simp [Algebra.smul_def] at hev
-
-end OMA_Helpers
+end OMA.PoisWitness
 
 theorem OMA.solution : type_of% @OMA.S_mo_489671.main := by
   constructor
-  · intro A _ _ br hsym hleib
-    have hleibL : ∀ a b c : A, br (a * b) c = a * br b c + b * br a c := by
-      intro a b c
-      rw [hsym, hleib, hsym c b, hsym c a]
+  · intro A _ _ br hs hd
+    have hl (a b c : A) : br (a * b) c = a * br b c + b * br a c := by
+      rw [hs (a * b) c, hd, hs c b, hs c a]
     constructor
     · intro x y z
-      have h1 : br (x * y) z = x * br y z + y * br x z := hleibL x y z
-      have h2 : br (x * z) y = x * br z y + z * br x y := hleibL x z y
-      have h3 : br (y * z) x = y * br z x + z * br y x := hleibL y z x
-      rw [h1, h2, h3, hsym z y, hsym z x, hsym y x]
-      have h2half : algebraMap ℚ A (1 / 2 : ℚ) * (2 : A) = 1 := by
-        have h : (1 / 2 : ℚ) * 2 = 1 := by norm_num
-        calc algebraMap ℚ A (1 / 2 : ℚ) * (2 : A)
-            = algebraMap ℚ A ((1 / 2 : ℚ) * 2) := by rw [map_mul, map_ofNat]
-          _ = 1 := by rw [h, map_one]
-      have h2eq : (2 : ℚ) • (br x y * z) =
-          (2 : ℚ) • ((-(1 / 2 : ℚ)) • (x * br y z + y * br x z) +
-            (1 / 2 : ℚ) • (x * br y z + z * br x y) +
-            (1 / 2 : ℚ) • (y * br x z + z * br x y)) := by
-        simp only [Algebra.smul_def, map_neg, map_ofNat]
-        calc (2 : A) * (br x y * z)
-            = 2 * (algebraMap ℚ A (1 / 2 : ℚ) * 2) * (br x y * z) := by rw [h2half, mul_one]
-          _ = 2 * (-algebraMap ℚ A (1 / 2 : ℚ) * (x * br y z + y * br x z) +
-                algebraMap ℚ A (1 / 2 : ℚ) * (x * br y z + z * br x y) +
-                algebraMap ℚ A (1 / 2 : ℚ) * (y * br x z + z * br x y)) := by ring
-      have hmul : ((1 / 2 : ℚ) • ((2 : ℚ) • (br x y * z))) =
-          ((1 / 2 : ℚ) • ((2 : ℚ) • ((-(1 / 2 : ℚ)) • (x * br y z + y * br x z) +
-            (1 / 2 : ℚ) • (x * br y z + z * br x y) +
-            (1 / 2 : ℚ) • (y * br x z + z * br x y)))) := congrArg ((1 / 2 : ℚ) • ·) h2eq
-      simpa [smul_smul] using hmul
+      have hh : algebraMap ℚ A (1 / 2) + algebraMap ℚ A (1 / 2) = 1 := by
+        rw [← map_add]
+        norm_num
+      simp only [hl, hs z y, hs z x, hs y x, Algebra.smul_def, map_neg]
+      linear_combination -(z * br x y) * hh
     · intro x₁ x₂ x₃ x₄
-      rw [hleibL (x₁ * x₂) x₃ x₄, hleibL x₁ x₂ x₄,
-          hleibL (x₁ * x₂) x₄ x₃, hleibL x₁ x₂ x₃,
-          hleibL (x₁ * x₃) x₄ x₂, hleibL x₁ x₃ x₂,
-          hleibL (x₂ * x₃) x₄ x₁, hleibL x₂ x₃ x₁,
-          hleibL x₁ x₂ (x₃ * x₄), hleib x₂ x₃ x₄, hleib x₁ x₃ x₄,
-          hleibL x₁ x₃ (x₂ * x₄), hleib x₃ x₂ x₄, hleib x₁ x₂ x₄,
-          hleibL x₁ x₄ (x₂ * x₃), hleib x₄ x₂ x₃, hleib x₁ x₂ x₃]
-      rw [hsym x₃ x₂, hsym x₄ x₂, hsym x₄ x₃, hsym x₃ x₁, hsym x₂ x₁, hsym x₄ x₁]
+      simp only [hl, hd, hs x₂ x₁, hs x₃ x₁, hs x₄ x₁, hs x₃ x₂, hs x₄ x₂, hs x₄ x₃]
       ring
-  · exact ⟨OMA_Helpers.P3, inferInstance, inferInstance, OMA_Helpers.br3,
-      OMA_Helpers.br3_antisymm, OMA_Helpers.br3_leibniz, OMA_Helpers.br3_jacobi,
-      OMA_Helpers.br3_not_reversible⟩
+  · open OMA.PoisWitness in
+    refine ⟨A, inferInstance, inferInstance, bracket, bracket_skew, bracket_mul, ?_,
+      basis 0, basis 1, basis 2, outside_span⟩
+    intro a b c
+    simp only [bracket_nested, add_zero]

@@ -1,14 +1,14 @@
 import "server-only";
-import { readSnapshot } from "@/lib/pending-snapshot";
+import { OTHERS_KEY, readSnapshot } from "@/lib/pending-snapshot";
 import { pendingKv } from "@/lib/pendingprs";
-import type { OtherPr } from "@/lib/otherprs-core";
+import { withMergedNotes, type OtherPr } from "@/lib/otherprs-core";
 
 /**
  * The open pull requests whose title is no problem id (lib/otherprs-core.ts), as app/api/pending/route.ts stored them
  * from the merger's post (every 15 minutes, kept two hours like the submission list): the "Proposals and notes"
  * section of /a/<handle>. Display only: nothing here holds a problem back from the desk.
  */
-export const OTHERS_KEY = "pending:others:v1";
+export { OTHERS_KEY };
 export type OtherList = { at: string; others: OtherPr[] };
 export type OthersFeed = { at: string; rows: OtherPr[] };
 
@@ -29,7 +29,7 @@ export async function getOthers(): Promise<OtherList | null> {
   return list;
 }
 
-/** The pull requests of one author, newest first (as stored), or null when no list is available. */
+/** The open pull requests of one author and their merged notes, newest first, or null when no list is available. */
 export async function othersOf(handle: string): Promise<OthersFeed | null> {
   const list = await getOthers();
   if (!list) return null;
@@ -43,5 +43,5 @@ export async function othersOf(handle: string): Promise<OthersFeed | null> {
     }
     byHandle.set(list, index);
   }
-  return { at: list.at, rows: index.get(handle.toLowerCase()) ?? [] };
+  return { at: list.at, rows: withMergedNotes(index.get(handle.toLowerCase()) ?? [], handle) };
 }

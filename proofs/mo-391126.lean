@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_391126
 
+-- Shortens the oscillating example by @faddat (receipt 22932).
 open Filter Topology Asymptotics
 
 namespace OMA.X
@@ -33,19 +34,6 @@ theorem lemA (c y : ℝ) :
     field_simp
     ring
 
-theorem d_bound (y : ℝ) : |d 1 y| ≤ 3 := by
-  unfold d
-  split_ifs with hy
-  · norm_num
-  · have h1 : |y * Real.sin (1 / y)| ≤ 1 := by
-      rw [abs_mul]
-      have := Real.abs_sin_le_abs (x := 1 / y)
-      calc |y| * |Real.sin (1 / y)| ≤ |y| * |1 / y| := by gcongr
-        _ = 1 := by rw [← abs_mul]; field_simp; simp
-    have h2 := Real.abs_cos_le_one (1 / y)
-    rw [abs_le] at *
-    constructor <;> nlinarith
-
 theorem ysin (y : ℝ) : |y * Real.sin (1 / y)| ≤ 1 := by
   rcases eq_or_ne y 0 with hy | hy
   · subst hy; simp
@@ -53,6 +41,15 @@ theorem ysin (y : ℝ) : |y * Real.sin (1 / y)| ≤ 1 := by
   have := Real.abs_sin_le_abs (x := 1 / y)
   calc |y| * |Real.sin (1 / y)| ≤ |y| * |1 / y| := by gcongr
     _ = 1 := by rw [← abs_mul]; field_simp; simp
+
+theorem d_bound (y : ℝ) : |d 1 y| ≤ 3 := by
+  unfold d
+  split_ifs with hy
+  · norm_num
+  · have h1 := ysin y
+    have h2 := Real.abs_cos_le_one (1 / y)
+    rw [abs_le] at *
+    constructor <;> nlinarith
 
 noncomputable def k (y : ℝ) : ℝ := y + (1/4) * (y ^ 2 * Real.sin (1 / y))
 
@@ -119,17 +116,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_391126.main := by
   have hhk : ∀ y, e.toHomeomorph.symm (k y) = y := fun y => by
     rw [OrderIso.coe_toHomeomorph_symm]
     exact StrictMono.orderIsoOfSurjective_symm_apply_self k k_mono k_surj y
-  have k0 : k 0 = 0 := by simp [k]
   refine ⟨d 1, fun y => y ^ 2 * Real.sin (1 / y), e.toHomeomorph.symm, lemA 1, ?_⟩
   rintro ⟨G, hG⟩
   have hGk : ∀ y, HasDerivAt (fun y => G (k y)) (d 1 y * (1 + d 1 y / 4)) y := fun y => by
     have := hG (k y)
     rw [hhk] at this
     exact this.comp y (k_deriv y)
-  have hG0 := hG 0
-  rw [← k0, hhk, k0] at hG0
-  have d0 : d 1 0 = 0 := by simp [d]
-  rw [d0] at hG0
   -- monotonicity
   have hmono : MonotoneOn (fun y => G (k y) - m y) (Set.Icc 0 1) := by
     refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 1) ?_
@@ -138,32 +130,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_391126.main := by
     · intro x hx
       rw [interior_Icc] at hx
       exact key x hx.1
-  have hm0 : m 0 = 0 := by simp [m]
-  have lower : ∀ y, 0 < y → y ≤ 1 → G (k y) - G 0 ≥ y / 8 - 2 * y ^ 2 := by
-    intro y hy hy1
-    have := hmono ⟨le_refl 0, zero_le_one⟩ ⟨hy.le, hy1⟩ hy.le
-    simp only [k0, hm0, sub_zero] at this
-    have h1 := Real.abs_sin_le_one (1 / y)
-    have h2 := Real.abs_sin_le_one (2 / y)
-    rw [abs_le] at h1 h2
-    have : m y ≥ y / 8 - 2 * y ^ 2 := by
-      unfold m
-      nlinarith [mul_le_mul_of_nonneg_left h1.1 (sq_nonneg y), mul_le_mul_of_nonneg_left h2.2 (sq_nonneg y)]
-    linarith
-  rw [hasDerivAt_iff_isLittleO] at hG0
-  have := hG0.def (by norm_num : (0:ℝ) < 1/64)
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.1 this
-  set y := min (1/64) (ε / 4) with hydef
-  have hy : 0 < y := lt_min (by norm_num) (by linarith)
-  have hy1 : y ≤ 1/64 := min_le_left _ _
-  have hy2 : y ≤ ε / 4 := min_le_right _ _
-  have kb := k_bound y
-  rw [abs_le, abs_of_pos hy] at kb
-  have hdist : dist (k y) 0 < ε := by
-    rw [Real.dist_eq, sub_zero, abs_lt]; constructor <;> linarith [kb.1, kb.2]
-  have h1 := hball hdist
-  simp only [sub_zero, smul_zero, Real.norm_eq_abs] at h1
-  rw [abs_le] at h1
-  have h2 := lower y hy (by linarith)
-  have hkpos : |k y| ≤ 5 * y / 4 := by rw [abs_le]; constructor <;> linarith [kb.1, kb.2]
-  nlinarith [h1.2]
+  -- But the right derivative at zero would be negative.
+  have hd := ((hGk 0).fun_sub (m_deriv 0)).hasDerivWithinAt
+    (s := Set.Icc (0 : ℝ) 1)
+  have hn := hmono.derivWithin_nonneg (x := 0)
+  rw [hd.derivWithin (uniqueDiffOn_Icc zero_lt_one 0 ⟨le_rfl, zero_le_one⟩)] at hn
+  norm_num [d] at hn

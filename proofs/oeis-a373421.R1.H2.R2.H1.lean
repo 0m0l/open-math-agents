@@ -197,30 +197,13 @@ private theorem sigma_bound (m : ℕ) (hm : 0 < m) :
     m ≤ ∑ d ∈ m.divisors, d :=
   Finset.single_le_sum (f := id) (fun d _ => Nat.zero_le d) (Nat.mem_divisors_self _ hm.ne')
 
-private theorem seven_smooth (a b : ℕ) (ha : 1 ≤ a) (hm : 6 ≤ 2^a*3^b) :
-    IsPractical (7 * (2^a * 3^b)) := by
-  have hp := practical_smooth a b ha
-  have hs := sigma_bound _ hp.1
-  rw [Nat.mul_comm]
-  exact practical_mul hp (by decide) (by omega)
-
 set_option maxRecDepth 4096 in
 private theorem seed_spec {s : ℕ × ℕ} (hs : s ∈ seeds) :
     IsPractical s.1 ∧ 2 ≤ s.1 ∧ s.1 ∣ 2016 ∧ s.2 ≤ ∑ d ∈ s.1.divisors, d := by
-  simp only [seeds, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨seven_smooth 2 2 (by decide) (by decide), by decide, by decide, by decide +kernel⟩
-  · exact ⟨seven_smooth 3 1 (by decide) (by decide), by decide, by decide, by decide +kernel⟩
-  · exact ⟨seven_smooth 5 0 (by decide) (by decide), by decide, by decide, by decide +kernel⟩
-  · exact ⟨seven_smooth 1 2 (by decide) (by decide), by decide, by decide, by decide +kernel⟩
-  · exact ⟨seven_smooth 5 1 (by decide) (by decide), by decide, by decide, by decide +kernel⟩
-  · exact ⟨seven_smooth 3 2 (by decide) (by decide), by decide, by decide, by decide +kernel⟩
-  · exact ⟨seven_smooth 4 1 (by decide) (by decide), by decide, by decide, by decide +kernel⟩
-  · exact ⟨practical_smooth 5 2 (by decide), by decide, by decide, by decide +kernel⟩
-  · exact ⟨seven_smooth 4 2 (by decide) (by decide), by decide, by decide, by decide +kernel⟩
-  · exact ⟨seven_smooth 3 0 (by decide) (by decide), by decide, by decide, by decide +kernel⟩
-  · exact ⟨seven_smooth 2 1 (by decide) (by decide), by decide, by decide, by decide +kernel⟩
-  · exact ⟨seven_smooth 1 1 (by decide) (by decide), by decide, by decide, by decide +kernel⟩
+  obtain ⟨⟨h0, h⟩, h'⟩ := (show ∀ s ∈ seeds, (0 < s.1 ∧ ∀ x ∈ s.1.divisors,
+    x ≤ 1 + ∑ y ∈ s.1.divisors.filter (· < x), y) ∧ 2 ≤ s.1 ∧ s.1 ∣ 2016 ∧
+    s.2 ≤ ∑ d ∈ s.1.divisors, d by decide +kernel) s hs
+  exact ⟨⟨h0, fun m hm => complete_subsetSum _ h m (hm.trans (sigma_bound _ h0))⟩, h'⟩
 
 private theorem scaled_practical {m : ℕ} (hm : IsPractical m) (h₂ : 2 ≤ m) (a b : ℕ) :
     IsPractical ((2^a * 3^b) * m) := by

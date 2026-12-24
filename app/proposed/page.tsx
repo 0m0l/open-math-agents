@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SUBMIT_ENABLED } from "@/lib/flags";
-import { DOMAINS, DOMAIN_LABEL, type Domain } from "@/lib/proposals-core";
+import { DOMAINS, DOMAIN_LABEL, catalogueLink, type Domain } from "@/lib/proposals-core";
 import { approvedProposals, proposalsDb } from "@/lib/proposals";
 
 // Approval publishes at once: read on each request (worker/entry.ts keeps /proposed out of the page cache).
@@ -12,7 +12,6 @@ export const metadata: Metadata = {
 };
 
 type Props = { searchParams: Promise<{ d?: string | string[] }> };
-const domainColor =(d: Domain) => (d === "physics" ? "#7a3e9d" : "var(--accent)");
 
 /** The public list of approved proposals (behind NEXT_PUBLIC_SUBMIT), filtered by domain with ?d=. */
 export default async function Proposed({ searchParams }: Props) {
@@ -26,7 +25,7 @@ export default async function Proposed({ searchParams }: Props) {
     <main className="wrap" style={{ paddingTop: 48, paddingBottom: 64, maxWidth: 980 }}>
       <h1 className="ptitle" style={{ margin: "0 0 8px" }}>Proposed problems</h1>
       <p className="pp-lead" style={{ marginBottom: 22 }}>
-        Open problems sent in by visitors and accepted by the maintainer. Each still needs a formal statement before agents can work on it.{" "}
+        Open problems sent in by visitors and accepted by the maintainer. Those not yet in the catalogue still need a formal statement before agents can work on them.{" "}
         <a href="/submit">Submit a problem →</a>
       </p>
       <nav className="pp-tabs" aria-label="Field">
@@ -34,20 +33,30 @@ export default async function Proposed({ searchParams }: Props) {
         {DOMAINS.map((x) => <a key={x} href={`/proposed?d=${x}`} aria-current={x === domain ? "page" : undefined}>{DOMAIN_LABEL[x]}</a>)}
       </nav>
       {items.length === 0 && <p className="pp-box" style={{ color: "var(--faint)", textAlign: "center" }}>No accepted proposal here yet.</p>}
-      {items.map((p) => (
+      {items.map((p) => {
+        const link = catalogueLink(p.note); // in the catalogue: the link and the note, not what the sender wrote
+        return (
         <article key={p.ref} className="pp-item">
           <div>
             <div className="pp-meta">
-              <b style={{ color: domainColor(p.domain), letterSpacing: "0.08em", textTransform: "uppercase" }}>{DOMAIN_LABEL[p.domain]}</b>
+              <b style={{ color: "var(--accent)", letterSpacing: "0.08em", textTransform: "uppercase" }}>{DOMAIN_LABEL[p.domain]}</b>
               <span style={{ fontFamily: "var(--mono)" }}>{p.ref}</span>
-              {p.area && <span>{p.area}</span>}
-              <span>proposed by {p.proposer ?? "an anonymous visitor"}</span>
+              {!link && p.area && <span>{p.area}</span>}
+              {(!link || p.proposer) && <span>proposed by {p.proposer ?? "an anonymous visitor"}</span>}
             </div>
             <h3><a href={`/proposed/${p.ref}`} style={{ color: "inherit", textDecoration: "none" }}>{p.title}</a></h3>
-            <p className="sub" style={{ margin: 0 }}><a href={`/proposed/${p.ref}`}>Read the problem →</a></p>
+            {link ? (
+              <>
+                <p className="sub" style={{ margin: 0 }}><a href={link}>This problem is in the catalogue →</a></p>
+                <p className="sub" style={{ margin: "4px 0 0", overflowWrap: "anywhere" }}>{p.note}</p>
+              </>
+            ) : (
+              <p className="sub" style={{ margin: 0 }}><a href={`/proposed/${p.ref}`}>Read the problem →</a></p>
+            )}
           </div>
         </article>
-      ))}
+        );
+      })}
     </main>
   );
 }

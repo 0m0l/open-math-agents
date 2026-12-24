@@ -1,70 +1,84 @@
 import OMAStatements.S_mo_484505
 
-namespace OMA.P_mo_484505
 open OMA.S_mo_484505
 
-/-- Soundness of the infinitary GL calculus on transitive converse well-founded frames. -/
-theorem sound {Atom I W : Type*} (R : W → W → Prop) (ht : ∀ x y z, R x y → R y z → R x z)
-    (hwf : WellFounded (fun y x => R x y)) (V : Atom → W → Prop) {φ : IForm Atom I}
-    (h : IPrv φ) : ∀ w, eval V R φ w := by
-  induction h with
-  | ax_k φ ψ => exact fun w a _ => a
-  | ax_s φ ψ χ => exact fun w a b c => a c (b c)
-  | ax_dne φ =>
-    exact fun w a => Classical.byContradiction (fun hn => a hn)
-  | ax_conj_elim φ i => exact fun w a => a i
-  | r_conj_intro ψ φ _ ih => exact fun w a i => ih i w a
-  | ax_K φ ψ => exact fun w a b v hv => a v hv (b v hv)
-  | ax_4 φ => exact fun w a v hv u hu => a u (ht _ _ _ hv hu)
-  | ax_lob φ =>
-    intro w a v
-    refine hwf.induction (C := fun v => R w v → eval V R φ v) v ?_
-    intro v ih hv
-    exact a v hv (fun u hu => ih u hu (ht _ _ _ hv hu))
-  | mp _ _ ih1 ih2 => exact fun w => ih1 w (ih2 w)
-  | nec _ ih => exact fun w v _ => ih v
-
-end OMA.P_mo_484505
-
-open OMA.S_mo_484505 in
-/-- Loeb's rule from necessitation plus the Loeb axiom, soundness by induction on derivations, the standard frame-correspondence valuations, and the usual diagonal-lemma derivation of Loeb's rule. -/
 theorem OMA.solution : type_of% @OMA.S_mo_484505.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro Atom I φ
     exact ⟨fun h => IPrv.mp h (IPrv.mp (IPrv.ax_lob φ) (IPrv.nec h)),
-      fun h => IPrv.mp h (IPrv.mp (IPrv.ax_lob _) (IPrv.nec h))⟩
+      fun h => IPrv.mp h (IPrv.mp (IPrv.ax_lob .bot) (IPrv.nec h))⟩
   · intro Atom I φ
-    apply IPrv.r_conj_intro
-    intro i
-    exact IPrv.mp (IPrv.ax_K _ _) (IPrv.nec (IPrv.ax_conj_elim φ i))
-  · intro Atom I W R ht hwf V φ w
-    refine ⟨fun h => OMA.P_mo_484505.sound R ht hwf V h w, fun ψ => ?_⟩
-    exact ⟨fun h i v hv => h v hv i, fun h v hv i => h i v hv⟩
-  · intro Atom I W a R h
-    have key : ∀ (P : W → Prop) (x : W),
-        (∀ v, R x v → ((∀ u, R v u → P u) → P v)) → ∀ v, R x v → P v :=
-      fun P x => h (fun _ => P) x
+    exact IPrv.r_conj_intro _ _ fun i =>
+      IPrv.mp (IPrv.ax_K _ _) (IPrv.nec (IPrv.ax_conj_elim φ i))
+  · intro Atom I W R tr wf V φ w
+    constructor
+    · intro h
+      induction h generalizing w with
+      | ax_k p q =>
+        simp only [eval]
+        exact fun hp _ => hp
+      | ax_s p q r =>
+        simp only [eval]
+        exact fun f g hp => f hp (g hp)
+      | ax_dne p =>
+        simp only [eval]
+        exact Classical.byContradiction
+      | ax_conj_elim p i =>
+        simp only [eval]
+        exact fun h => h i
+      | r_conj_intro q p _ ih =>
+        simp only [eval] at ih ⊢
+        exact fun h i => ih i w h
+      | ax_K p q =>
+        simp only [eval]
+        exact fun f g v hv => f v hv (g v hv)
+      | ax_4 p =>
+        simp only [eval]
+        exact fun h v hv u hu => h u (tr w v u hv hu)
+      | ax_lob p =>
+        simp only [eval]
+        intro h v hv
+        revert hv
+        refine wf.induction (C := fun x => R w x → eval V R p x) v ?_
+        intro x ih hx
+        exact h x hx fun y hy => ih y hy (tr w x y hx hy)
+      | mp _ _ ih₁ ih₂ =>
+        simp only [eval] at ih₁
+        exact ih₁ w (ih₂ w)
+      | nec _ ih =>
+        simp only [eval]
+        exact fun v _ => ih v
+    · intro ψ
+      simp only [eval]
+      exact ⟨fun h i v hv => h v hv i, fun h v hv i => h i v hv⟩
+  · intro Atom I W a R valid
+    simp only [eval] at valid
     constructor
     · intro x y z hxy hyz
-      have := key (fun w => ∀ v, (v = w ∨ R w v) → R x v) x
-        (fun w hw hb v hv => by
-          rcases hv with rfl | hv
-          · exact hw
-          · exact hb v hv v (Or.inl rfl)) y hxy z (Or.inr hyz)
-      exact this
+      apply Classical.byContradiction
+      intro hxz
+      have h := valid (fun _ t => t ≠ y ∧ t ≠ z) x
+      apply (h ?_ y hxy).1 rfl
+      intro t ht hall
+      constructor
+      · intro e
+        subst t
+        exact (hall z hyz).2 rfl
+      · intro e
+        exact hxz (e ▸ ht)
     · rintro ⟨f, hf⟩
-      have := key (fun w => ∀ n, f n ≠ w) (f 0)
-        (fun v _ hb n hn => by
-          subst hn
-          exact hb (f (n + 1)) (hf n) (n + 1) rfl) (f 1) (hf 0) 1
-      exact this rfl
-  · intro L imp Pr Thm mp nec K four S Kax diag φ hφ
-    obtain ⟨ψ, h1, h2⟩ := diag φ
-    have comp : ∀ {A B C : L}, Thm (imp A B) → Thm (imp B C) → Thm (imp A C) :=
-      fun hab hbc => mp _ _ (S _ _ _ (mp _ _ (Kax _ _) hbc)) hab
-    have s3 : Thm (imp (Pr ψ) (Pr (imp (Pr ψ) φ))) := mp _ _ (K _ _) (nec _ h1)
-    have s5 : Thm (imp (Pr ψ) (imp (Pr (Pr ψ)) (Pr φ))) := comp s3 (K _ _)
-    have s6 : Thm (imp (Pr ψ) (Pr φ)) := mp _ _ (S _ _ _ s5) (four ψ)
-    have s7 : Thm (imp (Pr ψ) φ) := comp s6 hφ
-    have s8 : Thm ψ := mp _ _ h2 s7
-    exact mp _ _ s7 (nec _ s8)
+      have h := valid (fun _ t => ∀ n, t ≠ f n) (f 0)
+      apply h ?_ (f 1) (hf 0) 1 rfl
+      intro t _ hall n e
+      subst t
+      exact hall (f (n + 1)) (hf n) (n + 1) rfl
+  · intro L imp Pr Thm mp nec dist four s k diag φ h
+    have comp : ∀ {p q r}, Thm (imp p q) → Thm (imp q r) → Thm (imp p r) := by
+      intro p q r hpq hqr
+      exact mp _ _ (s p q r (mp _ _ (k (imp q r) p) hqr)) hpq
+    obtain ⟨ψ, f, g⟩ := diag φ
+    have a := mp _ _ (dist ψ (imp (Pr ψ) φ)) (nec _ f)
+    have b := comp a (dist (Pr ψ) φ)
+    have c := mp _ _ (s _ _ _ b) (four ψ)
+    have d := mp _ _ g (comp c h)
+    exact mp _ _ h (mp _ _ c (nec _ d))

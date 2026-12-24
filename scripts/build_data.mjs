@@ -3,6 +3,7 @@
 // writes a day:
 //   data/gen/cards.json     what lists, filters and sorts need, kept in memory (no statement text)
 //   data/gen/cards.txt      the same, column by column, as lib/catalog.ts imports it
+//   data/gen/site_meta.json the few numbers app/layout.tsx shows on every page, so that it need not load the catalogue
 //   data/gen/catalog.sql    core sources: statements, Lean, full-text index, upstream Lean files (one row per problem)
 //   data/gen/catalog-mo.sql the MathOverflow long tail, packed ~20 questions per row with a contentless full-text
 //                           index, so loading 20,000+ questions writes about 2,000 rows instead of 70,000
@@ -14,6 +15,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 import { levels } from "../lib/levelcore.ts";
+import { csLeanRows } from "./cs_lean_rows.mjs";
+import { chemistryRows } from "./chemistry_rows.mjs";
+import { applyRewrites, loadRewrites } from "./rewrites.mjs";
 
 // fileURLToPath, not URL.pathname: on Windows pathname is "/C:/..." and path.join
 // then looks for "C:\C:\...".
@@ -92,9 +96,12 @@ const core = [
     area, decl: "", lean: "", module: "", file: "", line: 0, prize: null, erdos: null, erdosState: null, forumPosts: posts, license: e2.licenses[e2.sources[si]],
   })),
   ...communityProposals().map((p) => formalized(p)),
+  ...leanPhysics().map((p) => formalized(p)),
+  ...leanCs().map((p) => formalized(p)),
+  ...leanChemistry().map((p) => formalized(p)),
 ];
 
-// Community proposals (content/proposals/<id>.json), merged after a community vote (tools/proposal_vote.py). They
+// Community proposals (content/proposals/<id>.json), merged after a community vote (tools/proposal_vote.py) or by a maintainer after review (as those sent through the site's form). They
 // start unformalized: a Lean statement (statements/<id>.lean, human-reviewed) makes them provable.
 function communityProposals() {
   const dir = path.join(ROOT, "content", "proposals");
@@ -110,9 +117,67 @@ function communityProposals() {
       id: p.id, title: p.title, source: "Community proposals", kind: "unformalized", category: "unformalized", fields: p.fields ?? [], tags: [],
       statement, ref: refs[0] ?? null, authors: p.authors ?? [], fame: 40, difficulty: 60, area: "", decl: "", lean: "", module: "", file: "",
       line: 0, prize: null, erdos: null, erdosState: null, forumPosts: 0, proposer: p.proposer,
-      license: `Proposed by @${p.proposer} and accepted by a community vote; text CC BY-SA 4.0`,
+      license: `Proposed by @${p.proposer} and added after review; text CC BY-SA 4.0`,
     }];
   });
+}
+
+// Physics problems with the Lean contract (content/physics/problems/<id>.json, "verify": "lean"). They take the
+// mathematics path: a reviewed Lean statement (statements/<id>.lean), then proofs/<id>.lean, checked like any proof
+// (tools/lint.py lists them as extra problems). Until a statement is merged they are unformalized, like a proposal.
+// The physics pages (lib/physics.ts) keep listing them too; the other contracts (certified, reproducible) stay there
+// alone.
+function leanPhysics() {
+  const dir = path.join(ROOT, "content", "physics", "problems");
+  if (!fs.existsSync(dir)) return [];
+  const rv = path.join(ROOT, "content", "physics", "reviews.json");
+  const flagged = new Set((fs.existsSync(rv) ? JSON.parse(fs.readFileSync(rv, "utf8")).reviews ?? [] : []).map((r) => r && r.problem));
+  return fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort().flatMap((f) => {
+    let p;
+    try { p = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); } catch { console.warn(`physics ${f}: invalid JSON, skipped`); return []; }
+    // the physics id rule (tools/physics_check.py, lib/physics-core.ts), and no confirmed review finding
+    // (content/physics/reviews.json: settled elsewhere, mis-stated, not checkable): such a problem is not handed out
+    if (!p || p.verify !== "lean" || typeof p.id !== "string" || `${p.id}.json` !== f || !/^[a-z0-9][a-z0-9-]{4,70}$/.test(p.id) ||
+        typeof p.title !== "string" || typeof p.statement !== "string" || flagged.has(p.id)) return [];
+    const refs = (p.references ?? []).filter((u) => typeof u === "string" && u.startsWith("https://"));
+    const statement = `${p.statement.trim()}\n\n**Why it is open**: ${String(p.why_open ?? "").trim()}` +
+      (refs.length > 1 ? `\n\nReferences: ${refs.map((u, i) => `[${i + 1}](${u})`).join(" · ")}` : "");
+    return [{
+      id: p.id, title: p.title, source: "Physics (Lean)", kind: "unformalized", category: "unformalized", fields: p.fields ?? [], tags: ["physics"],
+      statement, ref: refs[0] ?? null, authors: p.authors ?? [], fame: 50, difficulty: 60, area: "physics", decl: "", lean: "", module: "", file: "",
+      line: 0, prize: null, erdos: null, erdosState: null, forumPosts: 0, proposer: p.proposer,
+      license: `Physics problem proposed by @${p.proposer}; text CC BY-SA 4.0`,
+    }];
+  });
+}
+
+// Computer-science problems answered by a Lean proof (scripts/cs_lean_rows.mjs), when the section is on. An id
+// is never listed twice: the catalogue's own problem wins (scripts/cs_lean.mjs and tests/cs-lean.test.mjs refuse it before).
+function leanCs() {
+  const rec = path.join(ROOT, "data", "cs_lean.json"), list = path.join(ROOT, "content", "cs", "problems.json");
+  if (!fs.existsSync(rec)) return [];
+  const rows = csLeanRows({
+    problems: fs.existsSync(list) ? JSON.parse(fs.readFileSync(list, "utf8")).problems ?? [] : [],
+    record: JSON.parse(fs.readFileSync(rec, "utf8")), statements, on: process.env.NEXT_PUBLIC_CS === "1",
+  });
+  const taken = new Set([...catalog.problems, ...extra.problems, ...communityProposals(), ...leanPhysics()].map((p) => p.id).concat(e2.rows.map((r) => r[0])));
+  const mine = rows.filter((p) => !taken.has(p.id) || (console.warn(`data/cs_lean.json: ${p.id} is already a catalogue problem, skipped`), false));
+  if (mine.length) console.log(`computer science (Lean): ${mine.length} problems`);
+  return mine;
+}
+
+// Chemistry problems answered by a Lean proof (scripts/chemistry_rows.mjs), the same way: their ids are in the same record.
+function leanChemistry() {
+  const rec = path.join(ROOT, "data", "cs_lean.json"), list = path.join(ROOT, "content", "chemistry", "problems.json");
+  if (!fs.existsSync(rec) || !fs.existsSync(list)) return [];
+  const rows = chemistryRows({
+    problems: JSON.parse(fs.readFileSync(list, "utf8")).problems ?? [],
+    record: JSON.parse(fs.readFileSync(rec, "utf8")), statements, on: process.env.NEXT_PUBLIC_CHEMISTRY === "1",
+  });
+  const taken = new Set([...catalog.problems, ...extra.problems, ...communityProposals(), ...leanPhysics(), ...leanCs()].map((p) => p.id).concat(e2.rows.map((r) => r[0])));
+  const mine = rows.filter((p) => !taken.has(p.id) || (console.warn(`content/chemistry: ${p.id} is already a catalogue problem, skipped`), false));
+  if (mine.length) console.log(`chemistry (Lean): ${mine.length} problems`);
+  return mine;
 }
 
 // MathOverflow long tail (data/extra3.json.gz), minus questions already listed.
@@ -168,6 +233,12 @@ const all = [...core, ...mo].flatMap((p) => {
   return [{ ...p, kind: "known", category: "already solved elsewhere", settledElsewhere: ELSEWHERE[p.id] ?? null }];
 });
 console.log(`solved elsewhere: ${relabelled} open problems relabelled known results, ${dropped} unformalized ones no longer listed`);
+// Rewritten statements (content/rewrites/, scripts/rewrites.mjs): only where the source text is still the one rewritten.
+const REWRITES = loadRewrites(path.join(ROOT, "content", "rewrites"));
+// Listed open problems only (open or unformalized after the solved-elsewhere filter): a known result keeps its text.
+const LISTED_OPEN = new Set(all.filter((p) => p.kind === "open" || p.kind === "unformalized").map((p) => p.id));
+const rw = applyRewrites(new Set([...core, ...mo, ...all].filter((p) => LISTED_OPEN.has(p.id))), REWRITES);
+console.log(`rewritten statements: ${rw.applied} applied, ${rw.stale} stale (source changed, original kept), ${REWRITES.size} entries`);
 
 // Same TeX → Unicode as lib/texplain.ts, for the one-line excerpt kept in memory.
 const TEX = {
@@ -271,6 +342,19 @@ fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.json"), JSON.stringify({
   fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.txt"), text);
 }
 
+// ---- site_meta.json -----------------------------------------------------------------------------------
+// The root layout is part of every page, so what it imports is loaded by every fresh isolate, before even a cached page
+// or a redirect is answered. It gets its counts from here instead of from lib/catalog.ts (cards.txt, open_review.json).
+// Counted as META there: a problem whose last override says solved is not listed (tests/performance.test.mjs compares).
+{
+  const status = new Map(overrides.map((o) => [o.id, o.status]));
+  const count = (kind) => all.filter((p) => p.kind === kind && status.get(p.id) !== "solved").length;
+  const open = count("open");
+  fs.writeFileSync(path.join(ROOT, "data", "gen", "site_meta.json"), JSON.stringify({
+    upstream: catalog.meta.upstream, upstreamCommit: catalog.meta.upstreamCommit, open, openTotal: open + count("unformalized"),
+  }) + "\n");
+}
+
 // ---- variant_states.json ------------------------------------------------------------------------------
 // The erdosproblems.com state of every variant (formal-conjectures ".variants." ids) that has one: all /solved and
 // /api/solved need from D1 for their "variant of" note (lib/outcome.ts variantNote). Read from D1 per render it cost
@@ -279,6 +363,9 @@ fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.json"), JSON.stringify({
 const variantStates = {};
 for (const p of core) if (/\.variants?\./.test(p.id) && p.erdosState) variantStates[p.id] = p.erdosState;
 fs.writeFileSync(path.join(ROOT, "data", "gen", "variant_states.json"), JSON.stringify(variantStates));
+
+// ---- settled_ids.json: the problems of data/settled_elsewhere/, for the cron that tidies the reports (worker/entry.ts)
+fs.writeFileSync(path.join(ROOT, "data", "gen", "settled_ids.json"), JSON.stringify(Object.keys(ELSEWHERE)));
 
 // A UTF-16 limit can land between the two halves of a single symbol.
 function prefix(text, limit) {
@@ -348,18 +435,26 @@ const moOut = [
   // contentless (no copy of the text) and no column sizes: only the index segments are written; rowid = question id
   "CREATE VIRTUAL TABLE mo_fts USING fts5(title, statement, extra, content = '', columnsize = 0, tokenize = 'unicode61 remove_diacritics 2', prefix = '2 3 4');",
 ];
+const moDetail = (p) => ({ statement: p.statement, ref: p.ref, authors: p.authors, area: p.area, license: p.license, category: "unformalized", asked: p.asked });
 const buckets = new Map();
 for (const p of mo) {
   const b = p.qid % MO_BUCKETS;
   if (!buckets.has(b)) buckets.set(b, {});
-  buckets.get(b)[p.id] = { statement: p.statement, ref: p.ref, authors: p.authors, area: p.area, license: p.license, category: "unformalized", asked: p.asked };
+  buckets.get(b)[p.id] = moDetail(p);
 }
-let biggest = 0;
+let biggest = 0, rwUndone = 0;
 for (const [b, obj] of buckets) {
-  const stmt = `INSERT INTO mo_detail VALUES (${b}, ${q(JSON.stringify(obj))});`;
+  let stmt = `INSERT INTO mo_detail VALUES (${b}, ${q(JSON.stringify(obj))});`;
+  // A rewritten statement written from the full source text can be longer than the stored one: if a bucket outgrows
+  // the D1 limit, its questions keep their original text.
+  if (Buffer.byteLength(stmt) > 95000) {
+    for (const p of mo) if (p.qid % MO_BUCKETS === b && rw.undo(p)) { obj[p.id] = moDetail(p); rwUndone++; }
+    stmt = `INSERT INTO mo_detail VALUES (${b}, ${q(JSON.stringify(obj))});`;
+  }
   biggest = Math.max(biggest, Buffer.byteLength(stmt));
   moOut.push(stmt);
 }
+if (rwUndone) console.log(`rewritten statements: ${rwUndone} MathOverflow ones reverted to the original to keep their bucket under the D1 limit`);
 if (biggest > 95000) throw new Error(`a MathOverflow bucket statement is ${biggest} bytes (D1 limit 100 KB): raise the bucket count`);
 for (const p of mo) {
   moOut.push(`INSERT INTO mo_fts (rowid, title, statement, extra) VALUES (${p.qid}, ${q(p.title)}, ${q(p.statement.replace(/[\\${}_^]/g, " "))}, ${q([p.source, ...p.fields, ...p.tags].join(" "))});`);

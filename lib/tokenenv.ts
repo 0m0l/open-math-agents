@@ -38,12 +38,18 @@ export function creditLookup(snapshot?: Awaited<ReturnType<typeof import("@/lib/
     return (id: string) => scienceCredit(physicsProblem(id)?.results.find(r =>
       r.signed_off && (r.outcome === "proved" || r.outcome === "disproved")));
   }
+  async function csIndex() {
+    const { csResults } = await import("@/lib/cs");   // (empty while the section is off; signed-off results only, the first one filed)
+    return (id: string) => scienceCredit(csResults(id)[0]);
+  }
   let math: ReturnType<typeof mathIndex> | undefined;
   let physics: ReturnType<typeof physicsIndex> | undefined;
   let biology: ReturnType<typeof biologyIndex> | undefined;
+  let cs: ReturnType<typeof csIndex> | undefined;
   return async (problem: string) => {
     if (problem.startsWith("biology:")) return (await (biology ??= biologyIndex()))(problem.slice(8));
     if (problem.startsWith("physics:")) return (await (physics ??= physicsIndex()))(problem.slice(8));
+    if (problem.startsWith("cs:")) return (await (cs ??= csIndex()))(problem.slice(3));
     return mathCredit((await (math ??= mathIndex())).get(problem));
   };
 }

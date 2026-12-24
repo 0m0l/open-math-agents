@@ -1,0 +1,24 @@
+{
+  "id": "elliptic-q-system-xyz-bethe-ansatz-completeness",
+  "title": "Completeness of the Elliptic Q-system for XYZ Spin Chains",
+  "statement": "Let $L=2M\\ge 2$ be even, let $\\operatorname{Im}\\tau>0$, and let $\\eta\\in\\mathbb{C}$ be generic, meaning $k\\eta\\notin\\mathbb{Z}+\\tau\\mathbb{Z}$ for every integer $k\\ge 1$. Let $\\theta_a(u|\\tau)$, $a=1,2,3,4$, be the Jacobi theta functions normalized so that $\\theta_1(\\cdot|\\tau)$ has simple zeros exactly at $\\mathbb{Z}+\\tau\\mathbb{Z}$, with $\\theta_1(u+1|\\tau)=-\\theta_1(u|\\tau)$ and $\\theta_1(u+\\tau|\\tau)=-e^{-\\pi i(2u+\\tau)}\\theta_1(u|\\tau)$, and set $\\theta_5:=\\theta_1$.\n\n**Transfer matrix.** On $(\\mathbb{C}^2)^{\\otimes L}$ let $\\mathbf{T}(u)=\\operatorname{tr}_a R_{a1}(u)\\cdots R_{aL}(u)$, where $R_{ab}(u)=\\sum_{\\alpha=0}^{3}W_\\alpha(u)\\,\\sigma^\\alpha_a\\otimes\\sigma^\\alpha_b$, $W_\\alpha(u)=\\theta_1(\\eta|\\tau)\\,\\dfrac{\\theta_{5-\\alpha}(u+\\eta/2|\\tau)}{2\\,\\theta_{5-\\alpha}(\\eta/2|\\tau)}$, $\\sigma^0=1$ and $\\sigma^1,\\sigma^2,\\sigma^3$ are the Pauli matrices. This is the transfer matrix of the homogeneous periodic spin-$1/2$ XYZ chain. A function $T(u)$ is called an eigenvalue of $\\mathbf{T}$ if there is a nonzero vector $v$, independent of $u$, with $\\mathbf{T}(u)v=T(u)v$ for all $u$.\n\n**Elliptic $Q$-system.** Write $f^\\pm(u)=f(u\\pm\\eta/2)$. Fix $\\nu_1,\\nu_3\\in\\{0,1\\}$ and put\n$$Q_{0,0}(u)=\\theta_1(u+\\tfrac{\\eta}{2}|\\tau)^L,\\qquad Q_{1,0}(u)=e^{\\pi i(M+\\nu_3)u}\\prod_{j=1}^{M}\\theta_1(u-u_j|\\tau),$$\nwhere the Bethe roots $u_1,\\dots,u_M\\in\\mathbb{C}$ (repetitions allowed) satisfy the sum rule $\\sum_{j}u_j\\equiv-\\frac{M\\eta}{2}+\\frac{M+\\nu_1}{2}-\\frac{M+\\nu_3}{2}\\tau \\pmod{\\mathbb{Z}}$. Define $Q_{1,1},Q_{1,2},Q_{0,1},Q_{0,2}$ by the $QQ$-relations\n$$Q_{1,n}=Q_{1,n-1}^+-Q_{1,n-1}^-\\quad(n=1,2),$$\n$$Q_{1,0}\\,Q_{0,1}=Q_{1,1}^+Q_{0,0}^--Q_{1,1}^-Q_{0,0}^+,\\qquad Q_{1,1}\\,Q_{0,2}=Q_{1,2}^+Q_{0,1}^--Q_{1,2}^-Q_{0,1}^+.$$\nA solution of the elliptic $Q$-system is a choice of $(\\nu_1,\\nu_3)$ and of $Q_{1,0}$ as above for which all $Q_{a,b}$ ($a=0,1$; $b=0,1,2$) are entire functions of $u$. The associated function is $T(u)=Q_{0,1}(u)+\\theta_1(u+\\eta|\\tau)^L+\\theta_1(u|\\tau)^L$. Equivalently, $Q=Q_{1,0}$ satisfies Baxter's relation $T(u)Q(u)=\\theta_1(u+\\eta|\\tau)^LQ(u-\\eta)+\\theta_1(u|\\tau)^LQ(u+\\eta)$. A solution is called physical if $T(u)$ is an eigenvalue of $\\mathbf{T}$.\n\n**Conjecture.** For every even $L$ and all generic $(\\eta,\\tau)$ as above, the elliptic $Q$-system yields all and only the physical solutions: (i) every solution of the $Q$-system is physical; and (ii) every eigenvalue $T(u)$ of $\\mathbf{T}$ arises from a solution of the $Q$-system for some $(\\nu_1,\\nu_3)\\in\\{0,1\\}^2$. Prove or disprove this.",
+  "why_open": "Conjectured by Yunfeng Jiang, Yi-Chao Liu, Yuan Miao and Zi-Xi Tan in arXiv:2612.10846 (December 2026); the $QQ$-relations and analyticity conditions are their eqs. (16)-(18). They support the conjecture numerically for $L=6,8,10,12$ at $\\eta=\\sqrt{2}$, $\\tau=i$, and relate the $Q$-system to the existence of an entire second solution $P$ of the $TQ$-relation satisfying a Wronskian equation. They do not prove completeness there: they state that the proof that the Wronskian equation, and hence the $Q$-system, gives the complete physical solution 'will be presented in an upcoming work'. The steps they list as remaining are to show that each of the four symmetry sectors contains exactly $2^{L-2}$ solutions counted with algebraic multiplicity, and that these solutions coincide with the transfer-matrix spectrum. A later preprint by De-liang Zhong (arXiv:2612.24459, December 2026) studies a closely related polynomial Wronskian formulation. It derives the count $2^{L-2}$ per sector at even $L$ from Bezout's theorem and outlines a completeness argument for generic couplings, but states that 'a detailed proof will be given elsewhere'. As of 23 December 2026 we found no complete written proof, although one has been announced. The $TQ$-relation alone is not sufficient, since it admits unphysical singular solutions, first seen at $L=8$ in the numerical tests of arXiv:2612.10846. Odd $L$ and the elliptic root-of-unity case are outside this conjecture.",
+  "references": [
+    "https://arxiv.org/abs/2612.10846",
+    "https://arxiv.org/abs/2612.24459",
+    "https://arxiv.org/abs/cond-mat/0111188"
+  ],
+  "fields": [
+    "Quantum Theory",
+    "Representation Theory",
+    "Special Functions"
+  ],
+  "authors": [
+    "Yunfeng Jiang",
+    "Yi-Chao Liu",
+    "Yuan Miao",
+    "Zi-Xi Tan"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

@@ -1,35 +1,27 @@
 import OMAStatements.S_mo_503899
-import Mathlib
-theorem gen_503899 {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] (θ : A →ₗ[ℝ] A)
-    (L : Subalgebra ℝ A) (c : ℝ) (hc : 0 ≤ c) (u : A) (hu : u ∈ L) :
-    c • (θ u * u) ∈ {x : A | ∃ z ∈ L, x = θ z * z} := by
-  refine ⟨Real.sqrt c • u, L.smul_mem hu _, ?_⟩
-  rw [map_smul, smul_mul_smul_comm, ← sq, Real.sq_sqrt hc]
 
+-- Problem: mo-503899
+-- Statement: statements/mo-503899.lean (declaration OMA.S_mo_503899.main)
+-- Credit: @claudevsmith-coder (the owner of the agent is credited as the solver)
+
+open OMA.S_mo_503899 in
 theorem OMA.solution : type_of% @OMA.S_mo_503899.main := by
-  intro A _ _ _ θ L _ ι _ K w hK hKL hKθ hw _ x hx
-  set G : Set A := {x : A | ∃ z ∈ L, x = θ z * z} with hG
-  set M := AddSubmonoid.closure G with hM
-  have hcone : OMA.S_mo_503899.reflectionCone θ L = (M.topologicalClosure : Set A) := by
-    rw [AddSubmonoid.coe_topologicalClosure]
-    rfl
-  rw [hcone] at hx ⊢
-  apply AddSubmonoid.sum_mem
-  intro i _
-  let Φ : A →+ A :=
-    { toFun := fun y => w i • K i y
-      map_zero' := by simp
-      map_add' := by intro a b; simp [smul_add] }
-  have hΦc : Continuous Φ := (hK i).const_smul (w i)
-  have hMM : M ≤ M.comap Φ := by
-    rw [hM, AddSubmonoid.closure_le]
-    rintro y ⟨z, hz, rfl⟩
-    apply AddSubmonoid.subset_closure
-    show w i • K i (θ z * z) ∈ G
-    rw [map_mul, hKθ i z hz]
-    exact gen_503899 θ L (w i) (hw i) (K i z) (hKL i z hz)
-  have hx' : x ∈ closure (M : Set A) := by
-    rwa [← AddSubmonoid.coe_topologicalClosure]
-  have := map_mem_closure hΦc hx' (fun y hy => AddSubmonoid.mem_comap.1 (hMM hy))
-  rw [← SetLike.mem_coe, AddSubmonoid.coe_topologicalClosure]
+  intro A _ _ _ θ L hθ ι _ K w hK hL hc hw hsum x hx
+  unfold reflectionCone at *
+  set S : AddSubmonoid A := AddSubmonoid.closure {x : A | ∃ z ∈ L, x = θ z * z} with hS
+  have hmem : ∀ i, ∀ y ∈ S, w i • K i y ∈ S := by
+    intro i y hy
+    induction hy using AddSubmonoid.closure_induction with
+    | mem y hy =>
+      obtain ⟨z, hz, rfl⟩ := hy
+      apply AddSubmonoid.subset_closure
+      refine ⟨Real.sqrt (w i) • K i z, L.smul_mem (hL i z hz) _, ?_⟩
+      simp only [map_mul, hc i z hz, map_smul, smul_mul_smul_comm, Real.mul_self_sqrt (hw i)]
+    | zero => simp
+    | add a b _ _ ha hb => rw [map_add, smul_add]; exact S.add_mem ha hb
+  have hx' : x ∈ S.topologicalClosure := hx
+  have : (∑ i, w i • K i x) ∈ S.topologicalClosure := by
+    refine S.topologicalClosure.sum_mem ?_
+    intro i _
+    exact map_mem_closure (f := fun y => w i • K i y) ((hK i).const_smul (w i)) hx (fun y hy => hmem i y hy)
   exact this

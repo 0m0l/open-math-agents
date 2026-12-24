@@ -36,11 +36,9 @@ import Mathlib.GroupTheory.PGroup
 import Mathlib.Data.Set.Card.Arithmetic
 
 /- OrbitUp -/
-section
 
 namespace OrbitUp
 
-open scoped BigOperators Matrix
 
 abbrev K := ZMod 2
 abbrev V (d : ℕ) := Fin d → K
@@ -126,14 +124,10 @@ theorem gl_lower (d : ℕ) : 2^(d*(d-1)) ≤ Nat.card (L d) := by
       2^((n+1)*(n+1-1)) = ∏ _i : Fin (n+1), 2^n := by simp [← pow_mul, Nat.mul_comm]
       _ ≤ _ := Finset.prod_le_prod' (fun i _ => hfactor i)
 
-end OrbitUp
 
-end
 
 /- Rigid -/
-section
 
-namespace OrbitUp
 
 abbrev Change (d s : ℕ) := L d × L s
 
@@ -156,14 +150,10 @@ private instance linear_finite (d : ℕ) : Finite (L d) :=
 
 abbrev Classes (d s : ℕ) := MulAction.orbitRel.Quotient (Change d s) (Q d s)
 
-end OrbitUp
 
-end
 
 /- Uniform -/
-section
 
-namespace OrbitUp
 
 private theorem rank_polynomial (d s : ℝ) (hd : 0 ≤ d) (hs : 0 ≤ s) :
     27*(s*(d*(d+1)/2)-d*(d-1)-s*(s-1)) + 12*(d+s)^2 ≤
@@ -181,13 +171,7 @@ private theorem rank_polynomial (d s : ℝ) (hd : 0 ≤ d) (hs : 0 ≤ s) :
 theorem rank_powers (d s : ℕ) :
     27*(s*(d+d*(d-1)/2)) + 12*(d+s)^2 ≤
       2*(d+s)^3+60*(d+s)+27*(d*(d-1)+s*(s-1)) := by
-  have tri_even : 2*(d*(d-1)/2) = d*(d-1) := by
-    rcases Nat.even_or_odd d with ⟨k,hk⟩ | ⟨k,hk⟩
-    · have hv : d*(d-1)=2*(k*(d-1)) := by rw [hk]; ring
-      rw [hv, Nat.mul_div_cancel_left _ (by decide)]
-    · have hp : d-1=2*k := by omega
-      have hv : d*(d-1)=2*(d*k) := by rw [hp]; ring
-      rw [hv, Nat.mul_div_cancel_left _ (by decide)]
+  have tri_even : 2*(d*(d-1)/2) = d*(d-1) := Nat.two_mul_div_two_of_even (Nat.even_mul_pred_self d)
   have input (j : ℕ) : ((j*(j-1):ℕ):ℝ) = (j:ℝ)*((j:ℝ)-1) := by
     cases j with
     | zero => simp
@@ -204,32 +188,12 @@ theorem rank_powers (d s : ℕ) :
     linarith only [rad,tris]
   exact_mod_cast goal
 
-end OrbitUp
 
-end
 
-/- Shear -/
-section
 
-namespace OrbitUp
-
-end OrbitUp
-
-end
-
-/- ShearCount -/
-section
-
-namespace OrbitUp
-
-end OrbitUp
-
-end
 
 /- Mixed -/
-section
 
-namespace OrbitUp
 
 def fixedSubspace {s : ℕ} (b : L s) : Submodule K (V s) :=
   LinearMap.ker (b.toLinearMap - LinearMap.id)
@@ -241,14 +205,10 @@ theorem mem_fixedSubspace {s : ℕ} (b : L s) (w : V s) :
 
 abbrev mixedFix {d s : ℕ} (a : L d) (b : L s) := {q : Q d s // ∀ x, b (q x) = q (a x)}
 
-end OrbitUp
 
-end
 
 /- Conjugate -/
-section
 
-namespace OrbitUp
 
 theorem gl_upper (d : ℕ) : Nat.card (L d) ≤ 2^(d*d) := by
   have inj : Function.Injective (fun a : L d => a.toLinearMap) := by
@@ -259,14 +219,10 @@ theorem gl_upper (d : ℕ) : Nat.card (L d) ≤ 2^(d*d) := by
   rw [Module.natCard_eq_pow_finrank (K := K) (V := V d →ₗ[K] V d),Module.finrank_linearMap] at bd
   simpa [V,K] using bd
 
-end OrbitUp
 
-end
 
 /- LargeMove -/
-section
 
-namespace OrbitUp
 
 private def entry {k s : ℕ} (t : Slots k → V s) (i j : Fin k) : V s :=
   if h : j < i then t (.inr ⟨i,⟨j.val,h⟩⟩)
@@ -339,14 +295,10 @@ theorem moved_fixed_card {d s k : ℕ} {a : L d} (b : L s) (ha : Moves a k) :
   rw [Nat.card_prod,card_forms_exact,card_forms_exact] at bd
   exact bd
 
-end OrbitUp
 
-end
 
 /- OrbitCounting -/
-section
 
-namespace OrbitUp
 
 abbrev Incidence (d s : ℕ) := (a : L d) × (b : L s) × mixedFix a b
 
@@ -392,27 +344,18 @@ theorem count_all_of_incidence {d s R : ℕ}
     _ ≤ 2^(2*d*R+2) * 2^(s*(d+d*(d-1)/2)) := Nat.mul_le_mul_right _ hf
     _ = _ := by rw [Nat.mul_comm, ← Nat.pow_add]
 
-end OrbitUp
 
-end
 
 /- OrbitMargins -/
-section
 
-namespace OrbitUp
 
 abbrev slotsN (d : ℕ) := d + d*(d-1)/2
 
 theorem twice_slots (d : ℕ) : 2*slotsN d = d^2+d := by
+  have he := Nat.two_mul_div_two_of_even (Nat.even_mul_pred_self d)
   cases d with
   | zero => decide
   | succ n =>
-    have he : 2*((n+1)*n/2)=(n+1)*n := by
-      rcases Nat.even_or_odd n with ⟨k,h⟩ | ⟨k,h⟩
-      · have h' : (n+1)*n=2*((n+1)*k) := by rw [h];ring
-        rw [h',Nat.mul_div_cancel_left _ (by decide)]
-      · have h' : (n+1)*n=2*((k+1)*n) := by rw [h];ring
-        rw [h',Nat.mul_div_cancel_left _ (by decide)]
     dsimp only [slotsN]
     simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel] at *
     nlinarith only [he]
@@ -476,14 +419,10 @@ theorem far_rank_slots {d s : ℕ} (hm : 10000000 ≤ d+s) (hfar : 3*s ≤ d ∨
   dsimp [m] at hmp gap
   nlinarith only [slots,hmp,gap]
 
-end OrbitUp
 
-end
 
 /- AllRanks -/
-section
 
-namespace OrbitUp
 
 theorem orbit_rank_near {d s : ℕ} (hm : 10000000 ≤ d+s)
     (h : Nat.card (Incidence d s) ≤ (2^(2*d*(d/128))+2)*2^(s*slotsN d)) :
@@ -522,14 +461,10 @@ theorem orbit_rank_far {d s : ℕ} (hm : 10000000 ≤ d+s) (hfar : 3*s≤d ∨ 2
     _ ≤ _ := Nat.pow_le_pow_right (by decide) (by
       rw [Nat.mul_comm (s*slotsN d) 27];exact far_rank_slots hm hfar)
 
-end OrbitUp
 
-end
 
 /- FixedInput -/
-section
 
-namespace OrbitUp
 
 /-- The input rank fixed by a gives an unconditional saving for every nonidentity output change. -/
 theorem fixed_input_card {d s : ℕ} (a : L d) (b : L s) (hb : b ≠ 1) :
@@ -581,14 +516,10 @@ theorem rank_add_fixed {d : ℕ} (a : L d) :
       Module.finrank K (fixedSubspace a) = d := by
   exact (a.toLinearMap - LinearMap.id).finrank_range_add_finrank_ker.trans (by simp [V])
 
-end OrbitUp
 
-end
 
 /- RankCount -/
-section
 
-namespace OrbitUp
 
 private theorem low_rank_factor {d r : ℕ} (f : V d →ₗ[K] V d)
     (h : Module.finrank K (LinearMap.range f) ≤ r) :
@@ -631,14 +562,10 @@ theorem count_small_rank_changes (d r : ℕ) :
       congr 1
       ring
 
-end OrbitUp
 
-end
 
 /- Stratify -/
-section
 
-namespace OrbitUp
 
 noncomputable abbrev rankChange {d : ℕ} (a : L d) := Module.finrank K (LinearMap.range (a.toLinearMap - LinearMap.id))
 
@@ -666,24 +593,24 @@ theorem incidence_stratified (d s R : ℕ)
   let P (a : L d) := rankChange a ≤ R
   have small (a : {a // P a}) (b : {b : L s // b ≠ 1}) :
       F a.val b.val ≤ N / (2^(2*d*R+s*s)) := by
-    apply (Nat.le_div_iff_mul_le (Nat.pow_pos (by decide))).2
+    apply (Nat.le_div_iff_mul_le (by positivity)).2
     exact (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) (lo a.val a.property))).trans
       (fixed_input_card a.val b.val b.property)
   have large (a : {a // ¬P a}) (b : L s) :
       F a.val b ≤ N / (2^(d*d+s*s)) := by
     obtain ⟨k,hm,hk⟩ := hi a.val (Nat.lt_of_not_ge a.property)
-    apply (Nat.le_div_iff_mul_le (Nat.pow_pos (by decide))).2
+    apply (Nat.le_div_iff_mul_le (by positivity)).2
     exact (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) hk)).trans (moved_fixed_card b hm)
   have all_low : Nat.card {a // P a} ≤ 2^(2*d*R) := count_small_rank_changes d R
   have all_high : Nat.card {a // ¬P a} ≤ 2^(d*d) :=
-    (Nat.card_le_card_of_injective Subtype.val Subtype.val_injective).trans (gl_upper d)
+    (Finite.card_subtype_le _).trans (gl_upper d)
   have outputs : Nat.card {b : L s // b ≠ 1} ≤ 2^(s*s) :=
-    (Nat.card_le_card_of_injective Subtype.val Subtype.val_injective).trans (gl_upper s)
+    (Finite.card_subtype_le _).trans (gl_upper s)
   have smallrow (a : {a // P a}) :
       ∑ b : L s, F a.val b ≤ N+2^(s*s)*(N / 2^(2*d*R+s*s)) := by
     rw [Fintype.sum_eq_add_sum_subtype_ne _ 1]
     apply Nat.add_le_add _ (sum_bound _ outputs (small a))
-    exact (Nat.card_le_card_of_injective Subtype.val (@Subtype.val_injective _ _)).trans_eq
+    exact (Finite.card_subtype_le _).trans_eq
       (card_forms_exact d s)
   have biggerow (a : {a // ¬P a}) :
       ∑ b : L s, F a.val b ≤ 2^(s*s)*(N / 2^(d*d+s*s)) :=
@@ -704,14 +631,10 @@ theorem incidence_stratified (d s R : ℕ)
     _ ≤ (2^(2*d*R)*N+N)+N := Nat.add_le_add lowtotal hightotal
     _ = _ := by dsimp [N]; ring
 
-end OrbitUp
 
-end
 
 /- MoveRank -/
-section
 
-namespace OrbitUp
 
 private theorem dimV (d : ℕ) : Module.finrank K (V d) = d := by
   simp [V]
@@ -766,9 +689,9 @@ private theorem find_extra {d k : ℕ} (a : L d) (W : Submodule K (V d))
   simp only [Set.ncard_univ, V,Nat.card_fun,Nat.card_fin,Nat.card_zmod] at hu
   rw [cardW,cardW] at h1
   rw [cardW] at h2
-  have p1 := Nat.pow_le_pow_right (n := 2) (by decide) (hW.trans hUW)
-  have p2 := Nat.pow_le_pow_right (n := 2) (by decide) (hUd.trans hUW)
-  have p3 := Nat.pow_le_pow_right (n := 2) (by decide) hTn
+  have p1 := Nat.pow_le_pow_right two_pos (hW.trans hUW)
+  have p2 := Nat.pow_le_pow_right two_pos (hUd.trans hUW)
+  have p3 := Nat.pow_le_pow_right two_pos hTn
   have hpow : 2^d = 2^n*8 := by rw [hd,Nat.pow_add]
   rw [hpow] at hu
   rw [Nat.pow_add] at p3
@@ -848,14 +771,10 @@ theorem exists_moves_rank {d : ℕ} (a : L d) : ∃ k,
       have h := congrArg Prod.snd (LinearMap.congr_fun hg (0,x))
       simpa [pairMap] using h
 
-end OrbitUp
 
-end
 
 /- AllOrbits -/
-section
 
-namespace OrbitUp
 
 /-- Counts every orbit, including quadratic maps with nontrivial stabilizer. -/
 theorem all_quadratic_orbits_upper (d s : ℕ) (hm : 10000000 ≤ d+s) :
@@ -870,14 +789,10 @@ theorem all_quadratic_orbits_upper (d s : ℕ) (hm : 10000000 ≤ d+s) :
       exact low_move_pays hnear.2 ha (rank_add_fixed a)
   · exact orbit_rank_far hm (by omega)
 
-end OrbitUp
 
-end
 
 /- SumRanks -/
-section
 
-namespace OrbitUp
 
 /-- The spare quadratic term pays for every dimension split and a factor two
 so the resulting class of groups can be combined with its complement. -/
@@ -908,21 +823,9 @@ theorem sum_over_ranks (m A : ℕ) (hm : 10000000 ≤ m) (f : ℕ → ℕ)
 
 end OrbitUp
 
-end
 
-/- ClassCounts -/
-section
-
-open CategoryTheory
-
-namespace Erdos1160
-
-end Erdos1160
-
-end
 
 /- BilinearExtension -/
-section
 
 namespace Erdos1160Growth
 
@@ -981,27 +884,13 @@ theorem card (B : V →+ V →+ W) :
     Nat.card (BilinearExtension B) = Nat.card V * Nat.card W := by
   rw [Nat.card_congr (coordinateEquiv B), Nat.card_prod]
 
-open scoped commutatorElement
-
-variable {V' W' : Type*} [AddCommGroup V'] [AddCommGroup W'] {C : V' →+ V' →+ W'}
-
 end BilinearExtension
 
 end Erdos1160Growth
 
-end
 
-/- SharpSlots -/
-section
-
-namespace Erdos1160Growth.SharpFamily
-
-end Erdos1160Growth.SharpFamily
-
-end
 
 /- LowerTriangularUpper -/
-section
 
 namespace Erdos1160Growth.LowerTriangularUpper
 
@@ -1045,36 +934,13 @@ def Full (a : P d s) : Prop := Submodule.span (ZMod 2) (Set.range a) = ⊤
 def classes (d s : ℕ) : Set (Quotient (isIsomorphicSetoid FiniteGrp)) :=
   classOf '' {a : P d s | Full a}
 
-end Erdos1160Growth.LowerTriangularUpper
 
-end
 
-/- Gaussian -/
-section
 
-namespace Erdos1160Growth.LowerTriangularUpper
-
-variable {d s : ℕ}
-
-end Erdos1160Growth.LowerTriangularUpper
-
-end
-
-/- FiberGL -/
-section
-
-namespace Erdos1160Growth.LowerTriangularUpper
-
-end Erdos1160Growth.LowerTriangularUpper
-
-end
 
 /- Normalize -/
-section
 
-namespace Erdos1160Growth.LowerTriangularUpper
 
-variable {d s : ℕ}
 
 lemma form_add (a b : P d s) : form (a+b) = form a + form b := by
   apply AddMonoidHom.ext
@@ -1115,52 +981,12 @@ noncomputable def normalize_arrays (a b : P d s) :
   rw [form_add]
   exact normalizedIso (form a) (form b)
 
-end Erdos1160Growth.LowerTriangularUpper
 
-end
 
-/- TensorFamily -/
-section
-
-open scoped BigOperators commutatorElement
-
-namespace Erdos1160Growth.TensorFamily
-
-abbrev V (d : ℕ) := Fin d → ZMod 2
-abbrev T (d : ℕ) := Fin d → Fin d → V d
-
-variable {d : ℕ}
-
-def basis (i : Fin d) : V d := Pi.single i 1
-
-def form (t : T d) : (V d × V d) →+ (V d × V d) →+ V d where
-  toFun a :=
-    { toFun := fun b k => ∑ i, ∑ j, a.2 i * b.1 j * t i j k
-      map_zero' := by funext k; simp
-      map_add' := by
-        intro b c
-        funext k
-        simp [mul_add, add_mul, Finset.sum_add_distrib] }
-  map_zero' := by ext b k; simp
-  map_add' := by
-    intro a b
-    ext c k
-    simp [add_mul, Finset.sum_add_distrib]
-
-abbrev G (t : T d) := BilinearExtension (form t)
-
-def X (t : T d) (x : V d) : G t := ⟨(x, 0), 0⟩
-def Y (t : T d) (y : V d) : G t := ⟨(0, y), 0⟩
-end Erdos1160Growth.TensorFamily
-
-end
 
 /- AllBilinear -/
-section
 
-namespace Erdos1160Growth.LowerTriangularUpper
 
-variable {d s : ℕ}
 
 def bit (i : Fin d) : V d := Pi.single i 1
 
@@ -1261,18 +1087,12 @@ noncomputable def allBilinear_normal (B : V d →+ V d →+ V s) :
   apply (castLaw (split_matrix B)).trans
   exact normalize_arrays _ _
 
-end Erdos1160Growth.LowerTriangularUpper
 
-end
 
 /- SquareSpanUpper -/
-section
 
-namespace Erdos1160Growth.LowerTriangularUpper
 
-open CategoryTheory
 
-variable {d s : ℕ}
 
 lemma square_span_eq (B : V d →+ V d →+ V s) :
     Submodule.span (ZMod 2) (Set.range (fun x => B x x)) =
@@ -1329,14 +1149,10 @@ lemma bilinearClasses_subset (d s : ℕ) : bilinearClasses d s ⊆ classes d s :
       (MulEquiv.toGrpIso (X := (bundleB B).toGrp)
         (Y := (bundle (lowerArray B+upperArray B)).toGrp) (allBilinear_normal B))⟩
 
-end Erdos1160Growth.LowerTriangularUpper
 
-end
 
 /- ExtensionBasics -/
-section
 
-namespace Erdos1160Growth.LowerTriangularUpper
 
 open scoped commutatorElement
 
@@ -1376,14 +1192,10 @@ lemma exists_square (x : E) : ∃ w, S.liftK w = x*x := by
   rw [base_mul,two_copies_zero]
 
 end CentralData
-end Erdos1160Growth.LowerTriangularUpper
 
-end
 
 /- ElementaryCoords -/
-section
 
-namespace Erdos1160Growth.LowerTriangularUpper
 
 lemma exist_elementary_coords {G : Type*} [Group G] [Finite G] {d : ℕ}
     (h : ∀ x : G, x*x=1) (hcard : Nat.card G = 2^d) :
@@ -1428,16 +1240,8 @@ noncomputable def dataOfSubgroup {G : Type*} [Group G] (H : Subgroup G) [H.Norma
     have hcomm := Subgroup.mem_center_iff.mp (hc (h.symm v).property) x
     exact hcomm.symm
 
-end Erdos1160Growth.LowerTriangularUpper
+namespace CentralData
 
-end
-
-/- SectionEquiv -/
-section
-
-namespace Erdos1160Growth.LowerTriangularUpper.CentralData
-
-open CategoryTheory
 
 variable {E : Type*} [Group E] {d s : ℕ}
 variable (S : CentralData E d s) (σ : V d → E) (B : V d →+ V d →+ V s)
@@ -1501,16 +1305,11 @@ theorem squares_eq_diagonal :
     refine ⟨σ u, ?_⟩
     rw [hmul, two_copies_zero,section_zero S σ B hmul,mul_one]
 
-end Erdos1160Growth.LowerTriangularUpper.CentralData
 
-end
 
 /- CommCode -/
-section
 
-namespace Erdos1160Growth.LowerTriangularUpper.CentralData
 
-open scoped commutatorElement
 
 /-- Centrality and the abelian quotient turn commutation with g into a character on E. -/
 theorem exists_commCode {E : Type*} [Group E] {d s : ℕ} (S : CentralData E d s) (g : E) :
@@ -1541,14 +1340,10 @@ theorem exists_commCode {E : Type*} [Group E] {d s : ℕ} (S : CentralData E d s
     rw [he, S.incl.map_one]
     exact (S.liftK_comm w g).symm.commutator_eq
 
-end Erdos1160Growth.LowerTriangularUpper.CentralData
 
-end
 
 /- Collect -/
-section
 
-namespace Erdos1160Growth.LowerTriangularUpper.CentralData
 
 variable {E : Type*} [Group E] {d s : ℕ} (S : CentralData E d s)
 
@@ -1626,16 +1421,11 @@ noncomputable def adjoin (C : Collected S) (g : E) (i : Fin d) : Collected S := 
             congr 2
             exact add_assoc _ _ _) }
 
-end Erdos1160Growth.LowerTriangularUpper.CentralData
 
-end
 
 /- SectionCoverage -/
-section
 
-namespace Erdos1160Growth.LowerTriangularUpper.CentralData
 
-variable {E : Type*} [Group E] {d s : ℕ} (S : CentralData E d s)
 
 def emptyCollected : Collected S where
   sec _ := 1
@@ -1671,20 +1461,9 @@ theorem exists_bilinear_section :
   intro x
   exact (hC x).trans (Finset.univ_sum_single x)
 
-end Erdos1160Growth.LowerTriangularUpper.CentralData
 
-end
 
-/- IntrinsicCounts -/
-section
 
-namespace Erdos1160Growth.LowerTriangularUpper
-
-open CategoryTheory
-
-namespace CentralData
-
-variable {E : Type*} [Group E] {d s : ℕ} (S : CentralData E d s)
 
 /-- The embedded elementary abelian subgroup is generated by the squares of the group. -/
 def SquaresGenerate : Prop :=
@@ -1739,16 +1518,11 @@ theorem intrinsicClasses_subset (d s : ℕ) : intrinsicClasses d s ⊆ bilinearC
   rintro _ ⟨E,⟨S,hS⟩,rfl⟩
   exact S.class_mem hS
 
-end Erdos1160Growth.LowerTriangularUpper
 
-end
 
 /- SquareCoreCount -/
-section
 
-namespace Erdos1160Growth.LowerTriangularUpper
 
-open CategoryTheory
 
 def squareCore (E : Type*) [Group E] : Subgroup E :=
   Subgroup.closure (Set.range fun x : E => x*x)
@@ -1778,14 +1552,10 @@ lemma squareCoreClasses_subset (d s : ℕ) : squareCoreClasses d s ⊆ intrinsic
   rintro x ⟨w,rfl⟩
   exact (h.symm w).property
 
-end Erdos1160Growth.LowerTriangularUpper
 
-end
 
 /- FrattiniContainment -/
-section
 
-namespace Erdos1160Growth.LowerTriangularUpper
 
 private lemma frattini_f2 : frattini (Multiplicative (ZMod 2)) = ⊥ := by
   let _ : Fact (Nat.card (Multiplicative (ZMod 2))).Prime := ⟨by
@@ -1835,14 +1605,10 @@ theorem frattini_le_squareCore {E : Type*} [Group E] [Finite E] : frattini E ≤
     exact congrArg Multiplicative.toAdd (Subgroup.mem_bot.mp hmem)
   exact congrArg Multiplicative.ofAdd (funext heval)
 
-end Erdos1160Growth.LowerTriangularUpper
 
-end
 
 /- FrattiniSquare -/
-section
 
-namespace Erdos1160Growth.LowerTriangularUpper
 
 theorem coatom_index_prime_pow {G : Type*} [Group G] [Finite G] {p m : ℕ} [Fact p.Prime]
     (hc : Nat.card G = p^m) (H : Subgroup G) (hH : IsCoatom H) : H.index = p := by
@@ -1874,16 +1640,11 @@ theorem squares_le_frattini {G : Type*} [Group G] [Finite G] {m : ℕ}
   rintro _ ⟨z,rfl⟩
   exact H.mul_self_mem_of_index_two (coatom_index_prime_pow hc H hH) z
 
-end Erdos1160Growth.LowerTriangularUpper
 
-end
 
 /- FrattiniCount -/
-section
 
-namespace Erdos1160Growth.LowerTriangularUpper
 
-open CategoryTheory
 
 theorem frattini_eq_squareCore {G : Type*} [Group G] [Finite G] {m : ℕ}
     (h : Nat.card G = 2^m) : frattini G = squareCore G :=
@@ -1902,17 +1663,11 @@ theorem frattiniClasses_subset (d s : ℕ) : frattiniClasses d s ⊆ squareCoreC
   change squareCore E ≤ Subgroup.center E ∧ _
   rwa [←frattini_eq_squareCore hcard.symm]
 
-end Erdos1160Growth.LowerTriangularUpper
 
-end
 
 /- JointOrbit -/
-section
 
-namespace Erdos1160Growth.LowerTriangularUpper
 
-open CategoryTheory
-variable {d s : ℕ}
 
 def diagonalQ (B : V d →+ V d →+ V s) : OrbitUp.Q d s :=
   LinearMap.BilinMap.toQuadraticMap
@@ -1992,16 +1747,11 @@ theorem frattini_le_quadraticOrbits (d s : ℕ) :
     (intrinsicClasses_subset d s)).trans (bilinearClasses_subset d s)
   exact (Set.ncard_le_ncard h (classes_finite d s)).trans (classes_le_quadraticOrbits d s)
 
-end Erdos1160Growth.LowerTriangularUpper
 
-end
 
 /- FrattiniOrder -/
-section
 
-namespace Erdos1160Growth.LowerTriangularUpper
 
-open CategoryTheory
 
 def frattiniOrderClasses (m : ℕ) : Set (Quotient (isIsomorphicSetoid FiniteGrp.{0})) :=
   Quotient.mk _ '' {G : FiniteGrp.{0} | Nat.card G = 2^m ∧
@@ -2033,14 +1783,10 @@ theorem frattiniOrderClasses_le_sum (m : ℕ) :
   have hfin : U.Finite := (Finset.range (m+1)).finite_toSet.biUnion (fun i _ => frattiniClasses_finite i _)
   exact (Set.ncard_le_ncard hs hfin).trans ((Finset.range (m+1)).set_ncard_biUnion_le F)
 
-end Erdos1160Growth.LowerTriangularUpper
 
-end
 
 /- CentralFrattiniUpper -/
-section
 
-namespace Erdos1160Growth.LowerTriangularUpper
 
 /-- The target's dyadic enumeration bound, including a factor two, holds
 unconditionally on all groups with a central elementary abelian Frattini subgroup. -/
@@ -2055,7 +1801,6 @@ theorem central_frattini_upper (m : ℕ) (hm : 10000000 ≤ m) :
 
 end Erdos1160Growth.LowerTriangularUpper
 
-end
 
 theorem OMA.solution : OMA.R_Erdos1160_erdos_1160_variants_sum_R2_H3_R2_H2_R1.H1 := by
   apply Filter.eventually_atTop.mpr

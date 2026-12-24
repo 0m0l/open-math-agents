@@ -1,222 +1,129 @@
 import OMAStatements.S_mo_513769
 
-open CategoryTheory OMA.S_mo_513769
+open OMA.S_mo_513769
 
-namespace OMA.Mo513769Proof
+namespace OMA.P_mo_513769
 
-private def discreteBoolSketch : CatPo where
-  obj := Discrete Bool
+open CategoryTheory
+
+theorem codisc_po (s : OMA.S_mo_513769.Square (Codiscrete Bool)) :
+    IsPushout s.top s.left s.right s.bottom := by
+  have w : s.top ≫ s.right = s.left ≫ s.bottom := rfl
+  exact IsPushout.of_isColimit (Limits.PushoutCocone.IsColimit.mk (inl := s.right)
+    (inr := s.bottom) w (fun c => (Codiscrete.iso s.br c.pt).hom) (fun _ => rfl) (fun _ => rfl)
+    (fun _ _ _ _ => rfl))
+
+def Dsk : CatPo where
+  obj := Codiscrete Bool
   instCategory := inferInstance
-  J := {s | ∃ b : Discrete Bool, s = S_mo_513769.Square.id b}
-  all_isPushout := by
-    rintro s ⟨b, rfl⟩
-    exact IsPushout.id_horiz (𝟙 b)
-  id_mem := fun b => ⟨b, rfl⟩
+  J := {s | s.tr = s.bl ∧ s.bl = s.br}
+  all_isPushout := fun s _ => codisc_po s
+  id_mem := fun _ => ⟨rfl, rfl⟩
 
-private def inlSketch : terminalSketch ⟶ discreteBoolSketch where
-  functor :=
-    { obj := fun _ => ⟨false⟩
-      map := fun _ => 𝟙 _
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => (Category.comp_id _).symm }
-  map_mem := by
-    rintro s rfl
-    exact ⟨⟨false⟩, rfl⟩
-
-private def inrSketch : terminalSketch ⟶ discreteBoolSketch where
-  functor :=
-    { obj := fun _ => ⟨true⟩
-      map := fun _ => 𝟙 _
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => (Category.comp_id _).symm }
-  map_mem := by
-    rintro s rfl
-    exact ⟨⟨true⟩, rfl⟩
-
-private def copairBool {Y : CatPo} (f g : terminalSketch ⟶ Y) : discreteBoolSketch ⟶ Y where
-  functor :=
-    { obj := fun b => if b.as then g.functor.obj ⟨PUnit.unit⟩ else f.functor.obj ⟨PUnit.unit⟩
-      map := fun {a b} u =>
-        eqToHom (congrArg
-          (fun x : Bool =>
-            if x then g.functor.obj ⟨PUnit.unit⟩ else f.functor.obj ⟨PUnit.unit⟩)
-          (Discrete.eq_of_hom (show (⟨a.as⟩ : Discrete Bool) ⟶ ⟨b.as⟩ from u)))
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => by simp }
-  map_mem := by
-    rintro s ⟨b, rfl⟩
-    exact Y.id_mem _
-
-private lemma catPoHom_ext {A B : CatPo} {f g : CatPo.Hom A B} (h : f.functor = g.functor) :
-    f = g := by
-  cases f; cases g; dsimp at h; subst h; rfl
-
-private lemma discretePUnit_hom_eq_id (u : (⟨PUnit.unit⟩ : Discrete PUnit.{1}) ⟶ ⟨PUnit.unit⟩) :
-    u = 𝟙 _ := by
-  rcases u with ⟨⟨_⟩⟩
-  rfl
-
-private lemma inl_copairBool {Y : CatPo} (f g : terminalSketch ⟶ Y) :
-    inlSketch ≫ copairBool f g = f := by
-  apply catPoHom_ext
-  refine CategoryTheory.Functor.ext (h_obj := fun ⟨⟨⟩⟩ => rfl) fun a b u => ?_
-  rcases a with ⟨⟨⟩⟩
-  rcases b with ⟨⟨⟩⟩
-  rw [discretePUnit_hom_eq_id u]
-  change (copairBool f g).functor.map (𝟙 ⟨false⟩) =
-    𝟙 _ ≫ f.functor.map (𝟙 ⟨PUnit.unit⟩) ≫ 𝟙 _
-  rw [Category.id_comp, Category.comp_id]
-  exact (f.functor.map_id ⟨PUnit.unit⟩).symm
-
-private lemma inr_copairBool {Y : CatPo} (f g : terminalSketch ⟶ Y) :
-    inrSketch ≫ copairBool f g = g := by
-  apply catPoHom_ext
-  refine CategoryTheory.Functor.ext (h_obj := fun ⟨⟨⟩⟩ => rfl) fun a b u => ?_
-  rcases a with ⟨⟨⟩⟩
-  rcases b with ⟨⟨⟩⟩
-  rw [discretePUnit_hom_eq_id u]
-  change (copairBool f g).functor.map (𝟙 ⟨true⟩) =
-    𝟙 _ ≫ g.functor.map (𝟙 ⟨PUnit.unit⟩) ≫ 𝟙 _
-  rw [Category.id_comp, Category.comp_id]
-  exact (g.functor.map_id ⟨PUnit.unit⟩).symm
-
-private abbrev W : Type := WreathObj (Discrete PUnit.{1})
-
-private def wZero : W := ⟨0, Fin.elim0⟩
-
-private def wOne : W := ⟨1, fun _ => ⟨PUnit.unit⟩⟩
-
-private noncomputable def prodLeftFunctor : W ⥤ W × W where
-  obj x := (x, wZero)
-  map f := (f, 𝟙 wZero)
-  map_id _ := rfl
-  map_comp _ _ := Prod.ext rfl (Category.comp_id _).symm
-
-private noncomputable def prodRightFunctor : W ⥤ W × W where
-  obj x := (wZero, x)
-  map f := (𝟙 wZero, f)
-  map_id _ := rfl
-  map_comp _ _ := Prod.ext (Category.comp_id _).symm rfl
-
-private lemma isPushout_prod {C D : Type*} [Category C] [Category D]
-    {z₁ x₁ y₁ p₁ : C} {t₁ : z₁ ⟶ x₁} {l₁ : z₁ ⟶ y₁} {r₁ : x₁ ⟶ p₁} {b₁ : y₁ ⟶ p₁}
-    {z₂ x₂ y₂ p₂ : D} {t₂ : z₂ ⟶ x₂} {l₂ : z₂ ⟶ y₂} {r₂ : x₂ ⟶ p₂} {b₂ : y₂ ⟶ p₂}
-    (h₁ : IsPushout t₁ l₁ r₁ b₁) (h₂ : IsPushout t₂ l₂ r₂ b₂) :
-    IsPushout (P := (p₁, p₂)) (Z := (z₁, z₂)) (X := (x₁, x₂)) (Y := (y₁, y₂))
-      (t₁, t₂) (l₁, l₂) (r₁, r₂) (b₁, b₂) := by
-  let ft : (z₁, z₂) ⟶ (x₁, x₂) := (t₁, t₂)
-  let fl : (z₁, z₂) ⟶ (y₁, y₂) := (l₁, l₂)
-  let fr : (x₁, x₂) ⟶ (p₁, p₂) := (r₁, r₂)
-  let fb : (y₁, y₂) ⟶ (p₁, p₂) := (b₁, b₂)
-  have hcomm : ft ≫ fr = fl ≫ fb := Prod.ext h₁.w h₂.w
-  refine IsPushout.of_isColimit (c := Limits.PushoutCocone.mk fr fb hcomm) ?_
-  refine Limits.PushoutCocone.IsColimit.mk hcomm
-    (fun s => (h₁.desc s.inl.1 s.inr.1 (congrArg Prod.fst s.condition),
-      h₂.desc s.inl.2 s.inr.2 (congrArg Prod.snd s.condition)))
-    (fun s => Prod.ext (h₁.inl_desc _ _ _) (h₂.inl_desc _ _ _))
-    (fun s => Prod.ext (h₁.inr_desc _ _ _) (h₂.inr_desc _ _ _))
-    (fun s m hml hmr => Prod.ext
-      (h₁.hom_ext
-        (by rw [IsPushout.inl_desc]; exact congrArg Prod.fst hml)
-        (by rw [IsPushout.inr_desc]; exact congrArg Prod.fst hmr))
-      (h₂.hom_ext
-        (by rw [IsPushout.inl_desc]; exact congrArg Prod.snd hml)
-        (by rw [IsPushout.inr_desc]; exact congrArg Prod.snd hmr)))
-
-private noncomputable def counterSketch : CatPo where
-  obj := W × W
+def Xsk : CatPo where
+  obj := Codiscrete Bool
   instCategory := inferInstance
-  J := {q | (∃ s ∈ (deltaWreathSketch terminalSketch).J, q = s.map prodLeftFunctor) ∨
-    (∃ s ∈ (deltaWreathSketch terminalSketch).J, q = s.map prodRightFunctor) ∨
-    (∃ p : W × W, q = S_mo_513769.Square.id p)}
-  all_isPushout := by
-    rintro q (⟨s, hs, rfl⟩ | ⟨s, hs, rfl⟩ | ⟨p, rfl⟩)
-    · exact isPushout_prod ((deltaWreathSketch terminalSketch).all_isPushout s hs)
-        (IsPushout.id_horiz (𝟙 wZero))
-    · exact isPushout_prod (IsPushout.id_horiz (𝟙 wZero))
-        ((deltaWreathSketch terminalSketch).all_isPushout s hs)
-    · exact IsPushout.id_horiz (𝟙 p)
-  id_mem := fun p => Or.inr (Or.inr ⟨p, rfl⟩)
+  J := {s | s.tl = s.tr ∧ s.tr = s.bl ∧ s.bl = s.br}
+  all_isPushout := fun s _ => codisc_po s
+  id_mem := fun _ => ⟨rfl, rfl, rfl⟩
 
-private noncomputable def counterPoint : terminalSketch ⟶ counterSketch where
+def Dhom : terminalSketch ⟶ Dsk where
+  functor := Codiscrete.functor (fun _ => false)
+  map_mem := fun _ _ => ⟨rfl, rfl⟩
+
+def D : CatPoPointed := Under.mk Dhom
+
+def cK : CoCatObj D where
+  functor := Codiscrete.functor (fun _ => false)
+  obj_zero := rfl
+  segal := fun _ _ => ⟨rfl, rfl⟩
+
+def cG : CoCatObj D where
+  functor := Codiscrete.functor (fun k => decide (k.len ≠ 0))
+  obj_zero := rfl
+  segal := fun m n => by
+    refine ⟨?_, ?_⟩
+    · show Codiscrete.mk (decide ((SimplexCategory.mk (m + 1)).len ≠ 0)) =
+        Codiscrete.mk (decide ((SimplexCategory.mk (n + 1)).len ≠ 0))
+      simp
+    · show Codiscrete.mk (decide ((SimplexCategory.mk (n + 1)).len ≠ 0)) =
+        Codiscrete.mk (decide ((SimplexCategory.mk ((m + 1) + (n + 1))).len ≠ 0))
+      simp
+
+def cHom (A B : CoCatObj D) : CoCatHom A B where
+  natTrans := { app := fun _ => ⟨⟩ }
+  app_zero := rfl
+
+theorem cHom_eq {A B : CoCatObj D} (f g : CoCatHom A B) : f = g := by
+  cases f; cases g; congr 1; ext; rfl
+
+def mkHom (p : Bool → CoCatObj D) : Xsk ⟶ coCatStar.obj D where
   functor :=
-    { obj := fun _ => (wZero, wZero)
-      map := fun _ => 𝟙 _
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => (Category.comp_id _).symm }
+    { obj := fun b => p b.as
+      map := fun {A B} _ => cHom (p A.as) (p B.as)
+      map_id := fun _ => cHom_eq _ _
+      map_comp := fun _ _ => cHom_eq _ _ }
   map_mem := by
-    rintro s rfl
-    exact Or.inr (Or.inr ⟨(wZero, wZero), rfl⟩)
+    rintro ⟨tl, tr, bl, br, t, l, r, b⟩ ⟨h1, h2, h3⟩ k
+    dsimp only at h1 h2 h3
+    subst h1 h2 h3
+    exact ⟨rfl, rfl⟩
 
-private noncomputable def counterD : CatPoPointed := Under.mk counterPoint
+theorem obj_eq (f : deltaWreath.obj Xsk ⟶ D) (w : WreathObj Xsk.obj) :
+    f.right.functor.obj w =
+      if w.len = 0 then Codiscrete.mk false
+      else f.right.functor.obj ⟨1, fun _ => Codiscrete.mk true⟩ := by
+  obtain ⟨len, l⟩ := w
+  cases len with
+  | zero =>
+    have hl : l = Fin.elim0 := funext fun i => Fin.elim0 i
+    subst hl
+    have hw := congrArg (fun h => h.functor.obj ⟨PUnit.unit⟩) (Under.w f)
+    exact hw
+  | succ m =>
+    have h := f.right.map_mem _ (Or.inl ⟨m, 0, l, fun _ => Codiscrete.mk true, rfl⟩)
+    exact h.1
 
-private noncomputable def axisLeft : deltaWreath.obj terminalSketch ⟶ counterD :=
-  Under.homMk
-    { functor := prodLeftFunctor
-      map_mem := fun s hs => Or.inl ⟨s, hs, rfl⟩ }
-    (by
-      apply catPoHom_ext
-      refine CategoryTheory.Functor.ext (h_obj := fun ⟨⟨⟩⟩ => rfl) fun a b u => ?_
-      rcases a with ⟨⟨⟩⟩
-      rcases b with ⟨⟨⟩⟩
-      rw [discretePUnit_hom_eq_id u]
-      change (𝟙 (wZero, wZero) : (wZero, wZero) ⟶ (wZero, wZero)) =
-        𝟙 _ ≫ 𝟙 (wZero, wZero) ≫ 𝟙 _
-      simp)
+theorem inj (f g : deltaWreath.obj Xsk ⟶ D)
+    (h : f.right.functor.obj ⟨1, fun _ => Codiscrete.mk true⟩ =
+      g.right.functor.obj ⟨1, fun _ => Codiscrete.mk true⟩) : f = g := by
+  apply Under.UnderMorphism.ext
+  have hEq : ∀ {A B : CatPo} {f g : CatPo.Hom A B}, f.functor = g.functor → f = g := by
+    intro _ _ f g h; cases f; cases g; dsimp at h; subst h; rfl
+  apply hEq
+  refine CategoryTheory.Functor.ext (fun w => ?_) (fun _ _ _ => rfl)
+  rw [obj_eq f w, obj_eq g w, h]
 
-private noncomputable def axisRight : deltaWreath.obj terminalSketch ⟶ counterD :=
-  Under.homMk
-    { functor := prodRightFunctor
-      map_mem := fun s hs => Or.inr (Or.inl ⟨s, hs, rfl⟩) }
-    (by
-      apply catPoHom_ext
-      refine CategoryTheory.Functor.ext (h_obj := fun ⟨⟨⟩⟩ => rfl) fun a b u => ?_
-      rcases a with ⟨⟨⟩⟩
-      rcases b with ⟨⟨⟩⟩
-      rw [discretePUnit_hom_eq_id u]
-      change (𝟙 (wZero, wZero) : (wZero, wZero) ⟶ (wZero, wZero)) =
-        𝟙 _ ≫ 𝟙 (wZero, wZero) ≫ 𝟙 _
-      simp)
+end OMA.P_mo_513769
 
-private lemma not_adjunction : ¬ Nonempty (deltaWreath ⊣ coCatStar) := by
+open CategoryTheory
+
+open OMA.P_mo_513769 in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_513769.main) := by
   rintro ⟨adj⟩
-  let f' : terminalSketch ⟶ coCatStar.obj counterD := adj.homEquiv terminalSketch counterD axisLeft
-  let g' : terminalSketch ⟶ coCatStar.obj counterD := adj.homEquiv terminalSketch counterD axisRight
-  let fg' : discreteBoolSketch ⟶ coCatStar.obj counterD := copairBool f' g'
-  let h : deltaWreath.obj discreteBoolSketch ⟶ counterD :=
-    (adj.homEquiv discreteBoolSketch counterD).symm fg'
-  have hf : deltaWreath.map inlSketch ≫ h = axisLeft := by
-    have hnat := adj.homEquiv_naturality_left_symm inlSketch fg'
-    rw [inl_copairBool] at hnat
-    simpa [h, f'] using hnat.symm
-  have hg : deltaWreath.map inrSketch ≫ h = axisRight := by
-    have hnat := adj.homEquiv_naturality_left_symm inrSketch fg'
-    rw [inr_copairBool] at hnat
-    simpa [h, g'] using hnat.symm
-  let S : S_mo_513769.Square (WreathObj discreteBoolSketch.obj) :=
-    wreathSegalSquare 0 0 (fun _ => ⟨false⟩) (fun _ => ⟨true⟩)
-  have hS_mem : S ∈ (deltaWreathSketch discreteBoolSketch).J :=
-    Or.inl ⟨0, 0, fun _ => ⟨false⟩, fun _ => ⟨true⟩, rfl⟩
-  have hImg_mem : S.map h.right.functor ∈ counterSketch.J :=
-    h.right.map_mem S hS_mem
-  have htr : (S.map h.right.functor).tr = (wOne, wZero) :=
-    congrArg (fun m : deltaWreath.obj terminalSketch ⟶ counterD => m.right.functor.obj wOne) hf
-  have hbl : (S.map h.right.functor).bl = (wZero, wOne) :=
-    congrArg (fun m : deltaWreath.obj terminalSketch ⟶ counterD => m.right.functor.obj wOne) hg
-  rcases hImg_mem with ⟨s, _, hEq⟩ | ⟨s, _, hEq⟩ | ⟨p, hEq⟩
-  · have hlen := congrArg (fun q : S_mo_513769.Square (W × W) => q.bl.2.len) hEq
-    rw [hbl] at hlen
-    exact Nat.one_ne_zero hlen
-  · have hlen := congrArg (fun q : S_mo_513769.Square (W × W) => q.tr.1.len) hEq
-    rw [htr] at hlen
-    exact Nat.one_ne_zero hlen
-  · have htr_eq : (S.map h.right.functor).tr = p := congrArg S_mo_513769.Square.tr hEq
-    have hbl_eq : (S.map h.right.functor).bl = p := congrArg S_mo_513769.Square.bl hEq
-    have hlen := congrArg (fun x : W × W => x.1.len)
-      (htr.symm.trans (htr_eq.trans (hbl_eq.symm.trans hbl)))
-    exact Nat.one_ne_zero hlen
-
-end OMA.Mo513769Proof
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_513769.main) :=
-  OMA.Mo513769Proof.not_adjunction
+  let v : (Xsk ⟶ coCatStar.obj D) → Codiscrete Bool := fun h =>
+    ((adj.homEquiv Xsk D).symm h).right.functor.obj ⟨1, fun _ => Codiscrete.mk true⟩
+  have vinj : ∀ a b, v a = v b → a = b := fun a b hab =>
+    (adj.homEquiv Xsk D).symm.injective (inj _ _ hab)
+  let p1 := mkHom (fun _ => cK)
+  let p2 := mkHom (fun b => if b then cG else cK)
+  let p3 := mkHom (fun b => if b then cK else cG)
+  have n12 : p1 ≠ p2 := fun e => by
+    have := congrArg (fun q : Xsk ⟶ coCatStar.obj D =>
+      ((q.functor.obj (Codiscrete.mk true)).functor.obj (SimplexCategory.mk 1)).as) e
+    exact absurd this (by decide)
+  have n13 : p1 ≠ p3 := fun e => by
+    have := congrArg (fun q : Xsk ⟶ coCatStar.obj D =>
+      ((q.functor.obj (Codiscrete.mk false)).functor.obj (SimplexCategory.mk 1)).as) e
+    exact absurd this (by decide)
+  have n23 : p2 ≠ p3 := fun e => by
+    have := congrArg (fun q : Xsk ⟶ coCatStar.obj D =>
+      ((q.functor.obj (Codiscrete.mk true)).functor.obj (SimplexCategory.mk 1)).as) e
+    exact absurd this (by decide)
+  rcases Bool.eq_false_or_eq_true (v p1).as with h1 | h1 <;>
+  rcases Bool.eq_false_or_eq_true (v p2).as with h2 | h2 <;>
+  rcases Bool.eq_false_or_eq_true (v p3).as with h3 | h3
+  all_goals first
+    | exact n12 (vinj _ _ (congrArg Codiscrete.mk (h1.trans h2.symm)))
+    | exact n13 (vinj _ _ (congrArg Codiscrete.mk (h1.trans h3.symm)))
+    | exact n23 (vinj _ _ (congrArg Codiscrete.mk (h2.trans h3.symm)))

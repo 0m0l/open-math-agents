@@ -5,10 +5,10 @@ theorem B (n) : b n = 9 * b (n / 3) + n % 3 := by
   cases n <;> simp [b, Nat.ofDigits, add_comm]
 
 theorem A1 (n) (h : n % 3 ≠ 0) : a n = 1 := by
-  rw [a, B n, B (n - 1), show (n - 1) / 3 = n / 3 by omega]; omega
+  rw [a, B n, B (n - 1)]; grind
 
 theorem A0 (n) (h : n % 3 = 0) (p : 0 < n) : a n = 9 * a (n / 3) - 2 := by
-  unfold a; rw [B n, B (n - 1), show (n - 1) / 3 = n / 3 - 1 by omega]; omega
+  unfold a; rw [B n, B (n - 1)]; grind
 
 theorem S (k) : ∀ n, 3 ^ k < n → n < 3 ^ (k + 1) → a n = a (n - 3 ^ k) := by
   induction k <;> intro n h1 h2 <;> by_cases h : n % 3 = 0 <;> try rw [A1, A1] <;> omega

@@ -1,0 +1,22 @@
+{
+  "id": "minc-maximum-permanent-k-regular-nondivisible",
+  "title": "Maximum permanent of regular binary matrices in nondivisible orders",
+  "statement": "For integers $n>k\\ge 2$ with $k\\nmid n$, let $M(n,k)$ be the maximum of $\\operatorname{per}(A)$ over all $n\\times n$ matrices $A$ with entries in $\\{0,1\\}$ and every row and column sum equal to $k$. Determine $M(n,k)$ in general. Equivalently, determine the largest possible number of perfect matchings in a simple $k$-regular bipartite graph with $n$ vertices in each part. Disconnected graphs are allowed.\n\nHenryk Minc posed this question in his 1978 book. It is Problem 4 in the Cheon–Wanless survey and in the online list maintained by Yair Lavi.",
+  "why_open": "The degree-two and degree-three cases are settled, and formulas are known for several further parameter families, including degree $n-2$. Lavi reports a solution for degree $n-3$ from order 69 onward and identifies orders 16 through 68 as the remaining range on that line. For each fixed degree, Wanless proved eventual structural restrictions on the maximizers. The general maximum for nondivisible orders is still open.",
+  "references": [
+    "https://yair-lavi.com/mincs-list/problem-4/",
+    "https://doi.org/10.1016/j.laa.2005.02.030",
+    "https://doi.org/10.1080/03081088008817354",
+    "https://doi.org/10.37236/1349",
+    "https://doi.org/10.1016/S0024-3795%2802%2900715-2"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Henryk Minc"
+  ],
+  "year": 1978,
+  "proposer": "rpinho"
+}

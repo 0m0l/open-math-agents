@@ -1,0 +1,16 @@
+{
+  "id": "topp-2-quadratic-kinetic-voronoi",
+  "title": "A quadratic bound for changes in a planar kinetic Voronoi diagram at unit speed",
+  "statement": "Let $p_i(t)=a_i+t v_i$ for $i=1,\\ldots,n$, where $a_i,v_i\\in\\mathbb{R}^2$ and $\\lVert v_i\\rVert_2=1$. Assume generic motion: sites never coincide, collinearities of three sites and cocircularities of four sites are isolated crossings at distinct times, and no four sites are collinear or five cocircular. Count the times at which the labeled Euclidean Voronoi diagram changes combinatorially from just before to just after the event. Is there a constant $C$ such that the count is at most $Cn^2$ for every $n$ and every such collection of motions?",
+  "why_open": "This is the tight-bound question left by Problem 2 of The Open Problems Project, edited by Erik D. Demaine, Joseph S. B. Mitchell, and Joseph O’Rourke. The original poser is unconfirmed. Natan Rubin proves an upper bound of $O(n^{2+\\varepsilon})$ for each fixed $\\varepsilon>0$. The known quadratic lower bound means that an $O(n^2)$ upper bound would be asymptotically tight.",
+  "references": [
+    "https://topp.openproblem.net/p2",
+    "https://doi.org/10.1145/2746228",
+    "https://arxiv.org/pdf/1312.2194#page=140"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Computer Science"
+  ],
+  "proposer": "rpinho"
+}

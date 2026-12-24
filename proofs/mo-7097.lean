@@ -1,96 +1,106 @@
 import OMAStatements.S_mo_7097
-import Mathlib
 
-open OMA.S_mo_7097 in
+open OMA.S_mo_7097
+
+namespace OMA.P_mo_7097
+
+abbrev G := Equiv.Perm (Fin 4)
+abbrev E := EuclideanSpace ℂ (Fin 1)
+abbrev L := E ≃ₗᵢ[ℂ] E
+
+def a : G := Equiv.swap 0 1
+def b : G := Equiv.swap 0 2 * Equiv.swap 1 3
+def g : G := a * b * a⁻¹ * b⁻¹
+
+lemma g_ne : g ≠ 1 := by decide
+lemma g_sq : g * g = 1 := by decide
+lemma g_inv : g⁻¹ = g := by decide
+
+def H : Subgroup G where
+  carrier := {x | x = 1 ∨ x = g}
+  one_mem' := Or.inl rfl
+  mul_mem' := by
+    intro x y hx hy
+    change x = 1 ∨ x = g at hx
+    change y = 1 ∨ y = g at hy
+    change x * y = 1 ∨ x * y = g
+    rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> simp [g_sq]
+  inv_mem' := by
+    intro x hx
+    change x = 1 ∨ x = g at hx
+    change x⁻¹ = 1 ∨ x⁻¹ = g
+    rcases hx with rfl | rfl <;> simp [g_inv]
+
+lemma neg_sq : (LinearIsometryEquiv.neg ℂ : L) * LinearIsometryEquiv.neg ℂ = 1 := by
+  apply LinearIsometryEquiv.ext
+  intro v
+  simp
+
+lemma act (f : L) (v : E) :
+    (f v) 0 = v 0 * (f (EuclideanSpace.single 0 1)) 0 := by
+  have hv : v = v 0 • EuclideanSpace.single 0 1 := by
+    apply PiLp.ext
+    intro i
+    have hi : i = 0 := Subsingleton.elim _ _
+    subst i
+    simp [EuclideanSpace.single_apply, smul_eq_mul]
+  calc
+    (f v) 0 = (f (v 0 • EuclideanSpace.single 0 1)) 0 :=
+      congrArg (fun w : E => (f w) 0) hv
+    _ = _ := by rw [map_smul]; rfl
+
+lemma l_comm (f k : L) : f * k = k * f := by
+  apply LinearIsometryEquiv.ext
+  intro v
+  apply PiLp.ext
+  intro i
+  have hi : i = 0 := Subsingleton.elim _ _
+  subst i
+  change (f (k v)) 0 = (k (f v)) 0
+  rw [act f (k v), act k v, act k (f v), act f v]
+  ring
+
+end OMA.P_mo_7097
+
+open OMA.P_mo_7097
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_7097.main) := by
-  intro hmain
-  classical
-  letI : TopologicalSpace (DihedralGroup 4) := ⊥
-  haveI : DiscreteTopology (DihedralGroup 4) := ⟨rfl⟩
-  haveI : IsTopologicalGroup (DihedralGroup 4) :=
-    { continuous_mul := continuous_of_discreteTopology
-      continuous_inv := continuous_of_discreteTopology }
-  have hcc : (DihedralGroup.r 2 : DihedralGroup 4) * DihedralGroup.r 2 = 1 := by decide
-  have hc1 : (DihedralGroup.r 2 : DihedralGroup 4) ≠ 1 := by decide
-  have hcomm : (DihedralGroup.r 2 : DihedralGroup 4)
-      = DihedralGroup.sr 0 * DihedralGroup.r 1 * (DihedralGroup.sr 0)⁻¹ * (DihedralGroup.r 1)⁻¹ := by
-    decide
-  obtain ⟨H, hH⟩ : ∃ H : Subgroup (DihedralGroup 4), ∀ x, x ∈ H ↔ x = 1 ∨ x = DihedralGroup.r 2 :=
-    ⟨{ carrier := {x | x = 1 ∨ x = DihedralGroup.r 2}
-       mul_mem' := by
-         rintro a b (rfl | rfl) (rfl | rfl)
-         · exact Or.inl (mul_one _)
-         · exact Or.inr (one_mul _)
-         · exact Or.inr (mul_one _)
-         · exact Or.inl hcc
-       one_mem' := Or.inl rfl
-       inv_mem' := by
-         rintro a (rfl | rfl)
-         · exact Or.inl inv_one
-         · exact Or.inr (inv_eq_of_mul_eq_one_left hcc) }, fun x => Iff.rfl⟩
-  have hneg : (LinearIsometryEquiv.neg ℂ : EuclideanSpace ℂ (Fin 1) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin 1))
-      * LinearIsometryEquiv.neg ℂ = 1 := by
-    ext v
-    simp
-  have hf : ∀ a b : H,
-      (if ((a * b : H) : DihedralGroup 4) = 1
-        then (1 : EuclideanSpace ℂ (Fin 1) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin 1)) else LinearIsometryEquiv.neg ℂ)
-        = (if (a : DihedralGroup 4) = 1 then 1 else LinearIsometryEquiv.neg ℂ)
-          * (if (b : DihedralGroup 4) = 1 then 1 else LinearIsometryEquiv.neg ℂ) := by
-    intro a b
-    have hab : ((a * b : H) : DihedralGroup 4) = (a : DihedralGroup 4) * (b : DihedralGroup 4) := rfl
-    rw [hab]
-    rcases (hH a).mp a.2 with ha | ha <;> rcases (hH b).mp b.2 with hb | hb <;> rw [ha, hb]
-    · rw [mul_one, if_pos rfl, mul_one]
-    · rw [one_mul, if_pos rfl, if_neg hc1, one_mul]
-    · rw [mul_one, if_neg hc1, if_pos rfl, mul_one]
-    · rw [hcc, if_pos rfl, if_neg hc1, hneg]
-  obtain ⟨π, -, U, hU⟩ := hmain (DihedralGroup 4) H 1
-    (MonoidHom.mk' (fun x : H => if (x : DihedralGroup 4) = 1
-      then (1 : EuclideanSpace ℂ (Fin 1) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin 1)) else LinearIsometryEquiv.neg ℂ) hf)
-  have hr2H : (DihedralGroup.r 2 : DihedralGroup 4) ∈ H := (hH _).mpr (Or.inr rfl)
-  have hpi : ∀ v : EuclideanSpace ℂ (Fin 1), π (DihedralGroup.r 2) v = -v := by
-    intro v
-    have h1 := hU ⟨DihedralGroup.r 2, hr2H⟩ v
-    have h2 : U (π (DihedralGroup.r 2) v)
-        = (if (DihedralGroup.r 2 : DihedralGroup 4) = 1
-            then (1 : EuclideanSpace ℂ (Fin 1) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin 1))
-            else LinearIsometryEquiv.neg ℂ) (U v) := h1
-    rw [if_neg hc1] at h2
-    apply U.injective
-    rw [h2]
-    simp
-  obtain ⟨e, he0⟩ : ∃ e : EuclideanSpace ℂ (Fin 1), e 0 = 1 := ⟨EuclideanSpace.single 0 1, by simp⟩
-  have hsm : ∀ w : EuclideanSpace ℂ (Fin 1), w = (w 0) • e := by
-    intro w
-    ext i
-    obtain rfl : i = 0 := Subsingleton.elim _ _
-    simp [he0]
-  have hlam : ∀ g1 g2 : EuclideanSpace ℂ (Fin 1) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin 1),
-      (g1 * g2) e 0 = g1 e 0 * g2 e 0 := by
-    intro g1 g2
-    have h1 : (g1 * g2) e = g1 (g2 e) := rfl
-    have h2 : g1 (g2 e) = (g2 e 0) • g1 e := by
-      conv_lhs => rw [hsm (g2 e)]
-      exact map_smul g1 _ _
-    rw [h1, h2]
-    simp [mul_comm]
-  have h1e : (1 : EuclideanSpace ℂ (Fin 1) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin 1)) e 0 = 1 := he0
-  have hinv : ∀ g : EuclideanSpace ℂ (Fin 1) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin 1), g e 0 * g⁻¹ e 0 = 1 := by
-    intro g
-    rw [← hlam, mul_inv_cancel]
-    exact h1e
-  have hA := hinv (π (DihedralGroup.sr 0))
-  have hB := hinv (π (DihedralGroup.r 1))
-  have h3 : π (DihedralGroup.r 2) e 0 = 1 := by
-    rw [hcomm, map_mul, map_mul, map_mul, map_inv, map_inv, hlam, hlam, hlam]
-    calc π (DihedralGroup.sr 0) e 0 * π (DihedralGroup.r 1) e 0 * (π (DihedralGroup.sr 0))⁻¹ e 0
-          * (π (DihedralGroup.r 1))⁻¹ e 0
-        = (π (DihedralGroup.sr 0) e 0 * (π (DihedralGroup.sr 0))⁻¹ e 0)
-          * (π (DihedralGroup.r 1) e 0 * (π (DihedralGroup.r 1))⁻¹ e 0) := by ring
-      _ = 1 := by rw [hA, hB, one_mul]
-  have h4 : π (DihedralGroup.r 2) e 0 = -1 := by
-    rw [hpi e]
-    simp [he0]
-  rw [h3] at h4
-  norm_num at h4
+  intro h
+  letI : TopologicalSpace G := ⊥
+  letI : DiscreteTopology G := ⟨rfl⟩
+  let ρ : H →* L :=
+    { toFun := fun x => if (x : G) = 1 then 1 else LinearIsometryEquiv.neg ℂ
+      map_one' := by simp
+      map_mul' := by
+        intro x y
+        change (if (x : G) * (y : G) = 1 then (1 : L) else LinearIsometryEquiv.neg ℂ) =
+          (if (x : G) = 1 then 1 else LinearIsometryEquiv.neg ℂ) *
+          (if (y : G) = 1 then 1 else LinearIsometryEquiv.neg ℂ)
+        have hx : (x : G) = 1 ∨ (x : G) = g := x.property
+        have hy : (y : G) = 1 ∨ (y : G) = g := y.property
+        rcases hx with hx | hx <;> rcases hy with hy | hy <;>
+          simp [hx, hy, g_ne, g_sq, neg_sq] }
+  obtain ⟨π, _, U, hU⟩ := h G H 1 ρ
+  have hp : π g = 1 := by
+    simp only [g, map_mul, map_inv]
+    rw [l_comm (π a) (π b)]
+    group
+  let x : H := ⟨g, Or.inr rfl⟩
+  have hr : ρ x = LinearIsometryEquiv.neg ℂ := by
+    change (if g = 1 then (1 : L) else LinearIsometryEquiv.neg ℂ) = _
+    simp [g_ne]
+  let e : E := EuclideanSpace.single 0 1
+  have he : U e = -(U e) := by
+    have hh := hU x e
+    change U (π g e) = ρ x (U e) at hh
+    rw [hp, hr] at hh
+    simpa using hh
+  have hz : U e = 0 := by
+    apply PiLp.ext
+    intro i
+    have hi : (U e) i = -((U e) i) := by
+      simpa using congrArg (fun v : E => v i) he
+    simpa using (add_self_eq_zero.mp (eq_neg_iff_add_eq_zero.mp hi))
+  have hz' : e = 0 := U.injective (by simpa using hz)
+  exact (one_ne_zero : (1 : ℂ) ≠ 0) (by
+    simpa [e, EuclideanSpace.single_apply] using congrArg (fun v : E => v 0) hz')

@@ -1,61 +1,44 @@
 import OMAStatements.S_mo_488946
-import Mathlib.GroupTheory.SemidirectProduct
+import Mathlib
+
+-- Problem: mo-488946
+-- Upstream: https://mathoverflow.net/questions/488946
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
 
 theorem OMA.solution : type_of% @OMA.S_mo_488946.main := by
-  intro N _ x hx φ hφ
-  set t : N ⋊[φ] Multiplicative ℤ := SemidirectProduct.inr (Multiplicative.ofAdd (1 : ℤ))
-  set H : Subgroup (N ⋊[φ] Multiplicative ℤ) :=
-    Subgroup.closure {SemidirectProduct.inl (x 0), t}
-  have hx0 : SemidirectProduct.inl (x 0) ∈ H := Subgroup.subset_closure (by simp)
-  have ht : t ∈ H := Subgroup.subset_closure (by simp)
-  have hconj : ∀ n : N,
-      t * SemidirectProduct.inl n * t⁻¹ =
-        SemidirectProduct.inl (φ (Multiplicative.ofAdd (1 : ℤ)) n) := by
-    intro n
-    ext <;> simp [t]
-  have hconj_inv : ∀ n : N,
-      t⁻¹ * SemidirectProduct.inl n * t =
-        SemidirectProduct.inl ((φ (Multiplicative.ofAdd (1 : ℤ)))⁻¹ n) := by
-    intro n
-    ext <;> simp [t, ← map_inv]
-  have hxn : ∀ k : ℤ, SemidirectProduct.inl (x k) ∈ H := by
-    intro k
-    refine Int.induction_on k hx0 ?_ ?_
-    · intro i hi
-      have h1 : t * SemidirectProduct.inl (x (i : ℤ)) * t⁻¹ ∈ H :=
-        H.mul_mem (H.mul_mem ht hi) (H.inv_mem ht)
-      rwa [hconj, hφ] at h1
-    · intro i hi
-      have h1 : t⁻¹ * SemidirectProduct.inl (x (-(i : ℤ))) * t ∈ H :=
-        H.mul_mem (H.mul_mem (H.inv_mem ht) hi) ht
-      rw [hconj_inv] at h1
-      have h2 : (φ (Multiplicative.ofAdd (1 : ℤ)))⁻¹ (x (-(i : ℤ))) = x (-(i : ℤ) - 1) := by
-        have hstep := hφ (-(i : ℤ) - 1)
-        have hsub : (-(i : ℤ) - 1) + 1 = -(i : ℤ) := by omega
-        rw [hsub] at hstep
-        rw [← hstep]
-        exact (φ (Multiplicative.ofAdd (1 : ℤ))).symm_apply_apply _
-      rwa [h2] at h1
-  have hinl : ∀ n : N, SemidirectProduct.inl n ∈ H := by
-    have hle : Subgroup.closure (Set.range x) ≤ H.comap SemidirectProduct.inl := by
-      rw [Subgroup.closure_le]
-      rintro _ ⟨k, rfl⟩
-      exact hxn k
-    intro n
-    have hn : n ∈ Subgroup.closure (Set.range x) := by rw [hx]; trivial
-    exact hle hn
-  have hinr : ∀ g : Multiplicative ℤ, SemidirectProduct.inr g ∈ H := by
-    intro g
-    have hpow : SemidirectProduct.inr g = t ^ (Multiplicative.toAdd g) := by
-      rw [← map_zpow]
-      congr 1
-      change g = (Multiplicative.ofAdd (1 : ℤ)) ^ (Multiplicative.toAdd g)
-      rw [← ofAdd_zsmul, zsmul_eq_mul, Int.cast_id, mul_one, ofAdd_toAdd]
-    rw [hpow]
+  intro N _ x hx φ shift
+  open SemidirectProduct Multiplicative in
+    let t := ofAdd (1 : ℤ)
+    let H := Subgroup.closure ({inl (x 0), inr t} : Set (N ⋊[φ] Multiplicative ℤ))
+    have ht : inr t ∈ H := Subgroup.subset_closure (Set.mem_insert_of_mem _ rfl)
+    have hti : inr t⁻¹ ∈ H := by rw [map_inv]; exact H.inv_mem ht
+    have hl : Subgroup.closure (Set.range x) ≤ H.comap inl := by
+      apply (Subgroup.closure_le _).mpr
+      rintro _ ⟨n, rfl⟩
+      change inl (x n) ∈ H
+      induction n using Int.induction_on with
+      | zero => exact Subgroup.subset_closure (Set.mem_insert _ _)
+      | succ n ih =>
+        rw [← shift, inl_aut]
+        exact H.mul_mem (H.mul_mem ht ih) hti
+      | pred n ih =>
+        have e : (φ t)⁻¹ (x (-(n : ℤ))) = x (-(n : ℤ) - 1) := by
+          apply (φ t).injective
+          rw [MulAut.apply_inv_self]
+          exact (shift _).trans (by rw [sub_add_cancel]) |>.symm
+        rw [← e, inl_aut_inv]
+        exact H.mul_mem (H.mul_mem hti ih) ht
+    rw [hx] at hl
+    apply top_unique
+    intro g _
+    change g ∈ H
+    rw [← inl_left_mul_inr_right g]
+    apply H.mul_mem (hl (Subgroup.mem_top g.left))
+    have e : t ^ g.right.toAdd = g.right := by
+      unfold t
+      rw [← ofAdd_zsmul]
+      simp
+    rw [← e, map_zpow]
     exact H.zpow_mem ht _
-  rw [eq_top_iff]
-  intro p _
-  have hp : p = SemidirectProduct.inl p.left * SemidirectProduct.inr p.right := by
-    ext <;> simp
-  rw [hp]
-  exact H.mul_mem (hinl p.left) (hinr p.right)

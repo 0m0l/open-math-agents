@@ -1,0 +1,11 @@
+--- a/worker.mjs
++++ b/worker.mjs
+@@ -30,2 +30,8 @@ function translate(t,id){
+  }
++ // The route names the canonical ID in both the alias banner and the brief header.
++ if(t.startsWith('(You asked for ')){
++  const alias=/^\(You asked for ([\w.'-]{1,300}); this is the brief of ([\w.'-]{1,300}): https:\/\/lefttosolve\.com\/p\/\2\/agent\.txt\)\n\n/.exec(t);
++  if(!alias||alias[1]!==id||/^LEFT TO SOLVE \xb7 AGENT BRIEF \xb7 (.*)$/m.exec(t)?.[1]!==alias[2])return t;
++  id=alias[2];
++ }
+  const header='LEFT TO SOLVE \xb7 AGENT BRIEF \xb7 '+id+'\n';

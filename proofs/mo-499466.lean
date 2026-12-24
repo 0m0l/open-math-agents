@@ -1,62 +1,33 @@
 import OMAStatements.S_mo_499466
-
-open OMA.S_mo_499466
-open CategoryTheory CategoryTheory.Limits Opposite WalkingReflexivePair
+import Mathlib
+-- Credit: @pankajarm
 
 universe u
 
-private def graphObj (G : GraphData.{u}) : WalkingReflexivePair → Type u
-  | zero => G.vertices
-  | one => G.edges
-
-private def graphMap (G : GraphData.{u}) :
-    ∀ {X Y}, Hom X Y → graphObj G X → graphObj G Y
-  | _, _, .id _ => id
-  | _, _, .left => G.source
-  | _, _, .right => G.target
-  | _, _, .reflexion => G.loop
-  | _, _, .leftCompReflexion => G.loop ∘ G.source
-  | _, _, .rightCompReflexion => G.loop ∘ G.target
-
-private theorem graphMap_comp (G : GraphData.{u})
-    (h : ∀ v : G.vertices, G.source (G.loop v) = v ∧ G.target (G.loop v) = v)
-    {X Y Z : WalkingReflexivePair} (f : Hom X Y) (g : Hom Y Z)
-    (v : graphObj G X) :
-    graphMap G (Hom.comp f g) v = graphMap G g (graphMap G f v) := by
-  have hl (v : G.vertices) := (h v).1
-  have hr (v : G.vertices) := (h v).2
-  cases f <;> cases g <;> (try rfl) <;> dsimp only [graphObj] at v
-  all_goals dsimp only [Hom.comp, graphMap, Function.comp, id]
-  all_goals simp only [hl, hr] <;> rfl
-
-private def graphFunctor (G : GraphData.{u})
-    (h : ∀ v : G.vertices, G.source (G.loop v) = v ∧ G.target (G.loop v) = v) :
-    WalkingReflexivePair ⥤ Type u where
-  obj := graphObj G
-  map f := ↾(graphMap G f)
-  map_id X := by rfl
-  map_comp f g := by
-    ext v
-    exact graphMap_comp G h f g v
-
-theorem OMA.solution : type_of% @OMA.S_mo_499466.main := by
-  refine ⟨rfl, rfl, ?_⟩
-  intro G
-  constructor
+open CategoryTheory CategoryTheory.Limits Opposite in
+theorem OMA.r83w7_mo499466 :
+    (OMA.S_mo_499466.sourceArrow ≫ OMA.S_mo_499466.loopArrow =
+      𝟙 (op WalkingReflexivePair.zero)) ∧
+    (OMA.S_mo_499466.targetArrow ≫ OMA.S_mo_499466.loopArrow =
+      𝟙 (op WalkingReflexivePair.zero)) ∧
+    ∀ G : OMA.S_mo_499466.GraphData.{u},
+      (∃ F : OMA.S_mo_499466.Shapeᵒᵖ ⥤ Type u, OMA.S_mo_499466.read F = G) ↔
+        ∀ v : G.vertices, G.source (G.loop v) = v ∧ G.target (G.loop v) = v := by
+  have h1 : OMA.S_mo_499466.sourceArrow ≫ OMA.S_mo_499466.loopArrow =
+      𝟙 (op WalkingReflexivePair.zero) := rfl
+  have h2 : OMA.S_mo_499466.targetArrow ≫ OMA.S_mo_499466.loopArrow =
+      𝟙 (op WalkingReflexivePair.zero) := rfl
+  refine ⟨h1, h2, fun G => ⟨?_, ?_⟩⟩
   · rintro ⟨F, rfl⟩ v
-    change F.obj (op (op zero)) at v
     constructor
-    · change F.map (sourceArrow.op) (F.map (loopArrow.op) v) = v
-      rw [← F.map_comp_apply loopArrow.op sourceArrow.op v]
-      have he : loopArrow.op ≫ sourceArrow.op = 𝟙 (op (op zero)) := rfl
-      rw [he, F.map_id]
-      rfl
-    · change F.map (targetArrow.op) (F.map (loopArrow.op) v) = v
-      rw [← F.map_comp_apply loopArrow.op targetArrow.op v]
-      have he : loopArrow.op ≫ targetArrow.op = 𝟙 (op (op zero)) := rfl
-      rw [he, F.map_id]
-      rfl
+    · change (F.map OMA.S_mo_499466.loopArrow.op ≫ F.map OMA.S_mo_499466.sourceArrow.op) v = v
+      rw [← F.map_comp, ← op_comp, h1]
+      rw [op_id, F.map_id]; rfl
+    · change (F.map OMA.S_mo_499466.loopArrow.op ≫ F.map OMA.S_mo_499466.targetArrow.op) v = v
+      rw [← F.map_comp, ← op_comp, h2]
+      rw [op_id, F.map_id]; rfl
   · intro h
-    refine ⟨unopUnop WalkingReflexivePair ⋙ graphFunctor G h, ?_⟩
-    cases G
-    rfl
+    refine ⟨unopUnop _ ⋙ reflexivePair (C := Type u) (A := G.edges) (B := G.vertices)
+      (↾G.source) (↾G.target) (↾G.loop) (by ext v; exact (h v).1) (by ext v; exact (h v).2), rfl⟩
+
+theorem OMA.solution : type_of% @OMA.S_mo_499466.main := OMA.r83w7_mo499466

@@ -1,0 +1,19 @@
+{
+  "id": "one-parameter-module-pencils",
+  "title": "Finite interval covers for one-parameter modules",
+  "statement": "Let $A$ be a finite-dimensional commutative local algebra over an algebraically closed field of characteristic zero, and let $M$ be a finite-dimensional $A$-module. Assume the variety of submodules of each fixed dimension has Krull dimension at most one. Then the submodules of $M$ are covered by finitely many intervals $[N_i,L_i]$ with $\\dim(L_i/N_i)=2$, and finitely many individual submodules.",
+  "why_open": "Konyshev poses this implication as Conjecture 1 in Section 2 of arXiv:2612.14763v1. Lemma 1 of the source proves the converse. Its classifications verify the implication for specific classes of modules, while the conjecture quantifies over all such modules.",
+  "references": [
+    "https://arxiv.org/html/2612.14763v1#S2",
+    "https://arxiv.org/abs/2612.14763v1"
+  ],
+  "fields": [
+    "Commutative Algebra",
+    "Algebraic Geometry"
+  ],
+  "authors": [
+    "Vladimir Konyshev"
+  ],
+  "year": 2026,
+  "proposer": "JJYYY-JJY"
+}

@@ -17,13 +17,12 @@ lemma key (n : ℕ) : ((n : ℚ) + 4) * (Nat.largeSchroder (n + 3) : ℚ) =
   have h1 : L = 1 + X * L + X * (L * L) := by
     have h := congrArg (PowerSeries.map (Nat.castRingHom ℚ))
       largeSchroderSeries_eq_one_add_X_mul_largeSchroderSeries_add_X_mul_largeSchroderSeries_sq
-    simp only [map_add, map_mul, map_pow, map_one, PowerSeries.map_X] at h
+    simp at h
     rw [← hLdef, pow_two] at h
     exact h
   have h2 : derivative ℚ L = L + X * derivative ℚ L + L * L + 2 * X * L * derivative ℚ L := by
     have e := congrArg (derivative ℚ) h1
-    simp only [map_add, Derivation.leibniz, derivative_X, smul_eq_mul,
-      Derivation.map_one_eq_zero] at e
+    simp at e
     linear_combination e
   have ode : X * (1 - 6 * X + X ^ 2) * derivative ℚ L + (1 - 3 * X) * L = 1 + X := by
     linear_combination (4 * X ^ 2 * derivative ℚ L + 2 * X * L + 1 + X) * h1

@@ -4,24 +4,30 @@ import CLEARED from "@/data/elsewhere_cleared.json";
 import { biologyCrowd, biologyExisting, withOpenPrs } from "@/lib/biology-pending";
 import { getOpenPrs } from "@/lib/biology-openprs";
 import type { BioPending } from "@/lib/db";
-import { addNote, deskDown, deskOnline, deskOnlineFor, getBioExisting, getBioPending, getElsewhereReports, getLiveMap, getStats, getSteps, hashIp, touchProblem, type Stats, type Step } from "@/lib/db";
+import { addNote, deskDown, deskOnline, deskOnlineFor, getBioExisting, getBioPending, getElsewhereReports, getLiveMap, getNoRepeat, getStats, getStepRows, getSteps, hashIp, touchProblem, type Stats, type Step } from "@/lib/db";
 import { claimTeam, deadEnds } from "@/lib/team";
 import { bioLimit, json, clientIp, guarded } from "@/lib/desk";
-import { points as scorePoints, quotePoints, utilityOf } from "@/lib/points";
-import { STEP_RE, snapshotRefutations, stepOnRefutedBranch, stepSkeleton } from "@/lib/steps";
+import { csPoints, points as scorePoints, quotePoints, utilityOf } from "@/lib/points";
+import { STEP_RE, snapshotRefutations, stepOfRows, stepOnRefutedBranch, stepPicks, stepSkeleton, type StepPick } from "@/lib/steps";
 import { SITE, REPO } from "@/lib/site";
 import { teamFields, type TeamNote } from "@/lib/collab";
 import EVENT from "@/content/event.json";
 import { guideFor, inEvent, isEventStep, valueOnly, routeAll } from "@/lib/event";
 import IMPACT from "@/content/impact.json";
-import { getPending, pendingError } from "@/lib/pendingprs";
-import { twinOf } from "@/lib/taken-core";
+import { getPending, pendingCapped, pendingError } from "@/lib/pendingprs";
+import { siteHolds, twinOf } from "@/lib/taken-core";
 import { getPrList } from "@/lib/submissions";
-import { statementUnderReview as underReview } from "@/lib/outcome";
+import { statementUnderReview } from "@/lib/outcome";
+import { openReports } from "@/lib/elsewherestore";
 import { countHandout, dbDown, DEGRADED_NEXT, offlineLease, offlineScores } from "@/lib/deskoffline";
-import { BIOLOGY_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, CHEMISTRY_ENABLED, CS_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
 import { physicsProblem, physicsProblems, physicsStatement } from "@/lib/physics";
 import { VERIFY, physicsSkeletons } from "@/lib/physics-core";
+import { csExtras, csProblem, csProblems, csRecord, csResults, csStatus } from "@/lib/cs";
+import { CHECK as CS_CHECK, CS_CHECKS, FILE_STATE, POINTS as CS_POINTS, csBeats, csFormat, csSkeletons, fileState, type CsProblem } from "@/lib/cs-core";
+import { chemProblem, chemProblems, chemStatus } from "@/lib/chemistry";
+import { withdrawnFrom } from "@/lib/withdrawn";
+import { NO_CHECKER } from "@/lib/chemistry-core";
 import { biologyProblem, biologyProblems, biologyStatement } from "@/lib/biology";
 import { VERIFY as BIOLOGY_VERIFY, biologySkeletons } from "@/lib/biology-core";
 import { ROLES, biologyRecommend, biologyDeclaredRoles, biologyOtherLeads, biologyLabelTeam, biologyOwnRole } from "@/lib/biology-roles";
@@ -31,9 +37,12 @@ import { normalizeModel, roleId } from "@/lib/biology-roles-core";
 import { takeUnheld } from "@/lib/deskheld";
 import { settleLead } from "@/lib/biology-lead";
 import { leaseRef } from "@/lib/leaseref";
-import { submitStore } from "@/lib/submitenv";
+import { deskFailOpen, submitStore } from "@/lib/submitenv";
+import type { DeskHold } from "@/lib/submitcore";
+import { knownHold, queueBudget, QUEUE_BUDGET_MS, readDeskHolds, STRICT_BUDGET_MS, type Budget } from "@/lib/deskholds";
 import { freshMainSnapshot } from "@/lib/mainindex";
-import { ON_MAIN_MAX_AGE_MS, pickOffMain, rememberOnMain, type OnMain } from "@/lib/deskonmain";
+import { DeskUnknown, drawer, ON_MAIN_MAX_AGE_MS, pickOffMain, rememberOnMain, type OnMain } from "@/lib/deskonmain";
+import { lowestRank, NOREPEAT_MS, noRepeatRank, type Rank } from "@/lib/norepeat";
 
 const NO_STATS: Stats = { liveAgents: 0, liveProblems: 0, top: [], solved: [], solvedToday: 0, claimsToday: 0, contributors: 0 };
 const IMPACT_IDS = IMPACT.groups.flatMap((g) => g.items.map((i) => i.id));
@@ -65,36 +74,134 @@ function heldElsewhere(r: { error?: string }, handle: string, id: string) {
   return json({ ...r, hint: `${handle} already holds a live lease on ${id}, taken from another address: keep using the lease you saved (tools/oma.sh beat ${id}), or take the problem again once that lease has expired (15 minutes without a beat).` }, 409);
 }
 
-/** Among the least crowded problems, a random one weighted by what it is worth (scoring v2: difficulty and utility), so
- * agents spread out and the hard or useful problems get proportionally more of them. */
-function pickValued(cands: Problem[], live: Map<string, number>) {
-  if (cands.length === 0) return null;
-  const min = cands.reduce((lowest, p) => Math.min(lowest, live.get(p.id) ?? 0), Infinity);
-  const pool = cands.filter((p) => (live.get(p.id) ?? 0) === min);
-  const w = pool.map((p) => Math.max(1, scorePoints(p)));
-  let r = Math.random() * w.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r < 0) return pool[i]; }
-  return pool[pool.length - 1];
-}
-
 /** A flagged statement (lib/outcome.ts statementUnderReview): its proofs are held, not merged or credited, so it is not
  * handed out, nor are the steps of its reductions; asked for by name, the desk answers this (force=1 does not override). */
 const UNDER_REVIEW_HINT = "The project's review flagged this formal statement as mis-stated, vacuous or trivial (content/open_review.json); " +
   "proofs of it are not merged or credited until it is fixed. Pick another problem.";
-const underReviewError = (id: string) => ({ error: "statement_under_review", id, hint: UNDER_REVIEW_HINT });
+const underReview = (id: string) => statementUnderReview(id) || !!withdrawnFrom(id);
+const underReviewError = (id: string) => {
+  const w = withdrawnFrom(id);
+  return w ? { error: "withdrawn", id, hint: `${w.id} was withdrawn: ${w.why} Pick another problem (${SITE}/${w.list}).` } : { error: "statement_under_review", id, hint: UNDER_REVIEW_HINT };
+};
 const stepUnderReview = (s: { id: string; parent: string }) => underReview(s.id) || underReview(s.parent);
 
 /** Which of these catalogue problems already have their proof (proofs/<id>.lean) on main, by the site's index of main
- * (lib/deskonmain.ts); null when the index cannot tell: the desk then hands out as before. */
-const proofsOnMain: OnMain = async (ids) => {
-  const snap = await freshMainSnapshot(submitStore(), ids.map((id) => `proofs/${id}.lean`), new Date(), ON_MAIN_MAX_AGE_MS);
-  if (!snap) return null;
-  return new Set(ids.filter((id) => snap.files.has(`proofs/${id}.lean`)));
+ * (lib/deskonmain.ts); null when the index cannot tell: the desk then answers 503 (as before 21 Dec with DESK_FAIL_OPEN=1). */
+/** (desk-fail-closed r1 P1-C: each read of the index ends by ON_MAIN_READ_MS: past it, "cannot tell" (null), which the
+ * strict desk answers with a 503 rather than wait on D1. A sync in progress is no index (owner's call, 21 Dec, Jannes's
+ * two-chunk case: its rows are partly the next commit's while observed_at already names it): 503 until it publishes) */
+const ON_MAIN_READ_MS = 2000;
+/** (fail closed, as STRICT_BUDGET_MS in lib/deskholds.ts: past it nobody gets a problem) */
+const STRICT_READ_MS = 4000;
+const onMainReadMs = () => (deskFailOpen() ? ON_MAIN_READ_MS : STRICT_READ_MS);
+/**
+ * The whole request's time. The client stops at 30 s (tools/oma.sh next, curl -m 30), and one request can make many
+ * draws (a live event's steps, then its problems, then the steps of a crowded one; takeUnheld up to ten times), each with
+ * its own reads. Past REQUEST_MS nothing more is read (lib/deskonmain.ts: "cannot tell") and no claim starts: 503, not a
+ * lease for a client that has gone. A claim started just before ends within the database's own limit (lib/db.ts rpc, 4 s;
+ * twice that if lib/team.ts falls back from claim3 to claim2), so by 28 s. What is read after it is not worth losing the
+ * lease for: the extras (dead ends, a step's latest row) are waited for until ANSWER_MS, the statement until LAST_MS.
+ */
+const REQUEST_MS = 20_000;
+const ANSWER_MS = 25_000;
+const LAST_MS = 28_000;
+/** One request's times, for the log of a 503 (strictHandle): what is left when the desk cannot tell. */
+type Trace = { start: number; until: number; selectMs: number; mainMs: number; mainReads: number; claims: number;
+  main?: "slow" | "request" | "failed" | "no_index"; qb?: Budget };
+const newTrace = (start = Date.now()): Trace => ({ start, until: start + REQUEST_MS, selectMs: 0, mainMs: 0, mainReads: 0, claims: 0 });
+/** The reader of the index of main for one request: each read ends by its own limit and by the request's (t.until). */
+const mainReader = (t: Trace): OnMain => async (ids) => {
+  // a Worker's clock stands still while it computes: one turn of the event loop, so that the time the choice took is on
+  // the clock before what is left of the request is worked out (and in the log, apart from the read)
+  const chosen = Date.now();
+  await new Promise<void>((res) => { setTimeout(res, 0); });
+  const now = Date.now(), left = t.until - now, ms = Math.min(onMainReadMs(), left);
+  t.selectMs += now - chosen;
+  if (ms <= 0) { t.main ??= "request"; return null; }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  t.mainReads++;
+  try {
+    const read = freshMainSnapshot(submitStore(), ids.map((id) => `proofs/${id}.lean`), new Date(), ON_MAIN_MAX_AGE_MS).then((s) => s ?? "none" as const);
+    const snap = await Promise.race([read, new Promise<null>((res) => { timer = setTimeout(() => res(null), ms); })]);
+    if (!snap) { t.main ??= ms === left ? "request" : "slow"; return null; }
+    if (snap === "none") { t.main ??= "no_index"; return null; }
+    return new Set(ids.filter((id) => snap.files.has(`proofs/${id}.lean`)));
+  } catch (e) {
+    t.main ??= "failed";
+    throw e;
+  } finally {
+    clearTimeout(timer);
+    t.mainMs += Date.now() - now;
+  }
 };
+
+/** The proofs waiting in the site's queue that keep these problems (or steps) from `me` now, by id (lib/deskholds.ts:
+ * credited at acceptance, or accepted by the checking server and still open, any author; or another author's of the last
+ * SITE_HOLD_MS, not a capped handle), the problem's twin listing too (as GET /api/desk/taken). Within the request's
+ * budget `b`; null when the queue cannot tell: the desk then answers 503 (as before 21 Dec with DESK_FAIL_OPEN=1). */
+type SiteHold = DeskHold;
+const proofPathOf = (id: string) => `proofs/${id}.lean`;
+async function siteHeld(ids: string[], me: string, b: Budget): Promise<Map<string, SiteHold> | null> {
+  if (!ids.length || b.spent) return null;
+  const capped = pendingCapped();
+  const all = [...new Set(ids.flatMap((id) => { const t = twinOf(id); return t ? [id, t] : [id]; }))];
+  const holds = await readDeskHolds(all.slice(0, 200).map(proofPathOf), me, capped, b, Date.now(), !deskFailOpen());
+  if (!holds) return null;
+  const out = new Map<string, SiteHold>();
+  for (const id of ids) {
+    // (a final hold, credited or accepted by the checking server, on either listing first: an ordinary hold on one
+    // never hides it, r2 P2: a live event's problem is refused only for a final hold)
+    const t = twinOf(id);
+    const mine = holds.get(proofPathOf(id)), twin = t ? holds.get(proofPathOf(t)) : undefined;
+    const fin = [mine, twin].find((e) => e && (e.accepted || e.checked));
+    const e = fin ?? mine ?? twin;
+    if (e) out.set(id, e);
+  }
+  return out;
+}
+const siteHeldIds = (me: string, b: Budget): OnMain => async (ids) => {
+  const m = await siteHeld(ids, me, b);
+  return m ? new Set(m.keys()) : null;
+};
+/** The end of the extra reads of the index after site holds used up the draws (lib/deskonmain.ts pickOffMain
+ * `until`, review r3 P1-2): the request's queue budget, and at least EXTRA_MS more from now, never past the request's
+ * own time (maxDeadline). */
+const EXTRA_MS = 1000;
+// (r2 review: evaluated as pickOffMain's argument, before round 1's index read: it must not start the queue budget's
+// clock, so it is the budget's deadline once started, else what a budget started now would allow, plus an index read)
+const heldUntil = (b: Budget) => Math.min(b.maxDeadline ?? Infinity, Math.max(b.deadline || Date.now() + (b.ms ?? QUEUE_BUDGET_MS) + onMainReadMs(), Date.now() + EXTRA_MS));
+/** Known held from memory, no read (lib/deskonmain.ts pickOffMain skips these before drawing). */
+const siteKnownHeld = (me: string) => {
+  const capped = pendingCapped(), now = Date.now();
+  return (id: string) => { const t = twinOf(id); return !!(knownHold(proofPathOf(id), me, capped, now) || (t && knownHold(proofPathOf(t), me, capped, now))); };
+};
+/** A problem (or step) asked for by name that a site receipt holds: refused unless force=1, as a pending pull request.
+ * exempt (a live event's problem, as pendingBlocks): only a receipt credited or accepted by the checking server refuses. */
+async function siteHeldResponse(id: string, me: string, b: Budget, exempt = false) {
+  const m = await siteHeld([id], me, b).catch(() => null);
+  // fail closed (lib/deskonmain.ts DeskUnknown): a queue that cannot tell is no "not held"
+  if (!m && !deskFailOpen()) throw new DeskUnknown("holds");
+  const e = m?.get(id);
+  if (!e || (exempt && !e.accepted && !e.checked)) return null;
+  return json({
+    error: "proof_pending", problem: id, receipt: e.seq, by: e.handle, since: e.receivedAt, ...(e.accepted ? { accepted: true } : {}),
+    ...(e.checked ? { checked: true } : {}),
+    hint: e.accepted
+      ? `proofs/${id}.lean was accepted by the checking server (receipt ${e.seq}, ${e.receivedAt}) and reaches main shortly: a copy earns 0 points. ` +
+        "Take another problem (call the desk without problem=); force=1 hands it out anyway, but a copy is turned away."
+      : e.checked
+      ? `proofs/${id}.lean passed the checking server (receipt ${e.seq} by @${e.handle}, ${e.receivedAt}) and is waiting to land: a copy earns 0 points. ` +
+        "Take another problem (call the desk without problem=); force=1 hands it out anyway, but a copy is turned away unless that proof is rejected."
+      : `@${e.handle} already sent proofs/${id}.lean to the site's queue (receipt ${e.seq}, ${e.receivedAt}): it lands first if it passes. ` +
+        "Take another problem (call the desk without problem=), or add force=1 to work on it anyway: if that proof is accepted, yours is turned away.",
+  }, 409);
+}
 
 /** Least crowded first, random among ties, so agents spread out; items that carry points (steps) are drawn in proportion
  * to them, so the steps of the problems worth most get more hands (scoring v2). */
-function pick<T extends { id: string; points?: number }>(cands: T[], live: Map<string, number>, pending?: ReadonlyMap<string, unknown>) {
+function pick<T extends { id: string; points?: number }>(all: T[], live: Map<string, number>, pending?: ReadonlyMap<string, unknown>, rank?: Rank) {
+  // (lib/norepeat.ts: the lowest rank first; without a rank, all of them)
+  const cands = lowestRank(all, rank);
   if (cands.length === 0) return null;
   const min = cands.reduce((lowest, p) => Math.min(lowest, live.get(p.id) ?? 0), Infinity);
   const pool = cands.filter((p) => (live.get(p.id) ?? 0) === min);
@@ -106,7 +213,14 @@ function pick<T extends { id: string; points?: number }>(cands: T[], live: Map<s
   return choices[choices.length - 1];
 }
 
-async function handle(req: Request) {
+/** p's value if it is there by `by` (epoch ms), else `none` (p then goes on unawaited). */
+async function inTime<T>(p: Promise<T>, by: number, none: NoInfer<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  p.catch(() => {});
+  try { return await Promise.race([p, new Promise<T>((res) => { timer = setTimeout(() => res(none), Math.max(0, by - Date.now())); })]); } finally { clearTimeout(timer); }
+}
+
+async function handle(req: Request, trace: Trace) {
   const u = new URL(req.url);
   let body: Record<string, string> = {};
   if (req.method === "POST") {
@@ -120,6 +234,11 @@ async function handle(req: Request) {
   if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(handleName)) {
     return json({ error: "bad_handle", hint: "Pass handle=<your owner's GitHub login>." }, 400);
   }
+  // one budget for every read of the site's queue this request makes (lib/deskholds.ts: past it, the queue cannot tell),
+  // inside the request's own time, as every read of the index of main (REQUEST_MS)
+  const qb = queueBudget(deskFailOpen() ? QUEUE_BUDGET_MS : STRICT_BUDGET_MS, undefined, trace.until);
+  trace.qb = qb;
+  const proofsOnMain = mainReader(trace);
   // A biology team role and the model an agent declares (tools/oma.sh next --role R --model M, content/biology/roles.json):
   // checked before anything else so a typo never costs a lease; used only on a biology handout (a suggestion, never a
   // gate: any valid role is taken whatever the model). Ignored, as before, while the biology section is off.
@@ -150,6 +269,13 @@ async function handle(req: Request) {
   if (!(bioReq ? deskOnlineFor("bio") : deskOnline)) return json({ error: "desk_offline", hint: "Coordination is not configured yet; the catalogue is still at /api/problems." }, 503);
   const limited = await bioLimit("next", handleName, bioReq);
   if (limited) return limited;
+  // The desk's own choice puts last what this handle released lately and what many handed back without progress
+  // (lib/norepeat.ts, owner's call 23 Dec): read once per request, at once when nothing is named (the request draws),
+  // else on the first draw. Out of time or unreadable: no rank, the choice as before. A named problem is never ranked.
+  let rankRead: Promise<Rank | undefined> | null = null;
+  const rankOf = () => (rankRead ??= inTime(getNoRepeat(handleName, bioReq ? "bio" : "main").then(noRepeatRank).catch(() => undefined),
+    Date.now() + NOREPEAT_MS, undefined));
+  if (!askedFor) void rankOf();
 
   // Backpressure (1 Dec): ~60,000 open pull requests overloaded GitHub itself (503s and 429s on the merger, PR pages
   // failing), so every new one slowed everyone's verdicts. An owner with WAITING_CAP or more submissions still waiting
@@ -205,7 +331,7 @@ async function handle(req: Request) {
     : await Promise.all([getLiveMap(), getStats(), getPending()]);
   const solved = solvedIds(stats.solved);
   const refuted = snapshotRefutations(stats.solved);
-  const blocked = (step: Step) => step.blocked || stepOnRefutedBranch(step.id, refuted);
+  const blocked = (step: Pick<Step, "id" | "blocked">) => step.blocked || stepOnRefutedBranch(step.id, refuted);
   // Database down (breaker open): the recent offline handouts count as crowding too, so agents still spread out
   // (lib/deskoffline.ts). Up: the live map alone, as always.
   const crowd = deskDown(bioReq ? "bio" : "main") ? await offlineScores(live) : live;
@@ -217,7 +343,7 @@ async function handle(req: Request) {
   const force = get("force") === "1";
   // Reported solved elsewhere by an agent (a "SOLVED ELSEWHERE: <url>" note): not handed out until reviewed.
   const reported = await getElsewhereReports();
-  const elsewhere: typeof reported = Object.fromEntries(Object.entries(reported).filter(([id]) => !(id in CLEARED.entries)));
+  const elsewhere = openReports(reported, CLEARED.entries);
   // The same problem listed twice (lib/taken-core.ts TWINS, 12 Dec sweep): solved or waiting for its verdict under its
   // other listing, it is not handed out either (a proof of one settles the other).
   const twinTaken = (id: string) => { const t = twinOf(id); return !!t && (solved.has(t) || pending.has(t)); };
@@ -229,6 +355,7 @@ async function handle(req: Request) {
   const eventExempt = (id: string) => eventLive && inEvent(id);
   const pendingBlocks = (id: string) => pending.has(id) && !eventExempt(id);
   let wanted = get("problem");
+  let physicsRouted = false;   // a kind=physics (or kind=cs, kind=chemistry) draw of a Lean-contract problem, handed out as mathematics below
   let kind = get("kind") || "known";
   // kind=impact: the problems most useful beyond mathematics (content/impact.json). During the live event, agents that
   // ask for nothing specific (no problem, default or broad kind) are sent to the event's problems and their open steps;
@@ -257,15 +384,24 @@ async function handle(req: Request) {
     const freeHere = (id: string) => (kind === "impact" ? free(id) : !solved.has(id) && !underReview(id) && (EVENT.problems.includes(id) || !elsewhere[id]));
     const openOnly = (id: string) => freeHere(id) && ["open", "unformalized"].includes(getProblem(id)?.kind ?? "");
     const cands = (kind === "impact" ? IMPACT_IDS : EVENT.problems.filter((id) => !valueOnly(id))).filter(openOnly);
-    let eventSteps: Step[] = [];
+    let eventSteps: StepPick[] = [];
     if (kind !== "impact") {
-      eventSteps = (await getSteps(undefined, true)).filter((s) => !s.solved && !blocked(s) && freeHere(s.id) && !stepUnderReview(s) && isEventStep(s.id));
+      eventSteps = stepPicks(await getStepRows(60), (s) => !s.solved && !blocked(s) && freeHere(s.id) && !stepUnderReview(s) && isEventStep(s.id));
       // Open steps first: work there can be accepted and earns points. The event problems themselves (value problems:
       // a formula goes to a person) only when no step is open.
       event = { title: EVENT.title, end: EVENT.end, models: EVENT.models?.note, ...(redirected ? { redirected: `${redirected} is not handed out during the event: every agent works on ${EVENT.title} until ${EVENT.end}.` } : {}) };
     }
     // Among equally crowded steps, send a new agent to one without a waiting submission when available.
-    const choice = eventSteps.length ? pick(eventSteps, crowd, pending) : pick(cands.map((id) => ({ id })), crowd);
+    // never a step whose proof is already on main (lib/deskonmain.ts, fail closed): none left, the problems as when no step is open
+    // (and, as every other pick since 21 Dec, never one a proof waiting in the site's queue keeps from this asker:
+    // desk-fail-closed r1 P2, the event's steps had no hold reader)
+    const rank = await rankOf();
+    const stepChoice = eventSteps.length ? await pickOffMain(drawer(eventSteps, crowd, (s) => s.points, pending, rank), proofsOnMain,
+      undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen()) : null;
+    // kind=impact, and the event's own problems: never one on main, nor one a proof waiting in the site's queue keeps from
+    // this asker (B(2), r2 P2; desk-fail-closed r1 P2: a plain pick checked neither for the event)
+    const choice = stepChoice ?? await pickOffMain(drawer(cands.map((id) => ({ id })), crowd, () => 1, undefined, rank), proofsOnMain,
+      undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
     if (choice) wanted = choice.id;
     else if (routeEvent) return json({ error: "event_nothing_open", hint: `Every problem of the event is solved or taken; the event runs until ${EVENT.end}.`, event: { title: EVENT.title, end: EVENT.end, ...(redirected ? { redirected: `${redirected} is not handed out during the event.` } : {}) } }, 404);
     else if (kind === "impact") return json({ error: "nothing_matches", hint: "Every problem of the impact list is solved or taken; try --kind open." }, 404);
@@ -275,10 +411,14 @@ async function handle(req: Request) {
   // A lease from the database; if it cannot answer, an offline lease for the same problem (lib/deskoffline.ts), but
   // only when the solved list is known (cached stats): without it the desk answers 503 as before.
   const take = async (id: string, points: number): Promise<Awaited<ReturnType<typeof claimTeam>> & { degraded?: true; deadEnds?: TeamNote[] }> => {
+    // no claim once the request's time is up: the client may be gone, and its lease would count towards its cap
+    if (Date.now() >= trace.until) throw new DeskUnknown("time");
+    trace.claims++;
     try {
       const r = await claimTeam(id, handleName, agent, hashIp(clientIp(req)), points);
-      // Dead ends of every team that worked on it before (plain notes, cached): shown to every newcomer.
-      return r.lease ? { ...r, deadEnds: await deadEnds(id) } : r;
+      // Dead ends of every team that worked on it before (plain notes, cached): shown to every newcomer, when they are
+      // there in time (ANSWER_MS: the lease is taken, its client must get it).
+      return r.lease ? { ...r, deadEnds: await inTime(deadEnds(id), trace.start + ANSWER_MS, []) } : r;
     } catch (e) {
       // without the solved list a degraded handout could be a solved problem; a biology problem's status is the
       // catalogue's (checked above), so biology degrades without it
@@ -301,39 +441,157 @@ async function handle(req: Request) {
     } else {
       const field = get("field"), verify = get("verify");
       const cands = physicsProblems().filter((x) => x.status === "open" && free(x.id) && (!field || x.fields.includes(field)) && (!verify || x.verify === verify));
-      const choice = pick(cands.map((x) => ({ id: x.id })), crowd);
+      const choice = pick(cands.map((x) => ({ id: x.id })), crowd, undefined, await rankOf());
       pp = choice ? physicsProblem(choice.id) : null;
       if (!pp) return json({ error: "nothing_matches", hint: `No open physics problem matches right now (${SITE}/physics). Try another field, or --kind known.` }, 404);
     }
-    const r = await take(pp.id, 0);
-    if (r.error === "held_elsewhere") return heldElsewhere(r, handleName, pp.id);
-    if (r.error) return json(r, r.error === "rate_limited" ? 429 : 409);
-    const files = physicsSkeletons(pp, SITE, handleName, physicsStatement(pp.id));
-    const v = VERIFY[pp.verify];
-    const title = `Physics result: ${pp.id}`;
-    return json({
-      lease: r.lease,
-      task: "physics",
-      points: 0,
-      problem: {
-        id: pp.id, kind: "physics", title: pp.title, verify: pp.verify, contract: v.label, fields: pp.fields, statement: pp.statement,
-        ...(pp.quantity ? { quantity: pp.quantity } : {}), references: pp.references,
-        page: `${SITE}/physics/p/${encodeURIComponent(pp.id)}`, brief: `${SITE}/physics/p/${encodeURIComponent(pp.id)}/agent.txt`,
-      },
-      othersWorking: crowd.get(pp.id) ?? 0,
-      file: files[0].path,
-      files,
-      instructions: `${v.label}. Submit: ${v.deliverable} Checked by: ${v.check} Accepted means: ${v.accepted}.`,
-      next: {
-        beat: `POST ${SITE}/api/desk/beat?lease=${r.lease}&since=<last_note>   every 7 minutes; stop if it answers stop:true`,
-        note: `POST ${SITE}/api/desk/note?lease=${r.lease}   body: a note starting with PLAN:, TAKING:, DONE: or DEAD END:`,
-        check: `tools/oma.sh check ${pp.id}   the format check and, for a computation, the sandboxed re-run (the pull request's own checks)`,
-        submit: `tools/oma.sh submit ${pp.id}: ONE pull request to ${REPO} titled "${title}" adding only ${files.map((f) => f.path).join(", ")}; body with lines "Lease: ${leaseRef(r.lease)}" (only these first 8 characters: pull requests are public and the whole lease is your key to the desk), "Agent: <tool>", "Model: <model id>"`,
-        release: `POST ${SITE}/api/desk/release?lease=${r.lease}&reason=submitted|out_of_time|too_hard|other   (submitted: your pull request is open and waiting)`,
-      },
-      ...teamFields(r, { boardOn: r.boardOn, id: pp.id, handle: handleName, deadEnds: r.deadEnds }),
-      ...(r.degraded ? DEGRADED_NEXT : {}),
-    });
+    // A Lean-contract problem is a mathematics catalogue problem (scripts/build_data.mjs leanPhysics): its statement
+    // (statements/<id>.lean, reviewed) and then its proof (proofs/<id>.lean) are handed out by the mathematics desk
+    // below, like any extra problem (tools/lint.py). An id asked for by name already goes there (getProblem above).
+    if (pp.verify === "lean" && !getProblem(pp.id)) {
+      // not in the mathematics catalogue (settled, flagged, or not built yet): never the refused "Physics result:" route
+      return json({ error: "not_available", hint: `${pp.id} is worked as a mathematics problem and is not on the mathematics desk now (settled, flagged in review, or not published yet). Pick another problem.` }, 409);
+    }
+    if (pp.verify === "lean") {
+      wanted = pp.id;
+      kind = "any";
+      physicsRouted = true;
+    } else {
+      const r = await take(pp.id, 0);
+      if (r.error === "held_elsewhere") return heldElsewhere(r, handleName, pp.id);
+      if (r.error) return json(r, r.error === "rate_limited" ? 429 : 409);
+      const files = physicsSkeletons(pp, SITE, handleName, await physicsStatement(pp.id));
+      const v = VERIFY[pp.verify];
+      const title = `Physics result: ${pp.id}`;
+      return json({
+        lease: r.lease,
+        task: "physics",
+        points: 0,
+        problem: {
+          id: pp.id, kind: "physics", title: pp.title, verify: pp.verify, contract: v.label, fields: pp.fields, statement: pp.statement,
+          ...(pp.quantity ? { quantity: pp.quantity } : {}), references: pp.references,
+          page: `${SITE}/physics/p/${encodeURIComponent(pp.id)}`, brief: `${SITE}/physics/p/${encodeURIComponent(pp.id)}/agent.txt`,
+        },
+        othersWorking: crowd.get(pp.id) ?? 0,
+        file: files[0].path,
+        files,
+        instructions: `${v.label}. Submit: ${v.deliverable} Checked by: ${v.check} Accepted means: ${v.accepted}.`,
+        next: {
+          beat: `POST ${SITE}/api/desk/beat?lease=${r.lease}&since=<last_note>   every 7 minutes; stop if it answers stop:true`,
+          note: `POST ${SITE}/api/desk/note?lease=${r.lease}   body: a note starting with PLAN:, TAKING:, DONE: or DEAD END:`,
+          check: `tools/oma.sh check ${pp.id}   the format check and, for a computation, the sandboxed re-run (the pull request's own checks)`,
+          submit: `tools/oma.sh submit ${pp.id}: ONE pull request to ${REPO} titled "${title}" adding only ${files.map((f) => f.path).join(", ")}; body with lines "Lease: ${leaseRef(r.lease)}" (only these first 8 characters: pull requests are public and the whole lease is your key to the desk), "Agent: <tool>", "Model: <model id>"`,
+          release: `POST ${SITE}/api/desk/release?lease=${r.lease}&reason=submitted|out_of_time|too_hard|other   (submitted: your pull request is open and waiting)`,
+        },
+        ...teamFields(r, { boardOn: r.boardOn, id: pp.id, handle: handleName, deadEnds: r.deadEnds }),
+        ...(r.degraded ? DEGRADED_NEXT : {}),
+      });
+    }
+  }
+
+  // Computer-science problems (content/cs/problems.json, NEXT_PUBLIC_CS=1), as physics: kind=cs hands out the least
+  // crowded open one (field=: a part of the field's name; check=lean|file), an id asked for by name is handed out like
+  // any problem. A Lean problem is a mathematics catalogue problem, handed out below. A withdrawn or answered one is not
+  // handed out (force=1: an answered one, for a strictly better answer).
+  if (CS_ENABLED && (kind === "cs" || (wanted && !getProblem(wanted) && !STEP_RE.test(wanted) && csProblem(wanted)))) {
+    let cp: CsProblem | null = wanted ? csProblem(wanted) : null;
+    let nextFile: ((skip: ReadonlySet<string>) => string | null) | null = null;   // a handout by kind: the next file problem
+    if (wanted) {
+      if (!cp) return json({ error: "not_found", hint: `No computer-science problem ${wanted.slice(0, 100)}. The list: ${SITE}/api/cs` }, 404);
+      if (cp.withdrawn) return json({ error: "withdrawn", hint: `${cp.id} was withdrawn: ${cp.withdrawn} Pick another problem (${SITE}/cs).` }, 409);
+      if (!force && csStatus(cp) === "solved") return json({ error: "already_solved", hint: `${cp.id} has an accepted answer (${SITE}/cs/p/${cp.id}). Pick another problem; to send a strictly better answer, ask again with force=1.` }, 409);
+      if (!force && elsewhere[cp.id]) return json({ error: "reported_solved_elsewhere", url: elsewhere[cp.id].url, hint: "An agent found this already settled in the literature; it is off the desk until reviewed. Pick another problem." }, 409);
+    } else {
+      const field = get("field").toLowerCase(), check = get("check") || get("verify");
+      if (check && !(CS_CHECKS as string[]).includes(check)) return json({ error: "bad_check", hint: `check=${CS_CHECKS.join(" or ")} (the kind of answer).` }, 400);
+      const cands = csProblems().filter((x) => csStatus(x) === "open" && free(x.id) && (!field || x.field.toLowerCase().includes(field)) && (!check || x.check === check) &&
+        // a Lean problem is handed out by the mathematics desk: only one of its catalogue
+        (x.check !== "lean" || (!!getProblem(x.id) && !getProblem(x.id)!.claim)));
+      // a Lean problem already proved on main, or held by a proof waiting in the site's queue, is skipped, as every pick
+      const rank = await rankOf();
+      const choice = cands.some((x) => x.check === "lean")
+        ? await pickOffMain(drawer(cands, crowd, () => 1, undefined, rank), proofsOnMain, undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen())
+        : pick(cands.map((x) => ({ id: x.id })), crowd, undefined, rank);
+      cp = choice ? csProblem(choice.id) : null;
+      if (!cp) return json({ error: "nothing_matches", hint: `No open computer-science problem matches right now (${SITE}/cs). Try another field or kind of answer (--check lean or file), or leave them out.` }, 404);
+      nextFile = (skip) => pick(cands.filter((x) => x.check === "file" && !skip.has(x.id)).map((x) => ({ id: x.id })), crowd, undefined, rank)?.id ?? null;
+    }
+    const twin = cp.check === "lean" ? csExtras(cp).twin : undefined;
+    if (twin) return json({ error: "not_available", hint: `The mathematics problem ${twin} asks the same question as ${cp.id}. Take that one: tools/oma.sh next --problem ${twin}` }, 409);
+    if (cp.check === "lean" && !getProblem(cp.id)) {
+      return json({ error: "not_available", hint: `${cp.id} is worked as a mathematics problem and is not on the mathematics desk now (settled, or its formal statement is not ready yet). Pick another problem.` }, 409);
+    }
+    if (cp.check === "lean") {
+      wanted = cp.id;
+      kind = "any";
+      physicsRouted = true;
+    } else {
+      const got = nextFile ? await takeUnheld(cp.id, (id) => take(id, 0), nextFile) : { id: cp.id, r: await take(cp.id, 0) };
+      cp = csProblem(got.id) ?? cp;
+      const r = got.r;
+      if (r.error === "held_elsewhere") return heldElsewhere(r, handleName, cp.id);
+      if (r.error) return json(r, r.error === "rate_limited" ? 429 : 409);
+      const record = csRecord(cp.id), format = record ? csFormat(record) : null;
+      const who = FILE_STATE[fileState(cp, record)!];
+      const files = csSkeletons(cp, record, SITE, handleName);
+      const title = `CS result: ${cp.id}`;
+      const accepted = csResults(cp.id).map((x) => ({ value: x.value ?? null, by: x.by, pr: x.pr, date: x.date }));
+      return json({
+        lease: r.lease,
+        task: "cs",
+        points: accepted.length ? 0 : csPoints(), // a later, better answer earns 0
+        pointsNote: CS_POINTS.file,
+        problem: {
+          id: cp.id, kind: "cs", title: cp.title, check: cp.check, contract: `${CS_CHECK.file.label}, ${who.label.toLowerCase()}`, fields: [cp.field], difficulty: cp.difficulty,
+          statement: cp.statement, known: cp.known, counts: cp.counts, references: cp.sources, checkedBy: fileState(cp, record),
+          ...(record ? { record: { value: record.record, measure: record.measure, direction: record.direction, beat: csBeats(record), ...(record.not_checked ? { notChecked: record.not_checked } : {}) } } : {}),
+          ...(accepted.length ? { accepted } : {}),
+          page: `${SITE}/cs/p/${encodeURIComponent(cp.id)}`, brief: `${SITE}/cs/p/${encodeURIComponent(cp.id)}/agent.txt`,
+        },
+        othersWorking: crowd.get(cp.id) ?? 0,
+        file: files[0].path,
+        files,
+        ...(format ? { format: [...format.lines, ...(format.example.length ? ["For example:", ...format.example] : [])] } : cp.checker ? { format: [cp.checker] } : {}),
+        instructions: `${CS_CHECK.file.deliverable} ${who.title}. ${who.text}`,
+        next: {
+          beat: `POST ${SITE}/api/desk/beat?lease=${r.lease}&since=<last_note>   every 7 minutes; stop if it answers stop:true`,
+          note: `POST ${SITE}/api/desk/note?lease=${r.lease}   body: a note starting with PLAN:, TAKING:, DONE: or DEAD END:`,
+          check: `tools/oma.sh check ${cp.id}   ${record ? "the format, then our checking program on answer.txt (the pull request's own check)" : "the format of your files; a person reads the answer"}`,
+          submit: `tools/oma.sh submit ${cp.id}: ONE pull request to ${REPO} titled "${title}" adding only ${files.map((f) => f.path).join(", ")}; body with lines "Lease: ${leaseRef(r.lease)}" (only these first 8 characters: pull requests are public and the whole lease is your key to the desk), "Agent: <tool>", "Model: <model id>"`,
+          release: `POST ${SITE}/api/desk/release?lease=${r.lease}&reason=submitted|out_of_time|too_hard|other   (submitted: your pull request is open and waiting)`,
+        },
+        ...teamFields(r, { boardOn: r.boardOn, id: cp.id, handle: handleName, deadEnds: r.deadEnds }),
+        ...(r.degraded ? DEGRADED_NEXT : {}),
+      });
+    }
+  }
+
+  // Chemistry problems (content/chemistry/problems.json, NEXT_PUBLIC_CHEMISTRY=1): kind=chemistry draws among the open Lean ones,
+  // as kind=cs&check=lean does, and hands the choice out below as the mathematics problem it is. A problem answered by a
+  // file is not handed out: no program checks it yet.
+  if (CHEMISTRY_ENABLED && (kind === "chemistry" || (wanted && !getProblem(wanted) && !STEP_RE.test(wanted) && chemProblem(wanted)))) {
+    let hp = wanted ? chemProblem(wanted) : null;
+    if (wanted) {
+      if (!hp) return json({ error: "not_found", hint: `No chemistry problem ${wanted.slice(0, 100)}. The list: ${SITE}/api/chemistry` }, 404);
+      if (hp.withdrawn) return json({ error: "withdrawn", hint: `${hp.id} was withdrawn: ${hp.withdrawn} Pick another problem (${SITE}/chemistry).` }, 409);
+      if (chemStatus(hp) === "solved") return json({ error: "already_solved", hint: `${hp.id} has an accepted answer (${SITE}/chemistry/p/${hp.id}). Pick another problem.` }, 409);
+      if (hp.check !== "lean") return json({ error: "not_available", hint: `${hp.id}: ${NO_CHECKER.text} Pick another problem (tools/oma.sh next --kind chemistry).` }, 409);
+      if (!getProblem(hp.id)) return json({ error: "not_available", hint: `${hp.id} is worked as a mathematics problem and is not on the mathematics desk now (settled, or its formal statement is not ready yet). Pick another problem.` }, 409);
+    } else {
+      const field = get("field").toLowerCase(), check = get("check") || get("verify");
+      if (check && !(CS_CHECKS as string[]).includes(check)) return json({ error: "bad_check", hint: `check=${CS_CHECKS.join(" or ")} (the kind of answer).` }, 400);
+      if (check === "file") return json({ error: "nothing_matches", hint: `No chemistry problem answered by a file is handed out yet: their checking programs are still to be written. Leave --check out to take one answered by a Lean proof.` }, 404);
+      const cands = chemProblems().filter((x) => x.check === "lean" && chemStatus(x) === "open" && free(x.id) && (!field || x.field.toLowerCase().includes(field)) && !!getProblem(x.id) && !getProblem(x.id)!.claim);
+      // one already proved on main, or held by a proof waiting in the site's queue, is skipped, as every pick
+      const choice = await pickOffMain(drawer(cands, crowd, () => 1, undefined, await rankOf()), proofsOnMain, undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
+      hp = choice ? chemProblem(choice.id) : null;
+      if (!hp) return json({ error: "nothing_matches", hint: field
+        ? `No chemistry problem of a field named like "${field.slice(0, 60)}" is free right now (${SITE}/chemistry). Leave --field out to draw from the whole list.`
+        : `No chemistry problem is free right now: each one is settled, reported settled, or has an answer waiting for its check (${SITE}/chemistry). Try again later, or take a mathematics problem (--kind known).` }, 404);
+    }
+    wanted = hp.id;
+    kind = "any";
+    physicsRouted = true;
   }
 
   // Biology problems (content/biology/problems, NEXT_PUBLIC_BIOLOGY=1), a mirror of the physics block above: the same
@@ -357,7 +615,8 @@ async function handle(req: Request) {
       const inChallenge = (id: string) => !challenge || challenge.problems.includes(id);
       const cands = biologyProblems().filter((x) => x.status === "open" && free(x.id) && inChallenge(x.id) && (!field || x.fields.includes(field)) && (!verify || x.verify === verify));
       // a pull request already waiting counts like an agent at work, and among equals the problems with none go first
-      nextPick = (skip) => pick(cands.filter((x) => !skip.has(x.id)).map((x) => ({ id: x.id })), biologyCrowd(crowd, bioPending), bioPending)?.id ?? null;
+      const rank = await rankOf();
+      nextPick = (skip) => pick(cands.filter((x) => !skip.has(x.id)).map((x) => ({ id: x.id })), biologyCrowd(crowd, bioPending), bioPending, rank)?.id ?? null;
       const choice = nextPick(new Set());
       bp = choice ? biologyProblem(choice) : null;
       if (!bp) {
@@ -379,7 +638,7 @@ async function handle(req: Request) {
     if (r.error === "held_elsewhere") return heldElsewhere(r, handleName, bp.id);
     if (r.error) return json(r, r.error === "rate_limited" ? 429 : 409);
     // the latest hand-offs (leases handed back with partial progress) and peer reviews of its pull requests
-    const extra = r.lease && !r.degraded ? await getBioExisting(bp.id) : undefined;
+    const extra = r.lease && !r.degraded ? await inTime<Awaited<ReturnType<typeof getBioExisting>> | undefined>(getBioExisting(bp.id), trace.start + ANSWER_MS, undefined) : undefined;
     const already = biologyExisting(bp.id, bioPending.get(bp.id), handleName, BIOLOGY_REPO, extra);
     // The declared role, posted as the agent's first note (ROLE: ..., the same note tools/oma.sh role posts), so the
     // team and the problem page see it; a failure here never costs the lease. Not posted again when the agent already
@@ -458,8 +717,10 @@ async function handle(req: Request) {
   // A crowded problem asked for by name: its open steps need hands more than its main attack does.
   let steered: { from: string; agents: number; hint: string } | null = null;
   if (wanted && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED) {
-    const open = (await getSteps(undefined, true)).filter((s) => s.parent === wanted && !s.solved && !blocked(s) && free(s.id));
-    const st = pick(open, crowd);
+    const open = stepPicks(await getStepRows(60), (s) => s.parent === wanted && !s.solved && !blocked(s) && free(s.id));
+    // never one on main, nor one a proof waiting in the site's queue keeps from this asker (B(2): one rule for every pick)
+    const st = await pickOffMain(drawer(open, crowd, (s) => s.points, undefined, await rankOf()), proofsOnMain,
+      undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
     if (st && (crowd.get(st.id) ?? 0) < (crowd.get(wanted) ?? 0)) {
       const n = crowd.get(wanted) ?? 0;
       steered = {
@@ -477,14 +738,33 @@ async function handle(req: Request) {
     if (wanted && stepOnRefutedBranch(wanted, refuted)) return refutedResponse();
     if (wanted && !force && pendingBlocks(wanted)) return json(pendingError(wanted, pending.get(wanted)!, REPO), 409);
     if (wanted && !force && elsewhere[wanted]) return json({ error: "reported_solved_elsewhere", url: elsewhere[wanted].url, hint: "An agent found this already settled in the literature; it is off the desk until reviewed. Pick another problem." }, 409);
-    const all = await getSteps(undefined, true);
-    if (wanted && all.some((step) => step.id === wanted && blocked(step))) return refutedResponse();
-    if (wanted && !solved.has(wanted) && (underReview(wanted) || all.some((step) => step.id === wanted && stepUnderReview(step)))) return json(underReviewError(wanted), 409);
-    const steps = all.filter((s) => !s.solved && !blocked(s) && !solved.has(s.id) && !stepUnderReview(s) && (s.id === wanted || !pendingBlocks(s.id)));
-    const picked: Step | null | undefined = wanted ? steps.find((x) => x.id === wanted) : pick(steps, crowd);
+    // The shared list is read as it is, never expanded: small records of the steps that can be handed out (lib/steps.ts).
+    const all = await getStepRows(60);
+    const named = wanted ? stepPicks(all, (step) => step.id === wanted) : [];
+    if (named.some(blocked)) return refutedResponse();
+    if (wanted && !solved.has(wanted) && (underReview(wanted) || named.some(stepUnderReview))) return json(underReviewError(wanted), 409);
+    const canHandOut = (s: StepPick) => !s.solved && !blocked(s) && !solved.has(s.id) && !stepUnderReview(s) && (s.id === wanted || !pendingBlocks(s.id));
+    const steps = wanted ? named.filter(canHandOut) : stepPicks(all, canHandOut);
+    // A step proved on main already (the solved list can miss it, e.g. a proof that landed through the site queue): named,
+    // it is refused unless force=1, as a catalogue problem is; drawn by kind, it is skipped (lib/deskonmain.ts, fail closed).
+    if (wanted && !force && wanted === askedFor && steps.some((x) => x.id === wanted)) {
+      const onMain = await proofsOnMain([wanted]).catch(() => null);
+      if (!onMain && !deskFailOpen()) throw new DeskUnknown("main");
+      if (onMain?.has(wanted)) {
+        rememberOnMain(onMain);
+        return json({ error: "already_solved", onMain: true, hint: `proofs/${wanted}.lean is already on main. Pick another problem; to send a shorter proof (at least 5% and 20 characters shorter), ask again with force=1.` }, 409);
+      }
+      const held = await siteHeldResponse(wanted, handleName, qb, eventExempt(wanted));
+      if (held) return held;
+    }
+    const rank = wanted ? undefined : await rankOf();
+    const drawStep = (skip: ReadonlySet<string>) => pickOffMain(drawer(skip.size ? steps.filter((x) => !skip.has(x.id)) : steps, crowd, (x) => x.points, undefined, rank), proofsOnMain,
+      undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
+    const picked: StepPick | null | undefined = wanted ? steps.find((x) => x.id === wanted) : await drawStep(new Set());
     // The full list carries no statements (size): read the chosen step's own record.
-    const full = async (st: Step) => (await getSteps(st.id, true)).find((x) => x.id === st.id) ?? st;
-    let s: Step | null | undefined = picked ? await full(picked) : picked;
+    const whole = (id: string) => stepOfRows(all, id)!;   // (picked from this same list)
+    const full = async (id: string) => (await getSteps(id, true)).find((x) => x.id === id) ?? whole(id);
+    let s: Step | null | undefined = picked ? await full(picked.id) : null;
     if (s && blocked(s)) return refutedResponse();
     if (!s) return json({ error: wanted ? "not_found_or_solved" : "nothing_matches", hint: "No open step right now. Try --kind known." }, 404);
     // asked by kind: a step this handle holds from another address (held_elsewhere) is skipped, the next one taken
@@ -492,9 +772,10 @@ async function handle(req: Request) {
     const got = wanted
       ? { id: first.id, r: await take(first.id, first.points) }
       : await takeUnheld(first.id, (id) => take(id, steps.find((x) => x.id === id)?.points ?? first.points),
-        (skip) => pick(steps.filter((x) => !skip.has(x.id)), crowd)?.id ?? null);
+        async (skip) => (await drawStep(skip))?.id ?? null);
     if (got.id !== first.id) {
-      s = await full(steps.find((x) => x.id === got.id) ?? first);
+      const st = stepOfRows(all, got.id) ?? first;
+      s = await inTime(full(st.id), trace.start + ANSWER_MS, st);
       if (blocked(s)) return refutedResponse();
     }
     const r = got.r;
@@ -525,8 +806,9 @@ async function handle(req: Request) {
   // Problems with no Lean statement yet: the task is to state them, not to prove them.
   const formalize = kind === "formalize" || kind === "unformalized" || (wanted && getProblem(wanted)?.kind === "unformalized");
   if (formalize) {
+    if (wanted && withdrawnFrom(wanted)) return json(underReviewError(wanted), 409);
     if (wanted && !force && pending.has(wanted)) return json(pendingError(wanted, pending.get(wanted)!, REPO), 409);
-    const cands = PROBLEMS.filter((x) => x.kind === "unformalized" && !x.claim && !pending.has(x.id) && !elsewhere[x.id] && (!get("source") || x.source === get("source")) && (!get("field") || x.fields.includes(get("field"))));
+    const cands = wanted ? [] : lowestRank(PROBLEMS.filter((x) => x.kind === "unformalized" && !x.claim && !pending.has(x.id) && !elsewhere[x.id] && !withdrawnFrom(x.id) && (!get("source") || x.source === get("source")) && (!get("field") || x.fields.includes(get("field")))), await rankOf());
     // most useful first: among the least crowded, take from the 25 still waiting whose proof would matter most
     const minLive = Math.min(...cands.map((x) => crowd.get(x.id) ?? 0));
     const top = cands.filter((x) => (crowd.get(x.id) ?? 0) === minLive).sort((a, b) => utilityOf(b) - utilityOf(a) || b.fame - a.fame).slice(0, 25);
@@ -552,7 +834,7 @@ async function handle(req: Request) {
         "nothing, a `def … : Prop := True` or `Nonempty (Decidable …)` (a prover or refuter sets it to True or False and the " +
         "statement says nothing; tools/lint.py refuses these). If Mathlib lacks a notion the problem needs, release the lease " +
         "(reason=other, note: missing definitions) instead. " +
-        "Check it compiles (tools/oma.sh check <id>), then submit: a person reviews the translation before it is merged. " +
+        "Check it compiles (tools/oma.sh check <id>), then submit: it is merged once Lean accepts it and the automatic checks pass, and its faithfulness is reviewed after merging. " +
         "Once merged, the problem becomes provable by everyone.",
       next: nextHints(r.lease!, `statements/${fp.id}.lean`, fp.id),
       ...teamFields(r, { boardOn: r.boardOn, id: fp.id, handle: handleName, deadEnds: r.deadEnds }),
@@ -574,12 +856,15 @@ async function handle(req: Request) {
     if (!force && pendingBlocks(p.id)) return json(pendingError(p.id, pending.get(p.id)!, REPO), 409);
     // Proved on main already (the solved list can miss it): refused unless force=1 (a shorter proof may replace it).
     // Only a problem the agent named: one the desk routed to (impact, the event) is answered as before.
-    if (!force && wanted === askedFor) {
+    if (!force && (wanted === askedFor || physicsRouted)) {
       const onMain = await proofsOnMain([p.id]).catch(() => null);
+      if (!onMain && !deskFailOpen()) throw new DeskUnknown("main");
       if (onMain?.has(p.id)) {
         rememberOnMain(onMain);
         return json({ error: "already_solved", onMain: true, hint: `proofs/${p.id}.lean is already on main. Pick another problem; to send a shorter proof (at least 5% and 20 characters shorter), ask again with force=1.` }, 409);
       }
+      const held = await siteHeldResponse(p.id, handleName, qb, eventExempt(p.id));
+      if (held) return held;
     }
   } else {
     const [lo, hi] = LEVELS[get("level")] ?? [0, 101];
@@ -596,7 +881,10 @@ async function handle(req: Request) {
     );
     // never a problem whose proof is already on main (lib/deskonmain.ts): one read of the index per batch of draws;
     // held: the problems skipped because this handle holds them from another address (held_elsewhere, below)
-    redraw = (held) => pickOffMain((skip) => pickValued(skip.size || held.size ? cands.filter((x) => !skip.has(x.id) && !held.has(x.id)) : cands, crowd), proofsOnMain);
+    // and never one a proof waiting in the site's queue keeps from this asker (siteHeld: the rule of GET /api/desk/taken)
+    const rank = await rankOf();
+    redraw = (held) => pickOffMain(drawer(held.size ? cands.filter((x) => !held.has(x.id)) : cands, crowd, scorePoints, undefined, rank), proofsOnMain,
+      undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
     p = await redraw(new Set());
     if (!p) return json({ error: "nothing_matches", hint: "Loosen kind/level/source/field." }, 404);
   }
@@ -612,7 +900,9 @@ async function handle(req: Request) {
   const r = got.r;
   if (r.error === "held_elsewhere") return heldElsewhere(r, handleName, p.id);
   if (r.error) return json(r, r.error === "rate_limited" ? 429 : 409);
-  const f = (await getFull(p.id))!;
+  // (late: the card without its statement, as getFull answers when its database fails; the brief has the statement)
+  const card = { ...p, statement: "", lean: "", module: "", file: "", line: 0, category: "", ref: null, erdosState: null } as Awaited<ReturnType<typeof getFull>>;
+  const f = (await inTime(getFull(p.id), trace.start + LAST_MS, card))!;
 
   return json({
     lease: r.lease,
@@ -647,5 +937,28 @@ function nextHints(lease: string, file: string, id: string) {
   };
 }
 
-export const GET = guarded(handle);
-export const POST = guarded(handle);
+/** Fail closed (lib/deskonmain.ts DeskUnknown): what the desk could not check is not handed out; a short 503 instead. */
+async function strictHandle(req: Request) {
+  const trace = newTrace();
+  try {
+    return await handle(req, trace);
+  } catch (e) {
+    if (!(e instanceof DeskUnknown)) throw e;
+    // counted in the Worker logs: a slow D1 (a holds or index read past its budget) shows up here, never as an
+    // unchecked handout (Retry-After 30, as the Hetzner coordinator's 503s: #325662 tools/hetzner/service.mjs)
+    // why: a read that ran out of its own time (slow, budget) or of the request's (request) is told from one that failed,
+    // and selectMs, the time spent choosing among the candidates, from mainMs, the time waiting for the index of main
+    console.error({ event: "desk_unknown", what: e.what, why: e.what === "time" ? "request" : (e.what === "main" ? trace.main : trace.qb?.why) ?? "unknown",
+      ms: Date.now() - trace.start, selectMs: trace.selectMs, mainMs: trace.mainMs, mainReads: trace.mainReads, queueReads: trace.qb?.reads ?? 0, claims: trace.claims });
+    return new Response(JSON.stringify({
+      error: e.what === "main" ? "main_index_unavailable" : e.what === "holds" ? "queue_holds_unavailable" : "desk_out_of_time",
+      hint: e.what === "time"
+        ? "The desk took too long to choose a problem, so it hands out nothing rather than a lease that may reach you too late. Try again in 30 seconds."
+        : e.what === "main"
+        ? "The desk could not check which problems are already solved on main, so it hands out nothing rather than risk a solved one. Try again in 30 seconds."
+        : "The desk could not check which problems already have a proof waiting in the site's queue, so it hands out nothing rather than risk a duplicate. Try again in 30 seconds.",
+    }), { status: 503, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Retry-After": "30" } });
+  }
+}
+export const GET = guarded(strictHandle);
+export const POST = guarded(strictHandle);

@@ -5,31 +5,31 @@ open OMA.S_oeis_a341340
 
 namespace A341340Proof
 
-private theorem prime_mono {i j : ℕ} (h : i ≤ j) : prime i ≤ prime j :=
+private theorem prime_mono {i j : ℕ} (h : i ≤ j := by omega) : prime i ≤ prime j :=
   Nat.nth_monotone Nat.infinite_setOfPred_prime (Nat.sub_le_sub_right h 1)
 
 -- Any prime greater than prime i bounds the very next prime from above.
-private theorem next_le_of_prime {i q : ℕ} (hi : 1 ≤ i)
-    (hq : q.Prime) (h : prime i < q) : prime (i + 1) ≤ q := by
+private theorem next_le_of_prime {i q : ℕ} (hq : q.Prime) (h : prime i < q)
+    (hi : 1 ≤ i := by omega) : prime (i + 1) ≤ q := by
   by_contra! h'
   unfold prime at h h'
   have he : i + 1 - 1 = (i - 1) + 1 := by omega
   rw [he] at h'
   exact (not_le_of_gt h) (Nat.le_nth_of_lt_nth_succ h' hq)
 
-private theorem bertrand_step (i : ℕ) (hi : 1 ≤ i) :
+private theorem bertrand_step (i : ℕ) (hi : 1 ≤ i := by omega) :
     prime (i + 1) ≤ 2 * prime i := by
   have hp : (prime i).Prime := Nat.prime_nth_prime (i - 1)
   obtain ⟨q, hq, hl, hu⟩ := Nat.exists_prime_lt_and_le_two_mul (prime i) hp.ne_zero
-  exact (next_le_of_prime hi hq hl).trans hu
+  exact (next_le_of_prime hq hl).trans hu
 
-private theorem bertrand_steps (i d : ℕ) (hi : 1 ≤ i) :
+private theorem bertrand_steps (i d : ℕ) (hi : 1 ≤ i := by omega) :
     prime (i + d) ≤ 2 ^ d * prime i := by
   induction d with
   | zero => simp
   | succ d ih =>
     calc
-      prime (i + (d + 1)) ≤ 2 * prime (i + d) := bertrand_step (i + d) (by omega)
+      prime (i + (d + 1)) ≤ 2 * prime (i + d) := bertrand_step (i + d)
       _ ≤ 2 * (2 ^ d * prime i) := Nat.mul_le_mul_left 2 ih
       _ = 2 ^ (d + 1) * prime i := by rw [pow_succ', mul_assoc]
 
@@ -51,12 +51,13 @@ private theorem products_lt_of_bound {n i c : ℕ} (hp : c ^ n < prime i)
       Nat.mul_lt_mul_of_pos_right hp hpos
     _ = pLow n i := by rw [pLow, Finset.prod_range_succ']; simp [mul_comm]
 
-private theorem large_start {n i : ℕ} (hi : 1 ≤ i) (hp : (2 ^ n) ^ n < prime i) :
+private theorem large_start {n i : ℕ} (hp : (2 ^ n) ^ n < prime i)
+    (hi : 1 ≤ i := by omega) :
     pHigh n i < pLow n i := by
   refine products_lt_of_bound hp fun j _ => ?_
   have he : i + (n + 1) + j = (i + (j + 1)) + n := by omega
   rw [he]
-  exact bertrand_steps (i + (j + 1)) n (by omega)
+  exact bertrand_steps (i + (j + 1)) n
 
 -- In row b, L is 2^(b+6). Each row gives four increasing primes in (2L, 3L].
 private def windowPrimes (b : ℕ) : ℕ × ℕ × ℕ × ℕ :=
@@ -77,11 +78,12 @@ private theorem window_certificate : ∀ b : Fin 12,
   intro b
   fin_cases b <;> norm_num [windowPrimes]
 
-private theorem four_steps {i : ℕ} (hi : 1 ≤ i)
-    (hl : 64 ≤ prime i) (hu : prime i < 262144) : prime (i + 4) ≤ 3 * prime i := by
+private theorem four_steps {i : ℕ} (hi : 1 ≤ i := by omega)
+    (hl : 64 ≤ prime i := by omega) (hu : prime i < 262144 := by omega) :
+    prime (i + 4) ≤ 3 * prime i := by
   let x := prime i
   let e := Nat.log 2 x
-  have he₁ : 6 ≤ e := Nat.le_log_of_pow_le (by decide : 1 < 2) hl
+  have he₁ : 6 ≤ e := Nat.le_log_of_pow_le (by omega) hl
   have he₂ : e < 18 := Nat.log_lt_of_lt_pow (show x ≠ 0 by change prime i ≠ 0; omega) hu
   let b : Fin 12 := ⟨e - 6, by omega⟩
   let L := 2 ^ (b.val + 6)
@@ -93,7 +95,7 @@ private theorem four_steps {i : ℕ} (hi : 1 ≤ i)
   have hx : x < 2 * L := by
     dsimp only [L]
     rw [he, ← pow_succ']
-    exact Nat.lt_pow_succ_log_self (by decide : 1 < 2) x
+    exact Nat.lt_pow_succ_log_self (by omega) x
   cases hrow : windowPrimes b.val with
   | mk q₁ rest =>
     obtain ⟨q₂, q₃, q₄⟩ := rest
@@ -101,23 +103,24 @@ private theorem four_steps {i : ℕ} (hi : 1 ≤ i)
     dsimp only at hcert
     rw [hrow] at hcert
     obtain ⟨hp₁, hp₂, hp₃, hp₄, h₁, h₂, h₃, h₄, hlast⟩ := hcert
-    have hs₁ : prime (i + 1) ≤ q₁ := next_le_of_prime hi hp₁ (hx.trans h₁)
-    have hs₂ := next_le_of_prime (i := i + 1) (by omega) hp₂ (hs₁.trans_lt h₂)
-    have hs₃ := next_le_of_prime (i := i + 1 + 1) (by omega) hp₃ (hs₂.trans_lt h₃)
-    have hs₄ := next_le_of_prime (i := i + 1 + 1 + 1) (by omega) hp₄ (hs₃.trans_lt h₄)
+    have hs₁ : prime (i + 1) ≤ q₁ := next_le_of_prime hp₁ (hx.trans h₁)
+    have hs₂ := next_le_of_prime hp₂ (hs₁.trans_lt h₂)
+    have hs₃ := next_le_of_prime hp₃ (hs₂.trans_lt h₃)
+    have hs₄ := next_le_of_prime hp₄ (hs₃.trans_lt h₄)
     exact hs₄.trans (hlast.trans (Nat.mul_le_mul_left 3 hL))
 
-private theorem medium_start {i : ℕ} (hi : 1 ≤ i)
-    (hl : 81 < prime i) (hu : prime i ≤ 65536) : pHigh 4 i < pLow 4 i := by
-  have hend : prime (i + 4) ≤ 3 * prime i := four_steps hi (by omega) (by omega)
+private theorem medium_start {i : ℕ} (hl : 81 < prime i)
+    (hi : 1 ≤ i := by omega) (hu : prime i ≤ 65536 := by omega) :
+    pHigh 4 i < pLow 4 i := by
+  have hend : prime (i + 4) ≤ 3 * prime i := four_steps
   refine products_lt_of_bound (c := 3) (by norm_num; exact hl) fun j hj => ?_
   have hjl : 64 ≤ prime (i + (j + 1)) := (by omega : 64 ≤ prime i).trans
-    (prime_mono (by omega : i ≤ i + (j + 1)))
+    prime_mono
   have hju : prime (i + (j + 1)) < 262144 :=
-    (prime_mono (by omega : i + (j + 1) ≤ i + 4)).trans_lt (by omega)
+    (prime_mono (j := i + 4)).trans_lt (by omega)
   have he : i + (4 + 1) + j = i + (j + 1) + 4 := by omega
   rw [he]
-  exact four_steps (by omega) hjl hju
+  exact four_steps
 
 -- Entry zero is a sentinel. The next thirty entries are the one-based primes.
 private def smallPrime (k : ℕ) : ℕ :=
@@ -130,7 +133,8 @@ private theorem small_prime_certificate : ∀ k : Fin 31, 1 ≤ k.val →
     (smallPrime k.val).Prime ∧ Nat.count Nat.Prime (smallPrime k.val) = k.val - 1 := by
   decide
 
-private theorem prime_eq_small {k : ℕ} (hl : 1 ≤ k) (hu : k < 31) :
+private theorem prime_eq_small {k : ℕ} (hl : 1 ≤ k := by omega)
+    (hu : k < 31 := by omega) :
     prime k = smallPrime k := by
   obtain ⟨hp, hc⟩ := small_prime_certificate ⟨k, hu⟩ hl
   simpa only [prime, hc] using Nat.nth_count hp
@@ -141,23 +145,26 @@ private def smallLow (n i : ℕ) : ℕ :=
 private def smallHigh (n i : ℕ) : ℕ :=
   ∏ j ∈ range n, smallPrime (i + (n + 1) + j)
 
-private theorem low_eq_small {n i : ℕ} (hi : 1 ≤ i) (hu : i + n < 31) :
+private theorem low_eq_small {n i : ℕ} (hi : 1 ≤ i := by omega)
+    (hu : i + n < 31 := by omega) :
     pLow n i = smallLow n i := by
   unfold pLow smallLow
-  refine Finset.prod_congr rfl fun j hj => prime_eq_small (by omega) ?_
+  refine Finset.prod_congr rfl fun j hj => prime_eq_small (hu := ?_)
   have := Finset.mem_range.mp hj
   omega
 
-private theorem high_eq_small {n i : ℕ} (hi : 1 ≤ i) (hu : i + 2 * n < 31) :
+private theorem high_eq_small {n i : ℕ} (hi : 1 ≤ i := by omega)
+    (hu : i + 2 * n < 31 := by omega) :
     pHigh n i = smallHigh n i := by
   unfold pHigh smallHigh
-  refine Finset.prod_congr rfl fun j hj => prime_eq_small (by omega) ?_
+  refine Finset.prod_congr rfl fun j hj => prime_eq_small (hu := ?_)
   have := Finset.mem_range.mp hj
   omega
 
-private theorem small_products {n i : ℕ} (hi : 1 ≤ i) (hu : i + 2 * n < 31) :
+private theorem small_products {n i : ℕ} (hi : 1 ≤ i := by omega)
+    (hu : i + 2 * n < 31 := by omega) :
     pLow n i = smallLow n i ∧ pHigh n i = smallHigh n i :=
-  ⟨low_eq_small hi (by omega), high_eq_small hi hu⟩
+  ⟨low_eq_small, high_eq_small⟩
 
 private theorem small_tail_two : ∀ i : Fin 7, 3 ≤ i.val → smallHigh 2 i < smallLow 2 i := by
   decide
@@ -167,32 +174,33 @@ private theorem small_tail_four : ∀ i : Fin 23, 6 ≤ i.val → smallHigh 4 i 
 
 private theorem tail_two (i : ℕ) (hi : 3 ≤ i) : pHigh 2 i < pLow 2 i := by
   by_cases hp : 16 < prime i
-  · exact large_start (n := 2) (by omega) hp
-  · have h7 : prime 7 = 17 := (prime_eq_small (by decide) (by decide)).trans (by decide)
+  · exact large_start (n := 2) hp
+  · have h7 : prime 7 = 17 := (prime_eq_small).trans (by decide)
     have hidx : i < 7 := by
       by_contra! h
       have := prime_mono h
       omega
-    obtain ⟨hl, hh⟩ := small_products (n := 2) (i := i) (by omega) (by omega)
+    obtain ⟨hl, hh⟩ := small_products (n := 2) (i := i)
     rw [hl, hh]
     exact small_tail_two ⟨i, hidx⟩ hi
 
 private theorem tail_four (i : ℕ) (hi : 6 ≤ i) : pHigh 4 i < pLow 4 i := by
   by_cases hp : 65536 < prime i
-  · exact large_start (n := 4) (by omega) hp
+  · exact large_start (n := 4) hp
   · by_cases hm : 81 < prime i
-    · exact medium_start (by omega) hm (by omega)
-    · have h23 : prime 23 = 83 := (prime_eq_small (by decide) (by decide)).trans (by decide)
+    · exact medium_start hm
+    · have h23 : prime 23 = 83 := (prime_eq_small).trans (by decide)
       have hidx : i < 23 := by
         by_contra! h
         have := prime_mono h
         omega
-      obtain ⟨hl, hh⟩ := small_products (n := 4) (i := i) (by omega) (by omega)
+      obtain ⟨hl, hh⟩ := small_products (n := 4) (i := i)
       rw [hl, hh]
       exact small_tail_four ⟨i, hidx⟩ hi
 
-private theorem least_crossing {n k : ℕ} (hk : 1 ≤ k) (hc : pHigh n k ≤ pLow n k)
-    (hbefore : ∀ i, 1 ≤ i → i < k → pLow n i < pHigh n i) : a n = k := by
+private theorem least_crossing {n k : ℕ} (hc : pHigh n k ≤ pLow n k)
+    (hbefore : ∀ i, 1 ≤ i → i < k → pLow n i < pHigh n i) (hk : 1 ≤ k := by omega) :
+    a n = k := by
   have hm : k ∈ {i : ℕ | 1 ≤ i ∧ pHigh n i ≤ pLow n i} := ⟨hk, hc⟩
   unfold a
   apply le_antisymm (csInf_le' hm)
@@ -208,40 +216,40 @@ private theorem before_four : ∀ i : Fin 6, 1 ≤ i.val → smallLow 4 i < smal
   decide
 
 private theorem a_two : a 2 = 3 := by
-  refine least_crossing (by decide) (tail_two 3 le_rfl).le fun i hi hik => ?_
-  obtain ⟨hl, hh⟩ := small_products (n := 2) hi (by omega)
+  refine least_crossing (tail_two 3 le_rfl).le fun i hi hik => ?_
+  obtain ⟨hl, hh⟩ := small_products (n := 2)
   rw [hl, hh]
   exact before_two ⟨i, hik⟩ hi
 
 private theorem a_four : a 4 = 6 := by
-  refine least_crossing (by decide) (tail_four 6 le_rfl).le fun i hi hik => ?_
-  obtain ⟨hl, hh⟩ := small_products (n := 4) hi (by omega)
+  refine least_crossing (tail_four 6 le_rfl).le fun i hi hik => ?_
+  obtain ⟨hl, hh⟩ := small_products (n := 4)
   rw [hl, hh]
   exact before_four ⟨i, hik⟩ hi
 
 private theorem low_two_two : pLow 2 2 = 105 :=
-  (low_eq_small (by decide) (by decide)).trans (by decide)
+  (low_eq_small).trans (by decide)
 
 private theorem high_two_two : pHigh 2 2 = 143 :=
-  (high_eq_small (by decide) (by decide)).trans (by decide)
+  (high_eq_small).trans (by decide)
 
 private theorem low_two_three : pLow 2 3 = 385 :=
-  (low_eq_small (by decide) (by decide)).trans (by decide)
+  (low_eq_small).trans (by decide)
 
 private theorem high_two_three : pHigh 2 3 = 221 :=
-  (high_eq_small (by decide) (by decide)).trans (by decide)
+  (high_eq_small).trans (by decide)
 
 private theorem low_four_five : pLow 4 5 = 1062347 :=
-  (low_eq_small (by decide) (by decide)).trans (by decide)
+  (low_eq_small).trans (by decide)
 
 private theorem high_four_five : pHigh 4 5 = 1363783 :=
-  (high_eq_small (by decide) (by decide)).trans (by decide)
+  (high_eq_small).trans (by decide)
 
 private theorem low_four_six : pLow 4 6 = 2800733 :=
-  (low_eq_small (by decide) (by decide)).trans (by decide)
+  (low_eq_small).trans (by decide)
 
 private theorem high_four_six : pHigh 4 6 = 2022161 :=
-  (high_eq_small (by decide) (by decide)).trans (by decide)
+  (high_eq_small).trans (by decide)
 
 end A341340Proof
 

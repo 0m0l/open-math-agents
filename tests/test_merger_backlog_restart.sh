@@ -15,12 +15,25 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 loop="$repo/tools/merger_loop.sh"
 ROOT=$(mktemp -d); export ROOT
+WD=""; OTHER=""; SPPID=""
 cleanup() {
-  local f; for f in "$ROOT"/*.pid; do [[ -s $f ]] && kill -KILL "$(cut -d' ' -f1 < "$f")" 2>/dev/null || :; done
-  kill -KILL "${WD:-0}" "${OTHER:-0}" 2>/dev/null || :; rm -rf "$ROOT"
+  local f p
+  for f in "$ROOT"/*.pid; do
+    [[ -s $f ]] && read -r p _ < "$f" && [[ $p =~ ^[1-9][0-9]*$ ]] && kill -KILL "$p" 2>/dev/null || :
+  done
+  # The watchdog's sleep holds the output pipe open even after its shell exits.
+  [[ $WD =~ ^[1-9][0-9]*$ ]] && pkill -KILL -P "$WD" sleep 2>/dev/null || :
+  for p in "$WD" "$OTHER" "$SPPID"; do [[ $p =~ ^[1-9][0-9]*$ ]] && kill -KILL "$p" 2>/dev/null || :; done
+  rm -rf "$ROOT"
 }
 trap cleanup EXIT
 ( sleep 120; echo "backlog restart test: hung" >&2; kill -KILL $$ ) & WD=$!; disown "$WD"
+# Neither unexpected success nor an execution error is an expected negative result.
+expect_false() {
+  local rc=0
+  "$@" || rc=$?
+  [[ $rc == 1 ]] || { echo "line ${BASH_LINENO[0]}: expected $* to return 1, got $rc" >&2; exit 1; }
+}
 gone() { local s; s=$(ps -o stat= -p "$1" 2>/dev/null) || return 0; [[ $s == Z* ]]; }
 waitfor() { local _; for _ in $(seq 200); do [[ -s $1 ]] && return 0; sleep 0.05; done; echo "no $1" >&2; return 1; }
 
@@ -67,14 +80,14 @@ read -r rec_pid rec_token < "$ROOT/backlog.pid"
 BPID=""
 # While the pass runs, a NEW version's slow_poll (its own BPID empty) must not start a second pass over its checkout.
 NOW=$(( $(date -u +%s) + 7200 ))
-! backlog_due
+expect_false backlog_due
 ( BPID=""; NOW=$(( $(date -u +%s) + 7200 )); B=""; eval "$start" ) && :
 [[ $(cat "$ROOT/pass.pid") == "$PASS" && -e $ROOT/backlog/marker ]]
 
 # The restart: stop the pollers (TERM to slow_poll: the pass is orphaned and keeps running), then the block's own lines.
-stop_pollers() { kill "$SPPID" 2>/dev/null; wait "$SPPID" 2>/dev/null || :; }
+stop_pollers() { kill "$SPPID" 2>/dev/null; wait "$SPPID" 2>/dev/null || :; SPPID=""; }
 stop_pollers
-! gone "$PASS"
+expect_false gone "$PASS"
 eval "$restart_lines" > "$ROOT/restart.out"
 grep -q "restart: stopping the backlog pass ($SUB)" "$ROOT/restart.out"
 for p in "$SUB" "$PASS" "$GRAND"; do gone "$p" || { echo "backlog process $p survived the restart" >&2; exit 1; }; done
@@ -84,14 +97,15 @@ NOW=$(( $(date -u +%s) + 7200 )); backlog_due    # nothing runs: the new version
 # PID reuse: a record naming a live process with another start token is not believed and not killed.
 sleep 600 & OTHER=$!
 echo "$OTHER 1" > "$ROOT/backlog.pid"
-! backlog_pass_pid
+expect_false backlog_pass_pid
 backlog_pass_stop restart > "$ROOT/reuse.out"
-! gone "$OTHER" && [[ ! -s $ROOT/reuse.out && ! -e $ROOT/backlog.pid ]]
+expect_false gone "$OTHER"
+[[ ! -s $ROOT/reuse.out && ! -e $ROOT/backlog.pid ]]
 # a dead pid is not believed either
 ( exit 0 ) & DEAD=$!; wait "$DEAD" || :
 echo "$DEAD $(awk '{print $22}' /proc/self/stat)" > "$ROOT/backlog.pid"
-! backlog_pass_pid
-kill -KILL "$OTHER"; wait "$OTHER" 2>/dev/null || :
+expect_false backlog_pass_pid
+kill -KILL "$OTHER"; wait "$OTHER" 2>/dev/null || :; OTHER=""
 
 # A pass left by a loop without the record (the first rollout: the old version's restart cannot stop it): no record,
 # yet backlog_due refuses while it runs, so the new version never deletes its checkout under it.
@@ -99,7 +113,7 @@ rm -f "$ROOT/pass.pid" "$ROOT/grandchild.pid" "$ROOT/backlog.pid"
 mkdir -p "$ROOT/backlog/base/tools"; cp "$ROOT/base/tools/backlog_pass.sh" "$ROOT/backlog/base/tools/"
 ( cd "$ROOT/backlog" && exec bash "$ROOT/backlog/base/tools/backlog_pass.sh" ) & ORPHAN=$!
 waitfor "$ROOT/grandchild.pid"
-NOW=$(( $(date -u +%s) + 7200 )); ! backlog_due
+NOW=$(( $(date -u +%s) + 7200 )); expect_false backlog_due
 kill -KILL "$ORPHAN" "$(cat "$ROOT/grandchild.pid")"; wait "$ORPHAN" 2>/dev/null || :
 NOW=$(( $(date -u +%s) + 7200 )); backlog_due
 
@@ -132,11 +146,11 @@ waitfor "$ROOT/pass.pid"; waitfor "$ROOT/prs.log"; PASS=$(cat "$ROOT/pass.pid")
 stop_pollers
 backlog_pass_request_stop
 [[ -e $ROOT/backlog.stop ]]
-NOW=$(( $(date -u +%s) + 7200 )); ! backlog_due     # no new pass while a stop is asked for
+NOW=$(( $(date -u +%s) + 7200 )); expect_false backlog_due     # no new pass while a stop is asked for
 eval "$restart_lines" > "$ROOT/restart.out"
 grep -q "restart: asking the backlog pass" "$ROOT/restart.out"
 grep -q "restart: the backlog pass ended" "$ROOT/restart.out"
-! grep -q "restart: stopping the backlog pass" "$ROOT/restart.out"   # not killed
+expect_false grep "restart: stopping the backlog pass" "$ROOT/restart.out"   # not killed
 gone "$PASS"
 last=$(grep '^start ' "$ROOT/prs.log" | tail -1 | cut -d' ' -f2)
 grep -qx "done $last" "$ROOT/prs.log" || { echo "the current pull request ($last) did not finish" >&2; cat "$ROOT/prs.log" >&2; exit 1; }
@@ -157,7 +171,8 @@ stop_pollers
 t0=$(date +%s)
 BACKLOG_STOP_WAIT=2 backlog_pass_stop restart > "$ROOT/restart.out"
 (( $(date +%s) - t0 >= 2 ))
-grep -q "restart: asking the backlog pass" "$ROOT/restart.out" && grep -q "restart: stopping the backlog pass" "$ROOT/restart.out"
+grep -q "restart: asking the backlog pass" "$ROOT/restart.out"
+grep -q "restart: stopping the backlog pass" "$ROOT/restart.out"
 for p in "$PASS" "$GRAND"; do gone "$p" || { echo "backlog process $p survived the timed-out stop" >&2; exit 1; }; done
 [[ ! -e $ROOT/backlog.stop && ! -e $ROOT/backlog.pid ]]
 # (round 6) The wait counts from the request (the restart asks before its drain): asked 3 s ago with a 2 s wait, the
@@ -169,8 +184,11 @@ stop_pollers
 backlog_pass_request_stop; sleep 3
 t0=$SECONDS
 BACKLOG_STOP_WAIT=2 backlog_pass_stop restart > "$ROOT/restart.out"
-(( SECONDS - t0 <= 1 )) && gone "$PASS" && grep -q "restart: stopping the backlog pass" "$ROOT/restart.out"
-grep -q 'wait=${BACKLOG_STOP_WAIT:-1320}' "$loop" && grep -q '(( 10#$wait <= 1350 )) || wait=1320' "$loop"
+(( SECONDS - t0 <= 1 ))
+gone "$PASS"
+grep -q "restart: stopping the backlog pass" "$ROOT/restart.out"
+grep -q 'wait=${BACKLOG_STOP_WAIT:-1320}' "$loop"
+grep -q '(( 10#$wait <= 1350 )) || wait=1320' "$loop"
 
 # (round 7) A restart late in the job. The checkpoints stopped with the pollers, so the state is saved before the
 # backlog pass's wait (the pass still runs at the save), and that wait ends at the shutdown's cap (END + 1350 + 60, 5 s
@@ -214,18 +232,19 @@ END=$(( $(date -u +%s) + 7200 ))
 # (round 7) No new pass during the restart's drain: the restart's own request creates the stop file even when no pass
 # runs, and a slow_poll running on through the drain (the pollers stop after it) starts nothing.
 rm -f "$ROOT/pass.pid" "$ROOT/grandchild.pid" "$ROOT/slowpoll-bpid" "$ROOT/saves.log" "$ROOT/backlog.stop"
-! backlog_pass_pid > /dev/null
+expect_false backlog_pass_pid > /dev/null
 req=$(sed -n '/new version on main, restarting in place/,/restart_drain; stop_pollers/p' "$loop" | grep -m1 'backlog_pass_request_stop')
 eval "$req"
 [[ -e $ROOT/backlog.stop ]] || { echo "the restart's request made no stop file while no pass ran" >&2; exit 1; }
-NOW=$(( $(date -u +%s) + 7200 )); ! backlog_due
+NOW=$(( $(date -u +%s) + 7200 )); expect_false backlog_due
 slow_poll & SPPID=$!            # (the drain: the pollers run on)
 waitfor "$ROOT/slowpoll-bpid"; sleep 0.5
 [[ -z $(tr -d '[:space:]' < "$ROOT/slowpoll-bpid") && ! -e $ROOT/pass.pid ]] ||
   { echo "a backlog pass started during the restart's drain" >&2; exit 1; }
 stop_pollers
 eval "$restart_lines" > "$ROOT/restart.out"
-[[ ! -e $ROOT/backlog.stop && ! -e $ROOT/backlog.pid ]] && grep -q '^none ' "$ROOT/saves.log"
+[[ ! -e $ROOT/backlog.stop && ! -e $ROOT/backlog.pid ]]
+grep -q '^none ' "$ROOT/saves.log"
 
 # A new loop (start or restart in place) removes a stale stop file: its passes are not stopped by an old request.
 : > "$ROOT/backlog.stop"

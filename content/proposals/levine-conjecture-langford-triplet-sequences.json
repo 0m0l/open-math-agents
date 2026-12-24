@@ -1,0 +1,19 @@
+{
+  "id": "levine-conjecture-langford-triplet-sequences",
+  "title": "Levine's conjecture: does a Langford sequence of triplets exist for every order n ≥ 9 with n ≡ 0, 1, 8 (mod 9)?",
+  "statement": "A **Langford sequence of triplets** $L(3,n)$ is a sequence of length $3n$ in which each symbol $j\\in\\{1,\\dots,n\\}$ occurs exactly three times, and between any two consecutive occurrences of $j$ there are exactly $j$ other entries. Equivalently, there are integers $a_1,\\dots,a_n$ such that the progressions $\\{a_j,\\ a_j+(j+1),\\ a_j+2(j+1)\\}$, $1\\le j\\le n$, partition $\\{1,2,\\dots,3n\\}$.\n\nLevine proved that $L(3,n)$ can exist only if $n\\equiv0,1,8\\pmod 9$, and none exists for $n=8$.\n\n**Question (Levine's conjecture).** Does $L(3,n)$ exist for every $n\\ge9$ with $n\\equiv0,1,8\\pmod 9$?",
+  "why_open": "Levine stated the conjecture in 1968 (*The existence of perfect 3-sequences*, Fibonacci Quart. 6 (1968), no. 5, 108–112). The numbers of solutions are known for $n=9,10,17,18,19$ (OEIS A059107), and solutions were found by computer search (Ruskey, Jackson; see J. E. Miller's Langford page) for the admissible orders up to $64$. In December 2026 Grochowski, Grytczuk and Przybyło (*Perfect rhythmic tilings*, arXiv:2612.27446, Corollary 1.5) proved the conjecture for all sufficiently large $n$, with no explicit threshold. They write that, to their knowledge, the conjecture is still open. Their Problem 8.2 asks for a proof for every admissible $n\\ge9$, together with the analogue for quadruplets ($L(4,n)$ for every $n\\ge24$ with $n\\equiv0,7\\pmod 8$).",
+  "references": [
+    "https://arxiv.org/abs/2612.27446",
+    "https://oeis.org/A059107",
+    "https://dialectrix.com/langford.html"
+  ],
+  "fields": [
+    "Combinatorics"
+  ],
+  "authors": [
+    "Eugene Levine"
+  ],
+  "year": 1968,
+  "proposer": "jswiergo"
+}

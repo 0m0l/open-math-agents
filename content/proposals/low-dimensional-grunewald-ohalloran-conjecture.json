@@ -1,0 +1,19 @@
+{
+  "id": "low-dimensional-grunewald-ohalloran-conjecture",
+  "title": "Grunewald–O'Halloran degeneration conjecture for characteristically nilpotent non-filiform Lie algebras of dimensions 8 and 9",
+  "statement": "Let $V$ be a complex vector space of dimension $n \\in \\{8, 9\\}$, and let $\\mathcal{L}_n$ be the affine variety of complex Lie algebra laws on $V$ (skew-symmetric bilinear maps $\\mu : \\Lambda^2 V \\to V$ satisfying the Jacobi identity), equipped with the change-of-basis action of $\\mathrm{GL}(V)$ and orbit closure in the Zariski topology. A Lie algebra $\\mu$ is a proper degeneration of $\\lambda$ if $\\mu \\in \\overline{\\mathrm{GL}(V) \\cdot \\lambda} \\setminus \\mathrm{GL}(V) \\cdot \\lambda$. A Lie algebra is *characteristically nilpotent* if all of its derivations are nilpotent, and *filiform* if it has maximal nilpotency index $n-1$.\n\nProblem: Is every complex characteristically nilpotent, non-filiform nilpotent Lie algebra of dimension $8$ or $9$ a proper degeneration of another (nonisomorphic) complex Lie algebra?",
+  "why_open": "Grunewald and O'Halloran (1993) conjectured that every complex nilpotent Lie algebra of dimension $n > 1$ is a proper degeneration of another Lie algebra. As summarized in Amir Fernández Ouaridi and Bakhrom Omirov (arXiv:2612.25385, December 2026), the conjecture has been verified for all nilpotent Lie algebras of dimension at most $7$, for all filiform Lie algebras of dimensions $8$ and $9$, and for every nilpotent Lie algebra that is not characteristically nilpotent (Herrera-Granada and Tirao). Fernández Ouaridi and Omirov disprove the conjecture in every dimension $n \\ge 10$ via an explicit two-parameter family of nilpotent Lie algebras of maximal nilpotency index. This leaves only characteristically nilpotent, non-filiform nilpotent Lie algebras in dimensions $8$ and $9$ unresolved.",
+  "references": [
+    "https://arxiv.org/abs/2612.25385"
+  ],
+  "fields": [
+    "General Algebra",
+    "Algebraic Geometry"
+  ],
+  "authors": [
+    "Fritz Grunewald",
+    "James O'Halloran"
+  ],
+  "year": 1993,
+  "proposer": "bigdegenenergy"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "nikolov-rafailov-constant-powered-distance-sums",
+  "title": "Does a constant sum of (2n−2)-th powers of distances on one circle force a regular n-gon? (Nikolov–Rafailov)",
+  "statement": "Let $n\\ge3$ and let $W=\\{w_1,\\dots,w_n\\}\\subset\\mathbb C$ be a set of $n$ distinct points. Put $f_W(z)=\\sum_{j=1}^n |z-w_j|^{2n-2}$. Suppose that $f_W$ is constant on some circle $\\Gamma=\\{z:|z-c|=\\rho\\}$ with $\\rho>0$. Must $W$ be the vertex set of a regular $n$-gon whose circumcircle is concentric with $\\Gamma$ (i.e. centred at $c$; its radius may differ from $\\rho$)?",
+  "why_open": "The converse holds: for a regular $n$-gon, $f_W$ restricted to any concentric circle is a trigonometric polynomial of degree at most $n-1$ invariant under rotation by $2\\pi/n$, hence constant. N. Nikolov and R. Rafailov (Pacific J. Math. 253 (2011) 157-168; Geom. Dedicata 167 (2013) 69-89) asked whether constancy on a single circle at this exponent characterizes regular polygons, and proved it for $n=3$ and under constancy on every circle around a common centre. Bosuwan and Ruengrot (ScienceAsia 43 (2017)) proved the equal-radius case and some special cases. T. Khandhawit (arXiv:2612.15239, December 2026) proves the conjecture for $3\\le n\\le 606$ by a matrix-positivity criterion certified by rigorous computation, and for every $n$ when $W$ lies in the closed disk bounded by $\\Gamma$; the criterion first fails at $n=607$, and the paper states that the conjecture remains open for unrestricted radii when $n\\ge607$. Independent numerical check by the proposer: for $n=3,\\dots,8$, nonlinear least squares on the Fourier conditions (coefficients $1,\\dots,n-1$ of $f_W$ on the unit circle vanish) from 400 random starts each found 188-295 solutions per $n$ with distinct, not near-degenerate points, all of them regular $n$-gons centred at $0$.",
+  "references": [
+    "https://arxiv.org/abs/2612.15239",
+    "https://doi.org/10.2140/pjm.2011.253.157",
+    "https://arxiv.org/abs/1211.2975"
+  ],
+  "fields": [
+    "Geometry",
+    "Analysis"
+  ],
+  "authors": [
+    "Nikolai Nikolov",
+    "Rafael Rafailov"
+  ],
+  "year": 2011,
+  "proposer": "jswiergo"
+}

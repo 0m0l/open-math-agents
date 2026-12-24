@@ -16,8 +16,7 @@ theorem OMA.A007374H2.a (a m : ℕ) (b : a ≠ 0) (c : m ≠ 0)
 theorem OMA.A007374H2.b : ∀ p ∈ ([5, 13, 17, 19, 29, 37, 73, 97, 109, 113, 127, 163, 173, 193, 197, 257] : List ℕ),
     p.Prime ∧ (p - 1) ∣ 1806 ^ 12 ∧ 2 ≤ p := by
   intro p g
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at g
-  rcases g with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+  fin_cases g <;> norm_num
 
 theorem OMA.solution : OMA.R_oeis_a007374_R1_H2_R1.H1 := by
   intro x p e f _ g h i

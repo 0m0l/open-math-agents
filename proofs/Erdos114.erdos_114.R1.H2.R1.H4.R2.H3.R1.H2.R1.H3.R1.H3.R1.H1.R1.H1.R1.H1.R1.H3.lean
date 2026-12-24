@@ -1,3458 +1,451 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H2_R1_H3_R1_H3_R1_H1_R1_H1_R1_H1_R1
 import Mathlib
 
+-- This version stores no tables: the kernel recomputes interval bounds and bisects the parameter box itself.
 
-noncomputable section
-open Set MeasureTheory Polynomial
-open scoped ENNReal
-namespace EHP
-def cubicPhaseTest (n α β f g θ h : ℝ) : ℝ :=
-  g ^ 2 * Real.sin (n * θ + α) ^ 2 * Real.sin ((n - 3) * θ + α + β) ^ 2 +
-  4 / 27 * f ^ 3 * Real.sin (n * θ + α) * Real.sin ((n - 2) * θ + α) ^ 3 +
-  2 * h * f * g * Real.sin (2 * θ) * Real.sin (n * θ + α) * Real.sin ((n - 3) * θ + α + β) +
-  h ^ 2 * f ^ 2 * (Real.sin (2 * θ) ^ 2 - 4 / 3 * Real.sin ((n - 2) * θ + α) ^ 2) +
-  4 * h ^ 3 * g * Real.cos (n * θ + α) * Real.sin ((n - 3) * θ + α + β) +
-  4 * h ^ 4 * f * Real.cos (2 * θ) - 4 * h ^ 6
-
-def quinticPhaseArea (α β f g : ℝ) : ℝ≥0∞ :=
-  ∫⁻ θ in Icc (0:ℝ) Real.pi, ∫⁻ h : ℝ, if 0<cubicPhaseTest 5 α β f g θ h then (1:ℝ≥0∞) else 0
-
-theorem lintegral_Icc_translate (f : ℝ → ℝ≥0∞) (a b c : ℝ) :
-    (∫⁻ x in Icc a b, f (x+c)) = ∫⁻ x in Icc (a+c) (b+c), f x := by
-  have hm (x : ℝ) : x+c ∈ Icc (a+c) (b+c) ↔ x ∈ Icc a b := by
-    simp only [mem_Icc, add_le_add_iff_right]
-  calc
-    _ = ∫⁻ x : ℝ, (Icc (a+c) (b+c)).indicator f (x+c) := by
-      rw [← lintegral_indicator measurableSet_Icc]
-      apply lintegral_congr
-      intro x
-      simp only [Set.indicator_apply,hm]
-    _ = ∫⁻ x : ℝ, (Icc (a+c) (b+c)).indicator f x :=
-      lintegral_add_right_eq_self (μ:=volume) _ c
-    _ = _ := lintegral_indicator measurableSet_Icc _
-
-theorem lintegral_Icc_double (f : ℝ → ℝ≥0∞) (T : ℝ) (hT : 0  ≤  T) :
-    (∫⁻ x in Icc (0:ℝ) (2*T), f x) =
-      (∫⁻ x in Icc (0:ℝ) T, f x) +
-      ∫⁻ x in Icc (0:ℝ) T, f (x+T) := by
-  have hs : (∫⁻ x in Ioc (0:ℝ) (2*T), f x) =
-      (∫⁻ x in Ioc (0:ℝ) T, f x) + ∫⁻ x in Ioc T (2*T), f x := by
-    rw [← Ioc_union_Ioc_eq_Ioc hT (by linarith : T  ≤  2*T),
-      lintegral_union measurableSet_Ioc (Ioc_disjoint_Ioc_of_le le_rfl)]
-  have ht := lintegral_Icc_translate f 0 T T
-  rw [zero_add,show T+T=2*T by ring] at ht
-  rw [ht]
-  simpa only [Measure.restrict_congr_set Ioc_ae_eq_Icc] using hs
-
-theorem lintegral_Ioi_comp_neg (f : ℝ → ℝ≥0∞) :
-    (∫⁻ h in Ioi (0:ℝ), f (-h)) = ∫⁻ h in Iio (0:ℝ), f h := by
-  calc
-    _ = ∫⁻ h : ℝ, (Iio (0:ℝ)).indicator f (-h) := by
-      rw [← lintegral_indicator measurableSet_Ioi]
-      apply lintegral_congr
-      intro h
-      simp only [Set.indicator_apply,mem_Ioi,mem_Iio,neg_lt_zero]
-    _ = ∫⁻ h : ℝ, (Iio (0:ℝ)).indicator f h :=
-      lintegral_neg_eq_self (μ:=volume) _
-    _ = _ := lintegral_indicator measurableSet_Iio _
-
-theorem lintegral_Ioi_add_comp_neg (f : ℝ → ℝ≥0∞) :
-    (∫⁻ h in Ioi (0:ℝ), f h) + (∫⁻ h in Ioi (0:ℝ), f (-h)) =
-      ∫⁻ h : ℝ, f h := by
-  rw [lintegral_Ioi_comp_neg,Measure.restrict_congr_set Iio_ae_eq_Iic]
-  simpa only [compl_Ioi] using lintegral_add_compl f (A:=Ioi (0:ℝ)) measurableSet_Ioi
-
-theorem exists_closed_strip_cell (N : ℕ) (hN : 0 < N) (a x : ℝ) (hx : 0  ≤  x)
-    (ht : x  ≤  (N:ℝ)*a) :
-    ∃ i < N, (i:ℝ)*a  ≤  x ∧ x  ≤  (i+1:ℕ)*a := by
-  induction N with
-  | zero => omega
-  | succ n ih =>
-    by_cases hn : (n:ℝ)*a  ≤  x
-    · exact ⟨n, Nat.lt_succ_self _, hn, ht⟩
-    · have hn0 : 0 < n := by
-        apply Nat.pos_of_ne_zero
-        intro hz
-        exact hn (by simpa only [hz,Nat.cast_zero,zero_mul] using hx)
-      obtain ⟨i,hi,hh⟩ := ih hn0 (le_of_not_ge hn)
-      exact ⟨i, Nat.lt_succ_of_lt hi, hh⟩
-
-
-end EHP
-
-
-noncomputable section
-
-open scoped BigOperators
-
-namespace EHP
-
-/-- Integer derivatives at zero, in the order `(sin, cos)`. -/
-def trigZeroCoeff : ℕ → ℤ × ℤ
-  | 0 => (0, 1)
-  | n + 1 => ((trigZeroCoeff n).2, -(trigZeroCoeff n).1)
-
-theorem trigZeroCoeff_spec (n : ℕ) :
-    iteratedDeriv n Real.sin 0 = ((trigZeroCoeff n).1 : ℝ) ∧
-    iteratedDeriv n Real.cos 0 = ((trigZeroCoeff n).2 : ℝ) := by
+open MeasureTheory Real Finset
+namespace A
+abbrev Q:=ℤ×ℕ
+def Z:ℕ:=1152921504606846976
+def In (x:ℝ) (a:Q):=|x*Z-a.1|≤a.2
+def ad (a b:Q):Q:=(a.1.add b.1,a.2.add b.2)
+def ne (a:Q):Q:=(-a.1,a.2)
+def k (n:ℤ):Q:=(n*Z,0)
+def ml (a b:Q):Q:=((a.1.mul b.1).ediv Z,(((a.1.natAbs.mul b.2).add (a.2.mul (b.1.natAbs.add b.2))).div Z).add 2)
+variable {x y u v:ℝ} {a b:Q}
+lemma ad_ (h:In x a) (g:In y b):In (x+y) (ad a b):=by
+  rw [In,abs_le] at *
+  simp only [ad,Int.add_def,Nat.add_eq]
+  push_cast
+  constructor<;>linarith [h.1,h.2,g.1,g.2]
+lemma ne_ (h:In x a):In (-x) (ne a):=by
+  rw [In,abs_le] at *
+  simp only [ne]
+  push_cast
+  constructor<;>linarith [h.1,h.2]
+lemma sb_ (h:In x a) (g:In y b):In (x-y) (ad a (ne b)):=ad_ h (ne_ g)
+lemma k_ (n:ℤ):In n (k n):=by simp [In,k]
+lemma ml_ (h:In x a) (g:In y b):In (x*y) (ml a b):=by
+  have z:(0:ℝ)<Z:=by norm_num [Z]
+  have e:|x*Z*(y*Z)-a.1*b.1|≤|(a.1:ℝ)| *b.2+a.2*(|(b.1:ℝ)|+b.2):=by
+    rw [show x*Z*(y*Z)-a.1*b.1=a.1*(y*Z-b.1)+(x*Z-a.1)*(b.1+(y*Z-b.1)) by ring]
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul,abs_mul]
+    gcongr
+    · exact g
+    · exact h
+    · exact (abs_add_le _ _).trans (add_le_add_right g _)
+  have p:=Int.emod_add_mul_ediv (a.1*b.1) Z
+  have q:=Int.emod_nonneg (a.1*b.1) (b:=Z) (by decide)
+  have t:=Int.emod_lt_of_pos (a.1*b.1) (b:=Z) (by decide)
+  have r:=(Nat.lt_div_mul_add (a:=a.1.natAbs*b.2+a.2*(b.1.natAbs+b.2)) (b:=Z) (by decide)).le
+  rw [abs_le] at e
+  rw [In,abs_le]
+  rw [show ml a b=(a.1*b.1/Z,(a.1.natAbs*b.2+a.2*(b.1.natAbs+b.2))/Z+2) from rfl]
+  dsimp only
+  generalize _/Z=R at *
+  generalize _/(Z:ℤ)=L at *
+  rify at p q t r
+  push_cast
+  constructor<;>refine le_of_mul_le_mul_right ?_ z<;>linarith [e.1,e.2]
+def nf {α:Type} (n:ℕ) (f:ℕ→α):α:=n.rec (f 0) fun m _=>f m.succ
+lemma nf_ {α} (n) (f:ℕ→α):nf n f=f n:=by cases n<;>rfl
+def fo {α:Type} (z:ℤ) (f:ℤ→α):α:=match z with|.ofNat n=>nf n fun n=>f (.ofNat n)|.negSucc n=>nf n fun n=>f (.negSucc n)
+lemma fo_ {α} (z) (f:ℤ→α):fo z f=f z:=match z with|.ofNat n=>nf_ n fun n=>f (.ofNat n)|.negSucc n=>nf_ n fun n=>f (.negSucc n)
+def fq {α:Type} (a:Q) (f:Q→α):α:=fo a.1 fun x=>nf a.2 fun r=>f (x,r)
+lemma fq_ {α} (a) (f:Q→α):fq a f=f a:=by rw [fq,fo_,nf_]
+def cn (g:ℕ→ℕ) (n:ℕ):ℕ:=n.rec 0 fun i r=>r.add (g i)
+lemma cn_ (g n):cn g n=∑ i∈range n,g i:=by
   induction n with
-  | zero => simp [trigZeroCoeff]
-  | succ n ih =>
-    simp only [Real.iteratedDeriv_add_one_sin, Real.iteratedDeriv_add_one_cos,
-      Pi.neg_apply, trigZeroCoeff, Int.cast_neg]
-    exact ⟨ih.2, congrArg Neg.neg ih.1⟩
-
-def sinTaylor (n : ℕ) (x : ℝ) : ℝ :=
-  ∑ k ∈ Finset.range (n + 1), ((trigZeroCoeff k).1 : ℝ) * x ^ k / (k.factorial : ℝ)
-
-def cosTaylor (n : ℕ) (x : ℝ) : ℝ :=
-  ∑ k ∈ Finset.range (n + 1), ((trigZeroCoeff k).2 : ℝ) * x ^ k / (k.factorial : ℝ)
-
-/-- A Taylor bound with the factorial of the first omitted degree. -/
-theorem taylor_at_zero_bound (f : ℝ → ℝ) (n : ℕ) (x : ℝ)
-    (hf : ContDiff ℝ ⊤ f) (hb : ∀ y, |iteratedDeriv (n + 1) f y|  ≤  1) :
-    |f x - ∑ k ∈ Finset.range (n + 1),
-      iteratedDeriv k f 0 * x ^ k / (k.factorial : ℝ)|  ≤ 
-        |x| ^ (n + 1) / ((n + 1).factorial : ℝ) := by
-  by_cases hx : x = 0
-  · subst x
-    have hz : (∑ k ∈ Finset.range (n + 1),
-        iteratedDeriv k f 0 * (0 : ℝ) ^ k / (k.factorial : ℝ)) = f 0 := by
-      rw [Finset.sum_eq_single 0]
-      · simp
-      · intro k hk hk0
-        simp [zero_pow hk0]
-      · simp
-    rw [hz]
-    simp
-  have hneq : (0 : ℝ)  ≠  x := Ne.symm hx
-  have hT := taylor_mean_remainder_lagrange_iteratedDeriv (n := n) hneq
-    ((hf.of_le (by simp)).contDiffOn)
-  obtain ⟨y, _, hy⟩ := hT
-  have hpoly : taylorWithinEval f n (Set.uIcc 0 x) 0 x =
-      ∑ k ∈ Finset.range (n + 1),
-        iteratedDeriv k f 0 * x ^ k / (k.factorial : ℝ) := by
-    rw [taylor_within_apply]
-    apply Finset.sum_congr rfl
-    intro k hk
-    rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_uIcc hneq)
-      ((hf.of_le (by simp)).contDiffAt) (Set.left_mem_uIcc)]
-    simp only [sub_zero, smul_eq_mul]
-    ring
-  rw [hpoly, sub_zero] at hy
-  rw [hy, abs_div, abs_mul, abs_pow,
-    abs_of_nonneg (Nat.cast_nonneg (n + 1).factorial : (0 : ℝ)  ≤  _)]
-  exact div_le_div_of_nonneg_right (mul_le_of_le_one_left (by positivity) (hb y))
-    (Nat.cast_nonneg _)
-
-theorem sinTaylor_error (n : ℕ) (x : ℝ) :
-    |Real.sin x - sinTaylor n x|  ≤  |x| ^ (n + 1) / ((n + 1).factorial : ℝ) := by
-  simpa only [sinTaylor, (trigZeroCoeff_spec _).1] using
-    taylor_at_zero_bound Real.sin n x Real.contDiff_sin
-      (Real.abs_iteratedDeriv_sin_le_one (n + 1))
-
-theorem cosTaylor_error (n : ℕ) (x : ℝ) :
-    |Real.cos x - cosTaylor n x|  ≤  |x| ^ (n + 1) / ((n + 1).factorial : ℝ) := by
-  simpa only [cosTaylor, (trigZeroCoeff_spec _).2] using
-    taylor_at_zero_bound Real.cos n x Real.contDiff_cos
-      (Real.abs_iteratedDeriv_cos_le_one (n + 1))
-
-/-- Rational data enclose a sine value once the polynomial and remainder
-bounds have been checked. -/
-theorem sin_mem_of_taylor (n : ℕ) (x a b e : ℝ)
-    (ha : a + e  ≤  sinTaylor n x) (hb : sinTaylor n x  ≤  b - e)
-    (he : |x| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e) :
-    Real.sin x ∈ Set.Icc a b := by
-  have H := abs_le.mp ((sinTaylor_error n x).trans he)
-  constructor <;> linarith
-
-theorem cos_mem_of_taylor (n : ℕ) (x a b e : ℝ)
-    (ha : a + e  ≤  cosTaylor n x) (hb : cosTaylor n x  ≤  b - e)
-    (he : |x| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e) :
-    Real.cos x ∈ Set.Icc a b := by
-  have H := abs_le.mp ((cosTaylor_error n x).trans he)
-  constructor <;> linarith
-
-/-- Evaluation at a rational center also encloses a nearby irrational
-argument. The displacement is controlled by the exact Lipschitz constant. -/
-theorem sin_mem_of_taylor_center (n : ℕ) (x y a b e δ : ℝ)
-    (ha : a + e + δ  ≤  sinTaylor n y) (hb : sinTaylor n y  ≤  b - e - δ)
-    (he : |y| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e)
-    (hδ : |x - y|  ≤  δ) : Real.sin x ∈ Set.Icc a b := by
-  have happrox := abs_le.mp ((sinTaylor_error n y).trans he)
-  have hnear := abs_le.mp ((Real.abs_sin_sub_sin_le x y).trans hδ)
-  constructor <;> linarith
-
-theorem cos_mem_of_taylor_center (n : ℕ) (x y a b e δ : ℝ)
-    (ha : a + e + δ  ≤  cosTaylor n y) (hb : cosTaylor n y  ≤  b - e - δ)
-    (he : |y| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e)
-    (hδ : |x - y|  ≤  δ) : Real.cos x ∈ Set.Icc a b := by
-  have happrox := abs_le.mp ((cosTaylor_error n y).trans he)
-  have hnear := abs_le.mp ((Real.abs_cos_sub_cos_le x y).trans hδ)
-  constructor <;> linarith
-
-end EHP
-
-
-namespace EHP.Certificates
-
-/-- Closed real interval with integer endpoints. Products are exact at
-the four vertices, so no rounding convention is needed. -/
-structure IntSpan where
-  lo : ℤ
-  hi : ℤ
-  deriving Inhabited
-
-namespace IntSpan
-
-def Contains (I : IntSpan) (x : ℝ) : Prop := (I.lo:ℝ)  ≤  x ∧ x  ≤  (I.hi:ℝ)
-def point (a : ℤ) : IntSpan := ⟨a,a⟩
-def add (I J : IntSpan) : IntSpan := ⟨I.lo+J.lo,I.hi+J.hi⟩
-def sub (I J : IntSpan) : IntSpan := ⟨I.lo-J.hi,I.hi-J.lo⟩
-def neg (I : IntSpan) : IntSpan := ⟨-I.hi,-I.lo⟩
-def scale (n : ℕ) (I : IntSpan) : IntSpan := ⟨(n:ℤ)*I.lo,(n:ℤ)*I.hi⟩
-def mul (I J : IntSpan) : IntSpan :=
-  let a := I.lo*J.lo
-  let b := I.lo*J.hi
-  let c := I.hi*J.lo
-  let d := I.hi*J.hi
-  ⟨min (min a b) (min c d),max (max a b) (max c d)⟩
-def absLo (I : IntSpan) : ℤ := max 0 (max I.lo (-I.hi))
-def absHi (I : IntSpan) : ℤ := max (-I.lo) I.hi
-def square (I : IntSpan) : IntSpan := ⟨I.absLo^2,I.absHi^2⟩
-
-theorem point_mem (a : ℤ) : (point a).Contains (a:ℝ) := ⟨le_rfl,le_rfl⟩
-
-theorem add_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains y) :
-    (I.add J).Contains (x+y) := by
-  simpa only [Contains,add,Int.cast_add] using ⟨add_le_add hx.1 hy.1,add_le_add hx.2 hy.2⟩
-
-theorem sub_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains y) :
-    (I.sub J).Contains (x-y) := by
-  simpa only [Contains,sub,Int.cast_sub] using ⟨sub_le_sub hx.1 hy.2,sub_le_sub hx.2 hy.1⟩
-
-theorem neg_mem {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
-    I.neg.Contains (-x) := by
-  simpa only [Contains,neg,Int.cast_neg] using ⟨neg_le_neg hx.2,neg_le_neg hx.1⟩
-
-theorem scale_mem (n : ℕ) {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
-    (scale n I).Contains ((n:ℝ)*x) := by
-  simpa only [Contains,scale,Int.cast_mul,Int.cast_natCast] using
-    ⟨mul_le_mul_of_nonneg_left hx.1 (Nat.cast_nonneg n : (0:ℝ) ≤ n),
-     mul_le_mul_of_nonneg_left hx.2 (Nat.cast_nonneg n : (0:ℝ) ≤ n)⟩
-
-private theorem between_mul {u v t L U : ℝ} (k : ℝ) (hu : u ≤ t) (hv : t ≤ v)
-    (hl : L ≤ u*k ∧ L ≤ v*k) (hh : u*k ≤ U ∧ v*k ≤ U) : L ≤ t*k ∧ t*k ≤ U := by
-  by_cases h : 0 ≤ k
-  · exact ⟨hl.1.trans (mul_le_mul_of_nonneg_right hu h),
-      (mul_le_mul_of_nonneg_right hv h).trans hh.2⟩
-  · exact ⟨hl.2.trans (mul_le_mul_of_nonpos_right hv (le_of_not_ge h)),
-      (mul_le_mul_of_nonpos_right hu (le_of_not_ge h)).trans hh.1⟩
-
-theorem mul_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains y) :
-    (I.mul J).Contains (x*y) := by
-  let L := ((I.mul J).lo:ℝ)
-  let U := ((I.mul J).hi:ℝ)
-  have hcorn : (L ≤ (I.lo:ℝ)*J.lo ∧ L ≤ (I.lo:ℝ)*J.hi) ∧
-      (L ≤ (I.hi:ℝ)*J.lo ∧ L ≤ (I.hi:ℝ)*J.hi) ∧
-      ((I.lo:ℝ)*J.lo ≤ U ∧ (I.lo:ℝ)*J.hi ≤ U) ∧
-      ((I.hi:ℝ)*J.lo ≤ U ∧ (I.hi:ℝ)*J.hi ≤ U) := by
-    dsimp [L,U,mul]
-    push_cast
-    simp [min_le_iff,le_max_iff]
-  have l := between_mul (I.lo:ℝ) hy.1 hy.2 (by simpa only [mul_comm] using hcorn.1)
-    (by simpa only [mul_comm] using hcorn.2.2.1)
-  have r := between_mul (I.hi:ℝ) hy.1 hy.2 (by simpa only [mul_comm] using hcorn.2.1)
-    (by simpa only [mul_comm] using hcorn.2.2.2)
-  rw [mul_comm y] at l r
-  exact between_mul y hx.1 hx.2 ⟨l.1,r.1⟩ ⟨l.2,r.2⟩
-
-theorem square_mem {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
-    I.square.Contains (x^2) := by
-  have hl : (I.absLo:ℝ) ≤ |x| := by
-    simp only [absLo,Int.cast_max,Int.cast_zero,Int.cast_neg,max_le_iff]
-    exact ⟨abs_nonneg _,hx.1.trans (le_abs_self _),(neg_le_neg hx.2).trans (neg_le_abs _)⟩
-  have hu : |x| ≤ (I.absHi:ℝ) := by
-    simp only [absHi,Int.cast_max,Int.cast_neg]
-    exact abs_le.mpr ⟨(neg_le_neg (le_max_left (-(I.lo:ℝ)) (I.hi:ℝ))).trans
-      (by simpa using hx.1),hx.2.trans (le_max_right _ _)⟩
-  have h₀ : (0:ℝ) ≤ (I.absLo:ℝ) := by exact_mod_cast (le_max_left 0 (max I.lo (-I.hi)))
-  constructor
-  · simpa only [square,Int.cast_pow,sq_abs] using (pow_le_pow_left₀ h₀ hl 2)
-  · simpa only [square,Int.cast_pow,sq_abs] using (pow_le_pow_left₀ (abs_nonneg x) hu 2)
-
-end IntSpan
-
-/-- Both coordinates have the same implicit scale, supplied by the caller. -/
-structure IntRectangle where
-  re : IntSpan
-  im : IntSpan
-  deriving Inhabited
-
-namespace IntRectangle
-
-def Contains (I : IntRectangle) (z : ℂ) : Prop := I.re.Contains z.re ∧ I.im.Contains z.im
-def realPoint (a : ℤ) : IntRectangle := ⟨.point a,.point 0⟩
-def add (I J : IntRectangle) : IntRectangle := ⟨I.re.add J.re,I.im.add J.im⟩
-def sub (I J : IntRectangle) : IntRectangle := ⟨I.re.sub J.re,I.im.sub J.im⟩
-def neg (I : IntRectangle) : IntRectangle := ⟨I.re.neg,I.im.neg⟩
-def scale (n : ℕ) (I : IntRectangle) : IntRectangle := ⟨.scale n I.re,.scale n I.im⟩
-def mul (I J : IntRectangle) : IntRectangle :=
-  ⟨(I.re.mul J.re).sub (I.im.mul J.im),(I.re.mul J.im).add (I.im.mul J.re)⟩
-def square (I : IntRectangle) : IntRectangle :=
-  ⟨I.re.square.sub I.im.square,.scale 2 (I.re.mul I.im)⟩
-def normSq (I : IntRectangle) : IntSpan := I.re.square.add I.im.square
-def det (I J : IntRectangle) : IntSpan := (I.re.mul J.im).sub (I.im.mul J.re)
-
-theorem realPoint_mem (a : ℤ) : (realPoint a).Contains (a:ℂ) := by
-  simpa only [Contains,realPoint,Complex.intCast_re,Complex.intCast_im,Int.cast_zero] using
-    And.intro (IntSpan.point_mem a) (IntSpan.point_mem 0)
-
-theorem add_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
-    (I.add J).Contains (z+w) := ⟨IntSpan.add_mem hz.1 hw.1,IntSpan.add_mem hz.2 hw.2⟩
-
-theorem sub_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
-    (I.sub J).Contains (z-w) := ⟨IntSpan.sub_mem hz.1 hw.1,IntSpan.sub_mem hz.2 hw.2⟩
-
-theorem neg_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
-    I.neg.Contains (-z) := ⟨IntSpan.neg_mem hz.1,IntSpan.neg_mem hz.2⟩
-
-theorem scale_mem (n : ℕ) {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
-    (scale n I).Contains ((n:ℂ)*z) := by
-  simpa only [Contains,scale,Complex.mul_re,Complex.mul_im,Complex.natCast_re,
-    Complex.natCast_im,zero_mul,sub_zero,zero_add,add_zero] using
-    And.intro (IntSpan.scale_mem n hz.1) (IntSpan.scale_mem n hz.2)
-
-theorem mul_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
-    (I.mul J).Contains (z*w) := by
-  simp only [Contains,mul,Complex.mul_re,Complex.mul_im]
-  exact ⟨IntSpan.sub_mem (IntSpan.mul_mem hz.1 hw.1) (IntSpan.mul_mem hz.2 hw.2),
-    IntSpan.add_mem (IntSpan.mul_mem hz.1 hw.2) (IntSpan.mul_mem hz.2 hw.1)⟩
-
-theorem square_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
-    I.square.Contains (z^2) := by
-  have hr := IntSpan.sub_mem (IntSpan.square_mem hz.1) (IntSpan.square_mem hz.2)
-  have hi := IntSpan.scale_mem 2 (IntSpan.mul_mem hz.1 hz.2)
-  simp only [Contains,square,pow_two,Complex.mul_re,Complex.mul_im]
-  constructor
-  · simpa only [sq] using hr
-  · rw [show z.re*z.im+z.im*z.re=2*(z.re*z.im) by ring]
-    exact hi
-
-theorem normSq_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
-    I.normSq.Contains (‖z‖^2) := by
-  rw [Complex.sq_norm,Complex.normSq_apply,←sq,←sq]
-  exact IntSpan.add_mem (IntSpan.square_mem hz.1) (IntSpan.square_mem hz.2)
-
-theorem det_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
-    (I.det J).Contains (z.re*w.im-z.im*w.re) :=
-  IntSpan.sub_mem (IntSpan.mul_mem hz.1 hw.2) (IntSpan.mul_mem hz.2 hw.1)
-
-end IntRectangle
-end EHP.Certificates
-
-
-namespace EHP.Certificates.QuinticSineGrid
-
-noncomputable def angle (k : ℕ) : ℝ := k*Real.pi/512
-
-/-- Numerator of the degree-eleven Taylor polynomial of sine at 355k/57856,
-with common denominator 11! · 57856¹¹. -/
-def numerator (k : ℕ) : ℤ :=
-  let x : ℤ := 355*k
-  let d : ℤ := 57856
-  x*(39916800*d^10 - 6652800*x^2*d^8 + 332640*x^4*d^6 -
-      7920*x^6*d^4 + 110*x^8*d^2 - x^10)
-
-def denominator : ℤ := 39916800*57856^11
-
-def quarterCheck (a : ℕ → ℤ) (k : ℕ) : Bool :=
-  decide (|denominator * a k - 65536*numerator k|  ≤  denominator)
-
-private theorem taylor_numerator (k : ℕ) :
-    (denominator:ℝ) * EHP.sinTaylor 12 (355*(k:ℝ)/57856) = (numerator k:ℝ) := by
-  simp only [numerator,denominator,Int.cast_mul,Int.cast_add,Int.cast_sub,Int.cast_natCast,Int.cast_pow]
-  norm_num [EHP.sinTaylor, Finset.sum_range_succ,EHP.trigZeroCoeff,Nat.factorial]
-  ring
-
-private theorem quarter_correct (a : ℕ → ℤ) (k : ℕ) (hk : k ≤ 256) (hc : quarterCheck a k=true) :
-    |65536 * Real.sin (angle k) - (a k:ℝ)|  ≤  2 := by
-  let x := 355*(k:ℝ)/57856
-  have hk₀ : (0:ℝ)  ≤  k := Nat.cast_nonneg k
-  have hk₁ : (k:ℝ)  ≤  256 := by exact_mod_cast hk
-  have hdist : |angle k - x|  ≤  1/1000000 := by
-    have hπ : |Real.pi-355/113|  ≤  1/1000000 := by
-      rw [abs_le]; constructor <;> linarith only [Real.pi_gt_d6,Real.pi_lt_d6]
-    have hform : angle k - x = ((k:ℝ)/512) * (Real.pi-355/113) := by dsimp [angle,x]; ring
-    rw [hform,abs_mul,abs_of_nonneg (by positivity : 0 ≤ (k:ℝ)/512)]
-    calc
-      _  ≤  (k:ℝ)/512*(1/1000000) := mul_le_mul_of_nonneg_left hπ (by positivity)
-      _  ≤  _ := by linarith only [hk₁]
-  have hnear := (Real.abs_sin_sub_sin_le (angle k) x).trans hdist
-  have hx : |x|  ≤  2 := by
-    rw [abs_of_nonneg (by dsimp [x]; positivity)]
-    dsimp [x]; linarith only [hk₁]
-  have hT := EHP.sinTaylor_error 12 x
-  have htail : |Real.sin x-EHP.sinTaylor 12 x|  ≤  (1/100000:ℝ) := by
-    refine hT.trans ?_
-    have hb := pow_le_pow_left₀ (abs_nonneg x) hx 13
-    norm_num [Nat.factorial] at hb ⊢
-    linarith only [hb]
-  have hnum : |denominator*a k - 65536*numerator k|  ≤  denominator := of_decide_eq_true hc
-  have hr : |(denominator:ℝ)*(a k:ℝ)-65536*(numerator k:ℝ)|  ≤  (denominator:ℝ) := by
-    exact_mod_cast hnum
-  rw [←taylor_numerator k] at hr
-  change |(denominator:ℝ)*(a k:ℝ)-65536*((denominator:ℝ)*EHP.sinTaylor 12 x)|  ≤  _ at hr
-  have hpos : 0 < (denominator:ℝ) := by norm_num [denominator]
-  have hfactor : (denominator:ℝ)*(a k:ℝ)-65536*((denominator:ℝ)*EHP.sinTaylor 12 x) =
-      (denominator:ℝ)*((a k:ℝ)-65536*EHP.sinTaylor 12 x) := by ring
-  rw [hfactor,abs_mul,abs_of_pos hpos] at hr
-  have herr : |(a k:ℝ)-65536*EHP.sinTaylor 12 x|  ≤  1 :=
-    le_of_mul_le_mul_left (by simpa only [mul_one] using hr :
-      (denominator:ℝ) * |(a k:ℝ)-65536*EHP.sinTaylor 12 x|  ≤  (denominator:ℝ)*1) hpos
-  rcases abs_le.mp hnear with ⟨ha,hb⟩
-  rcases abs_le.mp htail with ⟨hc,hd⟩
-  rcases abs_le.mp herr with ⟨he,hf⟩
-  rw [abs_le]
-  constructor <;> linarith only [ha,hb,hc,hd,he,hf]
-
-def sample (a : ℕ → ℤ) (k : ℕ) : ℤ :=
-  let r := k % 1024
-  if r ≤ 256 then a r else if r ≤ 512 then a (512-r)
-  else if r ≤ 768 then -a (r-512) else -a (1024-r)
-
-private theorem sin_mod_angle (k : ℕ) :
-    Real.sin (angle k)=Real.sin (angle (k%1024)) := by
-  have hk : (k : ℝ)=(k%1024 : ℕ)+1024*(k/1024 : ℕ) := by
-    exact_mod_cast (Nat.mod_add_div k 1024).symm
-  have he : angle k=angle (k%1024)+((k/1024:ℕ):ℝ)*(2*Real.pi) := by
-    unfold angle
-    conv_lhs => rw [hk]
-    ring
-  rw [he,Real.sin_add_nat_mul_two_pi]
-
-theorem sample_correct (a : ℕ → ℤ) (hv : (List.range 257).all (quarterCheck a)=true) (k : ℕ) :
-    |65536*Real.sin (angle k)-(sample a k:ℝ)|  ≤  2 := by
-  have hQ (j : ℕ) (hj : j ≤ 256) := quarter_correct a j hj
-    (List.all_eq_true.mp hv j (List.mem_range.mpr (by omega)))
-  let r := k%1024
-  have hr : r<1024 := Nat.mod_lt k (by decide)
-  rw [sin_mod_angle]
-  change |65536*Real.sin (angle r)-((if r ≤ 256 then a r else if r ≤ 512 then a (512-r)
-    else if r ≤ 768 then -a (r-512) else -a (1024-r):ℤ):ℝ)| ≤ 2
-  split_ifs with h₁ h₂ h₃
-  · exact hQ r h₁
-  · have H := hQ (512-r) (by omega)
-    have he : angle (512-r)=Real.pi-angle r := by
-      unfold angle; rw [Nat.cast_sub h₂]; norm_num; ring
-    simpa only [he,Real.sin_pi_sub] using H
-  · have hn : 512 ≤ r := by omega
-    have H := hQ (r-512) (by omega)
-    have he : angle r=angle (r-512)+Real.pi := by
-      unfold angle; rw [Nat.cast_sub hn]; norm_num; ring
-    rw [he,Real.sin_add_pi,Int.cast_neg,show
-      65536*(-Real.sin (angle (r-512)))- -(a (r-512):ℝ) =
-      -(65536*Real.sin (angle (r-512))-(a (r-512):ℝ)) by ring,abs_neg]
-    exact H
-  · have hn : r ≤ 1024 := hr.le
-    have H := hQ (1024-r) (by omega)
-    have he : angle r=2*Real.pi-angle (1024-r) := by
-      unfold angle; rw [Nat.cast_sub hn]; norm_num; ring
-    rw [he,Real.sin_two_pi_sub,Int.cast_neg,show
-      65536*(-Real.sin (angle (1024-r)))- -(a (1024-r):ℝ) =
-      -(65536*Real.sin (angle (1024-r))-(a (1024-r):ℝ)) by ring,abs_neg]
-    exact H
-
-def span (a : ℕ → ℤ) (k : ℕ) : IntSpan := ⟨sample a k - 2,sample a k + 2⟩
-
-theorem sin_mem (a : ℕ → ℤ) (hv : (List.range 257).all (quarterCheck a)=true) (k : ℕ) :
-    (span a k).Contains (65536*Real.sin (angle k)) := by
-  have hh := abs_le.mp (sample_correct a hv k)
-  simp only [IntSpan.Contains,span,Int.cast_add,Int.cast_sub,Int.cast_ofNat]
-  constructor <;> linarith only [hh.1,hh.2]
-
-theorem cos_mem (a : ℕ → ℤ) (hv : (List.range 257).all (quarterCheck a)=true) (k : ℕ) :
-    (span a (k+256)).Contains (65536*Real.cos (angle k)) := by
-  have h := sin_mem a hv (k+256)
-  rw [show angle (k+256)=angle k+Real.pi/2 by unfold angle; push_cast; ring,Real.sin_add_pi_div_two] at h
-  exact h
-
-end EHP.Certificates.QuinticSineGrid
-
-namespace EHP.Certificates.QuinticPaired
-
-structure Band where
-  lo : ℕ
-  hi : ℕ
-  deriving Inhabited
-
-structure Column where
-  slopeEnd : ℕ
-  bands : List Band
-  deriving Inhabited
-
-structure Cubic where
-  a : ℤ
-  b : ℤ
-  c : ℤ
-  d : ℤ
-
-def Cubic.eval (p : Cubic) (t : ℤ) : ℤ := p.a+t*(p.b+t*(p.c+t*p.d))
-def Cubic.deriv (p : Cubic) (t : ℤ) : ℤ := p.b+t*(2*p.c+3*p.d*t)
-
-/-- The four Bernstein coefficients multiplied by three. The polynomial's
-argument is the square of the height in grid units. -/
-def Cubic.positive (p : Cubic) (w : Band) : Bool :=
-  let l : ℤ := (w.lo:ℤ)^2
-  let r : ℤ := (w.hi:ℤ)^2
-  let v := 3*p.eval l
-  let u := 3*p.eval r
-  decide (0<v ∧ 0<v+(r-l)*p.deriv l ∧ 0<u-(r-l)*p.deriv r ∧ 0<u)
-
-structure Vertex where
-  poly : Cubic
-  slopeLo : ℤ
-
-def scale : ℤ := 27*65536^4*60000
-
-def vertex (samples : ℕ→ℤ) (i k : ℕ) : Vertex :=
-  let y := QuinticSineGrid.span samples (5*k+2*i)
-  let j := QuinticSineGrid.span samples (3*k+2*i)
-  let z := QuinticSineGrid.span samples (2*k)
-  let c := QuinticSineGrid.span samples (2*k+256)
-  let j₂ := j.square
-  let a₀ := 4*60000*(y.mul (j.mul j₂)).lo-12*27*65536^4
-  let a₁ := 9*65536^2*60000*(3*z.square.lo-4*j₂.hi)-30*27*65536^4
-  let a₂ := 4*27*65536^3*60000*c.lo-5*27*65536^4
-  ⟨⟨a₀*512^6,a₁*512^4,a₂*512^2,-4*scale⟩,(y.mul j).lo⟩
-
-def vertices (samples : ℕ→ℤ) (i k : ℕ) : List Vertex :=
-  [vertex samples i k,vertex samples (i+1) k,vertex samples i (k+1),vertex samples (i+1) (k+1)]
-
-def Vertex.slopeCheck (v : Vertex) (m : ℕ) : Bool :=
-  decide (7500*65536^2*(m:ℤ)^2 < 512^2*(2500*v.slopeLo-65536^2))
-
-def bandsCheck (vs : List Vertex) (prev : ℕ) : List Band → Bool
-  | [] => true
-  | w :: ws =>
-    decide (prev ≤ w.lo ∧ w.lo<w.hi) && vs.all (fun v=>v.poly.positive w) && bandsCheck vs w.hi ws
-
-def columnCheck (samples : ℕ→ℤ) (i k : ℕ) (c : Column) : Bool :=
-  let vs := vertices samples i k
-  (c.slopeEnd==0 || vs.all (fun v=>v.slopeCheck c.slopeEnd)) && bandsCheck vs 0 c.bands
-
-def blockCheck (samples : ℕ→ℤ) (i k : ℕ) : List Column → Bool
-  | [] => true
-  | c :: cs => columnCheck samples i k c && blockCheck samples i (k+1) cs
-
-def bandUnits (ws : List Band) := (ws.map (fun w=>w.hi-w.lo)).sum
-def columnUnits (c : Column) := c.slopeEnd + bandUnits c.bands
-def blockUnits (cs : List Column) := (cs.map columnUnits).sum
-
-/-- Each leaf checks adjacent angular columns; joins concatenate contiguous
-segments and add their independently certified amounts of area. -/
-inductive Segment (samples : ℕ→ℤ) (i : ℕ) : ℕ→ℕ→ℕ→Prop where
-  | checked (k n u : ℕ) (cs : List Column) (ok : blockCheck samples i k cs=true)
-      (endpoint : k+cs.length=n) (width : blockUnits cs=u) : Segment samples i k n u
-  | join {k m n u v : ℕ} : Segment samples i k m u → Segment samples i m n v →
-      Segment samples i k n (u+v)
-
-end EHP.Certificates.QuinticPaired
-
-open Set
-namespace EHP.Certificates
-
-/-- Integer coefficients of the height polynomial. Its fifth coefficient
-vanishes identically. -/
-structure HeightSextic where
-  a : ℤ
-  b : ℤ
-  c : ℤ
-  d : ℤ
-  e : ℤ
-  g : ℤ
-
-namespace HeightSextic
-
-def value {R : Type*} [Ring R] (p : HeightSextic) (t : R) : R :=
-  p.a + t*(p.b + t*(p.c + t*(p.d + t*(p.e + t^2*p.g))))
-
-def first {R : Type*} [Ring R] (p : HeightSextic) (t : R) : R :=
-  p.b + t*(2*p.c + t*(3*p.d + t*(4*p.e + 6*t^2*p.g)))
-
-def second {R : Type*} [Ring R] (p : HeightSextic) (t : R) : R :=
-  2*p.c + t*(6*p.d + t*(12*p.e + 30*t^2*p.g))
-
-def third {R : Type*} [Ring R] (p : HeightSextic) (t : R) : R :=
-  6*p.d + t*(24*p.e + 120*t^2*p.g)
-
-/-- The seven Bernstein coefficients on [l,u], multiplied by 120. The
-last three are evaluated at the right endpoint. -/
-structure Controls (R : Type*) where
-  b₀ : R
-  b₁ : R
-  b₂ : R
-  b₃ : R
-  b₄ : R
-  b₅ : R
-  b₆ : R
-
-def controls {R : Type*} [Ring R] (p : HeightSextic) (l u : R) : Controls R :=
-  let w := u-l
-  let L := 120*p.value l
-  let U := 120*p.value u
-  let dL := w*p.first l
-  let dU := w*p.first u
-  let sL := w^2*p.second l
-  let sU := w^2*p.second u
-  ⟨L, L+20*dL, L+40*dL+4*sL, L+60*dL+12*sL+w^3*p.third l,
-    U-40*dU+4*sU, U-20*dU, U⟩
-
-def Controls.Positive {R : Type*} [Zero R] [LT R] (B : Controls R) : Prop :=
-  0<B.b₀ ∧ 0<B.b₁ ∧ 0<B.b₂ ∧ 0<B.b₃ ∧ 0<B.b₄ ∧ 0<B.b₅ ∧ 0<B.b₆
-
-instance {R : Type*} [Zero R] [LT R] [DecidableLT R] (B : Controls R) : Decidable B.Positive :=
-  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _))
-
-def positive (p : HeightSextic) (w : QuinticPaired.Band) : Bool :=
-  decide ((p.controls (w.lo:ℤ) w.hi).Positive)
-
-set_option maxHeartbeats 6000000 in
-private theorem expansion (p : HeightSextic) (l u x : ℝ) :
-    let B := p.controls l u
-    120*(u-l)^6*p.value x =
-      B.b₀*(u-x)^6 + 6*B.b₁*(u-x)^5*(x-l) + 15*B.b₂*(u-x)^4*(x-l)^2 +
-      20*B.b₃*(u-x)^3*(x-l)^3 + 15*B.b₄*(u-x)^2*(x-l)^4 +
-      6*B.b₅*(u-x)*(x-l)^5 + B.b₆*(x-l)^6 := by
-  dsimp only [controls,value,first,second,third]
+  | zero=>rfl
+  | succ n h=>rw [sum_range_succ,←h];rfl
+lemma tb {s:ℕ} (o:0<s) {d:ℕ→ℕ} {n:ℕ} (h:∀j<n,d j<2^s) (i:ℕ):(∑ j∈range n,d j*(2^s)^j).testBit i=(decide (i/s<n)&&(d (i/s)).testBit (i%s)):=by
+  induction n generalizing d i with
+  | zero=>simp
+  | succ n k=>
+    have k:=k (d:=fun j=>d (j+1)) (fun j l=>h _ (by omega))
+    rw [sum_range_succ',pow_zero,mul_one]
+    simp only [pow_succ (2^s),←mul_assoc,←sum_mul]
+    rw [mul_comm,Nat.testBit_two_pow_mul_add _ (h 0 (by omega))]
+    split
+    · next l=>simp [Nat.div_eq_of_lt l,Nat.mod_eq_of_lt l]
+    · next l=>
+      obtain ⟨i,rfl⟩:=Nat.exists_eq_add_of_le (not_lt.1 l)
+      rw [Nat.add_sub_cancel_left,k,Nat.add_div_left _ o,Nat.add_mod_left]
+      simp
+def M (s J:ℕ):ℕ:=cn (fun j=>(2^s)^j) J
+lemma t1 (i:ℕ):Nat.testBit 1 i=decide (i=0):=by
+  cases i<;>simp [Nat.testBit_succ]
+lemma mq (n:ℕ):2^n≡1 [MOD 2^n-1]:=Nat.modEq_sub Nat.one_le_two_pow
+def cl (w:ℕ):ℕ:=(w.land (M 128 128)).mod (2^128-1)
+lemma cl_ (v:ℕ):cl v≤∑ j∈range 128,if v.testBit (128*j) then 1 else 0:=by
+  have e:v&&&M 128 128=∑ j∈range 128,(if v.testBit (128*j) then 1 else 0)*(2^128)^j:=by
+    refine Nat.eq_of_testBit_eq fun i=>?_
+    have m:=tb (s:=128) (by decide) (d:=fun _=>1) (n:=128) (fun _ _=>Nat.one_lt_two_pow (by decide)) i
+    simp only [one_mul] at m
+    rw [tb (by decide) (fun j _=>by split;exacts [Nat.one_lt_two_pow (by decide),by positivity]),Nat.testBit_and,M,cn_,m,t1]
+    by_cases k:i%128=0
+    · rw [show 128*(i/128)=i by omega,k]
+      cases v.testBit i<;>simp
+    · split<;>simp [t1,k]
+  have:v&&&M 128 128≡∑ j∈range 128,(if v.testBit (128*j) then 1 else 0)*1^j [MOD 2^128-1]:=by
+    conv_lhs=>rw [e]
+    exact Nat.ModEq.sum fun m _=>(Nat.ModEq.pow m (mq 128)).mul_left _
+  refine (this.symm ▸ Nat.mod_le _ _:cl v≤_).trans ?_
+  simp
+def e (q j:ℕ):ℕ:=j^q*128^(6-q)
+def K (J q d:ℕ):ℕ:=cn (fun j=>e q (j+d)*(2^128)^j) J
+def tn (z:ℤ):ℕ:=match z with|.ofNat _=>0|.negSucc n=>n.succ
+lemma tn_ (z:ℤ):tn z=(-z).toNat:=by cases z<;>simp [tn]
+def pk (J:ℕ) (b:ℕ→ℤ):ℕ:=((cn (fun q=>(b q).toNat.mul (K J q 0)) 7).add ((2^127-1)*M 128 J)).sub (cn (fun q=>(tn (b q)).mul (K J q 1)) 7)
+def sg (J:ℕ) (b:ℕ→ℤ):ℕ:=cond ((cn (fun q=>(b q).natAbs) 7).blt (2^80)) ((pk J b).div (2^127)) 0
+def X (b:ℕ→ℤ) (j:ℕ):ℤ:=∑ q∈range 7,((b q).toNat*e q j-(-b q).toNat*e q (j+1):ℤ)
+lemma sg_ {J:ℕ} (o:J≤128) {b:ℕ→ℤ} {i:ℕ} (h:(sg J b).testBit (128*i)):0<X b i:=by
+  rw [sg] at h
+  cases c:(cn (fun q=>(b q).natAbs) 7).blt (2^80)<;>rw [c] at h
+  · simp at h
+  rw [Nat.blt_eq,cn_] at c
+  have t (j) (l:j<J):|X b j|≤2^80*128^6:=by
+    refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum (g:=fun q=>((b q).natAbs*128^6:ℤ)) fun q i=>?_).trans ?_)
+    · have E (j) (l:j≤128):e q j≤128^6:=by
+        rw [e,show 128^6=128^q*128^(6-q) by rw [←pow_add];congr 1;have:=mem_range.1 i;omega]
+        gcongr
+      have u:=E j (by omega)
+      have v:=E (j+1) (by omega)
+      zify at u v
+      rw [abs_le]
+      rcases le_total 0 (b q) with s|s
+      · rw [Int.toNat_eq_zero.2 (show -b q≤0 by omega),Int.toNat_of_nonneg s,Int.natAbs_of_nonneg s]
+        constructor<;>push_cast<;>nlinarith [mul_le_mul_of_nonneg_left u s,mul_nonneg s (Int.natCast_nonneg (e q j))]
+      · rw [Int.toNat_eq_zero.2 s,Int.toNat_of_nonneg (show 0≤-b q by omega),Int.ofNat_natAbs_of_nonpos s]
+        have s:0≤-b q:=by omega
+        constructor<;>push_cast<;>nlinarith [mul_le_mul_of_nonneg_left v s,mul_nonneg s (Int.natCast_nonneg (e q (j+1)))]
+    · rw [←sum_mul]
+      exact_mod_cast Nat.mul_le_mul_right _ c.le
+  have p:pk J b=∑ j∈range J,(X b j+(2^127-1)).toNat*(2^128)^j:=by
+    have:(∑ j∈range J,(X b j+(2^127-1)).toNat*(2^128)^j)+cn (fun q=>(-b q).toNat*K J q 1) 7=cn (fun q=>(b q).toNat*K J q 0) 7+(2^127-1)*M 128 J:=by
+      zify
+      rw [sum_congr rfl fun j i=>by rw [Int.toNat_of_nonneg (by linarith [abs_le.1 (t j (mem_range.1 i))])]]
+      simp only [K,M,cn_,X]
+      push_cast
+      simp only [add_mul,sub_mul,sum_mul,mul_sum,sum_add_distrib,sum_sub_distrib,add_zero]
+      rw [sum_comm,sum_comm (s:=range J)]
+      simp only [mul_assoc]
+      ring
+    simp only [pk,tn_]
+    exact (congrArg (·-_) this.symm).trans (Nat.add_sub_cancel _ _)
+  change (pk J b/2^127).testBit (128*i) at h
+  rw [Nat.testBit_div_two_pow,p,tb (by decide) (fun j l=>by have:=abs_le.1 (t j l);omega),show (128*i+127)/128=i by omega,show (128*i+127)%128=127 by omega,Bool.and_eq_true] at h
+  by_contra l
+  rw [Nat.testBit_eq_false_of_lt (by omega)] at h
+  simp at h
+abbrev CC:=Q×Q
+abbrev Di (x:ℝ) (a:CC):=In (cos x) a.1∧In (sin x) a.2
+def dm (a b:CC):CC:=fq (ad (ml a.1 b.1) (ne (ml a.2 b.2))) fun x=>fq (ad (ml a.2 b.1) (ml a.1 b.2)) fun y=>(x,y)
+variable {c d:CC}
+lemma dm_ (h:Di x c) (g:Di y d):Di (x+y) (dm c d):=by
+  rw [dm,fq_,fq_,Di,cos_add,sin_add]
+  exact ⟨sb_ (ml_ h.1 g.1) (ml_ h.2 g.2),ad_ (ml_ h.2 g.1) (ml_ h.1 g.2)⟩
+def R (a b:CC) (n:ℕ):CC:=n.rec a fun _ r=>dm r b
+lemma R_ (h:Di x c) (g:Di y d) (n:ℕ):Di (x+n*y) (R c d n):=by
+  induction n with
+  | zero=>simpa [R]
+  | succ n j=>
+    rw [Nat.cast_succ,add_mul,one_mul,←add_assoc]
+    exact dm_ j g
+def o:CC:=(k 1,k 0)
+lemma o_:Di 0 o:=by simp [Di,In,o,k]
+def b1:CC:=((1152916078734446702,5329834),(3537113327224873,5329834))
+def W (n:ℕ):CC:=nf (n/64) fun x=>R (R o (R o b1 64) x) b1 (n%64)
+noncomputable abbrev U:=π/1024
+lemma W_ (n:ℕ):Di (n*U) (W n):=by
+  have u:Di U b1:=by
+    have l:=pi_gt_d20
+    have r:=pi_lt_d20
+    have p:0<U:=by positivity
+    have m:U<0.00306796157577128246044:=by rw [U];linarith
+    have n:0.00306796157577128245844<U:=by rw [U];linarith
+    have a:=abs_le.1 (cos_bound (x:=U) (by rw [abs_of_pos p];linarith))
+    have b:=abs_le.1 (sin_bound (x:=U) (by rw [abs_of_pos p];linarith))
+    rw [abs_of_pos p] at a b
+    generalize U=q at *
+    have c:q^2<0.00306796157577128246044^2:=by gcongr
+    have d:0.00306796157577128245844^2<q^2:=by gcongr
+    have e:q^3<0.00306796157577128246044^3:=by gcongr
+    have f:0.00306796157577128245844^3<q^3:=by gcongr
+    have g:q^4<0.00306796157577128246044^4:=by gcongr
+    have h:q^5<0.00306796157577128246044^5:=by gcongr
+    constructor<;>rw [In,abs_le]<;>constructor<;>simp only [Z,b1]<;>push_cast<;>linarith
+  convert R_ (R_ o_ (R_ o_ u 64) (n/64)) u (n%64) using 1
+  swap
+  · exact nf_ _ _
+  have:(n:ℝ)=64*(n/64:ℕ)+(n%64:ℕ):=by exact_mod_cast (Nat.div_add_mod n 64).symm
+  rw [this]
   push_cast
   ring
-
-theorem positive_sound {p : HeightSextic} {w : QuinticPaired.Band}
-    (hw : w.lo<w.hi) (hc : p.positive w=true) {x : ℝ}
-    (hx : x ∈ Icc (w.lo:ℝ) w.hi) : 0 < p.value x := by
-  have hz : (p.controls (w.lo:ℤ) w.hi).Positive := of_decide_eq_true hc
-  have hr : (p.controls (w.lo:ℝ) w.hi).Positive := by
-    dsimp only [Controls.Positive,controls,value,first,second,third] at hz ⊢
-    exact_mod_cast hz
-  obtain ⟨h₀,h₁,h₂,h₃,h₄,h₅,h₆⟩ := hr
-  have hL := sub_nonneg.mpr hx.1
-  have hU := sub_nonneg.mpr hx.2
-  have hwidth : (w.lo:ℝ)<w.hi := by exact_mod_cast hw
-  have H := expansion p (w.lo:ℝ) w.hi x
-  dsimp only at H
-  have pos : 0 < 120*((w.hi:ℝ)-w.lo)^6*p.value x := by
-    rw [H]
-    rcases lt_or_ge x (w.hi:ℝ) with h|h
-    · have hU' := sub_pos.mpr h
-      positivity
-    · have hL' := sub_pos.mpr (hwidth.trans_le h)
-      positivity
-  exact pos_of_mul_pos_right pos (by positivity)
-
-end HeightSextic
-end EHP.Certificates
-
-namespace EHP.Certificates.QuinticPaired
-
-def packedQuarter : ℕ → ℕ
-  | 0 => 0xbc3857d828cc12d508a203ec81c420c8f057f025b00fb40648025b00c9003240000
-  | 1 => 0x18330bb6c5aa02bc4151b8a2a84e3a25901201089cc41ca1f560ee3870dc354e1917
-  | 2 => 0x246711d348b9444472161904f87f723e331e568ec98733e38171b470d41466f631f1
-  | 3 => 0x304197c38bb305c222d55164c4af70563e2a6194d1ca394504d27679354097a04a50
-  | 4 => 0x3ba51d794e900731938d89c124ddbe6d7436041aa6cd25a67bd332699370c6d461f7
-  | 5 => 0x467522e69149088f543d0a192d09e8839c41212039cff167e2e3e681edc0f41e78ad
-  | 6 => 0x5097a7fd93d789d7f4e2126c093384987f4b9e257d929609368490f2434d1f0e8e39
-  | 7 => 0x59f3acb216350b08557b0ab8ed5a28abeb55602a65150cca7365302a9349473aa267
-  | 8 => 0x6271b0f8985bcc1d860682ff1d7d78bdae5e502ee3d74f8b9685c292dce96c40b504
-  | 9 => 0x69fd34c61a466d14d683233de99d1acd9f665732eed958ec9d1646c31f798dc4c5e4
-  | 10 => 0x708338119bf06debe6efb374b5b8c2db946d62367c9b23cd8486bb835a55ab72d4db
-  | 11 => 0x75f43ad2dd556ea0974b2ba2fdd02ce76b735f3983dcabce4aa71fa38cf1c504e1c5
-  | 12 => 0x7a423d02de722f314794a3c84de31ef10978403bfd5ded0eed877233b6c9da38ec83
-  | 13 => 0x7d62be9cdf43cf9c77cb73e449f168f8537bf8bde2dee48f6ba7b26bd779eadaf4fa
-  | 14 => 0x7f4dbf9c1fc86fe137ef03f6adfae8fd3a7e7f3f2fdf8fcfc3b7dfabeeb1f6c2fb14
-  | 15 => 0x7fff3ffedffe8ffec7ff0bff4dff86ffb17fce3fe11fed4ff4e7f97bfc39fdd4fec4
-  | 16 => 0xffff
-  | _ => 0
-
-def quarter (k : ℕ) : ℤ :=
-  (((packedQuarter (k/16)) >>> (17*(k%16))) % 131072 : ℕ)
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem quarter_valid : (List.range 257).all (QuinticSineGrid.quarterCheck quarter) = true := by
-  decide +kernel
-
-end EHP.Certificates.QuinticPaired
-
-namespace EHP.Certificates.QuinticQuarter
-
-open QuinticPaired (Band bandUnits quarter)
-
-/-- Integer enclosure for 65536 times the sine between consecutive grid
-points in the first quadrant. -/
-def cell (i : ℕ) : IntSpan :=
-  ⟨max 0 (quarter (4*i)-2), min 65536 (quarter (4*(i+1))+2)⟩
-
-/-- Each of the two alternatives for the maximum in the four-height test
-is checked after multiplying the expression by 432 · 65536^6. -/
-def score (r y x : IntSpan) (pos first : Bool) (w : Band) : ℤ :=
-  let S : ℤ := 65536
-  let l : ℤ := 128*(w.lo:ℤ)
-  let u : ℤ := 128*(w.hi:ℤ)
-  let a := u*r.hi*y.hi*S^3
-  let b := u^4*S^2
-  let odd := if pos then 1728*S*r.lo*x.lo*l^3 else -(1728*S*r.hi*x.hi*u^3)
-  432*S^2*(r.lo*y.lo)^2 - y.hi*S^5 -
-    108*(if first then 2*a+2*b else a+4*b) - 36*S^4*u^2 - 1728*u^6 + odd
-
-def bandsCheck (r y x : IntSpan) (pos : Bool) (prev : ℕ) : List Band → Bool
-  | [] => true
-  | w :: ws => decide (prev  ≤  w.lo ∧ w.lo < w.hi ∧
-      0 < score r y x pos true w ∧ 0 < score r y x pos false w) &&
-      bandsCheck r y x pos w.hi ws
-
-structure Column where
-  sinPos : List Band
-  sinNeg : List Band
-  cosPos : List Band
-  cosNeg : List Band
-
-def columnUnits (c : Column) : ℕ :=
-  (bandUnits c.sinPos + bandUnits c.sinNeg) + (bandUnits c.cosPos + bandUnits c.cosNeg)
-
-def columnCheck (i j quota : ℕ) (c : Column) : Bool :=
-  let r := cell i
-  let y := cell j
-  let x := cell (63-j)
-  bandsCheck r y x true 0 c.sinPos && bandsCheck r y x false 0 c.sinNeg &&
-    bandsCheck r x y true 0 c.cosPos && bandsCheck r x y false 0 c.cosNeg &&
-    decide (quota  ≤  columnUnits c)
-
-def rowCheck (i quota j : ℕ) : List Column → Bool
-  | [] => true
-  | c :: cs => columnCheck i j quota c && rowCheck i quota (j+1) cs
-
-/-- The same lower bound in height ticks applies to all 32 angle cells. -/
-inductive Row (i quota : ℕ) : Prop where
-  | checked (cs : List Column) (size : cs.length = 32) (ok : rowCheck i quota 0 cs = true)
-
-private theorem exists_column_aux {i quota k : ℕ} (cs : List Column)
-    (hc : rowCheck i quota k cs = true) (j : ℕ) (hl : k  ≤  j) (hu : j < k + cs.length) :
-    ∃ c, columnCheck i j quota c = true := by
-  induction cs generalizing k with
-  | nil => simp at hu; omega
-  | cons c tail ih =>
-    have ok : columnCheck i k quota c = true ∧ rowCheck i quota (k+1) tail = true := by
-      simpa only [rowCheck, Bool.and_eq_true] using hc
-    by_cases he : j=k
-    · subst j; exact ⟨c,ok.1⟩
-    · exact ih ok.2 (by omega) (by simp only [List.length_cons] at hu; omega)
-
-theorem Row.exists_column {i quota : ℕ} (row : Row i quota) (j : ℕ) (hj : j < 32) :
-    ∃ c, columnCheck i j quota c = true := by
-  obtain ⟨cs, size, ok⟩ := row
-  exact exists_column_aux cs ok j (Nat.zero_le j) (by simpa only [Nat.zero_add,size] using hj)
-
-end EHP.Certificates.QuinticQuarter
-
-namespace EHP.Certificates.QuinticHalf
-open QuinticPaired (Band bandUnits quarter)
-
-/-- Endpoints of a subbox in the angular coordinate and two Cartesian
-coefficient coordinates. The latter are in units of 1/32, centered at 16. -/
-structure Box where
-  yl : ℕ
-  yu : ℕ
-  sl : ℕ
-  su : ℕ
-  kl : ℕ
-  ku : ℕ
-  deriving Inhabited
-
-def root : Box := ⟨0,32,0,32,0,32⟩
-def grid (i : ℕ) : ℤ := 2048*(i:ℤ)-32768
-def coordSpan (l u : ℕ) : IntSpan := ⟨grid l,grid u⟩
-def arcSpan (l u : ℕ) : IntSpan :=
-  ⟨max 0 (quarter (4*l)-2), min 65536 (quarter (4*u)+2)⟩
-
-/-- Lower coefficients of the sextic in ticks t = 512h. The common
-positive multiplier for the value of the discriminant is 27·65536⁷·512⁶. -/
-def poly (y x s k r : IntSpan) : HeightSextic :=
-  let S : ℤ := 65536
-  let j := (y.mul k).sub (x.mul s)
-  let j₂ := j.square
-  let A := 27*S^3*(r.mul y).square.lo + 4*(y.mul (j.mul j₂)).lo
-  let B := 54*S^4*((r.mul y).mul s).lo
-  let C := 27*S^5*s.square.lo-36*S^3*j₂.hi
-  let D := 108*S^5*(r.mul x).lo
-  let E := 108*S^6*k.lo
-  ⟨A*512^6,B*512^5,C*512^4,D*512^3,E*512^2,-108*S^7⟩
-
-def bandCheck (p : HeightSextic) (prev : ℕ) : List Band → Bool
-  | [] => true
-  | w :: ws => decide (prev  ≤  w.lo ∧ w.lo < w.hi) && p.positive w && bandCheck p w.hi ws
-
-structure Witness where
-  firstPos : List Band
-  firstNeg : List Band
-  secondPos : List Band
-  secondNeg : List Band
-
-def Witness.units (v : Witness) : ℕ :=
-  (bandUnits v.firstPos + bandUnits v.firstNeg) + (bandUnits v.secondPos + bandUnits v.secondNeg)
-
-def leafCheck (i quota : ℕ) (b : Box) (v : Witness) : Bool :=
-  let r := QuinticQuarter.cell i
-  let y := arcSpan b.yl b.yu
-  let x := arcSpan (64-b.yu) (64-b.yl)
-  let s := coordSpan b.sl b.su
-  let k := coordSpan b.kl b.ku
-  decide (b.yl  ≤  b.yu ∧ b.yu  ≤  32 ∧ quota  ≤  v.units) &&
-    bandCheck (poly y x s k r) 0 v.firstPos &&
-    bandCheck (poly y x s k r.neg) 0 v.firstNeg &&
-    bandCheck (poly x y s k.neg r) 0 v.secondPos &&
-    bandCheck (poly x y s k.neg r.neg) 0 v.secondNeg
-
-inductive Tree where
-  | leaf (v : Witness)
-  | angle (cut : ℕ) (left right : Tree)
-  | realPart (cut : ℕ) (left right : Tree)
-  | imagPart (cut : ℕ) (left right : Tree)
-
-def Tree.check (i quota : ℕ) (b : Box) : Tree → Bool
-  | .leaf v => leafCheck i quota b v
-  | .angle m p q => p.check i quota {b with yu:=m} && q.check i quota {b with yl:=m}
-  | .realPart m p q => p.check i quota {b with ku:=m} && q.check i quota {b with kl:=m}
-  | .imagPart m p q => p.check i quota {b with su:=m} && q.check i quota {b with sl:=m}
-
-def Covered (i quota : ℕ) (b : Box) : Prop := ∃ tree : Tree, tree.check i quota b = true
-
-end EHP.Certificates.QuinticHalf
-
-noncomputable section
-open MeasureTheory Set
-open scoped ENNReal
-
-namespace EHP
-
-private theorem phase_add_alpha (α β f g θ h : ℝ) :
-    cubicPhaseTest 5 (α+Real.pi) β f g θ h = cubicPhaseTest 5 α β f g θ h := by
-  unfold cubicPhaseTest
-  rw [show 5*θ+(α+Real.pi)=5*θ+α+Real.pi by ring,
-    show (5-3)*θ+(α+Real.pi)+β=(5-3)*θ+α+β+Real.pi by ring,
-    show (5-2)*θ+(α+Real.pi)=(5-2)*θ+α+Real.pi by ring]
-  simp only [Real.sin_add_pi,Real.cos_add_pi]
-  ring
-
-private theorem phase_add_beta (α β f g θ h : ℝ) :
-    cubicPhaseTest 5 α (β+Real.pi) f g θ h = cubicPhaseTest 5 α β f g θ (-h) := by
-  unfold cubicPhaseTest
-  rw [show (5-3)*θ+α+(β+Real.pi)=(5-3)*θ+α+β+Real.pi by ring,Real.sin_add_pi]
-  ring
-
-private theorem phase_reflection (α β f g θ h : ℝ) :
-    cubicPhaseTest 5 (-α) (-β) f g (Real.pi-θ) h = cubicPhaseTest 5 α β f g θ h := by
-  have s₅ (x : ℝ) : Real.sin (5*Real.pi-x)=Real.sin x := by
-    have ht := Real.sin_nat_mul_pi_sub x 5
-    norm_num at ht
-    exact ht
-  have c₅ (x : ℝ) : Real.cos (5*Real.pi-x)= -Real.cos x := by
-    have ht := Real.cos_nat_mul_pi_sub x 5
-    norm_num at ht
-    exact ht
-  have s₃ (x : ℝ) : Real.sin (3*Real.pi-x)=Real.sin x := by
-    have ht := Real.sin_nat_mul_pi_sub x 3
-    norm_num at ht
-    exact ht
-  have s₂ (x : ℝ) : Real.sin (2*Real.pi-x)= -Real.sin x := by
-    simpa using Real.sin_nat_mul_pi_sub x 2
-  have c₂ (x : ℝ) : Real.cos (2*Real.pi-x)=Real.cos x := by
-    simpa using Real.cos_nat_mul_pi_sub x 2
-  unfold cubicPhaseTest
-  norm_num only [show (5:ℝ)-3=2 by norm_num,show (5:ℝ)-2=3 by norm_num]
-  rw [show 5*(Real.pi-θ)+ -α=5*Real.pi-(5*θ+α) by ring,
-    show 3*(Real.pi-θ)+ -α=3*Real.pi-(3*θ+α) by ring,
-    show 2*(Real.pi-θ)+ -α+ -β=2*Real.pi-(2*θ+α+β) by ring,
-    show 2*(Real.pi-θ)=2*Real.pi-(2*θ) by ring]
-  simp only [s₅,c₅,s₃,s₂,c₂]
-  ring
-
-theorem quintic_phase_area_periodic_alpha (β f g : ℝ) :
-    Function.Periodic (fun α => quinticPhaseArea α β f g) Real.pi := by
-  intro α
-  simp only [quinticPhaseArea,phase_add_alpha]
-
-theorem quintic_phase_area_periodic_beta (α f g : ℝ) :
-    Function.Periodic (fun β => quinticPhaseArea α β f g) Real.pi := by
-  intro β
-  simp only [quinticPhaseArea,phase_add_beta]
-  apply lintegral_congr
-  intro θ
-  exact lintegral_neg_eq_self (μ:=volume)
-    (fun h : ℝ => if 0<cubicPhaseTest 5 α β f g θ h then (1:ℝ≥0∞) else 0)
-
-private theorem reflect_angle_integral (F : ℝ → ℝ≥0∞) :
-    (∫⁻ θ in Icc (0:ℝ) Real.pi, F (Real.pi-θ))=∫⁻ θ in Icc (0:ℝ) Real.pi, F θ := by
-  let S := Icc (0:ℝ) Real.pi
-  calc
-    _ = ∫⁻ θ : ℝ, S.indicator F (Real.pi-θ) := by
-      rw [←lintegral_indicator measurableSet_Icc]
-      apply lintegral_congr
-      intro θ
-      have h : Real.pi-θ∈S ↔ θ∈S := by
-        change (0 ≤ Real.pi-θ ∧ Real.pi-θ ≤ Real.pi) ↔ (0 ≤ θ ∧ θ ≤ Real.pi)
-        constructor <;> rintro ⟨h₁,h₂⟩ <;> constructor <;> linarith
-      simp only [Set.indicator_apply,h,S]
-    _ = ∫⁻ θ : ℝ, S.indicator F θ := lintegral_sub_left_eq_self _ _
-    _ = _ := lintegral_indicator measurableSet_Icc F
-
-theorem quintic_phase_area_reflect (α β f g : ℝ) :
-    quinticPhaseArea (-α) (-β) f g=quinticPhaseArea α β f g := by
-  have h (θ h : ℝ) : cubicPhaseTest 5 (-α) (-β) f g θ h =
-      cubicPhaseTest 5 α β f g (Real.pi-θ) h := by
-    simpa only [sub_sub_cancel] using phase_reflection α β f g (Real.pi-θ) h
-  simp only [quinticPhaseArea,h]
-  exact reflect_angle_integral
-    (fun θ => ∫⁻ h : ℝ, if 0<cubicPhaseTest 5 α β f g θ h then (1:ℝ≥0∞) else 0)
-
-/-- A single representative of the phases works for every pair of coefficient sizes. -/
-theorem quintic_phase_representative (α β : ℝ) :
-    ∃ a ∈ Icc (0:ℝ) (Real.pi/2), ∃ b ∈ Icc (0:ℝ) Real.pi,
-      ∀ f g, quinticPhaseArea α β f g=quinticPhaseArea a b f g := by
-  let a := toIcoMod Real.pi_pos 0 α
-  let b := toIcoMod Real.pi_pos 0 β
-  have ha : a∈Ico (0:ℝ) Real.pi := toIcoMod_mem_Ico' Real.pi_pos _
-  have hb : b∈Ico (0:ℝ) Real.pi := toIcoMod_mem_Ico' Real.pi_pos _
-  have hred (f g : ℝ) : quinticPhaseArea α β f g=quinticPhaseArea a b f g := by
-    dsimp [a,b]
-    rw [←self_sub_toIcoDiv_zsmul,←self_sub_toIcoDiv_zsmul]
-    exact (((quintic_phase_area_periodic_beta _ f g).sub_zsmul_eq _).trans
-      ((quintic_phase_area_periodic_alpha β f g).sub_zsmul_eq _)).symm
-  by_cases h : a ≤ Real.pi/2
-  · exact ⟨a,⟨ha.1,h⟩,b,⟨hb.1,hb.2.le⟩,hred⟩
-  · refine ⟨Real.pi-a,⟨sub_nonneg.mpr ha.2.le,by linarith only [lt_of_not_ge h]⟩,
-      Real.pi-b,⟨sub_nonneg.mpr hb.2.le,sub_le_self _ hb.1⟩,?_⟩
-    intro f g
-    rw [hred,←quintic_phase_area_reflect a b,show Real.pi-a= -a+Real.pi by ring,
-      show Real.pi-b= -b+Real.pi by ring]
-    exact (((quintic_phase_area_periodic_beta _ f g) (-b)).trans
-      ((quintic_phase_area_periodic_alpha (-b) f g) (-a))).symm
-
-end EHP
-
-noncomputable section
-open MeasureTheory Set
-open scoped ENNReal
-
-namespace EHP
-
-/-- The part of the cubic slice test that survives at zero constant term.
-It is a cubic polynomial in the square of the height. -/
-def cubicEvenSlice (n α f θ h : ℝ) : ℝ :=
-  4/27*Real.sin (n*θ+α)*(f*Real.sin ((n-2)*θ+α))^3 +
-  h^2*((f*Real.sin (2*θ))^2-4/3*(f*Real.sin ((n-2)*θ+α))^2) +
-  4*h^4*f*Real.cos (2*θ)-4*h^6
-
-private theorem phase_even_expansion (n α β f g θ h : ℝ) :
-    let y := Real.sin (n*θ+α)
-    let c := g*Real.sin ((n-3)*θ+α+β)
-    let b := 2*h*f*Real.sin (2*θ)*y+4*h^3*Real.cos (n*θ+α)
-    cubicPhaseTest n α β f g θ h=cubicEvenSlice n α f θ h+c*b+(c*y)^2 := by
-  dsimp [cubicPhaseTest,cubicEvenSlice]
-  ring
-
-/-- Completing the square in the constant coefficient of the slice.
-The remaining term is the cube of its depressed cubic's linear coefficient,
-up to the explicit positive factor. -/
-theorem cubic_phase_square_identity (n α β f g θ h : ℝ) :
-    let y := Real.sin (n*θ+α)
-    let c := g*Real.sin ((n-3)*θ+α+β)
-    let b := 2*h*f*Real.sin (2*θ)*y+4*h^3*Real.cos (n*θ+α)
-    4*y^2*cubicPhaseTest n α β f g θ h =
-      (2*y^2*c+b)^2+16/27*(y*(f*Real.sin ((n-2)*θ+α))-3*h^2)^3 := by
+def lo (a:Q):ℤ:=a.1-a.2
+lemma lo_ (h:In x a):(lo a:ℝ)≤x*Z:=by
+  rw [lo]
+  push_cast
+  linarith [abs_le.1 h]
+def rd (c:Q) (w:ℕ):ℕ:=((((c.1.natAbs.add c.2).mul (w.mul 2)).add (w.mul w)).div (2^61)).succ
+def tg (n w:ℕ):CC:=nf (w.mul 3537118876014221) fun w=>fq (W n).1 fun c=>fq (W n).2 fun s=>nf (rd s w) fun x=>nf (rd c w) fun y=>((c.1,c.2.add x),(s.1,s.2.add y))
+lemma In' {x y m t:ℝ} {a:ℤ} {c:Q} {b w:ℕ} (h:In x (a,b)) (i:In m c) (g:|t|≤w*U) (j:|y-x|≤|m| *|t|+t^2/2):In y (a,b+rd c (w*3537118876014221)):=by
+  have:U≤3537118876014221/Z:=by
+    have:=pi_lt_d20
+    simp only [U,Z]
+    norm_num
+    linarith
+  have z:(0:ℝ)<Z:=by norm_num [Z]
+  have g:=g.trans (mul_le_mul_of_nonneg_left this w.cast_nonneg)
+  rw [mul_div_assoc',le_div_iff₀ z] at g
+  have g:|t| *Z≤(w*3537118876014221:ℕ):=by exact_mod_cast g
+  change In y (a,b+(((c.1.natAbs+c.2)*(w*3537118876014221*2)+w*3537118876014221*(w*3537118876014221))/2^61+1))
+  generalize w*3537118876014221=v at *
+  have k:=Nat.lt_div_mul_add (a:=(c.1.natAbs+c.2)*(v*2)+v*v) (b:=2^61) (by norm_num)
+  generalize _/2^61=R at *
+  rw [In] at *
+  have e:|m| *Z≤(c.1.natAbs+c.2:ℕ):=by
+    have:=abs_sub_abs_le_abs_sub (m*Z) c.1
+    rw [abs_mul,abs_of_pos z] at this
+    push_cast [Nat.cast_natAbs]
+    linarith
+  have f:|y*Z-x*Z| *(2*Z)≤2*(|m| *Z)*(|t| *Z)+(|t| *Z)^2:=by
+    rw [←sub_mul,abs_mul,abs_of_pos z,mul_pow,sq_abs]
+    nlinarith [mul_le_mul_of_nonneg_right j (sq_nonneg (Z:ℝ))]
+  have M:=mul_nonneg (abs_nonneg m) z.le
+  have T:=mul_nonneg (abs_nonneg t) z.le
+  generalize c.1.natAbs+c.2=N at *
+  have:=mul_le_mul e g T N.cast_nonneg
+  have:=pow_le_pow_left₀ T g 2
+  have:|y*Z-x*Z|≤R+1:=by
+    refine le_of_mul_le_mul_right ?_ (show 0<2*(Z:ℝ) by positivity)
+    rify at k
+    norm_num [Z] at *
+    linarith
+  push_cast at *
+  linarith [abs_sub_le (y*Z) (x*Z) a]
+lemma tg_ {y:ℝ} {n w:ℕ} (h:|y-n*U|≤w*U):Di y (tg n w):=by
+  rw [tg,nf_,fq_,fq_,nf_,nf_]
+  generalize hx:(n:ℝ)*U=x at *
+  have E:y=x+(y-x):=by ring
+  have p:=one_sub_sq_div_two_le_cos (x:=y-x)
+  have q:=cos_le_one (y-x)
+  have r:=abs_sin_le_abs (x:=y-x)
+  have K {a b c:ℝ} (e:a=b*cos (y-x)+c*sin (y-x)) (h:|b|≤1):|a-b|≤|c| *|y-x|+(y-x)^2/2:=by
+    rw [show a-b=c*sin (y-x)+b*(cos (y-x)-1) by rw [e];ring]
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul,abs_mul]
+    have:|cos (y-x)-1|≤(y-x)^2/2:=by rw [abs_le];constructor<;>linarith
+    gcongr
+    exact (mul_le_of_le_one_left (abs_nonneg _) h).trans this
+  have W:=hx ▸ W_ n
+  have A:=K (cos_add x (y-x)|>.trans (by ring:_=cos x*cos (y-x)+-sin x*sin (y-x))) (abs_cos_le_one _)
+  have B:=K (sin_add x (y-x)) (abs_sin_le_one _)
+  rw [abs_neg] at A
+  rw [←E] at A B
+  exact ⟨In' W.1 W.2 h A,In' W.2 W.1 h B⟩
+lemma X_ {b:ℕ→ℤ} {j:ℕ} {h c d e f g i k:ℝ} (x:0<X b j) (l:j≤h*128) (r:h*128≤j+1) (B0:b 0≤c*Z) (B1:b 1≤d*Z) (B2:b 2≤e*Z) (B3:b 3≤f*Z) (B4:b 4≤g*Z) (B5:b 5≤ i*Z) (B6:b 6≤k*Z):0<c+d*h+e*h^2+f*h^3+g*h^4+i*h^5+k*h^6:=by
+  have p (q:ℕ) {c:ℝ} (B:b q≤c*Z):(b q).toNat*(A.e q j:ℝ)-(-b q).toNat*(A.e q (j+1):ℝ)≤c*Z*(h*128)^q*128^(6-q):=by
+    have:((b q).toNat:ℝ)-(-b q).toNat=b q:=by exact_mod_cast Int.toNat_sub_toNat_neg _
+    have j0:(0:ℝ)≤j:=j.cast_nonneg
+    have x0:=j0.trans l
+    simp only [A.e]
+    push_cast
+    rw [←mul_assoc,←mul_assoc,←sub_mul]
+    gcongr
+    have u:(j:ℝ)^q≤(h*128)^q:=by gcongr
+    have v:(h*128)^q≤(j+1:ℝ)^q:=by gcongr
+    have w:=mul_le_mul_of_nonneg_right B (pow_nonneg x0 q)
+    rw [←this,sub_mul] at w
+    linarith [mul_le_mul_of_nonneg_left u (b q).toNat.cast_nonneg,mul_le_mul_of_nonneg_left v (-b q).toNat.cast_nonneg]
+  have z:(0:ℝ)<Z:=by norm_num [Z]
+  simp only [X,sum_range_succ,sum_range_zero,zero_add] at x
+  rify at x
+  refine pos_of_mul_pos_left (b:=Z*(128:ℝ)^6) ?_ (by positivity)
+  have:=p 0 B0
+  have:=p 1 B1
+  have:=p 2 B2
+  have:=p 3 B3
+  have:=p 4 B4
+  have:=p 5 B5
+  have:=p 6 B6
+  norm_num [mul_pow] at *
+  linarith
+def fE (a b c d e:ℤ) (n:ℕ):ℤ:=
+  match n with
+  | 0=>a
+  | 1=>b
+  | 2=>c
+  | 3=>d
+  | 4=>e
+  | 5=>0
+  | _=>-108*Z
+def ch (s c a p q g:Q):ℕ:=fq (ml s g) fun u=>fq (ml s a) fun v=>fq (ml a a) fun w=>fo ((lo (ml u u)*27).add (lo (ml v w)*4)) fun A=>fo ((lo (ml p p)*27).add (lo (ne w)*36)) fun C=>fo (lo q*108) fun E=>fq (ml u p) fun x=>fq (ml c g) fun y=>(cl (sg 128 (fE A (lo x*54) C (lo y*108) E))).add (cl (sg 128 (fE A (lo (ne x)*54) C (lo (ne y)*108) E)))
+lemma li {F:ℝ→ENNReal} {c:ℕ→ℕ} (n:ℕ) (h:∀j<n,∀x∈Set.Ioo ((j:ℝ)/128) ((j+1:ℕ)/128),(c j:ENNReal)≤F x):((∑ j∈range n,c j:ℕ):ENNReal)/128≤∫⁻x in Set.Ioc 0 ((n:ℝ)/128),F x:=by
+  induction n with
+  | zero=>simp
+  | succ n i=>
+    have a:(n:ℝ)/128≤(n+1:ℕ)/128:=by push_cast;gcongr;linarith
+    rw [←Set.Ioc_union_Ioc_eq_Ioc (by positivity) a,lintegral_union measurableSet_Ioc (Set.Ioc_disjoint_Ioc_of_le le_rfl),sum_range_succ,Nat.cast_add,ENNReal.add_div]
+    refine add_le_add (i fun j k=>h j (by omega)) ?_
+    rw [←setLIntegral_congr Ioo_ae_eq_Ioc]
+    refine le_trans ?_ (setLIntegral_mono' measurableSet_Ioo (h n (by omega)))
+    rw [setLIntegral_const,Real.volume_Ioo,show ((n+1:ℕ):ℝ)/128-n/128=1/128 by push_cast;ring,ENNReal.ofReal_div_of_pos (by norm_num)]
+    simp [div_eq_mul_inv]
+noncomputable def w (f r S C s t k:ℝ):ENNReal:=∫⁻h in Set.Ioi (0:ℝ),
+  let E:=4/27*f^3*S*s^3+h^2*f^2*(t^2-4/3*s^2)+4*h^4*f*k-4*h^6
+  let y:=S
+  let b:=|2*h*f*t*S+4*h^3*C|
+  (if 0<E+r^2*y^2+r*b then (1:ENNReal) else 0)+(if 0<E+r^2*y^2-r*b then (1:ENNReal) else 0)
+lemma wl {f r S C s t k:ℝ} {a b c p q g:Q} (hS:In S a) (hC:In C c) (hs:In (f*s) b) (ht:In (f*t) p) (hk:In (f*k) q) (hr:In r g):((ch a c b p q g:ℕ):ENNReal)/128≤w f r S C s t k:=by
+  rw [ch,fq_,fq_,fq_,fo_,fo_,fo_,fq_,fq_]
+  have u:=ml_ hS hr
+  have w:=ml_ hs hs
+  have A:=lo_ (ml_ u u)
+  have B:=lo_ (ml_ (ml_ hS hs) w)
+  have D:=lo_ (ml_ ht ht)
+  have F:=lo_ (ne_ w)
+  have G:=lo_ hk
+  have K {z x y} (hx:(lo x:ℝ)≤S*z*(f*t)*Z) (hy:(lo y:ℝ)≤C*z*Z) (o:z^2=r^2) {i} (d:(sg 128 (fE ((lo (ml (ml a g) (ml a g))*27).add (lo (ml (ml a b) (ml b b))*4)) (lo x*54) ((lo (ml p p)*27).add (lo (ne (ml b b))*36)) (lo y*108) (lo q*108))).testBit (128*i)) {h:ℝ} (l:i≤h*128) (m:h*128≤ i+1):0<4/27*f^3*S*s^3+h^2*f^2*(t^2-4/3*s^2)+4*h^4*f*k-4*h^6+z^2*S^2+z*(2*h*f*t*S+4*h^3*C):=by
+    have:=X_ (sg_ le_rfl d) l m (c:=27*(S*r*(S*r))+4*(S*(f*s)*(f*s*(f*s)))) (d:=54*(S*z*(f*t))) (e:=27*(f*t*(f*t))-36*(f*s*(f*s))) (f:=108*(C*z)) (g:=108*(f*k)) (i:=0) (k:=-108) ?_ ?_ ?_ ?_ ?_ (by simp [fE]) (by simp [fE])
+    · rw [o]
+      linarith
+    all_goals
+      simp only [fE,Int.add_def]
+      push_cast
+      nlinarith
+  refine le_trans (ENNReal.div_le_div_right (Nat.cast_le.2 ((add_le_add (cl_ _) (cl_ _)).trans_eq sum_add_distrib.symm)) _) ((li 128 fun j _ h i=>?_).trans (lintegral_mono_set Set.Ioc_subset_Ioi_self))
+  have l:=(div_le_iff₀ (by norm_num)).1 i.1.le
+  have m:=(le_div_iff₀ (by norm_num)).1 i.2.le
+  push_cast at m
+  have u:=K (lo_ (ml_ u ht)) (lo_ (ml_ hC hr)) rfl (i:=j) (h:=h)
+  have v:=K (z:=-r) ((lo_ (ne_ (ml_ (ml_ hS hr) ht))).trans_eq (by ring)) ((lo_ (ne_ (ml_ hC hr))).trans_eq (by ring)) (neg_sq r) (i:=j) (h:=h)
   dsimp only
-  rw [phase_even_expansion]
-  dsimp [cubicEvenSlice]
-  rw [show (n-2)*θ+α=(n*θ+α)-2*θ by ring,Real.sin_sub]
-  linear_combination -(16*h^6)*(Real.sin_sq_add_cos_sq (n*θ+α))
-
-/-- This condition on the leading and linear terms forces a positive
-discriminant for every constant coefficient of the slice. -/
-theorem cubic_phase_positive_of_slope (n α β f g θ h : ℝ)
-    (hs : 3*h^2<Real.sin (n*θ+α)*(f*Real.sin ((n-2)*θ+α))) :
-    0<cubicPhaseTest n α β f g θ h := by
-  have hh := cubic_phase_square_identity n α β f g θ h
-  dsimp only at hh
-  have hprod : 0 < 4*(Real.sin (n*θ+α))^2 * cubicPhaseTest n α β f g θ h := by
-    rw [hh]
-    exact add_pos_of_nonneg_of_pos (sq_nonneg _) (mul_pos (by norm_num) (pow_pos (sub_pos.mpr hs) 3))
-  by_contra! he
-  exact hprod.not_ge (mul_nonpos_of_nonneg_of_nonpos (by positivity) he)
-
-private theorem cubic_pair_positive (n α β f g θ h : ℝ)
-    (he : 0<cubicEvenSlice n α f θ h) :
-    0<cubicPhaseTest n α β f g θ h ∨ 0<cubicPhaseTest n α β f g θ (-h) := by
-  rw [phase_even_expansion,phase_even_expansion]
-  have hsym : cubicEvenSlice n α f θ (-h)=cubicEvenSlice n α f θ h := by
-    unfold cubicEvenSlice; ring
-  rw [hsym]
-  by_contra! hz
-  nlinarith only [he,hz.1,hz.2,sq_nonneg
-    (g*Real.sin ((n-3)*θ+α+β)*Real.sin (n*θ+α))]
-
-private theorem phase_measurable_height (n α β f g θ : ℝ) :
-    Measurable (fun h : ℝ => if 0<cubicPhaseTest n α β f g θ h then (1:ℝ≥0∞) else 0) := by
-  have hcont : Continuous (fun h => cubicPhaseTest n α β f g θ h) := by unfold cubicPhaseTest; fun_prop
-  exact Measurable.ite (isOpen_lt continuous_const hcont).measurableSet measurable_const measurable_const
-
-/-- At heights h and -h, the even part alone can certify one intersection
-loss. The slope condition certifies two, independently of both g and β. -/
-theorem cubic_pair_indicator_bound (n α β f g θ h : ℝ) :
-    (if 0<cubicEvenSlice n α f θ h then (1:ℝ≥0∞) else 0) +
-      (if 3*h^2<Real.sin (n*θ+α)*(f*Real.sin ((n-2)*θ+α)) then (1:ℝ≥0∞) else 0)  ≤ 
-    (if 0<cubicPhaseTest n α β f g θ h then (1:ℝ≥0∞) else 0) +
-      (if 0<cubicPhaseTest n α β f g θ (-h) then (1:ℝ≥0∞) else 0) := by
-  by_cases hs : 3*h^2<Real.sin (n*θ+α)*(f*Real.sin ((n-2)*θ+α))
-  · have hp := cubic_phase_positive_of_slope n α β f g θ h hs
-    have hm := cubic_phase_positive_of_slope n α β f g θ (-h) (by simpa only [neg_sq] using hs)
-    simp only [if_pos hs,if_pos hp,if_pos hm]
-    split <;> simp
-  · simp only [if_neg hs,add_zero]
-    by_cases he : 0<cubicEvenSlice n α f θ h
-    · rcases cubic_pair_positive n α β f g θ h he with hp|hm
-      · simp [he,hp]
-      · simp [he,hm]
-    · simp [he]
-
-theorem quintic_phase_area_ge_paired (α β f g : ℝ) :
-    (∫⁻ θ in Icc (0:ℝ) Real.pi, ∫⁻ h in Ioi (0:ℝ),
-      (if 0<cubicEvenSlice 5 α f θ h then (1:ℝ≥0∞) else 0) +
-      (if 3*h^2<Real.sin (5*θ+α)*(f*Real.sin (3*θ+α)) then (1:ℝ≥0∞) else 0))  ≤ 
-      quinticPhaseArea α β f g := by
-  unfold quinticPhaseArea
-  apply lintegral_mono
-  intro θ
-  let F := fun h : ℝ => if 0<cubicPhaseTest 5 α β f g θ h then (1:ℝ≥0∞) else 0
-  calc
-    _  ≤  ∫⁻ h in Ioi (0:ℝ), F h+F (-h) := by
-      apply lintegral_mono
-      intro h
-      simpa only [F,show (5:ℝ)-2=3 by norm_num] using
-        cubic_pair_indicator_bound 5 α β f g θ h
-    _ = _ := by
-      rw [lintegral_add_left (phase_measurable_height 5 α β f g θ)]
-      exact lintegral_Ioi_add_comp_neg F
-
-end EHP
-
-noncomputable section
-open Set MeasureTheory
-open scoped ENNReal
-
-namespace EHP
-
-/-- The term which changes sign when the height is reflected, after factoring
-out the constant coefficient of the real cubic slice. -/
-def cubicOddFactor (n α f θ h : ℝ) : ℝ :=
-  2*h*f*Real.sin (2*θ)*Real.sin (n*θ+α) + 4*h^3*Real.cos (n*θ+α)
-
-/-- At opposite heights the two signs depend on the constant coefficient
-only through its absolute value. This identity also holds when either
-discriminant vanishes. -/
-theorem cubic_opposite_sign_counts (n α β f g θ h : ℝ) :
-    let E := cubicEvenSlice n α f θ h
-    let y := Real.sin (n*θ+α)
-    let C := |g*Real.sin ((n-3)*θ+α+β)|
-    let B := |cubicOddFactor n α f θ h|
-    (if 0<cubicPhaseTest n α β f g θ h then (1:ℝ≥0∞) else 0) +
-      (if 0<cubicPhaseTest n α β f g θ (-h) then 1 else 0) =
-    (if 0<E+C^2*y^2+C*B then 1 else 0) + (if 0<E+C^2*y^2-C*B then 1 else 0) := by
-  dsimp only
-  let c := g*Real.sin ((n-3)*θ+α+β)
-  let y := Real.sin (n*θ+α)
-  let B := cubicOddFactor n α f θ h
-  let W := cubicEvenSlice n α f θ h + c^2*y^2
-  have hplus : cubicPhaseTest n α β f g θ h = W+c*B := by
-    dsimp [W,c,y,B,cubicEvenSlice,cubicOddFactor,cubicPhaseTest]; ring
-  have hminus : cubicPhaseTest n α β f g θ (-h) = W-c*B := by
-    dsimp [W,c,y,B,cubicEvenSlice,cubicOddFactor,cubicPhaseTest]; ring
-  rw [hplus,hminus,sq_abs,←abs_mul]
-  change _ = (if 0<W+|c*B| then 1 else 0) + (if 0<W-|c*B| then 1 else 0)
-  rcases le_total 0 (c*B) with hs|hs
-  · rw [abs_of_nonneg hs]
-  · rw [abs_of_nonpos hs,←sub_eq_add_neg,sub_neg_eq_add,add_comm]
-
-/-- For C in [a,b], the lower of the two signed discriminants is positive
-throughout the interval if its three quadratic Bernstein coefficients are
-positive. The interval may consist of a single point. -/
-theorem cubic_constant_interval_positive (E Y B a b C : ℝ)
-    (hC : C ∈ Icc a b) (h₀ : 0<E+a^2*Y-a*B)
-    (h₁ : 0<2*E+2*a*b*Y-(a+b)*B) (h₂ : 0<E+b^2*Y-b*B) :
-    0<E+C^2*Y-C*B := by
-  rcases eq_or_lt_of_le (hC.1.trans hC.2) with he|he
-  · have hc : C=a := le_antisymm (hC.2.trans he.ge) hC.1
-    simpa only [hc] using h₀
-  have hid : (b-a)^2*(E+C^2*Y-C*B) =
-      (b-C)^2*(E+a^2*Y-a*B) +
-      ((b-C)*(C-a))*(2*E+2*a*b*Y-(a+b)*B) +
-      (C-a)^2*(E+b^2*Y-b*B) := by ring
-  have hn := mul_nonneg (mul_nonneg (sub_nonneg.mpr hC.2) (sub_nonneg.mpr hC.1)) h₁.le
-  have hp : 0 < (b-a)^2*(E+C^2*Y-C*B) := by
-    rw [hid]
-    rcases eq_or_lt_of_le hC.1 with h|h
-    · have hb : 0<b-C := by linarith only [h,he]
-      exact add_pos_of_pos_of_nonneg (add_pos_of_pos_of_nonneg
-        (mul_pos (sq_pos_of_pos hb) h₀) hn) (mul_nonneg (sq_nonneg _) h₂.le)
-    · exact add_pos_of_nonneg_of_pos (add_nonneg (mul_nonneg (sq_nonneg _) h₀.le) hn)
-        (mul_pos (sq_pos_of_pos (sub_pos.mpr h)) h₂)
-  exact pos_of_mul_pos_right hp (sq_nonneg _)
-
-/-- The other sign is increasing as a function of the nonnegative
-magnitude of the constant coefficient. -/
-theorem cubic_constant_one_lower (E Y B a C : ℝ) (hY : 0 ≤ Y) (hB : 0 ≤ B)
-    (ha : 0 ≤ a) (hC : a ≤ C) : E+a^2*Y+a*B  ≤  E+C^2*Y+C*B := by
-  have hs := pow_le_pow_left₀ ha hC 2
-  linarith only [mul_le_mul_of_nonneg_right hs hY,mul_le_mul_of_nonneg_right hC hB]
-
-/-- A half-line of constant coefficients is admissible once the decreasing
-sign has passed the vertex of its quadratic. -/
-theorem cubic_constant_tail_lower (E Y B a C : ℝ) (hY : 0 ≤ Y) (hC : a ≤ C)
-    (hs : B ≤ 2*a*Y) : E+a^2*Y-a*B  ≤  E+C^2*Y-C*B := by
-  have ht : 0 ≤ (C+a)*Y-B := by
-    nlinarith only [hs,mul_nonneg (sub_nonneg.mpr hC) hY]
-  nlinarith only [mul_nonneg (sub_nonneg.mpr hC) ht]
-
-end EHP
-
-noncomputable section
-
-open Set MeasureTheory
-open scoped ENNReal
-
-namespace EHP
-
-/-- The width of a quintic slice as a function of the magnitude of its
-constant coefficient. The two terms count opposite heights. -/
-def quinticMagnitudeWidth (α f θ r : ℝ) : ℝ≥0∞ :=
-  ∫⁻ h in Ioi (0 : ℝ),
-    let E := cubicEvenSlice 5 α f θ h
-    let y := Real.sin (5*θ+α)
-    let b := |cubicOddFactor 5 α f θ h|
-    (if 0 < E + r^2*y^2 + r*b then (1:ℝ≥0∞) else 0) +
-    (if 0 < E + r^2*y^2 - r*b then (1:ℝ≥0∞) else 0)
-
-theorem quintic_slice_eq_magnitude_width_scaled (α β f g θ : ℝ) :
-    (∫⁻ h : ℝ, if 0 < cubicPhaseTest 5 α β f g θ h then (1:ℝ≥0∞) else 0) =
-      quinticMagnitudeWidth α f θ |g*Real.sin (2*θ+(α+β))| := by
-  let F (h : ℝ) : ℝ≥0∞ := if 0 < cubicPhaseTest 5 α β f g θ h then 1 else 0
-  have hc : Continuous (fun h => cubicPhaseTest 5 α β f g θ h) := by unfold cubicPhaseTest; fun_prop
-  have hm : Measurable F :=
-    Measurable.ite (isOpen_lt continuous_const hc).measurableSet measurable_const measurable_const
-  change (∫⁻ h, F h) = _
-  rw [← lintegral_Ioi_add_comp_neg F, ← lintegral_add_left hm]
-  apply lintegral_congr
-  intro h
-  simpa only [F,show (5:ℝ)-3=2 by norm_num, add_assoc] using
-    cubic_opposite_sign_counts 5 α β f g θ h
-
-theorem quintic_slice_eq_magnitude_width (α β f θ : ℝ) :
-    (∫⁻ h : ℝ, if 0 < cubicPhaseTest 5 α β f 1 θ h then (1:ℝ≥0∞) else 0) =
-      quinticMagnitudeWidth α f θ |Real.sin (2*θ+(α+β))| := by
-  simpa only [one_mul] using quintic_slice_eq_magnitude_width_scaled α β f 1 θ
-
-/-- Directions separated by a right angle have the same absolute constant
-coefficient. A single radial variable therefore controls both widths. -/
-def quinticPairedWidth (α f θ r : ℝ) : ℝ≥0∞ :=
-  quinticMagnitudeWidth α f θ r + quinticMagnitudeWidth α f (θ+Real.pi/2) r
-
-theorem quintic_phase_area_eq_paired_width (α β f : ℝ) :
-    quinticPhaseArea α β f 1 =
-      ∫⁻ θ in Icc (0:ℝ) (Real.pi/2),
-        quinticPairedWidth α f θ |Real.sin (2*θ+(α+β))| := by
-  let W (θ : ℝ) := ∫⁻ h : ℝ, if 0 < cubicPhaseTest 5 α β f 1 θ h then (1:ℝ≥0∞) else 0
-  have hc : Continuous (fun t : ℝ × ℝ => cubicPhaseTest 5 α β f 1 t.1 t.2) := by
-    unfold cubicPhaseTest; fun_prop
-  have hm : Measurable W := (Measurable.ite (isOpen_lt continuous_const hc).measurableSet
-    (measurable_const (a := (1:ℝ≥0∞))) (measurable_const (a := (0:ℝ≥0∞)))).lintegral_prod_right
-  change (∫⁻ θ in Icc (0:ℝ) Real.pi, W θ) = _
-  conv_lhs => rw [show Real.pi=2*(Real.pi/2) by ring, lintegral_Icc_double _ _ (by positivity),
-    ← lintegral_add_left hm]
-  apply lintegral_congr
-  intro θ
-  simp only [W,quinticPairedWidth,quintic_slice_eq_magnitude_width,
-    show 2*(θ+Real.pi/2)+(α+β)=(2*θ+(α+β))+Real.pi by ring,Real.sin_add_pi,abs_neg]
-
-end EHP
-
-noncomputable section
-open Set
-namespace EHP.Certificates.QuinticQuarter
-
-open QuinticPaired (quarter quarter_valid)
-
-def edge (i : ℕ) : ℝ := (i:ℝ)*(Real.pi/128)
-
-theorem edge_mono : Monotone edge := by
-  intro i j hij
-  have h : (i:ℝ)  ≤  j := by exact_mod_cast hij
-  exact mul_le_mul_of_nonneg_right h (by positivity)
-
-theorem edge_zero : edge 0 = 0 := by simp [edge]
-theorem edge_last : edge 64 = Real.pi/2 := by unfold edge; norm_num; ring
-
-theorem edge_quadrant (i : ℕ) (hi : i  ≤  64) : edge i ∈ Icc (0:ℝ) (Real.pi/2) := by
-  exact ⟨edge_zero ▸ edge_mono (Nat.zero_le i), edge_last ▸ edge_mono hi⟩
-
-theorem endpoint_approx (i : ℕ) (hi : i  ≤  64) :
-    |65536*Real.sin (edge i) - (quarter (4*i):ℝ)|  ≤  2 := by
-  have H := QuinticSineGrid.sample_correct quarter quarter_valid (4*i)
-  have hk : 4*i ≤ 256 := by omega
-  have hmod : 4*i%1024=4*i := Nat.mod_eq_of_lt (by omega)
-  have he : QuinticSineGrid.angle (4*i)=edge i := by
-    simp only [QuinticSineGrid.angle,edge,Nat.cast_mul,Nat.cast_ofNat]
-    ring
-  simpa only [he,QuinticSineGrid.sample,hmod,if_pos hk] using H
-
-theorem cell_contains (i : ℕ) (hi : i < 64) (r : ℝ) (hr : r ∈ Icc (0:ℝ) 1)
-    (hb : r ∈ Icc (Real.sin (edge i)) (Real.sin (edge (i+1)))) :
-    (cell i).Contains (65536*r) := by
-  have hl := (abs_le.mp (endpoint_approx i hi.le)).1
-  have hu := (abs_le.mp (endpoint_approx (i+1) hi)).2
-  simp only [cell,IntSpan.Contains,Int.cast_max,Int.cast_min,Int.cast_zero,Int.cast_sub,
-    Int.cast_add,Int.cast_ofNat,max_le_iff,le_min_iff]
-  exact ⟨⟨by linarith only [hr.1], by linarith only [hl,hb.1]⟩,
-    ⟨by linarith only [hr.2], by linarith only [hu,hb.2]⟩⟩
-
-private theorem sin_cell (i : ℕ) (hi : i < 64) (t : ℝ) (ht : t∈Icc (edge i) (edge (i+1))) :
-    (cell i).Contains (65536*Real.sin t) := by
-  have h0 := (edge_quadrant i hi.le).1
-  have h1 := (edge_quadrant (i+1) hi).2
-  have ht0 := h0.trans ht.1
-  have ht1 := ht.2.trans h1
-  apply cell_contains i hi
-  · exact ⟨Real.sin_nonneg_of_mem_Icc ⟨ht0, by linarith only [ht1,Real.pi_pos]⟩,Real.sin_le_one _⟩
-  · exact ⟨Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith only [h0,Real.pi_pos]) ht1 ht.1,
-      Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith only [ht0,Real.pi_pos]) h1 ht.2⟩
-
-private theorem quarter_cell (t : ℝ) (ht : t ∈ Icc (0:ℝ) (Real.pi/4)) :
-    ∃ j < 32, (cell j).Contains (65536*Real.sin t) ∧
-      (cell (63-j)).Contains (65536*Real.cos t) := by
-  obtain ⟨j,hj,lo,hi⟩ := EHP.exists_closed_strip_cell 32 (by decide) (Real.pi/128) t ht.1 (by
-    norm_num only [Nat.cast_ofNat]; linarith only [ht.2])
-  refine ⟨j,hj,sin_cell j (by omega) t ⟨lo,hi⟩,?_⟩
-  rw [←Real.sin_pi_div_two_sub t]
-  apply sin_cell (63-j) (by omega)
-  simp only [edge,Nat.cast_sub (by omega : j ≤ 63),Nat.cast_add_one,Nat.cast_ofNat] at lo hi ⊢
-  constructor <;> linarith only [lo,hi]
-
-/-- A direction has a representative in the first eighth of a turn, up to
-interchanging the absolute sine and cosine. The endpoint cases are included. -/
-theorem phase_octant (ψ : ℝ) :
-    ∃ t ∈ Icc (0:ℝ) (Real.pi/4),
-      (Real.sin t = |Real.sin ψ| ∧ Real.cos t = |Real.cos ψ|) ∨
-      (Real.sin t = |Real.cos ψ| ∧ Real.cos t = |Real.sin ψ|) := by
-  let t := Real.arcsin |Real.sin ψ|
-  have ht0 : 0 ≤ t := Real.arcsin_nonneg.mpr (abs_nonneg _)
-  have ht1 : t ≤ Real.pi/2 := Real.arcsin_le_pi_div_two _
-  have hs : Real.sin t = |Real.sin ψ| := Real.sin_arcsin (by linarith only [abs_nonneg (Real.sin ψ)])
-    (Real.abs_sin_le_one ψ)
-  have hc : Real.cos t = |Real.cos ψ| := by
-    apply (sq_eq_sq₀ (Real.cos_arcsin_nonneg _) (abs_nonneg _)).mp
-    have he := Real.sin_sq_add_cos_sq t
-    rw [hs,sq_abs] at he
-    rw [sq_abs]
-    linarith only [he,Real.sin_sq_add_cos_sq ψ]
-  by_cases hsmall : t  ≤  Real.pi/4
-  · exact ⟨t,⟨ht0,hsmall⟩,Or.inl ⟨hs,hc⟩⟩
-  · exact ⟨Real.pi/2-t,⟨by linarith only [ht1],by linarith only [hsmall]⟩,
-      Or.inr ⟨(Real.sin_pi_div_two_sub t).trans hc,(Real.cos_pi_div_two_sub t).trans hs⟩⟩
-
-theorem phase_cells (ψ : ℝ) :
-    ∃ j < 32,
-      ((cell j).Contains (65536*|Real.sin ψ|) ∧ (cell (63-j)).Contains (65536*|Real.cos ψ|)) ∨
-      ((cell j).Contains (65536*|Real.cos ψ|) ∧ (cell (63-j)).Contains (65536*|Real.sin ψ|)) := by
-  obtain ⟨t,ht,h⟩ := phase_octant ψ
-  obtain ⟨j,hj,hy,hx⟩ := quarter_cell t ht
-  refine ⟨j,hj,?_⟩
-  rcases h with ⟨hs,hc⟩ | ⟨hs,hc⟩
-  · exact Or.inl (by simpa only [hs,hc] using And.intro hy hx)
-  · exact Or.inr (by simpa only [hs,hc] using And.intro hy hx)
-
-end EHP.Certificates.QuinticQuarter
-
-noncomputable section
-open MeasureTheory Set Filter
-open scoped ENNReal Interval Classical
-namespace EHP.Certificates.QuinticQuarter
-
-def sineBin (i : ℕ) : Set ℝ := Ioc (Real.sin (edge i)) (Real.sin (edge (i+1)))
-
-theorem bin_disjoint {i j : ℕ} (hi : i < 64) (hj : j < 64) (hne : i  ≠  j) :
-    Disjoint (sineBin i) (sineBin j) := by
-  have step {a b : ℕ} (hab : a < b) (hb : b < 64) :
-      Real.sin (edge (a+1))  ≤  Real.sin (edge b) := by
-    apply Real.monotoneOn_sin _ _ (edge_mono hab)
-    · have e := edge_quadrant (a+1) (Nat.le_trans hab hb.le)
-      exact ⟨by linarith only [e.1,Real.pi_pos],e.2⟩
-    · have e := edge_quadrant b hb.le
-      exact ⟨by linarith only [e.1,Real.pi_pos],e.2⟩
-  rcases lt_or_gt_of_ne hne with h|h
-  · exact Ioc_disjoint_Ioc_of_le (step h hj)
-  · exact (Ioc_disjoint_Ioc_of_le (step h hi)).symm
-
-private def binProbe (i : ℕ) (v : ℝ) : ℝ := if |Real.sin v| ∈ sineBin i then 1 else 0
-
-private theorem probe_int (i : ℕ) {g : ℝ → ℝ} (hg : Continuous g) (a b : ℝ) :
-    IntervalIntegrable (fun t => binProbe i (g t)) volume a b := by
-  have hset : MeasurableSet {t | |Real.sin (g t)| ∈ sineBin i} :=
-    measurableSet_Ioc.preimage ((Real.continuous_sin.comp hg).abs.measurable)
-  apply (intervalIntegrable_const (c := (1:ℝ))).mono_fun'
-    (Measurable.ite hset measurable_const measurable_const).aestronglyMeasurable
-  apply Eventually.of_forall
-  intro t
-  by_cases h : |Real.sin (g t)| ∈ sineBin i <;> simp [binProbe,h]
-
-private theorem probe_quadrant (i : ℕ) (hi : i < 64) :
-    (∫ t in (0:ℝ)..(Real.pi/2), binProbe i t) = Real.pi/128 := by
-  let J := Ioc (edge i) (edge (i+1))
-  have hp : 0  ≤  Real.pi/2 := by positivity
-  have hlow := edge_quadrant i hi.le
-  have hupp := edge_quadrant (i+1) hi
-  have hsub : J ⊆ Ioc (0:ℝ) (Real.pi/2) := fun t h => ⟨hlow.1.trans_lt h.1,h.2.trans hupp.2⟩
-  have hsin (t : ℝ) (h : t ∈ Icc (0:ℝ) (Real.pi/2)) :
-      |Real.sin t| ∈ sineBin i ↔ t ∈ J := by
-    have inRange {x : ℝ} (hx : x ∈ Icc (0:ℝ) (Real.pi/2)) :
-        x ∈ Icc (-(Real.pi/2)) (Real.pi/2) := ⟨(neg_nonpos.mpr hp).trans hx.1,hx.2⟩
-    rw [abs_of_nonneg (Real.sin_nonneg_of_mem_Icc ⟨h.1,by linarith only [h.2,Real.pi_pos]⟩)]
-    exact and_congr (Real.strictMonoOn_sin.lt_iff_lt (inRange hlow) (inRange h))
-      (Real.strictMonoOn_sin.le_iff_le (inRange h) (inRange hupp))
-  have he : EqOn (binProbe i) (J.indicator (fun _ => (1:ℝ))) (uIcc 0 (Real.pi/2)) := by
-    intro t ht
-    rw [uIcc_of_le hp] at ht
-    simp only [binProbe,Set.indicator_apply,hsin t ht]
-  rw [intervalIntegral.integral_congr he,intervalIntegral.integral_of_le hp,
-    setIntegral_indicator (show MeasurableSet J from measurableSet_Ioc),inter_eq_right.mpr hsub,
-    setIntegral_const,Real.volume_real_Ioc_of_le (edge_mono (Nat.le_succ i)),smul_eq_mul,mul_one]
-  simp only [edge,Nat.cast_add_one]
-  ring
-
-/-- The angular mass of a radial sine bin is independent of the phase shift.
-Half-open bins partition the nonzero radial values without double counting. -/
-theorem bin_lintegral (i : ℕ) (hi : i < 64) (δ : ℝ) :
-    (∫⁻ θ in Icc (0:ℝ) (Real.pi/2),
-      if |Real.sin (2*θ+δ)| ∈ sineBin i then (1:ℝ≥0∞) else 0) = ENNReal.ofReal (Real.pi/128) := by
-  let F := binProbe i
-  have hp : Function.Periodic F Real.pi := by intro t; simp [F,binProbe,Real.sin_add_pi]
-  have hsym (t : ℝ) : F (Real.pi-t)=F t := by simp [F,binProbe,Real.sin_pi_sub]
-  have hiF (a b : ℝ) : IntervalIntegrable F volume a b := probe_int i continuous_id a b
-  have hshift := hp.intervalIntegral_add_eq δ 0
-  simp only [zero_add] at hshift
-  have href := intervalIntegral.integral_comp_sub_left (a:=0) (b:=Real.pi/2) F Real.pi
-  simp only [hsym,show Real.pi-Real.pi/2=Real.pi/2 by ring,sub_zero] at href
-  have hq : (∫ θ in (0:ℝ)..(Real.pi/2), F θ) = Real.pi/128 := probe_quadrant i hi
-  have hmain : (∫ θ in (0:ℝ)..(Real.pi/2), F (2*θ+δ)) = Real.pi/128 := by
-    rw [intervalIntegral.integral_comp_mul_add F (by norm_num : (2:ℝ) ≠ 0),
-      mul_zero,zero_add,show 2*(Real.pi/2)+δ=δ+Real.pi by ring,hshift,
-      ←intervalIntegral.integral_add_adjacent_intervals (hiF 0 (Real.pi/2)) (hiF (Real.pi/2) Real.pi),
-      ←href,hq,smul_eq_mul]
-    ring
-  have hH := probe_int i (by fun_prop : Continuous (fun θ : ℝ => 2*θ+δ)) 0 (Real.pi/2)
-  have hI := (intervalIntegrable_iff_integrableOn_Icc_of_le (μ:=volume)
-    (by positivity : 0  ≤  Real.pi/2)).mp hH
-  have hnon (θ : ℝ) : 0  ≤  F (2*θ+δ) := by unfold F binProbe; split <;> norm_num
-  have hconvert := ofReal_integral_eq_lintegral_ofReal hI (Eventually.of_forall hnon)
-  rw [integral_Icc_eq_integral_Ioc,←intervalIntegral.integral_of_le (by positivity : 0 ≤ Real.pi/2)] at hconvert
-  change ENNReal.ofReal (∫ θ in (0:ℝ)..(Real.pi/2), F (2*θ+δ)) = _ at hconvert
-  rw [hmain] at hconvert
-  rw [hconvert]
-  apply lintegral_congr
-  intro θ
-  by_cases h : |Real.sin (2*θ+δ)| ∈ sineBin i <;> simp [binProbe,h]
-
-end EHP.Certificates.QuinticQuarter
-
-noncomputable section
-open Set MeasureTheory
-open scoped ENNReal Classical
-namespace EHP
-open Certificates.QuinticQuarter (edge sineBin)
-
-/-- The closed cells include both 0 and 1. The integration itself uses
-the disjoint half-open cells of the same mesh. -/
-theorem quintic_radius_in_closed_bin (r : ℝ) (hr : r ∈ Icc (0:ℝ) 1) :
-    ∃ i < 64, r ∈ Icc (Real.sin (edge i)) (Real.sin (edge (i+1))) := by
-  let t := Real.arcsin r
-  have ht₀ : 0  ≤  t := Real.arcsin_nonneg.mpr hr.1
-  have ht₁ : t  ≤  Real.pi/2 := Real.arcsin_le_pi_div_two _
-  have ht : Real.sin t = r := Real.sin_arcsin (by linarith only [hr.1]) hr.2
-  obtain ⟨i,hi,hl,hu⟩ := exists_closed_strip_cell 64 (by decide) (Real.pi/128) t ht₀
-    (by norm_num only [Nat.cast_ofNat]; linarith only [ht₁])
-  have hl₀ := (Certificates.QuinticQuarter.edge_quadrant i hi.le).1
-  have hu₁ := (Certificates.QuinticQuarter.edge_quadrant (i+1) hi).2
-  refine ⟨i,hi,?_⟩
-  rw [←ht]
-  exact ⟨Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith only [hl₀,Real.pi_pos]) ht₁ hl,
-    Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith only [ht₀,Real.pi_pos]) hu₁ hu⟩
-
-/-- Separate a lower bound for the paired width into an angular term and
-a list of radial weights. Each radial cell has the same angular mass
-for every second phase. The constant on the right permits signed lower
-weights after shifting them by a common amount. -/
-theorem quintic_radial_weights_lower (α β f : ℝ) (U : ℝ → ℝ≥0∞)
-    (v : ℕ → ℝ≥0∞) (offset : ℝ≥0∞) (hU : Measurable U)
-    (hrow : ∀ t ∈ Icc (0:ℝ) (Real.pi/2), ∀ i < 64, ∀ r ∈ Icc (0:ℝ) 1,
-      r ∈ Icc (Real.sin (edge i)) (Real.sin (edge (i+1))) →
-      U t + v i  ≤  quinticPairedWidth α f t r + offset) :
-    (∫⁻ t in Icc (0:ℝ) (Real.pi/2), U t) +
-      (∑ i ∈ Finset.range 64, v i) * ENNReal.ofReal (Real.pi/128)  ≤ 
-    quinticPhaseArea α β f 1 + offset * ENNReal.ofReal (Real.pi/2) := by
-  let J := Icc (0:ℝ) (Real.pi/2)
-  let r (t : ℝ) := |Real.sin (2*t+(α+β))|
-  let hit (i : ℕ) (t : ℝ) : ℝ≥0∞ := if r t ∈ sineBin i then 1 else 0
-  have hr (t : ℝ) : r t ∈ Icc (0:ℝ) 1 := ⟨abs_nonneg _,Real.abs_sin_le_one _⟩
-  have hhit (i : ℕ) : Measurable (hit i) := by
-    have hc : Continuous r := by dsimp [r]; fun_prop
-    exact Measurable.ite (measurableSet_Ioc.preimage hc.measurable) measurable_const measurable_const
-  have hpoint (t : ℝ) (ht : t ∈ J) :
-      U t + ∑ i ∈ Finset.range 64, v i * hit i t  ≤  quinticPairedWidth α f t (r t) + offset := by
-    by_cases h : ∃ i ∈ Finset.range 64, r t ∈ sineBin i
-    · obtain ⟨i,hi,hm⟩ := h
-      have hi' := Finset.mem_range.mp hi
-      rw [Finset.sum_eq_single i, show hit i t=1 from if_pos hm, mul_one]
-      · exact hrow t ht i hi' _ (hr t) (Ioc_subset_Icc_self hm)
-      · intro j hj hji
-        have hno : r t ∉ sineBin j := fun hmem => Set.disjoint_left.mp
-          (Certificates.QuinticQuarter.bin_disjoint (Finset.mem_range.mp hj) hi' hji) hmem hm
-        rw [show hit j t=0 from if_neg hno,mul_zero]
-      · exact fun hn => (hn hi).elim
-    · have hz (i : ℕ) (hi : i ∈ Finset.range 64) : v i * hit i t = 0 := by
-        rw [show hit i t=0 from if_neg (fun hc => h ⟨i,hi,hc⟩),mul_zero]
-      rw [Finset.sum_eq_zero hz,add_zero]
-      obtain ⟨i,hi,hm⟩ := quintic_radius_in_closed_bin (r t) (hr t)
-      exact (le_self_add).trans (hrow t ht i hi _ (hr t) hm)
-  let μ : Measure ℝ := volume.restrict J
-  have hv (i : ℕ) (hi : i ∈ Finset.range 64) :
-      (∫⁻ t, v i * hit i t ∂μ) = v i * ENNReal.ofReal (Real.pi/128) := by
-    rw [lintegral_const_mul _ (hhit i)]
-    exact congrArg (v i * ·) (Certificates.QuinticQuarter.bin_lintegral i
-      (Finset.mem_range.mp hi) (α+β))
-  have H : (∫⁻ t, U t + ∑ i ∈ Finset.range 64, v i * hit i t ∂μ)  ≤ 
-      ∫⁻ t, quinticPairedWidth α f t (r t) + offset ∂μ :=
-    setLIntegral_mono' measurableSet_Icc hpoint
-  rw [lintegral_add_left hU, lintegral_finsetSum (μ:=μ) (f:=fun i t => v i * hit i t)
-    (Finset.range 64) (fun i _ => measurable_const.mul (hhit i)),Finset.sum_congr rfl hv,
-    ← Finset.sum_mul,lintegral_add_right _ measurable_const,lintegral_const] at H
-  have hμ : μ univ = ENNReal.ofReal (Real.pi/2) := by
-    rw [Measure.restrict_apply_univ,Real.volume_Icc,sub_zero]
-  rw [hμ] at H
-  simpa only [quintic_phase_area_eq_paired_width] using H
-
-end EHP
-
-noncomputable section
-
-open MeasureTheory Set
-open scoped ENNReal
-
-namespace EHP
-
-/-- In these coordinates the first coefficient has real and imaginary
-parts k and s. The height polynomial has no trigonometric functions. -/
-def quinticCartesianTest (y x s k r h : ℝ) : ℝ :=
-  let j := y*k-x*s
-  (r*y)^2 + 4/27*y*j^3 + h^2*(s^2-4/3*j^2) + 4*k*h^4 - 4*h^6 +
-    r*(2*h*y*s+4*h^3*x)
-
-def quinticCartesianWidth (y x s k r : ℝ) : ℝ≥0∞ :=
-  ∫⁻ h in Ioi (0:ℝ),
-    (if 0 < quinticCartesianTest y x s k r h then (1:ℝ≥0∞) else 0) +
-    (if 0 < quinticCartesianTest y x s k r (-h) then 1 else 0)
-
-private theorem width_neg_first (y x s k r : ℝ) :
-    quinticCartesianWidth (-y) x s k r = quinticCartesianWidth y x (-s) k r := by
-  have H (h : ℝ) : quinticCartesianTest (-y) x s k r h = quinticCartesianTest y x (-s) k r h := by
-    unfold quinticCartesianTest; ring
-  simp only [quinticCartesianWidth,H]
-
-private theorem width_neg_second (y x s k r : ℝ) :
-    quinticCartesianWidth y (-x) s k r = quinticCartesianWidth y x (-s) k r := by
-  have H (h : ℝ) : quinticCartesianTest y (-x) s k r h = quinticCartesianTest y x (-s) k r (-h) := by
-    unfold quinticCartesianTest; ring
-  unfold quinticCartesianWidth
-  apply lintegral_congr
-  intro h
-  rw [H,H,neg_neg,add_comm]
-
-theorem quintic_magnitude_width_cartesian (α f θ r : ℝ) :
-    quinticMagnitudeWidth α f θ r = quinticCartesianWidth (Real.sin (5*θ+α)) (Real.cos (5*θ+α))
-      (f*Real.sin (2*θ)) (f*Real.cos (2*θ)) r := by
-  let y := Real.sin (5*θ+α)
-  let x := Real.cos (5*θ+α)
-  let s := f*Real.sin (2*θ)
-  let k := f*Real.cos (2*θ)
-  have hj : y*k-x*s = f*Real.sin ((5-2)*θ+α) := by
-    rw [show (5-2)*θ+α=(5*θ+α)-2*θ by ring,Real.sin_sub]
-    dsimp [y,x,s,k]; ring
-  have H (h : ℝ) : quinticCartesianTest y x s k r h =
-      cubicEvenSlice 5 α f θ h + r^2*y^2 + r*cubicOddFactor 5 α f θ h := by
-    dsimp only [quinticCartesianTest]
-    rw [hj]
-    dsimp [y,x,s,k,cubicEvenSlice,cubicOddFactor]; ring
-  have E (h : ℝ) : cubicEvenSlice 5 α f θ (-h) = cubicEvenSlice 5 α f θ h := by
-    unfold cubicEvenSlice; ring
-  have O (h : ℝ) : cubicOddFactor 5 α f θ (-h) = -cubicOddFactor 5 α f θ h := by
-    unfold cubicOddFactor; ring
-  change _ = quinticCartesianWidth y x s k r
-  unfold quinticMagnitudeWidth quinticCartesianWidth
-  apply lintegral_congr
-  intro h
-  dsimp only
-  rw [H,H,E,O,mul_neg,← sub_eq_add_neg]
-  rcases le_total 0 (cubicOddFactor 5 α f θ h) with hb|hb
-  · rw [abs_of_nonneg hb]
-  · rw [abs_of_nonpos hb,mul_neg,←sub_eq_add_neg,sub_neg_eq_add,add_comm]
-
-/-- After pairing the directions, swapping the absolute sine and cosine
-has the sole effect of changing the sign of k. A common variable s serves
-both directions, also when a trigonometric coordinate vanishes. -/
-theorem quintic_paired_width_disk (α f θ r : ℝ) :
-    let y := |Real.sin (5*θ+α)|
-    let x := |Real.cos (5*θ+α)|
-    ∃ s k : ℝ, s^2+k^2 = f^2 ∧
-      quinticPairedWidth α f θ r =
-        quinticCartesianWidth y x s k r + quinticCartesianWidth x y s (-k) r := by
-  dsimp only
-  let u := Real.sin (5*θ+α)
-  let v := Real.cos (5*θ+α)
-  let S := f*Real.sin (2*θ)
-  let K := f*Real.cos (2*θ)
-  have disk : S^2+K^2=f^2 := by
-    dsimp [S,K]; rw [mul_pow,mul_pow,← mul_add,Real.sin_sq_add_cos_sq,mul_one]
-  have pair : quinticPairedWidth α f θ r =
-      quinticCartesianWidth u v S K r + quinticCartesianWidth v u S (-K) r := by
-    rw [quinticPairedWidth,quintic_magnitude_width_cartesian,quintic_magnitude_width_cartesian,
-      show 5*(θ+Real.pi/2)+α=(5*θ+α+Real.pi/2)+2*Real.pi by ring,
-      show 2*(θ+Real.pi/2)=2*θ+Real.pi by ring,Real.sin_add_two_pi,Real.cos_add_two_pi,
-      Real.sin_add_pi_div_two,Real.cos_add_pi_div_two,Real.sin_add_pi,Real.cos_add_pi,
-      mul_neg,mul_neg,width_neg_second,neg_neg]
-  change ∃ s k : ℝ, _ ∧ quinticPairedWidth α f θ r =
-    quinticCartesianWidth |u| |v| s k r + quinticCartesianWidth |v| |u| s (-k) r
-  by_cases hu : 0 ≤ u <;> by_cases hv : 0 ≤ v
-  · exact ⟨S,K,disk,by simpa only [abs_of_nonneg hu,abs_of_nonneg hv] using pair⟩
-  · refine ⟨-S,K,by simpa only [neg_sq] using disk,?_⟩
-    rw [pair,abs_of_nonneg hu,abs_of_neg (lt_of_not_ge hv),width_neg_second,width_neg_first,neg_neg]
-  · refine ⟨-S,K,by simpa only [neg_sq] using disk,?_⟩
-    rw [pair,abs_of_neg (lt_of_not_ge hu),abs_of_nonneg hv,width_neg_first,width_neg_second,neg_neg]
-  · refine ⟨S,K,disk,?_⟩
-    rw [pair,abs_of_neg (lt_of_not_ge hu),abs_of_neg (lt_of_not_ge hv)]
-    simp only [width_neg_first,width_neg_second,neg_neg]
-
-end EHP
-
-noncomputable section
-open MeasureTheory Set
-open scoped ENNReal
-
-namespace EHP
-
-/-- A lower test on the positive height axis for a first coefficient of
-size at most one quarter. The argument x carries the sign of the cubic term. -/
-def quinticQuarterTest (r y x h : ℝ) : ℝ :=
-  let A := 2*h*r*y
-  let B := 4*h^4
-  (r*y)^2 - y/432 - max (A+B/2) (A/2+B)/4 - h^2/12 + 4*r*x*h^3 - 4*h^6
-
-def quinticQuarterHeight (r y x : ℝ) : ℝ≥0∞ :=
-  ∫⁻ h in Ioi (0 : ℝ), if 0 < quinticQuarterTest r y x h then (1:ℝ≥0∞) else 0
-
-def quinticOppositeHeights (r y x : ℝ) : ℝ≥0∞ :=
-  quinticQuarterHeight r y x + quinticQuarterHeight r y (-x)
-
-private theorem projection_lower (X Y s k : ℝ) (hs : s^2+k^2=1) :
-    -max (|X| + |Y| / 2) (|X| / 2+|Y|)  ≤  X*s+Y*k := by
-  have hab : (X*s+Y*k)^2  ≤  X^2+Y^2 := by
-    have he : (X*s+Y*k)^2+(X*k-Y*s)^2 = (X^2+Y^2)*(s^2+k^2) := by ring
-    rw [hs,mul_one] at he
-    linarith only [he,sq_nonneg (X*k-Y*s)]
-  have bound (a b : ℝ) (ha : 0  ≤  a) (hb : 0  ≤  b) (hle : b ≤ a) :
-      a^2+b^2  ≤  (a+b/2)^2 := by nlinarith only [mul_nonneg (sub_nonneg.mpr hle) hb,sq_nonneg b]
-  rcases le_total |Y| |X| with h|h
-  · have H := bound |X| |Y| (abs_nonneg X) (abs_nonneg Y) h
-    rw [sq_abs,sq_abs] at H
-    have hm := (sq_le_sq₀ (abs_nonneg _) (by positivity : 0 ≤ |X| + |Y| / 2)).mp
-      ((sq_abs (X*s+Y*k)).le.trans (hab.trans H))
-    exact (neg_le_neg (le_max_left _ _)).trans (abs_le.mp hm).1
-  · have H := bound |Y| |X| (abs_nonneg Y) (abs_nonneg X) h
-    rw [sq_abs,sq_abs,add_comm (Y^2),add_comm |Y|] at H
-    have hm := (sq_le_sq₀ (abs_nonneg _) (by positivity : 0 ≤ |X| / 2+|Y|)).mp
-      ((sq_abs (X*s+Y*k)).le.trans (hab.trans H))
-    exact (neg_le_neg (le_max_right _ _)).trans (abs_le.mp hm).1
-
-private theorem quarter_signed_lower (α β f θ h : ℝ) (hf : f∈Icc (0:ℝ) (1/4)) :
-    let c := Real.sin (2*θ+α+β)
-    let y := Real.sin (5*θ+α)
-    let k := Real.cos (5*θ+α)
-    let A := 2*|h| * |c| * |y|
-    let B := 4*h^4
-    (|c| * |y|)^2-|y| / 432-max (A+B/2) (A/2+B)/4-h^2/12+4*h^3*c*k-4*h^6  ≤ 
-      cubicPhaseTest 5 α β f 1 θ h := by
-  dsimp only
-  let c := Real.sin (2*θ+α+β)
-  let y := Real.sin (5*θ+α)
-  let j := Real.sin (3*θ+α)
-  let s := Real.sin (2*θ)
-  let k := Real.cos (2*θ)
-  let X := 2*h*y*c
-  let Y := 4*h^4
-  let M := max (|X| + |Y| / 2) (|X| / 2+|Y|)
-  have hM : 0 ≤ M := (by positivity : 0 ≤ |X| + |Y| / 2).trans (le_max_left _ _)
-  have him := projection_lower X Y s k (Real.sin_sq_add_cos_sq (2*θ))
-  have hlin : -M/4  ≤  f*(X*s+Y*k) := by
-    nlinarith only [mul_le_mul_of_nonneg_left him hf.1, mul_le_mul_of_nonneg_right hf.2 hM]
-  have hj : |j| ≤ 1 := Real.abs_sin_le_one _
-  have hj₃ : |j^3| ≤ 1 := by simpa only [abs_pow,one_pow] using pow_le_pow_left₀ (abs_nonneg j) hj 3
-  have hf₃ := pow_le_pow_left₀ hf.1 hf.2 3
-  have hterm : |f^3*y*j^3|  ≤  (1/4)^3*|y| := by
-    rw [abs_mul,abs_mul,abs_of_nonneg (pow_nonneg hf.1 3)]
-    calc
-      _  ≤  (f^3 * |y|) * 1 := mul_le_mul_of_nonneg_left hj₃ (mul_nonneg (pow_nonneg hf.1 _) (abs_nonneg y))
-      _  ≤  _ := by simpa only [mul_one] using mul_le_mul_of_nonneg_right hf₃ (abs_nonneg y)
-  have hj₂ : j^2  ≤  1 := by simpa only [sq_abs,one_pow] using pow_le_pow_left₀ (abs_nonneg j) hj 2
-  have hfj : f^2*j^2  ≤  (1/4)^2 := by
-    calc
-      _  ≤  f^2*1 := mul_le_mul_of_nonneg_left hj₂ (sq_nonneg f)
-      _  ≤  _ := by simpa only [mul_one] using pow_le_pow_left₀ hf.1 hf.2 2
-  have hquad := mul_le_mul_of_nonneg_left hfj (sq_nonneg h)
-  have hrepr : cubicPhaseTest 5 α β f 1 θ h = (|c| * |y|)^2+
-      4/27*(f^3*y*j^3)+f*(X*s+Y*k)+h^2*f^2*s^2-4/3*h^2*f^2*j^2+
-      4*h^3*c*Real.cos (5*θ+α)-4*h^6 := by
-    rw [mul_pow,sq_abs,sq_abs]
-    norm_num [cubicPhaseTest,X,Y,c,y,j,s,k] <;> ring
-  have hX : |X| = 2 * |h| * |c| * |y| := by
-    norm_num [X, abs_mul] <;> ring
-  have hY : |Y|=4*h^4 := abs_of_nonneg (by dsimp [Y]; positivity)
-  change -max (|X| + |Y| / 2) (|X| / 2+|Y|)/4  ≤  _ at hlin
-  rw [hX,hY] at hlin
-  rw [hrepr]
-  nlinarith only [hlin,(abs_le.mp hterm).1,hquad,
-    mul_nonneg (mul_nonneg (sq_nonneg h) (sq_nonneg f)) (sq_nonneg s)]
-
-private theorem indicator_mono {a b : ℝ} (h : a ≤ b) :
-    (if 0<a then (1:ℝ≥0∞) else 0)  ≤  (if 0<b then 1 else 0) := by
-  by_cases ha : 0 < a
-  · simp only [if_pos ha, if_pos (ha.trans_le h), le_refl]
-  · simp only [if_neg ha, zero_le]
-
-/-- Two opposite heights remove the unknown sign of the odd cubic coefficient. -/
-theorem quintic_quarter_opposite_lower (α β f θ : ℝ) (hf : f∈Icc (0:ℝ) (1/4)) :
-    quinticOppositeHeights |Real.sin (2*θ+α+β)| |Real.sin (5*θ+α)| |Real.cos (5*θ+α)|  ≤ 
-      ∫⁻ h : ℝ, if 0<cubicPhaseTest 5 α β f 1 θ h then (1:ℝ≥0∞) else 0 := by
-  let c := Real.sin (2*θ+α+β)
-  let y := Real.sin (5*θ+α)
-  let k := Real.cos (5*θ+α)
-  let F := fun h : ℝ => if 0<cubicPhaseTest 5 α β f 1 θ h then (1:ℝ≥0∞) else 0
-  change quinticOppositeHeights |c| |y| |k|  ≤  ∫⁻ h : ℝ, F h
-  rw [←lintegral_Ioi_add_comp_neg F]
-  have hh (t : ℝ) (ht : 0<t) :
-      quinticQuarterTest |c| |y| (if 0 ≤ c*k then |k| else -|k|) t  ≤  cubicPhaseTest 5 α β f 1 θ t ∧
-      quinticQuarterTest |c| |y| (if 0 ≤ c*k then -|k| else |k|) t  ≤  cubicPhaseTest 5 α β f 1 θ (-t) := by
-    let G (v : ℝ) :=
-      let A := 2 * |v| * |c| * |y|
-      let B := 4 * v^4
-      (|c| * |y|)^2 - |y| / 432 - max (A+B/2) (A/2+B)/4 - v^2/12 + 4*v^3*c*k - 4*v^6
-    have p : G t  ≤  cubicPhaseTest 5 α β f 1 θ t := quarter_signed_lower α β f θ t hf
-    have m : G (-t)  ≤  cubicPhaseTest 5 α β f 1 θ (-t) := quarter_signed_lower α β f θ (-t) hf
-    dsimp only [G] at p m
-    rw [abs_of_pos ht] at p
-    rw [abs_neg,abs_of_pos ht,neg_sq,show (-t)^4=t^4 by ring,
-      show (-t)^6=t^6 by ring,show (-t)^3= -t^3 by ring] at m
-    have H := abs_mul c k
-    unfold quinticQuarterTest
-    by_cases hc : 0 ≤ c*k
-    · simp only [if_pos hc]
-      rw [abs_of_nonneg hc] at H
-      constructor
-      · nlinarith only [p,congrArg (fun z : ℝ => 4*t^3*z) H]
-      · nlinarith only [m,congrArg (fun z : ℝ => 4*t^3*z) H]
-    · simp only [if_neg hc]
-      rw [abs_of_neg (lt_of_not_ge hc)] at H
-      constructor
-      · nlinarith only [p,congrArg (fun z : ℝ => 4*t^3*z) H]
-      · nlinarith only [m,congrArg (fun z : ℝ => 4*t^3*z) H]
-  unfold quinticOppositeHeights quinticQuarterHeight
-  by_cases hc : 0 ≤ c*k
-  · apply add_le_add <;> apply setLIntegral_mono' measurableSet_Ioi <;> intro t ht
-    · exact indicator_mono (by simpa only [if_pos hc] using (hh t ht).1)
-    · exact indicator_mono (by simpa only [if_pos hc] using (hh t ht).2)
+  push_cast
+  rcases abs_cases (2*h*f*t*S+4*h^3*C) with ⟨e,-⟩|⟨e,-⟩<;>rw [e]
+  · refine add_le_add ?_ ?_
+    · split
+      · next d=>rw [if_pos (by linarith [u d l m])]
+      · simp
+    · split
+      · next d=>rw [if_pos (by linarith [v d l m])]
+      · simp
   · rw [add_comm]
-    apply add_le_add <;> apply setLIntegral_mono' measurableSet_Ioi <;> intro t ht
-    · exact indicator_mono (by simpa only [if_neg hc] using (hh t ht).1)
-    · exact indicator_mono (by simpa only [if_neg hc] using (hh t ht).2)
-
-/-- Pairing directions separated by π/2 interchanges the two direction
-coordinates. The unknown phase of the cubic coefficient enters only through r. -/
-theorem quintic_quarter_four_heights (α β f : ℝ) (hf : f ∈ Icc (0 : ℝ) (1/4)) :
-    (∫⁻ θ in Icc (0 : ℝ) (Real.pi/2),
-      let r := |Real.sin (2*θ+α+β)|
-      let y := |Real.sin (5*θ+α)|
-      let x := |Real.cos (5*θ+α)|
-      quinticOppositeHeights r y x + quinticOppositeHeights r x y)  ≤ 
-      quinticPhaseArea α β f 1 := by
-  let F := fun θ : ℝ => ∫⁻ h : ℝ, if 0 < cubicPhaseTest 5 α β f 1 θ h then (1 : ℝ≥0∞) else 0
-  have hm : Measurable F := by
-    have hc : Continuous (fun v : ℝ × ℝ => cubicPhaseTest 5 α β f 1 v.1 v.2) := by
-      unfold cubicPhaseTest
-      fun_prop
-    exact (Measurable.ite (isOpen_lt continuous_const hc).measurableSet
-      (measurable_const (a := (1 : ℝ≥0∞))) (measurable_const (a := (0 : ℝ≥0∞)))).lintegral_prod_right
-  calc
-    _  ≤  ∫⁻ θ in Icc (0 : ℝ) (Real.pi/2), F θ + F (θ+Real.pi/2) := by
-      apply lintegral_mono
-      intro θ
-      apply add_le_add (quintic_quarter_opposite_lower α β f θ hf)
-      have hh := quintic_quarter_opposite_lower α β f (θ+Real.pi/2) hf
-      rwa [show 2*(θ+Real.pi/2)+α+β=(2*θ+α+β)+Real.pi by ring, Real.sin_add_pi,abs_neg,
-        show 5*(θ+Real.pi/2)+α=(5*θ+α+Real.pi/2)+2*Real.pi by ring,
-        Real.sin_add_two_pi,Real.cos_add_two_pi,Real.sin_add_pi_div_two,
-        Real.cos_add_pi_div_two,abs_neg] at hh
-    _ = _ := by
-      rw [lintegral_add_left hm, ←lintegral_Icc_double _ (Real.pi/2) (by positivity),
-        show 2*(Real.pi/2)=Real.pi by ring]
-      rfl
-
-end EHP
-
-noncomputable section
-open Set
-namespace EHP.Certificates.QuinticQuarter
-
-open QuinticPaired (Band)
-
-def height (k : ℕ) : ℝ := k / 512
-
-private def branch (pos first : Bool) (r₀ r₁ y₀ y₁ x₀ x₁ l u : ℝ) : ℝ :=
-  let A := 2*u*r₁*y₁
-  let B := 4*u^4
-  (r₀*y₀)^2 - y₁/432 - (if first then A+B/2 else A/2+B)/4 - u^2/12 +
-    (if pos then 4*r₀*x₀*l^3 else -(4*r₁*x₁*u^3)) - 4*u^6
-
-private theorem score_cast (r y x : IntSpan) (pos first : Bool) (w : Band) :
-    ((score r y x pos first w : ℤ) : ℝ) =
-    432*65536^6*branch pos first ((r.lo:ℝ)/65536) ((r.hi:ℝ)/65536)
-      ((y.lo:ℝ)/65536) ((y.hi:ℝ)/65536) ((x.lo:ℝ)/65536) ((x.hi:ℝ)/65536)
-      (height w.lo) (height w.hi) := by
-  cases pos <;> cases first <;> simp [score,branch,height] <;> ring
-
-private theorem branch_pos (r y x : IntSpan) (pos first : Bool) (w : Band)
-    (hc : 0 < score r y x pos first w) :
-    0 < branch pos first ((r.lo:ℝ)/65536) ((r.hi:ℝ)/65536)
-      ((y.lo:ℝ)/65536) ((y.hi:ℝ)/65536) ((x.lo:ℝ)/65536) ((x.hi:ℝ)/65536)
-      (height w.lo) (height w.hi) := by
-  have h : 0 < ((score r y x pos first w : ℤ) : ℝ) := by exact_mod_cast hc
-  rw [score_cast] at h
-  exact (mul_pos_iff_of_pos_left (by norm_num : (0:ℝ)<432*65536^6)).mp h
-
-private theorem branch_mono (pos first : Bool) (r₀ r r₁ y₀ y y₁ x₀ x x₁ l h u : ℝ)
-    (hr : r ∈ Icc r₀ r₁) (hy : y ∈ Icc y₀ y₁) (hx : x ∈ Icc x₀ x₁) (hh : h ∈ Icc l u)
-    (hr₀ : 0  ≤  r₀) (hy₀ : 0  ≤  y₀) (hx₀ : 0  ≤  x₀) (hl : 0  ≤  l) :
-    branch pos first r₀ r₁ y₀ y₁ x₀ x₁ l u  ≤  branch pos first r r y y x x h h := by
-  have hr' := hr₀.trans hr.1
-  have hy' := hy₀.trans hy.1
-  have hx' := hx₀.trans hx.1
-  have hh' := hl.trans hh.1
-  have hr₁ := hr'.trans hr.2
-  have hy₁ := hy'.trans hy.2
-  have hx₁ := hx'.trans hx.2
-  have hu := hh'.trans hh.2
-  have hbase : (r₀*y₀)^2  ≤  (r*y)^2 := by gcongr <;> first | positivity | exact hr.1 | exact hy.1
-  have hA : 2*h*r*y  ≤  2*u*r₁*y₁ := by gcongr <;> first | positivity | exact hh.2 | exact hr.2 | exact hy.2
-  have hB : h^4  ≤  u^4 := pow_le_pow_left₀ hh' hh.2 _
-  have h₂ : h^2  ≤  u^2 := pow_le_pow_left₀ hh' hh.2 _
-  have h₆ : h^6  ≤  u^6 := pow_le_pow_left₀ hh' hh.2 _
-  have hpos : 4*r₀*x₀*l^3  ≤  4*r*x*h^3 := by gcongr <;> first | positivity | exact hr.1 | exact hx.1 | exact hh.1
-  have hneg : 4*r*x*h^3  ≤  4*r₁*x₁*u^3 := by gcongr <;> first | positivity | exact hr.2 | exact hx.2 | exact hh.2
-  cases pos <;> cases first <;> simp only [branch,Bool.false_eq_true,ite_false,ite_true] <;>
-    linarith only [hbase,hy.2,hA,hB,h₂,h₆,hpos,hneg]
-
-private theorem normalized_mem {s : IntSpan} {v : ℝ} (hs : s.Contains (65536*v)) :
-    v ∈ Icc ((s.lo:ℝ)/65536) ((s.hi:ℝ)/65536) := by
-  constructor <;> linarith only [hs.1,hs.2]
-
-/-- An accepted integer band is contained in the region where the continuous
-test is strictly positive, including both endpoints. -/
-theorem band_positive (sr sy sx : IntSpan) (pos : Bool) (w : Band)
-    (h₁ : 0 < score sr sy sx pos true w) (h₂ : 0 < score sr sy sx pos false w)
-    (r y x h : ℝ) (hr : sr.Contains (65536*r)) (hy : sy.Contains (65536*y))
-    (hx : sx.Contains (65536*x)) (hh : h ∈ Icc (height w.lo) (height w.hi))
-    (hr₀ : 0  ≤  sr.lo) (hy₀ : 0  ≤  sy.lo) (hx₀ : 0  ≤  sx.lo) :
-    0 < quinticQuarterTest r y (if pos then x else -x) h := by
-  have H (first : Bool) (hc : 0 < score sr sy sx pos first w) :
-      0 < branch pos first r r y y x x h h :=
-    (branch_pos sr sy sx pos first w hc).trans_le
-      (branch_mono pos first _ _ _ _ _ _ _ _ _ _ _ _ (normalized_mem hr) (normalized_mem hy)
-        (normalized_mem hx) hh (by positivity) (by positivity) (by positivity) (by unfold height; positivity))
-  let A := 2*h*r*y
-  let B := 4*h^4
-  change 0 < (r*y)^2-y/432-max (A+B/2) (A/2+B)/4-h^2/12+
-    4*r*(if pos then x else -x)*h^3-4*h^6
-  rcases le_total (A+B/2) (A/2+B) with hab|hab
-  · rw [max_eq_right hab]
-    have hc := H false h₂
-    cases pos <;> simp only [branch,A,B,Bool.false_eq_true,ite_false,ite_true] at hc ⊢ <;> linarith only [hc]
-  · rw [max_eq_left hab]
-    have hc := H true h₁
-    cases pos <;> simp only [branch,A,B,Bool.false_eq_true,ite_false,ite_true] at hc ⊢ <;> linarith only [hc]
-
-end EHP.Certificates.QuinticQuarter
-
-noncomputable section
-open Set
-namespace EHP.Certificates.QuinticHalf
-open QuinticPaired (Band)
-open QuinticQuarter (height)
-
-/-- The integer sextic is a lower bound on the entire coefficient box for
-every nonnegative height. Both signs of the radial coordinate are allowed. -/
-theorem poly_lower {Y X S K R : IntSpan} {y x s k r h : ℝ}
-    (hy : Y.Contains (65536*y)) (hx : X.Contains (65536*x))
-    (hs : S.Contains (65536*s)) (hk : K.Contains (65536*k))
-    (hr : R.Contains (65536*r)) (hh : 0  ≤  h) :
-    (poly Y X S K R).value (512*h)  ≤ 
-      512^6*(27*65536^7)*quinticCartesianTest y x s k r h := by
-  let J := (Y.mul K).sub (X.mul S)
-  let j := y*k-x*s
-  have hj : J.Contains (65536^2*j) := by
-    have e : (65536:ℝ)^2*j = (65536*y)*(65536*k)-(65536*x)*(65536*s) := by
-      dsimp only [j]; ring
-    rw [e]
-    exact IntSpan.sub_mem (IntSpan.mul_mem hy hk) (IntSpan.mul_mem hx hs)
-  let A : ℤ := 27*65536^3*(R.mul Y).square.lo + 4*(Y.mul (J.mul J.square)).lo
-  let B : ℤ := 54*65536^4*((R.mul Y).mul S).lo
-  let C : ℤ := 27*65536^5*S.square.lo-36*65536^3*J.square.hi
-  let D : ℤ := 108*65536^5*(R.mul X).lo
-  let E : ℤ := 108*65536^6*K.lo
-  have ha : (A:ℝ)  ≤  27*65536^7*((r*y)^2+4/27*y*j^3) := by
-    dsimp only [A]
+    refine add_le_add ?_ ?_
+    · split
+      · next d=>rw [if_pos (by linarith [v d l m])]
+      · simp
+    · split
+      · next d=>rw [if_pos (by linarith [u d l m])]
+      · simp
+def ok (i T a p b q u v:ℕ):Bool:=
+  let A:=tg (a+p) p
+  let B:=tg (b+q) q
+  let D:=tg (a+p+2048-(b+q)) (p+q)
+  let F:Q:=(((u+v)*2^54:ℕ),v*2^54)
+  fq A.2 fun s=>fq A.1 fun c=>fq (ml F D.2) fun x=>fq (ml F D.1) fun y=>fq (ml F B.2) fun t=>fq (ml F B.1) fun k=>fq (tg (8*i+4) 4).2 fun g=>(Nat.ble (b+q) 2048).and (T.ble (Nat.mul 4 ((ch s c x t k g).add (ch c (ne s) (ne y) (ne t) (ne k) g))))
+noncomputable def V (f r x y:ℝ):ENNReal:=w f r (sin x) (cos x) (sin (x-y)) (sin y) (cos y)+w f r (cos x) (-sin x) (-cos (x-y)) (-sin y) (-cos y)
+lemma ok_ {i T a p b q u v:ℕ} (h:ok i T a p b q u v) {f r x y:ℝ} (a0:a*U≤x) (a1:x≤(a+2*p)*U) (b0:b*U≤y) (b1:y≤(b+2*q)*U) (u0:u≤64*f) (u1:64*f≤u+2*v) (r0:sin (i*(π/128))≤r) (r1:r≤ sin ((i+1:ℕ)*(π/128))):ENNReal.ofReal ((T:ℝ)/512)≤V f r x y:=by
+  rw [ok,fq_,fq_,fq_,fq_,fq_,fq_,fq_,Bool.and_eq_true,Nat.ble_eq,Nat.ble_eq] at h
+  obtain ⟨hb,h⟩:=h
+  have A:=tg_ (y:=x) (n:=a+p) (w:=p) (by rw [abs_le];push_cast;constructor<;>linarith)
+  have B:=tg_ (y:=y) (n:=b+q) (w:=q) (by rw [abs_le];push_cast;constructor<;>linarith)
+  have D:=tg_ (y:=x-y+2*π) (n:=a+p+2048-(b+q)) (w:=p+q) (by
+    have e:π=1024*U:=by rw [U];ring
+    rw [abs_le,Nat.cast_sub (by omega),e]
     push_cast
-    linarith only [(IntSpan.square_mem (IntSpan.mul_mem hr hy)).1,
-      (IntSpan.mul_mem hy (IntSpan.mul_mem hj (IntSpan.square_mem hj))).1]
-  have hb : (B:ℝ)  ≤  27*65536^7*(2*r*y*s) := by
-    dsimp only [B]; push_cast
-    linarith only [(IntSpan.mul_mem (IntSpan.mul_mem hr hy) hs).1]
-  have hc : (C:ℝ)  ≤  27*65536^7*(s^2-4/3*j^2) := by
-    dsimp only [C]; push_cast
-    linarith only [(IntSpan.square_mem hs).1,(IntSpan.square_mem hj).2]
-  have hd : (D:ℝ)  ≤  27*65536^7*(4*r*x) := by
-    dsimp only [D]; push_cast
-    linarith only [(IntSpan.mul_mem hr hx).1]
-  have he : (E:ℝ)  ≤  27*65536^7*(4*k) := by
-    dsimp only [E]; push_cast
-    linarith only [hk.1]
-  change (HeightSextic.mk (A*512^6) (B*512^5) (C*512^4) (D*512^3)
-    (E*512^2) (-108*65536^7)).value _  ≤  _
-  dsimp only [HeightSextic.value,quinticCartesianTest]
-  change _  ≤  512^6*(27*65536^7)*((r*y)^2+4/27*y*j^3 + h^2*(s^2-4/3*j^2) +
-    4*k*h^4 - 4*h^6 + r*(2*h*y*s+4*h^3*x))
+    constructor<;>linarith)
+  rw [Di,cos_add_two_pi,sin_add_two_pi] at D
+  have F:In f (((u+v)*2^54:ℕ),v*2^54):=by
+    rw [In,abs_le]
+    simp only [Z]
+    push_cast
+    constructor<;>linarith
+  have g:In r (tg (8*i+4) 4).2:=by
+    have e:π/128=8*U:=by rw [U];ring
+    have u:0<U:=by positivity
+    have a:=(tg_ (y:=i*(π/128)) (n:=8*i+4) (w:=4) (by rw [abs_le,e];push_cast;constructor<;>linarith)).2
+    have b:=(tg_ (y:=(i+1:ℕ)*(π/128)) (n:=8*i+4) (w:=4) (by rw [abs_le,e];push_cast;constructor<;>linarith)).2
+    have z:(0:ℝ)≤Z:=Nat.cast_nonneg _
+    rw [In,abs_le] at *
+    have:=mul_le_mul_of_nonneg_right r0 z
+    have:=mul_le_mul_of_nonneg_right r1 z
+    constructor<;>linarith
+  have n {a b x} (h:In (a*b) x):In (a*-b) (ne x):=by rw [mul_neg];exact ne_ h
+  have X:=add_le_add (wl A.2 A.1 (ml_ F D.2) (ml_ F B.2) (ml_ F B.1) g) (wl A.1 (ne_ A.2) (n (ml_ F D.1)) (n (ml_ F B.2)) (n (ml_ F B.1)) g)
+  refine le_trans ?_ X
+  rw [←ENNReal.add_div,←Nat.cast_add,ENNReal.ofReal_div_of_pos (by norm_num),ENNReal.ofReal_natCast]
+  rw [ENNReal.div_le_iff (by norm_num) (by norm_num),show (ENNReal.ofReal 512)=128*4 by norm_num,←mul_assoc,ENNReal.div_mul_cancel (by norm_num) (by norm_num)]
+  exact_mod_cast h.trans_eq (mul_comm _ _)
+def go (o:ℕ→ℕ→ℕ→ℕ→ℕ→ℕ→Bool):ℕ→ℕ→ℕ→ℕ→ℕ→ℕ→ℕ→Bool
+  | 0,_,_,_,_,_,_=>false
+  | L+1,a,p,b,q,u,v=>(o a p b q u v).or (match L%5 with
+    | 0=>nf ((v+1)/2) fun h=>nf (u+v) fun m=>(go o L a p b q u h).and (go o L a p b q m h)
+    | 1|3=>nf ((p+1)/2) fun h=>nf (a+p) fun m=>(go o L a h b q u v).and (go o L m h b q u v)
+    | _=>nf ((q+1)/2) fun h=>nf (b+q) fun m=>(go o L a p b h u v).and (go o L a p m h u v))
+lemma hs {x:ℝ} {a p:ℕ} (h:a≤x∧x≤a+2*p):(a≤x∧x≤a+2*((p+1)/2:ℕ))∨((a+p:ℕ)≤x∧x≤(a+p:ℕ)+2*((p+1)/2:ℕ)):=by
+  have:p≤2*((p+1)/2):=by omega
+  generalize (p+1)/2=d at *
+  rify at this
   push_cast
-  linarith only [ha, mul_le_mul_of_nonneg_right hb hh,
-    mul_le_mul_of_nonneg_right hc (sq_nonneg h),
-    mul_le_mul_of_nonneg_right hd (pow_nonneg hh 3),
-    mul_le_mul_of_nonneg_right he (pow_nonneg hh 4)]
-
-theorem band_positive {Y X S K R : IntSpan} {y x s k r h : ℝ}
-    (hy : Y.Contains (65536*y)) (hx : X.Contains (65536*x))
-    (hs : S.Contains (65536*s)) (hk : K.Contains (65536*k))
-    (hr : R.Contains (65536*r)) {w : Band} (hw : w.lo < w.hi)
-    (hc : (poly Y X S K R).positive w = true)
-    (hh : h ∈ Icc (height w.lo) (height w.hi)) :
-    0 < quinticCartesianTest y x s k r h := by
-  have hl : (w.lo:ℝ)/512  ≤  h := hh.1
-  have hu : h  ≤  (w.hi:ℝ)/512 := hh.2
-  have ht : 512*h ∈ Icc (w.lo:ℝ) w.hi :=
-    ⟨by linarith only [hl],by linarith only [hu]⟩
-  have hpos := (HeightSextic.positive_sound hw hc ht).trans_le
-    (poly_lower hy hx hs hk hr (le_trans (by positivity) hl))
-  exact pos_of_mul_pos_right hpos (by norm_num)
-
-end EHP.Certificates.QuinticHalf
-
-noncomputable section
-open MeasureTheory Set
-open scoped ENNReal
-namespace EHP.Certificates.QuinticHalf
-open QuinticPaired (Band bandUnits)
-open QuinticQuarter (height)
-
-private def channel (y x s k r : ℝ) : ℝ≥0∞ :=
-  ∫⁻ h in Ioi (0:ℝ), if 0 < quinticCartesianTest y x s k r h then (1:ℝ≥0∞) else 0
-
-private theorem width_channels (y x s k r : ℝ) :
-    quinticCartesianWidth y x s k r = channel y x s k r + channel y x s k (-r) := by
-  have hn (h : ℝ) : quinticCartesianTest y x s k r (-h) =
-      quinticCartesianTest y x s k (-r) h := by unfold quinticCartesianTest; ring
-  have hcont : Continuous (fun h => quinticCartesianTest y x s k r h) := by
-    unfold quinticCartesianTest; fun_prop
-  unfold quinticCartesianWidth channel
-  simp only [hn]
-  apply lintegral_add_left
-  exact Measurable.ite (measurableSet_lt measurable_const hcont.measurable) measurable_const measurable_const
-
-private theorem height_mono : Monotone height := by
-  intro i j h; unfold height; gcongr
-
-private theorem height_mass_add (a b : ℕ) :
-    ENNReal.ofReal (height (a+b)) = ENNReal.ofReal (height a) + ENNReal.ofReal (height b) := by
-  rw [show height (a+b)=height a+height b by simp only [height,Nat.cast_add,add_div],
-    ENNReal.ofReal_add (by unfold height; positivity) (by unfold height; positivity)]
-
-private theorem bands_lower {Y X S K R : IntSpan} {y x s k r : ℝ}
-    (hy : Y.Contains (65536*y)) (hx : X.Contains (65536*x))
-    (hs : S.Contains (65536*s)) (hk : K.Contains (65536*k)) (hr : R.Contains (65536*r))
-    (ws : List Band) (prev : ℕ) (hc : bandCheck (poly Y X S K R) prev ws = true) :
-    ENNReal.ofReal (height (bandUnits ws))  ≤  ∫⁻ h in Ioi (height prev),
-      if 0 < quinticCartesianTest y x s k r h then (1:ℝ≥0∞) else 0 := by
-  induction ws generalizing prev with
-  | nil => simp [bandUnits,height]
-  | cons w tail ih =>
-    have ok : (prev  ≤  w.lo ∧ w.lo < w.hi) ∧ (poly Y X S K R).positive w = true ∧
-        bandCheck (poly Y X S K R) w.hi tail = true := by
-      simpa only [bandCheck,Bool.and_eq_true,decide_eq_true_eq,and_assoc] using hc
-    obtain ⟨⟨hp,hw⟩,hpos,hnext⟩ := ok
-    let G := fun h : ℝ => if 0 < quinticCartesianTest y x s k r h then (1:ℝ≥0∞) else 0
-    have here : ENNReal.ofReal (height w.hi - height w.lo)  ≤  ∫⁻ h in Ioc (height w.lo) (height w.hi), G h := by
-      rw [←Real.volume_Ioc]
-      calc
-        _ = ∫⁻ h in Ioc (height w.lo) (height w.hi), (1:ℝ≥0∞) := by simp
-        _  ≤  _ := by
-          apply setLIntegral_mono' measurableSet_Ioc
-          intro h hh
-          simp only [G,if_pos (band_positive hy hx hs hk hr hw hpos (Ioc_subset_Icc_self hh)),le_refl]
-    change ENNReal.ofReal (height ((w.hi-w.lo)+bandUnits tail))  ≤  ∫⁻ h in Ioi (height prev), G h
-    rw [height_mass_add,show height (w.hi-w.lo) = height w.hi-height w.lo by
-      simp only [height,Nat.cast_sub hw.le,sub_div] ]
-    have H := add_le_add here (ih w.hi hnext)
-    change _  ≤  (∫⁻ h in Ioc (height w.lo) (height w.hi), G h) + (∫⁻ h in Ioi (height w.hi), G h) at H
-    rw [←lintegral_union measurableSet_Ioi Ioc_disjoint_Ioi_same,
-      Ioc_union_Ioi_eq_Ioi (height_mono hw.le)] at H
-    exact H.trans (lintegral_mono_set (fun h hh => (height_mono hp).trans_lt hh))
-
-private theorem channel_lower {Y X S K R : IntSpan} {y x s k r : ℝ}
-    (hy : Y.Contains (65536*y)) (hx : X.Contains (65536*x))
-    (hs : S.Contains (65536*s)) (hk : K.Contains (65536*k)) (hr : R.Contains (65536*r))
-    {ws : List Band} (hc : bandCheck (poly Y X S K R) 0 ws = true) :
-    ENNReal.ofReal (height (bandUnits ws))  ≤  channel y x s k r := by
-  simpa only [channel,show height 0 = 0 by norm_num [height] ] using bands_lower hy hx hs hk hr ws 0 hc
-
-/-- Four disjoint lists of height intervals give a lower bound for the sum
-of the two widths. The Cartesian and radial enclosures may be arbitrary. -/
-theorem four_channel_lower {Y X S K R : IntSpan} {y x s k r : ℝ}
-    (v : Witness) (hy : Y.Contains (65536*y)) (hx : X.Contains (65536*x))
-    (hs : S.Contains (65536*s)) (hk : K.Contains (65536*k)) (hr : R.Contains (65536*r))
-    (h₁ : bandCheck (poly Y X S K R) 0 v.firstPos = true)
-    (h₂ : bandCheck (poly Y X S K R.neg) 0 v.firstNeg = true)
-    (h₃ : bandCheck (poly X Y S K.neg R) 0 v.secondPos = true)
-    (h₄ : bandCheck (poly X Y S K.neg R.neg) 0 v.secondNeg = true) :
-    ENNReal.ofReal (height v.units)  ≤  quinticCartesianWidth y x s k r +
-      quinticCartesianWidth x y s (-k) r := by
-  have hnr : R.neg.Contains (65536*(-r)) := by simpa only [mul_neg] using IntSpan.neg_mem hr
-  have hnk : K.neg.Contains (65536*(-k)) := by simpa only [mul_neg] using IntSpan.neg_mem hk
-  have H := add_le_add
-    (add_le_add (channel_lower hy hx hs hk hr h₁) (channel_lower hy hx hs hk hnr h₂))
-    (add_le_add (channel_lower hx hy hs hnk hr h₃) (channel_lower hx hy hs hnk hnr h₄))
-  simpa only [Witness.units,height_mass_add,width_channels] using H
-
-theorem leaf_lower {i q : ℕ} {b : Box} {v : Witness} (hc : leafCheck i q b v = true)
-    {y x s k r : ℝ}
-    (hy : (arcSpan b.yl b.yu).Contains (65536*y))
-    (hx : (arcSpan (64-b.yu) (64-b.yl)).Contains (65536*x))
-    (hs : (coordSpan b.sl b.su).Contains (65536*s))
-    (hk : (coordSpan b.kl b.ku).Contains (65536*k))
-    (hr : (QuinticQuarter.cell i).Contains (65536*r)) :
-    ENNReal.ofReal (height q)  ≤  quinticCartesianWidth y x s k r + quinticCartesianWidth x y s (-k) r := by
-  simp only [leafCheck,Bool.and_eq_true,decide_eq_true_eq,and_assoc] at hc
-  obtain ⟨_,_,hq,h₁,h₂,h₃,h₄⟩ := hc
-  exact (ENNReal.ofReal_le_ofReal (height_mono hq)).trans
-    (four_channel_lower v hy hx hs hk hr h₁ h₂ h₃ h₄)
-
-end EHP.Certificates.QuinticHalf
-
-noncomputable section
-open Set
-open scoped ENNReal
-namespace EHP.Certificates.QuinticHalf
-open QuinticQuarter (height edge edge_zero edge_quadrant endpoint_approx)
-
-def coord (i : ℕ) : ℝ := (grid i:ℝ)/65536
-
-def Box.Contains (b : Box) (t s k : ℝ) : Prop :=
-  t ∈ Icc (edge b.yl) (edge b.yu) ∧ s ∈ Icc (coord b.sl) (coord b.su) ∧
-  k ∈ Icc (coord b.kl) (coord b.ku)
-
-private theorem coord_contains {l u : ℕ} {s : ℝ} (h : s ∈ Icc (coord l) (coord u)) :
-    (coordSpan l u).Contains (65536*s) := by
-  obtain ⟨h₀,h₁⟩ := h
-  dsimp only [coord] at h₀ h₁
-  exact ⟨by dsimp [coordSpan]; linarith only [h₀],by dsimp [coordSpan]; linarith only [h₁]⟩
-
-private theorem arc_contains (l u : ℕ) (hlu : l ≤ u) (hu : u ≤ 64) (t : ℝ)
-    (ht : t∈Icc (edge l) (edge u)) : (arcSpan l u).Contains (65536*Real.sin t) := by
-  have h0 := (edge_quadrant l (hlu.trans hu)).1
-  have h1 := (edge_quadrant u hu).2
-  have ht0 := h0.trans ht.1
-  have ht1 := ht.2.trans h1
-  have hb₀ := Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith only [h0,Real.pi_pos]) ht1 ht.1
-  have hb₁ := Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith only [ht0,Real.pi_pos]) h1 ht.2
-  have hsin := Real.sin_nonneg_of_mem_Icc ⟨ht0,by linarith only [ht1,Real.pi_pos]⟩
-  have hl := (abs_le.mp (endpoint_approx l (hlu.trans hu))).1
-  have hh := (abs_le.mp (endpoint_approx u hu)).2
-  simp only [arcSpan,IntSpan.Contains,Int.cast_max,Int.cast_min,Int.cast_zero,Int.cast_sub,
-    Int.cast_add,Int.cast_ofNat,max_le_iff,le_min_iff]
-  exact ⟨⟨by linarith only [hsin],by linarith only [hl,hb₀]⟩,
-    ⟨by linarith only [Real.sin_le_one t],by linarith only [hh,hb₁]⟩⟩
-
-private theorem edge_complement (i : ℕ) (hi : i ≤ 64) : edge (64-i)=Real.pi/2-edge i := by
-  simp only [edge,Nat.cast_sub hi,Nat.cast_ofNat]
-  ring
-
-theorem Tree.width_lower {i q : ℕ} (tree : Tree) {b : Box} (ok : tree.check i q b=true)
-    {t s k r : ℝ} (point : b.Contains t s k) (hr : (QuinticQuarter.cell i).Contains (65536*r)) :
-    ENNReal.ofReal (height q)  ≤  quinticCartesianWidth (Real.sin t) (Real.cos t) s k r +
-      quinticCartesianWidth (Real.cos t) (Real.sin t) s (-k) r := by
-  induction tree generalizing b with
-  | leaf v =>
-    change leafCheck i q b v=true at ok
-    have bounds := ok
-    simp only [leafCheck,Bool.and_eq_true,decide_eq_true_eq,and_assoc] at bounds
-    have hlo : b.yl ≤ b.yu := bounds.1
-    have hup : b.yu ≤ 64 := by have := bounds.2.1; omega
-    obtain ⟨ht,hs,hk⟩ := point
-    apply leaf_lower ok (arc_contains _ _ hlo hup t ht) _ (coord_contains hs) (coord_contains hk) hr
-    rw [←Real.sin_pi_div_two_sub t]
-    apply arc_contains _ _ (by omega) (by omega)
-    rw [edge_complement _ hup,edge_complement _ (hlo.trans hup)]
-    exact ⟨sub_le_sub_left ht.2 _,sub_le_sub_left ht.1 _⟩
-  | angle m lo hi ih₀ ih₁ =>
-    simp only [Tree.check,Bool.and_eq_true] at ok
-    obtain ⟨ht,hs,hk⟩ := point
-    rcases le_total t (edge m) with hm|hm
-    · exact ih₀ ok.1 ⟨⟨ht.1,hm⟩,hs,hk⟩
-    · exact ih₁ ok.2 ⟨⟨hm,ht.2⟩,hs,hk⟩
-  | imagPart m lo hi ih₀ ih₁ =>
-    simp only [Tree.check,Bool.and_eq_true] at ok
-    obtain ⟨ht,hs,hk⟩ := point
-    rcases le_total s (coord m) with hm|hm
-    · exact ih₀ ok.1 ⟨ht,⟨hs.1,hm⟩,hk⟩
-    · exact ih₁ ok.2 ⟨ht,⟨hm,hs.2⟩,hk⟩
-  | realPart m lo hi ih₀ ih₁ =>
-    simp only [Tree.check,Bool.and_eq_true] at ok
-    obtain ⟨ht,hs,hk⟩ := point
-    rcases le_total k (coord m) with hm|hm
-    · exact ih₀ ok.1 ⟨ht,hs,⟨hk.1,hm⟩⟩
-    · exact ih₁ ok.2 ⟨ht,hs,⟨hm,hk.2⟩⟩
-
-private theorem root_contains {t s k : ℝ} (ht : t ∈ Icc (0:ℝ) (Real.pi/4))
-    (hs : |s| ≤ 1/2) (hk : |k| ≤ 1/2) : root.Contains t s k := by
-  have e : edge 32=Real.pi/4 := by unfold edge; norm_num; ring
-  simpa only [root,Box.Contains,Set.mem_Icc,edge_zero,e,show coord 0 = -(1/2:ℝ) by norm_num [coord,grid],
-    show coord 32 = (1/2:ℝ) by norm_num [coord,grid] ] using
-    And.intro ht (And.intro (abs_le.mp hs) (abs_le.mp hk))
-
-/-- Fold any direction into the first octant. Interchanging its coordinates
-reverses k in the certificate and preserves the coefficient square. -/
-theorem Covered.paired_width {i q : ℕ} (row : Covered i q root) (hi : i<64)
-    (α θ f r : ℝ) (hf : f ∈ Icc (0:ℝ) (1/2)) (hr : r ∈ Icc (0:ℝ) 1)
-    (hb : r ∈ Icc (Real.sin (edge i)) (Real.sin (edge (i+1)))) :
-    ENNReal.ofReal (height q)  ≤  quinticPairedWidth α f θ r := by
-  obtain ⟨tree,ok⟩ := row
-  obtain ⟨s,k,H,he⟩ := quintic_paired_width_disk α f θ r
-  obtain ⟨t,ht,ht'⟩ := QuinticQuarter.phase_octant (5*θ+α)
-  have hs : |s| ≤ 1/2 := (le_trans ((sq_le_sq₀ (abs_nonneg s) hf.1).mp (by
-    rw [sq_abs]; linarith only [H,sq_nonneg k])) hf.2)
-  have hk : |k| ≤ 1/2 := (le_trans ((sq_le_sq₀ (abs_nonneg k) hf.1).mp (by
-    rw [sq_abs]; linarith only [H,sq_nonneg s])) hf.2)
-  have rad := QuinticQuarter.cell_contains i hi r hr hb
-  rw [he]
-  rcases ht' with ⟨hy,hx⟩ | ⟨hy,hx⟩
-  · simpa only [hy,hx] using tree.width_lower ok (root_contains ht hs hk) rad
-  · have hnk : |-k| ≤ 1/2 := by simpa only [abs_neg] using hk
-    rw [add_comm]
-    simpa only [hy,hx,neg_neg] using tree.width_lower ok (root_contains ht hs hnk) rad
-
-end EHP.Certificates.QuinticHalf
-
-noncomputable section
-open Set MeasureTheory
-open scoped ENNReal
-namespace EHP.Certificates.QuinticHalf
-open QuinticQuarter (height)
-
-/-- An integer minimum over each radial bin contributes its full angular
-mass. This includes both angular endpoints and every second phase. -/
-theorem area_from_rows (v : ℕ → ℕ) (rows : ∀ i < 64, Covered i (v i) root)
-    (α β f : ℝ) (hf : f ∈ Icc (0:ℝ) (1/2)) :
-    ENNReal.ofReal (((∑ i ∈ Finset.range 64, v i : ℕ):ℝ)/512 * (Real.pi/128))  ≤ 
-      quinticPhaseArea α β f 1 := by
-  have heven (θ h : ℝ) : cubicEvenSlice 5 α f θ h =
-      4/27*f^3*Real.sin (5*θ+α)*Real.sin (3*θ+α)^3 +
-        h^2*f^2*(Real.sin (2*θ)^2-4/3*Real.sin (3*θ+α)^2) +
-        4*h^4*f*Real.cos (2*θ)-4*h^6 := by
-    unfold cubicEvenSlice
-    norm_num
-    ring
-  let mass (i : ℕ) := ENNReal.ofReal (height (v i))
-  have H := quintic_radial_weights_lower α β f (fun _ => 0) mass 0 measurable_const (by
-    intro t _ i hi r hr hb
-    simpa only [zero_add,add_zero,mass] using (rows i hi).paired_width hi α t f r hf hr hb)
-  simp only [lintegral_zero,zero_add,zero_mul,add_zero] at H
-  have he : (∑ i ∈ Finset.range 64, mass i) =
-      ENNReal.ofReal (((∑ i ∈ Finset.range 64, v i : ℕ):ℝ)/512) := by
-    simp only [mass,height,Nat.cast_sum]
-    rw [←ENNReal.ofReal_sum_of_nonneg (fun i _ => by positivity),Finset.sum_div]
-  rw [he,←ENNReal.ofReal_mul (by positivity)] at H
-  exact H
-
-end EHP.Certificates.QuinticHalf
-
-namespace EHP.Certificates.QuinticHalf
-
-def units : ℕ → ℕ
-  | 0 => 0
-  | 1 => 0
-  | 2 => 0
-  | 3 => 39
-  | 4 => 109
-  | 5 => 224
-  | 6 => 284
-  | 7 => 334
-  | 8 => 369
-  | 9 => 399
-  | 10 => 429
-  | 11 => 454
-  | 12 => 474
-  | 13 => 489
-  | 14 => 514
-  | 15 => 529
-  | 16 => 579
-  | 17 => 609
-  | 18 => 644
-  | 19 => 684
-  | 20 => 739
-  | 21 => 779
-  | 22 => 804
-  | 23 => 834
-  | 24 => 854
-  | 25 => 874
-  | 26 => 894
-  | 27 => 909
-  | 28 => 929
-  | 29 => 949
-  | 30 => 959
-  | 31 => 974
-  | 32 => 989
-  | 33 => 999
-  | 34 => 1014
-  | 35 => 1019
-  | 36 => 1034
-  | 37 => 1039
-  | 38 => 1049
-  | 39 => 1054
-  | 40 => 1064
-  | 41 => 1069
-  | 42 => 1079
-  | 43 => 1084
-  | 44 => 1094
-  | 45 => 1094
-  | 46 => 1099
-  | 47 => 1114
-  | 48 => 1119
-  | 49 => 1119
-  | 50 => 1124
-  | 51 => 1134
-  | 52 => 1134
-  | 53 => 1134
-  | 54 => 1134
-  | 55 => 1144
-  | 56 => 1149
-  | 57 => 1149
-  | 58 => 1149
-  | 59 => 1149
-  | 60 => 1149
-  | 61 => 1149
-  | 62 => 1149
-  | 63 => 1149
-  | _ => 0
-
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem total_units : ∑ i ∈ Finset.range 64, units i = 52789 := by
-  decide +kernel
-
-end EHP.Certificates.QuinticHalf
-
-namespace EHP.Certificates.QuinticHalf
-
-set_option maxRecDepth 60000 in
-def tree008 : Tree :=
-(.angle 16
-(.realPart 16
-(.imagPart 16
-(.imagPart 8
-(.angle 8
-(.realPart 8
-(.realPart 4
-(.angle 4
-(.leaf ⟨[],[],[⟨0,86⟩],[⟨0,288⟩]⟩)
-(.leaf ⟨[],[⟨0,30⟩],[⟨0,83⟩],[⟨0,256⟩]⟩))
-(.angle 4
-(.imagPart 4
-(.leaf ⟨[],[],[⟨0,88⟩],[⟨0,314⟩]⟩)
-(.leaf ⟨[],[],[⟨0,107⟩],[⟨0,288⟩]⟩))
-(.leaf ⟨[],[⟨0,29⟩],[⟨0,80⟩],[⟨0,263⟩]⟩)))
-(.imagPart 4
-(.realPart 12
-(.leaf ⟨[],[],[⟨0,85⟩],[⟨0,289⟩]⟩)
-(.leaf ⟨[],[],[⟨0,90⟩],[⟨0,281⟩]⟩))
-(.realPart 12
-(.leaf ⟨[],[],[⟨0,106⟩],[⟨0,265⟩]⟩)
-(.leaf ⟨[],[],[⟨0,114⟩],[⟨0,257⟩]⟩))))
-(.realPart 8
-(.imagPart 4
-(.angle 12
-(.leaf ⟨[],[⟨0,73⟩],[⟨0,75⟩],[⟨0,237⟩]⟩)
-(.leaf ⟨[],[⟨0,97⟩],[⟨0,72⟩],[⟨0,212⟩]⟩))
-(.realPart 4
-(.leaf ⟨[⟨0,11⟩],[⟨0,71⟩],[⟨0,90⟩],[⟨0,207⟩]⟩)
-(.leaf ⟨[],[⟨0,69⟩],[⟨0,89⟩],[⟨0,224⟩]⟩)))
-(.imagPart 4
-(.leaf ⟨[],[⟨0,69⟩],[⟨0,72⟩],[⟨0,235⟩]⟩)
-(.leaf ⟨[],[⟨0,64⟩],[⟨0,91⟩],[⟨0,214⟩]⟩))))
-(.realPart 8
-(.angle 8
-(.realPart 4
-(.imagPart 12
-(.realPart 2
-(.leaf ⟨[],[],[⟨0,133⟩],[⟨0,257⟩]⟩)
-(.leaf ⟨[],[],[⟨0,135⟩],[⟨0,259⟩]⟩))
-(.angle 4
-(.leaf ⟨[],[],[⟨0,174⟩],[⟨0,219⟩]⟩)
-(.leaf ⟨[],[],[⟨0,174⟩],[⟨0,197⟩]⟩)))
-(.imagPart 12
-(.angle 4
-(.leaf ⟨[],[],[⟨0,137⟩],[⟨0,260⟩]⟩)
-(.leaf ⟨[],[],[⟨0,134⟩],[⟨0,241⟩]⟩))
-(.leaf ⟨[],[],[⟨0,182⟩],[⟨0,210⟩]⟩)))
-(.imagPart 12
-(.angle 12
-(.leaf ⟨[⟨0,22⟩],[⟨0,62⟩],[⟨0,107⟩],[⟨0,180⟩]⟩)
-(.leaf ⟨[⟨0,39⟩],[⟨0,81⟩],[⟨0,103⟩],[⟨0,166⟩]⟩))
-(.angle 12
-(.leaf ⟨[⟨0,50⟩],[⟨0,50⟩],[⟨0,144⟩],[⟨0,157⟩]⟩)
-(.leaf ⟨[⟨0,74⟩],[⟨0,63⟩],[⟨0,142⟩],[⟨0,147⟩]⟩))))
-(.imagPart 12
-(.angle 8
-(.angle 4
-(.leaf ⟨[],[],[⟨0,139⟩],[⟨0,231⟩]⟩)
-(.leaf ⟨[],[⟨0,37⟩],[⟨0,137⟩],[⟨0,219⟩]⟩))
-(.leaf ⟨[],[⟨0,60⟩],[⟨0,122⟩],[⟨0,193⟩]⟩))
-(.angle 8
-(.leaf ⟨[],[],[⟨0,174⟩],[⟨0,195⟩]⟩)
-(.leaf ⟨[⟨94,180⟩],[],[⟨0,176⟩],[⟨0,173⟩]⟩)))))
-(.realPart 8
-(.imagPart 24
-(.realPart 4
-(.realPart 2
-(.imagPart 20
-(.leaf ⟨[],[],[⟨0,261⟩],[⟨0,140⟩]⟩)
-(.leaf ⟨[],[],[⟨0,298⟩],[⟨0,106⟩]⟩))
-(.imagPart 20
-(.leaf ⟨[],[],[⟨0,262⟩],[⟨0,145⟩]⟩)
-(.leaf ⟨[],[],[⟨0,295⟩],[⟨0,108⟩]⟩)))
-(.imagPart 20
-(.leaf ⟨[],[],[⟨0,236⟩],[⟨0,143⟩]⟩)
-(.leaf ⟨[],[],[⟨0,270⟩],[⟨0,109⟩]⟩)))
-(.realPart 4
-(.leaf ⟨[],[],[⟨0,305⟩],[⟨0,65⟩]⟩)
-(.imagPart 28
-(.leaf ⟨[],[],[⟨0,299⟩],[⟨0,87⟩]⟩)
-(.leaf ⟨[],[],[⟨0,325⟩],[⟨0,72⟩]⟩))))
-(.imagPart 24
-(.realPart 12
-(.imagPart 20
-(.leaf ⟨[],[],[⟨0,234⟩],[⟨0,155⟩]⟩)
-(.leaf ⟨[],[],[⟨0,262⟩],[⟨0,118⟩]⟩))
-(.leaf ⟨[⟨142,180⟩],[],[⟨0,224⟩],[⟨0,121⟩]⟩))
-(.imagPart 28
-(.angle 8
-(.leaf ⟨[],[],[⟨0,266⟩],[⟨0,103⟩]⟩)
-(.leaf ⟨[],[],[⟨0,281⟩],[⟨0,94⟩]⟩))
-(.angle 8
-(.leaf ⟨[],[],[⟨0,291⟩],[⟨0,85⟩]⟩)
-(.leaf ⟨[],[],[⟨0,304⟩],[⟨0,77⟩]⟩))))))
-(.imagPart 16
-(.realPart 24
-(.imagPart 8
-(.angle 8
-(.imagPart 4
-(.angle 4
-(.realPart 20
-(.leaf ⟨[],[],[⟨0,95⟩],[⟨0,274⟩]⟩)
-(.leaf ⟨[⟨194,250⟩],[],[⟨0,84⟩],[⟨0,249⟩]⟩))
-(.leaf ⟨[],[⟨0,42⟩],[⟨0,86⟩],[⟨0,246⟩]⟩))
-(.angle 4
-(.leaf ⟨[⟨158,229⟩],[],[⟨0,101⟩],[⟨0,225⟩]⟩)
-(.leaf ⟨[⟨0,8⟩],[⟨0,37⟩],[⟨0,104⟩],[⟨0,221⟩]⟩)))
-(.imagPart 4
-(.leaf ⟨[],[⟨0,61⟩],[⟨0,80⟩],[⟨0,234⟩]⟩)
-(.leaf ⟨[⟨0,13⟩],[⟨0,56⟩],[⟨0,99⟩],[⟨0,209⟩]⟩)))
-(.angle 8
-(.leaf ⟨[⟨148,240⟩],[],[⟨0,120⟩],[⟨0,171⟩]⟩)
-(.realPart 20
-(.leaf ⟨[⟨0,16⟩],[⟨0,44⟩],[⟨0,139⟩],[⟨0,179⟩]⟩)
-(.leaf ⟨[⟨188,257⟩],[⟨0,41⟩],[⟨0,117⟩],[⟨0,158⟩]⟩))))
-(.imagPart 8
-(.angle 8
-(.imagPart 4
-(.angle 4
-(.realPart 28
-(.leaf ⟨[⟨165,316⟩],[],[],[⟨0,220⟩]⟩)
-(.leaf ⟨[⟨153,363⟩],[],[],[⟨0,184⟩]⟩))
-(.imagPart 2
-(.leaf ⟨[⟨215,284⟩],[⟨0,49⟩],[⟨0,51⟩],[⟨0,203⟩]⟩)
-(.leaf ⟨[⟨182,308⟩],[⟨0,46⟩],[⟨0,54⟩],[⟨0,188⟩]⟩)))
-(.realPart 28
-(.leaf ⟨[⟨164,320⟩],[],[⟨0,77⟩],[⟨0,189⟩]⟩)
-(.leaf ⟨[⟨157,363⟩],[],[⟨0,48⟩],[⟨0,151⟩]⟩)))
-(.imagPart 4
-(.angle 12
-(.imagPart 2
-(.realPart 28
-(.leaf ⟨[],[⟨0,79⟩],[⟨0,79⟩],[⟨0,232⟩]⟩)
-(.leaf ⟨[⟨224,322⟩],[⟨0,76⟩],[],[⟨0,206⟩]⟩))
-(.realPart 28
-(.leaf ⟨[⟨210,289⟩],[],[⟨0,85⟩],[⟨0,219⟩]⟩)
-(.leaf ⟨[⟨196,341⟩],[⟨0,72⟩],[],[⟨0,191⟩]⟩)))
-(.imagPart 2
-(.leaf ⟨[⟨0,36⟩],[⟨0,90⟩],[⟨0,65⟩],[⟨0,207⟩]⟩)
-(.leaf ⟨[⟨0,34⟩],[⟨0,86⟩],[⟨0,68⟩],[⟨0,193⟩]⟩)))
-(.realPart 28
-(.angle 12
-(.leaf ⟨[⟨199,297⟩],[],[⟨0,87⟩],[⟨0,192⟩]⟩)
-(.leaf ⟨[⟨0,29⟩],[⟨0,77⟩],[⟨0,89⟩],[⟨0,190⟩]⟩))
-(.angle 12
-(.leaf ⟨[⟨187,346⟩],[],[⟨0,61⟩],[⟨0,161⟩]⟩)
-(.leaf ⟨[⟨226,318⟩],[⟨0,73⟩],[⟨0,66⟩],[⟨0,163⟩]⟩)))))
-(.angle 8
-(.realPart 28
-(.leaf ⟨[⟨124,339⟩],[],[⟨0,95⟩],[⟨0,142⟩]⟩)
-(.leaf ⟨[⟨121,378⟩],[],[⟨0,60⟩],[⟨0,102⟩]⟩))
-(.realPart 28
-(.leaf ⟨[⟨177,309⟩],[⟨0,38⟩],[⟨0,90⟩],[⟨0,131⟩]⟩)
-(.leaf ⟨[⟨0,15⟩,⟨175,351⟩],[⟨0,35⟩],[⟨0,55⟩],[⟨0,94⟩]⟩)))))
-(.imagPart 24
-(.realPart 24
-(.leaf ⟨[⟨85,264⟩],[],[⟨0,155⟩],[⟨0,88⟩]⟩)
-(.angle 8
-(.leaf ⟨[⟨65,355⟩],[],[⟨0,83⟩],[]⟩)
-(.leaf ⟨[⟨0,208⟩,⟨208,356⟩],[],[⟨0,42⟩],[]⟩)))
-(.realPart 24
-(.imagPart 28
-(.leaf ⟨[⟨134,243⟩],[],[⟨0,199⟩],[⟨0,63⟩]⟩)
-(.angle 8
-(.imagPart 30
-(.leaf ⟨[⟨116,259⟩],[],[⟨0,243⟩],[]⟩)
-(.leaf ⟨[⟨143,244⟩],[],[⟨0,254⟩],[⟨0,70⟩]⟩))
-(.leaf ⟨[⟨119,240⟩],[],[⟨0,228⟩],[⟨0,45⟩]⟩)))
-(.angle 8
-(.imagPart 28
-(.leaf ⟨[⟨95,348⟩],[],[⟨0,128⟩],[]⟩)
-(.angle 4
-(.leaf ⟨[⟨121,336⟩],[],[⟨0,173⟩],[]⟩)
-(.leaf ⟨[⟨91,345⟩],[],[⟨0,156⟩],[]⟩)))
-(.realPart 28
-(.leaf ⟨[⟨107,332⟩],[],[⟨0,135⟩],[⟨0,15⟩]⟩)
-(.angle 12
-(.leaf ⟨[⟨67,382⟩],[],[⟨17,78⟩],[]⟩)
-(.leaf ⟨[⟨0,388⟩],[],[],[]⟩))))))))
-(.imagPart 16
-(.realPart 16
-(.imagPart 8
-(.angle 24
-(.imagPart 4
-(.realPart 8
-(.angle 20
-(.leaf ⟨[],[⟨0,118⟩],[⟨0,69⟩],[⟨0,191⟩]⟩)
-(.leaf ⟨[],[⟨0,137⟩],[⟨0,66⟩],[⟨0,173⟩]⟩))
-(.leaf ⟨[],[⟨0,112⟩],[⟨0,61⟩],[⟨0,199⟩]⟩))
-(.realPart 8
-(.angle 20
-(.leaf ⟨[⟨0,36⟩],[⟨0,109⟩],[⟨0,79⟩],[⟨0,171⟩]⟩)
-(.leaf ⟨[⟨0,48⟩],[⟨0,125⟩],[⟨0,75⟩],[⟨0,156⟩]⟩))
-(.leaf ⟨[⟨0,30⟩],[⟨0,105⟩],[⟨0,77⟩],[⟨0,182⟩]⟩)))
-(.imagPart 4
-(.realPart 8
-(.leaf ⟨[⟨0,37⟩],[⟨0,153⟩],[⟨0,52⟩],[⟨0,133⟩]⟩)
-(.leaf ⟨[⟨0,37⟩],[⟨0,149⟩],[⟨0,49⟩],[⟨0,163⟩]⟩))
-(.realPart 8
-(.leaf ⟨[⟨0,51⟩],[⟨0,139⟩],[⟨0,59⟩],[⟨0,124⟩]⟩)
-(.leaf ⟨[⟨0,50⟩],[⟨0,138⟩],[⟨0,62⟩],[⟨0,152⟩]⟩))))
-(.angle 24
-(.imagPart 12
-(.angle 20
-(.realPart 8
-(.leaf ⟨[⟨0,59⟩],[⟨0,98⟩],[⟨0,98⟩],[⟨0,153⟩]⟩)
-(.leaf ⟨[],[⟨0,97⟩],[⟨0,123⟩],[⟨0,181⟩]⟩))
-(.leaf ⟨[⟨0,65⟩],[⟨0,104⟩],[⟨0,84⟩],[⟨0,129⟩]⟩))
-(.angle 20
-(.leaf ⟨[⟨0,82⟩],[⟨0,72⟩],[⟨0,122⟩],[⟨0,127⟩]⟩)
-(.leaf ⟨[⟨0,86⟩],[⟨0,79⟩],[⟨0,119⟩],[⟨0,120⟩]⟩)))
-(.imagPart 12
-(.angle 28
-(.leaf ⟨[⟨0,78⟩],[⟨0,116⟩],[⟨0,79⟩],[⟨0,120⟩]⟩)
-(.leaf ⟨[⟨0,81⟩],[⟨0,121⟩],[⟨0,73⟩],[⟨0,112⟩]⟩))
-(.angle 28
-(.leaf ⟨[⟨0,88⟩],[⟨0,85⟩],[⟨0,116⟩],[⟨0,113⟩]⟩)
-(.leaf ⟨[⟨0,88⟩],[⟨0,89⟩],[⟨0,112⟩],[⟨0,106⟩]⟩)))))
-(.imagPart 8
-(.angle 24
-(.imagPart 4
-(.angle 20
-(.imagPart 2
-(.leaf ⟨[],[⟨0,94⟩],[⟨0,69⟩],[⟨0,207⟩]⟩)
-(.leaf ⟨[⟨0,34⟩],[⟨0,91⟩],[⟨0,73⟩],[⟨0,193⟩]⟩))
-(.leaf ⟨[⟨0,34⟩],[⟨0,93⟩],[⟨0,64⟩],[⟨0,190⟩]⟩))
-(.angle 20
-(.imagPart 6
-(.leaf ⟨[⟨0,35⟩],[⟨0,88⟩],[⟨0,76⟩],[⟨0,178⟩]⟩)
-(.angle 18
-(.leaf ⟨[⟨0,41⟩],[⟨0,89⟩],[⟨0,84⟩],[⟨0,167⟩]⟩)
-(.leaf ⟨[⟨0,45⟩],[⟨0,94⟩],[⟨0,87⟩],[⟨0,167⟩]⟩)))
-(.imagPart 6
-(.leaf ⟨[⟨0,41⟩],[⟨0,99⟩],[⟨0,80⟩],[⟨0,177⟩]⟩)
-(.leaf ⟨[⟨0,45⟩],[⟨0,96⟩],[⟨0,84⟩],[⟨0,162⟩]⟩))))
-(.imagPart 4
-(.realPart 24
-(.leaf ⟨[⟨0,38⟩],[⟨0,129⟩],[⟨0,53⟩],[⟨0,182⟩]⟩)
-(.leaf ⟨[⟨0,42⟩],[⟨0,108⟩],[⟨0,53⟩],[⟨0,179⟩]⟩))
-(.angle 28
-(.leaf ⟨[⟨0,44⟩],[⟨0,98⟩],[⟨0,73⟩],[⟨0,160⟩]⟩)
-(.leaf ⟨[⟨0,50⟩],[⟨0,108⟩],[⟨0,69⟩],[⟨0,152⟩]⟩))))
-(.angle 24
-(.realPart 24
-(.imagPart 12
-(.leaf ⟨[],[⟨0,86⟩],[⟨0,121⟩],[⟨0,170⟩]⟩)
-(.leaf ⟨[⟨104,231⟩],[],[⟨0,153⟩],[⟨0,143⟩]⟩))
-(.imagPart 12
-(.realPart 28
-(.angle 20
-(.leaf ⟨[⟨180,299⟩],[],[⟨0,106⟩],[⟨0,158⟩]⟩)
-(.leaf ⟨[⟨0,60⟩],[⟨0,101⟩],[⟨0,107⟩],[⟨0,153⟩]⟩))
-(.leaf ⟨[⟨0,40⟩,⟨232,305⟩],[⟨0,75⟩],[⟨0,66⟩],[⟨0,122⟩]⟩))
-(.leaf ⟨[⟨149,303⟩],[⟨0,70⟩],[⟨0,72⟩],[⟨0,88⟩]⟩)))
-(.imagPart 12
-(.angle 28
-(.imagPart 10
-(.leaf ⟨[⟨0,60⟩],[⟨0,104⟩],[⟨0,91⟩],[⟨0,144⟩]⟩)
-(.leaf ⟨[⟨0,74⟩],[⟨0,101⟩],[⟨0,95⟩],[⟨0,128⟩]⟩))
-(.leaf ⟨[⟨0,66⟩],[⟨0,103⟩],[⟨0,81⟩],[⟨0,126⟩]⟩))
-(.angle 28
-(.leaf ⟨[⟨0,101⟩],[⟨0,91⟩],[⟨0,86⟩],[⟨0,94⟩]⟩)
-(.leaf ⟨[⟨0,107⟩],[⟨0,99⟩],[⟨0,87⟩],[⟨0,92⟩]⟩))))))
-(.realPart 16
-(.imagPart 24
-(.realPart 8
-(.realPart 4
-(.angle 24
-(.leaf ⟨[],[],[⟨0,304⟩],[⟨0,87⟩]⟩)
-(.leaf ⟨[],[],[⟨0,336⟩],[⟨0,73⟩]⟩))
-(.angle 24
-(.leaf ⟨[],[],[⟨0,290⟩],[⟨0,94⟩]⟩)
-(.leaf ⟨[],[],[⟨0,313⟩],[⟨0,79⟩]⟩)))
-(.angle 24
-(.leaf ⟨[⟨0,54⟩],[],[⟨0,237⟩],[⟨0,97⟩]⟩)
-(.leaf ⟨[⟨0,106⟩],[],[⟨0,250⟩],[⟨0,80⟩]⟩)))
-(.realPart 8
-(.angle 24
-(.leaf ⟨[],[],[⟨0,327⟩],[⟨0,58⟩]⟩)
-(.leaf ⟨[],[],[⟨0,348⟩],[⟨0,46⟩]⟩))
-(.angle 24
-(.imagPart 28
-(.angle 20
-(.leaf ⟨[⟨27,123⟩],[],[⟨0,293⟩],[]⟩)
-(.leaf ⟨[⟨1,149⟩],[],[⟨0,293⟩],[]⟩))
-(.imagPart 30
-(.leaf ⟨[],[],[⟨0,306⟩],[⟨0,70⟩]⟩)
-(.leaf ⟨[],[],[⟨0,313⟩],[⟨0,60⟩]⟩)))
-(.realPart 12
-(.imagPart 28
-(.leaf ⟨[⟨5,134⟩],[],[⟨0,325⟩],[]⟩)
-(.leaf ⟨[],[],[⟨0,336⟩],[⟨0,46⟩]⟩))
-(.leaf ⟨[⟨20,131⟩],[],[⟨0,268⟩],[]⟩)))))
-(.realPart 24
-(.imagPart 24
-(.leaf ⟨[⟨0,245⟩],[],[⟨0,109⟩],[⟨0,40⟩]⟩)
-(.angle 24
-(.imagPart 28
-(.leaf ⟨[⟨0,273⟩],[],[⟨0,195⟩],[]⟩)
-(.leaf ⟨[⟨26,266⟩],[],[⟨0,206⟩],[]⟩))
-(.imagPart 28
-(.leaf ⟨[⟨0,280⟩],[],[⟨0,173⟩],[]⟩)
-(.leaf ⟨[⟨0,283⟩],[],[⟨15,167⟩],[]⟩))))
-(.imagPart 24
-(.angle 24
-(.leaf ⟨[⟨0,340⟩],[⟨0,33⟩],[],[]⟩)
-(.leaf ⟨[⟨0,316⟩],[⟨0,54⟩],[],[]⟩))
-(.imagPart 28
-(.angle 24
-(.leaf ⟨[⟨0,361⟩],[⟨0,23⟩],[],[]⟩)
-(.leaf ⟨[⟨0,363⟩],[⟨0,47⟩],[],[]⟩))
-(.angle 24
-(.realPart 28
-(.leaf ⟨[⟨0,362⟩],[],[⟨38,116⟩],[]⟩)
-(.leaf ⟨[⟨0,401⟩],[],[],[]⟩))
-(.leaf ⟨[⟨0,369⟩],[],[],[]⟩))))))))
-
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-theorem row008 : Covered 8 369 root :=
-  ⟨tree008,by decide +kernel⟩
-
-end EHP.Certificates.QuinticHalf
-
-namespace EHP.Certificates.QuinticHalf
-
-set_option maxRecDepth 60000 in
-def tree009 : Tree :=
-(.angle 16
-(.realPart 16
-(.imagPart 16
-(.imagPart 8
-(.angle 8
-(.realPart 8
-(.realPart 4
-(.angle 4
-(.imagPart 4
-(.leaf ⟨[],[],[⟨0,99⟩],[⟨0,329⟩]⟩)
-(.leaf ⟨[],[],[⟨0,117⟩],[⟨0,302⟩]⟩))
-(.imagPart 4
-(.leaf ⟨[],[],[⟨0,97⟩],[⟨0,307⟩]⟩)
-(.leaf ⟨[],[⟨0,44⟩],[⟨0,114⟩],[⟨0,278⟩]⟩)))
-(.angle 4
-(.imagPart 4
-(.leaf ⟨[],[],[⟨0,99⟩],[⟨0,321⟩]⟩)
-(.leaf ⟨[],[],[⟨0,121⟩],[⟨0,297⟩]⟩))
-(.leaf ⟨[⟨0,5⟩],[⟨0,32⟩],[⟨0,91⟩],[⟨0,273⟩]⟩)))
-(.imagPart 4
-(.angle 4
-(.realPart 12
-(.leaf ⟨[],[],[⟨0,103⟩],[⟨0,311⟩]⟩)
-(.leaf ⟨[],[],[⟨0,108⟩],[⟨0,298⟩]⟩))
-(.leaf ⟨[],[⟨0,46⟩],[⟨0,97⟩],[⟨0,275⟩]⟩))
-(.angle 4
-(.realPart 12
-(.leaf ⟨[],[],[⟨0,128⟩],[⟨0,288⟩]⟩)
-(.leaf ⟨[],[],[⟨0,135⟩],[⟨0,276⟩]⟩))
-(.leaf ⟨[],[⟨0,42⟩],[⟨0,119⟩],[⟨0,252⟩]⟩))))
-(.realPart 8
-(.imagPart 4
-(.angle 12
-(.leaf ⟨[],[⟨0,76⟩],[⟨0,83⟩],[⟨0,249⟩]⟩)
-(.leaf ⟨[],[⟨0,101⟩],[⟨0,80⟩],[⟨0,226⟩]⟩))
-(.angle 12
-(.leaf ⟨[⟨0,17⟩],[⟨0,71⟩],[⟨0,98⟩],[⟨0,222⟩]⟩)
-(.leaf ⟨[⟨0,29⟩],[⟨0,94⟩],[⟨0,94⟩],[⟨0,202⟩]⟩)))
-(.imagPart 4
-(.leaf ⟨[],[⟨0,72⟩],[⟨0,83⟩],[⟨0,244⟩]⟩)
-(.leaf ⟨[⟨0,13⟩],[⟨0,68⟩],[⟨0,104⟩],[⟨0,223⟩]⟩))))
-(.angle 8
-(.realPart 8
-(.imagPart 12
-(.realPart 4
-(.realPart 2
-(.leaf ⟨[],[],[⟨0,148⟩],[⟨0,270⟩]⟩)
-(.leaf ⟨[],[],[⟨0,151⟩],[⟨0,270⟩]⟩))
-(.angle 4
-(.leaf ⟨[],[],[⟨0,155⟩],[⟨0,270⟩]⟩)
-(.leaf ⟨[],[],[⟨0,153⟩],[⟨0,252⟩]⟩)))
-(.angle 4
-(.leaf ⟨[⟨60,159⟩],[],[⟨0,165⟩],[⟨0,199⟩]⟩)
-(.leaf ⟨[⟨69,151⟩],[],[⟨0,165⟩],[⟨0,185⟩]⟩)))
-(.angle 4
-(.leaf ⟨[⟨117,184⟩],[],[⟨0,151⟩],[⟨0,215⟩]⟩)
-(.imagPart 12
-(.leaf ⟨[],[⟨0,39⟩],[⟨0,153⟩],[⟨0,229⟩]⟩)
-(.leaf ⟨[],[],[⟨0,197⟩],[⟨0,206⟩]⟩))))
-(.imagPart 12
-(.realPart 8
-(.angle 12
-(.leaf ⟨[⟨0,25⟩],[⟨0,65⟩],[⟨0,121⟩],[⟨0,196⟩]⟩)
-(.leaf ⟨[⟨0,46⟩],[⟨0,85⟩],[⟨0,117⟩],[⟨0,180⟩]⟩))
-(.leaf ⟨[],[⟨0,64⟩],[⟨0,139⟩],[⟨0,203⟩]⟩))
-(.angle 12
-(.leaf ⟨[⟨0,104⟩],[],[⟨0,143⟩],[⟨0,153⟩]⟩)
-(.leaf ⟨[⟨0,104⟩],[⟨0,67⟩],[⟨0,142⟩],[⟨0,146⟩]⟩)))))
-(.realPart 8
-(.imagPart 24
-(.realPart 4
-(.imagPart 20
-(.angle 8
-(.leaf ⟨[],[],[⟨0,255⟩],[⟨0,172⟩]⟩)
-(.leaf ⟨[],[],[⟨0,284⟩],[⟨0,147⟩]⟩))
-(.angle 8
-(.leaf ⟨[],[],[⟨0,291⟩],[⟨0,133⟩]⟩)
-(.leaf ⟨[],[],[⟨0,319⟩],[⟨0,118⟩]⟩)))
-(.imagPart 20
-(.leaf ⟨[],[],[⟨0,249⟩],[⟨0,157⟩]⟩)
-(.leaf ⟨[],[],[⟨0,280⟩],[⟨0,122⟩]⟩)))
-(.realPart 4
-(.angle 8
-(.leaf ⟨[],[],[⟨0,320⟩],[⟨0,87⟩]⟩)
-(.leaf ⟨[],[],[⟨0,347⟩],[⟨0,78⟩]⟩))
-(.imagPart 28
-(.leaf ⟨[],[],[⟨0,307⟩],[⟨0,98⟩]⟩)
-(.leaf ⟨[],[],[⟨0,331⟩],[⟨0,81⟩]⟩))))
-(.imagPart 24
-(.realPart 12
-(.imagPart 20
-(.leaf ⟨[],[],[⟨0,245⟩],[⟨0,167⟩]⟩)
-(.leaf ⟨[],[],[⟨0,271⟩],[⟨0,131⟩]⟩))
-(.leaf ⟨[⟨117,215⟩],[],[⟨0,233⟩],[⟨0,133⟩]⟩))
-(.imagPart 28
-(.angle 8
-(.realPart 12
-(.leaf ⟨[],[],[⟨0,299⟩],[⟨0,121⟩]⟩)
-(.leaf ⟨[],[],[⟨0,284⟩],[⟨0,125⟩]⟩))
-(.realPart 12
-(.leaf ⟨[],[],[⟨0,315⟩],[⟨0,109⟩]⟩)
-(.leaf ⟨[⟨88,213⟩],[],[⟨0,293⟩],[]⟩)))
-(.angle 8
-(.realPart 12
-(.leaf ⟨[],[],[⟨0,322⟩],[⟨0,99⟩]⟩)
-(.leaf ⟨[],[],[⟨0,306⟩],[⟨0,103⟩]⟩))
-(.leaf ⟨[],[],[⟨0,312⟩],[⟨0,87⟩]⟩))))))
-(.imagPart 16
-(.realPart 24
-(.imagPart 8
-(.angle 8
-(.imagPart 4
-(.angle 4
-(.imagPart 2
-(.leaf ⟨[⟨177,230⟩],[],[⟨0,100⟩],[⟨0,269⟩]⟩)
-(.leaf ⟨[⟨143,256⟩],[],[⟨0,109⟩],[⟨0,257⟩]⟩))
-(.leaf ⟨[⟨0,11⟩],[⟨0,44⟩],[⟨0,99⟩],[⟨0,254⟩]⟩))
-(.imagPart 6
-(.leaf ⟨[⟨183,232⟩],[],[⟨0,116⟩],[⟨0,239⟩]⟩)
-(.leaf ⟨[⟨145,260⟩],[],[⟨0,127⟩],[⟨0,228⟩]⟩)))
-(.imagPart 4
-(.leaf ⟨[⟨0,15⟩],[⟨0,65⟩],[⟨0,91⟩],[⟨0,241⟩]⟩)
-(.leaf ⟨[⟨0,14⟩],[⟨0,60⟩],[⟨0,112⟩],[⟨0,217⟩]⟩)))
-(.angle 8
-(.leaf ⟨[⟨136,262⟩],[],[⟨0,134⟩],[⟨0,182⟩]⟩)
-(.realPart 20
-(.leaf ⟨[⟨195,216⟩],[⟨0,48⟩],[⟨0,155⟩],[⟨0,188⟩]⟩)
-(.leaf ⟨[⟨172,280⟩],[],[⟨0,132⟩],[⟨0,168⟩]⟩))))
-(.imagPart 8
-(.angle 8
-(.imagPart 4
-(.realPart 28
-(.angle 4
-(.leaf ⟨[⟨156,331⟩],[],[],[⟨0,230⟩]⟩)
-(.leaf ⟨[⟨207,302⟩],[],[⟨0,83⟩],[⟨0,229⟩]⟩))
-(.leaf ⟨[⟨195,352⟩],[],[⟨0,53⟩],[⟨0,192⟩]⟩))
-(.angle 4
-(.leaf ⟨[⟨123,347⟩],[],[⟨0,66⟩],[⟨0,172⟩]⟩)
-(.leaf ⟨[⟨165,328⟩],[],[⟨0,71⟩],[⟨0,173⟩]⟩)))
-(.imagPart 4
-(.angle 12
-(.realPart 28
-(.leaf ⟨[⟨0,23⟩],[⟨0,68⟩],[⟨0,86⟩],[⟨0,228⟩]⟩)
-(.leaf ⟨[⟨241,319⟩],[⟨0,66⟩],[⟨0,67⟩],[⟨0,202⟩]⟩))
-(.imagPart 2
-(.leaf ⟨[⟨0,37⟩],[⟨0,95⟩],[⟨0,77⟩],[⟨0,216⟩]⟩)
-(.leaf ⟨[⟨0,36⟩],[⟨0,91⟩],[⟨0,81⟩],[⟨0,202⟩]⟩)))
-(.realPart 28
-(.angle 12
-(.leaf ⟨[⟨187,315⟩],[],[⟨0,100⟩],[⟨0,202⟩]⟩)
-(.leaf ⟨[⟨231,280⟩],[⟨0,82⟩],[⟨0,103⟩],[⟨0,199⟩]⟩))
-(.leaf ⟨[⟨0,16⟩,⟨227,329⟩],[⟨0,54⟩],[⟨0,70⟩],[⟨0,167⟩]⟩))))
-(.angle 8
-(.leaf ⟨[⟨127,347⟩],[],[⟨0,78⟩],[⟨0,120⟩]⟩)
-(.realPart 28
-(.leaf ⟨[⟨168,324⟩],[],[⟨0,105⟩],[⟨0,143⟩]⟩)
-(.leaf ⟨[⟨168,363⟩],[⟨0,38⟩],[⟨0,72⟩],[⟨0,111⟩]⟩)))))
-(.imagPart 24
-(.realPart 24
-(.leaf ⟨[⟨79,279⟩],[],[⟨0,169⟩],[⟨0,101⟩]⟩)
-(.angle 8
-(.leaf ⟨[⟨61,365⟩],[],[⟨0,106⟩],[]⟩)
-(.leaf ⟨[⟨0,312⟩,⟨312,365⟩],[],[⟨0,79⟩],[]⟩)))
-(.realPart 24
-(.imagPart 28
-(.leaf ⟨[⟨121,263⟩],[],[⟨0,211⟩],[⟨0,75⟩]⟩)
-(.angle 8
-(.leaf ⟨[⟨160,240⟩],[],[⟨0,251⟩],[⟨0,80⟩]⟩)
-(.leaf ⟨[⟨97,263⟩],[],[⟨0,241⟩],[]⟩)))
-(.imagPart 28
-(.angle 8
-(.leaf ⟨[⟨89,358⟩],[],[⟨0,150⟩],[]⟩)
-(.leaf ⟨[⟨1,366⟩],[],[⟨0,112⟩],[]⟩))
-(.angle 8
-(.leaf ⟨[⟨125,346⟩],[],[⟨0,171⟩],[⟨0,28⟩]⟩)
-(.leaf ⟨[⟨54,360⟩],[],[⟨20,118⟩],[]⟩)))))))
-(.imagPart 16
-(.realPart 16
-(.imagPart 8
-(.angle 24
-(.imagPart 4
-(.realPart 8
-(.angle 20
-(.leaf ⟨[],[⟨0,123⟩],[⟨0,76⟩],[⟨0,204⟩]⟩)
-(.leaf ⟨[],[⟨0,142⟩],[⟨0,73⟩],[⟨0,185⟩]⟩))
-(.leaf ⟨[⟨0,26⟩],[⟨0,117⟩],[⟨0,69⟩],[⟨0,208⟩]⟩))
-(.realPart 8
-(.angle 20
-(.leaf ⟨[⟨0,42⟩],[⟨0,113⟩],[⟨0,89⟩],[⟨0,185⟩]⟩)
-(.leaf ⟨[⟨0,56⟩],[⟨0,130⟩],[⟨0,84⟩],[⟨0,169⟩]⟩))
-(.leaf ⟨[⟨0,34⟩],[⟨0,110⟩],[⟨0,88⟩],[⟨0,192⟩]⟩)))
-(.imagPart 4
-(.realPart 8
-(.leaf ⟨[⟨0,43⟩],[⟨0,158⟩],[⟨0,57⟩],[⟨0,144⟩]⟩)
-(.leaf ⟨[⟨0,43⟩],[⟨0,155⟩],[⟨0,56⟩],[⟨0,172⟩]⟩))
-(.realPart 8
-(.leaf ⟨[⟨0,60⟩],[⟨0,144⟩],[⟨0,65⟩],[⟨0,134⟩]⟩)
-(.leaf ⟨[⟨0,58⟩],[⟨0,144⟩],[⟨0,70⟩],[⟨0,161⟩]⟩))))
-(.angle 24
-(.imagPart 12
-(.angle 20
-(.leaf ⟨[⟨0,59⟩],[⟨0,95⟩],[⟨0,102⟩],[⟨0,150⟩]⟩)
-(.leaf ⟨[⟨0,77⟩],[⟨0,110⟩],[⟨0,96⟩],[⟨0,140⟩]⟩))
-(.angle 20
-(.leaf ⟨[⟨0,104⟩],[⟨0,78⟩],[⟨0,140⟩],[⟨0,138⟩]⟩)
-(.leaf ⟨[⟨0,105⟩],[⟨0,86⟩],[⟨0,138⟩],[⟨0,131⟩]⟩)))
-(.imagPart 12
-(.angle 28
-(.leaf ⟨[⟨0,92⟩],[⟨0,122⟩],[⟨0,90⟩],[⟨0,131⟩]⟩)
-(.leaf ⟨[⟨0,95⟩],[⟨0,129⟩],[⟨0,84⟩],[⟨0,122⟩]⟩))
-(.angle 28
-(.leaf ⟨[⟨0,106⟩],[⟨0,93⟩],[⟨0,135⟩],[⟨0,123⟩]⟩)
-(.leaf ⟨[⟨0,106⟩],[⟨0,99⟩],[⟨0,133⟩],[⟨0,116⟩]⟩)))))
-(.imagPart 8
-(.angle 24
-(.imagPart 4
-(.angle 20
-(.imagPart 2
-(.leaf ⟨[⟨0,36⟩],[⟨0,100⟩],[⟨0,81⟩],[⟨0,215⟩]⟩)
-(.leaf ⟨[⟨0,37⟩],[⟨0,97⟩],[⟨0,85⟩],[⟨0,201⟩]⟩))
-(.leaf ⟨[⟨0,38⟩],[⟨0,100⟩],[⟨0,75⟩],[⟨0,197⟩]⟩))
-(.angle 20
-(.imagPart 6
-(.leaf ⟨[⟨0,38⟩],[⟨0,94⟩],[⟨0,90⟩],[⟨0,187⟩]⟩)
-(.leaf ⟨[⟨0,42⟩],[⟨0,91⟩],[⟨0,95⟩],[⟨0,173⟩]⟩))
-(.imagPart 6
-(.leaf ⟨[⟨0,46⟩],[⟨0,106⟩],[⟨0,93⟩],[⟨0,185⟩]⟩)
-(.leaf ⟨[⟨0,51⟩],[⟨0,104⟩],[⟨0,98⟩],[⟨0,171⟩]⟩))))
-(.imagPart 4
-(.realPart 24
-(.leaf ⟨[⟨0,42⟩],[⟨0,137⟩],[⟨0,61⟩],[⟨0,189⟩]⟩)
-(.leaf ⟨[⟨0,46⟩],[⟨0,116⟩],[⟨0,62⟩],[⟨0,185⟩]⟩))
-(.angle 28
-(.leaf ⟨[⟨0,50⟩],[⟨0,107⟩],[⟨0,86⟩],[⟨0,167⟩]⟩)
-(.leaf ⟨[⟨0,57⟩],[⟨0,118⟩],[⟨0,80⟩],[⟨0,159⟩]⟩))))
-(.angle 24
-(.imagPart 12
-(.angle 20
-(.realPart 24
-(.leaf ⟨[],[⟨0,95⟩],[⟨0,149⟩],[⟨0,187⟩]⟩)
-(.leaf ⟨[⟨0,50⟩,⟨209,286⟩],[⟨0,84⟩],[⟨0,92⟩],[⟨0,143⟩]⟩))
-(.imagPart 10
-(.leaf ⟨[⟨0,60⟩],[⟨0,101⟩],[⟨0,104⟩],[⟨0,156⟩]⟩)
-(.leaf ⟨[⟨0,76⟩],[⟨0,99⟩],[⟨0,109⟩],[⟨0,141⟩]⟩)))
-(.realPart 24
-(.leaf ⟨[⟨104,251⟩],[],[⟨0,169⟩],[⟨0,152⟩]⟩)
-(.leaf ⟨[⟨0,81⟩,⟨128,318⟩],[],[⟨0,92⟩],[⟨0,103⟩]⟩)))
-(.imagPart 12
-(.angle 28
-(.leaf ⟨[⟨0,68⟩],[⟨0,102⟩],[⟨0,96⟩],[⟨0,138⟩]⟩)
-(.leaf ⟨[⟨0,76⟩],[⟨0,112⟩],[⟨0,96⟩],[⟨0,134⟩]⟩))
-(.realPart 24
-(.leaf ⟨[⟨0,223⟩],[],[⟨0,170⟩],[⟨0,135⟩]⟩)
-(.leaf ⟨[⟨0,119⟩],[⟨0,98⟩],[⟨0,89⟩],[⟨0,95⟩]⟩))))))
-(.realPart 16
-(.imagPart 24
-(.realPart 8
-(.realPart 4
-(.angle 24
-(.leaf ⟨[],[],[⟨0,316⟩],[⟨0,97⟩]⟩)
-(.leaf ⟨[],[],[⟨0,346⟩],[⟨0,82⟩]⟩))
-(.angle 24
-(.leaf ⟨[],[],[⟨0,301⟩],[⟨0,105⟩]⟩)
-(.leaf ⟨[],[],[⟨0,323⟩],[⟨0,88⟩]⟩)))
-(.angle 24
-(.leaf ⟨[⟨0,92⟩],[],[⟨0,250⟩],[⟨0,107⟩]⟩)
-(.leaf ⟨[⟨0,136⟩],[],[⟨0,263⟩],[]⟩)))
-(.realPart 8
-(.angle 24
-(.leaf ⟨[],[],[⟨0,336⟩],[⟨0,66⟩]⟩)
-(.leaf ⟨[],[],[⟨0,356⟩],[⟨0,53⟩]⟩))
-(.angle 24
-(.imagPart 28
-(.leaf ⟨[⟨57,97⟩],[],[⟨0,296⟩],[⟨0,88⟩]⟩)
-(.realPart 12
-(.leaf ⟨[],[],[⟨0,345⟩],[⟨0,75⟩]⟩)
-(.leaf ⟨[⟨62,203⟩],[],[⟨0,311⟩],[]⟩)))
-(.imagPart 28
-(.leaf ⟨[⟨0,169⟩],[],[⟨0,296⟩],[]⟩)
-(.leaf ⟨[⟨60,129⟩],[],[⟨0,306⟩],[⟨0,45⟩]⟩)))))
-(.imagPart 24
-(.realPart 24
-(.leaf ⟨[⟨0,259⟩],[],[⟨0,132⟩],[⟨0,52⟩]⟩)
-(.realPart 28
-(.leaf ⟨[⟨0,338⟩],[⟨0,32⟩],[⟨0,57⟩],[]⟩)
-(.angle 24
-(.leaf ⟨[⟨0,388⟩],[],[⟨0,44⟩],[]⟩)
-(.leaf ⟨[⟨0,370⟩],[⟨0,64⟩],[],[]⟩))))
-(.realPart 24
-(.angle 24
-(.leaf ⟨[⟨16,244⟩],[],[⟨0,186⟩],[]⟩)
-(.leaf ⟨[⟨0,267⟩],[],[⟨0,137⟩],[]⟩))
-(.angle 24
-(.realPart 28
-(.leaf ⟨[⟨0,356⟩],[],[⟨1,101⟩],[]⟩)
-(.leaf ⟨[⟨0,398⟩],[⟨0,16⟩],[],[]⟩))
-(.leaf ⟨[⟨0,363⟩],[⟨0,36⟩],[],[]⟩)))))))
-
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-theorem row009 : Covered 9 399 root :=
-  ⟨tree009,by decide +kernel⟩
-
-end EHP.Certificates.QuinticHalf
-
-namespace EHP.Certificates.QuinticHalf
-
-set_option maxRecDepth 60000 in
-def tree010 : Tree :=
-(.angle 16
-(.imagPart 16
-(.realPart 16
-(.imagPart 8
-(.angle 8
-(.realPart 8
-(.realPart 4
-(.angle 4
-(.imagPart 4
-(.leaf ⟨[],[],[⟨0,109⟩],[⟨0,336⟩]⟩)
-(.leaf ⟨[],[],[⟨0,129⟩],[⟨0,311⟩]⟩))
-(.imagPart 4
-(.leaf ⟨[],[⟨0,50⟩],[⟨0,106⟩],[⟨0,315⟩]⟩)
-(.leaf ⟨[],[⟨0,46⟩],[⟨0,126⟩],[⟨0,288⟩]⟩)))
-(.angle 4
-(.imagPart 4
-(.leaf ⟨[],[],[⟨0,111⟩],[⟨0,328⟩]⟩)
-(.leaf ⟨[],[],[⟨0,135⟩],[⟨0,304⟩]⟩))
-(.imagPart 4
-(.leaf ⟨[],[⟨0,50⟩],[⟨0,107⟩],[⟨0,310⟩]⟩)
-(.leaf ⟨[],[⟨0,46⟩],[⟨0,131⟩],[⟨0,287⟩]⟩))))
-(.imagPart 4
-(.angle 4
-(.realPart 12
-(.leaf ⟨[],[],[⟨0,116⟩],[⟨0,317⟩]⟩)
-(.imagPart 2
-(.leaf ⟨[],[],[⟨0,128⟩],[⟨0,316⟩]⟩)
-(.leaf ⟨[],[],[⟨0,141⟩],[⟨0,305⟩]⟩)))
-(.leaf ⟨[],[⟨0,48⟩],[⟨0,108⟩],[⟨0,283⟩]⟩))
-(.angle 4
-(.imagPart 6
-(.leaf ⟨[⟨133,192⟩],[],[⟨0,142⟩],[⟨0,285⟩]⟩)
-(.leaf ⟨[],[],[⟨0,157⟩],[⟨0,274⟩]⟩))
-(.leaf ⟨[],[⟨0,44⟩],[⟨0,133⟩],[⟨0,261⟩]⟩))))
-(.realPart 8
-(.imagPart 4
-(.angle 12
-(.leaf ⟨[],[⟨0,79⟩],[⟨0,92⟩],[⟨0,261⟩]⟩)
-(.leaf ⟨[],[⟨0,105⟩],[⟨0,88⟩],[⟨0,238⟩]⟩))
-(.angle 12
-(.leaf ⟨[⟨0,19⟩],[⟨0,74⟩],[⟨0,109⟩],[⟨0,235⟩]⟩)
-(.leaf ⟨[⟨0,33⟩],[⟨0,97⟩],[⟨0,104⟩],[⟨0,215⟩]⟩)))
-(.imagPart 4
-(.leaf ⟨[⟨0,13⟩],[⟨0,76⟩],[⟨0,93⟩],[⟨0,252⟩]⟩)
-(.leaf ⟨[⟨0,14⟩],[⟨0,71⟩],[⟨0,116⟩],[⟨0,232⟩]⟩))))
-(.angle 8
-(.imagPart 12
-(.realPart 8
-(.realPart 4
-(.angle 4
-(.leaf ⟨[],[],[⟨0,161⟩],[⟨0,283⟩]⟩)
-(.leaf ⟨[],[⟨0,43⟩],[⟨0,158⟩],[⟨0,260⟩]⟩))
-(.angle 4
-(.leaf ⟨[],[],[⟨0,173⟩],[⟨0,280⟩]⟩)
-(.leaf ⟨[],[],[⟨0,172⟩],[⟨0,262⟩]⟩)))
-(.leaf ⟨[⟨140,192⟩],[],[⟨0,162⟩],[⟨0,238⟩]⟩))
-(.angle 4
-(.leaf ⟨[⟨57,176⟩],[],[⟨0,159⟩],[⟨0,183⟩]⟩)
-(.leaf ⟨[⟨68,165⟩],[],[⟨0,159⟩],[⟨0,174⟩]⟩)))
-(.imagPart 12
-(.realPart 8
-(.angle 12
-(.leaf ⟨[⟨0,29⟩],[⟨0,68⟩],[⟨0,136⟩],[⟨0,209⟩]⟩)
-(.leaf ⟨[⟨0,54⟩],[⟨0,88⟩],[⟨0,131⟩],[⟨0,193⟩]⟩))
-(.leaf ⟨[],[⟨0,67⟩],[⟨0,155⟩],[⟨0,212⟩]⟩))
-(.angle 12
-(.leaf ⟨[⟨0,130⟩],[],[⟨0,159⟩],[⟨0,165⟩]⟩)
-(.leaf ⟨[⟨0,133⟩],[],[⟨0,158⟩],[⟨0,157⟩]⟩)))))
-(.realPart 24
-(.imagPart 8
-(.angle 8
-(.imagPart 4
-(.angle 4
-(.imagPart 2
-(.leaf ⟨[⟨157,259⟩],[],[⟨0,112⟩],[⟨0,276⟩]⟩)
-(.leaf ⟨[⟨133,274⟩],[],[⟨0,121⟩],[⟨0,265⟩]⟩))
-(.imagPart 2
-(.leaf ⟨[],[⟨0,56⟩],[⟨0,116⟩],[⟨0,273⟩]⟩)
-(.leaf ⟨[],[⟨0,54⟩],[⟨0,125⟩],[⟨0,261⟩]⟩)))
-(.realPart 20
-(.leaf ⟨[⟨170,254⟩],[],[⟨0,140⟩],[⟨0,259⟩]⟩)
-(.leaf ⟨[⟨158,304⟩],[],[⟨0,124⟩],[⟨0,236⟩]⟩)))
-(.imagPart 4
-(.leaf ⟨[⟨0,15⟩],[⟨0,68⟩],[⟨0,103⟩],[⟨0,247⟩]⟩)
-(.leaf ⟨[⟨0,16⟩],[⟨0,64⟩],[⟨0,125⟩],[⟨0,224⟩]⟩)))
-(.realPart 20
-(.angle 8
-(.leaf ⟨[⟨121,284⟩],[],[⟨0,167⟩],[⟨0,214⟩]⟩)
-(.leaf ⟨[⟨169,250⟩],[],[⟨0,169⟩],[⟨0,196⟩]⟩))
-(.leaf ⟨[⟨175,292⟩],[],[⟨0,136⟩],[⟨0,177⟩]⟩)))
-(.imagPart 8
-(.angle 8
-(.imagPart 4
-(.realPart 28
-(.leaf ⟨[⟨200,318⟩],[],[⟨0,88⟩],[⟨0,233⟩]⟩)
-(.leaf ⟨[⟨188,365⟩],[],[⟨0,66⟩],[⟨0,203⟩]⟩))
-(.leaf ⟨[⟨161,340⟩],[],[⟨0,78⟩],[⟨0,179⟩]⟩))
-(.imagPart 4
-(.angle 12
-(.realPart 28
-(.imagPart 2
-(.leaf ⟨[⟨215,306⟩],[],[⟨0,103⟩],[⟨0,247⟩]⟩)
-(.leaf ⟨[⟨186,325⟩],[],[⟨0,111⟩],[⟨0,235⟩]⟩))
-(.leaf ⟨[⟨226,339⟩],[⟨0,69⟩],[⟨0,79⟩],[⟨0,211⟩]⟩))
-(.imagPart 2
-(.leaf ⟨[⟨0,38⟩],[⟨0,99⟩],[⟨0,89⟩],[⟨0,223⟩]⟩)
-(.leaf ⟨[⟨0,37⟩],[⟨0,95⟩],[⟨0,94⟩],[⟨0,210⟩]⟩)))
-(.realPart 28
-(.leaf ⟨[⟨231,293⟩],[⟨0,61⟩],[⟨0,106⟩],[⟨0,203⟩]⟩)
-(.leaf ⟨[⟨216,345⟩],[⟨0,57⟩],[⟨0,83⟩],[⟨0,177⟩]⟩))))
-(.angle 8
-(.leaf ⟨[⟨122,358⟩],[],[⟨0,94⟩],[⟨0,135⟩]⟩)
-(.realPart 28
-(.leaf ⟨[⟨161,336⟩],[],[⟨0,119⟩],[⟨0,154⟩]⟩)
-(.leaf ⟨[⟨162,373⟩],[⟨0,42⟩],[⟨0,88⟩],[⟨0,125⟩]⟩))))))
-(.realPart 16
-(.realPart 8
-(.imagPart 24
-(.realPart 4
-(.angle 8
-(.realPart 2
-(.leaf ⟨[],[],[⟨0,295⟩],[⟨0,154⟩]⟩)
-(.leaf ⟨[],[],[⟨0,291⟩],[⟨0,158⟩]⟩))
-(.imagPart 20
-(.leaf ⟨[],[],[⟨0,297⟩],[⟨0,160⟩]⟩)
-(.leaf ⟨[],[],[⟨0,328⟩],[⟨0,130⟩]⟩)))
-(.imagPart 20
-(.leaf ⟨[],[],[⟨0,260⟩],[⟨0,170⟩]⟩)
-(.angle 8
-(.leaf ⟨[],[],[⟨0,294⟩],[⟨0,157⟩]⟩)
-(.leaf ⟨[],[],[⟨0,315⟩],[⟨0,139⟩]⟩))))
-(.realPart 4
-(.angle 8
-(.imagPart 28
-(.leaf ⟨[],[],[⟨0,328⟩],[⟨0,119⟩]⟩)
-(.leaf ⟨[],[],[⟨0,353⟩],[⟨0,100⟩]⟩))
-(.leaf ⟨[],[],[⟨0,354⟩],[⟨0,86⟩]⟩))
-(.imagPart 28
-(.angle 8
-(.leaf ⟨[],[],[⟨0,318⟩],[⟨0,126⟩]⟩)
-(.leaf ⟨[],[],[⟨0,339⟩],[⟨0,115⟩]⟩))
-(.angle 8
-(.leaf ⟨[],[],[⟨0,341⟩],[⟨0,105⟩]⟩)
-(.leaf ⟨[],[],[⟨0,361⟩],[⟨0,97⟩]⟩)))))
-(.imagPart 24
-(.realPart 12
-(.imagPart 20
-(.leaf ⟨[],[],[⟨0,254⟩],[⟨0,178⟩]⟩)
-(.angle 8
-(.leaf ⟨[],[],[⟨0,283⟩],[⟨0,166⟩]⟩)
-(.leaf ⟨[⟨1,197⟩],[],[⟨0,300⟩],[]⟩)))
-(.leaf ⟨[⟨104,236⟩],[],[⟨0,242⟩],[⟨0,143⟩]⟩))
-(.imagPart 28
-(.angle 8
-(.angle 4
-(.leaf ⟨[⟨131,176⟩],[],[⟨0,284⟩],[⟨0,136⟩]⟩)
-(.leaf ⟨[⟨116,175⟩],[],[⟨0,293⟩],[⟨0,131⟩]⟩))
-(.angle 12
-(.leaf ⟨[⟨63,181⟩],[],[⟨0,300⟩],[⟨0,126⟩]⟩)
-(.leaf ⟨[⟨6,189⟩],[],[⟨0,307⟩],[]⟩)))
-(.angle 8
-(.imagPart 30
-(.angle 4
-(.leaf ⟨[],[],[⟨0,307⟩],[⟨0,129⟩]⟩)
-(.leaf ⟨[],[],[⟨0,315⟩],[⟨0,125⟩]⟩))
-(.leaf ⟨[],[],[⟨0,317⟩],[⟨0,112⟩]⟩))
-(.imagPart 30
-(.leaf ⟨[],[],[⟨0,320⟩],[⟨0,111⟩]⟩)
-(.leaf ⟨[],[],[⟨0,329⟩],[⟨0,100⟩]⟩))))))
-(.imagPart 24
-(.realPart 24
-(.leaf ⟨[⟨74,292⟩],[],[⟨0,182⟩],[⟨0,112⟩]⟩)
-(.leaf ⟨[⟨68,369⟩],[],[⟨0,95⟩],[⟨0,51⟩]⟩))
-(.realPart 24
-(.imagPart 28
-(.leaf ⟨[⟨113,279⟩],[],[⟨0,222⟩],[⟨0,87⟩]⟩)
-(.angle 8
-(.leaf ⟨[⟨142,265⟩],[],[⟨0,260⟩],[⟨0,91⟩]⟩)
-(.leaf ⟨[⟨80,280⟩],[],[⟨0,252⟩],[]⟩)))
-(.angle 8
-(.imagPart 28
-(.leaf ⟨[⟨85,368⟩],[],[⟨0,167⟩],[]⟩)
-(.leaf ⟨[⟨118,357⟩],[],[⟨0,187⟩],[⟨0,43⟩]⟩))
-(.imagPart 28
-(.leaf ⟨[⟨0,375⟩],[],[⟨0,139⟩],[]⟩)
-(.leaf ⟨[⟨42,370⟩],[],[⟨0,150⟩],[]⟩)))))))
-(.imagPart 16
-(.realPart 16
-(.imagPart 8
-(.angle 24
-(.imagPart 4
-(.realPart 8
-(.angle 20
-(.leaf ⟨[⟨0,35⟩],[⟨0,127⟩],[⟨0,84⟩],[⟨0,216⟩]⟩)
-(.leaf ⟨[⟨0,47⟩],[⟨0,146⟩],[⟨0,79⟩],[⟨0,197⟩]⟩))
-(.leaf ⟨[⟨0,29⟩],[⟨0,122⟩],[⟨0,78⟩],[⟨0,217⟩]⟩))
-(.realPart 8
-(.angle 20
-(.leaf ⟨[⟨0,48⟩],[⟨0,117⟩],[⟨0,99⟩],[⟨0,197⟩]⟩)
-(.leaf ⟨[⟨0,64⟩],[⟨0,134⟩],[⟨0,93⟩],[⟨0,180⟩]⟩))
-(.leaf ⟨[⟨0,38⟩],[⟨0,114⟩],[⟨0,99⟩],[⟨0,201⟩]⟩)))
-(.imagPart 4
-(.realPart 8
-(.angle 28
-(.leaf ⟨[⟨0,58⟩],[⟨0,163⟩],[⟨0,74⟩],[⟨0,179⟩]⟩)
-(.leaf ⟨[⟨0,69⟩],[⟨0,178⟩],[⟨0,69⟩],[⟨0,162⟩]⟩))
-(.leaf ⟨[⟨0,48⟩],[⟨0,160⟩],[⟨0,62⟩],[⟨0,180⟩]⟩))
-(.angle 28
-(.leaf ⟨[⟨0,68⟩],[⟨0,139⟩],[⟨0,78⟩],[⟨0,149⟩]⟩)
-(.leaf ⟨[⟨0,80⟩],[⟨0,152⟩],[⟨0,71⟩],[⟨0,138⟩]⟩))))
-(.angle 24
-(.imagPart 12
-(.angle 20
-(.leaf ⟨[⟨0,70⟩],[⟨0,100⟩],[⟨0,115⟩],[⟨0,161⟩]⟩)
-(.leaf ⟨[⟨0,91⟩],[⟨0,115⟩],[⟨0,109⟩],[⟨0,151⟩]⟩))
-(.leaf ⟨[⟨0,84⟩],[⟨0,77⟩],[⟨0,143⟩],[⟨0,138⟩]⟩))
-(.imagPart 12
-(.angle 28
-(.leaf ⟨[⟨0,107⟩],[⟨0,127⟩],[⟨0,102⟩],[⟨0,141⟩]⟩)
-(.leaf ⟨[⟨0,110⟩],[⟨0,135⟩],[⟨0,95⟩],[⟨0,131⟩]⟩))
-(.leaf ⟨[⟨0,100⟩],[⟨0,94⟩],[⟨0,134⟩],[⟨0,120⟩]⟩))))
-(.imagPart 8
-(.angle 24
-(.imagPart 4
-(.angle 20
-(.imagPart 2
-(.leaf ⟨[⟨0,39⟩],[⟨0,106⟩],[⟨0,93⟩],[⟨0,221⟩]⟩)
-(.leaf ⟨[⟨0,40⟩],[⟨0,103⟩],[⟨0,98⟩],[⟨0,208⟩]⟩))
-(.leaf ⟨[⟨0,41⟩],[⟨0,107⟩],[⟨0,86⟩],[⟨0,204⟩]⟩))
-(.angle 20
-(.imagPart 6
-(.leaf ⟨[⟨0,42⟩],[⟨0,100⟩],[⟨0,103⟩],[⟨0,195⟩]⟩)
-(.leaf ⟨[⟨0,47⟩],[⟨0,97⟩],[⟨0,109⟩],[⟨0,181⟩]⟩))
-(.imagPart 6
-(.leaf ⟨[⟨0,51⟩],[⟨0,113⟩],[⟨0,106⟩],[⟨0,192⟩]⟩)
-(.leaf ⟨[⟨0,57⟩],[⟨0,110⟩],[⟨0,112⟩],[⟨0,178⟩]⟩))))
-(.imagPart 4
-(.realPart 24
-(.leaf ⟨[⟨0,47⟩],[⟨0,144⟩],[⟨0,69⟩],[⟨0,194⟩]⟩)
-(.leaf ⟨[⟨0,49⟩],[⟨0,124⟩],[⟨0,70⟩],[⟨0,190⟩]⟩))
-(.angle 28
-(.leaf ⟨[⟨0,56⟩],[⟨0,114⟩],[⟨0,98⟩],[⟨0,174⟩]⟩)
-(.leaf ⟨[⟨0,64⟩],[⟨0,126⟩],[⟨0,92⟩],[⟨0,165⟩]⟩))))
-(.angle 24
-(.imagPart 12
-(.angle 20
-(.realPart 24
-(.leaf ⟨[],[⟨0,100⟩],[⟨0,163⟩],[⟨0,195⟩]⟩)
-(.leaf ⟨[⟨189,307⟩],[⟨0,90⟩],[⟨0,107⟩],[⟨0,153⟩]⟩))
-(.imagPart 10
-(.leaf ⟨[⟨0,68⟩],[⟨0,108⟩],[⟨0,118⟩],[⟨0,165⟩]⟩)
-(.leaf ⟨[⟨0,90⟩],[⟨0,105⟩],[⟨0,125⟩],[⟨0,150⟩]⟩)))
-(.realPart 24
-(.leaf ⟨[⟨0,266⟩],[],[⟨0,183⟩],[]⟩)
-(.leaf ⟨[⟨104,330⟩],[],[⟨0,109⟩],[⟨0,115⟩]⟩)))
-(.imagPart 12
-(.angle 28
-(.leaf ⟨[⟨0,77⟩],[⟨0,110⟩],[⟨0,110⟩],[⟨0,146⟩]⟩)
-(.leaf ⟨[⟨0,87⟩],[⟨0,120⟩],[⟨0,111⟩],[⟨0,141⟩]⟩))
-(.leaf ⟨[⟨0,120⟩],[⟨0,101⟩],[⟨0,106⟩],[⟨0,106⟩]⟩)))))
-(.realPart 16
-(.imagPart 24
-(.realPart 8
-(.realPart 4
-(.angle 24
-(.leaf ⟨[],[],[⟨0,327⟩],[⟨0,107⟩]⟩)
-(.leaf ⟨[],[],[⟨0,355⟩],[⟨0,90⟩]⟩))
-(.angle 24
-(.leaf ⟨[⟨0,47⟩],[],[⟨0,311⟩],[⟨0,115⟩]⟩)
-(.leaf ⟨[⟨0,90⟩],[],[⟨0,332⟩],[⟨0,96⟩]⟩)))
-(.angle 24
-(.leaf ⟨[⟨0,141⟩],[],[⟨0,261⟩],[⟨0,117⟩]⟩)
-(.leaf ⟨[⟨0,162⟩],[],[⟨0,274⟩],[]⟩)))
-(.realPart 8
-(.angle 24
-(.imagPart 28
-(.leaf ⟨[],[],[⟨0,345⟩],[⟨0,94⟩]⟩)
-(.leaf ⟨[],[],[⟨0,369⟩],[⟨0,79⟩]⟩))
-(.imagPart 28
-(.leaf ⟨[],[],[⟨0,364⟩],[⟨0,78⟩]⟩)
-(.leaf ⟨[],[],[⟨0,384⟩],[⟨0,66⟩]⟩)))
-(.angle 24
-(.imagPart 28
-(.leaf ⟨[⟨10,164⟩],[],[⟨0,305⟩],[]⟩)
-(.angle 20
-(.leaf ⟨[⟨58,157⟩],[],[⟨0,326⟩],[⟨0,89⟩]⟩)
-(.leaf ⟨[⟨21,185⟩],[],[⟨0,326⟩],[]⟩)))
-(.imagPart 28
-(.leaf ⟨[⟨0,193⟩],[],[⟨0,306⟩],[]⟩)
-(.leaf ⟨[⟨21,175⟩],[],[⟨0,315⟩],[]⟩)))))
-(.imagPart 24
-(.angle 24
-(.leaf ⟨[⟨0,281⟩],[⟨0,41⟩],[⟨0,78⟩],[⟨0,35⟩]⟩)
-(.realPart 24
-(.leaf ⟨[⟨0,284⟩],[],[⟨0,177⟩],[]⟩)
-(.leaf ⟨[⟨0,338⟩],[⟨0,68⟩],[⟨0,48⟩],[]⟩)))
-(.realPart 24
-(.angle 24
-(.leaf ⟨[⟨0,265⟩],[],[⟨0,204⟩],[]⟩)
-(.leaf ⟨[⟨0,282⟩],[],[⟨0,167⟩],[]⟩))
-(.angle 24
-(.realPart 28
-(.leaf ⟨[⟨0,366⟩],[],[⟨0,136⟩],[]⟩)
-(.angle 20
-(.leaf ⟨[⟨0,409⟩],[],[⟨3,90⟩],[]⟩)
-(.leaf ⟨[⟨0,412⟩],[⟨0,38⟩],[],[]⟩)))
-(.imagPart 28
-(.leaf ⟨[⟨0,378⟩],[⟨0,60⟩],[],[]⟩)
-(.realPart 28
-(.leaf ⟨[⟨0,385⟩],[],[⟨35,122⟩],[]⟩)
-(.leaf ⟨[⟨0,419⟩],[⟨0,47⟩],[],[]⟩)))))))))
-
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-theorem row010 : Covered 10 429 root :=
-  ⟨tree010,by decide +kernel⟩
-
-end EHP.Certificates.QuinticHalf
-
-namespace EHP.Certificates.QuinticHalf
-
-set_option maxRecDepth 60000 in
-def tree011 : Tree :=
-(.angle 16
-(.imagPart 16
-(.realPart 16
-(.imagPart 8
-(.angle 8
-(.realPart 8
-(.angle 4
-(.realPart 4
-(.imagPart 4
-(.leaf ⟨[],[],[⟨0,119⟩],[⟨0,343⟩]⟩)
-(.leaf ⟨[],[],[⟨0,142⟩],[⟨0,319⟩]⟩))
-(.imagPart 4
-(.leaf ⟨[],[],[⟨0,122⟩],[⟨0,334⟩]⟩)
-(.leaf ⟨[],[],[⟨0,149⟩],[⟨0,312⟩]⟩)))
-(.imagPart 4
-(.leaf ⟨[⟨0,8⟩],[⟨0,51⟩],[⟨0,106⟩],[⟨0,292⟩]⟩)
-(.realPart 4
-(.leaf ⟨[],[⟨0,48⟩],[⟨0,138⟩],[⟨0,297⟩]⟩)
-(.leaf ⟨[],[⟨0,48⟩],[⟨0,145⟩],[⟨0,294⟩]⟩))))
-(.imagPart 4
-(.angle 4
-(.imagPart 2
-(.angle 2
-(.leaf ⟨[⟨140,191⟩],[],[⟨0,133⟩],[⟨0,319⟩]⟩)
-(.leaf ⟨[],[⟨0,41⟩],[⟨0,132⟩],[⟨0,314⟩]⟩))
-(.leaf ⟨[⟨157,187⟩],[],[⟨0,142⟩],[⟨0,303⟩]⟩))
-(.leaf ⟨[],[⟨0,50⟩],[⟨0,120⟩],[⟨0,290⟩]⟩))
-(.angle 4
-(.leaf ⟨[⟨154,186⟩],[],[⟨0,150⟩],[⟨0,281⟩]⟩)
-(.leaf ⟨[],[⟨0,46⟩],[⟨0,147⟩],[⟨0,268⟩]⟩))))
-(.realPart 8
-(.imagPart 4
-(.angle 12
-(.leaf ⟨[⟨0,17⟩],[⟨0,82⟩],[⟨0,101⟩],[⟨0,270⟩]⟩)
-(.leaf ⟨[⟨0,27⟩],[⟨0,108⟩],[⟨0,97⟩],[⟨0,248⟩]⟩))
-(.angle 12
-(.leaf ⟨[⟨0,21⟩],[⟨0,77⟩],[⟨0,120⟩],[⟨0,246⟩]⟩)
-(.leaf ⟨[⟨0,37⟩],[⟨0,101⟩],[⟨0,115⟩],[⟨0,226⟩]⟩)))
-(.imagPart 4
-(.leaf ⟨[⟨0,14⟩],[⟨0,79⟩],[⟨0,103⟩],[⟨0,259⟩]⟩)
-(.leaf ⟨[⟨0,16⟩],[⟨0,74⟩],[⟨0,129⟩],[⟨0,239⟩]⟩))))
-(.angle 8
-(.realPart 8
-(.imagPart 12
-(.realPart 4
-(.angle 4
-(.leaf ⟨[],[],[⟨0,178⟩],[⟨0,293⟩]⟩)
-(.leaf ⟨[],[⟨0,45⟩],[⟨0,176⟩],[⟨0,271⟩]⟩))
-(.angle 4
-(.leaf ⟨[],[],[⟨0,190⟩],[⟨0,288⟩]⟩)
-(.leaf ⟨[],[],[⟨0,191⟩],[⟨0,271⟩]⟩)))
-(.leaf ⟨[⟨81,178⟩],[],[⟨0,192⟩],[⟨0,212⟩]⟩))
-(.leaf ⟨[⟨140,205⟩],[],[⟨0,172⟩],[⟨0,222⟩]⟩))
-(.imagPart 12
-(.realPart 8
-(.angle 12
-(.leaf ⟨[⟨0,33⟩],[⟨0,70⟩],[⟨0,152⟩],[⟨0,222⟩]⟩)
-(.leaf ⟨[⟨0,64⟩],[⟨0,91⟩],[⟨0,147⟩],[⟨0,205⟩]⟩))
-(.leaf ⟨[],[⟨0,69⟩],[⟨0,170⟩],[⟨0,220⟩]⟩))
-(.angle 12
-(.leaf ⟨[⟨0,170⟩],[],[⟨0,174⟩],[⟨0,177⟩]⟩)
-(.leaf ⟨[⟨0,156⟩],[],[⟨0,174⟩],[⟨0,168⟩]⟩)))))
-(.realPart 24
-(.imagPart 8
-(.angle 8
-(.imagPart 4
-(.angle 4
-(.leaf ⟨[⟨176,254⟩],[],[⟨0,119⟩],[⟨0,273⟩]⟩)
-(.realPart 20
-(.leaf ⟨[],[⟨0,51⟩],[⟨0,133⟩],[⟨0,288⟩]⟩)
-(.leaf ⟨[⟨201,284⟩],[],[⟨0,122⟩],[⟨0,268⟩]⟩)))
-(.leaf ⟨[⟨174,262⟩],[],[⟨0,136⟩],[⟨0,244⟩]⟩))
-(.imagPart 4
-(.leaf ⟨[⟨0,16⟩],[⟨0,71⟩],[⟨0,114⟩],[⟨0,253⟩]⟩)
-(.imagPart 6
-(.leaf ⟨[],[⟨0,77⟩],[⟨0,144⟩],[⟨0,243⟩]⟩)
-(.leaf ⟨[],[⟨0,74⟩],[⟨0,156⟩],[⟨0,231⟩]⟩))))
-(.angle 8
-(.leaf ⟨[⟨123,293⟩],[],[⟨0,159⟩],[⟨0,201⟩]⟩)
-(.leaf ⟨[⟨186,247⟩],[⟨0,51⟩],[⟨0,158⟩],[⟨0,186⟩]⟩)))
-(.imagPart 8
-(.angle 8
-(.imagPart 4
-(.angle 4
-(.leaf ⟨[⟨148,353⟩],[],[⟨0,80⟩],[⟨0,219⟩]⟩)
-(.leaf ⟨[⟨200,325⟩],[⟨0,44⟩],[⟨0,86⟩],[⟨0,220⟩]⟩))
-(.leaf ⟨[⟨156,352⟩],[],[⟨0,91⟩],[⟨0,190⟩]⟩))
-(.imagPart 4
-(.angle 12
-(.realPart 28
-(.leaf ⟨[⟨234,300⟩],[⟨0,74⟩],[⟨0,109⟩],[⟨0,242⟩]⟩)
-(.leaf ⟨[⟨216,353⟩],[⟨0,72⟩],[⟨0,91⟩],[⟨0,219⟩]⟩))
-(.realPart 28
-(.leaf ⟨[⟨0,35⟩],[⟨0,97⟩],[⟨0,111⟩],[⟨0,238⟩]⟩)
-(.leaf ⟨[⟨0,37⟩,⟨276,304⟩],[⟨0,93⟩],[⟨0,95⟩],[⟨0,218⟩]⟩)))
-(.realPart 28
-(.leaf ⟨[⟨215,314⟩],[⟨0,64⟩],[⟨0,118⟩],[⟨0,211⟩]⟩)
-(.leaf ⟨[⟨208,357⟩],[⟨0,60⟩],[⟨0,95⟩],[⟨0,187⟩]⟩))))
-(.angle 8
-(.leaf ⟨[⟨119,368⟩],[],[⟨0,108⟩],[⟨0,148⟩]⟩)
-(.leaf ⟨[⟨0,21⟩,⟨173,336⟩],[⟨0,45⟩],[⟨0,103⟩],[⟨0,137⟩]⟩)))))
-(.realPart 16
-(.realPart 8
-(.imagPart 24
-(.realPart 4
-(.angle 8
-(.realPart 2
-(.leaf ⟨[],[],[⟨0,304⟩],[⟨0,168⟩]⟩)
-(.leaf ⟨[],[],[⟨0,300⟩],[⟨0,172⟩]⟩))
-(.imagPart 20
-(.leaf ⟨[],[],[⟨0,308⟩],[⟨0,173⟩]⟩)
-(.leaf ⟨[],[],[⟨0,337⟩],[⟨0,141⟩]⟩)))
-(.imagPart 20
-(.leaf ⟨[⟨97,176⟩],[],[⟨0,270⟩],[⟨0,181⟩]⟩)
-(.angle 8
-(.leaf ⟨[],[],[⟨0,302⟩],[⟨0,171⟩]⟩)
-(.leaf ⟨[],[],[⟨0,323⟩],[⟨0,151⟩]⟩))))
-(.realPart 4
-(.angle 8
-(.imagPart 28
-(.leaf ⟨[],[],[⟨0,336⟩],[⟨0,131⟩]⟩)
-(.leaf ⟨[],[],[⟨0,359⟩],[⟨0,110⟩]⟩))
-(.leaf ⟨[],[],[⟨0,361⟩],[⟨0,95⟩]⟩))
-(.imagPart 28
-(.angle 8
-(.leaf ⟨[],[],[⟨0,325⟩],[⟨0,139⟩]⟩)
-(.leaf ⟨[],[],[⟨0,346⟩],[⟨0,125⟩]⟩))
-(.angle 8
-(.leaf ⟨[],[],[⟨0,347⟩],[⟨0,116⟩]⟩)
-(.leaf ⟨[],[],[⟨0,367⟩],[⟨0,106⟩]⟩)))))
-(.imagPart 24
-(.angle 8
-(.leaf ⟨[⟨88,222⟩],[],[⟨0,245⟩],[⟨0,165⟩]⟩)
-(.leaf ⟨[⟨93,190⟩],[],[⟨0,258⟩],[⟨0,146⟩]⟩))
-(.imagPart 28
-(.realPart 12
-(.angle 8
-(.leaf ⟨[],[],[⟨0,313⟩],[⟨0,146⟩]⟩)
-(.leaf ⟨[],[],[⟨0,329⟩],[⟨0,131⟩]⟩))
-(.leaf ⟨[⟨159,216⟩],[],[⟨0,293⟩],[⟨0,128⟩]⟩))
-(.angle 8
-(.realPart 12
-(.leaf ⟨[],[],[⟨0,334⟩],[⟨0,122⟩]⟩)
-(.imagPart 30
-(.leaf ⟨[],[],[⟨0,319⟩],[⟨0,142⟩]⟩)
-(.leaf ⟨[],[],[⟨0,329⟩],[⟨0,131⟩]⟩)))
-(.realPart 12
-(.leaf ⟨[],[],[⟨0,350⟩],[⟨0,110⟩]⟩)
-(.leaf ⟨[⟨120,224⟩],[],[⟨0,326⟩],[⟨0,106⟩]⟩))))))
-(.imagPart 24
-(.realPart 24
-(.leaf ⟨[⟨70,304⟩],[],[⟨0,193⟩],[⟨0,123⟩]⟩)
-(.leaf ⟨[⟨65,377⟩],[],[⟨0,114⟩],[⟨0,68⟩]⟩))
-(.imagPart 28
-(.angle 8
-(.leaf ⟨[⟨89,302⟩],[],[⟨0,181⟩],[⟨0,73⟩]⟩)
-(.leaf ⟨[⟨3,306⟩],[],[⟨0,159⟩],[]⟩))
-(.realPart 24
-(.angle 8
-(.leaf ⟨[⟨130,283⟩],[],[⟨0,268⟩],[⟨0,101⟩]⟩)
-(.leaf ⟨[⟨65,295⟩],[],[⟨0,262⟩],[]⟩))
-(.angle 8
-(.leaf ⟨[⟨113,368⟩],[],[⟨0,200⟩],[]⟩)
-(.leaf ⟨[⟨32,379⟩],[],[⟨0,171⟩],[]⟩)))))))
-(.realPart 16
-(.imagPart 16
-(.imagPart 8
-(.angle 24
-(.imagPart 4
-(.realPart 8
-(.angle 20
-(.leaf ⟨[⟨0,39⟩],[⟨0,130⟩],[⟨0,92⟩],[⟨0,227⟩]⟩)
-(.leaf ⟨[⟨0,52⟩],[⟨0,150⟩],[⟨0,87⟩],[⟨0,207⟩]⟩))
-(.leaf ⟨[⟨0,32⟩],[⟨0,126⟩],[⟨0,86⟩],[⟨0,224⟩]⟩))
-(.angle 20
-(.realPart 8
-(.leaf ⟨[⟨0,54⟩],[⟨0,121⟩],[⟨0,109⟩],[⟨0,208⟩]⟩)
-(.leaf ⟨[],[⟨0,119⟩],[⟨0,129⟩],[⟨0,225⟩]⟩))
-(.leaf ⟨[⟨0,63⟩],[⟨0,129⟩],[⟨0,94⟩],[⟨0,172⟩]⟩)))
-(.imagPart 4
-(.angle 28
-(.realPart 8
-(.leaf ⟨[⟨0,65⟩],[⟨0,168⟩],[⟨0,81⟩],[⟨0,188⟩]⟩)
-(.leaf ⟨[],[⟨0,166⟩],[⟨0,84⟩],[⟨0,209⟩]⟩))
-(.leaf ⟨[⟨0,68⟩],[⟨0,170⟩],[⟨0,65⟩],[⟨0,154⟩]⟩))
-(.angle 28
-(.leaf ⟨[⟨0,78⟩],[⟨0,144⟩],[⟨0,87⟩],[⟨0,159⟩]⟩)
-(.leaf ⟨[⟨0,91⟩],[⟨0,158⟩],[⟨0,79⟩],[⟨0,146⟩]⟩))))
-(.angle 24
-(.imagPart 12
-(.angle 20
-(.leaf ⟨[⟨0,82⟩],[⟨0,104⟩],[⟨0,128⟩],[⟨0,171⟩]⟩)
-(.leaf ⟨[⟨0,107⟩],[⟨0,119⟩],[⟨0,122⟩],[⟨0,160⟩]⟩))
-(.leaf ⟨[⟨0,103⟩],[⟨0,82⟩],[⟨0,160⟩],[⟨0,147⟩]⟩))
-(.imagPart 12
-(.leaf ⟨[⟨0,97⟩],[⟨0,128⟩],[⟨0,97⟩],[⟨0,135⟩]⟩)
-(.leaf ⟨[⟨0,116⟩],[⟨0,101⟩],[⟨0,153⟩],[⟨0,128⟩]⟩))))
-(.realPart 8
-(.imagPart 24
-(.angle 24
-(.angle 20
-(.leaf ⟨[⟨0,65⟩],[],[⟨0,297⟩],[⟨0,125⟩]⟩)
-(.leaf ⟨[⟨0,77⟩],[],[⟨0,311⟩],[⟨0,118⟩]⟩))
-(.leaf ⟨[⟨0,49⟩],[],[⟨0,322⟩],[⟨0,96⟩]⟩))
-(.angle 24
-(.imagPart 28
-(.leaf ⟨[],[],[⟨0,353⟩],[⟨0,103⟩]⟩)
-(.leaf ⟨[],[],[⟨0,375⟩],[⟨0,87⟩]⟩))
-(.imagPart 28
-(.leaf ⟨[],[],[⟨0,371⟩],[⟨0,86⟩]⟩)
-(.leaf ⟨[],[],[⟨0,391⟩],[⟨0,72⟩]⟩))))
-(.imagPart 24
-(.leaf ⟨[⟨0,81⟩],[⟨0,15⟩],[⟨0,260⟩],[⟨0,98⟩]⟩)
-(.angle 24
-(.realPart 12
-(.imagPart 28
-(.leaf ⟨[⟨0,194⟩],[],[⟨0,343⟩],[]⟩)
-(.angle 20
-(.leaf ⟨[⟨26,195⟩],[],[⟨0,363⟩],[]⟩)
-(.leaf ⟨[⟨2,210⟩],[],[⟨0,365⟩],[]⟩)))
-(.leaf ⟨[⟨27,184⟩],[],[⟨0,307⟩],[]⟩))
-(.leaf ⟨[⟨0,129⟩],[],[⟨0,303⟩],[⟨0,58⟩]⟩)))))
-(.imagPart 16
-(.imagPart 8
-(.angle 24
-(.imagPart 4
-(.angle 20
-(.imagPart 2
-(.leaf ⟨[⟨0,41⟩],[⟨0,111⟩],[⟨0,104⟩],[⟨0,228⟩]⟩)
-(.leaf ⟨[⟨0,43⟩],[⟨0,108⟩],[⟨0,110⟩],[⟨0,215⟩]⟩))
-(.leaf ⟨[⟨0,45⟩],[⟨0,113⟩],[⟨0,97⟩],[⟨0,210⟩]⟩))
-(.angle 20
-(.imagPart 6
-(.leaf ⟨[⟨0,46⟩],[⟨0,105⟩],[⟨0,116⟩],[⟨0,202⟩]⟩)
-(.leaf ⟨[⟨0,52⟩],[⟨0,102⟩],[⟨0,122⟩],[⟨0,189⟩]⟩))
-(.leaf ⟨[⟨0,53⟩],[⟨0,109⟩],[⟨0,110⟩],[⟨0,185⟩]⟩)))
-(.imagPart 4
-(.angle 28
-(.leaf ⟨[⟨0,52⟩],[⟨0,127⟩],[⟨0,87⟩],[⟨0,197⟩]⟩)
-(.leaf ⟨[⟨0,59⟩],[⟨0,141⟩],[⟨0,77⟩],[⟨0,184⟩]⟩))
-(.angle 28
-(.leaf ⟨[⟨0,63⟩],[⟨0,121⟩],[⟨0,110⟩],[⟨0,180⟩]⟩)
-(.leaf ⟨[⟨0,71⟩],[⟨0,134⟩],[⟨0,104⟩],[⟨0,171⟩]⟩))))
-(.angle 24
-(.imagPart 12
-(.angle 20
-(.realPart 24
-(.leaf ⟨[],[⟨0,105⟩],[⟨0,177⟩],[⟨0,202⟩]⟩)
-(.leaf ⟨[⟨174,323⟩],[⟨0,96⟩],[⟨0,121⟩],[⟨0,163⟩]⟩))
-(.leaf ⟨[⟨0,75⟩],[⟨0,104⟩],[⟨0,123⟩],[⟨0,159⟩]⟩))
-(.leaf ⟨[⟨0,104⟩,⟨156,221⟩],[⟨0,84⟩],[⟨0,125⟩],[⟨0,126⟩]⟩))
-(.imagPart 12
-(.angle 28
-(.leaf ⟨[⟨0,87⟩],[⟨0,117⟩],[⟨0,124⟩],[⟨0,154⟩]⟩)
-(.leaf ⟨[⟨0,98⟩],[⟨0,128⟩],[⟨0,125⟩],[⟨0,148⟩]⟩))
-(.leaf ⟨[⟨0,145⟩],[⟨0,108⟩],[⟨0,122⟩],[⟨0,115⟩]⟩))))
-(.imagPart 24
-(.angle 24
-(.leaf ⟨[⟨0,293⟩],[⟨0,46⟩],[⟨0,102⟩],[⟨0,51⟩]⟩)
-(.realPart 24
-(.leaf ⟨[⟨0,294⟩],[],[⟨0,194⟩],[]⟩)
-(.leaf ⟨[⟨0,347⟩],[⟨0,74⟩],[⟨0,78⟩],[]⟩)))
-(.realPart 24
-(.angle 24
-(.leaf ⟨[⟨0,281⟩],[],[⟨0,219⟩],[]⟩)
-(.leaf ⟨[⟨0,294⟩],[],[⟨0,190⟩],[]⟩))
-(.angle 24
-(.angle 20
-(.leaf ⟨[⟨0,380⟩],[],[⟨0,126⟩],[]⟩)
-(.leaf ⟨[⟨0,383⟩],[],[⟨0,96⟩],[]⟩))
-(.realPart 28
-(.leaf ⟨[⟨0,379⟩],[],[⟨5,97⟩],[]⟩)
-(.leaf ⟨[⟨0,414⟩],[⟨0,50⟩],[],[]⟩))))))))
-
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-theorem row011 : Covered 11 454 root :=
-  ⟨tree011,by decide +kernel⟩
-
-end EHP.Certificates.QuinticHalf
-
-open Set MeasureTheory EHP EHP.Certificates.QuinticHalf
-open scoped ENNReal
-theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H2_R1_H3_R1_H3_R1_H1_R1_H1_R1_H1_R1.H3 := by
-  intro i hlo hhi α θ f r hf hr hb
-  have hb' : r ∈ Icc (Real.sin (EHP.Certificates.QuinticQuarter.edge i)) (Real.sin (EHP.Certificates.QuinticQuarter.edge (i+1))) := by simpa [EHP.Certificates.QuinticQuarter.edge] using hb
-  have heven (θ h : ℝ) : cubicEvenSlice 5 α f θ h =
-      4/27*f^3*Real.sin (5*θ+α)*Real.sin (3*θ+α)^3 +
-        h^2*f^2*(Real.sin (2*θ)^2-4/3*Real.sin (3*θ+α)^2) +
-        4*h^4*f*Real.cos (2*θ)-4*h^6 := by
-    unfold cubicEvenSlice
-    norm_num
-    ring
-  have row : Covered i (units i) root := by
-    interval_cases i
-    · exact row008
-    · exact row009
-    · exact row010
-    · exact row011
-  have h := row.paired_width (show i < 64 by omega) α θ f r hf hr hb'
-  interval_cases i <;> norm_num [EHP.Certificates.QuinticHalf.units, EHP.Certificates.QuinticQuarter.height, quinticPairedWidth, quinticMagnitudeWidth, heven, cubicOddFactor] at h ⊢ <;> exact h
+  rcases le_total x (a+p) with t|t
+  · exact .inl ⟨h.1,by linarith⟩
+  · exact .inr ⟨t,by linarith⟩
+lemma go_ {o:ℕ→ℕ→ℕ→ℕ→ℕ→ℕ→Bool} {x y z:ℝ} {G:Prop} (g:∀a p b q u v:ℕ,o a p b q u v→(a≤x∧x≤a+2*p)→(b≤y∧y≤b+2*q)→(u≤z∧z≤u+2*v)→G) (L:ℕ):∀a p b q u v:ℕ,go o L a p b q u v→(a≤x∧x≤a+2*p)→(b≤y∧y≤b+2*q)→(u≤z∧z≤u+2*v)→G:=by
+  induction L with
+  | zero=>simp [go]
+  | succ L i=>
+    intro a p b q u v h A B C
+    rw [go,Bool.or_eq_true] at h
+    rcases h with h|h
+    · exact g _ _ _ _ _ _ h A B C
+    split at h<;>rw [nf_,nf_,Bool.and_eq_true] at h
+    · exact (hs C).elim (i _ _ _ _ _ _ h.1 A B) (i _ _ _ _ _ _ h.2 A B)
+    · exact (hs A).elim (i _ _ _ _ _ _ h.1 · B C) (i _ _ _ _ _ _ h.2 · B C)
+    · exact (hs A).elim (i _ _ _ _ _ _ h.1 · B C) (i _ _ _ _ _ _ h.2 · B C)
+    · exact (hs B).elim (i _ _ _ _ _ _ h.1 A · C) (i _ _ _ _ _ _ h.2 A · C)
+lemma wn (f r S C s t k):w f r (-S) (-C) (-s) t k=w f r S C s t k:=lintegral_congr fun h=>by
+  dsimp only
+  rw [show 2*h*f*t*(-S)+4*h^3*(-C)=-(2*h*f*t*S+4*h^3*C) by ring,abs_neg,show 4/27*f^3*(-S)*(-s)^3=4/27*f^3*S*s^3 by ring,neg_sq,neg_sq]
+lemma pe (f r x y:ℝ):∃a b,(0≤a∧a<π/2)∧(0≤b∧b<2*π)∧V f r x y=V f r a b:=by
+  have p:Function.Periodic (fun z=>V f r z (2*z+(y-2*x))) (π/2):=fun z=>by
+    simp only [V]
+    rw [show 2*(z+π/2)+(y-2*x)=2*z+(y-2*x)+π by ring,show z+π/2-(2*z+(y-2*x)+π)=z-(2*z+(y-2*x))-π/2 by ring,sin_add_pi_div_two,cos_add_pi_div_two,sin_sub_pi_div_two,cos_sub_pi_div_two,sin_add_pi,cos_add_pi,neg_neg,neg_neg,wn,add_comm]
+  have q (z):Function.Periodic (V f r z) (2*π):=fun y=>by
+    simp only [V]
+    rw [←sub_sub,sin_sub_two_pi,cos_sub_two_pi,sin_add_two_pi,cos_add_two_pi]
+  obtain ⟨a,h,e⟩:=p.exists_mem_Ico₀ (by positivity) x
+  obtain ⟨b,k,g⟩:=(q a).exists_mem_Ico₀ (by positivity) (2*a+(y-2*x))
+  refine ⟨a,b,h,k,.trans ?_ (e.trans g)⟩
+  ring_nf
+lemma fn {i T:ℕ} (h:go (ok i T) 20 0 256 0 1024 0 16) (α θ f r:ℝ) (hf:f∈Set.Icc (0:ℝ) (1/2)) (hr:r∈Set.Icc (sin (i*(π/128))) (sin ((i+1:ℕ)*(π/128)))):ENNReal.ofReal ((T:ℝ)/512)≤w f r (sin (5*θ+α)) (cos (5*θ+α)) (sin (3*θ+α)) (sin (2*θ)) (cos (2*θ))+w f r (sin (5*(θ+π/2)+α)) (cos (5*(θ+π/2)+α)) (sin (3*(θ+π/2)+α)) (sin (2*(θ+π/2))) (cos (2*(θ+π/2))):=by
+  obtain ⟨a,b,A,B,e⟩:=pe f r (5*θ+α) (2*θ)
+  have E:w f r (sin (5*θ+α)) (cos (5*θ+α)) (sin (3*θ+α)) (sin (2*θ)) (cos (2*θ))+w f r (sin (5*(θ+π/2)+α)) (cos (5*(θ+π/2)+α)) (sin (3*(θ+π/2)+α)) (sin (2*(θ+π/2))) (cos (2*(θ+π/2)))=V f r (5*θ+α) (2*θ):=by
+    rw [V,show 5*(θ+π/2)+α=5*θ+α+π/2+2*π by ring,show 3*(θ+π/2)+α=3*θ+α-π/2+2*π by ring,show 2*(θ+π/2)=2*θ+π by ring,show 5*θ+α-2*θ=3*θ+α by ring]
+    simp only [sin_add_two_pi,cos_add_two_pi,sin_add_pi_div_two,cos_add_pi_div_two,sin_sub_pi_div_two,sin_add_pi,cos_add_pi]
+  rw [E,e]
+  have u:0<U:=by positivity
+  have p:π=1024*U:=by rw [U];ring
+  refine go_ (x:=a/U) (y:=b/U) (z:=64*f) (fun a p b q c d h A B C=>ok_ h ?_ ?_ ?_ ?_ C.1 C.2 hr.1 hr.2) 20 0 256 0 1024 0 16 h ?_ ?_ ?_
+  · exact (le_div_iff₀ u).1 A.1
+  · exact (div_le_iff₀ u).1 A.2
+  · exact (le_div_iff₀ u).1 B.1
+  · exact (div_le_iff₀ u).1 B.2
+  · rw [le_div_iff₀ u,div_le_iff₀ u]
+    push_cast
+    constructor<;>linarith
+  · rw [le_div_iff₀ u,div_le_iff₀ u]
+    push_cast
+    constructor<;>linarith
+  · push_cast
+    constructor<;>linarith [hf.1,hf.2]
+end A
+set_option maxHeartbeats 0 in
+theorem OMA.solution:OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H2_R1_H3_R1_H3_R1_H1_R1_H1_R1_H1_R1.H3:=by
+  intro i a b α θ f r h _ k
+  interval_cases i
+  · exact A.fn (i:=8) (T:=369) (by decide +kernel) α θ f r h k
+  · exact A.fn (i:=9) (T:=399) (by decide +kernel) α θ f r h k
+  · exact A.fn (i:=10) (T:=429) (by decide +kernel) α θ f r h k
+  · exact A.fn (i:=11) (T:=454) (by decide +kernel) α θ f r h k

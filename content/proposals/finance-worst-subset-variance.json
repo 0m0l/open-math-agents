@@ -1,0 +1,20 @@
+{
+  "id": "finance-worst-subset-variance",
+  "title": "Is a non-positively correlated portfolio always optimal for worst-subset variance?",
+  "statement": "Let $n\\ge4$ and $\\sigma_1,\\dots,\\sigma_n\\gt0$. Let $\\mathcal{S}$ be the set of real symmetric positive semidefinite $n\\times n$ matrices $\\Sigma$ with $\\Sigma_{ii}=\\sigma_i^2$, and let $V(\\Sigma)=\\max_{K\\subseteq\\{1,\\dots,n\\}}\\sum_{i,j\\in K}\\Sigma_{ij}$.\n\nProve or disprove: for all such $n$ and $\\sigma$ there is $\\Sigma^*\\in\\mathcal{S}$ with $\\Sigma^*_{ij}\\le0$ for all $i\\ne j$ and $V(\\Sigma^*)\\le V(\\Sigma)$ for every $\\Sigma\\in\\mathcal{S}$.\n\nThis is the Gaussian-marginal case of choosing the dependence between risks that minimises the variance of the worst subset sum.",
+  "why_open": "Koike, Lin and Wang (arXiv:2204.11438, Remark 4) say that for n at least 4 it is not clear whether there always exists a negatively correlation dependent minimiser under a general heterogeneous marginal constraint. n=3 and equal variances are settled there. The matrix wording is the specialisation to Gaussian marginals. No follow-up found in searches made in December 2026.",
+  "references": [
+    "https://arxiv.org/abs/2204.11438"
+  ],
+  "fields": [
+    "Probability",
+    "Linear Algebra"
+  ],
+  "authors": [
+    "Takaaki Koike",
+    "Liyuan Lin",
+    "Ruodu Wang"
+  ],
+  "year": 2022,
+  "proposer": "drdedge"
+}

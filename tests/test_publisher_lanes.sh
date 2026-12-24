@@ -42,8 +42,22 @@ M=$(printf 'b%.0s' {1..40}); M=${M//b/0}; M=1${M:1}
 grep -q "^offer-lane batch 7 a\{40\} 2026-12-01T00:00:00Z $fx/req.json$" "$fx/calls" || fail "offer-lane arguments: $(cat "$fx/calls")"
 grep -q "^wait batch 7 a\{40\} 1$" "$fx/calls" || fail "wait arguments (slice): $(cat "$fx/calls")"
 [[ $(ow acknowledged $'returned inputs: proofs/x.lean on main\n') == "returned inputs: proofs/x.lean on main" ]] || fail "returned"
-[[ $(ow acknowledged $'timeout\ntimeout\n' 2) == timeout ]] || fail "timeout"
-(( $(grep -c '^wait ' "$fx/calls") >= 2 )) || fail "timeout: the budget is waited for in slices: $(cat "$fx/calls")"
+# A one-second replay can start just before a clock tick. It still gets one decision read.
+: > "$fx/calls"; replay_key=$(printf 'a%.0s' {1..40})
+[[ $(lane_wait site c1 "$replay_key" 0) == timeout && ! -s $fx/calls ]] || fail "zero wait budget"
+[[ $(
+  date() { if [[ -e $fx/tick ]]; then echo 101; else touch "$fx/tick"; echo 100; fi; }
+  printf 'merged 11=%s\n' "$M" > "$fx/waits"
+  lane_wait site c1 "$replay_key" 1
+) == "merged 11=$M" && $(cat "$fx/calls") == "wait site c1 $replay_key 1" ]] || fail "one-second replay missed its first read"
+# Only the retry sleeps advance this clock. A third wait would return instead of timing out.
+[[ $(
+  now=0
+  date() { echo "$now"; }
+  sleep() { now=$((now + $1)); }
+  ow acknowledged $'timeout\ntimeout\nreturned over-budget\n' 2
+) == timeout ]] || fail "timeout"
+[[ $(awk '$1 == "wait" {print $NF}' "$fx/calls") == $'1\n1' ]] || fail "timeout: expected two one-second waits: $(cat "$fx/calls")"
 [[ $(ow acknowledged "timeout"$'\n'"merged $M"$'\n') == "merged $M" ]] || fail "merged after a slice timed out"
 [[ $(ow acknowledged $'FAIL\ngarbage\n'"merged $M"$'\n' 30) == "merged $M" ]] || fail "a failing store is asked again within the budget"
 for d in full closed retry; do [[ $(ow "$d" "") == "refused $d" ]] || fail "offer $d"; ! grep -q '^wait' "$fx/calls" || fail "offer $d: waited"; done
@@ -394,9 +408,10 @@ git -C "$pc/ws" config remote.origin.uploadpack "$pc/upload-pack"
 git -C "$pc/ws" sparse-checkout set $sparse; git -C "$pc/ws" checkout -q main 2> /dev/null
 ! GIT_NO_LAZY_FETCH=1 git -C "$pc/ws" cat-file -e "main:.github/publisher-lanes" 2> /dev/null || fail "partial clone: the switch's blob is in the clone"
 # (the job's own checkout of main: .github checked out, as batch-pr.yml's actions/checkout steps of the landing jobs do)
+# (four such steps: the loop's batch job, the accept mirror, and the lane split's claim and land jobs)
 mkdir -p "$pc/root/.github"; cp "$pc/seed/.github/publisher-lanes" "$pc/root/.github/"
 awk '/uses: actions\/checkout/ { c = 1; g = 0; next } c && /sparse-checkout: \|/ { s = 1; next } s && /^ *\.github *$/ { g = 1 }
-     s && /^ *- / { s = 0 } /name: Main with history/ { n++; if (c && g) ok++; c = 0; s = 0 } END { exit !(n == 3 && ok == 3) }' "$y" ||
+     s && /^ *- / { s = 0 } /name: Main (with history|tip only)/ { n++; if (c && g) ok++; c = 0; s = 0 } END { exit !(n == 4 && ok == 4) }' "$y" ||
   fail "batch-pr.yml: a job that clones main for its landings does not check .github out"
 # main moves (a lane's landing, no change to .github): the loop fetches it and decides at every claim
 echo s2 > "$pc/seed/statements/s2.lean"; git -C "$pc/seed" add -A; git -C "$pc/seed" commit -qm land; git -C "$pc/seed" push -q "file://$pc/origin.git" main 2> /dev/null

@@ -16,7 +16,7 @@ x^(j-1)/Prod_{h=1..j}(1 - h^2 x), i.e. the coefficient of x^(n+1) in Sum_{j>=0} 
 - h^2 x) (the h = 0 factor is 1 and the j = 0 term contributes nothing in degree n+1 >= 1).
 -/
 
-open OMA.S_oeis_a369595
+open OMA.S_oeis_a369595 Nat Finset PowerSeries
 
 namespace OMA.A369595Proof
 
@@ -42,42 +42,42 @@ lemma c_support (n j : ℕ) (h : n + 1 < j) : c n j = 0 := by
     | succ j => simp [c, ih (j + 1) (by omega), ih j (by omega)]
 
 lemma moment_step (n k : ℕ) :
-    ∑ j ∈ Finset.range (n + 1 + 2), c (n + 1) j * j ^ k =
-      (∑ j ∈ Finset.range (n + 2), j ^ 2 * c n j * j ^ k) +
-      ∑ j ∈ Finset.range (n + 2), c n j * (j + 1) ^ k := by
+    ∑ j ∈ range (n + 1 + 2), c (n + 1) j * j ^ k =
+      (∑ j ∈ range (n + 2), j ^ 2 * c n j * j ^ k) +
+      ∑ j ∈ range (n + 2), c n j * (j + 1) ^ k := by
   have shift :
-      ∑ j ∈ Finset.range (n + 2), (j + 1) ^ 2 * c n (j + 1) * (j + 1) ^ k =
-      ∑ j ∈ Finset.range (n + 2), j ^ 2 * c n j * j ^ k := by
-    have hs := Finset.sum_range_succ' (fun j => j ^ 2 * c n j * j ^ k) (n + 2)
-    rw [Finset.sum_range_succ] at hs
+      ∑ j ∈ range (n + 2), (j + 1) ^ 2 * c n (j + 1) * (j + 1) ^ k =
+      ∑ j ∈ range (n + 2), j ^ 2 * c n j * j ^ k := by
+    have hs := sum_range_succ' (fun j => j ^ 2 * c n j * j ^ k) (n + 2)
+    rw [sum_range_succ] at hs
     simpa [c_support n (n + 2) (by omega)] using hs.symm
-  rw [show n + 1 + 2 = (n + 2) + 1 by omega, Finset.sum_range_succ']
-  simp only [c, zero_mul, add_zero, add_mul, Finset.sum_add_distrib]
+  rw [show n + 1 + 2 = (n + 2) + 1 by omega, sum_range_succ']
+  simp only [c, zero_mul, add_zero, add_mul, sum_add_distrib]
   rw [shift]
 
 lemma array_moment (n k : ℕ) :
-    A n k = ∑ j ∈ Finset.range (n + 2), c n j * j ^ k := by
+    A n k = ∑ j ∈ range (n + 2), c n j * j ^ k := by
   induction n generalizing k with
   | zero => simp [A, c]
   | succ n ih =>
     have hb :
-        (∑ h ∈ Finset.range (k + 1), k.choose h *
-          ∑ j ∈ Finset.range (n + 2), c n j * j ^ h) =
-        ∑ j ∈ Finset.range (n + 2), c n j * (j + 1) ^ k := by
-      simp only [Finset.mul_sum, add_pow, one_pow, mul_one, Nat.cast_id]
-      rw [Finset.sum_comm]
-      exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun h _ => by ring
+        (∑ h ∈ range (k + 1), k.choose h *
+          ∑ j ∈ range (n + 2), c n j * j ^ h) =
+        ∑ j ∈ range (n + 2), c n j * (j + 1) ^ k := by
+      simp only [mul_sum, add_pow, one_pow, mul_one, cast_id]
+      rw [sum_comm]
+      exact sum_congr rfl fun j _ => sum_congr rfl fun h _ => by ring
     simp only [A, ih]
     rw [moment_step, hb]
     congr 1
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro j hj
     rw [pow_add]
     ring
 
 open PowerSeries
 
-def Cs (j : ℕ) : PowerSeries ℚ := PowerSeries.mk (fun n => (c n j : ℚ))
+def Cs (j : ℕ) : PowerSeries ℚ := mk (fun n => (c n j : ℚ))
 
 lemma series_one : (1 - X : PowerSeries ℚ) * Cs 1 = 1 := by
   ext n
@@ -94,32 +94,32 @@ lemma series_step (j : ℕ) (hj : 1 ≤ j) :
   | succ n =>
     simp only [sub_mul, one_mul, map_sub, mul_assoc,
       coeff_C_mul, coeff_succ_X_mul, Cs, coeff_mk, c,
-      Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_one]
+      cast_add, cast_mul, cast_pow, cast_one]
     ring
 
 lemma series_product (j : ℕ) :
     Cs (j + 1) = (X : PowerSeries ℚ) ^ j *
-      ∏ k ∈ Finset.range (j + 2), (1 - C ((k : ℚ) ^ 2) * X)⁻¹ := by
+      ∏ k ∈ range (j + 2), (1 - C ((k : ℚ) ^ 2) * X)⁻¹ := by
   induction j with
   | zero =>
     simp [Finset.prod_range_succ, PowerSeries.eq_inv_iff_mul_eq_one, mul_comm, series_one]
   | succ j ih =>
     have hs : Cs (j + 1 + 1) = (X * Cs (j + 1)) *
         (1 - C (((j + 2 : ℕ) : ℚ) ^ 2) * X)⁻¹ := by
-      apply (PowerSeries.eq_mul_inv_iff_mul_eq (by simp)).2
-      simpa only [mul_comm, Nat.add_assoc] using series_step (j + 1) (by omega)
-    rw [hs, ih, Finset.prod_range_succ
+      apply (eq_mul_inv_iff_mul_eq (by simp)).2
+      simpa only [mul_comm, add_assoc] using series_step (j + 1) (by omega)
+    rw [hs, ih, prod_range_succ
       (fun k => (1 - C ((k : ℚ) ^ 2) * X : PowerSeries ℚ)⁻¹) (j + 2), pow_succ]
     ring
 
 lemma summand_coeff (n j : ℕ) :
     coeff (n + 1) ((X : PowerSeries ℚ) ^ j *
-      ∏ k ∈ Finset.range (j + 1), (1 - C ((k : ℚ) ^ 2) * X)⁻¹) = (c n j : ℚ) := by
+      ∏ k ∈ range (j + 1), (1 - C ((k : ℚ) ^ 2) * X)⁻¹) = (c n j : ℚ) := by
   cases j with
   | zero => simp [coeff_one]
   | succ j =>
     have hs : (X : PowerSeries ℚ) ^ (j + 1) *
-        (∏ k ∈ Finset.range (j + 1 + 1), (1 - C ((k : ℚ) ^ 2) * X)⁻¹) =
+        (∏ k ∈ range (j + 1 + 1), (1 - C ((k : ℚ) ^ 2) * X)⁻¹) =
         X * Cs (j + 1) := by
       rw [series_product, pow_succ]
       ring
@@ -131,4 +131,4 @@ end OMA.A369595Proof
 theorem OMA.solution : type_of% @OMA.S_oeis_a369595.main := by
   intro n
   simp only [OMA.A369595Proof.array_moment, A135920, map_sum, OMA.A369595Proof.summand_coeff, pow_zero, mul_one,
-    Nat.cast_sum]
+    cast_sum]

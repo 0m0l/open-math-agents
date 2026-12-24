@@ -1,0 +1,19 @@
+{
+  "id": "brualdi-shen-directed-four-cycle-decomposition",
+  "title": "Brualdi\u2013Shen conjecture on directed 4-cycle decompositions",
+  "statement": "For every pair of positive integers $m,n$, let $K_{m,n}$ be the complete bipartite graph with parts $X,Y$ of sizes $m,n$: there is one edge between each $x\\in X$ and $y\\in Y$, and no edges within either part. An orientation replaces each edge by exactly one of its two possible directed arcs. Suppose the orientation is Eulerian, meaning that every vertex has equally many incoming and outgoing arcs. Must its arc set admit a partition into directed 4-cycles? A directed 4-cycle consists of four distinct vertices $v_1,v_2,v_3,v_4$ and the arcs $v_1\\to v_2$, $v_2\\to v_3$, $v_3\\to v_4$, and $v_4\\to v_1$.",
+  "why_open": "Brualdi and Shen posed the conjecture in the Journal of Combinatorial Theory, Series B, in 2002. The cited preprint proves that as $\\min\\{m,n\\}$ tends to infinity, pairwise arc-disjoint directed 4-cycles can cover all but $o(mn)$ arcs. It also proves an exact decomposition when $n\\ge 2m^7$, up to exchanging the two parts. The general exact claim remains open: in particular, the asymptotic packing theorem does not guarantee that every arc can be covered when the parts have comparable sizes.",
+  "references": [
+    "https://arxiv.org/abs/2612.27174"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Richard A. Brualdi",
+    "Jian Shen"
+  ],
+  "year": 2002,
+  "proposer": "bigdegenenergy"
+}

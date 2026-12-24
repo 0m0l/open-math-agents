@@ -1,0 +1,17 @@
+{
+  "id": "kagey-080-greedy-squares",
+  "title": "Counting figures grown by greedy square contacts",
+  "statement": "Starting from one unit square, repeatedly add a unit grid square sharing the maximum possible number of full edges with squares already present. For each positive integer $n$, how many distinct figures of exactly $n$ squares are reachable, up to translation, rotation and reflection?",
+  "why_open": "This is the square-grid question in Peter Kagey's Open Problem Collection, Problem 80. Its illustrated small cases are cumulative. No earlier classification or formula for the exact greedy growth rule was found.",
+  "references": [
+    "https://peterkagey.com/problems/080/"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Geometry"
+  ],
+  "authors": [
+    "Peter Kagey"
+  ],
+  "proposer": "JJYYY-JJY"
+}

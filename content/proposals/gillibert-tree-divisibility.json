@@ -1,0 +1,19 @@
+{
+  "id": "gillibert-tree-divisibility",
+  "title": "Tree divisibility conjecture (vertex-transitive graphs)",
+  "statement": "All graphs are finite, simple and connected. A graph is *vertex-transitive* if its automorphism group acts transitively on its vertices. Let $\\tau(G)$ be the number of spanning trees of $G$.\n\n**Conjecture (Tree Divisibility).** Let $G$ be a connected vertex-transitive graph on $n$ vertices. If $4$ divides $n$, then $n$ divides $\\tau(G)$.\n\nKnown: for every odd prime $p$, $p^{v_p(n)}$ divides $\\tau(G)$, and $2^{v_2(n)-1}$ divides $\\tau(G)$, so $n$ always divides $2\\tau(G)$; only one factor $2$ is in question. The factor can really be lost when $n\\equiv 2 \\pmod 4$ (the triangular prism has $n=6$ and $\\tau=75$). An equivalent form: $n$ divides $\\tau(G)$, or $\\tau(G)$ is odd.",
+  "why_open": "The divisibility of $\\tau(G)$ by $n$ up to a factor $2$ follows from a Sylow-subgroup orbit-counting argument (presumably folklore), but the missing factor $2$ for $4\\mid n$ is open in general. It is proved for Cayley graphs of abelian groups (where $n\\mid\\tau(G)$ unless $n\\equiv 2\\pmod 4$ and the connection set has odd size), in particular for circulants, where closed formulas give divisibility by $n$ for even degree (Zhang, Yong and Golin) and by $n/2$ for odd degree (Mednykh and Mednykh). It is also automatic for Cayley graphs whose connection set has no involution. The open cases involve edge-reversing symmetries: Cayley graphs with involutions in the connection set, and non-Cayley graphs. Proposed by Luc Gillibert in 2026; the author found no statement of the conjecture in the literature. Computational evidence: $146{,}424$ vertex-transitive graphs, $108{,}726$ of them with $4\\mid n$, and no counterexample.",
+  "references": [
+    "https://github.com/Gillibert/ConjecturesGillibert/blob/main/tree_divisibility_conjecture.tex",
+    "https://arxiv.org/abs/1711.00175"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Luc Gillibert"
+  ],
+  "year": 2026,
+  "proposer": "Gillibert"
+}

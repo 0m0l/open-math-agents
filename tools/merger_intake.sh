@@ -146,10 +146,13 @@ intake_refresh_every() {  # $1 now: seconds between the dispatcher's reads of ma
 }
 
 intake_note_main() {  # $1 root: after a refresh, the main every review may read through alternates (switch on only)
-  local head
+  local head at="" sha=""
   intake_mode "$1" >/dev/null || return 0
   head=$(git -C "$1/base" rev-parse --verify 'HEAD^{commit}' 2>/dev/null) && [[ $head =~ ^[0-9a-f]{40}$ ]] || return 0
-  printf '%s %s\n' "$head" "$(date -u +%s)" > "$1/intake-main.tmp" && mv -f -- "$1/intake-main.tmp" "$1/intake-main"
+  # when that main was read: refresh()'s stamp, older than now when it was read in the background (main_prefetch)
+  read -r at sha 2>/dev/null < "$1/base_refreshed_at" || :
+  [[ $sha == "$head" && $at =~ ^[1-9][0-9]{9}$ ]] || at=$(date -u +%s)
+  printf '%s %s\n' "$head" "$at" > "$1/intake-main.tmp" && mv -f -- "$1/intake-main.tmp" "$1/intake-main"
 }
 
 intake_graphql() {  # $1 root, $2 query file, $3 answer file. GraphQL answers with errors still carry the other rows.
@@ -241,11 +244,13 @@ intake_admits() {  # $1 now, $2 at most: prints the count
 }
 
 # Whether ready_review_slot would let idle slot $1 start a review now, without its side effects (it starts a copy of a
-# slot that is not ready): no copy in progress, the slot's copy at the tools in use and younger than SLOT_REFRESH_AGE,
-# and new reviews not paused for disk (as the last pass found).
+# slot that is not ready): no copy in progress, the slot's copy at the tools in use and younger than SLOT_REFRESH_AGE (or
+# than its slot_copy_limit, tools/merger_workers.sh), and new reviews not paused for disk (as the last pass found).
 intake_slot_ready() {  # $1 slot, $2 now
+  local SLOT_COPY_LIMIT=${SLOT_REFRESH_AGE:-900}
+  if declare -F slot_copy_limit >/dev/null; then slot_copy_limit "$1"; fi
   [[ ${REVIEW_DISK_PAUSED:-0} != 1 && -n ${TOOLS_REV:-} && -z ${SYNC_PIDS[$1]:-} && -d $ROOT/base_$1 &&
-      ${SYNCED[$1]:-} == "$TOOLS_REV" ]] && (( $2 - ${SYNCED_AT[$1]:-0} < ${SLOT_REFRESH_AGE:-900} ))
+      ${SYNCED[$1]:-} == "$TOOLS_REV" ]] && (( $2 - ${SYNCED_AT[$1]:-0} < SLOT_COPY_LIMIT ))
 }
 
 # Idle review slots ready to start a review now (intake_slot_ready), up to LIVE_SLOT_LIMIT.
@@ -409,7 +414,7 @@ intake_take() {
   jq -j '.blob.text' "$f" > intake-blob || return 1
   oid=$(git -C base hash-object -w --stdin < intake-blob) && [[ $oid == "$(jq -r '.blob.oid' "$f")" ]] || {
     echo "intake: the blob's bytes do not hash to its id: today's path"; return 1; }
-  intake_warm_main || { echo "intake: no recent main to read the file list against: today's path"; return 1; }
+  intake_warm_main "$([[ $status == added ]] && echo 900 || echo 180)" || { echo "intake: no recent main to read the file list against: today's path"; return 1; }
   entry=$(GIT_NO_LAZY_FETCH=1 GIT_ALTERNATE_OBJECT_DIRECTORIES=$INTAKE_ALT git -C base ls-tree "$INTAKE_MAIN" -- "$path" 2>/dev/null) ||
     { INTAKE_MAIN="" INTAKE_ALT=""; return 1; }
   if [[ $status == added && -z $entry ]] ||
@@ -429,16 +434,19 @@ intake_take() {
 # taken (the live main could not be read for a second lint, git_merge.sh could not confirm the deferred head).
 intake_drop() {
   local root=${GITHUB_WORKSPACE:-}
-  [[ -n $root && $PR =~ ^[1-9][0-9]*$ && $HEAD_SHA =~ ^[0-9a-f]{40}$ && -d $root/intake ]] || return 0
+  # (a head left to the leader without a record, tools/thin_heads.sh leader_heads_on, needs the marker too: the
+  # directory may not be there while the intake is off)
+  [[ -n $root && $PR =~ ^[1-9][0-9]*$ && $HEAD_SHA =~ ^[0-9a-f]{40}$ ]] && mkdir -p "$root/intake" || return 0
   : > "$root/intake/$PR.$HEAD_SHA.off" || :
   rm -f -- "$root/intake/$PR.$HEAD_SHA.json"
   echo "intake: record of #$PR at $HEAD_SHA dropped: its retry takes today's path"
 }
 
 # The main the dispatcher fetched last (refresh(), $ROOT/base), readable here through alternates: INTAKE_MAIN and
-# INTAKE_ALT, the objects directory for GIT_ALTERNATE_OBJECT_DIRECTORIES. Not older than MERGER_INTAKE_MAIN_AGE (180 s).
+# INTAKE_ALT, the objects directory for GIT_ALTERNATE_OBJECT_DIRECTORIES. Not older than MERGER_INTAKE_MAIN_AGE, else $1
+# (180; 900 for a new file, as verdict_one.sh recent_runner_main: while GitHub throttles reads, main is read less often).
 intake_warm_main() {
-  local root=${GITHUB_WORKSPACE:-} oid at now max=${MERGER_INTAKE_MAIN_AGE:-180} objects
+  local root=${GITHUB_WORKSPACE:-} oid at now max=${MERGER_INTAKE_MAIN_AGE:-${1:-180}} objects
   [[ $max =~ ^[1-9][0-9]{0,3}$ ]] || max=180
   [[ -n $root && -r $root/intake-main ]] && read -r oid at < "$root/intake-main" || return 1
   now=${EPOCHSECONDS:-$(date -u +%s)}

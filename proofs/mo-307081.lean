@@ -1,204 +1,146 @@
 import OMAStatements.S_mo_307081
 
 open OMA.S_mo_307081
+open Asymptotics Filter
 
-open Asymptotics Filter Finset
+namespace OMA.P_mo_307081
 
-lemma esymm_eq_of_psum {σ τ : Type*} [Fintype σ] [Fintype τ] (u : σ → ℂ) (v : τ → ℂ) (n : ℕ)
-    (h : ∀ j, 1 ≤ j → j ≤ n → ∑ i, u i ^ j = ∑ i, v i ^ j) :
-    ∀ k, k ≤ n → (Finset.univ.val.map u).esymm k = (Finset.univ.val.map v).esymm k := by
-  intro k
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-    intro hk
-    rcases Nat.eq_zero_or_pos k with rfl | hpos
-    · simp [Multiset.esymm]
-    · have eu := congrArg (MvPolynomial.aeval u) (MvPolynomial.mul_esymm_eq_sum σ ℂ k)
-      have ev := congrArg (MvPolynomial.aeval v) (MvPolynomial.mul_esymm_eq_sum τ ℂ k)
-      simp only [map_mul, map_pow, map_neg, map_one, map_sum, map_natCast,
-        MvPolynomial.aeval_esymm_eq_multiset_esymm, MvPolynomial.psum, MvPolynomial.aeval_X] at eu ev
-      have hs : ∑ a ∈ Finset.HasAntidiagonal.antidiagonal k with a.1 < k,
-            (-1 : ℂ) ^ a.1 * (Finset.univ.val.map u).esymm a.1 * ∑ i, u i ^ a.2 =
-          ∑ a ∈ Finset.HasAntidiagonal.antidiagonal k with a.1 < k,
-            (-1 : ℂ) ^ a.1 * (Finset.univ.val.map v).esymm a.1 * ∑ i, v i ^ a.2 := by
-        refine Finset.sum_congr rfl (fun a ha => ?_)
-        rw [Finset.mem_filter, Finset.HasAntidiagonal.mem_antidiagonal] at ha
-        have h1 : a.1 < k := ha.2
-        have h2 : 1 ≤ a.2 := by omega
-        have h3 : a.2 ≤ n := by omega
-        rw [ih a.1 h1 (by omega), h a.2 h2 h3]
-      rw [hs, ← ev] at eu
-      have hk0 : (k : ℂ) ≠ 0 := by exact_mod_cast hpos.ne'
-      exact mul_left_cancel₀ hk0 eu
-
-lemma finset_eq_of_psum (X Y : Finset ℂ) (hX : ∀ x ∈ X, x ≠ 0) (hY : ∀ y ∈ Y, y ≠ 0)
-    (hc : X.card = Y.card)
-    (h : ∀ j, 1 ≤ j → j ≤ X.card →
-      ∑ x ∈ X, Complex.log x ^ j = ∑ y ∈ Y, Complex.log y ^ j) : X = Y := by
+lemma multiset_eq {σ τ : Type} [Fintype σ] [Fintype τ]
+    (f : σ → ℂ) (g : τ → ℂ) (hc : Fintype.card σ = Fintype.card τ)
+    (h : ∀ j : ℕ, 1 ≤ j → j ≤ Fintype.card σ → ∑ i, f i ^ j = ∑ i, g i ^ j) :
+    Finset.univ.val.map f = Finset.univ.val.map g := by
   classical
-  set u : X → ℂ := fun x => Complex.log x.1 with hu
-  set v : Y → ℂ := fun y => Complex.log y.1 with hv
-  have he := esymm_eq_of_psum u v X.card (by
-    intro j hj1 hjn
-    have := h j hj1 hjn
-    rw [← Finset.sum_coe_sort X, ← Finset.sum_coe_sort Y] at this
-    exact this)
-  have hcs : Multiset.card (Finset.univ.val.map u) = X.card := by
-    rw [Multiset.card_map, Finset.card_val, Finset.card_univ, Fintype.card_coe]
-  have hct : Multiset.card (Finset.univ.val.map v) = X.card := by
-    rw [Multiset.card_map, Finset.card_val, Finset.card_univ, Fintype.card_coe, hc]
-  have hpoly : ((Finset.univ.val.map u).map fun t => Polynomial.X - Polynomial.C t).prod =
-      ((Finset.univ.val.map v).map fun t => Polynomial.X - Polynomial.C t).prod := by
-    rw [Multiset.prod_X_sub_X_eq_sum_esymm, Multiset.prod_X_sub_X_eq_sum_esymm, hcs, hct]
-    refine Finset.sum_congr rfl (fun j hj => ?_)
-    rw [he j (by simpa [Nat.lt_succ_iff] using hj)]
-  have hmul : Finset.univ.val.map u = Finset.univ.val.map v := by
-    have := congrArg Polynomial.roots hpoly
-    rwa [Polynomial.roots_multiset_prod_X_sub_C, Polynomial.roots_multiset_prod_X_sub_C] at this
-  have hX' : X.val = (Finset.univ.val.map u).map Complex.exp := by
-    rw [Multiset.map_map]
-    have : (Complex.exp ∘ u) = fun x : X => x.1 := by
-      funext x
-      simp [hu, Complex.exp_log (hX x.1 x.2)]
-    rw [this, Finset.univ_eq_attach]
-    exact (Multiset.attach_map_val X.val).symm
-  have hY' : Y.val = (Finset.univ.val.map v).map Complex.exp := by
-    rw [Multiset.map_map]
-    have : (Complex.exp ∘ v) = fun x : Y => x.1 := by
-      funext x
-      simp [hv, Complex.exp_log (hY x.1 x.2)]
-    rw [this, Finset.univ_eq_attach]
-    exact (Multiset.attach_map_val Y.val).symm
-  exact Finset.val_inj.mp (by rw [hX', hY', hmul])
-
-noncomputable def Rk (k : ℕ) (w : ℂ) : ℂ :=
-  Complex.exp w - ∑ j ∈ Finset.range (k + 1), w ^ j / (j.factorial : ℂ)
-
-lemma Rk_isBigO (k : ℕ) (L : ℂ) :
-    (fun t : ℝ => Rk k ((t : ℂ) * L)) =O[nhds 0] (fun t : ℝ => t ^ (k + 1)) := by
-  refine Asymptotics.IsBigO.of_bound
-    (‖L‖ ^ (k + 1) * (((k + 1).succ : ℝ) * (((k + 1).factorial : ℝ) * ((k + 1 : ℕ) : ℝ))⁻¹)) ?_
-  have hev : ∀ᶠ t : ℝ in nhds 0, |t| < 1 / (‖L‖ + 1) := by
-    have : (0 : ℝ) < 1 / (‖L‖ + 1) := by positivity
-    have h2 : Metric.ball (0 : ℝ) (1 / (‖L‖ + 1)) ∈ nhds (0 : ℝ) := Metric.ball_mem_nhds _ this
-    filter_upwards [h2] with t ht
-    simpa [Metric.mem_ball, Real.dist_eq] using ht
-  filter_upwards [hev] with t ht
-  have hL : 0 ≤ ‖L‖ := norm_nonneg L
-  have hn : ‖(t : ℂ) * L‖ ≤ 1 := by
-    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
-    have h1 : |t| * (‖L‖ + 1) < 1 := by
-      have := mul_lt_mul_of_pos_right ht (show (0 : ℝ) < ‖L‖ + 1 by positivity)
-      rwa [one_div, inv_mul_cancel₀ (by positivity)] at this
-    nlinarith [abs_nonneg t]
-  have hb := Complex.exp_bound hn (Nat.succ_pos k)
-  have hRk : Rk k ((t : ℂ) * L) = Complex.exp ((t : ℂ) * L) -
-      ∑ m ∈ Finset.range (k + 1), ((t : ℂ) * L) ^ m / (m.factorial : ℂ) := rfl
-  rw [hRk, norm_pow, Real.norm_eq_abs]
-  calc ‖Complex.exp ((t : ℂ) * L) - ∑ m ∈ Finset.range (k + 1), ((t : ℂ) * L) ^ m / (m.factorial : ℂ)‖
-      ≤ ‖(t : ℂ) * L‖ ^ (k + 1) * (((k + 1).succ : ℝ) * (((k + 1).factorial : ℝ) * ((k + 1 : ℕ) : ℝ))⁻¹) := hb
-    _ = ‖L‖ ^ (k + 1) * (((k + 1).succ : ℝ) * (((k + 1).factorial : ℝ) * ((k + 1 : ℕ) : ℝ))⁻¹)
-          * |t| ^ (k + 1) := by
-        rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow]
-        ring
-
-lemma pow_succ_isLittleO (k : ℕ) :
-    (fun t : ℝ => t ^ (k + 1)) =o[nhds 0] (fun t : ℝ => t ^ k) := by
-  refine Asymptotics.IsLittleO.of_bound (fun c hc => ?_)
-  have h2 : Metric.ball (0 : ℝ) c ∈ nhds (0 : ℝ) := Metric.ball_mem_nhds _ hc
-  filter_upwards [h2] with t ht
-  have ht' : |t| < c := by simpa [Metric.mem_ball, Real.dist_eq] using ht
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_pow, abs_pow, pow_succ]
-  have : 0 ≤ |t| ^ k := by positivity
-  nlinarith
-
-lemma cpow_expand (z : ℂ) (hz : z ≠ 0) (k : ℕ) (t : ℝ) :
-    z ^ (t : ℂ) = Rk k ((t : ℂ) * Complex.log z) +
-      ∑ j ∈ Finset.range (k + 1), (t : ℂ) ^ j / (j.factorial : ℂ) * Complex.log z ^ j := by
-  have h : ∀ j : ℕ, (t : ℂ) ^ j / (j.factorial : ℂ) * Complex.log z ^ j =
-      ((t : ℂ) * Complex.log z) ^ j / (j.factorial : ℂ) := by
-    intro j
-    rw [mul_pow]
-    ring
-  simp only [h, Rk]
-  rw [Complex.cpow_def_of_ne_zero hz, mul_comm (Complex.log z) (t : ℂ)]
-  ring
-
-lemma expansion (X Y : Finset ℂ) (hX : ∀ x ∈ X, x ≠ 0) (hY : ∀ y ∈ Y, y ≠ 0)
-    (hc : X.card = Y.card) (k : ℕ)
-    (hS : ∀ j, 1 ≤ j → j < k → ∑ x ∈ X, Complex.log x ^ j = ∑ y ∈ Y, Complex.log y ^ j)
-    (t : ℝ) :
-    (∑ x ∈ X, x ^ (t : ℂ) - ∑ y ∈ Y, y ^ (t : ℂ)) -
-      ((∑ x ∈ X, Complex.log x ^ k - ∑ y ∈ Y, Complex.log y ^ k) / (k.factorial : ℂ))
-        * (t : ℂ) ^ k =
-    (∑ x ∈ X, Rk k ((t : ℂ) * Complex.log x)) - ∑ y ∈ Y, Rk k ((t : ℂ) * Complex.log y) := by
-  have hS0 : ∀ j, j < k → ∑ x ∈ X, Complex.log x ^ j = ∑ y ∈ Y, Complex.log y ^ j := by
+  let A := MvPolynomial.aeval (R := ℂ) f
+  let B := MvPolynomial.aeval (R := ℂ) g
+  have he : ∀ k ≤ Fintype.card σ,
+      A (MvPolynomial.esymm σ ℂ k) = B (MvPolynomial.esymm τ ℂ k) := by
+    intro k
+    induction k using Nat.strong_induction_on with
+    | h k ih =>
+      intro hk
+      by_cases hz : k = 0
+      · subst k; simp [A, B]
+      have hA := congrArg A (MvPolynomial.mul_esymm_eq_sum σ ℂ k)
+      have hB := congrArg B (MvPolynomial.mul_esymm_eq_sum τ ℂ k)
+      simp only [map_mul, map_pow, map_neg, map_one, map_natCast, map_sum] at hA hB
+      have hh : (∑ a ∈ Finset.HasAntidiagonal.antidiagonal k with a.1 < k,
+          (-1 : ℂ) ^ a.1 * A (MvPolynomial.esymm σ ℂ a.1) *
+            A (MvPolynomial.psum σ ℂ a.2)) =
+          ∑ a ∈ Finset.HasAntidiagonal.antidiagonal k with a.1 < k,
+          (-1 : ℂ) ^ a.1 * B (MvPolynomial.esymm τ ℂ a.1) *
+            B (MvPolynomial.psum τ ℂ a.2) := by
+        apply Finset.sum_congr rfl
+        intro a ha
+        have hlt := (Finset.mem_filter.mp ha).2
+        have hs := Finset.HasAntidiagonal.mem_antidiagonal.mp (Finset.mem_filter.mp ha).1
+        rw [ih _ hlt (by omega)]
+        have hp : A (MvPolynomial.psum σ ℂ a.2) = B (MvPolynomial.psum τ ℂ a.2) := by
+          simpa [A, B, MvPolynomial.psum] using h a.2 (by omega) (by omega)
+        rw [hp]
+      rw [hh, ← hB] at hA
+      exact mul_left_cancel₀ (by exact_mod_cast hz) hA
+  have he' : ∀ k ≤ Fintype.card σ, (Finset.univ.val.map f).esymm k =
+      (Finset.univ.val.map g).esymm k := by
+    intro k hk
+    simpa [A, B, MvPolynomial.aeval_esymm_eq_multiset_esymm] using he k hk
+  have hp : ((Finset.univ.val.map f).map fun t => Polynomial.X - Polynomial.C t).prod =
+      ((Finset.univ.val.map g).map fun t => Polynomial.X - Polynomial.C t).prod := by
+    rw [Multiset.prod_X_sub_X_eq_sum_esymm, Multiset.prod_X_sub_X_eq_sum_esymm]
+    simp only [Multiset.card_map, ← Finset.card_def, Finset.card_univ, ← hc]
+    apply Finset.sum_congr rfl
     intro j hj
-    rcases Nat.eq_zero_or_pos j with rfl | hpos
-    · simp [hc]
-    · exact hS j hpos hj
-  rw [Finset.sum_congr rfl (fun x hx => cpow_expand x (hX x hx) k t),
-    Finset.sum_congr rfl (fun y hy => cpow_expand y (hY y hy) k t),
-    Finset.sum_add_distrib, Finset.sum_add_distrib]
-  have hP : ∑ x ∈ X, ∑ j ∈ Finset.range (k + 1),
-        (t : ℂ) ^ j / (j.factorial : ℂ) * Complex.log x ^ j -
-      ∑ y ∈ Y, ∑ j ∈ Finset.range (k + 1),
-        (t : ℂ) ^ j / (j.factorial : ℂ) * Complex.log y ^ j =
-      ((∑ x ∈ X, Complex.log x ^ k - ∑ y ∈ Y, Complex.log y ^ k) / (k.factorial : ℂ))
-        * (t : ℂ) ^ k := by
-    rw [Finset.sum_comm, Finset.sum_comm (s := Y)]
-    simp only [← Finset.mul_sum]
-    rw [← Finset.sum_sub_distrib, Finset.sum_eq_single k]
-    · ring
-    · intro j hj hjk
-      have hjlt : j < k := by
-        have := Finset.mem_range.mp hj
-        omega
-      rw [hS0 j hjlt]
-      ring
-    · intro hk
-      exact absurd (Finset.mem_range.mpr (Nat.lt_succ_self k)) hk
-  linear_combination hP
+    rw [he' j (by simpa using Nat.lt_succ_iff.mp (Finset.mem_range.mp hj))]
+  have hr := congrArg Polynomial.roots hp
+  simpa only [Polynomial.roots_multiset_prod_X_sub_C] using hr
 
+lemma taylor (x : ℂ) (hx : x ≠ 0) (k : ℕ) :
+    (fun t : ℝ => x ^ (t : ℂ) -
+      ∑ j ∈ Finset.range (k+1), (Complex.log x * (t : ℂ)) ^ j / (j.factorial : ℂ))
+      =o[nhds 0] (fun t : ℝ => t ^ k) := by
+  have ht : Tendsto (fun t : ℝ => Complex.log x * (t : ℂ)) (nhds 0) (nhds 0) := by
+    have hcont : Continuous (fun t : ℝ => Complex.log x * (t : ℂ)) :=
+      continuous_const.mul Complex.continuous_ofReal
+    simpa using hcont.continuousAt.tendsto (x := (0 : ℝ))
+  have hh := (Complex.exp_sub_sum_range_succ_isLittleO_pow k).comp_tendsto ht
+  have h' : (fun t : ℝ => x ^ (t : ℂ) -
+      ∑ j ∈ Finset.range (k+1), (Complex.log x * (t : ℂ)) ^ j / (j.factorial : ℂ))
+      =o[nhds 0] (fun t : ℝ => Complex.log x ^ k * (t : ℂ) ^ k) := by
+    simpa only [Function.comp_def, Complex.cpow_def_of_ne_zero hx, mul_pow] using hh
+  have h'' := h'.of_const_mul_right
+  rw [isLittleO_iff] at h'' ⊢
+  intro c hc
+  filter_upwards [h'' hc] with t ht
+  simpa only [norm_pow, Complex.norm_real] using ht
+
+end OMA.P_mo_307081
+
+open OMA.P_mo_307081
+
+set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_307081.main := by
   classical
-  intro p hp _ X Y hX hY hc hne
-  have hp0 : p ≠ 0 := hp.ne_zero
-  have hX0 : ∀ x ∈ X, x ≠ 0 := by
-    intro x hx h0
-    have := hX x hx
-    rw [h0, zero_pow hp0] at this
-    exact zero_ne_one this
-  have hY0 : ∀ y ∈ Y, y ≠ 0 := by
-    intro y hy h0
-    have := hY y hy
-    rw [h0, zero_pow hp0] at this
-    exact zero_ne_one this
-  have hex : ∃ j, 1 ≤ j ∧ j ≤ X.card ∧
-      ∑ x ∈ X, Complex.log x ^ j ≠ ∑ y ∈ Y, Complex.log y ^ j := by
-    by_contra hcon
-    push Not at hcon
-    exact hne (finset_eq_of_psum X Y hX0 hY0 hc (fun j h1 h2 => hcon j h1 h2))
-  obtain ⟨hk1, hkn, hkne⟩ := Nat.find_spec hex
-  have hmin : ∀ j, 1 ≤ j → j < Nat.find hex →
-      ∑ x ∈ X, Complex.log x ^ j = ∑ y ∈ Y, Complex.log y ^ j := by
-    intro j hj1 hjk
-    have := Nat.find_min hex hjk
-    by_contra hne'
-    exact this ⟨hj1, by omega, hne'⟩
-  refine ⟨Nat.find hex, hk1, hkn, hmin, hkne, ?_⟩
-  have hfun : (fun t : ℝ => (∑ x ∈ X, x ^ (t : ℂ) - ∑ y ∈ Y, y ^ (t : ℂ)) -
-          ((∑ x ∈ X, Complex.log x ^ Nat.find hex - ∑ y ∈ Y, Complex.log y ^ Nat.find hex) /
-            ((Nat.find hex).factorial : ℂ)) * (t : ℂ) ^ Nat.find hex) =
-      fun t : ℝ => (∑ x ∈ X, Rk (Nat.find hex) ((t : ℂ) * Complex.log x)) -
-        ∑ y ∈ Y, Rk (Nat.find hex) ((t : ℂ) * Complex.log y) := by
-    funext t
-    exact expansion X Y hX0 hY0 hc (Nat.find hex) hmin t
-  rw [hfun]
-  have hO : (fun t : ℝ => (∑ x ∈ X, Rk (Nat.find hex) ((t : ℂ) * Complex.log x)) -
-        ∑ y ∈ Y, Rk (Nat.find hex) ((t : ℂ) * Complex.log y)) =O[nhds 0]
-      (fun t : ℝ => t ^ (Nat.find hex + 1)) := by
-    refine Asymptotics.IsBigO.sub ?_ ?_
-    · exact Asymptotics.IsBigO.fun_sum (fun x _ => Rk_isBigO _ _)
-    · exact Asymptotics.IsBigO.fun_sum (fun y _ => Rk_isBigO _ _)
-  exact hO.trans_isLittleO (pow_succ_isLittleO _)
+  intro p hp hp2 X Y hX hY hc hne
+  have hx : ∀ x ∈ X, x ≠ 0 := by
+    intro x hm he
+    have := hX x hm
+    simp [he, hp.ne_zero] at this
+  have hy : ∀ x ∈ Y, x ≠ 0 := by
+    intro x hm he
+    have := hY x hm
+    simp [he, hp.ne_zero] at this
+  let P (j : ℕ) := ∑ x ∈ X, Complex.log x ^ j
+  let Q (j : ℕ) := ∑ x ∈ Y, Complex.log x ^ j
+  have hdiff : ∃ j, 1 ≤ j ∧ j ≤ X.card ∧ P j ≠ Q j := by
+    by_contra! h
+    have hm := multiset_eq (fun x : X => Complex.log x) (fun y : Y => Complex.log y)
+      (by simpa using hc) (by
+        intro j hj hj'
+        rw [Finset.sum_coe_sort X (fun x : ℂ => Complex.log x ^ j),
+          Finset.sum_coe_sort Y (fun y : ℂ => Complex.log y ^ j)]
+        exact h j hj (by simpa using hj'))
+    apply hne
+    apply Finset.eq_of_subset_of_card_le _ hc.ge
+    intro x hxx
+    have hm' : Complex.log x ∈ Finset.univ.val.map (fun y : Y => Complex.log y) := by
+      rw [← hm]
+      exact Multiset.mem_map.mpr ⟨⟨x, hxx⟩, by exact Multiset.mem_attach X.val _, rfl⟩
+    obtain ⟨y, _, hyx⟩ := Multiset.mem_map.mp hm'
+    have he := congrArg Complex.exp hyx
+    rw [Complex.exp_log (hy y y.property), Complex.exp_log (hx x hxx)] at he
+    simpa [← he] using y.property
+  let k := Nat.find hdiff
+  have hk := Nat.find_spec hdiff
+  change 1 ≤ k ∧ k ≤ X.card ∧ P k ≠ Q k at hk
+  have hprev : ∀ j : ℕ, 1 ≤ j → j < k → P j = Q j := by
+    intro j hj hjk
+    by_contra hn
+    exact Nat.find_min hdiff hjk ⟨hj, hjk.le.trans hk.2.1, hn⟩
+  refine ⟨k, hk.1, hk.2.1, hprev, hk.2.2, ?_⟩
+  have h1 := IsLittleO.sum (s := X) (fun x hx' => taylor x (hx x hx') k)
+  have h2 := IsLittleO.sum (s := Y) (fun y hy' => taylor y (hy y hy') k)
+  apply (h1.sub h2).congr_left
+  intro t
+  have hpoly (S : Finset ℂ) :
+      (∑ x ∈ S, ∑ j ∈ Finset.range (k+1), (Complex.log x * (t : ℂ)) ^ j / (j.factorial : ℂ)) =
+      ∑ j ∈ Finset.range (k+1), ((∑ x ∈ S, Complex.log x ^ j) / (j.factorial : ℂ)) * (t : ℂ) ^ j := by
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro j _
+    simp only [mul_pow, div_eq_mul_inv, Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro x _
+    ring
+  simp only [Pi.sub_apply, Finset.sum_apply, Finset.sum_sub_distrib, hpoly]
+  change (∑ x ∈ X, x ^ (t : ℂ)) - (∑ j ∈ Finset.range (k+1), P j / (j.factorial : ℂ) * (t : ℂ)^j) -
+    ((∑ y ∈ Y, y ^ (t : ℂ)) - (∑ j ∈ Finset.range (k+1), Q j / (j.factorial : ℂ) * (t : ℂ)^j)) = _
+  rw [Finset.sum_range_succ, Finset.sum_range_succ]
+  have hs : (∑ j ∈ Finset.range k, P j / (j.factorial : ℂ) * (t : ℂ)^j) =
+      ∑ j ∈ Finset.range k, Q j / (j.factorial : ℂ) * (t : ℂ)^j := by
+    apply Finset.sum_congr rfl
+    intro j hj
+    by_cases hz : j = 0
+    · subst j; simp [P, Q, hc]
+    · rw [hprev j (by omega) (Finset.mem_range.mp hj)]
+  rw [hs]
+  change _ = _ - (P k - Q k) / (k.factorial : ℂ) * (t : ℂ)^k
+  ring

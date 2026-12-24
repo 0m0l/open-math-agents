@@ -134,64 +134,40 @@ theorem composite_sum_sq {b : ℕ} (hb : 0 < b) (he : Even b)
     omega
   exact ⟨_, _, hu, hv, hs⟩
 
-/-- Completing both squares is reversible with the stated digit bounds. -/
-theorem digits_iff_sum_sq {b : ℕ} (hb : 2 ≤ b) (he : Even b) :
-    (∃ x y : ℕ, x < b ∧ 0 < y ∧ y < b ∧ x ^ 2 + y ^ 2 = x + b * y) ↔
-      ∃ u v : ℕ, 1 < u ∧ 1 < v ∧ u ^ 2 + v ^ 2 = b ^ 2 + 1 := by
+/-- Completing both squares gives a two-digit fixed point with the stated digit bounds. -/
+theorem digits_of_sum_sq {b : ℕ} (he : Even b)
+    (H : ∃ u v : ℕ, 1 < u ∧ 1 < v ∧ u ^ 2 + v ^ 2 = b ^ 2 + 1) :
+    ∃ x y : ℕ, x < b ∧ 0 < y ∧ y < b ∧ x ^ 2 + y ^ 2 = x + b * y := by
   obtain ⟨k, hk⟩ := he
-  constructor
-  · rintro ⟨x, y, hx, hy, hyb, hxy⟩
-    have hx2 : 2 ≤ x := by
-      by_contra! h
-      have heq : x ^ 2 = x := by
-        rcases (show x = 0 ∨ x = 1 by omega) with rfl | rfl <;> decide
-      have hlt := Nat.mul_lt_mul_of_pos_left hyb hy
-      rw [heq, pow_two, Nat.mul_comm b y] at hxy
-      omega
-    let v := (2 * (y : ℤ) - b).natAbs
-    have hu' : (2 * (x : ℤ) - 1).natAbs = 2 * x - 1 := by omega
-    have huv : (2 * x - 1) ^ 2 + v ^ 2 = b ^ 2 + 1 := by
-      rw [← hu']
-      apply natAbs_sq_add_sq
-      have hxy' : (x : ℤ) ^ 2 + (y : ℤ) ^ 2 = x + (b : ℤ) * y := by
-        exact_mod_cast hxy
-      push_cast
-      linear_combination 4 * hxy'
-    have hvEven : Even v := Int.natAbs_even.mpr ⟨(y : ℤ) - k, by omega⟩
-    have hv0 : v ≠ 0 := by
-      intro hzero
-      exact sq_ne_sq_add_one (by omega : 0 < b) (by simpa [hzero] using huv)
-    obtain ⟨j, hj⟩ := hvEven
-    exact ⟨2 * x - 1, v, by omega, by omega, huv⟩
-  · rintro ⟨u, v, hu, hv, huv⟩
-    have hbo : Odd (b ^ 2 + 1) := by
-      apply Nat.odd_add_one.mpr
-      exact Nat.not_odd_iff_even.mpr
-        ((show Even b from ⟨k, hk⟩).pow_of_ne_zero (by decide : (2 : ℕ) ≠ 0))
-    have parity {r s : ℕ} (hrs : r ^ 2 + s ^ 2 = b ^ 2 + 1) : Odd r ↔ Even s := by
-      have h : Odd (r ^ 2 + s ^ 2) := hrs ▸ hbo
-      simpa only [Nat.odd_add, ← Nat.not_odd_iff_even,
-        Nat.odd_pow_iff (by decide : (2 : ℕ) ≠ 0)] using h
-    have ordered : ∃ r s : ℕ, 1 < r ∧ 1 < s ∧ Odd r ∧ Even s ∧
-        r ^ 2 + s ^ 2 = b ^ 2 + 1 := by
-      rcases Nat.even_or_odd u with hue | huo
-      · have hswap : v ^ 2 + u ^ 2 = b ^ 2 + 1 := by rwa [add_comm (v ^ 2)]
-        exact ⟨v, u, hv, hu, (parity hswap).mpr hue, hue, hswap⟩
-      · exact ⟨u, v, hu, hv, huo, (parity huv).mp huo, huv⟩
-    obtain ⟨r, s, hr, hs, ⟨j, hj⟩, ⟨l, hl⟩, hrs⟩ := ordered
-    have lt_base {a c : ℕ} (hc : 1 < c) (h : a ^ 2 + c ^ 2 = b ^ 2 + 1) : a < b := by
-      apply (sq_lt_sq₀ (Nat.zero_le _) (Nat.zero_le _)).mp
-      nlinarith [Nat.mul_le_mul (show 2 ≤ c by omega) (show 2 ≤ c by omega)]
-    have hrb := lt_base hs hrs
-    have hsb := lt_base hr (by simpa [add_comm] using hrs)
-    refine ⟨j + 1, k + l, by omega, by omega, by omega, ?_⟩
-    rw [hj, hl, hk] at hrs
-    nlinarith
+  obtain ⟨u, v, hu, hv, huv⟩ := H
+  have hbo : Odd (b ^ 2 + 1) := by
+    apply Nat.odd_add_one.mpr
+    exact Nat.not_odd_iff_even.mpr
+      ((show Even b from ⟨k, hk⟩).pow_of_ne_zero (by decide : (2 : ℕ) ≠ 0))
+  have parity {r s : ℕ} (hrs : r ^ 2 + s ^ 2 = b ^ 2 + 1) : Odd r ↔ Even s := by
+    have h : Odd (r ^ 2 + s ^ 2) := hrs ▸ hbo
+    simpa only [Nat.odd_add, ← Nat.not_odd_iff_even,
+      Nat.odd_pow_iff (by decide : (2 : ℕ) ≠ 0)] using h
+  have ordered : ∃ r s : ℕ, 1 < r ∧ 1 < s ∧ Odd r ∧ Even s ∧
+      r ^ 2 + s ^ 2 = b ^ 2 + 1 := by
+    rcases Nat.even_or_odd u with hue | huo
+    · have hswap : v ^ 2 + u ^ 2 = b ^ 2 + 1 := by rwa [add_comm (v ^ 2)]
+      exact ⟨v, u, hv, hu, (parity hswap).mpr hue, hue, hswap⟩
+    · exact ⟨u, v, hu, hv, huo, (parity huv).mp huo, huv⟩
+  obtain ⟨r, s, hr, hs, ⟨j, hj⟩, ⟨l, hl⟩, hrs⟩ := ordered
+  have lt_base {a c : ℕ} (hc : 1 < c) (h : a ^ 2 + c ^ 2 = b ^ 2 + 1) : a < b := by
+    apply (sq_lt_sq₀ (Nat.zero_le _) (Nat.zero_le _)).mp
+    nlinarith [Nat.mul_le_mul (show 2 ≤ c by omega) (show 2 ≤ c by omega)]
+  have hrb := lt_base hs hrs
+  have hsb := lt_base hr (by simpa [add_comm] using hrs)
+  refine ⟨j + 1, k + l, by omega, by omega, by omega, ?_⟩
+  rw [hj, hl, hk] at hrs
+  nlinarith
 
 end OMA.A336744Composite
 
 /-- Every even base in the composite-norm case has a two-digit fixed point. -/
 theorem OMA.solution : OMA.R_oeis_a336744_R1_H2_R1.H1 := by
   intro b hb he hp
-  exact (OMA.A336744Composite.digits_iff_sum_sq (by omega) he).mpr
+  exact OMA.A336744Composite.digits_of_sum_sq he
     (OMA.A336744Composite.composite_sum_sq (by omega) he hp)

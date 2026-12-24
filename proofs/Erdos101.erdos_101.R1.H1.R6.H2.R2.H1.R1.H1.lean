@@ -158,15 +158,16 @@ private theorem lift_chart (p a b : ℝ²) (h : area a b p ≠ 0) :
 end
 end PencilChart
 
+private lemma col (a b : ℝ²) : Collinear ℝ (line[ℝ,a,b] : Set ℝ²) := by
+  rw [Collinear, ← direction_affineSpan, AffineSubspace.affineSpan_coe, direction_affineSpan]
+  exact collinear_pair ℝ a b
+
 private theorem cap19 (S : Finset ℝ²) (cap : NonCollinearFor 5 (S : Set ℝ²)) (a b : ℝ²) :
     (S.filter (fun x => x ∈ line[ℝ,a,b])).card ≤ 4 := by
-  have col : Collinear ℝ (line[ℝ,a,b] : Set ℝ²) := by
-    rw [Collinear, ← direction_affineSpan, AffineSubspace.affineSpan_coe, direction_affineSpan]
-    exact collinear_pair ℝ a b
   by_contra! h
   obtain ⟨A, hA, ha⟩ := Finset.exists_subset_card_eq (show 5 ≤ _ from h)
   exact cap A (fun _ hx => (Finset.mem_filter.mp (hA hx)).1) A.finite_toSet
-    (by rw [Set.ncard_coe_finset, ha]) (col.subset fun _ hx => (Finset.mem_filter.mp (hA hx)).2)
+    (by rw [Set.ncard_coe_finset, ha]) ((col a b).subset fun _ hx => (Finset.mem_filter.mp (hA hx)).2)
 
 private theorem pencil19 (S : Finset ℝ²) (a b r : ℝ²) (f : ℝ² → ℝ²) (i : Fin 2)
     (hr : r ∈ S) (hrL : r ∈ line[ℝ,a,b]) (cap : NonCollinearFor 5 (S : Set ℝ²)) :
@@ -226,73 +227,44 @@ private theorem pencil19 (S : Finset ℝ²) (a b r : ℝ²) (f : ℝ² → ℝ²
     have hcap : (points x).card ≤ 4 := cap19 S cap r x
     omega
   · intro x hx rich
-    have eq : (↑(points x) : Set ℝ²) = (line[ℝ,r,x] : Set ℝ²) ∩ S := by
-      ext y
-      simp [points, and_comm]
-    have four : (points x).card = 4 := by
-      rw [← Set.ncard_coe_finset, eq]
-      exact rich.2
+    have four : (points x).card = 4 := OMA.R_Erdos101_erdos_101_R1.four_points rich
     change (fiber (f x i)).card = 3
     have := count x hx
     omega
 
-private theorem preserve19 (U : Finset ℝ²) (f : ℝ² → ℝ²) (cap : NonCollinearFor 5 (U : Set ℝ²))
+private theorem preserve19 (U : Finset ℝ²) (f : ℝ² → ℝ²)
     (inj : Set.InjOn f (U : Set ℝ²))
     (inc : ∀ a ∈ U, ∀ b ∈ U, ∀ x ∈ U, f x ∈ line[ℝ,f a,f b] ↔ x ∈ line[ℝ,a,b]) :
-    NonCollinearFor 5 (↑(U.image f) : Set ℝ²) ∧
       ∀ x ∈ U, ∀ y ∈ U, line[ℝ,x,y] ∈ linesWithPointsFor 4 (U : Set ℝ²) →
         line[ℝ,f x,f y] ∈ linesWithPointsFor 4 (↑(U.image f) : Set ℝ²) := by
+  intro x hx y hy rich
+  have same := inc x hx y hy
   constructor
-  · intro Y hY _ five col
-    let X := (U : Set ℝ²) ∩ f ⁻¹' Y
-    have xu : X ⊆ (U : Set ℝ²) := Set.inter_subset_left
-    have image : f '' X = Y := by
-      refine Set.Subset.antisymm ?_ ?_
-      · rintro _ ⟨x, hx, rfl⟩
-        exact hx.2
-      · intro y hy
-        obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp (hY hy)
-        exact ⟨x, ⟨hx, hy⟩, rfl⟩
-    have size : X.ncard = 5 := by rw [← (inj.mono xu).ncard_image, image, five]
-    have fin := U.finite_toSet.subset xu
-    obtain ⟨a, ha, b, hb, hab⟩ := (Set.one_lt_ncard fin).mp (by omega)
-    have pair : f a ≠ f b := fun h => hab (inj ha.1 hb.1 h)
-    have onLine : X ⊆ (line[ℝ,a,b] : Set ℝ²) := by
-      intro x hx
-      exact (inc a ha.1 b hb.1 x hx.1).mp
-        (col.mem_affineSpan_of_mem_of_ne ha.2 hb.2 hx.2 pair)
-    have straight : Collinear ℝ (line[ℝ,a,b] : Set ℝ²) := by
-      rw [Collinear, ← direction_affineSpan, AffineSubspace.affineSpan_coe, direction_affineSpan]
-      exact collinear_pair ℝ a b
-    exact cap X xu fin size (straight.subset onLine)
-  · intro x hx y hy rich
-    have same := inc x hx y hy
-    constructor
-    · obtain ⟨a, ha, b, hb, hab, eq⟩ := rich.1
-      refine ⟨f a, Finset.mem_image_of_mem f ha, f b, Finset.mem_image_of_mem f hb,
-        fun h => hab (inj ha hb h), ?_⟩
-      exact affineSpan_pair_eq_of_mem_of_mem_of_ne
-        ((same a ha).mpr (eq ▸ left_mem_affineSpan_pair ℝ a b))
-        ((same b hb).mpr (eq ▸ right_mem_affineSpan_pair ℝ a b))
-        (fun h => hab (inj ha hb h))
-    · have trace : (line[ℝ,f x,f y] : Set ℝ²) ∩ ↑(U.image f) =
-          f '' ((line[ℝ,x,y] : Set ℝ²) ∩ ↑U) := by
-        ext z
-        constructor
-        · rintro ⟨hz, hzU⟩
-          obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hzU
-          exact ⟨w, ⟨(same w hw).mp hz, hw⟩, rfl⟩
-        · rintro ⟨w, ⟨hl, hw⟩, rfl⟩
-          exact ⟨(same w hw).mpr hl, Finset.mem_image_of_mem f hw⟩
-      rw [trace, (inj.mono Set.inter_subset_right).ncard_image]
-      exact rich.2
+  · obtain ⟨a, ha, b, hb, hab, eq⟩ := rich.1
+    refine ⟨f a, Finset.mem_image_of_mem f ha, f b, Finset.mem_image_of_mem f hb,
+      fun h => hab (inj ha hb h), ?_⟩
+    exact affineSpan_pair_eq_of_mem_of_mem_of_ne
+      ((same a ha).mpr (eq ▸ left_mem_affineSpan_pair ℝ a b))
+      ((same b hb).mpr (eq ▸ right_mem_affineSpan_pair ℝ a b))
+      (fun h => hab (inj ha hb h))
+  · have trace : (line[ℝ,f x,f y] : Set ℝ²) ∩ ↑(U.image f) =
+        f '' ((line[ℝ,x,y] : Set ℝ²) ∩ ↑U) := by
+      ext z
+      constructor
+      · rintro ⟨hz, hzU⟩
+        obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hzU
+        exact ⟨w, ⟨(same w hw).mp hz, hw⟩, rfl⟩
+      · rintro ⟨w, ⟨hl, hw⟩, rfl⟩
+        exact ⟨(same w hw).mpr hl, Finset.mem_image_of_mem f hw⟩
+    rw [trace, (inj.mono Set.inter_subset_right).ncard_image]
+    exact rich.2
 
 open Finset
 
 private theorem clean_points (V W D : Finset ℝ²) (r : ℝ²)
     (cap : NonCollinearFor 5 (V : Set ℝ²)) (sub : W ⊆ V)
     (small : D.card ≤ 4) (ne : D.Nonempty) (off : r ∉ D) (hr : r ∈ V) (out : r ∉ W) :
-    ∃ Y ⊆ W, W.card ≤ Y.card + 12 ∧ ∀ y ∈ Y, y ∈ V \ D ∧ r ≠ y ∧
+    ∃ Y ⊆ W, W.card ≤ Y.card + 16 ∧ ∀ y ∈ Y, y ∈ V \ D ∧ r ≠ y ∧
       ∀ z ∈ D, z ∉ line[ℝ,r,y] := by
   let bad (d : ℝ²) := (V.filter (fun y => y ∈ line[ℝ,r,d])).erase r
   have three (d : ℝ²) : (bad d).card ≤ 3 := by
@@ -302,12 +274,12 @@ private theorem clean_points (V W D : Finset ℝ²) (r : ℝ²)
     have hc := cap19 V cap r d
     unfold bad
     omega
-  have hbad : (D.biUnion bad).card ≤ 12 := by
+  have hbad : (D.biUnion bad).card ≤ 16 := by
     calc
       _ ≤ ∑ d ∈ D, (bad d).card := card_biUnion_le
       _ ≤ ∑ _ ∈ D, 3 := sum_le_sum fun d _ => three d
       _ = D.card * 3 := by simp
-      _ ≤ 12 := by omega
+      _ ≤ 16 := by omega
   refine ⟨W \ D.biUnion bad, sdiff_subset, card_le_card_sdiff_add_card.trans
     (Nat.add_le_add_left hbad _), ?_⟩
   intro y hy
@@ -329,24 +301,11 @@ private theorem clean_points (V W D : Finset ℝ²) (r : ℝ²)
 
 open PencilChart
 
-/-- In fact the loss of marked points is at most twelve, since the
-    center itself is never marked and lies on every deleted ray. -/
-private theorem anchored (S B W : Finset ℝ²) (bs : B ⊆ S) (ws : W ⊆ S)
-    (cap : NonCollinearFor 5 (S : Set ℝ²)) (nc : ¬ Collinear ℝ (B : Set ℝ²))
-    (rich : ∀ a ∈ B, ∀ w ∈ W, a ≠ w ∧ line[ℝ,a,w] ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
-    ∃ φ : (ℝ × ℝ²) ≃ₗ[ℝ] (ℝ × ℝ²),
-      let g (x : ℝ²) := (φ (1,x)).1⁻¹ • (φ (1,x)).2
-      let T := (S.filter (fun x => (φ (1,x)).1 ≠ 0)).image g
-      (∀ i : Fin 2, ∀ t : ℝ, (T.filter (fun u => u i = t)).card ≤ 3) ∧
-      ∃ V ⊆ T, W.card ≤ V.card + 12 ∧
-        ∀ v ∈ V, (∀ i : Fin 2, (T.filter (fun u => u i = v i)).card = 3) ∧
-          v ≠ 0 ∧ line[ℝ,0,v] ∈ linesWithPointsFor 4 (T : Set ℝ²) := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R6_H2_R2_H1_R1.H1 := by
+  intro S B W bs ws cap nc rich
   have outside (u v : ℝ²) : ∃ x ∈ B, x ∉ line[ℝ,u,v] := by
     by_contra! h
-    have col : Collinear ℝ (line[ℝ,u,v] : Set ℝ²) := by
-      rw [Collinear, ← direction_affineSpan, AffineSubspace.affineSpan_coe, direction_affineSpan]
-      exact collinear_pair ℝ u v
-    exact nc (col.subset (fun x hx => h x hx))
+    exact nc ((col u v).subset h)
   obtain ⟨a,ab,_⟩ := outside 0 0
   obtain ⟨b,bb,diff⟩ := outside a a
   obtain ⟨p,pb,off⟩ := outside a b
@@ -399,9 +358,7 @@ private theorem anchored (S B W : Finset ℝ²) (bs : B ⊆ S) (ws : W ⊆ S)
       (mul_ne_zero (nz z hz) (nz x hx))
     exact (mul_eq_zero_iff_right nonzero).symm.trans ((congrArg (· = 0) eq).to_iff.trans
       (mul_eq_zero_iff_left (mul_ne_zero (pow_ne_zero 2 hp) (nz x hx))))
-  have small : NonCollinearFor 5 (U : Set ℝ²) :=
-    fun Y hY => cap Y (fun _ h => (Finset.mem_sdiff.mp (hY h)).1)
-  obtain ⟨_, joins⟩ := preserve19 U f small inj inc
+  have joins := preserve19 U f inj inc
   have first := pencil19 S a b a f 0 ha (left_mem_affineSpan_pair ..) cap inj (coord 0)
   have second := pencil19 S a b b f 1 hb (right_mem_affineSpan_pair ..) cap inj (coord 1)
 
@@ -435,15 +392,9 @@ private theorem anchored (S B W : Finset ℝ²) (bs : B ⊆ S) (ws : W ⊆ S)
   obtain ⟨y,hy,rfl⟩ := mem_image.mp hv
   obtain ⟨u,ne,clear⟩ := good y hy
   have wy := yw hy
-  have full : line[ℝ,p,y] ∈ linesWithPointsFor 4 (U : Set ℝ²) := by
-    refine ⟨⟨p,pu,y,u,ne,rfl⟩,?_⟩
-    have same : (line[ℝ,p,y] : Set ℝ²) ∩ U = (line[ℝ,p,y] : Set ℝ²) ∩ S := by
-      ext z
-      constructor
-      · exact fun h => ⟨h.1,(mem_sdiff.mp h.2).1⟩
-      · exact fun h => ⟨h.1,mem_sdiff.mpr ⟨h.2,fun d => clear z d h.1⟩⟩
-    rw [same]
-    exact (rich p pb y wy).2.2
+  have full : line[ℝ,p,y] ∈ linesWithPointsFor 4 (U : Set ℝ²) :=
+    OMA.R_Erdos101_erdos_101_R1.mem_after_restriction sdiff_subset (rich p pb y wy).2
+      fun z zs zl => mem_sdiff.mpr ⟨zs,fun d => clear z d zl⟩
   have mapped := joins p pu y u full
   rw [ori] at mapped
   refine ⟨?_, fun h => ne (inj pu u (ori.trans h.symm)),mapped⟩
@@ -451,10 +402,3 @@ private theorem anchored (S B W : Finset ℝ²) (bs : B ⊆ S) (ws : W ⊆ S)
   fin_cases i
   · exact first.2 y u (rich a ab y wy).2
   · exact second.2 y u (rich b bb y wy).2
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R6_H2_R2_H1_R1.H1 := by
-  intro S B W bs ws cap nc rich
-  obtain ⟨φ,h⟩ := anchored S B W bs ws cap nc rich
-  refine ⟨φ,h.1,?_⟩
-  obtain ⟨V,sub,count,ok⟩ := h.2
-  exact ⟨V,sub,count.trans (Nat.add_le_add_left (by decide : 12 ≤ 16) _),ok⟩

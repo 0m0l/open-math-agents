@@ -1,438 +1,213 @@
 import OMAStatements.S_mo_480192
 
-open MeasureTheory ProbabilityTheory Matrix WithLp
-open scoped RealInnerProductSpace MatrixOrder
+/- References:
+Michael Hardy, answer to Parameters of Wishart distribution and generalized inverse (2024), https://mathoverflow.net/a/480210
+-/
 
-namespace OMA.P_mo_480192
+-- Problem: mo-480192 (statement written in this run, statements/mo-480192.lean)
+-- Credit: @julianibarz
 
-open OMA.S_mo_480192
+open MeasureTheory ProbabilityTheory Matrix OMA.S_mo_480192
+open scoped RealInnerProductSpace
 
-private lemma part1a (p n : ℕ) (hnp : n < p) (G : Matrix (Fin p) (Fin n) ℝ) :
-    ¬ IsUnit (G * Gᵀ) ∧ (G * Gᵀ).det = 0 := by
-  have hnu : ¬ IsUnit (G * Gᵀ) := by
-    intro hu
-    have hinj : Function.Injective (Matrix.mulVecLin (G * Gᵀ)) :=
-      Matrix.mulVec_injective_of_isUnit hu
-    have hinjT : Function.Injective (Matrix.mulVecLin Gᵀ) := by
-      intro x y hxy
-      apply hinj
-      change (G * Gᵀ) *ᵥ x = (G * Gᵀ) *ᵥ y
-      rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
-      exact congrArg (G *ᵥ ·) hxy
-    have hle := LinearMap.finrank_le_finrank_of_injective hinjT
-    simp only [Module.finrank_pi, Fintype.card_fin] at hle
-    omega
-  refine ⟨hnu, ?_⟩
-  by_contra hdet
-  exact hnu ((Matrix.isUnit_iff_isUnit_det _).mpr (isUnit_iff_ne_zero.mpr hdet))
+namespace WishartProof
 
-private lemma pi_gaussianReal_absolutelyContinuous (p : ℕ) :
-    Measure.pi (fun _ : Fin p => gaussianReal 0 1) ≪ (volume : Measure (Fin p → ℝ)) := by
-  induction p with
-  | zero =>
-    have hfun : (fun _ : Fin 0 => gaussianReal 0 1) = (fun _ : Fin 0 => (volume : Measure ℝ)) :=
-      funext fun i => i.elim0
-    change Measure.pi (fun _ : Fin 0 => gaussianReal 0 1) ≪
-      Measure.pi (fun _ : Fin 0 => (volume : Measure ℝ))
-    rw [hfun]
-  | succ p ih =>
-    let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (p + 1) => ℝ) 0
-    have he1 : MeasurePreserving e
-        (Measure.pi fun _ : Fin (p + 1) => gaussianReal 0 1)
-        ((gaussianReal 0 1).prod (Measure.pi fun _ : Fin p => gaussianReal 0 1)) :=
-      measurePreserving_piFinSuccAbove (fun _ : Fin (p + 1) => gaussianReal 0 1) 0
-    have he2 : MeasurePreserving e
-        (volume : Measure (Fin (p + 1) → ℝ))
-        ((volume : Measure ℝ).prod (volume : Measure (Fin p → ℝ))) :=
-      measurePreserving_piFinSuccAbove (fun _ : Fin (p + 1) => (volume : Measure ℝ)) 0
-    have hprod :
-        (gaussianReal 0 1).prod (Measure.pi fun _ : Fin p => gaussianReal 0 1) ≪
-        (volume : Measure ℝ).prod (volume : Measure (Fin p → ℝ)) :=
-      (gaussianReal_absolutelyContinuous 0 one_ne_zero).prod ih
-    rw [← he1.symm.map_eq, ← he2.symm.map_eq]
-    exact hprod.map e.symm.measurable
+abbrev Vec (p : ℕ) := EuclideanSpace ℝ (Fin p)
 
-private lemma multivariateGaussian_submodule_eq_zero {p : ℕ}
-    {V : Matrix (Fin p) (Fin p) ℝ} (hV : V.PosDef)
-    (W : Submodule ℝ (EuclideanSpace ℝ (Fin p))) (hW : W ≠ ⊤) :
-    multivariateGaussian (0 : EuclideanSpace ℝ (Fin p)) V (W : Set _) = 0 := by
-  have hsqrt : CFC.sqrt V * CFC.sqrt V = V := CFC.sqrt_mul_sqrt_self V hV.posSemidef.nonneg
-  have hdet : (CFC.sqrt V).det ≠ 0 := by
-    intro h0
-    have hVd : V.det = 0 := by
-      rw [← hsqrt, Matrix.det_mul, h0, mul_zero]
-    exact hV.det_pos.ne' hVd
-  let A : EuclideanSpace ℝ (Fin p) →L[ℝ] EuclideanSpace ℝ (Fin p) :=
-    Matrix.toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt V)
-  let L : (Fin p → ℝ) →L[ℝ] EuclideanSpace ℝ (Fin p) :=
-    A.comp (EuclideanSpace.equiv (Fin p) ℝ).symm.toContinuousLinearEquiv.toContinuousLinearMap
-  have hsurj : Function.Surjective L := by
-    intro y
-    refine ⟨(CFC.sqrt V)⁻¹ *ᵥ y.ofLp, ?_⟩
-    have hmul : CFC.sqrt V * (CFC.sqrt V)⁻¹ = 1 :=
-      Matrix.mul_nonsing_inv (CFC.sqrt V) (isUnit_iff_ne_zero.mpr hdet)
-    have hA : A (toLp 2 ((CFC.sqrt V)⁻¹ *ᵥ y.ofLp)) =
-        toLp 2 ((CFC.sqrt V) *ᵥ ((CFC.sqrt V)⁻¹ *ᵥ y.ofLp)) := by
-      rfl
-    change A (toLp 2 ((CFC.sqrt V)⁻¹ *ᵥ y.ofLp)) = y
-    rw [hA, Matrix.mulVec_mulVec, hmul, Matrix.one_mulVec]
-  have hmap : multivariateGaussian (0 : EuclideanSpace ℝ (Fin p)) V =
-      (Measure.pi fun _ : Fin p => gaussianReal 0 1).map L := by
-    unfold multivariateGaussian
-    rw [← map_pi_eq_stdGaussian, Measure.map_map (by fun_prop) (by fun_prop)]
-    congr 1
-    ext x i
-    simp [L, A]
-  have hW' : W.comap L.toLinearMap ≠ ⊤ := by
-    intro htop
-    apply hW
-    rw [eq_top_iff]
-    intro y _
-    obtain ⟨x, rfl⟩ := hsurj y
-    have hx : x ∈ W.comap L.toLinearMap := by rw [htop]; trivial
-    exact hx
-  have hWmeas : MeasurableSet (W : Set (EuclideanSpace ℝ (Fin p))) :=
-    (Submodule.closed_of_finiteDimensional W).measurableSet
-  rw [hmap, Measure.map_apply L.continuous.measurable hWmeas]
-  have hpre : L ⁻¹' (W : Set (EuclideanSpace ℝ (Fin p))) =
-      ((W.comap L.toLinearMap : Submodule ℝ (Fin p → ℝ)) : Set (Fin p → ℝ)) := rfl
-  rw [hpre]
-  exact pi_gaussianReal_absolutelyContinuous p (Measure.addHaar_submodule volume _ hW')
+noncomputable abbrev law {p : ℕ} (V : Matrix (Fin p) (Fin p) ℝ) :=
+  multivariateGaussian (0 : Vec p) V
 
-private lemma colMatrix_mulVec {p k : ℕ} (g : Fin k → EuclideanSpace ℝ (Fin p))
-    (c : Fin k → ℝ) (i : Fin p) :
-    (colMatrix g *ᵥ c) i = (∑ j : Fin k, c j • g j) i := by
-  simp [colMatrix, Matrix.mulVec, dotProduct, mul_comm, Finset.sum_apply]
+lemma ae_inner_ne_zero {p : ℕ} {V : Matrix (Fin p) (Fin p) ℝ} (hV : V.PosDef)
+    {a : Vec p} (ha : a ≠ 0) : ∀ᵐ x ∂law V, ⟪a, x⟫ ≠ 0 := by
+  let L : StrongDual ℝ (Vec p) := innerSL ℝ a
+  have hpos : 0 < Var[⇑L; law V] := by
+    change 0 < Var[fun x => ⟪a, x⟫; law V]
+    rw [← covarianceBilin_self (IsGaussian.memLp_id (law V) 2 (by simp)),
+      covarianceBilin_multivariateGaussian hV.posSemidef]
+    simpa using hV.dotProduct_mulVec_pos (x := a.ofLp)
+      (fun h => ha (WithLp.equiv 2 _ |>.injective h))
+  have hv : Var[⇑L; law V].toNNReal ≠ 0 := by
+    exact ne_of_gt (Real.toNNReal_pos.mpr hpos)
+  have hne : ∀ᵐ t ∂(law V).map L, t ≠ (0 : ℝ) := by
+    rw [IsGaussian.map_eq_gaussianReal L]
+    exact (gaussianReal_absolutelyContinuous _ hv).ae_le (volume.ae_ne 0)
+  exact (ae_map_iff L.continuous.measurable.aemeasurable
+    (measurableSet_singleton (0 : ℝ)).compl).mp hne
 
-private lemma linearIndependent_iff_gram_posDef {p k : ℕ}
-    (g : Fin k → EuclideanSpace ℝ (Fin p)) :
-    LinearIndependent ℝ g ↔ ((colMatrix g)ᵀ * colMatrix g).PosDef := by
-  set G := colMatrix g
-  have hHerm : (Gᵀ * G).IsHermitian := by
-    simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using
-      Matrix.isHermitian_conjTranspose_mul_self G
-  have hquad : ∀ c : Fin k → ℝ, c ⬝ᵥ (Gᵀ * G) *ᵥ c = (G *ᵥ c) ⬝ᵥ (G *ᵥ c) := by
-    intro c
-    rw [← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
-  have hzero : ∀ c : Fin k → ℝ, (G *ᵥ c) ⬝ᵥ (G *ᵥ c) = 0 ↔ G *ᵥ c = 0 := by
-    intro c
-    constructor
-    · intro h
-      ext i
-      have hsum : ∑ j : Fin p, (G *ᵥ c) j * (G *ᵥ c) j = 0 := h
-      have hterm := (Finset.sum_eq_zero_iff_of_nonneg
-        (fun j _ => mul_self_nonneg ((G *ᵥ c) j))).mp hsum i (Finset.mem_univ i)
-      exact mul_self_eq_zero.mp hterm
-    · intro h
-      simp [h]
-  have hnonneg : ∀ c : Fin k → ℝ, 0 ≤ (G *ᵥ c) ⬝ᵥ (G *ᵥ c) :=
-    fun c => Finset.sum_nonneg fun i _ => mul_self_nonneg ((G *ᵥ c) i)
-  rw [Fintype.linearIndependent_iff, Matrix.posDef_iff_dotProduct_mulVec]
-  constructor
-  · intro hli
-    refine ⟨hHerm, fun c hc => ?_⟩
-    simp only [star_trivial, hquad]
-    refine lt_of_le_of_ne (hnonneg c) ?_
-    intro h0
-    have hGc : G *ᵥ c = 0 := (hzero c).mp h0.symm
-    have hsum : ∑ j : Fin k, c j • g j = 0 := by
-      ext i
-      have := congrFun hGc i
-      rw [colMatrix_mulVec] at this
-      simpa using this
-    exact hc (funext (hli c hsum))
-  · rintro ⟨_, hpos⟩ c hc
-    by_contra hne
-    have hcne : c ≠ 0 := by
-      intro h0
-      apply hne
-      intro i
-      exact congrFun h0 i
-    have hlt := hpos hcne
-    simp only [star_trivial, hquad] at hlt
-    have hGc : G *ᵥ c = 0 := by
-      ext i
-      rw [colMatrix_mulVec, hc]
-      simp
-    rw [hGc, dotProduct_zero] at hlt
-    exact lt_irrefl 0 hlt
+lemma ae_weighted_sum_ne_zero {p k : ℕ} {V : Matrix (Fin p) (Fin p) ℝ} (hV : V.PosDef)
+    {e : Fin k → Fin p} (he : Function.Injective e) {c : Fin k → ℝ} {i : Fin k}
+    (hi : c i ≠ 0) : ∀ᵐ x ∂law V, (∑ j, c j * x (e j)) ≠ 0 := by
+  let a : Vec p := ∑ j, EuclideanSpace.single (e j) (c j)
+  have ha : a.ofLp (e i) = c i := by
+    simp only [a, WithLp.ofLp_sum, Finset.sum_apply, PiLp.single_apply,
+      he.eq_iff]
+    simp
+  filter_upwards [ae_inner_ne_zero hV (a := a) (fun h => hi (by simpa [h] using ha.symm))] with x hx
+  simpa [a, sum_inner, EuclideanSpace.inner_single_left] using hx
 
-private lemma linearIndependent_iff_gram_det_ne_zero {p k : ℕ}
-    (g : Fin k → EuclideanSpace ℝ (Fin p)) :
-    LinearIndependent ℝ g ↔ ((colMatrix g)ᵀ * colMatrix g).det ≠ 0 := by
-  rw [linearIndependent_iff_gram_posDef]
-  constructor
-  · intro h
-    exact h.det_pos.ne'
-  · intro hdet
-    have hu : IsUnit ((colMatrix g)ᵀ * colMatrix g) :=
-      (Matrix.isUnit_iff_isUnit_det _).mpr (isUnit_iff_ne_zero.mpr hdet)
-    rw [← linearIndependent_iff_gram_posDef, Fintype.linearIndependent_iff]
-    intro c hc
-    have hGc : colMatrix g *ᵥ c = 0 := by
-      ext i
-      rw [colMatrix_mulVec, hc]
-      simp
-    have hM : ((colMatrix g)ᵀ * colMatrix g) *ᵥ c = 0 := by
-      rw [← Matrix.mulVec_mulVec, hGc, Matrix.mulVec_zero]
-    have hc0 : c = 0 := Matrix.mulVec_injective_of_isUnit hu (by simpa using hM)
-    intro i
-    exact congrFun hc0 i
+def minor {p n k : ℕ} (h : k ≤ n) (e : Fin k → Fin p)
+    (g : Fin n → Vec p) : Matrix (Fin k) (Fin k) ℝ :=
+  Matrix.of fun i j => g (Fin.castLE h j) (e i)
 
-private lemma measurableSet_linearIndependent (p k : ℕ) :
-    MeasurableSet {g : Fin k → EuclideanSpace ℝ (Fin p) | LinearIndependent ℝ g} := by
-  have hset : {g : Fin k → EuclideanSpace ℝ (Fin p) | LinearIndependent ℝ g} =
-      (fun g => ((colMatrix g)ᵀ * colMatrix g).det) ⁻¹' ({0}ᶜ) := by
-    ext g
-    simp [linearIndependent_iff_gram_det_ne_zero]
-  rw [hset]
-  have hcont_gram : Continuous (fun g : Fin k → EuclideanSpace ℝ (Fin p) =>
-      (colMatrix g)ᵀ * colMatrix g) := by
-    refine continuous_matrix fun i j => ?_
-    simp only [Matrix.mul_apply, Matrix.transpose_apply, colMatrix, Matrix.of_apply]
-    fun_prop
-  have hcont_det : Continuous (fun g : Fin k → EuclideanSpace ℝ (Fin p) =>
-      ((colMatrix g)ᵀ * colMatrix g).det) :=
-    Continuous.matrix_det hcont_gram
-  exact (isOpen_compl_singleton.preimage hcont_det).measurableSet
-
-private lemma ae_linearIndependent_pi {p : ℕ}
-    (ν : Measure (EuclideanSpace ℝ (Fin p))) [IsProbabilityMeasure ν]
-    (hν : ∀ W : Submodule ℝ (EuclideanSpace ℝ (Fin p)), W ≠ ⊤ → ν (W : Set _) = 0) :
-    ∀ k : ℕ, k ≤ p →
-      ∀ᵐ g ∂(Measure.pi fun _ : Fin k => ν), LinearIndependent ℝ g := by
-  intro k
+lemma ae_minor_det_ne_zero {p : ℕ} {V : Matrix (Fin p) (Fin p) ℝ} (hV : V.PosDef)
+    (k : ℕ) : ∀ {n : ℕ} (h : k ≤ n) {e : Fin k → Fin p}, Function.Injective e →
+      ∀ᵐ g ∂(Measure.pi fun _ : Fin n => law V), (minor h e g).det ≠ 0 := by
   induction k with
   | zero =>
-    intro _
-    exact Filter.Eventually.of_forall fun g => linearIndependent_empty_type
+    intro n h e he
+    exact Filter.Eventually.of_forall fun g => by simp
   | succ k ih =>
-    intro hkp
-    have ihk := ih (Nat.le_of_succ_le hkp)
-    let E := EuclideanSpace ℝ (Fin p)
-    let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (k + 1) => E) 0
-    have he : MeasurePreserving e
-        (Measure.pi fun _ : Fin (k + 1) => ν)
-        (ν.prod (Measure.pi fun _ : Fin k => ν)) :=
-      measurePreserving_piFinSuccAbove (fun _ : Fin (k + 1) => ν) 0
-    have hmeas_symm : MeasurableSet
-        {z : E × (Fin k → E) | LinearIndependent ℝ (e.symm z)} :=
-      (measurableSet_linearIndependent p (k + 1)).preimage e.symm.measurable
-    have hprod : ∀ᵐ z ∂(ν.prod (Measure.pi fun _ : Fin k => ν)),
-        LinearIndependent ℝ (e.symm z) := by
-      have hmeas_swap : MeasurableSet
-          {z : (Fin k → E) × E | LinearIndependent ℝ (e.symm (z.2, z.1))} :=
-        hmeas_symm.preimage measurable_swap
-      have hswap : ∀ᵐ z ∂((Measure.pi fun _ : Fin k => ν).prod ν),
-          LinearIndependent ℝ (e.symm (z.2, z.1)) := by
-        rw [Measure.ae_prod_iff_ae_ae hmeas_swap]
-        filter_upwards [ihk] with g' hg'
-        let W : Submodule ℝ E := Submodule.span ℝ (Set.range g')
-        have hW : W ≠ ⊤ := by
-          intro htop
-          have hcard : Module.finrank ℝ W = k := by
-            rw [finrank_span_eq_card hg', Fintype.card_fin]
-          have htop_dim : Module.finrank ℝ W = p := by
-            rw [htop, finrank_top, finrank_euclideanSpace_fin]
-          omega
-        have hzero : ν (W : Set E) = 0 := hν W hW
-        have hae : ∀ᵐ x ∂ν, x ∉ (W : Set E) := by
-          rw [ae_iff]
-          simpa using hzero
-        filter_upwards [hae] with x hx
-        have hcons : e.symm (x, g') = Fin.cons x g' := by
-          ext i
-          simp [e, MeasurableEquiv.piFinSuccAbove_symm_apply]
-        rw [hcons]
-        exact linearIndependent_finCons.mpr ⟨hg', hx⟩
-      rw [← Measure.prod_swap, ae_map_iff measurable_swap.aemeasurable hmeas_symm]
-      exact hswap
-    rw [← he.symm.map_eq, ae_map_iff e.symm.measurable.aemeasurable
-      (measurableSet_linearIndependent p (k + 1))]
-    exact hprod
+    intro n h e he
+    cases n with
+    | zero => omega
+    | succ n =>
+      let q := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) => Vec p) 0
+      have hp := measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) => law V) 0
+      let D (z : (Fin n → Vec p) × Vec p) := (minor h e (q.symm z.swap)).det
+      have hm : MeasurableSet {z | D z ≠ 0} := by
+        have hc : Continuous (fun g : Fin (n + 1) → Vec p => (minor h e g).det) :=
+          (continuous_matrix fun i j =>
+            (PiLp.continuous_apply 2 (fun _ : Fin p => ℝ) (e i)).comp
+              (continuous_apply (Fin.castLE h j))).matrix_det
+        exact (measurableSet_singleton (0 : ℝ)).compl.preimage
+          (hc.measurable.comp (q.symm.measurable.comp measurable_swap))
+      have htail : ∀ᵐ u ∂(Measure.pi fun _ : Fin n => law V),
+          ∀ᵐ x ∂law V, D (u, x) ≠ 0 := by
+        have hk : k ≤ n := by omega
+        filter_upwards [ih hk (he.comp (Fin.succ_injective k))] with u hu
+        let C (i : Fin (k + 1)) : Matrix (Fin k) (Fin k) ℝ :=
+          minor hk (e ∘ i.succAbove) u
+        have hC : (C 0).det ≠ 0 := by simpa [C, Fin.succAbove_zero] using hu
+        have hD (x : Vec p) : D (u, x) =
+            ∑ i : Fin (k + 1), ((-1) ^ i.val * (C i).det) * x (e i) := by
+          unfold D
+          rw [det_succ_column_zero]
+          apply Finset.sum_congr rfl
+          intro i _
+          have hg : q.symm (x, u) = Fin.cons x u := by
+            simp [q, MeasurableEquiv.piFinSuccAbove_symm_apply]
+            rfl
+          simp only [Prod.swap_prod_mk, hg]
+          have heq : (minor h e (Fin.cons x u)).submatrix i.succAbove Fin.succ = C i := by
+            ext r j
+            simp [C, minor, Fin.castLE_succ]
+          rw [heq]
+          simp only [minor, Fin.castLE_zero, of_apply, Fin.cons_zero]
+          ring
+        filter_upwards [ae_weighted_sum_ne_zero hV he
+          (i := (0 : Fin (k + 1))) (c := fun i => (-1) ^ i.val * (C i).det)
+          (by simpa using hC)] with x hx
+        simpa only [hD] using hx
+      have hprod := (Measure.ae_prod_iff_ae_ae hm).mpr htail
+      have hswap := Measure.measurePreserving_swap (μ := law V)
+        (ν := Measure.pi fun _ : Fin n => law V)
+      have hevent := (hswap.comp hp).quasiMeasurePreserving.ae hprod
+      change (∀ᵐ g ∂(Measure.pi fun _ : Fin (n + 1) => law V),
+        D (q g).swap ≠ 0) at hevent
+      simpa only [D, Prod.swap_swap, MeasurableEquiv.symm_apply_apply] using hevent
 
-private lemma measurePreserving_castLE {E : Type*} [MeasurableSpace E]
-    (ν : Measure E) [IsProbabilityMeasure ν] {p n : ℕ} (hpn : p ≤ n) :
-    MeasurePreserving
-      (fun (g : Fin n → E) (j : Fin p) => g (Fin.castLE hpn j))
-      (Measure.pi fun _ : Fin n => ν)
-      (Measure.pi fun _ : Fin p => ν) := by
-  induction n with
-  | zero =>
-    have hp0 : p = 0 := Nat.eq_zero_of_le_zero hpn
-    subst hp0
-    convert MeasurePreserving.id (Measure.pi fun _ : Fin 0 => ν)
-  | succ m ih =>
-    rcases Nat.eq_or_lt_of_le hpn with rfl | hlt
-    · convert MeasurePreserving.id (Measure.pi fun _ : Fin (m + 1) => ν) using 1
-      ext g j
-      rfl
-    · have hpm : p ≤ m := Nat.lt_succ_iff.mp hlt
-      let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (m + 1) => E) (Fin.last m)
-      have he : MeasurePreserving e
-          (Measure.pi fun _ : Fin (m + 1) => ν)
-          (ν.prod (Measure.pi fun _ : Fin m => ν)) :=
-        measurePreserving_piFinSuccAbove (fun _ : Fin (m + 1) => ν) (Fin.last m)
-      have hsnd : MeasurePreserving Prod.snd
-          (ν.prod (Measure.pi fun _ : Fin m => ν))
-          (Measure.pi fun _ : Fin m => ν) :=
-        measurePreserving_snd
-      have hcomp := (ih hpm).comp (hsnd.comp he)
-      convert hcomp using 1
-      ext g j
-      simp [e, Fin.init]
 
-private lemma isMoorePenrose_unique {p q : ℕ}
-    {A : Matrix (Fin p) (Fin q) ℝ} {X Y : Matrix (Fin q) (Fin p) ℝ}
-    (hX : IsMoorePenrose A X) (hY : IsMoorePenrose A Y) : X = Y := by
-  rcases hX with ⟨hX1, hX2, hX3, hX4⟩
-  rcases hY with ⟨hY1, hY2, hY3, hY4⟩
-  have hAX : A * X = A * Y := by
-    calc A * X
-        = (A * Y * A) * X := by rw [hY1]
-      _ = (A * Y) * (A * X) := by simp only [Matrix.mul_assoc]
-      _ = (A * Y)ᵀ * (A * X)ᵀ := by rw [hY3, hX3]
-      _ = (A * X * (A * Y))ᵀ := by rw [← Matrix.transpose_mul]
-      _ = (A * X * A * Y)ᵀ := by simp only [Matrix.mul_assoc]
-      _ = (A * Y)ᵀ := by rw [hX1]
-      _ = A * Y := hY3
-  have hXA : X * A = Y * A := by
-    calc X * A
-        = X * (A * Y * A) := by rw [hY1]
-      _ = (X * A) * (Y * A) := by simp only [Matrix.mul_assoc]
-      _ = (X * A)ᵀ * (Y * A)ᵀ := by rw [hX4, hY4]
-      _ = (Y * A * (X * A))ᵀ := by rw [← Matrix.transpose_mul]
-      _ = (Y * (A * X * A))ᵀ := by simp only [Matrix.mul_assoc]
-      _ = (Y * A)ᵀ := by rw [hX1]
-      _ = Y * A := hY4
-  calc X = X * A * X := hX2.symm
-    _ = (Y * A) * X := by rw [hXA]
-    _ = Y * (A * X) := by simp only [Matrix.mul_assoc]
-    _ = Y * (A * Y) := by rw [hAX]
-    _ = Y * A * Y := by simp only [Matrix.mul_assoc]
-    _ = Y := hY2
+lemma singular_of_lt {p n : ℕ} (h : n < p) (G : Matrix (Fin p) (Fin n) ℝ) :
+    ¬ IsUnit (G * Gᵀ) ∧ (G * Gᵀ).det = 0 := by
+  have hn : ¬ IsUnit (G * Gᵀ) := by
+    intro hu
+    have hr := (rank_mul_le_left G Gᵀ).trans (rank_le_card_width G)
+    rw [rank_of_isUnit _ hu] at hr
+    simp only [Fintype.card_fin] at hr
+    omega
+  exact ⟨hn, not_ne_iff.mp (fun hd => hn ((isUnit_iff_isUnit_det _).mpr (isUnit_iff_ne_zero.mpr hd)))⟩
 
-private lemma part1b (p n : ℕ) (hpn : p ≤ n) (V : Matrix (Fin p) (Fin p) ℝ) (hV : V.PosDef) :
-    ∀ᵐ g ∂(Measure.pi fun _ : Fin n =>
-        multivariateGaussian (0 : EuclideanSpace ℝ (Fin p)) V),
-      (colMatrix g * (colMatrix g)ᵀ).PosDef ∧
-      IsUnit (colMatrix g * (colMatrix g)ᵀ) := by
-  let ν := multivariateGaussian (0 : EuclideanSpace ℝ (Fin p)) V
-  let proj : (Fin n → EuclideanSpace ℝ (Fin p)) → (Fin p → EuclideanSpace ℝ (Fin p)) :=
-    fun g j => g (Fin.castLE hpn j)
-  have hmp : MeasurePreserving proj
-      (Measure.pi fun _ : Fin n => ν) (Measure.pi fun _ : Fin p => ν) :=
-    measurePreserving_castLE ν hpn
-  have hli_p : ∀ᵐ g0 ∂(Measure.pi fun _ : Fin p => ν), LinearIndependent ℝ g0 :=
-    ae_linearIndependent_pi ν (fun W hW => multivariateGaussian_submodule_eq_zero hV W hW) p le_rfl
-  have hli : ∀ᵐ g ∂(Measure.pi fun _ : Fin n => ν), LinearIndependent ℝ (proj g) :=
-    hmp.quasiMeasurePreserving.ae hli_p
-  filter_upwards [hli] with g hg
-  set G := colMatrix g
-  set G0 := colMatrix (proj g)
-  have hG0_gram : (G0ᵀ * G0).PosDef := (linearIndependent_iff_gram_posDef (proj g)).mp hg
-  have hG0_det : G0.det ≠ 0 := by
-    intro h0
-    have hd : (G0ᵀ * G0).det = 0 := by rw [Matrix.det_mul, h0, mul_zero]
-    exact hG0_gram.det_pos.ne' hd
-  have hG0T_unit : IsUnit G0ᵀ := by
-    rw [Matrix.isUnit_iff_isUnit_det, Matrix.det_transpose]
-    exact isUnit_iff_ne_zero.mpr hG0_det
-  have hHerm : (G * Gᵀ).IsHermitian := by
-    simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using
-      Matrix.isHermitian_mul_conjTranspose_self G
-  have hPos : (G * Gᵀ).PosDef := by
-    rw [Matrix.posDef_iff_dotProduct_mulVec]
-    refine ⟨hHerm, fun x hx => ?_⟩
-    simp only [star_trivial]
-    have hquad : x ⬝ᵥ (G * Gᵀ) *ᵥ x = (Gᵀ *ᵥ x) ⬝ᵥ (Gᵀ *ᵥ x) := by
-      rw [← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec]
-      congr 1
-      ext j
-      simp [Matrix.vecMul, Matrix.mulVec, dotProduct, mul_comm]
-    rw [hquad]
-    have hG0x : G0ᵀ *ᵥ x ≠ 0 := by
-      intro h0
-      exact hx (Matrix.mulVec_injective_of_isUnit hG0T_unit (by simpa using h0))
-    have hex : ∃ j : Fin p, (G0ᵀ *ᵥ x) j ≠ 0 := by
-      by_contra hall
-      push Not at hall
-      exact hG0x (funext hall)
-    obtain ⟨j0, hj0⟩ := hex
-    have hcoord : (Gᵀ *ᵥ x) (Fin.castLE hpn j0) = (G0ᵀ *ᵥ x) j0 := by
-      simp [G, G0, proj, colMatrix, Matrix.mulVec, dotProduct]
-    have hpos_j0 : 0 < (Gᵀ *ᵥ x) (Fin.castLE hpn j0) * (Gᵀ *ᵥ x) (Fin.castLE hpn j0) := by
-      rw [hcoord]
-      exact mul_self_pos.mpr hj0
-    exact lt_of_lt_of_le hpos_j0 (Finset.single_le_sum
-      (f := fun j : Fin n => (Gᵀ *ᵥ x) j * (Gᵀ *ᵥ x) j)
-      (fun j _ => mul_self_nonneg _) (Finset.mem_univ (Fin.castLE hpn j0)))
-  exact ⟨hPos, hPos.isUnit⟩
+lemma mp_unique {p : ℕ} {S X Y : Matrix (Fin p) (Fin p) ℝ}
+    (hX : IsMoorePenrose S X) (hY : IsMoorePenrose S Y) : X = Y := by
+  rcases hX with ⟨hXS, hXX, hXl, hXr⟩
+  rcases hY with ⟨hYS, hYY, hYl, hYr⟩
+  have hl : S * X = S * Y := by
+    have h := congrArg Matrix.transpose (show (S * X) * (S * Y) = S * Y by
+      rw [← Matrix.mul_assoc, hXS])
+    rw [transpose_mul, hXl, hYl, ← Matrix.mul_assoc, hYS] at h
+    exact h
+  have hr : X * S = Y * S := by
+    have h := congrArg Matrix.transpose (show (X * S) * (Y * S) = X * S by
+      rw [Matrix.mul_assoc X S (Y * S), ← Matrix.mul_assoc S Y S, hYS])
+    rw [transpose_mul, hXr, hYr, Matrix.mul_assoc Y S (X * S),
+      ← Matrix.mul_assoc S X S, hXS] at h
+    exact h.symm
+  calc
+    X = (X * S) * X := hXX.symm
+    _ = (Y * S) * Y := by rw [hr, Matrix.mul_assoc, hl, ← Matrix.mul_assoc]
+    _ = Y := hYY
 
-private lemma part2 (p n : ℕ) (hnp : n < p) (V : Matrix (Fin p) (Fin p) ℝ) (hV : V.PosDef) :
-    ∀ᵐ g ∂(Measure.pi fun _ : Fin n =>
-        multivariateGaussian (0 : EuclideanSpace ℝ (Fin p)) V),
-      let G := colMatrix g
-      let S := G * Gᵀ
-      let H := (Gᵀ * G)⁻¹
-      let S_pinv := G * H * H * Gᵀ
-      (Gᵀ * G).PosDef ∧
-      IsUnit (Gᵀ * G) ∧
-      S_pinv.PosSemidef ∧
-      S * S_pinv = G * H * Gᵀ ∧
-      S_pinv * S = G * H * Gᵀ ∧
-      ∀ X : Matrix (Fin p) (Fin p) ℝ, IsMoorePenrose S X ↔ X = S_pinv := by
-  let ν := multivariateGaussian (0 : EuclideanSpace ℝ (Fin p)) V
-  have hli : ∀ᵐ g ∂(Measure.pi fun _ : Fin n => ν), LinearIndependent ℝ g :=
-    ae_linearIndependent_pi ν
-      (fun W hW => multivariateGaussian_submodule_eq_zero hV W hW) n (Nat.le_of_lt hnp)
-  filter_upwards [hli] with g hg
-  set G := colMatrix g
-  set M := Gᵀ * G
-  set S := G * Gᵀ
-  set H := M⁻¹
-  set S_pinv := G * H * H * Gᵀ
-  have hPos : M.PosDef := (linearIndependent_iff_gram_posDef g).mp hg
-  have hUnit : IsUnit M := hPos.isUnit
-  have hdetU : IsUnit M.det := (Matrix.isUnit_iff_isUnit_det M).mp hUnit
-  have hMH : M * H = 1 := Matrix.mul_nonsing_inv M hdetU
-  have hHM : H * M = 1 := Matrix.nonsing_inv_mul M hdetU
-  have hMT : Mᵀ = M := by
-    simp [M, Matrix.transpose_mul]
-  have hHT : Hᵀ = H := by
-    rw [show H = M⁻¹ from rfl, Matrix.transpose_nonsing_inv, hMT]
-  have hSSp : S * S_pinv = G * H * Gᵀ := by
-    calc S * S_pinv
-        = G * (M * H) * H * Gᵀ := by simp only [S, S_pinv, M, Matrix.mul_assoc]
-      _ = G * H * Gᵀ := by rw [hMH, Matrix.mul_one]
-  have hSpS : S_pinv * S = G * H * Gᵀ := by
-    calc S_pinv * S
-        = G * H * (H * M) * Gᵀ := by simp only [S, S_pinv, M, Matrix.mul_assoc]
-      _ = G * H * Gᵀ := by rw [hHM, Matrix.mul_one]
-  have hPsd : S_pinv.PosSemidef := by
-    have heq : S_pinv = (G * H) * (G * H)ᴴ := by
-      simp [S_pinv, Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.transpose_mul, hHT,
-        Matrix.mul_assoc]
-    rw [heq]
-    exact Matrix.posSemidef_self_mul_conjTranspose (G * H)
-  have hMP : IsMoorePenrose S S_pinv := by
+lemma pinv_of_gram {p n : ℕ} (G : Matrix (Fin p) (Fin n) ℝ)
+    (h : (Gᵀ * G).PosDef) :
+    let S := G * Gᵀ
+    let H := (Gᵀ * G)⁻¹
+    let B := G * H * H * Gᵀ
+    B.PosSemidef ∧ S * B = G * H * Gᵀ ∧ B * S = G * H * Gᵀ ∧
+    ∀ X : Matrix (Fin p) (Fin p) ℝ, IsMoorePenrose S X ↔ X = B := by
+  let S := G * Gᵀ
+  let H := (Gᵀ * G)⁻¹
+  let B := G * H * H * Gᵀ
+  let P := G * H * Gᵀ
+  change B.PosSemidef ∧ S * B = P ∧ B * S = P ∧ _
+  have hu := (isUnit_iff_isUnit_det _).mp h.isUnit
+  have hl : H * (Gᵀ * G) = 1 := nonsing_inv_mul _ hu
+  have hr : (Gᵀ * G) * H = 1 := mul_nonsing_inv _ hu
+  have ht : Hᵀ = H := by simp [H, transpose_nonsing_inv, transpose_mul]
+  have hGP : P * G = G := by
+    simp only [P, Matrix.mul_assoc, hl, Matrix.mul_one]
+  have hSB : S * B = P := by
+    simp only [S, B, P, Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc Gᵀ G, ← Matrix.mul_assoc (Gᵀ * G) H, hr, Matrix.one_mul]
+  have hBS : B * S = P := by
+    simp only [S, B, P, Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc Gᵀ G, ← Matrix.mul_assoc H (Gᵀ * G), hl, Matrix.one_mul]
+  have hPt : Pᵀ = P := by simp [P, transpose_mul, ht, Matrix.mul_assoc]
+  have hb : IsMoorePenrose S B := by
     refine ⟨?_, ?_, ?_, ?_⟩
-    · calc S * S_pinv * S
-          = (G * H * Gᵀ) * (G * Gᵀ) := by rw [hSSp]
-        _ = G * (H * M) * Gᵀ := by simp only [M, Matrix.mul_assoc]
-        _ = S := by rw [hHM, Matrix.mul_one]
-    · calc S_pinv * S * S_pinv
-          = (G * H * Gᵀ) * (G * H * H * Gᵀ) := by rw [hSpS]
-        _ = G * (H * M) * H * H * Gᵀ := by simp only [M, Matrix.mul_assoc]
-        _ = S_pinv := by rw [hHM, Matrix.mul_one]
-    · rw [hSSp, Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose, hHT,
-        Matrix.mul_assoc]
-    · rw [hSpS, Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose, hHT,
-        Matrix.mul_assoc]
-  refine ⟨hPos, hUnit, hPsd, hSSp, hSpS, fun X => ?_⟩
-  exact ⟨fun hX => isMoorePenrose_unique hX hMP, fun hX => hX ▸ hMP⟩
+    · rw [hSB]
+      change P * (G * Gᵀ) = _
+      rw [← Matrix.mul_assoc, hGP]
+    · rw [hBS]
+      change P * (G * H * H * Gᵀ) = _
+      rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hGP]
+    · rwa [hSB]
+    · rwa [hBS]
+  refine ⟨?_, hSB, hBS, fun X => ⟨fun hx => mp_unique hx hb, fun hx => hx ▸ hb⟩⟩
+  have heq : B = (G * H) * (G * H)ᴴ := by
+    simp [B, conjTranspose_eq_transpose_of_trivial, transpose_mul, ht, Matrix.mul_assoc]
+  rw [heq]
+  exact posSemidef_self_mul_conjTranspose _
 
-end OMA.P_mo_480192
 
-theorem OMA.solution : type_of% @OMA.S_mo_480192.main :=
-  ⟨OMA.P_mo_480192.part1a, OMA.P_mo_480192.part1b, OMA.P_mo_480192.part2⟩
+lemma gram_of_minor {p n : ℕ} (G : Matrix (Fin p) (Fin n) ℝ) (e : Fin n → Fin p)
+    (h : (G.submatrix e id).det ≠ 0) : (Gᵀ * G).PosDef := by
+  have hinj : Function.Injective G.mulVec := by
+    intro x y hxy
+    apply (mulVec_injective_of_det_ne_zero h)
+    funext i
+    exact congrFun hxy (e i)
+  have hG := (Matrix.PosDef.one (n := Fin p) (R := ℝ)).conjTranspose_mul_mul_same hinj
+  simpa only [Matrix.mul_one, conjTranspose_eq_transpose_of_trivial] using hG
+
+end WishartProof
+
+open WishartProof
+
+theorem OMA.solution : type_of% @OMA.S_mo_480192.main := by
+  refine ⟨fun p n h G => singular_of_lt h G, ?_, ?_⟩
+  · intro p n h V hV
+    filter_upwards [ae_minor_det_ne_zero hV p h (e := id) Function.injective_id] with g hg
+    have hdet : (((colMatrix g)ᵀ).submatrix (Fin.castLE h) id).det ≠ 0 := by
+      rw [← det_transpose]
+      exact hg
+    have hpos := gram_of_minor ((colMatrix g)ᵀ) (Fin.castLE h) hdet
+    rw [transpose_transpose] at hpos
+    exact ⟨hpos, hpos.isUnit⟩
+  · intro p n h V hV
+    filter_upwards [ae_minor_det_ne_zero hV n le_rfl (Fin.castLE_injective h.le)] with g hg
+    have hdet : ((colMatrix g).submatrix (Fin.castLE h.le) id).det ≠ 0 := by
+      convert hg using 2
+      ext i j
+      simp [minor, colMatrix, Fin.castLE_refl]
+    have hpos := gram_of_minor (colMatrix g) (Fin.castLE h.le) hdet
+    exact ⟨hpos, hpos.isUnit, pinv_of_gram (colMatrix g) hpos⟩

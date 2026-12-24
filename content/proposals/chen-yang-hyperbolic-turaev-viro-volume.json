@@ -1,0 +1,21 @@
+{
+  "id": "chen-yang-hyperbolic-turaev-viro-volume",
+  "title": "Chen\u2013Yang volume conjecture for hyperbolic 3-manifolds",
+  "statement": "Let $M$ be a compact, connected, oriented $3$-manifold whose boundary is empty or a union of tori. Suppose its interior admits a complete, finite-volume hyperbolic metric of sectional curvature $-1$, and write $\\operatorname{Vol}_{\\mathrm{hyp}}(\\operatorname{int} M)$ for its volume. For each odd integer $r\\geq 3$, let $TV_r(M;q_r)$ be the $\\mathrm{SO}(3)$ Turaev\u2013Viro state-sum invariant with labels $0,2,\\ldots,r-3$ at the root of unity $q_r=\\exp(2\\pi i/r)$. Prove or disprove that for every such $M$, the limit $\\lim_{r\\to\\infty,\\ r\\text{ odd}} \\frac{2\\pi}{r}\\log |TV_r(M;q_r)|$ exists and equals $\\operatorname{Vol}_{\\mathrm{hyp}}(\\operatorname{int} M)$, with $\\log 0=-\\infty$.",
+  "why_open": "Qingtao Chen and Tian Yang posed the conjecture in their 2015 preprint on volume conjectures for the Reshetikhin\u2013Turaev and Turaev\u2013Viro invariants. Detcherry, Kalfagianni, and Yang proved the formula for the figure-eight knot complement and the Borromean rings complement. Wong and Yang established closed cases arising from hyperbolic Dehn fillings of the figure-eight knot complement. The formula remains open for arbitrary finite-volume hyperbolic 3-manifolds.",
+  "references": [
+    "https://arxiv.org/abs/1503.02547",
+    "https://arxiv.org/abs/1701.07818",
+    "https://arxiv.org/abs/2003.10053"
+  ],
+  "fields": [
+    "Manifolds",
+    "Quantum Theory"
+  ],
+  "authors": [
+    "Qingtao Chen",
+    "Tian Yang"
+  ],
+  "year": 2015,
+  "proposer": "bigdegenenergy"
+}

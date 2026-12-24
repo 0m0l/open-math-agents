@@ -1,617 +1,448 @@
 import OMAStatements.S_mo_243061
+import Mathlib
 
-open OMA.S_mo_243061
+-- Credit: @pankajarm
 
-namespace OMA.P_mo_243061
-
-open CategoryTheory groupCohomology
+namespace OMA.S_mo_243061
 
 universe u
 
-section Cochains
-
 variable {G A : Type u} [Group G] [Ring A] [MulSemiringAction G A]
 
-lemma prod_ofFn_append {p q : ℕ} (g : Fin (p + q) → G) :
-    (List.ofFn g).prod =
-      (List.ofFn (fun i : Fin p => g (Fin.castAdd q i))).prod *
-      (List.ofFn (fun j : Fin q => g (Fin.natAdd p j))).prod := by
-  induction p with
-  | zero =>
-    simp only [List.ofFn_zero, List.prod_nil, one_mul]
-    congr 1
-    rw [List.ofFn_congr (zero_add q) g]
-    congr 1
-    ext j
-    congr 1
-    ext
-    simp
-  | succ p ih =>
-    have hsucc : p + 1 + q = (p + q) + 1 := Nat.succ_add p q
-    have hlhs : (List.ofFn g).prod =
-        g (Fin.cast hsucc.symm 0) *
-          (List.ofFn (fun i : Fin (p + q) => g (Fin.cast hsucc.symm i.succ))).prod := by
-      rw [List.ofFn_congr hsucc g, List.ofFn_succ, List.prod_cons]
-    have h0 : g (Fin.cast hsucc.symm 0) = g (Fin.castAdd q 0) := by congr 1
-    have hf : (fun i : Fin p => g (Fin.cast hsucc.symm (Fin.castAdd q i).succ)) =
-        (fun i : Fin p => g (Fin.castAdd q i.succ)) := by
-      ext i; congr 1
-    have hb : (fun j : Fin q => g (Fin.cast hsucc.symm (Fin.natAdd p j).succ)) =
-        (fun j : Fin q => g (Fin.natAdd (p + 1) j)) := by
-      ext j; congr 1; ext; simp; omega
-    rw [hlhs, List.ofFn_succ, List.prod_cons, mul_assoc,
-      ih (fun i : Fin (p + q) => g (Fin.cast hsucc.symm i.succ)), h0, hf, hb]
+open Finset
 
-lemma prod_ofFn_contractNth {p : ℕ} (g : Fin (p + 1) → G) (j : Fin p) :
-    (List.ofFn (Fin.contractNth j.castSucc (· * ·) g)).prod = (List.ofFn g).prod := by
-  induction p with
-  | zero => exact j.elim0
-  | succ p ih =>
-    refine Fin.cases ?_ ?_ j
-    · rw [List.ofFn_succ, List.prod_cons, List.ofFn_succ, List.prod_cons,
-          List.ofFn_succ, List.prod_cons, ← mul_assoc]
-      have h0 : Fin.contractNth (0 : Fin (p + 1)).castSucc (· * ·) g 0 = g 0 * g 1 := by
-        simpa using Fin.contractNth_apply_of_eq (0 : Fin (p + 1)).castSucc (· * ·) g 0 rfl
-      have htail : (fun k : Fin p => Fin.contractNth (0 : Fin (p + 1)).castSucc (· * ·) g k.succ) =
-          (fun k : Fin p => g k.succ.succ) := by
-        ext k
-        exact Fin.contractNth_apply_of_gt (0 : Fin (p + 1)).castSucc (· * ·) g k.succ (Nat.succ_pos _)
-      rw [h0, htail, Fin.succ_zero_eq_one]
-    · intro j'
-      rw [List.ofFn_succ, List.prod_cons, List.ofFn_succ, List.prod_cons]
-      have h0 : Fin.contractNth j'.succ.castSucc (· * ·) g 0 = g 0 := by
-        exact Fin.contractNth_apply_of_lt j'.succ.castSucc (· * ·) g 0 (Nat.succ_pos _)
-      have htail : (fun k : Fin p => Fin.contractNth j'.succ.castSucc (· * ·) g k.succ) =
-          Fin.contractNth j'.castSucc (· * ·) (fun k => g k.succ) := by
-        ext k
-        simp only [Fin.contractNth, Fin.val_castSucc, Fin.val_succ, add_lt_add_iff_right,
-          add_left_inj]
-        split_ifs <;> rfl
-      rw [h0, htail, ih (fun k => g k.succ) j']
+def dd (n : ℕ) (f : (Fin n → G) → A) : (Fin (n+1) → G) → A := fun g =>
+  g 0 • f (fun i => g i.succ) +
+    ∑ j : Fin (n+1), ((-1:ℤ)^((j:ℕ)+1)) • f (Fin.contractNth j (· * ·) g)
 
-lemma ulift_zsmul_eq (r : ULift.{u} ℤ) (a : A) : r • a = r.down • a := rfl
-
-lemma ulift_zsmul_mul (r : ULift.{u} ℤ) (a b : A) : r • (a * b) = (r • a) * b := by
-  simp only [ulift_zsmul_eq, smul_mul_assoc]
-
-lemma ulift_mul_zsmul (r : ULift.{u} ℤ) (a b : A) : r • (a * b) = a * (r • b) := by
-  simp only [ulift_zsmul_eq, mul_smul_comm]
-
-lemma ulift_zsmul_smul (r : ULift.{u} ℤ) (g : G) (a : A) : g • (r • a) = r • (g • a) := by
-  simp only [ulift_zsmul_eq]
-  exact smul_comm g r.down a
-
-lemma cupCochain_add_left {p q : ℕ} (f₁ f₂ : (Fin p → G) → A) (h : (Fin q → G) → A) :
-    cupCochain (f₁ + f₂) h = cupCochain f₁ h + cupCochain f₂ h := by
-  ext g
-  simp [cupCochain, add_mul]
-
-lemma cupCochain_add_right {p q : ℕ} (f : (Fin p → G) → A) (h₁ h₂ : (Fin q → G) → A) :
-    cupCochain f (h₁ + h₂) = cupCochain f h₁ + cupCochain f h₂ := by
-  ext g
-  simp [cupCochain, smul_add, mul_add]
-
-lemma d_one :
-    inhomogeneousCochains.d (coefficientRep G A) 0 (fun _ : Fin 0 → G => (1 : A)) = 0 := by
-  ext g
-  change g 0 • (1 : A) + ∑ j : Fin 1, (-1 : ULift.{u} ℤ) ^ ((j : ℕ) + 1) • (1 : A) = 0
-  simp [smul_one, ulift_zsmul_eq]
-
-lemma d_cupCochain {p q : ℕ} (f : (Fin p → G) → A) (h : (Fin q → G) → A)
-    (g : Fin (p + q + 1) → G) :
-    inhomogeneousCochains.d (coefficientRep G A) (p + q) (cupCochain f h) g =
-      cupCochain (inhomogeneousCochains.d (coefficientRep G A) p f) h
-        (fun i => g (Fin.cast (Nat.succ_add p q) i)) +
-      ((-1 : ULift.{u} ℤ) ^ p) •
-        cupCochain f (inhomogeneousCochains.d (coefficientRep G A) q h) g := by
-  let gFront : Fin (p + 1) → G := fun i => g (Fin.cast (Nat.succ_add p q) (Fin.castAdd q i))
-  let gFront0 : Fin p → G := fun i => g (Fin.castAdd (q + 1) i)
-  let gBack : Fin q → G := fun j => g (Fin.cast (Nat.succ_add p q) (Fin.natAdd (p + 1) j))
-  let gBack' : Fin (q + 1) → G := fun j => g (Fin.natAdd p j)
-  have hgFront_succ : (fun i : Fin p => gFront i.succ) =
-      (fun i : Fin p => g (Fin.castAdd q i).succ) := by
-    ext i; dsimp [gFront]; congr 1
-  have hgFront_castSucc : (fun i : Fin p => gFront i.castSucc) = gFront0 := by
-    ext i; dsimp [gFront, gFront0]; congr 1
-  have hgBack'_succ : (fun j : Fin q => gBack' j.succ) = gBack := by
-    ext j; dsimp [gBack', gBack]; congr 1; ext; simp; omega
-  have hgBack'_zero : gBack' 0 = gFront (Fin.last p) := by
-    dsimp [gBack', gFront]; congr 1
-  have hgFront_zero : gFront 0 = g 0 := by
-    dsimp [gFront]; congr 1
-  have hprod_succ : (List.ofFn gFront).prod =
-      g 0 * (List.ofFn (fun i : Fin p => g (Fin.castAdd q i).succ)).prod := by
-    rw [List.ofFn_succ, List.prod_cons, hgFront_zero, hgFront_succ]
-  have hprod_last : (List.ofFn gFront).prod = (List.ofFn gFront0).prod * gBack' 0 := by
-    rw [List.ofFn_succ', List.prod_concat, hgFront_castSucc, hgBack'_zero]
-  change g 0 • cupCochain f h (fun i => g i.succ) +
-      ∑ j : Fin (p + q + 1), (-1 : ULift.{u} ℤ) ^ ((j : ℕ) + 1) •
-        cupCochain f h (Fin.contractNth j (· * ·) g) =
-    (gFront 0 • f (fun i => gFront i.succ) +
-      ∑ j : Fin (p + 1), (-1 : ULift.{u} ℤ) ^ ((j : ℕ) + 1) •
-        f (Fin.contractNth j (· * ·) gFront)) *
-      ((List.ofFn gFront).prod • h gBack) +
-    ((-1 : ULift.{u} ℤ) ^ p) •
-      (f gFront0 * ((List.ofFn gFront0).prod •
-        (gBack' 0 • h (fun j => gBack' j.succ) +
-          ∑ j : Fin (q + 1), (-1 : ULift.{u} ℤ) ^ ((j : ℕ) + 1) •
-            h (Fin.contractNth j (· * ·) gBack'))))
-  have hL0 : g 0 • cupCochain f h (fun i => g i.succ) =
-      (gFront 0 • f (fun i => gFront i.succ)) * ((List.ofFn gFront).prod • h gBack) := by
-    have hL0_back : (fun j : Fin q => g (Fin.natAdd p j).succ) = gBack := by
-      ext j; dsimp [gBack]; congr 1; ext; simp; omega
-    dsimp [cupCochain]
-    rw [smul_mul', ← mul_smul, ← hprod_succ, hgFront_zero, hgFront_succ, hL0_back]
-  have hLsum :
-      ∑ j : Fin (p + q + 1), (-1 : ULift.{u} ℤ) ^ ((j : ℕ) + 1) •
-        cupCochain f h (Fin.contractNth j (· * ·) g) =
-      (∑ j₁ : Fin p, (-1 : ULift.{u} ℤ) ^ ((j₁ : ℕ) + 1) •
-        (f (Fin.contractNth j₁.castSucc (· * ·) gFront) * ((List.ofFn gFront).prod • h gBack))) +
-      (∑ j₂ : Fin (q + 1), (-1 : ULift.{u} ℤ) ^ (p + (j₂ : ℕ) + 1) •
-        (f gFront0 * ((List.ofFn gFront0).prod • h (Fin.contractNth j₂ (· * ·) gBack')))) := by
-    change ∑ j : Fin (p + (q + 1)), (-1 : ULift.{u} ℤ) ^ ((j : ℕ) + 1) •
-        cupCochain f h (Fin.contractNth j (· * ·) g) = _
-    rw [Fin.sum_univ_add]
-    congr 1
-    · apply Finset.sum_congr rfl
-      intro j₁ _
-      simp only [Fin.val_castAdd]
+theorem prod_contract : ∀ {n : ℕ} (j : Fin n) (g : Fin (n+1) → G),
+    (List.ofFn (Fin.contractNth j.castSucc (· * ·) g)).prod = (List.ofFn g).prod
+  | 0, j, _ => j.elim0
+  | n+1, j, g => by
+    refine Fin.cases ?_ (fun j' => ?_) j
+    · simp only [List.ofFn_succ, List.prod_cons, ← mul_assoc]
+      congr 2
+    · have ih := prod_contract j' (fun k => g k.succ)
+      simp only [List.ofFn_succ, List.prod_cons] at ih ⊢
+      rw [← ih]
       congr 1
-      dsimp [cupCochain]
-      have hfront : (fun i : Fin p => Fin.contractNth (Fin.castAdd (q + 1) j₁) (· * ·) g (Fin.castAdd q i)) =
-          Fin.contractNth j₁.castSucc (· * ·) gFront := by
-        ext i
-        simp only [Fin.contractNth, Fin.val_castAdd, Fin.val_castSucc]
-        split_ifs with h1 h2
-        · dsimp [gFront]; congr 1
-        · dsimp [gFront]; congr 1 <;> (congr 1; try (ext; simp))
-        · dsimp [gFront]; congr 1
-      have hback : (fun k : Fin q => Fin.contractNth (Fin.castAdd (q + 1) j₁) (· * ·) g (Fin.natAdd p k)) =
-          gBack := by
-        ext k
-        have hlt : ((Fin.castAdd (q + 1) j₁ : Fin (p + (q + 1))) : ℕ) < ((Fin.natAdd p k : Fin (p + q)) : ℕ) := by
-          simp; omega
-        rw [Fin.contractNth_apply_of_gt _ _ _ _ hlt]
-        dsimp [gBack]; congr 1; ext; simp; omega
-      rw [hfront, hback, prod_ofFn_contractNth]
-    · apply Finset.sum_congr rfl
-      intro j₂ _
-      simp only [Fin.val_natAdd]
-      congr 1
-      dsimp [cupCochain]
-      have hfront : (fun i : Fin p =>
-            Fin.contractNth (Fin.natAdd p j₂ : Fin (p + (q + 1))) (· * ·) g (Fin.castAdd q i)) =
-          gFront0 := by
-        ext i
-        have hlt : ((Fin.castAdd q i : Fin (p + q)) : ℕ) < ((Fin.natAdd p j₂ : Fin (p + (q + 1))) : ℕ) := by
-          simp; omega
-        rw [Fin.contractNth_apply_of_lt _ _ _ _ hlt]
-        dsimp [gFront0]; congr 1
-      have hback : (fun k : Fin q =>
-            Fin.contractNth (Fin.natAdd p j₂ : Fin (p + (q + 1))) (· * ·) g (Fin.natAdd p k)) =
-          Fin.contractNth j₂ (· * ·) gBack' := by
-        ext k
-        simp only [Fin.contractNth, Fin.val_natAdd, add_lt_add_iff_left, add_right_inj]
-        split_ifs with h1 h2
-        · dsimp [gBack']; try congr 1
-        · dsimp [gBack']; congr 1 <;> (try congr 1; try (ext; simp))
-        · dsimp [gBack']; try congr 1
-      rw [hfront, hback]
-  rw [hL0, hLsum]
-  have hR1 :
-      (∑ j : Fin (p + 1), (-1 : ULift.{u} ℤ) ^ ((j : ℕ) + 1) •
-        f (Fin.contractNth j (· * ·) gFront)) =
-      (∑ j₁ : Fin p, (-1 : ULift.{u} ℤ) ^ ((j₁ : ℕ) + 1) •
-        f (Fin.contractNth j₁.castSucc (· * ·) gFront)) +
-      ((-1 : ULift.{u} ℤ) ^ (p + 1)) • f gFront0 := by
-    rw [Fin.sum_univ_castSucc]
-    simp only [Fin.val_castSucc, Fin.val_last]
-    refine congrArg (fun z => _ + ((-1 : ULift.{u} ℤ) ^ (p + 1)) • f z) ?_
-    ext i
-    rw [Fin.contractNth_apply_of_lt _ _ _ _ i.isLt]
-    dsimp [gFront, gFront0]; congr 1
-  rw [hR1, add_mul, add_mul, Finset.sum_mul]
-  simp only [← ulift_zsmul_mul]
-  rw [smul_add, mul_add, smul_add, Finset.smul_sum, Finset.mul_sum, Finset.smul_sum]
-  rw [← mul_smul, ← hprod_last, hgBack'_succ]
-  have hcancel :
-      ((-1 : ULift.{u} ℤ) ^ (p + 1)) • (f gFront0 * ((List.ofFn gFront).prod • h gBack)) +
-      ((-1 : ULift.{u} ℤ) ^ p) • (f gFront0 * ((List.ofFn gFront).prod • h gBack)) = 0 := by
-    rw [← add_smul, pow_succ, mul_neg_one, neg_add_cancel, zero_smul]
-  have hRsum :
-      ∑ j₂ : Fin (q + 1), ((-1 : ULift.{u} ℤ) ^ p) •
-        (f gFront0 * ((List.ofFn gFront0).prod •
-          ((-1 : ULift.{u} ℤ) ^ ((j₂ : ℕ) + 1) • h (Fin.contractNth j₂ (· * ·) gBack')))) =
-      ∑ j₂ : Fin (q + 1), (-1 : ULift.{u} ℤ) ^ (p + (j₂ : ℕ) + 1) •
-        (f gFront0 * ((List.ofFn gFront0).prod • h (Fin.contractNth j₂ (· * ·) gBack'))) := by
-    apply Finset.sum_congr rfl
-    intro j₂ _
-    rw [ulift_zsmul_smul, ← ulift_mul_zsmul, ← mul_smul, ← pow_add, add_assoc]
-  rw [hRsum]
-  have hstep : ∀ a b c d e : A, d + e = 0 → a + (b + c) = (a + (b + d)) + (e + c) := by
-    intro a b c d e hde
-    calc a + (b + c) = a + (b + (0 + c)) := by rw [zero_add]
-      _ = a + (b + ((d + e) + c)) := by rw [hde]
-      _ = (a + (b + d)) + (e + c) := by abel
-  exact hstep _ _ _ _ _ hcancel
+      all_goals first
+        | (simp [Fin.contractNth]; done)
+        | (congr 2
+           funext k
+           simp only [Fin.contractNth, Fin.val_succ, Fin.val_castSucc, Fin.succ_castSucc]
+           split_ifs <;> first | rfl | omega)
 
-lemma d_iCocycles {p : ℕ} (x : cocycles (coefficientRep G A) p) :
-    inhomogeneousCochains.d (coefficientRep G A) p (iCocycles (coefficientRep G A) p x) = 0 := by
-  have h := congr_arg (fun f => f x)
-    ((inhomogeneousCochains (coefficientRep G A)).iCycles_d p (p + 1))
-  simpa [inhomogeneousCochains.d_def] using h
+theorem leibniz (p q : ℕ) (f : (Fin p → G) → A) (h : (Fin q → G) → A) (g : Fin (p+q+1) → G) :
+    dd (p+q) (cupCochain f h) g =
+      cupCochain (dd p f) h (fun i => g (Fin.cast (by omega) i)) +
+        ((-1:ℤ)^p) • cupCochain (p := p) (q := q+1) f (dd q h) g := by
+  have hs : ∀ F : Fin (p+q+1) → A, ∑ j, F j =
+      ∑ i : Fin p, F (Fin.castAdd (q+1) i) + ∑ k : Fin (q+1), F (Fin.natAdd p k) :=
+    fun F => Fin.sum_univ_add (a := p) (b := q+1) F
+  have e1 : (fun i : Fin p => g (Fin.castAdd q i).succ) =
+      fun i => g (Fin.cast (by omega) (Fin.castAdd q i.succ)) := by
+    funext i; congr 1 <;> ext <;> simp <;> omega
+  have e2 : (fun j : Fin q => g (Fin.natAdd p j).succ) =
+      fun j => g (Fin.cast (by omega) (Fin.natAdd (p + 1) j)) := by
+    funext j; congr 1 <;> ext <;> simp <;> omega
+  have e3 : g (Fin.cast (by omega) (Fin.castAdd q (0 : Fin (p+1)))) = g 0 := by
+    congr 1
+  have e4 : ∀ i : Fin p, (fun k : Fin p =>
+      (Fin.castAdd (q + 1) i).contractNth (fun x1 x2 => x1 * x2) g (Fin.castAdd q k)) =
+      i.castSucc.contractNth (fun x1 x2 => x1 * x2)
+        (fun k : Fin (p+1) => g (Fin.cast (by omega) (Fin.castAdd q k))) := by
+    intro i; funext k
+    simp only [Fin.contractNth, Fin.val_castAdd, Fin.val_castSucc]
+    split_ifs <;> (try simp only [Fin.val_castAdd, Fin.val_castSucc, Fin.val_natAdd] at *) <;>
+      first | omega | (congr 1 <;> ext <;> simp <;> omega) | (congr 1 <;> (congr 1 <;> ext <;> simp <;> omega))
+  have e5 : ∀ i : Fin p, (fun j : Fin q =>
+      (Fin.castAdd (q + 1) i).contractNth (fun x1 x2 => x1 * x2) g (Fin.natAdd p j)) =
+      fun j => g (Fin.cast (by omega) (Fin.natAdd (p + 1) j)) := by
+    intro i; funext j
+    simp only [Fin.contractNth, Fin.val_castAdd, Fin.val_natAdd]
+    split_ifs <;> first | omega | (congr 1 <;> ext <;> simp <;> omega)
+  have e6 : ∀ k : Fin (q+1), (fun i : Fin p =>
+      (Fin.natAdd p k).contractNth (fun x1 x2 => x1 * x2) g (Fin.castAdd q i)) =
+      fun i => g (Fin.castAdd (q + 1) i) := by
+    intro k; funext i
+    simp only [Fin.contractNth, Fin.val_castAdd, Fin.val_natAdd]
+    split_ifs <;> first | omega | (congr 1)
+  have e7 : ∀ k : Fin (q+1), (fun j : Fin q =>
+      (Fin.natAdd p k).contractNth (fun x1 x2 => x1 * x2) g (Fin.natAdd p j)) =
+      k.contractNth (fun x1 x2 => x1 * x2) (fun j => g (Fin.natAdd p j)) := by
+    intro k; funext j
+    simp only [Fin.contractNth, Fin.val_castAdd, Fin.val_natAdd]
+    split_ifs <;> first | omega | (congr 1 <;> ext <;> simp <;> omega) | (congr 1 <;> (congr 1 <;> ext <;> simp <;> omega))
+  have e8 : (List.ofFn fun i : Fin (p+1) => g (Fin.cast (by omega) (Fin.castAdd q i))).prod =
+      (List.ofFn fun i : Fin p => g (Fin.castAdd (q+1) i)).prod * g (Fin.natAdd p (0 : Fin (q+1))) := by
+    rw [List.ofFn_succ', List.prod_concat]
+    congr 2
+  have e9 : g 0 * (List.ofFn fun i : Fin p => g (Fin.cast (by omega) (Fin.castAdd q i.succ))).prod =
+      (List.ofFn fun i : Fin (p+1) => g (Fin.cast (by omega) (Fin.castAdd q i))).prod := by
+    rw [List.ofFn_succ, List.prod_cons]
+    rfl
+  have e10 : Fin.contractNth (Fin.last p) (fun x1 x2 => x1 * x2)
+      (fun i : Fin (p+1) => g (Fin.cast (by omega) (Fin.castAdd q i))) =
+      fun i => g (Fin.castAdd (q + 1) i) := by
+    funext i
+    simp only [Fin.contractNth, Fin.val_last, i.isLt, if_true]
+    congr 1
+  have e11 : (fun i : Fin q => g (Fin.natAdd p i.succ)) =
+      fun j => g (Fin.cast (by omega) (Fin.natAdd (p + 1) j)) := by
+    funext j; congr 1 <;> ext <;> simp <;> omega
+  simp only [dd, cupCochain]
+  rw [hs, Fin.sum_univ_castSucc (n := p)]
+  simp only [e1, e2, e3, e4, e5, e6, e7, e10, e11, prod_contract, Fin.val_castAdd, Fin.val_natAdd,
+    Fin.val_last, Fin.val_castSucc]
+  rw [smul_mul', smul_smul, e9]
+  have e12 : ∀ x : A, (List.ofFn fun i : Fin p => g (Fin.castAdd (q+1) i)).prod •
+      g (Fin.natAdd p (0 : Fin (q+1))) • x =
+      (List.ofFn fun i : Fin (p+1) => g (Fin.cast (by omega) (Fin.castAdd q i))).prod • x := by
+    intro x; rw [smul_smul, e8]
+  simp only [smul_add, e12, Finset.smul_sum, smul_comm (_ : G) (_ : ℤ), mul_add, Finset.mul_sum,
+    mul_smul_comm, add_mul, Finset.sum_mul, smul_mul_assoc, smul_smul]
+  have hneg : ((-1:ℤ)^(p+1)) = -((-1)^p) := by ring
+  simp only [← pow_add, ← add_assoc, hneg, neg_smul]
+  abel
 
-lemma d_eq_cast {i j : ℕ} (h : i + 1 = j)
-    (c : (inhomogeneousCochains (coefficientRep G A)).X i) (g : Fin j → G) :
-    ((inhomogeneousCochains (coefficientRep G A)).d i j c) g =
-      inhomogeneousCochains.d (coefficientRep G A) i c (fun k => g (Fin.cast h k)) := by
-  subst h
-  simp [inhomogeneousCochains.d_def]
+open CategoryTheory groupCohomology
 
-lemma cocycles_ext {n : ℕ} {x y : cocycles (coefficientRep G A) n}
-    (h : iCocycles (coefficientRep G A) n x = iCocycles (coefficientRep G A) n y) : x = y :=
-  (ModuleCat.mono_iff_injective (iCocycles (coefficientRep G A) n)).1 inferInstance h
+theorem d_apply_eq (n : ℕ) (f : (Fin n → G) → A) (g : Fin (n+1) → G) :
+    (inhomogeneousCochains.d (coefficientRep G A) n).hom f g = dd n f g := by
+  simp only [inhomogeneousCochains.d_hom_apply, dd]
+  congr 1
+  done
 
-noncomputable def oneCocycle : cocycles (coefficientRep G A) 0 :=
-  cocyclesMk (fun _ : Fin 0 → G => (1 : A)) d_one
+theorem cyc_d (n : ℕ) (z : cocycles (coefficientRep G A) n) (g : Fin (n+1) → G) :
+    dd n (iCocycles (coefficientRep G A) n z) g = 0 := by
+  have h := LinearMap.congr_fun (ModuleCat.hom_ext_iff.1
+    (HomologicalComplex.iCycles_d (inhomogeneousCochains (coefficientRep G A)) n (n+1))) z
+  rw [inhomogeneousCochains.d_def, ModuleCat.hom_comp, LinearMap.comp_apply] at h
+  rw [← d_apply_eq, h]
+  rfl
 
-lemma iCocycles_oneCocycle (g : Fin 0 → G) :
-    iCocycles (coefficientRep G A) 0 oneCocycle g = (1 : A) := by
-  rw [oneCocycle, iCocycles_mk]
 
-noncomputable def cupCocycle {p q : ℕ} (x : cocycles (coefficientRep G A) p)
-    (y : cocycles (coefficientRep G A) q) : cocycles (coefficientRep G A) (p + q) :=
-  cocyclesMk
-    (cupCochain (iCocycles (coefficientRep G A) p x) (iCocycles (coefficientRep G A) q y))
+theorem iCoc_inj (n : ℕ) : Function.Injective (iCocycles (coefficientRep G A) n) :=
+  (ModuleCat.mono_iff_injective _).1 inferInstance
+
+theorem pi_surj (n : ℕ) : Function.Surjective (π (coefficientRep G A) n) :=
+  (ModuleCat.epi_iff_surjective _).1 (inferInstanceAs (Epi ((inhomogeneousCochains (coefficientRep G A)).homologyπ n)))
+
+theorem pi_zero_of (m : ℕ) (z : cocycles (coefficientRep G A) (m+1)) (F : (Fin m → G) → A)
+    (hz : ∀ g, iCocycles (coefficientRep G A) (m+1) z g = dd m F g) :
+    π (coefficientRep G A) (m+1) z = 0 := by
+  have e : z = (inhomogeneousCochains (coefficientRep G A)).toCycles m (m+1) F := by
+    apply iCoc_inj
+    have h := LinearMap.congr_fun (ModuleCat.hom_ext_iff.1
+      (HomologicalComplex.toCycles_i (inhomogeneousCochains (coefficientRep G A)) m (m+1))) F
+    rw [ModuleCat.hom_comp, LinearMap.comp_apply, inhomogeneousCochains.d_def] at h
+    change _ = (iCocycles (coefficientRep G A) (m+1)).hom _
+    rw [h]
+    funext g
+    rw [hz, d_apply_eq]
+  rw [e]
+  have h := LinearMap.congr_fun (ModuleCat.hom_ext_iff.1
+      (HomologicalComplex.toCycles_comp_homologyπ (inhomogeneousCochains (coefficientRep G A)) m (m+1))) F
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply] at h
+  exact h
+
+theorem ker_exact (i n : ℕ) (hi : (ComplexShape.up ℕ).prev n = i)
+    (z : cocycles (coefficientRep G A) n) (hz : π (coefficientRep G A) n z = 0) :
+    ∃ F, (inhomogeneousCochains (coefficientRep G A)).toCycles i n F = z := by
+  have hex := ShortComplex.exact_of_g_is_cokernel
+    (ShortComplex.mk _ _ (HomologicalComplex.toCycles_comp_homologyπ
+      (inhomogeneousCochains (coefficientRep G A)) i n))
+    ((inhomogeneousCochains (coefficientRep G A)).homologyIsCokernel i n hi)
+  exact (ShortComplex.moduleCat_exact_iff _).1 hex z hz
+
+theorem ker0 (z : cocycles (coefficientRep G A) 0) (hz : π (coefficientRep G A) 0 z = 0) :
+    z = 0 := by
+  obtain ⟨F, hF⟩ := ker_exact 0 0 (by simp) z hz
+  apply iCoc_inj
+  rw [← hF, map_zero]
+  have h := LinearMap.congr_fun (ModuleCat.hom_ext_iff.1
+      (HomologicalComplex.toCycles_i (inhomogeneousCochains (coefficientRep G A)) 0 0)) F
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply] at h
+  change (iCocycles (coefficientRep G A) 0).hom _ = _
+  rw [h, HomologicalComplex.shape _ _ _ (by simp)]
+  rfl
+
+theorem kerS (m : ℕ) (z : cocycles (coefficientRep G A) (m+1))
+    (hz : π (coefficientRep G A) (m+1) z = 0) :
+    ∃ F : (Fin m → G) → A, ∀ g, iCocycles (coefficientRep G A) (m+1) z g = dd m F g := by
+  obtain ⟨F, hF⟩ := ker_exact m (m+1) (by simp) z hz
+  refine ⟨F, fun g => ?_⟩
+  rw [← hF]
+  have h := LinearMap.congr_fun (ModuleCat.hom_ext_iff.1
+      (HomologicalComplex.toCycles_i (inhomogeneousCochains (coefficientRep G A)) m (m+1))) F
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, inhomogeneousCochains.d_def] at h
+  change (iCocycles (coefficientRep G A) (m+1)).hom _ g = _
+  rw [h, d_apply_eq]
+
+theorem dd_smul (n : ℕ) (c : ℤ) (f : (Fin n → G) → A) (g : Fin (n+1) → G) :
+    dd n (fun x => c • f x) g = c • dd n f g := by
+  simp only [dd, smul_add, Finset.smul_sum, smul_comm (g 0) c, smul_smul, mul_comm]
+
+theorem cyc_d' (n : ℕ) (z : cocycles (coefficientRep G A) n) :
+    dd n (iCocycles (coefficientRep G A) n z) = 0 := funext (cyc_d n z)
+
+theorem cup_cocycle (p q : ℕ) (x : cocycles (coefficientRep G A) p)
+    (y : cocycles (coefficientRep G A) q) (g : Fin (p+q+1) → G) :
+    dd (p+q) (cupCochain (iCocycles (coefficientRep G A) p x)
+      (iCocycles (coefficientRep G A) q y)) g = 0 := by
+  rw [leibniz, cyc_d' p x, cyc_d' q y]
+  simp only [cupCochain, Pi.zero_apply, zero_mul, smul_zero, mul_zero, add_zero]
+
+noncomputable def cupZ {p q : ℕ} (x : cocycles (coefficientRep G A) p)
+    (y : cocycles (coefficientRep G A) q) : cocycles (coefficientRep G A) (p+q) :=
+  cocyclesMk (cupCochain (iCocycles (coefficientRep G A) p x) (iCocycles (coefficientRep G A) q y))
     (by
-      ext g
-      rw [d_cupCochain, d_iCocycles x, d_iCocycles y]
-      have h1 : (0 : (inhomogeneousCochains (coefficientRep G A)).X (p + 1))
-          (fun i => g (Fin.cast (Nat.succ_add p q) (Fin.castAdd q i))) = 0 := rfl
-      have h2 : (0 : (inhomogeneousCochains (coefficientRep G A)).X (q + 1))
-          (fun j => g (Fin.natAdd p j)) = 0 := rfl
-      have h3 : (0 : (inhomogeneousCochains (coefficientRep G A)).X (p + q + 1)) g = 0 := rfl
-      dsimp only [cupCochain]
-      rw [h1, h2, h3, zero_mul, smul_zero, mul_zero, smul_zero, add_zero])
+      apply funext
+      intro g
+      exact (d_apply_eq _ _ g).trans (cup_cocycle p q x y g))
 
-lemma iCocycles_cupCocycle {p q : ℕ} (x : cocycles (coefficientRep G A) p)
+theorem iCoc_cupZ {p q : ℕ} (x : cocycles (coefficientRep G A) p)
+    (y : cocycles (coefficientRep G A) q) (g : Fin (p+q) → G) :
+    iCocycles (coefficientRep G A) (p+q) (cupZ x y) g =
+      cupCochain (iCocycles (coefficientRep G A) p x) (iCocycles (coefficientRep G A) q y) g := by
+  rw [cupZ, iCocycles_mk]
+
+theorem cupZ_sub_left {p q : ℕ} (x x' : cocycles (coefficientRep G A) p)
+    (y : cocycles (coefficientRep G A) q) : cupZ (x - x') y = cupZ x y - cupZ x' y := by
+  apply iCoc_inj; funext g
+  rw [map_sub, Pi.sub_apply, iCoc_cupZ, iCoc_cupZ, iCoc_cupZ]
+  simp only [cupCochain, map_sub, Pi.sub_apply, sub_mul]
+
+theorem cupZ_sub_right {p q : ℕ} (x : cocycles (coefficientRep G A) p)
+    (y y' : cocycles (coefficientRep G A) q) : cupZ x (y - y') = cupZ x y - cupZ x y' := by
+  apply iCoc_inj; funext g
+  rw [map_sub, Pi.sub_apply, iCoc_cupZ, iCoc_cupZ, iCoc_cupZ]
+  simp only [cupCochain, map_sub, Pi.sub_apply, smul_sub, mul_sub]
+
+theorem cupZ_add_left {p q : ℕ} (x x' : cocycles (coefficientRep G A) p)
+    (y : cocycles (coefficientRep G A) q) : cupZ (x + x') y = cupZ x y + cupZ x' y := by
+  apply iCoc_inj; funext g
+  rw [map_add, Pi.add_apply, iCoc_cupZ, iCoc_cupZ, iCoc_cupZ]
+  simp only [cupCochain, map_add, Pi.add_apply, add_mul]
+
+theorem cupZ_add_right {p q : ℕ} (x : cocycles (coefficientRep G A) p)
+    (y y' : cocycles (coefficientRep G A) q) : cupZ x (y + y') = cupZ x y + cupZ x y' := by
+  apply iCoc_inj; funext g
+  rw [map_add, Pi.add_apply, iCoc_cupZ, iCoc_cupZ, iCoc_cupZ]
+  simp only [cupCochain, map_add, Pi.add_apply, smul_add, mul_add]
+
+theorem cupZ_zero_left {p q : ℕ} (y : cocycles (coefficientRep G A) q) :
+    cupZ (0 : cocycles (coefficientRep G A) p) y = 0 := by
+  have := cupZ_sub_left (0 : cocycles (coefficientRep G A) p) 0 y
+  rwa [sub_zero, sub_self] at this
+
+theorem cupZ_zero_right {p q : ℕ} (x : cocycles (coefficientRep G A) p) :
+    cupZ x (0 : cocycles (coefficientRep G A) q) = 0 := by
+  have := cupZ_sub_right x (0 : cocycles (coefficientRep G A) q) 0
+  rwa [sub_zero, sub_self] at this
+
+theorem pi_zero_of' (n m : ℕ) (hn : m + 1 = n) (z : cocycles (coefficientRep G A) n)
+    (F : (Fin m → G) → A)
+    (hz : ∀ g, iCocycles (coefficientRep G A) n z g = dd m F (fun i => g (Fin.cast hn i))) :
+    π (coefficientRep G A) n z = 0 := by
+  subst hn
+  exact pi_zero_of m z F (fun g => by rw [hz]; rfl)
+
+theorem lemA {p q : ℕ} (x : cocycles (coefficientRep G A) p)
+    (y : cocycles (coefficientRep G A) q) (hx : π (coefficientRep G A) p x = 0) :
+    π (coefficientRep G A) (p+q) (cupZ x y) = 0 := by
+  rcases p with _ | m
+  · rw [ker0 x hx, cupZ_zero_left, map_zero]
+  · obtain ⟨F, hF⟩ := kerS m x hx
+    refine pi_zero_of' _ (m+q) (by omega) _ (cupCochain F (iCocycles (coefficientRep G A) q y)) ?_
+    intro g
+    rw [leibniz, iCoc_cupZ, cyc_d' q y]
+    have e : (fun i => iCocycles (coefficientRep G A) (m+1) x i) = dd m F := funext hF
+    simp only [cupCochain, Pi.zero_apply, smul_zero, mul_zero, add_zero, Fin.cast_cast, Fin.cast_eq_self]
+    rw [← e]
+
+theorem lemB {p q : ℕ} (x : cocycles (coefficientRep G A) p)
+    (y : cocycles (coefficientRep G A) q) (hy : π (coefficientRep G A) q y = 0) :
+    π (coefficientRep G A) (p+q) (cupZ x y) = 0 := by
+  rcases q with _ | m
+  · rw [ker0 y hy, cupZ_zero_right, map_zero]
+  · obtain ⟨F, hF⟩ := kerS m y hy
+    refine pi_zero_of (p+m) _
+      (fun g => ((-1:ℤ)^p) • cupCochain (iCocycles (coefficientRep G A) p x) F g) ?_
+    intro g
+    refine (iCoc_cupZ x y g).trans ?_
+    rw [dd_smul, leibniz, cyc_d' p x]
+    have e : (fun i => iCocycles (coefficientRep G A) (m+1) y i) = dd m F := funext hF
+    simp only [cupCochain, Pi.zero_apply, zero_mul, zero_add, smul_smul, ← pow_add, ← two_mul, pow_mul]
+    simp only [neg_one_sq, one_pow, one_smul]
+    rw [← e]
+
+abbrev HC (G A : Type u) [Group G] [Ring A] [MulSemiringAction G A] (n : ℕ) : Type u :=
+  groupCohomology (coefficientRep G A) n
+
+noncomputable def rep {n : ℕ} (c : HC G A n) : cocycles (coefficientRep G A) n :=
+  Classical.choose (pi_surj n c)
+
+theorem pi_rep {n : ℕ} (c : HC G A n) : π (coefficientRep G A) n (rep c) = c :=
+  Classical.choose_spec (pi_surj n c)
+
+noncomputable def mulH {p q : ℕ} (c : HC G A p) (d : HC G A q) : HC G A (p+q) :=
+  π (coefficientRep G A) (p+q) (cupZ (rep c) (rep d))
+
+theorem mulH_pi {p q : ℕ} (x : cocycles (coefficientRep G A) p)
     (y : cocycles (coefficientRep G A) q) :
-    iCocycles (coefficientRep G A) (p + q) (cupCocycle x y) =
-      cupCochain (iCocycles (coefficientRep G A) p x) (iCocycles (coefficientRep G A) q y) := by
-  unfold cupCocycle
-  exact iCocycles_mk _ _
+    mulH (π (coefficientRep G A) p x) (π (coefficientRep G A) q y) =
+      π (coefficientRep G A) (p+q) (cupZ x y) := by
+  unfold mulH
+  have h1 : π (coefficientRep G A) p (rep (π (coefficientRep G A) p x) - x) = 0 := by
+    rw [map_sub, pi_rep, sub_self]
+  have h2 : π (coefficientRep G A) q (rep (π (coefficientRep G A) q y) - y) = 0 := by
+    rw [map_sub, pi_rep, sub_self]
+  rw [← sub_eq_zero, ← map_sub]
+  have e : cupZ (rep (π (coefficientRep G A) p x)) (rep (π (coefficientRep G A) q y)) - cupZ x y =
+      cupZ (rep (π (coefficientRep G A) p x) - x) (rep (π (coefficientRep G A) q y)) +
+        cupZ x (rep (π (coefficientRep G A) q y) - y) := by
+    rw [cupZ_sub_left, cupZ_sub_right]; abel
+  rw [e, map_add, lemA _ _ h1, lemB _ _ h2, add_zero]
 
-lemma cupCocycle_add_left {p q : ℕ} (x₁ x₂ : cocycles (coefficientRep G A) p)
-    (y : cocycles (coefficientRep G A) q) :
-    cupCocycle (x₁ + x₂) y = cupCocycle x₁ y + cupCocycle x₂ y := by
-  apply cocycles_ext
-  rw [iCocycles_cupCocycle, map_add, map_add, iCocycles_cupCocycle, iCocycles_cupCocycle,
-    cupCochain_add_left]
+noncomputable def oneZ : cocycles (coefficientRep G A) 0 :=
+  cocyclesMk (fun _ => (1 : A)) (by
+    apply funext
+    intro g
+    refine (d_apply_eq _ _ g).trans ?_
+    simp [dd, smul_one]
+    rfl)
 
-lemma cupCocycle_add_right {p q : ℕ} (x : cocycles (coefficientRep G A) p)
-    (y₁ y₂ : cocycles (coefficientRep G A) q) :
-    cupCocycle x (y₁ + y₂) = cupCocycle x y₁ + cupCocycle x y₂ := by
-  apply cocycles_ext
-  rw [iCocycles_cupCocycle, map_add, map_add, iCocycles_cupCocycle, iCocycles_cupCocycle,
-    cupCochain_add_right]
+theorem iCoc_oneZ : iCocycles (coefficientRep G A) 0 oneZ = fun _ => (1 : A) := by
+  rw [oneZ, iCocycles_mk]
 
-noncomputable def cupLeftCocycle {p q : ℕ} (x : cocycles (coefficientRep G A) p) :
-    cocycles (coefficientRep G A) q ⟶ groupCohomology (coefficientRep G A) (p + q) :=
-  ModuleCat.ofHom
-    ({ toFun := fun y => π (coefficientRep G A) (p + q) (cupCocycle x y)
-       map_add' := fun y₁ y₂ => by rw [cupCocycle_add_right, map_add]
-       map_smul' := fun r y => by
-         have hr : r = (r.down : ULift.{u} ℤ) := by rcases r with ⟨n⟩; rfl
-         rw [hr, RingHom.id_apply, Int.cast_smul_eq_zsmul, Int.cast_smul_eq_zsmul]
-         let φ : cocycles (coefficientRep G A) q →+
-             groupCohomology (coefficientRep G A) (p + q) :=
-           AddMonoidHom.mk' (fun b => π (coefficientRep G A) (p + q) (cupCocycle x b))
-             fun b₁ b₂ => by rw [cupCocycle_add_right, map_add]
-         exact φ.map_zsmul r.down y } :
-      cocycles (coefficientRep G A) q →ₗ[ULift.{u} ℤ] groupCohomology (coefficientRep G A) (p + q))
-
-lemma toCycles_comp_cupLeftCocycle_aux {p q' m : ℕ} (hm : m = q')
-    (x : cocycles (coefficientRep G A) p) :
-    (inhomogeneousCochains (coefficientRep G A)).toCycles m (q' + 1) ≫ cupLeftCocycle x = 0 := by
-  subst m
-  ext b
-  change π (coefficientRep G A) (p + (q' + 1))
-      (cupCocycle x ((inhomogeneousCochains (coefficientRep G A)).toCycles q' (q' + 1) b)) = 0
-  let c : (inhomogeneousCochains (coefficientRep G A)).X (p + q') :=
-    ((-1 : ULift.{u} ℤ) ^ p) • cupCochain (iCocycles (coefficientRep G A) p x) b
-  have hcoc : cupCocycle x ((inhomogeneousCochains (coefficientRep G A)).toCycles q' (q' + 1) b) =
-      (inhomogeneousCochains (coefficientRep G A)).toCycles (p + q') (p + (q' + 1)) c := by
-    apply cocycles_ext
-    have hi_b : iCocycles (coefficientRep G A) (q' + 1)
-        ((inhomogeneousCochains (coefficientRep G A)).toCycles q' (q' + 1) b) =
-        inhomogeneousCochains.d (coefficientRep G A) q' b := by
-      rw [← inhomogeneousCochains.d_def]
-      exact congr_arg (fun f => f b)
-        ((inhomogeneousCochains (coefficientRep G A)).toCycles_i q' (q' + 1))
-    have hi_c : iCocycles (coefficientRep G A) (p + (q' + 1))
-        ((inhomogeneousCochains (coefficientRep G A)).toCycles (p + q') (p + (q' + 1)) c) =
-        inhomogeneousCochains.d (coefficientRep G A) (p + q') c := by
-      rw [← inhomogeneousCochains.d_def]
-      exact congr_arg (fun f => f c)
-        ((inhomogeneousCochains (coefficientRep G A)).toCycles_i (p + q') (p + (q' + 1)))
-    rw [iCocycles_cupCocycle, hi_b, hi_c]
-    ext g
-    dsimp only [c]
-    rw [map_smul]
-    change cupCochain (iCocycles (coefficientRep G A) p x)
-        (inhomogeneousCochains.d (coefficientRep G A) q' b) g =
-      ((-1 : ULift.{u} ℤ) ^ p) •
-        inhomogeneousCochains.d (coefficientRep G A) (p + q')
-          (cupCochain (iCocycles (coefficientRep G A) p x) b) g
-    rw [d_cupCochain, d_iCocycles x]
-    have hzero : (0 : (inhomogeneousCochains (coefficientRep G A)).X (p + 1))
-        (fun i : Fin (p + 1) => g (Fin.cast (Nat.succ_add p q') (Fin.castAdd q' i))) = 0 := rfl
-    have hsq : (-1 : ULift.{u} ℤ) ^ (p + p) = 1 := by
-      rw [← two_mul, pow_mul]
-      simp
-    dsimp only [cupCochain]
-    rw [hzero, zero_mul, zero_add, ← mul_smul, ← pow_add, hsq, one_smul]
-  rw [hcoc]
-  exact congr_arg (fun f => f c)
-    ((inhomogeneousCochains (coefficientRep G A)).toCycles_comp_homologyπ (p + q') (p + (q' + 1)))
-
-lemma toCycles_comp_cupLeftCocycle {p q : ℕ} (x : cocycles (coefficientRep G A) p) :
-    ((inhomogeneousCochains (coefficientRep G A)).sc q).toCycles ≫ cupLeftCocycle x = 0 := by
-  cases q with
-  | zero =>
-    have h0 : ((inhomogeneousCochains (coefficientRep G A)).sc 0).toCycles = 0 := by
-      exact (inhomogeneousCochains (coefficientRep G A)).toCycles_eq_zero (by simp)
-    rw [h0]
-    ext b
-    exact map_zero (cupLeftCocycle x).hom
-  | succ q' =>
-    exact toCycles_comp_cupLeftCocycle_aux ((ComplexShape.up ℕ).prev_eq' rfl) x
-
-noncomputable def cupLeft {p q : ℕ} (x : cocycles (coefficientRep G A) p) :
-    groupCohomology (coefficientRep G A) q ⟶ groupCohomology (coefficientRep G A) (p + q) :=
-  ((inhomogeneousCochains (coefficientRep G A)).sc q).descHomology
-    (cupLeftCocycle x) (toCycles_comp_cupLeftCocycle x)
-
-lemma cupLeft_π {p q : ℕ} (x : cocycles (coefficientRep G A) p)
-    (y : cocycles (coefficientRep G A) q) :
-    cupLeft x (π (coefficientRep G A) q y) =
-      π (coefficientRep G A) (p + q) (cupCocycle x y) := by
-  exact congr_arg (fun f => f y)
-    (((inhomogeneousCochains (coefficientRep G A)).sc q).π_descHomology
-      (cupLeftCocycle x) (toCycles_comp_cupLeftCocycle x))
-
-noncomputable def cupCocycleToHom (p q : ℕ) :
-    cocycles (coefficientRep G A) p ⟶
-      ModuleCat.of (ULift.{u} ℤ)
-        (groupCohomology (coefficientRep G A) q →ₗ[ULift.{u} ℤ]
-          groupCohomology (coefficientRep G A) (p + q)) :=
-  ModuleCat.ofHom
-    ({ toFun := fun x => (cupLeft x).hom
-       map_add' := fun x₁ x₂ => by
-         ext hy
-         refine groupCohomology_induction_on hy fun y => ?_
-         change cupLeft (x₁ + x₂) (π (coefficientRep G A) q y) =
-           cupLeft x₁ (π (coefficientRep G A) q y) + cupLeft x₂ (π (coefficientRep G A) q y)
-         rw [cupLeft_π, cupLeft_π, cupLeft_π, cupCocycle_add_left, map_add]
-       map_smul' := fun r x => by
-         have hr : r = (r.down : ULift.{u} ℤ) := by
-           rcases r with ⟨n⟩; rfl
-         rw [hr, RingHom.id_apply, Int.cast_smul_eq_zsmul, Int.cast_smul_eq_zsmul]
-         ext hy
-         refine groupCohomology_induction_on hy fun y => ?_
-         rw [LinearMap.smul_apply]
-         let φ : cocycles (coefficientRep G A) p →+ groupCohomology (coefficientRep G A) (p + q) :=
-           AddMonoidHom.mk' (fun a => (cupLeft a).hom (π (coefficientRep G A) q y)) fun a b => by
-             change cupLeft (a + b) (π (coefficientRep G A) q y) =
-               cupLeft a (π (coefficientRep G A) q y) + cupLeft b (π (coefficientRep G A) q y)
-             rw [cupLeft_π, cupLeft_π, cupLeft_π, cupCocycle_add_left, map_add]
-         exact φ.map_zsmul r.down x } :
-      cocycles (coefficientRep G A) p →ₗ[ULift.{u} ℤ]
-        (groupCohomology (coefficientRep G A) q →ₗ[ULift.{u} ℤ]
-          groupCohomology (coefficientRep G A) (p + q)))
-
-lemma toCycles_comp_cupCocycleToHom_aux {p' m : ℕ} (hm : m = p') (q : ℕ) :
-    (inhomogeneousCochains (coefficientRep G A)).toCycles m (p' + 1) ≫ cupCocycleToHom (p' + 1) q =
-      0 := by
-  subst m
-  ext a hy
-  refine groupCohomology_induction_on hy fun y => ?_
-  change cupLeft ((inhomogeneousCochains (coefficientRep G A)).toCycles p' (p' + 1) a)
-      (π (coefficientRep G A) q y) = 0
-  rw [cupLeft_π]
-  let c : (inhomogeneousCochains (coefficientRep G A)).X (p' + q) :=
-    cupCochain a (iCocycles (coefficientRep G A) q y)
-  have hcoc :
-      cupCocycle ((inhomogeneousCochains (coefficientRep G A)).toCycles p' (p' + 1) a) y =
-      (inhomogeneousCochains (coefficientRep G A)).toCycles (p' + q) (p' + 1 + q) c := by
-    apply cocycles_ext
-    have hi_a : iCocycles (coefficientRep G A) (p' + 1)
-        ((inhomogeneousCochains (coefficientRep G A)).toCycles p' (p' + 1) a) =
-        inhomogeneousCochains.d (coefficientRep G A) p' a := by
-      rw [← inhomogeneousCochains.d_def]
-      exact congr_arg (fun f => f a)
-        ((inhomogeneousCochains (coefficientRep G A)).toCycles_i p' (p' + 1))
-    have hi_c : iCocycles (coefficientRep G A) (p' + 1 + q)
-        ((inhomogeneousCochains (coefficientRep G A)).toCycles (p' + q) (p' + 1 + q) c) =
-        (inhomogeneousCochains (coefficientRep G A)).d (p' + q) (p' + 1 + q) c := by
-      exact congr_arg (fun f => f c)
-        ((inhomogeneousCochains (coefficientRep G A)).toCycles_i (p' + q) (p' + 1 + q))
-    rw [iCocycles_cupCocycle, hi_a, hi_c]
-    ext g
-    rw [d_eq_cast (Nat.succ_add p' q).symm c g]
-    dsimp only [c]
-    rw [d_cupCochain, d_iCocycles y]
-    have hfront : (fun i : Fin (p' + 1) =>
-        g (Fin.cast (Nat.succ_add p' q).symm (Fin.cast (Nat.succ_add p' q) (Fin.castAdd q i)))) =
-        (fun i : Fin (p' + 1) => g (Fin.castAdd q i)) := by
-      ext i; congr 1
-    have hback : (fun j : Fin q =>
-        g (Fin.cast (Nat.succ_add p' q).symm (Fin.cast (Nat.succ_add p' q) (Fin.natAdd (p' + 1) j)))) =
-        (fun j : Fin q => g (Fin.natAdd (p' + 1) j)) := by
-      ext j; congr 1
-    have hzero : (0 : (inhomogeneousCochains (coefficientRep G A)).X (q + 1))
-        (fun j : Fin (q + 1) => g (Fin.cast (Nat.succ_add p' q).symm (Fin.natAdd p' j))) = 0 := rfl
-    dsimp only [cupCochain]
-    rw [hfront, hback, hzero, smul_zero, mul_zero, smul_zero, add_zero]
-  rw [hcoc]
-  exact congr_arg (fun f => f c)
-    ((inhomogeneousCochains (coefficientRep G A)).toCycles_comp_homologyπ (p' + q) (p' + 1 + q))
-
-lemma toCycles_comp_cupCocycleToHom (p q : ℕ) :
-    ((inhomogeneousCochains (coefficientRep G A)).sc p).toCycles ≫ cupCocycleToHom p q = 0 := by
-  cases p with
-  | zero =>
-    have h0 : ((inhomogeneousCochains (coefficientRep G A)).sc 0).toCycles = 0 := by
-      exact (inhomogeneousCochains (coefficientRep G A)).toCycles_eq_zero (by simp)
-    rw [h0]
-    ext a hy
-    exact congr_arg (fun f => f hy) (map_zero (cupCocycleToHom (G := G) (A := A) 0 q).hom)
-  | succ p' =>
-    exact toCycles_comp_cupCocycleToHom_aux ((ComplexShape.up ℕ).prev_eq' rfl) q
-
-noncomputable def cupHom (p q : ℕ) :
-    groupCohomology (coefficientRep G A) p ⟶
-      ModuleCat.of (ULift.{u} ℤ)
-        (groupCohomology (coefficientRep G A) q →ₗ[ULift.{u} ℤ]
-          groupCohomology (coefficientRep G A) (p + q)) :=
-  ((inhomogeneousCochains (coefficientRep G A)).sc p).descHomology
-    (cupCocycleToHom p q) (toCycles_comp_cupCocycleToHom p q)
-
-noncomputable def cupMul {p q : ℕ} (x : groupCohomology (coefficientRep G A) p)
-    (y : groupCohomology (coefficientRep G A) q) :
-    groupCohomology (coefficientRep G A) (p + q) :=
-  (cupHom p q x) y
-
-lemma cupMul_π_π {p q : ℕ} (x : cocycles (coefficientRep G A) p)
-    (y : cocycles (coefficientRep G A) q) :
-    cupMul (π (coefficientRep G A) p x) (π (coefficientRep G A) q y) =
-      π (coefficientRep G A) (p + q) (cupCocycle x y) := by
-  have h : cupHom p q (π (coefficientRep G A) p x) = (cupLeft x).hom :=
-    congr_arg (fun f => f x)
-      (((inhomogeneousCochains (coefficientRep G A)).sc p).π_descHomology
-        (cupCocycleToHom p q) (toCycles_comp_cupCocycleToHom p q))
-  change (cupHom p q (π (coefficientRep G A) p x)) (π (coefficientRep G A) q y) = _
-  rw [h]
-  exact cupLeft_π x y
-
-lemma gradedMonoid_mk_π_eq {m n : ℕ} (h : m = n)
-    (z : cocycles (coefficientRep G A) m) (w : cocycles (coefficientRep G A) n)
-    (hz : ∀ g : Fin n → G,
-      iCocycles (coefficientRep G A) m z (fun i => g (Fin.cast h i)) =
-        iCocycles (coefficientRep G A) n w g) :
-    GradedMonoid.mk (A := fun k => groupCohomology (coefficientRep G A) k) m
-        (π (coefficientRep G A) m z) =
-      GradedMonoid.mk (A := fun k => groupCohomology (coefficientRep G A) k) n
-        (π (coefficientRep G A) n w) := by
+theorem sigma_eq {n m : ℕ} (h : n = m) (z : cocycles (coefficientRep G A) n)
+    (z' : cocycles (coefficientRep G A) m)
+    (H : ∀ g : Fin m → G, iCocycles (coefficientRep G A) n z (fun i => g (Fin.cast h i)) =
+      iCocycles (coefficientRep G A) m z' g) :
+    (⟨n, π (coefficientRep G A) n z⟩ : GradedMonoid (HC G A)) = ⟨m, π (coefficientRep G A) m z'⟩ := by
   subst h
-  congr 2
-  apply cocycles_ext
-  ext g
-  simpa using hz g
+  have e : z = z' := iCoc_inj _ (funext fun g => by rw [← H g]; rfl)
+  rw [e]
 
-noncomputable instance cohomologyGOne (G A : Type u) [Group G] [Ring A] [MulSemiringAction G A] :
-    GradedMonoid.GOne (fun n => groupCohomology (coefficientRep G A) n) where
-  one := π (coefficientRep G A) 0 oneCocycle
+noncomputable def gOneHC : GradedMonoid.GOne (HC G A) := ⟨π (coefficientRep G A) 0 oneZ⟩
 
-noncomputable instance cohomologyGMul (G A : Type u) [Group G] [Ring A] [MulSemiringAction G A] :
-    GradedMonoid.GMul (fun n => groupCohomology (coefficientRep G A) n) where
-  mul := @cupMul G A _ _ _
+noncomputable def gMulHC : GradedMonoid.GMul (HC G A) := ⟨mulH⟩
 
-noncomputable def cohomologyGRing (G A : Type u) [Group G] [Ring A] [MulSemiringAction G A] :
-    DirectSum.GRing (fun n => groupCohomology (coefficientRep G A) n) where
-  mul_zero a := map_zero (cupHom _ _ a)
-  zero_mul b := by
-    change (cupHom _ _ 0) b = 0
-    rw [map_zero]
-    rfl
-  mul_add a b c := map_add (cupHom _ _ a) b c
-  add_mul a b c := by
-    change (cupHom _ _ (a + b)) c = (cupHom _ _ a) c + (cupHom _ _ b) c
-    rw [map_add]
-    rfl
-  one_mul a := by
-    rcases a with ⟨p, x⟩
-    refine groupCohomology_induction_on x fun cx => ?_
-    change GradedMonoid.mk (A := fun k => groupCohomology (coefficientRep G A) k) (0 + p)
-        (cupMul (π (coefficientRep G A) 0 oneCocycle) (π (coefficientRep G A) p cx)) =
-      GradedMonoid.mk (A := fun k => groupCohomology (coefficientRep G A) k) p
-        (π (coefficientRep G A) p cx)
-    rw [cupMul_π_π]
-    apply gradedMonoid_mk_π_eq (zero_add p)
-    intro g
-    rw [iCocycles_cupCocycle]
-    dsimp [cupCochain]
-    rw [iCocycles_oneCocycle]
-    simp only [List.ofFn_zero, List.prod_nil, one_smul, one_mul]
-    refine congrArg (iCocycles (coefficientRep G A) p cx) ?_
-    ext i
+noncomputable def theRing : DirectSum.GRing (HC G A) where
+  mul := mulH
+  one := π (coefficientRep G A) 0 oneZ
+  gnpow := @GradedMonoid.GMonoid.gnpowRec ℕ (HC G A) _ gMulHC gOneHC
+  gnpow_zero' := @GradedMonoid.GMonoid.gnpowRec_zero ℕ (HC G A) _ gMulHC gOneHC
+  gnpow_succ' := @GradedMonoid.GMonoid.gnpowRec_succ ℕ (HC G A) _ gMulHC gOneHC
+  one_mul := by
+    rintro ⟨n, c⟩
+    obtain ⟨x, rfl⟩ := pi_surj n c
+    change (⟨0 + n, mulH (π (coefficientRep G A) 0 oneZ) (π (coefficientRep G A) n x)⟩ :
+      GradedMonoid (HC G A)) = _
+    rw [mulH_pi]
+    refine sigma_eq (zero_add n) _ _ (fun g => ?_)
+    rw [iCoc_cupZ, iCoc_oneZ]
+    simp only [cupCochain, one_mul, List.ofFn_zero, List.prod_nil, one_smul]
+    refine congrArg _ (funext fun j => ?_)
+    congr 1 <;> ext <;> simp
+  mul_one := by
+    rintro ⟨n, c⟩
+    obtain ⟨x, rfl⟩ := pi_surj n c
+    change (⟨n + 0, mulH (π (coefficientRep G A) n x) (π (coefficientRep G A) 0 oneZ)⟩ :
+      GradedMonoid (HC G A)) = _
+    rw [mulH_pi]
+    refine sigma_eq (add_zero n) _ _ (fun g => ?_)
+    rw [iCoc_cupZ, iCoc_oneZ]
+    simp only [cupCochain, mul_one, smul_one]
     congr 1
-    ext
-    simp
-  mul_one a := by
-    rcases a with ⟨p, x⟩
-    refine groupCohomology_induction_on x fun cx => ?_
-    change GradedMonoid.mk (A := fun k => groupCohomology (coefficientRep G A) k) (p + 0)
-        (cupMul (π (coefficientRep G A) p cx) (π (coefficientRep G A) 0 oneCocycle)) =
-      GradedMonoid.mk (A := fun k => groupCohomology (coefficientRep G A) k) p
-        (π (coefficientRep G A) p cx)
-    rw [cupMul_π_π]
-    apply gradedMonoid_mk_π_eq (add_zero p)
-    intro g
-    rw [iCocycles_cupCocycle]
-    dsimp [cupCochain]
-    rw [iCocycles_oneCocycle, smul_one, mul_one]
-  mul_assoc a b c := by
-    rcases a with ⟨p, x⟩
-    rcases b with ⟨q, y⟩
-    rcases c with ⟨r, z⟩
-    refine groupCohomology_induction_on x fun cx => ?_
-    refine groupCohomology_induction_on y fun cy => ?_
-    refine groupCohomology_induction_on z fun cz => ?_
-    change GradedMonoid.mk (A := fun k => groupCohomology (coefficientRep G A) k) ((p + q) + r)
-        (cupMul (cupMul (π (coefficientRep G A) p cx) (π (coefficientRep G A) q cy))
-          (π (coefficientRep G A) r cz)) =
-      GradedMonoid.mk (A := fun k => groupCohomology (coefficientRep G A) k) (p + (q + r))
-        (cupMul (π (coefficientRep G A) p cx)
-          (cupMul (π (coefficientRep G A) q cy) (π (coefficientRep G A) r cz)))
-    rw [cupMul_π_π, cupMul_π_π, cupMul_π_π, cupMul_π_π]
-    apply gradedMonoid_mk_π_eq (add_assoc p q r)
-    intro g
-    rw [iCocycles_cupCocycle, iCocycles_cupCocycle, iCocycles_cupCocycle, iCocycles_cupCocycle]
-    dsimp [cupCochain]
-    rw [prod_ofFn_append, smul_mul', ← mul_smul, mul_assoc]
-    have hfront : (fun i : Fin p => g (Fin.cast (add_assoc p q r) (Fin.castAdd r (Fin.castAdd q i)))) =
-        (fun i : Fin p => g (Fin.castAdd (q + r) i)) := by
-      ext i; congr 1
-    have hmid : (fun j : Fin q => g (Fin.cast (add_assoc p q r) (Fin.castAdd r (Fin.natAdd p j)))) =
-        (fun j : Fin q => g (Fin.natAdd p (Fin.castAdd r j))) := by
-      ext j; congr 1
-    have hback : (fun k : Fin r => g (Fin.cast (add_assoc p q r) (Fin.natAdd (p + q) k))) =
-        (fun k : Fin r => g (Fin.natAdd p (Fin.natAdd q k))) := by
-      ext k; congr 1; ext; simp; omega
-    rw [hfront, hmid, hback]
-  natCast := fun n => Nat.rec 0 (fun _ ih => ih + π (coefficientRep G A) 0 oneCocycle) n
-  natCast_zero := rfl
-  natCast_succ := fun _ => rfl
-  intCast := fun z =>
-    Int.casesOn z
-      (fun n => Nat.rec 0 (fun _ ih => ih + π (coefficientRep G A) 0 oneCocycle) n)
-      (fun n => -(Nat.rec 0 (fun _ ih => ih + π (coefficientRep G A) 0 oneCocycle) (n + 1)))
-  intCast_ofNat := fun _ => rfl
-  intCast_negSucc_ofNat := fun _ => rfl
+  mul_assoc := by
+    rintro ⟨a, c1⟩ ⟨b, c2⟩ ⟨c, c3⟩
+    obtain ⟨x, rfl⟩ := pi_surj a c1
+    obtain ⟨y, rfl⟩ := pi_surj b c2
+    obtain ⟨z, rfl⟩ := pi_surj c c3
+    change (⟨a + b + c, mulH (mulH (π (coefficientRep G A) a x) (π (coefficientRep G A) b y))
+        (π (coefficientRep G A) c z)⟩ : GradedMonoid (HC G A)) =
+      ⟨a + (b + c), mulH (π (coefficientRep G A) a x)
+        (mulH (π (coefficientRep G A) b y) (π (coefficientRep G A) c z))⟩
+    rw [mulH_pi, mulH_pi, mulH_pi, mulH_pi]
+    refine sigma_eq (add_assoc a b c) _ _ (fun g => ?_)
+    rw [iCoc_cupZ, iCoc_cupZ]
+    simp only [cupCochain]
+    rw [iCoc_cupZ, iCoc_cupZ]
+    simp only [cupCochain]
+    have i1 : (fun i : Fin a => g (Fin.cast (add_assoc a b c) (Fin.castAdd c (Fin.castAdd b i)))) =
+        fun i => g (Fin.castAdd (b + c) i) := by
+      funext i; congr 1 <;> ext <;> simp <;> omega
+    have i2 : (fun j : Fin b => g (Fin.cast (add_assoc a b c) (Fin.castAdd c (Fin.natAdd a j)))) =
+        fun j => g (Fin.natAdd a (Fin.castAdd c j)) := by
+      funext i; congr 1 <;> ext <;> simp <;> omega
+    have i3 : (fun j : Fin c => g (Fin.cast (add_assoc a b c) (Fin.natAdd (a + b) j))) =
+        fun j => g (Fin.natAdd a (Fin.natAdd b j)) := by
+      funext i; congr 1 <;> ext <;> simp <;> omega
+    have p1 : (List.ofFn fun i : Fin (a + b) => g (Fin.cast (add_assoc a b c) (Fin.castAdd c i))).prod =
+        (List.ofFn fun i : Fin a => g (Fin.castAdd (b + c) i)).prod *
+          (List.ofFn fun j : Fin b => g (Fin.natAdd a (Fin.castAdd c j))).prod := by
+      rw [List.ofFn_add, List.prod_append, ← i1, ← i2]
+      congr 3
+    rw [i1, i2, i3, p1, smul_mul', mul_smul, mul_assoc]
+  mul_zero := by
+    intro i j c
+    obtain ⟨x, rfl⟩ := pi_surj i c
+    rw [← map_zero (π (coefficientRep G A) j).hom]
+    change mulH _ _ = _
+    rw [mulH_pi, cupZ_zero_right, map_zero]
+  zero_mul := by
+    intro i j c
+    obtain ⟨x, rfl⟩ := pi_surj j c
+    rw [← map_zero (π (coefficientRep G A) i).hom]
+    change mulH _ _ = _
+    rw [mulH_pi, cupZ_zero_left, map_zero]
+  mul_add := by
+    intro i j c d e
+    obtain ⟨x, rfl⟩ := pi_surj i c
+    obtain ⟨y, rfl⟩ := pi_surj j d
+    obtain ⟨y', rfl⟩ := pi_surj j e
+    rw [← map_add]
+    change mulH _ _ = mulH _ _ + mulH _ _
+    rw [mulH_pi, mulH_pi, mulH_pi, cupZ_add_right, map_add]
+  add_mul := by
+    intro i j c d e
+    obtain ⟨x, rfl⟩ := pi_surj i c
+    obtain ⟨x', rfl⟩ := pi_surj i d
+    obtain ⟨y, rfl⟩ := pi_surj j e
+    rw [← map_add]
+    change mulH _ _ = mulH _ _ + mulH _ _
+    rw [mulH_pi, mulH_pi, mulH_pi, cupZ_add_left, map_add]
+  natCast n := n • π (coefficientRep G A) 0 oneZ
+  natCast_zero := zero_smul _ _
+  natCast_succ n := succ_nsmul _ n
+  intCast n := n • π (coefficientRep G A) 0 oneZ
+  intCast_ofNat n := natCast_zsmul _ n
+  intCast_negSucc_ofNat n := negSucc_zsmul _ n
 
-end Cochains
+theorem cupRingThm : ∀ (G A : Type u) [Group G] [Finite G] [Ring A] [MulSemiringAction G A],
+    let V := coefficientRep G A
+    let H : ℕ → Type u := fun n => groupCohomology V n
+    ∃ S : DirectSum.GRing H,
+      letI : DirectSum.GRing H := S
+      (∃ z : groupCohomology.cocycles V 0,
+        (∀ g, groupCohomology.iCocycles V 0 z g = (1 : A)) ∧
+        groupCohomology.π V 0 z = GradedMonoid.GOne.one (A := H)) ∧
+      (∀ (p q : ℕ) (x : groupCohomology.cocycles V p)
+          (y : groupCohomology.cocycles V q),
+        ∃ z : groupCohomology.cocycles V (p + q),
+          (∀ g, groupCohomology.iCocycles V (p + q) z g =
+            cupCochain (G := G) (A := A) (groupCohomology.iCocycles V p x)
+              (groupCohomology.iCocycles V q y) g) ∧
+          groupCohomology.π V (p + q) z =
+            GradedMonoid.GMul.mul (A := H)
+              (groupCohomology.π V p x) (groupCohomology.π V q y)) := by
+  intro G A _ _ _ _ V H
+  exact ⟨theRing, ⟨oneZ, fun g => by rw [iCoc_oneZ], rfl⟩,
+    fun p q x y => ⟨cupZ x y, fun g => iCoc_cupZ x y g, (mulH_pi x y).symm⟩⟩
 
-end OMA.P_mo_243061
+end OMA.S_mo_243061
 
-theorem OMA.solution : type_of% @OMA.S_mo_243061.main := by
-  intro G A _ _ _ _
-  refine ⟨OMA.P_mo_243061.cohomologyGRing G A, ?_, ?_⟩
-  · refine ⟨OMA.P_mo_243061.oneCocycle, ?_, rfl⟩
-    intro g
-    exact OMA.P_mo_243061.iCocycles_oneCocycle g
-  · intro p q x y
-    refine ⟨OMA.P_mo_243061.cupCocycle x y, ?_, ?_⟩
-    · intro g
-      rw [OMA.P_mo_243061.iCocycles_cupCocycle]
-    · exact (OMA.P_mo_243061.cupMul_π_π x y).symm
+theorem OMA.solution : type_of% @OMA.S_mo_243061.main := OMA.S_mo_243061.cupRingThm

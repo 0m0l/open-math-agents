@@ -165,6 +165,7 @@ in_sandbox() {  # $1 FAKE, $2 GNU time, $3 memory cap: the verdict's reason in R
   export FAKE=$1 OMA_GNU_TIME=$2 CHECK_MEM=$3
   sandbox "$W" 2> /dev/null; R=$(jq -r .reason "$W/verdict.json"); TM=$(cat "$W/times" 2>/dev/null)
 }
+mkdir -p "$BC/pub"; : > "$BC/pub/killed"   # (a round's job counts those killed for memory)
 phases=' lint=0.10 prepare=0.20 lean=3.00 audit=0.10 total=3.40'
 while IFS='|' read -r fake cap reason; do
   for timer in "$T/sbin/gnu-time" "$T/none"; do
@@ -186,6 +187,7 @@ signal:KILL||checker produced no verdict (exit 137)
 signal:TERM||checker produced no verdict (exit 143)
 signal:TERM|6G|checker produced no verdict (exit 143)
 EOF
+[[ $(xargs < "$BC/pub/killed") == "6G 6G 6G 6G" ]] || fail "killed for memory: $(xargs < "$BC/pub/killed")"
 # The scope: MemoryMax=CHECK_MEM, no swap, and OOMPolicy=kill (an out-of-memory kill ends the whole scope with SIGKILL,
 # 137 = "out of memory"; the default, stop, sent SIGTERM, which timeout relayed and ended with 124 or 143, no verdict).
 rm -f "$T/sudo.log"; SUDO_LOG="$T/sudo.log" in_sandbox verdict "$T/none" 6G

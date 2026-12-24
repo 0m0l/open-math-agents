@@ -1,0 +1,20 @@
+{
+ "beat_text": "boomerang uniformity 4 (less than 6)",
+ "direction": "below",
+ "format": "one line: S(0) .. S(255), decimal, separated by spaces (a permutation of 0..255)",
+ "id": "boomerang-uniformity-4-dim8",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 65536,
+  "memory_mb": 512
+ },
+ "measure": "boomerang uniformity (BCT entries are even, so below 6 means 4 or less)",
+ "n": 8,
+ "not_checked": "a proof of non-existence is not checked here",
+ "program": "boolfn",
+ "record": 6,
+ "statement_from": "site",
+ "statement_sha256": "29e69b8aff6fc36456e01c9930a7f89f9a1481e743d01aa56734dbac9a62f02c",
+ "test": "boomerang",
+ "title": "An 8-bit permutation with boomerang uniformity 4"
+}

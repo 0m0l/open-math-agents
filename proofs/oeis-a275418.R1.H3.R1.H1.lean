@@ -4,118 +4,17 @@ namespace OMA.P_oeis_a275418_R1_H3_R1_H1
 
 open OMA.S_oeis_a275418
 
-private lemma exists_pow_two_mul_odd :
-    ∀ m : ℕ, m ≠ 0 → ∃ a u : ℕ, Odd u ∧ m = 2 ^ a * u := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | h m ih =>
-    intro hm
-    by_cases h2 : 2 ∣ m
-    · obtain ⟨k, rfl⟩ := h2
-      have hk0 : k ≠ 0 := by omega
-      obtain ⟨a, u, hu, hku⟩ := ih k (by omega) hk0
-      refine ⟨a + 1, u, hu, ?_⟩
-      rw [hku, pow_succ']
-      ring
-    · exact ⟨0, m, Nat.odd_iff.mpr (by omega), by simp⟩
-
-private lemma exists_prime_pow_mul_not_dvd {r : ℕ} (hr : r.Prime) :
-    ∀ u : ℕ, u ≠ 0 → ∃ e w : ℕ, ¬ r ∣ w ∧ u = r ^ e * w := by
-  intro u
-  induction u using Nat.strong_induction_on with
-  | h u ih =>
-    intro hu
-    by_cases hd : r ∣ u
-    · obtain ⟨k, rfl⟩ := hd
-      have hk1 : 1 ≤ k := Nat.pos_of_ne_zero (by intro hk; simp [hk] at hu)
-      have hlt : k < r * k := by
-        have hr2 : 2 ≤ r := hr.two_le
-        nlinarith only [hk1, hr2]
-      obtain ⟨e, w, hnw, hkw⟩ := ih k hlt (by omega)
-      refine ⟨e + 1, w, hnw, ?_⟩
-      rw [hkw, pow_succ']
-      ring
-    · exact ⟨0, u, hd, by simp⟩
-
 private lemma c_pow_two_mul_odd {a u : ℕ} (hu : Odd u) :
     c (2 ^ a * u) = u.divisors.card := by
   unfold c
-  have hu0 : u ≠ 0 := by
-    obtain ⟨t, rfl⟩ := hu
-    omega
-  have h2u0 : 2 ^ a * u ≠ 0 := by positivity
   congr 1
   ext d
   simp only [Finset.mem_filter, Nat.mem_divisors]
   constructor
-  · rintro ⟨⟨hdvd, _⟩, hd_odd⟩
-    refine ⟨?_, hu0⟩
-    have hcop2 : Nat.Coprime d 2 := by
-      refine (Nat.prime_two.coprime_iff_not_dvd.mpr ?_).symm
-      intro h2d
-      obtain ⟨k, rfl⟩ := h2d
-      obtain ⟨j, hj⟩ := hd_odd
-      omega
-    exact (hcop2.pow_right a).dvd_of_dvd_mul_left hdvd
-  · rintro ⟨hdvd, _⟩
-    refine ⟨⟨dvd_mul_of_dvd_right hdvd _, h2u0⟩, ?_⟩
-    rw [Nat.odd_iff]
-    by_contra hne
-    have h2d : 2 ∣ d := by omega
-    have h2u : 2 ∣ u := dvd_trans h2d hdvd
-    obtain ⟨t, rfl⟩ := hu
-    omega
-
-private lemma card_divisors_mul_of_coprime {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0)
-    (hcop : Nat.Coprime a b) :
-    (a * b).divisors.card = a.divisors.card * b.divisors.card := by
-  rw [← Finset.card_product]
-  symm
-  refine Finset.card_bij (fun p _ => p.1 * p.2) ?_ ?_ ?_
-  · rintro ⟨x, y⟩ hp
-    simp only [Finset.mem_product, Nat.mem_divisors] at hp ⊢
-    exact ⟨mul_dvd_mul hp.1.1 hp.2.1, mul_ne_zero ha hb⟩
-  · rintro ⟨x₁, y₁⟩ hp₁ ⟨x₂, y₂⟩ hp₂ heq
-    simp only [Finset.mem_product, Nat.mem_divisors] at hp₁ hp₂
-    dsimp only at heq
-    have hcop12 : Nat.Coprime x₁ y₂ :=
-      (hcop.coprime_dvd_left hp₁.1.1).coprime_dvd_right hp₂.2.1
-    have hcop21 : Nat.Coprime x₂ y₁ :=
-      (hcop.coprime_dvd_left hp₂.1.1).coprime_dvd_right hp₁.2.1
-    have hx12 : x₁ ∣ x₂ := hcop12.dvd_of_dvd_mul_right ⟨y₁, heq.symm⟩
-    have hx21 : x₂ ∣ x₁ := hcop21.dvd_of_dvd_mul_right ⟨y₂, heq⟩
-    have hx : x₁ = x₂ := Nat.dvd_antisymm hx12 hx21
-    have hx0 : x₁ ≠ 0 := by
-      intro h0
-      rw [h0] at hp₁
-      exact ha (zero_dvd_iff.mp hp₁.1.1)
-    have hy : y₁ = y₂ := by
-      rw [hx] at heq
-      exact Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero (hx ▸ hx0)) heq
-    exact Prod.ext hx hy
-  · intro d hd
-    simp only [Nat.mem_divisors] at hd
-    refine ⟨(Nat.gcd d a, Nat.gcd d b), ?_, ?_⟩
-    · simp only [Finset.mem_product, Nat.mem_divisors]
-      exact ⟨⟨Nat.gcd_dvd_right d a, ha⟩, ⟨Nat.gcd_dvd_right d b, hb⟩⟩
-    · dsimp only
-      rw [← hcop.gcd_mul d, Nat.gcd_eq_left hd.1]
-
-private lemma card_divisors_prime_pow {r e : ℕ} (hr : r.Prime) :
-    (r ^ e).divisors.card = e + 1 := by
-  rw [← Finset.card_range (e + 1)]
-  symm
-  refine Finset.card_bij (fun i _ => r ^ i) ?_ ?_ ?_
-  · intro i hi
-    rw [Finset.mem_range] at hi
-    rw [Nat.mem_divisors]
-    exact ⟨Nat.pow_dvd_pow r (by omega), pow_ne_zero e hr.ne_zero⟩
-  · intro i _ j _ heq
-    exact Nat.pow_right_injective hr.two_le heq
-  · intro d hd
-    rw [Nat.mem_divisors] at hd
-    obtain ⟨i, hi, rfl⟩ := (Nat.dvd_prime_pow hr).mp hd.1
-    exact ⟨i, Finset.mem_range.mpr (by omega), rfl⟩
+  · rintro ⟨⟨hdvd, _⟩, hd⟩
+    exact ⟨((Nat.coprime_two_right.mpr hd).pow_right a).dvd_of_dvd_mul_left hdvd, hu.pos.ne'⟩
+  · rintro ⟨hdvd, h0⟩
+    exact ⟨⟨dvd_mul_of_dvd_right hdvd _, by positivity⟩, hu.of_dvd_nat hdvd⟩
 
 private lemma odd_prime_pow_sq_of_card_divisors {u : ℕ} (hu : Odd u)
     (hcp : u.divisors.card.Prime) (hc2 : u.divisors.card ≠ 2) :
@@ -128,20 +27,16 @@ private lemma odd_prime_pow_sq_of_card_divisors {u : ℕ} (hu : Odd u)
     rw [h1] at hcp
     norm_num at hcp
   obtain ⟨r, hrp, hru⟩ := Nat.exists_prime_and_dvd hu1
-  obtain ⟨e, w, hnrw, hu_eq⟩ := exists_prime_pow_mul_not_dvd hrp u hu0
+  obtain ⟨e, w, hnrw, hu_eq⟩ := Nat.exists_eq_pow_mul_and_not_dvd hu0 r hrp.one_lt.ne'
   have he1 : 1 ≤ e := by
     by_contra he0
     have hez : e = 0 := by omega
     rw [hez, pow_zero, one_mul] at hu_eq
     exact hnrw (hu_eq ▸ hru)
-  have hw0 : w ≠ 0 := by
-    intro hwz
-    rw [hwz, mul_zero] at hu_eq
-    exact hu0 hu_eq
   have hcop : Nat.Coprime (r ^ e) w := (hrp.coprime_iff_not_dvd.mpr hnrw).pow_left e
   have hcard : u.divisors.card = (e + 1) * w.divisors.card := by
-    rw [hu_eq, card_divisors_mul_of_coprime (pow_ne_zero e hrp.ne_zero) hw0 hcop,
-      card_divisors_prime_pow hrp]
+    rw [hu_eq, hcop.card_divisors_mul, Nat.divisors_prime_pow hrp, Finset.card_map,
+      Finset.card_range]
   have hdvd : e + 1 ∣ u.divisors.card := ⟨w.divisors.card, hcard⟩
   have heq_card : e + 1 = u.divisors.card := by
     rcases hcp.eq_one_or_self_of_dvd (e + 1) hdvd with h1 | hs
@@ -151,19 +46,7 @@ private lemma odd_prime_pow_sq_of_card_divisors {u : ℕ} (hu : Odd u)
     rw [← heq_card] at hcard
     have hpos : 0 < e + 1 := by omega
     nlinarith only [hcard, hpos]
-  have hw1 : w = 1 := by
-    by_contra hne
-    have hsub : ({1, w} : Finset ℕ) ⊆ w.divisors := by
-      intro z hz
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hz
-      rcases hz with hz1 | hzw
-      · rw [hz1]
-        exact Nat.mem_divisors.mpr ⟨one_dvd w, hw0⟩
-      · rw [hzw]
-        exact Nat.mem_divisors.mpr ⟨dvd_refl w, hw0⟩
-    have hle : ({1, w} : Finset ℕ).card ≤ w.divisors.card := Finset.card_le_card hsub
-    rw [Finset.card_pair (Ne.symm hne), hwcard] at hle
-    omega
+  have hw1 : w = 1 := (Nat.divisors_card_eq_one_iff w).mp hwcard
   rw [hw1, mul_one] at hu_eq
   have hq_odd : Odd (e + 1) := by
     rw [heq_card]
@@ -409,8 +292,8 @@ theorem eq_577_of_mem {p : ℕ} (hp : p.Prime)
   have hp3 : 3 ≤ p := by
     have := hp.two_le
     omega
-  obtain ⟨a, u, hu_odd, hpm1⟩ := exists_pow_two_mul_odd (p - 1) (by omega)
-  obtain ⟨b, v, hv_odd, hpp1⟩ := exists_pow_two_mul_odd (p + 1) (by omega)
+  obtain ⟨a, u, hu_odd, hpm1⟩ := Nat.exists_eq_two_pow_mul_odd (n := p - 1) (by omega)
+  obtain ⟨b, v, hv_odd, hpp1⟩ := Nat.exists_eq_two_pow_mul_odd (n := p + 1) (by omega)
   have ha1 : 1 ≤ a := by
     by_contra ha0
     have haz : a = 0 := by omega

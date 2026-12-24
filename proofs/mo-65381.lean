@@ -1,267 +1,134 @@
 import OMAStatements.S_mo_65381
-import Mathlib.Data.Countable.Defs
-import Mathlib.Data.Finset.Card
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.SetTheory.Cardinal.Order
-import Mathlib.SetTheory.Cardinal.Ordinal
-import Mathlib.SetTheory.Cardinal.Arithmetic
+import Mathlib
 
-open OMA.S_mo_65381 Cardinal
+open OMA.S_mo_65381
+open Cardinal Set
 
-private lemma part1_self (kap : Cardinal.{0}) : HasAlmostDisjointFamily kap kap := by
-  refine ⟨fun α _ => α, fun α β hne => ?_⟩
-  have hempty : {x : kap.out | α = β} = ∅ := by
-    ext x; simp [hne]
-  rw [hempty]
-  exact Set.finite_empty
+namespace OMA.P_mo_65381
 
-private lemma part1_mono (mu lam kap : Cardinal.{0}) (hle : mu ≤ lam)
-    (h : HasAlmostDisjointFamily lam kap) : HasAlmostDisjointFamily mu kap := by
-  rcases h with ⟨f, hf⟩
-  have hle' : #mu.out ≤ #lam.out := by simpa [Cardinal.mk_out] using hle
-  rcases (Cardinal.le_def _ _).mp hle' with ⟨e⟩
-  refine ⟨fun α x => f (e α) (e x), fun α β hne => ?_⟩
-  have hfin : {y : lam.out | f (e α) y = f (e β) y}.Finite :=
-    hf (e α) (e β) (fun heq => hne (e.injective heq))
-  exact hfin.preimage e.injective.injOn
-
-private lemma part2_succ_succ (kap : Cardinal.{0}) (hinf : ℵ₀ ≤ kap) :
-    ¬ HasAlmostDisjointFamily (Order.succ (Order.succ kap)) kap := by
-  rintro ⟨f, hf⟩
-  let L := (Order.succ (Order.succ kap)).out
-  let A := (Order.succ kap).out
-  let K := kap.out
-  have hAL : #A ≤ #L := by
-    simp only [A, L, Cardinal.mk_out]
-    exact Order.le_succ (Order.succ kap)
-  rcases (Cardinal.le_def _ _).mp hAL with ⟨i⟩
-  have hcov : ∀ x : L, ∃ p : {p : A × A // p.1 ≠ p.2}, f (i p.1.1) x = f (i p.1.2) x := by
-    intro x
-    by_contra hall
-    push Not at hall
-    have hinj : Function.Injective (fun a : A => f (i a) x) := by
-      intro a b hab
-      by_contra hne
-      exact hall ⟨(a, b), hne⟩ hab
-    have hle : #A ≤ #K := Cardinal.mk_le_of_injective hinj
-    simp only [A, K, Cardinal.mk_out] at hle
-    exact not_lt_of_ge hle (Order.lt_succ kap)
-  let E : {p : A × A // p.1 ≠ p.2} → Set L :=
-    fun p => {x : L | f (i p.1.1) x = f (i p.1.2) x}
-  have huniv : (Set.univ : Set L) = ⋃ p : {p : A × A // p.1 ≠ p.2}, E p := by
-    ext x; simp only [Set.mem_univ, Set.mem_iUnion, true_iff]; exact hcov x
-  have hL_le : #L ≤ Cardinal.sum (fun p : {p : A × A // p.1 ≠ p.2} => #(E p)) := by
-    calc #L = #(Set.univ : Set L) := (Cardinal.mk_univ (α := L)).symm
-      _ = #(⋃ p, E p) := by rw [huniv]
-      _ ≤ Cardinal.sum (fun p => #(E p)) := Cardinal.mk_iUnion_le_sum_mk
-  have hE_le : ∀ p : {p : A × A // p.1 ≠ p.2}, #(E p) ≤ ℵ₀ := by
-    intro p
-    have hfin : (E p).Finite := hf (i p.1.1) (i p.1.2) (fun heq => p.2 (i.injective heq))
-    exact le_of_lt (Cardinal.lt_aleph0_iff_set_finite.mpr hfin)
-  have hsum_le : Cardinal.sum (fun p : {p : A × A // p.1 ≠ p.2} => #(E p)) ≤
-      #{p : A × A // p.1 ≠ p.2} * ℵ₀ := by
-    calc Cardinal.sum (fun p => #(E p))
-        ≤ Cardinal.sum (fun _ : {p : A × A // p.1 ≠ p.2} => ℵ₀) := Cardinal.sum_le_sum _ _ hE_le
-      _ = #{p : A × A // p.1 ≠ p.2} * ℵ₀ := by
-          rw [Cardinal.sum_const, Cardinal.lift_id, Cardinal.lift_id, mul_comm]
-  have hidx_le : #{p : A × A // p.1 ≠ p.2} ≤ Order.succ kap := by
-    calc #{p : A × A // p.1 ≠ p.2}
-        ≤ #(A × A) := Cardinal.mk_subtype_le _
-      _ = #A * #A := by rw [Cardinal.mk_prod, Cardinal.lift_id]
-      _ = Order.succ kap * Order.succ kap := by simp only [A, Cardinal.mk_out]
-      _ = Order.succ kap := Cardinal.mul_eq_self (le_trans hinf (Order.le_succ kap))
-  have hfinal : Order.succ (Order.succ kap) ≤ Order.succ kap := by
-    calc Order.succ (Order.succ kap)
-        = #L := (Cardinal.mk_out _).symm
-      _ ≤ #{p : A × A // p.1 ≠ p.2} * ℵ₀ := le_trans hL_le hsum_le
-      _ ≤ Order.succ kap * ℵ₀ := mul_le_mul' hidx_le le_rfl
-      _ ≤ Order.succ kap * Order.succ kap :=
-          mul_le_mul' le_rfl (le_trans hinf (Order.le_succ kap))
-      _ = Order.succ kap := Cardinal.mul_eq_self (le_trans hinf (Order.le_succ kap))
-  exact not_lt_of_ge hfinal (Order.lt_succ (Order.succ kap))
-
-private lemma part3_pow_aleph0 (kap lam : Cardinal.{0}) (hinf : ℵ₀ ≤ kap)
-    (hlt : kap ^ ℵ₀ < lam) : ¬ HasAlmostDisjointFamily lam kap := by
-  rintro ⟨f, hf⟩
-  have hale_le_lam : ℵ₀ ≤ lam := by
-    have h1 : kap ≤ kap ^ ℵ₀ := by
-      calc kap = kap ^ (1 : Cardinal.{0}) := (Cardinal.power_one kap).symm
-        _ ≤ kap ^ ℵ₀ := Cardinal.power_le_power_left
-            (ne_of_gt (lt_of_lt_of_le Cardinal.aleph0_pos hinf))
-            (le_of_lt Cardinal.one_lt_aleph0)
-    exact le_trans hinf (le_trans h1 (le_of_lt hlt))
-  have hnat_le : #ℕ ≤ #lam.out := by
-    simpa [Cardinal.mk_denumerable, Cardinal.mk_out] using hale_le_lam
-  rcases (Cardinal.le_def _ _).mp hnat_le with ⟨e⟩
-  let Φ : lam.out → (ℕ → kap.out) := fun α n => f α (e n)
-  have hnotinj : ¬ Function.Injective Φ := by
-    intro hinj
-    have hle : #lam.out ≤ #(ℕ → kap.out) := Cardinal.mk_le_of_injective hinj
-    rw [Cardinal.mk_out, Cardinal.mk_arrow, Cardinal.lift_id, Cardinal.lift_id,
-        Cardinal.mk_out, Cardinal.mk_denumerable] at hle
-    exact not_lt_of_ge hle hlt
-  unfold Function.Injective at hnotinj
-  push Not at hnotinj
-  rcases hnotinj with ⟨α, β, hΦ, hne⟩
-  have hsub : Set.range e ⊆ {x : lam.out | f α x = f β x} := by
-    rintro _ ⟨n, rfl⟩
-    exact congr_fun hΦ n
-  have hinf_range : (Set.range e).Infinite := Set.infinite_range_of_injective e.injective
-  exact hinf_range ((hf α β hne).subset hsub)
-
-private lemma part4_aleph1_aleph0 : HasAlmostDisjointFamily (Order.succ ℵ₀) ℵ₀ := by
-  let L : Type := (Order.succ ℵ₀).out
-  have hLcard : #L = Order.succ ℵ₀ := Cardinal.mk_out _
-  rcases Cardinal.exists_ord_eq L with ⟨r, hr, htype⟩
-  have : IsWellOrder L r := hr
-  have hpred_countable : ∀ β : L, Countable {γ : L // r γ β ∨ γ = β} := by
-    intro β
-    classical
-    have hlt_ord : Ordinal.typein r β < (Order.succ ℵ₀).ord := by
-      have htype' : Ordinal.type r = (Order.succ ℵ₀).ord := by
-        rw [← htype, hLcard]
-      rw [← htype']
-      exact Ordinal.typein_lt_type r β
-    have hlt_card : (Ordinal.typein r β).card < Order.succ ℵ₀ :=
-      Cardinal.lt_ord.mp hlt_ord
-    have hle_aleph0 : (Ordinal.typein r β).card ≤ ℵ₀ :=
-      Order.le_of_lt_succ hlt_card
-    have hmk_lt : #{γ : L // r γ β} ≤ ℵ₀ := by
-      have heq : #{γ : L // r γ β} = (Ordinal.typein r β).card := by
-        change #{x : L // r x β} = ((Ordinal.typein r).toRelEmbedding β).card
-        rw [← Ordinal.type_subrel r β, Ordinal.card_type]
-      rwa [heq]
-    have hcnt_lt : Countable {γ : L // r γ β} := Cardinal.mk_le_aleph0_iff.mp hmk_lt
-    let split : {γ : L // r γ β ∨ γ = β} → Option {γ : L // r γ β} := fun γ =>
-      if h : r γ.1 β then some ⟨γ.1, h⟩ else none
-    have hsplit_inj : Function.Injective split := by
-      intro x y hxy
-      dsimp only [split] at hxy
-      by_cases hx : r x.1 β <;> by_cases hy : r y.1 β <;> simp only [hx, hy, ↓reduceDIte] at hxy
-      · injection hxy with h'
-        exact Subtype.ext (congr_arg (Subtype.val : {γ : L // r γ β} → L) h')
-      · cases hxy
-      · cases hxy
-      · have hx' : x.1 = β := x.2.resolve_left hx
-        have hy' : y.1 = β := y.2.resolve_left hy
-        exact Subtype.ext (hx'.trans hy'.symm)
-    exact Function.Injective.countable hsplit_inj
-  choose enum henum_inj using fun β : L =>
-    (hpred_countable β).exists_injective_nat
-  -- Define g β x for x ≤ β by well-founded recursion on β
+theorem big_impossible (k : Cardinal.{0}) (hk : ℵ₀ ≤ k) :
+    ¬ HasAlmostDisjointFamily (Order.succ (Order.succ k)) k := by
   classical
-  have hfin_below : ∀ (β : L) (n : ℕ),
-      {α : {γ : L // r γ β ∨ γ = β} | enum β α < n}.Finite := by
-    intro β n
-    have hsub : {α : {γ : L // r γ β ∨ γ = β} | enum β α < n} ⊆
-        enum β ⁻¹' (Finset.range n : Set ℕ) := by
-      intro α hα; simpa [Finset.mem_range] using hα
-    exact ((Finset.range n).finite_toSet.preimage (henum_inj β).injOn).subset hsub
-  let step : ∀ (β : L), (∀ α : L, r α β → {x : L // r x α ∨ x = α} → ℕ) →
-      {x : L // r x β ∨ x = β} → ℕ := fun β prev x =>
-    let S : Finset {γ : L // r γ β ∨ γ = β} := (hfin_below β (enum β x)).toFinset
-    1 + ∑ α ∈ S,
-      if hα : r α.1 β then
-        if hxα : r x.1 α.1 ∨ x.1 = α.1 then prev α.1 hα ⟨x.1, hxα⟩ else 0
-      else 0
-  let g : ∀ (β : L), {x : L // r x β ∨ x = β} → ℕ := hr.wf.fix step
-  have hg_eq : ∀ (β : L) (x : {x : L // r x β ∨ x = β}),
-      g β x =
-        1 + ∑ α ∈ (hfin_below β (enum β x)).toFinset,
-          if hα : r α.1 β then
-            if hxα : r x.1 α.1 ∨ x.1 = α.1 then g α.1 ⟨x.1, hxα⟩ else 0
-          else 0 := fun β x => by
-    exact congr_fun (WellFounded.fix_eq hr.wf step β) x
-  have hg_ne : ∀ (α β : L) (hαβ : r α β) (x : L) (hxα : r x α ∨ x = α),
-      enum β ⟨α, Or.inl hαβ⟩ < enum β ⟨x, Or.inl (hxα.elim (fun h => IsTrans.trans _ _ _ h hαβ) (fun h => h ▸ hαβ))⟩ →
-      g α ⟨x, hxα⟩ ≠ g β ⟨x, Or.inl (hxα.elim (fun h => IsTrans.trans _ _ _ h hαβ) (fun h => h ▸ hαβ))⟩ := by
-    intro α β hαβ x hxα hlt
-    let hxβ : r x β ∨ x = β := Or.inl (hxα.elim (fun h => IsTrans.trans _ _ _ h hαβ) (fun h => h ▸ hαβ))
-    rw [hg_eq β ⟨x, hxβ⟩]
-    let S := (hfin_below β (enum β ⟨x, hxβ⟩)).toFinset
-    have hmem : (⟨α, Or.inl hαβ⟩ : {γ : L // r γ β ∨ γ = β}) ∈ S := by
-      simp only [S, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-      exact hlt
-    have hle : g α ⟨x, hxα⟩ ≤
-        ∑ γ ∈ S,
-          if hγ : r γ.1 β then
-            if hxγ : r x γ.1 ∨ x = γ.1 then g γ.1 ⟨x, hxγ⟩ else 0
-          else 0 := by
-      have hterm : (if hγ : r α β then if hxγ : r x α ∨ x = α then g α ⟨x, hxγ⟩ else 0 else 0) =
-          g α ⟨x, hxα⟩ := by
-        rw [dif_pos hαβ, dif_pos hxα]
-      rw [← hterm]
-      exact Finset.single_le_sum (f := fun γ : {γ : L // r γ β ∨ γ = β} =>
-        if hγ : r γ.1 β then if hxγ : r x γ.1 ∨ x = γ.1 then g γ.1 ⟨x, hxγ⟩ else 0 else 0)
-        (fun _ _ => Nat.zero_le _) hmem
-    dsimp only [S] at hle
-    dsimp only at *
-    omega
-  -- Combine odd (x ≤ α) and even (α < x) branches into f : L → L → ℕ
-  let fNat : L → L → ℕ := fun α x =>
-    if hx : r x α ∨ x = α then
-      2 * g α ⟨x, hx⟩ + 1
-    else
-      have hαx : r α x := by
-        rcases trichotomous_of r x α with h1 | h2 | h3
-        · exact (hx (Or.inl h1)).elim
-        · exact (hx (Or.inr h2)).elim
-        · exact h3
-      2 * enum x ⟨α, Or.inl hαx⟩
-  have hfNat_fin : ∀ α β : L, α ≠ β → {x : L | fNat α x = fNat β x}.Finite := by
-    have hlt_case : ∀ α β : L, r α β → {x : L | fNat α x = fNat β x}.Finite := by
-      intro α β hαβ
-      let bound := enum β ⟨α, Or.inl hαβ⟩ + 1
-      have hsub : {x : L | fNat α x = fNat β x} ⊆
-          Subtype.val '' {y : {γ : L // r γ β ∨ γ = β} | enum β y < bound} := by
-        intro x hx
-        simp only [Set.mem_ofPred_eq, fNat] at hx
-        by_cases hxα : r x α ∨ x = α
-        · have hxβ : r x β ∨ x = β :=
-            Or.inl (hxα.elim (fun h => IsTrans.trans _ _ _ h hαβ) (fun h => h ▸ hαβ))
-          rw [dif_pos hxα, dif_pos hxβ] at hx
-          have hgeq : g α ⟨x, hxα⟩ = g β ⟨x, hxβ⟩ := by omega
-          have hle : enum β ⟨x, hxβ⟩ ≤ enum β ⟨α, Or.inl hαβ⟩ := by
-            by_contra hgt
-            push Not at hgt
-            exact hg_ne α β hαβ x hxα hgt hgeq
-          exact ⟨⟨x, hxβ⟩, by simp only [Set.mem_ofPred_eq, bound]; omega, rfl⟩
-        · by_cases hxβ : r x β ∨ x = β
-          · rw [dif_neg hxα, dif_pos hxβ] at hx
-            omega
-          · rw [dif_neg hxα, dif_neg hxβ] at hx
-            have hαx : r α x := by
-              rcases trichotomous_of r x α with h1 | h2 | h3
-              · exact (hxα (Or.inl h1)).elim
-              · exact (hxα (Or.inr h2)).elim
-              · exact h3
-            have hβx : r β x := by
-              rcases trichotomous_of r x β with h1 | h2 | h3
-              · exact (hxβ (Or.inl h1)).elim
-              · exact (hxβ (Or.inr h2)).elim
-              · exact h3
-            have henum_eq : enum x ⟨α, Or.inl hαx⟩ = enum x ⟨β, Or.inl hβx⟩ := by omega
-            have hαβ_eq : (⟨α, Or.inl hαx⟩ : {γ : L // r γ x ∨ γ = x}) = ⟨β, Or.inl hβx⟩ :=
-              henum_inj x henum_eq
-            have heq : α = β := congr_arg Subtype.val hαβ_eq
-            exact (irrefl_of r β (heq ▸ hαβ)).elim
-      exact ((hfin_below β bound).image Subtype.val).subset hsub
-    intro α β hne
-    rcases trichotomous_of r α β with h1 | h2 | h3
-    · exact hlt_case α β h1
-    · exact (hne h2).elim
-    · have hswap : {x : L | fNat α x = fNat β x} = {x : L | fNat β x = fNat α x} := by
-        ext x; exact eq_comm
-      rw [hswap]
-      exact hlt_case β α h3
-  have heqK : #ℕ = #((ℵ₀ : Cardinal.{0}).out) := by
-    rw [Cardinal.mk_denumerable, Cardinal.mk_out]
-  rcases Cardinal.eq.mp heqK with ⟨eK⟩
-  refine ⟨fun α x => eK (fNat α x), fun α β hne => ?_⟩
-  have hsame : {x : L | eK (fNat α x) = eK (fNat β x)} = {x : L | fNat α x = fNat β x} := by
-    ext x; exact eK.injective.eq_iff
-  rw [hsame]
-  exact hfNat_fin α β hne
+  intro ⟨f, hf⟩
+  let c := Order.succ k
+  let d := Order.succ c
+  obtain ⟨e⟩ := Cardinal.out_embedding.mp (show c ≤ d from (Order.lt_succ c).le)
+  let A (p : c.out × c.out) : Set d.out :=
+    if p.1 = p.2 then ∅ else {x | f (e p.1) x = f (e p.2) x}
+  have hA (p) : (A p).Finite := by
+    dsimp only [A]
+    split_ifs with h
+    · exact finite_empty
+    · exact hf _ _ (fun eq => h (e.injective eq))
+  have hcover : (⋃ p, A p) = (univ : Set d.out) := by
+    apply eq_univ_of_forall
+    intro x
+    have hn : ¬ Function.Injective (fun i : c.out => f (e i) x) := by
+      intro hi
+      have h := Cardinal.mk_le_of_injective hi
+      simp only [Cardinal.mk_out] at h
+      exact (Order.lt_succ k).not_ge h
+    unfold Function.Injective at hn
+    push_neg at hn
+    obtain ⟨i,j,he,hne⟩ := hn
+    exact mem_iUnion.mpr ⟨(i,j), by simp [A, hne, he]⟩
+  have hc : ℵ₀ ≤ c := hk.trans (Order.lt_succ k).le
+  have hh : #(⋃ p, A p) ≤ c := calc
+    _ ≤ Cardinal.sum (fun p => #(A p)) := Cardinal.mk_iUnion_le_sum_mk
+    _ ≤ Cardinal.sum (fun _ : c.out × c.out => ℵ₀) :=
+      Cardinal.sum_le_sum _ _ (fun p => (Cardinal.lt_aleph0_iff_subtype_finite.mpr (hA p)).le)
+    _ = c * c * ℵ₀ := by simp [Cardinal.sum_const', Cardinal.mk_prod]
+    _ = c := by rw [Cardinal.mul_eq_self hc, Cardinal.mul_aleph0_eq hc]
+  rw [hcover, Cardinal.mk_univ, Cardinal.mk_out] at hh
+  exact (Order.lt_succ c).not_ge hh
 
-theorem OMA.solution : type_of% @OMA.S_mo_65381.main :=
-  ⟨part1_self, part1_mono, part2_succ_succ, part3_pow_aleph0, part4_aleph1_aleph0⟩
+theorem power_impossible (k l : Cardinal.{0}) (hk : ℵ₀ ≤ k) (hl : k ^ ℵ₀ < l) :
+    ¬ HasAlmostDisjointFamily l k := by
+  classical
+  intro ⟨f, hf⟩
+  have h : ℵ₀ ≤ l := hk.trans ((Cardinal.self_le_power k Cardinal.one_le_aleph0).trans hl.le)
+  obtain ⟨e : ℕ ↪ l.out⟩ := (Cardinal.le_def ℕ l.out).mp (by simpa using h)
+  have hi : Function.Injective (fun a : l.out => fun n : ℕ => f a (e n)) := by
+    intro a b hab
+    by_contra hne
+    have hfin := (hf a b hne).preimage_embedding e
+    apply Set.infinite_univ (α := ℕ)
+    apply hfin.subset
+    intro n _
+    exact congrFun hab n
+  have hh := Cardinal.mk_le_of_injective hi
+  simp only [Cardinal.mk_arrow, Cardinal.lift_id, Cardinal.mk_nat, Cardinal.mk_out] at hh
+  exact hl.not_ge hh
+
+theorem countable_order_family {T : Type} [LinearOrder T] [WellFoundedLT T]
+    (e : ∀ a : T, Iic a ↪ ℕ) :
+    ∃ F : T → T → ℕ, ∀ a b, a ≠ b → {x | F a x = F b x}.Finite := by
+  classical
+  let inc (a : T) : Iio a ↪ Iic a :=
+    ⟨fun b => ⟨b.1, b.2.le⟩, fun b c h => Subtype.ext (congrArg (fun z : Iic a => z.val) h)⟩
+  let S (a : T) (n : ℕ) : Finset (Iio a) :=
+    ((Set.finite_Iic n).preimage_embedding ((inc a).trans (e a))).toFinset
+  let step (a : T) (p : ∀ b : T, b < a → T → ℕ) (x : T) : ℕ :=
+    if h : x < a then
+      (S a (e a ⟨x, h.le⟩)).sup (fun b => p b.1 b.2 x) + 1
+    else e x ⟨a, le_of_not_gt h⟩
+  let F : T → T → ℕ := WellFoundedLT.fix step
+  have eqF (a x : T) : F a x = step a (fun b _ => F b) x := by
+    exact congrFun (WellFoundedLT.fix_eq step a) x
+  have H (a b : T) (hab : a < b) : {x | F a x = F b x}.Finite := by
+    let B : Set (Iic b) := (e b) ⁻¹' Iio (e b ⟨a, hab.le⟩)
+    have hB : B.Finite := (Set.finite_Iio _).preimage_embedding (e b)
+    apply (hB.image Subtype.val).subset
+    intro x hx
+    change F a x = F b x at hx
+    by_cases hxb : x < b
+    · refine ⟨⟨x, hxb.le⟩, ?_, rfl⟩
+      change e b ⟨x, hxb.le⟩ < e b ⟨a, hab.le⟩
+      by_contra! hn
+      have hm : (⟨a, hab⟩ : Iio b) ∈ S b (e b ⟨x, hxb.le⟩) := by
+        simp only [S, Set.Finite.mem_toFinset]
+        change e b ⟨a, hab.le⟩ ≤ e b ⟨x, hxb.le⟩
+        exact hn
+      have hle : F a x ≤ (S b (e b ⟨x, hxb.le⟩)).sup (fun i => F i.1 x) :=
+        Finset.le_sup (f := fun i : Iio b => F i.1 x) hm
+      rw [eqF b x] at hx
+      simp only [step, dif_pos hxb] at hx
+      omega
+    · have hxa : ¬ x < a := fun h => hxb (h.trans hab)
+      rw [eqF a x, eqF b x] at hx
+      simp only [step, dif_neg hxb, dif_neg hxa] at hx
+      exact (hab.ne (congrArg Subtype.val ((e x).injective hx))).elim
+  refine ⟨F, fun a b hn => ?_⟩
+  rcases lt_or_gt_of_ne hn with h | h
+  · exact H a b h
+  · simpa only [eq_comm] using H b a h
+
+theorem last_case : HasAlmostDisjointFamily (Order.succ ℵ₀) ℵ₀ := by
+  classical
+  let c : Cardinal.{0} := Order.succ ℵ₀
+  let T := c.ord.ToType
+  have hT : #T = c := Cardinal.mk_ord_toType c
+  have h (a : T) : #(Iic a) ≤ ℵ₀ := by
+    apply Order.lt_succ_iff.mp
+    have hh := Cardinal.mk_Iic_lt a (by rw [hT]; exact (Ordinal.type_toType _).symm)
+      (by rw [hT]; exact (Order.lt_succ ℵ₀).le)
+    rwa [hT] at hh
+  let e (a : T) : Iic a ↪ ℕ := Classical.choice ((Cardinal.le_def _ _).mp (by simpa using h a))
+  obtain ⟨F, hF⟩ := countable_order_family e
+  obtain ⟨u : c.out ≃ T⟩ := Cardinal.eq.mp (show #c.out = #T by rw [Cardinal.mk_out, hT])
+  obtain ⟨v : ℕ ≃ (ℵ₀ : Cardinal.{0}).out⟩ := Cardinal.eq.mp (show #ℕ = #(ℵ₀ : Cardinal.{0}).out by simp)
+  refine ⟨fun a x => v (F (u a) (u x)), fun a b hab => ?_⟩
+  have hf := (hF (u a) (u b) (fun h => hab (u.injective h))).preimage_embedding u.toEmbedding
+  exact hf.subset (fun x hx => v.injective hx)
+
+end OMA.P_mo_65381
+
+open OMA.P_mo_65381
+
+theorem OMA.solution : type_of% @OMA.S_mo_65381.main := by
+  classical
+  refine ⟨fun k => ⟨fun a _ => a, fun a b h => ?_⟩, ?_, big_impossible, power_impossible, last_case⟩
+  · simp [h]
+  · intro m l k h ⟨f, hf⟩
+    obtain ⟨e⟩ := Cardinal.out_embedding.mp h
+    exact ⟨fun a x => f (e a) (e x), fun a b h => (hf _ _ (fun eq => h (e.injective eq))).preimage_embedding e⟩

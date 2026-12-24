@@ -2,6 +2,8 @@ import OMAReductions.R_Erdos340_erdos_340_variants__33_mem_sub_R1
 
 /-! The first 22 greedy Sidon terms realize every positive difference up to 32. -/
 
+section
+
 open Finset
 
 -- These are the first 22 values in OEIS A005282. The checks below
@@ -96,31 +98,8 @@ private instance (n : ℕ) : Decidable (nextCertificate n) := by
   unfold nextCertificate
   infer_instance
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
-private lemma checkedLow : ∀ i : Fin 7, nextCertificate i.val := by
+private lemma checked : ∀ i : Fin 21, nextCertificate i := by
   decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
-private lemma checkedMid : ∀ i : Fin 7, nextCertificate (7 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
-private lemma checkedHigh : ∀ i : Fin 7, nextCertificate (14 + i.val) := by
-  decide +kernel
-
-private lemma checked (n : ℕ) (hn : n < 21) : nextCertificate n := by
-  by_cases h : n < 7
-  · exact checkedLow ⟨n, h⟩
-  by_cases h' : n < 14
-  · let i : Fin 7 := ⟨n - 7, by omega⟩
-    have hi : 7 + i.val = n := by dsimp [i]; omega
-    simpa only [hi] using checkedMid i
-  · let i : Fin 7 := ⟨n - 14, by omega⟩
-    have hi : 14 + i.val = n := by dsimp [i]; omega
-    simpa only [hi] using checkedHigh i
 
 private lemma certifiedTerms (n : ℕ) (hn : n ≤ 21) :
     (greedySidon.aux n).1.1 = termSet n ∧ greedySidon n = term n := by
@@ -128,7 +107,7 @@ private lemma certifiedTerms (n : ℕ) (hn : n ≤ 21) :
   | zero => exact ⟨by decide +kernel, rfl⟩
   | succ n ih =>
     obtain ⟨hprev, -⟩ := ih (by omega)
-    obtain ⟨hunion, hmem, hmax, hlt, hgood, hbad⟩ := checked n (by omega)
+    obtain ⟨hunion, hmem, hmax, hlt, hgood, hbad⟩ := checked ⟨n, by omega⟩
     let s := (greedySidon.aux n).1.1
     have hset : s = termSet n := hprev
     have hmem' : term n ∈ s := hset.symm ▸ hmem
@@ -150,25 +129,12 @@ private lemma certifiedTerms (n : ℕ) (hn : n ≤ 21) :
     change (greedySidon.aux n).1.1 ∪ {greedySidon (n + 1)} = termSet (n + 1)
     rw [hprev, hvalue, hunion]
 
--- Pair number d - 1 realizes the difference d.
-private def gapPairs : List (ℕ × ℕ) :=
-  [(0, 1), (1, 2), (0, 2), (2, 3), (3, 4), (1, 3), (0, 3), (4, 5),
-   (2, 4), (5, 6), (1, 4), (0, 4), (3, 5), (6, 7), (8, 9), (9, 10),
-   (2, 5), (4, 6), (1, 5), (0, 5), (7, 8), (13, 14), (3, 6), (5, 7),
-   (11, 12), (10, 11), (2, 6), (20, 21), (1, 6), (0, 6), (8, 10), (4, 7)]
-
-private lemma gaps :
-    ∀ d : Fin 32, let p := gapPairs.getD d.val (0, 0)
-      p.1 ≤ 21 ∧ p.2 ≤ 21 ∧ term p.2 = term p.1 + (d.val + 1) := by
+private lemma gaps : ∀ d : Fin 33, 0 < d.val → ∃ i < 22, ∃ j < 22, term j = term i + d.val := by
   decide +kernel
 
 theorem OMA.solution : OMA.R_Erdos340_erdos_340_variants__33_mem_sub_R1.H1 := by
   intro d hd hd'
-  let k : Fin 32 := ⟨d - 1, by omega⟩
-  let p := gapPairs.getD k.val (0, 0)
-  obtain ⟨hi, hj, hp⟩ := gaps k
-  refine ⟨p.1, p.2, hj, ?_⟩
-  rw [(certifiedTerms p.1 hi).2, (certifiedTerms p.2 hj).2]
-  have hk : k.val + 1 = d := by dsimp [k]; omega
-  simpa only [hk] using hp
+  obtain ⟨i, hi, j, hj, h⟩ := gaps ⟨d, hd'⟩ hd
+  exact ⟨i, j, by omega, by rw [(certifiedTerms i (by omega)).2, (certifiedTerms j (by omega)).2]; exact h⟩
 
+end

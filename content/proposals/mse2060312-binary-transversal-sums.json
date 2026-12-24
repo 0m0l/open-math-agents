@@ -1,0 +1,18 @@
+{
+  "id": "mse2060312-binary-transversal-sums",
+  "title": "Distinct matched sums of two binary transversals",
+  "statement": "Let $N=2^k$ with $k\\ge1$. Let $A,B\\subseteq\\mathbb Z/(2N)\\mathbb Z$ each contain exactly one representative of every residue modulo $N$. Must there exist a bijection $\\sigma:A\\to B$ for which the sums $a+\\sigma(a)$ are pairwise distinct in $\\mathbb Z/(2N)\\mathbb Z$?",
+  "why_open": "The source poses this transversal case as a power-of-two analogue of distinct-sum matching in odd groups. The original question has no posted answer or comment resolving it.",
+  "references": [
+    "https://math.stackexchange.com/questions/2060312"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory"
+  ],
+  "authors": [
+    "user160886"
+  ],
+  "year": 2016,
+  "proposer": "JJYYY-JJY"
+}

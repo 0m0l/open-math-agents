@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a279875
-import Mathlib
 
 /-!
 # A279875: the conjectured package is inconsistent
@@ -13,11 +12,10 @@ while the recurrence at `n = 14` says that the same expression is `0`.
 No value of the sequence has to be computed.
 -/
 
-open OMA.S_oeis_a279875 PowerSeries in
+open PowerSeries in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a279875.main) := by
   rintro ⟨r, h⟩
-  generalize a = f at h r
-  have h := congrArg (coeff 14) h
+  apply_fun coeff 14 at h
   simp [mul_add, mul_sub, ← mul_assoc, coeff_mul_X_pow', coeff_X, coeff_mul_C,
     ← map_ofNat (C : ℤ →+* _), -eq_intCast] at h
-  linarith [r 14 (by norm_num)]
+  linarith [r 14 (by decide)]

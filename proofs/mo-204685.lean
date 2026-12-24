@@ -1,72 +1,45 @@
 import OMAStatements.S_mo_204685
-import Mathlib
 
-namespace OMA.MO204685
-
+open OMA.S_mo_204685
 open scoped TensorProduct
 
-noncomputable def u (g : Multiplicative (ℤ × ℤ)) : Matrix (Fin 2) (Fin 2) ℚ :=
-  fun _ j => if j = 0 then ((Multiplicative.toAdd g).1 : ℚ) else ((Multiplicative.toAdd g).2 : ℚ)
+namespace OMA.P_mo_204685
 
-theorem u_mul (s t : Multiplicative (ℤ × ℤ)) : u (s * t) = u s + u t := by
-  funext i j
-  show u (s * t) i j = u s i j + u t i j
-  unfold u
-  by_cases hj : j = 0
-  · simp [hj, toAdd_mul]
-  · simp [hj, toAdd_mul]
+abbrev A := Matrix (Fin 2) (Fin 2) ℚ
+abbrev G := Multiplicative (ℤ × ℤ)
 
-noncomputable def B : Matrix (Fin 2) (Fin 2) ℚ →ₗ[ℤ] Matrix (Fin 2) (Fin 2) ℚ →ₗ[ℤ] ℚ :=
-  LinearMap.mk₂ ℤ (fun P Q => P 0 0 * Q 0 1)
-    (fun P P' Q => by
-      show (P + P') 0 0 * Q 0 1 = P 0 0 * Q 0 1 + P' 0 0 * Q 0 1
-      rw [Matrix.add_apply, add_mul])
-    (fun c P Q => by
-      show (c • P) 0 0 * Q 0 1 = c • (P 0 0 * Q 0 1)
-      rw [Matrix.smul_apply, smul_mul_assoc])
-    (fun P Q Q' => by
-      show P 0 0 * (Q + Q') 0 1 = P 0 0 * Q 0 1 + P 0 0 * Q' 0 1
-      rw [Matrix.add_apply, mul_add])
-    (fun c P Q => by
-      show P 0 0 * (c • Q) 0 1 = c • (P 0 0 * Q 0 1)
-      rw [Matrix.smul_apply, mul_smul_comm])
+def entry (i j : Fin 2) : A →ₗ[ℤ] ℚ where
+  toFun x := x i j
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
 
-theorem B_apply (P Q : Matrix (Fin 2) (Fin 2) ℚ) : B P Q = P 0 0 * Q 0 1 := rfl
+def eval : A ⊗[ℤ] A →ₗ[ℤ] ℚ :=
+  TensorProduct.lift ((LinearMap.mul ℤ ℚ).compl₁₂ (entry 0 0) (entry 1 0))
 
-theorem no_f (m : ℕ) (hm : m = 1 ∨ m = 2)
-    (f : Multiplicative (ℤ × ℤ) → Matrix (Fin 2) (Fin 2) ℚ ⊗[ℤ] Matrix (Fin 2) (Fin 2) ℚ)
-    (hf : ∀ s t, m • (u s ⊗ₜ[ℤ] u t) = f t - f (s * t) + f s) : False := by
-  have h1 := hf (Multiplicative.ofAdd ((1 : ℤ), (0 : ℤ))) (Multiplicative.ofAdd ((0 : ℤ), (1 : ℤ)))
-  have h2 := hf (Multiplicative.ofAdd ((0 : ℤ), (1 : ℤ))) (Multiplicative.ofAdd ((1 : ℤ), (0 : ℤ)))
-  rw [mul_comm (Multiplicative.ofAdd ((0 : ℤ), (1 : ℤ))) (Multiplicative.ofAdd ((1 : ℤ), (0 : ℤ)))] at h2
-  have h3 : m • (u (Multiplicative.ofAdd ((1 : ℤ), (0 : ℤ))) ⊗ₜ[ℤ] u (Multiplicative.ofAdd ((0 : ℤ), (1 : ℤ)))) =
-      m • (u (Multiplicative.ofAdd ((0 : ℤ), (1 : ℤ))) ⊗ₜ[ℤ] u (Multiplicative.ofAdd ((1 : ℤ), (0 : ℤ)))) := by
-    rw [h1, h2]
-    abel
-  have h4 := congrArg (TensorProduct.lift B) h3
-  rw [map_nsmul, map_nsmul, TensorProduct.lift.tmul, TensorProduct.lift.tmul, B_apply, B_apply] at h4
-  have e1 : u (Multiplicative.ofAdd ((1 : ℤ), (0 : ℤ))) 0 0 = 1 := by simp [u]
-  have e2 : u (Multiplicative.ofAdd ((0 : ℤ), (1 : ℤ))) 0 1 = 1 := by simp [u]
-  have e3 : u (Multiplicative.ofAdd ((0 : ℤ), (1 : ℤ))) 0 0 = 0 := by simp [u]
-  rw [e1, e2, e3] at h4
-  rcases hm with rfl | rfl
-  · simp at h4
-  · simp at h4
+theorem eval_tmul (x y : A) : eval (x ⊗ₜ[ℤ] y) = x 0 0 * y 1 0 := rfl
 
-end OMA.MO204685
+def u (g : G) : A :=
+  Matrix.of fun i _ => if i = 0 then (g.toAdd.1 : ℚ) else (g.toAdd.2 : ℚ)
+
+end OMA.P_mo_204685
+
+open OMA.P_mo_204685
 
 theorem OMA.solution : type_of% @OMA.S_mo_204685.main := by
-  intro G A ρ
-  have conj : ∀ (s : G) (X : A), (ρ s : A) * X * ((ρ s)⁻¹ : A) = X := by
-    intro s X
-    simp [ρ]
-  refine ⟨OMA.MO204685.u, ?_, ?_⟩
+  dsimp only
+  simp only [MonoidHom.one_apply, inv_one, Units.val_one, one_mul, mul_one]
+  refine ⟨u, ?_, ?_⟩
   · intro s t
-    rw [conj]
-    exact OMA.MO204685.u_mul s t
-  · rintro m hm ⟨f, hf⟩
-    refine OMA.MO204685.no_f m hm f ?_
-    intro s t
-    have h := hf s t
-    rw [conj] at h
-    exact h
+    ext i j
+    simp only [u, Matrix.of_apply, Matrix.add_apply, show (s * t).toAdd = s.toAdd + t.toAdd from rfl]
+    split <;> simp
+  · intro m hm ⟨f, hf⟩
+    let s : G := Multiplicative.ofAdd (1, 0)
+    let t : G := Multiplicative.ofAdd (0, 1)
+    have h : m • (u s ⊗ₜ[ℤ] u t) = m • (u t ⊗ₜ[ℤ] u s) := by
+      rw [hf s t, hf t s, mul_comm t s]
+      abel
+    have hh := congrArg eval h
+    simp only [map_nsmul, eval_tmul] at hh
+    change m • ((1 : ℚ) * 1) = m • ((0 : ℚ) * 0) at hh
+    rcases hm with rfl | rfl <;> norm_num at hh

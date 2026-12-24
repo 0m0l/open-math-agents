@@ -1,100 +1,55 @@
 import OMAStatements.S_mo_106381
 import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA.S_mo_106381
-
-lemma atom_mul_eq_zero_of_sq_eq_zero
-    {M : Type*} [CommMonoidWithZero M] {f a : M}
-    (hf : Atom f) (ha : a * a = 0) : f * a = 0 := by
-  by_contra hfa
-  have h1 : BLe (f * a) f := by
-    intro z hz
-    calc
-      (f * a) * z = (f * z) * a := by ac_rfl
-      _ = 0 := by rw [hz, zero_mul]
-  have h2 : BLe f (f * a) := hf.2 (f * a) hfa h1
-  have hzero : f * a = 0 := h2 a (by
-    calc
-      (f * a) * a = f * (a * a) := by rw [mul_assoc]
-      _ = 0 := by rw [ha, mul_zero])
-  exact hfa hzero
-
-lemma ble_of_atom_mul_ne_zero
-    {M : Type*} [CommMonoidWithZero M] {f x : M}
-    (hf : Atom f) (h : f * x ≠ 0) : BLe f x := by
-  have h1 : BLe (f * x) f := by
-    intro z hz
-    calc
-      (f * x) * z = (f * z) * x := by ac_rfl
-      _ = 0 := by rw [hz, zero_mul]
-  have h2 : BLe f (f * x) := hf.2 (f * x) h h1
-  intro z hxz
-  apply h2 z
-  calc
-    (f * x) * z = f * (x * z) := by rw [mul_assoc]
-    _ = 0 := by rw [hxz, mul_zero]
-
-end OMA.S_mo_106381
-
-open OMA.S_mo_106381
+open OMA.S_mo_106381 in
+theorem aux106381 {M : Type*} [CommMonoidWithZero M] [Nontrivial M]
+      (wedge : (ℕ → M) → M)
+      (hw : ∀ (f : ℕ → M) (z : M), wedge f * z = 0 ↔ ∀ n, f n * z = 0) :
+    ((∃ f : ℕ → M, (∀ n, Atom (f n)) ∧
+        ∀ z : M, wedge f * z = 0 ↔ 1 * z = 0) ↔
+      ((∃ f : ℕ → M, (∀ n, Atom (f n)) ∧
+          ∀ a : M, Atom a → ∃ n, BLe a (f n) ∧ BLe (f n) a) ∧
+       (∀ x : M, x ≠ 0 → ∃ a : M, Atom a ∧ BLe a x) ∧
+       (∀ a : M, Atom a → a * a ≠ 0))) := by
+  have trans : ∀ x y w : M, BLe x y → BLe y w → BLe x w := fun x y w h1 h2 z hz => h1 z (h2 z hz)
+  constructor
+  · rintro ⟨f, hf, hz⟩
+    have key : ∀ z : M, z ≠ 0 → ∃ n, f n * z ≠ 0 := by
+      intro z hz0
+      by_contra hc
+      push Not at hc
+      exact hz0 (by simpa using (hz z).1 ((hw f z).2 hc))
+    -- if f n * x ≠ 0 then f n ≤ x
+    have below : ∀ n x, f n * x ≠ 0 → BLe (f n) x ∧ BLe (f n * x) (f n) ∧ BLe (f n * x) x := by
+      intro n x h
+      have h1 : BLe (f n * x) (f n) := fun z hz => by rw [mul_right_comm, hz, zero_mul]
+      have h2 : BLe (f n * x) x := fun z hz => by rw [mul_assoc, hz, mul_zero]
+      exact ⟨trans _ _ _ ((hf n).2 _ h h1) h2, h1, h2⟩
+    have atomEq : ∀ a, Atom a → ∃ n, f n * a ≠ 0 ∧ BLe a (f n) ∧ BLe (f n) a := by
+      intro a ha
+      obtain ⟨n, hn⟩ := key a ha.1
+      obtain ⟨h0, h1, h2⟩ := below n a hn
+      exact ⟨n, hn, trans _ _ _ (ha.2 _ hn h2) h1, h0⟩
+    refine ⟨⟨f, hf, fun a ha => ?_⟩, fun x hx => ?_, fun a ha => ?_⟩
+    · obtain ⟨n, -, h⟩ := atomEq a ha; exact ⟨n, h⟩
+    · obtain ⟨n, hn⟩ := key x hx
+      exact ⟨f n, hf n, (below n x hn).1⟩
+    · obtain ⟨n, hn, h1, h2⟩ := atomEq a ha
+      intro haa
+      exact hn (h2 a haa)
+  · rintro ⟨⟨f, hf, hall⟩, hx, hsq⟩
+    refine ⟨f, hf, fun z => ?_⟩
+    rw [hw, one_mul]
+    constructor
+    · intro h
+      by_contra hz0
+      obtain ⟨a, ha, hle⟩ := hx z hz0
+      obtain ⟨n, h1, h2⟩ := hall a ha
+      have : a * f n = 0 := hle (f n) (by rw [mul_comm]; exact h n)
+      exact hsq a ha (h1 a (by rw [mul_comm]; exact this))
+    · rintro rfl n; exact mul_zero _
 
 theorem OMA.solution : type_of% @OMA.S_mo_106381.main := by
-  intro M _ _ wedge hwedge
-  constructor
-  · intro hL
-    rcases hL with ⟨f, hfAtom, hfaith⟩
-    have hfaith' : ∀ z : M, wedge f * z = 0 ↔ z = 0 := by
-      intro z
-      simpa using hfaith z
-    have hExistsMul : ∀ {x : M}, x ≠ 0 → ∃ n : ℕ, f n * x ≠ 0 := by
-      intro x hx
-      by_contra h
-      have hall : ∀ n : ℕ, f n * x = 0 := by
-        intro n
-        by_contra hn
-        exact h ⟨n, hn⟩
-      have hw : wedge f * x = 0 := (hwedge f x).2 hall
-      have hx0 : x = 0 := (hfaith' x).1 hw
-      exact hx hx0
-    refine ⟨?_, ?_, ?_⟩
-    · refine ⟨f, hfAtom, ?_⟩
-      intro a ha
-      rcases hExistsMul ha.1 with ⟨n, hfn⟩
-      have hB : BLe (f n) a := ble_of_atom_mul_ne_zero (hfAtom n) hfn
-      have hB' : BLe a (f n) := ha.2 (f n) (hfAtom n).1 hB
-      exact ⟨n, hB', hB⟩
-    · intro x hx
-      rcases hExistsMul hx with ⟨n, hfnx⟩
-      exact ⟨f n, hfAtom n, ble_of_atom_mul_ne_zero (hfAtom n) hfnx⟩
-    · intro a ha hsq
-      have hall : ∀ n : ℕ, f n * a = 0 := fun n =>
-        atom_mul_eq_zero_of_sq_eq_zero (hfAtom n) hsq
-      have hw : wedge f * a = 0 := (hwedge f a).2 hall
-      have ha0 : a = 0 := (hfaith' a).1 hw
-      exact ha.1 ha0
-  · intro hR
-    rcases hR with ⟨hEnum, hBelow, hSquare⟩
-    rcases hEnum with ⟨f, hfAtom, hfAll⟩
-    refine ⟨f, hfAtom, ?_⟩
-    have hfaith' : ∀ z : M, wedge f * z = 0 ↔ z = 0 := by
-      intro z
-      constructor
-      · intro hw
-        by_contra hz
-        rcases hBelow z hz with ⟨a, ha, hBaz⟩
-        rcases hfAll a ha with ⟨n, hBaf, _⟩
-        have hfnz : f n * z ≠ 0 := by
-          intro hfnz
-          have haz : a * z = 0 := hBaf z hfnz
-          have hza : z * a = 0 := by
-            rw [mul_comm]
-            exact haz
-          have haa : a * a = 0 := hBaz a hza
-          exact hSquare a ha haa
-        have hall : ∀ n : ℕ, f n * z = 0 := (hwedge f z).1 hw
-        exact hfnz (hall n)
-      · intro hz
-        rw [hz, mul_zero]
-    intro z
-    rw [one_mul]
-    exact hfaith' z
+  intro M _ _ wedge hw
+  exact aux106381 wedge hw

@@ -1,46 +1,26 @@
 import OMAStatements.S_mo_249091
-import Mathlib.GroupTheory.Coset.Basic
-import Mathlib.Tactic.Group
 
 open OMA.S_mo_249091
 
 theorem OMA.solution : type_of% @OMA.S_mo_249091.main := by
   constructor
   · intro G _ σ _
-    have hiff : ∀ g₁ g₂ : G,
-        g₁ * (σ g₁)⁻¹ = g₂ * (σ g₂)⁻¹ ↔
-          (QuotientGroup.mk g₁ : G ⧸ fixedSubgroup σ) = QuotientGroup.mk g₂ := by
-      intro g₁ g₂
-      rw [QuotientGroup.eq]
-      change g₁ * (σ g₁)⁻¹ = g₂ * (σ g₂)⁻¹ ↔ σ (g₁⁻¹ * g₂) = g₁⁻¹ * g₂
-      constructor
-      · intro h
-        have h1 : g₂⁻¹ * g₁ = (σ g₂)⁻¹ * σ g₁ := by
-          calc
-            g₂⁻¹ * g₁ = g₂⁻¹ * (g₁ * (σ g₁)⁻¹) * σ g₁ := by group
-            _ = g₂⁻¹ * (g₂ * (σ g₂)⁻¹) * σ g₁ := by rw [h]
-            _ = (σ g₂)⁻¹ * σ g₁ := by group
-        have h2 : (g₂⁻¹ * g₁)⁻¹ = ((σ g₂)⁻¹ * σ g₁)⁻¹ := congrArg Inv.inv h1
-        simp only [mul_inv_rev, inv_inv, ← map_inv, ← map_mul] at h2
-        exact h2.symm
-      · intro h
-        have h1 : (σ g₁)⁻¹ * σ g₂ = g₁⁻¹ * g₂ := by
-          simpa only [map_mul, map_inv] using h
-        calc
-          g₁ * (σ g₁)⁻¹ = g₁ * ((σ g₁)⁻¹ * σ g₂) * (σ g₂)⁻¹ := by group
-          _ = g₁ * (g₁⁻¹ * g₂) * (σ g₂)⁻¹ := by rw [h1]
-          _ = g₂ * (σ g₂)⁻¹ := by group
+    have rel (x y : G) : QuotientGroup.leftRel (fixedSubgroup σ) x y ↔
+        x * (σ x)⁻¹ = y * (σ y)⁻¹ := by
+      rw [QuotientGroup.leftRel_apply]
+      change σ (x⁻¹ * y) = x⁻¹ * y ↔ _
+      rw [map_mul, map_inv, eq_inv_mul_iff_mul_eq, ← mul_assoc, eq_mul_inv_iff_mul_eq]
     let ι : (G ⧸ fixedSubgroup σ) → G :=
-      Quotient.lift (fun g => g * (σ g)⁻¹) (fun g₁ g₂ h => (hiff g₁ g₂).2 (Quotient.sound h))
+      Quotient.lift (fun x : G => x * (σ x)⁻¹) (fun x y => (rel x y).mp)
     refine ⟨ι, fun _ => rfl, ?_, ?_⟩
-    · intro x y hxy
-      refine Quotient.inductionOn₂ x y (fun g₁ g₂ h => ?_) hxy
-      exact (hiff g₁ g₂).1 h
+    · intro a b
+      refine QuotientGroup.induction_on a fun x => ?_
+      refine QuotientGroup.induction_on b fun y => ?_
+      exact fun h => Quotient.sound ((rel x y).mpr h)
     · intro h g
-      change (h * g) * (σ (h * g))⁻¹ = h * (g * (σ g)⁻¹) * (σ h)⁻¹
-      rw [map_mul, mul_inv_rev]
-      group
-  · intro G _ _ σ hleft hright h
-    rw [isometry_iff_dist_eq]
+      change h * g * (σ (h * g))⁻¹ = h * (g * (σ g)⁻¹) * (σ h)⁻¹
+      simp only [map_mul, mul_inv_rev, mul_assoc]
+  · intro G _ _ σ hl hr h
+    apply isometry_iff_dist_eq.mpr
     intro x y
-    rw [hright (σ h)⁻¹, hleft h]
+    exact (hr (σ h)⁻¹ (h * x) (h * y)).trans (hl h x y)

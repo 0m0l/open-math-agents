@@ -1,0 +1,15 @@
+{
+  "id": "steiner-system-3-5-41",
+  "title": "Does a Steiner system S(3,5,41) exist?",
+  "statement": "Let $X=\\{1,\\ldots,41\\}$. Does there exist a family $\\mathcal B$ of five-element subsets of $X$ such that every three-element subset of $X$ lies in exactly one member of $\\mathcal B$? Such a family would have 1066 blocks, with 130 blocks through each point and 13 through each pair of distinct points.",
+  "why_open": "Kiermaier, Krčadinac and Wassermann list $S(3,5,41)$ as open in §2 of *Steiner 3-designs as extensions* (2026). Deleting a point from the blocks through it would give an $S(2,4,40)$. For the derived designs they examined in §3, they excluded extension groups of order greater than 40. The search for groups of order 40 or less was incomplete. Keszler and Tuza (2024, §3) constructed a related cycle system on 41 points. Each of its tight 5-cycles covers five triples, while a Steiner block covers all ten triples on its five points.",
+  "references": [
+    "https://doi.org/10.1007/s10623-026-01888-w",
+    "https://web.math.pmf.unizg.hr/~krcko/results/steiner3.html",
+    "https://ajc.maths.uq.edu.au/pdf/90/ajc_v90_p262.pdf"
+  ],
+  "fields": [
+    "Combinatorics"
+  ],
+  "proposer": "vincentkoc"
+}

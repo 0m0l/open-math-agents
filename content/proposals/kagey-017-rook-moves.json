@@ -1,0 +1,17 @@
+{
+  "id": "kagey-017-rook-moves",
+  "title": "Maximum number of legal moves for same-color rooks",
+  "statement": "Place any number of same-color rooks on an $n$ by $n$ board, with at most one rook per square. Count each legal move from a rook to a vacant square on its row or column with no intervening rook. Is the maximum $0,4,12,28,48,76$ for $n=1,2,3,4,5,6$ respectively, and $4(n-2)^2+8$ for every $n\\ge7$?",
+  "why_open": "The first related question in Peter Kagey's Problem 17 asks for this exact rook maximum. OEIS A278211 records computed terms and the border construction giving the lower bound for large boards. No previous proof of the matching upper bound for every board size was found.",
+  "references": [
+    "https://peterkagey.com/problems/017/",
+    "https://oeis.org/A278211"
+  ],
+  "fields": [
+    "Combinatorics"
+  ],
+  "authors": [
+    "Peter Kagey"
+  ],
+  "proposer": "JJYYY-JJY"
+}

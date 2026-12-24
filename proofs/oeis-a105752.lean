@@ -59,11 +59,10 @@ theorem result : type_of% @main := by
   · decide
   · decide
   · rw [sign, a, if_neg (by omega), zero_add]
-    have e : 2 * (parity (n+2) 0 : ℤ) = ((n+2).factorial : ℤ) := by exact_mod_cast (both n).1
-    rw [← e]
-    rw [show 2 * (parity (n+2) 0 : ℤ) * (-1)^(n+2) =
-      ((-1)^ (n+2) * (parity (n+2) 0 : ℤ)) * 2 by ring]
-    simp
+    have e := (both n).1
+    zify at e
+    rw [← e, mul_assoc, mul_comm 2]
+    simp [mul_comm]
 
 end OMA.S_oeis_a105752
 

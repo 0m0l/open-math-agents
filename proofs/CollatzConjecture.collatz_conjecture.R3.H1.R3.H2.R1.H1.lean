@@ -1,6 +1,6 @@
 import OMAReductions.R_CollatzConjecture_collatz_conjecture_R3_H1_R3_H2_R1
 
-open CollatzConjecture
+open CollatzConjecture Nat Finset
 
 -- Credit: @Oceanswave
 
@@ -14,7 +14,7 @@ boundedness of the reciprocal-weighted mixed-triple prefix sums:
 2. `mixed_triple_shortcut_iff` replaces `(n, n + 1, 3 * n + 2)` by `(2 * n, 2 * n + 1, 2 * n + 2)`
    using `basin_double_iff` and `basin_odd_iff`.
 3. `dyadic_sum_Ico` partitions `[1, 2 ^ K)` into dyadic blocks `[2 ^ k, 2 ^ (k + 1))` for
-   `K = Nat.log 2 N + 1`, and `1 / (n + 1) ≤ 1 / 2 ^ k` on each block yields the bound `C`.
+   `K = log 2 N + 1`, and `1 / (n + 1) ≤ 1 / 2 ^ k` on each block yields the bound `C`.
 -/
 
 private lemma collatz_iter_zero (t : ℕ) : collatzStep^[t] 0 = 0 := by
@@ -47,15 +47,15 @@ private lemma mixed_triple_shortcut_iff (n : ℕ) :
   tauto
 
 private lemma dyadic_sum_Ico (f : ℕ → ℝ) (K : ℕ) :
-    ∑ n ∈ Finset.Ico 1 (2 ^ K), f n =
-      ∑ k ∈ Finset.range K, ∑ n ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1)), f n := by
+    ∑ n ∈ Ico 1 (2 ^ K), f n =
+      ∑ k ∈ range K, ∑ n ∈ Ico (2 ^ k) (2 ^ (k + 1)), f n := by
   induction K with
   | zero => simp
   | succ K ih =>
-    rw [Finset.sum_range_succ, ← ih]
-    exact (Finset.sum_Ico_consecutive f
-      (Nat.one_le_pow K 2 (by omega))
-      (Nat.pow_le_pow_right (by omega) (Nat.le_succ K))).symm
+    rw [sum_range_succ, ← ih]
+    exact (sum_Ico_consecutive f
+      (one_le_pow K 2 (by omega))
+      (Nat.pow_le_pow_right (by omega) (le_succ K))).symm
 
 theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R3_H2_R1.H1 := by
   intro C hdyad N
@@ -83,24 +83,24 @@ theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R3_H2_R1
     rw [collatz_iter_zero t] at ht
     omega
   have hf0 : f 0 = 0 := Set.indicator_of_notMem h0_notMem _
-  let K : ℕ := Nat.log 2 N + 1
+  let K : ℕ := log 2 N + 1
   have hNK : N ≤ 2 ^ K :=
-    Nat.le_of_lt (Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) N)
-  have hrange_eq : Finset.range (2 ^ K) = insert 0 (Finset.Ico 1 (2 ^ K)) := by
+    le_of_lt (lt_pow_succ_log_self (by norm_num : 1 < 2) N)
+  have hrange_eq : range (2 ^ K) = insert 0 (Ico 1 (2 ^ K)) := by
     have hpos : 0 < 2 ^ K := by positivity
     ext n
-    simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]
+    simp only [mem_range, mem_insert, mem_Ico]
     omega
-  have hprefix_le : ∑ n ∈ Finset.range N, f n ≤ ∑ n ∈ Finset.Ico 1 (2 ^ K), f n := by
-    calc ∑ n ∈ Finset.range N, f n
-        ≤ ∑ n ∈ Finset.range (2 ^ K), f n :=
-          Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hNK) (fun n _ _ => hf_nn n)
-      _ = ∑ n ∈ insert 0 (Finset.Ico 1 (2 ^ K)), f n := by rw [hrange_eq]
-      _ = f 0 + ∑ n ∈ Finset.Ico 1 (2 ^ K), f n :=
-          Finset.sum_insert (by simp only [Finset.mem_Ico]; omega)
-      _ = ∑ n ∈ Finset.Ico 1 (2 ^ K), f n := by rw [hf0, zero_add]
+  have hprefix_le : ∑ n ∈ range N, f n ≤ ∑ n ∈ Ico 1 (2 ^ K), f n := by
+    calc ∑ n ∈ range N, f n
+        ≤ ∑ n ∈ range (2 ^ K), f n :=
+          sum_le_sum_of_subset_of_nonneg (range_mono hNK) (fun n _ _ => hf_nn n)
+      _ = ∑ n ∈ insert 0 (Ico 1 (2 ^ K)), f n := by rw [hrange_eq]
+      _ = f 0 + ∑ n ∈ Ico 1 (2 ^ K), f n :=
+          sum_insert (by simp only [mem_Ico]; omega)
+      _ = ∑ n ∈ Ico 1 (2 ^ K), f n := by rw [hf0, zero_add]
   have hblock_le : ∀ k : ℕ,
-      ∑ n ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1)), f n ≤
+      ∑ n ∈ Ico (2 ^ k) (2 ^ (k + 1)), f n ≤
         (({n : ℕ | 2 ^ k ≤ n ∧ n < 2 ^ (k + 1) ∧
           ((∃ t : ℕ, collatzStep^[t] (2 * n) = 1) ↔
            (∃ t : ℕ, collatzStep^[t] (2 * n + 2) = 1)) ∧
@@ -108,12 +108,12 @@ theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R3_H2_R1
              (∃ t : ℕ, collatzStep^[t] (2 * n + 1) = 1))} : Set ℕ).ncard : ℝ) /
         (2 ^ k : ℝ) := by
     intro k
-    let A : Finset ℕ := (Finset.Ico (2 ^ k) (2 ^ (k + 1))).filter (fun n => n ∈ S)
-    have hsum_A : ∑ n ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1)), f n =
+    let A : Finset ℕ := (Ico (2 ^ k) (2 ^ (k + 1))).filter (fun n => n ∈ S)
+    have hsum_A : ∑ n ∈ Ico (2 ^ k) (2 ^ (k + 1)), f n =
         ∑ n ∈ A, (1 : ℝ) / ((n : ℝ) + 1) := by
       dsimp only [A]
-      rw [Finset.sum_filter]
-      refine Finset.sum_congr rfl fun n _ => ?_
+      rw [sum_filter]
+      refine sum_congr rfl fun n _ => ?_
       dsimp only [f]
       by_cases hn : n ∈ S
       · rw [Set.indicator_of_mem hn, if_pos hn]
@@ -127,33 +127,33 @@ theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R3_H2_R1
       rw [← Set.ncard_coe_finset]
       congr 1
       ext n
-      simp only [A, S, Finset.mem_coe, Finset.mem_filter, Finset.mem_Ico, Set.mem_ofPred_eq]
+      simp only [A, S, mem_coe, mem_filter, mem_Ico, Set.mem_ofPred_eq]
       exact and_assoc.trans
         (and_congr_right fun _ => and_congr_right fun _ => mixed_triple_shortcut_iff n)
     rw [hsum_A, ← hA_card]
     have hpt : ∀ n ∈ A, (1 : ℝ) / ((n : ℝ) + 1) ≤ (1 : ℝ) / (2 ^ k : ℝ) := by
       intro n hn
-      have hlo : 2 ^ k ≤ n := (Finset.mem_Ico.mp (Finset.mem_filter.mp hn).1).1
+      have hlo : 2 ^ k ≤ n := (mem_Ico.mp (mem_filter.mp hn).1).1
       have hpos : (0 : ℝ) < (2 ^ k : ℝ) := by positivity
       have hle : (2 ^ k : ℝ) ≤ (n : ℝ) + 1 := by
         have hloR : (2 ^ k : ℝ) ≤ (n : ℝ) := by exact_mod_cast hlo
         linarith
       exact one_div_le_one_div_of_le hpos hle
     calc ∑ n ∈ A, (1 : ℝ) / ((n : ℝ) + 1)
-        ≤ ∑ _n ∈ A, (1 : ℝ) / (2 ^ k : ℝ) := Finset.sum_le_sum hpt
+        ≤ ∑ _n ∈ A, (1 : ℝ) / (2 ^ k : ℝ) := sum_le_sum hpt
       _ = (A.card : ℝ) / (2 ^ k : ℝ) := by
-          rw [Finset.sum_const, nsmul_eq_mul, mul_one_div]
-  calc ∑ n ∈ Finset.range N, f n
-      ≤ ∑ n ∈ Finset.Ico 1 (2 ^ K), f n := hprefix_le
-    _ = ∑ k ∈ Finset.range K, ∑ n ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1)), f n :=
+          rw [sum_const, nsmul_eq_mul, mul_one_div]
+  calc ∑ n ∈ range N, f n
+      ≤ ∑ n ∈ Ico 1 (2 ^ K), f n := hprefix_le
+    _ = ∑ k ∈ range K, ∑ n ∈ Ico (2 ^ k) (2 ^ (k + 1)), f n :=
         dyadic_sum_Ico f K
-    _ ≤ ∑ k ∈ Finset.range K,
+    _ ≤ ∑ k ∈ range K,
         (({n : ℕ | 2 ^ k ≤ n ∧ n < 2 ^ (k + 1) ∧
           ((∃ t : ℕ, collatzStep^[t] (2 * n) = 1) ↔
            (∃ t : ℕ, collatzStep^[t] (2 * n + 2) = 1)) ∧
           ¬ ((∃ t : ℕ, collatzStep^[t] (2 * n) = 1) ↔
              (∃ t : ℕ, collatzStep^[t] (2 * n + 1) = 1))} : Set ℕ).ncard : ℝ) /
         (2 ^ k : ℝ) :=
-        Finset.sum_le_sum (fun k _ => hblock_le k)
+        sum_le_sum (fun k _ => hblock_le k)
     _ ≤ C := hdyad K
 

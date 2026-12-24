@@ -8,6 +8,6 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_418736.main) := by
     rw [hx, map_smul_eq_mul, hn]
     norm_num
   obtain ⟨α, -, hα, he⟩ := h _ (small N₁ h1) (small N₂ h2)
-  have hz : N₁ (((3 / 2 : ℂ) - α) • (1 : A)) = 0 := by rw [sub_smul, he, sub_self, map_zero]
-  rw [map_smul_eq_mul, h1, mul_one, norm_eq_zero, sub_eq_zero] at hz
-  norm_num [← hz] at hα
+  have := congrArg N₁ he
+  norm_num [map_smul_eq_mul, h1] at this
+  linarith

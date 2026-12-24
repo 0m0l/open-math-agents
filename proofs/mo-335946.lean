@@ -1,61 +1,43 @@
 import OMAStatements.S_mo_335946
-
-open OMA.S_mo_335946
-
+import Mathlib
+-- Credit: @pankajarm
+namespace OMA.S_mo_335946.Aux
 open AlgebraicGeometry CategoryTheory Opposite
 
+def transport {G H : OMA.S_mo_335946.PSh.{u}} (e : G ≅ H) (A : OMA.S_mo_335946.Chart G) :
+    OMA.S_mo_335946.Chart H where
+  mem S z := A.mem S (e.inv.app (op S) z)
+  restrict := by
+    intro S T f z hz
+    have := A.restrict f hz
+    rwa [← NatTrans.naturality_apply] at this
 
-namespace OMA.P_mo_335946
-end OMA.P_mo_335946
+def isoOf {G H : OMA.S_mo_335946.PSh.{u}} (e : G ≅ H) (A : OMA.S_mo_335946.Chart G) :
+    A.functor ≅ (transport e A).functor :=
+  NatIso.ofComponents (fun S => Equiv.toIso
+    { toFun := fun x => ⟨e.hom.app S x.1, by
+        show A.mem _ (e.inv.app _ (e.hom.app _ x.1))
+        simpa using x.2⟩
+      invFun := fun y => ⟨e.inv.app S y.1, y.2⟩
+      left_inv := fun x => by apply Subtype.ext; simp
+      right_inv := fun y => by apply Subtype.ext; simp })
+    (by
+      intro S T f
+      ext x
+      apply Subtype.ext
+      change e.hom.app T (G.map f x.1) = H.map f (e.hom.app S x.1)
+      rw [NatTrans.naturality_apply])
 
-theorem OMA.solution : type_of% @OMA.S_mo_335946.main := by
+theorem aux : type_of% @OMA.S_mo_335946.main.{u} := by
   intro n k G H e A hA
-  have nat : ∀ {S T : Scheme} (f : T ⟶ S) (z : H.obj (op S)),
-      e.inv.app (op T) (H.map f.op z) = G.map f.op (e.inv.app (op S) z) := by
-    intro S T f z
-    exact NatTrans.naturality_apply e.inv f.op z
-  let B : {I : Finset (Fin (n+1)) // I.card = n-k} → Chart H := fun i =>
-    { mem := fun S z => (A i).mem S (e.inv.app (op S) z)
-      restrict := by
-        intro S T f z hz
-        show (A i).mem T (e.inv.app (op T) (H.map f.op z))
-        rw [nat]
-        exact (A i).restrict f hz }
-  refine ⟨B, ?_, fun i S z => Iff.rfl, ?_⟩
-  · intro S z
-    obtain ⟨U, hU1, hU2⟩ := hA S (e.inv.app (op S) z)
-    refine ⟨U, hU1, ?_⟩
-    intro i T f
-    show (A i).mem T (e.inv.app (op T) (H.map f.op z)) ↔ _
-    rw [nat]
-    exact hU2 i T f
-  · intro i
-    have h1 : ∀ S (x : G.obj S), e.inv.app S (e.hom.app S x) = x := by
-      intro S x
-      simp
-    have h2 : ∀ S (x : H.obj S), e.hom.app S (e.inv.app S x) = x := by
-      intro S x
-      simp
-    let a : (A i).functor ≅ (B i).functor :=
-      NatIso.ofComponents
-        (fun S =>
-          { hom := TypeCat.ofHom fun x =>
-              ⟨e.hom.app S x.1, by
-                show (A i).mem S.unop (e.inv.app (op S.unop) (e.hom.app S x.1))
-                rw [h1]
-                exact x.2⟩
-            inv := TypeCat.ofHom fun x => ⟨e.inv.app S x.1, x.2⟩
-            hom_inv_id := by
-              ext x
-              apply Subtype.ext
-              exact h1 S x.1
-            inv_hom_id := by
-              ext x
-              apply Subtype.ext
-              exact h2 S x.1 })
-        (by
-          intro S T f
-          ext x
-          apply Subtype.ext
-          exact NatTrans.naturality_apply e.hom f x.1)
-    exact ⟨a, fun S x => rfl⟩
+  refine ⟨fun i => transport e (A i), ?_, fun i S z => Iff.rfl, fun i => ⟨isoOf e (A i), fun S x => rfl⟩⟩
+  intro S z
+  obtain ⟨U, hU, hiff⟩ := hA S (e.inv.app _ z)
+  refine ⟨U, hU, fun i T f => ?_⟩
+  show (A i).mem T (e.inv.app _ (H.map f.op z)) ↔ _
+  rw [NatTrans.naturality_apply]
+  exact hiff i T f
+
+end OMA.S_mo_335946.Aux
+
+theorem OMA.solution : type_of% @OMA.S_mo_335946.main := OMA.S_mo_335946.Aux.aux

@@ -1,139 +1,118 @@
 import OMAStatements.S_mo_350307
-import Mathlib
-
-namespace OMA.S_mo_350307_proof
-
+open OMA.S_mo_350307
+open CategoryTheory CategoryTheory.Limits
+namespace OMAAux_S_mo_350307
 open CategoryTheory CategoryTheory.Limits
 
-private def twoTorSub (A : AddCommGrpCat.{0}) : AddSubgroup A where
-  carrier := { x : A | x + x = 0 }
-  zero_mem' := zero_add 0
-  add_mem' {x y} hx hy := by
-    show (x + y) + (x + y) = 0
-    calc (x + y) + (x + y) = (x + x) + (y + y) := by abel
-      _ = 0 + 0 := by rw [hx, hy]
-      _ = 0 := zero_add 0
-  neg_mem' {x} hx := by
-    show (-x) + (-x) = 0
-    calc (-x) + (-x) = -(x + x) := by abel
-      _ = -0 := by rw [hx]
-      _ = 0 := neg_zero
+def K (X : Type) [AddCommGroup X] : AddSubgroup X := AddMonoidHom.ker (nsmulAddMonoidHom 2)
 
-private def tObj (A : AddCommGrpCat.{0}) : AddCommGrpCat.{0} :=
-  AddCommGrpCat.of (A × twoTorSub A)
+lemma mem_K {X : Type} [AddCommGroup X] (x : X) : x ∈ K X ↔ 2 • x = 0 := Iff.rfl
 
-private def tMap {A B : AddCommGrpCat.{0}} (f : A ⟶ B) : tObj A ⟶ tObj B :=
-  AddCommGrpCat.ofHom
-    { toFun := fun p => (f.hom p.1, ⟨f.hom p.2.1, by
-        show f.hom p.2.1 + f.hom p.2.1 = 0
-        rw [← map_add, p.2.2, map_zero]⟩)
-      map_zero' := Prod.ext (map_zero f.hom) (Subtype.ext (map_zero f.hom))
-      map_add' := fun p q =>
-        Prod.ext (map_add f.hom p.1 q.1) (Subtype.ext (map_add f.hom p.2.1 q.2.1)) }
+def Km {X Y : Type} [AddCommGroup X] [AddCommGroup Y] (f : X →+ Y) : K X →+ K Y :=
+  AddMonoidHom.codRestrict (f.comp (K X).subtype) (K Y) (fun x => by
+    rw [mem_K, AddMonoidHom.comp_apply, ← map_nsmul]
+    have : 2 • (x : X) = 0 := (mem_K _).1 x.2
+    simp [this])
 
-private def tFunctor : AddCommGrpCat.{0} ⥤ AddCommGrpCat.{0} where
-  obj := tObj
-  map := tMap
-  map_id A := AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun p =>
-    Prod.ext rfl (Subtype.ext rfl)
-  map_comp f g := AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun p =>
-    Prod.ext rfl (Subtype.ext rfl)
+def TF : AddCommGrpCat.{0} ⥤ AddCommGrpCat.{0} where
+  obj X := AddCommGrpCat.of (X × K X)
+  map f := AddCommGrpCat.ofHom (AddMonoidHom.prodMap f.hom (Km f.hom))
+  map_id X := rfl
+  map_comp f g := rfl
 
-private def tEta : 𝟭 AddCommGrpCat.{0} ⟶ tFunctor where
-  app A := AddCommGrpCat.ofHom
-    { toFun := fun a => (a, 0)
-      map_zero' := rfl
-      map_add' := fun _ _ => Prod.ext rfl (Subtype.ext (add_zero 0).symm) }
-  naturality _ _ f := AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun a =>
-    Prod.ext rfl (Subtype.ext (map_zero f.hom).symm)
-
-private def tMu : tFunctor ⋙ tFunctor ⟶ tFunctor where
-  app A := AddCommGrpCat.ofHom
-    { toFun := fun p =>
-        (p.1.1, p.1.2 + ⟨p.2.1.1, congrArg Prod.fst p.2.2⟩)
-      map_zero' := Prod.ext rfl (Subtype.ext (zero_add 0))
-      map_add' := fun p q => Prod.ext rfl <| Subtype.ext <| by
-        change (p.1.2.1 + q.1.2.1) + (p.2.1.1 + q.2.1.1) =
-          (p.1.2.1 + p.2.1.1) + (q.1.2.1 + q.2.1.1)
-        abel }
-  naturality _ _ f := AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun p =>
-    Prod.ext rfl <| Subtype.ext <| by
-      dsimp [tFunctor, tMap]
-      exact (map_add f.hom _ _).symm
-
-private def tMonad : CategoryTheory.Monad AddCommGrpCat.{0} where
-  toFunctor := tFunctor
-  η := tEta
-  μ := tMu
-  assoc A := AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun p =>
-    Prod.ext rfl <| Subtype.ext <| by
-      change (p.1.1.2.1 + p.1.2.1.1) + p.2.1.1.1 = p.1.1.2.1 + (p.1.2.1.1 + p.2.1.1.1)
-      abel
-  left_unit A := AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun p =>
-    Prod.ext rfl <| Subtype.ext <| by
-      change p.2.1 + 0 = p.2.1
-      exact add_zero _
-  right_unit A := AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun p =>
-    Prod.ext rfl <| Subtype.ext <| by
-      change 0 + p.2.1 = p.2.1
-      exact zero_add _
-
-end OMA.S_mo_350307_proof
-
-theorem OMA.solution : type_of% @OMA.S_mo_350307.main := by
-  open OMA.S_mo_350307_proof CategoryTheory CategoryTheory.Limits in
-  refine ⟨AddCommGrpCat.{0}, inferInstance, inferInstance, inferInstance, tMonad, ?_, ?_, ?_, ?_⟩
-  · intro A
-    rw [AddCommGrpCat.mono_iff_injective]
-    intro x y h
+def TM : Monad AddCommGrpCat.{0} where
+  toFunctor := TF
+  η := { app := fun X => AddCommGrpCat.ofHom (AddMonoidHom.inl X (K X))
+         naturality := fun X Y f => by
+           refine AddCommGrpCat.hom_ext (AddMonoidHom.ext fun x => ?_)
+           exact Prod.ext rfl (Subtype.ext (map_zero f.hom).symm) }
+  μ := { app := fun X => AddCommGrpCat.ofHom (AddMonoidHom.prod
+            ((AddMonoidHom.fst X (K X)).comp (AddMonoidHom.fst (X × K X) (K (X × K X))))
+            ((AddMonoidHom.snd X (K X)).comp (AddMonoidHom.fst (X × K X) (K (X × K X)))
+              + (Km (AddMonoidHom.fst X (K X))).comp (AddMonoidHom.snd (X × K X) (K (X × K X)))))
+         naturality := fun X Y f => by
+           refine AddCommGrpCat.hom_ext (AddMonoidHom.ext fun x => ?_)
+           refine Prod.ext rfl (Subtype.ext ?_)
+           exact (map_add f.hom _ _).symm }
+  assoc X := by
+    refine AddCommGrpCat.hom_ext (AddMonoidHom.ext fun x => ?_)
+    refine Prod.ext rfl (Subtype.ext ?_)
+    exact add_assoc (G := X) x.1.1.2.1 x.1.2.1.1 x.2.1.1.1
+  left_unit X := by
+    refine AddCommGrpCat.hom_ext (AddMonoidHom.ext fun x => ?_)
+    refine Prod.ext rfl (Subtype.ext ?_)
+    exact add_zero _
+  right_unit X := by
+    refine AddCommGrpCat.hom_ext (AddMonoidHom.ext fun x => ?_)
+    refine Prod.ext rfl (Subtype.ext ?_)
+    exact zero_add (M := X) x.2.1
+theorem main_aux :
+    ∃ (C : Type 1) (category : Category.{0} C),
+      letI := category
+      HasLimits C ∧ HasColimits C ∧
+      ∃ T : CategoryTheory.Monad C,
+        (∀ a : C, Mono (T.η.app a)) ∧
+        T.toFunctor.PreservesMonomorphisms ∧
+        T.toFunctor.ReflectsMonomorphisms ∧
+        ∃ (a b : C) (f : a ⟶ b),
+          (∃ h : T.obj a ⟶ b, h ≫ T.η.app b = T.map f) ∧
+          ¬ ∃ c : C, IsIso (T.η.app c) ∧
+            ∃ (g : a ⟶ c) (k : c ⟶ b), g ≫ k = f  := by
+  have eta_inj : ∀ X : AddCommGrpCat.{0}, Function.Injective (TM.η.app X) := by
+    intro X x y h
     exact congrArg Prod.fst h
-  · constructor
-    intro A B f hf
-    rw [AddCommGrpCat.mono_iff_injective] at hf ⊢
-    intro p q hpq
-    exact Prod.ext (hf (congrArg Prod.fst hpq))
-      (Subtype.ext (hf (congrArg (fun z : tObj B => z.2.1) hpq)))
-  · constructor
-    intro A B f hf
-    rw [AddCommGrpCat.mono_iff_injective] at hf ⊢
-    intro x y hxy
-    have hp : (tMonad.map f).hom (x, 0) = (tMonad.map f).hom (y, 0) :=
-      Prod.ext hxy (Subtype.ext (by
-        change f.hom (0 : A) = f.hom (0 : A)
-        rfl))
-    exact congrArg Prod.fst (hf hp)
-  · let a : AddCommGrpCat.{0} := AddCommGrpCat.of (ZMod 4)
+  refine ⟨AddCommGrpCat.{0}, inferInstance, inferInstance, inferInstance, TM, ?_, ?_, ?_, ?_⟩
+  · intro a
+    exact (AddCommGrpCat.mono_iff_injective _).2 (eta_inj a)
+  · refine ⟨fun {X Y} f _ => (AddCommGrpCat.mono_iff_injective _).2 ?_⟩
+    have hf := (AddCommGrpCat.mono_iff_injective f).1 inferInstance
+    intro x y h
+    have h1 : f x.1 = f y.1 := congrArg Prod.fst h
+    have h2 : f x.2.1 = f y.2.1 := congrArg (fun z => z.2.1) h
+    exact Prod.ext (hf h1) (Subtype.ext (hf h2))
+  · refine ⟨fun {X Y} f hm => (AddCommGrpCat.mono_iff_injective _).2 ?_⟩
+    have hf := (AddCommGrpCat.mono_iff_injective (TM.toFunctor.map f)).1 hm
+    intro x y h
+    have : TM.toFunctor.map f (x, 0) = TM.toFunctor.map f (y, 0) :=
+      Prod.ext h rfl
+    exact congrArg Prod.fst (hf this)
+  · let f0 : ZMod 4 →+ ZMod 2 := (ZMod.castHom (by norm_num : 2 ∣ 4) (ZMod 2)).toAddMonoidHom
+    let a : AddCommGrpCat.{0} := AddCommGrpCat.of (ZMod 4)
     let b : AddCommGrpCat.{0} := AddCommGrpCat.of (ZMod 2)
-    let f : a ⟶ b := AddCommGrpCat.ofHom (ZMod.castHom (by decide : 2 ∣ 4) (ZMod 2)).toAddMonoidHom
-    refine ⟨a, b, f, ⟨AddCommGrpCat.ofHom
-      { toFun := fun p => f.hom p.1
-        map_zero' := map_zero f.hom
-        map_add' := fun p q => map_add f.hom p.1 q.1 }, ?_⟩, ?_⟩
-    · refine AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun p => Prod.ext rfl <| Subtype.ext ?_
-      change (0 : ZMod 2) = f.hom p.2.1
-      have hp2 : p.2.1 + p.2.1 = 0 := p.2.2
-      have hzero : ∀ z : ZMod 4, z + z = 0 →
-          (ZMod.castHom (by decide : 2 ∣ 4) (ZMod 2)) z = 0 := by decide
-      exact (hzero p.2.1 hp2).symm
+    let f : a ⟶ b := AddCommGrpCat.ofHom f0
+    have hk : ∀ y : ZMod 4, 2 • y = 0 → f0 y = 0 := by
+      unfold f0
+      decide
+    have h1 : f0 1 ≠ 0 := by
+      unfold f0
+      decide
+    refine ⟨a, b, f, ?_, ?_⟩
+    · refine ⟨AddCommGrpCat.ofHom (f0.comp (AddMonoidHom.fst (ZMod 4) (K (ZMod 4)))), ?_⟩
+      refine AddCommGrpCat.hom_ext (AddMonoidHom.ext fun x => ?_)
+      refine Prod.ext rfl (Subtype.ext ?_)
+      exact (hk x.2.1 x.2.2).symm
     · rintro ⟨c, hc, g, k, hgk⟩
-      have htor : ∀ y : c, y + y = 0 → y = 0 := fun y hy => by
-        let inv := CategoryTheory.inv (tMonad.η.app c)
-        have hinv : inv ≫ tMonad.η.app c = 𝟙 (tMonad.obj c) := IsIso.inv_hom_id _
-        have heq := congrArg (fun φ => (φ : tMonad.obj c ⟶ tMonad.obj c).hom (0, ⟨y, hy⟩)) hinv
-        have h2 := congrArg (fun p : tObj c => p.2.1) heq
-        exact h2.symm
-      let x : c := g.hom (1 : ZMod 4)
-      have hx4 : (x + x) + (x + x) = 0 := by
-        calc (x + x) + (x + x) = g.hom ((1 + 1) + (1 + 1) : ZMod 4) := by
-              simp [x, map_add]
-          _ = g.hom 0 := by congr 1
-          _ = 0 := map_zero g.hom
-      have hx2 : x + x = 0 := htor (x + x) hx4
-      have hx1 : x = 0 := htor x hx2
-      have hf1 : f.hom (1 : ZMod 4) = 0 := by
-        have := congrArg (fun (φ : a ⟶ b) => φ.hom (1 : ZMod 4)) hgk
-        rw [← this]
-        change k.hom x = 0
-        rw [hx1, map_zero]
-      have hne : (ZMod.castHom (by decide : 2 ∣ 4) (ZMod 2)) (1 : ZMod 4) ≠ 0 := by decide
-      exact hne hf1
+      have hK : ∀ y : c, 2 • y = 0 → y = 0 := by
+        intro y hy
+        have hs : Function.Surjective (TM.η.app c) :=
+          (ConcreteCategory.bijective_of_isIso (TM.η.app c)).2
+        obtain ⟨z, hz⟩ := hs ((0 : c), (⟨y, hy⟩ : K c))
+        have := congrArg (fun w => w.2.1) hz
+        exact this.symm
+      have h4 : 4 • (g (1 : ZMod 4)) = 0 := by
+        have e : (4 : ℕ) • (1 : ZMod 4) = 0 := by decide
+        have := congrArg g.hom e
+        rwa [map_nsmul, map_zero] at this
+      have h2 : 2 • (g (1 : ZMod 4)) = 0 := by
+        refine hK _ ?_
+        rw [← mul_nsmul']
+        exact h4
+      have h0 := hK _ h2
+      apply h1
+      have := congrArg (fun m : a ⟶ b => m (1 : ZMod 4)) hgk
+      change k (g (1 : ZMod 4)) = f0 1 at this
+      rw [← this, h0]
+      exact map_zero k.hom
+end OMAAux_S_mo_350307
+
+theorem OMA.solution : type_of% @OMA.S_mo_350307.main := by exact @OMAAux_S_mo_350307.main_aux

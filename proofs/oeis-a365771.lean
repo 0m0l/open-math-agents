@@ -31,8 +31,8 @@ lemma luc (N K : ℕ) : ((N.choose K : ℕ) : ZMod 5)
   exact h2
 
 /-- Lucas' theorem with explicit quotients and remainders. -/
-lemma lucr (N K q1 q2 r1 r2 : ℕ) (hN : N = 5 * q1 + r1) (hK : K = 5 * q2 + r2) (h1 : r1 < 5)
-    (h2 : r2 < 5) : ((N.choose K : ℕ) : ZMod 5)
+lemma lucr (N K q1 q2 r1 r2 : ℕ) (hN : N = 5 * q1 + r1 := by ring) (hK : K = 5 * q2 + r2 := by ring) (h1 : r1 < 5 := by norm_num)
+    (h2 : r2 < 5 := by norm_num) : ((N.choose K : ℕ) : ZMod 5)
     = ((r1.choose r2 : ℕ) : ZMod 5) * ((q1.choose q2 : ℕ) : ZMod 5) := by
   rw [luc]
   have e1 : N % 5 = r1 := by omega
@@ -72,21 +72,17 @@ lemma a_cast (n : ℕ) : (a n : ZMod 5)
 lemma val0 (m : ℕ) (hm : 0 < m) : (a (5 * m) : ZMod 5)
     = ((2 * m).choose m : ℕ) * ((3 * m - 1).choose m : ℕ) := by
   rw [a_cast,
-    lucr (2 * (5 * m)) (5 * m) (2 * m) m 0 0 (by ring) (by ring) (by norm_num) (by norm_num),
-    lucr (2 * (5 * m)) (5 * m + 1) (2 * m) m 0 1 (by ring) (by ring) (by norm_num) (by norm_num),
-    lucr (3 * (5 * m) - 1) (5 * m) (3 * m - 1) m 4 0 (by omega) (by ring) (by norm_num)
-      (by norm_num)]
+    lucr (2 * (5 * m)) (5 * m) (2 * m) m 0 0,
+    lucr (2 * (5 * m)) (5 * m + 1) (2 * m) m 0 1,
+    lucr (3 * (5 * m) - 1) (5 * m) (3 * m - 1) m 4 0 (by omega)]
   simp [Nat.choose]
 
 lemma val1 (m : ℕ) : (a (5 * m + 1) : ZMod 5)
     = 2 * (((2 * m).choose m : ℕ) * ((3 * m).choose m : ℕ)) := by
   rw [a_cast,
-    lucr (2 * (5 * m + 1)) (5 * m + 1) (2 * m) m 2 1 (by ring) (by ring) (by norm_num)
-      (by norm_num),
-    lucr (2 * (5 * m + 1)) (5 * m + 1 + 1) (2 * m) m 2 2 (by ring) (by ring) (by norm_num)
-      (by norm_num),
-    lucr (3 * (5 * m + 1) - 1) (5 * m + 1) (3 * m) m 2 1 (by omega) (by ring) (by norm_num)
-      (by norm_num)]
+    lucr (2 * (5 * m + 1)) (5 * m + 1) (2 * m) m 2 1,
+    lucr (2 * (5 * m + 1)) (5 * m + 1 + 1) (2 * m) m 2 2,
+    lucr (3 * (5 * m + 1) - 1) (5 * m + 1) (3 * m) m 2 1 (by omega)]
   have c1 : Nat.choose 2 1 = 2 := by decide
   have c2 : Nat.choose 2 2 = 1 := by decide
   rw [c1, c2]
@@ -95,22 +91,18 @@ lemma val1 (m : ℕ) : (a (5 * m + 1) : ZMod 5)
 
 lemma val2 (m : ℕ) : (a (5 * m + 2) : ZMod 5) = 0 := by
   rw [a_cast,
-    lucr (3 * (5 * m + 2) - 1) (5 * m + 2) (3 * m + 1) m 0 2 (by omega) (by ring) (by norm_num)
-      (by norm_num)]
+    lucr (3 * (5 * m + 2) - 1) (5 * m + 2) (3 * m + 1) m 0 2 (by omega)]
   simp [Nat.choose]
 
 lemma val3 (m : ℕ) : (a (5 * m + 3) : ZMod 5) = 0 := by
   rw [a_cast,
-    lucr (2 * (5 * m + 3)) (5 * m + 3) (2 * m + 1) m 1 3 (by ring) (by ring) (by norm_num)
-      (by norm_num),
-    lucr (2 * (5 * m + 3)) (5 * m + 3 + 1) (2 * m + 1) m 1 4 (by ring) (by ring) (by norm_num)
-      (by norm_num)]
+    lucr (2 * (5 * m + 3)) (5 * m + 3) (2 * m + 1) m 1 3,
+    lucr (2 * (5 * m + 3)) (5 * m + 3 + 1) (2 * m + 1) m 1 4]
   simp [Nat.choose]
 
 lemma val4 (m : ℕ) : (a (5 * m + 4) : ZMod 5) = 0 := by
   rw [a_cast,
-    lucr (3 * (5 * m + 4) - 1) (5 * m + 4) (3 * m + 2) m 1 4 (by omega) (by ring) (by norm_num)
-      (by norm_num)]
+    lucr (3 * (5 * m + 4) - 1) (5 * m + 4) (3 * m + 2) m 1 4 (by omega)]
   simp [Nat.choose]
 
 lemma three_m (m : ℕ) (hm : 0 < m) :
@@ -133,16 +125,14 @@ def X (m : ℕ) : ZMod 5 := ((2 * m).choose m : ℕ) * ((3 * m).choose m : ℕ)
 
 lemma X0 (m : ℕ) : X (5 * m) = X m := by
   unfold X
-  rw [lucr (2 * (5 * m)) (5 * m) (2 * m) m 0 0 (by ring) (by ring) (by norm_num) (by norm_num),
-    lucr (3 * (5 * m)) (5 * m) (3 * m) m 0 0 (by ring) (by ring) (by norm_num) (by norm_num)]
+  rw [lucr (2 * (5 * m)) (5 * m) (2 * m) m 0 0,
+    lucr (3 * (5 * m)) (5 * m) (3 * m) m 0 0]
   simp
 
 lemma X1 (m : ℕ) : X (5 * m + 1) = X m := by
   unfold X
-  rw [lucr (2 * (5 * m + 1)) (5 * m + 1) (2 * m) m 2 1 (by ring) (by ring) (by norm_num)
-      (by norm_num),
-    lucr (3 * (5 * m + 1)) (5 * m + 1) (3 * m) m 3 1 (by ring) (by ring) (by norm_num)
-      (by norm_num)]
+  rw [lucr (2 * (5 * m + 1)) (5 * m + 1) (2 * m) m 2 1,
+    lucr (3 * (5 * m + 1)) (5 * m + 1) (3 * m) m 3 1]
   have c1 : Nat.choose 2 1 = 2 := by decide
   have c2 : Nat.choose 3 1 = 3 := by decide
   rw [c1, c2]
@@ -151,20 +141,17 @@ lemma X1 (m : ℕ) : X (5 * m + 1) = X m := by
 
 lemma X2 (m : ℕ) : X (5 * m + 2) = 0 := by
   unfold X
-  rw [lucr (3 * (5 * m + 2)) (5 * m + 2) (3 * m + 1) m 1 2 (by ring) (by ring) (by norm_num)
-      (by norm_num)]
+  rw [lucr (3 * (5 * m + 2)) (5 * m + 2) (3 * m + 1) m 1 2]
   simp [Nat.choose]
 
 lemma X3 (m : ℕ) : X (5 * m + 3) = 0 := by
   unfold X
-  rw [lucr (2 * (5 * m + 3)) (5 * m + 3) (2 * m + 1) m 1 3 (by ring) (by ring) (by norm_num)
-      (by norm_num)]
+  rw [lucr (2 * (5 * m + 3)) (5 * m + 3) (2 * m + 1) m 1 3]
   simp [Nat.choose]
 
 lemma X4 (m : ℕ) : X (5 * m + 4) = 0 := by
   unfold X
-  rw [lucr (2 * (5 * m + 4)) (5 * m + 4) (2 * m + 1) m 3 4 (by ring) (by ring) (by norm_num)
-      (by norm_num)]
+  rw [lucr (2 * (5 * m + 4)) (5 * m + 4) (2 * m + 1) m 3 4]
   simp [Nat.choose]
 
 lemma D_mul (m : ℕ) (h : IsSumPow5 m) : IsSumPow5 (5 * m) := by

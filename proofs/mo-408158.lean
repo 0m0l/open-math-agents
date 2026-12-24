@@ -1,184 +1,135 @@
 import OMAStatements.S_mo_408158
 
-open MeasureTheory ProbabilityTheory Set
-open scoped ENNReal
-namespace OMA.S_mo_408158
-noncomputable section
+open MeasureTheory Set
+open OMA.S_mo_408158
+open scoped OMA.S_mo_408158 ENNReal
 
-private theorem sm (a : ℝ) : Measurable (shift a) :=
+namespace OMA.P_mo_408158
+
+@[simp] lemma shift_apply (a : ℝ) (x : PathR) (t : Time) :
+    shift a x t = x t + a := rfl
+
+lemma shift_inv (a : ℝ) (x : PathR) : shift (-a) (shift a x) = x := by
+  ext t
+  simp
+
+lemma meas_shift (a : ℝ) : Measurable (shift a) :=
   (show Continuous (shift a) from continuous_id.add continuous_const).measurable
 
-private theorem ev (t : Time) : Measurable (fun x : PathR => x t) :=
-  (show Continuous (fun x : PathR => x t) by fun_prop).measurable
+def translation (a : ℝ) : PathR ≃ᵐ PathR where
+  toFun := shift a
+  invFun := shift (-a)
+  left_inv := shift_inv a
+  right_inv := by intro x; simpa using shift_inv (-a) x
+  measurable_toFun := meas_shift a
+  measurable_invFun := meas_shift (-a)
 
-@[simp] private theorem undo (a : ℝ) (x : PathR) : shift (-a) (shift a x) = x := by
-  ext t
-  change x t + a + -a = x t
-  ring
-
-@[simp] private theorem undo' (a : ℝ) (x : PathR) : shift a (shift (-a) x) = x := by
-  simpa using undo (-a) x
-
-@[simp] private theorem moveInc (a : ℝ) (s t : Time) (x : PathR) :
+@[simp] lemma inc_shift (a : ℝ) (s t : Time) (x : PathR) :
     inc s t (shift a x) = inc s t x := by
-  change x t + a - (x s + a) = x t - x s
-  ring
+  simp [inc]
 
-private def moved (a : ℝ) (F : Info) : Info := fun t => (F t).map (shift a)
+lemma elementary_pull {F : Info} {W : PathR → PathR} {t : Time} {H J}
+    (g : PathR → PathR) (h : Elementary F W t H J) :
+    Elementary (fun s => (F s).comap g) (W ∘ g) t (fun r x => H r (g x)) (J ∘ g) := by
+  induction h with
+  | rect s u hs hu A hA c =>
+    exact Elementary.rect (F := fun s => (F s).comap g) (W := W ∘ g)
+      s u hs hu (g ⁻¹' A) ((comap_measurable g) hA) c
+  | add _ _ ih ih' => exact Elementary.add ih ih'
 
-variable {F : Info} {W : PathR → PathR} {t : Time}
-
-private theorem below (a : ℝ) (h : ∀ s, F s ≤ pathMeas) (s : Time) :
-    moved a F s ≤ pathMeas := by
-  intro A hA
-  have hB : MeasurableSet (shift a ⁻¹' A) := h s _ hA
-  simpa [Set.preimage_preimage, Function.comp_def] using hB.preimage (sm (-a))
-
-private theorem elemMeas (h : ∀ s, F s ≤ pathMeas) (hw : Measurable W)
-    {H J} (e : Elementary F W t H J) : (∀ r, Measurable (H r)) ∧ Measurable J := by
-  induction e with
-  | rect s u _ _ A ha c =>
-    have ma : MeasurableSet A := h s _ ha
-    constructor
-    · intro r
-      by_cases hr : r ∈ Ioc s u
-      · simpa [hr] using (measurable_const (a := c)).indicator ma
-      · simp [hr, measurable_const]
-    · exact (measurable_const.mul (((ev u).comp hw).sub ((ev s).comp hw))).indicator ma
-  | add _ _ ih ik => exact ⟨fun r => (ih.1 r).add (ik.1 r), ih.2.add ik.2⟩
-
-private theorem elemMove (a : ℝ) {H J} (e : Elementary F W t H J) :
-    Elementary (moved a F) (W ∘ shift (-a)) t
-      (fun r x => H r (shift (-a) x)) (fun x => J (shift (-a) x)) := by
-  induction e with
-  | rect s u hs hu A ha c =>
-    have hb : MeasurableSet[moved a F s] (shift (-a) ⁻¹' A) := by
-      change MeasurableSet[F s] (shift a ⁻¹' (shift (-a) ⁻¹' A))
-      simpa [Set.preimage_preimage, Function.comp_def] using ha
-    exact Elementary.rect s u hs hu _ hb c
-  | add _ _ ih ik => exact Elementary.add ih ik
-
-private theorem transport (P : Law) (a : ℝ) (hp : P ∈ diffusions) :
-    orbit P a ∈ diffusions := by
-  obtain ⟨F,W,σ,hf,hb,hm,hw,hσ,hi⟩ := hp
-  let τ : Time × ℝ → ℝ := fun z => σ (z.1, z.2 - a)
-  have mt : Measurable τ := hσ.comp (measurable_fst.prodMk (measurable_snd.sub measurable_const))
-  have mw := hw.1.comp (sm (-a))
-  have mb := below a hb
-  refine ⟨moved a F, W ∘ shift (-a), τ, fun _ _ h => MeasurableSpace.map_mono (hf h),
-    mb, ?_, ?_, mt, ?_⟩
+lemma transport (P : Law) (a : ℝ) (h : P ∈ diffusions) : orbit P a ∈ diffusions := by
+  obtain ⟨F, W, σ, hF, hle, ⟨hcoord, hmart⟩, ⟨hW, hadapt, hzero, hgauss⟩, hσ, hito⟩ := h
+  let e := translation a
+  let G : Info := fun t => (F t).comap e.symm
+  have hG : ∀ t, G t ≤ pathMeas := fun t =>
+    (MeasurableSpace.comap_mono (hle t)).trans e.symm.measurable.comap_le
+  change ∃ (F : Info) (W : PathR → PathR) (σ : Time × ℝ → ℝ), _
+  rw [orbit, ProbabilityMeasure.toMeasure_map]
+  change ∃ (F : Info) (W : PathR → PathR) (σ : Time × ℝ → ℝ),
+    Monotone F ∧ (∀ t, F t ≤ pathMeas) ∧ SquareMart (P.toMeasure.map e) F ∧
+    Wiener (P.toMeasure.map e) F W ∧ Measurable σ ∧ Ito (P.toMeasure.map e) F W σ
+  refine ⟨G, W ∘ e.symm, fun q => σ (q.1, q.2 - a),
+    fun s t hst => MeasurableSpace.comap_mono (hF hst), hG, ?_, ?_,
+    hσ.comp (measurable_fst.prodMk (measurable_snd.sub_const a)), ?_⟩
   · constructor
-    · intro r
-      constructor
-      · intro B hB
-        exact ((hm.1 r).1.add (measurable_const (a := a))) hB
-      · rw [orbit, ProbabilityMeasure.toMeasure_map,
-          memLp_map_measure_iff (ev r).aestronglyMeasurable (sm a).aemeasurable]
-        exact (hm.1 r).2.add (memLp_const a)
-    · intro s u hsu A ha
-      have mi : Measurable (A.indicator (inc s u)) :=
-        ((ev u).sub (ev s)).indicator (mb s _ ha)
-      rw [orbit, ProbabilityMeasure.toMeasure_map,
-        integral_map (sm a).aemeasurable mi.aestronglyMeasurable]
-      have eq : (fun x => A.indicator (inc s u) (shift a x)) =
-          (shift a ⁻¹' A).indicator (inc s u) := by
-        funext x
-        by_cases hx : shift a x ∈ A
-        · have hy : x ∈ shift a ⁻¹' A := hx
-          rw [Set.indicator_of_mem hx, Set.indicator_of_mem hy, moveInc]
-        · have hy : x ∉ shift a ⁻¹' A := hx
-          rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem hy]
-      rw [eq]
-      exact hm.2 s u hsu _ ha
-  · refine ⟨mw, ?_, ?_, ?_⟩
-    · intro r B hB
-      change MeasurableSet[F r] {x | W (shift (-a) (shift a x)) r ∈ B}
-      simp only [undo]
-      exact hw.2.1 r hB
-    · rw [orbit, ProbabilityMeasure.toMeasure_map,
-        Measure.map_apply (sm a) (s := {x | (W ∘ shift (-a)) x 0 = 0}) (measurableSet_eq_fun ((ev 0).comp mw) measurable_const)]
-      simpa [Set.preimage, Function.comp_def] using hw.2.2.1
-    · intro s u hsu A ha B hB
-      have ma : MeasurableSet A := mb s _ ha
-      have mI : Measurable (inc s u) := (ev u).sub (ev s)
-      rw [orbit, ProbabilityMeasure.toMeasure_map,
-        Measure.map_apply (sm a) (ma.inter (hB.preimage (mI.comp mw))),
-        Measure.map_apply (sm a) ma]
-      simpa [Set.preimage_inter, Set.preimage_preimage, Function.comp_def] using
-        hw.2.2.2 s u hsu (shift a ⁻¹' A) ha B hB
-  · intro r ε hε
-    obtain ⟨H,J,e,hH,hJ⟩ := hi r ε hε
-    have em := elemMove a e
-    obtain ⟨mH,mJ⟩ := elemMeas mb mw em
-    refine ⟨_,_,em,?_,?_⟩
-    · refine lt_of_eq_of_lt ?_ hH
-      apply lintegral_congr
-      intro v
-      have mg := mt.comp ((measurable_const (a := v)).prodMk (ev v))
-      rw [orbit, ProbabilityMeasure.toMeasure_map,
-        lintegral_map (f := fun x : PathR => ENNReal.ofReal ((τ (v, x v) - H v (shift (-a) x))^2))
-          (((mg.sub (mH v)).pow_const 2).ennreal_ofReal) (sm a)]
-      simp only [undo, τ]
-      have hh (x : PathR) : shift a x v - a = x v := add_sub_cancel_right _ _
-      simp only [hh]
-    · rw [orbit, ProbabilityMeasure.toMeasure_map,
-        lintegral_map (f := fun x => ENNReal.ofReal ((inc 0 r x - J (shift (-a) x))^2))
-          (((((ev r).sub (ev 0)).sub mJ).pow_const 2).ennreal_ofReal) (sm a)]
-      simpa only [undo, moveInc] using hJ
+    · intro t
+      have hev : Measurable (fun x : PathR => x t) := (continuous_eval_const t).measurable
+      refine ⟨?_, (memLp_map_measure_iff hev.aestronglyMeasurable e.measurable.aemeasurable).2 ?_⟩
+      · have hm := ((hcoord t).1.comp (comap_measurable (e.symm : PathR → PathR))).add_const a
+        convert hm using 1
+        ext x
+        change x t = (x t + -a) + a
+        ring
+      · exact (hcoord t).2.add (memLp_const a)
+    · intro s t hst A hA
+      obtain ⟨B, hB, rfl⟩ := hA
+      rw [integral_map_equiv e]
+      convert hmart s t hst B hB using 2
+      ext x
+      by_cases hx : x ∈ B <;>
+        simp [hx, show inc s t (e x) = inc s t x from inc_shift a s t x]
+  · refine ⟨hW.comp e.symm.measurable, fun t => (hadapt t).comp (comap_measurable _), ?_, ?_⟩
+    · rw [e.map_apply]
+      simpa [Function.comp_def] using hzero
+    · intro s t hst A hA B hB
+      obtain ⟨C, hC, rfl⟩ := hA
+      rw [e.map_apply, e.map_apply]
+      simpa [preimage_inter, preimage_preimage, Function.comp_def] using hgauss s t hst C hC B hB
+  · intro t ε hε
+    obtain ⟨H, J, hE, hH, hJ⟩ := hito t ε hε
+    refine ⟨fun r x => H r (e.symm x), J ∘ e.symm, elementary_pull e.symm hE, ?_, ?_⟩
+    · simp only [lintegral_map_equiv, e.symm_apply_apply]
+      have ha (r : Time) (x : PathR) : (e x) r - a = x r := by
+        change x r + a - a = x r
+        exact add_sub_cancel_right _ _
+      simpa only [ha] using hH
+    · simpa only [lintegral_map_equiv, Function.comp_apply, e.symm_apply_apply,
+        show ∀ x, inc 0 t (e x) = inc 0 t x from inc_shift a 0 t] using hJ
 
-private theorem invariant (P : Law) (a : ℝ) :
-    orbit P a ∈ diffusions ↔ P ∈ diffusions := by
-  refine ⟨fun h => ?_, transport P a⟩
-  have eq : orbit (orbit P a) (-a) = P := by
+lemma orbit_inv (P : Law) (a : ℝ) : orbit (orbit P a) (-a) = P := by
+  apply ProbabilityMeasure.toMeasure_injective
+  simp only [orbit, ProbabilityMeasure.toMeasure_map]
+  exact (translation a).map_symm_map
+
+lemma nonopen : ∃ P : Law, ¬ @IsOpen Law orbitTopology ({P} : Set Law) := by
+  let P : Law := ⟨Measure.dirac (0 : PathR), inferInstance⟩
+  refine ⟨P, fun h => not_isOpen_singleton (0 : ℝ) ?_⟩
+  have ho := isOpen_coinduced.mp (isOpen_iSup_iff.mp h P)
+  suffices heq : orbit P ⁻¹' ({P} : Set Law) = {0} by rwa [heq] at ho
+  ext a
+  change orbit P a = P ↔ a = 0
+  have hm : (orbit P a).toMeasure = Measure.dirac (shift a (0 : PathR)) := by
+    simp only [orbit, ProbabilityMeasure.toMeasure_map]
+    exact Measure.map_dirac' (meas_shift a) _
+  constructor
+  · intro h'
+    have hp : shift a (0 : PathR) = 0 :=
+      injective_dirac (hm.symm.trans (congrArg ProbabilityMeasure.toMeasure h'))
+    simpa using congrArg (fun x : PathR => x (0 : Time)) hp
+  · rintro rfl
     apply ProbabilityMeasure.toMeasure_injective
-    simp only [orbit, ProbabilityMeasure.toMeasure_map, Measure.map_map (sm (-a)) (sm a)]
-    have iden : shift (-a) ∘ shift a = id := funext (undo a)
-    rw [iden, Measure.map_id]
-  exact eq ▸ transport (orbit P a) (-a) h
+    rw [hm]
+    exact congrArg Measure.dirac (by ext t; simp)
 
-end
-end OMA.S_mo_408158
+end OMA.P_mo_408158
 
-open OMA.S_mo_408158
+open OMA.P_mo_408158
 
 theorem OMA.solution : type_of% @OMA.S_mo_408158.main := by
-  let : TopologicalSpace Law := orbitTopology
-  refine ⟨⟨?_⟩, invariant, ?_⟩
-  · unfold orbitTopology
-    apply isOpen_iSup_iff.mpr
-    intro P
-    apply isOpen_coinduced.mpr
-    by_cases h : P ∈ diffusions
-    · have eq : orbit P ⁻¹' diffusionsᶜ = ∅ := by
-        ext a
-        simp [invariant, h]
-      rw [eq]
-      exact isOpen_empty
-    · have eq : orbit P ⁻¹' diffusionsᶜ = univ := by
-        ext a
-        simp [invariant, h]
-      rw [eq]
-      exact isOpen_univ
-  · let P : Law := ⟨Measure.dirac (0 : PathR), inferInstance⟩
-    refine ⟨P, fun h => not_isOpen_singleton (0 : ℝ) ?_⟩
-    unfold orbitTopology at h
-    have ho := isOpen_coinduced.mp (isOpen_iSup_iff.mp h P)
-    have eq : orbit P ⁻¹' {P} = {(0 : ℝ)} := by
+  have hinv (P : Law) (a : ℝ) : orbit P a ∈ diffusions ↔ P ∈ diffusions :=
+    ⟨fun h => orbit_inv P a ▸ transport (orbit P a) (-a) h, transport P a⟩
+  refine ⟨?_, hinv, nonopen⟩
+  apply isClosed_iSup_iff.mpr
+  intro P
+  apply isClosed_coinduced.mpr
+  by_cases h : P ∈ diffusions
+  · have heq : orbit P ⁻¹' diffusions = univ := by
       ext a
-      change orbit P a = P ↔ a = 0
-      rw [← ProbabilityMeasure.toMeasure_injective.eq_iff, orbit,
-        ProbabilityMeasure.toMeasure_map]
-      change (Measure.dirac (0 : PathR)).map (shift a) = Measure.dirac 0 ↔ a = 0
-      rw [Measure.map_dirac]
-      constructor
-      · intro he
-        by_contra hn
-        have ne : shift a 0 ≠ 0 := by
-          intro heq
-          apply hn
-          simpa [shift] using congrArg (fun x : PathR => x 0) heq
-        have he' := congrArg (fun μ : Measure PathR => μ {0}) he
-        simp [ne] at he'
-      · rintro rfl
-        simp [shift]
-    rwa [eq] at ho
+      simp [(hinv P a).2 h]
+    rw [heq]
+    exact isClosed_univ
+  · have heq : orbit P ⁻¹' diffusions = ∅ := by
+      ext a
+      simp [hinv, h]
+    rw [heq]
+    exact isClosed_empty

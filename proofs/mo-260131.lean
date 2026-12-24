@@ -1,124 +1,82 @@
 import OMAStatements.S_mo_260131
+import Mathlib
 
-open OMA.S_mo_260131
-
-namespace OMA.P_mo_260131
-
-def LL : (ℤ × ℤ) →ₗ[ℤ] Mat where
-  toFun p := !![(p.1 : ℚ), (p.2 : ℚ); 2 * (p.2 : ℚ), (p.1 : ℚ)]
-  map_add' x y := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp <;> ring
-  map_smul' c x := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp <;> ring
-
-lemma LL_apply (a b : ℤ) : LL (a, b) = !![(a : ℚ), (b : ℚ); 2 * (b : ℚ), (a : ℚ)] := rfl
-
-lemma LL_det (a b : ℤ) : (LL (a, b)).det = (a : ℚ) ^ 2 - 2 * (b : ℚ) ^ 2 := by
-  rw [LL_apply, Matrix.det_fin_two_of]
-  ring
-
-lemma LL_inj : Function.Injective LL := by
-  rintro ⟨a, b⟩ ⟨c, d⟩ h
-  have h1 := congrArg (fun A : Mat => A 0 0) h
-  have h2 := congrArg (fun A : Mat => A 0 1) h
-  simp [LL_apply] at h1 h2
-  simp [h1, h2]
-
-lemma no_sqrt2 (q : ℚ) : q ^ 2 ≠ 2 := by
-  intro hq
-  apply irrational_sqrt_two
-  refine ⟨|q|, ?_⟩
-  have h : ((q : ℝ)) ^ 2 = 2 := by exact_mod_cast hq
-  rw [← h, Real.sqrt_sq_eq_abs]
-  push_cast
-  rfl
-
-lemma det_ne (a b : ℤ) (hab : (a, b) ≠ 0) : (a : ℚ) ^ 2 - 2 * (b : ℚ) ^ 2 ≠ 0 := by
-  intro h
-  by_cases hb : b = 0
-  · subst hb
-    have : (a : ℚ) = 0 := by
-      have : (a : ℚ) ^ 2 = 0 := by simpa using h
-      exact pow_eq_zero_iff (n := 2) (by norm_num) |>.mp this
-    have ha : a = 0 := by exact_mod_cast this
-    exact hab (by simp [ha])
-  · have hb' : (b : ℚ) ≠ 0 := by exact_mod_cast hb
-    apply no_sqrt2 ((a : ℚ) / b)
-    rw [div_pow]
-    field_simp
-    linarith
-
-def seq : ℕ → ℤ × ℤ
+def Hpell : ℕ → ℤ × ℤ
   | 0 => (1, 0)
-  | n + 1 => ((seq n).1 + 2 * (seq n).2, (seq n).1 + (seq n).2)
+  | n + 1 => (3 * (Hpell n).1 + 4 * (Hpell n).2, 2 * (Hpell n).1 + 3 * (Hpell n).2)
 
-lemma seq_prop (n : ℕ) : ((seq n).1 ^ 2 - 2 * (seq n).2 ^ 2 = 1 ∨
-    (seq n).1 ^ 2 - 2 * (seq n).2 ^ 2 = -1) ∧ 0 < (seq n).1 ∧ 0 ≤ (seq n).2 := by
+theorem Hpell_norm (n : ℕ) : (Hpell n).1 ^ 2 - 2 * (Hpell n).2 ^ 2 = 1 := by
   induction n with
-  | zero => simp [seq]
-  | succ n ih =>
-    obtain ⟨h1, h2, h3⟩ := ih
-    simp only [seq]
-    refine ⟨?_, by omega, by omega⟩
-    rcases h1 with h | h
-    · right; linear_combination (-1 : ℤ) * h
-    · left; linear_combination (-1 : ℤ) * h
+  | zero => simp [Hpell]
+  | succ n ih => simp only [Hpell]; nlinarith [ih]
 
-lemma seq_strict : StrictMono (fun n => (seq n).1 + (seq n).2) := by
+theorem Hpell_pos (n : ℕ) : 1 ≤ (Hpell n).1 ∧ 0 ≤ (Hpell n).2 := by
+  induction n with
+  | zero => simp [Hpell]
+  | succ n ih => simp only [Hpell]; constructor <;> linarith [ih.1, ih.2]
+
+theorem Hpell_mono : StrictMono (fun n => (Hpell n).1) := by
   apply strictMono_nat_of_lt_succ
   intro n
-  obtain ⟨_, h2, h3⟩ := seq_prop n
-  simp only [seq]
-  omega
+  simp only [Hpell]
+  linarith [(Hpell_pos n).1, (Hpell_pos n).2]
 
-lemma seq_inj : Function.Injective seq := by
-  intro m n h
-  apply seq_strict.injective
-  simp [h]
+theorem Hsq2 (x y : ℤ) (h : (x : ℚ) ^ 2 - 2 * (y : ℚ) ^ 2 = 0) : x = 0 ∧ y = 0 := by
+  by_cases hy : y = 0
+  · subst hy; simp at h; exact ⟨h, rfl⟩
+  · exfalso
+    have hyq : (y : ℚ) ≠ 0 := by exact_mod_cast hy
+    have h2 : ((x : ℚ) / y) ^ 2 = 2 := by field_simp; linarith
+    have h3 : Real.sqrt 2 = ((|(x : ℚ) / y| : ℚ) : ℝ) := by
+      have h4 : (((x : ℚ) / y : ℚ) : ℝ) ^ 2 = 2 := by exact_mod_cast h2
+      rw [← h4, Real.sqrt_sq_eq_abs, Rat.cast_abs]
+    exact irrational_sqrt_two.ne_rat _ h3
 
-end OMA.P_mo_260131
+def HL : (ℤ × ℤ) →ₗ[ℤ] Matrix (Fin 2) (Fin 2) ℚ where
+  toFun p := !![(p.1 : ℚ), 2 * (p.2 : ℚ); (p.2 : ℚ), (p.1 : ℚ)]
+  map_add' p q := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp <;> ring
+  map_smul' c p := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp <;> ring
 
-open OMA.P_mo_260131 in
+theorem HL_det (p : ℤ × ℤ) : (HL p).det = (p.1 : ℚ) ^ 2 - 2 * (p.2 : ℚ) ^ 2 := by
+  simp [HL, Matrix.det_fin_two]; ring
+
+theorem HL_inj : Function.Injective HL := by
+  intro p q h
+  have h1 := congrFun (congrFun h 0) 0
+  have h2 := congrFun (congrFun h 1) 0
+  simp [HL] at h1 h2
+  exact Prod.ext h1 h2
+
 theorem OMA.solution : type_of% @OMA.S_mo_260131.main := by
-  refine ⟨LL, LL_inj, ?_, ?_⟩
-  · rintro A ⟨⟨a, b⟩, rfl⟩ hA
-    rw [LL_det]
-    apply det_ne
-    rintro h
+  refine ⟨HL, HL_inj, ?_, ?_⟩
+  · rintro A ⟨p, rfl⟩ hA hd
+    rw [HL_det] at hd
+    obtain ⟨h1, h2⟩ := Hsq2 _ _ hd
     apply hA
-    rw [h, map_zero]
+    have : p = 0 := Prod.ext h1 h2
+    rw [this, map_zero]
   · intro s hs
-    have hmem : ∀ n, LL (seq n) ∈ LinearMap.range LL ∧ LL (seq n) ≠ 0 := by
-      intro n
-      refine ⟨⟨seq n, rfl⟩, ?_⟩
-      intro h0
-      have : seq n = 0 := LL_inj (by rw [h0, map_zero])
-      have := (seq_prop n).2.1
-      simp_all
-    let g : ℕ → {A : Mat // A ∈ LinearMap.range LL ∧ A ≠ 0} := fun n => ⟨LL (seq n), hmem n⟩
-    have hg : Function.Injective g := by
-      intro m n h
-      apply seq_inj
-      apply LL_inj
-      exact congrArg Subtype.val h
-    have hs2 := hs.comp_injective hg
-    have hval : ∀ n, ((|(g n).val.det| : ℚ) : ℂ) ^ (-s) = 1 := by
-      intro n
-      have hd : |(g n).val.det| = 1 := by
-        show |(LL (seq n)).det| = 1
-        have hp := (seq_prop n).1
-        rw [show seq n = ((seq n).1, (seq n).2) from rfl, LL_det]
-        rcases hp with h | h
-        · have h' : ((seq n).1 : ℚ) ^ 2 - 2 * ((seq n).2 : ℚ) ^ 2 = 1 := by exact_mod_cast h
-          rw [h']
-          simp
-        · have h' : ((seq n).1 : ℚ) ^ 2 - 2 * ((seq n).2 : ℚ) ^ 2 = -1 := by exact_mod_cast h
-          rw [h']
-          norm_num
-      rw [hd]
+    have ht := hs.tendsto_cofinite_zero
+    have hev := ht.eventually (Metric.ball_mem_nhds (0 : ℂ) one_pos)
+    rw [Filter.eventually_cofinite] at hev
+    apply Set.not_infinite.mpr hev
+    have hne : ∀ n, HL (Hpell n) ≠ 0 := by
+      intro n h
+      have := congrFun (congrFun h 0) 0
+      simp [HL] at this
+      have := (Hpell_pos n).1
+      omega
+    let φ : ℕ → {A : Matrix (Fin 2) (Fin 2) ℚ // A ∈ LinearMap.range HL ∧ A ≠ 0} :=
+      fun n => ⟨HL (Hpell n), ⟨Hpell n, rfl⟩, hne n⟩
+    refine Set.infinite_of_injective_forall_mem (f := φ) ?_ ?_
+    · intro m n h
+      have h' : HL (Hpell m) = HL (Hpell n) := congrArg Subtype.val h
+      exact Hpell_mono.injective (congrArg Prod.fst (HL_inj h'))
+    · intro n
+      simp only [Set.mem_setOf_eq, φ, HL_det]
+      have hn := Hpell_norm n
+      have : ((Hpell n).1 : ℚ) ^ 2 - 2 * ((Hpell n).2 : ℚ) ^ 2 = 1 := by exact_mod_cast hn
+      rw [this]
       simp
-    have ht := hs2.tendsto_atTop_zero
-    simp only [Function.comp_def, hval] at ht
-    exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds ht)

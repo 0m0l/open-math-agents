@@ -1,253 +1,178 @@
 import OMAStatements.S_mo_265995
-import Mathlib
+
+namespace OMA.Sol_mo_265995
+
 open OMA.S_mo_265995
 
-theorem OMA.S_mo_265995.degι (H : HyperellipticG2) (P : H.Pt) : H.deg (iota H P) = 0 := by
-  rw [iota, H.deg_add, H.deg_neg, H.deg_cls, H.deg_cls]; ring
+private lemma add_zero (H : HyperellipticG2) (a : H.Pic) : H.add a H.zero = a := by
+  rw [H.add_comm, H.zero_add]
 
-theorem OMA.S_mo_265995.negι (H : HyperellipticG2) (P : H.Pt) :
+private lemma neg_add (H : HyperellipticG2) (a : H.Pic) : H.add (H.neg a) a = H.zero := by
+  rw [H.add_comm, H.add_neg]
+
+private lemma add_four (H : HyperellipticG2) (a b c d : H.Pic) :
+    H.add (H.add a b) (H.add c d) = H.add (H.add a c) (H.add b d) := by
+  simp only [H.add_assoc]
+  rw [← H.add_assoc b c d, H.add_comm b c, H.add_assoc c b d]
+
+private lemma add_left_cancel (H : HyperellipticG2) {a b c : H.Pic}
+    (h : H.add a b = H.add a c) : b = c := by
+  have h' := congrArg (H.add (H.neg a)) h
+  simpa only [← H.add_assoc, neg_add, H.zero_add] using h'
+
+private lemma add_right_cancel (H : HyperellipticG2) {a b c : H.Pic}
+    (h : H.add a c = H.add b c) : a = b := by
+  rw [H.add_comm a c, H.add_comm b c] at h
+  exact add_left_cancel H h
+
+private lemma neg_neg (H : HyperellipticG2) (a : H.Pic) : H.neg (H.neg a) = a := by
+  apply add_left_cancel H (a := H.neg a)
+  rw [H.add_neg, neg_add]
+
+private lemma neg_add_distrib (H : HyperellipticG2) (a b : H.Pic) :
+    H.neg (H.add a b) = H.add (H.neg a) (H.neg b) := by
+  apply add_left_cancel H (a := H.add a b)
+  rw [H.add_neg, add_four H, H.add_neg a, H.add_neg b, H.zero_add]
+
+private lemma iota_deg (H : HyperellipticG2) (P : H.Pt) : H.deg (iota H P) = 0 := by
+  simp [iota, H.deg_add, H.deg_neg, H.deg_cls]
+
+private lemma iota_infty (H : HyperellipticG2) : iota H H.infty = H.zero :=
+  H.add_neg (H.cls H.infty)
+
+private lemma iota_inj (H : HyperellipticG2) {P₁ P₂ : H.Pt} (h : iota H P₁ = iota H P₂) :
+    P₁ = P₂ :=
+  H.cls_inj P₁ P₂ (add_right_cancel H h)
+
+private lemma neg_iota (H : HyperellipticG2) (P : H.Pt) :
     H.neg (iota H P) = iota H (H.τ P) := by
-  let G : AddCommGroup H.Pic :=
-    { add := H.add, zero := H.zero, neg := H.neg, add_assoc := H.add_assoc,
-      zero_add := H.zero_add,
-      add_zero := fun a => (H.add_comm a H.zero).trans (H.zero_add a),
-      neg_add_cancel := fun a => (H.add_comm (H.neg a) a).trans (H.add_neg a),
-      add_comm := H.add_comm,
-      nsmul := fun n a => @Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) n,
-      nsmul_zero := fun _ => rfl, nsmul_succ := fun _ _ => rfl,
-      zsmul := fun z a => match z with
-        | Int.ofNat n => @Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) n
-        | Int.negSucc n => H.neg (@Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) (n + 1)),
-      zsmul_zero' := fun _ => rfl, zsmul_succ' := fun _ _ => rfl, zsmul_neg' := fun _ _ => rfl }
-  have e1 : ∀ a b, H.add a b = a + b := fun _ _ => rfl
-  have e2 : ∀ a, H.neg a = -a := fun _ => rfl
-  have e0 : H.zero = 0 := rfl
-  have hr : ∀ P, H.cls P + H.cls (H.τ P) = H.cls H.infty + H.cls H.infty := H.hyper_rel
-  simp only [iota, e1, e2]
-  have key : -(H.cls P + -H.cls H.infty) - (H.cls (H.τ P) + -H.cls H.infty) =
-      -(H.cls P + H.cls (H.τ P) - (H.cls H.infty + H.cls H.infty)) := by abel
-  rw [sub_eq_zero.mpr (hr P), neg_zero, sub_eq_zero] at key
-  exact key
+  apply add_left_cancel H (a := iota H P)
+  rw [H.add_neg]
+  unfold iota
+  rw [add_four H, H.hyper_rel P, add_four H, H.add_neg, H.zero_add]
 
-theorem OMA.S_mo_265995.mem_a (H : HyperellipticG2) (Q₁ Q₂ : H.Pt) (hQ : Q₁ ≠ H.τ Q₂) (P : H.Pt) :
+private lemma inTheta_iff_neg (H : HyperellipticG2) (x : H.Pic) :
+    InTheta H x ↔ InTheta H (H.neg x) := by
+  constructor
+  · rintro ⟨R, rfl⟩
+    exact ⟨H.τ R, neg_iota H R⟩
+  · rintro ⟨R, hR⟩
+    refine ⟨H.τ R, ?_⟩
+    have h := congrArg H.neg hR
+    rw [neg_neg, neg_iota] at h
+    exact h
+
+private lemma shift_add_canonical (H : HyperellipticG2) (A B : H.Pt) :
+    H.add (deg2Shift H A B) (canonicalClass H) = H.add (H.cls A) (H.cls B) := by
+  unfold deg2Shift iota canonicalClass
+  rw [add_four H (H.cls A) (H.neg (H.cls H.infty)) (H.cls B), H.add_assoc]
+  rw [add_four H (H.neg (H.cls H.infty)) (H.neg (H.cls H.infty)) (H.cls H.infty),
+    neg_add, H.zero_add, add_zero]
+
+private lemma neg_shift (H : HyperellipticG2) (A B : H.Pt) :
+    H.neg (deg2Shift H A B) = deg2Shift H (H.τ A) (H.τ B) := by
+  simp only [deg2Shift, neg_add_distrib, neg_iota]
+
+private lemma inTranslateTheta_deg2Shift (H : HyperellipticG2) (Q₁ Q₂ : H.Pt)
+    (hQ : Q₁ ≠ H.τ Q₂) (P : H.Pt) :
     InTranslateTheta H (deg2Shift H Q₁ Q₂) (iota H P) ↔ P = Q₁ ∨ P = Q₂ := by
-  let G : AddCommGroup H.Pic :=
-    { add := H.add, zero := H.zero, neg := H.neg, add_assoc := H.add_assoc,
-      zero_add := H.zero_add,
-      add_zero := fun a => (H.add_comm a H.zero).trans (H.zero_add a),
-      neg_add_cancel := fun a => (H.add_comm (H.neg a) a).trans (H.add_neg a),
-      add_comm := H.add_comm,
-      nsmul := fun n a => @Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) n,
-      nsmul_zero := fun _ => rfl, nsmul_succ := fun _ _ => rfl,
-      zsmul := fun z a => match z with
-        | Int.ofNat n => @Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) n
-        | Int.negSucc n => H.neg (@Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) (n + 1)),
-      zsmul_zero' := fun _ => rfl, zsmul_succ' := fun _ _ => rfl, zsmul_neg' := fun _ _ => rfl }
-  have e1 : ∀ a b, H.add a b = a + b := fun _ _ => rfl
-  have e2 : ∀ a, H.neg a = -a := fun _ => rfl
-  have e0 : H.zero = 0 := rfl
-  have hr : ∀ P, H.cls P + H.cls (H.τ P) = H.cls H.infty + H.cls H.infty := H.hyper_rel
-  have du : ∀ P₁ P₂ R₁ R₂ : H.Pt, R₁ ≠ H.τ R₂ → H.cls P₁ + H.cls P₂ = H.cls R₁ + H.cls R₂ →
-      (P₁ = R₁ ∧ P₂ = R₂) ∨ (P₁ = R₂ ∧ P₂ = R₁) := H.deg2_unique
-  simp only [InTranslateTheta, deg2Shift, iota, e1, e2]
   constructor
   · rintro ⟨R, hR⟩
-    have key : H.cls P + H.cls (H.τ R) - (H.cls Q₁ + H.cls Q₂) =
-        (H.cls P + -H.cls H.infty - (H.cls R + -H.cls H.infty +
-          (H.cls Q₁ + -H.cls H.infty + (H.cls Q₂ + -H.cls H.infty)))) +
-        (H.cls R + H.cls (H.τ R) - (H.cls H.infty + H.cls H.infty)) := by abel
-    rw [sub_eq_zero.mpr hR, sub_eq_zero.mpr (hr R), add_zero, sub_eq_zero] at key
-    rcases du _ _ _ _ hQ key with ⟨h1, _⟩ | ⟨h1, _⟩
-    · exact Or.inl h1
-    · exact Or.inr h1
-  · rintro (rfl | rfl)
-    · refine ⟨H.τ Q₂, ?_⟩
-      have key : H.cls P + -H.cls H.infty - (H.cls (H.τ Q₂) + -H.cls H.infty +
-          (H.cls P + -H.cls H.infty + (H.cls Q₂ + -H.cls H.infty))) =
-          -(H.cls Q₂ + H.cls (H.τ Q₂) - (H.cls H.infty + H.cls H.infty)) := by abel
-      rw [sub_eq_zero.mpr (hr Q₂), neg_zero, sub_eq_zero] at key
-      exact key
-    · refine ⟨H.τ Q₁, ?_⟩
-      have key : H.cls P + -H.cls H.infty - (H.cls (H.τ Q₁) + -H.cls H.infty +
-          (H.cls Q₁ + -H.cls H.infty + (H.cls P + -H.cls H.infty))) =
-          -(H.cls Q₁ + H.cls (H.τ Q₁) - (H.cls H.infty + H.cls H.infty)) := by abel
-      rw [sub_eq_zero.mpr (hr Q₁), neg_zero, sub_eq_zero] at key
-      exact key
+    have h : deg2Shift H P (H.τ R) = deg2Shift H Q₁ Q₂ := by
+      apply add_right_cancel H (c := iota H R)
+      unfold deg2Shift at ⊢ hR
+      rw [← neg_iota, H.add_assoc, neg_add, add_zero,
+        H.add_comm (H.add (iota H Q₁) (iota H Q₂))]
+      exact hR
+    have h' := congrArg (fun z => H.add z (canonicalClass H)) h
+    simp only [shift_add_canonical] at h'
+    rcases H.deg2_unique P (H.τ R) Q₁ Q₂ hQ h' with ⟨hP, _⟩ | ⟨hP, _⟩
+    · exact Or.inl hP
+    · exact Or.inr hP
+  · rintro (h | h)
+    · subst P
+      refine ⟨H.τ Q₂, ?_⟩
+      unfold deg2Shift
+      rw [← neg_iota, H.add_comm (iota H Q₁) (iota H Q₂), ← H.add_assoc,
+        neg_add, H.zero_add]
+    · subst P
+      refine ⟨H.τ Q₁, ?_⟩
+      unfold deg2Shift
+      rw [← neg_iota, ← H.add_assoc, neg_add, H.zero_add]
 
-theorem OMA.S_mo_265995.a_ne (H : HyperellipticG2) (Q₁ Q₂ : H.Pt) (hQ : Q₁ ≠ H.τ Q₂) :
-    deg2Shift H Q₁ Q₂ ≠ H.zero := by
-  let G : AddCommGroup H.Pic :=
-    { add := H.add, zero := H.zero, neg := H.neg, add_assoc := H.add_assoc,
-      zero_add := H.zero_add,
-      add_zero := fun a => (H.add_comm a H.zero).trans (H.zero_add a),
-      neg_add_cancel := fun a => (H.add_comm (H.neg a) a).trans (H.add_neg a),
-      add_comm := H.add_comm,
-      nsmul := fun n a => @Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) n,
-      nsmul_zero := fun _ => rfl, nsmul_succ := fun _ _ => rfl,
-      zsmul := fun z a => match z with
-        | Int.ofNat n => @Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) n
-        | Int.negSucc n => H.neg (@Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) (n + 1)),
-      zsmul_zero' := fun _ => rfl, zsmul_succ' := fun _ _ => rfl, zsmul_neg' := fun _ _ => rfl }
-  have e1 : ∀ a b, H.add a b = a + b := fun _ _ => rfl
-  have e2 : ∀ a, H.neg a = -a := fun _ => rfl
-  have e0 : H.zero = 0 := rfl
-  have hr : ∀ P, H.cls P + H.cls (H.τ P) = H.cls H.infty + H.cls H.infty := H.hyper_rel
-  intro h
-  simp only [deg2Shift, iota, e1, e2, e0] at h
-  have key : H.cls H.infty + H.cls H.infty - (H.cls Q₁ + H.cls Q₂) =
-      -(H.cls Q₁ + -H.cls H.infty + (H.cls Q₂ + -H.cls H.infty)) := by abel
-  rw [h, neg_zero, sub_eq_zero] at key
-  rcases H.deg2_unique _ _ _ _ hQ key with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · apply hQ; rw [← h1, ← h2, H.τ_infty]
-  · apply hQ; rw [← h1, ← h2, H.τ_infty]
+private lemma inTranslateTheta_iota (H : HyperellipticG2) (Q P : H.Pt)
+    (hQ : Q ≠ H.infty) :
+    InTranslateTheta H (iota H Q) (iota H P) ↔ P = Q ∨ P = H.infty := by
+  have h : Q ≠ H.τ H.infty := by simpa only [H.τ_infty] using hQ
+  simpa only [deg2Shift, iota_infty, add_zero] using
+    inTranslateTheta_deg2Shift H Q H.infty h P
 
-theorem OMA.S_mo_265995.neg_a (H : HyperellipticG2) (Q₁ Q₂ : H.Pt) :
-    H.neg (deg2Shift H Q₁ Q₂) = deg2Shift H (H.τ Q₁) (H.τ Q₂) := by
-  let G : AddCommGroup H.Pic :=
-    { add := H.add, zero := H.zero, neg := H.neg, add_assoc := H.add_assoc,
-      zero_add := H.zero_add,
-      add_zero := fun a => (H.add_comm a H.zero).trans (H.zero_add a),
-      neg_add_cancel := fun a => (H.add_comm (H.neg a) a).trans (H.add_neg a),
-      add_comm := H.add_comm,
-      nsmul := fun n a => @Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) n,
-      nsmul_zero := fun _ => rfl, nsmul_succ := fun _ _ => rfl,
-      zsmul := fun z a => match z with
-        | Int.ofNat n => @Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) n
-        | Int.negSucc n => H.neg (@Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) (n + 1)),
-      zsmul_zero' := fun _ => rfl, zsmul_succ' := fun _ _ => rfl, zsmul_neg' := fun _ _ => rfl }
-  have e1 : ∀ a b, H.add a b = a + b := fun _ _ => rfl
-  have e2 : ∀ a, H.neg a = -a := fun _ => rfl
-  have e0 : H.zero = 0 := rfl
-  have hr : ∀ P, H.cls P + H.cls (H.τ P) = H.cls H.infty + H.cls H.infty := H.hyper_rel
-  have nι : ∀ P, -(iota H P) = iota H (H.τ P) := OMA.S_mo_265995.negι H
-  show -(iota H Q₁ + iota H Q₂) = iota H (H.τ Q₁) + iota H (H.τ Q₂)
-  rw [neg_add, nι, nι]
+private lemma part1_proof : Part1 := by
+  intro H
+  exact ⟨iota_deg H, iota_infty H, fun _ _ h => iota_inj H h,
+    neg_iota H, inTheta_iff_neg H⟩
 
-theorem OMA.S_mo_265995.ι_shift (H : HyperellipticG2) (Q : H.Pt) :
-    iota H Q = deg2Shift H Q H.infty := by
-  let G : AddCommGroup H.Pic :=
-    { add := H.add, zero := H.zero, neg := H.neg, add_assoc := H.add_assoc,
-      zero_add := H.zero_add,
-      add_zero := fun a => (H.add_comm a H.zero).trans (H.zero_add a),
-      neg_add_cancel := fun a => (H.add_comm (H.neg a) a).trans (H.add_neg a),
-      add_comm := H.add_comm,
-      nsmul := fun n a => @Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) n,
-      nsmul_zero := fun _ => rfl, nsmul_succ := fun _ _ => rfl,
-      zsmul := fun z a => match z with
-        | Int.ofNat n => @Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) n
-        | Int.negSucc n => H.neg (@Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) (n + 1)),
-      zsmul_zero' := fun _ => rfl, zsmul_succ' := fun _ _ => rfl, zsmul_neg' := fun _ _ => rfl }
-  have e1 : ∀ a b, H.add a b = a + b := fun _ _ => rfl
-  have e2 : ∀ a, H.neg a = -a := fun _ => rfl
-  have e0 : H.zero = 0 := rfl
-  have hr : ∀ P, H.cls P + H.cls (H.τ P) = H.cls H.infty + H.cls H.infty := H.hyper_rel
-  show iota H Q = iota H Q + iota H H.infty
-  rw [show iota H H.infty = 0 from H.add_neg _, add_zero]
+private lemma part2_proof : Part2 := by
+  intro H Q₁ Q₂ hQ
+  refine ⟨?_, ?_, neg_shift H Q₁ Q₂, inTranslateTheta_deg2Shift H Q₁ Q₂ hQ, ?_, ?_⟩
+  · simp [deg2Shift, H.deg_add, iota_deg]
+  · intro ha
+    have h : iota H Q₁ = H.neg (iota H Q₂) := by
+      apply add_right_cancel H (c := iota H Q₂)
+      rw [neg_add]
+      exact ha
+    rw [neg_iota] at h
+    exact hQ (iota_inj H h)
+  · rw [neg_shift]
+    have hτ : H.τ Q₁ ≠ H.τ (H.τ Q₂) := by
+      intro h
+      apply hQ
+      simpa only [H.τ_invol] using congrArg H.τ h
+    exact inTranslateTheta_deg2Shift H (H.τ Q₁) (H.τ Q₂) hτ
+  · intro Q hQinfty
+    have hτ : H.τ Q ≠ H.infty := by
+      intro h
+      apply hQinfty
+      simpa only [H.τ_invol, H.τ_infty] using congrArg H.τ h
+    refine ⟨fun P => inTranslateTheta_iota H Q P hQinfty, ?_⟩
+    rw [neg_iota]
+    exact fun P => inTranslateTheta_iota H (H.τ Q) P hτ
 
-theorem OMA.S_mo_265995.sumK (H : HyperellipticG2) (Q₁ Q₂ : H.Pt) :
+private lemma pull_deg (H : HyperellipticG2) (Q₁ Q₂ : H.Pt) :
+    H.deg (pullTranslateClass H Q₁ Q₂) = 2 := by
+  simp [pullTranslateClass, H.deg_add, H.deg_cls]
+
+private lemma canonical_deg (H : HyperellipticG2) : H.deg (canonicalClass H) = 2 :=
+  pull_deg H H.infty H.infty
+
+private lemma pullTranslate_sum (H : HyperellipticG2) (Q₁ Q₂ : H.Pt) :
     H.add (pullTranslateClass H Q₁ Q₂) (pullTranslateClass H (H.τ Q₁) (H.τ Q₂)) =
       H.add (canonicalClass H) (canonicalClass H) := by
-  let G : AddCommGroup H.Pic :=
-    { add := H.add, zero := H.zero, neg := H.neg, add_assoc := H.add_assoc,
-      zero_add := H.zero_add,
-      add_zero := fun a => (H.add_comm a H.zero).trans (H.zero_add a),
-      neg_add_cancel := fun a => (H.add_comm (H.neg a) a).trans (H.add_neg a),
-      add_comm := H.add_comm,
-      nsmul := fun n a => @Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) n,
-      nsmul_zero := fun _ => rfl, nsmul_succ := fun _ _ => rfl,
-      zsmul := fun z a => match z with
-        | Int.ofNat n => @Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) n
-        | Int.negSucc n => H.neg (@Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) (n + 1)),
-      zsmul_zero' := fun _ => rfl, zsmul_succ' := fun _ _ => rfl, zsmul_neg' := fun _ _ => rfl }
-  have e1 : ∀ a b, H.add a b = a + b := fun _ _ => rfl
-  have e2 : ∀ a, H.neg a = -a := fun _ => rfl
-  have e0 : H.zero = 0 := rfl
-  have hr : ∀ P, H.cls P + H.cls (H.τ P) = H.cls H.infty + H.cls H.infty := H.hyper_rel
-  simp only [pullTranslateClass, canonicalClass, e1]
-  have key : H.cls Q₁ + H.cls Q₂ + (H.cls (H.τ Q₁) + H.cls (H.τ Q₂)) -
-      (H.cls H.infty + H.cls H.infty + (H.cls H.infty + H.cls H.infty)) =
-      (H.cls Q₁ + H.cls (H.τ Q₁) - (H.cls H.infty + H.cls H.infty)) +
-      (H.cls Q₂ + H.cls (H.τ Q₂) - (H.cls H.infty + H.cls H.infty)) := by abel
-  rw [sub_eq_zero.mpr (hr Q₁), sub_eq_zero.mpr (hr Q₂), add_zero, sub_eq_zero] at key
-  exact key
+  unfold pullTranslateClass canonicalClass
+  rw [add_four H, H.hyper_rel Q₁, H.hyper_rel Q₂]
 
-theorem OMA.S_mo_265995.tors (H : HyperellipticG2) (D K : H.Pic) (h : H.add D D = H.add K K) :
-    H.add (H.add D (H.neg K)) (H.add D (H.neg K)) = H.zero := by
-  let G : AddCommGroup H.Pic :=
-    { add := H.add, zero := H.zero, neg := H.neg, add_assoc := H.add_assoc,
-      zero_add := H.zero_add,
-      add_zero := fun a => (H.add_comm a H.zero).trans (H.zero_add a),
-      neg_add_cancel := fun a => (H.add_comm (H.neg a) a).trans (H.add_neg a),
-      add_comm := H.add_comm,
-      nsmul := fun n a => @Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) n,
-      nsmul_zero := fun _ => rfl, nsmul_succ := fun _ _ => rfl,
-      zsmul := fun z a => match z with
-        | Int.ofNat n => @Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) n
-        | Int.negSucc n => H.neg (@Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) (n + 1)),
-      zsmul_zero' := fun _ => rfl, zsmul_succ' := fun _ _ => rfl, zsmul_neg' := fun _ _ => rfl }
-  have e1 : ∀ a b, H.add a b = a + b := fun _ _ => rfl
-  have e2 : ∀ a, H.neg a = -a := fun _ => rfl
-  have e0 : H.zero = 0 := rfl
-  have hr : ∀ P, H.cls P + H.cls (H.τ P) = H.cls H.infty + H.cls H.infty := H.hyper_rel
-  simp only [e1, e2, e0] at h ⊢
-  have key : D + -K + (D + -K) = (D + D) - (K + K) := by abel
-  rw [key, h, sub_self]
+private lemma part3_proof : Part3 := by
+  intro H Q₁ Q₂
+  refine ⟨pull_deg H Q₁ Q₂, pull_deg H (H.τ Q₁) (H.τ Q₂),
+    pullTranslate_sum H Q₁ Q₂, ?_⟩
+  intro D hD
+  rw [pullTranslate_sum] at hD
+  have hdeg := congrArg H.deg hD
+  simp only [H.deg_add, canonical_deg] at hdeg
+  refine ⟨by omega, ?_⟩
+  rw [add_four H, ← neg_add_distrib, hD, H.add_neg]
 
-/-- Make Pic an additive group from the given axioms; the hyperelliptic relation
-c(R)+c(τR)=2c(∞) turns ι(P) ∈ Θ_a into c(P)+c(τR)=c(Q₁)+c(Q₂), so uniqueness of degree-2
-divisors gives Θ ∩ Θ_a; the remaining parts are group identities and degree counts. -/
-theorem OMA.solution : type_of% @OMA.S_mo_265995.main := by
-  refine ⟨fun H => ⟨OMA.S_mo_265995.degι H, H.add_neg _, fun P₁ P₂ h => ?_,
-    OMA.S_mo_265995.negι H, fun x => ?_⟩, fun H Q₁ Q₂ hQ => ?_, fun H Q₁ Q₂ => ?_, ?_⟩
-  · have h' : H.add (H.cls P₁) (H.neg (H.cls H.infty)) = H.add (H.cls P₂) (H.neg (H.cls H.infty)) := h
-    have := congrArg (fun z => H.add z (H.cls H.infty)) h'
-    simp only [H.add_assoc] at this
-    rw [H.add_comm (H.neg _) _, H.add_neg, H.add_comm _ H.zero, H.zero_add, H.add_comm _ H.zero,
-      H.zero_add] at this
-    exact H.cls_inj _ _ this
-  · constructor
-    · rintro ⟨R, rfl⟩
-      exact ⟨H.τ R, OMA.S_mo_265995.negι H R⟩
-    · rintro ⟨R, hR⟩
-      refine ⟨H.τ R, ?_⟩
-      rw [← OMA.S_mo_265995.negι H R, ← hR]
-      let G : AddCommGroup H.Pic :=
-        { add := H.add, zero := H.zero, neg := H.neg, add_assoc := H.add_assoc,
-          zero_add := H.zero_add,
-          add_zero := fun a => (H.add_comm a H.zero).trans (H.zero_add a),
-          neg_add_cancel := fun a => (H.add_comm (H.neg a) a).trans (H.add_neg a),
-          add_comm := H.add_comm,
-          nsmul := fun n a => @Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) n,
-          nsmul_zero := fun _ => rfl, nsmul_succ := fun _ _ => rfl,
-          zsmul := fun z a => match z with
-            | Int.ofNat n => @Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) n
-            | Int.negSucc n => H.neg (@Nat.rec (fun _ => H.Pic) H.zero (fun _ acc => H.add acc a) (n + 1)),
-          zsmul_zero' := fun _ => rfl, zsmul_succ' := fun _ _ => rfl, zsmul_neg' := fun _ _ => rfl }
-      have e1 : ∀ a b, H.add a b = a + b := fun _ _ => rfl
-      have e2 : ∀ a, H.neg a = -a := fun _ => rfl
-      have e0 : H.zero = 0 := rfl
-      have hr : ∀ P, H.cls P + H.cls (H.τ P) = H.cls H.infty + H.cls H.infty := H.hyper_rel
-      simp only [e2]
-      exact (neg_neg x).symm
-  · dsimp only
-    have hQ' : H.τ Q₁ ≠ H.τ (H.τ Q₂) := by
-      rw [H.τ_invol]; intro h; apply hQ; rw [← h, H.τ_invol]
-    refine ⟨by rw [deg2Shift, H.deg_add, OMA.S_mo_265995.degι, OMA.S_mo_265995.degι]; rfl,
-      OMA.S_mo_265995.a_ne H Q₁ Q₂ hQ, OMA.S_mo_265995.neg_a H Q₁ Q₂,
-      OMA.S_mo_265995.mem_a H Q₁ Q₂ hQ, fun P => ?_, fun Q hQi => ⟨fun P => ?_, fun P => ?_⟩⟩
-    · rw [OMA.S_mo_265995.neg_a, OMA.S_mo_265995.mem_a H _ _ hQ' P]
-    · rw [OMA.S_mo_265995.ι_shift H Q]
-      exact OMA.S_mo_265995.mem_a H Q H.infty (by rw [H.τ_infty]; exact hQi) P
-    · rw [OMA.S_mo_265995.negι, OMA.S_mo_265995.ι_shift H (H.τ Q)]
-      refine OMA.S_mo_265995.mem_a H (H.τ Q) H.infty ?_ P
-      rw [H.τ_infty]; intro h; apply hQi; rw [← H.τ_invol Q, h, H.τ_infty]
-  · have d2 : ∀ A B : H.Pt, H.deg (pullTranslateClass H A B) = 2 := by
-      intro A B; rw [pullTranslateClass, H.deg_add, H.deg_cls, H.deg_cls]; rfl
-    refine ⟨d2 _ _, d2 _ _, OMA.S_mo_265995.sumK H Q₁ Q₂, fun D hD => ⟨?_, ?_⟩⟩
-    · have := congrArg H.deg hD
-      rw [H.deg_add, H.deg_add, d2, d2] at this
-      omega
-    · exact OMA.S_mo_265995.tors H D _ (hD.trans (OMA.S_mo_265995.sumK H Q₁ Q₂))
-  · refine ⟨fun a b h1 h2 => by omega, fun H => ⟨?_, fun Q₁ Q₂ => (OMA.S_mo_265995.sumK H Q₁ Q₂).symm⟩,
-      fun a b c h1 h2 => ⟨fun h3 => by omega, fun h3 => by omega⟩⟩
-    rw [canonicalClass, H.deg_add, H.deg_cls]; rfl
+private lemma part4_proof : Part4 := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro kJDotTheta thetaSq hAdjunction hTrivial
+    omega
+  · intro H
+    exact ⟨canonical_deg H, fun Q₁ Q₂ => (pullTranslate_sum H Q₁ Q₂).symm⟩
+  · intro degD ellD ellKsubD hRiemannRoch hDegree
+    constructor <;> intro h <;> omega
+
+end OMA.Sol_mo_265995
+
+theorem OMA.solution : type_of% @OMA.S_mo_265995.main :=
+  ⟨OMA.Sol_mo_265995.part1_proof, OMA.Sol_mo_265995.part2_proof,
+    OMA.Sol_mo_265995.part3_proof, OMA.Sol_mo_265995.part4_proof⟩

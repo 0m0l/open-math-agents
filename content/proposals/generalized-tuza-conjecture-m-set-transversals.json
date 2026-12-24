@@ -1,0 +1,19 @@
+{
+  "id": "generalized-tuza-conjecture-m-set-transversals",
+  "title": "Generalized Tuza conjecture for $m$-set transversals in $k$-uniform hypergraphs",
+  "statement": "Let $k$ and $m$ be integers with $1\\le m\\le k$. All hypergraphs here are finite, have at least one edge, and have no repeated edges. A hypergraph $H=(V,E)$ is $k$-uniform if every edge is a $k$-element subset of $V$.\n\nFor a $k$-uniform hypergraph $H=(V,E)$, let $\\nu^{(m)}(H)$ be the maximum size of a subfamily $\\mathcal F\\subseteq E$ such that every two distinct edges in $\\mathcal F$ share at most $m-1$ vertices. Let $\\tau^{(m)}(H)$ be the minimum size of a family $\\mathcal C$ of $m$-element subsets of $V$ such that every edge in $E$ contains at least one member of $\\mathcal C$.\n\nFor fixed $k$ and $m$, define\n\\[\nh(k,m)=\\sup\\left\\{\\frac{\\tau^{(m)}(H)}{\\nu^{(m)}(H)} : H \\text{ is a } k\\text{-uniform hypergraph}\\right\\}\n\\]\nand\n\\[\ng(k,m)=\\sup\\left\\{\\tau^{(m)}(G) : G \\text{ is a } k\\text{-uniform hypergraph with } \\nu^{(m)}(G)=1\\right\\}.\n\\]\nThe condition $\\nu^{(m)}(G)=1$ means that every two distinct edges of $G$ share at least $m$ vertices. Both quantities are finite and satisfy $g(k,m)\\le h(k,m)\\le\\binom{k}{m}$. The upper bound holds because the $m$-element subsets of the edges in a maximum family $\\mathcal F$ meet the covering condition.\n\nConjecture (Aharoni and Zerbib): for all integers $1\\le m\\le k$,\n\\[\nh(k,m)=g(k,m).\n\\]\nThat is, for each fixed uniformity $k$ and each $m$, the largest ratio $\\tau^{(m)}/\\nu^{(m)}$ is already attained by $k$-uniform hypergraphs with $\\nu^{(m)}=1$.\n\nSince $g(3,2)=2$, the case $k=3$, $m=2$ states that every $3$-uniform hypergraph $H$ satisfies\n\\[\n\\tau^{(2)}(H)\\le 2\\,\\nu^{(2)}(H).\n\\]\nTuza's conjecture on covering triangles in a graph is the special case in which the edges of $H$ are the vertex sets of the triangles of that graph.",
+  "why_open": "Aharoni and Zerbib posed this as Conjecture 1.4 of the cited 2016 paper, as a generalization of Tuza's conjecture. Two boundary cases are elementary. For $m=k$, both sides equal $1$. For $m=1$, both sides equal $k$: the upper bound is $\\binom{k}{1}=k$, and the complete $k$-uniform hypergraph on $2k-1$ vertices is intersecting and has covering number $k$. The substantive range is therefore $2\\le m\\le k-1$. The first such case, $k=3$ and $m=2$, asks for $\\tau^{(2)}(H)\\le 2\\nu^{(2)}(H)$ for every $3$-uniform hypergraph. It would imply Tuza's conjecture for triangles in graphs, which is itself a well-known open problem. The cited paper extends most known partial results on Tuza's conjecture to this setting and proves general bounds on the ratio $\\tau^{(m)}/\\nu^{(m)}$, but it does not prove the conjecture.",
+  "references": [
+    "https://arxiv.org/abs/1611.07497"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Ron Aharoni",
+    "Shira Zerbib"
+  ],
+  "year": 2016,
+  "proposer": "bigdegenenergy"
+}

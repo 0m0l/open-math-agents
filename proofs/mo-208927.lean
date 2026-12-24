@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_208927
-import Mathlib.GroupTheory.SpecificGroups.Alternating.Centralizer
-import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
-import Mathlib.Order.Filter.Ultrafilter.Basic
+import Mathlib
 
 private lemma exists_mem_hyperfilter {G : Type} [Finite G] (x : ℕ → G) :
     ∃ g : G, ∀ᶠ i in Filter.hyperfilter ℕ, x i = g := by

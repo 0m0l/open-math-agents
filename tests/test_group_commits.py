@@ -104,6 +104,7 @@ class GroupCommitsTest(unittest.TestCase):
         for request in self.req.iterdir():
             request.unlink()
         script = functions + '''
+proved_ahead() { :; }   # (nothing proved meanwhile: tests/test_git_merge_proved_ahead.sh)
 G="git -C base"; MAXCHAIN=60; RACE="non-fast-forward"; MYREPO=$(git -C base rev-parse --absolute-git-dir)
 ID=(-c user.name=fixture -c user.email=fixture@example.test)
 lead
@@ -347,10 +348,43 @@ exec "$REAL_GIT" "$@"
             before = commit
         self.assertEqual(self.git("for-each-ref", "refs/oma"), "")
 
-        # Returning a chain with the wrong checked blob must send the entire group back.
-        h, p, mode, msg, _ = requests[-1]
-        requests[-1] = h, p, mode, msg, requests[0][-1]
-        self.assertFalse(group_commits.verify([c.encode() for c in commits], requests, self.main.encode(), Path.cwd()))
+        # A mismatch in one request must send the entire group back.
+        chain = [c.encode() for c in commits]
+        main = self.main.encode()
+        self.assertTrue(group_commits.verify(chain, requests, main, Path.cwd()))
+        head, path, mode, msg, blob = requests[1]
+        for case, wrong in (
+            ("parent", (requests[0][0], path, mode, msg, blob)),
+            ("path", (head, requests[0][1], mode, msg, blob)),
+            ("replacement as addition", (head, path, b"new", msg, blob)),
+        ):
+            with self.subTest(case=case):
+                altered = requests.copy()
+                altered[1] = wrong
+                self.assertFalse(group_commits.verify(chain, altered, main, Path.cwd()))
+
+        wrong_blob = requests.copy()
+        wrong_blob[-1] = (*requests[-1][:-1], requests[0][-1])
+        self.assertFalse(group_commits.verify(chain, wrong_blob, main, Path.cwd()))
+
+        # Same first merge and bytes, but the proof was made executable.
+        self.git("read-tree", commits[0])
+        self.git("update-index", "--cacheinfo", "100755", requests[0][-1], self.paths[0])
+        executable = self.git("commit-tree", self.git("write-tree"), "-p", self.main,
+                              "-p", self.heads[0], "-m", "mode")
+        self.assertFalse(group_commits.verify([executable.encode()], requests[:1], main, Path.cwd()))
+
+        # A valid diff attributed to a different tree pair must also fail.
+        git = group_commits.git
+
+        def wrong_pair(*args, **kwargs):
+            output = git(*args, **kwargs)
+            if args[0] == "diff-tree":
+                return b"0" * 40 + output[40:]
+            return output
+
+        with patch.object(group_commits, "git", wrong_pair):
+            self.assertFalse(group_commits.verify(chain, requests, main, Path.cwd()))
 
     def test_moved_tip_and_unchanged_shortest_rule(self):
         result = self.build(self.heads[0])

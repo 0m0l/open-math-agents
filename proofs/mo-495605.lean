@@ -1,7 +1,6 @@
 import OMAStatements.S_mo_495605
 import Mathlib
 
-
 /- Source module DiskNorm -/
 section
 namespace OMA.S_mo_495605
@@ -164,12 +163,6 @@ theorem diskChart_height_pos_iff (w : ℝ × ℝ) (hw : diskNormSq w = 1) (z : D
     0 < (diskChart w hw z).val.2 ↔ diskNormSq z.val < 1 := by
   change 0 < (1-diskNormSq (turn w z.val))/diskDen (turn w z.val) ↔ _
   rw [turn_norm hw,div_pos_iff_of_pos_right (diskDen_pos (turn_ne hw z.property.2)),sub_pos]
-
-theorem diskChart_axis_onto (w : ℝ × ℝ) (hw : diskNormSq w = 1) (x : ℝ) :
-    ∃ z : DiskMinus w, diskNormSq z.val = 1 ∧ (diskChart w hw z).val = (x,0) := by
-  let y : UpperHalfPlane := ⟨(x,0),le_rfl⟩
-  obtain ⟨z,hz⟩ := (diskChart w hw).surjective y
-  refine ⟨z,(diskChart_height_zero_iff w hw z).mp ?_,?_⟩ <;> rw [hz]
 
 end OMA.S_mo_495605
 end
@@ -957,12 +950,6 @@ end
 section
 open Set Metric
 namespace OMA.S_mo_495605
-
-theorem closedBall_separation_of_disconnected_contacts {M : Set (ℝ × ℝ)}
-    {c : ℝ × ℝ} {r : ℝ} (hr : 0<r) (cl : IsClosed M) (conn : IsPreconnected M)
-    (out : M ⊆ (ball c r)ᶜ) (bad : ¬IsPreconnected (M ∩ closedBall c r)) :
-    ¬IsPreconnected (M ∪ closedBall c r)ᶜ :=
-  short_square_separation_of_miranda mathlib_square_miranda hr cl conn out bad
 
 theorem closed_exterior_separation_of_disconnected_contacts {M : Set (ℝ × ℝ)}
     {c : ℝ × ℝ} {r : ℝ} (hr : 0<r) (cl : IsClosed M) (conn : IsPreconnected M)
@@ -2163,71 +2150,6 @@ private theorem baseWalk_symmetric (n : ℕ) (hn : n ≤ 1) : ReversalSymmetric 
   change i ≤ 1 at hi
   interval_cases i <;> simp [baseWalk]
 
-theorem bendWalk_symmetric : ∀ n, ReversalSymmetric (bendWalk n)
-  | 0 => baseWalk_symmetric 0 (by omega)
-  | 1 => baseWalk_symmetric 1 (by omega)
-  | n+2 => bendStep_symmetric _ _ (bendWalk_symmetric (n+1)) (bendWalk_symmetric n)
-
-private theorem completed_value (h : ℕ → ℝ) {m : ℕ} {t : ℝ} (ht : (m : ℝ) ≤ t) :
-    walkLine h m t = h m := by
-  induction m with
-  | zero => rfl
-  | succ m ih =>
-    have hm : (m : ℝ) + 1 ≤ t := by simpa using ht
-    change walkLine h m t + (h (m+1)-h m)*min 1 (max 0 (t-m)) = _
-    rw [ih (by linarith),max_eq_right (by linarith),min_eq_left (by linarith)]
-    ring
-
-private theorem cell_value (h : ℕ → ℝ) {k m : ℕ} (hk : k < m) {t : ℝ}
-    (hl : (k : ℝ) ≤ t) (hr : t ≤ k+1) :
-    walkLine h m t = h k + (h (k+1) - h k) * (t-k) := by
-  induction m with
-  | zero => omega
-  | succ m ih =>
-    change walkLine h m t + (h (m+1)-h m)*min 1 (max 0 (t-m)) = _
-    rcases lt_or_eq_of_le (Nat.le_of_lt_succ hk) with hkm | rfl
-    · have hm : t ≤ (m : ℝ) := hr.trans (by exact_mod_cast hkm)
-      rw [max_eq_left (sub_nonpos.mpr hm), min_eq_right zero_le_one,mul_zero,add_zero,ih hkm]
-    · rw [completed_value h hl,max_eq_right (sub_nonneg.mpr hl),min_eq_right (by linarith)]
-
-theorem walkLine_reflection (h : ℕ → ℝ) (m : ℕ) (H : ℝ)
-    (hs : ∀ i ≤ m, h (m-i) = H - h i) {t : ℝ} (ht0 : 0 ≤ t) (htM : t ≤ m) :
-    walkLine h m (m-t) = H - walkLine h m t := by
-  rcases eq_or_lt_of_le htM with rfl | ht
-  · simp only [sub_self]
-    have hz : walkLine h m 0 = h 0 := by
-      cases m with
-      | zero => rfl
-      | succ k => rw [cell_value h (Nat.zero_lt_succ k) (by simp) (by simp)]; simp
-    rw [hz,completed_value h le_rfl]
-    have := hs 0 (Nat.zero_le _)
-    simp only [Nat.sub_zero] at this
-    linarith
-  · let k := ⌊t⌋₊
-    have hk : k < m := (Nat.floor_lt ht0).mpr ht
-    have hl : (k : ℝ) ≤ t := Nat.floor_le ht0
-    have hr : t ≤ (k : ℝ)+1 := (Nat.lt_floor_add_one t).le
-    let j := m-(k+1)
-    have hkm : k+1 ≤ m := hk
-    have hj : j < m := by dsimp [j]; omega
-    have jc : (j : ℝ) = (m : ℝ) - ((k : ℝ)+1) := by
-      dsimp [j]; rw [Nat.cast_sub hkm,Nat.cast_add,Nat.cast_one]
-    have sj : h j = H - h (k+1) := hs (k+1) hkm
-    have sj1 : h (j+1) = H - h k := by
-      rw [show j+1=m-k by dsimp [j];omega]
-      exact hs k hk.le
-    rw [cell_value h (k:=j) hj (by linarith) (by linarith), cell_value h hk hl hr,sj,sj1,jc]
-    ring
-
-theorem bendWalk_interpolant_reflection (n : ℕ) {t : ℝ}
-    (ht0 : 0 ≤ t) (htL : t ≤ (bendWalk n).length) :
-    walkLine (fun i => ((bendWalk n).height i : ℝ)) (bendWalk n).length
-      ((bendWalk n).length-t) = n -
-        walkLine (fun i => ((bendWalk n).height i : ℝ)) (bendWalk n).length t := by
-  apply walkLine_reflection _ _ _ _ ht0 htL
-  intro i hi
-  exact_mod_cast bendWalk_symmetric n i hi
-
 end OMA.S_mo_495605.CrookedLimits
 end
 
@@ -2731,24 +2653,6 @@ inductive FactorTree {V : Type*} (adj : V → V → Prop) (s : V → ℤ) :
       (middle : FactorTree adj s n u v (o+d*(n+1)) (-d))
       (right : FactorTree adj s (n+1) v q (o+d) d) : FactorTree adj s (n+2) p q o d
 
-theorem exact_lift_of_tree {V : Type*} {adj : V → V → Prop} {s : V → ℤ}
-    {n : ℕ} {p q : V} {o d : ℤ} (cert : FactorTree adj s n p q o d) :
-    Nonempty (Lift adj s p q o d (bendWalk n)) := by
-  induction cert with
-  | @zero p o d h hp =>
-    exact ⟨⟨fun _ => p,rfl,rfl,fun _ _ => h,fun i _ => by simp [bendWalk,baseWalk,hp]⟩⟩
-  | @one p q o d h hp hq =>
-    refine ⟨⟨fun i => if i = 0 then p else q,by simp,by simp [bendWalk,baseWalk],?_,?_⟩⟩
-    · intro i hi
-      change i < 1 at hi
-      have he : i = 0 := by omega
-      subst i
-      simpa using h
-    · intro i hi; by_cases he : i = 0 <;> simp [he,bendWalk,baseWalk,hp,hq]
-  | split _ _ _ ih₀ ih₁ ih₂ =>
-    obtain ⟨l⟩ := ih₀; obtain ⟨m⟩ := ih₁; obtain ⟨r⟩ := ih₂
-    exact ⟨liftBendStep _ _ l m r⟩
-
 end OMA.S_mo_495605.CrookedLimits.Factorization
 end
 
@@ -2946,62 +2850,6 @@ namespace OMA.S_mo_495605.CrookedLimits.Factorization
 def DomainEdge (m : ℕ) (x y : ℤ) : Prop :=
   (0 ≤ x ∧ x ≤ m) ∧ (0 ≤ y ∧ y ≤ m) ∧ |y-x| ≤ 1
 
-private theorem bundlePrivate37_signed_certificate (m : ℕ) (target : ℤ → ℤ) (n : ℕ) :
-    ∀ (g : ℤ → ℤ) (p q l o d : ℤ), Generic g p q l n →
-      (0 ≤ p ∧ p ≤ m) → (0 ≤ q ∧ q ≤ m) →
-      (∀ x, target x = o+d*(g x-l)) → FactorTree (DomainEdge m) target n p q o d := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    intro g p q l o d hg hp hq rep
-    match n with
-    | 0 =>
-      obtain rfl := hg.zero_eq
-      exact FactorTree.zero ⟨hp,hp,by simp⟩ (by rw [rep,hg.start]; ring)
-    | 1 =>
-      exact FactorTree.one ⟨hp,hq,hg.one_adj⟩ (by rw [rep,hg.start]; ring)
-        (by rw [rep,hg.finish]; push_cast; ring)
-    | k+2 =>
-      obtain ⟨a,b,ha,hb,hl,hm,hr⟩ := hg.split
-      have dom (x : ℤ) (hx : Between p x q) : 0 ≤ x ∧ x ≤ m := by unfold Between at hx; omega
-      apply FactorTree.split
-      · exact ih (k+1) (by omega) g p a l o d hl hp (dom _ ha) rep
-      · apply ih k (by omega) (fun x => -g x) a b (-(l+(k:ℤ)+1)) (o+d*(k+1)) (-d) hm (dom _ ha) (dom _ hb)
-        intro x; rw [rep]; ring
-      · apply ih (k+1) (by omega) g b q (l+1) (o+d) d hr (dom _ hb) hq
-        intro x; rw [rep]; ring
-
-private theorem bundlePrivate37_discrete_ivt (u : ℕ → ℤ) (k : ℕ) (z : ℤ)
-    (h₀ : u 0 ≤ z) (hₖ : z ≤ u k) (hstep : ∀ t < k, |u (t+1)-u t| ≤ 1) :
-    ∃ i ≤ k, u i = z := by
-  induction k with
-  | zero => exact ⟨0,le_rfl,by omega⟩
-  | succ k ih =>
-    by_cases hh : z ≤ u k
-    · obtain ⟨i,hi,he⟩ := ih hh (fun t ht => hstep t (by omega))
-      exact ⟨i,by omega,he⟩
-    · have hs := abs_le.mp (hstep k (by omega))
-      exact ⟨k+1,le_rfl,by omega⟩
-
-theorem canonical_factors_through_generic {m n : ℕ} {s : ℤ → ℤ} (h : Generic s 0 m 0 n) :
-    ∃ lift : ℕ → ℤ, lift 0 = 0 ∧ lift (bendWalk n).length = m ∧
-      (∀ t ≤ (bendWalk n).length, 0 ≤ lift t ∧ lift t ≤ m) ∧
-      (∀ t < (bendWalk n).length, |lift (t+1)-lift t| ≤ 1) ∧
-      (∀ t ≤ (bendWalk n).length, s (lift t) = (bendWalk n).height t) ∧
-      ∀ j : ℤ, 0 ≤ j → j ≤ m → ∃ t ≤ (bendWalk n).length, lift t = j := by
-  have cert := bundlePrivate37_signed_certificate m s n s 0 m 0 0 1 h (by constructor <;> omega)
-    (by constructor <;> omega) (by intro x; ring)
-  obtain ⟨v⟩ := exact_lift_of_tree cert
-  refine ⟨v.atTime,v.first,v.last,?_,?_,?_,?_⟩
-  · intro t ht
-    cases t with
-    | zero => rw [v.first]; omega
-    | succ k => exact (v.step k (by omega)).2.1
-  · intro t ht; exact (v.step t ht).2.2
-  · intro t ht; simpa using v.exact t ht
-  · intro j hj hk
-    exact bundlePrivate37_discrete_ivt v.atTime _ j (by rwa [v.first]) (by rwa [v.last])
-      (fun t ht => (v.step t ht).2.2)
-
 end OMA.S_mo_495605.CrookedLimits.Factorization
 end
 
@@ -3061,67 +2909,6 @@ theorem walkLine_composition (h : ℕ → ℝ) (u : ℕ → ℕ) (L M : ℕ)
     rw [cell _ hiL hi hu.le,cell (fun i => h (u i)) hiL hi hu.le]
     exact affine_cell h M _ _ (bounded _ hiL.le) (bounded _ hiL) (adj i hiL) _ (by linarith) (by linarith)
   · rw [vertex _ le_rfl,vertex _ (bounded L le_rfl),vertex _ le_rfl]
-
-private theorem continuous_realization (a : ℕ → ℝ) (M : ℕ) : Continuous (walkLine a M) := by
-  induction M with
-  | zero => exact continuous_const
-  | succ M ih =>
-    change Continuous (fun t : ℝ => walkLine a M t + (a (M+1)-a M)*min 1 (max 0 (t-M)))
-    fun_prop
-
-private theorem same_realization (a b : ℕ → ℝ) (L : ℕ) (same : ∀ i ≤ L, a i = b i) :
-    walkLine a L = walkLine b L := by
-  induction L with
-  | zero => funext x; exact same 0 le_rfl
-  | succ L ih =>
-    funext x
-    change walkLine a L x + (a (L+1)-a L)*_ = walkLine b L x + (b (L+1)-b L)*_
-    rw [ih (fun i hi => same _ (by omega)),same (L+1) le_rfl,same L (by omega)]
-
-theorem realized_canonical_factors {s : ℤ → ℤ} {m n : ℕ} (hs : Generic s 0 m 0 n) :
-    ∃ u : ℕ → ℕ, let H := walkLine (fun i => (u i : ℝ)) (bendWalk n).length
-      Continuous H ∧ H 0 = 0 ∧ H (bendWalk n).length = m ∧
-        H '' Icc 0 ((bendWalk n).length : ℝ) = Icc 0 (m:ℝ) ∧
-        ∀ t ∈ Icc 0 ((bendWalk n).length : ℝ),
-          walkLine (fun i => (s i : ℝ)) m (H t) = walkLine (fun i => ((bendWalk n).height i : ℝ)) (bendWalk n).length t := by
-  obtain ⟨v,h₀,h₁,hr,he,hv,_⟩ := canonical_factors_through_generic hs
-  let L := (bendWalk n).length
-  let u (i : ℕ) := (v i).toNat
-  have hu (i : ℕ) (hi : i ≤ L) : (u i : ℤ) = v i := Int.toNat_of_nonneg (hr i hi).1
-  have ub (i : ℕ) (hi : i ≤ L) : u i ≤ m := by
-    have hh := (hr i hi).2; rw [← hu i hi] at hh; exact_mod_cast hh
-  have ux (i : ℕ) (hi : i < L) : u i = u (i+1) ∨ u (i+1) = u i+1 ∨ u i = u (i+1)+1 := by
-    have h := abs_le.mp (he i hi); rw [← hu i hi.le,← hu (i+1) hi] at h; omega
-  let F := walkLine (fun i => (u i : ℝ)) L
-  have h0 : F 0 = 0 := by
-    simpa [F,u,h₀] using vertex (fun i => (u i : ℝ)) (Nat.zero_le L)
-  have hL : F L = m := by simp [F,vertex _ le_rfl,u,L,h₁]
-  have hc : Continuous F := continuous_realization _ _
-  refine ⟨u,hc,h0,hL,?_,?_⟩
-  · apply le_antisymm
-    · rintro t ⟨x,⟨hx,hx'⟩,rfl⟩
-      change 0 ≤ F x ∧ F x ≤ m
-      rcases lt_or_eq_of_le hx' with lt | eq
-      · let i := ⌊x⌋₊
-        have hi : (i:ℝ) ≤ x := Nat.floor_le hx
-        have hj : x < (i:ℝ)+1 := Nat.lt_floor_add_one x
-        have hiL : i < L := by exact_mod_cast hi.trans_lt lt
-        change 0 ≤ walkLine _ L x ∧ walkLine _ L x ≤ m
-        rw [cell _ hiL hi hj.le]
-        have ma : (u i : ℝ) ≤ m := by exact_mod_cast ub i hiL.le
-        have mb : (u (i+1): ℝ) ≤ m := by exact_mod_cast ub (i+1) hiL
-        constructor
-        · nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) (u i)) (show 0 ≤ 1-(x-i) by linarith),mul_nonneg (Nat.cast_nonneg (α := ℝ) (u (i+1))) (sub_nonneg.mpr hi)]
-        · nlinarith [mul_nonneg (sub_nonneg.mpr ma) (show 0 ≤ 1-(x-i) by linarith),mul_nonneg (sub_nonneg.mpr mb) (sub_nonneg.mpr hi)]
-      · change x = (L:ℝ) at eq; rw [eq,hL]; exact ⟨by positivity, le_rfl⟩
-    · have mem := intermediate_value_Icc (show (0:ℝ) ≤ L by positivity) hc.continuousOn
-      simpa [h0,hL] using mem
-  · intro t ht
-    change walkLine _ m (F t) = _
-    rw [walkLine_composition _ u L m ub ux ht.1 ht.2]
-    apply congrFun
-    apply same_realization
-    intro i hi; rw [hu i hi]; exact_mod_cast hv i hi
 
 end OMA.S_mo_495605.CrookedLimits.Factorization
 end
@@ -3282,71 +3069,6 @@ end
 /- Source module PublishedFactor -/
 section
 namespace OMA.S_mo_495605.CrookedLimits.Factorization
-
-theorem canonical_factor_of_injOn_breakpoints {m n : ℕ} {s : ℤ → ℤ}
-    (hs : s 0 = 0) (he : s m = n)
-    (hb : ∀ x : ℤ, 0 ≤ x → x ≤ m → 0 ≤ s x ∧ s x ≤ n)
-    (step : ∀ x : ℤ, 0 ≤ x → x < m → |s (x+1)-s x| ≤ 1)
-    (inj : ∀ x y : ℤ, 0 ≤ x → x ≤ m → 0 ≤ y → y ≤ m →
-      Breakpoint s 0 m x → Breakpoint s 0 m y → s x = s y → x = y) :
-    ∃ lift : ℕ → ℤ, lift 0 = 0 ∧ lift (bendWalk n).length = m ∧
-      (∀ t ≤ (bendWalk n).length, 0 ≤ lift t ∧ lift t ≤ m) ∧
-      (∀ t < (bendWalk n).length, |lift (t+1)-lift t| ≤ 1) ∧
-      (∀ t ≤ (bendWalk n).length, s (lift t) = (bendWalk n).height t) ∧
-      ∀ j : ℤ, 0 ≤ j → j ≤ m → ∃ t ≤ (bendWalk n).length, lift t = j := by
-  apply canonical_factors_through_generic
-  exact generic_of_injOn_breakpoints (by omega) hs (by simpa using he)
-    (by simpa using hb) step inj
-
-def clampedVertex (m : ℕ) (x : ℤ) : Fin (m+1) := ⟨min x.toNat m, by omega⟩
-
-private theorem clampedVertex_val {m : ℕ} {x : ℤ} (h0 : 0 ≤ x) (hm : x ≤ m) :
-    ((clampedVertex m x).val : ℤ) = x := by
-  change ((min x.toNat m : ℕ) : ℤ) = x
-  rw [min_eq_left (by omega)]
-  omega
-
-def intHeights {m n : ℕ} (s : Fin (m+1) → Fin (n+1)) (x : ℤ) : ℤ :=
-  (s (clampedVertex m x)).val
-
-theorem canonical_factor_fin {m n : ℕ} (s : Fin (m+1) → Fin (n+1))
-    (hs : intHeights s 0 = 0) (he : intHeights s m = n)
-    (step : ∀ x : ℤ, 0 ≤ x → x < m → |intHeights s (x+1)-intHeights s x| ≤ 1)
-    (inj : ∀ x y : ℤ, 0 ≤ x → x ≤ m → 0 ≤ y → y ≤ m →
-      Breakpoint (intHeights s) 0 m x → Breakpoint (intHeights s) 0 m y →
-      intHeights s x = intHeights s y → x = y) :
-    ∃ h : Fin ((bendWalk n).length+1) → Fin (m+1), Function.Surjective h ∧
-      (∀ i j, i.val+1 = j.val → |((h j).val : ℤ)-(h i).val| ≤ 1) ∧
-      (∀ i, ((s (h i)).val : ℤ) = (bendWalk n).height i.val) ∧
-      (∀ i, i.val = 0 → (h i).val = 0) ∧
-      (∀ i, i.val = (bendWalk n).length → (h i).val = m) := by
-  have bound (x : ℤ) (_h₀ : 0 ≤ x) (_hm : x ≤ m) :
-      0 ≤ intHeights s x ∧ intHeights s x ≤ n := by
-    have := (s (clampedVertex m x)).isLt
-    unfold intHeights
-    omega
-  obtain ⟨v,hfirst,hlast,hrange,hstep,hexact,honto⟩ :=
-    canonical_factor_of_injOn_breakpoints hs he bound step inj
-  let h (i : Fin ((bendWalk n).length+1)) : Fin (m+1) := clampedVertex m (v i.val)
-  have coords (i : Fin ((bendWalk n).length+1)) : ((h i).val : ℤ) = v i.val :=
-    clampedVertex_val (hrange _ (by omega)).1 (hrange _ (by omega)).2
-  refine ⟨h,?_,?_,?_,?_,?_⟩
-  · intro j
-    obtain ⟨t,ht,hej⟩ := honto j.val (by omega) (by omega)
-    let i : Fin ((bendWalk n).length+1) := ⟨t,by omega⟩
-    refine ⟨i, Fin.ext ?_⟩
-    exact_mod_cast (coords i).trans hej
-  · intro i j hij
-    rw [coords i,coords j,← hij]
-    exact hstep i.val (by omega)
-  · intro i
-    exact hexact i.val (by omega)
-  · intro i hi
-    have hh := coords i
-    rw [hi,hfirst] at hh; omega
-  · intro i hi
-    have hh := coords i
-    rw [hi,hlast] at hh; omega
 
 end OMA.S_mo_495605.CrookedLimits.Factorization
 end
@@ -4014,21 +3736,6 @@ theorem standard_forward_of_generic {m n : ℕ} {s : ℤ → ℤ} (h : Generic s
     exact bundlePrivate50_discrete_ivt v.atTime _ j (by rwa [v.first]) (by rwa [v.last])
       (fun t ht => (v.step t ht).2.2)
 
-theorem standard_forward_of_injOn_breakpoints {m n : ℕ} {s : ℤ → ℤ}
-    (hs : s 0 = 0) (he : s m = n)
-    (hb : ∀ x : ℤ, 0 ≤ x → x ≤ m → 0 ≤ s x ∧ s x ≤ n)
-    (step : ∀ x : ℤ, 0 ≤ x → x < m → |s (x+1)-s x| ≤ 1)
-    (inj : ∀ x y : ℤ, 0 ≤ x → x ≤ m → 0 ≤ y → y ≤ m →
-      Breakpoint s 0 m x → Breakpoint s 0 m y → s x = s y → x = y) :
-    ∃ lift : ℕ → ℤ, lift 0 = 0 ∧ lift (standard n).length = m ∧
-      (∀ t ≤ (standard n).length, 0 ≤ lift t ∧ lift t ≤ m) ∧
-      (∀ t < (standard n).length, |lift (t+1)-lift t| ≤ 1) ∧
-      (∀ t ≤ (standard n).length, s (lift t) = (standard n).height t) ∧
-      ∀ j : ℤ, 0 ≤ j → j ≤ m → ∃ t ≤ (standard n).length, lift t = j := by
-  apply standard_forward_of_generic
-  exact generic_of_injOn_breakpoints (by omega) hs (by simpa using he)
-    (by simpa using hb) step inj
-
 end OMA.S_mo_495605.CrookedLimits.StandardFactor
 end
 
@@ -4041,12 +3748,6 @@ theorem standard_forward : StandardForward := by
   intro m n s generic
   obtain ⟨v,vs,ve,vb,st,ok,_⟩ := StandardFactor.standard_forward_of_generic generic
   exact ⟨v,vs,ve,vb,st,ok⟩
-
-theorem pointed_standard_approximation (g : C(Interval,Interval)) (gs : Function.Surjective g)
-    (g0 : g 0=0) (ε : ℝ) (hε : 0<ε) (N₀ : ℕ) :
-    ∃ n : ℕ, ∃ hn : 0<n, N₀≤n ∧ ∃ h : C(Interval,Interval), Function.Surjective h ∧ h 0=0 ∧
-      ∀ x : Interval, dist ((standardProfile n hn) x) (g (h x)) < ε :=
-  standard_approximation_of_forward standard_forward g gs g0 ε hε N₀
 
 theorem pointed_interval_factorization :
     ∀ s : C(Interval,Interval), Function.Surjective s → s 0=0 → ∀ ε>0,
@@ -4115,53 +3816,6 @@ theorem compact_homeomorph_of_relations {X Y : Type*} [MetricSpace X] [MetricSpa
     exact isClosedMap_fst_of_compactSpace _ (closedG.inter (hk.preimage continuous_snd))
   let h : X ≃ₜ Y := Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective F bij) cont
   exact ⟨h,fun x y => ⟨fun e => mem_iInter.mp (e ▸ hF x),fun hyp => fy (hF x) (mem_iInter.mpr hyp)⟩⟩
-
-theorem homeomorph_of_approximate_charts {X Y Z : Type*}
-    [MetricSpace X] [MetricSpace Y] [PseudoMetricSpace Z] [CompactSpace X] [CompactSpace Y]
-    (a : ℕ → C(X,Z)) (b : ℕ → C(Y,Z)) (ontoA : ∀ n, Function.Surjective (a n))
-    (ontoB : ∀ n, Function.Surjective (b n)) (s : ℕ → Z → Z) (η : ℕ → ℝ) (hη : ∀ n, 0 ≤ η n)
-    (left : ∀ n x, dist (a n x) (s n (a (n+1) x)) ≤ η n/3)
-    (right : ∀ n y, dist (b n y) (s n (b (n+1) y)) ≤ η n/3)
-    (modu : ∀ n u v, dist u v ≤ η (n+1) → dist (s n u) (s n v) ≤ η n/3)
-    (fineX : ∀ ε > 0, ∃ n, ∀ x z, dist (a n x) (a n z) ≤ 2*η n → dist x z ≤ ε)
-    (fineY : ∀ ε > 0, ∃ n, ∀ y w, dist (b n y) (b n w) ≤ 2*η n → dist y w ≤ ε)
-    (p : X) (q : Y) (mark : ∀ n, dist (a n p) (b n q) ≤ η n) :
-    ∃ h : X ≃ₜ Y, h p = q := by
-  let R (n : ℕ) : Set (X × Y) := {z | dist (a n z.1) (b n z.2) ≤ η n}
-  have closed (n) : IsClosed (R n) := isClosed_le
-    (((a n).continuous.comp continuous_fst).dist ((b n).continuous.comp continuous_snd)) continuous_const
-  have down (n) : R (n+1) ⊆ R n := by
-    rintro ⟨x,y⟩ h
-    have mid := modu n (a (n+1) x) (b (n+1) y) h
-    have l := left n x
-    have r := right n y
-    have t₁ := dist_triangle (a n x) (s n (a (n+1) x)) (b n y)
-    have t₂ := dist_triangle (s n (a (n+1) x)) (s n (b (n+1) y)) (b n y)
-    rw [dist_comm (s n (b (n+1) y)) (b n y)] at t₂
-    change dist (a n x) (b n y) ≤ η n
-    linarith
-  have l (n) (x : X) : ∃ y, (x,y) ∈ R n := by
-    obtain ⟨y,hy⟩ := ontoB n (a n x)
-    exact ⟨y,by change dist (a n x) (b n y) ≤ η n; simpa [hy] using hη n⟩
-  have r (n) (y : Y) : ∃ x, (x,y) ∈ R n := by
-    obtain ⟨x,hx⟩ := ontoA n (b n y)
-    exact ⟨x,by change dist (a n x) (b n y) ≤ η n; simpa [hx] using hη n⟩
-  obtain ⟨h,hh⟩ := compact_homeomorph_of_relations R closed down l r (by
-    intro ε he
-    obtain ⟨n,hn⟩ := fineX ε he
-    refine ⟨n,fun x z y hx hz => hn x z ?_⟩
-    change dist (a n x) (b n y) ≤ η n at hx
-    change dist (a n z) (b n y) ≤ η n at hz
-    have t := dist_triangle_right (a n x) (a n z) (b n y)
-    linarith) (by
-    intro ε he
-    obtain ⟨n,hn⟩ := fineY ε he
-    refine ⟨n,fun x y w hy hw => hn y w ?_⟩
-    change dist (a n x) (b n y) ≤ η n at hy
-    change dist (a n x) (b n w) ≤ η n at hw
-    have t := dist_triangle_left (b n y) (b n w) (a n x)
-    linarith)
-  exact ⟨h,(hh p q).2 mark⟩
 
 end OMA.S_mo_495605
 end
@@ -4823,12 +4477,6 @@ section
 variable {r : ℕ} (w : Fin (r+1) → ℤ) (step : UnitLabelWalk w)
     (i j : Fin (r+1)) (order : i ≤ j) (bounds : ∀ k, w i ≤ w k ∧ w k ≤ w j)
 
-theorem refold_length_eq :
-    (refold_at_ordered_extrema w step i j order bounds).length = i.val+(w j-w i).toNat := rfl
-
-theorem refold_index_eq (k : Fin (r+1)) :
-    ((refold_at_ordered_extrema w step i j order bounds).indexMap k).val =
-      if k.val ≤ i.val then k.val else i.val+(w k-w i).toNat := rfl
 end
 
 noncomputable def refold_at_extrema {r : ℕ} (w : Fin (r+1) → ℤ)
@@ -4848,34 +4496,6 @@ noncomputable def refold_at_extrema {r : ℕ} (w : Fin (r+1) → ℤ)
     let R := refold_at_ordered_extrema v vs i j order vb
     exact ⟨R.length,R.shorter,R.indexMap,R.onto,R.start,R.marked,R.steps,
       fun k => -(R.labels k),fun k => by rw [R.label_eq]; simp [v]⟩
-
-theorem ExtremalRefold.edge_preimage {r : ℕ} {w : Fin (r+1) → ℤ} {j : Fin (r+1)}
-    (R : ExtremalRefold w j) {a b : Fin (R.length+1)} (hab : b.val = a.val+1) :
-    ∃ k l, l.val = k.val+1 ∧ R.indexMap k = a ∧ R.indexMap l = b := by
-  have reaches (z : Fin (r+1)) : b.val ≤ (R.indexMap z).val →
-      ∃ k l, l.val = k.val+1 ∧ R.indexMap k = a ∧ R.indexMap l = b := by
-    induction z using Fin.induction with
-    | zero =>
-      intro ht
-      rw [R.start] at ht
-      change b.val ≤ 0 at ht
-      omega
-    | succ k ih =>
-      intro ht
-      by_cases before : b.val ≤ (R.indexMap k.castSucc).val
-      · exact ih before
-      · have inc := (R.steps k.castSucc k.succ rfl).1
-        exact ⟨k.castSucc,k.succ,rfl,Fin.ext (by omega),Fin.ext (by omega)⟩
-  apply reaches j
-  rw [R.marked]
-  exact Nat.le_of_lt_succ b.isLt
-
-theorem ExtremalRefold.label_steps {r : ℕ} {w : Fin (r+1) → ℤ} {j : Fin (r+1)}
-    (R : ExtremalRefold w j) (step : UnitLabelWalk w) : UnitLabelWalk R.labels := by
-  intro a b hab
-  obtain ⟨k,l,adj,hk,hl⟩ := R.edge_preimage hab
-  rw [←hk,←hl,R.label_eq,R.label_eq]
-  exact step k l adj
 
 end OMA.S_mo_495605
 end
@@ -5121,17 +4741,6 @@ theorem all_accessible_of_comeager_orbit {P : Type} [MetricSpace P] [CompactSpac
   have hy := (accessible_homeomorph_iff b hr _).mp hp
   simpa only [← hb x, hxy] using hy
 
-theorem no_comeager_orbit_of_inaccessible {P : Type} [MetricSpace P] [CompactSpace P]
-    (hom : ∀ x y : P, ∃ a : P ≃ₜ P, a x = y)
-    (hinacc : ∀ f : PlanarEmbeddings P, ∃ x : P,
-      ¬ AccessibleFromOutside (range f.val) (f.val x)) :
-    ¬ ∃ f : PlanarEmbeddings P,
-      IsMeagre ({g : PlanarEmbeddings P | ∃ b : Plane ≃ₜ Plane,
-        ∀ x : P, g.val x = b (f.val x)}ᶜ) := by
-  rintro ⟨f, hc⟩
-  obtain ⟨x, hx⟩ := hinacc f
-  exact hx (all_accessible_of_comeager_orbit hom f hc x)
-
 end OMA.S_mo_495605
 end
 
@@ -5161,42 +4770,6 @@ theorem composant_trans_of_comparable {P : Type*} [TopologicalSpace P]
   rcases hcomp A B hAc hBc hAk hBk ⟨y, hyA, hyB⟩ with hAB | hBA
   · exact ⟨B, hBc, hBk, hBp, hAB hxA, hzB⟩
   · exact ⟨A, hAc, hAk, hAp, hxA, hBA hzB⟩
-
-def twiceAccessibleComposants {P : Type} [MetricSpace P] (f : PlanarEmbeddings P) : Set (Set P) :=
-  {C | C ∈ range (composantOf (P := P)) ∧
-    (C ∩ {x | AccessibleFromOutside (range f.val) (f.val x)}).Nontrivial}
-
-private theorem nontrivial_of_dense {P : Type*} [TopologicalSpace P] [T1Space P]
-    [Nontrivial P] {s : Set P} (hd : Dense s) : s.Nontrivial := by
-  obtain ⟨x, hx⟩ := hd.nonempty
-  obtain ⟨y, hne⟩ := exists_ne x
-  have hopen : IsOpen ({x} : Set P)ᶜ := isClosed_singleton.isOpen_compl
-  obtain ⟨w, hw, hdiff⟩ := hd.exists_mem_open hopen ⟨y, hne⟩
-  exact ⟨w, hw, x, hx, hdiff⟩
-
-theorem inaccessible_of_countable_twiceAccessible {P : Type} [MetricSpace P] [Nontrivial P]
-    (f : PlanarEmbeddings P)
-    (hunc : ¬(range (composantOf (P := P))).Countable)
-    (hd : ∀ x : P, Dense (composantOf x)) (hMaz : (twiceAccessibleComposants f).Countable) :
-    ∃ x : P, ¬AccessibleFromOutside (range f.val) (f.val x) := by
-  by_contra! hall
-  apply hunc
-  apply hMaz.mono
-  rintro _ ⟨x, rfl⟩
-  refine ⟨mem_range_self x, ?_⟩
-  obtain ⟨a, ha, b, hb, hab⟩ := nontrivial_of_dense (hd x)
-  exact ⟨a, ⟨ha, hall a⟩, b, ⟨hb, hall b⟩, hab⟩
-
-theorem no_comeager_orbit_of_composants {P : Type} [MetricSpace P] [CompactSpace P] [Nontrivial P]
-    (hom : ∀ x y : P, ∃ a : P ≃ₜ P, a x = y)
-    (hunc : ¬(range (composantOf (P := P))).Countable)
-    (hd : ∀ x : P, Dense (composantOf x))
-    (hMaz : ∀ f : PlanarEmbeddings P, (twiceAccessibleComposants f).Countable) :
-    ¬ ∃ f : PlanarEmbeddings P,
-      IsMeagre ({g : PlanarEmbeddings P | ∃ b : Plane ≃ₜ Plane,
-        ∀ x : P, g.val x = b (f.val x)}ᶜ) := by
-  apply no_comeager_orbit_of_inaccessible hom
-  exact fun f => inaccessible_of_countable_twiceAccessible f hunc hd (hMaz f)
 
 end OMA.S_mo_495605
 end
@@ -5324,18 +4897,6 @@ theorem structure_of_composants {P : Type} [MetricSpace P] [CompactSpace P] [Con
     boundary_bumping hc hp hx
   have hm := composant_meagre_of_proper_nowhereDense (proper_nowhereDense_of_comparable bump hcomp)
   exact ⟨composant_dense_of_boundary bump, hm, uncountable_composants_of_meagre hm⟩
-
-theorem no_comeager_orbit_of_mazurkiewicz {P : Type} [MetricSpace P] [CompactSpace P]
-    [ConnectedSpace P] [Nontrivial P]
-    (hcomp : ∀ A B : Set P, IsCompact A → IsCompact B → IsConnected A → IsConnected B →
-      (A ∩ B).Nonempty → A ⊆ B ∨ B ⊆ A)
-    (hom : ∀ x y : P, ∃ a : P ≃ₜ P, a x = y)
-    (hMaz : ∀ f : PlanarEmbeddings P, (twiceAccessibleComposants f).Countable) :
-    ¬ ∃ f : PlanarEmbeddings P,
-      IsMeagre ({g : PlanarEmbeddings P | ∃ b : Plane ≃ₜ Plane,
-        ∀ x : P, g.val x = b (f.val x)}ᶜ) := by
-  obtain ⟨hd, _, hunc⟩ := structure_of_composants hcomp
-  exact no_comeager_orbit_of_composants hom hunc hd hMaz
 
 end OMA.S_mo_495605
 end
@@ -5539,52 +5100,6 @@ section
 open Set Topology
 namespace OMA.S_mo_495605
 
-theorem chain_incidences_between_ends {X : Type*} [TopologicalSpace X] {K : Set X}
-    (cK : IsPreconnected K) {n : ℕ} (F : Fin (n+1) → Set X)
-    (ho : ∀ i, IsOpen (F i)) (cov : K ⊆ ⋃ i, F i)
-    (sep : ∀ i j : Fin (n+1), i.val+1<j.val → Disjoint (F i) (F j))
-    (start : (K∩F 0).Nonempty) (finish : (K∩F (Fin.last n)).Nonempty) :
-    ∀ i j : Fin (n+1), i.val ≤ j.val+1 → j.val ≤ i.val+1 → (K ∩ (F i ∩ F j)).Nonempty := by
-  have adj (i j : Fin (n+1)) (e : i.val+1=j.val) : (K ∩ (F i ∩ F j)).Nonempty := by
-    let U := ⋃ k : {k : Fin (n+1) // k.val ≤ i.val}, F k.val
-    let V := ⋃ k : {k : Fin (n+1) // i.val < k.val}, F k.val
-    have hU : IsOpen U := isOpen_iUnion fun k => ho k.val
-    have hV : IsOpen V := isOpen_iUnion fun k => ho k.val
-    have cover : K ⊆ U ∪ V := by
-      intro x hx
-      obtain ⟨k,hk⟩ := mem_iUnion.mp (cov hx)
-      rcases le_or_gt k.val i.val with l|r
-      · exact Or.inl (mem_iUnion.mpr ⟨⟨k,l⟩,hk⟩)
-      · exact Or.inr (mem_iUnion.mpr ⟨⟨k,r⟩,hk⟩)
-    obtain ⟨x,hx,hx0⟩ := start
-    obtain ⟨y,hy,hyn⟩ := finish
-    have us : (K∩U).Nonempty := ⟨x,hx,mem_iUnion.mpr ⟨⟨0,Nat.zero_le _⟩,hx0⟩⟩
-    have vs : (K∩V).Nonempty := ⟨y,hy,mem_iUnion.mpr ⟨⟨Fin.last n,by simp only [Fin.val_last]; omega⟩,hyn⟩⟩
-    obtain ⟨z,hz,hzu,hzv⟩ := cK U V hU hV cover us vs
-    obtain ⟨a,ha⟩ := mem_iUnion.mp hzu
-    obtain ⟨b,hb⟩ := mem_iUnion.mp hzv
-    have na := a.property
-    have nb := b.property
-    have nn : ¬a.val.val+1<b.val.val := fun hbad => disjoint_left.mp (sep _ _ hbad) ha hb
-    have ea : a.val=i := Fin.ext (by omega)
-    have eb : b.val=j := Fin.ext (by omega)
-    exact ⟨z,hz,ea ▸ ha,eb ▸ hb⟩
-  intro i j h₁ h₂
-  rcases lt_trichotomy i.val j.val with lt|eq|gt
-  · exact adj i j (by omega)
-  · have eij : i=j := Fin.ext eq
-    have single : (K ∩ F i).Nonempty := by
-      by_cases h0 : i.val=0
-      · have ei : i=0 := Fin.ext (by simpa using h0)
-        simpa [ei] using start
-      · let a : Fin (n+1) := ⟨i.val-1,by omega⟩
-        obtain ⟨x,hx,_,hi⟩ := adj a i (show i.val-1+1=i.val by omega)
-        exact ⟨x,hx,hi⟩
-    obtain ⟨x,hx,hf⟩ := single
-    exact ⟨x,hx,hf,eij ▸ hf⟩
-  · obtain ⟨x,hx,hj,hi⟩ := adj j i (by omega)
-    exact ⟨x,hx,hi,hj⟩
-
 end OMA.S_mo_495605
 end
 
@@ -5621,77 +5136,6 @@ theorem chain_cut_contact {P : Type*} [TopologicalSpace P] {n : ℕ} {K : Set P}
   have e₁ : u.val = a := Fin.ext (by omega)
   have e₂ : v.val = b := Fin.ext (by omega)
   exact ⟨z,hz,e₁ ▸ hu,e₂ ▸ hv⟩
-
-theorem restrict_metric_chain {P : Type*} [MetricSpace P] {K : Set P} (hc : IsConnected K)
-    {n : ℕ} (C : Fin n → Set P) (hcov : (⋃ i, C i) = univ)
-    {ε : ℝ} (hop : ∀ i, IsOpen (C i) ∧ ∀ x ∈ C i, ∀ y ∈ C i, dist x y < ε)
-    (hadj : ∀ i j, (C i ∩ C j).Nonempty ↔ (i.val ≤ j.val+1 ∧ j.val ≤ i.val+1)) :
-    ∃ m : ℕ, ∃ D : Fin m → Set K, (⋃ i, D i) = univ ∧
-      (∀ i, IsOpen (D i) ∧ ∀ x ∈ D i, ∀ y ∈ D i, dist x y < ε) ∧
-      ∀ i j, (D i ∩ D j).Nonempty ↔ (i.val ≤ j.val+1 ∧ j.val ≤ i.val+1) := by
-  classical
-  have cov (x : P) : ∃ i, x ∈ C i := mem_iUnion.mp (hcov ▸ mem_univ x)
-  let H := Finset.univ.filter fun i : Fin n => (K ∩ C i).Nonempty
-  have hh (i : Fin n) : i ∈ H ↔ (K ∩ C i).Nonempty := by simp [H]
-  obtain ⟨x,hx⟩ := hc.nonempty
-  obtain ⟨i,hi⟩ := cov x
-  have hn : H.Nonempty := ⟨i,(hh i).mpr ⟨x,hx,hi⟩⟩
-  let a := H.min' hn
-  let b := H.max' hn
-  have hab : a.val ≤ b.val := H.min'_le_max' hn
-  let m := b.val-a.val+1
-  let idx (i : Fin m) : Fin n := ⟨a.val+i.val,by have h₁ : i.val < b.val-a.val+1 := i.isLt; have := b.isLt; omega⟩
-  let D := fun i : Fin m => (Subtype.val : K → P) ⁻¹' C (idx i)
-  have ha := (hh a).mp (H.min'_mem hn)
-  have hb := (hh b).mp (H.max'_mem hn)
-  have leftbound (i : Fin m) : a ≤ idx i := by change a.val ≤ a.val+i.val; omega
-  have rightbound (i : Fin m) : idx i ≤ b := by
-    change a.val + i.val ≤ b.val
-    have h₁ : i.val < b.val - a.val + 1 := i.isLt
-    omega
-  have hit (i : Fin m) : (K ∩ C (idx i)).Nonempty := by
-    rcases (leftbound i).eq_or_lt with h | h
-    · exact h ▸ ha
-    rcases (rightbound i).eq_or_lt with h' | h'
-    · exact h'.symm ▸ hb
-    let u : Fin n := ⟨(idx i).val-1,by have := (idx i).isLt; omega⟩
-    have h₀ : a.val < (idx i).val := h
-    have e : (idx i).val = u.val+1 := by change (idx i).val = (idx i).val-1+1; omega
-    have hau : a ≤ u := by change a.val ≤ (idx i).val-1; omega
-    obtain ⟨z,hz,_,hzi⟩ := chain_cut_contact hc.2 C (fun j => (hop j).1) cov
-      (fun u v => (hadj u v).mp) e ⟨a,hau,ha⟩ ⟨b,h'.le,hb⟩
-    exact ⟨z,hz,hzi⟩
-  have cross {i j : Fin m} (edge : j.val = i.val+1) : (D i ∩ D j).Nonempty := by
-    have e : (idx j).val = (idx i).val+1 := by change a.val+j.val = a.val+i.val+1; omega
-    obtain ⟨z,hz,hzi,hzj⟩ := chain_cut_contact hc.2 C (fun j => (hop j).1) cov
-      (fun u v => (hadj u v).mp) e ⟨a,leftbound i,ha⟩ ⟨b,rightbound j,hb⟩
-    exact ⟨⟨z,hz⟩,hzi,hzj⟩
-  refine ⟨m,D,eq_univ_of_forall ?_,?_,?_⟩
-  · intro y
-    obtain ⟨k,hk⟩ := cov y.val
-    have hH := (hh k).mpr ⟨y.val,y.property,hk⟩
-    have h₁ : a.val ≤ k.val := H.min'_le k hH
-    have h₂ : k.val ≤ b.val := H.le_max' k hH
-    let j : Fin m := ⟨k.val-a.val,by change k.val-a.val < b.val-a.val+1; omega⟩
-    have hj : idx j = k := Fin.ext (by change a.val+(k.val-a.val)=k.val; omega)
-    exact mem_iUnion.mpr ⟨j,show y.val ∈ C (idx j) from hj.symm ▸ hk⟩
-  · intro j
-    exact ⟨(hop (idx j)).1.preimage continuous_subtype_val, fun x hxl y hyl =>
-      (hop (idx j)).2 x.val hxl y.val hyl⟩
-  · intro i j
-    constructor
-    · rintro ⟨z,h₁,h₂⟩
-      have bound := (hadj (idx i) (idx j)).mp ⟨z.val,h₁,h₂⟩
-      change a.val+i.val ≤ a.val+j.val+1 ∧ a.val+j.val ≤ a.val+i.val+1 at bound
-      omega
-    · rintro ⟨h₁,h₂⟩
-      rcases lt_trichotomy i.val j.val with h | h | h
-      · exact cross (by omega)
-      · obtain rfl := Fin.ext h
-        obtain ⟨z,hz,hm⟩ := hit i
-        exact ⟨⟨z,hz⟩,hm,hm⟩
-      · obtain ⟨z,hj,hi⟩ := cross (i := j) (j := i) (by omega)
-        exact ⟨z,hi,hj⟩
 
 end OMA.S_mo_495605
 end
@@ -5981,32 +5425,6 @@ theorem chainPush_separated {X : Type*} {n m : ℕ}
   · have hd := (step j i (by omega)).2
     omega
 
-theorem pointed_chain_pushforward {X ι : Type*} [TopologicalSpace X] {p : X}
-    {K : Set X} (cK : IsPreconnected K) {n m : ℕ}
-    (F : Fin (n+1) → Set X) (h : Fin (n+1) → Fin (m+1))
-    (surj : Function.Surjective h) (hzero : h 0 = 0)
-    (step : ∀ i j : Fin (n+1), j.val = i.val+1 →
-      (h j).val ≤ (h i).val+1 ∧ (h i).val ≤ (h j).val+1)
-    (cov : K ⊆ ⋃ i, F i) (ho : ∀ i, IsOpen (F i))
-    (mark : ∀ i, p ∈ F i ↔ i = 0)
-    (sep : ∀ i j : Fin (n+1), i.val+1 < j.val → Disjoint (F i) (F j))
-    (hit : ∀ i, (K ∩ F i).Nonempty)
-    (D : ι → Set X) (label : Fin (m+1) → ι) (refines : ∀ i, F i ⊆ D (label (h i))) :
-    K ⊆ ⋃ t, chainPush F h t ∧ (∀ t, IsOpen (chainPush F h t)) ∧
-    (∀ t, chainPush F h t ⊆ D (label t)) ∧ (∀ t, p ∈ chainPush F h t ↔ t=0) ∧
-    (∀ a b : Fin (m+1), a.val≤b.val+1 → b.val≤a.val+1 →
-       (K ∩ (chainPush F h a ∩ chainPush F h b)).Nonempty) ∧
-    (∀ a b : Fin (m+1), a.val+1<b.val → Disjoint (chainPush F h a) (chainPush F h b)) := by
-  have hcov := chainPush_cover F h cov
-  have hopen := chainPush_open F h ho
-  have hsep := chainPush_separated F h step sep
-  have hhit (t : Fin (m+1)) : (K ∩ chainPush F h t).Nonempty := by
-    obtain ⟨i,hi⟩ := surj t
-    obtain ⟨x,hx,hxi⟩ := hit i
-    exact ⟨x,hx,mem_chainPush.mpr ⟨i,hi,hxi⟩⟩
-  exact ⟨hcov,hopen,chainPush_refines F h D label refines,chainPush_pointed F h hzero mark,
-    chain_incidences_between_ends cK _ hopen hcov hsep (hhit 0) (hhit _),hsep⟩
-
 theorem bing_splice_of_refold {X ι : Type*} [TopologicalSpace X] [T2Space X] [CompactSpace X]
     (nested : ∀ A B : Set X, IsCompact A → IsCompact B → IsConnected A → IsConnected B →
       (A ∩ B).Nonempty → A ⊆ B ∨ B ⊆ A)
@@ -6277,28 +5695,6 @@ theorem pointed_open_chain_refines_cover {X : Type} [MetricSpace X] [CompactSpac
     · intro y hy
       exact (mesh j y hy x hx).le.trans (min_le_right _ _)
     · exact (closedBall_subset_ball (half_lt_self hd)).trans hi
-
-theorem exists_refining_pointed_tower {X : Type} [MetricSpace X] [CompactSpace X] [ConnectedSpace X]
-    (chainable : ∀ ε : ℝ, 0 < ε → ∃ (n : ℕ) (D : Fin n → Set X), (⋃ j, D j) = univ ∧
-      (∀ i, IsOpen (D i) ∧ ∀ x ∈ D i, ∀ y ∈ D i, dist x y < ε) ∧
-      ∀ i j, (D i ∩ D j).Nonempty ↔ i.val ≤ j.val+1 ∧ j.val ≤ i.val+1)
-    (nested : ∀ A B : Set X, IsCompact A → IsCompact B → IsConnected A → IsConnected B →
-      (A ∩ B).Nonempty → A ⊆ B ∨ B ⊆ A)
-    (p : X) (ε : ℕ → ℝ) (he : ∀ n, 0 < ε n) :
-    ∃ T : ℕ → PointedOpenChain X p, (∀ n, (T n).MeshBelow (ε n)) ∧
-      ∀ n k, ∃ j, closure ((T (n+1)).link k) ⊆ (T n).link j := by
-  classical
-  let chooseNext (n : ℕ) (A : PointedOpenChain X p) :=
-    pointed_open_chain_refines_cover chainable nested p A.link A.isOpen A.cover (he n)
-  obtain ⟨base,hbase,_⟩ := pointed_open_chain_refines_cover chainable nested p
-    (fun _ : Unit => (univ : Set X)) (fun _ => isOpen_univ) (fun x _ => mem_iUnion.mpr ⟨(),mem_univ x⟩) (he 0)
-  let T (n : ℕ) : PointedOpenChain X p := Nat.rec base
-    (fun n prev => (chooseNext (n+1) prev).choose) n
-  refine ⟨T,?_,fun n => (chooseNext (n+1) (T n)).choose_spec.2⟩
-  intro n
-  cases n with
-  | zero => exact hbase
-  | succ n => exact (chooseNext (n+1) (T n)).choose_spec.1
 
 end OMA.S_mo_495605
 end
@@ -7413,28 +6809,6 @@ theorem nowhereDense_preimage_square_boundary {P : Type} [MetricSpace P] [Compac
   intro hn
   exact not_isMeagre_of_isOpen isOpen_interior hn (hm.mono (interior_subset.trans hcov))
 
-theorem open_refinement_outside_closed_square {P : Type} [MetricSpace P] [CompactSpace P]
-    [ConnectedSpace P] [Nontrivial P]
-    (hcomp : ∀ A B : Set P, IsCompact A → IsCompact B → IsConnected A → IsConnected B →
-      (A ∩ B).Nonempty → A ⊆ B ∨ B ⊆ A)
-    (f : PlanarEmbeddings P) (c : ℝ × ℝ) (r : ℝ) {U : Set P} (hU : IsOpen U)
-    (hne : U.Nonempty) (hout : U ⊆ f.val ⁻¹' (ball c r)ᶜ) :
-    ∃ V : Set P, IsOpen V ∧ V.Nonempty ∧ V ⊆ U ∧ Disjoint V (f.val ⁻¹' closedBall c r) := by
-  let T := f.val ⁻¹' closedBall c r
-  have hTc : IsClosed T := isClosed_closedBall.preimage f.val.continuous
-  refine ⟨U ∩ Tᶜ,hU.inter hTc.isOpen_compl,?_,inter_subset_left,?_⟩
-  · by_contra h
-    have hsub : U ⊆ f.val ⁻¹' sphere c r := by
-      intro x hx
-      have hclosed : x ∈ T := by
-        by_contra hn
-        exact h ⟨x,hx,hn⟩
-      exact le_antisymm (show dist (f.val x) c ≤ r from hclosed)
-        (not_lt.mp (show ¬ dist (f.val x) c < r from hout hx))
-    exact not_isMeagre_of_isOpen hU hne
-      ((nowhereDense_preimage_square_boundary hcomp f c r).isMeagre.mono hsub)
-  · exact disjoint_left.mpr (fun _ hx hy => hx.2 hy)
-
 end OMA.S_mo_495605
 end
 
@@ -7454,24 +6828,6 @@ theorem accessible_composants_meagre {P : Type} [MetricSpace P] [CompactSpace P]
   intro p r _
   exact (isClosed_sphere.preimage f.val.continuous).isNowhereDense_iff.mp
     (nowhereDense_preimage_square_boundary hcomp f (f.val p) r)
-
-theorem accessible_image_meagre {P : Type} [MetricSpace P] [CompactSpace P]
-    [ConnectedSpace P] [Nontrivial P]
-    (hcomp : ∀ A B : Set P, IsCompact A → IsCompact B → IsConnected A → IsConnected B →
-      (A ∩ B).Nonempty → A ⊆ B ∨ B ⊆ A)
-    (f : PlanarEmbeddings P) :
-    IsMeagre {z : range f.val | AccessibleFromOutside (range f.val) z.val} := by
-  have hsmall : IsMeagre {x : P | AccessibleFromOutside (range f.val) (f.val x)} := by
-    apply (accessible_composants_meagre hcomp f).mono
-    intro x hx
-    exact ⟨x,mem_own_composant x,hx⟩
-  let e := f.property.toHomeomorph
-  have h := IsMeagre.preimage_of_isOpenMap e.symm.continuous e.symm.isOpenMap hsmall
-  convert h using 1
-  ext z
-  change AccessibleFromOutside _ z.val ↔ AccessibleFromOutside _ (f.val (e.symm z))
-  have he : f.val (e.symm z) = z.val := congrArg Subtype.val (e.apply_symm_apply z)
-  rw [he]
 
 end OMA.S_mo_495605
 end
@@ -7865,14 +7221,6 @@ theorem exists_project_pseudoArc_inverse_limit :
      OMA.S_mo_495605.HereditarilyIndecomposable (InverseLimit f)) := by
   obtain ⟨f,hs,hc⟩ := crooked_sequence_exists
   exact ⟨f,hs,inverseLimit_project_hypotheses f hs hc⟩
-
-theorem exists_project_pseudoArc :
-    ∃ (P : Type) (metric : MetricSpace P),
-      (letI := metric
-       CompactSpace P ∧ ConnectedSpace P ∧ Nontrivial P ∧
-       OMA.S_mo_495605.Chainable P ∧ OMA.S_mo_495605.HereditarilyIndecomposable P) := by
-  obtain ⟨f,_,hw⟩ := exists_project_pseudoArc_inverse_limit
-  exact ⟨InverseLimit f,inverseLimitMetric f,hw⟩
 
 end OMA.S_mo_495605.CrookedLimits
 end

@@ -11,6 +11,8 @@ and sends each chunk it writes through POST /api/queue {action: "main_sync"}, in
          and its number, seq: the site applies a chunk only after the one before it, and answers a chunk already applied
          "ok" again, applying it once). OBSERVED_AT: when the job observed COMMIT on main (its fetch), ISO UTC: the
          index's freshness counts from it.
+  MAIN_SYNC_MAX_CALLS (1-9, a delta only): more calls than that even with every length unknown: the count printed,
+    exit 4, nothing planned, no blob read or fetched.
   MAIN_SYNC_DEADLINE (epoch seconds): no fetch of blobs is started after it, none runs past it (the files whose bytes
   are not read by then are sent with normLen null).
   MAIN_SYNC_ADDED_INDEX: the batch job's first-addition index of COMMIT (tools/site_batch.sh added_index: "<path>\t<commit>
@@ -404,6 +406,19 @@ def plan(ws, commit, base, end=None, index_file=None, backfill=()):
     return commit, base, added, sorted(removed)
 
 
+def delta_calls(ws, commit, base, index_file=None):
+    """The calls a delta from BASE to COMMIT takes at least, sized before any blob is read or fetched: its entries with
+    every normLen unknown (null, the shortest), no backfill and no facts (each only adds to it)."""
+    commit = git(ws, "rev-parse", "--verify", commit + "^{commit}").decode().strip()
+    base = git(ws, "rev-parse", "--verify", base + "^{commit}").decode().strip()
+    first = added_index(index_file, shallow_commits(ws))
+    new, changed, removed = delta(ws, base, commit)
+    files = {**new, **changed}
+    added = [{"path": p, "blob": files[p], "normLen": None,
+              "addedAt": None if first is None or p.startswith("proofs/") else first.get(p)} for p in sorted(files)]
+    return len(chunks(commit, base, added, sorted(removed)))
+
+
 def facts(ws, commit, end=None):
     """The facts of COMMIT's tree for the site (see above), or None when its tree cannot be listed. Bounded: each git
     call at most FETCH_MAX_S and never past END; nothing fetched."""
@@ -484,6 +499,15 @@ def main():
     if not re.match(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$", observed): sys.exit("OBSERVED_AT: YYYY-MM-DDTHH:MM:SSZ")
     if expect is not None and not SHA_RE.match(expect): sys.exit("EXPECT: 40 hex or -")
     base = None if base == "-" else base
+    # MAIN_SYNC_MAX_CALLS (1-9, a delta only): a delta that takes more calls than that even before any length is read
+    # is not planned: its count is printed and the exit is 4, before any blob is fetched (tools/site_batch.sh leaves it
+    # to --main-sync)
+    cap = os.environ.get("MAIN_SYNC_MAX_CALLS", "")
+    if base and re.fullmatch(r"[1-9]", cap):
+        n = delta_calls(ws, commit, base, os.environ.get("MAIN_SYNC_ADDED_INDEX") or None)
+        if n > int(cap):
+            print(n, flush=True)
+            sys.exit(4)
     commit, base, added, removed = plan(ws, commit, base, deadline(), os.environ.get("MAIN_SYNC_ADDED_INDEX") or None,
                                         read_backfill(os.environ.get("MAIN_SYNC_BACKFILL")) if base else ())
     bodies = chunks(commit, base, added, removed, sync_id, observed, expect, expect_sync, facts(ws, commit, deadline()))

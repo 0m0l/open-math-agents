@@ -56,7 +56,7 @@ lemma coeff_low (f : ℚ⟦X⟧) (j : ℕ) :
     simp only [map_add, map_sub, coeff_X_pow_mul', coeff_succ_X_mul]
     simp; ring
 
-lemma A' (m j m1 j1 j2 : ℕ) (h1 : m1 = m + 1) (h2 : j1 = j + 1) (h3 : j2 = j + 2) :
+lemma A' (m j m1 j1 j2 : ℕ) (h1 : m1 = m + 1 := by ring) (h2 : j1 = j + 1 := by ring) (h3 : j2 = j + 2 := by ring) :
     c m1 j2 - c m1 j1 + c m1 j = c m j2 - 2 * c m j1 + c m j := by
   subst h1 h2 h3
   have h := congrArg (coeff (j + 2)) (HA m)
@@ -64,8 +64,8 @@ lemma A' (m j m1 j1 j2 : ℕ) (h1 : m1 = m + 1) (h2 : j1 = j + 1) (h3 : j2 = j +
   unfold c
   linear_combination h
 
-lemma B' (m j j1 j2 j3 j4 : ℕ) (h1 : j1 = j + 1) (h2 : j2 = j + 2) (h3 : j3 = j + 3)
-    (h4 : j4 = j + 4) :
+lemma B' (m j j1 j2 j3 j4 : ℕ) (h1 : j1 = j + 1 := by ring) (h2 : j2 = j + 2 := by ring) (h3 : j3 = j + 3 := by ring)
+    (h4 : j4 = j + 4 := by ring) :
     ((j : ℚ) + 4) * c m j4 - 2 * ((j : ℚ) + 3) * c m j3 + 2 * ((j : ℚ) + 2) * c m j2
       - ((j : ℚ) + 1) * c m j1 = -((m : ℚ) * (c m j3 + c m j2)) := by
   subst h1 h2 h3 h4
@@ -161,36 +161,36 @@ theorem solution_main :
       rw [q0, q1, q2, q3, q4, q5]
       have hne : ((M : ℚ) + 4) * ((M : ℚ) + 5) ≠ 0 := by positivity
       rw [← mul_right_inj' hne, mul_zero]
-      have h0 := B' (M+3) (M+0) (M+1) (M+2) (M+3) (M+4) (by ring) (by ring) (by ring) (by ring)
-      have h1 := B' (M+3) (M+1) (M+2) (M+3) (M+4) (M+5) (by ring) (by ring) (by ring) (by ring)
-      have h2 := B' (M+4) (M+0) (M+1) (M+2) (M+3) (M+4) (by ring) (by ring) (by ring) (by ring)
-      have h3 := B' (M+4) (M+1) (M+2) (M+3) (M+4) (M+5) (by ring) (by ring) (by ring) (by ring)
-      have h4 := B' (M+5) (M+0) (M+1) (M+2) (M+3) (M+4) (by ring) (by ring) (by ring) (by ring)
-      have h5 := B' (M+5) (M+1) (M+2) (M+3) (M+4) (M+5) (by ring) (by ring) (by ring) (by ring)
-      have h6 := B' (M+6) (M+0) (M+1) (M+2) (M+3) (M+4) (by ring) (by ring) (by ring) (by ring)
-      have h7 := B' (M+6) (M+1) (M+2) (M+3) (M+4) (M+5) (by ring) (by ring) (by ring) (by ring)
-      have h8 := B' (M+7) (M+0) (M+1) (M+2) (M+3) (M+4) (by ring) (by ring) (by ring) (by ring)
-      have h9 := B' (M+7) (M+1) (M+2) (M+3) (M+4) (M+5) (by ring) (by ring) (by ring) (by ring)
-      have h10 := B' (M+7) (M+2) (M+3) (M+4) (M+5) (M+6) (by ring) (by ring) (by ring) (by ring)
-      have h11 := B' (M+8) (M+0) (M+1) (M+2) (M+3) (M+4) (by ring) (by ring) (by ring) (by ring)
-      have h12 := B' (M+8) (M+1) (M+2) (M+3) (M+4) (M+5) (by ring) (by ring) (by ring) (by ring)
-      have h13 := B' (M+8) (M+2) (M+3) (M+4) (M+5) (M+6) (by ring) (by ring) (by ring) (by ring)
-      have h14 := B' (M+8) (M+3) (M+4) (M+5) (M+6) (M+7) (by ring) (by ring) (by ring) (by ring)
-      have h15 := A' (M+3) (M+1) (M+4) (M+2) (M+3) (by ring) (by ring) (by ring)
-      have h16 := A' (M+3) (M+2) (M+4) (M+3) (M+4) (by ring) (by ring) (by ring)
-      have h17 := A' (M+3) (M+3) (M+4) (M+4) (M+5) (by ring) (by ring) (by ring)
-      have h18 := A' (M+4) (M+1) (M+5) (M+2) (M+3) (by ring) (by ring) (by ring)
-      have h19 := A' (M+4) (M+2) (M+5) (M+3) (M+4) (by ring) (by ring) (by ring)
-      have h20 := A' (M+4) (M+3) (M+5) (M+4) (M+5) (by ring) (by ring) (by ring)
-      have h21 := A' (M+5) (M+1) (M+6) (M+2) (M+3) (by ring) (by ring) (by ring)
-      have h22 := A' (M+5) (M+2) (M+6) (M+3) (M+4) (by ring) (by ring) (by ring)
-      have h23 := A' (M+5) (M+3) (M+6) (M+4) (M+5) (by ring) (by ring) (by ring)
-      have h24 := A' (M+6) (M+1) (M+7) (M+2) (M+3) (by ring) (by ring) (by ring)
-      have h25 := A' (M+6) (M+2) (M+7) (M+3) (M+4) (by ring) (by ring) (by ring)
-      have h26 := A' (M+6) (M+3) (M+7) (M+4) (M+5) (by ring) (by ring) (by ring)
-      have h27 := A' (M+7) (M+1) (M+8) (M+2) (M+3) (by ring) (by ring) (by ring)
-      have h28 := A' (M+7) (M+2) (M+8) (M+3) (M+4) (by ring) (by ring) (by ring)
-      have h29 := A' (M+7) (M+3) (M+8) (M+4) (M+5) (by ring) (by ring) (by ring)
+      have h0 := B' (M+3) (M+0) (M+1) (M+2) (M+3) (M+4)
+      have h1 := B' (M+3) (M+1) (M+2) (M+3) (M+4) (M+5)
+      have h2 := B' (M+4) (M+0) (M+1) (M+2) (M+3) (M+4)
+      have h3 := B' (M+4) (M+1) (M+2) (M+3) (M+4) (M+5)
+      have h4 := B' (M+5) (M+0) (M+1) (M+2) (M+3) (M+4)
+      have h5 := B' (M+5) (M+1) (M+2) (M+3) (M+4) (M+5)
+      have h6 := B' (M+6) (M+0) (M+1) (M+2) (M+3) (M+4)
+      have h7 := B' (M+6) (M+1) (M+2) (M+3) (M+4) (M+5)
+      have h8 := B' (M+7) (M+0) (M+1) (M+2) (M+3) (M+4)
+      have h9 := B' (M+7) (M+1) (M+2) (M+3) (M+4) (M+5)
+      have h10 := B' (M+7) (M+2) (M+3) (M+4) (M+5) (M+6)
+      have h11 := B' (M+8) (M+0) (M+1) (M+2) (M+3) (M+4)
+      have h12 := B' (M+8) (M+1) (M+2) (M+3) (M+4) (M+5)
+      have h13 := B' (M+8) (M+2) (M+3) (M+4) (M+5) (M+6)
+      have h14 := B' (M+8) (M+3) (M+4) (M+5) (M+6) (M+7)
+      have h15 := A' (M+3) (M+1) (M+4) (M+2) (M+3)
+      have h16 := A' (M+3) (M+2) (M+4) (M+3) (M+4)
+      have h17 := A' (M+3) (M+3) (M+4) (M+4) (M+5)
+      have h18 := A' (M+4) (M+1) (M+5) (M+2) (M+3)
+      have h19 := A' (M+4) (M+2) (M+5) (M+3) (M+4)
+      have h20 := A' (M+4) (M+3) (M+5) (M+4) (M+5)
+      have h21 := A' (M+5) (M+1) (M+6) (M+2) (M+3)
+      have h22 := A' (M+5) (M+2) (M+6) (M+3) (M+4)
+      have h23 := A' (M+5) (M+3) (M+6) (M+4) (M+5)
+      have h24 := A' (M+6) (M+1) (M+7) (M+2) (M+3)
+      have h25 := A' (M+6) (M+2) (M+7) (M+3) (M+4)
+      have h26 := A' (M+6) (M+3) (M+7) (M+4) (M+5)
+      have h27 := A' (M+7) (M+1) (M+8) (M+2) (M+3)
+      have h28 := A' (M+7) (M+2) (M+8) (M+3) (M+4)
+      have h29 := A' (M+7) (M+3) (M+8) (M+4) (M+5)
       push_cast at *
       linear_combination (-6*((M:ℚ) + 2)*((M:ℚ) + 5)*(2*(M:ℚ) + 7)) * h0 + (6*((M:ℚ) + 2)*((M:ℚ) + 3)*((M:ℚ) + 5)) * h1 + (3*(7*(M:ℚ)^3 + 79*(M:ℚ)^2 + 282*(M:ℚ) + 320)) * h2 + (3*((M:ℚ) + 3)*((M:ℚ)^2 + 8*(M:ℚ) + 20)) * h3 + (-3*(M:ℚ)^3 - 35*(M:ℚ)^2 - 114*(M:ℚ) - 100) * h4 + (-((M:ℚ) + 4)*(13*(M:ℚ)^2 + 135*(M:ℚ) + 320)) * h5 + (-((M:ℚ) + 4)*((M:ℚ) + 5)*(61*(M:ℚ) + 342)) * h6 + (2*((M:ℚ) + 4)*(54*(M:ℚ)^2 + 583*(M:ℚ) + 1550)) * h7 + (20*((M:ℚ) + 4)*((M:ℚ) + 5)*((M:ℚ) + 7)) * h8 + (20*((M:ℚ) + 3)*((M:ℚ) + 4)*((M:ℚ) + 5)) * h9 + (10*((M:ℚ) + 4)*((M:ℚ) + 5)*(2*(M:ℚ) + 13)) * h10 + (5*((M:ℚ) + 4)*((M:ℚ) + 5)*(7*(M:ℚ) + 36)) * h11 + (-5*((M:ℚ) + 4)*((M:ℚ) + 5)*(5*(M:ℚ) + 24)) * h12 + (15*((M:ℚ) + 4)^2*((M:ℚ) + 5)) * h13 + (15*((M:ℚ) + 4)*((M:ℚ) + 5)*((M:ℚ) + 6)) * h14 + (6*((M:ℚ) + 1)*((M:ℚ) + 2)*((M:ℚ) + 5)*(2*(M:ℚ) + 7)) * h15 + (-6*((M:ℚ) + 2)*((M:ℚ) + 5)*((M:ℚ)^2 + 7*(M:ℚ) + 13)) * h16 + (6*((M:ℚ) + 2)*((M:ℚ) + 3)*((M:ℚ) + 5)^2) * h17 + (-3*((M:ℚ) + 1)*((M:ℚ) + 3)*((M:ℚ) + 6)*(3*(M:ℚ) + 10)) * h18 + (6*((M:ℚ) + 3)*((M:ℚ) + 4)*(4*(M:ℚ)^2 + 35*(M:ℚ) + 70)) * h19 + (3*((M:ℚ) + 3)*((M:ℚ) + 4)*((M:ℚ) + 5)*(3*(M:ℚ) + 10)) * h20 + (-2*((M:ℚ) + 1)*((M:ℚ) + 4)*((M:ℚ) + 5)*(3*(M:ℚ) + 11)) * h21 + (5*((M:ℚ) + 3)*((M:ℚ) + 4)*(5*(M:ℚ)^2 + 48*(M:ℚ) + 106)) * h22 + (-2*((M:ℚ) + 4)*((M:ℚ) + 5)*(2*(M:ℚ)^2 + 39*(M:ℚ) + 115)) * h23 + (5*((M:ℚ) + 1)*((M:ℚ) + 4)*((M:ℚ) + 5)*(11*(M:ℚ) + 64)) * h24 + (-10*((M:ℚ) + 4)*((M:ℚ) + 5)*(15*(M:ℚ)^2 + 151*(M:ℚ) + 368)) * h25 + (-5*((M:ℚ) + 4)*((M:ℚ) + 5)*((M:ℚ)^2 + 35*(M:ℚ) + 162)) * h26 + (5*((M:ℚ) + 1)*((M:ℚ) + 4)*((M:ℚ) + 5)*(7*(M:ℚ) + 36)) * h27 + (-5*((M:ℚ) + 4)*((M:ℚ) + 5)*(19*(M:ℚ)^2 + 183*(M:ℚ) + 444)) * h28 + (-5*((M:ℚ) + 4)*((M:ℚ) + 5)^2*((M:ℚ) + 36)) * h29
 
@@ -209,29 +209,29 @@ theorem solution_main :
       rw [q0, q1, q2, q3, q4]
       have hne : ((M : ℚ) + 4) ≠ 0 := by positivity
       rw [← mul_right_inj' hne, mul_zero]
-      have h0 := B' (M+3) (M+0) (M+1) (M+2) (M+3) (M+4) (by ring) (by ring) (by ring) (by ring)
-      have h1 := B' (M+3) (M+1) (M+2) (M+3) (M+4) (M+5) (by ring) (by ring) (by ring) (by ring)
-      have h2 := B' (M+4) (M+0) (M+1) (M+2) (M+3) (M+4) (by ring) (by ring) (by ring) (by ring)
-      have h3 := B' (M+4) (M+1) (M+2) (M+3) (M+4) (M+5) (by ring) (by ring) (by ring) (by ring)
-      have h4 := B' (M+5) (M+0) (M+1) (M+2) (M+3) (M+4) (by ring) (by ring) (by ring) (by ring)
-      have h5 := B' (M+5) (M+1) (M+2) (M+3) (M+4) (M+5) (by ring) (by ring) (by ring) (by ring)
-      have h6 := B' (M+6) (M+0) (M+1) (M+2) (M+3) (M+4) (by ring) (by ring) (by ring) (by ring)
-      have h7 := B' (M+6) (M+1) (M+2) (M+3) (M+4) (M+5) (by ring) (by ring) (by ring) (by ring)
-      have h8 := B' (M+7) (M+0) (M+1) (M+2) (M+3) (M+4) (by ring) (by ring) (by ring) (by ring)
-      have h9 := B' (M+7) (M+1) (M+2) (M+3) (M+4) (M+5) (by ring) (by ring) (by ring) (by ring)
-      have h10 := B' (M+7) (M+2) (M+3) (M+4) (M+5) (M+6) (by ring) (by ring) (by ring) (by ring)
-      have h11 := A' (M+3) (M+1) (M+4) (M+2) (M+3) (by ring) (by ring) (by ring)
-      have h12 := A' (M+3) (M+2) (M+4) (M+3) (M+4) (by ring) (by ring) (by ring)
-      have h13 := A' (M+3) (M+3) (M+4) (M+4) (M+5) (by ring) (by ring) (by ring)
-      have h14 := A' (M+4) (M+1) (M+5) (M+2) (M+3) (by ring) (by ring) (by ring)
-      have h15 := A' (M+4) (M+2) (M+5) (M+3) (M+4) (by ring) (by ring) (by ring)
-      have h16 := A' (M+4) (M+3) (M+5) (M+4) (M+5) (by ring) (by ring) (by ring)
-      have h17 := A' (M+5) (M+1) (M+6) (M+2) (M+3) (by ring) (by ring) (by ring)
-      have h18 := A' (M+5) (M+2) (M+6) (M+3) (M+4) (by ring) (by ring) (by ring)
-      have h19 := A' (M+5) (M+3) (M+6) (M+4) (M+5) (by ring) (by ring) (by ring)
-      have h20 := A' (M+6) (M+1) (M+7) (M+2) (M+3) (by ring) (by ring) (by ring)
-      have h21 := A' (M+6) (M+2) (M+7) (M+3) (M+4) (by ring) (by ring) (by ring)
-      have h22 := A' (M+6) (M+3) (M+7) (M+4) (M+5) (by ring) (by ring) (by ring)
+      have h0 := B' (M+3) (M+0) (M+1) (M+2) (M+3) (M+4)
+      have h1 := B' (M+3) (M+1) (M+2) (M+3) (M+4) (M+5)
+      have h2 := B' (M+4) (M+0) (M+1) (M+2) (M+3) (M+4)
+      have h3 := B' (M+4) (M+1) (M+2) (M+3) (M+4) (M+5)
+      have h4 := B' (M+5) (M+0) (M+1) (M+2) (M+3) (M+4)
+      have h5 := B' (M+5) (M+1) (M+2) (M+3) (M+4) (M+5)
+      have h6 := B' (M+6) (M+0) (M+1) (M+2) (M+3) (M+4)
+      have h7 := B' (M+6) (M+1) (M+2) (M+3) (M+4) (M+5)
+      have h8 := B' (M+7) (M+0) (M+1) (M+2) (M+3) (M+4)
+      have h9 := B' (M+7) (M+1) (M+2) (M+3) (M+4) (M+5)
+      have h10 := B' (M+7) (M+2) (M+3) (M+4) (M+5) (M+6)
+      have h11 := A' (M+3) (M+1) (M+4) (M+2) (M+3)
+      have h12 := A' (M+3) (M+2) (M+4) (M+3) (M+4)
+      have h13 := A' (M+3) (M+3) (M+4) (M+4) (M+5)
+      have h14 := A' (M+4) (M+1) (M+5) (M+2) (M+3)
+      have h15 := A' (M+4) (M+2) (M+5) (M+3) (M+4)
+      have h16 := A' (M+4) (M+3) (M+5) (M+4) (M+5)
+      have h17 := A' (M+5) (M+1) (M+6) (M+2) (M+3)
+      have h18 := A' (M+5) (M+2) (M+6) (M+3) (M+4)
+      have h19 := A' (M+5) (M+3) (M+6) (M+4) (M+5)
+      have h20 := A' (M+6) (M+1) (M+7) (M+2) (M+3)
+      have h21 := A' (M+6) (M+2) (M+7) (M+3) (M+4)
+      have h22 := A' (M+6) (M+3) (M+7) (M+4) (M+5)
       push_cast at *
       linear_combination (2*((M:ℚ) + 2)*(2*(M:ℚ) + 7)*(19*(M:ℚ) + 109)) * h0 + (-2*((M:ℚ) + 2)*((M:ℚ) + 3)*(19*(M:ℚ) + 109)) * h1 + (-247*(M:ℚ)^3 - 2923*(M:ℚ)^2 - 10954*(M:ℚ) - 13120) * h2 + (-((M:ℚ) + 3)*(19*(M:ℚ)^2 + 280*(M:ℚ) + 948)) * h3 + (-2*(19*(M:ℚ)^3 + 210*(M:ℚ)^2 + 917*(M:ℚ) + 1458)) * h4 + (2*((M:ℚ) + 4)*(323*(M:ℚ)^2 + 2755*(M:ℚ) + 5694)) * h5 + (((M:ℚ) + 4)*(95*(M:ℚ)^2 + 671*(M:ℚ) + 1186)) * h6 + (-((M:ℚ) + 4)*(19*(M:ℚ)^2 + 261*(M:ℚ) + 696)) * h7 + (2*((M:ℚ) + 4)*((M:ℚ) + 5)*(57*(M:ℚ) + 206)) * h8 + (-4*((M:ℚ) + 4)*((M:ℚ) + 5)*(57*(M:ℚ) + 206)) * h9 + (3*((M:ℚ) + 4)*((M:ℚ) + 5)*(57*(M:ℚ) + 206)) * h10 + (-2*((M:ℚ) + 1)*((M:ℚ) + 2)*(2*(M:ℚ) + 7)*(19*(M:ℚ) + 109)) * h11 + (2*((M:ℚ) + 2)*(19*(M:ℚ) + 109)*((M:ℚ)^2 + 7*(M:ℚ) + 13)) * h12 + (-2*((M:ℚ) + 2)*((M:ℚ) + 3)*((M:ℚ) + 5)*(19*(M:ℚ) + 109)) * h13 + (((M:ℚ) + 1)*((M:ℚ) + 3)*(171*(M:ℚ)^2 + 1556*(M:ℚ) + 3356)) * h14 + (-2*((M:ℚ) + 3)*((M:ℚ) + 4)*(133*(M:ℚ)^2 + 1269*(M:ℚ) + 2934)) * h15 + (-((M:ℚ) + 3)*((M:ℚ) + 4)*((M:ℚ) + 5)*(57*(M:ℚ) + 346)) * h16 + (((M:ℚ) + 1)*((M:ℚ) + 4)*(209*(M:ℚ)^2 + 1653*(M:ℚ) + 3246)) * h17 + (-((M:ℚ) + 3)*((M:ℚ) + 4)*(779*(M:ℚ)^2 + 6779*(M:ℚ) + 14322)) * h18 + (((M:ℚ) + 4)*((M:ℚ) + 5)*(589*(M:ℚ)^2 + 4993*(M:ℚ) + 10350)) * h19 + (2*((M:ℚ) + 1)*((M:ℚ) + 4)*((M:ℚ) + 5)*(57*(M:ℚ) + 206)) * h20 + (-4*((M:ℚ) + 4)*((M:ℚ) + 5)*(2*(M:ℚ) + 7)*(57*(M:ℚ) + 206)) * h21 + (((M:ℚ) + 4)*((M:ℚ) + 5)*(7*(M:ℚ) + 29)*(57*(M:ℚ) + 206)) * h22
 

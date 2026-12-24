@@ -1,267 +1,224 @@
 import OMAStatements.S_mo_14269
 import Mathlib
-namespace OMA.S_mo_14269
+
+open OMA.S_mo_14269
 open Complex
 
-theorem pa0 : pauli 0 = !![0, 1; 1, 0] := rfl
-theorem pa1 : pauli 1 = !![0, -I; I, 0] := rfl
-theorem pa2 : pauli 2 = !![1, 0; 0, -1] := rfl
+namespace OMA.P_mo_14269
 
-theorem dS_eq (ξ : Fin 3 → ℝ) : diracSymbol ξ =
-    !![(ξ 2 : ℂ), (ξ 0 : ℂ) - I * ξ 1; (ξ 0 : ℂ) + I * ξ 1, -(ξ 2 : ℂ)] := by
-  ext a b
-  fin_cases a <;> fin_cases b <;>
-    simp [diracSymbol, Fin.sum_univ_three, pa0, pa1, pa2] <;> ring
+lemma symbol_square (x : Fin 3 → ℝ) :
+    diracSymbol x * diracSymbol x =
+      ((x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 : ℝ) : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    (conv => simp [diracSymbol, pauli, Matrix.mul_apply, Matrix.one_apply, Fin.sum_univ_succ,
+      Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]) <;> (try trivial) <;>
+    push_cast <;> ring_nf <;> (conv => simp [Complex.I_sq]) <;> (try trivial) <;> ring
 
-theorem dS_sq (ξ : Fin 3 → ℝ) : diracSymbol ξ * diracSymbol ξ =
-    ((ξ 0 ^ 2 + ξ 1 ^ 2 + ξ 2 ^ 2 : ℝ) : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
-  rw [dS_eq]
-  ext a b
-  fin_cases a <;> fin_cases b <;>
-    simp [Matrix.mul_apply, Fin.sum_univ_two, Complex.ext_iff, pow_two] <;> (try constructor) <;> ring
+lemma spectrum (x : Fin 3 → ℝ) :
+    let r := Real.sqrt (x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2)
+    (∀ (c : ℂ) (v : Fin 2 → ℂ), v ≠ 0 →
+      Matrix.mulVec (diracSymbol x) v = c • v → c = (r : ℂ) ∨ c = -(r : ℂ)) ∧
+    (∃ (vp vm : Fin 2 → ℂ), vp ≠ 0 ∧ vm ≠ 0 ∧
+      star (vp 0) * vm 0 + star (vp 1) * vm 1 = 0 ∧
+      Matrix.mulVec (diracSymbol x) vp = (r : ℂ) • vp ∧
+      Matrix.mulVec (diracSymbol x) vm = -(r : ℂ) • vm) := by
+  dsimp only
+  set r := Real.sqrt (x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2)
+  have hr : r ^ 2 = x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 :=
+    Real.sq_sqrt (by positivity)
+  have hc : (r : ℂ) ^ 2 = (x 0 : ℂ) ^ 2 + (x 1 : ℂ) ^ 2 + (x 2 : ℂ) ^ 2 := by
+    exact_mod_cast hr
+  constructor
+  · intro c v hv he
+    have hh := congrArg (Matrix.mulVec (diracSymbol x)) he
+    rw [Matrix.mulVec_mulVec, symbol_square, Matrix.smul_mulVec, Matrix.one_mulVec,
+      Matrix.mulVec_smul, he, smul_smul] at hh
+    have hn : ∃ i, v i ≠ 0 := by
+      by_contra! hn
+      exact hv (funext hn)
+    obtain ⟨i, hi⟩ := hn
+    have hh' := congrFun hh i
+    simp only [Pi.smul_apply, smul_eq_mul] at hh'
+    have h := mul_right_cancel₀ hi hh'
+    have hp : (c - (r : ℂ)) * (c + (r : ℂ)) = 0 := by
+      push_cast at h
+      linear_combination -hc - h
+    rcases mul_eq_zero.mp hp with h | h
+    · exact Or.inl (sub_eq_zero.mp h)
+    · exact Or.inr (eq_neg_of_add_eq_zero_left h)
+  · by_cases hz : r + x 2 = 0
+    · have hz' : x 2 = -r := by linarith
+      have heq := hr
+      rw [hz', neg_sq] at heq
+      have hx : x 0 = 0 :=
+        sq_eq_zero_iff.mp (by linarith only [heq, sq_nonneg (x 0), sq_nonneg (x 1)])
+      have hy : x 1 = 0 :=
+        sq_eq_zero_iff.mp (by linarith only [heq, sq_nonneg (x 0), sq_nonneg (x 1)])
+      refine ⟨![0, 1], ![1, 0], ?_, ?_, by simp, ?_, ?_⟩
+      · intro h
+        simpa using congrFun h 1
+      · intro h
+        simpa using congrFun h 0
+      all_goals
+        funext i
+        fin_cases i <;> (conv => simp [diracSymbol, pauli, Matrix.mulVec, dotProduct, Fin.sum_univ_succ,
+          Matrix.add_apply, Matrix.smul_apply, Pi.smul_apply, smul_eq_mul, hx, hy, hz']) <;> (try trivial)
+    · have hn : (r : ℂ) + (x 2 : ℂ) ≠ 0 := by exact_mod_cast hz
+      refine ⟨![(r : ℂ) + x 2, (x 0 : ℂ) + I * x 1],
+        ![-((x 0 : ℂ) - I * x 1), (r : ℂ) + x 2], ?_, ?_, ?_, ?_, ?_⟩
+      · intro h
+        exact hn (by simpa using congrFun h 0)
+      · intro h
+        exact hn (by simpa using congrFun h 1)
+      · (conv => simp [Complex.star_def]) <;> ring
+      all_goals
+        funext i
+        fin_cases i <;> (conv => simp [diracSymbol, pauli, Matrix.mulVec, dotProduct, Fin.sum_univ_succ,
+          Matrix.add_apply, Matrix.smul_apply, Pi.smul_apply, smul_eq_mul]) <;> (try trivial) <;>
+          ring_nf <;> first | linear_combination hc + (x 1 : ℂ)^2 * Complex.I_sq |
+            linear_combination -hc - (x 1 : ℂ)^2 * Complex.I_sq
 
-theorem dS_herm (ξ : Fin 3 → ℝ) : Matrix.conjTranspose (diracSymbol ξ) = diracSymbol ξ := by
-  rw [dS_eq]
-  ext a b
-  fin_cases a <;> fin_cases b <;> simp [Complex.ext_iff]
+lemma fourier (a : Fin 3 → ℝ) (k : Fin 3 → ℤ) (v : Fin 2 → ℂ) (x : Fin 3 → ℝ) :
+    spinCDirac (fun _ => a) (fourierSpinor k v) x =
+      fourierSpinor k (Matrix.mulVec (diracSymbol (fun j => (k j : ℝ) + a j)) v) x := by
+  have h (j : Fin 3) (i : Fin 2) : partialDeriv j (fourierSpinor k v) x i =
+      (Complex.exp (I * ∑ l : Fin 3, ((k l : ℝ) * x l : ℂ)) * (I * (k j : ℂ))) * v i := by
+    have ht : HasDerivAt (fun t : ℝ => (t : ℂ)) 1 (x j) := by
+      simpa using (hasDerivAt_id (x j)).ofReal_comp
+    have hd (l : Fin 3) : HasDerivAt
+        (fun t : ℝ => ((k l : ℝ) * Function.update x j t l : ℂ))
+        (if l = j then (k j : ℂ) else 0) (x j) := by
+      by_cases hl : l = j
+      · subst l
+        simpa [Function.update_self] using ht.const_mul (k j : ℂ)
+      · simpa [Function.update_of_ne hl, hl] using
+          (hasDerivAt_const (x j) ((k l : ℝ) * x l : ℂ))
+    have hs := (hd 0).add ((hd 1).add (hd 2))
+    have hd' : HasDerivAt (fun t : ℝ =>
+        I * ∑ l : Fin 3, ((k l : ℝ) * Function.update x j t l : ℂ))
+        (I * (k j : ℂ)) (x j) := by
+      fin_cases j <;> simpa [Fin.sum_univ_succ] using hs.const_mul I
+    simpa [partialDeriv, fourierSpinor, Pi.smul_apply, smul_eq_mul, Function.update_eq_self]
+      using (hd'.cexp.mul_const (v i)).deriv
+  funext i
+  fin_cases i <;>
+    (conv => simp [spinCDirac, fourierSpinor, h, diracSymbol, pauli, Matrix.mulVec, dotProduct,
+      Fin.sum_univ_succ, Matrix.add_apply, Matrix.smul_apply, Pi.smul_apply,
+      Pi.add_apply, smul_eq_mul]) <;> (try trivial) <;>
+    push_cast <;> ring_nf <;> (conv => simp [Complex.I_sq]) <;> (try trivial) <;> ring
 
-theorem one_mv (s : ℂ) (v : Fin 2 → ℂ) :
-    Matrix.mulVec (s • (1 : Matrix (Fin 2) (Fin 2) ℂ)) v = s • v := by
-  funext b; fin_cases b <;> simp [Matrix.mulVec, dotProduct, Matrix.one_apply]
+lemma gauge (α : (Fin 3 → ℝ) → (Fin 3 → ℝ)) (φ : (Fin 3 → ℝ) → ℝ) (dφ : Fin 3 → ℝ)
+    (ψ : (Fin 3 → ℝ) → (Fin 2 → ℂ)) (x : Fin 3 → ℝ)
+    (hφ : ∀ j : Fin 3, HasDerivAt (fun t : ℝ => φ (Function.update x j t)) (dφ j) (x j))
+    (hψ : ∀ (j : Fin 3) (a : Fin 2),
+      DifferentiableAt ℝ (fun t : ℝ => ψ (Function.update x j t) a) (x j)) :
+    spinCDirac (fun y j => α y j + dφ j)
+      (fun y => Complex.exp (-I * (φ y : ℂ)) • ψ y) x =
+      Complex.exp (-I * (φ x : ℂ)) • spinCDirac α ψ x := by
+  have h (j : Fin 3) (i : Fin 2) :
+      partialDeriv j (fun y => Complex.exp (-I * (φ y : ℂ)) • ψ y) x i =
+        Complex.exp (-I * (φ x : ℂ)) * (-I * (dφ j : ℂ)) * ψ x i +
+        Complex.exp (-I * (φ x : ℂ)) * partialDeriv j ψ x i := by
+    simpa [partialDeriv, Pi.smul_apply, smul_eq_mul, Function.update_eq_self] using!
+      (((hφ j).ofReal_comp.const_mul (-I)).cexp.mul (hψ j i).hasDerivAt).deriv
+  have hv (j : Fin 3) :
+      (-I) • partialDeriv j (fun y => Complex.exp (-I * (φ y : ℂ)) • ψ y) x +
+          ((α x j + dφ j : ℝ) : ℂ) • (Complex.exp (-I * (φ x : ℂ)) • ψ x) =
+      Complex.exp (-I * (φ x : ℂ)) •
+        ((-I) • partialDeriv j ψ x + (α x j : ℂ) • ψ x) := by
+    funext i
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, h, Complex.ofReal_add]
+    ring_nf
+    (conv => simp [Complex.I_sq]) <;> (first | trivial | ring)
+  simp only [spinCDirac, hv, Matrix.mulVec_smul, Finset.smul_sum]
 
-theorem hupd (x : Fin 3 → ℝ) (j j' : Fin 3) :
-    HasDerivAt (fun t => Function.update x j t j') ((Pi.single j (1 : ℝ) : Fin 3 → ℝ) j') (x j) :=
-  (hasDerivAt_pi.1 (hasDerivAt_update x j (x j))) j'
+noncomputable def wave (k l : ℤ) (x : Fin 3 → ℝ) : ℂ :=
+  Complex.exp (I * ((k : ℂ) * (x 1 : ℂ) + (l : ℂ) * (x 2 : ℂ)))
 
-theorem four_pd (k : Fin 3 → ℤ) (v : Fin 2 → ℂ) (x : Fin 3 → ℝ) (j : Fin 3) :
-    partialDeriv j (fourierSpinor k v) x = (I * (k j : ℂ)) • fourierSpinor k v x := by
-  funext b
-  simp only [partialDeriv, fourierSpinor, Pi.smul_apply, smul_eq_mul]
-  have hs : HasDerivAt (fun t => ∑ j' : Fin 3, (((k j' : ℝ) : ℂ) * ((Function.update x j t j' : ℝ) : ℂ)))
-      (∑ j' : Fin 3, (((k j' : ℝ) : ℂ) * (((Pi.single j (1 : ℝ) : Fin 3 → ℝ) j' : ℝ) : ℂ))) (x j) :=
-    by
-      convert HasDerivAt.sum (u := Finset.univ) (fun j' _ => ((hupd x j j').ofReal_comp).const_mul
-        (((k j' : ℝ) : ℂ))) using 1
-      all_goals rfl
-  have hs' : (∑ j' : Fin 3, (((k j' : ℝ) : ℂ) * (((Pi.single j (1 : ℝ) : Fin 3 → ℝ) j' : ℝ) : ℂ)))
-      = (k j : ℂ) := by
-    rw [Finset.sum_eq_single j]
-    · simp
-    · intro c _ hc; simp [hc]
-    · simp
-  rw [hs'] at hs
-  have h := ((hs.const_mul I).cexp).mul_const (v b)
-  rw [h.deriv, Function.update_eq_self]
-  ring
+noncomputable def profile (k l : ℤ) (f g : ℝ → ℝ) (u v : ℝ → Fin 2 → ℂ) (t : ℝ) :
+    Fin 2 → ℂ :=
+  ![-I * v t 1 + (-I * ((k : ℂ) + f t)) * u t 1 + ((l : ℂ) + g t) * u t 0,
+    -I * v t 0 + (I * ((k : ℂ) + f t)) * u t 0 - ((l : ℂ) + g t) * u t 1]
 
-theorem part1 :
-    ((∀ j : Fin 3, Matrix.conjTranspose (pauli j) = pauli j ∧ pauli j * pauli j = 1) ∧
-      pauli 0 * pauli 1 = Complex.I • pauli 2 ∧
-      pauli 1 * pauli 2 = Complex.I • pauli 0 ∧
-      pauli 2 * pauli 0 = Complex.I • pauli 1 ∧
-      pauli 0 * pauli 1 = -(pauli 1 * pauli 0) ∧
-      pauli 1 * pauli 2 = -(pauli 2 * pauli 1) ∧
-      pauli 2 * pauli 0 = -(pauli 0 * pauli 2) ∧
-      (∀ ξ : Fin 3 → ℝ,
-        Matrix.conjTranspose (diracSymbol ξ) = diracSymbol ξ ∧
-        diracSymbol ξ * diracSymbol ξ =
-          ((ξ 0 ^ 2 + ξ 1 ^ 2 + ξ 2 ^ 2 : ℝ) : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ))) := by
-  refine ⟨fun j => ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun ξ => ⟨dS_herm ξ, dS_sq ξ⟩⟩
-  · fin_cases j <;> constructor <;> ext a b <;> fin_cases a <;> fin_cases b <;>
-      simp [pa0, pa1, pa2, Matrix.mul_apply, Fin.sum_univ_two]
-  all_goals (ext a b; fin_cases a <;> fin_cases b <;>
-      simp [pa0, pa1, pa2, Matrix.mul_apply, Fin.sum_univ_two])
+lemma action (k l : ℤ) (f g : ℝ → ℝ) (u v : ℝ → Fin 2 → ℂ) (x : Fin 3 → ℝ)
+    (hu : ∀ i, HasDerivAt (fun t => u t i) (v (x 0) i) (x 0)) :
+    spinCDirac (fun y => ![0, f (y 0), g (y 0)]) (fun y => wave k l y • u (y 0)) x =
+      wave k l x • profile k l f g u v (x 0) := by
+  have ht (t : ℝ) : HasDerivAt (fun s : ℝ => (s : ℂ)) 1 t := by
+    simpa using (hasDerivAt_id t).ofReal_comp
+  have h0 (i : Fin 2) : partialDeriv 0 (fun y => wave k l y • u (y 0)) x i =
+      wave k l x * v (x 0) i := by
+    simpa [partialDeriv, wave, Function.update_of_ne, Pi.smul_apply, smul_eq_mul] using
+      ((hu i).const_mul (wave k l x)).deriv
+  have h1 (i : Fin 2) : partialDeriv 1 (fun y => wave k l y • u (y 0)) x i =
+      (wave k l x * (I * (k : ℂ))) * u (x 0) i := by
+    simpa [partialDeriv, wave, Function.update_of_ne, Pi.smul_apply, smul_eq_mul] using
+      (((((ht (x 1)).const_mul (k : ℂ)).add_const ((l : ℂ) * (x 2 : ℂ))).const_mul I).cexp.mul_const
+        (u (x 0) i)).deriv
+  have h2 (i : Fin 2) : partialDeriv 2 (fun y => wave k l y • u (y 0)) x i =
+      (wave k l x * (I * (l : ℂ))) * u (x 0) i := by
+    simpa [partialDeriv, wave, Function.update_of_ne, Pi.smul_apply, smul_eq_mul] using
+      (((((ht (x 2)).const_mul (l : ℂ)).const_add ((k : ℂ) * (x 1 : ℂ))).const_mul I).cexp.mul_const
+        (u (x 0) i)).deriv
+  funext i
+  fin_cases i <;>
+    (conv => simp [spinCDirac, profile, pauli, Matrix.mulVec, dotProduct, h0, h1, h2,
+      Fin.sum_univ_succ, Pi.smul_apply, Pi.add_apply, smul_eq_mul]) <;> (try trivial) <;>
+    ring_nf <;> (conv => simp [Complex.I_sq, Complex.I_pow_three]) <;> (try trivial) <;> ring
 
-theorem pdE0 (k1 k2 : ℤ) (w : ℝ → Fin 2 → ℂ) (w' : Fin 2 → ℂ) (y : Fin 3 → ℝ)
-    (hw : ∀ b, HasDerivAt (fun s => w s b) (w' b) (y 0)) :
-    partialDeriv 0 (fun z => Complex.exp (I * ((k1 : ℂ) * (z 1 : ℂ) + (k2 : ℂ) * (z 2 : ℂ))) • w (z 0)) y =
-      Complex.exp (I * ((k1 : ℂ) * (y 1 : ℂ) + (k2 : ℂ) * (y 2 : ℂ))) • w' := by
-  funext b
-  simp only [partialDeriv, Pi.smul_apply, smul_eq_mul]
-  refine HasDerivAt.deriv ?_
-  refine ((hw b).const_mul _).congr_of_eventuallyEq ?_
-  filter_upwards with t
-  simp
+end OMA.P_mo_14269
 
-theorem pdE1 (k1 k2 : ℤ) (w : ℝ → Fin 2 → ℂ) (y : Fin 3 → ℝ) :
-    partialDeriv 1 (fun z => Complex.exp (I * ((k1 : ℂ) * (z 1 : ℂ) + (k2 : ℂ) * (z 2 : ℂ))) • w (z 0)) y =
-      (I * (k1 : ℂ)) • (Complex.exp (I * ((k1 : ℂ) * (y 1 : ℂ) + (k2 : ℂ) * (y 2 : ℂ))) • w (y 0)) := by
-  funext b
-  simp only [partialDeriv, Pi.smul_apply, smul_eq_mul]
-  refine HasDerivAt.deriv ?_
-  have hlin : HasDerivAt (fun t : ℝ => I * ((k1 : ℂ) * (t : ℂ) + (k2 : ℂ) * (y 2 : ℂ))) (I * k1) (y 1) := by
-    have := ((((hasDerivAt_id (y 1)).ofReal_comp).const_mul (k1 : ℂ)).add_const
-      ((k2 : ℂ) * (y 2 : ℂ))).const_mul I
-    simpa using this
-  have hm := hlin.cexp.mul_const (w (y 0) b)
-  refine (hm.congr_of_eventuallyEq ?_).congr_deriv ?_
-  · filter_upwards with t
-    simp
-  · ring
+open OMA.P_mo_14269
 
-theorem pdE2 (k1 k2 : ℤ) (w : ℝ → Fin 2 → ℂ) (y : Fin 3 → ℝ) :
-    partialDeriv 2 (fun z => Complex.exp (I * ((k1 : ℂ) * (z 1 : ℂ) + (k2 : ℂ) * (z 2 : ℂ))) • w (z 0)) y =
-      (I * (k2 : ℂ)) • (Complex.exp (I * ((k1 : ℂ) * (y 1 : ℂ) + (k2 : ℂ) * (y 2 : ℂ))) • w (y 0)) := by
-  funext b
-  simp only [partialDeriv, Pi.smul_apply, smul_eq_mul]
-  refine HasDerivAt.deriv ?_
-  have hlin : HasDerivAt (fun t : ℝ => I * ((k1 : ℂ) * (y 1 : ℂ) + (k2 : ℂ) * (t : ℂ))) (I * k2) (y 2) := by
-    have := ((((hasDerivAt_id (y 2)).ofReal_comp).const_mul (k2 : ℂ)).const_add
-      ((k1 : ℂ) * (y 1 : ℂ))).const_mul I
-    simpa using this
-  have hm := hlin.cexp.mul_const (w (y 0) b)
-  refine (hm.congr_of_eventuallyEq ?_).congr_deriv ?_
-  · filter_upwards with t
-    simp
-  · ring
-
-theorem DE (f g : ℝ → ℝ) (k1 k2 : ℤ) (w : ℝ → Fin 2 → ℂ) (w' : Fin 2 → ℂ) (y : Fin 3 → ℝ)
-    (hw : ∀ b, HasDerivAt (fun s => w s b) (w' b) (y 0)) :
-    spinCDirac (fun z => ![0, f (z 0), g (z 0)])
-      (fun z => Complex.exp (I * ((k1 : ℂ) * (z 1 : ℂ) + (k2 : ℂ) * (z 2 : ℂ))) • w (z 0)) y =
-    Complex.exp (I * ((k1 : ℂ) * (y 1 : ℂ) + (k2 : ℂ) * (y 2 : ℂ))) •
-      (Matrix.mulVec (pauli 0) ((-I) • w') +
-        Matrix.mulVec (pauli 1) (((k1 : ℂ) + (f (y 0) : ℂ)) • w (y 0)) +
-        Matrix.mulVec (pauli 2) (((k2 : ℂ) + (g (y 0) : ℂ)) • w (y 0))) := by
-  simp only [spinCDirac, Fin.sum_univ_three, pdE0 k1 k2 w w' y hw, pdE1 k1 k2 w y, pdE2 k1 k2 w y]
-  generalize Complex.exp (I * ((k1 : ℂ) * (y 1 : ℂ) + (k2 : ℂ) * (y 2 : ℂ))) = e
-  funext b
-  fin_cases b <;>
-    simp [dotProduct, Fin.sum_univ_two, pa0, pa1, pa2, Complex.ext_iff] <;>
-    (try constructor) <;> ring
-
-end OMA.S_mo_14269
-
-open Complex OMA.S_mo_14269 in
-/-- Pauli algebra and the Dirac symbol squaring to |ξ|², plane waves diagonalize the constant-potential Dirac operator with eigenvalues ±|ξ|, gauge covariance under ψ ↦ e^{-iφ}ψ, and the Lichnerowicz-type formula for the square in a magnetic field depending on x₀. -/
+set_option maxHeartbeats 2000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_14269.main := by
-  refine ⟨part1, ⟨fun a k v x => ?_, fun ξ => ?_⟩, ?_, ?_⟩
-  · simp only [spinCDirac, four_pd, fourierSpinor, dS_eq]
-    funext b
-    fin_cases b <;>
-      simp [dotProduct, Fin.sum_univ_two, Fin.sum_univ_three, pa0, pa1, pa2] <;>
-      ring_nf <;> simp <;> ring
-  · intro r
-    have hr2 : r ^ 2 = ξ 0 ^ 2 + ξ 1 ^ 2 + ξ 2 ^ 2 := Real.sq_sqrt (by positivity)
-    have hr0 : 0 ≤ r := Real.sqrt_nonneg _
-    refine ⟨fun c v hv h => ?_, ?_⟩
-    · have h2 : Matrix.mulVec (diracSymbol ξ) (Matrix.mulVec (diracSymbol ξ) v) = (c ^ 2) • v := by
-        rw [h, Matrix.mulVec_smul, h, smul_smul, sq]
-      rw [Matrix.mulVec_mulVec, dS_sq, one_mv] at h2
-      have h3 : (((ξ 0 ^ 2 + ξ 1 ^ 2 + ξ 2 ^ 2 : ℝ) : ℂ) - c ^ 2) • v = 0 := by
-        rw [sub_smul, h2, sub_self]
-      have h4 := (smul_eq_zero.1 h3).resolve_right hv
-      rw [← hr2, sub_eq_zero] at h4
-      push_cast at h4
-      exact sq_eq_sq_iff_eq_or_eq_neg.1 h4.symm
-    · rw [dS_eq]
-      by_cases h01 : ξ 0 = 0 ∧ ξ 1 = 0
-      · obtain ⟨h0, h1⟩ := h01
-        have hr : r = |ξ 2| := by
-          rw [← Real.sqrt_sq_eq_abs]; simp only [r, h0, h1]; ring_nf
-        rcases le_or_gt 0 (ξ 2) with hp | hn
-        · rw [abs_of_nonneg hp] at hr
-          refine ⟨![1, 0], ![0, 1], ?_, ?_, ?_, ?_, ?_⟩
-          · intro h; have := congrFun h 0; simp at this
-          · intro h; have := congrFun h 1; simp at this
-          · simp
-          · funext b; fin_cases b <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, h0, h1, hr]
-          · funext b; fin_cases b <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, h0, h1, hr]
-        · rw [abs_of_neg hn] at hr
-          refine ⟨![0, 1], ![1, 0], ?_, ?_, ?_, ?_, ?_⟩
-          · intro h; have := congrFun h 1; simp at this
-          · intro h; have := congrFun h 0; simp at this
-          · simp
-          · funext b; fin_cases b <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, h0, h1, hr]
-          · funext b; fin_cases b <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, h0, h1, hr]
-      · have hw : ((ξ 0 : ℂ) - I * ξ 1) ≠ 0 := by
-          intro h
-          apply h01
-          have hre := congrArg Complex.re h
-          have him := congrArg Complex.im h
-          simp at hre him
-          exact ⟨hre, him⟩
-        refine ⟨![(ξ 0 : ℂ) - I * ξ 1, (r : ℂ) - ξ 2], ![(ξ 0 : ℂ) - I * ξ 1, -(r : ℂ) - ξ 2],
-          ?_, ?_, ?_, ?_, ?_⟩
-        · intro h; exact hw (by simpa using congrFun h 0)
-        · intro h; exact hw (by simpa using congrFun h 0)
-        · simp [Complex.ext_iff]; constructor <;> nlinarith [hr2]
-        · funext b; fin_cases b <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Complex.ext_iff] <;>
-            constructor <;> nlinarith [hr2]
-        · funext b; fin_cases b <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Complex.ext_iff] <;>
-            constructor <;> nlinarith [hr2]
-  · intro α φ dφ ψ x hφ hψ
-    have hpd : ∀ j : Fin 3, partialDeriv j (fun y => Complex.exp (-I * (φ y : ℂ)) • ψ y) x =
-        (-I * (dφ j : ℂ) * Complex.exp (-I * (φ x : ℂ))) • ψ x +
-          Complex.exp (-I * (φ x : ℂ)) • partialDeriv j ψ x := by
-      intro j
-      funext b
-      simp only [partialDeriv, Pi.smul_apply, Pi.add_apply, smul_eq_mul]
-      have he := (((hφ j).ofReal_comp).const_mul (-I)).cexp
-      have hp := he.mul (hψ j b).hasDerivAt
-      have h3 := hp.deriv
-      simp only [Function.update_eq_self] at h3
-      rw [show (fun t => cexp (-I * ↑(φ (Function.update x j t))) * ψ (Function.update x j t) b) =
-        ((fun x_1 => cexp (-I * ↑(φ (Function.update x j x_1)))) *
-          fun t => ψ (Function.update x j t) b) from rfl, h3]
-      ring
-    simp only [spinCDirac, hpd]
-    rw [Finset.smul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [← Matrix.mulVec_smul]
-    congr 1
-    funext b
-    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-    push_cast
-    linear_combination (dφ j * Complex.exp (-I * (φ x : ℂ)) * ψ x b) * Complex.I_sq
-  · intro f g f' g' k1 k2 u u' u'' x hf hg hu hu''
-    dsimp only
-    refine ⟨?_, ⟨fun h => ?_, fun h => ?_⟩, ?_⟩
-    · ext a b
-      fin_cases a <;> fin_cases b <;> simp [pa1, pa2]
-    · have h00 := congrFun (congrFun h 0) 0
-      have h01 := congrFun (congrFun h 0) 1
-      simp [pa1, pa2] at h00 h01
-      exact ⟨by simpa using h00, by simpa using h01⟩
-    · obtain ⟨h1, h2⟩ := h
-      subst h1; subst h2; simp
-    · have hD1 : spinCDirac (fun y => ![0, f (y 0), g (y 0)])
-          (fun y => Complex.exp (I * ((k1 : ℂ) * (y 1 : ℂ) + (k2 : ℂ) * (y 2 : ℂ))) • u (y 0)) =
-          fun y => Complex.exp (I * ((k1 : ℂ) * (y 1 : ℂ) + (k2 : ℂ) * (y 2 : ℂ))) •
-            (Matrix.mulVec (pauli 0) ((-I) • u' (y 0)) +
-              Matrix.mulVec (pauli 1) (((k1 : ℂ) + (f (y 0) : ℂ)) • u (y 0)) +
-              Matrix.mulVec (pauli 2) (((k2 : ℂ) + (g (y 0) : ℂ)) • u (y 0))) :=
-        funext fun y => DE f g k1 k2 u (u' (y 0)) y (fun b => hu (y 0) b)
-      rw [hD1]
-      have hF : HasDerivAt (fun s : ℝ => (f s : ℂ)) (f' : ℂ) (x 0) := hf.ofReal_comp
-      have hG : HasDerivAt (fun s : ℝ => (g s : ℂ)) (g' : ℂ) (x 0) := hg.ofReal_comp
-      have hW : ∀ b, HasDerivAt (fun s => (Matrix.mulVec (pauli 0) ((-I) • u' s) +
-              Matrix.mulVec (pauli 1) (((k1 : ℂ) + (f s : ℂ)) • u s) +
-              Matrix.mulVec (pauli 2) (((k2 : ℂ) + (g s : ℂ)) • u s)) b)
-          ((Matrix.mulVec (pauli 0) ((-I) • u'' (x 0)) +
-              Matrix.mulVec (pauli 1) ((f' : ℂ) • u (x 0) + ((k1 : ℂ) + (f (x 0) : ℂ)) • u' (x 0)) +
-              Matrix.mulVec (pauli 2) ((g' : ℂ) • u (x 0) + ((k2 : ℂ) + (g (x 0) : ℂ)) • u' (x 0))) b)
-          (x 0) := by
-        intro b
-        fin_cases b
-        · have h1 := (((hu'' 1).const_mul (-I)).add
-            (((hF.const_add (k1 : ℂ)).mul (hu (x 0) 1)).const_mul (-I))).add
-            ((hG.const_add (k2 : ℂ)).mul (hu (x 0) 0))
-          refine (h1.congr_of_eventuallyEq ?_).congr_deriv ?_
-          · filter_upwards with s
-            simp [dotProduct, Fin.sum_univ_two, pa0, pa1, pa2] <;> ring
-          · simp [dotProduct, Fin.sum_univ_two, pa0, pa1, pa2] <;> ring
-        · have h1 := (((hu'' 0).const_mul (-I)).add
-            (((hF.const_add (k1 : ℂ)).mul (hu (x 0) 0)).const_mul I)).sub
-            ((hG.const_add (k2 : ℂ)).mul (hu (x 0) 1))
-          refine (h1.congr_of_eventuallyEq ?_).congr_deriv ?_
-          · filter_upwards with s
-            simp [dotProduct, Fin.sum_univ_two, pa0, pa1, pa2] <;> ring
-          · simp [dotProduct, Fin.sum_univ_two, pa0, pa1, pa2] <;> ring
-      refine (DE f g k1 k2 _ _ x hW).trans ?_
-      congr 1
-      funext b
-      fin_cases b <;>
-        simp [dotProduct, Fin.sum_univ_two, pa0, pa1, pa2, Complex.ext_iff,
-          pow_two, Matrix.vecHead, Matrix.vecTail] <;>
-        (try constructor) <;> ring
+  refine ⟨?_, ⟨fourier, spectrum⟩, gauge, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, fun x => ⟨?_, symbol_square x⟩⟩
+  · intro j
+    fin_cases j <;> constructor <;> ext a b <;> fin_cases a <;> fin_cases b <;>
+      (conv => simp [pauli, Matrix.mul_apply, Matrix.one_apply, Matrix.conjTranspose_apply,
+        Complex.star_def, Fin.sum_univ_succ, Complex.I_mul_I]) <;> (try trivial)
+  all_goals
+    try
+      ext a b
+      fin_cases a <;> fin_cases b <;>
+        (conv => simp [pauli, diracSymbol, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.smul_apply,
+          Matrix.add_apply, smul_eq_mul, Complex.star_def, Fin.sum_univ_succ, Complex.I_mul_I]) <;> (try trivial) <;> ring
+  intro f g df dg k l u v w x hf hg hu hv
+  dsimp only
+  refine ⟨?_, ?_, ?_⟩
+  · ext i j
+    fin_cases i <;> fin_cases j <;>
+      (conv => simp [pauli, Matrix.conjTranspose_apply, Matrix.one_apply, Matrix.add_apply, Matrix.sub_apply,
+        Matrix.smul_apply, smul_eq_mul, Complex.star_def]) <;> (try trivial) <;> ring
+  · constructor
+    · intro h
+      have ha := congrFun (congrFun h 0) 0
+      have hb := congrFun (congrFun h 0) 1
+      simp [pauli, Matrix.sub_apply, smul_eq_mul, Complex.I_ne_zero] at ha hb
+      exact ⟨ha, hb⟩
+    · rintro ⟨rfl, rfl⟩
+      simp
+  · change spinCDirac _ (spinCDirac _ (fun y => wave k l y • u (y 0))) x = _
+    have hinner : spinCDirac (fun y => ![0, f (y 0), g (y 0)])
+        (fun y => wave k l y • u (y 0)) =
+        fun y => wave k l y • profile k l f g u v (y 0) :=
+      funext fun y => action k l f g u v y (hu (y 0))
+    rw [hinner]
+    have da := (hf.ofReal_comp.const_add (k : ℂ))
+    have db := (hg.ofReal_comp.const_add (l : ℂ))
+    have h0 := (((hv 1).const_mul (-I)).add ((da.const_mul (-I)).mul (hu (x 0) 1))).add
+      (db.mul (hu (x 0) 0))
+    have h1 := (((hv 0).const_mul (-I)).add ((da.const_mul I).mul (hu (x 0) 0))).sub
+      (db.mul (hu (x 0) 1))
+    rw [action k l f g _ (fun _ => ![_, _]) x (fun i => by
+      fin_cases i
+      · exact h0
+      · exact h1)]
+    funext i
+    fin_cases i <;>
+      (conv => simp [profile, wave, pauli, Matrix.mulVec, dotProduct, Matrix.one_apply, Matrix.smul_apply,
+        Matrix.add_apply, Matrix.sub_apply, Fin.sum_univ_succ, Pi.smul_apply, Pi.add_apply,
+        Pi.neg_apply, smul_eq_mul, Matrix.vecHead, Matrix.vecTail]) <;> (try trivial) <;>
+      ring_nf <;> (conv => simp [Complex.I_sq, Complex.I_pow_three]) <;> (try trivial) <;> ring

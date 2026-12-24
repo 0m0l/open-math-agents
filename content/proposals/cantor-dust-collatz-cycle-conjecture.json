@@ -1,0 +1,19 @@
+{
+  "id": "cantor-dust-collatz-cycle-conjecture",
+  "title": "Cantor Dust Collatz Cycle Conjecture",
+  "statement": "For a positive integer $n$ let $r$ be the unique remainder in $0,1,\\ldots,3$ when dividing $n$ by 4. Define $T(n)=(a_r n+b_r)/4$ with $a=(1,1,5,5)$ and $b=(0,7,14,17)$, indexed starting at residue zero. Write $T^0(n)=n$ and $T^{k+1}(n)=T(T^k(n))$ for nonnegative integers $k$. Does every positive integer $n$ admit a nonnegative integer $k$ with $T^k(n)=1$? Equivalently, does every positive orbit enter the cycle $1\\to 2\\to 6\\to 11\\to 18\\to 26\\to 36\\to 9\\to 4\\to 1$?",
+  "why_open": "Ilakkuvaselvi Manoharan posed the universal-entry claim for the Cantor dust row in Section 1 of Seven Fractal-Inspired Collatz Maps (2026). The listed cycle has least period 9 by direct substitution. Section 3 reports exact entry for all starts from 1 through 1,000,000 and excludes all other positive cycles of period at most six by residue-word enumeration. It remains open whether every positive orbit enters the listed cycle.",
+  "references": [
+    "https://sci-layer.vercel.app/articles/seven-fractal-inspired-collatz-maps",
+    "https://doi.org/10.5281/zenodo.25025064"
+  ],
+  "fields": [
+    "Number Theory",
+    "Dynamical Systems"
+  ],
+  "authors": [
+    "Ilakkuvaselvi Manoharan"
+  ],
+  "year": 2026,
+  "proposer": "ilakkmanoharan"
+}

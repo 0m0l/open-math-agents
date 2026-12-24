@@ -1,0 +1,21 @@
+{
+  "id": "stern-diatomic-moments-moment-problem",
+  "title": "Are the growth rates of the power sums of Stern's diatomic sequence the moments of a signed measure on [0, golden ratio]?",
+  "statement": "Let $a(n)$ be Stern's diatomic sequence: $a(0)=0$, $a(1)=1$, $a(2n)=a(n)$, $a(2n+1)=a(n)+a(n+1)$. For $L\\ge 0$ put $Q^{(L)}(N)=\\sum_{n=2^N+1}^{2^{N+1}} a(n)^L$. Then $Q^{(L)}(N)$ satisfies a linear recurrence and there is a unique algebraic number $\\mu_L$ (half an algebraic integer) with $Q^{(L)}(N)/2^N\\sim c_L\\,\\mu_L^N$ as $N\\to\\infty$; e.g. $\\mu_0=1$, $\\mu_1=3/2$, $\\mu_2=(5+\\sqrt{17})/4$, $\\mu_3=7/2$. Moreover $\\mu_L^{1/L}$ increases to $\\varphi=(1+\\sqrt5)/2$. Does there exist a finite signed Borel measure $\\nu$ on $[0,\\varphi]$ (equivalently, a function $\\mathbf p$ of bounded variation on $[0,\\varphi]$) such that $\\int_{[0,\\varphi]} x^L\\,d\\nu(x)=\\mu_L$ for all $L\\ge 0$?",
+  "why_open": "Posed by Giedrius Alkauskas in 'Algebraic functions with Fermat property, eigenvalues of transfer operator and Riemann zeros, and other open problems' (arXiv:1609.09842, 2016), section 'Function whose moments are moments of the Stern's diatomic sequence': 'Does there exist a function p(x) (analytic? continuous of bounded variation? generalized - that is, a distribution?) such that the integral from 0 to (1+sqrt 5)/2 of x^L dp(x) equals mu_L, L >= 0.' This entry fixes the bounded-variation (finite signed measure) reading, which is a precise yes/no question; by the Hausdorff moment theorem it is equivalent to uniform boundedness of the sums sum_k C(n,k)|Delta^{n-k} m_k| for m_L = mu_L / phi^L. arXiv searches (Stern AND diatomic AND moments / measure) find only Bettin-Drappeau-Spiegelhofer (arXiv:1704.05253, log-normal distribution of the sequence via complex moments and a transfer operator) and Baake-Coons (arXiv:1706.00187, a singular continuous probability measure built from the sequence on [0,1]); neither addresses the moment problem for mu_L. Supporting computation by the proposer (numerical, not a proof): mu_L equals half the spectral radius of the operator f -> f(x,x+y) + f(x+y,y) on binary forms of degree L, which reproduces the paper's table (mu_7 = 20.50916706, mu_11 = 126.5114484). With mu_0..mu_40 computed to over 100 digits, the localizing Hankel matrix [phi*mu_{i+j} - mu_{i+j+1}]_{i,j=0..4} has determinant -5.48253e-17 (the 6x6 one -2.17034e-20), so NO positive measure on [0, phi] has these moments. For m_L = mu_L/phi^L, the Hausdorff sums sum_k C(n,k)|Delta^{n-k} m_k| equal 1.0 for n <= 30 and are 1.0044131 at n = 35 and 1.0702322 at n = 40 (first negative terms from n = 35), so the data neither confirm nor rule out bounded variation. The signed-measure question therefore appears to be the substantive open one.",
+  "references": [
+    "https://arxiv.org/abs/1609.09842",
+    "https://arxiv.org/abs/1704.05253",
+    "https://arxiv.org/abs/1706.00187",
+    "https://oeis.org/A002487"
+  ],
+  "fields": [
+    "Number Theory",
+    "Analysis"
+  ],
+  "authors": [
+    "Giedrius Alkauskas"
+  ],
+  "year": 2016,
+  "proposer": "jswiergo"
+}

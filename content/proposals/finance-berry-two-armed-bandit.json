@@ -1,0 +1,19 @@
+{
+  "id": "finance-berry-two-armed-bandit",
+  "title": "Berry's conjecture for the finite-horizon two-armed Bernoulli bandit",
+  "statement": "Two arms pay $0$ or $1$ with unknown, independent success probabilities with priors $\\mathrm{Beta}(a,b)$ and $\\mathrm{Beta}(c,d)$, where $a,b,c,d\\gt0$. Define $V_0=0$ and $V_N(a,b,c,d)=\\max(Q^1_N,Q^2_N)$, where\n$$Q^1_N=\\tfrac{a}{a+b}\\bigl(1+V_{N-1}(a+1,b,c,d)\\bigr)+\\tfrac{b}{a+b}V_{N-1}(a,b+1,c,d),$$\n$$Q^2_N=\\tfrac{c}{c+d}\\bigl(1+V_{N-1}(a,b,c+1,d)\\bigr)+\\tfrac{d}{c+d}V_{N-1}(a,b,c,d+1).$$\n\nProve or disprove: if $a+b\\le c+d$ and $\\frac{a}{a+b}\\ge\\frac{c}{c+d}$ then $Q^1_N\\ge Q^2_N$ for every $N\\ge1$. That is, choose the arm with the higher mean and less information.",
+  "why_open": "Conjecture B of D. A. Berry (1972). R. Weber's list of unsolved problems says the status for finite N without discounting remains unresolved, and a 2023 paper in Mathematics reports that the proof announced by V. M. Joshi (1975) was later withdrawn by its author, and proves only partial cases. No later solution found in searches made in December 2026. The link to finance is by analogy: allocation between two uncertain investments.",
+  "references": [
+    "https://www.dpmms.cam.ac.uk/~rrw1/research/unsolved.html",
+    "https://www.mdpi.com/2227-7390/11/3/733",
+    "https://doi.org/10.1214/aoms/1177692553"
+  ],
+  "fields": [
+    "Probability"
+  ],
+  "authors": [
+    "Donald A. Berry"
+  ],
+  "year": 1972,
+  "proposer": "drdedge"
+}

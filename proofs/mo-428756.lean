@@ -1,16 +1,12 @@
 import OMAStatements.S_mo_428756
 import Mathlib
-
-/-! Take `k = g * σ`: it fixes `y` by hypothesis, and since `σ` is central, conjugation by `g * σ` is
-conjugation by `g`. -/
-
 theorem OMA.solution : type_of% @OMA.S_mo_428756.main := by
   intro G A _ _ σ hσ y g hg
-  have hk : g * σ ∈ MulAction.stabilizer G y := by
-    rw [MulAction.mem_stabilizer_iff, mul_smul]
-    exact hg
-  refine ⟨⟨g * σ, hk⟩, fun h => ?_⟩
-  have e : (g * σ) * (h : G) * (g * σ)⁻¹ = g * (h : G) * g⁻¹ := by
-    rw [mul_inv_rev, mul_assoc g σ (h : G), hσ (h : G)]
-    group
-  exact e.symm
+  refine ⟨⟨g * σ, ?_⟩, ?_⟩
+  · show (g * σ) • y = y
+    rw [mul_smul, hg]
+  · intro h
+    show g * (h : G) * g⁻¹ = g * σ * (h : G) * (g * σ)⁻¹
+    have := hσ (h : G)
+    calc g * (h : G) * g⁻¹ = g * (σ * (h:G) * σ⁻¹) * g⁻¹ := by rw [this]; group
+      _ = _ := by group

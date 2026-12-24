@@ -93,8 +93,10 @@ batch_row_dead() {  # $1 pr, $2 head, $3 verdict time (unix); sets DEAD_REASON
 # A row held by the land audit's stop (done/landhold.<pr>.<head>: tools/verdict_one.sh land_audit_hold) is never dropped
 # for its age: it keeps its place (its row and its file turn) until the batch checker's stock verdict for the head (the
 # census lists it at once) gives the head its verdict, whenever that is. A head that can take no verdict is still dropped.
+# With merger-retry enabled, census also replays pending retry receipts beyond FLOOR. Their rows wait for hydration;
+# the retry ledger, not a run marker left by a dropped row, determines whether that receipt was consumed.
 missing_batch_verdict() {  # $1 row id, $2 head, $3 attempt, $4 url, $5 title
-  local id=$1 sha=$2 att=$3 url=$4 title=$5 pr="" run="" when="" upd="" entry expiry extra now covered=0
+  local id=$1 sha=$2 att=$3 url=$4 title=$5 pr="" run="" when="" upd="" entry expiry extra now covered=0 pending=0
   now=${EPOCHSECONDS:-$(date -u +%s)}
   if [[ $title =~ ^batch\ \#([1-9][0-9]*)$ ]]; then pr=${BASH_REMATCH[1]}; fi
   if [[ -n $pr && $sha =~ ^[0-9a-f]{40}$ && ( $id == "b$pr-${sha:0:12}" || $id =~ ^b$pr-${sha:0:12}-r[1-9][0-9]*$ ) ]]; then
@@ -109,6 +111,12 @@ missing_batch_verdict() {  # $1 row id, $2 head, $3 attempt, $4 url, $5 title
     if [[ -e "$ROOT/done/landhold.$pr.$sha" ]]; then
       :   # (held by the land audit's stop: never left to the census for its age, above)
     elif [[ -n $run && $when =~ ^[1-9][0-9]*$ && ${START:-} =~ ^[1-9][0-9]*$ ]] && (( when < START - 10800 )); then
+      if [[ $att == 3 && -f "$ROOT/base/.github/merger-retry" ]]; then
+        # Census receipts outlive the ordinary reload window. Keep a pending
+        # retry's row until hydration; an unreadable ledger cannot prove it spent.
+        OMA_RETRY_ROOT="$ROOT" python3 -I "$ROOT/base/tools/merger_retry.py" batch-pending "$pr" "$sha" "$when" || pending=$?
+        if (( pending != 1 )); then covered=1; fi
+      fi
       if [[ -r "$ROOT/base/.github/merger-batch-recovery" ]]; then
         while read -r entry expiry extra; do
           if [[ $entry == "$run" && $expiry =~ ^[1-9][0-9]{9}$ && -z $extra ]] && (( now < expiry )); then covered=1; fi
@@ -184,6 +192,9 @@ finish_trial_mode() {
   fi
 }
 
+# Resume at the next pending line if a pass runs out of reads. A failing prefix must not starve later heads.
+REDO_NEXT=0
+
 # Heads to give their verdict again: .github/merger-redo.tsv on main, one "<pr> <head sha> <expiry, unix time>" per
 # line (# comments). For a head the merger marked as given (done/pr.<n>.<head>, and <run>.<attempt> for its run) whose
 # verdict never reached the pull request (#152117: accepted PRs of 29 Nov ~12:00-13:15, never merged, never
@@ -200,21 +211,29 @@ finish_trial_mode() {
 release_redo_heads() {  # $1 now
   local control="$ROOT/base/.github/merger-redo.tsv" now=$1 pr head expiry round extra rows id att n acted=0 was key
   [[ -r $control ]] || return 0
-  while read -r pr head expiry round extra; do
+  local start=$REDO_NEXT i pos reads=0
+  local -a lines
+  mapfile lines < "$control" || return 0
+  REDO_NEXT=0
+  for (( i=0; i<${#lines[@]}; i++ )); do
+    pos=$(( (start + i) % ${#lines[@]} ))
+    [[ ${lines[pos]} == *$'\n' ]] || continue   # as with read, ignore an unterminated final line
+    read -r pr head expiry round extra <<< "${lines[pos]%%#*}"
     [[ $pr =~ ^[1-9][0-9]{0,8}$ && $head =~ ^[0-9a-f]{40}$ && $expiry =~ ^[1-9][0-9]{9}$ && -z $extra ]] || continue
     [[ -z $round || $round =~ ^r[1-9][0-9]?$ ]] || continue
     (( now < expiry && expiry <= now + 172800 )) || continue
     key="redo.$pr.$head${round:+.$round}"
     [[ -e "$ROOT/done/$key" ]] && continue
-    (( acted < ${REDO_PER_PASS:-20} )) && [[ ! -e "$ROOT/budget_low" ]] || break
+    (( reads < ${REDO_PER_PASS:-20} )) && [[ ! -e "$ROOT/budget_low" ]] || { REDO_NEXT=$pos; break; }
     if [[ -d $ORDER_ROWS ]] && grep -rqsF -- "$head" "$ORDER_ROWS"; then continue; fi
+    reads=$((reads + 1))
     rows=$(gh api "repos/$REPO/actions/workflows/check-proof.yml/runs?head_sha=$head&status=completed&per_page=100" \
       --jq ".workflow_runs[] | select(.conclusion != \"cancelled\" and .head_sha == \"$head\" and .display_title == \"check-proof #$pr\") | $JQ_RUN") || continue
-    acted=$((acted + 1))
     # The once-marker comes first: an interruption after it leaves the head as it was, never released twice.
     touch "$ROOT/done/$key" || continue
     was="not marked given"; [[ -e "$ROOT/done/pr.$pr.$head" ]] && was="marked given"
     rm -f -- "$ROOT/done/pr.$pr.$head" || continue
+    acted=$((acted + 1))
     n=0
     while IFS=$'\t' read -r id _ att _; do
       [[ $id =~ ^[1-9][0-9]*$ && $att =~ ^[1-9][0-9]*$ ]] || continue
@@ -226,6 +245,6 @@ release_redo_heads() {  # $1 now
     else
       echo "$(date -u +%H:%M:%S) #$pr head ${head:0:12}: redo${round:+ $round} ($was), no check-proof run, left to the batch census" >> "$ROOT/vlog.txt"
     fi
-  done < <(sed 's/#.*//' "$control")
+  done < /dev/null
   (( acted == 0 )) || echo "merger: redo released $acted head(s) listed in .github/merger-redo.tsv"
 }

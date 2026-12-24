@@ -1,11 +1,18 @@
 import OMAStatements.S_oeis_a180021
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+
+/-!
+This shortens the accepted proof in
+https://github.com/lefttosolve2/open-math-agents/pull/38526.
+The analytic estimates and their application to the second difference are retained.
+-/
 
 namespace A180021Proof
 
@@ -88,30 +95,11 @@ lemma neg_log_one_sub_le {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
   dsimp only [f] at h0 hz
   linarith
 
-lemma log_two_decomp :
-    Real.log 2 = -Real.log (1 - (1 : ℝ) / 5) + (-Real.log (1 - (1 : ℝ) / 6)) +
-      (-Real.log (1 - (1 : ℝ) / 4)) := by
-  have hprod : (1 - (1 : ℝ) / 5) * (1 - (1 : ℝ) / 6) * (1 - (1 : ℝ) / 4) = (2 : ℝ)⁻¹ := by
-    norm_num
-  have h1 : Real.log ((1 - (1 : ℝ) / 5) * (1 - (1 : ℝ) / 6) * (1 - (1 : ℝ) / 4)) =
-      Real.log (1 - (1 : ℝ) / 5) + Real.log (1 - (1 : ℝ) / 6) + Real.log (1 - (1 : ℝ) / 4) := by
-    rw [Real.log_mul (by norm_num) (by norm_num), Real.log_mul (by norm_num) (by norm_num)]
-  rw [hprod, Real.log_inv] at h1
-  linarith
+lemma log_two_gt : (6912 : ℝ) / 10000 < Real.log 2 :=
+  lt_trans (by norm_num) Real.log_two_gt_d9
 
-lemma log_two_gt : (6912 : ℝ) / 10000 < Real.log 2 := by
-  have h1 := neg_log_one_sub_ge (t := (1 : ℝ) / 5) (by norm_num) (by norm_num)
-  have h2 := neg_log_one_sub_ge (t := (1 : ℝ) / 6) (by norm_num) (by norm_num)
-  have h3 := neg_log_one_sub_ge (t := (1 : ℝ) / 4) (by norm_num) (by norm_num)
-  rw [log_two_decomp]
-  linarith
-
-lemma log_two_lt : Real.log 2 < (6940 : ℝ) / 10000 := by
-  have h1 := neg_log_one_sub_le (t := (1 : ℝ) / 5) (by norm_num) (by norm_num)
-  have h2 := neg_log_one_sub_le (t := (1 : ℝ) / 6) (by norm_num) (by norm_num)
-  have h3 := neg_log_one_sub_le (t := (1 : ℝ) / 4) (by norm_num) (by norm_num)
-  rw [log_two_decomp]
-  linarith
+lemma log_two_lt : Real.log 2 < (6940 : ℝ) / 10000 :=
+  lt_trans Real.log_two_lt_d9 (by norm_num)
 
 lemma sum_range_id_real (n : ℕ) :
     ∑ j ∈ Finset.range n, (j : ℝ) = (n : ℝ) * ((n : ℝ) - 1) / 2 := by
@@ -495,123 +483,57 @@ lemma birthdayCount_bounds {n : ℕ} (hn : 4 ≤ n) :
     have h3 : (hi : ℝ) < Q n + 1 := Nat.ceil_lt_add_one (by linarith)
     linarith
 
-lemma birthdayCount_1 : birthdayCount 1 = 0 := by
+/-- Count the admissible day counts below a cutoff. Above it, the complementary
+probability inequality precludes a collision probability greater than one half. -/
+private lemma birthdayCount_of_cutoff (n b : ℕ)
+    (below : ∀ i : Fin b, (2 < i.val ∧ n ≤ i.val ∧
+      2 * i.val.descFactorial n < i.val ^ n) ↔ max 3 n ≤ i.val)
+    (above : ∀ k : ℕ, (k + b) ^ n ≤ 2 * (k + b).descFactorial n) :
+    birthdayCount n = b - max 3 n := by
   unfold birthdayCount
-  have hempty : {d : ℕ | 2 < d ∧ 1 ≤ d ∧ 2 * d.descFactorial 1 < d ^ 1} = ∅ := by
+  have hs : {d : ℕ | 2 < d ∧ n ≤ d ∧ 2 * d.descFactorial n < d ^ n} =
+      (Finset.Ico (max 3 n) b : Set ℕ) := by
     ext d
-    simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and, not_lt]
-    intro hd _
-    simp only [Nat.descFactorial_one, pow_one]
-    omega
-  rw [hempty, Set.ncard_empty]
+    simp only [Set.mem_ofPred_eq, Finset.mem_coe, Finset.mem_Ico]
+    by_cases hd : d < b
+    · simpa [hd] using below ⟨d, hd⟩
+    · have h := above (d - b)
+      rw [Nat.sub_add_cancel (by omega : b ≤ d)] at h
+      omega
+  rw [hs, Set.ncard_coe_finset, Nat.card_Ico]
+
+lemma birthdayCount_1 : birthdayCount 1 = 0 := by
+  apply birthdayCount_of_cutoff 1 3 (by decide +kernel)
+  intro k
+  simp +arith [Nat.descFactorial_succ]
 
 lemma birthdayCount_2 : birthdayCount 2 = 0 := by
-  unfold birthdayCount
-  have hempty : {d : ℕ | 2 < d ∧ 2 ≤ d ∧ 2 * d.descFactorial 2 < d ^ 2} = ∅ := by
-    ext d
-    simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and, not_lt]
-    intro hd _
-    have hdesc : d.descFactorial 2 = d * (d - 1) := by
-      simp [Nat.descFactorial_succ, mul_comm]
-    rw [hdesc]
-    have : d ^ 2 = d * d := sq d
-    rw [this]
-    have hd3 : 3 ≤ d := by omega
-    obtain ⟨m, rfl⟩ : ∃ m, d = m + 3 := ⟨d - 3, by omega⟩
-    have hsub : m + 3 - 1 = m + 2 := by omega
-    rw [hsub]
-    nlinarith
-  rw [hempty, Set.ncard_empty]
+  apply birthdayCount_of_cutoff 2 3 (by decide +kernel)
+  intro k
+  simp +arith [Nat.descFactorial_succ]
+  ring_nf
+  omega
 
 lemma birthdayCount_3 : birthdayCount 3 = 3 := by
-  unfold birthdayCount
-  have heq : {d : ℕ | 2 < d ∧ 3 ≤ d ∧ 2 * d.descFactorial 3 < d ^ 3} =
-      (Finset.Icc 3 5 : Set ℕ) := by
-    ext d
-    simp only [Set.mem_ofPred_eq, Finset.mem_coe, Finset.mem_Icc]
-    constructor
-    · rintro ⟨_, hd3, hlt⟩
-      refine ⟨hd3, ?_⟩
-      by_contra hgt
-      have hd6 : 6 ≤ d := by omega
-      obtain ⟨m, rfl⟩ : ∃ m, d = m + 6 := ⟨d - 6, by omega⟩
-      have hdesc : (m + 6).descFactorial 3 = (m + 6) * (m + 5) * (m + 4) := by
-        simp only [Nat.descFactorial_succ, Nat.descFactorial_zero, Nat.sub_zero]
-        have h1 : m + 6 - 1 = m + 5 := by omega
-        have h2 : m + 6 - 2 = m + 4 := by omega
-        rw [h1, h2]
-        ring
-      rw [hdesc] at hlt
-      nlinarith
-    · rintro ⟨hd3, hd5⟩
-      refine ⟨by omega, hd3, ?_⟩
-      interval_cases d <;> decide
-  rw [heq, Set.ncard_coe_finset]
-  decide
+  apply birthdayCount_of_cutoff 3 6 (by decide +kernel)
+  intro k
+  simp +arith [Nat.descFactorial_succ]
+  ring_nf
+  omega
 
 lemma birthdayCount_4 : birthdayCount 4 = 6 := by
-  unfold birthdayCount
-  have heq : {d : ℕ | 2 < d ∧ 4 ≤ d ∧ 2 * d.descFactorial 4 < d ^ 4} =
-      (Finset.Icc 4 9 : Set ℕ) := by
-    ext d
-    simp only [Set.mem_ofPred_eq, Finset.mem_coe, Finset.mem_Icc]
-    constructor
-    · rintro ⟨_, hd4, hlt⟩
-      refine ⟨hd4, ?_⟩
-      by_contra hgt
-      have hd10 : 10 ≤ d := by omega
-      obtain ⟨m, rfl⟩ : ∃ m, d = m + 10 := ⟨d - 10, by omega⟩
-      have hdesc : (m + 10).descFactorial 4 = (m + 10) * (m + 9) * (m + 8) * (m + 7) := by
-        simp only [Nat.descFactorial_succ, Nat.descFactorial_zero, Nat.sub_zero]
-        have h1 : m + 10 - 1 = m + 9 := by omega
-        have h2 : m + 10 - 2 = m + 8 := by omega
-        have h3 : m + 10 - 3 = m + 7 := by omega
-        rw [h1, h2, h3]
-        ring
-      rw [hdesc] at hlt
-      have hpos : (m + 10) ^ 3 ≤ 2 * ((m + 9) * (m + 8) * (m + 7)) := by
-        have hid : 2 * ((m + 9) * (m + 8) * (m + 7)) =
-            (m + 10) ^ 3 + (m ^ 3 + 18 * m ^ 2 + 82 * m + 8) := by ring
-        omega
-      have hmul : (m + 10) * (m + 10) ^ 3 ≤ (m + 10) * (2 * ((m + 9) * (m + 8) * (m + 7))) :=
-        Nat.mul_le_mul_left (m + 10) hpos
-      have hlhs : (m + 10) ^ 4 = (m + 10) * (m + 10) ^ 3 := by ring
-      have hrhs : 2 * ((m + 10) * (m + 9) * (m + 8) * (m + 7)) =
-          (m + 10) * (2 * ((m + 9) * (m + 8) * (m + 7))) := by ring
-      omega
-    · rintro ⟨hd4, hd9⟩
-      refine ⟨by omega, hd4, ?_⟩
-      interval_cases d <;> decide
-  rw [heq, Set.ncard_coe_finset]
-  decide
+  apply birthdayCount_of_cutoff 4 10 (by decide +kernel)
+  intro k
+  simp +arith [Nat.descFactorial_succ]
+  ring_nf
+  omega
 
 lemma birthdayCount_5 : birthdayCount 5 = 12 := by
-  unfold birthdayCount
-  have heq : {d : ℕ | 2 < d ∧ 5 ≤ d ∧ 2 * d.descFactorial 5 < d ^ 5} =
-      (Finset.Icc 5 16 : Set ℕ) := by
-    ext d
-    simp only [Set.mem_ofPred_eq, Finset.mem_coe, Finset.mem_Icc]
-    constructor
-    · rintro ⟨_, hd5, hlt⟩
-      refine ⟨hd5, ?_⟩
-      by_contra hgt
-      have hd17 : 17 ≤ d := by omega
-      have hQ5 : Q 5 ≤ (d : ℝ) := by
-        unfold Q
-        have hL1 := log_two_gt
-        have hd' : (17 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd17
-        have hdiv : (5 : ℝ) * (5 - 1) / (2 * Real.log 2) < 14.5 := by
-          rw [div_lt_iff₀ (by linarith)]
-          linarith
-        norm_num at hdiv ⊢
-        linarith
-      have := descFactorial_ge_of_ge_Q (by decide) hQ5
-      omega
-    · rintro ⟨hd5, hd16⟩
-      refine ⟨by omega, hd5, ?_⟩
-      interval_cases d <;> decide
-  rw [heq, Set.ncard_coe_finset]
-  decide
+  apply birthdayCount_of_cutoff 5 17 (by decide +kernel)
+  intro k
+  simp +arith [Nat.descFactorial_succ]
+  ring_nf
+  omega
 
 lemma secondDifference_bounds (k : ℕ) :
     0 ≤ secondDifference k ∧ secondDifference k ≤ 3 := by
