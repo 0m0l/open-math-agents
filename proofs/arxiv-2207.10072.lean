@@ -1,74 +1,59 @@
 import OMAStatements.S_arxiv_2207_10072
+import Mathlib
 
-open OMA.S_arxiv_2207_10072
-
+-- Credit: @pankajarm
 open scoped Gradient InnerProductSpace ContDiff
 
-namespace OMA.P_arxiv_2207_10072
-
-theorem grad_smooth {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [CompleteSpace E] (f : E → ℝ) (U : Set E) (hU : IsOpen U)
-    (hf : ContDiffOn ℝ ∞ f U) : ContDiffOn ℝ ∞ (fun x => ∇ f x) U := by
-  have hfd : ContDiffOn ℝ ∞ (fderiv ℝ f) U := hf.fderiv_of_isOpen hU (by simp)
-  exact ((InnerProductSpace.toDual ℝ E).symm.contDiff.comp_contDiffOn hfd).congr (fun x _ => rfl)
-
-theorem key {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (d g : E) (hg : g ≠ 0) (hli : LinearIndependent ℝ ![d, g]) :
-    let v := d - (⟪d, g⟫_ℝ / ‖g‖ ^ 2) • g
-    ⟪g, v⟫_ℝ = 0 ∧ 0 < ⟪d, v⟫_ℝ ∧ (∀ w : E, ⟪g, w⟫_ℝ = 0 → ⟪d, w⟫_ℝ = 0 → ⟪v, w⟫_ℝ = 0) := by
-  intro v
-  have hgn : ‖g‖ ^ 2 ≠ 0 := by positivity
-  have h1 : ⟪g, v⟫_ℝ = 0 := by
-    simp only [v, inner_sub_right, real_inner_smul_right, real_inner_self_eq_norm_sq]
-    rw [real_inner_comm]
-    field_simp
-    ring
-  refine ⟨h1, ?_, ?_⟩
-  · have hv : v ≠ 0 := by
-      intro h0
-      have := (LinearIndependent.pair_iff.mp hli) 1 (-(⟪d, g⟫_ℝ / ‖g‖ ^ 2)) (by
-        rw [one_smul, neg_smul, ← sub_eq_add_neg]; exact h0)
-      exact one_ne_zero this.1
-    have hdv : ⟪d, v⟫_ℝ = ⟪v, v⟫_ℝ := by
-      have : d = v + (⟪d, g⟫_ℝ / ‖g‖ ^ 2) • g := by simp [v]
-      conv_lhs => rw [this]
-      rw [inner_add_left, real_inner_smul_left, h1, mul_zero, add_zero]
-    rw [hdv, real_inner_self_eq_norm_sq]
-    have : 0 < ‖v‖ := norm_pos_iff.mpr hv
-    positivity
-  · intro w hw1 hw2
-    simp only [v, inner_sub_left, real_inner_smul_left]
-    rw [hw1, hw2]
-    ring
-
-end OMA.P_arxiv_2207_10072
+theorem OMA.S_arxiv_2207_10072.fderiv_eq_inner {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] (f : E → ℝ) (x w : E) :
+    fderiv ℝ f x w = ⟪∇ f x, w⟫_ℝ := by
+  rw [gradient, InnerProductSpace.toDual_symm_apply]
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2207_10072.main := by
-  intro E _ _ _ f x₀ U hU hx₀ hf hg0 hgne hli
-  obtain ⟨ε, εpos, hε⟩ := Metric.isOpen_iff.mp hU x₀ hx₀
+  intro E _ _ _ f x₀ U hU hx₀ hf _ hne hli
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hU x₀ hx₀
   have hsub : Metric.closedBall x₀ (ε / 2) ⊆ U :=
-    (Metric.closedBall_subset_ball (by linarith)).trans hε
+    (Metric.closedBall_subset_ball (by linarith)).trans hball
   refine ⟨ε / 2, by positivity, hsub, ?_⟩
-  refine ⟨fun x => (x - x₀) - (⟪x - x₀, ∇ f x⟫_ℝ / ‖∇ f x‖ ^ 2) • ∇ f x, ?_, ?_⟩
-  · have hG := OMA.P_arxiv_2207_10072.grad_smooth f U hU hf
-    have hS : {x ∈ Metric.closedBall x₀ (ε / 2) | f x = f x₀ ∧ x ≠ x₀} ⊆ U \ {x₀} :=
-      fun x hx => ⟨hsub hx.1, hx.2.2⟩
-    have hG' : ContDiffOn ℝ ∞ (fun x => ∇ f x) (U \ {x₀}) := hG.mono Set.sdiff_subset
-    have hd : ContDiffOn ℝ ∞ (fun x : E => x - x₀) (U \ {x₀}) :=
-      (contDiff_id.sub contDiff_const).contDiffOn
-    refine ContDiffOn.mono ?_ hS
-    refine hd.sub (ContDiffOn.smul (ContDiffOn.div (hd.inner ℝ hG') (hG'.norm_sq ℝ) ?_) hG')
+  set g : E → E := fun x => ∇ f x with hgdef
+  have hg : ContDiffOn ℝ ∞ g U := by
+    have h1 : ContDiffOn ℝ ∞ (fderiv ℝ f) U := hf.fderiv_of_isOpen hU (by simp)
+    exact (InnerProductSpace.toDual ℝ E).symm.contDiff.comp_contDiffOn h1
+  set S := {x ∈ Metric.closedBall x₀ (ε / 2) | f x = f x₀ ∧ x ≠ x₀}
+  have hSU : S ⊆ U := fun x hx => hsub hx.1
+  refine ⟨fun x => (x - x₀) - (⟪x - x₀, g x⟫_ℝ / ⟪g x, g x⟫_ℝ) • g x, ?_, ?_⟩
+  · have hgS := hg.mono hSU
+    have hd : ContDiffOn ℝ ∞ (fun x : E => x - x₀) S := contDiffOn_id.sub contDiffOn_const
+    refine hd.sub (ContDiffOn.smul ?_ hgS)
+    refine (hd.inner ℝ hgS).div (hgS.inner ℝ hgS) ?_
     intro x hx
-    have := hgne x hx.1 hx.2
-    positivity
-  · intro x hx hfx hne
-    have hxU : x ∈ U := hsub hx
-    obtain ⟨h1, h2, h3⟩ := OMA.P_arxiv_2207_10072.key (x - x₀) (∇ f x) (hgne x hxU hne)
-      (hli x hxU hfx hne)
-    have hfd : ∀ w, fderiv ℝ f x w = ⟪∇ f x, w⟫_ℝ := fun w => by
-      simp [gradient, InnerProductSpace.toDual_symm_apply]
-    refine ⟨?_, h2, ?_⟩
-    · rw [hfd]; exact h1
+    rw [real_inner_self_eq_norm_sq]
+    exact pow_ne_zero _ (norm_ne_zero_iff.2 (hne x (hSU hx) hx.2.2))
+  · intro x hx hfx hxx
+    have hgx : g x ≠ 0 := hne x (hsub hx) hxx
+    have hgg : ⟪g x, g x⟫_ℝ ≠ 0 := by
+      rw [real_inner_self_eq_norm_sq]; exact pow_ne_zero _ (norm_ne_zero_iff.2 hgx)
+    set c := ⟪x - x₀, g x⟫_ℝ / ⟪g x, g x⟫_ℝ with hc
+    set v := (x - x₀) - c • g x with hv
+    have hgv : ⟪g x, v⟫_ℝ = 0 := by
+      rw [hv, inner_sub_right, inner_smul_right, hc, real_inner_comm (g x) (x - x₀)]
+      field_simp
+      ring
+    have hv0 : v ≠ 0 := by
+      intro h0
+      have : (1 : ℝ) • (x - x₀) = c • g x := by rw [one_smul]; exact sub_eq_zero.1 h0
+      have := (hli x (hsub hx) hfx hxx).eq_zero_of_pair' this
+      norm_num at this
+    refine ⟨?_, ?_, ?_⟩
+    · show fderiv ℝ f x v = 0
+      rw [OMA.S_arxiv_2207_10072.fderiv_eq_inner]; exact hgv
+    · have : x - x₀ = v + c • g x := by rw [hv]; abel
+      show 0 < ⟪x - x₀, v⟫_ℝ
+      rw [this, inner_add_left, inner_smul_left, real_inner_comm, hgv, mul_zero,
+        add_zero, real_inner_self_eq_norm_sq]
+      exact pow_pos (norm_pos_iff.2 hv0) 2
     · intro w hw1 hw2
-      rw [hfd] at hw1
-      exact h3 w hw1 hw2
+      show ⟪v, w⟫_ℝ = 0
+      rw [OMA.S_arxiv_2207_10072.fderiv_eq_inner] at hw1
+      rw [inner_sub_left, inner_smul_left, hw2, hw1]
+      simp
